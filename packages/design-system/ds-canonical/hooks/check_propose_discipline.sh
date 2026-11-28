@@ -430,7 +430,7 @@ exit 0
 #   工作包 E7 收進共用 helper,與 stop_self_audit.sh、r2 同一份)。helper 只認 type 與 role 一致的紀錄 —— 真實 transcript 每則訊息
 #   另有一份 api-request-blob 副本(role 也是 user / assistant),算進來會把邊界切在本輪中間。不用 r1 中途文字的邊界:那個邊界在
 #   「Stop hook feedback」(isMeta 的 user 紀錄)之後重算,r1 需要這樣(說出口的話收不回來),r3 不行(被擋後要看得到原本那次寫入)。
-# 看不到就不判:transcript 讀不到、或找不到使用者訊息(Codex 沒有 versioned transcript:packages/governance/canonical/providers.json:514)
+# 看不到就不判:transcript 讀不到、或找不到使用者訊息(Codex 沒有 versioned transcript:packages/governance/canonical/providers.json:516)
 #   → exit 0;解析失敗 → GOVERNANCE_INTEGRITY exit 70,不讀成合格。
 # Escape:檔案前 3 行有 `<!-- @propose-pre-verified: 查過什麼、為何不附出處 -->`(冒號後理由必填;原支不檢查理由,改成擋之後補上),
 #   而且這一輪有寫進去(見 (4):檔頭舊的 escape 不涵蓋本輪新加的提案)。

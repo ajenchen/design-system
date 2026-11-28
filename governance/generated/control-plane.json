@@ -1,6 +1,6 @@
 {
   "_provenance": {
-    "contractDigest": "sha256:f0464c965ffe8287153d12347938492ac19068503138b1b38ba4733d53acb3db",
+    "contractDigest": "sha256:245ee7e63312b60f26d7ac708705f918c12de25380de9034eb290ce686b50b41",
     "generated": true,
     "generator": "@qijenchen/governance",
     "generatorVersion": "0.1.0-beta.153",
@@ -153,7 +153,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 11,
-      "hash": "sha256:02858807de12a469dfa939f9f6ad3daa97e9afc014305b18c0d84f10ec65f337",
+      "hash": "sha256:de6ce9e96b6f3ca8481c237a11d68afd263fc716d0ef3d035cd9b90b7e73c841",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1278,12 +1278,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:dee8e18af68311401415c6907a5f54f16e2d714d310b0f42519f2d4fbf515121",
+      "hash": "sha256:8723c48ec09466f1e22073cb32e50216583c397579b9f66030956a35967b6516",
       "id": "exact-provider-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/canonical/providers.json",
-      "size": 26409,
+      "size": 26529,
       "type": "file"
     },
     {
@@ -2505,12 +2505,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3ff30eb33e9e855de82b98896159852752f57cb855d95e6e6dd766473f9dd3fe",
+      "hash": "sha256:37938eeca52a39ef35e97b671947355f87f325553577ea6174a15c8bcc0fa174",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 26693,
+      "size": 27910,
       "type": "file"
     },
     {
@@ -2613,7 +2613,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:738c52f838bb060376d57edf69fdf1909319d580130256e341592436f830db24",
+      "hash": "sha256:5a1e0603d03de7efd5ef6248afa13ab77f6bc04735bfa223521e5b28c584c1a2",
       "id": "provider-hook-coverage-artifact",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3307,7 +3307,7 @@
   ],
   "registryDigests": {
     "gates": "sha256:5e49fe84e81dd3062a331a8ad8efb6fd4ec232c31508242aee20afc4bf51f69e",
-    "providers": "sha256:7daa644c1c8488dae2abfda8af93430ce842d671303995a837170f29ad2843c4",
+    "providers": "sha256:ebfaa389722fb318222c9946140077675636412f4d7ed000e893a20f8afa07a1",
     "roles": "sha256:0ac09e6bfe5c59b83eca4e014def9f0ced38497b2494ef6bf11bc64169544af5",
     "rules": "sha256:8972b2acba7ca13084cadce6a86aed6f2bd8a77d24c4d8717f8c6e6b49acd204"
   },

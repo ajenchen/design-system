@@ -18,6 +18,9 @@
 #  15. 靜態:hook 裡沒有「只累加、從不讀」的變數(含合成檔對照組)
 #  16. memory 索引條數(Check 8):上限 +1 → BLOCKER;等於上限 → 不出 BLOCKER(soft 照舊);索引與檔數分開數;
 #      上限讀 contract;量具失效 → 點名「量不到」
+#  17. 主資料夾落後遠端 main(Check 13)
+#  18. 雲端 session 把 Node 釘到 scripts/.node-version(Check 11 (f)):寫一行 / 冪等 / source 後拿到那版 / 本機不寫 / 版本不符點名 / 唯讀不寫
+#  19. 真實入口 run-provider-hook.mjs 把 CLAUDE_CODE_REMOTE / CLAUDE_ENV_FILE 交到 hook(對照組:不帶就沒有)
 #  (原 Test 5 fire-weighted gap 與 Test 10 的 benchmark fetch 那格,隨 Check 5 / Check 4 刪除而刪除,2026-11-18)
 
 set -u
@@ -511,6 +514,110 @@ else
   echo "  FAIL  Test 17 failing cells:${CHECK_17}"
   printf '%s' "$REPORT_17"
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 17"
+fi
+
+# Test 18:Check 11 (f) 雲端 session 把 Node 釘到 scripts/.node-version(2026-11-29 TPL154;workspace 回報 0.1.0-beta.153:
+#   雲端映像的 session PATH 把預裝的 /opt/node22/bin 排在 /usr/local/bin 前面)。fixture 帶受管的 scripts/cloud-setup.sh 與
+#   scripts/.node-version,CLOUD_SETUP_NODE_ROOT 指到暫存的假安裝位置(假 node 回報版本)。
+#   (a) 雲端 + 環境檔 + 版本對 → 環境檔恰好一行 export(字面 $PATH)、hook 安靜;再跑一次仍一行(續接的 session 會再跑 SessionStart)
+#   (b) source 環境檔後 command -v node = 假 node;對照組:不 source → 不是假 node
+#   (c) 本機(沒有 GOVERNANCE_CLOUD_SESSION)→ 環境檔不變、安靜
+#   (d) 版本不符 → 不寫、env-smoke 點名「Node 沒釘上」與實際版本、exit 0(不擋 session)
+#   (e) 唯讀重播 → 不寫
+echo "Test 18: cloud session pins Node from scripts/.node-version"
+REPO_ROOT_18="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
+CHECK_18=""
+FX18=$(mktemp -d)
+[ -n "${FX18:-}" ] && [ -d "$FX18" ] || { echo "❌ mktemp -d failed(FX18;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
+setup_proj
+mkdir -p "$TMP_PROJ/scripts"
+cp "$REPO_ROOT_18/scripts/cloud-setup.sh" "$REPO_ROOT_18/scripts/.node-version" "$TMP_PROJ/scripts/" || CHECK_18="${CHECK_18} fixture(cp)"
+V18=$(tr -d '[:space:]' < "$TMP_PROJ/scripts/.node-version")
+mkdir -p "$FX18/good/node-v$V18/bin" "$FX18/bad/node-v$V18/bin"
+printf '#!/bin/sh\necho v%s\n' "$V18" > "$FX18/good/node-v$V18/bin/node"
+printf '#!/bin/sh\necho v0.0.1\n' > "$FX18/bad/node-v$V18/bin/node"
+chmod +x "$FX18/good/node-v$V18/bin/node" "$FX18/bad/node-v$V18/bin/node"
+GOOD_NODE_18="$FX18/good/node-v$V18/bin/node"
+LINE_18="export PATH=\"$FX18/good/node-v$V18/bin:\$PATH\""
+: > "$FX18/env-a"; : > "$FX18/env-c"; : > "$FX18/env-d"; : > "$FX18/env-e"
+run_hook_18() { # <session env file> [VAR=VALUE ...]
+  local env_file="$1"; shift
+  STDOUT=$(mktemp)
+  set +e
+  env -u GOVERNANCE_CLOUD_SESSION "$@" \
+    GOVERNANCE_PROJECT_DIR="$TMP_PROJ" \
+    GOVERNANCE_RUNTIME_ROOT="$GOVERNANCE_TEST_STATE" \
+    GOVERNANCE_STATE_DIR="$GOVERNANCE_TEST_STATE" \
+    GOVERNANCE_CANONICAL_HOOK_ROOT=".governance-hooks" \
+    GOVERNANCE_TELEMETRY_OPT_IN=0 \
+    GOVERNANCE_SESSION_ENV_FILE="$env_file" \
+    bash "$HOOK" < /dev/null > "$STDOUT" 2>&1
+  EXIT=$?
+  set -e
+  STDOUT_TEXT=$(cat "$STDOUT"); rm -f "$STDOUT"
+}
+run_hook_18 "$FX18/env-a" GOVERNANCE_CLOUD_SESSION=true CLOUD_SETUP_NODE_ROOT="$FX18/good"
+[ "$EXIT|$STDOUT_TEXT" = "0|" ] || CHECK_18="${CHECK_18} a1(${EXIT}:${STDOUT_TEXT:0:160})"
+run_hook_18 "$FX18/env-a" GOVERNANCE_CLOUD_SESSION=true CLOUD_SETUP_NODE_ROOT="$FX18/good"
+[ "$EXIT|$STDOUT_TEXT" = "0|" ] || CHECK_18="${CHECK_18} a2(${EXIT}:${STDOUT_TEXT:0:160})"
+[ "$(cat "$FX18/env-a")" = "$LINE_18" ] || CHECK_18="${CHECK_18} a-file($(cat "$FX18/env-a" | head -c 200))"
+SOURCED_18=$(bash -c 'source "$1"; command -v node' _ "$FX18/env-a" 2>/dev/null || true)
+CONTROL_18=$(bash -c 'command -v node' 2>/dev/null || true)
+[ "$SOURCED_18" = "$GOOD_NODE_18" ] || CHECK_18="${CHECK_18} b-sourced(${SOURCED_18})"
+[ "$CONTROL_18" != "$GOOD_NODE_18" ] || CHECK_18="${CHECK_18} b-control(${CONTROL_18})"
+run_hook_18 "$FX18/env-c" CLOUD_SETUP_NODE_ROOT="$FX18/good"
+[ "$EXIT|$STDOUT_TEXT" = "0|" ] && [ ! -s "$FX18/env-c" ] || CHECK_18="${CHECK_18} c(${EXIT}:${STDOUT_TEXT:0:160})"
+run_hook_18 "$FX18/env-d" GOVERNANCE_CLOUD_SESSION=true CLOUD_SETUP_NODE_ROOT="$FX18/bad"
+case "$EXIT|$STDOUT_TEXT" in "0|"*"Node 沒釘上"*"v0.0.1"*"v$V18"*) ;; *) CHECK_18="${CHECK_18} d(${EXIT}:${STDOUT_TEXT:0:200})" ;; esac
+[ ! -s "$FX18/env-d" ] || CHECK_18="${CHECK_18} d-file"
+run_hook_18 "$FX18/env-e" GOVERNANCE_CLOUD_SESSION=true CLOUD_SETUP_NODE_ROOT="$FX18/good" GOVERNANCE_READ_ONLY=1
+[ ! -s "$FX18/env-e" ] || CHECK_18="${CHECK_18} e"
+teardown_proj
+if [ -z "$CHECK_18" ]; then
+  echo "  PASS  Test 18 cloud Node pin (a)–(e)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 18 failing cells:${CHECK_18}"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 18"
+fi
+
+# Test 19:真實入口 scripts/run-provider-hook.mjs 把 Claude 的 CLAUDE_CODE_REMOTE / CLAUDE_ENV_FILE 交到本 hook
+#   (registry 的 environmentMap 對到 GOVERNANCE_CLOUD_SESSION / GOVERNANCE_SESSION_ENV_FILE)。改前兩個變數都被子環境白名單丟掉,
+#   hook 永遠看不到雲端 session(2026-11-29 在 52663cc0 上實跑:環境檔 0 bytes、輸出沒有任何 Node 字樣)。
+#   runner 一律在自己所在的 repo 上跑,Node 在不在 /opt 看機器:雲端容器裝過 → 環境檔多一行 /opt/node-v<版本>/bin;
+#   其他機器 → env-smoke 點名「Node 沒釘上」。兩種結果都證明變數到了 hook。對照組:不帶 CLAUDE_CODE_REMOTE → 環境檔不變、沒有那句。
+echo "Test 19: real provider entry delivers CLAUDE_CODE_REMOTE / CLAUDE_ENV_FILE to the hook"
+RUNNER_19="$REPO_ROOT_18/scripts/run-provider-hook.mjs"
+CHECK_19=""
+: > "$FX18/env-19"; : > "$FX18/env-19c"
+run_e2e_19() { # <session env file> [VAR=VALUE ...]
+  local env_file="$1"; shift
+  set +e
+  E2E_OUT=$(cd "$REPO_ROOT_18" && printf '%s' '{"hook_event_name":"SessionStart","session_id":"node-pin-e2e","source":"startup"}' \
+    | env -u CLAUDE_CODE_REMOTE -u GOVERNANCE_CLOUD_SESSION -u GOVERNANCE_SESSION_ENV_FILE "$@" CLAUDE_ENV_FILE="$env_file" \
+      node "$RUNNER_19" --provider claude --hook session_start_governance_check.sh 2>&1)
+  E2E_RC=$?
+  set -e
+}
+if [ ! -f "$RUNNER_19" ]; then
+  CHECK_19=" missing-runner"
+else
+  run_e2e_19 "$FX18/env-19" CLAUDE_CODE_REMOTE=true
+  OPT_LINE_19="export PATH=\"/opt/node-v$V18/bin:\$PATH\""
+  if [ "$E2E_RC" != 0 ]; then CHECK_19="${CHECK_19} remote-rc(${E2E_RC}:${E2E_OUT:0:200})"
+  elif [ "$(cat "$FX18/env-19")" = "$OPT_LINE_19" ]; then :
+  elif [ -s "$FX18/env-19" ] || ! grep -qF "Node 沒釘上" <<<"$E2E_OUT"; then CHECK_19="${CHECK_19} remote(file=$(head -c 120 "$FX18/env-19");out=${E2E_OUT:0:200})"
+  fi
+  run_e2e_19 "$FX18/env-19c"
+  if [ "$E2E_RC" != 0 ] || [ -s "$FX18/env-19c" ] || grep -qF "Node 沒釘上" <<<"$E2E_OUT"; then
+    CHECK_19="${CHECK_19} control(${E2E_RC}:${E2E_OUT:0:200})"
+  fi
+fi
+rm -rf "$FX18"
+if [ -z "$CHECK_19" ]; then
+  echo "  PASS  Test 19 real entry carries the cloud session variables (and not without them)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 19 failing cells:${CHECK_19}"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 19"
 fi
 
 echo ""

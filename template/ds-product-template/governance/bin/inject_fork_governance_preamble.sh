@@ -42,6 +42,24 @@ PROVIDER="${1:-${GOVERNANCE_PROVIDER:-claude}}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 FORMATTER="$SCRIPT_DIR/format-provider-hook-output.mjs"
 
+# Cloud sessions: put the exact Node.js from scripts/.node-version first on PATH for every later command.
+# The image's own PATH ranks its preinstalled Node.js ahead of what the Setup script installed, and a
+# Setup script's export does not reach the session; the documented route is an export line appended to
+# the provider's session environment file (README "Local, cloud, and container setup"). The managed
+# scripts/cloud-setup.sh owns the version, the install location and the line; that file lives outside
+# the work tree, so the zero-workspace-mutation contract above still holds. Never blocks the session.
+SESSION_NODE_NOTE=""
+SESSION_ENV_FILE="${GOVERNANCE_SESSION_ENV_FILE:-${CLAUDE_ENV_FILE:-}}"
+if [ "${GOVERNANCE_CLOUD_SESSION:-${CLAUDE_CODE_REMOTE:-}}" = "true" ] && [ -n "$SESSION_ENV_FILE" ] \
+  && [ -f "$PD/scripts/cloud-setup.sh" ]; then
+  if ! SESSION_NODE_NOTE=$("$BASH" "$PD/scripts/cloud-setup.sh" --pin-session-path "$SESSION_ENV_FILE" 2>&1 >/dev/null); then
+    SESSION_NODE_NOTE="${SESSION_NODE_NOTE:-cloud-setup: session PATH not pinned}"
+    printf '%s\n' "$SESSION_NODE_NOTE" >&2
+  else
+    SESSION_NODE_NOTE=""
+  fi
+fi
+
 if [ ! -f "$DS_PACKAGE" ] || [ ! -f "$MANIFEST" ]; then
   echo "⚠️ GOVERNANCE-COMMON-INSTRUCTION-UNAVAILABLE:installed exact dependencies/manifest 尚不可用；無法認證共用指令目的地。請在 repo root 執行 npm run setup:all；SessionStart 不會代替你修改工作樹。" >&2
   exit 0
@@ -87,6 +105,8 @@ fi
 # The manifest-declared common instruction should already be loaded by provider bootstrap. Inject
 # only a short status; never duplicate the full rules into provider-native context transport.
 CONTEXT="治理來源：committed ${COMMON_REL} + governance/lock.json；SessionStart 為唯讀驗證，不會安裝或同步。最終 hard gate = provider-neutral governance check + CI。"
+# Claude never sees a successful hook's stderr, so the pin warning also rides in the visible context.
+[ -z "$SESSION_NODE_NOTE" ] || CONTEXT="${CONTEXT} ⚠️ ${SESSION_NODE_NOTE}"
 TRANSPORT=""
 TRANSPORT=$(/usr/bin/jq -r --arg provider "$PROVIDER" '.providerAdapters[$provider].contextOutputTransport // empty' "$MANIFEST" 2>/dev/null)
 case "$TRANSPORT" in

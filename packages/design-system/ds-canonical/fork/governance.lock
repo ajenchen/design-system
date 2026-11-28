@@ -519,7 +519,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb56443c6dde979aa3c77d69af4edda1bcb2299bfb05e902754aab36d89c033.blob",
-      "sha256": "c5573a11298e5af6a1f86b5330145a43e9610fae1729e0d61487b254105fb11c",
+      "sha256": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
       "source": "scripts/cloud-setup.sh",
       "classification": null,
       "destination": "scripts/cloud-setup.sh"
@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/inject_fork_governance_preamble.sh",
-      "sha256": "d35cba07ea988a73f5ce1a152784f1859ab00c5f8602d72d301f8c122a6c1801",
+      "sha256": "8ec1b8ed51c000bc1aa63a4a82c734c6df748aa41390afa64c451bad8473332a",
       "source": "packages/design-system/ds-canonical/templates/product-launchers/inject_fork_governance_preamble.sh",
       "classification": null,
       "destination": null
@@ -1015,7 +1015,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "48c53262ad944b3bda204793bbd814e7654092155d6aac99762aaba4eace4123",
+      "sha256": "ad9fed917ed02e5dd3d4e7e62018cc1f7cd127d5a559f20fc86f7e8a703d8a67",
       "source": null,
       "classification": null,
       "destination": null
