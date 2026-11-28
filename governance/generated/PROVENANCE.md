@@ -26,11 +26,11 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-provider-marker-regex-helper | `packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs` | `sha256:7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:e1b26967fad39d9b7dbd4aac8eb2a568eca910cd6857e6fd1ffd4b1b99f0157b` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:cf5c444b0ef16a169e5535858fe39d199d611e2a90384db4311198d644f0a7c6` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:46f3160950d8047285e0aeabccc6af66151c4dc4d6a35e693a34e702615e4959` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:02858807de12a469dfa939f9f6ad3daa97e9afc014305b18c0d84f10ec65f337` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:8dc0a67e8b8e6d3502e8bb63089c7624a6b7ef4da9da4fbc7d71d9fba7afbb54` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:0c5db139f022540a2a27158c276c997db1e7a30a9637beba288c808dd56e5d39` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:73b787768006a2c972ab07df66ed339bf6286df3d0392181d19d6d70c3425550` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:487e82cc1b1d1c9ec4ee62b457e88301ac31e061599ba120727092641f649fe0` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:6c2c5fb2d2ffe93c74d74d88c35596d6e360973fec6e058290742cb52b39d8b9` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:addc50279cccb8587c982af54b3ef2eac2edc5bf0a2cdb27147192a3c41bfccc` |
