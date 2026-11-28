@@ -52,10 +52,13 @@ export type { RowSize } from '@/design-system/patterns/element-anatomy/item-anat
 
 /**
  * Pill 家族(Button / Chip / TabsTrigger)後綴的**下拉箭頭**盒大小(px):xs / sm / md 10、lg 12;
- * 線粗固定 `DISCLOSURE_INDICATOR_STROKE_PX`(用 Lucide `absoluteStrokeWidth`,盒縮小線不變細)、顏色跟字同色(不另上色)。
+ * 線粗 `DISCLOSURE_INDICATOR_STROKE_PX`(用 Lucide `absoluteStrokeWidth`,盒縮小線不變細)、顏色跟字同色(不另上色)。
  * 規則與出處住 `components/Button/button.spec.md`「下拉箭頭的尺寸」(user 2026-11-28 核准 C,待辦 BL-043;0.1.0-beta.154 起)。
  * 是 uiSize.spec.md「Icon 尺寸 Tier」的 carve-out:箭頭是附屬指示,比主圖示小一級(主圖示 16 / 20 照舊)。
  */
 export const DISCLOSURE_INDICATOR_SIZE = { xs: 10, sm: 10, md: 10, lg: 12 } as const satisfies Record<'xs' | 'sm' | 'md' | 'lg', number>
-/** 下拉箭頭的線粗(實際像素)= 16px 主圖示的線粗(Lucide 預設 strokeWidth 2 × 16 / 24);盒縮到 10 / 12 也維持這個粗細。 */
-export const DISCLOSURE_INDICATOR_STROKE_PX = 4 / 3
+/**
+ * 下拉箭頭的線粗(實際像素)= 同尺寸主圖示的線粗(Lucide 預設 strokeWidth 2 × 主圖示 / 24):xs / sm / md 主圖示 16 → 4/3、lg 主圖示 20 → 5/3。
+ * 盒縮到 10 / 12 線粗不變(決策頁 C「線粗維持 1.33px(跟主圖示同粗)」「只改箭頭盒大小與顏色」,lg 依此類推 = 跟 lg 主圖示同粗)。
+ */
+export const DISCLOSURE_INDICATOR_STROKE_PX = { xs: 4 / 3, sm: 4 / 3, md: 4 / 3, lg: 5 / 3 } as const satisfies Record<'xs' | 'sm' | 'md' | 'lg', number>

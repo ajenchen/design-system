@@ -679,10 +679,10 @@ const TabsTrigger = React.forwardRef<
       {hasSuffix && (
         <span className="inline-flex items-center gap-1">
           {badge}
-          {/* endIcon 有兩種(tabs.spec.md「單個 Trigger 內部」):下拉箭頭照 Button 縮成 10 / lg 12、線粗固定(button.spec.md「下拉箭頭的尺寸」,BL-043);
+          {/* endIcon 有兩種(tabs.spec.md「單個 Trigger 內部」):下拉箭頭照 Button 縮成 10 / lg 12、線粗同主圖示(button.spec.md「下拉箭頭的尺寸」,BL-043);
               Pin / Star 這類狀態徽記是內容圖示,維持主圖示尺寸【AI 推導:決定只講下拉箭頭】 */}
           {EndIcon && (TABS_DISCLOSURE_ARROWS.has(EndIcon)
-            ? <EndIcon size={DISCLOSURE_INDICATOR_SIZE[size as 'sm' | 'md' | 'lg']} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX} absoluteStrokeWidth aria-hidden />
+            ? <EndIcon size={DISCLOSURE_INDICATOR_SIZE[size as 'sm' | 'md' | 'lg']} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX[size as 'sm' | 'md' | 'lg']} absoluteStrokeWidth aria-hidden />
             : <EndIcon size={iconSize} aria-hidden />)}
         </span>
       )}

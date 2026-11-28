@@ -395,7 +395,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 - **後端給清單**:在函式裡查那份清單;清單還在抓時怎麼辦見「邊界案例」Loading 那條。
 - **範例**:`date-picker.stories.tsx`「不可選日期:門市維修預約」(週末與 12/25 不可選,可打字)。
 - **命名**:三重測試 —— (1) DS 詞彙:DateGrid 已用 `disabled` 表示「不可選的日子」,DatePicker 的 `disabled` 是整個欄位停用,所以加 `Date` 區分;(2) Ant DatePicker 公共 API 同名同義「disabledDate — Specify the date that cannot be selected」(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/index.en-US.md),Element Plus 同名「The disabled date is set by `disabledDate`, which is a function」(https://element-plus.org/en-US/component/date-picker.html);(3) DS 內沒有其他元件用 `disabledDate`。
-- **「此刻」在今天不可選時停用**(定案:user 2026-11-28 對「日期時間選擇面板底下的「此刻」鈕，在今天不能選的時候要不要變成停用」回「好」;BL-027,0.1.0-beta.154):showTime 面板底的「此刻」在 `disabledDate(今天)` 為真時停用 —— 走 Button `aria-disabled`(長相照 `../Button/button.spec.md`「狀態疊加」表 `aria-disabled` 列、按了不做事、Tab 停得到),Tooltip 說明原因(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」);原因的字走 `labels.nowDisabledReason`,預設「今天不可選」【AI 推導,隨 154 審核圖給 user 看】。不帶時間的「此刻」(單日 `needConfirm`、`DatePicker.Range`)不在 user 這次答覆的範圍,照舊。範例:`date-picker.stories.tsx`「「此刻」停用:門市今天盤點」。
+- **「此刻」在今天不可選時停用**(定案:user 2026-11-28 對「日期時間選擇面板底下的「此刻」鈕，在今天不能選的時候要不要變成停用」回「好」;BL-027,0.1.0-beta.154):showTime 面板底的「此刻」在 `disabledDate(今天)` 為真時停用 —— 走 Button `aria-disabled`(長相照 `../Button/button.spec.md`「狀態疊加」表 `aria-disabled` 列、按了不做事、Tab 停得到),Tooltip 說明原因(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」);原因的字走 `labels.nowDisabledReason`,預設「今天不可選」【AI 推導,隨 154 審核圖給 user 看】。不帶時間的「此刻」(單日 `needConfirm`、`DatePicker.Range` 不帶時間)同樣停用、同一個原因(`DatePicker.Range` 也收 `labels`):同一顆鈕、同一個停用規則(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」),修前按下會把不可選的今天寫進值(bug 修正,不是 user 原話)。範例:`date-picker.stories.tsx`「「此刻」停用:門市今天盤點」。
 
 ## 週起始日
 

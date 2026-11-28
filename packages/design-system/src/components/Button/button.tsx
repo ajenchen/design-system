@@ -520,7 +520,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 2026-05-23 deep-audit Phase A.4 Decision 1(user 當日同意照 AI 建議做;原話已不可考,此為轉述):dev-warn `iconOnly + (endIcon|badge)` 並用。
     // Spec SSOT:button.spec.md「iconOnly 的邊界」(只有一個 icon、正方形,不可與 endIcon 或 badge 並用)。
     // 例外:overlayBadge 跟 iconOnly 並用 canonical(上方 overlayBadge 反向 warn 已 cover;相對指法,免行號漂移)。
-    // 不擋 image canonical「icon + 下拉指示 = 不加 iconOnly + startIcon + endIcon + aria-label」(那 case iconOnly=false 不 trigger)。
+    // 沒有 iconOnly 卻「沒有字 + endIcon」的那一型(2026-11-28 退役,下拉箭頭只畫在有字的鈕上)由下一段警告管,不在這裡。
     if (process.env.NODE_ENV !== 'production' && iconOnly && (EndIcon !== undefined || badge != null)) {
       console.warn(
         '[DS Button] `iconOnly` 嚴格定義為「只有一個 icon,正方形」,不可與 `endIcon` 或 `badge` 並用。只有圖示、會開選單的鈕 → iconOnly + aria-label,不畫下拉箭頭;若需 icon + 角標 → iconOnly + overlayBadge。SSOT:button.spec.md `iconOnly 的邊界` 節 + `badge.spec.md` Overlay 適用元件 canonical。'
@@ -636,8 +636,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
-            {/* 下拉箭頭:xs/sm/md 10、lg 12,線粗固定、跟字同色(button.spec.md「下拉箭頭的尺寸」;BL-043,user 2026-11-28 核准 C) */}
-            {EndIcon && <EndIcon size={DISCLOSURE_INDICATOR_SIZE[resolvedSize]} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX} absoluteStrokeWidth aria-hidden />}
+            {/* 下拉箭頭:xs/sm/md 10、lg 12,線粗同主圖示(1.33 / lg 1.67)、跟字同色(button.spec.md「下拉箭頭的尺寸」;BL-043,user 2026-11-28 核准 C) */}
+            {EndIcon && <EndIcon size={DISCLOSURE_INDICATOR_SIZE[resolvedSize]} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX[resolvedSize]} absoluteStrokeWidth aria-hidden />}
           </span>
         )}
       </>
@@ -708,8 +708,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       </Comp>
     )
 
-    // 沒有文字的按鈕 + aria-label → 自動包 Tooltip（tooltip 是元件保證的行為）:icon-only,以及「圖示 + 下拉指示」
-    // (不加 iconOnly、保留 endIcon,button.spec.md「icon + 下拉指示」)—— 兩者畫面上都沒有字,名字只在 aria-label
+    // 沒有文字的按鈕 + aria-label → 自動包 Tooltip（tooltip 是元件保證的行為）:icon-only,以及任何沒有字、帶 aria-label 的鈕
+    // (button.spec.md「iconOnly 的邊界」;舊的「圖示 + 下拉箭頭」那一型 2026-11-28 退役,只有圖示的選單鈕改 iconOnly)—— 名字只在 aria-label
     // (登記簿 B31「所有 icon only button 都應該要有 tooltip 來顯示其本身無法呈現出來的文字 label嗎？如果沒有,應該要有才對」;
     // 2026-10-28 前只看 iconOnly,圖示 + 下拉指示沒有 tooltip,稽核 L118)。
     // 不建立獨立 TooltipProvider——依賴全域 Provider，

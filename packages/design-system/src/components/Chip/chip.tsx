@@ -129,8 +129,8 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
-            {/* 下拉箭頭同 Button(單一 h-field-sm → 10px、線粗固定、跟字同色;button.spec.md「下拉箭頭的尺寸」,BL-043) */}
-            {EndIcon && <EndIcon size={DISCLOSURE_INDICATOR_SIZE.sm} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX} absoluteStrokeWidth aria-hidden />}
+            {/* 下拉箭頭同 Button(單一 h-field-sm → 10px、線粗同 16px 主圖示、跟字同色;button.spec.md「下拉箭頭的尺寸」,BL-043) */}
+            {EndIcon && <EndIcon size={DISCLOSURE_INDICATOR_SIZE.sm} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX.sm} absoluteStrokeWidth aria-hidden />}
           </span>
         )}
       </>

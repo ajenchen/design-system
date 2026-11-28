@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 281
+    "layout-space-magic-ok": 282
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -135,12 +135,13 @@
     },
     "packages/design-system/src/components/DatePicker/date-picker.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 6,
+        "count": 7,
         "hits": [
           "3057f162bad8",
           "3057f162bad8",
           "3057f162bad8",
           "3057f162bad8",
+          "396ee0a18203",
           "bb4001c50269",
           "bb4001c50269"
         ]
