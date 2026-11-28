@@ -3,6 +3,7 @@ import * as React from 'react'
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
+import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
@@ -128,7 +129,8 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
-            {EndIcon && <EndIcon size={16} aria-hidden />}
+            {/* 下拉箭頭同 Button(單一 h-field-sm → 10px、線粗同 16px 主圖示、跟字同色;button.spec.md「下拉箭頭的尺寸」,BL-043) */}
+            {EndIcon && <EndIcon size={DISCLOSURE_INDICATOR_SIZE.sm} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX.sm} absoluteStrokeWidth aria-hidden />}
           </span>
         )}
       </>

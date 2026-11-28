@@ -18,6 +18,7 @@ import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/
 import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
 import { RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
+import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定(與 Sidebar / TreeView / FileUpload 共用;見下方 routeCommandRowKeys)
@@ -344,6 +345,7 @@ const Command = React.forwardRef<
           onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
             onKeyDown?.(event)
             routeCommandRowKeys(event)
+            letNavigationReachExplainedDisabled(event) // 有原因的停用選項方向鍵停得到(command-disabled-reason.tsx,BL-003)
           }}
           // @focus-suppress A — 程式游標:SelectMenu 非搜尋模式把 DOM 焦點放在 cmdk 殼上
           // (select-menu.tsx handleNonSearchableAutoFocus),cmdk 之後再把焦點搬到 [cmdk-list];
@@ -629,6 +631,8 @@ type CommandItemMenuProps = Pick<MenuItemProps,
 export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item> & CommandItemMenuProps & {
   /** 尾端快捷鍵提示(`⌘K`);跟 DropdownMenuItem 的 `shortcut` 同名同樣式(text-caption + tracking-shortcut + fg-muted)。 */
   shortcut?: React.ReactNode
+  /** 停用時說明「為什麼不能選」(只在 `disabled` 時生效;同 DropdownMenuItem 的 `disabledReason`,行為見 command.spec.md「邊界案例」Disabled item)。 */
+  disabledReason?: string
 }
 
 /**
@@ -641,16 +645,19 @@ export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrim
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   CommandItemProps
->(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, tag, endContent, shortcut, selected, checkbox, checked, disabled, ...props }, ref) => {
+>(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, tag, endContent, shortcut, selected, checkbox, checked, disabled, disabledReason, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const childIsMenuItem = React.isValidElement(children) && children.type === MenuItem
   const end = shortcut != null ? <CommandShortcut>{shortcut}</CommandShortcut> : endContent
-  return (
+  // 有原因的停用選項(BL-003):cmdk 照樣當停用(aria-disabled、不掛選取),方向鍵停得到、Tooltip 與讀屏描述見 command-disabled-reason.tsx
+  const reason = useExplainedDisabledOption(Boolean(disabled && disabledReason), disabledReason, ref)
+  return reason.wrapRow(
     <CommandPrimitive.Item
-      ref={ref}
+      ref={reason.ref}
       disabled={disabled}
+      {...reason.itemProps}
       className={cn(
         // cmdk item 是 <div role="option"> 無 tabIndex,永遠拿不到 DOM 焦點 → 不需要 outline-none;
         // 游標(cmdk data-selected)的長相由下方依反白來歷分流。
@@ -680,13 +687,14 @@ const CommandItem = React.forwardRef<
         // 選中底色釘住(指標反白也不變);鍵盤游標的框直接疊在上面。
         // 2026-09-08 之前這段只在 SelectMenu / AgentPanel 各手刻一份,CommandItem 自己的 `selected` 是死的。
         selected && 'bg-neutral-selected data-[selected=true]:bg-neutral-selected',
+        reason.itemClassName,
         className
       )}
       {...props}
       // 滑鼠移過 = 指標搶走反白(capture 版不會被 cmdk 覆寫 consumer 的 onPointerMove;座標沒變的補發事件不算)
       onPointerMoveCapture={(e) => { markPointerGrab(e); props.onPointerMoveCapture?.(e) }}
     >
-      {childIsMenuItem ? children : (
+      {reason.wrapVisual(childIsMenuItem ? children : (
         <MenuItem
           role="presentation"
           size={size}
@@ -705,7 +713,7 @@ const CommandItem = React.forwardRef<
         >
           {children}
         </MenuItem>
-      )}
+      ))}
     </CommandPrimitive.Item>
   )
 })

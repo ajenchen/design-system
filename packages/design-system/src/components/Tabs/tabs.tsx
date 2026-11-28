@@ -23,7 +23,10 @@ import {
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Tabs 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
 const TABS_REVEAL = { itemSelector: '[role="tab"]', selectedAttribute: { name: 'aria-selected', value: 'true' } } as const
-import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { ICON_SIZE, DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
+import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
+/** endIcon 是「下拉 / 方向箭頭」的那幾顆(Lucide 別名 ChevronDownIcon 等是同一個元件,參照相等)—— 只有它們走下拉箭頭尺寸 */
+const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, ChevronUp, ChevronLeft, ChevronRight])
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import {
@@ -676,7 +679,11 @@ const TabsTrigger = React.forwardRef<
       {hasSuffix && (
         <span className="inline-flex items-center gap-1">
           {badge}
-          {EndIcon && <EndIcon size={iconSize} aria-hidden />}
+          {/* endIcon 有兩種(tabs.spec.md「單個 Trigger 內部」):下拉箭頭照 Button 縮成 10 / lg 12、線粗同主圖示(button.spec.md「下拉箭頭的尺寸」,BL-043);
+              Pin / Star 這類狀態徽記是內容圖示,維持主圖示尺寸【AI 推導:決定只講下拉箭頭】 */}
+          {EndIcon && (TABS_DISCLOSURE_ARROWS.has(EndIcon)
+            ? <EndIcon size={DISCLOSURE_INDICATOR_SIZE[size as 'sm' | 'md' | 'lg']} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX[size as 'sm' | 'md' | 'lg']} absoluteStrokeWidth aria-hidden />
+            : <EndIcon size={iconSize} aria-hidden />)}
         </span>
       )}
     </TabsPrimitive.Trigger>

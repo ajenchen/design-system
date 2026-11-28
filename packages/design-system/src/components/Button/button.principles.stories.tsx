@@ -267,11 +267,11 @@ export const IconRule: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="icon + 下拉指示 — 無文字 dropdown trigger"
-        note="不加 iconOnly（保留 endIcon 展開指示）；必須設定 aria-label —— 畫面上沒有字,Button 自動用它顯示 tooltip(同 icon-only)"
+        title="只有圖示、會開選單 — 不畫下拉箭頭"
+        note="下拉箭頭只畫在有字的鈕上(2026-11-28 定案);只有圖示的選單鈕用 iconOnly + aria-label,滑過看名稱,讀屏照常報「會開選單」"
       >
-        <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="tertiary" startIcon={Settings} endIcon={ChevronDown} aria-label="設定選項" /></DemoMenu>
-        <ExampleCaption>↑ startIcon 描述功能，endIcon 指示展開，兩者並存</ExampleCaption>
+        <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="tertiary" iconOnly startIcon={Settings} aria-label="設定選項" /></DemoMenu>
+        <ExampleCaption>↑ 只有圖示:不加 endIcon;有字的「篩選條件 ⌄」才畫箭頭</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

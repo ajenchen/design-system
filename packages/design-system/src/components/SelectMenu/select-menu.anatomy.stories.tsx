@@ -785,15 +785,15 @@ export const StateBehavior: Story = {
         <div>
           <H3>Disabled option</H3>
           <Desc>
-            option.disabled=true 時進 disabled 狀態(MenuItem disabled 樣式),鍵盤導覽會跳過。
+            option.disabled=true 時進 disabled 狀態(MenuItem disabled 樣式),鍵盤導覽會跳過;再帶 disabledReason 時方向鍵停得到、不能選,停到或滑過時原因出在選項右側(不寫進選項裡)。
           </Desc>
           <div className="flex items-center gap-4">
             <LiveSelectMenu
               options={[
                 { value: 'free', label: 'Free plan' },
                 { value: 'pro', label: 'Pro plan' },
-                { value: 'business', label: 'Business plan', disabled: true, description: '需 admin 邀請' },
-                { value: 'enterprise', label: 'Enterprise', disabled: true, description: '聯繫業務取得報價' },
+                { value: 'business', label: 'Business plan', disabled: true, disabledReason: '需 admin 邀請' },
+                { value: 'enterprise', label: 'Enterprise', disabled: true, disabledReason: '聯繫業務取得報價' },
               ]}
               value="free"
             >

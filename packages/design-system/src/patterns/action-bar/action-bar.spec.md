@@ -452,7 +452,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 這個操作是什麼角色？
 ├── 移除它，使用者無法完成任務  →  業務操作
 │     ├── 一般操作                →  label 或 icon + label
-│     ├── 含多個子選項            →  + endIcon={ChevronDown}
+│     ├── 含多個子選項            →  有字時加 endIcon={ChevronDown}(只有圖示不加;button.spec.md endIcon 列,2026-11-28)
 │     └── 可配置資料操作          →  text + pressed（未配置 pressed=false / 已配置 pressed=true）
 │           └── 需要更強可操作性提示  →  tertiary（未配置）
 └── 跟任務無關，服務環境          →  工具操作  →  icon-only + tooltip

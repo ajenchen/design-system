@@ -432,6 +432,38 @@ export interface DatePickerProps
    * 後端給一份不可選日期清單時,在這支函式裡查那份清單(date-picker.spec.md「不可選日期」)。不傳 = 每天都可選。
    */
   disabledDate?: (date: Date) => boolean
+  /**
+   * 面板上的字(Partial 傳入、與 DS 預設合併;寫法同 Calendar / Pagination 的 `labels`)。
+   * 目前只有 `nowDisabledReason`:日期時間面板的「此刻」在今天不可選時停用,滑過 / 聚焦顯示的原因(date-picker.spec.md「不可選日期」)。
+   */
+  labels?: Partial<DatePickerLabels>
+}
+
+/** DatePicker 面板上的字(全部可覆寫)。 */
+export interface DatePickerLabels {
+  /** 「此刻」停用時的原因(今天被 `disabledDate` 排除)。預設「今天不可選」【AI 推導,隨 0.1.0-beta.154 審核圖給 user 看】 */
+  nowDisabledReason: string
+}
+
+const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
+  nowDisabledReason: '今天不可選',
+}
+
+/**
+ * 面板底的「此刻」(單日與 Range 共用一顆):今天被 `disabledDate` 排除時停用,Tooltip 說明原因(date-picker.spec.md「不可選日期」;BL-027)。
+ * 停用走 Button `aria-disabled`(不是原生 disabled):保留指標事件與 Tab 停靠,Tooltip 才出得來;不接 onClick = 按了不做事
+ * (tooltip.spec.md「觸發點是停用的控件」)。
+ */
+function DatePickerNowButton({ todayUnavailable, reason, onNow }: { todayUnavailable: boolean; reason: string; onNow: () => void }) {
+  if (!todayUnavailable) return <Button variant="tertiary" size="sm" onClick={onNow} className="mr-auto">此刻</Button>
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="tertiary" size="sm" aria-disabled="true" className="mr-auto">此刻</Button>
+      </TooltipTrigger>
+      <TooltipContent>{reason}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 // Trigger uses `<div role="combobox" tabIndex={...}>` instead of `<button>` —
@@ -467,6 +499,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       onOpenChange,
       typeable = false,
       disabledDate,
+      labels: labelsOverride,
       id: idProp,
       name,
       onBlur: onBlurProp,
@@ -674,6 +707,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       const now = showTime ? nowIsoDateTime() : dateToIso(new Date())
       commitDraft(now)
     }
+    // 「此刻」:今天不可選(disabledDate)時停用(日期時間面板 = user 2026-11-28 定案,BL-027;不帶時間的需確認面板是同一顆鈕、同一個停用規則
+    // —— tooltip.spec.md「觸發點是停用的控件」,修前會把不可選的今天寫進值)
+    const todayUnavailable = Boolean(disabledDate?.(new Date()))
+    const labels: DatePickerLabels = { ...DEFAULT_DATE_PICKER_LABELS, ...labelsOverride }
 
     return (
       <Popover open={open} onOpenChange={setOpen}>
@@ -908,7 +945,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               // date-only `needConfirm` 時 onSelect 只寫 draft 且不關 popover,footer「確定」是唯一
               // commit 路徑,原 gate 漏渲 footer = draft 永遠無法 commit 的死路。
               <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
-                <Button variant="tertiary" size="sm" onClick={handleNow} className="mr-auto">此刻</Button>
+                <DatePickerNowButton todayUnavailable={todayUnavailable} reason={labels.nowDisabledReason} onNow={handleNow} />
                 {needConfirm ? (
                   <Button variant="primary" size="sm" onClick={handleConfirm} disabled={!draft}>確定</Button>
                 ) : (
@@ -1019,6 +1056,8 @@ export interface DatePickerRangeProps
   /** 不可選的日期(同單日 DatePicker 的 `disabledDate`,2026-11-26 C33):起訖兩端都不能落在回 `true` 的那天;
    *  與「順序不合」(選結束日時早於開始日)任一成立就不可選。 */
   disabledDate?: (date: Date) => boolean
+  /** 面板上的字(同單日 DatePicker 的 `labels`;目前只有「此刻」停用時的原因 `nowDisabledReason`)。 */
+  labels?: Partial<DatePickerLabels>
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -1047,6 +1086,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       weekStartsOn,
       formatRange = false,
       disabledDate,
+      labels: labelsOverride,
       id: idProp,
       'aria-describedby': ariaDescribedByProp,
       'aria-errormessage': ariaErrorMessageProp,
@@ -1579,7 +1619,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             // date-only Range needConfirm:左 此刻(mr-auto)+ 右 確定。
             <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
               {!showTime && (
-                <Button variant="tertiary" size="sm" onClick={handleNow} className="mr-auto">此刻</Button>
+                // 今天不可選時停用,同單日那一顆(同一個停用規則;修前會把不可選的今天寫進作用端)
+                <DatePickerNowButton todayUnavailable={Boolean(disabledDate?.(new Date()))} reason={{ ...DEFAULT_DATE_PICKER_LABELS, ...labelsOverride }.nowDisabledReason} onNow={handleNow} />
               )}
               {needConfirm ? (
                 <Button

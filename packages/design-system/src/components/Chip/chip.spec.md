@@ -81,7 +81,7 @@ Chip 是 **Material Design Chips** 的實作(M3 taxonomy:https://m3.material.io/
 |---|---|
 | `startIcon` | `LucideIcon`，最多一個 |
 | `badge` | 通常是計數指示器（「React 24」「進行中 3」）|
-| `endIcon` | 用於 chip 點下去會展開更多的少見情境（如 `ChevronDown` 開 popover 選子分類）|
+| `endIcon` | 用於 chip 點下去會展開更多的少見情境（如 `ChevronDown` 開 popover 選子分類）;箭頭 10px、線粗同 16px 主圖示、跟字同色(`../Button/button.spec.md`「下拉箭頭的尺寸」,BL-043) |
 
 **不支援**：`danger` / `loading` / `pressed` / `asChild` / `iconOnly` / `dismiss` — 這些是其他元件的職責，混進 Chip 會模糊邊界。
 

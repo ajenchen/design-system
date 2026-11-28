@@ -7,7 +7,7 @@
  */
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
-import { MessageCircle, Phone, ChevronDown } from 'lucide-react'
+import { MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
@@ -56,7 +56,7 @@ export const ProfileCardDefaultActions = ({
 }: {
   /** 傳訊息按鈕 handler(2026-07-06 user 拍板:預設鈕必可接線,未傳 = dev-warn;PersonData.onChat 自動 forward) */
   onChat?: () => void
-  /** 語音通話按鈕 handler(ChevronDown 下拉行為留 v2,先接主 callback) */
+  /** 語音通話按鈕 handler(按下直接撥出;不開選單,所以不畫下拉箭頭 —— BL-044) */
   onCall?: () => void
   /** 文案覆寫(傳訊息 / 語音通話) */
   labels?: Partial<ProfileCardDefaultActionsLabels>
@@ -78,7 +78,8 @@ export const ProfileCardDefaultActions = ({
   return (
     <>
       <Button variant="tertiary" size="sm" startIcon={MessageCircle} onClick={onChat}>{labels.chat}</Button>
-      <Button variant="tertiary" size="sm" startIcon={Phone} endIcon={ChevronDown} onClick={onCall}>{labels.audioCall}</Button>
+      {/* 不畫下拉箭頭:按下直接撥出、不開選單(button.spec.md「endIcon 指示按鈕會開啟下一層」;待辦 BL-044,0.1.0-beta.154 拿掉) */}
+      <Button variant="tertiary" size="sm" startIcon={Phone} onClick={onCall}>{labels.audioCall}</Button>
     </>
   )
 }

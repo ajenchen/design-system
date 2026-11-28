@@ -86,7 +86,7 @@ ProfileCard 使用單一元件級寬度，HoverCard 浮層量測由它決定且�
 Action 區的 layout **永遠等寬均分容器寬度**——multiple actions 每個 Button 取相同 `1fr` 寬、single action 撐滿整個 ProfileCard width。實作(grid 等寬均分 class)見 `profile-card.tsx` Action 區註解。
 
 ```
-[ 傳訊息    ][ 語音通話 ▾ ]     ← 2 個 action:各 50%
+[ 傳訊息    ][ 語音通話   ]     ← 2 個 action:各 50%(語音通話按下直接撥出、不開選單 → 不畫下拉箭頭,0.1.0-beta.154 BL-044)
 [       傳訊息          ]       ← 1 個 action:100%
 [ 追蹤  ][ 傳訊息 ][ ...]       ← 3 個 action:各 33%
 ```

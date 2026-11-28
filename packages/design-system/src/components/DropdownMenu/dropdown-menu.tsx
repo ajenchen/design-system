@@ -16,7 +16,8 @@ import {
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
-import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { getCursorMover, markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { Tooltip, TooltipContent, TooltipTrigger, markFocusAsHover } from '@/design-system/components/Tooltip/tooltip'
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
 import {
   DropdownMenuKeyboardProvider,
@@ -103,8 +104,7 @@ const radixCursorClass = (cursorByKeyboard: boolean) =>
 const radixGrab = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') markPointerGrab(e) }
 
 // ── 鍵盤:選單開著時按 Tab / 子選單裡按 Esc(2026-09-25 user 拍板,待辦總帳 B10 / B11)──
-// 規則住所 = ds-canonical/references/keyboard-model-canonical.md「彈出框開著時的 Tab 與 Esc」;
-// 機械落地 = ./dropdown-menu-keyboard.ts(「從觸發點算下一站」與 SelectMenu 共用 lib/focus-after-trigger.ts)。
+// 規則住所 = ds-canonical/references/keyboard-model-canonical.md「彈出框開著時的 Tab 與 Esc」;機械落地 = ./dropdown-menu-keyboard.ts(「從觸發點算下一站」與 SelectMenu 共用 lib/focus-after-trigger.ts)。
 
 // ── Root ──
 // **預設 non-modal(2026-09-10 user 指出:這是 popover 那一類的互動,不是 dialog 那一類)**。
@@ -373,10 +373,60 @@ function buildEndContent(
 // startContent 節點尺寸 = ICON_SIZE[size],類型方塊每種 size 的規格待 C5 定案。
 type DropdownMenuPrefixProps = Pick<MenuItemProps, 'startIcon' | 'startIconClassName' | 'startContent'>
 
+// ── 停用原因(待辦 BL-003;規則 dropdown-menu.spec.md「停用項的原因」,出處 tooltip.spec.md「觸發點是停用的控件」)──
+// 有原因的停用項:鍵盤停得到、滑鼠收得到滑過、按了不做事,Tooltip 出在選項側邊說明原因,讀屏固定念原因。
+//   · 不交給 Radix 的 `disabled`(它會讓方向鍵跳過、滑過不聚焦 —— `focusable={!disabled}`,
+//     https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L774-L798),
+//     改由本層掛 `aria-disabled` + `data-disabled`(Radix 預設值排在 props 前面,props 蓋得掉)並擋住選取:Radix 的 Enter / 空白 / 放開指標都經
+//     `click()` → `composeEventHandlers(props.onClick, handleSelect)`,onClick 先 preventDefault 就不選、選單不關、
+//     CheckboxItem 的 onCheckedChange 與 RadioGroup 的 onValueChange 都不跑。WAI-ARIA APG 選單「Disabled menu items are focusable but cannot be activated」
+//     (https://github.com/w3c/aria-practices/blob/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/menubar/menu-and-menubar-pattern.html#L158)。
+//   · 原因文字一份兩用:Tooltip 內容 + 隱藏節點給 `aria-describedby`(Radix Tooltip 只在開著時才掛 describedby,讀屏不能靠它 ——
+//     https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/tooltip/src/tooltip.tsx#L293-L297)。
+//   · 滑鼠移過時 Radix 會把焦點搬到項目上,而 Tooltip 聚焦就立刻開 → 這種聚焦記成滑過(markFocusAsHover),照 0.5 秒延遲。
+//   · 沒有原因的停用項照舊交給 Radix(跳過、指標穿透),畫面與行為不變。
+interface DisabledReasonProps {
+  /**
+   * 停用時說明「為什麼不能按」的一句話(只在 `disabled` 時生效)。有它的停用項鍵盤停得到、滑過出 Tooltip(出在選項側邊、不蓋其他選項)、
+   * 讀屏固定念;原因不寫進選項裡(dropdown-menu.spec.md「停用項的原因」)。【命名 AI 推導:沿用本元件 `disabled` 加 Reason】
+   */
+  disabledReason?: string
+}
+const blockDisabledSelect = (e: React.MouseEvent) => { e.preventDefault() }
+const focusFromHoverIsHover = (e: React.FocusEvent<HTMLElement>) => { if (getCursorMover() === 'pointer') markFocusAsHover(e) }
+/** 有原因的停用項要蓋在 Radix 項目上的屬性(排在 consumer props 後面,不被蓋掉);沒有原因 → 照舊把 disabled 交給 Radix。 */
+function disabledReasonItemProps(disabled: boolean | undefined, explained: boolean, reasonId: string) {
+  if (!explained) return { disabled }
+  return {
+    disabled: false,
+    'aria-disabled': true as const,
+    'data-disabled': '',
+    'aria-describedby': reasonId,
+    onClick: blockDisabledSelect,
+    onFocus: focusFromHoverIsHover,
+  }
+}
+/** 停用項的游標與滑過:收得到指標(不穿透)、禁止符號、不畫滑過底色(鍵盤游標的框照畫)。 */
+const explainedDisabledClass = 'data-[disabled]:pointer-events-auto data-[disabled]:cursor-not-allowed data-[disabled]:data-[highlighted]:bg-transparent'
+/** 包上側邊 Tooltip + 讀屏用的隱藏原因(DropdownMenu 主選單 / 子選單 / 右鍵選單同一份;出在行尾側,撞邊由 Radix 翻到另一側)。 */
+function withDisabledReason(item: React.ReactElement, explained: boolean, reasonId: string, reason: string | undefined) {
+  if (!explained) return item
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>{item}</TooltipTrigger>
+        <TooltipContent side="right">{reason}</TooltipContent>
+      </Tooltip>
+      <span id={reasonId} hidden>{reason}</span>
+    </>
+  )
+}
+
 // ── Item ──
 interface DropdownMenuItemProps
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item>, 'children'>,
-    DropdownMenuPrefixProps {
+    DropdownMenuPrefixProps,
+    DisabledReasonProps {
   children: React.ReactNode
   /** 左側頭像資料（AvatarData），與 startIcon / startContent 互斥 */
   avatar?: AvatarData
@@ -397,16 +447,17 @@ interface DropdownMenuItemProps
 const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
->(({ className, children, startIcon, startIconClassName, startContent, avatar, description, tag, badge, endIcon, shortcut, selected, disabled, ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, avatar, description, tag, badge, endIcon, shortcut, selected, disabled, disabledReason, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const size = useRowSize()
   const endContent = buildEndContent(size, badge, endIcon, shortcut)
+  const reasonId = React.useId()
+  const explained = Boolean(disabled && disabledReason)
 
-  return (
+  return withDisabledReason(
     <DropdownMenuPrimitive.Item
       ref={ref}
-      disabled={disabled}
       // 2026-07-05:typeahead 只比對 label——children 為字串時 auto-forward textValue,避免 Radix
       // fallback 拿整段 textContent(label+description+badge+shortcut 串接)比對。consumer 顯式
       // textValue 在 {...props} 較後 spread,仍優先。
@@ -421,9 +472,11 @@ const DropdownMenuItem = React.forwardRef<
         // 2026-09-07 user 在 A5 選了畫框:選中 × 鍵盤游標 = 畫框;2026-09-09:框由 radixCursorClass 統一畫在反白列上
         //(不分選中與否),這裡只剩「選中底色釘住」—— 框直接疊在選中底色上。
         selected && 'bg-neutral-selected data-[highlighted]:bg-neutral-selected',
+        explained && explainedDisabledClass,
         className,
       )}
       {...props}
+      {...disabledReasonItemProps(disabled, explained, reasonId)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
     >
       <MenuItem
@@ -442,7 +495,8 @@ const DropdownMenuItem = React.forwardRef<
       >
         {children}
       </MenuItem>
-    </DropdownMenuPrimitive.Item>
+    </DropdownMenuPrimitive.Item>,
+    explained, reasonId, disabledReason,
   )
 })
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName
@@ -518,7 +572,7 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 // https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-menu/library/src/components/MenuItemSwitch/useMenuItemSwitch.tsx#L44
 type DropdownMenuCheckboxItemProps =
   Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>, 'children' | 'checked'> &
-  DropdownMenuPrefixProps & {
+  DropdownMenuPrefixProps & DisabledReasonProps & {
     children: React.ReactNode
     /** 次要說明文字 */
     description?: React.ReactNode
@@ -538,20 +592,22 @@ type DropdownMenuCheckboxItemProps =
 const DropdownMenuCheckboxItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   DropdownMenuCheckboxItemProps
->(({ className, children, startIcon, startIconClassName, startContent, description, checked, disabled, indicator = 'checkbox', ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, description, checked, disabled, disabledReason, indicator = 'checkbox', ...props }, ref) => {
   const size = useRowSize()
   const cursorByKeyboard = useCursorMover() === 'keyboard'
+  const reasonId = React.useId()
+  const explained = Boolean(disabled && disabledReason)
 
-  return (
+  return withDisabledReason(
     <DropdownMenuPrimitive.CheckboxItem
       ref={ref}
       checked={checked}
-      disabled={disabled}
       // 2026-07-05:同 DropdownMenuItem——typeahead 只比對 label(M10 同 pattern:帶 description)。
       textValue={typeof children === 'string' ? children : undefined}
       onSelect={(e) => e.preventDefault()}
-      className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), className)}
+      className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), explained && explainedDisabledClass, className)}
       {...props}
+      {...disabledReasonItemProps(disabled, explained, reasonId)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
     >
       <MenuItem
@@ -570,7 +626,8 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       >
         {children}
       </MenuItem>
-    </DropdownMenuPrimitive.CheckboxItem>
+    </DropdownMenuPrimitive.CheckboxItem>,
+    explained, reasonId, disabledReason,
   )
 })
 DropdownMenuCheckboxItem.displayName = DropdownMenuPrimitive.CheckboxItem.displayName
@@ -622,7 +679,8 @@ interface DropdownMenuRadioItemProps
   // CheckboxItem — menu item 必有 label,children 為 required 非 Radix optional。RadioItem 恆渲染
   // 固定 <MenuItem>{children}</MenuItem>,children 是合法 label(非 lie),此為 required 化一致性修。
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>, 'children'>,
-    DropdownMenuPrefixProps {
+    DropdownMenuPrefixProps,
+    DisabledReasonProps {
   children: React.ReactNode
   /** 次要說明文字 */
   description?: React.ReactNode
@@ -631,15 +689,16 @@ interface DropdownMenuRadioItemProps
 const DropdownMenuRadioItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
   DropdownMenuRadioItemProps
->(({ className, children, startIcon, startIconClassName, startContent, description, disabled, ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, description, disabled, disabledReason, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const size = useRowSize()
+  const reasonId = React.useId()
+  const explained = Boolean(disabled && disabledReason)
 
-  return (
+  return withDisabledReason(
     <DropdownMenuPrimitive.RadioItem
       ref={ref}
-      disabled={disabled}
       // 2026-07-05:同 DropdownMenuItem——typeahead 只比對 label(M10 同 pattern:帶 description)。
       textValue={typeof children === 'string' ? children : undefined}
       onSelect={(e) => e.preventDefault()}
@@ -647,8 +706,9 @@ const DropdownMenuRadioItem = React.forwardRef<
       // 因內層 MenuItem 自帶 `!bg-transparent` 會蓋掉子層 bg → 選中底色從不顯示。
       // 改 parent-bg pattern(對齊 DropdownMenuItem selected):RadioItem 上底色,MenuItem 透明讓它透出。
       // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
-      className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected', className)}
+      className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected', explained && explainedDisabledClass, className)}
       {...props}
+      {...disabledReasonItemProps(disabled, explained, reasonId)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
     >
       <MenuItem
@@ -663,7 +723,8 @@ const DropdownMenuRadioItem = React.forwardRef<
       >
         {children}
       </MenuItem>
-    </DropdownMenuPrimitive.RadioItem>
+    </DropdownMenuPrimitive.RadioItem>,
+    explained, reasonId, disabledReason,
   )
 })
 DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName

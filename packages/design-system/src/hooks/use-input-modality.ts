@@ -92,6 +92,11 @@ export function dispatchRelayedKey(target: EventTarget, key: string): KeyboardEv
   return event
 }
 
+/** @internal — 這顆 keydown 是不是 DS 自己代發的(`dispatchRelayedKey`);Command 用它分辨「程式把游標放回第一項」的 Home(BL-003)。 */
+export function isRelayedKey(event: Event): boolean {
+  return relayedKeyEvents.has(event)
+}
+
 // ── 最近一次「使用者」輸入是什麼、按在哪(2026-09-30)──
 // 給「浮層收起後把焦點還給開啟者」判斷這次收起是不是指標造成的(lib/overlay-focus-return.ts `returnFocusToOpener`):
 // 指標挑選 → 還焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
@@ -164,6 +169,14 @@ function subscribeMover(cb: () => void) {
 }
 const getMoverSnapshot = () => cursorMover
 const getServerSnapshot = (): InputModality => "pointer"
+
+/**
+ * @internal — 同 `useCursorMover`,但在事件處理當下同步讀(不等 re-render):Radix Menu 滑鼠移過的那一下,
+ * `markPointerGrab` 記下指標之後緊接著就把焦點搬到項目上,這時 hook 的值還是上一次 render 的(DropdownMenu 停用原因 Tooltip 用,BL-003)。
+ */
+export function getCursorMover(): InputModality {
+  return cursorMover
+}
 
 /** 最後一次搬動反白的是鍵盤還是指標(給會搶反白的浮層選單:cmdk / Radix Menu 的項目)。 */
 export function useCursorMover(): InputModality {
