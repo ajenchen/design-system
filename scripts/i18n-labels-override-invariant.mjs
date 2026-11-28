@@ -13,6 +13,8 @@
  *             用 react-dom/server 量;要按過才出現的 4 個(上一題、三句錯誤訊息)在瀏覽器裡真的按:先包 I18nProvider,按「下一題」→ 量上一題鈕的字,
  *             按「送出」→ 量 role="alert" 錯誤訊息(複選沒勾 / 不預選單選沒選 / 選了「其他」沒打字),不包的那一份量預設中文。
  *             找按鈕只靠結構(區塊裡最後一顆 button = 主鈕、最後一個 radio =「其他」),不靠被驗的字 —— 突變把字弄回中文時照樣按得到、紅在格上。
+ *         (TB / CH)Tabs / ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片):左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*`
+ *             → 預設「向左捲動 / 向右捲動」,prop 勝過 provider;⌄ 的 `overflowMenu(count)` 只經 prop。箭頭與 ⌄ 放不下才畫 → 在 Chromium 裡掛(OV_PROBE)。
  *         (I) I18nProvider 巢狀合併(2026-11-27,workspace H 組 H23;README「巢狀 provider 會合併」):內層只寫別的 componentKey → 外層的字照樣換上;
  *             同一個 componentKey 兩層都寫 → 內層那一組為準(整組)。修前內層整份取代 → I-nest-other-key 退回預設中文(`--root=` 修前樹實跑紅)。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(含修前寫法:Pagination 兩段字寫死、DataTable 不轉發、
@@ -43,6 +45,21 @@ const PAGINATION = 'components/Pagination/pagination.tsx'
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
 const AGENT = 'components/AgentPanel/agent-panel.tsx'
 const I18N_CTX = 'lib/i18n/i18n-context.tsx'
+const TABS = 'components/Tabs/tabs.tsx'
+const CHIP = 'components/Chip/chip.tsx'
+const HOVERFLOW = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
+
+/**
+ * (TB / CH)Tabs 與 ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片;tabs.spec.md / chip.spec.md「讀屏名稱」):
+ * 左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*` → 預設「向左捲動 / 向右捲動」;⌄ 的 `overflowMenu(count)` 只經 prop。
+ * 箭頭與 ⌄ 要「放不下」才畫(useScrollEdges 在瀏覽器量),所以在 Chromium 裡掛:每一份放在 160px 寬的 <section data-ov>,
+ * 捲到中間(左右箭頭同時在),讀箭頭與 ⌄ 的 aria-label。harness 沒有 Tailwind 建置 → 注入讓「放不下」成立的最少幾條 CSS(量的是字,不是版面)。
+ */
+const OV_TABS_PROP = { scrollLeft: 'Scroll tabs left', scrollRight: 'Scroll tabs right' }
+const OV_TABS_I18N = { scrollLeft: 'Tabs: previous', scrollRight: 'Tabs: next' }
+const OV_CHIP_PROP = { scrollLeft: 'Scroll filters left', scrollRight: 'Scroll filters right' }
+const OV_CHIP_I18N = { scrollLeft: 'Filters: previous', scrollRight: 'Filters: next' }
+const OV_COUNT = 10
 
 /** Pagination 的自訂字(彼此不同、與預設不同;range 帶三個數字 → 參數順序錯一個就量得到) */
 const P_LABELS_SRC = '{ range: (s: number, e: number, t: number) => `Showing ${s}–${e} of ${t}`, pageSizeOption: (n: number) => `${n} per page` }'
@@ -230,6 +247,97 @@ async function measureInteractive(page, mutate) {
   return out
 }
 
+const OV_PROBE = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
+import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+
+const N = ${OV_COUNT}
+const TABS_PROP = { ...${JSON.stringify(OV_TABS_PROP)}, overflowMenu: (n: number) => 'Tab menu (' + n + ')' }
+const CHIP_PROP = { ...${JSON.stringify(OV_CHIP_PROP)}, overflowMenu: (n: number) => 'Filter menu (' + n + ')' }
+const I18N = { tabs: ${JSON.stringify(OV_TABS_I18N)}, chip: ${JSON.stringify(OV_CHIP_I18N)} }
+const names = Array.from({ length: N }, (_, i) => '第 ' + (i + 1) + ' 個工作區分頁')
+const noop = () => {}
+
+function TabsBlock({ overflow, labels }: { overflow: 'scroll' | 'menu'; labels?: typeof TABS_PROP }) {
+  return (
+    <Tabs defaultValue="t0">
+      <TabsList overflow={overflow} labels={labels}>
+        {names.map((n, i) => <TabsTrigger key={i} value={'t' + i}>{n}</TabsTrigger>)}
+      </TabsList>
+      {names.map((n, i) => <TabsContent key={i} value={'t' + i}>{n}</TabsContent>)}
+    </Tabs>
+  )
+}
+function ChipBlock({ layout, labels }: { layout: 'scroll' | 'menu'; labels?: typeof CHIP_PROP }) {
+  return (
+    <ChipGroup type="single" layout={layout} value="c0" onValueChange={noop} labels={labels}>
+      {names.map((n, i) => <Chip key={i} value={'c' + i}>{n}</Chip>)}
+    </ChipGroup>
+  )
+}
+const sec = (name: string, el: React.ReactElement, i18n = false) => (
+  <section key={name} data-ov={name} style={{ width: 160 }}>{i18n ? <I18nProvider labels={I18N}>{el}</I18nProvider> : el}</section>
+)
+createRoot(document.getElementById('root')!).render(
+  <TooltipProvider>
+    <div data-ov-ready="">
+      {sec('tabs-default-scroll', <TabsBlock overflow="scroll" />)}
+      {sec('tabs-prop-scroll', <TabsBlock overflow="scroll" labels={TABS_PROP} />)}
+      {sec('tabs-i18n-scroll', <TabsBlock overflow="scroll" />, true)}
+      {sec('tabs-both-scroll', <TabsBlock overflow="scroll" labels={TABS_PROP} />, true)}
+      {sec('tabs-default-menu', <TabsBlock overflow="menu" />)}
+      {sec('tabs-prop-menu', <TabsBlock overflow="menu" labels={TABS_PROP} />)}
+      {sec('chip-default-scroll', <ChipBlock layout="scroll" />)}
+      {sec('chip-prop-scroll', <ChipBlock layout="scroll" labels={CHIP_PROP} />)}
+      {sec('chip-i18n-scroll', <ChipBlock layout="scroll" />, true)}
+      {sec('chip-both-scroll', <ChipBlock layout="scroll" labels={CHIP_PROP} />, true)}
+      {sec('chip-default-menu', <ChipBlock layout="menu" />)}
+      {sec('chip-prop-menu', <ChipBlock layout="menu" labels={CHIP_PROP} />)}
+    </div>
+  </TooltipProvider>,
+)
+`
+
+/** 讓「放不下」在沒有 Tailwind 建置的 harness 裡成立的最少 CSS(只給捲動容器能捲、列不換行;不影響被量的字) */
+const OV_CSS = '.overflow-x-auto{overflow-x:auto}.overflow-y-hidden{overflow-y:hidden}.inline-flex{display:inline-flex}.flex{display:flex}'
+  + '.flex-nowrap{flex-wrap:nowrap}.whitespace-nowrap{white-space:nowrap}.w-fit{width:fit-content}.min-w-0{min-width:0}.flex-1{flex:1 1 0%}'
+  + '.relative{position:relative}.absolute{position:absolute}.flex-shrink-0{flex-shrink:0}button{white-space:nowrap}'
+
+/** Tabs / ChipGroup 的溢出工具鈕讀屏名稱:{ 區塊: { left, right, menu } };量不到(沒溢出、箭頭沒出來)= 儀器失效 */
+async function measureOverflowLabels(page, mutate) {
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: OV_PROBE, harnessName: 'i18n-labels-override-overflow-probe.tsx', mutate })
+  const { pageErrors, dispose } = await mountHarness(page, code, '[data-ov-ready]')
+  const driver = makeDriver(page)
+  try {
+    await page.addStyleTag({ content: OV_CSS })
+    await driver.settle()
+    // 捲動區要真的放不下;捲到中間 → 左右箭頭同時出現(useScrollEdges 聽 scroll 事件)
+    const ok = await page.evaluate(() => [...document.querySelectorAll('[data-ov] [data-overflow-scroller]')].map((sc) => {
+      const over = sc.scrollWidth > sc.clientWidth + 1
+      sc.scrollLeft = Math.floor((sc.scrollWidth - sc.clientWidth) / 2)
+      sc.dispatchEvent(new Event('scroll'))
+      return over
+    }))
+    if (ok.length !== 12 || ok.some((v) => !v)) throw new InstrumentError(`溢出前提不成立:12 個區塊應各有一個放不下的捲動區,量到 ${JSON.stringify(ok)}`)
+    await driver.settle()
+    const out = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-ov]')].map((s) => [s.getAttribute('data-ov'), {
+      left: s.querySelector('[data-overflow-arrow="left"] button')?.getAttribute('aria-label') ?? null,
+      right: s.querySelector('[data-overflow-arrow="right"] button')?.getAttribute('aria-label') ?? null,
+      menu: s.querySelector('button[aria-haspopup]')?.getAttribute('aria-label') ?? null,
+    }])))
+    if (pageErrors.length) throw new InstrumentError(`瀏覽器頁面例外:${pageErrors[0]}`)
+    for (const [name, v] of Object.entries(out)) {
+      const want = name.endsWith('-menu') ? v.menu : v.left && v.right
+      if (!want) throw new InstrumentError(`${name}:${name.endsWith('-menu') ? '⌄' : '左右箭頭'}沒有畫出來 —— 量具沒在看(${JSON.stringify(v)})`)
+    }
+    return out
+  } finally { dispose() }
+}
+
 /** 打包(可帶突變)→ node 執行 → { 場景: html };任何一步失敗 = 儀器失效 */
 async function measure(mutate) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: PROBE, harnessName: 'i18n-labels-override-probe.tsx', mutate, platform: 'node', format: 'cjs' })
@@ -306,6 +414,20 @@ const ROWS = [
   ['D-state-defaults', 'AgentDecisionCard 都不給 → 按過之後是預設中文(上一題 / 請至少選擇一個選項 / 請選擇一個選項 / 請輸入其他選項)', (o) =>
     o.ui['default-steps'].previous === '上一題' && o.ui['default-steps'].error === '請至少選擇一個選項'
       && o.ui['default-nodefault'].error === '請選擇一個選項' && o.ui['default-other'].error === '請輸入其他選項'],
+  // ── (TB) Tabs 溢出工具鈕(瀏覽器;見 OV_PROBE)──
+  ['TB-prop-arrows', 'TabsList labels.scrollLeft / scrollRight → 捲動模式左右箭頭的讀屏名稱', (o) => o.ov['tabs-prop-scroll'].left === OV_TABS_PROP.scrollLeft && o.ov['tabs-prop-scroll'].right === OV_TABS_PROP.scrollRight],
+  ['TB-prop-menu', 'TabsList labels.overflowMenu(count) → ⌄ 的讀屏名稱(帶分頁數)', (o) => o.ov['tabs-prop-menu'].menu === `Tab menu (${OV_COUNT})`],
+  ['TB-i18n-arrows', 'I18nProvider tabs.scrollLeft / scrollRight → 左右箭頭', (o) => o.ov['tabs-i18n-scroll'].left === OV_TABS_I18N.scrollLeft && o.ov['tabs-i18n-scroll'].right === OV_TABS_I18N.scrollRight],
+  ['TB-prop-over-i18n', 'TabsList 兩層都給 → labels prop 勝過 I18nProvider', (o) => o.ov['tabs-both-scroll'].left === OV_TABS_PROP.scrollLeft && o.ov['tabs-both-scroll'].right === OV_TABS_PROP.scrollRight],
+  ['TB-defaults', 'TabsList 都不給 → 預設「向左捲動」「向右捲動」「頁籤選單(共 N 個)」(= 2026-11-29 前寫死的字)', (o) =>
+    o.ov['tabs-default-scroll'].left === '向左捲動' && o.ov['tabs-default-scroll'].right === '向右捲動' && o.ov['tabs-default-menu'].menu === `頁籤選單(共 ${OV_COUNT} 個)`],
+  // ── (CH) ChipGroup 溢出工具鈕 ──
+  ['CH-prop-arrows', 'ChipGroup labels.scrollLeft / scrollRight → 捲動模式左右箭頭的讀屏名稱', (o) => o.ov['chip-prop-scroll'].left === OV_CHIP_PROP.scrollLeft && o.ov['chip-prop-scroll'].right === OV_CHIP_PROP.scrollRight],
+  ['CH-prop-menu', 'ChipGroup labels.overflowMenu(count) → ⌄ 的讀屏名稱', (o) => o.ov['chip-prop-menu'].menu === `Filter menu (${OV_COUNT})`],
+  ['CH-i18n-arrows', 'I18nProvider chip.scrollLeft / scrollRight → 左右箭頭', (o) => o.ov['chip-i18n-scroll'].left === OV_CHIP_I18N.scrollLeft && o.ov['chip-i18n-scroll'].right === OV_CHIP_I18N.scrollRight],
+  ['CH-prop-over-i18n', 'ChipGroup 兩層都給 → labels prop 勝過 I18nProvider', (o) => o.ov['chip-both-scroll'].left === OV_CHIP_PROP.scrollLeft && o.ov['chip-both-scroll'].right === OV_CHIP_PROP.scrollRight],
+  ['CH-defaults', 'ChipGroup 都不給 → 預設「向左捲動」「向右捲動」「選項選單(共 N 個)」', (o) =>
+    o.ov['chip-default-scroll'].left === '向左捲動' && o.ov['chip-default-scroll'].right === '向右捲動' && o.ov['chip-default-menu'].menu === `選項選單(共 ${OV_COUNT} 個)`],
 ]
 const ROW_IDS = ROWS.map(([id]) => id)
 
@@ -365,6 +487,38 @@ const MUTANTS = [
   { id: 'decision-error-kinds-swapped', what: '決策卡單選 / 複選沒選的兩句錯誤訊息對調(鍵都有接、字放錯情況)', file: AGENT,
     expectRed: ['D-i18n-error-multi', 'D-i18n-error-single', 'D-state-defaults'],
     apply: (src) => replaceOnce(src, /\(multi \? labels\.errorMulti : labels\.errorSingle\)/, '(multi ? labels.errorSingle : labels.errorMulti)') },
+  // ── (TB / CH)溢出工具鈕:修前寫法(箭頭吃 OverflowScrollArrow 自己的預設、⌄ 寫死)與管道上的各種斷法 ──
+  { id: 'overflow-no-i18n', what: '溢出工具鈕的解析不讀 I18nProvider(只有 prop → 預設)', file: HOVERFLOW,
+    expectRed: ['TB-i18n-arrows', 'CH-i18n-arrows'],
+    apply: (src) => replaceOnce(replaceOnce(src, /scrollLeft \?\? t\(componentKey, 'scrollLeft', defaults\.scrollLeft\)/, 'scrollLeft ?? defaults.scrollLeft'),
+      /scrollRight \?\? t\(componentKey, 'scrollRight', defaults\.scrollRight\)/, 'scrollRight ?? defaults.scrollRight') },
+  { id: 'overflow-i18n-wins', what: '溢出工具鈕先後顛倒:I18nProvider 勝過 labels prop', file: HOVERFLOW,
+    expectRed: ['TB-prop-over-i18n', 'CH-prop-over-i18n'],
+    apply: (src) => replaceOnce(src, /scrollLeft \?\? t\(componentKey, 'scrollLeft', defaults\.scrollLeft\)/, "t(componentKey, 'scrollLeft', scrollLeft ?? defaults.scrollLeft)") },
+  { id: 'overflow-default-changed', what: '左右箭頭的 DS 預設字被改掉(預設必須 = 2026-11-29 前寫死的字)', file: HOVERFLOW,
+    expectRed: ['TB-defaults', 'CH-defaults'],
+    apply: (src) => replaceOnce(src, /scrollLeft: '向左捲動'/, "scrollLeft: 'Scroll left'") },
+  { id: 'tabs-labels-ignored', what: 'TabsList 不理 labels prop', file: TABS,
+    expectRed: ['TB-prop-arrows', 'TB-prop-menu', 'TB-prop-over-i18n'],
+    apply: (src) => replaceOnce(src, /useHorizontalOverflowLabels\('tabs', TABS_LIST_DEFAULT_LABELS, labelsProp\)/, "useHorizontalOverflowLabels('tabs', TABS_LIST_DEFAULT_LABELS, undefined)") },
+  { id: 'tabs-wrong-key', what: 'TabsList 讀 I18nProvider 用錯 componentKey(鍵名契約錯)', file: TABS,
+    expectRed: ['TB-i18n-arrows'],
+    apply: (src) => replaceOnce(src, /useHorizontalOverflowLabels\('tabs',/, "useHorizontalOverflowLabels('tab',") },
+  { id: 'tabs-arrows-hardcoded', what: 'TabsList 捲動箭頭不傳解析後的字(= 2026-11-29 前吃 OverflowScrollArrow 自己的預設)', file: TABS,
+    expectRed: ['TB-prop-arrows', 'TB-i18n-arrows', 'TB-prop-over-i18n'],
+    apply: (src) => replaceOnce(replaceOnce(src, / aria-label=\{labels\.scrollLeft\}/, ''), / aria-label=\{labels\.scrollRight\}/, '') },
+  { id: 'tabs-menu-hardcoded', what: 'Tabs ⌄ 的讀屏名稱寫死(= 2026-11-29 前)', file: TABS,
+    expectRed: ['TB-prop-menu'],
+    apply: (src) => replaceOnce(src, /label=\{labels\.overflowMenu\(items\.length\)\}/, 'label={`頁籤選單(共 ${items.length} 個)`}') },
+  { id: 'chip-labels-ignored', what: 'ChipGroup 不理 labels prop', file: CHIP,
+    expectRed: ['CH-prop-arrows', 'CH-prop-menu', 'CH-prop-over-i18n'],
+    apply: (src) => replaceOnce(src, /useHorizontalOverflowLabels\('chip', CHIP_GROUP_DEFAULT_LABELS, labelsProp\)/, "useHorizontalOverflowLabels('chip', CHIP_GROUP_DEFAULT_LABELS, undefined)") },
+  { id: 'chip-arrows-hardcoded', what: 'ChipGroup 捲動箭頭不傳解析後的字(= 2026-11-29 前)', file: CHIP,
+    expectRed: ['CH-prop-arrows', 'CH-i18n-arrows', 'CH-prop-over-i18n'],
+    apply: (src) => replaceOnce(replaceOnce(src, / aria-label=\{labels\.scrollLeft\}/, ''), / aria-label=\{labels\.scrollRight\}/, '') },
+  { id: 'chip-menu-hardcoded', what: 'ChipGroup ⌄ 的讀屏名稱寫死(= 2026-11-29 前)', file: CHIP,
+    expectRed: ['CH-prop-menu'],
+    apply: (src) => replaceOnce(src, /aria-label=\{labels\.overflowMenu\(items\.length\)\}/, 'aria-label={`選項選單(共 ${items.length} 個)`}') },
 ]
 
 /** 判定:回傳每一格 { id, pass } */
@@ -377,6 +531,7 @@ async function runOnce(page, mutant) {
   const mutate = mutant ? mutantFor(SOURCE_ROOT, mutant.file, mutant.apply) : undefined
   const out = await measure(mutate)
   out.ui = await measureInteractive(page, mutate)
+  out.ov = await measureOverflowLabels(page, mutate)
   return judge(out)
 }
 

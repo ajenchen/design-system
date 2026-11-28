@@ -17,9 +17,12 @@ import {
   useScrollByPage,
   useRevealSelected,
   buildFadeMask,
+  useHorizontalOverflowLabels,
   ARROW_BUTTON_WIDTH,
+  OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
   OverflowMenuTriggerButton,
+  type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Chip 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
@@ -168,25 +171,43 @@ Chip.displayName = 'Chip'
 
 export type ChipGroupLayout = 'wrap' | 'scroll' | 'menu'
 
+/** ChipGroup 溢出工具鈕(⌄ 與左右箭頭)的讀屏名稱 —— 與 Tabs `TabsListLabels` 同一份形狀(horizontal-overflow `HorizontalOverflowLabels`) */
+export type ChipGroupLabels = HorizontalOverflowLabels
+
+const CHIP_GROUP_DEFAULT_LABELS: ChipGroupLabels = {
+  overflowMenu: (count) => `選項選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數,只經 labels prop)
+  ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
+}
+
 export type ChipGroupProps = React.ComponentPropsWithoutRef<
   typeof ToggleGroupPrimitive.Root
 > & {
   /** Overflow 處理模式。預設 `wrap`（塞不下換行）。詳見 chip.spec.md */
   layout?: ChipGroupLayout
+  /**
+   * scroll / menu 模式工具鈕的讀屏名稱(Partial,與 DS 預設合併;2026-11-29)。取值順序照 `lib/i18n/README.md`「Fallback chain」:
+   * 這裡 → I18nProvider 的 `chip.scrollLeft` / `chip.scrollRight` → 預設「向左捲動」/「向右捲動」;
+   * ⌄ 的 `overflowMenu(count)` 帶數字,只經這裡(預設「選項選單(共 N 個)」)。
+   */
+  labels?: Partial<ChipGroupLabels>
 }
 
+type ChipGroupModeProps = React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root> & { labels: ChipGroupLabels }
+
 const ChipGroup = React.forwardRef<HTMLDivElement, ChipGroupProps>(
-  ({ layout = 'wrap', className, children, ...props }, ref) => {
+  ({ layout = 'wrap', className, children, labels: labelsProp, ...props }, ref) => {
+    // 只有 scroll / menu 有工具鈕;wrap 也照樣解析(hook 不能放在條件裡),不畫就不用
+    const labels = useHorizontalOverflowLabels('chip', CHIP_GROUP_DEFAULT_LABELS, labelsProp)
     if (layout === 'scroll') {
       return (
-        <ScrollChipGroup ref={ref} className={className} {...props}>
+        <ScrollChipGroup ref={ref} className={className} labels={labels} {...props}>
           {children}
         </ScrollChipGroup>
       )
     }
     if (layout === 'menu') {
       return (
-        <MenuChipGroup ref={ref} className={className} {...props}>
+        <MenuChipGroup ref={ref} className={className} labels={labels} {...props}>
           {children}
         </MenuChipGroup>
       )
@@ -217,8 +238,8 @@ ChipGroup.displayName = 'ChipGroup'
 
 const ScrollChipGroup = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root>
->(({ className, children, ...props }, ref) => {
+  ChipGroupModeProps
+>(({ className, children, labels, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   useRevealSelected(scrollRef, { ...CHIP_REVEAL, reserveArrowWidth: ARROW_BUTTON_WIDTH })
@@ -245,10 +266,10 @@ const ScrollChipGroup = React.forwardRef<
         </ToggleGroupPrimitive.Root>
       </div>
       {!atStart && canScroll && (
-        <OverflowScrollArrow direction="left" onClick={() => scrollByPage('left')} />
+        <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
       {!atEnd && canScroll && (
-        <OverflowScrollArrow direction="right" onClick={() => scrollByPage('right')} />
+        <OverflowScrollArrow direction="right" aria-label={labels.scrollRight} onClick={() => scrollByPage('right')} />
       )}
     </div>
   )
@@ -278,8 +299,8 @@ ScrollChipGroup.displayName = 'ScrollChipGroup'
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const MenuChipGroup = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root>
->(({ className, children, ...props }, ref) => {
+  ChipGroupModeProps
+>(({ className, children, labels, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   // 不用 useOverflowIndices:menu 永遠顯示全部,不需要動態 overflow 計算。
   useRevealSelected(scrollRef, { ...CHIP_REVEAL, reserveArrowWidth: 0 })
@@ -352,7 +373,7 @@ const MenuChipGroup = React.forwardRef<
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <OverflowMenuTriggerButton
-              aria-label={`選項選單(共 ${items.length} 個)`}
+              aria-label={labels.overflowMenu(items.length)}
             />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

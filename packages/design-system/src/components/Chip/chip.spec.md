@@ -196,6 +196,8 @@ Chip 的 overflow 處理有三種模式：
 
 **a11y 保留機制**：所有 chip 都在 DOM 且視覺可見，Radix ToggleGroup 的 roving tabindex 可以 focus 全部 chip。鍵盤使用者可以透過 Tab 進入 ChipGroup，用方向鍵在所有 chips 之間導覽（焦點移到的 chip 由 `useRevealSelected` 置中;2026-11-11 前這裡寫「焦點移動時 chip 隨 scroll 進入視圖」,實測不成立:Chromium 對水平部分可見的 chip 不捲，焦點可停在淡出區裡），或用 Tab 到 dropdown 觸發按鈕用 menu 介面。兩條互動路徑同時可用。
 
+**讀屏名稱(`labels`,2026-11-29)**:⌄ 與左右箭頭的讀屏名稱經 `ChipGroup labels` → I18nProvider `chip.scrollLeft` / `chip.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,只經 `labels`(預設「選項選單(共 N 個)」)。與 Tabs `TabsListLabels` 同一份形狀(`../Tabs/tabs.spec.md`「讀屏名稱」;取值順序 `../../lib/i18n/README.md`「Fallback chain」)。
+
 **menu 模式需要 controlled ChipGroup**：菜單 items 透過 `onValueChange` 觸發選擇變化，因此 ChipGroup 必須傳 `value` + `onValueChange`（controlled）。uncontrolled mode（`defaultValue`）的 menu 模式無法讓 menu items 與 chips 同步狀態。
 
 **RTL**：不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。本元件的 `scrollLeft` / fade / arrow physical-direction 限制不在此重複建立第二決策。

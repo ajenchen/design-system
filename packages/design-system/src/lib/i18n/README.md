@@ -73,6 +73,8 @@ const { t } = useI18n()
 | `pagination` | `label` / `previous` / `next` / `pageSize` | Pagination(帶數字的 range 資訊與「N 筆/頁」只經 `labels` 函式,見 pagination.spec.md「完整形態」) |
 | `profile-card` | `chat` / `audioCall` / `viewMore` | ProfileCard |
 | `sidebar` | `resizeHandle` / `overlayTitle` | Sidebar |
+| `tabs` | `scrollLeft` / `scrollRight` | TabsList 捲動模式的左右箭頭(2026-11-29;⌄ 的「頁籤選單(共 N 個)」帶數字,只經 `TabsList labels.overflowMenu`) |
+| `chip` | `scrollLeft` / `scrollRight` | ChipGroup 捲動模式的左右箭頭(2026-11-29;⌄ 的「選項選單(共 N 個)」只經 `ChipGroup labels.overflowMenu`) |
 | `agent-panel` | `titleThinking` / `titleDone`(AgentThinking);`decision` + `AgentDecisionCardLabels` 的鍵首字大寫(AgentDecisionCard,例:`decisionCancel` / `decisionNext` / `decisionErrorOther`) | AgentPanel 家族共用一個 componentKey(2026-11-26;兩者的 `labels` prop 照舊最優先)。決策卡的鍵加 `decision` 前綴:卡上的 `submit` / `cancel` / `next` / `other` 跟面板其他零件同字不同義,同一個 namespace 不加前綴會撞名 |
 
 只經 `labels` prop、沒有 I18nProvider 這一層的(Route A):Coachmark、FileViewer、Calendar、DataTable 排序 / 篩選 / 欄位顯示三個工具面板(欄位顯示面板 2026-11-26 起)等。閘:`scripts/i18n-labels-override-invariant.mjs` 量 Pagination / AgentThinking / AgentDecisionCard「傳進去真的換字」;`scripts/data-table-panel-reset-clear-invariant.mjs` (5) / (5b) 量排序與欄位顯示面板的 `labels`。

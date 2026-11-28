@@ -80,7 +80,7 @@ requireStorybookBuild(join(STATIC,'index.json'))
 // stale-build 守衛:build 產物必須比任何被驗證的原始碼新,否則驗到的是舊 CSS/JS(假綠)
 // lib/roving-list-keyboard.ts:TreeView 的按鍵判定(2026-09-25 B9 拆出、2026-09-26 併入四宿主共用零件);只改判定時也要擋住舊建置
 // Tabs / Accordion(F7,2026-11-27):補焦點框內距的三個檔
-const SRCS = ['packages/design-system/src/components/FileViewer/file-viewer.tsx','packages/design-system/src/components/FileItem/file-item.tsx','packages/design-system/src/components/TreeView/tree-view.tsx','packages/design-system/src/lib/roving-list-keyboard.ts','packages/design-system/src/components/RadioGroup/radio-group.tsx','packages/design-system/src/components/AgentPanel/agent-panel.tsx','packages/design-system/src/components/Tabs/tabs.tsx','packages/design-system/src/components/Tabs/tabs-inline-action-geometry.ts','packages/design-system/src/components/Accordion/accordion.tsx']
+const SRCS = ['packages/design-system/src/components/FileViewer/file-viewer.tsx','packages/design-system/src/components/FileItem/file-item.tsx','packages/design-system/src/components/TreeView/tree-view.tsx','packages/design-system/src/lib/roving-list-keyboard.ts','packages/design-system/src/components/RadioGroup/radio-group.tsx','packages/design-system/src/components/AgentPanel/agent-panel.tsx','packages/design-system/src/components/Tabs/tabs.tsx','packages/design-system/src/components/Tabs/tabs-trailing.tsx','packages/design-system/src/components/Tabs/tabs-inline-action-geometry.ts','packages/design-system/src/components/Accordion/accordion.tsx']
 // lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)。
 // `--static-dir` 指定的是對照用的另一份建置(例:修前),本來就比原始碼舊 —— 不守
 if (!staticDirArg) requireFreshStorybookBuild(STATIC, SRCS)

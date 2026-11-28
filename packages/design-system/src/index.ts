@@ -189,6 +189,7 @@ export {
 export type {
   ChipAssistProps,
   ChipFilterProps,
+  ChipGroupLabels,
   ChipGroupLayout,
   ChipGroupProps,
   ChipProps,
@@ -568,7 +569,11 @@ export {
   tabsTriggerVariants,
 } from './components/Tabs/index'
 export type {
+  TabsListEndContentState,
+  TabsListLabels,
   TabsListProps,
+  TabsOverflowMenuItem,
+  TabsOverflowMenuRenderProps,
   TabsSize,
   TabsTriggerProps,
 } from './components/Tabs/index'
