@@ -883,6 +883,17 @@
       "why": "儲存格上下內距(依表格尺寸切換):表格的值(輸入框、多行輸入讀它來在儲存格裡對齊)。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
+      "match": "--table-first-line",
+      "class": "component",
+      "owner": "DataTable",
+      "home": "components/DataTable/data-table.css",
+      "target": "components/DataTable/data-table.css",
+      "spec": "components/DataTable/data-table.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "自動行高的第一行盒高(一行字 + 2 × 框寬,每一格用自己的字級算好的長度;data-table.spec.md「四、行高模式」第一行規則):表格的值(Field 家族的格內 Tag 區讀它把 Tag 放在第一行)。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
       "match": "--table-cell-hover-outline-color",
       "class": "component",
       "owner": "DataTable",

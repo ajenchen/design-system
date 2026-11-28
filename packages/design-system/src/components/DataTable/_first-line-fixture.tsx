@@ -211,26 +211,36 @@ function readInitialConfig(): FirstLineFixtureConfig {
   return DEFAULT_CONFIG
 }
 
+// 量測腳本換組合的入口(只在這則 test-only 夾具掛;型別在這裡宣告,不在呼叫處轉型)
+declare global {
+  interface Window {
+    __tblSet?: (c: FirstLineFixtureConfig) => void
+    __tblReady?: number
+  }
+}
+
 export function FirstLineFixture() {
   const [cfg, setCfg] = React.useState<FirstLineFixtureConfig>(readInitialConfig)
   const [epoch, setEpoch] = React.useState(0)
   React.useEffect(() => {
-    const w = window as unknown as { __tblSet?: (c: FirstLineFixtureConfig) => void; __tblReady?: number }
-    w.__tblSet = (c: FirstLineFixtureConfig) => { setCfg({ ...DEFAULT_CONFIG, ...c }); setEpoch((n) => n + 1) }
-    w.__tblReady = (w.__tblReady ?? 0) + 1
+    window.__tblSet = (c: FirstLineFixtureConfig) => { setCfg({ ...DEFAULT_CONFIG, ...c }); setEpoch((n) => n + 1) }
+    window.__tblReady = (window.__tblReady ?? 0) + 1
   }, [])
-  const size = cfg.size ?? 'md'
-  const editableSet = cfg.editableCols ? new Set(cfg.editableCols) : null
-  const columns = React.useMemo<Col[]>(
-    () => (cfg.cols ?? []).map((k) => buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 換組合一律經 epoch(__tblSet)
-    [epoch],
+  // 每換一次組合整張表重新掛載(key = epoch):欄、資料、展開狀態都從新組合重算,不必在 effect 裡跟著 epoch 補設
+  return (
+    <div data-first-line-fixture="" data-fixture-epoch={epoch} data-density={cfg.density ?? undefined} style={{ width: cfg.width ?? 1100, padding: 24 }}>
+      <FixtureTable key={epoch} cfg={cfg} />
+    </div>
   )
+}
+
+function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
+  const size = cfg.size ?? 'md'
+  const columns = React.useMemo<Col[]>(() => {
+    const editableSet = cfg.editableCols ? new Set(cfg.editableCols) : null
+    return (cfg.cols ?? []).map((k) => buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true))
+  }, [cfg])
   const [data, setData] = React.useState<FixtureRow[]>(() => makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
-  React.useEffect(() => {
-    setData(makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 換組合一律經 epoch(__tblSet)
-  }, [epoch])
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0
   const rowActions = actions > 0 ? () => (
@@ -243,9 +253,7 @@ export function FirstLineFixture() {
   const cols = cfg.cols ?? []
   const cellErrors = cfg.errors ? { [`PRD-002:${cols[0]}`]: '此欄位必填', [`PRD-003:${cols[1] ?? cols[0]}`]: ['格式不正確', '長度需小於 20 個字'] } : undefined
   return (
-    <div data-first-line-fixture="" data-fixture-epoch={epoch} data-density={cfg.density ?? undefined} style={{ width: cfg.width ?? 1100, padding: 24 }}>
       <DataTable<FixtureRow>
-        key={epoch}
         columns={columns}
         data={data}
         size={size}
@@ -273,6 +281,5 @@ export function FirstLineFixture() {
           setData((prev) => prev.map((r) => (r.id === rowId ? { ...r, [field]: value as never } : r)))
         }}
       />
-    </div>
   )
 }
