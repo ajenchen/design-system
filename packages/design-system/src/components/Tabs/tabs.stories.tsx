@@ -340,7 +340,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onAdd }: TabsOv
 }
 
 /** 「新增檢視」對話框:名稱 + 類型;建立後切到新檢視 */
-// @tabs-content-gap-ok: 這個 DialogBody 是「新增檢視」對話框的表單,裡面沒有分頁;分頁列在頁面上(不在對話框的 header / body),由尾端「+」開這個對話框
+// @tabs-content-gap-ok: 2026-11-29 這個 DialogBody 是「新增檢視」對話框的表單,裡面沒有分頁;分頁列在頁面上(不在對話框的 header / body),由尾端「+」開這個對話框
 function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (open: boolean) => void; onCreate: (view: Omit<ProjectView, 'id'>) => void }) {
   const [type, setType] = React.useState<ProjectViewType>('list')
   const form = useFormValidation({
@@ -352,7 +352,7 @@ function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
     },
   })
   // 由「+」或面板底部的「新增檢視」以程式打開(沒有 DialogTrigger):每次打開都是空白表單(同 Dialog 展示「建立專案」的 reset 時機)
-  React.useEffect(() => { if (open) { form.reset(); setType('list') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (open) { form.reset(); setType('list') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- 2026-11-29 只在「打開」那一刻清空;form.reset 每次重畫是新函式,放進依賴會每畫一次就清一次
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent height="hug">
@@ -460,8 +460,10 @@ export const ProjectViewsPanelOpen: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: /頁籤選單/ }))
     const body = within(canvasElement.ownerDocument.body)
-    await expect(await body.findByRole('dialog', { name: /頁籤選單/ })).toBeVisible()
-    await expect(body.getByText('新增檢視')).toBeVisible()
+    const panel = await body.findByRole('dialog', { name: /頁籤選單/ })
+    // 面板有淡入動畫(overlayMotion),起點透明度 0 —— 等它播完再判可見
+    await waitFor(() => expect(panel).toBeVisible())
+    await waitFor(() => expect(within(panel).getByText('新增檢視')).toBeVisible())
   },
 }
 

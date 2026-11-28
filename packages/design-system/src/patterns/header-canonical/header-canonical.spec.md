@@ -132,7 +132,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 - 沒給 `tabsSlot` → header 自畫(`border-b border-divider`)
 - 給了 `tabsSlot` → header **auto-suppress 自己的 paint**,**TabsList 自身的 `border-b border-divider` 接管實際 paint**(視覺同一條線;`tabs.tsx#TABS_LIST_BASE` 用 `border-divider` neutral-4,同 Dialog/Sheet/Popover/Sidebar header)。scroll / menu 溢出模式由 Tabs 改在捲動遮罩外畫同色的一條(`tabs.tsx#TabsOverflowBaseline`,2026-11-17;遮罩會連 TabsList border 一起淡掉),paint owner 仍在 Tabs,理由見 `tabs.spec.md`「TabsList 容器寬度」
 
-**這不是 reject user 直覺**(「border 該由 header 自己畫」)— 而是把「誰負責這條線存在」和「誰實際 paint」拆開。User 直覺 = semantic ownership 正確;DS 實作 = 有 tabsSlot 時 delegate paint 給 TabsList,因為 tabs selected underline 是「從 1px gray border 長出 2px primary」設計 idiom(`tabs.spec.md:187-189`),paint owner 不在 tabs 會讓 underline 失去 base line。
+**這不是 reject user 直覺**(「border 該由 header 自己畫」)— 而是把「誰負責這條線存在」和「誰實際 paint」拆開。User 直覺 = semantic ownership 正確;DS 實作 = 有 tabsSlot 時 delegate paint 給 TabsList,因為 tabs selected underline 是「從 1px gray border 長出 2px primary」設計 idiom(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」;2026-11-29 由行號改成段名 —— 行號會隨 tabs.spec.md 增修漂移),paint owner 不在 tabs 會讓 underline 失去 base line。
 
 **世界級對照**:
 - GitHub Primer PageHeader verbatim:「`hasBorder` defaults true,**but border NOT rendered if Navigation child contains UnderlineNav**;UnderlineNav itself provides bottom border」(`primer.style/components/page-header/react`)

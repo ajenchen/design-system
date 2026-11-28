@@ -100,8 +100,7 @@ const browser = await launchBrowserOrSkip({}, {
   hint: '請於可開瀏覽器的環境執行 npm run test:header-tabs-slot-invariants 補驗。',
 })
 console.log('ℹ transport=snapshot-http-server launch=launchBrowser(lib/launch-browser.mjs)')
-// let:W4 對照組 E4 要換一頁(帶 init script)量,量完換回來
-let page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 
 const failures = []
 const passes = []
@@ -598,15 +597,23 @@ async function measureEndSlotGeometry(tag = '') {
 }
 
 /** W4 一輪:載入 → 幾何 → 每一格的灰線像素(scope = 該格;放不下的格等遮罩) */
+/** 這一則有 12 格、高約 1200px:截圖量灰線的那一列要在視窗裡(截圖範圍超出視窗會丟例外),量這一則時把視窗拉高,量完還原 */
+const W4_VIEWPORT = { width: 1280, height: 1600 }
 async function runEndSlotRound(tag = '', beforeSettle = null) {
-  if (!(await loadStory(GEOMETRY_STORY_ID, `Tabs×尾端插槽${tag}`, { beforeSettle }))) return null
-  const cells = await measureEndSlotGeometry(tag)
-  for (const density of ['md', 'lg']) {
-    for (const c of GEOMETRY_CASES) {
-      await measureBaselinePixels({ label: `Tabs×尾端插槽 ${c.id}-${density}`, mode: c.overflowing ? 'menu' : 'none', scope: `[data-geometry-case="${c.id}-${density}"]` }, tag)
+  const original = page.viewportSize()
+  await page.setViewportSize(W4_VIEWPORT)
+  try {
+    if (!(await loadStory(GEOMETRY_STORY_ID, `Tabs×尾端插槽${tag}`, { beforeSettle }))) return null
+    const cells = await measureEndSlotGeometry(tag)
+    for (const density of ['md', 'lg']) {
+      for (const c of GEOMETRY_CASES) {
+        await measureBaselinePixels({ label: `Tabs×尾端插槽 ${c.id}-${density}`, mode: c.overflowing ? 'menu' : 'none', scope: `[data-geometry-case="${c.id}-${density}"]` }, tag)
+      }
     }
+    return cells
+  } finally {
+    if (original) await page.setViewportSize(original)
   }
-  return cells
 }
 
 /** W4 對照組:每一組指定哪一條必須變紅 */
@@ -628,20 +635,23 @@ if (!SELFTEST) {
     const reds = failures.slice(before).filter((f) => f.startsWith(`✗ ${control.expectRed} |`) && f.includes(control.tag))
     if (reds.length === 0) w4ControlMisses.push(`${control.expectRed} | ${control.tag}`)
   }
-  // E4:另開一頁,React 之前把 scrollWidth 換成 clientWidth(DS 的 useScrollEdges / useRowOverflowing 量到「放得下」);幾何量法用 getBoundingClientRect,照常
-  const mainPage = page
-  page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-  await page.addInitScript(() => {
-    Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get() { return this.clientWidth } })
-  })
+  // E4:頁面上把 scrollWidth 換成 clientWidth(DS 的 useScrollEdges / useRowOverflowing 之後量到的一律「放得下」),再把每一格加寬 1px
+  // 讓它們重新量一次(ResizeObserver);幾何量法用 getBoundingClientRect,不受影響,放不下的格仍放不下。
+  // 不另開分頁:沙箱裡瀏覽器是單一程序(--single-process),開第二頁會整個崩掉(2026-11-29 實測 SIGTRAP);
+  // 也不用 addInitScript(會留在這一頁,之後的 W3 也會被它影響)。下一次 loadStory 換文件,原型上的改動跟著消失。
   const tagE4 = '〔對照 E4:DS 量到的放不下恆假〕'
   const before = failures.length
-  if (await loadStory(GEOMETRY_STORY_ID, `Tabs×尾端插槽${tagE4}`)) await measureEndSlotGeometry(tagE4)
-  // 這一頁上 DS 不會掛遮罩、不畫 ⌄,前提(幾何的放不下 = 設計)照樣成立;會紅的是 W4-溢出回報
+  const original = page.viewportSize()
+  await page.setViewportSize(W4_VIEWPORT)
+  const patch = (p) => p.evaluate(() => {
+    Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get() { return this.clientWidth } })
+    for (const sec of document.querySelectorAll('[data-geometry-case]')) sec.style.width = `${sec.getBoundingClientRect().width + 1}px`
+  })
+  if (await loadStory(GEOMETRY_STORY_ID, `Tabs×尾端插槽${tagE4}`, { beforeSettle: patch })) await measureEndSlotGeometry(tagE4)
+  if (original) await page.setViewportSize(original)
+  // DS 不再掛遮罩、不畫 ⌄,前提(幾何的放不下 = 設計)照樣成立;會紅的是 W4-溢出回報
   const reds = failures.slice(before).filter((f) => f.startsWith('✗ W4-溢出回報 |') && f.includes(tagE4))
   if (reds.length === 0) w4ControlMisses.push(`W4-溢出回報 | ${tagE4}`)
-  await page.close()
-  page = mainPage
 }
 
 // ── Output ──

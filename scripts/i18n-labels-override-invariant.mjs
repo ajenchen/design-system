@@ -303,7 +303,9 @@ createRoot(document.getElementById('root')!).render(
 `
 
 /** 讓「放不下」在沒有 Tailwind 建置的 harness 裡成立的最少 CSS(只給捲動容器能捲、列不換行;不影響被量的字) */
+// Tabs 根是 `flex data-[orientation=horizontal]:flex-col`:只給 .flex 不給直排,分頁列會跟內容並排、被撐寬而不溢出(2026-11-29 第一趟實測 6 格 false)
 const OV_CSS = '.overflow-x-auto{overflow-x:auto}.overflow-y-hidden{overflow-y:hidden}.inline-flex{display:inline-flex}.flex{display:flex}'
+  + '.flex[data-orientation="horizontal"]:not([role]){flex-direction:column}'
   + '.flex-nowrap{flex-wrap:nowrap}.whitespace-nowrap{white-space:nowrap}.w-fit{width:fit-content}.min-w-0{min-width:0}.flex-1{flex:1 1 0%}'
   + '.relative{position:relative}.absolute{position:absolute}.flex-shrink-0{flex-shrink:0}button{white-space:nowrap}'
 
@@ -340,8 +342,8 @@ async function measureOverflowLabels(page, mutate) {
 
 /** 打包(可帶突變)→ node 執行 → { 場景: html };任何一步失敗 = 儀器失效 */
 async function measure(mutate) {
+  // 突變有沒有套上,在 runOnce 三個打包都做完才判(Tabs / ChipGroup 的突變只在溢出工具鈕那個瀏覽器打包裡)
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: PROBE, harnessName: 'i18n-labels-override-probe.tsx', mutate, platform: 'node', format: 'cjs' })
-  mutate?.assertApplied?.()
   const dir = mkdtempSync(path.join(tmpdir(), 'i18n-labels-override-'))
   if (!dir || !existsSync(dir)) throw new InstrumentError('mkdtemp 失敗(回空)')
   const file = path.join(dir, 'probe.cjs')
@@ -532,6 +534,7 @@ async function runOnce(page, mutant) {
   const out = await measure(mutate)
   out.ui = await measureInteractive(page, mutate)
   out.ov = await measureOverflowLabels(page, mutate)
+  mutate?.assertApplied?.()
   return judge(out)
 }
 

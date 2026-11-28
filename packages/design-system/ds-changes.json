@@ -594,7 +594,8 @@
         {"id":"0.1.0-beta.154/Tabs.min-tabs-with-add","target":"Tabs 規則「一組分頁至少幾個」","note":"改寫成:固定分頁組至少兩個;有尾端新增入口(endContent 放「+」)的分頁組至少一個;0 個不畫(user 2026-11-29 核准;Carbon「at least one in dismissible tab groups」)。原本一律「不得只有一個」,使用者自建的檢視刪到只剩一個時沒有寫法。Tabs 設計原則「❌ 單一 tab 的固定 Tabs」的標題與說明跟著改,「適合的場景」多一則「專案檢視分頁」。","spec":"src/components/Tabs/tabs.spec.md「禁止事項」","paths":["packages/design-system/src/components/Tabs/tabs.spec.md","packages/design-system/src/components/Tabs/tabs.principles.stories.tsx"]}
       ],
       "noVisibleChange": [
-        {"paths":["packages/design-system/src/hooks/use-input-modality.ts","packages/design-system/src/components/Tooltip/tooltip.tsx"],"exports":["getCursorMover","markFocusAsHover","isRelayedKey"],"reason":"三個符號標 @internal、不進根出口,只給停用原因的 Tooltip 用(同一節 0.1.0-beta.154/DropdownMenu.disabled-reason、Command.disabled-reason):getCursorMover 在事件當下同步讀「最後一次搬反白的是鍵盤還是指標」,markFocusAsHover 讓滑鼠移過帶來的聚焦照滑過的延遲開提示,isRelayedKey 分辨 DS 自己代發的 Home(游標放回第一項不落在停用項上);子路徑 hooks/use-input-modality、components/Tooltip 看得到,但不是給產品用的 API,其他 Tooltip 的開關時機不變。"}
+        {"paths":["packages/design-system/src/hooks/use-input-modality.ts","packages/design-system/src/components/Tooltip/tooltip.tsx"],"exports":["getCursorMover","markFocusAsHover","isRelayedKey"],"reason":"三個符號標 @internal、不進根出口,只給停用原因的 Tooltip 用(同一節 0.1.0-beta.154/DropdownMenu.disabled-reason、Command.disabled-reason):getCursorMover 在事件當下同步讀「最後一次搬反白的是鍵盤還是指標」,markFocusAsHover 讓滑鼠移過帶來的聚焦照滑過的延遲開提示,isRelayedKey 分辨 DS 自己代發的 Home(游標放回第一項不落在停用項上);子路徑 hooks/use-input-modality、components/Tooltip 看得到,但不是給產品用的 API,其他 Tooltip 的開關時機不變。"},
+        {"paths":["packages/design-system/src/patterns/header-canonical/header-canonical.spec.md"],"reason":"只改一處引用:「tabs.spec.md:187-189」改成段名「Underline 與 TabsList border 的視覺關係」(tabs.spec.md 這一版增段後行號漂移,owner-claims C6 抓到),規則與畫面都沒變。"}
       ]
     }
   }
