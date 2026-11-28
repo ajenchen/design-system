@@ -103,7 +103,7 @@ Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠�
 
 - **按鈕**:改用 `aria-disabled`,保留指標事件讓 Tooltip 能出現 → `../Button/button.spec.md`「狀態疊加」表的 `aria-disabled` 列
 - **欄位**:Tooltip 包住整個 Field(外層 `<div>` 不是停用元素)→ `../Field/field-controls.spec.md`「disabled 的停用原因」
-- **選單項等其他元件**:停用時同樣要說明原因(與按鈕、欄位同一套設計語言;user 2026-11-28 原話「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」,問句、協調者確認合理後定案);選單項用 Tooltip 說明、不把原因寫在項目裡(user 2026-11-28 原話「「有些設計是把原因直接寫在選項裡，不用 tooltip。」盡量不要這樣做？如果原因很長沒辦法完整顯示或是得壓縮其他選項的空間？」,問句、協調者同意);Tooltip 出在選項側邊、不蓋住其他選項(user 2026-11-28 原話「盡量不要蓋住其他選項」);配套(鍵盤停得到、讀屏固定念原因、時機、長原因)住 `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」(`disabledReason`,0.1.0-beta.154,BL-003);Command / SelectMenu 的選項尚未落地;觸控併 BL-006。滑鼠移過帶來的聚焦(Radix 選單把焦點搬到項目上)當成滑過,照初始延遲走(`tooltip.tsx` `markFocusAsHover`)。產品還沒做的動作(產品 canary 回報 C18 / C20)不改成停用,沒反應就先沒反應(user 2026-11-26 原話「我們應該不用特別處理吧？」)
+- **選單項等其他元件**:停用時同樣要說明原因(與按鈕、欄位同一套設計語言;user 2026-11-28 原話「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」,問句、協調者確認合理後定案);選單項用 Tooltip 說明、不把原因寫在項目裡(user 2026-11-28 原話「「有些設計是把原因直接寫在選項裡，不用 tooltip。」盡量不要這樣做？如果原因很長沒辦法完整顯示或是得壓縮其他選項的空間？」,問句、協調者同意);Tooltip 出在選項側邊、不蓋住其他選項(user 2026-11-28 原話「盡量不要蓋住其他選項」);配套(鍵盤停得到、讀屏固定念原因、時機、長原因)住 `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」(`disabledReason`,0.1.0-beta.154,BL-003);Command / SelectMenu 的選項同一套(`../Command/command.spec.md`「邊界案例」Disabled item);觸控併 BL-006。滑鼠移過帶來的聚焦(Radix 選單把焦點搬到項目上)當成滑過,照初始延遲走(`tooltip.tsx` `markFocusAsHover`)。產品還沒做的動作(產品 canary 回報 C18 / C20)不改成停用,沒反應就先沒反應(user 2026-11-26 原話「我們應該不用特別處理吧？」)
 
 ## 禁止事項
 

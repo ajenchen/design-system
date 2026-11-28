@@ -92,6 +92,11 @@ export function dispatchRelayedKey(target: EventTarget, key: string): KeyboardEv
   return event
 }
 
+/** @internal — 這顆 keydown 是不是 DS 自己代發的(`dispatchRelayedKey`);Command 用它分辨「程式把游標放回第一項」的 Home(BL-003)。 */
+export function isRelayedKey(event: Event): boolean {
+  return relayedKeyEvents.has(event)
+}
+
 // ── 最近一次「使用者」輸入是什麼、按在哪(2026-09-30)──
 // 給「浮層收起後把焦點還給開啟者」判斷這次收起是不是指標造成的(lib/overlay-focus-return.ts `returnFocusToOpener`):
 // 指標挑選 → 還焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:

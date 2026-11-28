@@ -106,7 +106,8 @@ export const MultiSearchable: StoryObj = {
 const assigneeOptions = [
   { value: 'ada', label: 'Ada Chen', description: 'Design Engineer' },
   { value: 'ben', label: 'Ben Liu', description: 'Frontend' },
-  { value: 'cindy', label: 'Cindy Wang', description: '休假中,暫不可指派', disabled: true },
+  // 停用原因不寫進選項(第二行照樣是職稱),方向鍵停到或滑過時出在選項右側(select-menu.spec.md「邊界案例」;BL-003)
+  { value: 'cindy', label: 'Cindy Wang', description: 'QA Engineer', disabled: true, disabledReason: '休假中,暫不可指派' },
   { value: 'derek', label: 'Derek Kao', description: 'Backend' },
 ]
 
@@ -115,7 +116,7 @@ const OptionStatesDemo = () => {
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
       <p className="text-caption text-fg-secondary">
-        浮層內選項狀態 — 已選中(勾選標記)、disabled(休假成員不可選)、搜尋無結果(輸入不存在的名字)
+        浮層內選項狀態 — 已選中(勾選標記)、disabled(休假成員不可選,方向鍵停到或滑過時右側說明原因)、搜尋無結果(輸入不存在的名字)
       </p>
       <Select
         options={assigneeOptions}
