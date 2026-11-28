@@ -283,14 +283,19 @@ const BREAKS = {
     for (const f of list) f.style.justifyContent = 'flex-start'
     return list.length
   } },
-  // 把重設這類操作選取按鈕搬到右邊、排在提交鈕左邊(= 2026-11-28 前「欄位顯示」兩則的樣子):footer 改靠右排,操作選取 order 1、其他 order 2 ——
+  // 把重設這類操作選取按鈕搬到右邊、排在提交鈕左邊(= 2026-11-28 前「欄位顯示」兩則的樣子):footer 改靠右排,footer 的直接子層裡
+  // 只裝操作選取按鈕的 order 1、其他 order 2(排序要下在直接子層:決策卡右側那組按鈕包在一層 div 裡)——
   // 主要按鈕仍在最右、貼右緣,所以只該紅「操作選取在左」
   selection: { cell: '操作選取在左', inject: () => {
     const re = /^(全選|取消全選|重設|清除|清除選取|清除全部|顯示全部|全部隱藏|全部顯示)$/
+    const isSel = (b) => re.test((b.textContent || b.getAttribute('aria-label') || '').trim())
     const list = [...document.querySelectorAll('[data-slot="surface-footer"]')]
     for (const f of list) {
       f.style.justifyContent = 'flex-end'
-      for (const b of f.querySelectorAll('button:not([role]), [role="button"]')) b.style.order = re.test((b.textContent || b.getAttribute('aria-label') || '').trim()) ? '1' : '2'
+      for (const child of f.children) {
+        const btns = child.matches('button:not([role]), [role="button"]') ? [child] : [...child.querySelectorAll('button:not([role]), [role="button"]')]
+        child.style.order = btns.length > 0 && btns.every(isSel) ? '1' : '2'
+      }
     }
     return list.length
   } },
