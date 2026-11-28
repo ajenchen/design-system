@@ -141,7 +141,11 @@
           "design-system-components-appshell-展示--full-page-no-access",
           "design-system-components-appshell-展示--four-regions",
           "design-system-components-appshell-展示--agent-overlay",
-          "design-system-components-appshell-展示--menu-overlay"
+          "design-system-components-appshell-展示--menu-overlay",
+          "design-system-components-appshell-展示--coexisting-dialog",
+          "design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
+          "design-system-components-appshell-展示--coexisting-dialog-open",
+          "design-system-components-appshell-展示--coexisting-dialog-open-overlay"
         ],
         "設計規格": [
           "design-system-components-appshell-設計規格--overview",
@@ -156,7 +160,10 @@
           "design-system-components-appshell-設計原則--layout-mode-rule"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-appshell-展示--coexisting-dialog-open",
+        "design-system-components-appshell-展示--coexisting-dialog-open-overlay"
+      ],
       "exception": null
     },
     "aspectratio": {

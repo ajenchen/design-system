@@ -86,11 +86,22 @@ function CustomAside() {
   const { asideOpen, setAsideOpen, requestAside, display } = useAppShell()
   // 自管 visibility,依 display.right 判斷;不必走預設 <AppShellAside>
 }
+
+function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { coexistence } = useAppShell() // 有網址、要與 AI agent 並存的對話框(下方「Dialog / Sheet / Popover 互動」)
+  if (!coexistence.portalContainer) return null // 定位框第一次 commit 前是 null
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} persistentElements={coexistence.persistentElements}>
+      <DialogContent portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer}>…</DialogContent>
+    </Dialog>
+  )
+}
 ```
 
 **Contract**:
 - 必在 `<AppShell>` 子樹內 call,否則 throw(consumer 拼 layout 必 wrap AppShell context)
-- 回傳:`{ layout: 'primary-sidebar' | 'primary-header', asideOpen: boolean, setAsideOpen: (open: boolean) => void, requestAside: (contentType?: string) => void, navigateFromAgent: () => void, display: Record<'menu' | 'right' | 'agent', PanelDisplay> }`(hook 回傳整個 context,consumer 拼 custom layout 可讀當前 `layout` mode 與各區顯示方式;`PanelDisplay` = 並排 / 浮層 / 暫藏 / 關閉,`layout-model.ts`)。`requestAside` = 使用者主動要求 Right 顯示內容(§4)。`navigateFromAgent` = 使用者在 AI agent 裡點了導向 Main 的東西(§4 末條):和產品自己的導航放在同一個事件裡呼叫。2026-10-14 前的 `isMobile`(768 斷點)隨「版面規則」退場(破壞性)
+- 回傳:`{ layout: 'primary-sidebar' | 'primary-header', asideOpen: boolean, setAsideOpen: (open: boolean) => void, requestAside: (contentType?: string) => void, navigateFromAgent: () => void, display: Record<'menu' | 'right' | 'agent', PanelDisplay>, coexistence: { portalContainer: HTMLElement | null; maskContainer: HTMLElement | null; persistentElements: () => Element[] } }`(hook 回傳整個 context,consumer 拼 custom layout 可讀當前 `layout` mode 與各區顯示方式;`PanelDisplay` = 並排 / 浮層 / 暫藏 / 關閉,`layout-model.ts`)。`requestAside` = 使用者主動要求 Right 顯示內容(§4)。`navigateFromAgent` = 使用者在 AI agent 裡點了導向 Main 的東西(§4 末條):和產品自己的導航放在同一個事件裡呼叫。2026-10-14 前的 `isMobile`(768 斷點)隨「版面規則」退場(破壞性)
+- `coexistence`(2026-11-28,工程決定;下游回報 Tasks 任務詳情對話框要同時用 AI agent,AppShell 接 AI agent 時沒接並存):有網址、要與 AI agent 並存的 `Dialog` / `FileViewer` 直接把這三個值傳給同名參數 —— `persistentElements` = AppShell 包住整個 `agent` 槽位的 `display:contents` 殼(AgentPanelDock 的浮層遮罩與入口鈕都在面板根節點外,只傳面板會漏);`portalContainer` = 並存定位框(本體在這裡置中);`maskContainer` = 宿主的視窗(AppShell 的 `portalContainer` prop,沒傳 = `document.body`;遮罩在這裡蓋整個宿主)—— 兩者範圍見下方「Dialog / Sheet / Popover 互動」。都是穩定參照;定位框第一次 commit 前是 `null`,一進頁就開著的對話框等它有值再渲染。命名:攤平會與 AppShell 自己的 `portalContainer` prop(Menu 浮層的目的地)同字不同義,所以包在 `coexistence` 下(`lib/overlay-coexistence.ts`、`CoexistenceMask` 既有用詞;外部 DS 沒有這個概念);要再保留別的節點(例:模擬瀏覽器工具列)就自己接在 `persistentElements()` 後面
 - 設計目的:給跳出 `<AppShellAside>` 預設 sub-component 框架的 consumer 用(rare),DS 預設仍建議走 `<AppShellAside>` slot
 
 ---
@@ -374,7 +385,8 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 
 - 所有 modal overlay(Dialog / Sheet / Popover / HoverCard)消費既有 `overlay-surface.spec.md` SSOT
 - Mask 蓋整個 AppShell(包含 sidebar + header + aside + main)
-- Z-index:AppShell shell root **不設 z-index**(`app-shell.tsx` root `<div>` 走正常 flow / stacking context,唯一 z-* 是 SkipToMain `focus:z-50`);AppShell 自己的浮層(Menu 浮層、AI agent 浮層)上下照「版面規則」§9;其餘 overlay 走既有 **`z-50` Tailwind utility**(`sheet.tsx` SheetOverlay / SheetContent `z-50` SSOT canonical,**不發明 `--z-overlay` token** — repo 內無此 token,Sheet 直接 `z-50`)
+- **並存 modal**(有網址、與 AI agent 並存;`../Dialog/dialog.spec.md`「並存」;2026-11-28)—— 遮罩與本體**分開定位**,兩個範圍出處不同:(1) **遮罩範圍 = 整個宿主**(既有規格推得:`../Dialog/dialog.spec.md:297`「它對宿主其餘部分仍然是 modal」、`:300` 遮罩那條:`fixed inset-0` 的遮罩,用 `clip-path: path(evenodd)` 在每個常駐節點的位置挖洞;…洞外點下去是「外部點擊」→ 關閉(modal 語意)。「宿主要被遮,只有保留節點挖洞」只在 `../Dialog/dialog.tsx:390` 的程式註解,不是規格原文;宿主 = 整頁,含 AppShell 外的平台 App Bar —— 下游擁有者原話「要蓋過 app bar」是消費者需求證據):遮罩傳到 `coexistence.maskContainer`(宿主的視窗)、只替常駐節點(AI agent 面板 / 浮層遮罩 / 入口鈕)挖洞,點遮罩(含 App Bar)= 外部點擊 → 關。(2) **置中範圍 = 並存定位框**【AI 推導:由 v14 條 B「寬螢幕讓具資格的內容與 agent 並列可操作」(`governance/planning/2026-09-06-agent-principles-v14.md`)與 AgentPanel 示範的「舞台 = 宿主區(容器 − 面板)」推出;上線前先給 user 看預覽】:本體傳到 `coexistence.portalContainer` = AppShell 根節點看得到的範圍扣掉**並排中**的 AI agent 欄寬(浮層 / 暫藏 / 關閉 = 全寬);定位框住在水平捲動容器外、釘在看得到的範圍(殼水平捲時不跑)、帶 transform(`fixed` 本體以它為準:在框裡置中、寬高上限以框計)、框本身不接指標;`z-40` = 層級表第 4 列並存 modal(框自成疊放脈絡,本體在並存遮罩與 AI agent 遮罩 `z-30` 之上、AI agent 浮層 `z-[45]` 之下,與傳送到 body 時的先後相同)。示範:展示「並存對話框」兩則;閘 `scripts/dialog-coexistence-invariant.mjs` AS 段
+- Z-index:AppShell shell root **不設 z-index**(`app-shell.tsx` root `<div>` 走正常 flow / stacking context,z-* 只有 SkipToMain `focus:z-50` 與上一條的並存定位框 `z-40`);AppShell 自己的浮層(Menu 浮層、AI agent 浮層)上下照「版面規則」§9;其餘 overlay 走既有 **`z-50` Tailwind utility**(`sheet.tsx` SheetOverlay / SheetContent `z-50` SSOT canonical,**不發明 `--z-overlay` token** — repo 內無此 token,Sheet 直接 `z-50`)
 - AppShell **不** export `modalOpen` prop,overlay 自管 open / close state
 
 ---

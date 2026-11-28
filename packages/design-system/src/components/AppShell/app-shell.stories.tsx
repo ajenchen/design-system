@@ -1,13 +1,14 @@
 // @benchmark-cited: Sidebar full-layout baseline + DataTable toolbar pattern + 議題追蹤產品的真實場景。
 // @story-baseline: packages/design-system/src/components/Sidebar/sidebar.stories.tsx#IconCollapse (Sidebar 完整佈局)
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions (Toolbar + DataTable)
+// @story-baseline: packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx#UrlRegistryDemo (並存對話框:有網址的 modal + AI agent)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { userEvent, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Search, Filter, ArrowUpDown, Info } from 'lucide-react'
 import { AppShell, AppShellAside, useAppShell } from './app-shell'
-import { AcmeSidebar, PageHeader, GlobalHeader, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
+import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import {
   AgentPanel,
@@ -28,6 +29,12 @@ import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
+import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
+import { Select, type SelectOption } from '@/design-system/components/Select/select'
+import { PeoplePicker, type PersonData, type PersonValue } from '@/design-system/components/PeoplePicker/people-picker'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import type { SortingState } from '@tanstack/react-table'
 
 const meta: Meta<typeof AppShell> = {
@@ -84,7 +91,8 @@ const ISSUE_COLUMNS = [
 type IssueScope = 'all' | 'open' | 'done'
 const inScope = (issue: Issue, scope: IssueScope) => scope === 'all' || (scope === 'done' ? issue.status === 'Done' : issue.status !== 'Done')
 
-function IssuesView({ selectedId, onSelectIssue, scope = 'all' }: { selectedId?: string; onSelectIssue: (issue: Issue) => void; scope?: IssueScope }) {
+// onOpenIssue(並存對話框那幾則):列尾「詳情」改開這一筆的議題詳情對話框(有自己網址的 modal),不開 Right panel
+function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: { selectedId?: string; onSelectIssue: (issue: Issue) => void; onOpenIssue?: (issue: Issue) => void; scope?: IssueScope }) {
   // 點列上的「詳情」= 使用者主動要求 Right panel 顯示內容(app-shell.spec.md「版面規則」§4):關著就打開、開著就換看這一筆
   const { asideOpen, requestAside } = useAppShell()
   const [search, setSearch] = React.useState('')
@@ -181,10 +189,11 @@ function IssuesView({ selectedId, onSelectIssue, scope = 'all' }: { selectedId?:
               iconOnly
               startIcon={Info}
               aria-label={`開啟 ${row.id} 詳情`}
-              pressed={row.id === selectedId && asideOpen}
+              pressed={row.id === selectedId && (onOpenIssue ? true : asideOpen)}
               onClick={() => {
                 onSelectIssue(row)
-                requestAside('issue-detail')
+                if (onOpenIssue) onOpenIssue(row)
+                else requestAside('issue-detail')
               }}
             />
           )}
@@ -657,4 +666,176 @@ export const MenuOverlay: Story = {
     // Menu 此刻是暫藏(只剩細列);按一下 Main 頁首最左的開關 = 叫出左側浮層
     await userEvent.click(within(canvasElement).getByRole('button', { name: '切換側邊欄' }))
   },
+}
+
+// ── 並存對話框(2026-11-28;下游 Tasks「任務詳情對話框 + AI agent」回報的 DS 範例)─────────────────────
+
+const ISSUE_STATUS_OPTIONS: SelectOption[] = (['Backlog', 'In Progress', 'In Review', 'Done'] as const).map((s) => ({ value: s, label: s }))
+// 照片走照片名冊(stories-helpers/data/people.ts DemoPersonName;同一個人全 DS 同一張臉);已選值也要傳這裡的物件(同 agent-panel.stories.tsx 任務對話框)。
+// ISSUES 的 Marco Tsai(ENG-1035 負責人)不在名冊、DS 裡沒有他的照片 → 只給名字、不給 avatarUrl,頭像顯示縮寫(不借別人的臉)
+const ISSUE_PEOPLE: PersonData[] = [...(['Alan Chen', 'Jamie Lin', 'Sophia Wang'] as const).map((name) => demoPersonData(name, 48)), { name: 'Marco Tsai' }]
+const issuePerson = (name: string) => ISSUE_PEOPLE.find((p) => p.name === name) ?? null
+const issuePersonName = (p: PersonValue) => (typeof p === 'string' ? p : p.name)
+
+/**
+ * 議題詳情對話框:有自己網址的 modal(`/issues/ENG-1042`),與 AI agent 並存(`../Dialog/dialog.spec.md`「並存」)。
+ * 傳送目的地與常駐節點都從 `useAppShell().coexistence` 拿(`app-shell.spec.md`「Dialog / Sheet / Popover 互動」並存 modal)——
+ * 不自己量 AI agent 的寬、不自己包殼;模擬瀏覽器的工具列不是宿主,接在常駐節點後面(`stories-helpers/scene/simulated-browser.tsx` 檔頭契約)。
+ * 版面 = agent-panel.stories.tsx 任務對話框同款:header 一行、body 四個 Field 疊成一欄(寬預設 md)、footer 取消 / 儲存。
+ */
+function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () => Element[]; onClose: () => void }) {
+  const { coexistence } = useAppShell()
+  const persistentElements = React.useCallback(() => [...coexistence.persistentElements(), ...keep()], [coexistence, keep])
+  const form = useFormValidation({
+    initialValues: { title: issue.title, status: issue.status as string, assignee: issue.assignee, due: issue.due },
+    intent: 'update',
+    validate: { title: (v) => (String(v).trim() ? undefined : '標題必填') },
+    // 送出成功 → Toast(form-validation.spec.md「Submit 成功宣告」,同 agent-panel.stories.tsx 任務對話框)→ 關掉對話框
+    onSubmit: () => { toast({ variant: 'success', title: '議題已更新' }); onClose() },
+  })
+  // 定位框第一次 commit 前是 null:等它有值再開(app-shell.spec.md Hook contract)
+  if (!coexistence.portalContainer) return null
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }} persistentElements={persistentElements}>
+      {/* 本體在定位框置中;遮罩傳到宿主的視窗(這裡 = 模擬瀏覽器畫布)蓋整個宿主,含 AppShell 外的平台 App Bar */}
+      <DialogContent height="hug" portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer} aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{issue.id} {issue.title}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <div className="flex flex-col gap-[var(--layout-space-loose)]">
+            <Field required id="coexist-issue-title" invalid={!!form.errors.title}>
+              <FieldLabel>標題</FieldLabel>
+              <Input {...form.getInputProps('title')} />
+              <FieldError>{form.errors.title}</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel>狀態</FieldLabel>
+              <Select aria-label="狀態" options={ISSUE_STATUS_OPTIONS} {...form.getInputProps('status')} />
+            </Field>
+            <Field>
+              <FieldLabel>負責人</FieldLabel>
+              <PeoplePicker aria-label="負責人" value={issuePerson(form.values.assignee)} people={ISSUE_PEOPLE} onChange={(v) => form.setFieldValue('assignee', v[0] ? issuePersonName(v[0]) : '')} />
+            </Field>
+            <Field>
+              <FieldLabel>截止日</FieldLabel>
+              <DatePicker aria-label="截止日" typeable {...form.getInputProps('due')} value={form.values.due || null} />
+            </Field>
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="tertiary" onClick={onClose}>取消</Button>
+          <Button id="coexist-issue-save" variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * 並存對話框的整頁:模擬瀏覽器(story-rules.md「整頁情境」)裡的 AppShell —— Menu + 議題清單 + 任務助理(+ 選填 Right panel)。
+ * 點列尾「詳情」開議題詳情對話框(網址列跟著變成那一筆);換頁(Menu 或任務助理回覆裡的連結)= 網址換了,對話框跟著關。
+ * `frameWidth`:模擬瀏覽器畫布寬(同 FourRegionShell);`openIssueId` / `asideIssueId`:test-only 快照一開場就開著的對話框 / Right panel(M15)。
+ * `appBar`:AppShell 外面多一條平台 App Bar(test-only 快照用:量並存遮罩蓋到 AppShell 外、點它關對話框)。
+ * `agent`:同 FourRegionShell —— 由 story 給(拿到換頁函式與工具列),「預設開著 AI agent」寫在 story 上看得到(docs 隔離閘追得到)。
+ */
+function CoexistShell({ frameWidth, openIssueId, asideIssueId, appBar = false, agent }: {
+  frameWidth?: number
+  openIssueId?: string
+  asideIssueId?: string
+  appBar?: boolean
+  agent: (navigate: (id: string) => void, keep: () => Element[]) => React.ReactNode
+}) {
+  const [activeId, setActiveId] = React.useState<string>('inbox')
+  const [openId, setOpenId] = React.useState<string | null>(openIssueId ?? null)
+  const [asideOpen, setAsideOpen] = React.useState(!!asideIssueId)
+  const [canvas, setCanvas] = React.useState<HTMLDivElement | null>(null)
+  const toolbarRef = React.useRef<HTMLDivElement | null>(null)
+  const keep = React.useCallback(() => [toolbarRef.current].filter((el): el is HTMLDivElement => !!el), [])
+  const navigate = React.useCallback((id: string) => { setActiveId(id); setOpenId(null) }, [])
+  const openIssue = ISSUES.find((i) => i.id === openId) ?? null
+  const asideIssue = ISSUES.find((i) => i.id === asideIssueId) ?? null
+  return (
+    <div className="flex h-dvh flex-col p-[var(--layout-space-loose)]">
+      {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2(同 FourRegionShell);沒給 = 撐滿 story */}
+      <div className="flex min-h-0 flex-1 flex-col" style={frameWidth ? { width: frameWidth + 2 } : undefined}>
+        <SimulatedBrowser url={openIssue ? `/issues/${openIssue.id}` : `/${activeId}`} height="fill" canvasRef={setCanvas} toolbarRef={toolbarRef}>
+          <div className="flex h-full min-h-0 w-full flex-col">
+          {appBar && <PlatformAppBar />}
+          {/* 殼撐滿畫布剩下的高(SidebarProvider 預設 min-h-svh 會撐出畫布,同 FourRegionShell 取消) */}
+          <SidebarProvider activeId={activeId} onActiveChange={navigate} style={{ minHeight: 0, flex: '1 1 0%' }}>
+            <AppShell
+              layout="primary-sidebar"
+              mainMinWidth={MAIN_MIN_WIDTH}
+              className="h-full"
+              portalContainer={canvas}
+              sidebar={<AcmeSidebar />}
+              header={<PageHeader title={navLabel(activeId)} />}
+              aside={asideIssue ? (
+                <AppShellAside title={asideIssue.id} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
+                  <IssueDetail issue={asideIssue} />
+                </AppShellAside>
+              ) : undefined}
+              asideOpen={asideOpen}
+              onAsideOpenChange={setAsideOpen}
+              agent={agent(navigate, keep)}
+            >
+              {activeId === ACTIVE_SPRINT
+                ? <ActiveSprintView />
+                : <IssuesView selectedId={openId ?? undefined} onSelectIssue={() => undefined} onOpenIssue={(issue) => setOpenId(issue.id)} />}
+              {openIssue && <IssueDetailDialog key={openIssue.id} issue={openIssue} keep={keep} onClose={() => setOpenId(null)} />}
+            </AppShell>
+          </SidebarProvider>
+          </div>
+        </SimulatedBrowser>
+      </div>
+      {/* 儲存成功的 Toast:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}
+      <Toaster />
+    </div>
+  )
+}
+
+const coexistAgent = (navigate: (id: string) => void, keep: () => Element[]) => (
+  <IssueAssistant onOpenActiveSprint={() => navigate(ACTIVE_SPRINT)} persistentElements={keep} />
+)
+
+// 並排:任務助理放得下(Main 最小 600 + 細列 48 + 任務助理最小 360 = 1008 以內)。載入就開著 AI agent,文件頁窄到變浮層 → 各自進 iframe。
+// (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
+export const CoexistingDialog: Story = {
+  name: '並存對話框 — 議題詳情 + 任務助理並排',
+  parameters: {
+    docs: {
+      story: openOverlayDocsStory('720px'),
+      description: { story: '點議題列尾的「詳情」,開這一筆的議題詳情對話框(有自己網址的 modal,網址列跟著變)。它與右側的任務助理並存:對話框只在任務助理左邊那一塊置中,遮罩蓋住 Menu 與主內容、不蓋任務助理;任務助理照常可以打字、切換對話,在任務助理裡按 Esc 不會關掉對話框,點遮罩才會關。關掉任務助理後,右下角的入口鈕在遮罩的洞裡,點了把任務助理開回來,對話框留著。對話框的傳送目的地與要保留的節點都從 useAppShell().coexistence 拿。' },
+    },
+  },
+  render: () => <CoexistShell agent={coexistAgent} />,
+}
+
+// 浮層:畫布 900 放不下任務助理(1008),任務助理是右側浮層、載入就開著(遮罩 + 底下不可操作)→ 文件頁各自進 iframe。
+// (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
+export const CoexistingDialogAgentOverlay: Story = {
+  name: '並存對話框 — 任務助理放不下時(浮層)',
+  parameters: {
+    docs: {
+      story: openOverlayDocsStory('720px'),
+      description: { story: '模擬瀏覽器的視窗寬 900px,放不下任務助理(Main 最小 600 + 細列 48 + 任務助理最小 360),任務助理是右側浮層、載入時開著;點浮層左邊的留白先收起它。點議題列尾的「詳情」開議題詳情對話框:任務助理不是並排,所以對話框在整個畫布中間。按右下角入口鈕叫出任務助理浮層,它蓋在對話框上面;點浮層左邊的留白只收起任務助理,對話框留著。' },
+    },
+  },
+  render: () => <CoexistShell frameWidth={900} agent={coexistAgent} />,
+}
+
+// 開啟狀態(M15;截圖 / a11y / scripts/dialog-coexistence-invariant.mjs AS 段量的就是這兩則):一開場就開著 ENG-1042 的詳情對話框,
+// AppShell 上方多一條平台 App Bar(在 AppShell 外;量「並存遮罩蓋到 AppShell 外、點它關對話框」)。
+// 第二則畫布 900 + Right panel 開著:Main 600 + 細列 48 + 詳情 320 放不下 → 殼水平捲、任務助理是浮層(量「水平捲動時框不跑」「遮罩蓋 Right」)。
+export const CoexistingDialogOpen: Story = {
+  name: '並存對話框開啟狀態(並排)',
+  tags: ['test-only'],
+  render: () => <CoexistShell appBar openIssueId="ENG-1042" agent={coexistAgent} />,
+}
+
+export const CoexistingDialogOpenOverlay: Story = {
+  name: '並存對話框開啟狀態(浮層 + 水平捲動)',
+  tags: ['test-only'],
+  render: () => <CoexistShell appBar frameWidth={900} openIssueId="ENG-1042" asideIssueId="ENG-1041" agent={coexistAgent} />,
 }

@@ -798,6 +798,11 @@ export interface FileViewerProps
   persistentElements?: () => Element[]
   /** Portal 目的地(同 Dialog):模擬瀏覽器畫布時傳入帶 transform 的容器。 */
   portalContainer?: HTMLElement | null
+  /**
+   * 並存遮罩的傳送目的地(同 Dialog `maskContainer`,只在傳 `persistentElements` 時有作用);省略 = 與本體同一個容器。
+   * AppShell 裡傳 `useAppShell().coexistence.maskContainer`:遮罩蓋整個宿主、本體在定位框裡(2026-11-28)。
+   */
+  maskContainer?: HTMLElement | null
   initialIndex?: number
   /** Controlled open state。與 `defaultOpen` 二擇一。 */
   open?: boolean
@@ -825,6 +830,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   files,
   persistentElements,
   portalContainer,
+  maskContainer,
   initialIndex = 0,
   open: openProp,
   defaultOpen,
@@ -1057,7 +1063,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   useOverlayCoexistence(open && !!persistentElements, keepCoexist)
   // 框外事件守衛與 Dialog 共用同一份(`lib/overlay-coexistence.ts` createPersistentGuard):保留區子樹 /
   // 保留區自己開出來的浮層(含關閉中)/ 疊在上面的另一個 dialog 都不算框外。2026-09-10 前這裡少了第 2 條(只在 dialog.tsx 修),
-  // 同款缺口一次收掉。
+  // 同款缺口一次收掉。傳原始事件本身(不是 target):按下當時的傳遞路徑才判得出觸控時已卸載的入口鈕 / 代理遮罩(2026-11-28,同 dialog.tsx)。
   const insidePersistent = React.useMemo(
     () => (persistentElements ? createPersistentGuard(persistentElements, () => contentRef.current) : () => false),
     [persistentElements],
@@ -1065,13 +1071,13 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   const coexistGuards = persistentElements
     ? {
         onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
         onFocusOutside: (e: CustomEvent<{ originalEvent: FocusEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
         onInteractOutside: (e: CustomEvent<{ originalEvent: Event }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
       }
     : {}
@@ -1088,9 +1094,15 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // useControllable internal state 承載,Radix Esc / dismiss 經 setOpen 同步回 mirror。
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!persistentElements}>
+      {/* 並存遮罩自己一個 Portal:容器 = maskContainer(傳了時;同 dialog.tsx:遮罩蓋整個宿主、本體在 portalContainer),沒傳 = 與本體同一個容器
+          (先掛、所以在容器裡排在本體前面,與 2026-11-28 前同一個 Portal 裡的順序相同) */}
+      {persistentElements ? (
+        <DialogPrimitive.Portal container={(maskContainer !== undefined ? maskContainer : portalContainer) ?? undefined}>
+          {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色 */}
+          <CoexistenceMask keep={persistentElements} data-theme="dark" />
+        </DialogPrimitive.Portal>
+      ) : null}
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
-        {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色 */}
-        {persistentElements ? <CoexistenceMask keep={persistentElements} data-theme="dark" /> : null}
         {/* Overlay — FileViewer 固定深色氛圍,與 Dialog 共用 bg-overlay。
             **data-theme="dark"**(2026-04-30):Overlay 在 Portal 內、是 Content 的 sibling,
             不繼承 Content 內層的 dark 主題 → `--overlay` 默認 resolve 成 light theme α45 黑。
