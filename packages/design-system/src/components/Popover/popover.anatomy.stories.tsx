@@ -67,8 +67,8 @@ function TypeFilterPopover({
         </PopoverBody>
         {showFooter && (
           <PopoverFooter>
-            <Button variant="tertiary" size="sm" className="flex-1" onClick={() => setChecked([])}>清除</Button>
-            <Button variant="primary" size="sm" className="flex-1" onClick={() => setOpen(false)}>套用</Button>
+            <Button variant="tertiary" size="sm" onClick={() => setChecked([])}>清除</Button>
+            <Button variant="primary" size="sm" onClick={() => setOpen(false)}>套用</Button>
           </PopoverFooter>
         )}
       </PopoverContent>
