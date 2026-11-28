@@ -177,7 +177,7 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 ### ⌄ 面板內容(`renderOverflowMenu`,2026-11-29)
 
-⌄ 打開的東西預設是上面那份分頁清單(DS 畫)。產品要換成自己的面板(例:可排序的檢視清單 + 底部「新增檢視」)時傳 `renderOverflowMenu`:點 ⌄ 改開一個 Popover(`PopoverContent width="hug"`,寬度由面板內容決定,同 DataTable 工具面板的殼),內容 = 這個函式的回傳。函式拿到 `{ items, value, select, close }`:`items` 是全部分頁(value / 名稱 / 停用,順序同畫面)、`select(value)` 與直接點分頁同一條(選中一改,「選到就露出來」置中;不關面板)、`close()` 關面板、焦點回 ⌄。面板的讀屏名稱 = ⌄ 的讀屏名稱。不用 DropdownMenu 裝產品內容:選單(`role=menu`)裡只能放選單項,產品面板常有拖曳把手、建立列這類不是選單項的東西。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「⌄ 面板內容可由產品換」);需求出處是下游產品的檢視面板設計(2026-11-28 回報:面板列出全部檢視、可拖曳排序、底部「新增檢視」)。DS 這一版只開接口,不做可排序清單元件。
+⌄ 打開的東西預設是上面那份分頁清單(DS 畫)。產品要換成自己的面板(例:可排序的檢視清單 + 底部「新增檢視」)時傳 `renderOverflowMenu`:點 ⌄ 改開一個 Popover(`PopoverContent width="hug"`、`align="end"`,寬度由面板內容決定,同 DataTable 工具面板的殼;殼的選法、`select` 不自動關面板、面板讀屏名稱 = ⌄ 的讀屏名稱,這幾點是【AI 推導】),內容 = 這個函式的回傳。函式拿到 `{ items, value, select, close }`:`items` 是全部分頁(value / 名稱 / 停用,順序同畫面)、`select(value)` 與直接點分頁同一條(選中一改,「選到就露出來」置中;不關面板)、`close()` 關面板、焦點回 ⌄。面板的讀屏名稱 = ⌄ 的讀屏名稱。不用 DropdownMenu 裝產品內容:選單(`role=menu`)裡只能放選單項,產品面板常有拖曳把手、建立列這類不是選單項的東西。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「⌄ 面板內容可由產品換」);需求出處是下游產品的檢視面板設計(2026-11-28 回報:面板列出全部檢視、可拖曳排序、底部「新增檢視」)。DS 這一版只開接口,不做可排序清單元件。
 
 ### 讀屏名稱(`labels`,2026-11-29)
 
@@ -197,10 +197,10 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 | 項目 | 值 |
 |---|---|
-| 位置 | 捲動區(none 模式 = tablist)之後;放得下時緊接最後一個分頁,放不下時留在右端、分頁在它左邊捲 |
+| 位置 | 捲動區(none 模式 = tablist)之後;放得下時緊接最後一個分頁。放不下時:scroll / menu 模式留在右端、分頁在它左邊捲;none 模式不處理溢出,插槽跟著分頁一起超出外框(要留在右端請用 scroll / menu) |
 | 與捲動區的距離 | `--layout-space-loose`(md 16 / lg 24)。獨立使用時 = 與最後一個分頁的字相距同一個值(同分頁之間的字距);在 ChromeHeader `tabsSlot` 裡 TabsList 自帶右內距(`header-canonical.spec.md` W2),夾在中間,⌄ 也一樣 |
 | 尺寸 | 建議 `Button variant="text" size="sm" iconOnly`(⌄ 那一顆;內容是產品的,DS 不強制) |
-| 最少右留白 | 右邊不另加留白,右緣 = TabsList 右緣(同 ⌄) |
+| 最少右留白 | 右邊不另加留白;scroll / menu 放不下、留在右端時右緣 = TabsList 右緣(同 ⌄) |
 | 垂直 | 讓出最底那 1px 分隔線列,與分頁文字同一條中線(同 ⌄) |
 | 分隔線 | 延伸到它底下、右端達邊緣(「TabsList 容器寬度」);有尾端插槽時三種模式的灰線都由 `TabsOverflowBaseline` 畫,TabsList border 只留透明列給選中底線 |
 
