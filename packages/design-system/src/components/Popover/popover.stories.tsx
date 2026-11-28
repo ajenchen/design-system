@@ -86,7 +86,9 @@ function StatusFilterPanel({ defaultOpen = false }: { defaultOpen?: boolean }) {
             </CommandList>
           </Command>
         </PopoverBody>
-        <PopoverFooter>
+        {/* 選取類浮層的 footer:操作選取(清除)靠左、提交(套用)靠右,按鈕照內容寬
+            (overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15;canonical = select-menu.tsx 多選 footer 的 justify-between) */}
+        <PopoverFooter className="justify-between">
           <Button variant="tertiary" size="sm" onClick={() => setStaged([])}>清除</Button>
           <Button variant="primary" size="sm" onClick={() => { setApplied(staged); setOpen(false) }}>套用</Button>
         </PopoverFooter>
