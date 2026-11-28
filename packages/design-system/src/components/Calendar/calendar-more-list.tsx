@@ -1,6 +1,7 @@
 // @internal — Calendar 內部的「+N」按鈕與當天清單浮層(calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」);不從 index 匯出
 // (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
 import * as React from 'react'
+import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { halfRowCap, OVERLAY_LIST_ROWS } from '@/design-system/tokens/elevation/overlay-geometry'
 import { CALENDAR_GEOMETRY_STYLE } from './calendar-geometry'
@@ -41,6 +42,19 @@ const CALENDAR_MORE_LIST_MAX_HEIGHT = halfRowCap({
   before: LIST_BEFORE_FIRST_ROW,
 })
 
+/**
+ * 週 / 日時間格的「+N」方塊(calendar-views.spec.md「重疊與「+N」」【MORE-BLOCK(定)】):讓出一道貼格子最右、高 = 被收那一組的時段、
+ * 寬 = 內容寬(Calendar 依字寬算好的那一道)。位置相對它所在的那一格(半小時),由 Calendar 算好交進來。
+ */
+export interface CalendarMoreBlock {
+  /** 這一天(yyyy-MM-dd):格內導覽依日子找到它(`data-calendar-more-day`) */
+  day: string
+  /** 那一組的開始 / 結束(牆上分鐘):格內導覽的順序、F2 進格找蓋住那個時段的第一筆 */
+  startMinute: number
+  endMinute: number
+  style: React.CSSProperties
+}
+
 interface CalendarMoreListProps {
   /** 這一天(yyyy-MM-dd)。「+N」帶 `data-calendar-more={day}`:格內導覽依日子找到它(排在這一天的事件之後) */
   day: string
@@ -50,7 +64,7 @@ interface CalendarMoreListProps {
    * 「+N」那一列:文字、讀屏名稱、第幾列(第 k 列)。null = 這一格現在放得下(清單開著時格子變高,k 重算後不再溢出)——
    * 「+N」不畫,但清單留著直到使用者關掉(Popover 根不跟著「+N」卸載;關閉時焦點改回這一天的日期停靠點)。
    */
-  trigger: { text: string; name: string; gridRow: number } | null
+  trigger: { text: string; name: string; gridRow: number } | { text: string; name: string; block: CalendarMoreBlock } | null
   /** 清單標題(Intl `{ month: 'long', day: 'numeric', weekday: 'short' }`,zh-TW「7月15日 週三」;月日與星期之間有沒有空白隨 ICU 版本變) */
   title: string
   /** × 的讀屏名稱(Calendar `labels.moreListClose`) */
@@ -69,16 +83,48 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
   // 錨點 = 「+N」所在的那一格(不是「+N」那顆鈕;calendar.spec.md「位置 = 展開型」)。「+N」卸載後格子還在,留著上一次的格子。
   const cellRef = React.useRef<HTMLElement | null>(null)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
+  // 時間格的「+N」方塊:錨點 = 方塊本身(時間格的「格子」是半小時一格,錨格子會蓋在一小條上;calendar-views.spec.md「重疊與「+N」」第 6 條【AI 推導】)
+  const block = trigger && 'block' in trigger ? trigger.block : null
+  const anchorsSelf = block !== null
   const setTrigger = React.useCallback((node: HTMLButtonElement | null) => {
     triggerRef.current = node
-    const cell = node?.closest<HTMLElement>('[role="gridcell"]')
+    const cell = anchorsSelf ? node : node?.closest<HTMLElement>('[role="gridcell"]')
     if (cell) cellRef.current = cell
-  }, [])
+  }, [anchorsSelf])
   // 點外面關掉時焦點留在點的地方(keyboard-model-canonical.md「關了之後焦點去哪」):只有「+N」已經不在、而且不是點外面關的,才改回日期停靠點
   const interactedOutside = React.useRef(false)
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      {trigger && (
+      {block && trigger && (
+        <PopoverTrigger asChild>
+          {/* 時間格的「+N」方塊【MORE-BLOCK(定)】:tertiary 按鈕樣式(../Button/button.tsx tertiary:bg-surface text-foreground border-border、
+              滑過 / 開著時字與框轉 --primary-hover、按下 --primary-active)+ 事件同一套墊底(bg-canvas + --surface 兩層,深色不透出格線,
+              同 calendar.tsx 長條墊底);形狀同事件方塊(rounded-md、左右內距 8、第一行 24 高置頂、高 = 被收那一組的時段)。
+              z-1 同事件方塊(DOM 在開始那一格,畫過後面幾格不被蓋)。tabIndex -1:經格內導覽走到(F2 進格);點了開清單、不在那裡新增(阻止冒泡)。 */}
+          <button
+            ref={setTrigger}
+            type="button"
+            tabIndex={-1}
+            data-calendar-more={day}
+            data-calendar-more-day={block.day}
+            data-calendar-start={block.startMinute}
+            data-calendar-end={block.endMinute}
+            data-calendar-lane={Number.MAX_SAFE_INTEGER}
+            aria-label={trigger.name}
+            style={block.style}
+            onClick={(e) => { e.stopPropagation() }}
+            className={cn(
+              'absolute z-1 flex items-start rounded-md border px-[var(--calendar-text-inset)] text-body whitespace-nowrap overflow-hidden cursor-pointer',
+              'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
+              'text-foreground border-border hover:text-primary-hover hover:border-primary-hover active:text-primary-active active:border-primary-active',
+              'data-[state=open]:text-primary-hover data-[state=open]:border-primary-hover',
+            )}
+          >
+            <span className="flex items-center h-tag-md">{trigger.text}</span>
+          </button>
+        </PopoverTrigger>
+      )}
+      {trigger && !block && 'gridRow' in trigger && (
         <PopoverTrigger asChild>
           {/* 「+N」= 原生 <button>(calendar.spec.md「每格筆數與「+N」」「+N」那一列):佔第 k 列、與事件列同高(h-tag-md)、左右內距 8(--calendar-text-inset)、
               rounded-md、靜止透明、滑過 --neutral-hover(透明底的配對,color.spec.md「Hover 換色配對總則」;瞬間切換)、手形、字色 text-fg-secondary、

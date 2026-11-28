@@ -96,6 +96,98 @@ const teamEvents: CalendarEvent[] = [
   { id: '8', title: '客戶會議', start: `${thisMonth}-25T15:00`, end: `${thisMonth}-25T16:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 新竹廠' },
 ]
 
+// ── 週 / 日 / 議程(calendar-views.spec.md;2026-11-28 第二段)──────────────────────────────────────
+// 同一個團隊、7/12–7/18 這一週(zh-TW 週日起):週三 7/15 是今天(釘在上午 10:20,現在時間線畫在那裡),早上 9:30 與 10:00 各有一串會撞在一起的會議
+// —— 欄寬放不下時讓出一道放「+N」(calendar-views.spec.md「重疊與「+N」」);全天列有發布週長條與請假;週四晚上的資料庫遷移值班過夜到週五凌晨(分兩天畫)。
+const viewsNow = new Date(2026, 6, 15, 10, 20)
+const ALL_VIEWS = ['day', 'week', 'month', 'agenda'] as const
+const weekEvents: CalendarEvent[] = [
+  { id: 'w1', title: 'v2.0 發布週', start: `${thisMonth}-13`, end: `${thisMonth}-18`, color: 'blue', allDay: true, categoryId: 'meeting' },
+  { id: 'w2', title: '王小明請假', start: `${thisMonth}-16`, end: `${thisMonth}-17`, color: 'yellow', allDay: true, categoryId: 'leave' },
+  { id: 'w3', title: '每日站會', start: `${thisMonth}-13T09:30`, end: `${thisMonth}-13T10:00`, color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
+  { id: 'w4', title: '衝刺規劃會議', start: `${thisMonth}-13T14:00`, end: `${thisMonth}-13T15:30`, color: 'blue', categoryId: 'meeting', location: 'Google Meet' },
+  { id: 'w5', title: '產品週會', start: `${thisMonth}-14T09:00`, end: `${thisMonth}-14T11:00`, color: 'purple', categoryId: 'meeting', location: '台北辦公室 3F 大會議室' },
+  { id: 'w6', title: '設計審查', start: `${thisMonth}-14T09:30`, end: `${thisMonth}-14T10:30`, color: 'blue', categoryId: 'meeting', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
+  { id: 'w7', title: '與 Sarah 一對一', start: `${thisMonth}-14T10:00`, end: `${thisMonth}-14T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
+  { id: 'w8', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
+  { id: 'w9', title: '前端工程師面試', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'orange', categoryId: 'customer', location: '小會議室 A' },
+  { id: 'w10', title: '宏達工業電話', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'orange', categoryId: 'customer' },
+  { id: 'w11', title: 'Q3 預算覆核', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'green', categoryId: 'review' },
+  { id: 'w12', title: '與 Sarah 一對一', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
+  { id: 'w13', title: '招募同步', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T10:30`, color: 'blue', categoryId: 'meeting' },
+  { id: 'w14', title: '合約條款確認', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T10:30`, color: 'red', categoryId: 'deadline' },
+  { id: 'w15', title: 'Q3 規劃工作坊', start: `${thisMonth}-15T14:00`, end: `${thisMonth}-15T16:30`, color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室' },
+  // 公告型的維修:只是標記、沒有詳情可開 → 單筆唯讀、中性灰(同月格公司假日的寫法)
+  { id: 'w16', title: '門禁系統維修', start: `${thisMonth}-16T09:30`, end: `${thisMonth}-16T10:00`, color: 'neutral', readOnly: true },
+  { id: 'w17', title: '季度規劃', start: `${thisMonth}-16T11:00`, end: `${thisMonth}-16T12:00`, color: 'purple', categoryId: 'meeting' },
+  // 過夜不滿 24 小時:時間格裡分兩天畫(週四 22:00 起、週五畫到 01:00)
+  { id: 'w18', title: '資料庫遷移值班', start: `${thisMonth}-16T22:00`, end: `${thisMonth}-17T01:00`, color: 'red', categoryId: 'deadline' },
+  { id: 'w19', title: '宏達工業季度回顧', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T15:00`, color: 'orange', categoryId: 'customer', location: '宏達工業 新竹廠' },
+  // 截止是一個時刻(零長度):至少畫 15 分高
+  { id: 'w20', title: 'Orion 專案截止', start: `${thisMonth}-17T18:00`, end: `${thisMonth}-17T18:00`, color: 'red', categoryId: 'deadline' },
+  { id: 'w21', title: 'Alex 休假', start: `${thisMonth}-20`, end: `${thisMonth}-23`, color: 'yellow', allDay: true, categoryId: 'leave' },
+]
+
+/**
+ * 週檢視 — 一週的時段安排與衝突(calendar-views.spec.md「週 / 日檢視」)。
+ */
+export const TeamWeekView: Story = {
+  name: '團隊行事曆:週檢視',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '同一個團隊行事曆切到週檢視:左邊時間欄、上面星期列與全天列不捲,只有時間格捲;一開始捲到早上 7 點。事件方塊是淡底(與月格的全天長條同一組顏色)、沒有色條,標題在前。週三早上 9:30 四場會議、10:00 三場會議撞在一起:欄寬放不下時讓出一道放「+N」(寬度照字),點了列出被收起的那幾場。現在時間線(藍)畫在今天上午 10:20。點空白時段 = 在那個時刻新增;星期列的日期點了切到那一天的日檢視。',
+      },
+    },
+  },
+  render: () => (
+    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="week" />
+    </div>
+  ),
+}
+
+/**
+ * 日檢視 — 單日的時段細節(只有一欄的週檢視)。
+ */
+export const TeamDayView: Story = {
+  name: '團隊行事曆:日檢視',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '日檢視是只有一欄的週檢視:欄寬夠寬,週三早上撞在一起的會議全部並排、不需要「+N」。全天列、時間欄、現在時間線與週檢視相同;‹ › 一次一天。',
+      },
+    },
+  },
+  render: () => (
+    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="day" />
+    </div>
+  ),
+}
+
+/**
+ * 議程 — 依時間順序列出接下來 7 天的事件,讀得到完整標題(calendar-views.spec.md「議程」)。
+ */
+export const TeamAgendaView: Story = {
+  name: '團隊行事曆:議程',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '議程從今天起列 7 天:日期在左邊一欄、同一天只寫一次,右邊是那天的事件列(與月格同一種列:有時段寫起訖時間、全天寫「全天」)。只列有事件的日子;跨日的發布週在涵蓋的每一天各列一次。間距一律 loose,日期與事件之間不畫直線。',
+      },
+    },
+  },
+  render: () => (
+    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="agenda" />
+    </div>
+  ),
+}
+
 /**
  * 團隊行事曆:共享進來的事件只能看 — 詳情照開、每一欄只能看(`eventDetail.isEditable`;calendar.spec.md「API(第一段)」eventDetail 那條)。
  * 能不能改由產品決定:這裡看事件 metadata 記的來源行事曆 —— 業務部共享進來、你只有檢視權限的那幾筆回 false。

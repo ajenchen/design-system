@@ -18,6 +18,7 @@ import {
   startOfDay,
   getWeek,
   isSameWeek,
+  addWeeks,
 } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { CAT_EVENT, CAT_EVENT_OPEN, CAT_SUBTLE, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
@@ -34,17 +35,33 @@ import {
 } from '@/design-system/lib/date-locale'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
-import { CALENDAR_GEOMETRY_STYLE, CALENDAR_NARROW_COLUMN_MAX_PX, calendarPieceWidth, calendarRowsThatFit } from './calendar-geometry'
+import {
+  CALENDAR_ALL_DAY_MAX_ROWS,
+  CALENDAR_DEFAULT_SCROLL_TIME,
+  CALENDAR_GEOMETRY_STYLE,
+  CALENDAR_NARROW_COLUMN_MAX_PX,
+  CALENDAR_PX_PER_MINUTE,
+  CALENDAR_ROW_HEIGHT_PX,
+  CALENDAR_SLOT_MINUTES,
+  CALENDAR_SLOTS_PER_DAY,
+  CALENDAR_TIME_EVENT_MIN_MINUTES,
+  CALENDAR_TIME_INSET_Y_PX,
+  calendarMoreBlockWidth,
+  calendarPieceWidth,
+  calendarRowsThatFit,
+} from './calendar-geometry'
 import {
   detailRangeOf,
   layoutDay,
   layoutMonth,
+  layoutTimeDay,
   normalizeEvents,
   parseEventDate,
   toggleAllDayPatch,
   type CalendarEventSegment,
   type CalendarLayoutPiece,
   type CalendarRememberedTimes,
+  type NormalizedCalendarEvent,
 } from './calendar-layout'
 import { CalendarMoreList } from './calendar-more-list'
 import {
@@ -102,7 +119,8 @@ import { pressLandedInDom } from '@/design-system/lib/pointer-press'
  *
  * ── 已實作範圍 ──
  * 月檢視(工具列 / 格陣 / 事件列與跨日長條 / 今天 / 非當月格 / 「+N」與當天清單浮層 / 事件詳情浮層 / 週數欄 / 隱藏週末 / 載入中骨架)。
- * 未實作的週 / 日 / 議程檢視、size、拖拉不預佔公開參數或停用的控件(calendar.spec.md「四種檢視」)。
+ * 週 / 日(TimeGridView:星期列 + 全天列 + 時間格、事件方塊、重疊與「+N」方塊、現在時間線、點空白新增、鍵盤)與議程(AgendaView)—— 0.1.0-beta.154 第一批,
+ * 規格 calendar-views.spec.md;版面 calendar-layout.ts layoutTimeDay。拖選新增、時間格跨天拖、timeZone、size 不預佔公開參數(calendar-views.spec.md「實作狀態」)。
  *
  * ── 與 DatePicker 的區分 ──
  * DatePicker 是「選日期」form control;Calendar 是「看事件」page canvas。
@@ -171,8 +189,13 @@ type CalendarDateCellProps =
   | {
       /** 日期格唯讀:不可點、不亮、日期數字不是按鈕;鍵盤仍可在格陣內走動(焦點改停在格子本身)。 */
       readOnlyDates?: false
-      /** 點月 cell / 日期數字鈕回調(用於在這天新增)。日期格可點時**必填**:元件沒有內建的「新增」行為(spec「禁止事項」:不自動開表單)。 */
-      onDateClick: (date: Date) => void
+      /**
+       * 點月 cell / 日期數字鈕回調(用於在這天新增)。日期格可點時**必填**:元件沒有內建的「新增」行為(spec「禁止事項」:不自動開表單)。
+       * 第二個參數(2026-11-28 第二段加,只收一個參數的寫法照樣能用;calendar-views.spec.md「API」):月格與週 / 日的全天列 `{ allDay: true }`、
+       * `date` = 那天 00:00;週 / 日時間格點空白 `{ allDay: false }`、`date` = 被點那一格(半小時)的開始時刻。同義先例 FullCalendar `dateClick`
+       *(<https://fullcalendar.io/docs/dateClick>,資訊帶 `allDay`)。
+       */
+      onDateClick: (date: Date, details: { allDay: boolean }) => void
     }
   | {
       /** 日期格唯讀:不可點、不亮、日期數字不是按鈕;鍵盤仍可在格陣內走動(焦點改停在格子本身)。宣告了就不可以傳 `onDateClick`。 */
@@ -265,6 +288,36 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   /** 「+N」清單浮層右上角 × 的讀屏名稱(calendar.spec.md「A11y 預設」字串可覆寫「清單 / 詳情的關閉」;經 PopoverHeader `closeAriaLabel`) */
   moreListClose: string
   // 詳情浮層的 10 個鍵(detailClose … detailCategoryPlaceholder)住 calendar-event-detail.tsx CalendarEventDetailLabels,這裡只繼承、不重抄
+  // ── 第二段(週 / 日 / 議程;2026-11-28,calendar-views.spec.md「API」labels 那條)──
+  /** 檢視切換鈕上的字(segmented-control.spec.md:47「日 / 週 / 月」) */
+  viewMonth: string
+  viewWeek: string
+  viewDay: string
+  viewAgenda: string
+  /** 檢視切換鈕組(SegmentedControl)的讀屏名稱 */
+  viewSwitch: string
+  /** 週 / 日 / 議程工具列 ‹ › 的讀屏名稱(月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`) */
+  weekPrev: string
+  weekNext: string
+  dayPrev: string
+  dayNext: string
+  agendaPrev: (days: number) => string
+  agendaNext: (days: number) => string
+  /** 週 / 日 / 議程工具列導覽區(`<nav>`)的讀屏名稱,收到檢視名(月檢視照舊用 `navAriaLabel`) */
+  viewNav: (viewName: string) => string
+  /** 週 / 日格陣、議程清單的名稱,收到工具列標題(週 / 議程 = 日期區間,日 = 完整日期) */
+  weekGrid: (title: string) => string
+  dayGrid: (title: string) => string
+  agenda: (title: string) => string
+  /** 時間格一格(半小時)只給讀屏的名稱開頭:完整日期(今天已加 `todayPrefix`)+ 那一格的開始時刻 */
+  slot: (fullDate: string, time: string) => string
+  /** 全天列:時間欄那一格看得見的字 / 一天的全天格只給讀屏的名稱開頭(完整日期 + 全天事件筆數);議程裡全天事件的時間字也用 `allDay` */
+  allDay: string
+  allDayCell: (fullDate: string, eventCount: number) => string
+  /** 週檢視星期列的日期鈕(點了切到那一天的日檢視)的讀屏名稱 */
+  goToDay: (fullDate: string) => string
+  /** 議程整段沒有事件時的字【Q11(定)】 */
+  agendaEmpty: string
 }
 
 // i18n-allow: DS 預設文案(中文);consumer 經 `labels` 覆寫
@@ -295,7 +348,33 @@ const DEFAULT_LABELS: CalendarLabels = {
   detailDescriptionPlaceholder: '加上說明…',
   detailCategory: '類別',
   detailCategoryPlaceholder: '選擇類別…',
+  // 2026-11-28 加(第二段;calendar-views.spec.md「API」labels 那條)【字串 AI 推導;檢視名照 segmented-control.spec.md:47、「沒有事件」照 Q11(定)】
+  viewMonth: '月',
+  viewWeek: '週',
+  viewDay: '日',
+  viewAgenda: '議程',
+  viewSwitch: '檢視',
+  weekPrev: '上一週',
+  weekNext: '下一週',
+  dayPrev: '前一天',
+  dayNext: '後一天',
+  agendaPrev: (days) => `前 ${days} 天`,
+  agendaNext: (days) => `後 ${days} 天`,
+  viewNav: (viewName) => `行事曆${viewName}導覽`,
+  weekGrid: (title) => `週行事曆,${title}`,
+  dayGrid: (title) => `日行事曆,${title}`,
+  agenda: (title) => `議程,${title}`,
+  slot: (fullDate, time) => `${fullDate} ${time}`,
+  allDay: '全天',
+  allDayCell: (fullDate, eventCount) => `${fullDate},全天,${eventCount} 個事件`,
+  goToDay: (fullDate) => `${fullDate},切到日檢視`,
+  agendaEmpty: '沒有事件',
 }
+
+/** 四種檢視(calendar.spec.md「四種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md) */
+export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
+/** `views` 沒傳 = 只有月檢視(第一段的月曆不傳就沒有切換鈕,畫面不變;calendar-views.spec.md「API」【AI 推導】) */
+const DEFAULT_VIEWS: readonly CalendarView[] = ['month']
 
 interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
   /** 聚焦日期(月 view 的那個月) */
@@ -416,6 +495,21 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    * 上面那幾個已有個別參數的字串(‹ › 的名稱、月份導覽、「今天」、「新事件」、計數文字)照用那些參數,不在這裡。
    */
   labels?: Partial<CalendarLabels>
+
+  // ── 第二段:週 / 日 / 議程(calendar-views.spec.md「API」;命名三重測試在同一節)──
+  /**
+   * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']` —— 只開一種時不畫切換鈕(看 `views` 有幾種,不看回呼有沒有傳),
+   * 第一段的月曆不傳就跟原本一樣【AI 推導】。
+   */
+  views?: readonly CalendarView[]
+  /** 目前的檢視(受控);`defaultView` 預設 = `views[0]`。不在 `views` 裡 → 開發期警告、畫 `views[0]`。 */
+  view?: CalendarView
+  defaultView?: CalendarView
+  onViewChange?: (view: CalendarView) => void
+  /** 週 / 日一開始捲到哪個時刻("HH:mm",預設 "07:00";研究 D21)。命名同 FullCalendar `scrollTime`(<https://fullcalendar.io/docs/scrollTime>)。 */
+  scrollTime?: string
+  /** 議程一次列幾天(預設 7,從 `referenceDate` 那天起;‹ › 一次跳這麼多天;研究 Q2 甲)。 */
+  agendaDayCount?: number
 }
 
 export type CalendarProps = CalendarOwnProps & CalendarDateCellProps & CalendarEventTileProps
@@ -441,6 +535,16 @@ function resolveEventColor(color: CategoricalColor | undefined): CategoricalColo
  * calendar.spec.md「資料語意」時間顯示;zh-TW「上午10:00」)。`eventTimeFormat` 傳了就整份取代。
  */
 const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS
+
+/**
+ * 區間字(週 / 議程標題、時間格方塊與議程的時間區間;calendar-views.spec.md「工具列」標題、「事件方塊」內容、「議程」事件列):
+ * `Intl.DateTimeFormat#formatRange` 是 ES2021,本套件 tsconfig 的 lib 是 ES2020 —— 型別上沒有它、執行環境也另外判斷(同 DatePicker/range-format.ts
+ * 的 RangeCapableFormatter 寫法);沒有時寫兩端。
+ */
+function formatRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date): string {
+  const capable = formatter as Intl.DateTimeFormat & { formatRange?: (startDate: Date, endDate: Date) => string }
+  return typeof capable.formatRange === 'function' ? capable.formatRange(start, end) : `${formatter.format(start)} – ${formatter.format(end)}`
+}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 // 日期字串解析、事件資料語意、長條、車道、切段、「+N」都在 ./calendar-layout.ts(唯一實作);2026-11-25 前本檔另有一份 coerceDate
@@ -520,6 +624,7 @@ type EventPieceMode = { readOnly: true } | { readOnly: false; onEventClick: (eve
  *   calendar.spec.md「「+N」清單浮層」鍵盤與焦點【AI 推導】)。長相、命中與點擊結果兩邊同一份(calendar.spec.md 同段內容「與格內同樣式、同互動」)。
  */
 interface MonthEventPiecePlacement {
+  kind?: undefined
   /** 車道(0 起)= 事件區第幾列 */
   lane: number
   /** 這一段涵蓋的看得見的日子(yyyy-MM-dd,空白分隔):格內導覽依日子查這一段(長條的 DOM 只在第一格) */
@@ -528,11 +633,27 @@ interface MonthEventPiecePlacement {
   width: string | undefined
 }
 
+/**
+ * 週 / 日時間格裡的一塊(calendar-views.spec.md「事件方塊」):DOM 放在開始那一格(半小時)裡、絕對定位畫過後面幾格(同月格長條「DOM 在第一格」的做法 ——
+ * ARIA 規定 row 底下只能是 gridcell)。位置與寬(並排第幾道)由 TimeGridView 依 calendar-layout.ts layoutTimeDay 算好交進來。
+ */
+interface TimeEventPiecePlacement {
+  kind: 'time'
+  lane: number
+  /** 這一天(yyyy-MM-dd):格內導覽依日子與時刻查這一塊 */
+  covers: string
+  /** 這一天裡的開始 / 結束(牆上分鐘):格內導覽的順序與「進格落在蓋住這個時段的第一筆」 */
+  startMinute: number
+  endMinute: number
+  /** 上緣 / 高 / 左 / 寬(相對開始那一格) */
+  style: React.CSSProperties
+}
+
 interface MonthEventPieceShellProps extends React.HTMLAttributes<HTMLElement> {
   event: CalendarEvent
   segment: CalendarEventSegment
-  /** 格陣裡的位置;null = 「+N」清單裡的一列 */
-  placement: MonthEventPiecePlacement | null
+  /** 格陣裡的位置;null = 「+N」清單 / 議程裡的一列 */
+  placement: MonthEventPiecePlacement | TimeEventPiecePlacement | null
   /** 底下墊一層不透明的格子底(預設長相的長條,見 MonthEventPiece) */
   underlay: boolean
   mode: EventPieceMode
@@ -553,10 +674,13 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
   // 被藏起來的日子切開都是;calendar-layout.ts CalendarEventSegment 的定義)。只拿掉該端圓角,不新增箭頭等形狀。
   // relative:長條畫過後面幾格,後面的格子是它的兄弟、DOM 順序在後 —— 不定位時後畫的格子(含滑過底)會蓋在長條上、點擊也落到格子
   //(POC 實測:不定位時長條第 3 天那段的命中是第 3 格)。定位元素在同一層疊順序裡晚於所有不定位的格子,所以格子本身**不得**是定位元素。
+  // 時間格的一塊(placement.kind 'time'):絕對定位、高 = 長度;斷開端是上 / 下兩端(過夜事件分兩天畫,calendar-views.spec.md「過夜事件」)。
+  // z-1:後面的格子(同一層的定位元素、DOM 在後)不會蓋住從前面格子畫下來的方塊。
+  const isTime = placement?.kind === 'time'
   const shape = cn(
-    'relative h-tag-md rounded-md',
-    !segment.isStart && 'rounded-s-none',
-    !segment.isEnd && 'rounded-e-none',
+    isTime ? 'absolute z-1 rounded-md' : 'relative h-tag-md rounded-md',
+    !segment.isStart && (isTime ? 'rounded-t-none' : 'rounded-s-none'),
+    !segment.isEnd && (isTime ? 'rounded-b-none' : 'rounded-e-none'),
     // 不透明的格子底 = Calendar 根節點的 --surface 疊在頁面底 --canvas 上(兩層背景:surface 是圖層、canvas 是底色)。
     // 深色主題的類別淡底 step-1 與 --surface 都是半透明(primitives.css 深色 step-1..4 的 alpha 公式、semantic.css 深色 --surface),
     // 長條直接蓋在格線上會透出格線(研究 research3 BAR mock BARM-X1);墊這一層後,長條底下是跟格子一樣的底,格線被蓋掉。
@@ -600,14 +724,23 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
       </button>
     )
   }
-  const { lane, covers, width } = placement
-  const placed = {
-    ...rest,
-    // 車道 = 事件區第幾列(事件區是 grid、列高 h-tag-md、列距 --calendar-gap),寬 = 這一段畫過的格數
-    style: { ...style, gridRow: lane + 1, width },
-    'data-calendar-covers': covers,
-    'data-calendar-lane': lane,
-  }
+  const placed = placement.kind === 'time'
+    ? {
+      ...rest,
+      style: { ...style, ...placement.style },
+      'data-calendar-covers': placement.covers,
+      'data-calendar-lane': placement.lane,
+      // 時間格的一塊多帶開始 / 結束(牆上分鐘):格內導覽排順序、F2 進格找蓋住那個時段的第一筆(calendar-views.spec.md「鍵盤」)
+      'data-calendar-start': placement.startMinute,
+      'data-calendar-end': placement.endMinute,
+    }
+    : {
+      ...rest,
+      // 車道 = 事件區第幾列(事件區是 grid、列高 h-tag-md、列距 --calendar-gap),寬 = 這一段畫過的格數
+      style: { ...style, gridRow: placement.lane + 1, width: placement.width },
+      'data-calendar-covers': placement.covers,
+      'data-calendar-lane': placement.lane,
+    }
   if (mode.readOnly) {
     // 唯讀(readOnlyEvents 或單筆 readOnly):不是按鈕、不進格內導覽(沒有 data-calendar-tile,F2 找不到它)、游標不變(cursor-default 蓋掉可點格子的手形)。
     // 點它什麼都不發生 —— 阻止冒泡,不會變成在這天新增【總帳更正 #3】;長條的 DOM 在第一格,不阻止的話點第 3 天會在第 1 天新增。
@@ -682,9 +815,15 @@ function MonthEventPiece({
   mode,
   renderEventTile,
   detailOpen = false,
+  block = null,
 }: {
   entry: CalendarLayoutPiece<CalendarEvent>['entry']
   segment: CalendarEventSegment
+  /**
+   * 週 / 日時間格裡的一塊(calendar-views.spec.md「事件方塊」【WEEK-LOOK(定)】):給了就不看 `grid`,畫成絕對定位的方塊 ——
+   * 淡底(長條同一組色)、沒有色條、標題在前;`lines` = 寫幾行字(長度 ≥ 1 小時 2 行:標題 / 時間區間;30 分起 1 行「標題 開始時間」;不到 30 分不寫字)。
+   */
+  block?: { placement: TimeEventPiecePlacement; lines: 0 | 1 | 2; startText: string; rangeText: string } | null
   /**
    * 格陣裡的這一段:車道、涵蓋的日子、橫跨幾格、最後一格是不是這一列最右那一格(那格不畫右格線,寬度式子少扣一條)。
    * null = 「+N」清單裡的一列(calendar-layout.ts layoutDay;一筆一列、鋪滿清單寬)。
@@ -703,17 +842,46 @@ function MonthEventPiece({
 }) {
   const { event } = entry
   // 時間出現 / 消失(窄寬切換)也會改變文字寬,一起當重量的依據
-  const { ref: truncationRef, isTruncated } = useTruncated<HTMLSpanElement>({ deps: [event.title, time] })
+  const { ref: truncationRef, isTruncated } = useTruncated<HTMLSpanElement>({ deps: [event.title, time, block?.lines, block?.startText] })
   const shell = {
     event,
     segment,
-    placement: grid ? { lane: grid.lane, covers: grid.covers, width: calendarPieceWidth(grid.span, grid.endsAtLastColumn) } : null,
+    placement: block ? block.placement : grid ? { lane: grid.lane, covers: grid.covers, width: calendarPieceWidth(grid.span, grid.endsAtLastColumn) } : null,
     mode,
     name,
     detailOpen,
   }
   // 「詳情開著」的記號也掛在畫顏色的內層(Tailwind data-[detail-open]: 看元素自己);自訂內容只有外層帶,由 consumer 自己畫
   const openMark = detailOpen ? { 'data-detail-open': '' } : null
+  if (block && !renderEventTile) {
+    // 時間格的方塊(calendar-views.spec.md「事件方塊」):長相 = 月格長條同一組色(CAT_EVENT 淡底 step-1 / 字 step-7 / 滑過 step-2;neutral / 唯讀同長條),
+    // 沒有色條【WEEK-LOOK(定)】;外層墊不透明底(深色不透出格線,同長條)。字:標題在前(研究第十節);左右內距 8 = 事件列的文字內距。
+    // 不到 30 分不寫字:截斷提示恆可出現(滑過 / 聚焦看完整標題,calendar-views.spec.md「內容」)。
+    const blockClass = color === 'neutral'
+      ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open))
+      : (mode.readOnly ? CAT_SUBTLE[color] : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color]))
+    return (
+      <Tooltip open={isTruncated || block.lines === 0 ? undefined : false}>
+        <TooltipTrigger asChild>
+          <MonthEventPieceShell {...shell} underlay>
+            <div {...openMark} data-calendar-block="" className={cn('h-full rounded-[inherit] overflow-hidden px-[var(--calendar-text-inset)] text-body font-normal', blockClass)}>
+              {block.lines === 2 ? (
+                <>
+                  <div className="flex items-center h-tag-md"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
+                  <div data-calendar-time="" className="truncate">{block.rangeText}</div>
+                </>
+              ) : block.lines === 1 ? (
+                <div className="flex items-center h-tag-md">
+                  <span ref={truncationRef} className="min-w-0 truncate">{event.title}<span data-calendar-time="" className="ms-[var(--calendar-gap)]">{block.startText}</span></span>
+                </div>
+              ) : null}
+            </div>
+          </MonthEventPieceShell>
+        </TooltipTrigger>
+        <TooltipContent>{event.title}</TooltipContent>
+      </Tooltip>
+    )
+  }
   if (renderEventTile) {
     // 自訂內容:外層只 own 位置、命中與鍵盤,不畫滑過、不墊底(它不知道自訂內容的靜止底;calendar.spec.md「renderEventTile 的滑過責任歸屬」)。
     // 第二段起照樣呼叫,segment 帶這一段的延續資訊(isSegmentRepeat = 不是畫面上第一段)。
@@ -815,11 +983,31 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   moreLabel = defaultMoreLabel,
   moreListMaxHeight,
   labels: labelsOverride,
+  views = DEFAULT_VIEWS,
+  view: viewProp,
+  defaultView,
+  onViewChange,
+  scrollTime = CALENDAR_DEFAULT_SCROLL_TIME,
+  agendaDayCount = 7,
   style,
   ...props
 }, ref) {
   // 讀屏字串:DS 預設 + consumer 逐鍵覆寫(同 BulkActionBar 的合併寫法)
   const labels: CalendarLabels = React.useMemo(() => ({ ...DEFAULT_LABELS, ...labelsOverride }), [labelsOverride])
+  // ── 檢視(calendar-views.spec.md「API」):受控 / 非受控同慣例;不在 views 裡 → 開發期警告、畫 views[0] ──
+  const shownViews = views.length > 0 ? views : DEFAULT_VIEWS
+  const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? shownViews[0])
+  const requestedView = viewProp ?? internalView
+  const view: CalendarView = shownViews.includes(requestedView) ? requestedView : shownViews[0]
+  if (process.env.NODE_ENV !== 'production' && view !== requestedView) {
+    console.warn(`[Calendar] view「${requestedView}」不在 views(${shownViews.join(' / ')})裡,先畫「${view}」。`)
+  }
+  const setView = (next: CalendarView) => {
+    if (viewProp === undefined) setInternalView(next)
+    onViewChange?.(next)
+  }
+  // 議程天數:小於 1 或不是數字當 1(一次至少一天)
+  const agendaDays = Number.isFinite(agendaDayCount) ? Math.max(1, Math.floor(agendaDayCount)) : 7
   // 可點與否只看明示的 readOnlyDates / readOnlyEvents(M23(f);型別層保證沒宣告唯讀時回調一定在,
   // 見 CalendarDateCellProps / CalendarEventTileProps)。
   const datesInteractive = !readOnlyDates
@@ -892,10 +1080,30 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       fullDate: new Intl.DateTimeFormat(locale, { dateStyle: 'full' }),
       // 「+N」清單的標題(calendar.spec.md「「+N」清單浮層」外殼【AI 推導】;zh-TW「7月15日 週三」,月日與星期之間有沒有空白隨 ICU 版本變)
       listTitle: new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', weekday: 'short' }),
+      // 週 / 議程的工具列標題 = 起訖日期區間(formatRange,同月自動合併;calendar-views.spec.md「工具列」標題 D4)
+      rangeTitle: new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }),
     }),
     [locale],
   )
   const monthTitle = formatters.monthTitle.format(refDate)
+
+  // ── 週 / 日 / 議程這一段的日子與標題(calendar-views.spec.md「工具列」「API」referenceDate 那條)──
+  //   週 = 含 referenceDate 的那一週(週起始日 = 解析後的那一個;隱藏週末時拿掉那幾天);日 = 那一天;議程 = 從那一天起 agendaDays 天。
+  const refDayMs = startOfDay(refDate).getTime()
+  const periodDays = React.useMemo(() => {
+    const refDay = new Date(refDayMs)
+    if (view === 'week') {
+      const first = startOfWeek(refDay, { weekStartsOn: resolvedWeekStartsOn })
+      return Array.from({ length: 7 }, (_, i) => addDays(first, i)).filter(isShown)
+    }
+    if (view === 'agenda') return Array.from({ length: agendaDays }, (_, i) => addDays(refDay, i))
+    return [refDay]
+  }, [view, refDayMs, resolvedWeekStartsOn, isShown, agendaDays])
+  const periodTitle = view === 'month'
+    ? monthTitle
+    : view === 'day' || periodDays.length === 0
+      ? formatters.fullDate.format(refDate)
+      : formatRangeText(formatters.rangeTitle, periodDays[0], periodDays[periodDays.length - 1])
   // 事件的時間與日期(calendar.spec.md「資料語意」時間顯示、「A11y 預設」事件列名稱):同上,依 locale 與 eventTimeFormat 各 memo 一次。
   // eventTimeFormat 常是 consumer 每次 render 新寫的物件字面值 → 以內容(JSON)當相依,內容沒變就不重建 formatter。
   const eventTimeFormatKey = JSON.stringify(eventTimeFormat ?? DEFAULT_EVENT_TIME_FORMAT)
@@ -1302,9 +1510,55 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     setRefDate(new Date(resolvedToday.getTime()))
     // 今天被藏(隱藏週末)時停在同一週下一個看得見的日子、沒有就前一個,同 Tab 進來的規則(shownDayNearToday)
     setFocusedDateState(shownDayNearToday(startOfDay(resolvedToday), isShown, resolvedWeekStartsOn))
+    // 週 / 日的停靠點由 TimeGridView 自己記;換一個號碼 = 回到預設(今天那一欄的 scrollTime 那一格)
+    setTodayNonce((n) => n + 1)
   }
-  const handlePrev = () => setRefDate(subMonths(refDate, 1))
-  const handleNext = () => setRefDate(addMonths(refDate, 1))
+  // ‹ ›(calendar-views.spec.md「工具列」‹ ›,D3):月 ±1 個月、週 ±1 週、日 ±1 天、議程 ±agendaDays 天
+  const stepPeriod = (direction: 1 | -1) => {
+    if (view === 'month') setRefDate(direction === 1 ? addMonths(refDate, 1) : subMonths(refDate, 1))
+    else if (view === 'week') setRefDate(addWeeks(refDate, direction))
+    else setRefDate(addDays(refDate, direction * (view === 'agenda' ? agendaDays : 1)))
+  }
+  const handlePrev = () => stepPeriod(-1)
+  const handleNext = () => stepPeriod(1)
+  const [todayNonce, setTodayNonce] = React.useState(0)
+  // ‹ › 與導覽區的讀屏名稱:月檢視照舊用個別參數,週 / 日 / 議程用 labels(calendar-views.spec.md「API」labels 那條)
+  const viewName = { month: labels.viewMonth, week: labels.viewWeek, day: labels.viewDay, agenda: labels.viewAgenda }
+  const navName = view === 'month' ? navAriaLabel : labels.viewNav(viewName[view])
+  const prevName = view === 'month' ? prevAriaLabel : view === 'week' ? labels.weekPrev : view === 'day' ? labels.dayPrev : labels.agendaPrev(agendaDays)
+  const nextName = view === 'month' ? nextAriaLabel : view === 'week' ? labels.weekNext : view === 'day' ? labels.dayNext : labels.agendaNext(agendaDays)
+  // 週檢視星期列的日期鈕:有開日檢視才是按鈕,點了切到那一天的日檢視(D19)
+  const goToDay = view === 'week' && shownViews.includes('day')
+    ? (date: Date) => { setRefDate(startOfDay(date)); setView('day') }
+    : null
+  // 現在時間線的時刻(calendar-views.spec.md「現在時間線」):釘了 today 就用它(範例與閘可重現),否則每分鐘重取
+  const [clockMs, setClockMs] = React.useState(() => Date.now())
+  const timeView = view === 'week' || view === 'day'
+  React.useEffect(() => {
+    if (todayProp || !timeView) return
+    const id = setInterval(() => setClockMs(Date.now()), 60 * 1000)
+    return () => clearInterval(id)
+  }, [todayProp, timeView])
+  const nowMs = todayProp ? todayProp.getTime() : clockMs
+  // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱):formatRange + eventTimeFormat;零長度只寫一個時刻
+  const timeRangeText = (start: Date, end: Date) =>
+    end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end)
+  // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
+  const agendaDateTime = React.useMemo(() => new Intl.DateTimeFormat(locale, detailReadFormat.timed), [locale, detailReadFormat])
+  const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => {
+    const { title } = entry.event
+    if (entry.kind === 'timed') {
+      const range = timeRangeText(entry.start, entry.end)
+      return { time: range, name: labels.event(title, range, false) }
+    }
+    if (entry.allDay) {
+      const first = eventFormatters.date.format(entry.firstDay)
+      const last = eventFormatters.date.format(entry.lastDay)
+      return { time: labels.allDay, name: labels.event(title, first === last ? first : `${first} – ${last}`, true) }
+    }
+    const range = formatRangeText(agendaDateTime, entry.start, entry.end)
+    return { time: range, name: labels.event(title, range, false) }
+  }
 
   // ── 滑鼠進格那一天(calendar.spec.md「跨日長條」滑過 / 點擊 / 焦點條、「A11y 預設」格內那段)─────────────────────
   // 滑鼠按在可點的一段上 = 從指標底下那一天進格(entryDayRef;按下就會把焦點給那一段)。按在別處不動記憶。
@@ -1343,13 +1597,13 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       <div data-calendar-toolbar="" data-flush={flush || undefined} className="flex items-center gap-2 shrink-0 min-w-0 data-[flush]:px-[var(--layout-space-loose)]">
         {/* 月份導覽 landmark:‹ / 今天 / › 包成 <nav aria-label>(calendar.spec.md「A11y 預設」第一條);標題與「新事件」留在 nav 外。
             gap-2 = 按鈕群 8px(utility-registry canonical_micro_geometry;calendar-geometry-invariant 只在 <nav> 上放行) */}
-        <nav className="flex items-center gap-2" aria-label={navAriaLabel}>
+        <nav className="flex items-center gap-2" aria-label={navName}>
           <Button
             variant="text"
             size="sm"
             iconOnly
             startIcon={ChevronLeft}
-            aria-label={prevAriaLabel}
+            aria-label={prevName}
             onClick={handlePrev}
           />
           <Button variant="tertiary" size="sm" onClick={handleToday}>
@@ -1360,7 +1614,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
             size="sm"
             iconOnly
             startIcon={ChevronRight}
-            aria-label={nextAriaLabel}
+            aria-label={nextName}
             onClick={handleNext}
           />
         </nav>
@@ -1369,7 +1623,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
         <TitleTag className="text-body-lg font-medium text-foreground flex-1 min-w-0 truncate">
           {/* 2026-07-28:截斷必附 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」,僅實際截斷時顯示)——
               窄 toolbar 下標題被裁掉沒有補救路徑。display="block":標題元素是 block container。 */}
-          <TruncatedText display="block">{monthTitle}</TruncatedText>
+          <TruncatedText display="block">{periodTitle}</TruncatedText>
         </TitleTag>
 
         {/* 全域新增入口:toolbar 固定元素、恆渲染(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,唯讀月曆就沒這顆鈕 —— 已撤回,
@@ -1387,7 +1641,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           星期列 2026-11-25 前在格陣外、沒有任何角色(稽核 D14);依 calendar.spec.md「A11y 預設」它是格陣的第一個 row、每格 columnheader。
           sticky 表頭不採用:灰底 --muted 是半透明(semantic.css),捲過去的內容會從底下透出來 —— 所以星期列放在捲動區外。
           ARIA 的 grid > row 之間夾著 ScrollArea 的三層 div(Radix Root / Viewport / 內層):都沒有角色、沒有 aria 屬性、不可聚焦
-          → 讀屏與 axe 都穿透它們(viewportTabIndex={null}:格陣是 composite,捲動包層不得多一個 Tab 停靠點,scroll-area.tsx 註解)。 */}
+          → 讀屏與 axe 都穿透它們(viewportTabIndex={null}:格陣是 composite,捲動包層不得多一個 Tab 停靠點,scroll-area.tsx 註解)。
+          週 / 日 / 議程(calendar-views.spec.md)用同一個外框寫法、同一個 gridRef(詳情浮層找事件新位置的方塊、焦點歸還都從這裡找),見 TimeGridView / AgendaView。 */}
+      {view === 'month' ? (
       <div
         ref={gridRef}
         className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', bordered && 'rounded-md border border-divider')}
@@ -1547,7 +1803,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                             if (!pressLandedInDom(e)) return
                             dayStopOf(e.currentTarget)?.focus({ preventScroll: true })
                             setFocusedDateState(date)
-                            onDateClick(date)
+                            onDateClick(date, { allDay: true })
                           },
                         }
                         : dayStop)}
@@ -1601,7 +1857,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                               // Safari 點按鈕不給焦點,只靠 onFocus 同步的話停靠點留在別天。
                               e.currentTarget.focus({ preventScroll: true })
                               setFocusedDateState(date)
-                              onDateClick(date)
+                              onDateClick(date, { allDay: true })
                             }}
                             className={dayNumberClass}
                           >
@@ -1711,6 +1967,55 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           </div>
         </ScrollArea>
       </div>
+      ) : view === 'agenda' ? (
+        <AgendaView
+          days={periodDays}
+          events={normalizedEvents}
+          locale={locale}
+          labels={labels}
+          listName={labels.agenda(periodTitle)}
+          bordered={bordered}
+          loading={loading}
+          todayMs={todayDayMs}
+          dayTitle={formatters.listTitle}
+          rowText={agendaRowText}
+          eventModeOf={eventModeOf}
+          renderEventTile={renderEventTile}
+          detailOpenIn={detailOpenIn}
+        />
+      ) : (
+        <TimeGridView
+          gridRef={gridRef}
+          view={view}
+          days={periodDays}
+          todayMs={todayDayMs}
+          nowMs={nowMs}
+          events={normalizedEvents}
+          locale={locale}
+          labels={labels}
+          gridName={view === 'week' ? labels.weekGrid(periodTitle) : labels.dayGrid(periodTitle)}
+          bordered={bordered}
+          loading={loading}
+          onDateActivate={datesInteractive ? (date, allDay) => onDateClick(date, { allDay }) : null}
+          onGoToDay={goToDay}
+          onNavigate={(date) => setRefDate(startOfDay(date))}
+          isShown={view === 'week' ? isShown : alwaysShown}
+          focusResetKey={todayNonce}
+          scrollTime={scrollTime}
+          eventTimeFormat={JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions}
+          timeFormat={eventFormatters.time}
+          timeRangeText={timeRangeText}
+          formatters={formatters}
+          barText={eventText}
+          moreLabel={moreLabel}
+          moreListKey={moreListDay}
+          onMoreListKeyChange={setMoreListDay}
+          moreListMaxHeight={moreListMaxHeight}
+          eventModeOf={eventModeOf}
+          renderEventTile={renderEventTile}
+          detailOpenIn={detailOpenIn}
+        />
+      )}
 
       {/* 事件詳情浮層(只在 eventDetail 時;放在格陣外 —— 浮層裡的按鍵與點擊經 React 元件樹冒泡時不經過格陣的鍵盤 / 指標處理) */}
       {eventDetail && (
@@ -1731,6 +2036,696 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   )
 })
 Calendar.displayName = "Calendar"
+
+// ── 週 / 日時間格(calendar-views.spec.md「週 / 日檢視」)────────────────────────────────────────────────────────────
+// 格陣 = 星期列 + 全天列(兩列都在捲動區外,同月格星期列不跟著捲)+ 時間格(48 格半小時,在 ScrollArea 裡捲)。三塊各是一個 CSS grid,
+// 欄 = 時間欄(max-content)+ 每一天一欄;三塊的時間欄都放同一份不可見的最寬字(TimeColumnSizer),欄寬因此對齊(時間欄照週數欄同一套佔位:
+// 格子內距 4 + 最寬刻度字 + 格子內距 4 + 格線 1,研究 8.2)。事件方塊的 DOM 放在開始那一格、絕對定位畫過後面幾格(同月格長條「DOM 在第一格」)。
+
+/** 時間格的一列:'head' = 星期列(日期鈕)、'allday' = 全天列、數字 = 第幾格(半小時,0–47) */
+type TimeRow = 'head' | 'allday' | number
+const parseTimeRow = (value: string): TimeRow => (value === 'head' || value === 'allday' ? value : Number(value))
+/** 日檢視 / 不隱藏週末:每一天都看得見 */
+const alwaysShown = () => true
+
+interface TimeGridViewProps {
+  gridRef: React.MutableRefObject<HTMLDivElement | null>
+  view: 'week' | 'day'
+  /** 這一段看得見的日子(週檢視隱藏週末時已拿掉) */
+  days: readonly Date[]
+  /** 今天 00:00 */
+  todayMs: number
+  /** 現在這一刻(現在時間線) */
+  nowMs: number
+  events: readonly NormalizedCalendarEvent<CalendarEvent>[]
+  locale: string
+  labels: CalendarLabels
+  gridName: string
+  bordered: boolean
+  loading: boolean
+  /** 點空白 / Enter 新增;null = readOnlyDates(時段與全天列不能點,D13) */
+  onDateActivate: ((date: Date, allDay: boolean) => void) | null
+  /** 星期列日期鈕 → 日檢視;null = 不是按鈕 */
+  onGoToDay: ((date: Date) => void) | null
+  /** 鍵盤走出這一段 → 換段(referenceDate 換成那一天) */
+  onNavigate: (date: Date) => void
+  isShown: (date: Date) => boolean
+  /** 「今天」鈕每按一次換一個號碼:停靠點回到預設 */
+  focusResetKey: number
+  scrollTime: string
+  eventTimeFormat: Intl.DateTimeFormatOptions
+  timeFormat: Intl.DateTimeFormat
+  timeRangeText: (start: Date, end: Date) => string
+  formatters: { weekdayShort: Intl.DateTimeFormat; weekdayNarrow: Intl.DateTimeFormat; monthDay: Intl.DateTimeFormat; fullDate: Intl.DateTimeFormat; listTitle: Intl.DateTimeFormat }
+  /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格) */
+  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, inList?: boolean) => { time: string | null; name: string }
+  moreLabel: (count: number) => string
+  /** 「+N」清單開在哪(Calendar 本體同一個狀態;全天列 = 那一天 yyyy-MM-dd,時間格 = 「yyyy-MM-ddTHH:mm」那一組的開始) */
+  moreListKey: string | null
+  onMoreListKeyChange: (key: string | null) => void
+  moreListMaxHeight?: number | string
+  eventModeOf: (event: CalendarEvent) => EventPieceMode
+  renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
+  detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
+}
+
+/** 不可見的最寬字:三塊的時間欄各放一份(高 0),max-content 欄寬因此相同 */
+function TimeColumnSizer({ texts }: { texts: readonly string[] }) {
+  return (
+    <span aria-hidden className="flex flex-col h-0 overflow-hidden invisible">
+      {texts.map((text) => <span key={text} className="whitespace-nowrap">{text}</span>)}
+    </span>
+  )
+}
+
+function TimeGridView({
+  gridRef, view, days, todayMs, nowMs, events, locale, labels, gridName, bordered, loading, onDateActivate, onGoToDay, onNavigate,
+  isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
+  moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, renderEventTile, detailOpenIn,
+}: TimeGridViewProps) {
+  const isoOf = (date: Date) => format(date, 'yyyy-MM-dd')
+  const isos = days.map(isoOf)
+  const todayIso = format(todayMs, 'yyyy-MM-dd')
+  // 一開始捲到 / 預設停靠的那一格(scrollTime "HH:mm";讀不懂就 07:00)
+  const scrollSlot = React.useMemo(() => {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(scrollTime) ?? /^(\d{1,2}):(\d{2})$/.exec(CALENDAR_DEFAULT_SCROLL_TIME)
+    const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : 0
+    return Math.min(CALENDAR_SLOTS_PER_DAY - 1, Math.max(0, Math.floor(minutes / CALENDAR_SLOT_MINUTES)))
+  }, [scrollTime])
+  const gridTemplateColumns = `max-content repeat(${days.length}, minmax(0, 1fr))`
+
+  // 時間欄刻度:整點、Intl { hour: 'numeric' }(zh-TW「上午9時」);eventTimeFormat 指定的 12 / 24 一起套用(D8)【AI 推導】
+  const hourFormat = React.useMemo(() => {
+    const options: Intl.DateTimeFormatOptions = { hour: 'numeric' }
+    if (eventTimeFormat.hour12 !== undefined) options.hour12 = eventTimeFormat.hour12
+    if (eventTimeFormat.hourCycle !== undefined) options.hourCycle = eventTimeFormat.hourCycle
+    return new Intl.DateTimeFormat(locale, options)
+  }, [locale, eventTimeFormat.hour12, eventTimeFormat.hourCycle])
+  const hourLabels = React.useMemo(() => Array.from({ length: 24 }, (_, hour) => hourFormat.format(new Date(2026, 0, 1, hour))), [hourFormat])
+  const sizerTexts = React.useMemo(() => [...new Set([...hourLabels, labels.allDay])], [hourLabels, labels.allDay])
+  const slotStart = (day: Date, slot: number) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(slot / 2), (slot % 2) * CALENDAR_SLOT_MINUTES)
+
+  // ── 量欄寬(並排上限依欄寬算,calendar-views.spec.md「重疊與「+N」」)與字型(「+N」寬 = 內容寬)──
+  const bodyRef = React.useRef<HTMLDivElement | null>(null)
+  const scrollRef = React.useRef<HTMLDivElement | null>(null)
+  const [column, setColumn] = React.useState<{ inner: number; outer: number } | null>(null)
+  const [font, setFont] = React.useState<string | null>(null)
+  React.useLayoutEffect(() => {
+    const body = bodyRef.current
+    if (!body) return
+    const measure = () => {
+      const cell = body.querySelector<HTMLElement>('[role="gridcell"]')
+      if (!cell) return
+      const style = getComputedStyle(cell)
+      const outer = layoutBorderBoxSize(cell).width
+      setColumn({ inner: outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth), outer })
+      setFont(style.font)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(body)
+    return () => observer.disconnect()
+  }, [days.length])
+  const narrow = column !== null && column.outer <= CALENDAR_NARROW_COLUMN_MAX_PX
+  const moreWidth = React.useMemo(() => {
+    const context = font && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
+    if (context && font) context.font = font
+    return (count: number) => calendarMoreBlockWidth(context ? context.measureText(moreLabel(count)).width : 0)
+  }, [font, moreLabel])
+
+  // ── 版面:每一天一欄各自算(calendar-layout.ts layoutTimeDay);全天列 = 月格長條同一支(layoutMonth,上限 3 列)──
+  const rangeFirst = days[0]
+  const rangeLast = days[days.length - 1]
+  const dayLayouts = React.useMemo(
+    () => days.map((day) => layoutTimeDay({
+      day, events, locale,
+      columnWidth: column ? column.inner : Infinity,
+      minLaneWidth: CALENDAR_NARROW_COLUMN_MAX_PX,
+      moreWidth,
+      minMinutes: CALENDAR_TIME_EVENT_MIN_MINUTES,
+      rangeFirstDay: rangeFirst,
+      rangeLastDay: rangeLast,
+    })),
+    [days, events, locale, column, moreWidth, rangeFirst, rangeLast],
+  )
+  const barEvents = React.useMemo(() => events.filter((entry) => entry.kind === 'bar'), [events])
+  const allDayLayout = React.useMemo(
+    () => layoutMonth({ weeks: [days], events: barEvents, maxRows: CALENDAR_ALL_DAY_MAX_ROWS, locale }).weeks[0],
+    [days, barEvents, locale],
+  )
+
+  // ── 一開始捲到 scrollTime(每次切進週 / 日)──
+  React.useLayoutEffect(() => {
+    const viewport = scrollRef.current?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]')
+    if (viewport) viewport.scrollTop = scrollSlot * CALENDAR_ROW_HEIGHT_PX
+    // 只在切檢視時捲;換週 / 換天保留位置(使用者正在看的時段)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view])
+
+  // ── 鍵盤停靠點(roving tabindex;calendar-views.spec.md「鍵盤」【VIEW-KB(定)】)──
+  const rows: TimeRow[] = React.useMemo(
+    () => [...(onGoToDay ? (['head'] as const) : []), 'allday', ...Array.from({ length: CALENDAR_SLOTS_PER_DAY }, (_, i) => i)],
+    [onGoToDay],
+  )
+  const [focusState, setFocusState] = React.useState<{ iso: string; row: TimeRow } | null>(null)
+  React.useEffect(() => { setFocusState(null) }, [focusResetKey])
+  const focus = focusState && isos.includes(focusState.iso) && rows.includes(focusState.row)
+    ? focusState
+    : { iso: isos.includes(todayIso) ? todayIso : isos[0], row: scrollSlot as TimeRow }
+  const focusKey = `${focus.iso}|${focus.row}`
+  const pendingFocus = React.useRef<string | null>(null)
+  React.useLayoutEffect(() => {
+    const key = pendingFocus.current
+    if (key === null) return
+    pendingFocus.current = null
+    gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${key}"]`)?.focus()
+  })
+  /** 進格那一格(Esc / F2 回這裡);滑鼠按在方塊上 = 指標底下那一格 */
+  const entryRef = React.useRef<string | null>(null)
+  const moveTo = (iso: string, row: TimeRow) => {
+    setFocusState({ iso, row })
+    pendingFocus.current = `${iso}|${row}`
+    if (!isos.includes(iso)) onNavigate(parseEventDate(iso))
+  }
+  /** 某一格的格內 widget:時段 = 這一天時間格的方塊與「+N」(由上而下、由左而右);全天 = 那一天的長條與「+N」(同月格) */
+  const widgetsOf = (iso: string, row: TimeRow): HTMLElement[] => {
+    const grid = gridRef.current
+    if (!grid || row === 'head') return []
+    if (row === 'allday') {
+      const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"]:not([data-calendar-start])`))
+        .sort((a, b) => Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane))
+      const more = grid.querySelector<HTMLElement>(`[data-calendar-more="${iso}"]`)
+      return more ? [...tiles, more] : tiles
+    }
+    return Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"][data-calendar-start], [data-calendar-more-day="${iso}"]`))
+      .sort((a, b) => Number(a.dataset.calendarStart) - Number(b.dataset.calendarStart) || Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane))
+  }
+  const enterCell = (iso: string, row: TimeRow) => {
+    const widgets = widgetsOf(iso, row)
+    if (widgets.length === 0) return false
+    let target = widgets[0]
+    if (typeof row === 'number') {
+      const from = row * CALENDAR_SLOT_MINUTES
+      const to = from + CALENDAR_SLOT_MINUTES
+      target = widgets.find((w) => Number(w.dataset.calendarStart) < to && Number(w.dataset.calendarEnd) > from)
+        ?? widgets.find((w) => Number(w.dataset.calendarStart) >= from)
+        ?? widgets[widgets.length - 1]
+    }
+    entryRef.current = `${iso}|${row}`
+    target.focus()
+    return true
+  }
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null
+    if (!target) return
+    // ── 格內模式(焦點在方塊或「+N」上;同月格格內模式)──
+    const widget = target.closest<HTMLElement>('[data-calendar-tile], [data-calendar-more], [data-calendar-more-day]')
+    if (widget) {
+      const entry = entryRef.current ?? (() => {
+        const iso = widget.getAttribute('data-calendar-covers')?.split(' ')[0] ?? widget.getAttribute('data-calendar-more-day') ?? widget.getAttribute('data-calendar-more')
+        const start = widget.dataset.calendarStart
+        return iso ? `${iso}|${start === undefined ? 'allday' : Math.floor(Number(start) / CALENDAR_SLOT_MINUTES)}` : null
+      })()
+      if (entry === null) return
+      const [iso, rowText] = entry.split('|')
+      const widgets = widgetsOf(iso, parseTimeRow(rowText))
+      const index = widgets.indexOf(widget)
+      const exit = () => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${entry}"]`) ?? null
+      let next: HTMLElement | null | undefined
+      switch (event.key) {
+        case 'Escape':
+          if (!isEscapeForControl(event)) return
+          next = exit()
+          entryRef.current = null
+          break
+        case 'F2':
+          next = exit()
+          entryRef.current = null
+          break
+        case 'ArrowDown':
+        case 'ArrowRight':
+          next = widgets[Math.min(index + 1, widgets.length - 1)]
+          break
+        case 'ArrowUp':
+        case 'ArrowLeft':
+          next = widgets[Math.max(index - 1, 0)]
+          break
+        default:
+          return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      next?.focus()
+      return
+    }
+    // ── 格導覽(焦點在日期鈕 / 全天格 / 時段格)──
+    const key = target.getAttribute('data-calendar-slot')
+    if (key === null) return
+    const [iso, rowText] = key.split('|')
+    const row = parseTimeRow(rowText)
+    const day = parseEventDate(iso)
+    const rowIndex = rows.indexOf(row)
+    const stepDay = (step: 1 | -1, count = 1) => isoOf(nearestShownDay(addDays(day, step * count), step, isShown))
+    switch (event.key) {
+      case 'F2':
+        if (enterCell(iso, row)) { event.preventDefault(); event.stopPropagation() }
+        return
+      case 'Enter':
+      case ' ':
+        // 日期鈕:交給原生按鈕(Enter / Space → 點擊 → 切到日檢視)
+        if (row === 'head') return
+        event.preventDefault()
+        event.stopPropagation()
+        if (onDateActivate) {
+          onDateActivate(row === 'allday' ? day : slotStart(day, row), row === 'allday')
+        } else if (event.key === 'Enter') {
+          // readOnlyDates:格沒有主要動作 → Enter 也是進格(keyboard-model-canonical.md「進格用什麼鍵」)
+          enterCell(iso, row)
+        }
+        return
+      case 'ArrowUp':
+        moveTo(iso, rows[Math.max(0, rowIndex - 1)])
+        break
+      case 'ArrowDown':
+        moveTo(iso, rows[Math.min(rows.length - 1, rowIndex + 1)])
+        break
+      case 'ArrowLeft':
+        moveTo(stepDay(-1), row)
+        break
+      case 'ArrowRight':
+        moveTo(stepDay(1), row)
+        break
+      case 'Home':
+        moveTo(isos[0], row)
+        break
+      case 'End':
+        moveTo(isos[isos.length - 1], row)
+        break
+      case 'PageUp':
+        moveTo(stepDay(-1, view === 'week' ? 7 : 1), row)
+        break
+      case 'PageDown':
+        moveTo(stepDay(1, view === 'week' ? 7 : 1), row)
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  // 滑鼠按在方塊上 = 從指標底下那一格進格(Esc 回那一格;同月格「滑鼠進格那一天」)
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    const grid = gridRef.current
+    if (!grid || !(event.target instanceof Element) || !event.target.closest('[data-calendar-tile]')) return
+    entryRef.current = cellAtPoint(grid, event.clientX, event.clientY)?.getAttribute('data-calendar-slot') ?? null
+  }
+  // 格的鍵盤停靠點屬性(同一組給日期鈕 / 全天格 / 時段格)
+  const stopProps = (iso: string, row: TimeRow) => ({
+    'data-calendar-slot': `${iso}|${row}`,
+    tabIndex: focusKey === `${iso}|${row}` ? 0 : -1,
+    onFocus: () => setFocusState({ iso, row }),
+  })
+  // 點格內空白 = 在那裡新增,也把停靠點帶過來(同月格);浮層裡的點擊經元件樹冒泡上來不算(pressLandedInDom)
+  const activateFrom = (e: React.MouseEvent<HTMLElement>, iso: string, row: TimeRow, date: Date, allDay: boolean) => {
+    if (!onDateActivate || !pressLandedInDom(e)) return
+    e.currentTarget.focus({ preventScroll: true })
+    setFocusState({ iso, row })
+    onDateActivate(date, allDay)
+  }
+  // 現在的牆上分鐘(同格子的刻度;日光節約那天也畫在時鐘上的那個時刻)
+  const now = new Date(nowMs)
+  const nowMinute = now.getHours() * 60 + now.getMinutes()
+
+  return (
+    <div
+      ref={gridRef}
+      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', bordered && 'rounded-md border border-divider')}
+      data-layout-region={bordered ? 'bounded' : undefined}
+      data-calendar-view={view}
+      role="grid"
+      aria-label={gridName}
+      aria-busy={loading || undefined}
+      onKeyDown={handleKeyDown}
+      onPointerDown={handlePointerDown}
+    >
+      {/* 星期列(D5):灰底、字樣同月;每欄 = 星期 + 日期框靠左排(研究第十節探針的排法)【AI 推導】;週檢視有開日檢視時日期框是按鈕(D19) */}
+      <div role="row" className="grid shrink-0 border-b border-divider bg-muted text-body" style={{ gridTemplateColumns }}>
+        <div aria-hidden className="px-[var(--calendar-gap)] border-r border-divider"><TimeColumnSizer texts={sizerTexts} /></div>
+        {days.map((day, col) => {
+          const iso = isos[col]
+          const isToday = iso === todayIso
+          const fullDate = formatters.fullDate.format(day)
+          const label = day.getDate() === 1 && !narrow ? formatters.monthDay.format(day) : String(day.getDate())
+          const boxClass = cn(
+            DATE_BOX_LAYOUT,
+            'rounded-full text-body font-medium',
+            (isToday || (day.getDate() === 1 && !narrow)) && 'px-[var(--calendar-text-inset)]',
+            isToday && 'bg-info text-on-emphasis',
+          )
+          return (
+            <div
+              key={iso}
+              role="columnheader"
+              aria-label={`${isToday ? labels.todayPrefix : ''}${fullDate}`}
+              className="flex items-center gap-[var(--calendar-gap)] min-w-0 p-[var(--calendar-gap)] overflow-hidden border-r border-divider last:border-r-0"
+            >
+              <span aria-hidden className="ps-[var(--calendar-gap)] text-foreground font-medium whitespace-nowrap">
+                {narrow ? formatters.weekdayNarrow.format(day) : formatters.weekdayShort.format(day)}
+              </span>
+              {onGoToDay ? (
+                <button
+                  type="button"
+                  {...stopProps(iso, 'head')}
+                  aria-label={labels.goToDay(fullDate)}
+                  aria-current={isToday ? 'date' : undefined}
+                  onClick={() => onGoToDay(day)}
+                  className={cn(boxClass, 'cursor-pointer')}
+                >
+                  {label}
+                </button>
+              ) : (
+                <span aria-hidden className={boxClass}>{label}</span>
+              )}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* 全天列(D6):同月格長條、車道、上限 3 列(放不下第 3 列換「+N」);在捲動區外、不捲(D23) */}
+      <div role="row" className="grid shrink-0 border-b border-divider text-body" style={{ gridTemplateColumns }}>
+        <div role="rowheader" className="flex flex-col items-end p-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary">
+          <span className="flex items-center h-tag-md whitespace-nowrap">{labels.allDay}</span>
+          <TimeColumnSizer texts={sizerTexts} />
+        </div>
+        {days.map((day, col) => {
+          const iso = isos[col]
+          const cell = allDayLayout.cells[col]
+          const ownPieces = allDayLayout.pieces.filter((piece) => piece.startCol === col)
+          const rowsShown = Math.max(1, cell.moreCount > 0 ? CALENDAR_ALL_DAY_MAX_ROWS : cell.rowsNeeded)
+          const fullDate = `${iso === todayIso ? labels.todayPrefix : ''}${formatters.fullDate.format(day)}`
+          return (
+            <div
+              key={iso}
+              role="gridcell"
+              {...stopProps(iso, 'allday')}
+              onClick={(e) => activateFrom(e, iso, 'allday', day, true)}
+              className={cn(
+                'flex flex-col min-w-0 p-[var(--calendar-gap)] overflow-x-visible overflow-y-clip border-r border-divider last:border-r-0 focus-visible:focus-ring-inset',
+                onDateActivate && 'cursor-pointer',
+              )}
+            >
+              <span className="sr-only">{labels.allDayCell(fullDate, loading ? 0 : cell.pieces.length + cell.moreCount)}</span>
+              <div
+                className="grid gap-y-[var(--calendar-gap)] shrink-0"
+                style={{ gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: `repeat(${rowsShown}, var(--tag-height-md))` }}
+              >
+                {loading ? <Skeleton aria-hidden className="h-tag-md w-full" /> : <>
+                  {ownPieces.map((piece) => {
+                    const { time, name } = barText(piece.entry, piece.segment, true)
+                    return (
+                      <MonthEventPiece
+                        key={`${piece.entry.event.id}@${piece.startCol}`}
+                        entry={piece.entry}
+                        segment={piece.segment}
+                        grid={{
+                          lane: piece.lane,
+                          covers: Array.from({ length: piece.span }, (_, i) => isos[piece.startCol + i]).join(' '),
+                          span: piece.span,
+                          endsAtLastColumn: piece.startCol + piece.span === days.length,
+                        }}
+                        color={resolveEventColor(piece.entry.event.color)}
+                        time={time}
+                        name={name}
+                        mode={eventModeOf(piece.entry.event)}
+                        renderEventTile={renderEventTile}
+                        detailOpen={detailOpenIn('grid', piece.entry.event.id)}
+                      />
+                    )
+                  })}
+                  {(cell.moreCount > 0 || moreListKey === iso) && (
+                    <CalendarMoreList
+                      day={iso}
+                      open={moreListKey === iso}
+                      onOpenChange={(next) => onMoreListKeyChange(next ? iso : null)}
+                      trigger={cell.moreCount > 0 ? { text: moreLabel(cell.moreCount), name: labels.more(fullDate, cell.moreCount), gridRow: CALENDAR_ALL_DAY_MAX_ROWS } : null}
+                      title={formatters.listTitle.format(day)}
+                      closeLabel={labels.moreListClose}
+                      cellWidth={column ? column.outer : null}
+                      maxHeight={moreListMaxHeight}
+                      fallbackFocus={() => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${iso}|allday"]`) ?? null}
+                      renderRows={() => layoutDay({ day, events: barEvents, locale }).map(({ entry, segment }) => {
+                        const { time, name } = barText(entry, segment, true)
+                        return (
+                          <div key={entry.event.id} role="listitem">
+                            <MonthEventPiece entry={entry} segment={segment} grid={null} color={resolveEventColor(entry.event.color)} time={time} name={name}
+                              mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
+                          </div>
+                        )
+                      })}
+                    />
+                  )}
+                </>}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* 時間格:48 格半小時、格高 24(一小時 48,D22);整點實線、半點同色虛線(研究 Q6 乙)【AI 推導】;只有這一塊捲(D23) */}
+      <ScrollArea ref={scrollRef} fillX viewportTabIndex={null} className="flex-1 min-h-0">
+        <div
+          ref={bodyRef}
+          className="grid text-body"
+          style={{ gridTemplateColumns, gridTemplateRows: `repeat(${CALENDAR_SLOTS_PER_DAY}, var(--tag-height-md))` }}
+        >
+          {Array.from({ length: CALENDAR_SLOTS_PER_DAY }, (_, slot) => {
+            const hourLine = slot % 2 === 1
+            const lastRow = slot === CALENDAR_SLOTS_PER_DAY - 1
+            return (
+              <div key={slot} role="row" style={{ display: 'contents' }}>
+                {/* 時間欄(照週數欄同一套佔位):刻度只寫整點、靠右、整點線下 4、24 高的框裡置中、不截斷;讀屏名稱 = 這一格的開始時刻 */}
+                <div
+                  role="rowheader"
+                  aria-label={timeFormat.format(slotStart(days[0] ?? new Date(todayMs), slot))}
+                  className="flex flex-col items-end px-[var(--calendar-gap)] pt-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary"
+                >
+                  {slot % 2 === 0 && <span aria-hidden className="flex items-center h-tag-md whitespace-nowrap">{hourLabels[slot / 2]}</span>}
+                  {slot === 0 && <TimeColumnSizer texts={sizerTexts} />}
+                </div>
+                {days.map((day, col) => {
+                  const iso = isos[col]
+                  const from = slot * CALENDAR_SLOT_MINUTES
+                  const layout = dayLayouts[col]
+                  const pieces = loading ? [] : layout.pieces.filter((piece) => piece.startMinute >= from && piece.startMinute < from + CALENDAR_SLOT_MINUTES)
+                  const mores = loading ? [] : layout.more.filter((m) => m.startMinute >= from && m.startMinute < from + CALENDAR_SLOT_MINUTES)
+                  const isToday = iso === todayIso
+                  const date = slotStart(day, slot)
+                  const top = (minute: number) => (minute - from) * CALENDAR_PX_PER_MINUTE + CALENDAR_TIME_INSET_Y_PX
+                  const height = (start: number, end: number) => (end - start) * CALENDAR_PX_PER_MINUTE - 2 * CALENDAR_TIME_INSET_Y_PX
+                  return (
+                    <div
+                      key={iso}
+                      role="gridcell"
+                      {...stopProps(iso, slot)}
+                      onClick={(e) => activateFrom(e, iso, slot, date, false)}
+                      className={cn(
+                        'relative min-w-0 border-b border-r border-divider last:border-r-0 focus-visible:focus-ring-inset',
+                        !hourLine && '[border-bottom-style:dashed]',
+                        bordered && lastRow && 'border-b-0',
+                        onDateActivate && 'cursor-pointer',
+                      )}
+                    >
+                      <span className="sr-only">{labels.slot(`${isToday ? labels.todayPrefix : ''}${formatters.fullDate.format(day)}`, timeFormat.format(date))}</span>
+                      {pieces.map((piece) => {
+                        const rangeText = timeRangeText(piece.entry.start, piece.entry.end)
+                        const minutes = piece.endMinute - piece.startMinute
+                        const area = `(100% - ${piece.reserve}px)`
+                        return (
+                          <MonthEventPiece
+                            key={piece.entry.event.id}
+                            entry={piece.entry}
+                            segment={piece.segment}
+                            grid={null}
+                            block={{
+                              placement: {
+                                kind: 'time',
+                                lane: piece.lane,
+                                covers: iso,
+                                startMinute: piece.startMinute,
+                                endMinute: piece.endMinute,
+                                style: {
+                                  top: top(piece.startMinute),
+                                  height: height(piece.startMinute, piece.endMinute),
+                                  left: `calc(${area} * ${piece.lane / piece.lanes} + var(--calendar-time-inset-x))`,
+                                  width: `calc(${area} / ${piece.lanes} - 2 * var(--calendar-time-inset-x))`,
+                                },
+                              },
+                              lines: minutes >= 2 * CALENDAR_SLOT_MINUTES ? 2 : minutes >= CALENDAR_SLOT_MINUTES ? 1 : 0,
+                              startText: timeFormat.format(piece.entry.start),
+                              rangeText,
+                            }}
+                            color={resolveEventColor(piece.entry.event.color)}
+                            time={null}
+                            name={labels.event(piece.entry.event.title, rangeText, false)}
+                            mode={eventModeOf(piece.entry.event)}
+                            renderEventTile={renderEventTile}
+                            detailOpen={detailOpenIn('grid', piece.entry.event.id)}
+                          />
+                        )
+                      })}
+                      {mores.map((more) => {
+                        const startDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, more.startMinute)
+                        const endDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, more.endMinute)
+                        // 清單開在哪一組:那一天 + 那一組的開始時刻(同一天兩組「+N」各自一個)
+                        const key = `${iso}T${format(startDate, 'HH:mm')}`
+                        return (
+                          <CalendarMoreList
+                            key={key}
+                            day={key}
+                            open={moreListKey === key}
+                            onOpenChange={(next) => onMoreListKeyChange(next ? key : null)}
+                            trigger={{
+                              text: moreLabel(more.entries.length),
+                              name: labels.more(`${formatters.fullDate.format(day)} ${timeRangeText(startDate, endDate)}`, more.entries.length),
+                              block: {
+                                day: iso,
+                                startMinute: more.startMinute,
+                                endMinute: more.endMinute,
+                                style: {
+                                  top: top(more.startMinute),
+                                  height: height(more.startMinute, more.endMinute),
+                                  left: `calc(100% - ${more.reserve}px + var(--calendar-time-inset-x))`,
+                                  width: `calc(${more.reserve}px - 2 * var(--calendar-time-inset-x))`,
+                                },
+                              },
+                            }}
+                            title={formatters.listTitle.format(day)}
+                            closeLabel={labels.moreListClose}
+                            cellWidth={column ? column.outer : null}
+                            maxHeight={moreListMaxHeight}
+                            fallbackFocus={() => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${iso}|${slot}"]`) ?? null}
+                            renderRows={() => more.entries.map((entry) => {
+                              const rangeText = timeRangeText(entry.start, entry.end)
+                              return (
+                                <div key={entry.event.id} role="listitem">
+                                  <MonthEventPiece entry={entry} segment={{ isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false }}
+                                    grid={null} color={resolveEventColor(entry.event.color)} time={timeFormat.format(entry.start)}
+                                    name={labels.event(entry.event.title, rangeText, false)} mode={eventModeOf(entry.event)}
+                                    renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
+                                </div>
+                              )
+                            })}
+                          />
+                        )
+                      })}
+                      {/* 現在時間線(D9):今天那一欄、現在的時刻;--info、粗 2;不擋點擊 */}
+                      {isToday && nowMinute >= from && nowMinute < from + CALENDAR_SLOT_MINUTES && (
+                        <div
+                          aria-hidden
+                          data-calendar-now=""
+                          className="absolute inset-x-0 z-2 h-[var(--calendar-now-line-w)] -translate-y-1/2 bg-info pointer-events-none"
+                          style={{ top: (nowMinute - from) * CALENDAR_PX_PER_MINUTE }}
+                        />
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
+      </ScrollArea>
+    </div>
+  )
+}
+
+// ── 議程(calendar-views.spec.md「議程」【AGENDA(定)】)────────────────────────────────────────────────────────────
+// 丙:日期放左邊一欄、同一天只寫一次;間距全部 --layout-space-loose(格子四周、日期 → 事件、天與天 = loose + 1px + loose),日期與事件之間沒有直線。
+// 一個 CSS grid(欄 = max-content 日期 + 事件)+ 每一天一個 subgrid 列:各天的日期欄對齊同一條線、寬 = 這一段最寬的日期框。
+// 事件列 = 「+N」清單同一種列(MonthEventPiece 清單宿主:可點是原生 <button>、各一個 Tab 停靠點,D18)。
+
+interface AgendaViewProps {
+  days: readonly Date[]
+  events: readonly NormalizedCalendarEvent<CalendarEvent>[]
+  locale: string
+  labels: CalendarLabels
+  listName: string
+  bordered: boolean
+  loading: boolean
+  todayMs: number
+  dayTitle: Intl.DateTimeFormat
+  rowText: (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => { time: string; name: string }
+  eventModeOf: (event: CalendarEvent) => EventPieceMode
+  renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
+  detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
+}
+
+/** 議程載入中畫幾格骨架(日期框 + 一列)【AI 推導】 */
+const AGENDA_LOADING_DAYS = 3
+
+function AgendaView({ days, events, locale, labels, listName, bordered, loading, todayMs, dayTitle, rowText, eventModeOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
+  // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
+  const dayRows = React.useMemo(
+    () => (loading ? days.slice(0, AGENDA_LOADING_DAYS).map((day) => ({ day, rows: [] })) : days.map((day) => ({ day, rows: layoutDay({ day, events, locale }) })).filter((d) => d.rows.length > 0)),
+    [days, events, locale, loading],
+  )
+  return (
+    <div
+      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', bordered && 'rounded-md border border-divider')}
+      data-layout-region={bordered ? 'bounded' : undefined}
+      data-calendar-view="agenda"
+    >
+      <ScrollArea fillX viewportTabIndex={null} className="flex-1 min-h-0">
+        {dayRows.length === 0 ? (
+          // 整段沒有事件【Q11(定)】
+          <p className="p-[var(--layout-space-loose)] text-body text-fg-secondary">{labels.agendaEmpty}</p>
+        ) : (
+          <div role="list" aria-label={listName} aria-busy={loading || undefined} className="grid" style={{ gridTemplateColumns: 'max-content minmax(0, 1fr)' }}>
+            {dayRows.map(({ day, rows }) => {
+              const iso = format(day, 'yyyy-MM-dd')
+              const isToday = startOfDay(day).getTime() === todayMs
+              return (
+                <div
+                  key={iso}
+                  role="listitem"
+                  data-calendar-agenda-day={iso}
+                  className={cn(
+                    'grid grid-cols-subgrid col-span-2 items-start gap-x-[var(--layout-space-loose)] p-[var(--layout-space-loose)] border-b border-divider',
+                    bordered && 'last:border-b-0',
+                  )}
+                >
+                  {/* 日期框 = 月格日期框(24、全圓、左右 8 對稱、今天實心底);寫法同「+N」清單標題;不可點(D19) */}
+                  <span
+                    aria-current={isToday ? 'date' : undefined}
+                    className={cn(DATE_BOX_LAYOUT, 'rounded-full px-[var(--calendar-text-inset)] text-body font-medium whitespace-nowrap', isToday && 'bg-info text-on-emphasis')}
+                  >
+                    {dayTitle.format(day)}
+                  </span>
+                  <div role="list" className="flex flex-col gap-[var(--calendar-gap)] min-w-0">
+                    {loading ? (
+                      <div role="listitem"><Skeleton aria-hidden className="h-tag-md w-full" /></div>
+                    ) : rows.map(({ entry, segment }) => {
+                      const { time, name } = rowText(entry)
+                      return (
+                        <div key={entry.event.id} role="listitem">
+                          <MonthEventPiece entry={entry} segment={segment} grid={null} color={resolveEventColor(entry.event.color)} time={time} name={name}
+                            mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('grid', entry.event.id)} />
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </ScrollArea>
+    </div>
+  )
+}
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

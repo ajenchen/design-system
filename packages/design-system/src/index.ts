@@ -148,6 +148,7 @@ export type {
   CalendarEventSegment,
   CalendarLabels,
   CalendarProps,
+  CalendarView,
 } from './components/Calendar/index'
 export {
   Carousel,
