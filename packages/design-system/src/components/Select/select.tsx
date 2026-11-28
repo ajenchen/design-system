@@ -1017,7 +1017,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
           }
           // APG combobox 展開鍵:ArrowDown 也可開(對齊 combobox.tsx 同 pattern;open 後不攔讓方向鍵導覽選單)
           if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true) }
-          if (e.key === 'Escape') setOpen(false)
+          if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false) // 已被上層浮層(停用選項的原因 Tooltip)用掉的那一下不關選單:第一下只收原因(BL-003)
         }}
       >
         {triggerContent}
