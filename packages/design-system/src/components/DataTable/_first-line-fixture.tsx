@@ -1,0 +1,278 @@
+// 「每一格第一行同一條線」量測夾具(test-only;data-table.stories.tsx「第一行對齊夾具」渲染它)。
+// 只服務自動量測:scripts/data-table-invariants.mjs I14(第一行中線 / 單行列高)與 I1–I4(進編輯第一行位移)。
+// 一張表、設定可換:量測腳本經網址參數 `tblcfg`(JSON)或 `window.__tblSet(cfg)` 換組合,不必每個組合各寫一則 story。
+// 規則出處:data-table.spec.md「Row Height 雙模式」的第一行規則。
+//
+// ── 消費的 SSOT ──
+// - DataTable / DataTableCellContent(本資料夾 data-table.tsx;第一行規則 = data-table.spec.md「Row Height 雙模式」)
+// - ItemPrefix(patterns/element-anatomy/item-anatomy.tsx;比一行字高的東西放 h-[1lh] 槽 = item-anatomy.spec.md「Prefix 垂直對齊」)
+// - Button / Tag / Avatar / Badge / ProgressBar / Checkbox / Switch / LinkInput(各自元件 SSOT;只當格子內容,不改樣式)
+// - demoPersonPhoto(stories-helpers/scene/person-card;範例頭像)
+import React from 'react'
+import { Pencil, Trash2, MoreVertical, CircleDashed } from 'lucide-react'
+import { DataTable, DataTableCellContent, type DataTableColumnDef } from './data-table'
+import { Button } from '@/design-system/components/Button/button'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { Avatar } from '@/design-system/components/Avatar/avatar'
+import { Badge } from '@/design-system/components/Badge/badge'
+import { ProgressBar } from '@/design-system/components/ProgressBar/progress-bar'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
+import { LinkInput } from '@/design-system/components/LinkInput/link-input'
+import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
+import './column-types'
+
+interface FixtureRow {
+  id: string
+  name: string
+  note: string
+  qty: number
+  price: number
+  date: string
+  time: string
+  category: string
+  tags: string[]
+  owner: PersonData
+  reviewers: PersonData[]
+  flag: boolean
+  flag2: boolean
+  url: string
+  email: string
+  subRows?: FixtureRow[]
+}
+
+export interface FirstLineFixtureConfig {
+  size?: 'sm' | 'md' | 'lg'
+  hug?: boolean
+  density?: 'md' | 'lg' | null
+  cols?: string[]
+  editable?: boolean
+  editableCols?: string[] | null
+  inlineEdit?: boolean
+  spreadsheet?: boolean
+  overlay?: boolean
+  selectable?: false | 'multi' | 'single'
+  drag?: boolean
+  nested?: boolean
+  pinLeft?: string[]
+  pinRight?: string[]
+  actions?: 0 | 1 | 2 | 3
+  rows?: 'single' | 'mixed' | 'multi'
+  rowCount?: number
+  /** 第一列的多行文字留空(空的多行文字格不得塌成比單行列矮) */
+  emptyNote?: boolean
+  errors?: boolean
+  width?: number
+}
+
+const PEOPLE: PersonData[] = [
+  { name: 'Alice Chen', avatarUrl: demoPersonPhoto('Alice Chen', 48), description: 'Design', id: 'AC001', employeeNumber: 'EMP-1001' },
+  { name: 'Bob Lin', avatarUrl: demoPersonPhoto('Bob Lin', 48), description: 'Engineering', id: 'BL002', employeeNumber: 'EMP-1002' },
+  { name: 'Charlie Wu', avatarUrl: demoPersonPhoto('Charlie Wu', 48), description: 'Product', id: 'CWU003', employeeNumber: 'EMP-1003' },
+  { name: 'Diana Huang', avatarUrl: demoPersonPhoto('Diana Huang', 48), description: 'Marketing', id: 'DH004', employeeNumber: 'EMP-1004' },
+]
+const LONG = 'This product requires special packaging for international shipping. Please verify customs documentation before dispatch.'
+const SHORT = 'Standard delivery.'
+const CATEGORY_OPTIONS = [
+  { value: 'Electronics', label: 'Electronics' },
+  { value: 'Furniture', label: 'Furniture' },
+  { value: 'Food', label: 'Food' },
+]
+const TAG_OPTIONS = [
+  { value: 'urgent', label: '緊急' },
+  { value: 'review', label: '待審' },
+  { value: 'archived', label: '已封存' },
+  { value: 'frontend', label: 'Frontend' },
+  { value: 'backend', label: 'Backend' },
+]
+
+function makeRows(kind: 'single' | 'mixed' | 'multi', count: number, nested: boolean, emptyNote: boolean): FixtureRow[] {
+  const rows: FixtureRow[] = []
+  for (let i = 0; i < count; i++) {
+    const long = kind === 'multi' ? true : kind === 'single' ? false : i % 2 === 0
+    const row: FixtureRow = {
+      id: `PRD-${String(i + 1).padStart(3, '0')}`,
+      name: ['To do', 'In progress', 'Done', 'Blocked', 'Review', 'Shipped'][i % 6],
+      note: emptyNote && i === 0 ? '' : long ? LONG : SHORT,
+      qty: 100 + i * 12,
+      price: 2490 + i * 310,
+      date: `2025-0${(i % 9) + 1}-15`,
+      time: `0${(i % 9) + 1}:30`,
+      category: CATEGORY_OPTIONS[i % 3].value,
+      tags: long ? ['urgent', 'review', 'archived', 'frontend', 'backend'] : i % 3 === 0 ? ['urgent'] : ['review', 'urgent'],
+      owner: PEOPLE[i % 4],
+      reviewers: [PEOPLE[(i + 1) % 4], PEOPLE[(i + 2) % 4]],
+      flag: i % 2 === 0,
+      flag2: i % 3 === 0,
+      url: `https://sonic.example.com/item/${i + 1}`,
+      email: `${PEOPLE[i % 4].name.toLowerCase().replace(' ', '.')}@example.com`,
+    }
+    if (nested && i % 2 === 0) {
+      row.subRows = [
+        { ...row, id: `${row.id}-a`, name: `${row.name} / child A`, note: SHORT, subRows: undefined },
+        { ...row, id: `${row.id}-b`, name: `${row.name} / child B`, note: long ? LONG : SHORT, subRows: undefined },
+      ]
+    }
+    rows.push(row)
+  }
+  return rows
+}
+
+type Col = DataTableColumnDef<FixtureRow>
+const W = 150
+
+function buildColumn(key: string, editable: boolean): Col {
+  const e = editable
+  switch (key) {
+    // ── 註冊的欄型(cell-registry 11 型、13 種畫法)──
+    case 't_string': return { id: key, accessorKey: 'name', header: 'T string', meta: { type: 'string', editable: e, width: W } }
+    case 't_wrap': return { id: key, accessorKey: 'note', header: 'T wrap', meta: { type: 'string', editable: e, wrap: true, width: 260 } }
+    case 't_number': return { id: key, accessorKey: 'qty', header: 'T number', meta: { type: 'number', editable: e, width: 110 } }
+    case 't_currency': return { id: key, accessorKey: 'price', header: 'T currency', meta: { type: 'currency', prefix: '$', editable: e, width: 120 } }
+    case 't_date': return { id: key, accessorKey: 'date', header: 'T date', meta: { type: 'date', editable: e, width: 140 } }
+    case 't_time': return { id: key, accessorKey: 'time', header: 'T time', meta: { type: 'time', editable: e, width: 120 } }
+    case 't_select': return { id: key, accessorKey: 'category', header: 'T select', meta: { type: 'select', options: CATEGORY_OPTIONS, editable: e, width: W } }
+    case 't_selecttag': return { id: key, accessorKey: 'category', header: 'T select tag', meta: { type: 'select', display: 'tag', options: CATEGORY_OPTIONS, editable: e, width: W } }
+    case 't_multi': return { id: key, accessorKey: 'tags', header: 'T multi', meta: { type: 'multiSelect', options: TAG_OPTIONS, editable: e, width: 180 } }
+    case 't_multiwrap': return { id: key, accessorKey: 'tags', header: 'T multi wrap', meta: { type: 'multiSelect', options: TAG_OPTIONS, editable: e, wrap: true, width: 180 } }
+    case 't_person': return { id: key, accessorKey: 'owner', header: 'T person', meta: { type: 'person', people: PEOPLE, editable: e, width: 160 } }
+    case 't_multiperson': return { id: key, accessorKey: 'reviewers', header: 'T persons', meta: { type: 'multiPerson', people: PEOPLE, editable: e, width: 160 } }
+    case 't_bool': return { id: key, accessorKey: 'flag', header: 'T bool', meta: { type: 'boolean', editable: e, width: 90 } }
+    case 't_switch': return { id: key, accessorKey: 'flag2', header: 'T switch', meta: { type: 'boolean', control: 'switch', editable: e, width: 100 } }
+    case 't_url': return { id: key, accessorKey: 'url', header: 'T url', meta: { type: 'url', editable: e, width: 180 } }
+    // ── 自訂格(沒有 meta.type):今天消費端直接放的寫法 ──
+    case 'c_prim': return { id: key, accessorKey: 'name', header: 'C prim', meta: { width: W } }
+    case 'c_primnum': return { id: key, accessorKey: 'qty', header: 'C primnum', meta: { width: 100, align: 'right' } }
+    case 'c_span': return { id: key, header: 'C span', meta: { width: W }, cell: ({ row }) => <span>{row.original.name}</span> }
+    case 'c_flex': return { id: key, header: 'C flex', meta: { width: W }, cell: ({ row }) => (
+      <span className="inline-flex items-center gap-2 min-w-0"><CircleDashed size={16} className="shrink-0" /><span className="truncate">{row.original.name}</span></span>
+    ) }
+    case 'c_wsspan': return { id: key, header: 'C ws span', meta: { width: W }, cell: ({ row }) => (
+      <span tabIndex={-1} className="rounded-md"><span className="inline-flex items-center gap-2 min-w-0"><CircleDashed size={16} className="shrink-0" /><span className="truncate">{row.original.name}</span></span></span>
+    ) }
+    case 'c_itemprefix': return { id: key, header: 'C ItemPrefix', meta: { width: W }, cell: ({ row }) => (
+      <span className="flex items-start gap-2 min-w-0"><ItemPrefix><CircleDashed size={16} /></ItemPrefix><span className="truncate">{row.original.name}</span></span>
+    ) }
+    case 'c_tag': return { id: key, header: 'C tag', meta: { width: 130 }, cell: ({ row }) => <Tag>{row.original.category}</Tag> }
+    case 'c_avatar': return { id: key, header: 'C avatar', meta: { width: 170 }, cell: ({ row }) => (
+      <span className="inline-flex items-center gap-2 min-w-0"><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /><span className="truncate">{row.original.owner.name}</span></span>
+    ) }
+    case 'c_avatar32': return { id: key, header: 'C avatar32', meta: { width: 170 }, cell: ({ row }) => (
+      <span className="inline-flex items-center gap-2 min-w-0"><Avatar size={32} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /><span className="truncate">{row.original.owner.name}</span></span>
+    ) }
+    case 'c_twoline': return { id: key, header: 'C two-line', meta: { width: 220 }, cell: ({ row }) => (
+      <span className="flex items-center gap-2 min-w-0">
+        <Avatar size={32} src={row.original.owner.avatarUrl} alt={row.original.owner.name} />
+        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-muted">{row.original.email}</span></span>
+      </span>
+    ) }
+    case 'c_link': return { id: key, header: 'C link', meta: { width: W }, cell: ({ row }) => <a href={row.original.url} className="text-primary hover:text-primary-hover truncate">{row.original.id}</a> }
+    case 'c_linkinput': return { id: key, header: 'C LinkInput', meta: { width: 170 }, cell: ({ row }) => <LinkInput mode="view" value={row.original.url} label={row.original.id} /> }
+    case 'c_badge': return { id: key, header: 'C badge', meta: { width: 90 }, cell: ({ row }) => <Badge count={row.original.qty % 20} /> }
+    case 'c_progress': return { id: key, header: 'C progress', meta: { width: 160 }, cell: ({ row }) => <ProgressBar value={row.original.qty % 100} affix="value" /> }
+    case 'c_btnxs': return { id: key, header: 'C btn xs', meta: { width: 110 }, cell: () => <Button variant="tertiary" size="xs">重試</Button> }
+    case 'c_btnsm': return { id: key, header: 'C btn sm', meta: { width: 110 }, cell: () => <Button variant="tertiary" size="sm">重試</Button> }
+    case 'c_checkbox': return { id: key, header: 'C checkbox', meta: { width: 90 }, cell: ({ row }) => <Checkbox checked={row.original.flag} aria-label="flag" /> }
+    case 'c_switch': return { id: key, header: 'C switch', meta: { width: 100 }, cell: ({ row }) => <Switch checked={row.original.flag2} aria-label="flag2" /> }
+    case 'c_num': return { id: key, header: 'C num', meta: { width: 110, align: 'right' }, cell: ({ row }) => <span className="tabular-nums">{row.original.price.toLocaleString()}</span> }
+    case 'c_multiline': return { id: key, header: 'C multiline', meta: { width: 240 }, cell: ({ row }) => <span className="whitespace-normal break-words">{row.original.note}</span> }
+    // ── 自訂格的公開「第一行」寫法(DataTableCellContent;比一行字高的東西放 ItemPrefix)──
+    case 'f_assignee': return { id: key, header: 'F assignee', meta: { width: 240 }, cell: ({ row }) => (
+      <DataTableCellContent>
+        <ItemPrefix><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /></ItemPrefix>
+        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-muted">{row.original.email}</span></span>
+      </DataTableCellContent>
+    ) }
+    case 'f_avatar': return { id: key, header: 'F avatar', meta: { width: 170 }, cell: ({ row }) => (
+      <DataTableCellContent>
+        <ItemPrefix><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /></ItemPrefix>
+        <span className="truncate">{row.original.owner.name}</span>
+      </DataTableCellContent>
+    ) }
+    case 'f_tag': return { id: key, header: 'F tag', meta: { width: 130 }, cell: ({ row }) => (
+      <DataTableCellContent><ItemPrefix><Tag>{row.original.category}</Tag></ItemPrefix></DataTableCellContent>
+    ) }
+    case 'f_btn': return { id: key, header: 'F btn xs', meta: { width: 110 }, cell: () => (
+      <DataTableCellContent><ItemPrefix><Button variant="tertiary" size="xs">重試</Button></ItemPrefix></DataTableCellContent>
+    ) }
+    default: return { id: key, accessorKey: 'name', header: key, meta: { width: W } }
+  }
+}
+
+const DEFAULT_CONFIG: FirstLineFixtureConfig = { size: 'md', hug: true, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 4 }
+
+function readInitialConfig(): FirstLineFixtureConfig {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('tblcfg')
+    if (raw) return { ...DEFAULT_CONFIG, ...(JSON.parse(raw) as FirstLineFixtureConfig) }
+  } catch { /* 網址參數壞掉 → 用預設組合 */ }
+  return DEFAULT_CONFIG
+}
+
+export function FirstLineFixture() {
+  const [cfg, setCfg] = React.useState<FirstLineFixtureConfig>(readInitialConfig)
+  const [epoch, setEpoch] = React.useState(0)
+  React.useEffect(() => {
+    const w = window as unknown as { __tblSet?: (c: FirstLineFixtureConfig) => void; __tblReady?: number }
+    w.__tblSet = (c: FirstLineFixtureConfig) => { setCfg({ ...DEFAULT_CONFIG, ...c }); setEpoch((n) => n + 1) }
+    w.__tblReady = (w.__tblReady ?? 0) + 1
+  }, [])
+  const size = cfg.size ?? 'md'
+  const editableSet = cfg.editableCols ? new Set(cfg.editableCols) : null
+  const columns = React.useMemo<Col[]>(
+    () => (cfg.cols ?? []).map((k) => buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 換組合一律經 epoch(__tblSet)
+    [epoch],
+  )
+  const [data, setData] = React.useState<FixtureRow[]>(() => makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
+  React.useEffect(() => {
+    setData(makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 換組合一律經 epoch(__tblSet)
+  }, [epoch])
+  const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
+  const actions = cfg.actions ?? 0
+  const rowActions = actions > 0 ? () => (
+    <>
+      <Button variant="text" size="xs" iconOnly startIcon={Pencil} aria-label="編輯" />
+      {actions >= 2 && <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label="刪除" />}
+      {actions >= 3 && <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label="更多" />}
+    </>
+  ) : undefined
+  const cols = cfg.cols ?? []
+  const cellErrors = cfg.errors ? { [`PRD-002:${cols[0]}`]: '此欄位必填', [`PRD-003:${cols[1] ?? cols[0]}`]: ['格式不正確', '長度需小於 20 個字'] } : undefined
+  return (
+    <div data-first-line-fixture="" data-fixture-epoch={epoch} data-density={cfg.density ?? undefined} style={{ width: cfg.width ?? 1100, padding: 24 }}>
+      <DataTable<FixtureRow>
+        key={epoch}
+        columns={columns}
+        data={data}
+        size={size}
+        maxHeight="none"
+        rowHeight={cfg.hug ? 'hug' : undefined}
+        inlineEdit={cfg.inlineEdit}
+        spreadsheetMode={cfg.spreadsheet}
+        experimentalSpreadsheetOverlay={cfg.overlay}
+        experimentalActiveEditorController={cfg.overlay}
+        selectable={cfg.selectable ? cfg.selectable : undefined}
+        enableRowDrag={cfg.drag}
+        onRowReorder={cfg.drag ? () => {} : undefined}
+        pinnedLeftColumns={cfg.pinLeft}
+        pinnedRightColumns={cfg.pinRight}
+        rowActions={rowActions}
+        cellErrors={cellErrors}
+        getRowId={(r) => r.id}
+        tableOptions={cfg.nested
+          ? { getRowId: (r) => r.id, getSubRows: (r) => r.subRows, state: { expanded }, onExpandedChange: setExpanded as never }
+          : { getRowId: (r) => r.id }}
+        onCellCommit={(rowId, colId, value) => {
+          const col = columns.find((c) => c.id === colId) as { accessorKey?: keyof FixtureRow } | undefined
+          const field = col?.accessorKey
+          if (!field) return
+          setData((prev) => prev.map((r) => (r.id === rowId ? { ...r, [field]: value as never } : r)))
+        }}
+      />
+    </div>
+  )
+}

@@ -121,7 +121,7 @@ Table 分三層:
 Table 層級的模式切換，不是 column 層級:同一張表的列高只有一套規則,不會一欄自動長高、另一欄固定。(AG Grid 的固定列高 `rowHeight` 在表格層級,但自動列高 `autoHeight` 是逐欄設定,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/colDef.ts#L603-L608 —— 本 DS 刻意不跟。)**怎麼選**【AI 推導:由下面兩條推得,2026-11-27】:有任何一格要完整顯示超過一行(描述、備註,或自訂儲存格裡上下兩行的內容,例:頭像 + 名字 + email)→ `rowHeight="hug"`;全部單行 → 不寫(固定行高)。選了就照那一條的對齊,不另設:固定 = 垂直置中;自動 = 頂部對齊,單行的格與多行格的第一行同高(兩者上內距相同)。不另開「自動行高時整列置中」【AI 判讀:問句方向】—— 152 決策頁第 10 題 user(問句)「我們的 table很明確就是分兩種吧？消費者看到底是要固定高的還是動態高的table row,然後就自動依循對應的ds設計原則就好？若是的話只要確保從決策到進入這兩條路都是通的且合乎規範就好吧？」(交接資料夾 `notes/decisions/decide152-db/answers/latest.json` q11)。
 
 - **固定行高（預設，適合大多數場景）**：所有 row 同高、內容垂直置中——文字、tag、badge、avatar 等不同高度的元件都自然居中，不需處理對齊；文字一律截斷不換行（column 的 `wrap: true` 被忽略）
-- **自動行高（適合描述、備註等需完整顯示的欄位）**：row 高度由最高的 cell 決定、內容頂部對齊；垂直 padding 由目標行高推導（單行時製造置中效果，多行時保持頂部對齊）；`wrap: true` 的欄位可換行撐高 row
+- **自動行高（適合描述、備註等需完整顯示的欄位）**：row 高度由最高的 cell 決定;**第一行規則:同一列每一格的第一行,中線都在「列頂 + 標準列高 ÷ 2」,多出來的高度一律往下長 —— 由格子保證、不由內容保證**(下方「第一行盒」;單行列高 = 標準列高,另加下方登記的 1px 分隔線殘差);`wrap: true` 的欄位可換行撐高 row。固定行高的列不受這條影響(整格置中本來就落在同一條線);固定表裡有錯誤訊息的列在程式裡是自動列(`data-table.tsx` `effectiveAutoRow`),照這條
 
 **參數**:`<DataTable rowHeight="hug">` = 自動行高;不寫 = 固定行高。寫法跟 `width="hug"` 同一套(`../../../ds-canonical/references/props-naming.md`「尺寸參數」:高度同理,`autoHeight` 這類名字不准用)。2026-11-17 前叫 `autoRowHeight`(布林),已移除、不留舊名 —— 改名紀錄在變更帳本 `0.1.0-beta.149` 的 `DataTableProps.autoRowHeight`(帶 `fix`,`qijenchen-ds-codemod upgrade` 自動改)。依據:決策頁 r10 第 5 題甲(AI 擬、AI 建議;選項原文「例如 rowHeight="hug"；不寫 = 固定列高」),user 2026-11-17 對這題沒有留言,同日回「我把我有意見的部分都留言了，沒意見的部分照你建議」= 採甲;不留舊名依 user 2026-11-15 原話(逐字):「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分，確保ds可以如期運作並乾淨才是重點，反正你發版的時候會有release note,大家自己看release note去更新就好了 看我上述說的是否合理，若合理看有哪些地方要調整才能永遠達到我要求的工作流程」(props-naming.md「相容政策」)。
 
@@ -131,11 +131,11 @@ Table 層級的模式切換，不是 column 層級:同一張表的列高只有�
 --table-cell-py = (var(--table-row-{size}) - 1lh) / 2 - 1px
 ```
 
-`- 1px` **不是微調,是公式的前提**:view 態的內容載體(Field / Textarea 的 `view × naked`)自帶一圈 1px 透明上下框,那是 read↔edit 零跳的幾何佔位(`field-controls.spec.md`;世界級同做法:Bootstrap `.form-control-plaintext`(`border: solid transparent; border-width: $input-border-width 0;`,https://github.com/twbs/bootstrap/blob/v5.3.8/scss/forms/_form-control.scss#L120-L129)、Atlassian inline-edit read-view(透明框,https://cdn.jsdelivr.net/npm/@atlaskit/inline-edit@16.4.5/dist/es2019/internal/read-view.compiled.css)),所以實際內容高是 **1lh + 2px** 而不是 1lh。固定行高把這 2px 吸收掉(高度被 `h-table-row-*` 釘死 + `overflow-hidden`),**自動行高是由內容反推高度,2px 會直接進總高**。Field 家族的 `--field-control-py-*`(`tokens/uiSize/uiSize.css`)為了同一個理由本來就帶 `- 1px`,兩式現在同型。
+`- 1px` **不是微調,是公式的前提**:view 態的內容載體(Field / Textarea 的 `view × naked`)自帶一圈 1px 透明上下框,那是 read↔edit 零跳的幾何佔位(`field-controls.spec.md`;世界級同做法:Bootstrap `.form-control-plaintext`(`border: solid transparent; border-width: $input-border-width 0;`,https://github.com/twbs/bootstrap/blob/v5.3.8/scss/forms/_form-control.scss#L120-L129)、Atlassian inline-edit read-view(透明框,https://cdn.jsdelivr.net/npm/@atlaskit/inline-edit@16.4.5/dist/es2019/internal/read-view.compiled.css)),所以實際內容高是 **1lh + 2px** 而不是 1lh。固定行高把這 2px 吸收掉(高度被 `h-table-row-*` 釘死 + `overflow-hidden`),**自動行高是由內容反推高度,2px 會直接進總高**。Field 家族的 `--field-control-py-*`(`tokens/uiSize/uiSize.css`)為了同一個理由本來就帶 `- 1px`,兩式現在同型。**這個前提只對載體成立**(文字 / 數字 / 金額 / 可編輯網址 / 多行文字);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 唯讀網址 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):自動行高且不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。進入編輯時編輯框的第一行就是同一個盒 → 第一行位移 0、列高不變。**不用「補上下內距」**:那會讓沒放進槽的 24px 自訂內容比最小高 + 置中更糟(md 列 42 → 44)。世界級同一條:AG Grid 原始碼註解「use line height rather than flex align to centre single line text within a default height row, because if the row is made larger than the default height then we want all additional space to go at the bottom」「cell widgets like checkboxes don't respond to line-height, so set their height to vertically centre them」(https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/theming/core/css/_grid-layout.css#L64-L71 、#L138)。
 
 **固定行高不受此項影響有代數理由**:置中盒的位置 = `(H − c) / 2`,與 padding 無關;改公式只會讓 header cell 的盒子從 40 縮到 38(row 仍 40、內容仍置中),而欄寬把手的 1px 線因為 inset 也是 `--table-cell-py`,兩邊同縮、線長不變(實測 21 → 21)。
 
-**機械閘**:`scripts/data-table-invariants.mjs` I7 驗固定行高 == token、**I14 驗自動行高單行 == token**(逐 sm/md/lg)。2026-09-04 之前只有 I7,所以這 2px 靜默存在。
+**機械閘**:`scripts/data-table-invariants.mjs` I7 驗固定行高 == token、**I14 驗自動行高單行 == token,且每一格第一行中線 = 標準列高 ÷ 2**(±0.5;13 種註冊格唯讀 + 可編輯、自訂格、`DataTableCellContent`、選取、展開箭頭、列操作、釘選、空的多行文字格、錯誤列、多列 Tag、大密度,逐 sm/md/lg;夾具 = test-only「第一行對齊夾具」)、**I1–I4** 另驗自動行高進入編輯第一行位移 ≤ 0.5、列高不變。2026-09-04 之前只有 I7,所以這 2px 靜默存在。
 
 > **已知殘差(刻意不修)**:修正後單行自動 row = token + 1(那 1px 是列的下分隔線,在 border-box 之外),固定 row = token(分隔線含在 border-box 內)。這是「分隔線在不在高度預算裡」的結構性差異,不是同一個 bug;要抹平得寫成 `- 1.5px`,公式會失去可讀性,而且同一張表內所有 row 同模式所以看不出來。
 
@@ -300,7 +300,7 @@ API 形狀對照:MUI X `singleSelect` 的 `valueOptions` 可以是函式,參數�
 
 Action measure 固定不隨 row tier 放大；row tier 只調整資料內容與 padding，utility affordance 維持同一視覺權重。
 
-**收納邏輯(consumer 自建)**:`rowActions` 是 raw callback `(row)=>ReactNode`,DataTable 原樣渲染回傳內容,**不代管計數 / 不自動 MoreVertical 收納**。建議 consumer 自行實作:1-2 個 → icon buttons 並排(全 size="xs");3+ → 前 1-2 個 inline + MoreVertical dropdown(全 size="xs";dropdown 包含所有操作,確保鍵盤可存取全部)。**Header/body 寬度同步**(DataTable 代管):header 渲染同一 `rowActions` 輸出但設為 invisible 佔位,確保 header 和 body 的 right region 同寬。**每列操作數量可以不一樣**(某些列回 `null`、某些列多一顆):佔位把**目前畫出來的每一列**(沒有虛擬捲動 = 這一頁;有 = 虛擬範圍裡的列)的輸出疊在同一格,操作欄寬 = 最寬那一列,空表 0(2026-11-27,workspace H 組 H8 回報的 bug:修前只畫第一列那一份,第一列沒有操作或比較少時其他列的按鈕被裁掉)。虛擬捲動時操作欄寬跟著範圍裡最寬的那一列走,捲動中沿用捲動前的範圍、停下後(約 250ms)才換,捲動的每一幀不多畫一份操作鈕【AI 推導:捲到操作較多的段落時右區會變寬;捲動途中新進的列若操作較多,停下前可能短暫被裁】。機械閘 `scripts/data-table-invariants.mjs` I43。
+**收納邏輯(consumer 自建)**:`rowActions` 是 raw callback `(row)=>ReactNode`,DataTable 原樣渲染回傳內容,**不代管計數 / 不自動 MoreVertical 收納**。建議 consumer 自行實作:1-2 個 → icon buttons 並排(全 size="xs";自動行高時 DataTable 把它們放進第一行槽 —— 24px 鈕在第一行盒置中、不把列撐高,第四節「第一行盒」);3+ → 前 1-2 個 inline + MoreVertical dropdown(全 size="xs";dropdown 包含所有操作,確保鍵盤可存取全部)。**Header/body 寬度同步**(DataTable 代管):header 渲染同一 `rowActions` 輸出但設為 invisible 佔位,確保 header 和 body 的 right region 同寬。**每列操作數量可以不一樣**(某些列回 `null`、某些列多一顆):佔位把**目前畫出來的每一列**(沒有虛擬捲動 = 這一頁;有 = 虛擬範圍裡的列)的輸出疊在同一格,操作欄寬 = 最寬那一列,空表 0(2026-11-27,workspace H 組 H8 回報的 bug:修前只畫第一列那一份,第一列沒有操作或比較少時其他列的按鈕被裁掉)。虛擬捲動時操作欄寬跟著範圍裡最寬的那一列走,捲動中沿用捲動前的範圍、停下後(約 250ms)才換,捲動的每一幀不多畫一份操作鈕【AI 推導:捲到操作較多的段落時右區會變寬;捲動途中新進的列若操作較多,停下前可能短暫被裁】。機械閘 `scripts/data-table-invariants.mjs` I43。
 
 ### 九之二、Cell action primitive 分類(2026-04-29 codified)
 
@@ -324,7 +324,7 @@ DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的�
 
 ### 十一之一、Cell 垂直對齊 + icon canonical
 
-Cell 已 `flex items-center`,consumer render 直接 inline-flex + gap-2。Icon size:sm/md→16 / lg→20(對齊 Field family,禁 14/18/24 自由挑)。`renderCellContent` 對 `React.isValidElement(content)` true / `isKnownCompound`(select/multiSelect/person/multiPerson/url/date/time/boolean)bypass `TruncatedText`(`../../patterns/element-anatomy/truncated-text.tsx`;2026-07-19 前是檔內的 TruncateCell,已移除);primitive 才走 truncate + hover tooltip。❌ consumer wrapper 加 `leading-none` / `h-full` / `align-middle` 治標 — 根因常在 TruncatedText 包覆。
+兩種行高模式,格子都把一行字高以內的內容放在第一行(固定 = 整格置中;自動 = 第一行盒,第四節),所以字、圖示 + 字、勾選框這類 consumer render 直接 inline-flex + gap-2。**比一行字高的東西(24px 頭像 / Tag / xs 鈕)或上下兩行的內容(頭像 + 名字 + email)用公開寫法 `DataTableCellContent`**(2026-11-28 BL-045):內容自帶跟 Field 檢視載體一樣的上下透明框(一條 `--field-border-width`),第一行字落在格子的第一行線上、換成兩行時第一行(含圖片)不動、多的往下長;比一行字高的東西放進 `ItemPrefix`(`h-[1lh]` 槽,`../../patterns/element-anatomy/item-anatomy.spec.md`「Prefix 垂直對齊」)—— 佔一行字的高、置中、不把列撐高;排版同 item-anatomy 的列(`flex items-start gap-2`)。不包它直接放 24px 的東西:md 列被撐高 1px、第一行偏 0.5px(格子只保證不比這更差)。命名(三重測試):DS 既有 `DataTable*` 出口前綴與表格內部 `renderCellContent` 同義;外部「cell content」= 格子的內容包裝:Ant Design 底層 rc-table `${cellPrefixCls}-content`(https://github.com/react-component/table/blob/master/src/Cell/index.tsx )、MUI X `longTextCellContent`(https://github.com/mui/mui-x/blob/v9.18.0/packages/x-data-grid/src/constants/gridClasses.ts );DS 內沒有同字不同義。Icon size:sm/md→16 / lg→20(對齊 Field family,禁 14/18/24 自由挑)。`renderCellContent` 對 `React.isValidElement(content)` true / `isKnownCompound`(select/multiSelect/person/multiPerson/url/date/time/boolean)bypass `TruncatedText`(`../../patterns/element-anatomy/truncated-text.tsx`;2026-07-19 前是檔內的 TruncateCell,已移除);primitive 才走 truncate + hover tooltip。❌ consumer wrapper 加 `leading-none` / `h-full` / `align-middle` 治標 — 根因常在 TruncatedText 包覆。
 
 ### 十一、Cell 單行截斷原則
 
@@ -373,7 +373,7 @@ preserveSelectionOnFilter?: boolean   // default false
 
 ### 二、Checkbox column
 
-- **位置**:最左,自動 left-pin(不論 consumer pin 哪些 cols)
+- **位置**:最左,自動 left-pin(不論 consumer pin 哪些 cols);垂直:固定行高整格置中,自動行高放在**第一行**(第四節第一行規則;多行列不再對整列置中,2026-11-28 BL-045)
 - **寬度**:固定 40px(system col;不可 resize、不可隱藏)
 - **顯示時機**:**always visible**；selection affordance 不依賴 pointer hover，鍵盤使用者直接 Tab 得到、滑鼠使用者不必先滑過才知道這列可以勾〔UD-C27〕
 - **Header tri-state**:none / indeterminate / all,使用既有 Checkbox `indeterminate` prop

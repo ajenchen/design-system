@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-11-28T08:18:45.907Z",
-    "stories": 1159,
+    "stories": 1161,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -345,6 +345,7 @@
       "design-system-components-datatable-展示--filter-panel-empty",
       "design-system-components-datatable-展示--filter-panel-labels-and-limit",
       "design-system-components-datatable-展示--filter-panel-states",
+      "design-system-components-datatable-展示--first-line-matrix",
       "design-system-components-datatable-展示--header-actions-fixture",
       "design-system-components-datatable-展示--inline-edit",
       "design-system-components-datatable-展示--inline-edit-with-spreadsheet-overlay",
@@ -357,6 +358,7 @@
       "design-system-components-datatable-展示--row-actions",
       "design-system-components-datatable-展示--row-actions-varying-width",
       "design-system-components-datatable-展示--row-auto-height",
+      "design-system-components-datatable-展示--row-auto-height-custom-cells",
       "design-system-components-datatable-展示--row-auto-height-inline-edit",
       "design-system-components-datatable-展示--row-auto-height-modes",
       "design-system-components-datatable-展示--row-drag-in-dialog",
@@ -1164,8 +1166,8 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "e718c01a3c74b07877f46e6ff9d47f6cd4bb3cb9ce8a2f9ee71138a19083a9a9",
-    "fingerprints": 772,
+    "storyIdsSha256": "1278d8adf7a07a185e4fcc9e783522d20298be6cc238e89f47c21bec6f6eacf7",
+    "fingerprints": 773,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",
       "design-system-components-combobox-設計規格--inspector|color-contrast": "藍圖區塊的 9px text-fg-muted 小標(anatomy-utils.tsx:174):macOS 等寬字溢出區塊、axe 歸 incomplete 不計,Linux 放得下才計入 —— 只有 Linux(CI)量得到;值 = 2f367ee3(A76)寫入的 CI 實測;main 的 a11y drift 排程 2026-11-19(run 44499310317)在 Linux 量到同值 23 / 41。--color-fg-muted 已定案例外(color.spec.md「已定案(禁再問)」)",
@@ -1414,6 +1416,7 @@
     "design-system-components-datatable-展示--pinned-columns|color-contrast": 2,
     "design-system-components-datatable-展示--row-actions-varying-width|color-contrast": 2,
     "design-system-components-datatable-展示--row-actions|color-contrast": 2,
+    "design-system-components-datatable-展示--row-auto-height-custom-cells|color-contrast": 4,
     "design-system-components-datatable-展示--row-auto-height-modes|color-contrast": 2,
     "design-system-components-datatable-展示--row-auto-height|color-contrast": 4,
     "design-system-components-datatable-展示--row-drag-interactive|color-contrast": 1,
