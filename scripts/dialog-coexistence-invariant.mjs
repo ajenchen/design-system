@@ -554,7 +554,8 @@ if (!SELFTEST) {
   await asOpen(AS_OVERLAY)
   const o = await page.evaluate(AS_MEASURE)
   ck('AS3 浮層:AI agent 是浮層、殼真的有水平捲動(Right 開著放不下)', o.mode === 'overlay' && o.overflow > 0, JSON.stringify({ mode: o.mode, overflow: o.overflow }))
-  ck('AS3 浮層:定位框 = 根節點全寬;遮罩 = 整個宿主(畫布),蓋 App Bar、Menu 細列與 Right 看得到的部分', !!o.frame && near(o.frame.l, o.root.l) && near(o.frame.r, o.root.r) && maskIsViewport(o) && maskCovers(o, o.appBar) && maskCovers(o, clip(o.menu, o.root)) && maskCovers(o, clip(o.aside, o.root)), JSON.stringify({ frame: o.frame, mask: o.mask, canvas: o.canvas, appBar: o.appBar, menu: o.menu, aside: o.aside, holes: o.holes }))
+  // Right 這時整個在 AI agent 浮層底下(浮層是常駐節點 = 遮罩的洞),「遮罩蓋 Right」等浮層收起後再量(下方點留白之後)
+  ck('AS3 浮層:定位框 = 根節點全寬;遮罩 = 整個宿主(畫布),蓋 App Bar 與 Menu 細列;AI agent 浮層是洞', !!o.frame && near(o.frame.l, o.root.l) && near(o.frame.r, o.root.r) && maskIsViewport(o) && maskCovers(o, o.appBar) && maskCovers(o, clip(o.menu, o.root)) && !!o.panel && o.holes.some((h) => near(h.l, o.panel.l, 2) && near(h.r, o.panel.r, 2)), JSON.stringify({ frame: o.frame, mask: o.mask, canvas: o.canvas, appBar: o.appBar, menu: o.menu, panel: o.panel, holes: o.holes }))
   ck('AS3 層級:並存遮罩 / AI agent 遮罩 30 < 並存 modal(定位框)40 < AI agent 浮層 45(dialog.spec.md 層級表,與傳送到 body 時相同)', o.maskLevel === 30 && o.levels.scrim === 30 && o.levels.dialog === 40 && o.levels.panel === 45, JSON.stringify({ mask: o.maskLevel, ...o.levels }))
   await page.evaluate(() => { const s = document.querySelector('[data-app-shell-scroll]'); if (s) s.scrollLeft = s.scrollWidth })
   await asFrames()
@@ -565,6 +566,9 @@ if (!SELFTEST) {
   await page.waitForTimeout(400) // 面板收起過渡
   const afterStrip = await page.evaluate(AS_MEASURE)
   ck('AS3 點浮層左邊留白 → 只關 AI agent、對話框留著(agent-panel.spec.md 2026-09-17 a 案)', !!strip && !afterStrip.panel && afterStrip.dialogs === 1, JSON.stringify({ panel: afterStrip.panel, dialogs: afterStrip.dialogs }))
+  // AI agent 收起後 Right 露出來:遮罩蓋 Right 看得到的上半部(下半部右下角是入口鈕的洞)
+  const asideTop = (() => { const a = clip(afterStrip.aside, afterStrip.root); return a ? { ...a, b: a.t + (a.b - a.t) / 2 } : null })()
+  ck('AS3 AI agent 收起後:遮罩蓋住 Right 看得到的部分(上半部,沒有洞)', maskCovers(afterStrip, asideTop), JSON.stringify({ aside: afterStrip.aside, asideTop, holes: afterStrip.holes }))
   // 點宿主(Main 左上角、對話框外)→ 外部點擊 → 對話框關
   if (afterStrip.main) await page.mouse.click(afterStrip.main.l + 24, afterStrip.main.t + 24)
   await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
