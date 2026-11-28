@@ -595,6 +595,7 @@
       ],
       "noVisibleChange": [
         {"paths":["packages/design-system/src/hooks/use-input-modality.ts","packages/design-system/src/components/Tooltip/tooltip.tsx"],"exports":["getCursorMover","markFocusAsHover","isRelayedKey"],"reason":"三個符號標 @internal、不進根出口,只給停用原因的 Tooltip 用(同一節 0.1.0-beta.154/DropdownMenu.disabled-reason、Command.disabled-reason):getCursorMover 在事件當下同步讀「最後一次搬反白的是鍵盤還是指標」,markFocusAsHover 讓滑鼠移過帶來的聚焦照滑過的延遲開提示,isRelayedKey 分辨 DS 自己代發的 Home(游標放回第一項不落在停用項上);子路徑 hooks/use-input-modality、components/Tooltip 看得到,但不是給產品用的 API,其他 Tooltip 的開關時機不變。"},
+        {"paths":["packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.tsx"],"exports":["HorizontalOverflowLabels","OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS","useHorizontalOverflowLabels"],"reason":"horizontal-overflow 是 @internal 模組(不進根出口,只有子路徑看得到):三個新符號是 Tabs / ChipGroup / FileViewer 共用的讀屏名稱型別、左右箭頭預設字與解析 hook,產品經各元件的 labels(同一節 0.1.0-beta.154/TabsListProps.labels)換字,不直接用它們。"},
         {"paths":["packages/design-system/src/patterns/header-canonical/header-canonical.spec.md"],"reason":"只改一處引用:「tabs.spec.md:187-189」改成段名「Underline 與 TabsList border 的視覺關係」(tabs.spec.md 這一版增段後行號漂移,owner-claims C6 抓到),規則與畫面都沒變。"}
       ]
     }
