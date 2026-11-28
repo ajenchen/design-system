@@ -1094,16 +1094,15 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // useControllable internal state 承載,Radix Esc / dismiss 經 setOpen 同步回 mirror。
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!persistentElements}>
-      {/* 並存遮罩自己一個 Portal(傳了 maskContainer 時;同 dialog.tsx:遮罩蓋整個宿主、本體在 portalContainer) */}
-      {persistentElements && maskContainer !== undefined ? (
-        <DialogPrimitive.Portal container={maskContainer ?? undefined}>
+      {/* 並存遮罩自己一個 Portal:容器 = maskContainer(傳了時;同 dialog.tsx:遮罩蓋整個宿主、本體在 portalContainer),沒傳 = 與本體同一個容器
+          (先掛、所以在容器裡排在本體前面,與 2026-11-28 前同一個 Portal 裡的順序相同) */}
+      {persistentElements ? (
+        <DialogPrimitive.Portal container={(maskContainer !== undefined ? maskContainer : portalContainer) ?? undefined}>
           {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色 */}
           <CoexistenceMask keep={persistentElements} data-theme="dark" />
         </DialogPrimitive.Portal>
       ) : null}
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
-        {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色 */}
-        {persistentElements && maskContainer === undefined ? <CoexistenceMask keep={persistentElements} data-theme="dark" /> : null}
         {/* Overlay — FileViewer 固定深色氛圍,與 Dialog 共用 bg-overlay。
             **data-theme="dark"**(2026-04-30):Overlay 在 Portal 內、是 Content 的 sibling,
             不繼承 Content 內層的 dark 主題 → `--overlay` 默認 resolve 成 light theme α45 黑。

@@ -23,7 +23,7 @@ export interface AppShellCoexistence {
   portalContainer: HTMLElement | null
   /**
    * 並存遮罩的傳送目的地 = 宿主的視窗:AppShell 的 `portalContainer` prop(AppShell 放在帶 transform 的畫布裡時就是那個畫布),沒傳 = document.body。
-   * 遮罩因此蓋整個宿主 —— 含 AppShell 外的區塊(平台的 App Bar),只替常駐節點挖洞(dialog.spec.md「並存」:對宿主其餘部分仍是 modal)。
+   * 遮罩因此蓋整個宿主 —— 含 AppShell 外的區塊(平台的 App Bar),只替常駐節點挖洞(dialog.spec.md「並存」開頭:「它對宿主其餘部分仍然是 modal」)。
    */
   maskContainer: HTMLElement | null
   /** 常駐節點:包住整個 `agent` 槽位的 display:contents 殼(AgentPanelDock 的面板、浮層遮罩、入口鈕);沒有 AI agent 時是空陣列。 */

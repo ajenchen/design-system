@@ -392,6 +392,7 @@ Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 
 - `accordion.spec.md`
 - `agent-panel.spec.md`
 - `alert.spec.md`
+- `app-shell.spec.md`
 - `coachmark.spec.md`
 - `command.spec.md`
 - `dropdown-menu.spec.md`

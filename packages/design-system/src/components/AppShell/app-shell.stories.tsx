@@ -671,8 +671,9 @@ export const MenuOverlay: Story = {
 // ── 並存對話框(2026-11-28;下游 Tasks「任務詳情對話框 + AI agent」回報的 DS 範例)─────────────────────
 
 const ISSUE_STATUS_OPTIONS: SelectOption[] = (['Backlog', 'In Progress', 'In Review', 'Done'] as const).map((s) => ({ value: s, label: s }))
-// 照片走照片名冊(同一個人全 DS 同一張臉);已選值也要傳這裡的物件(同 agent-panel.stories.tsx 任務對話框)
-const ISSUE_PEOPLE: PersonData[] = ['Alan Chen', 'Jamie Lin', 'Sophia Wang', 'Marco Tsai'].map((name) => demoPersonData(name, 48))
+// 照片走照片名冊(stories-helpers/data/people.ts DemoPersonName;同一個人全 DS 同一張臉);已選值也要傳這裡的物件(同 agent-panel.stories.tsx 任務對話框)。
+// 只列名冊裡有的人(ISSUES 的 Marco Tsai 不在名冊,選人清單不列他)
+const ISSUE_PEOPLE: PersonData[] = (['Alan Chen', 'Jamie Lin', 'Sophia Wang'] as const).map((name) => demoPersonData(name, 48))
 const issuePerson = (name: string) => ISSUE_PEOPLE.find((p) => p.name === name) ?? null
 const issuePersonName = (p: PersonValue) => (typeof p === 'string' ? p : p.name)
 
