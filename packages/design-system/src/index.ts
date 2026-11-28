@@ -256,6 +256,7 @@ export {
 } from './components/DatePicker/index'
 export type {
   DateFormatOptions,
+  DatePickerLabels,
   DatePickerProps,
   DatePickerRangeProps,
 } from './components/DatePicker/index'
@@ -713,7 +714,9 @@ export type {
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface
 //   - components/Toast:ToastSurfaceProps
+//   - components/Tooltip:markFocusAsHover
 //   - hooks/use-input-modality.ts:dispatchRelayedKey(subpath 仍有)
+//   - hooks/use-input-modality.ts:getCursorMover(subpath 仍有)
 //   - hooks/use-input-modality.ts:getLastUserInput(subpath 仍有)
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)

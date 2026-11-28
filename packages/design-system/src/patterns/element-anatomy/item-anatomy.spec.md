@@ -971,7 +971,7 @@ Primitive 直接封裝 scanning / reading 兩種 typography:
 |---|---|---|
 | icon 代表內容或類別 | **與 label 同色** | Mail「電子郵件」、Settings「設定」 |
 | icon 代表危險操作 | **與 label 同色**（text-error） | Trash2「刪除」 |
-| icon 純指示方向/展開 | `fg-muted`（neutral-7） | ChevronRight、ChevronDown、ExternalLink |
+| icon 純指示方向/展開 | `fg-muted`（neutral-7）—— **適用範圍:選單列 / 清單列與欄位(Select、Combobox 等)**;Pill 家族(Button / Chip / TabsTrigger)的下拉箭頭跟字同色,尺寸與線粗見 `../../components/Button/button.spec.md`「下拉箭頭的尺寸」(BL-043,2026-11-28) | ChevronRight、ChevronDown、ExternalLink |
 | suffix value 文字 | `fg-muted`，**字體大小與 label 相同** | "深色"、"已啟用" |
 | disabled 時 | `fg-disabled` | 全部統一 |
 

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { fieldFramelessActionProps, useFieldContext, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 
 /**
  * Button — shadcn 風格，橋接設計系統 token
@@ -64,8 +65,7 @@ const buttonVariants = cva(
     'border border-transparent',
     // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
     'cursor-pointer select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-    // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):`aria-disabled` visual 分支補(per WAI-ARIA APG —
-    // aria-disabled 給語意 + visual,但不 suppress functionality;functionality 由 consumer 阻 e.g.
+    // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):`aria-disabled` visual 分支補(per WAI-ARIA APG — aria-disabled 給語意 + visual,但不 suppress functionality;functionality 由 consumer 阻 e.g.
     // RowDragHandle listeners 只在 canDrag spread)。**故意不加** `aria-disabled:pointer-events-none`
     // — Round 4 RowDragHandle Tooltip flicker fix root cause:aria-disabled buttons 必保 pointer events
     // 讓 Radix Tooltip pointerenter 通過。
@@ -523,7 +523,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 不擋 image canonical「icon + 下拉指示 = 不加 iconOnly + startIcon + endIcon + aria-label」(那 case iconOnly=false 不 trigger)。
     if (process.env.NODE_ENV !== 'production' && iconOnly && (EndIcon !== undefined || badge != null)) {
       console.warn(
-        '[DS Button] `iconOnly` 嚴格定義為「只有一個 icon,正方形」,不可與 `endIcon` 或 `badge` 並用。若需 icon + 下拉指示 → 不加 iconOnly + startIcon + endIcon + aria-label;若需 icon + 角標 → iconOnly + overlayBadge。SSOT:button.spec.md `iconOnly 的邊界` 節 + `badge.spec.md` Overlay 適用元件 canonical。'
+        '[DS Button] `iconOnly` 嚴格定義為「只有一個 icon,正方形」,不可與 `endIcon` 或 `badge` 並用。只有圖示、會開選單的鈕 → iconOnly + aria-label,不畫下拉箭頭;若需 icon + 角標 → iconOnly + overlayBadge。SSOT:button.spec.md `iconOnly 的邊界` 節 + `badge.spec.md` Overlay 適用元件 canonical。'
+      )
+    }
+    // 2026-11-28 user 核准甲(待辦 BL-043「工具列箭頭照你建議」):下拉箭頭只畫在有字的鈕上;只有圖示、會開選單的鈕(含 ⋯、群組收合 ∨)不畫,
+    // 改 iconOnly + aria-label(button.spec.md「iconOnly 的邊界」)。畫面上沒有字卻傳了 endIcon = 舊的「圖示 + 下拉指示」寫法。
+    if (process.env.NODE_ENV !== 'production' && !iconOnly && EndIcon !== undefined && (children == null || children === false || children === '')) {
+      console.warn(
+        '[DS Button] 下拉箭頭(`endIcon`)只畫在有字的鈕上;只有圖示、會開選單的鈕請改 `iconOnly` + `aria-label`,不傳 `endIcon`。SSOT:button.spec.md「iconOnly 的邊界」。'
       )
     }
 
@@ -629,7 +636,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
-            {EndIcon && <EndIcon size={iconSize} aria-hidden />}
+            {/* 下拉箭頭:xs/sm/md 10、lg 12,線粗固定、跟字同色(button.spec.md「下拉箭頭的尺寸」;BL-043,user 2026-11-28 核准 C) */}
+            {EndIcon && <EndIcon size={DISCLOSURE_INDICATOR_SIZE[resolvedSize]} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX} absoluteStrokeWidth aria-hidden />}
           </span>
         )}
       </>

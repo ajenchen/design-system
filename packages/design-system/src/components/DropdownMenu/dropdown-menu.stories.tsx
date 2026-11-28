@@ -267,7 +267,8 @@ const SwitchDemo = () => {
           <DropdownMenuCheckboxItem indicator="switch" startIcon={MoveHorizontal} checked={fullWidth} onCheckedChange={setFullWidth}>
             全寬顯示
           </DropdownMenuCheckboxItem>
-          <DropdownMenuCheckboxItem indicator="switch" startIcon={Languages} checked disabled description="工作區管理員已統一開啟">
+          {/* 停用原因不寫進選項,滑過 / 方向鍵停到時出在選項右邊(dropdown-menu.spec.md「停用項的原因」;BL-003) */}
+          <DropdownMenuCheckboxItem indicator="switch" startIcon={Languages} checked disabled disabledReason="工作區管理員已統一開啟">
             自動翻譯訊息
           </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
@@ -284,7 +285,8 @@ export const SwitchItems: StoryObj = {
         story:
           '單獨一個點了就生效的設定(全寬顯示)跟一般動作並列時用開關外觀:`<DropdownMenuCheckboxItem indicator="switch">`。' +
           '整列點了就切換、選單不關;列尾的開關只是畫面(不能單獨點、不會拿到焦點),讀屏念的是整列的「已勾選 / 未勾選」。' +
-          '一組裡挑幾個(上一則「勾選項」)仍用勾選外觀。',
+          '一組裡挑幾個(上一則「勾選項」)仍用勾選外觀。' +
+          '「自動翻譯訊息」由工作區管理員統一開啟、這裡不能改:停用的原因不寫在選項裡,滑過或用方向鍵停到它時出在選項右邊(`disabledReason`),按了不會切換。',
       },
     },
   },

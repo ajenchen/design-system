@@ -48,7 +48,7 @@ export interface PersonData {
   onViewProfile?: () => void
   /** ProfileCard 預設 Chat 按鈕 handler(2026-07-06 user 拍板加接線;未傳 dev-warn,見 ProfileCardDefaultActions) */
   onChat?: () => void
-  /** ProfileCard 預設 Audio call 按鈕 handler(ChevronDown 下拉行為留 v2) */
+  /** ProfileCard 預設 Audio call 按鈕 handler(按下直接撥出、不開選單,鈕上不畫下拉箭頭 —— BL-044) */
   onCall?: () => void
 }
 

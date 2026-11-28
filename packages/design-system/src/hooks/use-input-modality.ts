@@ -165,6 +165,14 @@ function subscribeMover(cb: () => void) {
 const getMoverSnapshot = () => cursorMover
 const getServerSnapshot = (): InputModality => "pointer"
 
+/**
+ * @internal — 同 `useCursorMover`,但在事件處理當下同步讀(不等 re-render):Radix Menu 滑鼠移過的那一下,
+ * `markPointerGrab` 記下指標之後緊接著就把焦點搬到項目上,這時 hook 的值還是上一次 render 的(DropdownMenu 停用原因 Tooltip 用,BL-003)。
+ */
+export function getCursorMover(): InputModality {
+  return cursorMover
+}
+
 /** 最後一次搬動反白的是鍵盤還是指標(給會搶反白的浮層選單:cmdk / Radix Menu 的項目)。 */
 export function useCursorMover(): InputModality {
   return React.useSyncExternalStore(subscribeMover, getMoverSnapshot, getServerSnapshot)

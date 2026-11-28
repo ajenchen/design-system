@@ -320,6 +320,40 @@ export const DisabledDates: Story = {
   },
 }
 
+/* ── 「此刻」停用:今天不可選(BL-027,user 2026-11-28 定案)── */
+// 預約到店時間:門市今天盤點、暫停預約 → 今天不可選,日期時間面板底的「此刻」停用,滑過 / 聚焦說明原因(date-picker.spec.md「不可選日期」)。
+// 只排除「今天」這一天:值釘在固定日期(月曆停在 2026 年 12 月),畫面除了今天那一格(本來就跟其他月曆範例一樣看當天)都不隨日期變
+const isToday = (date: Date) => date.toDateString() === new Date().toDateString() // @nondeterministic-ok: 「今天」就是被測的性質(元件用真實今天判斷「此刻」);「此刻」在任何日期都停用,截圖不隨日期變
+export const NowUnavailable: Story = {
+  name: '「此刻」停用:門市今天盤點',
+  parameters: { docs: { description: { story: '門市今天盤點、暫停預約:今天在月曆上不可選,面板底的「此刻」跟著停用(灰掉、按了不做事、鍵盤仍停得到),滑過或聚焦會說明「今天不可選」。原因的字可用 `labels.nowDisabledReason` 換。' } } },
+  render: () => (
+    // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「日期加時間:浮層展開狀態」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7)
+    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs pb-[480px]">
+      <p className="text-caption text-fg-muted">預約到店時間(門市今天盤點,暫停預約)</p>
+      <LiveDatePicker showTime value="2026-12-08T10:00:00" disabledDate={isToday} aria-label="預約時間" />
+    </div>
+  ),
+  // 斷言:「此刻」是可聚焦的停用(aria-disabled,不是原生 disabled)、按了值不變;聚焦後原因出現
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const field = within(canvasElement).getByRole('combobox')
+    await userEvent.click(field)
+    const dialog = await page.findByRole('dialog', { name: '日期選擇' })
+    const now = within(dialog).getByRole('button', { name: '此刻' })
+    await expect(now).toHaveAttribute('aria-disabled', 'true')
+    await expect(now).not.toBeDisabled()
+    const before = field.textContent
+    await userEvent.click(now)
+    await expect(field.textContent).toBe(before)
+    // 滑過停 0.5 秒出現原因(DS Tooltip 初始延遲)。點過之後 Radix 要等指標離開再進來才重開提示,所以先移開再滑過;
+    // 滑鼠點過之後程式聚焦不開提示(tooltip.tsx「程式搬來的焦點不開提示」),所以用滑過驗。最後停在提示開著 = 截圖的畫面
+    await userEvent.unhover(now)
+    await userEvent.hover(now)
+    await waitFor(() => expect(page.getByRole('tooltip')).toHaveTextContent('今天不可選'), { timeout: 2000 })
+  },
+}
+
 /* ── OpenSnapshot:showTime Range popover(activeEnd='start')── */
 export const ShowTimeRangePopoverOpen: Story = {
   name: '日期加時間範圍:浮層展開狀態',
