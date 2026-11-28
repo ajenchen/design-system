@@ -462,8 +462,10 @@ function CalendarPage({ frameWidth, children }: { frameWidth?: number; children:
         sidebar={<AcmeSidebar />}
         header={<PageHeader title={navLabel(activeId)} />}
       >
-        {/* 主區只給上方內距:左右下由月曆貼齊(貼邊擺法),工具列自己帶左右 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法) */}
-        <div className="h-full pt-[var(--layout-space-loose)]">{children(frameWidth ? canvas : null)}</div>
+        {/* 主區只給上方內距:左右下由月曆貼齊(貼邊擺法),工具列自己帶左右 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法)。
+            上方 = tight:頁面標頭(ChromeHeader)底下第一個東西是月曆工具列的按鈕 = layoutSpace.spec.md 規則 2 表 element 那一列 → tight;
+            貼邊又不加框時月曆不是 bounded(沒有完整外框),不套第 1 列的 loose。2026-11-29 前是 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px)。 */}
+        <div className="h-full pt-[var(--layout-space-tight)]">{children(frameWidth ? canvas : null)}</div>
       </AppShell>
     </SidebarProvider>
   )

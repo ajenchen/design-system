@@ -376,6 +376,8 @@ const PROBE = () => {
     cont: cont ? { left: cont.left, right: cont.right, bottom: cont.bottom } : null,
     toolbar: tb ? { top: tb.top, bottom: tb.bottom, height: tb.height } : null,
     firstControlLeft: controls[0] ? r(controls[0]).left : NaN, lastControlRight: controls.length ? r(controls[controls.length - 1]).right : NaN,
+    // 工具列上方最近的 chrome 標頭(ChromeHeader 畫成 <header>)的底:貼邊的行事曆頁量「頁面標頭 → 工具列」(layoutSpace.spec.md 規則 2)
+    headerBottom: (() => { const hs = tb ? [...document.querySelectorAll('header')].map(r).filter((h) => h.height > 0 && h.bottom <= tb.top + 0.5) : []; return hs.length ? Math.max(...hs.map((h) => h.bottom)) : null })(),
   }
   return {
     shellBox,
@@ -469,6 +471,10 @@ function judgeShell(p, density, { prefix = '', bordered = true, flush = false } 
       c ? `格子區 左 ${s.grid.left} / 右 ${s.grid.right} / 下 ${s.grid.bottom};容器 ${c.left} / ${c.right} / ${c.bottom}(規格:貼齊)` : '量不到容器')
     check(`${prefix}F2-${density}`, Boolean(c) && near(s.firstControlLeft - c.left, s.loose) && near(c.right - s.lastControlRight, s.loose),
       c ? `第一顆鈕離容器左 ${(s.firstControlLeft - c.left).toFixed(2)}、「新事件」離容器右 ${(c.right - s.lastControlRight).toFixed(2)}(規格 loose ${s.loose})` : '量不到容器')
+    // F3 頁面標頭 → 工具列 = tight(layoutSpace.spec.md 規則 2 表 element:第一個東西是工具列的按鈕;貼邊又不加框不是 bounded,不套 loose;
+    // calendar.spec.md「外殼」四周距離那條;2026-11-29 產品 canary 回報,範例原本給 loose)
+    check(`${prefix}F3-${density}`, s.headerBottom !== null && Boolean(s.toolbar) && near(s.toolbar.top - s.headerBottom, s.tight),
+      s.headerBottom !== null && s.toolbar ? `頁面標頭底 → 工具列頂 ${(s.toolbar.top - s.headerBottom).toFixed(2)}(規格 tight ${s.tight})` : '量不到頁面標頭或工具列')
   }
 }
 
@@ -2492,6 +2498,7 @@ const MUTANTS = [
   { name: '有框時工具列也帶左右內距(沒對齊框的兩緣)', block: 'layout', expect: ['T7-md', 'T7-lg'], css: 'div:has(> [role="grid"]) > [data-calendar-toolbar] { padding-inline: 16px !important; }' },
   { name: '不加框時格子區照樣標 bounded', block: 'layout', expect: ['NB-T5-md', 'NB-T5-lg'], dom: () => document.querySelector('[role="grid"]')?.setAttribute('data-layout-region', 'bounded') },
   { name: '貼邊時工具列沒有左右內距(字貼著容器邊)', block: 'layout', expect: ['FL-F2-md', 'FL-F2-lg'], css: '[data-calendar-toolbar][data-flush] { padding-inline: 0 !important; }' },
+  { name: '貼邊的行事曆頁上方改回 loose(頁面標頭 → 工具列)', block: 'layout', expect: ['FL-F3-md', 'FL-F3-lg'], css: 'div:has(> div > [data-calendar-toolbar][data-flush]) { padding-top: var(--layout-space-loose) !important; }' },
   { name: '貼邊時容器左右還留內距(格子區沒貼齊)', block: 'layout', expect: ['FL-F1-md', 'FL-F1-lg'], css: 'div:has(> div > [data-calendar-toolbar][data-flush]) { padding-inline: 16px !important; }' },
   { name: 'nav 沒有名稱', block: 'layout', expect: ['T3'], dom: () => document.querySelector('[data-calendar-toolbar] nav')?.removeAttribute('aria-label') },
   { name: '欄頭名稱改成短字', block: 'layout', expect: ['H2'], dom: () => document.querySelectorAll('[role="columnheader"]').forEach((h) => h.setAttribute('aria-label', h.textContent)) },
