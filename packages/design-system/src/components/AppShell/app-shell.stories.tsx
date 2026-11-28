@@ -8,7 +8,7 @@ import { userEvent, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Search, Filter, ArrowUpDown, Info } from 'lucide-react'
 import { AppShell, AppShellAside, useAppShell } from './app-shell'
-import { AcmeSidebar, PageHeader, GlobalHeader, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
+import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import {
   AgentPanel,
@@ -696,7 +696,8 @@ function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () =>
   if (!coexistence.portalContainer) return null
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }} persistentElements={persistentElements}>
-      <DialogContent height="hug" portalContainer={coexistence.portalContainer} aria-describedby={undefined}>
+      {/* 本體在定位框置中;遮罩傳到宿主的視窗(這裡 = 模擬瀏覽器畫布)蓋整個宿主,含 AppShell 外的平台 App Bar */}
+      <DialogContent height="hug" portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer} aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{issue.id} {issue.title}</DialogTitle>
         </DialogHeader>
@@ -734,12 +735,14 @@ function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () =>
  * 並存對話框的整頁:模擬瀏覽器(story-rules.md「整頁情境」)裡的 AppShell —— Menu + 議題清單 + 任務助理(+ 選填 Right panel)。
  * 點列尾「詳情」開議題詳情對話框(網址列跟著變成那一筆);換頁(Menu 或任務助理回覆裡的連結)= 網址換了,對話框跟著關。
  * `frameWidth`:模擬瀏覽器畫布寬(同 FourRegionShell);`openIssueId` / `asideIssueId`:test-only 快照一開場就開著的對話框 / Right panel(M15)。
+ * `appBar`:AppShell 外面多一條平台 App Bar(test-only 快照用:量並存遮罩蓋到 AppShell 外、點它關對話框)。
  * `agent`:同 FourRegionShell —— 由 story 給(拿到換頁函式與工具列),「預設開著 AI agent」寫在 story 上看得到(docs 隔離閘追得到)。
  */
-function CoexistShell({ frameWidth, openIssueId, asideIssueId, agent }: {
+function CoexistShell({ frameWidth, openIssueId, asideIssueId, appBar = false, agent }: {
   frameWidth?: number
   openIssueId?: string
   asideIssueId?: string
+  appBar?: boolean
   agent: (navigate: (id: string) => void, keep: () => Element[]) => React.ReactNode
 }) {
   const [activeId, setActiveId] = React.useState<string>('inbox')
@@ -756,7 +759,10 @@ function CoexistShell({ frameWidth, openIssueId, asideIssueId, agent }: {
       {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2(同 FourRegionShell);沒給 = 撐滿 story */}
       <div className="flex min-h-0 flex-1 flex-col" style={frameWidth ? { width: frameWidth + 2 } : undefined}>
         <SimulatedBrowser url={openIssue ? `/issues/${openIssue.id}` : `/${activeId}`} height="fill" canvasRef={setCanvas} toolbarRef={toolbarRef}>
-          <SidebarProvider activeId={activeId} onActiveChange={navigate} style={{ minHeight: 'auto', height: '100%' }}>
+          <div className="flex h-full min-h-0 w-full flex-col">
+          {appBar && <PlatformAppBar />}
+          {/* 殼撐滿畫布剩下的高(SidebarProvider 預設 min-h-svh 會撐出畫布,同 FourRegionShell 取消) */}
+          <SidebarProvider activeId={activeId} onActiveChange={navigate} style={{ minHeight: 0, flex: '1 1 0%' }}>
             <AppShell
               layout="primary-sidebar"
               mainMinWidth={MAIN_MIN_WIDTH}
@@ -779,6 +785,7 @@ function CoexistShell({ frameWidth, openIssueId, asideIssueId, agent }: {
               {openIssue && <IssueDetailDialog key={openIssue.id} issue={openIssue} keep={keep} onClose={() => setOpenId(null)} />}
             </AppShell>
           </SidebarProvider>
+          </div>
         </SimulatedBrowser>
       </div>
       {/* 儲存成功的 Toast:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}
@@ -817,16 +824,17 @@ export const CoexistingDialogAgentOverlay: Story = {
   render: () => <CoexistShell frameWidth={900} agent={coexistAgent} />,
 }
 
-// 開啟狀態(M15;截圖 / a11y / scripts/dialog-coexistence-invariant.mjs AS 段量的就是這兩則):一開場就開著 ENG-1042 的詳情對話框。
+// 開啟狀態(M15;截圖 / a11y / scripts/dialog-coexistence-invariant.mjs AS 段量的就是這兩則):一開場就開著 ENG-1042 的詳情對話框,
+// AppShell 上方多一條平台 App Bar(在 AppShell 外;量「並存遮罩蓋到 AppShell 外、點它關對話框」)。
 // 第二則畫布 900 + Right panel 開著:Main 600 + 細列 48 + 詳情 320 放不下 → 殼水平捲、任務助理是浮層(量「水平捲動時框不跑」「遮罩蓋 Right」)。
 export const CoexistingDialogOpen: Story = {
   name: '並存對話框開啟狀態(並排)',
   tags: ['test-only'],
-  render: () => <CoexistShell openIssueId="ENG-1042" agent={coexistAgent} />,
+  render: () => <CoexistShell appBar openIssueId="ENG-1042" agent={coexistAgent} />,
 }
 
 export const CoexistingDialogOpenOverlay: Story = {
   name: '並存對話框開啟狀態(浮層 + 水平捲動)',
   tags: ['test-only'],
-  render: () => <CoexistShell frameWidth={900} openIssueId="ENG-1042" asideIssueId="ENG-1041" agent={coexistAgent} />,
+  render: () => <CoexistShell appBar frameWidth={900} openIssueId="ENG-1042" asideIssueId="ENG-1041" agent={coexistAgent} />,
 }

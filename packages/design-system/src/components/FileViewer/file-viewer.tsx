@@ -798,6 +798,11 @@ export interface FileViewerProps
   persistentElements?: () => Element[]
   /** Portal 目的地(同 Dialog):模擬瀏覽器畫布時傳入帶 transform 的容器。 */
   portalContainer?: HTMLElement | null
+  /**
+   * 並存遮罩的傳送目的地(同 Dialog `maskContainer`,只在傳 `persistentElements` 時有作用);省略 = 與本體同一個容器。
+   * AppShell 裡傳 `useAppShell().coexistence.maskContainer`:遮罩蓋整個宿主、本體在定位框裡(2026-11-28)。
+   */
+  maskContainer?: HTMLElement | null
   initialIndex?: number
   /** Controlled open state。與 `defaultOpen` 二擇一。 */
   open?: boolean
@@ -825,6 +830,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   files,
   persistentElements,
   portalContainer,
+  maskContainer,
   initialIndex = 0,
   open: openProp,
   defaultOpen,
@@ -1088,9 +1094,16 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // useControllable internal state 承載,Radix Esc / dismiss 經 setOpen 同步回 mirror。
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!persistentElements}>
+      {/* 並存遮罩自己一個 Portal(傳了 maskContainer 時;同 dialog.tsx:遮罩蓋整個宿主、本體在 portalContainer) */}
+      {persistentElements && maskContainer !== undefined ? (
+        <DialogPrimitive.Portal container={maskContainer ?? undefined}>
+          {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色 */}
+          <CoexistenceMask keep={persistentElements} data-theme="dark" />
+        </DialogPrimitive.Portal>
+      ) : null}
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
         {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色 */}
-        {persistentElements ? <CoexistenceMask keep={persistentElements} data-theme="dark" /> : null}
+        {persistentElements && maskContainer === undefined ? <CoexistenceMask keep={persistentElements} data-theme="dark" /> : null}
         {/* Overlay — FileViewer 固定深色氛圍,與 Dialog 共用 bg-overlay。
             **data-theme="dark"**(2026-04-30):Overlay 在 Portal 內、是 Content 的 sibling,
             不繼承 Content 內層的 dark 主題 → `--overlay` 默認 resolve 成 light theme α45 黑。

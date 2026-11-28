@@ -661,7 +661,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       return () => window.removeEventListener('keydown', onKey)
     }, [asideOpen, setAsideOpen])
 
-    const { coexistence, agentHostRef, frameRef } = useAppShellCoexistence() // 並存 modal 的定位框與 AI agent 常駐殼(./app-shell-coexistence.tsx)
+    const { coexistence, agentHostRef, frameRef } = useAppShellCoexistence(portalContainer) // 並存 modal 的定位框、遮罩目的地(= Menu 浮層的視窗)與 AI agent 常駐殼(./app-shell-coexistence.tsx)
     const ctxValue = React.useMemo<AppShellContextValue>(() => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display, coexistence }),
       [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display, coexistence])
 

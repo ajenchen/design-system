@@ -310,6 +310,23 @@ export function GlobalHeader({ rightSlot }: { rightSlot?: React.ReactNode } = {}
   )
 }
 
+/**
+ * 平台 App Bar:AppShell **外面**的那一條(多個 app 共用的平台頂列;2026-11-28 下游回報的情境)。並存對話框的 test-only 快照用 ——
+ * 並存遮罩要蓋到它(宿主 = 整頁;app-shell.spec.md「Dialog / Sheet / Popover 互動」並存 modal)。與 GlobalHeader 同一組 ChromeHeader 零件,
+ * 只是沒有 Menu 開關(它不屬於 AppShell)。
+ */
+export function PlatformAppBar() {
+  return (
+    <div className="flex-shrink-0" data-demo-app-bar="">
+      <ChromeHeader className="bg-surface">
+        <WorkspaceBrand />
+        <div className="flex-1" />
+        <AccountMenu />
+      </ChromeHeader>
+    </div>
+  )
+}
+
 // ── PageHeader(top-level chrome header,消費 ChromeHeader primitive)──
 // 2026-05-20 migrate 消費 ChromeHeader,撤回自刻 `<header>` + 重複 className
 // (per header-canonical.spec.md「6. Background ownership」段 Top-level chrome header 那一列「自畫 `bg-surface`」
