@@ -23,8 +23,12 @@
  * 量法:按鈕實寬 vs 它自己的內容寬(暫時 flex:none + width:max-content、量完原樣還原);主要按鈕(底色 = 同一份建置的 bg-primary / bg-error)
  * 是最右一顆、右緣貼 footer 內容盒右緣,容差同上 1px。只有操作選取按鈕的 footer(多選下拉的全選列)不判靠右 —— 它們依 UD-H15 靠左
  *(第一版判「最右一顆靠右」,全掃誤紅 79 筆全選列,改成只判主要按鈕)。
+ * 第三格「操作選取在左」(2026-11-28 LS154 追加,同一條 UD-H15):操作選取按鈕(認法 = 按鈕字是 DS 預設中文字的全選 / 取消全選 / 重設 / 清除 /
+ * 清除選取 / 清除全部 / 顯示全部 / 全部隱藏;代理的極限見 PROBE 註解)最左一顆貼 footer 內容左緣、整組在其他按鈕左邊。錨:Popover 設計原則
+ * 「欄位顯示」兩則把「重設」放在右邊、緊貼「套用」。
  * 對照組:`--selftest --break=stretch`(把 flex-1 加回 footer 的按鈕)必須只紅「按鈕不撐滿」、`--selftest --break=align`(footer 改靠左排)
- * 必須只紅「主要按鈕靠右」;全掃一顆 footer 按鈕 / 一個有主要按鈕的 footer 都沒量到 = 不是通過。
+ * 必須只紅「主要按鈕靠右」、`--selftest --break=selection`(把重設這類按鈕搬到右邊、排在提交鈕左邊)必須只紅「操作選取在左」;
+ * 全掃一顆 footer 按鈕 / 一個有主要按鈕的 footer / 一個有操作選取按鈕的 footer 都沒量到 = 不是通過。
  * 「無角色列」那條參照(body 撤掉 padding、列是一般 div 自帶 gutter,例:欄位顯示面板;2026-11-15 CI 假紅 16px 後補)
  * 另有自己的對照組:`--selftest --story=<那一則> --expect-ref=無角色列` —— 推歪後抓到的每一筆都必須是用這種參照量的。
  *
@@ -59,7 +63,7 @@
  * Run: `node scripts/overlay-footer-gutter-invariant.mjs [--survey] [--build=dir] [--lanes=4]`
  *      `--survey` 只印清單不判定(盤點用)。
  *      `--selftest` 對照組:footer 左內距推 7px,必須紅。
- *      `--selftest --break=stretch|align` 對照組:按鈕撐滿 / footer 靠左排,必須只紅對應那一格。
+ *      `--selftest --break=stretch|align|selection` 對照組:按鈕撐滿 / footer 靠左排 / 操作選取搬到右邊,必須只紅對應那一格。
  *      `--selftest-crash [--limit=3]` 對照組:上面 A / B 兩面(沒給 --limit 時取前 3 則)。
  */
 import { join, dirname, resolve } from 'node:path'
@@ -206,6 +210,10 @@ const PROBE = () => {
       footer.appendChild(probe); const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c
     }
     const primaryFills = [fillOf('bg-primary'), fillOf('bg-error')]
+    // 操作選取按鈕(UD-H15 的左側那組)= 看按鈕字:DS 預設中文字的全選 / 取消全選 / 重設 / 清除 / 清除選取 / 清除全部 / 顯示全部 / 全部隱藏。
+    // 代理的極限照實寫:產品把字換掉(英文 labels)就認不出來 → 那一顆不判(漏判、不誤紅);不是選取類浮層、卻用了這幾個字的 footer
+    //(例:表單對話框的「清除」)會被當成操作選取來判 —— 2026-11-28 全掃沒有這種 footer,出現時要嘛照 UD-H15 放左、要嘛改字。
+    const SELECTION_LABEL = /^(全選|取消全選|重設|清除|清除選取|清除全部|顯示全部|全部隱藏|全部顯示)$/
     const buttons = [...footer.querySelectorAll('button:not([role]), [role="button"]')]
       .filter((b) => visible(b) && b.closest('[data-slot="surface-footer"]') === footer)
       .map((b) => {
@@ -215,12 +223,19 @@ const PROBE = () => {
         b.style.setProperty('width', 'max-content', 'important')
         const intrinsic = b.getBoundingClientRect().width
         if (before === null) b.removeAttribute('style'); else b.setAttribute('style', before)
+        const label = (b.textContent || b.getAttribute('aria-label') || '').trim()
+        const box = b.getBoundingClientRect()
         return {
-          label: (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 20), width: r1(width), intrinsic: r1(intrinsic),
-          primary: primaryFills.includes(getComputedStyle(b).backgroundColor), right: b.getBoundingClientRect().right,
+          label: label.slice(0, 20), width: r1(width), intrinsic: r1(intrinsic),
+          primary: primaryFills.includes(getComputedStyle(b).backgroundColor), selection: SELECTION_LABEL.test(label), left: box.left, right: box.right,
         }
       })
     const rightmost = buttons.length ? Math.max(...buttons.map((b) => b.right)) : null
+    // 操作選取在左:最左那顆操作選取按鈕貼 footer 內容左緣,而且整組都在其他按鈕的左邊
+    const sel = buttons.filter((b) => b.selection)
+    const others = buttons.filter((b) => !b.selection)
+    const selectionLeftGap = sel.length ? r1(Math.min(...sel.map((b) => b.left)) - contentLeft(footer)) : null
+    const selectionAfterOther = sel.length > 0 && others.length > 0 && Math.max(...sel.map((b) => b.right)) > Math.min(...others.map((b) => b.left)) + 0.5
     const primaryRight = buttons.some((b) => b.primary) ? Math.max(...buttons.filter((b) => b.primary).map((b) => b.right)) : null
     // 沒有可對齊對象時(欄位置中、格線置中的挑選面板)至少要用既有 layout token,不得寫死數字
     const loose = parseFloat(getComputedStyle(footer).getPropertyValue('--layout-space-loose') || '0')
@@ -239,7 +254,8 @@ const PROBE = () => {
       layoutSpaceLock: (footer.closest('[data-layout-space]') || document.documentElement).getAttribute('data-layout-space') || '(未鎖)',
       shell: shell.hasAttribute('cmdk-root') ? 'cmdk' : (shell.getAttribute('role') === 'dialog' ? 'dialog' : 'panel'),
       rows: wideRows.length,
-      buttons: buttons.map(({ right, ...b }) => b),
+      buttons: buttons.map(({ left, right, ...b }) => b),
+      selectionLeftGap, selectionAfterOther,
       // 主要按鈕右緣離 footer 內容右緣多少;它右邊還有別的按鈕時另記(= 不是最右一顆)
       primaryRightGap: primaryRight == null ? null : r1(contentRight - primaryRight),
       primaryNotRightmost: primaryRight != null && rightmost - primaryRight > 0.5,
@@ -267,13 +283,24 @@ const BREAKS = {
     for (const f of list) f.style.justifyContent = 'flex-start'
     return list.length
   } },
+  // 把重設這類操作選取按鈕搬到右邊、排在提交鈕左邊(= 2026-11-28 前「欄位顯示」兩則的樣子):footer 改靠右排,操作選取 order 1、其他 order 2 ——
+  // 主要按鈕仍在最右、貼右緣,所以只該紅「操作選取在左」
+  selection: { cell: '操作選取在左', inject: () => {
+    const re = /^(全選|取消全選|重設|清除|清除選取|清除全部|顯示全部|全部隱藏|全部顯示)$/
+    const list = [...document.querySelectorAll('[data-slot="surface-footer"]')]
+    for (const f of list) {
+      f.style.justifyContent = 'flex-end'
+      for (const b of f.querySelectorAll('button:not([role]), [role="button"]')) b.style.order = re.test((b.textContent || b.getAttribute('aria-label') || '').trim()) ? '1' : '2'
+    }
+    return list.length
+  } },
 }
 const BREAK = arg('break', '')
 if (BREAK && (!SELFTEST || !BREAKS[BREAK])) { console.error(`✗ --break=${BREAK}:只能搭配 --selftest,值是 ${Object.keys(BREAKS).join(' / ')}`); process.exit(1) }
 
 const bad = []
 const survey = []
-let scanned = 0, footersChecked = 0, noRef = 0, buttonsChecked = 0, primaryFooters = 0
+let scanned = 0, footersChecked = 0, noRef = 0, buttonsChecked = 0, primaryFooters = 0, selectionFooters = 0
 // 點開下拉的覆蓋率(2026-09-25):點開並等到靜止的次數、因停用 / 唯讀而不點的次數 —— 印出來,不再靜默縮水
 let triggersOpened = 0, triggersInert = 0, triggersGone = 0, triggersCovered = 0
 const coveredWhere = [] // 被蓋住的是哪幾格(2026-10-01:逐一點名,數字變了才看得出是哪一格)
@@ -331,6 +358,10 @@ try {
             const stretched = f.buttons.filter((b) => b.width > b.intrinsic + TOLERANCE_PX)
             if (stretched.length) {
               bad.push({ story: s.id, name: s.name, how, 格: '按鈕不撐滿', 問題: `footer 按鈕被撐滿:${stretched.map((b) => `「${b.label}」${b.width}px(內容 ${b.intrinsic}px)`).join('、')}`, 細節: f })
+            }
+            if (f.selectionLeftGap != null) selectionFooters += 1
+            if (f.selectionLeftGap != null && (f.selectionAfterOther || Math.abs(f.selectionLeftGap) > TOLERANCE_PX)) {
+              bad.push({ story: s.id, name: s.name, how, 格: '操作選取在左', 問題: `footer 的操作選取按鈕(${f.buttons.filter((b) => b.selection).map((b) => `「${b.label}」`).join('')})${f.selectionAfterOther ? '排在其他按鈕右邊' : ''}${f.selectionAfterOther ? '、' : ''}最左一顆離 footer 內容左緣 ${f.selectionLeftGap}px`, 細節: f })
             }
             if (f.primaryRightGap != null) primaryFooters += 1
             if (f.primaryRightGap != null && (f.primaryNotRightmost || Math.abs(f.primaryRightGap) > TOLERANCE_PX)) {
@@ -505,8 +536,8 @@ if (footersChecked === 0) {
   process.exit(1)
 }
 // 按鈕兩格同一個地板:全掃卻一顆 footer 按鈕 / 一個有主要按鈕的 footer 都沒量到 = 那一格什麼都沒驗(只掃一則 / 前幾則時不套)
-if ((buttonsChecked === 0 || primaryFooters === 0) && !ONLY_STORY && !LIMIT) {
-  console.error(`✗ footer 按鈕 ${buttonsChecked} 顆、有主要按鈕的 footer ${primaryFooters} 個 —— 按鈕不撐滿 / 主要按鈕靠右至少一格沒有驗到任何東西,不是通過`)
+if ((buttonsChecked === 0 || primaryFooters === 0 || selectionFooters === 0) && !ONLY_STORY && !LIMIT) {
+  console.error(`✗ footer 按鈕 ${buttonsChecked} 顆、有主要按鈕的 footer ${primaryFooters} 個、有操作選取按鈕的 footer ${selectionFooters} 個 —— 按鈕三格至少一格沒有驗到任何東西,不是通過`)
   process.exit(1)
 }
 if (crashed.length) {
@@ -515,11 +546,11 @@ if (crashed.length) {
   process.exit(1)
 }
 if (bad.length) {
-  console.error(`\n✗ ${bad.length} 筆 footer 違規(左緣沒對齊上方內容 / 按鈕被撐滿 / 主要按鈕沒靠右):`)
+  console.error(`\n✗ ${bad.length} 筆 footer 違規(左緣沒對齊上方內容 / 按鈕被撐滿 / 主要按鈕沒靠右 / 操作選取不在左):`)
   for (const b of bad.slice(0, 30)) console.error(`  - [${b.格}] ${b.story}(${b.how}):${b.問題} ${JSON.stringify(b.細節)}`)
   if (bad.length > 30) console.error(`  …另外 ${bad.length - 30} 筆`)
   process.exit(1)
 }
-console.log(`✓ 全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣`)
+console.log(`✓ 全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左`)
 // 明確結束:不靠事件迴圈自己排空(同 select-all-footer-invariant.mjs 結尾)。
 process.exit(0)

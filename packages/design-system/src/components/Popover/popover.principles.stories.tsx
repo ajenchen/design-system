@@ -130,7 +130,8 @@ function ColumnVisibilityPopover() {
         <PopoverBody className="!px-0">
           <ColumnVisibilityFields value={columns} onChange={setColumns} />
         </PopoverBody>
-        <PopoverFooter>
+        {/* 選取類浮層的 footer:操作選取(重設)靠左、提交(套用)靠右(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15) */}
+        <PopoverFooter className="justify-between">
           <Button variant="tertiary" size="sm" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
           <Button variant="primary" size="sm" onClick={() => setOpen(false)}>套用</Button>
         </PopoverFooter>
@@ -151,7 +152,8 @@ function ColumnVisibilityDialog() {
         <DialogBody className="!px-0">
           <ColumnVisibilityFields value={columns} onChange={setColumns} />
         </DialogBody>
-        <DialogFooter>
+        {/* 同上:重設靠左、套用靠右(UD-H15) */}
+        <DialogFooter className="justify-between">
           <Button variant="tertiary" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
           <DialogClose asChild>
             <Button variant="primary">套用</Button>
