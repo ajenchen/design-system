@@ -1,6 +1,6 @@
 // @principles-rationale: Merged WhenToUse + WhenNotToUse + VsDatePicker into a single
 // `UsageGuidance` story (3 sections) per 2026-04-26 user mandate to consolidate
-// decision-related stories. ColorSemantic + MonthViewOnlyRule + ReadOnlyRule kept as separate principles.
+// decision-related stories. ColorSemantic + ViewSwitchRule(2026-11-28 前是 MonthViewOnlyRule)+ ReadOnlyRule kept as separate principles.
 // 2026-11-26 加三則事件詳情的原則(DetailReadingFirstRule / DetailBesideListRule / FullEditInDialogRule;calendar.spec.md「事件詳情浮層」)。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -32,7 +32,7 @@ const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(
 // 月份標題 / 星期名照讀者的中文產品排(同展示頁 calendar.stories.tsx 的 LOCALE;元件預設 2026-11-24 起也是 'zh-TW',之前是 'en-US');事件名稱也用中文(2026-11-21 前是英文,SIB-PV)。
 const LOCALE = 'zh-TW'
 // 日期格二擇一、事件方塊三擇一:可點就接回調(型別層必填;事件方塊是 eventDetail 內建詳情或 onEventClick),不可點就寫 readOnlyDates / readOnlyEvents
-//(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口、恆渲染,onCreateEvent 必填(同段末條,M23(f))。
+//(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口,onCreateEvent 與 hideCreate(頁面已有新增入口)二擇一(同段「新事件」那條,M23(f))。
 // 原則頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
 // 規則外框(標題 / 說明 / 間距)= 共用教學頁元件。
@@ -151,30 +151,43 @@ export const ColorSemantic: Story = {
   ),
 }
 
-// ── 原則 — 支援範圍:月 view only(2026-07-14 rename MvpScope → MonthViewOnlyRule
-//    per audit Dim 14 + category-templates.md「Canonical naming」:「MVP」為開發 roadmap
-//    內部用語,reader-facing name 必人話;component-specific {Topic}Rule idiom 保留)──────
-export const MonthViewOnlyRule: Story = {
-  name: '僅支援月檢視',
+// ── 原則 — 檢視切換(2026-11-28 第二段:週 / 日 / 議程上線,原「僅支援月檢視」MonthViewOnlyRule 的內容已不成立、改寫成這一則;
+//    calendar-views.spec.md「API」views 那條、「工具列」檢視切換條)──────
+// 團隊行事曆的真實用法:同一份事件,主管看整月分布、成員排本週時段、出門前看接下來幾天的議程 → 產品開四種;
+// 只記全天假日的公司假日行事曆沒有時段資料,開週 / 日只會是一片空時間格 → 只開月,工具列不畫切換鈕。
+const viewSwitchEvents: CalendarEvent[] = [
+  { id: 'v1', title: 'v2.0 發布週', start: `${thisMonth}-13`, end: `${thisMonth}-18`, color: 'blue', allDay: true },
+  { id: 'v2', title: '產品週會', start: `${thisMonth}-14T09:00`, end: `${thisMonth}-14T11:00`, color: 'purple' },
+  { id: 'v3', title: '設計審查', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T11:00`, color: 'blue' },
+  { id: 'v4', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange' },
+]
+export const ViewSwitchRule: Story = {
+  name: '檢視切換',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="規格定了月 / 週 / 日 / 議程四種檢視,目前只做月檢視;不要先傳 view 預留"
-        note="規格一次定四種檢視、實作分兩段:第一段只做月檢視,週 / 日 / 議程與拖選新增在第二段。現在不開 view 參數,因為只有一個值的參數沒有用,還沒做的能力也不先佔用參數名 —— 第二段加上 view 是新增、不會破壞現有用法;所以別先傳 view 參數預留週檢視。月檢視裡點事件打開的詳情可以就地修改各欄。"
+        title="開哪幾種檢視由產品決定;開兩種以上,工具列才出現檢視切換"
+        note="月 / 週 / 日 / 議程四種檢視看的是同一份事件:月看整月分布、週 / 日排時段、議程依序讀接下來幾天。產品依自己的資料開需要的那幾種(views),切換鈕放在「新事件」左邊、順序照開的順序;切的是同一塊行事曆的內容,所以是分段切換,不是分頁。下例是團隊行事曆開四種、從週檢視開始。"
         paragraph={false}
       >
         <ExampleFrame>
-          <div className="h-80">
+          <div className="h-[480px]">
             <CalendarDemo
               defaultReferenceDate={now}
               locale={LOCALE}
               today={now}
-              events={[
-                { id: '1', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'blue' },
-              ] as CalendarEvent[]}
+              events={viewSwitchEvents}
+              views={['day', 'week', 'month', 'agenda']}
+              defaultView="week"
             />
           </div>
         </ExampleFrame>
+      </TutorialRule>
+      <TutorialRule
+        title="❌ 沒有時段資料就不開週 / 日"
+        note="公司假日行事曆只有全天事件,開週 / 日只會畫出一片空的時間格;只開月(views 不傳就是只有月),工具列不畫切換鈕。"
+      >
+        <ExampleCaption warn>假日行事曆也開四種檢視 → 讀者切到週檢視看到的是 24 小時的空白時間格,切換鈕只是多一個沒有用的選擇</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -338,7 +351,7 @@ export const ReadOnlyRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="點了沒反應的東西不長成可點的樣子:日期格、事件方塊各自宣告「可點」或「唯讀」"
-        note="日期格(點一下 = 在這天新增)與事件方塊(點一下 = 打開事件)是兩個獨立的點擊目標。可點就傳回調 onDateClick / onEventClick(事件也可以傳 eventDetail 開內建詳情)—— 整格是手形游標(滑過不變色,點了在這天新增)、日期數字是按鈕、事件方塊是按鈕;沒有這個動作就寫 readOnlyDates / readOnlyEvents —— 不是按鈕、游標不變(箭頭),鍵盤仍可用方向鍵在格陣裡走。兩者都不能省略不講:型別層要求擇一,不會出現「看起來能點、點了沒反應」的格子。右上角「新事件」是全域新增入口,不在這個二擇一裡、永遠在(onCreateEvent 必填):點了之後先選日期,哪些日子不能新增由新增流程決定,不由這顆鈕的有無表達。下例是公司假日行事曆:假日只是標記、沒有詳情可開,日子也不在格子上點來新增 → 兩者都唯讀;新增假日走右上角。"
+        note="日期格(點一下 = 在這天新增)與事件方塊(點一下 = 打開事件)是兩個獨立的點擊目標。可點就傳回調 onDateClick / onEventClick(事件也可以傳 eventDetail 開內建詳情)—— 整格是手形游標(滑過不變色,點了在這天新增)、日期數字是按鈕、事件方塊是按鈕;沒有這個動作就寫 readOnlyDates / readOnlyEvents —— 不是按鈕、游標不變(箭頭),鍵盤仍可用方向鍵在格陣裡走。兩者都不能省略不講:型別層要求擇一,不會出現「看起來能點、點了沒反應」的格子。右上角「新事件」是全域新增入口,不在這個二擇一裡(onCreateEvent 必填):點了之後先選日期,哪些日子不能新增由新增流程決定,不由這顆鈕的有無表達;只有頁面自己已有新增入口(例:頁首的「建立」)時,頁面明示 hideCreate 才不畫。下例是公司假日行事曆:假日只是標記、沒有詳情可開,日子也不在格子上點來新增 → 兩者都唯讀;新增假日走右上角。"
         paragraph={false}
       >
         <ExampleFrame>

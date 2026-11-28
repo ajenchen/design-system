@@ -18,9 +18,9 @@ benchmark:
 
 ## 定位
 
-Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定位、新增事件,並在詳情浮層裡就地修改。本規格一次定**月 / 週 / 日 / 議程**四種檢視,實作分兩段 —— 第一段重做月檢視並發一版,第二段做週 / 日 / 議程【C5】。週 / 日 / 議程只寫到決策總帳已定的程度,未定的列在「待定」(題目住 BL-004),不先自訂。
+Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定位、新增事件,並在詳情浮層裡就地修改。本規格一次定**月 / 週 / 日 / 議程**四種檢視,實作分兩段 —— 第一段重做月檢視並發一版,第二段做週 / 日 / 議程【C5】。週 / 日 / 議程的規格住 `./calendar-views.spec.md`(2026-11-28 user 定案後寫成;本檔只寫四種共用的與月檢視)。
 
-**實作狀態**:第一段(月檢視)已在 0.1.0-beta.151 實作,相對改寫前程式的破壞性、新增與畫面變更逐條登記在變更帳本 `../../../ds-changes.json` 的 `Calendar.*` / `CalendarEvent.*` / `CalendarEventSegment` / `CalendarLabels*` / `CAT_*` 條目(登記規則 `../../../ds-canonical/references/props-naming.md`「相容政策」);週 / 日 / 議程尚未實作。
+**實作狀態**:第一段(月檢視)已在 0.1.0-beta.151 實作,相對改寫前程式的破壞性、新增與畫面變更逐條登記在變更帳本 `../../../ds-changes.json` 的 `Calendar.*` / `CalendarEvent.*` / `CalendarEventSegment` / `CalendarLabels*` / `CAT_*` 條目(登記規則 `../../../ds-canonical/references/props-naming.md`「相容政策」);週 / 日 / 議程第一批在 0.1.0-beta.154(範圍與第二批見 `./calendar-views.spec.md`「實作狀態」)。
 
 **Layout Family**:**非 4-Family,屬 page-composite**(`../../patterns/element-anatomy/element-anatomy.spec.md`「Page-composite」段)。多區塊:工具列 / 格陣 / 事件列 / 「+N」清單浮層 / 事件詳情浮層,各自 own 自己的 anatomy。
 
@@ -50,7 +50,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 四種都有的世界級:Google Calendar 有日 / 週 / 月 / Schedule 等檢視、右上角切換(<https://support.google.com/calendar/answer/37189?hl=en&co=GENIE.Platform%3DDesktop>);new Outlook 有 Day / Work Week / Week / Month(<https://support.microsoft.com/en-us/office/change-how-you-view-your-outlook-calendar-a4e0dfd2-89a1-4770-9197-a3e786f4cd8f>);Apple 行事曆有日 / 週 / 月 / 年(<https://support.apple.com/en-au/guide/calendar/ical002/27.0/mac/27>);MUI X Scheduler 有 day / week / month / agenda,agenda 預設 12 天(<https://mui.com/x/react-scheduler/event-calendar/views/>);React Big Calendar 預設 month / week / day / agenda(<https://github.com/jquense/react-big-calendar/blob/master/src/Calendar.js>)。
 
 - **第一段不開 `view` 參數**【AI 推導】:只有一個值的參數沒有用;第二段加上是新增、不破壞(未實作的能力不預佔 API)。
-- **第二段 API 形狀**【AI 推導】:`view` / `defaultView` / `onViewChange` / `views`,與 MUI X 同名(<https://mui.com/x/react-scheduler/event-calendar/views/>)、Mantine 也用 `view` / `onViewChange`(<https://mantine.dev/llms/schedule-schedule.md>);週 / 日的時段參數與拖選新增的回呼等「待定」(BL-004)定案後再列。
+- **第二段 API**【AI 推導】:`view` / `defaultView` / `onViewChange` / `views`(與 MUI X 同名,<https://mui.com/x/react-scheduler/event-calendar/views/>)、`scrollTime`、`agendaDayCount`、`onDateClick` 第二個參數 `{ allDay }` —— 住 `./calendar-views.spec.md`「API」;`views` 預設只有月,不傳就跟第一段一樣。
 - **不在四種裡**:年檢視、自訂天數、資源檢視、手機版面(手機版面見「窄寬度」【Q8(定)】)。
 
 ## 何時用
@@ -62,7 +62,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 | 專案 milestone | sprint 截止日、上線日、程式碼凍結 |
 | 唯讀的參考月曆 | 公司假日行事曆(日期格與事件都唯讀,新增仍走右上角「新事件」) |
 
-**放在哪裡**(2026-11-27 定):月檢視是主區的主角(預設佔滿主區);側欄 / 窄容器不放月檢視 —— 只要選日期用 `<DatePicker>`、要逐筆看用 `<DataTable>`(見下方「何時不用」;議程檢視第二段才有,見「四種檢視」)。不寫「佔畫面幾成」這種數字(沒有出處)。展示「填滿主畫面」「窄視窗(分割畫面)」都是住在 AppShell 主區的行事曆頁。出處(交接資料夾 `notes/decisions/decide152-answers.md`「2026-11-27 晚」,逐字):user 問(問句)「再者是這類型的行事曆通常也不會放進這麼小的容器裡面，感覺根本看不到事件，我隨便猜的感覺至少都要佔據畫面的一半以上才能看得出有什麼資訊吧？所以其實這個行事曆非常多數的情況根本不會放在側邊欄內？反而佔滿整個畫面的情況更多？」;AI 提議這一句後,user(條件式)「你確定有查證過且符合我們ds一致的設計語言且不違背世界級的設計就照你建議」—— 條件由 AI 查證(下列兩家原頁逐字;DS 一致:指向既有「何時不用」,不另立規則)【條件成立 → 定】。世界級:Ant Design Calendar 的 `fullscreen`「Whether to display in full-screen」預設 `true`,放進窄處的是另一則 Card 範例「Nested inside a container element for rendering in limited space.」(<https://ant.design/components/calendar>);Appian「Use the month view when users need to see the overall distribution of events and navigate across a longer time range.」、「The month view supports a detail panel alongside the calendar grid」(<https://docs.appian.com/suite/help/26.10/sail/calendar.html>)。
+**放在哪裡**(2026-11-27 定):月檢視是主區的主角(預設佔滿主區);側欄 / 窄容器不放月檢視 —— 只要選日期用 `<DatePicker>`、要逐筆看用 `<DataTable>`(見下方「何時不用」;議程檢視見 `./calendar-views.spec.md`「議程」)。不寫「佔畫面幾成」這種數字(沒有出處)。展示「填滿主畫面」「窄視窗(分割畫面)」都是住在 AppShell 主區的行事曆頁。出處(交接資料夾 `notes/decisions/decide152-answers.md`「2026-11-27 晚」,逐字):user 問(問句)「再者是這類型的行事曆通常也不會放進這麼小的容器裡面，感覺根本看不到事件，我隨便猜的感覺至少都要佔據畫面的一半以上才能看得出有什麼資訊吧？所以其實這個行事曆非常多數的情況根本不會放在側邊欄內？反而佔滿整個畫面的情況更多？」;AI 提議這一句後,user(條件式)「你確定有查證過且符合我們ds一致的設計語言且不違背世界級的設計就照你建議」—— 條件由 AI 查證(下列兩家原頁逐字;DS 一致:指向既有「何時不用」,不另立規則)【條件成立 → 定】。世界級:Ant Design Calendar 的 `fullscreen`「Whether to display in full-screen」預設 `true`,放進窄處的是另一則 Card 範例「Nested inside a container element for rendering in limited space.」(<https://ant.design/components/calendar>);Appian「Use the month view when users need to see the overall distribution of events and navigate across a longer time range.」、「The month view supports a detail panel alongside the calendar grid」(<https://docs.appian.com/suite/help/26.10/sail/calendar.html>)。
 
 ## 何時不用
 
@@ -81,7 +81,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 | 「今天要跟日期選擇器一樣用數字下方短線」 | 行事曆的今天用實心底【C8(定)】;同一家的選擇器與事件月曆今天長得不同是常態(見「Cell 規則」) |
 | 「多日事件每一天各畫一條」 | 畫成橫跨多格的長條、換週切段【C1】 |
 | 「整月沒事件要放 `<Empty>`」 | 月檢視空白就是常態,不提示【Q11(定)】 |
-| 「可以先傳 `view="week"` 預留」 | 第一段沒有 `view` 參數(見「四種檢視」) |
+| 「傳了 `view="week"` 就會出現檢視切換」 | 切換看 `views` 有幾種;`views` 預設只有月(見 `./calendar-views.spec.md`「API」) |
 
 ---
 
@@ -92,12 +92,12 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
   referenceDate={Date}                    // 目前顯示的那個月;defaultReferenceDate / onReferenceDateChange 同慣例
   today={Date}                            // 今天標示 / 「今天」鈕 / 預設月份的同一個時間來源(可釘 SSR / 測試)
   events={CalendarEvent[]}
-  onDateClick={(date) => …}               // 日期格:二擇一 —— 可點(在這天新增)
+  onDateClick={(date, { allDay }) => …}   // 日期格:二擇一 —— 可點(在這天新增;月格 allDay 恆 true,時間格見 calendar-views.spec.md)
   readOnlyDates                           //   或唯讀
   eventDetail={{ onEventChange, isEditable?, actions?, renderExtra?, categories? }}  // 事件方塊:三擇一 —— 內建詳情浮層
-  onEventClick={(event, { anchor }) => …} //   或產品自己開(anchor = 被點的那一列 / 那一段)
+  onEventClick={(event, { anchor }) => …} //   或產品自己開(anchor = 被點的那一列 / 那一段);再加 shouldOpenDetail={(event) => boolean} = 兩者並用、依事件分流
   readOnlyEvents                          //   或整個月曆的事件唯讀
-  onCreateEvent={() => …}                 // 右上角「新事件」;必填、恆渲染
+  onCreateEvent={() => …}                 // 右上角「新事件」;二擇一 —— 或 hideCreate(新增入口由頁面提供,工具列不畫)【維持 U1】
   renderEventTile={(event, segment) => ReactNode}
   loading                                 // 格內骨架【Q11(定)】
   hideWeekends                            // 隱藏週末,預設關【Q10(定)】
@@ -110,7 +110,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
   eventTimeFormat={Intl.DateTimeFormatOptions}  // 事件開始時間的格式,預設 { hour: 'numeric', minute: '2-digit' }(見「資料語意」時間顯示)
   titleAs="h2"                            // 工具列標題層級 h1–h3
   labels={Partial<CalendarLabels>}        // 讀屏字串與檢視名稱,預設繁中、逐鍵可覆寫
-  prevAriaLabel / nextAriaLabel / navAriaLabel / todayLabel / createLabel  // 既有 i18n 參數,保留
+  prevAriaLabel / nextAriaLabel / navAriaLabel / todayLabel / createLabel  // 既有 i18n 參數;沒傳時讀 I18nProvider `calendar.previous` / `next` / `navigation` / `today` / `create`(見「A11y 預設」字串可覆寫)
   moreLabel={(count) => string}           // 計數列文字,預設 `+N`【C6】
   className
 />
@@ -136,7 +136,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 |---|---|---|
 | 日期格 | `onDateClick`(必填) | 整格可點、手形游標、滑過不變色【CELL-HOVER(定)】;日期數字是 `<button>`(Enter / Space → `onDateClick`) |
 | 日期格 | `readOnlyDates`(不可以傳 `onDateClick`) | 整格不是點擊目標、日期數字是一般文字、游標不變(箭頭);鍵盤停靠點改為格子本身(見「A11y 預設」) |
-| 事件方塊 | `eventDetail` | 點了開內建詳情浮層(見「事件詳情浮層」) |
+| 事件方塊 | `eventDetail` | 點了開內建詳情浮層(見「事件詳情浮層」)。**依事件分流**(2026-11-29,下游回報需求;工程):同時傳 `eventDetail`、`shouldOpenDetail(event)` 與 `onEventClick` —— 回 true 的那一筆開內建詳情,回 false 的點了呼叫 `onEventClick`(三者一起才成立,型別層擇一;判斷不放進 `CalendarEventDetail`,用出口型別宣告的詳情設定照樣能單獨傳)。例:同一個月曆裡會議開內建詳情、任務開產品自己的任務對話框;沒有新外觀。優先順序:唯讀(`readOnlyEvents` / 單筆 `readOnly`)> `shouldOpenDetail` 沒排除 → 內建詳情 > `onEventClick`;判斷只有 `calendar-layout.ts` `calendarEventOpensDetail` 一支。**命名三重測試**【AI 推導】:① DS 詞彙 —— `open` 是 DS 浮層開關的字(`open` / `defaultOpen` / `onOpenChange`)、`Detail` = 本元件 `eventDetail`;② 世界級 —— 逐筆決定內建行為的判斷式用 `should` + 動詞:MUI X `shouldDisableDate`「Disable specific date.」(<https://mui.com/x/api/date-pickers/date-calendar/>);行事曆逐筆決定內建彈窗開不開:Syncfusion Scheduler `popupOpen` 事件「To prevent the editor or quick info popup from appearing, set the `cancel` property to `true`」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/editor-template>)、DevExtreme Scheduler `onAppointmentClick` 的 `e.cancel`「If true, hides the appointment tooltip.」(<https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxScheduler/Configuration/#onAppointmentClick>);整個月曆開關的對照 Toast UI Calendar `useDetailPopup`「Specifies whether to use the event details popup provided by default in the calendar.」(<https://github.com/nhn/tui.calendar/blob/main/docs/en/apis/options.md>);③ 同字別義 —— DS 原始碼沒有 `shouldOpen*`。不用 `available` / `availability`:行事曆領域常指有空 / 忙碌,容易讀歪 |
 | 事件方塊 | `onEventClick` | 點了呼叫產品的回呼,多帶 `{ anchor }` = 被點的那一列 / 那一段【總帳更正 #4】 |
 | 事件方塊 | `readOnlyEvents` | 方塊不可點、不亮、不是按鈕、沒有詳情;截斷時仍有完整標題提示 |
 | 單筆事件 | `CalendarEvent.readOnly` | 同上一列,只作用在這一筆(例:假日)【AI 推導:原本唯讀只能整個月曆一起設,假日要「單筆唯讀、其他可點」】 |
@@ -144,7 +144,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 - **為什麼擇一、不是可省略**:元件沒有內建的「新增」行為(不自動開表單);回呼若可省略、又拿「有沒有傳」決定長相,忘了傳的 consumer 會得到看起來能點、點了沒反應的月曆 —— M23(f) 禁的就是這件事。
 - **為什麼要有唯讀**:沒有「點日子新增」的月曆(新增走右上角、純看的假日行事曆)若照樣整格手形游標、日期照樣是按鈕,就是「看起來能點、點了沒反應」。只有「點了會有反應」的地方才是手形、才有底色的滑過回饋(`../../../ds-canonical/references/hit-area-canonical.md`「一、可以操作的東西」第 3 條、第 5 條、「四、其他東西滑過不變」)。
 - **命名**:沿用 DS 的 `readOnly` 語彙(`../Rating/rating.tsx` 的 `readOnly`、Field 家族的 readonly 模式),加上作用對象。世界級同語意:[MUI X `FormProps.readOnly`](https://github.com/mui/mui-x/blob/v9.14.0/packages/x-date-pickers/src/internals/models/formProps.ts#L8-L13)(「When read-only, the value cannot be changed but the user can interact with the interface.」)、[React Aria `useCalendarCell.ts#L207-L212`](https://github.com/adobe/react-spectrum/blob/4dd44e0f400636a87a9ad4390903e78c5ae6113c/packages/react-aria/src/calendar/useCalendarCell.ts#L207-L212)(唯讀時按下只移焦點,格陣導覽照常)。
-- **`onCreateEvent` 也必填,而且沒有唯讀版本**:右上角「新事件」是全域新增入口、工具列的固定元素、恆渲染,與日期格 / 事件方塊可不可點無關;哪些日期不能新增由新增流程自己擋【維持 U1】。
+- **`onCreateEvent` 也必填(除非明示 `hideCreate`,二擇一),而且沒有唯讀版本**:右上角「新事件」是全域新增入口、工具列的固定元素,與日期格 / 事件方塊可不可點無關;哪些日期不能新增由新增流程自己擋【維持 U1】。只有一種情況不畫:頁面自己已有新增入口(例:頁首主按鈕「建立」,同一畫面不放兩顆主按鈕)→ 頁面明示 `hideCreate`(點日期新增不受影響)【U1 第二種情境:AI 提的方案乙、user 選定 —— 方案原文「加一個明示參數，讓頁面宣告「新增入口在頁首」，這時工具列就不畫「新事件」。這樣也守住你 9 月定的規則：不用「有沒有傳回呼」來決定畫不畫。」,user 2026-11-29 回「「1 可以、2 乙」」】。型別二擇一(`onCreateEvent` 與 `hideCreate` 不可同時傳、也不可都不傳)【AI 推導】。命名三重測試【AI 推導】:① DS「hide + 部位」(`hideClose` / `hideWeekends`)+ 本元件「新事件」的部位前綴 `create`(`createLabel` / `onCreateEvent`);② 外部同形 Ant Design Tabs `hideAdd`(<https://ant.design/components/tabs>)、MUI X DataGrid `hideFooter`(<https://mui.com/x/api/data-grid/data-grid/>);③ DS 原始碼沒有別的 `hideCreate`、沒有同字別義。
 - **唯讀事件與「詳情只能看」是兩件事**:`readOnlyEvents` / `readOnly` = 沒有詳情可開;`eventDetail.isEditable(event) === false` = 詳情照開、每個欄位只能看【`isEditable` 是 AI 推導,出處見「API(第一段)」`eventDetail` 那條】(MUI X Scheduler 官方文件原句「Events with `readOnly: true` (or belonging to a read-only resource) open the dialog in view-only mode.」,<https://mui.com/x/react-scheduler/event-calendar/editing/>;2026-11-26 前這裡引的 `dialog-utils.ts` 只有算浮層位置的 `calculatePosition`、沒有唯讀邏輯,出處不實,已換)。
 
 ### CalendarEvent
@@ -192,7 +192,7 @@ interface CalendarEvent {
 - **貼邊擺法 `flush`(預設 `false`)**:格子區左、右、下貼齊容器的邊,工具列自己帶左右 `loose`,字對齊內容的左右邊距(user 上面第三句的「延伸到容器邊界緊貼著左右下邊」;DataTable 沒有這種擺法、這次不改)。機制【AI 推導】:容器那三邊不給內距、子元件自己帶 —— DS 既有「子元件貼齊有內距容器邊」的做法 `../../patterns/overlay-surface/overlay-surface.spec.md:98`「body 撤掉左右 chrome padding(`!px-0`)… item 自帶 `px-loose`」;一段距離只有一個主人(容器 0、工具列 `loose`),不用負邊距把容器的內距吃回來(`../../patterns/header-canonical/header-canonical.spec.md` Rule W4「無 negative margin」)。只管位置、不管框(框照 `bordered`,通常一起傳 `bordered={false}`)。命名過三重測試:① DS 既有詞 `../../patterns/element-anatomy/item-anatomy.spec.md:439`「flush full-width:item 貼父容器邊」;② Bootstrap「Add `.list-group-flush` to remove some borders and rounded corners to render list group items edge-to-edge in a parent container」(<https://getbootstrap.com/docs/5.3/components/list-group/>)、Polaris IndexTable `Cell` 的 `flush`「Whether the cell padding should be removed」(<https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/IndexTable/components/Cell/Cell.tsx>)、Carbon Accordion `isFlush`「Specify whether Accordion text should be flush」(<https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/Accordion/Accordion.tsx>);③ DS 現役元件沒有別的 `flush`(2026-05-01 退役的 `DialogBody flush` = 容器撤自己的內距,同一個「貼邊」意思的容器那一面,已不存在)。**user 確認(2026-11-27,逐字,交接資料夾同檔「2026-11-27 晚」)**:貼邊時格子左右**不內縮**(第一欄的日期離容器邊 4 = 格子自己的內距,見「間距」)——「1. 不要」;工具列改成框外一列 `sm`(高 48 → 一般 28 / 大密度 32,見「工具列」)——「2. 可以」。
 - **最外圈格線交給外框**:每一週最右那格不畫右線、最後一週不畫下線,那一條由外框當(`calendar.tsx` 格子 class 的註解「最後一週不畫下線 —— 根節點外框已經是那一條,兩條疊成 2px 雙線(稽核 D6)」;2026-11-27 起「根節點外框」= 格子區的框)—— 與 DataTable「加框時最後一行底線去掉，避免與外框 double border」同一條(`../DataTable/data-table.spec.md:195`)。
 - **格陣貼齊外框**:格子區左、右、下三邊不留內距,格子直接貼到框線;格內的空隙由格子自己的內距給(見「間距」)。
-- **四周距離:元件不帶外距,由容器給**:同一段距離只由一層給 ——「容器給內距,元件不再加外距去推容器」(`../../tokens/layoutSpace/layoutSpace.spec.md:223`)。左右 = `loose`(同檔 `:144`「任何內容左右 padding 最終 = `loose`」);底:格子區是有完整外框的 bounded region → 容器底 = `loose`。容器認得出這一點,靠格子區的邊緣標記 `data-layout-region="bounded"`(同檔 `:225`「元件根部宣告自己的邊緣」;與 DataTable 外框同一個標記;根節點沒有標記,容器穿過這一層包層看到它 —— `layoutSpace.css`「最多穿過兩層沒有標記的包層」)—— 放進 DialogBody / SheetBody 這類會自己給上下內距的容器、又是最後一塊時,底自動 = `loose`,不是一般元素的 `bottom` 48。範例外層一律 `p-[var(--layout-space-loose)]`(一般密度 16 / 大密度 24);貼邊擺法只給上方。機械:`scripts/calendar-month-invariant.mjs` T1 / T5 / T6 / T7(有框)、NB-*(不加框)、FL-*(貼邊)量像素;`scripts/layout-body-edges-invariant.mjs` 全部 story 驗標記實不實,`--selftest` κ 把月曆範例的外層改成 `data-layout-body="fill"` 的容器,量到底 = `loose`,對照組拿掉格子區的標記 → 底 48、紅「缺標記」。
+- **四周距離:元件不帶外距,由容器給**:同一段距離只由一層給 ——「容器給內距,元件不再加外距去推容器」(`../../tokens/layoutSpace/layoutSpace.spec.md:223`)。左右 = `loose`(同檔 `:144`「任何內容左右 padding 最終 = `loose`」);底:格子區是有完整外框的 bounded region → 容器底 = `loose`。容器認得出這一點,靠格子區的邊緣標記 `data-layout-region="bounded"`(同檔 `:225`「元件根部宣告自己的邊緣」;與 DataTable 外框同一個標記;根節點沒有標記,容器穿過這一層包層看到它 —— `layoutSpace.css`「最多穿過兩層沒有標記的包層」)—— 放進 DialogBody / SheetBody 這類會自己給上下內距的容器、又是最後一塊時,底自動 = `loose`,不是一般元素的 `bottom` 48。範例外層一律 `p-[var(--layout-space-loose)]`(一般密度 16 / 大密度 24);貼邊擺法只給上方 —— 放在頁面標頭(chrome 標頭)底下時上方照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2:第一個東西是工具列的按鈕(element)→ `tight`(不加框時月曆不是 bounded,不套第 1 列 `loose`;2026-11-29 產品 canary 回報後更正,原範例給 `loose`)【AI 推導】。機械:`scripts/calendar-month-invariant.mjs` T1 / T5 / T6 / T7(有框)、NB-*(不加框)、FL-*(貼邊)量像素;`scripts/layout-body-edges-invariant.mjs` 全部 story 驗標記實不實,`--selftest` κ 把月曆範例的外層改成 `data-layout-body="fill"` 的容器,量到底 = `loose`,對照組拿掉格子區的標記 → 底 48、紅「缺標記」。
 - **世界級的三種畫法**(背景;DS 照上面的 DS 規則,M23):
   - 甲 框只圍格子區、工具列在框外(DS 2026-11-27 起屬這一派)—— React Big Calendar 月檢視 `.rbc-month-view { position: relative; border: 1px solid #ddd;`(<https://unpkg.com/react-big-calendar@1.19.4/lib/css/react-big-calendar.css>);MUI X Scheduler 月檢視外層 `borderRadius: theme.shape.borderRadius,` + ``border: `1px solid ${(theme.vars || theme).palette.divider}`,`` + `overflow: 'hidden',`(<https://github.com/mui/mui-x/blob/542cd5511402a67693008684a6d00a22c977a014/packages/x-scheduler/src/month-view/MonthView.tsx#L32-L45>);FullCalendar v6 格子區外框由 `.fc-scrollgrid` 本身(上、左)與區段格(右、下)拼成 —— `.fc-theme-standard .fc-scrollgrid{border:1px solid var(--fc-border-color)}` 再 `.fc .fc-scrollgrid{border-bottom-width:0;border-collapse:separate;border-right-width:0}`,`.fc-theme-standard td,.fc-theme-standard th{border:1px solid var(--fc-border-color)}` 再 `.fc .fc-scrollgrid-section>*{border-left-width:0;border-top-width:0}`;內層格子表把最外圈藏起來 `.fc .fc-scrollgrid table{border-left-style:hidden;border-right-style:hidden;border-top-style:hidden}`、`.fc .fc-scrollgrid-section-body table,.fc .fc-scrollgrid-section-footer table{border-bottom-style:hidden}`(<https://unpkg.com/@fullcalendar/core@6.1.19/index.global.js>)。
   - 乙 框連工具列一起圍(2026-11-26 版 DS 屬這一派,已被取代)—— Syncfusion Schedule 根節點 `.e-schedule { background: #fff; border: 1px solid rgba(0, 0, 0, 0.12); }`(<https://unpkg.com/@syncfusion/ej2-schedule@31.1.17/styles/material.css>);FullCalendar v7 breezy 主題工具列與格子區分段畫框、拼成一圈 `border-radius: 8px` 的框(<https://unpkg.com/fullcalendar@7.1.5/themes/breezy/theme.css>)。
@@ -204,8 +204,8 @@ interface CalendarEvent {
 - **一列 `sm` 控件,在格子區的框外**(2026-11-27 起,見「外殼」;user「2. 可以」確認,原話在「外殼」貼邊擺法那條):與 DataTable 表格上方的工具列同一種 —— `../../tokens/layoutSpace/layoutSpace.spec.md`「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」;高 = `sm` 控件高(一般 28 / 大密度 32),不另加上下內距(工具列 → 格子區的 `tight` 量的是控件到框);不畫底色、不畫底線,坐在容器上;子項間距 `gap-2`。2026-11-27 前是框裡的 `<ChromeHeader>`(固定高 48 / 56 + 底線),框移出工具列後,工具列 → 框的 `tight` 要從控件量,固定高的帶子會多出上下 8【AI 推導】。左右內距預設 0、貼邊擺法 `loose`(見「外殼」)。
 - **排法**:左 =〔‹〕〔今天〕〔›〕+ 期間標題;右 =〔檢視切換(第二段)〕〔+ 新事件〕。標題在左、按鈕靠右(`../../patterns/action-bar/action-bar.spec.md:109`),primary 在業務層最右(同檔 `:121`)。
 - **標題**:`text-body-lg font-medium`(`header-canonical.spec.md:100`);截斷才顯完整文字提示(消費 `<TruncatedText>`);層級由 `titleAs` 指定(預設 `h2`)。月檢視標題 = `Intl` `{ year: 'numeric', month: 'long' }`(zh-TW「2026年7月」)。
-- **‹ › 與「今天」**:月檢視 ±1 個月;「今天」跳到今天所在的月,鍵盤停靠點落在今天。週 / 日 / 議程各自的跳幅與標題格式在第二段定(議程的天數屬「待定」BL-004 Q13)。
-- **「新事件」**:`<Button variant="primary" startIcon={Plus}>`,全域新增入口、恆渲染、`onCreateEvent` 必填、文字由 `createLabel` 換【維持 U1】。
+- **‹ › 與「今天」**:月檢視 ±1 個月;「今天」跳到今天所在的月,鍵盤停靠點落在今天。週 / 日 / 議程各自的跳幅與標題格式見 `./calendar-views.spec.md`「工具列」。
+- **「新事件」**:`<Button variant="primary" startIcon={Plus}>`,全域新增入口、`onCreateEvent` 與 `hideCreate` 二擇一(頁面已有新增入口時明示不畫,見「日期格與事件方塊」)、文字由 `createLabel` 換【維持 U1】。
 - **檢視切換(第二段)**:`SegmentedControl` `sm`,放「新事件」左邊 —— DS 已明列「Filter / toolbar 的分段切換:…日 / 週 / 月」(`../SegmentedControl/segmented-control.spec.md:47`);四種檢視共用同一條工具列、切的是內容不是整塊容器,所以不是 Tabs(同檔 `:57`)。只開一種檢視時不畫(看 `views` 有幾個,不是看回呼有沒有傳)。窄寬時不換成下拉。不內建單字母快捷鍵(會與產品自己的快捷鍵打架;產品要做就用 `onViewChange` / `onReferenceDateChange` 接)。
 
 ## 月檢視
@@ -231,7 +231,7 @@ interface CalendarEvent {
 
 - **格子是非互動容器**:`role="gridcell"`,格內有日期鈕、事件列、「+N」各自的目標(button 語意禁互動後代)【維持 U4】。
 - **日期數字在左上**【C10(改)】:今天的實心底與 1 號的「7月1日」一起在左上。這是 user 的可讀性判斷;研究查不到任何來源寫過「數字置左或置右」的理由,數字在左上的事件月曆有 Mantine(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/schedule/src/components/MonthView/MonthView.module.css>)、Toast UI(<https://unpkg.com/@toast-ui/calendar@2.1.3/dist/toastui-calendar.css>)、Syncfusion(<https://unpkg.com/@syncfusion/ej2-schedule@31.1.17/styles/material.css>)、FullCalendar v7 breezy / forma 主題(<https://unpkg.com/fullcalendar@7.1.5/themes/breezy/index.js>),只當背景。
-- **今天 = 實心底**【C8(定)】:日期框 `bg-info text-on-emphasis`(`--info`,不得改用 `--primary` 家族,`scripts/status-color-invariant.mjs` 守)【維持 U12】;讀屏見「A11y 預設」。事件月曆今天用實心的:MUI X 實心圓角方塊(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/month-view/month-view-row/MonthViewCell.tsx#L53-L109>)、Mantine 實心圓(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/schedule/src/components/MonthView/MonthView.module.css#L76-L131>)、Google Calendar 藍色實心圓(<https://workspaceupdates.googleblog.com/2024/10/new-look-and-feel-and-dark-mode-google-calendar.html>)、Apple 行事曆紅色實心圓(官方截圖是週檢視,<https://support.apple.com/guide/calendar/icl1010/mac>)、Notion 資料庫月曆紅色實心圓(<https://www.notion.com/help/calendars>)。**同一家的日期選擇器與事件月曆今天長得不同是常態**:MUI(<https://github.com/mui/mui-x/blob/master/packages/x-date-pickers/src/PickerDay/PickerDay.tsx#L93-L141>)、Ant Design(<https://github.com/ant-design/ant-design/blob/5d2ba41768697a3bc8912e9ab84590db44dc9b4c/components/calendar/style/index.ts#L133-L218>)、Mantine(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/dates/src/components/Day/Day.module.css#L58-L109>)—— 所以 `../DateGrid/date-grid.spec.md` 的今天短線不動。日後行事曆加「選取日期」時,選取的樣子**不得**與今天的實心底相同(待定 BL-004 Q14b)。
+- **今天 = 實心底**【C8(定)】:日期框 `bg-info text-on-emphasis`(`--info`,不得改用 `--primary` 家族,`scripts/status-color-invariant.mjs` 守)【維持 U12】;讀屏見「A11y 預設」。事件月曆今天用實心的:MUI X 實心圓角方塊(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/month-view/month-view-row/MonthViewCell.tsx#L53-L109>)、Mantine 實心圓(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/schedule/src/components/MonthView/MonthView.module.css#L76-L131>)、Google Calendar 藍色實心圓(<https://workspaceupdates.googleblog.com/2024/10/new-look-and-feel-and-dark-mode-google-calendar.html>)、Apple 行事曆紅色實心圓(官方截圖是週檢視,<https://support.apple.com/guide/calendar/icl1010/mac>)、Notion 資料庫月曆紅色實心圓(<https://www.notion.com/help/calendars>)。**同一家的日期選擇器與事件月曆今天長得不同是常態**:MUI(<https://github.com/mui/mui-x/blob/master/packages/x-date-pickers/src/PickerDay/PickerDay.tsx#L93-L141>)、Ant Design(<https://github.com/ant-design/ant-design/blob/5d2ba41768697a3bc8912e9ab84590db44dc9b4c/components/calendar/style/index.ts#L133-L218>)、Mantine(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/dates/src/components/Day/Day.module.css#L58-L109>)—— 所以 `../DateGrid/date-grid.spec.md` 的今天短線不動。日後行事曆加「選取日期」時,選取的樣子**不得**與今天的實心底相同(拖選中 = DataTable 區間格淡藍,`./calendar-views.spec.md`「選取與拖拉」)。
 - **每月 1 號帶月份**【Q15(定)】:每月 1 號(含前後月溢出的那幾格)顯示 `Intl` `{ month: 'short', day: 'numeric' }`(zh-TW「7月1日」);今天剛好是 1 號時實心底包住整段字。窄到拿掉時間時只顯示「1」【總帳更正 #8】。讀屏名稱不受影響。世界級:Google Calendar「Nov 1」(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&mode=MONTH&dates=20261101%2F20261128&ctz=UTC&hl=en>)、MUI X 1 號顯示「月 日」(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/month-view/month-view-row/MonthViewCell.tsx>)、Notion 資料庫「Feb 1」(<https://www.notion.com/help/calendars>)、Trello「Jun 1」(<https://support.atlassian.com/trello/docs/calendar-view/>)。
 - **非當月格**:只用淡字(日期數字 `fg-muted`),**不加底色** —— 非當月格與當月格可點性相同(一樣手形游標、滑過一樣不變色、點了一樣在那天新增),disabled 字色與 `bg-muted`(「不可操作」的底,`../../tokens/color/color.spec.md`「Static Subtle Background」)留給真的不能操作的東西【維持 U3】。
 - **星期列**:是格陣的第一列(每格 `role="columnheader"`,見「A11y 預設」);文字**置中**【C10(改)】;字樣 `text-foreground text-body font-medium` 維持【P6,總帳更正 #6】;灰底條 `bg-muted` 維持現狀(沒有證據顯示是問題,【總帳更正 #9】)。內距【AI 推導,預覽時回報 user】:每格四邊 = 格子內距 4,內容盒高 = 列高單位 24(`h-tag-md`,字在盒內垂直置中)→ 列高 = 4 + 24 + 4 = 32,與日期列同一個列高單位,不跟字型行高走(「間距」表沒有列到這一格;改前寫死 `px-2 py-1.5`,列高 33)。星期列不跟週列捲、不做 sticky:`--muted` 是半透明,捲過去的內容會從灰底透出來。
@@ -389,17 +389,17 @@ DS 以桌機為主(`../../tokens/typography/typography.spec.md`「DS 主場景�
 
 ## 選取與拖拉【Q14(定)】
 
-第一段不做任何選取或拖拉;第二段做拖選多天新增(細節「待定」BL-004 Q14b);拖曳移動 / 拉長之後再議。第二段實作提醒:單擊空白新增與拖選共存,點擊或拖曳一律看「放開點離按下點的距離」(AGENTS.md 失敗記憶索引)。世界級:Apple 月檢視從開始日拖到結束日建多日事件(<https://support.apple.com/guide/calendar/icl1018/mac>)、React Big Calendar `selectable`(<https://github.com/jquense/react-big-calendar/blob/master/src/Calendar.js>)。
+第一段不做任何選取或拖拉;第二段做拖選多天新增(拖選中的樣子與放開後的回呼見 `./calendar-views.spec.md`「選取與拖拉」,實作排第二批);拖曳移動 / 拉長之後再議。第二段實作提醒:單擊空白新增與拖選共存,點擊或拖曳一律看「放開點離按下點的距離」(AGENTS.md 失敗記憶索引)。世界級:Apple 月檢視從開始日拖到結束日建多日事件(<https://support.apple.com/guide/calendar/icl1018/mac>)、React Big Calendar `selectable`(<https://github.com/jquense/react-big-calendar/blob/master/src/Calendar.js>)。
 
-## 待定(BL-004;第二段開工前定,不在本規格自編)
+## 週 / 日 / 議程(原「待定」BL-004 Q12 / Q13 / Q13b / Q14b,2026-11-28 定案)
 
-- Q12 週 / 日 / 議程的鍵盤、Q13 版面細節、Q14b 拖選新增的細節:題目與狀態只住待辦正本 BL-004(`governance/backlog/items.json`),開工前問 user。已定、不在待定裡的:議程整段沒有事件寫「沒有事件」【Q11(定)】、不做「月格 + 清單」【Q8(定)】、週數第二段點了切週檢視【Q10b(定)】、拖選中的樣子不得與今天的實心底相同【C8(定)】。
+規格住 `./calendar-views.spec.md`;user 原話逐字收在 `./calendar-decision-ledger.spec.md`「2026-11-28 第二段」表(VIEW-KB / AGENDA / WEEK-LOOK / OVERLAP / MORE-BLOCK)。本檔之前已定的照舊:議程整段沒有事件寫「沒有事件」【Q11(定)】、不做「月格 + 清單」【Q8(定)】、週數點了切週檢視【Q10b(定)】、拖選中不得與今天的實心底相同【C8(定)】。
 
 ## 禁止事項
 
 - ❌ 不用 `<DayPicker>` 為底層;不把月格寫成 `<table>`(長條與第二段的時間軸需要 grid 自由佈局)
 - ❌ 不把事件資料存在元件內部 state —— 事件是 consumer 責任;詳情改動經 `onEventChange` 交回
-- ❌ 不自動打開「新事件」表單;不拿回呼有沒有傳決定畫不畫「新事件」(M23(f))
+- ❌ 不自動打開「新事件」表單;不拿回呼有沒有傳決定畫不畫「新事件」(M23(f);不畫只看明示的 `hideCreate`)
 - ❌ 「+N」、事件列(含唯讀)、長條的點擊不得冒泡成「在這天新增」【Q6(定)】
 - ❌ 不手刻浮層標題列 —— 清單與詳情浮層一律消費 `PopoverHeader`(M23;閘 R9)
 - ❌ 今天不得用 `--primary` 家族;今天不得改成數字下方短線【C8(定)】
@@ -423,7 +423,7 @@ DS 以桌機為主(`../../tokens/typography/typography.spec.md`「DS 主場景�
 
 ## 相關
 
-`../DatePicker/date-picker.spec.md`(選日期的 form control)、`../DateGrid/date-grid.spec.md`(DatePicker 內部日曆格)、`../Popover/popover.spec.md`(清單與詳情浮層的外殼、展開型例外、浮層疊浮層)、`../InlineEdit/inline-edit.spec.md`(詳情就地編輯)、`../Tag/tag.spec.md`(事件列尺寸)、`../../patterns/overlay-surface/overlay-surface.spec.md`(浮層標題列 / 內文 / 點外面關閉)、`../../patterns/header-canonical/header-canonical.spec.md`(工具列)、`../../patterns/action-bar/action-bar.spec.md`(工具列分組與排序)、`../../patterns/element-anatomy/element-anatomy.spec.md`(Page-composite 分類)。
+`./calendar-views.spec.md`(週 / 日 / 議程)、`../DatePicker/date-picker.spec.md`(選日期的 form control)、`../DateGrid/date-grid.spec.md`(DatePicker 內部日曆格)、`../Popover/popover.spec.md`(清單與詳情浮層的外殼、展開型例外、浮層疊浮層)、`../InlineEdit/inline-edit.spec.md`(詳情就地編輯)、`../Tag/tag.spec.md`(事件列尺寸)、`../../patterns/overlay-surface/overlay-surface.spec.md`(浮層標題列 / 內文 / 點外面關閉)、`../../patterns/header-canonical/header-canonical.spec.md`(工具列)、`../../patterns/action-bar/action-bar.spec.md`(工具列分組與排序)、`../../patterns/element-anatomy/element-anatomy.spec.md`(Page-composite 分類)。
 
 ## A11y 預設
 
@@ -435,7 +435,7 @@ DS 以桌機為主(`../../tokens/typography/typography.spec.md`「DS 主場景�
 - 事件列 / 長條 `role="button"`,名稱「{標題},{開始時間 或 起訖日期}{,全天}」:有時段(未滿 24 小時)= 開始時間(與畫面上同一個格式,依 `locale` / `eventTimeFormat`),例「設計審查,上午10:00」;長條(全天,或有時段且滿 24 小時)= 起訖日期(`Intl` `{ month: 'long', day: 'numeric' }`,結束日 = 畫出來的最後一天,一天只寫一個日期),例「Alex 休假,7月20日 – 7月22日,全天」「公司創立紀念日,7月3日,全天」;窄寬拿掉畫面上的時間時名稱照舊;字串由 `labels.event(title, when, allDay)` 組(可覆寫);`renderEventTile` 的外層用同一個名稱。唯讀時沒有角色、不命名,標題(與時間)就是文字內容。`readOnlyDates` 時焦點在格子上,讀屏要念到日期、今天、筆數**與每個事件標題**(格子的 `aria-label` 不得蓋掉格內文字)。Outlook 的讀屏也是標題後接時間、日期(<https://support.microsoft.com/en-US/accessibility/outlook/basic-tasks-using-a-screen-reader-with-the-calendar-in-outlook>)。
 - 「+N」原生 `<button>`,名稱「{日期},還有 {N} 個事件」(`labels` 可換);`aria-haspopup="dialog"`、`aria-expanded`。Google Calendar 的「N more」是 `role=button`、名稱「N more events」(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&src=en.usa%23holiday%40group.v.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>),讀屏使用者到 More 按鈕按 Enter / Space 看被藏的事件(<https://support.google.com/calendar/answer/6101541?hl=en>)。
 - 載入中格陣 `aria-busy="true"`,骨架 `aria-hidden`;日期停靠點名稱不念筆數(見「狀態與邊界案例」)。
-- **字串可覆寫**:`labels` 收讀屏字串與檢視名稱(格陣、日期、事件、+N、清單 / 詳情的關閉、週數欄欄頭與週數;第二段加檢視切換與各檢視的 ‹ ›),預設繁中、逐鍵可覆寫,元件裡不寫死 `aria-label`。已有個別參數的字串不收進 `labels`、照用那些參數 —— 第一段月檢視的 ‹ › 用 `prevAriaLabel` / `nextAriaLabel`,另有 `navAriaLabel` / `todayLabel` / `createLabel` / `moreLabel`(決策總帳 2026-11-25 AI 判定「labels 不收已有個別參數的字串」)。
+- **字串可覆寫**:`labels` 收讀屏字串與檢視名稱(格陣、日期、事件、+N、清單 / 詳情的關閉、週數欄欄頭與週數;第二段加檢視切換與各檢視的 ‹ ›),預設繁中、逐鍵可覆寫,元件裡不寫死 `aria-label`。已有個別參數的字串不收進 `labels`、照用那些參數 —— 第一段月檢視的 ‹ › 用 `prevAriaLabel` / `nextAriaLabel`,另有 `navAriaLabel` / `todayLabel` / `createLabel` / `moreLabel`(決策總帳 2026-11-25 AI 判定「labels 不收已有個別參數的字串」)。**也讀 I18nProvider**(2026-11-29,下游回報;照 `../../lib/i18n/README.md`「Fallback chain」):參數 → I18nProvider componentKey `calendar` → DS 預設;`labels` 的字串鍵用同名鍵(`calendar.todayPrefix`…),函式鍵只經參數;五個個別參數的鍵 = `previous` / `next` / `navigation` / `today` / `create`(同 Pagination / Breadcrumb 的鍵名)。預設字不變。
 
 **Keyboard(月檢視)**【維持 U7】([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/grid/grid-pattern.html#L205-L221)):整個月格陣是**一個 Tab 停靠點**(roving tabindex)—— APG 原文:"Since only one element in the entire grid is included in the tab sequence, grouping with a grid can dramatically reduce the number of tab stops on a page."。真焦點是**日期數字 `<button>`**(格裡唯一不需方向鍵的控件):"A cell contains one widget whose operation does not require arrow keys and grid navigation keys set focus on that widget."。`readOnlyDates` 時焦點改放格子本身:"A cell contains text or a single graphic and grid navigation keys set focus on the cell."(跨元件規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「本 DS 的兩個消費者」)。
 

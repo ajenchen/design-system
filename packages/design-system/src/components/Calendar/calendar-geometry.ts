@@ -125,6 +125,32 @@ export function calendarPieceWidth(span: number, endsAtLastColumn: boolean): str
   return `calc(${span} * (100% + 2 * var(--calendar-gap) + var(--calendar-grid-line)) - 2 * var(--calendar-gap) - ${endsAtLastColumn ? '0px' : 'var(--calendar-grid-line)'})`
 }
 
+// ── 週 / 日時間格(calendar-views.spec.md「週 / 日檢視」;數值除另標外都是【AI 推導】)──────────────────────────────
+
+/** 一格 = 半小時(研究 Q6:點空白新增、鍵盤移動的單位;世界級多數是 30 分),格高 = 列高單位 24 → 一小時 48(研究 D22) */
+export const CALENDAR_SLOT_MINUTES = 30
+/** 一天幾格 */
+export const CALENDAR_SLOTS_PER_DAY = (24 * 60) / CALENDAR_SLOT_MINUTES
+/** 每分鐘幾 px(格高 ÷ 一格的分鐘數):事件方塊的上緣與高都用它換算 */
+export const CALENDAR_PX_PER_MINUTE = CALENDAR_ROW_HEIGHT_PX / CALENDAR_SLOT_MINUTES
+/** 最短畫多長(分鐘):零長度的截止時刻也看得到一條(15 分 = 半格) */
+export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES / 2
+/** 方塊四周的縫:左右各 = 格內空隙的一半(並排兩筆之間 = 一個空隙 4)、上下各 = 一條格線(研究第十節實拍探針的值) */
+export const CALENDAR_TIME_INSET_X_PX = CALENDAR_GAP_PX / 2
+export const CALENDAR_TIME_INSET_Y_PX = CALENDAR_GRID_LINE_PX
+/** 全天列最多幾列(含「+N」那一列;研究 Q5 甲,BL-004「全天列塞不下 = 月格 +N 清單」) */
+export const CALENDAR_ALL_DAY_MAX_ROWS = 3
+/** 週 / 日一開始捲到的時刻(研究 D21:有選預設時刻的世界級都選早上;MUI X 7 點) */
+export const CALENDAR_DEFAULT_SCROLL_TIME = '07:00'
+
+/**
+ * 時間格「+N」那一道的寬(calendar-views.spec.md「「+N」長相」【MORE-BLOCK(定)】:寬 = 內容寬):
+ * 字寬 + 左右文字內距 8 + 左右框 1 + 左右縫 2,取整數往上(半個 px 不擠掉字)。字寬由 Calendar 量(canvas measureText,同一個字型)。
+ */
+export function calendarMoreBlockWidth(textWidthPx: number): number {
+  return Math.ceil(textWidthPx + 2 * CALENDAR_TEXT_INSET_PX + 2 * CALENDAR_GRID_LINE_PX + 2 * CALENDAR_TIME_INSET_X_PX)
+}
+
 /** 設在 Calendar 根節點 style 上的元件內變數(名字用主人開頭 `--calendar-`;只有 Calendar 自己讀)。 */
 export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-gap': `${CALENDAR_GAP_PX}px`,
@@ -140,4 +166,8 @@ export const CALENDAR_GEOMETRY_STYLE = {
   // 三項都讀既有的值:空隙與格線是上面兩個變數(CALENDAR_GAP_PX / CALENDAR_GRID_LINE_PX),框寬是 Tag 的 --tag-height-md(日期框的 min-w-tag-md 同一個)。
   // 2026-11-26 前是 calc(2 × 空隙 + 2ch)≈ 25.6:週數貼著欄寬算、左右實際各約 3.6,與日期數字離格線約 7.2 對不上(WEEKNUM-BOX 起因)。
   '--calendar-week-number-w': 'calc(2 * var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line))',
+  // 時間格:事件方塊四周的縫(CALENDAR_TIME_INSET_X_PX / _Y_PX)與現在時間線的粗細(兩條格線寬;calendar-views.spec.md「現在時間線」)
+  '--calendar-time-inset-x': 'calc(var(--calendar-gap) / 2)',
+  '--calendar-time-inset-y': 'var(--calendar-grid-line)',
+  '--calendar-now-line-w': 'calc(2 * var(--calendar-grid-line))',
 } as React.CSSProperties

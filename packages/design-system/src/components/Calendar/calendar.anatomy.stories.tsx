@@ -1,9 +1,9 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale:
-//   SizeMatrix N/A — Calendar 是單一月檢視畫布,沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
+//   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Calendar, type CalendarEvent } from './calendar'
+import { Calendar, type CalendarEvent, type CalendarEventDetail } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -37,7 +37,7 @@ const sampleEvents: CalendarEvent[] = [
 ]
 
 // 日期格二擇一、事件方塊三擇一:可點就接回調(型別層必填;事件方塊是 eventDetail 內建詳情或 onEventClick),不可點就寫 readOnlyDates / readOnlyEvents
-//(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口、恆渲染,onCreateEvent 必填(同段末條,M23(f))。
+//(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口,onCreateEvent 與 hideCreate(頁面已有新增入口)二擇一(同段「新事件」那條,M23(f))。
 // 規格頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
 // class 說明字串拆成片段再接起來:讀者看得到 {color} 佔位,Tailwind 掃描原始碼時也不會撿到一個不合法的任意值 class。
@@ -62,7 +62,7 @@ const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 // ── 1. 元件總覽 ────────────────────────────────────────────────────────────────
 // 部位與參數速查照 calendar.spec.md「月檢視 Anatomy」與「API(第一段)」;浮層兩個部位點了才出現,畫面在「狀態行為」那幾則
 const OVERVIEW_PARTS: [string, string][] = [
-  ['工具列', '在格子區的框外、一列小尺寸控件:左〔‹〕〔今天〕〔›〕+ 月份標題,右〔+ 新事件〕(恆渲染);到格子區隔 tight'],
+  ['工具列', '在格子區的框外、一列小尺寸控件:左〔‹〕〔今天〕〔›〕+ 月份標題,右〔+ 新事件〕(頁面明示新增入口由頁面提供時才不畫);到格子區隔 tight'],
   ['格子區外框', '只圍星期列與週列(同表格的框只圍表格);bordered={false} 拿掉框、格線保留;flush 時格子區貼齊容器左右下'],
   ['星期列', '格陣第一列,文字置中、灰底;窄寬時縮成一個字'],
   ['週數欄', '選用(showWeekNumbers),左側 33 寬,週數放在與日期框同一個 24 框裡'],
@@ -75,8 +75,8 @@ const OVERVIEW_PARTS: [string, string][] = [
 const OVERVIEW_PROPS: [string, string, string][] = [
   ['events', '—', '事件陣列;end 一律不含'],
   ['onDateClick / readOnlyDates', '二擇一', '日期格可點(在這天新增)或唯讀'],
-  ['eventDetail / onEventClick / readOnlyEvents', '三擇一', '內建詳情、產品自己開、或整個月曆的事件唯讀'],
-  ['onCreateEvent', '必填', '右上角「新事件」'],
+  ['eventDetail / onEventClick / readOnlyEvents', '三擇一', '內建詳情、產品自己開、或整個月曆的事件唯讀;再帶 shouldOpenDetail 時內建詳情與 onEventClick 並用(依事件分流)'],
+  ['onCreateEvent / hideCreate', '二擇一', '右上角「新事件」;頁面已有新增入口時明示不畫'],
   ['renderEventTile', '—', '自訂事件方塊,只佔一列'],
   ['loading', 'false', '格內骨架'],
   ['hideWeekends / showWeekNumbers', 'false', '隱藏週末 / 左側週數欄'],
@@ -85,6 +85,9 @@ const OVERVIEW_PROPS: [string, string, string][] = [
   ['eventTimeFormat', '跟語系(zh-TW 12 小時)', '事件開始時間的寫法'],
   ['labels', '繁中', '讀屏字串(CalendarLabels)'],
   ['moreLabel', '+N', '「+N」的計數文字'],
+  // 第二段(2026-11-28,calendar-views.spec.md「API」)
+  ['views / view / defaultView / onViewChange', "['month']", '開哪幾種檢視(月 / 週 / 日 / 議程)、目前是哪一種;兩種以上才畫檢視切換'],
+  ['scrollTime / agendaDayCount', "'07:00' / 7", '週 / 日一開始捲到的時刻 / 議程一次列幾天'],
 ]
 
 export const Overview: Story = {
@@ -126,7 +129,7 @@ export const Overview: Story = {
 export const Inspector: Story = {
   name: '元件檢閱器',
   parameters: {
-    docs: { description: { story: '右側控制面板切換月檢視已實作的參數;還沒實作的週 / 日 / 議程檢視與 size 不開參數(calendar.spec.md「四種檢視」:還沒做的能力不先佔用參數名)。' } },
+    docs: { description: { story: '右側控制面板切換已實作的參數:外殼、週起始日、語系、隱藏週末、週數欄、載入中、唯讀事件,以及開哪幾種檢視(views,勾兩種以上工具列才出現切換)、從哪一種開始、週 / 日一開始捲到的時刻、議程一次列幾天。拖選新增、時區與 size 還沒做,不開參數(calendar-views.spec.md「實作狀態」)。' } },
     layout: 'fullscreen',
   },
   // weekStartsOn 預設不傳 = 從語系推(zh-TW / en-US / ja-JP / en-IL 週日、en-GB 週一;calendar.spec.md「資料語意」週起始日【WS(定)】)。
@@ -142,8 +145,17 @@ export const Inspector: Story = {
     readOnlyEvents: false,
     bordered: true,
     flush: false,
+    // 檢視(calendar-views.spec.md「API」):預設只有月 = 元件不傳 views 時的樣子;勾兩種以上才畫切換鈕
+    views: ['month'],
+    defaultView: 'month',
+    scrollTime: '07:00',
+    agendaDayCount: 7,
   },
   argTypes: {
+    views: { control: 'check', options: ['day', 'week', 'month', 'agenda'] },
+    defaultView: { control: 'select', options: ['month', 'week', 'day', 'agenda'] },
+    scrollTime: { control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
+    agendaDayCount: { control: { type: 'number', min: 1, max: 31, step: 1 } },
     readOnlyEvents: { control: 'boolean' },
     // 外殼(calendar.spec.md「外殼」):bordered = 格子區的框;flush = 貼邊擺法(容器那三邊不給內距、工具列自己帶 loose)
     bordered: { control: 'boolean' },
@@ -162,6 +174,12 @@ export const Inspector: Story = {
   render: (args) => (
     <div className={args.flush ? 'h-screen pt-[var(--layout-space-loose)] bg-surface' : 'h-screen p-[var(--layout-space-loose)] bg-canvas'}>
       <CalendarDemo
+        // defaultView / scrollTime 只在掛載(與切檢視)時用:控制面板換了就重新掛載,畫面才跟著換
+        key={`${args.defaultView}|${args.scrollTime}|${(args.views ?? []).join(',')}`}
+        views={args.views && args.views.length > 0 ? args.views : undefined}
+        defaultView={args.views?.includes(args.defaultView ?? 'month') ? args.defaultView : undefined}
+        scrollTime={args.scrollTime}
+        agendaDayCount={args.agendaDayCount}
         defaultReferenceDate={now}
         today={args.today}
         events={args.events}
@@ -485,8 +503,9 @@ export const DetailOpen: Story = {
 // ── 型別層:事件方塊三擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」;typecheck:stories 量,不是範例、不匯出)──
 // 每一行少了 @ts-expect-error 就是型別層沒擋(三者同時傳 / 唯讀又有詳情 / 詳情缺必填的 onEventChange 都要是型別錯)。
 const noopTypeProbe = () => {}
+const typedDetailProbe: CalendarEventDetail<CalendarEvent> = { onEventChange: noopTypeProbe }
 void [
-  // @ts-expect-error eventDetail 與 onEventClick 不能同時傳(calendar.spec.md「日期格與事件方塊:可點或唯讀」)
+  // @ts-expect-error eventDetail 與 onEventClick 不能同時傳 —— 除非再帶 shouldOpenDetail(依事件分流,見下方 route-ok;calendar.spec.md「日期格與事件方塊:可點或唯讀」)
   <Calendar key="both" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} onEventClick={noopTypeProbe} />,
   // @ts-expect-error readOnlyEvents 與 eventDetail 不能同時傳(calendar.spec.md「日期格與事件方塊:可點或唯讀」)
   <Calendar key="readonly" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents eventDetail={{ onEventChange: noopTypeProbe }} />,
@@ -494,6 +513,20 @@ void [
   <Calendar key="missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ isEditable: () => true }} />,
   // 三擇一的正常寫法要能過
   <Calendar key="ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} />,
+  // 依事件分流(2026-11-29):帶 shouldOpenDetail 時 onEventClick 必填(回 false 的那幾筆交給它;M23(f))
+  // @ts-expect-error 帶 shouldOpenDetail 卻沒傳 onEventClick
+  <Calendar key="route-missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} shouldOpenDetail={() => true} />,
+  // @ts-expect-error 沒有 eventDetail 卻帶 shouldOpenDetail(分流只在有內建詳情時有意義)
+  <Calendar key="route-no-detail" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} shouldOpenDetail={() => true} onEventClick={noopTypeProbe} />,
+  <Calendar key="route-ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} shouldOpenDetail={() => true} onEventClick={noopTypeProbe} />,
+  // 用出口型別先宣告的詳情設定照樣能單獨傳(2026-11-29 規格核對:分流的判斷不放進 CalendarEventDetail,既有寫法不受影響)
+  <Calendar key="typed-detail" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={typedDetailProbe} />,
+  // 「新事件」二擇一(2026-11-29,calendar.spec.md 同段「新事件」那條【維持 U1】):onCreateEvent 或 hideCreate
+  // @ts-expect-error onCreateEvent 與 hideCreate 不能同時傳
+  <Calendar key="create-both" hideCreate onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents />,
+  // @ts-expect-error 兩個都不傳(不畫要明示 hideCreate,不能靠不傳回呼)
+  <Calendar key="create-none" onDateClick={noopTypeProbe} readOnlyEvents />,
+  <Calendar key="create-hidden" hideCreate onDateClick={noopTypeProbe} readOnlyEvents />,
 ]
 
 // ── 5d. 狀態行為:從「+N」清單開詳情(清單留著、詳情開在旁邊)──────────────────────────────────────

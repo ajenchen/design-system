@@ -383,6 +383,170 @@ export function layoutMonth<E extends CalendarLayoutEvent>(options: {
   return { weeks: layouts, maxRows: k }
 }
 
+// ── 週 / 日時間格的一天(calendar-views.spec.md「重疊與「+N」」【OVERLAP(定)、MORE-BLOCK(定)】)────────────────────────
+// 塞法照 FullCalendar `eventMaxStack`(研究 9.3 原始碼逐行):每一天各自算 → 排序 → 依序放進最左邊空著的一道(只相接不算重疊)→
+// 一組(連鎖重疊)要的道數放不下時讓出一道貼最右放「+N」、道號 ≥ 上限的整筆收起 → 收起的依重疊連鎖併組、一組一個「+N」。
+// 上限依欄寬算(不照 FullCalendar 寫死的數字):放得下的道數 = ⌊(欄寬 − 讓出的那一道) ÷ 一道最窄⌋,至少 1。
+// 讓出的那一道寬 = 「+N」的內容寬(由 Calendar 量字寬後以 `moreWidth(N)` 交進來;本檔不量字),同一組裡取最寬那一顆。
+// 只收「有時段、未滿 24 小時」的事件('timed');長條('bar')在全天列。過夜事件分兩天畫,各天只算那一天的部分。
+// 分鐘一律是牆上時間(那一刻的時、分),不是離午夜的實際分鐘數 —— 日光節約那天 03:00 仍畫在 3 點那一格(同格子的刻度)。
+
+/** 一天的分鐘數(牆上時間;刻度 0–24 時) */
+export const CALENDAR_DAY_MINUTES = 24 * 60
+
+/** 時間格裡畫出來的一塊(某一筆事件在這一天的那一段) */
+export interface CalendarTimePiece<E extends CalendarLayoutEvent = CalendarLayoutEvent> {
+  readonly entry: NormalizedCalendarEvent<E>
+  /** 這一天裡的開始 / 結束(牆上分鐘 0–1440;結束至少 = 開始 + 最短畫的長度) */
+  readonly startMinute: number
+  readonly endMinute: number
+  /** 第幾道(0 起,最左 = 0) */
+  readonly lane: number
+  /** 這一組平分成幾道(看得見的道數) */
+  readonly lanes: number
+  /** 這一組讓出給「+N」的寬(px;0 = 全部放得下、沒有讓) */
+  readonly reserve: number
+  readonly segment: CalendarEventSegment
+}
+
+/** 一個「+N」:一組被收起來的事件(只相接的不併) */
+export interface CalendarTimeMore<E extends CalendarLayoutEvent = CalendarLayoutEvent> {
+  /** 被收起的事件,順序同塞法的排序 */
+  readonly entries: readonly NormalizedCalendarEvent<E>[]
+  /** 這一組的時間聯集(牆上分鐘) */
+  readonly startMinute: number
+  readonly endMinute: number
+  /** 這一組所在那一群讓出的寬(px)= 「+N」那一道的寬 */
+  readonly reserve: number
+}
+
+export interface CalendarTimeDayLayout<E extends CalendarLayoutEvent = CalendarLayoutEvent> {
+  readonly pieces: readonly CalendarTimePiece<E>[]
+  readonly more: readonly CalendarTimeMore<E>[]
+}
+
+const wallMinute = (date: Date) => date.getHours() * 60 + date.getMinutes()
+
+/**
+ * 一天一欄的版面。`columnWidth` = 這一欄放事件的寬(px;還沒量到 = `Infinity`,全部並排);`minLaneWidth` = 一道最窄(60,
+ * calendar-geometry.ts `CALENDAR_NARROW_COLUMN_MAX_PX`);`moreWidth(n)` = 寫「+n」的那一道要多寬(px,含左右縫);
+ * `minMinutes` = 最短畫多長(零長度的截止時刻也看得到一條);`rangeFirstDay` / `rangeLastDay` = 這一段看得見的第一天 / 最後一天(延續旗標的界線)。
+ */
+export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
+  day: Date
+  events: readonly NormalizedCalendarEvent<E>[]
+  locale: string
+  columnWidth: number
+  minLaneWidth: number
+  moreWidth: (count: number) => number
+  minMinutes: number
+  rangeFirstDay: Date
+  rangeLastDay: Date
+}): CalendarTimeDayLayout<E> {
+  const dayStart = startOfDay(options.day)
+  const nextDay = addDays(dayStart, 1)
+  const rangeStart = startOfDay(options.rangeFirstDay)
+  const rangeEnd = addDays(startOfDay(options.rangeLastDay), 1)
+  const collator = getTitleCollator(options.locale)
+
+  // 這一天裡的每一段(只收 'timed';零長度的只在開始那天)
+  type Seg = { entry: NormalizedCalendarEvent<E>; start: number; end: number; lane: number; segment: CalendarEventSegment }
+  const segs: Seg[] = []
+  for (const entry of options.events) {
+    if (entry.kind !== 'timed') continue
+    const zero = entry.end.getTime() === entry.start.getTime()
+    const inDay = zero
+      ? !isBefore(entry.start, dayStart) && isBefore(entry.start, nextDay)
+      : isBefore(entry.start, nextDay) && isBefore(dayStart, entry.end)
+    if (!inDay) continue
+    const startsHere = !isBefore(entry.start, dayStart)
+    const endsHere = !isBefore(nextDay, entry.end)
+    const start = startsHere ? wallMinute(entry.start) : 0
+    const rawEnd = endsHere && !zero && entry.end.getTime() !== nextDay.getTime() ? wallMinute(entry.end) : zero ? start : CALENDAR_DAY_MINUTES
+    const end = Math.min(CALENDAR_DAY_MINUTES, Math.max(rawEnd, start + options.minMinutes))
+    segs.push({
+      entry, start, end, lane: 0,
+      segment: {
+        isStart: startsHere,
+        isEnd: endsHere,
+        continuesBefore: isBefore(entry.start, rangeStart),
+        continuesAfter: isBefore(rangeEnd, entry.end),
+        isSegmentRepeat: !startsHere && !isBefore(entry.start, rangeStart),
+      },
+    })
+  }
+  // 排序 = FullCalendar `eventOrder: 'start,-duration,allDay,title'`(同月格「格內排序」:開始早的在前 → 長的在前 → 標題)
+  segs.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start) || collator.compare(a.entry.event.title, b.entry.event.title))
+
+  // 最左邊空著的一道:那一道每一筆都不跟它重疊(只相接不算:a 結束 = b 開始不碰)
+  const overlaps = (a: { start: number; end: number }, b: { start: number; end: number }) => a.start < b.end && b.start < a.end
+  const laneEnds: Seg[][] = []
+  for (const seg of segs) {
+    let lane = 0
+    while (laneEnds[lane]?.some((other) => overlaps(other, seg))) lane++
+    ;(laneEnds[lane] ??= []).push(seg)
+    seg.lane = lane
+  }
+
+  // 連鎖重疊成一組(依開始時間掃:開始早於這一組目前的結束 = 同一組;只相接 = 新的一組)
+  const clusters: Seg[][] = []
+  let clusterEnd = -1
+  for (const seg of segs) {
+    if (clusters.length > 0 && seg.start < clusterEnd) clusters[clusters.length - 1].push(seg)
+    else clusters.push([seg])
+    clusterEnd = Math.max(seg.start < clusterEnd ? clusterEnd : 0, seg.end)
+  }
+
+  /** 被收起的依重疊連鎖併組(只相接不併) */
+  const groupHidden = (hidden: Seg[]) => {
+    const groups: Seg[][] = []
+    let end = -1
+    for (const seg of hidden) {
+      if (groups.length > 0 && seg.start < end) groups[groups.length - 1].push(seg)
+      else groups.push([seg])
+      end = Math.max(groups[groups.length - 1].length > 1 ? end : 0, seg.end)
+    }
+    return groups
+  }
+  const fits = (width: number) => Math.max(1, Math.floor(width / options.minLaneWidth))
+
+  const pieces: CalendarTimePiece<E>[] = []
+  const more: CalendarTimeMore<E>[] = []
+  for (const cluster of clusters) {
+    const need = Math.max(...cluster.map((seg) => seg.lane)) + 1
+    if (!(Number.isFinite(options.columnWidth)) || need <= fits(options.columnWidth)) {
+      for (const seg of cluster) pieces.push({ entry: seg.entry, startMinute: seg.start, endMinute: seg.end, lane: seg.lane, lanes: need, reserve: 0, segment: seg.segment })
+      continue
+    }
+    // 讓出的那一道寬 = 「+N」的內容寬;先用這一組最多可能收起的筆數估,算出上限後再用實際的「+N」重算,上限變大就再收一次(至多三輪,寬只會變窄)
+    let reserve = options.moreWidth(cluster.length - 1)
+    let cap = fits(options.columnWidth - reserve)
+    let groups = groupHidden(cluster.filter((seg) => seg.lane >= cap))
+    for (let round = 0; round < 3; round++) {
+      const actual = Math.max(...groups.map((group) => options.moreWidth(group.length)))
+      const nextCap = fits(options.columnWidth - actual)
+      reserve = actual
+      if (nextCap <= cap) break
+      cap = Math.min(nextCap, need)
+      groups = groupHidden(cluster.filter((seg) => seg.lane >= cap))
+      if (groups.length === 0) { reserve = 0; break }
+    }
+    const lanes = Math.min(cap, need)
+    for (const seg of cluster) {
+      if (seg.lane < cap) pieces.push({ entry: seg.entry, startMinute: seg.start, endMinute: seg.end, lane: seg.lane, lanes, reserve, segment: seg.segment })
+    }
+    for (const group of groups) {
+      more.push({
+        entries: group.map((seg) => seg.entry),
+        startMinute: Math.min(...group.map((seg) => seg.start)),
+        endMinute: Math.max(...group.map((seg) => seg.end)),
+        reserve,
+      })
+    }
+  }
+  return { pieces, more }
+}
+
 // ── 「+N」清單(一天)────────────────────────────────────────────────────────────────────
 
 /**
@@ -487,4 +651,15 @@ export function toggleAllDayPatch(
     },
     remember: null,
   }
+}
+
+// ── 點事件的去向(2026-11-29;calendar.spec.md「日期格與事件方塊:可點或唯讀」)──────────────────────────────
+// 可點的一筆點了開內建詳情,還是交給產品的 `onEventClick`:有 `eventDetail`、而且 `shouldOpenDetail` 沒有把這一筆排除 → 內建詳情;
+// 其餘 → `onEventClick`(型別層保證這時它一定在)。唯讀(`readOnlyEvents` / 單筆 `readOnly`)在呼叫這一支之前就擋掉了(calendar.tsx eventModeOf)。
+// 只看明示的參數:`shouldOpenDetail` 不傳 = 全部開內建詳情(M23(f):不看 `onEventClick` 有沒有傳)。判定表:scripts/test-calendar-layout.mjs R1–R5。
+
+/** 開不開內建詳情:hasDetail = 有沒有傳 `eventDetail`;shouldOpenDetail = 依事件分流的那一支(沒傳 = 全部開) */
+export function calendarEventOpensDetail<E>(event: E, hasDetail: boolean, shouldOpenDetail: ((event: E) => boolean) | undefined): boolean {
+  if (!hasDetail) return false
+  return shouldOpenDetail ? shouldOpenDetail(event) : true
 }
