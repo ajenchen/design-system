@@ -84,9 +84,11 @@ Root 自己成為可收縮的 flex column 之後,這條鏈在任何容器裡都�
 `root` / `tablist` / `tabpanel` 邊界框,Δ=0。
 
 ```
-TabsList ─┬─ TabsTrigger  [startIcon?] [label] [suffix?: badge? + endIcon?]
-          ├─ TabsTrigger  ...
-          └─ TabsTrigger  ...
+TabsList ─┬─ [role=tablist] ─┬─ TabsTrigger  [startIcon?] [label] [suffix?: badge? + endIcon?]
+          │                  ├─ TabsTrigger  ...
+          │                  └─ TabsTrigger  ...
+          ├─ [endContent?]   ← 尾端插槽(tablist 之外;見「尾端插槽」)
+          └─ [⌄?]            ← overflow="menu" 放不下時(tablist 之外)
 TabsContent ← 對應被選中的 trigger
 ```
 
@@ -173,9 +175,47 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 **a11y**:全部 trigger 一直在 DOM 且可見(保留 roving tabindex);鍵盤使用者可用方向鍵導覽全部 tab,或 Tab 到 ⌄ 用 dropdown 快速跳轉,兩路徑並存。
 
+### ⌄ 面板內容(`renderOverflowMenu`,2026-11-29)
+
+⌄ 打開的東西預設是上面那份分頁清單(DS 畫)。產品要換成自己的面板(例:可排序的檢視清單 + 底部「新增檢視」)時傳 `renderOverflowMenu`:點 ⌄ 改開一個 Popover(`PopoverContent width="hug"`、`align="end"`,寬度由面板內容決定,同 DataTable 工具面板的殼;殼的選法、`select` 不自動關面板、面板讀屏名稱 = ⌄ 的讀屏名稱,這幾點是【AI 推導】),內容 = 這個函式的回傳。函式拿到 `{ items, value, select, close }`:`items` 是全部分頁(value / 名稱 / 停用,順序同畫面)、`select(value)` 與直接點分頁同一條(選中一改,「選到就露出來」置中;不關面板)、`close()` 關面板、焦點回 ⌄。面板的讀屏名稱 = ⌄ 的讀屏名稱。不用 DropdownMenu 裝產品內容:選單(`role=menu`)裡只能放選單項,產品面板常有拖曳把手、建立列這類不是選單項的東西。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「⌄ 面板內容可由產品換」);需求出處是下游產品的檢視面板設計(2026-11-28 回報:面板列出全部檢視、可拖曳排序、底部「新增檢視」)。DS 這一版只開接口,不做可排序清單元件。
+
+### 讀屏名稱(`labels`,2026-11-29)
+
+⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,只經 `labels`(預設「頁籤選單(共 N 個)」)。取值順序同 `../../lib/i18n/README.md`「Fallback chain」;ChipGroup 同一份形狀(`../Chip/chip.spec.md`)。閘:`scripts/i18n-labels-override-invariant.mjs`(TB 段)。
+
 ### 跨元件共用
 
 `useScrollEdges`(及 `OverflowScrollArrow` / `OverflowMenuTriggerButton` / `useRevealSelected`)在 `patterns/horizontal-overflow/horizontal-overflow.tsx`(re-export 自 `hooks/use-overflow-items.ts`),`ChipGroup` 的 `layout="scroll" | "menu"` 消費同一組 primitive,確保 Tabs / Chip overflow 行為一致。注意 Tabs / Chip 的 menu 模式都是 show-all navigator(用 `useScrollEdges` 偵測捲動邊界),**不用** `useOverflowIndices`(那是「動態算溢出 index」用,menu 永遠顯示全部所以不需要)。
+
+---
+
+## 尾端插槽(`endContent`,2026-11-29)
+
+**定位**:分頁列尾端、緊接最後一個分頁的位置,給**跟這組分頁本身有關**的動作 —— 典型是「+」新增一個分頁(專案的自建檢視)。內容由產品給,DS 管位置、幾何與溢出狀態;跟分頁無關的動作放 header 的 actions,不放這裡。none / scroll / menu 三種模式都能用。
+
+**幾何 = ⌄**:user 2026-11-29 原話「我的想像是 add 其實是一個緊接在 最後一個 tab item後的動作，這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣，基本上可以想像就像是下拉箭頭在 tabs還沒溢出前就出現的那個位置」,核准「「1 可以、2 乙」」。⌄ 與尾端插槽用同一個外框常數(`tabs-trailing.tsx` `TABS_TRAILING_CONTROL_CLASS`),所以下表每一列兩者相同:
+
+| 項目 | 值 |
+|---|---|
+| 位置 | 捲動區(none 模式 = tablist)之後;放得下時緊接最後一個分頁。放不下時:scroll / menu 模式留在右端、分頁在它左邊捲;none 模式不處理溢出,插槽跟著分頁一起超出外框(要留在右端請用 scroll / menu) |
+| 與捲動區的距離 | `--layout-space-loose`(md 16 / lg 24)。獨立使用時 = 與最後一個分頁的字相距同一個值(同分頁之間的字距);在 ChromeHeader `tabsSlot` 裡 TabsList 自帶右內距(`header-canonical.spec.md` W2),夾在中間,⌄ 也一樣 |
+| 尺寸 | 建議 `Button variant="text" size="sm" iconOnly`(⌄ 那一顆;內容是產品的,DS 不強制) |
+| 最少右留白 | 右邊不另加留白;scroll / menu 放不下、留在右端時右緣 = TabsList 右緣(同 ⌄) |
+| 垂直 | 讓出最底那 1px 分隔線列,與分頁文字同一條中線(同 ⌄) |
+| 分隔線 | 延伸到它底下、右端達邊緣(「TabsList 容器寬度」);有尾端插槽時三種模式的灰線都由 `TabsOverflowBaseline` 畫,TabsList border 只留透明列給選中底線 |
+
+**溢出狀態**:`endContent` 寫成函式時拿到 `{ overflowing }` —— scroll / menu = 捲動區可捲(左右箭頭 / ⌄ 出現的同一個條件),none = 分頁列(含插槽)超出 TabsList 的寬。放不下時要不要收起由產品決定,**DS 不寫死互斥**;DS 範例照下游產品的設計(放得下「+」、放不下只剩 ⌄,⌄ 面板底部另有新增入口)。兩顆同時出現時順序 **[尾端插槽][⌄]**(user 同一則:「add 其實就是跟下拉箭頭類似樣式的操作然後按照規則擺在下拉箭頭左側」)。回傳 null 就整個不畫(外框的左邊留白不會單獨留著)。
+
+**收放不跳動**【AI 推導】:收起時換上的 ⌄ 與它同寬,捲動區可用寬不變,不會在放得下 / 放不下之間來回;內容比 ⌄ 寬的插槽收放會在臨界寬度來回跳,所以建議同一個樣式。none 模式沒有 ⌄ 接手,收放必然來回跳 —— 要收放請用 menu 模式。
+
+**DOM 與鍵盤**:在 `role=tablist` 之外(上方「ARIA required-children 鐵律」);Tab 順序 = 分頁(一個停留點)→ 尾端插槽 → ⌄。
+
+**世界級對照**(新增鈕都緊接分頁、在分頁清單之外或溢出時另放;溢出時「更多」與新增鈕的先後兩家都是新增在後,本 DS 依 user 上句放在 ⌄ 左邊):
+- Ant(rc-tabs):新增鈕緊接最後一個分頁;有溢出時這一顆藏起來(`visibility: hasDropdown ? 'hidden' : null`),改畫在「更多」之後([來源](https://github.com/react-component/tabs/blob/822d74dd7c706777b1dcd47eacdf1f1be555e57e/src/TabNavList/index.tsx#L646-L656)、[來源](https://github.com/react-component/tabs/blob/822d74dd7c706777b1dcd47eacdf1f1be555e57e/src/TabNavList/OperationNode.tsx#L236-L238))
+- Polaris:`canCreateNewView`「Whether to show the add new view Tab.」,新增鈕畫在分頁清單 `<ul>` 之外、緊接它後面([來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L46-L47)、[來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L598-L602))
+- Carbon:「Keep the trigger close enough to the new tab to associate the add action with the new tab item.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
+
+**閘**:`scripts/header-tabs-slot-invariants.mjs` W4(展示「尾端插槽幾何(量測用)」:與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸、overflowing 與實際幾何一致、[插槽][⌄] 順序,一般與大密度)。
 
 ---
 
@@ -272,7 +312,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ### 補充邊界案例
 
-- **Empty(no tabs)**:單 tab 已禁用(見「禁止事項」),0 tab 同理 — consumer 應條件性不渲 `<Tabs>`,不渲空 TabsList。
+- **Empty(no tabs)**:0 個分頁不畫 —— consumer 條件性不渲 `<Tabs>`,不渲空 TabsList;只剩一個分頁的規則見「禁止事項」第一條(固定分頁組至少兩個;有尾端新增入口的至少一個,2026-11-29)。
 - **Empty content panel**:tab 切到沒內容的 view 時,content panel 應渲 `<Empty>` 引導 user(對齊 empty 元件的 page-empty pattern)— 由 consumer 決定,Tabs primitive 不獨立處理。
 - **Disabled tab 鍵盤行為**:Radix Tabs 自動 skip disabled tab(`←/→` 不停留),focus 跳到下一個可用 tab。
 - **極長 label**:trigger `whitespace-nowrap` 不換行、不 truncate(hug content);整列放不下屬 TabsList 溢出問題,走「Overflow 模式」(scroll / menu),非單 trigger 截斷。
@@ -283,7 +323,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ## 禁止事項
 
-- ❌ 一組 Tabs 不得只有一個 trigger——單一 tab 無切換語意，應直接顯示內容
+- ❌ **固定分頁組至少兩個;有尾端新增入口的分頁組至少一個;0 個不畫**(2026-11-29 改寫)——固定的分頁組只剩一個 tab 沒有切換語意,應直接顯示內容;分頁是使用者自己建的、尾端有「+」(`endContent`)時可以只剩一個:「+」還在,看得出這裡能再建(下游產品「至少要有一個檢視,剩最後一個時不能刪」)。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「有尾端插槽時可只剩一個分頁」);Carbon 原文「There are always at least two tabs in non-dismissible tab groups and at least one in dismissible tab groups.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
 - ❌ 不得用 Tabs 做表單單選（選 view ≠ 選 value）——改用 SegmentedControl
 - ❌ 不得用 Tabs 做頁面層級導覽（切路由）——改用 navigation
 - ❌ Trigger `startIcon` 不得超過一個

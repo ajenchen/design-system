@@ -41,6 +41,7 @@ import { ARROW_BUTTON_WIDTH,
   useScrollByPage,
   useRevealSelected,
   buildFadeMask,
+  OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -581,7 +582,7 @@ interface FilmstripProps {
   files: FileInfo[]
   activeIndex: number
   onSelect: (index: number) => void
-  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel'>
+  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight'>
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -613,7 +614,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       )}
     >
       {canScroll && !atStart && (
-        <OverflowScrollArrow direction="left" onClick={() => scrollByPage('left')} />
+        <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
       <div
         ref={scrollRef}
@@ -700,7 +701,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         </div>
       </div>
       {canScroll && !atEnd && (
-        <OverflowScrollArrow direction="right" onClick={() => scrollByPage('right')} />
+        <OverflowScrollArrow direction="right" aria-label={labels.scrollRight} onClick={() => scrollByPage('right')} />
       )}
     </div>
   )
@@ -754,6 +755,10 @@ export interface FileViewerLabels {
   previousFile?: string
   /** Next-file nav button ARIA label */
   nextFile?: string
+  /** 縮圖列左捲動箭頭的讀屏名稱(2026-11-29;預設與 Tabs / ChipGroup 同一句「向左捲動」) */
+  scrollLeft?: string
+  /** 縮圖列右捲動箭頭的讀屏名稱(預設「向右捲動」) */
+  scrollRight?: string
 }
 
 // i18n-allow: DS defaults;consumer override via `labels` prop
@@ -777,6 +782,8 @@ const DEFAULT_LABELS: Required<FileViewerLabels> = {
   filmstripLabel: '檔案佇列',
   previousFile: '上一個檔案',
   nextFile: '下一個檔案',
+  // 縮圖列左右箭頭:預設字住 horizontal-overflow(三個消費者同一句)
+  ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
 }
 
 export interface FileViewerProps

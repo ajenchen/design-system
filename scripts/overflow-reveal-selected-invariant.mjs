@@ -81,6 +81,8 @@ const SOURCES = [
   'packages/design-system/src/hooks/use-overflow-items.ts',
   'packages/design-system/src/components/Chip/chip.tsx',
   'packages/design-system/src/components/Tabs/tabs.tsx',
+  // ⌄ 與尾端插槽(2026-11-29 從 tabs.tsx 拆出):menu 模式的 ⌄ 選單在這一檔
+  'packages/design-system/src/components/Tabs/tabs-trailing.tsx',
   'packages/design-system/src/components/FileViewer/file-viewer.tsx',
   'packages/design-system/src/components/Chip/chip.principles.stories.tsx',
   'packages/design-system/src/components/Tabs/tabs.stories.tsx',

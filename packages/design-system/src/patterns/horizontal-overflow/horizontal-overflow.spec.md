@@ -74,6 +74,8 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
   - 必填 `aria-label`(直接傳給 Button 的 `aria-label`,無 `label` alias;由消費者決定,例如「頁籤選單(共 5 個)」)
   - `forwardRef` + `...props` spread 讓 Radix `DropdownMenuTrigger asChild` 可以接管
 
+- **讀屏名稱換字(2026-11-29)**:`OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS`(左右箭頭預設字的唯一住處)、`HorizontalOverflowLabels`(⌄ `overflowMenu(count)` + `scrollLeft` / `scrollRight`)、`useHorizontalOverflowLabels(componentKey, defaults, overrides)`(字串鍵 = 元件 `labels` → I18nProvider `<componentKey>.<鍵>` → 預設;函式鍵只經 `labels`,`../../lib/i18n/README.md`「Fallback chain」)。三個消費者一律把解析後的字傳進 arrow / trigger 的 `aria-label`:Tabs(componentKey `tabs`)、ChipGroup(`chip`)、FileViewer 縮圖列(只經 `labels.scrollLeft` / `scrollRight`)。
+
 > **元件保證行為:auto-Tooltip**——`OverflowScrollArrow` 與 `OverflowMenuTriggerButton` 都是 `iconOnly` + string `aria-label` + 非 `asChild`,因此都會觸發 Button 內建的 auto-Tooltip wrap(`button.tsx` iconOnly auto-Tooltip wrap)。亦即 hover 時 arrow / trigger 會自動冒出對應 `aria-label` 的 tooltip(「向左捲動」/「向右捲動」/「頁籤選單(共 N 個)」),共享全域 `Tooltip` 的 delay 與 warm-up。`DropdownMenuTrigger asChild` 仍正常運作:Radix 的 `asChild` 由 Trigger 自身消費(套到 `OverflowMenuTriggerButton` 的 forwardRef),不會傳成 Button 的 `asChild` prop,所以 tooltip wrap 與 trigger 接管互不衝突。
 
 ### 選到就露出來(`useRevealSelected`)
@@ -117,7 +119,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 - Tabs 的 separator owner 是 **Tabs 自己**(none 模式 = list 的 border;scroll / menu 模式 = 畫在遮罩外的那一條,list border 只留透明列給選中底線疊合 —— 見下方「典型 scroll 模式組裝」後的遮罩註),Chip 的 boundary owner 是**各 item**;本 module 的 primitive 都不畫分隔線,只負責 overflow orchestration。責任歸屬不同，不能藏進同一個封閉 container prop。確切 utility、DOM 結構與歷史瀏覽器修復由 `tabs.tsx` / `chip.tsx` source comments 與 regression checks 擁有。
 - Tabs 用 `TabsPrimitive.List` 作為 inner list;Chip 用 `ToggleGroupPrimitive.Root`
-- Tabs 用 `DropdownMenuItem + selected`(單選);Chip 單選同 Tabs、多選用 `DropdownMenuCheckboxItem`(`../../components/Chip/chip.spec.md`「menu」段)
+- Tabs 用 `DropdownMenuItem + selected`(單選;產品可經 `renderOverflowMenu` 換成自己的 Popover 面板,`../../components/Tabs/tabs.spec.md`「⌄ 面板內容」);Chip 單選同 Tabs、多選用 `DropdownMenuCheckboxItem`(`../../components/Chip/chip.spec.md`「menu」段)
 - Tabs 有 `gap-[var(--layout-space-loose)]`;Chip 有 `gap-2`
 
 把這些差異塞進一個 container prop 只會讓 API 變成 bag of flags。**讓 consumer 組裝,但強制消費 canonical primitive**,是更乾淨的做法——跟 `item-anatomy` module(`patterns/element-anatomy/item-anatomy.tsx`)提供 `ItemPrefix` / `ItemLabel` / `ItemIcon` 但不做「ItemRow 容器」是同一個設計哲學。

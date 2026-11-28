@@ -1,10 +1,19 @@
+// @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithForm(「新增檢視」對話框照「建立專案」表單)+ packages/design-system/src/components/Popover/popover.anatomy.stories.tsx#Overview(⌄ 面板 = PopoverHeader + Command 清單)
 // @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix owns size showcase;hasInteractiveStates 由 anatomy.stories.tsx StateBehavior owns(展示層 Disabled + AllWithStartIcon story 2026-07-17 Dim 24 retire — 分別與 anatomy StateBehavior disabled 列 / Overview startIcon slot + principles TriggerSlots 全 icon 示範重複)。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { ChevronDown, Archive, Pin, EyeOff } from 'lucide-react'
+import { ChevronDown, Archive, Pin, EyeOff, Plus, List, CalendarDays, SquareKanban, type LucideIcon } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
+import type { TabsOverflowMenuRenderProps } from './tabs-trailing'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/design-system/components/Badge/badge'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
+import { Command, CommandList, CommandGroup, CommandItem, CommandSeparator } from '@/design-system/components/Command/command'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import {
   DropdownMenu,
@@ -255,3 +264,256 @@ export const StateContract: Story = {
 // Disabled story 2026-07-17 Dim 24 retire — 「可用 / 停用 / 可用」的 disabled 態
 // 已由 anatomy StateBehavior 的 disabled 列(selected / hover / disabled 三態並列)完整覆蓋,
 // 單獨一則展示屬重複。hasInteractiveStates trait 由 anatomy StateBehavior owns(見檔首 rationale)。
+
+// ── 專案檢視分頁(2026-11-29,0.1.0-beta.154;tabs.spec.md「尾端插槽」「⌄ 面板內容」)──
+// 情境:專案管理工具的「檢視」分頁(清單 / 行事曆 / 使用者自建的檢視),尾端「+」開「新增檢視」對話框。
+// 尾端的互斥照 workspace 擁有者的設計:放得下時尾端是「+」;放不下時只剩 ⌄,⌄ 打開產品自己的面板(檢視清單 + 底部「新增檢視」)。
+// 互斥不是 DS 寫死的 —— endContent 拿到 { overflowing } 由產品決定;DS 只保證「+」與 ⌄ 同幾何、[+][⌄] 的順序。
+type ProjectViewType = 'list' | 'calendar' | 'board'
+interface ProjectView { id: string; name: string; type: ProjectViewType }
+
+const PROJECT_VIEW_TYPES: Record<ProjectViewType, { label: string; icon: LucideIcon; content: string }> = {
+  list: { label: '清單', icon: List, content: '依截止日排序的任務清單,可批次指派與改狀態' },
+  calendar: { label: '行事曆', icon: CalendarDays, content: '把任務排在截止日那一天,拖曳即可改期' },
+  board: { label: '看板', icon: SquareKanban, content: '依狀態分欄:待處理、進行中、待審核、已完成' },
+}
+
+const PROJECT_VIEWS: ProjectView[] = [
+  { id: 'list', name: '清單', type: 'list' },
+  { id: 'calendar', name: '行事曆', type: 'calendar' },
+  { id: 'due-this-week', name: '本週到期', type: 'list' },
+]
+
+/** 使用者自建了很多檢視之後(溢出狀態那一則用) */
+const PROJECT_VIEWS_MANY: ProjectView[] = [
+  ...PROJECT_VIEWS,
+  { id: 'sprint-board', name: 'Sprint 24 看板', type: 'board' },
+  { id: 'design-review', name: '設計審查', type: 'board' },
+  { id: 'launch-calendar', name: '上線排程', type: 'calendar' },
+  { id: 'blocked', name: '卡關中的任務', type: 'list' },
+  { id: 'my-tasks', name: '指派給我', type: 'list' },
+]
+
+/** 「+」:與 ⌄ 同一個樣式(Button text sm iconOnly),tabs.spec.md「尾端插槽」建議 */
+function AddViewButton({ onClick }: { onClick: () => void }) {
+  return <Button variant="text" size="sm" iconOnly startIcon={Plus} aria-label="新增檢視" onClick={onClick} />
+}
+
+/** 產品自己的 ⌄ 面板:檢視清單(點了切過去)+ 底部「新增檢視」一列(同 SelectMenu creatable 的建立列:Plus + 文字) */
+function ProjectViewsPanel({ items, value, select, close, views, onAdd }: TabsOverflowMenuRenderProps & { views: ProjectView[]; onAdd: () => void }) {
+  return (
+    // 面板寬由內容決定(PopoverContent width="hug");取 Popover 預設寬 18rem
+    <div className="w-72">
+      <PopoverHeader>
+        <PopoverTitle>檢視</PopoverTitle>
+      </PopoverHeader>
+      {/* 同 Popover 設計規格「依類型篩選」:清單外框由 CommandList 帶 data-layout-region="unbounded",主體頂 / 底由容器自判 = 0,只撤左右 */}
+      <PopoverBody className="!px-0">
+        <Command label="專案檢視" gutter="surface">
+          <CommandList>
+            <CommandGroup>
+              {items.map((item) => {
+                const view = views.find((v) => v.id === item.value)
+                return (
+                  <CommandItem
+                    key={item.value}
+                    value={item.value}
+                    startIcon={view ? PROJECT_VIEW_TYPES[view.type].icon : undefined}
+                    selected={item.value === value}
+                    disabled={item.disabled}
+                    onSelect={() => { select(item.value); close() }}
+                  >
+                    {item.label}
+                  </CommandItem>
+                )
+              })}
+            </CommandGroup>
+            <CommandSeparator />
+            <CommandGroup>
+              <CommandItem value="__add-view" startIcon={Plus} onSelect={() => { close(); onAdd() }}>新增檢視</CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverBody>
+    </div>
+  )
+}
+
+/** 「新增檢視」對話框:名稱 + 類型;建立後切到新檢視 */
+// @tabs-content-gap-ok: 2026-11-29 這個 DialogBody 是「新增檢視」對話框的表單,裡面沒有分頁;分頁列在頁面上(不在對話框的 header / body),由尾端「+」開這個對話框
+function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (open: boolean) => void; onCreate: (view: Omit<ProjectView, 'id'>) => void }) {
+  const [type, setType] = React.useState<ProjectViewType>('list')
+  const form = useFormValidation({
+    initialValues: { name: '' },
+    validate: { name: (v) => (String(v).trim() ? undefined : '檢視名稱必填') },
+    onSubmit: (values) => {
+      onCreate({ name: String(values.name).trim(), type })
+      onOpenChange(false)
+    },
+  })
+  // 由「+」或面板底部的「新增檢視」以程式打開(沒有 DialogTrigger):每次打開都是空白表單(同 Dialog 展示「建立專案」的 reset 時機)
+  React.useEffect(() => { if (open) { form.reset(); setType('list') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- 2026-11-29 只在「打開」那一刻清空;form.reset 每次重畫是新函式,放進依賴會每畫一次就清一次
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent height="hug">
+        <DialogHeader>
+          <DialogTitle>新增檢視</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <div className="flex flex-col gap-[var(--layout-space-loose)]">
+            <Field required invalid={!!form.errors.name}>
+              <FieldLabel>檢視名稱</FieldLabel>
+              <Input placeholder="例:本週到期" {...form.getInputProps('name')} />
+              <FieldError>{form.errors.name}</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel>類型</FieldLabel>
+              <SegmentedControl value={type} onValueChange={(v) => v && setType(v as ProjectViewType)}>
+                {(Object.keys(PROJECT_VIEW_TYPES) as ProjectViewType[]).map((t) => (
+                  <SegmentedControlItem key={t} value={t} startIcon={PROJECT_VIEW_TYPES[t].icon}>{PROJECT_VIEW_TYPES[t].label}</SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </Field>
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </DialogClose>
+          <Button variant="primary" onClick={() => void form.handleSubmit()}>建立</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** 專案檢視分頁:放得下 → 尾端「+」;放不下 → 只剩 ⌄,⌄ 打開產品自己的面板(面板底部也能新增) */
+function ProjectViewTabs({ initialViews, frameClassName }: { initialViews: ProjectView[]; frameClassName: string }) {
+  const [views, setViews] = React.useState(initialViews)
+  const [value, setValue] = React.useState(initialViews[0].id)
+  const [adding, setAdding] = React.useState(false)
+  const create = (view: Omit<ProjectView, 'id'>) => {
+    const id = `view-${views.length + 1}`
+    setViews((prev) => [...prev, { ...view, id }])
+    setValue(id)
+  }
+  return (
+    <div className={cn('border border-divider rounded-md p-[var(--layout-space-loose)]', frameClassName)}>
+      <Tabs value={value} onValueChange={setValue}>
+        <TabsList
+          overflow="menu"
+          aria-label="專案檢視"
+          endContent={({ overflowing }) => (overflowing ? null : <AddViewButton onClick={() => setAdding(true)} />)}
+          renderOverflowMenu={(menu) => <ProjectViewsPanel {...menu} views={views} onAdd={() => setAdding(true)} />}
+        >
+          {views.map((v) => (
+            <TabsTrigger key={v.id} value={v.id} startIcon={PROJECT_VIEW_TYPES[v.type].icon}>{v.name}</TabsTrigger>
+          ))}
+        </TabsList>
+        {views.map((v) => (
+          <TabsContent key={v.id} value={v.id} className="text-body text-fg-secondary">
+            {v.name}:{PROJECT_VIEW_TYPES[v.type].content}
+          </TabsContent>
+        ))}
+      </Tabs>
+      <AddViewDialog open={adding} onOpenChange={setAdding} onCreate={create} />
+    </div>
+  )
+}
+
+export const ProjectViews: Story = {
+  name: '專案檢視分頁',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(檢視清單 + 底部「新增檢視」),不是 DS 預設的分頁清單。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。',
+      },
+    },
+  },
+  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS} frameClassName="w-[560px]" />,
+}
+
+export const ProjectViewsSingle: Story = {
+  name: '專案檢視分頁 — 只剩一個檢視',
+  parameters: {
+    docs: {
+      description: {
+        story: '有尾端新增入口的分頁組可以只剩一個分頁(使用者自建的檢視全部刪掉時):「+」仍在,使用者知道怎麼再建一個。固定的分頁組仍至少要兩個(tabs.spec.md「禁止事項」)。',
+      },
+    },
+  },
+  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS.slice(0, 1)} frameClassName="w-[560px]" />,
+}
+
+export const ProjectViewsOverflow: Story = {
+  name: '專案檢視分頁 — 溢出狀態',
+  tags: ['test-only'],
+  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS_MANY} frameClassName="w-[420px]" />,
+}
+
+export const ProjectViewsPanelOpen: Story = {
+  name: '專案檢視分頁 — ⌄ 面板開啟',
+  tags: ['test-only'],
+  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS_MANY} frameClassName="w-[420px]" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: /頁籤選單/ }))
+    const body = within(canvasElement.ownerDocument.body)
+    const panel = await body.findByRole('dialog', { name: /頁籤選單/ })
+    // 面板有淡入動畫(overlayMotion),起點透明度 0 —— 等它播完再判可見
+    await waitFor(() => expect(panel).toBeVisible())
+    await waitFor(() => expect(within(panel).getByText('新增檢視')).toBeVisible())
+  },
+}
+
+// ── 尾端插槽幾何(量測用)──
+// scripts/header-tabs-slot-invariants.mjs W4 量這一則:每一格 [data-geometry-case] 一組分頁,「+」一律畫出來並在 data-reported-overflowing
+// 寫下 DS 給的 overflowing(閘拿它跟實際幾何比);「workspace 互斥」那一格照 ProjectViews 的寫法(放不下就不畫「+」)。
+// 一般密度與大密度各一份(大密度用 data-density="lg" 包住)。分頁字數取長一點、外框取窄一點:CI 沒有中文字型時字變窄,仍要溢出。
+const GEOMETRY_TABS = ['清單檢視', '行事曆檢視', '本週到期的任務', 'Sprint 24 看板', '設計審查排程', '上線前檢查清單', '卡關中的任務', '指派給我的任務']
+
+type GeometryCase = { id: string; overflow: 'none' | 'scroll' | 'menu'; tabs: number; width: string; exclusive?: boolean }
+const GEOMETRY_CASES: GeometryCase[] = [
+  { id: 'menu-fit', overflow: 'menu', tabs: 3, width: 'w-[640px]' },
+  { id: 'menu-exclusive-overflow', overflow: 'menu', tabs: 8, width: 'w-[280px]', exclusive: true },
+  { id: 'menu-both', overflow: 'menu', tabs: 8, width: 'w-[280px]' },
+  { id: 'menu-single', overflow: 'menu', tabs: 1, width: 'w-[640px]' },
+  { id: 'scroll-overflow', overflow: 'scroll', tabs: 8, width: 'w-[280px]' },
+  { id: 'none-fit', overflow: 'none', tabs: 3, width: 'w-[640px]' },
+]
+
+function GeometryRow({ c, density }: { c: GeometryCase; density: 'md' | 'lg' }) {
+  const tabs = GEOMETRY_TABS.slice(0, c.tabs)
+  return (
+    <section data-geometry-case={`${c.id}-${density}`} className={c.width}>
+      <Tabs defaultValue="t0">
+        <TabsList
+          overflow={c.overflow}
+          endContent={({ overflowing }) =>
+            c.exclusive && overflowing ? null : (
+              <Button variant="text" size="sm" iconOnly startIcon={Plus} aria-label="新增檢視" data-reported-overflowing={String(overflowing)} />
+            )}
+        >
+          {tabs.map((label, i) => <TabsTrigger key={label} value={`t${i}`}>{label}</TabsTrigger>)}
+        </TabsList>
+        {tabs.map((label, i) => <TabsContent key={label} value={`t${i}`} className="text-body text-fg-secondary">{label}</TabsContent>)}
+      </Tabs>
+    </section>
+  )
+}
+
+export const TrailingSlotGeometry: Story = {
+  name: '尾端插槽幾何(量測用)',
+  tags: ['test-only'],
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      {(['md', 'lg'] as const).map((density) => (
+        <div key={density} data-density={density} className="flex flex-col gap-[var(--layout-space-loose)]">
+          {GEOMETRY_CASES.map((c) => <GeometryRow key={c.id} c={c} density={density} />)}
+        </div>
+      ))}
+    </div>
+  ),
+}

@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-11-28T08:18:45.907Z",
-    "stories": 1154,
+    "stories": 1159,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -907,7 +907,12 @@
       "design-system-components-tabs-展示--default",
       "design-system-components-tabs-展示--overflow-menu",
       "design-system-components-tabs-展示--overflow-scroll",
+      "design-system-components-tabs-展示--project-views",
+      "design-system-components-tabs-展示--project-views-overflow",
+      "design-system-components-tabs-展示--project-views-panel-open",
+      "design-system-components-tabs-展示--project-views-single",
       "design-system-components-tabs-展示--state-contract",
+      "design-system-components-tabs-展示--trailing-slot-geometry",
       "design-system-components-tabs-展示--with-suffix",
       "design-system-components-tabs-設計原則--size-selection",
       "design-system-components-tabs-設計原則--trigger-slots",
@@ -1159,7 +1164,7 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "b22834477a31d7990392eb28eb26b1b10977b27654bcbf0cdd4152d812d5c19a",
+    "storyIdsSha256": "e718c01a3c74b07877f46e6ff9d47f6cd4bb3cb9ce8a2f9ee71138a19083a9a9",
     "fingerprints": 772,
     "linuxOnly": {
       "design-system-components-combobox-設計規格--inspector|color-contrast": "藍圖區塊的 9px text-fg-muted 小標(anatomy-utils.tsx:174):macOS 等寬字溢出區塊、axe 歸 incomplete 不計,Linux 放得下才計入 —— 只有 Linux(CI)量得到;值 = 2f367ee3(A76)寫入的 CI 實測;main 的 a11y drift 排程 2026-11-19(run 44499310317)在 Linux 量到同值 23 / 41。--color-fg-muted 已定案例外(color.spec.md「已定案(禁再問)」)",

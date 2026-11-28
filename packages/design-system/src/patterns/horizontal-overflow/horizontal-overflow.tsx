@@ -7,6 +7,7 @@ import * as React from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   useScrollEdges,
   useOverflowIndices,
@@ -301,14 +302,56 @@ export function useRevealSelected<T extends HTMLElement>(
   }, [scrollRef, itemSelector, attrName, attrValue, reserveArrowWidth])
 }
 
+// ── 讀屏名稱(換字;2026-11-29,0.1.0-beta.154 BL-012 片)────────────────────────────
+//
+// 三個消費者(Tabs / ChipGroup / FileViewer 縮圖列)的工具鈕讀屏名稱原本寫死中文。換字的取值順序照
+// `lib/i18n/README.md`「Fallback chain」:元件的 `labels` prop → I18nProvider 的 `<componentKey>.<鍵>` → 下方 DS 預設(= 原本的字,一字不改)。
+// 帶數字的 ⌄ 那一句是函式,I18nProvider 只收字串 → 只經 `labels` prop(同 DataTable `columnMenu`、Pagination `labels.range`)。
+
+/** 左右捲動箭頭的 DS 預設讀屏名稱(唯一住處;OverflowScrollArrow 的預設與各消費者的 labels 預設都讀這裡) */
+export const OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS = {
+  scrollLeft: '向左捲動', // i18n-allow: DS 預設(中文);消費者經 labels / I18nProvider 換
+  scrollRight: '向右捲動', // i18n-allow: DS 預設
+} as const
+
+/** 水平溢出那一排工具鈕的讀屏名稱(Tabs `TabsListLabels` / ChipGroup `ChipGroupLabels` 都是這一份) */
+export interface HorizontalOverflowLabels {
+  /** ⌄ 的讀屏名稱(帶項目數;函式 → 只經 labels prop) */
+  overflowMenu: (count: number) => string
+  /** 左捲動箭頭 */
+  scrollLeft: string
+  /** 右捲動箭頭 */
+  scrollRight: string
+}
+
+/**
+ * 解析讀屏名稱(每個鍵各自取):字串鍵 = `overrides` → I18nProvider `<componentKey>.<鍵>` → `defaults`;函式鍵 = `overrides` → `defaults`。
+ * `defaults` 請傳 module 層常數(memo 依它)。
+ */
+export function useHorizontalOverflowLabels(
+  componentKey: string,
+  defaults: HorizontalOverflowLabels,
+  overrides: Partial<HorizontalOverflowLabels> | undefined,
+): HorizontalOverflowLabels {
+  const { t } = useI18n()
+  const overflowMenu = overrides?.overflowMenu
+  const scrollLeft = overrides?.scrollLeft
+  const scrollRight = overrides?.scrollRight
+  return React.useMemo(() => ({
+    overflowMenu: overflowMenu ?? defaults.overflowMenu,
+    scrollLeft: scrollLeft ?? t(componentKey, 'scrollLeft', defaults.scrollLeft),
+    scrollRight: scrollRight ?? t(componentKey, 'scrollRight', defaults.scrollRight),
+  }), [componentKey, defaults, overflowMenu, scrollLeft, scrollRight, t])
+}
+
 // ── Primitives ────────────────────────────────────────────────────────────
 
 export interface OverflowScrollArrowProps {
   direction: 'left' | 'right'
   onClick: () => void
   /**
-   * 覆寫 aria-label(預設為「向左捲動」/「向右捲動」)。
-   * 一般情況不需要傳——預設繁中 label 對所有水平捲動情境都成立。
+   * 覆寫 aria-label(預設為「向左捲動」/「向右捲動」= `OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS`)。
+   * DS 消費者(Tabs / ChipGroup / FileViewer)一律傳解析後的 labels(見上方「讀屏名稱」),產品經各元件的 `labels` / I18nProvider 換字。
    */
   'aria-label'?: string
 }
@@ -328,7 +371,7 @@ export const OverflowScrollArrow: React.FC<OverflowScrollArrowProps> = ({
   onClick,
   'aria-label': ariaLabel,
 }) => {
-  const defaultLabel = direction === 'left' ? '向左捲動' : '向右捲動' // i18n-allow: DS default; consumer override via aria-label prop
+  const defaultLabel = direction === 'left' ? OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS.scrollLeft : OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS.scrollRight
   const buttonRef = React.useRef<HTMLButtonElement>(null)
   // ── 焦點接力(2026-09-29,待辦總帳 OE26)──
   // 箭頭是條件渲染(spec「典型 scroll 模式組裝」:`!atEnd && canScroll`),鍵盤使用者按到底的那一下,焦點正停在它上面,

@@ -1766,7 +1766,12 @@
           "design-system-components-tabs-展示--with-suffix",
           "design-system-components-tabs-展示--overflow-scroll",
           "design-system-components-tabs-展示--overflow-menu",
-          "design-system-components-tabs-展示--state-contract"
+          "design-system-components-tabs-展示--state-contract",
+          "design-system-components-tabs-展示--project-views",
+          "design-system-components-tabs-展示--project-views-single",
+          "design-system-components-tabs-展示--project-views-overflow",
+          "design-system-components-tabs-展示--project-views-panel-open",
+          "design-system-components-tabs-展示--trailing-slot-geometry"
         ],
         "設計規格": [
           "design-system-components-tabs-設計規格--overview",
@@ -1784,7 +1789,9 @@
           "design-system-components-tabs-設計原則--trigger-slots"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-tabs-展示--project-views-panel-open"
+      ],
       "exception": null
     },
     "tag": {
