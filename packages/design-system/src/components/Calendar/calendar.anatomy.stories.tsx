@@ -514,17 +514,17 @@ void [
   // 三擇一的正常寫法要能過
   <Calendar key="ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} />,
   // 依事件分流(2026-11-29):帶 shouldOpenDetail 時 onEventClick 必填(回 false 的那幾筆交給它;M23(f))
-  // @ts-expect-error 帶 shouldOpenDetail 卻沒傳 onEventClick
+  // @ts-expect-error 帶 shouldOpenDetail 卻沒傳 onEventClick(2026-11-29 新增;M23(f))
   <Calendar key="route-missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} shouldOpenDetail={() => true} />,
-  // @ts-expect-error 沒有 eventDetail 卻帶 shouldOpenDetail(分流只在有內建詳情時有意義)
+  // @ts-expect-error 沒有 eventDetail 卻帶 shouldOpenDetail(分流只在有內建詳情時有意義;2026-11-29 新增,M23(f))
   <Calendar key="route-no-detail" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} shouldOpenDetail={() => true} onEventClick={noopTypeProbe} />,
   <Calendar key="route-ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} shouldOpenDetail={() => true} onEventClick={noopTypeProbe} />,
   // 用出口型別先宣告的詳情設定照樣能單獨傳(2026-11-29 規格核對:分流的判斷不放進 CalendarEventDetail,既有寫法不受影響)
   <Calendar key="typed-detail" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={typedDetailProbe} />,
   // 「新事件」二擇一(2026-11-29,calendar.spec.md 同段「新事件」那條【維持 U1】):onCreateEvent 或 hideCreate
-  // @ts-expect-error onCreateEvent 與 hideCreate 不能同時傳
+  // @ts-expect-error onCreateEvent 與 hideCreate 不能同時傳(2026-11-29 新增;calendar.spec.md「新事件」U1)
   <Calendar key="create-both" hideCreate onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents />,
-  // @ts-expect-error 兩個都不傳(不畫要明示 hideCreate,不能靠不傳回呼)
+  // @ts-expect-error 兩個都不傳(不畫要明示 hideCreate,不能靠不傳回呼;2026-11-29 新增,calendar.spec.md「新事件」U1)
   <Calendar key="create-none" onDateClick={noopTypeProbe} readOnlyEvents />,
   <Calendar key="create-hidden" hideCreate onDateClick={noopTypeProbe} readOnlyEvents />,
 ]

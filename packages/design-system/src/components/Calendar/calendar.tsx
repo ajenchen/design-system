@@ -2266,7 +2266,7 @@ function TimeGridView({
     const viewport = scrollRef.current?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]')
     if (viewport) viewport.scrollTop = scrollSlot * CALENDAR_ROW_HEIGHT_PX
     // 只在切檢視時捲;換週 / 換天保留位置(使用者正在看的時段)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看 view(2026-11-29 新增;calendar-views.spec.md「週 / 日檢視」一開始捲到 scrollTime)
   }, [view])
 
   // ── 鍵盤停靠點(roving tabindex;calendar-views.spec.md「鍵盤」【VIEW-KB(定)】)──
