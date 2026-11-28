@@ -1,6 +1,6 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale:
-//   SizeMatrix N/A — Calendar 是單一月檢視畫布,沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
+//   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Calendar, type CalendarEvent } from './calendar'
@@ -85,6 +85,9 @@ const OVERVIEW_PROPS: [string, string, string][] = [
   ['eventTimeFormat', '跟語系(zh-TW 12 小時)', '事件開始時間的寫法'],
   ['labels', '繁中', '讀屏字串(CalendarLabels)'],
   ['moreLabel', '+N', '「+N」的計數文字'],
+  // 第二段(2026-11-28,calendar-views.spec.md「API」)
+  ['views / view / defaultView / onViewChange', "['month']", '開哪幾種檢視(月 / 週 / 日 / 議程)、目前是哪一種;兩種以上才畫檢視切換'],
+  ['scrollTime / agendaDayCount', "'07:00' / 7", '週 / 日一開始捲到的時刻 / 議程一次列幾天'],
 ]
 
 export const Overview: Story = {
@@ -126,7 +129,7 @@ export const Overview: Story = {
 export const Inspector: Story = {
   name: '元件檢閱器',
   parameters: {
-    docs: { description: { story: '右側控制面板切換月檢視已實作的參數;還沒實作的週 / 日 / 議程檢視與 size 不開參數(calendar.spec.md「四種檢視」:還沒做的能力不先佔用參數名)。' } },
+    docs: { description: { story: '右側控制面板切換已實作的參數:外殼、週起始日、語系、隱藏週末、週數欄、載入中、唯讀事件,以及開哪幾種檢視(views,勾兩種以上工具列才出現切換)、從哪一種開始、週 / 日一開始捲到的時刻、議程一次列幾天。拖選新增、時區與 size 還沒做,不開參數(calendar-views.spec.md「實作狀態」)。' } },
     layout: 'fullscreen',
   },
   // weekStartsOn 預設不傳 = 從語系推(zh-TW / en-US / ja-JP / en-IL 週日、en-GB 週一;calendar.spec.md「資料語意」週起始日【WS(定)】)。
@@ -142,8 +145,17 @@ export const Inspector: Story = {
     readOnlyEvents: false,
     bordered: true,
     flush: false,
+    // 檢視(calendar-views.spec.md「API」):預設只有月 = 元件不傳 views 時的樣子;勾兩種以上才畫切換鈕
+    views: ['month'],
+    defaultView: 'month',
+    scrollTime: '07:00',
+    agendaDayCount: 7,
   },
   argTypes: {
+    views: { control: 'check', options: ['day', 'week', 'month', 'agenda'] },
+    defaultView: { control: 'select', options: ['month', 'week', 'day', 'agenda'] },
+    scrollTime: { control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
+    agendaDayCount: { control: { type: 'number', min: 1, max: 31, step: 1 } },
     readOnlyEvents: { control: 'boolean' },
     // 外殼(calendar.spec.md「外殼」):bordered = 格子區的框;flush = 貼邊擺法(容器那三邊不給內距、工具列自己帶 loose)
     bordered: { control: 'boolean' },
@@ -162,6 +174,12 @@ export const Inspector: Story = {
   render: (args) => (
     <div className={args.flush ? 'h-screen pt-[var(--layout-space-loose)] bg-surface' : 'h-screen p-[var(--layout-space-loose)] bg-canvas'}>
       <CalendarDemo
+        // defaultView / scrollTime 只在掛載(與切檢視)時用:控制面板換了就重新掛載,畫面才跟著換
+        key={`${args.defaultView}|${args.scrollTime}|${(args.views ?? []).join(',')}`}
+        views={args.views && args.views.length > 0 ? args.views : undefined}
+        defaultView={args.views?.includes(args.defaultView ?? 'month') ? args.defaultView : undefined}
+        scrollTime={args.scrollTime}
+        agendaDayCount={args.agendaDayCount}
         defaultReferenceDate={now}
         today={args.today}
         events={args.events}

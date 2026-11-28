@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-28T14:10:13.625Z"
+    "generatedAt": "2026-11-28T16:51:18.777Z"
   },
   "components": {
     "accordion": {
@@ -358,7 +358,7 @@
         "設計原則": [
           "design-system-components-calendar-設計原則--usage-guidance",
           "design-system-components-calendar-設計原則--color-semantic",
-          "design-system-components-calendar-設計原則--month-view-only-rule",
+          "design-system-components-calendar-設計原則--view-switch-rule",
           "design-system-components-calendar-設計原則--detail-reading-first-rule",
           "design-system-components-calendar-設計原則--detail-beside-list-rule",
           "design-system-components-calendar-設計原則--full-edit-in-dialog-rule",

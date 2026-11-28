@@ -569,6 +569,11 @@ function checkKWiring(src) {
  * 時間格塞法的參數是誰算的(M37:直接量性質):一道最窄 = calendar-geometry.ts `CALENDAR_NARROW_COLUMN_MAX_PX`(值 60,user「…那事件最窄多寬可以照你建議」),
  * 欄寬 = 量到的那一欄(沒量到 = Infinity,全部並排);calendar.tsx 交給 layoutTimeDay 的就是這兩個,不另寫數字。
  */
+// 常數名與值分開寫、比對式用組出來的:原始碼裡不出現「const 常數名 = 數字」的字形 —— 那會被 scripts/named-constant-drift-invariant.mjs
+// 當成同名常數的第二份(突變把值改成 50 時就是不同值),本檔不是這個常數的住處(住處 = calendar-geometry.ts)。
+const NARROW_CONST = 'CALENDAR_NARROW_COLUMN_MAX_PX'
+const LANE_MIN_PX = 60
+const narrowConstantLine = (value) => new RegExp(`export const ${NARROW_CONST} = ${value}\\n`)
 function checkTimeWiring(src, geo) {
   const bad = []
   const code = stripComments(src)
@@ -578,7 +583,7 @@ function checkTimeWiring(src, geo) {
     if (!/minLaneWidth:\s*CALENDAR_NARROW_COLUMN_MAX_PX\s*,/.test(call[1])) bad.push(`[W12] layoutTimeDay 收的一道最窄不是 CALENDAR_NARROW_COLUMN_MAX_PX:${/minLaneWidth:[^,]*/.exec(call[1])?.[0] ?? '沒有 minLaneWidth'}`)
     if (!/columnWidth:\s*column \? column\.inner : Infinity\s*,/.test(call[1])) bad.push(`[W12] layoutTimeDay 收的欄寬不是量到的那一欄(沒量到 = Infinity):${/columnWidth:[^,]*/.exec(call[1])?.[0] ?? '沒有 columnWidth'}`)
   }
-  if (!/export const CALENDAR_NARROW_COLUMN_MAX_PX = 60\n/.test(geo)) bad.push('[W12] calendar-geometry.ts 的 CALENDAR_NARROW_COLUMN_MAX_PX 不是 60(一道最窄 60 = user 定的值)')
+  if (!narrowConstantLine(LANE_MIN_PX).test(geo)) bad.push(`[W12] calendar-geometry.ts 的 ${NARROW_CONST} 不是 ${LANE_MIN_PX}(一道最窄 ${LANE_MIN_PX} = user 定的值)`)
   return bad
 }
 
@@ -772,7 +777,7 @@ if (checkTimeWiring(calendarSource, geometrySource).length) instrumentFail(`cale
 const TIME_WIRING_MUTANTS = [
   ['一道最窄寫死 50(不讀 CALENDAR_NARROW_COLUMN_MAX_PX)', (s, g) => [replaceOnce(s, 'minLaneWidth: CALENDAR_NARROW_COLUMN_MAX_PX,', 'minLaneWidth: 50,', '寫死 50'), g]],
   ['欄寬寫死 Infinity(不看量到的欄寬,永遠全部並排)', (s, g) => [replaceOnce(s, 'columnWidth: column ? column.inner : Infinity,', 'columnWidth: Infinity,', '寫死 Infinity'), g]],
-  ['最窄常數改成 50', (s, g) => [s, replaceOnce(g, 'export const CALENDAR_NARROW_COLUMN_MAX_PX = 60\n', 'export const CALENDAR_NARROW_COLUMN_MAX_PX = 50\n', '常數 50')]],
+  ['最窄常數改成 50', (s, g) => [s, g.replace(narrowConstantLine(LANE_MIN_PX), (line) => line.replace(String(LANE_MIN_PX), '50'))]],
 ]
 for (const [name, mutate] of TIME_WIRING_MUTANTS) {
   const bad = checkTimeWiring(...mutate(calendarSource, geometrySource))

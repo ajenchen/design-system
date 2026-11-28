@@ -374,7 +374,10 @@ const DEFAULT_LABELS: CalendarLabels = {
 
 /** 四種檢視(calendar.spec.md「四種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md) */
 export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
-/** `views` 沒傳 = 只有月檢視(第一段的月曆不傳就沒有切換鈕,畫面不變;calendar-views.spec.md「API」【AI 推導】) */
+/**
+ * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:週 / 日 / 議程要不要開看產品的資料(只有全天事件的行事曆開週 / 日
+ * 只會是空時間格),DS 不替產品開;留下的是「主區的主角」月檢視(calendar.spec.md「何時用」放在哪裡)。
+ */
 const DEFAULT_VIEWS: readonly CalendarView[] = ['month']
 
 interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
@@ -499,8 +502,8 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   // ── 第二段:週 / 日 / 議程(calendar-views.spec.md「API」;命名三重測試在同一節)──
   /**
-   * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']` —— 只開一種時不畫切換鈕(看 `views` 有幾種,不看回呼有沒有傳),
-   * 第一段的月曆不傳就跟原本一樣【AI 推導】。
+   * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']`(週 / 日 / 議程看產品的資料決定開不開,理由見 DEFAULT_VIEWS)——
+   * 只開一種時不畫切換鈕(看 `views` 有幾種,不看回呼有沒有傳)【AI 推導】。
    */
   views?: readonly CalendarView[]
   /** 目前的檢視(受控);`defaultView` 預設 = `views[0]`。不在 `views` 裡 → 開發期警告、畫 `views[0]`。 */

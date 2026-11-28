@@ -24,7 +24,7 @@
 ```
 
 - 型別 `CalendarView = 'month' | 'week' | 'day' | 'agenda'` 從根出口匯出。`view` 不在 `views` 裡 → 開發期警告、畫 `views[0]`。
-- **`views` 預設 `['month']`**【AI 推導】:第一段的月曆不傳就沒有切換鈕,畫面不變(第二段是新增、不破壞,`calendar.spec.md`「四種檢視」);MUI X 預設四種全開(<https://mui.com/x/react-scheduler/event-calendar/views/>),DS 為了不改既有畫面不照它。
+- **`views` 預設 `['month']`**【AI 推導】:開哪幾種檢視要看產品手上的資料 —— 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的事件有沒有時段,所以週 / 日 / 議程不替產品開,由產品明寫;預設留的是月檢視 —— `calendar.spec.md`「何時用」放在哪裡已定「月檢視是主區的主角」。MUI X 預設四種全開(<https://mui.com/x/react-scheduler/event-calendar/views/>),DS 依上面的理由不照它。設計原則範例「檢視切換」。
 - `referenceDate` 在各檢視的意思:月 = 那個月;週 = 含它的那一週(週起始日照【WS(定)】);日 = 那一天;議程 = 從那一天起 `agendaDayCount` 天。
 - **`onDateClick` 第二個參數 `{ allDay }`**【AI 推導】:時間格點空白 = 在那個時刻新增(D10),與月格的「在這天新增」是同一個動作,不另開回呼;多一個參數不破壞只收一個參數的寫法。同義先例 FullCalendar `dateClick`「Triggered when the user clicks on a date or a time.」、資訊帶 `allDay`(<https://fullcalendar.io/docs/dateClick>)。`readOnlyDates` 時時段與全天列也不能點(D13)。
 - 命名三重測試(三題都過才採用):
@@ -46,7 +46,7 @@
 ## 週 / 日檢視
 
 ```
- [‹][今天][›] 2026年7月12日至18日            [日|週|月|議程][+ 新事件]   ← 工具列
+ [‹][今天][›] 2026/7/12至2026/7/18          [日|週|月|議程][+ 新事件]   ← 工具列
 ┌────────┬──────────┬──────────┬────── ─ ─┐ ← 格子區外框(同月格)
 │        │ 週日 12   │ 週一 13   │ 週三 (15) │ ← 星期列:星期 + 日期框(今天實心底);不捲
 │   全天 │ ███ 長條 ███████████  │           │ ← 全天列:同月格長條、上限 3 列(含「+N」);不捲
@@ -56,16 +56,16 @@
 │        │━━━━━━━━━━ 現在時間線(只在今天那一欄)━│
 ```
 
-- **外殼**:框只圍「星期列 + 全天列 + 時間格」(D1;`calendar.spec.md`「外殼」第一條已寫【AI 推導:第二段照同一條】);`bordered` / `flush` 同月。**只有時間格捲**,工具列、星期列、全天列不捲(D23)—— 全天列放在捲動區外,同月格星期列的做法(`calendar.spec.md`「Cell 規則」星期列「不跟週列捲、不做 sticky」),與 user 研究要求裡「sticky 在 header 底下的全天事件格」看到的是同一個結果。日檢視 = 只有一欄的週檢視。`hideWeekends` 時週檢視拿掉那幾欄(D25);週 / 日不畫週數(週數欄是月檢視的;週標題已寫日期區間)【AI 推導】。
+- **外殼**:框只圍「星期列 + 全天列 + 時間格」(D1;`calendar.spec.md`「外殼」第一條已寫【AI 推導:第二段照同一條】);`bordered` / `flush` 同月。**只有時間格捲**,工具列、星期列、全天列不捲(D23)—— 全天列放在捲動區外,同月格星期列的做法(`calendar.spec.md`「Cell 規則」星期列「不跟週列捲、不做 sticky」),與 user 研究要求裡「sticky在header底下的全天事件格」看到的是同一個結果。日檢視 = 只有一欄的週檢視。`hideWeekends` 時週檢視拿掉那幾欄(D25);週 / 日不畫週數(週數欄是月檢視的;週標題已寫日期區間)【AI 推導】。
 - **星期列**(D5):灰底、字樣同月(`calendar.spec.md`「Cell 規則」星期列);每欄 =「星期 + 日期框」靠左排、中間隔 4(研究第十節實拍探針的排法)【AI 推導】;日期框 = 月格日期框(24、`rounded-full`、今天 `bg-info text-on-emphasis`、1 號「7月1日」)。**週檢視且有開日檢視時,日期框是按鈕,點了切到那一天的日檢視**(D19;MUI X「On a header cell: activates the day button (navigates to that day's view)」<https://github.com/mui/mui-x/blob/master/docs/data/scheduler/accessibility/accessibility.md>;Mantine `onViewChange?.('day')` <https://github.com/mantinedev/mantine/tree/master/packages/@mantine/schedule>);沒開日檢視或在日檢視裡是文字。按鈕不另加滑過底(同月格日期鈕,只有手形)。
-- **全天列**(D6):同月格全天 / 跨日長條(`calendar.spec.md`「事件的兩種長相」左欄、「跨日長條」、「格內排序」),一列放幾條照月格車道;**上限 3 列,放不下時第 3 列換「+N」、點了開同一種清單浮層**(研究 Q5 甲;BL-004「全天列塞不下 = 月格 +N 清單」AI 直接定)【AI 推導】,清單列出那一天的全天事件。沒有全天事件時仍留一列高(點了在那天新增全天事件)。時間欄那一格寫「全天」(`labels.allDay`)。
+- **全天列**(D6):同月格全天 / 跨日長條(`calendar.spec.md`「事件的兩種長相」左欄、「跨日長條」、「格內排序」),一列放幾條照月格車道;**上限 3 列,放不下時第 3 列換「+N」、點了開同一種清單浮層**(研究 Q5 甲;BL-004「全天列塞不下 = 月格 +N 清單」AI 直接定)【AI 推導】,清單列出那一天的全天事件【AI 推導】。沒有全天事件時仍留一列高(點了在那天新增全天事件)【AI 推導】。時間欄那一格寫「全天」(`labels.allDay`)。
 - **時間欄**(user 追問「佔位邏輯是否應該跟週數類似」→ 研究 8.2:照週數欄同一套):欄寬 = 格子內距 4 + 最寬的刻度字 + 格子內距 4 + 格線 1(三個格陣容器各放一份不可見的最寬字,欄寬用 `max-content` 對齊);字樣同週數(`text-body` 一般字重 `text-fg-secondary`)、靠右、在整點線下 4、放在 24 高的框裡置中、不截斷【AI 推導】。刻度只寫整點,寫法 `Intl` `{ hour: 'numeric' }`(zh-TW「上午9時」),`eventTimeFormat` 若指定 `hour12` / `hourCycle` 一起套用(D8)【AI 推導】。
 - **時間格**:一格 = 半小時、高 24(列高單位,D22:一小時 48);整點線 = `border-divider` 實線,半點線 = 同色虛線(研究 Q6 乙;BL-004「整點線 + 半點淡虛線」先照建議做)【AI 推導】;欄與欄之間一條格線,最後一欄不畫右線、最後一格不畫底線(外框當那一條,同月格)。上班時段不上色(D20)。一開始捲到 `scrollTime`(預設 07:00,D21)。
 - **空白時段**:滑過不變色、只有手形(研究 Q7 甲;BL-004 AI 直接定,同月格【CELL-HOVER(定)】)【AI 推導】;點了 `onDateClick(那一格的開始時刻, { allDay: false })`,也把鍵盤停靠點帶過來(同月格「點格內空白處也把鍵盤位置帶過來」)。事件、「+N」阻止冒泡。
 
 ### 事件方塊【WEEK-LOOK(定)】
 
-- **長相 = 丙**:淡底(= 月格全天長條 `CAT_EVENT`,step-1 底 / step-7 字 / 滑過 step-2;neutral = `CAT_EVENT_NEUTRAL`;唯讀 `CAT_SUBTLE`),**沒有色條**;全天列與時間格同一種長相。深色主題墊不透明底(= 月格長條的 `bg-canvas` + `--surface` 兩層,`calendar.tsx` 長條墊底那一段),格線不透出來。深色的淡底不變成實色(`CAT_EVENT` 第 1 階底 / 第 7 階字在深色自動換深色淡底 + 亮字,`../../tokens/color/color.spec.md:36`)。
+- **長相 = 丙**:淡底(= 月格全天長條 `CAT_EVENT`,step-1 底 / step-7 字 / 滑過 step-2;neutral = `CAT_EVENT_NEUTRAL`;唯讀 `CAT_SUBTLE`),**沒有色條**;全天列與時間格同一種長相。深色主題墊不透明底(= 月格長條的 `bg-canvas` + `--surface` 兩層,`calendar.tsx` 長條墊底那一段),格線不透出來【「不透出格線」是 user 第一輪的問句方向「可能不希望其底下分格線透出來？」;做法沿用月格長條是 AI 推導】。深色的淡底不變成實色(`CAT_EVENT` 第 1 階底 / 第 7 階字在深色自動換深色淡底 + 亮字,`../../tokens/color/color.spec.md:36`)。
 - **位置**:上緣 = 開始時刻、高 = 長度(一小時 48);四周留縫 —— 上下各 1(格線寬)、左右各 2(格內空隙的一半,並排兩筆之間 4)【AI 推導,研究第十節實拍探針的值】;`rounded-md`。至少畫 15 分鐘高(零長度的截止時刻也看得到一條)【AI 推導】。
 - **內容**:**標題在前**(窄方塊實拍後的更正,研究第十節;MUI X `// Tall events stack the title over the full time range`,<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/internals/components/event/time-grid-event/TimeGridEvent.tsx>;Syncfusion、DevExtreme 實拍同);長度 ≥ 1 小時:第一行標題(24 高、置中)、第二行時間區間(`formatRange`,`eventTimeFormat`);30 分到 1 小時:一行「標題 開始時間」一起截斷;不到 30 分:不寫字,滑過 / 聚焦出完整標題提示(同月格截斷提示)【AI 推導】。字級 `text-body` 一般字重、左右內距 8(同月格事件列)。
 - **過夜事件**:時間格裡分兩天畫(各畫在那一天的部分,開始那天畫到 24 時、隔天從 0 時起),斷開那一端直角(同【Q3(定)】「一律」)【AI 推導;月格【Q7(定)】「只畫在開始那天」不變 —— 時間格沒有 24 時以後的位置】。
@@ -83,7 +83,7 @@
 6. 點「+N」開同一種清單浮層(`calendar.spec.md`「「+N」清單浮層」外殼 / 標題 / 高度 / 鍵盤),**只列那一組被收起的事件**;位置 = 展開型、中心對齊那顆「+N」【AI 推導:月格的錨是格子,時間格的「格子」是半小時一格,改錨「+N」本身】。
 
 - **上限依欄寬算**:一道最窄 60(= `calendar-geometry.ts` `CALENDAR_NARROW_COLUMN_MAX_PX`,月格「窄」門檻;user「…那事件最窄多寬可以照你建議」);放得下的道數 = ⌊(欄寬 − 讓出的那一道) ÷ 60⌋,至少 1。
-- **「+N」長相** = tertiary 按鈕樣式(`../Button/button.tsx` tertiary:`bg-surface text-foreground border-border`、滑過字與框轉 `--primary-hover`)+ 事件同一套墊底(深色不透明);形狀同事件方塊(`rounded-md`、左右內距 8、第一行 24 高置頂、高 = 被收時段);**寬 = 內容寬**(字寬 + 左右內距 8 + 框),貼格子最右,同一組裡的「+N」取最寬那一顆;左邊可顯示的事件填滿剩餘寬(每一組各自算)。月格「+N」不改【MORE-BTN(定)】。
+- **「+N」長相** = tertiary 按鈕樣式(`../Button/button.tsx` tertiary:`bg-surface text-foreground border-border`、滑過字與框轉 `--primary-hover`)+ 事件同一套墊底(深色不透明)【AI 建議、依 SSOT 收斂:第七輪 user 是問句「用浮層底色跟用tertiary按鈕底色然後照事件邏輯一樣疊一層底，到底哪個比較合理比較SSOT?視覺有差異？」,協調者收斂為 tertiary + 墊底(「+N」是按鈕;浮層底色是浮層語意),實作圖給 user 看,不是 user 決定】;形狀同事件方塊(`rounded-md`、左右內距 8、第一行 24 高置頂、高 = 被收時段)【AI 推導】;**寬 = 內容寬**(字寬 + 左右內距 8 + 框),貼格子最右【MORE-BLOCK(定)】,同一組裡有幾顆「+N」時那一道取最寬那一顆【AI 推導】;左邊可顯示的事件填滿剩餘寬(每一組各自算)。月格「+N」不改【MORE-BTN(定)】。
 - **為什麼不照 FullCalendar 疊上去**:我們並排不疊壓(= FullCalendar `slotEventOverlap: false` 那一種),「+N」讓出一道不蓋住看得到的事件(user「我比較傾向讓出一道」)。
 
 ### 現在時間線(D9)
@@ -96,13 +96,13 @@
 
 | 按鍵 | 行為 |
 |---|---|
-| `Tab` / `Shift+Tab` | 進 / 出格陣只停一次;預設停在今天(不在這一段則第一欄)的 `scrollTime` 那一格 |
-| `←` / `→` | 前 / 後一天,同一列;走出這一段就換段(週 ±1 週、日 ±1 天) |
-| `↑` / `↓` | 上 / 下一格(半小時);第一格往上 = 全天列,全天列往上 = 星期列日期鈕(有的話),反向同理 |
-| `Home` / `End` | 這一段第一天 / 最後一天,同一列 |
-| `PageUp` / `PageDown` | 上 / 下一段(週 / 日),同一列同一個星期位置 |
-| `Enter` / `Space` | 時段:在這個時刻新增(`onDateClick(…, { allDay: false })`);全天列:在這天新增全天事件;日期鈕:切到那一天的日檢視;`readOnlyDates`:`Enter` = 進格 |
-| `F2` | 進格:時段 → 這一天時間格裡的事件與「+N」(由上而下、由左而右),焦點落在蓋住這個時段的第一筆,沒有就之後的第一筆;全天列 → 那一天的長條與「+N」(同月格) |
+| `Tab` / `Shift+Tab` | 進 / 出格陣只停一次【VIEW-KB(定)】;預設停在今天(不在這一段則第一欄)的 `scrollTime` 那一格【AI 推導】 |
+| `←` / `→` | 前 / 後一天,同一列【VIEW-KB(定)】;走出這一段就換段(週 ±1 週、日 ±1 天)【AI 推導】 |
+| `↑` / `↓` | 上 / 下一格(半小時)【VIEW-KB(定)】;第一格往上 = 全天列,全天列往上 = 星期列日期鈕(有的話),反向同理【AI 推導】 |
+| `Home` / `End` | 這一段第一天 / 最後一天,同一列【AI 推導,同月格的 Home / End】 |
+| `PageUp` / `PageDown` | 上 / 下一段(週 / 日),同一列同一個星期位置【AI 推導,同月格的 PageUp / PageDown】 |
+| `Enter` / `Space` | 時段:在這個時刻新增(`onDateClick(…, { allDay: false })`)【VIEW-KB(定)】;全天列:在這天新增全天事件;日期鈕:切到那一天的日檢視;`readOnlyDates`:`Enter` = 進格【這三項 AI 推導】 |
+| `F2` | 進格【VIEW-KB(定)】:時段 → 這一天時間格裡的事件與「+N」(由上而下、由左而右),焦點落在蓋住這個時段的第一筆,沒有就之後的第一筆;全天列 → 那一天的長條與「+N」(同月格)【落點與順序 AI 推導】 |
 
 格內:`↓` / `→` 下一個、`↑` / `←` 上一個(不繞回);`Esc` / `F2` 回進格那一格;事件 `Enter` / `Space` 開詳情;「+N」開清單(同月格格內模式,`data-escape-layer`)【進格的落點與順序 AI 推導】。世界級:Mantine「The weekdays row, all-day slots row and time slots grid each have only their first element in the tab order. All other elements can be reached with arrow keys.」(<https://mantine.dev/schedule/week-view/>)、Syncfusion「Arrow | Moves to the next available cell in the required direction.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/accessibility>);APG Grid(<https://www.w3.org/WAI/ARIA/apg/patterns/grid/>)。
 
