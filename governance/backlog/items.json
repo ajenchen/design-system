@@ -1339,7 +1339,39 @@
       "suggestion": "窄修 lib/ask-route.mjs:問句尾那一支,句首(去掉 markdown 記號)是「你(剛才 / 先前 …)問(的 / 到 / 了 / 說 / 過)」= 在複述 user 的題目,不算;MENTION_RE 補「<請求動詞>的段落 / 句子」(請求句當定語在講那些段落)。真請求(要你選 / 你回「可以改」/ 請你過目下面的段落)照擋。",
       "evidence": [
         "2026-11-28 兩次誤擋(逐字):「**你問的「溢出計數」是哪個元件，跟行事曆像不像？**」(命中問句尾,是在複述 user 的問題)、「我第一次就沒寫對:請你做決定的段落漏標範圍代號…」(命中「請你」,是描述自己的錯)",
-        "修在 GOV154(0.1.0-beta.154):ask-route.mjs RESTATED_QUESTION_RE + MENTION_RE 補一格;對照組 test_stop_self_audit.sh Tests 144a-144f(兩句原句放;要你選 / 你回「可以改」/ 請你過目下面的段落 / 複述後同句要你選 擋)"
+        "修在 GOV154(0.1.0-beta.154):ask-route.mjs RESTATED_QUESTION_RE + MENTION_RE 補一格;對照組 test_stop_self_audit.sh Tests 144a-144f(兩句原句放;要你選 / 你回「可以改」/ 請你過目下面的段落 / 複述後同句要你選 擋)",
+        "規格核對修正(同一輪):第一版放寬過頭,核對者 probe 11 句真請求被放行 → 複述前綴與「」拿掉後剩下的部分仍對 user 說話就照擋、「<請求動詞>的段落」只在後面接缺失(漏 / 沒 / 少 / 錯 / 忘 / 不對)時放行;「回「可以改」/『可以改』」納入請求;完成式(緊貼「已 / 已經」)與「是你選定的」不算請求(協調者 2026-11-28 被擋的兩句)。對照組 Tests 144g-144z''"
+      ]
+    },
+    {
+      "id": "BL-057",
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "089ae857",
+      "oldIds": [],
+      "title": "規格與變更帳本裡「user + 日期 + 定 / 拍板 / 選 / 核准 / 採納」的句子,同一句沒有逐字原話或決策紀錄出處的既有 68 行(37 檔);寫入當下的 hook 只擋新寫進去的字,全樹沒有 CI 掃描",
+      "rootCause": "spec-ledger-user-decision-provenance-debt",
+      "valueGate": "recordOnly",
+      "suggestion": "現在不大改規格文字(協調者指示:LS154 正在改 field-group.spec.md 的出處;價值閘:沒有 CI 紅、user 看不到)。之後兩步:(1) 照 scripts/benchmark-citation-invariant.mjs 的棘輪做法,把 lib/benchmark-citation.mjs 的 analyzeProvenance 接進全樹掃描,現況 68 行列成每檔一個數字的棘輪(只准變少),讓 CI 成為信任邊界;(2) 分批逐行補出處:查得到 user 原話就補逐字引文與出處,查不到就改寫成「AI 建議;user 未表態」或「AI 推導」—— 不得把沉默寫成 user 定的(M36(a))。注意:寫入當下 hook 對整檔 Write 會連帶擋到檔內既有的這幾行,動到這些檔時要先補出處。",
+      "evidence": [
+        "2026-11-28 GOV154 以 hooks/lib/benchmark-citation.mjs analyzeProvenance 掃 git ls-files 的 101 份 *.spec.md 與 ds-changes.json:68 行 / 37 檔沒有同一句的出處,沉默句引文 0 行;包含錨例 packages/design-system/ds-changes.json:552(0.1.0-beta.153「user 2026-11-27 定 T2 甲」)與同檔 :378、:384,以及 components/DatePicker/date-picker.spec.md:336、tokens/motion/motion.spec.md(3 行)等",
+        "全樹清單重跑:node -e 載入 packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs 的 analyzeProvenance,逐檔餵 git ls-files -- 'packages/design-system/src/**/*.spec.md' packages/design-system/ds-changes.json 的整檔內容"
+      ]
+    },
+    {
+      "id": "BL-058",
+      "kind": "consumer-report",
+      "status": "done",
+      "doneRef": "0.1.0-beta.154",
+      "verifiedAt": "089ae857",
+      "oldIds": [],
+      "title": "check_consumer_app_invariants C12「Field 家族控件 className 硬寬」把 min-w-0 / max-w-[…] 當成硬寬:\\bw- 在 - 與 w 之間也算字界",
+      "rootCause": "class-prefix-word-boundary-proxy",
+      "valueGate": "②",
+      "suggestion": "w- / h- 只認 class 開頭(前一個字不是英數 / _ / -;變體前綴 md:w-40 照擋);同族逐一判定:check_layout_space_magic_numbers.sh 的 w-[Npx] 同病一起修、間距那幾組吃到 -mx-4 / scroll-m-2 是對的(都是間距)不改;scripts/test-action-divider-placement.mjs SEPARATOR_HEIGHT 同病一起修;check_story_invariants.sh raw_field 的 \\bh-field- 吃到 min-h-field- 仍是「原生 input 仿欄位高度」同一性質,不改;check_consumer_code_quality.sh:181 的 \\bflex\\b 吃到 inline-flex / flex-*,在五個條件同時成立的判式裡不構成誤判,不改。",
+      "evidence": [
+        "workspace 回報逐字 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-28-workspace-c12-minw.md;協調者重現 grep -E 四行全中(min-w-0 / max-w-[240px] / w-40 / flex w-[240px])",
+        "修在 GOV154(0.1.0-beta.154):對照組 test_check_consumer_ds_primitive_misuse.sh 44a-44e(min-w-0、max-w-[240px] 放;w-40、w-[240px]、md:w-40 擋;舊 hook 跑 44a / 44b 紅)、test_check_layout_space_magic_numbers.sh P13 / P14 / N-minmax、test-action-divider-placement.mjs --selftest 三格(舊式樣 min-h-0 也中)"
       ]
     }
   ]

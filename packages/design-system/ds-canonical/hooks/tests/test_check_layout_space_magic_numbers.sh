@@ -161,6 +161,17 @@ run_hook "Write" "$APP_TSX" "content" \
   'const Row = () => <div className="flex items-center gap-2"><span>Title</span><SummaryCard /><RecentWork /></div>;'
 expect_block "P12. macro div gap-2 cannot borrow nested span semantics → BLOCK"
 
+# P13 / N-minmax(2026-11-28,GOV154,C12 同族):固定寬度 w-[Npx] 只認 class 開頭的 w-
+run_hook "Write" "$APP_TSX" "content" \
+  'const Panel = () => <aside className="w-[640px]">panel</aside>;'
+expect_block "P13. 固定寬度 w-[640px] → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Panel = () => <aside className="md:w-[640px]">panel</aside>;'
+expect_block "P14. 變體前綴 md:w-[640px] → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Panel = () => <aside className="min-w-[240px] max-w-[640px]">panel</aside>;'
+expect_silent "N-minmax. min-w-[240px] / max-w-[640px](下限 / 上限,不是固定寬度)→ silent"
+
 # ─────────────────────────────────────────────────────────────
 # NEGATIVE cases — should NOT trigger (over-broad guard)
 # ─────────────────────────────────────────────────────────────

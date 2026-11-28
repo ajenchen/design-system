@@ -184,14 +184,91 @@ export function analyzeText(text, { path, onDiskHead = '', judge = compileJudge(
   return { status, scope, markers, violations }
 }
 
-// CLI(hook 用):node -- benchmark-citation.mjs hook <file_path>,stdin = 這次寫入的文字 → stdout 一行 JSON
+// ── 第二種來源:「user 定 / 拍板 / 選 / 核准 / 採納」要有出處(M36(a),2026-11-28 GOV154)─────────────────────
+// 錨例:0.1.0-beta.153 的 ds-changes.json 與 field-group.spec.md 寫「user 2026-11-27 定 T2 甲」,user 對 T2 沒留言、只說過
+// 「我沒回應的就是沒有意見」;2026-11-28 user 否定(「這個是 field 欸，我哪有說要動這個原則？這個按照我們SSOT不是本來就是 loose嗎？為何這裡有特例？」)。
+// 回覆層有 stop_self_audit.sh Mechanism 8(只提醒);寫進規格與變更帳本的那一句,原本零機械強制面。同一支 hook 呼叫(`provenance <file_path>`)。
+// 範圍:packages/design-system/src/**/*.spec.md、packages/design-system/ds-changes.json。
+// 一行 = 一段(本 repo 規格的段落與帳本的條目都寫成一行);標題行(# 開頭)的出處可以在下一個非空行。
+// 宣稱 =「user / 使用者」+(日期)+ 定 / 拍板 / 選 / 核准 / 採納 / 決定 / 同意 / 定案,而且前後 40 字內有日期(講某一次決定;
+//   「改到 user 定過的畫面就停下」這種講規則的句子沒有日期,不算);前面緊接 未 / 沒 / 待 / 要 / 請 / 需 / 由 / 讓 / 給 / 交 / 問(還沒定、請 user 定)不算。
+// 出處 = 同一句(見下方 sentenceAround;標題行另看下一個非空行)有 2 字以上的「…」/『…』/“…” 逐字引文,或指向決策紀錄(notes/decisions/…、*answers*.md、decideNNN、決策總帳 / 決策紀錄、〔UD-…〕);
+//   誠實降級(AI 推導 / AI 建議 / 未表態 / 來源不明 / 查無原話)也放行(M36(a)「引不出來一律標 AI 推導或 AI 建議、user 採納」)。
+// 引文只有沉默 / 無意見句(我沒回應的就是沒有意見 / 沒意見 / 都可以 / 隨便)= 不是決定 → 照擋,提示改寫成「AI 建議;user 未表態」。
+// 本判定只在寫入當下跑(加速器);全樹現況(2026-11-28 量)見 governance/backlog/items.json BL-057。
+export const PROVENANCE_SCOPE_RE = /(?:^|\/)packages\/design-system\/(?:src\/.+\.spec\.md|ds-changes\.json)$/
+const PROVENANCE_CLAIM_RE = /(?:user|使用者)\s*(?:20\d\d-\d\d-\d\d(?:\s*\d\d:\d\d)?\s*)?[^\s,，。;；:：()（）「」『』]{0,10}?(?:拍板|核准|採納|定案|決定|選定|選了|選|定了|定|同意|認可)/gi
+const PROVENANCE_NEG_RE = /(?:未|沒有|沒|待|要|請|需要|需|尚未|還沒|不是|非|無|由|讓|給|交|問)\s*$/
+const PROVENANCE_DATE_RE = /20\d\d-\d\d-\d\d/
+const PROVENANCE_QUOTE_RE = /「([^」\n]{2,})(?:」|$)|『([^』\n]{2,})(?:』|$)|“([^”\n]{2,})(?:”|$)/g
+const PROVENANCE_SILENCE_RE = /^(?:我)?(?:沒有?回應的?(?:就是|都是)?)?(?:沒有意見|沒意見|無意見|都可以|隨便|沒有?回應)[。.!！~～]*$/
+const PROVENANCE_RECORD_RE = /notes\/decisions\/|[\w.-]*answers[\w.-]*\.md|decide\d+|決策(?:總帳|紀錄)|decision-ledger|〔UD-[A-Z]*\d+〕/
+const PROVENANCE_DISCLOSED_RE = /AI\s*推導|AI\s*建議|未表態|來源不明|查無原話/
+
+// 出處要跟宣稱在**同一句**(句號 / 問號 / 驚嘆號 / 分號、帳本條目的欄位邊界 `","` 切開):同一行別處的「…」常是段名或術語,
+// 不是 user 的話 —— 0.1.0-beta.153 那條帳本同一行就引了段名「FieldGroup — 管理多 Field 垂直間距」,以整行判會放行錨例本身。
+const PROVENANCE_SENTENCE_BREAK_RE = /[。！？；;!?]|","/g
+function sentenceAround(line, start, end) {
+  let from = 0
+  let to = line.length
+  for (const brk of line.matchAll(PROVENANCE_SENTENCE_BREAK_RE)) {
+    if (brk.index + brk[0].length <= start) from = brk.index + brk[0].length
+    else if (brk.index >= end) { to = brk.index; break }
+  }
+  return line.slice(from, to)
+}
+
+function provenanceClaims(line) {
+  const claims = []
+  for (const match of line.matchAll(PROVENANCE_CLAIM_RE)) {
+    if (PROVENANCE_NEG_RE.test(line.slice(Math.max(0, match.index - 8), match.index))) continue
+    const around = line.slice(Math.max(0, match.index - 40), match.index + match[0].length + 40)
+    if (PROVENANCE_DATE_RE.test(around)) claims.push(match)
+  }
+  return claims
+}
+
+// 回 { status: out-of-scope / empty / clean / violations, violations: [{ line, kind: 'no-source' | 'silence', text }] }
+export function analyzeProvenance(text, { path }) {
+  if (!PROVENANCE_SCOPE_RE.test(String(path).split('\\').join('/'))) return { status: 'out-of-scope', violations: [] }
+  const body = String(text)
+  if (!NONBLANK.test(body)) return { status: 'empty', violations: [] }
+  const lines = body.split('\n')
+  const violations = []
+  lines.forEach((line, index) => {
+    const heading = /^\s*#/.test(line)
+    const next = heading ? lines.slice(index + 1).find((candidate) => NONBLANK.test(candidate)) : null
+    for (const claim of provenanceClaims(line)) {
+      // 標題行:出處可以在下一個非空行(整行);其餘:只看宣稱所在的那一句
+      let unit = sentenceAround(line, claim.index, claim.index + claim[0].length)
+      if (next) unit = `${unit}\n${next}`
+      if (PROVENANCE_RECORD_RE.test(unit) || PROVENANCE_DISCLOSED_RE.test(unit)) continue
+      const quotes = [...unit.matchAll(PROVENANCE_QUOTE_RE)].map((quote) => (quote[1] ?? quote[2] ?? quote[3]).trim())
+      const real = quotes.filter((quote) => !PROVENANCE_SILENCE_RE.test(quote.replace(/\s+/g, '')))
+      if (real.length) continue
+      violations.push({
+        line: index + 1,
+        kind: quotes.length ? 'silence' : 'no-source',
+        text: line.slice(Math.max(0, claim.index - 40), claim.index + claim[0].length + 60).trim(),
+      })
+      break
+    }
+  })
+  return { status: violations.length ? 'violations' : 'clean', violations }
+}
+
+// CLI(hook 用):node -- benchmark-citation.mjs hook <file_path> / provenance <file_path>,stdin = 這次寫入的文字 → stdout 一行 JSON
 const realPathOf = (path) => { try { return realpathSync(resolve(path)) } catch { return resolve(path) } }
 const invokedDirectly = Boolean(process.argv[1]) && realPathOf(fileURLToPath(import.meta.url)) === realPathOf(process.argv[1])
 if (invokedDirectly) {
   const [mode, filePath, ...extra] = process.argv.slice(2)
-  if (mode !== 'hook' || !filePath || extra.length) {
-    process.stderr.write('usage: benchmark-citation.mjs hook <file_path>  (stdin = new text)\n')
+  if (!['hook', 'provenance'].includes(mode) || !filePath || extra.length) {
+    process.stderr.write('usage: benchmark-citation.mjs hook|provenance <file_path>  (stdin = new text)\n')
     process.exit(64)
+  }
+  if (mode === 'provenance') {
+    process.stdout.write(`${JSON.stringify(analyzeProvenance(readFileSync(0, 'utf8'), { path: filePath }))}\n`)
+    process.exit(0)
   }
   const text = readFileSync(0, 'utf8')
   let onDiskHead = ''

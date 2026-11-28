@@ -22,6 +22,10 @@ set -uo pipefail
 #   檔頭加 `// @benchmark-citation-allow: <reason>` 整檔豁免(legacy,M22 hook 上線過渡期)
 #   檔頭加 `// @benchmark-unverified-blanket: <reason>` 整檔 M22 (d) 撤回(file-level unverified)
 #
+# 第二種來源(2026-11-28,GOV154;M36(a)):寫入 *.spec.md 與 packages/design-system/ds-changes.json 時,把決定歸給 user 的句子
+#   (user 定 / 拍板 / 選 / 核准 / 採納 …,帶日期)同一行要有逐字原話或決策紀錄出處;引文只是沉默 / 無意見句照擋。
+#   判定 = 同一支 lib 的 analyzeProvenance(`provenance <file_path>` 模式);全樹沒有 CI 掃描,現況數量記在待辦 BL-057。
+#
 # 判定的唯一實作 = lib/benchmark-citation.mjs(關鍵字 / 網域 / 來源比對、段落切法、tsx 只看註解與 note=、
 # md 跳過程式碼框、逐家比對、元件規格禁標記)。本 hook 只把「這次寫入的文字」交給它,
 # 全樹檢查 scripts/benchmark-citation-invariant.mjs(CI 必跑)讀同一支 —— 兩邊不准各寫一份。
@@ -46,9 +50,9 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
-# Only spec.md / .tsx in design-system
+# Only spec.md / .tsx in design-system;變更帳本 ds-changes.json 只跑「user 決定的出處」那一種(2026-11-28)
 case "$FILE_PATH" in
-  */packages/design-system/src/**/*.spec.md|*/packages/design-system/src/**/*.tsx) ;;
+  */packages/design-system/src/**/*.spec.md|*/packages/design-system/src/**/*.tsx|*/packages/design-system/ds-changes.json) ;;
   *) exit 0 ;;
 esac
 
@@ -66,6 +70,44 @@ if ! command -v node >/dev/null 2>&1; then
   exit 2
 fi
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# ── 第二種來源:句子說 user 定 / 拍板 / 選 / 核准 / 採納,同一行(標題行可到下一行)要有逐字引文或決策紀錄出處(M36(a),2026-11-28)──
+# 判定只住 lib/benchmark-citation.mjs 的 analyzeProvenance(範圍、宣稱、出處、沉默句的定義都在那裡);先判、先印,
+# 最後與世界級對照那一種一起決定結束碼(兩種都踩就兩段訊息都印)。
+if ! PROV_RESULT=$(printf '%s' "$NEW_CONTENT" | node -- "$HOOK_DIR/lib/benchmark-citation.mjs" provenance "$FILE_PATH"); then
+  echo '🚨 check_benchmark_citation: shared judge lib/benchmark-citation.mjs(provenance)failed — M36(a) provenance gate cannot run(fail-closed)' >&2
+  exit 2
+fi
+PROV_STATUS=$(jq -r '.status // ""' <<<"$PROV_RESULT" 2>/dev/null || echo "")
+PROV_BLOCK=0
+case "$PROV_STATUS" in
+  out-of-scope|empty|clean) ;;
+  violations)
+    PROV_BLOCK=1
+    PROV_LINES=$(jq -r '.violations[] | "  - [\(if .kind == "silence" then "silence:引文只是沉默 / 無意見" else "no-source:沒有原話也沒有決策紀錄" end)] 第 \(.line) 行:\(.text)"' <<<"$PROV_RESULT")
+    cat >&2 <<EOF
+
+┄┄┄┄ check_benchmark_citation — 「user 定 / 拍板 / 選 / 核准 / 採納」缺出處(M36(a))┄┄┄┄
+
+[P0 BLOCKER] ${FILE_PATH}
+句子把一個決定歸給 user,同一行卻沒有 user 的逐字原話(「…」)或決策紀錄出處:
+${PROV_LINES}
+修法:
+  1. 同一行補 user 原話(逐字、不刪語氣詞,帶日期與出處),或指到決策紀錄(notes/decisions/…、*answers*.md、決策總帳、〔UD-…〕)。
+  2. 引不出原話 → 改寫成「AI 建議;user 未表態」或「AI 推導」—— 不要寫成 user 定的。
+  3. 「我沒回應的就是沒有意見」「沒意見」「都可以」這類沉默 / 無意見句不是決定,不能當出處:同樣改寫成「AI 建議;user 未表態」。
+錨例:0.1.0-beta.153 寫「user 2026-11-27 定 T2 甲」,user 對 T2 沒留言,2026-11-28 否定。規則:meta-patterns M36(a)。
+EOF
+    ;;
+  *)
+    echo "🚨 check_benchmark_citation: provenance judge returned an unknown status(${PROV_STATUS:-<empty>})— fail-closed" >&2
+    exit 2
+    ;;
+esac
+case "$FILE_PATH" in
+  */ds-changes.json) exit $((PROV_BLOCK * 2)) ;;
+esac
+
 if ! RESULT=$(printf '%s' "$NEW_CONTENT" | node -- "$HOOK_DIR/lib/benchmark-citation.mjs" hook "$FILE_PATH"); then
   echo '🚨 check_benchmark_citation: shared judge lib/benchmark-citation.mjs failed — M22 citation gate cannot run(fail-closed)' >&2
   exit 2
@@ -74,7 +116,7 @@ STATUS=$(jq -r '.status // ""' <<<"$RESULT" 2>/dev/null || echo "")
 
 case "$STATUS" in
   out-of-scope|empty|allowlisted|clean)
-    exit 0
+    exit $((PROV_BLOCK * 2))
     ;;
   forbidden-marker)
     cat >&2 <<EOF

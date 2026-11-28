@@ -289,6 +289,7 @@ DatePicker `today + selected`:藍 bar 疊在藍底隱形;`hover + disabled`:ring
   - (a)「user 看過 ≠ 同意」的錨:(2026-11-15 `--brand` 被刪,依據只是 user 在決策頁看過 AI 寫的那句,user 沒說過要刪)
   - (b')(4)「`!` 在不在牆內看 session 種類」的官方引文:官方 https://code.claude.com/docs/en/sandboxing.md ,2026-11-16 讀:「a command you enter at the `!` shell-mode prompt runs unsandboxed in most sessions」;背景 session 仍在沙箱內;「Before v2.1.260, strict sandbox mode sandboxed shell-mode commands in every session」
 - (b'') 的「教訓本身」原文(2026-11-21 knowledge-prune WP-META,D3-06,從 meta-patterns.md M36 第 2 欄逐字搬來;規則句收成 meta-patterns「判斷 meta-principle 是否漏寫的 test」重犯那一條,M36 原處留指標):**教訓本身**:規則重犯代表缺的是強制面而不是再寫一遍散文 —— 同一條 M-rule 的兩個子款,有 hook 的那款沒再犯,沒 hook 的那款犯了兩次。
+- 2026-11-28 (a) 寫進規格與變更帳本的那一句重犯,補機械強制面:0.1.0-beta.153 的 ds-changes.json 與 field-group.spec.md 寫「user 2026-11-27 定 T2 甲」,user 對 T2 沒留言、只說過「我沒回應的就是沒有意見」;2026-11-28 user 否定(原話:「這個是 field 欸，我哪有說要動這個原則？這個按照我們SSOT不是本來就是 loose嗎？為何這裡有特例？」)。回覆層原本只有 stop_self_audit Mechanism 8(只提醒),規格與帳本零強制面。現由 `check_benchmark_citation.sh` 第二種來源(判定 `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` analyzeProvenance)在寫入 `*.spec.md` / `ds-changes.json` 當下擋:同一句沒有逐字原話或決策紀錄出處、或引文只是沉默句。全樹既有 68 行在待辦 BL-057(沒有 CI 棘輪,不是信任邊界)。M-rule 欄沒寫這一句:開場檔已在 check-agents-bootstrap A6 的位元組上限邊緣。
 
 ### M37 — 禁以當下剛好成立的觀察量代替要保證的性質
 - 第八個形狀的標題原寫「(2026-09-20,main 因此紅一次)」(2026-11-21 knowledge-prune WP-META,D3-01,從 meta-patterns.md M37 第 2 欄逐字搬來;那次誤紅的經過見本檔「長 M-rule 搬出的經過原文」M37 第一筆)。

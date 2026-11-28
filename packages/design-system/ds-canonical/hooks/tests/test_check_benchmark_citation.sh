@@ -217,6 +217,35 @@ run_hook_write "$SPEC" $'# Foo\n\n本 DS 自己的規則。'
 HOOK="$SAVED_HOOK"; rm -rf "$ISOLATED"
 expect_warn "28. 共用判定不在 → fail-closed BLOCK" "fail-closed"
 
+# ── 29-38(2026-11-28,GOV154):第二種來源 —— 把決定歸給 user 的句子要有逐字原話或決策紀錄出處(M36(a))──
+# 擋:0.1.0-beta.153 那句(帳本 ds-changes.json:552 的 note 原文節錄)、同一句寫進規格、引文只是沉默句;
+# 放:同一行有原話(layoutSpace.spec.md 總原則 ⑤ 原文)、誠實降級、講規則沒日期、還沒定(待 user)、標題行原話在下一行、帳本條目帶原話。
+PROV="缺出處(M36(a))"
+LEDGER="/repo/packages/design-system/ds-changes.json"
+GROUP_SPEC="/repo/packages/design-system/src/components/Field/field-group.spec.md"
+LAYOUT_SPEC="/repo/packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md"
+# 29 用帳本 ds-changes.json:552 整行原文(同一行別處引了段名「FieldGroup — 管理多 Field 垂直間距」—— 出處要在同一句,段名不算)
+run_hook_write "$LEDGER" '        {"id":"0.1.0-beta.153/FieldGroup.reading-row-gap","target":"FieldGroup 在閱讀情境(組裡有 InlineEdit)的列距","note":"組裡有就地編輯時,列與列的距離從 loose(一般 16 / 大 24)改成 tight(一般 12 / 大 16),系統依內容自動判、沒有新參數(user 2026-11-27 定 T2 甲)。一般表單與整組切換的純顯示組不變。看得到的地方:Field 閱讀情境範例、InlineEdit 範例、Calendar 事件詳情的欄與欄之間;Field 設計規格「FieldGroup — 管理多 Field 垂直間距」的說明文字補上這一句。","spec":"src/components/Field/field.spec.md「閱讀情境」","paths":["packages/design-system/src/components/Field/field.tsx","packages/design-system/src/components/Field/field.css","packages/design-system/src/components/Field/field.anatomy.stories.tsx"]},'
+expect_warn "29. 帳本 ds-changes.json:552 整行原文「user 2026-11-27 定 T2 甲」(同一行的段名引號不算出處)→ BLOCK" "$PROV"
+run_hook_write "$GROUP_SPEC" '**閱讀情境(組裡有就地編輯)= `--layout-space-tight`**(user 2026-11-27 定 T2 甲)。'
+expect_warn "30. 規格寫同一句 → BLOCK" "$PROV"
+run_hook_write "$GROUP_SPEC" '**閱讀情境(組裡有就地編輯)= `--layout-space-tight`**(user 2026-11-27 定 T2 甲,原話「我沒回應的就是沒有意見」)。'
+expect_warn "31. 引文只是沉默句「我沒回應的就是沒有意見」→ BLOCK(silence)" "silence:引文只是沉默"
+run_hook_write "$LAYOUT_SPEC" '- **細則與出處**:規則 4(表、「容器自己判」、Note、「沒寫到的三種容器」;實作只住 `layoutSpace.css`)。後面接 footer → 48 = user 2026-11-27 T6「我覺得是乙」;沒有 footer 的對話框維持 48 = T7(逐字)「我覺得也是甲，但通常不會垂直 field 和水平 field 混用吧？」(後半問句)。'
+expect_pass_silent "32. 同一行有 user 原話(layoutSpace.spec.md 總原則 ⑤ 原文)→ silent"
+run_hook_write "$GROUP_SPEC" '**閱讀情境(組裡有就地編輯)= `--layout-space-tight`**(AI 建議;user 未表態,2026-11-27 T2)。'
+expect_pass_silent "33. 誠實降級「AI 建議;user 未表態」→ silent"
+run_hook_write "$GROUP_SPEC" '規則落地若改到 user 定過的畫面,一律停下回報。'
+expect_pass_silent "34. 講規則、沒有日期 → silent"
+run_hook_write "$GROUP_SPEC" '列距要不要分檔:待 user 2026-11-30 決定。'
+expect_pass_silent "35. 還沒定(待 user …決定)→ silent"
+run_hook_write "$GROUP_SPEC" $'## 列距(2026-11-27 user 拍板)\n\n原話「閱讀時列距收緊」(notes/decisions/decide152-answers.md:12)。'
+expect_pass_silent "36. 標題行的原話在下一個非空行 → silent"
+run_hook_write "$LEDGER" '        {"id":"0.1.0-beta.154/x","target":"X","note":"user 2026-11-27 選乙(原話「我覺得是乙」)。"},'
+expect_pass_silent "37. 帳本條目同一行有原話 → silent"
+run_hook_write "$LEDGER" '        {"id":"0.1.0-beta.154/x","target":"X","note":"user 2026-11-27 選乙(原話「沒意見」)。"},'
+expect_warn "38. 帳本條目引文只有「沒意見」→ BLOCK(silence)" "silence:引文只是沉默"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

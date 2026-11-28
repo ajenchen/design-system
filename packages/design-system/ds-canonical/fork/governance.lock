@@ -735,7 +735,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "307465cde457388dd6e8cf472386849f90075996188d494377a5ae63de3cac14",
+      "sha256": "0d074af7c46a851dd93ab4aeaf864154aeffe1bbdeaa2712e91f13e5f960bac6",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -799,7 +799,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "55299679e734dca6a5a755c82bfaf4bef3fed61a5c8786e4be88e580ce5c459a",
+      "sha256": "5b17ddf9ce9474a3084b724a11cdcccd0ebce1fc5aea7d077e145e9c1da8f317",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

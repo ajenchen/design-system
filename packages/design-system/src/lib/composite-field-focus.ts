@@ -180,7 +180,8 @@ type FocusHandlers = { onFocus: (event: FocusEventLike) => void; onBlur: (event:
 
 /**
  * @internal —— DS 元件(SelectMenu 替 Select / Combobox / PeoplePicker 掛、DatePicker、TimePicker)內部用,不是公開 API;
- * 判準是上方同一支 `compositeFieldBlur`;本模組整支 `@internal`(檔頭,r1b others OTH-07),兩者都不進 root barrel(lib/README「公開與否」,2026-10-21)。
+ * 判準是上方同一支 `compositeFieldBlur`;兩者都標 `@internal`、不進 root barrel(lib/README「公開與否」,2026-10-21)。本模組只有
+ * `fieldOpenProps` 公開(2026-11-28 起;之前整支 `@internal`,r1b others OTH-07),見檔頭第一段。
  *
  * 回傳兩組 handler:`trigger` 掛在觸發欄位(PopoverTrigger asChild,Slot 會與欄位自己的 handler 串起來)、`popup` 掛在彈出層內容
  * (見檔頭「兩邊都要聽」)。收的是任一零件的事件(元素型別不同),轉給 consumer 時才是 E。

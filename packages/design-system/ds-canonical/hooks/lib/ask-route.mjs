@@ -162,13 +162,15 @@ const ASK_RES = [
   ['給user決定', new RegExp(`給\\s*${U}\\s*(?:決定|拍板|裁決|定奪|點頭|選|挑|確認|核准|同意)`, 'g'), 'decide'],
   ['請/問user', /(?:請|問)\s*user(?![A-Za-z_-])/g, 'decide'],
   ['要你/請你/等你/麻煩你', /要你(?!們)|請你|等你|麻煩你|煩請你/g, 'decide'],
-  ['跟我說/回我', /跟我說|跟我講|告訴我要不要|讓我知道|回我(?:一聲|一句|一下)?|你看要不要|你如果要|你同意的話|你回「/g, 'decide'],
+  ['跟我說/回我', /跟我說|跟我講|告訴我要不要|讓我知道|回我(?:一聲|一句|一下)?|你看要不要|你如果要|你同意的話|你回[「『]/g, 'decide'],
   ['確認頁決策區', /決策區|「要你(?:裁決|決定|選)」/g, 'decide'],
   ['「要你看」頁', /「要你(?:看|過目)」/g, 'view'],
   // 「說『發版』」只在請求的寫法才算;「在你說「發版」之後」這種時間先後的描述不算
-  ['說「發版」/「可以改」', /說\s*「(?:發版|可以改)」\s*(?:就好|就行|即可|我就|我才|吧|[。.!！]|$)/g, 'decide'],
+  // 2026-11-28(GOV154 核對):「回「可以改」就好」(沒寫「你」)與『』寫法同一種請求,一起認
+  ['說「發版」/「可以改」', /(?:說|回)\s*[「『](?:發版|可以改)[」』]\s*(?:就好|就行|即可|我就|我才|吧|[。.!！]|$)/g, 'decide'],
   // 裸「你 + 決定 / 選 / 挑」;「你選的 A1」「你決定過」這種講已發生的不算
-  ['你決定/你選/你挑', /(?<![給由讓等請要問待需])你\s*(?:來|自己|親自)?\s*(?:決定|拍板|裁決|定奪|選擇|選|挑)(?![的了過出好完])/g, 'decide'],
+  // 2026-11-28(GOV154):「是你選定的」= 講已發生的;「你選定一個」仍是請求 → 「定」之後接 的 / 了 / 過 才排除
+  ['你決定/你選/你挑', /(?<![給由讓等請要問待需])你\s*(?:來|自己|親自)?\s*(?:決定|拍板|裁決|定奪|選擇|選|挑)(?!定?[的了過出好完])/g, 'decide'],
   ['看你', /看\s*你(?=\s*(?:$|[。.!！?？,，;；:：]|要不要|怎麼|的意思|決定|選|挑|方便|意見|想))/g, 'decide'],
   ['你作主/交給你', /你\s*(?:看著辦|作主|做主|說了算)|聽你的|(?<![給由讓等請要問待需])你\s*(?:來|自己)?\s*(?:判斷|定)(?![的了過出好完時期義位案稿型])|交給你\s*(?:處理|決定|判斷|定奪|拍板|裁決|選|挑|看著辦|作主|了)/g, 'decide'],
   ['你說呢/你覺得', /你(?:覺得|認為|看|說)(?:呢|怎麼樣|如何)|你覺得(?:要不要|該不該|可不可以|是否|好不好|如何|呢)/g, 'decide'],
@@ -182,6 +184,8 @@ const NEG_RE = /(?:不|沒有|沒|無|免|非|別|勿|毋)[^,，。;；:：!！?
 const ANOTA_RE = /([一-鿿A-Za-z])不\1(?:以)?/g
 // 過去式:同一個子句前面有「當時 / 之前 / 上次 / 曾」→ 在講已經發生過的事
 const PAST_RE = /(?:當時|那時|之前|先前|上次|上一次|曾經?|過去)[^,，。;；:：!！?？\n()（）]{0,6}$/
+// 完成式:命中處**緊接**在「已 / 已經」之後(「14 筆已經由你拍板」= 統計已做的決定)。只認緊貼:「已備好請你決定」中間隔了字,照算請求。
+const COMPLETED_RE = /已經?\s*$/
 const CLAUSE_BREAK = /[,，。;；:：!！?？\n()（）、]/g
 // 「…」裡的字是引述;只有區名與說「發版」照算
 const QUOTED_OK = new Set(['確認頁決策區', '「要你看」頁', '說「發版」/「可以改」'])
@@ -192,13 +196,22 @@ const DESC_GATE_RE = /(?:就|才|會)\s*(?:被)?\s*(?:擋下|擋住|擋|不准|�
 const DESC_RELEASE_RE = /(?:還|仍|也|都|才|必須|須)\s*要\s*你\s*(?:親口|親自|本人)?\s*說/
 const STRONG_RE = /等你|請你|麻煩你|看你|(?<![給由讓等請要問待需])你\s*(?:來)?\s*(?:決定|選|挑)|回我|跟我說|[?？]|嗎/
 // 把請求句型當名詞提到(「這種寫法」):在講句型,不是在請 user
-// 2026-11-28(GOV154)補「<請求動詞>的段落 / 句子」:請求句當定語修飾名詞,是在講那些段落(「我第一次就沒寫對:請你做決定的段落漏標範圍代號」
-// 是描述自己的錯)。只認動詞緊貼「的」:「請你過目下面的段落」是真的請 user 看,照算。
-const MENTION_RE = /混在一起|混為一談|這種寫法|這類寫法|的寫法|這種句型|的句型|這類句子|的句子|(?:決定|拍板|裁決|選擇|選|挑|確認|核准|同意|看|過目|回覆|處理|動手)的(?:段落|那一?段|句子|那一?句)/
+const MENTION_RE = /混在一起|混為一談|這種寫法|這類寫法|的寫法|這種句型|的句型|這類句子|的句子/
+// 2026-11-28(GOV154)「<請求動詞>的段落 / 句子」後面緊接著講它的缺失(漏 / 沒 / 少 / 錯 / 忘 / 不對)= 在描述那些段落寫錯了,
+// 不是請求(「我第一次就沒寫對:請你做決定的段落漏標範圍代號」)。後面接位置(「是第 3 段」「在下面」「放在最後」)的
+// 仍是在指給 user 看要決定的東西,照算請求(核對者 probe:「需要你確認的段落是第 3 段」「要你選的那一段我放在最後」)。
+const FAULT_MENTION_RE = /(?:決定|拍板|裁決|選擇|選|挑|確認|核准|同意|看|過目|回覆|處理|動手)的(?:段落|那一?段|句子|那一?句)\s*(?:都|也|還|又)?\s*(?:漏|沒|少|錯|忘|不對)/
 // 問句是在複述 user 自己問的題目(「你問的「溢出計數」是哪個元件,跟行事曆像不像?」—— 常當小標題,答案在下一段):
-// 句首(去掉 markdown 記號)是「你(剛才 / 先前 …)問(的 / 到 / 了 / 說 / 過)」= 題目是 user 的,不是把決定交給 user。
-// 只管「問句尾」那一支;同句另有請求字(要你選 / 你回「可以改」)照算。
-const RESTATED_QUESTION_RE = /^[\s*_#>`\-–•\d.、)）]*(?:關於|針對)?\s*你\s*(?:剛才|剛剛|先前|之前|上面|上一則|剛)?\s*問(?:的|到|了|說|過)/
+// 句首(去掉 markdown 記號)是「你(剛才 / 先前 …)問(的 / 到 / 了 / 說 / 過)」= 題目是 user 的。但只有把這段前綴與「」引述拿掉之後,
+// 剩下的部分不再對 user 說話(Q_ADDRESS_RE 不中)才放行 —— 「你問的部分我改成甲了,這樣可以嗎?」「你問的那兩種做法,甲還是乙?」
+// 剩下的部分仍在問 user,照算(核對者 probe 11 句)。只管「問句尾」那一支;同句另有請求字(要你選 / 你回「可以改」)照算。
+const RESTATED_QUESTION_RE = /^[\s*_#>`\-–•\d.、)）]*(?:關於|針對)?\s*你\s*(?:剛才|剛剛|先前|之前|上面|上一則|剛)?\s*問(?:的|到|了|說|過)+/
+function restatedOnly(sentence) {
+  const prefix = RESTATED_QUESTION_RE.exec(sentence)
+  if (!prefix) return false
+  const rest = sentence.slice(prefix[0].length).replace(/「[^」]*」|『[^』]*』/g, '')
+  return !Q_ADDRESS_RE.test(rest)
+}
 
 function quotedRanges(text) {
   const ranges = []
@@ -261,7 +274,8 @@ export function askSpans(text, ssot) {
     const clauseStart = before.length ? before[before.length - 1][1] : a
     const after = breaksIn(text, pos, b)
     const clauseEnd = after.length ? after[0][0] : b
-    if (MENTION_RE.test(text.slice(clauseStart, clauseEnd))) return true
+    const clause = text.slice(clauseStart, clauseEnd)
+    if (MENTION_RE.test(clause) || FAULT_MENTION_RE.test(clause)) return true
     if (STRONG_RE.test(sentence)) return false
     if (DESC_GATE_RE.test(sentence)) return true
     const phrases = ssot?.consentPhrases?.length ? ssot.consentPhrases : ['發版']
@@ -281,7 +295,7 @@ export function askSpans(text, ssot) {
         pre = pre.slice(last.index + last[0].length)
       }
       pre = neutralizeQuestions(pre, ssot)
-      if (NEG_RE.test(pre) || PAST_RE.test(pre)) continue
+      if (NEG_RE.test(pre) || PAST_RE.test(pre) || COMPLETED_RE.test(pre)) continue
       if (described(start)) continue
       out.push({ start, end, name, word: match[0], kind: kind || (VIEW_VERB_RE.test(match[0]) ? 'view' : 'decide') })
     }
@@ -294,7 +308,7 @@ export function askSpans(text, ssot) {
     if (qpos >= 0 && quoted.some(([x, y]) => x < a + qpos && a + qpos <= y)) continue
     if (quoted.some(([x, y]) => x <= a && b <= y + 1)) continue
     if (!Q_ADDRESS_RE.test(sentence)) continue
-    if (RESTATED_QUESTION_RE.test(sentence)) continue
+    if (restatedOnly(sentence)) continue
     if (Q_ANSWER_RE.test(text.slice(b, b + 12))) continue
     out.push({ start: a, end: b, name: '問句交user', word: sentence.trim().slice(0, 40), kind: 'decide' })
   }
