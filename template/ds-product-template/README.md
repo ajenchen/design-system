@@ -107,9 +107,21 @@ consumers may run.
   repository had `scripts/cloud-setup.sh`, the cached snapshot holds that skip; rebuild it the same way.
   To check a new session, run `node --version` (expected: the version in `scripts/.node-version`) and
   `npm run governance:check` (it runs the checker that `setup:all` installs, so it fails when setup did
-  not complete). The installed Node.js is linked into `/usr/local/bin`; whether a session's own `PATH`
-  puts it ahead of the preinstalled `/opt/node22` is not documented (not yet measured), so when
-  `node --version` differs, prepend `/opt/node-v<version>/bin` to `PATH`. See
+  not complete). The installed Node.js is also linked into `/usr/local/bin`, but a session's own `PATH`
+  puts the preinstalled `/opt/node22/bin` ahead of it (measured in a workspace session; the guide says
+  22 is on `PATH` by default), and a Setup script's `export` does not reach the session. So the
+  SessionStart hook pins each session's Node.js to `scripts/.node-version`: in a cloud session it runs
+  `scripts/cloud-setup.sh --pin-session-path`, which appends `export PATH="/opt/node-v<version>/bin:$PATH"`
+  to the session environment file that every later command runs first (the documented route in
+  [Persist environment variables](https://code.claude.com/docs/en/hooks#persist-environment-variables));
+  it skips local sessions, and when that Node.js is missing it warns at session start without
+  blocking. Repository hooks load only in a single-repository session outside a project thread
+  ([Setup scripts vs. SessionStart hooks](https://code.claude.com/docs/en/cloud-environments#setup-scripts-vs-sessionstart-hooks)).
+  Codex Cloud runs the Setup script in a separate shell from the agent, so `cloud-setup.sh` writes the
+  same line into a marked block at the top of `~/.bashrc`, as the
+  [Codex Cloud environment guide](https://developers.openai.com/codex/cloud/environments) recommends
+  for anything that must persist. To check a session's Node.js, run `command -v node; node -v`
+  (expected: `/opt/node-v<version>/bin/node` and the version in `scripts/.node-version`). See
   [Setup scripts](https://code.claude.com/docs/en/cloud-environments#setup-scripts),
   [Environment caching](https://code.claude.com/docs/en/cloud-environments#environment-caching),
   [Configure your environment](https://code.claude.com/docs/en/cloud-environments#configure-your-environment),

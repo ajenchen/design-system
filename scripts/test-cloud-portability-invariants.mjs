@@ -8,8 +8,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -63,4 +64,116 @@ test('plugin hook symlink target matches hygiene policy and stays repo-relative'
   const target = git(['cat-file', '-p', ':hooks/scripts'])
   assert.ok(target.startsWith('../'), `hooks/scripts target must be repo-relative, got:${target}`)
   if (declared) assert.equal(target, declared[1], 'hooks/scripts index target must match repository-hygiene-policy.json')
+})
+
+// 2026-11-29 (0.1.0-beta.154): the Claude Code cloud image ranks its preinstalled /opt/node22/bin ahead of
+// /usr/local/bin in the session PATH, so the Node.js that scripts/cloud-setup.sh installed and linked never
+// reached the session's commands (workspace report against 0.1.0-beta.153), and a Setup script's export does
+// not carry over. The fix writes one PATH line — into the provider's session environment file from the
+// SessionStart hooks (`--pin-session-path`) and into ~/.bashrc for Codex Cloud. These tests run the shipped
+// script and the shipped product launcher against a fake install root whose node reports a version.
+const CLOUD_SETUP = resolve(ROOT, 'scripts/cloud-setup.sh')
+const NODE_VERSION = readFileSync(resolve(ROOT, 'scripts/.node-version'), 'utf8').trim()
+const PRODUCT_SESSION_START = resolve(ROOT, 'packages/design-system/ds-canonical/templates/product-launchers/inject_fork_governance_preamble.sh')
+const BASHRC_BEGIN = '# >>> scripts/cloud-setup.sh: Node.js from scripts/.node-version first on PATH >>>'
+
+function cloudNodeFixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'cloud-node-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const fakeRoot = (name, reported) => {
+    const bin = join(root, name, `node-v${NODE_VERSION}`, 'bin')
+    mkdirSync(bin, { recursive: true })
+    writeFileSync(join(bin, 'node'), `#!/bin/sh\necho v${reported}\n`)
+    writeFileSync(join(bin, 'npm'), '#!/bin/sh\necho "fixture npm $*"\n')
+    chmodSync(join(bin, 'node'), 0o755)
+    chmodSync(join(bin, 'npm'), 0o755)
+    return { nodeRoot: join(root, name), bin, line: `export PATH="${bin}:$PATH"` }
+  }
+  mkdirSync(join(root, 'home'))
+  mkdirSync(join(root, 'links'))
+  return { root, good: fakeRoot('good', NODE_VERSION), bad: fakeRoot('bad', '22.23.5') }
+}
+const bash = (args, env) => spawnSync('bash', args, { encoding: 'utf8', env: { ...process.env, ...env } })
+
+test('cloud-setup --pin-session-path writes the one PATH line only when the exact Node.js is installed', (t) => {
+  const { root, good, bad } = cloudNodeFixture(t)
+  const envFile = join(root, 'session.env')
+  writeFileSync(envFile, '')
+  for (let run = 0; run < 2; run += 1) {
+    const pinned = bash([CLOUD_SETUP, '--pin-session-path', envFile], { CLOUD_SETUP_NODE_ROOT: good.nodeRoot })
+    assert.equal(pinned.status, 0, pinned.stderr)
+    assert.equal(pinned.stderr, '')
+  }
+  assert.equal(readFileSync(envFile, 'utf8'), `${good.line}\n`, 'one line, $PATH kept literal, no duplicate on a resumed session')
+  const sourced = bash(['-c', 'source "$1"; command -v node; node --version', '_', envFile])
+  assert.equal(sourced.stdout, `${join(good.bin, 'node')}\nv${NODE_VERSION}\n`, 'a command that runs the file first gets the pinned Node.js')
+  const control = bash(['-c', 'command -v node || true'])
+  assert.notEqual(control.stdout.trim(), join(good.bin, 'node'), 'control: without the file the shell does not reach the fixture Node.js')
+
+  const mismatchFile = join(root, 'mismatch.env')
+  writeFileSync(mismatchFile, '')
+  const mismatch = bash([CLOUD_SETUP, '--pin-session-path', mismatchFile], { CLOUD_SETUP_NODE_ROOT: bad.nodeRoot })
+  assert.equal(mismatch.status, 1)
+  assert.match(mismatch.stderr, new RegExp(`session PATH not pinned: .* is v22\\.23\\.5, scripts/\\.node-version says v${NODE_VERSION.replaceAll('.', '\\.')}`))
+  assert.equal(mismatch.stderr.trim().split('\n').length, 1, 'one warning line')
+  assert.equal(readFileSync(mismatchFile, 'utf8'), '', 'nothing is written when the version does not match')
+  assert.equal(bash([CLOUD_SETUP, '--pin-session-path'], {}).status, 2)
+  const unsafeRoot = bash([CLOUD_SETUP, '--pin-session-path', mismatchFile], { CLOUD_SETUP_NODE_ROOT: '/opt/x"$(id)' })
+  assert.equal(unsafeRoot.status, 1, 'a root that would break out of the quoted line is refused')
+  assert.equal(readFileSync(mismatchFile, 'utf8'), '')
+})
+
+test('cloud-setup keeps exactly one marked PATH block at the top of ~/.bashrc', (t) => {
+  const { root, good } = cloudNodeFixture(t)
+  const home = join(root, 'home')
+  const bashrc = join(home, '.bashrc')
+  const guard = 'case $- in\n  *i*) ;;\n  *) return;;\nesac\nalias ll="ls -l"\n'
+  writeFileSync(bashrc, guard)
+  const env = { HOME: home, CLOUD_SETUP_NODE_ROOT: good.nodeRoot, CLOUD_SETUP_LINK_DIR: join(root, 'links') }
+  const first = bash([CLOUD_SETUP], env)
+  assert.equal(first.status, 0, first.stderr)
+  assert.match(first.stdout, /fixture npm run setup:all/, 'still hands off to setup:all with the installed Node.js')
+  const afterFirst = readFileSync(bashrc, 'utf8')
+  assert.equal(afterFirst, `${BASHRC_BEGIN}\n${good.line}\n# <<< scripts/cloud-setup.sh <<<\n${guard}`)
+  assert.equal(bash([CLOUD_SETUP], env).status, 0)
+  assert.equal(readFileSync(bashrc, 'utf8'), afterFirst, 'a second run leaves the file byte-identical (one block)')
+  const nonInteractive = bash(['-c', 'source ~/.bashrc; command -v node'], { HOME: home })
+  assert.equal(nonInteractive.stdout.trim(), join(good.bin, 'node'), 'the block sits above the non-interactive return guard')
+
+  writeFileSync(bashrc, `${BASHRC_BEGIN}\nexport PATH="/opt/node-v0.0.1/bin:$PATH"\n# <<< scripts/cloud-setup.sh <<<\n${guard}`)
+  assert.equal(bash([CLOUD_SETUP], env).status, 0)
+  assert.equal(readFileSync(bashrc, 'utf8'), afterFirst, 'a block from another version is replaced, not duplicated')
+
+  writeFileSync(bashrc, `${BASHRC_BEGIN}\nexport KEEP=1\n`)
+  assert.equal(bash([CLOUD_SETUP], env).status, 0)
+  assert.equal(readFileSync(bashrc, 'utf8'), `${BASHRC_BEGIN}\n${good.line}\n# <<< scripts/cloud-setup.sh <<<\n${BASHRC_BEGIN}\nexport KEEP=1\n`,
+    'an unclosed marker is user text: kept, never swallowed')
+})
+
+test('product SessionStart launcher pins the session Node.js in a cloud session only', (t) => {
+  const { root, good, bad } = cloudNodeFixture(t)
+  const product = join(root, 'product')
+  mkdirSync(join(product, 'scripts'), { recursive: true })
+  copyFileSync(CLOUD_SETUP, join(product, 'scripts/cloud-setup.sh'))
+  copyFileSync(resolve(ROOT, 'scripts/.node-version'), join(product, 'scripts/.node-version'))
+  const launch = (envFile, env) => {
+    writeFileSync(envFile, '')
+    return spawnSync('/bin/bash', ['--', PRODUCT_SESSION_START, 'claude'], {
+      cwd: product,
+      encoding: 'utf8',
+      input: '{"hook_event_name":"SessionStart"}\n',
+      env: { PATH: process.env.PATH, HOME: join(root, 'home'), CLAUDE_PROJECT_DIR: product, CLAUDE_ENV_FILE: envFile, ...env },
+    })
+  }
+  const cloud = launch(join(root, 'cloud.env'), { CLAUDE_CODE_REMOTE: 'true', CLOUD_SETUP_NODE_ROOT: good.nodeRoot })
+  assert.equal(cloud.status, 0, cloud.stderr)
+  assert.equal(readFileSync(join(root, 'cloud.env'), 'utf8'), `${good.line}\n`)
+  assert.doesNotMatch(cloud.stderr, /session PATH not pinned/)
+  const local = launch(join(root, 'local.env'), { CLOUD_SETUP_NODE_ROOT: good.nodeRoot })
+  assert.equal(local.status, 0, local.stderr)
+  assert.equal(readFileSync(join(root, 'local.env'), 'utf8'), '', 'control: a local session is never touched')
+  const mismatch = launch(join(root, 'mismatch.env'), { CLAUDE_CODE_REMOTE: 'true', CLOUD_SETUP_NODE_ROOT: bad.nodeRoot })
+  assert.equal(mismatch.status, 0, 'a mismatch warns and never blocks the session')
+  assert.equal(readFileSync(join(root, 'mismatch.env'), 'utf8'), '')
+  assert.match(mismatch.stderr, /session PATH not pinned: .* is v22\.23\.5/)
 })
