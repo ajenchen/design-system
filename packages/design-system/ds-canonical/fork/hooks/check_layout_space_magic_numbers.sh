@@ -68,12 +68,15 @@ ESCAPE_MARKER='@layout-space-magic-ok:'
 #   (b) arbitrary bracket 固定 px:gap-[7px] / p-[13px] 類(spacing 家族)
 #   (c) 固定寬度 w-[Npx](WM w-[640px] 丟失 min() viewport clamp 實證;w-[min(...)]/var()/% 不攔)
 #   (d) grid-template 固定 px 欄寬:grid-cols-[...Npx...](WM mini-table 88px/72px 黏死實證)
+# 2026-11-28(GOV154,C12 同族):(c) 的 w-[Npx] 只認 class 開頭的 w-(前一個字不是英數 / _ / -)——原本 \bw- 在 `-` 與 `w` 之間也算字界,
+#   `min-w-[240px]`(下限)/ `max-w-[640px]`(上限)被當成固定寬度擋下;變體前綴 md:w-[640px] 照擋。
+#   間距那幾組的 \b 同樣會吃到 `-mx-4`(負邊距)與 `scroll-m-2`(捲動邊距):兩者都是間距的魔術數字,照擋、不改。
 # 註解不是程式(2026-11-27 上游判定 E16 + E14 (1)):掃遮罩後的內容(註解換成等長空白、行號不變);
 # 豁免標記仍對原文判(下面逐行取 NEW_CONTENT 的原文)。
 MASKED_CONTENT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
   || governance_hook_integrity_fail 'layout-space comment mask failed'
 governance_hook_grep_capture MAGIC_LINES 'layout-space matcher failed' "$MASKED_CONTENT" -nE \
-  '\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|space-x|space-y|m|mx|my|mt|mb|ml|mr|ms|me)-(0\.5|[1-9][0-9]?(\.[0-9])?)\b|\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|m|mx|my|mt|mb|ml|mr|ms|me)-\[[0-9]+(\.[0-9]+)?px\]|\bw-\[[0-9]+(\.[0-9]+)?px\]|\bgrid-(cols|rows)-\[[^]]*[0-9]+px[^]]*\]'
+  '\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|space-x|space-y|m|mx|my|mt|mb|ml|mr|ms|me)-(0\.5|[1-9][0-9]?(\.[0-9])?)\b|\b(p|px|py|pt|pb|pl|pr|ps|pe|gap|m|mx|my|mt|mb|ml|mr|ms|me)-\[[0-9]+(\.[0-9]+)?px\]|(^|[^A-Za-z0-9_-])w-\[[0-9]+(\.[0-9]+)?px\]|\bgrid-(cols|rows)-\[[^]]*[0-9]+px[^]]*\]'
 
 # ── 幻覺 token 攔截(錨例 2026-07-08 WM 戰役:app 自創 var(--layout-space-distant) → CSS 未定義
 # silent 解析 0 → 區塊全黏死,PDF「全部擠在一起」根因之一)。白名單 = layoutSpace.css 宣告的

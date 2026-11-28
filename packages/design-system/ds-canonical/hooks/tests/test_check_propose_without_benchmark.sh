@@ -261,6 +261,23 @@ echo "Test 32: 框的 id 長得像編號 → 不注入(只看框內文字)"
 triage_case silent "$FB/xs-id.txt"
 echo "Test 33: user 貼上的回報原文([… → DS] 標頭)→ 注入"
 triage_case hit "$FB/pasted.txt"
+# Test 33b(2026-11-29,user「我們要做的是通用元件」):注入的那段要帶通用性一關的兩個問題;
+# 對照組:拿掉那句的 hook 副本 → 同一則回報照樣注入、但缺這兩題(證明這格會紅)
+generality_case() { # $1 = 期望 has / missing,$2 = hook
+  STDOUT=$(jq -Rs '{hook_event_name:"UserPromptSubmit",prompt:.,transcript_path:"/tmp/missing-transcript"}' <"$FB/report.txt" | bash "$2")
+  if triage_hit && jq -e '.governanceContext.message | (contains("兩個以上產品會要") and contains("產品能用既有接口自組嗎"))' <<<"$STDOUT" >/dev/null 2>&1; then got=has; else got=missing; fi
+  if [ "$got" = "$1" ]; then echo "  PASS($got)"; PASS=$((PASS+1)); else echo "  FAIL: 期望 $1、實際 $got"; FAIL=$((FAIL+1)); fi
+}
+echo "Test 33b: 注入文字帶通用性一關(兩個以上產品會要?產品能用既有接口自組嗎?)"
+generality_case has "$HOOK"
+mkdir -p "$TMP_DIR/generality-broken"
+sed 's/分類前先過通用性一關([^)]*)→ //' "$HOOK" >"$TMP_DIR/generality-broken/no-generality.sh"
+if ! grep -q '通用性一關' "$TMP_DIR/generality-broken/no-generality.sh"; then
+  echo "Test 33c: 對照組 —— 拿掉那句 → 缺兩題(證明 Test 33b 會紅)"
+  generality_case missing "$TMP_DIR/generality-broken/no-generality.sh"
+else
+  echo "  FAIL: 對照組沒拿掉通用性那句(hook 的注入文字改寫了?)"; FAIL=$((FAIL+1))
+fi
 
 # Test 34–37(對照組,M32):拿 hook 副本只改一個判準變數,上面的格子要能紅
 mkdir -p "$TMP_DIR/feedback-broken"

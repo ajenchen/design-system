@@ -565,6 +565,12 @@
         {"paths":["packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx"],"reason":"欄位顯示面板的清單外框標 data-layout-region=\"unbounded\"(自帶上下內距的清單):同一節 0.1.0-beta.153/layoutSpace.hug-footer-bottom 讓後面接 footer 的一般元素收尾 48,這一塊是清單、底照舊 0;主體本來就寫 !py-0,畫面不變。"},
         {"paths":["packages/design-system/src/components/AppShell/_demo-helpers.tsx","packages/design-system/src/components/Breadcrumb/breadcrumb.stories.tsx","packages/design-system/src/components/Calendar/calendar.tsx","packages/design-system/src/components/Chip/chip.principles.stories.tsx","packages/design-system/src/components/DatePicker/date-picker.anatomy.stories.tsx","packages/design-system/src/components/Field/field.stories.tsx","packages/design-system/src/components/Field/field.tsx","packages/design-system/src/components/HoverCard/hover-card.stories.tsx","packages/design-system/src/components/InlineEdit/inline-edit.stories.tsx","packages/design-system/src/components/Rating/rating.principles.stories.tsx","packages/design-system/src/components/Slider/slider.stories.tsx","packages/design-system/src/components/Tag/tag.principles.stories.tsx","packages/design-system/src/components/Tag/tag.stories.tsx","packages/design-system/src/components/TimePicker/time-picker.stories.tsx","packages/design-system/src/stories-helpers/examples/example-captions.tsx"],"reason":"只改註解裡指向 layoutSpace.spec.md 的行號:留白規格在 Token 表後加「總原則:一段話 + 六條」(原「心智模型」三步併入;只改寫法,值與定義不變),後面被引用的行整體下移,行號改成新位置。程式與範例畫面不變。"}
       ]
+    },
+    "0.1.0-beta.154": {
+      "changes": [],
+      "added": [
+        {"id":"0.1.0-beta.154/fieldOpenProps","target":"fieldOpenProps","note":"根出口新增 fieldOpenProps(open):產品自己做的欄位控件(DS 沒有的,例:接第三方富文字編輯器)自己的主浮層開著時,在外框宿主上、自己的 props 之後展開 {...fieldOpenProps(open)},掛上「欄位自己的浮層開著」記號(與 DS 的 Select / Combobox / DatePicker / 日期區間 / TimePicker 同一寫法)。手寫 data-field-open 仍由 check_field_family_invariants A.3.4 擋,改用這個就不必再寫 @field-state-ring-allow。","spec":"src/components/Field/field.spec.md「Field state machine SSOT(v13.3)」","paths":["packages/design-system/src/lib/composite-field-focus.ts","packages/design-system/src/index.ts"],"exports":["fieldOpenProps"]}
+      ]
     }
   }
 }

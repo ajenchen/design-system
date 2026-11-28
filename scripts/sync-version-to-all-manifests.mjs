@@ -8,6 +8,7 @@
 
 import { chmodSync, constants as fsConstants, copyFileSync, lstatSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { assertNoSymlinkPath, canonicalRepositoryRoot } from './refresh-fork-launchers.mjs'
 import {
@@ -148,6 +149,29 @@ validateProviderLifecycleLedger({
   registry: providerRegistry,
   releaseVersion: currentProviderSnapshot.releaseVersion,
 })
+
+// ── 帳本必含「最近一個已發布 release tag」的版本(2026-11-28,只在 --check;governance:check 的 release-version 階段每個 PR 都跑)──
+// 錨例:c7396bdf 合回 0.1.0-beta.152 時 provider-lifecycle.json 衝突取了我方,丟掉 main 上的 152 快照、153 改從 151 接上;
+// 上面的鏈驗證全綠(151 → 153 本身是一條合法的鏈),直到 153 發布前的閘 lifecycleChainReachesAConsumer 才擋下(修在 52663cc0)。
+// 判的是性質本身(M37):consumer 裝得到的最新一版 = 最近一個從 HEAD 走得到的 release tag,它必須還在帳本裡,
+// 下一版的鏈才接得上 consumer。讀不到 tag(不是 git repo、沒有 tag、tag 不是版號)一律紅 —— 沒量到不是通過;
+// CI 的 checkout 是 fetch-depth: 0(帶 tag);governance:check 在暫存工作區跑本階段,tag 由 governance-build-graph.mjs 的
+// materializeDetachedGitReadView 帶進去(只帶 refs/tags/v*)。對照組:scripts/test-sync-version-safety.mjs 最後一段。
+if (CHECK_ONLY) {
+  const described = spawnSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD'], { cwd: ROOT, encoding: 'utf8' })
+  const releaseTag = described.status === 0 ? described.stdout.trim() : ''
+  const publishedVersion = releaseTag.replace(/^v/, '')
+  if (!releaseTag || !RELEASE_VERSION.test(publishedVersion)) {
+    console.error(`✗ provider lifecycle:讀不到最近一個已發布的 release tag(git describe --tags --match 'v[0-9]*' HEAD → ${releaseTag || (described.stderr || '').trim() || `exit ${described.status}`})—— 沒有 tag 就無法證明帳本接得上 consumer,不是通過;CI 要 fetch-depth: 0`)
+    process.exit(1)
+  }
+  const retained = providerLifecycle.snapshots.map((item) => item.releaseVersion)
+  if (!retained.includes(publishedVersion)) {
+    console.error(`✗ provider lifecycle:帳本沒有最近一個已發布版本 ${publishedVersion}(${releaseTag})的快照 —— 現有 ${retained.slice(-3).join(' / ')};下一版的鏈接不上裝著 ${publishedVersion} 的 consumer。`)
+    console.error(`  修法:帳本還原成該 tag 的版本(git show ${releaseTag}:${providerLifecyclePath}),再跑 node scripts/sync-version-to-all-manifests.mjs 接上目前版號,最後 npm run governance:generate。`)
+    process.exit(1)
+  }
+}
 
 const pluginPath = '.claude-plugin/plugin.json'
 const plugin = manifest(pluginPath)

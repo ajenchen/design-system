@@ -49,6 +49,14 @@ description: 收到下游 / 消費者(產品 repo、範本、其他 session)對�
 
 ### Step 2 — 分類(查證屬實的才分)
 
+**通用性一關(2026-11-29;每條要改 DS 的需求先過,再進下表)**:我們做的是通用元件,下游的需求不照單全收。逐條答兩題:
+- (a) **兩個以上產品會要**,或世界級 DS 普遍有(逐家附一手出處,M22 / M26)?
+- (b) **既有公開寫法 / 插槽 / 回呼 / 受控參數組得出來**嗎(先 grep,M23)?
+
+判法:(b) 組得出來 → 回覆組法,不改 DS(`decision: reply-compose`);組不出來、但只有單一產品要 → 優先開**通用接口**(插槽 / 回呼 / 受控參數 / 狀態回報),讓產品自組,不把該產品的特定功能做進元件(`open-extension-point`),其餘記待辦、等第二個需求(`backlog`);(a) 成立而且 (b) 組不出來 → 才做進元件(`build-in`),新外觀 / 新互動 / 新語意仍照 `canonical-decision-authority` 交 user。結果寫進 Step 8 的 `generality`。
+- **依據**(user 原話,逐字):2026-11-29「我是覺得你應該要好好判斷，到底下游送過來的要求是否真的都要全部照單全收，還是應該判斷看到底要不要做或是開放接口與客製化的空間讓消費者有能力自己組出符合需求的東西就好？我說的合理嗎？我們的工作流程規範是否有提到相關內容？我們要做的是通用元件」(問句;追問「…所以以後未來任何session都會經過此流程判斷，對嗎」);同方向的兩處:`packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md`「這些是預設;客製化」段(:72-73,user 2026-11-28 原話是問句,逐字在該段)、同檔 :214 H26「Ds不要包這個，這個真的要包也是消費者包」(交接資料夾 `notes/decisions/morning-151-answers.md` H26)。
+- **實例**(2026-11-29 workspace 多檢視):分頁的管理入口 / 右鍵選單 → 產品用 inlineAction + `...props` 自組(`reply-compose`);拖曳排序 → 單一產品要、記待辦(`backlog`);尾端「+」→ 通用尾端插槽 + 溢出狀態回報(`open-extension-point`);⌄ 面板 → 內容可換的接口(`open-extension-point`);可排序清單面板 → 新的通用元件,排之後一版(`build-in`,外觀與互動照分權交 user)。
+
 誰決定照共同 bootstrap 的 `canonical-decision-authority` 區塊;下表只是把那裡的分權套到回報上:
 
 | 類別 | 判準 | 去處 |
@@ -96,11 +104,12 @@ M12 三問:根本不變式是什麼 / 症狀在哪一層 / 修在哪一層。只
 {"id": "H8", "class": "bug",
  "facts": [{"claim": "…", "verdict": "屬實|部分|不實|無法驗證", "evidence": "檔:行"}],
  "rootCause": "M12 三問的答案", "duplicateOf": null,
+ "generality": {"consumers": 1, "worldClass": [{"who": "…", "url": "…", "quote": "…"}], "composable": false, "decision": "open-extension-point"},
  "fix": {"files": ["…"], "how": "…", "verify": "量什麼 + 對照組"},
  "options": null, "recommend": "…", "notes": "…"}
 ```
 
-`class` 取「不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI/UX 真取捨」之一;`options` 只給 UI/UX 真取捨,每項 `{label, outcome, worldClass: [{who, url, quote}]}`;不成立 / 資訊不足 / 已修的 `fix` 與 `options` 都是 null。
+`class` 取「不成立 / 資訊不足 / 已修 / bug / 功能缺口 / UI/UX 真取捨」之一;`options` 只給 UI/UX 真取捨,每項 `{label, outcome, worldClass: [{who, url, quote}]}`;不成立 / 資訊不足 / 已修的 `fix` 與 `options` 都是 null。`generality` 必填(Step 2 通用性一關):`consumers` = 已知會要的產品數、`worldClass` = 世界級一手出處(沒有就空陣列)、`composable` = 既有公開寫法組不組得出來、`decision` 取 `reply-compose` / `open-extension-point` / `build-in` / `backlog` 之一;不成立 / 資訊不足 / 已修 / bug(不改 DS 的需求面)寫 null。目前沒有驗證分流紀錄的腳本,格式靠本段。
 
 ### Step 9 — 回填
 

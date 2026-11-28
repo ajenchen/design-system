@@ -380,6 +380,7 @@ EOF
       fi
 
       # A.3.4 `data-field-open` 記號只有 lib/composite-field-focus.ts 會寫
+      #   2026-11-28(BL-049):`fieldOpenProps` 進根出口,產品自己做的欄位控件經它掛記號(放行);提示第 4 條指向這個公開寫法。
       #   擋「寫」的形狀:JSX 屬性(`data-field-open=…`、裸屬性)、物件 key(`'data-field-open': …` / `[FIELD_OPEN_ATTR]: …`)、
       #   setAttribute / toggleAttribute、dataset.fieldOpen =。「讀」不擋:`[data-field-open]` 選擇器、註解與說明文字裡的字面。
       case "$FILE_PATH" in
@@ -398,6 +399,9 @@ EOF
   1. 觸發欄位就是外框(PopoverTrigger asChild):把 useCompositeFieldBlur({ …, open }) 回傳的 \`trigger\` 展開上去,記號已經在裡面。
   2. 外框不是 PopoverTrigger(日期區間是 PopoverAnchor):在 \`{...props}\` 之後展開 \`{...fieldOpenProps(open)}\`。
   3. 產品程式不要替 DS 的欄位寫這個記號:欄位元件自己會寫。
+  4. 產品自己做的欄位控件(DS 沒有的,例:富文字編輯器)、自己的主浮層開著:用根出口公開的寫法
+     \`import { fieldOpenProps } from '@qijenchen/design-system'\`,在外框宿主的 \`{...props}\` 之後展開 \`{...fieldOpenProps(open)}\`
+     (2026-11-28 起公開,BL-049;不必再寫 @field-state-ring-allow)。
 規則:components/Field/field.spec.md「Field state machine」;記號:lib/composite-field-focus.ts(FIELD_OPEN_ATTR / fieldOpenProps)。
 例外:行尾 \`// @field-state-ring-allow: <reason>\`
 

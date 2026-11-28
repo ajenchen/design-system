@@ -373,7 +373,10 @@ serialized_table = bool(serialized_literals)
 if not raw_jsx_table and not serialized_table:
     print("clean")
     raise SystemExit(0)
-if raw_jsx_table or any(quote == chr(96) and chr(36) + "{" in value for quote, value in serialized_literals):
+# 2026-11-28(BL-050,M37):原本「模板字串裡有 ${}」直接判違規、不進下面的文件內容證明 —— 判的是寫法不是性質:
+# 同樣動態的字串串接照走證明,workspace 富文字編輯器插表格改回串接就不擋。現在模板字串與其他字串一樣只走證明
+# (contentEditable 宿主 + 封閉白名單 + 清理器 + 只寫回清理後的值);沒有這些的 app 檔照擋。raw JSX 表格仍直接判違規。
+if raw_jsx_table:
     print("violation")
     raise SystemExit(0)
 
@@ -597,7 +600,9 @@ if grep -qE '<(DS\.)?Dialog(Body|Content)\b' <<<"$CONTENT" && \
 fi
 # C12 Field family 硬寬:Select/Combobox/DatePicker/PeoplePicker 帶 w-N / w-[Npx] 硬寬
 # → width="hug"/"fill" 語義軸(field-controls.spec.md「寬度」)。
-if grep -qE '<(DS\.)?(Select|Combobox|DatePicker|PeoplePicker)\b[^>]*className="[^"]*\bw-([0-9]+|\[[0-9]+(px|rem)\])' <<<"$CONTENT" && \
+# 2026-11-28(GOV154,workspace 回報):`w-` 必須是 class 的開頭(前一個字不是英數 / _ / -;變體前綴 md:w-40、!w-40 照擋)。
+# 原本的 \bw- 在 `-` 與 `w` 之間也算字界,`min-w-0`(讓 hug 的 Select 在一排裡可縮)與 `max-w-[240px]`(上限,不是硬寬)被當成硬寬擋下。
+if grep -qE '<(DS\.)?(Select|Combobox|DatePicker|PeoplePicker)\b[^>]*className="([^"]*[^A-Za-z0-9_"-])?w-([0-9]+|\[[0-9]+(px|rem)\])' <<<"$CONTENT" && \
    ! grep -q '@field-width-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - Field 家族控件 className 硬寬(w-N / w-[Npx])→ 用 width=\"hug\"(內容自適)或預設 fill(field-controls.spec.md「寬度」;WM 詳情 metadata 全 hug 拍板錨例)。特例 → @field-width-ok: <rationale>\n"
 fi

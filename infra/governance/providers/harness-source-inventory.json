@@ -35,7 +35,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "b724d74bab582b5b806754776eb42a6db0fbd9d94135eb063b911cc4423bc904",
+        "sha256": "5eedacd9bfcaed951e9ffd1510d28679666d89916edecb8c046fcc3af38d61d0",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -50,7 +50,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs",
-        "sha256": "547f52ea4855bed32247925d7ac3168d601e205581ef7f61fe90fc3b97a14ba4",
+        "sha256": "0145c72ee31c6375104528e8d17bab5ca2f0308ac99f24192293c65e25a57ae0",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_benchmark_citation.sh"

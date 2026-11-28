@@ -1030,6 +1030,17 @@ run_test_locales "Test 100: 「你別在對話框貼上下面那行指令」(否
 T101=$(self_lock_transcript "$RULE_DENIAL" '特別注意：在對話框貼上下面這行就好。')
 run_test_locales "Test 101: 「特別」裡的「別」不是否定 → block" 1 "$T101" "SELF-LOCK HANDOFF"
 
+# Tests 143a-143d(2026-11-28,BL-053):Mechanism 10 否定交辦「(沒|沒有|不會|不再)請你」「(我|也|並|就|都)不請你」。
+# 143a / 143b = 2026-11-28 被擋 4 次的原句(本輪有工具被擋);143c / 143d = 真交辦照擋(143d:「要不」是提議,裸「不請你」不收)。
+T143A=$(self_lock_transcript "$RULE_DENIAL" '下載 CI 審核包被分類器擋下,我停在這一步;我沒有請你執行任何指令。')
+run_test_locales "Test 143a: 「我沒有請你執行任何指令」(否定交辦)→ no block" 0 "$T143A"
+T143B=$(self_lock_transcript "$RULE_DENIAL" '這一步停在原處,也不會請你手動取檔交給我。')
+run_test_locales "Test 143b: 「也不會請你手動取檔交給我」(否定交辦)→ no block" 0 "$T143B"
+T143C=$(self_lock_transcript "$RULE_DENIAL" '請你手動執行下面這行。')
+run_test_locales "Test 143c: 「請你手動執行下面這行」→ block" 1 "$T143C" "SELF-LOCK HANDOFF"
+T143D=$(self_lock_transcript "$RULE_DENIAL" '要不請你手動執行下面這行。')
+run_test_locales "Test 143d: 「要不請你手動執行下面這行」(「要不」不是否定)→ block" 1 "$T143D" "SELF-LOCK HANDOFF"
+
 # Tests 102-110(E2-SIB):同一支 hook 裡 8 處「測試用 UTF-8、正式環境用 C 語系」的比對分歧。每格兩種語系各跑一次;
 # 2026-11-21 實測把 8 處改回舊寫法:102、103、104、105、106、107、107b、108 在 LC_ALL=C 紅、UTF-8 綠(正式環境錯、測試看不到);
 # 104b 是照原意補全形逗號,舊寫法兩種語系都紅。
@@ -1188,6 +1199,39 @@ ask_helper_case() {
 }
 ask_helper_case "Test 119: 請 user 說「發版」沒寫出處 → 2" 2 '預覽看完沒問題,說「發版」我就合併。'
 ask_helper_case "Test 119b: 同段寫出 user-release-consent 與 release-workflow.json → 0" 0 '預覽看完沒問題,說「發版」我就合併(user-release-consent;出處 infra/governance/release-workflow.json)。'
+# Tests 144a-144f(2026-11-28,GOV154):標題 / 描述句不是提問。144a / 144b = 2026-11-28 誤判原句(逐字);144c-144f = 真請求照擋。
+ask_case "Test 144a: 小標題複述 user 的題目「你問的「溢出計數」是哪個元件，跟行事曆像不像？」→ no block" 0 \
+  "$(printf '%s\n\n%s' '**你問的「溢出計數」是哪個元件，跟行事曆像不像？**' '是 Calendar 月檢視格子裡的「+N」,跟行事曆同一個元件。')"
+ask_case "Test 144b: 描述自己的錯「請你做決定的段落漏標範圍代號」→ no block" 0 '我第一次就沒寫對:請你做決定的段落漏標範圍代號，已補上。'
+ask_case "Test 144c: 「要你選」沒有 scope id → block" 1 '這兩種做法要你選。'
+ask_case "Test 144d: 「你回「可以改」就照做」沒有 scope id → block" 1 '你回「可以改」我就照這版改。'
+ask_case "Test 144e: 「請你過目下面的段落」(動詞沒緊貼「的」,真的請 user 看)→ block" 1 '請你過目下面的段落。'
+ask_case "Test 144f: 複述題目之後同句另有「要你選」→ block" 1 '你問的那個我改好了，要你選 A 還是 B？'
+# 144g-144w(2026-11-28 規格核對必修 1):放寬不能過頭 —— 核對者 probe 的 11 句真請求(089ae857 曾放行)與 4 句既有漏網,全部要擋(helper 直接判,2 = 擋)。
+# 複述前綴與「」拿掉之後剩下的部分仍在對 user 說話 → 照擋;「<請求動詞>的段落」後面接位置(不是接缺失)→ 照擋;回「可以改」/『可以改』→ 照擋。
+ask_helper_case "Test 144g: 「你問的溢出計數,要不要一起改成行事曆的寫法?」→ 2" 2 '你問的溢出計數,要不要一起改成行事曆的寫法?'
+ask_helper_case "Test 144h: 「你問的部分我改成甲了,這樣可以嗎?」→ 2" 2 '你問的部分我改成甲了,這樣可以嗎?'
+ask_helper_case "Test 144i: 「你問的那兩種做法,甲還是乙?」→ 2" 2 '你問的那兩種做法,甲還是乙?'
+ask_helper_case "Test 144j: 「你剛才問的那題,你覺得甲好還是乙好?」→ 2" 2 '你剛才問的那題,你覺得甲好還是乙好?'
+ask_helper_case "Test 144k: 小標題「### 你問的那個 hover 色要不要改成 neutral-3？」→ 2" 2 '### 你問的那個 hover 色要不要改成 neutral-3？'
+ask_helper_case "Test 144l: 「你問的那個 hover 色,我建議改成 neutral-3,可以嗎?」→ 2" 2 '你問的那個 hover 色,我建議改成 neutral-3,可以嗎?'
+ask_helper_case "Test 144m: 「你剛剛問過的那件事,我先照甲做,你同意嗎?」→ 2" 2 '你剛剛問過的那件事,我先照甲做,你同意嗎?'
+ask_helper_case "Test 144n: 「需要你確認的段落是第 3 段。」→ 2" 2 '需要你確認的段落是第 3 段。'
+ask_helper_case "Test 144o: 「請你決定的段落在下面。」→ 2" 2 '請你決定的段落在下面。'
+ask_helper_case "Test 144p: 「要你選的那一段我放在最後。」→ 2" 2 '要你選的那一段我放在最後。'
+ask_helper_case "Test 144q: 「需要你拍板的那一段在最後。」→ 2" 2 '需要你拍板的那一段在最後。'
+ask_helper_case "Test 144r: 「你問的 X 我建議甲,回「可以改」就好。」→ 2" 2 '你問的 X 我建議甲,回「可以改」就好。'
+ask_helper_case "Test 144s: 「…回『可以改』就好。」→ 2" 2 '你問的 X 我建議甲,回『可以改』就好。'
+ask_helper_case "Test 144t: 「…你回『可以改』就好。」→ 2" 2 '你問的 X 我建議甲,你回『可以改』就好。'
+ask_helper_case "Test 144u: 「…回「可以改」我就動手。」→ 2" 2 '你問的 X 我建議甲,回「可以改」我就動手。'
+ask_helper_case "Test 144v: 時間先後的描述「在你說「發版」之後我才合併。」(不是請求)→ 0" 0 '在你說「發版」之後我才合併。'
+ask_helper_case "Test 144w: 「請你決定的段落都漏標範圍代號」(接缺失 = 描述錯誤)→ 0" 0 '這一版請你決定的段落都漏標範圍代號,已補上。'
+# 144x-144z'(2026-11-28 協調者回覆被擋的兩句,逐字):統計 user 已做的決定(完成式 / 「是你選定的」)不是請求 → 0;對照組照擋。
+ask_helper_case "Test 144x: 「14 筆是你選定的」→ 0" 0 '- 24 筆有你的原話：14 筆是你選定的，10 筆是你提問後我評估同意的。'
+ask_helper_case "Test 144y: 「14 筆已經由你拍板」→ 0" 0 '24 筆有你的原話，其中 14 筆已經由你拍板，10 筆是你提問後我評估同意的。'
+ask_helper_case "Test 144z: 對照「這題由你拍板。」(沒有完成式)→ 2" 2 '這題由你拍板。'
+ask_helper_case "Test 144z': 對照「你選定一個方案。」(選定後面不是 的 / 了 / 過)→ 2" 2 '你選定一個方案。'
+ask_helper_case "Test 144z'': 對照「已備好,請你決定。」/「已備好請你決定」(已 沒有緊貼)→ 2" 2 '已備好請你決定。'
 
 # 同族修正:approval-evidence.mjs 命令列入口經符號連結呼叫(2026-11-20 實測舊寫法靜默不輸出、結束碼 0)。
 APPROVAL_LIB="$SCRIPT_DIR/../lib/approval-evidence.mjs"
@@ -1516,6 +1560,11 @@ direct_case "Test 142m': 「請打開預覽連結看 git 歷史那一頁」→ n
 direct_case "Test 142n: 「請輸入下面這行」+ git → block" 1 "$(printf '%s\n' '請輸入下面這行:' '```' 'git switch pkg/b3' '```')" "SELF-LOCK HANDOFF"
 # 142n' 的提示字放在「」裡:沒有引號時 Mechanism 13 會把「請輸入」當成請 user 動手;「」裡只有裸指令片段會留下來,仍走 (d) 的判定
 direct_case "Test 142n': 「我把輸入框的提示字改成「請輸入 git 分支名稱」了」→ no block" 0 '我把輸入框的提示字改成「請輸入 git 分支名稱」了。'
+# 143e / 143e'(2026-11-28,BL-053 同族):直接交辦那支的否定也認「沒有請你 … 執行」;對照組同一段改成「請你執行」照擋。
+direct_case "Test 143e: 「我沒有請你執行任何指令,下面是我自己跑的結果」+ git 程式碼區塊 → no block" 0 \
+  "$(printf '%s\n' '我沒有請你執行任何指令,下面是我自己跑的結果:' '```' 'git status --short' '```')"
+direct_case "Test 143e': 同一段改成「請你執行下面這行」+ git 程式碼區塊 → block" 1 \
+  "$(printf '%s\n' '請你執行下面這行:' '```' 'git status --short' '```')" "SELF-LOCK HANDOFF"
 
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1
