@@ -5,7 +5,7 @@
 //  (送出成功的宣告照 form-validation.spec.md「Submit 成功宣告」;對話框表單的接法同 dialog.stories.tsx 建立專案表單)。
 // 依據:user 2026-10-21 確認頁 D13「d13照你建議」(點事件看名稱與日期、點日期 / 新事件開表單);點事件的內容由 calendar.spec.md【C7、Q5(定)】擴成詳情。
 // `productDetail` = 產品自己開詳情(`onEventClick` + 自己的 Popover;展示頁「產品自己的詳情」那一則用);
-// `productDetailFor` = 依事件分流(`eventDetail.isAvailable` + `onEventClick`);`hideCreate` + `createRef` = 新增入口由頁面提供(頁首「建立」打開同一個對話框)。
+// `productDetailFor` = 依事件分流(`shouldOpenDetail` + `onEventClick`);`hideCreate` + `createRef` = 新增入口由頁面提供(頁首「建立」打開同一個對話框)。
 // 唯讀的日期格 / 事件方塊(`readOnlyDates` / `readOnlyEvents`)照樣唯讀 —— 殼只替可點的那一半接上結果。
 import * as React from 'react'
 import { addDays, addHours, format } from 'date-fns'
@@ -23,7 +23,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 
-type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'eventDetail' | 'onCreateEvent' | 'hideCreate' | 'readOnlyDates' | 'readOnlyEvents'> & {
+type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'eventDetail' | 'shouldOpenDetail' | 'onCreateEvent' | 'hideCreate' | 'readOnlyDates' | 'readOnlyEvents'> & {
   /**
    * 新增入口由頁面提供(Calendar `hideCreate`):工具列不畫「新事件」;頁面自己的「建立」鈕經 `createRef.current()` 打開同一個新增對話框
    *(示範殼的新增流程只有一份)
@@ -31,7 +31,7 @@ type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'e
   hideCreate?: boolean
   createRef?: React.MutableRefObject<(() => void) | null>
   /**
-   * 依事件分流詳情(`eventDetail.isAvailable` + `onEventClick`):回 true 的那幾筆開產品自己的浮層(同 `productDetail`),其餘開內建詳情。
+   * 依事件分流詳情(`shouldOpenDetail` + `onEventClick`):回 true 的那幾筆開產品自己的浮層(同 `productDetail`),其餘開內建詳情。
    * 例:同一個月曆裡任務開任務浮層、會議開內建詳情。
    */
   productDetailFor?: (event: CalendarEvent) => boolean
@@ -161,8 +161,8 @@ export function CalendarDemo({
     : productDetail
       ? { onEventClick: openProductDetail }
       : productDetailFor
-        // 依事件分流:productDetailFor 回 true 的那幾筆交給產品的浮層(isAvailable 回 false),其餘開內建詳情
-        ? { eventDetail: { ...detail, isAvailable: (event: CalendarEvent) => !productDetailFor(event) }, onEventClick: openProductDetail }
+        // 依事件分流:productDetailFor 回 true 的那幾筆交給產品的浮層(shouldOpenDetail 回 false),其餘開內建詳情
+        ? { eventDetail: detail, shouldOpenDetail: (event: CalendarEvent) => !productDetailFor(event), onEventClick: openProductDetail }
         : { eventDetail: detail }
   return (
     <>

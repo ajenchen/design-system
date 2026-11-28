@@ -209,8 +209,9 @@ type CalendarDateCellProps =
 /**
  * 事件方塊三擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」;2026-11-26 由二擇一擴成三擇一):內建詳情 `eventDetail` / 產品自己開 `onEventClick` /
  * 唯讀 `readOnlyEvents`。同上,不單獨匯出;每一段事件的可點 / 唯讀由 Calendar 本體的 eventModeOf 依這一份(加上單筆 readOnly)決定,
- * 分支只看明示的欄位(M23(f))。2026-11-29 加第四種組合:內建詳情依事件分流 —— `eventDetail.isAvailable(event)` 回 false 的那幾筆改呼叫
+ * 分支只看明示的欄位(M23(f))。2026-11-29 加第四種組合:內建詳情依事件分流 —— `shouldOpenDetail(event)` 回 false 的那幾筆改呼叫
  * `onEventClick`(這時 `onEventClick` 必填;去向的判斷只有 calendar-layout.ts `calendarEventOpensDetail` 一支)。
+ * 分流的判斷放在自己的分支、不放進 `CalendarEventDetail`:用出口型別宣告的詳情設定(`const detail: CalendarEventDetail<CalendarEvent>`)照樣能單獨傳。
  */
 type CalendarEventTileProps =
   | {
@@ -218,22 +219,25 @@ type CalendarEventTileProps =
        * 點事件開內建詳情浮層(calendar.spec.md「事件詳情浮層」):閱讀為主、每一欄就地改,改了經 `onEventChange(event, patch)` 交回(必填)。
        * 詳情一律依 id 從當下的 `events` 取最新那一筆(元件不存事件)。
        */
-      eventDetail: Omit<CalendarEventDetail<CalendarEvent>, 'isAvailable'> & { isAvailable?: never }
+      eventDetail: CalendarEventDetail<CalendarEvent>
+      shouldOpenDetail?: never
       onEventClick?: never
       readOnlyEvents?: false
     }
   | {
+      eventDetail: CalendarEventDetail<CalendarEvent>
       /**
-       * 依事件分流:`isAvailable(event)` 回 true(或這一筆沒有被它排除)開內建詳情,回 false 的那幾筆點了呼叫 `onEventClick`
-       *(例:同一個月曆裡的任務開產品自己的任務對話框、會議開內建詳情)。單筆 `readOnly` / `readOnlyEvents` 仍最優先(什麼都不開)。
+       * 依事件分流:回 true 的那一筆點了開內建詳情,回 false 的點了呼叫 `onEventClick`(例:同一個月曆裡會議開內建詳情、任務開產品自己的任務對話框)。
+       * 單筆 `readOnly` / `readOnlyEvents` 仍最優先(什麼都不開)。命名三重測試見 calendar.spec.md「日期格與事件方塊:可點或唯讀」事件方塊 `eventDetail` 那一列。
        */
-      eventDetail: Omit<CalendarEventDetail<CalendarEvent>, 'isAvailable'> & { isAvailable: (event: CalendarEvent) => boolean }
-      /** `isAvailable` 回 false 的那幾筆點了呼叫這一支;參數同下方「產品自己開」那一種(`{ anchor }` = 被點的那一列 / 那一段) */
+      shouldOpenDetail: (event: CalendarEvent) => boolean
+      /** `shouldOpenDetail` 回 false 的那幾筆點了呼叫這一支;參數同下方「產品自己開」那一種(`{ anchor }` = 被點的那一列 / 那一段) */
       onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void
       readOnlyEvents?: false
     }
   | {
       eventDetail?: never
+      shouldOpenDetail?: never
       /** 事件方塊唯讀:不可點、不亮、不是按鈕(只顯示事件,例如公司假日這類沒有詳情可開的標記)。 */
       readOnlyEvents?: false
       /**
@@ -251,6 +255,7 @@ type CalendarEventTileProps =
     }
   | {
       eventDetail?: never
+      shouldOpenDetail?: never
       /** 事件方塊唯讀:不可點、不亮、不是按鈕(只顯示事件)。宣告了就不可以傳 `onEventClick` / `eventDetail`。 */
       readOnlyEvents: true
       onEventClick?: never
@@ -1016,6 +1021,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   readOnlyEvents,
   onEventClick,
   eventDetail,
+  shouldOpenDetail,
   readOnlyDates,
   onDateClick,
   onCreateEvent,
@@ -1077,12 +1083,12 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 「這一筆唯讀」只用這一支判斷(M37:直接量性質 = 整個月曆的事件唯讀 readOnlyEvents,或這一筆唯讀 event.readOnly):
   // 唯讀 = 不是按鈕、不亮、不進格內導覽、點了什麼都不發生(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
   // 可點時:三擇一(CalendarEventTileProps),分支只看明示的欄位 —— 開不開內建詳情(openDetail,下方「事件詳情浮層」)只問
-  // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 isAvailable 沒有把這一筆排除);其餘一律交 onEventClick ——
-  // 型別層保證這時它一定在(只有 onEventClick,或 eventDetail 帶 isAvailable 時必填;M23(f) 不看回調在不在)。
+  // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 shouldOpenDetail 沒有把這一筆排除);其餘一律交 onEventClick ——
+  // 型別層保證這時它一定在(只有 onEventClick,或帶 shouldOpenDetail 時必填;M23(f) 不看回調在不在)。
   const eventModeOf = (event: CalendarEvent): EventPieceMode =>
     readOnlyEvents || event.readOnly
       ? { readOnly: true }
-      : { readOnly: false, onEventClick: calendarEventOpensDetail(event, eventDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) }
+      : { readOnly: false, onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) }
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
   const [internalRef, setInternalRef] = React.useState<Date>(

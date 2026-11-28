@@ -23,7 +23,7 @@
  *        W12 靜態:calendar.tsx 交給 layoutTimeDay 的一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄。
  *        `--selftest` 另有時間格 10 個突變與 W12 的 3 個靜態突變(2026-11-28 加)。
  *        點事件的去向(R1–R6,2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流):calendarEventOpensDetail —— 沒有 eventDetail → onEventClick、
- *        有而沒傳 isAvailable → 全部內建詳情、isAvailable 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 先擋唯讀、
+ *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 先擋唯讀、
  *        開不開詳情只問這一支。`--selftest` 3 個突變 + R6 的 2 個靜態突變。
  *   紅: 判定表任一格不符(期望值照規格逐格手寫,不是抄輸出)→ exit 1,逐格印出實得 / 應得;任何月格版面違反全域不變式
  *        (同車道同一欄兩塊重疊、continuesBefore 為真時 isStart 也為真、塊超出這一週)→ exit 1。
@@ -482,28 +482,28 @@ const ROWS = [
   // true = 開內建詳情;false = 交給 onEventClick。唯讀在 calendar.tsx eventModeOf 先擋掉,不在這支(見 R6 靜態)
   ['R1', '點事件的去向:沒有 eventDetail → 交給 onEventClick', (lib) => {
     const b = []
-    expectEq(b, '沒有 eventDetail', lib.calendarEventOpensDetail({ id: 'm' }, undefined), false)
+    expectEq(b, '沒有 eventDetail', lib.calendarEventOpensDetail({ id: 'm' }, false, undefined), false)
     return b
   }],
-  ['R2', '有 eventDetail、沒傳 isAvailable → 每一筆都開內建詳情(預設全部開)', (lib) => {
+  ['R2', '有 eventDetail、沒傳 shouldOpenDetail → 每一筆都開內建詳情(預設全部開)', (lib) => {
     const b = []
-    expectEq(b, '沒傳 isAvailable', [{ id: 't', kind: 'task' }, { id: 'm' }].map((e) => lib.calendarEventOpensDetail(e, {})), [true, true])
+    expectEq(b, '沒傳 shouldOpenDetail', [{ id: 't', kind: 'task' }, { id: 'm' }].map((e) => lib.calendarEventOpensDetail(e, true, undefined)), [true, true])
     return b
   }],
-  ['R3', 'isAvailable 回 true 的那一筆 → 內建詳情', (lib) => {
+  ['R3', 'shouldOpenDetail 回 true 的那一筆 → 內建詳情', (lib) => {
     const b = []
-    expectEq(b, '回 true', lib.calendarEventOpensDetail({ id: 'm' }, { isAvailable: () => true }), true)
+    expectEq(b, '回 true', lib.calendarEventOpensDetail({ id: 'm' }, true, () => true), true)
     return b
   }],
-  ['R4', 'isAvailable 回 false 的那一筆 → 交給 onEventClick', (lib) => {
+  ['R4', 'shouldOpenDetail 回 false 的那一筆 → 交給 onEventClick', (lib) => {
     const b = []
-    expectEq(b, '回 false', lib.calendarEventOpensDetail({ id: 't' }, { isAvailable: () => false }), false)
+    expectEq(b, '回 false', lib.calendarEventOpensDetail({ id: 't' }, true, () => false), false)
     return b
   }],
-  ['R5', 'isAvailable 收到被點的那一筆:同一個月曆任務交給 onEventClick、會議開內建詳情', (lib) => {
+  ['R5', 'shouldOpenDetail 收到被點的那一筆:同一個月曆任務交給 onEventClick、會議開內建詳情', (lib) => {
     const b = []
-    const detail = { isAvailable: (e) => e.kind !== 'task' }
-    expectEq(b, '任務 / 會議', [{ id: 't', kind: 'task' }, { id: 'm', kind: 'meeting' }].map((e) => lib.calendarEventOpensDetail(e, detail)), [false, true])
+    const shouldOpenDetail = (e) => e.kind !== 'task'
+    expectEq(b, '任務 / 會議', [{ id: 't', kind: 'task' }, { id: 'm', kind: 'meeting' }].map((e) => lib.calendarEventOpensDetail(e, true, shouldOpenDetail)), [false, true])
     return b
   }],
 ]
@@ -619,7 +619,7 @@ function checkTimeWiring(src, geo) {
 }
 /**
  * R6 點事件的去向是誰算的(M37:呼叫端必須真的消費那支純函式):calendar.tsx eventModeOf 先擋唯讀(readOnlyEvents / 單筆 readOnly),
- * 可點時開不開內建詳情只問 calendarEventOpensDetail(event, eventDetail),不另寫一份「有沒有 eventDetail」的判斷。
+ * 可點時開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail),不另寫一份「有沒有 eventDetail」的判斷。
  */
 function checkRouteWiring(src) {
   const bad = []
@@ -628,7 +628,7 @@ function checkRouteWiring(src) {
   if (!mode) return ['[R6] calendar.tsx 找不到 eventModeOf']
   const body = mode[1]
   if (!/readOnlyEvents \|\| event\.readOnly\s*\?\s*\{ readOnly: true \}/.test(body)) bad.push('[R6] eventModeOf 沒有先擋唯讀(readOnlyEvents || event.readOnly)')
-  if (!/onEventClick: calendarEventOpensDetail\(event, eventDetail\) \? openDetail : /.test(body)) bad.push(`[R6] eventModeOf 開不開內建詳情不是問 calendarEventOpensDetail(event, eventDetail):${body.trim().slice(0, 160)}`)
+  if (!/onEventClick: calendarEventOpensDetail\(event, Boolean\(eventDetail\), shouldOpenDetail\) \? openDetail : /.test(body)) bad.push(`[R6] eventModeOf 開不開內建詳情不是問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail):${body.trim().slice(0, 160)}`)
   return bad
 }
 
@@ -666,7 +666,7 @@ if (!SELFTEST) {
   if (timeWiringBad.length === 0) console.log('✓ W12 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄,原樣交給 layoutTimeDay')
   else { console.log('✗ W12 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
   const routeWiringBad = checkRouteWiring(calendarSource)
-  if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 先擋唯讀,開不開內建詳情只問 calendarEventOpensDetail(event, eventDetail)')
+  if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 先擋唯讀,開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail)')
   else { console.log('✗ R6 靜態'); for (const x of routeWiringBad) console.log(`   - ${x}`); fail += routeWiringBad.length }
   if (fail) { console.log(`\n✗ ${fail} 處不符`); process.exit(1) }
   console.log(`\n✓ Calendar 事件版面:${ROWS.length} 格判定表、k 的算式與接線、靜態檢查全部相符`)
@@ -749,9 +749,9 @@ MUTANTS.push(
   ['時間格:分鐘用實際經過的分鐘(不是牆上時間)', (s) => replaceOnce(s, 'const wallMinute = (date: Date) => date.getHours() * 60 + date.getMinutes()', 'const wallMinute = (date: Date) => Math.round((date.getTime() - startOfDay(date).getTime()) / 60000)', '實際分鐘'), ['W11']],
   ['時間格:不設最短長度', (s) => replaceOnce(s, 'Math.max(rawEnd, start + options.minMinutes)', 'rawEnd', '最短'), ['W9']],
   ['時間格:長條也進時間格', (s) => replaceOnce(s, "    if (entry.kind !== 'timed') continue\n", '', '長條'), ['W10']],
-  ['點事件的去向:沒有 eventDetail 也開內建詳情', (s) => replaceOnce(s, '  if (!detail) return false\n', '  if (!detail) return true\n', '沒有詳情'), ['R1']],
-  ['點事件的去向:沒傳 isAvailable 時預設不開', (s) => replaceOnce(s, 'detail.isAvailable ? detail.isAvailable(event) : true', 'detail.isAvailable ? detail.isAvailable(event) : false', '預設不開'), ['R2']],
-  ['點事件的去向:不看 isAvailable(一律內建詳情,2026-11-29 前的形狀)', (s) => replaceOnce(s, 'return detail.isAvailable ? detail.isAvailable(event) : true', 'return true', '不看 isAvailable'), ['R4', 'R5']],
+  ['點事件的去向:沒有 eventDetail 也開內建詳情', (s) => replaceOnce(s, '  if (!hasDetail) return false\n', '  if (!hasDetail) return true\n', '沒有詳情'), ['R1']],
+  ['點事件的去向:沒傳 shouldOpenDetail 時預設不開', (s) => replaceOnce(s, 'shouldOpenDetail ? shouldOpenDetail(event) : true', 'shouldOpenDetail ? shouldOpenDetail(event) : false', '預設不開'), ['R2']],
+  ['點事件的去向:不看 shouldOpenDetail(一律內建詳情,2026-11-29 前的形狀)', (s) => replaceOnce(s, 'return shouldOpenDetail ? shouldOpenDetail(event) : true', 'return true', '不看 shouldOpenDetail'), ['R4', 'R5']],
 )
 const STATIC_MUTANTS = [
   ['原始碼寫固定一天的毫秒', (s) => `${s}\nexport const DAY_MS = 86400000\n`, /\[L3\]/],
@@ -838,7 +838,8 @@ for (const [name, mutate] of TIME_WIRING_MUTANTS) {
 }
 if (checkRouteWiring(calendarSource).length) instrumentFail(`calendar.tsx 點事件的去向接線未突變時本身就紅:${checkRouteWiring(calendarSource).join(' / ')}`)
 const ROUTE_WIRING_MUTANTS = [
-  ['開不開詳情只看有沒有 eventDetail(不經 calendarEventOpensDetail,isAvailable 沒接上)', (s) => replaceOnce(s, 'onEventClick: calendarEventOpensDetail(event, eventDetail) ? openDetail : ', 'onEventClick: eventDetail ? openDetail : ', '只看 eventDetail')],
+  ['開不開詳情只看有沒有 eventDetail(不經 calendarEventOpensDetail,shouldOpenDetail 沒接上)', (s) => replaceOnce(s, 'onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : ', 'onEventClick: eventDetail ? openDetail : ', '只看 eventDetail')],
+  ['shouldOpenDetail 沒傳進去(分流永遠不生效)', (s) => replaceOnce(s, 'calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail)', 'calendarEventOpensDetail(event, Boolean(eventDetail), undefined)', '沒傳分流')],
   ['唯讀不先擋(只看 readOnlyEvents)', (s) => replaceOnce(s, 'readOnlyEvents || event.readOnly\n      ? { readOnly: true }', 'readOnlyEvents\n      ? { readOnly: true }', '單筆唯讀')],
 ]
 for (const [name, mutate] of ROUTE_WIRING_MUTANTS) {

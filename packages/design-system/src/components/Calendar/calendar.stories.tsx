@@ -576,7 +576,7 @@ export const CreateFromPageHeader: Story = {
 
 /**
  * 依事件開不同的詳情 — 同一個月曆裡放任務與會議:點任務開產品自己的任務浮層,點會議開內建詳情
- *(`eventDetail.isAvailable` 回 false 的那幾筆交給 `onEventClick`;calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
+ *(`shouldOpenDetail` 回 false 的那幾筆交給 `onEventClick`;calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
  */
 // 任務 = 全天、畫在截止日那一天、一律紫色(產品用顏色區分類型;metadata.kind 記類型,產品依它分流);會議 = 有時段。
 // 紫色淡底上的字對比 ≥ 4.5(淡底 step-7 的字有 5 個色相不到 4.5,calendar.spec.md「驗證」已知例外 (1)【維持 U10】;同「填滿主畫面」的取法)

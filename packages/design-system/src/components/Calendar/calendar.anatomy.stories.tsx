@@ -3,7 +3,7 @@
 //   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Calendar, type CalendarEvent } from './calendar'
+import { Calendar, type CalendarEvent, type CalendarEventDetail } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -75,7 +75,7 @@ const OVERVIEW_PARTS: [string, string][] = [
 const OVERVIEW_PROPS: [string, string, string][] = [
   ['events', '—', '事件陣列;end 一律不含'],
   ['onDateClick / readOnlyDates', '二擇一', '日期格可點(在這天新增)或唯讀'],
-  ['eventDetail / onEventClick / readOnlyEvents', '三擇一', '內建詳情、產品自己開、或整個月曆的事件唯讀;詳情帶 isAvailable 時與 onEventClick 並用(依事件分流)'],
+  ['eventDetail / onEventClick / readOnlyEvents', '三擇一', '內建詳情、產品自己開、或整個月曆的事件唯讀;再帶 shouldOpenDetail 時內建詳情與 onEventClick 並用(依事件分流)'],
   ['onCreateEvent / hideCreate', '二擇一', '右上角「新事件」;頁面已有新增入口時明示不畫'],
   ['renderEventTile', '—', '自訂事件方塊,只佔一列'],
   ['loading', 'false', '格內骨架'],
@@ -503,8 +503,9 @@ export const DetailOpen: Story = {
 // ── 型別層:事件方塊三擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」;typecheck:stories 量,不是範例、不匯出)──
 // 每一行少了 @ts-expect-error 就是型別層沒擋(三者同時傳 / 唯讀又有詳情 / 詳情缺必填的 onEventChange 都要是型別錯)。
 const noopTypeProbe = () => {}
+const typedDetailProbe: CalendarEventDetail<CalendarEvent> = { onEventChange: noopTypeProbe }
 void [
-  // @ts-expect-error eventDetail 與 onEventClick 不能同時傳 —— 除非 eventDetail 帶 isAvailable(依事件分流,見下方 route-ok;calendar.spec.md「日期格與事件方塊:可點或唯讀」)
+  // @ts-expect-error eventDetail 與 onEventClick 不能同時傳 —— 除非再帶 shouldOpenDetail(依事件分流,見下方 route-ok;calendar.spec.md「日期格與事件方塊:可點或唯讀」)
   <Calendar key="both" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} onEventClick={noopTypeProbe} />,
   // @ts-expect-error readOnlyEvents 與 eventDetail 不能同時傳(calendar.spec.md「日期格與事件方塊:可點或唯讀」)
   <Calendar key="readonly" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents eventDetail={{ onEventChange: noopTypeProbe }} />,
@@ -512,10 +513,14 @@ void [
   <Calendar key="missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ isEditable: () => true }} />,
   // 三擇一的正常寫法要能過
   <Calendar key="ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} />,
-  // 依事件分流(2026-11-29):eventDetail 帶 isAvailable 時 onEventClick 必填(回 false 的那幾筆交給它;M23(f))
-  // @ts-expect-error eventDetail 帶 isAvailable 卻沒傳 onEventClick
-  <Calendar key="route-missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe, isAvailable: () => true }} />,
-  <Calendar key="route-ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe, isAvailable: () => true }} onEventClick={noopTypeProbe} />,
+  // 依事件分流(2026-11-29):帶 shouldOpenDetail 時 onEventClick 必填(回 false 的那幾筆交給它;M23(f))
+  // @ts-expect-error 帶 shouldOpenDetail 卻沒傳 onEventClick
+  <Calendar key="route-missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} shouldOpenDetail={() => true} />,
+  // @ts-expect-error 沒有 eventDetail 卻帶 shouldOpenDetail(分流只在有內建詳情時有意義)
+  <Calendar key="route-no-detail" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} shouldOpenDetail={() => true} onEventClick={noopTypeProbe} />,
+  <Calendar key="route-ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} shouldOpenDetail={() => true} onEventClick={noopTypeProbe} />,
+  // 用出口型別先宣告的詳情設定照樣能單獨傳(2026-11-29 規格核對:分流的判斷不放進 CalendarEventDetail,既有寫法不受影響)
+  <Calendar key="typed-detail" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={typedDetailProbe} />,
   // 「新事件」二擇一(2026-11-29,calendar.spec.md 同段「新事件」那條【維持 U1】):onCreateEvent 或 hideCreate
   // @ts-expect-error onCreateEvent 與 hideCreate 不能同時傳
   <Calendar key="create-both" hideCreate onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents />,
