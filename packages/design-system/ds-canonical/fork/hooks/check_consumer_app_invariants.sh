@@ -373,7 +373,10 @@ serialized_table = bool(serialized_literals)
 if not raw_jsx_table and not serialized_table:
     print("clean")
     raise SystemExit(0)
-if raw_jsx_table or any(quote == chr(96) and chr(36) + "{" in value for quote, value in serialized_literals):
+# 2026-11-28(BL-050,M37):原本「模板字串裡有 ${}」直接判違規、不進下面的文件內容證明 —— 判的是寫法不是性質:
+# 同樣動態的字串串接照走證明,workspace 富文字編輯器插表格改回串接就不擋。現在模板字串與其他字串一樣只走證明
+# (contentEditable 宿主 + 封閉白名單 + 清理器 + 只寫回清理後的值);沒有這些的 app 檔照擋。raw JSX 表格仍直接判違規。
+if raw_jsx_table:
     print("violation")
     raise SystemExit(0)
 

@@ -432,6 +432,20 @@ RICH_TEXT_WITH_APP_TABLE="$RICH_TEXT_DOCUMENT_TABLE"$'\nexport const AppGrid = (
 run_hook "$PROD_TSX" "$RICH_TEXT_WITH_APP_TABLE"
 expect_block "64. P10 rich editor plus raw JSX app table → BLOCK" "手刻 raw <table>"
 
+# 64a / 64b(2026-11-28,BL-050,M37 判性質不判寫法):模板字串帶 ${} 不再直接判違規,與字串串接一樣走文件內容證明。
+# 64a:同一個富文字檔改用模板字串插表格(workspace 回報的形狀)→ silent;舊版直接判違規。
+# 替換字串先放進變數:反引號直接寫在 ${變數/樣式/替換} 裡,bash 會當成指令替換(macOS 內建 bash 3.2 實測)
+RICH_TEXT_PLAIN_INSERT='insertHtml("<table><thead><tr><th>Heading</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>")'
+RICH_TEXT_TEMPLATE_INSERT='insertHtml(`<table><thead><tr><th>${heading}</th></tr></thead><tbody>${bodyRows}</tbody></table>`)'
+RICH_TEXT_TEMPLATE_TABLE=${RICH_TEXT_DOCUMENT_TABLE/"$RICH_TEXT_PLAIN_INSERT"/"$RICH_TEXT_TEMPLATE_INSERT"}
+[ "$RICH_TEXT_TEMPLATE_TABLE" != "$RICH_TEXT_DOCUMENT_TABLE" ] || { echo "  FAIL  64a fixture substitution did not apply"; FAIL=$((FAIL+1)); }
+run_hook "$PROD_TSX" "$RICH_TEXT_TEMPLATE_TABLE"
+expect_silent "64a. P10 bounded rich-text document inserts table via template literal → silent"
+
+# 64b:沒有 contentEditable / 清理器的 app 檔用模板字串組資料表 → 照擋(走證明,證明不成立)。
+run_hook "$PROD_TSX" 'export function MemberGrid({ members }) { const html = `<table><thead><tr><th>Name</th></tr></thead><tbody>${memberRows(members)}</tbody></table>`; return <div dangerouslySetInnerHTML={{ __html: html }} /> }'
+expect_block "64b. P10 app template-literal data table without document evidence → BLOCK" "手刻 raw <table>"
+
 # ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 size="sm"(header-canonical.spec.md:73)──
 # 65. DialogHeader actions 裡的 Button 沒寫 size → BLOCK(Button 預設 md)
 run_hook "$PROD_TSX" 'export const D = () => <DialogHeader title="編輯成員" actions={<Button variant="secondary">匯出</Button>} />'

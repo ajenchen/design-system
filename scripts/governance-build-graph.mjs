@@ -847,6 +847,23 @@ function materializeDetachedGitReadView(root, workspaceRoot) {
   const alternateDirectory = join(stagedGitDirectory, 'objects', 'info')
   mkdirSync(alternateDirectory, { recursive: true, mode: 0o700 })
   writeFileSync(join(alternateDirectory, 'alternates'), `${realpathSync(liveObjects)}\n`, { mode: 0o600 })
+  // 已發布 release tag 的 ref(2026-11-28,GOV154):release-version 階段的 --check 要回答「從 HEAD 走得到的最近一個
+  // release tag 是哪一版」(provider-lifecycle 帳本必含那一版,scripts/sync-version-to-all-manifests.mjs)。只帶
+  // refs/tags/v* 這一類唯讀 ref(物件經上面的 alternates 讀 live 的),不帶分支;live 沒有 tag 就照實不帶,由該階段判紅。
+  const releaseTagsResult = runClosedGit(['for-each-ref', '--format=%(objectname) %(refname)', 'refs/tags/v*'], {
+    cwd: root,
+    timeoutMs: 10_000,
+  })
+  if (releaseTagsResult.error || releaseTagsResult.signal !== null || releaseTagsResult.status !== 0) {
+    throw new Error('cannot read release tags for the detached staged Git read view')
+  }
+  const releaseTagLines = String(releaseTagsResult.stdout)
+    .split('\n')
+    .filter((line) => /^[a-f0-9]{40} refs\/tags\/v[0-9][^\s]*$/.test(line))
+    .sort((left, right) => compareUtf8Bytes(left.slice(41), right.slice(41)))
+  if (releaseTagLines.length) {
+    writeFileSync(join(stagedGitDirectory, 'packed-refs'), `${releaseTagLines.join('\n')}\n`, { mode: 0o600 })
+  }
 }
 
 function materializeGraphWorkspace(graph, { repoRoot = ROOT, workspaceRoot } = {}) {

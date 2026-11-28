@@ -28,7 +28,7 @@ User 2026-05-15 + 2026-05-27 系列 directives codified per Rule-of-3 absorb pri
 **Mechanical enforcement**:同一 canonical hook 的 r2 由 provider adapters 接入，偵測 propose pattern + canonical claim 但無 file:line cite → BLOCKER。
 
 ## How to apply
-每次 propose / 列 option 前 inline 跑 4-test(per M18 Q0):(1) 0 jargon?(2)「規定/必配」claim 有 file:line?(3) A/B/C + outcome?(4) 有「我推」+ 理由?任一 NO → 自動撤回,不送 user。
+每次 propose / 列 option 前 inline 跑 4-test(per M18 Q0):(1) 0 jargon?(2)「規定/必配」claim 有 file:line?(3) A/B/C + outcome?(4) 有「我推」+ 理由?任一 NO → 自動撤回,不送 user。**被 Stop hook 擋下之後(2026-11-28)**:只補一句更正(哪一句改成什麼),不把整則回覆重發 —— 被擋的那則 user 已經看到,整則重發 = 同樣的內容送兩次、擋幾次就重複幾次;根本解是第一次就照 Sub-rule 1(中文)、Sub-rule 2(cite)與 stop_self_audit Mechanism 13 該不該問(同句寫合法 scope id 與出處,AGENTS.md#canonical-decision-authority)寫好。user 原話(2026-11-28,逐字):「為何妳現在的回覆都要重複很多次？一直傳重複的訊息給我？root cause ?」
 
 ## 對齊原則
 M18 Q0(本 rule 是「人話」+「cite」的具體化)/ M22 benchmark cite mandate / mindset #1 不取巧(用 jargon、沒 cite 都是取巧)/ Linux kernel patch 每 claim cite source。

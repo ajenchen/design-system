@@ -192,7 +192,13 @@ const DESC_GATE_RE = /(?:就|才|會)\s*(?:被)?\s*(?:擋下|擋住|擋|不准|�
 const DESC_RELEASE_RE = /(?:還|仍|也|都|才|必須|須)\s*要\s*你\s*(?:親口|親自|本人)?\s*說/
 const STRONG_RE = /等你|請你|麻煩你|看你|(?<![給由讓等請要問待需])你\s*(?:來)?\s*(?:決定|選|挑)|回我|跟我說|[?？]|嗎/
 // 把請求句型當名詞提到(「這種寫法」):在講句型,不是在請 user
-const MENTION_RE = /混在一起|混為一談|這種寫法|這類寫法|的寫法|這種句型|的句型|這類句子|的句子/
+// 2026-11-28(GOV154)補「<請求動詞>的段落 / 句子」:請求句當定語修飾名詞,是在講那些段落(「我第一次就沒寫對:請你做決定的段落漏標範圍代號」
+// 是描述自己的錯)。只認動詞緊貼「的」:「請你過目下面的段落」是真的請 user 看,照算。
+const MENTION_RE = /混在一起|混為一談|這種寫法|這類寫法|的寫法|這種句型|的句型|這類句子|的句子|(?:決定|拍板|裁決|選擇|選|挑|確認|核准|同意|看|過目|回覆|處理|動手)的(?:段落|那一?段|句子|那一?句)/
+// 問句是在複述 user 自己問的題目(「你問的「溢出計數」是哪個元件,跟行事曆像不像?」—— 常當小標題,答案在下一段):
+// 句首(去掉 markdown 記號)是「你(剛才 / 先前 …)問(的 / 到 / 了 / 說 / 過)」= 題目是 user 的,不是把決定交給 user。
+// 只管「問句尾」那一支;同句另有請求字(要你選 / 你回「可以改」)照算。
+const RESTATED_QUESTION_RE = /^[\s*_#>`\-–•\d.、)）]*(?:關於|針對)?\s*你\s*(?:剛才|剛剛|先前|之前|上面|上一則|剛)?\s*問(?:的|到|了|說|過)/
 
 function quotedRanges(text) {
   const ranges = []
@@ -288,6 +294,7 @@ export function askSpans(text, ssot) {
     if (qpos >= 0 && quoted.some(([x, y]) => x < a + qpos && a + qpos <= y)) continue
     if (quoted.some(([x, y]) => x <= a && b <= y + 1)) continue
     if (!Q_ADDRESS_RE.test(sentence)) continue
+    if (RESTATED_QUESTION_RE.test(sentence)) continue
     if (Q_ANSWER_RE.test(text.slice(b, b + 12))) continue
     out.push({ start: a, end: b, name: '問句交user', word: sentence.trim().slice(0, 40), kind: 'decide' })
   }

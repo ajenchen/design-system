@@ -717,6 +717,15 @@ export type {
 //   - hooks/use-input-modality.ts:getLastUserInput(subpath 仍有)
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
+//   - lib/composite-field-focus.ts:CompositeFieldParts(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:FIELD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:FocusEventLike(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:OwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:UseCompositeFieldBlurOptions(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:compositeFieldBlur(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:isWithinCompositeField(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:useCompositeFieldBlur(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - patterns/element-anatomy:ItemInlineAction
 //   - patterns/element-anatomy:ItemInlineActionButton
 //   - patterns/element-anatomy:ItemInlineActionButtonProps
@@ -726,7 +735,6 @@ export type {
 //   - patterns/element-anatomy:TruncatedTextProps
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
 //   - lib/collection-removal-focus.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
-//   - lib/composite-field-focus.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-after-trigger.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -762,6 +770,7 @@ export type { OverflowCollapseItemOptions, UseOverflowCollapseResult, UseOverflo
 export * from './hooks/use-truncated'
 
 // ─── Lib utilities ────────────────────────────────────────────────────────
+export { fieldOpenProps } from './lib/composite-field-focus'
 export * from './lib/drag-announcements'
 export * from './lib/drag-visual'
 export * from './lib/i18n/i18n-context'

@@ -958,14 +958,15 @@
       "status": "open",
       "verifiedAt": "a3330afe",
       "oldIds": [
-        "R97", "R105", "R86", "R44", "R59", "R81", "R47", "R19", "F-f", "H10(後半)", "T17", "E7", "R102", "R77", "R103", "T12", "R91", "Q3c", "R98", "R99", "R68", "D1", "D2", "D3", "R72b", "R76", "R78(同族掃描)", "R92", "T3", "T8", "T10", "R20", "F-i", "F-h", "T7(b)", "T7(c)", "B3", "R69", "B6(b)", "R16", "R43", "C6", "T20(2)", "R1b-DT2", "R1b-DT5", "R1b-DT7", "R1b-FN1b", "K5", "Q4b", "Q5", "R1f", "G1", "G2", "G9(補丁)", "N74", "N76", "N77", "N85", "OE28", "OE32", "OB1", "OB2", "OB3", "N41"
+        "R97", "R105", "R86", "R44", "R59", "R81", "R47", "R19", "F-f", "H10(後半)", "E7", "R102", "R77", "R103", "T12", "R91", "Q3c", "R98", "R99", "R68", "D1", "D2", "D3", "R72b", "R76", "R78(同族掃描)", "R92", "T3", "T8", "T10", "R20", "F-i", "F-h", "T7(b)", "T7(c)", "B3", "R69", "B6(b)", "R16", "R43", "C6", "T20(2)", "R1b-DT2", "R1b-DT5", "R1b-DT7", "R1b-FN1b", "K5", "Q4b", "Q5", "R1f", "G1", "G2", "G9(補丁)", "N74", "N76", "N77", "N85", "OE28", "OE32", "OB1", "OB2", "OB3", "N41"
       ],
       "title": "2026-11-28 搬遷時本機查不到現況的舊編號(要讀 CI / 排程 / 瀏覽器 / 外部才能確認):逐條查證後收進正本或結案",
       "rootCause": "舊清單項的現況只能從 CI / 排程 / 瀏覽器 / 外部讀回確認,搬遷時本機查證不到",
       "valueGate": "②",
       "suggestion": "逐條讀 CI run / 排程紀錄 / 瀏覽器重現 / workspace 回覆查證:仍成立的照根因收進正本(併進既有項或另開),已解或前提不在的在本項 parts 記一行結案證據;先做 T17(main 排程 Governance harnesses nightly 連紅 = ②)與組 4 的核准閘誤擋(R81)",
       "evidence": [
-        "governance/planning/2026-11-28-work-process-evidence-v7.md 第 3 節「本機查不到現況」那一條逐條列全這批與所屬組別;在 a3330afe 本機只有程式與規格,讀不到 CI run、排程結果、瀏覽器重現與外部回覆"
+        "governance/planning/2026-11-28-work-process-evidence-v7.md 第 3 節「本機查不到現況」那一條逐條列全這批與所屬組別;在 a3330afe 本機只有程式與規格,讀不到 CI run、排程結果、瀏覽器重現與外部回覆",
+        "T17 已查證(2026-11-28 GOV154,GitHub API 讀回排程紀錄):仍成立,收進 BL-055,舊編號移過去"
       ]
     },
     {
@@ -1175,14 +1176,16 @@
       "id": "BL-046",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "52663e83",
+      "verifiedAt": "52663cc0",
       "oldIds": [],
-      "title": "CI job「Verify browser(field edges + combobox single path + field open border)」用掉時間上限 87%(13.0 / 15 分)",
-      "rootCause": "ci-job-timeout-headroom-field-edges",
+      "title": "CI job 用掉時間上限 ≥ 80%(同一族四個 job):「Verify browser(a11y axe baseline gate)」94%(23.4 / 25 分)、「Verify browser(doc heading inventory sweep)」88%(22.1 / 25 分)、「Verify browser(field edges + combobox single path + field open border)」87%(13.0 / 15 分)、「Verify browser(layout body edges sweep) (0/3)」82%(20.4 / 25 分)",
+      "rootCause": "ci-job-timeout-headroom",
       "valueGate": "recordOnly",
-      "suggestion": "現在不修(價值閘:沒有 CI 紅、user 看不到、沒人要求)。哪天被取消(CI 紅,價值閘 ②)就照 CIFIX2 的做法拆 matrix / 分片,不准調高上限(ci-workflow-scope.test.mjs 釘結構)。",
+      "suggestion": "現在不修(價值閘:四支都沒有 CI 紅、user 看不到、沒人要求)。哪天被取消(CI 紅,價值閘 ②)就照 CIFIX2 拆「Verify browser(DS-wide story sweeps)」的做法,不准調高上限(ci-workflow-scope.test.mjs 釘結構):(1) doc heading inventory sweep 與 field edges —— 同一個 job 裡的幾支掃描 / 閘分到 matrix 兩格、每格各自 timeout-minutes(doc heading 那個 job 另有 Radius usage sweep 等全 story 步驟,先拆步驟;單一步驟再逼近上限才加 --shard);(2) a11y axe baseline gate —— 單一全 story 掃描,照 CIFIX2 把 story 清單分片成 matrix(--shard),各片各自量、基線比對在合流那一步;(3) layout body edges sweep 已是 3 片,只有 0/3 那片 20.4 分、另兩片約 10 分 → 先修分片不均(照 story 實際耗時分,不是照數量),仍逼近才加片數。",
       "evidence": [
-        "CIFIX2 規格核對者用 release-orchestrator 的 classifyCiTimeoutHeadroom 算 run 46121554598(head 457e61b7,48 個 job,unmatched 0):除已修的 DS-wide story sweeps(101%)外只有這一個 ≥ 80%"
+        "CIFIX2 規格核對者用 release-orchestrator 的 classifyCiTimeoutHeadroom 算 run 46121554598(head 457e61b7,48 個 job,unmatched 0):除已修的 DS-wide story sweeps(101%)外只有這一個 ≥ 80%",
+        "2026-11-28 GitHub API(actions/runs/<id>/jobs 的 started_at / completed_at)讀回 main 三次:doc heading inventory sweep(ci.yml:2380,timeout-minutes 25)run 46107499164(a7c5e3d8)22.1 分 = 88%、run 46100305034(04f0ab6f)15.1 分、run 46146291139(c1df8a4e)15.0 分 —— 波動大,最差一次 ≥ 80%;同三次 field edges 10.6 / 10.6 / 11.9 分(上限 15)",
+        "協調者 2026-11-28 補、同日 GitHub API 讀回核對相符:main run 46146291139(c1df8a4e)a11y axe baseline gate(ci.yml:2842,timeout-minutes 25)23.4 分 = 94%(前兩次 main 18.0 / 18.2 分);layout body edges sweep(ci.yml:2437,timeout-minutes 25,matrix shard 0/3、1/3、2/3)0/3 那片 20.4 分 = 82%、1/3 10.2、2/3 9.8(前一次 1/3 那片 17.5;04f0ab6f 那次還是 2 片,0/2 21.2 分)"
       ]
     },
     {
@@ -1216,7 +1219,8 @@
     {
       "id": "BL-049",
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.154",
       "verifiedAt": "bbee1e67",
       "oldIds": [],
       "title": "產品自組的欄位控件沒有正當寫法掛「欄位自己的浮層開著」記號:fieldOpenProps 是 @internal、不在公開出口,但 check_field_family_invariants A.3.4 擋產品程式手寫 data-field-open",
@@ -1224,13 +1228,15 @@
       "valueGate": "①",
       "suggestion": "154:開放公開寫法(把 fieldOpenProps 收進公開出口並照 props-naming / naming-conventions 定名,或讓公開的 useFieldState 帶 open 並給外框宿主一個設定方式),寫進 field.spec.md「產品自訂控件」一段;A.3.4 的提示改指向公開寫法;workspace 拿掉 @field-state-ring-allow。對照組:產品程式手寫 data-field-open 仍紅、用公開寫法綠。",
       "evidence": [
-        "屬實:lib/composite-field-focus.ts:2 模組層 @internal、:51 export function fieldOpenProps;index.ts:729 寫明不進 root barrel;DS 內只有 Select / Combobox / DatePicker / TimePicker / field-wrapper 用;check_field_family_invariants.sh:299 A.3.4 不限 components/、產品程式也擋;公開的 useFieldState(field.tsx:688)沒有 open。workspace 回報逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-incubation-feedback-2026-11-28.md 第 1 條"
+        "屬實:lib/composite-field-focus.ts:2 模組層 @internal、:51 export function fieldOpenProps;index.ts:729 寫明不進 root barrel;DS 內只有 Select / Combobox / DatePicker / TimePicker / field-wrapper 用;check_field_family_invariants.sh:299 A.3.4 不限 components/、產品程式也擋;公開的 useFieldState(field.tsx:688)沒有 open。workspace 回報逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-incubation-feedback-2026-11-28.md 第 1 條",
+        "修在 GOV154(0.1.0-beta.154):fieldOpenProps 進根出口(composite-field-focus.ts 改成符號級 @internal,只有 fieldOpenProps 公開;名字 3 重 test 與用法寫在 field.spec.md「Field state machine SSOT」記號那一條);A.3.4 提示第 4 條指向 `import { fieldOpenProps } from '@qijenchen/design-system'`;對照組 test_check_field_family_invariants.sh「產品自訂控件手寫」擋 + 提示、「經根出口」放。workspace 端拿掉 @field-state-ring-allow 等 154 發布後由 workspace 做;富文字工具列的選單算不算控件自己的主浮層,BL-007 交接時照 field.spec.md 同一條的「邊界」審"
       ]
     },
     {
       "id": "BL-050",
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.154",
       "verifiedAt": "bbee1e67",
       "oldIds": [],
       "title": "check_consumer_app_invariants 把富文字文件內容的表格 HTML 判成手刻資料表:模板字串帶 ${} 直接判違規,同樣動態的字串串接卻走文件內容豁免",
@@ -1238,13 +1244,15 @@
       "valueGate": "②",
       "suggestion": "154::376 不再以「模板字串有 ${}」當違規捷徑,改讓它跟其他字串一樣走 :293-301 的文件內容證明(contentEditable 宿主 + 封閉白名單 + 清理器 + 只寫回清理後的值);兩面對照:同一個富文字檔用模板字串插表格要綠、沒有 contentEditable / 清理器的 app 檔用模板字串組資料表要紅。M37:判性質(是不是文件內容)不判寫法。",
       "evidence": [
-        "屬實:check_consumer_app_invariants.sh:376 `raw_jsx_table or any(quote == chr(96) and \"${\" in value …)` → violation,不進 :381 之後的文件內容證明;字串串接沒有這條捷徑。workspace 回報逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-incubation-feedback-2026-11-28.md 第 2 條(改回字串串接就不擋)"
+        "屬實:check_consumer_app_invariants.sh:376 `raw_jsx_table or any(quote == chr(96) and \"${\" in value …)` → violation,不進 :381 之後的文件內容證明;字串串接沒有這條捷徑。workspace 回報逐字 tmp/wip-2026-11-25-backup/notes/decisions/ws-richtext-incubation-feedback-2026-11-28.md 第 2 條(改回字串串接就不擋)",
+        "修在 GOV154(0.1.0-beta.154):check_consumer_app_invariants.sh 只剩 raw JSX 表格直接判違規,模板字串與其他字串一樣走文件內容證明;對照組 test_check_consumer_ds_primitive_misuse.sh 64a(富文字檔模板字串插表格 → 放)/ 64b(app 檔模板字串組資料表 → 擋)"
       ]
     },
     {
       "id": "BL-051",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.154",
       "verifiedAt": "891474bb",
       "oldIds": [],
       "title": "token-registry.json 還有兩筆已刪除的 work-management 產品端覆寫紀錄(productExternal)",
@@ -1252,7 +1260,8 @@
       "valueGate": "recordOnly",
       "suggestion": "154 下次動 token 登記表時一起刪這兩筆(BL-022 原計畫「刪 repo 後清」);沒有程式讀它去連那個 repo,現在不單獨開一次改動。",
       "evidence": [
-        "packages/design-system/src/tokens/token-registry.json:1048、:1056 `\"repo\": \"work-management\"`;GitHub repo 2026-11-28 讀回 404"
+        "packages/design-system/src/tokens/token-registry.json:1048、:1056 `\"repo\": \"work-management\"`;GitHub repo 2026-11-28 讀回 404",
+        "修在 GOV154(0.1.0-beta.154):known.productExternal 清成空陣列;--avatar-stack-overlap 那一列「why」改寫成登記已移除(保留 user 原話出處);token-creation-invariant 全通過(C9 丙不再把這三個名字算成外部讀者,DS 內仍有讀者)"
       ]
     },
     {
@@ -1267,13 +1276,15 @@
       "suggestion": "做一支「改到的檔 → CI 會跑哪些步驟」的對照(讀 .github/workflows/ci.yml 每一步的指令與它們掃的路徑,或保守地:新增根目錄檔 / 新增內容相同的檔 / 動特權路徑時必跑 repository-hygiene、gate-contract、privileged closure),讓實作者、核對者與合回點照它跑;或合回點固定跑 Verify static 的純靜態步驟(本機約 1 分)。改 work-process 前照該檔「迭代」附量測證據。",
       "evidence": [
         "457e61b7 CI 紅:gate-contract 與 .node-version 在特權閉包外(R96,當時修在 e39ac6ea)",
-        "bbee1e67 CI 紅:Verify static 第 10 步 repository-hygiene R2 / R4(.node-version、scripts/.node-version 未登記),R96 / R96b 實作者與兩輪核對都沒跑;修在 9f328a04"
+        "bbee1e67 CI 紅:Verify static 第 10 步 repository-hygiene R2 / R4(.node-version、scripts/.node-version 未登記),R96 / R96b 實作者與兩輪核對都沒跑;修在 9f328a04",
+        "0.1.0-beta.153 又一次(同族第三次,換成版本鏈):c7396bdf 合回 152 時 provider-lifecycle.json 衝突取我方、丟掉 152 快照,本機與 PR CI 的檢查都沒抓到,直到發布前閘 lifecycleChainReachesAConsumer 才擋下(修在 52663cc0);GOV154 在 governance:check 的 release-version 階段加「帳本必含最近一個已發布 release tag 的版本」一格,讓它提早到每個 PR"
       ]
     },
     {
       "id": "BL-053",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.154",
       "verifiedAt": "2f57c9f5",
       "oldIds": [],
       "title": "stop_self_audit Mechanism 10(自鎖後把動作推給 user)把否定句當交辦:「我沒有請你執行任何指令」「不會請你手動取檔」被判成交辦指令,2026-11-28 同一件事連擋 4 次",
@@ -1282,7 +1293,8 @@
       "suggestion": "154:否定詞過濾(stop_self_audit.sh :703 那組 不用|不必|不需|無需|無須|毋須|別…)補「(不|沒有?|不會|不再)請你」這類否定交辦;hook 測試加兩面:「我沒有請你執行任何指令」「也不會請你手動取檔交給我」不擋,「請你手動執行下面這行」仍擋。M32:指控不存在的問題比沉默更貴。",
       "evidence": [
         "stop_self_audit.sh:677 WEAK_HANDOFF_RE 含 請你(跑|執行|手動);:703 否定過濾只有 不用|不必|不需|無需|無須|毋須|別(再)?(在|貼|打|跑|執行|輸入),沒有「沒有請你 / 不會請你 / 不請你」",
-        "2026-11-28 下載 CI 審核包被分類器擋下後,回覆裡「我沒有請你執行任何指令」「也不會請你手動取檔交給我」觸發 SELF-LOCK HANDOFF BLOCKER 四次;回覆並未交辦任何指令"
+        "2026-11-28 下載 CI 審核包被分類器擋下後,回覆裡「我沒有請你執行任何指令」「也不會請你手動取檔交給我」觸發 SELF-LOCK HANDOFF BLOCKER 四次;回覆並未交辦任何指令",
+        "修在 GOV154(0.1.0-beta.154):否定過濾補「(沒|沒有|不會|不再)請你」「(我|也|並|就|都)不請你」(裸「不請你」不收:「要不請你…」是提議);同族的直接交辦那支(DIRECT_NOT_HANDOFF_RE)同一句也補上。對照組 test_stop_self_audit.sh Tests 143a-143e'(原句兩句放、「請你手動執行下面這行」「要不請你…」擋、直接交辦那支放 / 擋各一)"
       ]
     },
     {
@@ -1297,6 +1309,37 @@
       "suggestion": "實驗旗標、程式明寫延後(data-table.tsx portal MVP 單行;auto-row defer 到 Phase 5),沒有任何範例同時開浮層與自動行高。併進浮層編輯器 Phase 5:浮層編輯器的第一行對到 BL-045 的第一行盒。154 審核頁列為已知限制。",
       "evidence": [
         "BL-045 實作者與規格核對者修前 / 修後實跑 editjump --overlay:日期 / 時間 / 下拉單行列位移 0 → −1(修前檢視與編輯都偏 1 剛好抵消);人員 1–1.5 → 0;多行列修前修後都偏 31.5–37"
+      ]
+    },
+    {
+      "id": "BL-055",
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "52663cc0",
+      "oldIds": ["T17"],
+      "title": "main 排程「Governance harnesses(nightly)」的 All-Harness 自 2026-08-11 起連續紅:最後一次綠之後 108 次排程全紅,失敗在「Run the full governance harness suite」這一步",
+      "rootCause": "nightly-all-harness-red-since-2026-08-11",
+      "valueGate": "②",
+      "suggestion": "根因待查:GitHub 的標註只有「Process completed with exit code 1」,完整紀錄放在本 session 連不到的儲存主機,這次沒讀。下一步:(1)能讀紀錄的環境讀 job 140487854337 第 8 步,或本機在重工作鎖下跑 `npm run --silent test:governance-harnesses`(先 build:lib、setup:playwright、setup:provider-cli,同 .github/workflows/governance-harnesses.yml 第 49-66 行)找出第一支紅的 harness;(2)照它的根因修,或拆成各自一項;(3)修完讀回下一次排程綠才結案。價值閘 ②:main 上的排程檢查紅了三個多月,這段期間它守的 harness 等於沒有在跑。",
+      "evidence": [
+        "2026-11-28 GitHub API 讀回 actions/workflows/governance-harnesses.yml/runs(兩頁共 116 筆,全是 schedule):最後三次綠在 2026-08-09 / 08-10 / 08-11 03:34Z;之後 108 次全是 failure(最新一次完成 = run 45993756514,2026-11-27 11:50Z,head eb985952;另有 2026-11-28 那次執行中)",
+        "run 45993756514 的 jobs:唯一 job「All-Harness(full governance suite)」(id 140487854337)failure,第 8 步「Run the full governance harness suite」(npm run --silent test:governance-harnesses)failure;check-runs/140487854337/annotations 只有「Process completed with exit code 1」與 Node.js 20 棄用警告,沒有指名哪支 harness"
+      ]
+    },
+    {
+      "id": "BL-056",
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.154",
+      "verifiedAt": "52663cc0",
+      "oldIds": [],
+      "title": "stop_self_audit Mechanism 13(該不該問,lib/ask-route.mjs)把標題 / 描述句當成請 user 決定:複述 user 題目的小標題與描述自己的錯被要求寫 scope id",
+      "rootCause": "ask-route-heading-description-false-ask",
+      "valueGate": "②",
+      "suggestion": "窄修 lib/ask-route.mjs:問句尾那一支,句首(去掉 markdown 記號)是「你(剛才 / 先前 …)問(的 / 到 / 了 / 說 / 過)」= 在複述 user 的題目,不算;MENTION_RE 補「<請求動詞>的段落 / 句子」(請求句當定語在講那些段落)。真請求(要你選 / 你回「可以改」/ 請你過目下面的段落)照擋。",
+      "evidence": [
+        "2026-11-28 兩次誤擋(逐字):「**你問的「溢出計數」是哪個元件，跟行事曆像不像？**」(命中問句尾,是在複述 user 的問題)、「我第一次就沒寫對:請你做決定的段落漏標範圍代號…」(命中「請你」,是描述自己的錯)",
+        "修在 GOV154(0.1.0-beta.154):ask-route.mjs RESTATED_QUESTION_RE + MENTION_RE 補一格;對照組 test_stop_self_audit.sh Tests 144a-144f(兩句原句放;要你選 / 你回「可以改」/ 請你過目下面的段落 / 複述後同句要你選 擋)"
       ]
     }
   ]

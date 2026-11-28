@@ -29,6 +29,22 @@ function writeJson(root, path, value, mode = 0o644) {
   writeFileSync(target, JSON.stringify(value, null, 2) + '\n', { mode })
 }
 
+// --check 要讀「最近一個已發布 release tag」(2026-11-28):夾具是自己的 git repo,建好時把 0.1.0-beta.94 標成已發布。
+function git(root, ...args) {
+  const result = spawnSync('git', [
+    '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', '-c', 'init.defaultBranch=main', ...args,
+  ], { cwd: root, encoding: 'utf8' })
+  assert.equal(result.status, 0, `git ${args.join(' ')}:${result.stderr}`)
+  return result.stdout
+}
+
+function publishTag(root, tag) {
+  git(root, 'add', '-A')
+  git(root, 'commit', '-q', '--allow-empty', '-m', tag)
+  git(root, 'tag', tag)
+}
+
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'governance-version-sync-'))
   mkdirSync(join(root, 'scripts/lib'), { recursive: true })
@@ -78,6 +94,8 @@ function fixture() {
     },
     snapshots: [genesis],
   })
+  git(root, 'init', '-q')
+  publishTag(root, 'v0.1.0-beta.94')
   return root
 }
 
@@ -289,4 +307,48 @@ for (const corrupt of [
   assert.notEqual(run(fixture(), '--last-published', 'latest').status, 0)
 }
 
-console.log('✓ version SSOT sync atomically advances an unchanged provider lifecycle, is idempotent, checks without writes, blocks topology drift/symlinks, preserves mode, rolls back mid-transaction, and --last-published truncates only unreleased tail snapshots')
+// ── --check:帳本必含最近一個已發布 release tag 的版本(2026-11-28,0.1.0-beta.153 事故)──
+// 事故形狀:合回時帳本衝突取我方,丟掉已發布的 152、153 改從 151 接上 —— 那條鏈本身合法,原本的驗證全綠。
+// 這裡造同一個形狀(已發布 94,帳本 93 → 95),證明舊驗證放行、新的一格擋下;放回 94 → 綠;讀不到 tag → 紅。
+{
+  const root = fixture()
+  assert.equal(run(root).status, 0) // 94 → 95,帳本 [94, 95]
+  assert.equal(run(root, '--check').status, 0, '最近 tag v0.1.0-beta.94 在帳本裡 → 綠')
+  const lifecyclePath = 'packages/governance/canonical/provider-lifecycle.json'
+  const registry = JSON.parse(readFileSync(join(root, 'packages/governance/canonical/providers.json'), 'utf8'))
+  const bumped = JSON.parse(readFileSync(join(root, lifecyclePath), 'utf8'))
+  const providers = bumped.snapshots[0].providers
+  const s93 = { releaseVersion: '0.1.0-beta.93', previousSnapshotSha256: null, providers, retiredProviders: [] }
+  const s94 = { releaseVersion: '0.1.0-beta.94', previousSnapshotSha256: lifecycleSnapshotSha256(s93), providers, retiredProviders: [] }
+  const head = (snapshot) => ({ providerInventorySha256: providerInventorySha256(providers), releaseVersion: snapshot.releaseVersion, snapshotSha256: lifecycleSnapshotSha256(snapshot) })
+  const chain = (...snapshots) => {
+    const linked = snapshots.map((snapshot) => ({ ...snapshot }))
+    for (let index = 1; index < linked.length; index += 1) linked[index].previousSnapshotSha256 = lifecycleSnapshotSha256(linked[index - 1])
+    return { ...bumped, immutableHead: head(linked.at(-2)), snapshots: linked }
+  }
+  const s95 = { releaseVersion: '0.1.0-beta.95', previousSnapshotSha256: null, providers, retiredProviders: [] }
+
+  // 紅:93 → 95(少了已發布的 94)。先證明舊的鏈驗證放行這個形狀,擋下只來自新的一格。
+  const missing = chain(s93, s95)
+  assert.doesNotThrow(() => validateProviderLifecycleLedger({ ledger: missing, registry, releaseVersion: '0.1.0-beta.95' }))
+  writeJson(root, lifecyclePath, missing)
+  const red = run(root, '--check')
+  assert.notEqual(red.status, 0)
+  assert.match(red.stderr, /帳本沒有最近一個已發布版本 0\.1\.0-beta\.94/)
+
+  // 綠:放回 94(93 → 94 → 95)
+  writeJson(root, lifecyclePath, chain(s93, s94, s95))
+  assert.equal(run(root, '--check').status, 0, '帳本含 94 → 綠')
+
+  // 紅:沒有 tag / 不是 git repo —— 讀不到就不是通過
+  git(root, 'tag', '-d', 'v0.1.0-beta.94')
+  const noTag = run(root, '--check')
+  assert.notEqual(noTag.status, 0)
+  assert.match(noTag.stderr, /讀不到最近一個已發布的 release tag/)
+  rmSync(join(root, '.git'), { recursive: true })
+  const noRepo = run(root, '--check')
+  assert.notEqual(noRepo.status, 0)
+  assert.match(noRepo.stderr, /讀不到最近一個已發布的 release tag/)
+}
+
+console.log('✓ version SSOT sync atomically advances an unchanged provider lifecycle, is idempotent, checks without writes, blocks topology drift/symlinks, preserves mode, rolls back mid-transaction, --last-published truncates only unreleased tail snapshots, and --check requires the latest published release tag in the lifecycle ledger')

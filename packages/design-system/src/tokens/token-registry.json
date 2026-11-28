@@ -924,7 +924,7 @@
       "spec": "components/Avatar/avatar.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "why": "頭像堆疊往左疊的量:選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量 → 頭像的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。產品覆寫一處見 known.productExternal(user 2026-11-10 token 第 6 題甲,但「先不要動wm」)。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第三批 2026-11-11 已搬到 components/Avatar/avatar.css,名字與值不變。值與用法 2026-11-15 從 uiSize.spec.md 搬到 avatar.spec.md「頭像堆疊(疊在一起時)」段,spec 改指它(規則 1;稽核 P15)"
+      "why": "頭像堆疊往左疊的量:選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量 → 頭像的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。產品端原有一處覆寫登記在 known.productExternal(work-management repo;user 2026-11-10 token 第 6 題甲,但「先不要動wm」),該 repo 2026-11-28 讀回 404,登記已移除(BL-051)。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第三批 2026-11-11 已搬到 components/Avatar/avatar.css,名字與值不變。值與用法 2026-11-15 從 uiSize.spec.md 搬到 avatar.spec.md「頭像堆疊(疊在一起時)」段,spec 改指它(規則 1;稽核 P15)"
     },
     {
       "match": "--chrome-header-avatar-size",
@@ -1043,30 +1043,7 @@
       "--item-px|components/SelectMenu/select-menu.tsx",
       "--item-px|components/TreeView/tree-view.tsx"
     ],
-    "productExternal": [
-      {
-        "repo": "work-management",
-        "file": "apps/work/src/pages/project-settings/MemberGroupTab.tsx",
-        "line": 31,
-        "name": "--avatar-stack-overlap",
-        "what": "覆寫成 0.375rem(6px),設計系統預設 2px",
-        "decision": "user 2026-11-10 token 第 6 題甲(改用設計系統共用疊法,畫面 6px → 2px);同日「先不要動wm」→ 待 user 要求時改"
-      },
-      {
-        "repo": "work-management",
-        "file": "apps/work/src/components/work-item-meta.tsx",
-        "line": [
-          45,
-          46,
-          47,
-          53,
-          54
-        ],
-        "name": "--color-blue-7 / --color-green-7",
-        "what": "直接讀原料色",
-        "decision": "原料不給產品讀(token 第 1 題甲);改用語意色要動 WM,「先不要動wm」→ 待 user 要求時改"
-      }
-    ]
+    "productExternal": []
   },
   "retention": {
     "spec": "tokens/orphan-tokens.spec.md",
