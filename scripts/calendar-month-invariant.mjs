@@ -2361,7 +2361,8 @@ const BLOCKS = {
         const cs = cell ? getComputedStyle(cell) : null
         const cellRect = rect(cell)
         const inner = cellRect && cs ? { left: cellRect.left + parseFloat(cs.borderLeftWidth), right: cellRect.right - parseFloat(cs.borderRightWidth) } : null
-        const blocks = [...(cell?.querySelectorAll(':scope > [data-calendar-start="570"]') ?? [])].map(rect)
+        // 看得見的事件方塊(「+N」也帶 data-calendar-start,排除它)
+        const blocks = [...(cell?.querySelectorAll(':scope > [data-calendar-start="570"]:not([data-calendar-more-day])') ?? [])].map(rect)
         const more = cell?.querySelector('[data-calendar-more-day="2026-07-15"]')
         const moreRect = rect(more)
         const moreText = more?.textContent?.trim() ?? null
