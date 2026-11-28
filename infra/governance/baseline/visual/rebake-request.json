@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "branch": "pkg/b3",
+  "update_baseline": true,
+  "reference_ref": "",
+  "reason": "0.1.0-beta.154 七條線合完,重拍給 user 審",
+  "requestedAt": "2026-11-29T06:34:55+08:00"
+}

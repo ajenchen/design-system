@@ -109,24 +109,6 @@
   "pending": [],
   "triggers": [
     {
-      "key": "agentpanel-unsaved-guard-covered",
-      "stories": [
-        "design-system-components-agentpanel-展示--unsaved-changes-guard"
-      ],
-      "trigger": "*",
-      "reason": "這則一開頁就有對話框(未儲存變更的確認)擋住整頁,底下的觸發點點不到;開著的兩個對話框在初始那一輪已量"
-    },
-    {
-      "key": "appshell-toolbar-covered",
-      "stories": [
-        "design-system-components-appshell-展示--menu-overlay",
-        "design-system-components-appshell-展示--four-regions",
-        "design-system-components-appshell-展示--agent-overlay"
-      ],
-      "trigger": "*",
-      "reason": "這三則一開頁 Menu / AI agent 浮層就開著、蓋住主區工具列,「篩選」「排序」點不到(同一個工具列在 primary-sidebar 等則照常點開量到)"
-    },
-    {
       "key": "datepicker-range-already-open",
       "stories": [
         "design-system-components-datepicker-展示--range-popover-open",

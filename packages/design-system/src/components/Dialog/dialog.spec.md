@@ -132,7 +132,7 @@ Ant Design(不宣告高度,超出時由外層 `-wrap` 的 `overflow: 'auto'` 捲
 需要世界級預設行為的場景顯式傳 `height="hug"`。
 
 **閘**:`scripts/dialog-height-invariant.mjs` —— H1 兩種模式回報同一個上限、H2 上限 = 視窗 − inset×2 且小於視窗且不溢出、
-H5(2026-09-12 新增)在 240px 視窗下掃**每一支** dialog / sheet story,驗「沒有後代畫到容器外」+「捲到底後
+H5(2026-09-12 新增)在所在區塊高 240px 下掃**每一支** dialog / sheet story(【AI 推導 2026-11-29】所在區塊照「Viewport Inset」與「最大高度」的公式 `min(100svh, 所在區塊高) − inset*2`:一般 dialog 是視窗;放在 `portalContainer` 舞台裡的,把視窗調到舞台高 = 240 再量,不拿視窗 240 代替舞台高),驗「沒有後代畫到容器外」+「捲到底後
 最後一個互動元素完整可見」。H5 有**自己的**對照組 `--selftest-h5`(既有 `--selftest` 會拿掉高度上限、
 把 dialog 變成 99904px 高,那樣誰都不會溢出,H5 的條件永遠觸發不了);`--selftest-h5` 還原
 容器 overflow 與 Tabs 的 flex,實測精準抓到 `展示--with-tabs-in-header`。

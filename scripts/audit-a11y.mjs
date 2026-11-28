@@ -132,6 +132,20 @@ await cdp.send('Accessibility.enable')
 const results = { ts: new Date().toISOString(), total: stories.length, violationsByStory: {}, summary: { totalViolations: 0, byRule: {}, bySeverity: { critical: 0, serious: 0, moderate: 0, minor: 0 } } }
 const completedStoryIds = []
 let instrumentFailures = 0
+/**
+ * 每個指紋(`storyId|ruleId`)的節點細節:target、html 片段、前景 / 背景 / 對比值(color-contrast 才有)。
+ * 只給 --gate 超出基線時逐節點印出(2026-11-29:team-week-view 只在 Linux 多 1 個節點,CI 只印數字、認不出是哪一個 ——
+ * 基線規則要求逐節點寫明,閘自己不指名就沒人寫得出來)。不進報告檔(報告形狀不變)。
+ */
+const nodeDetails = new Map()
+const describeNode = (n) => {
+  const d = n?.any?.[0]?.data ?? n?.all?.[0]?.data ?? null
+  return {
+    target: Array.isArray(n?.target) ? n.target.join(' ') : String(n?.role?.value ?? n?.nodeId ?? '?'),
+    html: String(n?.html ?? n?.name?.value ?? '').replace(/\s+/g, ' ').slice(0, 200),
+    ...(d && (d.fgColor || d.bgColor) ? { fg: d.fgColor, bg: d.bgColor, ratio: d.contrastRatio, fontSize: d.fontSize, fontWeight: d.fontWeight } : {}),
+  }
+}
 
 for (let i = 0; i < stories.length; i++) {
   const s = stories[i]
@@ -159,6 +173,7 @@ for (let i = 0; i < stories.length; i++) {
         nodes: v.nodes.length,
       }))
       for (const v of result.violations) {
+        nodeDetails.set(`${s.id}|${v.id}`, v.nodes.map(describeNode))
         results.summary.totalViolations += v.nodes.length
         results.summary.byRule[v.id] = (results.summary.byRule[v.id] || 0) + v.nodes.length
         if (v.impact) results.summary.bySeverity[v.impact] = (results.summary.bySeverity[v.impact] || 0) + v.nodes.length
@@ -300,7 +315,14 @@ if (GATE) {
   if (!decision.ok) {
     if (regressions.length) {
       console.error(`\n❌ a11y GATE FAIL — ${regressions.length} 個新增/增量 violation(regression vs baseline):`)
-      for (const r of regressions.slice(0, 30)) console.error(`   • ${r.key}  (baseline ${r.base} → now ${r.now})`)
+      for (const r of regressions.slice(0, 30)) {
+        console.error(`   • ${r.key}  (baseline ${r.base} → now ${r.now})`)
+        // 逐節點指名(基線寫的是數字、不是哪幾個節點,所以把這次量到的全部列出來,由人對照基線理由認出多出來的那一個)
+        for (const [k, d] of (nodeDetails.get(r.key) ?? []).entries()) {
+          const color = d.fg || d.bg ? `  前景 ${d.fg ?? '?'} / 背景 ${d.bg ?? '?'} / 對比 ${d.ratio ?? '?'}${d.fontSize ? ` / ${d.fontSize} ${d.fontWeight ?? ''}` : ''}` : ''
+          console.error(`       ${k + 1}. ${d.target}${color}\n          ${d.html}`)
+        }
+      }
       if (regressions.length > 30) console.error(`   … +${regressions.length - 30} more`)
       console.error(`\n修:消除新違規;或若為 documented exception(如 green 綠底白字)+ intentional,跑 --baseline-write 更新 baseline 並在 commit 說明理由。`)
     }

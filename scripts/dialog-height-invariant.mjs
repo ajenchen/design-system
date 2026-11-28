@@ -12,7 +12,9 @@
  *   H2 上限 = 視窗高 − inset×2,且**小於視窗高**
  *   H3 `height="hug"` 真的隨內容長高(內容少就矮),`fill` 不隨內容變
  *   H4 `maxHeight` 只能更矮:傳比視窗大的值不得超過視窗;傳小的值要生效
- *   H5 視窗變矮時「內容溢出走 body 捲動」(`dialog.spec.md`「父層契約」逐字)——**每一支 dialog story** 都要
+ *   H5 所在區塊變矮(240)時「內容溢出走 body 捲動」(`dialog.spec.md`「父層契約」逐字)——**每一支 dialog story** 都要
+ *      (所在區塊 = 上限公式 min(100svh, 所在區塊高) − inset×2 的那個區塊:一般是視窗;放在 portalContainer 舞台裡的 dialog
+ *       把視窗調高到舞台高 = 240 再量、印出舞台高 —— 2026-11-29 前一律量視窗 240,舞台裡的 dialog 被量成更矮的區塊,M37)
  *      (a) 沒有任何後代畫到容器外(容器自己 `overflow: hidden`,對齊 `overlay-surface.tsx:173-175`
  *          明文要求的父層契約:「parent…是 flex flex-col + max-h + overflow-hidden」)
  *      (b) 內容搆得到:**每一個**捲動區 `scrollHeight > clientHeight` 時,各自捲到底之後,那個捲動區裡最後一個互動元素要完整可見
@@ -233,6 +235,38 @@ try {
         console.log(`✗ INSTRUMENT-FAIL story「${id}」沒有量到 —— ${triggerFailure}。這是儀器失效(沒量到),不是產品裁決`)
         instrumentFails.push({ id, detail: triggerFailure })
         continue
+      }
+      // 「240」量的是 dialog 的**所在區塊高**,不是視窗高(2026-11-29,M37):上限公式 = min(100svh, 所在區塊高) − inset×2
+      //(dialog.spec.md「Viewport Inset」與「最大高度」)。一般 dialog 的所在區塊就是視窗;放在 portalContainer 舞台裡的
+      //(帶 transform 的祖先 = fixed 的包含塊,例:AppShell 並存定位框),視窗 240 時舞台只剩視窗扣掉頁面外框 —— 那是把視窗高當成所在區塊高。
+      // 所以舞台比視窗矮時,把視窗調高到舞台高 = 240 再量,每則印出舞台高;舞台不比視窗矮 = 視窗就是所在區塊,照舊。
+      const stageHeight = () => page.evaluate(() => {
+        const c = document.querySelector('[role="dialog"]')
+        // 只有 position:fixed 的 dialog(DS Dialog / Sheet 的本體)才有「包含塊 = 帶 transform 的祖先」這回事;
+        // 錨定浮層的 role=dialog(Popover 等)由 Popper 外層的 transform 定位,那不是所在區塊
+        if (!c || getComputedStyle(c).position !== 'fixed') return null
+        for (let n = c.parentElement; n && n !== document.documentElement; n = n.parentElement) {
+          const cs = getComputedStyle(n)
+          if (cs.transform !== 'none' || cs.filter !== 'none' || cs.perspective !== 'none' || /paint|layout|strict|content/.test(cs.contain) || /transform|filter/.test(cs.willChange)) return n.getBoundingClientRect().height
+        }
+        return null
+      })
+      let stage = await stageHeight().catch(() => null)
+      if (stage != null && stage < vh - 1) {
+        let usedVh = vh
+        for (let k = 0; k < 4 && stage != null && Math.abs(stage - vh) > 1; k++) {
+          usedVh = Math.round(usedVh + (vh - stage))
+          await page.setViewportSize({ width: 1280, height: usedVh })
+          await settleAfterInteraction(page, { frames: 10 })
+          stage = await stageHeight().catch(() => null)
+        }
+        console.log(`   H5 舞台裡的 dialog:${id.replace(/^design-system-[a-z]+-/, '')} 舞台高 ${stage == null ? '量不到' : Math.round(stage)}(視窗調到 ${usedVh})`)
+        if (stage == null || Math.abs(stage - vh) > 1) {
+          const detail = `H5 舞台高調不到 ${vh}(實得 ${stage == null ? '量不到' : Math.round(stage)})`
+          console.log(`✗ INSTRUMENT-FAIL story「${id}」沒有量到 —— ${detail}。這是儀器失效(沒量到),不是產品裁決`)
+          instrumentFails.push({ id, detail })
+          continue
+        }
       }
       let r
       try { r = await page.evaluate(() => {
