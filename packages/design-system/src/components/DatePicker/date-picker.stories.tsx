@@ -323,12 +323,12 @@ export const DisabledDates: Story = {
 /* ── 「此刻」停用:今天不可選(BL-027,user 2026-11-28 定案)── */
 // 預約到店時間:門市今天盤點、暫停預約 → 今天不可選,日期時間面板底的「此刻」停用,滑過 / 聚焦說明原因(date-picker.spec.md「不可選日期」)。
 // 只排除「今天」這一天:值釘在固定日期(月曆停在 2026 年 12 月),畫面除了今天那一格(本來就跟其他月曆範例一樣看當天)都不隨日期變
-const isToday = (date: Date) => date.toDateString() === new Date().toDateString() // @nondeterministic-ok: 「今天」就是被測的性質(元件用真實今天判斷「此刻」);「此刻」在任何日期都停用,截圖不隨日期變
+const isToday = (date: Date) => date.toDateString() === new Date().toDateString() // @nondeterministic-ok: 「今天」就是被測的性質(元件用真實今天判斷「此刻」);「此刻」在任何日期都停用,截圖不隨日期變(2026-11-28 新增;date-picker.spec.md「不可選日期」BL-027 那一條)
 export const NowUnavailable: Story = {
   name: '「此刻」停用:門市今天盤點',
   parameters: { docs: { description: { story: '門市今天盤點、暫停預約:今天在月曆上不可選,面板底的「此刻」跟著停用(灰掉、按了不做事、鍵盤仍停得到),滑過或聚焦會說明「今天不可選」。原因的字可用 `labels.nowDisabledReason` 換。' } } },
   render: () => (
-    // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「日期加時間:浮層展開狀態」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7)
+    // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「日期加時間:浮層展開狀態」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-28 新增,範例出處 date-picker.spec.md「不可選日期」BL-027 那一條)
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs pb-[480px]">
       <p className="text-caption text-fg-muted">預約到店時間(門市今天盤點,暫停預約)</p>
       <LiveDatePicker showTime value="2026-12-08T10:00:00" disabledDate={isToday} aria-label="預約時間" />
