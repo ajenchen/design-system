@@ -78,6 +78,7 @@ export {
 } from './components/AppShell/index'
 export type {
   AppShellAsideProps,
+  AppShellCoexistence,
   AppShellProps,
   PanelDisplay,
   PanelWidthRange,

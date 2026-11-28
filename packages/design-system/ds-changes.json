@@ -569,6 +569,12 @@
     "0.1.0-beta.154": {
       "changes": [
         {"id":"0.1.0-beta.154/coexistence.press-time-target","surface":"behavior","target":"並存的 Dialog / FileViewer(persistentElements)的框外判定","change":"behavior","do":"並存的對話框開著時,用觸控點保留區裡「一點就被換掉」的東西 —— AI agent 關著時的入口鈕、AI agent 浮層留白處的遮罩 —— 對話框不再被一起關掉:框外判定改用按下當時的目標(Radix 對觸控延到 click 才判框外,那時入口鈕已換成面板、遮罩已隨面板收起,以前被當成點在框外)。滑鼠本來就正常,畫面不變。產品端不用改程式;若為此覆寫過 DialogContent 的 onPointerDownOutside,可以拿掉。","spec":"src/components/Dialog/dialog.spec.md「並存(`persistentElements`)」框外事件的守衛","paths":["packages/design-system/src/lib/overlay-coexistence.ts","packages/design-system/src/components/Dialog/dialog.tsx","packages/design-system/src/components/FileViewer/file-viewer.tsx"]}
+      ],
+      "added": [
+        {"id":"0.1.0-beta.154/useAppShell.coexistence","target":"useAppShell().coexistence","exports":["AppShellCoexistence"],"note":"useAppShell() 多了 coexistence = { portalContainer, persistentElements }(都是穩定參照):在 AppShell 裡開有網址、要與 AI agent 並存的 Dialog / FileViewer,直接把這兩個值傳給同名參數 —— <Dialog persistentElements={coexistence.persistentElements}> + <DialogContent portalContainer={coexistence.portalContainer}>。persistentElements = AppShell 包住整個 agent 槽位(AgentPanelDock 的面板、浮層遮罩、入口鈕)的殼;portalContainer = 並存定位框:AppShell 看得到的範圍扣掉並排中的 AI agent(浮層 / 關閉時全寬),水平捲動時不跑,對話框在框裡置中、不蓋到並排的 AI agent。定位框第一次 commit 前是 null,一進頁就開著的對話框等它有值再渲染。原本自己量並排面板寬、自己包 display:contents 殼、自己做 translateZ(0) 定位層的產品端,換成這兩個值;要再保留別的節點就接在 persistentElements() 後面。定位框的範圍是 AI 由規格推導,畫面在展示「並存對話框」兩則。","spec":"src/components/AppShell/app-shell.spec.md「Hook export:`useAppShell()`」、「Dialog / Sheet / Popover 互動」","paths":["packages/design-system/src/components/AppShell/app-shell.tsx","packages/design-system/src/components/AppShell/app-shell-coexistence.tsx","packages/design-system/src/components/AppShell/app-shell.spec.md"]}
+      ],
+      "noVisibleChange": [
+        {"paths":["packages/design-system/src/components/AppShell/app-shell.tsx","packages/design-system/src/components/AppShell/app-shell-skip-link.tsx"],"reason":"AppShell 的 skip link(SkipToMain)原封搬到 app-shell-skip-link.tsx(app-shell.tsx 超過 tsx 行數上限、要加並存定位框);agent 槽位多包一層 display:contents 的殼、根節點多一個沒有內容時不接指標的定位框(同一節 0.1.0-beta.154/useAppShell.coexistence)。沒開並存對話框時版面、焦點順序、無障礙樹都不變。"}
       ]
     }
   }

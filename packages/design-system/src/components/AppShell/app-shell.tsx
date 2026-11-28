@@ -48,13 +48,12 @@ import {
   AppShellPanelsContext,
   AppShellRegistryContext,
   useAppShellPanel,
-  type AppShellPanelHandle,
-  type AppShellRegistry,
-  type PanelWidthCallbacks,
-  type PanelWidthRegistration,
+  type AppShellPanelHandle, type AppShellRegistry, type PanelWidthCallbacks, type PanelWidthRegistration,
 } from './app-shell-context'
+import { AppShellAgentHost, AppShellCoexistenceFrame, useAppShellCoexistence, type AppShellCoexistence } from './app-shell-coexistence'
+import { SkipToMain } from './app-shell-skip-link'
 
-export type { PanelDisplay, PanelWidthRange }
+export type { PanelDisplay, PanelWidthRange, AppShellCoexistence }
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -143,6 +142,7 @@ interface AppShellContextValue {
   navigateFromAgent: () => void
   /** 各區此刻的顯示方式(並排 / 浮層 / 暫藏 / 關閉;`layout-model.ts` `PanelDisplay`)。 */
   display: Record<AppShellPanelId, PanelDisplay>
+  coexistence: AppShellCoexistence // 並存 modal 的定位框與常駐節點(./app-shell-coexistence.tsx;2026-11-28)
 }
 
 const AppShellContext = React.createContext<AppShellContextValue | null>(null)
@@ -186,32 +186,7 @@ const TOKEN_PROBES: ReadonlyArray<[keyof TokenWidths, string]> = [
 /** 量之前的猜測值(token 的預設值;第一格畫面之前就會被實測值取代)。 */
 const TOKEN_GUESS: TokenWidths = { rail: 48, edgeGap: 48, sidebarInitial: 240 }
 
-// ── Skip-to-main link(a11y WCAG 2.4.1)───────────────────────────────────────
-
-function SkipToMain() {
-  // 讀屏名稱與連結字:I18nProvider 的 `app-shell.skipLinks` / `app-shell.skipToMain` → DS 預設中文
-  // (lib/i18n/README.md「Fallback chain」;user F1 預設語言是中文、WM 要能換英文。原本寫死英文 "Skip links" / "Skip to main content")
-  // 連結字「跳到主要內容」沿用 DS 已有的說法(elevation.spec.md 疊放表 AppShell 那一列);nav 讀屏名稱「跳過連結」DS 原本沒有說法,是 AI 擬的
-  // (照英文 Skip links 直譯),列在最終確認頁的文案清單給 user 看
-  const { t } = useI18n()
-  return (
-    <nav aria-label={t('app-shell', 'skipLinks', '跳過連結') /* i18n-allow: DS 預設 */}>
-      <a
-        href="#app-shell-main"
-        className={cn(
-          'sr-only focus:not-sr-only',
-          'focus:fixed focus:top-2 focus:left-2 focus:z-50',
-          'focus:px-3 focus:py-2 focus:rounded-md',
-          'focus:bg-surface focus:text-foreground focus:shadow-[var(--elevation-200)]',
-          // 焦點框走全域外描邊(base.css)—— skip link 被鍵盤聚焦時 :focus-visible 成立。
-          // 原本的 ring-primary 與 --ring 同值(semantic.css:337 `--ring: var(--primary)`),遷移零視覺差。
-        )}
-      >
-        {t('app-shell', 'skipToMain', '跳到主要內容') /* i18n-allow: DS 預設 */}
-      </a>
-    </nav>
-  )
-}
+// Skip-to-main link(a11y WCAG 2.4.1)住 ./app-shell-skip-link.tsx(2026-11-28 原封搬出)
 
 // ── 版面引擎(只接線,規則全在 layout-model.ts)──────────────────────────────────
 
@@ -686,10 +661,9 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       return () => window.removeEventListener('keydown', onKey)
     }, [asideOpen, setAsideOpen])
 
-    const ctxValue = React.useMemo<AppShellContextValue>(
-      () => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display }),
-      [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display]
-    )
+    const { coexistence, agentHostRef, frameRef } = useAppShellCoexistence() // 並存 modal 的定位框與 AI agent 常駐殼(./app-shell-coexistence.tsx)
+    const ctxValue = React.useMemo<AppShellContextValue>(() => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display, coexistence }),
+      [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display, coexistence])
 
     const setRootRef = React.useCallback(
       (node: HTMLDivElement | null) => {
@@ -724,14 +698,14 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       </div>
     )
 
-    // 版面列:[Menu][Main 欄][Right panel][AI agent]。列**不設定位**(static):AI agent 浮層與它的遮罩以根節點定位,
-    // 不跟著水平捲走、也不被捲動容器裁掉(§8「浮層與遮罩釘在看得到的視窗範圍」)。
+    // 版面列:[Menu][Main 欄][Right panel][AI agent]。列**不設定位**(static):AI agent 浮層與它的遮罩以根節點定位,不跟著水平捲走、也不被捲動容器裁掉(§8「浮層與遮罩釘在看得到的視窗範圍」)。
+    // AI agent 包一層 display:contents 的常駐殼(並存 modal 的 persistentElements;沒有盒子,版面不變)
     const row = (
       <div className="flex min-h-0 w-full flex-1" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-row="">
         {sidebar}
         {mainColumn}
         {aside}
-        {agent}
+        {agent != null && <AppShellAgentHost ref={agentHostRef}>{agent}</AppShellAgentHost>}
       </div>
     )
 
@@ -748,7 +722,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
               {...props}
             >
               <SkipToMain />
-              {/* 唯一的捲動容器:水平可捲、垂直不捲(垂直捲動在各區自己裡面;不會出現兩條垂直捲軸)。不設定位,理由同上 */}
+              <AppShellCoexistenceFrame ref={frameRef} />{/* 並存定位框:捲動容器外、釘在看得到的範圍(z-40,規則見元件說明)。下一行:唯一的捲動容器:水平可捲、垂直不捲(垂直捲動在各區自己裡面;不會出現兩條垂直捲軸)。不設定位,理由同上 */}
               <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
                   // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲
