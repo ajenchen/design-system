@@ -567,7 +567,9 @@
       ]
     },
     "0.1.0-beta.154": {
-      "changes": [],
+      "changes": [
+        {"id":"0.1.0-beta.154/--scope-row-gap","surface":"token","target":"--scope-row-gap","change":"removed","do":"Field 的元件內變數 --scope-row-gap 拿掉(0.1.0-beta.153 為閱讀情境列距 tight 加的,本版撤回,見同一節 FieldGroup.reading-row-gap-revert):FieldGroup 列距一律 --layout-space-loose。這不是 token、產品本來就不該讀寫它,有寫的直接拿掉。","spec":"src/components/Field/field-group.spec.md「FieldGroup — 多 Field 垂直堆疊」"}
+      ],
       "errata": [],
       "updated": [
         {"id":"0.1.0-beta.154/FieldGroup.reading-row-gap-revert","target":"FieldGroup 在閱讀情境(組裡有 InlineEdit)的列距","note":"組裡有就地編輯時,FieldGroup 列與列的距離從 tight(一般 12 / 大 16)回到 loose(一般 16 / 大 24),跟一般表單同一個值、沒有例外也沒有參數;看得到的地方:Field 閱讀情境範例、InlineEdit 範例裡有欄位群組的幾則、Field 設計規格「FieldGroup — 管理多 Field 垂直間距」的說明字,Calendar 事件詳情的欄與欄不變(仍 16,是 Calendar 自己的客製)。這是撤回 0.1.0-beta.153 的 FieldGroup.reading-row-gap:那一條寫「user 2026-11-27 定 T2 甲」不實,實際是 AI 建議、user 對草案那一題沒留言,之後一句「我沒回應的就是沒有意見」被當成採納。user 2026-11-28 否定(逐字節錄,原句是問句)「這個是 field 欸，我哪有說要動這個原則」「這個按照我們SSOT不是本來就是 loose嗎」,全文與經過在 spec 那一段。","spec":"src/components/Field/field-group.spec.md「FieldGroup — 多 Field 垂直堆疊」","paths":["packages/design-system/src/components/Field/field.tsx","packages/design-system/src/components/Field/field.css","packages/design-system/src/components/Field/field.anatomy.stories.tsx"]}
