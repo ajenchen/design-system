@@ -196,6 +196,7 @@ export const Overview = {
                 ['locale', 'string', "'zh-TW'", '文字格式只在傳 formatOptions / locale 啟用 Intl 時生效（沒傳 = zh-TW）；未傳任何格式 prop 時直接組 YYYY/MM/DD。日曆面的週首日也由它推（語系的 CLDR）'],
                 ['weekStartsOn', '0 | 1 | 2 | 3 | 4 | 5 | 6', '由 locale 推', '日曆面一週從哪天開始（0 = 週日）；沒傳 = 語系的 CLDR（zh-TW = 週日）'],
                 ['formatRange', 'boolean', 'false', '僅 DatePicker.Range：mode="view" 兩端都有值時寫成一段（Intl formatRange：同一天合併、跨日寫兩端、起訖相同只寫一個值）；只有一端有值等合併不了時照兩段版面，日期寫法與合併相同（兩位數月日、時間跟語系）；edit / readonly / disabled 不變。範例見「狀態行為」'],
+                ['labels', 'Partial<DatePickerLabels>', '—', '面板上的字（與 DS 預設合併，寫法同 Calendar / Pagination）：panelLabel / rangePanelLabel 是面板的讀屏名稱（預設「日期選擇」／「日期區間選擇」），nowDisabledReason 是「此刻」在今天不可選時停用的原因（預設「今天不可選」）；DatePicker.Range 收同一個 labels'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}

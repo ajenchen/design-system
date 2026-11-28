@@ -27,7 +27,8 @@
  *         Popover 設計規格「元件總覽」「元件檢閱器」的依類型篩選;每列的出處分清楚哪一句是 user 原話、哪一句是規格 / 協調者判)
  *         頂 / 底的值固定,值一變就紅、範例換了對不到也紅。--compare=<json>:同一次量測裡新舊判法(judgeRow legacy)一起算、寫出判得不同的每一筆。
  *         對照組:--selftest 判定表 visualRole 13 格 + 判定 / 守門列;真建置 ο(Command 清單拿掉標記仍認得出、紅「應 0…缺標記」;再拿掉 role 照樣認得出,舊判法認不出、當一般元素要 48)、
- *         π(手寫三筆「檔名 + 移除鈕」+ footer → 紅,舊判法綠;底改筆距 → 綠)、ρ(三個表單欄位 + footer、勾選群組 → 不誤判、綠)。
+ *         π(手寫三筆「檔名 + 移除鈕」+ footer → 紅,舊判法綠;底改筆距 → 綠)、ρ(三個表單欄位 + footer、勾選群組 → 不誤判、綠)、
+ *         σ(並存對話框的遮罩在自己的 Portal(maskContainer)→ 認得出擋住頁面、fill 綠;拿掉遮罩 → 量成 hug、紅;2026-11-29)。
  *   為什麼不用清單(2026-11-17,A102):header-content-sides-invariant.mjs 只量登記的 28 處;A18(35508c15)新增的
  *         「大檔位:對話框裡放表格」不在清單,底 48(應 16 / 24)在同一份建置上舊閘是綠的。清單的維護成本(行號)有人付,
  *         「涵蓋新範例」沒有任何東西逼人付。這支改成從 DOM 找容器:
@@ -154,6 +155,8 @@ const DECISION_STORY = 'design-system-components-agentpanel-展示--decision-car
 const INLINE_FRAME_STORY = 'design-system-components-calendar-設計規格--detail-open'
 const INLINE_FRAME_HEADER = '設計審查'
 const DECISION_HEADER = '公告要用哪種語氣'
+/** --selftest σ:並存對話框的遮罩自己一個 Portal(AppShell「並存對話框開啟狀態」:DialogContent 傳 maskContainer,一開場就開著 ENG-1042) */
+const COEXIST_STORY = 'design-system-components-appshell-展示--coexisting-dialog-open'
 /** --selftest κ:Calendar 根節點的邊緣標記(calendar.spec.md「外殼」)。用「產品上線週」:外層 div 裡最後一個元素就是月曆根節點 */
 const CALENDAR_FRAME_STORY = 'design-system-components-calendar-展示--launch-week'
 
@@ -365,7 +368,14 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   const dlg = body.closest('[role=dialog], [role=alertdialog]')
   // 擋住頁面:Radix modal(aria-modal / body 不收指標),或並存對話框(persistentElements:Radix 走 modal=false,改由同一層的 CoexistenceMask
   // 蓋住頁面、其餘 inert —— lib/overlay-coexistence.ts;只點一般按鈕才打得開的 AgentPanel「新增任務」就是這種,只看 aria-modal 會把它量成貼內容)
-  const masked = !!dlg?.parentElement && [...dlg.parentElement.children].some((c) => c !== dlg && c.hasAttribute('data-coexistence-mask'))
+  // 2026-11-29(0.1.0-beta.154 合回 CI 紅):遮罩不一定跟對話框同一個父層 —— DialogContent / FileViewer 傳 maskContainer 時遮罩自己一個 Portal
+  //(蓋整個宿主、本體在 AppShell 定位框;dialog.tsx「並存遮罩自己一個 Portal」),只看兄弟節點會把並存對話框量成貼內容(modal false → hug)。
+  // 所以另認「蓋住這個對話框整個盒子的並存遮罩」:不是 AI agent 浮層自家的遮罩(data-agent-panel-scrim),對話框也不是錨定浮層
+  //(Popover / DatePicker 面板的 role=dialog 住在 data-radix-popper-content-wrapper 裡,它們開在並存對話框裡時同樣被遮罩蓋住,但不擋頁面)
+  const dlgBox = dlg?.getBoundingClientRect()
+  const covers = (m) => { const r = m.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left <= dlgBox.left + 1 && r.top <= dlgBox.top + 1 && r.right >= dlgBox.right - 1 && r.bottom >= dlgBox.bottom - 1 }
+  const masked = !!dlg?.parentElement && ([...dlg.parentElement.children].some((c) => c !== dlg && c.hasAttribute('data-coexistence-mask'))
+    || (!dlg.closest('[data-radix-popper-content-wrapper]') && [...document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])')].some(covers)))
   const modal = !!dlg && (dlg.getAttribute('aria-modal') === 'true' || getComputedStyle(document.body).pointerEvents === 'none' || masked)
   const free = boxEl === body
     ? body.getBoundingClientRect().bottom - num(body, 'borderBottomWidth') - e
@@ -1778,6 +1788,21 @@ async function selftestBrowser(browser, server, ex) {
     const rRed = judgeRegions(real.regions)
     if (rRed.length || !real.regions.some((r) => r.mark === 'unbounded') || !real.regions.some((r) => r.mark === 'bounded')) problems.push(`Sidebar 混合內容的標記現況應綠且兩種都有;實得 ${JSON.stringify(rRed)} / ${real.regions.length} 處`)
     else out(`  ✓ Sidebar 混合內容標記現況:${real.regions.length} 處(bounded / unbounded 都有)全部實`)
+    // σ(2026-11-29):並存對話框的遮罩自己一個 Portal(maskContainer,不是對話框的兄弟節點)→ 仍認得出擋住頁面、DialogBody(fill)量成 fill、綠;
+    // 對照組把並存遮罩拿掉 → 量成貼內容(modal false → hug)、紅「宣告 fill…量到 hug」(修前只看兄弟節點時,現況就是這個紅)
+    for (const density of DENSITIES) {
+      // 這則一開場只有議題詳情對話框的 DialogBody 宣告 fill(其餘是 AppShell 的主內容 / Menu / AI agent 對話區,沒有宣告);對話框標題不在主體的標頭比對範圍內(headerText 為 null)
+      const pickCo = (got) => got.rows.filter((r) => r.declared === 'fill')
+      const now = pickCo(await measureStory(page, server.origin, server.notFound, COEXIST_STORY, density, { exSel, triggers: false, explore: false }))
+      const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const bare = pickCo(await measureStory(page, server.origin, server.notFound, COEXIST_STORY, density, {
+        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate(() => document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])').forEach((el) => el.remove())),
+      }))
+      const bRed = bare.flatMap((r) => judgeRow(r, ex).failures)
+      const ok = now.length === 1 && now[0].modal === true && !nowRed.length && bare.length === 1 && bare[0].modal === false && bRed.some((s) => s.includes('宣告 data-layout-body="fill"'))
+      if (!ok) problems.push(`σ @${density}:並存對話框(遮罩在 maskContainer)應認得出擋住頁面、DialogBody 量成 fill、綠;拿掉遮罩應量成 hug、紅;實得 ${JSON.stringify(now.map((r) => ({ modal: r.modal, header: r.headerText })))} ${JSON.stringify(nowRed)} / 拿掉遮罩 ${JSON.stringify(bare.map((r) => ({ modal: r.modal })))} ${JSON.stringify(bRed)}`)
+      else out(`  ✓ σ @${density}:並存對話框的遮罩在自己的 Portal(maskContainer)→ 擋住頁面、DialogBody 量成 fill、綠;拿掉遮罩 → 量成 hug、紅「宣告 fill」`)
+    }
   } finally { await page.close().catch(() => {}) }
   return problems
 }
