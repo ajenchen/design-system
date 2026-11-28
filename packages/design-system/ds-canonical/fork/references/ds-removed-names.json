@@ -825,6 +825,15 @@
     },
     {
       "kind": "token",
+      "name": "--scope-row-gap",
+      "since": "0.1.0-beta.154",
+      "id": "0.1.0-beta.154/--scope-row-gap",
+      "to": null,
+      "do": "Field 的元件內變數 --scope-row-gap 拿掉(0.1.0-beta.153 為閱讀情境列距 tight 加的,本版撤回,見同一節 FieldGroup.reading-row-gap-revert):FieldGroup 列距一律 --layout-space-loose。這不是 token、產品本來就不該讀寫它,有寫的直接拿掉。",
+      "spec": "src/components/Field/field-group.spec.md「FieldGroup — 多 Field 垂直堆疊」"
+    },
+    {
+      "kind": "token",
       "name": "--sidebar-menu-icon-size",
       "since": "0.1.0-beta.149",
       "id": "0.1.0-beta.149/--sidebar-menu-icon-size",

@@ -64,9 +64,9 @@
       "container": "[data-calendar-event-detail] [data-popover-body]",
       "want": "tight",
       "reason": "Calendar 事件詳情的客製:標題列不畫底線、標題字底 → 第一欄 = loose(頂量到 loose),最後一欄 → 底 = tight(版面間距大檔 16),不是 hug 的「底 = 頂」;只寫在行事曆規格,不改 Popover / overlay-surface 通則",
-      "source": "calendar.spec.md「事件詳情浮層」內距;交接資料夾 notes/decisions/decide152-answers.md「留白草案第 2 輪」(T5 甲 16 = AI 建議,user 對沒留言的項目「我沒回應的就是沒有意見」)與「留白草案第 3 輪」(客製留在元件:「…如果要客製化的部分是很niche的，其實用不著推回主幹吧？」;標題 → 第一欄 loose:「詳情感覺可以照你建議」)",
-      "userQuote": "我沒回應的就是沒有意見",
-      "quoteDate": "2026-11-27"
+      "source": "calendar.spec.md「事件詳情浮層」內距;交接資料夾 notes/decisions/decide152-answers.md「留白草案第 2 輪」(最後一欄 → 底 16 = 草案 T5 甲,AI 建議;user 在草案頁對 T5 沒留言 = 未表態,之後一句「我沒回應的就是沒有意見」被當成採納,2026-11-28 前本筆的 userQuote 就是這句)與「留白草案第 3 輪」(客製留在元件:「…如果要客製化的部分是很niche的，其實用不著推回主幹吧？」;標題 → 第一欄 loose:「詳情感覺可以照你建議」)。2026-11-28 user 確認行事曆詳情這一套客製(userQuote,逐字節錄;協調者 LS154 規格更正轉述的 user 原話),值不動",
+      "userQuote": "我們已經很明確的講過了目前這樣的設計是針對行事曆詳情內容去設計的，且該內容還有套上客製化的layout space 模式，因此不是一個通用的範例，行事曆詳情確實是我確認也覺得沒問題的",
+      "quoteDate": "2026-11-28"
     },
     {
       "key": "calendar-flush-main-bottom-0",

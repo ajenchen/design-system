@@ -130,7 +130,8 @@ function ColumnVisibilityPopover() {
         <PopoverBody className="!px-0">
           <ColumnVisibilityFields value={columns} onChange={setColumns} />
         </PopoverBody>
-        <PopoverFooter>
+        {/* 選取類浮層的 footer:操作選取(重設)靠左、提交(套用)靠右(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15) */}
+        <PopoverFooter className="justify-between">
           <Button variant="tertiary" size="sm" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
           <Button variant="primary" size="sm" onClick={() => setOpen(false)}>套用</Button>
         </PopoverFooter>
@@ -151,7 +152,8 @@ function ColumnVisibilityDialog() {
         <DialogBody className="!px-0">
           <ColumnVisibilityFields value={columns} onChange={setColumns} />
         </DialogBody>
-        <DialogFooter>
+        {/* 同上:重設靠左、套用靠右(UD-H15) */}
+        <DialogFooter className="justify-between">
           <Button variant="tertiary" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
           <DialogClose asChild>
             <Button variant="primary">套用</Button>
@@ -329,7 +331,7 @@ export const VisualAlignmentRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="Popover 與 Dialog 共用 overlay-surface 視覺語言"
-        note="bg-surface-raised / border-border / rounded-lg / elevation-200 完全一致。Header / Body / Footer 內 padding 來自 overlay-surface pattern 主檔(px-loose py-tight)。差異:(1) Popover 是 non-modal 無 overlay 遮罩,(2) Popover 鎖 layout-space=md(header 精簡);Dialog 不鎖 layout-space,全繼承 page(md page → 16 / lg page → 24)。兩者 ui-size 都繼承 page"
+        note="bg-surface-raised / border-border / rounded-lg / elevation-200 完全一致。Header / Footer 內距來自 overlay-surface pattern 主檔;Body 的上下由容器看第一個 / 最後一個東西自己給(layoutSpace.spec.md 規則 2 / 規則 4「容器自己判」)—— 這兩則的主體是自帶上下內距的清單:主體上下 0(容器自判)、左右 0(範例寫 !px-0,清單列自帶左右內距),清單外層自帶上下 8;主體最後換成一般元素、後面又接 footer 時底 = 48。差異:(1) Popover 是 non-modal 無 overlay 遮罩,(2) Popover 鎖 layout-space=md(header 精簡);Dialog 不鎖 layout-space,全繼承 page(md page → 16 / lg page → 24)。兩者 ui-size 都繼承 page"
       >
         {/* @overlay-open-skip:視覺語言比較卡片——同一「欄位顯示」內容分別以 Popover / Dialog 呈現,證明 chrome 視覺完全一致;trigger 刻意關閉並排(見檔頭 escape),開啟態覆蓋於展示 / anatomy */}
         <ExampleGroup align="start">

@@ -226,9 +226,9 @@ function DetailFields<E>({ entry, detail, labels, locale, readFormat, onChange, 
     [categories],
   )
   return (
-    // 欄與欄 = tight(事件詳情客製;FieldGroup 通則 loose,field-group.spec.md「欄位垂直間距」不改)—— 152 決策頁第 3 題 user 提法
-    //(問句)「就地編輯詳情 popover 開 lg、欄距 tight…」,留白草案 T2 照 AI 建議(user「我沒回應的就是沒有意見」),第 3 輪定為本元件客製
-    //(calendar.spec.md「事件詳情浮層」內距)。
+    // 欄與欄 = tight(事件詳情客製,不是 FieldGroup 通則的例外;通則一律 loose,field-group.spec.md「欄位垂直間距」)—— 152 決策頁第 3 題
+    // user 提法(逐字節錄,問句)「…field之間的間距是 tight,其他間距都按照規範…針對這種情境客製化成這樣,如何？」;user 2026-11-28(逐字節錄)
+    //「…行事曆詳情確實是我確認也覺得沒問題的…」(calendar.spec.md「事件詳情浮層」外殼)。
     // @layout-space-magic-ok: FieldGroup 欄距 tight(通則 loose)= 事件詳情客製,依據見上三行與 calendar.spec.md「事件詳情浮層」
     <FieldGroup className="gap-[var(--layout-space-tight)]">
       {/* 標題:可改時才列,第一欄(Field + InlineEdit,與其他欄同一套);只能看時不列 —— 事件名稱已在標題列(同「全天」只能看時不畫的邏輯)【DT-TITLE(定)】。
