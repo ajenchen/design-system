@@ -62,7 +62,7 @@ const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 // ── 1. 元件總覽 ────────────────────────────────────────────────────────────────
 // 部位與參數速查照 calendar.spec.md「月檢視 Anatomy」與「API(第一段)」;浮層兩個部位點了才出現,畫面在「狀態行為」那幾則
 const OVERVIEW_PARTS: [string, string][] = [
-  ['工具列', '在格子區的框外、一列小尺寸控件:左〔‹〕〔今天〕〔›〕+ 月份標題,右〔+ 新事件〕(恆渲染);到格子區隔 tight'],
+  ['工具列', '在格子區的框外、一列小尺寸控件:左〔‹〕〔今天〕〔›〕+ 月份標題,右〔+ 新事件〕(頁面明示新增入口由頁面提供時才不畫);到格子區隔 tight'],
   ['格子區外框', '只圍星期列與週列(同表格的框只圍表格);bordered={false} 拿掉框、格線保留;flush 時格子區貼齊容器左右下'],
   ['星期列', '格陣第一列,文字置中、灰底;窄寬時縮成一個字'],
   ['週數欄', '選用(showWeekNumbers),左側 33 寬,週數放在與日期框同一個 24 框裡'],
@@ -504,7 +504,7 @@ export const DetailOpen: Story = {
 // 每一行少了 @ts-expect-error 就是型別層沒擋(三者同時傳 / 唯讀又有詳情 / 詳情缺必填的 onEventChange 都要是型別錯)。
 const noopTypeProbe = () => {}
 void [
-  // @ts-expect-error eventDetail 與 onEventClick 不能同時傳(calendar.spec.md「日期格與事件方塊:可點或唯讀」)
+  // @ts-expect-error eventDetail 與 onEventClick 不能同時傳 —— 除非 eventDetail 帶 isAvailable(依事件分流,見下方 route-ok;calendar.spec.md「日期格與事件方塊:可點或唯讀」)
   <Calendar key="both" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} onEventClick={noopTypeProbe} />,
   // @ts-expect-error readOnlyEvents 與 eventDetail 不能同時傳(calendar.spec.md「日期格與事件方塊:可點或唯讀」)
   <Calendar key="readonly" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents eventDetail={{ onEventChange: noopTypeProbe }} />,
