@@ -1172,7 +1172,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     const observer = new ResizeObserver(measure)
     observer.observe(grid)
     return () => observer.disconnect()
-  }, [gridTemplateColumns, weekCount])
+    // view:切到週 / 日 / 議程時月格陣卸載(觀察的是舊元素),切回月檢視要對新掛上的格陣重新量、重新觀察(calendar-views.spec.md「工具列」檢視切換)
+  }, [gridTemplateColumns, weekCount, view])
   // 窄:星期縮一字、1 號只顯示「1」(有時段列拿掉時間在事件長相那一包接同一個旗標)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX
 
@@ -2151,7 +2152,8 @@ function TimeGridView({
       const style = getComputedStyle(cell)
       const outer = layoutBorderBoxSize(cell).width
       setColumn({ inner: outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth), outer })
-      setFont(style.font)
+      // canvas 量字用同一個字型;不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組
+      setFont(`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return

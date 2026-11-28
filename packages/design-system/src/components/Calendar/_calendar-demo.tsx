@@ -7,7 +7,7 @@
 // `productDetail` = 產品自己開詳情(`onEventClick` + 自己的 Popover;展示頁「產品自己的詳情」那一則用)。
 // 唯讀的日期格 / 事件方塊(`readOnlyDates` / `readOnlyEvents`)照樣唯讀 —— 殼只替可點的那一半接上結果。
 import * as React from 'react'
-import { addDays, format } from 'date-fns'
+import { addDays, addHours, format } from 'date-fns'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarProps } from './calendar'
@@ -70,6 +70,16 @@ export function CalendarDemo({
     validate: { title: (v) => (String(v).trim() ? undefined : `${noun}名稱必填`) },
     onSubmit: (values) => {
       const date = String(values.date)
+      // 從週 / 日時間格點空白時段打開的:在那個時刻新增一小時(長度由產品定,calendar-views.spec.md「空白時段」;示範取一小時)
+      const time = slotTime.current
+      if (time) {
+        const start = `${date}T${time}`
+        const endAt = format(addHours(parseEventDate(start), 1), "yyyy-MM-dd'T'HH:mm")
+        setEvents((prev) => [...prev, { id: `new-${prev.length + 1}`, title: String(values.title).trim(), start, end: endAt, color: 'blue' }])
+        toast({ variant: 'success', title: `${noun}已新增` })
+        setCreateOpen(false)
+        return
+      }
       // 新增的是那一天的全天事件:end 不含 → 寫隔天(calendar.spec.md「資料語意」;寫同一天會被當成零長度、開發期警告)
       const end = isoOf(addDays(parseEventDate(date), 1))
       setEvents((prev) => [...prev, { id: `new-${prev.length + 1}`, title: String(values.title).trim(), start: date, end, color: 'blue' }])
@@ -78,7 +88,10 @@ export function CalendarDemo({
     },
   })
   // 每次打開都是空白表單,日期 = 點的那一天(右上角開的 = 今天);同 dialog.stories.tsx 建立專案:打開那一刻 reset
-  const openCreate = (on: Date) => {
+  // 週 / 日時間格點空白時段(onDateClick 第二個參數 allDay: false)= 在那個時刻新增;月格、全天列、右上角「新事件」= 全天
+  const slotTime = React.useRef<string | null>(null)
+  const openCreate = (on: Date, details?: { allDay: boolean }) => {
+    slotTime.current = details && !details.allDay ? format(on, 'HH:mm') : null
     form.reset()
     form.setFieldValue('date', isoOf(on))
     setCreateOpen(true)
