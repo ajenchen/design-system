@@ -271,7 +271,7 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 | Prop | 語意 |
 |------|------|
 | `startIcon` | **描述這個按鈕做什麼**——是 label 的圖示說明（Plus、Save、Download、Trash2） |
-| `endIcon` | **指示按鈕會開啟下一層**——告訴使用者點了還有更多（ChevronDown、ChevronRight）。**只在有字的鈕上**:只有圖示、會開選單的鈕(含 ⋯ 與群組收合 ∨)不畫箭頭(user 2026-11-28「工具列箭頭照你建議」,核准甲:有字的選單鈕才畫、只有圖示的不畫;待辦 BL-043,研究與逐家出處 `tmp/wip-2026-11-25-backup/notes/decisions/ws-toolbar-research-2026-11-28.md`) |
+| `endIcon` | **指示按鈕會開啟下一層**——告訴使用者點了還有更多（ChevronDown、ChevronRight）。**只在有字的鈕上**:只有圖示、會開選單的鈕(含 ⋯ 與群組收合 ∨)不畫箭頭(user 2026-11-28「工具列箭頭照你建議」,核准甲:有字的選單鈕才畫、只有圖示的不畫;待辦 BL-043,研究摘要與出處見 `governance/backlog/items.json` BL-043) |
 
 `endIcon` 不應放動詞性圖示（如 Download、Trash2），否則使用者會誤以為右側有獨立的第二個操作。按下去不開下一層(直接執行)的鈕不放箭頭(例:ProfileCard 語音通話直接撥出,0.1.0-beta.154 拿掉,BL-044)。
 
