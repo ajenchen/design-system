@@ -37,7 +37,7 @@ const sampleEvents: CalendarEvent[] = [
 ]
 
 // 日期格二擇一、事件方塊三擇一:可點就接回調(型別層必填;事件方塊是 eventDetail 內建詳情或 onEventClick),不可點就寫 readOnlyDates / readOnlyEvents
-//(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口、恆渲染,onCreateEvent 必填(同段末條,M23(f))。
+//(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口,onCreateEvent 與 hideCreate(頁面已有新增入口)二擇一(同段「新事件」那條,M23(f))。
 // 規格頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
 // class 說明字串拆成片段再接起來:讀者看得到 {color} 佔位,Tailwind 掃描原始碼時也不會撿到一個不合法的任意值 class。
@@ -75,8 +75,8 @@ const OVERVIEW_PARTS: [string, string][] = [
 const OVERVIEW_PROPS: [string, string, string][] = [
   ['events', '—', '事件陣列;end 一律不含'],
   ['onDateClick / readOnlyDates', '二擇一', '日期格可點(在這天新增)或唯讀'],
-  ['eventDetail / onEventClick / readOnlyEvents', '三擇一', '內建詳情、產品自己開、或整個月曆的事件唯讀'],
-  ['onCreateEvent', '必填', '右上角「新事件」'],
+  ['eventDetail / onEventClick / readOnlyEvents', '三擇一', '內建詳情、產品自己開、或整個月曆的事件唯讀;詳情帶 isAvailable 時與 onEventClick 並用(依事件分流)'],
+  ['onCreateEvent / hideCreate', '二擇一', '右上角「新事件」;頁面已有新增入口時明示不畫'],
   ['renderEventTile', '—', '自訂事件方塊,只佔一列'],
   ['loading', 'false', '格內骨架'],
   ['hideWeekends / showWeekNumbers', 'false', '隱藏週末 / 左側週數欄'],
@@ -512,6 +512,16 @@ void [
   <Calendar key="missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ isEditable: () => true }} />,
   // 三擇一的正常寫法要能過
   <Calendar key="ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} />,
+  // 依事件分流(2026-11-29):eventDetail 帶 isAvailable 時 onEventClick 必填(回 false 的那幾筆交給它;M23(f))
+  // @ts-expect-error eventDetail 帶 isAvailable 卻沒傳 onEventClick
+  <Calendar key="route-missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe, isAvailable: () => true }} />,
+  <Calendar key="route-ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe, isAvailable: () => true }} onEventClick={noopTypeProbe} />,
+  // 「新事件」二擇一(2026-11-29,calendar.spec.md 同段「新事件」那條【維持 U1】):onCreateEvent 或 hideCreate
+  // @ts-expect-error onCreateEvent 與 hideCreate 不能同時傳
+  <Calendar key="create-both" hideCreate onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents />,
+  // @ts-expect-error 兩個都不傳(不畫要明示 hideCreate,不能靠不傳回呼)
+  <Calendar key="create-none" onDateClick={noopTypeProbe} readOnlyEvents />,
+  <Calendar key="create-hidden" hideCreate onDateClick={noopTypeProbe} readOnlyEvents />,
 ]
 
 // ── 5d. 狀態行為:從「+N」清單開詳情(清單留著、詳情開在旁邊)──────────────────────────────────────

@@ -62,6 +62,11 @@ export interface CalendarEventDetail<E = unknown> {
   onEventChange: (event: E, patch: CalendarEventPatch) => void
   /** 這一筆能不能改(預設全部可改);false = 詳情照開、每一欄只能看,空的欄位不列,也不畫「全天」(時間欄已分得出全天;calendar.spec.md ALLDAY-VIEW(定)) */
   isEditable?: (event: E) => boolean
+  /**
+   * 這一筆開不開內建詳情(預設全部開);false = 這一筆點了改呼叫 Calendar 的 `onEventClick`(產品自己的詳情,例:任務開任務對話框、會議開內建詳情)。
+   * 傳了它,Calendar 的 `onEventClick` 就必填(型別層擇一;M23(f) 沒有內建 fallback 的回呼必填)。calendar.spec.md「日期格與事件方塊:可點或唯讀」。
+   */
+  isAvailable?: (event: E) => boolean
   /** 標題列右側操作位(〔操作〕〔分隔線〕〔×〕);刪除這類破壞性動作收進「⋯」選單(action-bar.spec.md:123) */
   actions?: (event: E) => React.ReactNode
   /** 標準欄位下方的額外欄位(放在同一個 FieldGroup 裡,例:與會者、會議連結);用 Field + 就地編輯組成 */

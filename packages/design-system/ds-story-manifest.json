@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-28T16:51:18.777Z"
+    "generatedAt": "2026-11-28T19:24:35.769Z"
   },
   "components": {
     "accordion": {
@@ -337,6 +337,8 @@
           "design-system-components-calendar-展示--loading-while-switching-month",
           "design-system-components-calendar-展示--narrow-window",
           "design-system-components-calendar-展示--fill-main-area-borderless",
+          "design-system-components-calendar-展示--create-from-page-header",
+          "design-system-components-calendar-展示--tasks-and-meetings-mixed-detail",
           "design-system-components-calendar-展示--read-only-dates-custom-tile-keyboard",
           "design-system-components-calendar-展示--event-click-anchor",
           "design-system-components-calendar-展示--detail-view-only",
@@ -1940,5 +1942,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1091
+  "totalStories": 1093
 }

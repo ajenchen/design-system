@@ -321,6 +321,7 @@ export function PageHeader({
   title,
   tabsSlot,
   includeSidebarTrigger = true,
+  actions,
 }: {
   title: string
   /**
@@ -334,11 +335,17 @@ export function PageHeader({
    * - `primary-header` mode = false:SidebarTrigger 已在 GlobalHeader,PageHeader 不該重複
    */
   includeSidebarTrigger?: boolean
+  /**
+   * 標題右邊的頁面操作(2026-11-29 加;例:頁面主按鈕「建立」)。照 header-canonical.spec.md「右側操作區」A 家族:
+   * 標題 flex-1 推開、操作靠右、按鈕一律 size="sm"(同 header-canonical.stories.tsx SingleRow)。
+   */
+  actions?: React.ReactNode
 }) {
   return (
     <ChromeHeader className="bg-surface" tabsSlot={tabsSlot}>
       {includeSidebarTrigger && <SidebarTrigger />}
       <h1 className="text-body-lg font-medium flex-1 truncate">{title}</h1>
+      {actions}
     </ChromeHeader>
   )
 }

@@ -52,6 +52,7 @@ import {
   calendarRowsThatFit,
 } from './calendar-geometry'
 import {
+  calendarEventOpensDetail,
   detailRangeOf,
   layoutDay,
   layoutMonth,
@@ -79,6 +80,7 @@ import {
 import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS } from '@/design-system/components/DatePicker/range-format'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { pressLandedInDom } from '@/design-system/lib/pointer-press'
+import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * Calendar — 月事件檢視 canvas
@@ -207,7 +209,8 @@ type CalendarDateCellProps =
 /**
  * 事件方塊三擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」;2026-11-26 由二擇一擴成三擇一):內建詳情 `eventDetail` / 產品自己開 `onEventClick` /
  * 唯讀 `readOnlyEvents`。同上,不單獨匯出;每一段事件的可點 / 唯讀由 Calendar 本體的 eventModeOf 依這一份(加上單筆 readOnly)決定,
- * 分支只看明示的欄位(M23(f))。
+ * 分支只看明示的欄位(M23(f))。2026-11-29 加第四種組合:內建詳情依事件分流 —— `eventDetail.isAvailable(event)` 回 false 的那幾筆改呼叫
+ * `onEventClick`(這時 `onEventClick` 必填;去向的判斷只有 calendar-layout.ts `calendarEventOpensDetail` 一支)。
  */
 type CalendarEventTileProps =
   | {
@@ -215,8 +218,18 @@ type CalendarEventTileProps =
        * 點事件開內建詳情浮層(calendar.spec.md「事件詳情浮層」):閱讀為主、每一欄就地改,改了經 `onEventChange(event, patch)` 交回(必填)。
        * 詳情一律依 id 從當下的 `events` 取最新那一筆(元件不存事件)。
        */
-      eventDetail: CalendarEventDetail<CalendarEvent>
+      eventDetail: Omit<CalendarEventDetail<CalendarEvent>, 'isAvailable'> & { isAvailable?: never }
       onEventClick?: never
+      readOnlyEvents?: false
+    }
+  | {
+      /**
+       * 依事件分流:`isAvailable(event)` 回 true(或這一筆沒有被它排除)開內建詳情,回 false 的那幾筆點了呼叫 `onEventClick`
+       *(例:同一個月曆裡的任務開產品自己的任務對話框、會議開內建詳情)。單筆 `readOnly` / `readOnlyEvents` 仍最優先(什麼都不開)。
+       */
+      eventDetail: Omit<CalendarEventDetail<CalendarEvent>, 'isAvailable'> & { isAvailable: (event: CalendarEvent) => boolean }
+      /** `isAvailable` 回 false 的那幾筆點了呼叫這一支;參數同下方「產品自己開」那一種(`{ anchor }` = 被點的那一列 / 那一段) */
+      onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void
       readOnlyEvents?: false
     }
   | {
@@ -241,6 +254,33 @@ type CalendarEventTileProps =
       /** 事件方塊唯讀:不可點、不亮、不是按鈕(只顯示事件)。宣告了就不可以傳 `onEventClick` / `eventDetail`。 */
       readOnlyEvents: true
       onEventClick?: never
+    }
+
+/**
+ * 右上角「新事件」二擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」「新事件」那條【維持 U1】;2026-11-29 加第二種)。不單獨匯出,同上。
+ * 不以回呼有沒有傳當渲染閘(meta-patterns M23(f)):要不畫就明示 `hideCreate`,型別層逼出擇一。
+ */
+type CalendarCreateProps =
+  | {
+      /**
+       * 右上角「新事件」CTA 的回調 —— 全域新增入口;日期能不能新增由新增流程自己擋,不由這顆鈕的有無表達
+       *(user 2026-09-29:「右上角那是全域新增，表示點了之後要先選了日期才能新增啊，那肯定會擋住不能新增的日期啊」)。
+       * 元件沒有內建的「新增」行為,所以畫這顆鈕時必填:meta-patterns M23(f)—— 固定元素不以 callback 有無當渲染閘、
+       * 無內建 fallback 的 callback 必填。唯讀月曆(`readOnlyDates` / `readOnlyEvents`)一樣要傳。
+       */
+      onCreateEvent: () => void
+      hideCreate?: false
+    }
+  | {
+      /**
+       * 宣告「新增入口由頁面提供」→ 工具列不畫「新事件」(例:專案頁的頁首已有主按鈕「建立」,同一畫面不放兩顆主按鈕)。
+       * 宣告了就不可以傳 `onCreateEvent`。點日期新增(`onDateClick`)不受影響。user 2026-11-29 選「乙」(決策總帳 U1)。
+       * 命名:DS 的「hide + 部位」(`hideClose` / `hideWeekends`)+ 本元件「新事件」的部位前綴 `create`(`createLabel` / `onCreateEvent`);
+       * 外部同形:Ant Design Tabs `hideAdd`(<https://ant.design/components/tabs>「Hide plus icon or not」)、
+       * MUI X DataGrid `hideFooter`(<https://mui.com/x/api/data-grid/data-grid/>「If `true`, the footer component is hidden.」)。
+       */
+      hideCreate: true
+      onCreateEvent?: never
     }
 
 // ── 讀屏字串(labels)────────────────────────────────────────────────────────
@@ -372,6 +412,21 @@ const DEFAULT_LABELS: CalendarLabels = {
   agendaEmpty: '沒有事件',
 }
 
+/**
+ * `labels` 參數與 I18nProvider、預設值合併成一份(每個鍵各自取;同 data-table.tsx resolveDataTableLabels):
+ * 字串 = 參數 → I18nProvider `calendar.<鍵>` → 預設;函式(帶參數的句子)= 參數 → 預設(I18nProvider 只收字串)。
+ * 鍵清單就是 `DEFAULT_LABELS` 的鍵 —— 新增一個字只要在介面與預設值各加一行。
+ */
+function resolveCalendarLabels(overrides: Partial<CalendarLabels> | undefined, t: I18nHookResult['t']): CalendarLabels {
+  const resolved: CalendarLabels = { ...DEFAULT_LABELS }
+  for (const key of Object.keys(DEFAULT_LABELS) as (keyof CalendarLabels)[]) {
+    const fallback = DEFAULT_LABELS[key]
+    const value = overrides?.[key] ?? (typeof fallback === 'string' ? t('calendar', key, fallback) : fallback)
+    Object.assign(resolved, { [key]: value })
+  }
+  return resolved
+}
+
 /** 四種檢視(calendar.spec.md「四種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md) */
 export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
 /**
@@ -394,14 +449,6 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   /** 事件資料 */
   events?: CalendarEvent[]
-
-  /**
-   * 右上角「新事件」CTA 的回調 —— 全域新增入口,恆渲染;日期能不能新增由新增流程自己擋,不由這顆鈕的有無表達
-   *(user 2026-09-29:「右上角那是全域新增，表示點了之後要先選了日期才能新增啊，那肯定會擋住不能新增的日期啊」)。
-   * 元件沒有內建的「新增」行為,所以必填:meta-patterns M23(f)—— 固定元素不以 callback 有無當渲染閘、
-   * 無內建 fallback 的 callback 必填。唯讀月曆(`readOnlyDates` / `readOnlyEvents`)一樣要傳。
-   */
-  onCreateEvent: () => void
 
   /**
    * 一週從哪天開始:0 = 週日 … 6 = 週六。有傳就用;沒傳時從 `locale` 推(CLDR 週資料;zh-TW 週日、en-GB / zh-CN 週一)——
@@ -474,13 +521,16 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    */
   eventTimeFormat?: Intl.DateTimeFormatOptions
 
-  /** ARIA labels for chrome controls. Override for i18n. */
+  /**
+   * 月檢視 ‹ › 的讀屏名稱。這五個工具列字串(含下面的 `navAriaLabel` / `todayLabel` / `createLabel`)照 lib/i18n/README.md「Fallback chain」:
+   * 這裡的參數 → I18nProvider `calendar.previous` / `.next` / `.navigation` / `.today` / `.create` → DS 預設繁中(2026-11-29 接上;鍵名同 Pagination `previous` / `next`、Breadcrumb `navigation`)。
+   */
   prevAriaLabel?: string
   nextAriaLabel?: string
-  /** 月份導覽 <nav> landmark 的 aria-label。Override for i18n. */
+  /** 月份導覽 <nav> landmark 的 aria-label。 */
   navAriaLabel?: string
   todayLabel?: string
-  /** 「新事件」CTA 文字。Override for i18n。CTA 是 toolbar 的固定元素、恆渲染(spec Toolbar 段;`onCreateEvent` 必填)。 */
+  /** 「新事件」CTA 文字。CTA 是工具列的固定元素(spec Toolbar 段;`onCreateEvent` 與 `hideCreate` 二擇一)。 */
   createLabel?: string
   /**
    * 一格放不下時,最後一列「+N」的計數文字(收到的是這一格沒畫出來的筆數;每格放幾列依格高,calendar.spec.md「每格筆數與「+N」」)。
@@ -497,6 +547,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 讀屏字串與浮層字串(格陣、日期停靠點、今天的前綴、事件、「+N」、清單與詳情、週數欄…),預設繁中、逐鍵可覆寫(calendar.spec.md「A11y 預設」字串可覆寫;全部的鍵見 `CalendarLabels`)。
    * 上面那幾個已有個別參數的字串(‹ › 的名稱、月份導覽、「今天」、「新事件」、計數文字)照用那些參數,不在這裡。
+   * 字串的鍵也讀 I18nProvider `calendar.<鍵>`(這裡的值 → I18nProvider → 預設;函式鍵只經這裡,I18nProvider 只收字串,同 DataTable `labels`)。
    */
   labels?: Partial<CalendarLabels>
 
@@ -516,7 +567,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   agendaDayCount?: number
 }
 
-export type CalendarProps = CalendarOwnProps & CalendarDateCellProps & CalendarEventTileProps
+export type CalendarProps = CalendarOwnProps & CalendarDateCellProps & CalendarEventTileProps & CalendarCreateProps
 
 // ── 事件的顏色(calendar.spec.md「事件的兩種長相」【C2】)──────────────────────────────────
 // **消費 categorical-color SSOT**,與 Tag / Avatar 共用色相,key X 一律對 `--color-X-*`(1:1):
@@ -968,6 +1019,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   readOnlyDates,
   onDateClick,
   onCreateEvent,
+  hideCreate = false,
   weekStartsOn,
   hideWeekends = false,
   showWeekNumbers = false,
@@ -979,11 +1031,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   className,
   locale = DEFAULT_DATE_LOCALE,
   eventTimeFormat,
-  prevAriaLabel = '上個月', // i18n-allow: DS default; consumer override via prevAriaLabel prop
-  nextAriaLabel = '下個月', // i18n-allow: DS default; consumer override via nextAriaLabel prop
-  navAriaLabel = '行事曆月份導覽', // i18n-allow: DS default; consumer override via navAriaLabel prop
-  todayLabel = '今天', // i18n-allow: DS default; consumer override via todayLabel prop
-  createLabel = '新事件', // i18n-allow: DS default; consumer override via createLabel prop
+  prevAriaLabel: prevAriaLabelProp,
+  nextAriaLabel: nextAriaLabelProp,
+  navAriaLabel: navAriaLabelProp,
+  todayLabel: todayLabelProp,
+  createLabel: createLabelProp,
   moreLabel = defaultMoreLabel,
   moreListMaxHeight,
   labels: labelsOverride,
@@ -996,8 +1048,15 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   style,
   ...props
 }, ref) {
-  // 讀屏字串:DS 預設 + consumer 逐鍵覆寫(同 BulkActionBar 的合併寫法)
-  const labels: CalendarLabels = React.useMemo(() => ({ ...DEFAULT_LABELS, ...labelsOverride }), [labelsOverride])
+  // 字串照 lib/i18n/README.md「Fallback chain」:consumer 參數 → I18nProvider `calendar.<鍵>` → DS 預設(2026-11-29 接上,產品 canary 回報第 2 點)。
+  // labels 逐鍵合併(同 DataTable resolveDataTableLabels):字串鍵三層、函式鍵只有參數 → 預設(I18nProvider 只收字串)。
+  const { t } = useI18n()
+  const labels: CalendarLabels = React.useMemo(() => resolveCalendarLabels(labelsOverride, t), [labelsOverride, t])
+  const prevAriaLabel = prevAriaLabelProp ?? t('calendar', 'previous', '上個月') // i18n-allow: DS 預設
+  const nextAriaLabel = nextAriaLabelProp ?? t('calendar', 'next', '下個月') // i18n-allow: DS 預設
+  const navAriaLabel = navAriaLabelProp ?? t('calendar', 'navigation', '行事曆月份導覽') // i18n-allow: DS 預設
+  const todayLabel = todayLabelProp ?? t('calendar', 'today', '今天') // i18n-allow: DS 預設
+  const createLabel = createLabelProp ?? t('calendar', 'create', '新事件') // i18n-allow: DS 預設
   // ── 檢視(calendar-views.spec.md「API」):受控 / 非受控同慣例;不在 views 裡 → 開發期警告、畫 views[0] ──
   const shownViews = views.length > 0 ? views : DEFAULT_VIEWS
   const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? shownViews[0])
@@ -1017,12 +1076,13 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const datesInteractive = !readOnlyDates
   // 「這一筆唯讀」只用這一支判斷(M37:直接量性質 = 整個月曆的事件唯讀 readOnlyEvents,或這一筆唯讀 event.readOnly):
   // 唯讀 = 不是按鈕、不亮、不進格內導覽、點了什麼都不發生(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
-  // 可點時:三擇一(CalendarEventTileProps),分支只看明示的欄位 —— 有 eventDetail = 開內建詳情(openDetail,下方「事件詳情浮層」),
-  // 否則型別層保證 onEventClick 一定在(M23(f) 不看回調在不在)。
+  // 可點時:三擇一(CalendarEventTileProps),分支只看明示的欄位 —— 開不開內建詳情(openDetail,下方「事件詳情浮層」)只問
+  // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 isAvailable 沒有把這一筆排除);其餘一律交 onEventClick ——
+  // 型別層保證這時它一定在(只有 onEventClick,或 eventDetail 帶 isAvailable 時必填;M23(f) 不看回調在不在)。
   const eventModeOf = (event: CalendarEvent): EventPieceMode =>
     readOnlyEvents || event.readOnly
       ? { readOnly: true }
-      : { readOnly: false, onEventClick: eventDetail ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) }
+      : { readOnly: false, onEventClick: calendarEventOpensDetail(event, eventDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) }
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
   const [internalRef, setInternalRef] = React.useState<Date>(
@@ -1631,8 +1691,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           <TruncatedText display="block">{periodTitle}</TruncatedText>
         </TitleTag>
 
-        {/* 全域新增入口:toolbar 固定元素、恆渲染(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,唯讀月曆就沒這顆鈕 —— 已撤回,
-            日期能不能新增由新增流程自己擋,不由鈕的有無表達,user 2026-09-29 原話見 CalendarOwnProps.onCreateEvent) */}
+        {/* 全域新增入口:toolbar 固定元素(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,唯讀月曆就沒這顆鈕 —— 已撤回,
+            日期能不能新增由新增流程自己擋,不由鈕的有無表達,user 2026-09-29 原話見 CalendarCreateProps.onCreateEvent)。
+            不畫只有一種情況:頁面明示 `hideCreate`(新增入口由頁面提供;user 2026-11-29 選「乙」,決策總帳 U1)—— 看明示的旗標,不看回呼有沒有傳 */}
         {/* 檢視切換(calendar.spec.md「工具列」檢視切換條、calendar-views.spec.md「工具列」):SegmentedControl sm,放「新事件」左邊
             (segmented-control.spec.md:47「Filter / toolbar 的分段切換:…日 / 週 / 月」;切的是內容、不是整塊容器,所以不是 Tabs,同檔 :57)。
             只開一種檢視時不畫 —— 看 views 有幾種,不看回呼有沒有傳(M23(f));項目順序 = views 的順序【AI 推導】;窄寬時不換成下拉、不內建單字母快捷鍵。 */}
@@ -1643,9 +1704,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
             ))}
           </SegmentedControl>
         )}
-        <Button variant="primary" size="sm" startIcon={Plus} onClick={onCreateEvent}>
-          {createLabel}
-        </Button>
+        {!hideCreate && (
+          <Button variant="primary" size="sm" startIcon={Plus} onClick={onCreateEvent}>
+            {createLabel}
+          </Button>
+        )}
       </div>
 
       {/* 格子區 = 月格陣(role="grid")= 星期列(第一個 row,不捲)+ 週列(在 ScrollArea 裡捲)。

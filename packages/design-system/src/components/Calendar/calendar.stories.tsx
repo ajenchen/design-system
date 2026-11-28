@@ -4,6 +4,7 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
+import { Plus } from 'lucide-react'
 import { Calendar, type CalendarEvent, type CalendarLabels } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -449,7 +450,8 @@ export const LoadingWhileSwitchingMonth: Story = {
 // Main 最小寬 360 = 示範產品的值【AI 推導】:這個產品允許視窗窄到跟別的視窗並排(「窄視窗」那一則的 440),
 // Main 最小寬 + 細列 48 ≤ 440 才不出水平捲軸(app-shell.spec.md「版面規則」§8 消費者指引)。
 const CALENDAR_PAGE_MAIN_MIN_WIDTH = 360
-function CalendarPage({ frameWidth, children }: { frameWidth?: number; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
+// `headerActions` = 頁面標頭右邊的頁面操作(例:整個產品共用的「建立」;PageHeader `actions`)。
+function CalendarPage({ frameWidth, headerActions, children }: { frameWidth?: number; headerActions?: React.ReactNode; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
   const [activeId, setActiveId] = React.useState<string>('calendar')
   const [canvas, setCanvas] = React.useState<HTMLDivElement | null>(null)
   const shell = (
@@ -460,7 +462,7 @@ function CalendarPage({ frameWidth, children }: { frameWidth?: number; children:
         className={frameWidth ? 'h-full' : undefined}
         portalContainer={frameWidth ? canvas : undefined}
         sidebar={<AcmeSidebar />}
-        header={<PageHeader title={navLabel(activeId)} />}
+        header={<PageHeader title={navLabel(activeId)} actions={headerActions} />}
       >
         {/* 主區只給上方內距:左右下由月曆貼齊(貼邊擺法),工具列自己帶左右 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法)。
             上方 = tight:頁面標頭(ChromeHeader)底下第一個東西是月曆工具列的按鈕 = layoutSpace.spec.md 規則 2 表 element 那一列 → tight;
@@ -545,6 +547,68 @@ export const FillMainAreaBorderless: Story = {
       </CalendarPage>
     )
   },
+}
+
+/**
+ * 新增入口在頁首 — 頁面標頭已有整個產品共用的主按鈕「建立」,月曆工具列就不畫「新事件」(`hideCreate`;calendar.spec.md「日期格與事件方塊:可點或唯讀」
+ * 「新事件」那條【維持 U1】)。同一畫面不放兩顆主按鈕;頁首的「建立」打開同一個新增對話框,點日子新增照舊。
+ */
+function CreateFromPageHeaderDemo() {
+  const createRef = React.useRef<(() => void) | null>(null)
+  return (
+    <CalendarPage headerActions={<Button variant="primary" size="sm" startIcon={Plus} onClick={() => createRef.current?.()}>建立</Button>}>
+      {() => <CalendarDemo flush bordered={false} defaultReferenceDate={now} today={now} events={launchEvents} locale={LOCALE} hideCreate createRef={createRef} />}
+    </CalendarPage>
+  )
+}
+export const CreateFromPageHeader: Story = {
+  name: '新增入口在頁首(工具列不畫「新事件」)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '產品的每一頁頁首右邊都有同一顆主按鈕「建立」(整個產品共用的新增入口),行事曆頁也一樣:月曆的工具列就不再畫「+ 新事件」,同一個畫面只有一顆主按鈕。按頁首的「建立」打開的是同一個新增對話框;點某一天在那天新增照舊。沒有頁首新增入口的頁面(例:嵌在專案頁裡的月曆)工具列照畫「新事件」。',
+      },
+    },
+  },
+  render: () => <CreateFromPageHeaderDemo />,
+}
+
+/**
+ * 依事件開不同的詳情 — 同一個月曆裡放任務與會議:點任務開產品自己的任務浮層,點會議開內建詳情
+ *(`eventDetail.isAvailable` 回 false 的那幾筆交給 `onEventClick`;calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
+ */
+// 任務 = 全天、畫在截止日那一天、一律紫色(產品用顏色區分類型;metadata.kind 記類型,產品依它分流);會議 = 有時段。
+// 紫色淡底上的字對比 ≥ 4.5(淡底 step-7 的字有 5 個色相不到 4.5,calendar.spec.md「驗證」已知例外 (1)【維持 U10】;同「填滿主畫面」的取法)
+const mixedEvents: CalendarEvent[] = [
+  { id: 'mx1', title: '交付結帳頁設計稿', start: `${thisMonth}-08`, end: `${thisMonth}-09`, color: 'purple', allDay: true, metadata: { kind: 'task' } },
+  { id: 'mx2', title: '設計審查', start: `${thisMonth}-09T10:00`, end: `${thisMonth}-09T11:00`, color: 'blue', location: '3F 大會議室' },
+  { id: 'mx3', title: '金流串接測試', start: `${thisMonth}-14`, end: `${thisMonth}-15`, color: 'purple', allDay: true, metadata: { kind: 'task' } },
+  { id: 'mx4', title: '每週站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue' },
+  { id: 'mx5', title: '上線前審查', start: `${thisMonth}-27T14:00`, end: `${thisMonth}-27T15:00`, color: 'red', location: '線上會議' },
+  { id: 'mx6', title: '更新說明中心文章', start: `${thisMonth}-27`, end: `${thisMonth}-28`, color: 'purple', allDay: true, metadata: { kind: 'task' } },
+]
+export const TasksAndMeetingsMixedDetail: Story = {
+  name: '任務與會議同一個月曆(依事件開不同詳情)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '專案的月曆同時放任務(畫在截止日那一天)與會議。點會議開月曆內建的詳情,地點、說明就地改;點任務開產品自己的任務浮層(這一則只放任務名稱與日期,真實產品會放負責人、狀態、子任務)。哪一筆開哪一種由產品依事件的類型決定;兩種都開在被點的那一筆旁邊,從「+N」清單點也一樣。',
+      },
+    },
+  },
+  render: () => (
+    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        events={mixedEvents}
+        locale={LOCALE}
+        productDetailFor={(event) => event.metadata?.kind === 'task'}
+      />
+    </div>
+  ),
 }
 
 // 日期格唯讀 × 自訂事件方塊的鍵盤契約(test-only 夾具,原本寫在「內容發佈月曆」的 play):日期數字不是按鈕、格子本身是格陣的鍵盤停靠點;

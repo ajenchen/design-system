@@ -94,10 +94,10 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
   events={CalendarEvent[]}
   onDateClick={(date, { allDay }) => …}   // 日期格:二擇一 —— 可點(在這天新增;月格 allDay 恆 true,時間格見 calendar-views.spec.md)
   readOnlyDates                           //   或唯讀
-  eventDetail={{ onEventChange, isEditable?, actions?, renderExtra?, categories? }}  // 事件方塊:三擇一 —— 內建詳情浮層
+  eventDetail={{ onEventChange, isEditable?, isAvailable?, actions?, renderExtra?, categories? }}  // 事件方塊:三擇一 —— 內建詳情浮層(帶 isAvailable 時與 onEventClick 並用,依事件分流)
   onEventClick={(event, { anchor }) => …} //   或產品自己開(anchor = 被點的那一列 / 那一段)
   readOnlyEvents                          //   或整個月曆的事件唯讀
-  onCreateEvent={() => …}                 // 右上角「新事件」;必填、恆渲染
+  onCreateEvent={() => …}                 // 右上角「新事件」;二擇一 —— 或 hideCreate(新增入口由頁面提供,工具列不畫)【維持 U1】
   renderEventTile={(event, segment) => ReactNode}
   loading                                 // 格內骨架【Q11(定)】
   hideWeekends                            // 隱藏週末,預設關【Q10(定)】
@@ -110,7 +110,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
   eventTimeFormat={Intl.DateTimeFormatOptions}  // 事件開始時間的格式,預設 { hour: 'numeric', minute: '2-digit' }(見「資料語意」時間顯示)
   titleAs="h2"                            // 工具列標題層級 h1–h3
   labels={Partial<CalendarLabels>}        // 讀屏字串與檢視名稱,預設繁中、逐鍵可覆寫
-  prevAriaLabel / nextAriaLabel / navAriaLabel / todayLabel / createLabel  // 既有 i18n 參數,保留
+  prevAriaLabel / nextAriaLabel / navAriaLabel / todayLabel / createLabel  // 既有 i18n 參數;沒傳時讀 I18nProvider `calendar.previous` / `next` / `navigation` / `today` / `create`(見「A11y 預設」字串可覆寫)
   moreLabel={(count) => string}           // 計數列文字,預設 `+N`【C6】
   className
 />
@@ -136,7 +136,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 |---|---|---|
 | 日期格 | `onDateClick`(必填) | 整格可點、手形游標、滑過不變色【CELL-HOVER(定)】;日期數字是 `<button>`(Enter / Space → `onDateClick`) |
 | 日期格 | `readOnlyDates`(不可以傳 `onDateClick`) | 整格不是點擊目標、日期數字是一般文字、游標不變(箭頭);鍵盤停靠點改為格子本身(見「A11y 預設」) |
-| 事件方塊 | `eventDetail` | 點了開內建詳情浮層(見「事件詳情浮層」) |
+| 事件方塊 | `eventDetail` | 點了開內建詳情浮層(見「事件詳情浮層」)。**依事件分流**(2026-11-29,下游回報需求;工程):`eventDetail.isAvailable(event)` 回 false 的那幾筆點了改呼叫 `onEventClick`(這時 `onEventClick` 必填,型別層擇一)—— 例:同一個月曆裡任務開產品自己的任務對話框、會議開內建詳情;沒有新外觀。優先順序:唯讀(`readOnlyEvents` / 單筆 `readOnly`)> `isAvailable` 沒排除 → 內建詳情 > `onEventClick`;判斷只有 `calendar-layout.ts` `calendarEventOpensDetail` 一支【AI 推導:名字照本表 `isEditable` 同一種 per-event 判斷式寫法,同 DataTable `isRowSelectable`】 |
 | 事件方塊 | `onEventClick` | 點了呼叫產品的回呼,多帶 `{ anchor }` = 被點的那一列 / 那一段【總帳更正 #4】 |
 | 事件方塊 | `readOnlyEvents` | 方塊不可點、不亮、不是按鈕、沒有詳情;截斷時仍有完整標題提示 |
 | 單筆事件 | `CalendarEvent.readOnly` | 同上一列,只作用在這一筆(例:假日)【AI 推導:原本唯讀只能整個月曆一起設,假日要「單筆唯讀、其他可點」】 |
@@ -144,7 +144,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 - **為什麼擇一、不是可省略**:元件沒有內建的「新增」行為(不自動開表單);回呼若可省略、又拿「有沒有傳」決定長相,忘了傳的 consumer 會得到看起來能點、點了沒反應的月曆 —— M23(f) 禁的就是這件事。
 - **為什麼要有唯讀**:沒有「點日子新增」的月曆(新增走右上角、純看的假日行事曆)若照樣整格手形游標、日期照樣是按鈕,就是「看起來能點、點了沒反應」。只有「點了會有反應」的地方才是手形、才有底色的滑過回饋(`../../../ds-canonical/references/hit-area-canonical.md`「一、可以操作的東西」第 3 條、第 5 條、「四、其他東西滑過不變」)。
 - **命名**:沿用 DS 的 `readOnly` 語彙(`../Rating/rating.tsx` 的 `readOnly`、Field 家族的 readonly 模式),加上作用對象。世界級同語意:[MUI X `FormProps.readOnly`](https://github.com/mui/mui-x/blob/v9.14.0/packages/x-date-pickers/src/internals/models/formProps.ts#L8-L13)(「When read-only, the value cannot be changed but the user can interact with the interface.」)、[React Aria `useCalendarCell.ts#L207-L212`](https://github.com/adobe/react-spectrum/blob/4dd44e0f400636a87a9ad4390903e78c5ae6113c/packages/react-aria/src/calendar/useCalendarCell.ts#L207-L212)(唯讀時按下只移焦點,格陣導覽照常)。
-- **`onCreateEvent` 也必填,而且沒有唯讀版本**:右上角「新事件」是全域新增入口、工具列的固定元素、恆渲染,與日期格 / 事件方塊可不可點無關;哪些日期不能新增由新增流程自己擋【維持 U1】。
+- **`onCreateEvent` 也必填(除非明示 `hideCreate`,二擇一),而且沒有唯讀版本**:右上角「新事件」是全域新增入口、工具列的固定元素,與日期格 / 事件方塊可不可點無關;哪些日期不能新增由新增流程自己擋【維持 U1】。只有一種情況不畫:頁面自己已有新增入口(例:頁首主按鈕「建立」,同一畫面不放兩顆主按鈕)→ 頁面明示 `hideCreate`(不可再傳 `onCreateEvent`;點日期新增不受影響)【U1 第二種情境,user 2026-11-29 選乙】。命名:DS「hide + 部位」(`hideClose` / `hideWeekends`)+ 本元件「新事件」的部位前綴 `create`;外部同形 Ant Design Tabs `hideAdd`(<https://ant.design/components/tabs>)、MUI X DataGrid `hideFooter`(<https://mui.com/x/api/data-grid/data-grid/>)【AI 推導】。
 - **唯讀事件與「詳情只能看」是兩件事**:`readOnlyEvents` / `readOnly` = 沒有詳情可開;`eventDetail.isEditable(event) === false` = 詳情照開、每個欄位只能看【`isEditable` 是 AI 推導,出處見「API(第一段)」`eventDetail` 那條】(MUI X Scheduler 官方文件原句「Events with `readOnly: true` (or belonging to a read-only resource) open the dialog in view-only mode.」,<https://mui.com/x/react-scheduler/event-calendar/editing/>;2026-11-26 前這裡引的 `dialog-utils.ts` 只有算浮層位置的 `calculatePosition`、沒有唯讀邏輯,出處不實,已換)。
 
 ### CalendarEvent
@@ -205,7 +205,7 @@ interface CalendarEvent {
 - **排法**:左 =〔‹〕〔今天〕〔›〕+ 期間標題;右 =〔檢視切換(第二段)〕〔+ 新事件〕。標題在左、按鈕靠右(`../../patterns/action-bar/action-bar.spec.md:109`),primary 在業務層最右(同檔 `:121`)。
 - **標題**:`text-body-lg font-medium`(`header-canonical.spec.md:100`);截斷才顯完整文字提示(消費 `<TruncatedText>`);層級由 `titleAs` 指定(預設 `h2`)。月檢視標題 = `Intl` `{ year: 'numeric', month: 'long' }`(zh-TW「2026年7月」)。
 - **‹ › 與「今天」**:月檢視 ±1 個月;「今天」跳到今天所在的月,鍵盤停靠點落在今天。週 / 日 / 議程各自的跳幅與標題格式見 `./calendar-views.spec.md`「工具列」。
-- **「新事件」**:`<Button variant="primary" startIcon={Plus}>`,全域新增入口、恆渲染、`onCreateEvent` 必填、文字由 `createLabel` 換【維持 U1】。
+- **「新事件」**:`<Button variant="primary" startIcon={Plus}>`,全域新增入口、`onCreateEvent` 與 `hideCreate` 二擇一(頁面已有新增入口時明示不畫,見「日期格與事件方塊」)、文字由 `createLabel` 換【維持 U1】。
 - **檢視切換(第二段)**:`SegmentedControl` `sm`,放「新事件」左邊 —— DS 已明列「Filter / toolbar 的分段切換:…日 / 週 / 月」(`../SegmentedControl/segmented-control.spec.md:47`);四種檢視共用同一條工具列、切的是內容不是整塊容器,所以不是 Tabs(同檔 `:57`)。只開一種檢視時不畫(看 `views` 有幾個,不是看回呼有沒有傳)。窄寬時不換成下拉。不內建單字母快捷鍵(會與產品自己的快捷鍵打架;產品要做就用 `onViewChange` / `onReferenceDateChange` 接)。
 
 ## 月檢視
@@ -399,7 +399,7 @@ DS 以桌機為主(`../../tokens/typography/typography.spec.md`「DS 主場景�
 
 - ❌ 不用 `<DayPicker>` 為底層;不把月格寫成 `<table>`(長條與第二段的時間軸需要 grid 自由佈局)
 - ❌ 不把事件資料存在元件內部 state —— 事件是 consumer 責任;詳情改動經 `onEventChange` 交回
-- ❌ 不自動打開「新事件」表單;不拿回呼有沒有傳決定畫不畫「新事件」(M23(f))
+- ❌ 不自動打開「新事件」表單;不拿回呼有沒有傳決定畫不畫「新事件」(M23(f);不畫只看明示的 `hideCreate`)
 - ❌ 「+N」、事件列(含唯讀)、長條的點擊不得冒泡成「在這天新增」【Q6(定)】
 - ❌ 不手刻浮層標題列 —— 清單與詳情浮層一律消費 `PopoverHeader`(M23;閘 R9)
 - ❌ 今天不得用 `--primary` 家族;今天不得改成數字下方短線【C8(定)】
@@ -435,7 +435,7 @@ DS 以桌機為主(`../../tokens/typography/typography.spec.md`「DS 主場景�
 - 事件列 / 長條 `role="button"`,名稱「{標題},{開始時間 或 起訖日期}{,全天}」:有時段(未滿 24 小時)= 開始時間(與畫面上同一個格式,依 `locale` / `eventTimeFormat`),例「設計審查,上午10:00」;長條(全天,或有時段且滿 24 小時)= 起訖日期(`Intl` `{ month: 'long', day: 'numeric' }`,結束日 = 畫出來的最後一天,一天只寫一個日期),例「Alex 休假,7月20日 – 7月22日,全天」「公司創立紀念日,7月3日,全天」;窄寬拿掉畫面上的時間時名稱照舊;字串由 `labels.event(title, when, allDay)` 組(可覆寫);`renderEventTile` 的外層用同一個名稱。唯讀時沒有角色、不命名,標題(與時間)就是文字內容。`readOnlyDates` 時焦點在格子上,讀屏要念到日期、今天、筆數**與每個事件標題**(格子的 `aria-label` 不得蓋掉格內文字)。Outlook 的讀屏也是標題後接時間、日期(<https://support.microsoft.com/en-US/accessibility/outlook/basic-tasks-using-a-screen-reader-with-the-calendar-in-outlook>)。
 - 「+N」原生 `<button>`,名稱「{日期},還有 {N} 個事件」(`labels` 可換);`aria-haspopup="dialog"`、`aria-expanded`。Google Calendar 的「N more」是 `role=button`、名稱「N more events」(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&src=en.usa%23holiday%40group.v.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>),讀屏使用者到 More 按鈕按 Enter / Space 看被藏的事件(<https://support.google.com/calendar/answer/6101541?hl=en>)。
 - 載入中格陣 `aria-busy="true"`,骨架 `aria-hidden`;日期停靠點名稱不念筆數(見「狀態與邊界案例」)。
-- **字串可覆寫**:`labels` 收讀屏字串與檢視名稱(格陣、日期、事件、+N、清單 / 詳情的關閉、週數欄欄頭與週數;第二段加檢視切換與各檢視的 ‹ ›),預設繁中、逐鍵可覆寫,元件裡不寫死 `aria-label`。已有個別參數的字串不收進 `labels`、照用那些參數 —— 第一段月檢視的 ‹ › 用 `prevAriaLabel` / `nextAriaLabel`,另有 `navAriaLabel` / `todayLabel` / `createLabel` / `moreLabel`(決策總帳 2026-11-25 AI 判定「labels 不收已有個別參數的字串」)。
+- **字串可覆寫**:`labels` 收讀屏字串與檢視名稱(格陣、日期、事件、+N、清單 / 詳情的關閉、週數欄欄頭與週數;第二段加檢視切換與各檢視的 ‹ ›),預設繁中、逐鍵可覆寫,元件裡不寫死 `aria-label`。已有個別參數的字串不收進 `labels`、照用那些參數 —— 第一段月檢視的 ‹ › 用 `prevAriaLabel` / `nextAriaLabel`,另有 `navAriaLabel` / `todayLabel` / `createLabel` / `moreLabel`(決策總帳 2026-11-25 AI 判定「labels 不收已有個別參數的字串」)。**也讀 I18nProvider**(2026-11-29,下游回報;照 `../../lib/i18n/README.md`「Fallback chain」):參數 → I18nProvider componentKey `calendar` → DS 預設;`labels` 的字串鍵用同名鍵(`calendar.todayPrefix`…),函式鍵只經參數;五個個別參數的鍵 = `previous` / `next` / `navigation` / `today` / `create`(同 Pagination / Breadcrumb 的鍵名)。預設字不變。
 
 **Keyboard(月檢視)**【維持 U7】([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/grid/grid-pattern.html#L205-L221)):整個月格陣是**一個 Tab 停靠點**(roving tabindex)—— APG 原文:"Since only one element in the entire grid is included in the tab sequence, grouping with a grid can dramatically reduce the number of tab stops on a page."。真焦點是**日期數字 `<button>`**(格裡唯一不需方向鍵的控件):"A cell contains one widget whose operation does not require arrow keys and grid navigation keys set focus on that widget."。`readOnlyDates` 時焦點改放格子本身:"A cell contains text or a single graphic and grid navigation keys set focus on the cell."(跨元件規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「本 DS 的兩個消費者」)。
 

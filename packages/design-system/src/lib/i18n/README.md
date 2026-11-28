@@ -64,6 +64,7 @@ const { t } = useI18n()
 |---|---|---|
 | `app-shell` | `skipLinks` / `skipToMain` / `closePanel` | AppShell |
 | `breadcrumb` | `navigation` / `showCollapsed` | Breadcrumb |
+| `calendar` | `CalendarLabels` 的每個字串鍵(例 `todayPrefix` / `weekNumberHeader` / `moreListClose` / `detail…` / `viewMonth`… / `allDay` / `agendaEmpty`);工具列五個個別參數的鍵 `previous` / `next` / `navigation` / `today` / `create`(= `prevAriaLabel` / `nextAriaLabel` / `navAriaLabel` / `todayLabel` / `createLabel`) | Calendar(2026-11-29 起,產品 canary 回報)。帶參數的句子(`grid` / `day` / `event` / `more` / `weekNumber` / `agendaPrev`…)是函式,只經 `labels` prop;鍵清單 = `calendar.tsx` `DEFAULT_LABELS` 的鍵(`../../components/Calendar/calendar.spec.md`「A11y 預設」字串可覆寫) |
 | `data-table` | `DataTableLabels` 的每個字串鍵(列拖曳把手 `rowDragHandle` / `rowDragHandleDisabled` / `rowDragDisabledTooltip`、`selectAllVisibleRows`、表頭 ⌄ 選單 `sortAscending` / `sortDescending` / `cancelSort` / `filterByColumn` / `hideColumn` / `autoFitColumnWidth`、排序播報的 `ascending` / `descending` / `announceOthersCleared` / `announceNone`) | DataTable 主體(2026-11-26 F3 起;表頭選單與排序播報 2026-11-27 H42 起)。帶參數的句子(`columnMenu`、`priorityDescription`、`announce…` 其餘幾句)是函式,只經 `labels` prop;鍵清單 = `DATA_TABLE_DEFAULT_LABELS` 的鍵 |
 | `dialog` | `close` | Dialog |
 | `sheet` | `close` | Sheet |
@@ -75,7 +76,7 @@ const { t } = useI18n()
 | `sidebar` | `resizeHandle` / `overlayTitle` | Sidebar |
 | `agent-panel` | `titleThinking` / `titleDone`(AgentThinking);`decision` + `AgentDecisionCardLabels` 的鍵首字大寫(AgentDecisionCard,例:`decisionCancel` / `decisionNext` / `decisionErrorOther`) | AgentPanel 家族共用一個 componentKey(2026-11-26;兩者的 `labels` prop 照舊最優先)。決策卡的鍵加 `decision` 前綴:卡上的 `submit` / `cancel` / `next` / `other` 跟面板其他零件同字不同義,同一個 namespace 不加前綴會撞名 |
 
-只經 `labels` prop、沒有 I18nProvider 這一層的(Route A):Coachmark、FileViewer、Calendar、DataTable 排序 / 篩選 / 欄位顯示三個工具面板(欄位顯示面板 2026-11-26 起)等。閘:`scripts/i18n-labels-override-invariant.mjs` 量 Pagination / AgentThinking / AgentDecisionCard「傳進去真的換字」;`scripts/data-table-panel-reset-clear-invariant.mjs` (5) / (5b) 量排序與欄位顯示面板的 `labels`。
+只經 `labels` prop、沒有 I18nProvider 這一層的(Route A):Coachmark、FileViewer、DataTable 排序 / 篩選 / 欄位顯示三個工具面板(欄位顯示面板 2026-11-26 起)等。閘:`scripts/i18n-labels-override-invariant.mjs` 量 Pagination / AgentThinking / AgentDecisionCard「傳進去真的換字」;`scripts/calendar-render-contract-invariant.mjs` I 量 Calendar(I18nProvider 換字、參數勝過它、不包 = 預設);`scripts/data-table-panel-reset-clear-invariant.mjs` (5) / (5b) 量排序與欄位顯示面板的 `labels`。
 
 ## 世界級對照
 

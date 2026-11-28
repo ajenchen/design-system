@@ -32,7 +32,7 @@ const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(
 // 月份標題 / 星期名照讀者的中文產品排(同展示頁 calendar.stories.tsx 的 LOCALE;元件預設 2026-11-24 起也是 'zh-TW',之前是 'en-US');事件名稱也用中文(2026-11-21 前是英文,SIB-PV)。
 const LOCALE = 'zh-TW'
 // 日期格二擇一、事件方塊三擇一:可點就接回調(型別層必填;事件方塊是 eventDetail 內建詳情或 onEventClick),不可點就寫 readOnlyDates / readOnlyEvents
-//(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口、恆渲染,onCreateEvent 必填(同段末條,M23(f))。
+//(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口,onCreateEvent 與 hideCreate(頁面已有新增入口)二擇一(同段「新事件」那條,M23(f))。
 // 原則頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
 // 規則外框(標題 / 說明 / 間距)= 共用教學頁元件。
@@ -351,7 +351,7 @@ export const ReadOnlyRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="點了沒反應的東西不長成可點的樣子:日期格、事件方塊各自宣告「可點」或「唯讀」"
-        note="日期格(點一下 = 在這天新增)與事件方塊(點一下 = 打開事件)是兩個獨立的點擊目標。可點就傳回調 onDateClick / onEventClick(事件也可以傳 eventDetail 開內建詳情)—— 整格是手形游標(滑過不變色,點了在這天新增)、日期數字是按鈕、事件方塊是按鈕;沒有這個動作就寫 readOnlyDates / readOnlyEvents —— 不是按鈕、游標不變(箭頭),鍵盤仍可用方向鍵在格陣裡走。兩者都不能省略不講:型別層要求擇一,不會出現「看起來能點、點了沒反應」的格子。右上角「新事件」是全域新增入口,不在這個二擇一裡、永遠在(onCreateEvent 必填):點了之後先選日期,哪些日子不能新增由新增流程決定,不由這顆鈕的有無表達。下例是公司假日行事曆:假日只是標記、沒有詳情可開,日子也不在格子上點來新增 → 兩者都唯讀;新增假日走右上角。"
+        note="日期格(點一下 = 在這天新增)與事件方塊(點一下 = 打開事件)是兩個獨立的點擊目標。可點就傳回調 onDateClick / onEventClick(事件也可以傳 eventDetail 開內建詳情)—— 整格是手形游標(滑過不變色,點了在這天新增)、日期數字是按鈕、事件方塊是按鈕;沒有這個動作就寫 readOnlyDates / readOnlyEvents —— 不是按鈕、游標不變(箭頭),鍵盤仍可用方向鍵在格陣裡走。兩者都不能省略不講:型別層要求擇一,不會出現「看起來能點、點了沒反應」的格子。右上角「新事件」是全域新增入口,不在這個二擇一裡(onCreateEvent 必填):點了之後先選日期,哪些日子不能新增由新增流程決定,不由這顆鈕的有無表達;只有頁面自己已有新增入口(例:頁首的「建立」)時,頁面明示 hideCreate 才不畫。下例是公司假日行事曆:假日只是標記、沒有詳情可開,日子也不在格子上點來新增 → 兩者都唯讀;新增假日走右上角。"
         paragraph={false}
       >
         <ExampleFrame>

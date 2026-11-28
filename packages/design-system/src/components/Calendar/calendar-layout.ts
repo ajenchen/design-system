@@ -652,3 +652,14 @@ export function toggleAllDayPatch(
     remember: null,
   }
 }
+
+// ── 點事件的去向(2026-11-29;calendar.spec.md「日期格與事件方塊:可點或唯讀」)──────────────────────────────
+// 可點的一筆點了開內建詳情,還是交給產品的 `onEventClick`:有 `eventDetail`、而且它的 `isAvailable` 沒有把這一筆排除 → 內建詳情;
+// 其餘 → `onEventClick`(型別層保證這時它一定在)。唯讀(`readOnlyEvents` / 單筆 `readOnly`)在呼叫這一支之前就擋掉了(calendar.tsx eventModeOf)。
+// 只看明示的欄位:`isAvailable` 不傳 = 全部開內建詳情(M23(f):不看 `onEventClick` 有沒有傳)。判定表:scripts/test-calendar-layout.mjs R1–R5。
+
+/** 開不開內建詳情:只讀 `isAvailable` 這一個欄位(結構型別,不 import calendar-event-detail.tsx) */
+export function calendarEventOpensDetail<E>(event: E, detail: { isAvailable?: (event: E) => boolean } | undefined): boolean {
+  if (!detail) return false
+  return detail.isAvailable ? detail.isAvailable(event) : true
+}
