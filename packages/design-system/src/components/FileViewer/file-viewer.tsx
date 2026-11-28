@@ -1057,7 +1057,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   useOverlayCoexistence(open && !!persistentElements, keepCoexist)
   // 框外事件守衛與 Dialog 共用同一份(`lib/overlay-coexistence.ts` createPersistentGuard):保留區子樹 /
   // 保留區自己開出來的浮層(含關閉中)/ 疊在上面的另一個 dialog 都不算框外。2026-09-10 前這裡少了第 2 條(只在 dialog.tsx 修),
-  // 同款缺口一次收掉。
+  // 同款缺口一次收掉。傳原始事件本身(不是 target):按下當時的傳遞路徑才判得出觸控時已卸載的入口鈕 / 代理遮罩(2026-11-28,同 dialog.tsx)。
   const insidePersistent = React.useMemo(
     () => (persistentElements ? createPersistentGuard(persistentElements, () => contentRef.current) : () => false),
     [persistentElements],
@@ -1065,13 +1065,13 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   const coexistGuards = persistentElements
     ? {
         onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
         onFocusOutside: (e: CustomEvent<{ originalEvent: FocusEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
         onInteractOutside: (e: CustomEvent<{ originalEvent: Event }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
       }
     : {}

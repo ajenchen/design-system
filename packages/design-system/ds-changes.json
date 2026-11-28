@@ -565,6 +565,11 @@
         {"paths":["packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx"],"reason":"欄位顯示面板的清單外框標 data-layout-region=\"unbounded\"(自帶上下內距的清單):同一節 0.1.0-beta.153/layoutSpace.hug-footer-bottom 讓後面接 footer 的一般元素收尾 48,這一塊是清單、底照舊 0;主體本來就寫 !py-0,畫面不變。"},
         {"paths":["packages/design-system/src/components/AppShell/_demo-helpers.tsx","packages/design-system/src/components/Breadcrumb/breadcrumb.stories.tsx","packages/design-system/src/components/Calendar/calendar.tsx","packages/design-system/src/components/Chip/chip.principles.stories.tsx","packages/design-system/src/components/DatePicker/date-picker.anatomy.stories.tsx","packages/design-system/src/components/Field/field.stories.tsx","packages/design-system/src/components/Field/field.tsx","packages/design-system/src/components/HoverCard/hover-card.stories.tsx","packages/design-system/src/components/InlineEdit/inline-edit.stories.tsx","packages/design-system/src/components/Rating/rating.principles.stories.tsx","packages/design-system/src/components/Slider/slider.stories.tsx","packages/design-system/src/components/Tag/tag.principles.stories.tsx","packages/design-system/src/components/Tag/tag.stories.tsx","packages/design-system/src/components/TimePicker/time-picker.stories.tsx","packages/design-system/src/stories-helpers/examples/example-captions.tsx"],"reason":"只改註解裡指向 layoutSpace.spec.md 的行號:留白規格在 Token 表後加「總原則:一段話 + 六條」(原「心智模型」三步併入;只改寫法,值與定義不變),後面被引用的行整體下移,行號改成新位置。程式與範例畫面不變。"}
       ]
+    },
+    "0.1.0-beta.154": {
+      "changes": [
+        {"id":"0.1.0-beta.154/coexistence.press-time-target","surface":"behavior","target":"並存的 Dialog / FileViewer(persistentElements)的框外判定","change":"behavior","do":"並存的對話框開著時,用觸控點保留區裡「一點就被換掉」的東西 —— AI agent 關著時的入口鈕、AI agent 浮層留白處的遮罩 —— 對話框不再被一起關掉:框外判定改用按下當時的目標(Radix 對觸控延到 click 才判框外,那時入口鈕已換成面板、遮罩已隨面板收起,以前被當成點在框外)。滑鼠本來就正常,畫面不變。產品端不用改程式;若為此覆寫過 DialogContent 的 onPointerDownOutside,可以拿掉。","spec":"src/components/Dialog/dialog.spec.md「並存(`persistentElements`)」框外事件的守衛","paths":["packages/design-system/src/lib/overlay-coexistence.ts","packages/design-system/src/components/Dialog/dialog.tsx","packages/design-system/src/components/FileViewer/file-viewer.tsx"]}
+      ]
     }
   }
 }

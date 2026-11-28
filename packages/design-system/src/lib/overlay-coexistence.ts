@@ -272,6 +272,16 @@ function CoexistenceMask({ keep, className, ...rest }, forwardedRef) {
 })
 CoexistenceMask.displayName = 'CoexistenceMask'
 
+/** 按下當時的傳遞路徑(並存守衛「按下當時」那一段的依據,見下方 createPersistentGuard);鍵是事件本身,事件被回收就跟著消失。 */
+const pressPaths = new WeakMap<Event, readonly EventTarget[]>()
+let pressRecorderInstalled = false
+/** 全頁一支、裝一次就不拆:每次 pointerdown 在 window 捕獲階段(最早,任何 handler 卸載節點之前)記下這次的傳遞路徑。 */
+function recordPressPaths() {
+  if (pressRecorderInstalled || typeof window === 'undefined') return
+  pressRecorderInstalled = true
+  window.addEventListener('pointerdown', (event) => { pressPaths.set(event, event.composedPath()) }, { capture: true, passive: true })
+}
+
 /**
  * 並存守衛 —— 判定一個「框外事件」(Radix `onPointerDownOutside` / `onFocusOutside` / `onInteractOutside`)的目標
  * 其實屬於保留區,不該關閉並存浮層。三種情況算保留區(Dialog 與 FileViewer 共用這一份,不得各自再寫一套):
@@ -285,18 +295,36 @@ CoexistenceMask.displayName = 'CoexistenceMask'
  *       所以三道認法:觸發器的 `aria-controls` / `aria-owns`(開著時)→ 浮層自己的 `aria-labelledby` 指回觸發器(Radix menu
  *       關閉中仍在)→ 認過一次的浮層 id 記憶(其他浮層的關閉階段)。屬性還在時以屬性為準(觸發器已不在保留區 → 不算)。
  *   (3) 目標在疊在上面的另一個 dialog 裡(沒有 URL 的確認框;v14 第 9 題「取消後兩邊恢復」)—— 裝著本浮層的外層 dialog 不算(它是宿主)。
+ *
+ * ── 三條都以「按下當時」的目標判斷(2026-11-28 下游回報;閘 scripts/agent-url-registry-demo-invariant.mjs S16)──
+ * 不變式:**按下當時在保留區裡的目標不算框外**。Radix 對觸控(`pointerType === 'touch'`)把框外判定延到 click 才發
+ * (`@radix-ui/react-dismissable-layer` `usePointerDownOutside`:touch 分支把 handleAndDispatchPointerDownOutsideEvent 掛到 document 的 click),
+ * 而 click 的 React handler 先跑(入口鈕 → 面板開、代理遮罩 → 面板收),React 在根節點 listener 之後的 microtask 提交、document listener 之前
+ * 被點的節點就已卸載 —— 事後再用 `contains` 問「它在不在保留節點裡」,脫離的節點永遠不在,對話框被關掉。滑鼠在 pointerdown 當下判,節點還在,所以只壞觸控。
+ * 修在這一層(不是延後卸載入口鈕、不是在範例加豁免):pointerdown 在 window 捕獲階段記下傳遞路徑(`composedPath()`,dispatch 結束後會變空陣列,
+ * 所以要當場記),守衛拿到的是 Radix 給的原始 pointerdown 事件,用那份路徑當祖先鏈判三條;焦點事件沒有按下,照此刻的祖先鏈判。
  * @param keep     保留節點(同 useOverlayCoexistence 的 keep)
  * @param getSelf  並存浮層自己的內容節點(第 3 條要排除自己)
+ * @returns 判定函式:傳 Radix 框外事件的 `detail.originalEvent`(事件本身,不是 target);也接受節點(沒有按下路徑,照此刻判)
  */
 export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => Element | null) {
+  recordPressPaths()
   const confirmed = new Set<string>()
   const escapeId = (id: string) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/["\\]/g, '\\$&'))
-  return (node: EventTarget | null): boolean => {
+  return (input: Event | EventTarget | null): boolean => {
+    const event = typeof Event !== 'undefined' && input instanceof Event ? input : null
+    const node = event ? event.target : input
     if (!(node instanceof Node)) return false
     const kept = keep().filter((el): el is Element => !!el)
-    if (kept.some((el) => el.contains(node))) return true
+    // 祖先鏈:按下當時的傳遞路徑(由目標往外,同 parentElement 鏈的順序);沒有記錄(焦點事件、傳節點)= 此刻的祖先鏈
+    const pressed = event ? pressPaths.get(event) : undefined
     const start = node instanceof Element ? node : node.parentElement
-    for (let cur: Element | null = start; cur; cur = cur.parentElement) {
+    const chain: Element[] = []
+    if (pressed) for (const t of pressed) { if (t instanceof Element) chain.push(t) }
+    else for (let cur: Element | null = start; cur; cur = cur.parentElement) chain.push(cur)
+    // (1) 保留節點在祖先鏈上 = 目標(按下當時)在保留節點子樹裡
+    if (kept.some((el) => chain.includes(el))) return true
+    for (const cur of chain) {
       // 反向關係:Radix menu content 無條件寫 `aria-labelledby` = 觸發器 id(關閉中也還在),被指向者在保留區就算(Codex R21 對照)
       const labelledBy = cur.getAttribute('aria-labelledby')
       if (labelledBy && labelledBy.split(/\s+/).some((ref) => { const el = ref ? document.getElementById(ref) : null; return !!el && kept.some((k) => k.contains(el)) })) {
@@ -317,7 +345,8 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     // (3)「疊在上面的」另一個 dialog —— 裝著本浮層的外層 dialog 不算(2026-11-03):`portalContainer` 指到另一個 dialog 裡面的容器時,
     // 外層 dialog 是本浮層的宿主,不是疊在上面的確認框;修前「自己以外的任何一個 dialog」連宿主也算,點宿主空白不關(與 SelectMenu
     // 「任何一個 popper 殼」同一個形狀;閘 scripts/overlay-nested-dismiss-invariant.mjs C 列)
-    const other = start?.closest('[role="dialog"]')
+    // 「最近的 dialog 祖先」從同一條祖先鏈找(= closest,但按下時已卸載的目標用按下當時的鏈)
+    const other = chain.find((el) => el.getAttribute('role') === 'dialog')
     const self = getSelf()
     return !!other && other !== self && !(self && other.contains(self))
   }

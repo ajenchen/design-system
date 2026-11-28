@@ -47,6 +47,8 @@
  *   S14 條 F「原分頁離開宿主後返回」:合成 pageshow(persisted:true)→ 代理關回、宿主畫面不動、重開是新對話;persisted:false 必不動(2026-09-29)
  *   S15 未存檔的修改 → 離開前先確認(story UnsavedChangesGuard,並排 + 浮層):取消留在原地、確認才前往;沒有修改時連結直接走(2026-09-29)
  *       (AD68 產品側變體:portal 浮層對 0×0 錨點只會定位到 (0,8) 還搶焦點;修法 = 觸發鈕失去版面就關)
+ *   S16 觸控(pointerType=touch):並存對話框開著、agent 關著時 tap 入口鈕 → agent 開、對話框留著;900 浮層開在對話框上時 tap 留白處 → 只關面板
+ *       (2026-11-28 下游回報:Radix 對觸控延到 click 才判框外,那時入口鈕 / 代理遮罩已卸載,舊守衛 contains 判成框外;修前 build 兩格皆紅)
  * `--selftest`:對照組 —— 把 S8 的洞判準餵舊 build 實測抓到的壞 clip-path,必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
@@ -119,6 +121,8 @@ export function holeFollowsButton(clip, btnCenter, tol = 2) {
 export const menuSurvives = (st) => !!st && st.menu === true && st.dialogs === 1 && st.mask === true
 /** S12 判定:滑鼠點選單項後 —— 選項執行(鈕移位)、選單關了、並存對話框仍恰一個、遮罩仍在。 */
 export const menuItemActionKeepsDialog = (st) => !!st && st.moved === true && st.menu === false && st.dialogs === 1 && st.mask === true
+/** S16 判定:點之前對話框恰一個、agent 關著、入口鈕在;點之後 agent 開了、對話框仍恰一個(入口鈕被換成面板不算點到框外)。 */
+export const touchPressKeepsDialog = (st) => !!st?.before && !!st?.after && st.before.dialogs === 1 && st.before.panelOpen === false && st.before.fab === true && st.after.panelOpen === true && st.after.dialogs === 1
 /** S13 判定:歷史浮層開著時宿主不經指標把面板收起(display:none)→ 浮層關了、焦點不在浮層裡、面板再開時浮層仍關著、再點標題能正常開在觸發鈕下方(不是 (0,8))。 */
 export const popoverFollowsHiddenAnchor = (st) => !!st && st.popoverAfterHide === 0 && st.focusInPopover === false && st.popoverAfterReopen === 0 && st.reopenedAtTrigger === true
 
@@ -166,8 +170,15 @@ if (process.argv.includes('--selftest')) {
     && !tabTextAlignsTitle({ tabTextLeft: 260, titleLeft: 256 })
     && !tabTextAlignsTitle({ tabTextLeft: 252, titleLeft: 256 })
     && !tabTextAlignsTitle({ tabTextLeft: NaN, titleLeft: 256 })
-  const ok2 = !stale.ok && fresh.ok && !twoHoles.ok && s11 && s12 && s13 && s14 && s15 && w2
-  console.log(`${ok2 ? '✓' : '✗'} selftest:S10 舊洞(距 ${stale.d}px)判紅、洞心 = 鈕心判綠、兩個洞判紅;S11 選單消失 / 對話框關 / 遮罩沒了判紅;S12 對話框關 / 選項沒執行 / 選單沒關判紅;S13 浮層留在 (0,8) / 再開不在觸發鈕下判紅;殘留 inert / aria-hidden / 對話框未關判紅;播報區被靜音 / 宿主沒被擋 / 沒有對話框判紅;S0 W2 字往右 / 往左偏 4px、量不到判紅`)
+  // S16 對照組(2026-11-28):修前 build 實量 —— 觸控點入口鈕後 agent 開了、對話框 0 個 → 必紅;點之前 agent 本來就開著 / 對話框本來就沒開 → 紅(沒量到題目);全對 → 綠
+  const before = { dialogs: 1, panelOpen: false, fab: true }
+  const s16 = touchPressKeepsDialog({ before, after: { dialogs: 1, panelOpen: true } })
+    && !touchPressKeepsDialog({ before, after: { dialogs: 0, panelOpen: true } })
+    && !touchPressKeepsDialog({ before: { ...before, panelOpen: true }, after: { dialogs: 1, panelOpen: true } })
+    && !touchPressKeepsDialog({ before: { ...before, dialogs: 0 }, after: { dialogs: 0, panelOpen: true } })
+    && !touchPressKeepsDialog(null)
+  const ok2 = !stale.ok && fresh.ok && !twoHoles.ok && s11 && s12 && s13 && s14 && s15 && w2 && s16
+  console.log(`${ok2 ? '✓' : '✗'} selftest:S10 舊洞(距 ${stale.d}px)判紅、洞心 = 鈕心判綠、兩個洞判紅;S11 選單消失 / 對話框關 / 遮罩沒了判紅;S12 對話框關 / 選項沒執行 / 選單沒關判紅;S13 浮層留在 (0,8) / 再開不在觸發鈕下判紅;殘留 inert / aria-hidden / 對話框未關判紅;播報區被靜音 / 宿主沒被擋 / 沒有對話框判紅;S0 W2 字往右 / 往左偏 4px、量不到判紅;S16 點入口鈕後對話框被關 / 點之前 agent 已開 / 對話框沒開判紅`)
   process.exit(ok && ok2 ? 0 : 1)
 }
 
@@ -342,9 +353,10 @@ const instrumentFails = []
  * 開示範:回 { browser, page };story 開不起來回 null(已印出並記成儀器失效,呼叫端略過該寬度的量測)。
  * `--single-process` 沙箱:一個 browser 只能開一個 context → 每個寬度重開(launch-browser.mjs 註解)。
  */
-async function openDemo(width, height = 900, storyId = id) {
+async function openDemo(width, height = 900, storyId = id, { hasTouch = false } = {}) {
   const browser = await launchBrowser()
-  const page = await browser.newPage({ viewport: { width, height } })
+  // hasTouch:S16 用觸控 tap(pointerType=touch)—— 一個 browser 一個 context,所以只能在開頁時決定
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch })
   try {
     // 渲染完成(含 play)+ render-health + 代理面板本身 + 版面連續 10 影格靜止:S0 一開場就量幾何,量的是穩態
     await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(storyId)}&viewMode=story`, {
@@ -769,6 +781,50 @@ S9: {
     return { d: true, inert: !!d.closest('[inert]'), hitInDialog: !!hit && d.contains(hit), focused: document.activeElement === i }
   })
   check(`${W} S9 再按 × 收起 agent → modal 顯露、可操作(命中 modal、可聚焦、不 inert)`, revealed.d && !revealed.inert && revealed.hitInDialog && revealed.focused, JSON.stringify(revealed))
+  await browser.close()
+}
+
+// ── S16 觸控:並存對話框開著時,點保留區裡「一點就被卸載」的東西,對話框不關(2026-11-28 下游回報;lib/overlay-coexistence.ts
+//    createPersistentGuard「按下當時在保留區裡的目標不算框外」)──
+//    根因:Radix 對 pointerType=touch 的按下**延到 click 才判框外**(@radix-ui/react-dismissable-layer usePointerDownOutside 的 touch 分支),
+//    那時入口鈕已被換成面板、代理遮罩已隨面板收起而卸載(React 在 click 的根節點 listener 之後、document listener 之前的 microtask 提交);
+//    舊守衛用 `contains(target)` 判斷 → 脫離的節點不在任何保留節點裡 → 判成框外、關掉對話框。滑鼠在 pointerdown 當下就判(入口鈕還在),
+//    所以 S8 / S9 的滑鼠路徑一直是綠的。兩個寬度:1440 並排(關掉 agent → 點入口鈕)、900 浮層(點入口鈕開浮層 → 點浮層留白處的代理遮罩)。
+//    判定是純函式 touchPressKeepsDialog(selftest 兩面)。兩面對照實跑:修前 build(52663cc0)三格皆紅 —— 1440 / 900 點入口鈕後 agent 開、
+//    對話框 0 個,900 點留白處後對話框 0 個;同一支閘的滑鼠路徑(S8 / S9)同一個 build 全綠。修後 build 三格皆綠。
+S16: for (const width of [1440, 900]) {
+  const opened = await openDemo(width, 900, id, { hasTouch: true })
+  if (!opened) continue
+  const { browser, page } = opened
+  const W = `[${width}px 觸控]`
+  const h = bind(page)
+  const FAB = 'button[aria-label="開啟智慧代理"]'
+  // 450ms:同 h.click —— 等觸控引發的開合過渡(--motion-duration-surface 250ms)與示範路由更新
+  const tap = async (sel) => { await page.tap(sel); await page.waitForTimeout(450) }
+  const stripPoint = () => page.evaluate(() => {
+    const p = document.querySelector('[role="complementary"]'); let host = p?.parentElement ?? null
+    while (host && ['contents', 'none'].includes(getComputedStyle(host).display)) host = host.parentElement
+    if (!p || !host) return null
+    const H = host.getBoundingClientRect(); const inset = parseFloat(getComputedStyle(host).getPropertyValue('--layout-space-viewport-inset'))
+    return { x: H.left + inset / 2, y: H.top + H.height / 2 }
+  })
+  const tapStrip = async () => { const pt = await stripPoint(); if (pt) { await page.touchscreen.tap(pt.x, pt.y); await page.waitForTimeout(450) } return !!pt }
+  // 900 一開場是浮層、宿主被擋:先點留白處收起(此時沒有對話框,只是回到起點)
+  if (width === 900) await tapStrip()
+  await tap('[role="row"] a[href$="/tasks/4821"]')
+  const dialogOpened = await h.dialogs()
+  if (width === 1440) await tap('[role="complementary"] button[aria-label="關閉面板"]')
+  const before = { dialogs: await h.dialogs(), panelOpen: await h.panelOpen(), fab: await h.$(FAB) }
+  if (before.fab) await tap(FAB)
+  const afterFab = { dialogs: await h.dialogs(), panelOpen: await h.panelOpen(), loc: await h.location() }
+  check(`${W} S16 對話框開著、agent 關著,觸控點入口鈕 → agent 開、對話框留著(舊 bug:入口鈕被換成面板之後才判框外,對話框被關)`,
+    dialogOpened === 1 && touchPressKeepsDialog({ before, after: afterFab }) && afterFab.loc === TASK_4821, JSON.stringify({ dialogOpened, before, afterFab }))
+  if (width === 900) {
+    const tapped = await tapStrip()
+    const afterStrip = { dialogs: await h.dialogs(), panelOpen: await h.panelOpen() }
+    check(`${W} S16 浮層開在對話框上,觸控點浮層留白處 → 只關面板、對話框留著(2026-09-17 a 案;舊 bug:代理遮罩隨面板卸載之後才判框外)`,
+      tapped && afterStrip.panelOpen === false && afterStrip.dialogs === 1, JSON.stringify({ tapped, afterStrip }))
+  }
   await browser.close()
 }
 
