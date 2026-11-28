@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-28T04:13:14.927Z"
+    "generatedAt": "2026-11-28T15:29:33.047Z"
   },
   "components": {
     "accordion": {
@@ -141,7 +141,11 @@
           "design-system-components-appshell-展示--full-page-no-access",
           "design-system-components-appshell-展示--four-regions",
           "design-system-components-appshell-展示--agent-overlay",
-          "design-system-components-appshell-展示--menu-overlay"
+          "design-system-components-appshell-展示--menu-overlay",
+          "design-system-components-appshell-展示--coexisting-dialog",
+          "design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
+          "design-system-components-appshell-展示--coexisting-dialog-open",
+          "design-system-components-appshell-展示--coexisting-dialog-open-overlay"
         ],
         "設計規格": [
           "design-system-components-appshell-設計規格--overview",
@@ -156,7 +160,10 @@
           "design-system-components-appshell-設計原則--layout-mode-rule"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-appshell-展示--coexisting-dialog-open",
+        "design-system-components-appshell-展示--coexisting-dialog-open-overlay"
+      ],
       "exception": null
     },
     "aspectratio": {
@@ -1937,5 +1944,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1088
+  "totalStories": 1092
 }

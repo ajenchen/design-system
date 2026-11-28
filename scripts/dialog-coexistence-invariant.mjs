@@ -36,6 +36,11 @@
  *   (D-browser 追加)AppShell / AgentPanel 展示的 docs 頁在 1440 與 1180 視窗:頂層文件 `[inert]` = 0、焦點不在任何 story 裡、
  *       標題「展示」不在 inert 範圍裡。修前(be2f1324)AppShell 展示 docs 33 個 inert、兩個 AI agent 浮層互相 inert、× 與遮罩都按不到。
  *
+ * ── AS AppShell 裡的並存(2026-11-28,下游 Tasks「任務詳情對話框 + AI agent」;useAppShell().coexistence)──
+ *   AppShell 展示兩則 test-only 開啟狀態:並排時定位框 = 根節點扣掉 AI agent、對話框在左邊那一塊置中不與 agent 相交、遮罩蓋 Menu / Main 不蓋 agent、
+ *   agent 可點可打字、agent 裡 Esc 不關對話框;關掉 agent 時入口鈕在遮罩洞裡、點了 agent 回來對話框留著、點宿主遮罩對話框關;
+ *   浮層 + 水平捲動時遮罩蓋 Menu / Right、層級 30 < 40 < 45、捲到底定位框不動、點留白只關 agent。對照組五種弄壞各自必紅(段內註解)。
+ *
  * 用法:node scripts/dialog-coexistence-invariant.mjs [--static <storybook-static dir>] [--selftest]
  *   --selftest 只跑對照組(靜態 fixture 必紅 + 瀏覽器注入 slide 必紅),不跑正式斷言。
  *
@@ -420,6 +425,134 @@ if (!SELFTEST) {
   }
   await page.setViewportSize({ width: 1280, height: 800 })
 }
+
+// ── (AS) AppShell 裡的並存(2026-11-28;app-shell.spec.md「Dialog / Sheet / Popover 互動」並存 modal【AI 推導】、useAppShell().coexistence)──
+// story = AppShell 展示的兩則 test-only 開啟狀態(app-shell.stories.tsx CoexistShell;對話框傳送到 coexistence.portalContainer、
+// 常駐節點 = coexistence.persistentElements + 模擬瀏覽器工具列)。量:
+//   AS1 並排:定位框 = 根節點扣掉並排 AI agent;對話框在框裡置中、不與 agent 相交;遮罩 = 框、蓋 Menu 與 Main、不蓋 agent;agent 中心點得到、能打字;
+//       在 agent 裡按 Esc 不關對話框
+//   AS2 關掉 agent:定位框回到全寬;入口鈕在遮罩的洞裡(中心命中入口鈕);點入口鈕 agent 回來、對話框留著;最後點宿主遮罩 → 對話框關
+//   AS3 浮層 + 水平捲動(畫布 900 + Right 開著):定位框 = 根節點全寬;遮罩蓋 Menu 細列與 Right 看得到的部分;層級 AI agent 遮罩 30 < 定位框(並存 modal)40
+//       < AI agent 浮層 45;殼水平捲到底時定位框與對話框位置不動;點浮層左邊留白 → 只關 agent、對話框留著
+// 對照組(正式跑與 --selftest 都跑):定位框右緣改 0(不扣 agent)→ AS1 置中紅;拿掉定位框 transform → AS1 置中 / 遮罩紅;定位框搬進捲動容器
+// (並讓它成為定位祖先)→ AS3 捲動紅;定位框 z-index 改 50 → AS3 層級紅;agent 常駐殼設 inert → AS1 agent 可用紅。
+const AS_SIDE = 'design-system-components-appshell-展示--coexisting-dialog-open'
+const AS_OVERLAY = 'design-system-components-appshell-展示--coexisting-dialog-open-overlay'
+const AS_MEASURE = () => {
+  const R = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }
+  const shown = (e) => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0
+  const level = (el) => { let lv = 0; for (let n = el; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.position !== 'static' && cs.zIndex !== 'auto') lv = Number(cs.zIndex) || 0 } return lv }
+  const dialog = document.querySelector('[role="dialog"][data-state="open"]')
+  const panel = document.querySelector('[role="complementary"]')
+  const scrim = document.querySelector('[data-agent-panel-scrim]')
+  const scroller = document.querySelector('[data-app-shell-scroll]')
+  const fab = document.querySelector('button[aria-label="開啟智慧代理"]')
+  const input = panel?.querySelector('textarea')
+  const hitIn = (el) => { if (!shown(el)) return false; const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && el.contains(h) }
+  return {
+    dialogs: document.querySelectorAll('[role="dialog"]').length,
+    root: R(document.querySelector('[data-app-shell]')), frame: R(document.querySelector('[data-app-shell-coexistence]')),
+    dialog: R(dialog), mask: R(document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])')),
+    panel: shown(panel) ? R(panel) : null, mode: panel?.getAttribute('data-agent-panel-mode') ?? null,
+    menu: R(document.querySelector('[data-app-shell-panel="menu"]')), aside: R(document.querySelector('aside[data-app-shell-panel="right"]')),
+    main: R(document.querySelector('#app-shell-main')),
+    overflow: scroller ? scroller.scrollWidth - scroller.clientWidth : 0, scrollLeft: scroller ? scroller.scrollLeft : 0,
+    levels: { dialog: dialog ? level(dialog) : null, scrim: shown(scrim) ? level(scrim) : null, panel: shown(panel) ? level(panel) : null },
+    panelHit: hitIn(panel), panelInert: !!input?.closest('[inert]'), fab: !!fab, fabHit: hitIn(fab), fabInert: !!fab?.closest('[inert]'),
+  }
+}
+const near = (a, b, tol = 1) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol
+const contains = (o, i) => !!o && !!i && o.l <= i.l + 1 && o.t <= i.t + 1 && o.r >= i.r - 1 && o.b >= i.b - 1
+const clip = (a, b) => (a && b ? { l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) } : null)
+/** AS1 並排的判定(純函式;對照組與正式跑同一支)。回傳每一格的布林。 */
+export function sideBySideCells(m) {
+  const okRect = !!m.root && !!m.frame && !!m.dialog && !!m.mask && !!m.panel
+  if (!okRect) return { measured: false }
+  const cx = (r) => (r.l + r.r) / 2
+  return {
+    measured: true,
+    frameIsLeftBlock: near(m.frame.l, m.root.l) && near(m.frame.r, m.panel.l) && near(m.frame.t, m.root.t) && near(m.frame.b, m.root.b),
+    dialogCenteredInLeftBlock: near(cx(m.dialog), (m.root.l + m.panel.l) / 2),
+    dialogClearOfAgent: m.dialog.r <= m.panel.l + 0.5,
+    maskIsFrame: near(m.mask.l, m.frame.l) && near(m.mask.r, m.frame.r) && near(m.mask.t, m.frame.t) && near(m.mask.b, m.frame.b),
+    maskCoversMenuAndMain: contains(m.mask, clip(m.menu, m.root)) && contains(m.mask, clip(m.main, m.root)) && m.mask.r <= m.panel.l + 1,
+    agentUsable: m.mode === 'side-by-side' && m.panelHit && !m.panelInert,
+  }
+}
+const allTrue = (cells) => cells.measured === true && Object.values(cells).every(Boolean)
+async function asFrames() { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) }
+async function asOpen(id) {
+  await open(story(id), { waitFor: '[role="dialog"][data-state="open"]' })
+  await asFrames()
+}
+await page.setViewportSize({ width: 1440, height: 900 })
+if (!SELFTEST) {
+  await asOpen(AS_SIDE)
+  const s = await page.evaluate(AS_MEASURE)
+  const c = sideBySideCells(s)
+  ck('AS1 並排:定位框 = AppShell 根節點扣掉並排的 AI agent(左、上、下貼根節點,右緣 = agent 左緣)', c.measured && c.frameIsLeftBlock, JSON.stringify({ root: s.root, frame: s.frame, panel: s.panel }))
+  ck('AS1 並排:對話框在左邊那一塊置中、不與 AI agent 相交', c.measured && c.dialogCenteredInLeftBlock && c.dialogClearOfAgent, JSON.stringify({ dialog: s.dialog, panel: s.panel }))
+  ck('AS1 並排:遮罩 = 定位框,蓋住 Menu 與 Main、不蓋 AI agent', c.measured && c.maskIsFrame && c.maskCoversMenuAndMain, JSON.stringify({ mask: s.mask, menu: s.menu, main: s.main }))
+  ck('AS1 並排:AI agent 並排、中心點得到、輸入盒不 inert', c.measured && c.agentUsable, JSON.stringify({ mode: s.mode, hit: s.panelHit, inert: s.panelInert }))
+  await page.focus('[role="complementary"] textarea'); await page.keyboard.type('幫我看 ENG-1042')
+  const typed = await page.evaluate(() => document.querySelector('[role="complementary"] textarea')?.value)
+  await page.keyboard.press('Escape'); await asFrames()
+  const afterEsc = await page.evaluate(() => document.querySelectorAll('[role="dialog"][data-state="open"]').length)
+  ck('AS1 並排:AI agent 裡能打字、按 Esc 不關對話框', typed === '幫我看 ENG-1042' && afterEsc === 1, JSON.stringify({ typed, afterEsc }))
+  // AS2 關掉 agent → 定位框全寬、入口鈕在洞裡可點、點了 agent 回來對話框留著
+  await page.click('[role="complementary"] button[aria-label="關閉面板"]')
+  await page.waitForFunction(() => !!document.querySelector('button[aria-label="開啟智慧代理"]'), null, { timeout: 5000, polling: 'raf' }).catch(() => {})
+  await page.waitForTimeout(400) // 面板收起過渡(--motion-duration-surface 250ms)與遮罩重算洞
+  const closed = await page.evaluate(AS_MEASURE)
+  ck('AS2 關掉 AI agent:定位框回到根節點全寬、對話框留著', closed.dialogs === 1 && !!closed.frame && near(closed.frame.l, closed.root.l) && near(closed.frame.r, closed.root.r), JSON.stringify({ dialogs: closed.dialogs, frame: closed.frame, root: closed.root }))
+  ck('AS2 關掉 AI agent:入口鈕在遮罩的洞裡(中心命中入口鈕、不 inert)', closed.fab && closed.fabHit && !closed.fabInert, JSON.stringify({ fab: closed.fab, hit: closed.fabHit, inert: closed.fabInert }))
+  await page.click('button[aria-label="開啟智慧代理"]')
+  await page.waitForFunction(() => { const p = document.querySelector('[role="complementary"]'); return !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().width > 0 }, null, { timeout: 5000, polling: 'raf' }).catch(() => {})
+  await page.waitForTimeout(400) // 面板展開過渡
+  const reopened = await page.evaluate(AS_MEASURE)
+  ck('AS2 點入口鈕 → AI agent 回來並排、對話框留著、定位框又扣掉 agent', reopened.dialogs === 1 && reopened.mode === 'side-by-side' && !!reopened.panel && near(reopened.frame?.r, reopened.panel.l), JSON.stringify({ dialogs: reopened.dialogs, mode: reopened.mode, frame: reopened.frame, panel: reopened.panel }))
+  // 點宿主遮罩(Main 左上角、對話框外)→ 外部點擊 → 對話框關
+  const hostPt = { x: reopened.main ? reopened.main.l + 24 : 0, y: reopened.main ? reopened.main.t + 24 : 0 }
+  await page.mouse.click(hostPt.x, hostPt.y)
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
+  ck('AS2 點宿主遮罩 → 對話框關(並存仍是 modal)', await page.evaluate(() => document.querySelectorAll('[role="dialog"]').length) === 0)
+
+  // AS3 浮層 + 水平捲動
+  await asOpen(AS_OVERLAY)
+  const o = await page.evaluate(AS_MEASURE)
+  ck('AS3 浮層:AI agent 是浮層、殼真的有水平捲動(Right 開著放不下)', o.mode === 'overlay' && o.overflow > 0, JSON.stringify({ mode: o.mode, overflow: o.overflow }))
+  ck('AS3 浮層:定位框 = 根節點全寬;遮罩 = 定位框,蓋 Menu 細列與 Right 看得到的部分', !!o.frame && near(o.frame.l, o.root.l) && near(o.frame.r, o.root.r) && near(o.mask?.l, o.frame.l) && near(o.mask?.r, o.frame.r) && contains(o.mask, clip(o.menu, o.root)) && contains(o.mask, clip(o.aside, o.root)), JSON.stringify({ frame: o.frame, mask: o.mask, menu: o.menu, aside: o.aside }))
+  ck('AS3 層級:AI agent 遮罩 30 < 並存 modal(定位框)40 < AI agent 浮層 45(dialog.spec.md 層級表,與傳送到 body 時相同)', o.levels.scrim === 30 && o.levels.dialog === 40 && o.levels.panel === 45, JSON.stringify(o.levels))
+  await page.evaluate(() => { const s = document.querySelector('[data-app-shell-scroll]'); if (s) s.scrollLeft = s.scrollWidth })
+  await asFrames()
+  const scrolled = await page.evaluate(AS_MEASURE)
+  ck('AS3 殼水平捲到底:定位框與對話框位置不動(釘在看得到的範圍)', scrolled.scrollLeft > 0 && near(scrolled.frame?.l, o.frame?.l) && near(scrolled.frame?.r, o.frame?.r) && near(scrolled.dialog?.l, o.dialog?.l), JSON.stringify({ scrollLeft: scrolled.scrollLeft, before: { frame: o.frame, dialog: o.dialog }, after: { frame: scrolled.frame, dialog: scrolled.dialog } }))
+  const strip = o.panel ? { x: o.root.l + 20, y: (o.root.t + o.root.b) / 2 } : null
+  if (strip) await page.mouse.click(strip.x, strip.y)
+  await page.waitForTimeout(400) // 面板收起過渡
+  const afterStrip = await page.evaluate(AS_MEASURE)
+  ck('AS3 點浮層左邊留白 → 只關 AI agent、對話框留著(agent-panel.spec.md 2026-09-17 a 案)', !!strip && !afterStrip.panel && afterStrip.dialogs === 1, JSON.stringify({ panel: afterStrip.panel, dialogs: afterStrip.dialogs }))
+}
+// AS 對照組:弄壞會紅(正式跑與 --selftest 都跑)
+{
+  const sabotaged = async (id, fn) => { await asOpen(id); await page.evaluate(fn); await asFrames(); return page.evaluate(AS_MEASURE) }
+  const noInset = sideBySideCells(await sabotaged(AS_SIDE, () => { document.querySelector('[data-app-shell-coexistence]').style.right = '0px' }))
+  ck('對照組 AS1:定位框不扣 AI agent(右緣 0)→ 置中於左邊那一塊必紅', noInset.measured && !noInset.frameIsLeftBlock && !noInset.dialogCenteredInLeftBlock, JSON.stringify(noInset))
+  const noTransform = sideBySideCells(await sabotaged(AS_SIDE, () => { document.querySelector('[data-app-shell-coexistence]').style.transform = 'none' }))
+  ck('對照組 AS1:定位框拿掉 transform(fixed 改以視窗為準)→ 置中 / 遮罩必紅', noTransform.measured && !(noTransform.dialogCenteredInLeftBlock && noTransform.maskIsFrame), JSON.stringify(noTransform))
+  const inertAgent = sideBySideCells(await sabotaged(AS_SIDE, () => { document.querySelector('[data-app-shell-agent-host]')?.querySelector('[role="complementary"]')?.setAttribute('inert', '') }))
+  ck('對照組 AS1:AI agent 被設成 inert(常駐節點沒保留)→ agent 可用必紅', inertAgent.measured && !inertAgent.agentUsable, JSON.stringify(inertAgent))
+  const inScroller = await sabotaged(AS_OVERLAY, () => {
+    const s = document.querySelector('[data-app-shell-scroll]'); const f = document.querySelector('[data-app-shell-coexistence]')
+    s.style.position = 'relative'; s.appendChild(f)
+  })
+  await page.evaluate(() => { const s = document.querySelector('[data-app-shell-scroll]'); s.scrollLeft = s.scrollWidth }); await asFrames()
+  const inScrollerAfter = await page.evaluate(AS_MEASURE)
+  ck('對照組 AS3:定位框住進捲動容器 → 捲到底時定位框跟著跑必紅', inScrollerAfter.scrollLeft > 0 && !near(inScrollerAfter.frame?.l, inScroller.frame?.l), JSON.stringify({ before: inScroller.frame, after: inScrollerAfter.frame, scrollLeft: inScrollerAfter.scrollLeft }))
+  const z50 = await sabotaged(AS_OVERLAY, () => { document.querySelector('[data-app-shell-coexistence]').style.zIndex = '50' })
+  ck('對照組 AS3:定位框 z-index 50(蓋過 AI agent 浮層)→ 層級必紅', !(z50.levels.scrim === 30 && z50.levels.dialog === 40 && z50.levels.panel === 45), JSON.stringify(z50.levels))
+}
+await page.setViewportSize({ width: 1280, height: 800 })
 
 // ── (M) 進場第一幀:載入即凍住進場動畫,WAAPI seek 到 t=0 量中心偏移 ──
 // addInitScript 只對之後的導覽生效,所以放在其他斷言之後;只在 story 模式凍(docs 頁要量真實可見數)。
