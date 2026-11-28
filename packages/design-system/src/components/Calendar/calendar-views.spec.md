@@ -40,7 +40,7 @@
 ## 工具列(各檢視)【AI 推導,除非另標】
 
 - **檢視切換**:`SegmentedControl` `sm`,放「新事件」左邊(`calendar.spec.md`「工具列」檢視切換條);項目順序 = `views` 的順序;只開一種檢視時不畫。切檢視時 `referenceDate` 不變(週 → 日 = `referenceDate` 那一天)。
-- **標題**(D4):週 = 起訖日期區間(`Intl` `formatRange`,`{ year: 'numeric', month: 'long', day: 'numeric' }`,同月自動合併,zh-TW「2026年7月12日至18日」);日 = `dateStyle: 'full'`(「2026年7月15日 星期三」);議程 = 起訖區間(同週)。
+- **標題**(D4):週 = 起訖日期區間(`Intl` `formatRange`,`{ year: 'numeric', month: 'long', day: 'numeric' }`,寫法照語系的 ICU 區間格式 —— 2026-11-28 實測 zh-TW「2026/7/12至2026/7/18」(ICU 的 zh-TW 區間是數字式;研究 D4 寫的「2026年7月12日至18日」是推測,已更正)、en-US「July 12 – 18, 2026」;與詳情時間欄同一種區間寫法【TIMEFIELD(定)】);日 = `dateStyle: 'full'`(「2026年7月15日 星期三」);議程 = 起訖區間(同週)。
 - **‹ ›**(D3):週 ±1 週、日 ±1 天、議程 ±`agendaDayCount` 天。**今天**:跳到含今天的那一段(議程 = 從今天起),鍵盤停靠點落在今天。
 
 ## 週 / 日檢視

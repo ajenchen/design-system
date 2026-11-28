@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-28T04:13:14.927Z"
+    "generatedAt": "2026-11-28T14:10:13.625Z"
   },
   "components": {
     "accordion": {
@@ -324,6 +324,9 @@
       "tiers": {
         "展示": [
           "design-system-components-calendar-展示--team-calendar",
+          "design-system-components-calendar-展示--team-week-view",
+          "design-system-components-calendar-展示--team-day-view",
+          "design-system-components-calendar-展示--team-agenda-view",
           "design-system-components-calendar-展示--shared-view-only-events",
           "design-system-components-calendar-展示--product-own-detail",
           "design-system-components-calendar-展示--launch-week",
@@ -1937,5 +1940,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1088
+  "totalStories": 1091
 }

@@ -23,6 +23,7 @@ import {
 import { cn } from '@/lib/utils'
 import { CAT_EVENT, CAT_EVENT_OPEN, CAT_SUBTLE, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Button } from '@/design-system/components/Button/button'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
@@ -89,7 +90,7 @@ import { pressLandedInDom } from '@/design-system/lib/pointer-press'
  * 非 4-Family,屬 page-composite(多區塊 Toolbar + Grid + EventTile)。
  *
  * ── 消費的 SSOT ──
- * - components: [Button, ScrollArea(格陣捲動區), Tooltip, Tag(列高,經 calendar-geometry.ts), Skeleton(載入中每格一條,skeleton.spec.md:64、:86-87),
+ * - components: [Button, SegmentedControl(檢視切換 sm,segmented-control.spec.md:47 / :57), ScrollArea(格陣捲動區), Tooltip, Tag(列高,經 calendar-geometry.ts), Skeleton(載入中每格一條,skeleton.spec.md:64、:86-87),
  *   Popover(「+N」清單浮層,經 ./calendar-more-list.tsx;展開型 coverAnchor)]
  * - patterns: [action-bar(工具列排法:標題在左、按鈕靠右;action-bar.spec.md:109 / :121), element-anatomy/truncated-text]
  *   (工具列在格子區的框外、一列 sm 控件,同 DataTable 表格上方的工具列 —— layoutSpace.spec.md「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」;
@@ -1628,6 +1629,16 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
 
         {/* 全域新增入口:toolbar 固定元素、恆渲染(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,唯讀月曆就沒這顆鈕 —— 已撤回,
             日期能不能新增由新增流程自己擋,不由鈕的有無表達,user 2026-09-29 原話見 CalendarOwnProps.onCreateEvent) */}
+        {/* 檢視切換(calendar.spec.md「工具列」檢視切換條、calendar-views.spec.md「工具列」):SegmentedControl sm,放「新事件」左邊
+            (segmented-control.spec.md:47「Filter / toolbar 的分段切換:…日 / 週 / 月」;切的是內容、不是整塊容器,所以不是 Tabs,同檔 :57)。
+            只開一種檢視時不畫 —— 看 views 有幾種,不看回呼有沒有傳(M23(f));項目順序 = views 的順序【AI 推導】;窄寬時不換成下拉、不內建單字母快捷鍵。 */}
+        {shownViews.length > 1 && (
+          <SegmentedControl size="sm" aria-label={labels.viewSwitch} value={view} onValueChange={(next) => setView(next as CalendarView)}>
+            {shownViews.map((item) => (
+              <SegmentedControlItem key={item} value={item}>{viewName[item]}</SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        )}
         <Button variant="primary" size="sm" startIcon={Plus} onClick={onCreateEvent}>
           {createLabel}
         </Button>
