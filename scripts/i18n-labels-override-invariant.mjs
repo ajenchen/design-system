@@ -575,7 +575,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /typeof label === 'function' \? label\(row\) : /, '') },
   { id: 'datatable-string-label-ignored', what: 'DataTable 不理字串形式的 meta.ariaLabel', file: DATA_TABLE,
     expectRed: ['DR-col-string'],
-    apply: (src) => replaceOnce(src, /typeof label === 'string' && label !== '' \? label : /, '') },
+    apply: (src) => replaceOnce(src, /typeof label === 'string' && label !== '' \? label\s*: /, '') },
   { id: 'datatable-col-name-dropped', what: 'DataTable 沒給 meta.ariaLabel 時不再用欄標題(格內控件沒有名字)', file: DATA_TABLE,
     expectRed: ['DR-col-default'],
     apply: (src) => replaceOnce(src, /: columnAccessibleName\(column\)\n\}/, ": ''\n}") },

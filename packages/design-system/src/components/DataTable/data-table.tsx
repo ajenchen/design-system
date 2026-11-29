@@ -3818,7 +3818,9 @@ function DataTableInner<TData>(
       : undefined
     // 非 spreadsheet 的 Tab 停靠:點格即編輯的格,**連結格除外** —— 它的鍵盤入口是格裡的連結與鉛筆
     // (同 link-input.spec.md「外框本身不是 tab stop,鍵盤走 Pencil」;否則一格三個停靠點)。
-    const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && !isNavigateValuedType(colType)
+    // 「格裡畫的是連結 + 鉛筆」= 網址格(有沒有網址都有鉛筆)與有可開目標的 title 格;沒有目標的 title 格畫的是文字格,照文字格停靠
+    // (2026-11-29 L12 f 實跑抓到:修前整個 title 型別都不停靠,沒有 onOpen 的 title 格鍵盤進不了編輯)
+    const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && !(colType === 'url' || cellOpensTarget)
     // spreadsheet 模式:**點任何格,格游標都跟過去**(user 2026-09-26 同意 R21 第 5 題 (c))——
     // 唯讀格、開關格與連結格的空白處也一樣。原本只有「點格即編輯」的格掛點擊,於是滑鼠點不到、方向鍵卻走得到唯讀格,
     // 同一個開關格點勾選框會帶游標(經 commit → restoreCellSelection)、點旁邊空白卻不會。

@@ -1114,6 +1114,8 @@ const titleCellReport = (probe, r, col) => page.evaluate(([probe, r, col]) => {
 }, [probe, r, col])
 /** 格裡「看起來空白」的一點:標題按鈕右邊、鉛筆左邊(沒有鉛筆時到格右緣)的中間 */
 const blankPoint = (g) => ({ x: (g.btn.r + (g.pencil ? g.pencil.x : g.cell.x + g.cell.w)) / 2, y: g.cell.y + g.cell.h / 2 })
+/** 開詳情紀錄多一筆之後應有的樣子(紀錄是空的時候沒有前導逗號) */
+const appendLog = (log, id) => [log, id].filter(Boolean).join(',')
 const escapeEdit = async () => { await page.keyboard.press('Escape'); await settle(); await page.mouse.move(0, 0); await settle() }
 for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   currentBreak = brk
@@ -1133,16 +1135,19 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   const log0 = await openLog()
   await page.mouse.click(p.x, p.y); await settle()
   const log1 = await openLog()
-  check('L12', `${tag}c 點空白處 = 開這一筆(onOpen)、不進編輯`, log1 === [log0, 'OPS-118'].filter(Boolean).join(',') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('c'))
-  await page.mouse.move(g.pencil.x + g.pencil.w / 2, g.pencil.y + g.pencil.h / 2); await settle()
-  await page.mouse.click(g.pencil.x + g.pencil.w / 2, g.pencil.y + g.pencil.h / 2); await settle()
+  check('L12', `${tag}c 點空白處 = 開這一筆(onOpen)、不進編輯`, log1 === appendLog(log0, 'OPS-118') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('c'))
+  // 鉛筆位置重量一次:上一步開了一筆,量測頁頂端的紀錄多一行字、兩張表往下移(2026-11-29 第一次實跑用舊座標點空,誤紅 d)
+  const gd = await titleCellReport('normal', 0, 'title')
+  if (!gd?.pencil) { instrument(`L12 ${tag}`, '重量時找不到鉛筆'); continue }
+  await page.mouse.move(gd.pencil.x + gd.pencil.w / 2, gd.pencil.y + gd.pencil.h / 2); await settle()
+  await page.mouse.click(gd.pencil.x + gd.pencil.w / 2, gd.pencil.y + gd.pencil.h / 2); await settle()
   check('L12', `${tag}d 鉛筆 = 進編輯、不開這一筆`, (await editorCount()) >= 1 && (await openLog()) === log1, `編輯器 ${await editorCount()}、log ${await openLog()}`, ctl('d'))
   await escapeEdit()
   const log2 = await openLog()
   await page.evaluate(() => document.querySelector('[data-probe="normal"] [role="row"][data-row-index="0"] [data-column-id="title"] button[data-link-stretch]')?.focus())
   await page.keyboard.press('Enter'); await settle()
   const log3 = await openLog()
-  check('L12', `${tag}e 格不是 Tab 停靠點、按鈕是;Enter = 開這一筆`, g.cellTab !== 0 && g.btnTab === 0 && log3 === `${log2},OPS-118`, `格 tabIndex ${g.cellTab}、按鈕 ${g.btnTab}、log ${log2} → ${log3}`, ctl('e'))
+  check('L12', `${tag}e 格不是 Tab 停靠點、按鈕是;Enter = 開這一筆`, g.cellTab !== 0 && g.btnTab === 0 && log3 === appendLog(log2, 'OPS-118'), `格 tabIndex ${g.cellTab}、按鈕 ${g.btnTab}、log ${log2} → ${log3}`, ctl('e'))
   await page.mouse.move(0, 0); await settle()
   const plain = await titleCellReport('normal', 0, 'titleNoOpen')
   if (!plain) { instrument(`L12 ${tag}`, '量不到沒有 onOpen 的 title 格'); continue }
@@ -1163,7 +1168,7 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   check('L12', `${tag}h1 試算表沒選中的格點空白處 = 只選格、不開`, cur1 === s.id && (await openLog()) === log3, `格游標 ${cur1}(要 ${s.id})、log ${await openLog()}`, { control: brk != null })
   await page.mouse.click(sp.x, sp.y); await settle()
   const log4 = await openLog()
-  check('L12', `${tag}h2 已選的格再點一下 = 開這一筆`, log4 === `${log3},OPS-121`, `log ${log3} → ${log4}`, ctl('h'))
+  check('L12', `${tag}h2 已選的格再點一下 = 開這一筆`, log4 === appendLog(log3, 'OPS-121'), `log ${log3} → ${log4}`, ctl('h'))
   // 回格導覽(焦點在按鈕上:Esc = 回格導覽、游標留在這格);游標若被清掉,再點一下空白處(沒選中 → 只選格,不會開)
   await page.keyboard.press('Escape'); await settle()
   if ((await cursorOf()) !== s.id) { await page.mouse.click(sp.x, sp.y); await settle() }

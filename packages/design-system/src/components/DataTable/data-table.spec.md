@@ -600,7 +600,7 @@ ValueShape ↔ DS picker 對照(canonical 2026-05-02):
   - **沒有可開的目標**(沒傳 `meta.onOpen`,或這一格沒有字)= 跟文字欄一模一樣(可編輯時點格進編輯、是 Tab 停靠點);判斷只住 `./lib/navigate-valued.ts` `cellHasOpenTarget`(格子畫什麼與表格分「點格即編輯」同一支)。
   - **畫法**:同一個 LinkInput 外殼與鉛筆(`../LinkInput/link-input.tsx` 內部參數 `viewOpenAction`,值換成「開詳情」的按鈕,盒子、延伸點擊範圍 `data-link-stretch`、截斷提示與網址連結同一套);滑過的底線與手形同網址連結【AI 推導:「同一套」只有字色不同】。值一行截斷(同網址格;`meta.wrap` 不作用)【AI 推導】。鉛筆讀屏名「編輯{這一格的名字}」(網址格是「編輯連結」)。
   - **鍵盤**:一般模式格本身不是 Tab 停靠點,鍵盤走格裡的按鈕(Enter / Space 開)與鉛筆(同第 2 條);試算表模式 Enter / F2 把焦點放進按鈕,Tab 到鉛筆,F2 / Esc 回格導覽;沒有可開目標的格照文字格進編輯。排序、篩選與文字欄同一組(上方排序表、`./filter-operators.ts`)。
-  - 範例:DataTable 展示「可開啟的文字欄」(任務清單,點標題開右側詳情)。閘:`scripts/data-table-link-cell-invariant.mjs` L12(靜止主文字色、滑過連結色、整格點擊呼叫 `onOpen` 不進編輯、鉛筆進編輯、一般模式 Tab 不停在格上、試算表第一下只選格、沒有 `onOpen` 的格點格進編輯)。
+  - 範例:DataTable 展示「可開啟的文字欄」(營運任務清單,點標題開詳情對話框)。閘:`scripts/data-table-link-cell-invariant.mjs` L12(靜止主文字色、滑過連結色、整格點擊呼叫 `onOpen` 不進編輯、鉛筆進編輯、一般模式 Tab 不停在格上、試算表第一下只選格、沒有 `onOpen` 的格點格進編輯)。
   - 來源:user 2026-11-27 回覆 H 批決策卡 H7,原話「就是要跟網址欄同一套，只是因為詳情都是內部連結，所以標題預設是foreground顏色,hover才會變成link的顏色」;同日補充原話「第二點那個其實可能是根據消費者的情境才這樣做的吧？不見得所有產品的標題欄位都是希望可以被編輯或是被點擊欸」(問句;判讀為「選用、不設成預設」是 AI 判讀)。連結色對到 `text-primary` 是照 color.spec.md 既有用途表【AI 推導】。
 
 ### 試算表模式(`spreadsheetMode`):點格、焦點框、區間色(2026-09-26)
