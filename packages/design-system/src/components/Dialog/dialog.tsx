@@ -11,7 +11,7 @@ import { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, capHeight } from "@/desig
 import { SurfaceHeader, SurfaceFooter, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
-import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
@@ -350,6 +350,9 @@ const DialogContent = React.forwardRef<
         surfaceMotion,
         "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
         "data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
+        // 開著換寬(`width` 換檔)= 250ms 兩頭緩的寬度過渡,中心不動;打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;
+        // 何時播 / 時長 / 曲線住 overlay-motion.ts surfaceResizeMotion,產品只改 `width`)
+        surfaceResizeMotion,
         className,
       )}
       style={{

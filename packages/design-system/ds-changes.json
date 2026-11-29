@@ -672,8 +672,10 @@
       ],
       "errata": [],
       "added": [
+        {"id":"0.1.0-beta.155/--motion-easing-standard","target":"--motion-easing-standard / surfaceResizeMotion","exports":["surfaceResizeMotion"],"note":"新 token --motion-easing-standard = cubic-bezier(0.2, 0, 0, 1)(兩頭緩,開始與結束都在畫面上的變化用),跟 --motion-easing-enter / --motion-easing-exit 同一組;產品照舊不讀 motion token。新出口 surfaceResizeMotion(tokens/motion/overlay-motion):Dialog 開著換寬的過渡,DS 內部用 —— 產品不用自己掛,換 DialogContent 的 width 就有(見同一節 Dialog.resize-motion);Tokens / Motion 總覽多一列。","spec":"src/tokens/motion/motion.spec.md「在畫面上變化:開著的浮層換尺寸(2026-11-29,0.1.0-beta.155;BL-071)」","paths":["packages/design-system/src/tokens/motion/motion.css","packages/design-system/src/tokens/motion/overlay-motion.ts","packages/design-system/src/tokens/motion/motion.stories.tsx","packages/design-system/src/tokens/token-registry.json"]}
       ],
       "updated": [
+        {"id":"0.1.0-beta.155/Dialog.resize-motion","target":"DialogContent 開著時換 width","note":"對話框開著時換寬(width 換檔或換數字,例:「新增」切事件 / 任務 md ↔ lg),外框在 250ms 內從舊寬滑到新寬(--motion-duration-surface、--motion-easing-standard),中心不動、左右同時長 / 收;打開那一下、拉視窗、系統開「減少動態」時直接換,高度不動畫。產品端不用改程式、也不要自己寫寬度過渡,只改 width。範例:Dialog 展示「開著換寬度:新增事件或任務」(user 2026-11-29 選甲)。","spec":"src/components/Dialog/dialog.spec.md「動畫」","paths":["packages/design-system/src/components/Dialog/dialog.tsx","packages/design-system/src/components/Dialog/dialog.spec.md","packages/design-system/src/components/Dialog/dialog.stories.tsx","packages/design-system/src/tokens/motion/motion.spec.md"]}
       ],
       "noVisibleChange": [
       ]
