@@ -721,7 +721,7 @@ export const EnglishUiPlatformDateFormat: Story = {
     },
   },
   render: (args) => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <PlatformDateFormatCalendar eventDateFormat={args.eventDateFormat} />
     </div>
   ),

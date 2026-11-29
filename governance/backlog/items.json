@@ -1964,6 +1964,37 @@
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.156:刪 scripts/layout-body-edges-invariant.mjs 的 discoverHandwritten / judgeHandwritten、--selftest (d) 判定表與 ψ 段、檔頭 (d) 說明;layoutSpace.spec.md 規則 2 與 calendar.spec.md「外殼」提到 (d) / ψ 的句子改成只指 V12P;保留 classifyBox 的 viewportTall(規則 4 原句,與 (d) 無關);拿掉後跑全 story 掃描 + --selftest"
+    },
+    {
+      "id": "BL-094",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "98a45c13",
+      "title": "Calendar 工具列沒有給產品放自己按鈕(篩選、⋮)的插槽:產品只能在月曆上方多加一列工具列",
+      "rootCause": "calendar-toolbar-no-extension-slot",
+      "evidence": [
+        "workspace 2026-11-30 清晨跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-calendar-toolbar-slot.md):Tasks 的 Calendar 檢視要像 List 檢視在右側放篩選與 ⋮",
+        "packages/design-system/src/components/Calendar/calendar.tsx:280-291 公開參數只有 onCreateEvent / hideCreate(互斥)與 views;Calendar 目錄 git grep endContent / toolbar 插槽 0 處",
+        "DS 內先例:TabsList / Alert 的 endContent(alert.spec.md:94)"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.156:通用性一關先 WebFetch ≥3 家行事曆工具列擴充點一手原文(FullCalendar headerToolbar 自訂鈕等)→ 加工具列右側插槽(名稱過命名三重 test,優先沿用 DS 既有 endContent),位置在檢視切換與「新事件」之間或之後照 calendar.spec.md 工具列錨點定,間距 / 對齊 / 鈕尺寸 sm 由 DS 管;窄寬度收法照 calendar.spec.md「窄寬度」;閘量插槽位置與兩種密度;定了通知 workspace 參數名"
+    },
+    {
+      "id": "BL-095",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "98a45c13",
+      "title": "英文介面要「2026/07/15」日期寫法只能借 zh-TW 語系(eventDateFormat / DatePicker 同),跨日區間連接字與編輯中日曆面的月名 / 星期名跟著變中文(「至」)",
+      "rootCause": "date-format-tied-to-intl-locale-no-custom-formatter",
+      "evidence": [
+        "155 cal 線規格核對(2026-11-30):範例「英文介面、平台統一日期寫法」(calendar.stories.tsx EnglishUiPlatformDateFormat)傳 eventDateFormat={ locale: zh-TW } → DF2 實量「2026/07/08至2026/07/09」;編輯中日曆面 zh-TW 月名 / 星期名;已標【AI 推導】、範例說明照實寫;與產品自己傳 zh-TW 給 DatePicker 一樣",
+        "替代語系 en-ZA 不可行(區間變日在前「08/07/2026 – 09/07/2026」);Intl 沒有「年月日斜線 + 英文連接字」的現成語系"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.156 與 BL-086(I18nProvider 收函式)同一批:日期格式參數允許產品給格式函式(或分開給日期段寫法與連接字),DatePicker / Calendar 共用同一型別;通用性一關先 WebFetch ≥3 家一手原文(FullCalendar 的 formatter 函式、MUI X date adapters format 等);範例改用新寫法後英文介面不再出現中文;閘加「英文介面 + 平台寫法 → 畫面沒有 CJK」格 + 對照組"
     }
   ]
 }
