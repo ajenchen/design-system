@@ -575,7 +575,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - 指定 icon 尺寸(host 從 row size 查 `ICON_SIZE`)
 - 寫 hover background span 的絕對定位 JSX(`ItemInlineAction` 內部封裝)
 - 處理 Tooltip / `aria-label` / `cursor-pointer`(宣告式 config 自動帶)
-- 計算 button 的 `paddingRight`(host 用 `N×icon + (N-1)×gap + loose + gap` 公式自動算)
+- 計算 button 的 `paddingRight`(host 用 `N×icon + (N-1)×gap + loose + loose` 公式自動算:最後一段 = 動作與字的最小距離 = 列的右內距,`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29 起;之前是 gap。`SidebarMenuAction` 同一條:列鈕讓出 `loose + 動作寬 + loose`,修前是固定 `pr-8`,寬鬆密度下字會跑到動作底下)
 
 **規格**(完全繼承 `inline-action.spec.md`):
 

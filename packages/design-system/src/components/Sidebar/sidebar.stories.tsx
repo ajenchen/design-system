@@ -510,8 +510,9 @@ function FavoriteRowActions({ project, onUnfavorite }: { project: string; onUnfa
   )
 }
 // 插槽裡放兩顆鈕:SidebarMenuButton 插槽模式只預留一顆的寬(sidebar.tsx「Slot mode 預設按 1 icon 預留(consumer 寬度自控)」),
-// 照它說的由 consumer 補到兩顆 = loose + 2 × 16 + 8 + 0.5rem(與宣告式 inlineActions 兩顆時同一條公式)
-const TWO_ACTION_SLOT_PR = '!pr-[calc(var(--layout-space-loose)+2.5rem+0.5rem)]'
+// 照它說的由 consumer 補到兩顆 = loose + 2 × 16 + 8 + loose(與宣告式 inlineActions 兩顆時同一條公式;最後一段 = 動作到字的最小距離 = 列的右內距,
+// item-anatomy.spec.md「列的右端後綴與內容的最小距離」,2026-11-29 起,之前是 0.5rem)
+const TWO_ACTION_SLOT_PR = '!pr-[calc(var(--layout-space-loose)+2.5rem+var(--layout-space-loose))]'
 
 export const MixedContent: Story = {
   name: '混合內容',

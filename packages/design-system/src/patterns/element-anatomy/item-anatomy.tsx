@@ -803,12 +803,35 @@ export const ItemInlineAction = React.forwardRef<
 ))
 ItemInlineAction.displayName = "ItemInlineAction"
 
+// ── 列的右端後綴與內容的最小距離(2026-11-29 user 決定)──────────────────────
+//
+// 推到列最右端的後綴(開關 / 快捷鍵 / 標籤 / 計數 / 列尾動作…)與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**
+// (item-anatomy.spec.md「列的右端後綴與內容的最小距離」;原本是整列共用的 gap-2 = 8)。
+// 列的 flex `gap-2` 已經在內容與後綴之間放了 8,後綴自己再補「右內距 − 8」;寬度跟內容的選單(w-max),
+// 最長那一列的距離就剛好等於右內距,其他列更寬。
+// `rowPaddingEnd` 必須是**列自己寫右內距的同一個運算式**(例 MenuItem 的 `var(--item-px,var(--field-px))`),不寫死數字 ——
+// 容器把列的內距換掉(Command `gutter`、密度),後綴的距離跟著動。
+// `box-sizing: content-box`:補的距離長在後綴盒子外側,consumer 給後綴的寬 / 高仍是內容的寬 / 高(例:TreeView 步驟結果槽的固定寬)。
+// 右內距 < 8 時 calc 為負、padding 夾到 0,距離退回列的 gap(本 DS 列的右內距最小 12,不會發生)。
+// **只給列的右端後綴**:欄位控件(Family 4)的值 → 清除 / 下拉箭頭、緊跟在字後面的行內動作、後綴之間的間距、
+// 子選單指示那組的 gap-1 都不走這裡(那些不傳 `rowPaddingEnd`,維持原本的距離)。
+const ROW_GAP = "0.5rem" // = 列的 `gap-2`(MenuItem / TreeItem / SidebarMenuButton / Notice / FileItem / 欄位顯示面板的列都是 gap-2)
+
+/**
+ * 列的右端後綴要補的內距(MenuItem 自有的後綴容器與 `ItemSuffix rowPaddingEnd` 共用這一份)。
+ * @internal DS 內部共用;產品端用 `<ItemSuffix rowPaddingEnd>`。
+ */
+export function rowEndSuffixStyle(rowPaddingEnd: string): React.CSSProperties {
+  return { paddingInlineStart: `calc(${rowPaddingEnd} - ${ROW_GAP})`, boxSizing: "content-box" }
+}
+
 // ── Item suffix slot ──────────────────────────────────────────────────────
 //
 // `<ItemSuffix>` — row primitive 的 suffix 容器。對齊 item-layout spec:
 // - `h-[1lh]`:suffix 永遠對齊第一行 label(跟 prefix 解耦)
 // - `ml-auto`:靠右
 // - `gap-2`:多個 inline action 之間的標準間距(inline-action.spec.md canonical SSOT)
+// - `rowPaddingEnd` opt-in:這顆是列的右端後綴時,與內容的最小距離 = 列的右內距(見上方 rowEndSuffixStyle)
 // - `hoverReveal` opt-in:opacity 0→1 on 父層 row hover/focus-visible —— **瞬間出現,不淡入**
 //   (tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))
 //
@@ -850,10 +873,16 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
    * 加 entry,Tailwind JIT 才能 scan 到 static class。
    */
   hoverGroup?: ItemSuffixHoverGroup
+  /**
+   * 這顆是**列的右端後綴**時,傳該列的右內距(CSS 值,與列自己寫右內距的運算式相同,例 `'var(--layout-space-loose)'`):
+   * 與內容(字 / 說明)的最小距離 = 這個值(2026-11-29 user 決定;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+   * 不傳 = 與內容只隔列的 gap(8)—— 欄位控件(Family 4)的值 → 清除 / 下拉箭頭就是不傳的那一種。
+   */
+  rowPaddingEnd?: string
 }
 
 export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
-  ({ className, hoverReveal = false, hoverGroup = "menu-item", ...props }, ref) => (
+  ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, style, ...props }, ref) => (
     <span
       ref={ref}
       className={cn(
@@ -861,6 +890,7 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
         hoverReveal && SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup],
         className
       )}
+      style={rowPaddingEnd ? { ...rowEndSuffixStyle(rowPaddingEnd), ...style } : style}
       {...props}
     />
   )

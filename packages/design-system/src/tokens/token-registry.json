@@ -738,6 +738,20 @@
       "why": "浮層標題區「小標 → 標題」的間距,跟 --item-gap-label-desc-* 同一組刻度、方向相反(小字在上);值 2px 的出處見 layoutSpace.css 該行註解(記載 user 2026-10-29 提案「strap line 距離 title 一樣是規範的2px」)。讀者:patterns/overlay-surface SurfaceEyebrow"
     },
     {
+      "match": "--notice-px",
+      "class": "component",
+      "owner": "Notice",
+      "home": [
+        "components/Notice/notice.tsx",
+        "components/Alert/alert.tsx"
+      ],
+      "target": null,
+      "spec": "components/Notice/notice.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "通知列(Notice;Alert / Toast 共用底座)的水平內距:Notice 自己寫預設 1rem(= px-4)並讀它當左右內距、也讀它當右側操作區與標題 / 說明的最小距離(item-anatomy.spec.md「列的右端後綴與內容的最小距離」,user 2026-11-29);Alert placement=\"fixed\" 改寫成 var(--layout-space-loose)(notice.spec.md「Padding」例外段)—— home 是兩個寫入端(Tailwind 任意屬性 class,沒有 CSS 檔宣告)。2026-11-29 前 fixed 直接覆寫 px class,內距與最小距離會分家,所以改成換這顆變數。拿掉 Notice 就沒有意義 → Notice 的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
       "match": "--item-px",
       "class": "shared",
       "owner": "item-anatomy",

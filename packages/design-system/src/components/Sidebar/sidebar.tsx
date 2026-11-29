@@ -1219,6 +1219,8 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
   return (
     <ItemSuffix
       data-sidebar="group-label-suffix"
+      // 列的右端後綴:與標題字的最小距離 = 標題列的右內距(sidebarGroupLabelVariants 的 px,2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)
+      rowPaddingEnd="var(--layout-space-loose)"
       className={cn(!children && "has-[>[data-sidebar=group-action-slot]:empty]:hidden")}
     >
       <span ref={group?.setActionSlot} data-sidebar="group-action-slot" className="contents" />
@@ -1558,7 +1560,10 @@ const sidebarMenuButtonVariants = cva(
     // 鍵盤游標停在當前項 = 框疊在選中底色上(框由上方 focus-visible:focus-ring-inset 統一畫,不分當前與否;
     // 2026-09-07「A5畫框」只補了當前項,2026-09-09 user 拍板後全部畫框、焦點不再改底色)。
     "data-[active=true]:hover:bg-neutral-selected",
-    "group-has-[[data-sidebar=menu-action]]/menu-item:pr-8",
+    // 列裡放了 SidebarMenuAction(絕對定位在列尾)→ 右內距讓出:loose(動作到列右緣)+ 動作寬 + loose(動作到字的最小距離 = 列的右內距,
+    // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。值由 SidebarMenuButton 依 size 寫在 --sidebar-menu-action-reserve。
+    // 修前是 shadcn 帶進來的 pr-8(32):md 標準 = 16 + 16 圖示 + 0,字可以貼到動作;寬鬆 loose 24 → 32 − 24 − 16 = −8,字跑到動作底下。
+    "group-has-[[data-sidebar=menu-action]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
     // 2026-05-21 v5 restore label 硬隱藏(user 回報收合後 label 沒有消失;原話查無,轉述):
     // C* outer overflow-x:hidden 理論 clip,但 label.x=40 在 sidebar-width-icon=48 內 → 首字
     // 部分可見。instant 切換非 main animation,跟 C* 「不用 display:none 做主
@@ -1571,10 +1576,10 @@ const sidebarMenuButtonVariants = cva(
     "group-data-[collapsible=icon]:[&_[data-sidebar=menu-label]]:sr-only",
     // 細列時右內距歸零(同 SidebarHeader 的 `group-data-[collapsible=icon]:!pr-0`):右側已沒有任何東西(字 sr-only、動作 / 徽章 display:none)。
     // 內容層由 SidebarContent 的 `fillX` 鎖在細列寬,這一行管的是列鈕**自己**:有列尾動作的列,右內距是預留給動作的
-    // (上方 inline paddingRight = loose + 動作寬 + gap-2,或 `group-has-[…menu-action]:pr-8`),細列時動作收掉了、預留還在;
+    // (上方 inline paddingRight = loose + 動作寬 + loose,或 `group-has-[…menu-action]:pr-[…reserve]`),細列時動作收掉了、預留還在;
     // border-box 的寬不會小於左右內距之和,左側置中公式的 pl 加上它比細列寬(size md:標準密度 16 + 40 = 56 > 看得到的 47、寬鬆 24 + 48 = 72 > 63)
     // → 列鈕被撐寬,Tooltip 離細列不是 8px、焦點框右邊被裁(`scripts/sidebar-standalone-collapse-invariant.mjs` 量)。
-    // `!` 蓋過 inline paddingRight 與 `group-has-[…menu-action]:pr-8`。
+    // `!` 蓋過 inline paddingRight 與 `group-has-[…menu-action]:pr-[…reserve]`。
     "group-data-[collapsible=icon]:!pr-0",
     // 2026-05-22 Approach 9 — 收合時所有 prefix center 鎖回 rail center
     // (--sidebar-width-icon/2 = GlobalHeader toggle geometry SSOT)。
@@ -1740,15 +1745,16 @@ const SidebarMenuButton = React.forwardRef<
       !!props.disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true"
     const hasActions = !isDisabled && (hasSlot || (!!inlineActions && inlineActions.length > 0))
 
-    // 計算 suffix 所佔寬度:N×icon + (N-1)×gap-2(8px),再加 gap-2 跟 label 之間的間隔
+    // 計算 suffix 所佔寬度:N×icon + (N-1)×gap-2(8px),再加後綴與 label 之間的最小距離
     // Slot mode 預設按 1 icon 預留(consumer 寬度自控)
     const iconSz = ICON_SIZE[size ?? "md"]
     const n = hasSlot ? 1 : (inlineActions?.length ?? 0)
     const suffixContentWidth = n > 0 ? n * iconSz + (n - 1) * 8 : 0
-    // Button 的 paddingRight = loose + suffix 寬度 + gap-2
+    // Button 的 paddingRight = loose(後綴到列右緣)+ suffix 寬度 + loose(後綴到 label 的最小距離 = 列的右內距,
+    // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」—— 修前最後一段是 gap-2 = 8)
     // 用 CSS calc 表達 loose token,不硬寫 px(loose 會隨 density 變)
     const buttonPaddingRight = hasActions
-      ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + 0.5rem)`
+      ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + var(--layout-space-loose))`
       : undefined
 
     const button = (
@@ -1770,7 +1776,11 @@ const SidebarMenuButton = React.forwardRef<
         // 純 SR 語意,**零視覺變化**。
         aria-current={isActive ? 'page' : undefined}
         className={cn(sidebarMenuButtonVariants({ size, variant }), className)}
-        style={hasActions ? { paddingRight: buttonPaddingRight } : undefined}
+        style={{
+          // SidebarMenuAction 的預留(cva 的 group-has-[…menu-action] 讀它):loose + 動作寬(= 本列 ICON_SIZE)+ loose
+          ['--sidebar-menu-action-reserve' as string]: `calc(var(--layout-space-loose) + ${iconSz}px + var(--layout-space-loose))`,
+          ...(hasActions ? { paddingRight: buttonPaddingRight } : null),
+        }}
         onClick={handleClick}
         {...props}
       >

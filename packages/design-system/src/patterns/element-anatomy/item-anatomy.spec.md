@@ -977,6 +977,29 @@ Primitive 直接封裝 scanning / reading 兩種 typography:
 
 ---
 
+## 列的右端後綴與內容的最小距離(2026-11-29)
+
+**規則**:Family 1(選單項)與 Family 2(清單列)裡,**推到列最右端的後綴**(開關、快捷鍵、標籤、計數、列尾動作…)與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**。寬度跟內容的選單,最長那一列剛好等於右內距;其他列更寬。修前是整列共用的 `gap-2` = 8。
+user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴與label的最小間距？我確認一下，如果是緊跟在label後面的圖示或元件應該還是可以維持原本8而不因此變動？會變得只有置item右的後綴距離label的最小距離會改變？建議變成多少？至少不小於後綴距離右邊的距離？等於後綴距離右邊的距離應該也可以？仔細查證我上述所說」,之後回「…其他照你建議」。值「等於右內距」是 AI 建議、user 以這句採納。
+
+**不變**:緊跟在字後面的元素(標題後的行內動作,`inline-action.spec.md`)、後綴之間的 `gap-2`、圖示 → 字的 `gap-2`、子選單指示那組內部的 `gap-1`、**欄位控件(Family 4)的值 → 清除 / 下拉箭頭**(`field-wrapper` 也用 `ItemSuffix`,但不傳 `rowPaddingEnd`,仍是 8)。
+
+**實作(單一主人 = 列自己寫右內距的那個運算式)**:`item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd)` —— 後綴補 `右內距 − 8`(列的 `gap-2` 已給 8),`content-box` 讓補的距離長在後綴外側;`<ItemSuffix rowPaddingEnd="…">` 與 MenuItem 自有的後綴容器共用它。各列傳的值:MenuItem `var(--item-px,var(--field-px))`、Sidebar 群組標題列 `var(--layout-space-loose)`、TreeView `var(--tree-view-px)`、FileItem `compactBarInset().padX`、Notice(Alert / Toast)`var(--notice-px)`、DataTable 欄位顯示面板的列 `var(--layout-space-loose)`。列尾動作是絕對定位、靠列讓出右內距的(SidebarMenuButton `inlineActions`、`SidebarMenuAction`),讓出的量 = `loose + 動作寬 + loose`。【AI 推導】哪些使用處算「列的右端後綴」是逐處判定的套用,不是 user 逐元件確認;清單與理由在 R154-MENU 交接回報。
+
+| 對照(後綴到列右緣 A / 字到後綴最小 B) | A | B | 出處 |
+|---|---|---|---|
+| Material Web menu item | 16 | 16 | `:host{display:flex;gap:16px}` + `padding-inline-end:var(--md-menu-item-trailing-space, 16px)`(<https://unpkg.com/@material/web@2.5.0/menu/internal/menuitem/menu-item-styles.css>) |
+| Material Compose DropdownMenuItem | 12 | 12 | <https://github.com/androidx/androidx/blob/23acf55b06e89671e04bb7cd53c3c92bc76685d9/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Menu.kt> |
+| Primer ActionList | 8 | 8 | <https://cdn.jsdelivr.net/npm/@primer/primitives@11.10.0/dist/css/functional/size/size.css> |
+| Fluent MenuItem | 8 | 8 | <https://cdn.jsdelivr.net/npm/@fluentui/react-menu@9.25.10/lib/components/MenuItem/useMenuItemStyles.styles.raw.js> |
+| Radix Themes DropdownMenu | 12 | 24 | <https://unpkg.com/@radix-ui/themes@3.3.0/styles.css> |
+| Ant Design Dropdown | 12 | 16 | <https://unpkg.com/antd@6.7.2/es/dropdown/style/index.js> |
+| Atlassian menu(cozy) | 16 | 12 | `padding-inline:var(--ds-space-200)`(<https://unpkg.com/@atlaskit/menu@8.0.0/dist/es2019/internal/components/menu-item-primitive.compiled.css>)+ `gapMap.cozy = 'space.150'`(<https://unpkg.com/@atlaskit/menu@8.0.0/dist/es2019/internal/components/menu-item-primitive.js>) |
+
+A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scripts/row-suffix-first-line-invariant.mjs` 的水平段(量右端後綴可見元素左緣到內容字尾、對照列的右內距;欄位控件值 → 箭頭仍 8)。
+
+---
+
 ## 消費元件預設
 
 每個消費元件根據場景自訂間距，但結構和對齊規則不變：
@@ -986,10 +1009,11 @@ Primitive 直接封裝 scanning / reading 兩種 typography:
 | 屬性 | 值 | 原因 |
 |---|---|---|
 | padding-y | `calc((field-height - 1lh) / 2)` | 單行高度 = field-height，對齊 Button / Input |
-| padding-x | 12px (`px-3`) | 選單項目的標準水平間距 |
+| padding-x | `var(--item-px, var(--field-px))`:裸選單 12;容器把 `--item-px` 設成 loose 時 16 / 大密度 24 | 見上方「Token: `--item-px`」 |
 | prefix ↔ content gap | 8px (`gap-2`) | 緊湊但可辨識 |
-| suffix 獨立後綴 gap | 8px (`gap-2`) | tag / badge / endIcon 間距 |
-| suffix 子選單指示 gap | 4px (`gap-1`) | value / badge / ChevronRight 更緊湊 |
+| 右端後綴 ↔ 內容的最小距離 | **= 本列右內距**(同上一列 padding-x,裸選單 12) | 見上方「列的右端後綴與內容的最小距離」(2026-11-29;修前是整列共用的 gap-2 = 8) |
+| suffix 之間 | 8px (`gap-2`) | tag / badge / endIcon / 開關之間的間距(不變) |
+| suffix 子選單指示 gap | 4px (`gap-1`) | value / badge / ChevronRight 更緊湊(那一組內部,不變;整組與內容的距離同上「右端後綴」) |
 | 閱讀模式 | 掃描模式 | 浮層內一掃而過 |
 
 ### SelectionItem（表單 Checkbox / Radio）

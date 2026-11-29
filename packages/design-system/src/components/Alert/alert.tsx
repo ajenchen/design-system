@@ -120,7 +120,8 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
         dismissible={dismissible}
         onDismiss={onDismiss}
         iconClassName={iconClassName}
-        className={placement === 'fixed' ? 'px-[var(--layout-space-loose)]' : undefined}
+        // fixed 的水平內距換成 loose:換的是 Notice 的 --notice-px(不是直接寫 px),右側操作區與內容的最小距離讀同一顆、一起變
+        className={placement === 'fixed' ? '[--notice-px:var(--layout-space-loose)]' : undefined}
       />
     )
 

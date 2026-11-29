@@ -254,6 +254,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // 不干擾本檔自有的 statusSlot hover-swap 機制(group-hover/row 系)。
     const suffix = (
       <ItemSuffix
+        // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+        // 值取 compactBarInset 的 padX —— compact 列的 paddingInline 就是它;rich 列的 class(form `px-3` / upload-manager loose)與它同值
+        rowPaddingEnd={compactBarInset(surface).padX}
         className={cn(
           // data-unbounded chrome-canonical trick:let Button xs (24) live inside h-[1lh]
           // wrapper(compact ~18.2 / rich ~18.2 scanning)without pushing row height。

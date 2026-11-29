@@ -1831,7 +1831,9 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                   槽一律保留(寬 = 這一列的圖示尺寸,與列上行內按鈕同一個盒),步驟從「還沒有結果」變成完成 / 失敗時,標題的截斷位置不跳。
                   圖示與顏色 = FileItem 同一份(RESULT_STATUS_ICON);停用的列照 M24 一律停用色。讀屏文字掛在列的 aria-describedby。 */}
               {stepTree && (
-                <ItemSuffix data-tree-status={rowResult?.result ?? ''} data-tree-status-proxy={rowResult?.proxy ? '' : undefined} style={{ width: iconPx }}>
+                // 列的右端後綴(有它時它是最左那一個):與標籤的最小距離 = 列的右內距 --tree-view-px(列 style 的 paddingRight 同一顆;
+                // 2026-11-29 user,item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。寬 = 圖示尺寸的槽照舊(content-box,距離長在槽外)
+                <ItemSuffix data-tree-status={rowResult?.result ?? ''} data-tree-status-proxy={rowResult?.proxy ? '' : undefined} rowPaddingEnd="var(--tree-view-px)" style={{ width: iconPx }}>
                   {rowResult?.result && (() => {
                     const { icon: ResultIcon, color } = RESULT_STATUS_ICON[rowResult.result]
                     return (
@@ -1861,6 +1863,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                 ref={actionsRef}
                 role="gridcell"
                 data-tree-actions=""
+                // 沒有步驟結果槽時,動作格就是列的右端後綴:與標籤的最小距離 = 列的右內距;有結果槽時距離由結果槽負責,兩者之間維持 gap-2
+                rowPaddingEnd={stepTree ? undefined : 'var(--tree-view-px)'}
                 hoverReveal={actionsReveal === 'hover'}
                 hoverGroup="tree-item"
                 className={actionsReveal === 'hover' ? 'group-focus-visible/tree-item:opacity-100' : undefined}
