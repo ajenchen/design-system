@@ -3607,7 +3607,10 @@ for (const [label, r, c, kind] of [
  *   看不到的列先捲過去(虛擬捲動:那一列原本沒掛上);找不到的列回 false、什麼都不動。不進編輯。
  * story:DataTable 展示「程式指定焦點格」(試算表,500 列虛擬捲動)+ test-only「程式指定焦點格:一般模式量測頁」(價格可就地編輯)。
  * 儀器對照(兩面):呼叫前目標那一格**不在 DOM**(虛擬捲動沒掛上)、焦點在搜尋框 —— 先證明「沒捲過去 / 焦點沒動」量得出來,
- *   之後才看呼叫後的結果;呼叫前就已經在畫面裡 = 儀器失效(量不出捲動)。 */
+ *   之後才看呼叫後的結果;呼叫前就已經在畫面裡 = 儀器失效(量不出捲動)。
+ * 對照組(弄壞會紅;0.1.0-beta.155 補):test-data-table-invariants.mjs 在建置複本注入 ⑫ 試算表範例按「前往」後焦點一進表格就搬回輸入框
+ *   (= focusCell 沒放焦點)→「格游標 + 焦點在表格裡」「之後按 ↓」必紅,「找不到的 SKU」「不進編輯」照綠;⑬ 量測頁吞掉表格裡的程式捲動
+ *   (= focusCell 沒捲過去)→「一般模式:捲進畫面、焦點落在那一格」必紅。 */
 {
   const FC_URL = (id) => `${BASE}/iframe.html?id=design-system-components-datatable-展示--${id}&viewMode=story`
   const fcState = (cellId) => page.evaluate((cellId) => {
