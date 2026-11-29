@@ -377,7 +377,7 @@ const PLATFORM_NAV_BG = 'light-dark(#f4f5f7, #1d2125)'
 
 export const PlatformBackground: Story = {
   name: '平台統一的側欄底色',
-  parameters: { docs: { description: { story: 'Acme 平台規範所有 app 的側欄用平台的導覽底色(跟平台頂部列同一色),主內容區維持 `--surface`:在 `Sidebar` 傳 `backgroundColor`。只換版面上那一份的底色;在 AppShell 裡變成左側浮層時仍是不透明的 `--surface-raised`。選單列的滑過 / 選中底色是半透明疊色、字色不變 —— 深色模式的值與換成深色底後字的對比,由產品負責。' } } },
+  parameters: { docs: { description: { story: 'Acme 平台規範所有 app 的側欄用平台的導覽底色(跟平台頂部列同一色),主內容區不變(頁面底 `--canvas`、頁首 `--surface`):在 `Sidebar` 傳 `backgroundColor`。只換版面上那一份的底色;在 AppShell 裡變成左側浮層時仍是不透明的 `--surface-raised`。選單列的滑過 / 選中底色是半透明疊色、字色不變 —— 深色模式的值與換成深色底後字的對比,由產品負責。' } } },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
 
