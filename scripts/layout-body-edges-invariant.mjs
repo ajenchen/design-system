@@ -343,6 +343,10 @@ export const discoverHandwritten = ({ followStep }) => {
   const out = []
   for (const el of root.querySelectorAll('*')) {
     if (!K.vis(el) || el.matches(BODYISH) || el.closest(BODYISH) || el.matches(CONTROL)) continue
+    // 導覽地標(側欄 / 平台 App Bar 圖示欄)是 chrome、不是內容區:規則 2「沒有頁首的內容區本身就是 body」只管內容區。
+    // 2026-11-30 合回點實跑:AppShell「左側平台 App Bar」兩則(top × shell 兩線合流才出現)把 <nav> 圖示欄的 pt-tight 判成沒宣告的內容區
+    //(app-shell.stories.tsx PlatformAppRail);內容區裡的工具列 <nav>(行事曆)在候選的裡面、不是候選本身,不受影響(ψ 對照組照紅)
+    if (el.closest('nav, [role="navigation"]')) continue
     const cs = getComputedStyle(el)
     if (!(parseFloat(cs.paddingTop) > 0.5)) continue
     const t = tokenOf(el)

@@ -1873,6 +1873,97 @@
       ],
       "valueGate": "①",
       "suggestion": "0.1.0-beta.156 與 BL-085 / BL-086 同一批 i18n。(b) 先做:正式元件每一個 DS 預設字都經 t(componentKey, 鍵, 預設)(帶參數的照 BL-086 收函式),Tag「移除」走 tag 組、AgentPanel 8 處進 agent-panel 組;閘:正式元件 aria-label / title / 可見文字直接寫 CJK 且不在 t() 預設參數裡 → 紅(stories / demo / 測試探針排除),對照組加一處 → 紅。(a) 再做:由 t() 呼叫機械產生「全部可換的鍵」型別並出口(例 DsI18nKeys),下游字表可 `satisfies` 在型別層查缺鍵;README 鍵清單改由同一份產生、CI 比對。另評估附 DS 自己的英文語系包(Ant ConfigProvider locale / MUI localeText,開工時 WebFetch 一手原文;英文用字屬文案語意,附語系包前先過 product-ui-ux-decision)。通知 workspace 新鍵名"
+    },
+    {
+      "id": "BL-088",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "4771ed1b",
+      "title": "calendar-month-invariant 的 DT-nest(巢狀浮層關閉)以固定等 300 / 400ms 當「已就緒」,機器慢時偶發紅、指控不存在的問題",
+      "rootCause": "fixed-sleep-as-readiness-calendar-dt-nest",
+      "evidence": [
+        "scripts/calendar-month-invariant.mjs:896-928(DT-nest);155 top 線規格核對(2026-11-30)判與 top 線改動無關、偶發紅來自固定等待",
+        "meta-patterns M32 第四問「機器慢時還會綠嗎」;現行唯一正解 scripts/lib/launch-browser.mjs 的 openStory(等元素本身)"
+      ],
+      "valueGate": "②",
+      "suggestion": "改等目標元素(清單 / 詳情浮層)出現與消失;加「故意晚到的元素」兩面對照組(scripts/test-open-story.mjs 第 4 題同做法)"
+    },
+    {
+      "id": "BL-089",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "4771ed1b",
+      "title": "DataTable 內建刪除後焦點接力「產品自己呼叫時讓路」沒有閘格(行為有、量測沒有)",
+      "rootCause": "builtin-removal-relay-yield-ungated",
+      "evidence": [
+        "155 rf 線規格核對(2026-11-30)nonMust:escape-and-focus 新 5 格沒有一格量「產品已呼叫 focusAfterCollectionRemoval / 浮層已登記帶 fallback 的接力 → 內建不搬」;規格 keyboard-model-canonical.md:403 有寫這條行為"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "escape-and-focus 加一格:產品在 onClick 自己搬焦點 → 內建不再搬(焦點停在產品給的位置);突變拿掉讓路判斷 → 紅"
+    },
+    {
+      "id": "BL-090",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "4771ed1b",
+      "title": "155 新公開名 control-row(data-layout-region 值)與 overflowsAfterCollapse(useOverflowCollapse 回傳)命名三重 test 第 (2) 題不足(沒有兩家逐字用過),也沒寫出 DS 內部依據",
+      "rootCause": "public-name-triple-test-q2-unmet",
+      "evidence": [
+        "155 fix 線實作者與規格核對者(2026-11-30):control-row 只有 WAI-ARIA APG toolbar 概念;overflowsAfterCollapse 沿用 hasOverflow + Fluent「overflows」;兩者都不是同字不同義;control-row 寫「它是什麼」、bounded / unbounded 寫「邊緣長什麼樣」,分類軸不完全同一軸",
+        "公開後改名 = 破壞性變更(ds-changes.json 相容政策,props-naming.md)"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "0.1.0-beta.156 BL-082 合表時一併定名:control-row 併入「控件列」類別說明並寫 DS 內部依據(規格「控件列」詞),或改名;overflowsAfterCollapse 補 ≥2 家 cite 或寫 DS 內部依據;改名走 deprecated 別名一版"
+    },
+    {
+      "id": "BL-091",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "4771ed1b",
+      "title": "BL-082 第 2 項(整頁表格帶分頁列 tight)後續兩格:AgentPanel FAB 整頁範例外層手寫 p-loose 沒宣告 data-layout-body(照新規則底應 tight);fill 容器裡的條目串閘仍當一般元素要 48",
+      "rootCause": "layout-space-page-scale-followups",
+      "evidence": [
+        "155 lsr 線(e0f1276a,2026-11-30)notDone:agent-panel.stories.tsx:709-716 外層手寫 p-[var(--layout-space-loose)],底現況 16 / 24、照新規則應 tight 12 / 16(看得見的變化,掃描量不到這個容器);layout-body-edges 只在不撐滿的容器量條目串的底,fill 容器裡的條目串現況 0 處,設定開關列不算條目串、48 對"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "隨 BL-082 進 156:範例外層改宣告 data-layout-body(看得見變化 → 列給 user 的變化清單);閘補 fill 條目串格前先修「設定開關列被誤認條目串」的判法"
+    },
+    {
+      "id": "BL-092",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "4771ed1b",
+      "title": "155 規格核對 recordOnly 小差異彙總(行為正確,只差依據 / 理由寫法)",
+      "rootCause": "review-record-only-wording",
+      "evidence": [
+        "top 線:calendar.tsx 外框註解與 calendar.spec.md:195 把貼邊格子區判 unbounded 時引「六條怎麼一起用」第 2 題,但第 2 題把上下分隔線也算視覺邊界、貼邊最後一週畫了底線 → 字面反而判 bounded;行為與 user FRAME-FLUSH 原話「左右下都是邊距0」一致,依據應改引那句",
+        "top 線:account-menu.principles.stories.tsx:90 是虛線示範框(舞台),不改的理由應寫「舞台」,不是 layoutSpace.spec.md:234 的頁面卡片決定",
+        "dt 線:data-table.spec.md 命名表引 account-menu.tsx:66 是註解行,參數在 :67",
+        "fix 線:control-row / overflowsAfterCollapse 的命名說明沒在 JSDoc / 規格當處標【AI 推導】(只寫在 commit 說明)"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "下次動到這幾個檔時順手改;不單獨開工"
+    },
+    {
+      "id": "BL-093",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "4771ed1b",
+      "title": "拿掉 layout-body-edges 的全 DS 通用判定 (d)「沒有頁首的內容區自己寫了上內距」(已判定拿掉;行事曆專用閘 V12P 保留)",
+      "rootCause": "over-scoped-gate-for-rare-product-scenario",
+      "evidence": [
+        "user 2026-11-30 逐字:「‘新加的檢查「沒有頁首的內容區自己寫了上內距」’加這個檢查是合理的？這個情境是下游產品的客製化的結果，有需要特別檢查這種情況？」;同情境 user 2026-11-29 晚:「這個不用範例吧？這個東西很少見就是給產品自己決定就好」",
+        "(d) 是 155 top 線(BL-073)加的;全 DS 1162 / 1173 則掃描真正命中只有行事曆範例那一批,已由 scripts/calendar-month-invariant.mjs V12P 16 格守;2026-11-30 合回點 (d) 誤判 AppShell 左側平台 App Bar 的 <nav> 圖示欄 4 筆紅(155 以「跳過導覽地標」止血)",
+        "AGENTS.md「分診與預算」:小修不新寫閘"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.156:刪 scripts/layout-body-edges-invariant.mjs 的 discoverHandwritten / judgeHandwritten、--selftest (d) 判定表與 ψ 段、檔頭 (d) 說明;layoutSpace.spec.md 規則 2 與 calendar.spec.md「外殼」提到 (d) / ψ 的句子改成只指 V12P;保留 classifyBox 的 viewportTall(規則 4 原句,與 (d) 無關);拿掉後跑全 story 掃描 + --selftest"
     }
   ]
 }
