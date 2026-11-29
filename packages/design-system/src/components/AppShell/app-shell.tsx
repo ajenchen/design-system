@@ -97,7 +97,7 @@ export interface AppShellProps extends React.HTMLAttributes<HTMLDivElement> {
    * 不會跑出畫布 —— AI agent 浮層本來就以 AppShell 根節點定位(「版面規則」§9)。同 `DialogContent` / `SheetContent` 的 `portalContainer`
    * (2026-10-15 r1b 複驗 F10)。
    */
-  portalContainer?: HTMLElement | null
+  portalContainer?: HTMLElement | null; /** 並存的設定(2026-11-29,BL-080;`app-shell.spec.md`「API skeleton」`coexistence` 段)。`maskContainer` = 並存的宿主:有網址、與 AI agent 並存的 Dialog / FileViewer 的遮罩要蓋的範圍,`useAppShell().coexistence.maskContainer` 回的就是它。省略 = `portalContainer`(再沒傳 = document.body);`null` = document.body。宿主比 Menu 浮層容器大時傳:平台 App Bar 在 AppShell 左側 —— Menu 浮層要從 AppShell 左緣開始(「版面規則」§9),`portalContainer` 只能傳 App Bar 右邊那一塊,宿主是含 App Bar 的整頁。包在 `coexistence` 下:攤平的 `maskContainer` 會被讀成 Menu 浮層遮罩的容器。 */ coexistence?: { maskContainer?: HTMLElement | null }
 }
 
 export interface AppShellAsideProps {
@@ -606,7 +606,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       onAsideOpenChange,
       agent,
       children,
-      portalContainer,
+      portalContainer, coexistence: coexistenceOptions,
       className,
       style,
       ...props
@@ -661,7 +661,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       return () => window.removeEventListener('keydown', onKey)
     }, [asideOpen, setAsideOpen])
 
-    const { coexistence, agentHostRef, frameRef } = useAppShellCoexistence(portalContainer) // 並存 modal 的定位框、遮罩目的地(= Menu 浮層的視窗)與 AI agent 常駐殼(./app-shell-coexistence.tsx)
+    const { coexistence, agentHostRef, frameRef } = useAppShellCoexistence(portalContainer, coexistenceOptions?.maskContainer) // 並存 modal 的定位框、並存的宿主(沒指定 = Menu 浮層的視窗)與 AI agent 常駐殼(./app-shell-coexistence.tsx)
     const ctxValue = React.useMemo<AppShellContextValue>(() => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display, coexistence }),
       [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display, coexistence])
 

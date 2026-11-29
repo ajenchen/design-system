@@ -22,8 +22,10 @@ export interface AppShellCoexistence {
   /** 並存定位框(對話框本體的傳送目的地,在這裡置中):AppShell 看得到的範圍扣掉並排中的 AI agent 欄寬(AI agent 浮層 / 暫藏 / 關閉 = 全寬)。第一次 commit 前是 null。 */
   portalContainer: HTMLElement | null
   /**
-   * 並存遮罩的傳送目的地 = 宿主的視窗:AppShell 的 `portalContainer` prop(AppShell 放在帶 transform 的畫布裡時就是那個畫布),沒傳 = document.body。
+   * 並存的宿主(並存遮罩要蓋的範圍):AppShell 的 `coexistence.maskContainer` prop;沒傳 = AppShell 的 `portalContainer` prop
+   * (AppShell 放在帶 transform 的畫布裡時就是那個畫布),再沒傳 = document.body。
    * 遮罩因此蓋整個宿主 —— 含 AppShell 外的區塊(平台的 App Bar),只替常駐節點挖洞(dialog.spec.md「並存」開頭:「它對宿主其餘部分仍然是 modal」)。
+   * 平台 App Bar 在 AppShell 左側時 Menu 浮層容器(`portalContainer`)只能是 App Bar 右邊那一塊,宿主才要另外指定(2026-11-29,BL-080)。
    */
   maskContainer: HTMLElement | null
   /** 常駐節點:包住整個 `agent` 槽位的 display:contents 殼(AgentPanelDock 的面板、浮層遮罩、入口鈕);沒有 AI agent 時是空陣列。 */
@@ -32,14 +34,15 @@ export interface AppShellCoexistence {
 
 /**
  * AppShell 用:並存的值 + 兩個掛點(定位框、AI agent 常駐殼)的 ref。
- * @param viewport AppShell 的 `portalContainer` prop(Menu 浮層的目的地 = 宿主的視窗);沒傳 = document.body
+ * @param viewport AppShell 的 `portalContainer` prop(Menu 浮層的目的地);沒傳 = document.body
+ * @param host AppShell 的 `coexistence.maskContainer` prop(並存的宿主);沒傳(undefined)= `viewport`,`null` = document.body
  */
-export function useAppShellCoexistence(viewport: HTMLElement | null | undefined) {
+export function useAppShellCoexistence(viewport: HTMLElement | null | undefined, host?: HTMLElement | null) {
   const agentHostRef = React.useRef<HTMLDivElement | null>(null)
   // 定位框用 state 承接:consumer 拿到的 portalContainer 要在節點掛上那一刻跟著變(ref 不會觸發重畫)
   const [frame, setFrame] = React.useState<HTMLDivElement | null>(null)
   const persistentElements = React.useCallback((): Element[] => (agentHostRef.current ? [agentHostRef.current] : []), [])
-  const maskContainer = viewport ?? (typeof document === 'undefined' ? null : document.body)
+  const maskContainer = (host !== undefined ? host : viewport) ?? (typeof document === 'undefined' ? null : document.body)
   const coexistence = React.useMemo<AppShellCoexistence>(
     () => ({ portalContainer: frame, maskContainer, persistentElements }),
     [frame, maskContainer, persistentElements],
@@ -62,10 +65,11 @@ export const AppShellAgentHost = React.forwardRef<HTMLDivElement, { children: Re
  *   AI agent 並排時殼不會水平捲(放得下才並排,「版面規則」§3 / §8),所以它就在看得到的最右邊。
  * - 住在水平捲動容器外、`absolute` 釘在根節點:殼水平捲時框不跑(§8「浮層與遮罩釘在看得到的視窗範圍」同一條)。
  * - `transform`:讓傳送進來的 `fixed` 本體(Dialog 外框)以框為準 —— 對話框在框裡置中、寬高上限以框計(dialog.spec.md「Viewport Inset」)。
- *   並存遮罩**不在框裡**:它照 `maskContainer` 傳到宿主的視窗、蓋整個宿主(含 AppShell 外的 App Bar),只替常駐節點挖洞。
- * - 框本身 `pointer-events:none`(平常不擋 Main / Menu / Right),傳進來的直接子節點(對話框;沒傳 maskContainer 時還有遮罩)照常接指標。
+ *   並存遮罩分兩段(2026-11-29,BL-080):框裡那段跟本體同一個疊放脈絡、在本體之下蓋框;框以外的宿主由 `maskContainer`(並存的宿主)那一層的另一段蓋
+ *   (含 AppShell 外的 App Bar),兩段都只替常駐節點挖洞(`../../lib/overlay-coexistence.ts` `CoexistenceMask`)。
+ * - 框本身 `pointer-events:none`(平常不擋 Main / Menu / Right),傳進來的直接子節點(對話框與框裡那段遮罩)照常接指標。
  * - `z-40`:框自成疊放脈絡,裡面的本體在並存遮罩與 AI agent 遮罩(都是 `z-30`)之上、AI agent 浮層 `z-[45]` 之下 —— 與傳送到 body 時的先後相同
- *   (閘 scripts/dialog-coexistence-invariant.mjs AS 段量層級)。
+ *   (閘 scripts/dialog-coexistence-invariant.mjs AS 段量層級;Menu 浮層容器帶 transform、框困在它的疊放脈絡裡時,本體仍在遮罩之上 —— AS4 / AS5 取像素)。
  */
 export const AppShellCoexistenceFrame = React.forwardRef<HTMLDivElement, object>(function AppShellCoexistenceFrame(_props, ref) {
   const agent = React.useContext(AppShellPanelsContext)?.agent
