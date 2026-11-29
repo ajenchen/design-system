@@ -206,14 +206,16 @@ function ContainerEdgeThroughTabsScene() {
             <TabsContent value="statuses" className="mt-0">
               {/* 分頁元件根(產品自己的分頁元件):塊 ↔ 塊 = loose(規則 3「標題塊」塊外面) */}
               <div className="flex flex-col gap-[var(--layout-space-loose)]" data-edge-depth-probe="">
-                <section className="flex flex-col gap-2" aria-labelledby="edge-active">
-                  <h3 id="edge-active" className="text-body font-medium">進行中的狀態</h3>
+                {/* 產品的區段包層(workspace 原本是 <section>;這支檔是 Tokens 文件頁,教學頁閘 R2 不准手寫 <section>,
+                    改純 div —— 對容器自判來說一樣是一層沒有標記的包層。不加 role="group":量具把 group 當成一整個東西、不往裡找表格的框) */}
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-body font-medium">進行中的狀態</h3>
                   <DataTable columns={typeColumns} data={statuses} maxHeight="none" aria-label="進行中的狀態" />
-                </section>
-                <section className="flex flex-col gap-2" aria-labelledby="edge-done">
-                  <h3 id="edge-done" className="text-body font-medium">已結束的狀態</h3>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-body font-medium">已結束的狀態</h3>
                   <DataTable columns={typeColumns} data={doneStatuses} maxHeight="none" aria-label="已結束的狀態" />
-                </section>
+                </div>
               </div>
             </TabsContent>
             <TabsContent value="fields" className="mt-0">

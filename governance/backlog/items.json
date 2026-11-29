@@ -2011,6 +2011,22 @@
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.156 與 BL-094 同一批:先 WebFetch ≥3 家一手原文查分段控制 / 檢視切換的停用項能否聚焦、怎麼給原因(各家分歧 → 列 product-ui-ux-decision 給 user);定案後 SegmentedControl 項目加停用帶原因(名稱過命名三重 test),Calendar views 消費同一能力;閘量滑過 / 聚焦出原因、讀屏念得到、對照組;定了通知 workspace 參數名"
+    },
+    {
+      "id": "BL-097",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "8babb9a7",
+      "title": "發版同意的產品指紋把 test-only 量測範例也算成「預覽看得見」:改只給閘量的範例就讓 user 的發版同意失效、要再說一次",
+      "rootCause": "release-fingerprint-counts-test-only-stories",
+      "evidence": [
+        "scripts/release-orchestrator.mjs:84 PRODUCT_VISIBLE = packages/*/src 底下全部 tsx / ts / js / css / mdx,不分 story 有沒有標 test-only(story-rules.md:test-only = 只服務自動量測、不做成給讀者看的範例)",
+        "2026-11-30 PR #182:為了過教學頁閘把 test-only「容器自判:分頁裡的表格」的 <section> 改 <div role=\"group\">,user 的「發版」同意因指紋變了失效;user 逐字:「但是那個東西按照工作流程你本來就不會給我看吧？因為那個判斷不是要給我看的？」",
+        "meta-patterns M37:拿「檔案位置」代替「user 看得到的內容有沒有變」= 代理"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.156:指紋改量「讀者看得到的東西」—— story 檔以 export 為單位,標 test-only 的 story(與只被它們用到的場景函式)不進指紋;實作照既有 story 清單(ds-story-manifest / index.json 的 tags)機械判定,不手列;閘加判定表:只改 test-only story → 指紋不變、改一般 story / 元件 → 指紋變(對照組);同步 AGENTS.md「Git / release canonical」1.5 那句的出處"
     }
   ]
 }

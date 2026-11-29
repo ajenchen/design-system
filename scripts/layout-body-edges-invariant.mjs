@@ -239,7 +239,7 @@ const COEXIST_STORY = 'design-system-components-appshell-展示--coexisting-dial
 const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
 /** --selftest κ:Calendar 根節點的邊緣標記(calendar.spec.md「外殼」)。用「產品上線週」:外層 div 裡最後一個元素就是月曆根節點 */
 const CALENDAR_FRAME_STORY = 'design-system-components-calendar-展示--launch-week'
-/** --selftest υ:容器自判的穿層上限(BL-037):對話框主體 → TabsContent → 分頁根 → section → DataTable */
+/** --selftest υ:容器自判的穿層上限(BL-037):對話框主體 → TabsContent → 分頁根 → 區段包層(div)→ DataTable */
 const EDGE_DEPTH_STORY = 'design-system-tokens-layoutspace--container-edge-through-tabs-probe'
 /** --selftest φ:帶分頁列的表格是主體最後一塊、後面接 footer(BL-081):對話框(fill)與浮層(hug)各一則 */
 const CONTROL_ROW_STORIES = [
@@ -1962,11 +1962,11 @@ async function selftestBrowser(browser, server, ex) {
       else out(`  ✓ ψ @${density}:團隊行事曆外層宣告 fill、頂 ${Math.round(now.top.topIn * 10) / 10} = tight、(d) 0 筆紅;改回手寫 p-loose → (d) 紅;只手寫頂 tight → (d) 紅`)
     }
     // υ(2026-11-29,BL-037;workspace 0.1.0-beta.154 回報 C4a):容器自判的穿層上限。test-only「容器自判:分頁裡的表格(穿三層包層)」
-    // = 對話框主體 → TabsContent → 分頁元件根 → section → DataTable(有框、最後一塊)→ 底 = loose、綠;多包一層(四層)仍綠;
+    // = 對話框主體 → TabsContent → 分頁元件根 → 區段包層(div;workspace 原為 <section>)→ DataTable(有框、最後一塊)→ 底 = loose、綠;多包一層(四層)仍綠;
     // 包到五層(超過 gen-layout-space-edge-selectors.mjs 的 WRAPPER_DEPTH)→ 容器判不到、底 48、紅「應 loose」;
     // 拿掉修正:把底 bounded 那條規則換回修前的兩層版本(同一支產生器 edgeRule(…, 2))→ 原樣本底 48、紅。
     const wrapTable = (extra) => (p) => p.evaluate((extra) => {
-      const table = document.querySelector('[data-edge-depth-probe] > section:last-child > [data-data-table-outer]')
+      const table = document.querySelector('[data-edge-depth-probe] > div:last-child > [data-data-table-outer]')
       if (!table) return
       let node = table
       for (let i = 0; i < extra; i += 1) {
