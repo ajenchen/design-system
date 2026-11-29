@@ -50,6 +50,7 @@ import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclos
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { cellDrawsNavigateShell, cellHasOpenTarget, isNavigateValuedType } from './lib/navigate-valued'
@@ -84,15 +85,8 @@ import { Button } from '@/design-system/components/Button/button'
 // 要小數(列高三區比對)用 computed `height`(版面值、保留小數),只要整數用 `offsetWidth` / `offsetHeight`。
 // 同一個理由早寫在 data-table.spec.md 六之二「整數量測刻意用 offsetWidth/clientWidth,不可改用 getBoundingClientRect()」。
 // 閘:scripts/data-table-header-scroll-sync.mjs T1–T3(scale 0.8 / 1.25 祖先下量,與不縮放時相等)。
-/** 版面盒(border-box)高,CSS px、保留小數,不受祖先 transform 影響。 */
-function layoutBoxHeight(el: Element): number {
-  const cs = getComputedStyle(el)
-  const h = parseFloat(cs.height)
-  if (!Number.isFinite(h)) return el instanceof HTMLElement ? el.offsetHeight : 0
-  if (cs.boxSizing === 'border-box') return h
-  const px = (v: string) => parseFloat(v) || 0
-  return h + px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth)
-}
+/** 版面盒(border-box)高,CSS px、保留小數,不受祖先 transform 影響。量法唯一住處 = lib/layout-box.ts(2026-11-29 BL-040 由本檔、Calendar、工具列收合三份收成一份) */
+const layoutBoxHeight = (el: Element): number => layoutBorderBox(el).height
 
 // ── 填滿高度(height="100%" / "fill")的格子量法 ────────────────────────────────
 // outer 用 `maxHeight:100%` 而不是 `height:100%`(資料少要 hug),所以它自己的高度被 body 反向決定,不能量它;
@@ -5320,7 +5314,8 @@ function DataTableInner<TData>(
       data-data-table-outer  // anchor for RowDragHandle Portal getBoundingClientRect (M25 invariant: outer 一定存在)
       // 邊緣標記(2026-11-17 A102):表格外框完整 = bounded region 的邊緣(layoutSpace.spec.md「region 子分類」bounded、規則 4 第 2 列)。
       // 放進會自己給上下內距的容器(DialogBody / SheetBody / SurfaceBody 等 data-layout-body)且是最後一個東西時,容器底自動 = loose
-      // (tokens/layoutSpace/layoutSpace.css);後面接分頁列時最後一個是分頁列(element),容器照 element 給。
+      // (tokens/layoutSpace/layoutSpace.css);後面接分頁列時最後一個是分頁列 —— 分頁列自己標 data-layout-region="control-row"
+      // (下方 paginationBar;2026-11-29 BL-081 user 定甲:容器後面接 footer 時分頁列下方 = tight,沒有 footer 照一般元素)。
       data-layout-region="bounded"
       // 填滿高度(`isFillHeight`,height = 100% / 100vh / fill)的直接標記,給量具認「這張表的高度跟著格子走」用。
       // 2026-11-06:捲軸可見閘的 E(格子縮 1–3px 後不得裁切)原本用「捲動盒有 inline maxHeight」代認填滿高度 ——
@@ -6168,7 +6163,9 @@ function DataTableInner<TData>(
     // justify-between,justify-end 對其為 no-op;純頁碼形態靠右 = 拍板 #6(shadcn justify-end /
     // Ant Table bottomEnd / MUI / Carbon 4 家)。isFillHeight 的 body 上限把它當 composedContent 裡的
     // 一個剛性兄弟扣掉(`measureFillHeightSlot`,2026-09-29;原 C12 的專用 ref 已不需要)。
-    <div className="flex justify-end">
+    // 邊緣標記 control-row(2026-11-29 BL-081):分頁列是這張表自己的控件列 —— 放在會給上下內距的容器最後、容器後面接 footer 時,
+    // 容器底 = tight(與上方工具列對稱;user 定甲,data-table.spec.md「分頁列(bar)規則」);沒有 footer 照一般元素(layoutSpace.css)。
+    <div className="flex justify-end" data-layout-region="control-row">
       <Pagination
         total={totalRowCount}
         page={currentPage}

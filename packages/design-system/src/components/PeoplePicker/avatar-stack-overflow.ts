@@ -32,6 +32,7 @@
  */
 
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
+import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -108,16 +109,15 @@ export interface StackChromeCache { chromePx: number | null }
  * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。
  */
 export function measureStackAvailablePx(slot: HTMLElement, cache: StackChromeCache): number {
-  const slotContentW = () => {
-    const cs = getComputedStyle(slot)
-    return slot.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
-  }
+  // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
+  // 修前只扣左右內距、沒扣框線;這一格(Tag 區 / 頭像堆疊那一格)沒有框線,兩者相同
+  const slotContentW = () => layoutContentInlineSize(slot)
   const wrapper = slot.closest<HTMLElement>('[data-field-mode]')
   const containingBlock = wrapper?.parentElement ?? null
   if (!wrapper || !containingBlock) return Math.max(0, slotContentW())
   // 先用一次便宜的讀取確認版面好了沒;外框開銷快取後,之後每次只讀這一個整數(DataTable 一次欄寬變動會喚醒視窗內每一格,2026-09 CPU 剖析)
   const rawAvail = containingBlock.clientWidth
   if (rawAvail <= 0) { cache.chromePx = null; return 0 }
-  if (cache.chromePx === null) cache.chromePx = wrapper.getBoundingClientRect().width - slotContentW()
+  if (cache.chromePx === null) cache.chromePx = layoutBorderBox(wrapper).width - slotContentW()
   return rawAvail - cache.chromePx
 }

@@ -12,7 +12,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup, ButtonDivider } from '@/design-system/components/Button/button-group'
 import { Alert } from '@/design-system/components/Alert/alert'
 import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem,
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
 import {
@@ -692,9 +692,12 @@ export const DismissVsDanger: Story = {
    誰先收(priority,數字越大越晚收)由產品決定;這裡的值是示範【AI 推導】:插入群的低頻項 0 → 格式群的低頻項 1 → 各群次要項 2–4
    → 全螢幕 5 → 群組代表 6(第七節的順序:先收各群低頻項、再收到只剩群組代表、單一按鈕的群組在極窄時整個隱藏)。
    閘 scripts/action-bar-toolbar-invariant.mjs「收合」段改第一個 [data-collapse-frame] 的寬逐格量:
-   全部放得下 → 不收、沒有觸發鈕;放不下 → 依 priority 收、收了東西的那一組才出觸發鈕、再放回一顆就放不下。 */
+   全部放得下 → 不收、沒有觸發鈕;放不下 → 依 priority 收、收了東西的那一組才出觸發鈕、再放回一顆就放不下。
+   2026-11-29(BL-040):有觸發鈕的群組留一顆代表(priority 最高的,第七節第 2 條)—— 極窄時不會剩觸發鈕夾在兩條線之間;
+   段落群的觸發鈕常駐(registerTrigger(group, { pinned: true }):標題 / 程式碼區塊這些低頻樣式本來就收在選單裡,放不下時同一群再收進同一個選單)【AI 推導:示範】;
+   能收的都收了仍放不下 → 工具列帶 data-collapse-overflowing(hook 的 overflowsAfterCollapse,窄寬怎麼辦由產品決定)。 */
 interface RichTextAction { id: string; label: string; icon: LucideIcon; priority: number }
-interface RichTextGroup { group: string; actions: RichTextAction[]; trigger?: { label: string; icon: LucideIcon } }
+interface RichTextGroup { group: string; actions: RichTextAction[]; trigger?: { label: string; icon: LucideIcon; pinned?: boolean; permanent?: string[] } }
 const RICH_TEXT_GROUPS: RichTextGroup[] = [
   {
     group: 'format', trigger: { label: '更多格式', icon: ChevronDown },
@@ -717,7 +720,7 @@ const RICH_TEXT_GROUPS: RichTextGroup[] = [
     ],
   },
   {
-    group: 'paragraph', trigger: { label: '更多段落樣式', icon: ChevronDown },
+    group: 'paragraph', trigger: { label: '更多段落樣式', icon: ChevronDown, pinned: true, permanent: ['標題 1', '標題 2', '程式碼區塊'] },
     actions: [
       { id: 'bullets', label: '項目符號清單', icon: List, priority: 6 },
       { id: 'numbers', label: '編號清單', icon: ListOrdered, priority: 3 },
@@ -732,10 +735,10 @@ const RICH_TEXT_OFFSET = RICH_TEXT_GROUPS.map((_, gi) => RICH_TEXT_GROUPS.slice(
 // @overlay-open-skip: 收合量測是 test-only 的寬度量測 story,量的是工具列本身(哪些鈕收起、哪一組出觸發鈕);觸發鈕的選單預設打開會 portal 蓋住被量的工具列,
 // 而且收起時才有內容、寬度足時觸發鈕根本不出現。選單打開的樣子由 dropdown-menu.stories.tsx 負責。
 function CollapsingRichTextToolbar() {
-  const { containerRef, registerItem, registerTrigger, registerDivider, overflowIndicesOf } = useOverflowCollapse<HTMLDivElement>()
+  const { containerRef, registerItem, registerTrigger, registerDivider, overflowIndicesOf, overflowsAfterCollapse } = useOverflowCollapse<HTMLDivElement>()
   return (
     <ChromeHeader>
-      <ButtonGroup ref={containerRef} className="flex-1 min-w-0" data-collapse-toolbar="">
+      <ButtonGroup ref={containerRef} className="flex-1 min-w-0" data-collapse-toolbar="" data-collapse-overflowing={overflowsAfterCollapse ? '' : undefined}>
         {RICH_TEXT_GROUPS.map((g, gi) => (
           <Fragment key={g.group}>
             {/* 群組之間的線:前一組有觸發鈕 → 第五節理由 1(群組溢出右側必加);沒出觸發鈕時兩側都是無框圖示鈕 → 理由 2。
@@ -749,11 +752,13 @@ function CollapsingRichTextToolbar() {
             {g.trigger && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button ref={registerTrigger(g.group)} variant="text" size="sm" iconOnly startIcon={g.trigger.icon} aria-label={g.trigger.label}
-                    data-collapse-trigger={g.group} />
+                  <Button ref={registerTrigger(g.group, { pinned: g.trigger.pinned })} variant="text" size="sm" iconOnly startIcon={g.trigger.icon} aria-label={g.trigger.label}
+                    data-collapse-trigger={g.group} data-collapse-pinned={g.trigger.pinned ? '' : undefined} />
                 </DropdownMenuTrigger>
-                {/* 工具列靠左 → align="start"(同上方「群組溢出」範例) */}
+                {/* 工具列靠左 → align="start"(同上方「群組溢出」範例)。常駐觸發鈕:常駐項目在前,收起的項目接在後面 */}
                 <DropdownMenuContent align="start">
+                  {g.trigger.permanent?.map((label) => <DropdownMenuItem key={label}>{label}</DropdownMenuItem>)}
+                  {g.trigger.permanent && overflowIndicesOf(g.group).length > 0 && <DropdownMenuSeparator />}
                   {overflowIndicesOf(g.group).map((i) => <DropdownMenuItem key={RICH_TEXT_ACTIONS[i].id}>{RICH_TEXT_ACTIONS[i].label}</DropdownMenuItem>)}
                 </DropdownMenuContent>
               </DropdownMenu>

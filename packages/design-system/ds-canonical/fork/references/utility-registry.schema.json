@@ -321,9 +321,14 @@
                 "heading_utilities",
                 "heading_row_button_component",
                 "heading_row_button_variants",
+                "heading_row_button_forced_text_flags",
+                "heading_row_button_default_text_flags",
+                "heading_row_components",
                 "heading_row_text_elements",
                 "heading_row_wrappers",
+                "heading_row_group_wrappers",
                 "bordered_components",
+                "bordered_component_frame_props",
                 "bordered_utilities",
                 "bordered_roles",
                 "bordered_region_values",
@@ -338,9 +343,28 @@
                 "heading_utilities": { "$ref": "#/$defs/tokenArray" },
                 "heading_row_button_component": { "$ref": "#/$defs/nonEmptyString" },
                 "heading_row_button_variants": { "$ref": "#/$defs/tokenArray" },
+                "heading_row_button_forced_text_flags": { "$ref": "#/$defs/tokenArray" },
+                "heading_row_button_default_text_flags": { "$ref": "#/$defs/tokenArray" },
+                "heading_row_components": { "$ref": "#/$defs/tokenArray" },
                 "heading_row_text_elements": { "$ref": "#/$defs/tokenArray" },
                 "heading_row_wrappers": { "$ref": "#/$defs/tokenArray" },
+                "heading_row_group_wrappers": { "$ref": "#/$defs/tokenArray" },
                 "bordered_components": { "$ref": "#/$defs/tokenArray" },
+                "bordered_component_frame_props": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["component", "prop", "frame_when", "source"],
+                    "properties": {
+                      "component": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+                      "prop": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+                      "frame_when": { "type": "boolean" },
+                      "source": { "$ref": "#/$defs/nonEmptyString" }
+                    }
+                  }
+                },
                 "bordered_utilities": { "$ref": "#/$defs/tokenArray" },
                 "bordered_roles": { "$ref": "#/$defs/tokenArray" },
                 "bordered_region_values": { "$ref": "#/$defs/tokenArray" },

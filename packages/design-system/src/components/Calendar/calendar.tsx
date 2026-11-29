@@ -80,6 +80,7 @@ import {
 import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS } from '@/design-system/components/DatePicker/range-format'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { pressLandedInDom } from '@/design-system/lib/pointer-press'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
 
 /**
@@ -621,25 +622,6 @@ function nearestShownDay(date: Date, step: 1 | -1, isShown: (day: Date) => boole
   let day = date
   for (let i = 0; i < 7 && !isShown(day); i++) day = addDays(day, step)
   return day
-}
-
-/**
- * 元素在版面上的外框寬與高(border-box,含小數),不受祖先 transform 影響(calendar.spec.md「窄寬度」:斷點看欄寬;「每格筆數」:k 看格高)。
- * 不用 getBoundingClientRect():它量的是畫面上的視覺尺寸 —— 掛載當下祖先正在縮放(Dialog 開場 zoom-in-95,dialog.tsx:352;
- * Popover 同,popover.tsx:292)就量到縮小後的寬(欄寬 62 在 scale(0.95) 下量到 58.9 → 誤判成窄;格高同理會少算列數),縮放結束版面尺寸沒變、
- * ResizeObserver 不會再叫,旗標就一直錯。offsetWidth / offsetHeight 也是版面尺寸,但取整數,門檻附近會差半個 px。
- * getComputedStyle 的 width / height 是版面上的使用值(DS styles/base.css 全域 border-box → 就是外框);
- * 萬一 consumer 把 box-sizing 蓋成 content-box,把內距與框線加回去,量到的仍是外框。
- */
-function layoutBorderBoxSize(el: HTMLElement): { width: number; height: number } {
-  const style = getComputedStyle(el)
-  const width = parseFloat(style.width)
-  const height = parseFloat(style.height)
-  if (style.boxSizing === 'border-box') return { width, height }
-  return {
-    width: width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth),
-    height: height + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth),
-  }
 }
 
 // ── 指標底下是哪一格(滑鼠點長條時的「進格那一天」)───────────────────────────────────────────
@@ -1220,7 +1202,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 欄是 minmax(0, 1fr)、列是 minmax(格最小高, 1fr):容器有高時兩者都只跟著容器走,不被內容撐 → 旗標與 k 不會來回跳。
   // 欄的組成(隱藏週末、週數欄)或週數(4–6 週)變了,格陣本身不一定變大小、觀察者不會叫,所以隨 gridTemplateColumns / weekCount 重掛並當場量一次。
   // useLayoutEffect:第一次量在畫面出來之前,窄容器不會先閃一下寬版的字、矮格子不會先畫出放不下的列。
-  // 量版面尺寸、不量畫面尺寸,理由見 layoutBorderBoxSize(祖先縮放時 getBoundingClientRect 會少算)。
+  // 量版面尺寸、不量畫面尺寸(calendar.spec.md「窄寬度」:斷點看欄寬;「每格筆數」:k 看格高):Dialog / Popover 開場縮放時
+  // getBoundingClientRect 會少算(欄寬 62 在 scale(0.95) 下量到 58.9 → 誤判成窄),縮放結束觀察者不再叫 —— 量法唯一住處 lib/layout-box.ts。
   // k 與上一次相同時 setState 不重畫(React 對同值 bail out)—— 容器高度在兩個整數 k 之間變動時元件不重畫。
   const weeksGridRef = React.useRef<HTMLDivElement | null>(null)
   const [columnWidth, setColumnWidth] = React.useState<number | null>(null)
@@ -1232,7 +1215,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     const measure = () => {
       const cell = grid.querySelector<HTMLElement>('[role="gridcell"]')
       if (!cell) return
-      const size = layoutBorderBoxSize(cell)
+      const size = layoutBorderBox(cell)
       setColumnWidth(size.width)
       // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源
       setMaxRows(calendarRowsThatFit(size.height))
@@ -1721,7 +1704,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       {/* 格子區 = 月格陣(role="grid")= 星期列(第一個 row,不捲)+ 週列(在 ScrollArea 裡捲)。
           外框只圍這一塊(calendar.spec.md「外殼」;同 DataTable dataTableVariants:bg-surface rounded-md overflow-hidden + 預設 border border-divider);
           框跟著貼邊走:不貼邊一定有框、貼邊(flush)框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md:225「元件根部宣告自己的邊緣」——
-          有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css「最多穿過兩層沒有標記的包層」):放進 DialogBody / SheetBody 這類
+          有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css 容器自判穿過沒有標記的包層,層數上限住產生器 scripts/gen-layout-space-edge-selectors.mjs):放進 DialogBody / SheetBody 這類
           會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 標 unbounded(沒有框的 region、格子自帶內距:容器底自動 = 0,
           = 貼邊「左右下都是邊距0」;layoutSpace.spec.md「六條怎麼一起用」第 2 題 region 沒有視覺邊界 → unbounded【AI 推導 2026-11-29】)。
           星期列 2026-11-25 前在格陣外、沒有任何角色(稽核 D14);依 calendar.spec.md「A11y 預設」它是格陣的第一個 row、每格 columnheader。
@@ -2227,7 +2210,7 @@ function TimeGridView({
       const cell = body.querySelector<HTMLElement>('[role="gridcell"]')
       if (!cell) return
       const style = getComputedStyle(cell)
-      const outer = layoutBorderBoxSize(cell).width
+      const outer = layoutBorderBox(cell).width
       setColumn({ inner: outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth), outer })
       // canvas 量字用同一個字型;不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組
       setFont(`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)

@@ -801,10 +801,151 @@ python3 - "$SCRIPT_DIR/../../../src/tokens/utility-registry.json" "$TITLE_OFF_CO
 import json, sys
 registry = json.load(open(sys.argv[1], encoding="utf-8"))
 registry["spacing"]["canonical_micro_geometry"]["title_block"]["bordered_components"] = ["LaneRemoved"]
+registry["spacing"]["canonical_micro_geometry"]["title_block"]["bordered_component_frame_props"] = [
+    {"component": "LaneRemoved", "prop": "flush", "frame_when": False, "source": "test"}
+]
 json.dump(registry, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
 GOVERNANCE_CORPUS_ROOT="$TITLE_OFF_CORPUS" run_hook "Write" "$APP_TSX" "content" "$TITLE_BLOCK_GAP"
 expect_block "T9. 拿掉 title_block 的 DataTable → 同一份 T1 樣本 BLOCK"
+
+# ── BL-036(2026-11-29,workspace 0.1.0-beta.154 回報 C2):標題列白名單漏網 ——
+# DS 自己的 ⓘ 元件 InfoTooltip、沒寫 variant 的 iconOnly 鈕(Button 解析成 text)、標題列裡一層不帶框的分組、
+# 不貼邊的 Calendar(格子區有框)。改前分類器:WS1 / WS2 / T10–T13 全紅(WS2 第 2、3 行都擋)。
+# WS1 = workspace 回報的最小重現逐字(`…` 照原文);WS2 = 同一段照一般排版換行。
+WS_C2_VERBATIM='<section className="flex flex-col gap-2"><div className="flex items-center gap-1"><h4>Done</h4><InfoTooltip info="…" /><span className="flex-1" /><Button variant="text" size="xs" iconOnly startIcon={Plus} aria-label="Add" /></div><DataTable … /></section>'
+run_hook "Write" "$APP_TSX" "content" "$WS_C2_VERBATIM"
+expect_silent "WS1. workspace C2 最小重現(逐字,同一行)→ silent"
+WS_C2_MULTI='const StatusesTab = () => (
+  <section className="flex flex-col gap-2">
+    <div className="flex items-center gap-1">
+      <h4>Done</h4>
+      <InfoTooltip info="完成的狀態不會出現在看板上" />
+      <span className="flex-1" />
+      <Button variant="text" size="xs" iconOnly startIcon={Plus} aria-label="Add" />
+    </div>
+    <DataTable columns={statusColumns} data={doneStatuses} />
+  </section>
+);'
+run_hook "Write" "$APP_TSX" "content" "$WS_C2_MULTI"
+expect_silent "WS2. workspace C2(換行排版;標題列自己的 gap-1 = 標題 ↔ ⓘ 列內微距)→ silent"
+# T10. 標題 + InfoTooltip,標題列 mb-2 → 表 → 放行
+T10_INFO='const Fields = () => (
+  <>
+    <div className="flex items-center gap-1 mb-2">
+      <h3 className="text-h6 font-medium">Custom fields</h3>
+      <InfoTooltip info="自訂欄位會出現在每一張任務卡片上" />
+    </div>
+    <DataTable columns={fieldColumns} data={fields} />
+  </>
+);'
+run_hook "Write" "$APP_TSX" "content" "$T10_INFO"
+expect_silent "T10. 標題列有 InfoTooltip,mb-2 → DataTable → silent"
+# T11. 沒寫 variant 的 iconOnly 鈕(Button 解析成 text = 無框)→ 放行
+T11_ICON_ONLY='const Statuses = () => (
+  <section className="flex flex-col gap-2">
+    <div className="flex items-center justify-between">
+      <h4 className="text-h6 font-medium">Statuses</h4>
+      <Button iconOnly size="xs" startIcon={Plus} aria-label="新增狀態" />
+    </div>
+    <DataTable columns={statusColumns} data={statuses} />
+  </section>
+);'
+run_hook "Write" "$APP_TSX" "content" "$T11_ICON_ONLY"
+expect_silent "T11. 標題列無 variant 的 iconOnly 鈕 → silent"
+# T12. 標題列裡一層不帶框的分組:左群 [標題, ⓘ]、右群無框鈕 → 放行
+T12_GROUP='const Statuses = () => (
+  <section className="flex flex-col gap-2">
+    <div className="flex items-center justify-between">
+      <div className="inline-flex items-center gap-1">
+        <h4 className="text-h6 font-medium">Statuses</h4>
+        <InfoTooltip info="狀態會出現在任務卡片上" />
+      </div>
+      <Button variant="text" size="xs" iconOnly startIcon={Plus} aria-label="新增狀態" />
+    </div>
+    <DataTable columns={statusColumns} data={statuses} />
+  </section>
+);'
+run_hook "Write" "$APP_TSX" "content" "$T12_GROUP"
+expect_silent "T12. 標題列左群包層 [標題, ⓘ] + 右側無框鈕 → silent"
+# T13. 標題 → 不貼邊的 Calendar(格子區有框,calendar.tsx flush 預設 false)→ 放行
+T13_CALENDAR='const Schedule = () => (
+  <section className="flex flex-col gap-2">
+    <h3 className="text-h6 font-medium">Team schedule</h3>
+    <Calendar events={teamEvents} />
+  </section>
+);'
+run_hook "Write" "$APP_TSX" "content" "$T13_CALENDAR"
+expect_silent "T13. 標題 → Calendar(不貼邊)gap-2 → silent"
+# 對照組:同結構換成有框鈕 / 拿掉外框 / 判不出 → 照擋
+run_hook "Write" "$APP_TSX" "content" "${WS_C2_MULTI/variant=\"text\" /variant=\"tertiary\" }"
+expect_block "TX20. WS2 同結構換成 variant=tertiary(有框鈕)→ BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${T11_ICON_ONLY/iconOnly size=\"xs\" startIcon=\{Plus\} aria-label=\"新增狀態\" \/>/size=\"xs\">新增狀態<\/Button>}"
+expect_block "TX21. 沒寫 variant 也沒有 iconOnly(Button 預設 tertiary = 有框)→ BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${T11_ICON_ONLY/<Button iconOnly/<Button variant={actionVariant} iconOnly}"
+expect_block "TX22. variant 寫成運算式(判不出有沒有框)→ BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${T12_GROUP/<h4 className=\"text-h6 font-medium\">Statuses<\/h4>/<div><h4 className=\"text-h6 font-medium\">Statuses<\/h4><\/div>}"
+expect_block "TX23. 分組再包一層(兩層包層,只攤一層)→ BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${T12_GROUP/<InfoTooltip info=\"狀態會出現在任務卡片上\" \/>/<Input size=\"sm\" placeholder=\"搜尋\" \/>}"
+expect_block "TX24. 分組裡放輸入框(不是標題列准放物)→ BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${T13_CALENDAR/<Calendar /<Calendar flush }"
+expect_block "TX25. Calendar flush(貼邊,不畫框)→ BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${T13_CALENDAR/<Calendar /<Calendar flush={isEmbedded} }"
+expect_block "TX26. Calendar flush 寫成運算式(判不出有框)→ BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${TITLE_BLOCK_GAP/<DataTable /<DataTable bordered={false} }"
+expect_block "TX27. DataTable bordered={false}(拿掉外框,同族)→ BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Statuses = () => (
+  <div className="flex items-center gap-2">
+    <h4 className="text-h6 font-medium">Statuses</h4>
+    <Input size="sm" placeholder="搜尋狀態" />
+  </div>
+);'
+expect_block "TX28. 標題列的列內微距只認標題列:標題 + 輸入框的 flex gap-2 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${T10_INFO/<DataTable columns=\{fieldColumns\} data=\{fields\} \/>/<p>還沒有自訂欄位<\/p>}"
+expect_block "TX29. 標題列 gap-1 mb-2,下一塊不是有框內容(mb-2 不成立)→ BLOCK"
+# 拿掉放行 → 同一份樣本紅(證明 WS1 / T11 / T12 / T13 的綠各來自哪一格)
+title_lane_off() {
+  local dir="$TMP_DIR/title-lane-off-$1"
+  mkdir -p "$dir/references"
+  python3 - "$SCRIPT_DIR/../../../src/tokens/utility-registry.json" "$dir/references/utility-registry.json" "$1" <<'PY'
+import json, sys
+registry = json.load(open(sys.argv[1], encoding="utf-8"))
+block = registry["spacing"]["canonical_micro_geometry"]["title_block"]
+lane = sys.argv[3]
+if lane == "components":
+    block["heading_row_components"] = ["LaneRemoved"]
+elif lane == "default-flags":
+    block["heading_row_button_default_text_flags"] = ["laneRemoved"]
+elif lane == "group-wrappers":
+    block["heading_row_group_wrappers"] = ["LaneRemoved"]
+elif lane == "calendar":
+    block["bordered_components"] = [c for c in block["bordered_components"] if c != "Calendar"]
+    block["bordered_component_frame_props"] = [e for e in block["bordered_component_frame_props"] if e["component"] != "Calendar"]
+json.dump(registry, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+  printf '%s' "$dir"
+}
+GOVERNANCE_CORPUS_ROOT="$(title_lane_off components)" run_hook "Write" "$APP_TSX" "content" "$WS_C2_VERBATIM"
+expect_block "T14. 拿掉 heading_row_components 的 InfoTooltip → 同一份 WS1 樣本 BLOCK"
+GOVERNANCE_CORPUS_ROOT="$(title_lane_off default-flags)" run_hook "Write" "$APP_TSX" "content" "$T11_ICON_ONLY"
+expect_block "T15. 拿掉 iconOnly 的預設 text → 同一份 T11 樣本 BLOCK"
+GOVERNANCE_CORPUS_ROOT="$(title_lane_off group-wrappers)" run_hook "Write" "$APP_TSX" "content" "$T12_GROUP"
+expect_block "T16. 拿掉一層分組包層 → 同一份 T12 樣本 BLOCK"
+GOVERNANCE_CORPUS_ROOT="$(title_lane_off calendar)" run_hook "Write" "$APP_TSX" "content" "$T13_CALENDAR"
+expect_block "T17. 拿掉 Calendar → 同一份 T13 樣本 BLOCK"
+# T18. 分類器抄的是元件自己的解析規則 / 預設:元件原始碼改了(這幾句不在了)就紅,提醒同步 utility-registry title_block
+DS_SRC="$SCRIPT_DIR/../../../src/components"
+if grep -qF "dismiss ? 'text' :" "$DS_SRC/Button/button.tsx" \
+  && grep -qF "variantProp ?? (iconOnly ? 'text' : 'tertiary')" "$DS_SRC/Button/button.tsx" \
+  && grep -qE '^\s+flush = false,' "$DS_SRC/Calendar/calendar.tsx" \
+  && grep -qF 'const framed = !flush' "$DS_SRC/Calendar/calendar.tsx" \
+  && grep -qF 'defaultVariants: { bordered: true }' "$DS_SRC/DataTable/data-table.tsx"; then
+  echo "  PASS  T18. Button / Calendar / DataTable 的解析規則與預設仍與 title_block 一致"; PASS=$((PASS+1))
+else
+  echo "  FAIL  T18. Button / Calendar / DataTable 的解析規則或預設改了 —— 同步 utility-registry title_block(heading_row_button_* / bordered_component_frame_props)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - T18"
+fi
 
 # ── H32(2026-11-27,workspace 回報;以 beta.150 實測):規格寫的固定間距檢查卻擋 ──
 # R1. 規則 5 非緊密(不同組值並列)gap-4 —— 證據同 gap-2 那一格(橫排 + fieldset / role=group + 兩個以上欄位)→ 放行

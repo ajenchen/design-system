@@ -39,6 +39,7 @@ import {
 } from './people-picker-helpers'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useIsTouchDevice } from '@/design-system/hooks/use-is-touch-device'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 // ── PeoplePicker ────────────────────────────────────────────────────────────
 // **2026-05-07 v15.6 SSOT 重構 v2**:
@@ -298,7 +299,9 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
       const slotW = tagArea ? measureStackAvailablePx(tagArea, chrome) : (trigger?.clientWidth ?? 0)
       if (slotW <= 0) return
-      const available = slotW - (findInlineSearchMirror(tagArea)?.getBoundingClientRect().width ?? 0)
+      // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小
+      const mirror = findInlineSearchMirror(tagArea)
+      const available = slotW - (mirror ? layoutBorderBox(mirror).width : 0)
       const visible = getAvatarStackVisibleCount({
         availablePx: available,
         total: selectedNames.length,

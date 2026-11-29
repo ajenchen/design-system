@@ -28,10 +28,16 @@
  *   (C4) **全部放得下(全部攤開的自然寬 ≤ 內容寬)⇒ 一個都不收、沒有任何觸發鈕** —— 「放得下不扣觸發鈕寬」;
  *   (C5) 有收的時候最少:把最後收的那一個放回去就放不下(放回去要的寬 = 它的寬 + 欄距,它是該組唯一收起的就扣掉觸發鈕,
  *        它讓沒有觸發鈕的組重新出現就加回分隔線)。收起的項目量自然寬:複製一份絕對定位、看不見地放進同一個容器量完即刪。
- *   覆蓋(沒量到 ≠ 沒問題):掃描裡必須看到「全部攤開」「只有一組出觸發鈕」「兩組以上出觸發鈕」「全螢幕整組隱藏、分隔線一起藏」四種狀態,
- *   以及至少一格「全部放得下、但連觸發鈕就放不下」(C4 的要害那一段);少一種 = 儀器失效。
- *   對照組(--selftest):攔 story 的程式(assets/*.js),把 decideCollapsedCount 的「k = 0 不算觸發鈕」守門改成
- *   永遠算進收起 1 個時的觸發鈕寬(= 修前 useOverflowIndices「永遠扣觸發鈕寬」);改到 0 處 = 儀器失效。必須至少一格 (C4) 或 (C5) 紅。
+ *   (C6) 群組代表不收(第七節第 2 條:有觸發鈕的群組 priority 最高的一顆,閘自己從 data-collapse-* 算),
+ *        且沒有任何一顆按鈕左右兩側都是分隔線(第五節孤立檢查;2026-11-29 BL-040,修前 220px 剩「∨格式 │ +插入 │ ∨段落」);
+ *   (C7) 能收的都收了仍放不下 ⇔ 工具列帶 data-collapse-overflowing(hook 的 overflowsAfterCollapse);
+ *   (C8) 祖先 scale(.95) 中掛載(= Dialog / Popover 開場 zoom-in-95)、拿掉縮放後的收起數 = 同一個框寬不縮放掛載(取樣:掃描量到的門檻往上 0 / 2 / 4px)。
+ *   段落群的觸發鈕常駐(registerTrigger pinned):C3 / C4 對它改成「一律在」。
+ *   覆蓋(沒量到 ≠ 沒問題):掃描裡必須看到「全部攤開」「只有一組出觸發鈕」「兩組以上出觸發鈕」「全螢幕整組隱藏、分隔線一起藏」
+ *   「群組收到只剩代表」「能收的都收了仍放不下」,以及至少一格「全部放得下、但連觸發鈕就放不下」(C4 的要害那一段);少一種 = 儀器失效。
+ *   對照組(--selftest):攔 story 的程式(assets/*.js)各改掉一處 —— decideCollapsedCount 的「k = 0 不算觸發鈕」守門(→ C4 / C5 紅)、
+ *   群組代表的過濾(→ C6 紅)、回傳的 overflowsAfterCollapse 改成永遠 false(→ C7 紅);改到 0 處 = 儀器失效。
+ *   C8 的對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前「getBoundingClientRect 的寬 + 版面的內距 / 欄距」)→ 至少一個寬 C8 紅。
  *
  * 開 story(2026-09-25 起):共用的 openStory(lib/launch-browser.mjs)—— Storybook 回報渲染完成、畫面健康、
  * **被量的東西**(搜尋框與它同列的操作群最後一顆鈕)出現、版面連續靜止 10 個影格,並在最後一個靜止影格的
@@ -55,6 +61,7 @@ requireFreshStorybookBuild(root, [
   'packages/design-system/src/stories-helpers/scene/data-toolbar.tsx',
   // 「收合」段量的是這兩個檔的產物
   'packages/design-system/src/hooks/use-overflow-items.ts',
+  'packages/design-system/src/lib/layout-box.ts',
   'packages/design-system/src/patterns/action-bar/action-bar.stories.tsx',
 ], { hint: '先 build storybook(或用 --static=<dir> 指定)' })
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -134,61 +141,93 @@ const PROBE_COLLAPSE = () => {
     i: Number(el.dataset.collapseItem), priority: Number(el.dataset.collapsePriority), group: el.dataset.collapseGroup,
     hidden: !shown(el), w: shown(el) ? outer(el) : natural(el),
   }))
-  const pick = (sel, key) => Object.fromEntries(Array.from(bar.querySelectorAll(sel)).map((el) => [el.dataset[key], { shown: shown(el), w: shown(el) ? outer(el) : natural(el) }]))
-  return { contentW, used, gap, items, triggers: pick('[data-collapse-trigger]', 'collapseTrigger'), dividers: pick('[data-collapse-divider]', 'collapseDivider') }
+  const pick = (sel, key) => Object.fromEntries(Array.from(bar.querySelectorAll(sel)).map((el) => [el.dataset[key], { shown: shown(el), w: shown(el) ? outer(el) : natural(el), pinned: el.hasAttribute('data-collapse-pinned') }]))
+  // 看得見的子項依序:分隔線(data-action-divider)= d、其餘(按鈕 / 觸發鈕)= b —— C6 孤立檢查用
+  const seq = kids.map((el) => (el.hasAttribute('data-action-divider') ? 'd' : 'b')).join('')
+  return { contentW, used, gap, items, seq, flag: bar.hasAttribute('data-collapse-overflowing'), triggers: pick('[data-collapse-trigger]', 'collapseTrigger'), dividers: pick('[data-collapse-divider]', 'collapseDivider') }
 }
-/** 一格量到的值 → C1–C5 的判定(現況與對照組共用) */
+/**
+ * 群組代表(action-bar.spec.md 第七節第 2 條「保留最高頻的按鈕作為群組代表」;BL-040):有觸發鈕的群組裡 priority 最高的那一顆(同值取索引小的)。
+ * 閘自己從 story 寫在 data-collapse-* 的 priority / group 算,不讀 hook 的結果。
+ */
+function representativesOf(m) {
+  const reps = new Set()
+  for (const g of Object.keys(m.triggers)) {
+    const best = m.items.filter((o) => o.group === g).sort((a, b) => b.priority - a.priority || a.i - b.i)[0]
+    if (best) reps.add(best.i)
+  }
+  return reps
+}
+/** 一格量到的值 → C1–C7 的判定(現況與對照組共用) */
 function judgeCollapse(m, eps = COLLAPSE_EPS) {
-  const order = [...m.items].sort((a, b) => a.priority - b.priority || b.i - a.i)
+  const reps = representativesOf(m)
+  const order = m.items.filter((o) => !reps.has(o.i)).sort((a, b) => a.priority - b.priority || b.i - a.i)
   const k = order.filter((o) => o.hidden).length
   const collapsedIn = (g) => order.filter((o) => o.hidden && o.group === g).length
   const shownTriggers = Object.entries(m.triggers).filter(([, t]) => t.shown).map(([g]) => g)
-  // 全部攤開的自然寬:此刻的寬 + 收起項目 − 看得見的觸發鈕 + 藏起的分隔線(各連一個欄距)
+  // 會隨收合出現 / 消失的觸發鈕(常駐的一律在,不算)
+  const dynTriggers = shownTriggers.filter((g) => !m.triggers[g].pinned)
+  // 全部攤開的自然寬:此刻的寬 + 收起項目 − 看得見的(非常駐)觸發鈕 + 藏起的分隔線(各連一個欄距)
   let natural = m.used
   for (const o of order) if (o.hidden) natural += o.w + m.gap
-  for (const g of shownTriggers) natural -= m.triggers[g].w + m.gap
+  for (const g of dynTriggers) natural -= m.triggers[g].w + m.gap
   for (const d of Object.values(m.dividers)) if (!d.shown) natural += d.w + m.gap
   const allFit = natural <= m.contentW + eps
   // C4 的要害那一段:全部放得下,但連最先收的那一組的觸發鈕就放不下(修前「永遠扣觸發鈕寬」在這一段會收)
   const firstGroupTrigger = m.triggers[order[0]?.group]
-  const tight = allFit && Boolean(firstGroupTrigger) && natural + firstGroupTrigger.w + m.gap > m.contentW + eps
+  const tight = allFit && Boolean(firstGroupTrigger) && !firstGroupTrigger.pinned && natural + firstGroupTrigger.w + m.gap > m.contentW + eps
   let minimal = true
   if (k >= 1) {
     const last = order[k - 1]
     let need = last.w + m.gap
-    if (m.triggers[last.group] && collapsedIn(last.group) === 1) need -= m.triggers[last.group].w + m.gap
+    if (m.triggers[last.group] && !m.triggers[last.group].pinned && collapsedIn(last.group) === 1) need -= m.triggers[last.group].w + m.gap
     if (!m.triggers[last.group] && m.dividers[last.group] && !m.dividers[last.group].shown) need += m.dividers[last.group].w + m.gap
     minimal = m.used + need > m.contentW + eps
   }
   const hiddenDividerGroups = Object.entries(m.dividers).filter(([, d]) => !d.shown).map(([g]) => g)
-  // 全部都收了還放不下 = 已知極窄極限(剩觸發鈕與分隔線;hook 沒有東西可再收),C1 不判、另外計數印出
+  // 能收的都收了還放不下 = 極窄極限(剩群組代表、觸發鈕與分隔線),C1 不判、另外計數印出;此時 hook 的旗標要是真的(C7)
   const exhausted = k === order.length && m.used > m.contentW + eps
+  // 只剩代表的群組(有觸發鈕、非代表的全部收起)—— 覆蓋用
+  const repOnlyGroups = Object.keys(m.triggers).filter((g) => order.some((o) => o.group === g) && order.filter((o) => o.group === g).every((o) => o.hidden))
   return {
-    k, allFit, tight, natural, shownTriggers, hiddenDividerGroups, exhausted,
+    k, allFit, tight, natural, shownTriggers, dynTriggers, hiddenDividerGroups, exhausted, repOnlyGroups, flag: m.flag,
     noOverflow: m.used <= m.contentW + eps || exhausted, // C1
     prefixOk: order.every((o, n) => o.hidden === (n < k)), // C2
-    triggerOk: Object.entries(m.triggers).every(([g, t]) => t.shown === collapsedIn(g) > 0), // C3
-    allFitNoCollapse: !allFit || (k === 0 && shownTriggers.length === 0), // C4
+    triggerOk: Object.entries(m.triggers).every(([g, t]) => t.shown === (t.pinned || collapsedIn(g) > 0)), // C3(常駐觸發鈕一律在)
+    allFitNoCollapse: !allFit || (k === 0 && dynTriggers.length === 0), // C4
     minimal, // C5
-    detail: `內容寬 ${m.contentW.toFixed(2)} / 此刻 ${m.used.toFixed(2)} / 自然寬 ${natural.toFixed(2)} / 收起 ${k} 個 / 觸發鈕 [${shownTriggers.join(',')}]`,
+    repsShown: m.items.every((o) => !reps.has(o.i) || !o.hidden), // C6 群組代表不收
+    notIsolated: !/db(?=d)/.test(m.seq), // C6 孤立檢查(action-bar.spec.md 第五節):沒有一顆按鈕左右兩側都是分隔線
+    flagOk: m.flag ? (k === order.length && m.used > m.contentW - eps) : m.used <= m.contentW + eps, // C7 收完仍放不下 ⇔ 旗標
+    detail: `內容寬 ${m.contentW.toFixed(2)} / 此刻 ${m.used.toFixed(2)} / 自然寬 ${natural.toFixed(2)} / 收起 ${k} 個 / 觸發鈕 [${shownTriggers.join(',')}] / 子項 ${m.seq}${m.flag ? ' / 收完仍放不下' : ''}`,
   }
 }
-// 對照組:story 程式裡 decideCollapsedCount 的「k = 0 不算觸發鈕」守門(壓縮後識別字會換名,屬性名 triggerWidth 留著)
+// 對照組:攔 story 的程式(assets/*.js)改掉一處修正(壓縮後識別字會換名,屬性名留著)。改到 0 處 = 儀器失效
 const COLLAPSE_GUARD = /([A-Za-z_$][\w$]*)\s*===\s*0\s*\|\|\s*([A-Za-z_$][\w$]*)\s*\+\s*([A-Za-z_$][\w$]*)\.triggerWidth\(\s*\1\s*\)/g
+const COLLAPSE_PATCHES = [
+  // 改成永遠把「收起 1 個時的觸發鈕寬」算進去 = 修前「全部放得下也照扣觸發鈕寬」
+  { name: '收合:全部放得下也扣觸發鈕寬', where: 'decideCollapsedCount 的「k = 0 不算觸發鈕」守門', re: COLLAPSE_GUARD,
+    replace: (_, k, content, input) => `${content}+${input}.triggerWidth(Math.max(${k},1))`, red: (c) => !c.allFitNoCollapse || !c.minimal, expect: 'C4 或 C5' },
+  // BL-040 修正 ①:群組代表不進收起順序 —— 改掉 filter 讀的屬性 = 修前「代表也收得掉」
+  { name: '收合:拿掉群組代表', where: 'useOverflowCollapse 的 groupRepresentative 過濾', re: /\.groupRepresentative\b/g,
+    replace: () => '.__noGroupRepresentative', red: (c) => !c.repsShown || !c.notIsolated, expect: 'C6' },
+  // BL-040 修正 ②:回傳「收完仍放不下」—— 改成永遠 false = 修前沒有這個訊號
+  { name: '收合:旗標永遠為假', where: 'useOverflowCollapse 回傳的 overflowsAfterCollapse', re: /overflowsAfterCollapse:([A-Za-z_$][\w$]*)\.overflowsAfterCollapse/g,
+    replace: () => 'overflowsAfterCollapse:!1', red: (c) => !c.flagOk, expect: 'C7' },
+]
 let collapsePatched = 0
-const collapsePatchRoute = async (route) => {
+const collapsePatchRoute = (patch) => async (route) => {
   const res = await route.fetch()
   const body = await res.text()
-  // 改成永遠把「收起 1 個時的觸發鈕寬」算進去 = 修前「全部放得下也照扣觸發鈕寬」
-  const next = body.replace(COLLAPSE_GUARD, (_, k, content, input) => { collapsePatched++; return `${content}+${input}.triggerWidth(Math.max(${k},1))` })
+  const next = body.replace(patch.re, (...args) => { collapsePatched++; return patch.replace(...args) })
   await route.fulfill({ response: res, body: next })
 }
 const ASSET_JS = /\/assets\/.*\.js(?:\?.*)?$/u
-/** 量「收合」一輪(patched = 對照組);回傳每一格的判定,或 { instrument } */
-async function measureCollapse(patched) {
+/** 量「收合」一輪(patch = 對照組,COLLAPSE_PATCHES 其中一個;null = 現況);回傳每一格的判定,或 { instrument } */
+async function measureCollapse(patch) {
   if (!COLLAPSE_ID) return { instrument: '建置裡找不到「收合量測:群組溢出」story(patterns-action-bar--collapse-measure-contract)' }
   collapsePatched = 0
-  if (patched) await page.route(ASSET_JS, collapsePatchRoute)
+  if (patch) await page.route(ASSET_JS, collapsePatchRoute(patch))
   try {
     await page.setViewportSize({ width: 1280, height: 900 })
     try {
@@ -197,7 +236,7 @@ async function measureCollapse(patched) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       return { instrument: `收合 story 開不起來:${error.message}` }
     }
-    if (patched && collapsePatched === 0) return { instrument: '送到瀏覽器的程式裡找不到 decideCollapsedCount 的「k = 0 不算觸發鈕」守門(改到 0 處)' }
+    if (patch && collapsePatched === 0) return { instrument: `送到瀏覽器的程式裡找不到 ${patch.where}(改到 0 處)` }
     const cells = []
     for (let w = COLLAPSE_SWEEP.from; w >= COLLAPSE_SWEEP.to; w--) {
       await page.evaluate(SET_FRAME_WIDTH, w)
@@ -207,21 +246,96 @@ async function measureCollapse(patched) {
     }
     return { cells }
   } finally {
-    if (patched) await page.unroute(ASSET_JS).catch(() => {})
+    if (patch) await page.unroute(ASSET_JS).catch(() => {})
+  }
+}
+// ── 「收合」C8:祖先縮放中掛載(BL-040 修正 ③;workspace 回報 C4b「對話框開啟縮放動畫時多收一顆」)──────────────────
+// 框寬用 CSS 固定在 W、#storybook-root 套 scale(.95)(= Dialog / Popover 開場 zoom-in-95 的中段)後掛載,等工具列靜止再拿掉縮放 ——
+// 拿掉縮放版面尺寸沒變,ResizeObserver 不叫,收幾顆是掛載當下決定的;同一個 W 不縮放掛載收幾顆,兩者必須相等。
+// 取樣寬 = 掃描量到的每個門檻(k 變了的那一格)往上 0 / 2 / 4px(修前多收的範圍:門檻上方 0–6px,triage 實測)。
+const SCALE_STYLE_ID = '__collapse-scale'
+const SCALE_SAMPLES_PER_EDGE = [0, 2, 4]
+const SCALE_MAX_EDGES = 8
+function scaleSampleWidths(cells) {
+  const edges = []
+  for (let n = 1; n < cells.length; n++) if (cells[n].k > cells[n - 1].k) edges.push(cells[n - 1].w) // 掃描由寬到窄:這一格開始多收 → 上一格(較寬)是門檻
+  const step = Math.max(1, Math.ceil(edges.length / SCALE_MAX_EDGES))
+  return [...new Set(edges.filter((_, i) => i % step === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
+}
+/** 在 pg 上以框寬 w 掛載(scaled:掛載當下祖先縮放),回收起幾顆;開不起來回 { instrument } */
+async function mountCollapsed(pg, w, scaled) {
+  const inject = `<style>[data-collapse-frame]{width:${w}px!important}</style>${scaled ? `<style id="${SCALE_STYLE_ID}">#storybook-root{transform:scale(.95);transform-origin:0 0}</style>` : ''}`
+  const html = /\/iframe\.html(?:\?.*)?$/u
+  await pg.route(html, async (route) => {
+    const res = await route.fetch()
+    const body = await res.text()
+    await route.fulfill({ response: res, body: body.replace('</head>', `${inject}</head>`) })
+  })
+  try {
+    await openStory(pg, `${server.origin}/iframe.html?id=${encodeURIComponent(COLLAPSE_ID)}&viewMode=story`, { waitFor: COLLAPSE_READY, settleFrames: 10, notFound: server.notFound })
+    if (scaled) {
+      const had = await pg.evaluate(async (id) => {
+        const el = document.getElementById(id)
+        el?.remove()
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        return Boolean(el)
+      }, SCALE_STYLE_ID)
+      if (!had) return { instrument: `框寬 ${w}px:頁面上找不到注入的縮放樣式(縮放沒套上 = 這一格沒在量縮放)` }
+    }
+    const m = await pg.evaluate(PROBE_COLLAPSE)
+    if (m.missing) return { instrument: `框寬 ${w}px:${m.missing} 不見了` }
+    return { k: m.items.filter((o) => o.hidden).length }
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    return { instrument: `縮放掛載 框寬 ${w}px 開不起來:${error.message}` }
+  } finally {
+    await pg.unroute(html).catch(() => {})
+  }
+}
+/** C8 一輪:每個取樣寬「縮放中掛載」與「不縮放掛載」收起數;回 { rows: [{ w, plain, scaled }] } 或 { instrument } */
+async function measureScaleMount(pg, widths) {
+  const rows = []
+  for (const w of widths) {
+    const plain = await mountCollapsed(pg, w, false)
+    if (plain.instrument) return plain
+    const scaled = await mountCollapsed(pg, w, true)
+    if (scaled.instrument) return scaled
+    rows.push({ w, plain: plain.k, scaled: scaled.k })
+  }
+  return { rows }
+}
+// 對照組(--selftest):把 getComputedStyle 的 width 換成畫面上的寬(= 修前「getBoundingClientRect 的寬 + 版面的內距 / 欄距」混用)
+const VISUAL_WIDTH_INIT = () => {
+  const orig = window.getComputedStyle.bind(window)
+  window.getComputedStyle = (el, pseudo) => {
+    const cs = orig(el, pseudo)
+    if (pseudo || !(el instanceof Element)) return cs
+    return new Proxy(cs, {
+      get(target, prop) {
+        if (prop === 'width') return `${el.getBoundingClientRect().width}px`
+        const v = Reflect.get(target, prop, target)
+        return typeof v === 'function' ? v.bind(target) : v
+      },
+    })
   }
 }
 /** 覆蓋:四種狀態 + C4 的要害那一段都要量到(沒量到 ≠ 沒問題) */
 function collapseCoverage(cells) {
   const missing = []
   if (!cells.some((c) => c.k === 0 && c.allFit)) missing.push('全部攤開')
-  if (!cells.some((c) => c.k >= 1 && c.shownTriggers.length === 1)) missing.push('只有一組出觸發鈕')
-  if (!cells.some((c) => c.shownTriggers.length >= 2)) missing.push('兩組以上出觸發鈕')
+  if (!cells.some((c) => c.k >= 1 && c.dynTriggers.length === 1)) missing.push('只有一組出觸發鈕')
+  if (!cells.some((c) => c.dynTriggers.length >= 2)) missing.push('兩組以上出觸發鈕')
   if (!cells.some((c) => c.hiddenDividerGroups.length >= 1)) missing.push('單一按鈕的群組整組隱藏、分隔線一起藏')
   if (!cells.some((c) => c.tight)) missing.push('全部放得下、但連觸發鈕就放不下的那一段')
+  // BL-040:群組收到只剩代表、能收的都收了仍放不下(旗標為真)
+  if (!cells.some((c) => c.repOnlyGroups.length >= 1)) missing.push('群組收到只剩代表')
+  if (!cells.some((c) => c.flag)) missing.push('能收的都收了仍放不下(overflowsAfterCollapse 為真)')
   return missing
 }
-const COLLAPSE_CHECKS = [['noOverflow', 'C1 列溢出'], ['prefixOk', 'C2 收起的不是 priority 排序的前 k 個'], ['triggerOk', 'C3 觸發鈕與「該組有沒有收」對不上'],
-  ['allFitNoCollapse', 'C4 全部放得下卻收了 / 出了觸發鈕'], ['minimal', 'C5 放回最後收的那一個仍放得下(多收了)']]
+const COLLAPSE_CHECKS = [['noOverflow', 'C1 列溢出'], ['prefixOk', 'C2 收起的不是 priority 排序的前 k 個(群組代表除外)'], ['triggerOk', 'C3 觸發鈕與「該組有沒有收 / 常駐」對不上'],
+  ['allFitNoCollapse', 'C4 全部放得下卻收了 / 出了觸發鈕'], ['minimal', 'C5 放回最後收的那一個仍放得下(多收了)'],
+  ['repsShown', 'C6 群組代表被收起(第七節第 2 條)'], ['notIsolated', 'C6 有一顆按鈕左右兩側都是分隔線(第五節孤立檢查)'],
+  ['flagOk', 'C7 「能收的都收了仍放不下」旗標(overflowsAfterCollapse)與量到的不符']]
 
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 768, height: 900 } })
 let failed = 0
@@ -295,17 +409,40 @@ if (SELFTEST) {
     }
     reds.push(n)
   }
-  // 「收合」段的對照組:改寫 decideCollapsedCount 的「k = 0 不算觸發鈕」守門 → 至少一格 C4 或 C5 紅
-  console.log('— 對照組「收合:全部放得下也扣觸發鈕寬」:改寫 story 程式的 decideCollapsedCount 守門 → 預期 C4 或 C5 紅')
-  const sab = await measureCollapse(true)
-  let collapseReds = 0
-  if (sab.instrument) instrumentFails.push({ cell: '[對照組:收合] 掃描', detail: sab.instrument })
-  else {
-    for (const c of sab.cells) if (!c.allFitNoCollapse || !c.minimal) {
-      collapseReds++
-      if (collapseReds <= 5) console.log(`  · 框寬 ${c.w}px:紅(對照組預期)| ${c.detail}`)
+  // 「收合」段的對照組:每一個各改掉一處修正(COLLAPSE_PATCHES)→ 各自必有格子在它要證明的那一條紅
+  const collapseReds = []
+  for (const patch of COLLAPSE_PATCHES) {
+    console.log(`— 對照組「${patch.name}」:改寫 story 程式的 ${patch.where} → 預期 ${patch.expect} 紅`)
+    const sab = await measureCollapse(patch)
+    let reds = 0
+    if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掃描`, detail: sab.instrument })
+    else {
+      for (const c of sab.cells) if (patch.red(c)) {
+        reds++
+        if (reds <= 3) console.log(`  · 框寬 ${c.w}px:紅(對照組預期)| ${c.detail}`)
+      }
+      console.log(`  改寫 ${collapsePatched} 處;${sab.cells.length} 格裡 ${reds} 格紅`)
     }
-    console.log(`  改寫 ${collapsePatched} 處;${sab.cells.length} 格裡 ${collapseReds} 格紅`)
+    collapseReds.push(reds)
+  }
+  // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
+  console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
+  const base = await measureCollapse(null)
+  let scaleReds = 0
+  if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
+  else {
+    const widths = scaleSampleWidths(base.cells)
+    // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;init script 也不能汙染正式那一頁)
+    const vbrowser = await launchBrowser()
+    const vpage = await vbrowser.newPage({ viewport: { width: 1280, height: 900 } })
+    await vpage.addInitScript(VISUAL_WIDTH_INIT)
+    const got = await measureScaleMount(vpage, widths)
+    await vbrowser.close()
+    if (got.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掛載', detail: got.instrument })
+    else {
+      for (const r of got.rows) if (r.scaled !== r.plain) { scaleReds++; if (scaleReds <= 5) console.log(`  · 框寬 ${r.w}px:不縮放收 ${r.plain}、縮放中掛載收 ${r.scaled}(對照組預期)`) }
+      console.log(`  取樣 ${got.rows.length} 個寬裡 ${scaleReds} 個不同`)
+    }
   }
   await browser.close()
   await server.stop()
@@ -316,11 +453,16 @@ if (SELFTEST) {
   for (const [k, s] of SABOTAGES.entries()) {
     console.log(reds[k] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${reds[k]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  console.log(collapseReds >= 1 ? `✓ selftest:對照組「收合:全部放得下也扣觸發鈕寬」讓 ${collapseReds} 格 C4 / C5 紅,量具會紅` : '✗ selftest:對照組「收合:全部放得下也扣觸發鈕寬」沒有任何一格紅 —— 量具無效')
-  process.exit(reds.every((n) => n >= 1) && collapseReds >= 1 && instrumentFails.length === 0 ? 0 : 1)
+  for (const [n, patch] of COLLAPSE_PATCHES.entries()) {
+    console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
+  }
+  console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
+  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && scaleReds >= 1 && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
-const collapse = await measureCollapse(false)
+const collapse = await measureCollapse(null)
+// C8:祖先縮放中掛載的收起數 = 不縮放掛載(取樣寬由這一輪掃描的門檻決定)
+const scaleMount = collapse.instrument ? null : await measureScaleMount(page, scaleSampleWidths(collapse.cells))
 await browser.close()
 await server.stop()
 // 「收合」段(檔頭 C1–C5):逐格判,只印失敗的格子與總結(掃描 600 多格)
@@ -335,8 +477,16 @@ else {
   if (missing.length) instrumentFails.push({ cell: '收合 覆蓋', detail: `掃描沒看到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
   const tightCells = collapse.cells.filter((c) => c.tight).length
   const exhaustedCells = collapse.cells.filter((c) => c.exhausted).length
-  if (exhaustedCells) console.log(`  · 收合:${exhaustedCells} 格是全部收起仍放不下的極窄寬度(只剩觸發鈕與分隔線,C1 不判;第七節「空間極端不足」以下由消費端自己定義)`)
-  rec(bad === 0, `收合:${collapse.cells.length} 格(框寬 ${COLLAPSE_SWEEP.from}→${COLLAPSE_SWEEP.to}px)全部不溢出、依 priority 收、觸發鈕只在該組有收時出現、全部放得下不收(其中「放得下但連觸發鈕就放不下」${tightCells} 格)、不多收${bad ? `(${bad} 格失敗)` : ''}`)
+  if (exhaustedCells) console.log(`  · 收合:${exhaustedCells} 格是能收的都收了仍放不下的極窄寬度(只剩群組代表、觸發鈕與分隔線,C1 不判、C7 旗標為真;第七節「空間極端不足」以下由消費端自己定義)`)
+  rec(bad === 0, `收合:${collapse.cells.length} 格(框寬 ${COLLAPSE_SWEEP.from}→${COLLAPSE_SWEEP.to}px)全部不溢出、依 priority 收、觸發鈕只在該組有收時出現(常駐的一律在)、全部放得下不收(其中「放得下但連觸發鈕就放不下」${tightCells} 格)、不多收、群組代表不收、沒有孤立的按鈕、旗標與量到的一致(${collapse.cells.filter((c) => c.flag).length} 格收完仍放不下)${bad ? `(${bad} 格失敗)` : ''}`)
+}
+if (scaleMount?.instrument) instrumentFails.push({ cell: '收合 縮放掛載', detail: scaleMount.instrument })
+else if (scaleMount) {
+  const diff = scaleMount.rows.filter((r) => r.scaled !== r.plain)
+  for (const r of diff.slice(0, 10)) rec(false, `收合 C8 框寬 ${r.w}px:不縮放掛載收 ${r.plain} 顆、祖先 scale(.95) 中掛載收 ${r.scaled} 顆(量法受縮放影響;lib/layout-box.ts)`)
+  if (diff.length > 10) failed += diff.length - 10
+  if (!scaleMount.rows.length) instrumentFails.push({ cell: '收合 縮放掛載', detail: '掃描沒有任何門檻可取樣(沒量到 ≠ 沒問題)' })
+  else rec(diff.length === 0, `收合 C8:${scaleMount.rows.length} 個門檻附近的寬,祖先縮放中掛載與不縮放掛載收起數相同`)
 }
 let tight = 0, roomy = 0
 for (const c of cells) {

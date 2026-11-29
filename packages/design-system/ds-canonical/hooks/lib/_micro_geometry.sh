@@ -152,12 +152,31 @@ if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", chip_row["item_component"]) or not re.
 title_block = policy["title_block"]
 TITLE_BLOCK_LIST_KEYS = {
     "spacing_utilities", "heading_elements", "heading_utilities", "heading_row_button_variants",
-    "heading_row_text_elements", "heading_row_wrappers", "bordered_components", "bordered_utilities",
-    "bordered_roles", "bordered_region_values", "option_group_components", "option_group_roles",
+    "heading_row_button_forced_text_flags", "heading_row_button_default_text_flags", "heading_row_components",
+    "heading_row_text_elements", "heading_row_wrappers", "heading_row_group_wrappers", "bordered_components",
+    "bordered_utilities", "bordered_roles", "bordered_region_values", "option_group_components", "option_group_roles",
 }
 TITLE_BLOCK_STR_KEYS = {"heading_row_button_component", "rationale", "rationale_path"}
-if not isinstance(title_block, dict) or set(title_block) != TITLE_BLOCK_LIST_KEYS | TITLE_BLOCK_STR_KEYS:
+TITLE_BLOCK_OBJ_KEYS = {"bordered_component_frame_props"}
+if not isinstance(title_block, dict) or set(title_block) != TITLE_BLOCK_LIST_KEYS | TITLE_BLOCK_STR_KEYS | TITLE_BLOCK_OBJ_KEYS:
     raise ValueError("canonical micro-geometry title_block is invalid")
+# 有開關外框參數的有框元件(2026-11-29,BL-036):參數沒寫 = 元件預設(有框);寫了字面 true / false 照 frame_when 判;
+# 寫成運算式 = 證明不了有框 → 不算有框內容(不放行)。
+frame_props = title_block["bordered_component_frame_props"]
+if not isinstance(frame_props, list) or not frame_props:
+    raise ValueError("canonical micro-geometry title_block frame props are invalid")
+FRAME_PROP_BY_COMPONENT = {}
+for entry in frame_props:
+    if (
+        not isinstance(entry, dict) or set(entry) != {"component", "prop", "frame_when", "source"}
+        or not isinstance(entry["component"], str) or not re.fullmatch(r"[A-Z][A-Za-z0-9]*", entry["component"])
+        or not isinstance(entry["prop"], str) or not re.fullmatch(r"[a-z][A-Za-z0-9]*", entry["prop"])
+        or not isinstance(entry["frame_when"], bool)
+        or not isinstance(entry["source"], str) or not entry["source"]
+        or entry["component"] in FRAME_PROP_BY_COMPONENT
+    ):
+        raise ValueError("canonical micro-geometry title_block frame prop entry is invalid")
+    FRAME_PROP_BY_COMPONENT[entry["component"]] = (entry["prop"], entry["frame_when"])
 for key in TITLE_BLOCK_LIST_KEYS:
     value = title_block[key]
     if (
@@ -173,6 +192,8 @@ if {re.sub(r"^[a-z]+-", "", u) for u in title_block["spacing_utilities"]} != {"2
     re.fullmatch(r"(?:gap|mt|mb)-2", u) for u in title_block["spacing_utilities"]
 ):
     raise ValueError("canonical micro-geometry title_block spacing must be gap-2 / mt-2 / mb-2 only")
+if not set(FRAME_PROP_BY_COMPONENT) <= set(title_block["bordered_components"]):
+    raise ValueError("canonical micro-geometry title_block frame props name a component outside bordered_components")
 
 allowed_gaps = set(policy["gap_utilities"])
 alignments = set(policy["alignment_utilities"])
@@ -358,7 +379,7 @@ def jsx_tree(lines):
             node = {
                 "name": name, "attrs": text[m.end():end], "children": [], "parent": parent,
                 "open_lines": (line_of(start), line_of(end)), "start_line": line_of(start), "end_line": line_of(end),
-                "in_expr": parent["brace"] > 0, "cursor": end + 1, "brace": 0,
+                "in_expr": parent["brace"] > 0, "cursor": end + 1, "brace": 0, "self_closing": self_closing,
             }
             parent["children"].append(node)
             if self_closing:
@@ -407,15 +428,126 @@ def is_heading_node(node):
     return node["name"] in title_block["heading_elements"] or has_any_utility(node["attrs"], title_block["heading_utilities"])
 
 
-_TEXT_BUTTON_RE = re.compile(
-    rf"\bvariant\s*=\s*\{{?\s*['\"](?:{'|'.join(re.escape(v) for v in title_block['heading_row_button_variants'])})['\"]"
-)
+def _balanced_brace_end(text, start):
+    """text[start] 是 `{`:回傳對應 `}` 的下一個位置(跳過引號);對不上回傳 None。"""
+    depth, quote, i = 0, None, start
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+        elif ch in "'\"`":
+            quote = ch
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return None
+
+
+def jsx_attributes(attrs):
+    """開標籤的屬性區 → [(名字, 值原文 / None)];展開寫法 {...x} 記成 ("...", 原文)。
+    逐個讀屬性(字串值、{…} 值都整段跳過),字串裡出現的字不會被當成屬性;讀不下去就停(後面的不認 = 不放行)。"""
+    out, i, n = [], 0, len(attrs)
+    while i < n:
+        ch = attrs[i]
+        if ch.isspace() or ch == "/":
+            i += 1
+            continue
+        if ch == "{":
+            end = _balanced_brace_end(attrs, i)
+            if end is None:
+                break
+            out.append(("...", attrs[i:end]))
+            i = end
+            continue
+        m = re.match(r"[A-Za-z_$][\w$:.-]*", attrs[i:])
+        if not m:
+            break
+        name = m.group(0)
+        i += len(name)
+        k = i
+        while k < n and attrs[k].isspace():
+            k += 1
+        if k < n and attrs[k] == "=":
+            k += 1
+            while k < n and attrs[k].isspace():
+                k += 1
+            if k < n and attrs[k] in "\"'":
+                end = attrs.find(attrs[k], k + 1)
+                if end < 0:
+                    break
+                out.append((name, attrs[k:end + 1]))
+                i = end + 1
+                continue
+            if k < n and attrs[k] == "{":
+                end = _balanced_brace_end(attrs, k)
+                if end is None:
+                    break
+                out.append((name, attrs[k:end]))
+                i = end
+                continue
+            break
+        out.append((name, None))
+    return out
+
+
+def jsx_prop(node, name):
+    """這個元素上某個參數的寫法:("absent" 沒寫 | "true" | "false" | "literal" 字串字面值 | "expr" 運算式, 字面值)。
+    同名寫兩次取後面那個(JSX 後寫的蓋前面)。"""
+    seen, raw = False, None
+    for key, value in jsx_attributes(node["attrs"]):
+        if key == name:
+            seen, raw = True, value
+    if not seen:
+        return ("absent", None)
+    if raw is None:
+        return ("true", None)
+    if raw[0] in "\"'":
+        return ("literal", raw[1:-1])
+    inner = raw[1:-1].strip()
+    if inner in ("true", "false"):
+        return (inner, None)
+    literal = re.fullmatch(r"(['\"])([^'\"\\]*)\1", inner)
+    if literal:
+        return ("literal", literal.group(2))
+    return ("expr", None)
+
+
+def is_unbordered_button(node):
+    """照 Button 自己的解析規則判這顆按鈕畫出來有沒有框(button.tsx:`dismiss ? 'text' : variantProp ?? (iconOnly ? 'text' : 'tertiary')`):
+    forced_text_flags(dismiss)為 true → 無框;否則寫了 variant 照寫的字面值;沒寫 variant 時 default_text_flags(iconOnly)為 true → 無框,
+    其餘 = 預設 tertiary(有框)。參數寫成運算式判不出 → 當有框(不放行)。"""
+    text_variants = set(title_block["heading_row_button_variants"])
+    if any(jsx_prop(node, flag)[0] == "true" for flag in title_block["heading_row_button_forced_text_flags"]):
+        return True
+    kind, value = jsx_prop(node, "variant")
+    if kind == "literal":
+        return value in text_variants
+    if kind != "absent":
+        return False
+    for flag in title_block["heading_row_button_default_text_flags"]:
+        state = jsx_prop(node, flag)[0]
+        if state == "true":
+            return True
+        if state not in ("absent", "false"):
+            return False
+    return False
 
 
 def is_heading_row_extra(node):
-    """標題列裡標題以外准放的東西(白名單):無框 / 連結樣式的 Button、<a>,或只包這些的 span / Tooltip 外層。"""
+    """標題列裡標題以外准放的東西(白名單):無框 / 連結樣式的 Button(照 Button 的解析規則)、ⓘ 元件(InfoTooltip)、<a>,
+    或只包這些的 span / Tooltip 外層。"""
     if node["name"] == title_block["heading_row_button_component"]:
-        return bool(_TEXT_BUTTON_RE.search(node["attrs"]))
+        return not is_bordered_self(node) and is_unbordered_button(node)
+    if node["name"] in title_block["heading_row_components"]:
+        return not is_bordered_self(node) and not node["children"]
     if node["name"] in title_block["heading_row_text_elements"]:
         return not is_bordered_self(node)
     if node["name"] in title_block["heading_row_wrappers"]:
@@ -423,22 +555,52 @@ def is_heading_row_extra(node):
     return False
 
 
+def heading_row_members(node):
+    """標題列的成員:直屬子元素;不帶框、本身不是標題的 div / span 分組攤開一層(只攤一層 —— 例:左群「標題 + ⓘ」、右群無框鈕)。
+    自閉合的空包層(撐開用的 flex-1)不算成員;沒有子元素卻不是自閉合的(裡面可能是一段字)照原樣留著判。"""
+    members = []
+    for kid in node["children"]:
+        if (
+            kid["name"] in title_block["heading_row_group_wrappers"]
+            and not is_heading_node(kid) and not is_bordered_self(kid)
+        ):
+            if kid["children"]:
+                members.extend(kid["children"])
+                continue
+            if kid.get("self_closing"):
+                continue
+        members.append(kid)
+    return members
+
+
 def is_heading_row(node):
-    """這一列算「字」(規則 3「標題塊」,白名單):它本身是標題;或它的直屬子元素剛好一個標題,
+    """這一列算「字」(規則 3「標題塊」,白名單):它本身是標題;或它的成員(heading_row_members)剛好一個標題,
     其餘全是 is_heading_row_extra 准放的東西。段落、清單、輸入控件、Chip、有框按鈕或任何沒列到的元素 → 不算。"""
     if is_heading_node(node):
         return True
     if is_bordered_self(node):
         return False
-    kids = node["children"]
-    headings = [kid for kid in kids if is_heading_node(kid)]
-    return len(headings) == 1 and all(kid in headings or is_heading_row_extra(kid) for kid in kids)
+    members = heading_row_members(node)
+    headings = [m for m in members if is_heading_node(m)]
+    return len(headings) == 1 and all(is_heading_node(m) or is_heading_row_extra(m) for m in members)
+
+
+def has_component_frame(node):
+    """bordered_components 的元件本身有沒有框:沒有開關外框參數的一律有;有的(bordered_component_frame_props)——
+    參數沒寫 = 元件預設(有框)、字面值等於 frame_when = 有框、字面值相反 = 拿掉外框、運算式 = 判不出(不算)。"""
+    if node["name"] not in title_block["bordered_components"]:
+        return False
+    if node["name"] not in FRAME_PROP_BY_COMPONENT:
+        return True
+    prop, frame_when = FRAME_PROP_BY_COMPONENT[node["name"]]
+    state = jsx_prop(node, prop)[0]
+    return state == "absent" or state == ("true" if frame_when else "false")
 
 
 def is_bordered_self(node):
     attrs = node["attrs"]
     return (
-        node["name"] in title_block["bordered_components"]
+        has_component_frame(node)
         or has_any_utility(attrs, title_block["bordered_utilities"])
         or any(re.search(rf"\brole\s*=\s*['\"]{re.escape(role)}['\"]", attrs) for role in title_block["bordered_roles"])
         or any(re.search(rf"\bdata-layout-region\s*=\s*['\"]{re.escape(v)}['\"]", attrs) for v in title_block["bordered_region_values"])
@@ -506,6 +668,55 @@ def title_block_node_ok(node, utility):
     return False
 
 
+def node_magic_tokens(node):
+    return set(magic_token_re.findall(node["attrs"]))
+
+
+def is_heading_row_gap(node, own):
+    """標題列自己的列內微距(2026-11-29,BL-036):元素本身是標題列(不是標題字)、橫排 flex / inline-flex + 交叉軸對齊、
+    只帶 gap_utilities(gap-1 / gap-2)—— 標題 ↔ ⓘ 4px(info-tooltip.spec.md「與旁邊文字的距離」)是列內的字距,不是版面間距。"""
+    attrs = node["attrs"]
+    return (
+        bool(own) and own <= allowed_gaps
+        and re.search(r"\bclass(?:Name)?\s*=", attrs) is not None
+        and has_any_utility(attrs, {"flex"} | inline_displays) and not has_utility(attrs, "flex-col")
+        and has_any_utility(attrs, alignments)
+        and not is_heading_node(node) and is_heading_row(node)
+    )
+
+
+def matches_owner_lanes(lines, index, tokens):
+    """逐元素判(同一行可以有好幾個開標籤各帶各的寫死間距,例:整塊標題塊寫在同一行):這一行每個帶寫死間距的開標籤,
+    都必須自己是標題塊(title_block_node_ok)或標題列的列內微距(is_heading_row_gap),而且這一行的每個寫死間距都落在這些元素上。"""
+    owners = []
+    todo = list(jsx_tree(lines)["children"])
+    while todo:
+        node = todo.pop()
+        first, last = node["open_lines"]
+        if first <= index <= last and node_magic_tokens(node):
+            owners.append(node)
+        todo.extend(node["children"])
+    if not owners:
+        return False
+    covered = set()
+    for node in owners:
+        own = node_magic_tokens(node)
+        covered |= own
+        if len(own) == 1 and own <= set(title_block["spacing_utilities"]) and title_block_node_ok(node, next(iter(own))):
+            continue
+        if is_heading_row_gap(node, own):
+            continue
+        # 標題列同時帶列內微距與往下一塊的 mb-2(`flex items-center gap-1 mb-2`):兩個各自成立才放行
+        if any(
+            u != "gap-2" and u in own and own - {u}
+            and title_block_node_ok(node, u) and is_heading_row_gap(node, own - {u})
+            for u in title_block["spacing_utilities"]
+        ):
+            continue
+        return False
+    return set(tokens) <= covered
+
+
 def matches_spec_registered_pattern(lines, index, line, tokens):
     if not re.search(r"\bclass(?:Name)?\s*=", line):
         return False
@@ -559,6 +770,8 @@ def is_canonical_micro_line(lines, index):
     if matches_spec_registered_pattern(lines, index, line, tokens):
         return True
     if matches_title_block(lines, index, tokens):
+        return True
+    if matches_owner_lanes(lines, index, tokens):
         return True
     if any(token not in allowed_gaps for token in tokens):
         return False
