@@ -117,9 +117,11 @@
  *           V10 週 / 日星期列每欄「星期 + 日期框」整組水平置中【WEEK-HEAD-CENTER(定)】;V11 議程有框時框底 = 最後一天底(少量事件,框比容器矮)、
  *           「沒有事件」時框底 = 那一列底;V11-overflow 容器壓到 320 時框底 = 容器內距框底、框裡捲得到最後一天。每格各一個對照組(MUTANTS,block 'views')。
  *         V12 四種檢視 × 貼邊 / 不貼邊(區塊 viewShell;元件檢閱器 views / defaultView / flush;一般 / 大密度)【FRAME-FLUSH(定)】:
- *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0、不標、最後一列底線 1;
+ *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0、標 unbounded、最後一列底線 1;
  *           V12M 邊距 —— 不貼邊:格子區離容器左右 = loose、離容器底 = loose(議程框跟著內容長:≥ loose);貼邊:格子區左右下 = 容器的邊;
- *           V12T 工具列 —— 不貼邊:第一顆鈕左緣 / 最後一顆鈕右緣 = 框的兩緣;貼邊:離容器邊 = loose。每一種各一個對照組(MUTANTS,block 'viewShell')。
+ *           V12T 工具列 —— 不貼邊:第一顆鈕左緣 / 最後一顆鈕右緣 = 框的兩緣;貼邊:離容器邊 = loose;
+ *           V12P 頂(2026-11-29,BL-073)—— 沒有頁首的範例:容器宣告 data-layout-body="fill"、容器內緣 → 第一個控件頂 = tight(layoutSpace.spec.md 規則 2 開頭;
+ *           兩種擺法都一樣)。每一種各一個對照組(MUTANTS,block 'viewShell';V12P 兩個:外層改回手寫 p-loose、外層沒宣告只手寫頂 tight)。
  *   紅: --selftest 逐一注入:星期列搬出格陣、週列高改 auto、最後一週留底線、格子內距 6、工具列改回內距撐高、nav 沒名稱、
  *       欄頭名稱改成短字、捲動區變成可聚焦(axe required-children)、捲動區不能捲、事件列高 20、事件列焦點框改回往內、1 號的實心底被壓成 24 寬、
  *       格最小高沒算格線(回到 60)、
@@ -466,12 +468,13 @@ function judgeShell(p, density, { prefix = '', flush = false } = {}) {
   const s = p.shellBox
   const tbOk = Boolean(s.toolbar)
   check(`${prefix}T1-${density}`, tbOk && near(s.toolbar.height, s.sm), `工具列高 ${s.toolbar?.height}(規格 = sm 欄位高 ${s.sm})`)
-  // 框跟著貼邊走(calendar.spec.md「外殼」【FRAME-FLUSH(定)】):不貼邊一定有框、貼邊一定沒框
+  // 框跟著貼邊走(calendar.spec.md「外殼」【FRAME-FLUSH(定)】):不貼邊一定有框、貼邊一定沒框;
+  // 邊緣標記跟著框走:有框 bounded、貼邊 unbounded(沒有框的 region、格子自帶內距 → 容器那一側 0;2026-11-29 起,修前貼邊不標 → 放進 data-layout-body 底 48)
   const frame = !flush
     ? s.gridBorders.every((b) => b === 1) && s.gridRadius > 0 && s.gridMark === 'bounded'
-    : s.gridBorders.every((b) => b === 0) && s.gridMark === null
+    : s.gridBorders.every((b) => b === 0) && s.gridMark === 'unbounded'
   check(`${prefix}T5-${density}`, tbOk && frame && s.rootBorders.every((b) => b === 0) && s.rootMark === null && !s.toolbarInside && s.toolbar.bottom <= s.grid.top + 0.5,
-    `格子區框 ${s.gridBorders.join('/')}、圓角 ${s.gridRadius}、標記 ${s.gridMark}(規格 ${!flush ? '1/1/1/1、> 0、bounded' : '0/0/0/0、無標記'});根節點框 ${s.rootBorders.join('/')}、標記 ${s.rootMark}(規格 0、無);` +
+    `格子區框 ${s.gridBorders.join('/')}、圓角 ${s.gridRadius}、標記 ${s.gridMark}(規格 ${!flush ? '1/1/1/1、> 0、bounded' : '0/0/0/0、unbounded'});根節點框 ${s.rootBorders.join('/')}、標記 ${s.rootMark}(規格 0、無);` +
     `工具列${s.toolbarInside ? '在' : '不在'}格子區裡、工具列底 ${s.toolbar?.bottom} / 格子區頂 ${s.grid.top}`)
   check(`${prefix}T6-${density}`, tbOk && near(s.grid.top - s.toolbar.bottom, s.tight), `工具列 → 格子區 ${tbOk ? (s.grid.top - s.toolbar.bottom).toFixed(2) : '?'}(規格 tight ${s.tight})`)
   if (!flush) {
@@ -993,15 +996,22 @@ const VIEW_SHELL = () => {
     const rows = [...region.querySelectorAll('[role="row"]')].filter((row) => row.querySelector('[role="gridcell"]'))
     lastCells = rows.length ? [...rows[rows.length - 1].querySelectorAll(':scope > [role="gridcell"]')] : []
   } else lastCells = [...region.querySelectorAll('[data-calendar-slot$="|47"]')]
-  const probe = document.createElement('div')
-  probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--layout-space-loose)'
-  root.append(probe)
-  const loose = probe.getBoundingClientRect().height
-  probe.remove()
+  const tokenPx = (name) => {
+    const probe = document.createElement('div')
+    probe.style.cssText = `position:absolute;visibility:hidden;height:var(${name})`
+    root.append(probe)
+    const h = probe.getBoundingClientRect().height
+    probe.remove()
+    return h
+  }
+  const loose = tokenPx('--layout-space-loose'), tight = tokenPx('--layout-space-tight')
   const controls = [...toolbar.querySelectorAll('button')].filter((b) => r(b).width > 0)
   const g = r(region), c = r(cont)
   return {
-    view, loose,
+    view, loose, tight,
+    // V12P:容器內緣頂(外框頂 + 上框線)→ 第一個控件頂
+    contInnerTop: c.top + parseFloat(getComputedStyle(cont).borderTopWidth), firstTop: controls.length ? r(controls[0]).top : NaN,
+    contDeclared: cont.getAttribute('data-layout-body'),
     borders: ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(rcs[`border${side}Width`])), radius: parseFloat(rcs.borderTopLeftRadius),
     mark: region.getAttribute('data-layout-region'),
     lastLines: [...new Set(lastCells.map((el) => parseFloat(getComputedStyle(el).borderBottomWidth)))],
@@ -2670,11 +2680,15 @@ const BLOCKS = {
     }
   },
   // ── 四種檢視 × 貼邊 / 不貼邊(calendar.spec.md「外殼」【FRAME-FLUSH(定)】;calendar-views.spec.md「週 / 日檢視」外殼、「議程」框的高度與捲動)──
-  // 元件檢閱器(args:views 只開那一種、defaultView、flush;一般 / 大密度)。容器 = Calendar 根節點的父層(檢閱器:不貼邊 p-loose、貼邊只給上方 loose)。
+  // 元件檢閱器(args:views 只開那一種、defaultView、flush;一般 / 大密度)。容器 = Calendar 根節點的父層(檢閱器:沒有頁首的內容區 = data-layout-body="fill",
+  // 上下由容器自判;左右不貼邊給 loose、貼邊不給)。
   //   V12F 框:不貼邊 = 格子區四邊 1、圓角 > 0、標 bounded、最後一列(月格最後一週 / 時間格第 48 格 / 議程最後一天)底線 0(外框當那一條);
-  //            貼邊 = 四邊 0、不標、最後一列底線 1(自己收尾,同 DataTable 不加框)。
+  //            貼邊 = 四邊 0、標 unbounded(2026-11-29 起)、最後一列底線 1(自己收尾,同 DataTable 不加框)。
   //   V12M 邊距:不貼邊 = 格子區離容器左 / 右 = loose、離容器底 = loose(議程框跟著內容長 → ≥ loose);貼邊 = 格子區左、右、下 = 容器的邊。
   //   V12T 工具列:不貼邊 = 第一顆鈕左緣 = 框左緣、最後一顆鈕右緣 = 框右緣;貼邊 = 兩端離容器邊 = loose。loose 在頁面上現算(不寫死 16 / 24)。
+  //   V12P 頂(2026-11-29,BL-073):沒有頁首的範例,容器內緣 → 第一個控件(工具列第一顆鈕)頂 = tight —— layoutSpace.spec.md 規則 2 開頭「頂部也由容器自己判」
+  //        (第一個是一般元素 → tight;user「他就只是把header拿掉本身也還是body吧？…」,calendar.spec.md「外殼」四周距離);容器要宣告 data-layout-body
+  //        (範例不寫上下的值)。tight 在頁面上現算。對照組:外層改回手寫 p-loose → 16 格全紅。
   async viewShell(mutate) {
     for (const view of ['month', 'week', 'day', 'agenda']) for (const flush of [false, true]) for (const density of ['md', 'lg']) {
       const cell = `${view}-${flush ? 'flush' : 'framed'}-${density}`
@@ -2682,6 +2696,9 @@ const BLOCKS = {
       if (!opened) continue
       const s = await page.evaluate(VIEW_SHELL)
       if (!s || s.view !== view) { instrumentFails.push({ cell: `V12-${cell}`, detail: s ? `檢閱器開出來的是 ${s.view}(args 沒生效?)` : '找不到工具列 / 格子區 / 容器' }); continue }
+      if (!(s.tight > 0) || !(s.loose > s.tight) || !Number.isFinite(s.firstTop)) { instrumentFails.push({ cell: `V12P-${cell}`, detail: `量不到 tight ${s.tight} / loose ${s.loose} / 第一個控件頂 ${s.firstTop}(tight 與 loose 相等也分不出手寫 loose)` }); continue }
+      check(`V12P-${cell}`, s.contDeclared === 'fill' && near(s.firstTop - s.contInnerTop, s.tight),
+        `沒有頁首:容器內緣 → 第一個控件頂 ${(s.firstTop - s.contInnerTop).toFixed(2)}、容器宣告 data-layout-body=${s.contDeclared}(規格 tight ${s.tight}、fill —— layoutSpace.spec.md 規則 2 開頭:第一個是一般元素 → tight,由容器自判)`)
       if (s.lastLines.length !== 1) { instrumentFails.push({ cell: `V12F-${cell}`, detail: `最後一列量到 ${s.lastLines.length} 種底線寬(${s.lastLines.join(' / ') || '沒有最後一列'})` }); continue }
       const f = (n) => (Number.isFinite(n) ? n.toFixed(2) : String(n))
       const L = s.loose
@@ -2694,8 +2711,8 @@ const BLOCKS = {
         check(`V12T-${cell}`, near(s.first, s.region.left) && near(s.last, s.region.right),
           `不貼邊:第一顆鈕左緣 ${f(s.first)} / 框左緣 ${f(s.region.left)};最後一顆鈕右緣 ${f(s.last)} / 框右緣 ${f(s.region.right)}(規格對齊)`)
       } else {
-        check(`V12F-${cell}`, s.borders.every((b) => b === 0) && s.mark === null && s.lastLines[0] === 1,
-          `貼邊:格子區框 ${s.borders.join('/')}、標記 ${s.mark}、最後一列底線 ${s.lastLines[0]}(規格 0/0/0/0、無標記、1)`)
+        check(`V12F-${cell}`, s.borders.every((b) => b === 0) && s.mark === 'unbounded' && s.lastLines[0] === 1,
+          `貼邊:格子區框 ${s.borders.join('/')}、標記 ${s.mark}、最後一列底線 ${s.lastLines[0]}(規格 0/0/0/0、unbounded、1)`)
         check(`V12M-${cell}`, near(s.region.left, s.cont.left) && near(s.region.right, s.cont.right) && near(s.region.bottom, s.cont.bottom),
           `貼邊:格子區 左 ${f(s.region.left)} / 右 ${f(s.region.right)} / 下 ${f(s.region.bottom)};容器 ${f(s.cont.left)} / ${f(s.cont.right)} / ${f(s.cont.bottom)}(規格貼齊)`)
         check(`V12T-${cell}`, near(s.first - s.cont.left, L) && near(s.cont.right - s.last, L),
@@ -3043,6 +3060,10 @@ const MUTANTS = [
     css: '[data-calendar-toolbar]:not([data-flush]) + * :is([role="gridcell"], [data-calendar-agenda-day]) { border-bottom: 1px solid currentColor !important; } [data-calendar-toolbar][data-flush] + * :is([role="gridcell"], [data-calendar-agenda-day]) { border-bottom-width: 0 !important; }' },
   { name: '格子區離容器的邊多 4', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12M'), css: '[data-calendar-toolbar] + * { margin-inline: 4px !important; }' },
   { name: '工具列兩端多 4 內距(不貼邊沒對齊框、貼邊不是 loose)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12T'), css: '[data-calendar-toolbar] { padding-inline: 4px !important; }' },
+  // V12P 對照組(BL-073):外層改回手寫四邊 loose(2026-11-29 前的範例外層 p-[var(--layout-space-loose)])→ 頂 = loose ≠ tight,16 格全紅
+  { name: '沒有頁首的範例外層改回手寫 p-loose(頂 loose)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12P'), css: '[data-layout-body]:has([data-calendar-toolbar]) { padding: var(--layout-space-loose) !important; }' },
+  // V12P 對照組:外層拿掉容器宣告、照舊手寫頂 tight(值對、但不是容器自判 —— 下一個人換了第一個東西就會漂)→ 16 格全紅
+  { name: '沒有頁首的範例外層沒宣告 data-layout-body(手寫頂 tight)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12P'), dom: () => { const c = document.querySelector('[data-calendar-toolbar]')?.parentElement?.parentElement; if (c) { c.removeAttribute('data-layout-body'); c.style.paddingTop = 'var(--layout-space-tight)' } } },
   // 必須最後一個(todayFirst 會釘住時鐘,見該區塊註解)
   { name: '1 號的實心底被壓成 24 寬', block: 'todayFirst', expect: ['R1'], css: '[data-calendar-day="2026-07-01"] { padding: 0 !important; max-width: var(--tag-height-md) !important; }' },
 ]

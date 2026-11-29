@@ -48,6 +48,8 @@ const nextMonth = nextMonthStart.getFullYear() + '-' + String(nextMonthStart.get
 // 讀者看的情境都是中文產品:月份標題 / 星期名照中文排(元件的 locale 預設 2026-11-24 起是 'zh-TW'(calendar.tsx `locale = DEFAULT_DATE_LOCALE`),之前是 'en-US';
 // 2026-11-18 前沒傳,畫面是「July 2026」「Sun–Sat」配中文介面 —— 稽核 A113,AGENTS.md「單一檔案不中英夾雜」)。
 // test-only 的鍵盤夾具不是給人看的,照元件預設。
+// 範例外層 = 沒有頁首的內容區,本身就是 body:宣告 data-layout-body="fill"(撐滿畫布),上下由容器照 layoutSpace.spec.md 自己判
+//(頂 = 規則 2:第一個是工具列的按鈕 → tight;底 = 規則 4:格子區標 bounded → loose),左右照規則 1 由外層給 loose(calendar.spec.md「外殼」四周距離)。
 const LOCALE = 'zh-TW'
 
 /**
@@ -65,7 +67,7 @@ export const TeamCalendar: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={now} events={teamEvents} locale={LOCALE} categories={TEAM_CATEGORIES} />
     </div>
   ),
@@ -143,7 +145,7 @@ export const TeamWeekView: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="week" />
     </div>
   ),
@@ -163,7 +165,7 @@ export const TeamDayView: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="day" />
     </div>
   ),
@@ -183,7 +185,7 @@ export const TeamAgendaView: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="agenda" />
     </div>
   ),
@@ -212,7 +214,7 @@ export const SharedViewOnlyEvents: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo
         defaultReferenceDate={now}
         today={now}
@@ -240,7 +242,7 @@ export const ProductOwnDetail: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={now} events={launchEvents} locale={LOCALE} productDetail />
     </div>
   ),
@@ -270,7 +272,7 @@ export const LaunchWeek: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={now} events={launchEvents} locale={LOCALE} />
     </div>
   ),
@@ -319,7 +321,7 @@ export const QuarterPlanning: Story = {
       { id: 'q6', title: '跨部門對齊會', start: `${thisMonth}-30T14:00`, end: `${thisMonth}-30T15:00`, color: 'turquoise' },
     ]
     return (
-      <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
         <CalendarDemo defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="工作項目" />
       </div>
     )
@@ -344,7 +346,7 @@ export const ContentPublishingSchedule: Story = {
       { id: 'p5', title: '產品發表', start: `${thisMonth}-28`, end: `${thisMonth}-29`, color: 'magenta', allDay: true },
     ]
     return (
-      <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
         <CalendarDemo events={events} defaultReferenceDate={now} today={now} locale={LOCALE} readOnlyDates />
       </div>
     )
@@ -380,7 +382,7 @@ export const CustomerSupportWeekdays: Story = {
       { id: 's8', title: '值班表檢討', start: `${thisMonth}-31T10:00`, end: `${thisMonth}-31T11:00`, color: 'orange' },
     ]
     return (
-      <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
         <CalendarDemo defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="班表" hideWeekends />
       </div>
     )
@@ -412,7 +414,7 @@ export const ManufacturingWeekNumbers: Story = {
       { id: 'm6', title: '月底盤點', start: `${thisMonth}-30`, end: `${nextMonth}-01`, color: 'orange', allDay: true },
     ]
     return (
-      <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
         <CalendarDemo defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="排程" showWeekNumbers />
       </div>
     )
@@ -434,7 +436,7 @@ export const LoadingWhileSwitchingMonth: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={now} events={[]} locale={LOCALE} loading />
     </div>
   ),
@@ -465,16 +467,18 @@ function CalendarPage({ frameWidth, headerActions, flush = true, children }: { f
         sidebar={<AcmeSidebar />}
         header={<PageHeader title={navLabel(activeId)} actions={headerActions} />}
       >
-        {/* 貼邊:主區只給上方內距,左右下由月曆貼齊,工具列自己帶左右 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法)。
-            不貼邊:月曆有框(bounded),主區左右下給 loose(同檔「四周距離」:元件不帶外距,由容器給)。
-            上方兩種都 = tight:頁面標頭(ChromeHeader)底下第一個東西是月曆工具列的按鈕 = layoutSpace.spec.md 規則 2 表 element 那一列 → tight
-            (格子區的框在工具列下面,不套第 1 列的 loose)。2026-11-29 前是 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px)。 */}
-        <div className={flush ? 'h-full pt-[var(--layout-space-tight)]' : 'h-full pt-[var(--layout-space-tight)] px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
+        {/* 主區 = 會給上下內距的容器(data-layout-body="fill",layoutSpace.css 依第一 / 最後一個東西自己判,範例不寫上下的值):
+            頂 = 規則 2(頁面標頭底下第一個東西是月曆工具列的按鈕 = element → tight;格子區的框在工具列下面,不套第 1 列的 loose);
+            底 = 規則 4(不貼邊:格子區標 bounded → loose;貼邊:格子區標 unbounded → 0)。左右 = 規則 1:不貼邊由主區給 loose;
+            貼邊主區不給,月曆貼齊、工具列自己帶 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法)。
+            2026-11-29 前頂部手寫 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px),同日改手寫 tight,再改成容器自判。 */}
+        <div data-layout-body="fill" className={flush ? 'h-full' : 'h-full px-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
       </AppShell>
     </SidebarProvider>
   )
   if (!frameWidth) return shell
   return (
+    // 舞台(不是 body):把模擬瀏覽器擺在 Storybook 畫布裡,頁面的 body 在瀏覽器裡面(上方 AppShell 主區)—— 外框是瀏覽器視窗,不套 layoutSpace 規則 2
     <div className="flex h-dvh flex-col p-[var(--layout-space-loose)]">
       {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2,畫布(= 這個瀏覽器視窗)剛好 frameWidth */}
       <div className="flex min-h-0 flex-1 flex-col" style={{ width: frameWidth + 2 }}>
@@ -602,7 +606,7 @@ export const TasksAndMeetingsMixedDetail: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo
         defaultReferenceDate={now}
         today={now}
@@ -622,7 +626,7 @@ export const ReadOnlyDatesCustomTileKeyboard: Story = {
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「A11y 預設」的「`renderEventTile` 的鍵盤責任歸屬」:「Enter/Space activation」
   parameters: { demoFocus: 'keep' },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar
         events={[{ id: 'p1', title: '每週電子報', start: `${thisMonth}-02T08:00`, end: `${thisMonth}-02T08:00`, color: 'blue' }]}
         defaultReferenceDate={now}
@@ -667,7 +671,7 @@ export const EventClickAnchor: Story = {
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md:98「onEventClick={(event, { anchor }) => …}」
   parameters: { demoFocus: 'keep' },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar
         defaultReferenceDate={now}
         today={now}
@@ -721,7 +725,7 @@ export const DetailViewOnly: Story = {
   tags: ['test-only'],
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「事件詳情浮層」內文欄位最後一條(isEditable 為 false)
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo
         defaultReferenceDate={now}
         today={now}
@@ -752,7 +756,7 @@ const shiftDays = (value: string | Date, days: number): string | Date => {
 function DetailChangeLogDemo() {
   const [log, setLog] = React.useState<{ id: string; patch: Partial<CalendarEvent> }[]>([])
   return (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <output data-calendar-change-log={JSON.stringify(log)} className="text-body text-fg-secondary">
         onEventChange 呼叫 {log.length} 次{log.length ? `,最後一次:${JSON.stringify(log[log.length - 1].patch)}` : ''}
       </output>
@@ -837,7 +841,7 @@ export const EnglishLabelsOverride: Story = {
   tags: ['test-only'],
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「A11y 預設」的「字串可覆寫」
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar
         defaultReferenceDate={now}
         today={now}
@@ -879,7 +883,7 @@ export const EnglishLabelsOverride: Story = {
 export const EmptyCalendar: Story = {
   name: '空行事曆',
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo events={[]} defaultReferenceDate={now} today={now} locale={LOCALE} readOnlyDates />
     </div>
   ),
@@ -896,7 +900,7 @@ export const CellBlankClickMovesKeyboardStop: Story = {
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「Cell 規則」的「點格內空白處也把鍵盤位置帶過來」
   parameters: { demoFocus: 'keep' },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar defaultReferenceDate={now} today={now} events={[]} onDateClick={fn()} onEventClick={fn()} onCreateEvent={fn()} />
     </div>
   ),
