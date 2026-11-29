@@ -133,7 +133,8 @@ export const VariantRule: Story = {
       >
         <Button variant="text" startIcon={RefreshCw} onClick={done('已重新整理')}>重新整理</Button>
         <Button variant="text">查看更多</Button>
-        <DemoMenu items={SETTINGS_MENU}><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></DemoMenu>
+        {/* 範例列靠左 → 選單 align="start"(popover.spec.md「Align 對齊 canonical」) */}
+        <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></DemoMenu>
       </TutorialRule>
 
       <TutorialRule
@@ -298,7 +299,8 @@ export const IconRule: Story = {
         <ButtonGroup>
           <Button variant="text" size="sm" iconOnly startIcon={Download} aria-label="匯出" onClick={done('已匯出「Q3 訂單.csv」')} />
           <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
-          <DemoMenu items={['移動到資料夾', { label: '複製一份', done: '已複製一份' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
+          {/* 群組在範例區靠左 → 溢出選單 align="start"(預設 end 時選單往左伸出畫面、被推回 8px,左緣對不齊觸發鈕) */}
+          <DemoMenu align="start" items={['移動到資料夾', { label: '複製一份', done: '已複製一份' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
         </ButtonGroup>
         <ExampleCaption>↑ MoreVertical 在群組末端，左側不加分隔線</ExampleCaption>
       </TutorialRule>

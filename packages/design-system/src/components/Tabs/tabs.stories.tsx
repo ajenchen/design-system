@@ -80,7 +80,8 @@ export const WithSuffix: Story = {
               <DropdownMenuTrigger asChild>
                 <ItemInlineActionButton icon={ChevronDown} aria-label="更多選項" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              {/* 「更多」在分頁列左側 → align="start"(popover.spec.md「Align 對齊 canonical」;end 時選單往左伸出畫面被推回) */}
+              <DropdownMenuContent align="start">
                 <DropdownMenuItem startIcon={Archive}>封存</DropdownMenuItem>
                 <DropdownMenuItem startIcon={Pin}>釘選</DropdownMenuItem>
                 <DropdownMenuItem startIcon={EyeOff}>隱藏</DropdownMenuItem>
@@ -307,7 +308,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onAdd }: TabsOv
       <PopoverHeader>
         <PopoverTitle>檢視</PopoverTitle>
       </PopoverHeader>
-      {/* 同 Popover 設計規格「依類型篩選」:清單外框由 CommandList 帶 data-layout-region="unbounded",主體頂 / 底由容器自判 = 0,只撤左右 */}
+      {/* 同 Popover 設計規格「元件總覽」的依狀態篩選:清單外框由 CommandList 帶 data-layout-region="unbounded",主體頂 / 底由容器自判 = 0,只撤左右 */}
       <PopoverBody className="!px-0">
         <Command label="專案檢視" gutter="surface">
           <CommandList>

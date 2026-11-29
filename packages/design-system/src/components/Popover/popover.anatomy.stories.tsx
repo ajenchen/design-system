@@ -1,15 +1,13 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from './popover'
+import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody } from './popover'
 import { EDITABLE_TITLE_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
-import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
-import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
 
 const meta: Meta = {
   title: 'Design System/Components/Popover/設計規格',
@@ -18,66 +16,9 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-const TYPE_OPTIONS = ['待處理', '進行中', '已完成'] as const
-
-/**
- * 元件總覽與元件檢閱器共用的「依類型篩選」浮層(同一份內容,不抄兩次)。
- * 清除 = 全部取消勾選、套用 = 收起浮層(2026-10-28 前兩顆都沒有作用;登記簿 A16「一堆按鈕都無法正常反應」)。
- * 選項 = Command 勾選清單(自帶上下內距的清單,同 Popover 展示「篩選面板」):浮層的主體就是一份可選清單 → 走選單列、不用勾選群組自組
- * (../../patterns/overlay-surface/overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」);
- * 清單外框由 CommandList 帶 data-layout-region="unbounded",主體頂 / 底由容器自判 = 0(../../tokens/layoutSpace/layoutSpace.spec.md 規則 4 表 unbounded 列),
- * 主體只撤左右內距(列的左右由 gutter="surface" 給 loose)。2026-11-28 前是勾選群組,2026-11-27 留白改版時被當成一般元素 + footer、底變成 48。
- */
-function TypeFilterPopover({
-  defaultOpen = false, side, align, sideOffset, width, showHeader = true, showFooter = true,
-}: {
-  defaultOpen?: boolean
-  side?: 'top' | 'right' | 'bottom' | 'left'
-  align?: 'start' | 'center' | 'end'
-  sideOffset?: number
-  /** PopoverContent 的 `width`(2026-11-15 起是真的 prop;之前這裡收 className 字串 w-72 / w-80 / w-96) */
-  width?: number
-  showHeader?: boolean
-  showFooter?: boolean
-}) {
-  const [open, setOpen] = useState(defaultOpen)
-  const [checked, setChecked] = useState<string[]>(['待處理', '進行中'])
-  const toggle = (value: string) => setChecked((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]))
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="tertiary">篩選設定</Button>
-      </PopoverTrigger>
-      <PopoverContent side={side} align={align} sideOffset={sideOffset} width={width}>
-        {showHeader && (
-          <PopoverHeader><PopoverTitle>依類型篩選</PopoverTitle></PopoverHeader>
-        )}
-        <PopoverBody className="!px-0">
-          <Command label="篩選類型" gutter="surface">
-            <CommandList>
-              <CommandGroup>
-                {TYPE_OPTIONS.map((option) => (
-                  <CommandItem key={option} value={option} checkbox checked={checked.includes(option)} onSelect={() => toggle(option)}>
-                    {option}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverBody>
-        {showFooter && (
-          // 選取類浮層的 footer:操作選取(清除)靠左、提交(套用)靠右,按鈕照內容寬
-          //(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15;canonical = select-menu.tsx 多選 footer 的 justify-between)
-          <PopoverFooter className="justify-between">
-            <Button variant="tertiary" size="sm" onClick={() => setChecked([])}>清除</Button>
-            <Button variant="primary" size="sm" onClick={() => setOpen(false)}>套用</Button>
-          </PopoverFooter>
-        )}
-      </PopoverContent>
-    </Popover>
-  )
-}
-
+// 元件總覽與元件檢閱器的浮層 = 範例共用的「依狀態篩選」(stories-helpers/scene/status-filter-popover.tsx;展示 / 設計原則同一份,不另抄)。
+// 2026-11-29 前這裡自己一份「依類型篩選」(選項其實是狀態),總覽沒傳 align → 預設置中:觸發鈕左緣 16、寬 90,浮層 288 置中後被視窗左緣推回 8,
+// 左緣對不齊觸發鈕(user:「為何這個popover與觸發點的左側看起來沒有對齊」)。共用那份預設 align="start"(popover.spec.md「Align 對齊 canonical」:觸發點在左 → start)。
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
@@ -86,7 +27,7 @@ export const Overview: Story = {
         <H3>Anatomy</H3>
         <Desc>Popover 是點擊觸發的浮層容器,提供定位 / 動畫 / 焦點管理 / click-outside 關閉。內容完全由 consumer 決定(可放任何 React 元素)。本 DS 在 Radix Popover 上橋接 elevation / radius / border token,並覆寫兩處 a11y 行為(非全等 Radix,詳「A11y 預設」段 DS 覆寫):開啟焦點落在 body 首個互動元素(而非 Radix 預設 close X)、以及自動接線 aria-labelledby(有 PopoverTitle 時)。</Desc>
         <div className="flex items-center gap-4">
-          <TypeFilterPopover />
+          <StatusFilterPopover />
         </div>
       </div>
 
@@ -131,7 +72,7 @@ export const Inspector: Story = {
     docs: {
       description: {
         story:
-          '右側 Controls 切 PopoverContent props 即時 render,取代 Figma inspect。點擊「開啟篩選設定」觸發浮層,切 `side` / `align` 看 12 種定位組合;調 `sideOffset` 看與 trigger 距離。預設 open 以便直接觀察。',
+          '右側 Controls 切 PopoverContent props 即時 render,取代 Figma inspect。浮層預設開著;切 `side` / `align` 看 12 種定位組合(撞到視窗邊會自動翻到另一側);調 `sideOffset` 看與觸發鈕的距離。這裡觸發鈕置中,所以 `align` 預設 center;產品裡 `align` 跟著觸發鈕的位置走 —— 在左 start、置中 center、在右 end(popover.spec.md「Align 對齊 canonical」)。',
       },
     },
   },
@@ -163,55 +104,21 @@ export const Inspector: Story = {
       options: [288, 320, 384],
       description: 'PopoverContent `width`(px,夾在視窗內;不傳 = 18rem = 288)。288★default(簡短設定)/ 384(內容複雜);跟內容寬用 `width="hug"`',
     },
-    showHeader: { control: 'boolean', description: '顯示 PopoverHeader(含右上 X 關閉)' },
+    showHeader: { control: 'boolean', description: '顯示 PopoverHeader(含右上 X 關閉);拿掉時浮層改用 aria-label 取名' },
     showFooter: { control: 'boolean', description: '顯示 PopoverFooter(含 CTA 按鈕)' },
   },
   render: (args) => {
     const { side, align, sideOffset, width, showHeader, showFooter } = args as InspectorArgs
     return (
       <div className="flex items-center justify-center py-20">
-        <TypeFilterPopover defaultOpen side={side} align={align} sideOffset={sideOffset} width={width} showHeader={showHeader} showFooter={showFooter} />
+        <StatusFilterPopover defaultOpen side={side} align={align} sideOffset={sideOffset} width={width} showHeader={showHeader} showFooter={showFooter} />
       </div>
     )
   },
 }
 
-export const PlacementMatrix: Story = {
-  name: '定位（方向 × 對齊）',
-  render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>Side × Align 組合</H3>
-        <Desc>Radix 自動偵測 viewport 邊緣,撞牆時會自動翻向反向。若要強制固定方向,用 controlled <code>open</code> + 手動控制。</Desc>
-        <div className="grid grid-cols-2 gap-4 max-w-2xl">
-          {(['top', 'right', 'bottom', 'left'] as const).flatMap(side =>
-            (['start', 'center', 'end'] as const).map(align => (
-              <div key={`${side}-${align}`} className="flex items-center gap-3 border border-dashed border-divider rounded-md p-3">
-                {/* side/align 屬定位參數,標在格外 caption(非浮層可見內容);浮層本體用真實使用情境 */}
-                <span className="text-caption font-mono text-fg-muted shrink-0 whitespace-nowrap">{side} / {align}</span>
-                {/* @overlay-open-skip:12-cell 定位矩陣示範 side×align 落點,全部 defaultOpen 會讓 12 個浮層互相重疊;點擊逐格開啟即可觀察定位,開啟態視覺覆蓋於 Inspector(defaultOpen) */}
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="tertiary" size="sm">依狀態篩選</Button>
-                  </PopoverTrigger>
-                  {/* 浮層內容 = Popover 合法內容(小型篩選;純文字說明是 Tooltip 的事,稽核 L003)。naked popover(無 PopoverTitle)→ 自傳 aria-label */}
-                  <PopoverContent side={side} align={align} aria-label="依狀態篩選">
-                    <PopoverBody>
-                      <CheckboxGroup>
-                        <Checkbox defaultChecked label="進行中" />
-                        <Checkbox label="已完成" />
-                      </CheckboxGroup>
-                    </PopoverBody>
-                  </PopoverContent>
-                </Popover>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-    </div>
-  ),
-}
+// 「定位(方向 × 對齊)」12 格矩陣 2026-11-29 併入「元件檢閱器」:12 顆一樣的「依狀態篩選」都是關著的、點了才看得到,
+// 與檢閱器切 side / align 教的是同一件事(story-rules.md「Earn-existence 2 test」兩題皆否);撞牆翻轉的說明移到檢閱器的說明。
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
@@ -246,31 +153,19 @@ export const SizeMatrix: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       <div>
-        <H3>預設 w-72(18rem)</H3>
-        <Desc>Popover content 預設寬度 <code>w-72</code>——對應多數「簡短設定面板」情境。內容複雜時 consumer 傳 <code>className="w-96"</code> 或更寬覆寫。</Desc>
-        <div className="flex flex-col gap-3 max-w-md">
-          <div className="flex items-center gap-3 border border-dashed border-divider rounded-md p-3">
-            <span className="text-caption font-mono w-20">w-72(預設)</span>
-            <Popover><PopoverTrigger asChild><Button variant="tertiary" size="sm">依狀態篩選</Button></PopoverTrigger>
-              <PopoverContent aria-label="依狀態篩選">
-                <PopoverBody><CheckboxGroup><Checkbox defaultChecked label="進行中" /><Checkbox label="已完成" /></CheckboxGroup></PopoverBody>
-              </PopoverContent>
-            </Popover>
-          </div>
-          <div className="flex items-center gap-3 border border-dashed border-divider rounded-md p-3">
-            <span className="text-caption font-mono w-20">w-96</span>
-            <Popover><PopoverTrigger asChild><Button variant="tertiary" size="sm">進階篩選</Button></PopoverTrigger>
-              <PopoverContent className="w-96" aria-label="進階篩選">
-                <PopoverBody>
-                  <CheckboxGroup>
-                    <Checkbox defaultChecked label="指派給我、本週到期的任務" />
-                    <Checkbox label="我建立但還沒指派的任務" />
-                    <Checkbox label="我追蹤、最近 7 天有更新的任務" />
-                  </CheckboxGroup>
-                </PopoverBody>
-              </PopoverContent>
-            </Popover>
-          </div>
+        <H3>寬度(PopoverContent width)</H3>
+        {/* 2026-11-29 前這裡另放兩顆內容不同的篩選浮層(勾選群組自組、className="w-96" 改寬)示範寬度,與檢閱器的 width 切換重複 → 改成對照表;
+            值與用途照 popover.spec.md「邊界案例」寬度(width)那一條 */}
+        <Desc>寬度走 <code>PopoverContent</code> 的 <code>width</code>(不用 className 改寬)。實際寬度在「元件檢閱器」切 <code>width</code> 看(288 / 320 / 384)。</Desc>
+        <div className="overflow-x-auto">
+          <table className="text-caption border-collapse">
+            <thead><tr><Th>width</Th><Th>寬度</Th><Th>用在</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>不傳 ★default</Td><Td mono>18rem(288px)</Td><Td>簡短的篩選 / 設定面板</Td></tr>
+              <tr><Td mono>數字(例 384)</Td><Td mono>px 固定寬,夾在視窗內(左右各留 1rem)</Td><Td>內容較寬:長選項文字、多欄條件</Td></tr>
+              <tr><Td mono>{"'hug'"}</Td><Td mono>跟內容</Td><Td>裡面的面板自己決定寬(表格的排序、進階篩選、欄位顯示面板)</Td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @overlay-open-skip: 本檔為 usage-guidance(設計原則)story——每個 Rule 卡片以「關閉的 trigger 按鈕」並排比較 Sheet / Dialog / Popover 何時用;全部 defaultOpen 會讓多個 portal 疊在一起、視覺全毀。overlay 開啟狀態的視覺覆蓋由 sheet.stories.tsx(展示)+ sheet.anatomy.stories.tsx(Inspector defaultOpen)負責。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Trash2, Filter } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import {
   Sheet,
   SheetTrigger,
@@ -22,12 +22,7 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/design-system/components/Dialog/dialog'
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  PopoverBody,
-} from '@/design-system/components/Popover/popover'
+import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
 import { Button } from '@/design-system/components/Button/button'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
@@ -128,20 +123,8 @@ export const UsageGuidance: Story = {
           title="❌ 輕量提示 / 小型設定面板:用 Popover"
           note="filter 條件、快速切換設定、小型操作面板 — 不需要 Sheet 的龐大篇幅。Popover 附在 trigger 旁邊、更輕量、使用者可忽略繼續主流程"
         >
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="tertiary" startIcon={Filter}>篩選</Button>
-            </PopoverTrigger>
-            {/* naked popover(無 PopoverTitle)→ 自傳 aria-label 讓 role="dialog" 有 accessible name(popover.spec.md A11y) */}
-            <PopoverContent align="start" aria-label="依狀態篩選">
-              <PopoverBody>
-                <CheckboxGroup>
-                  <Checkbox defaultChecked label="進行中" />
-                  <Checkbox label="已完成" />
-                </CheckboxGroup>
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
+          {/* 篩選浮層的唯一一份內容(stories-helpers/scene/status-filter-popover.tsx,同 Popover 展示「篩選面板」);2026-11-29 前這裡用勾選群組另抄一份 */}
+          <StatusFilterPopover />
           <ExampleCaption>↑ 少量選項 + 輕量補充 UI → Popover(別用 Sheet 的整面篇幅)</ExampleCaption>
         </TutorialRule>
 

@@ -206,7 +206,7 @@ search 列放 body 外(不跟清單捲),自帶 `px-loose pt-tight`、下方不�
   「直接在 JSX 中用 `<MenuItem>` ❌ 禁止」明文禁止的。用 `Command`(cmdk)包起來 ——
   它自帶方向鍵導覽與 `role="listbox"`,`SelectMenu` 內部走的就是這條路;
   `CommandGroup` 自帶的 `py-2` 正好就是本 pattern 要的上下呼吸。
-  canonical 實作見 `components/Popover/popover.stories.tsx` 的 `StatusFilterPanel`。
+  canonical 實作見 `stories-helpers/scene/status-filter-popover.tsx` 的 `StatusFilterPopover`(Popover 展示「篩選面板」;2026-11-29 前住 `components/Popover/popover.stories.tsx` 的 `StatusFilterPanel`)。
 - **不適用**:那些列**根本不能被選**時(例如成員名單、通知設定這種展示列)—— 那不是選單,
   走上面「何時該用 MenuItem vs hand-craft」表(一列一個開關的設定列走 `../../components/Switch/switch.spec.md`「設定列 vs 水平 Field」)。**能被選的列不存在「reading mode」的情況**。
 
@@ -262,7 +262,7 @@ item 沒有底色時只驗第 2 題(content 對齊 header title);沒有底色**�
 
 **所以「12px」不是規則,「對齊列」才是。** 選單的列內距現在解出 12px,footer 就跟著 12px;
 同一顆 `SurfaceFooter` 放進有 chrome 的浮層時,容器已在 Command 根把 `--item-px` 設成 `var(--layout-space-loose)`,
-於是同一行寫法自動解出 16px(`components/Dialog/dialog.stories.tsx`、`components/Popover/popover.stories.tsx` 都是這樣用)。
+於是同一行寫法自動解出 16px(`components/Dialog/dialog.stories.tsx`、`stories-helpers/scene/status-filter-popover.tsx` 都是這樣用)。
 **同一個 token 兩種情境都對,不會多出第二個要同步的數字**(M17)。哪天列的內距改了,footer 自己會跟上,不需要有人記得同步。
 
 **唯一的例外:TimePicker**(2026-09-18 全庫掃描確認只有這一個)。它的時 / 分 / 秒是**置中的數字欄、欄本身零內距**

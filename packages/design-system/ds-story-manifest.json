@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-28T21:10:27.793Z"
+    "generatedAt": "2026-11-29T04:48:25.019Z"
   },
   "components": {
     "accordion": {
@@ -1325,7 +1325,6 @@
         "設計規格": [
           "design-system-components-popover-設計規格--overview",
           "design-system-components-popover-設計規格--inspector",
-          "design-system-components-popover-設計規格--placement-matrix",
           "design-system-components-popover-設計規格--color-matrix",
           "design-system-components-popover-設計規格--size-matrix",
           "design-system-components-popover-設計規格--state-behavior",
@@ -1957,5 +1956,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1103
+  "totalStories": 1102
 }
