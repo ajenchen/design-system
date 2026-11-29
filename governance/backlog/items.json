@@ -1853,6 +1853,23 @@
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.156 與 BL-085(拖曳播報可換語言)同一批 i18n:通用性一關 —— 世界級的語系設定普遍收函式(MUI X localeText 的函式項、react-intl 的參數訊息等,開工時 WebFetch 一手原文)→ open-extension-point:I18nProvider 的字表允許函式(型別照各元件 labels 的函式簽名),Fallback chain 不變(call-site → context → DS 預設);逐元件把帶參數的鍵接上 context;閘 i18n-labels-override-invariant 加函式鍵與巢狀合併格 + 對照組;README 與各元件規格同步"
+    },
+    {
+      "id": "BL-087",
+      "oldIds": [],
+      "title": "DS 新增可換語言的字,下游字表漏了那個鍵沒有任何訊號 → 英文畫面默默顯示 DS 預設中文(workspace AgentPanel 推理區塊標題「思考過程」)",
+      "kind": "engineering",
+      "rootCause": "i18n-labels-untyped-no-missing-key-signal",
+      "status": "open",
+      "verifiedAt": "d2634bea",
+      "evidence": [
+        "user 2026-11-30 截圖(workspace 英文畫面,AgentPanel 推理區塊標題是中文「思考過程」)逐字:「為何思考過程是中文？」",
+        "packages/design-system/src/components/AgentPanel/agent-panel.tsx:1208-1209 titleThinking / titleDone 取值 = labels → I18nProvider agent-panel → DS 預設中文(0.1.0-beta.151 eb985952 起);workspace 的英文字表沒有 agent-panel 這一組",
+        "packages/design-system/src/lib/i18n/i18n-context.tsx:69 I18nLabels 沒有逐 componentKey / 鍵的型別,下游字表缺鍵在型別層與執行期都不報;packages/design-system/src/lib/i18n/README.md 的鍵清單是手寫表,沒有機械連到原始碼的 t() 呼叫",
+        "2026-11-30 已請 workspace(tt)補 agent-panel 兩個鍵並對照 README 鍵清單一次補齊(現有版本即生效)"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.156 與 BL-085 / BL-086 同一批 i18n:由原始碼的 t(componentKey, 鍵, 預設) 呼叫機械產生「全部可換的鍵」型別並出口(例 DsI18nKeys),下游字表可寫 `satisfies` 在型別層查出缺鍵;README 鍵清單改由同一份產生、CI 比對不漂移;另評估是否附 DS 自己的英文語系包(Ant ConfigProvider locale / MUI localeText 的做法,開工時 WebFetch 一手原文;英文用字屬文案語意,附語系包前先過 product-ui-ux-decision)。閘:新增一個 t() 鍵沒進產生物 → 紅;對照組刪一個鍵 → 紅"
     }
   ]
 }
