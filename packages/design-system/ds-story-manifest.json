@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-28T21:10:27.793Z"
+    "generatedAt": "2026-11-29T04:34:44.681Z"
   },
   "components": {
     "accordion": {
@@ -1627,6 +1627,7 @@
       "tiers": {
         "展示": [
           "design-system-components-sidebar-展示--icon-collapse",
+          "design-system-components-sidebar-展示--platform-background",
           "design-system-components-sidebar-展示--action-hover-state",
           "design-system-components-sidebar-展示--group-action",
           "design-system-components-sidebar-展示--mixed-content",
@@ -1957,5 +1958,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1103
+  "totalStories": 1104
 }

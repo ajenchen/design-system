@@ -156,6 +156,11 @@ interface LayoutRuleArgs {
    * 機械閘用 `&args=menuSize:lg` 量「收合前後圖示中心不動」與 AppShell 量到的細列寬。
    */
   menuSize: 'md' | 'lg'
+  /**
+   * 版面上那一份 Menu 的底色(`<Sidebar backgroundColor>`;sidebar.spec.md「底色(`backgroundColor`)」)。省略 = `--surface`。
+   * 機械閘用 `&args=menuBackgroundColor:!hex(…)` 量「並排那一份 = 這個值、Menu 浮層仍是不透明的 `--surface-raised`」。
+   */
+  menuBackgroundColor?: string
   menuOpen: boolean
   rightOpen: boolean
   agentOpen: boolean
@@ -275,7 +280,7 @@ function LayoutRuleDemo(raw: LayoutRuleArgs) {
       <AppShell
         layout="primary-sidebar"
         mainMinWidth={args.mainMinWidth}
-        sidebar={<AcmeSidebar widthRange={args.menu} collapsible={String(raw.rail) === 'false' ? 'offcanvas' : 'icon'} includeProjects />}
+        sidebar={<AcmeSidebar widthRange={args.menu} collapsible={String(raw.rail) === 'false' ? 'offcanvas' : 'icon'} includeProjects backgroundColor={raw.menuBackgroundColor || undefined} />}
         header={<RuleDemoHeader />}
         aside={
           <AppShellAside title="ENG-1042" contentType="issue-detail" widthRange={args.right}>
@@ -334,6 +339,7 @@ export const StateBehavior: StoryObj<LayoutRuleArgs> = {
   // menuSize 只有兩檔:控制面板給單選;URL 用 `&args=menuSize:lg`(LayoutRuleDemo 裡另有一層「只認 lg,其餘當 md」)
   argTypes: {
     menuSize: { control: 'inline-radio', options: ['md', 'lg'] },
+    menuBackgroundColor: { control: 'color' },
   },
   render: (args) => <LayoutRuleDemo {...args} />,
 }
