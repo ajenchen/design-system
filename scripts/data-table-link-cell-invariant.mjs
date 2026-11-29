@@ -10,6 +10,12 @@
  *        不能編輯的網址格滑過不出淺框(L2 / L10);
  *        2026-11-27 起(user 定案,link-input.spec.md「值的前綴圖示」):值的前綴圖示在連結裡、顏色 = 字色 = 連結色(靜止與滑過)、滑過圖示 = 滑過連結、
  *        圖示 ↔ 字 8、尺寸 = 欄位圖示尺寸、截斷時圖示不縮、連結盒子 = 圖示 + 8 + 字;停用 / 值不是網址照畫且同色;空值 / 打字狀態不畫(L11)
+ *        2026-11-29 起(user 2026-11-27 H7):可開啟的文字欄(type 'title' + meta.onRowOpen)與網址格同一套 —— 字靜止主文字色、滑過整格換連結色 + 手形、
+ *        點空白處呼叫 onRowOpen 不進編輯、鉛筆進編輯、格不是 Tab 停靠點(按鈕是)、沒有 onRowOpen / 空標題 = 文字格、試算表第一下只選格、Enter 進按鈕(L12)
+ *        2026-11-29 深夜起(user「為何不能另開新分頁？我覺得要可以吧？」):有 meta.getRowHref = 真連結(href 正確、同一分頁),一般左鍵呼叫 onRowOpen、
+ *        中鍵 / Cmd·Ctrl+點不呼叫 onRowOpen、瀏覽器開新分頁;只有回呼 = 按鈕(L12 j / k / l / m / o)
+ *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
+ *       L12plain(一般左鍵沒交給 onRowOpen)只紅 k;L12intercept(攔下所有點擊的預設 = 不能另開分頁)只紅 l / m;其餘當對照列必綠
  *   紅(L11): --selftest 六種破法(圖示搬到連結外面 / 圖示改色 / 間距改 4 / 截斷時圖示會縮 / 連結撐滿 / 空值與打字狀態塞圖示)各只紅自己那幾項,其餘當對照列必綠;
  *       eb985952 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
  *   紅(L2 / L10): --selftest 拿掉延伸區 → 框裡文字以外那幾列必紅;讓試算表沒選中的格也延伸 → 「第一下只選格」必紅;52ec0b6a 建置的 LinkInput 唯讀 / 檢視那幾列、8eb473c7 建置的編輯模式與可編輯格那幾列必紅;
@@ -100,6 +106,8 @@ const browser = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollba
 const context = await browser.newContext({ viewport: { width: 2300, height: 900 }, deviceScaleFactor: 1 })
 // 連結是 target=_blank:開出來的分頁不准真的連外(沙箱 / CI 沒網路也不能卡住)—— 非本機一律擋下,分頁照樣會開(那才是要量的)
 await context.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort())
+// L12 有網址的標題格開出來的站內詳情頁(量測頁的示意路徑 /ops/tasks/<id>):本機回一頁空白,不進同源 404 帳本(那會被讀成「建置缺檔」)
+await context.route(/\/ops\/tasks\//, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>task</title>' }))
 const page = await context.newPage()
 
 /** --selftest 下這一頁要注入哪一種破法(每一段量測前設定;各段只打自己那一組) */
@@ -140,6 +148,14 @@ async function injectBreaks(kind) {
   if (kind === 'L11gap') await page.addStyleTag({ content: 'a[href]:has([data-link-value-icon]){gap:4px!important}' })
   if (kind === 'L11shrink') await page.addStyleTag({ content: '[data-link-value-icon]{flex-shrink:1!important;min-width:0!important;overflow:hidden!important}' })
   if (kind === 'L11box') await page.addStyleTag({ content: 'a[href]:has([data-link-value-icon]){display:flex!important;width:100%!important}' })
+  // L12(可開啟的文字欄):字靜止就是連結色(= 照抄網址格的字色)/ 拿掉延伸區(= 只有標題字點得開)
+  if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]{color:var(--primary)!important}' })
+  if (kind === 'L12stretch') await page.addStyleTag({ content: 'button[data-link-stretch]::before{display:none!important}' })
+  // L12href:有網址的標題格拿掉 href(= 修前:只能是按鈕、不能另開分頁);L12plain:一般左鍵在捕獲階段吞掉(= 沒交給 onRowOpen);
+  // L12intercept:Cmd / Ctrl+點與中鍵也擋下預設(= 攔下所有點擊,不能另開分頁)。三種都只碰「任務(有網址)」那一欄
+  if (kind === 'L12href') await page.evaluate(() => { for (const a of document.querySelectorAll('[data-column-id="titleLink"] a[data-link-stretch]')) a.removeAttribute('href') })
+  if (kind === 'L12plain') await page.evaluate(() => document.addEventListener('click', (e) => { if (e.target?.closest?.('[data-column-id="titleLink"] a[data-link-stretch]') && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation() } }, true))
+  if (kind === 'L12intercept') await page.evaluate(() => { const hit = (e) => e.target?.closest?.('[data-column-id="titleLink"] a[data-link-stretch]'); document.addEventListener('click', (e) => { if (hit(e) && (e.metaKey || e.ctrlKey)) e.preventDefault() }, true); document.addEventListener('auxclick', (e) => { if (hit(e)) e.preventDefault() }, true) })
   await page.evaluate(([kind, linkCols]) => {
     if (kind === 'L11out') {
       // 圖示搬到欄位框外面、放在框前(= 加 icon 前使用端只能「旁邊另放圖示」:不在 <a> 裡、也不在連結延伸區鋪得到的框裡)。
@@ -1081,6 +1097,139 @@ for (const brk of SELFTEST ? Object.keys(L11_TARGETS) : [null]) {
 }
 currentBreak = null
 
+// ── L12:可開啟的文字欄(type: 'title' + meta.onRowOpen;user 2026-11-27 H7,2026-11-29 實作;data-table.spec.md「Navigate-valued cell 通用類別」)──
+// 量測頁兩張表:一般模式(data-probe=normal)與試算表(data-probe=sheet);欄 title 有 onRowOpen、titleNoOpen 沒有;第 4 列(index 3)標題是空的。
+// 開了哪一筆寫在 [data-title-open-log](逗號分隔的列 id)。
+//   a 字靜止 = 主文字色(不是連結色)  b 滑過格裡空白處 = 按鈕被滑過、字換連結色、手形  c 點空白處 = 呼叫 onRowOpen、不進編輯
+//   d 鉛筆 = 進編輯、不呼叫 onRowOpen  e 格本身不是 Tab 停靠點、按鈕是;焦點在按鈕上 Enter = 呼叫 onRowOpen
+//   f 沒傳 onRowOpen 的 title 格 = 文字格(是 Tab 停靠點、點格進編輯)  g 空標題的格 = 點格進編輯
+//   h 試算表沒選中的格點空白處第一下只選格、再點一下才呼叫 onRowOpen  i 試算表格游標在這格按 Enter = 焦點進到按鈕
+//   (2026-11-29 深夜加,欄 titleLink 同時有 onRowOpen 與 getRowHref)j 有網址 = 真連結(<a href="/ops/tasks/OPS-118">、同一分頁)
+//   k 一般左鍵點空白處 = 呼叫 onRowOpen、不導覽、不進編輯  l Cmd / Ctrl+點 = 不呼叫 onRowOpen、瀏覽器開新分頁(網址 = href)
+//   m 中鍵 = 同 l  o 只有回呼的 title 欄 = 按鈕(不是連結)
+// --selftest:L12color 字靜止就是連結色 → a 紅;L12stretch 拿掉延伸區 → b c h2 紅;L12href 拿掉 href → j l m 紅;
+//   L12plain 一般左鍵沒交給 onRowOpen → k 紅;L12intercept 擋下 Cmd / Ctrl+點與中鍵的預設 → l m 紅;其餘當對照列必綠。
+const TITLE_PROBE = DT('openable-title-probe')
+const L12_TARGETS = { L12color: 'a', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm' }
+const openLog = () => page.evaluate(() => document.querySelector('[data-title-open-log]')?.getAttribute('data-title-open-log') ?? null)
+const titleCellReport = (probe, r, col) => page.evaluate(([probe, r, col]) => {
+  const cell = document.querySelector(`[data-probe="${probe}"] [role="row"][data-row-index="${r}"] [data-column-id="${col}"][data-cell-id]`)
+  if (!cell) return null
+  cell.scrollIntoView({ block: 'nearest' })
+  const rect = (el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right } }
+  const btn = cell.querySelector('[data-link-stretch]')  // 開詳情的按鈕,或有網址時的連結(titleLink 欄)
+  const pencil = cell.querySelector('[data-link-edit-entry] button')
+  const colorOf = (v) => { const s = document.createElement('span'); s.style.color = `var(${v})`; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c }
+  return {
+    id: cell.getAttribute('data-cell-id'), cell: rect(cell), btn: btn ? rect(btn) : null, pencil: pencil ? rect(pencil) : null,
+    color: btn ? getComputedStyle(btn).color : null, fg: colorOf('--foreground'), primary: colorOf('--primary'),
+    hovered: btn?.matches(':hover') ?? false, cellTab: cell.tabIndex, btnTab: btn?.tabIndex ?? null,
+  }
+}, [probe, r, col])
+/** 格裡「看起來空白」的一點:標題按鈕右邊、鉛筆左邊(沒有鉛筆時到格右緣)的中間 */
+const blankPoint = (g) => ({ x: (g.btn.r + (g.pencil ? g.pencil.x : g.cell.x + g.cell.w)) / 2, y: g.cell.y + g.cell.h / 2 })
+/** 開詳情紀錄多一筆之後應有的樣子(紀錄是空的時候沒有前導逗號) */
+const appendLog = (log, id) => [log, id].filter(Boolean).join(',')
+const escapeEdit = async () => { await page.keyboard.press('Escape'); await settle(); await page.mouse.move(0, 0); await settle() }
+for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
+  currentBreak = brk
+  const tag = brk ? `[${brk}] ` : ''
+  const ctl = (letter) => ({ control: brk != null && !L12_TARGETS[brk].includes(letter) })
+  if (!(await open(TITLE_PROBE, '[data-probe="normal"] button[data-link-stretch]'))) continue
+  await page.mouse.move(0, 0); await settle()
+  const g = await titleCellReport('normal', 0, 'title')
+  if (!g?.btn || !g.pencil) { instrument(`L12 ${tag}`, `一般模式第 1 列標題格量不到按鈕或鉛筆:${JSON.stringify(g)}`); continue }
+  check('L12', `${tag}a 字靜止 = 主文字色、不是連結色`, g.color === g.fg && g.color !== g.primary, `字 ${g.color} / 主文字 ${g.fg} / 連結 ${g.primary}`, ctl('a'))
+  const p = blankPoint(g)
+  if (!(p.x > g.btn.r + 4)) { instrument(`L12 ${tag}`, `挑不到標題右邊的空白處:按鈕右緣 ${g.btn.r}、點 ${p.x}`); continue }
+  await page.mouse.move(p.x, p.y); await settle()
+  const hv = await titleCellReport('normal', 0, 'title')
+  const cursor = await page.evaluate(({ x, y }) => { const h = document.elementFromPoint(x, y); return h ? getComputedStyle(h).cursor : null }, p)
+  check('L12', `${tag}b 滑過空白處 = 滑過標題、字換連結色、手形`, hv.hovered && hv.color === hv.primary && cursor === 'pointer', JSON.stringify({ hovered: hv.hovered, color: hv.color, cursor }), ctl('b'))
+  const log0 = await openLog()
+  await page.mouse.click(p.x, p.y); await settle()
+  const log1 = await openLog()
+  check('L12', `${tag}c 點空白處 = 開這一筆(onRowOpen)、不進編輯`, log1 === appendLog(log0, 'OPS-118') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('c'))
+  // 鉛筆位置重量一次:上一步開了一筆,量測頁頂端的紀錄多一行字、兩張表往下移(2026-11-29 第一次實跑用舊座標點空,誤紅 d)
+  const gd = await titleCellReport('normal', 0, 'title')
+  if (!gd?.pencil) { instrument(`L12 ${tag}`, '重量時找不到鉛筆'); continue }
+  await page.mouse.move(gd.pencil.x + gd.pencil.w / 2, gd.pencil.y + gd.pencil.h / 2); await settle()
+  await page.mouse.click(gd.pencil.x + gd.pencil.w / 2, gd.pencil.y + gd.pencil.h / 2); await settle()
+  check('L12', `${tag}d 鉛筆 = 進編輯、不開這一筆`, (await editorCount()) >= 1 && (await openLog()) === log1, `編輯器 ${await editorCount()}、log ${await openLog()}`, ctl('d'))
+  await escapeEdit()
+  const log2 = await openLog()
+  await page.evaluate(() => document.querySelector('[data-probe="normal"] [role="row"][data-row-index="0"] [data-column-id="title"] button[data-link-stretch]')?.focus())
+  await page.keyboard.press('Enter'); await settle()
+  const log3 = await openLog()
+  check('L12', `${tag}e 格不是 Tab 停靠點、按鈕是;Enter = 開這一筆`, g.cellTab !== 0 && g.btnTab === 0 && log3 === appendLog(log2, 'OPS-118'), `格 tabIndex ${g.cellTab}、按鈕 ${g.btnTab}、log ${log2} → ${log3}`, ctl('e'))
+  await page.mouse.move(0, 0); await settle()
+  const plain = await titleCellReport('normal', 0, 'titleNoOpen')
+  if (!plain) { instrument(`L12 ${tag}`, '量不到沒有 onRowOpen 的 title 格'); continue }
+  await page.mouse.click(plain.cell.x + plain.cell.w / 2, plain.cell.y + plain.cell.h / 2); await settle()
+  check('L12', `${tag}f 沒傳 onRowOpen 的 title 格 = 文字格(Tab 停靠、點格進編輯、沒有開詳情按鈕)`, !plain.btn && plain.cellTab === 0 && (await editorCount()) >= 1 && (await openLog()) === log3, `按鈕 ${!!plain.btn}、tabIndex ${plain.cellTab}、編輯器 ${await editorCount()}`, ctl('f'))
+  await escapeEdit()
+  const empty = await titleCellReport('normal', 3, 'title')
+  if (!empty) { instrument(`L12 ${tag}`, '量不到空標題那一格'); continue }
+  await page.mouse.click(empty.cell.x + empty.cell.w / 2, empty.cell.y + empty.cell.h / 2); await settle()
+  check('L12', `${tag}g 空標題的格 = 沒有可開的目標、點格進編輯`, !empty.btn && (await editorCount()) >= 1 && (await openLog()) === log3, `按鈕 ${!!empty.btn}、編輯器 ${await editorCount()}`, ctl('g'))
+  await escapeEdit()
+  // 試算表
+  const s = await titleCellReport('sheet', 1, 'title')
+  if (!s?.btn) { instrument(`L12 ${tag}`, `試算表第 2 列標題格量不到按鈕:${JSON.stringify(s)}`); continue }
+  const sp = blankPoint(s)
+  await page.mouse.click(sp.x, sp.y); await settle()
+  const cur1 = await cursorOf()
+  check('L12', `${tag}h1 試算表沒選中的格點空白處 = 只選格、不開`, cur1 === s.id && (await openLog()) === log3, `格游標 ${cur1}(要 ${s.id})、log ${await openLog()}`, { control: brk != null })
+  await page.mouse.click(sp.x, sp.y); await settle()
+  const log4 = await openLog()
+  check('L12', `${tag}h2 已選的格再點一下 = 開這一筆`, log4 === appendLog(log3, 'OPS-121'), `log ${log3} → ${log4}`, ctl('h'))
+  // 回格導覽(焦點在按鈕上:Esc = 回格導覽、游標留在這格);游標若被清掉,再點一下空白處(沒選中 → 只選格,不會開)
+  await page.keyboard.press('Escape'); await settle()
+  if ((await cursorOf()) !== s.id) { await page.mouse.click(sp.x, sp.y); await settle() }
+  await page.keyboard.press('Enter'); await focusSettle()
+  const inButton = await page.evaluate((id) => {
+    const a = document.activeElement
+    return !!a?.matches?.('button[data-link-stretch]') && a.closest('[data-cell-id]')?.getAttribute('data-cell-id') === id
+  }, s.id)
+  check('L12', `${tag}i 試算表格游標在這格按 Enter = 焦點進到標題按鈕`, inButton, `activeElement ${await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80))}`, { control: brk != null })
+  // ── 有網址的標題格(titleLink:onRowOpen + getRowHref;user 2026-11-29「為何不能另開新分頁？我覺得要可以吧？」)──
+  await page.keyboard.press('Escape'); await settle(); await page.mouse.move(0, 0); await settle()
+  const lk = await page.evaluate(() => {
+    const q = (col) => document.querySelector(`[data-probe="normal"] [role="row"][data-row-index="0"] [data-column-id="${col}"][data-cell-id] [data-link-stretch]`)
+    const a = q('titleLink'); const b = q('title')
+    return { tag: a?.tagName ?? null, href: a?.getAttribute('href') ?? null, target: a?.getAttribute('target') ?? null, onlyCallbackTag: b?.tagName ?? null, onlyCallbackHref: b?.getAttribute('href') ?? null }
+  })
+  check('L12', `${tag}j 有網址的格 = 真連結(<a href="/ops/tasks/OPS-118">、同一分頁)`, lk.tag === 'A' && lk.href === '/ops/tasks/OPS-118' && lk.target == null, JSON.stringify(lk), ctl('j'))
+  check('L12', `${tag}o 只有回呼的格 = 按鈕`, lk.onlyCallbackTag === 'BUTTON' && lk.onlyCallbackHref == null, JSON.stringify(lk), ctl('o'))
+  const gl = await titleCellReport('normal', 0, 'titleLink')
+  if (!gl?.btn) { instrument(`L12 ${tag}`, `量不到有網址那一欄的標題:${JSON.stringify(gl)}`); continue }
+  const lp = blankPoint(gl)
+  const url0 = page.url(); const logK0 = await openLog()
+  await page.mouse.click(lp.x, lp.y); await settle()
+  const logK1 = await openLog()
+  check('L12', `${tag}k 一般左鍵點空白處 = 呼叫 onRowOpen、不導覽、不進編輯`, page.url() === url0 && logK1 === appendLog(logK0, 'OPS-118') && (await editorCount()) === 0, `log ${logK0} → ${logK1}、網址 ${page.url() === url0 ? '沒變' : page.url()}、編輯器 ${await editorCount()}`, ctl('k'))
+  // 另開分頁:量「瀏覽器真的開了一頁、網址 = 這一筆」,而且紀錄沒多(onRowOpen 沒被呼叫)
+  const newTab = async (how) => {
+    const g2 = await titleCellReport('normal', 0, 'titleLink'); const pt = blankPoint(g2)
+    const before = await openLog()
+    const opened = context.waitForEvent('page', { timeout: 4000 }).catch(() => null)
+    if (how === 'mod') { await page.keyboard.down('ControlOrMeta'); await page.mouse.click(pt.x, pt.y); await page.keyboard.up('ControlOrMeta') }
+    else await page.mouse.click(pt.x, pt.y, { button: 'middle' })
+    const tab = await opened
+    // 新分頁一開始是 about:blank,導覽送出後才換網址(2026-11-29 第一次實跑在 about:blank 就讀,三組都誤紅):等它離開 about:blank 再讀,不預設要等到哪個網址
+    if (tab) await tab.waitForURL((u) => u.href !== 'about:blank', { timeout: 4000 }).catch(() => {})
+    const r = { url: tab ? tab.url() : null, logBefore: before, logAfter: await openLog(), samePage: page.url() === url0 }
+    if (tab) await tab.close()
+    await page.bringToFront(); await settle()
+    return r
+  }
+  const tl = await newTab('mod')
+  check('L12', `${tag}l Cmd / Ctrl+點 = 不呼叫 onRowOpen、瀏覽器開新分頁到這一筆`, /\/ops\/tasks\/OPS-118$/.test(tl.url ?? '') && tl.logAfter === tl.logBefore && tl.samePage, JSON.stringify(tl), ctl('l'))
+  const tm = await newTab('middle')
+  check('L12', `${tag}m 中鍵 = 不呼叫 onRowOpen、瀏覽器開新分頁到這一筆`, /\/ops\/tasks\/OPS-118$/.test(tm.url ?? '') && tm.logAfter === tm.logBefore && tm.samePage, JSON.stringify(tm), ctl('m'))
+}
+currentBreak = null
+
 await browser.close()
 if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', '))
 await server.stop()
@@ -1088,5 +1237,5 @@ if (instrumentFail) {
   console.error(`\n✗ data-table-link-cell:${INSTRUMENT_FAIL_MARKER} —— 有量測沒有真的量到${SELFTEST ? '(對照組沒有真的跑,不得讀成「如預期紅」)' : ''}`)
   process.exit(2)
 }
-console.log(failCount ? `\n✗ ${failCount} 項未通過` : `\n✓ ${SELFTEST ? '對照組:各組破法注入後 L1–L11 如預期變紅(儀器有效)' : '網址欄點擊範圍、表格連結格四區 × 兩模式、能編輯才出淺框、格內鍵盤、編輯結束焦點、編輯器名字、鉛筆、不合法網址顯示、焦點框四邊、格內只有一個指示、值的前綴圖示,全通過'}`)
+console.log(failCount ? `\n✗ ${failCount} 項未通過` : `\n✓ ${SELFTEST ? '對照組:各組破法注入後 L1–L11 如預期變紅(儀器有效;含 L12)' : '網址欄點擊範圍、表格連結格四區 × 兩模式、能編輯才出淺框、格內鍵盤、編輯結束焦點、編輯器名字、鉛筆、不合法網址顯示、焦點框四邊、格內只有一個指示、值的前綴圖示、可開啟的文字欄,全通過'}`)
 process.exit(failCount ? 1 : 0)

@@ -169,6 +169,7 @@
 | Type | ops 數 | CU 派 / 擴充 |
 |---|---|---|
 | `string` | 6 | CU 4 + 擴 `is` / `is_not` |
+| `title`(可開啟的文字欄,2026-11-29)| 6 | 與 `string` 同一組(`filter-operators.ts` `title: STRING_OPS`;開詳情是格的行為,不是資料的差別;不另計入下方總數) |
 | `url` | 8 | CU 4 + 擴 `is` / `is_not` / `starts_with` / `ends_with`(獨立 type) |
 | `number` / `currency` | **8**(v3 砍 between) | 純 CU(無擴充) |
 | `date` | 9 | CU 7 + 擴 `is_on_or_before` / `is_on_or_after`(`includeTime` 切 ValueShape) |

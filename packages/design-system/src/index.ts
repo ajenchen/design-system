@@ -236,6 +236,7 @@ export {
 } from './components/DataTable/index'
 export type {
   Conjunction,
+  DataTableApi,
   DataTableColumnDef,
   DataTableColumnVisibilityPanelLabels,
   DataTableColumnVisibilityPanelProps,
@@ -718,6 +719,7 @@ export type {
 //   - components/FileItem:fileItemRingCutoutStyle
 //   - components/LinkInput:LINK_INPUT_EDIT_ENTRY_ATTR
 //   - components/LinkInput:LinkInputViewEditAction
+//   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface

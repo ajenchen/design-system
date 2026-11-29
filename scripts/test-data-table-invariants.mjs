@@ -91,7 +91,21 @@ try {
     + 'if(t.indexOf("完成")>=0&&t.indexOf("未開始")<0&&t.indexOf("取消")<0&&!root.querySelector("[data-i40-injected]")){var c=opts[0].cloneNode(false);c.setAttribute("data-i40-injected","");c.textContent="未開始";opts[0].parentNode.appendChild(c)}'
     + 'if(["未開始","進行中","受阻","完成","取消"].every(function(x){return t.indexOf(x)>=0})){opts.forEach(function(o){if(o.textContent.trim()==="受阻")o.setAttribute("role","none")})}});'
     + 'var tr=document.querySelector("[data-cell-id=\\"RDM-103:status\\"] [role=\\"combobox\\"]");if(tr&&tr.textContent.trim()!=="done")tr.textContent="done"'
-    + '}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})'
+    + '}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});'
+    // 第十二、十三個違規(2026-11-29,I45 公開的 focusCell;0.1.0-beta.155 規格核對必修「I45 缺弄壞會紅」)。只打兩則 focusCell 範例
+    // (依 story id 分;其他範例不受影響),各自弄壞 focusCell 的一件事:
+    //   ⑫ 試算表範例(…--focus-cell):按「前往」之後 3 秒內,焦點一進表格就被搬回 SKU 輸入框 = focusCell 沒把焦點放過去
+    //      (修前的樣子:產品自己查 DOM,焦點留在輸入框)→「格游標 + 焦點在表格裡」「之後按 ↓ 從那一格走」必紅;
+    //      「找不到的 SKU 回 false」「不進編輯」是對照列,照綠(注入只動焦點)。
+    //   ⑬ 一般模式量測頁(…--focus-cell-probe):表格裡的程式捲動(scrollTo / scrollTop)一律吞掉 = focusCell 沒把看不到的列捲過去
+    //      (虛擬捲動下那一格永遠掛不上)→「一般模式:捲進畫面、焦點落在那一格」必紅。
+    + 'var fcq=decodeURIComponent(location.search);'
+    + 'if(/--focus-cell(&|$)/.test(fcq)){var fct=0;'
+    + 'document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest("button");if(b&&b.textContent.trim()==="前往")fct=Date.now()},true);'
+    + 'document.addEventListener("focusin",function(e){if(!fct||Date.now()-fct>3000)return;var r=document.querySelector("[data-data-table-outer]");var i=document.querySelector("input[placeholder^=\\"例\\"]");if(r&&i&&r.contains(e.target))setTimeout(function(){i.focus()},0)},true)}'
+    + 'if(/--focus-cell-probe(&|$)/.test(fcq)){var fcIn=function(el){return !!(el&&el.closest&&el.closest("[data-data-table-outer]"))};'
+    + 'var fcSd=Object.getOwnPropertyDescriptor(Element.prototype,"scrollTop");Object.defineProperty(Element.prototype,"scrollTop",{configurable:true,get:fcSd.get,set:function(v){if(!fcIn(this))fcSd.set.call(this,v)}});'
+    + 'var fcSo=Element.prototype.scrollTo;Element.prototype.scrollTo=function(){if(!fcIn(this))return fcSo.apply(this,arguments)}}'
     + '</script>'
   const iframeHtml = join(copy, 'iframe.html')
   const html = readFileSync(iframeHtml, 'utf8')
@@ -124,7 +138,11 @@ try {
   else if (!/✗ I44 \| 試算表 選取欄:點空白處一下就勾選這一列/.test(text)) { console.error('✗ 選取格容器吞點擊後 I44「試算表 選取欄 點空白處」那條沒有紅\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 試算表 選取欄:點勾選框後格游標不動/.test(text)) { console.error('✗ 點選取欄勾選框後格游標被搬走,I44「格游標不動」那條沒有紅\n' + text.slice(-1500)); ok = false }
   else if (/✗ I44 \| 試算表 點勾選框本身/.test(text)) { console.error('✗ 只動延伸區的注入卻讓 I44「試算表 點勾選框本身」也紅 —— 注入打到控件本身,對照組不成立\n' + text.slice(-1500)); ok = false }
-  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標,exit ' + code + ')')
+  else if (!/✗ I45 \| 試算表:格游標 = PRD-0420:price/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「格游標 + 焦點在表格裡」那條沒有紅 —— 不能證明 focusCell 沒放焦點會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I45 \| 試算表:之後按 ↓ 從那一格走/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「之後按 ↓ 從那一格走」那條沒有紅 —— 不能證明方向鍵接不上會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I45 \| 一般模式:捲進畫面、焦點落在那一格/.test(text)) { console.error('✗ 表格程式捲動被吞後 I45「一般模式:捲進畫面」那條沒有紅 —— 不能證明 focusCell 沒捲過去會被抓\n' + text.slice(-1500)); ok = false }
+  else if (/✗ I45 \| 試算表:找不到的 SKU/.test(text) || /✗ I45 \| 試算表:不進編輯/.test(text)) { console.error('✗ 只動焦點的注入卻讓 I45「找不到的 SKU」或「不進編輯」對照列也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
+  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去,exit ' + code + ')')
 } finally {
   rmSync(copyRoot, { recursive: true, force: true })
 }

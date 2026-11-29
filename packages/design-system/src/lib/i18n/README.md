@@ -63,6 +63,7 @@ const { t } = useI18n()
 | componentKey | 鍵 | 元件 |
 |---|---|---|
 | `app-shell` | `skipLinks` / `skipToMain` / `closePanel` | AppShell |
+| `boolean-value` | `true` / `false` | Checkbox / Switch 的檢視態(勾 / 叉)讀屏字,預設「是」/「否」—— DataTable 唯讀布林格也是它(2026-11-29,工作區 H9;`../../components/SelectionControl/boolean-value.tsx` `useBooleanValueLabel`)。使用端給的 `aria-label` 仍最優先 |
 | `breadcrumb` | `navigation` / `showCollapsed` | Breadcrumb |
 | `calendar` | `CalendarLabels` 的每個字串鍵(例 `todayPrefix` / `weekNumberHeader` / `moreListClose` / `detail…` / `viewMonth`… / `allDay` / `agendaEmpty`);工具列五個個別參數的鍵 `previous` / `next` / `navigation` / `today` / `create`(= `prevAriaLabel` / `nextAriaLabel` / `navAriaLabel` / `todayLabel` / `createLabel`) | Calendar(2026-11-29 起,產品 canary 回報)。帶參數的句子(`grid` / `day` / `event` / `more` / `weekNumber` / `agendaPrev`…)是函式,只經 `labels` prop;鍵清單 = `calendar.tsx` `DEFAULT_LABELS` 的鍵(`../../components/Calendar/calendar.spec.md`「A11y 預設」字串可覆寫) |
 | `data-table` | `DataTableLabels` 的每個字串鍵(列拖曳把手 `rowDragHandle` / `rowDragHandleDisabled` / `rowDragDisabledTooltip`、`selectAllVisibleRows`、表頭 ⌄ 選單 `sortAscending` / `sortDescending` / `cancelSort` / `filterByColumn` / `hideColumn` / `autoFitColumnWidth`、排序播報的 `ascending` / `descending` / `announceOthersCleared` / `announceNone`) | DataTable 主體(2026-11-26 F3 起;表頭選單與排序播報 2026-11-27 H42 起)。帶參數的句子(`columnMenu`、`priorityDescription`、`announce…` 其餘幾句)是函式,只經 `labels` prop;鍵清單 = `DATA_TABLE_DEFAULT_LABELS` 的鍵 |

@@ -185,6 +185,18 @@ function renderLinkValue(value: string, label?: string, stretch = false, icon?: 
   return icon ? renderIconRow(icon, text) : text
 }
 
+/** 「開這一筆的詳情」的值(`viewOpenAction`):盒子同 `LinkAnchor`(文字寬、截斷附提示、`::before` 延伸、`data-link-stretch`),字靜止主文字色、滑過才換連結色(user 2026-11-27 H7)。
+ *  有 `href` = 真連結、同一分頁(user 2026-11-29「為何不能另開新分頁？」):中鍵 / Cmd·Ctrl+點 / 右鍵照原生,有 `onClick` 時只攔一般左鍵(條件同 React Aria `shouldClientNavigate`,
+ *  https://github.com/adobe/react-spectrum/blob/aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2/packages/react-aria/src/utils/openLink.tsx#L92-L103 );沒有 `href` = 按鈕。 */
+function renderOpenValue(text: string, { onClick, href }: LinkInputViewOpenAction) {
+  const className = cn('inline-block max-w-full align-top truncate min-w-0 text-left cursor-pointer text-foreground hover:text-primary hover:underline', "before:absolute before:content-[''] before:inset-0 [&>*]:relative")
+  const content = <TruncatedText display="block">{text}</TruncatedText>
+  const to = href && isLinkable(href) ? (toWebUrl(href) ?? href) : null
+  if (!to) return <button type="button" data-link-stretch="" onClick={onClick} className={className}>{content}</button>
+  const plainLeft = (e: React.MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+  return <a href={to} data-link-stretch="" onClick={onClick && ((e) => { if (plainLeft(e)) { e.preventDefault(); onClick() } })} className={className}>{content}</a>
+}
+
 /** 不是連結的值(一般文字 / 停用的灰字)帶圖示:同一套排法(圖示 + 間距 8 + 字),顏色由外層給 */
 function renderIconRow(icon: LinkValueIcon, text: React.ReactNode, className?: string) {
   return <span className={cn('flex min-w-0 items-center gap-2', className)}>{renderValueIcon(icon)}{text}</span>
@@ -242,7 +254,17 @@ export interface LinkInputViewEditAction {
   onClick: () => void
   /** 只在這個群組滑過 / 鍵盤焦點時出現(宿主元素要帶 `group/<名>`;瞬間出現不淡入)。不給 = 一直顯示 */
   revealGroup?: ItemSuffixHoverGroup
+  /** 鉛筆的讀屏名稱。不給 = 「編輯連結」(網址格);可開啟的文字欄由表格傳「編輯 + 這一格的名字」 */
+  ariaLabel?: string
 }
+
+/**
+ * @internal — 檢視態把值畫成「開這一筆的詳情」(DataTable `type: 'title'`;`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」):
+ * 值是標題字(不用 `label` / `icon`);外殼、延伸點擊範圍、鉛筆與網址格同一套。`href` = 這一筆的網址(有 = 真連結),`onClick` = 一般左鍵改呼叫它
+ * (產品決定怎麼開);只有 `onClick` = 按鈕。兩個至少給一個(DataTable 由 `cellHasOpenTarget` 保證)。
+ * `onClick` 名同 `LinkInputViewEditAction.onClick`;155 規格核對前叫 `onOpen`,與 MUI 等「元件自己的彈層請求打開」同字不同義,改掉。
+ */
+export interface LinkInputViewOpenAction { onClick?: () => void; href?: string }
 
 // ── Component ───────────────────────────────────────────────────────────────
 
@@ -299,6 +321,8 @@ export interface LinkInputProps
    * view 一律走外殼(同 `showDisplayEndIcon=true`)。目前只有 DataTable 可編輯的連結格傳。見 `LinkInputViewEditAction`。
    */
   viewEditAction?: LinkInputViewEditAction
+  /** @internal — 值畫成「開這一筆的詳情」的按鈕(只有 DataTable `type: 'title'` 的格傳;見 `LinkInputViewOpenAction`) */
+  viewOpenAction?: LinkInputViewOpenAction
   /**
    * @internal — 「框裡 Pencil 以外點了開連結」的範圍交給宿主(2026-11-06,user「照①乙②b」):預設延伸範圍 = LinkInput
    * 自己的框(外殼 / 檢視那一行);設 true 時改成最近的定位祖先,宿主自己負責 `position: relative`。
@@ -346,6 +370,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       icon,
       showDisplayEndIcon = false,
       viewEditAction,
+      viewOpenAction,
       linkHitAreaFromHost = false,
       clearable = false,
       errorText,
@@ -454,6 +479,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // `viewEditAction`(2026-10-28 user「Q4用乙'」):外殼裡的右側槽畫「編輯連結」Button text xs(24、無框),
     // 吃外殼 `gap-2`(網址 → 鈕 8);24 高的鈕用 data-unbounded 負 margin 收進 `h-[1lh]` 槽,不撐高列(同 FileItem 列尾槽)。
     if (resolvedMode === 'view') {
+      // 值:網址連結(renderLinkValue),或宿主給 viewOpenAction 時「開這一筆的詳情」的按鈕(renderOpenValue;盒子與延伸範圍同一套)
+      const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction) : renderLinkValue(v, label, true, valueIcon)
       if (!showDisplayEndIcon && !viewEditAction) {
         // 2026-05-14 I2 fix(spec contract (e) view typography canonical):非 D-path bare
         // anchor / span 必套 `fieldDisplayTextClass(size)`(sm/md→text-body,lg→text-body-lg)
@@ -462,7 +489,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         if (!value) return <span className={cn(fieldDisplayTextClass(size), fieldEmptyColorClass(resolvedMode), 'block truncate')}>{emptyDisplay}</span>
         // 外層不裁:截斷由裡面的連結 / TruncatedText 自己做(見 LINK_HOST_CLASS)
         // 沒有編輯入口 → 整行開連結(見 renderLinkAnchor);`relative` = 延伸範圍到這一行為止(宿主接手時拿掉,延伸到宿主)
-        return <span className={cn(fieldDisplayTextClass(size), 'block', LINK_HOST_CLASS, !linkHitAreaFromHost && 'relative')}>{renderLinkValue(value, label, true, valueIcon)}</span>
+        return <span className={cn(fieldDisplayTextClass(size), 'block', LINK_HOST_CLASS, !linkHitAreaFromHost && 'relative')}>{renderViewValue(value)}</span>
       }
       return (
         <div
@@ -473,7 +500,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         >
           <span className={cn('flex-1', LINK_HOST_CLASS)}>
             {value
-              ? renderLinkValue(value, label, true, valueIcon)
+              ? renderViewValue(value)
               : <span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>
             }
           </span>
@@ -490,7 +517,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
                 size="xs"
                 iconOnly
                 startIcon={Pencil}
-                aria-label="編輯連結" // i18n-allow: DS default inline-action label(同編輯態那顆鉛筆)
+                aria-label={viewEditAction.ariaLabel ?? '編輯連結'} // i18n-allow: DS default inline-action label(同編輯態那顆鉛筆)
                 onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}
               />
             </ItemSuffix>

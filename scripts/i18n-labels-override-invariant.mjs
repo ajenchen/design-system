@@ -15,6 +15,10 @@
  *             找按鈕只靠結構(區塊裡最後一顆 button = 主鈕、最後一個 radio =「其他」),不靠被驗的字 —— 突變把字弄回中文時照樣按得到、紅在格上。
  *         (TB / CH)Tabs / ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片):左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*`
  *             → 預設「向左捲動 / 向右捲動」,prop 勝過 provider;⌄ 的 `overflowMenu(count)` 只經 prop。箭頭與 ⌄ 放不下才畫 → 在 Chromium 裡掛(OV_PROBE)。
+ *         (BV)Checkbox / Switch 檢視態(勾 / 叉)的讀屏字(2026-11-29,0.1.0-beta.154 工作區 H9):aria-label prop → I18nProvider `boolean-value.true` / `.false`
+ *             → 預設「是 / 否」(修前兩個元件各寫死中文);DataTable 唯讀布林格經 Checkbox 檢視態同一份。
+ *         (DR)DataTable 格內控件依列給讀屏名稱(2026-11-29,工作區 H9):`meta.ariaLabel` 是函式時每一列各自的名字(修前 12 個勾選框都叫欄名),
+ *             是字串時整欄同一個名字,沒給時 = 欄標題(修前行為)。量 SSR 出來的勾選框 aria-label。
  *         (I) I18nProvider 巢狀合併(2026-11-27,workspace H 組 H23;README「巢狀 provider 會合併」):內層只寫別的 componentKey → 外層的字照樣換上;
  *             同一個 componentKey 兩層都寫 → 內層那一組為準(整組)。修前內層整份取代 → I-nest-other-key 退回預設中文(`--root=` 修前樹實跑紅)。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(含修前寫法:Pagination 兩段字寫死、DataTable 不轉發、
@@ -48,6 +52,9 @@ const I18N_CTX = 'lib/i18n/i18n-context.tsx'
 const TABS = 'components/Tabs/tabs.tsx'
 const CHIP = 'components/Chip/chip.tsx'
 const HOVERFLOW = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
+const BOOLEAN_VALUE = 'components/SelectionControl/boolean-value.tsx'
+const CHECKBOX = 'components/Checkbox/checkbox.tsx'
+const SWITCH = 'components/Switch/switch.tsx'
 
 /**
  * (TB / CH)Tabs 與 ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片;tabs.spec.md / chip.spec.md「讀屏名稱」):
@@ -60,6 +67,9 @@ const OV_TABS_I18N = { scrollLeft: 'Tabs: previous', scrollRight: 'Tabs: next' }
 const OV_CHIP_PROP = { scrollLeft: 'Scroll filters left', scrollRight: 'Scroll filters right' }
 const OV_CHIP_I18N = { scrollLeft: 'Filters: previous', scrollRight: 'Filters: next' }
 const OV_COUNT = 10
+// (BV / DR)唯讀布林讀屏字與依列名稱
+const BV_I18N = { 'boolean-value': { true: 'Yes', false: 'No' } }
+const DR_ROWS = [{ id: 'f1', field: 'Summary', onCreate: true, onEdit: true, locked: false }, { id: 'f2', field: 'Due date', onCreate: false, onEdit: true, locked: true }, { id: 'f3', field: 'Assignee', onCreate: false, onEdit: false, locked: false }]
 
 /** Pagination 的自訂字(彼此不同、與預設不同;range 帶三個數字 → 參數順序錯一個就量得到) */
 const P_LABELS_SRC = '{ range: (s: number, e: number, t: number) => `Showing ${s}–${e} of ${t}`, pageSizeOption: (n: number) => `${n} per page` }'
@@ -120,6 +130,8 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { AgentThinking, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
 
 const P_LABELS = ${P_LABELS_SRC}
 const COLS = [{ accessorKey: 'title', header: '標題' }, { accessorKey: 'owner', header: '負責人' }]
@@ -132,8 +144,23 @@ const Q_STEPS = ${JSON.stringify(Q_STEPS)}
 const Q_SINGLE = ${JSON.stringify(Q_SINGLE)}
 const noop = () => {}
 const pg = { pageSize: 20, showTotal: true, pageSizeOptions: [10, 20, 50] }
+const BV_I18N = ${JSON.stringify(BV_I18N)}
+const DR_ROWS = ${JSON.stringify(DR_ROWS)}
+// 「建立頁顯示」:依列給名字(函式);「編輯頁顯示」:沒給 → 欄標題;「必填」:整欄一個字串。f2 被鎖住 → 唯讀(✓ / ✗,讀屏字走 boolean-value)
+const DR_COLS = [
+  { accessorKey: 'field', header: '欄位' },
+  { accessorKey: 'onCreate', header: 'Visible on create page', meta: { type: 'boolean', editable: (r) => !r.locked, ariaLabel: (r) => r.field + ': visible on create page' } },
+  { accessorKey: 'onEdit', header: 'Visible on edit page', meta: { type: 'boolean', editable: true } },
+  { accessorKey: 'locked', header: 'Locked', meta: { type: 'boolean', control: 'switch', editable: true, ariaLabel: 'Lock field' } },
+]
+const bv = (C, extra = {}) => <><span>值</span><C mode="view" checked {...extra} /><C mode="view" checked={false} {...extra} /></>
 
 const SCENES: Record<string, React.ReactElement> = {
+  'bv-default': <>{bv(Checkbox)}{bv(Switch)}</>,
+  'bv-i18n-checkbox': <I18nProvider labels={BV_I18N}>{bv(Checkbox)}</I18nProvider>,
+  'bv-i18n-switch': <I18nProvider labels={BV_I18N}>{bv(Switch)}</I18nProvider>,
+  'bv-prop': <I18nProvider labels={BV_I18N}>{bv(Checkbox, { 'aria-label': 'Published' })}</I18nProvider>,
+  'dr-table': <I18nProvider labels={BV_I18N}><DataTable columns={DR_COLS} data={DR_ROWS} maxHeight="none" inlineEdit getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} /></I18nProvider>,
   'pagination-default': <Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} />,
   'pagination-labels': <Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} labels={P_LABELS} />,
   'datatable-default': <DataTable columns={COLS} data={ROWS} pagination={pg} />,
@@ -423,6 +450,16 @@ const ROWS = [
   ['TB-prop-over-i18n', 'TabsList 兩層都給 → labels prop 勝過 I18nProvider', (o) => o.ov['tabs-both-scroll'].left === OV_TABS_PROP.scrollLeft && o.ov['tabs-both-scroll'].right === OV_TABS_PROP.scrollRight],
   ['TB-defaults', 'TabsList 都不給 → 預設「向左捲動」「向右捲動」「頁籤選單(共 N 個)」(= 2026-11-29 前寫死的字)', (o) =>
     o.ov['tabs-default-scroll'].left === '向左捲動' && o.ov['tabs-default-scroll'].right === '向右捲動' && o.ov['tabs-default-menu'].menu === `頁籤選單(共 ${OV_COUNT} 個)`],
+  // ── (BV) Checkbox / Switch 檢視態讀屏字 ──
+  ['BV-defaults', 'Checkbox / Switch 檢視態不給字 → 預設「是」「否」', (o) => attrs(o['bv-default'], 'aria-label').join('|') === '是|否|是|否'],
+  ['BV-i18n-checkbox', 'I18nProvider boolean-value.true / .false → Checkbox 檢視態讀屏字', (o) => attrs(o['bv-i18n-checkbox'], 'aria-label').join('|') === 'Yes|No'],
+  ['BV-i18n-switch', 'I18nProvider boolean-value.true / .false → Switch 檢視態讀屏字', (o) => attrs(o['bv-i18n-switch'], 'aria-label').join('|') === 'Yes|No'],
+  ['BV-prop-over-i18n', 'Checkbox 檢視態使用端給 aria-label → 勝過 I18nProvider', (o) => attrs(o['bv-prop'], 'aria-label').join('|') === 'Published|Published'],
+  // ── (DR) DataTable 格內控件依列給讀屏名稱 ──
+  ['DR-row-names', 'DataTable meta.ariaLabel 是函式 → 每一列的勾選框各自的名字', (o) => hasAttr(o['dr-table'], 'aria-label', 'Summary: visible on create page') && !attrs(o['dr-table'], 'aria-label').includes('Visible on create page')],
+  ['DR-col-default', 'DataTable 沒給 meta.ariaLabel → 勾選框名字 = 欄標題(每列都是)', (o) => attrs(o['dr-table'], 'aria-label').filter((v) => v === 'Visible on edit page').length === 3],
+  ['DR-col-string', 'DataTable meta.ariaLabel 是字串 → 整欄同一個名字(開關)', (o) => attrs(o['dr-table'], 'aria-label').filter((v) => v === 'Lock field').length === 3],
+  ['DR-readonly-i18n', 'DataTable 唯讀布林格(被鎖住的那一列)→ 讀屏字走 boolean-value(不寫死「否」)', (o) => hasAttr(o['dr-table'], 'aria-label', 'No') && !attrs(o['dr-table'], 'aria-label').includes('否')],
   // ── (CH) ChipGroup 溢出工具鈕 ──
   ['CH-prop-arrows', 'ChipGroup labels.scrollLeft / scrollRight → 捲動模式左右箭頭的讀屏名稱', (o) => o.ov['chip-prop-scroll'].left === OV_CHIP_PROP.scrollLeft && o.ov['chip-prop-scroll'].right === OV_CHIP_PROP.scrollRight],
   ['CH-prop-menu', 'ChipGroup labels.overflowMenu(count) → ⌄ 的讀屏名稱', (o) => o.ov['chip-prop-menu'].menu === `Filter menu (${OV_COUNT})`],
@@ -518,6 +555,30 @@ const MUTANTS = [
   { id: 'chip-arrows-hardcoded', what: 'ChipGroup 捲動箭頭不傳解析後的字(= 2026-11-29 前)', file: CHIP,
     expectRed: ['CH-prop-arrows', 'CH-i18n-arrows', 'CH-prop-over-i18n'],
     apply: (src) => replaceOnce(replaceOnce(src, / aria-label=\{labels\.scrollLeft\}/, ''), / aria-label=\{labels\.scrollRight\}/, '') },
+  { id: 'boolean-value-hardcoded', what: '布林讀屏字寫死中文、不讀 I18nProvider(= 2026-11-29 前)', file: BOOLEAN_VALUE,
+    expectRed: ['BV-i18n-checkbox', 'BV-i18n-switch', 'DR-readonly-i18n'],
+    apply: (src) => replaceOnce(replaceOnce(src, /t\('boolean-value', 'true', '是'\)/, "'是'"), /t\('boolean-value', 'false', '否'\)/, "'否'") },
+  { id: 'boolean-value-default-wrong', what: '布林讀屏字的 DS 預設對調(是 ↔ 否)', file: BOOLEAN_VALUE,
+    expectRed: ['BV-defaults'],
+    apply: (src) => replaceOnce(replaceOnce(src, /t\('boolean-value', 'true', '是'\)/, "t('boolean-value', 'true', '否')"), /t\('boolean-value', 'false', '否'\)/, "t('boolean-value', 'false', '是')") },
+  { id: 'checkbox-view-hardcoded', what: 'Checkbox 檢視態不用共用讀屏字、自己寫死(= 2026-11-29 前)', file: CHECKBOX,
+    expectRed: ['BV-i18n-checkbox', 'DR-readonly-i18n'],
+    apply: (src) => replaceOnce(src, /\?\? booleanValueLabel\(isChecked\)/, "?? (isChecked ? '是' : '否')") },
+  { id: 'checkbox-view-ignores-prop', what: 'Checkbox 檢視態不理使用端的 aria-label', file: CHECKBOX,
+    expectRed: ['BV-prop-over-i18n'],
+    apply: (src) => replaceOnce(src, /\(restDomProps as \{ 'aria-label'\?: string \}\)\['aria-label'\] \?\? booleanValueLabel\(isChecked\)/, 'booleanValueLabel(isChecked)') },
+  { id: 'switch-view-hardcoded', what: 'Switch 檢視態不用共用讀屏字、自己寫死(= 2026-11-29 前)', file: SWITCH,
+    expectRed: ['BV-i18n-switch'],
+    apply: (src) => replaceOnce(src, /\?\? booleanValueLabel\(isChecked\)/, "?? (isChecked ? '是' : '否')") },
+  { id: 'datatable-row-label-ignored', what: 'DataTable 不理函式形式的 meta.ariaLabel(= 2026-11-29 前:格內控件只有欄名)', file: DATA_TABLE,
+    expectRed: ['DR-row-names'],
+    apply: (src) => replaceOnce(src, /typeof label === 'function' \? label\(row\) : /, '') },
+  { id: 'datatable-string-label-ignored', what: 'DataTable 不理字串形式的 meta.ariaLabel', file: DATA_TABLE,
+    expectRed: ['DR-col-string'],
+    apply: (src) => replaceOnce(src, /typeof label === 'string' && label !== '' \? label\s*: /, '') },
+  { id: 'datatable-col-name-dropped', what: 'DataTable 沒給 meta.ariaLabel 時不再用欄標題(格內控件沒有名字)', file: DATA_TABLE,
+    expectRed: ['DR-col-default'],
+    apply: (src) => replaceOnce(src, /: columnAccessibleName\(column\)\n\}/, ": ''\n}") },
   { id: 'chip-menu-hardcoded', what: 'ChipGroup ⌄ 的讀屏名稱寫死(= 2026-11-29 前)', file: CHIP,
     expectRed: ['CH-prop-menu'],
     apply: (src) => replaceOnce(src, /aria-label=\{labels\.overflowMenu\(items\.length\)\}/, 'aria-label={`選項選單(共 ${items.length} 個)`}') },

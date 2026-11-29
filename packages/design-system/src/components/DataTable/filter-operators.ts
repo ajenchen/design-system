@@ -167,6 +167,8 @@ const BOOLEAN_OPS: OperatorSpec[] = [
 export const OPERATOR_REGISTRY: Record<ColumnType, OperatorSpec[]> = {
   string:      STRING_OPS,
   url:         URL_OPS,
+  // title(可開啟的文字欄,2026-11-29):值就是一段文字,篩選與文字欄同一組(開詳情是格的行為,不是資料型別的差別)
+  title:       STRING_OPS,
   number:      NUMBER_OPS,
   currency:    NUMBER_OPS,
   date:        DATE_OPS,
@@ -184,6 +186,7 @@ export const OPERATOR_REGISTRY: Record<ColumnType, OperatorSpec[]> = {
 export const DEFAULT_OPERATOR: Record<ColumnType, string> = {
   string:      'contains',
   url:         'contains',
+  title:       'contains',
   number:      'equals',
   currency:    'equals',
   date:        'is',

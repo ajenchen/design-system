@@ -1070,7 +1070,7 @@ for (const size of ['sm', 'md', 'lg']) {
 // 對照組(M32,實跑):91a56393 現行碼紅(下拉 −1、勾選框 −3.5、操作鈕列 42、多行列選取格 +21、空多行文字格列 20);修後綠;
 // 拿掉第一行盒的最小高(FIRST_LINE_BOX 的 min-h)再紅。
 const FIRST_LINE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
-const FL_TYPED = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url']
+const FL_TYPED = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url', 't_title']
 const firstLineCases = (size) => [
   ['註冊格唯讀(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap'], rows: 'mixed', rowCount: 3, width: 2300 }],
   ['註冊格可編輯(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap'], rows: 'mixed', rowCount: 3, width: 2300, editable: true, inlineEdit: true }],
@@ -1161,7 +1161,7 @@ for (const size of ['sm', 'md', 'lg']) {
 // 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。
 // 對照組(實跑):91a56393 現行碼紅(下拉 / 日期 / 時間 / 人員 +1、多人 +1.5–2.5、標籤 md 進編輯列 +2)。
-const EDIT_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_url', 't_wrap']
+const EDIT_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_url', 't_title', 't_wrap']
 const firstLineEditProbe = (row, colId) => page.evaluate(({ row, colId }) => {
   const rowEl = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"]`)
   const cell = rowEl?.querySelector(`[data-column-id="${colId}"]`)
@@ -1198,12 +1198,12 @@ for (const size of ['sm', 'md', 'lg']) {
       const label = `${size} ${colId} ${row === 1 ? '單行列' : '多行列'}`
       const v = await firstLineEditProbe(row, colId)
       if (!v) { record('I1-4', `${label} 進編輯第一行不位移`, false, 'cell not found(真測路徑未進入)'); continue }
-      if (colId === 't_url') {
-        // 網址格的編輯入口是鉛筆(滑過格才出現,cell-registry UrlCell);真的把指標移進格子再點鈕本身(同上方 I1 的 pencil 路徑)
+      if (colId === 't_url' || colId === 't_title') {
+        // 網址格 / 可開啟的文字欄(2026-11-29)的編輯入口是鉛筆(滑過格才出現,cell-registry UrlCell);真的把指標移進格子再點鈕本身(同上方 I1 的 pencil 路徑)
         await page.mouse.move(v.x + v.w / 2, v.y + Math.min(v.h / 2, 20))
         await settleAfterInteraction(page, { frames: 4 })
         const pencil = await page.evaluate(({ row, colId }) => {
-          const b = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"] [data-column-id="${colId}"] button[aria-label="編輯連結"]`)
+          const b = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"] [data-column-id="${colId}"] [data-link-edit-entry] button`)
           if (!b) return null
           const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
         }, { row, colId })
@@ -3435,10 +3435,10 @@ for (const [label, r, c, kind] of [
   const ro1 = await read('C-1001', 'autoRenew'); const ro2 = await read('C-1001', 'paid')
   if (!sw2 || !cb2 || !ro1 || !ro2) record('I44', '儀器', false, `INSTRUMENT-FAIL 找不到「布林欄:開關與勾選」的格(${JSON.stringify({ sw2, cb2, ro1, ro2 })})`)
   else {
-    record('I44', '開關欄(control: switch)的可編輯格是開關:role="switch" + aria-checked、名字 = 欄標題「自動續約」、沒有勾選框',
-      sw2.switches === 1 && sw2.checkboxes === 0 && /^(true|false)$/.test(sw2.checked ?? '') && sw2.name === '自動續約', JSON.stringify(sw2))
-    record('I44', '預設欄照舊是勾選框:role="checkbox"、名字 = 欄標題「已付款」、沒有開關',
-      cb2.checkboxes === 1 && cb2.switches === 0 && cb2.name === '已付款', JSON.stringify(cb2))
+    record('I44', '開關欄(control: switch)的可編輯格是開關:role="switch" + aria-checked、名字 = 依列給的「青田設計工作室 自動續約」(meta.ariaLabel 函式,2026-11-29 H9)、沒有勾選框',
+      sw2.switches === 1 && sw2.checkboxes === 0 && /^(true|false)$/.test(sw2.checked ?? '') && sw2.name === '青田設計工作室 自動續約', JSON.stringify(sw2))
+    record('I44', '預設欄照舊是勾選框:role="checkbox"、名字 = 依列給的「青田設計工作室 已付款」(meta.ariaLabel 函式,2026-11-29 H9)、沒有開關',
+      cb2.checkboxes === 1 && cb2.switches === 0 && cb2.name === '青田設計工作室 已付款', JSON.stringify(cb2))
     record('I44', '唯讀格(合約客戶)兩種欄都畫 ✓ / ✗、格裡沒有互動控件',
       ro1.interactive === 0 && ro2.interactive === 0 && ro1.icons >= 1 && ro2.icons >= 1, `開關欄 ${JSON.stringify(ro1)};勾選欄 ${JSON.stringify(ro2)}`)
     // 點開關:C-1002 自動續約 false → true
@@ -3600,6 +3600,74 @@ for (const [label, r, c, kind] of [
   }
   console.log('\n--- I44 布林欄的控件 ---')
   console.log([...passes, ...failures].filter((l) => l.includes(' I44 | ')).join('\n'))
+}
+/* ── I45:公開的 focusCell(apiRef;2026-11-29,工作區 H12)────────────────────────────────────────────────
+ * 要保證的性質(逐字,data-table.spec.md「Focus」段):`apiRef.current.focusCell(rowId, columnId)` 把焦點放到那一格,跟表格自己的
+ *   格游標 / 鍵盤焦點同一套 —— 試算表模式格游標移過去(焦點在表格上、之後方向鍵從那一格走),一般模式焦點落在那一格的 Tab 停靠點;
+ *   看不到的列先捲過去(虛擬捲動:那一列原本沒掛上);找不到的列回 false、什麼都不動。不進編輯。
+ * story:DataTable 展示「程式指定焦點格」(試算表,500 列虛擬捲動)+ test-only「程式指定焦點格:一般模式量測頁」(價格可就地編輯)。
+ * 儀器對照(兩面):呼叫前目標那一格**不在 DOM**(虛擬捲動沒掛上)、焦點在搜尋框 —— 先證明「沒捲過去 / 焦點沒動」量得出來,
+ *   之後才看呼叫後的結果;呼叫前就已經在畫面裡 = 儀器失效(量不出捲動)。
+ * 對照組(弄壞會紅;0.1.0-beta.155 補):test-data-table-invariants.mjs 在建置複本注入 ⑫ 試算表範例按「前往」後焦點一進表格就搬回輸入框
+ *   (= focusCell 沒放焦點)→「格游標 + 焦點在表格裡」「之後按 ↓」必紅,「找不到的 SKU」「不進編輯」照綠;⑬ 量測頁吞掉表格裡的程式捲動
+ *   (= focusCell 沒捲過去)→「一般模式:捲進畫面、焦點落在那一格」必紅。 */
+{
+  const FC_URL = (id) => `${BASE}/iframe.html?id=design-system-components-datatable-展示--${id}&viewMode=story`
+  const fcState = (cellId) => page.evaluate((cellId) => {
+    const cell = document.querySelector(`[data-cell-id="${CSS.escape(cellId)}"]`)
+    const root = document.querySelector('[data-data-table-outer]')
+    const body = root?.querySelector('[role="rowgroup"][tabindex], [role="rowgroup"]:not(.dtHeaderRowGroup)')
+    let visible = false
+    if (cell) {
+      const c = cell.getBoundingClientRect(); const v = (cell.closest('.overflow-y-auto') ?? root).getBoundingClientRect()
+      visible = c.top >= v.top - 0.5 && c.bottom <= v.bottom + 0.5 && c.height > 0
+    }
+    const a = document.activeElement
+    return {
+      mounted: !!cell, visible, body: !!body,
+      cursor: document.querySelector('[data-selected-cell-id]')?.getAttribute('data-selected-cell-id') ?? null,
+      activeInTable: !!root && !!a && root.contains(a), activeIsCell: !!cell && a === cell,
+      activeTag: a?.tagName ?? null, editors: root?.querySelectorAll('[data-field-mode="edit"]').length ?? 0,
+      error: [...document.querySelectorAll('[id$="-error"], [data-field-error]')].map((e) => e.textContent.trim()).filter(Boolean).join('|'),
+    }
+  }, cellId)
+  const goTo = async (sku, how = 'button') => {
+    await page.fill('input[placeholder^="例:"]', sku)
+    if (how === 'enter') { await page.focus('input[placeholder^="例:"]'); await page.keyboard.press('Enter') }
+    else await page.getByRole('button', { name: '前往' }).click()
+    return settleAfterInteraction(page, { frames: 12 })
+  }
+
+  // 試算表模式
+  await loadStory(FC_URL('focus-cell'), '[data-data-table-outer] [data-cell-id]')
+  const pre = await fcState('PRD-0420:price')
+  if (pre.mounted || pre.visible) record('I45', '儀器', false, `INSTRUMENT-FAIL 呼叫前第 420 列就已掛上(${JSON.stringify(pre)})—— 量不出「捲過去」`)
+  else {
+    const s1 = (await goTo('PRD-0420')).ok
+    const a = await fcState('PRD-0420:price')
+    record('I45', '試算表:focusCell 之前第 420 列沒掛上;之後捲進畫面', s1 && a.mounted && a.visible, JSON.stringify(a))
+    record('I45', '試算表:格游標 = PRD-0420:price(同點一下那一格),焦點在表格裡', s1 && a.cursor === 'PRD-0420:price' && a.activeInTable, JSON.stringify(a))
+    record('I45', '試算表:不進編輯', s1 && a.editors === 0, JSON.stringify(a))
+    await page.keyboard.press('ArrowDown')
+    await settleAfterInteraction(page, { frames: 8 })
+    const b = await fcState('PRD-0421:price')
+    record('I45', '試算表:之後按 ↓ 從那一格走(格游標 = PRD-0421:price)', b.cursor === 'PRD-0421:price', JSON.stringify(b))
+    const before = b.cursor
+    const s2 = (await goTo('PRD-9999')).ok
+    const n = await fcState('PRD-9999:price')
+    record('I45', '試算表:找不到的 SKU → focusCell 回 false(畫面顯示「找不到這個 SKU」)、格游標不動', s2 && /找不到這個 SKU/.test(n.error) && !n.activeInTable && (n.cursor === null || n.cursor === before), JSON.stringify(n))
+  }
+  // 一般模式(價格可就地編輯 → 價格格是 Tab 停靠點)
+  await loadStory(FC_URL('focus-cell-probe'), '[data-data-table-outer] [data-cell-id]')
+  const pre2 = await fcState('PRD-0300:price')
+  if (pre2.mounted) record('I45', '儀器', false, `INSTRUMENT-FAIL 一般模式呼叫前第 300 列就已掛上(${JSON.stringify(pre2)})`)
+  else {
+    const s3 = (await goTo('PRD-0300', 'enter')).ok
+    const c = await fcState('PRD-0300:price')
+    record('I45', '一般模式:捲進畫面、焦點落在那一格(可編輯格 = Tab 停靠點)、不進編輯', s3 && c.visible && c.activeIsCell && c.editors === 0, JSON.stringify(c))
+  }
+  console.log('\n--- I45 公開的 focusCell ---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I45 | ')).join('\n'))
 }
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
 console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')
