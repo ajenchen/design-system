@@ -1995,6 +1995,22 @@
       ],
       "valueGate": "①",
       "suggestion": "0.1.0-beta.156 與 BL-086(I18nProvider 收函式)同一批:日期格式參數允許產品給格式函式(或分開給日期段寫法與連接字),DatePicker / Calendar 共用同一型別;通用性一關先 WebFetch ≥3 家一手原文(FullCalendar 的 formatter 函式、MUI X date adapters format 等);範例改用新寫法後英文介面不再出現中文;閘加「英文介面 + 平台寫法 → 畫面沒有 CJK」格 + 對照組"
+    },
+    {
+      "id": "BL-096",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "af80a930",
+      "title": "Calendar 檢視(與底下的 SegmentedControl 項目)不能逐項「看得到但還不能用」並帶原因:SegmentedControl 只有整組停用,逐項停用時焦點跳過、沒有原因提示",
+      "rootCause": "segmented-item-no-focusable-disabled-with-reason",
+      "evidence": [
+        "workspace 2026-11-30 清晨跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-calendar-view-disabled-reason.md):Tasks Calendar 先只給月,日 / 週擺出來停用、滑過與聚焦顯示「Coming soon」",
+        "packages/design-system/src/components/SegmentedControl/segmented-control.tsx:47 / :111 / :141 只有整組 disabled;DS「可聚焦的停用 + 原因」先例只在 Button(button.spec.md:331、:360「狀態疊加」)",
+        "meta-patterns M8 子規則:從 Button 外推到分段控制項目是新主張,要重新 benchmark"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.156 與 BL-094 同一批:先 WebFetch ≥3 家一手原文查分段控制 / 檢視切換的停用項能否聚焦、怎麼給原因(各家分歧 → 列 product-ui-ux-decision 給 user);定案後 SegmentedControl 項目加停用帶原因(名稱過命名三重 test),Calendar views 消費同一能力;閘量滑過 / 聚焦出原因、讀屏念得到、對照組;定了通知 workspace 參數名"
     }
   ]
 }
