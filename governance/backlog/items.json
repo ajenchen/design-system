@@ -1857,19 +1857,22 @@
     {
       "id": "BL-087",
       "oldIds": [],
-      "title": "DS 新增可換語言的字,下游字表漏了那個鍵沒有任何訊號 → 英文畫面默默顯示 DS 預設中文(workspace AgentPanel 推理區塊標題「思考過程」)",
+      "title": "DS 的字在英文畫面默默顯示中文,兩種成因同一族:(a) 有鍵、下游字表漏了沒有訊號(AgentPanel 推理區塊「思考過程」);(b) 根本沒有鍵 —— DS 寫死中文、不經 t() 也沒有 prop(AgentPanel 8 處、Tag「移除」,全 DS 正式元件 aria-label 直接寫中文 56 處)",
       "kind": "engineering",
-      "rootCause": "i18n-labels-untyped-no-missing-key-signal",
+      "rootCause": "i18n-coverage-ds-defaults-not-all-keyed-and-no-missing-key-signal",
       "status": "open",
       "verifiedAt": "d2634bea",
       "evidence": [
         "user 2026-11-30 截圖(workspace 英文畫面,AgentPanel 推理區塊標題是中文「思考過程」)逐字:「為何思考過程是中文？」",
         "packages/design-system/src/components/AgentPanel/agent-panel.tsx:1208-1209 titleThinking / titleDone 取值 = labels → I18nProvider agent-panel → DS 預設中文(0.1.0-beta.151 eb985952 起);workspace 的英文字表沒有 agent-panel 這一組",
         "packages/design-system/src/lib/i18n/i18n-context.tsx:69 I18nLabels 沒有逐 componentKey / 鍵的型別,下游字表缺鍵在型別層與執行期都不報;packages/design-system/src/lib/i18n/README.md 的鍵清單是手寫表,沒有機械連到原始碼的 t() 呼叫",
-        "2026-11-30 已請 workspace(tt)補 agent-panel 兩個鍵並對照 README 鍵清單一次補齊(現有版本即生效)"
+        "2026-11-30 已請 workspace(tt)補 agent-panel 兩個鍵並對照 README 鍵清單一次補齊(現有版本即生效)",
+        "workspace 2026-11-30 回覆(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-agent-panel-hardcoded-zh.md):154 的 15 組字表缺 agent-panel、link-input 兩組,已在 workspace PR #39 補;AgentPanel 另有 8 處寫死中文",
+        "協調者查證(w155 dd6a53cb):agent-panel.tsx:550「調整智慧代理寬度」、:856「新對話」、:861「關閉面板」、:1151「附件:…」、:1467「訊息」、:1488「新增附件」、:1507「送出」、Tag/tag.tsx:132「移除 …」全部屬實;全 DS 正式元件(排除 stories / spec)`git grep -E \"aria-label(=|: )['\"`][^…]*[一-龥]\"` 56 處、16 檔(含 Button / ButtonGroup / Carousel / FileUpload / Sidebar / Tabs / TimePicker / use-overflow-items / drag-sortable-list);i18n-allow 標記 135 處、43 檔",
+        "workspace 說「新對話」「訊息」「新增附件」「送出」以前回報過:DS 待辦正本與 consumer-feedback 原文夾(grep)都查不到 = 上次沒有登記(追蹤缺口,本項起登記)"
       ],
       "valueGate": "①",
-      "suggestion": "0.1.0-beta.156 與 BL-085 / BL-086 同一批 i18n:由原始碼的 t(componentKey, 鍵, 預設) 呼叫機械產生「全部可換的鍵」型別並出口(例 DsI18nKeys),下游字表可寫 `satisfies` 在型別層查出缺鍵;README 鍵清單改由同一份產生、CI 比對不漂移;另評估是否附 DS 自己的英文語系包(Ant ConfigProvider locale / MUI localeText 的做法,開工時 WebFetch 一手原文;英文用字屬文案語意,附語系包前先過 product-ui-ux-decision)。閘:新增一個 t() 鍵沒進產生物 → 紅;對照組刪一個鍵 → 紅"
+      "suggestion": "0.1.0-beta.156 與 BL-085 / BL-086 同一批 i18n。(b) 先做:正式元件每一個 DS 預設字都經 t(componentKey, 鍵, 預設)(帶參數的照 BL-086 收函式),Tag「移除」走 tag 組、AgentPanel 8 處進 agent-panel 組;閘:正式元件 aria-label / title / 可見文字直接寫 CJK 且不在 t() 預設參數裡 → 紅(stories / demo / 測試探針排除),對照組加一處 → 紅。(a) 再做:由 t() 呼叫機械產生「全部可換的鍵」型別並出口(例 DsI18nKeys),下游字表可 `satisfies` 在型別層查缺鍵;README 鍵清單改由同一份產生、CI 比對。另評估附 DS 自己的英文語系包(Ant ConfigProvider locale / MUI localeText,開工時 WebFetch 一手原文;英文用字屬文案語意,附語系包前先過 product-ui-ux-decision)。通知 workspace 新鍵名"
     }
   ]
 }
