@@ -637,7 +637,7 @@ export const SizeMatrix: Story = {
           <Desc>
             size 傳遞到浮層內的 CommandInput / MenuItem,三者統一尺寸。RowSizeProvider 確保所有 slot 自動讀取正確
             size,不需在每個 item 重設。size prop 決定 tier(sm/md/lg);實際像素隨 page density(2026-06-15:
-            PopoverContent 改鎖 <code>layout-space=md</code>、ui-size 繼承 page → 下拉項目跟觸發點 / 頁面 density 一致,
+            PopoverContent 改鎖 <code>layout-space=md</code>;ui-size 跟觸發點那一區(2026-11-11 起)→ 下拉項目跟觸發點 density 一致,
             不再被鎖死 md-scale)。下表為 md page 的 field-height 值。
           </Desc>
           <div className="overflow-x-auto">
