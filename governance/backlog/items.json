@@ -1548,6 +1548,36 @@
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:Calendar 加跟 DatePicker 對稱的日期段格式參數(詳情時間欄、議程日期共用;不傳 = 現行畫面不變),新公開名照 naming-conventions 三重 test;擴 calendar 閘量 en-US + 自訂日期段兩格(弄壞會紅)"
+    },
+    {
+      "id": "BL-070",
+      "oldIds": [],
+      "title": "Calendar 內建工具列不能不畫,產品無法把「今天 / ‹ › / 月份 / 檢視切換」併進頁首(頁首一列 + 工具列一列佔兩列)",
+      "kind": "consumer-report",
+      "rootCause": "calendar-toolbar-not-composable-into-header",
+      "status": "open",
+      "verifiedAt": "78dc37e6",
+      "evidence": [
+        "calendar.tsx 沒有關掉內建工具列的參數;referenceDate / onReferenceDateChange 已能外部控制月份",
+        "workspace 2026-11-29 回報第 2 題(回報逐字原文存 consumer-feedback/2026-11-29-workspace-calendar-three.md)"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.155:屬版面取捨(工具列位置、與頁首的關係;現行已定工具列在框外)—— 先做 ≥ 3 家一手研究,再進批次決策頁(product-ui-ux-decision);定案後才定 API(不畫內建工具列 + 公開工具列零件放進 ChromeHeader 之類),命名照三重 test"
+    },
+    {
+      "id": "BL-071",
+      "oldIds": [],
+      "title": "開著的對話框換尺寸(例:md ↔ 1080)沒有過渡動畫的規範與 token,產品不能自己寫",
+      "kind": "consumer-report",
+      "rootCause": "overlay-resize-motion-missing",
+      "status": "open",
+      "verifiedAt": "78dc37e6",
+      "evidence": [
+        "tokens/motion/motion.spec.md 只有進出場與原地展開(disclosure),沒有開著的浮層換尺寸",
+        "workspace 2026-11-29 回報第 3 題(回報逐字原文存 consumer-feedback/2026-11-29-workspace-calendar-three.md);產品先不做動畫、直接換尺寸"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.155:屬動效規範新增 —— 先做 ≥ 3 家一手研究(Dialog 寬高變化有沒有過渡、時長 / 曲線),再進批次決策頁(product-ui-ux-decision);定案後由 Dialog 內建,不讓產品手寫"
     }
   ]
 }
