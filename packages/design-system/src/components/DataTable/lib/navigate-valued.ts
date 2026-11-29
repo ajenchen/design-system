@@ -19,17 +19,32 @@ export function isNavigateValuedType(type: ColumnType | undefined): boolean {
 /**
  * 這一格此刻有沒有可開的目標(有 → 格裡鉛筆以外點了就開,不是「點格即編輯」的格;沒有 → 照其他可編輯格點格進編輯)。
  * - url:值畫得成連結(與 LinkInput 畫不畫連結同一支 `isLinkInputValueLinkable`)
- * - title:欄定義有 `meta.onRowOpen`、而且這一格有字(cell-registry.tsx TitleCell 畫不畫「開詳情」按鈕同一個條件)
+ * - title:這一格有字,而且欄定義有 `meta.onRowOpen` 或這一列有網址(`titleRowHref`)—— cell-registry.tsx TitleCell 畫不畫「開詳情」連結 / 按鈕同一個條件
+ * `row` = 這一列的原始資料(TanStack `row.original`;`meta.getRowHref(row)` 用)。
  */
 export function cellHasOpenTarget(
   type: ColumnType | undefined,
   value: unknown,
   // any-allow: column meta free-form bag(同 CellComponentProps.meta)
   meta: Record<string, any> | undefined,
+  row: unknown,
 ): boolean {
   if (type === 'url') return isLinkInputValueLinkable(value)
-  if (type === 'title') return typeof meta?.onRowOpen === 'function' && titleCellText(value) !== ''
+  if (type === 'title') return titleCellText(value) !== '' && (typeof meta?.onRowOpen === 'function' || titleRowHref(meta, row) != null)
   return false
+}
+
+/**
+ * title 格這一列的網址(`meta.getRowHref(row)`;2026-11-29 user「為何不能另開新分頁？我覺得要可以吧？」):
+ * 只收 LinkInput 畫得成連結的值(https / 看起來像網址 / 站內路徑,`isLinkInputValueLinkable`,同網址欄);其餘(空、`javascript:`…)= 沒有網址。
+ */
+export function titleRowHref(
+  // any-allow: column meta free-form bag(同 CellComponentProps.meta)
+  meta: Record<string, any> | undefined,
+  row: unknown,
+): string | null {
+  const href = typeof meta?.getRowHref === 'function' ? meta.getRowHref(row) : undefined
+  return isLinkInputValueLinkable(href) ? (href as string) : null
 }
 
 /**
@@ -45,9 +60,10 @@ export function cellDrawsNavigateShell(
   value: unknown,
   // any-allow: column meta free-form bag(同 CellComponentProps.meta)
   meta: Record<string, any> | undefined,
+  row: unknown,
 ): boolean {
   if (type === 'url') return true
-  return isNavigateValuedType(type) && cellHasOpenTarget(type, value, meta)
+  return isNavigateValuedType(type) && cellHasOpenTarget(type, value, meta, row)
 }
 
 /** title 格顯示的字(null / undefined = 空;其他轉字串)—— TitleCell 與 cellHasOpenTarget 共用 */

@@ -12,7 +12,10 @@
  *        圖示 ↔ 字 8、尺寸 = 欄位圖示尺寸、截斷時圖示不縮、連結盒子 = 圖示 + 8 + 字;停用 / 值不是網址照畫且同色;空值 / 打字狀態不畫(L11)
  *        2026-11-29 起(user 2026-11-27 H7):可開啟的文字欄(type 'title' + meta.onRowOpen)與網址格同一套 —— 字靜止主文字色、滑過整格換連結色 + 手形、
  *        點空白處呼叫 onRowOpen 不進編輯、鉛筆進編輯、格不是 Tab 停靠點(按鈕是)、沒有 onRowOpen / 空標題 = 文字格、試算表第一下只選格、Enter 進按鈕(L12)
- *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;其餘當對照列必綠
+ *        2026-11-29 深夜起(user「為何不能另開新分頁？我覺得要可以吧？」):有 meta.getRowHref = 真連結(href 正確、同一分頁),一般左鍵呼叫 onRowOpen、
+ *        中鍵 / Cmd·Ctrl+點不呼叫 onRowOpen、瀏覽器開新分頁;只有回呼 = 按鈕(L12 j / k / l / m / o)
+ *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
+ *       L12plain(一般左鍵沒交給 onRowOpen)只紅 k;L12intercept(攔下所有點擊的預設 = 不能另開分頁)只紅 l / m;其餘當對照列必綠
  *   紅(L11): --selftest 六種破法(圖示搬到連結外面 / 圖示改色 / 間距改 4 / 截斷時圖示會縮 / 連結撐滿 / 空值與打字狀態塞圖示)各只紅自己那幾項,其餘當對照列必綠;
  *       eb985952 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
  *   紅(L2 / L10): --selftest 拿掉延伸區 → 框裡文字以外那幾列必紅;讓試算表沒選中的格也延伸 → 「第一下只選格」必紅;52ec0b6a 建置的 LinkInput 唯讀 / 檢視那幾列、8eb473c7 建置的編輯模式與可編輯格那幾列必紅;
@@ -103,6 +106,8 @@ const browser = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollba
 const context = await browser.newContext({ viewport: { width: 2300, height: 900 }, deviceScaleFactor: 1 })
 // 連結是 target=_blank:開出來的分頁不准真的連外(沙箱 / CI 沒網路也不能卡住)—— 非本機一律擋下,分頁照樣會開(那才是要量的)
 await context.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort())
+// L12 有網址的標題格開出來的站內詳情頁(量測頁的示意路徑 /ops/tasks/<id>):本機回一頁空白,不進同源 404 帳本(那會被讀成「建置缺檔」)
+await context.route(/\/ops\/tasks\//, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>task</title>' }))
 const page = await context.newPage()
 
 /** --selftest 下這一頁要注入哪一種破法(每一段量測前設定;各段只打自己那一組) */
@@ -146,6 +151,11 @@ async function injectBreaks(kind) {
   // L12(可開啟的文字欄):字靜止就是連結色(= 照抄網址格的字色)/ 拿掉延伸區(= 只有標題字點得開)
   if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]{color:var(--primary)!important}' })
   if (kind === 'L12stretch') await page.addStyleTag({ content: 'button[data-link-stretch]::before{display:none!important}' })
+  // L12href:有網址的標題格拿掉 href(= 修前:只能是按鈕、不能另開分頁);L12plain:一般左鍵在捕獲階段吞掉(= 沒交給 onRowOpen);
+  // L12intercept:Cmd / Ctrl+點與中鍵也擋下預設(= 攔下所有點擊,不能另開分頁)。三種都只碰「任務(有網址)」那一欄
+  if (kind === 'L12href') await page.evaluate(() => { for (const a of document.querySelectorAll('[data-column-id="titleLink"] a[data-link-stretch]')) a.removeAttribute('href') })
+  if (kind === 'L12plain') await page.evaluate(() => document.addEventListener('click', (e) => { if (e.target?.closest?.('[data-column-id="titleLink"] a[data-link-stretch]') && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation() } }, true))
+  if (kind === 'L12intercept') await page.evaluate(() => { const hit = (e) => e.target?.closest?.('[data-column-id="titleLink"] a[data-link-stretch]'); document.addEventListener('click', (e) => { if (hit(e) && (e.metaKey || e.ctrlKey)) e.preventDefault() }, true); document.addEventListener('auxclick', (e) => { if (hit(e)) e.preventDefault() }, true) })
   await page.evaluate(([kind, linkCols]) => {
     if (kind === 'L11out') {
       // 圖示搬到欄位框外面、放在框前(= 加 icon 前使用端只能「旁邊另放圖示」:不在 <a> 裡、也不在連結延伸區鋪得到的框裡)。
@@ -1094,16 +1104,20 @@ currentBreak = null
 //   d 鉛筆 = 進編輯、不呼叫 onRowOpen  e 格本身不是 Tab 停靠點、按鈕是;焦點在按鈕上 Enter = 呼叫 onRowOpen
 //   f 沒傳 onRowOpen 的 title 格 = 文字格(是 Tab 停靠點、點格進編輯)  g 空標題的格 = 點格進編輯
 //   h 試算表沒選中的格點空白處第一下只選格、再點一下才呼叫 onRowOpen  i 試算表格游標在這格按 Enter = 焦點進到按鈕
-// --selftest:L12color 字靜止就是連結色 → a 紅;L12stretch 拿掉延伸區 → b c h2 紅;其餘當對照列必綠。
+//   (2026-11-29 深夜加,欄 titleLink 同時有 onRowOpen 與 getRowHref)j 有網址 = 真連結(<a href="/ops/tasks/OPS-118">、同一分頁)
+//   k 一般左鍵點空白處 = 呼叫 onRowOpen、不導覽、不進編輯  l Cmd / Ctrl+點 = 不呼叫 onRowOpen、瀏覽器開新分頁(網址 = href)
+//   m 中鍵 = 同 l  o 只有回呼的 title 欄 = 按鈕(不是連結)
+// --selftest:L12color 字靜止就是連結色 → a 紅;L12stretch 拿掉延伸區 → b c h2 紅;L12href 拿掉 href → j l m 紅;
+//   L12plain 一般左鍵沒交給 onRowOpen → k 紅;L12intercept 擋下 Cmd / Ctrl+點與中鍵的預設 → l m 紅;其餘當對照列必綠。
 const TITLE_PROBE = DT('openable-title-probe')
-const L12_TARGETS = { L12color: 'a', L12stretch: 'bch' }
+const L12_TARGETS = { L12color: 'a', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm' }
 const openLog = () => page.evaluate(() => document.querySelector('[data-title-open-log]')?.getAttribute('data-title-open-log') ?? null)
 const titleCellReport = (probe, r, col) => page.evaluate(([probe, r, col]) => {
   const cell = document.querySelector(`[data-probe="${probe}"] [role="row"][data-row-index="${r}"] [data-column-id="${col}"][data-cell-id]`)
   if (!cell) return null
   cell.scrollIntoView({ block: 'nearest' })
   const rect = (el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right } }
-  const btn = cell.querySelector('button[data-link-stretch]')
+  const btn = cell.querySelector('[data-link-stretch]')  // 開詳情的按鈕,或有網址時的連結(titleLink 欄)
   const pencil = cell.querySelector('[data-link-edit-entry] button')
   const colorOf = (v) => { const s = document.createElement('span'); s.style.color = `var(${v})`; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c }
   return {
@@ -1178,6 +1192,40 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
     return !!a?.matches?.('button[data-link-stretch]') && a.closest('[data-cell-id]')?.getAttribute('data-cell-id') === id
   }, s.id)
   check('L12', `${tag}i 試算表格游標在這格按 Enter = 焦點進到標題按鈕`, inButton, `activeElement ${await page.evaluate(() => document.activeElement?.outerHTML?.slice(0, 80))}`, { control: brk != null })
+  // ── 有網址的標題格(titleLink:onRowOpen + getRowHref;user 2026-11-29「為何不能另開新分頁？我覺得要可以吧？」)──
+  await page.keyboard.press('Escape'); await settle(); await page.mouse.move(0, 0); await settle()
+  const lk = await page.evaluate(() => {
+    const q = (col) => document.querySelector(`[data-probe="normal"] [role="row"][data-row-index="0"] [data-column-id="${col}"][data-cell-id] [data-link-stretch]`)
+    const a = q('titleLink'); const b = q('title')
+    return { tag: a?.tagName ?? null, href: a?.getAttribute('href') ?? null, target: a?.getAttribute('target') ?? null, onlyCallbackTag: b?.tagName ?? null, onlyCallbackHref: b?.getAttribute('href') ?? null }
+  })
+  check('L12', `${tag}j 有網址的格 = 真連結(<a href="/ops/tasks/OPS-118">、同一分頁)`, lk.tag === 'A' && lk.href === '/ops/tasks/OPS-118' && lk.target == null, JSON.stringify(lk), ctl('j'))
+  check('L12', `${tag}o 只有回呼的格 = 按鈕`, lk.onlyCallbackTag === 'BUTTON' && lk.onlyCallbackHref == null, JSON.stringify(lk), ctl('o'))
+  const gl = await titleCellReport('normal', 0, 'titleLink')
+  if (!gl?.btn) { instrument(`L12 ${tag}`, `量不到有網址那一欄的標題:${JSON.stringify(gl)}`); continue }
+  const lp = blankPoint(gl)
+  const url0 = page.url(); const logK0 = await openLog()
+  await page.mouse.click(lp.x, lp.y); await settle()
+  const logK1 = await openLog()
+  check('L12', `${tag}k 一般左鍵點空白處 = 呼叫 onRowOpen、不導覽、不進編輯`, page.url() === url0 && logK1 === appendLog(logK0, 'OPS-118') && (await editorCount()) === 0, `log ${logK0} → ${logK1}、網址 ${page.url() === url0 ? '沒變' : page.url()}、編輯器 ${await editorCount()}`, ctl('k'))
+  // 另開分頁:量「瀏覽器真的開了一頁、網址 = 這一筆」,而且紀錄沒多(onRowOpen 沒被呼叫)
+  const newTab = async (how) => {
+    const g2 = await titleCellReport('normal', 0, 'titleLink'); const pt = blankPoint(g2)
+    const before = await openLog()
+    const opened = context.waitForEvent('page', { timeout: 4000 }).catch(() => null)
+    if (how === 'mod') { await page.keyboard.down('ControlOrMeta'); await page.mouse.click(pt.x, pt.y); await page.keyboard.up('ControlOrMeta') }
+    else await page.mouse.click(pt.x, pt.y, { button: 'middle' })
+    const tab = await opened
+    if (tab) await tab.waitForLoadState('domcontentloaded').catch(() => {})
+    const r = { url: tab ? tab.url() : null, logBefore: before, logAfter: await openLog(), samePage: page.url() === url0 }
+    if (tab) await tab.close()
+    await page.bringToFront(); await settle()
+    return r
+  }
+  const tl = await newTab('mod')
+  check('L12', `${tag}l Cmd / Ctrl+點 = 不呼叫 onRowOpen、瀏覽器開新分頁到這一筆`, /\/ops\/tasks\/OPS-118$/.test(tl.url ?? '') && tl.logAfter === tl.logBefore && tl.samePage, JSON.stringify(tl), ctl('l'))
+  const tm = await newTab('middle')
+  check('L12', `${tag}m 中鍵 = 不呼叫 onRowOpen、瀏覽器開新分頁到這一筆`, /\/ops\/tasks\/OPS-118$/.test(tm.url ?? '') && tm.logAfter === tm.logBefore && tm.samePage, JSON.stringify(tm), ctl('m'))
 }
 currentBreak = null
 

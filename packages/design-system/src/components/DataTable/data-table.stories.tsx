@@ -1015,8 +1015,10 @@ const TASK_ROWS: OpsTaskRow[] = [
   { id: 'OPS-127', title: '安排年終盤點人力', status: 'todo', owner: '王怡君', summary: '盤點日定在 12/28,需要三個倉各兩位支援人力。' },
 ]
 const taskCol = createColumnHelper<OpsTaskRow>()
-const taskColumns = (onRowOpen: (row: OpsTaskRow) => void) => [
-  taskCol.accessor('title', { header: '任務', meta: { type: 'title', onRowOpen, editable: true, width: 260 } }),
+/** 這一筆詳情的站內網址(範例用的示意路徑):有網址 = 標題是真連結,中鍵 / Cmd·Ctrl+點開新分頁 */
+const taskHref = (row: OpsTaskRow) => `/ops/tasks/${row.id}`
+const taskColumns = (onRowOpen: (row: OpsTaskRow) => void, getRowHref?: (row: OpsTaskRow) => string) => [
+  taskCol.accessor('title', { header: '任務', meta: { type: 'title', onRowOpen, getRowHref, editable: true, width: 260 } }),
   taskCol.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, editable: true, width: 140 } }),
   taskCol.accessor('owner', { header: '負責人', meta: { type: 'string', width: 140 } }),
 ]
@@ -1026,7 +1028,7 @@ const commitTask = (setData: React.Dispatch<React.SetStateAction<OpsTaskRow[]>>)
 function OpenableTitleDemo() {
   const [data, setData] = React.useState(TASK_ROWS)
   const [openId, setOpenId] = React.useState<string | null>(null)
-  const columns = React.useMemo(() => taskColumns((row) => setOpenId(row.id)), [])
+  const columns = React.useMemo(() => taskColumns((row) => setOpenId(row.id), taskHref), [])
   const task = data.find((row) => row.id === openId)
   return (
     <>
@@ -1052,6 +1054,7 @@ export const OpenableTitle: Story = {
       description: {
         story:
           '「任務」欄用 `type: \'title\'` 加 `meta.onRowOpen`:點標題(格裡鉛筆以外的地方)開這一筆的詳情,怎麼開由產品決定(這裡是對話框);' +
+          '再給 `meta.getRowHref`(這一筆的網址)時標題是真連結,中鍵或 Cmd / Ctrl + 點照瀏覽器開新分頁(範例的網址是示意路徑);' +
           '能編輯時滑過出現鉛筆,按鉛筆才改標題。因為詳情是站內的,標題平常是主文字色,滑過整格才換成連結色。' +
           '不開詳情的標題欄照舊用 `type: \'string\'`。',
       },
@@ -1070,6 +1073,8 @@ function OpenableTitleProbeTables() {
       ...taskColumns(onRowOpen).slice(0, 2),
       // 同一份標題、沒傳 onRowOpen:沒有可開的目標 = 跟文字欄一樣(點格進編輯)
       taskCol.accessor('title', { id: 'titleNoOpen', header: '任務(不開詳情)', meta: { type: 'title', editable: true, width: 220 } }),
+      // 同一份標題、同時給網址:真連結(一般左鍵呼叫 onRowOpen,中鍵 / Cmd·Ctrl+點照瀏覽器開新分頁)
+      taskCol.accessor('title', { id: 'titleLink', header: '任務(有網址)', meta: { type: 'title', onRowOpen, getRowHref: taskHref, editable: true, width: 220 } }),
     ]
   }, [])
   return (

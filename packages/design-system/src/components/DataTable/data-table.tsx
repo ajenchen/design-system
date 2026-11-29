@@ -3547,7 +3547,7 @@ function DataTableInner<TData>(
     // 網址格與有可開目標的 title 格畫的是 LinkInput 外殼(自己截斷);沒有目標的 title 格就是文字格(StringCell),照 string 包截斷
     // —— 「畫不畫外殼」只問 lib/navigate-valued.ts `cellDrawsNavigateShell`(data-table.spec.md「Navigate-valued cell 通用類別」定義段)。
     const isKnownCompound = colType === 'select' || colType === 'multiSelect' || colType === 'person' || colType === 'multiPerson' || colType === 'date' || colType === 'time' || colType === 'boolean'
-      || cellDrawsNavigateShell(colType, cell.getValue(), meta)
+      || cellDrawsNavigateShell(colType, cell.getValue(), meta, cell.row.original)
     const rowId = cell.row.id
     const colId = cell.column.id
     const editable = isCellEditable(meta, cell.row.original)
@@ -3787,10 +3787,10 @@ function DataTableInner<TData>(
     // 10-13 – 11-06 是「只有點網址文字開連結、其他地方進編輯」(待辦總帳 Q3f 乙)。
     const cellSpreadsheetId = `${cellRowId}:${cellColId}`
     const isSelectedCell = spreadsheetMode && selectedCellId === cellSpreadsheetId
-    // 可開啟的文字欄(title,2026-11-29)同一條:有 meta.onRowOpen 且有字 = 點了開詳情、不是點格即編輯的格(lib/navigate-valued.ts,與網址格同一支判斷)
-    const cellOpensTarget = cellHasOpenTarget(colType, cell.getValue(), meta)
+    // 可開啟的文字欄(title,2026-11-29)同一條:有字、而且有 meta.onRowOpen 或這一列的網址(meta.getRowHref)= 點了開詳情、不是點格即編輯的格(lib/navigate-valued.ts,與網址格同一支判斷)
+    const cellOpensTarget = cellHasOpenTarget(colType, cell.getValue(), meta, cell.row.original)
     // 這一格畫的是不是「值 + 鉛筆」那一套外殼(網址格一律是;title 有可開目標才是,沒有就是文字格 —— 跟文字欄一模一樣)
-    const cellDrawsShell = cellDrawsNavigateShell(colType, cell.getValue(), meta)
+    const cellDrawsShell = cellDrawsNavigateShell(colType, cell.getValue(), meta, cell.row.original)
     const cellClickEntersEdit = cellEditable && colType !== 'boolean' && !cellOpensTarget
     // 滑過外框(L4,field.spec.md)= 「這格可以編輯」,跟著**能不能編輯**走,不跟點擊結果走(2026-11-10 user「表格跟輸入框難道不應該是類似的邏輯嗎？
     // hover連結表格難道不應該出現更深顏色的框嗎？…這樣不是跟輸入框一致？」):可編輯的網址格有連結時點了開連結,但照樣出外框

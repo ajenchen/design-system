@@ -37,7 +37,7 @@ import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { rowSelectOptions } from './lib/row-select-options'
-import { cellHasOpenTarget, titleCellText } from './lib/navigate-valued'
+import { cellHasOpenTarget, titleCellText, titleRowHref } from './lib/navigate-valued'
 
 // ── @internal naked variant 通道(2026-07-14 API 策展 E,user 拍板:全部收窄(轉述))──────────────
 // `naked` 已從公開 FieldVariant 拆出(field-types.ts `FieldVariantInternal`);本檔是唯一合法
@@ -566,15 +566,17 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
 /**
  * TitleCell — 可開啟的文字欄(`type: 'title'`;2026-11-29 實作,user 2026-11-27 H7 定案;data-table.spec.md「Navigate-valued cell 通用類別」):
  *   與 UrlCell 同一套 —— 檢視態同一個 LinkInput 外殼(`showDisplayEndIcon` = 可編輯)、同一顆鉛筆(`viewEditAction`,出現時機 `revealGroup: 'cell'`)、
- *   同一個延伸點擊範圍(`linkHitAreaFromHost`),只把值換成「開這一筆的詳情」的按鈕(LinkInput `viewOpenAction`):點了呼叫 `meta.onRowOpen(row)`,
- *   字靜止主文字色、滑過才換連結色。沒有可開的目標(沒傳 `meta.onRowOpen`、或這一格沒有字)= 跟一般文字格一模一樣(StringCell),
+ *   同一個延伸點擊範圍(`linkHitAreaFromHost`),只把值換成「開這一筆的詳情」(LinkInput `viewOpenAction`):這一列有網址(`meta.getRowHref`)= 真連結,
+ *   一般左鍵呼叫 `meta.onRowOpen(row)`(有傳時)、中鍵 / Cmd·Ctrl+點照瀏覽器開新分頁;只有 `onRowOpen` = 按鈕。
+ *   字靜止主文字色、滑過才換連結色。沒有可開的目標(兩個都沒傳、或這一格沒有字)= 跟一般文字格一模一樣(StringCell),
  *   判斷與 data-table.tsx 分「點格即編輯」同一支(lib/navigate-valued.ts `cellHasOpenTarget`)。
  *   編輯器 = 文字格的編輯器(StringCell edit:Input;自動行高時 Textarea)。
  */
 function TitleCell(props: CellComponentProps) {
   const { value, meta, mode, size, row, isEditable, onRequestEdit, ariaLabel } = props
-  if (mode !== 'view' || !cellHasOpenTarget('title', value, meta)) return <StringCell {...props} />
-  const onRowOpen = meta.onRowOpen as (row: unknown) => void
+  if (mode !== 'view' || !cellHasOpenTarget('title', value, meta, row)) return <StringCell {...props} />
+  const onRowOpen = typeof meta.onRowOpen === 'function' ? meta.onRowOpen as (row: unknown) => void : undefined
+  const href = titleRowHref(meta, row) ?? undefined
   return (
     <LinkInput
       variant="naked"
@@ -583,7 +585,7 @@ function TitleCell(props: CellComponentProps) {
       size={size}
       showDisplayEndIcon={isEditable === true}
       viewEditAction={isEditable ? { onClick: () => onRequestEdit?.(), revealGroup: 'cell', ariaLabel: `編輯${ariaLabel ?? ''}` } : undefined} // i18n-allow: DS 預設鉛筆名(「編輯」+ 這一格的名字,同網址格的「編輯連結」)
-      viewOpenAction={{ onClick: () => onRowOpen(row) }}
+      viewOpenAction={{ onClick: onRowOpen ? () => onRowOpen(row) : undefined, href }}
       linkHitAreaFromHost
     />
   )
