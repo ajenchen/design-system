@@ -6,6 +6,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Dialog, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Input } from '@/design-system/components/Input/input'
+import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { TutorialPage, TutorialSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -237,4 +238,78 @@ export const ContainerEdgeThroughTabsProbe: Story = {
   name: '容器自判:分頁裡的表格(穿三層包層)',
   tags: ['test-only'],
   render: () => <ContainerEdgeThroughTabsScene />,
+}
+
+// ── 容器自判:帶分頁列的表格 + footer(test-only)────────────────────────────
+// layoutSpace.spec.md 規則 4 表「有框區塊自己的控件列」那一格(BL-081,user 2026-11-29 定甲):DataTable 帶分頁列、是主體最後一塊、
+// 容器後面接 footer → 分頁列下方 = tight(與上方工具列對稱;分頁列標 data-layout-region="control-row")。
+// 擋住頁面的對話框(fill)與貼內容的浮層(hug)各一則;`scripts/layout-body-edges-invariant.mjs` 全 story 掃描量到,--selftest φ 另做對照組。
+type ImportRun = { file: string; rows: string; status: string }
+const importCol = createColumnHelper<ImportRun>()
+const importColumns = [
+  importCol.accessor('file', { header: '檔案', meta: { type: 'string', width: 200 } }),
+  importCol.accessor('rows', { header: '筆數', meta: { type: 'string', width: 80 } }),
+  importCol.accessor('status', { header: '結果', meta: { type: 'string', width: 96 } }),
+]
+const importRuns: ImportRun[] = [
+  { file: 'q3-tasks.csv', rows: '48', status: '完成' },
+  { file: 'q3-bugs.csv', rows: '12', status: '完成' },
+  { file: 'design-review.csv', rows: '7', status: '部分失敗' },
+  { file: 'onboarding.csv', rows: '23', status: '完成' },
+  { file: 'q2-archive.csv', rows: '156', status: '完成' },
+  { file: 'vendor-list.csv', rows: '9', status: '失敗' },
+  { file: 'roadmap-h2.csv', rows: '31', status: '完成' },
+]
+
+function PaginatedTableDialogScene() {
+  return (
+    <Dialog defaultOpen>
+      <DialogContent width="lg">
+        <DialogHeader>
+          <DialogTitle>匯入紀錄 · Q3 設計改版</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <DataTable columns={importColumns} data={importRuns} maxHeight="none" pagination={{ pageSize: 3 }} aria-label="匯入紀錄" />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">關閉</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function PaginatedTablePopoverScene() {
+  return (
+    <Popover defaultOpen>
+      <PopoverTrigger asChild>
+        <Button variant="tertiary">最近匯入</Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" width={440}>
+        <PopoverHeader>
+          <PopoverTitle>最近匯入</PopoverTitle>
+        </PopoverHeader>
+        <PopoverBody>
+          <DataTable columns={importColumns} data={importRuns} maxHeight="none" pagination={{ pageSize: 3 }} aria-label="最近匯入" />
+        </PopoverBody>
+        <PopoverFooter>
+          <Button variant="tertiary" size="sm">查看全部匯入紀錄</Button>
+        </PopoverFooter>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export const PaginatedTableDialogProbe: Story = {
+  name: '容器自判:對話框裡帶分頁的表格 + footer',
+  tags: ['test-only'],
+  render: () => <PaginatedTableDialogScene />,
+}
+
+export const PaginatedTablePopoverProbe: Story = {
+  name: '容器自判:浮層裡帶分頁的表格 + footer',
+  tags: ['test-only'],
+  render: () => <PaginatedTablePopoverScene />,
 }

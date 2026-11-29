@@ -5225,7 +5225,8 @@ function DataTableInner<TData>(
       data-data-table-outer  // anchor for RowDragHandle Portal getBoundingClientRect (M25 invariant: outer 一定存在)
       // 邊緣標記(2026-11-17 A102):表格外框完整 = bounded region 的邊緣(layoutSpace.spec.md「region 子分類」bounded、規則 4 第 2 列)。
       // 放進會自己給上下內距的容器(DialogBody / SheetBody / SurfaceBody 等 data-layout-body)且是最後一個東西時,容器底自動 = loose
-      // (tokens/layoutSpace/layoutSpace.css);後面接分頁列時最後一個是分頁列(element),容器照 element 給。
+      // (tokens/layoutSpace/layoutSpace.css);後面接分頁列時最後一個是分頁列 —— 分頁列自己標 data-layout-region="control-row"
+      // (下方 paginationBar;2026-11-29 BL-081 user 定甲:容器後面接 footer 時分頁列下方 = tight,沒有 footer 照一般元素)。
       data-layout-region="bounded"
       // 填滿高度(`isFillHeight`,height = 100% / 100vh / fill)的直接標記,給量具認「這張表的高度跟著格子走」用。
       // 2026-11-06:捲軸可見閘的 E(格子縮 1–3px 後不得裁切)原本用「捲動盒有 inline maxHeight」代認填滿高度 ——
@@ -6072,7 +6073,9 @@ function DataTableInner<TData>(
     // justify-between,justify-end 對其為 no-op;純頁碼形態靠右 = 拍板 #6(shadcn justify-end /
     // Ant Table bottomEnd / MUI / Carbon 4 家)。isFillHeight 的 body 上限把它當 composedContent 裡的
     // 一個剛性兄弟扣掉(`measureFillHeightSlot`,2026-09-29;原 C12 的專用 ref 已不需要)。
-    <div className="flex justify-end">
+    // 邊緣標記 control-row(2026-11-29 BL-081):分頁列是這張表自己的控件列 —— 放在會給上下內距的容器最後、容器後面接 footer 時,
+    // 容器底 = tight(與上方工具列對稱;user 定甲,data-table.spec.md「分頁列(bar)規則」);沒有 footer 照一般元素(layoutSpace.css)。
+    <div className="flex justify-end" data-layout-region="control-row">
       <Pagination
         total={totalRowCount}
         page={currentPage}

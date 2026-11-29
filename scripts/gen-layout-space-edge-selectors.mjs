@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: packages/design-system/src/tokens/layoutSpace/layoutSpace.css 裡「容器自己判上下內距」的三組 :has() 選擇器
- *         (底 bounded → loose、底 unbounded → 0、頂 unbounded → 0)逐字等於本產生器用 WRAPPER_DEPTH 算出來的內容;
+ *   保證: packages/design-system/src/tokens/layoutSpace/layoutSpace.css 裡「容器自己判上下內距」的四組 :has() 選擇器
+ *         (底 bounded → loose、底 unbounded → 0、後面接 footer 時底 control-row → tight(BL-081)、頂 unbounded → 0)逐字等於本產生器用 WRAPPER_DEPTH 算出來的內容;
  *         layoutSpace.spec.md 與 layoutSpace.css 註解裡每一句「最多穿過 N 層」的 N 都等於 WRAPPER_DEPTH(層數只住這裡一份,M17)。
  *   紅: 手改 / 手刪產生區段裡任一行、少了開頭或結尾標記、規格或 css 註解的層數跟產生器不同 → --check 印 DRIFT 並 exit 1;
  *       --selftest 在記憶體裡造四種漂移(拿掉最深那一層、層數改回兩層、規格句子寫兩層、少了結尾標記)各自必紅,一致的現況必綠。
@@ -36,10 +36,21 @@ const LAST = `:nth-last-child(1 of :not(${SKIP}))`
 const FIRST = `:nth-child(1 of :not(${SKIP}, [cmdk-label]))`
 const PASS_THROUGH = ':not([data-layout-body], [data-layout-region])'
 
+/**
+ * 後面接 footer 的容器(BL-081):貼內容的容器與 footer 是同層兄弟(SurfaceBody / PopoverBody + SurfaceFooter / PopoverFooter);
+ * Dialog / Sheet 的主體包在捲動區裡,footer 是捲動區外框(data-dialog-body / data-sheet-body)的兄弟 —— 取那個捲動區裡最外層的容器
+ *(裡面再巢狀的容器不算:它後面接的不是 footer)。DS 的 footer 帶都帶 data-slot="surface-footer"。
+ */
+const FOOTER = '[data-slot="surface-footer"]'
+const BODY_BEFORE_FOOTER = `:is([data-layout-body]:has(~ ${FOOTER}), :is([data-dialog-body], [data-sheet-body]):has(~ ${FOOTER}) [data-layout-body]:not([data-layout-body] [data-layout-body]))`
+
 /** 各組:名字 → 看哪一端、找哪種邊緣、給什麼值;subject 省略 = 所有會給上下內距的容器 */
 export const GROUPS = {
   'bottom-bounded': { pos: LAST, region: 'bounded', decl: '--layout-body-end: var(--layout-space-loose);' },
   'bottom-unbounded': { pos: LAST, region: 'unbounded', decl: '--layout-body-end: 0px;' },
+  // BL-081(user 2026-11-29 定甲):有框區塊自己的控件列(DataTable 分頁列)是最後一塊、後面接 footer → 底 tight(與上方工具列對稱);
+  // 沒有 footer 時照一般元素(這一組不出手)
+  'bottom-control-row-footer': { pos: LAST, region: 'control-row', decl: '--layout-body-end: var(--layout-space-tight);', subject: BODY_BEFORE_FOOTER },
   'top-unbounded': { pos: FIRST, region: 'unbounded', decl: '--layout-body-start: 0px;' },
 }
 
