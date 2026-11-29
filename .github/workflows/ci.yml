@@ -137,6 +137,10 @@ jobs:
           # --selftest 在記憶體裡造三種漂移各自必紅、兩種一致必綠。純靜態,約 1 秒。
           node scripts/gen-figma-make-artifacts.mjs --check
           node scripts/gen-figma-make-artifacts.mjs --selftest
+          # 容器自判上下內距的 :has() 選擇器(layoutSpace.css 三組)由產生器依穿層上限寫出(2026-11-29 BL-037:兩層 → 四層):
+          # --check 比對 css 產生區段與規格 / css 註解裡「最多穿過 N 層」的 N;--selftest 在記憶體造四種漂移各自必紅。純靜態,約 1 秒。
+          node scripts/gen-layout-space-edge-selectors.mjs --check
+          node scripts/gen-layout-space-edge-selectors.mjs --selftest
           # 色相色票(2026-09-26 接進 PR 檢查;原本只在夜間 harness):名實一致 / 完整性 / token 存在 / 實心字對比,
           # 加 I5 色階順序「號碼 = 離所在底色多遠」(淺色越大越深、深色越大越亮,每種底都成立)。
           # meta-test 含兩組對照:把某色相偷換成別的色相 → I1 紅;深色 step-2 退回往純黑退的舊公式 → I5 紅。

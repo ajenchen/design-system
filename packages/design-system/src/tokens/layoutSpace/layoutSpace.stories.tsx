@@ -4,7 +4,9 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { Plus, Search } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { Dialog, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Input } from '@/design-system/components/Input/input'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { TutorialPage, TutorialSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -171,4 +173,68 @@ export const TitleBlockProbe: Story = {
   name: '標題塊量測',
   tags: ['test-only'],
   render: () => <TitleBlockScene />,
+}
+
+// ── 容器自判穿層量測(test-only)──────────────────────────────────────────
+// layoutSpace.spec.md 規則 4「容器自己判」的量測對象:`scripts/layout-body-edges-invariant.mjs`(全 story 掃描 + --selftest υ)。
+// 情境(workspace 0.1.0-beta.154 回報 C4a 的結構):任務類型設定對話框,標頭內含分頁(dialog.stories「標頭內含分頁」同一個寫法),
+// 「狀態」分頁 = TabsContent → 分頁元件根 → section(標題塊:標題 → 表)→ DataTable —— 有框的表格在第三層包層裡、是主體最後一塊
+// → 主體底 = loose(BL-037 修前 css 只穿兩層,這裡底 48)。只給量測(story-rules.md「Technical probe visibility」)。
+const doneStatuses: TaskType[] = [
+  { name: '已完成', category: '已結束' },
+  { name: '已取消', category: '已結束' },
+]
+
+function ContainerEdgeThroughTabsScene() {
+  return (
+    <Dialog defaultOpen>
+      <DialogContent width="lg">
+        <Tabs defaultValue="statuses">
+          <DialogHeader
+            tabsSlot={
+              <TabsList>
+                <TabsTrigger value="statuses">狀態</TabsTrigger>
+                <TabsTrigger value="fields">欄位</TabsTrigger>
+              </TabsList>
+            }
+          >
+            <DialogTitle>任務類型設定 · Bug</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            {/* mt-0:同 dialog.stories「標頭內含分頁」—— DialogBody 已給標頭 → 內容的 tight */}
+            <TabsContent value="statuses" className="mt-0">
+              {/* 分頁元件根(產品自己的分頁元件):塊 ↔ 塊 = loose(規則 3「標題塊」塊外面) */}
+              <div className="flex flex-col gap-[var(--layout-space-loose)]" data-edge-depth-probe="">
+                <section className="flex flex-col gap-2" aria-labelledby="edge-active">
+                  <h3 id="edge-active" className="text-body font-medium">進行中的狀態</h3>
+                  <DataTable columns={typeColumns} data={statuses} maxHeight="none" aria-label="進行中的狀態" />
+                </section>
+                <section className="flex flex-col gap-2" aria-labelledby="edge-done">
+                  <h3 id="edge-done" className="text-body font-medium">已結束的狀態</h3>
+                  <DataTable columns={typeColumns} data={doneStatuses} maxHeight="none" aria-label="已結束的狀態" />
+                </section>
+              </div>
+            </TabsContent>
+            <TabsContent value="fields" className="mt-0">
+              <p className="text-body">欄位設定</p>
+            </TabsContent>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="tertiary">取消</Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button variant="primary">儲存</Button>
+            </DialogClose>
+          </DialogFooter>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const ContainerEdgeThroughTabsProbe: Story = {
+  name: '容器自判:分頁裡的表格(穿三層包層)',
+  tags: ['test-only'],
+  render: () => <ContainerEdgeThroughTabsScene />,
 }

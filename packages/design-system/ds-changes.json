@@ -669,7 +669,9 @@
     },
     "0.1.0-beta.155": {
       "changes": [
-        {"id":"0.1.0-beta.155/layoutSpace-title-block-heading-row","surface":"rule","target":"產品 repo 寫入檢查(check_layout_space_magic_numbers)認得的「標題塊」標題列與有框內容","change":"rule","do":"標題塊的寫入檢查改看這一列畫出來的東西,不只看 JSX 字面(workspace 0.1.0-beta.154 回報 C2):標題列裡的 ⓘ 元件 InfoTooltip、沒寫 variant 的 iconOnly 鈕(Button 自己就解析成 text)、Button dismiss 都算無框;標題列可以再包一層不帶框的 div / span 分組(例:左群「標題 + ⓘ」、右群無框鈕;只攤一層);標題列自己的 gap-1 / gap-2(橫排 + 對齊)算列內微距(標題 ↔ ⓘ 4px);不貼邊的 Calendar(沒傳 flush)算有框內容。同時收緊同族:DataTable bordered={false}、Calendar flush 不算有框內容,variant / bordered / flush 寫成運算式(判不出有沒有框)照擋。產品端:標題旁的 ⓘ 用 InfoTooltip 時,之前為了過檢查加的 @layout-space-magic-ok 可以拿掉;畫面與 DS 元件都不變。","spec":"src/tokens/layoutSpace/layoutSpace.spec.md「標題塊(標題 + 它標示的有框內容)」","paths":["packages/design-system/src/tokens/utility-registry.json","packages/design-system/src/tokens/utility-registry.schema.json","packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md","packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh","packages/design-system/ds-canonical/hooks/tests/test_check_layout_space_magic_numbers.sh"]}
+        {"id":"0.1.0-beta.155/layoutSpace-title-block-heading-row","surface":"rule","target":"產品 repo 寫入檢查(check_layout_space_magic_numbers)認得的「標題塊」標題列與有框內容","change":"rule","do":"標題塊的寫入檢查改看這一列畫出來的東西,不只看 JSX 字面(workspace 0.1.0-beta.154 回報 C2):標題列裡的 ⓘ 元件 InfoTooltip、沒寫 variant 的 iconOnly 鈕(Button 自己就解析成 text)、Button dismiss 都算無框;標題列可以再包一層不帶框的 div / span 分組(例:左群「標題 + ⓘ」、右群無框鈕;只攤一層);標題列自己的 gap-1 / gap-2(橫排 + 對齊)算列內微距(標題 ↔ ⓘ 4px);不貼邊的 Calendar(沒傳 flush)算有框內容。同時收緊同族:DataTable bordered={false}、Calendar flush 不算有框內容,variant / bordered / flush 寫成運算式(判不出有沒有框)照擋。產品端:標題旁的 ⓘ 用 InfoTooltip 時,之前為了過檢查加的 @layout-space-magic-ok 可以拿掉;畫面與 DS 元件都不變。","spec":"src/tokens/layoutSpace/layoutSpace.spec.md「標題塊(標題 + 它標示的有框內容)」","paths":["packages/design-system/src/tokens/utility-registry.json","packages/design-system/src/tokens/utility-registry.schema.json","packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md","packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh","packages/design-system/ds-canonical/hooks/tests/test_check_layout_space_magic_numbers.sh"]},
+        {"id":"0.1.0-beta.155/--layout-body-start","surface":"token","target":"--layout-body-start","change":"default","do":"容器頂部自判找第一個佔版面的東西時,穿過沒有標記的包層從最多兩層提高到四層(同節 --layout-body-end):第一個是包在三、四層裡的自帶內距清單(data-layout-region=\"unbounded\")時,上內距從 tight 改成 0。產品端不用改程式,為了這件事寫的 important 的 pt-0 可以拿掉。","spec":"src/tokens/layoutSpace/layoutSpace.spec.md「規則 2:頂部(Header → 第一個元素)」"},
+        {"id":"0.1.0-beta.155/--layout-body-end","surface":"token","target":"--layout-body-end","change":"default","do":"容器往下找最後(底)/ 第一個(頂)佔版面的東西時,穿過沒有標記的包層從最多兩層提高到四層(workspace 0.1.0-beta.154 回報 C4a):對話框主體 → TabsContent → 產品的分頁根 → section → 有框的表格這種三層包層,底從 bottom(48)改成 loose(一般密度 16 / 大密度 24),包三、四層的自帶內距清單同樣底 0、在最前面時頂 0。產品端為了這件事手寫的 pb-[var(--layout-space-loose)](或 important 的 pb-0 / pt-0)可以拿掉,包五層以上仍照一般元素給。","spec":"src/tokens/layoutSpace/layoutSpace.spec.md「規則 2:頂部(Header → 第一個元素)」","paths":["packages/design-system/src/tokens/layoutSpace/layoutSpace.css","packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md","packages/design-system/src/tokens/layoutSpace/layoutSpace.stories.tsx","scripts/gen-layout-space-edge-selectors.mjs","scripts/layout-body-edges-invariant.mjs"]}
       ],
       "errata": [],
       "added": [
@@ -677,6 +679,7 @@
       "updated": [
       ],
       "noVisibleChange": [
+        {"paths":["packages/design-system/src/components/Calendar/calendar.tsx"],"reason":"只改註解:「容器最多穿過兩層包層」改寫成指向層數上限的唯一住處(scripts/gen-layout-space-edge-selectors.mjs),不再在元件裡抄數字(同節 layout-body-wrapper-depth-4)。程式與畫面不變。"}
       ]
     }
   }

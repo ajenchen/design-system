@@ -85,6 +85,8 @@
  *         κ Calendar 格子區的邊緣標記(calendar.spec.md「外殼」;2026-11-26,2026-11-27 起框與標記只在格子區、根節點沒有標記 → 容器穿過根節點這一層看到它):
  *           範例外層改成 data-layout-body="fill" 的容器、月曆是最後一塊
  *           → 標記 bounded、底 = loose、綠(月曆根節點沒有標記時這一格就紅);對照組拿掉標記 → 底 48、紅「應 loose…缺標記」;
+ *         υ 容器自判的穿層上限(2026-11-29 BL-037):test-only「容器自判:分頁裡的表格(穿三層包層)」底 = loose、多包一層(四層)仍綠;
+ *           包到五層(超過產生器 WRAPPER_DEPTH)→ 底 48、紅;把底 bounded 規則換回修前兩層版本 → 原樣本底 48、紅;
  *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅。
  *   分片(--shard=i/n,i 從 0 起;CI 兩格 0/2、1/2):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
  *         例外帳「只准變少」與 --selftest 只在第 0 片做(--selftest 帶非 0 片直接略過、印出來);過期:整筆對到的 story 都在這一片的由這一片判,
@@ -103,6 +105,7 @@ import {
 } from './lib/launch-browser.mjs'
 import { classifyFirst, installPageKit } from './header-first-gap-invariant.mjs'
 import { bottomWant, classifyBox, FOLLOW_STEP } from './header-content-sides-invariant.mjs'
+import { edgeRule } from './gen-layout-space-edge-selectors.mjs'
 
 const GATE_NAME = 'layout-body-edges'
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -223,6 +226,8 @@ const COEXIST_STORY = 'design-system-components-appshell-展示--coexisting-dial
 const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
 /** --selftest κ:Calendar 根節點的邊緣標記(calendar.spec.md「外殼」)。用「產品上線週」:外層 div 裡最後一個元素就是月曆根節點 */
 const CALENDAR_FRAME_STORY = 'design-system-components-calendar-展示--launch-week'
+/** --selftest υ:容器自判的穿層上限(BL-037):對話框主體 → TabsContent → 分頁根 → section → DataTable */
+const EDGE_DEPTH_STORY = 'design-system-tokens-layoutspace--container-edge-through-tabs-probe'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 頁面端(被 toString 送進頁面,不得引用外層變數;量具一律用 window.__layoutKit = header-first-gap 的 pageKit)
@@ -1699,7 +1704,7 @@ async function selftestBrowser(browser, server, ex) {
     // 月曆是最後一塊 → 標記 bounded、底 = loose、綠。月曆根節點沒有標記時這一格量不到容器、紅(這一格就是「Calendar 根節點標 bounded」);
     // 對照組拿掉標記 → 容器把月曆當一般元素給 48、紅「應 loose…缺標記」(同 γ 的表格)。
     // 2026-11-27 起框只圍格子區(calendar.spec.md「外殼」):標記在格子區(= 格陣本身)、根節點沒有標記 → 容器穿過根節點這一層包層看到它
-    //(layoutSpace.css「最多穿過兩層沒有標記的包層」);格子區要是根節點的最後一個子節點、根節點要是範例外層的最後一個子節點。
+    //(layoutSpace.css 容器自判穿過沒有標記的包層,層數上限 = gen-layout-space-edge-selectors.mjs 的 WRAPPER_DEPTH);格子區要是根節點的最後一個子節點、根節點要是範例外層的最後一個子節點。
     const asFillBody = (strip) => (p) => p.evaluate((strip) => {
       const region = document.querySelector('#storybook-root [role=grid]')?.closest('[data-layout-region]')
       const cal = region?.parentElement
@@ -1721,6 +1726,62 @@ async function selftestBrowser(browser, server, ex) {
         && bare.length === 1 && Math.abs(bare[0].bottom - T[density].bottomToken) <= TOL && bRed.some((s) => s.includes('缺標記') && s.includes(`應 ${want}`))
       if (!ok) problems.push(`κ @${density}:月曆放進 data-layout-body="fill" 的容器、是最後一塊 → 應量到 1 個容器、標記 bounded、底 ${want}、綠;拿掉標記應底 48、紅「應 ${want}…缺標記」;實得 ${JSON.stringify(now.map((r) => ({ bottom: r.bottom, mark: r.regionMark, last: r.lastDesc })))} ${JSON.stringify(nowRed)} / 拿掉 ${JSON.stringify(bare.map((r) => ({ bottom: r.bottom, last: r.lastDesc })))} ${JSON.stringify(bRed)}`)
       else out(`  ✓ κ @${density}:月曆是 fill 容器的最後一塊 → 邊緣標記 bounded、底 ${now[0].bottom} = loose;拿掉標記 → 底 ${bare[0].bottom}、紅「應 ${want}…缺標記」`)
+    }
+    // υ(2026-11-29,BL-037;workspace 0.1.0-beta.154 回報 C4a):容器自判的穿層上限。test-only「容器自判:分頁裡的表格(穿三層包層)」
+    // = 對話框主體 → TabsContent → 分頁元件根 → section → DataTable(有框、最後一塊)→ 底 = loose、綠;多包一層(四層)仍綠;
+    // 包到五層(超過 gen-layout-space-edge-selectors.mjs 的 WRAPPER_DEPTH)→ 容器判不到、底 48、紅「應 loose」;
+    // 拿掉修正:把底 bounded 那條規則換回修前的兩層版本(同一支產生器 edgeRule(…, 2))→ 原樣本底 48、紅。
+    const wrapTable = (extra) => (p) => p.evaluate((extra) => {
+      const table = document.querySelector('[data-edge-depth-probe] > section:last-child > [data-data-table-outer]')
+      if (!table) return
+      let node = table
+      for (let i = 0; i < extra; i += 1) {
+        const w = document.createElement('div')
+        node.parentElement.insertBefore(w, node)
+        w.appendChild(node)
+        node = w
+      }
+    }, extra)
+    const preFixRule = edgeRule('bottom-bounded', 2).trim()
+    const swapToPreFix = async (p) => {
+      const swapped = await p.evaluate((ruleText) => {
+        const walk = (list) => {
+          for (let i = 0; i < list.cssRules.length; i += 1) {
+            const r = list.cssRules[i]
+            if (r instanceof CSSStyleRule) {
+              if (r.selectorText.startsWith('[data-layout-body]:has(') && r.selectorText.includes('data-layout-region="bounded"')
+                && r.style.getPropertyValue('--layout-body-end').includes('loose')) {
+                list.deleteRule(i)
+                list.insertRule(ruleText, i)
+                return true
+              }
+            } else if (r.cssRules && walk(r)) return true
+          }
+          return false
+        }
+        for (const s of document.styleSheets) { try { if (walk(s)) return true } catch { /* 跨來源樣式表讀不到 cssRules,略過 */ } }
+        return false
+      }, preFixRule)
+      if (!swapped) throw new Error('υ:找不到 layoutSpace.css 底 bounded 那條 :has() 規則,換不回修前版本(儀器失效)')
+    }
+    for (const density of DENSITIES) {
+      const want = T[density].loose
+      const pick = (got) => got.rows.filter((r) => r.declared === 'fill' && /data-data-table-outer/.test(r.lastDesc ?? ''))
+      const run = (beforeMeasure) => measureStory(page, server.origin, server.notFound, EDGE_DEPTH_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure })
+      const now = pick(await run(undefined))
+      const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const four = pick(await run(wrapTable(1)))
+      const fourRed = four.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const five = pick(await run(wrapTable(2)))
+      const fiveRed = five.flatMap((r) => judgeRow(r, ex).failures)
+      const pre = pick(await run(swapToPreFix))
+      const preRed = pre.flatMap((r) => judgeRow(r, ex).failures)
+      const red48 = (rows, reds) => rows.length === 1 && Math.abs(rows[0].bottom - T[density].bottomToken) <= TOL && reds.some((s) => s.includes(`應 ${want}`))
+      const ok = now.length === 1 && now[0].regionMark === 'bounded' && Math.abs(now[0].bottom - want) <= TOL && !nowRed.length
+        && four.length === 1 && Math.abs(four[0].bottom - want) <= TOL && !fourRed.length
+        && red48(five, fiveRed) && red48(pre, preRed)
+      if (!ok) problems.push(`υ @${density}:分頁裡的表格(三層包層)應底 ${want}、綠;四層仍綠;五層應底 48、紅「應 ${want}」;換回修前兩層規則應底 48、紅;實得 三層 ${JSON.stringify(now.map((r) => ({ bottom: r.bottom, mark: r.regionMark, last: r.lastDesc })))} ${JSON.stringify(nowRed)} / 四層 ${JSON.stringify(four.map((r) => r.bottom))} ${JSON.stringify(fourRed)} / 五層 ${JSON.stringify(five.map((r) => r.bottom))} ${JSON.stringify(fiveRed)} / 修前 ${JSON.stringify(pre.map((r) => r.bottom))} ${JSON.stringify(preRed)}`)
+      else out(`  ✓ υ @${density}:分頁裡的表格(三層包層)底 ${now[0].bottom} = loose、四層 ${four[0].bottom} 綠;五層 → 底 ${five[0].bottom}、紅「應 ${want}」;換回修前兩層規則 → 底 ${pre[0].bottom}、紅`)
     }
     // λ(2026-11-27,產品 canary 回報 H4):頂部也由容器自己判 —— Dialog「長內容:開啟狀態」(成員列表)主體第一個是標 unbounded 的清單、沒寫 !pt-0
     // → 容器頂 0、清單外框貼主體內緣、綠;對照組拿掉頂部那條 CSS(--layout-body-start 釘回 tight = 修前)→ 頂 = tight、紅「應 0」
