@@ -213,8 +213,9 @@ Tabs.displayName = 'Tabs'
 
 // ── List ──
 // data-slot="tabs-list" 契約(2026-07-30):三種 overflow 模式的 role=tablist 元素
-// (TabsPrimitive.List)一律自標 `data-slot="tabs-list"`,供容器以 attribute contract 注入樣式
-// (header-canonical HEADER_TABS_SLOT_WRAPPER_CLASS 消費,詳 chrome-header.tsx 註解)。
+// (TabsPrimitive.List)一律自標 `data-slot="tabs-list"`,供容器與閘以 attribute contract 找到 tablist。
+// header 的內距(HEADER_TABS_SLOT_WRAPPER_CLASS)2026-11-29 起不再注入在它身上,改注入 `data-tabs-inset`(見下方 TABS_INSET_ATTR;
+// none 模式兩個標記在同一個元素上,溢出模式 / 有尾端插槽時在捲動區外的分頁列)。
 // 對齊 shadcn v4 tabs.tsx `<TabsPrimitive.List data-slot="tabs-list">` idiom
 // (https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx)
 // + DS 既有 data-unbounded 標記式契約(overlay-surface.tsx CHROME_UNBOUNDED_SLOT)。
@@ -273,7 +274,7 @@ function TabsOverflowBaseline() {
  *   - none 模式、沒有尾端插槽 → tablist 自己(灰線是它的 border,要跨滿;內距只把分頁推進來,不會捲)。
  *   - scroll / menu 模式、或 none + 尾端插槽 → 分頁列最外層(灰線 TabsOverflowBaseline 那一層):內距落在捲動區、⌄、尾端插槽**外面**,
  *     灰線 absolute 貼 padding box 照樣跨滿到邊。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
- *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 抓到「tabs內的元素看起來幾乎貼邊」。
+ *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 原話(問句):「為何 tabs內的元素看起來幾乎貼邊？」。
  * 閘:scripts/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,一般與大密度)。
  */
 const TABS_INSET_ATTR = { 'data-tabs-inset': '' } as const

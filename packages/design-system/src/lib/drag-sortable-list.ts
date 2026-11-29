@@ -51,8 +51,12 @@ export function useSortableListSensors(): SensorDescriptor<SensorOptions>[] {
   )
 }
 
-/** `useSortableListItem` 回傳:列的節點、列的樣式、把手要灑的屬性 */
-export interface SortableListItem {
+/**
+ * `useSortableListItem` 回傳:列的節點、列的樣式、把手要灑的屬性。
+ * 型別名照 DS 既有 hook 回傳型別 `Use<Hook>Result`(`UseScrollEdgesResult` / `UseOverflowIndicesResult`,hooks/use-overflow-items.ts);
+ * 命名三重 test 見 drag-canonical.md「小型可排序清單的命名」。
+ */
+export interface UseSortableListItemResult {
   /** 掛在整列上(被搬動的是整列) */
   setNodeRef: (element: HTMLElement | null) => void
   /** 整列的位移 / 過渡 + 拖曳中的來源半透(`dragSourceStyle`,讀 `--opacity-disabled`) */
@@ -67,7 +71,7 @@ export interface SortableListItem {
 /**
  * 可排序清單的一列。`disabled` = 這一列不能拖(例:鎖定欄;它仍佔位、別列可以排到它前後,由呼叫端的 `onDragEnd` 守衛決定)。
  */
-export function useSortableListItem(id: string, options: { disabled?: boolean } = {}): SortableListItem {
+export function useSortableListItem(id: string, options: { disabled?: boolean } = {}): UseSortableListItemResult {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: options.disabled })
   return {
     setNodeRef,

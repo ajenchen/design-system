@@ -308,6 +308,9 @@ function AddViewButton({ onClick }: { onClick: () => void }) {
  * ⌄ 面板裡的一列檢視:[拖曳把手][類型圖示][名稱]。點這一列 = 切到這個檢視並關面板;把手只拖曳、不切。
  * 列的長相與「欄位顯示」面板的可拖曳列同一套(左右 `--layout-space-loose`、列高同 md 欄位、把手 ItemInlineActionButton md + GripVertical);
  * 可以點,所以用 MenuItem 的 `selected`(目前的檢視 = 選中底色)與滑過底色,不另寫底色。
+ * 鍵盤:列本身不能當按鈕(裡面有可聚焦的把手,item-anatomy.spec.md「實作是後果」表)→ 照 FileItem 的做法,
+ * 列裡放一顆看不見、只接鍵盤的「切到這個檢視」原生按鈕,與把手是兄弟、不巢狀;焦點框畫在列上(`has-[[data-row-focus-target]:focus-visible]`,
+ * 同 file-item.tsx)。Tab 順序每列 = 切換 → 把手(同欄位顯示面板每列兩站:把手 → 眼睛)。滑鼠照舊點整列。
  * 拖曳接線(感測器 / 把手 / 來源半透)= lib/drag-sortable-list.ts,與欄位顯示、排序兩個面板同一份。
  */
 function ProjectViewRow({ view, selected, onSelect }: { view: ProjectView; selected: boolean; onSelect: () => void }) {
@@ -321,9 +324,12 @@ function ProjectViewRow({ view, selected, onSelect }: { view: ProjectView; selec
       selected={selected}
       onClick={onSelect}
       // List-as-region:列自帶 px-loose,前緣對齊面板標題(overlay-surface.spec.md「List-as-region in overlay body」;同欄位顯示面板 VisibilityRow)
-      className="px-[var(--layout-space-loose)]"
+      // relative:裝住下面那顆看不見的鍵盤按鈕;焦點在它身上時框畫在列上(內描邊,同 file-item.tsx)
+      className="relative px-[var(--layout-space-loose)] has-[[data-row-focus-target]:focus-visible]:focus-ring-inset"
       startContent={
         <span className="flex items-center gap-2">
+          {/* 只接鍵盤的整列控件(FileItem 同一做法):Enter / 空白鍵 = 切到這個檢視;看不見、不接指標(sr-only),滑鼠由列的 onClick 接 */}
+          <button type="button" className="sr-only" data-row-focus-target="" aria-label={`切到「${view.name}」`} aria-current={selected ? 'true' : undefined} onClick={(event) => { event.stopPropagation(); onSelect() }} />
           <ItemInlineActionButton
             icon={GripVertical}
             size="md"
@@ -483,7 +489,7 @@ export const ProjectViews: Story = {
     docs: {
       description: {
         story:
-          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(經 `renderOverflowMenu` 換上的範例,不是 DS 元件;不傳時 ⌄ 照舊是 DS 預設的分頁清單,見「溢出處理 — ⌄ 導覽選單」)。面板裡的檢視清單可以拖曳排序(把手、鍵盤、讀屏播報與 DataTable「欄位顯示」面板同一套),排完分頁列跟著變;點一列切到那個檢視(鍵盤在分頁列用方向鍵切換);只有清單會捲動,「新增檢視」固定在面板底部。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。',
+          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(經 `renderOverflowMenu` 換上的範例,不是 DS 元件;不傳時 ⌄ 照舊是 DS 預設的分頁清單,見「溢出處理 — ⌄ 導覽選單」)。面板裡的檢視清單可以拖曳排序(把手、鍵盤、讀屏播報與 DataTable「欄位顯示」面板同一套),排完分頁列跟著變;點一列(鍵盤:Tab 到那一列按 Enter)切到那個檢視;只有清單會捲動,「新增檢視」固定在面板底部。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。',
       },
     },
   },

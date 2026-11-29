@@ -34,6 +34,14 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 兩個表格面板與 Tabs 展示「專案檢視分頁」⌄ 面板的範例同一份（2026-11-29，第三份出現時收成一份，invariant 7）。
 播報與 `Esc` 層照舊由呼叫端直接呼叫 `useDragAccessibility`（`scripts/drag-announcement-invariant.mjs` 認得的寫法）。
 
+### 小型可排序清單的命名（2026-11-29，AGENTS.md「命名與語言一致性」三重 test；【AI 推導】）
+
+| 出口 | (1) 對齊 DS 既有詞彙 | (2) ≥ 2 家世界級用同一個詞 | (3) 同字串在 DS 別處沒有別的意思 |
+|---|---|---|---|
+| `useSortableListSensors` | 本檔既有說法「小型內部 sortable list」；DS 內本來就叫 dnd-kit 的 `useSensors`（tree-view.tsx、兩個表格面板的 `dndSensors`） | sortable：dnd-kit `export function useSortable({`（[useSortable.ts](https://github.com/clauderic/dnd-kit/blob/master/packages/sortable/src/hooks/useSortable.ts)）、SortableJS「Sortable is a JavaScript library for reorderable drag-and-drop lists.」（[README](https://github.com/SortableJS/Sortable/blob/master/README.md)）；sensor：dnd-kit `useSensors`、Atlassian react-beautiful-dnd「A `sensor` is a [React hook]」（[sensor-api.md](https://github.com/atlassian/react-beautiful-dnd/blob/master/docs/sensors/sensor-api.md)） | 全 DS grep `SortableList` / `useSortableList` 只有本模組與它的三個呼叫端 |
+| `useSortableListItem` | 同上；`Item` = item-anatomy 的「列」 | 同上（sortable）；「list item」= 一列 | 同上 |
+| `UseSortableListItemResult`（回傳型別；2026-11-29 第一版叫 `SortableListItem`，上 npm 前改名） | DS 既有 hook 回傳型別一律 `Use<Hook>Result`：`UseScrollEdgesResult` / `UseOverflowIndicesResult` / `UseOverflowCollapseResult`（hooks/use-overflow-items.ts，root 出口） | TanStack Query `export type UseQueryResult<`（[types.ts](https://github.com/TanStack/query/blob/main/packages/react-query/src/types.ts)）、MUI `export interface UseAutocompleteReturnValue<`（[useAutocomplete.d.ts](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/useAutocomplete/useAutocomplete.d.ts)）—— 都是「hook 名 + 回傳」 | `SortableListItem` 讀起來像一個「列」元件（同 `ItemIcon` / `MenuItem` 的構詞），會跟 DS 的元件名混淆 → 不過第 (3) 題，所以改名 |
+
 ## 共同 invariant
 
 1. **原 source 留位、overlay 跟 cursor**：overlay 不可讓 source DOM 自動位移；

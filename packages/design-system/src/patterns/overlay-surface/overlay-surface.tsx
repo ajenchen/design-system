@@ -122,7 +122,7 @@ export const SurfaceHeader = React.forwardRef<
         >
           {surfaceHeaderRow(children, actions, dismiss)}
         </div>
-        {/* Row 2:tabsSlot wrapper — TabsList 全 dialog 寬 + 內 px-loose padding inset triggers
+        {/* Row 2:tabsSlot wrapper — 分隔線跨滿 + px-loose 把分頁推進來(注入對象 = [data-tabs-inset],見 chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS)
             2026-05-18 v3 fix(user verbatim approval「你確定這樣是世界級的設計且符合我們一致的設計
             語言和 SSOT...就這樣做」):
             - v1: wrapper border + TabsList border = 雙線(W1 違反)
