@@ -1532,6 +1532,22 @@
       ],
       "valueGate": "recordOnly",
       "suggestion": "改寫 :174 理由:不另設 fill 值是因為數字寬已可撐滿(只受四邊 48 夾住),不是因為 user 要限寬;不改行為"
+    },
+    {
+      "id": "BL-069",
+      "oldIds": [],
+      "title": "Calendar 事件詳情時間欄的日期段不能另設格式:日期段固定 DatePicker 預設寫法 + Calendar 的 locale,英文介面只能顯示 11/30/2026,做不到產品統一的 2026/11/30",
+      "kind": "consumer-report",
+      "rootCause": "calendar-detail-date-segment-no-format",
+      "status": "open",
+      "verifiedAt": "db85ff22",
+      "evidence": [
+        "calendar.tsx:1193-1198 detailReadFormat:日期段 = DATE_RANGE_DEFAULT_DATE_OPTIONS,用 Calendar 的 locale 格式化;只有時間段吃 eventTimeFormat",
+        "calendar.spec.md:352【TIMEFIELD(定)】「日期段 = DatePicker 的預設日期寫法」,沒有覆寫參數;DatePicker 有 formatOptions + locale(date-picker.tsx:57-69)",
+        "workspace 2026-11-29 回報(逐字原文存 consumer-feedback/2026-11-29-workspace-calendar-detail-date-format.md):locale en-US + eventTimeFormat h23 → 詳情時間欄「11/30/2026, 10:30 – 11:30」"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.155:Calendar 加跟 DatePicker 對稱的日期段格式參數(詳情時間欄、議程日期共用;不傳 = 現行畫面不變),新公開名照 naming-conventions 三重 test;擴 calendar 閘量 en-US + 自訂日期段兩格(弄壞會紅)"
     }
   ]
 }
