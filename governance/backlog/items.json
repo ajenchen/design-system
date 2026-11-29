@@ -529,7 +529,8 @@
         "`git grep focusCell` 於 packages/design-system/src 的 .tsx 只有 data-table.tsx:3751 一段註解,沒有公開 API",
         "packages/design-system/src/components/FileUpload 沒有公開 `open()`(git grep 0 筆)",
         "0.1.0-beta.154 合回進度(89349428):FileUpload openRef / fileActions 已合(R154-FU 4890ce83);表格標題欄點擊(H7)/ 格內控件依列命名(H9)/ focusCell(H12)在 r154-dt 分支 19f5ea42 做完但規格核對必修 3 條未修(6 個新公開名缺命名三重 test,其中 apiRef 是 DS 第一個命令式介面、focusCell 與 AG Grid setFocusedCell / MUI X setCellFocus、onOpen 與 MUI 彈層開啟同名不同義待查;I45 缺弄壞會紅;spec :588 / :600 與 data-table.tsx :3548 / :3801 / :3823 不一致)→ 移 0.1.0-beta.155;刪除後焦點接力在 r154-rf 分支 d2714e98 做完未核對 → 移 0.1.0-beta.155",
-        "155 開工核對(a40acfca):0.1.0-beta.154 已出 FileUpload 兩項(ds-changes.json 0.1.0-beta.154 added FileUploadProps.openRef、FileUploadProps.fileActions)→ ws-H5 結;未出:表格標題欄點擊 H7、格內控件依列命名 H9、focusCell H12(bundle notes/bundles-155/r154-dt.bundle,pkg/r154-dt 19f5ea42)與刪除後焦點接力 H15 + H19(r154-rf.bundle,pkg/r154-rf d2714e98)→ 0.1.0-beta.155 摘入、修完必修後合"
+        "155 開工核對(a40acfca):0.1.0-beta.154 已出 FileUpload 兩項(ds-changes.json 0.1.0-beta.154 added FileUploadProps.openRef、FileUploadProps.fileActions)→ ws-H5 結;未出:表格標題欄點擊 H7、格內控件依列命名 H9、focusCell H12(bundle notes/bundles-155/r154-dt.bundle,pkg/r154-dt 19f5ea42)與刪除後焦點接力 H15 + H19(r154-rf.bundle,pkg/r154-rf d2714e98)→ 0.1.0-beta.155 摘入、修完必修後合",
+        "user 2026-11-29 深夜對 H7 AI 推導「按鈕不能中鍵開新分頁」回(逐字)「為何不能另開新分頁？我覺得要可以吧？然後這個 title 型別的欄位的定義確保足夠通用齁？有確認就可以，然後這個畫面在架構上根本沒有什麼變吧？就只是hover會變藍色字，若是如此，我就不用看了」→ title 欄有網址時畫真連結(可另開新分頁)、一般左鍵仍走產品回呼;通用性補世界級 ≥ 3 家;畫面照 11-27 H7 定的(靜止 foreground、滑過連結色)不給 user 看"
       ]
     },
     {
@@ -998,7 +999,8 @@
         "規格:packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:202「哪一列算「字」:標題字、ⓘ、連結樣式的文字、無框的按鈕」;:209 例表「標題(右邊有無框小圖示鈕)→ 表 | 8」;:215 機械段寫「無框 / 連結樣式的按鈕(含 ⓘ)」",
         "分類器:packages/design-system/src/tokens/utility-registry.json:386-388 heading_row_button_variants ['text','link']、heading_row_wrappers ['span','Tooltip','TooltipTrigger','TooltipContent'];ds-canonical/hooks/lib/_micro_geometry.sh:410-435 `_TEXT_BUTTON_RE` 只比對 JSX 上寫出來的 variant 字面、`is_heading_row_extra` 不認 InfoTooltip、wrapper 只認 span / Tooltip",
         "InfoTooltip 是 0.1.0-beta.153 才出口(ds-changes.json `0.1.0-beta.153/InfoTooltip`),同版 `0.1.0-beta.153/FieldLabel.info-outside-label` 要求「區塊標題旁的 ⓘ 改用 InfoTooltip」;info-tooltip.spec.md:66 寫法 = 文字與 ⓘ 同包 inline-flex gap-1 —— 規則叫產品用的元件,寫入閘不認得",
-        "workspace 2026-11-29 晚回報 C2(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):0.1.0-beta.154 仍擋(最小重現:標題列 h4 + InfoTooltip + flex-1 + Button text xs iconOnly,接 DataTable);本項原建議寫「DS 修好(154)後」但 154 沒做 → 0.1.0-beta.155 工作線 fix"
+        "workspace 2026-11-29 晚回報 C2(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):0.1.0-beta.154 仍擋(最小重現:標題列 h4 + InfoTooltip + flex-1 + Button text xs iconOnly,接 DataTable);本項原建議寫「DS 修好(154)後」但 154 沒做 → 0.1.0-beta.155 工作線 fix",
+        "通用性一關補跑(2026-11-29 晚):DS 自己的留白檢查誤擋 DS 自己的元件(InfoTooltip)= DS 工具 bug,過"
       ]
     },
     {
@@ -1020,7 +1022,9 @@
         "規格:layoutSpace.spec.md:225 規則 4「容器看最後一個佔版面的子孫,自己給下表的值…元件與範例不再自己挑底距的值」(底部這句沒有層數上限;兩層只寫在頂部那段 :152 與 css 註解)",
         "DS 自己的寫法就會吃掉一層:dialog.spec.md:363「有分頁時 <Tabs> 包住標頭與捲動區,TabsContent 放捲動區裡」;DataTable 根才帶 data-layout-region='bounded'(data-table.tsx:5194)",
         "前一輪:ws-H-triage-2026-11-27.md:8 判「H10(b) 兩層上限規格有寫,workspace 實際層數未證實」—— 這次 workspace 給了實際層數,成立",
-        "workspace 2026-11-29 晚回報 C4a(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):先前告知排 154、154 帳本沒有 → 0.1.0-beta.155 工作線 fix"
+        "workspace 2026-11-29 晚回報 C4a(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):先前告知排 154、154 帳本沒有 → 0.1.0-beta.155 工作線 fix",
+        "通用性一關補跑(2026-11-29 晚):layoutSpace.css 只穿兩層包層,DS 自己的 Tabs 寫法就會吃掉一層 → 規則 4 在 DS 自己的組法下失效 = DS bug,過",
+        "user 2026-11-29 深夜(逐字)「你應該先盤到底有哪些吧？會不會有超出我原本預期的？如果有 table 分頁之外的呢？如果全部都是分頁，那我就不用看了」→ fix 線修前 / 修後全 story 盤點、分三類(Tabs 包表格 / 表格帶分頁列 / 其他),其他類逐筆給 user 看"
       ]
     },
     {
@@ -1085,7 +1089,8 @@
         "③ 瀏覽器實測(同一則 story,#storybook-root 套 150ms scale(.95)→1 進場動畫後新掛載,等動畫結束 transform 已回 identity):門檻上方 0–6px 內多收 1–2 顆,動畫結束後不回復;例:視窗 575 / 577 / 581 對照組收 2、進場組收 4;539–545 對照 4、進場 6;611 對照 0、進場 2;431 / 433 對照 8、進場 9。本工具列實測範圍約 6px,workspace 估 10px 同量級(範圍隨間距數量變)",
         "③ 程式:use-overflow-items.ts:360-370 用 getBoundingClientRect().width(縮放後)減 getComputedStyle 的 padding / margin / gap(版面值,不縮放)—— 兩種單位混用,縮放時可用寬被低估;:581-596 ResizeObserver 只在版面尺寸變時叫,transform 結束不會觸發 → 錯的決定留著",
         "DS 已知同族:data-table.tsx:79-85(Q2c,2026-10-13 修:版面尺寸一律用不受 transform 影響的值)、calendar.tsx:463-475 layoutBorderBoxSize 註解逐字描述同一件事(「縮放結束版面尺寸沒變、ResizeObserver 不會再叫,旗標就一直錯」)",
-        "workspace 2026-11-29 晚回報 C4b(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):對話框開啟縮放動畫時多收一顆仍在 → 0.1.0-beta.155 工作線 fix"
+        "workspace 2026-11-29 晚回報 C4b(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):對話框開啟縮放動畫時多收一顆仍在 → 0.1.0-beta.155 工作線 fix",
+        "通用性一關補跑(2026-11-29 晚,consumer-feedback-triage Step 2):不是 DS 決定產品的 RWD —— useOverflowCollapse 是 DS 公開的量測 / 收合工具,產品決定放哪些項目、優先序與窄寬怎麼辦。① 群組只剩一顆夾在兩條線間 = 違反 DS 自己的 action-bar.spec.md:278 / :358-364(bug);③ 對話框縮放進場時量錯多收 = DS 工具量測 bug(同族 data-table / calendar 已修);② 「收完仍放不下」旗標 = 開通用接口讓產品自己決定窄寬(open-extension-point);常駐觸發鈕 = action-bar.spec.md:332 已允許、DS 工具表達不出(接口)。四點都過,沒有一點是替產品定工具列內容"
       ]
     },
     {
@@ -1432,17 +1437,19 @@
     {
       "id": "BL-061",
       "oldIds": [],
-      "title": "在分頁列上直接拖曳排序分頁(下游 Tasks 多檢視;目前排序走 ⌄ 面板裡的拖曳)",
+      "title": "分頁列直接拖曳排序:TabsList 選填開關、預設不開(user 2026-11-29 確認),排 0.1.0-beta.156",
       "kind": "consumer-report",
       "rootCause": "tabs-no-direct-drag-reorder",
       "status": "open",
-      "verifiedAt": "6d33d8ca",
+      "verifiedAt": "0cb7ae0b",
       "evidence": [
         "Tabs 元件(components/Tabs)沒有拖曳排序(grep useSortable 0 筆)",
-        "交接資料夾 notes/consumer-feedback/2026-11-28-workspace-multi-views.md 追加 2 第 4 點「分頁列上直接拖曳排序:等 DS 之後加,我們再補」;2026-11-29 範圍重判「拖曳排序 → 單一產品需求,DS 不做,待辦」(當時沒寫進正本,2026-11-29 補登)"
+        "交接資料夾 notes/consumer-feedback/2026-11-28-workspace-multi-views.md 追加 2 第 4 點「分頁列上直接拖曳排序:等 DS 之後加,我們再補」;2026-11-29 範圍重判「拖曳排序 → 單一產品需求,DS 不做,待辦」(當時沒寫進正本,2026-11-29 補登)",
+        "workspace 2026-11-29 晚轉述 repo 擁有者原話(逐字,轉述 ≠ 本 repo 核准,M36 (a))「可拖拉順序應該是一會有一個開關可以由消費者決定是否開啟,預設不開」—— 要做,TabsList 選填參數、不傳 = 現行不能拖(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-tabs-drag-toggle.md);待 user 在 DS session 確認",
+        "user 2026-11-29 深夜在 DS session 確認(逐字)「這題可以」—— 對象 = 本 session 題目「分頁列可以直接拖曳排序,做成選填開關、預設關,產品不開就跟現在一樣;版號我建議 156」(BL-061,product-ui-ux-decision)"
       ],
-      "valueGate": "recordOnly",
-      "suggestion": "單一產品需求,DS 暫不做;要做時照 drag-canonical.md(鍵盤替代、讀屏播報、放下位置提示)與 Tabs 溢出捲動的互動一起研究"
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.156(拖曳那一批,與 BL-078 / BL-084 / BL-085 同批):TabsList 選填開關(名稱過三重 test;不傳 = 不能拖)+ 排序回呼(順序由產品持有,與 ⌄ 面板同一份);拖曳互動照 drag-canonical.md(鍵盤替代、讀屏播報、放下位置提示)與 lib/drag-sortable-list.ts 同一套接線(水平);溢出捲動時的邊緣捲動一起研究(M26 ≥ 3 家一手);閘 + 對照組;帳本 added"
     },
     {
       "id": "BL-062",
@@ -1587,14 +1594,17 @@
       "title": "開著的對話框換尺寸(例:md ↔ 1080)沒有過渡動畫的規範與 token,產品不能自己寫",
       "kind": "consumer-report",
       "rootCause": "overlay-resize-motion-missing",
-      "status": "open",
-      "verifiedAt": "78dc37e6",
+      "status": "in-progress",
+      "verifiedAt": "0cb7ae0b",
       "evidence": [
         "tokens/motion/motion.spec.md 只有進出場與原地展開(disclosure),沒有開著的浮層換尺寸",
-        "workspace 2026-11-29 回報第 3 題(回報逐字原文存 consumer-feedback/2026-11-29-workspace-calendar-three.md);產品先不做動畫、直接換尺寸"
+        "workspace 2026-11-29 回報第 3 題(回報逐字原文存 consumer-feedback/2026-11-29-workspace-calendar-three.md);產品先不做動畫、直接換尺寸",
+        "研究(一手原文,五家「在畫面上開始也結束」的變化一致用兩頭緩曲線;MUI / Ant / shadcn 預設瞬間):tmp/wip-2026-11-25-backup/notes/decisions/research-155-candidates-2026-11-29.md 第 1 節(甲 250ms + 新曲線 cubic-bezier(0.2,0,0,1) / 乙 200ms ease-out / 丙 不動)",
+        "user 2026-11-29 晚(逐字,問句)「「同一個開著的對話框換尺寸」要有過場動畫吧？否則會很突兀，臉書也都有做啊⏎⏎重點是動畫要如何符合我們ds一致的設計語言又不違背世界級的設計，我記得我們ds也定義過很多動畫」(⏎ = 原文換行)—— 傾向要動,甲 / 乙還沒選",
+        "user 2026-11-29 晚決定(逐字)「動畫確保符合我們一致的設計語言且不違背世界級的設計就照你建議」→ 甲:250ms(--motion-duration-surface)+ 新曲線 cubic-bezier(0.2,0,0,1)(Material standard,補 DS 進場 / 出場同一家族的第三顆;五家一致),減少動態時瞬間換,Dialog 內建"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.155:屬動效規範新增 —— 先做 ≥ 3 家一手研究(Dialog 寬高變化有沒有過渡、時長 / 曲線),再進批次決策頁(product-ui-ux-decision);定案後由 Dialog 內建,不讓產品手寫"
+      "suggestion": "0.1.0-beta.155 工作線 motion:新曲線 token(名稱過三重 test,token-system.spec.md:60 以一組判)+ Dialog 開著換寬的過渡(motion-safe 才動、中心不動、左右同時長 / 收);高度:fill 本來固定、hug 跟內容(不做高度動畫,【AI 推導】寫明);motion.spec.md 加「在畫面上變化」一列、dialog.spec.md 動畫段;閘量 computed transition 與減少動態下為 none,配突變對照組;附換寬時的效能量測;帳本 added。同族不一致另記 BL-083"
     },
     {
       "id": "BL-072",
@@ -1625,7 +1635,9 @@
         "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:152 規則 2「頂部也由容器自己判…會給上下內距的容器(data-layout-body…)看第一個佔版面的東西…是 data-layout-region=\"unbounded\" → 頂 0,其餘 → tight」—— 沒有頁首時內容區本身就是 body,第一個是工具列按鈕 → tight,規則早已寫好,不是未定",
         "packages/design-system/src/components/Calendar/calendar.spec.md:194「範例外層一律 p-[var(--layout-space-loose)]」:AI 在 eb985952 自寫、沒有 user 原話,跟規則 2 衝突(範例頂部 loose)",
         "user 2026-11-29 晚(逐字)「他就只是把header拿掉本身也還是body吧？那為何不直接按著layout space設計原則就好？有很難推斷嗎？哪裡有矛盾呢？」「確認不要漂移」(狀態列 notes/S2-status-1128-pm.md 檔尾 11-29 晚兩列)",
-        "workspace 2026-11-29 回報(轉述 repo 擁有者問句)後 Calendar app 已自改上 tight、左右下 loose"
+        "workspace 2026-11-29 回報(轉述 repo 擁有者問句)後 Calendar app 已自改上 tight、左右下 loose",
+        "user 2026-11-29 晚(逐字)「「沒有頁首時頂部改 tight(行事曆範例,加上全 DS 同類範例)」這個不用範例吧？這個東西很少見就是給產品自己決定就好」→ 不新增範例、不進審核頁;工作線只把既有範例裡寫死、跟規則 2 相反的外距改回容器自判(畫面差幾 px,AI 自查)",
+        "top 線清單(2026-11-29 深夜):只改行事曆範例 —— 展示 12 則與設計規格 5 則頂 16 / 24 → 12 / 16;設計規格 overview 頂同上、底 16 / 24 → 48(最後一塊是右欄說明表 = 一般元素,規則 4 :229,連帶);貼邊格子區改標 unbounded(放進主體最後時底 0,= FRAME-FLUSH 左右下 0;現有範例畫面不變);沒碰到 user 定過的畫面(卡片類停下未改)"
       ],
       "valueGate": "①",
       "suggestion": "0.1.0-beta.155 四層:(1) calendar.spec.md:194 那句改成只指向 layoutSpace.spec.md 規則 2,不寫值;(2) 行事曆範例外層改成 data-layout-body 容器自判,不手寫頂部;(3) 擴 calendar-month-invariant 量「無頁首頂部 = tight」+ 突變對照組;(4) DS 全部 stories 同族掃描(外層手寫 p-loose 且第一個是控件)一起修,畫面變化進 155 審核頁"
@@ -1741,6 +1753,106 @@
       ],
       "valueGate": "①",
       "suggestion": "0.1.0-beta.155 工作線 shell:把「並存的宿主」與「Menu 浮層容器」分開(AppShell 新參數或 coexistence 選項,名稱過 naming-conventions 三重 test;不傳 = 現行行為不變),並讓遮罩在宿主層、對話框本體一定在遮罩之上(疊放脈絡要能跨過 Menu 容器的 transform)—— 做法由工作線量過再定(例:定位框改傳送到宿主層、以 AppShell 可見範圍定位);閘 scripts/dialog-coexistence-invariant.mjs AS 段加一則 test-only 情境「左側 App Bar 在 AppShell 外、AppShell portalContainer = 右邊那一塊」量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框,配突變對照組;規格 dialog.spec.md:305 / app-shell.spec.md coexistence 段同步;帳本登記。修好後回覆 workspace 拿掉 coexistence-outside-mask.tsx"
+    },
+    {
+      "id": "BL-081",
+      "oldIds": [],
+      "title": "DataTable 帶分頁列放在對話框 / 側板主體最後、後面接 footer 時,分頁列下方 = tight(user 2026-11-29 定甲,表格不撐滿也一樣);現行 48 是 AI 2026-11-23 自寫的解讀",
+      "kind": "engineering",
+      "rootCause": "datatable-pagination-tail-not-part-of-bounded-region",
+      "status": "in-progress",
+      "verifiedAt": "0cb7ae0b",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/data-table.tsx:6094-6098 表格與分頁列包在同一層 `flex flex-col gap-tight` div(沒有邊緣標記);bounded 標記只在表格外框(:5229);同檔 :5226-5228 註解「後面接分頁列時最後一個是分頁列(element),容器照 element 給」是 AI 在 2026-11-23(2e5c1b0c,#172)自寫,沒有 user 原話",
+        "規則:layoutSpace.spec.md:230 規則 4「bounded region → 容器底 = loose」;:225「元件根部宣告自己的邊緣」;data-table.spec.md:653-654 分頁列是 DataTable 自己的一部分(DataTable 轉發 config 給 Pagination、表格 → 分頁列 = tight 的功能性附屬)",
+        "user 2026-11-14 原話(layoutSpace.spec.md 規則 2 (3) 段逐字):「…但當內容區的元素很明顯的就表示該區只有這些元素，像是’撐滿容器’的 table ，或是此類’垂直置中’的狀態，到底為何還要下方有bottom?」",
+        "user 2026-11-29 晚在 DS session 5cf059ce 附下游 MNP「Sent details」對話框截圖問(逐字)「這是下游的圖，按照 layout space的設計原則，這裡底部應該是loose不是bottom,對吧？」—— 截圖量:分頁列底 → footer 線約 48",
+        "user 2026-11-29 晚追問(逐字)「還是其實分頁列下方應該是tight?這樣才會跟工具列的上下對稱？因為工具列跟分頁列的高度是一樣的？但如果沒有分頁列的話，表格底部還是loose,這樣合理嗎？會覺得這樣合理的有邏輯的理由是什麼？」—— 問句,選項未定;協調者先前回的「loose」理由(框看得出結束)對沒有框的分頁列不成立,已向 user 更正",
+        "user 2026-11-29 晚(逐字)「可以照你建議，但我還是很好奇」—— 對象 = 本 session 的三選一(甲 tight(AI 建議)/ 乙 loose / 丙 48)與條件題「表格不撐滿、只有幾列時甲是否照樣適用?我建議照樣適用」→ 甲 + 不撐滿也適用"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.155 工作線 fix:表格帶分頁列、放在會給上下內距的容器最後且後面接 footer(fill / hug 都算)→ 分頁列下方 tight;機制由容器自判(分頁列標成區塊自己的控件列之類,名稱過三重 test),data-table.tsx:5226-5228 註解與 data-table.spec.md 分頁列段改;閘 layout-body-edges-invariant 加 test-only「對話框 > DataTable(pagination)+ footer」fill 與 hug 兩格量底 = tight,對照組拿掉修正 → 48 紅;帳本登記行為變更。整頁尺度(後面沒有 footer)的那一格與總原則改寫另案(協調者)"
+    },
+    {
+      "id": "BL-082",
+      "oldIds": [],
+      "title": "layoutSpace 總原則整理:頂 / 底兩張表合成一張「貼邊的是什麼」表 + 一條「收尾」(只給讀得完的內容),補「區塊自己的控件列」這個類別;容器自判還沒做的三格補齊",
+      "kind": "engineering",
+      "rootCause": "layout-space-edge-rules-split-top-bottom-and-missing-control-row",
+      "status": "in-progress",
+      "verifiedAt": "0cb7ae0b",
+      "evidence": [
+        "layoutSpace.spec.md 總原則 ④(頂)與 ⑤(底)、規則 2 表(:156-158)與規則 4 表(:229-232)各一張,四列裡三列相同(有框 loose / 清單 0 / 條目筆距),只差一般元素(頂 tight、底 48 或邊距)—— 兩處要同步",
+        "缺「區塊自己的控件列」(工具列在上、分頁列在下)這個類別:BL-081 一題 AI 先後答 48(當一般元素)、16(當框的一部分)、12(當控件列),user 2026-11-29 指出(逐字)「因為你可能一開始覺得48合理所以用後來又覺得16合理，最後覺得12合理」—— 擺盪 = 原則缺一條不變式(M12)",
+        "規格寫了、容器自判沒做的三格(layoutSpace.css:63-65 檔頭與 :114-115 自己寫明「未做,照舊給 tight、由 consumer 覆寫」):標頭底下第一個是有框表格 / 卡片 → 頂 loose;貼內容的小容器最後是看得見框的欄位 / 按鈕 → 底 loose;沒有標頭、第一個是這種控件 → 頂 loose",
+        "user 2026-11-29 晚(逐字)「我好奇的是基於我們現在 space layout 的結果和基於這個結果定出來的原則，是否有需要調整？我並沒有想要改變現在的排版結果，我只是在想到底原則怎麼定義最乾淨簡潔沒有衝突且合理有邏輯又可以套用在多種通用情境上」",
+        "user 2026-11-29 晚(逐字)「我說不想改結果指的是我不想改變我預期的結果，目前的狀態應該不是我預期的結果吧？你應該知道我理想的結果是怎樣吧？我理想的結果也都合理吧？剛剛就只是想要你把這樣的結果的原則整理清晰清楚合乎邏輯有脈絡且乾淨且一翻兩瞪眼可以知道各種情境到底該怎麼做，且原則沒有漂移沒有衝突」—— 回覆 AI 二選一(整頁尺度表格帶分頁列:照新原則 12 / 維持 48 寫成例外):不開例外、照整理後的原則;協調者讀成 12,已在回覆寫明可更正",
+        "user 同則問(逐字)「然後想問，內容裡面是 card collection 那種東西的話，整個 card collection 應該就是四周都是loose?」—— 照整理後的原則:卡片串 = 一串同樣的條目(筆距 loose)且每張有框(loose),兩條一致 → 四周 loose;同時補上 layoutSpace.spec.md 規則 2「最後一筆有框、後面沒有那一排的一串目前全 DS 沒有,遇到再定」那一格(= 筆距)",
+        "top 線全 DS 掃描(2026-11-29 深夜,1162 則):頁面上的卡片 / 示範框(Tabs 展示 6 則、AccountMenu 設計原則 composition-rule)第一個是沒框的控件、頂 16 —— user 2026-10-28「頁面上的卡片照你建議」(四邊 16,layoutSpace.spec.md:234)→ 整理原則時寫明:整頁尺度的主體(沒有頁首)邊 → 控件 = tight;貼內容的小容器(卡片、浮層)四邊照它自己的內距(同值),不套「邊 → 控件 = tight」"
+      ],
+      "valueGate": "③",
+      "suggestion": "表達層改寫(結果不變,AUTO):總原則第二問改成一張表(上 / 下 / 左右共用:有框的一塊 loose、自帶內距清單 0、條目串筆距、控件列與一般元素 tight;貼內容小容器中間沒有標頭 / footer 的那一邊,有框控件算有框 = loose),第三條「收尾」= 唯一不對稱:讀得完的內容(表單、文字、混合段落)最後是一般元素、容器整頁尺度或後面接 footer → 48;表格區 / 清單 / 條目串 / 置中狀態不收尾。規則 2 / 4 表改成指向同一張表;layoutSpace.css 檔頭同步。整頁尺度的表格帶分頁列 = tight(user 2026-11-29 不開例外)。三格容器自判補齊會讓沒手動覆寫的產品畫面變成規格值 → 列進審核頁;排在 BL-081 合回之後"
+    },
+    {
+      "id": "BL-083",
+      "oldIds": [],
+      "title": "動畫同族不一致:側欄收合寬度寫死 200ms 等速(linear)、原地展開用 ease-out;世界級對「在畫面上變化」一致用兩頭緩曲線",
+      "kind": "engineering",
+      "rootCause": "on-screen-change-motion-not-unified",
+      "status": "open",
+      "verifiedAt": "0cb7ae0b",
+      "evidence": [
+        "packages/design-system/src/components/Sidebar/sidebar.tsx:597 `transition-[width] duration-200 ease-linear`(shadcn 預設,沒接 token);motion.spec.md:109 / :167 原地展開 200ms ease-out(tw-animate 預設,「現況值,不是新選的」)",
+        "研究 tmp/wip-2026-11-25-backup/notes/decisions/research-155-candidates-2026-11-29.md 第 1 節:Polaris「motion-linear … Use for continuous and mechanical animations, such as rotating spinners」;Carbon「Use standard-easing when an element is visible from the beginning to the end of a motion. Expanding tiles …」"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "BL-071 新曲線落地後評估:側欄寬度與原地展開是否改吃同一顆兩頭緩曲線(畫面會變 → 進審核頁、改前先問 user);現在不修(價值閘:沒有 user 看得到的錯、沒有 CI 紅、沒人要求)"
+    },
+    {
+      "id": "BL-084",
+      "oldIds": [],
+      "title": "DataTable 樹狀列拖曳兩個選填開關:子列也有把手(同上層兄弟排序)、跨上層 / 放進某列底下(合法與否由產品的判斷回呼決定,DS 只開機制)",
+      "kind": "consumer-report",
+      "rootCause": "datatable-nested-row-drag-not-exposed",
+      "status": "open",
+      "verifiedAt": "0cb7ae0b",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/data-table.tsx:4956 showDragHandle 只給 depth 0;:4940 註解寫子列機制已在",
+        "ds-canonical/references/drag-canonical.md:13「合法 target 與 position 是各元件業務語意」、:118 Future-reserved「DataTable nested row 的 cross-parent/inside reparent … 必先更新 DataTable spec/API」",
+        "workspace 2026-11-29 深夜回報(轉述 owner 同意「DS 只開機制、合法由消費者判斷」的分工,逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.156(拖曳那一批,與 BL-061 / BL-078 / BL-085 同批):通用性一關 —— open-extension-point(選填開關,不傳 = 現行只有最上層);開工先 WebFetch 世界級一手(AG Grid tree data row dragging、MUI X tree data reorder、Atlassian pragmatic-drag-and-drop tree);新公開名(子列把手開關、判斷回呼、寫回回呼)過三重 test;位置語意照 TreeView before / after / inside;子孫循環防護、inside 落點樣式照 TreeView 既有、虛擬捲動與左右釘選;鍵盤補法照 keyboard-model-canonical + drag-canonical invariant 6 研究,真取捨才進決策頁;閘 + 對照組;帳本 added"
+    },
+    {
+      "id": "BL-085",
+      "oldIds": [],
+      "title": "拖曳的讀屏播報寫死繁中、念內部 id:英文產品聽到中文 + row id,四個 DndContext 共用(DataTable 列 / 欄、兩個表格面板、TreeView 等)",
+      "kind": "consumer-report",
+      "rootCause": "drag-announcements-hardcoded-locale-and-raw-id",
+      "status": "open",
+      "verifiedAt": "0cb7ae0b",
+      "evidence": [
+        "packages/design-system/src/lib/drag-announcements.ts:101「已提起${kind}『${String(active.id)}』…」、:111 取消句同;:11「這一份是四處共用的繁中播報 SSOT」;DataTable data-table.tsx:2287 kind 寫死「欄位 / 列」",
+        "workspace 2026-11-29 深夜回報第 3 點後半(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.156 拖曳那一批:播報與操作說明改成可換語言(帶參數的句子照 DS 慣例走 labels 函式,i18n README「Fallback chain」;不傳 = 現行繁中)、念產品給的名稱(各元件現有的列 / 項目名稱來源,例如 DataTable 的列名稱;沒給才退回 id 並寫明);四處同一份 SSOT 一起改(M10);閘 drag-announcement-invariant 擴英文 + 名稱兩格與對照組"
+    },
+    {
+      "id": "BL-086",
+      "oldIds": [],
+      "title": "帶參數的字(DataTable columnMenu / priorityDescription / announce…、Calendar 讀屏名稱、TabsList overflowMenu、Pagination range 等)只能經每個元件的 labels 參數換,I18nProvider 只收字串 → 產品每一處都要自己傳(workspace 38 張表)",
+      "kind": "consumer-report",
+      "rootCause": "i18n-provider-string-only-no-parameterized-labels",
+      "status": "open",
+      "verifiedAt": "0cb7ae0b",
+      "evidence": [
+        "packages/design-system/src/lib/i18n/README.md「Fallback chain」:consumer prop → context labels → DS default;:74 Pagination「帶數字的 range 資訊…只經 labels 函式」;packages/design-system/src/components/DataTable/data-table.tsx:170「帶參數的句子是函式…I18nProvider 只收字串 → 只經 labels prop」",
+        "workspace 2026-11-29 深夜跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-i18n-function-labels.md)"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.156 與 BL-085(拖曳播報可換語言)同一批 i18n:通用性一關 —— 世界級的語系設定普遍收函式(MUI X localeText 的函式項、react-intl 的參數訊息等,開工時 WebFetch 一手原文)→ open-extension-point:I18nProvider 的字表允許函式(型別照各元件 labels 的函式簽名),Fallback chain 不變(call-site → context → DS 預設);逐元件把帶參數的鍵接上 context;閘 i18n-labels-override-invariant 加函式鍵與巢狀合併格 + 對照組;README 與各元件規格同步"
     }
   ]
 }
