@@ -669,6 +669,7 @@
     },
     "0.1.0-beta.155": {
       "changes": [
+        {"id":"0.1.0-beta.155/layoutSpace-title-block-heading-row","surface":"rule","target":"產品 repo 寫入檢查(check_layout_space_magic_numbers)認得的「標題塊」標題列與有框內容","change":"rule","do":"標題塊的寫入檢查改看這一列畫出來的東西,不只看 JSX 字面(workspace 0.1.0-beta.154 回報 C2):標題列裡的 ⓘ 元件 InfoTooltip、沒寫 variant 的 iconOnly 鈕(Button 自己就解析成 text)、Button dismiss 都算無框;標題列可以再包一層不帶框的 div / span 分組(例:左群「標題 + ⓘ」、右群無框鈕;只攤一層);標題列自己的 gap-1 / gap-2(橫排 + 對齊)算列內微距(標題 ↔ ⓘ 4px);不貼邊的 Calendar(沒傳 flush)算有框內容。同時收緊同族:DataTable bordered={false}、Calendar flush 不算有框內容,variant / bordered / flush 寫成運算式(判不出有沒有框)照擋。產品端:標題旁的 ⓘ 用 InfoTooltip 時,之前為了過檢查加的 @layout-space-magic-ok 可以拿掉;畫面與 DS 元件都不變。","spec":"src/tokens/layoutSpace/layoutSpace.spec.md「標題塊(標題 + 它標示的有框內容)」","paths":["packages/design-system/src/tokens/utility-registry.json","packages/design-system/src/tokens/utility-registry.schema.json","packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md","packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh","packages/design-system/ds-canonical/hooks/tests/test_check_layout_space_magic_numbers.sh"]}
       ],
       "errata": [],
       "added": [
