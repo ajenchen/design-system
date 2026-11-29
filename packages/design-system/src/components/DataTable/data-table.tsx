@@ -50,6 +50,7 @@ import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclos
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { isLinkInputValueLinkable } from '@/design-system/components/LinkInput/link-input'
@@ -83,15 +84,8 @@ import { Button } from '@/design-system/components/Button/button'
 // 要小數(列高三區比對)用 computed `height`(版面值、保留小數),只要整數用 `offsetWidth` / `offsetHeight`。
 // 同一個理由早寫在 data-table.spec.md 六之二「整數量測刻意用 offsetWidth/clientWidth,不可改用 getBoundingClientRect()」。
 // 閘:scripts/data-table-header-scroll-sync.mjs T1–T3(scale 0.8 / 1.25 祖先下量,與不縮放時相等)。
-/** 版面盒(border-box)高,CSS px、保留小數,不受祖先 transform 影響。 */
-function layoutBoxHeight(el: Element): number {
-  const cs = getComputedStyle(el)
-  const h = parseFloat(cs.height)
-  if (!Number.isFinite(h)) return el instanceof HTMLElement ? el.offsetHeight : 0
-  if (cs.boxSizing === 'border-box') return h
-  const px = (v: string) => parseFloat(v) || 0
-  return h + px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth)
-}
+/** 版面盒(border-box)高,CSS px、保留小數,不受祖先 transform 影響。量法唯一住處 = lib/layout-box.ts(2026-11-29 BL-040 由本檔、Calendar、工具列收合三份收成一份) */
+const layoutBoxHeight = (el: Element): number => layoutBorderBox(el).height
 
 // ── 填滿高度(height="100%" / "fill")的格子量法 ────────────────────────────────
 // outer 用 `maxHeight:100%` 而不是 `height:100%`(資料少要 hug),所以它自己的高度被 body 反向決定,不能量它;

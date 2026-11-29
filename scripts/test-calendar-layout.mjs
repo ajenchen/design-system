@@ -14,7 +14,7 @@
  *        詳情時間欄與全天切換(T1–T5,calendar.spec.md「事件詳情浮層」【Q16(定)】):有時段 → 全天只留日期、記住原時間;切回有記錄就還原(過夜的結束日 = 開始日 + 1)、
  *        沒有就開始日 09:00 起一小時(牆上時間,日光節約那天也是 09:00 – 10:00);全天的 Range 結束日「含」↔ end「不含」換算一個日曆日(25 小時那天也對)。
  *        k 是誰算的(M32 參數邊界):每格放得下幾列的算式住在 calendar-geometry.ts `calendarRowsThatFit`(格高 → k 的判定表,含剛好放滿與
- *        LayoutUnit 取整的邊界);calendar.tsx 交給 layoutMonth 的 maxRows 只有一個來源 = 量到的格高(layoutBorderBoxSize 的 height)經這支算式。
+ *        LayoutUnit 取整的邊界);calendar.tsx 交給 layoutMonth 的 maxRows 只有一個來源 = 量到的格高(layoutBorderBox 的 height,lib/layout-box.ts)經這支算式。
  *        靜態:檔頭 10 行內 @internal、帶「── 消費的 SSOT ──」、不 import calendar.tsx / react、不寫固定毫秒、不開 timeZone、
  *        Calendar/index.ts 不轉出它。
  *        週 / 日時間格的一天(W1–W12,calendar-views.spec.md「重疊與「+N」」【OVERLAP(定)、MORE-BLOCK(定)】,FullCalendar eventMaxStack 塞法):
@@ -559,7 +559,7 @@ const indexSource = read(`${CALENDAR_DIR}/index.ts`)
 
 // ── M. k 是誰算的(M32 參數邊界;calendar.spec.md「每格筆數與「+N」」算式【AI 推導】)─────────────────────────────
 // layoutMonth 收的 maxRows 是參數:它算得對不對,取決於傳進來的值是誰算的。算式住在 calendar-geometry.ts calendarRowsThatFit
-//(與 CSS 讀同一批常數,M17);calendar.tsx 量到格高(layoutBorderBoxSize 的 height,版面尺寸)後只經這一支設 maxRows,再原樣交給 layoutMonth。
+//(與 CSS 讀同一批常數,M17);calendar.tsx 量到格高(layoutBorderBox 的 height,版面尺寸)後只經這一支設 maxRows,再原樣交給 layoutMonth。
 const GEOMETRY_PATH = `${CALENDAR_DIR}/calendar-geometry.ts`
 const CALENDAR_PATH = `${CALENDAR_DIR}/calendar.tsx`
 const geometrySource = read(GEOMETRY_PATH)
@@ -590,7 +590,7 @@ function checkKWiring(src) {
   const writes = code.match(/setMaxRows\(/g) ?? []
   const fromHeight = /setMaxRows\(calendarRowsThatFit\((\w+)\.height\)\)/.exec(code)
   if (writes.length !== 1 || !fromHeight) bad.push(`[M2] maxRows 的寫入點不是剛好一個「setMaxRows(calendarRowsThatFit(<量到的尺寸>.height))」(找到 ${writes.length} 個寫入點)`)
-  else if (!new RegExp(`const ${fromHeight[1]} = layoutBorderBoxSize\\(`).test(code)) bad.push(`[M2] 交給 calendarRowsThatFit 的 ${fromHeight[1]}.height 不是 layoutBorderBoxSize 量到的版面尺寸`)
+  else if (!new RegExp(`const ${fromHeight[1]} = layoutBorderBox\\(`).test(code)) bad.push(`[M2] 交給 calendarRowsThatFit 的 ${fromHeight[1]}.height 不是 layoutBorderBox(lib/layout-box.ts)量到的版面尺寸`)
   if (!/const \[maxRows, setMaxRows\] = React\.useState/.test(code)) bad.push('[M3] 找不到 maxRows 狀態(const [maxRows, setMaxRows] = React.useState)')
   const call = /layoutMonth\(\{([^}]*)\}\)/.exec(code)
   if (!call || !/(^|[\s,{])maxRows(\s*[,}]|\s*$)/.test(call[1])) bad.push(`[M3] layoutMonth 收的 maxRows 不是那個狀態原樣:${call ? call[1].trim() : '找不到 layoutMonth({ … }) 呼叫'}`)
@@ -660,7 +660,7 @@ if (!SELFTEST) {
     for (const x of bad) console.log(`   - ${x}`)
   }
   const wiringBad = checkKWiring(calendarSource)
-  if (wiringBad.length === 0) console.log('✓ M2 / M3 靜態:calendar.tsx 的 maxRows 只有一個寫入點 = calendarRowsThatFit(layoutBorderBoxSize 量到的格高),原樣交給 layoutMonth')
+  if (wiringBad.length === 0) console.log('✓ M2 / M3 靜態:calendar.tsx 的 maxRows 只有一個寫入點 = calendarRowsThatFit(layoutBorderBox 量到的格高),原樣交給 layoutMonth')
   else { console.log('✗ M2 / M3 靜態'); for (const x of wiringBad) console.log(`   - ${x}`); fail += wiringBad.length }
   const timeWiringBad = checkTimeWiring(calendarSource, geometrySource)
   if (timeWiringBad.length === 0) console.log('✓ W12 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄,原樣交給 layoutTimeDay')

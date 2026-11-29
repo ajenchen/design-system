@@ -17,6 +17,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 // MUI usePagination 預設同款(boundaryCount/siblingCount = 1/1;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L18 )。內部常數不開 props(M21
 // 最小 API);未來若開放,命名必沿用 MUI siblingCount / boundaryCount。
@@ -75,7 +76,8 @@ function useNarrowTier(navRef: React.RefObject<HTMLElement>) {
     const kids = Array.from(el.children) as HTMLElement[]
     if (kids.length === 0) return
     const gap = parseFloat(getComputedStyle(el).columnGap || '0') || 0
-    const need = kids.reduce((a, k) => a + k.getBoundingClientRect().width, 0) + gap * (kids.length - 1)
+    // 需要的寬與可用寬(clientWidth)同一種單位 = 版面盒;量畫面上的寬在 Dialog 開場縮放時會偏小、降階降少了(lib/layout-box.ts,2026-11-29 BL-040)
+    const need = kids.reduce((a, k) => a + layoutBorderBox(k).width, 0) + gap * (kids.length - 1)
     const avail = el.clientWidth
     const t = tierRef.current
     needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
