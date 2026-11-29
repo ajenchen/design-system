@@ -156,15 +156,15 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
   persistentElements?: () => Element[]
   /**
    * Portal 目的地。預設 document.body;story / 產品的「模擬瀏覽器畫布」可把 Dialog 傳送進一個帶 transform 的
-   * 容器,讓 `fixed` 定位以那個容器為準,modal 與遮罩就不會跑出畫布(2026-09-08 story 擬真需求)。
+   * 容器,讓 `fixed` 定位以那個容器為準,modal 與遮罩就不會跑出畫布(2026-09-08 story 擬真需求)。並存時遮罩要蓋到這個容器以外(整個宿主)就另傳 `maskContainer`。
    */
-  portalContainer?: HTMLElement | null
+  portalContainer?: HTMLElement | null; /** 並存遮罩(`CoexistenceMask`)的傳送目的地,只在傳 `persistentElements` 時有作用;省略 = 與本體同一個容器(`portalContainer`)。AppShell 裡傳 `useAppShell().coexistence.maskContainer`:遮罩蓋整個宿主(含 AppShell 外的 App Bar)、本體在定位框置中(dialog.spec.md「並存」;2026-11-28)。 */ maskContainer?: HTMLElement | null
 }
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, width, height = 'fill', maxHeight, persistentElements: persistentElementsProp, portalContainer, children, style, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+>(({ className, width, height = 'fill', maxHeight, persistentElements: persistentElementsProp, portalContainer, maskContainer, children, style, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
   const persistentElementsCtx = React.useContext(DialogCoexistContext)
   const persistentElements = persistentElementsProp ?? persistentElementsCtx
   const modal = React.useContext(DialogModalContext) && !persistentElementsProp
@@ -222,7 +222,7 @@ const DialogContent = React.forwardRef<
   // 只在有傳 persistentElements 時掛,預設路徑仍然一個位元不變。
   // 三種目標不算框外(規則與 FileViewer 共用一份:`lib/overlay-coexistence.ts` createPersistentGuard;dialog.spec.md「並存」):
   // (1) 保留節點子樹;(2) 保留區自己開出來的浮層 —— **含它關閉中的階段**;(3) 疊在上面的另一個 dialog(v14 第 9 題)。
-  // 守衛要跨 render 存活(它記得認過的浮層),所以 contentEl 走 ref、memo 只綁 persistentElements。
+  // 守衛要跨 render 存活(它記得認過的浮層),所以 contentEl 走 ref、memo 只綁 persistentElements。傳**原始事件本身**(不是 target):守衛以按下當時的傳遞路徑判斷 —— 觸控時 Radix 延到 click 才判框外,被點的入口鈕 / 代理遮罩那時已卸載(2026-11-28 下游回報;lib/overlay-coexistence.ts createPersistentGuard「按下當時」段)
   const contentElRef = React.useRef(contentEl)
   contentElRef.current = contentEl
   const insidePersistent = React.useMemo(
@@ -232,13 +232,13 @@ const DialogContent = React.forwardRef<
   const guardOutside = persistentElements
     ? {
         onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
         onFocusOutside: (e: CustomEvent<{ originalEvent: FocusEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
         onInteractOutside: (e: CustomEvent<{ originalEvent: Event }>) => {
-          if (insidePersistent(e.detail.originalEvent.target)) e.preventDefault()
+          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
         },
       }
     : {}
@@ -332,7 +332,7 @@ const DialogContent = React.forwardRef<
         persistentElements ? "fixed left-1/2 top-1/2 z-40 w-full -translate-x-1/2 -translate-y-1/2"
                            : "fixed left-1/2 top-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2",
         // `overflow-hidden min-h-0` 是 overlay-surface primitive 明文要求的父層契約
-        // (`overlay-surface.tsx:173-175` 逐字:「parent(PopoverContent / HoverCardContent /
+        // (`overlay-surface.tsx:174-176` 逐字:「parent(PopoverContent / HoverCardContent /
         // Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden」)。Popover/HoverCard 一直有,
         // Dialog 與 Sheet 漏了 → 視窗變矮時內容直接畫到圓角容器外面(2026-09-12 user 截圖)。
         // 少了 min-h-0,dialog 自己在 flex 容器裡也收縮不到 max-height 以下。
@@ -374,19 +374,30 @@ const DialogContent = React.forwardRef<
     </DialogPrimitive.Content>
   )
 
+  // 並存遮罩自己一個 Portal(傳了 maskContainer 時):遮罩蓋整個宿主、本體在 portalContainer(AppShell 的定位框)置中 —— 兩者的範圍不同
+  //(dialog.spec.md「並存」;2026-11-28 下游「要蓋過 app bar」:App Bar 在 AppShell 外)。遮罩算洞以自己的盒子為原點,換容器不影響洞的位置。
+  // 沒傳 = 與本體同一個容器(2026-11-28 前唯一的寫法,畫面一個位元不變)。
+  const maskOwnPortal = !!persistentElements && maskContainer !== undefined
   return (
-    <DialogPortal container={portalContainer ?? undefined}>
-      {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
-          宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
-      {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
-      {persistentElements ? <CoexistenceMask keep={persistentElements} /> : <DialogOverlay />}
-      {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 scrollShards 註解);預設路徑直接渲染 Content,不多任何一層 */}
-      {persistentElements ? (
-        <RemoveScroll as={Slot} allowPinchZoom shards={scrollShards}>
-          {content}
-        </RemoveScroll>
-      ) : content}
-    </DialogPortal>
+    <>
+      {persistentElements && maskOwnPortal ? (
+        <DialogPortal container={maskContainer ?? undefined}>
+          <CoexistenceMask keep={persistentElements} />
+        </DialogPortal>
+      ) : null}
+      <DialogPortal container={portalContainer ?? undefined}>
+        {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
+            宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
+        {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
+        {persistentElements ? (maskOwnPortal ? null : <CoexistenceMask keep={persistentElements} />) : <DialogOverlay />}
+        {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 scrollShards 註解);預設路徑直接渲染 Content,不多任何一層 */}
+        {persistentElements ? (
+          <RemoveScroll as={Slot} allowPinchZoom shards={scrollShards}>
+            {content}
+          </RemoveScroll>
+        ) : content}
+      </DialogPortal>
+    </>
   )
 })
 DialogContent.displayName = DialogPrimitive.Content.displayName

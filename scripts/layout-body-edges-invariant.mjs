@@ -23,11 +23,12 @@
  *         沒有邊緣標記、沒有例外登記的容器,從畫面量最後一塊(probeContainer 的 tailRun → visualRole):列貼列 + 每列自帶上下內距 + 貼齊容器左右 = 清單;
  *         同結構同高、等距、筆距 = tight / loose、每筆有框或帶只放圖示的動作鈕(尾端「加一筆」同筆距算最後一筆)= 一串條目;列裡有看得見的 label
  *         (表單欄位 / 設定列 / 勾選群組的選項)不算。量到「像清單 / 條目卻沒走那條規則」→ 紅(沒標記的清單另點名缺標記)。
- *         守門列 GUARDS:已定義的情境(DataTable 篩選面板、欄位顯示面板、+N 清單、AI 面板決策卡、Coachmark、Popover 設計原則「進階篩選」「欄位顯示」(Popover 版與 Dialog 版)、
- *         Popover 設計規格「元件總覽」「元件檢閱器」的依類型篩選;每列的出處分清楚哪一句是 user 原話、哪一句是規格 / 協調者判)
+ *         守門列 GUARDS:已定義的情境(DataTable 篩選面板、欄位顯示面板、+N 清單、AI 面板決策卡、Coachmark、Popover 設計原則「進階篩選」「欄位顯示」(2026-11-29 起只剩 Popover 版)、
+ *         Popover 設計規格「元件總覽」「元件檢閱器」的依狀態篩選;每列的出處分清楚哪一句是 user 原話、哪一句是規格 / 協調者判)
  *         頂 / 底的值固定,值一變就紅、範例換了對不到也紅。--compare=<json>:同一次量測裡新舊判法(judgeRow legacy)一起算、寫出判得不同的每一筆。
  *         對照組:--selftest 判定表 visualRole 13 格 + 判定 / 守門列;真建置 ο(Command 清單拿掉標記仍認得出、紅「應 0…缺標記」;再拿掉 role 照樣認得出,舊判法認不出、當一般元素要 48)、
- *         π(手寫三筆「檔名 + 移除鈕」+ footer → 紅,舊判法綠;底改筆距 → 綠)、ρ(三個表單欄位 + footer、勾選群組 → 不誤判、綠)。
+ *         π(手寫三筆「檔名 + 移除鈕」+ footer → 紅,舊判法綠;底改筆距 → 綠)、ρ(三個表單欄位 + footer、勾選群組 → 不誤判、綠)、
+ *         σ(並存對話框的遮罩在自己的 Portal(maskContainer)→ 認得出擋住頁面、fill 綠;拿掉遮罩 → 量成 hug、紅;2026-11-29)。
  *   為什麼不用清單(2026-11-17,A102):header-content-sides-invariant.mjs 只量登記的 28 處;A18(35508c15)新增的
  *         「大檔位:對話框裡放表格」不在清單,底 48(應 16 / 24)在同一份建置上舊閘是綠的。清單的維護成本(行號)有人付,
  *         「涵蓋新範例」沒有任何東西逼人付。這支改成從 DOM 找容器:
@@ -128,6 +129,68 @@ const TRIGGER_CAP = 16
 /** 一則 story 最多點幾個一般按鈕 + 選單觸發點(字不重複)。超過 → 儀器失效。 */
 const CLICK_CAP = 160
 const TRIGGERS = '#storybook-root [aria-haspopup="dialog"]:not([aria-expanded="true"]):not([disabled]):not([aria-disabled="true"])'
+/**
+ * 層級表(唯一出處 = elevation.spec.md「疊放順序」;layer-order-invariant.mjs 驗程式與它一致)裡「浮層」那幾列:範圍 = 全域、
+ * 層名含「遮罩 / modal / 浮層」(並存遮罩、並存 modal、AI agent 浮層、一般 modal 與錨定浮層)。回 { z 值字串 → 「第 N 列「層名」」 }。
+ * 用途(2026-11-29):一開頁就開著的浮層蓋住的觸發點本來就點不到(modal 該有的樣子),不是「量不到」—— 見 measureStory 的蓋住判定。
+ * Toast / Tooltip / 拖曳影像 / 開發量具不算浮層:被它們蓋住的觸發點照舊紅。
+ */
+export const ELEVATION_SPEC = 'packages/design-system/src/tokens/elevation/elevation.spec.md'
+export function overlayLayersFromSpec(text) {
+  const start = text.indexOf('## 疊放順序')
+  if (start < 0) return null
+  const end = text.indexOf('\n## ', start + 1)
+  const layers = {}
+  for (const line of text.slice(start, end < 0 ? undefined : end).split('\n')) {
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim())
+    if (cells.length !== 6 || !/^\d+$/.test(cells[0]) || cells[1] !== '全域' || !/遮罩|modal|浮層/.test(cells[2])) continue
+    for (const m of cells[3].matchAll(/`z-\[?(\d+)\]?`/g)) layers[String(Number(m[1]))] = `第 ${cells[0]} 列「${cells[2]}」`
+  }
+  return Object.keys(layers).length ? layers : null
+}
+let overlayLayersCache = null
+function overlayLayers() {
+  if (!overlayLayersCache) {
+    overlayLayersCache = overlayLayersFromSpec(readFileSync(path.join(REPO, ELEVATION_SPEC), 'utf8'))
+    if (!overlayLayersCache) throw new StoryRenderInstrumentError({ storyId: '-', url: '-', kind: 'elevation-table', reason: `讀不到 ${ELEVATION_SPEC}「疊放順序」的浮層列 —— 判不了觸發點是不是被浮層蓋住` })
+  }
+  return overlayLayersCache
+}
+/**
+ * 頁面端:觸發點(data-lbe-trigger)的正中央被誰蓋住。沒被蓋(命中自己或自己裡面的東西)→ null;
+ * 被蓋 → 從命中的元素往上找第一個「定位、z 值是層級表浮層列」的祖先:找到 = { overlay: true, layer, by },找不到 = { overlay: false, by }。
+ */
+function triggerCoverInPage(layers) {
+  const el = document.querySelector('[data-lbe-trigger]')
+  if (!el) return null
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  const r = el.getBoundingClientRect()
+  const x = r.x + r.width / 2, y = r.y + r.height / 2
+  const desc = (n) => `<${n.tagName.toLowerCase()}${n.getAttribute('role') ? ` role=${n.getAttribute('role')}` : ''}${n.hasAttribute('data-coexistence-mask') ? ' data-coexistence-mask' : ''}${n.getAttribute('aria-label') ? ` aria-label="${n.getAttribute('aria-label')}"` : ''} class="${String(n.getAttribute('class') ?? '').slice(0, 60)}…">`
+  const layerOf = (start) => {
+    for (let n = start; n && n !== document.documentElement; n = n.parentElement) {
+      const cs = getComputedStyle(n)
+      if (cs.position !== 'static' && Object.prototype.hasOwnProperty.call(layers, cs.zIndex)) return { layer: layers[cs.zIndex], z: cs.zIndex, by: desc(n) }
+    }
+    return null
+  }
+  // 並存(lib/overlay-coexistence.ts)開著時,保留節點以外一律 inert —— inert 不參與點擊判定,elementFromPoint 會穿過它
+  //(遮罩傳到 maskContainer 時遮罩自己也被設成 inert,命中的會是底下沒被設 inert 的祖先)。所以觸發點在 inert 子樹裡時,
+  // 改量「有沒有層級表浮層列的元素在幾何上蓋住觸發點正中央」:有 = 被開著的浮層擋住(inert 就是它擋的方式);沒有 = 照舊紅
+  if (el.closest('[inert]')) {
+    for (const o of document.querySelectorAll('[data-coexistence-mask], [role=dialog], [role=alertdialog]')) {
+      const b = o.getBoundingClientRect()
+      if (b.width <= 0 || b.height <= 0 || x < b.left || x > b.right || y < b.top || y > b.bottom || o.contains(el)) continue
+      const l = layerOf(o)
+      if (l) return { overlay: true, ...l, by: `${l.by}(觸發點在 inert 子樹裡)` }
+    }
+    return { overlay: false, by: `${desc(el)} 在 inert 子樹裡、正中央沒有層級表浮層列的元素` }
+  }
+  const hit = document.elementFromPoint(x, y)
+  if (!hit || hit === el || el.contains(hit)) return null
+  const l = layerOf(hit)
+  return l ? { overlay: true, ...l } : { overlay: false, by: desc(hit) }
+}
 /** 新鮮度守衛:全部 story 與它們用的元件 + 範本 + 決定密度怎麼套的預覽層。 */
 const FRESH_SOURCES = ['packages/design-system/src', 'apps/template/src', 'packages/storybook-config/preview.tsx']
 /** --selftest (b) 用的真範例(A18 那則;點觸發點才看得到) */
@@ -154,6 +217,10 @@ const DECISION_STORY = 'design-system-components-agentpanel-展示--decision-car
 const INLINE_FRAME_STORY = 'design-system-components-calendar-設計規格--detail-open'
 const INLINE_FRAME_HEADER = '設計審查'
 const DECISION_HEADER = '公告要用哪種語氣'
+/** --selftest σ:並存對話框的遮罩自己一個 Portal(AppShell「並存對話框開啟狀態」:DialogContent 傳 maskContainer,一開場就開著 ENG-1042) */
+const COEXIST_STORY = 'design-system-components-appshell-展示--coexisting-dialog-open'
+/** --selftest τ (2):同一個頁面、一開頁沒有開對話框(「篩選」照常點得到) */
+const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
 /** --selftest κ:Calendar 根節點的邊緣標記(calendar.spec.md「外殼」)。用「產品上線週」:外層 div 裡最後一個元素就是月曆根節點 */
 const CALENDAR_FRAME_STORY = 'design-system-components-calendar-展示--launch-week'
 
@@ -365,7 +432,14 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   const dlg = body.closest('[role=dialog], [role=alertdialog]')
   // 擋住頁面:Radix modal(aria-modal / body 不收指標),或並存對話框(persistentElements:Radix 走 modal=false,改由同一層的 CoexistenceMask
   // 蓋住頁面、其餘 inert —— lib/overlay-coexistence.ts;只點一般按鈕才打得開的 AgentPanel「新增任務」就是這種,只看 aria-modal 會把它量成貼內容)
-  const masked = !!dlg?.parentElement && [...dlg.parentElement.children].some((c) => c !== dlg && c.hasAttribute('data-coexistence-mask'))
+  // 2026-11-29(0.1.0-beta.154 合回 CI 紅):遮罩不一定跟對話框同一個父層 —— DialogContent / FileViewer 傳 maskContainer 時遮罩自己一個 Portal
+  //(蓋整個宿主、本體在 AppShell 定位框;dialog.tsx「並存遮罩自己一個 Portal」),只看兄弟節點會把並存對話框量成貼內容(modal false → hug)。
+  // 所以另認「蓋住這個對話框整個盒子的並存遮罩」:不是 AI agent 浮層自家的遮罩(data-agent-panel-scrim),對話框也不是錨定浮層
+  //(Popover / DatePicker 面板的 role=dialog 住在 data-radix-popper-content-wrapper 裡,它們開在並存對話框裡時同樣被遮罩蓋住,但不擋頁面)
+  const dlgBox = dlg?.getBoundingClientRect()
+  const covers = (m) => { const r = m.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left <= dlgBox.left + 1 && r.top <= dlgBox.top + 1 && r.right >= dlgBox.right - 1 && r.bottom >= dlgBox.bottom - 1 }
+  const masked = !!dlg?.parentElement && ([...dlg.parentElement.children].some((c) => c !== dlg && c.hasAttribute('data-coexistence-mask'))
+    || (!dlg.closest('[data-radix-popper-content-wrapper]') && [...document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])')].some(covers)))
   const modal = !!dlg && (dlg.getAttribute('aria-modal') === 'true' || getComputedStyle(document.body).pointerEvents === 'none' || masked)
   const free = boxEl === body
     ? body.getBoundingClientRect().bottom - num(body, 'borderBottomWidth') - e
@@ -671,16 +745,13 @@ export const GUARDS = [
     source: 'Popover 設計原則「使用指引」的進階篩選 = DS 進階篩選面板(一串同樣的條目,頂 = 筆距 = 底:layoutSpace.spec.md 規則 2 表下);user 2026-11-28(節錄,含問句):「進階篩選,欄位顯示早就定好了，且原因老早也都講清楚且也都有放進原則裡吧？…拜託我沒有要求就不要再給我亂動,好嗎？」' },
   { key: 'popover-principles-column-visibility', story: 'design-system-components-popover-設計原則--visual-alignment-rule', pick: { trigger: '欄位顯示', header: '欄位顯示', container: BODY }, want: POPOVER_MD(0, 0),
     source: 'Popover 設計原則的欄位顯示 = 自帶內距的清單 → 頂 0、底 0(layoutSpace.spec.md 規則 2 開頭 / 規則 4 表 unbounded 列;overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」);user 2026-11-28 原話同上一列' },
-  // 同一份「欄位顯示」內容放進 Dialog(同一則的第二個觸發點;DialogBody = fill,不鎖密度,清單 → 0 兩種密度都一樣)。
-  // 協調者 2026-11-28 判可套用:依上一列的兩條規格機械落地(不是新的畫面決定;user 沒有對 Dialog 版單獨講過)
-  { key: 'popover-principles-column-visibility-dialog', story: 'design-system-components-popover-設計原則--visual-alignment-rule', pick: { trigger: '欄位顯示', container: 'data-layout-body=fill' },
-    want: { md: { top: 0, bottom: 0 }, lg: { top: 0, bottom: 0 } },
-    source: 'Popover 設計原則「視覺對齊 Dialog」的 Dialog 版欄位顯示 = 同一份自帶內距的清單 → 頂 0、底 0(規格同上一列;DataTable 欄位顯示面板 data-table-column-visibility-panel.tsx 也是 0)' },
-  // Popover 設計規格「元件總覽」(點「篩選設定」開)與「元件檢閱器」(一開就開著)的「依類型篩選」:浮層的主體是一份可選清單 → Command 勾選清單 → 頂 0、底 0
-  { key: 'popover-spec-overview-type-filter', story: 'design-system-components-popover-設計規格--overview', pick: { trigger: '篩選設定', header: '依類型篩選', container: BODY }, want: POPOVER_MD(0, 0),
+  // 2026-11-29 拿掉同一則的 Dialog 版欄位顯示(user 在審核頁:「我覺得這個範例很不切實際看是那拿掉還是怎樣，不會有人把這種快捷篩選做成這種這麼厚重又難以開開關關的 modal 吧？通常這種情境都還是以popover元件比較常見吧？」)→ 守門列跟著拿掉
+  // Popover 設計規格「元件總覽」(點「狀態:…」開)與「元件檢閱器」(一開就開著)的「依狀態篩選」:浮層的主體是一份可選清單 → Command 勾選清單 → 頂 0、底 0
+  // (2026-11-29 起兩則與展示 / 設計原則共用 stories-helpers/scene/status-filter-popover.tsx;之前是設計規格自己一份「依類型篩選」,觸發鈕「篩選設定」)
+  { key: 'popover-spec-overview-type-filter', story: 'design-system-components-popover-設計規格--overview', pick: { trigger: '狀態:', header: '依狀態篩選', container: BODY }, want: POPOVER_MD(0, 0),
     source: 'overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」+ layoutSpace.spec.md 規則 4 表 unbounded 列;交接 NEXT-SESSION.md:126「不得讓這類浮層變 48」(協調者 2026-11-28 判機械落地)' },
-  { key: 'popover-spec-inspector-type-filter', story: 'design-system-components-popover-設計規格--inspector', pick: { header: '依類型篩選', container: BODY }, want: POPOVER_MD(0, 0),
-    source: '同上一列(元件檢閱器與元件總覽共用同一份 TypeFilterPopover)' },
+  { key: 'popover-spec-inspector-type-filter', story: 'design-system-components-popover-設計規格--inspector', pick: { header: '依狀態篩選', container: BODY }, want: POPOVER_MD(0, 0),
+    source: '同上一列(元件檢閱器與元件總覽共用同一份 StatusFilterPopover)' },
 ]
 
 /** 新舊判法比對(同一份量測):角色、期望值、量到的值、紅綠任一不同就列出;每一筆附量畫面判看到的那一串(tailRun),供逐則寫原因。 */
@@ -909,16 +980,21 @@ async function measureRound(page, extra, exSel) {
  * DataTable「進階篩選 — 各種狀態」大密度第一個「類別 篩選值」欄位窄到 186px,正中央 x 499 正好是 Tag「移除 Electronics」(489..505),
  * 按下去是把那個標籤拿掉、不是打開選單,於是被記成「點了不開」(一般密度欄位 206px、正中央 501 剛好在 × 右邊,沒事)。
  * 產品與範例都對(按 × 本來就是移除);錯的是量具按的位置 —— 同 overlay-footer-gutter / select-all-footer 閘 2026-10-01 改用這支的理由。
- * 找不到自己的表面(被浮層蓋住:例外檔 triggers 的 *-covered)照舊按(按不到 → 記成點了不開,由例外檔登記)。
+ * 被蓋住的觸發點(2026-11-29,取代例外檔 triggers 的 *-covered 整則略過):點之前先打觸發點正中央(elementFromPoint)——
+ * 命中的不在觸發點裡、而且它或祖先是層級表的浮層列(overlayLayersFromSpec:並存遮罩 / 並存 modal / AI agent 浮層 / 一般 modal 與錨定浮層)
+ * = 被一開頁就開著的浮層蓋住,本來就點不到(modal 該有的樣子)→ 記進 triggerCovered(印出是哪一層)、不點、不算儀器失效;
+ * 被不是浮層的東西蓋住 = 真的蓋錯了 → 照舊紅(triggerMisses,指名蓋住它的元素)。每次跑都重新證明「真的被蓋住」,
+ * 而且只略過被蓋住的那幾個 —— 常駐區(例:AI agent 面板)裡沒被蓋住的觸發點照樣點開去量。
  * clickAt: 'center' 與 explore: false 只給 --selftest ζ(對照組:按正中央就打不開;不跑一般按鈕那一輪)。
+ * beforeTrigger(page) 只給 --selftest τ:每個觸發點重開之後、判定蓋住之前注入(普通 div 蓋住 / 拿掉遮罩)。
  */
-export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, clickAt = 'own', explore = true } = {}) {
-  const rows = [], regions = [], triggerMisses = []
+export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, beforeTrigger = null, clickAt = 'own', explore = true } = {}) {
+  const rows = [], regions = [], triggerMisses = [], triggerCovered = []
   await openAt(page, origin, notFound, id, density)
   if (beforeMeasure) await beforeMeasure(page)
   const first = await measureRound(page, { id, density, via: 'initial' }, exSel)
   rows.push(...first.rows); regions.push(...first.regions)
-  if (!triggers) return { rows, regions, triggerMisses }
+  if (!triggers) return { rows, regions, triggerMisses, triggerCovered }
   const labels = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 }).map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)), TRIGGERS)
   if (labels.length > TRIGGER_CAP) throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'trigger-cap', reason: `觸發點 ${labels.length} 個,超過上限 ${TRIGGER_CAP}(調高 TRIGGER_CAP,不默默只量前面幾個)` })
   for (let i = 0; i < labels.length; i++) {
@@ -931,6 +1007,10 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
       return (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)
     }, { sel: TRIGGERS, i })
     if (label === null) { triggerMisses.push({ id, density, trigger: labels[i], err: '重開之後找不到同一個觸發點' }); continue }
+    if (beforeTrigger) await beforeTrigger(page)
+    const cover = await page.evaluate(triggerCoverInPage, overlayLayers())
+    if (cover?.overlay) { triggerCovered.push({ id, density, trigger: label, layer: cover.layer, z: cover.z, by: cover.by }); continue }
+    if (cover) { triggerMisses.push({ id, density, trigger: label, err: `觸發點正中央被不是浮層的元素蓋住(${cover.by});層級表的浮層列都不是它的祖先 —— 蓋錯了,不是 modal` }); continue }
     const dialogs = () => [...document.querySelectorAll('[role=dialog], [role=alertdialog]')].filter((d) => !d.hasAttribute('data-lbe-seen') && d.getBoundingClientRect().height > 2).length
     await page.evaluate(() => { for (const d of document.querySelectorAll('[role=dialog], [role=alertdialog]')) d.setAttribute('data-lbe-seen', '') })
     const trig = page.locator('[data-lbe-trigger]').first()
@@ -948,10 +1028,10 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     rows.push(...got.rows); regions.push(...got.regions)
   }
   // 一般按鈕 / 選單項目打開的浮層(2026-11-17 A102 審查 MF1:Empty「建立任務」、TreeView「重新命名」、DataTable 列動作 —— 只點 aria-haspopup="dialog" 時量不到、也不報)
-  if (!explore) return { rows, regions, triggerMisses }
+  if (!explore) return { rows, regions, triggerMisses, triggerCovered }
   const opened = await exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine: labels.length === 0 })
   rows.push(...opened.rows); regions.push(...opened.regions); triggerMisses.push(...opened.triggerMisses)
-  return { rows, regions, triggerMisses }
+  return { rows, regions, triggerMisses, triggerCovered }
 }
 
 /**
@@ -1206,7 +1286,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
   const workers = []
   for (const b of browsers) { try { workers.push({ b, page: await b.newPage({ viewport: VIEWPORT }) }) } catch (error) { console.log(`  · 有一個瀏覽器開不了分頁(${String(error?.message || error).split('\n')[0]}),少一個 worker`) } }
   const t0 = Date.now()
-  const rows = [], regions = [], triggerMisses = [], instrument = []
+  const rows = [], regions = [], triggerMisses = [], instrument = [], triggerCovered = []
   const withContainers = new Set()
   const relaunch = async (w) => { try { await w.b.close() } catch { /* 已經掛了 */ } w.b = await launchBrowser(); w.page = await w.b.newPage({ viewport: VIEWPORT }) }
   const pass = async (density, list) => {
@@ -1222,7 +1302,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
         if (res.instrument) instrument.push(res.instrument)
         else {
           const got = res.got
-          rows.push(...got.rows); regions.push(...got.regions); triggerMisses.push(...got.triggerMisses)
+          rows.push(...got.rows); regions.push(...got.regions); triggerMisses.push(...got.triggerMisses); triggerCovered.push(...(got.triggerCovered ?? []))
           if (got.rows.some((r) => !r.err)) withContainers.add(id)
         }
         if (Date.now() - s0 > 30_000) console.log(`  · 慢:${id} @${density} ${Math.round((Date.now() - s0) / 1000)} 秒`)
@@ -1262,7 +1342,11 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
     }
   } finally { await Promise.all(workers.slice(1).map((w) => w.b.close().catch(() => {}))) }
   console.log(`掃了 ${ids.length} 則(${workers.length} 個瀏覽器,${Math.round((Date.now() - t0) / 1000)} 秒):有容器 ${withContainers.size} 則;量測 ${rows.length} 筆`)
-  return { rows, regions, triggerMisses, instrument, total: ids.length, ids, allIds, staleExtra, staleChecked }
+  if (triggerCovered.length) {
+    console.log(`  · 被一開頁就開著的浮層蓋住、本來就點不到的觸發點 ${triggerCovered.length} 個(不點、不算儀器失效;每次重量):`)
+    for (const c of triggerCovered) console.log(`    ${c.id} @${c.density}「${c.trigger}」← ${c.layer}(z ${c.z}):${c.by}`)
+  }
+  return { rows, regions, triggerMisses, triggerCovered, instrument, total: ids.length, ids, allIds, staleExtra, staleChecked }
 }
 
 function loadExceptions() {
@@ -1713,18 +1797,30 @@ async function selftestBrowser(browser, server, ex) {
     }
     // ── 2026-11-28 A1 量畫面判的對照組(user「你確保你真的能夠正確判斷出來就好」驗收 ②)──
     // ο 拿掉 DS 清單標記仍認得出清單:Popover 展示「開啟狀態」(Command 勾選清單 + footer)。現況:清單外框標 unbounded、底 0、綠;
-    //   拿掉標記 + 拿掉範例自己寫的 !pt-0 / !pb-0(= 只剩容器自判)→ 容器把它當一般元素 + footer 給 48;新判法量畫面認出清單、紅「清單…缺標記…應 0」,舊判法同一格綠(修前看不到)
+    //   拿掉標記(+ 範例自己寫的 !pt-0 / !pb-0;2026-11-29 起共用的 status-filter-popover.tsx 只撤左右、本來就沒寫,這一步變成保險)= 只剩容器自判 → 容器把它當一般元素 + footer 給 48;
+    //   新判法量畫面認出清單、紅「清單…缺標記…應 0」,舊判法同一格綠(修前看不到)
     // π 手寫、沒有標記的一串條目認得出:OverlaySurface 三段式的主體換成三筆「檔名 + 移除鈕」、筆距 tight(後面接 footer)→ 容器給 48;新判法紅「一串同樣的條目…應 tight」、
     //   舊判法綠;容器底改成 tight(= 筆距)→ 新判法綠
     // ρ 一般表單欄位 + footer 不被誤判:同一個主體換成三個「標籤 + 輸入框」、筆距 loose(後面接 footer)→ 新判法不認成清單 / 一串條目,照一般元素 48、綠;
-    //   Popover 設計原則「依狀態篩選」(勾選群組:選項列貼列、有內距、但在容器左右內距裡)→ 不認成清單、綠
+    //   勾選群組(選項列貼列、有內距、但在容器左右內距裡)→ 不認成清單、綠。勾選群組用 DS 真的 CheckboxGroup 標記:從 Checkbox 展示「直式群組」(md 那一組)
+    //   複製下來、拿掉帶說明的那一列(同高的兩列),放進同一個主體。2026-11-29 前直接量 Popover 設計原則「依狀態篩選」的勾選群組 —— 那一則改用 DS 清單元件
+    //   (overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」;待辦 BL-030「自我測試 ρ 的對照組要換」),全 DS 已沒有浮層裡的勾選群組可量
     const STATUS_STORY = 'design-system-components-popover-展示--open-snapshot'
-    const GUIDE_STORY = 'design-system-components-popover-設計原則--usage-guidance'
+    const CHECKBOX_GROUP_STORY = 'design-system-components-checkbox-展示--vertical-group'
     const both = (r) => ({ nu: judgeRow(r, ex), old: judgeRow(r, ex, { legacy: true }) })
     const replaceHug = (html, extraCss) => async (p) => {
       if (extraCss) await p.addStyleTag({ content: extraCss })
       await p.evaluate((html) => { const body = document.querySelector('[data-layout-body="hug"]'); if (body) body.innerHTML = html }, html)
     }
+    await openAt(page, server.origin, server.notFound, CHECKBOX_GROUP_STORY, 'md')
+    const GROUP = await page.evaluate(() => {
+      const g = [...document.querySelectorAll('[role="group"]')].filter((el) => el.getAttribute('aria-label') === '商品類別')[1] // sm / md / lg 三組的 md
+      if (!g) return null
+      const c = g.cloneNode(true)
+      for (const k of [...c.children]) if ((k.textContent ?? '').includes('桌椅')) k.remove() // 帶說明的那一列比較高,拿掉 → 剩同高的兩列
+      return c.children.length >= 2 ? c.outerHTML : null
+    })
+    if (!GROUP) problems.push(`ρ:Checkbox 展示「直式群組」找不到 md 那一組 CheckboxGroup(role=group、aria-label=商品類別)或剩不到兩列 —— 對照組的夾具壞了`)
     const btn = '<button type="button" aria-label="移除" style="width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor"/></svg></button>'
     const SERIES = `<div style="display:flex;flex-direction:column;gap:var(--layout-space-tight)">${['設計稿-v3.fig', '需求規格.pdf', '客戶名單.csv'].map((f) => `<div style="display:flex;align-items:center;justify-content:space-between"><span>${f}</span>${btn}</div>`).join('')}</div>`
     const FORM = `<div style="display:flex;flex-direction:column;gap:var(--layout-space-loose)">${['專案名稱', '負責人', '截止日'].map((l, i) => `<div style="display:flex;flex-direction:column;gap:4px"><label for="lbe-f${i}">${l}</label><input id="lbe-f${i}" style="height:32px;border:1px solid #8c8c8c;border-radius:6px"></div>`).join('')}</div>`
@@ -1757,7 +1853,7 @@ async function selftestBrowser(browser, server, ex) {
       else out(`  ✓ π @${density}:手寫三筆「檔名 + 移除鈕」筆距 ${tight}、後面接 footer → 容器給 ${ser[0].bottom},新判法認出一串條目、紅「應 ${tight}」;舊判法綠;底改成筆距 → 綠`)
       const form = pickH(await measureStory(page, server.origin, server.notFound, HUG_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure: replaceHug(FORM, null) }))
       const formJ = form.map(both)
-      const guide = (await measureStory(page, server.origin, server.notFound, GUIDE_STORY, density, { exSel, explore: false })).rows.filter((r) => (r.trigger ?? '').includes('依狀態篩選') && (r.headerText ?? '').includes('依狀態篩選'))
+      const guide = GROUP ? pickH(await measureStory(page, server.origin, server.notFound, HUG_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure: replaceHug(GROUP, null) })) : []
       const gJ = guide.map(both)
       const okR = form.length === 1 && formJ[0].nu.seen === null && formJ[0].nu.role === 'element' && Math.abs(form[0].bottom - form[0].bottomToken) <= TOL && !formJ[0].nu.failures.length
         && guide.length === 1 && guide[0].tailRun?.n >= 2 && gJ[0].nu.seen === null && !gJ[0].nu.failures.length
@@ -1778,6 +1874,44 @@ async function selftestBrowser(browser, server, ex) {
     const rRed = judgeRegions(real.regions)
     if (rRed.length || !real.regions.some((r) => r.mark === 'unbounded') || !real.regions.some((r) => r.mark === 'bounded')) problems.push(`Sidebar 混合內容的標記現況應綠且兩種都有;實得 ${JSON.stringify(rRed)} / ${real.regions.length} 處`)
     else out(`  ✓ Sidebar 混合內容標記現況:${real.regions.length} 處(bounded / unbounded 都有)全部實`)
+    // σ(2026-11-29):並存對話框的遮罩自己一個 Portal(maskContainer,不是對話框的兄弟節點)→ 仍認得出擋住頁面、DialogBody(fill)量成 fill、綠;
+    // 對照組把並存遮罩拿掉 → 量成貼內容(modal false → hug)、紅「宣告 fill…量到 hug」(修前只看兄弟節點時,現況就是這個紅)
+    for (const density of DENSITIES) {
+      // 這則一開場只有議題詳情對話框的 DialogBody 宣告 fill(其餘是 AppShell 的主內容 / Menu / AI agent 對話區,沒有宣告);對話框標題不在主體的標頭比對範圍內(headerText 為 null)
+      const pickCo = (got) => got.rows.filter((r) => r.declared === 'fill')
+      const now = pickCo(await measureStory(page, server.origin, server.notFound, COEXIST_STORY, density, { exSel, triggers: false, explore: false }))
+      const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const bare = pickCo(await measureStory(page, server.origin, server.notFound, COEXIST_STORY, density, {
+        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate(() => document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])').forEach((el) => el.remove())),
+      }))
+      const bRed = bare.flatMap((r) => judgeRow(r, ex).failures)
+      const ok = now.length === 1 && now[0].modal === true && !nowRed.length && bare.length === 1 && bare[0].modal === false && bRed.some((s) => s.includes('宣告 data-layout-body="fill"'))
+      if (!ok) problems.push(`σ @${density}:並存對話框(遮罩在 maskContainer)應認得出擋住頁面、DialogBody 量成 fill、綠;拿掉遮罩應量成 hug、紅;實得 ${JSON.stringify(now.map((r) => ({ modal: r.modal, header: r.headerText })))} ${JSON.stringify(nowRed)} / 拿掉遮罩 ${JSON.stringify(bare.map((r) => ({ modal: r.modal })))} ${JSON.stringify(bRed)}`)
+      else out(`  ✓ σ @${density}:並存對話框的遮罩在自己的 Portal(maskContainer)→ 擋住頁面、DialogBody 量成 fill、綠;拿掉遮罩 → 量成 hug、紅「宣告 fill」`)
+    }
+    // τ(2026-11-29):被一開頁就開著的浮層蓋住的觸發點 —— 三面對照(取代例外檔 triggers 的 *-covered 整則略過)
+    {
+      const T_LABEL = '篩選'
+      const cov = (got) => (got.triggerCovered ?? []).filter((c) => c.trigger.includes(T_LABEL))
+      const miss = (got) => got.triggerMisses.filter((m) => (m.trigger ?? '').includes(T_LABEL))
+      const opened = (got) => got.rows.filter((r) => (r.trigger ?? '').includes(T_LABEL))
+      // (1) 並存對話框開著:「篩選」被遮罩擋住(inert + 遮罩在正中央)→ 判成被浮層蓋住、印出層名、不算儀器失效
+      const a = await measureStory(page, server.origin, server.notFound, COEXIST_STORY, 'md', { exSel, explore: false })
+      const aRed = miss(a).flatMap((m) => judgeTriggerMiss(m, ex).instrument)
+      // (2) 沒開對話框的同一頁,注入一個普通 div 蓋住整頁 →「篩選」被不是浮層的東西蓋住 → 紅(儀器失效,指名蓋住它的元素)
+      const b = await measureStory(page, server.origin, server.notFound, COEXIST_PLAIN_STORY, 'md', {
+        exSel, explore: false, beforeTrigger: (p) => p.evaluate(() => { const d = document.createElement('div'); d.setAttribute('style', 'position:fixed;inset:0'); document.body.appendChild(d) }),
+      })
+      const bRed = miss(b).flatMap((m) => judgeTriggerMiss(m, ex).instrument)
+      // (3) 拿掉遮罩 = 同一頁、一開頁沒有開對話框(沒有遮罩、沒有 inert)→「篩選」照常點開、打開的面板照常量。
+      //(在開著的那一則裡只刪遮罩與 inert 不成立:並存對話框還開著,按下頁面時它的「框外按下」先收,篩選面板開不出來 —— 那是產品的關閉行為,不是蓋住)
+      const c = await measureStory(page, server.origin, server.notFound, COEXIST_PLAIN_STORY, 'md', { exSel, explore: false })
+      const ok = cov(a).length === 1 && /並存遮罩|並存 modal/.test(cov(a)[0].layer) && !aRed.length
+        && !cov(b).length && bRed.some((s) => s.includes('不是浮層'))
+        && !cov(c).length && !miss(c).length && opened(c).length > 0
+      if (!ok) problems.push(`τ:(1) 並存對話框開著應判「${T_LABEL}」被浮層蓋住、不紅;(2) 普通 div 蓋住應紅「不是浮層」;(3) 拿掉遮罩應照常點開量到;實得 (1) ${JSON.stringify(cov(a))} ${JSON.stringify(aRed)} / (2) ${JSON.stringify(cov(b))} ${JSON.stringify(bRed)} / (3) 蓋住 ${cov(c).length}、點不開 ${miss(c).length}、量到 ${opened(c).length}`)
+      else out(`  ✓ τ:(1) 並存對話框開著 →「${T_LABEL}」被 ${cov(a)[0].layer} 蓋住、不點不紅;(2) 普通 div 蓋住 → 紅「不是浮層」;(3) 沒有遮罩的同一頁 → 照常點開、量到 ${opened(c).length} 個容器`)
+    }
   } finally { await page.close().catch(() => {}) }
   return problems
 }

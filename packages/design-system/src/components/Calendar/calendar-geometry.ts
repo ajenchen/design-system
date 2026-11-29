@@ -125,6 +125,57 @@ export function calendarPieceWidth(span: number, endsAtLastColumn: boolean): str
   return `calc(${span} * (100% + 2 * var(--calendar-gap) + var(--calendar-grid-line)) - 2 * var(--calendar-gap) - ${endsAtLastColumn ? '0px' : 'var(--calendar-grid-line)'})`
 }
 
+// ── 週 / 日時間格(calendar-views.spec.md「週 / 日檢視」;數值除另標外都是【AI 推導】)──────────────────────────────
+
+/** 一格 = 半小時(研究 Q6:點空白新增、鍵盤移動的單位;世界級多數是 30 分) */
+export const CALENDAR_SLOT_MINUTES = 30
+/** 一天幾格 */
+export const CALENDAR_SLOTS_PER_DAY = (24 * 60) / CALENDAR_SLOT_MINUTES
+/** 方塊四周的縫:四邊都 = 格內空隙的一半 2(並排兩筆之間 = 一個空隙 4)【SLOT-29(定)】;2026-11-29 前上下是 1(一條格線) */
+export const CALENDAR_TIME_INSET_X_PX = CALENDAR_GAP_PX / 2
+export const CALENDAR_TIME_INSET_Y_PX = CALENDAR_TIME_INSET_X_PX
+/**
+ * 時間格一格(半小時)的高 = 上縫 + 事件列 + 下縫 + 格線 = 2 + 24 + 2 + 1 = 29(一小時 58)【SLOT-29(定)】:
+ * 半小時事件方塊 = 月格事件列 24,時間格高度由事件推出(格線畫在每一格自己的高度裡)。
+ * 2026-11-29 前直接等於列高單位 24(研究 D22 一小時 48),半小時方塊只剩 21、放不下一列 24,字偏下。
+ * 月格的列高仍是 CALENDAR_ROW_HEIGHT_PX;兩者只在「事件列 = 24」這一點相連。
+ */
+export const CALENDAR_SLOT_HEIGHT_PX = CALENDAR_TIME_INSET_Y_PX + CALENDAR_ROW_HEIGHT_PX + CALENDAR_TIME_INSET_Y_PX + CALENDAR_GRID_LINE_PX
+/** 每分鐘幾 px(格高 ÷ 一格的分鐘數):事件方塊的上緣與高、現在時間線都用它換算 */
+export const CALENDAR_PX_PER_MINUTE = CALENDAR_SLOT_HEIGHT_PX / CALENDAR_SLOT_MINUTES
+/** 最短畫多長(分鐘):零長度的截止時刻也看得到一條(15 分 = 半格) */
+export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES / 2
+/** 一天的分鐘數(時間格最後一格的結束 = 24:00) */
+const MINUTES_PER_DAY = 24 * 60
+
+/**
+ * 時間格裡一塊(事件方塊、「+N」方塊)的上緣與高(calendar-views.spec.md「事件方塊」位置:上下各離線 2【SLOT-29(定)】)。
+ * 格線是每一格自己的底線(border-b,畫在格高裡面):時刻 T 那一條線佔 [T × 每分鐘 px − 線寬, T × 每分鐘 px)。
+ * 上緣 = 開始那條線的下緣 + 縫;下緣 = 結束那條線的上緣 − 縫 → 高 = 長度 × 每分鐘 px − 2 × 縫 − 線寬。
+ * 2026-11-29 前高只扣 2 × 縫,下緣貼著結束那條線(實量「衝刺規劃會議」14:00–15:30:上縫 1、下縫 0)。
+ * 例外:結束在 24:00 且格子區有外框時,那一條線是外框(最後一格不畫底線、外框在捲動區外面緊接著)→ 不扣線寬。
+ * `slotStartMinute` = 這一塊的 DOM 所在那一格的開始時刻(上緣相對那一格量)。
+ */
+export function calendarTimeBlockBox(startMinute: number, endMinute: number, slotStartMinute: number, framed: boolean): { top: number; height: number } {
+  const endLine = framed && endMinute >= MINUTES_PER_DAY ? 0 : CALENDAR_GRID_LINE_PX
+  return {
+    top: (startMinute - slotStartMinute) * CALENDAR_PX_PER_MINUTE + CALENDAR_TIME_INSET_Y_PX,
+    height: (endMinute - startMinute) * CALENDAR_PX_PER_MINUTE - 2 * CALENDAR_TIME_INSET_Y_PX - endLine,
+  }
+}
+/** 全天列最多幾列(含「+N」那一列;研究 Q5 甲,BL-004「全天列塞不下 = 月格 +N 清單」) */
+export const CALENDAR_ALL_DAY_MAX_ROWS = 3
+/** 週 / 日一開始捲到的時刻(研究 D21:有選預設時刻的世界級都選早上;MUI X 7 點) */
+export const CALENDAR_DEFAULT_SCROLL_TIME = '07:00'
+
+/**
+ * 時間格「+N」那一道的寬(calendar-views.spec.md「「+N」長相」【MORE-BLOCK(定)】:寬 = 內容寬):
+ * 字寬 + 左右文字內距 8 + 左右框 1 + 左右縫 2,取整數往上(半個 px 不擠掉字)。字寬由 Calendar 量(canvas measureText,同一個字型)。
+ */
+export function calendarMoreBlockWidth(textWidthPx: number): number {
+  return Math.ceil(textWidthPx + 2 * CALENDAR_TEXT_INSET_PX + 2 * CALENDAR_GRID_LINE_PX + 2 * CALENDAR_TIME_INSET_X_PX)
+}
+
 /** 設在 Calendar 根節點 style 上的元件內變數(名字用主人開頭 `--calendar-`;只有 Calendar 自己讀)。 */
 export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-gap': `${CALENDAR_GAP_PX}px`,
@@ -140,4 +191,8 @@ export const CALENDAR_GEOMETRY_STYLE = {
   // 三項都讀既有的值:空隙與格線是上面兩個變數(CALENDAR_GAP_PX / CALENDAR_GRID_LINE_PX),框寬是 Tag 的 --tag-height-md(日期框的 min-w-tag-md 同一個)。
   // 2026-11-26 前是 calc(2 × 空隙 + 2ch)≈ 25.6:週數貼著欄寬算、左右實際各約 3.6,與日期數字離格線約 7.2 對不上(WEEKNUM-BOX 起因)。
   '--calendar-week-number-w': 'calc(2 * var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line))',
+  // 時間格:事件方塊四周的縫(CALENDAR_TIME_INSET_X_PX / _Y_PX)與現在時間線的粗細(兩條格線寬;calendar-views.spec.md「現在時間線」)
+  '--calendar-time-inset-x': 'calc(var(--calendar-gap) / 2)',
+  '--calendar-time-inset-y': 'var(--calendar-grid-line)',
+  '--calendar-now-line-w': 'calc(2 * var(--calendar-grid-line))',
 } as React.CSSProperties

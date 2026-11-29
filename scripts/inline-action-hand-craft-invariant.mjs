@@ -76,7 +76,7 @@ const PRIMITIVE_FILE = 'src/patterns/element-anatomy/item-anatomy.tsx'
 /**
  * 行內動作由宿主宣告式渲染的元件(inline-action.spec.md「Predicate:Inline Action vs Button iconOnly(canonical)」Real case 表「Inline Action」列 + 同檔「Inline action 共用元件」已遷移清單)。
  * 子樹裡出現 icon-only 的 <Button> / 原生 <button> = 手刻。**不放** DataTable / FileItem / DialogHeader / Notice
- * —— 那些位置 spec 明寫 Button(data-table.spec.md「九、Row Actions」與「四、UI canonical」;notice.spec.md:71;inline-action.spec.md Real case 表的 Button 列)。
+ * —— 那些位置 spec 明寫 Button(data-table.spec.md「九、Row Actions」與「四、UI canonical」;notice.spec.md:72;inline-action.spec.md Real case 表的 Button 列)。
  */
 const ROW_HOSTS = new Set([
   'MenuItem', 'DropdownMenuItem', 'DropdownMenuCheckboxItem', 'DropdownMenuRadioItem', 'DropdownMenuSubTrigger', 'ContextMenuItem',

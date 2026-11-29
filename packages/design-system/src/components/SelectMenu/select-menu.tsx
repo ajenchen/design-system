@@ -60,6 +60,7 @@ export interface SelectMenuOption {
    */
   startContent?: React.ReactNode
   disabled?: boolean
+  /** 停用時說明為什麼不能選(配 `disabled`;方向鍵停得到、滑過 / 停到出側邊 Tooltip、讀屏固定念;原因不寫進 `description`)—— select-menu.spec.md「邊界案例」 */ disabledReason?: string
   group?: string
 }
 
@@ -67,7 +68,7 @@ export interface SelectMenuOption {
  * SelectMenuOption 的全部鍵 —— 包裝元件(Select / Combobox)的轉換只住 `toSelectMenuOption`,照這份鍵表逐鍵轉發(M30(b))。
  * 2026-11-26 前 Select / Combobox 各寫一份手寫物件,兩份都漏轉 `iconClassName`(git log -S 查無曾轉過),TypeScript 結構型別不報錯。
  */
-const SELECT_MENU_OPTION_KEYS = ['value', 'label', 'description', 'icon', 'iconClassName', 'avatar', 'startContent', 'disabled', 'group'] as const
+const SELECT_MENU_OPTION_KEYS = ['value', 'label', 'description', 'icon', 'iconClassName', 'avatar', 'startContent', 'disabled', 'disabledReason', 'group'] as const
 type SelectMenuOptionKey = typeof SELECT_MENU_OPTION_KEYS[number]
 // 型別斷言:SelectMenuOption 新增欄位卻沒加進鍵表 → 第一行型別錯;鍵表寫了不存在的鍵 → 第二行型別錯(npm run build:lib 紅,CI 必跑)
 const optionKeysAllForwarded: [Exclude<keyof SelectMenuOption, SelectMenuOptionKey>] extends [never] ? true : Exclude<keyof SelectMenuOption, SelectMenuOptionKey> = true
@@ -750,10 +751,9 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                       // cmdk 以 value 當 identity;label 進 keywords 保搜尋命中(2026-07-06)
                       value={opt.value}
                       keywords={opt.description ? [opt.label, opt.description] : [opt.label]}
-                      disabled={opt.disabled}
+                      disabled={opt.disabled} disabledReason={opt.disabledReason}
                       onSelect={() => handleSelect(opt.value)}
-                      // 視覺 anatomy(icon / avatar / description / checkbox / 選中 × 鍵盤框、內層 role=presentation)
-                      // 全在 CommandItem 內的 MenuItem(2026-09-08 收斂,原本這裡自己再包一層 MenuItem + 手刻選中框)
+                      // 視覺 anatomy(icon / avatar / description / checkbox / 選中 × 鍵盤框、內層 role=presentation)全在 CommandItem 內的 MenuItem(2026-09-08 收斂,原本這裡自己再包一層 MenuItem + 手刻選中框)
                       startIcon={opt.icon}
                       startIconClassName={opt.iconClassName}
                       avatar={opt.avatar}
@@ -810,7 +810,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
               (判準與全庫實測對照表在 `patterns/overlay-surface/overlay-surface.spec.md`「要對齊誰」)。
               在這個元件裡定義那條左邊界的是**列** —— SelectMenu 整份檔案沒有 SurfaceHeader / PopoverHeader,列就是內容的最左緣。
               而列的內距就是 `--item-px`:裸選單是預設 12px,放進有 chrome 的浮層時由容器在 Command 根設成
-              `var(--layout-space-loose)`(16px,見 `Popover/popover.stories.tsx` 與 `Dialog/dialog.stories.tsx`)。
+              `var(--layout-space-loose)`(16px,見 `stories-helpers/scene/status-filter-popover.tsx` 與 `Dialog/dialog.stories.tsx`)。
               兩種情境都讀同一個 token,按鈕左緣就永遠貼齊列的前緣,不會有第二個數字要同步(M17)。
               2026-09-17 錨:一開始沿用 `SurfaceFooter` 預設的 `px-loose`,在**沒有 header 的一般下拉選單**裡
               按鈕左緣 33px、列前緣 29px,差 4px 肉眼看得出來 —— 「對齊 header 標題」那句話在這個元件不成立,

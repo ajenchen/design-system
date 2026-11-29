@@ -1059,6 +1059,180 @@ for (const size of ['sm', 'md', 'lg']) {
     `got ${r.single}px(應 ${r.tokenPx};列高分佈 ${r.all.join('/')}。多出來的 2px = 內容載體的透明框沒被 cell-py 公式扣掉)`)
 }
 
+// ── I14(2026-11-28 擴,BL-045):**每一格的第一行同一條線**(data-table.spec.md「四、行高模式」第一行規則)──
+// 上面那段只量一則讀者範例的「最矮列 ≈ token」,容差 1、只看 string 格撐出來的列 —— 下拉 / 日期 / 勾選框 / 標籤 / 操作鈕 /
+// 選取格 / 展開箭頭 / 自訂格各偏 0.5–4.5px 它都綠(研究 research-table-alignment-2026-11-28 第二、三節)。
+// 這裡用 test-only 夾具「第一行對齊夾具」(_first-line-fixture.tsx;組合經網址參數 tblcfg 換)量整個矩陣:
+//   13 種註冊格(唯讀 + 可編輯)、自訂字 / 圖示 + 字、公開第一行寫法(DataTableCellContent:頭像 + 名字 + email、24px Tag / 頭像 / xs 鈕)、
+//   選取(多選 / 單選)、巢狀展開箭頭、列操作、釘選左右、拖曳、大密度、空的多行文字格、錯誤列、多列 Tag,× sm / md / lg。
+// 斷言:(a) 每一格第一行中線 − 標準列高 ÷ 2 ≤ 0.5(字在控件裡 —— Tag 的字、按鈕的字 —— 量控件;字在控件外 —— 人員格、頭像 + 名字 —— 字與控件兩個都量);
+//       (b) 單行的列:列高 − 分隔線 = 標準列高(±0.5),三區同高。
+// 對照組(M32,實跑):91a56393 現行碼紅(下拉 −1、勾選框 −3.5、操作鈕列 42、多行列選取格 +21、空多行文字格列 20);修後綠;
+// 拿掉第一行盒的最小高(FIRST_LINE_BOX 的 min-h)再紅。
+const FIRST_LINE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
+const FL_TYPED = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url']
+const firstLineCases = (size) => [
+  ['註冊格唯讀(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap'], rows: 'mixed', rowCount: 3, width: 2300 }],
+  ['註冊格可編輯(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap'], rows: 'mixed', rowCount: 3, width: 2300, editable: true, inlineEdit: true }],
+  ['註冊格可編輯(全單行)', { size, hug: true, cols: FL_TYPED, rows: 'single', rowCount: 2, width: 2300, editable: true, inlineEdit: true }, { single: true }],
+  ['自訂字 / 圖示 + 字', { size, hug: true, cols: ['c_prim', 'c_span', 'c_flex', 'c_itemprefix', 'c_num', 't_wrap'], rows: 'mixed', rowCount: 3 }],
+  ['公開第一行寫法(兩行內容)', { size, hug: true, cols: ['f_assignee', 'f_avatar', 'f_tag', 'f_btn', 'c_span', 't_wrap'], rows: 'mixed', rowCount: 3, width: 1400 }],
+  ['公開第一行寫法(全單行)', { size, hug: true, cols: ['f_avatar', 'f_tag', 'f_btn', 'c_span'], rows: 'single', rowCount: 2 }, { single: true }],
+  ['選取 + 拖曳 + 巢狀 + 釘選左右 + 列操作', { size, hug: true, cols: ['t_string', 't_select', 't_bool', 't_person', 't_multi', 't_currency', 'c_span', 't_wrap'], rows: 'mixed', rowCount: 3, selectable: 'multi', drag: true, nested: true, pinLeft: ['t_string'], pinRight: ['t_currency'], actions: 2, editable: true, inlineEdit: true, width: 1700 }],
+  ['單選選取', { size, hug: true, cols: ['t_string', 't_wrap'], rows: 'mixed', rowCount: 3, selectable: 'single' }],
+  ['列操作 + 釘選(全單行)', { size, hug: true, cols: ['t_string', 't_select', 't_currency'], rows: 'single', rowCount: 3, actions: 2, pinLeft: ['t_string'] }, { single: true }],
+  ['多列 Tag(換行)', { size, hug: true, cols: ['t_string', 't_multiwrap', 't_multi'], rows: 'mixed', rowCount: 3, width: 700 }],
+  ['大密度', { size, hug: true, cols: ['t_string', 't_select', 't_bool', 'c_span', 't_wrap'], rows: 'mixed', rowCount: 3, density: 'lg', selectable: 'multi', actions: 1 }],
+  ['空的多行文字格', { size, hug: true, cols: ['t_wrap'], rows: 'single', rowCount: 2, emptyNote: true, editable: true, inlineEdit: true }, { single: true }],
+  ['錯誤訊息列', { size, hug: true, cols: ['t_string', 't_select', 't_currency', 'c_span'], rows: 'single', rowCount: 4, errors: true, editable: true, inlineEdit: true }],
+]
+const firstLineUrl = (cfg) => `${BASE}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
+/** 在頁面裡量:每一列(三區合併)的列高、分隔線、每一格第一行中線(相對列頂)。 */
+const measureFirstLines = () => page.evaluate(() => {
+  const root = document.querySelector('[data-first-line-fixture]')
+  const r2 = (n) => Math.round(n * 100) / 100
+  const visible = (el) => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false; let o = 1; for (let e = el; e && e !== root; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o > 0.01 }
+  const CTL = 'button, [role="checkbox"], [role="switch"], [role="radio"], img, svg, [data-avatar-size], [data-tag-root], input, textarea'
+  const firstText = (cell) => {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); let n
+    while ((n = walker.nextNode())) {
+      if (!n.textContent?.trim()) continue
+      const p = n.parentElement
+      if (!p || !visible(p) || p.closest('[role="alert"], .sr-only')) continue
+      const range = document.createRange(); range.selectNodeContents(n)
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+      if (rects.length) return { node: n, rect: rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0]) }
+    }
+    return null
+  }
+  const firstCtl = (cell) => {
+    for (const el of cell.querySelectorAll(CTL)) {
+      if (!visible(el) || el.closest('[role="alert"]')) continue
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue
+      const outer = el.parentElement?.closest(CTL); if (outer && cell.contains(outer)) continue
+      return { el, rect: r }
+    }
+    return null
+  }
+  const table = root.querySelector('[role="table"], [role="grid"]')
+  const size = table.closest('[data-table-size]')?.getAttribute('data-table-size')
+  const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden'
+  probe.style.height = getComputedStyle(table).getPropertyValue(`--table-row-${size}`); table.appendChild(probe)
+  const tokenPx = probe.getBoundingClientRect().height; probe.remove()
+  const rows = new Map()
+  for (const rowEl of root.querySelectorAll('[role="row"][data-row-index]')) {
+    const idx = Number(rowEl.getAttribute('data-row-index'))
+    const rr = rowEl.getBoundingClientRect()
+    if (!rows.has(idx)) rows.set(idx, { idx, bb: parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0, heights: [], marks: [] })
+    const e = rows.get(idx); e.heights.push(r2(rr.height))
+    for (const cell of rowEl.children) {
+      if (!/^(cell|gridcell)$/.test(cell.getAttribute('role') ?? '')) continue
+      const col = cell.getAttribute('data-column-id') ?? '列操作'
+      const t = firstText(cell); const c = firstCtl(cell)
+      const textInCtl = t && c && c.el.contains(t.node)
+      if (t && !textInCtl) e.marks.push({ col, what: '字', mid: r2((t.rect.top + t.rect.bottom) / 2 - rr.top) })
+      // 控件也要在第一行:字在控件裡、格裡沒有字,或它本身就是第一行的一員(頭像 / 勾選框 / 開關 / 單選鈕 / Tag / 巢狀展開箭頭)
+      if (c && (textInCtl || !t || c.el.matches('[data-avatar-size], [role="checkbox"], [role="switch"], [role="radio"], [data-tag-root], button[aria-expanded]'))) {
+        e.marks.push({ col, what: c.el.matches('[data-tag-root]') ? 'Tag' : c.el.matches('[data-avatar-size]') ? '頭像' : c.el.matches('button[aria-expanded]') ? '展開箭頭' : c.el.getAttribute('role') ?? c.el.tagName.toLowerCase(), mid: r2((c.rect.top + c.rect.bottom) / 2 - rr.top) })
+      }
+    }
+  }
+  return { tokenPx: r2(tokenPx), rows: [...rows.values()] }
+})
+for (const size of ['sm', 'md', 'lg']) {
+  for (const [label, cfg, opts = {}] of firstLineCases(size)) {
+    await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
+    const m = await measureFirstLines()
+    const target = m.tokenPx / 2
+    const off = m.rows.flatMap((row) => row.marks.filter((k) => Math.abs(k.mid - target) > 0.5).map((k) => `r${row.idx} ${k.col} ${k.what} ${(k.mid - target).toFixed(2)}`))
+    const marks = m.rows.reduce((n, row) => n + row.marks.length, 0)
+    record('I14', `${size} ${label}:每一格第一行中線 = 標準列高 ÷ 2(±0.5;量到 ${marks} 處)`, marks > 0 && off.length === 0,
+      marks === 0 ? '一處都沒量到(夾具沒渲染或選擇器失效,不是通過)' : `偏離:${off.slice(0, 12).join(' | ')}${off.length > 12 ? ` …共 ${off.length} 處` : ''}`)
+    const spreads = m.rows.filter((row) => Math.max(...row.heights) - Math.min(...row.heights) > 0.5).map((row) => `r${row.idx} ${row.heights.join('/')}`)
+    record('I14', `${size} ${label}:同一列各區等高`, spreads.length === 0, spreads.join(' | '))
+    if (opts.single) {
+      const wrong = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - row.bb - m.tokenPx) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
+      record('I14', `${size} ${label}:單行列高 − 分隔線 = --table-row-${size}(${m.tokenPx}px)`, m.rows.length > 0 && wrong.length === 0, wrong.length ? wrong.join(' | ') : '沒有列')
+    }
+  }
+}
+
+// ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
+// 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
+// (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。
+// 對照組(實跑):91a56393 現行碼紅(下拉 / 日期 / 時間 / 人員 +1、多人 +1.5–2.5、標籤 md 進編輯列 +2)。
+const EDIT_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_url', 't_wrap']
+const firstLineEditProbe = (row, colId) => page.evaluate(({ row, colId }) => {
+  const rowEl = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"]`)
+  const cell = rowEl?.querySelector(`[data-column-id="${colId}"]`)
+  if (!cell) return null
+  const rr = rowEl.getBoundingClientRect(); const cr = cell.getBoundingClientRect()
+  let text = null
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); let n
+  while ((n = walker.nextNode())) {
+    if (!n.textContent.trim()) continue
+    const p = n.parentElement; const cs = getComputedStyle(p)
+    if (cs.visibility === 'hidden' || cs.display === 'none' || p.closest('.sr-only, [data-tag-root], [data-avatar-size]')) continue
+    const range = document.createRange(); range.selectNodeContents(n)
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+    if (!rects.length) continue
+    const f = rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0])
+    text = (f.top + f.bottom) / 2 - rr.top; break
+  }
+  let input = null
+  const inp = cell.querySelector('input:not([type="hidden"]):not([aria-hidden="true"]), textarea')
+  if (inp && inp.getBoundingClientRect().width > 4) {
+    const ir = inp.getBoundingClientRect(); const cs = getComputedStyle(inp)
+    const bt = parseFloat(cs.borderTopWidth), pt = parseFloat(cs.paddingTop), bb = parseFloat(cs.borderBottomWidth), pb = parseFloat(cs.paddingBottom)
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2
+    input = ir.top - rr.top + bt + pt + (inp.tagName === 'TEXTAREA' ? lh / 2 : (ir.height - bt - bb - pt - pb) / 2)
+  }
+  let ctl = null
+  for (const el of cell.querySelectorAll('[data-tag-root], [data-avatar-size]')) { const r = el.getBoundingClientRect(); if (r.width && r.height) { ctl = (r.top + r.bottom) / 2 - rr.top; break } }
+  return { rowH: rr.height, x: cr.left, y: cr.top, w: cr.width, h: cr.height, text, input, ctl, editing: !!cell.querySelector('[data-field-mode="edit"], textarea') }
+}, { row, colId })
+for (const size of ['sm', 'md', 'lg']) {
+  await loadStory(firstLineUrl({ size, hug: true, cols: EDIT_COLS, rows: 'mixed', rowCount: 3, width: 2300, editable: true, inlineEdit: true }), '[data-first-line-fixture] [role="row"][data-row-index]')
+  for (const row of [1, 0]) {
+    for (const colId of EDIT_COLS) {
+      const label = `${size} ${colId} ${row === 1 ? '單行列' : '多行列'}`
+      const v = await firstLineEditProbe(row, colId)
+      if (!v) { record('I1-4', `${label} 進編輯第一行不位移`, false, 'cell not found(真測路徑未進入)'); continue }
+      if (colId === 't_url') {
+        // 網址格的編輯入口是鉛筆(滑過格才出現,cell-registry UrlCell);真的把指標移進格子再點鈕本身(同上方 I1 的 pencil 路徑)
+        await page.mouse.move(v.x + v.w / 2, v.y + Math.min(v.h / 2, 20))
+        await settleAfterInteraction(page, { frames: 4 })
+        const pencil = await page.evaluate(({ row, colId }) => {
+          const b = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"] [data-column-id="${colId}"] button[aria-label="編輯連結"]`)
+          if (!b) return null
+          const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+        }, { row, colId })
+        if (!pencil) { record('I1-4', `${label} 進編輯第一行不位移`, false, '滑過後找不到鉛筆鈕(真測路徑未進入)'); continue }
+        await page.mouse.click(pencil.x, pencil.y)
+      } else {
+        await page.mouse.click(v.x + v.w - 6, v.y + Math.min(v.h - 4, 14))
+      }
+      await settleAfterInteraction(page, { frames: 10 })
+      await page.mouse.move(5, 790)
+      await settleAfterInteraction(page, { frames: 4 })
+      const e = await firstLineEditProbe(row, colId)
+      await page.keyboard.press('Escape')
+      await settleAfterInteraction(page, { frames: 6 })
+      await page.mouse.click(5, 5)
+      await settleAfterInteraction(page, { frames: 4 })
+      if (!e?.editing) { record('I1-4', `${label} 進編輯第一行不位移`, false, '沒進入編輯(真測路徑未進入)'); continue }
+      const tagLike = /selecttag|t_multi$|multiperson/.test(colId)
+      // 標籤類格兩邊都量標籤盒(ctl):檢視時格裡另有「+N」計數字,量它的字形中線會吃到字型的上下留白(2026-11-29 CI Linux:sm 多選
+      // 「+2」字形中線 15.20、標籤盒 16.00 → 誤判位移 0.80;mac 15.7 / 16)。編輯端本來就先取 ctl,兩邊同一個量法(M37)。
+      const vm = tagLike ? (v.ctl ?? v.text) : (v.text ?? v.ctl)
+      const em = tagLike ? (e.ctl ?? e.input ?? e.text) : (e.input ?? e.text ?? e.ctl)
+      const dMid = vm != null && em != null ? em - vm : null
+      record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
+      record('I1-4', `${label} 進編輯列高不變`, Math.abs(e.rowH - v.rowH) <= 0.5, `列高 ${v.rowH} → ${e.rowH}`)
+    }
+  }
+}
+
 /* ── I15:列高單一真相來源(缺陷 F)—— 同一列在三區必須等高 ────────────────────────
  * 兩容器架構下同一列是三個獨立 DOM row;auto-height 時每區只看得到自己那幾欄。
  * 撐高的 Note 欄在 center、釘選的 SKU 在 left、Row Actions 在 right —— 這是缺陷唯一會現形的組合。
@@ -3427,6 +3601,9 @@ for (const [label, r, c, kind] of [
   console.log('\n--- I44 布林欄的控件 ---')
   console.log([...passes, ...failures].filter((l) => l.includes(' I44 | ')).join('\n'))
 }
+// I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
+console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')
+console.log([...passes, ...failures].filter((l) => / I14 \| | I1-4 \| (sm|md|lg) /.test(l)).join('\n'))
 
 if (failures.length > 0) {
   console.log('\n--- FAILURES ---')

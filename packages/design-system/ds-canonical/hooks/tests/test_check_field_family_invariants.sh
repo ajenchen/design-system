@@ -14,8 +14,8 @@
 #       該放 7 = field-wrapper.tsx 現在的寫法 / Button 與 inline action 的 data-[state=open] /
 #                非欄位元件 data-[state=open]:border-border-hover / FieldControlGroup 讀記號排 z-index / 純註解行 / escape
 #   A.3.4 data-field-open 記號手寫(2026-11-13 新增)兩面對照:
-#       該擋 4 = JSX 屬性 / 物件 key / 裸屬性 / setAttribute
-#       該放 6 = fieldOpenProps / 唯一寫入者自己 / 說明文字裡的字面 / 讀選擇器 / story skip / escape
+#       該擋 5 = JSX 屬性 / 物件 key / 裸屬性 / setAttribute / 產品自訂控件手寫(提示要指向根出口的 fieldOpenProps,2026-11-28 BL-049)
+#       該放 7 = fieldOpenProps / 唯一寫入者自己 / 說明文字裡的字面 / 讀選擇器 / story skip / escape / 產品自訂控件經根出口的 fieldOpenProps
 #       + A.3.3 與 A.3.4 同時踩 → 一次 exit 2、兩段訊息都在
 #   A.4 disabled placeholder color(2026-11-21 WP-15b 由提醒升為擋):block / disabled override pass / allowlist pass;
 #       Edit / MultiEdit 觸發看片段、覆寫與豁免看寫完的整份檔(WP-15b 審查必修 2)兩面對照:
@@ -477,6 +477,26 @@ run_hook "/r/packages/design-system/src/components/Select/select.tsx" "
 const triggerProps = { 'data-field-open': '' } // @field-state-ring-allow: 視覺回歸 fixture
 "
 expect_exit "A.3.4 該放:@field-state-ring-allow" 0
+
+# 2026-11-28(BL-049):產品自己做的欄位控件(workspace 富文字編輯器的形狀)—— 手寫仍擋、而且提示指向公開寫法;經根出口的 fieldOpenProps 放行。
+RTE_PATH="/r/apps/tasks/src/components/RichTextEditor.tsx"
+run_hook "$RTE_PATH" "
+  return <div ref={frameRef} {...props} data-field-open={toolbarMenuOpen ? '' : undefined}>
+"
+if [ "$EXIT" = "2" ] && echo "$STDERR_TEXT" | grep -qF "$A34" \
+  && echo "$STDERR_TEXT" | grep -qF "import { fieldOpenProps } from '@qijenchen/design-system'"; then
+  echo "  PASS  A.3.4 該擋:產品自訂控件手寫 data-field-open,提示指向根出口的 fieldOpenProps"
+  PASS=$((PASS+1))
+else
+  echo "  FAIL  A.3.4 產品自訂控件手寫 (expected exit 2 + 公開寫法提示, got exit $EXIT)"
+  echo "$STDERR_TEXT" | sed 's/^/    /'
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - A.3.4 產品自訂控件手寫"
+fi
+run_hook "$RTE_PATH" "
+import { Field, fieldOpenProps, useFieldState } from '@qijenchen/design-system'
+  return <div ref={frameRef} {...props} {...fieldOpenProps(toolbarMenuOpen)}>
+"
+expect_exit "A.3.4 該放:產品自訂控件經根出口的 {...fieldOpenProps(open)}" 0
 
 # 同一次寫入同時踩 A.3.3 與 A.3.4 → 一次 exit 2,兩段訊息都在
 run_hook "/r/packages/design-system/src/components/Field/field-wrapper.tsx" "

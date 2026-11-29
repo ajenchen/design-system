@@ -213,7 +213,7 @@ export const SLOT_OWNERS = {
   'DialogHeader.actions': { align: 'end', titled: true, cite: 'components/Dialog/dialog.spec.md:223「Header actions slot」' },
   // 右側操作區(對齊第一行、靠右)
   'Alert.endContent': { align: 'end', titled: true, cite: 'components/Alert/alert.spec.md:94 / :113「右側操作區」' },
-  'Notice.endContent': { align: 'end', titled: true, cite: 'components/Notice/notice.spec.md:67「Layout」[title + description] [endContent] [dismiss X]' },
+  'Notice.endContent': { align: 'end', titled: true, cite: 'components/Notice/notice.spec.md:68「Layout」[title + description] [endContent] [dismiss X]' },
   // 列的尾端操作(名稱在左)
   'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:316 / :425(trailing actions)' },
   // 等寬均分整條寬度 —— 不是靠左也不是靠右,action-bar.spec.md:109 / :121 沒有定這種列的順序(ProfileCard spec 寫「無主次之分」)→ 不判

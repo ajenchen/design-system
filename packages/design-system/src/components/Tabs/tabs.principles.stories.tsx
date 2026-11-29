@@ -68,14 +68,17 @@ export const UsageGuidance: Story = {
             <li>
               <StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">溢出處理 — ⌄ 導覽選單</StoryLink>
             </li>
+            <li>
+              <StoryLink kind="Design System/Components/Tabs/展示" name="專案檢視分頁">專案檢視分頁</StoryLink>(尾端「+」新增分頁)
+            </li>
           </TutorialList>
         </div>
       </UsageSection>
 
       <UsageSection kind="whenNot">
         <TutorialRule
-          title="❌ 單一 tab 的 Tabs"
-          note="只有一個 trigger 沒有切換語意——應該直接顯示內容,不需要 tabs"
+          title="❌ 單一 tab 的固定 Tabs"
+          note="固定的分頁組只有一個 trigger 沒有切換語意——應該直接顯示內容,不需要 tabs。分頁由使用者自建、尾端有「+」新增入口時才可以只剩一個(展示「專案檢視分頁 — 只剩一個檢視」)"
         >
           <Tabs defaultValue="a">
             <TabsList>

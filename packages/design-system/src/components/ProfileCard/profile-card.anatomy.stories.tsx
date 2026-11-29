@@ -7,15 +7,30 @@
 //     不提供 size prop;所有尺寸 token 已於 Overview「Layout Token」段列出
 //     (avatar 64px / padding / gap)。ProfileCard 只有一種結構(spec「取消「精簡版」變體」),
 //     SectionMatrix 只畫那一種完整結構。
+import type { ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ProfileCard, ProfileCardDefaultActions } from './profile-card'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SAMPLE_PEOPLE, demoPersonActions, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import { cn } from '@/lib/utils'
 
 // 範例人員一律讀共用名錄(stories-helpers/scene/person-card.tsx):同一個人在全 DS 範例同一組部門 / ID / 員工編號
 // (2026-10-28 前本頁的 Ada Chen 是 EMP-2101,HoverCard 頁是 ADACHEN / 1048217)
 const ada = SAMPLE_PEOPLE.ada
+
+/**
+ * 本頁每張卡都放在真的浮層外殼裡看 = 滑過頭像看到的那一張:外殼 = hover-card.tsx `HOVER_CARD_SURFACE_CLASS`(Avatar hoverCard 內建同一份;
+ * 底色 / 字色 / 邊框 / 圓角 / elevation-200,不含內距),外殼與卡片之間不另加內距或框。`overflow-hidden` = HoverCardContent 自己的圓角裁切、
+ * `w-fit` = 寬度由 ProfileCard 決定(固定 320);靜態示意,不 Portal、不定位。
+ * 2026-11-29 前卡片包在 `border rounded-md p-4`(元件總覽)/ 虛線框 + 內距(其餘)裡,user 在審核頁(逐字):
+ * 「我知道這個元件沒有問題，但是這個範例把這個元件的內容另外包在一個有內距又有邊框的卡片裡面在視覺上會很容易讓人誤會會不會 profile card的內距是否就是長這樣？但我知道不是」
+ * (profile-card.spec.md「禁止事項」:它不是獨立卡片,缺浮層外殼)。
+ */
+function InHoverCardShell({ children }: { children: ReactNode }) {
+  return <div className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden')}>{children}</div>
+}
 
 type InspectorArgs = {
   name: string
@@ -49,9 +64,9 @@ export const Overview: Story = {
           ProfileCard 是人員 HoverCard 的內容元件——提供統一的人員資訊展示格式。本身不含觸發或定位邏輯
           (那是 HoverCard 的職責),只是 HoverCard content 的標準人員模板。固定寬度 320px。
         </Desc>
-        <div className="border border-border rounded-md p-4">
+        <InHoverCardShell>
           {samplePersonCard(ada)}
-        </div>
+        </InHoverCardShell>
       </div>
 
       <div>
@@ -160,7 +175,7 @@ export const Inspector: InspectorStory = {
     const status = args.status === 'none' ? undefined : args.status
     const { onChat, onCall, onViewProfile } = demoPersonActions(args.name)
     return (
-      <div className="border border-dashed border-divider rounded-md p-4 inline-block">
+      <InHoverCardShell>
         <ProfileCard
           name={args.name}
           subtitle={args.subtitle}
@@ -179,7 +194,7 @@ export const Inspector: InspectorStory = {
           defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }}
           onViewMore={args.withViewMore ? onViewProfile : undefined}
         />
-      </div>
+      </InHoverCardShell>
     )
   },
 }
@@ -201,9 +216,9 @@ export const SectionMatrix: Story = {
         頭像與姓名、預設動作(傳訊息 + 語音通話)、狀態、資訊欄位(ID / 員工編號)、查看更多。副標固定寫「部門｜ID｜員工編號」,
         ID 與員工編號和下方欄位同值。唯一會暫時少一塊的情況是狀態還沒讀到,見「狀態行為」。
       </Desc>
-      <div className="border border-dashed border-divider rounded-md p-4 inline-block">
+      <InHoverCardShell>
         {samplePersonCard(ada)}
-      </div>
+      </InHoverCardShell>
     </div>
   ),
 }
@@ -239,9 +254,11 @@ export const ColorMatrix: Story = {
         <H3>四種狀態實際渲染</H3>
         <div className="grid grid-cols-2 gap-4">
           {(['online', 'away', 'busy', 'offline'] as const).map(s => (
-            <div key={s} className="border border-dashed border-divider rounded-md p-3">
+            <div key={s}>
               <div className="text-caption text-fg-muted mb-2 font-mono">status="{s}"</div>
-              <ProfileCard name={ada.name} subtitle={ada.subtitle} avatar={{ src: ada.avatarSrc, alt: ada.name }} status={s} defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }} />
+              <InHoverCardShell>
+                <ProfileCard name={ada.name} subtitle={ada.subtitle} avatar={{ src: ada.avatarSrc, alt: ada.name }} status={s} defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }} />
+              </InHoverCardShell>
             </div>
           ))}
         </div>
@@ -331,13 +348,13 @@ export const StateBehavior: Story = {
           頭像右側文字欄的最小高度等於頭像大小:短文字垂直置中於頭像,
           多行姓名自然撐高(不截斷,姓名是識別主體)。頭像不縮,永遠 64px。
         </Desc>
-        <div className="border border-dashed border-divider rounded-md p-4 inline-block">
+        <InHoverCardShell>
           <ProfileCard
             name="Alexander Benjamin Christopher Davidson-Williams III"
             subtitle="Senior Staff Principal Engineer"
             avatar={{ src: demoPersonPhoto('Alexander Benjamin Christopher Davidson-Williams III', 128), alt: 'Alexander Benjamin Christopher Davidson-Williams III' }}
           />
-        </div>
+        </InHoverCardShell>
       </div>
 
       <div>
@@ -346,7 +363,7 @@ export const StateBehavior: Story = {
           statusMessage 完整顯示不截斷。內容變長時,Body 區（status + 資訊欄位）會在
           固定高度內出現捲軸,不會把整張卡片撐到超出畫面。Header 與 View more 始終固定可見。
         </Desc>
-        <div className="border border-dashed border-divider rounded-md p-4 inline-block">
+        <InHoverCardShell>
           <ProfileCard
             name="Ada Chen"
             subtitle="Design Engineer"
@@ -354,7 +371,7 @@ export const StateBehavior: Story = {
             status="busy"
             statusMessage="目前正在衝刺 Sprint 23 的 design system audit,預計 4/25 完成,期間除 P0 issue 外不處理新功能需求,緊急事項請聯絡 @alice 或 @bob 代理"
           />
-        </div>
+        </InHoverCardShell>
       </div>
 
       <div>
@@ -365,7 +382,7 @@ export const StateBehavior: Story = {
         </Desc>
         {/* 2026-10-28 前這則是「無 status、只有 actions」+ 自訂「傳訊 / 加入團隊」(稽核 H06):規格說 status 沒值只會是載入空檔,
             動作一律用預設的傳訊息 + 語音通話(spec「Status section v12 conditional rule」「Action 行」) */}
-        <div className="border border-dashed border-divider rounded-md p-4 inline-block">
+        <InHoverCardShell>
           <ProfileCard
             name={ada.name}
             subtitle={ada.subtitle}
@@ -374,7 +391,7 @@ export const StateBehavior: Story = {
             defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }}
             onViewMore={loadingActions.onViewProfile}
           />
-        </div>
+        </InHoverCardShell>
       </div>
 
       <div>
@@ -384,9 +401,9 @@ export const StateBehavior: Story = {
           預設欄位,缺資料的欄位顯示佔位符「-」(半形連字號,與 Field 空值同一個符號)。固定結構確保同一個人在不同畫面看起來一致,
           不會因為少傳資料就整個區段消失造成視覺漂移。
         </Desc>
-        <div className="border border-dashed border-divider rounded-md p-4 inline-block">
+        <InHoverCardShell>
           <ProfileCard name="Bob Chen" subtitle="Guest User" status="offline" fields={[]} />
-        </div>
+        </InHoverCardShell>
       </div>
     </div>
   ),

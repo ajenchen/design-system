@@ -1,5 +1,7 @@
 /**
- * @internal — 「觸發欄位 + 它的彈出層 = 同一個欄位」的唯一判準(2026-10-01,待辦總帳 N83)。
+ * 「觸發欄位 + 它的彈出層 = 同一個欄位」的唯一判準(2026-10-01,待辦總帳 N83)。
+ * **公開與否**(2026-11-28,BL-049):只有 `fieldOpenProps` 進根出口(產品自己做的欄位控件掛記號用,見檔頭最後一段);
+ * 其餘出口各自標 `@internal`、不進根出口(2026-11-28 前是整個模組 `@internal`,r1b others OTH-07)。
  *
  * 問題:Select / 可搜尋的 Select / Combobox / DatePicker / TimePicker 的觸發欄位接了 `useFormValidation` 的 `onBlur`
  * (規則 2「離開欄位才驗」),可是**打開彈出層**那一刻焦點從觸發欄位搬進浮層(Radix FocusScope / 本 DS 的 onOpenAutoFocus),
@@ -41,20 +43,27 @@
  * 它寫的值是 delayed-open / instant-open)、外面包了任何一層(含 Tooltip)欄位自己開著卻是灰的(2026-11-13 實測 84 格:假藍 35 / 35、假灰 36 / 42)。
  * **誰掛記號**:每個欄位的外框宿主自己展開 `fieldOpenProps(open)`,而且寫在 consumer 傳進來的 props **之後** ——
  * 不經 PopoverTrigger 轉送(Slot 合併時子元素自己的 prop 贏,連 undefined 也贏:外面傳同名屬性就能讓欄位假開或把記號蓋掉;
- * 而且 SelectMenu 的觸發點不一定是欄位,轉送會把記號寫到按鈕上)。現有 5 處:Select / Combobox(PeoplePicker 走這兩支)/ DatePicker / 日期區間 / TimePicker。
+ * 而且 SelectMenu 的觸發點不一定是欄位,轉送會把記號寫到按鈕上)。DS 內 5 處:Select / Combobox(PeoplePicker 走這兩支)/ DatePicker / 日期區間 / TimePicker。
+ * **產品自己做的欄位控件**(DS 沒有的,例:接第三方富文字編輯器)同一個寫法:`fieldOpenProps` 從根出口公開(2026-11-28,BL-049),
+ * 控件自己的主浮層開著時在外框宿主上、consumer 的 props 之後展開 —— 這是唯一公開的寫法,手寫屬性由 hook A.3.4 擋
+ * (規則與邊界:`components/Field/field.spec.md`「Field state machine SSOT」記號那一條)。
  */
 
-/** 「欄位自己的浮層開著」的記號(屬性存在 = 開著;同 `data-field-invalid` / `data-field-disabled` 的寫法)。唯一寫入者 = 本模組的 `fieldOpenProps`。 */
+/** @internal 「欄位自己的浮層開著」的記號(屬性存在 = 開著;同 `data-field-invalid` / `data-field-disabled` 的寫法)。唯一寫入者 = 本模組的 `fieldOpenProps`。 */
 export const FIELD_OPEN_ATTR = 'data-field-open'
 
-/** 要掛在欄位外框宿主上的記號 props。由外框自己展開、寫在 consumer 的 props 之後(見檔頭最後一段「誰掛記號」)。 */
+/**
+ * 要掛在欄位外框宿主上的記號 props(「這個欄位自己的主浮層開著」)。由外框自己展開、寫在 consumer 的 props 之後(見檔頭最後一段「誰掛記號」)。
+ * 根出口公開:產品自己做的欄位控件寫法相同,例 `<div {...props} {...fieldOpenProps(menuOpen)}>`;只跟控件自己的主浮層走
+ *(哪些浮層算,照 `components/Field/field.spec.md`「Field state machine SSOT」的「邊界」那一條判)。
+ */
 export function fieldOpenProps(open: boolean | undefined): { 'data-field-open': '' | undefined } {
   return { [FIELD_OPEN_ATTR]: open ? '' : undefined } as { 'data-field-open': '' | undefined }
 }
 
 import * as React from 'react'
 
-/** 這個欄位的零件:觸發欄位本身與它的彈出層(用 id 找,彈出層在 portal 裡、不是 DOM 子孫)。 */
+/** @internal 這個欄位的零件:觸發欄位本身與它的彈出層(用 id 找,彈出層在 portal 裡、不是 DOM 子孫)。 */
 export interface CompositeFieldParts {
   /** 觸發欄位(含欄位內搜尋框、清除鈕等) */
   trigger: Element | null | undefined
@@ -64,7 +73,7 @@ export interface CompositeFieldParts {
   extra?: () => Array<Element | null | undefined>
 }
 
-/** 某個節點是否在這個欄位的任一零件裡。 */
+/** @internal 某個節點是否在這個欄位的任一零件裡。 */
 export function isWithinCompositeField(target: EventTarget | null, parts: CompositeFieldParts): boolean {
   if (!(target instanceof Node)) return false
   if (parts.trigger?.contains(target)) return true
@@ -74,7 +83,7 @@ export function isWithinCompositeField(target: EventTarget | null, parts: Compos
   return false
 }
 
-/** 本元件的元件樹經過了哪些事件(見 `useOwnTreeEvents`)。 */
+/** @internal 本元件的元件樹經過了哪些事件(見 `useOwnTreeEvents`)。 */
 export interface OwnTreeEvents {
   /**
    * 掛在元件的根(SelectMenu:觸發欄位;InlineEdit:編輯容器)。只記錄、不攔、不改事件。
@@ -93,7 +102,7 @@ export interface OwnTreeEvents {
 }
 
 /**
- * 「這一下按 / 聚焦是不是發生在**這個元件自己**的零件上」的判準(2026-11-03;user 2026-10-30 第十五輪回報 DataTable 篩選 / 排序面板的
+ * @internal 「這一下按 / 聚焦是不是發生在**這個元件自己**的零件上」的判準(2026-11-03;user 2026-10-30 第十五輪回報 DataTable 篩選 / 排序面板的
  * 欄位選單點外不關、可同時開好幾個)。以**元件樹**認,不以 DOM 位置猜:元件掛在另一層(portal)的零件在 DOM 上不是它的子孫,
  * 在 React 元件樹上是。在元件的根掛捕獲階段的 handler,記下經過的那一個原生事件;之後收到「按在外面」的通知時問的是
  * 「**這一個事件**有沒有經過我」。Radix DismissableLayer 判斷「按在這一層裡」用的是同一個機制(`isPointerInsideReactTreeRef` /
@@ -119,14 +128,14 @@ export function useOwnTreeEvents(): OwnTreeEvents {
   }), [])
 }
 
-/** FocusEvent 裡本判準用得到的部分(React 合成事件與原生事件都符合)。 */
+/** @internal FocusEvent 裡本判準用得到的部分(React 合成事件與原生事件都符合)。 */
 export interface FocusEventLike {
   readonly currentTarget: EventTarget | null
   readonly relatedTarget: EventTarget | null
 }
 
 /**
- * 包在觸發欄位的 `onBlur` 外面:焦點只是搬進自己的彈出層(或從彈出層回到欄位、在欄位的零件之間移動)→ 不轉呼叫;
+ * @internal 包在觸發欄位的 `onBlur` 外面:焦點只是搬進自己的彈出層(或從彈出層回到欄位、在欄位的零件之間移動)→ 不轉呼叫;
  * 真的離開(`relatedTarget` 在外面)→ 轉呼叫一次。`relatedTarget` 為 null(焦點落到非可聚焦處 / 視窗失焦)時
  * 等這一輪事件派送完再看 `document.activeElement`:還在欄位裡就不算離開。
  * 轉呼叫時傳一個保留 `currentTarget` 的事件殼(React 的合成事件在 handler 回傳後 `currentTarget` 會被清掉,
@@ -171,7 +180,8 @@ type FocusHandlers = { onFocus: (event: FocusEventLike) => void; onBlur: (event:
 
 /**
  * @internal —— DS 元件(SelectMenu 替 Select / Combobox / PeoplePicker 掛、DatePicker、TimePicker)內部用,不是公開 API;
- * 判準是上方同一支 `compositeFieldBlur`;本模組整支 `@internal`(檔頭,r1b others OTH-07),兩者都不進 root barrel(lib/README「公開與否」,2026-10-21)。
+ * 判準是上方同一支 `compositeFieldBlur`;兩者都標 `@internal`、不進 root barrel(lib/README「公開與否」,2026-10-21)。本模組只有
+ * `fieldOpenProps` 公開(2026-11-28 起;之前整支 `@internal`,r1b others OTH-07),見檔頭第一段。
  *
  * 回傳兩組 handler:`trigger` 掛在觸發欄位(PopoverTrigger asChild,Slot 會與欄位自己的 handler 串起來)、`popup` 掛在彈出層內容
  * (見檔頭「兩邊都要聽」)。收的是任一零件的事件(元素型別不同),轉給 consumer 時才是 E。

@@ -45,6 +45,8 @@
  * 2026-10-21 依覆核(r1b2 overlays 獨立覆核)補:S5 改量「是不是歷史句」+ 乾淨對照、S10(Labels 文件 ↔ 程式)、S11(story 的 variant 不隨狀態切換)、
  * S3 / S7 / S8 擴到同族(Dialog 家族註解、引號裡的「顯示欄位」、PersonData.fields)、S12(同檔同人一組編號)、S13(Coachmark 頁腳靠右的 owner)、
  * S14(人員名片只有一個建構器)、R13 對照改 break-words、R14(多字值只在空白處斷)、R15(深色溢出清單每人一列)、R16(Coachmark 頁腳靠右、primary 最右)。
+ * 2026-11-29 S10「spec 說接了 I18nProvider」量性質不量代理(M37):文案物件被同資料夾另一支的文案物件繼承、由那一支呼叫 useI18n 再整份傳進來,也算接上
+ *(Calendar 詳情:calendar-event-detail.tsx 的 CalendarEventDetailLabels ← calendar.tsx CalendarLabels extends);對照組 s10d 紅(繼承的那支也沒讀)/ 乾淨對照 s10e 不紅。
  *
  * 用法:
  *   node scripts/overlay-story-contract-invariant.mjs                 靜態 + 真建置(預設 storybook-static)
@@ -388,9 +390,15 @@ function runStatic(files, { quiet = false } = {}) {
         })
       }
     }
+    // 這支的文案物件被同資料夾另一支元件的文案物件繼承、由那一支讀 I18nProvider 再整份傳進來,也算接上(2026-11-29:Calendar 詳情的
+    // CalendarEventDetailLabels ← calendar.tsx `CalendarLabels extends CalendarEventDetailLabels`,Calendar 解析後把 labels 傳給詳情)——
+    // 量的是「文案到得了 I18nProvider」這個性質本身(M37),不是「這一支檔自己呼叫了 useI18n」這個代理
+    const ownLabels = [...src.matchAll(/export interface ([A-Z][A-Za-z]*Labels)\b/g)].map((m) => m[1])
+    const readViaSibling = siblings.some((k) => k !== rel && k.endsWith('.tsx') && !k.endsWith('.stories.tsx') && /\buseI18n\(/.test(files.get(k))
+      && ownLabels.some((n) => new RegExp(`interface [A-Z][A-Za-z]*Labels extends[^{]*\\b${n}\\b`).test(files.get(k))))
     for (const spec of siblings.filter((k) => k.endsWith('.spec.md'))) {
       files.get(spec).split('\n').forEach((l, i) => {
-        if (/I18nProvider/.test(l) && !/還沒接|未接|尚未|沒有接/.test(l) && !/\buseI18n\(/.test(src)) s10.add(`${spec}:${i + 1} 說這支元件的文案經 I18nProvider,但 ${rel} 沒有呼叫 useI18n() —— 文件宣稱 ≠ 程式(M32 子規則;lib/i18n/README.md「Migration status」)`)
+        if (/I18nProvider/.test(l) && !/還沒接|未接|尚未|沒有接/.test(l) && !/\buseI18n\(/.test(src) && !readViaSibling) s10.add(`${spec}:${i + 1} 說這支元件的文案經 I18nProvider,但 ${rel} 沒有呼叫 useI18n() —— 文件宣稱 ≠ 程式(M32 子規則;lib/i18n/README.md「Migration status」)`)
       })
     }
   }
@@ -1354,6 +1362,12 @@ const STATIC_MUTANTS = [
     ['packages/design-system/src/__selftest__/s10c/member-card.tsx', 'export interface MemberCardLabels { title: string; close: string }\nexport interface MemberCardProps { name: string; labels?: Partial<MemberCardLabels> }'],
     ['packages/design-system/src/__selftest__/s10c/member-card.spec.md', 'DS 預設文案照 Fallback chain(1 consumer prop → 2 I18nProvider → 3 DS 預設中文)'],
   ]],
+  // S10 第四種(2026-11-29):文案物件被同資料夾另一支繼承,但那一支也沒讀 I18nProvider → 仍紅(對照下方乾淨對照 s10e:那一支讀了就不紅)
+  ['S10', [
+    ['packages/design-system/src/__selftest__/s10d/member-detail.tsx', 'export interface MemberDetailLabels { detailClose: string }'],
+    ['packages/design-system/src/__selftest__/s10d/member-card.tsx', 'export interface MemberCardLabels extends MemberDetailLabels { title: string }'],
+    ['packages/design-system/src/__selftest__/s10d/member-card.spec.md', '字串照 Fallback chain:參數 → I18nProvider → DS 預設'],
+  ]],
   // S3 同族:dialog.tsx 2026-10-21 前的檔頭 —— 還在教 autoHeight
   ['S3', 'packages/design-system/src/components/Dialog/__selftest__/dialog-header-before.tsx', ' * autoHeight（boolean）：高度隨內容，超過 viewport 時 max-height 安全帽。'],
   // S7 同族:popover 原則頁 2026-10-21 前的註解
@@ -1373,6 +1387,12 @@ const STATIC_CLEAN = [
   ['packages/design-system/src/__selftest__/clean-ime.ts', '// 2026-10-01 上午曾在這裡放 `withImeSafeEscape`(浮層的 `onEscapeKeyDown`:組字中的 Esc 不關那一層)。同日下午「這一下 Esc 由誰處理」'],
   ['packages/design-system/src/__selftest__/clean-focus-return.ts', ' * 2026-09-30 之前的五份:Command `returnFocusAfterCommandClose`(SelectMenu / AgentPanel 歷史 / CommandDialog)、Sidebar 窄版抽屜、\n * AppShell 窄版側欄、DatePicker 區間、AgentPanel 入口鈕右鍵選單各寫一份「記開啟者 + 關閉時還」,判準各不相同'],
   // S9:一支檔住兩支元件,文案物件只屬於其中一支(agent-panel.tsx 的形狀):另一支沒有文案物件,它的讀屏名稱不算「決策卡寫死」
+  // S10:文案物件被同資料夾另一支繼承、那一支讀 I18nProvider 再傳進來(Calendar 詳情的形狀)→ 算接上,不紅
+  [[
+    ['packages/design-system/src/__selftest__/s10e/member-detail.tsx', 'export interface MemberDetailLabels { detailClose: string }'],
+    ['packages/design-system/src/__selftest__/s10e/member-card.tsx', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nexport interface MemberCardLabels extends MemberDetailLabels { title: string }\nexport function useMemberCardLabels() { const { t } = useI18n(); return t('member-card', 'title', '成員') }"],
+    ['packages/design-system/src/__selftest__/s10e/member-card.spec.md', '字串照 Fallback chain:參數 → I18nProvider → DS 預設'],
+  ]],
   ['packages/design-system/src/__selftest__/clean-multi-component.tsx', "export interface AgentDecisionCardLabels { cancel?: string }\nconst DEFAULT_LABELS: AgentDecisionCardLabels = { cancel: '取消' }\nfunction AgentDecisionCard({ labels }: { labels?: AgentDecisionCardLabels }) { const l = { ...DEFAULT_LABELS, ...labels }; return <Button aria-label={l.cancel} /> }\nfunction AgentPanelHeader() { return <Button aria-label=\"新對話\" /> }"],
 ]
 
@@ -1431,12 +1451,15 @@ const missed = []
     console.log(`  ${hitInjected && others.length === 0 ? '✓' : '✗'} 靜態對照 ${row}:注入 ${label} → ${hitInjected ? '紅在注入那一筆' : '沒紅'}${others.length ? `;多紅了 ${others.join(', ')}` : ''}`)
     if (!hitInjected || others.length) missed.push(`靜態 ${row}(${label})`)
   }
-  for (const [path, text] of STATIC_CLEAN) {
+  // 一筆可以是單一檔 [path, text],或幾支檔一起注入 [[path, text], …](同 STATIC_MUTANTS 的寫法)
+  for (const entry of STATIC_CLEAN) {
+    const pairs = Array.isArray(entry[0]) ? entry[0] : [entry]
     const fs = new Map(files)
-    fs.set(path, text)
+    for (const [path, text] of pairs) fs.set(path, text)
+    const label = pairs.map(([path]) => path.split('/').pop()).join(' + ')
     const red = [...staticRes(fs).m].filter(([, v]) => !v.ok).map(([k]) => k)
-    console.log(`  ${red.length === 0 ? '✓' : '✗'} 乾淨對照:注入 ${path.split('/').pop()}(本來就正確的寫法)→ ${red.length ? `誤紅 ${red.join(', ')}` : '不紅'}`)
-    if (red.length) missed.push(`乾淨對照 ${path.split('/').pop()}`)
+    console.log(`  ${red.length === 0 ? '✓' : '✗'} 乾淨對照:注入 ${label}(本來就正確的寫法)→ ${red.length ? `誤紅 ${red.join(', ')}` : '不紅'}`)
+    if (red.length) missed.push(`乾淨對照 ${label}`)
   }
 }
 if (!STATIC_ONLY) {

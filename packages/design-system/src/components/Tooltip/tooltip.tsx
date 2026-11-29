@@ -224,6 +224,18 @@ function hideFocusFromRadixOpen(event: React.FocusEvent<HTMLElement>) {
   queueMicrotask(restore)
 }
 
+/**
+ * 「滑鼠移過帶來的聚焦」(選單項:Radix Menu 滑鼠移過就把焦點搬到項目上)—— 這種聚焦當成滑過,不立刻開提示,
+ * 照滑過的 0.5 秒延遲走(待辦 BL-003;tooltip.spec.md「觸發點是停用的控件」選單項那條)。
+ * 觸發點自己在 onFocus 裡呼叫 `markFocusAsHover(event)`(Slot 合併時觸發點的 handler 先跑),本元件的 onFocus 看到記號就不開。
+ * 記號只認那一顆事件(WeakSet 身分),不改任何全域判準。
+ */
+const hoverFocusEvents = new WeakSet<Event>()
+/** @internal — 只給 DS 選單項用(DropdownMenu 停用原因的 Tooltip);root barrel 排除。 */
+export function markFocusAsHover(event: React.FocusEvent<HTMLElement>) {
+  hoverFocusEvents.add(event.nativeEvent)
+}
+
 /** Radix Trigger + 記下「誰、何時被聚焦」(給上方的聚焦捲動判準用)+ 程式搬來的焦點不開提示;其餘行為與 props 原樣交給 Radix。 */
 const TooltipTrigger = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,
@@ -248,7 +260,7 @@ const TooltipTrigger = React.forwardRef<
         // 只在 DS Tooltip 根底下(guardRef 有值)擋,範圍同 2026-11-26 上午的做法。
         // 鍵盤 Tab / Esc 關浮層還焦點 = :focus-visible → 照開;滑過由 Radix 的指標事件照開,不受這裡影響。
         // 世界級:React Aria useTooltipTrigger 聚焦時只在 isFocusVisible() 才顯示(https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124)。
-        if (guardRef && !matchesFocusVisible(event.currentTarget)) hideFocusFromRadixOpen(event)
+        if (guardRef && (!matchesFocusVisible(event.currentTarget) || hoverFocusEvents.has(event.nativeEvent))) hideFocusFromRadixOpen(event)
         installScrollTracker()
         if (guardRef) {
           const now = performance.now()

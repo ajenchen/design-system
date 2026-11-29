@@ -84,9 +84,11 @@ Root 自己成為可收縮的 flex column 之後,這條鏈在任何容器裡都�
 `root` / `tablist` / `tabpanel` 邊界框,Δ=0。
 
 ```
-TabsList ─┬─ TabsTrigger  [startIcon?] [label] [suffix?: badge? + endIcon?]
-          ├─ TabsTrigger  ...
-          └─ TabsTrigger  ...
+TabsList ─┬─ [role=tablist] ─┬─ TabsTrigger  [startIcon?] [label] [suffix?: badge? + endIcon?]
+          │                  ├─ TabsTrigger  ...
+          │                  └─ TabsTrigger  ...
+          ├─ [endContent?]   ← 尾端插槽(tablist 之外;見「尾端插槽」)
+          └─ [⌄?]            ← overflow="menu" 放不下時(tablist 之外)
 TabsContent ← 對應被選中的 trigger
 ```
 
@@ -95,7 +97,7 @@ TabsContent ← 對應被選中的 trigger
 **單個 Trigger 內部**：`[startIcon 16/20px] ─gap-2─ [label] ─gap-2─ [suffix span(gap-1): badge? endIcon?]`——slot 間 **gap-2**（8px）對標 **item-layout pattern** 橫向 inline 變體；suffix 內 **gap-1**（4px）對標 **Button** suffix wrapper（`button.tsx` 的 `<span className="inline-flex items-center gap-1">`）
 - `startIcon` 描述 tab 的內容性質（人像 icon 配「成員」、齒輪 icon 配「設定」）
 - `badge` 傳達該 tab 底下的待處理計數（「通知 3」「成員 12」）
-- `endIcon` **純視覺 indicator only**（方向 / 狀態 — ChevronDown 暗示「展開後看到子內容」、Pin / Star 狀態徽記）。**不拼 click 行為** — 點到 endIcon 跟點到 tab body 同效果（切 tab）
+- `endIcon` **純視覺 indicator only**（方向 / 狀態 — ChevronDown 暗示「展開後看到子內容」、Pin / Star 狀態徽記）。是箭頭(Chevron 四向)時照 Button 的下拉箭頭縮成 10px / lg 12px、線粗同主圖示(`../Button/button.spec.md`「下拉箭頭的尺寸」,BL-043);Pin / Star 維持主圖示尺寸【AI 推導】。**不拼 click 行為** — 點到 endIcon 跟點到 tab body 同效果（切 tab）
 - `inlineAction`（2026-05-21 加）拆分 click target：點到 inlineAction 走它自己的 handler 不切 tab；典型如「『更多 ▾』tab 後綴點開 overflow dropdown 不切 tab」。**DOM 結構(2026-07-18 決策1 axe 正規修)**:inlineAction **portal 到 `TabsList` 的 overlay 層(`role=tablist` 之外的 sibling div)**,以 trigger 的量測座標(viewport-relative,涵蓋 none/scroll/menu)定位在 trigger 右緣預留的 paddingRight 區。**為什麼不放 tablist 內**:`role=tablist` 只能擁有 `role=tab`(ARIA required-children);inlineAction(`button[aria-haspopup]`)DOM-在 tablist 內會觸發 axe critical,故 portal 出去。trigger 本身仍在 tablist 內(底層 primitive 的 roving focus 要求 trigger 為 List React 子代)。**演進史**:2026-07-05 先修 button-巢-button(nested-interactive serious,改 sibling 佈局);2026-07-18 再修 button-在-tablist(required-children critical,改 portal overlay)。**代價(user 2026-07-18 拍板接受)**:鍵盤 Tab 序 = 全部 tab 之後才到 action(action 現為 overlay 內獨立 tab stop)。click 天然分流(action portal 出 trigger 子樹,不冒泡)。
 
   **可視 viewport 契約(2026-08-02 regression fix)**:實際 viewport = overlay 與 trigger 所有 overflow-clipping ancestors 的交集。trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內，否則會侵入 label/suffix 並破壞 canonical 8px content→action gap。consumer `style` 可合併其他 key，但不可覆寫該 padding reservation。
@@ -173,9 +175,47 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 **a11y**:全部 trigger 一直在 DOM 且可見(保留 roving tabindex);鍵盤使用者可用方向鍵導覽全部 tab,或 Tab 到 ⌄ 用 dropdown 快速跳轉,兩路徑並存。
 
+### ⌄ 面板內容(`renderOverflowMenu`,2026-11-29)
+
+⌄ 打開的東西預設是上面那份分頁清單(DS 畫)。產品要換成自己的面板(例:可排序的檢視清單 + 底部「新增檢視」)時傳 `renderOverflowMenu`:點 ⌄ 改開一個 Popover(`PopoverContent width="hug"`、`align="end"`,寬度由面板內容決定,同 DataTable 工具面板的殼;殼的選法、`select` 不自動關面板、面板讀屏名稱 = ⌄ 的讀屏名稱,這幾點是【AI 推導】),內容 = 這個函式的回傳。函式拿到 `{ items, value, select, close }`:`items` 是全部分頁(value / 名稱 / 停用,順序同畫面)、`select(value)` 與直接點分頁同一條(選中一改,「選到就露出來」置中;不關面板)、`close()` 關面板、焦點回 ⌄。面板的讀屏名稱 = ⌄ 的讀屏名稱。不用 DropdownMenu 裝產品內容:選單(`role=menu`)裡只能放選單項,產品面板常有拖曳把手、建立列這類不是選單項的東西。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「⌄ 面板內容可由產品換」);需求出處是下游產品的檢視面板設計(2026-11-28 回報:面板列出全部檢視、可拖曳排序、底部「新增檢視」)。DS 這一版只開接口,不做可排序清單元件:展示「專案檢視分頁」的面板是產品自己畫的範例(2026-11-29 起照 DataTable「欄位顯示」面板的形狀:標題列 + 可拖曳排序的清單(只有它捲動)+ 固定在底部的「新增檢視」,拖曳用 DS 公開的 `lib/drag-sortable-list.ts` + `useDragAccessibility`,與兩個表格面板同一份);不傳 `renderOverflowMenu` 時 ⌄ 的行為與樣式不變。
+
+### 讀屏名稱(`labels`,2026-11-29)
+
+⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,只經 `labels`(預設「頁籤選單(共 N 個)」)。取值順序同 `../../lib/i18n/README.md`「Fallback chain」;ChipGroup 同一份形狀(`../Chip/chip.spec.md`)。閘:`scripts/i18n-labels-override-invariant.mjs`(TB 段)。
+
 ### 跨元件共用
 
 `useScrollEdges`(及 `OverflowScrollArrow` / `OverflowMenuTriggerButton` / `useRevealSelected`)在 `patterns/horizontal-overflow/horizontal-overflow.tsx`(re-export 自 `hooks/use-overflow-items.ts`),`ChipGroup` 的 `layout="scroll" | "menu"` 消費同一組 primitive,確保 Tabs / Chip overflow 行為一致。注意 Tabs / Chip 的 menu 模式都是 show-all navigator(用 `useScrollEdges` 偵測捲動邊界),**不用** `useOverflowIndices`(那是「動態算溢出 index」用,menu 永遠顯示全部所以不需要)。
+
+---
+
+## 尾端插槽(`endContent`,2026-11-29)
+
+**定位**:分頁列尾端、緊接最後一個分頁的位置,給**跟這組分頁本身有關**的動作 —— 典型是「+」新增一個分頁(專案的自建檢視)。內容由產品給,DS 管位置、幾何與溢出狀態;跟分頁無關的動作放 header 的 actions,不放這裡。none / scroll / menu 三種模式都能用。
+
+**幾何 = ⌄**:user 2026-11-29 原話「我的想像是 add 其實是一個緊接在 最後一個 tab item後的動作，這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣，基本上可以想像就像是下拉箭頭在 tabs還沒溢出前就出現的那個位置」,核准「「1 可以、2 乙」」。⌄ 與尾端插槽用同一個外框常數(`tabs-trailing.tsx` `TABS_TRAILING_CONTROL_CLASS`),所以下表每一列兩者相同:
+
+| 項目 | 值 |
+|---|---|
+| 位置 | 捲動區(none 模式 = tablist)之後;放得下時緊接最後一個分頁。放不下時:scroll / menu 模式留在右端、分頁在它左邊捲;none 模式不處理溢出,插槽跟著分頁一起超出外框(要留在右端請用 scroll / menu) |
+| 與捲動區的距離 | `--layout-space-loose`(md 16 / lg 24)= 與最後一個分頁的字相距同一個值(同分頁之間的字距)。在 ChromeHeader / SurfaceHeader `tabsSlot` 裡同樣是這個值:header 的內距加在分頁列外層、不夾在中間(`header-canonical.spec.md` W2;2026-11-29 前加在 TabsList 內,夾在中間成兩份),⌄ 也一樣 |
+| 尺寸 | 建議 `Button variant="text" size="sm" iconOnly`(⌄ 那一顆;內容是產品的,DS 不強制) |
+| 最少右留白 | 右邊不另加留白;scroll / menu 放不下、留在右端時右緣 = 分頁列的內容邊(同 ⌄):獨立使用 = 父容器的內距邊;在 header `tabsSlot` 裡 = header 邊往內 `--layout-space-loose`(md 16 / lg 24),不貼 header 邊 |
+| 垂直 | 讓出最底那 1px 分隔線列,與分頁文字同一條中線(同 ⌄) |
+| 分隔線 | 延伸到它底下、右端達邊緣(「TabsList 容器寬度」);有尾端插槽時三種模式的灰線都由 `TabsOverflowBaseline` 畫,TabsList border 只留透明列給選中底線 |
+
+**溢出狀態**:`endContent` 寫成函式時拿到 `{ overflowing }` —— scroll / menu = 捲動區可捲(左右箭頭 / ⌄ 出現的同一個條件),none = 分頁列(含插槽)超出 TabsList 的寬。放不下時要不要收起由產品決定,**DS 不寫死互斥**;DS 範例照下游產品的設計(放得下「+」、放不下只剩 ⌄,⌄ 面板底部另有新增入口)。兩顆同時出現時順序 **[尾端插槽][⌄]**(user 同一則:「add 其實就是跟下拉箭頭類似樣式的操作然後按照規則擺在下拉箭頭左側」)。回傳 null 就整個不畫(外框的左邊留白不會單獨留著)。
+
+**收放不跳動**【AI 推導】:收起時換上的 ⌄ 與它同寬,捲動區可用寬不變,不會在放得下 / 放不下之間來回;內容比 ⌄ 寬的插槽收放會在臨界寬度來回跳,所以建議同一個樣式。none 模式沒有 ⌄ 接手,收放必然來回跳 —— 要收放請用 menu 模式。
+
+**DOM 與鍵盤**:在 `role=tablist` 之外(上方「ARIA required-children 鐵律」);Tab 順序 = 分頁(一個停留點)→ 尾端插槽 → ⌄。
+
+**世界級對照**(新增鈕都緊接分頁、在分頁清單之外或溢出時另放;溢出時「更多」與新增鈕的先後兩家都是新增在後,本 DS 依 user 上句放在 ⌄ 左邊):
+- Ant(rc-tabs):新增鈕緊接最後一個分頁;有溢出時這一顆藏起來(`visibility: hasDropdown ? 'hidden' : null`),改畫在「更多」之後([來源](https://github.com/react-component/tabs/blob/822d74dd7c706777b1dcd47eacdf1f1be555e57e/src/TabNavList/index.tsx#L646-L656)、[來源](https://github.com/react-component/tabs/blob/822d74dd7c706777b1dcd47eacdf1f1be555e57e/src/TabNavList/OperationNode.tsx#L236-L238))
+- Polaris:`canCreateNewView`「Whether to show the add new view Tab.」,新增鈕畫在分頁清單 `<ul>` 之外、緊接它後面([來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L46-L47)、[來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L598-L602))
+- Carbon:「Keep the trigger close enough to the new tab to associate the add action with the new tab item.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
+
+**閘**:`scripts/header-tabs-slot-invariants.mjs` W4(展示「尾端插槽幾何(量測用)」:與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸、overflowing 與實際幾何一致、[插槽][⌄] 順序,一般與大密度)。
 
 ---
 
@@ -213,7 +253,9 @@ Tabs 是 **navigation anchor**，不是 compact control：
 
 **來源**:user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」(結構化選擇,沒有附意見);4px 的拆法、借位、溢出模式的外推與 `inlineAction` 退位是 AI 推導(依上段兩個 DS 先例與 Combobox 單行標籤列「負外距撐大、等量內距推回」的既有做法 `combobox.tsx` `tagRowFocusRoomClass`)。**閘**:`scripts/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、溢出捲動模式第一個 tab 的框不被切、平常畫面字 / 底線 / action 位置不變;對照組 `--selftest-focus-room` 拿掉內距必紅)。
 
-**TabsList 容器寬度(2026-06-12 user 拍板,解 L58 spec≠code)**:**跨滿父容器**(none 模式 `w-full`;scroll/menu 模式 inner list `min-w-full` 保留溢出成長)——底線連成整條、右端達內容區邊緣,與「跨父容器寬度、與 header border 對齊」的角色定義一致(對齊 Ant nav `left:0;right:0` 底線 / Primer UnderlineNav;shadcn 預設是 pill 式,另有 `line` 變體但 TabsList 仍是 `w-fit` 不跨滿,不適用)。Trigger 本身仍 hug content(上段不變)。**左右邊距 ownership**:TabsList **不自加水平 padding**——邊距由容器的 `--layout-space-loose` gutter 提供(standalone = 父容器 padding;經 header tabsSlot = 繼承 header padding,W2 lockstep),故 tab 左緣永遠對齊兄弟內容左緣([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L417-L431)、[來源](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L14)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/tabs.tsx#L28-L33))。
+**TabsList 容器寬度(2026-06-12 user 拍板,解 L58 spec≠code)**:**跨滿父容器**(none 模式 `w-full`;scroll/menu 模式 inner list `min-w-full` 保留溢出成長)——底線連成整條、右端達內容區邊緣,與「跨父容器寬度、與 header border 對齊」的角色定義一致(對齊 Ant nav `left:0;right:0` 底線 / Primer UnderlineNav;shadcn 預設是 pill 式,另有 `line` 變體但 TabsList 仍是 `w-fit` 不跨滿,不適用)。Trigger 本身仍 hug content(上段不變)。**左右邊距 ownership**:TabsList **不自加水平 padding**——邊距由容器的 `--layout-space-loose` gutter 提供(standalone = 父容器 padding;經 header tabsSlot = header 注入,W2 lockstep),故 tab 左緣永遠對齊兄弟內容左緣([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L417-L431)、[來源](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L14)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/tabs.tsx#L28-L33))。
+
+**header 注入的內距加在哪一層**(2026-11-29;【AI 推導】user 的原話是問句(見本段末),做法 = 讓 header 裡的分頁列與獨立使用同一套幾何):Tabs 在要吃內距的那一層標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`)—— none 模式(沒有尾端插槽)是 TabsList 本身(灰線是它的 border、要跨滿);scroll / menu 模式與有尾端插槽時是**分頁列最外層**,內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線(`TabsOverflowBaseline`,貼 padding box)照樣跨滿到 header 邊。結果與獨立使用同一套幾何:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose、捲動區停在內容邊(捲到底時分頁字不會被切在 header 邊上)、最後一個字到 ⌄ = 一份 loose。2026-11-29 前一律注入在 TabsList(溢出模式下它在捲動區**裡面**):內距跟著內容捲走、套不到 ⌄,⌄ 右緣貼 header 邊、最後一個字到 ⌄ 兩份 loose(user 2026-11-29:「為何 tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？ssot是怎樣？是否有漂移？」)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(一般與大密度;對照組把內距搬回 TabsList 必紅)。
 
 **溢出模式(scroll / menu)的灰線畫在遮罩外(2026-11-17)**:溢出時 TabsList 在帶淡出遮罩(mask-image)的捲動容器裡,遮罩淡化的是整個內容 —— 灰線若是 TabsList 的 border,會跟著內容一起淡掉(scroll 模式右箭頭底下沒有線;menu 模式捲動區右端淡掉後才接上 ⌄ 的線,中間斷一格),「連成整條、右端達內容區邊緣」就不成立。所以溢出模式的灰線由捲動容器**外**那一層畫一條(橫跨淡出區、箭頭與 ⌄ 底下,一處 owner,`tabs.tsx` `TabsOverflowBaseline`);TabsList 的 border 只留 1px 透明列給選中底線疊合(見下節),不同時畫灰色 —— `--divider` 是半透明(9% 黑),兩條疊起來沒淡出的地方會變深。none 模式沒有遮罩,灰線仍是 TabsList 的 border。閘:`scripts/header-tabs-slot-invariants.mjs` W1-連續(沿 header 全寬逐點量分隔線那一列的像素,不能是背景色)。
 
@@ -239,7 +281,7 @@ TabsList 底部有 1px gray border（`border-divider`，neutral-4），selected 
 
 Tabs 常與容器 header 的底邊 border 合併——**視覺上只有一條線**,不是 header border + tabs border 疊兩條。
 
-**做法**:Tabs 的 `TabsList` 底部 border 與 header 的 `border-b` 實際上是**同一條線**(設計上重疊、實作上不重複渲染)。**Header 退讓**(移除自己 `border-b`),**Tabs 接管**(自身 `border-b border-divider` per `TABS_LIST_BASE`,2026-05-18 fd843c25 統一 chrome separator 色)。三種 overflow mode 的 TabsList 一律跨滿父容器(none 模式 `w-full`;scroll / menu 模式 inner list `min-w-full` 保留溢出成長,見「寬度行為」段;`TABS_LIST_BASE` + `overflow-y-hidden` 阻 y auto-promote,2026-05-19 c359c711 border owner 升 list 內部;2026-11-17 起溢出模式的灰色由捲動容器外那一條畫、TabsList border 只留透明列,見「TabsList 容器寬度」段 —— 「Tabs 接管、header 退讓」不變,只是 Tabs 內部換一個元素畫);chrome header 內的 W2 px-loose inset 由 `ChromeHeader` tabsSlot wrapper 以 `[&_[data-slot=tabs-list]]:px-[var(--layout-space-loose)]` 注入(attribute contract:TabsList 三種 overflow 模式皆自標 `data-slot="tabs-list"`,2026-07-30 v4;全寬 paint 由 TabsList 自帶 w-full / min-w-full,wrapper 不注入寬度,見 `header-canonical.spec.md` W2 v4)。
+**做法**:Tabs 的 `TabsList` 底部 border 與 header 的 `border-b` 實際上是**同一條線**(設計上重疊、實作上不重複渲染)。**Header 退讓**(移除自己 `border-b`),**Tabs 接管**(自身 `border-b border-divider` per `TABS_LIST_BASE`,2026-05-18 fd843c25 統一 chrome separator 色)。三種 overflow mode 的 TabsList 一律跨滿父容器(none 模式 `w-full`;scroll / menu 模式 inner list `min-w-full` 保留溢出成長,見「寬度行為」段;`TABS_LIST_BASE` + `overflow-y-hidden` 阻 y auto-promote,2026-05-19 c359c711 border owner 升 list 內部;2026-11-17 起溢出模式的灰色由捲動容器外那一條畫、TabsList border 只留透明列,見「TabsList 容器寬度」段 —— 「Tabs 接管、header 退讓」不變,只是 Tabs 內部換一個元素畫);chrome header 內的 W2 px-loose inset 由 `ChromeHeader` tabsSlot wrapper 以 `[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]` 注入(attribute contract:Tabs 在要吃內距的那一層自標 `data-tabs-inset` —— none 模式是 TabsList、溢出模式與有尾端插槽時是捲動區外的分頁列,見「TabsList 容器寬度」段;2026-11-29 v5,v4 起注入在 `data-slot="tabs-list"`;全寬 paint 由 TabsList 自帶 w-full / min-w-full 與 `TabsOverflowBaseline`,wrapper 不注入寬度,見 `header-canonical.spec.md` W2)。
 
 **世界級對照**:GitHub Primer、Ant Tabs 與 Mantine Tabs 都讓 tabs family 擁有自身 separator；Material UI 的替代模式由 parent 擁有 separator。此 DS 採前者，因為 separator 與 active indicator 是同一個 TabsList 狀態邊界；`ChromeHeader` 因此在含 Tabs 時讓出該邊界，避免雙 owner。外部對照只作輔證，內部 authority 見 `header-canonical.spec.md` W1([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L417-L431)、[來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/Tabs/Tabs.module.css#L161-L171)、[來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/docs/data/material/components/tabs/demos/basic/BasicTabs.tsx#L46)、[來源](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L14))。
 
@@ -272,7 +314,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ### 補充邊界案例
 
-- **Empty(no tabs)**:單 tab 已禁用(見「禁止事項」),0 tab 同理 — consumer 應條件性不渲 `<Tabs>`,不渲空 TabsList。
+- **Empty(no tabs)**:0 個分頁不畫 —— consumer 條件性不渲 `<Tabs>`,不渲空 TabsList;只剩一個分頁的規則見「禁止事項」第一條(固定分頁組至少兩個;有尾端新增入口的至少一個,2026-11-29)。
 - **Empty content panel**:tab 切到沒內容的 view 時,content panel 應渲 `<Empty>` 引導 user(對齊 empty 元件的 page-empty pattern)— 由 consumer 決定,Tabs primitive 不獨立處理。
 - **Disabled tab 鍵盤行為**:Radix Tabs 自動 skip disabled tab(`←/→` 不停留),focus 跳到下一個可用 tab。
 - **極長 label**:trigger `whitespace-nowrap` 不換行、不 truncate(hug content);整列放不下屬 TabsList 溢出問題,走「Overflow 模式」(scroll / menu),非單 trigger 截斷。
@@ -283,7 +325,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ## 禁止事項
 
-- ❌ 一組 Tabs 不得只有一個 trigger——單一 tab 無切換語意，應直接顯示內容
+- ❌ **固定分頁組至少兩個;有尾端新增入口的分頁組至少一個;0 個不畫**(2026-11-29 改寫)——固定的分頁組只剩一個 tab 沒有切換語意,應直接顯示內容;分頁是使用者自己建的、尾端有「+」(`endContent`)時可以只剩一個:「+」還在,看得出這裡能再建(下游產品「至少要有一個檢視,剩最後一個時不能刪」)。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「有尾端插槽時可只剩一個分頁」);Carbon 原文「There are always at least two tabs in non-dismissible tab groups and at least one in dismissible tab groups.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
 - ❌ 不得用 Tabs 做表單單選（選 view ≠ 選 value）——改用 SegmentedControl
 - ❌ 不得用 Tabs 做頁面層級導覽（切路由）——改用 navigation
 - ❌ Trigger `startIcon` 不得超過一個

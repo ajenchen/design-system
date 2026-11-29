@@ -519,7 +519,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb56443c6dde979aa3c77d69af4edda1bcb2299bfb05e902754aab36d89c033.blob",
-      "sha256": "c5573a11298e5af6a1f86b5330145a43e9610fae1729e0d61487b254105fb11c",
+      "sha256": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
       "source": "scripts/cloud-setup.sh",
       "classification": null,
       "destination": "scripts/cloud-setup.sh"
@@ -735,7 +735,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "8a0e8f85823d311944941f4d4ac771a9395ce11de69cc4dd507674669e6a60ea",
+      "sha256": "0d074af7c46a851dd93ab4aeaf864154aeffe1bbdeaa2712e91f13e5f960bac6",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -775,7 +775,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "013842c95bbe87f99f8f100c5c77120f9ea006d4337d170504101ae730faef7c",
+      "sha256": "bbd671607f97bbd726f7a9fbbb3f4e4f0f42a1f5e48f9a95e443c6b0543ba8fb",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -799,7 +799,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_layout_space_magic_numbers.sh",
-      "sha256": "55299679e734dca6a5a755c82bfaf4bef3fed61a5c8786e4be88e580ce5c459a",
+      "sha256": "5b17ddf9ce9474a3084b724a11cdcccd0ebce1fc5aea7d077e145e9c1da8f317",
       "source": "check_layout_space_magic_numbers.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "305480790d2f6d71e09e324b75e67b655c7f92173e68ec3fb1f0c75622fe1fac",
+      "sha256": "d9a39dd8dec69f0487fbbf126c127993195548efad360a20e8a842118623dee3",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -967,7 +967,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/inject_fork_governance_preamble.sh",
-      "sha256": "d35cba07ea988a73f5ce1a152784f1859ab00c5f8602d72d301f8c122a6c1801",
+      "sha256": "8ec1b8ed51c000bc1aa63a4a82c734c6df748aa41390afa64c451bad8473332a",
       "source": "packages/design-system/ds-canonical/templates/product-launchers/inject_fork_governance_preamble.sh",
       "classification": null,
       "destination": null
@@ -1015,7 +1015,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "48c53262ad944b3bda204793bbd814e7654092155d6aac99762aaba4eace4123",
+      "sha256": "f4e3b25e8c9b29cf1ab16bc20ee4d1f404935231bf9bd45564febc480d6ee896",
       "source": null,
       "classification": null,
       "destination": null
@@ -1527,7 +1527,7 @@
     {
       "schemaVersion": 1,
       "file": "references/ds-removed-names.json",
-      "sha256": "431eb79ce7711456e47738ee13f4a092ae0fdbaacc48ce134c4d41ba9eaa4dc2",
+      "sha256": "b75a668bee970ec8edcf618c9d7cbbebbdb3fda4063cddd2a54c4227a34f447f",
       "source": "packages/design-system/ds-changes.json",
       "classification": null,
       "destination": null
@@ -1551,7 +1551,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "515b3dce16cd158e2c5884a4aa6f23332a815ea00765d980dea4e4042ae788ec",
+      "sha256": "4bb8a8e0d3bfaf0bbea8901f7a67beccf88089322de15a1377634a393acc47d6",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null

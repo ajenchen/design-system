@@ -314,6 +314,18 @@ expect_block "43. C12 Select 硬寬 w-36 → BLOCK"
 run_hook "$PROD_TSX" 'export const F = () => <Select width="hug" options={opts} />'
 expect_silent "44. C12 width=hug → silent"
 
+# 44a-44e(2026-11-28,workspace 回報 C12 誤判):w- 必須是 class 開頭 —— min-w- / max-w- 不是硬寬;w-N、w-[Npx]、變體前綴照擋
+run_hook "$PROD_TSX" 'export const F = () => <Select width="hug" className="min-w-0" options={opts} />'
+expect_silent "44a. C12 width=hug + min-w-0(讓它在一排裡可縮)→ silent"
+run_hook "$PROD_TSX" 'export const F = () => <Select className="max-w-[240px]" options={opts} />'
+expect_silent "44b. C12 max-w-[240px](上限,不是硬寬)→ silent"
+run_hook "$PROD_TSX" 'export const F = () => <Select className="w-40" options={opts} />'
+expect_block "44c. C12 w-40 → BLOCK"
+run_hook "$PROD_TSX" 'export const F = () => <Select className="flex w-[240px]" options={opts} />'
+expect_block "44d. C12 w-[240px](前面還有別的 class)→ BLOCK"
+run_hook "$PROD_TSX" 'export const F = () => <Select className="md:w-40" options={opts} />'
+expect_block "44e. C12 變體前綴 md:w-40 → BLOCK"
+
 # 45. named-import 除鏽 POSITIVE:無 DS. 前綴的 LinkInput placeholder-only 也要抓 → BLOCK
 run_hook "$PROD_TSX" 'export const L = () => <LinkInput placeholder="https://" />'
 expect_block "45. named-import <LinkInput placeholder-only → BLOCK(除鏽)"
@@ -431,6 +443,20 @@ expect_block "63. P10 mixed sanitized + raw innerHTML emission → BLOCK" "手�
 RICH_TEXT_WITH_APP_TABLE="$RICH_TEXT_DOCUMENT_TABLE"$'\nexport const AppGrid = () => <table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Ada</td></tr></tbody></table>'
 run_hook "$PROD_TSX" "$RICH_TEXT_WITH_APP_TABLE"
 expect_block "64. P10 rich editor plus raw JSX app table → BLOCK" "手刻 raw <table>"
+
+# 64a / 64b(2026-11-28,BL-050,M37 判性質不判寫法):模板字串帶 ${} 不再直接判違規,與字串串接一樣走文件內容證明。
+# 64a:同一個富文字檔改用模板字串插表格(workspace 回報的形狀)→ silent;舊版直接判違規。
+# 替換字串先放進變數:反引號直接寫在 ${變數/樣式/替換} 裡,bash 會當成指令替換(macOS 內建 bash 3.2 實測)
+RICH_TEXT_PLAIN_INSERT='insertHtml("<table><thead><tr><th>Heading</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>")'
+RICH_TEXT_TEMPLATE_INSERT='insertHtml(`<table><thead><tr><th>${heading}</th></tr></thead><tbody>${bodyRows}</tbody></table>`)'
+RICH_TEXT_TEMPLATE_TABLE=${RICH_TEXT_DOCUMENT_TABLE/"$RICH_TEXT_PLAIN_INSERT"/"$RICH_TEXT_TEMPLATE_INSERT"}
+[ "$RICH_TEXT_TEMPLATE_TABLE" != "$RICH_TEXT_DOCUMENT_TABLE" ] || { echo "  FAIL  64a fixture substitution did not apply"; FAIL=$((FAIL+1)); }
+run_hook "$PROD_TSX" "$RICH_TEXT_TEMPLATE_TABLE"
+expect_silent "64a. P10 bounded rich-text document inserts table via template literal → silent"
+
+# 64b:沒有 contentEditable / 清理器的 app 檔用模板字串組資料表 → 照擋(走證明,證明不成立)。
+run_hook "$PROD_TSX" 'export function MemberGrid({ members }) { const html = `<table><thead><tr><th>Name</th></tr></thead><tbody>${memberRows(members)}</tbody></table>`; return <div dangerouslySetInnerHTML={{ __html: html }} /> }'
+expect_block "64b. P10 app template-literal data table without document evidence → BLOCK" "手刻 raw <table>"
 
 # ── C24(2026-11-27,上游判定 E21):header 內 field-height 控件一律 size="sm"(header-canonical.spec.md:73)──
 # 65. DialogHeader actions 裡的 Button 沒寫 size → BLOCK(Button 預設 md)

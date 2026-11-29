@@ -133,7 +133,7 @@ export const DropzoneVisualRule: Story = {
           <FileUpload data-state="drag-over" title="✅ 僅改邊框顏色" description="dashed primary-hover,底維持 surface" />
           {/* 反例的陰影用頁面內容層的拖拽 lift(elevation.spec.md「層級」--elevation-100-hover),不用浮層的 200:放置區是頁面內容、不是浮層,
               圓角跟 ✅ 那格同為 4px —— 兩格只差這一則要教的「scale + 陰影」,不多出一個沒在教的差異(用 200 會被量成浮層外殼,牽出 radius.spec.md 的 8px)【AI 推導 2026-11-18】 */}
-          {/* @story-counter-example: 反例教的是 packages/design-system/src/components/FileUpload/file-upload.spec.md:130「不加 scale / shadow 等裝飾」 */}
+          {/* @story-counter-example: 反例教的是 packages/design-system/src/components/FileUpload/file-upload.spec.md:192「不加 scale / shadow 等裝飾」 */}
           <div className="border-2 border-dashed border-primary-hover bg-surface rounded-md p-[var(--layout-space-loose)] text-center text-caption text-fg-muted scale-105 shadow-[var(--elevation-100-hover)]">
             ❌ scale + shadow — 視覺噪音,與 elevation 系統衝突
           </div>

@@ -133,7 +133,8 @@ export const VariantRule: Story = {
       >
         <Button variant="text" startIcon={RefreshCw} onClick={done('已重新整理')}>重新整理</Button>
         <Button variant="text">查看更多</Button>
-        <DemoMenu items={SETTINGS_MENU}><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></DemoMenu>
+        {/* 範例列靠左 → 選單 align="start"(popover.spec.md「Align 對齊 canonical」) */}
+        <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></DemoMenu>
       </TutorialRule>
 
       <TutorialRule
@@ -267,11 +268,11 @@ export const IconRule: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="icon + 下拉指示 — 無文字 dropdown trigger"
-        note="不加 iconOnly（保留 endIcon 展開指示）；必須設定 aria-label —— 畫面上沒有字,Button 自動用它顯示 tooltip(同 icon-only)"
+        title="只有圖示、會開選單 — 不畫下拉箭頭"
+        note="下拉箭頭只畫在有字的鈕上(2026-11-28 定案);只有圖示的選單鈕用 iconOnly + aria-label,滑過看名稱,讀屏照常報「會開選單」"
       >
-        <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="tertiary" startIcon={Settings} endIcon={ChevronDown} aria-label="設定選項" /></DemoMenu>
-        <ExampleCaption>↑ startIcon 描述功能，endIcon 指示展開，兩者並存</ExampleCaption>
+        <DemoMenu align="start" items={SETTINGS_MENU}><Button variant="tertiary" iconOnly startIcon={Settings} aria-label="設定選項" /></DemoMenu>
+        <ExampleCaption>↑ 只有圖示:不加 endIcon;有字的「篩選條件 ⌄」才畫箭頭</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -298,7 +299,8 @@ export const IconRule: Story = {
         <ButtonGroup>
           <Button variant="text" size="sm" iconOnly startIcon={Download} aria-label="匯出" onClick={done('已匯出「Q3 訂單.csv」')} />
           <Button variant="text" size="sm" iconOnly startIcon={Share2} aria-label="分享" onClick={done('已複製分享連結', 'neutral')} />
-          <DemoMenu items={['移動到資料夾', { label: '複製一份', done: '已複製一份' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
+          {/* 群組在範例區靠左 → 溢出選單 align="start"(預設 end 時選單往左伸出畫面、被推回 8px,左緣對不齊觸發鈕) */}
+          <DemoMenu align="start" items={['移動到資料夾', { label: '複製一份', done: '已複製一份' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" /></DemoMenu>
         </ButtonGroup>
         <ExampleCaption>↑ MoreVertical 在群組末端，左側不加分隔線</ExampleCaption>
       </TutorialRule>

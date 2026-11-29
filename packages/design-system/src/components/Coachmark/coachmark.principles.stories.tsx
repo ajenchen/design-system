@@ -4,18 +4,10 @@
 // @overlay-open-skip: 本檔為設計原則頁 —— 範例的 Coachmark 卡片不預設打開、點錨點才出現(與 Popover / Sheet / HoverCard / DropdownMenu 設計原則頁同一個慣例)。打開的卡片 portal 到 body、320 寬約 300 高,畫在範例框外,靜止時就蓋住相鄰規則的標題與說明,捲動時還會翻到另一側蓋住別段(待辦總帳 P7b,2026-10-14 量到 6 張卡片在 18 個捲動位置全部蓋字);開著的樣子由 coachmark.stories.tsx(單步驟新功能介紹 / 多步新手導覽 / 多步提示,useState(true))與 coachmark.anatomy.stories.tsx Overview 負責。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Bot, Sparkles, Users, FolderPlus, Filter, Trash2, Download } from 'lucide-react'
+import { Bot, Sparkles, Users, FolderPlus, Trash2, Download } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Coachmark } from './coachmark'
 import { MediaGradient } from './coachmark-story-helpers'
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  PopoverBody,
-  PopoverHeader,
-  PopoverTitle,
-} from '@/design-system/components/Popover/popover'
 import {
   Dialog,
   DialogTrigger,
@@ -28,12 +20,11 @@ import {
 } from '@/design-system/components/Dialog/dialog'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
-import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
 
 const meta: Meta = {
   title: 'Design System/Components/Coachmark/設計原則',
@@ -208,20 +199,8 @@ export const UsageGuidance: Story = {
           title="Popover — 使用者主動點擊才出現的互動面板"
           note="filter、設定、快速切換等補充 UI。使用者知道自己要什麼、主動點擊 trigger。典型案例:Jira filter、Linear view settings、Notion 頁面設定"
         >
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="tertiary" startIcon={Filter}>依狀態篩選</Button>
-            </PopoverTrigger>
-            <PopoverContent align="start">
-              <PopoverHeader><PopoverTitle>依狀態篩選</PopoverTitle></PopoverHeader>
-              <PopoverBody>
-                <CheckboxGroup>
-                  <Checkbox defaultChecked label="進行中" />
-                  <Checkbox label="已完成" />
-                </CheckboxGroup>
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
+          {/* 篩選浮層的唯一一份內容(stories-helpers/scene/status-filter-popover.tsx,同 Popover 展示「篩選面板」);2026-11-29 前這裡用勾選群組另抄一份 */}
+          <StatusFilterPopover />
           <ExampleCaption>↑ 使用者主動點擊 trigger,面板才出現——這是 Popover 的觸發模型</ExampleCaption>
         </TutorialRule>
 

@@ -11,7 +11,7 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, ItemContent, itemPrefixAlignVariants, ROW_PADDING_BY_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, ItemContent, itemPrefixAlignVariants, ROW_PADDING_BY_SIZE, rowEndSuffixStyle } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -39,6 +39,10 @@ const CHECKBOX_SIZE: Record<string, 'sm' | 'md' | 'lg'> = { sm: 'sm', md: 'md', 
 // 內建 boolean prop——空字串反觸發 runtime warning 且視為 false(a11y 靜默失效)。runtime 判定
 // 一次,兩版皆真正落 inert attr(WM patch-package 吸收 2026-07-30;WM React 19 實證空字串失效)。
 const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: '' }) as object
+
+// 列的水平內距運算式 —— 與下方 cva 的 `px-[var(--item-px,var(--field-px))]` 是同一個(Tailwind 的 class 必須是字面值,
+// 所以這裡另寫一次;兩處改一處要同改)。右端後綴讀它(rowEndSuffixStyle),與內容的最小距離 = 本列右內距。
+const MENU_ITEM_PX = 'var(--item-px,var(--field-px))'
 
 // ── Item variants ──
 const menuItemVariants = cva(
@@ -370,10 +374,16 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
 
         {(tag || endContent || switchIndicator) && (
           // @row-slot-handcraft-allow: MenuItem 自身即 row primitive（item-anatomy Family 1 owner），此 tag/endContent 容器是 MenuItem 自有 suffix slot 實作，非外部 consumer hand-craft → 不再 wrap ItemSuffix
-          <div className={cn(
-            'flex items-center gap-2 shrink-0 h-[1lh] ml-auto',
-            disabled && 'opacity-disabled',
-          )}>
+          // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+          // 傳的是 cva 寫內距的同一個運算式(MENU_ITEM_PX),容器換 `--item-px`(Command `gutter="surface"` 等)時一起動;
+          // 後綴之間仍是下面的 gap-2,子選單指示那組的 gap-1 住在 DropdownMenuSubTrigger 的 endContent 裡、不受影響。
+          <div
+            className={cn(
+              'flex items-center gap-2 shrink-0 h-[1lh] ml-auto',
+              disabled && 'opacity-disabled',
+            )}
+            style={rowEndSuffixStyle(MENU_ITEM_PX)}
+          >
             {tag}
             {endContent}
             {switchIndicator && (

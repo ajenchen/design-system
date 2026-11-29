@@ -738,6 +738,20 @@
       "why": "浮層標題區「小標 → 標題」的間距,跟 --item-gap-label-desc-* 同一組刻度、方向相反(小字在上);值 2px 的出處見 layoutSpace.css 該行註解(記載 user 2026-10-29 提案「strap line 距離 title 一樣是規範的2px」)。讀者:patterns/overlay-surface SurfaceEyebrow"
     },
     {
+      "match": "--notice-px",
+      "class": "component",
+      "owner": "Notice",
+      "home": [
+        "components/Notice/notice.tsx",
+        "components/Alert/alert.tsx"
+      ],
+      "target": null,
+      "spec": "components/Notice/notice.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "通知列(Notice;Alert / Toast 共用底座)的水平內距:Notice 自己寫預設 1rem(= px-4)並讀它當左右內距、也讀它當右側操作區與標題 / 說明的最小距離(item-anatomy.spec.md「列的右端後綴與內容的最小距離」,user 2026-11-29);Alert placement=\"fixed\" 改寫成 var(--layout-space-loose)(notice.spec.md「Padding」例外段)—— home 是兩個寫入端(Tailwind 任意屬性 class,沒有 CSS 檔宣告)。2026-11-29 前 fixed 直接覆寫 px class,內距與最小距離會分家,所以改成換這顆變數。拿掉 Notice 就沒有意義 → Notice 的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
       "match": "--item-px",
       "class": "shared",
       "owner": "item-anatomy",
@@ -883,6 +897,17 @@
       "why": "儲存格上下內距(依表格尺寸切換):表格的值(輸入框、多行輸入讀它來在儲存格裡對齊)。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
+      "match": "--table-first-line",
+      "class": "component",
+      "owner": "DataTable",
+      "home": "components/DataTable/data-table.css",
+      "target": "components/DataTable/data-table.css",
+      "spec": "components/DataTable/data-table.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "自動行高的第一行盒高(一行字 + 2 × 框寬,每一格用自己的字級算好的長度;data-table.spec.md「四、行高模式」第一行規則):表格的值(Field 家族的格內 Tag 區讀它把 Tag 放在第一行)。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
       "match": "--table-cell-hover-outline-color",
       "class": "component",
       "owner": "DataTable",
@@ -924,7 +949,7 @@
       "spec": "components/Avatar/avatar.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "why": "頭像堆疊往左疊的量:選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量 → 頭像的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。產品覆寫一處見 known.productExternal(user 2026-11-10 token 第 6 題甲,但「先不要動wm」)。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第三批 2026-11-11 已搬到 components/Avatar/avatar.css,名字與值不變。值與用法 2026-11-15 從 uiSize.spec.md 搬到 avatar.spec.md「頭像堆疊(疊在一起時)」段,spec 改指它(規則 1;稽核 P15)"
+      "why": "頭像堆疊往左疊的量:選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量 → 頭像的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。產品端原有一處覆寫登記在 known.productExternal(work-management repo;user 2026-11-10 token 第 6 題甲,但「先不要動wm」),該 repo 2026-11-28 讀回 404,登記已移除(BL-051)。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第三批 2026-11-11 已搬到 components/Avatar/avatar.css,名字與值不變。值與用法 2026-11-15 從 uiSize.spec.md 搬到 avatar.spec.md「頭像堆疊(疊在一起時)」段,spec 改指它(規則 1;稽核 P15)"
     },
     {
       "match": "--chrome-header-avatar-size",
@@ -1043,30 +1068,7 @@
       "--item-px|components/SelectMenu/select-menu.tsx",
       "--item-px|components/TreeView/tree-view.tsx"
     ],
-    "productExternal": [
-      {
-        "repo": "work-management",
-        "file": "apps/work/src/pages/project-settings/MemberGroupTab.tsx",
-        "line": 31,
-        "name": "--avatar-stack-overlap",
-        "what": "覆寫成 0.375rem(6px),設計系統預設 2px",
-        "decision": "user 2026-11-10 token 第 6 題甲(改用設計系統共用疊法,畫面 6px → 2px);同日「先不要動wm」→ 待 user 要求時改"
-      },
-      {
-        "repo": "work-management",
-        "file": "apps/work/src/components/work-item-meta.tsx",
-        "line": [
-          45,
-          46,
-          47,
-          53,
-          54
-        ],
-        "name": "--color-blue-7 / --color-green-7",
-        "what": "直接讀原料色",
-        "decision": "原料不給產品讀(token 第 1 題甲);改用語意色要動 WM,「先不要動wm」→ 待 user 要求時改"
-      }
-    ]
+    "productExternal": []
   },
   "retention": {
     "spec": "tokens/orphan-tokens.spec.md",

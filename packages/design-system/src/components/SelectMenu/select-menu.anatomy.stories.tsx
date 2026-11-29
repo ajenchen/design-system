@@ -637,7 +637,7 @@ export const SizeMatrix: Story = {
           <Desc>
             size 傳遞到浮層內的 CommandInput / MenuItem,三者統一尺寸。RowSizeProvider 確保所有 slot 自動讀取正確
             size,不需在每個 item 重設。size prop 決定 tier(sm/md/lg);實際像素隨 page density(2026-06-15:
-            PopoverContent 改鎖 <code>layout-space=md</code>、ui-size 繼承 page → 下拉項目跟觸發點 / 頁面 density 一致,
+            PopoverContent 改鎖 <code>layout-space=md</code>;ui-size 跟觸發點那一區(2026-11-11 起)→ 下拉項目跟觸發點 density 一致,
             不再被鎖死 md-scale)。下表為 md page 的 field-height 值。
           </Desc>
           <div className="overflow-x-auto">
@@ -785,15 +785,15 @@ export const StateBehavior: Story = {
         <div>
           <H3>Disabled option</H3>
           <Desc>
-            option.disabled=true 時進 disabled 狀態(MenuItem disabled 樣式),鍵盤導覽會跳過。
+            option.disabled=true 時進 disabled 狀態(MenuItem disabled 樣式),鍵盤導覽會跳過;再帶 disabledReason 時方向鍵停得到、不能選,停到或滑過時原因出在選項右側(不寫進選項裡)。
           </Desc>
           <div className="flex items-center gap-4">
             <LiveSelectMenu
               options={[
                 { value: 'free', label: 'Free plan' },
                 { value: 'pro', label: 'Pro plan' },
-                { value: 'business', label: 'Business plan', disabled: true, description: '需 admin 邀請' },
-                { value: 'enterprise', label: 'Enterprise', disabled: true, description: '聯繫業務取得報價' },
+                { value: 'business', label: 'Business plan', disabled: true, disabledReason: '需 admin 邀請' },
+                { value: 'enterprise', label: 'Enterprise', disabled: true, disabledReason: '聯繫業務取得報價' },
               ]}
               value="free"
             >

@@ -1,4 +1,5 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
+// code-quality-allow: file-size — foundational composite(Tabs + TabsList 三種 overflow 模式 + TabsTrigger 的 inlineAction portal 量測 + TabsContent,共用 size / value / overlay 三個 context 與焦點框位置常數);2026-11-29 已把尾端插槽與 ⌄ 面板拆到 tabs-trailing.tsx、inlineAction 幾何在 tabs-inline-action-geometry.ts,三種模式的列再拆要跨檔傳 context 與 class 常數
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
@@ -6,24 +7,34 @@ import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system/components/DropdownMenu/dropdown-menu'
-import {
   useScrollEdges,
   useScrollByPage,
   useRevealSelected,
+  useHorizontalOverflowLabels,
   buildFadeMask,
   ARROW_BUTTON_WIDTH,
   OverflowScrollArrow,
-  OverflowMenuTriggerButton,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import {
+  TABS_TRAILING_CONTROL_CLASS,
+  TABS_LIST_DEFAULT_LABELS,
+  TabsEndSlot,
+  TabsOverflowMenu,
+  toTabsOverflowMenuItems,
+  useRowOverflowing,
+  type TabsListEndContent,
+  type TabsListEndContentState,
+  type TabsListLabels,
+  type TabsOverflowMenuItem,
+  type TabsOverflowMenuRenderProps,
+} from './tabs-trailing'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Tabs 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
 const TABS_REVEAL = { itemSelector: '[role="tab"]', selectedAttribute: { name: 'aria-selected', value: 'true' } } as const
-import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { ICON_SIZE, DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
+import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
+/** endIcon 是「下拉 / 方向箭頭」的那幾顆(Lucide 別名 ChevronDownIcon 等是同一個元件,參照相等)—— 只有它們走下拉箭頭尺寸 */
+const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, ChevronUp, ChevronLeft, ChevronRight])
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import {
@@ -202,8 +213,9 @@ Tabs.displayName = 'Tabs'
 
 // ── List ──
 // data-slot="tabs-list" 契約(2026-07-30):三種 overflow 模式的 role=tablist 元素
-// (TabsPrimitive.List)一律自標 `data-slot="tabs-list"`,供容器以 attribute contract 注入樣式
-// (header-canonical HEADER_TABS_SLOT_WRAPPER_CLASS 消費,詳 chrome-header.tsx 註解)。
+// (TabsPrimitive.List)一律自標 `data-slot="tabs-list"`,供容器與閘以 attribute contract 找到 tablist。
+// header 的內距(HEADER_TABS_SLOT_WRAPPER_CLASS)2026-11-29 起不再注入在它身上,改注入 `data-tabs-inset`(見下方 TABS_INSET_ATTR;
+// none 模式兩個標記在同一個元素上,溢出模式 / 有尾端插槽時在捲動區外的分頁列)。
 // 對齊 shadcn v4 tabs.tsx `<TabsPrimitive.List data-slot="tabs-list">` idiom
 // (https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx)
 // + DS 既有 data-unbounded 標記式契約(overlay-surface.tsx CHROME_UNBOUNDED_SLOT)。
@@ -252,6 +264,21 @@ function TabsOverflowBaseline() {
   )
 }
 
+// 分頁列尾端的兩件工具(尾端插槽 `endContent`、⌄ 與它的面板)住 tabs-trailing.tsx(2026-11-29,0.1.0-beta.154;
+// SSOT = tabs.spec.md「尾端插槽」「⌄ 面板內容」)。
+
+/**
+ * 容器的左右內距該加在哪一層(2026-11-29,0.1.0-beta.154;header-canonical.spec.md W2、tabs.spec.md「TabsList 容器寬度」)。
+ * Tabs 在「要吃容器內距」的那一個元素上標 `data-tabs-inset`,ChromeHeader / SurfaceHeader 的 tabsSlot 對它注入 `--layout-space-loose`
+ *(HEADER_TABS_SLOT_WRAPPER_CLASS):
+ *   - none 模式、沒有尾端插槽 → tablist 自己(灰線是它的 border,要跨滿;內距只把分頁推進來,不會捲)。
+ *   - scroll / menu 模式、或 none + 尾端插槽 → 分頁列最外層(灰線 TabsOverflowBaseline 那一層):內距落在捲動區、⌄、尾端插槽**外面**,
+ *     灰線 absolute 貼 padding box 照樣跨滿到邊。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
+ *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 原話(問句):「為何 tabs內的元素看起來幾乎貼邊？」。
+ * 閘:scripts/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,一般與大密度)。
+ */
+const TABS_INSET_ATTR = { 'data-tabs-inset': '' } as const
+
 interface TabsListProps
   extends React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> {
   size?: TabsSize
@@ -263,29 +290,69 @@ interface TabsListProps
    *            （Ant Design / Atlassian 作法）
    */
   overflow?: TabsOverflow
+  /**
+   * 尾端插槽(2026-11-29):緊接最後一個分頁、在 `role=tablist` 之外的內容,典型是「+」新增分頁
+   * (建議 `<Button variant="text" size="sm" iconOnly startIcon={Plus} aria-label="新增檢視" />`,與 ⌄ 同一個樣式)。
+   * 幾何與 ⌄ 相同(離捲動區 `--layout-space-loose`、右邊不另留白、分隔線延伸到它底下)。分頁放不下時:scroll / menu 模式它留在右端、
+   * 分頁在它左邊捲;none 模式不處理溢出,它跟著分頁一起超出外框(要留在右端請用 scroll / menu)。
+   * 寫成函式可拿到 `{ overflowing }`,自己決定放不下時要不要畫(例:放不下就交給 ⌄,面板裡另放新增入口 —— 回傳 null 就整個不畫)。
+   * 與 ⌄ 同時出現時順序是 [尾端插槽][⌄]。放不下就收起時,收起後換上的 ⌄ 與它同寬才不會在放得下 / 放不下之間來回跳 ——
+   * 所以建議同一個樣式;none 模式沒有 ⌄ 接手,收起會來回跳,要收放請用 menu 模式。見 tabs.spec.md「尾端插槽」。
+   */
+  endContent?: TabsListEndContent
+  /**
+   * ⌄ 面板的內容(2026-11-29;只有 `overflow="menu"` 有 ⌄):不傳 = DS 預設的分頁清單(DropdownMenu,點了切分頁);
+   * 傳了 = 點 ⌄ 開一個面板(Popover,寬度跟內容),裡面放這個函式回傳的內容 —— 例:可排序的檢視清單 + 底部「新增檢視」。
+   * 拿到 `{ items, value, select, close }`;面板的讀屏名稱 = ⌄ 的讀屏名稱。見 tabs.spec.md「⌄ 面板內容」。
+   */
+  renderOverflowMenu?: (props: TabsOverflowMenuRenderProps) => React.ReactNode
+  /**
+   * ⌄ 與左右箭頭的讀屏名稱(Partial,與 DS 預設合併;2026-11-29)。取值順序照 `lib/i18n/README.md`「Fallback chain」:
+   * 這裡 → I18nProvider 的 `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」;
+   * ⌄ 的 `overflowMenu(count)` 帶數字,只經這裡(預設「頁籤選單(共 N 個)」)。
+   */
+  labels?: Partial<TabsListLabels>
 }
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
->(({ className, size = 'sm', overflow = 'none', children, ...props }, ref) => {
+>(({ className, size = 'sm', overflow = 'none', endContent, renderOverflowMenu, labels: labelsProp, children, ...props }, ref) => {
   const tabsSizeContext = React.useMemo(() => ({ size }), [size])
   // Overlay 層(決策1):per-tab inlineAction 由 TabsTrigger portal 到此,DOM-在 tablist 外,
   // 以量測座標定位在對應 tab 之上。pointer-events-none(action span 自帶 auto);z 疊在 tab 之上。
   const [overlayEl, setOverlayEl] = React.useState<HTMLDivElement | null>(null)
+  const labels = useHorizontalOverflowLabels('tabs', TABS_LIST_DEFAULT_LABELS, labelsProp)
+  // 尾端插槽的外框形狀看「有沒有傳 endContent」,不看它這一次回傳什麼:放不下時產品收起「+」,
+  // 捲動容器不能因此重掛(捲動位置、量測都會重來)
+  const hasEnd = endContent !== undefined
 
   let listNode: React.ReactNode
   if (overflow === 'scroll') {
     listNode = (
-      <ScrollTabsList ref={ref} className={className} {...props}>
+      <ScrollTabsList ref={ref} className={className} endContent={endContent} hasEnd={hasEnd} labels={labels} {...props}>
         {children}
       </ScrollTabsList>
     )
   } else if (overflow === 'menu') {
     listNode = (
-      <MenuTabsList ref={ref} className={className} {...props}>
+      <MenuTabsList
+        ref={ref}
+        className={className}
+        endContent={endContent}
+        hasEnd={hasEnd}
+        renderOverflowMenu={renderOverflowMenu}
+        labels={labels}
+        {...props}
+      >
         {children}
       </MenuTabsList>
+    )
+  } else if (hasEnd) {
+    listNode = (
+      <NoneTabsListWithEnd ref={ref} className={className} endContent={endContent} {...props}>
+        {children}
+      </NoneTabsListWithEnd>
     )
   } else {
     // none（預設）
@@ -293,6 +360,7 @@ const TabsList = React.forwardRef<
       <TabsPrimitive.List
         ref={ref}
         data-slot="tabs-list"
+        {...TABS_INSET_ATTR}
         className={cn(TABS_LIST_BASE, 'w-full', className)}
         {...props}
       >
@@ -337,10 +405,18 @@ TabsList.displayName = 'TabsList'
 //   - Trackpad: 兩指橫向滑動
 //   - 滑鼠滾輪: 點 arrow buttons (Shift+wheel 太隱晦)
 
+/** scroll / menu / none+尾端插槽 三種列共用:尾端插槽與讀屏名稱(TabsList 已解析好) */
+interface TabsListModeProps extends React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> {
+  endContent?: TabsListEndContent
+  /** 有傳 endContent(看 prop 有沒有給,不看這一次畫不畫;見 TabsList 註解) */
+  hasEnd?: boolean
+  labels?: TabsListLabels
+}
+
 const ScrollTabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, children, ...props }, ref) => {
+  TabsListModeProps
+>(({ className, children, endContent, hasEnd = false, labels = TABS_LIST_DEFAULT_LABELS, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   // 捲動容器兩側各外推一個焦點框的位置(TABS_SCROLLER_FOCUS_ROOM_CLASS)→ 預留寬加同一個數字,箭頭與淡出落在原本的位置
@@ -352,7 +428,7 @@ const ScrollTabsList = React.forwardRef<
     reserveArrowWidth: ARROW_BUTTON_WIDTH + TABS_FOCUS_ROOM_PX,
   })
 
-  return (
+  const scrollArea = (
     // 2026-05-19 fix(scroll-overflow underline clip + y auto-promote):
     //   outer 撤 `border-b` → 「和選中底線疊合」的那 1px 列交給 `TabsList`(TABS_LIST_BASE 的 border-b)
     //   把 trigger `after:bottom-[-1px]` 2px underline 的下半部 1px 收進 list border-box,
@@ -363,9 +439,10 @@ const ScrollTabsList = React.forwardRef<
     // 2026-11-17 灰線本身改由 outer 的 TabsOverflowBaseline 畫(遮罩外,右箭頭底下也連著);TabsList border 只留透明的 1px 列。
     //   原本灰線就是 TabsList border,在帶 mask 的捲動容器裡,右側 箭頭 32 + 淡出 16px 連線一起淡掉(箭頭底下沒有線)。
     //   同步 horizontal-overflow.spec.md「典型 scroll / menu 模式組裝」與 tabs.spec.md「TabsList 容器寬度」。
-    <div className="relative">
-      {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)與箭頭蓋在它上面,選中底線不被灰線蓋 */}
-      <TabsOverflowBaseline />
+    // 2026-11-29 有尾端插槽時:捲動區(含兩側箭頭)跟著內容寬、放不下才縮(flex 0 1 auto),插槽緊接在它後面;沒有時撐滿(flex-1)。
+    //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
+    //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。
+    <div className={cn('relative min-w-0', hasEnd ? 'flex-[0_1_auto]' : 'flex-1')}>
       <div
         ref={scrollRef}
         className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
@@ -381,15 +458,50 @@ const ScrollTabsList = React.forwardRef<
         </TabsPrimitive.List>
       </div>
       {!atStart && canScroll && (
-        <OverflowScrollArrow direction="left" onClick={() => scrollByPage('left')} />
+        <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
       {!atEnd && canScroll && (
-        <OverflowScrollArrow direction="right" onClick={() => scrollByPage('right')} />
+        <OverflowScrollArrow direction="right" aria-label={labels.scrollRight} onClick={() => scrollByPage('right')} />
       )}
+    </div>
+  )
+  return (
+    <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
+      {/* 排在捲動區前面 = 先畫;捲動容器(mask 自成疊放層)與箭頭蓋在它上面,選中底線不被灰線蓋 */}
+      <TabsOverflowBaseline />
+      {scrollArea}
+      {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} />}
     </div>
   )
 })
 ScrollTabsList.displayName = 'ScrollTabsList'
+
+// ── none 模式 + 尾端插槽(2026-11-29)──
+// none 模式本來的 TabsList 撐滿(w-full)、灰線是它自己的 border;有尾端插槽時 TabsList 改成跟著內容寬,插槽才能緊接最後一個分頁 ——
+// 灰線改由外面這一列畫(同溢出模式的 TabsOverflowBaseline),TabsList 的 border 只留透明的 1px 列給選中底線疊合,延伸到插槽底下、右端達邊緣。
+// 不處理溢出(none 的定義),放不下就照樣超出;overflowing 量這一列有沒有超出(useRowOverflowing)。
+const NoneTabsListWithEnd = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.List>,
+  TabsListModeProps
+>(({ className, children, endContent, ...props }, ref) => {
+  const [rowEl, setRowEl] = React.useState<HTMLDivElement | null>(null)
+  const overflowing = useRowOverflowing(rowEl)
+  return (
+    <div ref={setRowEl} {...TABS_INSET_ATTR} className="relative flex items-stretch">
+      <TabsOverflowBaseline />
+      <TabsPrimitive.List
+        ref={ref}
+        data-slot="tabs-list"
+        className={cn(TABS_LIST_BASE, 'border-transparent', className)}
+        {...props}
+      >
+        {children}
+      </TabsPrimitive.List>
+      <TabsEndSlot endContent={endContent} overflowing={overflowing} />
+    </div>
+  )
+})
+NoneTabsListWithEnd.displayName = 'NoneTabsListWithEnd'
 
 // ── Menu mode ──
 // Show-all navigator pattern (Chrome tab dropdown / VS Code editor tabs / Discord channel jumper):
@@ -407,8 +519,8 @@ ScrollTabsList.displayName = 'ScrollTabsList'
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const MenuTabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, children, ...props }, ref) => {
+  TabsListModeProps & { renderOverflowMenu?: (props: TabsOverflowMenuRenderProps) => React.ReactNode }
+>(({ className, children, endContent, hasEnd = false, labels = TABS_LIST_DEFAULT_LABELS, renderOverflowMenu, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const { onValueChange, value: activeValue } = React.useContext(TabsValueContext)
   // 不用 useOverflowIndices:menu 永遠顯示全部,不需要動態 overflow 計算。
@@ -420,6 +532,7 @@ const MenuTabsList = React.forwardRef<
     () => flattenTabTriggers(children),
     [children]
   )
+  const menuItems = React.useMemo(() => toTabsOverflowMenuItems(items), [items])
 
   // Menu 模式沒有 arrows,但仍套 fade mask 軟化內容硬邊;預留寬 = 外推的焦點框位置(外推那一條透明,淡出從原本的邊開始)
   const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: TABS_FOCUS_ROOM_PX })
@@ -432,12 +545,14 @@ const MenuTabsList = React.forwardRef<
     //   原本是 TabsList border(在帶 mask 的捲動容器裡,右端 16px 跟著淡掉)+ ⌄ 容器自帶 border-b 兩段接起來,
     //   淡出那段斷一格。⌄ 容器不再畫線,改 pb-px 讓出最底那 1px 列(同 TabsList 的透明 border 列)——
     //   ⌄ 照舊在「扣掉線那一列」的高度裡置中,與分頁文字同一條中線(拿掉後不補,⌄ 會往下偏 0.5px)。
-    <div className="relative flex items-stretch">
+    // 2026-11-29 這一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在捲動區與 ⌄ 外面,⌄ 右緣離頁首邊一份 loose、捲動區停在內容邊。
+    <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
       {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)蓋在它上面,選中底線不被灰線蓋 */}
       <TabsOverflowBaseline />
+      {/* 有尾端插槽時捲動區跟著內容寬、放不下才縮(flex 0 1 auto),插槽才緊接最後一個分頁;沒有時照舊撐滿(flex-1) */}
       <div
         ref={scrollRef}
-        className={cn('flex-1 min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
+        className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
         style={{ maskImage, WebkitMaskImage: maskImage }}
       >
         <TabsPrimitive.List
@@ -449,39 +564,18 @@ const MenuTabsList = React.forwardRef<
           {children}
         </TabsPrimitive.List>
       </div>
+      {/* 兩顆同時出現時 [尾端插槽][⌄](user 2026-11-29「按照規則擺在下拉箭頭左側」);外框同一個常數 = 同幾何 */}
+      {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} />}
       {canScroll && (
-        <div className="flex-shrink-0 pl-[var(--layout-space-loose)] pb-px flex items-center">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <OverflowMenuTriggerButton
-                aria-label={`頁籤選單(共 ${items.length} 個)`}
-              />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {items.map((trigger) => {
-                const triggerProps = trigger.props as {
-                  value?: string
-                  children?: React.ReactNode
-                  disabled?: boolean
-                }
-                const triggerValue = triggerProps.value
-                if (typeof triggerValue !== 'string') return null
-                // 單選 active 用 DropdownMenuItem 的 selected prop
-                //  → 對應 bg-neutral-selected 持續選中背景, 跟 SelectMenu 單選完全
-                //  同一套 canonical 視覺, 全 DS 一致。不可用 className 發明樣式。
-                return (
-                  <DropdownMenuItem
-                    key={triggerValue}
-                    disabled={triggerProps.disabled}
-                    selected={activeValue === triggerValue}
-                    onSelect={() => onValueChange?.(triggerValue)}
-                  >
-                    {triggerProps.children}
-                  </DropdownMenuItem>
-                )
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <div className={TABS_TRAILING_CONTROL_CLASS}>
+          {/* 預設清單(DropdownMenu + selected)或產品的面板(renderOverflowMenu → Popover),見 tabs-trailing.tsx */}
+          <TabsOverflowMenu
+            items={menuItems}
+            value={activeValue ?? ''}
+            onValueChange={onValueChange}
+            label={labels.overflowMenu(items.length)}
+            renderOverflowMenu={renderOverflowMenu}
+          />
         </div>
       )}
     </div>
@@ -676,7 +770,11 @@ const TabsTrigger = React.forwardRef<
       {hasSuffix && (
         <span className="inline-flex items-center gap-1">
           {badge}
-          {EndIcon && <EndIcon size={iconSize} aria-hidden />}
+          {/* endIcon 有兩種(tabs.spec.md「單個 Trigger 內部」):下拉箭頭照 Button 縮成 10 / lg 12、線粗同主圖示(button.spec.md「下拉箭頭的尺寸」,BL-043);
+              Pin / Star 這類狀態徽記是內容圖示,維持主圖示尺寸【AI 推導:決定只講下拉箭頭】 */}
+          {EndIcon && (TABS_DISCLOSURE_ARROWS.has(EndIcon)
+            ? <EndIcon size={DISCLOSURE_INDICATOR_SIZE[size as 'sm' | 'md' | 'lg']} strokeWidth={DISCLOSURE_INDICATOR_STROKE_PX[size as 'sm' | 'md' | 'lg']} absoluteStrokeWidth aria-hidden />
+            : <EndIcon size={iconSize} aria-hidden />)}
         </span>
       )}
     </TabsPrimitive.Trigger>
@@ -758,4 +856,13 @@ export const tabsMeta = {
 } as const
 
 export { Tabs, TabsList, TabsTrigger, TabsContent, tabsTriggerVariants }
-export type { TabsSize, TabsListProps, TabsTriggerProps }
+// 尾端插槽 / ⌄ 面板 / 讀屏名稱的型別宣告在 tabs-trailing.tsx(@internal 模組,子路徑 index 不轉它),由這裡轉出口
+export type {
+  TabsSize,
+  TabsListProps,
+  TabsTriggerProps,
+  TabsListEndContentState,
+  TabsListLabels,
+  TabsOverflowMenuItem,
+  TabsOverflowMenuRenderProps,
+}

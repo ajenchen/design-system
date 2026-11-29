@@ -1,0 +1,81 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// 小型可排序清單的拖曳接線:感測器 + 每一列的把手(2026-11-29,0.1.0-beta.154)
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// **管哪一種清單**:面板裡一條直的、用 `@dnd-kit/sortable` 的 `useSortable` + `closestCenter` 排序的短清單 ——
+// DataTable 的欄位顯示面板(data-table-column-visibility-panel.tsx `VisibilityRow`)、排序面板(data-table-sort-manager.tsx
+// `SortRow`),以及產品自己的同類清單(Tabs 展示「專案檢視分頁」⌄ 面板裡的檢視清單)。不管 DataTable 的列 / 欄拖曳與 TreeView ——
+// 那些走 `useDraggable` + `useDroppable`,落點語意各自不同(`ds-canonical/references/drag-canonical.md`「現行能力矩陣」)。
+//
+// **為什麼收成一份**:兩個表格面板的感測器(指標移動 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳 + 鍵盤)與每一列的把手接線
+// (useSortable → 位移 / 過渡 / 來源半透 → 把手灑 activator 屬性與 listeners)逐字相同;Tabs 範例要同一種清單時會變成第三份
+// —— 依 drag-canonical.md invariant 7「同一能力跨元件必進 SSOT」收在這裡,三處同一份。
+//
+// **不在這裡**(呼叫端照舊自己接,三處各有語意):`DndContext` / `SortableContext` 本身、`onDragEnd` 的搬移與守衛(鎖定欄、
+// 完整順序)、播報與 `Esc` 層(`./drag-announcements.ts` `useDragAccessibility`,靜態閘 `scripts/drag-announcement-invariant.mjs`
+// 認得的是呼叫端直接呼叫它)、把手長什麼樣(一律 `ItemInlineActionButton` + `GripVertical`,尺寸跟所在的列)。
+//
+// 用法:
+// ```tsx
+// const sensors = useSortableListSensors()
+// const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '欄位' })
+// <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={…} accessibility={drag.accessibility}>
+//   {drag.liveRegion}
+//   <SortableContext items={ids} strategy={verticalListSortingStrategy}>{rows}</SortableContext>
+// </DndContext>
+//
+// function Row({ id }) {
+//   const item = useSortableListItem(id)
+//   return (
+//     <div ref={item.setNodeRef} style={item.style}>
+//       <ItemInlineActionButton icon={GripVertical} aria-label="拖曳重排" {...item.handleProps} />
+//     </div>
+//   )
+// }
+// ```
+
+import type * as React from 'react'
+import { KeyboardSensor, PointerSensor, useSensor, useSensors, type SensorDescriptor, type SensorOptions } from '@dnd-kit/core'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { DRAG_ACTIVATION_DISTANCE_PX, dragSourceStyle, forwardDragActivatorAttributes } from '@/design-system/lib/drag-visual'
+
+/**
+ * 小型可排序清單的感測器:指標移動 `DRAG_ACTIVATION_DISTANCE_PX`(8px)才算開始拖曳(只是點一下不會變成拖曳 ——
+ * 2026-09-07 C4:沒設時零位移就啟動,點一下核取方塊卻收到兩則播報)+ 鍵盤(空白鍵提起、方向鍵移、空白鍵放下、`Esc` 取消)。
+ */
+export function useSortableListSensors(): SensorDescriptor<SensorOptions>[] {
+  return useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
+    useSensor(KeyboardSensor),
+  )
+}
+
+/**
+ * `useSortableListItem` 回傳:列的節點、列的樣式、把手要灑的屬性。
+ * 型別名照 DS 既有 hook 回傳型別 `Use<Hook>Result`(`UseScrollEdgesResult` / `UseOverflowIndicesResult`,hooks/use-overflow-items.ts);
+ * 命名三重 test 見 drag-canonical.md「小型可排序清單的命名」。
+ */
+export interface UseSortableListItemResult {
+  /** 掛在整列上(被搬動的是整列) */
+  setNodeRef: (element: HTMLElement | null) => void
+  /** 整列的位移 / 過渡 + 拖曳中的來源半透(`dragSourceStyle`,讀 `--opacity-disabled`) */
+  style: React.CSSProperties
+  /**
+   * 灑在把手上(dnd-kit 的 activator 屬性 + 指標 / 鍵盤 listeners)。activator 屬性先過 `forwardDragActivatorAttributes`:
+   * 拿掉 dnd-kit 拖曳中無條件加的 `aria-pressed`(會把把手畫成切換鈕的按下狀態),保留 role / tabIndex / 讀屏說明的接線。
+   */
+  handleProps: Record<string, unknown>
+}
+
+/**
+ * 可排序清單的一列。`disabled` = 這一列不能拖(例:鎖定欄;它仍佔位、別列可以排到它前後,由呼叫端的 `onDragEnd` 守衛決定)。
+ */
+export function useSortableListItem(id: string, options: { disabled?: boolean } = {}): UseSortableListItemResult {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: options.disabled })
+  return {
+    setNodeRef,
+    style: { transform: CSS.Transform.toString(transform), transition, ...dragSourceStyle(isDragging) },
+    handleProps: { ...forwardDragActivatorAttributes(attributes), ...listeners },
+  }
+}

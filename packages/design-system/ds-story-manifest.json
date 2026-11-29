@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-28T04:13:14.927Z"
+    "generatedAt": "2026-11-29T09:06:47.784Z"
   },
   "components": {
     "accordion": {
@@ -141,7 +141,11 @@
           "design-system-components-appshell-展示--full-page-no-access",
           "design-system-components-appshell-展示--four-regions",
           "design-system-components-appshell-展示--agent-overlay",
-          "design-system-components-appshell-展示--menu-overlay"
+          "design-system-components-appshell-展示--menu-overlay",
+          "design-system-components-appshell-展示--coexisting-dialog",
+          "design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
+          "design-system-components-appshell-展示--coexisting-dialog-open",
+          "design-system-components-appshell-展示--coexisting-dialog-open-overlay"
         ],
         "設計規格": [
           "design-system-components-appshell-設計規格--overview",
@@ -156,7 +160,10 @@
           "design-system-components-appshell-設計原則--layout-mode-rule"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-appshell-展示--coexisting-dialog-open",
+        "design-system-components-appshell-展示--coexisting-dialog-open-overlay"
+      ],
       "exception": null
     },
     "aspectratio": {
@@ -324,6 +331,9 @@
       "tiers": {
         "展示": [
           "design-system-components-calendar-展示--team-calendar",
+          "design-system-components-calendar-展示--team-week-view",
+          "design-system-components-calendar-展示--team-day-view",
+          "design-system-components-calendar-展示--team-agenda-view",
           "design-system-components-calendar-展示--shared-view-only-events",
           "design-system-components-calendar-展示--product-own-detail",
           "design-system-components-calendar-展示--launch-week",
@@ -334,6 +344,8 @@
           "design-system-components-calendar-展示--loading-while-switching-month",
           "design-system-components-calendar-展示--narrow-window",
           "design-system-components-calendar-展示--fill-main-area-borderless",
+          "design-system-components-calendar-展示--create-from-page-header",
+          "design-system-components-calendar-展示--tasks-and-meetings-mixed-detail",
           "design-system-components-calendar-展示--read-only-dates-custom-tile-keyboard",
           "design-system-components-calendar-展示--event-click-anchor",
           "design-system-components-calendar-展示--detail-view-only",
@@ -355,7 +367,7 @@
         "設計原則": [
           "design-system-components-calendar-設計原則--usage-guidance",
           "design-system-components-calendar-設計原則--color-semantic",
-          "design-system-components-calendar-設計原則--month-view-only-rule",
+          "design-system-components-calendar-設計原則--view-switch-rule",
           "design-system-components-calendar-設計原則--detail-reading-first-rule",
           "design-system-components-calendar-設計原則--detail-beside-list-rule",
           "design-system-components-calendar-設計原則--full-edit-in-dialog-rule",
@@ -594,6 +606,7 @@
           "design-system-components-datatable-展示--column-reorder",
           "design-system-components-datatable-展示--row-auto-height-inline-edit",
           "design-system-components-datatable-展示--row-auto-height-modes",
+          "design-system-components-datatable-展示--row-auto-height-custom-cells",
           "design-system-components-datatable-展示--row-auto-height",
           "design-system-components-datatable-展示--empty-state",
           "design-system-components-datatable-展示--container-height",
@@ -627,7 +640,8 @@
           "design-system-components-datatable-展示--roadmap-all-in-one",
           "design-system-components-datatable-展示--roadmap-perf-budget",
           "design-system-components-datatable-展示--with-pagination",
-          "design-system-components-datatable-展示--header-actions-fixture"
+          "design-system-components-datatable-展示--header-actions-fixture",
+          "design-system-components-datatable-展示--first-line-matrix"
         ],
         "設計規格": [
           "design-system-components-datatable-設計規格--overview",
@@ -693,6 +707,7 @@
           "design-system-components-datepicker-展示--show-time-popover-open",
           "design-system-components-datepicker-展示--need-confirm-date-only-open",
           "design-system-components-datepicker-展示--disabled-dates",
+          "design-system-components-datepicker-展示--now-unavailable",
           "design-system-components-datepicker-展示--show-time-range-popover-open",
           "design-system-components-datepicker-展示--range-preview-extend",
           "design-system-components-datepicker-展示--range-preview-shrink",
@@ -952,6 +967,8 @@
           "design-system-components-fileupload-展示--resume-upload",
           "design-system-components-fileupload-展示--bulk-image-upload",
           "design-system-components-fileupload-展示--with-file-list",
+          "design-system-components-fileupload-展示--open-from-page-and-file-actions",
+          "design-system-components-fileupload-展示--open-and-file-actions-contract",
           "design-system-components-fileupload-展示--file-list-remove-focus-contract",
           "design-system-components-fileupload-展示--file-list-keyboard-contract",
           "design-system-components-fileupload-展示--remove-hover-state",
@@ -974,7 +991,10 @@
           "design-system-components-fileupload-設計原則--error-feedback-rule"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-fileupload-展示--open-from-page-and-file-actions",
+        "design-system-components-fileupload-展示--open-and-file-actions-contract"
+      ],
       "exception": null
     },
     "fileviewer": {
@@ -1312,7 +1332,6 @@
         "設計規格": [
           "design-system-components-popover-設計規格--overview",
           "design-system-components-popover-設計規格--inspector",
-          "design-system-components-popover-設計規格--placement-matrix",
           "design-system-components-popover-設計規格--color-matrix",
           "design-system-components-popover-設計規格--size-matrix",
           "design-system-components-popover-設計規格--state-behavior",
@@ -1753,7 +1772,12 @@
           "design-system-components-tabs-展示--with-suffix",
           "design-system-components-tabs-展示--overflow-scroll",
           "design-system-components-tabs-展示--overflow-menu",
-          "design-system-components-tabs-展示--state-contract"
+          "design-system-components-tabs-展示--state-contract",
+          "design-system-components-tabs-展示--project-views",
+          "design-system-components-tabs-展示--project-views-single",
+          "design-system-components-tabs-展示--project-views-overflow",
+          "design-system-components-tabs-展示--project-views-panel-open",
+          "design-system-components-tabs-展示--trailing-slot-geometry"
         ],
         "設計規格": [
           "design-system-components-tabs-設計規格--overview",
@@ -1771,7 +1795,9 @@
           "design-system-components-tabs-設計原則--trigger-slots"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-tabs-展示--project-views-panel-open"
+      ],
       "exception": null
     },
     "tag": {
@@ -1937,5 +1963,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1088
+  "totalStories": 1106
 }

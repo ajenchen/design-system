@@ -432,6 +432,45 @@ export interface DatePickerProps
    * 後端給一份不可選日期清單時,在這支函式裡查那份清單(date-picker.spec.md「不可選日期」)。不傳 = 每天都可選。
    */
   disabledDate?: (date: Date) => boolean
+  /**
+   * 面板上的字(Partial 傳入、與 DS 預設合併;寫法同 Calendar / Pagination 的 `labels`):面板的讀屏名稱 `panelLabel` / `rangePanelLabel`,
+   * 與日期時間面板的「此刻」在今天不可選時停用,滑過 / 聚焦顯示的原因 `nowDisabledReason`(date-picker.spec.md「不可選日期」)。
+   */
+  labels?: Partial<DatePickerLabels>
+}
+
+/** DatePicker 面板上的字(全部可覆寫)。 */
+export interface DatePickerLabels {
+  /** 單日面板(彈出的 dialog)的讀屏名稱。預設「日期選擇」(與 0.1.0-beta.153 寫死的字相同) */
+  panelLabel: string
+  /** DatePicker.Range 面板的讀屏名稱。預設「日期區間選擇」(與 0.1.0-beta.153 寫死的字相同) */
+  rangePanelLabel: string
+  /** 「此刻」停用時的原因(今天被 `disabledDate` 排除)。預設「今天不可選」【AI 推導,隨 0.1.0-beta.154 審核圖給 user 看】 */
+  nowDisabledReason: string
+}
+
+// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 換字
+const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
+  panelLabel: '日期選擇',
+  rangePanelLabel: '日期區間選擇',
+  nowDisabledReason: '今天不可選',
+}
+
+/**
+ * 面板底的「此刻」(單日與 Range 共用一顆):今天被 `disabledDate` 排除時停用,Tooltip 說明原因(date-picker.spec.md「不可選日期」;BL-027)。
+ * 停用走 Button `aria-disabled`(不是原生 disabled):保留指標事件與 Tab 停靠,Tooltip 才出得來;不接 onClick = 按了不做事
+ * (tooltip.spec.md「觸發點是停用的控件」)。
+ */
+function DatePickerNowButton({ todayUnavailable, reason, onNow }: { todayUnavailable: boolean; reason: string; onNow: () => void }) {
+  if (!todayUnavailable) return <Button variant="tertiary" size="sm" onClick={onNow} className="mr-auto">此刻</Button>
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="tertiary" size="sm" aria-disabled="true" className="mr-auto">此刻</Button>
+      </TooltipTrigger>
+      <TooltipContent>{reason}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 // Trigger uses `<div role="combobox" tabIndex={...}>` instead of `<button>` —
@@ -467,6 +506,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       onOpenChange,
       typeable = false,
       disabledDate,
+      labels: labelsOverride,
       id: idProp,
       name,
       onBlur: onBlurProp,
@@ -674,6 +714,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       const now = showTime ? nowIsoDateTime() : dateToIso(new Date())
       commitDraft(now)
     }
+    // 「此刻」:今天不可選(disabledDate)時停用(日期時間面板 = user 2026-11-28 定案,BL-027;不帶時間的需確認面板是同一顆鈕、同一個停用規則
+    // —— tooltip.spec.md「觸發點是停用的控件」,修前會把不可選的今天寫進值)
+    const todayUnavailable = Boolean(disabledDate?.(new Date()))
+    const labels: DatePickerLabels = { ...DEFAULT_DATE_PICKER_LABELS, ...labelsOverride }
 
     return (
       <Popover open={open} onOpenChange={setOpen}>
@@ -840,7 +884,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           {...fieldFocus.popup}
           className="w-auto p-0"
           align="start"
-          aria-label="日期選擇" // i18n-allow: DS default dialog label
+          aria-label={labels.panelLabel}
           // 可打字時觸發點(外層 div)不可聚焦,Radix 關閉時還給它 = 什麼都沒還 → 鍵盤開日曆(焦點進日曆)再按 Esc 收起,焦點掉到 body
           //(2026-10-01 實測;Range 同型早已自接,見下方 RangeDatePicker)。改還給輸入框 —— 全 DS 一支 lib/overlay-focus-return.ts:
           // 鍵盤收起 / 在日曆裡挑日期 → 回輸入框(指標挑的不畫鍵盤框);點外面收起不搶;焦點已被別處接走不搶。不可打字時觸發欄位本身可聚焦,照 Radix 原樣
@@ -908,7 +952,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               // date-only `needConfirm` 時 onSelect 只寫 draft 且不關 popover,footer「確定」是唯一
               // commit 路徑,原 gate 漏渲 footer = draft 永遠無法 commit 的死路。
               <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
-                <Button variant="tertiary" size="sm" onClick={handleNow} className="mr-auto">此刻</Button>
+                <DatePickerNowButton todayUnavailable={todayUnavailable} reason={labels.nowDisabledReason} onNow={handleNow} />
                 {needConfirm ? (
                   <Button variant="primary" size="sm" onClick={handleConfirm} disabled={!draft}>確定</Button>
                 ) : (
@@ -1019,6 +1063,8 @@ export interface DatePickerRangeProps
   /** 不可選的日期(同單日 DatePicker 的 `disabledDate`,2026-11-26 C33):起訖兩端都不能落在回 `true` 的那天;
    *  與「順序不合」(選結束日時早於開始日)任一成立就不可選。 */
   disabledDate?: (date: Date) => boolean
+  /** 面板上的字(同單日 DatePicker 的 `labels`;Range 用到面板讀屏名稱 `rangePanelLabel` 與「此刻」停用時的原因 `nowDisabledReason`)。 */
+  labels?: Partial<DatePickerLabels>
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -1047,6 +1093,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       weekStartsOn,
       formatRange = false,
       disabledDate,
+      labels: labelsOverride,
       id: idProp,
       'aria-describedby': ariaDescribedByProp,
       'aria-errormessage': ariaErrorMessageProp,
@@ -1071,6 +1118,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     const resolvedPlaceholder: [string, string] = placeholder ?? (
       showTime ? ['Start date time', 'End date time'] : ['Start date', 'End date'] // i18n-allow: DS default; consumer override via placeholder prop
     )
+    // 面板上的字:同單日 DatePicker(面板讀屏名稱 rangePanelLabel、「此刻」停用原因 nowDisabledReason)
+    const labels: DatePickerLabels = { ...DEFAULT_DATE_PICKER_LABELS, ...labelsOverride }
     // showTime 面板的時間寫法:同單日 DatePicker(TIME-12H-PANEL(定)2026-11-26;與欄位裡的字同一份判斷)
     const timePanelFormat = React.useMemo(
       () => resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter),
@@ -1441,7 +1490,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
         <PopoverContent
           className="w-auto p-0"
           align="start"
-          aria-label="日期區間選擇" // i18n-allow: DS default dialog label
+          aria-label={labels.rangePanelLabel}
           // 2026-07-05 D4 focus 回復(機制詳 startBtnRef 上方註解):Esc / 確定 / 選完自動關 → 回焦 active 端 button
           // (Anchor-only 時 Radix 內建的 triggerRef.focus() 恆 null no-op)— 對齊 Ant RangePicker 關閉後焦點回 active 端輸入格;
           // 點外面收起不搶。還法全 DS 一支(lib/overlay-focus-return.ts:沒有觸發點 + 非 modal;2026-09-30 前這裡自己記 hasInteractedOutside)
@@ -1579,7 +1628,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             // date-only Range needConfirm:左 此刻(mr-auto)+ 右 確定。
             <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
               {!showTime && (
-                <Button variant="tertiary" size="sm" onClick={handleNow} className="mr-auto">此刻</Button>
+                // 今天不可選時停用,同單日那一顆(同一個停用規則;修前會把不可選的今天寫進作用端)
+                <DatePickerNowButton todayUnavailable={Boolean(disabledDate?.(new Date()))} reason={labels.nowDisabledReason} onNow={handleNow} />
               )}
               {needConfirm ? (
                 <Button

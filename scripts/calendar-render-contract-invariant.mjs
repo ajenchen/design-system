@@ -11,11 +11,17 @@
  *           被呼叫兩次,第一段 isStart 真、isEnd 假、isSegmentRepeat 假,第二段 isStart 假、isEnd 真、isSegmentRepeat 真,兩段都沒有 continuesBefore / After;
  *           外層是元件自己的(role="button"、data-calendar-tile、data-calendar-covers 列出這一段涵蓋的日子)。
  *         R 可點的月曆裡單筆唯讀(CalendarEvent.readOnly):那一筆的外層沒有 role、沒有 data-calendar-tile;同一個月曆其他筆照樣是按鈕。
- *   紅: 任一則 story 有 `[Calendar]` 警告(指名 story 與那一句)、T / R 任一條不符 → exit 1。
+ *         H「新事件」二擇一(2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」「新事件」那條【維持 U1】):同一個月曆給 onCreateEvent →
+ *           工具列有「新事件」;明示 hideCreate → 沒有(兩份都要渲染出「今天」鈕,證明量到的是工具列)。
+ *         I I18nProvider(2026-11-29,lib/i18n/README.md「Fallback chain」、calendar.spec.md「A11y 預設」字串可覆寫):包 `calendar.*` →
+ *           ‹ › 與導覽的讀屏名稱、「今天」、「新事件」、週數欄欄頭(labels 字串鍵)、檢視名(labels 字串鍵)全換;另傳 todayLabel / labels.weekNumberHeader →
+ *           參數勝過 provider、其他字照 provider;不包 → DS 預設中文(= 接上之前的字)。
+ *   紅: 任一則 story 有 `[Calendar]` 警告(指名 story 與那一句)、T / R / H / I 任一條不符 → exit 1。
  *   對照組(--selftest): 原始碼突變(esbuild 外掛在載入那一刻改字串,不碰 repo 檔),每一個都必須讓指定的那一格紅、其他照綠 ——
  *       (1) 團隊行事曆留一筆「含」的資料(單筆唯讀的公司假日 end 改回 start 同一天)→ D;
  *       (2) calendar.tsx 交給 renderEventTile 的 segment 寫死(不是版面那一段的旗標)→ T;
- *       (3) calendar.tsx 的唯讀判斷只看 readOnlyEvents(單筆 readOnly 沒接上)→ R。
+ *       (3) calendar.tsx 的唯讀判斷只看 readOnlyEvents(單筆 readOnly 沒接上)→ R;
+ *       (4) calendar.tsx 不看 hideCreate、「新事件」恆畫 → H;(5) calendar.tsx 不讀 I18nProvider(只有參數 → 預設)→ I。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): esbuild 打包失敗、取不到探針出口、任一則 story 渲染丟例外、三支範例檔 0 則可渲染、
  *       範例裡應該有的事件沒渲染出來(團隊行事曆的「Alex 休假」—— 證明量的是真的事件資料,不是空月曆)、對照組要改的片段找不到。
  *   綠: 全部成立 exit 0。純 Node,不需要 storybook 建置與瀏覽器;時區固定 Asia/Taipei(範例的日子是本地日期),重複跑結果相同。
@@ -44,6 +50,7 @@ import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import * as showcase from '@/design-system/components/Calendar/calendar.stories'
 import * as anatomy from '@/design-system/components/Calendar/calendar.anatomy.stories'
 import * as principles from '@/design-system/components/Calendar/calendar.principles.stories'
@@ -94,7 +101,21 @@ export function run() {
     ],
     onDateClick: noop, onEventClick: noop, onCreateEvent: noop,
   })))
-  return { stories, tile: { calls, markup: tile.value }, readonly: { markup: readonly.value } }
+  // H「新事件」二擇一(2026-11-29):同一個月曆,一份給 onCreateEvent、一份明示 hideCreate
+  const base = { defaultReferenceDate: JULY, today: JULY, locale: 'zh-TW', weekStartsOn: 0, events: [], onDateClick: noop, readOnlyEvents: true }
+  const createShown = capture(() => html(React.createElement(Calendar, { ...base, onCreateEvent: noop })))
+  const createHidden = capture(() => html(React.createElement(Calendar, { ...base, hideCreate: true })))
+  // I I18nProvider(2026-11-29):componentKey calendar 的字換上;參數勝過它;不包 = DS 預設
+  const I18N = { calendar: { previous: 'Previous month', next: 'Next month', navigation: 'Month navigation', today: 'Today', create: 'New event', weekNumberHeader: 'Wk', viewMonth: 'Month' } }
+  const i18nBase = { ...base, onCreateEvent: noop, showWeekNumbers: true, views: ['month', 'week'] }
+  const i18nCtx = capture(() => html(React.createElement(I18nProvider, { labels: I18N }, React.createElement(Calendar, i18nBase))))
+  const i18nProp = capture(() => html(React.createElement(I18nProvider, { labels: I18N }, React.createElement(Calendar, { ...i18nBase, todayLabel: 'Jump to today', labels: { weekNumberHeader: 'Week' } }))))
+  const i18nNone = capture(() => html(React.createElement(Calendar, i18nBase)))
+  return {
+    stories, tile: { calls, markup: tile.value }, readonly: { markup: readonly.value },
+    create: { shown: createShown.value, hidden: createHidden.value },
+    i18n: { ctx: i18nCtx.value, prop: i18nProp.value, none: i18nNone.value },
+  }
 }
 `
 
@@ -169,13 +190,31 @@ function judge(result) {
   const meeting = openTagOf(result.readonly?.markup ?? '', '2026-07-08')
   if (!holiday || /role=|data-calendar-tile/u.test(holiday)) R.push(`單筆唯讀的公司假日外層:${holiday ?? '找不到'}(應該沒有 role、沒有 data-calendar-tile)`)
   if (!meeting || !/role="button"/u.test(meeting) || !/data-calendar-tile=""/u.test(meeting)) R.push(`同一個月曆可點的週會外層:${meeting ?? '找不到'}(應該是按鈕、帶 data-calendar-tile)`)
-  return { cells: { D, T, R }, instrument }
+  // H:兩份都要有工具列(「今天」鈕在)才算量到;給 onCreateEvent 的那份有「新事件」、明示 hideCreate 的那份沒有
+  const H = []
+  const create = result.create ?? {}
+  for (const [k, m] of Object.entries({ shown: create.shown, hidden: create.hidden })) if (!m || !m.includes('>今天<')) instrument.push(`「新事件」${k} 那一份沒有渲染出工具列(找不到「今天」鈕)`)
+  if (!(create.shown ?? '').includes('>新事件<')) H.push('給了 onCreateEvent 的月曆工具列沒有「新事件」')
+  if ((create.hidden ?? '').includes('>新事件<')) H.push('明示 hideCreate 的月曆工具列仍畫了「新事件」(應不畫)')
+  // I:I18nProvider calendar.* 換上工具列五個字 + labels 的字串鍵(週數欄欄頭、檢視名);參數勝過 provider;不包 = 預設
+  const I = []
+  const i18n = result.i18n ?? {}
+  const has = (m, s) => (m ?? '').includes(s)
+  const ctxWant = ['aria-label="Previous month"', 'aria-label="Next month"', 'aria-label="Month navigation"', '>Today<', '>New event<', '>Wk<', '>Month<']
+  for (const s of ctxWant) if (!has(i18n.ctx, s)) I.push(`包了 I18nProvider:找不到 ${s}`)
+  if (!has(i18n.prop, '>Jump to today<') || has(i18n.prop, '>Today<')) I.push('參數 todayLabel 應勝過 I18nProvider calendar.today(該是 Jump to today)')
+  if (!has(i18n.prop, '>Week<') || has(i18n.prop, '>Wk<')) I.push('參數 labels.weekNumberHeader 應勝過 I18nProvider(該是 Week)')
+  if (!has(i18n.prop, '>New event<')) I.push('只換了 todayLabel 的那一份,其他字應照 I18nProvider(New event 不見了)')
+  for (const s of ['aria-label="上個月"', 'aria-label="下個月"', 'aria-label="行事曆月份導覽"', '>今天<', '>新事件<', '>週<', '>月<']) if (!has(i18n.none, s)) I.push(`不包 I18nProvider:找不到 DS 預設 ${s}`)
+  return { cells: { D, T, R, H, I }, instrument }
 }
 
 const CELL_TEXT = {
   D: '三層範例載入時沒有任何 [Calendar] 開發期警告(資料照「資料語意」:end 不含)',
   T: 'renderEventTile 的第二個參數 = 版面那一段的延續資訊(跨週兩段)、外層是元件的按鈕外層',
   R: '單筆唯讀在可點的月曆裡不是按鈕、不進格內導覽,其他筆照樣可點',
+  H: '「新事件」二擇一:給 onCreateEvent 有這顆鈕、明示 hideCreate 不畫(工具列其他照畫)',
+  I: 'I18nProvider calendar.* 換上工具列五個字與 labels 字串鍵;參數勝過它;不包 = DS 預設',
 }
 
 if (!SELFTEST) {
@@ -219,6 +258,18 @@ const MUTANTS = [
     // 2026-11-26 事件方塊改三擇一後 eventModeOf 換成兩行(唯讀那一支在第一行)
     mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, 'readOnlyEvents || event.readOnly\n      ? { readOnly: true }', 'readOnlyEvents\n      ? { readOnly: true }', '單筆唯讀') },
   },
+  {
+    name: 'calendar.tsx 不看 hideCreate、「新事件」恆畫(2026-11-29 前的形狀)',
+    file: 'calendar-render-contract-m4.mjs',
+    expect: 'H',
+    mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, '{!hideCreate && (', '{true && (', 'hideCreate') },
+  },
+  {
+    name: 'calendar.tsx 不讀 I18nProvider(2026-11-29 前的形狀:只有參數 → 預設)',
+    file: 'calendar-render-contract-m5.mjs',
+    expect: 'I',
+    mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, '  const { t } = useI18n()\n', "  const t: I18nHookResult['t'] = (_componentKey, _labelKey, fallback) => fallback\n", 'I18nProvider') },
+  },
 ]
 await bundle('calendar-render-contract.mjs')
 for (const m of MUTANTS) await bundle(m.file, m.mutations)
@@ -228,6 +279,8 @@ const loaded = [
   await import('./.gate-bundles/calendar-render-contract-m1.mjs'),
   await import('./.gate-bundles/calendar-render-contract-m2.mjs'),
   await import('./.gate-bundles/calendar-render-contract-m3.mjs'),
+  await import('./.gate-bundles/calendar-render-contract-m4.mjs'),
+  await import('./.gate-bundles/calendar-render-contract-m5.mjs'),
 ]
 if (loaded.length !== MUTANTS.length + 1) instrumentFail('對照組的打包數與突變數不符(新增突變要同時加一行字面 import)')
 const baseline = judge(loaded[0].run())

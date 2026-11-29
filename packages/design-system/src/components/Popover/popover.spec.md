@@ -134,7 +134,7 @@ Popover 可以在 body 放可選 item 列,**但必在 footer 有 CTA 按鈕(套�
 
 **body 是一份可選清單時,列走選單列**(`patterns/overlay-surface/overlay-surface.spec.md`「預設:浮層的 body 是一份可選清單 → 走選單列」):body 撤 chrome padding、`Command`(cmdk)包住提供鍵盤與 listbox 結構、item 自帶 `px-loose` 對齊 header 標題。**不要用 `CheckboxGroup` + 裸 `Checkbox` 自組** —— 那是表單欄位的組合方式,不是選項清單。典型情境:
 
-- **多選 filter panel**:勾選列 + 底部 `清除 / 套用`(canonical = `FilterPanel` story 的 `StatusFilterPanel`)
+- **多選 filter panel**:勾選列 + 底部 `清除 / 套用`(canonical = `FilterPanel` story;內容住 `../../stories-helpers/scene/status-filter-popover.tsx` `StatusFilterPopover`,範例要拿篩選浮層當示意時一律用這一份)
 - **Bulk edit**:選多個 options + 底部 `儲存變更`
 - **Custom toolbar 設定**:可選 toggle 列 + 底部 `套用偏好`
 
@@ -189,9 +189,9 @@ canonical 判斷:「使用者 click 單項是否立即改變系統狀態?」是 
 
 ## Inspector
 
-`Inspector` 提供互動 Controls 即時切換 PopoverContent 六個關鍵維度:`side` / `align`(12 種定位組合)、`sideOffset`(與 trigger 距離)、`width`(288 / 320 / 384 —— 2026-11-15 起是 PopoverContent 真的 `width` prop,之前是 story 自己的 className 字串)、`showHeader` / `showFooter`(chrome 結構開關)。內容區由 consumer 決定,Inspector 聚焦容器層級的可試玩 prop(對齊 `sheet.spec.md`「Inspector」canonical)。`PlacementMatrix` 另以靜態 12-cell side × align 矩陣一眼呈現所有定位組合;Header / Body / Footer padding 屬 `overlay-surface` SSOT,由 `ColorMatrix` 的 token 表 + 該 pattern spec 覆蓋。
+`Inspector` 提供互動 Controls 即時切換 PopoverContent 六個關鍵維度:`side` / `align`(12 種定位組合;撞到視窗邊自動翻到另一側)、`sideOffset`(與 trigger 距離)、`width`(288 / 320 / 384 —— 2026-11-15 起是 PopoverContent 真的 `width` prop,之前是 story 自己的 className 字串)、`showHeader` / `showFooter`(chrome 結構開關)。內容區由 consumer 決定,Inspector 聚焦容器層級的可試玩 prop(對齊 `sheet.spec.md`「Inspector」canonical);浮層內容 = 範例共用的「依狀態篩選」(`../../stories-helpers/scene/status-filter-popover.tsx`,展示 / 設計規格 / 設計原則同一份)。2026-11-29 前另有 `PlacementMatrix` 12 格 side × align 矩陣,12 個浮層全關著、點了才看得到,教的與 Inspector 相同,併入 Inspector;Header / Body / Footer padding 屬 `overlay-surface` SSOT,由 `ColorMatrix` 的 token 表 + 該 pattern spec 覆蓋。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + 元件特有 `PlacementMatrix`(12-cell side × align 矩陣) + `ColorMatrix` + `SizeMatrix` + `StateBehavior`(open / close / animation) + 元件特有 `EditableTitleHeader`(可編輯標題的標題列) + `Accessibility`;另有 test-only `EditableTitleHeaderProbe`(× 讀屏名稱與可編輯標題列幾何的量測,不進側欄與文件頁)。
+對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix`(寬度 `width` 對照表 + `sideOffset`) + `StateBehavior`(open / close / animation) + 元件特有 `EditableTitleHeader`(可編輯標題的標題列) + `Accessibility`;另有 test-only `EditableTitleHeaderProbe`(× 讀屏名稱與可編輯標題列幾何的量測,不進側欄與文件頁)。
 
 ---
 

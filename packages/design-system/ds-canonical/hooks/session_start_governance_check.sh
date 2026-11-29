@@ -22,7 +22,8 @@ set -uo pipefail
 #    9. provider 分支 > 1(本機、遠端各算)、本機 main 與 origin/main 分叉 → PRUNE_TRIGGERS
 #   10. sync-governance-counters 抓到寫死數字漂移 → PRUNE_TRIGGERS
 #   12. provider 檢視有 hook 群組沒有派工入口 → PRUNE_TRIGGERS
-#   11. 環境健檢(plugin 完整性 / node / peer CLI / consumer 安裝 / 長駐 bypass env)→ PRUNE_TRIGGERS
+#   11. 環境健檢(plugin 完整性 / node / peer CLI / consumer 安裝 / 長駐 bypass env / 雲端 session 的 Node 沒釘上)→ PRUNE_TRIGGERS;
+#       雲端 session 另有一個動作:把 scripts/.node-version 那版 Node 的 bin 前插進 session 環境檔(見 Check 11 (f))
 #   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:要 AI 在第一則
 #       回覆告訴 user 在自己終端機打的那一行;量不到(網路不通、逾時、origin 讀不到或沒有 main)→ FIRST_REPLY 印「量不到」,不當成已同步;
 #       沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
@@ -294,6 +295,22 @@ fi
 LINGERING_BYPASS=$(env 2>/dev/null | grep -E '^GOVERNANCE_BYPASS_[A-Z_]+=' | grep -vE '=0?$' | cut -d= -f1 | sort | paste -sd, -)
 if [ -n "${LINGERING_BYPASS:-}" ]; then
   ENV_SMOKE="${ENV_SMOKE}\n    - ⚠ bypass env 長駐,approval 閘失效中:${LINGERING_BYPASS}(bypass 應單次使用即 unset;跑 \`unset ${LINGERING_BYPASS%%,*}\` 或檢查 shell profile / 啟動環境是否誤 export)。"
+fi
+# (f) 雲端 session 的 Node 釘到 scripts/.node-version(2026-11-29,workspace 回報 0.1.0-beta.153:Claude Code 雲端映像的
+# session PATH 把預裝的 /opt/node22/bin 排在 /usr/local/bin 前面,cloud-setup.sh 的連結與 export 都到不了之後的指令)。
+# 官方做法:SessionStart hook 把 export 行附加進 provider 給的 session 環境檔,之後每個 Bash 指令先跑它
+# (code.claude.com/docs/en/hooks.md「Persist environment variables」)。provider 的原生變數由 registry 的 environmentMap
+# 對到 GOVERNANCE_CLOUD_SESSION / GOVERNANCE_SESSION_ENV_FILE(Claude:CLAUDE_CODE_REMOTE / CLAUDE_ENV_FILE)。
+# 版本、安裝位置、寫哪一行都只住受管的 scripts/cloud-setup.sh(--pin-session-path),本檔不另寫;它失敗(那版 Node 不在)
+# 時印的那一行放進這裡的 env-smoke —— Claude 看不到 exit 0 hook 的 stderr,runner 也不准成功的 hook 寫 stderr。不擋 session。
+# 唯讀重播不寫檔(同 memory sync)。經 runner 時 CLOUD_SETUP_NODE_ROOT 不在子環境白名單,一律用 cloud-setup.sh 的預設位置
+# (雲端 Setup script 本來就讀不到環境設定的變數)。
+if [ "${GOVERNANCE_CLOUD_SESSION:-}" = "true" ] && [ -n "${GOVERNANCE_SESSION_ENV_FILE:-}" ] && [ "${GOVERNANCE_READ_ONLY:-0}" != "1" ]; then
+  if [ ! -f scripts/cloud-setup.sh ]; then
+    ENV_SMOKE="${ENV_SMOKE}\n    - ⚠ 雲端 session 的 Node 沒釘上:scripts/cloud-setup.sh 不在,之後的指令用的是映像預裝的 Node。"
+  elif ! NODE_PIN_ERR=$("${BASH:-/bin/bash}" scripts/cloud-setup.sh --pin-session-path "$GOVERNANCE_SESSION_ENV_FILE" 2>&1 >/dev/null); then
+    ENV_SMOKE="${ENV_SMOKE}\n    - ⚠ 雲端 session 的 Node 沒釘上,之後的指令用的是映像預裝的 Node(跟 CI 不等價):$(printf '%s' "${NODE_PIN_ERR:-cloud-setup.sh --pin-session-path 失敗、沒有訊息}" | sed -n '1p' | cut -c1-300)"
+  fi
 fi
 if [ -n "$ENV_SMOKE" ]; then
   PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- 🩺 env-smoke(non-blocking,環境健檢):${ENV_SMOKE}"

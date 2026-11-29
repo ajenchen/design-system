@@ -141,7 +141,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
   - **Auto-render `<Checkbox>`**:`selectionMode="multiple"` 時 TreeItem 內建 render checkbox(reflect `selectedIds`),consumer **無需手動傳** `checkbox` prop
   - **Row 不套 `bg-neutral-selected`**(該 token 保留給 single mode 補無 checkbox 的視覺信號)
   - **Text 也不變 `text-foreground`**(已有 checkbox 強信號,text 變色會雙重 noise)→ 維持 `text-fg-secondary` muted
-  - 對齊 cite:`menu-item.tsx:202-203`(MenuItem selected → bg only)+ `select-menu.tsx` option render `checkbox={multiple}` / `selected={!multiple && …}`(SelectMenu multi → checkbox only)
+  - 對齊 cite:`menu-item.tsx:206-207`(MenuItem selected → bg only)+ `select-menu.tsx` option render `checkbox={multiple}` / `selected={!multiple && …}`(SelectMenu multi → checkbox only)
 - API:`selectionMode="multiple"` 自動 render checkbox;consumer 傳 `checkbox={<Checkbox/>}` 可 override(parent-child cascade 等 advanced 場景)
 - 多選互動:點擊逐項 toggle(`handleRowClick` → `select(id)`;**不支援** `Shift+Click` 範圍選取 / `Ctrl/Cmd+Click` 修飾鍵切換——`handleRowClick` 不讀 `shiftKey/metaKey/ctrlKey`)/ `aria-multiselectable="true"` 在 TreeView 上
 
@@ -252,7 +252,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 - 決定來源:列尾、只畫成功 / 失敗、沒做完不畫、圖示顏色沿用 FileItem、沒有自己頁面的大步驟收起畫彙總而展開不畫 —— user 2026-10-06 第 4 點「4. 照你建議，但我覺得下述非常奇怪：…」(「但」之後是對「有內容的大步驟」那一句的異議,由 10-07 第 2 點收斂成本段最後一句;原話全文見待辦總帳 T4);彙總 = user 2026-10-01 提的 AND(「我覺得收起來之後大步驟的狀態顯示是所有子步驟的and 運算結果就夠了吧？仔細研究世界級的設計，看到底要怎樣，確認我說是否正確」),再加上「還沒有結果」那一種(沒給的永遠不會被算成成功);有自己頁面的大步驟只畫自己、展開收起不變 —— user 2026-10-07「2. 我覺得是這樣…」(全文見上方「兩種大步驟」)。
 - **「底下」= 所有有自己頁面的子孫**(任意深;中間的沒有自己頁面的大步驟沒有結果,跳過它往下找)。
 - **圖示與顏色**:成功 `CircleCheck` + `text-success`、失敗 `XCircle` + `text-error`,與 FileItem 是同一份(`../FileItem/file-item-status.ts`,owner = FileItem);尺寸跟這一列的圖示一樣(sm / md 16、lg 20)。樹的步驟結果**不**沿用 Steps 的藍色完成點:用綠勾是 user 第 4 點「沿用 FileItem」的決定(待辦總帳 N72 ④)。
-- **位置**:列尾、常駐(不隨滑過隱藏;「顯示當前 state 不是 action」,見「Hover-only Inline Actions」狀態 toggle 那條),跟滑過才出現的按鈕**並排**(結果在主格最後、按鈕在動作格,間距 = 列的 `gap-2`)。步驟導覽樹每一列都保留這一格(寬 = 這一列的圖示尺寸,與行內按鈕同一個盒,`ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」),步驟從「還沒有結果」變成完成 / 失敗時,標題的截斷位置不跳(AI 推導)。
+- **位置**:列尾、常駐(不隨滑過隱藏;「顯示當前 state 不是 action」,見「Hover-only Inline Actions」狀態 toggle 那條),跟滑過才出現的按鈕**並排**(結果在主格最後、按鈕在動作格,間距 = 列的 `gap-2`)。列尾最左的那一格(有結果格時是結果格,沒有時是動作格)與標籤的最小距離 = 列的右內距 `--tree-view-px`(`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29)。步驟導覽樹每一列都保留這一格(寬 = 這一列的圖示尺寸,與行內按鈕同一個盒,`ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」),步驟從「還沒有結果」變成完成 / 失敗時,標題的截斷位置不跳(AI 推導)。
 - **停用的列**:圖示一律 `text-fg-disabled`(M24「disabled > 其他」),靠形狀(勾 / 叉)分辨。
 - **讀屏**:列名只有標題(`aria-labelledby`),結果掛在列的 `aria-describedby`:自己的結果念「已完成」/「錯誤」(與 Steps 同一份字:`../Steps/step-status-text.ts`,兩個元件 import 同一個常數);代顯念「全部已完成」/「其中有錯誤」(文案 AI 推導)。
 

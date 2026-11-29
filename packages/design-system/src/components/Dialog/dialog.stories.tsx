@@ -125,7 +125,7 @@ function MemberRow({ member, index }: { member: (typeof MEMBERS)[number]; index:
     // (item-anatomy.spec.md「選中 × 互動疊加」表;overlay-surface.spec.md「不適用」那條:成員名單這種展示列,走 Family 2 手組)
     <div
       role="listitem"
-      // @layout-space-magic-ok: 頭像 ↔ 姓名 12px = 大頭像列表的 prefix ↔ content(item-anatomy.spec.md:1010);列上下 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
+      // @layout-space-magic-ok: 頭像 ↔ 姓名 12px = 大頭像列表的 prefix ↔ content(item-anatomy.spec.md:1046);列上下 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
       className="flex items-center gap-3 py-2 px-[var(--layout-space-loose)]"
     >
       {/* 名片走全 DS 同一支建構器(buildPersonProfileCard,經 stories-helpers/scene/person-card.tsx):副標 = 列上的「職稱｜ID｜員工編號」,
@@ -293,7 +293,7 @@ export const WithForm = {
 }
 
 // 「長內容」的對話框。initiallyOpen 只給 test-only「長內容:開啟狀態」用(視覺基準 dialog-long-content 拍它);
-// 讀者看的「長內容」不傳 = 按了才開(D2 甲)。同一支元件兩處共用,寫法同 popover.stories.tsx 的 StatusFilterPanel。
+// 讀者看的「長內容」不傳 = 按了才開(D2 甲)。同一支元件兩處共用,寫法同 stories-helpers/scene/status-filter-popover.tsx 的 StatusFilterPopover。
 // 參數不叫 defaultOpen:dialog-coexistence-invariant 的靜態段會把 `defaultOpen={defaultOpen}` 右邊那個字讀成「預設開著」,
 // 誤判讀者版「長內容」(它不傳,是關著的);讀者版真的開著與否由同一支閘的瀏覽器段量 docs 頁 [role=dialog] 可見數
 function LongMemberListDialog({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
@@ -431,7 +431,7 @@ function TagPickerDialog() {
 // list wrapper 自帶 py-2、item 自帶 px-loose(可點的列另帶 hover 底色;成員列不可點,不帶)。三則對應三種清單密度(item-anatomy Family 2 / 選單列)。
 // (2026-10-28 前這段寫在 JSDoc,Autodocs 會把它當說明顯示給讀者;稽核 L136)
 // membersOpen 只給 test-only「主體放清單:開啟狀態」用(視覺基準 dialog-list-body 拍它:「查看成員」那一則開著);
-// 讀者看的「主體放清單」不傳 = 三則都按了才開(D2 甲)。寫法同 popover.stories.tsx 的 StatusFilterPanel
+// 讀者看的「主體放清單」不傳 = 三則都按了才開(D2 甲)。寫法同 stories-helpers/scene/status-filter-popover.tsx 的 StatusFilterPopover
 function ListBodyDialogs({ membersOpen = false }: { membersOpen?: boolean }) {
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] items-start">

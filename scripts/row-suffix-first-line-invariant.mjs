@@ -20,6 +20,9 @@
  *       (d) 頁面上把 Notice 打回置中(外框 items-center、圖示槽 / 右側槽不再是一行高)→ 多行通知的每一處都必須紅(往下 ≥ 5px)、
  *       其他東西不得被牽連 —— 這是 Alert / Toast 最可能的漂移方式(與 Dialog 標題區、修前的手刻示範列同一種寫法)。
  *   綠: 每一處差 ≤ 1px、每一則都量到下限以上的數量、密度讀回正確時綠。
+ *   水平段(2026-11-29 加,同一支閘量同一批列尾後綴的另一個性質):推到列最右端的後綴與內容的最小距離 = 該列自己的右內距
+ *   (item-anatomy.spec.md「列的右端後綴與內容的最小距離」,user 2026-11-29);欄位控件的值 → 下拉箭頭仍是 8。量法、判定、對照組 (e)(f)
+ *   見下方「水平段」註解;紅 = 指名哪一種列、哪一列的字、哪個密度、量到幾 px 對右內距幾 px。
  *
  * 出處:2026-10-27 user 原話「sidebar的展示“群組動作”為何群組標題'所有專案'右邊的那個‘+'偏上？？？看起來完全沒有遵循 item anatomy 的layout原則啊？
  * 而且右側放展開箭頭的群組標題反而看起來是正常的欸？到底root cause是什麼？？是否有其它地方也有類似錯誤？？？？到底為何會漂移？？請確保你知道我說啥」。
@@ -390,6 +393,190 @@ const PAGE_SABOTAGE = [
     .filter(({ r }, i) => (base.rows[i]?.kind.startsWith('notice-') && base.rows[i].lines >= 2) ? (r.ok || r.delta < 5) : !r.ok)],
 ]
 
+// ══ 水平段:列的右端後綴與內容的最小距離(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)══
+// 保證:Family 1 / 2 的列,推到列最右端的後綴與內容之間的最小距離 B = 該列自己的右內距 A;欄位控件(Family 4)的值 → 下拉箭頭仍是 8。
+// 寬度跟內容的選單(DropdownMenu「開關項」)另量最長那一列:字尾到開關 = A(menu-longest,印選單寬)。
+// 量法(幾何,不讀 class、不看是不是 ItemSuffix —— M37):
+//   B = 後綴內容框左緣 − 內容最多能走到的右緣。內容右緣 = 後綴前一個兄弟元素的盒右緣(內容是 flex-1,盒右緣就是字最多能到的地方);
+//       沒有元素兄弟(群組標題是純文字)= 後綴盒左緣 − 列的 column-gap;絕對定位的列尾動作(Sidebar)= 列鈕內容框右緣(右內距讓出之後)。
+//   A = 列的內距框右緣 − 最右一個後綴的內容框右緣(= 列的右內距,實際量到的,不是讀變數)。
+// 紅:|B − A| > 0.5(欄位:|B − 8| > 0.5)。修前:選單開關列 B 8 / A 12(R154-MENU 交接給的修前實量:選單寬 182、「自動翻譯訊息」到開關 8;
+// 本閘沒有在修前建置上跑過,修前的形狀由對照組 (f) 在頁面上重現)。修後實測:同一列 12、選單寬 186。
+// 對照組(--selftest):(e) 判定表;(f) 頁面上把每一顆右端後綴打回修前(補的內距歸零、Sidebar 列鈕讓出的量扣回 gap 8),欄位箭頭多推 4px
+//   → 每一處都必須紅,右端後綴量到的 B 必須回到 8、欄位必須是 12(證明每條量測路徑都活著)。
+const H_TOL = 0.5
+const FIELD_GAP = 8 // 欄位控件值 → 箭頭 = field-wrapper 的 gap-2(不走這條規則)
+const H_TARGETS = [
+  { id: 'design-system-components-dropdownmenu-展示--switch-items', min: { 'menu-row-end': 2, 'menu-longest': 1 }, waitFor: ['button', '行動 App 改版'], openMenu: '行動 App 改版' },
+  { id: 'design-system-components-sidebar-展示--mixed-content', min: { 'sidebar-group-suffix': 1, 'sidebar-inline-actions': 1 }, waitFor: ['[data-sidebar="menu-inline-actions"]'] },
+  { id: 'design-system-components-sidebar-展示--action-hover-state', min: { 'sidebar-menu-action': 1 }, waitFor: ['[data-sidebar="menu-action"]'] },
+  { id: 'design-system-components-treeview-展示--row-actions', min: { 'tree-row-end': 3 }, waitFor: ['[data-tree-actions]'] },
+  { id: 'design-system-components-treeview-展示--step-navigation-contract', min: { 'tree-row-end': 1 }, waitFor: ['[data-tree-status]'] },
+  { id: 'design-system-components-fileitem-展示--rich', min: { 'fileitem-suffix': 1 }, waitFor: ['[class*="group/row"]'] },
+  { id: 'design-system-components-alert-展示--corner-action-group', min: { 'notice-suffix-h': 1 }, waitFor: ['[data-dismiss]'] },
+  { id: 'design-system-components-select-展示--modes', min: { 'field-chevron': 1 }, waitFor: ['svg.lucide-chevron-down'] },
+]
+const H_KIND_NAME = {
+  'menu-row-end': '選單列尾開關(MenuItem 後綴)',
+  'menu-longest': '選單最長一列的字尾 → 開關',
+  'sidebar-group-suffix': 'Sidebar 群組標題列尾槽',
+  'sidebar-inline-actions': 'SidebarMenuButton 列尾 inlineActions',
+  'sidebar-menu-action': 'SidebarMenuAction',
+  'tree-row-end': 'TreeView 列尾(結果格或動作格)',
+  'fileitem-suffix': 'FileItem 列尾',
+  'notice-suffix-h': 'Alert 右側操作區',
+  'field-chevron': '欄位控件值 → 下拉箭頭(應維持 8)',
+}
+
+/** 頁面端:量每一顆右端後綴的 A / B。sabotage:'revert' = 量 A 之後把後綴打回修前再量 B(對照組 f) */
+function measureHorizontal({ kinds, sabotage, fieldGap }) {
+  const out = []
+  const errors = []
+  const r2 = (n) => Math.round(n * 100) / 100
+  const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0
+  const contentBox = (el) => {
+    const r = el.getBoundingClientRect()
+    return { left: r.left + px(el, 'borderLeftWidth') + px(el, 'paddingLeft'), right: r.right - px(el, 'borderRightWidth') - px(el, 'paddingRight') }
+  }
+  const flow = (S) => () => (S.previousElementSibling ? S.previousElementSibling.getBoundingClientRect().right : S.getBoundingClientRect().left - px(S.parentElement, 'columnGap'))
+  const abs = (btn) => () => contentBox(btn).right
+  const OPEN_MENU = '[role="menu"][data-state="open"]'
+  const SUFFIX_BOX = '[class*="ml-auto"][class*="h-[1lh]"]'
+  const FIND = {
+    'menu-row-end': () => [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)]
+      .map((sw) => ({ S: sw.parentElement, row: sw.parentElement.parentElement, contentRight: flow(sw.parentElement) })),
+    'sidebar-group-suffix': () => [...document.querySelectorAll('[data-sidebar="group-label-suffix"]')].filter((S) => S.getBoundingClientRect().width > 0)
+      .map((S) => ({ S, row: S.closest('[data-sidebar="group-label"]'), contentRight: flow(S) })),
+    'sidebar-inline-actions': () => [...document.querySelectorAll('[data-sidebar="menu-inline-actions"]')]
+      .map((S) => ({ S, row: S.parentElement, btn: S.parentElement.querySelector('[data-sidebar="menu-button"]') })).map((o) => ({ ...o, contentRight: abs(o.btn) })),
+    'sidebar-menu-action': () => [...document.querySelectorAll('[data-sidebar="menu-action"]')]
+      .map((S) => ({ S, row: S.parentElement, btn: S.parentElement.querySelector('[data-sidebar="menu-button"]') })).map((o) => ({ ...o, contentRight: abs(o.btn) })),
+    // 樹的列尾:有結果格時它是最左那一格、動作格在它右邊(兩者之間 gap-2);A 量到最右那一格
+    'tree-row-end': () => [...document.querySelectorAll('[role="row"]')].map((row) => {
+      const st = row.querySelector('[data-tree-status]')
+      const act = row.querySelector('[data-tree-actions]')
+      const S = st ?? act
+      return S ? { S, last: act ?? st, row, contentRight: flow(S) } : null
+    }).filter(Boolean),
+    'fileitem-suffix': () => [...document.querySelectorAll('[class*="group/row"]')].map((row) => {
+      const S = row.querySelector(SUFFIX_BOX)
+      return S ? { S, row, contentRight: flow(S) } : null
+    }).filter(Boolean),
+    'notice-suffix-h': () => [...new Set([...document.querySelectorAll('[data-dismiss]')].map((b) => b.parentElement))]
+      .map((S) => ({ S, row: S.parentElement, contentRight: flow(S) })),
+    'field-chevron': () => [...new Set([...document.querySelectorAll('svg.lucide-chevron-down')].map((s) => s.closest(SUFFIX_BOX)).filter((S) => S && S.previousElementSibling))]
+      .map((S) => ({ S, row: S.parentElement, contentRight: flow(S), field: true })),
+  }
+  for (const kind of kinds.filter((k) => k !== 'menu-longest')) {
+    for (const o of FIND[kind]()) {
+      if (!o.row || (o.btn === null)) { errors.push(`${kind}:找不到列 / 列鈕`); continue }
+      const last = o.last ?? o.S
+      const A = r2(o.row.getBoundingClientRect().right - px(o.row, 'borderRightWidth') - contentBox(last).right)
+      if (sabotage === 'revert') {
+        // 打回修前:右端後綴補的內距歸零(與內容只剩列的 gap 8);絕對定位的列尾動作,列鈕讓出的量扣回 gap 8;欄位箭頭多推 4px
+        if (o.field) o.S.style.setProperty('padding-inline-start', '4px', 'important')
+        else if (o.btn) o.btn.style.setProperty('padding-right', `${px(o.btn, 'paddingRight') - (A - 8)}px`, 'important')
+        else o.S.style.setProperty('padding-inline-start', '0px', 'important')
+        void o.S.offsetWidth
+      }
+      const B = r2(contentBox(o.S).left - o.contentRight())
+      if (!(contentBox(o.S).right > contentBox(o.S).left)) { errors.push(`${kind}:後綴沒有寬度`); continue }
+      out.push({ kind, A: o.field ? fieldGap : A, B, field: !!o.field, text: (o.row.textContent || '').trim().slice(0, 14) })
+    }
+  }
+  // 寬度跟內容的選單:最長那一列的字尾 → 開關 = A(量字形,不是盒)
+  if (kinds.includes('menu-longest')) {
+    const menu = document.querySelector(OPEN_MENU)
+    const rows = [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)].map((sw) => {
+      const S = sw.parentElement
+      const content = S.previousElementSibling
+      let textRight = -Infinity
+      const w = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
+      for (let t = w.nextNode(); t; t = w.nextNode()) {
+        if (!t.textContent.trim()) continue
+        const rg = document.createRange(); rg.selectNodeContents(t)
+        for (const rc of rg.getClientRects()) textRight = Math.max(textRight, rc.right)
+      }
+      return { S, row: S.parentElement, gap: contentBox(S).left - textRight, A: S.parentElement.getBoundingClientRect().right - contentBox(S).right, text: content.textContent.trim().slice(0, 14) }
+    })
+    if (rows.length && menu) {
+      const m = rows.reduce((a, b) => (b.gap < a.gap ? b : a))
+      // 選單停在自己的最小寬時,最長那一列的字比最小寬短 → 字尾到開關 > A 是對的(規則是「最小距離」);只有寬度由內容撐出來時才要剛好 = A。
+      // 2026-11-29 CI(Linux 字型較窄):選單寬 180 = 最小寬,字尾 → 開關 42,被誤判紅;mac 字寬撐到 186 才剛好 12。
+      // 量「是不是被最小寬撐住」:暫時把最小寬拿掉量自然寬,再還原(最小寬是 max(180px, 觸發寬) 這種式子,讀 computed 值拿不到數字)。
+      const width = menu.getBoundingClientRect().width
+      const prevMin = menu.style.minWidth
+      menu.style.minWidth = '0px'
+      const natural = menu.getBoundingClientRect().width
+      menu.style.minWidth = prevMin
+      out.push({ kind: 'menu-longest', A: r2(m.A), B: r2(m.gap), field: false, text: m.text, menuWidth: r2(width), menuNaturalWidth: r2(natural), menuAtMinWidth: natural < width - 0.5 })
+    }
+  }
+  return { out, errors, density: document.documentElement.dataset.density ?? null }
+}
+
+/** 判定(純函式):右端後綴 |B − A| ≤ tol;欄位控件 |B − 8| ≤ tol;A 小於 8 = 量具抓錯列(儀器失效) */
+export function judgeHorizontal(p, tol = H_TOL) {
+  if (p.field) return Math.abs(p.B - FIELD_GAP) <= tol ? { ok: true, why: `值 → 箭頭 ${p.B}` } : { ok: false, why: `值 → 箭頭 ${p.B}px,應維持 ${FIELD_GAP}` }
+  if (p.A < 8) return { ok: false, instrument: true, why: `量到的右內距 ${p.A}px < 8 —— 抓到的不是列` }
+  if (p.kind === 'menu-longest' && p.menuAtMinWidth) {
+    return p.B >= p.A - tol ? { ok: true, why: `選單被最小寬撐到 ${p.menuWidth}(內容只要 ${p.menuNaturalWidth}):內容 → 後綴 ${p.B} ≥ 右內距 ${p.A}` } : { ok: false, why: `選單被最小寬撐到 ${p.menuWidth}:內容 → 後綴 ${p.B}px < 右內距 ${p.A}px` }
+  }
+  return Math.abs(p.B - p.A) <= tol ? { ok: true, why: `內容 → 後綴 ${p.B} = 右內距 ${p.A}` } : { ok: false, why: `內容 → 後綴 ${p.B}px ≠ 右內距 ${p.A}px` }
+}
+const H_JUDGE_TABLE = [
+  ['選單開關列(修前:gap 8,右內距 12)', { B: 8, A: 12 }, false],
+  ['選單開關列(修後)', { B: 12, A: 12 }, true],
+  ['選單寬由內容撐出(mac 186)、最長列 8 —— 仍紅', { kind: 'menu-longest', B: 8, A: 12, menuWidth: 186, menuNaturalWidth: 186, menuAtMinWidth: false }, false],
+  ['選單寬由內容撐出、最長列 42 ≠ 12 —— 紅(內容撐寬時要剛好)', { kind: 'menu-longest', B: 42, A: 12, menuWidth: 186, menuNaturalWidth: 186, menuAtMinWidth: false }, false],
+  ['選單被最小寬撐到 180(Linux 字窄,內容只要 150)、最長列 42 ≥ 12 —— 綠', { kind: 'menu-longest', B: 42, A: 12, menuWidth: 180, menuNaturalWidth: 150, menuAtMinWidth: true }, true],
+  ['選單被最小寬撐到 180、最長列 8 < 12 —— 紅', { kind: 'menu-longest', B: 8, A: 12, menuWidth: 180, menuNaturalWidth: 150, menuAtMinWidth: true }, false],
+  ['Sidebar 寬鬆密度(loose 24)', { B: 24, A: 24 }, true],
+  ['Sidebar 列尾動作(修前 pr-8,寬鬆:字跑到動作底下)', { B: -8, A: 24 }, false],
+  ['欄位值 → 箭頭 8', { B: 8, A: 12, field: true }, true],
+  ['欄位誤套右端後綴規則(12)', { B: 12, A: 12, field: true }, false],
+  ['抓錯列(右內距 0)', { B: 0, A: 0 }, false],
+]
+
+async function runHorizontal(page, sv, sabotage) {
+  const rows = []
+  const instrument = []
+  for (const density of DENSITIES) for (const t of H_TARGETS) {
+    const kinds = Object.keys(t.min)
+    const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+    let res
+    try {
+      res = await openStory(page, url, {
+        settleFrames: 10,
+        notFound: sv.notFound,
+        waitFor: ([sel, text]) => [...document.querySelectorAll(sel)].some((e) => !text || e.textContent.trim().startsWith(text)),
+        waitForArg: t.waitFor,
+        beforeSettle: t.openMenu ? async (p) => { await openMenu(p, t.openMenu, t.id) } : null,
+        probe: measureHorizontal,
+        probeArg: { kinds, sabotage, fieldGap: FIELD_GAP },
+      })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrument.push(`${t.id}(${density}):${error.message}`)
+      continue
+    }
+    const m = res.probe
+    if (m.density !== density) instrument.push(`${t.id}:密度沒有套上(要 ${density},讀回 ${m.density})`)
+    for (const e of m.errors) instrument.push(`${t.id}(${density}):${e}`)
+    for (const kind of kinds) {
+      const n = m.out.filter((p) => p.kind === kind).length
+      if (n < t.min[kind]) instrument.push(`${t.id}(${density}):${H_KIND_NAME[kind]} 只量到 ${n} 個(下限 ${t.min[kind]})`)
+    }
+    for (const p of m.out) {
+      const j = judgeHorizontal(p)
+      const lbl = `${H_KIND_NAME[p.kind]}「${p.text}」密度=${density === 'md' ? '標準' : '寬鬆'}${p.menuWidth ? ` 選單寬 ${p.menuWidth}` : ''} @ ${t.id.replace('design-system-', '')}`
+      if (j.instrument) instrument.push(`${lbl}:${j.why}`)
+      rows.push({ ...p, ok: j.ok, why: j.why, label: lbl })
+    }
+  }
+  return { rows, instrument }
+}
+
 // ── 跑 ──
 const problems = []
 if (SELFTEST) {
@@ -425,6 +612,14 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/Alert/alert.anatomy.stories.tsx',
   'packages/design-system/src/components/Toast/toast.tsx',
   'packages/design-system/src/components/Toast/toast.stories.tsx',
+  // 水平段另外量的
+  'packages/design-system/src/components/TreeView/tree-view.tsx',
+  'packages/design-system/src/components/TreeView/tree-view.stories.tsx',
+  'packages/design-system/src/components/FileItem/file-item.tsx',
+  'packages/design-system/src/components/FileItem/file-item.stories.tsx',
+  'packages/design-system/src/components/Select/select.tsx',
+  'packages/design-system/src/components/Select/select.stories.tsx',
+  'packages/design-system/src/components/Field/field-wrapper.tsx',
 ])
 const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
 process.once('exit', (code) => { if (code && sv.notFound.length) console.error('同源 404:', [...new Set(sv.notFound)].join(', ')) })
@@ -433,15 +628,26 @@ const page = await br.newPage({ viewport: { width: 1280, height: 900 } })
 const finish = async (code) => { await br.close(); await sv.stop(); process.exit(code) }
 
 const base = await runPages(page, sv, null)
-if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify(base.rows, null, 1))
+const hBase = await runHorizontal(page, sv, null)
+if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows }, null, 1))
+if (SELFTEST) {
+  for (const [name, p, expectOk] of H_JUDGE_TABLE) {
+    const j = judgeHorizontal(p)
+    if (j.ok === expectOk) console.log(`✓ 對照組 (e):${name} → ${expectOk ? '綠' : '紅'}(${j.why})`)
+    else problems.push(`對照組 (e):${name} 應${expectOk ? '綠' : '紅'},實得 ${j.ok ? '綠' : '紅'}(${j.why})`)
+  }
+}
 if (!SELFTEST) {
   // 先把量到的每一處印出來(儀器失效時也印,讓「哪幾則量到了、量到多少」看得見),再判
   for (const r of base.rows) console.log(`${r.ok ? '✓' : '✗'} ${r.label}:${r.why}`)
   const bad = base.rows.filter((r) => !r.ok)
   if (bad.length) problems.push(`${bad.length} 處圖示中線沒有對齊第一行文字:\n    ${bad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+  for (const r of hBase.rows) console.log(`${r.ok ? '✓' : '✗'} [水平] ${r.label}:${r.why}`)
+  const hBad = hBase.rows.filter((r) => !r.ok)
+  if (hBad.length) problems.push(`${hBad.length} 處右端後綴與內容的最小距離不等於列的右內距(或欄位箭頭不是 ${FIELD_GAP}):\n    ${hBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 }
-if (base.instrument.length) {
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${base.instrument.join('\n  ')}`)
+if (base.instrument.length || hBase.instrument.length) {
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
@@ -462,12 +668,26 @@ if (SELFTEST) {
         + `不符的:${off.slice(0, 8).map(({ r, moved }) => `${r.label}(${r.why}${moved === null ? '' : `,位移 ${moved}`})`).join(' / ')}`)
     }
   }
+  // 水平段:前提 = 未破壞的頁面全綠;對照組 (f) 打回修前 → 每一處都紅,右端後綴 B 回到 8、欄位 B = 12(± 0.5)
+  const hBaseBad = hBase.rows.filter((r) => !r.ok)
+  if (hBaseBad.length) problems.push(`前提不成立(水平段):未破壞的頁面就有 ${hBaseBad.length} 處不符(${hBaseBad[0].label}:${hBaseBad[0].why})`)
+  const hRun = await runHorizontal(page, sv, 'revert')
+  if (hRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 f):\n  ${hRun.instrument.join('\n  ')}`); await finish(1) }
+  // 選單被最小寬撐住時(Linux 字窄),最長那一列的字尾 → 開關被最小寬拉開,打回修前也量不到 8 —— 這一格的紅由判定表的「被最小寬撐住、8 < 12」那一列證明,不在頁面對照組裡要求
+  const hExempt = (r) => r.kind === 'menu-longest' && r.menuAtMinWidth
+  const hOff = hRun.rows.filter((r) => !hExempt(r) && (r.ok || Math.abs(r.B - (r.field ? FIELD_GAP + 4 : 8)) > H_TOL))
+  if (hRun.rows.length === hBase.rows.length && hRun.rows.length > 0 && hOff.length === 0) {
+    console.log(`✓ 對照組 (f)「右端後綴打回修前(補的內距歸零 / 列鈕讓出扣回 gap 8)、欄位箭頭多推 4px」→ ${hRun.rows.length} / ${hRun.rows.length} 處紅(例:${hRun.rows[0].label}:${hRun.rows[0].why})`)
+  } else {
+    problems.push(`對照組 (f) 沒有讓每一處都紅在預期值(${hRun.rows.length} 處,基準 ${hBase.rows.length})—— 量具無效;不符的:${hOff.slice(0, 8).map((r) => `${r.label}(${r.why})`).join(' / ')}`)
+  }
 }
 if (problems.length) {
   console.log(`\n✗ ${SELFTEST ? 'selftest' : '列上圖示對齊第一行文字'}:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
 console.log(SELFTEST
-  ? '\n✓ selftest:判定表、群組動作打回舊寫法、控件整體下移 3px(含停在四分之一圈的轉圈)、Notice 打回置中四種對照組各自讓閘紅 —— 量具會紅'
-  : `\n✅ 列上圖示對齊第一行文字:${TARGETS.length} 則 story × ${THEMES.length * DENSITIES.length} 種主題 / 密度,共 ${base.rows.length} 處全部 ≤ ${TOL}px`)
+  ? '\n✓ selftest:判定表、群組動作打回舊寫法、控件整體下移 3px(含停在四分之一圈的轉圈)、Notice 打回置中、水平段判定表與「右端後綴打回修前」各自讓閘紅 —— 量具會紅'
+  : `\n✅ 列上圖示對齊第一行文字:${TARGETS.length} 則 story × ${THEMES.length * DENSITIES.length} 種主題 / 密度,共 ${base.rows.length} 處全部 ≤ ${TOL}px;`
+    + `右端後綴與內容的最小距離 = 列的右內距、欄位箭頭 = ${FIELD_GAP}:${H_TARGETS.length} 則 × ${DENSITIES.length} 種密度,共 ${hBase.rows.length} 處`)
 await finish(0)

@@ -13,7 +13,7 @@
 #
 # ── r1:SidebarHeader 內禁 ItemAvatar(2026-05-27)──
 # Per user 2026-05-27 抓 UserFooter vertical stack drift + codex collab Step 4 cite battle:
-#   header-canonical.spec.md:57-72 + sidebar.spec.md:237-243 + item-anatomy.spec.md:512-536 明文:
+#   header-canonical.spec.md:57-72 + sidebar.spec.md:242-248 + item-anatomy.spec.md:512-536 明文:
 #   「Chrome header 不是 row context → 必 raw <Avatar size={24}>,禁 <ItemAvatar>(會誤啟動 row anatomy lookup)」
 # Detection:`<SidebarHeader>` block 內含 `<ItemAvatar`(允許 SidebarFooter 內 ItemAvatar — footer 是 SidebarMenu row context)
 # 2026-06-11 R2 held-item #9:strip 註解再 match — `9935caf9:apps/template/src/App.tsx:57`(當時位置)canonical citation
@@ -121,7 +121,7 @@ for found in re.finditer(r"<SidebarHeader[^>]*>.*?</SidebarHeader>", content, re
 
 Canonical citation:
   - header-canonical.spec.md:57-72:「Chrome header 不是 row context → 必用 raw <Avatar size={24}>,禁用 <ItemAvatar>(會誤啟動 row anatomy lookup)」
-  - sidebar.spec.md:237-243:「consumer 用 raw <Avatar size={24}>(chrome header 不是 row context → 不該用 <ItemAvatar>)」
+  - sidebar.spec.md:242-248:「consumer 用 raw <Avatar size={24}>(chrome header 不是 row context → 不該用 <ItemAvatar>)」
   - item-anatomy.spec.md:512-536:「ItemAvatar scope = row context only;Chrome header 有自己的 canonical = raw <Avatar size={24}>」
 
 修法(per DS canonical):

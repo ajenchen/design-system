@@ -109,7 +109,7 @@ Consumer 無需額外處理 a11y,保留 cmdk 原結構 + 使用 `<CommandInput>`
 
 ## 邊界案例
 
-- **Disabled item**:`<CommandItem disabled>` 透過 cmdk 內建支援,視覺繼承 MenuItem SSOT(`text-fg-disabled` + `aria-disabled=true` + 鍵盤導覽自動 skip + Enter 不觸發 onSelect)。skip 是「不進導覽清單」(cmdk `:not([aria-disabled="true"])` selector)— ↑/↓ 直接跳到下一個可選項,無中途 highlight。
+- **Disabled item**:`<CommandItem disabled>` 透過 cmdk 內建支援,視覺繼承 MenuItem SSOT(`text-fg-disabled` + `aria-disabled=true` + Enter 不觸發 onSelect)。**沒有原因的**停用項鍵盤導覽 skip(cmdk `:not([aria-disabled="true"])` selector,↑/↓ 直接跳到下一個可選項)。**帶 `disabledReason` 的**停用項(0.1.0-beta.154,BL-003;與 DropdownMenu 同一套,`../DropdownMenu/dropdown-menu.spec.md`「邊界案例」停用項的原因):↑ / ↓ / Home / End 停得到、Enter 不選;游標停到(鍵盤)立即、滑過照 Tooltip 延遲,原因出在選項右側、不蓋其他選項;讀屏靠選項上固定的 `aria-describedby`(DOM 焦點留在搜尋框,游標靠 `aria-activedescendant`);滑過不移游標、不畫底色,禁止符號游標;第一下 Esc 只收 Tooltip。實作:cmdk 寫死跳過 `aria-disabled="true"`,DS 在同一顆方向鍵的派送裡暫時放行帶原因的停用項(`command-disabled-reason.tsx`);DS 代發的 Home(游標放回第一項)不落在停用項上。
 - **Group heading 不可選中**:heading 是 `aria-hidden` 裝飾 div(group container `role="presentation"`),不參與導覽與選取;SR 經 items wrapper `role="group"` + `aria-labelledby` 取得群組語意。
 - **Empty 後持續打字**:cmdk 每個 keystroke 重新過濾(`filtered.count` 驅動),`<CommandEmpty>` 持續顯示直到有 match;input 不鎖、不清空。
 - **實作 —— 有可選項時保持一列反白**(2026-09-30):沒有反白時 `Enter` 沒有東西可選。cmdk 自己有「反白列卸載 → 選第一項」的修補(<https://github.com/dip/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/cmdk/src/index.tsx#L321-L333>),但它的排程以槽號當 Map 的 key(<https://github.com/dip/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/cmdk/src/index.tsx#L1046-L1058>),同一次 commit 卸載好幾列時只剩最後一列的檢查會跑 —— 清單在 cmdk 外面過濾(搜尋字在觸發欄位)或遠端換一批結果時,反白列不是最後卸載的那一列就沒人補(實測:Select 打「日」後 0 列反白、`Enter` 沒反應)。Command 根的 observer 補:沒有反白而有可選項 → 放回第一項(`moveCursorToFirstOption`,代發 cmdk 自己的 `Home` 鍵,選第一項並捲進可視範圍;代發的鍵不記成「鍵盤搬了游標」,`../../hooks/use-input-modality.ts` `dispatchRelayedKey`)。
@@ -191,4 +191,6 @@ cmdk 是 headless 函式庫,原本就讓 app 直接消費 primitive —— 但�
 
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `dropdown-menu.spec.md`
+- `select-menu.spec.md`
 - `select.spec.md`

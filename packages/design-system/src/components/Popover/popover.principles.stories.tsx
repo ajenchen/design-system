@@ -1,10 +1,10 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @overlay-open-skip: 本檔為 usage-guidance(設計原則)story——每個 Rule 卡片以「關閉的 trigger 按鈕」並排比較 Popover / Dialog / DropdownMenu / Tooltip 何時用;全部 defaultOpen 會讓多個 portal 疊在一起、視覺全毀。overlay 開啟狀態的視覺覆蓋由 popover.stories.tsx(展示)+ popover.anatomy.stories.tsx(Inspector defaultOpen)負責。
-// @story-baseline: components/DataTable/data-table.stories.tsx#FilterPanelStates —「進階篩選」直接消費 DataTableFilterPanel(放在 PopoverContent width="hug" p-0,同 DataTable 展示工具列的篩選鈕);components/Popover/popover.stories.tsx#OpenSnapshot —「欄位顯示」的選項用同一份 Command 勾選清單(gutter="surface"、主體只撤左右內距)
+// @story-baseline: components/DataTable/data-table.stories.tsx#FilterPanelStates —「進階篩選」直接消費 DataTableFilterPanel(放在 PopoverContent width="hug" p-0,同 DataTable 展示工具列的篩選鈕);components/Popover/popover.stories.tsx#OpenSnapshot —「依狀態篩選」就是展示那一份(stories-helpers/scene/status-filter-popover.tsx),「欄位顯示」的選項用同一種 Command 勾選清單(gutter="surface"、主體只撤左右內距)
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Filter, Copy, Edit, Trash2, ChevronDown } from 'lucide-react'
+import { Copy, Edit, Trash2, ChevronDown } from 'lucide-react'
 import {
   Popover,
   PopoverTrigger,
@@ -35,11 +35,10 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
 import { DataTableFilterPanel, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging(type / options / filterable)
 import { Button } from '@/design-system/components/Button/button'
-import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
 
 const meta: Meta = {
   title: 'Design System/Components/Popover/設計原則',
@@ -96,27 +95,14 @@ const COLUMN_OPTIONS = ['狀態', '負責人', '到期日'] as const
 const COLUMN_DEFAULTS: string[] = ['狀態', '負責人']
 
 /**
- * 「欄位顯示」同一份內容分別放進 Popover / Dialog:重設 = 回到預設欄位、套用 = 收起(2026-10-28 前兩顆都沒有作用)。
+ * 「欄位顯示」浮層:重設 = 回到預設欄位、套用 = 收起(2026-10-28 前兩顆都沒有作用)。
  * 選項 = DS 自帶上下內距的清單(Command 勾選列,同 Popover 展示「篩選面板」):清單外框自己帶 data-layout-region="unbounded",
  * 主體頂 / 底由容器自判 = 0(layoutSpace.spec.md 規則 2 開頭、規則 4 表「unbounded region → 0」);主體只撤左右內距(列的左右由 gutter="surface" 給 loose)。
  * 2026-11-28 前手寫勾選群組,2026-11-27 留白改版時被當成一般元素 + footer、底被改成 48(同上方進階篩選)。
+ * 2026-11-29 拿掉同一份內容放進 Dialog 的對話框版,user 在審核頁(逐字):
+ * 「我覺得這個範例很不切實際看是那拿掉還是怎樣，不會有人把這種快捷篩選做成這種這麼厚重又難以開開關關的 modal 吧？通常這種情境都還是以popover元件比較常見吧？」
+ * Dialog 用同一套外框,規則改成指向 Dialog 文件。
  */
-function ColumnVisibilityFields({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
-  return (
-    <Command label="顯示的欄位" gutter="surface">
-      <CommandList>
-        <CommandGroup>
-          {COLUMN_OPTIONS.map((c) => (
-            <CommandItem key={c} value={c} checkbox checked={value.includes(c)} onSelect={() => onChange(value.includes(c) ? value.filter((x) => x !== c) : [...value, c])}>
-              {c}
-            </CommandItem>
-          ))}
-        </CommandGroup>
-      </CommandList>
-    </Command>
-  )
-}
-
 function ColumnVisibilityPopover() {
   const [open, setOpen] = useState(false)
   const [columns, setColumns] = useState<string[]>(COLUMN_DEFAULTS)
@@ -128,37 +114,25 @@ function ColumnVisibilityPopover() {
       <PopoverContent align="start">
         <PopoverHeader><PopoverTitle>欄位顯示</PopoverTitle></PopoverHeader>
         <PopoverBody className="!px-0">
-          <ColumnVisibilityFields value={columns} onChange={setColumns} />
+          <Command label="顯示的欄位" gutter="surface">
+            <CommandList>
+              <CommandGroup>
+                {COLUMN_OPTIONS.map((c) => (
+                  <CommandItem key={c} value={c} checkbox checked={columns.includes(c)} onSelect={() => setColumns(columns.includes(c) ? columns.filter((x) => x !== c) : [...columns, c])}>
+                    {c}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
         </PopoverBody>
-        <PopoverFooter>
+        {/* 選取類浮層的 footer:操作選取(重設)靠左、提交(套用)靠右(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15) */}
+        <PopoverFooter className="justify-between">
           <Button variant="tertiary" size="sm" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
           <Button variant="primary" size="sm" onClick={() => setOpen(false)}>套用</Button>
         </PopoverFooter>
       </PopoverContent>
     </Popover>
-  )
-}
-
-function ColumnVisibilityDialog() {
-  const [columns, setColumns] = useState<string[]>(COLUMN_DEFAULTS)
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="tertiary">欄位顯示</Button>
-      </DialogTrigger>
-      <DialogContent height="hug" width="sm">
-        <DialogHeader><DialogTitle>欄位顯示</DialogTitle></DialogHeader>
-        <DialogBody className="!px-0">
-          <ColumnVisibilityFields value={columns} onChange={setColumns} />
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="tertiary" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
-          <DialogClose asChild>
-            <Button variant="primary">套用</Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
 
@@ -182,21 +156,8 @@ export const UsageGuidance: Story = {
           title="Popover — non-modal 輕量浮層,使用者可 ignore 繼續主流程"
           note="篩選 / 設定 / 快速切換等補充 UI。背景仍可 scroll、可 click,使用者不需要「處理完」才能繼續工作。典型案例:Jira filter panel、Linear view settings、GitHub file tree 的 branch switcher"
         >
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="tertiary" startIcon={Filter}>依狀態篩選</Button>
-            </PopoverTrigger>
-            <PopoverContent align="start">
-              <PopoverHeader><PopoverTitle>依狀態篩選</PopoverTitle></PopoverHeader>
-              <PopoverBody>
-                {/* CheckboxGroup zero-gap canonical(checkbox.spec.md L225)— 非手刻 grid div */}
-                <CheckboxGroup>
-                  <Checkbox defaultChecked label="進行中" />
-                  <Checkbox label="已完成" />
-                </CheckboxGroup>
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
+          {/* 篩選浮層的唯一一份內容(stories-helpers/scene/status-filter-popover.tsx,同展示「篩選面板」);2026-11-29 前這裡用勾選群組另抄一份(待辦 BL-030) */}
+          <StatusFilterPopover />
           <ExampleCaption>↑ 篩選條件是輔助工具,使用者可選擇不用;不該阻斷背景的列表互動</ExampleCaption>
         </TutorialRule>
       </UsageSection>
@@ -295,21 +256,8 @@ export const UsageGuidance: Story = {
           title="Popover — click 觸發,互動式內容面板"
           note="浮層內可放按鈕、輸入、選擇。使用者點擊才出現,點外部 / Esc 才關閉。典型案例:Linear priority picker、Jira filter panel、Notion 頁面設定"
         >
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="tertiary" startIcon={Filter}>篩選</Button>
-            </PopoverTrigger>
-            {/* naked popover(無 PopoverTitle)→ 自傳 aria-label 讓 role="dialog" 有 accessible name(popover.spec.md A11y) */}
-            <PopoverContent align="start" aria-label="篩選任務">
-              <PopoverBody>
-                <CheckboxGroup>
-                  <Checkbox defaultChecked label="我的任務" />
-                  <Checkbox label="全部" />
-                </CheckboxGroup>
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
-          <ExampleCaption>↑ 需要互動 → Popover(click 觸發,內容可點擊)</ExampleCaption>
+          {/* 2026-11-29 前這裡另放一個「篩選」浮層(勾選群組),與上方「何時用」的篩選浮層只差內容,不教新東西 → 拿掉,指回上方 */}
+          <ExampleCaption>需要互動 → Popover(click 觸發,內容可點擊);範例見本頁「何時用」的依狀態篩選</ExampleCaption>
         </TutorialRule>
 
         <TutorialRule
@@ -329,25 +277,20 @@ export const VisualAlignmentRule: Story = {
     <TutorialPage>
       <TutorialRule
         title="Popover 與 Dialog 共用 overlay-surface 視覺語言"
-        note="bg-surface-raised / border-border / rounded-lg / elevation-200 完全一致。Header / Body / Footer 內 padding 來自 overlay-surface pattern 主檔(px-loose py-tight)。差異:(1) Popover 是 non-modal 無 overlay 遮罩,(2) Popover 鎖 layout-space=md(header 精簡);Dialog 不鎖 layout-space,全繼承 page(md page → 16 / lg page → 24)。兩者 ui-size 都繼承 page"
+        note="bg-surface-raised / border-border / rounded-lg / elevation-200 完全一致 —— Dialog 用的就是同一套外框,標題列 / 底部列的內距也來自同一份 overlay-surface pattern 主檔。Body 的上下由容器看第一個 / 最後一個東西自己給(layoutSpace.spec.md 規則 2 / 規則 4「容器自己判」)—— 這則的主體是自帶上下內距的清單:主體上下 0(容器自判)、左右 0(範例寫 !px-0,清單列自帶左右內距),清單外層自帶上下 8;主體最後換成一般元素、後面又接 footer 時底 = 48。差異:(1) Popover 是 non-modal 無 overlay 遮罩,(2) Popover 鎖 layout-space=md(header 精簡);Dialog 不鎖 layout-space,全繼承 page(md page → 16 / lg page → 24)。控件大小(ui-size):Popover 跟觸發點那一區、Dialog 跟整頁"
       >
-        {/* @overlay-open-skip:視覺語言比較卡片——同一「欄位顯示」內容分別以 Popover / Dialog 呈現,證明 chrome 視覺完全一致;trigger 刻意關閉並排(見檔頭 escape),開啟態覆蓋於展示 / anatomy */}
         <ExampleGroup align="start">
           <ColumnVisibilityPopover />
-          <ExampleCaption>↑ 同一內容以 Popover 呈現(non-modal 輕量浮層)</ExampleCaption>
+          <ExampleCaption>↑ 「欄位顯示」這種點開就改、改完就收的快捷設定用 Popover(non-modal 輕量浮層)</ExampleCaption>
         </ExampleGroup>
-        <ExampleGroup align="start">
-          <ColumnVisibilityDialog />
-          <ExampleCaption>↑ 同一內容以 Dialog 呈現(modal 阻斷背景)</ExampleCaption>
-        </ExampleGroup>
-        <ExampleCaption>↑ 容器不同、chrome 視覺語言完全一致,consumer 切換不會產生視覺斷層</ExampleCaption>
+        <ExampleCaption>Dialog 的外框長相見 <StoryLink kind="Design System/Components/Dialog/展示" name="基本">Dialog 展示「基本」</StoryLink>:容器不同、外框視覺語言一致,consumer 從 Popover 換成 Dialog 不會產生視覺斷層</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
         title="為什麼 layout-space 鎖 md"
-        note="Popover 只鎖 layout-space=md(header / footer padding 永遠精簡),內部控件的 ui-size 繼承 page(對齊 trigger)。頁面 layout-space 大(lg)時,Popover 若 header / footer 跟著放大會失去「輕量補充 UI」的定位 — 使用者會誤以為是主 modal。鎖 layout-space=md 讓 Popover chrome 永遠比主頁面緊湊,保持「這是補充不是主流程」的視覺暗示"
+        note="Popover 只鎖 layout-space=md(header / footer padding 永遠精簡),內部控件的 ui-size 跟觸發點那一區(對齊 trigger)。頁面 layout-space 大(lg)時,Popover 若 header / footer 跟著放大會失去「輕量補充 UI」的定位 — 使用者會誤以為是主 modal。鎖 layout-space=md 讓 Popover chrome 永遠比主頁面緊湊,保持「這是補充不是主流程」的視覺暗示"
       >
-        <ExampleCaption>頁面 layout-space = lg,Popover header / footer 仍是 md(內部控件 ui-size 繼承 page)— 輕量感不被放大破壞</ExampleCaption>
+        <ExampleCaption>頁面 layout-space = lg,Popover header / footer 仍是 md(內部控件 ui-size 跟觸發點那一區)— 輕量感不被放大破壞</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
   ),

@@ -64,7 +64,7 @@ type Story = StoryObj
  */
 // @canonical-pattern: chrome-header-brand
 // Consumer 抄此 pattern 用於 SidebarHeader 內 brand。raw <Avatar size={24}>(chrome header 非 row context)。
-// Per header-canonical.spec.md:57-72 + sidebar.spec.md:237-243。
+// Per header-canonical.spec.md:57-72 + sidebar.spec.md:242-248。
 const WorkspaceBrand = () => (
   // @layout-space-magic-ok: WorkspaceBrand:Avatar ↔ 工作區名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
   <div className="flex items-center gap-2 min-w-0 group-data-[collapsible=icon]:justify-center">
@@ -510,8 +510,9 @@ function FavoriteRowActions({ project, onUnfavorite }: { project: string; onUnfa
   )
 }
 // 插槽裡放兩顆鈕:SidebarMenuButton 插槽模式只預留一顆的寬(sidebar.tsx「Slot mode 預設按 1 icon 預留(consumer 寬度自控)」),
-// 照它說的由 consumer 補到兩顆 = loose + 2 × 16 + 8 + 0.5rem(與宣告式 inlineActions 兩顆時同一條公式)
-const TWO_ACTION_SLOT_PR = '!pr-[calc(var(--layout-space-loose)+2.5rem+0.5rem)]'
+// 照它說的由 consumer 補到兩顆 = loose + 2 × 16 + 8 + loose(與宣告式 inlineActions 兩顆時同一條公式;最後一段 = 動作到字的最小距離 = 列的右內距,
+// item-anatomy.spec.md「列的右端後綴與內容的最小距離」,2026-11-29 起,之前是 0.5rem)
+const TWO_ACTION_SLOT_PR = '!pr-[calc(var(--layout-space-loose)+2.5rem+var(--layout-space-loose))]'
 
 export const MixedContent: Story = {
   name: '混合內容',

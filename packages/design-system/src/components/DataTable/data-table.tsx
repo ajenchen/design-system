@@ -538,6 +538,31 @@ function applySelectIds(
   return { mode: 'all', excluded: Array.from(set) }
 }
 const cellPadding: React.CSSProperties = { paddingBlock: 'var(--table-cell-py)', paddingInline: 'var(--table-cell-px)' }
+// ── 第一行規則(自動行高;data-table.spec.md「四、行高模式」)──
+// 同一列每一格的第一行,中線都在「列頂 + 標準列高 ÷ 2」,多出來的高度往下長;由格子保證、不由內容保證。
+// 盒高 `--table-first-line` = 一行字 + 上下各一條框寬 = 編輯框的第一行(data-table.css 註冊成長度、在每一格算好)。
+// 第一行盒:不撐滿整列、最小高 = 盒高、比盒矮的內容置中(勾選框 / 裸文字 / 圖示 + 字);比盒高的多行內容從盒頂開始。
+const FIRST_LINE_BOX = 'self-start min-h-[var(--table-first-line)] items-center'
+// 第一行槽:高 = 盒高,比盒高的控件(列操作的 24px 鈕)上下等量溢出、不把列撐高(item-anatomy `ItemPrefix` 的 h-[1lh] 同一招,高換成盒高)。
+const FIRST_LINE_SLOT = 'flex items-center h-[var(--table-first-line)]'
+
+/**
+ * 自訂儲存格的公開「第一行」寫法(data-table.spec.md「十一之一、Cell 垂直對齊」):內容自帶跟 Field 檢視載體一樣的
+ * 上下透明框(一條 `--field-border-width`),所以第一行字的中線落在格子的第一行線上,換成兩行時第一行不動、多的往下長。
+ * 比一行字高的東西(24px 頭像 / Tag / xs 鈕)放進 `ItemPrefix`(`h-[1lh]` 槽)—— 佔一行字的高、置中、不把列撐高。
+ * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。兩種行高模式都能用(固定行高下整塊置中,結果相同)。
+ */
+export const DataTableCellContent = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
+  function DataTableCellContent({ className, ...props }, ref) {
+    return (
+      <span
+        ref={ref}
+        className={cn('flex min-w-0 items-start gap-2 border-y-[length:var(--field-border-width)] border-transparent', className)}
+        {...props}
+      />
+    )
+  },
+)
 // 穩定的空陣列:`?? []` 每次 render 新身分會讓 TanStack 的 pinning / columns memo 失效(Codex R6 2026-09-08)
 const EMPTY_COLUMN_IDS: string[] = []
 // 同款:非虛擬模式下 `rowVirtualItems` 的空陣列。寫成字面值 `[]` 每次 render 都是新身分,拿它當相依的 effect(焦點掉到 body 的補對)
@@ -3587,6 +3612,13 @@ function DataTableInner<TData>(
   // 線就冒出來,而表頭同一欄沒線(2026-09-04 ledger 寫「拖曳中最後一格突然畫線」查無此事,
   // 是只查了表頭那側的 ResizeHandle;列這側可重現,現撤回)。改成由 JS 判準寫 attribute,
   // CSS 只認 attribute(`.dtCellGrid[data-dt-last-col]::after`),DOM 位置再也影響不到它。
+  // 這一列有沒有任何一格帶錯誤訊息(H1:有 → 這一列走自動行高)。列、資料格、選取格三處共用這一份判斷。
+  const rowHasCellError = (row: typeof rows[number]) => !!cellErrors && row.getVisibleCells().some((c) => {
+    const v = cellErrors[`${row.id}:${c.column.id}`]
+    return v != null && (Array.isArray(v) ? v.length > 0 : true)
+  })
+  // 自動行高的列:把比第一行盒高 / 矮的控件放進第一行槽(選取格、列操作格);固定行高原樣回傳(DOM 不變)。
+  const inFirstLineSlot = (auto: boolean, node: React.ReactNode) => (auto ? <span className={FIRST_LINE_SLOT}>{node}</span> : node)
   const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean) => {
     // L2 selection:__select__ 欄自訂 render
     // multi 模式 → Checkbox(可多選)
@@ -3595,6 +3627,7 @@ function DataTableInner<TData>(
       const rowId = cell.row.id
       const rowOriginal = cell.row.original
       const isDisabled = isRowSelectable ? !isRowSelectable(rowOriginal) : false
+      const selectRowAuto = autoRowHeight || rowHasCellError(cell.row)
       const ariaLabel = getRowAriaLabel?.(rowOriginal) ?? '選取此列'
       const checkboxSize = size === 'lg' ? 'lg' : 'md'
       // Cell 整格可點:click cell padding 也觸發 toggle/select。
@@ -3653,11 +3686,13 @@ function DataTableInner<TData>(
           // 於是勾選框跟第一個資料欄在視覺上併成同一個盒。這是「規則說由某某接手,
           // 而某某根本碰不到它」那一族(M37)。
           data-dt-last-col={isLastInRegionCell ? '' : undefined}
-          className={cn('flex items-center justify-center shrink-0 self-stretch', inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
+          // 自動行高:勾選框 / 單選鈕放在第一行(第一行規則,data-table.spec.md 第四節),不再對整列置中;
+          // 補字級 = 資料格同一份(fieldDisplayTextClass),盒高 --table-first-line 才取得到同一個「一行字」。固定行高照舊整格置中。
+          className={cn('flex justify-center shrink-0 self-stretch', selectRowAuto ? cn('items-start', fieldDisplayTextClass(size)) : 'items-center', inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
           style={{ ...columnSizeStyle(cell.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(cell.column.id), resolvedWidth: resolvedWidths.get(cell.column.id) }), ...cellPadding }}
           onClick={onCellClick}
         >
-          {mode === 'single' ? (
+          {inFirstLineSlot(selectRowAuto, mode === 'single' ? (
             <RadioGroupItem
               size={checkboxSize}
               value={rowId}
@@ -3690,7 +3725,7 @@ function DataTableInner<TData>(
                 }
               }}
             />
-          )}
+          ))}
         </div>
       )
     }
@@ -3823,11 +3858,12 @@ function DataTableInner<TData>(
     // H1 fix(2026-05-10):per-row autoRowHeight when this row has any cell error。
     // cell-level recompute(O(1) per cell map lookup)— cell-row coupling 透過 row.getVisibleCells()。
     // Field naked items-X 等 group-data-[row-mode=...] CSS propagation 跟著走。
-    const rowHasAnyError = !!cellErrors && cell.row.getVisibleCells().some((c) => {
-      const v = cellErrors[`${cell.row.id}:${c.column.id}`]
-      return v != null && (Array.isArray(v) ? v.length > 0 : true)
-    })
+    const rowHasAnyError = rowHasCellError(cell.row)
     const effectiveAutoRowForCell = autoRowHeight || rowHasAnyError
+    // 自動行高、沒在編輯的格:內層包裝給「第一行盒」(data-table.spec.md「四、行高模式」第一行規則;盒高 = --table-first-line,data-table.css)。
+    // 不撐滿整列(多出來的高度留在下面)、最小高 = 一行字 + 上下各一條框寬、比它矮的內容置中 → 每一種內容的第一行都落在「列頂 + 標準列高 ÷ 2」。
+    // 編輯中不套:編輯框要填滿整格(`!h-full`),它自己的第一行就是同一個盒。
+    const firstLineBox = effectiveAutoRowForCell && !isEditingThisCell
     // ── L4 巢狀列的展開箭頭(2026-09-04 從手刻改為消費 primitive)──
     // 原本是一段手刻 `<button className="w-4 h-4 mr-2">` + `<ChevronDown style={rotate(-90deg)}>`,
     // 而且在 cell-error 與非 error 兩個分支各複製一份。三個可量的後果:
@@ -3844,7 +3880,7 @@ function DataTableInner<TData>(
     // (`tree-view.tsx` `TreeItem` 的展開箭頭),不再用 `ChevronDown` 反轉 −90 度這種繞法。
     const nestedPrefix = showNestedPrefix ? (
       <span
-        className="flex shrink-0"
+        className={cn('flex shrink-0', firstLineBox && FIRST_LINE_BOX)}
         style={{ paddingLeft: depth > 0 ? `calc(${depth} * var(--tree-indent-${size}, var(--tree-indent-md)))` : 0 }}
       >
         <ItemPrefix className="mr-2" style={{ width: iconSize }}>
@@ -3974,7 +4010,8 @@ function DataTableInner<TData>(
                 // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓漏)— error-cell branch 也用 per-row state
                 // (`effectiveAutoRowForCell`)非 global `autoRowHeight`,跟 line 1559 non-error wrapper 同 SSOT。
                 // 前 Round 4 漏修此 branch → error 那格 row 內視覺仍走 global mode mismatch。
-                effectiveAutoRowForCell ? 'items-start' : 'items-center',
+                // 錯誤列一律是自動列、這一格不在編輯(編輯時錯誤訊息清掉,走下面那支)→ 第一行盒。
+                firstLineBox ? FIRST_LINE_BOX : effectiveAutoRowForCell ? 'items-start' : 'items-center',
                 align === 'right' && 'justify-end',
               )}>
                 {renderCellContent(cell)}
@@ -3994,12 +4031,13 @@ function DataTableInner<TData>(
           <>
             {nestedPrefix}
             <span className={cn(
-              'flex-1 min-w-0 self-stretch flex',
+              'flex-1 min-w-0 flex',
               // 2026-05-12 fix root invariant(M32 b):用 `effectiveAutoRowForCell` 而非 global
               // `autoRowHeight` — per-row error 時 row 是 auto-height,該 row 內所有 cell 都該
               // top-align(非僅 error cell)。前 v1 用 global autoRowHeight → 非 error cells in
               // error row 走 items-center → 視覺垂直置中於 tall row(user 抓 image 3 bug)。
-              effectiveAutoRowForCell ? 'items-start' : 'items-center',
+              // 自動且沒在編輯 → 第一行盒(上方 firstLineBox);其餘撐滿整格(固定 = 置中;編輯中 = 編輯框填滿)。
+              firstLineBox ? FIRST_LINE_BOX : cn('self-stretch', effectiveAutoRowForCell ? 'items-start' : 'items-center'),
               align === 'right' && 'justify-end',
             )}>
               {renderCellContent(cell)}
@@ -4448,8 +4486,8 @@ function DataTableInner<TData>(
           className={cn(
             // 焦點框 = 全域 `:focus-visible` 外描邊(往外,理由見下方 `canSort && 'rounded-md'` 那段 2026-09-10 註解);這裡不能留 outline-none ——
             // 那會把這個 tab stop 的框整個吃掉(H2a 同款)。2026-10-21 前這句寫「由 canSort 那行的 focus-ring-inset 負責」,與下方「改回往外」矛盾(r1b DT-02)。
-            // label ↔ 排序指示 8px(`gap-2`)= label ↔ 後綴 slot 的全 DS 間距(tabs.spec.md「單個 Trigger 內部」label ─gap-2─ suffix、
-            // button.spec.md icon ↔ label 實際 8px、item-anatomy.spec.md「suffix 獨立後綴 gap 8px」);2026-11-12 前是 4px(`gap-1`),
+            // label ↔ 排序指示 8px(`gap-2`)= 緊跟在字後面的元素與字的全 DS 間距(tabs.spec.md「單個 Trigger 內部」label ─gap-2─ suffix、
+            // button.spec.md icon ↔ label 實際 8px、item-anatomy.spec.md「列的右端後綴與內容的最小距離」的「不變」一條 —— 推到列最右端的後綴才讀列的右內距);2026-11-12 前是 4px(`gap-1`),
             // 那是 2026-05-22 搬遷時帶進來的值,沒有規格或決策依據(SSOT = data-table.spec.md「Multi-sort header」列)。
             'flex items-center min-w-0 flex-1 gap-2',
             // 這一層**不再跟著欄位 align 走**(見外層說明):表頭一律靠左。
@@ -4909,12 +4947,7 @@ function DataTableInner<TData>(
       // 撐 message;error 全清 → 回 fixed。Other rows 不受影響(整張表的 `rowHeight` 不變)。
       // Per Material X-DataGrid `getRowHeight` per-row dynamic + AG Grid `rowHeight: 'auto'`
       // per-row idiom。Compute by scanning row's visible cells for cellErrors map hit。
-      const rowHasError = !!cellErrors && row.getVisibleCells().some((c) => {
-        const key = `${row.id}:${c.column.id}`
-        const v = cellErrors[key]
-        return v != null && (Array.isArray(v) ? v.length > 0 : true)
-      })
-      const effectiveAutoRow = autoRowHeight || rowHasError
+      const effectiveAutoRow = autoRowHeight || rowHasCellError(row)
 
       // L4 row drag:handle absolute 貼齊 row 左 border(Jira canonical),不佔 column 空間。
       // 只在 primary region + depth===0 render — primary 永遠 = center(v15.4 撤銷「left 優先」,
@@ -5003,8 +5036,10 @@ function DataTableInner<TData>(
           )}
           {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight)))}
           {isRight && hasRowActions && (
-            <div role={spreadsheetMode ? 'gridcell' : 'cell'} className="flex items-center justify-end shrink-0 gap-2 flex-1" style={cellPadding}>
-              {rowActions!(row.original)}
+            // 自動行高:靠上、操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);
+            // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。固定行高 DOM 不變。
+            <div role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', effectiveAutoRow ? cn('items-start', fieldDisplayTextClass(size)) : 'items-center')} style={cellPadding}>
+              {effectiveAutoRow ? <span className={cn(FIRST_LINE_SLOT, 'gap-2')}>{rowActions!(row.original)}</span> : rowActions!(row.original)}
             </div>
           )}
           {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'after' && (

@@ -187,6 +187,7 @@ export function AcmeSidebar({
   widthRange = ACME_MENU_WIDTH,
   collapsible = 'icon',
   includeProjects = false,
+  backgroundColor,
 }: {
   includeWorkspaceBrand?: boolean
   includeUserFooter?: boolean
@@ -199,9 +200,11 @@ export function AcmeSidebar({
    * (sidebar.spec.md「同一份內容、畫兩份」):在浮層裡展開、收回、放寬回並排,群組仍是展開的。
    */
   includeProjects?: boolean
+  /** 版面上那一份 Menu 的底色(Sidebar `backgroundColor`;省略 = `--surface`)。「版面規則」示範頁用它量 Menu 浮層不吃這個值(sidebar.spec.md「底色(`backgroundColor`)」)。 */
+  backgroundColor?: string
 } = {}) {
   return (
-    <Sidebar collapsible={collapsible} widthRange={widthRange}>
+    <Sidebar collapsible={collapsible} widthRange={widthRange} backgroundColor={backgroundColor}>
       <AcmeSidebarHeader includeWorkspaceBrand={includeWorkspaceBrand} />
       <SidebarContent>
         <SidebarGroup>
@@ -310,6 +313,22 @@ export function GlobalHeader({ rightSlot }: { rightSlot?: React.ReactNode } = {}
   )
 }
 
+/**
+ * 平台 App Bar:AppShell **外面**的那一條(多個 app 共用的平台頂列;2026-11-28 下游回報的情境)。並存對話框的 test-only 快照用 ——
+ * 並存遮罩要蓋到它(宿主 = 整頁;app-shell.spec.md「Dialog / Sheet / Popover 互動」並存 modal)。同 GlobalHeader 用 ChromeHeader 承載,
+ * 只放平台名稱:工作區品牌與帳號入口已在 AppShell 的側欄裡,不再放第二份(本檔 WorkspaceBrand「只能出現一次」;AppShell spec 帳號入口放置),
+ * 也沒有 Menu 開關(它不屬於 AppShell)。
+ */
+export function PlatformAppBar() {
+  return (
+    <div className="flex-shrink-0" data-demo-app-bar="">
+      <ChromeHeader className="bg-surface">
+        <span className="text-body-lg font-medium truncate">Acme 工作平台</span>
+      </ChromeHeader>
+    </div>
+  )
+}
+
 // ── PageHeader(top-level chrome header,消費 ChromeHeader primitive)──
 // 2026-05-20 migrate 消費 ChromeHeader,撤回自刻 `<header>` + 重複 className
 // (per header-canonical.spec.md「6. Background ownership」段 Top-level chrome header 那一列「自畫 `bg-surface`」
@@ -321,6 +340,7 @@ export function PageHeader({
   title,
   tabsSlot,
   includeSidebarTrigger = true,
+  actions,
 }: {
   title: string
   /**
@@ -334,11 +354,17 @@ export function PageHeader({
    * - `primary-header` mode = false:SidebarTrigger 已在 GlobalHeader,PageHeader 不該重複
    */
   includeSidebarTrigger?: boolean
+  /**
+   * 標題右邊的頁面操作(2026-11-29 加;例:頁面主按鈕「建立」)。照 header-canonical.spec.md「右側操作區」A 家族:
+   * 標題 flex-1 推開、操作靠右、按鈕一律 size="sm"(同 header-canonical.stories.tsx SingleRow)。
+   */
+  actions?: React.ReactNode
 }) {
   return (
     <ChromeHeader className="bg-surface" tabsSlot={tabsSlot}>
       {includeSidebarTrigger && <SidebarTrigger />}
       <h1 className="text-body-lg font-medium flex-1 truncate">{title}</h1>
+      {actions}
     </ChromeHeader>
   )
 }

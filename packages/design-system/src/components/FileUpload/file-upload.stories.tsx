@@ -1,10 +1,12 @@
 // @story-history: hasInteractiveStates 的 Disabled / States 由 anatomy.stories.tsx StateBehavior auto-compile owns(2026-05-15 F-migration);showcase 層展示真實上傳 / 自訂內容情境。
 import type { Meta } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import { useState } from 'react'
-import { Image as ImageIcon } from 'lucide-react'
-import { FileUpload } from './file-upload'
+import { useRef, useState } from 'react'
+import { Download, Image as ImageIcon, Link2, Paperclip } from 'lucide-react'
+import { FileUpload, type FileUploadStatus } from './file-upload'
+import { Button } from '@/design-system/components/Button/button'
 import { Empty } from '@/design-system/components/Empty/empty'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { useDemoFiles, RejectedAlert } from './_file-upload-demo'
 
 const meta: Meta<typeof FileUpload> = {
@@ -79,8 +81,19 @@ export const BulkImageUpload = {
 // WithFileList(DS-canonical built-in `files` prop),保留 display story 重複 principle。Consumer
 // 不傳 `files` 則自動回 pre-2026-04-24 consumer-composed pattern(無須 story 示範「不傳 prop」)。
 
+// 檔案列的產品動作(file-upload.spec.md「檔案列的產品動作」):已存在的檔才有「下載」「複製連結」,上傳中 / 失敗的那列回 null。
+// 每一顆照 FileItem 規格 Button iconOnly text xs + 帶檔名的讀屏名稱;按了跳一則通知(點了會有反應,UD-A16)。
+const attachmentActions = (file: FileUploadStatus) =>
+  file.status === 'uploading' || file.status === 'error' ? null : (
+    <>
+      <Button iconOnly variant="text" size="xs" startIcon={Download} aria-label={`下載 ${file.name}`} onClick={() => toast({ title: `已開始下載 ${file.name}` })} />
+      <Button iconOnly variant="text" size="xs" startIcon={Link2} aria-label={`複製 ${file.name} 的連結`} onClick={() => toast({ title: '已複製連結', description: file.name })} />
+    </>
+  )
+
 // 2026-04-24 canonical:內建 `files` prop — FileUpload own success state display
-const FileListDemo = () => {
+// `withActions`:同一份清單加上產品動作(只給「檔案清單鍵盤走法驗證」用,展示的那則照舊不帶)
+const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
     type UploadItem = { id: string; name: string; size?: number; status?: 'uploading' | 'completed' | 'error'; progress?: number; description?: string }
     const [items, setItems] = useState<UploadItem[]>([
       { id: '1', name: '2026-Q1-report.pdf', size: 2_500_000, status: 'completed' },
@@ -96,6 +109,7 @@ const FileListDemo = () => {
           maxSize={20_000_000}
           files={items}
           fileListMode="compact"
+          fileActions={withActions ? attachmentActions : undefined}
           onRemove={(id) => setItems((prev) => prev.filter((i) => i.id !== id))}
           onUpload={(accepted) =>
             setItems((prev) => [
@@ -109,13 +123,141 @@ const FileListDemo = () => {
             ])
           }
         />
+        {withActions && <Toaster />}
       </div>
     )
 }
 
+
 export const WithFileList = {
   name: '內建 files 屬性',
   render: () => <FileListDemo />,
+}
+
+// 議題附件區(專案管理工具議題頁的「附件」區塊):標題列右側「新增附件」經 `openRef` 打開拖放區同一個選檔視窗;
+// 已上傳的附件每列有「下載」「複製連結」兩個產品動作(`fileActions`),移除鈕固定在最尾端(file-upload.spec.md「從產品自己的按鈕開檔」「檔案列的產品動作」)。
+const ISSUE_ATTACHMENTS: FileUploadStatus[] = [
+  { id: 'att-login-error', name: '登入失敗-錯誤畫面.png', size: 842_000 },
+  { id: 'att-api-log', name: 'API 回應紀錄-2026-11-28.json', size: 12_400 },
+]
+
+function IssueAttachments() {
+  const openRef = useRef<(() => void) | null>(null)
+  const [files, setFiles] = useState<FileUploadStatus[]>(ISSUE_ATTACHMENTS)
+  return (
+    <div className="max-w-lg flex flex-col gap-[var(--layout-space-tight)]">
+      <div className="flex items-center justify-between gap-[var(--layout-space-tight)]">
+        <h3 className="text-body-lg font-medium text-foreground">附件</h3>
+        <Button variant="tertiary" size="sm" startIcon={Paperclip} onClick={() => openRef.current?.()}>新增附件</Button>
+      </div>
+      <FileUpload
+        openRef={openRef}
+        multiple
+        maxSize={20_000_000}
+        title="拖曳檔案到這裡,或點擊選取"
+        description="截圖、紀錄檔都可以,單檔最大 20 MB"
+        files={files}
+        fileListMode="compact"
+        fileActions={attachmentActions}
+        onRemove={(id) => setFiles((prev) => prev.filter((f) => f.id !== id))}
+        onUpload={(accepted) =>
+          setFiles((prev) => [
+            ...prev,
+            ...accepted.map((f, i) => ({ id: `att-${Date.now()}-${i}`, name: f.name, size: f.size })), // @nondeterministic-ok: 使用者操作後才產生,初次渲染和截圖都不會有(見 check_story_determinism.sh)
+          ])
+        }
+      />
+      <Toaster />
+    </div>
+  )
+}
+
+export const OpenFromPageAndFileActions = {
+  name: '頁首開檔與列上動作',
+  parameters: {
+    docs: { description: { story: '開檔入口不在 FileUpload 自己身上時(附件區標題列的「新增附件」),產品的按鈕呼叫 `openRef.current?.()` 打開同一個選檔視窗;已上傳的檔每列可放產品自己的動作(`fileActions`),排在移除鈕前面。' } },
+  },
+  render: () => <IssueAttachments />,
+}
+
+// 合約封存後的附件區:上傳停用,但已簽署的檔仍可下載(只有 fileActions、沒有 onRemove 的清單)。只給下方驗證用。
+function ArchivedContractAttachments() {
+  const openRef = useRef<(() => void) | null>(null)
+  return (
+    <div data-archived-contract="" className="max-w-lg flex flex-col gap-[var(--layout-space-tight)]">
+      <div className="flex items-center justify-between gap-[var(--layout-space-tight)]">
+        <h3 className="text-body-lg font-medium text-foreground">合約附件(已封存)</h3>
+        <Button variant="tertiary" size="sm" startIcon={Paperclip} onClick={() => openRef.current?.()}>補上簽署頁</Button>
+      </div>
+      <FileUpload
+        openRef={openRef}
+        disabled
+        title="合約已封存,不能再上傳"
+        description="要補件請先解除封存"
+        files={[{ id: 'signed-contract', name: '2026-採購合約-已簽署.pdf', size: 1_250_000 }]}
+        fileListMode="compact"
+        fileActions={attachmentActions}
+      />
+    </div>
+  )
+}
+
+// 頭像還在伺服器處理(loading):產品的「更換頭像」呼叫 openRef 也不開(防重送)。只給下方驗證用 ——
+// 停用那一則另有原生 disabled 的選檔輸入擋著,只有這一則量得到開檔函式自己的擋法。
+function AvatarProcessing() {
+  const openRef = useRef<(() => void) | null>(null)
+  return (
+    <div data-avatar-processing="" className="max-w-lg flex flex-col items-start gap-[var(--layout-space-tight)]">
+      <Button variant="tertiary" size="sm" startIcon={ImageIcon} onClick={() => openRef.current?.()}>更換頭像</Button>
+      <FileUpload openRef={openRef} loading loadingTitle="頭像處理中…" accept="image/*" />
+    </div>
+  )
+}
+
+// 開檔入口與列上動作的契約 probe(file-upload.spec.md「從產品自己的按鈕開檔」「檔案列的產品動作」):
+// openRef 開的是 FileUpload 自己那一個選檔輸入、停用 / 載入中不開;列尾順序;只有 fileActions 的清單也是一個 Tab 停靠點。只屬測試,不寄生在展示 story。
+export const OpenAndFileActionsContract = {
+  name: '頁首開檔與列上動作驗證',
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md「從產品自己的按鈕開檔」一個開檔入口:`disabled` 或 `loading` 時呼叫不開
+  parameters: { demoFocus: 'keep' },
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <IssueAttachments />
+      <ArchivedContractAttachments />
+      <AvatarProcessing />
+    </div>
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement)
+    const archived = canvasElement.querySelector<HTMLElement>('[data-archived-contract]')!
+    const processing = canvasElement.querySelector<HTMLElement>('[data-avatar-processing]')!
+    const [openInput, archivedInput, processingInput] = Array.from(canvasElement.querySelectorAll<HTMLInputElement>('input[type="file"]'))
+    // 數每個選檔輸入收到幾次 click;攔下預設動作,真瀏覽器裡也不會跳出系統視窗
+    const clicks = new Map<HTMLInputElement, number>([[openInput, 0], [archivedInput, 0], [processingInput, 0]])
+    for (const input of clicks.keys()) input.addEventListener('click', (event) => { clicks.set(input, clicks.get(input)! + 1); event.preventDefault() })
+    // 產品的「新增附件」→ FileUpload 自己那一個選檔輸入被點一次(同一條開檔路,不是另一個 input)
+    await userEvent.click(canvas.getByRole('button', { name: '新增附件' }))
+    await expect(clicks.get(openInput)).toBe(1)
+    // 停用 / 載入中的 FileUpload:產品的按鈕呼叫 openRef 也不開
+    await userEvent.click(within(archived).getByRole('button', { name: '補上簽署頁' }))
+    await expect(clicks.get(archivedInput)).toBe(0)
+    await userEvent.click(within(processing).getByRole('button', { name: '更換頭像' }))
+    await expect(clicks.get(processingInput)).toBe(0)
+    // 列尾順序:產品動作在前、移除鈕在最尾端
+    const firstRow = within(canvas.getAllByRole('grid', { name: '已上傳的檔案' })[0]).getAllByRole('row')[0]
+    await expect(within(firstRow).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      '下載 登入失敗-錯誤畫面.png', '複製 登入失敗-錯誤畫面.png 的連結', '移除 登入失敗-錯誤畫面.png',
+    ])
+    // 只有 fileActions、沒有 onRemove 的清單也是 grid、一個停靠點;列上的下載鈕不在 Tab 路上(→ 才進得去)
+    const archivedRow = within(within(archived).getByRole('grid', { name: '已上傳的檔案' })).getByRole('row')
+    await expect(archivedRow).toHaveAttribute('tabindex', '0')
+    const download = within(archivedRow).getByRole('button', { name: '下載 2026-採購合約-已簽署.pdf' })
+    await expect(download).toHaveAttribute('tabindex', '-1')
+    archivedRow.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(download).toHaveFocus()
+  },
 }
 
 // Roving-focus 契約 probe:移除檔案後焦點落到下一個移除鈕。破壞性互動(移除
@@ -124,7 +266,7 @@ export const WithFileList = {
 export const FileListRemoveFocusContract = {
   name: '移除焦點接力驗證',
   // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:116「移除焦點:在 callback 前把 focus 交給下一項 remove button」
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:118「移除焦點:在 callback 前把 focus 交給下一項 remove button」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <FileListDemo />,
@@ -137,13 +279,15 @@ export const FileListRemoveFocusContract = {
 
 // 鍵盤走法契約 probe(2026-09-25 待辦總帳 B9 路線乙;按鍵表 SSOT = file-upload.spec.md「A11y 預設」):
 // 有移除鈕的清單只佔一個 Tab 停靠點,↑↓ 換列、→ 進這一列的移除鈕、← 回列。只屬測試,不寄生在展示 story。
+// 2026-11-29 起清單帶產品動作(fileActions;已完成那列有「下載」「複製連結」、上傳中 / 失敗那列沒有):
+// → 依序走過產品動作再到移除鈕,按產品動作不移除、焦點留在原地(file-upload.spec.md「檔案列的產品動作」)。
 export const FileListKeyboardContract = {
   name: '檔案清單鍵盤走法驗證',
   // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:162「上 / 下一列,不繞回」
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:224「上 / 下一列,不繞回」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
-  render: () => <FileListDemo />,
+  render: () => <FileListDemo withActions />,
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement)
     const grid = await canvas.findByRole('grid', { name: '已上傳的檔案' })
@@ -166,6 +310,29 @@ export const FileListKeyboardContract = {
     // 停靠點跟著焦點走:從外面 Tab 回來會落在這一列
     await expect(rows[1]).toHaveAttribute('tabindex', '0')
     await expect(rows[0]).toHaveAttribute('tabindex', '-1')
+    // 產品動作(fileActions)也不在 Tab 路上;→ 依序走過「下載」「複製連結」再到最尾端的移除鈕,最後一顆停住
+    const download = within(rows[0]).getByRole('button', { name: '下載 2026-Q1-report.pdf' })
+    const copyLink = within(rows[0]).getByRole('button', { name: '複製 2026-Q1-report.pdf 的連結' })
+    const removeFirst = within(rows[0]).getByRole('button', { name: '移除 2026-Q1-report.pdf' })
+    await expect(download).toHaveAttribute('tabindex', '-1')
+    await expect(copyLink).toHaveAttribute('tabindex', '-1')
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(rows[0]).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(download).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(copyLink).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(removeFirst).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(removeFirst).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(copyLink).toHaveFocus()
+    // 按產品動作:跑產品自己的動作(跳通知)、這一列不被移除、焦點留在那顆鈕上
+    await userEvent.keyboard('{Enter}')
+    await expect(await within(canvasElement.ownerDocument.body).findByText('已複製連結')).toBeInTheDocument()
+    await expect(within(grid).getAllByRole('row')).toHaveLength(3)
+    await expect(copyLink).toHaveFocus()
   },
 }
 

@@ -88,7 +88,8 @@ const GEOMETRY_REQUIRED = [
 ]
 
 // ── (6) action region 群組線不得再用 Separator 手寫高度 ────────────────────
-const SEPARATOR_HEIGHT = /<Separator[^>]*orientation="vertical"[^>]*className="[^"]*\bh-\d/
+// 2026-11-28(GOV154,C12 同族):h- 必須是 class 開頭(前一個字不是英數 / _ / -);原本 \bh- 會吃到 min-h-0(只是讓它可縮,不是寫高度)
+const SEPARATOR_HEIGHT = /<Separator[^>]*orientation="vertical"[^>]*className="(?:[^"]*[^A-Za-z0-9_"-])?h-\d/
 
 /** 判定(純函式):read(rel) 回檔案文字。回傳失敗訊息清單(空 = 通過)。 */
 export function checkDividerContract(read) {
@@ -168,7 +169,18 @@ function selftest() {
     ['Notice 拿掉「有其他操作才畫」的條件', inject(NOTICE, /endContent\s*!=\s*null\s*&&\s*showDismiss\s*&&\s*<ButtonDivider/, 'showDismiss && <ButtonDivider'), '有其他操作才畫'],
     ['Alert 自己再放一條', inject(ALERT, /(return\s*\(?\s*)/, '$1<><ButtonDivider />'), ALERT],
   ]
+  // 2026-11-28(GOV154,C12 同族):SEPARATOR_HEIGHT 只認 class 開頭的 h-N;min-h-0 不是寫高度
+  const separatorCases = [
+    ['<Separator orientation="vertical" className="h-4" />', true],
+    ['<Separator orientation="vertical" className="mx-1 md:h-5" />', true],
+    ['<Separator orientation="vertical" className="min-h-0 self-stretch" />', false],
+  ]
   let ok = true
+  for (const [sample, expected] of separatorCases) {
+    const pass = SEPARATOR_HEIGHT.test(sample) === expected
+    if (!pass) ok = false
+    console.log(`${pass ? '✓' : '✗'} ${expected ? '該紅' : '該綠'}:Separator 手寫高度判定 ${sample}`)
+  }
   for (const [label, read, needle] of cases) {
     const failures = checkDividerContract(read)
     const pass = needle == null ? failures.length === 0 : failures.some((f) => f.includes(needle))

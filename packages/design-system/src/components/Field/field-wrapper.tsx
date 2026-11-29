@@ -470,6 +470,26 @@ export const fieldRowPaddingY: Record<'sm' | 'md' | 'lg', string> = {
 
 export const nakedCellRowModeAlign = 'group-data-[row-mode=auto]/cell:items-start'
 
+/**
+ * 表格格內的 Tag 區(單選標籤 / 多選 / 多人):DataTable 自動行高時整區只佔「第一行」的高(2026-11-28,BL-045;
+ * 規則 = data-table.spec.md「四、行高模式」第一行規則、field-controls.spec.md「多行(Combobox tag wrap)垂直對齊」的格內那一列)。
+ * 上下各收 (第一行高 − Tag 高) ÷ 2:單列與換行多列的第一列 Tag 都落在第一行中線,列距不變,比一行字高的 Tag(md 24 > 21)也不把列撐高。
+ * - 檢視(`View`):第一行 = 格子的第一行盒 `--table-first-line`(一行字 + 2 × 框寬;DataTable 在每一格算好的長度)。
+ * - 編輯(`Edit`):第一行 = 編輯框框內那一行字 = 盒高 − 2 × 框寬 → 編輯框跟其他欄型一樣高,進編輯不位移、列不長高。
+ * 只在自動行高的格裡生效(`group-data-[row-mode=auto]/cell:`);固定行高與表格外的欄位不受影響。Tag 高讀 `--tag-height-*`(Tag/tag.css)。
+ * 消費者:Select 標籤顯示(檢視 / 編輯)、Combobox 的 Tag 列(檢視 / 編輯;PeoplePicker 多人經 Combobox)。
+ */
+export const nakedCellTagAreaInsetView: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-sm))_/_2)]',
+  md: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-md))_/_2)]',
+  lg: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-lg))_/_2)]',
+}
+export const nakedCellTagAreaInsetEdit: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-sm))_/_2)]',
+  md: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-md))_/_2)]',
+  lg: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-lg))_/_2)]',
+}
+
 // ── Cell-as-input View Hover Ring(2026-05-05 v9 — sole remaining ring const)─
 // editable cell **view mode hover 提示**(「這 cell 可編,點 → 進 edit」affordance 信號)。
 // 對齊 Notion / Airtable hover-cell-shows-border canonical。

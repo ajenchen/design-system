@@ -81,7 +81,7 @@ Chip 是 **Material Design Chips** 的實作(M3 taxonomy:https://m3.material.io/
 |---|---|
 | `startIcon` | `LucideIcon`，最多一個 |
 | `badge` | 通常是計數指示器（「React 24」「進行中 3」）|
-| `endIcon` | 用於 chip 點下去會展開更多的少見情境（如 `ChevronDown` 開 popover 選子分類）|
+| `endIcon` | 用於 chip 點下去會展開更多的少見情境（如 `ChevronDown` 開 popover 選子分類）;箭頭 10px、線粗同 16px 主圖示、跟字同色(`../Button/button.spec.md`「下拉箭頭的尺寸」,BL-043) |
 
 **不支援**：`danger` / `loading` / `pressed` / `asChild` / `iconOnly` / `dismiss` — 這些是其他元件的職責，混進 Chip 會模糊邊界。
 
@@ -195,6 +195,8 @@ Chip 的 overflow 處理有三種模式：
 - **選到就露出來**(與 scroll 模式同一條):選單選取、直接點 chip、鍵盤方向鍵、容器尺寸改變 → 剛動到的那一顆**置中**,兩端到底時夾住。2026-11-11 前捲動只寫在選單的處理程式裡,直接點同一顆半露的 chip 不會捲 —— user 回報(逐字)「點擊選單的項目會直接調整chip的捲軸，使其更好被閱讀 然而直接在同樣的情況在非選單的地方點擊相同的項目卻不會有任何捲動」;根修與對齊 B 的出處見 `horizontal-overflow.spec.md`「選到就露出來」
 
 **a11y 保留機制**：所有 chip 都在 DOM 且視覺可見，Radix ToggleGroup 的 roving tabindex 可以 focus 全部 chip。鍵盤使用者可以透過 Tab 進入 ChipGroup，用方向鍵在所有 chips 之間導覽（焦點移到的 chip 由 `useRevealSelected` 置中;2026-11-11 前這裡寫「焦點移動時 chip 隨 scroll 進入視圖」,實測不成立:Chromium 對水平部分可見的 chip 不捲，焦點可停在淡出區裡），或用 Tab 到 dropdown 觸發按鈕用 menu 介面。兩條互動路徑同時可用。
+
+**讀屏名稱(`labels`,2026-11-29)**:⌄ 與左右箭頭的讀屏名稱經 `ChipGroup labels` → I18nProvider `chip.scrollLeft` / `chip.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,只經 `labels`(預設「選項選單(共 N 個)」)。與 Tabs `TabsListLabels` 同一份形狀(`../Tabs/tabs.spec.md`「讀屏名稱」;取值順序 `../../lib/i18n/README.md`「Fallback chain」)。
 
 **menu 模式需要 controlled ChipGroup**：菜單 items 透過 `onValueChange` 觸發選擇變化，因此 ChipGroup 必須傳 `value` + `onValueChange`（controlled）。uncontrolled mode（`defaultValue`）的 menu 模式無法讓 menu items 與 chips 同步狀態。
 

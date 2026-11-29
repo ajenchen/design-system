@@ -1,22 +1,22 @@
 {
   "_meta": {
-    "generatedAt": "2026-11-26",
+    "generatedAt": "2026-11-28",
     "rule": "total 與 top-8 entry 各設現值 +10% budget;蓄意增大 → 重跑 --init + commit message 說明"
   },
-  "totalKB": 1813.9,
+  "totalKB": 1914.6,
   "entriesKB": {
-    "components/DataTable/data-table.js": 193.5,
+    "components/DataTable/data-table.js": 194,
+    "components/Calendar/calendar.js": 105.8,
     "components/AgentPanel/agent-panel.js": 73,
     "components/Sidebar/sidebar.js": 62.2,
     "components/TreeView/tree-view.js": 62,
-    "components/DatePicker/date-picker.js": 58.8,
-    "components/Calendar/calendar.js": 58.4,
-    "components/FileViewer/file-viewer.js": 38.8,
-    "components/Select/select.js": 37.4
+    "components/DatePicker/date-picker.js": 59.2,
+    "components/FileViewer/file-viewer.js": 39.7,
+    "components/Select/select.js": 38.4
   },
   "sizeLimit": {
     "_meta": {
-      "generatedAt": "2026-11-26",
+      "generatedAt": "2026-11-28",
       "unit": "kB = 1000 bytes(size-limit 的單位;上面 totalKB / entriesKB 是 1024 進位)",
       "rule": "每項設現值 +10%(含相依套件、壓縮後;react / react-dom 列在 ignore 的不算);與上面的原始 byte budget 同一支 --init 重設、同一個 headroom"
     },
@@ -24,19 +24,19 @@
       {
         "name": "DS bundle(production app build,all chunks)",
         "path": "dist/assets/*.js",
-        "limit": "79.8 kB",
+        "limit": "80.6 kB",
         "gzip": true
       },
       {
         "name": "DS CSS(globals + tokens)",
         "path": "dist/assets/index-*.css",
-        "limit": "32.7 kB",
+        "limit": "33.0 kB",
         "gzip": true
       },
       {
         "name": "Button(foundation primitive)",
         "path": "packages/design-system/dist/components/Button/button.js",
-        "limit": "35.3 kB",
+        "limit": "36.2 kB",
         "gzip": true,
         "ignore": [
           "react",
@@ -48,7 +48,7 @@
       {
         "name": "DataTable(heaviest — filter+sort+drag+virtual)",
         "path": "packages/design-system/dist/components/DataTable/data-table.js",
-        "limit": "233.1 kB",
+        "limit": "238.1 kB",
         "gzip": true,
         "ignore": [
           "react",
@@ -60,7 +60,7 @@
       {
         "name": "FileViewer(complex composition)",
         "path": "packages/design-system/dist/components/FileViewer/file-viewer.js",
-        "limit": "105.0 kB",
+        "limit": "108.3 kB",
         "gzip": true,
         "ignore": [
           "react",
@@ -72,7 +72,7 @@
       {
         "name": "Calendar(date grid + a11y)",
         "path": "packages/design-system/dist/components/Calendar/calendar.js",
-        "limit": "145.1 kB",
+        "limit": "158.7 kB",
         "gzip": true,
         "ignore": [
           "react",
@@ -96,7 +96,7 @@
       {
         "name": "Sidebar(compound + collapse + tooltip)",
         "path": "packages/design-system/dist/components/Sidebar/sidebar.js",
-        "limit": "74.3 kB",
+        "limit": "75.3 kB",
         "gzip": true,
         "ignore": [
           "react",
@@ -108,7 +108,7 @@
       {
         "name": "Combobox(input + listbox + filter)",
         "path": "packages/design-system/dist/components/Combobox/combobox.js",
-        "limit": "91.4 kB",
+        "limit": "94.6 kB",
         "gzip": true,
         "ignore": [
           "react",
@@ -120,7 +120,7 @@
       {
         "name": "AppShell(layout primitive)",
         "path": "packages/design-system/dist/components/AppShell/app-shell.js",
-        "limit": "47.8 kB",
+        "limit": "49.1 kB",
         "gzip": true,
         "ignore": [
           "react",
@@ -132,7 +132,7 @@
       {
         "name": "Dialog(modal overlay)",
         "path": "packages/design-system/dist/components/Dialog/dialog.js",
-        "limit": "55.7 kB",
+        "limit": "56.9 kB",
         "gzip": true,
         "ignore": [
           "react",

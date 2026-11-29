@@ -52,13 +52,14 @@ Notice 是純視覺 primitive，不是獨立使用的元件。消費者：
 
 | 屬性 | 值 | 理由 |
 |---|---|---|
-| px | `px-4`（16px） | 與 Alert / Toast 通知家族的內容邊距一致 |
+| px | `px-4`（16px;寫在元件的值 `--notice-px`:主人 Notice,Alert fixed 也寫,登記在 `../../tokens/token-registry.json`;產品不讀不寫） | 與 Alert / Toast 通知家族的內容邊距一致 |
 | py | `py-3`（12px） | 介於 row（7px）和 section（16px）之間，通知的 sweet spot |
 | gap | `gap-2`（8px） | 跟 item-layout icon-text gap 一致 |
+| 右側操作區 ↔ 標題 / 說明的最小距離 | = px(讀同一顆 `--notice-px`) | 右側操作區是列的右端後綴(`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29;修前是 gap 8) |
 
 不隨 density 變——Toast/Alert 是通知，不是工作區域元件。
 
-**例外——Alert `placement="fixed"` 水平 px density-aware**:Alert 的 fixed placement 傳 `className='px-[var(--layout-space-loose)]'`(`alert.tsx` fixed 分支)覆寫 Notice 的 `px-4`，改用 density-aware 水平 padding（md=16 / lg=24px），讓 fixed alert 嵌在更大佈局時跟周圍 loose-padding 元素（Toolbar / BulkActionBar / DataTable）左右對齊。垂直 `py-3` 仍固定（notification banner family 垂直不隨 density）。故上方「px 固定」限 Notice 預設 / Toast / Alert inline placement；Alert fixed placement 是唯一 documented 例外。
+**例外——Alert `placement="fixed"` 水平 px density-aware**:Alert 的 fixed placement 傳 `className='[--notice-px:var(--layout-space-loose)]'`(`alert.tsx` fixed 分支;換的是 Notice 的 `--notice-px`,右側操作區的最小距離跟著一起變)覆寫 Notice 的 `px-4`，改用 density-aware 水平 padding（md=16 / lg=24px），讓 fixed alert 嵌在更大佈局時跟周圍 loose-padding 元素（Toolbar / BulkActionBar / DataTable）左右對齊。垂直 `py-3` 仍固定（notification banner family 垂直不隨 density）。故上方「px 固定」限 Notice 預設 / Toast / Alert inline placement；Alert fixed placement 是唯一 documented 例外。
 
 ## Layout
 

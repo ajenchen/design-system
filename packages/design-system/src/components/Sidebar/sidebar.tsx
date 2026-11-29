@@ -464,6 +464,12 @@ type SidebarProps = React.ComponentProps<"div"> & {
   defaultWidth?: number
   /** 在 AppShell 裡:一次調整寬度結束時的新紀錄(拖曳放開且有位移、鍵盤每按一下;只點一下不發)。 */
   onWidthCommit?: (width: number) => void
+  /**
+   * 版面上那一份 Menu 的底色(任何 CSS 顏色值,例 `"var(--acme-nav-bg)"`)。省略 = `--surface`(畫面與深色模式都不變)。
+   * Menu 浮層不吃這個值,一律是遮蓋型浮層的不透明 `--surface-raised`(app-shell.spec.md「版面規則」§9「底色」)。
+   * 深色模式的值、換深色底後字的對比,由產品負責;選單列的滑過 / 選中底色與字色不變。規則:sidebar.spec.md「底色(`backgroundColor`)」。
+   */
+  backgroundColor?: string
 }
 
 const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
@@ -476,6 +482,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
       widthRange,
       defaultWidth,
       onWidthCommit,
+      backgroundColor,
       className,
       children,
       ...props
@@ -523,6 +530,10 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
       return () => setHost(null)
     }, [setHost, registry])
 
+    // 底色參數(sidebar.spec.md「底色(`backgroundColor`)」):只給版面上那一份 —— 這裡與下方 SidebarInner;Menu 浮層(SidebarOverlay)不收。
+    // 省略時不寫 inline,沿用 class 的 bg-surface(畫面與深色模式不變)。
+    const surfaceStyle: React.CSSProperties | undefined = backgroundColor ? { backgroundColor } : undefined
+
     if (collapsible === "none") {
       return (
         <div
@@ -532,6 +543,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           )}
           ref={ref}
           {...props}
+          style={surfaceStyle ? { ...surfaceStyle, ...props.style } : props.style}
         >
           {children}
         </div>
@@ -609,7 +621,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
             {/* SidebarInner:寬 = 上方 innerWidth(細列 = 外層此刻的寬;其餘 = 展開寬、由外層裁)。 */}
             <div
               data-sidebar="sidebar"
-              style={{ width: innerWidth, minWidth: innerWidth }}
+              style={{ width: innerWidth, minWidth: innerWidth, ...surfaceStyle }}
               className="flex h-full shrink-0 flex-col bg-surface"
             >
               <SidebarSurfaceContext.Provider value={{ state: flowState, surface: "flow" }}>
@@ -1219,6 +1231,8 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
   return (
     <ItemSuffix
       data-sidebar="group-label-suffix"
+      // 列的右端後綴:與標題字的最小距離 = 標題列的右內距(sidebarGroupLabelVariants 的 px,2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)
+      rowPaddingEnd="var(--layout-space-loose)"
       className={cn(!children && "has-[>[data-sidebar=group-action-slot]:empty]:hidden")}
     >
       <span ref={group?.setActionSlot} data-sidebar="group-action-slot" className="contents" />
@@ -1543,7 +1557,7 @@ const sidebarMenuButtonVariants = cva(
     // 2026-09-09 之前非當前項的焦點用 hover 同色底(AI 推導,user 撤回);hover 的底色與文字色只屬於滑鼠。
     "focus-visible:focus-ring-inset",
     // 2026-05-31 M24:SidebarMenuButton 主要為 icon+label(currentColor 可改寫)→ 用 semantic
-    // text-fg-disabled 對齊 MenuItem primitive(menu-item.tsx:206/229/256 + item-anatomy.tsx:377),
+    // text-fg-disabled 對齊 MenuItem primitive(menu-item.tsx:210/229/256 + item-anatomy.tsx:377),
     // 非 opacity-disabled(opacity 保留給圖片/avatar/Switch 等無法改寫內部色者,per color.spec.md「Disabled 狀態」/「Utility Tokens」)。
     // 原生 disabled 的 button 本來就不會發 click,不再 pointer-events-none:留著接指標只為了掛禁止符號
     //(hit-area-canonical.md 滑過原則一-3「停用的用禁止符號」;2026-09-29 全站掃出:「混合內容」的「delta（已封存）」游標是箭頭,
@@ -1558,7 +1572,10 @@ const sidebarMenuButtonVariants = cva(
     // 鍵盤游標停在當前項 = 框疊在選中底色上(框由上方 focus-visible:focus-ring-inset 統一畫,不分當前與否;
     // 2026-09-07「A5畫框」只補了當前項,2026-09-09 user 拍板後全部畫框、焦點不再改底色)。
     "data-[active=true]:hover:bg-neutral-selected",
-    "group-has-[[data-sidebar=menu-action]]/menu-item:pr-8",
+    // 列裡放了 SidebarMenuAction(絕對定位在列尾)→ 右內距讓出:loose(動作到列右緣)+ 動作寬 + loose(動作到字的最小距離 = 列的右內距,
+    // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。值由 SidebarMenuButton 依 size 寫在 --sidebar-menu-action-reserve。
+    // 修前是 shadcn 帶進來的 pr-8(32):md 標準 = 16 + 16 圖示 + 0,字可以貼到動作;寬鬆 loose 24 → 32 − 24 − 16 = −8,字跑到動作底下。
+    "group-has-[[data-sidebar=menu-action]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
     // 2026-05-21 v5 restore label 硬隱藏(user 回報收合後 label 沒有消失;原話查無,轉述):
     // C* outer overflow-x:hidden 理論 clip,但 label.x=40 在 sidebar-width-icon=48 內 → 首字
     // 部分可見。instant 切換非 main animation,跟 C* 「不用 display:none 做主
@@ -1571,10 +1588,10 @@ const sidebarMenuButtonVariants = cva(
     "group-data-[collapsible=icon]:[&_[data-sidebar=menu-label]]:sr-only",
     // 細列時右內距歸零(同 SidebarHeader 的 `group-data-[collapsible=icon]:!pr-0`):右側已沒有任何東西(字 sr-only、動作 / 徽章 display:none)。
     // 內容層由 SidebarContent 的 `fillX` 鎖在細列寬,這一行管的是列鈕**自己**:有列尾動作的列,右內距是預留給動作的
-    // (上方 inline paddingRight = loose + 動作寬 + gap-2,或 `group-has-[…menu-action]:pr-8`),細列時動作收掉了、預留還在;
+    // (上方 inline paddingRight = loose + 動作寬 + loose,或 `group-has-[…menu-action]:pr-[…reserve]`),細列時動作收掉了、預留還在;
     // border-box 的寬不會小於左右內距之和,左側置中公式的 pl 加上它比細列寬(size md:標準密度 16 + 40 = 56 > 看得到的 47、寬鬆 24 + 48 = 72 > 63)
     // → 列鈕被撐寬,Tooltip 離細列不是 8px、焦點框右邊被裁(`scripts/sidebar-standalone-collapse-invariant.mjs` 量)。
-    // `!` 蓋過 inline paddingRight 與 `group-has-[…menu-action]:pr-8`。
+    // `!` 蓋過 inline paddingRight 與 `group-has-[…menu-action]:pr-[…reserve]`。
     "group-data-[collapsible=icon]:!pr-0",
     // 2026-05-22 Approach 9 — 收合時所有 prefix center 鎖回 rail center
     // (--sidebar-width-icon/2 = GlobalHeader toggle geometry SSOT)。
@@ -1740,15 +1757,16 @@ const SidebarMenuButton = React.forwardRef<
       !!props.disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true"
     const hasActions = !isDisabled && (hasSlot || (!!inlineActions && inlineActions.length > 0))
 
-    // 計算 suffix 所佔寬度:N×icon + (N-1)×gap-2(8px),再加 gap-2 跟 label 之間的間隔
+    // 計算 suffix 所佔寬度:N×icon + (N-1)×gap-2(8px),再加後綴與 label 之間的最小距離
     // Slot mode 預設按 1 icon 預留(consumer 寬度自控)
     const iconSz = ICON_SIZE[size ?? "md"]
     const n = hasSlot ? 1 : (inlineActions?.length ?? 0)
     const suffixContentWidth = n > 0 ? n * iconSz + (n - 1) * 8 : 0
-    // Button 的 paddingRight = loose + suffix 寬度 + gap-2
+    // Button 的 paddingRight = loose(後綴到列右緣)+ suffix 寬度 + loose(後綴到 label 的最小距離 = 列的右內距,
+    // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」—— 修前最後一段是 gap-2 = 8)
     // 用 CSS calc 表達 loose token,不硬寫 px(loose 會隨 density 變)
     const buttonPaddingRight = hasActions
-      ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + 0.5rem)`
+      ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + var(--layout-space-loose))`
       : undefined
 
     const button = (
@@ -1770,7 +1788,11 @@ const SidebarMenuButton = React.forwardRef<
         // 純 SR 語意,**零視覺變化**。
         aria-current={isActive ? 'page' : undefined}
         className={cn(sidebarMenuButtonVariants({ size, variant }), className)}
-        style={hasActions ? { paddingRight: buttonPaddingRight } : undefined}
+        style={{
+          // SidebarMenuAction 的預留(cva 的 group-has-[…menu-action] 讀它):loose + 動作寬(= 本列 ICON_SIZE)+ loose
+          ['--sidebar-menu-action-reserve' as string]: `calc(var(--layout-space-loose) + ${iconSz}px + var(--layout-space-loose))`,
+          ...(hasActions ? { paddingRight: buttonPaddingRight } : null),
+        }}
         onClick={handleClick}
         {...props}
       >

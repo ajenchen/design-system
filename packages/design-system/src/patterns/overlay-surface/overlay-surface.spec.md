@@ -206,7 +206,7 @@ search 列放 body 外(不跟清單捲),自帶 `px-loose pt-tight`、下方不�
   「直接在 JSX 中用 `<MenuItem>` ❌ 禁止」明文禁止的。用 `Command`(cmdk)包起來 ——
   它自帶方向鍵導覽與 `role="listbox"`,`SelectMenu` 內部走的就是這條路;
   `CommandGroup` 自帶的 `py-2` 正好就是本 pattern 要的上下呼吸。
-  canonical 實作見 `components/Popover/popover.stories.tsx` 的 `StatusFilterPanel`。
+  canonical 實作見 `stories-helpers/scene/status-filter-popover.tsx` 的 `StatusFilterPopover`(Popover 展示「篩選面板」;2026-11-29 前住 `components/Popover/popover.stories.tsx` 的 `StatusFilterPanel`)。
 - **不適用**:那些列**根本不能被選**時(例如成員名單、通知設定這種展示列)—— 那不是選單,
   走上面「何時該用 MenuItem vs hand-craft」表(一列一個開關的設定列走 `../../components/Switch/switch.spec.md`「設定列 vs 水平 Field」)。**能被選的列不存在「reading mode」的情況**。
 
@@ -262,7 +262,7 @@ item 沒有底色時只驗第 2 題(content 對齊 header title);沒有底色**�
 
 **所以「12px」不是規則,「對齊列」才是。** 選單的列內距現在解出 12px,footer 就跟著 12px;
 同一顆 `SurfaceFooter` 放進有 chrome 的浮層時,容器已在 Command 根把 `--item-px` 設成 `var(--layout-space-loose)`,
-於是同一行寫法自動解出 16px(`components/Dialog/dialog.stories.tsx`、`components/Popover/popover.stories.tsx` 都是這樣用)。
+於是同一行寫法自動解出 16px(`components/Dialog/dialog.stories.tsx`、`stories-helpers/scene/status-filter-popover.tsx` 都是這樣用)。
 **同一個 token 兩種情境都對,不會多出第二個要同步的數字**(M17)。哪天列的內距改了,footer 自己會跟上,不需要有人記得同步。
 
 **唯一的例外:TimePicker**(2026-09-18 全庫掃描確認只有這一個)。它的時 / 分 / 秒是**置中的數字欄、欄本身零內距**
@@ -297,7 +297,7 @@ DatePicker **不是**例外 —— 它的日曆格線有左緣,footer 的預設 
 不是寫法,所以就算有人用別的寫法也照樣抓得到。
 
 **機械閘**:`scripts/overlay-footer-gutter-invariant.mjs` —— 掃全部 story,量的是**像素**(content-box 左緣)不是 class 字串;
-有可對齊對象就比幾何(容差 1px),沒有就檢查內距是不是既有 token。對照組把每個 footer 推 7px,必須紅。
+有可對齊對象就比幾何(容差 1px),沒有就檢查內距是不是既有 token。對照組把每個 footer 推 7px,必須紅。同一支另量下方「SurfaceFooter」的按鈕三格(不撐滿、主要按鈕在最右且貼右緣、操作選取在左;對照組 `--break=stretch` / `--break=align` / `--break=selection`)。
 
 錯誤示範(2026-09-17 當天實測):選單 footer 沿用 `px-loose`,按鈕左緣 33px、列前緣 29px,差 4px,肉眼看得出來。
 
@@ -310,7 +310,7 @@ DatePicker **不是**例外 —— 它的日曆格線有左緣,footer 的預設 
 - 根節點帶 `data-slot="surface-footer"`(見上方「三個部位的機械把手」)
 - `border-t border-divider`
 - `px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`
-- `flex items-center justify-end gap-2 shrink-0`(右對齊按鈕列,不被壓縮)
+- `flex items-center justify-end gap-2 shrink-0`(右對齊按鈕列,不被壓縮)。**按鈕照內容寬、不撐滿**(不寫 `flex-1` / `width="fill"`;Button 撐滿只用在直排 `ButtonGroup`,`../../components/Button/button.spec.md`「垂直排列」);主要按鈕(提交)是最右一顆、貼 footer 內容右緣,選取類浮層的操作選取按鈕靠左、最左一顆貼內容左緣(上方「選取類浮層的 footer 內容順序」;DataTable 欄位顯示面板底部「顯示全部 / 全部隱藏」= 全選 / 取消全選同一種、沒有提交鈕 → 只在左【AI 推導 2026-11-28:它是對整份顯示 / 隱藏狀態全開 / 全關的雙態鈕】);閘 `scripts/overlay-footer-gutter-invariant.mjs`(像素)。2026-11-28 前 Popover 展示「狀態篩選」與設計規格「依類型篩選」兩顆按鈕寫 `flex-1` 各佔一半(2026-11-06 起,規格沒有這個例外),user(問句)「這個底下的按鈕不應該跟其他地方一樣嗎？」→ 改成照內容寬、清除靠左、套用靠右(同多選下拉的 footer)
 - **Footer px = 浮層內容左邊界**(判準與完整對照表在上方「要對齊誰」,本處不重述):預設 `layout-space-loose` 對齊 SurfaceHeader title / SurfaceBody 內容左緣;內容左邊界由**列**定義時(選單 / list-as-region)覆寫成列在用的同一行 `px-[var(--item-px,var(--field-px))]`;兩者皆無時(欄位置中的挑選面板)才由面板自訂,必須用既有 layout token。
   **注**:**不要直接寫 `--field-px`** —— 那是 form-field 的 gutter(uiSize 家族),overlay chrome 不該伸手進去拿。要寫就寫 `--item-px`(owner:`../element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」),它**是列的 gutter token**,只是預設值回退到 `var(--field-px)`;照抄 `components/Menu/menu-item.tsx` 那一行,footer 與列從此吃同一個來源。
   *(2026-09-18 更正:本條原本寫成「`--field-px` **不**用於 overlay footer」,與上方 2026-09-17 立的「選單裡覆寫成 `px-[var(--item-px,var(--field-px))]`」在同一份檔案裡互相矛盾 —— user 問這是不是它的 SSOT 時抓到的正是這一點。真正的界線不是「哪個 token 家族」,是「footer 要不要跟列吃同一個來源」。)*

@@ -84,6 +84,20 @@
   --table-cell-py: calc((var(--table-row-lg) - 1lh) / 2 - var(--field-border-width));
 }
 
+/* 第一行盒的高(2026-11-28,BL-045;規則 = data-table.spec.md「四、行高模式」第一行規則):
+   一行字 + 上下各一條框寬 = 編輯框的第一行 = 檢視載體(上下透明框)的高。上面的內距公式 + 這個盒 = 第一行中線落在「列頂 + 標準列高 ÷ 2」。
+   註冊成長度(@property `<length>`):在每一格用那一格自己的字級算好 `1lh`,再以像素傳給格裡的後代 —— 沒註冊的話,
+   `1lh` 會在使用處(Tag、按鈕自己的行高)才解析,取到的不是格子那一行字(研究 7.1 ①)。 */
+@property --table-first-line {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+[data-table-size] :is([role="cell"], [role="gridcell"]) {
+  --table-first-line: calc(1lh + 2 * var(--field-border-width));
+}
+
 /* ────────────────────────────────────────────────────────────
    DataTable scrollbar canonical(2026-09-04 改寫;原 2026-05-07 v15.13 的 webkit 客製整段移除)
    ────────────────────────────────────────────────────────────
