@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v7(2026-11-28)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v8(2026-11-29)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -36,7 +36,7 @@
 
 ## 合回點
 
-本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:CI 每個 PR 都跑全套,合併前要 CI 綠與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。
+本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:CI 每個 PR 都跑全套,合併前要 CI 綠與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪 CI 前先跑 `npm run release:status`,pr-checks 那一欄全清(含升版號與 `scripts/sync-version-to-all-manifests.mjs`)才推。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -71,3 +71,4 @@ v4:本機照 CI 逐條跑一輪(c4460faa)機器 294 分、牆鐘約 130 分,CI �
 | v5 | 2026-11-26 | axe 只由 CI 判 | `governance/planning/2026-11-26-work-process-evidence-v5.md` |
 | v6 | 2026-11-28 | 第 1 點加一句:規則落地改到 user 定過的畫面就停下回報 | `governance/planning/2026-11-28-work-process-evidence-v6.md` |
 | v7 | 2026-11-28 | 「適用」:交接夾不另列待辦 | `governance/planning/2026-11-28-work-process-evidence-v7.md` |
+| v8 | 2026-11-29 | 「合回點」:推最後一輪 CI 前跑 release:status,pr-checks 欄全清才推 | `governance/planning/2026-11-29-work-process-evidence-v8.md` |

@@ -319,6 +319,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Observed-incident evidence behind the sentence added to the scope section of packages/design-system/ds-canonical/rules/work-process.md v7 (open work lives only in governance/backlog/): the DataTable upgrade item lost twice when handoff folders were replaced, the inventory of eleven separate homes, and the migration ledger of which old ids moved to which BL id or were not moved and why; provenance only, the rule itself lives in that file."
+    },
+    {
+      "path": "governance/planning/2026-11-29-work-process-evidence-v8.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Observed-incident and measured-cost evidence behind the sentence added to the merge-point section of packages/design-system/ds-canonical/rules/work-process.md v8 (run release:status and clear the pr-checks column, including the version bump, before pushing the last CI round): in 0.1.0-beta.154 the last content CI was green but release:auto stopped at version-not-bumped, costing one extra CI round of about 25.8 minutes read back from the GitHub Actions API; provenance only, the rule itself lives in that file."
     }
   ]
 }

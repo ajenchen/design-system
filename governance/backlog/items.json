@@ -509,8 +509,8 @@
     {
       "id": "BL-015",
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "a3330afe",
+      "status": "in-progress",
+      "verifiedAt": "a40acfca",
       "oldIds": [
         "ws-H5",
         "ws-H9",
@@ -528,7 +528,8 @@
       "evidence": [
         "`git grep focusCell` 於 packages/design-system/src 的 .tsx 只有 data-table.tsx:3751 一段註解,沒有公開 API",
         "packages/design-system/src/components/FileUpload 沒有公開 `open()`(git grep 0 筆)",
-        "0.1.0-beta.154 合回進度(89349428):FileUpload openRef / fileActions 已合(R154-FU 4890ce83);表格標題欄點擊(H7)/ 格內控件依列命名(H9)/ focusCell(H12)在 r154-dt 分支 19f5ea42 做完但規格核對必修 3 條未修(6 個新公開名缺命名三重 test,其中 apiRef 是 DS 第一個命令式介面、focusCell 與 AG Grid setFocusedCell / MUI X setCellFocus、onOpen 與 MUI 彈層開啟同名不同義待查;I45 缺弄壞會紅;spec :588 / :600 與 data-table.tsx :3548 / :3801 / :3823 不一致)→ 移 0.1.0-beta.155;刪除後焦點接力在 r154-rf 分支 d2714e98 做完未核對 → 移 0.1.0-beta.155"
+        "0.1.0-beta.154 合回進度(89349428):FileUpload openRef / fileActions 已合(R154-FU 4890ce83);表格標題欄點擊(H7)/ 格內控件依列命名(H9)/ focusCell(H12)在 r154-dt 分支 19f5ea42 做完但規格核對必修 3 條未修(6 個新公開名缺命名三重 test,其中 apiRef 是 DS 第一個命令式介面、focusCell 與 AG Grid setFocusedCell / MUI X setCellFocus、onOpen 與 MUI 彈層開啟同名不同義待查;I45 缺弄壞會紅;spec :588 / :600 與 data-table.tsx :3548 / :3801 / :3823 不一致)→ 移 0.1.0-beta.155;刪除後焦點接力在 r154-rf 分支 d2714e98 做完未核對 → 移 0.1.0-beta.155",
+        "155 開工核對(a40acfca):0.1.0-beta.154 已出 FileUpload 兩項(ds-changes.json 0.1.0-beta.154 added FileUploadProps.openRef、FileUploadProps.fileActions)→ ws-H5 結;未出:表格標題欄點擊 H7、格內控件依列命名 H9、focusCell H12(bundle notes/bundles-155/r154-dt.bundle,pkg/r154-dt 19f5ea42)與刪除後焦點接力 H15 + H19(r154-rf.bundle,pkg/r154-rf d2714e98)→ 0.1.0-beta.155 摘入、修完必修後合"
       ]
     },
     {
@@ -749,8 +750,8 @@
     {
       "id": "BL-027",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "891474bb",
+      "status": "done",
+      "verifiedAt": "a40acfca",
       "oldIds": [
         "date-picker.spec.md:398"
       ],
@@ -760,8 +761,10 @@
       "suggestion": "154 做:date-picker.tsx「此刻」鈕依今天可不可選(minDate / maxDate / disabledDate)停用;停用時照 tooltip.spec.md:106 用 Tooltip 說明原因(文字走 labels、可覆寫;預設文案隨 154 審核圖給 user 看);date-picker.spec.md:398「待 user 決定」改成定案並附原話;範例補一則今天不可選的情境。",
       "evidence": [
         "packages/design-system/src/components/DatePicker/date-picker.spec.md:398「待 user 決定」;date-picker.tsx:911「此刻」鈕沒有依今天可不可選停用",
-        "user 2026-11-28「…「此刻」鈕，在今天不能選的時候要不要變成停用。\"好」(逐字 tmp/wip-2026-11-25-backup/notes/decisions/user-answers-2026-11-28-evening.md);停用附原因由既有 SSOT 推得(tooltip.spec.md:106、BL-003)"
-      ]
+        "user 2026-11-28「…「此刻」鈕，在今天不能選的時候要不要變成停用。\"好」(逐字 tmp/wip-2026-11-25-backup/notes/decisions/user-answers-2026-11-28-evening.md);停用附原因由既有 SSOT 推得(tooltip.spec.md:106、BL-003)",
+        "0.1.0-beta.154 出貨(155 開工核對):ds-changes.json 0.1.0-beta.154/DatePicker.now-disabled-when-today-unavailable;date-picker.spec.md:398 已改成定案(附 user 原話與 BL-027);date-picker.tsx:955 / :1632 兩處「此刻」都接 todayUnavailable + labels.nowDisabledReason;範例 date-picker.stories.tsx:329「門市今天盤點」"
+      ],
+      "doneRef": "0.1.0-beta.154"
     },
     {
       "id": "BL-028",
@@ -799,8 +802,8 @@
     {
       "id": "BL-030",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "a3330afe",
+      "status": "done",
+      "verifiedAt": "a40acfca",
       "oldIds": [
         "R101",
         "todo-組30"
@@ -810,8 +813,10 @@
       "valueGate": "①",
       "suggestion": "overlay-surface.spec.md:195-202 是 user 2026-09-17 定的規則(浮層 body 是可選清單 → 走選單列),明寫篩選面板是漂移 → 程式跟規格對不上照修;畫面變化放基準圖審核頁。擴 overlay-list-as-region / checkbox-group-handcraft 閘同時做,自我測試 ρ 的對照組要換",
       "evidence": [
-        "packages/design-system/src/components/Popover/popover.principles.stories.tsx:193-195「依狀態篩選」仍是 `<CheckboxGroup>` 自組"
-      ]
+        "packages/design-system/src/components/Popover/popover.principles.stories.tsx:193-195「依狀態篩選」仍是 `<CheckboxGroup>` 自組",
+        "0.1.0-beta.154 出貨(155 開工核對):ds-changes.json 0.1.0-beta.154/examples.filter-popover-dedupe(勾選篩選浮層收成一份共用範例 stories-helpers/scene/status-filter-popover.tsx,用 Command 勾選清單);a40acfca 的 popover.principles.stories.tsx `grep CheckboxGroup` 0 筆、:159 改用 StatusFilterPopover、:117「欄位顯示」用 Command gutter=\"surface\""
+      ],
+      "doneRef": "0.1.0-beta.154"
     },
     {
       "id": "BL-031",
@@ -1119,8 +1124,8 @@
     {
       "id": "BL-043",
       "kind": "consumer-report",
-      "status": "in-progress",
-      "verifiedAt": "457e61b7",
+      "status": "done",
+      "verifiedAt": "a40acfca",
       "oldIds": [
         "ws-icondd-q1a",
         "ws-icondd-q1b"
@@ -1133,14 +1138,16 @@
         "實量 storybook 0.1.0-beta.153:xs 50×24、px 8、gap 0,看得到距離 4.0–5.3px;sm/md 約 8.7px;箭頭與主圖示同色 --foreground",
         "item-anatomy.spec.md:966-976「指示方向的圖示 → fg-muted」與 Button / Chip endIcon 同字色不一致(規格未寫例外)",
         "user 2026-11-28 條件核准 C(逐字:「箭頭尺寸那題確認過可以符合我們ds一致的設計語言且不違背世界級的設計就照你建議」;條件查證見 tmp/wip-2026-11-25-backup/notes/decisions/state-placement-answer-2026-11-28.md 末段):10px 同色、線粗 1.33;lg 主圖示 20(button.tsx:561)→ 箭頭 12(比例 0.6)",
-        "(a) user 2026-11-28 核准甲「工具列箭頭照你建議」(決策頁 https://claude.ai/artifact/PAzW5MQGsV2EtrDaNCnw6a;逐字 tmp/wip-2026-11-25-backup/notes/decisions/toolbar-a-answer-2026-11-28.md):有字的選單鈕才畫箭頭、只有圖示的不畫(Quill / Fluent 同一條)"
-      ]
+        "(a) user 2026-11-28 核准甲「工具列箭頭照你建議」(決策頁 https://claude.ai/artifact/PAzW5MQGsV2EtrDaNCnw6a;逐字 tmp/wip-2026-11-25-backup/notes/decisions/toolbar-a-answer-2026-11-28.md):有字的選單鈕才畫箭頭、只有圖示的不畫(Quill / Fluent 同一條)",
+        "0.1.0-beta.154 出貨(155 開工核對,main a40acfca):packages/design-system/ds-changes.json 0.1.0-beta.154 節 Button.disclosure-indicator-size(xs/sm/md 10、lg 12,同字色)、Button.icon-only-no-disclosure(只有圖示的選單鈕不畫箭頭)、added DISCLOSURE_INDICATOR_SIZE;user 154 審核頁「可以改」後基準圖已套用(833f9e6a)"
+      ],
+      "doneRef": "0.1.0-beta.154"
     },
     {
       "id": "BL-044",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "457e61b7",
+      "status": "done",
+      "verifiedAt": "a40acfca",
       "oldIds": [
         "icondd-family-profilecard"
       ],
@@ -1150,14 +1157,16 @@
       "suggestion": "拿掉箭頭或改成真的開選單(看 profile-card 規格的意圖);M10 全 DS grep endIcon={ChevronDown} 但沒有 DropdownMenu / Popover 觸發的同族一起修;加閘。",
       "evidence": [
         "packages/design-system/src/components/ProfileCard/profile-card.tsx:81 語音通話鈕 ChevronDown + onCall(研究代理實讀)",
-        "packages/design-system/src/components/Button/button.spec.md:274 endIcon 指示會開啟下一層"
-      ]
+        "packages/design-system/src/components/Button/button.spec.md:274 endIcon 指示會開啟下一層",
+        "0.1.0-beta.154 出貨(155 開工核對):ds-changes.json 0.1.0-beta.154/ProfileCard.audio-call-no-disclosure;a40acfca 的 components/ProfileCard/profile-card.tsx `grep ChevronDown` 0 筆"
+      ],
+      "doneRef": "0.1.0-beta.154"
     },
     {
       "id": "BL-045",
       "kind": "consumer-report",
-      "status": "in-progress",
-      "verifiedAt": "847391be",
+      "status": "done",
+      "verifiedAt": "a40acfca",
       "oldIds": [
         "ws-hug-row"
       ],
@@ -1170,23 +1179,27 @@
         "Fable 5.2 研究(29 一手來源;tmp/wip-2026-11-25-backup/notes/decisions/research-table-alignment-2026-11-28.md;給 user 的白話頁 https://claude.ai/artifact/AB1ntwBAcJquWzwHm2SbC6):固定行高全 0;自動行高下拉 / 日期 / 時間 / 人員 / 多人 / 唯讀網址 −1、勾選 −3.5、開關 −1.5、唯讀 ✓✗ −4.5、標籤 +0.5;進編輯下拉 / 日期 / 時間 +1、人員 +1、多人 +0.5~2.5、標籤 +1 且列 +2",
         "協調者先前 J1–J6 判斷經研究審查:J4、J5 對;J1、J2、J3、J6 部分對 —— 範圍說小了(不只自訂格,DS 9 種註冊格也不符公式前提)、lg 成因是 rowActions 格缺字級、修法要用「第一行盒最小高 + 置中」而非補內距(補內距會讓 24px 自訂內容更糟)",
         "user 2026-11-28 在表格研究頁留言「如果一行只有純文字的 row,和一行有很多24px圖片的 row,兩者高度都是一樣的？」;對話中「修完又還有bl011？這兩個不是一起的？…完整配套之後,當有圖片的東西變成兩行之後該圖片的y應該是不變的對吧？」→ 拆批取消",
-        "2026-11-28 實作完成:w/bl045 pkg/bl045 29cbae9b(主體)+ 24121524(核對必修 4 條:夾具拿掉 3 個豁免標記、token-registry 補 --table-first-line、帳本 paths 補 index.ts、⑦ 截圖重拍)。對照組:91a56393 紅 88 / 修後綠 736 / 拿掉最小高紅 63;研究 7.3 固定 10 組 + 載體 5 組 × sm/md/lg = 45 張 0 像素差(核對者重拍確認)。規格核對 + 再驗 0 必修。待做:153 發布後併入 154(package.json 升 154 後 public-surface / release-notes-coverage 才會綠)、154 審核頁放 visible 前後圖(agents/impl-bl045-r4t7/shots)。已知限制 → BL-054。非必修:夾具的 declare global 會進 dist 的 .d.ts(出口不 import,不影響消費端)。"
-      ]
+        "2026-11-28 實作完成:w/bl045 pkg/bl045 29cbae9b(主體)+ 24121524(核對必修 4 條:夾具拿掉 3 個豁免標記、token-registry 補 --table-first-line、帳本 paths 補 index.ts、⑦ 截圖重拍)。對照組:91a56393 紅 88 / 修後綠 736 / 拿掉最小高紅 63;研究 7.3 固定 10 組 + 載體 5 組 × sm/md/lg = 45 張 0 像素差(核對者重拍確認)。規格核對 + 再驗 0 必修。待做:153 發布後併入 154(package.json 升 154 後 public-surface / release-notes-coverage 才會綠)、154 審核頁放 visible 前後圖(agents/impl-bl045-r4t7/shots)。已知限制 → BL-054。非必修:夾具的 declare global 會進 dist 的 .d.ts(出口不 import,不影響消費端)。",
+        "0.1.0-beta.154 出貨(155 開工核對):ds-changes.json 0.1.0-beta.154 節 updated DataTable.hug-first-line、Field.cell-tag-area-first-line,added DataTableCellContent(⑥ 自訂內容第一行公開寫法);⑦ 空多行格不塌寫在 hug-first-line 同一條。已知限制另記 BL-054"
+      ],
+      "doneRef": "0.1.0-beta.154"
     },
     {
       "id": "BL-046",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "52663cc0",
+      "status": "in-progress",
+      "verifiedAt": "a40acfca",
       "oldIds": [],
-      "title": "CI job 用掉時間上限 ≥ 80%(同一族四個 job):「Verify browser(a11y axe baseline gate)」94%(23.4 / 25 分)、「Verify browser(doc heading inventory sweep)」88%(22.1 / 25 分)、「Verify browser(field edges + combobox single path + field open border)」87%(13.0 / 15 分)、「Verify browser(layout body edges sweep) (0/3)」82%(20.4 / 25 分)",
+      "title": "CI job 用掉時間上限 ≥ 80%(同一族):a40acfca 那輪新增「DataTable handles + dpr1」94%(23.4 / 25 分)、「field, dialog and steps gates + changed-component visual audit」87%(21.8 / 25 分);先前記的 a11y axe baseline 94%、doc heading inventory 88%、field edges 87%、layout body edges 0/3 82%",
       "rootCause": "ci-job-timeout-headroom",
-      "valueGate": "recordOnly",
-      "suggestion": "現在不修(價值閘:四支都沒有 CI 紅、user 看不到、沒人要求)。哪天被取消(CI 紅,價值閘 ②)就照 CIFIX2 拆「Verify browser(DS-wide story sweeps)」的做法,不准調高上限(ci-workflow-scope.test.mjs 釘結構):(1) doc heading inventory sweep 與 field edges —— 同一個 job 裡的幾支掃描 / 閘分到 matrix 兩格、每格各自 timeout-minutes(doc heading 那個 job 另有 Radius usage sweep 等全 story 步驟,先拆步驟;單一步驟再逼近上限才加 --shard);(2) a11y axe baseline gate —— 單一全 story 掃描,照 CIFIX2 把 story 清單分片成 matrix(--shard),各片各自量、基線比對在合流那一步;(3) layout body edges sweep 已是 3 片,只有 0/3 那片 20.4 分、另兩片約 10 分 → 先修分片不均(照 story 實際耗時分,不是照數量),仍逼近才加片數。",
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.155:照既有做法拆 matrix 分片(CIFIX2「DS-wide story sweeps」那一套,每格各自 timeout-minutes;ci-workflow-scope.test.mjs 釘結構),不調高 timeout。先拆交接點名的兩個 job(DataTable handles + dpr1、field / dialog / steps gates + changed-component visual audit);同族其餘四個以 a40acfca 那輪讀回的耗時重判,仍 ≥ 80% 的一起拆",
       "evidence": [
         "CIFIX2 規格核對者用 release-orchestrator 的 classifyCiTimeoutHeadroom 算 run 46121554598(head 457e61b7,48 個 job,unmatched 0):除已修的 DS-wide story sweeps(101%)外只有這一個 ≥ 80%",
         "2026-11-28 GitHub API(actions/runs/<id>/jobs 的 started_at / completed_at)讀回 main 三次:doc heading inventory sweep(ci.yml:2380,timeout-minutes 25)run 46107499164(a7c5e3d8)22.1 分 = 88%、run 46100305034(04f0ab6f)15.1 分、run 46146291139(c1df8a4e)15.0 分 —— 波動大,最差一次 ≥ 80%;同三次 field edges 10.6 / 10.6 / 11.9 分(上限 15)",
-        "協調者 2026-11-28 補、同日 GitHub API 讀回核對相符:main run 46146291139(c1df8a4e)a11y axe baseline gate(ci.yml:2842,timeout-minutes 25)23.4 分 = 94%(前兩次 main 18.0 / 18.2 分);layout body edges sweep(ci.yml:2437,timeout-minutes 25,matrix shard 0/3、1/3、2/3)0/3 那片 20.4 分 = 82%、1/3 10.2、2/3 9.8(前一次 1/3 那片 17.5;04f0ab6f 那次還是 2 片,0/2 21.2 分)"
+        "協調者 2026-11-28 補、同日 GitHub API 讀回核對相符:main run 46146291139(c1df8a4e)a11y axe baseline gate(ci.yml:2842,timeout-minutes 25)23.4 分 = 94%(前兩次 main 18.0 / 18.2 分);layout body edges sweep(ci.yml:2437,timeout-minutes 25,matrix shard 0/3、1/3、2/3)0/3 那片 20.4 分 = 82%、1/3 10.2、2/3 9.8(前一次 1/3 那片 17.5;04f0ab6f 那次還是 2 片,0/2 21.2 分)",
+        "0.1.0-beta.154 main a40acfca 那輪(交接 NEXT-SESSION-155.md 第 1 節):「DataTable handles + dpr1」23.4 / 25 分 = 94%、「field, dialog and steps gates + changed-component visual audit」21.8 / 25 分 = 87%",
+        "user 2026-11-29 交辦 155「先做第 1 節待辦正本核對,再做第 2 節 1–9 項」—— 第 9 項即本項 → 價值閘改 ③"
       ]
     },
     {
@@ -1583,34 +1596,81 @@
     {
       "id": "BL-072",
       "oldIds": [],
-      "title": "行事曆星期列:月檢視沒有直線、週 / 日檢視有直線,沒有規格;user 預覽後傾向拿掉灰底、字改 secondary",
+      "title": "行事曆星期列(月 / 週 / 日)樣式已定:拿掉灰底、字 --fg-secondary、字重 500、不畫直線、保留星期列底與全天列底兩條橫線(推翻決策頁第 6 題甲),落地中",
       "kind": "engineering",
       "rootCause": "calendar-weekday-header-lines-no-ssot",
-      "status": "open",
-      "verifiedAt": "098d1713",
+      "status": "in-progress",
+      "verifiedAt": "a40acfca",
       "evidence": [
         "calendar.spec.md:236(月)與 calendar-views.spec.md:60(週 / 日)星期列都沒寫直線;兩張示意圖(calendar.spec.md:217-219、calendar-views.spec.md:50-51)都畫了 │,實作月格星期列 columnheader 沒有 border-r、週 / 日星期列每欄 border-r border-divider(與時間格欄線對齊)",
         "2026-11-29 預覽(拿掉 bg-muted、字改 --fg-secondary;字重 500 / 400 兩版):https://claude.ai/artifact/Y2TxnqmLEXtdWN6G38MXnd;user 逐字「拿掉灰底然後顏色換成secondary好像不錯」(傾向,不是決定)、「為何月格的標頭都沒有格線，其他有的有？不是應該都要沒有嗎？有的原因是什麼？是不是沒有SSOT,」",
-        "改灰底 / 字色會推翻決策頁第 6 題甲(星期列 500 / 85%、比表格標頭 400 / 65% 深)"
+        "改灰底 / 字色會推翻決策頁第 6 題甲(星期列 500 / 85%、比表格標頭 400 / 65% 深)",
+        "user 2026-11-29 晚決定(逐字)「圖可以」,對象 = 確認頁 https://claude.ai/artifact/UpQ5ixK4MuaWeUKh37uyuq 的星期列樣式(交接 NEXT-SESSION-155.md 第 2 節第 1 項;狀態列 notes/S2-status-1128-pm.md 檔尾 11-29 晚)。時間欄本來就沒有整點線(實量),只有星期列底與全天列底兩條區塊邊界穿過時間欄,保留"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.155:≥ 3 家一手研究(月 / 週標頭有沒有直線、有沒有底色)→ 批次決策頁一題(product-ui-ux-decision):星期列底色、字色、字重與直線一起定,附預覽;定案後兩份規格寫明、月 / 週 / 日同一條,擴 calendar 閘量直線與底色"
+      "suggestion": "0.1.0-beta.155 實作:月 / 週 / 日星期列拿掉 bg-muted、字 --fg-secondary、字重 500、拿掉每欄直線(border-r),保留星期列底與全天列底兩條橫線;calendar-decision-ledger.spec.md 加代號(附原話與確認頁網址、註明推翻第 6 題甲)、calendar.spec.md 星期列段與 calendar-views.spec.md 星期列段寫明、兩張示意圖拿掉 │;擴 calendar-month-invariant 量底色 / 字色 / 直線(各一個突變對照組);畫面變化進 155 審核頁"
     },
     {
       "id": "BL-073",
       "oldIds": [],
-      "title": "沒有頁首的整頁容器、第一個東西是按鈕列(例:行事曆工具列)時頂部該是 tight 還是 loose,規格沒寫;行事曆範例頂部 loose,workspace 已改 tight",
+      "title": "沒有頁首的內容區,頂部沒照 layoutSpace 規則 2(第一個是按鈕 → tight):calendar.spec.md:194「範例外層一律 p-loose」寫死值,行事曆範例頂部 loose;同族範例(外層 p-loose + 第一個是控件)待掃",
       "kind": "consumer-report",
-      "rootCause": "layout-top-without-header-unspecified",
-      "status": "open",
-      "verifiedAt": "833f9e6a",
+      "rootCause": "example-outer-padding-hardcoded-not-container-judged",
+      "status": "in-progress",
+      "verifiedAt": "a40acfca",
       "evidence": [
-        "layoutSpace.spec.md:150 規則 2 只管「頁首 → 第一個元素」(element = tight);沒有頁首時只寫了貼著內容的小容器(③,同檔 :44-47「沒有標頭、第一個就是這種控件時,頂也 loose」),整頁尺度的容器沒寫",
-        "calendar.spec.md:194「範例外層一律 p-[var(--layout-space-loose)]」→ calendar.stories.tsx 獨立範例(:68 起)頂部 loose",
-        "workspace 2026-11-29 回報,轉述 repo 擁有者(問句)「拿掉原本header之後,為何工具列上方的邊距變大了?不是應該對稱嗎?按鈕上下應該都是tight才是SSOT吧」;workspace Calendar app 已改上 tight、左右下 loose"
+        "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:152 規則 2「頂部也由容器自己判…會給上下內距的容器(data-layout-body…)看第一個佔版面的東西…是 data-layout-region=\"unbounded\" → 頂 0,其餘 → tight」—— 沒有頁首時內容區本身就是 body,第一個是工具列按鈕 → tight,規則早已寫好,不是未定",
+        "packages/design-system/src/components/Calendar/calendar.spec.md:194「範例外層一律 p-[var(--layout-space-loose)]」:AI 在 eb985952 自寫、沒有 user 原話,跟規則 2 衝突(範例頂部 loose)",
+        "user 2026-11-29 晚(逐字)「他就只是把header拿掉本身也還是body吧？那為何不直接按著layout space設計原則就好？有很難推斷嗎？哪裡有矛盾呢？」「確認不要漂移」(狀態列 notes/S2-status-1128-pm.md 檔尾 11-29 晚兩列)",
+        "workspace 2026-11-29 回報(轉述 repo 擁有者問句)後 Calendar app 已自改上 tight、左右下 loose"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.155 四層:(1) calendar.spec.md:194 那句改成只指向 layoutSpace.spec.md 規則 2,不寫值;(2) 行事曆範例外層改成 data-layout-body 容器自判,不手寫頂部;(3) 擴 calendar-month-invariant 量「無頁首頂部 = tight」+ 突變對照組;(4) DS 全部 stories 同族掃描(外層手寫 p-loose 且第一個是控件)一起修,畫面變化進 155 審核頁"
+    },
+    {
+      "id": "BL-074",
+      "oldIds": [],
+      "title": "範本的 audit:a11y 遇到不是網頁的 app(沒有 index.html,例:只有程式庫)整支停掉,一個都沒掃",
+      "kind": "consumer-report",
+      "rootCause": "consumer-a11y-discovery-assumes-every-app-is-web",
+      "status": "open",
+      "verifiedAt": "a40acfca",
+      "evidence": [
+        "scripts/audit-consumer-a11y.mjs:78-92 discoverBuiltApps 對 apps/ 底下每個資料夾都要 dist/index.html,沒有就 throw「dist/index.html must be one physically contained single-link regular file」",
+        "workspace 2026-11-29 回報(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-template-a11y.md 第 1 題):6 個沒有 index.html 的 app(agent、docs、drive、platform-ui、playground、repo-health)讓整支 0.4 秒結束"
+      ],
+      "valueGate": "②",
+      "suggestion": "0.1.0-beta.155:app 根目錄沒有 index.html(不是網頁 app)→ 略過並列出名字;有 index.html 卻沒產出 dist/index.html → 照舊報錯(建置壞了不能靜默略過,M37「沒觀察到 ≠ 沒發生」);擴 audit-consumer-a11y 的測試兩面對照(非網頁略過、網頁沒建出仍紅)"
+    },
+    {
+      "id": "BL-075",
+      "oldIds": [],
+      "title": "範本的必過 CI(.github/workflows/audit.yml)沒有跑 audit:a11y,產品端改不了這個檔",
+      "kind": "consumer-report",
+      "rootCause": "template-audit-workflow-missing-a11y-step",
+      "status": "open",
+      "verifiedAt": "a40acfca",
+      "evidence": [
+        "template/ds-product-template/.github/workflows/audit.yml 只有 governance:check / typecheck / lint:imports / build,沒有 a11y",
+        "workspace 2026-11-29 回報第 2 題(同上檔):範本管理的檔、升級會被蓋回,問 a11y 怎麼進必過 CI"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.155:批次決策頁一題(product-ui-ux-decision):沒有頁首的整頁容器頂部 → 第一個控件 = tight(與工具列 → 格子區上下對稱)或 loose(同小容器 ③);定了寫進 layoutSpace.spec.md 規則 2、改行事曆範例與 calendar.spec.md:194,擴 calendar 閘 T 系列量頂部。154 不動(改範例會讓 user 的發版同意失效)"
+      "suggestion": "0.1.0-beta.155:範本 audit.yml 在 build 之後加 Playwright 瀏覽器安裝 + `npm run audit:a11y`,由 template consumer PR 帶到下游;產品端不要把 a11y 掛進自己的 build(那是繞過範本 CI 的第二份做法);依賴 BL-074 先修"
+    },
+    {
+      "id": "BL-076",
+      "oldIds": [],
+      "title": "open-close-motion-invariant 的 Tooltip delayed-open 在 CI 偶發 INSTRUMENT-FAIL「8 秒內找不到開著的目標」(本機綠)",
+      "kind": "engineering",
+      "rootCause": "tooltip-delayed-open-probe-flaky-in-ci",
+      "status": "open",
+      "verifiedAt": "a40acfca",
+      "evidence": [
+        "0.1.0-beta.154 合回期間 CI:db85ff22、768b77b5 紅,c9ccc36b、8a92d5c6、cd5b344e 綠;紅的都是 INSTRUMENT-FAIL(儀器失效,不是產品裁決);本機 mac 連跑兩次綠(交接 NEXT-SESSION-155.md 第 2 節第 8 項、狀態列 11-29 晚)",
+        "scripts/open-close-motion-invariant.mjs:141-144 delayed-open 那格:story non-button-trigger,滑鼠移上去等 MOTION_DELAY_PLAIN_MS"
+      ],
+      "valueGate": "②",
+      "suggestion": "0.1.0-beta.155:查根因(疑:hover 前指標已在同一點 → 沒有 pointermove → 沒觸發延遲打開;或 Radix skipDelay 視窗;或 154 tooltip.tsx markFocusAsHover 的焦點判斷),修量具、不放寬門檻;修完造一個「指標已在原點」的對照組證明兩面"
     }
   ]
 }

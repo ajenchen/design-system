@@ -666,6 +666,17 @@
         {"paths":["packages/design-system/src/components/Popover/popover.tsx","packages/design-system/src/components/Dialog/dialog.stories.tsx"],"reason":"只改註解:Popover 的 ui-size 說法改成「跟觸發點那一區」(與 popover.spec.md、density.spec.md 一致);Dialog 範例註解改指新的共用篩選範例。程式與畫面不變。"},
         {"paths":["packages/design-system/src/components/DataTable/_first-line-fixture.tsx"],"reason":"只服務自動量測的 test-only 夾具(data-table.stories.tsx「第一行對齊夾具」;scripts/data-table-invariants.mjs I14 / I1–I4 用),不進側欄與說明頁,也不是出口。"}
       ]
+    },
+    "0.1.0-beta.155": {
+      "changes": [
+      ],
+      "errata": [],
+      "added": [
+      ],
+      "updated": [
+      ],
+      "noVisibleChange": [
+      ]
     }
   }
 }
