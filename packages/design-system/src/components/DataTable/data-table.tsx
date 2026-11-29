@@ -4448,8 +4448,8 @@ function DataTableInner<TData>(
           className={cn(
             // 焦點框 = 全域 `:focus-visible` 外描邊(往外,理由見下方 `canSort && 'rounded-md'` 那段 2026-09-10 註解);這裡不能留 outline-none ——
             // 那會把這個 tab stop 的框整個吃掉(H2a 同款)。2026-10-21 前這句寫「由 canSort 那行的 focus-ring-inset 負責」,與下方「改回往外」矛盾(r1b DT-02)。
-            // label ↔ 排序指示 8px(`gap-2`)= label ↔ 後綴 slot 的全 DS 間距(tabs.spec.md「單個 Trigger 內部」label ─gap-2─ suffix、
-            // button.spec.md icon ↔ label 實際 8px、item-anatomy.spec.md「suffix 獨立後綴 gap 8px」);2026-11-12 前是 4px(`gap-1`),
+            // label ↔ 排序指示 8px(`gap-2`)= 緊跟在字後面的元素與字的全 DS 間距(tabs.spec.md「單個 Trigger 內部」label ─gap-2─ suffix、
+            // button.spec.md icon ↔ label 實際 8px、item-anatomy.spec.md「列的右端後綴與內容的最小距離」的「不變」一條 —— 推到列最右端的後綴才讀列的右內距);2026-11-12 前是 4px(`gap-1`),
             // 那是 2026-05-22 搬遷時帶進來的值,沒有規格或決策依據(SSOT = data-table.spec.md「Multi-sort header」列)。
             'flex items-center min-w-0 flex-1 gap-2',
             // 這一層**不再跟著欄位 align 走**(見外層說明):表頭一律靠左。

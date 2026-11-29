@@ -133,6 +133,8 @@ padding 公式：`py = (field-height - 1lh) / 2`，單行時總高度等於同 s
 | **獨立後綴** | `gap-2` (8px) | `[badge?] [endIcon?]` | 狀態指示（未讀數）、導覽提示（ExternalLink） |
 | **子選單指示** | `gap-1` (4px) | `[value?] [badge?] [ChevronRight]` | 展開下一層，value 顯示目前狀態（如 "深色"） |
 
+兩種後綴整組與 label 的最小距離 = 列的右內距(裸選單 12),不是上表的內部 gap —— owner `../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」(2026-11-29;開關外觀的列尾開關、快捷鍵同一條)。
+
 SubTrigger 的 ChevronRight 由元件自動渲染，不需手動加。子選單指示中的 value 和 badge 是可選的——讓使用者不用展開就能看到下一層的目前狀態。
 
 ---

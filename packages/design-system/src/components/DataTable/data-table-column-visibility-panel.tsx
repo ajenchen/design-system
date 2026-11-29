@@ -34,7 +34,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
-import { ItemPrefix, ItemLabel, ItemInlineActionButton, ROW_PADDING_BY_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemPrefix, ItemLabel, ItemInlineActionButton, ItemSuffix, ROW_PADDING_BY_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
 import { DndContext, closestCenter, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -451,13 +451,17 @@ function VisibilityRow({
         )}
       </ItemPrefix>
       <ItemLabel className={locked ? 'text-fg-disabled' : undefined}>{label}</ItemLabel>
-      <ItemInlineActionButton
-        icon={visible ? Eye : EyeOff}
-        size="md"
-        aria-label={visible ? labels.hideColumn : labels.showColumn}
-        disabled={locked}
-        onClick={onToggle}
-      />
+      {/* 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
+          改包 ItemSuffix 之前這顆鈕直接是列的 flex 子項:距欄名只有 gap-2 = 8,而且頂對齊(比第一行字中線高 1.1px,前綴的拖曳把手在 ItemPrefix 裡是置中的) */}
+      <ItemSuffix rowPaddingEnd="var(--layout-space-loose)">
+        <ItemInlineActionButton
+          icon={visible ? Eye : EyeOff}
+          size="md"
+          aria-label={visible ? labels.hideColumn : labels.showColumn}
+          disabled={locked}
+          onClick={onToggle}
+        />
+      </ItemSuffix>
     </div>
   )
 }
