@@ -485,8 +485,10 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    * 貼邊與外框合成這一個設定(預設 `false`;calendar.spec.md「外殼」;user 2026-11-29「然後貼邊就是左右下都是邊距0然後不得有框,」
    * 「然後不貼邊就是必須要有外框」「然後我覺得預設都給不貼邊的好了」)。
    * - `false`(不貼邊,預設):格子區有外框(`rounded-md border border-divider`,同 DataTable 外框),標 `data-layout-region="bounded"`;
-   *   框只圍格子區,工具列在框外(同 DataTable 工具列在表格框外)、兩端對齊框的兩緣;容器四周給 `--layout-space-loose`(元件不帶外距)。
-   * - `true`(貼邊):格子區左、右、下貼齊容器的邊、不畫框也不標 bounded,格線保留、最後一週 / 最後一格 / 議程最後一天畫底線收尾
+   *   框只圍格子區,工具列在框外(同 DataTable 工具列在表格框外)、兩端對齊框的兩緣;元件不帶外距,四周距離由容器照 layoutSpace.spec.md 給
+   *  (左右規則 1、頂規則 2、底規則 4;會給上下內距的容器 `data-layout-body` 看邊緣標記自己判)。
+   * - `true`(貼邊):格子區左、右、下貼齊容器的邊、不畫框,標 `data-layout-region="unbounded"`(沒有框的 region、格子自帶內距 → 容器那一側給 0,
+   *   layoutSpace.spec.md「六條怎麼一起用」第 2 題【AI 推導 2026-11-29】),格線保留、最後一週 / 最後一格 / 議程最後一天畫底線收尾
    *  (同 DataTable「不加框時，最後一行保留底線自然收尾」);工具列自己帶左右內距 `--layout-space-loose`,字對齊內容的左右邊距。
    *   容器那三邊不給內距(DS 既有「子元件貼齊有內距容器邊」的做法:容器撤內距、子元件自己帶 —— overlay-surface.spec.md「List-as-region in overlay body」)。
    * 0.1.0-beta.153 的 `bordered` 已移除(框跟著貼邊走,不再分開設;0.x 相容政策不留舊名)。
@@ -1720,7 +1722,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           外框只圍這一塊(calendar.spec.md「外殼」;同 DataTable dataTableVariants:bg-surface rounded-md overflow-hidden + 預設 border border-divider);
           框跟著貼邊走:不貼邊一定有框、貼邊(flush)框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md:225「元件根部宣告自己的邊緣」——
           有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css「最多穿過兩層沒有標記的包層」):放進 DialogBody / SheetBody 這類
-          會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 不標(標了就跟 DOM 不一致)。
+          會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 標 unbounded(沒有框的 region、格子自帶內距:容器底自動 = 0,
+          = 貼邊「左右下都是邊距0」;layoutSpace.spec.md「六條怎麼一起用」第 2 題 region 沒有視覺邊界 → unbounded【AI 推導 2026-11-29】)。
           星期列 2026-11-25 前在格陣外、沒有任何角色(稽核 D14);依 calendar.spec.md「A11y 預設」它是格陣的第一個 row、每格 columnheader。
           sticky 表頭不採用:灰底 --muted 是半透明(semantic.css),捲過去的內容會從底下透出來 —— 所以星期列放在捲動區外。
           ARIA 的 grid > row 之間夾著 ScrollArea 的三層 div(Radix Root / Viewport / 內層):都沒有角色、沒有 aria 屬性、不可聚焦
@@ -1730,7 +1733,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       <div
         ref={gridRef}
         className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
-        data-layout-region={framed ? 'bounded' : undefined}
+        data-layout-region={framed ? 'bounded' : 'unbounded'}
         role="grid"
         aria-label={labels.grid(monthTitle)}
         // 載入中(calendar.spec.md「狀態與邊界案例」;skeleton.spec.md:86 aria-busy 由容器 own)
@@ -2450,7 +2453,7 @@ function TimeGridView({
     <div
       ref={gridRef}
       className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
-      data-layout-region={framed ? 'bounded' : undefined}
+      data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-calendar-view={view}
       role="grid"
       aria-label={gridName}
@@ -2768,7 +2771,7 @@ function AgendaView({ days, events, locale, labels, listName, framed, loading, t
   return (
     <div
       className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider' : 'flex-1')}
-      data-layout-region={framed ? 'bounded' : undefined}
+      data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-calendar-view="agenda"
     >
       <ScrollArea fillX viewportTabIndex={null} className={cn('min-h-0', !framed && 'flex-1')}>

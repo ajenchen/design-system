@@ -145,11 +145,15 @@ export const FOLLOW_STEP = 20
  * grow 量不到 → null(judge 判儀器失效;沒量到不得默默退回「多出來的空白」那個代理)。
  * byFollow: false 只給 --selftest 對照組:拿掉直接量 = 2026-11-11 前的舊判法(多出來的空白 > 0.5 就撐滿),證明它重現 CI 的假紅。
  */
-export function classifyBox({ modal, grow, free, scrolls, capped, pinned }, { byFollow = true } = {}) {
+export function classifyBox({ modal, grow, free, scrolls, capped, pinned, viewportTall = false }, { byFollow = true } = {}) {
   if (modal) return 'fill'
   if (byFollow) {
     if (!Number.isFinite(grow)) return null
     if (Math.abs(grow - FOLLOW_STEP) <= TOL) return 'hug'
+    // 看得見的那一塊高 = 視窗高、內容加高它不長 → 高度是視窗給的 = 撐滿(layoutSpace.spec.md 規則 4「沒寫到的三種容器」末句
+    // 「高度寫死成視窗高 = 視窗給的高,仍算撐滿」)。內容剛好填滿(例:h-screen 的行事曆頁,月曆 h-full)時沒有多出來的空白、也不捲,
+    // 下面那條會誤判成貼內容(2026-11-29 BL-073 實跑:行事曆範例外層宣告 fill 被判 hug)。viewportTall 只有 layout-body-edges 的量具會帶,本檔的 SIDES 不帶、判法不變
+    if (viewportTall && Math.abs(grow) <= TOL) return 'fill'
   }
   return free > 0.5 ? (pinned ? 'pinned' : 'fill')
     : scrolls ? (capped ? 'capped' : pinned ? 'pinned' : 'fill')

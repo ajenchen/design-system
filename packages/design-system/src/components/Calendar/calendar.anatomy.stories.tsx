@@ -93,7 +93,9 @@ const OVERVIEW_PROPS: [string, string, string][] = [
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas flex gap-[var(--layout-space-loose)]">
+    // 外層 = 沒有頁首的內容區(body):上下由容器照 layoutSpace.spec.md 自己判 —— 頂規則 2(第一個是月曆工具列的按鈕與右欄小標 → tight);
+    // 底規則 4:最後一塊是右欄的說明表(一般元素,比左欄月曆長)→ 撐滿的容器底 bottom 48【AI 推導 2026-11-29:照規則落地,修前四邊手寫 loose】
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex gap-[var(--layout-space-loose)]">
       <div className="flex-1 min-w-0">
         <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
       </div>
@@ -168,9 +170,11 @@ export const Inspector: Story = {
     events: { control: 'object' },
   },
   // 可點模式的三個回調由示範殼接上(點得出真的結果);Controls 只切外觀與資料
-  // 貼邊擺法時容器左右下不給內距(格子區貼齊容器邊、工具列自己帶 loose;calendar.spec.md「外殼」貼邊擺法),其餘照一般內距
+  // 外層 = 沒有頁首的內容區(body):上下由容器照 layoutSpace.spec.md 自己判(頂規則 2:第一個是工具列的按鈕 → tight;
+  // 底規則 4:不貼邊格子區 bounded → loose、貼邊 unbounded → 0);左右照規則 1:不貼邊外層給 loose,
+  // 貼邊外層不給(格子區貼齊容器邊、工具列自己帶 loose;calendar.spec.md「外殼」貼邊擺法)
   render: (args) => (
-    <div className={args.flush ? 'h-screen pt-[var(--layout-space-loose)] bg-surface' : 'h-screen p-[var(--layout-space-loose)] bg-canvas'}>
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
       <CalendarDemo
         // defaultView / scrollTime 只在掛載(與切檢視)時用:控制面板換了就重新掛載,畫面才跟著換
         key={`${args.defaultView}|${args.scrollTime}|${(args.views ?? []).join(',')}`}
@@ -365,7 +369,7 @@ export const ColorMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div className="text-body text-fg-muted space-y-1" data-story-notes>
         <div>• <b>今天</b>:日期數字加 <code>bg-info text-on-emphasis rounded-full</code> 實心底</div>
         <div>• <b>非當月格</b>:前後月日期數字走淡字 <code>text-fg-muted</code>,格子不加底色(跟當月格一樣可點、滑過一樣不變色)</div>
@@ -419,7 +423,7 @@ const conferenceEvents: CalendarEvent[] = [
 export const MoreListOpen: Story = {
   name: '狀態行為:「+N」清單開著',
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div className="text-body text-fg-muted space-y-1" data-story-notes>
         <div>• <b>位置</b>:以「+N」那一格為中心(水平 + 垂直)蓋在格子上,碰到視窗邊推回、留 8;寬 = 格寬與浮層預設寬取大</div>
         <div>• <b>內容</b>:當天全部事件(含格內已畫出來的),順序與格內相同;跨日的「大會週」兩端都斷開、直角;唯讀的「場地布置」照樣列出、是純文字</div>
@@ -474,7 +478,7 @@ const DETAIL_CATEGORIES = [
 export const DetailOpen: Story = {
   name: '狀態行為:事件詳情開著',
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div className="text-body text-fg-muted space-y-1" data-story-notes>
         <div>• <b>位置</b>:與選單的子選單同一種擺法 —— 開在事件右側、頂端對齊、與事件隔 8;右邊放不下才翻到左側(例:最右一欄 7/25 的「客戶會議」)</div>
         <div>• <b>寬與標題列</b>:寬 27rem = 432(版面間距用大檔,時間欄進編輯兩端不被裁);標題列放事件名稱、字和對話框標題一樣大(16),右側〔⋯〕〔×〕與標題同一條中線,標題列下不畫線;沒有儲存鈕,每一欄自己提交</div>
@@ -530,7 +534,7 @@ void [
 export const DetailFromMoreList: Story = {
   name: '狀態行為:從清單開詳情',
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div className="text-body text-fg-muted space-y-1" data-story-notes>
         <div>• <b>兩層並存</b>:點清單裡的事件,詳情開在清單旁、水平貼著清單外緣、上緣對齊那一列;清單不關,那一列維持滑過色</div>
         <div>• <b>Esc 一次一層</b>:第一下關詳情(焦點回那一列),第二下關清單(焦點回「+N」);點清單上 = 只關詳情,點頁面 = 兩層都關</div>
