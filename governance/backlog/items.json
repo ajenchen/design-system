@@ -1373,6 +1373,28 @@
         "workspace 回報逐字 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-28-workspace-c12-minw.md;協調者重現 grep -E 四行全中(min-w-0 / max-w-[240px] / w-40 / flex w-[240px])",
         "修在 GOV154(0.1.0-beta.154):對照組 test_check_consumer_ds_primitive_misuse.sh 44a-44e(min-w-0、max-w-[240px] 放;w-40、w-[240px]、md:w-40 擋;舊 hook 跑 44a / 44b 紅)、test_check_layout_space_magic_numbers.sh P13 / P14 / N-minmax、test-action-divider-placement.mjs --selftest 三格(舊式樣 min-h-0 也中)"
       ]
+    },
+    {
+      "id": "BL-059",
+      "oldIds": [],
+      "title": "人員選單可以停用某一個人並說明原因(例:休假中不可指派),停用原因照選單停用項同一套(Tooltip 出在右側、讀屏念原因)",
+      "kind": "user-directed",
+      "source": [
+        {
+          "date": "2026-11-29",
+          "quote": "人員要可以停用吧？記得這個要做不要漏掉，但不一定要這版上",
+          "ref": "決策頁 https://claude.ai/artifact/SgD9PVyPCxhWeGY4gWxqct 第 6 題留言(逐字收在交接資料夾 notes/decisions/review-154-comments-2026-11-29.md)"
+        }
+      ],
+      "rootCause": "peoplepicker-no-per-person-disabled",
+      "status": "open",
+      "verifiedAt": "c8842b40",
+      "evidence": [
+        "packages/design-system/src/components/PeoplePicker/person-display.tsx:26-54 PersonData 沒有停用欄位;同檔 :115 / :128 的 disabled 是整個欄位停用,不是單一人員",
+        "packages/design-system/src/components/SelectMenu/select-menu.spec.md:51 選人一律用 PeoplePicker;154 的停用原因範例因此改用非人員內容"
+      ],
+      "order": 11,
+      "orderReason": "user 說不一定要 154;排在既有 user 交代項之後"
     }
   ]
 }
