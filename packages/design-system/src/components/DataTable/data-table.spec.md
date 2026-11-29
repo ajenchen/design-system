@@ -585,7 +585,7 @@ ValueShape ↔ DS picker 對照(canonical 2026-05-02):
 
 ### Navigate-valued cell 通用類別(2026-07-08 記為 user 拍板 codify,來源不明:登記簿查無原話 —— 原 url 專屬條文升級;2026-10-13 第 1–3 條改寫)
 
-**定義**:凡「值裡有導航 / 開啟目標」的型別(url、title(可開啟的文字欄,見本段末);未來 parent / email / file / relation 同類),一律繼承四條 — 新型別只在上表登記一行,其餘全繼承,禁逐型別重刻(表格裡「是不是這一類」與「這一格此刻有沒有可開的目標」只問 `./lib/navigate-valued.ts` 兩支,不寫 `colType === 'url'`):
+**定義**:凡「值裡有導航 / 開啟目標」的型別(url、title(可開啟的文字欄,見本段末);未來 parent / email / file / relation 同類),一律繼承四條 — 新型別只在上表登記一行,其餘全繼承,禁逐型別重刻(表格裡「是不是這一類」「這一格此刻有沒有可開的目標」「這一格畫不畫『值 + 鉛筆』外殼」只問 `./lib/navigate-valued.ts` 三支 `isNavigateValuedType` / `cellHasOpenTarget` / `cellDrawsNavigateShell`,`./data-table.tsx` 不寫 `colType === 'url'` / `'title'`【AI 推導;0.1.0-beta.155 規格核對後改寫:原句只列兩支,表格的截斷與 Tab 停靠卻另寫 `colType === 'url'` 答第三題 —— 網址格沒有連結也畫外殼,title 沒有目標就不畫,第三題不是第二題】):
 
 **來源(2026-10-13;第 1 條 2026-11-06 起由 user「照①乙②b」改寫)**:user 原話「照你建議做到完美並自行驗證到完美」,回覆 AI 同日的建議乙(原文:「**乙:** 跟其他可編輯格一樣進入編輯,只有點網址文字才開連結;這和你 9/26 給 LinkInput 定的規則是同一句話。」;待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` Q3f)。
 **撤回**:本段 2026-07-14(`9b7234bd`)由 AI 寫入的「排除 click-to-edit 與 hover outline」與「Atlaskit 分流為次選已評估不採」—— 07-08 A 案(`governance/planning/cell-indicator-ssot-rfc.md:262-268`)有記錄,但沒有 user 同意那一句的原文;那條排除的前提是「點格就是點到連結」,而那正是連結撐滿整格(`../LinkInput/link-input.tsx` 2026-10-13 前的 `block`)造成的樣子。
@@ -597,7 +597,7 @@ ValueShape ↔ DS picker 對照(canonical 2026-05-02):
 
 **可開啟的文字欄(`type: 'title'` + `meta.onOpen(row)`;user 2026-11-27 定案,2026-11-29 實作;消費者依情境選用)**:值是一段文字、點了開該筆詳情的欄(例:任務標題)= **與網址欄同一套** —— 點文字開詳情(點擊範圍同第 1 條:格裡鉛筆以外,滑過整格就是滑過它)、能編輯時滑過出現鉛筆、點鉛筆才編輯,第 1–4 條全繼承;**因詳情是內部連結,標題靜止為 foreground 字色(`text-foreground`)、滑過才換連結色**(`text-primary`,`../../tokens/color/color.spec.md`「文字連結」那一列)。**這是消費者依情境選用的欄型別(opt-in)**:沒選用的標題欄維持一般文字欄(string),可否編輯照既有 `meta.editable`;DS 不把它設成標題欄的預設。已在上方 Inline Edit 表登記一行。
   - **怎麼開由產品決定**:`meta.onOpen(row)` 是回呼(側板、對話框或換頁都由產品做),所以格裡畫的是按鈕(讀屏「{標題} 按鈕」),不是 `<a href>`;要「中鍵開新分頁」的真連結請用 `url` 欄(站內路徑也收,`../LinkInput/link-input.tsx` `renderLinkValue`)【AI 推導:工作區原文要的是回呼;按鈕 / 連結的分界照 HTML 語意 —— 做事 = 按鈕、到某個網址 = 連結】。
-  - **沒有可開的目標**(沒傳 `meta.onOpen`,或這一格沒有字)= 跟文字欄一模一樣(可編輯時點格進編輯、是 Tab 停靠點);判斷只住 `./lib/navigate-valued.ts` `cellHasOpenTarget`(格子畫什麼與表格分「點格即編輯」同一支)。
+  - **沒有可開的目標**(沒傳 `meta.onOpen`,或這一格沒有字)= 跟文字欄一模一樣(可編輯時點格進編輯、是 Tab 停靠點,按著拖過字再放開怎麼算、截斷、試算表的標記也同文字格);「有沒有目標」只住 `./lib/navigate-valued.ts` `cellHasOpenTarget`(格子畫什麼與表格分「點格即編輯」同一支),「畫不畫外殼」(Tab 停靠、拖過字不算點格、值不包截斷、試算表「第一下只選格」標記與格內模式那一層)只住 `cellDrawsNavigateShell`【AI 推導:「一模一樣」逐項對到程式;0.1.0-beta.155 前這種格拖過字照網址格不進編輯、試算表也帶網址格的標記】。
   - **畫法**:同一個 LinkInput 外殼與鉛筆(`../LinkInput/link-input.tsx` 內部參數 `viewOpenAction`,值換成「開詳情」的按鈕,盒子、延伸點擊範圍 `data-link-stretch`、截斷提示與網址連結同一套);滑過的底線與手形同網址連結【AI 推導:「同一套」只有字色不同】。值一行截斷(同網址格;`meta.wrap` 不作用)【AI 推導】。鉛筆讀屏名「編輯{這一格的名字}」(網址格是「編輯連結」)。
   - **鍵盤**:一般模式格本身不是 Tab 停靠點,鍵盤走格裡的按鈕(Enter / Space 開)與鉛筆(同第 2 條);試算表模式 Enter / F2 把焦點放進按鈕,Tab 到鉛筆,F2 / Esc 回格導覽;沒有可開目標的格照文字格進編輯。排序、篩選與文字欄同一組(上方排序表、`./filter-operators.ts`)。
   - 範例:DataTable 展示「可開啟的文字欄」(營運任務清單,點標題開詳情對話框)。閘:`scripts/data-table-link-cell-invariant.mjs` L12(靜止主文字色、滑過連結色、整格點擊呼叫 `onOpen` 不進編輯、鉛筆進編輯、一般模式 Tab 不停在格上、試算表第一下只選格、沒有 `onOpen` 的格點格進編輯)。
