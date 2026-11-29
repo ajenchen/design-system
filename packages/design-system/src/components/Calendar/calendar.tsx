@@ -42,7 +42,7 @@ import {
   CALENDAR_GEOMETRY_STYLE,
   CALENDAR_NARROW_COLUMN_MAX_PX,
   CALENDAR_PX_PER_MINUTE,
-  CALENDAR_ROW_HEIGHT_PX,
+  CALENDAR_SLOT_HEIGHT_PX,
   CALENDAR_SLOT_MINUTES,
   CALENDAR_SLOTS_PER_DAY,
   CALENDAR_TIME_EVENT_MIN_MINUTES,
@@ -2266,7 +2266,7 @@ function TimeGridView({
   // ── 一開始捲到 scrollTime(每次切進週 / 日)──
   React.useLayoutEffect(() => {
     const viewport = scrollRef.current?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]')
-    if (viewport) viewport.scrollTop = scrollSlot * CALENDAR_ROW_HEIGHT_PX
+    if (viewport) viewport.scrollTop = scrollSlot * CALENDAR_SLOT_HEIGHT_PX
     // 只在切檢視時捲;換週 / 換天保留位置(使用者正在看的時段)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看 view(2026-11-29 新增;calendar-views.spec.md「週 / 日檢視」一開始捲到 scrollTime)
   }, [view])
@@ -2584,12 +2584,12 @@ function TimeGridView({
         })}
       </div>
 
-      {/* 時間格:48 格半小時、格高 24(一小時 48,D22);整點實線、半點同色虛線(研究 Q6 乙)【AI 推導】;只有這一塊捲(D23) */}
+      {/* 時間格:48 格半小時、格高 29 = 2 + 事件列 24 + 2 + 格線 1(一小時 58)【SLOT-29(定)】;整點實線、半點同色虛線(研究 Q6 乙)【AI 推導】;只有這一塊捲(D23) */}
       <ScrollArea ref={scrollRef} fillX viewportTabIndex={null} className="flex-1 min-h-0">
         <div
           ref={bodyRef}
           className="grid text-body"
-          style={{ gridTemplateColumns, gridTemplateRows: `repeat(${CALENDAR_SLOTS_PER_DAY}, var(--tag-height-md))` }}
+          style={{ gridTemplateColumns, gridTemplateRows: `repeat(${CALENDAR_SLOTS_PER_DAY}, ${CALENDAR_SLOT_HEIGHT_PX}px)` }}
         >
           {Array.from({ length: CALENDAR_SLOTS_PER_DAY }, (_, slot) => {
             const hourLine = slot % 2 === 1
@@ -2613,7 +2613,7 @@ function TimeGridView({
                   const mores = loading ? [] : layout.more.filter((m) => m.startMinute >= from && m.startMinute < from + CALENDAR_SLOT_MINUTES)
                   const isToday = iso === todayIso
                   const date = slotStart(day, slot)
-                  // 一塊的上緣與高:上下各離線 1(calendar-views.spec.md「事件方塊」位置;算式只住 calendar-geometry.ts calendarTimeBlockBox)
+                  // 一塊的上緣與高:四邊各離線 2【SLOT-29(定)】(calendar-views.spec.md「事件方塊」位置;算式只住 calendar-geometry.ts calendarTimeBlockBox)
                   const box = (start: number, end: number) => calendarTimeBlockBox(start, end, from, framed)
                   return (
                     <div

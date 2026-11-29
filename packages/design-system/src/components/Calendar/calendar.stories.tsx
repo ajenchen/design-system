@@ -777,7 +777,7 @@ function DetailChangeLogDemo() {
 export const DetailChangeLog: Story = {
   name: '詳情交回的修改',
   tags: ['test-only'],
-  // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md:119「eventDetail.onEventChange(event, patch) 必填;patch 只帶這一次改到的欄位」
+  // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md:118「eventDetail.onEventChange(event, patch) 必填;patch 只帶這一次改到的欄位」
   render: () => <DetailChangeLogDemo />,
 }
 

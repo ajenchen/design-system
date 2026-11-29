@@ -111,7 +111,7 @@
  *           DT-nest 點詳情裡面、點詳情裡時間欄的日期浮層,清單都不關;點兩層外面兩層都關。以上每格各一個對照組(MUTANTS,block 'detail')。
  *         V 週 / 日 / 議程(calendar-views.spec.md,2026-11-28 第二段第一批;區塊 views,格的定義見該區塊上方註解):V1 時間欄三塊同寬 = 8 × 2 + 最寬刻度字 + 格線
  *           (2026-11-29 起左右各 8【TIMECOL-INSET(定)】);V9 最寬刻度字離欄左 / 欄線 = 8、每個刻度字離欄線 = 8、三塊的欄線同一條 x;
- *           V2 每個事件方塊上下各離線 1(量方塊到開始那條線的下緣、結束那條線的上緣;2026-11-29 前下縫 0)、V2b「+N」方塊同一條;
+ *           V2 每個事件方塊上下各離線 2【SLOT-29(定)】(量方塊到開始那條線的下緣、結束那條線的上緣;2026-11-29 前上 1、下 0)、V2b「+N」方塊同一條;
  *           V3 重疊與「+N」(讓出一道貼最右、寬照字、上限 ⌊(欄寬 − 那一道) ÷ 60⌋、平分不重疊);V4 現在時間線位置與 --info;
  *           V5 一開始捲到 07:00、只有時間格捲;V6 深色方塊不透出整點線(像素);V7 議程 loose 間距、沒有直線、天與天 1px;V8 格陣只有一個 Tab 停靠點(今天 07:00);
  *           V10 週 / 日星期列每欄「星期 + 日期框」整組水平置中【WEEK-HEAD-CENTER(定)】;V11 議程有框時框底 = 最後一天底(少量事件,框比容器矮)、
@@ -288,7 +288,7 @@ const DETAIL_SIDE = { gap: 8, edge: 8, roomWidth: 720, eventId: 'd3' }
 // moreListRows = 「+N」清單完整看得到幾列(半列原則的 N,calendar.spec.md「「+N」清單浮層」高度與捲動;刻意不 import 元件常數)
 // line = 格線 1(Tailwind `border` 預設寬;週數欄寬「4 + 框 + 4 + 格線」的格線,calendar.spec.md「間距」週數欄寬列)
 // detailWidth = 事件詳情寬(calendar.spec.md「事件詳情浮層」寬;刻意不 import CALENDAR_EVENT_DETAIL_WIDTH_PX)
-const SPEC = { gap: 4, row: 24, inset: 8, header: 32, cellMin: 61, line: 1, navName: '行事曆月份導覽', moreListRows: 9, detailWidth: 432 }
+const SPEC = { gap: 4, row: 24, inset: 8, header: 32, cellMin: 61, line: 1, insetY: 2, slot: 29, navName: '行事曆月份導覽', moreListRows: 9, detailWidth: 432 }
 // 窄寬度門檻(calendar-geometry.ts CALENDAR_NARROW_COLUMN_MAX_PX;calendar.spec.md「窄寬度」):欄寬 ≤ 60 = 窄。值照規格回寫的數字逐字寫,不 import 元件常數
 const NARROW_MAX = 60
 /** 窄寬掃描:欄寬 51…70(20 個寬度,跨過門檻),每個寬度連看幾幀 */
@@ -2438,7 +2438,7 @@ const BLOCKS = {
   //   V1 時間欄:星期列 / 全天列 / 時間格三塊的時間欄同寬(±0.5),寬 = 字的內距 8 × 2 + 最寬刻度字 + 格線 1(8 = 格子內距 4 + 字的內距 4
   //      【TIMECOL-INSET(定)】,2026-11-29 前是 4 × 2;字寬在頁面裡用同一個字型量)。
   //   V9 時間欄的字:最寬那一個刻度字離欄左 = 8、離欄線 = 8;每一個刻度字離欄線 = 8(靠右);三塊的欄線(欄的右緣)同一條 x(±0.5)。
-  //   V2 事件方塊上下各離線 1(calendar-views.spec.md「事件方塊」位置;量方塊到線,不量算式):開始與結束都落在半點格線上、不在 0:00 / 24:00 的每一塊,
+  //   V2 事件方塊上下各離線 2【SLOT-29(定)】(calendar-views.spec.md「事件方塊」位置;量方塊到線,不量算式):開始與結束都落在半點格線上、不在 0:00 / 24:00 的每一塊,
   //      開始那條線 = 前一格的底線(border-b,在那一格底部裡面)、方塊上緣 − 那條線的下緣 = 1;結束那條線的上緣 − 方塊下緣 = 1。
   //      先量前提:至少量到 5 塊、其中有「衝刺規劃會議」(14:00–15:30,2026-11-29 前實量上縫 1、下縫 0)。V2b「+N」方塊同一條(至少 1 塊)。
   //   V10 星期列整組置中【WEEK-HEAD-CENTER(定)】:週與日檢視每個欄頭,「星期 + 日期框」看得見的那一組左右離欄的內緣相等(±0.5;欄的內緣扣掉自己的格線)。
@@ -2447,7 +2447,7 @@ const BLOCKS = {
   //   V3 重疊與「+N」【OVERLAP(定)、MORE-BLOCK(定)】:7/15 9:30 四筆 —— 「+N」右緣 = 格子內緣右 − 2、讓出的那一道 = 字寬 + 8 × 2 + 框 1 × 2 + 縫 2 × 2
   //      (取整往上)、看得見的筆數 = max(1, ⌊(欄寬 − 那一道) ÷ 60⌋)、「+N」的 N = 4 − 看得見的筆數、看得見的方塊平分左邊、互不重疊、不壓到「+N」。
   //   V4 現在時間線:只在今天那一欄、中線在 10:20(= 620 分 × 0.8)±1、左右 = 那一欄、顏色 = 今天日期框的實心底(--info)。
-  //   V5 只有時間格捲:一開始捲到 07:00(scrollTop = 7 × 48);往下捲 200 後星期列與全天列不動。
+  //   V5 只有時間格捲:一開始捲到 07:00(scrollTop = 7 × 58,半小時一格 29【SLOT-29(定)】);往下捲 200 後星期列與全天列不動。
   //   V6 深色不透出格線:深色主題下「Q3 規劃工作坊」(14:00–16:30,跨過 15:00 與 16:00 兩條整點線)方塊裡,整點線那一列像素 = 方塊底色(每色版差 ≤ 2)。
   //   V7 議程【AGENDA(定)】:第一天那一格 日期框離格左 / 格頂 = loose、事件欄左緣 = 格左 + loose + 最寬日期框 + loose、日期與事件之間沒有直線、天與天之間一條 1px 線。
   //   V8 鍵盤【VIEW-KB(定)】:整個格陣只有一個 Tab 停靠點,停在今天(7/15)的 07:00 那一格。
@@ -2543,17 +2543,17 @@ const BLOCKS = {
       {
         // 前提:量到的方塊夠多、而且包含「衝刺規劃會議」(2026-11-29 前實量上縫 1、下縫 0 的那一塊)—— 不成立 = 量具沒量到該量的東西
         const sprintGap = m.tileGaps.find((g) => g.name === '衝刺規劃會議')
-        const bad = m.tileGaps.filter((g) => !near(g.top, SPEC.line) || !near(g.bottom, SPEC.line))
+        const bad = m.tileGaps.filter((g) => !near(g.top, SPEC.insetY) || !near(g.bottom, SPEC.insetY))
         check('V2', m.tileGaps.length >= 5 && Boolean(sprintGap) && bad.length === 0,
-          `量到 ${m.tileGaps.length} 塊事件方塊(規格 ≥ 5、含「衝刺規劃會議」${sprintGap ? `:上縫 ${f(sprintGap.top)} / 下縫 ${f(sprintGap.bottom)}` : ':沒量到'});上下離線不是 1 的 ${bad.length} 塊`
+          `量到 ${m.tileGaps.length} 塊事件方塊(規格 ≥ 5、含「衝刺規劃會議」${sprintGap ? `:上縫 ${f(sprintGap.top)} / 下縫 ${f(sprintGap.bottom)}` : ':沒量到'});上下離線不是 ${SPEC.insetY} 的 ${bad.length} 塊`
           + `${bad.length ? `(${bad.slice(0, 4).map((g) => `${g.name} 上 ${f(g.top)} 下 ${f(g.bottom)}`).join('、')})` : ''}`)
-        const short = m.oneLine.filter((g) => g.boxH < 24)
-        // 方塊比 24 矮(半小時)→ 字列 = 方塊高、上下置中;方塊 ≥ 24(45 分)→ 字列 24 貼方塊頂(同兩行事件的第一行)
-        const badOne = m.oneLine.filter((g) => g.rowH > g.boxH + 0.5 || (g.boxH < 24 ? !near(g.top, g.bottom) : !near(g.top, 0)))
-        check('V2c', short.length >= 1 && badOne.length === 0,
-          `一行事件 ${m.oneLine.length} 塊(含方塊比 24 矮的 ${short.length} 塊,規格 ≥ 1):矮方塊字列上下不相等、高方塊字列不貼頂、或字列比方塊高的 ${badOne.length} 塊`
+        // 【SLOT-29(定)】半小時事件方塊 = 月格事件列 24;一行事件的字列(24)貼方塊頂、不比方塊高(45 分的方塊比 24 高,字列照樣貼頂 = 長事件第一行)
+        const halfHour = m.oneLine.filter((g) => near(g.boxH, SPEC.row))
+        const badOne = m.oneLine.filter((g) => g.boxH < SPEC.row - 0.5 || g.rowH > g.boxH + 0.5 || !near(g.top, 0))
+        check('V2c', halfHour.length >= 1 && badOne.length === 0,
+          `一行事件 ${m.oneLine.length} 塊(半小時方塊 = ${SPEC.row} 的 ${halfHour.length} 塊,規格 ≥ 1):方塊比 ${SPEC.row} 矮、字列比方塊高、或字列不貼頂的 ${badOne.length} 塊`
           + `${badOne.length ? `(${badOne.slice(0, 3).map((g) => `${g.name} 方塊 ${f(g.boxH)} 字列 ${f(g.rowH)} 上 ${f(g.top)} 下 ${f(g.bottom)}`).join('、')})` : ''}`)
-        const badMore = m.moreGaps.filter((g) => !near(g.top, SPEC.line) || !near(g.bottom, SPEC.line))
+        const badMore = m.moreGaps.filter((g) => !near(g.top, SPEC.insetY) || !near(g.bottom, SPEC.insetY))
         check('V2b', m.moreGaps.length >= 1 && badMore.length === 0,
           `量到 ${m.moreGaps.length} 個「+N」方塊(規格 ≥ 1);上下離線不是 1 的 ${badMore.length} 個${m.moreGaps.length ? `(${m.moreGaps.slice(0, 3).map((g) => `${g.name} 上 ${f(g.top)} 下 ${f(g.bottom)}`).join('、')})` : ''}`)
       }
@@ -2569,14 +2569,14 @@ const BLOCKS = {
           `7/15 9:30 四筆:欄寬 ${f(m.inner.width)};「+N」「${m.moreText}」右緣離格子內緣 ${f(m.inner.right - m.moreRect.right)}(規格 2)、寬 ${f(m.moreRect.width)}(規格 字寬 ${f(m.moreTextW)} + 16 + 2 取整後的一道 ${lane} − 4 = ${lane - 4});`
           + `看得見 ${visible} 筆(規格 max(1, ⌊(${f(m.inner.width)} − ${lane}) ÷ 60⌋) = ${wantVisible})、N = ${4 - visible};方塊平分左邊 ${laid ? '是' : '否'}(每道 ${f(each)})、不壓到「+N」${clear ? '是' : '否'}`)
       } else check('V3', false, `找不到 7/15 9:30 那一格或它的「+N」(格 ${m.inner ? '有' : '無'}、「+N」${m.moreRect ? '有' : '無'})`)
-      check('V4', Boolean(m.now) && m.nowCount === 1 && m.now.inToday && Math.abs(m.now.mid - (10 * 60 + 20) * 0.8) <= 1 && near(m.now.left, m.todayCol.left) && near(m.now.right, m.todayCol.right) && m.now.bg === m.todayBg,
-        m.now ? `現在時間線 ${m.nowCount} 條、在今天那一欄 ${m.now.inToday ? '是' : '否'}、中線離 0 時 ${f(m.now.mid)}(規格 620 × 0.8 = 496 ±1)、左右 ${f(m.now.left)}–${f(m.now.right)}(那一欄 ${f(m.todayCol.left)}–${f(m.todayCol.right)})、顏色 ${m.now.bg}(今天日期框 ${m.todayBg})` : '找不到現在時間線')
+      check('V4', Boolean(m.now) && m.nowCount === 1 && m.now.inToday && Math.abs(m.now.mid - (10 * 60 + 20) * (SPEC.slot / 30)) <= 1 && near(m.now.left, m.todayCol.left) && near(m.now.right, m.todayCol.right) && m.now.bg === m.todayBg,
+        m.now ? `現在時間線 ${m.nowCount} 條、在今天那一欄 ${m.now.inToday ? '是' : '否'}、中線離 0 時 ${f(m.now.mid)}(規格 620 × ${SPEC.slot} / 30 = ${f(620 * SPEC.slot / 30)} ±1)、左右 ${f(m.now.left)}–${f(m.now.right)}(那一欄 ${f(m.todayCol.left)}–${f(m.todayCol.right)})、顏色 ${m.now.bg}(今天日期框 ${m.todayBg})` : '找不到現在時間線')
       const before = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] > [role="row"]')].map((r) => r.getBoundingClientRect().top))
       await page.evaluate(() => { const v = document.querySelector('[role="grid"] [data-radix-scroll-area-viewport]'); if (v) v.scrollTop += 200 })
       await frames(3)
       const after = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] > [role="row"]')].map((r) => r.getBoundingClientRect().top))
-      check('V5', near(m.scrollTop, 7 * 48) && before.length === 2 && before.every((t, i) => near(t, after[i])),
-        `一開始 scrollTop ${f(m.scrollTop)}(規格 7 × 48 = 336);捲動區外的列 ${before.length} 列(規格 2:星期列、全天列),往下捲 200 後位移 ${before.map((t, i) => f(after[i] - t)).join(' / ')}(規格 0)`)
+      check('V5', near(m.scrollTop, 7 * 2 * SPEC.slot) && before.length === 2 && before.every((t, i) => near(t, after[i])),
+        `一開始 scrollTop ${f(m.scrollTop)}(規格 7 × 2 × ${SPEC.slot} = ${7 * 2 * SPEC.slot});捲動區外的列 ${before.length} 列(規格 2:星期列、全天列),往下捲 200 後位移 ${before.map((t, i) => f(after[i] - t)).join(' / ')}(規格 0)`)
       check('V8', m.tabStops.length === 1 && m.tabStops[0] === '2026-07-15|14',
         `格陣的 Tab 停靠點 ${m.tabStops.length} 個(規格 1):${m.tabStops.join(' / ') || '無'}(規格 2026-07-15|14 = 今天 07:00)`)
       judgeHeadCenter('V10-week', await page.evaluate(HEAD_CENTER), 7)
@@ -3028,8 +3028,8 @@ const MUTANTS = [
     css: '[role="grid"][data-calendar-view] [role="rowheader"], [role="grid"][data-calendar-view] > [role="row"]:first-child > :first-child { padding-inline: 4px !important; }' },
   { name: '事件方塊下緣貼線(高多 1,2026-11-29 前)', block: 'views', expect: ['V2'],
     css: '[data-calendar-view] [data-calendar-covers][data-calendar-start]:not([data-calendar-more-day]) { box-sizing: content-box !important; padding-bottom: 1px !important; }' },
-  { name: '一行事件的字列改回固定 24 高(2026-11-29 前,半小時方塊 21 高、字偏下)', block: 'views', expect: ['V2c'],
-    css: '[data-calendar-block] > :only-child { max-height: none !important; }' },
+  { name: '一行事件的字列比方塊高(字列 30 放進 24 的半小時方塊,字偏下)', block: 'views', expect: ['V2c'],
+    css: '[data-calendar-block] > :only-child { max-height: none !important; height: 30px !important; }' },
   { name: '「+N」方塊下緣貼線(高多 1)', block: 'views', expect: ['V2b'],
     css: '[data-calendar-more-day][data-calendar-start] { box-sizing: content-box !important; padding-bottom: 1px !important; }' },
   { name: '週 / 日星期列改回靠左(2026-11-29 前)', block: 'views', expect: ['V10-week', 'V10-day'],
