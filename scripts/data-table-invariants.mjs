@@ -1222,7 +1222,9 @@ for (const size of ['sm', 'md', 'lg']) {
       await settleAfterInteraction(page, { frames: 4 })
       if (!e?.editing) { record('I1-4', `${label} 進編輯第一行不位移`, false, '沒進入編輯(真測路徑未進入)'); continue }
       const tagLike = /selecttag|t_multi$|multiperson/.test(colId)
-      const vm = v.text ?? v.ctl
+      // 標籤類格兩邊都量標籤盒(ctl):檢視時格裡另有「+N」計數字,量它的字形中線會吃到字型的上下留白(2026-11-29 CI Linux:sm 多選
+      // 「+2」字形中線 15.20、標籤盒 16.00 → 誤判位移 0.80;mac 15.7 / 16)。編輯端本來就先取 ctl,兩邊同一個量法(M37)。
+      const vm = tagLike ? (v.ctl ?? v.text) : (v.text ?? v.ctl)
       const em = tagLike ? (e.ctl ?? e.input ?? e.text) : (e.input ?? e.text ?? e.ctl)
       const dMid = vm != null && em != null ? em - vm : null
       record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)

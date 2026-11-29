@@ -501,7 +501,15 @@ function measureHorizontal({ kinds, sabotage, fieldGap }) {
     })
     if (rows.length && menu) {
       const m = rows.reduce((a, b) => (b.gap < a.gap ? b : a))
-      out.push({ kind: 'menu-longest', A: r2(m.A), B: r2(m.gap), field: false, text: m.text, menuWidth: r2(menu.getBoundingClientRect().width) })
+      // 選單停在自己的最小寬時,最長那一列的字比最小寬短 → 字尾到開關 > A 是對的(規則是「最小距離」);只有寬度由內容撐出來時才要剛好 = A。
+      // 2026-11-29 CI(Linux 字型較窄):選單寬 180 = 最小寬,字尾 → 開關 42,被誤判紅;mac 字寬撐到 186 才剛好 12。
+      // 量「是不是被最小寬撐住」:暫時把最小寬拿掉量自然寬,再還原(最小寬是 max(180px, 觸發寬) 這種式子,讀 computed 值拿不到數字)。
+      const width = menu.getBoundingClientRect().width
+      const prevMin = menu.style.minWidth
+      menu.style.minWidth = '0px'
+      const natural = menu.getBoundingClientRect().width
+      menu.style.minWidth = prevMin
+      out.push({ kind: 'menu-longest', A: r2(m.A), B: r2(m.gap), field: false, text: m.text, menuWidth: r2(width), menuNaturalWidth: r2(natural), menuAtMinWidth: natural < width - 0.5 })
     }
   }
   return { out, errors, density: document.documentElement.dataset.density ?? null }
@@ -511,11 +519,18 @@ function measureHorizontal({ kinds, sabotage, fieldGap }) {
 export function judgeHorizontal(p, tol = H_TOL) {
   if (p.field) return Math.abs(p.B - FIELD_GAP) <= tol ? { ok: true, why: `值 → 箭頭 ${p.B}` } : { ok: false, why: `值 → 箭頭 ${p.B}px,應維持 ${FIELD_GAP}` }
   if (p.A < 8) return { ok: false, instrument: true, why: `量到的右內距 ${p.A}px < 8 —— 抓到的不是列` }
+  if (p.kind === 'menu-longest' && p.menuAtMinWidth) {
+    return p.B >= p.A - tol ? { ok: true, why: `選單被最小寬撐到 ${p.menuWidth}(內容只要 ${p.menuNaturalWidth}):內容 → 後綴 ${p.B} ≥ 右內距 ${p.A}` } : { ok: false, why: `選單被最小寬撐到 ${p.menuWidth}:內容 → 後綴 ${p.B}px < 右內距 ${p.A}px` }
+  }
   return Math.abs(p.B - p.A) <= tol ? { ok: true, why: `內容 → 後綴 ${p.B} = 右內距 ${p.A}` } : { ok: false, why: `內容 → 後綴 ${p.B}px ≠ 右內距 ${p.A}px` }
 }
 const H_JUDGE_TABLE = [
   ['選單開關列(修前:gap 8,右內距 12)', { B: 8, A: 12 }, false],
   ['選單開關列(修後)', { B: 12, A: 12 }, true],
+  ['選單寬由內容撐出(mac 186)、最長列 8 —— 仍紅', { kind: 'menu-longest', B: 8, A: 12, menuWidth: 186, menuNaturalWidth: 186, menuAtMinWidth: false }, false],
+  ['選單寬由內容撐出、最長列 42 ≠ 12 —— 紅(內容撐寬時要剛好)', { kind: 'menu-longest', B: 42, A: 12, menuWidth: 186, menuNaturalWidth: 186, menuAtMinWidth: false }, false],
+  ['選單被最小寬撐到 180(Linux 字窄,內容只要 150)、最長列 42 ≥ 12 —— 綠', { kind: 'menu-longest', B: 42, A: 12, menuWidth: 180, menuNaturalWidth: 150, menuAtMinWidth: true }, true],
+  ['選單被最小寬撐到 180、最長列 8 < 12 —— 紅', { kind: 'menu-longest', B: 8, A: 12, menuWidth: 180, menuNaturalWidth: 150, menuAtMinWidth: true }, false],
   ['Sidebar 寬鬆密度(loose 24)', { B: 24, A: 24 }, true],
   ['Sidebar 列尾動作(修前 pr-8,寬鬆:字跑到動作底下)', { B: -8, A: 24 }, false],
   ['欄位值 → 箭頭 8', { B: 8, A: 12, field: true }, true],

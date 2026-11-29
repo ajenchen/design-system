@@ -1189,6 +1189,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 
 - `alert.spec.md`
 - `button.spec.md`
+- `calendar.spec.md`
 - `checkbox.spec.md`
 - `color.spec.md`
 - `data-table.spec.md`

@@ -758,6 +758,8 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `bulk-action-bar.spec.md`
+- `calendar-views.spec.md`
+- `calendar.spec.md`
 - `carousel.spec.md`
 - `checkbox.spec.md`
 - `circular-progress.spec.md`
