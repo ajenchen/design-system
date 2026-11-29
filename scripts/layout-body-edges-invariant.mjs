@@ -61,10 +61,12 @@
  *         對照 --selftest λ:Dialog「長內容:開啟狀態」釘回修前的頂(tight)必紅「應 0」。
  *         (d) 沒宣告的內容區(2026-11-29,BL-073;user「他就只是把header拿掉本身也還是body吧？…」「確認不要漂移」):開頁那一刻,story 根節點裡
  *         不在任何 body 裡、自己用版面間距 token 寫上內距(切到另一種密度值跟著那個 token 換才算 —— 固定 16 的 p-4 不算)、正上方沒有 chrome 標頭、
- *         裡面沒有別的容器的元素(discoverHandwritten);撐滿(內容加高容器不長)、第一個佔版面的東西是一般元素的控件(按鈕 / 欄位 / 工具列 / 分頁…)
+ *         裡面沒有別的容器的元素(discoverHandwritten);撐滿(內容加高容器不長、高 ≥ 視窗高一半 = 整頁尺度,橫排的按鈕列不算)、第一個佔版面的東西是一般元素的控件(按鈕 / 欄位 / 工具列 / 分頁…)
  *         → 紅「宣告 data-layout-body、頂由容器自判 = tight」(judgeHandwritten)。不判:第一個不是控件、第一個是有框的一塊 / 清單(規則 2 表第 1、2 列)、
  *         容器貼著內容(卡片 / 示範框:看得見框的控件在最前面照 T4 = loose;其餘留給 user 定過的卡片四邊距離,列在結果裡不紅)。
  *         對照 --selftest 判定表 (d) 八格;真建置 φ(Calendar「團隊行事曆」外層已宣告 → 0 筆紅、頂 = tight;改回手寫 p-loose → 紅;只手寫頂 tight → 紅)。
+ *         「正上方沒有 chrome 標頭」= 不是兄弟(headerOf),也不是版面上正上方(標頭底 = 容器頂、左右重疊;AppShell 的頁面標頭與主區在不同分支)。
+ *         2026-11-29 實跑對照:只看兄弟時 Calendar 行事曆頁三則(頁面標頭底下、手寫 pt-tight)被誤判紅 6 筆,加上版面判法後 0 筆。
  *         貼內容(hug)的底「與頂部同值」比的是容器給一般元素的頂(tight):第一個是 unbounded 清單時量到的頂是 0、不拿它當期望值(規格核對 D);
  *         對照 --selftest μ:SurfaceBody 夾具第一個插 unbounded 清單、最後是一般元素 → 底 tight 綠;底改回讀頂部變數 → 底 0、紅。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL;不是產品裁決,也不算通過): 建置沒有 story、任一則開不起來、觸發點點了沒有出現 role=dialog 又沒登記、
@@ -332,6 +334,10 @@ export const discoverHandwritten = ({ followStep }) => {
     const t = tokenOf(el)
     if (!t.tok) continue
     if (headerOf(el)) continue
+    // 標頭不是兄弟、而是在版面上正上方(AppShell:頁面標頭與主區在不同分支)也算有頁首 —— 看得見的 chrome 標頭底 = 容器頂、左右有重疊。
+    // 2026-11-29 實跑:行事曆頁(頁面標頭底下、手寫 pt-tight)被當成沒有頁首而紅,只看兄弟的 headerOf 認不出
+    const er = el.getBoundingClientRect()
+    if ([...document.querySelectorAll(HEAD)].some((h) => { const hr = h.getBoundingClientRect(); return K.vis(h) && Math.abs(hr.bottom - er.top) <= 1 && hr.left < er.right - 1 && hr.right > er.left + 1 })) continue
     // 版面外層:裡面還有看得見的容器 / 標頭(判裡面那個)
     if ([...el.querySelectorAll(`${BODYISH}, ${HEAD}`)].some((x) => K.vis(x))) continue
     const things = K.collectThings(el, { skipSelf: true })
@@ -376,6 +382,9 @@ export const discoverHandwritten = ({ followStep }) => {
       firstMark: mark, firstF, firstDesc: desc(ctlEl ?? first.el),
       topIn: round((ctlEl ? ctlEl.getBoundingClientRect().top : first.top) - (r.top + num(el, 'borderTopWidth'))),
       grow: round(grow), ownFrame: K.feat(el).framed,
+      // 整頁尺度(規則 4 第 1 列「整頁尺度的容器」):高 ≥ 視窗高的一半。內容加高不長的還有橫排的一列(items-center 的工具列 / 按鈕列:
+      // 最後一個子元素加下外距,列高由最高的那個決定、不長)—— 那不是內容區,只看高度不長會誤判(2026-11-29 重掃抓到 overlay-surface 標題區範例的按鈕列)
+      tall: r.height >= window.innerHeight * 0.5,
     })
   }
   return out
@@ -1021,7 +1030,7 @@ export function judgeHandwritten(h) {
   const role = h.firstMark ?? classifyFirst(h.firstF ?? {})
   if (role !== 'element') { out.verdict = 'skip-region'; return out }
   if (!Number.isFinite(h.grow)) { out.instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} 量不到容器跟不跟著內容長(內容加高 ${FOLLOW_STEP}px 容器長 ${h.grow})`); return out }
-  if (Math.abs(h.grow) > TOL) { out.verdict = 'skip-hug'; return out }
+  if (Math.abs(h.grow) > TOL || !h.tall) { out.verdict = 'skip-hug'; return out }
   out.verdict = 'red'
   out.failures.push(`${where} 沒有頁首的內容區自己寫了上內距(${h.tok} ${h.padTop}px;第一個 = ${h.firstDesc ?? '?'},離容器內緣 ${h.topIn}px)—— 它就是 body:`
     + `宣告 data-layout-body="fill"、拿掉上下內距,頂由容器照 layoutSpace.spec.md 規則 2 開頭自判(第一個是一般元素 → tight ${h.tight}),底照規則 4;左右照規則 1 寫(BL-073)`)
@@ -1686,12 +1695,13 @@ function selftestTable() {
   expect(classifyBox({ grow: FOLLOW_STEP, free: 0, viewportTall: true }) === 'hug', '剛好視窗高、但跟著內容長 → hug')
   // (d) 沒宣告的內容區(2026-11-29,BL-073):撐滿 × 第一個是一般元素的控件 → 紅;貼內容(卡片 / 示範框)、第一個不是控件、第一個是有框的一塊 → 不判;量不到長不長 → 儀器失效
   const hw = (o) => ({ id: 's', density: 'md', desc: '<div class="h-screen p-[var(--layout-space-loose)]">', tok: 'loose', padTop: 16, loose: 16, tight: 12, control: true, framed: false,
-    firstMark: null, firstF: { tag: 'button', border: 0, control: true }, firstDesc: '<button>', topIn: 16, grow: 0, ...o })
+    firstMark: null, firstF: { tag: 'button', border: 0, control: true }, firstDesc: '<button>', topIn: 16, grow: 0, tall: true, ...o })
   const hj = (o) => judgeHandwritten(hw(o))
   expect(hj({}).verdict === 'red' && hj({}).failures.some((s) => s.includes('data-layout-body="fill"') && s.includes('tight 12')), `撐滿的內容區手寫 loose、第一個是沒框的按鈕 → 紅「宣告 data-layout-body…tight 12」,實得 ${JSON.stringify(hj({}))}`)
   expect(hj({ tok: 'tight', padTop: 12, topIn: 12 }).verdict === 'red', '撐滿的內容區手寫 tight(值湊巧對、不是容器自判)→ 紅')
   expect(hj({ firstF: { tag: 'div', border: 4, fieldControl: true }, framed: true }).verdict === 'red', '撐滿的內容區第一個是看得見框的欄位 → 仍是一般元素 → 紅(T4 只管貼內容的小容器)')
   expect(hj({ grow: 20 }).verdict === 'skip-hug' && !hj({ grow: 20 }).failures.length, '貼內容的容器(卡片 / 示範框)→ 這一格不判')
+  expect(hj({ tall: false }).verdict === 'skip-hug' && !hj({ tall: false }).failures.length, '內容加高不長、但不是整頁尺度(橫排的按鈕列)→ 這一格不判')
   expect(hj({ control: false, firstF: { tag: 'p', text: true } }).verdict === 'skip-not-control', '第一個不是控件 → 不判')
   expect(hj({ firstMark: 'bounded' }).verdict === 'skip-region' && hj({ firstF: { tag: 'div', border: 4 } }).verdict === 'skip-region', '第一個是有框的一塊(標記或 DOM)→ 不判(規則 2 表第 1 列,consumer 覆寫)')
   expect(hj({ grow: NaN }).instrument.length === 1 && !hj({ grow: NaN }).failures.length, '量不到容器長不長 → 儀器失效、不判紅')
