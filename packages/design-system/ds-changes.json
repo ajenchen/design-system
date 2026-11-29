@@ -674,6 +674,7 @@
       "added": [
       ],
       "updated": [
+        {"id":"0.1.0-beta.155/consumer-a11y-web-apps-in-verify-consumer","target":"範本的無障礙檢查(scripts/audit-consumer-a11y.mjs 與 .github/workflows/audit.yml 的 Verify consumer)","note":"修正:npm run audit:a11y 原本把 apps/ 底下每個資料夾都當網頁 app,遇到只有程式庫、沒有 index.html 的 app(workspace 的 agent、docs 等 6 個)就整支停掉、一個都沒量,現在不是網頁 app 的(app 根目錄沒有 index.html、也沒建出 dist/index.html)略過並列名,有 index.html 卻沒建出 dist/index.html 照舊擋下,全部都被略過時照舊紅並寫明一個頁面都沒量到。範本必過的 Verify consumer(audit.yml)在 build 之後加回「用鎖定版 playwright 裝 Chromium + npm run audit:a11y」,升到 0.1.0-beta.155 後產品 repo 每個 PR 都量建出來的網頁 app 的 WCAG 2 A + AA,有違規或頁面沒渲染出來就紅;產品端不必、也不要自己把 a11y 掛進別的 build。","spec":"ds-canonical/templates/consumer-governance.md「Release mirror and protected PR trust chain」","paths":["scripts/audit-consumer-a11y.mjs","template/ds-product-template/.github/workflows/audit.yml","template/ds-product-template/README.md","template/ds-product-template/docs/03-co-edit-workflow.md","template/ds-product-template/docs/04-ds-upgrade.md","packages/design-system/ds-canonical/templates/consumer-governance.md"]}
       ],
       "noVisibleChange": [
       ]

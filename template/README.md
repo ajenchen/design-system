@@ -70,7 +70,7 @@ template/ds-product-template/
 │   ├── dependabot.yml                    ← daily DS version bump PR
 │   ├── pull_request_template.md          ← PR 說明提醒(改到別人負責的 app:寫明動了哪個 app、為什麼)
 │   └── workflows/
-│       ├── audit.yml                     ← per-PR locked install + hooks-off governance:check + typecheck + lint:imports + build(a11y 是選用 lane:npm run audit:a11y;要擋請另建自己的 workflow)
+│       ├── audit.yml                     ← per-PR locked install + hooks-off governance:check + typecheck + lint:imports + build + audit:a11y(建出來的網頁 app;沒有 index.html 的 app 略過並列名)
 │       └── sync-design-system.yml        ← DS release dispatch → exact sync-all → push automation branch(PR 由 release orchestrator 開;0.1.0-beta.152 起受管出貨)
 └── docs/
     ├── 01-first-time-setup.md            ← Day 0 上工
