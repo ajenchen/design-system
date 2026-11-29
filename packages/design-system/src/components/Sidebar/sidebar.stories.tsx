@@ -366,6 +366,59 @@ export const IconCollapse: Story = {
   },
 }
 
+// ── 1b. 平台統一的側欄底色(`backgroundColor`)──────────────────────────────
+
+/**
+ * 平台品牌規範的導覽底色 —— 產品自己的色值,不是設計系統的 token(產品不讀設計系統的原料色票,token-system.spec.md「誰可以讀」)。
+ * 亮 / 暗兩個值由產品自己給:這裡用 CSS `light-dark()`,跟著設計系統亮 / 暗主題設的 `color-scheme` 切換(semantic.css)。
+ * 實際產品多半寫成自己的 CSS 變數(例 `var(--acme-nav-bg)`),平台頂部列與各 app 的側欄讀同一個。
+ */
+const PLATFORM_NAV_BG = 'light-dark(#f4f5f7, #1d2125)'
+
+export const PlatformBackground: Story = {
+  name: '平台統一的側欄底色',
+  parameters: { docs: { description: { story: 'Acme 平台規範所有 app 的側欄用平台的導覽底色(跟平台頂部列同一色),主內容區不變(頁面底 `--canvas`、頁首 `--surface`):在 `Sidebar` 傳 `backgroundColor`。只換版面上那一份的底色;在 AppShell 裡變成左側浮層時仍是不透明的 `--surface-raised`。選單列的滑過 / 選中底色是半透明疊色、字色不變 —— 深色模式的值與換成深色底後字的對比,由產品負責。' } } },
+  render: () => {
+    const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
+
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <Sidebar collapsible="icon" backgroundColor={PLATFORM_NAV_BG}>
+          <SidebarHeader>
+            <WorkspaceBrand />
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {MAIN_NAV.map((item) => (
+                    <SidebarMenuItem key={item.id}>
+                      <SidebarMenuButton
+                        id={item.id}
+                        startIcon={item.icon}
+                        tooltip={item.label}
+                      >
+                        {item.label}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter>
+            <UserFooter />
+          </SidebarFooter>
+        </Sidebar>
+
+        <PageContent title={navLabel(activeId)}>
+          <PendingIssuesView />
+        </PageContent>
+      </SidebarProvider>
+    )
+  },
+}
+
 // SidebarMenuAction 的 hover 階梯證據。2026-09-24 起它委派 `ItemInlineActionButton`(不再手刻),
 // 所以這則同時是「委派後幾何正確」的視覺回歸樣本:16 圖示 / 18 懸停底色。
 // 用 public Sidebar composition render 真實 row/action 關係,不直接複製 action class。

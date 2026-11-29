@@ -464,6 +464,12 @@ type SidebarProps = React.ComponentProps<"div"> & {
   defaultWidth?: number
   /** 在 AppShell 裡:一次調整寬度結束時的新紀錄(拖曳放開且有位移、鍵盤每按一下;只點一下不發)。 */
   onWidthCommit?: (width: number) => void
+  /**
+   * 版面上那一份 Menu 的底色(任何 CSS 顏色值,例 `"var(--acme-nav-bg)"`)。省略 = `--surface`(畫面與深色模式都不變)。
+   * Menu 浮層不吃這個值,一律是遮蓋型浮層的不透明 `--surface-raised`(app-shell.spec.md「版面規則」§9「底色」)。
+   * 深色模式的值、換深色底後字的對比,由產品負責;選單列的滑過 / 選中底色與字色不變。規則:sidebar.spec.md「底色(`backgroundColor`)」。
+   */
+  backgroundColor?: string
 }
 
 const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
@@ -476,6 +482,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
       widthRange,
       defaultWidth,
       onWidthCommit,
+      backgroundColor,
       className,
       children,
       ...props
@@ -523,6 +530,10 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
       return () => setHost(null)
     }, [setHost, registry])
 
+    // 底色參數(sidebar.spec.md「底色(`backgroundColor`)」):只給版面上那一份 —— 這裡與下方 SidebarInner;Menu 浮層(SidebarOverlay)不收。
+    // 省略時不寫 inline,沿用 class 的 bg-surface(畫面與深色模式不變)。
+    const surfaceStyle: React.CSSProperties | undefined = backgroundColor ? { backgroundColor } : undefined
+
     if (collapsible === "none") {
       return (
         <div
@@ -532,6 +543,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           )}
           ref={ref}
           {...props}
+          style={surfaceStyle ? { ...surfaceStyle, ...props.style } : props.style}
         >
           {children}
         </div>
@@ -609,7 +621,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
             {/* SidebarInner:寬 = 上方 innerWidth(細列 = 外層此刻的寬;其餘 = 展開寬、由外層裁)。 */}
             <div
               data-sidebar="sidebar"
-              style={{ width: innerWidth, minWidth: innerWidth }}
+              style={{ width: innerWidth, minWidth: innerWidth, ...surfaceStyle }}
               className="flex h-full shrink-0 flex-col bg-surface"
             >
               <SidebarSurfaceContext.Provider value={{ state: flowState, surface: "flow" }}>

@@ -6,11 +6,11 @@
  *         user 2026-10-14 規格裡的數字例子(1100 要求 Right 關 AI agent、縮到 1100 變浮層不關、1600 上限 240/330/430 全拉滿 Main 600、
  *         2200 → 240/500/700 Main 760、320 浮層 272、600 → 430 → 600、卡住時拖 / 只點一下)在真頁面上逐一成立;另守 AI agent 浮層的遮罩、
  *         另一側 ≥ 48、水平捲動時浮層釘在看得到的範圍、浮層時宿主不可操作、把手外側命中、Esc 依形態、焦點後備與層級 40 < 45 < 50。
- *         另守 S14–S28 的保留斷言(逐條見下方「保留斷言」)。
+ *         另守 S14–S29 的保留斷言(逐條見下方「保留斷言」)。
  *   紅: 任一步頁面與模型不符、任一個數字例子不成立、任一條保留斷言不成立 → exit 1。`--selftest` 兩種對照組:
  *       (a) 用同一批量到的頁面快照,改用 9 個改壞的模型(Right 放不下改浮層、固定 960 門檻、上限不均分、浮層不留 48、細列不先扣、拿掉連帶關閉、
  *           只點一下也寫紀錄、關閉的 Menu 照字面暫藏、捲動時 Main 不守最小寬)重算期望 —— 每一個都必須至少一格不符;
- *       (b) 對頁面注入 21 種破壞(逐條見下方「頁面破壞」)—— 每一種都必須讓指定的斷言紅。
+ *       (b) 對頁面注入 24 種破壞(逐條見下方「頁面破壞」)—— 每一種都必須讓指定的斷言紅。
  *       story 開不起來 = 儀器失效,點名 story、exit 1(不當通過)。
  *   綠: 頁面每一步都等於模型、數字例子與保留斷言全部成立時綠;期望值由模型對同一串動作算出,寬度比到 0.75px(瀏覽器以小數 px 排版)。
  *
@@ -25,6 +25,8 @@
  *         2026-10-20 r1b 複核補(S26–S28 + 既有格加斷言):AI agent 浮層開著時,模擬瀏覽器的工具列(不是宿主)不在 inert 裡、網址列聚焦得到也點得到(D3);
  *         兩則「放不下時」示範的殼 = 模擬瀏覽器畫布、浮層與遮罩都在畫布裡(F10);從 AI agent 導到 Active sprint(2026-11-15 前叫 Insights)時右側詳情一起收起(S21 / S22,F11);
  *         Menu 浮層的無障礙名稱 = 「選單」、不掛描述(S23,N4)。
+ *         2026-11-29 補(S29 + S23 加斷言;sidebar.spec.md「底色(`backgroundColor`)」):沒傳 `<Sidebar backgroundColor>` 時版面上那一份 Menu 的面
+ *         亮 / 暗都 = 同主題的 `--surface`(畫面不變);傳了 = 那個值,而 Menu 浮層仍是不透明的 `--surface-raised`(深色 alpha = 1)。
  *
  * 頁面破壞(@gate-contract「紅」(b) 的細目):
  *       (CSS:浮層貼左、藏遮罩、面板根節點 overflow:hidden、捲動容器不准捲、版面上那份 Menu 的群組內容藏起來;
@@ -32,7 +34,9 @@
  *           殼一捲就捲回 0、AI agent 裡的連結點了沒反應;2026-10-15 補:Menu 浮層底色改回 `--surface`、浮層頂端塞一顆 sr-only「關閉」、
  *           選單項聚焦時吞掉第一下 Esc 並掛 describedby、浮層開著時細列那份長出 48px 標頭、把手拿掉 aria-controls 並改回同名;
  *           2026-10-20 補:AI agent 浮層把模擬瀏覽器工具列也設 inert、畫布拿掉 transform(浮層改以視窗定位、蓋出畫布)、殼縮成畫布的 70%、
- *           導到 Active sprint 後又把詳情打開、Menu 浮層名稱改回「Sidebar」並掛描述)—— 每一個都必須讓指定的斷言紅(檔尾 DOM_SABOTAGE)。
+ *           導到 Active sprint 後又把詳情打開、Menu 浮層名稱改回「Sidebar」並掛描述;
+ *           2026-11-29 補:版面上那份 Menu 的面寫死 `--surface`(不吃參數)、Menu 浮層底色 = 參數、沒傳參數時面改成 `--canvas`)
+ *           —— 每一個都必須讓指定的斷言紅(檔尾 DOM_SABOTAGE)。
  *
  * 為什麼要有這支(取代 2026-10-14 前的 scripts/agent-panel-breakpoint.mjs):舊閘驗「容器 ≥ 960 才並排」「上限 = 容器 × 3/8」「浮層左留 48、不畫把手」,
  * 那套規則被 user 2026-10-14 規格整套取代(app-shell.spec.md「版面規則」;D:30 清單 #38 / #43 / #104)。純函式判定表
@@ -86,6 +90,10 @@ const ACTION_TIMEOUT = 5000
 // 2026-11-15 前 id insights、標題 Insights —— 那一頁主區只剩一張表後「Insights」說不出那張表,側欄與標頭一起改字)
 const AGENT_LINK_ID = 'active-sprint'
 const AGENT_LINK_TITLE = 'Active sprint'
+// S29 傳給 Menu 的底色(<Sidebar backgroundColor>):故意挑一個跟 --surface / --surface-raised / --canvas 亮暗都不同的色,量到它就一定是參數生效
+const MENU_BG_HEX = '#2f6f4e'
+/** `#rrggbb` → 瀏覽器 getComputedStyle 回的 `rgb(r, g, b)` */
+const hexToRgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
 
 // ── 設定(與 story 的 args 一一對應)──
 // A = user 規格 U:36-39(Main 600、Menu 200–240、Right 250–500、AI agent 350–700);初始寬 220 / 320 / 400 = AI 假設(同判定表 CFG4)
@@ -95,8 +103,9 @@ const B = { mainMinWidth: 600, menu: [200, 220, 240], right: [300, 320, 500], ag
 const CONTENT = { menu: 'default', right: 'issue-detail', agent: 'conversation' }
 const rangeOf = ([min, initial, max]) => ({ min, initial, max })
 
-function storyUrl(origin, cfg, rail, open) {
+function storyUrl(origin, cfg, rail, open, extra = {}) {
   const a = {
+    ...extra,
     mainMinWidth: cfg.mainMinWidth,
     menuMin: cfg.menu[0], menuInitial: cfg.menu[1], menuMax: cfg.menu[2],
     rightMin: cfg.right[0], rightInitial: cfg.right[1], rightMax: cfg.right[2],
@@ -201,6 +210,10 @@ const SCENARIOS = [
   { id: 'S28', title: 'F10:「Menu 放不下時」(畫布 1000,play 按開關)→ 殼 = 模擬瀏覽器畫布,Menu 浮層與它的遮罩都在畫布裡(Sheet portalContainer)',
     story: 'design-system-components-appshell-展示--menu-overlay',
     steps: [{ W: 1440, retained: 'frame' }] },
+  // ── 2026-11-29 補(R154-SB;對照組見檔尾 DOM_SABOTAGE 最後三種)──
+  { id: 'S29', title: `側欄底色參數(sidebar.spec.md「底色(\`backgroundColor\`)」):Menu 傳 backgroundColor ${MENU_BG_HEX} → 版面上那一份(亮 / 暗)= 這個值;1300 按開關出 Menu 浮層 → 浮層仍是不透明的 --surface-raised(深色 alpha = 1)`,
+    cfg: A, rail: true, open: { menu: false, right: true, agent: true }, args: { menuBackgroundColor: `!hex(${MENU_BG_HEX.slice(1)})` }, menuBg: MENU_BG_HEX,
+    steps: [{ W: 1300 }, { trigger: true }, { tabInto: true, retained: 'menuOverlay' }] },
 ]
 
 // ── 模型這一側:同一串動作 → 期望 ──
@@ -493,14 +506,23 @@ function retainedMenuOverlay() {
   if (!overlay) return { err: '找不到開著的 Menu 浮層' }
   const html = document.documentElement
   const prev = html.getAttribute('data-theme')
+  // 版面上那一份 Menu 的面(被浮層蓋住的細列;sidebar.spec.md「底色(`backgroundColor`)」):亮 / 暗各量一次,跟同一個主題下的 --surface 比(S23 沒傳參數)或跟參數比(S29)
+  const flowSurface = document.querySelector('[data-app-shell-panel="menu"]:not([data-menu-overlay]) [data-sidebar="sidebar"]')
   // 換主題會觸發底色的 CSS 過渡(Sheet 帶 `transition`):不等過渡就量 = 量到過渡起點(AGENTS.md 失敗記憶索引「量 focus 顏色不等 transition」)→ 先讓過渡跑完再量
-  const finishTransitions = () => { getComputedStyle(overlay).backgroundColor; for (const an of overlay.getAnimations()) an.finish() }
+  const finishTransitions = () => { for (const el of [overlay, flowSurface]) { if (!el) continue; getComputedStyle(el).backgroundColor; for (const an of el.getAnimations()) an.finish() } }
+  const surfaceNow = () => { const p = document.createElement('div'); p.className = 'bg-surface'; document.body.appendChild(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c }
+  html.setAttribute('data-theme', 'light')
+  finishTransitions()
+  const flowLight = flowSurface ? getComputedStyle(flowSurface).backgroundColor : null
+  const surfaceLight = surfaceNow()
   html.setAttribute('data-theme', 'dark')
   finishTransitions()
   const probe = document.createElement('div'); probe.className = 'bg-surface-raised'; document.body.appendChild(probe)
   const bg = getComputedStyle(overlay).backgroundColor
   const raised = getComputedStyle(probe).backgroundColor
   probe.remove()
+  const flowDark = flowSurface ? getComputedStyle(flowSurface).backgroundColor : null
+  const surfaceDark = surfaceNow()
   if (prev === null) html.removeAttribute('data-theme'); else html.setAttribute('data-theme', prev)
   finishTransitions()
   const alpha = (c) => { const m = c.match(/\/\s*([\d.]+%?)\s*\)$/) || c.match(/^rgba\([^)]*,\s*([\d.]+)\s*\)$/); if (!m) return 1; return m[1].endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]) }
@@ -512,6 +534,7 @@ function retainedMenuOverlay() {
   return {
     dialogName, dialogDescribedby: overlay.getAttribute('aria-describedby'),
     darkBg: bg, darkRaised: raised, darkAlpha: alpha(bg),
+    flowLight, flowDark, surfaceLight, surfaceDark,
     focusOnOverlayItem: !!a?.closest('[data-menu-overlay]') && a.matches('[data-sidebar="menu-button"]'),
     describedby,
     tooltips: document.querySelectorAll('[role="tooltip"]').length,
@@ -703,7 +726,7 @@ async function capture(sabotage = null, only = null) {
   for (const sc of SCENARIOS.filter((x) => !only || only.includes(x.id))) {
     const W0 = sc.steps[0].W
     await page.setViewportSize({ width: W0, height: 800 })
-    const url = sc.story ? `${sv.origin}/iframe.html?id=${encodeURIComponent(sc.story)}&viewMode=story` : storyUrl(sv.origin, sc.cfg, sc.rail, sc.open)
+    const url = sc.story ? `${sv.origin}/iframe.html?id=${encodeURIComponent(sc.story)}&viewMode=story` : storyUrl(sv.origin, sc.cfg, sc.rail, sc.open, sc.args)
     await open(url, `${sc.id} 開頁`, sabotage)
     let prevFocus = null
     for (const [i, raw] of sc.steps.entries()) {
@@ -768,6 +791,11 @@ function retainedResults(snaps) {
       const x = extra.menuOverlay
       const first = x.tabStops?.[0]
       out.push({ code, key: 'overlayBg', name: 'Menu 浮層深色模式底色不透明、= --surface-raised(遮蓋型浮層;F2)', ok: !x.err && x.darkAlpha === 1 && x.darkBg === x.darkRaised, detail: JSON.stringify({ err: x.err, bg: x.darkBg, raised: x.darkRaised, alpha: x.darkAlpha }) })
+      // 版面上那一份的面:沒傳 backgroundColor(S23)= 同一主題的 --surface;傳了(S29)= 那個值,亮暗都一樣(深色模式的值由產品給)
+      const flowWant = sc.menuBg ? { light: hexToRgb(sc.menuBg), dark: hexToRgb(sc.menuBg) } : { light: x.surfaceLight, dark: x.surfaceDark }
+      out.push({ code, key: 'flowBg', name: sc.menuBg ? `版面上那一份 Menu 的底色 = backgroundColor ${sc.menuBg}(亮 / 暗)` : '沒傳 backgroundColor:版面上那一份 Menu 的底色 = --surface(亮 / 暗,畫面不變)',
+        ok: !x.err && !!x.flowLight && x.flowLight === flowWant.light && x.flowDark === flowWant.dark,
+        detail: JSON.stringify({ err: x.err, light: x.flowLight, dark: x.flowDark, want: flowWant }) })
       out.push({ code, key: 'overlayFirstTab', name: 'Menu 浮層裡第一個 Tab 停點看得到(不是 sr-only 裡的「關閉」;N2)', ok: !x.err && !!first && first.visible === true && first.inOverlay === true, detail: JSON.stringify(x.tabStops) })
       out.push({ code, key: 'overlayName', name: 'Menu 浮層的無障礙名稱 = 「選單」、不掛描述(N4)', ok: !x.err && x.dialogName === '選單' && !x.dialogDescribedby, detail: JSON.stringify({ name: x.dialogName, describedby: x.dialogDescribedby }) })
       out.push({ code, key: 'overlayNoTooltip', name: '浮層選單項聚焦時不開提示、不掛 aria-describedby(展開看得到字;N3)', ok: !x.err && x.focusOnOverlayItem && x.describedby === null && x.tooltips === 0, detail: JSON.stringify({ focus: x.focusOnOverlayItem, describedby: x.describedby, tooltips: x.tooltips }) })
@@ -942,6 +970,10 @@ const DOM_SABOTAGE = [
       const o = document.querySelector('[data-menu-overlay][data-state="open"]'); if (!o || o.hasAttribute('data-sabotage-name')) return
       o.setAttribute('data-sabotage-name', ''); o.removeAttribute('aria-labelledby'); o.setAttribute('aria-label', 'Sidebar'); o.setAttribute('aria-describedby', 'sabotage-desc')
     }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] })` }, ['S23'], (res, ret) => ret.some((r) => r.key === 'overlayName' && !r.ok)],
+  // 2026-11-29 側欄底色參數(S29 / S23 的 flowBg、S29 的 overlayBg):
+  ['版面上那一份 Menu 不吃 backgroundColor(面寫死 --surface)', { css: '[data-app-shell-panel="menu"]:not([data-menu-overlay]) [data-sidebar="sidebar"]{background-color:var(--surface)!important}' }, ['S29'], (res, ret) => ret.some((r) => r.key === 'flowBg' && !r.ok)],
+  ['Menu 浮層也吃 backgroundColor(浮層底色 = 參數)', { css: `[data-menu-overlay]{background-color:${MENU_BG_HEX}!important}` }, ['S29'], (res, ret) => ret.some((r) => r.key === 'overlayBg' && !r.ok)],
+  ['沒傳 backgroundColor 時面不是 --surface(改成 --canvas,深色才看得出)', { css: '[data-app-shell-panel="menu"]:not([data-menu-overlay]) [data-sidebar="sidebar"]{background-color:var(--canvas)!important}' }, ['S23'], (res, ret) => ret.some((r) => r.key === 'flowBg' && !r.ok)],
 ]
 
 const snaps = await capture()

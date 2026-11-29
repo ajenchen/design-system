@@ -187,6 +187,7 @@ export function AcmeSidebar({
   widthRange = ACME_MENU_WIDTH,
   collapsible = 'icon',
   includeProjects = false,
+  backgroundColor,
 }: {
   includeWorkspaceBrand?: boolean
   includeUserFooter?: boolean
@@ -199,9 +200,11 @@ export function AcmeSidebar({
    * (sidebar.spec.md「同一份內容、畫兩份」):在浮層裡展開、收回、放寬回並排,群組仍是展開的。
    */
   includeProjects?: boolean
+  /** 版面上那一份 Menu 的底色(Sidebar `backgroundColor`;省略 = `--surface`)。「版面規則」示範頁用它量 Menu 浮層不吃這個值(sidebar.spec.md「底色(`backgroundColor`)」)。 */
+  backgroundColor?: string
 } = {}) {
   return (
-    <Sidebar collapsible={collapsible} widthRange={widthRange}>
+    <Sidebar collapsible={collapsible} widthRange={widthRange} backgroundColor={backgroundColor}>
       <AcmeSidebarHeader includeWorkspaceBrand={includeWorkspaceBrand} />
       <SidebarContent>
         <SidebarGroup>
