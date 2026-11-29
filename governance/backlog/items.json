@@ -1552,9 +1552,9 @@
     {
       "id": "BL-070",
       "oldIds": [],
-      "title": "Calendar 內建工具列不能不畫,產品無法把「今天 / ‹ › / 月份 / 檢視切換」併進頁首(頁首一列 + 工具列一列佔兩列)",
+      "title": "行事曆當整頁主角時,上面那條只有頁名的頁首佔一列;想拿掉它讓行事曆工具列當最上面一列,但頁首帶著側欄收合鈕與頁名,行事曆工具列沒有地方放收合鈕",
       "kind": "consumer-report",
-      "rootCause": "calendar-toolbar-not-composable-into-header",
+      "rootCause": "calendar-toolbar-no-leading-slot-for-page-chrome",
       "status": "open",
       "verifiedAt": "78dc37e6",
       "evidence": [
@@ -1562,7 +1562,7 @@
         "workspace 2026-11-29 回報第 2 題(回報逐字原文存 consumer-feedback/2026-11-29-workspace-calendar-three.md)"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.155:屬版面取捨(工具列位置、與頁首的關係;現行已定工具列在框外)—— 先做 ≥ 3 家一手研究,再進批次決策頁(product-ui-ux-decision);定案後才定 API(不畫內建工具列 + 公開工具列零件放進 ChromeHeader 之類),命名照三重 test"
+      "suggestion": "0.1.0-beta.155:user 2026-11-29 更正需求(逐字)「它要的也不是併進頁首吧？就是把它自己上面那個什麼都沒放的header拿掉而已吧？」。拿掉頁首要配:行事曆工具列最左可放 SidebarTrigger(app-shell.spec.md:188-195 收合鈕必在任何側欄狀態下可見)、頁名改讀屏可讀(畫面不顯示)。屬版面規則取捨 —— ≥ 3 家一手研究(Google Calendar 頂列最左即選單鈕)後進批次決策頁(product-ui-ux-decision);定案後才定 API,命名照三重 test"
     },
     {
       "id": "BL-071",
