@@ -36,7 +36,7 @@
 
 ## 合回點
 
-本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:CI 每個 PR 都跑全套,合併前要 CI 綠與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪 CI 前先跑 `npm run release:status`,pr-checks 那一欄全清(含升版號與 `scripts/sync-version-to-all-manifests.mjs`)才推。
+本機只跑合回新產生的變動(衝突解法、兩包都改到的檔)在 CI 對應的檢查 → 推送 → 讀回 CI。全套只在 CI 跑:CI 每個 PR 都跑全套,合併前要 CI 綠與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 再推。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -48,11 +48,11 @@
 
 v1(輕做法 = 實作者照規格實作並自驗、沒有審查,本檔再加第 2 點;重流程 = 每包多道審查、修到沒有必修為止):
 
-- WP-23 同任務盲評(兩位評審各自獨立、標籤隨機、去識別):兩位都選輕做法。重流程版漏做規格明文的一項、另改了範圍外 4 個檔;它的審查看到這項漏做,卻判成可交接、整包通過。輕做法 20 分鐘,重流程數小時。
+- WP-23 同任務盲評:兩位評審都選輕做法;重流程版漏做規格一項、改了範圍外 4 個檔,它的審查仍判通過。輕做法 20 分鐘,重流程數小時。
 - WP-17:輕做法 39 分鐘做完,重流程 6 小時以上 0 commit。
 - 回溯:代理花費 72.6% 用在流程工具。出處:`governance/planning/2026-11-20-work-process-evidence.md`
 
-v4:本機照 CI 逐條跑一輪(c4460faa)機器 294 分、牆鐘約 130 分,CI 同一套 20 分 58 秒;那輪 9 條紅,2 條真紅 CI 同一個 job 也跑,其餘是 mac 假紅與執行器問題。escape 閘一天單跑 226 分、非實作者約 41%。出處:`governance/planning/2026-11-26-work-process-evidence-v4.md`
+v4:本機照 CI 跑一輪機器 294 分,CI 同一套 20 分 58 秒;9 條紅只有 2 條真紅,CI 同一個 job 也跑。出處:`governance/planning/2026-11-26-work-process-evidence-v4.md`
 
 ## 迭代
 
@@ -71,4 +71,4 @@ v4:本機照 CI 逐條跑一輪(c4460faa)機器 294 分、牆鐘約 130 分,CI �
 | v5 | 2026-11-26 | axe 只由 CI 判 | `governance/planning/2026-11-26-work-process-evidence-v5.md` |
 | v6 | 2026-11-28 | 第 1 點加一句:規則落地改到 user 定過的畫面就停下回報 | `governance/planning/2026-11-28-work-process-evidence-v6.md` |
 | v7 | 2026-11-28 | 「適用」:交接夾不另列待辦 | `governance/planning/2026-11-28-work-process-evidence-v7.md` |
-| v8 | 2026-11-29 | 「合回點」:推最後一輪 CI 前跑 release:status,pr-checks 欄全清才推 | `governance/planning/2026-11-29-work-process-evidence-v8.md` |
+| v8 | 2026-11-29 | 合回點:推最後一輪前清 pr-checks;依據段精簡 | `governance/planning/2026-11-29-work-process-evidence-v8.md` |

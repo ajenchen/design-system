@@ -2,7 +2,7 @@
 // audit-consumer-a11y.mjs — Phase 5 consumer-side a11y check on built apps
 //
 // 在 consumer repo CI 跑(audit.yml 後 build step):
-//   1. apps/*/dist 已 build
+//   1. apps/*/dist 已 build(只量網頁 app:根目錄有 index.html 或建出 dist/index.html 的;不是網頁 app 的略過並列名,見 discoverBuiltApps)
 //   2. serve each app from an owned ephemeral 127.0.0.1 capability
 //   3. Playwright + @axe-core 跑 WCAG 2 A+AA
 //   4. fail = block PR
@@ -75,23 +75,61 @@ export function validateAxeViolations(violations) {
   return violations
 }
 
+// 路徑上有沒有「任何東西」(含懸空的符號連結):existsSync 會跟著連結走,懸空連結回 false ——
+// 那會把一個壞掉的入口讀成「沒有入口」而略過。這裡只問有沒有,型別與連結由 resolveA11yStaticFile 判。
+function pathEntryExists(path) {
+  try {
+    lstatSync(path)
+    return true
+  } catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return false
+    throw error
+  }
+}
+
+/**
+ * apps/ 底下哪些是要量的網頁 app、哪些不是網頁 app(2026-11-29,BL-074 workspace 回報)。
+ *
+ * 錨例:workspace 有 6 個只有程式庫的 app(build 只有 `tsc -b`、沒有 index.html),舊版把 apps/ 底下每個資料夾都當網頁 app,
+ * 第一個沒有 dist/index.html 的就 throw,整支 0.4 秒結束、7 個真的網頁 app 一個都沒量。
+ *
+ * 判法(不是網頁 app ≠ 建置壞了,兩者分開):
+ * - app 根目錄有 index.html(Vite 的入口)或建置輸出有 dist/index.html → 網頁 app,dist/index.html 必須是合格的單一實體檔才量;
+ *   有入口卻沒建出來 = 建置壞了或還沒 build,照舊擋下(M37:沒觀察到 ≠ 沒發生,不准靜默略過)。
+ * - 兩者都沒有 → 不是網頁 app(沒有頁面可量),略過並由呼叫端列出名字。
+ *
+ * @returns {{ apps: string[], skipped: string[] }} apps = 要量的網頁 app;skipped = 不是網頁 app、這次沒量的
+ */
 export function discoverBuiltApps(appsDir = APPS_DIR) {
-  if (!existsSync(appsDir)) return []
+  if (!existsSync(appsDir)) return { apps: [], skipped: [] }
   const appsInfo = lstatSync(appsDir)
   if (!appsInfo.isDirectory() || appsInfo.isSymbolicLink()) throw new Error('apps root must be a regular non-symlink directory')
-  const apps = []
+  const candidates = []
   for (const name of readdirSync(appsDir).sort()) {
     const appPath = join(appsDir, name)
     const info = lstatSync(appPath)
     if (info.isSymbolicLink()) throw new Error(`${name}: app root may not be a symlink`)
-    if (info.isDirectory()) apps.push(name)
+    if (info.isDirectory()) candidates.push(name)
   }
-  for (const app of apps) {
-    const distPath = join(appsDir, app, 'dist')
+  const apps = []
+  const skipped = []
+  for (const app of candidates) {
+    const appPath = join(appsDir, app)
+    const distPath = join(appPath, 'dist')
+    const hasSourceEntry = pathEntryExists(join(appPath, 'index.html'))
+    const hasBuiltEntry = pathEntryExists(join(distPath, 'index.html'))
+    if (!hasSourceEntry && !hasBuiltEntry) {
+      skipped.push(app)
+      continue
+    }
     const indexPath = resolveA11yStaticFile(distPath, '/index.html')
-    if (!indexPath) throw new Error(`${app}: dist/index.html must be one physically contained single-link regular file`)
+    if (!indexPath) {
+      throw new Error(`${app}: dist/index.html must be one physically contained single-link regular file`
+        + `(${hasSourceEntry ? 'app 根目錄有 index.html = 網頁 app,卻沒建出合格的 dist/index.html —— 建置壞了或還沒 build' : 'dist/index.html 不是合格的單一實體檔'})`)
+    }
+    apps.push(app)
   }
-  return apps
+  return { apps, skipped }
 }
 
 export async function startStaticServer({ distPath } = {}) {
@@ -169,17 +207,28 @@ export async function runConsumerA11yAudit({
   auditOptions = {},
 } = {}) {
   let apps
+  let skipped
   const errors = []
 
   try {
-    apps = discoverBuiltApps(appsDir)
+    ({ apps, skipped } = discoverBuiltApps(appsDir))
   } catch (error) {
     logger.error(`❌ invalid consumer build:${error.message}`)
     return 1
   }
 
+  if (skipped.length > 0) {
+    logger.log(`Skipped (not web apps — no index.html at the app root and no dist/index.html; nothing to audit): ${skipped.join(', ')}`)
+  }
+
   if (apps.length === 0) {
-    logger.error('❌ No apps/*/dist found — run `npm run build` first')
+    // 一個頁面都沒量到 ≠ 0 個違規:不印「通過」,照舊紅(M37)。全部略過時明說是哪幾個、為什麼。
+    if (skipped.length > 0) {
+      logger.error(`❌ No web app to audit — all ${skipped.length} app(s) under apps/ were skipped as non-web (${skipped.join(', ')}). `
+        + 'Nothing was measured; this is not "0 violations"')
+    } else {
+      logger.error('❌ No apps/*/dist found — run `npm run build` first')
+    }
     return 1
   }
 
@@ -239,7 +288,9 @@ export async function runConsumerA11yAudit({
     }
     return 1
   }
-  logger.log('✅ All apps pass WCAG 2 A + AA')
+  logger.log(skipped.length > 0
+    ? `✅ All ${apps.length} web app(s) pass WCAG 2 A + AA (skipped ${skipped.length} non-web app(s): ${skipped.join(', ')})`
+    : '✅ All apps pass WCAG 2 A + AA')
   return 0
 }
 

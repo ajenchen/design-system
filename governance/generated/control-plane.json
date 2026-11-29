@@ -153,7 +153,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 11,
-      "hash": "sha256:de6ce9e96b6f3ca8481c237a11d68afd263fc716d0ef3d035cd9b90b7e73c841",
+      "hash": "sha256:6a7a8215007313ba042596cee25b49731239278cea8a359cc4f7a167f391bf37",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -175,7 +175,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:6b0ad446c87e7c9f3cb8c848ce64635c6444e4b153fb79ddae9450cf370b2988",
+      "hash": "sha256:1eb33ebc90fa3d72ad7e1c4c086764afd568387418201067aafee7ebf966058e",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1623,7 +1623,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:10ba4f5fb7cd1e4ca76e00c53689e5b5dff4f290cb446398441842f38e094845",
+      "hash": "sha256:b4301e10d31c2e13e438bb7885773c3706fe7ab3d7e999122b372544a72f6c89",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1768,7 +1768,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:492c689f4636269e004c449130a45ab73e040c69c434605c094d165ac51bf42e",
+      "hash": "sha256:8a7091e276daa3a0292442710f5df7e63bdba499a7b245f0e2c045cab7634d12",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2440,28 +2440,28 @@
       "type": "file"
     },
     {
-      "hash": "sha256:632947698156849c285b40880aa128a09d1374fe5f3c6eb97b26f412080e81f8",
+      "hash": "sha256:06af6e63112455a36860410189ccc791bd7220a8ec3b515854a8daf7318fdc79",
       "id": "product-shared-instruction",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-role-sources/AGENTS.product.md",
-      "size": 7127,
+      "size": 7223,
       "type": "file"
     },
     {
-      "hash": "sha256:970c5562267aab4a952e8517cc4e8c535b2c8d0341944004fef7ec8b1b9f3c73",
+      "hash": "sha256:b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
       "id": "product-template-audit-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/.github/workflows/audit.yml",
-      "size": 1181,
+      "size": 1811,
       "type": "file"
     },
     {
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:a7fbb96044b639eb8103cdf757aa881101482d4343ead7a5936f79cf74b79348",
+      "hash": "sha256:a151a77097b2322158c63c32e3219a4ade5349b3d0fa842faf0a36e1c39de9ec",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2505,12 +2505,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:37938eeca52a39ef35e97b671947355f87f325553577ea6174a15c8bcc0fa174",
+      "hash": "sha256:8de85e82981faeef5387b3ff9048b3521c290e90b4ecd3da9274bc8ec2879cd7",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 27910,
+      "size": 28078,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 824,
-      "hash": "sha256:e5c1d63d9e33a595d96f3f6522506175d552edd35e801eadc755db0497d9df11",
+      "hash": "sha256:a2e56524f3c51fbf148f43db285a601689ce35104c3d66d91f314231d2562928",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
