@@ -1216,7 +1216,8 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
     if (how === 'mod') { await page.keyboard.down('ControlOrMeta'); await page.mouse.click(pt.x, pt.y); await page.keyboard.up('ControlOrMeta') }
     else await page.mouse.click(pt.x, pt.y, { button: 'middle' })
     const tab = await opened
-    if (tab) await tab.waitForLoadState('domcontentloaded').catch(() => {})
+    // 新分頁一開始是 about:blank,導覽送出後才換網址(2026-11-29 第一次實跑在 about:blank 就讀,三組都誤紅):等它離開 about:blank 再讀,不預設要等到哪個網址
+    if (tab) await tab.waitForURL((u) => u.href !== 'about:blank', { timeout: 4000 }).catch(() => {})
     const r = { url: tab ? tab.url() : null, logBefore: before, logAfter: await openLog(), samePage: page.url() === url0 }
     if (tab) await tab.close()
     await page.bringToFront(); await settle()
