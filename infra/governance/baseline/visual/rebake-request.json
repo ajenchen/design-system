@@ -3,6 +3,6 @@
   "branch": "pkg/b3",
   "update_baseline": true,
   "reference_ref": "",
-  "reason": "0.1.0-beta.154 七包合完(側欄、行事曆、檔案上傳、範例、選單間距、分頁、BL-045),重拍給 user 審",
-  "requestedAt": "2026-11-29T16:16:13+08:00"
+  "reason": "0.1.0-beta.154 最終版重拍(含時間格 29、審核第二三輪修正;上次 d9fb3996 那輪容器 apt 失敗)",
+  "requestedAt": "2026-11-29T18:45:34+08:00"
 }
