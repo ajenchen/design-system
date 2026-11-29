@@ -128,7 +128,7 @@ interface RemovedOpenerReplacement { opener: HTMLElement; keys: readonly Element
 const removedOpenerReplacements = new WeakMap<Element, RemovedOpenerReplacement>()
 
 /**
- * @internal 登記(`keys[0]` = 開啟者)。`source: 'builtin'`(DataTable 內建)遇到產品已經自己登記的同一個開啟者 → 不蓋掉(產品帶了 owner,以它為準)。
+ * @internal 登記(`keys[0]` = 開啟者)。`source: 'builtin'`(DataTable 內建)遇到產品已經自己登記的同一個開啟者 → 不蓋掉(產品帶了 fallback,以它為準)。
  */
 export function replaceRemovedOpener(keys: readonly Element[], resolve: () => HTMLElement | null, source: 'product' | 'builtin' = 'product'): void {
   const [opener] = keys

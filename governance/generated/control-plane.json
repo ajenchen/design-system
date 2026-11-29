@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:e6f891530a09686841f910a7d4251fdf37481cf77704c51f9148fd9bb465d596",
+      "hash": "sha256:6fffe485ce3c408ef473e2c7b894facea8854996802eaecd21655b5f84fe9796",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
