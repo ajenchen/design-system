@@ -731,6 +731,7 @@ export type {
 //   - hooks/use-input-modality.ts:isRelayedKey(subpath 仍有)
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
+//   - lib/collection-removal-focus.ts:removalRelayTarget(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:CompositeFieldParts(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FIELD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FocusEventLike(lib 沒有 subpath,只供 DS 內部相對 import)
@@ -749,7 +750,6 @@ export type {
 //   - patterns/element-anatomy:TruncatedTextProps
 //   - patterns/element-anatomy:rowEndSuffixStyle
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
-//   - lib/collection-removal-focus.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-after-trigger.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -785,6 +785,8 @@ export type { OverflowCollapseItemOptions, UseOverflowCollapseResult, UseOverflo
 export * from './hooks/use-truncated'
 
 // ─── Lib utilities ────────────────────────────────────────────────────────
+export { COLLECTION_REMOVE_SELECTOR, focusAfterCollectionRemoval } from './lib/collection-removal-focus'
+export type { CollectionRemovalFocusOptions } from './lib/collection-removal-focus'
 export { fieldOpenProps } from './lib/composite-field-focus'
 export * from './lib/drag-announcements'
 export * from './lib/drag-sortable-list'

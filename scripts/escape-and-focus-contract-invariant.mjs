@@ -6,7 +6,8 @@
  *        都真的成立 —— 把它放進 DS Dialog / Popover 裡用真鍵盤走:控件還有東西可撤銷時第一下 Esc 由控件撤銷、浮層不關,控件乾淨後下一下才關;
  *        整段過程焦點從不落在 body;控件自己的彈出層開著時那一下只關彈出層、不回復;拖曳中只取消拖曳;
  *        表單接線到得了 Combobox(name / Esc 層 / 焦點);開啟彈出層不算離開欄位(必填錯誤不會先長出來);
- *        沒有觸發點、從選單項開的對話框關閉後焦點回選單的觸發鈕;移除集合裡的一項後焦點接給下一顆 ×;
+ *        沒有觸發點、從選單項開的對話框關閉後焦點回選單的觸發鈕;移除集合裡的一項後焦點接給下一顆 ×(2026-11-29 起含產品自組清單用的公開做法
+ *        focusAfterCollectionRemoval:中間 → 下一列、最後 → 上一列、清空 → 退路 fallback、焦點不在清單裡不動;keyboard-model-canonical.md「鍵盤移除接力」);
  *        就地編輯按 Enter 提交後不會把編輯重開;就地編輯換成自訂編輯控件(renderEdit = Select / 可打字 DatePicker)也是一層 —— 先關控件自己的選單 / 日曆、控件自己的草稿先還原、再取消編輯、才關浮層,
  *        而且進編輯時焦點落在控件上(2026-11-25);AgentPanel 輸入盒按附件 × 焦點不離開 textarea;按到底而自己停用的按鈕握著焦點;
  *        可打字日期欄位收起日曆後焦點回輸入框;AgentPanel 改名對話框照表單可執行層(Esc 兩層、取消不落空、「儲存」沒改 / 空白停用、有字可按 —— 2026-11-17 起照「Submit Button 狀態」第二 + 第三列);
@@ -65,6 +66,16 @@
  *   F-menu-fileviewer  DropdownMenu 的項目開了受控 FileViewer(不經 DialogContent、直接用 Radix Dialog)→ Esc → 焦點回選單的觸發鈕
  *                      (2026-10-20 獨立驗證 OV-01:FileViewer 自己記開啟者、少了 persistentOpenerOf,修前掉到 body;只有這一列紅)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
+ *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
+ *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
+ *                      focusAfterCollectionRemoval:中間那列 Enter → 下一列的 × / 最後一列 Enter → 上一列的 ×(隱形那一份不算)/ 從第一列連按三下 →
+ *                      依序下一列、清空回退路、從不落 body / 焦點在退路輸入框時移除一列 → 焦點與字留在輸入框
+ *   F-remove-menu / F-remove-confirm(2026-11-29,BL-064)同一種清單、每一列一顆「⋯」(DropdownMenu),產品在選單項 / 確認框的「移除」裡呼叫公開做法
+ *                      (selector 指到每一列的 ⋯):⋯ 選單直接移除中間那列 → 下一列的 ⋯;再移除最後一列 → 上一列的 ⋯ /
+ *                      ⋯ →「移除並通知…」開確認框按「移除」:最後一列 → 上一列的 ⋯、第一列 → 下一列的 ⋯、清空 → 退路;從不落 body
+ *                      (修前選單 / 確認框關閉時把焦點還給已跟著列移除的 ⋯,掉到 body)
+ *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
+ *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
  *   C-composer-mouse   AgentPanel 輸入盒 textarea 握著焦點時用滑鼠按附件 × → 附件移除、焦點與字都留在 textarea
@@ -127,6 +138,10 @@
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
  *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
+ *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
+ *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty
+ *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm;選單關閉不問移除接力 → F-remove-menu;對話框還焦點不問移除接力 → F-remove-confirm;
+ *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;Button 握著焦點時仍轉原生 disabled → F-pagination / F-look;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
@@ -389,7 +404,75 @@ const MUTANTS = [
     what: 'FileUpload 不以被點的 × 為基準(焦點在列上時退回上傳鈕)',
     file: 'components/FileUpload/file-upload.tsx',
     expectRed: ['F-remove'],
-    apply: (src) => replaceOnce(src, /focusAfterCollectionRemoval\(list, \{ removed: current, owner \}\)/, 'focusAfterCollectionRemoval(list, { owner })'),
+    apply: (src) => replaceOnce(src, /focusAfterCollectionRemoval\(list, \{ removed: current, fallback: owner \}\)/, 'focusAfterCollectionRemoval(list, { fallback: owner })'),
+  },
+  // ── 鍵盤移除接力的公開做法(2026-11-29,keyboard-model-canonical.md「鍵盤移除接力」;下游工作區 H15 / H19)──
+  {
+    id: 'removal-prev-before-next',
+    what: '移除接力先找上一項、才找下一項(順序反了)',
+    file: 'lib/collection-removal-focus.ts',
+    // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next'],
+    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
+  },
+  {
+    id: 'removal-counts-hidden',
+    what: '移除接力的落點不看 visibility(2026-11-29 前只看有沒有盒子:量寬用的隱形一份也算落點)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-list-last'],
+    apply: (src) => replaceOnce(src, /el\.getClientRects\(\)\.length > 0 && getComputedStyle\(el\)\.visibility === 'visible' && /, 'el.getClientRects().length > 0 && '),
+  },
+  {
+    id: 'removal-moves-regardless',
+    what: '移除接力不看焦點在哪一律搬(2026-10-01 前 FileUpload 那一份的寫法)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-list-outside'],
+    apply: (src) => replaceOnce(src, /\n {2}if \(!container\.contains\(active\) && !onRemoved\) return false\n/, '\n'),
+  },
+  {
+    id: 'removal-no-fallback',
+    what: '移除接力在下一項、上一項都沒有時不交給退路 fallback / 容器(清單清空後焦點掉到 body;2026-11-29 前參數叫 owner)',
+    file: 'lib/collection-removal-focus.ts',
+    // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
+    // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty'],
+    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
+  },
+  // ── 從浮層裡移除、DataTable 內建接力(2026-11-29,BL-064 / BL-062)──
+  {
+    id: 'removal-ignores-layer',
+    what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-menu', 'F-remove-confirm'],
+    apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
+  },
+  {
+    id: 'menu-close-no-relay',
+    what: 'DropdownMenu 關閉時不問移除接力(觸發鈕跟著列移除了,照 Radix 還給它 → body)',
+    file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
+    expectRed: ['F-remove-menu'],
+    apply: (src) => replaceOnce(src, /\n {6}const replacement = takeRemovedOpenerReplacement\([^\n]*\n {6}if \(!replacement\) return\n {6}event\.preventDefault\(\)\n {6}replacement\.focus\(\)\n/, '\n'),
+  },
+  {
+    id: 'dialog-return-no-relay',
+    what: '對話框還焦點時開啟者已不在、不問移除接力(確認框關閉後焦點掉到 body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-confirm'],
+    apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/, '\n'),
+  },
+  {
+    id: 'table-row-detach-no-relay',
+    what: 'DataTable 列卸載時不接力(2026-11-29 前:產品不在 onClick 呼叫公開做法,焦點就掉到 body)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty'],
+    apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
+  },
+  {
+    id: 'table-relay-no-table-fallback',
+    what: 'DataTable 內建接力在下一列、上一列都沒有時不落在表格本身(清空後焦點掉到 body)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-remove-table-empty'],
+    apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\(all, index, root\)/, 'const target = () => removalRelayTarget(all, index, null)'),
   },
   {
     id: 'edit-settle-enter-not-consumed',
@@ -516,7 +599,7 @@ const MUTANTS = [
     file: 'components/AgentPanel/agent-panel.tsx',
     expectRed: ['C-composer-keyboard'],
     // 2026-10-13:附件列改用 OverflowTagList(與 Combobox 同一份可見數量測),容器 ref 改名 rowRef —— 突變錨點跟著改,拆掉的仍是同一件事
-    apply: (src) => replaceOnce(src, /    focusAfterCollectionRemoval\(rowRef\.current, \{ owner: owner\.current \}\)\n    onRemove\(attachment\)/, '    onRemove(attachment)'),
+    apply: (src) => replaceOnce(src, /    focusAfterCollectionRemoval\(rowRef\.current, \{ fallback: owner\.current \}\)\n    onRemove\(attachment\)/, '    onRemove(attachment)'),
   },
   {
     id: 'dialog-shell-ring',
@@ -602,7 +685,8 @@ import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { AgentPromptInput, AgentPanelHeader } from '@/design-system/components/AgentPanel/agent-panel'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, useSidebar } from '@/design-system/components/Sidebar/sidebar'
-import { Plus } from 'lucide-react'
+import { Plus, X, MoreHorizontal } from 'lucide-react'
+import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 
 window.__calls = {}
@@ -857,6 +941,87 @@ function RemoveScene() {
     { id: 'f1', name: 'spec.pdf', status: 'completed' }, { id: 'f2', name: 'mockup.png', status: 'completed' }, { id: 'f3', name: 'notes.md', status: 'completed' },
   ])
   return <FileUpload files={files} onRemove={(id) => setFiles((fs) => fs.filter((f) => f.id !== id))} />
+}
+// F-remove-list-*:產品自組清單用公開做法 focusAfterCollectionRemoval(keyboard-model-canonical.md「鍵盤移除接力」;
+// 下游工作區的成員清單 = ul + 列尾 ×,owner = 上方新增欄位)。列後面那一份是量寬用的隱形 ×(同 DataTable 表頭的 rowActions 佔位:
+// visibility hidden、有盒子、也掛 data-collection-remove)—— 排在列後面,漏篩 visibility 時「最後一列」的下一顆會是它
+const MEMBERS = [{ id: 'm1', name: '王小明' }, { id: 'm2', name: '陳大文' }, { id: 'm3', name: '張美玲' }]
+function MemberListScene() {
+  const [members, setMembers] = React.useState(MEMBERS)
+  const listRef = React.useRef(null)
+  const ownerRef = React.useRef(null)
+  const remove = (event, id) => {
+    count('memberRemove')
+    focusAfterCollectionRemoval(listRef.current, { removed: event.currentTarget, fallback: ownerRef.current })
+    setMembers((ms) => ms.filter((m) => m.id !== id))
+  }
+  return (
+    <div>
+      <input ref={ownerRef} aria-label="新增成員" />
+      {members.length > 0 ? (
+        <ul ref={listRef} data-member-list>
+          {members.map((m) => (
+            <li key={m.id}>{m.name}<Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + m.name} data-collection-remove onClick={(e) => remove(e, m.id)} /></li>
+          ))}
+          <li aria-hidden="true" style={{ visibility: 'hidden' }}>
+            {members.map((m) => <button key={m.id} type="button" tabIndex={-1} data-collection-remove>量寬 {m.name}</button>)}
+          </li>
+        </ul>
+      ) : <p data-member-empty>還沒有成員</p>}
+    </div>
+  )
+}
+// F-remove-menu / F-remove-confirm(2026-11-29,BL-064):同一種成員清單,每一列一顆「⋯」;從選單直接移除、或經確認框移除。
+// 產品在選單項 onSelect / 確認框「移除」裡、更新資料之前呼叫公開做法,selector 指到每一列的 ⋯(浮層關閉後焦點本來要回去的那一顆)
+function RowMenuScene() {
+  const [members, setMembers] = React.useState(MEMBERS)
+  const [confirming, setConfirming] = React.useState(null)
+  const listRef = React.useRef(null)
+  const ownerRef = React.useRef(null)
+  const relay = (removed) => focusAfterCollectionRemoval(listRef.current, { removed, fallback: ownerRef.current, selector: '[data-row-menu]' })
+  const removeMember = (id) => { count('menuRemove'); setMembers((ms) => ms.filter((m) => m.id !== id)) }
+  return (
+    <div>
+      <input ref={ownerRef} aria-label="新增成員" />
+      {members.length > 0 ? (
+        <ul ref={listRef} data-menu-list>
+          {members.map((m) => (
+            <li key={m.id}>{m.name}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="text" size="xs" iconOnly startIcon={MoreHorizontal} aria-label={'更多動作:' + m.name} data-row-menu /></DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onSelect={(event) => { relay(event.currentTarget); removeMember(m.id) }}>移除</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setConfirming(m)}>移除並通知…</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </li>
+          ))}
+        </ul>
+      ) : <p data-member-empty>還沒有成員</p>}
+      <Dialog open={!!confirming} onOpenChange={(o) => { if (!o) setConfirming(null) }}>
+        <DialogContent id="scene-dialog" height="hug" width={440}>
+          <DialogHeader><DialogTitle>移除成員</DialogTitle></DialogHeader>
+          <DialogBody>移除後會寄通知給 {confirming ? confirming.name : ''}。</DialogBody>
+          <DialogFooter>
+            <Button variant="tertiary" onClick={() => setConfirming(null)}>取消</Button>
+            <Button variant="primary" data-confirm onClick={() => { relay(); removeMember(confirming.id); setConfirming(null) }}>移除</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+// F-remove-table-*(2026-11-29,BL-062):DataTable 內建接力 —— rowActions 的 × 只更新資料、不呼叫公開做法
+const RECIPIENTS = [{ id: 'p1', name: '王小明', email: 'ming@acme.com' }, { id: 'p2', name: '陳大文', email: 'david@acme.com' }, { id: 'p3', name: '張美玲', email: 'meiling@acme.com' }]
+const RCOLS = [{ accessorKey: 'name', header: '姓名', meta: { type: 'string' } }, { accessorKey: 'email', header: 'Email', meta: { type: 'string' } }]
+function TableRemoveScene() {
+  const [rows, setRows] = React.useState(RECIPIENTS)
+  return (
+    <div data-table-remove>
+      <DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} maxHeight="none"
+        rowActions={(r) => <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => { count('tableRemove'); setRows((rs) => rs.filter((x) => x.id !== r.id)) }} />} />
+    </div>
+  )
 }
 function ComposerScene() {
   const [value, setValue] = React.useState('')
@@ -1185,6 +1350,9 @@ const SCENES = {
   menu: () => <MenuScene />,
   menuFileViewer: () => <MenuFileViewerScene />,
   remove: () => <RemoveScene />,
+  members: () => <MemberListScene />,
+  rowMenu: () => <RowMenuScene />,
+  tableRemove: () => <TableRemoveScene />,
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
@@ -1248,6 +1416,10 @@ window.__extra = {
   combo: () => ({ tags: q('[data-tags]')?.textContent, listbox: !!q('[cmdk-root]') }),
   err: () => ({ errors: Array.from(document.querySelectorAll('[data-error-for]')).map((e) => e.getAttribute('data-error-for')), submits: Number(q('form')?.dataset.submits), activeName: document.activeElement?.getAttribute('name'), activeRole: document.activeElement?.getAttribute('role') }),
   remove: () => ({ removes: document.querySelectorAll('[data-collection-remove]').length, onRemove: document.activeElement?.hasAttribute('data-collection-remove') ?? false, label: document.activeElement?.getAttribute('aria-label') }),
+  members: () => ({ rows: document.querySelectorAll('[data-member-list] > li:not([aria-hidden])').length, owner: q('input[aria-label="新增成員"]')?.value ?? null, removes: window.__calls.memberRemove ?? 0 }),
+  rowMenu: () => ({ rows: document.querySelectorAll('[data-menu-list] > li').length, removes: window.__calls.menuRemove ?? 0 }),
+  // 有 rowActions 時每一列在中區與右區(操作格)各一份 → 數不重複的 data-row-index
+  tableRemove: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemove ?? 0, onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
     const dlg = Array.from(document.querySelectorAll('[role="dialog"]')).find((el) => document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() === '改名對話')
@@ -1702,6 +1874,87 @@ async function runChecks(page) {
   s = await snap('comp')
   check('C-composer-keyboard', 'contract', '焦點在第一顆附件 × 上按 Enter → 移除後焦點接到下一顆 ×(「移除 logo.svg」),不掉到 body',
     s.tags === 1 && s.active === 'BUTTON:移除 logo.svg', s)
+
+  // ── F-remove-list-mid / -last / -empty / -outside(公開做法在產品自組清單上;keyboard-model-canonical.md「鍵盤移除接力」)──
+  await scene('members')
+  await d.focus('button[aria-label="移除 陳大文"]')
+  await d.press('Enter')
+  s = await snap('members')
+  check('F-remove-list-mid', 'contract', '產品自組清單(三列 + 量寬用的隱形一份)焦點在中間那列的 × 按 Enter → 剩 2 列,焦點接到下一列的 ×(「移除 張美玲」)',
+    s.rows === 2 && s.active === 'BUTTON:移除 張美玲', s)
+  await scene('members')
+  await d.focus('button[aria-label="移除 張美玲"]')
+  await d.press('Enter')
+  s = await snap('members')
+  check('F-remove-list-last', 'contract', '焦點在最後一列的 × 按 Enter → 剩 2 列,焦點接到上一列的 ×(「移除 陳大文」);列後面那一份隱形的 × 不算落點、焦點不落 body',
+    s.rows === 2 && s.active === 'BUTTON:移除 陳大文', s)
+  await scene('members')
+  await d.focus('button[aria-label="移除 王小明"]')
+  const emptySteps = []
+  for (let i = 0; i < 3; i += 1) { await d.press('Enter'); emptySteps.push(await snap('members')) }
+  check('F-remove-list-empty', 'contract', '焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清單清空後回退路(「新增成員」輸入框);焦點從不落 body',
+    emptySteps[0].active === 'BUTTON:移除 陳大文' && emptySteps[1].active === 'BUTTON:移除 張美玲' && emptySteps[2].rows === 0 && emptySteps[2].active === 'INPUT:新增成員' && neverBody(emptySteps), emptySteps)
+  await scene('members')
+  await d.click('input[aria-label="新增成員"]'); await d.type('lin')
+  // 焦點在退路輸入框、按 × 不拿焦點(元素自己的 click(),同 Safari / 鍵盤以外的移除路徑)→ 公開做法不得把焦點搶到清單裡
+  await page.$eval('button[aria-label="移除 陳大文"]', (button) => button.click()); await d.settle(); await d.focusStable()
+  s = await snap('members')
+  needs(s.removes === 1, '移除鈕的 click() 沒有呼叫到移除', s)
+  check('F-remove-list-outside', 'contract', '焦點在退路輸入框(打了「lin」)時移除中間那列 → 剩 2 列,焦點與字都留在輸入框(焦點不在清單裡就不搶)',
+    s.rows === 2 && s.active === 'INPUT:新增成員' && s.owner === 'lin', s)
+
+  // ── F-remove-menu / F-remove-confirm(從 ⋯ 選單 / 確認框移除;BL-064)──
+  const ROW_MENU = (name) => 'button[aria-label="更多動作:' + name + '"]'
+  // 用鍵盤在那一列的 ⋯ 上開選單(Enter 開、焦點在第一項),再走到第 item 項按 Enter
+  const pickRowMenu = async (name, item) => {
+    await d.focus(ROW_MENU(name)); await d.press('Enter')
+    await waitSel('[role="menuitem"]', '⋯ 選單沒開')
+    for (let i = 0; i < item; i += 1) await d.press('ArrowDown')
+    await d.press('Enter')
+  }
+  const dialogGone = () => page.waitForFunction(() => !document.querySelector('#scene-dialog'), null, { timeout: WAIT_CAP_MS })
+    .catch(() => { throw new InstrumentError('確認框收不掉') })
+  await scene('rowMenu')
+  await pickRowMenu('陳大文', 0)
+  const menuSteps = [await snap('rowMenu')]
+  await pickRowMenu('張美玲', 0)
+  menuSteps.push(await snap('rowMenu'))
+  needs(menuSteps[1].removes === 2, '⋯ 選單的「移除」沒有呼叫到移除', menuSteps)
+  check('F-remove-menu', 'contract', '⋯ 選單直接移除中間那列(陳大文)→ 焦點接到下一列的 ⋯(張美玲);再移除最後一列(張美玲)→ 上一列的 ⋯(王小明);從不落 body(修前選單把焦點還給已移除的 ⋯ → body)',
+    menuSteps[0].rows === 2 && menuSteps[0].active === 'BUTTON:更多動作:張美玲' && menuSteps[1].rows === 1 && menuSteps[1].active === 'BUTTON:更多動作:王小明' && neverBody(menuSteps), menuSteps)
+  await scene('rowMenu')
+  const confirmSteps = []
+  for (const name of ['張美玲', '王小明', '陳大文']) {
+    await pickRowMenu(name, 1)
+    await waitSel(DIALOG + '[data-state="open"]', '確認框沒開')
+    await d.focus('[data-confirm]'); await d.press('Enter')
+    await dialogGone(); await d.focusStable()
+    confirmSteps.push(await snap('rowMenu'))
+  }
+  needs(confirmSteps[2].removes === 3, '確認框的「移除」沒有呼叫到移除', confirmSteps)
+  check('F-remove-confirm', 'contract', '⋯ →「移除並通知…」開確認框按「移除」:最後一列(張美玲)→ 上一列的 ⋯(陳大文)、第一列(王小明)→ 下一列的 ⋯(陳大文)、清空 → 退路(「新增成員」);從不落 body(修前確認框把焦點還給已移除的 ⋯ → body)',
+    confirmSteps[0].active === 'BUTTON:更多動作:陳大文' && confirmSteps[1].active === 'BUTTON:更多動作:陳大文' && confirmSteps[2].rows === 0 && confirmSteps[2].active === 'INPUT:新增成員' && neverBody(confirmSteps), confirmSteps)
+
+  // ── F-remove-table-next / -prev / -empty(DataTable 內建接力;BL-062)──
+  // 表頭有一份量欄寬用的隱形 rowActions(同名的 ×)→ 只找列裡的那一顆
+  const TABLE_X = (name) => '[data-table-remove] [data-row-index] button[aria-label="移除 ' + name + '"]'
+  await scene('tableRemove')
+  await d.focus(TABLE_X('陳大文')); await d.press('Enter')
+  s = await snap('tableRemove')
+  needs(s.removes === 1, '表格列的 × 沒有呼叫到移除', s)
+  check('F-remove-table-next', 'contract', 'DataTable rowActions 的 ×(只更新資料、不呼叫公開做法)焦點在中間那列按 Enter → 剩 2 列,焦點接到下一列的 ×(「移除 張美玲」)',
+    s.rows === 2 && s.active === 'BUTTON:移除 張美玲', s)
+  await scene('tableRemove')
+  await d.focus(TABLE_X('張美玲')); await d.press('Enter')
+  s = await snap('tableRemove')
+  check('F-remove-table-prev', 'contract', 'DataTable 焦點在最後一列的 × 按 Enter → 剩 2 列,焦點接到上一列的 ×(「移除 陳大文」)',
+    s.rows === 2 && s.active === 'BUTTON:移除 陳大文', s)
+  await scene('tableRemove')
+  await d.focus(TABLE_X('王小明'))
+  const tableSteps = []
+  for (let i = 0; i < 3; i += 1) { await d.press('Enter'); tableSteps.push(await snap('tableRemove')) }
+  check('F-remove-table-empty', 'contract', 'DataTable 焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清空後落在表格本身;焦點從不落 body',
+    tableSteps[0].active === 'BUTTON:移除 陳大文' && tableSteps[1].active === 'BUTTON:移除 張美玲' && tableSteps[2].rows === 0 && tableSteps[2].onTable && neverBody(tableSteps), tableSteps)
 
   // ── F-date-return(可打字的 DatePicker 用鍵盤開日曆,Esc 收起後焦點回輸入框)──
   await scene('date'); await openDialog()

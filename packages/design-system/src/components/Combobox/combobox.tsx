@@ -600,7 +600,7 @@ function CustomCombobox({
   const tagHeight = TAG_HEIGHT_PX[size]
 
   const handleRemove = (v: string) => {
-    focusAfterCollectionRemoval(tagAreaRef.current, { owner: inputRef.current })
+    focusAfterCollectionRemoval(tagAreaRef.current, { fallback: inputRef.current ??tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]') ?? null }) // owner 照 combobox.spec.md「Tag 操作 › 個別移除」:搜尋框,沒有就是欄位本身(2026-11-29 前這條退路寫在 lib 當預設,公開時搬回這裡;行為不變)
     onChange?.(value.filter(x => x !== v))
   }
 

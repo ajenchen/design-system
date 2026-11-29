@@ -1,0 +1,89 @@
+/**
+ * @internal — DataTable 內建的「焦點所在的列被移除後接力」(2026-11-29,待辦 BL-062)。不進 barrel(只有 data-table.tsx 消費)。
+ *
+ * 規則住 `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」表格列那一列:下一列同一個控件 → 上一列同一個控件 → 表格本身,
+ * 絕不落到 body。順序判斷不在這裡另寫:呼叫 `lib/collection-removal-focus.ts` 的 `removalRelayTarget`(公開做法 `focusAfterCollectionRemoval` 同一支)。
+ * 本檔只回答表格特有的兩件事 ——「同一個控件」在別列是哪一顆、什麼時候算「被移除」。
+ *
+ * - **時機**:列的 DOM 被拆掉之前(data-table.tsx 列的 callback ref 收到 null 的那一刻;React 18 在拆節點前先解 ref),鄰列都還在、焦點還在列上 →
+ *   在那一刻把每一列的落點記下來;commit 之後(microtask)列真的不在文件裡、這一列的資料也不在了(不是捲出虛擬範圍、換頁、篩掉),
+ *   焦點掉到 body / 已卸載的節點 → 照順序接力。同 TreeView 列接力(`tree-view.tsx` TreeItem 的 layout-effect cleanup + microtask)。
+ * - **同一個控件**:焦點所在的格(`data-cell-id` 的欄 / `data-row-actions` 操作格)、格裡第幾個可聚焦的東西;焦點就在格上(試算表模式)= 那一格。
+ * - **焦點在這一列開出來的浮層裡**(rowActions 的 ⋯ 選單、從選單開的確認框;BL-064):以浮層關閉後焦點要回去的那一顆為準
+ *   (`restingFocusOf`);浮層還握著焦點時交給浮層關閉那一步(`replaceRemovedOpener`)。
+ * - **產品已經自己呼叫公開做法的照樣能用、不重複搬**:在 onClick 裡呼叫 → 移除前焦點已搬到下一列,這一列卸載時焦點不在列上、不動;
+ *   在 ⋯ 選單 / 確認框裡呼叫 → 產品登記的接力(帶退路 fallback)勝出,內建不登記、也不在 microtask 搬。
+ * - **表格本身**:沒有下一列、上一列(清空、或批次移除了全部)→ 表格根(`role="table"` / `"grid"`);根沒有 tabindex(非鍵盤導覽模式)時
+ *   只在這一下補 `tabindex="-1"`、離開時拿掉【AI 推導:react-aria「focus the whole collection」的容器本來就可聚焦,DS 唯讀表格的根不可聚焦】。
+ *
+ * 世界級同一條(都是表格內建、不要產品呼叫):AG Grid 36.3.0 `findPositionToFocus` / `restoreFocusedCell`
+ * (https://unpkg.com/ag-grid-community@36.3.0/dist/package/main.esm.mjs)、MUI X DataGrid 9.18.0 `useGridFocus`
+ * (https://unpkg.com/@mui/x-data-grid@9.18.0/hooks/features/focus/useGridFocus.mjs)、react-stately 3.51.0 `useGridState`
+ * (https://unpkg.com/react-stately@3.51.0/dist/private/grid/useGridState.mjs)。
+ */
+import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { hasProductRemovedOpenerReplacement, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+
+/** 格裡可聚焦的東西(與 data-table.tsx 的格內控件同一類;停用的照樣數,位置才不會因停用而錯開 —— 停用的落點由 removalRelayTarget 跳過) */
+const CELL_FOCUSABLE = 'a[href], button, input, select, textarea, [role="checkbox"], [tabindex]'
+
+/** 一列裡「同一個控件」:同一欄(或操作格)、格裡同一個位置;`index` < 0 = 那一格本身 */
+function controlIn(row: Element, slotSelector: string, index: number): HTMLElement | null {
+  const cell = row.querySelector<HTMLElement>(slotSelector)
+  if (!cell) return null
+  return index < 0 ? cell : (cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index] ?? null)
+}
+
+/** 表格本身:根沒有 tabindex 時這一下補 -1、離開時拿掉(見檔頭) */
+function focusTable(root: HTMLElement) {
+  if (!root.hasAttribute('tabindex')) {
+    root.tabIndex = -1
+    root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true })
+  }
+  root.focus()
+}
+
+/**
+ * 列的 DOM 被拆掉之前呼叫(`row` = 這一區的那一列;左 / 中 / 右三區各一份,只有握著焦點的那一份會動)。
+ * `isRowGone` = 這一列的資料已不在表格裡(commit 之後才問)。
+ */
+export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement | null, isRowGone: () => boolean): void {
+  const resting = restingFocusOf(row.ownerDocument.activeElement, row)
+  if (!resting || !root) return
+  const anchor = resting.element
+  const cell = anchor.closest<HTMLElement>('[data-cell-id], [data-row-actions]')
+  if (!cell || !row.contains(cell)) return
+  const colId = cell.getAttribute('data-column-id')
+  const slotSelector = cell.hasAttribute('data-row-actions') ? '[data-row-actions]' : colId != null ? `[data-column-id="${CSS.escape(colId)}"]` : null
+  if (!slotSelector) return
+  const slotIndex = anchor === cell ? -1 : Array.from(cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)).indexOf(anchor)
+  if (anchor !== cell && slotIndex < 0) return
+  // 同一區的列,照畫面順序(data-row-index);列殼(快速捲動的佔位)沒有控件,照樣佔位、落點是 null
+  const rows = Array.from(row.parentElement?.children ?? [])
+    .filter((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-row-index'))
+    .sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex))
+  const index = rows.indexOf(row)
+  if (index < 0) return
+  const all = rows.map((r) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex)))
+  const target = () => removalRelayTarget(all, index, root)
+  const settle = (to: HTMLElement | null) => { if (to === root) focusTable(root); else to?.focus() }
+
+  queueMicrotask(() => {
+    if (row.isConnected || !isRowGone()) return // 只是重畫 / 捲出虛擬範圍 / 換頁 / 篩掉:不是移除
+    if (resting.layers.length > 0 && hasProductRemovedOpenerReplacement(anchor)) return // 產品在浮層裡自己呼叫了公開做法 → 以它為準
+    const now = row.ownerDocument.activeElement
+    // 掉了 = body / 已卸載 / 落在包著表格的浮層外殼上(Radix FocusScope 在對話框裡把焦點搬到容器;同 isFocusLost 的 H16 判準)
+    if (isFocusLost(now, root)) { settle(target()); return }
+    // 焦點還在這一列開出來的浮層裡(確認框還沒收完)→ 交給浮層關閉那一步;焦點已被別處接走 → 不搶
+    if (resting.layers.length > 0 && resting.layers.some((layer) => layer.contains(now))) {
+      replaceRemovedOpener([anchor, ...resting.layers], () => {
+        const to = target()
+        if (to === root && !root.hasAttribute('tabindex')) {
+          root.tabIndex = -1
+          root.addEventListener('blur', () => root.removeAttribute('tabindex'), { once: true })
+        }
+        return to
+      }, 'builtin')
+    }
+  })
+}

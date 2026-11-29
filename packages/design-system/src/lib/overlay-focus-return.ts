@@ -87,6 +87,74 @@ export function persistentOpenerOf(opener: HTMLElement | null): HTMLElement | nu
   return current
 }
 
+/** 浮層內容 → 開啟它的元素(useTriggerlessFocusReturn 在內容掛上時記;Dialog / Sheet / Popover / FileViewer)。受控、沒有觸發點開的浮層只能靠這裡找回開啟者。 */
+const layerOpeners = new WeakMap<Element, HTMLElement>()
+const LAYER_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper] > [role]'
+
+/** 這一層浮層的開啟者:內容掛上時記下的 → 選單 / 子選單的 `aria-labelledby` 觸發鈕 → `aria-controls` 指向它的觸發點(不在這一層裡的才算)。 */
+function openerOfLayer(layer: Element): HTMLElement | null {
+  const recorded = layerOpeners.get(layer)
+  if (recorded) return recorded
+  const doc = layer.ownerDocument
+  const labelledBy = layer.getAttribute('aria-labelledby')
+  const byLabel = labelledBy ? doc.getElementById(labelledBy) : null
+  if (byLabel instanceof HTMLElement && !layer.contains(byLabel)) return byLabel
+  return radixTriggerOf(layer)
+}
+
+/**
+ * 「浮層都關掉之後,焦點會回到 `within` 裡的哪一顆」(2026-11-29,BL-064;`collection-removal-focus.ts` 與 DataTable 列接力用):
+ * `el` 就在 `within` 裡 → 它自己(`layers` 空);在一層浮層裡 → 沿著每一層的開啟者往回找,直到落進 `within`(`layers` = 一路經過的浮層內容);
+ * 中途沒有開啟者、或開啟者不在 `within` 裡 → null。和 `persistentOpenerOf` 的差別:這裡也穿過 Dialog(確認框關了焦點就回開啟它的那一顆)。
+ */
+export function restingFocusOf(el: Element | null, within: Element): { element: HTMLElement; layers: Element[] } | null {
+  let current: Element | null = el
+  const layers: Element[] = []
+  while (current && !within.contains(current)) {
+    const layer = current.closest(LAYER_SELECTOR)
+    if (!layer || layers.includes(layer)) return null
+    layers.push(layer)
+    current = openerOfLayer(layer)
+  }
+  return current instanceof HTMLElement ? { element: current, layers } : null
+}
+
+/**
+ * 開啟者跟著一項一起被移除時的替代落點(2026-11-29,BL-064):清單裡的一項從它開出來的浮層(⋯ 選單、確認框)裡被移除 →
+ * 浮層關閉時要還焦點的那一顆已不在文件裡。移除的那一刻(項還在)由 `collection-removal-focus.ts` / DataTable 列接力把「接力落點怎麼算」
+ * 登記在開啟者與一路經過的浮層內容上;浮層關閉那一步(`returnFocusToOpener`、DropdownMenu 的 onCloseAutoFocus)發現開啟者已不在 → 改還給它。
+ */
+interface RemovedOpenerReplacement { opener: HTMLElement; keys: readonly Element[]; resolve: () => HTMLElement | null; source: 'product' | 'builtin' }
+const removedOpenerReplacements = new WeakMap<Element, RemovedOpenerReplacement>()
+
+/**
+ * @internal 登記(`keys[0]` = 開啟者)。`source: 'builtin'`(DataTable 內建)遇到產品已經自己登記的同一個開啟者 → 不蓋掉(產品帶了 owner,以它為準)。
+ */
+export function replaceRemovedOpener(keys: readonly Element[], resolve: () => HTMLElement | null, source: 'product' | 'builtin' = 'product'): void {
+  const [opener] = keys
+  if (!(opener instanceof HTMLElement)) return
+  if (source === 'builtin' && keys.some((key) => removedOpenerReplacements.get(key)?.source === 'product')) return
+  const entry: RemovedOpenerReplacement = { opener, keys, resolve, source }
+  for (const key of keys) removedOpenerReplacements.set(key, entry)
+}
+
+/** @internal 這一顆(或這一層浮層)有沒有產品自己登記的替代 —— DataTable 內建據此不重複搬(產品已在移除處呼叫公開做法)。 */
+export function hasProductRemovedOpenerReplacement(key: Element): boolean {
+  return removedOpenerReplacements.get(key)?.source === 'product'
+}
+
+/** @internal 開啟者已不在文件裡 → 用掉登記的替代、回傳落點;開啟者還在(移除沒發生、或還沒發生)→ null,照常還給開啟者。 */
+export function takeRemovedOpenerReplacement(...keys: (Element | null | undefined)[]): HTMLElement | null {
+  for (const key of keys) {
+    const entry = key ? removedOpenerReplacements.get(key) : undefined
+    if (!entry || entry.opener.isConnected) continue
+    for (const k of entry.keys) if (removedOpenerReplacements.get(k) === entry) removedOpenerReplacements.delete(k)
+    const target = entry.resolve()
+    return target?.isConnected ? target : null
+  }
+  return null
+}
+
 /** 指著這個 content 的 Radix 觸發點(DialogTrigger / PopoverTrigger 都寫 `aria-controls`);沒有 = 受控、沒有觸發點開的。 */
 export function radixTriggerOf(content: Element | null): HTMLElement | null {
   if (!content?.id) return null
@@ -116,9 +184,11 @@ export function useTriggerlessFocusReturn(modal: boolean, { preferLiveOpener = f
   const rawOpenerRef = React.useRef<HTMLElement | null>(null)
   return {
     // FocusScope 派發 onOpenAutoFocus 時焦點還沒搬進來 → 讀到的是開啟者;住在選單裡的開啟者改記選單的觸發鈕
-    onOpenAutoFocus: () => {
+    onOpenAutoFocus: (event) => {
       rawOpenerRef.current = captureFocusOrigin()
       openerRef.current = persistentOpenerOf(rawOpenerRef.current)
+      // 記進「浮層 → 開啟者」(restingFocusOf 穿過受控、沒有觸發點的對話框時用;BL-064)
+      if (event.currentTarget instanceof Element && openerRef.current) layerOpeners.set(event.currentTarget, openerRef.current)
     },
     onCloseAutoFocus: (event) => {
       // 不在這裡清掉:modal 收起那一刻若沒還成,卸載時會再呼叫一次(useExitStartFocusReturn 的 (2));下一次開啟時 onOpenAutoFocus 會重記
@@ -150,10 +220,13 @@ export interface ReturnFocusOptions {
 export function returnFocusToOpener(event: Event, opener: HTMLElement | null | undefined, { noTrigger = false, modal = false, fallback }: ReturnFocusOptions = {}): void {
   if (event.defaultPrevented) return
   const connected = (el: HTMLElement | null | undefined) => (el?.isConnected && el !== el.ownerDocument.body ? el : null)
-  const target = connected(opener) ?? connected(fallback?.())
+  const surface = event.currentTarget instanceof Node ? event.currentTarget : null
+  // 開啟者跟著被移除的那一項走了(列上 ⋯ 選單開的確認框「刪除」)→ 移除那一刻登記的接力落點(BL-064;上方 replaceRemovedOpener)
+  const target = connected(opener)
+    ?? (opener ? connected(takeRemovedOpenerReplacement(opener, surface instanceof Element ? surface : null)) : null)
+    ?? connected(fallback?.())
   if (!target) return
   const doc = target.ownerDocument
-  const surface = event.currentTarget instanceof Node ? event.currentTarget : null
   const active = doc.activeElement
   const last = getLastUserInput()
   const byPointer = last.kind === 'pointer'

@@ -1366,7 +1366,7 @@ function PromptAttachmentRow({
   const remove = (id: string) => {
     const attachment = attachments.find((a) => a.id === id)
     if (!attachment) return
-    focusAfterCollectionRemoval(rowRef.current, { owner: owner.current })
+    focusAfterCollectionRemoval(rowRef.current, { fallback: owner.current })
     onRemove(attachment)
   }
   return (
