@@ -10,7 +10,7 @@ import { fieldFramelessValueProps, useFieldContext, useResolvedFieldDisabled, us
 import { useControllable } from "@/design-system/hooks/use-controllable"
 import { fieldWrapperStyles } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
-import { BooleanValueIcon } from "@/design-system/components/SelectionControl/boolean-value"
+import { BooleanValueIcon, useBooleanValueLabel } from "@/design-system/components/SelectionControl/boolean-value"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { CheckboxGroupContext } from "./checkbox-group"
@@ -233,6 +233,8 @@ const Checkbox = React.forwardRef<
     // 切 mode 丟失目前值」的 dual-mode 缺口。controlled(傳 checked)時 useControllable 純 passthrough,
     // edit 行為 Δ=0。
     const isControlled = checkedProp !== undefined
+    // view 態的讀屏字(是 / 否)經 I18nProvider `boolean-value`(hook 必在 view early return 之前)
+    const booleanValueLabel = useBooleanValueLabel()
     const [resolvedChecked, setResolvedChecked] = useControllable<boolean | 'indeterminate'>({
       value: checkedProp,
       defaultValue: defaultCheckedProp ?? false,
@@ -266,7 +268,7 @@ const Checkbox = React.forwardRef<
       // a11y(2026-07-17 d10i2):BooleanValueIcon 帶 aria-hidden → 裸 span 在 a11y tree 無名,
       // 布林值對螢幕閱讀器完全消失。給 view 容器 role="img" + aria-label 承載值語意(對齊 MUI X
       // DataGrid boolean cell 的 icon role/label 世界級做法);consumer 若自帶 aria-label 則優先。
-      const viewAriaLabel = (restDomProps as { 'aria-label'?: string })['aria-label'] ?? (isChecked ? '是' : '否')
+      const viewAriaLabel = (restDomProps as { 'aria-label'?: string })['aria-label'] ?? booleanValueLabel(isChecked)
       return (
         <span
           {...restDomProps}

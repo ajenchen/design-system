@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy } from 'lucide-react'
-import { DataTable, DataTableCellContent, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
+import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -934,8 +934,10 @@ const subscriptionCol = createColumnHelper<SubscriptionRow>()
 const SUBSCRIPTION_COLUMNS = [
   subscriptionCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 200 } }),
   subscriptionCol.accessor('plan', { header: '方案', meta: { type: 'string', width: 120 } }),
-  subscriptionCol.accessor('paid', { header: '已付款', meta: { type: 'boolean', editable: (row: SubscriptionRow) => !row.contract, width: 110 } }),
-  subscriptionCol.accessor('autoRenew', { header: '自動續約', meta: { type: 'boolean', control: 'switch', editable: (row: SubscriptionRow) => !row.contract, width: 120 } }),
+  // meta.ariaLabel 依列給名字(2026-11-29 H9;data-table.spec.md「A11y 預設」格內控件的名字):Tab 走到勾選框 / 開關時讀屏只念控件的名字,
+  // 不給的話四列都叫「已付款」;唯讀格(合約客戶)念的是值(是 / 否)
+  subscriptionCol.accessor('paid', { header: '已付款', meta: { type: 'boolean', editable: (row: SubscriptionRow) => !row.contract, ariaLabel: (row: SubscriptionRow) => `${row.customer} 已付款`, width: 110 } }),
+  subscriptionCol.accessor('autoRenew', { header: '自動續約', meta: { type: 'boolean', control: 'switch', editable: (row: SubscriptionRow) => !row.contract, ariaLabel: (row: SubscriptionRow) => `${row.customer} 自動續約`, width: 120 } }),
 ]
 
 export const BooleanControl: Story = {
@@ -945,7 +947,8 @@ export const BooleanControl: Story = {
       description: {
         story:
           '布林欄可編輯時畫哪一種控件由 `meta.control` 決定:「已付款」是這一筆的資料屬性,用預設的勾選框;「自動續約」是這一筆的一個功能開不開,用 `control: \'switch\'`。' +
-          '兩種都是格裡任何地方點了就切換、立刻存(滑過整格,控件跟著變色);合約客戶的續約由業務管理、這裡不能改,唯讀格兩種欄都畫 ✓ / ✗。',
+          '兩種都是格裡任何地方點了就切換、立刻存(滑過整格,控件跟著變色);合約客戶的續約由業務管理、這裡不能改,唯讀格兩種欄都畫 ✓ / ✗。' +
+          '兩欄都用 `meta.ariaLabel: (row) => …` 依列命名(例:「青田設計工作室 已付款」)—— 用 Tab 走到控件時讀屏只念控件自己的名字,不給的話每一列都叫欄名。',
       },
     },
   },
@@ -994,6 +997,179 @@ export const BooleanControlSpreadsheet: Story = {
       />
     )
   },
+}
+
+// ── 可開啟的文字欄(type: 'title' + meta.onRowOpen;user 2026-11-27 H7;data-table.spec.md「Navigate-valued cell 通用類別」)──
+// 任務標題點了開這一筆的詳情(產品自己決定怎麼開,這裡是對話框);能編輯時滑過出現鉛筆,按鉛筆才改標題。
+// 字靜止是主文字色、滑過整格才換連結色。scripts/data-table-link-cell-invariant.mjs L12 量「量測頁」那一則。
+interface OpsTaskRow { id: string; title: string; status: string; owner: string; summary: string }
+const TASK_STATUS_OPTIONS = [
+  { value: 'todo', label: '未開始' },
+  { value: 'doing', label: '進行中' },
+  { value: 'done', label: '已完成' },
+]
+const TASK_ROWS: OpsTaskRow[] = [
+  { id: 'OPS-118', title: '續簽第四季物流合約', status: 'doing', owner: '王怡君', summary: '北辰物流報價比上季高 6%,需在 12/5 前確認是否改簽年約。' },
+  { id: 'OPS-121', title: '盤點台中倉過期耗材', status: 'todo', owner: '陳柏翰', summary: '列出 2025 年前入庫、未開封的包材與標籤紙,交財務評估報廢。' },
+  { id: 'OPS-124', title: '更新退貨流程說明頁', status: 'done', owner: '林佳穎', summary: '客服回報新版退貨表單少了「部分退貨」選項,已補上並重新上線。' },
+  { id: 'OPS-127', title: '安排年終盤點人力', status: 'todo', owner: '王怡君', summary: '盤點日定在 12/28,需要三個倉各兩位支援人力。' },
+]
+const taskCol = createColumnHelper<OpsTaskRow>()
+/** 這一筆詳情的站內網址(範例用的示意路徑):有網址 = 標題是真連結,中鍵 / Cmd·Ctrl+點開新分頁 */
+const taskHref = (row: OpsTaskRow) => `/ops/tasks/${row.id}`
+const taskColumns = (onRowOpen: (row: OpsTaskRow) => void, getRowHref?: (row: OpsTaskRow) => string) => [
+  taskCol.accessor('title', { header: '任務', meta: { type: 'title', onRowOpen, getRowHref, editable: true, width: 260 } }),
+  taskCol.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, editable: true, width: 140 } }),
+  taskCol.accessor('owner', { header: '負責人', meta: { type: 'string', width: 140 } }),
+]
+const commitTask = (setData: React.Dispatch<React.SetStateAction<OpsTaskRow[]>>) => (rowId: string, colId: string, value: unknown) =>
+  setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, [colId]: value } : row)))
+
+function OpenableTitleDemo() {
+  const [data, setData] = React.useState(TASK_ROWS)
+  const [openId, setOpenId] = React.useState<string | null>(null)
+  const columns = React.useMemo(() => taskColumns((row) => setOpenId(row.id), taskHref), [])
+  const task = data.find((row) => row.id === openId)
+  return (
+    <>
+      <DataTable columns={columns} data={data} maxHeight="none" inlineEdit tableOptions={{ getRowId: (row) => row.id }} getRowId={(row) => row.id} onCellCommit={commitTask(setData)} />
+      <Dialog open={task != null} onOpenChange={(open) => { if (!open) setOpenId(null) }}>
+        <DialogContent width="sm">
+          <DialogHeader>
+            <DialogTitle>{task?.title}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-body text-foreground">{task?.summary}</p>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+export const OpenableTitle: Story = {
+  name: '可開啟的文字欄',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '「任務」欄用 `type: \'title\'` 加 `meta.onRowOpen`:點標題(格裡鉛筆以外的地方)開這一筆的詳情,怎麼開由產品決定(這裡是對話框);' +
+          '再給 `meta.getRowHref`(這一筆的網址)時標題是真連結,中鍵或 Cmd / Ctrl + 點照瀏覽器開新分頁(範例的網址是示意路徑);' +
+          '能編輯時滑過出現鉛筆,按鉛筆才改標題。因為詳情是站內的,標題平常是主文字色,滑過整格才換成連結色。' +
+          '不開詳情的標題欄照舊用 `type: \'string\'`。',
+      },
+    },
+  },
+  render: () => <OpenableTitleDemo />,
+}
+
+/** 量測頁:試算表模式的同一欄 + 沒有 onRowOpen 的 title 欄與空標題列(一般模式);開了哪一筆寫在 data-title-open-log */
+function OpenableTitleProbeTables() {
+  const [data, setData] = React.useState(() => [...TASK_ROWS.slice(0, 3), { ...TASK_ROWS[3], title: '' }])
+  const [log, setLog] = React.useState<string[]>([])
+  const columns = React.useMemo(() => {
+    const onRowOpen = (row: OpsTaskRow) => setLog((prev) => [...prev, row.id])
+    return [
+      ...taskColumns(onRowOpen).slice(0, 2),
+      // 同一份標題、沒傳 onRowOpen:沒有可開的目標 = 跟文字欄一樣(點格進編輯)
+      taskCol.accessor('title', { id: 'titleNoOpen', header: '任務(不開詳情)', meta: { type: 'title', editable: true, width: 220 } }),
+      // 同一份標題、同時給網址:真連結(一般左鍵呼叫 onRowOpen,中鍵 / Cmd·Ctrl+點照瀏覽器開新分頁)
+      taskCol.accessor('title', { id: 'titleLink', header: '任務(有網址)', meta: { type: 'title', onRowOpen, getRowHref: taskHref, editable: true, width: 220 } }),
+    ]
+  }, [])
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <output data-title-open-log={log.join(',')}>{log.join(',')}</output>
+      <div data-probe="normal">
+        <DataTable columns={columns} data={data} maxHeight="none" inlineEdit tableOptions={{ getRowId: (row) => row.id }} getRowId={(row) => row.id} onCellCommit={commitTask(setData)} />
+      </div>
+      <div data-probe="sheet">
+        <DataTable
+          columns={columns}
+          data={data}
+          maxHeight="none"
+          inlineEdit
+          experimentalSpreadsheetOverlay
+          spreadsheetMode
+          experimentalActiveEditorController
+          tableOptions={{ getRowId: (row) => row.id }}
+          getRowId={(row) => row.id}
+          onCellCommit={commitTask(setData)}
+        />
+      </div>
+    </div>
+  )
+}
+
+export const OpenableTitleProbe: Story = {
+  name: '可開啟的文字欄:量測頁',
+  tags: ['test-only'],
+  render: () => <OpenableTitleProbeTables />,
+}
+
+// ── 程式指定焦點格(apiRef.focusCell;2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──
+// 盤點表 500 列(虛擬捲動)、試算表模式:輸入 SKU 按「前往」→ 格游標移到那一列的價格格,看不到的先捲過去;找不到 = focusCell 回 false。
+// scripts/data-table-invariants.mjs I45 量這一則(含一般模式的量測頁)。
+const FOCUS_CELL_ROWS = generateLargeData(500)
+// 一般模式量測頁:價格可就地編輯 → 價格格是 Tab 停靠點,focusCell 把焦點放在格上
+const FOCUS_CELL_EDITABLE_COLUMNS = [
+  ...baseColumns,
+  col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120, editable: true } }),
+]
+function FocusCellDemo({ spreadsheet = true }: { spreadsheet?: boolean }) {
+  const api = React.useRef<DataTableApi>(null)
+  const [sku, setSku] = React.useState('')
+  const [notFound, setNotFound] = React.useState(false)
+  const go = () => setNotFound(!(api.current?.focusCell(sku.trim(), 'price') ?? false))
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <div className="flex items-end gap-[var(--layout-space-tight)]">
+        <Field invalid={notFound}>
+          <FieldLabel>SKU</FieldLabel>
+          <Input
+            width={200}
+            placeholder={`例:${FOCUS_CELL_ROWS[419].sku}`}
+            value={sku}
+            onChange={(e) => { setSku(e.target.value); setNotFound(false) }}
+            onKeyDown={(e) => { if (e.key === 'Enter') go() }}
+          />
+          <FieldError>{notFound ? '找不到這個 SKU' : undefined}</FieldError>
+        </Field>
+        <Button variant="tertiary" onClick={go}>前往</Button>
+      </div>
+      <DataTable
+        apiRef={api}
+        columns={spreadsheet ? columnsWithPrice : FOCUS_CELL_EDITABLE_COLUMNS}
+        data={FOCUS_CELL_ROWS}
+        maxHeight={360}
+        spreadsheetMode={spreadsheet}
+        inlineEdit={!spreadsheet}
+        tableOptions={{ getRowId: (row) => row.sku }}
+        getRowId={(row) => row.sku}
+      />
+    </div>
+  )
+}
+
+export const FocusCell: Story = {
+  name: '程式指定焦點格',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '產品要把焦點放到某一格(例:搜尋 SKU 後跳到它的價格、存檔失敗後跳到第一個錯的格)時,用 `apiRef` 拿到 `focusCell(rowId, columnId)`,' +
+          '不要自己用 `data-cell-id` 查 DOM:它跟表格自己的格游標同一套(試算表模式藍框跟過去、之後方向鍵從那一格走),看不到的列先捲過去。' +
+          '列被篩掉、在別頁或欄被隱藏時回 `false`,這裡用來顯示「找不到」。',
+      },
+    },
+  },
+  render: () => <FocusCellDemo />,
+}
+
+export const FocusCellProbe: Story = {
+  name: '程式指定焦點格:一般模式量測頁',
+  tags: ['test-only'],
+  render: () => <FocusCellDemo spreadsheet={false} />,
 }
 
 // (開發備忘,用一般註解:不進 Autodocs 的說明;2026-10-28 前寫成 JSDoc,讀者在 docs 頁看到的是這段開發備忘)

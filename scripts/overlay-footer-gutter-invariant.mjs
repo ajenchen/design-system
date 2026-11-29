@@ -168,7 +168,10 @@ const PROBE = () => {
     // 「滿寬的列」要真的滿寬(≥ 殼內寬 60%):TimePicker 的時 / 分欄也是 role=option,
     // 但它是 79px 寬、數字置中的欄,拿它的左緣去對 footer 沒有意義
     //(2026-09-18 第一版就是這樣把 DatePicker 量出 −236px 的假紅)。
-    const body = [...shell.querySelectorAll('[data-slot="surface-body"]')].filter(visible)[0]
+    // DialogBody / SheetBody 不帶 surface-body slot(dialog.tsx:485 的 ScrollArea 只帶 data-dialog-body)—— 2026-11-30 前這裡只認 surface-body,
+    // 對話框一律退到 header 當參照;header 內含分頁時(tabsSlot)它的左緣是分頁鈕的點擊範圍、比內容左 16px → 假紅
+    //(test-only「容器自判:分頁裡的表格」footer 337 = 內容 337,header 321)。主體自己沒有左內距時照下方 bodyGutter 往下找帶內距的那一層
+    const body = [...shell.querySelectorAll('[data-slot="surface-body"], [data-dialog-body], [data-sheet-body]')].filter(visible)[0]
     const header = [...shell.querySelectorAll('[data-slot="surface-header"]')].filter(visible)[0]
     const wideRows = [...shell.querySelectorAll(ROW_SEL)].filter((r) => visible(r) && r.getBoundingClientRect().width >= shellBox.width * 0.6)
     const cell = [...shell.querySelectorAll('table [role="gridcell"], table td')].filter(visible)[0]

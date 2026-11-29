@@ -6,6 +6,8 @@
  *        兩種時序都量:一般(點擊後瀏覽器照常插畫格)與強制「點擊與 React 補畫之間沒有畫格」(React 排程訊息改在同一個工作裡跑;
  *        user 遠端隔離機器、Safari、Firefox 走的就是這條),頁面載入與點進編輯兩段都逐格看,不只看最後停下的樣子;
  *        另有兩段改容器寬逐格看:填滿寬欄位的寬度掃描(0.25px 一步,抓「+N」字寬不同造成的邊界窗)、依內容寬欄位的父層 192 → 400 → 120 → 400px(空間回來要放回去)。
+ *        縮放中決定(2026-11-29 BL-040):同一個填滿寬欄位在每個門檻往上 0 / 1 / 2 / 4px,祖先 scale(.95) 中改寬、拿掉縮放後顯示的 = 不縮放時
+ *        (Dialog / Popover 開場 zoom-in-95 時量畫面上的寬會多收;--selftest (4) 量法換回畫面上的寬必紅)。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
  *        0fe34e2e(修前)實跑:DataTable「專案排程全功能整合」標籤格 RDM-101 / RDM-105 點進編輯 —— 一般時序先畫一格空白、再畫「+2」才變對;
@@ -438,6 +440,60 @@ async function resizeRow(page, { label, field, widths, holdFrames, order }) {
   return { ...out, ...res }
 }
 
+/**
+ * 縮放中決定(2026-11-29 BL-040;workspace 回報 C4b「對話框開啟縮放動畫時多收」,同族 overflow-tag-list):
+ * 填滿寬欄位先以 1px 粗掃找到每個門檻(顯示的 Tag 數變了的那一格),在門檻往上 0 / 1 / 2 / 4px 各量兩次 ——
+ * 不縮放時改寬、與 #storybook-root 套 scale(.95)(= Dialog / Popover 開場 zoom-in-95 的中段)時改寬、拿掉縮放後看結果;
+ * 拿掉縮放版面尺寸沒變,ResizeObserver 不叫,顯示的是縮放當下的決定。兩者必須相同。頁面端,以原始碼序列化傳入。
+ */
+const SCALE_PROBE = async ({ field, from, to }) => {
+  const host = document.querySelector(`[aria-label="${field}"]`)
+  if (!host) return { err: `找不到欄位「${field}」` }
+  const frame = host.closest('[data-field-mode]') ?? host
+  const parent = frame.parentElement
+  const root = document.getElementById('storybook-root')
+  if (!root) return { err: '找不到 #storybook-root' }
+  const raf = () => new Promise((r) => requestAnimationFrame(() => r()))
+  const shown = () => {
+    const tags = [...frame.querySelectorAll('[data-tag-root]')].filter((t) => t.getClientRects().length && !t.closest('[hidden]')).length
+    const plus = [...frame.querySelectorAll('[data-overflow-indicator]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible').map((e) => e.textContent.trim())
+    return `${tags}|${plus[0] ?? null}`
+  }
+  const at = async (w) => { parent.style.width = `${w + 8}px`; await raf(); parent.style.width = `${w}px`; await raf(); await raf(); return shown() }
+  const edges = []
+  let prev = null
+  for (let w = from; w >= to; w -= 1) {
+    const s = await at(w)
+    if (prev !== null && s.split('|')[0] !== prev.split('|')[0]) edges.push(w + 1)
+    prev = s
+  }
+  const rows = []
+  for (const e of edges) {
+    for (const d of [0, 1, 2, 4]) {
+      const w = e + d
+      const plain = await at(w)
+      root.style.transform = 'scale(.95)'
+      root.style.transformOrigin = '0 0'
+      await at(w)
+      root.style.transform = ''
+      root.style.transformOrigin = ''
+      await raf(); await raf()
+      rows.push({ w, plain, scaled: shown() })
+    }
+  }
+  parent.style.width = ''
+  return { edges, rows }
+}
+/** 對照組(--selftest (4)):getComputedStyle 的 width 換成畫面上的寬 = 修前「getBoundingClientRect 的寬 + 版面的內距 / 欄距」混用 */
+const VISUAL_WIDTH_SCRIPT = `(() => {
+  const orig = window.getComputedStyle.bind(window)
+  window.getComputedStyle = (el, pseudo) => {
+    const cs = orig(el, pseudo)
+    if (pseudo || !(el instanceof Element)) return cs
+    return new Proxy(cs, { get(t, p) { if (p === 'width') return el.getBoundingClientRect().width + 'px'; const v = Reflect.get(t, p, t); return typeof v === 'function' ? v.bind(t) : v } })
+  }
+})()`
+
 async function run({ build }) {
   requireStorybookBuild(build)
   const server = await startA11yStaticServer({ rootDirectory: build, defaultFile: 'iframe.html' })
@@ -496,6 +552,16 @@ async function run({ build }) {
         if (kinds.size < 3) throw new InstrumentError(`${label}:${SWEEP.from} → ${SWEEP.to}px 只看到 ${[...kinds].join(' / ')} —— 範圍沒有跨過全部邊界`)
         findings.push(...r.findings)
         lines.push(`  ${r.findings.length ? '✗' : '✓'} ${label}:${SWEEP.from} → ${SWEEP.to} → ${SWEEP.from}px、每 ${SWEEP.step}px 一步,${r.frames} 格、${r.records} 筆變化`)
+      }
+      {
+        const label = `[normal] 縮放中決定 ${SWEEP.label}`
+        await openAndSettle(page, storyUrl(server.origin, SWEEP.story, order), SWEEP.story, server.notFound)
+        const r = await page.evaluate(SCALE_PROBE, { field: SWEEP.label, from: Math.round(SWEEP.from), to: Math.round(SWEEP.to) })
+        if (r.err) throw new InstrumentError(`${label}:${r.err}`)
+        if (!r.rows.length) throw new InstrumentError(`${label}:${SWEEP.from} → ${SWEEP.to}px 沒找到任何門檻(沒量到 ≠ 沒問題)`)
+        const diff = r.rows.filter((x) => x.plain !== x.scaled)
+        for (const x of diff) findings.push(`${label}:容器 ${x.w}px 不縮放顯示「${x.plain}」、祖先 scale(.95) 中決定後顯示「${x.scaled}」(量法受縮放影響;lib/layout-box.ts)`)
+        lines.push(`  ${diff.length ? '✗' : '✓'} ${label}:${r.edges.length} 個門檻、${r.rows.length} 個寬,祖先縮放中決定與不縮放相同`)
       }
       {
         const label = `[normal] 依內容寬父層來回 ${HUG_RESIZE.label}`
@@ -587,6 +653,20 @@ async function selftest({ build }) {
         if (!hit) bad.push(`(2) [${order}] 把 RDM-101 改成修前「+2」之後沒紅(${out.findings.length} 筆:${out.findings.slice(0, 2).join(' / ')})`)
         else console.log(`(2) [${order}] 改成修前畫面 → 紅:${hit}`)
       }
+    }
+    // (4) 縮放中決定的對照組(BL-040):量法換回畫面上的寬 → 至少一個寬「縮放中決定」與「不縮放」不同
+    {
+      // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;改寫過的量法也不能汙染正式那一頁)
+      const vbrowser = await launchBrowser()
+      const vpage = await newPage(vbrowser)
+      await vpage.addInitScript({ content: VISUAL_WIDTH_SCRIPT })
+      await openAndSettle(vpage, storyUrl(server.origin, SWEEP.story, 'normal'), SWEEP.story, server.notFound)
+      const r = await vpage.evaluate(SCALE_PROBE, { field: SWEEP.label, from: Math.round(SWEEP.from), to: Math.round(SWEEP.to) })
+      await vbrowser.close()
+      if (r.err) throw new InstrumentError(`(4) 縮放對照組:${r.err}`)
+      const diff = r.rows.filter((x) => x.plain !== x.scaled)
+      if (!diff.length) bad.push(`(4) 量法換回畫面上的寬之後,${r.rows.length} 個門檻附近的寬「縮放中決定」都與不縮放相同 —— 這一段量不出修前的病`)
+      else console.log(`(4) 量法換回畫面上的寬 → ${diff.length} / ${r.rows.length} 個寬不同(例:容器 ${diff[0].w}px 不縮放「${diff[0].plain}」、縮放中「${diff[0].scaled}」)`)
     }
   } finally {
     await browser.close()

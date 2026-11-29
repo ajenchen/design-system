@@ -50,9 +50,10 @@ import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclos
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { isLinkInputValueLinkable } from '@/design-system/components/LinkInput/link-input'
+import { cellDrawsNavigateShell, cellHasOpenTarget, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -64,6 +65,7 @@ import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { sortingFnForColumnType } from './lib/column-sorting'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, type CellComponentProps } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
+import { relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
@@ -83,15 +85,8 @@ import { Button } from '@/design-system/components/Button/button'
 // 要小數(列高三區比對)用 computed `height`(版面值、保留小數),只要整數用 `offsetWidth` / `offsetHeight`。
 // 同一個理由早寫在 data-table.spec.md 六之二「整數量測刻意用 offsetWidth/clientWidth,不可改用 getBoundingClientRect()」。
 // 閘:scripts/data-table-header-scroll-sync.mjs T1–T3(scale 0.8 / 1.25 祖先下量,與不縮放時相等)。
-/** 版面盒(border-box)高,CSS px、保留小數,不受祖先 transform 影響。 */
-function layoutBoxHeight(el: Element): number {
-  const cs = getComputedStyle(el)
-  const h = parseFloat(cs.height)
-  if (!Number.isFinite(h)) return el instanceof HTMLElement ? el.offsetHeight : 0
-  if (cs.boxSizing === 'border-box') return h
-  const px = (v: string) => parseFloat(v) || 0
-  return h + px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth)
-}
+/** 版面盒(border-box)高,CSS px、保留小數,不受祖先 transform 影響。量法唯一住處 = lib/layout-box.ts(2026-11-29 BL-040 由本檔、Calendar、工具列收合三份收成一份) */
+const layoutBoxHeight = (el: Element): number => layoutBorderBox(el).height
 
 // ── 填滿高度(height="100%" / "fill")的格子量法 ────────────────────────────────
 // outer 用 `maxHeight:100%` 而不是 `height:100%`(資料少要 hug),所以它自己的高度被 body 反向決定,不能量它;
@@ -217,6 +212,23 @@ function resolveDataTableLabels(overrides: Partial<DataTableLabels> | undefined,
   return resolved
 }
 
+/**
+ * DataTable 的命令式方法(`apiRef`;2026-11-29,工作區 H12:修前產品只能自己用 `data-cell-id` 查 DOM 再 `.focus()`,
+ * 繞過格游標 —— 試算表模式藍框不跟、虛擬捲動下那一格根本還沒掛上)。名字照 MUI X DataGrid 的 `apiRef`
+ * (https://mui.com/x/react-data-grid/api-object/ )。
+ */
+export interface DataTableApi {
+  /**
+   * 把焦點放到第 `rowId` 列、`columnId` 欄那一格,跟表格自己的鍵盤焦點同一套(不另存一份狀態):
+   * - 試算表模式(`spreadsheetMode`):格游標移到那一格(= 點那一格;區間重設成單格),焦點在表格上(同方向鍵移動);
+   * - 一般模式:焦點放到那一格的 Tab 停靠點(可編輯、點格即編輯的格),沒有就放到格裡第一個控件(連結、鉛筆、勾選框、開詳情按鈕);
+   *   兩個都沒有的格(唯讀的一般值)沒有地方放焦點 —— 會捲到那一格,焦點不動。
+   * 看不到的那一格先捲進畫面(虛擬捲動時先捲到那一列、等它掛上再放焦點)。不進編輯。
+   * @returns 那一格在目前畫面的資料裡(列沒被篩掉、不在別頁,欄是看得見的資料欄)= `true`;否則 `false`,什麼都不做。
+   */
+  focusCell: (rowId: string, columnId: string) => boolean
+}
+
 export interface DataTableProps<TData>
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>,
     VariantProps<typeof dataTableVariants> {
@@ -309,6 +321,13 @@ export interface DataTableProps<TData>
    *   — per user:不要 dash 直接實的就好(轉述)+ codex Q2.2 token。
    */
   spreadsheetMode?: boolean
+  /**
+   * 表格的命令式方法(2026-11-29,工作區 H12):目前只有 `focusCell(rowId, columnId)` —— 把焦點放到某一格,
+   * 跟表格自己的格游標 / 鍵盤焦點同一套(試算表模式 = 格游標移過去;一般模式 = 那一格的 Tab 停靠點或格裡第一個控件)。
+   * 用 `React.useRef<DataTableApi>(null)` 傳進來。`ref` 照舊指向表格根節點(DOM),不另做第二個意思。
+   * 規則 → data-table.spec.md「A11y 預設」的「Focus」段。
+   */
+  apiRef?: React.Ref<DataTableApi>
 
   // ── L2 Selection(see data-table.spec.md「L2 選取」)──
   /**
@@ -483,6 +502,17 @@ export interface DataTablePaginationOptions {
 /** 欄的可讀名(欄標題字串;標題不是字串時用欄 id)—— 格內編輯器的 accessible name、表頭欄位選單的名字共用這一支。 */
 const columnAccessibleName = (column: { id: string; columnDef: { header?: unknown } }): string =>
   typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id
+
+/**
+ * 格內控件(勾選框 / 開關、各型編輯器)的讀屏名稱(2026-11-29,工作區 H9;data-table.spec.md「A11y 預設」格內控件的名字):
+ * `meta.ariaLabel` 是函式 → 這一列的名字;是字串 → 整欄同一個;沒給 → 欄標題(`columnAccessibleName`,修前唯一的來源)。
+ * 兩條畫格子的路(MemoCellSlot 與試算表浮層編輯器)都從這一支取,算出來是字串,不破壞 memo。
+ */
+const cellAccessibleName = (column: { id: string; columnDef: { header?: unknown; meta?: unknown } }, row: unknown): string => {
+  const label = (column.columnDef.meta as { ariaLabel?: string | ((row: unknown) => string) } | undefined)?.ariaLabel
+  return typeof label === 'function' ? label(row) : typeof label === 'string' && label !== '' ? label
+    : columnAccessibleName(column)
+}
 
 /** 欄頭的 DOM id(欄寬把手 `aria-controls` 指向它)。`base` = 表格自己的 `useId()`(同頁兩張表欄 id 相同也不撞);
  *  欄 id 可能含空白(IDREF 以空白分隔)→ encodeURIComponent,一對一不撞名。欄頭與把手只從這一支取,不各寫一份。 */
@@ -1695,6 +1725,7 @@ function DataTableInner<TData>(
     experimentalSpreadsheetOverlay = false,
     experimentalActiveEditorController = false,
     spreadsheetMode = false,
+    apiRef,
     pagination,
     className, ...props
   }: DataTableProps<TData>,
@@ -3508,7 +3539,10 @@ function DataTableInner<TData>(
     // 實測:勾選框到該 wrapper 四邊都是 0px,但到儲存格邊其實有 11.5 / 12 / 62px 空白。
     // 也就是焦點框不是「沒空間」,是被一個**用錯地方的文字截斷 wrapper** 裁掉 ——
     // 勾選框永遠不需要文字截斷。修根因(不包)而不是讓焦點框改成內描邊去遷就它。
-    const isKnownCompound = colType === 'select' || colType === 'multiSelect' || colType === 'person' || colType === 'multiPerson' || colType === 'url' || colType === 'date' || colType === 'time' || colType === 'boolean'
+    // 網址格與有可開目標的 title 格畫的是 LinkInput 外殼(自己截斷);沒有目標的 title 格就是文字格(StringCell),照 string 包截斷
+    // —— 「畫不畫外殼」只問 lib/navigate-valued.ts `cellDrawsNavigateShell`(data-table.spec.md「Navigate-valued cell 通用類別」定義段)。
+    const isKnownCompound = colType === 'select' || colType === 'multiSelect' || colType === 'person' || colType === 'multiPerson' || colType === 'date' || colType === 'time' || colType === 'boolean'
+      || cellDrawsNavigateShell(colType, cell.getValue(), meta, cell.row.original)
     const rowId = cell.row.id
     const colId = cell.column.id
     const editable = isCellEditable(meta, cell.row.original)
@@ -3541,7 +3575,7 @@ function DataTableInner<TData>(
           onCancelCell={cancelCellEdit}
           onCellCommitLive={onCellCommit}
           onEnterEdit={enterCellEdit}
-          ariaLabel={columnAccessibleName(cell.column)}
+          ariaLabel={cellAccessibleName(cell.column, cell.row.original)}
           row={cell.row.original}
         />
       )
@@ -3748,8 +3782,11 @@ function DataTableInner<TData>(
     // 10-13 – 11-06 是「只有點網址文字開連結、其他地方進編輯」(待辦總帳 Q3f 乙)。
     const cellSpreadsheetId = `${cellRowId}:${cellColId}`
     const isSelectedCell = spreadsheetMode && selectedCellId === cellSpreadsheetId
-    const urlCellOpensLink = colType === 'url' && isLinkInputValueLinkable(cell.getValue())
-    const cellClickEntersEdit = cellEditable && colType !== 'boolean' && !urlCellOpensLink
+    // 可開啟的文字欄(title,2026-11-29)同一條:有字、而且有 meta.onRowOpen 或這一列的網址(meta.getRowHref)= 點了開詳情、不是點格即編輯的格(lib/navigate-valued.ts,與網址格同一支判斷)
+    const cellOpensTarget = cellHasOpenTarget(colType, cell.getValue(), meta, cell.row.original)
+    // 這一格畫的是不是「值 + 鉛筆」那一套外殼(網址格一律是;title 有可開目標才是,沒有就是文字格 —— 跟文字欄一模一樣)
+    const cellDrawsShell = cellDrawsNavigateShell(colType, cell.getValue(), meta, cell.row.original)
+    const cellClickEntersEdit = cellEditable && colType !== 'boolean' && !cellOpensTarget
     // 滑過外框(L4,field.spec.md)= 「這格可以編輯」,跟著**能不能編輯**走,不跟點擊結果走(2026-11-10 user「表格跟輸入框難道不應該是類似的邏輯嗎？
     // hover連結表格難道不應該出現更深顏色的框嗎？…這樣不是跟輸入框一致？」):可編輯的網址格有連結時點了開連結,但照樣出外框
     // —— 同 LinkInput 編輯模式的連結狀態,外框滑過變深、框裡點了開連結。不能編輯的格不出(同唯讀 LinkInput);boolean 是勾選框自己切換,不出。
@@ -3758,8 +3795,10 @@ function DataTableInner<TData>(
     // 這一下點擊是不是落在格裡「自有行為」的東西上、或只是選字(網址格):是的話不進編輯 —— 有連結的網址格本來就不是點格即編輯的格
     // (上方),這裡管的是沒有連結、畫成一般文字的值(例:不是網址的字):按著拖過字再放開 = 選字,不算點一下
     //(判準全 DS 共用 lib/pointer-press.ts,不另寫一份)。鉛筆自己 stopPropagation,到不了這裡。
+    // 只管畫外殼的格:沒有可開目標的 title 格是文字格,點擊規則跟文字欄一模一樣(0.1.0-beta.155 規格核對前這裡問的是「是不是這一類」,
+    // 那種 title 格按著拖過字再放開不進編輯,文字欄會進)。
     const clickIsForCellContent = (e: React.MouseEvent<HTMLElement>): boolean => {
-      if (colType !== 'url') return false
+      if (!cellDrawsShell) return false
       const target = e.target
       if (target instanceof Element && isOwnPointerTarget(e.currentTarget, target)) return true
       const selection = window.getSelection()
@@ -3779,7 +3818,9 @@ function DataTableInner<TData>(
       : undefined
     // 非 spreadsheet 的 Tab 停靠:點格即編輯的格,**連結格除外** —— 它的鍵盤入口是格裡的連結與鉛筆
     // (同 link-input.spec.md「外框本身不是 tab stop,鍵盤走 Pencil」;否則一格三個停靠點)。
-    const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && colType !== 'url'
+    // 「格裡畫的是連結 + 鉛筆」= 網址格(有沒有網址都有鉛筆)與有可開目標的 title 格;沒有目標的 title 格畫的是文字格,照文字格停靠
+    // (2026-11-29 L12 f 實跑抓到:修前整個 title 型別都不停靠,沒有 onRowOpen 的 title 格鍵盤進不了編輯)。判斷 = cellDrawsShell(同上)。
+    const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && !cellDrawsShell
     // spreadsheet 模式:**點任何格,格游標都跟過去**(user 2026-09-26 同意 R21 第 5 題 (c))——
     // 唯讀格、開關格與連結格的空白處也一樣。原本只有「點格即編輯」的格掛點擊,於是滑鼠點不到、方向鍵卻走得到唯讀格,
     // 同一個開關格點勾選框會帶游標(經 commit → restoreCellSelection)、點旁邊空白卻不會。
@@ -3924,11 +3965,12 @@ function DataTableInner<TData>(
         aria-invalid={hasCellError || undefined}
         // 試算表模式:焦點進到連結格 / 開關格裡的控件時,那是「格內模式」—— 焦點所在控件自己的一層:Esc 先回到格導覽,
         // 不關外面的 Dialog / Sheet(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」;處理在 tableKeyboardHandler)
-        {...escapeLayerProps(spreadsheetMode && !isEditingThisCell && (colType === 'url' || colType === 'boolean'), 'subtree')}
+        // (連結格 = 畫外殼的格,cellDrawsShell;沒有可開目標的 title 格是文字格,沒有這一層)
+        {...escapeLayerProps(spreadsheetMode && !isEditingThisCell && (cellDrawsShell || colType === 'boolean'), 'subtree')}
         // 試算表模式:格的主要動作(網址格開連結、布林格切換)整格都是點擊範圍,但**沒選中時點空白處第一下只選格**
         // (不然沒辦法只選這一格去複製 / 框選)—— 這個標記讓 data-table.css 先收起控件的延伸區,選中後才鋪滿,再點一下就執行。
         // 規則 = data-table.spec.md「格的主要動作:整格是點擊範圍」(2026-11-27;網址格 2026-11-06 user「照①乙②b」是它的第一個實例)
-        data-dt-select-first={spreadsheetMode && (colType === 'url' || colType === 'boolean') && !isSelectedCell ? '' : undefined}
+        data-dt-select-first={spreadsheetMode && (cellDrawsShell || colType === 'boolean') && !isSelectedCell ? '' : undefined}
         className={cn(
           // Cell box(2026-05-05 v6 — A4 canonical: Field frame seamlessly replaces cell border):
           //   - `self-stretch`: cell 永遠填 row 高
@@ -4243,14 +4285,17 @@ function DataTableInner<TData>(
           // APG "If the cell contains one or more widgets, places focus on the first widget.",owner keyboard-model-canonical.md
           // 「F2 恆為進到格裡的控件」)。之後 Tab 到鉛筆、F2 / Esc 回格導覽(上方「格內模式 → 格導覽」);Space 由控件自己處理
           // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
-          if (meta?.type === 'boolean' || meta?.type === 'url') {
+          // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
+          // 照下方其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),落到下方也不會進。
+          if (meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) {
             const cellEl = tableRef.current?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(selectedCellId)}"]`)
             const widget = cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
             if (widget) {
               e.preventDefault()
               widget.focus()
+              return
             }
-            return
+            if (meta?.type === 'boolean') return
           }
           // 其餘可編輯格:Enter / F2 → 進 edit。edit 入口統一走 canEditCell(= isCellEditable)。
           if (meta?.type && row && canEditCell(meta, row.original)) {
@@ -4957,8 +5002,10 @@ function DataTableInner<TData>(
       // v15.2 SSOT 對齊 TreeView:drag 期間 suppress 全表 hover state
       // (user directive:drag 時 row 不應 hover / drag button 不應出現(轉述))
       const anyDragActive = activeDragId != null
+      // 這一次畫出來的列節點(callback ref 掛上時記、解開時交給移除接力;每次重畫是新的一份)
+      let attachedRow: HTMLElement | null = null
       // code-quality-allow: long-function — baseRowDiv 含 row drag listeners / sticky panel / hover delegation / cell render loop / divider drawing 多 closure;拆 sub-fn 會破壞 dnd-kit hooks + row.id stable binding
-      const baseRowDiv = (extra?: { ref?: (el: HTMLElement | null) => void; style?: React.CSSProperties; isDragging?: boolean; listeners?: Record<string, unknown>; attributes?: Record<string, unknown> }) => (
+      const baseRowDiv =(extra?: { ref?: (el: HTMLElement | null) => void; style?: React.CSSProperties; isDragging?: boolean; listeners?: Record<string, unknown>; attributes?: Record<string, unknown> }) => (
         <div
           key={row.id}
           ref={(el) => {
@@ -4982,6 +5029,10 @@ function DataTableInner<TData>(
               virtualizer.measureElement(el)
             }
             extra?.ref?.(el)
+            // 焦點所在的列被移除後接力(BL-062;data-table-removal-focus.ts):React 18 在拆掉列的節點之前先解 ref(收到 null),
+            // 那一刻鄰列都還在 —— 記下這一次掛上的節點,解開時交給接力(只是重畫的話節點還在文件裡,那邊會跳過)
+            if (el) attachedRow = el
+            else if (attachedRow) relayFocusFromDetachingRow(attachedRow, tableRef.current, () => !table.getCoreRowModel().rowsById[row.id])
           }}
           data-index={isCenter && opts?.virtual ? idx : undefined}
           data-row-index={idx}
@@ -5038,7 +5089,7 @@ function DataTableInner<TData>(
           {isRight && hasRowActions && (
             // 自動行高:靠上、操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);
             // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。固定行高 DOM 不變。
-            <div role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', effectiveAutoRow ? cn('items-start', fieldDisplayTextClass(size)) : 'items-center')} style={cellPadding}>
+            <div data-row-actions="" role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', effectiveAutoRow ? cn('items-start', fieldDisplayTextClass(size)) : 'items-center')} style={cellPadding}>
               {effectiveAutoRow ? <span className={cn(FIRST_LINE_SLOT, 'gap-2')}>{rowActions!(row.original)}</span> : rowActions!(row.original)}
             </div>
           )}
@@ -5185,12 +5236,12 @@ function DataTableInner<TData>(
   // 游標到了看不到的地方等於沒有游標。只動 centerBody 的 scrollTop / scrollLeft(兩側釘住的面板由 onCenterBodyScroll 同步,
   // 不對格子呼叫 scrollIntoView —— 那會直接捲 overflow:hidden 的側面板,繞過同步)。
   // 虛擬捲動下游標格還沒掛上 → 先請虛擬化器捲到那一列,掛上後下一輪 effect 再做像素級對齊。
-  React.useLayoutEffect(() => {
-    if (!spreadsheetMode || selectedCellId == null || cursorRowIndex == null) return
+  // 捲的那一支(scrollCellIntoView)與公開的 focusCell 共用(2026-11-29 H12;回傳「那一格此刻掛上了沒」)。
+  const scrollCellIntoView = React.useCallback((cellId: string, rowIndex: number): HTMLElement | null => {
     const body = centerBodyRef.current; const root = tableRef.current
-    if (!body || !root) return
-    const cell = root.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(selectedCellId)}"]`)
-    if (!cell) { if (useVirtual) virtualizer.scrollToIndex(cursorRowIndex, { align: 'auto' }); return }
+    if (!body || !root) return null
+    const cell = root.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(cellId)}"]`)
+    if (!cell) { if (useVirtual) virtualizer.scrollToIndex(rowIndex, { align: 'auto' }); return null }
     const c = cell.getBoundingClientRect(); const b = body.getBoundingClientRect()
     // 畫面座標的差要換回 CSS px 才能當捲動量(祖先縮放時兩者差一個倍率;同檔頭 layoutBoxHeight 的理由,2026-10-13 Q2c 同族)
     const ky = body.offsetHeight > 0 ? b.height / body.offsetHeight : 1
@@ -5201,7 +5252,45 @@ function DataTableInner<TData>(
       if (c.left < b.left) body.scrollLeft -= (b.left - c.left) / kx
       else if (c.right > b.right) body.scrollLeft += (c.right - b.right) / kx
     }
-  }, [spreadsheetMode, selectedCellId, cursorRowIndex, useVirtual, virtualizer])
+    return cell
+  }, [useVirtual, virtualizer])
+  React.useLayoutEffect(() => {
+    if (!spreadsheetMode || selectedCellId == null || cursorRowIndex == null) return
+    scrollCellIntoView(selectedCellId, cursorRowIndex)
+  }, [spreadsheetMode, selectedCellId, cursorRowIndex, scrollCellIntoView])
+  // ── 公開的 focusCell(`apiRef`,2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──
+  // 不另存一份「被聚焦的格」:試算表模式寫的就是格游標(selectedCellId,同點一下那一格),一般模式直接把 DOM 焦點放到那一格的
+  // Tab 停靠點 / 格裡第一個控件(同 Tab 走到那裡)。請求放在 state,等這一輪 commit 完再放焦點 —— 試算表模式根節點的 onFocus
+  // 要看到已經寫好的格游標(否則它會把游標設成第一格);虛擬捲動時那一格還沒掛上,逐幀等它掛上(上限 30 幀,掛不上就放棄)。
+  const [cellFocusRequest, setCellFocusRequest] = React.useState<{ cellId: string; rowIndex: number } | null>(null)
+  React.useEffect(() => {
+    if (!cellFocusRequest) return
+    const { cellId, rowIndex } = cellFocusRequest
+    let frames = 0
+    let raf = 0
+    const attempt = () => {
+      const root = tableRef.current
+      if (!root) return
+      if (spreadsheetMode) { root.focus({ preventScroll: true }); return }  // 捲動由上方游標格那個 layout effect 負責
+      const cell = scrollCellIntoView(cellId, rowIndex)
+      if (!cell) { if (++frames < 30) raf = requestAnimationFrame(attempt); return }
+      const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
+      target?.focus({ preventScroll: true })
+    }
+    attempt()
+    return () => cancelAnimationFrame(raf)
+  }, [cellFocusRequest, spreadsheetMode, scrollCellIntoView])
+  React.useImperativeHandle(apiRef, () => ({
+    focusCell: (rowId: string, columnId: string) => {
+      const rowIndex = rowIndexById.get(rowId)
+      const columnVisible = table.getVisibleLeafColumns().some((c) => c.id === columnId && !isSystemColumn(c.id))
+      if (rowIndex == null || !columnVisible) return false
+      const cellId = `${rowId}:${columnId}`
+      if (spreadsheetMode) { setSelectedCellId(cellId); setRangeAnchor(cellId); setRangeFocus(null) }
+      setCellFocusRequest({ cellId, rowIndex })
+      return true
+    },
+  }), [rowIndexById, table, spreadsheetMode])
   // 焦點此刻在不在「格線區」:表格根節點本身、某一格裡(含格內控件,例:勾選框;控件自己畫框時格游標框由 data-table.css 收起)、或浮層編輯器裡。
   // 表頭控件(排序區、⌄ 欄位選單)雖在根節點底下,但不算 —— 焦點到那裡時格游標框要收起(見根節點 onFocus / onBlur)。
   const isGridFocusTarget = (root: HTMLElement, el: EventTarget | null): boolean =>
@@ -5225,7 +5314,8 @@ function DataTableInner<TData>(
       data-data-table-outer  // anchor for RowDragHandle Portal getBoundingClientRect (M25 invariant: outer 一定存在)
       // 邊緣標記(2026-11-17 A102):表格外框完整 = bounded region 的邊緣(layoutSpace.spec.md「region 子分類」bounded、規則 4 第 2 列)。
       // 放進會自己給上下內距的容器(DialogBody / SheetBody / SurfaceBody 等 data-layout-body)且是最後一個東西時,容器底自動 = loose
-      // (tokens/layoutSpace/layoutSpace.css);後面接分頁列時最後一個是分頁列(element),容器照 element 給。
+      // (tokens/layoutSpace/layoutSpace.css);後面接分頁列時最後一個是分頁列 —— 分頁列自己標 data-layout-region="control-row"
+      // (下方 paginationBar;2026-11-29 BL-081 user 定甲:容器後面接 footer 時分頁列下方 = tight,沒有 footer 照一般元素)。
       data-layout-region="bounded"
       // 填滿高度(`isFillHeight`,height = 100% / 100vh / fill)的直接標記,給量具認「這張表的高度跟著格子走」用。
       // 2026-11-06:捲軸可見閘的 E(格子縮 1–3px 後不得裁切)原本用「捲動盒有 inline maxHeight」代認填滿高度 ——
@@ -5701,7 +5791,7 @@ function DataTableInner<TData>(
                 onCommitLive={(next) => onCellCommit?.(rowId, colId, next)}
                 onCancel={() => cancelCellEdit(rowId, colId)}  // 2026-07-05 D4:cancel 還原 selection(Contract 11)
                 onDraft={setEditingDraft}  // Phase 7:每 keystroke 寫 draft → preserve across virtualizer unmount
-                ariaLabel={colDef ? columnAccessibleName(colDef) : colId}  // 浮層編輯器同樣以欄標題為名(2026-10-13 Q3d J,兩條路同源)
+                ariaLabel={colDef ? cellAccessibleName(colDef, row.original) : colId}  // 浮層編輯器同一個名字(meta.ariaLabel > 欄標題;2026-10-13 Q3d J、2026-11-29 H9,兩條路同源)
                 row={row.original}  // select 欄依列可選項(meta.getRowOptions),與 MemoCellSlot 那條路同源
               />
             </div>
@@ -5730,7 +5820,8 @@ function DataTableInner<TData>(
           if (!meta) return false
           // Allowlist editable types(per Contract 15;未知 / boolean / readonly default false)。
           // url:可編輯就出,有沒有連結都一樣(2026-11-10;10-13 – 11-10 有連結的網址格不出,當時把外框當成「點了會進編輯」)。
-          const EDITABLE_HOVER_TYPES = ['string', 'number', 'currency', 'date', 'time', 'select', 'multiSelect', 'person', 'multiPerson', 'combobox', 'url']
+          // title(可開啟的文字欄,2026-11-29)同 url:可編輯就出,有沒有可開的目標都一樣
+          const EDITABLE_HOVER_TYPES = ['string', 'number', 'currency', 'date', 'time', 'select', 'multiSelect', 'person', 'multiPerson', 'combobox', 'url', 'title']
           if (!EDITABLE_HOVER_TYPES.includes(meta.type)) return false
           // Row-level editable(row) function support(canonical per `isCellEditable` L720)
           // 2026-05-13:canEditCell helper consolidation(per V4)
@@ -6072,7 +6163,9 @@ function DataTableInner<TData>(
     // justify-between,justify-end 對其為 no-op;純頁碼形態靠右 = 拍板 #6(shadcn justify-end /
     // Ant Table bottomEnd / MUI / Carbon 4 家)。isFillHeight 的 body 上限把它當 composedContent 裡的
     // 一個剛性兄弟扣掉(`measureFillHeightSlot`,2026-09-29;原 C12 的專用 ref 已不需要)。
-    <div className="flex justify-end">
+    // 邊緣標記 control-row(2026-11-29 BL-081):分頁列是這張表自己的控件列 —— 放在會給上下內距的容器最後、容器後面接 footer 時,
+    // 容器底 = tight(與上方工具列對稱;user 定甲,data-table.spec.md「分頁列(bar)規則」);沒有 footer 照一般元素(layoutSpace.css)。
+    <div className="flex justify-end" data-layout-region="control-row">
       <Pagination
         total={totalRowCount}
         page={currentPage}

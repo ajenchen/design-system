@@ -125,6 +125,9 @@ export function bottomWant({ last, box, top, centered, unframed = false, footer 
   if (unframed) return { want: 2 * t.bottom, rule: '無框容器裡的狀態:empty.spec.md「垂直定位」無框 → 頂部對齊 + 上下 2 × bottom(「整頁狀態」第 4 點)' }
   if (last === 'bounded') return { want: t.loose, rule: '規則 4:bounded region → 容器底 = loose' }
   if (last === 'unbounded') return { want: 0, rule: '規則 4:unbounded region → 容器底 = 0(清單自帶 py)' }
+  // 2026-11-29 BL-081(user 定甲,layoutSpace.spec.md 規則 4 表):有框區塊自己的控件列(DataTable 分頁列,邊緣標記 control-row)、後面接 footer
+  // → tight(與上方工具列對稱,撐滿或貼內容都一樣);沒有 footer 照下面一般元素那幾列
+  if (last === 'control-row' && footer) return { want: t.tight, rule: '規則 4:有框區塊自己的控件列(control-row)→ 容器底,後面接 footer = tight(user 2026-11-29 定甲)' }
   if (box === 'fill') return { want: t.bottom, rule: '規則 4:element → 容器底,容器擋住頁面或撐滿 = bottom' }
   // 2026-11-27 user 定 T6 乙 / T4(layoutSpace.spec.md 規則 4 表):後面接 footer 的一般元素 = bottom;沒有 footer、直接碰到貼內容小容器自己的框時,
   // 看得見框的欄位 / 按鈕 = loose,文字 / 勾選列維持與頂部同值(下面幾列)
@@ -145,11 +148,15 @@ export const FOLLOW_STEP = 20
  * grow 量不到 → null(judge 判儀器失效;沒量到不得默默退回「多出來的空白」那個代理)。
  * byFollow: false 只給 --selftest 對照組:拿掉直接量 = 2026-11-11 前的舊判法(多出來的空白 > 0.5 就撐滿),證明它重現 CI 的假紅。
  */
-export function classifyBox({ modal, grow, free, scrolls, capped, pinned }, { byFollow = true } = {}) {
+export function classifyBox({ modal, grow, free, scrolls, capped, pinned, viewportTall = false }, { byFollow = true } = {}) {
   if (modal) return 'fill'
   if (byFollow) {
     if (!Number.isFinite(grow)) return null
     if (Math.abs(grow - FOLLOW_STEP) <= TOL) return 'hug'
+    // 看得見的那一塊高 = 視窗高、內容加高它不長 → 高度是視窗給的 = 撐滿(layoutSpace.spec.md 規則 4「沒寫到的三種容器」末句
+    // 「高度寫死成視窗高 = 視窗給的高,仍算撐滿」)。內容剛好填滿(例:h-screen 的行事曆頁,月曆 h-full)時沒有多出來的空白、也不捲,
+    // 下面那條會誤判成貼內容(2026-11-29 BL-073 實跑:行事曆範例外層宣告 fill 被判 hug)。viewportTall 只有 layout-body-edges 的量具會帶,本檔的 SIDES 不帶、判法不變
+    if (viewportTall && Math.abs(grow) <= TOL) return 'fill'
   }
   return free > 0.5 ? (pinned ? 'pinned' : 'fill')
     : scrolls ? (capped ? 'capped' : pinned ? 'pinned' : 'fill')

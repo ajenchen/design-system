@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { userEvent, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Search, Filter, ArrowUpDown, Info } from 'lucide-react'
+import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays } from 'lucide-react'
 import { AppShell, AppShellAside, useAppShell } from './app-shell'
 import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
@@ -697,7 +697,7 @@ function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () =>
   if (!coexistence.portalContainer) return null
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }} persistentElements={persistentElements}>
-      {/* 本體在定位框置中;遮罩傳到宿主的視窗(這裡 = 模擬瀏覽器畫布)蓋整個宿主,含 AppShell 外的平台 App Bar */}
+      {/* 本體在定位框置中;遮罩蓋整個宿主(coexistence.maskContainer,這裡 = 模擬瀏覽器畫布),含 AppShell 外的平台 App Bar —— 定位框裡那段在本體之下、框外由宿主那段蓋 */}
       <DialogContent height="hug" portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer} aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{issue.id} {issue.title}</DialogTitle>
@@ -733,60 +733,95 @@ function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () =>
 }
 
 /**
+ * 左側平台 App Bar:AppShell **外面**、在它左邊的一條(多個 app 共用的平台切換列;下游 workspace 的平台形狀,2026-11-29 回報)。
+ * 並存對話框 test-only 快照用 —— 並存遮罩要蓋到它(宿主 = 整頁)。只放平台裡的 app 切換鈕(只有圖示的 `text` 鈕,名稱靠 aria-label 與自動提示);
+ * 寬 = Menu 細列寬 `--sidebar-width-icon`、底色與邊線同側欄,目前所在的 app 只標 `aria-current`(畫面細節【AI 推導】,只在 test-only 快照裡出現)。
+ */
+function PlatformAppRail() {
+  return (
+    <nav aria-label="Acme 工作平台" className="flex w-[var(--sidebar-width-icon)] flex-shrink-0 flex-col items-center gap-[var(--layout-space-tight)] border-r border-border bg-surface py-[var(--layout-space-tight)]" data-demo-app-bar="">
+      <Button iconOnly variant="text" startIcon={ListChecks} aria-label="任務" aria-current="page" />
+      <Button iconOnly variant="text" startIcon={FileText} aria-label="文件" />
+      <Button iconOnly variant="text" startIcon={CalendarDays} aria-label="行事曆" />
+    </nav>
+  )
+}
+
+/**
  * 並存對話框的整頁:模擬瀏覽器(story-rules.md「整頁情境」)裡的 AppShell —— Menu + 議題清單 + 任務助理(+ 選填 Right panel)。
  * 點列尾「詳情」開議題詳情對話框(網址列跟著變成那一筆);換頁(Menu 或任務助理回覆裡的連結)= 網址換了,對話框跟著關。
  * `frameWidth`:模擬瀏覽器畫布寬(同 FourRegionShell);`openIssueId` / `asideIssueId`:test-only 快照一開場就開著的對話框 / Right panel(M15)。
  * `appBar`:AppShell 外面多一條平台 App Bar(test-only 快照用:量並存遮罩蓋到 AppShell 外、點它關對話框)。
+ *   `'top'` = 在 AppShell 上方:AppShell 的 `portalContainer` 傳整個畫布(含 App Bar),並存遮罩照預設跟著它蓋整個畫布。
+ *   `'start'` = 在 AppShell 左側(下游 workspace 的平台形狀,2026-11-29 回報):Menu 浮層要從 AppShell 的左緣開始(app-shell.spec.md「版面規則」§9),
+ *   所以 AppShell 的 `portalContainer` 只能傳 App Bar 右邊那一塊(帶 transform);並存的宿主(整個畫布,含 App Bar)另用 `coexistence.maskContainer` 指定。
  * `agent`:同 FourRegionShell —— 由 story 給(拿到換頁函式與工具列),「預設開著 AI agent」寫在 story 上看得到(docs 隔離閘追得到)。
  */
-function CoexistShell({ frameWidth, openIssueId, asideIssueId, appBar = false, agent }: {
+function CoexistShell({ frameWidth, openIssueId, asideIssueId, appBar, agent }: {
   frameWidth?: number
   openIssueId?: string
   asideIssueId?: string
-  appBar?: boolean
+  appBar?: 'top' | 'start'
   agent: (navigate: (id: string) => void, keep: () => Element[]) => React.ReactNode
 }) {
   const [activeId, setActiveId] = React.useState<string>('inbox')
   const [openId, setOpenId] = React.useState<string | null>(openIssueId ?? null)
   const [asideOpen, setAsideOpen] = React.useState(!!asideIssueId)
   const [canvas, setCanvas] = React.useState<HTMLDivElement | null>(null)
+  // App Bar 在左側時 AppShell 那一塊(Menu 浮層的傳送目的地)
+  const [shellBlock, setShellBlock] = React.useState<HTMLDivElement | null>(null)
   const toolbarRef = React.useRef<HTMLDivElement | null>(null)
   const keep = React.useCallback(() => [toolbarRef.current].filter((el): el is HTMLDivElement => !!el), [])
   const navigate = React.useCallback((id: string) => { setActiveId(id); setOpenId(null) }, [])
   const openIssue = ISSUES.find((i) => i.id === openId) ?? null
   const asideIssue = ISSUES.find((i) => i.id === asideIssueId) ?? null
+  const startBar = appBar === 'start'
+  const shell = (
+    // 殼撐滿畫布剩下的高(SidebarProvider 預設 min-h-svh 會撐出畫布,同 FourRegionShell 取消)
+    <SidebarProvider activeId={activeId} onActiveChange={navigate} style={{ minHeight: 0, flex: '1 1 0%' }}>
+      <AppShell
+        layout="primary-sidebar"
+        mainMinWidth={MAIN_MIN_WIDTH}
+        className="h-full"
+        portalContainer={startBar ? shellBlock : canvas}
+        coexistence={startBar ? { maskContainer: canvas } : undefined}
+        sidebar={<AcmeSidebar />}
+        header={<PageHeader title={navLabel(activeId)} />}
+        aside={asideIssue ? (
+          <AppShellAside title={asideIssue.id} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
+            <IssueDetail issue={asideIssue} />
+          </AppShellAside>
+        ) : undefined}
+        asideOpen={asideOpen}
+        onAsideOpenChange={setAsideOpen}
+        agent={agent(navigate, keep)}
+      >
+        {activeId === ACTIVE_SPRINT
+          ? <ActiveSprintView />
+          : <IssuesView selectedId={openId ?? undefined} onSelectIssue={() => undefined} onOpenIssue={(issue) => setOpenId(issue.id)} />}
+        {openIssue && <IssueDetailDialog key={openIssue.id} issue={openIssue} keep={keep} onClose={() => setOpenId(null)} />}
+      </AppShell>
+    </SidebarProvider>
+  )
   return (
     <div className="flex h-dvh flex-col p-[var(--layout-space-loose)]">
       {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2(同 FourRegionShell);沒給 = 撐滿 story */}
       <div className="flex min-h-0 flex-1 flex-col" style={frameWidth ? { width: frameWidth + 2 } : undefined}>
         <SimulatedBrowser url={openIssue ? `/issues/${openIssue.id}` : `/${activeId}`} height="fill" canvasRef={setCanvas} toolbarRef={toolbarRef}>
-          <div className="flex h-full min-h-0 w-full flex-col">
-          {appBar && <PlatformAppBar />}
-          {/* 殼撐滿畫布剩下的高(SidebarProvider 預設 min-h-svh 會撐出畫布,同 FourRegionShell 取消) */}
-          <SidebarProvider activeId={activeId} onActiveChange={navigate} style={{ minHeight: 0, flex: '1 1 0%' }}>
-            <AppShell
-              layout="primary-sidebar"
-              mainMinWidth={MAIN_MIN_WIDTH}
-              className="h-full"
-              portalContainer={canvas}
-              sidebar={<AcmeSidebar />}
-              header={<PageHeader title={navLabel(activeId)} />}
-              aside={asideIssue ? (
-                <AppShellAside title={asideIssue.id} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
-                  <IssueDetail issue={asideIssue} />
-                </AppShellAside>
-              ) : undefined}
-              asideOpen={asideOpen}
-              onAsideOpenChange={setAsideOpen}
-              agent={agent(navigate, keep)}
-            >
-              {activeId === ACTIVE_SPRINT
-                ? <ActiveSprintView />
-                : <IssuesView selectedId={openId ?? undefined} onSelectIssue={() => undefined} onOpenIssue={(issue) => setOpenId(issue.id)} />}
-              {openIssue && <IssueDetailDialog key={openIssue.id} issue={openIssue} keep={keep} onClose={() => setOpenId(null)} />}
-            </AppShell>
-          </SidebarProvider>
-          </div>
+          {startBar ? (
+            <div className="flex h-full min-h-0 w-full">
+              <PlatformAppRail />
+              {/* AppShell 那一塊:帶 transform,Menu 浮層(fixed)以它為準、從它的左緣開始 */}
+              <div ref={setShellBlock} className="flex min-h-0 min-w-0 flex-1 flex-col" style={{ transform: 'translateZ(0)' }} data-demo-shell-block="">
+                {shell}
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-full min-h-0 w-full flex-col">
+              {appBar === 'top' && <PlatformAppBar />}
+              {shell}
+            </div>
+          )}
         </SimulatedBrowser>
       </div>
       {/* 儲存成功的 Toast:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}
@@ -831,11 +866,26 @@ export const CoexistingDialogAgentOverlay: Story = {
 export const CoexistingDialogOpen: Story = {
   name: '並存對話框開啟狀態(並排)',
   tags: ['test-only'],
-  render: () => <CoexistShell appBar openIssueId="ENG-1042" agent={coexistAgent} />,
+  render: () => <CoexistShell appBar="top" openIssueId="ENG-1042" agent={coexistAgent} />,
 }
 
 export const CoexistingDialogOpenOverlay: Story = {
   name: '並存對話框開啟狀態(浮層 + 水平捲動)',
   tags: ['test-only'],
-  render: () => <CoexistShell appBar frameWidth={900} openIssueId="ENG-1042" asideIssueId="ENG-1041" agent={coexistAgent} />,
+  render: () => <CoexistShell appBar="top" frameWidth={900} openIssueId="ENG-1042" asideIssueId="ENG-1041" agent={coexistAgent} />,
+}
+
+// 左側平台 App Bar(2026-11-29 下游 workspace 回報的平台形狀;scripts/dialog-coexistence-invariant.mjs AS 段「左側 App Bar」量的就是這兩則):
+// AppShell 的 portalContainer = App Bar 右邊那一塊(帶 transform,Menu 浮層從它的左緣開始),並存的宿主 = 整個畫布(AppShell 的 coexistence.maskContainer)。
+// 量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框;第二則畫布 900 → 任務助理放不下、是浮層(浮層蓋在對話框上面)。
+export const CoexistingDialogOpenStartAppBar: Story = {
+  name: '並存對話框開啟狀態(左側平台導覽列、並排)',
+  tags: ['test-only'],
+  render: () => <CoexistShell appBar="start" openIssueId="ENG-1042" agent={coexistAgent} />,
+}
+
+export const CoexistingDialogOpenStartAppBarOverlay: Story = {
+  name: '並存對話框開啟狀態(左側平台導覽列、浮層)',
+  tags: ['test-only'],
+  render: () => <CoexistShell appBar="start" frameWidth={900} openIssueId="ENG-1042" agent={coexistAgent} />,
 }

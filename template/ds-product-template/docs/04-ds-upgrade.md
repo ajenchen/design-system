@@ -60,8 +60,8 @@ changes `.github/workflows/**` the receiver stops before pushing; run that upgra
 Every upgrade PR, automated or manual, must pass exactly one required context, `Verify consumer`, from `audit.yml`. That job performs
 one `npm ci --ignore-scripts` followed by the hooks-off `npm run governance:check` (with the product's
 recorded content-debt baseline, the same checker and file `setup:all` uses), typecheck,
-import-boundary lint, and build. Review
-conversations and protected-main exact readback remain required. Preview, a11y, visual, canary, fleet,
+import-boundary lint, build, and the WCAG 2 A + AA audit of the built web apps (`npm run audit:a11y`). Review
+conversations and protected-main exact readback remain required. Preview, visual, canary, fleet,
 and independent-review evidence are optional or scheduled unless explicitly requested and never
 block the standard release path by default.
 

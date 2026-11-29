@@ -19,6 +19,7 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Select } from '@/design-system/components/Select/select'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { SidebarProvider, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/design-system/components/Sidebar/sidebar'
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 
@@ -911,6 +912,105 @@ export const ExtraLargeSettings = {
     },
   },
   render: () => <PersonalSettingsDialog />,
+}
+
+// 開著換寬度 —— 同一個「新增」對話框切「事件 / 任務」,寬度跟著換檔(dialog.spec.md「動畫」表「開著換寬」列;motion.spec.md「在畫面上變化」)。
+// 真實場景:行事曆頁首的「新增」(下游 workspace 行事曆 2026-11-29 回報的同一個情境;Google Calendar 建立面板也有「活動 / 工作」切換)。
+// 事件 = 幾個欄位疊成一欄 → md;任務 = 下面多一張子任務表 → lg(選檔規則「有一件很寬 → lg」)。類型用 SegmentedControl
+//(segmented-control.spec.md「選了之後下方欄位跟著變的 form section」;Field + 類型的寫法同 Tabs 展示「新增檢視」對話框)。
+// 切換時外框在 250ms 內滑到新寬、中心不動 —— Dialog 內建,這裡只改 width;系統開「減少動態」時直接換。
+// 開啟期間內容會隨切換而變 → 預設高度 fill(spec「高度軸」),所以只有寬在動、高不動。
+// 子任務表三欄保留寬合計 424:md 的內容寬(一般密度 448、大密度 432)也放得下 —— 換寬那 250ms 表格不會冒出橫向捲軸,到 lg 再由欄自己長滿。
+// 表單接 useFormValidation、送出成功 → Toast 再關閉、每次打開回到空白「事件」(同本檔「表單」的寫法與理由)。
+type NewItemKind = 'event' | 'task'
+type SubtaskRow = { id: string; title: string; assignee: string; due: string }
+const SUBTASK_ROWS: SubtaskRow[] = [
+  { id: 's1', title: '確認發表會場地與設備', assignee: 'Betty Wu', due: '2026-12-03' },
+  { id: 's2', title: '寄出客戶邀請函', assignee: 'Charlie Lee', due: '2026-12-05' },
+  { id: 's3', title: '準備產品展示簡報', assignee: 'Alan Chen', due: '2026-12-08' },
+]
+const SUBTASK_COLUMNS: DataTableColumnDef<SubtaskRow>[] = [
+  { accessorKey: 'title', header: '子任務', meta: { type: 'string', width: 192 } },
+  { accessorKey: 'assignee', header: '指派人', meta: { type: 'string', width: 120 } },
+  { accessorKey: 'due', header: '截止日', meta: { type: 'string', width: 112 } },
+]
+
+function NewEventOrTaskDialog() {
+  const [open, setOpen] = useState(false)
+  const [kind, setKind] = useState<NewItemKind>('event')
+  const isTask = kind === 'task'
+  const form = useFormValidation({
+    initialValues: { title: '', place: '' },
+    validate: { title: (v) => (String(v).trim() ? undefined : '標題必填') },
+    onSubmit: () => {
+      toast({ variant: 'success', title: isTask ? '任務已建立' : '事件已建立' })
+      setOpen(false)
+    },
+  })
+  const handleOpenChange = (next: boolean) => {
+    if (next) { form.reset(); setKind('event') }
+    setOpen(next)
+  }
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <Button>新增</Button>
+      </DialogTrigger>
+      <DialogContent width={isTask ? 'lg' : 'md'}>
+        <DialogHeader>
+          <DialogTitle>{isTask ? '新增任務' : '新增事件'}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <div className="flex flex-col gap-[var(--layout-space-loose)]">
+            <Field>
+              <FieldLabel>類型</FieldLabel>
+              <SegmentedControl value={kind} onValueChange={(v) => v && setKind(v as NewItemKind)}>
+                <SegmentedControlItem value="event">事件</SegmentedControlItem>
+                <SegmentedControlItem value="task">任務</SegmentedControlItem>
+              </SegmentedControl>
+            </Field>
+            <Field required invalid={!!form.errors.title}>
+              <FieldLabel>標題</FieldLabel>
+              <Input placeholder={isTask ? '例:年終產品發表會籌備' : '例:年終產品發表會'} {...form.getInputProps('title')} />
+              <FieldError>{form.errors.title}</FieldError>
+            </Field>
+            {kind === 'event' ? (
+              <Field>
+                <FieldLabel>地點</FieldLabel>
+                <Input placeholder="例:台北辦公室 3F 大會議室" {...form.getInputProps('place')} />
+              </Field>
+            ) : (
+              <Field>
+                <FieldLabel>子任務</FieldLabel>
+                <DataTable columns={SUBTASK_COLUMNS} data={SUBTASK_ROWS} getRowId={(r) => r.id} maxHeight="none" aria-label="子任務" />
+              </Field>
+            )}
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </DialogClose>
+          <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>建立</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const ResizeWhileOpen = {
+  name: '開著換寬度:新增事件或任務',
+  parameters: {
+    docs: {
+      description: { story: '同一個「新增」對話框切「事件 / 任務」:事件是一欄欄位(`md`),任務多一張子任務表(`lg`)。切換時對話框在 0.25 秒內從舊寬滑到新寬,中心不動、左右同時長或收,速度開始慢、中間快、結束慢;系統開「減少動態」時直接換。產品只改 `width`,過渡由 Dialog 內建。' },
+    },
+  },
+  render: () => (
+    <>
+      <Toaster />
+      <NewEventOrTaskDialog />
+    </>
+  ),
 }
 
 // 標頭內含分頁(2026-05-18 從 patterns/header-canonical/header-canonical.stories.tsx 整合過來;user 當時要求整合進 Dialog、不另開 header canonical 資料夾)

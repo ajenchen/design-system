@@ -7,12 +7,20 @@
  *         (R) 使用者要求減少動態時,上述每一個都不播任何開合動畫,開與關都照常完成;箭頭換角度時也不轉;
  *         (E0)關閉時收起動畫真的有播(播完才卸載),不是關閉當下整個消失(待辦總帳 T11:Popover 修前收起從沒播過);
  *         (N)每一種打開方式都播進場動畫,而且第一格與停下來的樣子不同 —— Tooltip 的兩種打開狀態(delayed-open / instant-open)
- *            各量一次(待辦總帳 T10:修前兩種都沒播);
+ *            各量一次(待辦總帳 T10:修前兩種都沒播);打開之後沒人操作就留著(N0;BL-076:沒截斷的 Tag 自己那顆被壓住的提示
+ *            派送 tooltip.open 把包著它的提示關掉),Tooltip delayed-open 另以「同一次派送的第二個計時器晚到」固定慢機器的順序再量一次;
  *         (C)跟著開合旋轉的箭頭,旋轉過渡的時長與曲線 = 它打開的那個東西這一次開 / 關動畫的時長與曲線(motion.spec.md
  *            「展開箭頭跟它打開的東西同步」,AI 建議「乙」、user 2026-10-07 採納,原話見 motion.spec.md)—— 直接量兩個元素的計算樣式,不看 class 名
+ *         (W)開著的對話框換寬(motion.spec.md「在畫面上變化」,0.1.0-beta.155 BL-071 user 選甲,原話見該段)—— Dialog 展示「開著換寬度」切事件 / 任務
+ *            (md ↔ lg)兩個方向各量一次:W1 對話框上真的開始一個寬度過渡,計算後的時長 = 250ms、曲線 = cubic-bezier(0.2, 0, 0, 1);
+ *            W1b 過渡途中至少一格的寬在新舊之間(真的在內插),而且每一格的水平中心與換檔前相差 ≤ 1px(中心不動、左右同時長 / 收);
+ *            W2 減少動態下換檔沒有任何寬度過渡、每一格不是舊寬就是新寬;W3 打開那一下沒有寬度過渡,進場動畫第一格的寬 = 停下來的寬
+ *            (不會「從 0 寬長出來」)
  *   紅: --selftest 對每個成員注入舊形狀 —— 把關閉狀態的填充模式強制改回 none(= 終態只靠 JS 補丁,待辦總帳 T6 修前)、
  *       在減少動態底下用更高權重重新宣告動畫(= T7 修前「守衛輸給 data-[state=…] 權重」)、把進場 keyframe 換成空的(= 進場有跑但看不出來,
  *       T10 修前幾何判準對不上的樣子)、箭頭過渡改成 0.5s、減少動態下讓箭頭轉 —— E1 / E2 / R1 / N1 / C1 / C2 / R2 各自必須紅,少一條沒紅 → exit 1;
+ *       換寬那一則另注入(只在那一則的頁面):曲線改 linear(W1)、置中改成只往右長(translate 0 -50%,W1b)、減少動態下宣告寬度過渡(W2)、
+ *       `@starting-style` 把寬設 0(打開那一下從 0 寬長出來,W3)—— W1 / W1b / W2 / W3 各自必須紅;
  *       修前的建置(68d7860d)直接跑本閘:E1 / E2 / R1 全紅(證據見待辦總帳 T6 / T7 列);1ef86547 的建置:E0[Popover]、N1[Tooltip ×2]、
  *       C1 / C2(箭頭時長或曲線與內容不同)紅
  *   綠: 沒弄壞時必須綠;每個成員都要先證明「量到了」—— 一般模式下真的有收起動畫開始、結束,而且之後元素真的被卸載或隱藏
@@ -39,7 +47,8 @@
  *   R1 整個開 → 關的過程,目標元素上沒有任何開合動畫(enter / exit / collapsible-* / accordion-*)開始
  *   R2 (有箭頭的成員)開與關之間箭頭的角度確實換了(前提),而且箭頭上沒有任何旋轉過渡開始(transitionrun)
  *   E0 關閉後目標被卸載 / 隱藏之前,每個目標都播了收起動畫(收起動畫數 ≥ 成員宣告的 exits);沒播就卸載 = 紅(產品裁決)
- *   N0 前提:目標打開了,而且(有指定時)打開狀態就是要量的那一種(例 Tooltip `delayed-open`)
+ *   N0 前提:目標打開了,而且(有指定時)打開狀態就是要量的那一種(例 Tooltip `delayed-open`);一次都沒開過 = 儀器失效。
+ *      產品裁決:打開之後(動畫停下時)目標仍開著 —— 開過又被關掉(含在輪詢看到之前就關掉,由 MutationObserver 的帳認)= 紅,不是儀器失效
  *   N1 打開時目標上播了進場動畫(enter / collapsible-down / accordion-down),每一個的第一格(把動畫撥到 0)與停下來之後的樣子
  *      (不透明度 / transform / 高度)不同 —— 只看「有沒有跑」會被「跑了但起點變數沒設」騙過
  *   C1 / C2 (有箭頭的成員)收起 / 打開動畫開始的那一刻,箭頭旋轉過渡的時長與曲線 = 目標動畫的時長與曲線
@@ -62,13 +71,17 @@ const SELFTEST = process.argv.includes('--selftest')
 const ONLY = arg('only', '')
 // 收尾晚到多久:200ms ≈ 12 格(rAF 16.7ms)。research 的對照組用 50ms 已重現 4 格整段長回來;這裡取寬,讓「至少取到一格」在慢機器上也成立。
 const HANDOFF_DELAY_MS = 200
+// 「計時器晚到」那幾格(enter case 的 lateTimers):同一次事件派送裡排下的第 n 個同長(≥ 100ms)計時器晚 (n − 1) × 這麼多毫秒才跑。
+// 40ms ≈ 2.4 格:夠外層提示繪製並掛上監聽(實驗 tmp/bl076:120ms 時 4/4 次外層開了又被關),又短到「開著」可能一格都沒被輪詢看到 ——
+// 兩種都必須判成產品紅,不是儀器失效(下方 N0)。
+const LATE_TIMER_MS = 40
 const DS = 'packages/design-system/src'
 
 // stale-build 守衛(lib/launch-browser.mjs 唯一實作):被驗的是共用 SSOT + 每個成員的元件檔
 requireFreshStorybookBuild(BUILD, [
   `${DS}/tokens/motion`, `${DS}/styles/base.css`, `${DS}/styles/tokens.css`, `${DS}/lib/utils.ts`,
   `${DS}/components/TreeView/tree-view.tsx`, `${DS}/components/Accordion/accordion.tsx`, `${DS}/components/AgentPanel/agent-panel.tsx`,
-  `${DS}/components/Dialog/dialog.tsx`, `${DS}/components/Sheet/sheet.tsx`, `${DS}/components/FileViewer/file-viewer.tsx`,
+  `${DS}/components/Dialog/dialog.tsx`, `${DS}/components/Dialog/dialog.stories.tsx`, `${DS}/components/Sheet/sheet.tsx`, `${DS}/components/FileViewer/file-viewer.tsx`,
   `${DS}/components/Popover/popover.tsx`, `${DS}/components/Tooltip/tooltip.tsx`, `${DS}/components/HoverCard/hover-card.tsx`,
   `${DS}/components/DropdownMenu/dropdown-menu.tsx`, `${DS}/components/Select/select.tsx`,
 ])
@@ -142,6 +155,12 @@ const MEMBERS = [
       // 觸發點 = 停權狀態的 Tag(Tag 根節點同時是 Tooltip 觸發點 → 帶 Radix 的 data-state);2026-10-28 前是手刻紅字底線 span
       // (稽核 M029 / M088 / M089 改成 Tag,overlay 4a69b0ab)—— 選擇器認「Tag 根 + 觸發點」這個身分,不認底線樣式
       { label: 'delayed-open', state: 'delayed-open', story: 'design-system-components-tooltip-展示--non-button-trigger',
+        open: (p) => p.locator('#storybook-root [data-tag-root][data-state]').first().hover() },
+      // 同一格、但「同一次派送裡排下的第二個同長計時器晚 LATE_TIMER_MS 才跑」(2026-11-29,BL-076):慢的 CI runner 上兩個同時到期的計時器
+      // 之間會插進一次 React 繪製 —— 外層 Tooltip 先開、內容掛上,沒截斷的 Tag 自己那顆(open={false})的計時器才到期,它派送的 tooltip.open
+      // 把外層關掉(db85ff22 / 768b77b5 的「8 秒內找不到開著的目標」)。本機快的時候兩個計時器連著跑、碰不到,這一格把那個順序固定下來,
+      // 與機器快慢無關(M32 第四問)。修前(tooltip.tsx 沒有 TooltipSuppressedContext):打開後被關掉 → N0 紅(產品裁決);修後只剩外層一個計時器 → 綠。
+      { label: 'delayed-open・計時器晚到', state: 'delayed-open', story: 'design-system-components-tooltip-展示--non-button-trigger', lateTimers: true,
         open: (p) => p.locator('#storybook-root [data-tag-root][data-state]').first().hover() },
       // 焦點打開 → instant-open(先 Esc 收掉預設開著的那一個,再把焦點放到觸發點上)
       { label: 'instant-open', state: 'instant-open',
@@ -235,9 +254,44 @@ const INSTRUMENT = () => {
     const area = +(w * h).toFixed(1)
     return { gone: false, area, opacity: +opacity.toFixed(3), height: +r.height.toFixed(2), visible: area > 1 && opacity > 0.01 }
   }
-  const state = { armed: false, target: '', starts: [], ends: [], tracked: [], enters: [], chevronRuns: [] }
+  const state = { armed: false, target: '', starts: [], ends: [], tracked: [], enters: [], chevronRuns: [], opened: [], lateTimers: [] }
   window.__motionProbe = state
   const matches = (el) => !!state.target && el instanceof Element && el.matches(state.target)
+  // 目標「曾經開過」的帳(2026-11-29,BL-076):開了又在下一次輪詢前被關掉 / 卸載,輪詢看不到 —— 那不是「沒打開」(儀器失效),
+  // 是「打開後沒留住」(產品裁決)。MutationObserver 的回呼在每次 DOM 變動之後、下一個任務之前跑,同一格裡開了又關也記得到。
+  const openedSeen = new WeakMap()
+  new MutationObserver(() => {
+    if (!state.armed || !state.target) return
+    for (const el of document.querySelectorAll(state.target)) {
+      const ds = el.getAttribute('data-state')
+      const rec = openedSeen.get(el)
+      if (!rec && ds && ds !== 'closed') {
+        const r = { state: ds, t: +performance.now().toFixed(1), closedAt: null }
+        openedSeen.set(el, r)
+        state.opened.push(r)
+      } else if (rec && rec.closedAt == null && ds === 'closed') rec.closedAt = +performance.now().toFixed(1)
+    }
+  }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] })
+  // 計時器晚到(URL 帶 motionProbeLateTimers=<ms>):同一次事件派送裡排下的第 n 個同長(≥ 100ms)計時器晚 (n − 1) × ms 才跑,
+  // 把慢機器上「兩個同時到期的計時器之間插進一次繪製」的順序固定下來。派送結束(下一個 microtask)就重算。
+  const lateMs = Number(new URLSearchParams(location.search).get('motionProbeLateTimers')) || 0
+  if (lateMs > 0) {
+    const origSetTimeout = window.setTimeout
+    let batch = null
+    window.setTimeout = function (fn, ms, ...rest) {
+      const d = Number(ms) || 0
+      if (d >= 100) {
+        if (!batch) { batch = new Map(); queueMicrotask(() => { batch = null }) }
+        const n = (batch.get(d) || 0) + 1
+        batch.set(d, n)
+        if (n >= 2) {
+          state.lateTimers.push({ delay: d, by: lateMs * (n - 1) })
+          return origSetTimeout.call(this, fn, d + lateMs * (n - 1), ...rest)
+        }
+      }
+      return origSetTimeout.call(this, fn, ms, ...rest)
+    }
+  }
   orig.call(window, 'animationstart', (e) => {
     if (!state.armed || !FAMILY.test(e.animationName) || !matches(e.target)) return
     const rec = { name: e.animationName, tag: e.target.tagName, state: e.target.getAttribute('data-state'), t: +performance.now().toFixed(1),
@@ -274,7 +328,36 @@ const INSTRUMENT = () => {
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
-  window.__motionProbeArm = (target) => { state.armed = true; state.target = target; state.starts = []; state.ends = []; state.tracked = []; state.enters = []; state.chevronRuns = [] }
+  // W:開著的對話框換寬 —— 對話框本體(Radix Portal 直接掛在 body 的 role=dialog)上的寬度過渡、進場第一格的寬、每一格的寬與水平中心
+  const RESIZE_TARGET = 'body > [role="dialog"]'
+  const resize = { armed: false, runs: [], enterWidths: [], samples: [] }
+  const resizeTarget = () => document.querySelector(RESIZE_TARGET)
+  orig.call(window, 'transitionrun', (e) => {
+    if (!resize.armed || !(e.target instanceof Element) || !e.target.matches(RESIZE_TARGET) || !/^(max-width|width)$/.test(e.propertyName)) return
+    const cs = getComputedStyle(e.target)
+    const props = String(cs.transitionProperty).split(',').map((x) => x.trim())
+    let i = props.indexOf(e.propertyName)
+    if (i < 0) i = props.indexOf('all')
+    resize.runs.push({ property: e.propertyName, t: +performance.now().toFixed(1), duration: pick(cs.transitionDuration, Math.max(0, i)), easing: pick(cs.transitionTimingFunction, Math.max(0, i)) })
+  }, true)
+  orig.call(window, 'animationstart', (e) => {
+    if (!resize.armed || e.animationName !== 'enter' || !(e.target instanceof Element) || !e.target.matches(RESIZE_TARGET)) return
+    resize.enterWidths.push(e.target.offsetWidth) // 版面寬(不含進場的 scale),第一格
+  }, true)
+  const resizeTick = () => {
+    const el = resize.armed && resizeTarget()
+    if (el) { const r = el.getBoundingClientRect(); resize.samples.push({ w: el.offsetWidth, cx: +((r.left + r.right) / 2).toFixed(2) }) }
+    requestAnimationFrame(resizeTick)
+  }
+  requestAnimationFrame(resizeTick)
+  window.__resizeArm = () => { resize.armed = true; resize.runs = []; resize.enterWidths = []; resize.samples = [] }
+  window.__resizeReport = () => {
+    const el = resizeTarget()
+    const r = el?.getBoundingClientRect()
+    return { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, runs: resize.runs, enterWidths: resize.enterWidths, samples: resize.samples,
+      now: el ? { w: el.offsetWidth, cx: +((r.left + r.right) / 2).toFixed(2) } : null }
+  }
+  window.__motionProbeArm = (target) => { state.armed = true; state.target = target; state.starts = []; state.ends = []; state.tracked = []; state.enters = []; state.chevronRuns = []; state.opened = []; state.lateTimers = [] }
   // R 模式從載入那一刻就開始記(「開啟狀態」類 story 的打開動畫發生在載入時,事後才掛就漏掉)
   const armAtLoad = new URLSearchParams(location.search).get('motionProbeArm')
   if (armAtLoad) window.__motionProbeArm(armAtLoad)
@@ -286,6 +369,8 @@ const INSTRUMENT = () => {
     enters: state.enters.map(({ el, ...rest }) => ({ ...rest, rest: el.isConnected ? look(el) : null })),
     chevronRuns: state.chevronRuns,
     chevronNow: chevronTiming(),
+    opened: state.opened,
+    lateTimers: state.lateTimers,
     // 開著的目標:在文件裡、沒被隱藏、data-state 不是 closed
     targetsPresent: [...document.querySelectorAll(state.target)].filter((el) => {
       if (el.closest('[hidden]')) return false
@@ -322,6 +407,28 @@ const BREAK = ({ target }) => {
   :is(${target}):not([data-state="closed"]){animation-name:enter !important;animation-duration:.2s !important}
   [data-motion-probe-chevron]{transition:rotate .2s linear !important}
 }`
+    host.appendChild(style)
+  }
+  new MutationObserver(install).observe(document, { childList: true, subtree: true })
+  install()
+}
+
+// 換寬的對照組(--selftest,只在換寬那一則的頁面注入,不碰其他成員):W1 曲線改 linear;W1b 置中改成只往右長(左緣釘在中線,
+// 中心跟著寬度移);W2 減少動態下宣告寬度過渡;W3 `@starting-style` 把寬設 0(打開那一下從 0 寬長出來)。
+const BREAK_RESIZE = ({ story }) => {
+  if (!new URLSearchParams(location.search).get('id')?.includes(story)) return
+  const install = () => {
+    const host = document.head || document.documentElement
+    if (document.getElementById('__selftest_resize') || !host) return
+    const style = document.createElement('style')
+    style.id = '__selftest_resize'
+    style.textContent = `@media (prefers-reduced-motion: no-preference){
+  body > [role="dialog"]{transition-timing-function:linear !important;translate:0 -50% !important}
+}
+@media (prefers-reduced-motion: reduce){
+  body > [role="dialog"]{transition:max-width .25s linear !important}
+}
+@starting-style{ body > [role="dialog"]{max-width:0 !important} }`
     host.appendChild(style)
   }
   new MutationObserver(install).observe(document, { childList: true, subtree: true })
@@ -451,7 +558,8 @@ async function runEnter(m, e) {
   const tag = `[${m.key}${e.label === '打開' || e.label === '重新展開' ? '' : `・${e.label}`}]`
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(e.story ?? m.story)}&viewMode=story`
+    const late = e.lateTimers ? `&motionProbeLateTimers=${LATE_TIMER_MS}` : ''
+    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(e.story ?? m.story)}&viewMode=story${late}`
     await openStory(page, url, { settleFrames: 5, notFound: server.notFound, label: `${m.key}(${e.story ?? m.story})` })
     await page.mouse.move(0, 0)
     await page.evaluate(() => { window.__handoffDelay = 0 })
@@ -467,9 +575,20 @@ async function runEnter(m, e) {
     await page.evaluate((t) => window.__motionProbeArm(t), m.target)
     await e.open(page)
     const present = await page.waitForFunction((t) => [...document.querySelectorAll(t)].some((el) => el.getAttribute('data-state') !== 'closed' && !el.closest('[hidden]')), m.target, { timeout: 8_000, polling: 'raf' }).then(() => true, () => false)
-    if (!present) return instrument.push(`${tag} N0 打開之後 8 秒內找不到開著的目標元素 ${m.target}`)
+    // N0「打開之後留著」(2026-11-29,BL-076):輪詢沒看到開著 ≠ 沒打開 —— 量具的帳(MutationObserver)記得到「開了又在下一格之前被關掉」。
+    // 開過 → 產品裁決(打開後沒留住);一次都沒開過 → 才是儀器失效(M37:沒觀察到 ≠ 沒發生,反過來也不准把「開了又關」讀成「沒量到」)。
+    const openedLog = (r) => r.opened.map((o) => `${o.state}@${o.t}${o.closedAt != null ? ` → closed@${o.closedAt}` : ''}`).join(', ')
+      + (r.lateTimers.length ? `;晚到的計時器 ${r.lateTimers.map((x) => `${x.delay}ms +${x.by}`).join(', ')}` : '')
+    if (!present) {
+      const rep0 = await page.evaluate(() => window.__motionProbeReport())
+      if (rep0.opened.length) return ck(`N0${tag} 打開之後留著(沒有一開就被關掉)`, false, `開過又在輪詢看到之前被關掉:${openedLog(rep0)}`)
+      return instrument.push(`${tag} N0 打開之後 8 秒內找不到開著的目標元素 ${m.target}`)
+    }
     if (!(await waitQuiet(page))) return instrument.push(`${tag} N0 打開之後 8 秒內動畫沒停`)
     const rep = await page.evaluate(() => window.__motionProbeReport())
+    const stillOpen = await page.evaluate((t) => [...document.querySelectorAll(t)].some((el) => el.getAttribute('data-state') !== 'closed' && !el.closest('[hidden]') && getComputedStyle(el).display !== 'none'), m.target)
+    ck(`N0${tag} 打開之後留著(沒有一開就被關掉)`, stillOpen, stillOpen ? openedLog(rep) : `打開後沒人操作就關了:${openedLog(rep)}`)
+    if (!stillOpen) return
     if (e.state) {
       const states = await page.evaluate((t) => [...document.querySelectorAll(t)].map((el) => el.getAttribute('data-state')).filter((x) => x !== 'closed'), m.target)
       if (!states.includes(e.state)) return instrument.push(`${tag} N0 要量的打開狀態是 ${e.state},實際 ${states.join(', ') || '無'} —— 量錯對象`)
@@ -492,15 +611,83 @@ async function runEnter(m, e) {
   }
 }
 
+// ── W:開著的對話框換寬(motion.spec.md「在畫面上變化」)──────────────────────────────────────────
+// 規格值(motion.spec.md 表 `--motion-duration-surface` / `--motion-easing-standard`):量計算後的樣式,不看 class 名、也不讀 token 名
+const RESIZE_SPEC = { duration: '250ms', easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+const RESIZE = {
+  key: 'Dialog 開著換寬', story: 'design-system-components-dialog-展示--resize-while-open',
+  open: (p) => p.locator('#storybook-root button[aria-haspopup="dialog"]').first().click(),
+  // 類型的分段控制(SegmentedControl = Radix ToggleGroup 單選,每一顆 role=radio)—— 認「對話框裡、文字是任務 / 事件的那一顆」
+  to: (label) => (p) => p.locator('body > [role="dialog"] [role="radio"]').filter({ hasText: new RegExp(`^${label}$`) }).first().click(),
+}
+async function runResize(mode) {
+  const tag = `[${RESIZE.key}]`
+  try {
+    await page.emulateMedia({ reducedMotion: mode === 'R' ? 'reduce' : 'no-preference' })
+    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(RESIZE.story)}&viewMode=story`
+    await openStory(page, url, { settleFrames: 5, notFound: server.notFound, label: `${RESIZE.key}(${RESIZE.story})` })
+    await page.mouse.move(0, 0)
+    await page.evaluate(() => { window.__handoffDelay = 0; window.__resizeArm() })
+    await RESIZE.open(page)
+    const present = await page.waitForFunction(() => !!window.__resizeReport().now, null, { timeout: 8_000, polling: 'raf' }).then(() => true, () => false)
+    if (!present) return instrument.push(`${tag} W0 打開之後 8 秒內找不到對話框本體(body > [role=dialog])`)
+    if (!(await waitQuiet(page))) return instrument.push(`${tag} W0 打開之後 8 秒內動畫沒停`)
+    const opened = await page.evaluate(() => window.__resizeReport())
+    if (mode === 'R' && !opened.reduce) return instrument.push(`${tag} W0 matchMedia(prefers-reduced-motion: reduce) 不成立 —— 模擬沒生效`)
+    if (mode === 'N') {
+      // W3:打開那一下 —— 第一格的寬要靠進場動畫的 animationstart 量到,沒播進場就量不到(儀器失效,不是通過)
+      if (opened.enterWidths.length === 0) return instrument.push(`${tag} W3 打開時對話框本體沒有播進場動畫,量不到第一格的寬`)
+      const first = opened.enterWidths[0]
+      ck(`W3${tag} 打開那一下沒有寬度過渡,進場第一格的寬 = 停下來的寬(不從 0 寬長出來)`, opened.runs.length === 0 && Math.abs(first - opened.now.w) <= 1,
+        `寬度過渡 ${opened.runs.length} 個${opened.runs.length ? `(${opened.runs.map((r) => `${r.property} ${r.duration} ${r.easing}`).join(', ')})` : ''};第一格 ${first}px、停下 ${opened.now.w}px`)
+    }
+    for (const [label, act] of [['md → lg', RESIZE.to('任務')], ['lg → md', RESIZE.to('事件')]]) {
+      await page.evaluate(() => window.__resizeArm())
+      const before = (await page.evaluate(() => window.__resizeReport())).now
+      await act(page)
+      // 等寬度真的換了,再等過渡跑完(document.getAnimations 含 CSS 過渡)
+      const changed = await page.waitForFunction((w0) => Math.abs((window.__resizeReport().now?.w ?? w0) - w0) > 8, before.w, { timeout: 8_000, polling: 'raf' }).then(() => true, () => false)
+      if (!changed) return instrument.push(`${tag} W0 ${label}:點了類型之後 8 秒內對話框寬度沒有變(${before.w}px)—— 量不到換寬`)
+      if (!(await waitQuiet(page))) return instrument.push(`${tag} W0 ${label}:換寬之後 8 秒內動畫沒停`)
+      const rep = await page.evaluate(() => window.__resizeReport())
+      const after = rep.now
+      const lo = Math.min(before.w, after.w) + 2
+      const hi = Math.max(before.w, after.w) - 2
+      const between = rep.samples.filter((s) => s.w > lo && s.w < hi)
+      if (mode === 'N') {
+        const run = rep.runs.find((r) => r.property === 'max-width' || r.property === 'width')
+        ck(`W1${tag} ${label}:對話框上開始寬度過渡,時長 ${RESIZE_SPEC.duration}、曲線 ${RESIZE_SPEC.easing}`,
+          !!run && sameTiming(run, RESIZE_SPEC),
+          run ? `${run.property} ${run.duration} ${run.easing}(${before.w} → ${after.w}px)` : `0 個寬度過渡(${before.w} → ${after.w}px 瞬間換)`)
+        const drift = Math.max(0, ...rep.samples.map((s) => Math.abs(s.cx - before.cx)))
+        ck(`W1b${tag} ${label}:過渡途中寬在新舊之間(真的在內插),每一格中心不動(≤ 1px,左右同時長 / 收)`,
+          between.length > 0 && drift <= 1,
+          `${rep.samples.length} 格裡 ${between.length} 格在 ${before.w}–${after.w}px 之間;中心最多偏 ${drift.toFixed(2)}px(換檔前 ${before.cx})`)
+      } else {
+        ck(`W2${tag} ${label}:減少動態下沒有寬度過渡,每一格不是舊寬就是新寬`, rep.runs.length === 0 && between.length === 0,
+          `寬度過渡 ${rep.runs.length} 個;${rep.samples.length} 格裡 ${between.length} 格在新舊之間(${before.w} → ${after.w}px)`)
+      }
+    }
+  } catch (error) {
+    if (error instanceof StoryRenderInstrumentError) instrument.push(`${tag} ${error.message}`)
+    else instrument.push(`${tag} ${mode} 操作失敗:${String(error?.message || error).split('\n')[0]}`)
+  }
+}
+
 try {
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   await page.addInitScript(INSTRUMENT)
   if (SELFTEST) await page.addInitScript(BREAK, { target: [...new Set(MEMBERS.map((m) => m.target))].join(', ') })
+  if (SELFTEST) await page.addInitScript(BREAK_RESIZE, { story: RESIZE.story })
   for (const m of MEMBERS) {
     if (ONLY && !m.key.includes(ONLY)) continue
     await runMember(m, 'E')
     await runMember(m, 'R')
     for (const e of enterCases(m)) await runEnter(m, e)
+  }
+  if (!ONLY || RESIZE.key.includes(ONLY)) {
+    await runResize('N')
+    await runResize('R')
   }
 } finally {
   await page?.close().catch(() => null)
@@ -530,11 +717,18 @@ if (SELFTEST) {
       if (red < want) missed.push(`${id}[${m.key}](${red}/${want} 紅)`)
     }
   }
-  if (missed.length === 0) { console.log(`\n✓ selftest:舊形狀讓 ${members.length} 個成員的 E1 / E2 / R1 / N1(每種打開方式)全紅,有箭頭的成員 C1 / C2 / R2 也紅,量具會紅`); process.exit(0) }
+  // 換寬:W1 / W1b / W2 兩個方向都要紅,W3 一筆要紅
+  if (!ONLY || RESIZE.key.includes(ONLY)) {
+    for (const [id, want] of [['W1', 2], ['W1b', 2], ['W2', 2], ['W3', 1]]) {
+      const red = results.filter((x) => x.名.startsWith(`${id}[${RESIZE.key}]`) && !x.通過).length
+      if (red < want) missed.push(`${id}[${RESIZE.key}](${red}/${want} 紅)`)
+    }
+  }
+  if (missed.length === 0) { console.log(`\n✓ selftest:舊形狀讓 ${members.length} 個成員的 E1 / E2 / R1 / N1(每種打開方式)全紅,有箭頭的成員 C1 / C2 / R2 也紅,換寬的 W1 / W1b / W2 / W3 也紅,量具會紅`); process.exit(0) }
   console.log(`\n✗ selftest:${missed.join(', ')} 沒有紅 —— 那幾條量具沒在量它宣稱的東西,綠燈不能當證據`)
   process.exit(1)
 }
 const 失敗 = results.filter((r) => !r.通過)
 if (失敗.length > 0) { console.log(`\n✗ ${失敗.length} 條不符`); process.exit(1) }
-console.log(`\n✓ 開合動畫:${members.length} 個成員打開都播看得見的進場、關閉都播收起動畫,收起後的樣子由 CSS 撐住(收尾晚到 ${HANDOFF_DELAY_MS}ms 也 0 格長回來),減少動態下不播任何開合動畫、箭頭不轉,箭頭與它打開的東西同一個時長與曲線`)
+console.log(`\n✓ 開合動畫:${members.length} 個成員打開都播看得見的進場、關閉都播收起動畫,收起後的樣子由 CSS 撐住(收尾晚到 ${HANDOFF_DELAY_MS}ms 也 0 格長回來),減少動態下不播任何開合動畫、箭頭不轉,箭頭與它打開的東西同一個時長與曲線;開著的對話框換寬 ${RESIZE_SPEC.duration} ${RESIZE_SPEC.easing}、中心不動,打開那一下與減少動態下不過渡`)
 process.exit(0)

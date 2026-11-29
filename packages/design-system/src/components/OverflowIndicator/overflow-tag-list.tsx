@@ -11,6 +11,7 @@ import { flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { decideCollapsedCount, FIT_EPSILON_PX } from '@/design-system/hooks/use-overflow-items'
+import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 import { OverflowIndicator, OverflowIndicatorMeasure } from './overflow-indicator'
 
 /** Tag 列的預設間距(px;Combobox 的 Tag 區、唯讀欄位外框與 AgentPanel 附件列都是 4) */
@@ -47,7 +48,9 @@ const OVERFLOW_MEASURE_ATTR = 'data-overflow-measure'
  * - **每個候選數量用它自己會顯示的那個「+N」的寬**:放 c 顆時顯示的是「+(總數 − c)」,就量那個字串(把「+N」那個文字節點改成該數字、量、改回來)。
  *   數字的字寬不一樣(+1 33.02 / +2 34.97 / +10 41.69px),拿「全部收起時的 +N」或「看過最寬的 +N」代表每一個候選,
  *   會在邊界附近留下一段「明明放得下,卻顯示 +N」的寬度(2026-10-13 獨立驗證:2px;收起數有兩位數時 6–8px)。只在邊界附近多量一兩次。
- * - 可用寬與 Tag 寬同一種單位(小數 px,`getBoundingClientRect`)。修前可用寬用整數 `clientWidth`,272.36 讀成 272、三顆 Tag 272.35 就放不下(K6)。
+ * - 可用寬與 Tag 寬同一種單位(小數 px)。修前可用寬用整數 `clientWidth`,272.36 讀成 272、三顆 Tag 272.35 就放不下(K6)。
+ *   一律量**版面盒**(`../../lib/layout-box.ts`,2026-11-29 BL-040):Dialog / Popover 開場 `zoom-in-95` 時祖先正在縮放,
+ *   量畫面上的大小(`getBoundingClientRect`)會量到縮小後的寬,門檻附近多收一顆、縮放結束不重算。
  * - 量的是「全部攤開」那一刻的版面:先把 Tag 全部顯示、「+N」轉成量尺、Tag 寬上限變數拿掉,再量。所以量到的寬不受上一次決定影響 ——
  *   依內容寬(`width="hug"`)的欄位攤開時被父層(`max-w-full`)擋住的地方,就是它真的能用的寬(與 PeoplePicker 頭像堆疊 2026-09-07 拆的棘輪同一類:
  *   量一個不隨這次決定改變的寬)。填滿寬的欄位攤開與否寬度都一樣,結果與只量一次相同。
@@ -142,25 +145,17 @@ function useOverflowCount({
       if (countNode) countNode.data = `+${totalCount}`
       // ② 可用寬(小數 px):容器內容寬,扣掉同一列裡不是 Tag 的東西(唯讀欄位的箭頭;欄位內搜尋框另外以量尺計)。這一次讀版面就把下面要量的全部排好
       //(Tag、「+N」、量尺都在同一份乾淨的版面上讀,不再觸發第二次)
-      const cs = getComputedStyle(container)
-      const padBorder = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
-        + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0)
-      const contentW = container.getBoundingClientRect().width - padBorder
+      const contentW = layoutContentInlineSize(container)
       let available = contentW
       for (const child of Array.from(container.children)) {
         if (child === list || (mirror && child.contains(mirror)) || child.getClientRects().length === 0) continue
         const pos = getComputedStyle(child).position
         if (pos === 'absolute' || pos === 'fixed') continue
-        available -= child.getBoundingClientRect().width + gap
+        available -= layoutBorderBox(child).width + gap
       }
-      const reserveW = mirror?.getBoundingClientRect().width ?? 0
+      const reserveW = mirror ? layoutBorderBox(mirror).width : 0
       const reserve = reserveW > 0 ? gap + reserveW : 0
-      let frameParentW = -1
-      if (frameParent) {
-        const ps = getComputedStyle(frameParent)
-        frameParentW = frameParent.getBoundingClientRect().width - (parseFloat(ps.paddingLeft) || 0) - (parseFloat(ps.paddingRight) || 0)
-          - (parseFloat(ps.borderLeftWidth) || 0) - (parseFloat(ps.borderRightWidth) || 0)
-      }
+      const frameParentW = frameParent ? layoutContentInlineSize(frameParent) : -1
       // ③ Tag 寬:量 paint target `[data-tag-root]`(2026-05-18 Round 5:wrapper 可能被 consumer 的 class 撐寬)。
       // 量的是沒有寬上限變數時的寬(Tag 自己的 160px 上限照舊):比可用寬還寬的那顆本來就放不進(放得進的每一顆都 ≤ 可用寬,
       // 上限變數對它們不起作用),所以決定與「先設上限再量」相同 —— 少一次強制版面(這一段只在 ② 那一次)。
@@ -170,19 +165,19 @@ function useOverflowCount({
         const el = tagEls.current[i]
         if (!el) { widths.push(0); continue }
         const tagRoot = el.querySelector<HTMLElement>('[data-tag-root]') ?? el
-        const w = tagRoot.getBoundingClientRect().width
+        const w = layoutBorderBox(tagRoot).width
         widths.push(w)
         tagW.set(el, w)
       }
       // ④「+N」的寬,一個數字一個寬:「+總數」在 ② 那一次就量好了;其他數字要用到才量(改字 → 量 → 下一個),全部量完把字改回去
-      const allCollapsedW = ofEl?.getBoundingClientRect().width ?? 0
+      const allCollapsedW = ofEl ? layoutBorderBox(ofEl).width : 0
       const plusW = new Map<number, number>([[totalCount, allCollapsedW]])
       const plusWidth = (n: number): number => {
         const hit = plusW.get(n)
         if (hit !== undefined) return hit
         if (!countNode || !ofEl) return allCollapsedW
         countNode.data = `+${n}`
-        const w = ofEl.getBoundingClientRect().width
+        const w = layoutBorderBox(ofEl).width
         plusW.set(n, w)
         return w
       }

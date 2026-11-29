@@ -37,6 +37,7 @@ import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { rowSelectOptions } from './lib/row-select-options'
+import { cellHasOpenTarget, titleCellText, titleRowHref } from './lib/navigate-valued'
 
 // ── @internal naked variant 通道(2026-07-14 API 策展 E,user 拍板:全部收窄(轉述))──────────────
 // `naked` 已從公開 FieldVariant 拆出(field-types.ts `FieldVariantInternal`);本檔是唯一合法
@@ -72,7 +73,7 @@ export interface CellComponentProps {
   meta: Record<string, any>
   mode: CellMode
   size: CellSize
-  /** 該 cell 的 accessible name(= 欄標題)。naked Field 控件在 cell 內無 FieldLabel,
+  /** 該 cell 的 accessible name(`meta.ariaLabel` 字串 / 依列函式 > 欄標題;2026-11-29 H9 起依列,data-table.tsx `cellAccessibleName`)。naked Field 控件在 cell 內無 FieldLabel,
    *  漏此名 → editor 成無名控件(axe aria-input-field-name / select-name)。由 data-table.tsx 的
    *  `columnAccessibleName`(欄標題字串,不是字串時用欄 id)解析後注入 —— 兩條畫格子的路(MemoCellSlot 與
    *  試算表浮層編輯器 activeEditorRender)都傳;**全部 10 個 cell 元件的編輯器都接上**(2026-10-13 待辦總帳 Q3d J:
@@ -479,13 +480,13 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
   if (meta?.control === 'switch') {
     // 開關欄(meta.control 'switch',2026-11-27 決策頁第 9 題乙;判準 checkbox.spec.md「表格格子裡」):
     // 跟勾選格同一套 —— 整格都切換並送出(試算表模式點空白處第一下選格,見 BOOLEAN_CELL_STRETCH)、Enter / F2 把焦點放進控件(CELL_WIDGET_SELECTOR 認 button)、
-    // 讀屏名字同勾選格(meta.ariaLabel > 欄標題 > 預設)。尺寸對齊勾選框:sm / md 用 Switch md(20×40)、lg 用 Switch lg(24×48)。
+    // 讀屏名字同勾選格(meta.ariaLabel(字串或依列函式)> 欄標題 > 預設)。尺寸對齊勾選框:sm / md 用 Switch md(20×40)、lg 用 Switch lg(24×48)。
     return (
       <SwitchPublic
         size={size === 'lg' ? 'lg' : 'md'}
         checked={value === true}
         onCheckedChange={(checked) => onCommit?.(checked === true)}
-        aria-label={meta?.ariaLabel ?? ariaLabel ?? '切換'} // i18n-allow: DS default switch label(最後一層 fallback,同下方勾選格)
+        aria-label={ariaLabel ?? '切換'} // i18n-allow: DS default switch label(最後一層 fallback,同下方勾選格)
         data-bool-stretch=""
         className={BOOLEAN_CELL_STRETCH}
       />
@@ -498,8 +499,8 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
       data-bool-stretch=""
       className={BOOLEAN_CELL_STRETCH}
       onCheckedChange={(checked) => onCommit?.(checked === true)}
-      // 名字:consumer 明給的 meta.ariaLabel > 欄標題(ariaLabel)> DS 預設「切換」(此前欄標題沒接上,一律唸「切換」)
-      aria-label={meta?.ariaLabel ?? ariaLabel ?? '切換'} // i18n-allow: DS default checkbox label(最後一層 fallback)
+      // 名字:`ariaLabel` 已由 data-table.tsx `cellAccessibleName` 解析(meta.ariaLabel 字串 / 依列函式 > 欄標題;2026-11-29 H9)> DS 預設「切換」
+      aria-label={ariaLabel ?? '切換'} // i18n-allow: DS default checkbox label(最後一層 fallback)
     />
   )
 }
@@ -562,6 +563,34 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
   )
 }
 
+/**
+ * TitleCell — 可開啟的文字欄(`type: 'title'`;2026-11-29 實作,user 2026-11-27 H7 定案;data-table.spec.md「Navigate-valued cell 通用類別」):
+ *   與 UrlCell 同一套 —— 檢視態同一個 LinkInput 外殼(`showDisplayEndIcon` = 可編輯)、同一顆鉛筆(`viewEditAction`,出現時機 `revealGroup: 'cell'`)、
+ *   同一個延伸點擊範圍(`linkHitAreaFromHost`),只把值換成「開這一筆的詳情」(LinkInput `viewOpenAction`):這一列有網址(`meta.getRowHref`)= 真連結,
+ *   一般左鍵呼叫 `meta.onRowOpen(row)`(有傳時)、中鍵 / Cmd·Ctrl+點照瀏覽器開新分頁;只有 `onRowOpen` = 按鈕。
+ *   字靜止主文字色、滑過才換連結色。沒有可開的目標(兩個都沒傳、或這一格沒有字)= 跟一般文字格一模一樣(StringCell),
+ *   判斷與 data-table.tsx 分「點格即編輯」同一支(lib/navigate-valued.ts `cellHasOpenTarget`)。
+ *   編輯器 = 文字格的編輯器(StringCell edit:Input;自動行高時 Textarea)。
+ */
+function TitleCell(props: CellComponentProps) {
+  const { value, meta, mode, size, row, isEditable, onRequestEdit, ariaLabel } = props
+  if (mode !== 'view' || !cellHasOpenTarget('title', value, meta, row)) return <StringCell {...props} />
+  const onRowOpen = typeof meta.onRowOpen === 'function' ? meta.onRowOpen as (row: unknown) => void : undefined
+  const href = titleRowHref(meta, row) ?? undefined
+  return (
+    <LinkInput
+      variant="naked"
+      mode="view"
+      value={titleCellText(value)}
+      size={size}
+      showDisplayEndIcon={isEditable === true}
+      viewEditAction={isEditable ? { onClick: () => onRequestEdit?.(), revealGroup: 'cell', ariaLabel: `編輯${ariaLabel ?? ''}` } : undefined} // i18n-allow: DS 預設鉛筆名(「編輯」+ 這一格的名字,同網址格的「編輯連結」)
+      viewOpenAction={{ onClick: onRowOpen ? () => onRowOpen(row) : undefined, href }}
+      linkHitAreaFromHost
+    />
+  )
+}
+
 // ── Registry ────────────────────────────────────────────────────────────────
 //
 // type → cell component。新增 columnType 必同步註冊一條(否則 fallback 到 string)。
@@ -578,6 +607,7 @@ export const cellRegistry: Record<ColumnType, ComponentType<CellComponentProps>>
   multiPerson: MultiPersonCell,
   boolean:     BooleanCell,
   url:         UrlCell,
+  title:       TitleCell,
 }
 
 /** Resolve cell component by type;default = StringCell(consumer 沒設 type 的 fallback)。

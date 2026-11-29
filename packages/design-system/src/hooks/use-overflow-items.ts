@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * 水平溢出追蹤 hooks — 給 Tabs / ChipGroup 等「一排水平 items 塞不下父容器」的元件共用。
@@ -330,8 +331,22 @@ export interface OverflowCollapseItemOptions {
   /**
    * 收進哪一組的觸發鈕(群組溢出:各群組各自管理,action-bar.spec.md 第六節)。不給 = 預設群組(末端溢出:整排一個觸發鈕)。
    * 該組沒有用 `registerTrigger(group)` 註冊觸發鈕 = 收起時整個隱藏、不出觸發鈕(第七節「群組溢出的操作列」第 3 條:單一按鈕的群組)。
+   * 有註冊觸發鈕的具名群組,`priority` 最高的那一顆(同值取排在前面的)是**群組代表**,永遠不收(第七節第 2 條)。
    */
   group?: string
+}
+
+export interface OverflowCollapseTriggerOptions {
+  /**
+   * 常駐觸發鈕:一律顯示(全部放得下也在),它的寬一律算進工具列 —— 群組溢出「永久的」那一種(action-bar.spec.md 第六節
+   * 「群組溢出可以是永久的…或兩者疊加」:低頻項目本來就收在選單裡,放不下時同一組的項目再收進同一個選單)。
+   * 選單內容由呼叫端排:常駐項目在前,`overflowIndicesOf(group)` 收起的項目接在後面。預設 `false`(只在該組有收起時出現)。
+   * 命名:同 `AgentToolbar` 的 `pinned`(常駐顯示);Fluent UI `OverflowItem` 的 `pinned`「If true, the item will never overflow and will always be visible.」
+   *(https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-overflow/library/src/components/OverflowItem/OverflowItem.types.ts);
+   * MUI X「Pinned columns (also known as sticky, frozen, and locked) are visible at all times while scrolling」
+   *(https://github.com/mui/mui-x/blob/master/docs/data/data-grid/column-pinning/column-pinning.md)。
+   */
+  pinned?: boolean
 }
 
 // code-quality-allow: dead-export — hook return type — API surface for consumers who want to annotate(2026-11-27 H31,見 action-bar.spec.md「量法」)
@@ -340,8 +355,11 @@ export interface UseOverflowCollapseResult<C extends HTMLElement> {
   containerRef: React.RefObject<C>
   /** 為每個可收起的項目註冊(回傳 callback ref);`index` = 呼叫端自己的索引(回傳的 overflowIndices 用它) */
   registerItem: (index: number, options?: OverflowCollapseItemOptions) => (el: HTMLElement | null) => void
-  /** 註冊某一組的觸發鈕(不帶參數 = 預設群組)。觸發鈕**一律渲染**,看不看得見由 hook 寫在它的 `hidden` 上 */
-  registerTrigger: (group?: string) => (el: HTMLElement | null) => void
+  /**
+   * 註冊某一組的觸發鈕(不帶參數 = 預設群組)。觸發鈕**一律渲染**,看不看得見由 hook 寫在它的 `hidden` 上;
+   * `{ pinned: true }` = 常駐觸發鈕(一律顯示,見 `OverflowCollapseTriggerOptions`)
+   */
+  registerTrigger: (group?: string, options?: OverflowCollapseTriggerOptions) => (el: HTMLElement | null) => void
   /** 註冊某一組旁邊的分隔線:該組**沒有觸發鈕**而且項目全部收起時,hook 連它一起隱藏(不留孤立的線,action-bar.spec.md 第五節) */
   registerDivider: (group: string) => (el: HTMLElement | null) => void
   /** 收起的項目索引(由小到大) */
@@ -350,26 +368,18 @@ export interface UseOverflowCollapseResult<C extends HTMLElement> {
   hasOverflow: boolean
   /** 某一組收起的項目索引(由小到大;不帶參數 = 預設群組)—— 觸發鈕的選單列這些 */
   overflowIndicesOf: (group?: string) => number[]
+  /**
+   * 能收的都收了仍放不下(只剩群組代表、觸發鈕與分隔線,工具列仍比容器寬)。窄到這一步怎麼辦(改橫向捲動、換排法、整列收成一顆)
+   * 由消費端決定 —— DS 只做到收合(action-bar.spec.md 七「搜尋框」表「空間連下限都放不下」那一列,user 2026-11-26 C30「應該是消費者自己去定義 rwd吧？」)。
+   * 命名:接在既有的 `hasOverflow` 後面的狀態;動詞用 Fluent UI 的「overflows」(「A higher priority means the item overflows later.」,同 `priority` 的出處)。
+   */
+  overflowsAfterCollapse: boolean
 }
 
 interface CollapseItemRecord { el: HTMLElement; priority: number; group: string }
-interface CollapseDecision { indices: number[]; groupOf: Map<number, string> }
+interface CollapseDecision { indices: number[]; groupOf: Map<number, string>; overflowsAfterCollapse: boolean }
 
-const EMPTY_COLLAPSE: CollapseDecision = { indices: [], groupOf: new Map() }
-
-/** 元素連左右外距的寬(小數 px):分隔線兩端的 4px 是外距(`ButtonDivider` `mx-1`) */
-function outerInlineSize(el: Element): number {
-  const cs = getComputedStyle(el)
-  return el.getBoundingClientRect().width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0)
-}
-
-/** 容器的內容寬(小數 px):外框寬扣掉左右內距與邊框 */
-function contentInlineSize(el: Element): number {
-  const cs = getComputedStyle(el)
-  return el.getBoundingClientRect().width
-    - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
-    - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
-}
+const EMPTY_COLLAPSE: CollapseDecision = { indices: [], groupOf: new Map(), overflowsAfterCollapse: false }
 
 /**
  * 不捲動的工具列:量容器寬與每一項的寬,**依呼叫端給的優先順序**把放不下的收進觸發鈕;**全部放得下時不扣觸發鈕寬、不出觸發鈕**。
@@ -378,13 +388,18 @@ function contentInlineSize(el: Element): number {
  * ── 兩種用法 ──
  *   - **末端溢出**(一個觸發鈕在最右):項目不給 `group`,`registerTrigger()` 綁那一顆「…」。
  *   - **群組溢出**(各群組各自的觸發鈕,如富文字工具列的格式 / 插入 / 段落):項目給 `group`,每組 `registerTrigger(group)`;
- *     只有收了東西的那一組會出觸發鈕,也只替那一組留位。單一按鈕的群組不註冊觸發鈕 —— 收起時整個隱藏,
- *     它旁邊的分隔線用 `registerDivider(group)` 交給 hook 一起藏。
+ *     只有收了東西的那一組會出觸發鈕,也只替那一組留位;常駐的群組溢出用 `registerTrigger(group, { pinned: true })`(一律顯示)。
+ *     有觸發鈕的群組**至少留一顆代表**(priority 最高的;第七節第 2 條「保留最高頻的按鈕作為群組代表」),
+ *     不會收到只剩觸發鈕夾在兩條分隔線之間(第五節「孤立檢查」)。單一按鈕的群組不註冊觸發鈕 —— 收起時整個隱藏,
+ *     它旁邊的分隔線用 `registerDivider(group)` 交給 hook 一起藏。末端溢出(預設群組)沒有代表:可以全部收進「…」。
+ *   能收的都收了仍放不下 → `overflowsAfterCollapse` = true,窄寬怎麼辦由消費端決定(改捲動等;見該欄位)。
  *   (捲動容器裡「此刻看不到的」收進選單是另一回事,用上方 `useOverflowIndices`。)
  *
  * ── 量法(與 OverflowTagList 同一套,決定是同一支 `decideCollapsedCount`)──
  *   ① **攤開**:每一項都顯示、觸發鈕轉成量尺(絕對定位、看不見、不佔位)、分隔線都顯示 —— 量到的寬與上一次決定無關。
  *   ② **量**(一次讀版面):容器內容寬;同一排每個子項連外距的寬 + 欄距(全部攤開時的總寬);每一項、每顆觸發鈕、每條分隔線各自的寬。
+ *      一律量**版面盒**(`lib/layout-box.ts`),不量畫面上的大小:Dialog / Popover 開場 `zoom-in-95` 時祖先正在縮放,
+ *      量畫面會多收、縮放結束 ResizeObserver 不再叫(2026-11-29 BL-040;修前門檻上方 0–6px 內多收 1–2 顆)。
  *   ③ **決定**:全部攤開放得下 → 不收、不出觸發鈕;否則依收起順序一個一個收,每個候選都把「那時會出現的觸發鈕」算進去,取第一個放得下的。
  *   ④ **寫回**:收起的項目、不需要的觸發鈕、孤立的分隔線直接寫 `hidden`(與 setState 同一個工作,畫面更新前定案,
  *     不會有一格畫面是「項目收了、選單還沒列」)。掛載與註冊有變時在 layout effect 裡做;之後由 ResizeObserver
@@ -415,6 +430,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
   const containerRef = React.useRef<C | null>(null)
   const items = React.useRef(new Map<number, CollapseItemRecord>())
   const triggers = React.useRef(new Map<string, HTMLElement>())
+  /** 常駐觸發鈕的群組(`registerTrigger(group, { pinned: true })`) */
+  const pinnedTriggers = React.useRef(new Set<string>())
   const dividers = React.useRef(new Map<string, HTMLElement>())
   const refCache = React.useRef(new Map<string, (el: HTMLElement | null) => void>())
   const observer = React.useRef<ResizeObserver | null>(null)
@@ -461,10 +478,25 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       if (prev && prev !== el) untrack(prev)
       if (el) { map.current.set(group, el); track(el) } else map.current.delete(group)
     })
-  const registerTrigger = (group: string = DEFAULT_OVERFLOW_GROUP) => registerSingle(triggers, 'trigger', group)
+  const registerTrigger = (group: string = DEFAULT_OVERFLOW_GROUP, options: OverflowCollapseTriggerOptions = {}) => {
+    const pinned = options.pinned ?? false
+    return cached(`trigger\u0000${group}\u0000${pinned}`, () => (el) => {
+      version.current++
+      const prev = triggers.current.get(group)
+      if (prev && prev !== el) untrack(prev)
+      if (el) {
+        triggers.current.set(group, el)
+        if (pinned) pinnedTriggers.current.add(group); else pinnedTriggers.current.delete(group)
+        track(el)
+      } else if (prev) {
+        triggers.current.delete(group)
+        pinnedTriggers.current.delete(group)
+      }
+    })
+  }
   const registerDivider = (group: string) => registerSingle(dividers, 'divider', group)
 
-  /** 照一個決定寫回 DOM(收起的項目 / 不需要的觸發鈕 / 孤立的分隔線 → hidden) */
+  /** 照一個決定寫回 DOM(收起的項目 / 不需要的觸發鈕 / 孤立的分隔線 → hidden);常駐觸發鈕一律顯示 */
   const apply = React.useCallback((collapsed: Set<number>) => {
     const collapsedIn = new Map<string, number>()
     const sizeOf = new Map<string, number>()
@@ -473,7 +505,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       sizeOf.set(r.group, (sizeOf.get(r.group) ?? 0) + 1)
       if (collapsed.has(i)) collapsedIn.set(r.group, (collapsedIn.get(r.group) ?? 0) + 1)
     }
-    for (const [g, el] of triggers.current) el.hidden = !collapsedIn.get(g)
+    for (const [g, el] of triggers.current) el.hidden = !pinnedTriggers.current.has(g) && !collapsedIn.get(g)
     for (const [g, el] of dividers.current) {
       el.hidden = !triggers.current.has(g) && (sizeOf.get(g) ?? 0) > 0 && collapsedIn.get(g) === sizeOf.get(g)
     }
@@ -484,18 +516,19 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     const container = containerRef.current
     const records = [...items.current].filter(([, r]) => r.el.isConnected)
     if (!container) return null
-    // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)
+    // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)。常駐觸發鈕一律顯示、照常佔位
     for (const [, r] of records) r.el.hidden = false
     const saved = new Map<HTMLElement, [string, string]>()
-    for (const [, el] of triggers.current) {
-      saved.set(el, [el.style.position, el.style.visibility])
+    for (const [g, el] of triggers.current) {
       el.hidden = false
+      if (pinnedTriggers.current.has(g)) continue
+      saved.set(el, [el.style.position, el.style.visibility])
       el.style.position = 'absolute'
       el.style.visibility = 'hidden'
     }
     for (const [, el] of dividers.current) el.hidden = false
-    // ② 量(這一次讀版面就把下面要量的全部排好)
-    const contentW = contentInlineSize(container)
+    // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
+    const contentW = layoutContentInlineSize(container)
     const cs = getComputedStyle(container)
     const gap = parseFloat(cs.columnGap) || 0
     let natural = 0
@@ -504,19 +537,28 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       if (child.getClientRects().length === 0) continue
       const pos = getComputedStyle(child).position
       if (pos === 'absolute' || pos === 'fixed') continue
-      natural += outerInlineSize(child)
+      natural += layoutOuterInlineSize(child)
       flowCount++
     }
     natural += gap * Math.max(0, flowCount - 1)
     const widths = new Map<Element, number>()
     const footprint = (el: HTMLElement) => {
-      const w = outerInlineSize(el)
-      widths.set(el, el.getBoundingClientRect().width)
+      const w = layoutOuterInlineSize(el)
+      widths.set(el, layoutBorderBox(el).width)
       return w + gap
     }
-    // 收起順序:優先順序小的先收;同值索引大的先收
+    // 群組代表(第七節第 2 條「保留最高頻的按鈕作為群組代表」):有觸發鈕的具名群組裡 priority 最高的那一顆(同值取索引小的 = 最晚收的),
+    // 永遠不收 —— 不會收到只剩觸發鈕夾在兩條分隔線之間(第五節「孤立檢查」)。沒有觸發鈕的群組(單一按鈕)與末端溢出(預設群組)沒有代表
+    const representativeOf = new Map<string, { i: number; priority: number }>()
+    for (const [i, r] of records) {
+      if (r.group === DEFAULT_OVERFLOW_GROUP || !triggers.current.has(r.group)) continue
+      const best = representativeOf.get(r.group)
+      if (!best || r.priority > best.priority || (r.priority === best.priority && i < best.i)) representativeOf.set(r.group, { i, priority: r.priority })
+    }
+    // 收起順序:優先順序小的先收;同值索引大的先收(群組代表不在裡面)
     const order = records
-      .map(([i, r]) => ({ i, group: r.group, priority: r.priority, w: footprint(r.el) }))
+      .map(([i, r]) => ({ i, group: r.group, priority: r.priority, w: footprint(r.el), groupRepresentative: representativeOf.get(r.group)?.i === i }))
+      .filter((o) => !o.groupRepresentative)
       .sort((a, b) => a.priority - b.priority || b.i - a.i)
     const triggerW = new Map<string, number>()
     for (const [g, el] of triggers.current) triggerW.set(g, footprint(el))
@@ -535,7 +577,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       collapsedIn.set(o.group, n)
       let content = contentAt[contentAt.length - 1] - o.w
       let trigger = triggerAt[triggerAt.length - 1]
-      if (n === 1 && triggerW.has(o.group)) trigger += triggerW.get(o.group)!
+      // 第一個收進這一組時才多出它的觸發鈕;常駐觸發鈕本來就在(已算進全部攤開的寬)
+      if (n === 1 && triggerW.has(o.group) && !pinnedTriggers.current.has(o.group)) trigger += triggerW.get(o.group)!
       // 沒有觸發鈕的群組全部收起:它的分隔線一起藏(apply 同一條)
       if (!triggerW.has(o.group) && n === groupSize.get(o.group) && dividerW.has(o.group)) content -= dividerW.get(o.group)!
       contentAt.push(content)
@@ -553,13 +596,16 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     used.current = { contentW, widths }
     const groupOf = new Map<number, string>()
     for (const o of order.slice(0, k)) groupOf.set(o.i, o.group)
-    return { indices: [...collapsed].sort((a, b) => a - b), groupOf }
+    // 收完仍放不下:收起 k 個之後(k 可能已是全部能收的)工具列仍比容器寬
+    const overflowsAfterCollapse = contentAt[k] + triggerAt[k] > contentW + FIT_EPSILON_PX
+    return { indices: [...collapsed].sort((a, b) => a - b), groupOf, overflowsAfterCollapse }
   }, [apply])
 
   const commit = React.useCallback((next: CollapseDecision | null, sync: boolean) => {
     if (!next) return
     const prev = decisionRef.current
-    const same = prev.indices.length === next.indices.length
+    const same = prev.overflowsAfterCollapse === next.overflowsAfterCollapse
+      && prev.indices.length === next.indices.length
       && prev.indices.every((v, i) => v === next.indices[i] && prev.groupOf.get(v) === next.groupOf.get(v))
     if (same) return
     decisionRef.current = next
@@ -585,7 +631,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       if (t === container) return Math.abs(entry.contentRect.width - u.contentW) > FIT_EPSILON_PX
       if ((t as HTMLElement).hidden) return false
       const was = u.widths.get(t)
-      const now = entry.borderBoxSize?.[0]?.inlineSize ?? t.getBoundingClientRect().width
+      // borderBoxSize 本身就是版面值(不受 transform 影響);舊瀏覽器沒給時同樣量版面盒
+      const now = entry.borderBoxSize?.[0]?.inlineSize ?? layoutBorderBox(t).width
       return was === undefined || Math.abs(now - was) > FIT_EPSILON_PX
     }
     const ro = new ResizeObserver((entries) => {
@@ -613,5 +660,6 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     overflowIndices: decision.indices,
     hasOverflow: decision.indices.length > 0,
     overflowIndicesOf,
+    overflowsAfterCollapse: decision.overflowsAfterCollapse,
   }
 }

@@ -4,7 +4,10 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { Plus, Search } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { Dialog, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Input } from '@/design-system/components/Input/input'
+import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { TutorialPage, TutorialSection, TutorialList, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -171,4 +174,144 @@ export const TitleBlockProbe: Story = {
   name: '標題塊量測',
   tags: ['test-only'],
   render: () => <TitleBlockScene />,
+}
+
+// ── 容器自判穿層量測(test-only)──────────────────────────────────────────
+// layoutSpace.spec.md 規則 4「容器自己判」的量測對象:`scripts/layout-body-edges-invariant.mjs`(全 story 掃描 + --selftest υ)。
+// 情境(workspace 0.1.0-beta.154 回報 C4a 的結構):任務類型設定對話框,標頭內含分頁(dialog.stories「標頭內含分頁」同一個寫法),
+// 「狀態」分頁 = TabsContent → 分頁元件根 → section(標題塊:標題 → 表)→ DataTable —— 有框的表格在第三層包層裡、是主體最後一塊
+// → 主體底 = loose(BL-037 修前 css 只穿兩層,這裡底 48)。只給量測(story-rules.md「Technical probe visibility」)。
+const doneStatuses: TaskType[] = [
+  { name: '已完成', category: '已結束' },
+  { name: '已取消', category: '已結束' },
+]
+
+function ContainerEdgeThroughTabsScene() {
+  return (
+    <Dialog defaultOpen>
+      <DialogContent width="lg">
+        <Tabs defaultValue="statuses">
+          <DialogHeader
+            tabsSlot={
+              <TabsList>
+                <TabsTrigger value="statuses">狀態</TabsTrigger>
+                <TabsTrigger value="fields">欄位</TabsTrigger>
+              </TabsList>
+            }
+          >
+            <DialogTitle>任務類型設定 · Bug</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            {/* mt-0:同 dialog.stories「標頭內含分頁」—— DialogBody 已給標頭 → 內容的 tight */}
+            <TabsContent value="statuses" className="mt-0">
+              {/* 分頁元件根(產品自己的分頁元件):塊 ↔ 塊 = loose(規則 3「標題塊」塊外面) */}
+              <div className="flex flex-col gap-[var(--layout-space-loose)]" data-edge-depth-probe="">
+                {/* 產品的區段包層(workspace 原本是 <section>;這支檔是 Tokens 文件頁,教學頁閘 R2 不准手寫 <section>,
+                    改純 div —— 對容器自判來說一樣是一層沒有標記的包層。不加 role="group":量具把 group 當成一整個東西、不往裡找表格的框) */}
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-body font-medium">進行中的狀態</h3>
+                  <DataTable columns={typeColumns} data={statuses} maxHeight="none" aria-label="進行中的狀態" />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-body font-medium">已結束的狀態</h3>
+                  <DataTable columns={typeColumns} data={doneStatuses} maxHeight="none" aria-label="已結束的狀態" />
+                </div>
+              </div>
+            </TabsContent>
+            <TabsContent value="fields" className="mt-0">
+              <p className="text-body">欄位設定</p>
+            </TabsContent>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="tertiary">取消</Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button variant="primary">儲存</Button>
+            </DialogClose>
+          </DialogFooter>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const ContainerEdgeThroughTabsProbe: Story = {
+  name: '容器自判:分頁裡的表格(穿三層包層)',
+  tags: ['test-only'],
+  render: () => <ContainerEdgeThroughTabsScene />,
+}
+
+// ── 容器自判:帶分頁列的表格 + footer(test-only)────────────────────────────
+// layoutSpace.spec.md 規則 4 表「有框區塊自己的控件列」那一格(BL-081,user 2026-11-29 定甲):DataTable 帶分頁列、是主體最後一塊、
+// 容器後面接 footer → 分頁列下方 = tight(與上方工具列對稱;分頁列標 data-layout-region="control-row")。
+// 擋住頁面的對話框(fill)與貼內容的浮層(hug)各一則;`scripts/layout-body-edges-invariant.mjs` 全 story 掃描量到,--selftest φ 另做對照組。
+type ImportRun = { file: string; rows: string; status: string }
+const importCol = createColumnHelper<ImportRun>()
+const importColumns = [
+  importCol.accessor('file', { header: '檔案', meta: { type: 'string', width: 200 } }),
+  importCol.accessor('rows', { header: '筆數', meta: { type: 'string', width: 80 } }),
+  importCol.accessor('status', { header: '結果', meta: { type: 'string', width: 96 } }),
+]
+const importRuns: ImportRun[] = [
+  { file: 'q3-tasks.csv', rows: '48', status: '完成' },
+  { file: 'q3-bugs.csv', rows: '12', status: '完成' },
+  { file: 'design-review.csv', rows: '7', status: '部分失敗' },
+  { file: 'onboarding.csv', rows: '23', status: '完成' },
+  { file: 'q2-archive.csv', rows: '156', status: '完成' },
+  { file: 'vendor-list.csv', rows: '9', status: '失敗' },
+  { file: 'roadmap-h2.csv', rows: '31', status: '完成' },
+]
+
+function PaginatedTableDialogScene() {
+  return (
+    <Dialog defaultOpen>
+      <DialogContent width="lg">
+        <DialogHeader>
+          <DialogTitle>匯入紀錄 · Q3 設計改版</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <DataTable columns={importColumns} data={importRuns} maxHeight="none" pagination={{ pageSize: 3 }} aria-label="匯入紀錄" />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">關閉</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function PaginatedTablePopoverScene() {
+  return (
+    <Popover defaultOpen>
+      <PopoverTrigger asChild>
+        <Button variant="tertiary">最近匯入</Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" width={440}>
+        <PopoverHeader>
+          <PopoverTitle>最近匯入</PopoverTitle>
+        </PopoverHeader>
+        <PopoverBody>
+          <DataTable columns={importColumns} data={importRuns} maxHeight="none" pagination={{ pageSize: 3 }} aria-label="最近匯入" />
+        </PopoverBody>
+        <PopoverFooter>
+          <Button variant="tertiary" size="sm">查看全部匯入紀錄</Button>
+        </PopoverFooter>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export const PaginatedTableDialogProbe: Story = {
+  name: '容器自判:對話框裡帶分頁的表格 + 頁腳',
+  tags: ['test-only'],
+  render: () => <PaginatedTableDialogScene />,
+}
+
+export const PaginatedTablePopoverProbe: Story = {
+  name: '容器自判:浮層裡帶分頁的表格 + 頁腳',
+  tags: ['test-only'],
+  render: () => <PaginatedTablePopoverScene />,
 }

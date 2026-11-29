@@ -20,6 +20,11 @@ export const columnTypes = [
   'multiPerson',
   'boolean',
   'url',         // 前身為 'link',因撞 Button variant="link"(連結樣式按鈕)改名
+  // 可開啟的文字欄(2026-11-29 實作;user 2026-11-27 H7 定案):值是這一筆的標題文字,點了開這一筆的詳情(`meta.onRowOpen`)。
+  // 與 url 同一類「值裡有開啟目標」的格(data-table.spec.md「Navigate-valued cell 通用類別」);產品依情境選用,
+  // 不開詳情的標題欄照舊用 'string'。名字取 Notion 資料庫的 `title` 屬性型別(開那一頁的那一欄;
+  // https://developers.notion.com/reference/property-object#title )。
+  'title',
 ] as const
 
 export type ColumnType = (typeof columnTypes)[number]
@@ -47,6 +52,7 @@ export const columnTypeDefaults: Record<ColumnType, ColumnTypeConfig> = {
   multiPerson: { align: 'left' },
   boolean:     { align: 'left' },
   url:         { align: 'left' },
+  title:       { align: 'left' },
 }
 
 // ── Extend TanStack Table ColumnMeta ─────────────────────────────────────────
@@ -184,6 +190,31 @@ declare module '@tanstack/react-table' {
      */
     linkIcon?: import('lucide-react').LucideIcon
     /**
+     * Title(`type: 'title'`,可開啟的文字欄):點這一格的文字開這一筆的詳情 —— 產品自己決定怎麼開(側板、對話框或換頁)。
+     * 與網址欄同一套(data-table.spec.md「Navigate-valued cell 通用類別」):格裡鉛筆以外點了就呼叫它,能編輯時鉛筆才進編輯;
+     * 字靜止是主文字色、滑過整格才換連結色。跟 `getRowHref` 都沒傳(或這一格沒有字)= 沒有可開的目標,照一般文字格畫,可編輯時點格進編輯。
+     * 同時傳 `getRowHref` 時:一般左鍵呼叫它(擋下連結的預設導覽,產品用自己的方式開),中鍵 / Cmd·Ctrl+點 / 右鍵選單照瀏覽器開新分頁。
+     * 只有 `type: 'title'` 讀這個欄位。
+     */
+    onRowOpen?: (row: TData) => void
+    /**
+     * Title(`type: 'title'`):這一筆詳情的網址(站內路徑 `/tasks/OPS-118` 或 https 網址;2026-11-29,user「為何不能另開新分頁？我覺得要可以吧？」)。
+     * 有網址 = 格裡畫真連結(`<a href>`,同一個分頁開 —— 詳情是站內的):中鍵、Cmd / Ctrl + 點、右鍵「在新分頁開啟」都照瀏覽器原生;
+     * 只給網址、沒給 `onRowOpen` = 一般左鍵照連結導覽。只給 `onRowOpen` = 按鈕(沒有網址可開新分頁)。
+     * 回傳空字串 / undefined / 不是網址也不是站內路徑的值(例:`javascript:`)= 這一列沒有網址(同 LinkInput 判斷畫不畫連結的那一支)。
+     * 只有 `type: 'title'` 讀這個欄位。規則 → data-table.spec.md「可開啟的文字欄」。
+     */
+    getRowHref?: (row: TData) => string | undefined
+    /**
+     * 這一欄格內控件的讀屏名稱(勾選框 / 開關、各型編輯器;2026-11-29,工作區 H9)。不給 = 欄標題(欄標題不是字串時用欄 id)。
+     * - 字串:整欄同一個名字(欄標題是圖示、或要念得比欄標題完整時)。
+     * - `(row) => string`:每一列各自的名字 —— 用 Tab 走到格裡的控件時,讀屏只念控件自己的名字、不念表頭與列,
+     *   整欄同名的話 12 個勾選框都叫同一個字;例:`(row) => \`${row.label}:建立頁顯示\``。
+     * 寫法同 `editable`(值或「列 → 值」的函式);唯讀布林格(✓ / ✗)不用它,讀屏念的是值(I18nProvider `boolean-value`)。
+     * 規則 → data-table.spec.md「A11y 預設」格內控件的名字。
+     */
+    ariaLabel?: string | ((row: TData) => string)
+    /**
      * Inline edit:column 是否可編輯。
      * - `true`:可編
      * - `false`(default):唯讀
@@ -194,6 +225,7 @@ declare module '@tanstack/react-table' {
      * - date / select / multiSelect / person / multiPerson:click cell → 進 edit mode 的 Field control(用戶按 trigger 開 picker)
      * - boolean:不分 read/edit mode,直接 `<Checkbox>`(`meta.control: 'switch'` 時 `<Switch>`)點即 toggle + commit
      * - url:read = 連結(盒子只有網址文字寬,點擊範圍延伸到整格)+ 滑過格 / 鍵盤聚焦時出現的 Pencil;格裡 Pencil 以外開連結,Pencil 進 `<Input>` edit mode(空值 / 不是網址時點格也進)
+     * - title:同 url —— 格裡 Pencil 以外呼叫 `meta.onRowOpen(row)`,Pencil 進文字編輯(同 string 的編輯器);沒有 `onRowOpen` 或沒有字時點格進
      *
      * Esc cancel / blur or Enter commit。Commit 觸發 `onCellCommit`。
      */

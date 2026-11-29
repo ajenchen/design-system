@@ -7,7 +7,7 @@
     {
       "schemaVersion": 1,
       "file": "AGENTS.md",
-      "sha256": "a024ca5227b784e7a66a6a1dde5baf7044c2362351af7ce5b5b04ca1163948ae",
+      "sha256": "ef8fbf6778105a579f4ead88d5de977a47b5f93ea586d8d8e35ce5dc9321af68",
       "source": "common instruction compatibility alias",
       "classification": null,
       "destination": null
@@ -279,7 +279,7 @@
     {
       "schemaVersion": 1,
       "file": "common/instruction.md",
-      "sha256": "a024ca5227b784e7a66a6a1dde5baf7044c2362351af7ce5b5b04ca1163948ae",
+      "sha256": "ef8fbf6778105a579f4ead88d5de977a47b5f93ea586d8d8e35ce5dc9321af68",
       "source": "scripts/fork-role-sources/AGENTS.product.md + AGENTS.md#canonical-decision-authority",
       "classification": null,
       "destination": null
@@ -543,7 +543,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "2f00f9f4b4cb01aacc551960ee6eec41bc6f091b29acaf8893557d9daddab788",
+      "sha256": "92cf66d555cf395483969922ab594c9d8a3745b82618bb8052fb859c6c80afb4",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -567,7 +567,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/93a89f16f6717d1e4e4e27ec20ef916e3355c7aa890ca74cd9b12db30d8a899f.blob",
-      "sha256": "970c5562267aab4a952e8517cc4e8c535b2c8d0341944004fef7ec8b1b9f3c73",
+      "sha256": "b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
       "source": "template/ds-product-template/.github/workflows/audit.yml",
       "classification": null,
       "destination": ".github/workflows/audit.yml"
@@ -671,7 +671,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "8ff8e74774dbe04ed69cbb18ecf5abd3d8b60d24527e7af751d74f9341a1d076",
+      "sha256": "df814d10256c53fb86a6c7474bbcca4c6f1582664835ae203e75f1b22e43a7e3",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -895,7 +895,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "697fbd14eb1b2eb170348f16920ca58fec1b65550fb1fd6a76b995b6fa19c2d9",
+      "sha256": "c6b1afcedb7fd83a23b888cc58de6920334904d9f202475ae3552b57929ef8b5",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -1015,7 +1015,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "f4e3b25e8c9b29cf1ab16bc20ee4d1f404935231bf9bd45564febc480d6ee896",
+      "sha256": "bce0cb649d82e07e166bf59cde9dfc54a41c0659a3aeedab38af500e333ea3b6",
       "source": null,
       "classification": null,
       "destination": null
@@ -1551,7 +1551,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "4bb8a8e0d3bfaf0bbea8901f7a67beccf88089322de15a1377634a393acc47d6",
+      "sha256": "8ad45d0058485955d8cf76c146d9ec07216afdbd1f21f67b50588e76f3e72e38",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
@@ -1559,7 +1559,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.schema.json",
-      "sha256": "d5b19868b99e916482330686abf584d3fe6ba8476fd9cb490d7263b31d44d786",
+      "sha256": "82004839c01296d8c6a319e27f24e8833af98157d3f46c60509376c4987ffdcf",
       "source": "packages/design-system/src/tokens/utility-registry.schema.json",
       "classification": null,
       "destination": null

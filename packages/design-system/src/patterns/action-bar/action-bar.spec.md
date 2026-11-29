@@ -363,7 +363,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 3. 單一按鈕的群組不需要溢出，空間極端不足時整個隱藏
 ```
 
-**量法 = `../../hooks/use-overflow-items.ts` `useOverflowCollapse`**(末端溢出與群組溢出同一支公開 hook;2026-11-27 workspace H31,工程,協調者採用查證選項甲):量容器寬與每一項的寬,依消費端給的 `priority`(數字越大越晚收)把放不下的收進所屬群組的觸發鈕 —— 誰先收、誰當群組代表由消費端決定(下方「搜尋框」表 C30);**全部放得下時不出觸發鈕、不替它留位**,只有真的放不下才替收了東西的那一組留觸發鈕寬(與 `../../components/Combobox/combobox.spec.md`「單行溢出」同一條、同一份決定 `decideCollapsedCount`)。上面第 3 條:單一按鈕的群組不註冊觸發鈕,收起時整個隱藏,旁邊的分隔線(`registerDivider`)一起藏。用法與前提見該 hook 的 JSDoc;閘 `scripts/action-bar-toolbar-invariant.mjs`「收合」段。
+**量法 = `../../hooks/use-overflow-items.ts` `useOverflowCollapse`**(末端溢出與群組溢出同一支公開 hook;2026-11-27 workspace H31,工程,協調者採用查證選項甲):量容器寬與每一項的寬,依消費端給的 `priority`(數字越大越晚收)把放不下的收進所屬群組的觸發鈕 —— 誰先收、誰當群組代表由消費端決定(下方「搜尋框」表 C30);**全部放得下時不出觸發鈕、不替它留位**,只有真的放不下才替收了東西的那一組留觸發鈕寬(與 `../../components/Combobox/combobox.spec.md`「單行溢出」同一條、同一份決定 `decideCollapsedCount`)。上面第 3 條:單一按鈕的群組不註冊觸發鈕,收起時整個隱藏,旁邊的分隔線(`registerDivider`)一起藏。上面第 2 條(2026-11-29 BL-040 落地):有觸發鈕的群組 `priority` 最高的那一顆是群組代表、hook 永遠不收 —— 極窄時不會剩觸發鈕夾在兩條線之間(第五節孤立檢查);第六節「永久的」群組溢出 = `registerTrigger(group, { pinned: true })`(觸發鈕常駐,收起的項目接在它的選單後面);能收的都收了仍放不下時 hook 回 `overflowsAfterCollapse`,窄寬怎麼辦由消費端決定(下方「搜尋框」表 C30);寬度一律量版面盒(Dialog / Popover 開場縮放時不多收)。用法與前提見該 hook 的 JSDoc;閘 `scripts/action-bar-toolbar-invariant.mjs`「收合」段。
 
 ### 搜尋框(業務層裡唯一可壓縮的項目;2026-09-16)
 

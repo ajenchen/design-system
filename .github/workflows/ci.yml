@@ -137,6 +137,10 @@ jobs:
           # --selftest 在記憶體裡造三種漂移各自必紅、兩種一致必綠。純靜態,約 1 秒。
           node scripts/gen-figma-make-artifacts.mjs --check
           node scripts/gen-figma-make-artifacts.mjs --selftest
+          # 容器自判上下內距的 :has() 選擇器(layoutSpace.css 各組)由產生器依穿層上限寫出(2026-11-29 BL-037:兩層 → 四層):
+          # --check 比對 css 產生區段與規格 / css 註解裡「最多穿過 N 層」的 N;--selftest 在記憶體造四種漂移各自必紅。純靜態,約 1 秒。
+          node scripts/gen-layout-space-edge-selectors.mjs --check
+          node scripts/gen-layout-space-edge-selectors.mjs --selftest
           # 色相色票(2026-09-26 接進 PR 檢查;原本只在夜間 harness):名實一致 / 完整性 / token 存在 / 實心字對比,
           # 加 I5 色階順序「號碼 = 離所在底色多遠」(淺色越大越深、深色越大越亮,每種底都成立)。
           # meta-test 含兩組對照:把某色相偷換成別的色相 → I1 紅;深色 step-2 退回往純黑退的舊公式 → I5 紅。
@@ -1063,9 +1067,20 @@ jobs:
     #     「由子行程的 MAX_ATTEMPTS 推導」(根因見該檔:子行程依設計最多重試 5 次、每次約 38 秒,
     #     最壞 190 秒,父行程卻只給 120 秒)。放寬之後最壞情況會把原 job 推到 25 分鐘上限,
     #     所以把「把手 / 釘選 resize / dpr1 感知迴圈」整段搬出來,兩邊都留餘裕。
+    # 2026-11-29 再拆成兩格 matrix(BL-046;同 verify-browser-layout / verify-browser-sweeps 的做法:拆平行、不調高上限,
+    # job id 不變,verify 的 needs 照舊等兩格都成功):main a40acfca(run 46263205935)這一 job 23.4 分 = 上限 94%,瀏覽器閘那一步 21.4 分。
+    # 切法照實測耗時、不照支數(2026-11-29 本機同一份建置逐支計時,bash -x 時間戳;CI 那一步 21.4 分 ÷ 本機 489 秒 ≈ 2.6 倍):
+    # 多重排序 188 秒、表頭捲動同步 66、Shift+點擊 55、欄型排序 43、把手 dpr2 三趟 31、可視帶 23、列高估計 20、釘選 resize 10、排序判定表 1;
+    # dpr1 感知迴圈 52 秒(CI 上另有重試,41622d91 的 log 時間戳是步驟第 ~17–19 分開始、跑到結束)。
+    # 第 a 格 = 多重排序 + dpr1 感知迴圈(含它的截止時刻與證據上傳,本機 241 秒,CI 估約 10–11 分),第 b 格 = 其餘各支(本機 248 秒,CI 估約 11 分);
+    # 兩格都先做同一份準備步驟,Chromium 安裝是共用的一步。
     name: Verify browser(DataTable handles + dpr1 perception)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1092,14 +1107,12 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: DataTable handle + dpr1 perception gates (browser)
+      - name: Install Chromium for the browser gates
+        run: npx --no-install playwright install chromium
+
+      - name: DataTable handle, header sort and modifier-click gates (browser)
+        if: matrix.part == 'b'
         run: |
-          # 感知閘「冷卻後再一輪」的截止(2026-11-17,A26;lib/scroll-perception-budget.mjs extensionRoundPlan):一輪全部整窗跳轉
-          # → INSTRUMENT-FAIL 時,放得進這個截止才再量一輪,判準不變。本步約在 job 第 2.1 分開始(41622d91:20:02:02 → 20:04:08),
-          # 截止 = 本步開始 + 19 分 ≈ job 第 21.1 分;之後 bursts + wheel 兩支 ≈ 2 × 41 秒、上傳 artifact,留 ≈ 2.4 分給建置時間的散布,
-          # 延長輪不會把 job 撐過 25 分。現況這個 job 的感知迴圈在步驟第 ~17–19 分才跑到,多半放不進 = 照舊紅(訊息會講)。
-          export DT_PERCEPTION_DEADLINE_EPOCH=$(( $(date +%s) + 19 * 60 ))
-          npx --no-install playwright install chromium
           # 合成 pointermove = 指標真的在動)把手必須回來。--hover=follow:指標有動時可見把手貼原列中心 ±1px;對照組注入 20px 偏移必被抓到。
           node scripts/data-table-handle-position.mjs --dpr=2 --selftest --out=tmp/datatable-handle-control
           node scripts/data-table-handle-position.mjs --dpr=2 --hover=follow --selftest --out=tmp/datatable-handle-follow-control
@@ -1115,12 +1128,7 @@ jobs:
           # 另量 transform: scale() 祖先下操作欄寬 / 填滿高度 / 多區列高不變。對照組(--selftest)先證明會紅;7777b61c 實測紅 31 項。
           # 本機 63 秒 + 對照組約 40 秒(CI 約本機 1.2–1.4 倍 → 約 2.5 分);本 job 拆出可搜尋選單焦點閘之後約 11 分 / 上限 25。
           npm run test:data-table-header-scroll-sync
-          # 多重排序表頭「箭頭 + 順位數字」+ Shift+點擊(2026-11-03;user 2026-10-30 規格 + 2026-11-11 R16 兩態 / 選單定案,data-table.spec.md「Multi-sort header」列):
-          # 判定表(純函式 lib/sort-cycle.ts `nextSorting`,幾毫秒;--selftest 以 R16 前的三態版與 TanStack 修前分支兩份當對照組)+ 真瀏覽器(狀態轉移、9+、長相、
-          # ⌄ 選單、⌄ 在 Tab 順序裡、讀屏、與排序面板雙向同步、不受控表格;--selftest 注入的破法種類列在閘檔頭)。跟上面兩支同屬表頭,放這個 job:本機判定 40 秒 + 對照組 71 秒(負載 25–30;CI 約本機 1.2–1.4 倍 → 約 2.5 分)。
-          # 2026-11-14(A7 ⑥)加 D 兩格:桌機靜止時 ⌄ 欄位選單收起 —— 沒排序的欄、已排序的欄都一樣(data-table.spec.md 同一列「桌機維持現況」);--selftest 多兩種破法(只讓已排序的欄恆顯示 / 每一欄都恆顯示)。多開 3 次 story,本機整支改前 132 秒 / 改後 134 秒。
-          npm run test:data-table-sort-cycle
-          npm run test:data-table-multi-sort
+          # 多重排序表頭(test:data-table-sort-cycle / test:data-table-multi-sort)2026-11-29 拆格後在第 a 格,排在感知迴圈之前(這一步最重的一支,本機 188 秒)。
           # 各欄型的排序比法(2026-11-05,待辦 3f;data-table.spec.md「七、Column Type」排序表):判定表真的用 TanStack 排(≤ 10 / > 10 列同序、
           # 呼叫端有掛;--selftest 換回修前的自動判斷必紅)+ 真瀏覽器(專案排程 500 列捲過一遍逐列比;人員 / 多人,文字為對照列)。同屬表頭排序,放這個 job。
           npm run test:data-table-column-sorting
@@ -1133,6 +1141,24 @@ jobs:
           # --selftest:判定表 + 現況四格必綠 + 載入前讓訂了密度屬性的觀察器收不到 data-ui-size(只紅 C)/ 收不到 html 以外的 data-density(只紅 D)
           # + 假建置走儀器失效出口。同屬 DataTable,放這個 job:主跑起 1 次瀏覽器載入 3 次、--selftest 起 4 次瀏覽器載入 12 次(其中 3 次是假建置的無預覽頁);本機主跑 3 秒 + 對照組 9 秒(機器另有負載)。
           npm run test:data-table-row-estimate-density
+
+      - name: DataTable multi-sort + dpr1 perception gates (browser)
+        if: matrix.part == 'a'
+        run: |
+          # 感知閘「冷卻後再一輪」的截止(2026-11-17,A26;lib/scroll-perception-budget.mjs extensionRoundPlan):一輪全部整窗跳轉
+          # → INSTRUMENT-FAIL 時,放得進這個截止才再量一輪,判準不變。本步約在 job 第 2.1 分開始(41622d91:20:02:02 → 20:04:08),
+          # 截止 = 本步開始 + 19 分 ≈ job 第 21.1 分;之後 bursts + wheel 兩支 ≈ 2 × 41 秒、上傳 artifact,留 ≈ 2.4 分給建置時間的散布,
+          # 延長輪不會把 job 撐過 25 分。2026-11-29 拆格之前感知迴圈排在其他十一支之後、步驟第 ~17–19 分才跑到,延長輪多半放不進;
+          # 拆格後這一步只有多重排序在它前面(CI 估約 8 分),截止照舊(上限的契約不變),放得進延長輪的機會變大 —— 判準一格不動。
+          # 感知迴圈必須排在這一步最後:截止之後只留得下 bursts + wheel 兩支與上傳,不能再接別的閘。
+          export DT_PERCEPTION_DEADLINE_EPOCH=$(( $(date +%s) + 19 * 60 ))
+          # 多重排序表頭「箭頭 + 順位數字」+ Shift+點擊(2026-11-03;user 2026-10-30 規格 + 2026-11-11 R16 兩態 / 選單定案,data-table.spec.md「Multi-sort header」列):
+          # 判定表(純函式 lib/sort-cycle.ts `nextSorting`,幾毫秒;--selftest 以 R16 前的三態版與 TanStack 修前分支兩份當對照組)+ 真瀏覽器(狀態轉移、9+、長相、
+          # ⌄ 選單、⌄ 在 Tab 順序裡、讀屏、與排序面板雙向同步、不受控表格;--selftest 注入的破法種類列在閘檔頭)。跟第 b 格的表頭兩支同屬表頭:本機判定 40 秒 + 對照組 71 秒(負載 25–30;CI 約本機 1.2–1.4 倍 → 約 2.5 分)。
+          # 2026-11-14(A7 ⑥)加 D 兩格:桌機靜止時 ⌄ 欄位選單收起 —— 沒排序的欄、已排序的欄都一樣(data-table.spec.md 同一列「桌機維持現況」);--selftest 多兩種破法(只讓已排序的欄恆顯示 / 每一欄都恆顯示)。多開 3 次 story,本機整支改前 132 秒 / 改後 134 秒。
+          # 2026-11-29 拆格時本機實測 188 秒(sort-cycle 1 秒),是這個 job 最重的一支,所以跟感知迴圈放同一格(兩格本機合計 241 / 248 秒)。
+          npm run test:data-table-sort-cycle
+          npm run test:data-table-multi-sort
           # dpr2 的內容延遲不在 CI 斷言(零殼 / 擷取 / 空白仍斷言):共享 2 vCPU runner 在 dpr2 是 raster 成本決定延遲,幀距正常 16ms 卻
           # p95 72 / 最長 100(8277f858);本機 2× 節流對照 main p95 83 / 117 vs 本分支 0 / 17、4× 235 / 268 vs 132 / 148 ——
           # 本分支嚴格優於 main,runner 的數字是機器不是表格。延遲在 dpr1 斷言(runner 上穩定 0);dpr2 的回歸對照用本機節流跑 main vs 分支(AD62)。
@@ -1148,7 +1174,8 @@ jobs:
           done
 
       - name: Preserve DataTable scroll perception evidence
-        if: always()
+        # 2026-11-29 拆格後只有第 a 格跑感知迴圈;同一輪裡 artifact 名不能重複,所以兩格各傳各的(名字照舊 = data-table-scroll-performance.spec.md 寫的那個)
+        if: always() && matrix.part == 'a'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           # 2026-11-16 改名(同上;本 job 的是 dpr1 感知迴圈,每次嘗試各存在 <out>/attempt-N/、attempts.json,送幀缺口紅時另有 diagnostic/ 追蹤診斷)
@@ -1156,6 +1183,16 @@ jobs:
           path: |
             tmp/datatable-content-*/
             tmp/datatable-handle-*/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Preserve DataTable handle evidence
+        # 第 b 格的把手量測(dpr2 對照組 / 跟隨)輸出;拆格前它們跟感知證據同一包
+        if: always() && matrix.part == 'b'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: datatable-handle-evidence
+          path: tmp/datatable-handle-*/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -1765,9 +1802,21 @@ jobs:
     # 撞上限被取消 = 沒有裁決),其中 test:sidebar-menu-keyboard 一支就 491 / 517 / 464 秒(約三分之一)。
     # 2026-11-12 版面間距 / 密度 / 浮層標題區十支拆到 verify-browser-layout:本 job 在 PR #172 9126e95b 跑到 25 分上限被取消(= 沒有裁決;
     # 視覺稽核才跑到 104 個場景的第 50 個),前一次綠是 21.6 分。逐支計時(job log 時間戳)被搬走的十支合計 515 秒,留下的約 750 秒 + 視覺稽核。
+    # 2026-11-29 再拆成兩格 matrix(BL-046;同 verify-browser-layout / verify-browser-sweeps 的做法:拆平行、不調高上限,
+    # job id 不變,verify 的 needs 照舊等兩格都成功):main a40acfca(run 46263205935)這一 job 21.8 分 = 上限 87%,瀏覽器閘那一步 19.6 分。
+    # 切法照實測耗時、不照支數(2026-11-29 本機同一份建置逐支計時,bash -x 時間戳;CI 那一步 19.6 分 ÷ 本機 482 秒 ≈ 2.4 倍):
+    # openStory 對照組 81 秒、Radio 停留點 61、Steps 連接線 55、Steps 內容 36、選單訊息列 35、分頁插槽 37(含對照組 31)、Dialog 並存 29、
+    # view 字級 28、虛擬捲動壓力 15、並存捲動鎖 8、Tag 內距 5、快捷鍵作用域 4;「改到的元件」視覺稽核跟著 diff 走 ——
+    # a40acfca 那輪的 diff(base 0f4ba834,88 個場景)本機 88 秒,只改一個元件時 4 秒。
+    # 第 a 格 = Field / Dialog 七支(本機 216 秒,CI 估約 9 分),第 b 格 = 分頁插槽 / 選單訊息列 / Steps / 虛擬捲動 / Devmode 六支 + 視覺稽核
+    #(本機 178 秒 + 視覺稽核 4–88 秒,CI 估約 7–11 分);兩格都先做同一份準備步驟,Chromium 安裝是共用的一步。
     name: Verify browser(field, dialog and steps gates + changed-component visual audit)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1794,9 +1843,12 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Field, dialog and steps invariants + changed-component visual audit (browser)
+      - name: Install Chromium for the browser gates
+        run: npx --no-install playwright install chromium
+
+      - name: Field and dialog invariants (browser)
+        if: matrix.part == 'a'
         run: |
-          npx --no-install playwright install chromium
           # Tag 在 Field control 裡四邊等距 + wrap 第一行不位移(2026-09-15,user 抓 Combobox sm 的 tag 沒垂直置中):
           # 像素量 Combobox / Select 每個尺寸與 mode;對照組把量測 wrapper 改回區塊盒、wrap 改回 py-1,必紅。
           npm run test:tag-field-inset
@@ -1824,6 +1876,10 @@ jobs:
           npm run test:dialog-coexist-scroll-lock
           # 對照組驗焦點在裡面時仍然切得動(否則就是把功能弄壞換綠燈)。
           npm run test:overlay-shortcut-scope
+
+      - name: Header, menu message row and Steps invariants + changed-component visual audit (browser)
+        if: matrix.part == 'b'
+        run: |
           # 兩支從「複現不出」轉成「再發生會被抓到」的閘(總帳 E1 / E2):
           # 虛擬捲動壓力(排序、捲動、視窗高度交錯,驗無例外**且畫面不空**)、
           # 「+N」不得溢出容器(107 story × 6 寬度 = 642 次量測)。兩支都自帶對照組。

@@ -1,4 +1,5 @@
 // @anatomy-rationale:
+//   (複查 2026-11-30:範例仍是 ShapeMatrix、沒有 ColorMatrix / StateBehavior,觸發鈕仍是 tagVariants neutral,兩條理由成立)
 //   ColorMatrix represented as ShapeMatrix — Trigger pill 色彩由 shape 決定
 //     (circle = bg-secondary、tag = tagVariants neutral —— 兩者同一顆 --secondary),非獨立色彩變體。
 //     ShapeMatrix(3.)已對照 shape × 色彩 token + consumer 場景。HoverCard

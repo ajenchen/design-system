@@ -7,8 +7,8 @@
 
 - This repository builds a product against exact versions of `@qijenchen/design-system` and
   `@qijenchen/storybook-config`; it never authors or publishes them.
-- Merge enforcement is protected `main` requiring exactly one `Verify consumer` check, which runs the
-  locked install, typecheck, import lint, and build against the exact candidate head.
+- Merge enforcement is protected `main` requiring exactly one `Verify consumer` check, running the
+  locked install, typecheck, import lint, build, and a11y audit on the exact candidate head.
 - Native Claude/Codex hooks are fast feedback only; hookless operation is judged by the same hooks-off
   checker. Hook commands scrub inherited startup injection before repository launchers, and the provider
   host stays an external trust boundary — hooks never replace protected CI.
@@ -99,7 +99,7 @@ Evidence must bind the checked source snapshot.
   missing credential reference pauses only the affected action, then execution resumes AUTO.
 - One task uses one working branch and one PR into protected `main`; never direct-push `main`.
 - The required `Verify consumer` check, conversations, and protected-main exact readback must be clear;
-  then merge and verify under Standing Authorization — no self-approval or chat trigger. Preview, a11y,
+  then merge and verify under Standing Authorization — no self-approval or chat trigger. Preview,
   visual, canary, and independent-peer evidence are scheduled or optional unless the user explicitly
   requests them, and never block the standard release by default.
 

@@ -13,6 +13,12 @@ import { AppShell } from '@/design-system/components/AppShell/app-shell'
 import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/AppShell/_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
+import { DatePicker, type DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/展示',
@@ -48,6 +54,8 @@ const nextMonth = nextMonthStart.getFullYear() + '-' + String(nextMonthStart.get
 // 讀者看的情境都是中文產品:月份標題 / 星期名照中文排(元件的 locale 預設 2026-11-24 起是 'zh-TW'(calendar.tsx `locale = DEFAULT_DATE_LOCALE`),之前是 'en-US';
 // 2026-11-18 前沒傳,畫面是「July 2026」「Sun–Sat」配中文介面 —— 稽核 A113,AGENTS.md「單一檔案不中英夾雜」)。
 // test-only 的鍵盤夾具不是給人看的,照元件預設。
+// 範例外層 = 沒有頁首的內容區,本身就是 body:宣告 data-layout-body="fill"(撐滿畫布),上下由容器照 layoutSpace.spec.md 自己判
+//(頂 = 規則 2:第一個是工具列的按鈕 → tight;底 = 規則 4:格子區標 bounded → loose),左右照規則 1 由外層給 loose(calendar.spec.md「外殼」四周距離)。
 const LOCALE = 'zh-TW'
 
 /**
@@ -65,7 +73,7 @@ export const TeamCalendar: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={now} events={teamEvents} locale={LOCALE} categories={TEAM_CATEGORIES} />
     </div>
   ),
@@ -143,7 +151,7 @@ export const TeamWeekView: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="week" />
     </div>
   ),
@@ -163,7 +171,7 @@ export const TeamDayView: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="day" />
     </div>
   ),
@@ -183,7 +191,7 @@ export const TeamAgendaView: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="agenda" />
     </div>
   ),
@@ -212,7 +220,7 @@ export const SharedViewOnlyEvents: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo
         defaultReferenceDate={now}
         today={now}
@@ -240,7 +248,7 @@ export const ProductOwnDetail: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={now} events={launchEvents} locale={LOCALE} productDetail />
     </div>
   ),
@@ -270,7 +278,7 @@ export const LaunchWeek: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={now} events={launchEvents} locale={LOCALE} />
     </div>
   ),
@@ -319,7 +327,7 @@ export const QuarterPlanning: Story = {
       { id: 'q6', title: '跨部門對齊會', start: `${thisMonth}-30T14:00`, end: `${thisMonth}-30T15:00`, color: 'turquoise' },
     ]
     return (
-      <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
         <CalendarDemo defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="工作項目" />
       </div>
     )
@@ -344,7 +352,7 @@ export const ContentPublishingSchedule: Story = {
       { id: 'p5', title: '產品發表', start: `${thisMonth}-28`, end: `${thisMonth}-29`, color: 'magenta', allDay: true },
     ]
     return (
-      <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
         <CalendarDemo events={events} defaultReferenceDate={now} today={now} locale={LOCALE} readOnlyDates />
       </div>
     )
@@ -380,7 +388,7 @@ export const CustomerSupportWeekdays: Story = {
       { id: 's8', title: '值班表檢討', start: `${thisMonth}-31T10:00`, end: `${thisMonth}-31T11:00`, color: 'orange' },
     ]
     return (
-      <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
         <CalendarDemo defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="班表" hideWeekends />
       </div>
     )
@@ -412,7 +420,7 @@ export const ManufacturingWeekNumbers: Story = {
       { id: 'm6', title: '月底盤點', start: `${thisMonth}-30`, end: `${nextMonth}-01`, color: 'orange', allDay: true },
     ]
     return (
-      <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
         <CalendarDemo defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="排程" showWeekNumbers />
       </div>
     )
@@ -434,7 +442,7 @@ export const LoadingWhileSwitchingMonth: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo defaultReferenceDate={now} today={now} events={[]} locale={LOCALE} loading />
     </div>
   ),
@@ -475,6 +483,7 @@ function CalendarPage({ frameWidth, headerActions, flush = true, children }: { f
   )
   if (!frameWidth) return shell
   return (
+    // 舞台(不是 body):把模擬瀏覽器擺在 Storybook 畫布裡,頁面的 body 在瀏覽器裡面(上方 AppShell 主區)—— 外框是瀏覽器視窗,不套 layoutSpace 規則 2
     <div className="flex h-dvh flex-col p-[var(--layout-space-loose)]">
       {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2,畫布(= 這個瀏覽器視窗)剛好 frameWidth */}
       <div className="flex min-h-0 flex-1 flex-col" style={{ width: frameWidth + 2 }}>
@@ -602,7 +611,7 @@ export const TasksAndMeetingsMixedDetail: Story = {
     },
   },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo
         defaultReferenceDate={now}
         today={now}
@@ -610,6 +619,110 @@ export const TasksAndMeetingsMixedDetail: Story = {
         locale={LOCALE}
         productDetailFor={(event) => event.metadata?.kind === 'task'}
       />
+    </div>
+  ),
+}
+
+// ── 英文介面、平台統一的日期寫法(calendar.spec.md「事件詳情浮層」時間欄 eventDateFormat;BL-069 產品回報)──────────────
+// 平台規定各 app 日期寫成 2026/07/15、時間 24 小時:產品給 DatePicker 的就是這一份 DateFormatOptions(formatOptions + locale),
+// 同一份原樣交給 Calendar 的 eventDateFormat;月份標題與星期照 locale="en-US" 排英文。
+const PLATFORM_DATE_FORMAT: DateFormatOptions = { locale: 'zh-TW', formatOptions: { year: 'numeric', month: '2-digit', day: '2-digit' } }
+const PLATFORM_TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+const PLATFORM_I18N = { dialog: { close: 'Close' } }
+const PLATFORM_EVENTS: CalendarEvent[] = [
+  { id: 'pf1', title: 'Design review', start: `${thisMonth}-15T10:30`, end: `${thisMonth}-15T11:30`, color: 'blue', location: 'Room 4B', description: 'Second pass on the checkout redesign: installment amounts and error messages.' },
+  { id: 'pf2', title: 'Northwind quarterly call', start: `${thisMonth}-16T15:00`, end: `${thisMonth}-16T15:45`, color: 'orange', location: 'Zoom' },
+  // 長條用字與淡底對比 ≥ 4.5 的色相(同「英文讀屏字串覆寫」的選色)
+  { id: 'pf3', title: 'Team offsite', start: `${thisMonth}-08`, end: `${thisMonth}-10`, color: 'purple', allDay: true, location: 'Yangmingshan' },
+  { id: 'pf4', title: 'Sprint planning', start: `${thisMonth}-20T09:00`, end: `${thisMonth}-20T10:00`, color: 'blue', location: 'Room 4B' },
+]
+
+/**
+ * 英文介面的團隊行事曆(module 層元件,story-rules.md「元件一律定義在 module 層」):點事件開內建詳情、改了寫回;
+ * 右上「New event」開新增對話框,日期欄位是同一份平台設定的 DatePicker(兩邊的日期寫法一樣);送出跳 Toast。
+ */
+function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: DateFormatOptions }) {
+  const [events, setEvents] = React.useState<CalendarEvent[]>(PLATFORM_EVENTS)
+  const [createOpen, setCreateOpen] = React.useState(false)
+  const todayIso = `${thisMonth}-15`
+  const form = useFormValidation({
+    initialValues: { title: '', date: todayIso },
+    validate: { title: (v) => (String(v).trim() ? undefined : 'Enter an event name') },
+    onSubmit: (values) => {
+      const start = String(values.date)
+      const next = new Date(`${start}T00:00`)
+      next.setDate(next.getDate() + 1)
+      const end = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`
+      setEvents((prev) => [...prev, { id: `pf-new-${prev.length + 1}`, title: String(values.title).trim(), start, end, color: 'blue', allDay: true }])
+      toast({ variant: 'success', title: 'Event added' })
+      setCreateOpen(false)
+    },
+  })
+  return (
+    // 英文產品:對話框 × 的讀屏名稱經 I18nProvider 換字(dialog.tsx `dialog.close`;lib/i18n/README.md「Fallback chain」)
+    <I18nProvider labels={PLATFORM_I18N}>
+      <Toaster />
+      <Calendar
+        defaultReferenceDate={now}
+        today={now}
+        events={events}
+        locale="en-US"
+        eventTimeFormat={PLATFORM_TIME_FORMAT}
+        eventDateFormat={eventDateFormat}
+        labels={ENGLISH_LABELS}
+        prevAriaLabel="Previous month"
+        nextAriaLabel="Next month"
+        navAriaLabel="Month navigation"
+        todayLabel="Today"
+        createLabel="New event"
+        readOnlyDates
+        eventDetail={{ onEventChange: (event, patch) => setEvents((prev) => prev.map((e) => (e.id === event.id ? { ...e, ...patch } : e))) }}
+        onCreateEvent={() => { form.reset(); form.setFieldValue('date', todayIso); setCreateOpen(true) }}
+      />
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent height="hug">
+          <DialogHeader><DialogTitle>New event</DialogTitle></DialogHeader>
+          <DialogBody>
+            <div className="flex flex-col gap-[var(--layout-space-loose)]">
+              <Field required invalid={!!form.errors.title}>
+                <FieldLabel>Event name</FieldLabel>
+                <Input placeholder="e.g. Design review" {...form.getInputProps('title')} />
+                <FieldError>{form.errors.title}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel>Date</FieldLabel>
+                <DatePicker {...PLATFORM_DATE_FORMAT} {...form.getInputProps('date')} />
+              </Field>
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="tertiary">Cancel</Button></DialogClose>
+            <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>Add</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </I18nProvider>
+  )
+}
+
+/**
+ * 英文介面、平台統一日期寫法 — 產品是英文介面,但平台規定日期一律 2026/07/15(BL-069 產品回報的情境)
+ */
+export const EnglishUiPlatformDateFormat: Story = {
+  name: '英文介面、平台統一日期寫法',
+  // eventDateFormat 放在 args:控制面板拿掉它就看得到沒傳時的寫法(en-US「07/15/2026」);閘 calendar-month-invariant DF1 / DF2 兩種都量
+  args: { eventDateFormat: PLATFORM_DATE_FORMAT },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '英文介面的產品,平台規定日期一律寫成 2026/07/15、時間 24 小時。月份標題與星期照 `locale="en-US"` 排英文;詳情時間欄的日期段改用產品給 DatePicker 的同一份設定 `eventDateFormat={{ locale: \'zh-TW\', formatOptions }}`,時間段照 `eventTimeFormat`。點「Design review」:時間欄是「2026/07/15 10:30 – 11:30」;右上「New event」的對話框裡,日期欄位是同一份設定的 DatePicker,兩邊寫法一樣。跨日的全天事件(Team offsite)連接字跟著日期段的語系(zh-TW「至」),與同一份設定的 DatePicker.Range 相同。拿掉 `eventDateFormat`(控制面板)= 日期段跟 `locale` 走,en-US「07/15/2026, 10:30 – 11:30」。',
+      },
+    },
+  },
+  render: (args) => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <PlatformDateFormatCalendar eventDateFormat={args.eventDateFormat} />
     </div>
   ),
 }
@@ -622,7 +735,7 @@ export const ReadOnlyDatesCustomTileKeyboard: Story = {
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「A11y 預設」的「`renderEventTile` 的鍵盤責任歸屬」:「Enter/Space activation」
   parameters: { demoFocus: 'keep' },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar
         events={[{ id: 'p1', title: '每週電子報', start: `${thisMonth}-02T08:00`, end: `${thisMonth}-02T08:00`, color: 'blue' }]}
         defaultReferenceDate={now}
@@ -667,7 +780,7 @@ export const EventClickAnchor: Story = {
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md:98「onEventClick={(event, { anchor }) => …}」
   parameters: { demoFocus: 'keep' },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar
         defaultReferenceDate={now}
         today={now}
@@ -721,7 +834,7 @@ export const DetailViewOnly: Story = {
   tags: ['test-only'],
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「事件詳情浮層」內文欄位最後一條(isEditable 為 false)
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo
         defaultReferenceDate={now}
         today={now}
@@ -752,7 +865,7 @@ const shiftDays = (value: string | Date, days: number): string | Date => {
 function DetailChangeLogDemo() {
   const [log, setLog] = React.useState<{ id: string; patch: Partial<CalendarEvent> }[]>([])
   return (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <output data-calendar-change-log={JSON.stringify(log)} className="text-body text-fg-secondary">
         onEventChange 呼叫 {log.length} 次{log.length ? `,最後一次:${JSON.stringify(log[log.length - 1].patch)}` : ''}
       </output>
@@ -837,7 +950,7 @@ export const EnglishLabelsOverride: Story = {
   tags: ['test-only'],
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「A11y 預設」的「字串可覆寫」
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar
         defaultReferenceDate={now}
         today={now}
@@ -879,7 +992,7 @@ export const EnglishLabelsOverride: Story = {
 export const EmptyCalendar: Story = {
   name: '空行事曆',
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo events={[]} defaultReferenceDate={now} today={now} locale={LOCALE} readOnlyDates />
     </div>
   ),
@@ -896,7 +1009,7 @@ export const CellBlankClickMovesKeyboardStop: Story = {
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「Cell 規則」的「點格內空白處也把鍵盤位置帶過來」
   parameters: { demoFocus: 'keep' },
   render: () => (
-    <div className="h-screen p-[var(--layout-space-loose)] bg-canvas">
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar defaultReferenceDate={now} today={now} events={[]} onDateClick={fn()} onEventClick={fn()} onCreateEvent={fn()} />
     </div>
   ),

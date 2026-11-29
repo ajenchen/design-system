@@ -138,8 +138,8 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 function focusAfterFileRemoval(current: HTMLButtonElement) {
   // 清單容器兩種元素都可能(唯讀 ul / 可操作 grid div,見下方 fileListNode),用資料屬性找
   const list = current.closest<HTMLElement>('[data-file-upload-list]')
-  const owner = list?.parentElement?.querySelector<HTMLElement>('[data-file-upload-owner]')
-  focusAfterCollectionRemoval(list, { removed: current, owner })
+  const owner = list?.parentElement?.querySelector<HTMLElement>('[data-file-upload-owner]') ?? null
+  focusAfterCollectionRemoval(list, { removed: current, fallback: owner })
 }
 
 // ── 鍵盤:內建檔案清單 = 一個 Tab 停靠點(2026-09-25 待辦總帳 B9「路線乙」)──

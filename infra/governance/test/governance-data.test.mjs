@@ -163,7 +163,15 @@ test('live governance model encodes exact trust anchors, solo review settings, t
     assert.ok(at('run: npm run governance:check') > at('npm ci --ignore-scripts') && at('npm ci --ignore-scripts') >= 0, 'Verify consumer must run the hooks-off governance:check after the locked install')
     assert.ok(at('run: npm run governance:check') < at('run: npm run build'), 'Verify consumer must run governance:check before build')
   }
-  assert.doesNotMatch(templateAuditWorkflow, /setup:governance|audit:a11y|playwright|GOVERNANCE_(?:CHECK|WRITER)_APP/)
+  // 2026-11-29(BL-075,workspace 回報「產品端改不了 audit.yml,a11y 怎麼進必過 CI」):8c595fcf(2026-08-01)把 a11y 移出 Verify consumer 時
+  // 一併在這裡禁掉 `audit:a11y|playwright`;0.1.0-beta.155 起 a11y 回到 build 之後(audit-consumer-a11y.mjs 只量建出來的網頁 app、
+  // 不是網頁 app 的略過並列名 —— BL-074),所以改成守順序:build → 鎖定版 playwright 裝 Chromium → audit:a11y。
+  {
+    const at = (needle) => templateAuditWorkflow.indexOf(needle)
+    assert.ok(at('run: npx --no-install playwright install chromium') > at('run: npm run build'), 'Verify consumer must install Chromium from the locked playwright after build')
+    assert.ok(at('run: npm run audit:a11y') > at('run: npx --no-install playwright install chromium'), 'Verify consumer must run audit:a11y on the built web apps after installing Chromium')
+  }
+  assert.doesNotMatch(templateAuditWorkflow, /setup:governance|GOVERNANCE_(?:CHECK|WRITER)_APP/)
   // template 的接收升級 workflow(sync-design-system.yml)形狀只由 scripts/test-setup-governance.mjs 一處守(0.1.0-beta.152 起出貨,R22)。
   assert.match(authorityVersionWorkflow, /uses: changesets\/action@[a-f0-9]{40}/)
   assert.match(authorityVersionWorkflow, /^on:\s*\n(?:  #.*\n)*  workflow_dispatch:\s*$/m)

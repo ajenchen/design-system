@@ -9,6 +9,7 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
+import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { rangeToTimePatch } from './calendar-layout'
 import { CALENDAR_EVENT_DETAIL_WIDTH_PX } from './calendar-geometry'
 
@@ -135,10 +136,14 @@ interface CalendarEventDetailPopoverProps<E> {
   anchor: CalendarDetailAnchor | null
   detail: CalendarEventDetail<E>
   labels: CalendarEventDetailLabels
+  /** 時間欄(DatePicker.Range)的語系 = Calendar `eventDateFormat.locale`,沒傳 = Calendar 的 `locale` */
   locale: string
+  /** 時間欄編輯中日曆面的週起始日;undefined = DatePicker 從 `locale` 推(Calendar 只在日期段換了語系時傳,讓日曆面跟格陣同一個) */
+  weekStartsOn?: WeekStartsOn
   /**
    * 時間欄的寫法(DatePicker.Range `formatOptions`;平常經 `formatRange` 同一天自動合併,編輯中兩端也用它)—— Calendar 交進來的那一份:
-   * 日期段 = DatePicker 的預設日期寫法(兩位數月日)、時間段 = 月格的 `eventTimeFormat`(同一個畫面同一種寫法);全天時只有日期段
+   * 日期段 = Calendar `eventDateFormat.formatOptions` 的日期欄位,沒傳 = DatePicker 的預設日期寫法(兩位數月日);
+   * 時間段 = 月格的 `eventTimeFormat`(同一個畫面同一種寫法);全天時只有日期段
    */
   readFormat: { timed: Intl.DateTimeFormatOptions; allDay: Intl.DateTimeFormatOptions }
   onClose: () => void
@@ -150,7 +155,7 @@ interface CalendarEventDetailPopoverProps<E> {
 }
 
 export function CalendarEventDetailPopover<E>({
-  entry, anchor, detail, labels, locale, readFormat, onClose, onCloseAutoFocus, onChange, onToggleAllDay,
+  entry, anchor, detail, labels, locale, weekStartsOn, readFormat, onClose, onCloseAutoFocus, onChange, onToggleAllDay,
 }: CalendarEventDetailPopoverProps<E>) {
   // 錨點每次換成新物件(Radix 才重算位置);ref 的 current 讀當下那一個
   const anchorRef = React.useRef<CalendarDetailAnchor | null>(anchor)
@@ -197,7 +202,7 @@ export function CalendarEventDetailPopover<E>({
             {/* 內文:PopoverBody(左右 loose、hug → 底由容器自判 = tight;layoutSpace.spec.md 規則 4)。頂 0:標題 → 第一欄的 loose 由標題列下內距一個主人給 */}
             {/* @layout-space-magic-ok: 內文頂 0(通則 tight)—— 標題列已無底線,這一段只由標題列下內距給(同 calendar-more-list.tsx「+N」清單 pt-0) */}
             <PopoverBody className="pt-0">
-              <DetailFields entry={shown} detail={detail} labels={labels} locale={locale} readFormat={readFormat} onChange={onChange} onToggleAllDay={onToggleAllDay} />
+              <DetailFields entry={shown} detail={detail} labels={labels} locale={locale} weekStartsOn={weekStartsOn} readFormat={readFormat} onChange={onChange} onToggleAllDay={onToggleAllDay} />
             </PopoverBody>
           </div>
         </PopoverContent>
@@ -215,7 +220,7 @@ const isEditableOf = <E,>(detail: CalendarEventDetail<E>, entry: CalendarEventDe
  * 「全天」是自己一個 Field、Switch 直接切換【Q5(定)】,只能看時不畫【ALLDAY-VIEW(定)】。可改時第一欄是「標題」,只能看時不列【DT-TITLE(定)】。
  * 只能看時空欄位不列【AI 推導】。
  */
-function DetailFields<E>({ entry, detail, labels, locale, readFormat, onChange, onToggleAllDay }: Omit<CalendarEventDetailPopoverProps<E>, 'anchor' | 'onClose' | 'onCloseAutoFocus'> & { entry: CalendarEventDetailEntry<E> }) {
+function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readFormat, onChange, onToggleAllDay }: Omit<CalendarEventDetailPopoverProps<E>, 'anchor' | 'onClose' | 'onCloseAutoFocus'> & { entry: CalendarEventDetailEntry<E> }) {
   const editable = isEditableOf(detail, entry)
   const { event, allDay, range } = entry
   const showTime = !allDay
@@ -262,6 +267,7 @@ function DetailFields<E>({ entry, detail, labels, locale, readFormat, onChange, 
               value={p.value}
               showTime={showTime}
               locale={locale}
+              weekStartsOn={weekStartsOn}
               formatOptions={showTime ? readFormat.timed : readFormat.allDay}
               aria-label={labels.detailTime}
               onChange={(next) => {
