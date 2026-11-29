@@ -977,8 +977,8 @@
     },
     {
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "49331693",
+      "status": "in-progress",
+      "verifiedAt": "8cf87def",
       "id": "BL-036",
       "oldIds": [
         "ws152-1",
@@ -997,13 +997,14 @@
         "  對照:[section gap-2 > div[h4, Button variant='tertiary'] + DataTable] → exit 2,這個擋是對的(有框按鈕的標題列 → tight,layoutSpace.spec.md:202、:210)",
         "規格:packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:202「哪一列算「字」:標題字、ⓘ、連結樣式的文字、無框的按鈕」;:209 例表「標題(右邊有無框小圖示鈕)→ 表 | 8」;:215 機械段寫「無框 / 連結樣式的按鈕(含 ⓘ)」",
         "分類器:packages/design-system/src/tokens/utility-registry.json:386-388 heading_row_button_variants ['text','link']、heading_row_wrappers ['span','Tooltip','TooltipTrigger','TooltipContent'];ds-canonical/hooks/lib/_micro_geometry.sh:410-435 `_TEXT_BUTTON_RE` 只比對 JSX 上寫出來的 variant 字面、`is_heading_row_extra` 不認 InfoTooltip、wrapper 只認 span / Tooltip",
-        "InfoTooltip 是 0.1.0-beta.153 才出口(ds-changes.json `0.1.0-beta.153/InfoTooltip`),同版 `0.1.0-beta.153/FieldLabel.info-outside-label` 要求「區塊標題旁的 ⓘ 改用 InfoTooltip」;info-tooltip.spec.md:66 寫法 = 文字與 ⓘ 同包 inline-flex gap-1 —— 規則叫產品用的元件,寫入閘不認得"
+        "InfoTooltip 是 0.1.0-beta.153 才出口(ds-changes.json `0.1.0-beta.153/InfoTooltip`),同版 `0.1.0-beta.153/FieldLabel.info-outside-label` 要求「區塊標題旁的 ⓘ 改用 InfoTooltip」;info-tooltip.spec.md:66 寫法 = 文字與 ⓘ 同包 inline-flex gap-1 —— 規則叫產品用的元件,寫入閘不認得",
+        "workspace 2026-11-29 晚回報 C2(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):0.1.0-beta.154 仍擋(最小重現:標題列 h4 + InfoTooltip + flex-1 + Button text xs iconOnly,接 DataTable);本項原建議寫「DS 修好(154)後」但 154 沒做 → 0.1.0-beta.155 工作線 fix"
       ]
     },
     {
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "49331693",
+      "status": "in-progress",
+      "verifiedAt": "8cf87def",
       "id": "BL-037",
       "oldIds": [
         "ws152-2",
@@ -1018,7 +1019,8 @@
         "實作:packages/design-system/src/tokens/layoutSpace/layoutSpace.css:61 註解「最多穿過兩層沒有標記、也不是巢狀容器的包層」;:87-96(底 bounded)、:97-106(底 unbounded)、:112-121(頂 unbounded)都只列到兩層",
         "規格:layoutSpace.spec.md:225 規則 4「容器看最後一個佔版面的子孫,自己給下表的值…元件與範例不再自己挑底距的值」(底部這句沒有層數上限;兩層只寫在頂部那段 :152 與 css 註解)",
         "DS 自己的寫法就會吃掉一層:dialog.spec.md:363「有分頁時 <Tabs> 包住標頭與捲動區,TabsContent 放捲動區裡」;DataTable 根才帶 data-layout-region='bounded'(data-table.tsx:5194)",
-        "前一輪:ws-H-triage-2026-11-27.md:8 判「H10(b) 兩層上限規格有寫,workspace 實際層數未證實」—— 這次 workspace 給了實際層數,成立"
+        "前一輪:ws-H-triage-2026-11-27.md:8 判「H10(b) 兩層上限規格有寫,workspace 實際層數未證實」—— 這次 workspace 給了實際層數,成立",
+        "workspace 2026-11-29 晚回報 C4a(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):先前告知排 154、154 帳本沒有 → 0.1.0-beta.155 工作線 fix"
       ]
     },
     {
@@ -1065,8 +1067,8 @@
     },
     {
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "49331693",
+      "status": "in-progress",
+      "verifiedAt": "8cf87def",
       "id": "BL-040",
       "oldIds": [
         "ws152-5",
@@ -1082,7 +1084,8 @@
         "② 程式:use-overflow-items.ts:338-353 回傳只有 overflowIndices / hasOverflow / overflowIndicesOf;:295-314 decideCollapsedCount 一個都放不下時回 count,呼叫端分不出「收完剛好放得下」與「收完仍放不下」。實測 110–160px 視窗:工具列寬 46–96px,剩 3 顆觸發鈕 + 2 條線(約 130px)仍溢出,hook 沒有任何訊號",
         "③ 瀏覽器實測(同一則 story,#storybook-root 套 150ms scale(.95)→1 進場動畫後新掛載,等動畫結束 transform 已回 identity):門檻上方 0–6px 內多收 1–2 顆,動畫結束後不回復;例:視窗 575 / 577 / 581 對照組收 2、進場組收 4;539–545 對照 4、進場 6;611 對照 0、進場 2;431 / 433 對照 8、進場 9。本工具列實測範圍約 6px,workspace 估 10px 同量級(範圍隨間距數量變)",
         "③ 程式:use-overflow-items.ts:360-370 用 getBoundingClientRect().width(縮放後)減 getComputedStyle 的 padding / margin / gap(版面值,不縮放)—— 兩種單位混用,縮放時可用寬被低估;:581-596 ResizeObserver 只在版面尺寸變時叫,transform 結束不會觸發 → 錯的決定留著",
-        "DS 已知同族:data-table.tsx:79-85(Q2c,2026-10-13 修:版面尺寸一律用不受 transform 影響的值)、calendar.tsx:463-475 layoutBorderBoxSize 註解逐字描述同一件事(「縮放結束版面尺寸沒變、ResizeObserver 不會再叫,旗標就一直錯」)"
+        "DS 已知同族:data-table.tsx:79-85(Q2c,2026-10-13 修:版面尺寸一律用不受 transform 影響的值)、calendar.tsx:463-475 layoutBorderBoxSize 註解逐字描述同一件事(「縮放結束版面尺寸沒變、ResizeObserver 不會再叫,旗標就一直錯」)",
+        "workspace 2026-11-29 晚回報 C4b(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md):對話框開啟縮放動畫時多收一顆仍在 → 0.1.0-beta.155 工作線 fix"
       ]
     },
     {
@@ -1721,6 +1724,23 @@
       ],
       "valueGate": "①",
       "suggestion": "0.1.0-beta.155(協調者自己改,表達對齊、不改規則)::254 改成「在選單外層以外直接用 MenuItem 當選單項 ❌(失去 Radix 選單的鍵盤 / 焦點);產品自己的可點列(導覽列、面板裡的檢視列)經子路徑包成自己的元件可用,語意照該列實際角色」並指 ui-development.md「Root barrel front-door 排除」;:253 改成「目前:受控 DropdownMenu + 透明錨點 + onContextMenu / Shift+F10(先例 agent-panel-fab.tsx:710-728、:795-798);通用元件見 BL-077」"
+    },
+    {
+      "id": "BL-080",
+      "oldIds": [],
+      "title": "並存遮罩的宿主範圍綁死在 AppShell 的 portalContainer(Menu 浮層容器):宿主比它大時(左側平台 App Bar)遮罩蓋不到 App Bar;改傳含 App Bar 的根又會連對話框本體一起蓋住",
+      "kind": "consumer-report",
+      "rootCause": "coexistence-mask-host-coupled-to-menu-portal-container",
+      "status": "in-progress",
+      "verifiedAt": "8cf87def",
+      "evidence": [
+        "packages/design-system/src/components/AppShell/app-shell-coexistence.tsx:42 `maskContainer = viewport ?? document.body`,viewport = AppShell 的 portalContainer prop(Menu 浮層的目的地,app-shell.spec.md:72);規格要遮罩蓋整個宿主:components/Dialog/dialog.spec.md:305(maskContainer 段「遮罩要蓋的宿主比本體置中的範圍大時…蓋整個宿主」)、:297「它對宿主其餘部分仍然是 modal」",
+        "Menu 浮層要從版面左緣開始(app-shell.spec.md:299),所以 App Bar 在左側的平台只能把 App Bar 右邊那一塊(帶 transform)傳給 AppShell portalContainer → 遮罩跟著不含 App Bar",
+        "並存定位框 `z-40` + transform(app-shell-coexistence.tsx AppShellCoexistenceFrame)在 Menu 容器的疊放脈絡裡;遮罩改傳到根層時 `z-30` 跟整個容器(z auto)比 → 遮罩疊在對話框本體之上(workspace 實測;DS 範例沒撞到是因為 story 的 AppShell portalContainer = 含 App Bar 的整塊畫布,app-shell.stories.tsx:758-770)",
+        "workspace 2026-11-29 晚回報 C1 與 B(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-154-upgrade-gaps.md);產品端暫時補丁 apps/tasks/src/components/coexistence-outside-mask.tsx"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.155 工作線 shell:把「並存的宿主」與「Menu 浮層容器」分開(AppShell 新參數或 coexistence 選項,名稱過 naming-conventions 三重 test;不傳 = 現行行為不變),並讓遮罩在宿主層、對話框本體一定在遮罩之上(疊放脈絡要能跨過 Menu 容器的 transform)—— 做法由工作線量過再定(例:定位框改傳送到宿主層、以 AppShell 可見範圍定位);閘 scripts/dialog-coexistence-invariant.mjs AS 段加一則 test-only 情境「左側 App Bar 在 AppShell 外、AppShell portalContainer = 右邊那一塊」量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框,配突變對照組;規格 dialog.spec.md:305 / app-shell.spec.md coexistence 段同步;帳本登記。修好後回覆 workspace 拿掉 coexistence-outside-mask.tsx"
     }
   ]
 }
