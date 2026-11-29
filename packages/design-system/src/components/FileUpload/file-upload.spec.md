@@ -113,8 +113,68 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 - `files`: uploaded / uploading 檔案清單(`FileUploadStatus[]`:id / name / size? / progress? / status? / description? / thumbnailSrc?)。傳入 → drop zone 下方渲染列表,每項經 `FileItem`(status 對應:uploading = progress bar / completed = ✓ / error = ✗);不傳 → 不顯示。consumer 持 state(progress / status),FileUpload 只負責渲染
 - `fileListMode`: 清單每項顯示模式;預設 `'compact'`(單行),`'rich'` 含 thumbnail / size / progress bar
 - `onRemove(id)`: 清單移除 callback;有值 → 每項右側顯示 X 移除鈕(ARIA label 由 `removeAriaLabel` 模板客製,預設「移除 {name}」),無 → view-only
+- `fileActions(file)`: 清單每一列的產品動作(預覽 / 下載 / 複製連結…),排在移除鈕前面;回傳 `null` = 這一列沒有。見「檔案列的產品動作」段
+- `openRef`: 產品自己的按鈕打開同一個選檔視窗(`openRef.current?.()`);停用 / 載入中不開。見「從產品自己的按鈕開檔」段
 - 移除焦點:在 callback 前把 focus 交給下一項 remove button；沒有下一項則前一項；清單清空則回 FileUpload owner trigger（dropzone 或 button）。**只在焦點會跟著被移除的東西一起消失時才動**(焦點在那顆 × 上、或在清單裡別的東西上;焦點在清單外 → 不搶),基準是**被點到的那顆 ×**(焦點在列上時照樣接到下一顆)。實作全 DS 一支 `../../lib/collection-removal-focus.ts` `focusAfterCollectionRemoval`(2026-10-01 由本元件、Combobox、AgentPanel 輸入盒三份收成;規則同 `../Combobox/combobox.spec.md`「Tag 操作 › 個別移除」)。禁止 item unmount 後讓 focus 掉到 `body`。移除鈕不在 Tab 路上(見「A11y 預設」檔案清單鍵盤),但仍可由程式聚焦;焦點接力到哪一列,清單的 Tab 停靠點就跟到哪一列(2026-09-25 待辦總帳 B9)。
 - `variant` / `buttonLabel`: 見「兩種觸發外觀」段
+
+### 從產品自己的按鈕開檔(`openRef`)
+
+**用途**:開檔入口不在 FileUpload 自己的觸發外觀(拖放區 / `variant="button"` 的按鈕)上時 —— 附件區標題列的「新增附件」、選單裡的「上傳新版本」。產品在自己按鈕的處理函式裡呼叫 `openRef.current?.()`,打開的是**同一個**選檔視窗(同一個隱藏的 `<input type="file">`)。
+
+```tsx
+const openRef = React.useRef<(() => void) | null>(null)
+
+<Button variant="tertiary" size="sm" startIcon={Paperclip} onClick={() => openRef.current?.()}>新增附件</Button>
+<FileUpload openRef={openRef} multiple files={files} onUpload={add} onRemove={remove} />
+```
+
+- **一個開檔入口**:拖放區的點擊與 Enter / Space、`variant="button"` 的按鈕、`openRef` 走同一支開檔函式 —— `disabled` 或 `loading` 時呼叫不開(與拖放區相同);選到的檔照樣經 `accept` / `maxSize` / `multiple` 過濾後交給 `onUpload` / `onReject`,沒有第二條路。
+- **同步呼叫**:瀏覽器只在使用者剛操作的短暫時間內允許開選檔視窗,要在 click / keydown(含選單項 `onSelect`)的處理函式裡直接呼叫,不能等 `await` 之後(react-dropzone 原文見下方對照)。
+- **拖放區 children 裡不另放開檔鈕**:整塊拖放區就是開檔觸發,裡面的按鈕被點會冒泡到拖放區、再開一次(react-dropzone 文件同一個提醒:「it will trigger a click on the root element too, resulting in the file dialog opening twice」,[README.md#L372](https://github.com/react-dropzone/react-dropzone/blob/68715174280418b92d3d52ed38744a7857203a84/README.md#L372))。
+- **張數上限**:FileUpload 沒有張數上限參數;要限張數由產品在 `onUpload` 處理,滿了就把自己的開檔鈕與 FileUpload 一起停用(【AI 推導 2026-11-29】,沒有新增參數)。
+- **為什麼另開一個 ref、不是改 `ref`**【AI 推導 2026-11-29】:FileUpload 的 `ref` 是外層 `<div>`,DS 元件的 `ref` 都指 DOM 元素(含 TreeView / AgentPanel 用 `useImperativeHandle` 的那幾處,交出去的也是 DOM 元素);把它改成方法物件會讓 `ref` 變成另一種東西。另開一個參數、裡面放一支函式,與 DS 範例既有的寫法同形 —— Calendar 範例的 `createRef`:頁面自己的「建立」鈕經 `createRef.current()` 打開同一個新增對話框(`../Calendar/_calendar-demo.tsx`)。
+- **命名(三重 test)**:(1) DS 既有「`<動作>Ref` 裡放一支函式」= Calendar 範例 `createRef`;DS 的 `open` 是「浮層打開」(Dialog / Popover),系統選檔視窗也是一個浮層,同義。(2) 逐字同名兩家:Mantine Dropzone `openRef`([Dropzone.tsx#L117](https://github.com/mantinedev/mantine/blob/49e2bcbfe10f2b231370cd7761d7e777dcca5f16/packages/@mantine/dropzone/src/Dropzone.tsx#L117))、Yamada UI Dropzone `openRef?: RefObject<() => void>`(註解「Ref to a open function.」,[use-dropzone.ts#L91-L93](https://github.com/yamada-ui/yamada-ui/blob/b8d886d016e62b7043079f989c963d8e7d53d09c/packages/react/src/components/dropzone/use-dropzone.ts#L91-L93),同檔 [#L233](https://github.com/yamada-ui/yamada-ui/blob/b8d886d016e62b7043079f989c963d8e7d53d09c/packages/react/src/components/dropzone/use-dropzone.ts#L233) `useImperativeHandle(openRef, () => open, [open])`);動詞相同、名字不同的是 react-dropzone `open()`([README.md#L242](https://github.com/react-dropzone/react-dropzone/blob/68715174280418b92d3d52ed38744a7857203a84/README.md#L242))。(3) DS 內沒有別的 `openRef`;`open` 布林是狀態、`openRef` 是打開的動作,名字不同不相撞。
+
+**世界級對照**:
+- Mantine Dropzone:`openRef?: React.Ref<() => void | undefined>`,註解「A ref function which when called opens the file system file picker」([Dropzone.tsx#L116-L117](https://github.com/mantinedev/mantine/blob/49e2bcbfe10f2b231370cd7761d7e777dcca5f16/packages/@mantine/dropzone/src/Dropzone.tsx#L116-L117))—— 同名同形。
+- Yamada UI Dropzone:`openRef?: RefObject<() => void>`,註解「Ref to a open function.」([use-dropzone.ts#L91-L93](https://github.com/yamada-ui/yamada-ui/blob/b8d886d016e62b7043079f989c963d8e7d53d09c/packages/react/src/components/dropzone/use-dropzone.ts#L91-L93))—— 同名同形。
+- react-dropzone:`<Dropzone ref>`「will expose the `{open}` prop that can be used to open the file dialog programmatically」([README.md#L242](https://github.com/react-dropzone/react-dropzone/blob/68715174280418b92d3d52ed38744a7857203a84/README.md#L242));同檔:「Browsers only let you open the file dialog from within a short window after a user gesture (a "transient user activation"). Because of this, `open()` must run synchronously in the same event that the user triggered」([#L394](https://github.com/react-dropzone/react-dropzone/blob/68715174280418b92d3d52ed38744a7857203a84/README.md#L394))。
+- Polaris DropZone 用受控布林 `openFileDialog`(「Sets the default file dialog state」)配 `onFileDialogClose`(「Callback triggered when the file dialog is canceled」)([DropZone.tsx#L84-L105](https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DropZone/DropZone.tsx#L84-L105))—— 不採【AI 推導 2026-11-29】:選檔視窗是系統畫的,受控布林要另配關閉回呼才能歸位,產品只要「打開一次」。
+
+### 檔案列的產品動作(`fileActions`)
+
+內建清單(`files`)每一列可放產品自己的動作 —— 預覽、下載、複製連結。`fileActions(file)` 回傳的東西**原樣放進該列 `FileItem` 的 `actions` 插槽**(`../FileItem/file-item.spec.md`「Actions(suffix,row dedicated region canonical)」),FileUpload 不另畫一份列尾。
+
+```tsx
+<FileUpload
+  files={files}
+  onRemove={remove}
+  fileActions={(file) => file.status === 'uploading' ? null : (
+    <>
+      <Button iconOnly variant="text" size="xs" startIcon={Download} aria-label={`下載 ${file.name}`} onClick={() => download(file.id)} />
+      <Button iconOnly variant="text" size="xs" startIcon={Link2} aria-label={`複製 ${file.name} 的連結`} onClick={() => copyLink(file.id)} />
+    </>
+  )}
+/>
+```
+
+| 項目 | 規則 | 出處 |
+|---|---|---|
+| 位置 | 產品動作在前、移除鈕在列的最尾端;都是 FileItem `actions` 插槽的直接子元素(多顆用 Fragment 並列,不另包一層),間距 `gap-2` | `../FileItem/file-item.tsx` `actions` 那一層(`inline-flex items-center gap-2`);`../../patterns/element-anatomy/inline-action.spec.md`「多個 Inline Action 並排」間距 |
+| 尺寸與類別 | 每一顆 `Button iconOnly variant="text" size="xs"`(24),與移除鈕同一類 | `../FileItem/file-item.spec.md`「Actions」表(兩 mode 都是 Button xs);inline-action.spec.md「Row action 絕對值 cap」≤ 24、「Same-row consistency rule」同一列不混用 |
+| 點了不搶整列 | FileItem 的 `actions` 那一層自己擋(`stopPropagation`),產品不必自己擋 | `../FileItem/file-item.tsx` `actions` 那一層的註解(2026-09-24) |
+| 讀屏名稱 | `aria-label` 帶檔名(「下載 report.pdf」),多列才分得出是哪一個檔 | `../FileItem/file-item.spec.md`「A11y 預設」Action button labels |
+| 鍵盤 | 有任何一列有產品動作,清單就是一個 Tab 停靠點(與有 `onRemove` 時相同);`→` 依序走這一列的產品動作、再到移除鈕 | 本檔「A11y 預設 › 檔案清單鍵盤」 |
+| 沒有動作的列 | 回傳 `null`(例:上傳中的檔還不能下載);只要還有一列有動作,清單仍是一個停靠點 | — |
+
+- **移除鈕固定在最尾端**【AI 推導 2026-11-29】:使用者找移除的位置不因產品動作有幾顆而移動。Ant Design Upload 清單列也是下載在前、移除在後(`{downloadIcon}{removeIcon}`,[ListItem.tsx#L193-L196](https://github.com/ant-design/ant-design/blob/2330acdbb0ea7f94210028ab8fd2c0916bf0fbce/components/upload/UploadList/ListItem.tsx#L193-L196)),圖片卡片是預覽 / 下載 / 移除([#L265-L268](https://github.com/ant-design/ant-design/blob/2330acdbb0ea7f94210028ab8fd2c0916bf0fbce/components/upload/UploadList/ListItem.tsx#L265-L268))。
+- **FileUpload 不轉的東西**:FileItem 另有整列點擊(`onClick`)與 ✓ / ✗ 換成下載 / 重試鈕(`onDownload` / `onRetry`),FileUpload 的內建清單目前不轉這三個。
+- **命名(三重 test)**:(1) DS 已有逐列回傳動作的 DataTable `rowActions?: (row: TData) => React.ReactNode`、FileItem `actions`;FileUpload 的清單項叫 `files` → `fileActions`。(2) Ant Design Upload `itemRender` 的第四個參數 `actions`([index.en-US.md#L67](https://github.com/ant-design/ant-design/blob/2330acdbb0ea7f94210028ab8fd2c0916bf0fbce/components/upload/index.en-US.md#L67))、MUI X DataGrid `getActions`([gridColDef.ts#L306](https://github.com/mui/mui-x/blob/v7.29.0/packages/x-data-grid/src/models/colDef/gridColDef.ts#L306))。(3) DS 內沒有別的 `fileActions`。
+
+**世界級對照**:
+- Ant Design Upload:`showUploadList` 的 `extra?: ReactNode | (file: UploadFile) => ReactNode`(5.20.0 起)逐檔回傳額外內容,與 `fileActions(file)` 同形;另有 `itemRender(originNode, file, fileList, actions: { download, preview, remove })` 整列換掉([index.en-US.md#L67-L77](https://github.com/ant-design/ant-design/blob/2330acdbb0ea7f94210028ab8fd2c0916bf0fbce/components/upload/index.en-US.md#L67-L77))—— 本 DS 不開整列換掉(列的長相是 FileItem 的 SSOT,見下方「禁止事項」第一條)。
+- MUI X DataGrid:`getActions: (params: GridRowParams<R>) => readonly React.ReactElement<GridActionsCellItemProps>[]`([gridColDef.ts#L306](https://github.com/mui/mui-x/blob/v7.29.0/packages/x-data-grid/src/models/colDef/gridColDef.ts#L306))—— 每一列的動作由一支逐列回呼給。
 
 ---
 
@@ -124,6 +184,8 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
   - 2026-04-24 canonical 明確化:DS 提供 dual path — (a) FileUpload own via `files` prop composing FileItem(見「Props 行為」`files`)(b) consumer 自組 `{files.map(f => <FileItem ... />)}` 仍合法（2026-06-03 修:原引用「Post-upload file list」節為 phantom — 該節從未寫出,只剩 dangling reference）
   - 禁止的是「自己重畫 FileItem 視覺規格」(status 色 / thumbnail ratio / progress bar 等),不是「內建 list」本身
   - FileUpload 擁有 upload lifecycle，row anatomy 則直接組合既有 FileItem primitive，避免平行維護第二套 file row
+- ❌ **不把移除做成 `fileActions` 裡的一顆鈕**:移除一律走 `onRemove` —— 移除後的焦點接力只認移除鈕(`data-collection-remove`),自己做的刪除鈕按下後那一列卸載、焦點掉到 `body`
+- ❌ **`fileActions` 不放其他尺寸 / 類別的鈕、不另包一層**:每一顆 `Button iconOnly variant="text" size="xs"`、Fragment 直接並列(見「檔案列的產品動作」表);包一層 `div` 會讓 FileItem 的間距與 24 收進一行高的那一層對不上
 - ❌ **不用 FileUpload 做非檔案觸發**(例:「點擊開啟浮層」——那是 Popover / Dialog)
 - ❌ **不移除 dashed border**(改 solid 會與「持久邊界」的視覺語意衝突,使用者直覺失靈)
 - ❌ **不把 multiple+bulk 當 default**:單檔是 80% 的場景(大頭照、單張附件),預設 `multiple=false` 讓使用者少一步判斷
@@ -151,13 +213,13 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 - `<input type="file">` 以 `className="hidden"`(`display:none`)隱藏，移出無障礙樹且不可聚焦；互動由當前 variant 的可見觸發元件承載。
 - **dropzone accessible name(name-from-content + custom children 例外)**:預設(未傳 children)時 name 來自 wrapper 內 `<Empty>` 的 title + description 文字,非 input 本身。若 consumer 傳入**只有 icon / branding 圖像、無可見文字**的 children，`role="button"` wrapper 會失去 accessible name；此時必須在 `<FileUpload>` root 傳 `aria-label`，或確保 children 含可見文字。
 
-### 檔案清單鍵盤(`files` + `onRemove`)= 一個 Tab 停靠點
+### 檔案清單鍵盤(`files` + `onRemove` 或 `fileActions`)= 一個 Tab 停靠點
 
 2026-09-25 待辦總帳 B9「路線乙」(`governance/planning/2026-09-25-interaction-and-hover-remediation.md`),user 逐字(附條件同意,條件查證成立記在該列):「確定建議符合我們一致的設計語言且不違背世界級的設計就照建議」。
 規則與一手依據住 `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」;本段只列本元件的按鍵表。2026-09-25 前:每一列的移除鈕各佔一站、沒有方向鍵。
 判定與執行 = `../../lib/roving-list-keyboard.ts`(2026-09-26 與 Sidebar / TreeView / Command 四份合一,待辦總帳〇節「按鍵規則合併」;判定表 `scripts/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、列裡有哪些東西」;鍵盤處理掛在捕獲階段(同 Sidebar),`description` 裡放進來的選單鈕按 `↓` 也是換列(批次細節 X6)。列裡若有輸入框,它的方向鍵與空白鍵屬於它自己,`Tab` 仍一下離開。
 
-| 鍵 | 焦點在列上 | 焦點在這一列的按鈕上(移除鈕,或 `description` 裡的連結) |
+| 鍵 | 焦點在列上 | 焦點在這一列的按鈕上(`fileActions` 的產品動作、移除鈕,或 `description` 裡的連結) |
 |---|---|---|
 | `↑` `↓` | 上 / 下一列,不繞回 | 回到上 / 下一列(焦點落在列上) |
 | `Home` `End` | 第一 / 最後一列 | 同左 |
@@ -171,9 +233,9 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 - 為什麼是 grid:W3C listbox 模式明說選項裡不能互動,「To present a list of interactive elements, see the Grid Pattern」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/listbox/listbox-pattern.html#L31-L33>)。
 - 列上多動作時用 grid / row、列的直接子元素是 gridcell:Fluent List「the list item roles should be `grid`, and `row` … each direct child of the `ListItem` component has a role `gridcell`」(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-list/stories/src/List/ListDescription.md#L58>);React Aria GridList 同構(`role: 'grid'` <https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/gridlist/useGridList.ts#L192>、`'row'` / `'gridcell'` <https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/gridlist/useGridListItem.ts#L417-L462>)。
 - 容器與列用 `div`,不用 `ul` / `li`:W3C ARIA in HTML 的 `ul` 允許角色不含 grid(<https://www.w3.org/TR/html-aria/#el-ul>),`li` 在清單裡除了 listitem 不准換角色(<https://www.w3.org/TR/html-aria/#el-li>)。
-- **沒有 `onRemove` 的唯讀清單維持純 `ul` / `li`,不是焦點站**:列上沒有可操作的東西(`focus-canonical.md`「問題一」:不可操作 → 不可聚焦)。
+- **沒有 `onRemove`、也沒有任何一列有產品動作(`fileActions` 全部回傳 `null` 或沒傳)的唯讀清單維持純 `ul` / `li`,不是焦點站**:列上沒有可操作的東西(`focus-canonical.md`「問題一」:不可操作 → 不可聚焦)。只有 `fileActions`、沒有 `onRemove` 時,清單照上表是一個停靠點。
 - 按鈕上的 `↑` `↓`、「先回到本列再離開」、唯讀清單不收成一站:AI 推導(`keyboard-model-canonical.md` 來源總帳);`Esc` 不規定(同該檔)。
-- 驗證:`file-upload.stories.tsx`「檔案清單鍵盤走法驗證」(test-only play)。
+- 驗證:`file-upload.stories.tsx`「檔案清單鍵盤走法驗證」(test-only play;2026-11-29 起清單含產品動作,`→` 依序走過產品動作再到移除鈕)與「頁首開檔與列上動作驗證」(`openRef` 開的是同一個選檔輸入、停用 / 載入中不開;列尾順序;只有 `fileActions` 的清單也是一個停靠點)。
 
 ---
 
