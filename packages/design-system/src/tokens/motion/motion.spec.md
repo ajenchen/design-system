@@ -216,7 +216,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 反面(元件庫預設瞬間換寬,user 選甲即不採):MUI DialogPaper 各寬度檔只設 `maxWidth`([Dialog.js#L102-L215](https://github.com/mui/material-ui/blob/a26374c0ffa5e7e574ca2bea93fe6770d414bfe3/packages/mui-material/src/Dialog/Dialog.js#L102-L215))、shadcn 只有 animate-in / out([dialog.tsx#L64](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/dialog.tsx#L64))。
 
-**效能**:換寬每一格都會重排框內內容(警告原文見上表 Atlassian 那一列,[use-legacy-resizing.d.ts](https://unpkg.com/@atlaskit/motion@10.0.3/dist/types/resizing/use-legacy-resizing.d.ts))。實測見 0.1.0-beta.155 變更帳本 `Dialog.resize-motion` 那一條。
+**效能**:換寬每一格都會重排框內內容(警告原文見上表 Atlassian 那一列,[use-legacy-resizing.d.ts](https://unpkg.com/@atlaskit/motion@10.0.3/dist/types/resizing/use-legacy-resizing.d.ts))。實測(2026-11-29,本機 headless Chromium 147、視窗 1280,Dialog 展示「開著換寬度」md ↔ lg,任務那邊帶 3 列子任務表;CDP `Performance.getMetrics` 換檔前後的累計差,headless 的影格時間不當證據):過渡那 250ms 約 19 次版面計算、合計 3–4ms(每次約 0.2ms);CPU 降速 4× / 6× 時平均每次 0.7–1.0ms、合計 13–19ms。超過 50ms 的長影格(Long Animation Frame)過渡時 0–1 個(60 / 73ms,只在切到任務那一下),「減少動態、瞬間換」同一下也有(65ms;6× 時 201ms)—— 那是掛上表格本身的成本,不是過渡造成的。結論:可接受【AI 推導】。
 
 **不在此段**:側欄收合寬度(`sidebar.tsx` 寫死 200ms linear)、原地展開的曲線(`ease-out`)—— 要不要改吃同一顆是另一題。
 

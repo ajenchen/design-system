@@ -20,7 +20,6 @@ benchmark:
   - Atlassian Modal dialog 寬度: unpkg.com/@atlaskit/modal-dialog@17.2.5/dist/es2019/internal/width.js
 ---
 
-
 # Dialog 設計原則
 
 ## 定位
@@ -255,8 +254,8 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 | 進場 | `fade-in-0` + `zoom-in-95`(opacity 0→1、scale 0.95→1,transform-origin 中心) | `--motion-duration-surface` 250ms / `--motion-easing-enter` |
 | 離場 | `fade-out-0` + `zoom-out-95` | `--motion-duration-surface` 250ms / `--motion-easing-exit` |
 | Overlay | 只 fade | 同上 |
-| 收尾 | 依 `../../tokens/motion/motion.spec.md:135`「怎麼收尾 —— 關閉後的樣子由 CSS 保持」;實作:surfaceMotion 內建 `holdClosedEndState`,關閉後保持最後一格(透明 / 縮小)直到卸載 | — |
-| `prefers-reduced-motion` | 依 `../../tokens/motion/motion.spec.md:133`「何時播 —— 只在 `motion-safe:` 底下宣告動畫」;實作:surfaceMotion 同一份(2026-10-07 前寫的 `motion-reduce:animate-none` 權重輸給 `data-[state=…]:animate-*`,從沒生效,待辦總帳 T7) | — |
+| 收尾 | 依 `../../tokens/motion/motion.spec.md:136`「怎麼收尾 —— 關閉後的樣子由 CSS 保持」;實作:surfaceMotion 內建 `holdClosedEndState`,關閉後保持最後一格(透明 / 縮小)直到卸載 | — |
+| `prefers-reduced-motion` | 依 `../../tokens/motion/motion.spec.md:134`「何時播 —— 只在 `motion-safe:` 底下宣告動畫」;實作:surfaceMotion 同一份(2026-10-07 前寫的 `motion-reduce:animate-none` 權重輸給 `data-[state=…]:animate-*`,從沒生效,待辦總帳 T7) | — |
 | 開著換寬(`width` 換檔或換數字,2026-11-29) | 外框從舊寬滑到新寬,中心不動、左右同時長 / 收;打開那一下不過渡(不會從 0 寬長出來);高度不動畫(`fill` 本來就固定,`hug` 直接換)【AI 推導:打開那一下與高度兩項】;減少動態下直接換 | `--motion-duration-surface` 250ms / `--motion-easing-standard`,經 `overlay-motion.ts` 的 `surfaceResizeMotion`,產品只改 `width`。user 原話、選項原文、世界級與效能實測住 `../../tokens/motion/motion.spec.md`「在畫面上變化」;範例 = 展示「開著換寬度:新增事件或任務」;閘 `scripts/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3 |
 
 **為何不用 slide(置中位移)**:置中靠 `left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`。shadcn v3 時代 DialogContent 另掛 `slide-in-from-left-1/2 slide-in-from-top-[48%]`,那是因為 Tailwind v3 的 `-translate-x-1/2` 走 `transform`,會被 keyframe 的 `transform` 整個蓋掉,所以要在 keyframe 裡把置中位移再寫一次(v3 dialog 原始碼:<https://ui.shadcn.com/r/styles/new-york/dialog.json>)。Tailwind v4 的 `-translate-x-1/2` 改寫進獨立的 `translate` 屬性(<https://tailwindcss.com/docs/translate>,`translate: calc(1/2 * -100%) var(--tw-translate-y)`),不再被 keyframe 蓋掉;而 tw-animate-css 的 `@keyframes enter` 仍是 `transform: translate3d(var(--tw-enter-translate-x), var(--tw-enter-translate-y), 0) scale3d(…)`(`node_modules/tw-animate-css/dist/tw-animate.css`)。兩個位移相加 → 第一幀中心落在視窗中心**左 w/2、上 0.48h**(480×189 的確認框實測 −240px / −90.72px),看起來就是從左上角飛進來。shadcn v4 版本已把這兩組 class 拿掉(<https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx>:`translate-x-[-50%] translate-y-[-50%] … data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95`,無 slide)。

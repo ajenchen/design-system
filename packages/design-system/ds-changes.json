@@ -678,6 +678,7 @@
         {"id":"0.1.0-beta.155/Dialog.resize-motion","target":"DialogContent 開著時換 width","note":"對話框開著時換寬(width 換檔或換數字,例:「新增」切事件 / 任務 md ↔ lg),外框在 250ms 內從舊寬滑到新寬(--motion-duration-surface、--motion-easing-standard),中心不動、左右同時長 / 收;打開那一下、拉視窗、系統開「減少動態」時直接換,高度不動畫。產品端不用改程式、也不要自己寫寬度過渡,只改 width。範例:Dialog 展示「開著換寬度:新增事件或任務」(user 2026-11-29 選甲)。","spec":"src/components/Dialog/dialog.spec.md「動畫」","paths":["packages/design-system/src/components/Dialog/dialog.tsx","packages/design-system/src/components/Dialog/dialog.spec.md","packages/design-system/src/components/Dialog/dialog.stories.tsx","packages/design-system/src/tokens/motion/motion.spec.md"]}
       ],
       "noVisibleChange": [
+        {"paths":["packages/design-system/src/components/Button/button.principles.stories.tsx"],"reason":"只改註解裡引用規格的行號:dialog.spec.md 這一版在「動畫」表加了一列、拿掉檔頭一行多餘的空行(行數持平),「按鈕靠右對齊」那句從 :238 移到 :237。範例畫面與行為不變。"}
       ]
     }
   }
