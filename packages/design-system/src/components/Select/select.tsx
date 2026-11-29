@@ -9,7 +9,7 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { readonlyTabStopProps, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, fieldDisplayTextClass, fieldTagInsetX, type FieldClearFocusOwner } from '@/design-system/components/Field/field-wrapper'
+import { readonlyTabStopProps, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, nakedCellTagAreaInsetView, nakedCellTagAreaInsetEdit, fieldDisplayTextClass, fieldTagInsetX, type FieldClearFocusOwner } from '@/design-system/components/Field/field-wrapper'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -438,7 +438,8 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
   return (
     <>
       {value
-        ? <Tag size={size} color={optionTagColor(selectedOpt)} className="shrink-0 pointer-events-none">{selectedLabel}</Tag>
+        // 表格自動行高的格裡:Tag 只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit;進編輯不位移、列不長高)
+        ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
         : <span className="text-fg-muted">{placeholder ?? '選擇…'}</span>
       }
       <span className="flex-1" />
@@ -517,7 +518,8 @@ function ReadonlyDisplay({
         }
         return <TruncatedText className={cn(fieldDisplayTextClass(sz), className)}>{label}</TruncatedText>
       }
-      return <Tag size={sz} color={optionTagColor(selectedOpt)} className={className}>{label}</Tag>
+      // 表格自動行高的格裡:Tag 只佔第一行盒的高(nakedCellTagAreaInsetView;在第一行中線、不把列撐高)
+      return <Tag size={sz} color={optionTagColor(selectedOpt)} className={cn(nakedCellTagAreaInsetView[sz], className)}>{label}</Tag>
     }
     // D path opt-in: Field naked-view wrapper + ItemSuffix ChevronDown
     return (
@@ -704,7 +706,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
         <div className={cn(fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error }), value && tagPadding[size], 'relative',
           className)}
           style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode="edit" data-error={error ? '' : undefined}>
-          {value ? <Tag size={size} color={optionTagColor(selectedOpt)} className="shrink-0 relative z-10 pointer-events-none">{label}</Tag> : <span className="text-fg-muted">{placeholder ?? '選擇...'}</span>}
+          {value ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 relative z-10 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{label}</Tag> :<span className="text-fg-muted">{placeholder ?? '選擇...'}</span>}
           {selectEl}
           <span className="flex-1" />
           {clearEl}

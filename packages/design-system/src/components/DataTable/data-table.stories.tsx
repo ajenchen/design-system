@@ -5,7 +5,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy } from 'lucide-react'
-import { DataTable, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
+import { DataTable, DataTableCellContent, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
+import { Avatar } from '@/design-system/components/Avatar/avatar'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { PerfDebugOverlay } from './perf-debug-overlay'
@@ -36,6 +39,7 @@ import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/ex
 // ItemInlineActionButton / ROW_PADDING_BY_SIZE / cn / DnD / dragSourceStyle imports retired —
 // 全 column visibility row state machine 移到 <DataTableColumnVisibilityPanel> primitive。
 import './column-types' // ColumnMeta declaration merging
+import { FirstLineFixture } from './_first-line-fixture'
 
 // ── Sample Data ──────────────────────────────────────────────────────────────
 
@@ -459,6 +463,46 @@ export const RowAutoHeightModes: Story = {
       </ExampleSection>
     </ExampleStack>
   ),
+}
+
+// 自訂儲存格的公開「第一行」寫法(DataTableCellContent;data-table.spec.md「十一之一」):議題清單的指派人(頭像 + 名字 + email 兩行)
+// 與標籤(24px Tag),第一行跟標題、狀態同一條線,換行的標題把列撐高時第一行(含頭像)不動、多的往下長。
+interface Issue { key: string; title: string; assignee: PersonData; email: string; label: { text: string; color: 'blue' | 'purple' | 'deep-orange' }; status: string }
+const ISSUES: Issue[] = [
+  { key: 'WEB-1042', title: '結帳頁在 Safari 17 送出訂單後沒有導向付款完成頁,使用者重複付款', assignee: SELLERS[0], email: 'alice.wang@sonic.example.com', label: { text: 'Bug', color: 'deep-orange' }, status: 'In progress' },
+  { key: 'WEB-1043', title: '訂單列表加上匯出 CSV', assignee: SELLERS[1], email: 'bob.chen@sonic.example.com', label: { text: 'Feature', color: 'blue' }, status: 'To do' },
+  { key: 'WEB-1047', title: '商品搜尋的同義字表改由後台維護,上線前請行銷確認第一批 120 組字詞', assignee: SELLERS[2], email: 'carol.liu@sonic.example.com', label: { text: 'Improvement', color: 'purple' }, status: 'Review' },
+  { key: 'WEB-1050', title: '更新隱私權政策連結', assignee: SELLERS[4], email: 'david.wu@sonic.example.com', label: { text: 'Feature', color: 'blue' }, status: 'Done' },
+]
+export const RowAutoHeightCustomCells: Story = {
+  name: '自動行高 × 自訂儲存格',
+  parameters: {
+    docs: { description: { story: '指派人(頭像 + 名字 + email)與標籤是自訂儲存格,用 `DataTableCellContent` 包起來、比一行字高的頭像 / Tag 放進 `ItemPrefix`:第一行跟標題、狀態對在同一條線;標題換行把列撐高時,第一行(含頭像)位置不變,多的高度往下長。' } },
+  },
+  render: () => {
+    const cols: DataTableColumnDef<Issue>[] = [
+      { accessorKey: 'key', header: 'Key', meta: { type: 'string', width: 110 } },
+      { accessorKey: 'title', header: '標題', meta: { type: 'string', width: 320 } },
+      { id: 'assignee', header: '指派人', meta: { width: 260 }, cell: ({ row }) => (
+        <DataTableCellContent>
+          <ItemPrefix><Avatar size={24} src={row.original.assignee.avatarUrl} alt={row.original.assignee.name} /></ItemPrefix>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{row.original.assignee.name}</span>
+            <span className="truncate text-caption text-fg-muted">{row.original.email}</span>
+          </span>
+        </DataTableCellContent>
+      ) },
+      { id: 'label', header: '標籤', meta: { width: 140 }, cell: ({ row }) => (
+        <DataTableCellContent><ItemPrefix><Tag color={row.original.label.color}>{row.original.label.text}</Tag></ItemPrefix></DataTableCellContent>
+      ) },
+      { accessorKey: 'status', header: '狀態', meta: { type: 'select', width: 140, options: ['To do', 'In progress', 'Review', 'Done'].map((s) => ({ value: s, label: s })) } },
+    ]
+    return (
+      <div className="max-w-5xl">
+        <DataTable columns={cols} data={ISSUES} maxHeight="none" rowHeight="hug" getRowId={(r) => r.key} />
+      </div>
+    )
+  },
 }
 
 // 三區等高夾具(test-only;story id 沿用 row-auto-height:data-table-invariants I15、data-table-header-scroll-sync、
@@ -3075,4 +3119,12 @@ export const HeaderActionsFixture: Story = {
       </div>
     )
   },
+}
+
+// 第一行對齊夾具(test-only,2026-11-28 BL-045):給 scripts/data-table-invariants.mjs I14(每格第一行中線、單行列高)
+// 與 I1–I4(進編輯第一行位移)量 —— 一張表、組合由量測腳本經 `tblcfg` 網址參數 / window.__tblSet 換(_first-line-fixture.tsx)。
+export const FirstLineMatrix: Story = {
+  name: '第一行對齊夾具',
+  tags: ['test-only'],
+  render: () => <FirstLineFixture />,
 }
