@@ -33,6 +33,11 @@
  *       collapsible / accordion 預設 `.2s`,node_modules/tw-animate-css/dist/tw-animate.css),也是 agent-panel.spec.md
  *       「思考塊開合 200ms」與舊 base.css accordion 的宣告;舊 base.css collapsible 的 150ms 從 2026-07-14 起就被
  *       tw-animate-css 同名工具類蓋掉、沒有生效過(待辦總帳 T8)。登記成 token 是把「實際值由外掛預設決定」收回 DS(M17)。
+ *
+ * (C) 在畫面上變化(2026-11-29,0.1.0-beta.155;BL-071,user 選甲,原話見 motion.spec.md「在畫面上變化」)
+ *   - easing-standard cubic-bezier(0.2,0,0,1):開始與結束都在畫面上的變化(兩頭緩)。Material standard ——
+ *       進場 / 出場是同一家族的另兩顆(standard-decelerate / standard-accelerate),這顆補齊第三顆;名字照 Carbon 的
+ *       standard / entrance / exit 三分法。現行讀者:開著的對話框換寬(overlay-motion.ts 的 surfaceResizeMotion)。
  */
 
 :root {
@@ -40,5 +45,6 @@
   --motion-duration-surface: 250ms;
   --motion-easing-enter: cubic-bezier(0, 0, 0, 1);
   --motion-easing-exit: cubic-bezier(0.3, 0, 1, 1);
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --motion-duration-disclosure: 200ms;
 }

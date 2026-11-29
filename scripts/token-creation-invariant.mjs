@@ -62,6 +62,10 @@
  *            閘補上當下已存在的列在 known.unread,只能變短(錨:--motion-easing-swell)。
  *            分類表該列寫了保留類別 `retain` 的不算沒人讀(錨:--brand = reservation,產品層預留;2026-11-15 曾被這條
  *            當成孤兒誤刪,user 沒說過要刪,同日還原)。
+ *      2026-11-29 補(0.1.0-beta.155 motion 線;第 0 題 (c)「主人以外有人讀它」):主人資料夾的程式把 var(--x) 寫進匯出常數、
+ *        主人以外的設計系統執行期檔具名 import 那個常數(或引用它的同檔匯出常數,一層)= 那個檔的資料夾是讀者 —— 原本只認 var()
+ *        字串所在的檔,動畫 token 的讀者永遠只剩 tokens/motion(錨:--motion-easing-standard,Dialog import surfaceResizeMotion);
+ *        只 re-export(`export * from`)不算。--selftest 三紅兩綠。
  *      2026-11-16 補(審查 M2;第 0 題 (c)「設計系統裡別的元件要寫它」):主人資料夾以外的設計系統執行期檔寫它(style 物件、
  *        setProperty、`[--x:…]` class、別的資料夾的 CSS 局部宣告)也算主人以外的參與者 —— 原本只看讀者,照規格開的值會被叫回去
  *        寫成常數;(甲)只在沒有這種寫入者時才判(有人寫就不是常數)。
@@ -304,7 +308,23 @@ function scanCode(text, path) {
     ts.forEachChild(node, visit)
   }
   visit(sf)
-  return { decls, reads, utilities: new Map(), words, imports, prefixReads }
+  // C9 經匯出常數的讀者(2026-11-29):頂層 const 的行範圍與它初始值引用的名字、具名 import(模組字串 + 匯入的原名)
+  const constSpans = [], namedImports = []
+  for (const st of sf.statements) {
+    if (ts.isVariableStatement(st)) {
+      const exported = !!st.modifiers?.some((x) => x.kind === ts.SyntaxKind.ExportKeyword)
+      for (const d of st.declarationList.declarations) {
+        if (!ts.isIdentifier(d.name) || !d.initializer) continue
+        const refs = new Set()
+        const walk = (x) => { if (ts.isIdentifier(x)) refs.add(x.text); ts.forEachChild(x, walk) }
+        walk(d.initializer)
+        constSpans.push({ name: d.name.text, exported, from: lineOf(d), to: sf.getLineAndCharacterOfPosition(d.getEnd()).line + 1, refs })
+      }
+    } else if (ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier) && st.importClause?.namedBindings && ts.isNamedImports(st.importClause.namedBindings)) {
+      namedImports.push({ spec: st.moduleSpecifier.text, names: st.importClause.namedBindings.elements.map((x) => (x.propertyName ?? x.name).text) })
+    }
+  }
+  return { decls, reads, utilities: new Map(), words, imports, prefixReads, constSpans, namedImports }
 }
 
 // ── 模型 ─────────────────────────────────────────────────────────────────
@@ -730,6 +750,35 @@ export function runChecks(ctx) {
   // 執行期讀者:轉接名自己那一行不算;字串拼出來的開頭(`var(--table-row-${size})`)吻合的算(C9 丙用)
   const realReads = (n) => m.reads.filter((x) => x.name === n && !m.aliasSelfRead(x))
   const prefixRead = (n) => m.prefixReads.some((p) => n.startsWith(p.prefix))
+  // 經匯出常數的讀者(2026-11-29,0.1.0-beta.155 motion 線):主人資料夾裡的程式把 var(--x) 寫進匯出的常數
+  // (例 tokens/motion/overlay-motion.ts 的 surfaceResizeMotion),主人以外的元件 import 它、掛到自己的元素上 —— 執行期解析
+  // 那個 var() 的是那個元件的元素,它就是第 0 題 (c)「主人以外有人讀它」的讀者。只看 var() 字串寫在哪個檔,動畫 token
+  // (三份開合動畫 SSOT 與換寬 SSOT 都住 tokens/motion)的讀者永遠只剩 tokens/motion(M37:拿「字串所在的檔」代替「讀它的元件」)。
+  // 認法:讀取所在的頂層 const 是匯出的,或同檔匯出的 const 引用它(一層);主人資料夾以外的設計系統執行期檔具名 import 那個名字
+  // (`@/design-system/…` 或相對路徑,解析到同一個模組)。只 re-export(`export * from`,例 src/index.ts)不算讀者。
+  const entryByPath = new Map(m.entries.map((e) => [e.path, e]))
+  const modKey = (p) => p.replace(/\.(tsx?|jsx?)$/, '').replace(/\/index$/, '')
+  const resolveSpec = (importer, spec) => (spec.startsWith('@/design-system/') ? `${DS_ROOT}/${spec.slice('@/design-system/'.length)}` : spec.startsWith('.') ? posix.join(posix.dirname(importer), spec) : null)
+  const importReaderFolders = (n, ownerFolders) => {
+    const out = new Set()
+    for (const r of m.reads) {
+      if (r.name !== n || !r.isDs || !ownerFolders.has(r.folder) || !(r.line > 0)) continue
+      const spans = entryByPath.get(r.path)?.constSpans ?? []
+      const carrier = spans.find((s) => s.from <= r.line && r.line <= s.to)
+      if (!carrier) continue
+      const carriers = new Set(spans.filter((s) => s.exported && (s.name === carrier.name || s.refs.has(carrier.name))).map((s) => s.name))
+      if (!carriers.size) continue
+      const key = modKey(r.path)
+      for (const imp of m.entries) {
+        if (!imp.isDs || ownerFolders.has(imp.folder)) continue
+        for (const ni of imp.namedImports ?? []) {
+          const target = resolveSpec(imp.path, ni.spec)
+          if (target && modKey(target) === key && ni.names.some((x) => carriers.has(x))) out.add(imp.folder)
+        }
+      }
+    }
+    return out
+  }
   for (const [n, list] of m.globalDecls) {
     const r = ownRow(n)
     if (!real(r)) continue
@@ -739,6 +788,7 @@ export function runChecks(ctx) {
     const ownerFolders = new Set([...homesOf(r), ...targetsOf(r)].map(folderOf))
     const reads = m.reads.filter((x) => x.name === n)
     const readerFolders = new Set(reads.map((x) => x.folder))
+    for (const f of importReaderFolders(n, ownerFolders)) readerFolders.add(f)
     // 2026-11-16 審查 M2:第 0 題 (c) 含「設計系統裡別的元件要寫它」。主人資料夾以外的設計系統執行期檔寫它
     // (程式寫值 / 別的資料夾的 CSS 局部宣告;整頁生效的宣告歸 C3 管)也是主人以外的參與者 —— 原本只看讀者,
     // 照規格開了 token 的值會被這裡叫回去寫成常數,而別的元件要寫它就不可能是常數(審查實測 B9)。
@@ -1062,6 +1112,26 @@ function selftest() {
         ['C9', false, '--fixture-parked-width', '同一顆有第二個元件在讀', () => onMain({ ...parked, [`${DS_ROOT}/components/FixtureOther/other.tsx`]: "export const d = 'w-[var(--fixture-parked-width)]'\n" }, reg)],
         ['C9', false, '--fixture-scale-lg', '既有的共用刻度級距沒人讀、同組有人讀 —— 以一組為單位判,不逐顆問', () => onMain(scale, regScale)],
         ['C9', true, '--fixture-scale-lg', '同一顆共用刻度若是新名字,照樣要有主人以外的讀者(第一階段的範圍不縮)', () => run({ files: withFiles(scale), registry: regScale })],
+      ]
+    })(),
+    // C9 經匯出常數的讀者(2026-11-29,motion 線):tokens/motion 的匯出常數帶著 var(--x)、主人以外的元件 import 它 = 主人以外有人讀
+    //(錨:--motion-easing-standard 只寫在 overlay-motion.ts 的 surfaceResizeMotion,Dialog import 它)。該紅:沒人 import、
+    // import 的是同檔另一個不帶它的常數、import 的檔在主人資料夾裡;該綠:直接 import 帶著它的常數、import 引用它的匯出常數(一層)
+    ...(() => {
+      const MCSS = `${DS_ROOT}/tokens/motion/motion.css`
+      const MTS = `${DS_ROOT}/tokens/motion/fixture-resize.ts`
+      const reg = addRows(row({ match: '--motion-fixture-ease', class: 'shared', owner: 'motion', home: 'tokens/motion/motion.css', target: 'tokens/motion/motion.css', spec: 'tokens/motion/motion.spec.md', scale: '--motion-' }))
+      const base = {
+        [MCSS]: `${files.get(MCSS)}\n:root { --motion-fixture-ease: ease; }\n`,
+        [MTS]: "const RAW = 'motion-safe:[transition:max-width_var(--motion-fixture-ease)]'\nexport const fixtureResize = 'motion-safe:[transition:max-width_var(--motion-fixture-ease)]'\nexport const fixtureOther = 'opacity-50'\nexport const fixtureHop = RAW + ' x'\n",
+      }
+      const user = (name, at = `${DS_ROOT}/components/FixtureUser/resize-user.tsx`) => ({ [at]: `import { ${name} } from '@/design-system/tokens/motion/fixture-resize'\nexport const c = ${name}\n` })
+      return [
+        ['C9', true, '--motion-fixture-ease', '新名字只寫在 tokens/motion 的匯出常數裡,沒有任何主人以外的檔 import 它', () => run({ files: withFiles(base), registry: reg })],
+        ['C9', true, '--motion-fixture-ease', '主人以外的元件 import 的是同檔另一個不帶它的常數', () => run({ files: withFiles({ ...base, ...user('fixtureOther') }), registry: reg })],
+        ['C9', true, '--motion-fixture-ease', 'import 帶著它的常數的檔在主人資料夾裡(tokens/motion)', () => run({ files: withFiles({ ...base, ...user('fixtureResize', `${DS_ROOT}/tokens/motion/fixture-consumer.ts`) }), registry: reg })],
+        ['C9', false, '--motion-fixture-ease', '主人以外的元件 import 帶著它的匯出常數(Dialog import surfaceResizeMotion 的形狀)', () => run({ files: withFiles({ ...base, ...user('fixtureResize') }), registry: reg })],
+        ['C9', false, '--motion-fixture-ease', '主人以外的元件 import 引用它的匯出常數(一層)', () => run({ files: withFiles({ ...base, ...user('fixtureHop') }), registry: reg })],
       ]
     })(),
     // ── 2026-11-15 稽核 P23:閘的四個盲點各補一條,每條都有該紅與該綠 ──

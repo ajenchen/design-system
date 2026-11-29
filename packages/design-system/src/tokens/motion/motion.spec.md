@@ -23,7 +23,7 @@ benchmark:
 
 Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延遲時間(對齊 token 名 `delay` 術語)。**目的不是動畫長度,是「user 真的想看」過濾器** — 短暫滑過不該觸發 expensive overlay(ProfileCard fetch 資料 / Tooltip 視覺擾動)。
 
-**Scope**:motion token 統一在 `--motion-*` 前綴下,兩個 sub-family:(A)**delay**(hover 開/關延遲,見下;2026-11-15 起值只住程式常數 `motion.ts`,CSS 名字退場,見下表後的註)(B)**進出場動畫**(overlay fade/zoom/slide 的 duration/easing/幾何,與原地展開收合的高度動畫,見「進出場動畫 token」段與「開合動畫:何時播、怎麼收尾」段)。overlay 開啟後的 fetch loading 視覺(skeleton / 留空)屬各 consumer 元件 spec,不在 motion token scope。
+**Scope**:motion token 統一在 `--motion-*` 前綴下,三個 sub-family:(A)**delay**(hover 開/關延遲,見下;2026-11-15 起值只住程式常數 `motion.ts`,CSS 名字退場,見下表後的註)(B)**進出場動畫**(overlay fade/zoom/slide 的 duration/easing/幾何,與原地展開收合的高度動畫,見「進出場動畫 token」段與「開合動畫:何時播、怎麼收尾」段)(C)**在畫面上變化**(開著的浮層換尺寸,2026-11-29 起,見「在畫面上變化」段)。overlay 開啟後的 fetch loading 視覺(skeleton / 留空)屬各 consumer 元件 spec,不在 motion token scope。
 
 ## 三層 tier 系統
 
@@ -106,6 +106,7 @@ Overlay(Tooltip/Popover/HoverCard/DropdownMenu/Dialog/Sheet/FileViewer)的 fade/
 | `--motion-duration-surface` | `250ms` | 模態面板(Dialog/Sheet/FileViewer,面積大位移遠→慢一階) | Material medium1 / Polaris 250([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/motion.ts#L59-L60)) |
 | `--motion-easing-enter` | `cubic-bezier(0,0,0,1)` | 進場(減速,快起平滑落定) | Material standard-decelerate(企業級中性沉穩)([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-motion.scss#L51-L52)) |
 | `--motion-easing-exit` | `cubic-bezier(0.3,0,1,1)` | 出場(加速) | Material standard-accelerate([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-motion.scss#L49-L50)) |
+| `--motion-easing-standard` | `cubic-bezier(0.2,0,0,1)` | 在畫面上變化(開始與結束都在畫面上,兩頭緩;2026-11-29,見「在畫面上變化」段) | Material standard「Easing used for utility focused animations that begin and end on screen.」([來源](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L122-L124)) |
 | `--motion-duration-disclosure` | `200ms` | 原地展開收合的高度動畫(TreeView 子項 / Accordion 內容 / AgentPanel 思考塊;共用 SSOT `disclosure-motion.ts`) | 現況值,不是新選的:三個消費者 2026-07-14 起實際渲染的都是 tw-animate-css 1.4.0 collapsible / accordion 工具類的預設 `.2s`(`node_modules/tw-animate-css/dist/tw-animate.css`),也是 `components/AgentPanel/agent-panel.spec.md`「動畫總表」「思考塊開合」那一列(200ms)與舊 base.css accordion 的宣告。2026-10-07 收成 token(待辦總帳 T8,見「開合動畫」段) |
 
 **滑入距離與縮放不開 token**(2026-11-15):原表的 `--motion-enter-distance`(0.5rem)與 `--motion-enter-scale`(0.95)從來沒有讀者 —— 7 個浮層的實際值由各自的 tw-animate-css 幾何 class(`slide-in-from-*-2` = 8px、`zoom-in-95`)帶,改 token 什麼都不會變(稽核 P08)。幾何本來就照下方原型各自帶(`overlay-motion.ts` 檔頭「幾何 per-prototype 各自帶」),所以兩顆退場、值不變;8px / 0.95 的出處(shadcn popover.tsx#L32 的 `slide-in-from-*-2` / `zoom-in-95`,[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L32))照舊。另一條路是把 7 個浮層改成讀 token(稽核建議的做法之一),會動到 7 個元件的動畫 class 組合,而靜態量測驗不到動畫中間格,這次不做。【AI 推導 2026-11-15:兩條路都在稽核 ACTION 裡,選了不動元件、畫面零差異的那一條】
@@ -185,6 +186,41 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 | Select / Combobox / AgentPanel 歷史 | 150ms、Tailwind 預設曲線 | 150ms;打開 `cubic-bezier(0, 0, 0, 1)`、收起 `cubic-bezier(0.3, 0, 1, 1)` |
 
 **機械強制**:`scripts/motion-ssot-invariant.mjs` M6(靜態:跟著開合狀態旋轉的箭頭必須消費箭頭常數、旁邊不得另寫字面的 transition / duration / ease、旋轉寫在會轉的元素本身、SSOT 裡箭頭常數與內容常數的時長 / 曲線逐項相等、每處箭頭用的是上表替它登記的那一組(M6e:原地展開的箭頭吃浮層常數會紅 —— 光看「有沒有消費箭頭常數」看不出來,瀏覽器那支的 C1 / C2 只量 4 個成員);1ef86547 的 8 處箭頭全紅)+ `scripts/open-close-motion-invariant.mjs` C1 / C2 / R2(瀏覽器:收起 / 打開動畫開始的那一刻,箭頭的 `transition-duration` / `transition-timing-function` 與內容的 `animation-duration` / `animation-timing-function` 相等;減少動態下箭頭換角度但沒有任何旋轉過渡)。
+
+## 在畫面上變化:開著的浮層換尺寸(2026-11-29,0.1.0-beta.155;BL-071)
+
+**規則**:開著的對話框換寬(`width` 換檔,例:「新增」切「事件 / 任務」md ↔ lg),外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下(本檔「何時播」):要求減少動態時直接換寬。Dialog 內建(`overlay-motion.ts` 的 `surfaceResizeMotion`),產品只改 `width`、不自己寫過渡。
+
+| 什麼 | 怎麼動 | 依據 |
+|---|---|---|
+| 寬(Dialog `width` 換檔或換數字) | 250ms、`cubic-bezier(0.2, 0, 0, 1)`,中心不動 | 選項甲(user 採納) |
+| 打開 / 關閉那一下 | 照「進出場動畫 token」,寬度不另外過渡(打開時不會從 0 寬長出來) | 【AI 推導】甲只說「切換時」 |
+| 拉視窗 / 換所在區塊 | 不過渡(寬度上限算式保留百分比,只有換檔會動) | 【AI 推導】 |
+| 高 | 不動畫:`fill`(預設)高度本來就固定在上限;`hug` 高度跟內容,這一版直接換 | 【AI 推導】CSS 過渡不了 `auto` 高度,要先量測再動(量測的做法見下表 Atlassian 那一列的 [use-resizing.js](https://unpkg.com/@atlaskit/motion@10.0.3/dist/es2019/resizing/use-resizing.js)) |
+
+**來源**:
+
+- user 原話(2026-11-29 晚,逐字):先問「「同一個開著的對話框換尺寸」要有過場動畫吧？否則會很突兀，臉書也都有做啊」;決定「動畫確保符合我們一致的設計語言且不違背世界級的設計就照你建議」。
+- 被採納的 AI 選項原文(逐字):「甲(AI 建議):切換時對話框在 0.25 秒內從舊寬平滑變到新寬,中心不動、左右兩邊同時往外長 / 往內收;速度開始慢、中間快、結束慢。系統開「減少動態」時直接換。時長沿用 `--motion-duration-surface`(250ms);曲線新增一顆(暫稱 `--motion-easing-standard` = `cubic-bezier(0.2, 0, 0, 1)`,名字落地時過命名三重 test)。Dialog 內建,產品只換 `width`。」
+- 名字 `standard`【AI 推導,三重 test】:(1)DS 既有 `--motion-easing-enter / exit` 是同一組曲線,只差用途;(2)Material 叫 standard / standard-decelerate / standard-accelerate([Motion.md#L122-L124](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L122-L124)),Carbon 叫 standard / entrance / exit([overview.mdx#L245-L247](https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/elements/motion/overview.mdx#L245-L247));(3)DS 沒有別的 `standard` token / prop 值。
+
+**世界級**(五家一致:在畫面上開始也結束的變化用兩頭緩曲線,時長跟變化量走):
+
+| 家 | 原文 | 來源 |
+|---|---|---|
+| Material | 「Easing used for utility focused animations that begin and end on screen.」;「In general, duration should increase as the area/traversal of an animation increases.」 | [Motion.md#L122-L124](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L122-L124)、[#L166-L167](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L166-L167) |
+| Carbon | 「Use `standard-easing` when an element is visible from the beginning to the end of a motion. Expanding tiles and the sorting of table rows are good examples.」 | [overview.mdx#L147-L150](https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/elements/motion/overview.mdx#L147-L150) |
+| Atlassian | 「`useResizing` animates dimension changes (width, height, or both) over state changes.」「__WARNING__: Potentially janky.」;「The first observation establishes the initial size without motion.」、減少動態時 `shouldAnimate: !isReducedMotion()`;曲線 `motion.easing.inout.bold`「It controls both the start and end of the motion.」 | [use-legacy-resizing.d.ts](https://unpkg.com/@atlaskit/motion@10.0.3/dist/types/resizing/use-legacy-resizing.d.ts)、[use-resizing.js](https://unpkg.com/@atlaskit/motion@10.0.3/dist/es2019/resizing/use-resizing.js)、[atlassian-motion.js](https://unpkg.com/@atlaskit/tokens@20.15.0/dist/es2019/artifacts/tokens-raw/atlassian-motion.js) |
+| Polaris | `motion-ease`「Responds quickly and finishes with control. A great default for any user interaction.」;`motion-linear`「Use for continuous and mechanical animations, such as rotating spinners.」 | [motion.ts#L80-L102](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/motion.ts#L80-L102) |
+| Fluent UI | 開著的抽屜換層:`const duration = motionTokens.durationNormal; const easing = motionTokens.curveEasyEase;`(`curveEasyEase` = `cubic-bezier(0.33,0,0.67,1)`) | [DrawerMultipleLevels.stories.tsx#L57-L69](https://github.com/microsoft/fluentui/blob/2040560d6b6805333e5d4d512e916ed49b208f72/packages/react-components/react-drawer/stories/src/Drawer/DrawerMultipleLevels.stories.tsx#L57-L69)、[curves.ts#L11](https://github.com/microsoft/fluentui/blob/2040560d6b6805333e5d4d512e916ed49b208f72/packages/tokens/src/global/curves.ts#L11) |
+
+反面(元件庫預設瞬間換寬,user 選甲即不採):MUI DialogPaper 各寬度檔只設 `maxWidth`([Dialog.js#L102-L215](https://github.com/mui/material-ui/blob/a26374c0ffa5e7e574ca2bea93fe6770d414bfe3/packages/mui-material/src/Dialog/Dialog.js#L102-L215))、shadcn 只有 animate-in / out([dialog.tsx#L64](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/dialog.tsx#L64))。
+
+**效能**:換寬每一格都會重排框內內容(警告原文見上表 Atlassian 那一列,[use-legacy-resizing.d.ts](https://unpkg.com/@atlaskit/motion@10.0.3/dist/types/resizing/use-legacy-resizing.d.ts))。實測(2026-11-29,本機 headless Chromium 147、視窗 1280,Dialog 展示「開著換寬度」md ↔ lg,任務那邊帶 3 列子任務表;CDP `Performance.getMetrics` 換檔前後的累計差,headless 的影格時間不當證據):過渡那 250ms 約 19 次版面計算、合計 3–4ms(每次約 0.2ms);CPU 降速 4× / 6× 時平均每次 0.7–1.0ms、合計 13–19ms。超過 50ms 的長影格(Long Animation Frame)過渡時 0–1 個(60 / 73ms,只在切到任務那一下),「減少動態、瞬間換」同一下也有(65ms;6× 時 201ms)—— 那是掛上表格本身的成本,不是過渡造成的。結論:可接受【AI 推導】。
+
+**不在此段**:側欄收合寬度(`sidebar.tsx` 寫死 200ms linear)、原地展開的曲線(`ease-out`)—— 要不要改吃同一顆是另一題。
+
+**機械強制**:`scripts/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3(瀏覽器,Dialog 展示「開著換寬度」兩個方向:計算後的過渡 = 250ms + 這顆曲線、途中真的在內插且中心 ≤ 1px 不動、減少動態下沒有過渡、打開那一下沒有寬度過渡);`--selftest` 各注入一個壞形狀必紅。
 
 ## hover 回饋不做過渡(2026-09-10 user 拍板;2026-09-26 延伸到字色、外框與滑過淡入)
 

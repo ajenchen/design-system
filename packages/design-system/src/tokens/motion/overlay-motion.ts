@@ -52,6 +52,20 @@ export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${E
 /** 模態面板(Dialog / Sheet / FileViewer,含各自的遮罩)— 250ms(面積大位移遠,慢一階) */
 export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
 
+// ── 開著的模態面板換寬(2026-11-29,0.1.0-beta.155;BL-071,user 選甲,原話見 motion.spec.md「在畫面上變化」)──────────
+// 不是開合動畫(不看 data-state):對話框開著時 `width` 換檔,外框在 250ms 內從舊寬滑到新寬,中心不動(置中靠 translate -50%,
+// 寬度每一格變、位移跟著變),左右同時長 / 收。時長與開合同一顆(--motion-duration-surface,同一個面板、面積大);曲線是
+// 「開始與結束都在畫面上」的 --motion-easing-standard(兩頭緩),不是進場 / 出場那兩顆。
+// 寫成一條 transition 簡寫、不用 Tailwind 的 transition-[…] / ease-*:那兩個工具類讀寫 --tw-duration / --tw-ease,
+// 而 surfaceMotion 正用這兩個變數驅動進出場動畫(打開 = 進場曲線),共用就會讓換寬吃到進場曲線、或把進場曲線改掉。
+// 只動 max-width:對話框外框 `w-full` + `max-width: min(檔位寬, 所在區塊寬 − 兩側留白)`(dialog.tsx),寬度實際由 max-width 決定;
+// 計算值保留百分比(視窗縮放不改計算值),所以只有換檔會過渡、拉視窗不會。
+// 打開那一下不過渡:CSS 過渡只在「已經畫過的元素」的計算值改變時開始,內容第一次掛上沒有前一個值(閘量 W3)。
+// 只宣告在 motion-safe 底下(同「何時播」):要求減少動態時直接換寬。高度不動畫(motion.spec.md「在畫面上變化」)。
+// 閘:scripts/open-close-motion-invariant.mjs W1 / W2 / W3(瀏覽器量計算後的過渡、減少動態、打開那一下)。
+/** 開著的模態面板換寬(Dialog)— 250ms、兩頭緩;只在沒有要求減少動態時 */
+export const surfaceResizeMotion = 'motion-safe:[transition:max-width_var(--motion-duration-surface)_var(--motion-easing-standard)]'
+
 // ── 打開浮層的觸發點箭頭(見檔頭)──────────────────────────────────────────────────────────
 // 時長與 overlayMotion 同一個 token;曲線與 EASING 同一組 token(打開 = 進場減速、收起 = 出場加速)。
 // 過渡只宣告在 motion-safe 底下(同「何時播」):要求減少動態時箭頭直接換角度,不轉。

@@ -11,7 +11,7 @@ import { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, capHeight } from "@/desig
 import { SurfaceHeader, SurfaceFooter, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
-import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
@@ -346,8 +346,8 @@ const DialogContent = React.forwardRef<
         // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
         // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。shadcn v4 版本已把這兩組 class 拿掉。
-        // 閘:scripts/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。
-        surfaceMotion,
+        // 閘:scripts/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
+        surfaceMotion, surfaceResizeMotion,
         "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
         "data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
         className,
