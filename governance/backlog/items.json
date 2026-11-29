@@ -1409,6 +1409,7 @@
         "交接資料夾 notes/consumer-feedback/2026-11-28-workspace-multi-views.md 第 6 題「Board 元件的時程?」;分流記「Board 記待辦」但 2026-11-28 沒寫進正本(2026-11-29 補登)"
       ],
       "valueGate": "recordOnly",
+      "suggestion": "DS 不做;下游 Tasks 自做。有第二個產品要用時重開,先過通用性一關",
       "droppedReason": "user 2026-11-29 逐字:「看板(Board)元件目前直接由下游tasks app 先負責就好，因為我目前想不到除了 task 之外還有哪些地方要用」—— DS 不做,由下游 Tasks 自做;有第二個產品要用時重開"
     },
     {
