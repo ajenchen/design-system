@@ -39,7 +39,7 @@ export const Rich = {
   name: '豐富樣式',
   // 示範焦點是本則的主題(起點 a103c40b 就是這個示範畫面):鍵盤 Tab 進「已完成」那列,狀態圖示換成下載鈕、焦點框落在同一列的刪除鈕。
   // 2026-11-04 審查:驗證用的 Enter / 點刪除斷言留在 test-only「整列鍵盤契約」—— 本則的鈕接上真的行為之後,那兩下會真的開檔 / 刪列;本則只用 Tab 造出同一個焦點狀態。
-  // @example-basis: packages/design-system/src/components/FileItem/file-item.spec.md:425「Primary button 與下載／重試／移除皆為 sibling」
+  // @example-basis: packages/design-system/src/components/FileItem/file-item.spec.md:427「Primary button 與下載／重試／移除皆為 sibling」
   parameters: { demoFocus: 'keep' },
   render: function RichStory() {
     // rich(預設 form surface)各 status 展示:uploading / completed(保留 100% 完成條)/ error;完成的那列點了用 FileViewer 開

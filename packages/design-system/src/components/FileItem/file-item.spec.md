@@ -291,7 +291,7 @@ upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」
 
 ### List wrapper 本身不加視覺
 
-**規則**(2026-04-22 user 直指):FileItem 各自 own 視覺(rich card / compact bg),list wrapper 只負責垂直排列 + gap。上傳控件(FileUpload)到它的清單也一樣:兩者同包一層 `flex flex-col gap-N`(N 同清單列距:rich `gap-2` / compact `gap-1`,與 FileUpload 內建 files 清單同距,`file-upload.tsx:314`),不在清單上寫 `mt-*`。**不應該有外框**(無 `border` / 無 `rounded-*` / 無 `overflow-hidden`)— 否則:
+**規則**(2026-04-22 user 直指):FileItem 各自 own 視覺(rich card / compact bg),list wrapper 只負責垂直排列 + gap。上傳控件(FileUpload)到它的清單也一樣:兩者同包一層 `flex flex-col gap-N`(N 同清單列距:rich `gap-2` / compact `gap-1`,與 FileUpload 內建 files 清單同距,`file-upload.tsx:353`),不在清單上寫 `mt-*`。**不應該有外框**(無 `border` / 無 `rounded-*` / 無 `overflow-hidden`)— 否則:
 - FileItem rich 自帶 card,list 再加外框 → 雙重 card
 - 強制邊框合併(user 2026-04-22 指出的 `border rounded-lg overflow-hidden` 反例)
 
@@ -364,6 +364,8 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
   <Button size="xs" iconOnly variant="text" startIcon={Trash2} aria-label="刪除" onClick={del} />
 } />
 ```
+
+**FileUpload 內建清單也走這個插槽**:`FileUpload` 的 `fileActions(file)`(產品自己的預覽 / 下載 / 複製連結)與移除鈕一起放進這裡,產品動作在前、移除鈕在最尾端,不另畫一份列尾(`../FileUpload/file-upload.spec.md`「檔案列的產品動作」)。
 
 **為什麼 row action 固定 Button xs(24)**:row 放大不代表 action 要放大；row 高度變化只影響資料 padding 與 content，utility action 維持固定的輔助權重。compact row 雖矮,但 Button 24 透過 suffix wrapper 的 data-unbounded margin trick 收斂到 1lh footprint(同 chrome SurfaceHeader dismiss canonical),不會填滿 row。
 

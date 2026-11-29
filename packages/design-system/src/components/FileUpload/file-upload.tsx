@@ -47,6 +47,8 @@ import {
  * accept:   MIME filter(例 "image/*,.pdf"),傳給 <input type=file>。
  * maxSize:  單檔最大 bytes;超過靜默忽略(consumer 若需要錯誤提示,走 onReject)。
  * onReject: 被 maxSize / accept 擋下的檔案(提供錯誤訊息顯示機會)。
+ * openRef:  產品自己的按鈕打開同一個選檔視窗(停用 / 載入中不開;accept / multiple / maxSize 走同一條過濾)。
+ * fileActions: 內建清單每一列的產品動作(預覽 / 下載 / 複製連結…),排在移除鈕前面,經 FileItem `actions` 插槽渲染。
  */
 
 /**
@@ -114,6 +116,21 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   onRemove?: (id: string) => void
   /** File list dismiss button ARIA label template。預設 `移除 {name}`。For i18n. */
   removeAriaLabel?: (name: string) => string
+  /**
+   * 內建清單每一列的產品動作(預覽 / 下載 / 複製連結…;file-upload.spec.md「檔案列的產品動作」)。
+   * 回傳的東西原樣放進該列 FileItem 的 `actions` 插槽,排在移除鈕(`onRemove`)前面 —— 位置、尺寸、點了不搶整列都由 FileItem 負責,
+   * 每一顆照 FileItem 規格用 `Button iconOnly variant="text" size="xs"` + 帶檔名的 `aria-label`,多顆用 Fragment 直接並列(不要再包一層)。
+   * 回傳 `null` = 這一列沒有產品動作。有任何一列有產品動作時,清單和有 `onRemove` 時一樣是一個 Tab 停靠點、`→` 進列上的按鈕。
+   * 移除不要放這裡,一律走 `onRemove`(移除後焦點接力只認移除鈕)。
+   */
+  fileActions?: (file: FileUploadStatus) => React.ReactNode
+  /**
+   * 產品自己的按鈕打開同一個選檔視窗(file-upload.spec.md「從產品自己的按鈕開檔」):`openRef.current?.()`。
+   * 只在 FileUpload 自己的觸發外觀(拖放區 / 按鈕)以外需要開檔入口時用(頁首「新增附件」、選單項)。
+   * 停用 / 載入中呼叫不開;選到的檔照樣經 `accept` / `maxSize` / `multiple` 過濾後交給 `onUpload` / `onReject`。
+   * 瀏覽器只在使用者剛操作的那一下允許開選檔視窗:要在 click / keydown 的處理函式裡同步呼叫,不能等 await 之後。
+   */
+  openRef?: React.Ref<() => void>
 }
 
 // 移除後的焦點接力:全 DS 一支 lib/collection-removal-focus.ts(2026-10-01 由本檔、Combobox、AgentPanel 輸入盒三份收成;
@@ -162,6 +179,8 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       fileListMode = 'compact',
       onRemove,
       removeAriaLabel = (name: string) => `移除 ${name}`, // i18n-allow: DS default; consumer override via removeAriaLabel prop
+      fileActions,
+      openRef,
       className,
       onClick,
       ...props
@@ -206,22 +225,38 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       if (accepted.length) onUpload?.(multiple ? accepted : accepted.slice(0, 1))
     }
 
-    const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-      // 2026-06-03 Q4:guard `!disabled && !loading`(= !isBlocked)。loading 時也擋點擊防 double-submit
-      // (原只 guard !disabled,靠 pointer-events-none 擋 loading;移除 pointer-events-none 後改這裡 guard)。
-      if (!disabled && !loading) inputRef.current?.click()
-      onClick?.(e)
-    }
-
     // State 優先序:disabled > loading > drag-over > idle(disabled 最硬,loading 次之)
     const state = disabled ? 'disabled' : loading ? 'loading' : isDragOver ? 'drag-over' : 'idle'
     const isBlocked = disabled || loading
 
+    // 開選檔視窗的唯一入口:拖放區點擊 / 鍵盤、button variant、產品的 openRef 都走這一支(file-upload.spec.md「從產品自己的按鈕開檔」)。
+    // 2026-06-03 Q4:停用與載入中都不開(loading 時也擋,防 double-submit;原只 guard !disabled,靠 pointer-events-none 擋 loading)。
+    // 選到的檔經同一個 <input> 的 onChange → filterAndDispatch,accept / maxSize / multiple 不另寫一份。
+    const openFileDialog = React.useCallback(() => {
+      if (!isBlocked) inputRef.current?.click()
+    }, [isBlocked])
+    React.useImperativeHandle(openRef, () => openFileDialog, [openFileDialog])
+
+    const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+      openFileDialog()
+      onClick?.(e)
+    }
+
     const hasFiles = Array.isArray(files) && files.length > 0
 
+    // 每一列的產品動作(fileActions)算一次,清單鍵盤的判定與列的渲染讀同一份
+    const productActions = new Map<string, React.ReactNode>()
+    if (hasFiles && fileActions) {
+      for (const f of files!) {
+        const node = fileActions(f)
+        if (isRenderableNode(node)) productActions.set(f.id, node)
+      }
+    }
+
     // ── 檔案清單鍵盤(B9 路線乙;實作取捨見上方「鍵盤:內建檔案清單 = 一個 Tab 停靠點」段)──
-    // 一站 + 方向鍵只在列上有本元件自己的按鈕(onRemove)時成立;唯讀清單維持純 ul / li。
-    const rowKeyboard = hasFiles && !!onRemove
+    // 一站 + 方向鍵只在列上有按鈕時成立:本元件的移除鈕(onRemove)或產品動作(fileActions 至少一列有東西);
+    // 兩者都沒有的唯讀清單維持純 ul / li(列上沒有可操作的東西,focus-canonical「問題一」)。
+    const rowKeyboard = hasFiles && (!!onRemove || productActions.size > 0)
     const listRef = React.useRef<HTMLDivElement>(null)
     // 從外面 Tab 回來落在上次停的那一列;沒停過(或那一列已被移除)→ 第一列
     // (keyboard-model-canonical.md「列上有小按鈕的一串」引 W3C「the element that had focus the last time」)。
@@ -272,39 +307,43 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     }
 
     // 列的內容兩種清單共用(唯讀清單 ul/li、可操作清單 grid/row)—— FileItem 的 props 只寫一份
-    const renderFileRow = (f: FileUploadStatus) => (
-      <FileItem
-        // grid 的每一列只放一格,列的直接子元素是 gridcell(Fluent List 多動作列與 React Aria GridList 同構,出處見 spec)
-        role={rowKeyboard ? 'gridcell' : undefined}
-        mode={fileListMode}
-        name={f.name}
-        status={f.status}
-        progress={f.progress}
-        description={f.description ?? (f.size != null ? formatBytes(f.size) : undefined)}
-        thumbnailSrc={f.thumbnailSrc}
-        actions={
-          onRemove ? (
-            // Collection remove(per-file)— 不是 dismiss surface,故不套 `dismiss` prop。
-            // 視覺與 dismiss 一致(text variant + fg-muted dim)— 對齊 inline-action.spec.md
-            // 「Dismiss canonical — X close only」+「dismiss prop 觸發條件」段:onRemove callback 不觸發 dismiss prop。
-            <Button
-              iconOnly
-              variant="text"
-              size="xs"
-              startIcon={X}
-              aria-label={removeAriaLabel(f.name)}
-              data-collection-remove
-              onClick={(e) => {
-                e.stopPropagation()
-                focusAfterFileRemoval(e.currentTarget)
-                onRemove(f.id)
-              }}
-              className="text-fg-muted hover:text-fg-secondary"
-            />
-          ) : undefined
-        }
-      />
-    )
+    const renderFileRow = (f: FileUploadStatus) => {
+      const product = productActions.get(f.id)
+      const remove = onRemove ? (
+        // Collection remove(per-file)— 不是 dismiss surface,故不套 `dismiss` prop。
+        // 視覺與 dismiss 一致(text variant + fg-muted dim)— 對齊 inline-action.spec.md
+        // 「Dismiss canonical — X close only」+「dismiss prop 觸發條件」段:onRemove callback 不觸發 dismiss prop。
+        <Button
+          iconOnly
+          variant="text"
+          size="xs"
+          startIcon={X}
+          aria-label={removeAriaLabel(f.name)}
+          data-collection-remove
+          onClick={(e) => {
+            e.stopPropagation()
+            focusAfterFileRemoval(e.currentTarget)
+            onRemove(f.id)
+          }}
+          className="text-fg-muted hover:text-fg-secondary"
+        />
+      ) : null
+      return (
+        <FileItem
+          // grid 的每一列只放一格,列的直接子元素是 gridcell(Fluent List 多動作列與 React Aria GridList 同構,出處見 spec)
+          role={rowKeyboard ? 'gridcell' : undefined}
+          mode={fileListMode}
+          name={f.name}
+          status={f.status}
+          progress={f.progress}
+          description={f.description ?? (f.size != null ? formatBytes(f.size) : undefined)}
+          thumbnailSrc={f.thumbnailSrc}
+          // 產品動作在前、移除鈕在列的最尾端(file-upload.spec.md「檔案列的產品動作」):兩者都是 FileItem `actions` 插槽的直接子元素,
+          // 間距 / 24 收進 1lh / 點了不搶整列都由 FileItem 那一層負責,這裡不另寫一份
+          actions={product != null || remove ? <>{product}{remove}</> : undefined}
+        />
+      )
+    }
 
     const fileListClassName = cn(
       'flex flex-col w-full',
@@ -347,7 +386,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:348
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:387
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
@@ -397,9 +436,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             loading={loading}
             disabled={disabled}
             aria-busy={loading || undefined}
-            onClick={() => {
-              if (!disabled && !loading) inputRef.current?.click()
-            }}
+            onClick={openFileDialog}
           >
             {buttonLabel}
           </Button>
@@ -417,7 +454,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           if (isBlocked) return
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
-            inputRef.current?.click()
+            openFileDialog()
           }
         }}
         onDragEnter={(e) => {
@@ -525,6 +562,11 @@ function formatBytes(n: number): string {
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
+
+/** fileActions 回傳的東西會不會畫出東西:null / undefined / 布林 / 空字串 = 這一列沒有產品動作(React 對這幾種不渲染任何節點) */
+function isRenderableNode(node: React.ReactNode): boolean {
+  return node != null && typeof node !== 'boolean' && node !== ''
+}
 
 function matchAccept(file: File, accept: string): boolean {
   const patterns = accept.split(',').map((s) => s.trim().toLowerCase())
