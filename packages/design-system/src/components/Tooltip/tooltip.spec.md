@@ -170,3 +170,4 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 - `popover.spec.md`
 - `profile-card.spec.md`
 - `steps.spec.md`
+- `truncated-text.spec.md`

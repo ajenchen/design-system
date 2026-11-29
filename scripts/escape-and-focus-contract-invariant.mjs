@@ -308,8 +308,9 @@ const MUTANTS = [
     what: 'DataTable 試算表模式的連結格 / 開關格不宣告格內那一層(焦點在格裡的連結 / 鉛筆 / 勾選框時按 Esc 連對話框一起關)',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['E-datatable-cell-widget'],
+    // 錨點跟著原始碼:b3d11fd8(155 dt 線必修 3)把 `colType === 'url'` 改問 cellDrawsShell(畫外殼的格,網址格包含在內)
     apply: (src) => replaceOnce(src,
-      /\n        \{\.\.\.escapeLayerProps\(spreadsheetMode && !isEditingThisCell && \(colType === 'url' \|\| colType === 'boolean'\), 'subtree'\)\}\n/,
+      /\n        \{\.\.\.escapeLayerProps\(spreadsheetMode && !isEditingThisCell && \(cellDrawsShell \|\| colType === 'boolean'\), 'subtree'\)\}\n/,
       '\n'),
   },
   {

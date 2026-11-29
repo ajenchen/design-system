@@ -47,6 +47,7 @@ const ALLOW_ROW = {
   sharedRowHeights: '每列只讀 `.get(idx)` / `.has(idx)`;Map<number, number> 下 get 為 undefined ⇔ !has,已在 rowEl 的 per-row deps(`sharedRowHeights.get(idx)`)',
   table: 'useReactTable 實例身分恆定,但它的 state / options 會變:state 經 tableStateForEpoch.* 個別列入、options 經 tableOptions 與各 enable* prop 列入;自訂 header / cell renderer 若讀 table 其他狀態不在本閘保證內',
   cols: 'renderBodyRows 的 per-region 參數,已在 rowEl 的 per-row deps',
+  tableRef: 'useRef;只在列節點的 ref callback 解開當下讀 .current(BL-062 列被移除後的焦點接力,data-table-removal-focus.ts),不是 render 輸入',
 }
 /** 表頭快取(headerEpochDeps 含 rowRenderEpoch,所以 epochDeps 裡的名字也算已涵蓋) */
 const ALLOW_HEADER = {

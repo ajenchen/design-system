@@ -396,9 +396,15 @@ function runStatic(files, { quiet = false } = {}) {
     const ownLabels = [...src.matchAll(/export interface ([A-Z][A-Za-z]*Labels)\b/g)].map((m) => m[1])
     const readViaSibling = siblings.some((k) => k !== rel && k.endsWith('.tsx') && !k.endsWith('.stories.tsx') && /\buseI18n\(/.test(files.get(k))
       && ownLabels.some((n) => new RegExp(`interface [A-Z][A-Za-z]*Labels extends[^{]*\\b${n}\\b`).test(files.get(k))))
+    // 那一句點名了語系組(I18nProvider `boolean-value`…),而那一組的 t() 住在別的檔 = 講的是那個模組,不是這支元件(2026-11-30:
+    // data-table.spec.md 寫唯讀布林格的讀屏字經 `boolean-value`(SelectionControl/boolean-value.tsx),被算成欄位顯示面板的宣稱 → 假紅;M37 量性質)
+    const namedElsewhere = (l) => {
+      const keys = [...l.matchAll(/I18nProvider(?:\s*的)?\s*`([a-z][a-z0-9-]*)[.`]/g)].map((m) => m[1])
+      return keys.length > 0 && keys.every((key) => [...files].some(([k, s]) => k !== rel && /\.tsx?$/.test(k) && s.includes(`t('${key}'`)))
+    }
     for (const spec of siblings.filter((k) => k.endsWith('.spec.md'))) {
       files.get(spec).split('\n').forEach((l, i) => {
-        if (/I18nProvider/.test(l) && !/還沒接|未接|尚未|沒有接/.test(l) && !/\buseI18n\(/.test(src) && !readViaSibling) s10.add(`${spec}:${i + 1} 說這支元件的文案經 I18nProvider,但 ${rel} 沒有呼叫 useI18n() —— 文件宣稱 ≠ 程式(M32 子規則;lib/i18n/README.md「Migration status」)`)
+        if (/I18nProvider/.test(l) && !/還沒接|未接|尚未|沒有接/.test(l) && !/\buseI18n\(/.test(src) && !readViaSibling && !namedElsewhere(l)) s10.add(`${spec}:${i + 1} 說這支元件的文案經 I18nProvider,但 ${rel} 沒有呼叫 useI18n() —— 文件宣稱 ≠ 程式(M32 子規則;lib/i18n/README.md「Migration status」)`)
       })
     }
   }
@@ -1368,6 +1374,11 @@ const STATIC_MUTANTS = [
     ['packages/design-system/src/__selftest__/s10d/member-card.tsx', 'export interface MemberCardLabels extends MemberDetailLabels { title: string }'],
     ['packages/design-system/src/__selftest__/s10d/member-card.spec.md', '字串照 Fallback chain:參數 → I18nProvider → DS 預設'],
   ]],
+  // S10 第五種(2026-11-30):那一句點名的語系組沒有別的模組在用(= 講的就是這支)、這支卻沒讀 I18nProvider → 仍紅(對照乾淨對照 s10f)
+  ['S10', [
+    ['packages/design-system/src/__selftest__/s10g/member-card.tsx', 'export interface MemberCardLabels { title: string }\nexport interface MemberCardProps { labels?: Partial<MemberCardLabels> }'],
+    ['packages/design-system/src/__selftest__/s10g/member-card.spec.md', '標題字經 I18nProvider `member-card-g`.title 換'],
+  ]],
   // S3 同族:dialog.tsx 2026-10-21 前的檔頭 —— 還在教 autoHeight
   ['S3', 'packages/design-system/src/components/Dialog/__selftest__/dialog-header-before.tsx', ' * autoHeight（boolean）：高度隨內容，超過 viewport 時 max-height 安全帽。'],
   // S7 同族:popover 原則頁 2026-10-21 前的註解
@@ -1392,6 +1403,12 @@ const STATIC_CLEAN = [
     ['packages/design-system/src/__selftest__/s10e/member-detail.tsx', 'export interface MemberDetailLabels { detailClose: string }'],
     ['packages/design-system/src/__selftest__/s10e/member-card.tsx', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nexport interface MemberCardLabels extends MemberDetailLabels { title: string }\nexport function useMemberCardLabels() { const { t } = useI18n(); return t('member-card', 'title', '成員') }"],
     ['packages/design-system/src/__selftest__/s10e/member-card.spec.md', '字串照 Fallback chain:參數 → I18nProvider → DS 預設'],
+  ]],
+  // S10:規格那一句點名的語系組住在別的模組(data-table.spec.md「唯讀布林格經 I18nProvider `boolean-value`」的形狀)→ 不是這支元件的宣稱,不紅
+  [[
+    ['packages/design-system/src/__selftest__/s10f/member-card.tsx', 'export interface MemberCardLabels { title: string }\nexport interface MemberCardProps { labels?: Partial<MemberCardLabels> }'],
+    ['packages/design-system/src/__selftest__/s10f/member-card.spec.md', '是 / 否格的讀屏字經 I18nProvider `yes-no-value`.true / .false(共用模組)'],
+    ['packages/design-system/src/__selftest__/s10f-shared/yes-no-value.tsx', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nexport function useYesNo() { const { t } = useI18n(); return t('yes-no-value', 'true', '是') }"],
   ]],
   ['packages/design-system/src/__selftest__/clean-multi-component.tsx', "export interface AgentDecisionCardLabels { cancel?: string }\nconst DEFAULT_LABELS: AgentDecisionCardLabels = { cancel: '取消' }\nfunction AgentDecisionCard({ labels }: { labels?: AgentDecisionCardLabels }) { const l = { ...DEFAULT_LABELS, ...labels }; return <Button aria-label={l.cancel} /> }\nfunction AgentPanelHeader() { return <Button aria-label=\"新對話\" /> }"],
 ]
