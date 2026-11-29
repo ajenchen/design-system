@@ -928,7 +928,8 @@ function MonthEventPiece({
                   <div data-calendar-time="" className="truncate">{block.rangeText}</div>
                 </>
               ) : block.lines === 1 ? (
-                <div className="flex items-center h-tag-md">
+                // 字列 24 高、但不超過方塊:半小時方塊只有 24 − 2 − 1 = 21 高,固定 24 會讓字偏下 1.5(2026-11-29 user 審核頁問「是否因為格子太小導致…文字…偏下」)
+                <div className="flex items-center h-tag-md max-h-full">
                   <span ref={truncationRef} className="min-w-0 truncate">{event.title}<span data-calendar-time="" className="ms-[var(--calendar-gap)]">{block.startText}</span></span>
                 </div>
               ) : null}

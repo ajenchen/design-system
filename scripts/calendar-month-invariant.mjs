@@ -2507,8 +2507,13 @@ const BLOCKS = {
         }
         const tileGaps = [...grid.querySelectorAll('[data-calendar-covers][data-calendar-start]:not([data-calendar-more-day])')].map(gapsOf).filter(Boolean)
         const moreGaps = [...grid.querySelectorAll('[data-calendar-more-day][data-calendar-start]')].map(gapsOf).filter(Boolean)
+        // V2c 一行事件(30 分到 1 小時)的字列在方塊裡上下置中:字列盒不得比方塊高(2026-11-29 前 24 高的字列放進 21 高的方塊,字偏下 1.5)
+        const oneLine = [...grid.querySelectorAll('[data-calendar-block]')].filter((b) => b.children.length === 1 && !b.querySelector('[data-calendar-time]:not(span)')).map((b) => {
+          const br = b.getBoundingClientRect(); const lr = b.firstElementChild.getBoundingClientRect()
+          return { name: b.textContent.trim().slice(0, 10), top: lr.top - br.top, bottom: br.bottom - lr.bottom, boxH: br.height, rowH: lr.height }
+        })
         return {
-          colRights, labelBoxes, tileGaps, moreGaps,
+          colRights, labelBoxes, tileGaps, moreGaps, oneLine,
           timeCols, widest, truncated,
           sprint: sprint ? { top: sprint.top - top0, height: sprint.height } : null,
           inner: inner ? { ...inner, width: inner.right - inner.left } : null,
@@ -2542,6 +2547,12 @@ const BLOCKS = {
         check('V2', m.tileGaps.length >= 5 && Boolean(sprintGap) && bad.length === 0,
           `量到 ${m.tileGaps.length} 塊事件方塊(規格 ≥ 5、含「衝刺規劃會議」${sprintGap ? `:上縫 ${f(sprintGap.top)} / 下縫 ${f(sprintGap.bottom)}` : ':沒量到'});上下離線不是 1 的 ${bad.length} 塊`
           + `${bad.length ? `(${bad.slice(0, 4).map((g) => `${g.name} 上 ${f(g.top)} 下 ${f(g.bottom)}`).join('、')})` : ''}`)
+        const short = m.oneLine.filter((g) => g.boxH < 24)
+        // 方塊比 24 矮(半小時)→ 字列 = 方塊高、上下置中;方塊 ≥ 24(45 分)→ 字列 24 貼方塊頂(同兩行事件的第一行)
+        const badOne = m.oneLine.filter((g) => g.rowH > g.boxH + 0.5 || (g.boxH < 24 ? !near(g.top, g.bottom) : !near(g.top, 0)))
+        check('V2c', short.length >= 1 && badOne.length === 0,
+          `一行事件 ${m.oneLine.length} 塊(含方塊比 24 矮的 ${short.length} 塊,規格 ≥ 1):矮方塊字列上下不相等、高方塊字列不貼頂、或字列比方塊高的 ${badOne.length} 塊`
+          + `${badOne.length ? `(${badOne.slice(0, 3).map((g) => `${g.name} 方塊 ${f(g.boxH)} 字列 ${f(g.rowH)} 上 ${f(g.top)} 下 ${f(g.bottom)}`).join('、')})` : ''}`)
         const badMore = m.moreGaps.filter((g) => !near(g.top, SPEC.line) || !near(g.bottom, SPEC.line))
         check('V2b', m.moreGaps.length >= 1 && badMore.length === 0,
           `量到 ${m.moreGaps.length} 個「+N」方塊(規格 ≥ 1);上下離線不是 1 的 ${badMore.length} 個${m.moreGaps.length ? `(${m.moreGaps.slice(0, 3).map((g) => `${g.name} 上 ${f(g.top)} 下 ${f(g.bottom)}`).join('、')})` : ''}`)
@@ -3017,6 +3028,8 @@ const MUTANTS = [
     css: '[role="grid"][data-calendar-view] [role="rowheader"], [role="grid"][data-calendar-view] > [role="row"]:first-child > :first-child { padding-inline: 4px !important; }' },
   { name: '事件方塊下緣貼線(高多 1,2026-11-29 前)', block: 'views', expect: ['V2'],
     css: '[data-calendar-view] [data-calendar-covers][data-calendar-start]:not([data-calendar-more-day]) { box-sizing: content-box !important; padding-bottom: 1px !important; }' },
+  { name: '一行事件的字列改回固定 24 高(2026-11-29 前,半小時方塊 21 高、字偏下)', block: 'views', expect: ['V2c'],
+    css: '[data-calendar-block] > :only-child { max-height: none !important; }' },
   { name: '「+N」方塊下緣貼線(高多 1)', block: 'views', expect: ['V2b'],
     css: '[data-calendar-more-day][data-calendar-start] { box-sizing: content-box !important; padding-bottom: 1px !important; }' },
   { name: '週 / 日星期列改回靠左(2026-11-29 前)', block: 'views', expect: ['V10-week', 'V10-day'],

@@ -341,7 +341,8 @@ function ProjectViewRow({ view, selected, onSelect }: { view: ProjectView; selec
             // 把手在可點的列裡:點把手(含拖完放開)不切檢視
             onClick={(event) => event.stopPropagation()}
           />
-          <TypeIcon size={16} aria-hidden className="text-fg-muted" />
+          {/* 檢視類型圖示代表內容 → 與字同色(item-anatomy.spec.md「代表內容 = label 同色,指示方向 = fg-muted」);拖曳把手是操作,維持 fg-muted */}
+          <TypeIcon size={16} aria-hidden />
         </span>
       }
     >
@@ -379,6 +380,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
       </PopoverHeader>
       {/* List-as-region:body 撤內距、清單外框 py-2 並標 unbounded(同欄位顯示面板) */}
       <PopoverBody className="!px-0 !py-0">
+        {/* @layout-space-magic-ok: 清單自帶的上下 8 = DS 選單清單的固定內距(MenuGroup / DropdownMenuContent py-2、欄位顯示面板 data-table-column-visibility-panel.tsx:377 同一個值),不是區塊間距 token */}
         <div data-layout-region="unbounded" className="flex flex-col py-2">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
             {drag.liveRegion}

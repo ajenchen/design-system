@@ -673,7 +673,9 @@ if (SELFTEST) {
   if (hBaseBad.length) problems.push(`前提不成立(水平段):未破壞的頁面就有 ${hBaseBad.length} 處不符(${hBaseBad[0].label}:${hBaseBad[0].why})`)
   const hRun = await runHorizontal(page, sv, 'revert')
   if (hRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 f):\n  ${hRun.instrument.join('\n  ')}`); await finish(1) }
-  const hOff = hRun.rows.filter((r) => r.ok || Math.abs(r.B - (r.field ? FIELD_GAP + 4 : 8)) > H_TOL)
+  // 選單被最小寬撐住時(Linux 字窄),最長那一列的字尾 → 開關被最小寬拉開,打回修前也量不到 8 —— 這一格的紅由判定表的「被最小寬撐住、8 < 12」那一列證明,不在頁面對照組裡要求
+  const hExempt = (r) => r.kind === 'menu-longest' && r.menuAtMinWidth
+  const hOff = hRun.rows.filter((r) => !hExempt(r) && (r.ok || Math.abs(r.B - (r.field ? FIELD_GAP + 4 : 8)) > H_TOL))
   if (hRun.rows.length === hBase.rows.length && hRun.rows.length > 0 && hOff.length === 0) {
     console.log(`✓ 對照組 (f)「右端後綴打回修前(補的內距歸零 / 列鈕讓出扣回 gap 8)、欄位箭頭多推 4px」→ ${hRun.rows.length} / ${hRun.rows.length} 處紅(例:${hRun.rows[0].label}:${hRun.rows[0].why})`)
   } else {
