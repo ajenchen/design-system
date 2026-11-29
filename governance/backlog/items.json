@@ -1579,6 +1579,22 @@
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:屬動效規範新增 —— 先做 ≥ 3 家一手研究(Dialog 寬高變化有沒有過渡、時長 / 曲線),再進批次決策頁(product-ui-ux-decision);定案後由 Dialog 內建,不讓產品手寫"
+    },
+    {
+      "id": "BL-072",
+      "oldIds": [],
+      "title": "行事曆星期列:月檢視沒有直線、週 / 日檢視有直線,沒有規格;user 預覽後傾向拿掉灰底、字改 secondary",
+      "kind": "engineering",
+      "rootCause": "calendar-weekday-header-lines-no-ssot",
+      "status": "open",
+      "verifiedAt": "098d1713",
+      "evidence": [
+        "calendar.spec.md:236(月)與 calendar-views.spec.md:60(週 / 日)星期列都沒寫直線;兩張示意圖(calendar.spec.md:217-219、calendar-views.spec.md:50-51)都畫了 │,實作月格星期列 columnheader 沒有 border-r、週 / 日星期列每欄 border-r border-divider(與時間格欄線對齊)",
+        "2026-11-29 預覽(拿掉 bg-muted、字改 --fg-secondary;字重 500 / 400 兩版):https://claude.ai/artifact/Y2TxnqmLEXtdWN6G38MXnd;user 逐字「拿掉灰底然後顏色換成secondary好像不錯」(傾向,不是決定)、「為何月格的標頭都沒有格線，其他有的有？不是應該都要沒有嗎？有的原因是什麼？是不是沒有SSOT,」",
+        "改灰底 / 字色會推翻決策頁第 6 題甲(星期列 500 / 85%、比表格標頭 400 / 65% 深)"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.155:≥ 3 家一手研究(月 / 週標頭有沒有直線、有沒有底色)→ 批次決策頁一題(product-ui-ux-decision):星期列底色、字色、字重與直線一起定,附預覽;定案後兩份規格寫明、月 / 週 / 日同一條,擴 calendar 閘量直線與底色"
     }
   ]
 }
