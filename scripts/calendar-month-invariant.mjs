@@ -115,7 +115,7 @@
  *           V3 重疊與「+N」(讓出一道貼最右、寬照字、上限 ⌊(欄寬 − 那一道) ÷ 60⌋、平分不重疊);V4 現在時間線位置與 --info;
  *           V5 一開始捲到 07:00、只有時間格捲;V6 深色方塊不透出整點線(像素);V7 議程 loose 間距、沒有直線、天與天 1px;V8 格陣只有一個 Tab 停靠點(今天 07:00);
  *           V10 週 / 日星期列每欄「星期 + 日期框」整組水平置中【WEEK-HEAD-CENTER(定)】;V11 議程有框時框底 = 最後一天底(少量事件,框比容器矮)、
- *           「沒有事件」時框底 = 那一列底。每格各一個對照組(MUTANTS,block 'views')。
+ *           「沒有事件」時框底 = 那一列底;V11-overflow 容器壓到 320 時框底 = 容器內距框底、框裡捲得到最後一天。每格各一個對照組(MUTANTS,block 'views')。
  *         V12 四種檢視 × 貼邊 / 不貼邊(區塊 viewShell;元件檢閱器 views / defaultView / flush;一般 / 大密度)【FRAME-FLUSH(定)】:
  *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0、不標、最後一列底線 1;
  *           V12M 邊距 —— 不貼邊:格子區離容器左右 = loose、離容器底 = loose(議程框跟著內容長:≥ loose);貼邊:格子區左右下 = 容器的邊;
@@ -140,7 +140,7 @@
  *       有時段列滑過借了別的配對、neutral 回落成 blue、12 色相色條錯位、唯讀的列滑過會亮、eventTimeFormat 沒接上、窄寬沒拿掉時間、時間字太淡、
  *       「+N」焦點歸還失效 / 改回淡灰小字 / 焦點框往內 / 點擊冒泡到格子、清單沒蓋在格子上 / 比格子窄 / 標題列畫回分隔線 / body 恢復上內距 / 順序倒過來 /
  *       唯讀的列變按鈕 / 可點列改回 inline-block(列高由字型撐)/ 沒有高度上限 / 標題列跟著捲 / 底部沒有內距 / 點外面後焦點被搶回「+N」、
- *       週 / 日 / 議程(2026-11-29):時間欄三塊改回左右 4、事件方塊與「+N」方塊下緣貼線(高多 1)、星期列改回靠左、議程有框時框撐滿容器、
+ *       週 / 日 / 議程(2026-11-29):時間欄三塊改回左右 4、事件方塊與「+N」方塊下緣貼線(高多 1)、星期列改回靠左、議程有框時框撐滿容器 / 放不下也不縮、
  *       不貼邊沒畫框 / 貼邊畫回框 / 最後一列底線錯 / 格子區離容器的邊多 4 / 工具列兩端多 4 內距
  *       —— 每一個都必須讓對應的那一格紅。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等 Storybook 回報渲染完成與被量的格陣出現,不睡固定時間);
@@ -2631,6 +2631,32 @@ const BLOCKS = {
           `議程整段沒有事件:框內緣底 ${f(empty.innerBottom)} /「沒有事件」那一列底 ${f(empty.contentBottom)}(規格相等);框底 → 容器內距框底 ${f(empty.contBottom - empty.bottom)}(規格 > 0)`)
       } else instrumentFails.push({ cell: 'V11-empty', detail: '按 › 8 次都沒翻到「沒有事件」的一段(範例資料變了?)' })
     }
+    // V11-overflow 放不下才停在容器高、框裡捲:情境(不是突變)= 範例外層壓到 320 高,框被縮到容器剩下的高 ——
+    // 框底 = 容器內距框底(±0.5)、捲動區內容比可視高、捲得到底(捲到底後最後一天底 = 捲動區底)
+    if (await openView(STORY.agenda, { label: '議程 壓矮' })) {
+      await page.evaluate(() => { const c = document.querySelector('[data-calendar-view="agenda"]')?.parentElement?.parentElement; if (c) c.style.height = '320px' })
+      await frames(4)
+      const o = await page.evaluate(() => {
+        const region = document.querySelector('[data-calendar-view="agenda"]')
+        const cont = region?.parentElement?.parentElement
+        const vp = region?.querySelector('[data-radix-scroll-area-viewport]')
+        const days = region ? [...region.querySelectorAll('[data-calendar-agenda-day]')] : []
+        if (!region || !cont || !vp || !days.length) return null
+        const c = cont.getBoundingClientRect(), ccs = getComputedStyle(cont)
+        const scrollH = vp.scrollHeight, clientH = vp.clientHeight
+        vp.scrollTop = scrollH
+        return {
+          framed: region.getAttribute('data-layout-region') === 'bounded', bottom: region.getBoundingClientRect().bottom,
+          contBottom: c.bottom - parseFloat(ccs.paddingBottom) - parseFloat(ccs.borderBottomWidth),
+          scrollH, clientH, scrollTop: vp.scrollTop, lastBottom: days[days.length - 1].getBoundingClientRect().bottom, vpBottom: vp.getBoundingClientRect().bottom,
+        }
+      })
+      if (o && o.framed) {
+        check('V11-overflow', near(o.bottom, o.contBottom) && o.scrollH > o.clientH + 1 && o.scrollTop > 0 && near(o.scrollTop + o.clientH, o.scrollH) && near(o.lastBottom, o.vpBottom),
+          `議程容器壓到 320:框底 ${f(o.bottom)} / 容器內距框底 ${f(o.contBottom)}(規格相等:停在容器高);捲動區內容 ${f(o.scrollH)} / 可視 ${f(o.clientH)}(規格內容 > 可視)、`
+          + `捲到底 scrollTop ${f(o.scrollTop)}(+ 可視 = 內容)、最後一天底 ${f(o.lastBottom)} / 捲動區底 ${f(o.vpBottom)}(規格相等:框裡捲得到最後一天)`)
+      } else instrumentFails.push({ cell: 'V11-overflow', detail: o ? '前提沒成立:議程沒有框(範例改成貼邊了?)' : '議程找不到框、捲動區或天' })
+    }
   },
   // ── 四種檢視 × 貼邊 / 不貼邊(calendar.spec.md「外殼」【FRAME-FLUSH(定)】;calendar-views.spec.md「週 / 日檢視」外殼、「議程」框的高度與捲動)──
   // 元件檢閱器(args:views 只開那一種、defaultView、flush;一般 / 大密度)。容器 = Calendar 根節點的父層(檢閱器:不貼邊 p-loose、貼邊只給上方 loose)。
@@ -2996,6 +3022,7 @@ const MUTANTS = [
   { name: '週 / 日星期列改回靠左(2026-11-29 前)', block: 'views', expect: ['V10-week', 'V10-day'],
     css: '[role="grid"][data-calendar-view] > [role="row"]:first-child > [role="columnheader"] { justify-content: flex-start !important; }' },
   { name: '議程有框時框撐滿容器(2026-11-29 前)', block: 'views', expect: ['V11', 'V11-empty'], css: '[data-calendar-view="agenda"] { flex: 1 1 0% !important; }' },
+  { name: '議程框放不下也不縮(框超出容器、框裡不捲)', block: 'views', expect: ['V11-overflow'], css: '[data-calendar-view="agenda"] { flex-shrink: 0 !important; }' },
   // 四種檢視 × 貼邊 / 不貼邊(viewShell 區塊,【FRAME-FLUSH(定)】)
   { name: '不貼邊時格子區沒畫框', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'framed'), css: '[data-calendar-toolbar]:not([data-flush]) + * { border-width: 0 !important; }' },
   { name: '貼邊時格子區畫回框', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'flush'), css: '[data-calendar-toolbar][data-flush] + * { border: 1px solid currentColor !important; }' },
