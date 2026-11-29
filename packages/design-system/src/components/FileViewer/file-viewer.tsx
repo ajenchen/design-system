@@ -806,8 +806,9 @@ export interface FileViewerProps
   /** Portal 目的地(同 Dialog):模擬瀏覽器畫布時傳入帶 transform 的容器。 */
   portalContainer?: HTMLElement | null
   /**
-   * 並存遮罩的傳送目的地(同 Dialog `maskContainer`,只在傳 `persistentElements` 時有作用);省略 = 與本體同一個容器。
-   * AppShell 裡傳 `useAppShell().coexistence.maskContainer`:遮罩蓋整個宿主、本體在定位框裡(2026-11-28)。
+   * 並存遮罩要蓋的宿主(同 Dialog `maskContainer`,只在傳 `persistentElements` 時有作用);省略 = 只蓋本體的容器。
+   * AppShell 裡傳 `useAppShell().coexistence.maskContainer`:遮罩蓋整個宿主、本體在定位框裡(2026-11-28);
+   * 遮罩分兩段,跟本體同一個容器那段在本體之下、宿主其餘部分由傳到這裡的另一段蓋(2026-11-29)。
    */
   maskContainer?: HTMLElement | null
   initialIndex?: number
@@ -1101,12 +1102,12 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // useControllable internal state 承載,Radix Esc / dismiss 經 setOpen 同步回 mirror。
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!persistentElements}>
-      {/* 並存遮罩自己一個 Portal:容器 = maskContainer(傳了時;同 dialog.tsx:遮罩蓋整個宿主、本體在 portalContainer),沒傳 = 與本體同一個容器
-          (先掛、所以在容器裡排在本體前面,與 2026-11-28 前同一個 Portal 裡的順序相同) */}
+      {/* 並存遮罩自己一個 Portal,容器一律 = 本體的容器(先掛、所以在容器裡排在本體前面,跟本體同一個疊放脈絡、在本體之下);
+          傳了 maskContainer(宿主比舞台大)時,舞台以外的宿主由 CoexistenceMask 自己的另一段蓋(同 dialog.tsx;2026-11-29 起分兩段,BL-080) */}
       {persistentElements ? (
-        <DialogPrimitive.Portal container={(maskContainer !== undefined ? maskContainer : portalContainer) ?? undefined}>
-          {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色 */}
-          <CoexistenceMask keep={persistentElements} data-theme="dark" />
+        <DialogPrimitive.Portal container={portalContainer ?? undefined}>
+          {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶) */}
+          <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
         </DialogPrimitive.Portal>
       ) : null}
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
