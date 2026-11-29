@@ -10,8 +10,8 @@
  *        不能編輯的網址格滑過不出淺框(L2 / L10);
  *        2026-11-27 起(user 定案,link-input.spec.md「值的前綴圖示」):值的前綴圖示在連結裡、顏色 = 字色 = 連結色(靜止與滑過)、滑過圖示 = 滑過連結、
  *        圖示 ↔ 字 8、尺寸 = 欄位圖示尺寸、截斷時圖示不縮、連結盒子 = 圖示 + 8 + 字;停用 / 值不是網址照畫且同色;空值 / 打字狀態不畫(L11)
- *        2026-11-29 起(user 2026-11-27 H7):可開啟的文字欄(type 'title' + meta.onOpen)與網址格同一套 —— 字靜止主文字色、滑過整格換連結色 + 手形、
- *        點空白處呼叫 onOpen 不進編輯、鉛筆進編輯、格不是 Tab 停靠點(按鈕是)、沒有 onOpen / 空標題 = 文字格、試算表第一下只選格、Enter 進按鈕(L12)
+ *        2026-11-29 起(user 2026-11-27 H7):可開啟的文字欄(type 'title' + meta.onRowOpen)與網址格同一套 —— 字靜止主文字色、滑過整格換連結色 + 手形、
+ *        點空白處呼叫 onRowOpen 不進編輯、鉛筆進編輯、格不是 Tab 停靠點(按鈕是)、沒有 onRowOpen / 空標題 = 文字格、試算表第一下只選格、Enter 進按鈕(L12)
  *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;其餘當對照列必綠
  *   紅(L11): --selftest 六種破法(圖示搬到連結外面 / 圖示改色 / 間距改 4 / 截斷時圖示會縮 / 連結撐滿 / 空值與打字狀態塞圖示)各只紅自己那幾項,其餘當對照列必綠;
  *       eb985952 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
@@ -1087,13 +1087,13 @@ for (const brk of SELFTEST ? Object.keys(L11_TARGETS) : [null]) {
 }
 currentBreak = null
 
-// ── L12:可開啟的文字欄(type: 'title' + meta.onOpen;user 2026-11-27 H7,2026-11-29 實作;data-table.spec.md「Navigate-valued cell 通用類別」)──
-// 量測頁兩張表:一般模式(data-probe=normal)與試算表(data-probe=sheet);欄 title 有 onOpen、titleNoOpen 沒有;第 4 列(index 3)標題是空的。
+// ── L12:可開啟的文字欄(type: 'title' + meta.onRowOpen;user 2026-11-27 H7,2026-11-29 實作;data-table.spec.md「Navigate-valued cell 通用類別」)──
+// 量測頁兩張表:一般模式(data-probe=normal)與試算表(data-probe=sheet);欄 title 有 onRowOpen、titleNoOpen 沒有;第 4 列(index 3)標題是空的。
 // 開了哪一筆寫在 [data-title-open-log](逗號分隔的列 id)。
-//   a 字靜止 = 主文字色(不是連結色)  b 滑過格裡空白處 = 按鈕被滑過、字換連結色、手形  c 點空白處 = 呼叫 onOpen、不進編輯
-//   d 鉛筆 = 進編輯、不呼叫 onOpen  e 格本身不是 Tab 停靠點、按鈕是;焦點在按鈕上 Enter = 呼叫 onOpen
-//   f 沒傳 onOpen 的 title 格 = 文字格(是 Tab 停靠點、點格進編輯)  g 空標題的格 = 點格進編輯
-//   h 試算表沒選中的格點空白處第一下只選格、再點一下才呼叫 onOpen  i 試算表格游標在這格按 Enter = 焦點進到按鈕
+//   a 字靜止 = 主文字色(不是連結色)  b 滑過格裡空白處 = 按鈕被滑過、字換連結色、手形  c 點空白處 = 呼叫 onRowOpen、不進編輯
+//   d 鉛筆 = 進編輯、不呼叫 onRowOpen  e 格本身不是 Tab 停靠點、按鈕是;焦點在按鈕上 Enter = 呼叫 onRowOpen
+//   f 沒傳 onRowOpen 的 title 格 = 文字格(是 Tab 停靠點、點格進編輯)  g 空標題的格 = 點格進編輯
+//   h 試算表沒選中的格點空白處第一下只選格、再點一下才呼叫 onRowOpen  i 試算表格游標在這格按 Enter = 焦點進到按鈕
 // --selftest:L12color 字靜止就是連結色 → a 紅;L12stretch 拿掉延伸區 → b c h2 紅;其餘當對照列必綠。
 const TITLE_PROBE = DT('openable-title-probe')
 const L12_TARGETS = { L12color: 'a', L12stretch: 'bch' }
@@ -1135,7 +1135,7 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   const log0 = await openLog()
   await page.mouse.click(p.x, p.y); await settle()
   const log1 = await openLog()
-  check('L12', `${tag}c 點空白處 = 開這一筆(onOpen)、不進編輯`, log1 === appendLog(log0, 'OPS-118') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('c'))
+  check('L12', `${tag}c 點空白處 = 開這一筆(onRowOpen)、不進編輯`, log1 === appendLog(log0, 'OPS-118') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('c'))
   // 鉛筆位置重量一次:上一步開了一筆,量測頁頂端的紀錄多一行字、兩張表往下移(2026-11-29 第一次實跑用舊座標點空,誤紅 d)
   const gd = await titleCellReport('normal', 0, 'title')
   if (!gd?.pencil) { instrument(`L12 ${tag}`, '重量時找不到鉛筆'); continue }
@@ -1150,9 +1150,9 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   check('L12', `${tag}e 格不是 Tab 停靠點、按鈕是;Enter = 開這一筆`, g.cellTab !== 0 && g.btnTab === 0 && log3 === appendLog(log2, 'OPS-118'), `格 tabIndex ${g.cellTab}、按鈕 ${g.btnTab}、log ${log2} → ${log3}`, ctl('e'))
   await page.mouse.move(0, 0); await settle()
   const plain = await titleCellReport('normal', 0, 'titleNoOpen')
-  if (!plain) { instrument(`L12 ${tag}`, '量不到沒有 onOpen 的 title 格'); continue }
+  if (!plain) { instrument(`L12 ${tag}`, '量不到沒有 onRowOpen 的 title 格'); continue }
   await page.mouse.click(plain.cell.x + plain.cell.w / 2, plain.cell.y + plain.cell.h / 2); await settle()
-  check('L12', `${tag}f 沒傳 onOpen 的 title 格 = 文字格(Tab 停靠、點格進編輯、沒有開詳情按鈕)`, !plain.btn && plain.cellTab === 0 && (await editorCount()) >= 1 && (await openLog()) === log3, `按鈕 ${!!plain.btn}、tabIndex ${plain.cellTab}、編輯器 ${await editorCount()}`, ctl('f'))
+  check('L12', `${tag}f 沒傳 onRowOpen 的 title 格 = 文字格(Tab 停靠、點格進編輯、沒有開詳情按鈕)`, !plain.btn && plain.cellTab === 0 && (await editorCount()) >= 1 && (await openLog()) === log3, `按鈕 ${!!plain.btn}、tabIndex ${plain.cellTab}、編輯器 ${await editorCount()}`, ctl('f'))
   await escapeEdit()
   const empty = await titleCellReport('normal', 3, 'title')
   if (!empty) { instrument(`L12 ${tag}`, '量不到空標題那一格'); continue }

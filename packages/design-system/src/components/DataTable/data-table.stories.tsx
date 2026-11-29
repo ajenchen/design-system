@@ -999,7 +999,7 @@ export const BooleanControlSpreadsheet: Story = {
   },
 }
 
-// ── 可開啟的文字欄(type: 'title' + meta.onOpen;user 2026-11-27 H7;data-table.spec.md「Navigate-valued cell 通用類別」)──
+// ── 可開啟的文字欄(type: 'title' + meta.onRowOpen;user 2026-11-27 H7;data-table.spec.md「Navigate-valued cell 通用類別」)──
 // 任務標題點了開這一筆的詳情(產品自己決定怎麼開,這裡是對話框);能編輯時滑過出現鉛筆,按鉛筆才改標題。
 // 字靜止是主文字色、滑過整格才換連結色。scripts/data-table-link-cell-invariant.mjs L12 量「量測頁」那一則。
 interface OpsTaskRow { id: string; title: string; status: string; owner: string; summary: string }
@@ -1015,8 +1015,8 @@ const TASK_ROWS: OpsTaskRow[] = [
   { id: 'OPS-127', title: '安排年終盤點人力', status: 'todo', owner: '王怡君', summary: '盤點日定在 12/28,需要三個倉各兩位支援人力。' },
 ]
 const taskCol = createColumnHelper<OpsTaskRow>()
-const taskColumns = (onOpen: (row: OpsTaskRow) => void) => [
-  taskCol.accessor('title', { header: '任務', meta: { type: 'title', onOpen, editable: true, width: 260 } }),
+const taskColumns = (onRowOpen: (row: OpsTaskRow) => void) => [
+  taskCol.accessor('title', { header: '任務', meta: { type: 'title', onRowOpen, editable: true, width: 260 } }),
   taskCol.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, editable: true, width: 140 } }),
   taskCol.accessor('owner', { header: '負責人', meta: { type: 'string', width: 140 } }),
 ]
@@ -1051,7 +1051,7 @@ export const OpenableTitle: Story = {
     docs: {
       description: {
         story:
-          '「任務」欄用 `type: \'title\'` 加 `meta.onOpen`:點標題(格裡鉛筆以外的地方)開這一筆的詳情,怎麼開由產品決定(這裡是對話框);' +
+          '「任務」欄用 `type: \'title\'` 加 `meta.onRowOpen`:點標題(格裡鉛筆以外的地方)開這一筆的詳情,怎麼開由產品決定(這裡是對話框);' +
           '能編輯時滑過出現鉛筆,按鉛筆才改標題。因為詳情是站內的,標題平常是主文字色,滑過整格才換成連結色。' +
           '不開詳情的標題欄照舊用 `type: \'string\'`。',
       },
@@ -1060,15 +1060,15 @@ export const OpenableTitle: Story = {
   render: () => <OpenableTitleDemo />,
 }
 
-/** 量測頁:試算表模式的同一欄 + 沒有 onOpen 的 title 欄與空標題列(一般模式);開了哪一筆寫在 data-title-open-log */
+/** 量測頁:試算表模式的同一欄 + 沒有 onRowOpen 的 title 欄與空標題列(一般模式);開了哪一筆寫在 data-title-open-log */
 function OpenableTitleProbeTables() {
   const [data, setData] = React.useState(() => [...TASK_ROWS.slice(0, 3), { ...TASK_ROWS[3], title: '' }])
   const [log, setLog] = React.useState<string[]>([])
   const columns = React.useMemo(() => {
-    const onOpen = (row: OpsTaskRow) => setLog((prev) => [...prev, row.id])
+    const onRowOpen = (row: OpsTaskRow) => setLog((prev) => [...prev, row.id])
     return [
-      ...taskColumns(onOpen).slice(0, 2),
-      // 同一份標題、沒傳 onOpen:沒有可開的目標 = 跟文字欄一樣(點格進編輯)
+      ...taskColumns(onRowOpen).slice(0, 2),
+      // 同一份標題、沒傳 onRowOpen:沒有可開的目標 = 跟文字欄一樣(點格進編輯)
       taskCol.accessor('title', { id: 'titleNoOpen', header: '任務(不開詳情)', meta: { type: 'title', editable: true, width: 220 } }),
     ]
   }, [])

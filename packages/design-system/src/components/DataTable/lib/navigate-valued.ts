@@ -19,7 +19,7 @@ export function isNavigateValuedType(type: ColumnType | undefined): boolean {
 /**
  * 這一格此刻有沒有可開的目標(有 → 格裡鉛筆以外點了就開,不是「點格即編輯」的格;沒有 → 照其他可編輯格點格進編輯)。
  * - url:值畫得成連結(與 LinkInput 畫不畫連結同一支 `isLinkInputValueLinkable`)
- * - title:欄定義有 `meta.onOpen`、而且這一格有字(cell-registry.tsx TitleCell 畫不畫「開詳情」按鈕同一個條件)
+ * - title:欄定義有 `meta.onRowOpen`、而且這一格有字(cell-registry.tsx TitleCell 畫不畫「開詳情」按鈕同一個條件)
  */
 export function cellHasOpenTarget(
   type: ColumnType | undefined,
@@ -28,7 +28,7 @@ export function cellHasOpenTarget(
   meta: Record<string, any> | undefined,
 ): boolean {
   if (type === 'url') return isLinkInputValueLinkable(value)
-  if (type === 'title') return typeof meta?.onOpen === 'function' && titleCellText(value) !== ''
+  if (type === 'title') return typeof meta?.onRowOpen === 'function' && titleCellText(value) !== ''
   return false
 }
 

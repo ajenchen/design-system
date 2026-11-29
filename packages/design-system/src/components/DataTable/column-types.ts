@@ -20,7 +20,7 @@ export const columnTypes = [
   'multiPerson',
   'boolean',
   'url',         // 前身為 'link',因撞 Button variant="link"(連結樣式按鈕)改名
-  // 可開啟的文字欄(2026-11-29 實作;user 2026-11-27 H7 定案):值是這一筆的標題文字,點了開這一筆的詳情(`meta.onOpen`)。
+  // 可開啟的文字欄(2026-11-29 實作;user 2026-11-27 H7 定案):值是這一筆的標題文字,點了開這一筆的詳情(`meta.onRowOpen`)。
   // 與 url 同一類「值裡有開啟目標」的格(data-table.spec.md「Navigate-valued cell 通用類別」);產品依情境選用,
   // 不開詳情的標題欄照舊用 'string'。名字取 Notion 資料庫的 `title` 屬性型別(開那一頁的那一欄;
   // https://developers.notion.com/reference/property-object#title )。
@@ -195,7 +195,7 @@ declare module '@tanstack/react-table' {
      * 字靜止是主文字色、滑過整格才換連結色。沒傳(或這一格沒有字)= 沒有可開的目標,照一般文字格畫,可編輯時點格進編輯。
      * 只有 `type: 'title'` 讀這個欄位。
      */
-    onOpen?: (row: TData) => void
+    onRowOpen?: (row: TData) => void
     /**
      * 這一欄格內控件的讀屏名稱(勾選框 / 開關、各型編輯器;2026-11-29,工作區 H9)。不給 = 欄標題(欄標題不是字串時用欄 id)。
      * - 字串:整欄同一個名字(欄標題是圖示、或要念得比欄標題完整時)。
@@ -216,7 +216,7 @@ declare module '@tanstack/react-table' {
      * - date / select / multiSelect / person / multiPerson:click cell → 進 edit mode 的 Field control(用戶按 trigger 開 picker)
      * - boolean:不分 read/edit mode,直接 `<Checkbox>`(`meta.control: 'switch'` 時 `<Switch>`)點即 toggle + commit
      * - url:read = 連結(盒子只有網址文字寬,點擊範圍延伸到整格)+ 滑過格 / 鍵盤聚焦時出現的 Pencil;格裡 Pencil 以外開連結,Pencil 進 `<Input>` edit mode(空值 / 不是網址時點格也進)
-     * - title:同 url —— 格裡 Pencil 以外呼叫 `meta.onOpen(row)`,Pencil 進文字編輯(同 string 的編輯器);沒有 `onOpen` 或沒有字時點格進
+     * - title:同 url —— 格裡 Pencil 以外呼叫 `meta.onRowOpen(row)`,Pencil 進文字編輯(同 string 的編輯器);沒有 `onRowOpen` 或沒有字時點格進
      *
      * Esc cancel / blur or Enter commit。Commit 觸發 `onCellCommit`。
      */

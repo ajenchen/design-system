@@ -187,9 +187,9 @@ function renderLinkValue(value: string, label?: string, stretch = false, icon?: 
 
 /** 「開這一筆的詳情」的值(`viewOpenAction`):與 `LinkAnchor` 同一個盒子(文字寬、截斷附提示、`::before` 延伸到宿主、`data-link-stretch`);
  *  差別 = 按鈕(產品的回呼)、字靜止主文字色、滑過才換連結色(user 2026-11-27 H7),底線與手形同網址連結。讀屏名字 = 顯示的字。 */
-function renderOpenValue(text: string, onOpen: () => void) {
+function renderOpenValue(text: string, onClick: () => void) {
   return (
-    <button type="button" data-link-stretch="" onClick={onOpen} className={cn(
+    <button type="button" data-link-stretch="" onClick={onClick} className={cn(
       'inline-block max-w-full align-top truncate min-w-0 text-left cursor-pointer text-foreground hover:text-primary hover:underline',
       "before:absolute before:content-[''] before:inset-0 [&>*]:relative",
     )}>
@@ -261,9 +261,10 @@ export interface LinkInputViewEditAction {
 
 /**
  * @internal — 檢視態把值畫成「開這一筆的詳情」(DataTable `type: 'title'`;`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」):
- * 值是標題字(不判斷網址、不用 `label` / `icon`),點了呼叫 `onOpen`(產品決定怎麼開,所以是按鈕);外殼、延伸點擊範圍、鉛筆與網址格同一套。
+ * 值是標題字(不判斷網址、不用 `label` / `icon`),點了呼叫 `onClick`(產品決定怎麼開,所以是按鈕);外殼、延伸點擊範圍、鉛筆與網址格同一套。
+ * 欄位名同 `LinkInputViewEditAction.onClick`(按下這顆鈕做什麼);0.1.0-beta.155 前叫 `onOpen`,與 MUI 等「元件自己的彈層請求打開」同字不同義,改掉。
  */
-export interface LinkInputViewOpenAction { onOpen: () => void }
+export interface LinkInputViewOpenAction { onClick: () => void }
 
 // ── Component ───────────────────────────────────────────────────────────────
 
@@ -479,7 +480,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 吃外殼 `gap-2`(網址 → 鈕 8);24 高的鈕用 data-unbounded 負 margin 收進 `h-[1lh]` 槽,不撐高列(同 FileItem 列尾槽)。
     if (resolvedMode === 'view') {
       // 值:網址連結(renderLinkValue),或宿主給 viewOpenAction 時「開這一筆的詳情」的按鈕(renderOpenValue;盒子與延伸範圍同一套)
-      const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction.onOpen) : renderLinkValue(v, label, true, valueIcon)
+      const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction.onClick) : renderLinkValue(v, label, true, valueIcon)
       if (!showDisplayEndIcon && !viewEditAction) {
         // 2026-05-14 I2 fix(spec contract (e) view typography canonical):非 D-path bare
         // anchor / span 必套 `fieldDisplayTextClass(size)`(sm/md→text-body,lg→text-body-lg)

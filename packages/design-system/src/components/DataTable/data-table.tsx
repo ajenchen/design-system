@@ -3787,7 +3787,7 @@ function DataTableInner<TData>(
     // 10-13 – 11-06 是「只有點網址文字開連結、其他地方進編輯」(待辦總帳 Q3f 乙)。
     const cellSpreadsheetId = `${cellRowId}:${cellColId}`
     const isSelectedCell = spreadsheetMode && selectedCellId === cellSpreadsheetId
-    // 可開啟的文字欄(title,2026-11-29)同一條:有 meta.onOpen 且有字 = 點了開詳情、不是點格即編輯的格(lib/navigate-valued.ts,與網址格同一支判斷)
+    // 可開啟的文字欄(title,2026-11-29)同一條:有 meta.onRowOpen 且有字 = 點了開詳情、不是點格即編輯的格(lib/navigate-valued.ts,與網址格同一支判斷)
     const cellOpensTarget = cellHasOpenTarget(colType, cell.getValue(), meta)
     // 這一格畫的是不是「值 + 鉛筆」那一套外殼(網址格一律是;title 有可開目標才是,沒有就是文字格 —— 跟文字欄一模一樣)
     const cellDrawsShell = cellDrawsNavigateShell(colType, cell.getValue(), meta)
@@ -3824,7 +3824,7 @@ function DataTableInner<TData>(
     // 非 spreadsheet 的 Tab 停靠:點格即編輯的格,**連結格除外** —— 它的鍵盤入口是格裡的連結與鉛筆
     // (同 link-input.spec.md「外框本身不是 tab stop,鍵盤走 Pencil」;否則一格三個停靠點)。
     // 「格裡畫的是連結 + 鉛筆」= 網址格(有沒有網址都有鉛筆)與有可開目標的 title 格;沒有目標的 title 格畫的是文字格,照文字格停靠
-    // (2026-11-29 L12 f 實跑抓到:修前整個 title 型別都不停靠,沒有 onOpen 的 title 格鍵盤進不了編輯)。判斷 = cellDrawsShell(同上)。
+    // (2026-11-29 L12 f 實跑抓到:修前整個 title 型別都不停靠,沒有 onRowOpen 的 title 格鍵盤進不了編輯)。判斷 = cellDrawsShell(同上)。
     const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && !cellDrawsShell
     // spreadsheet 模式:**點任何格,格游標都跟過去**(user 2026-09-26 同意 R21 第 5 題 (c))——
     // 唯讀格、開關格與連結格的空白處也一樣。原本只有「點格即編輯」的格掛點擊,於是滑鼠點不到、方向鍵卻走得到唯讀格,
@@ -4290,7 +4290,7 @@ function DataTableInner<TData>(
           // APG "If the cell contains one or more widgets, places focus on the first widget.",owner keyboard-model-canonical.md
           // 「F2 恆為進到格裡的控件」)。之後 Tab 到鉛筆、F2 / Esc 回格導覽(上方「格內模式 → 格導覽」);Space 由控件自己處理
           // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
-          // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onOpen 或沒有字 = 一般文字格)
+          // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
           // 照下方其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),落到下方也不會進。
           if (meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) {
             const cellEl = tableRef.current?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(selectedCellId)}"]`)

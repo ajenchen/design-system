@@ -142,7 +142,7 @@ function buildColumn(key: string, editable: boolean): Col {
     case 't_bool': return { id: key, accessorKey: 'flag', header: 'T bool', meta: { type: 'boolean', editable: e, width: 90 } }
     case 't_switch': return { id: key, accessorKey: 'flag2', header: 'T switch', meta: { type: 'boolean', control: 'switch', editable: e, width: 100 } }
     case 't_url': return { id: key, accessorKey: 'url', header: 'T url', meta: { type: 'url', editable: e, width: 180 } }
-    case 't_title': return { id: key, accessorKey: 'name', header: 'T title', meta: { type: 'title', onOpen: () => {}, editable: e, width: W } }
+    case 't_title': return { id: key, accessorKey: 'name', header: 'T title', meta: { type: 'title', onRowOpen: () => {}, editable: e, width: W } }
     // ── 自訂格(沒有 meta.type):今天消費端直接放的寫法 ──
     case 'c_prim': return { id: key, accessorKey: 'name', header: 'C prim', meta: { width: W } }
     case 'c_primnum': return { id: key, accessorKey: 'qty', header: 'C primnum', meta: { width: 100, align: 'right' } }
