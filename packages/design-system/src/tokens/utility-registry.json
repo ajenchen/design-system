@@ -413,7 +413,7 @@
           "magic_tokens_exact": ["gap-3", "px-4", "py-3"],
           "nearby_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
           "nearby_min": 1,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1004「頁面列表（閱讀式列，以 slot 零件組）」(py-3 / px-4 / prefix ↔ content gap-3)"
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1040「頁面列表（閱讀式列，以 slot 零件組）」(py-3 / px-4 / prefix ↔ content gap-3)"
         },
         {
           "id": "overlay-list-region",
@@ -442,7 +442,7 @@
           "magic_tokens_exact": ["gap-2"],
           "direct_children_all": ["ItemPrefix", "ItemIcon", "ItemAvatar", "ItemLabel", "ItemContent", "ItemSuffix", "ItemInlineAction"],
           "direct_children_min": 2,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:990「消費元件預設」prefix ↔ content gap 8(gap-2)、:991 suffix 獨立後綴 gap 8(gap-2)(公開 slot 零件組的一列:直屬子元素全是 Item 零件、至少兩個)"
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1025「消費元件預設」prefix ↔ content gap 8(gap-2)、:1027 suffix 之間 8(gap-2)(右端後綴與內容的最小距離另讀列的右內距,見同檔「列的右端後綴與內容的最小距離」,不在本條 gap-2 內;公開 slot 零件組的一列:直屬子元素全是 Item 零件、至少兩個)"
         }
       ]
     },

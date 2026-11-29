@@ -90,11 +90,18 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
 // ── compact 進度條的左右位置(單一來源)──
 // 進度條本身(下方 compact 分支)與焦點框的挖空(fileItemRingCutoutStyle)都從這裡取,內距一改兩者一起動
 // (2026-06-03 圖五 bug:bar 的 left / right 寫死、內距一改就對不齊)。
-//   form:左右 12px(= px-3)。upload-manager(2026-09-25 待辦總帳 B12):左右 loose(= 原本面板給的值,文字 x 不變)。
 //   left = 內距 + icon + gap-2(0.5rem)→ 對齊 label 首字;right = 內距 → 收在列內緣。
 function compactBarInset(surface: FileItemProps['surface']) {
-  const padX = surface === 'upload-manager' ? 'var(--layout-space-loose)' : '12px'
+  const padX = fileItemRowPadX(surface)
   return { padX, left: `calc(${padX} + ${ICON_PX}px + 0.5rem)`, right: padX }
+}
+
+// ── 列的左右內距(單一來源)──
+// rich 與 compact 兩種列的 paddingInline、compact 進度條的左右位置、列尾後綴與內容的最小距離(ItemSuffix rowPaddingEnd)都讀這一份。
+//   form:左右 12px(2026-11-29 前 rich 列寫在 class `px-3`,與這裡的 12px 是兩份、剛好相等)。
+//   upload-manager(2026-09-25 待辦總帳 B12):左右 loose(= 原本面板給的值,文字 x 不變)。
+function fileItemRowPadX(surface: FileItemProps['surface']) {
+  return surface === 'upload-manager' ? 'var(--layout-space-loose)' : '12px'
 }
 
 /**
@@ -255,8 +262,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     const suffix = (
       <ItemSuffix
         // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
-        // 值取 compactBarInset 的 padX —— compact 列的 paddingInline 就是它;rich 列的 class(form `px-3` / upload-manager loose)與它同值
-        rowPaddingEnd={compactBarInset(surface).padX}
+        // 值 = fileItemRowPadX:rich 與 compact 兩種列的 paddingInline 都讀同一份
+        rowPaddingEnd={fileItemRowPadX(surface)}
         className={cn(
           // data-unbounded chrome-canonical trick:let Button xs (24) live inside h-[1lh]
           // wrapper(compact ~18.2 / rich ~18.2 scanning)without pushing row height。
@@ -376,20 +383,22 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             // 也**不是**因為捲動容器會裁切 —— 捲動與否明文不進判準。
             'has-[[data-row-focus-target]:focus-visible]:focus-ring-inset',
             // surface=form → border card(自立輪廓);surface=upload-manager → 無邊框(box 自身是容器,
-            // avatar 作 item 邊界)。2026-06-03 codify rich-borderless(原僅 spec 旁註,consumer 自己移除)。form 保留 px-3 py-3 卡片內距。
+            // avatar 作 item 邊界)。2026-06-03 codify rich-borderless(原僅 spec 旁註,consumer 自己移除)。form 保留左右 12(fileItemRowPadX)、上下 py-3 的卡片內距。
             surface === 'upload-manager'
               // 上傳管理器的列(2026-09-25 待辦總帳 B12,推翻 2026-06-03「左右拿掉交給容器」):可點的列滑過底色要鋪到
               // 面板左右邊,所以左右 gutter 改由列自己帶、面板 body 給 0(判準 = overlay-surface.spec.md「誰負責左右 gutter」);
               // 值 = 原本面板給的 loose → 縮圖與文字的 x 不變。上下各 tight/2、面板 body 上下也給 tight/2、列間 0 ——
               // 邊緣→縮圖、縮圖→縮圖仍是 tight,滑過底色上下各留 tight/2、不貼縮圖。
               // 不加圓角:列鋪滿面板寬,圓角碰到面板的直邊會缺角(同 MenuItem 滿版列;AI 推導)。
-              ? 'px-[var(--layout-space-loose)] py-[calc(var(--layout-space-tight)/2)]'
-              : 'px-3 py-3 border border-divider rounded-md bg-surface',
+              // 左右內距不寫在 class:讀 fileItemRowPadX(下方 style),與列尾後綴的最小距離同一個來源
+              ? 'py-[calc(var(--layout-space-tight)/2)]'
+              : 'py-3 border border-divider rounded-md bg-surface',
             onClick && 'cursor-pointer',
             // 滑過(B12,見上方「滑過底色」段):上傳列平常透明 → 換成 neutral-hover;表單卡片平常是「底」bg-surface → 疊一層
             onClick && (surface === 'upload-manager' ? 'hover:bg-neutral-hover' : 'hover:bg-interaction-hover'),
             className,
           )}
+          style={{ paddingInline: fileItemRowPadX(surface) }}
           onClick={onClick}
           {...rowA11y}
           {...props}

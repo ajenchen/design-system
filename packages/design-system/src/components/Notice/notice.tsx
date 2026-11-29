@@ -67,7 +67,7 @@ const NOTICE_LAYOUT = [
   // 已移除 → label/desc 走 text-body reading 預設 1.5,與 ItemContent 預設 mode='reading' + gap
   // token `--item-gap-label-desc-reading` 名實相符。詳 notice.spec.md「Typography」段。
   'text-body',
-  // 水平內距寫在元件內變數 --notice-px(值 = px-4 的 16px,不變):右側操作區(列的右端後綴)讀同一顆當「與內容的最小距離」
+  // 水平內距寫在元件的值 --notice-px(token-system.spec.md「命名」的元件的值:主人 Notice、Alert 也寫,所以登記在 token-registry.json;值 = px-4 的 16px,不變):右側操作區(列的右端後綴)讀同一顆當「與內容的最小距離」
   //(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。Alert fixed 換的是這顆變數(alert.tsx),兩邊一起動。
   '[--notice-px:1rem] px-[var(--notice-px)] py-3',
 ].join(' ')

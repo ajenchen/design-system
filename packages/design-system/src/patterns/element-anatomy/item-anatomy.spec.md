@@ -984,7 +984,19 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 
 **不變**:緊跟在字後面的元素(標題後的行內動作,`inline-action.spec.md`)、後綴之間的 `gap-2`、圖示 → 字的 `gap-2`、子選單指示那組內部的 `gap-1`、**欄位控件(Family 4)的值 → 清除 / 下拉箭頭**(`field-wrapper` 也用 `ItemSuffix`,但不傳 `rowPaddingEnd`,仍是 8)。
 
-**實作(單一主人 = 列自己寫右內距的那個運算式)**:`item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd)` —— 後綴補 `右內距 − 8`(列的 `gap-2` 已給 8),`content-box` 讓補的距離長在後綴外側;`<ItemSuffix rowPaddingEnd="…">` 與 MenuItem 自有的後綴容器共用它。各列傳的值:MenuItem `var(--item-px,var(--field-px))`、Sidebar 群組標題列 `var(--layout-space-loose)`、TreeView `var(--tree-view-px)`、FileItem `compactBarInset().padX`、Notice(Alert / Toast)`var(--notice-px)`、DataTable 欄位顯示面板的列 `var(--layout-space-loose)`。列尾動作是絕對定位、靠列讓出右內距的(SidebarMenuButton `inlineActions`、`SidebarMenuAction`),讓出的量 = `loose + 動作寬 + loose`。【AI 推導】哪些使用處算「列的右端後綴」是逐處判定的套用,不是 user 逐元件確認;清單與理由在 R154-MENU 交接回報。
+**實作(單一主人 = 列自己寫右內距的那個運算式)**:`item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd)` —— 後綴補 `右內距 − 8`(列的 `gap-2` 已給 8),`content-box` 讓補的距離長在後綴外側;`<ItemSuffix rowPaddingEnd="…">` 與 MenuItem 自有的後綴容器共用它。各列傳的值:MenuItem `var(--item-px,var(--field-px))`、Sidebar 群組標題列 `var(--layout-space-loose)`、TreeView `var(--tree-view-px)`、FileItem `compactBarInset().padX`、Notice(Alert / Toast)`var(--notice-px)`、DataTable 欄位顯示面板的列 `var(--layout-space-loose)`。列尾動作是絕對定位、靠列讓出右內距的(SidebarMenuButton `inlineActions`、`SidebarMenuAction`),讓出的量 = `loose + 動作寬 + loose`。
+
+**使用處逐處判定(2026-11-29 盤點)**【AI 推導:哪些算「列的右端後綴」是逐處套用,不是 user 逐元件確認】:
+
+| 使用處 | 判定 | 理由 |
+|---|---|---|
+| MenuItem 後綴容器(DropdownMenu / SelectMenu / Command 列 / AgentPanel 對話列) | 套用 | 選單項的列尾;SubTrigger 那組內部 `gap-1` 不變,整組隨後綴容器 |
+| Sidebar 群組標題列尾槽、`inlineActions`、`SidebarMenuAction` | 套用 | 後兩者絕對定位,改的是列鈕讓出的量 |
+| `SidebarMenuBadge` | **不套用(例外)** | 絕對定位在列尾,列鈕沒有替它讓出右內距的機制(徽章寬度不定,現在連 gap 都沒有);repo 內沒有實際渲染處(只出現在 `sidebar.anatomy.stories.tsx` 的 API 表與 `../../components/Sidebar/sidebar.spec.md` 結構圖),要用時先補讓出機制 |
+| SidebarGroupAction 的退回路徑(無標題列可掛時) | 不套用 | 外框裡只有動作、同列沒有內容;DS 與產品端沒有使用處 |
+| TreeView 結果格 / 動作格、FileItem 列尾、Notice(Alert / Toast)右側操作區、DataTable 欄位顯示面板眼睛鈕 | 套用 | 清單列的列尾(眼睛鈕原本是列的直屬子項,改包進 `ItemSuffix`) |
+| Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput 的 `ItemSuffix` | 不套用 | 欄位控件(Family 4),值 → 清除 / 箭頭維持 8 |
+| AgentPanel 對話列 `endContent` 裡的 `ItemSuffix` | 不另傳 | 外層 MenuItem 後綴容器已負責;內層只為滑過才出現 |
 
 | 對照(後綴到列右緣 A / 字到後綴最小 B) | A | B | 出處 |
 |---|---|---|---|
