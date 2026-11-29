@@ -186,8 +186,8 @@ function renderLinkValue(value: string, label?: string, stretch = false, icon?: 
 }
 
 /** 「開這一筆的詳情」的值(`viewOpenAction`):盒子同 `LinkAnchor`(文字寬、截斷附提示、`::before` 延伸、`data-link-stretch`),字靜止主文字色、滑過才換連結色(user 2026-11-27 H7)。
- *  有 `href` = 真連結、同一分頁(user 2026-11-29「為何不能另開新分頁？」):中鍵 / Cmd·Ctrl+點 / 右鍵照原生,有 `onClick` 時只攔一般左鍵(條件同 React Aria `shouldClientNavigate`,
- *  https://github.com/adobe/react-spectrum/blob/aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2/packages/react-aria/src/utils/openLink.tsx#L92-L103 );沒有 `href` = 按鈕。 */
+ *  有 `href` = 真連結、同一分頁(user 2026-11-29「為何不能另開新分頁？」):中鍵 / Cmd·Ctrl+點 / 右鍵照原生,有 `onClick` 時只攔一般左鍵(修飾鍵條件同 React Aria `shouldClientNavigate`,
+ *  https://github.com/adobe/react-spectrum/blob/aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2/packages/react-aria/src/utils/openLink.tsx#L92-L103 ;它另要求同源 / _self / 沒有 download,這裡不看來源,因為 onClick 是產品明給的);沒有 `href` = 按鈕。 */
 function renderOpenValue(text: string, { onClick, href }: LinkInputViewOpenAction) {
   const className = cn('inline-block max-w-full align-top truncate min-w-0 text-left cursor-pointer text-foreground hover:text-primary hover:underline', "before:absolute before:content-[''] before:inset-0 [&>*]:relative")
   const content = <TruncatedText display="block">{text}</TruncatedText>
@@ -262,7 +262,7 @@ export interface LinkInputViewEditAction {
  * @internal — 檢視態把值畫成「開這一筆的詳情」(DataTable `type: 'title'`;`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」):
  * 值是標題字(不用 `label` / `icon`);外殼、延伸點擊範圍、鉛筆與網址格同一套。`href` = 這一筆的網址(有 = 真連結),`onClick` = 一般左鍵改呼叫它
  * (產品決定怎麼開);只有 `onClick` = 按鈕。兩個至少給一個(DataTable 由 `cellHasOpenTarget` 保證)。
- * `onClick` 名同 `LinkInputViewEditAction.onClick`;155 規格核對前叫 `onOpen`,與 MUI 等「元件自己的彈層請求打開」同字不同義,改掉。
+ * `onClick` 名同 `LinkInputViewEditAction.onClick`;155 規格核對前叫 `onOpen`,同字不同義,改掉(理由見 `../DataTable/data-table.spec.md` 命名表 `meta.onRowOpen` 那一列)。
  */
 export interface LinkInputViewOpenAction { onClick?: () => void; href?: string }
 
