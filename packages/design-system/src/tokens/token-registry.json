@@ -712,7 +712,7 @@
       "spec": "tokens/motion/motion.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "scale": "--motion-easing-",
+      "scale": "--motion-",
       "why": "緩動曲線那一組的第三顆(0.1.0-beta.155,BL-071 user 選甲):開始與結束都在畫面上的變化用兩頭緩的 Material standard cubic-bezier(0.2, 0, 0, 1),與既有 --motion-easing-enter(standard-decelerate)/ --motion-easing-exit(standard-accelerate)同一家族、只差用途。讀者:tokens/motion/overlay-motion.ts surfaceResizeMotion(Dialog 開著換寬)。產品不讀,同 --motion- 那一列"
     },
     {
