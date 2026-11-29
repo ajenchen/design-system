@@ -1425,6 +1425,22 @@
       ],
       "valueGate": "recordOnly",
       "suggestion": "單一產品需求,DS 暫不做;要做時照 drag-canonical.md(鍵盤替代、讀屏播報、放下位置提示)與 Tabs 溢出捲動的互動一起研究"
+    },
+    {
+      "id": "BL-062",
+      "oldIds": [],
+      "title": "DataTable 內建「焦點所在的列被刪掉後自動接力」(下一列同欄 → 上一列 → 表格本身),不必產品在 onClick 裡自己呼叫",
+      "kind": "engineering",
+      "rootCause": "datatable-no-builtin-removal-focus",
+      "status": "open",
+      "verifiedAt": "def523ef",
+      "evidence": [
+        "components/DataTable 規格與程式目前沒有列被移除時的焦點接力;TreeView 已內建(tree-view.spec.md:302,TreeItem layout-effect 清理)",
+        "外部做法都是內建:AG Grid 36.3.0 findPositionToFocus / restoreFocusedCell(https://unpkg.com/ag-grid-community@36.3.0/dist/package/main.esm.mjs)、MUI X DataGrid 9.18.0 useGridFocus(https://unpkg.com/@mui/x-data-grid@9.18.0/hooks/features/focus/useGridFocus.mjs)、react-stately 3.51.0 useGridState(https://unpkg.com/react-stately@3.51.0/dist/private/grid/useGridState.mjs)",
+        "0.1.0-beta.154 先公開移除接力做法給產品在列操作 onClick 裡呼叫(R154-RF);規則同序,寫在 keyboard-model-canonical.md「鍵盤移除接力」"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "照 TreeView 的做法在 DataTable 偵測「焦點所在列被移除」後接力,與公開做法同一份順序判斷;批次刪除也涵蓋;做的時候擴 escape-and-focus 類閘量下一列 / 上一列 / 清空三格"
     }
   ]
 }
