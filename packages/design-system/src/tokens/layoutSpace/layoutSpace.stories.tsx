@@ -305,13 +305,13 @@ function PaginatedTablePopoverScene() {
 }
 
 export const PaginatedTableDialogProbe: Story = {
-  name: '容器自判:對話框裡帶分頁的表格 + footer',
+  name: '容器自判:對話框裡帶分頁的表格 + 頁腳',
   tags: ['test-only'],
   render: () => <PaginatedTableDialogScene />,
 }
 
 export const PaginatedTablePopoverProbe: Story = {
-  name: '容器自判:浮層裡帶分頁的表格 + footer',
+  name: '容器自判:浮層裡帶分頁的表格 + 頁腳',
   tags: ['test-only'],
   render: () => <PaginatedTablePopoverScene />,
 }

@@ -2027,6 +2027,53 @@
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.156:指紋改量「讀者看得到的東西」—— story 檔以 export 為單位,標 test-only 的 story(與只被它們用到的場景函式)不進指紋;實作照既有 story 清單(ds-story-manifest / index.json 的 tags)機械判定,不手列;閘加判定表:只改 test-only story → 指紋不變、改一般 story / 元件 → 指紋變(對照組);同步 AGENTS.md「Git / release canonical」1.5 那句的出處"
+    },
+    {
+      "id": "BL-098",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "b8fa2509",
+      "title": "PeoplePicker 多人欄位只選一個人時,滑過頭像出現移除 ×(單人欄位沒有)—— 違反規格「多人 length=1 降階為單人視覺、必對齊」",
+      "rootCause": "people-picker-multi-length1-passes-onremove-to-single-display",
+      "evidence": [
+        "user 2026-11-30 截圖(workspace Followers 欄位只有一人,滑過頭像出 ×)逐字:「為何這個 people picker 明明只有顯示一個人，但是 hover 上去頭像會出現x? 不合理吧？root cause 是啥？何時改壞的？」",
+        "packages/design-system/src/components/PeoplePicker/person-display.tsx:313-316 單人回退 PersonDisplay 傳了 onRemove → AvatarDismissOverlay;people-picker.spec.md:158「多人 length=1 trigger SSOT(降階為單人視覺)」、:175「單人 ↔ 多人 length=1 必對齊」",
+        "改壞點:ccf83b24(2026-08-02「codex/deep audit beta102」)把 `<PersonDisplay … />` 改成帶 `onRemove={onRemove ? () => onRemove(value[0]) : undefined}`;最早出現在 v0.1.0-beta.102;規格沒同步、沒有閘",
+        "user 2026-11-30 逐字:「要確保 ssot」(M19 trigger → 至少三層落地)"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.156 第一項,三層落地(M19):(1) 規格 people-picker.spec.md §E「共享 SSOT」表加一列「互動:滑過頭像不出移除 ×」、owner = 單人那一份;§C 同步。(2) 程式結構:多人 length=1 直接呼叫單人欄位用的同一支顯示函式(一份 SSOT),該函式型別上不收 onRemove —— 再有人把 × 傳進去 build:lib 就紅(型別層擋,不靠記得);先查 ccf83b24 當時為何加(有無測試 / 閘依賴「length=1 有 ×」,一併改)。(3) 閘:編輯態滑過頭像,單人 vs 多人 length=1 的 DOM(無 dismiss overlay)與像素一致 + 對照組(加回 onRemove → 紅)。M10 同族:其他「多人降階成單人樣子」的地方是否也帶了多人才有的行為,逐一判定。移除那一人的路徑:選單取消勾選 / Backspace / clearable"
+    },
+    {
+      "id": "BL-099",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "b8fa2509",
+      "valueGate": "①",
+      "title": "DataTable 列拖曳把手(portal、position fixed)層級寫死 z 50,畫在遮罩 z-30 / 並存對話框 z-40 上面;觸控點列後沒有 pointerleave,把手一直算「滑過」而留在畫面上",
+      "rootCause": "row-drag-handle-z50-and-hover-visibility-on-touch",
+      "evidence": [
+        "workspace 2026-11-30 跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-drag-handle-z-and-agent-mask.md) 第 1 條;重現 workspace #/tasks/P9/views/list、Playwright hasTouch + touchscreen.tap",
+        "packages/design-system/src/components/DataTable/data-table.tsx:1528 inline zIndex 50;可見性 rowHovered || buttonHovered || isDragging(:1302 / :1480)"
+      ],
+      "suggestion": "0.1.0-beta.156:層級改走 DS 層級梯的內容層(token,不寫死數字;低於遮罩 / 並存面);宿主被蓋住或 inert 時收起;觸控上 hover 才出現的把手怎麼顯示 —— 先查 ≥3 家一手原文(拖曳把手在觸控上恆顯 / 長按出現等),各家分歧則列 product-ui-ux-decision;閘:觸控 tap 開並存對話框 → 把手不在對話框上面(elementFromPoint)+ 對照組;M10 同族:其他 portal + 寫死 z 的浮動控件一起掃"
+    },
+    {
+      "id": "BL-100",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "b8fa2509",
+      "valueGate": "①",
+      "title": "AgentPanel 浮層遮罩(CoexistenceMask)範圍固定是 AppShell 根,蓋不到 AppShell 外的平台 App Bar(被設 inert、看起來能點其實點不了)—— BL-080 並存遮罩宿主可指定,AgentPanel 浮層沒接同一個宿主",
+      "rootCause": "agent-panel-overlay-mask-not-using-coexistence-mask-container",
+      "evidence": [
+        "workspace 2026-11-30 跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-drag-handle-z-and-agent-mask.md) 第 2 條",
+        "packages/design-system/src/components/AgentPanel/agent-panel.tsx:480 / :492 重用 CoexistenceMask;AppShell coexistence.maskContainer(app-shell.tsx:100,155 BL-080)只給 Dialog 並存用;BL-080 當時同族沒掃到 AgentPanel 浮層(M10)"
+      ],
+      "suggestion": "0.1.0-beta.156:AgentPanel 浮層遮罩讀同一個 AppShell coexistence.maskContainer(一份宿主 SSOT,不另開參數);inertOutside 的範圍同步;閘 dialog-coexistence-invariant AS 段加「AgentPanel 浮層 + 左側 / 上方 App Bar:遮罩蓋到 App Bar、點它收起面板」+ 對照組;通知 workspace 拿掉 OutsideMask 暫時層"
     }
   ]
 }

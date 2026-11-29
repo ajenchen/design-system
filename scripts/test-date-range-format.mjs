@@ -576,7 +576,8 @@ const CONSUMER_MUTANTS = [
   ['TimePicker 顯示預設改回寫死 24 小時', (c) => ({ ...c, timePicker: c.timePicker.replace('formatOptions = resolveTimeFormatOptions(options.showSeconds),', "formatOptions = { hour: '2-digit', minute: '2-digit', hour12: false },") }), /\[C1\]/],
   ['TimePicker 程式碼另寫 hourCycle', (c) => ({ ...c, timePicker: c.timePicker.replace('    locale = DEFAULT_DATE_LOCALE,\n  } = options', "    locale = DEFAULT_DATE_LOCALE,\n  } = { ...options, hourCycle: 'h23' }") }), /\[C2\]/],
   ['Calendar 月格時間預設另寫一份', (c) => ({ ...c, calendar: c.calendar.replace('const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS', "const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl.DateTimeFormatOptions> = { hour: 'numeric', minute: '2-digit' }") }), /\[C3\]/],
-  ['詳情編輯中不傳 readFormat(看和改兩種寫法)', (c) => ({ ...c, detail: c.detail.replace('              locale={locale}\n              formatOptions={showTime ? readFormat.timed : readFormat.allDay}\n', '              locale={locale}\n') }), /\[C4\]/],
+  // 片段跟著原始碼:155 cal 線(BL-069)在 locale 與 formatOptions 之間插了 weekStartsOn(calendar-event-detail.tsx 編輯中那顆 DatePicker.Range)
+  ['詳情編輯中不傳 readFormat(看和改兩種寫法)', (c) => ({ ...c, detail: c.detail.replace('              weekStartsOn={weekStartsOn}\n              formatOptions={showTime ? readFormat.timed : readFormat.allDay}\n', '              weekStartsOn={weekStartsOn}\n') }), /\[C4\]/],
   ['時欄的字不換成 12 小時', (c) => ({ ...c, timeColumns: c.timeColumns.replace('formatValue={hourCycle ? (h) => pad2(clockHourLabel(h, hourCycle)) : pad2}', 'formatValue={pad2}') }), /\[C5\]/],
   ['拿掉上下午欄', (c) => ({ ...c, timeColumns: c.timeColumns.replace('{clock && (\n        <TimeColumn\n          values={PERIOD_VALUES}', '{false && (\n        <TimeColumn\n          values={PERIOD_VALUES}') }), /\[C5\]/],
   ['12 小時制時欄仍列 24 個', (c) => ({ ...c, timeColumns: c.timeColumns.replace('clockHourValues(period * 12)', 'buildRange(24, 1)') }), /\[C5\]/],

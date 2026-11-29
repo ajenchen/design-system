@@ -25,7 +25,7 @@ export function isNavigateValuedType(type: ColumnType | undefined): boolean {
 export function cellHasOpenTarget(
   type: ColumnType | undefined,
   value: unknown,
-  // any-allow: column meta free-form bag(同 CellComponentProps.meta)
+  // any-allow: column meta free-form bag(同 CellComponentProps.meta;data-table.spec.md「Navigate-valued cell 通用類別」)
   meta: Record<string, any> | undefined,
   row: unknown,
 ): boolean {
@@ -39,7 +39,7 @@ export function cellHasOpenTarget(
  * 只收 LinkInput 畫得成連結的值(https / 看起來像網址 / 站內路徑,`isLinkInputValueLinkable`,同網址欄);其餘(空、`javascript:`…)= 沒有網址。
  */
 export function titleRowHref(
-  // any-allow: column meta free-form bag(同 CellComponentProps.meta)
+  // any-allow: column meta free-form bag(同 CellComponentProps.meta;data-table.spec.md「Navigate-valued cell 通用類別」)
   meta: Record<string, any> | undefined,
   row: unknown,
 ): string | null {
@@ -58,7 +58,7 @@ export function titleRowHref(
 export function cellDrawsNavigateShell(
   type: ColumnType | undefined,
   value: unknown,
-  // any-allow: column meta free-form bag(同 CellComponentProps.meta)
+  // any-allow: column meta free-form bag(同 CellComponentProps.meta;data-table.spec.md「Navigate-valued cell 通用類別」)
   meta: Record<string, any> | undefined,
   row: unknown,
 ): boolean {

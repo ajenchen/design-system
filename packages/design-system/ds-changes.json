@@ -712,6 +712,7 @@
         {"paths":["packages/design-system/src/components/Combobox/combobox.tsx","packages/design-system/src/components/FileUpload/file-upload.tsx","packages/design-system/src/components/AgentPanel/agent-panel.tsx"],"reason":"focusAfterCollectionRemoval 公開時清空的落點改必填、參數名過命名三重 test 由 owner 改成 fallback(AgentPanel 輸入盒附件 × 只改參數名):Combobox 把原本寫在 lib 裡的預設落點(往上找 role=\"combobox\")搬回自己的呼叫處、FileUpload 找不到 owner 時明寫 null —— 兩處都是同一個運算式,Tag × 與檔案列 × 移除後焦點去哪不變。"},
         {"paths":["packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md"],"reason":"只補說明:規則 2 開頭加一句「沒有頁首的內容區本身就是 body」(user 2026-11-29 原話與 layout-body-edges 的 (d) 判定),規則 4 已宣告的邊緣清單補上 Calendar 格子區;值與規則都沒變,畫面變化登記在同一節 Calendar.examples-top-tight。"},
         {"paths":["packages/design-system/src/components/Calendar/calendar.tsx"],"reason":"只改註解:「容器最多穿過兩層包層」改寫成指向層數上限的唯一住處(scripts/gen-layout-space-edge-selectors.mjs),不再在元件裡抄數字(同節 --layout-body-end)。程式與畫面不變。"},
+        {"paths":["packages/design-system/src/components/OverflowIndicator/overflow-indicator.anatomy.stories.tsx"],"reason":"只改檔頭 @anatomy-rationale 註解:補一行複查日期 2026-11-30(豁免 180 天到期,重看過理由仍成立 —— 範例仍是 ShapeMatrix、沒有 ColorMatrix / StateBehavior,觸發鈕仍是 tagVariants neutral)。範例畫面與行為不變"},
         {"paths":["packages/design-system/src/components/PeoplePicker/person-display.tsx"],"reason":"只改註解裡指向 people-picker.tsx 的行號:同節 layout-box-measurement 在 people-picker.tsx 多了一行 import 與兩行量法,後面被引用的行整體下移,行號照 owner-claims-invariant 指出的新位置改。程式與畫面不變。"}
       ]
     }

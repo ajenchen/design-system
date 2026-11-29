@@ -1106,7 +1106,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           傳了 maskContainer(宿主比舞台大)時,舞台以外的宿主由 CoexistenceMask 自己的另一段蓋(同 dialog.tsx;2026-11-29 起分兩段,BL-080) */}
       {persistentElements ? (
         <DialogPrimitive.Portal container={portalContainer ?? undefined}>
-          {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶) */}
+          {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶;待辦 BL-080,components/AppShell/app-shell.spec.md 並存) */}
           <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
         </DialogPrimitive.Portal>
       ) : null}

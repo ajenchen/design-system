@@ -879,13 +879,13 @@ export const CoexistingDialogOpenOverlay: Story = {
 // AppShell 的 portalContainer = App Bar 右邊那一塊(帶 transform,Menu 浮層從它的左緣開始),並存的宿主 = 整個畫布(AppShell 的 coexistence.maskContainer)。
 // 量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框;第二則畫布 900 → 任務助理放不下、是浮層(浮層蓋在對話框上面)。
 export const CoexistingDialogOpenStartAppBar: Story = {
-  name: '並存對話框開啟狀態(左側平台 App Bar、並排)',
+  name: '並存對話框開啟狀態(左側平台導覽列、並排)',
   tags: ['test-only'],
   render: () => <CoexistShell appBar="start" openIssueId="ENG-1042" agent={coexistAgent} />,
 }
 
 export const CoexistingDialogOpenStartAppBarOverlay: Story = {
-  name: '並存對話框開啟狀態(左側平台 App Bar、浮層)',
+  name: '並存對話框開啟狀態(左側平台導覽列、浮層)',
   tags: ['test-only'],
   render: () => <CoexistShell appBar="start" frameWidth={900} openIssueId="ENG-1042" agent={coexistAgent} />,
 }
