@@ -36,10 +36,9 @@ import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemPrefix, ItemLabel, ItemInlineActionButton, ROW_PADDING_BY_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
-import { DndContext, closestCenter, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { dragSourceStyle, forwardDragActivatorAttributes, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 
@@ -295,10 +294,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   // 2026-09-07 C4:先前**完全沒傳 sensors**,於是吃 dnd-kit 預設 —— 零位移的單次
   // pointerdown 就啟動拖曳,使用者只想點一下核取方塊,卻收到 aria-pressed=true 與兩則
   // assertive 播報。門檻值讀 `lib/drag-visual.ts` 的單一來源(全 DS 原本有三個不同答案)。
-  const dndSensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(KeyboardSensor),
-  )
+  // 2026-11-29 起感測器與把手接線收在 `lib/drag-sortable-list.ts`(排序面板、Tabs 範例同一份)。
+  const dndSensors = useSortableListSensors()
   // 繁中播報 + polite 區域 + 繁中操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
   const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '欄位' })
 
@@ -422,14 +419,12 @@ function VisibilityRow({
   onToggle: () => void
   labels: DataTableColumnVisibilityPanelLabels
 }) {
-  // Conditional hooks 不行 — 永遠呼 useSortable,鎖定欄 disabled(listeners no-op)
-  const sortable = useSortable({ id, disabled: locked })
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = sortable
-  const style: React.CSSProperties = { transform: CSS.Transform.toString(transform), transition, ...dragSourceStyle(isDragging) }
+  // Conditional hooks 不行 — 永遠呼 useSortable(經 lib/drag-sortable-list.ts),鎖定欄 disabled(listeners no-op)
+  const sortable = useSortableListItem(id, { disabled: locked })
   return (
     <div
-      ref={setNodeRef}
-      style={style}
+      ref={sortable.setNodeRef}
+      style={sortable.style}
       className={cn(
         'flex items-start gap-2 w-full px-[var(--layout-space-loose)]',
         ROW_PADDING_BY_SIZE.md,
@@ -445,8 +440,7 @@ function VisibilityRow({
             size="md"
             aria-label={labels.dragToReorder}
             className="cursor-grab active:cursor-grabbing"
-            {...forwardDragActivatorAttributes(attributes)}
-            {...listeners}
+            {...sortable.handleProps}
           />
         )}
       </ItemPrefix>

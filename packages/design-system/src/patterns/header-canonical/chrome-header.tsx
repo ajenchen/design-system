@@ -14,9 +14,14 @@ import { cn } from '@/lib/utils'
  * 本就 >1 從未命中)→ 改 data-slot attribute contract + descendant selector,免疫 DOM 深度重構。
  * SSOT 在此(header-canonical = 跨家族 W-rule owner);overlay-surface.tsx SurfaceHeader 消費同一 const,
  * 禁各自 hardcode(原兩處逐字重複,2026-06-08 收斂為單一 SSOT;當時記為 user 核准照建議做、不改 A 壞 B,原話已不可查)。
+ * v5(2026-11-29,0.1.0-beta.154):注入對象從 `[data-slot=tabs-list]` 改成 `[data-tabs-inset]` —— 由 Tabs 標出「容器內距該加在哪一層」
+ * (tabs.tsx TABS_INSET_ATTR):none 模式(無尾端插槽)仍是 tablist;scroll / menu 與有尾端插槽時是分頁列最外層(捲動區、⌄、尾端插槽外面)。
+ * v4 注入在 tablist,溢出模式的 tablist 在捲動區**裡面**:內距跟著內容捲走、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 兩份 loose),
+ * 與不放在頁首時的幾何對不上(user 2026-11-29:「為何tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？」)。
+ * `data-slot="tabs-list"` 契約照舊(閘與量測讀它),只是不再當注入對象。
  */
 export const HEADER_TABS_SLOT_WRAPPER_CLASS =
-  '[&_[data-slot=tabs-list]]:px-[var(--layout-space-loose)]'
+  '[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]'
 
 /**
  * Public chrome-header composition primitive(header-canonical Pattern 的 runtime 件,對標 item-anatomy 的 MenuItem/slots:屬公開 Pattern 的可 import primitive)。
@@ -58,8 +63,8 @@ export interface ChromeHeaderProps
    * 提供時 ChromeHeader 自動 column 結構:
    *   row 1 = children(h-chrome-header-height 固定,px-loose,跟 single-row 模式同)
    *   row 2 = tabsSlot 包在 `HEADER_TABS_SLOT_WRAPPER_CLASS` wrapper
-   *           (`[&_[data-slot=tabs-list]]` 注入 TabsList 內 px-loose;寬度 TabsList 各
-   *           overflow 模式自帶 w-full / min-w-full;wrapper 本身無 padding 無 border——
+   *           (`[&_[data-tabs-inset]]` 注入 px-loose:none 模式加在 TabsList 內、溢出模式加在分頁列外層(捲動區與 ⌄ 外面);
+   *           寬度 TabsList 各 overflow 模式自帶 w-full / min-w-full;wrapper 本身無 padding 無 border——
    *           分隔線由 Tabs 自畫,W1 全寬 paint 一條線:none = TabsList border,
    *           scroll / menu = 捲動遮罩外的 TabsOverflowBaseline)
    *
@@ -119,7 +124,8 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
               dialog」+「就這樣做」approval):TabsList 自己 px-loose 內 padding 而非 wrapper
               提供,讓 TabsList border-b 延展全 dialog 寬。對齊 `tabs.spec.md`「Underline 與 TabsList border 的視覺關係」既有 canonical。
               2026-07-30 v4:選取機制改 `data-slot="tabs-list"` attribute contract(beta.86
-              overlay 包裹層破 direct-child;詳 HEADER_TABS_SLOT_WRAPPER_CLASS 註解)。*/}
+              overlay 包裹層破 direct-child;詳 HEADER_TABS_SLOT_WRAPPER_CLASS 註解)。
+              2026-11-29 v5:注入對象改 `data-tabs-inset`(溢出模式加在捲動區外面,詳同一段註解)。*/}
           <div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>
             {tabsSlot}
           </div>

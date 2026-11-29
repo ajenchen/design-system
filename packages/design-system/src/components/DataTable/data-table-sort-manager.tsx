@@ -3,12 +3,12 @@
 import * as React from 'react'
 import { Plus, Trash2, X as XIcon, RotateCcw, GripVertical } from 'lucide-react'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
-import { DndContext, closestCenter, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
-import { CSS } from '@dnd-kit/utilities'
 import { cn } from '@/lib/utils'
-import { dragSourceStyle, dragHandleCursorClass, forwardDragActivatorAttributes, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
+import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { SurfaceHeader, SurfaceBody, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
@@ -155,10 +155,8 @@ function DataTableSortManagerInner<TData>({
   // 2026-09-07 C4:先前**完全沒傳 sensors**,於是吃 dnd-kit 預設 —— 零位移的單次
   // pointerdown 就啟動拖曳,使用者只想點一下核取方塊,卻收到 aria-pressed=true 與兩則
   // assertive 播報。門檻值讀 `lib/drag-visual.ts` 的單一來源(全 DS 原本有三個不同答案)。
-  const dndSensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(KeyboardSensor),
-  )
+  // 2026-11-29 起感測器與把手接線收在 `lib/drag-sortable-list.ts`(欄位顯示面板、Tabs 範例同一份)。
+  const dndSensors = useSortableListSensors()
   // 繁中播報 + polite 區域 + 繁中操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
   const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '排序條件' })
 
@@ -279,24 +277,18 @@ function SortRow({
   onChangeDir: (v: string) => void
   onRemove: () => void
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sort.id })
-  // 對齊 lib/drag-visual.ts SSOT:source dim 用 `--opacity-disabled` token(不 hardcode 0.5)
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    ...dragSourceStyle(isDragging),
-  }
+  // 位移 / 過渡 / 來源半透(`--opacity-disabled` token)與把手屬性:lib/drag-sortable-list.ts(三處同一份)
+  const sortable = useSortableListItem(sort.id)
   // **#5 fix(2026-05-04)**:row 內水平 gap = gap-2 (8px),layoutSpace 規則 5 緊密相關
   // SurfaceBody row↔row vertical 仍 tight(12)— 不同 row 不緊密
   return (
-    <div ref={setNodeRef} style={style} className="flex items-center gap-2">
+    <div ref={sortable.setNodeRef} style={sortable.style} className="flex items-center gap-2">
       <ItemInlineActionButton
         icon={GripVertical}
         size="sm"
         aria-label={labels.dragToReorder}
         className={dragHandleCursorClass}
-        {...forwardDragActivatorAttributes(attributes)}
-        {...listeners}
+        {...sortable.handleProps}
       />
       <div className="flex-1 min-w-0">
         <Select size="sm" aria-label={labels.fieldAriaLabel} options={optionsForRow} value={sort.id} onChange={onChangeId} />

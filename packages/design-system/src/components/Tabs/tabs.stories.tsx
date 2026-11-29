@@ -1,9 +1,11 @@
-// @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithForm(「新增檢視」對話框照「建立專案」表單)+ packages/design-system/src/components/Popover/popover.anatomy.stories.tsx#Overview(⌄ 面板 = PopoverHeader + Command 清單)
+// @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithForm(「新增檢視」對話框照「建立專案」表單)+ packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions(⌄ 面板 = 標題列 + 可拖曳的清單 + 固定在底部的一列,照那則的「欄位顯示」面板 data-table-column-visibility-panel.tsx)
 // @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix owns size showcase;hasInteractiveStates 由 anatomy.stories.tsx StateBehavior owns(展示層 Disabled + AllWithStartIcon story 2026-07-17 Dim 24 retire — 分別與 anatomy StateBehavior disabled 列 / Overview startIcon slot + principles TriggerSlots 全 icon 示範重複)。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { ChevronDown, Archive, Pin, EyeOff, Plus, List, CalendarDays, SquareKanban, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Archive, Pin, EyeOff, Plus, List, CalendarDays, SquareKanban, GripVertical, type LucideIcon } from 'lucide-react'
+import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import type { TabsOverflowMenuRenderProps } from './tabs-trailing'
 import { cn } from '@/lib/utils'
@@ -12,9 +14,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFoo
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
-import { Command, CommandList, CommandGroup, CommandItem, CommandSeparator } from '@/design-system/components/Command/command'
+import { PopoverHeader, PopoverTitle, PopoverBody, PopoverFooter } from '@/design-system/components/Popover/popover'
+import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
+import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -299,42 +304,91 @@ function AddViewButton({ onClick }: { onClick: () => void }) {
   return <Button variant="text" size="sm" iconOnly startIcon={Plus} aria-label="新增檢視" onClick={onClick} />
 }
 
-/** 產品自己的 ⌄ 面板:檢視清單(點了切過去)+ 底部「新增檢視」一列(同 SelectMenu creatable 的建立列:Plus + 文字) */
-function ProjectViewsPanel({ items, value, select, close, views, onAdd }: TabsOverflowMenuRenderProps & { views: ProjectView[]; onAdd: () => void }) {
+/**
+ * ⌄ 面板裡的一列檢視:[拖曳把手][類型圖示][名稱]。點這一列 = 切到這個檢視並關面板;把手只拖曳、不切。
+ * 列的長相與「欄位顯示」面板的可拖曳列同一套(左右 `--layout-space-loose`、列高同 md 欄位、把手 ItemInlineActionButton md + GripVertical);
+ * 可以點,所以用 MenuItem 的 `selected`(目前的檢視 = 選中底色)與滑過底色,不另寫底色。
+ * 拖曳接線(感測器 / 把手 / 來源半透)= lib/drag-sortable-list.ts,與欄位顯示、排序兩個面板同一份。
+ */
+function ProjectViewRow({ view, selected, onSelect }: { view: ProjectView; selected: boolean; onSelect: () => void }) {
+  const sortable = useSortableListItem(view.id)
+  const TypeIcon = PROJECT_VIEW_TYPES[view.type].icon
   return (
-    // 面板寬由內容決定(PopoverContent width="hug");取 Popover 預設寬 18rem
-    <div className="w-72">
+    <MenuItem
+      ref={sortable.setNodeRef}
+      style={sortable.style}
+      role="presentation"
+      selected={selected}
+      onClick={onSelect}
+      // List-as-region:列自帶 px-loose,前緣對齊面板標題(overlay-surface.spec.md「List-as-region in overlay body」;同欄位顯示面板 VisibilityRow)
+      className="px-[var(--layout-space-loose)]"
+      startContent={
+        <span className="flex items-center gap-2">
+          <ItemInlineActionButton
+            icon={GripVertical}
+            size="md"
+            // 每一顆把手的讀屏名稱帶檢視名稱(一排同名的「拖曳重排」分不出是哪一列)
+            aria-label={`拖曳重排「${view.name}」`}
+            className={dragHandleCursorClass}
+            {...sortable.handleProps}
+            // 把手在可點的列裡:點把手(含拖完放開)不切檢視
+            onClick={(event) => event.stopPropagation()}
+          />
+          <TypeIcon size={16} aria-hidden className="text-fg-muted" />
+        </span>
+      }
+    >
+      {view.name}
+    </MenuItem>
+  )
+}
+
+/**
+ * 產品自己的 ⌄ 面板(經 TabsList `renderOverflowMenu`;不傳時 ⌄ 照舊是 DS 預設的分頁清單):
+ * 標題列 + 可拖曳排序的檢視清單(只有它捲動)+ 固定在底部的「新增檢視」。形狀照 DataTable「欄位顯示」面板:
+ * 根 flex-col + 高度鏈(PopoverContent 的視窗高上限)→ 清單放 PopoverBody(放不下時它自己捲)、底部一列放 PopoverFooter(不捲)。
+ * 分隔線只有 PopoverHeader / PopoverFooter 自己那兩條,清單裡不另插。
+ */
+function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAdd }: TabsOverflowMenuRenderProps & { views: ProjectView[]; onReorder: (ids: string[]) => void; onAdd: () => void }) {
+  const sensors = useSortableListSensors()
+  // 播報「有沒有真的搬」:onDragEnd 開頭清空、真的搬了才設(lib/drag-announcements.ts 契約)
+  const outcomeRef = React.useRef<DragOutcome | null>(null)
+  const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '檢視' })
+  const ids = items.map((item) => item.value)
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    outcomeRef.current = null
+    if (!over || active.id === over.id) return
+    const from = ids.indexOf(String(active.id))
+    const to = ids.indexOf(String(over.id))
+    if (from < 0 || to < 0) return
+    outcomeRef.current = { kind: '檢視', label: views.find((v) => v.id === active.id)?.name ?? String(active.id) }
+    onReorder(arrayMove(ids, from, to))
+  }
+  return (
+    // 寬取 Popover 預設 18rem(PopoverContent width="hug",寬由面板決定);鍵盤搬檢視時按 Esc 只取消拖曳、面板不關(escapeLayer)
+    <div className="flex h-full min-h-0 w-72 flex-col" {...drag.escapeLayer}>
       <PopoverHeader>
         <PopoverTitle>檢視</PopoverTitle>
       </PopoverHeader>
-      {/* 同 Popover 設計規格「依類型篩選」:清單外框由 CommandList 帶 data-layout-region="unbounded",主體頂 / 底由容器自判 = 0,只撤左右 */}
-      <PopoverBody className="!px-0">
-        <Command label="專案檢視" gutter="surface">
-          <CommandList>
-            <CommandGroup>
+      {/* List-as-region:body 撤內距、清單外框 py-2 並標 unbounded(同欄位顯示面板) */}
+      <PopoverBody className="!px-0 !py-0">
+        <div data-layout-region="unbounded" className="flex flex-col py-2">
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
+            {drag.liveRegion}
+            <SortableContext items={ids} strategy={verticalListSortingStrategy}>
               {items.map((item) => {
                 const view = views.find((v) => v.id === item.value)
-                return (
-                  <CommandItem
-                    key={item.value}
-                    value={item.value}
-                    startIcon={view ? PROJECT_VIEW_TYPES[view.type].icon : undefined}
-                    selected={item.value === value}
-                    disabled={item.disabled}
-                    onSelect={() => { select(item.value); close() }}
-                  >
-                    {item.label}
-                  </CommandItem>
-                )
+                return view ? (
+                  <ProjectViewRow key={view.id} view={view} selected={item.value === value} onSelect={() => { select(item.value); close() }} />
+                ) : null
               })}
-            </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup>
-              <CommandItem value="__add-view" startIcon={Plus} onSelect={() => { close(); onAdd() }}>新增檢視</CommandItem>
-            </CommandGroup>
-          </CommandList>
-        </Command>
+            </SortableContext>
+          </DndContext>
+        </div>
       </PopoverBody>
+      <PopoverFooter className="justify-start">
+        <Button variant="tertiary" size="sm" startIcon={Plus} onClick={() => { close(); onAdd() }}>新增檢視</Button>
+      </PopoverFooter>
     </div>
   )
 }
@@ -397,6 +451,8 @@ function ProjectViewTabs({ initialViews, frameClassName }: { initialViews: Proje
     setViews((prev) => [...prev, { ...view, id }])
     setValue(id)
   }
+  // ⌄ 面板拖完:分頁列照新順序排
+  const reorder = (ids: string[]) => setViews((prev) => ids.flatMap((id) => prev.filter((v) => v.id === id)))
   return (
     <div className={cn('border border-divider rounded-md p-[var(--layout-space-loose)]', frameClassName)}>
       <Tabs value={value} onValueChange={setValue}>
@@ -404,7 +460,7 @@ function ProjectViewTabs({ initialViews, frameClassName }: { initialViews: Proje
           overflow="menu"
           aria-label="專案檢視"
           endContent={({ overflowing }) => (overflowing ? null : <AddViewButton onClick={() => setAdding(true)} />)}
-          renderOverflowMenu={(menu) => <ProjectViewsPanel {...menu} views={views} onAdd={() => setAdding(true)} />}
+          renderOverflowMenu={(menu) => <ProjectViewsPanel {...menu} views={views} onReorder={reorder} onAdd={() => setAdding(true)} />}
         >
           {views.map((v) => (
             <TabsTrigger key={v.id} value={v.id} startIcon={PROJECT_VIEW_TYPES[v.type].icon}>{v.name}</TabsTrigger>
@@ -427,7 +483,7 @@ export const ProjectViews: Story = {
     docs: {
       description: {
         story:
-          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(檢視清單 + 底部「新增檢視」),不是 DS 預設的分頁清單。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。',
+          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(經 `renderOverflowMenu` 換上的範例,不是 DS 元件;不傳時 ⌄ 照舊是 DS 預設的分頁清單,見「溢出處理 — ⌄ 導覽選單」)。面板裡的檢視清單可以拖曳排序(把手、鍵盤、讀屏播報與 DataTable「欄位顯示」面板同一套),排完分頁列跟著變;點一列切到那個檢視(鍵盤在分頁列用方向鍵切換);只有清單會捲動,「新增檢視」固定在面板底部。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。',
       },
     },
   },

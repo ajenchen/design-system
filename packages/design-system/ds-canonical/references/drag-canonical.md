@@ -28,7 +28,11 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 
 補充：DataTable 的 column visibility panel、sort manager 等小型內部 sortable list 仍可使用
 `useSortable` + `closestCenter`。它們不是 DataTable canvas row/column drag，沒有「離開 target 應取消」
-的相同語意，因此不構成 SSOT drift。
+的相同語意，因此不構成 SSOT drift。這一類清單的感測器（指標 `DRAG_ACTIVATION_DISTANCE_PX` + 鍵盤）與每一列的
+把手接線（useSortable → 位移 / 來源半透 → `forwardDragActivatorAttributes` + listeners）住
+`packages/design-system/src/lib/drag-sortable-list.ts`（`useSortableListSensors` / `useSortableListItem`，root 出口）；
+兩個表格面板與 Tabs 展示「專案檢視分頁」⌄ 面板的範例同一份（2026-11-29，第三份出現時收成一份，invariant 7）。
+播報與 `Esc` 層照舊由呼叫端直接呼叫 `useDragAccessibility`（`scripts/drag-announcement-invariant.mjs` 認得的寫法）。
 
 ## 共同 invariant
 

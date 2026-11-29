@@ -85,9 +85,9 @@ export interface SurfaceHeaderProps
    * Tabs row slot(2026-05-18 加 per header-canonical.spec.md W2/W4 真實能用 + user-mandated fix)。
    * 提供時 SurfaceHeader 自動 column 結構:
    *   row 1 = children(title + actions/dismiss,px-loose py-tight)
-   *   row 2 = tabsSlot 包在 `HEADER_TABS_SLOT_WRAPPER_CLASS` wrapper(v4:wrapper 自身
-   *           無 px / 無 border;`[&_[data-slot=tabs-list]]` 注入 px-loose,寬度 TabsList
-   *           各 overflow 模式自帶,border-b 延展全寬 — W1 視覺一條線。
+   *   row 2 = tabsSlot 包在 `HEADER_TABS_SLOT_WRAPPER_CLASS` wrapper(v5:wrapper 自身
+   *           無 px / 無 border;`[&_[data-tabs-inset]]` 注入 px-loose —— none 模式加在 TabsList 內、
+   *           溢出模式加在捲動區與 ⌄ 外面;寬度 TabsList 各 overflow 模式自帶,分隔線延展全寬 — W1 視覺一條線。
    *           詳 chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS 註解)
    *
    * Consumer 傳:`tabsSlot={<TabsList>...</TabsList>}`,TabsContent 仍放 DialogBody 內。
@@ -132,6 +132,7 @@ export const SurfaceHeader = React.forwardRef<
                   → TabsList border-b 延展全 dialog 寬,triggers 對齊 header content
             - v4(2026-07-30):選取機制改 `data-slot="tabs-list"` attribute contract
                   (beta.86 overlay 包裹層破 direct-child;詳 chrome-header.tsx 註解)
+            - v5(2026-11-29):注入對象改 `data-tabs-inset`,溢出模式的內距在捲動區與 ⌄ 外面(詳 chrome-header.tsx 註解)
             對齊既有 `tabs.spec.md`「Underline 與 TabsList border 的視覺關係」段「selected 底線從
             TabsList 的 gray border 位置長出來」(token = border-divider,tabs.tsx TABS_LIST_BASE)
             + 世界級三家共識(全派 TabsList 自畫 full-width underline)。
