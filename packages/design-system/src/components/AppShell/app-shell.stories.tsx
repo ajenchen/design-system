@@ -697,7 +697,7 @@ function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () =>
   if (!coexistence.portalContainer) return null
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }} persistentElements={persistentElements}>
-      {/* 本體在定位框置中;遮罩傳到宿主的視窗(這裡 = 模擬瀏覽器畫布)蓋整個宿主,含 AppShell 外的平台 App Bar */}
+      {/* 本體在定位框置中;遮罩蓋整個宿主(coexistence.maskContainer,這裡 = 模擬瀏覽器畫布),含 AppShell 外的平台 App Bar —— 定位框裡那段在本體之下、框外由宿主那段蓋 */}
       <DialogContent height="hug" portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer} aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{issue.id} {issue.title}</DialogTitle>
