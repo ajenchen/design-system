@@ -144,6 +144,46 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     }
     assert.ok(raw.steps.some((s) => !s.if && /^npx --no-install playwright install chromium$/.test((s.run ?? '').trim())), 'Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次')
   }
+  // 2026-11-29(BL-046):verify-browser-datatable-handles 與 verify-browser-field-dialog-steps 各拆兩格 matrix(part a / b;同 verify-browser-sweeps,
+  // 不調高上限、job id 不變)。main a40acfca(run 46263205935)兩個 job 23.4 / 21.8 分 = 上限 94% / 87%;切法照逐支實測耗時、不照支數
+  //(2026-11-29 本機逐支計時,數字記在 ci.yml 各 job 檔頭):handles = 第 a 格多重排序 + dpr1 感知迴圈(本機 241 秒)/ 第 b 格其餘各支(248 秒);
+  // field-dialog-steps = 第 a 格 Field / Dialog 七支(216 秒)/ 第 b 格分頁插槽 / 選單訊息列 / Steps / 虛擬捲動 / Devmode + 「改到的元件」視覺稽核(178 秒 + 4–88 秒)。
+  // 守:每支閘只在它那一格跑(兩格都跑 = 一次 CI 跑兩次;放錯格 = 切法跟實測對不上)、Chromium 安裝是兩格共用的一步、
+  // 感知迴圈的截止時刻跟著感知迴圈那一格而且感知迴圈排在那一步最後(截止之後不能再接別的閘)、兩格上傳的 artifact 名不同(同一輪重名,第二格的上傳會失敗)。
+  {
+    const splitJob = (id) => {
+      const raw = loadYaml(source).jobs[id]
+      assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: ['a', 'b'] } }, `${id} 是兩格 matrix(part a / b)`)
+      assert.ok(raw.steps.some((s) => !s.if && /^npx --no-install playwright install chromium$/.test((s.run ?? '').trim())), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
+      const commands = { a: [], b: [] }
+      for (const step of raw.steps) {
+        const part = /^matrix\.part == '([ab])'$/.exec(step.if ?? '')?.[1]
+        if (part && step.run) commands[part].push(...step.run.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#')))
+      }
+      const onlyIn = (pattern, part) => {
+        const where = ['a', 'b'].filter((p) => commands[p].some((line) => pattern.test(line)))
+        assert.deepEqual(where, [part], `${id}:${pattern} 必須只在第 ${part} 格跑(實際:${where.join(', ') || '沒有任何一格'})`)
+      }
+      return { raw, commands, onlyIn }
+    }
+    const handles = splitJob('verify-browser-datatable-handles')
+    for (const pattern of [/^export DT_PERCEPTION_DEADLINE_EPOCH=/, /^npm run test:data-table-sort-cycle$/, /^npm run test:data-table-multi-sort$/, /^node scripts\/data-table-handle-position\.mjs --dpr=\$dpr /, /^node scripts\/data-table-scroll-perception\.mjs --dpr=\$dpr --peak=\$peak /, /--profile=bursts --assert=on/, /--profile=bursts --input=wheel /]) handles.onlyIn(pattern, 'a')
+    for (const pattern of [/^node scripts\/data-table-handle-position\.mjs --dpr=2 --selftest /, /^node scripts\/data-table-handle-position\.mjs --dpr=2 --hover=follow --selftest /, /^node scripts\/data-table-handle-position\.mjs --dpr=2 --hover=follow --out=/, /^node scripts\/data-table-handle-clip-invariant\.mjs$/, /^node scripts\/data-table-pinned-resize-invariant\.mjs$/, /^npm run test:data-table-header-scroll-sync$/, /^npm run test:data-table-column-sorting$/, /^npm run test:modifier-click-focus$/, /^npm run test:data-table-row-estimate-density$/]) handles.onlyIn(pattern, 'b')
+    // 截止時刻在第 a 格那一步開頭、感知迴圈在最後:截止之後只留得下 bursts + wheel 與上傳(ci.yml 該步註解)
+    assert.ok(handles.commands.a[0].startsWith('export DT_PERCEPTION_DEADLINE_EPOCH='), 'verify-browser-datatable-handles 第 a 格:截止時刻必須是那一步第一行')
+    assert.match(handles.commands.a.at(-1), /^done$/, 'verify-browser-datatable-handles 第 a 格:感知迴圈必須排在那一步最後')
+    assert.ok(handles.commands.a.findIndex((line) => /test:data-table-multi-sort/.test(line)) < handles.commands.a.findIndex((line) => /^for dpr in /.test(line)), 'verify-browser-datatable-handles 第 a 格:多重排序排在感知迴圈之前')
+    assert.deepEqual(
+      handles.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]),
+      [["always() && matrix.part == 'a'", 'datatable-scroll-perception-dpr1'], ["always() && matrix.part == 'b'", 'datatable-handle-evidence']],
+      'verify-browser-datatable-handles:兩格各傳各的 artifact、名字不同(感知證據照舊叫 datatable-scroll-perception-dpr1,data-table-scroll-performance.spec.md 寫的那個)',
+    )
+    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps')
+    fieldDialogSteps.onlyIn(/^node scripts\/visual-audit\.mjs /, 'b')
+    for (const alias of ['tag-field-inset', 'open-story', 'field-view-typography', 'radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock', 'overlay-shortcut-scope']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const alias of ['virtual-scroll-stress', 'devmode-geometry', 'header-tabs-slot-invariants', 'menu-message-row', 'steps-connector-geometry', 'steps-content-follows-current']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    fieldDialogSteps.onlyIn(/^node scripts\/header-tabs-slot-invariants\.mjs --selftest$/, 'b')
+  }
   // 2026-11-27:verify-browser-focus-inputs(自 verify-browser-interaction)沿用原 job 的 25(不是調高):原 job 在 PR #174 8a508469 跑 25.2 分撞上限被取消
   //(瀏覽器閘那一步 main 1055 秒 → 本 PR 1394 秒;逐支計時記在 ci.yml 原 job 檔頭)。後半七支(焦點指示起,CI 合計 558 秒)搬到新 job。
   // 2026-11-27:verify-browser-datepicker-range-underline(自 verify-browser-horizontal-overflow)沿用原 job 的 25(不是調高):原 job 在 PR #174 0d2de1b5
