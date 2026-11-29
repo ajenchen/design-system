@@ -67,12 +67,12 @@
  *                      (2026-10-20 獨立驗證 OV-01:FileViewer 自己記開啟者、少了 persistentOpenerOf,修前掉到 body;只有這一列紅)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
- *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,owner = 上方「新增成員」輸入框)用公開做法
+ *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
  *                      focusAfterCollectionRemoval:中間那列 Enter → 下一列的 × / 最後一列 Enter → 上一列的 ×(隱形那一份不算)/ 從第一列連按三下 →
- *                      依序下一列、清空回 owner、從不落 body / 焦點在 owner 輸入框時移除一列 → 焦點與字留在輸入框
+ *                      依序下一列、清空回退路、從不落 body / 焦點在退路輸入框時移除一列 → 焦點與字留在輸入框
  *   F-remove-menu / F-remove-confirm(2026-11-29,BL-064)同一種清單、每一列一顆「⋯」(DropdownMenu),產品在選單項 / 確認框的「移除」裡呼叫公開做法
  *                      (selector 指到每一列的 ⋯):⋯ 選單直接移除中間那列 → 下一列的 ⋯;再移除最後一列 → 上一列的 ⋯ /
- *                      ⋯ →「移除並通知…」開確認框按「移除」:最後一列 → 上一列的 ⋯、第一列 → 下一列的 ⋯、清空 → owner;從不落 body
+ *                      ⋯ →「移除並通知…」開確認框按「移除」:最後一列 → 上一列的 ⋯、第一列 → 下一列的 ⋯、清空 → 退路;從不落 body
  *                      (修前選單 / 確認框關閉時把焦點還給已跟著列移除的 ⋯,掉到 body)
  *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
@@ -430,10 +430,10 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\n {2}if \(!container\.contains\(active\) && !onRemoved\) return false\n/, '\n'),
   },
   {
-    id: 'removal-no-owner',
-    what: '移除接力在下一項、上一項都沒有時不交給 owner / 容器(清單清空後焦點掉到 body)',
+    id: 'removal-no-fallback',
+    what: '移除接力在下一項、上一項都沒有時不交給退路 fallback / 容器(清單清空後焦點掉到 body;2026-11-29 前參數叫 owner)',
     file: 'lib/collection-removal-focus.ts',
-    // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給 owner(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
+    // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
     expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
@@ -1892,15 +1892,15 @@ async function runChecks(page) {
   await d.focus('button[aria-label="移除 王小明"]')
   const emptySteps = []
   for (let i = 0; i < 3; i += 1) { await d.press('Enter'); emptySteps.push(await snap('members')) }
-  check('F-remove-list-empty', 'contract', '焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清單清空後回 owner(「新增成員」輸入框);焦點從不落 body',
+  check('F-remove-list-empty', 'contract', '焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清單清空後回退路(「新增成員」輸入框);焦點從不落 body',
     emptySteps[0].active === 'BUTTON:移除 陳大文' && emptySteps[1].active === 'BUTTON:移除 張美玲' && emptySteps[2].rows === 0 && emptySteps[2].active === 'INPUT:新增成員' && neverBody(emptySteps), emptySteps)
   await scene('members')
   await d.click('input[aria-label="新增成員"]'); await d.type('lin')
-  // 焦點在 owner 輸入框、按 × 不拿焦點(元素自己的 click(),同 Safari / 鍵盤以外的移除路徑)→ 公開做法不得把焦點搶到清單裡
+  // 焦點在退路輸入框、按 × 不拿焦點(元素自己的 click(),同 Safari / 鍵盤以外的移除路徑)→ 公開做法不得把焦點搶到清單裡
   await page.$eval('button[aria-label="移除 陳大文"]', (button) => button.click()); await d.settle(); await d.focusStable()
   s = await snap('members')
   needs(s.removes === 1, '移除鈕的 click() 沒有呼叫到移除', s)
-  check('F-remove-list-outside', 'contract', '焦點在 owner 輸入框(打了「lin」)時移除中間那列 → 剩 2 列,焦點與字都留在輸入框(焦點不在清單裡就不搶)',
+  check('F-remove-list-outside', 'contract', '焦點在退路輸入框(打了「lin」)時移除中間那列 → 剩 2 列,焦點與字都留在輸入框(焦點不在清單裡就不搶)',
     s.rows === 2 && s.active === 'INPUT:新增成員' && s.owner === 'lin', s)
 
   // ── F-remove-menu / F-remove-confirm(從 ⋯ 選單 / 確認框移除;BL-064)──
