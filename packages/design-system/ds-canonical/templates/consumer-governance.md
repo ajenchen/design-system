@@ -100,8 +100,9 @@ release orchestrator opens the PR so that `Verify consumer` runs on it. The rece
 merge that PR, publish, direct-write `main`, or replace mirror authority.
 
 Protected `main` requires the single `Verify consumer` context from `audit.yml`. That workflow performs
-one locked install followed by the hooks-off `governance:check`, typecheck, import lint, and build. The normal PR review and protected
-branch rules decide whether the mirror proposal can merge. Preview, visual, accessibility, canary, and
+one locked install followed by the hooks-off `governance:check`, typecheck, import lint, build, and the WCAG 2 A + AA
+audit of the built web apps (`npm run audit:a11y`). The normal PR review and protected
+branch rules decide whether the mirror proposal can merge. Preview, visual, canary, and
 external readback evidence are optional hardening lanes unless a repository explicitly opts into them;
 they are not hidden prerequisites for the standard release path.
 

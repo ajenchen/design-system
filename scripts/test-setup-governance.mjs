@@ -1657,8 +1657,9 @@ test('consumer desired state uses one native Verify consumer gate without an App
   const audit = readFileSync('template/ds-product-template/.github/workflows/audit.yml', 'utf8')
   assert.match(audit, /name: Verify consumer/)
   assert.match(audit, /npm ci --ignore-scripts/)
-  for (const command of ['npm run typecheck', 'npm run lint:imports', 'npm run build']) assert.match(audit, new RegExp(command))
-  assert.doesNotMatch(audit, /setup:governance|audit:a11y|playwright|GOVERNANCE_(?:CHECK|WRITER)_APP/)
+  // npm run audit:a11y 2026-11-29 回到 Verify consumer(BL-075;順序由 infra/governance/test/governance-data.test.mjs 守)
+  for (const command of ['npm run typecheck', 'npm run lint:imports', 'npm run build', 'npm run audit:a11y']) assert.match(audit, new RegExp(command))
+  assert.doesNotMatch(audit, /setup:governance|GOVERNANCE_(?:CHECK|WRITER)_APP/)
 })
 
 // 2026-11-26 改寫(原本這裡斷言 template「沒有」sync-design-system.yml)。

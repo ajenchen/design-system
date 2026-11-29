@@ -674,6 +674,8 @@
       "added": [
       ],
       "updated": [
+        {"id":"0.1.0-beta.155/consumer-a11y-web-apps-in-verify-consumer","target":"範本的無障礙檢查(scripts/audit-consumer-a11y.mjs 與 .github/workflows/audit.yml 的 Verify consumer)","note":"修正:npm run audit:a11y 原本把 apps/ 底下每個資料夾都當網頁 app,遇到只有程式庫、沒有 index.html 的 app(workspace 的 agent、docs 等 6 個)就整支停掉、一個都沒量,現在不是網頁 app 的(app 根目錄沒有 index.html、也沒建出 dist/index.html)略過並列名,有 index.html 卻沒建出 dist/index.html 照舊擋下,全部都被略過時照舊紅並寫明一個頁面都沒量到。範本必過的 Verify consumer(audit.yml)在 build 之後加回「用鎖定版 playwright 裝 Chromium + npm run audit:a11y」,升到 0.1.0-beta.155 後產品 repo 每個 PR 都量建出來的網頁 app 的 WCAG 2 A + AA,有違規或頁面沒渲染出來就紅;產品端不必、也不要自己把 a11y 掛進別的 build。","spec":"ds-canonical/templates/consumer-governance.md「Release mirror and protected PR trust chain」","paths":["scripts/audit-consumer-a11y.mjs","template/ds-product-template/.github/workflows/audit.yml","template/ds-product-template/README.md","template/ds-product-template/docs/03-co-edit-workflow.md","template/ds-product-template/docs/04-ds-upgrade.md","packages/design-system/ds-canonical/templates/consumer-governance.md"]},
+        {"id":"0.1.0-beta.155/Tooltip.suppressed-stays-silent","target":"被壓住不開的 Tooltip(open={false} 且沒傳 onOpenChange,例:沒被截斷的 Tag / 列標籤 / Select / DatePicker 的截斷提示)","note":"修正:這種提示原本滑過停 0.5 秒時仍跑 Radix 的打開流程,會把別處開著的提示關掉(包著沒截斷 Tag 的 Tooltip 在慢機器上一打開就被關掉,Tooltip 展示「非 Button 元素」)、並讓下一個提示不等 0.5 秒就跳出來;現在滑過與聚焦都不進打開流程,別的提示與全站的開啟延遲不受影響。有傳 onOpenChange 的受控提示照舊由使用端決定開不開。","spec":"src/patterns/element-anatomy/truncated-text.spec.md「`open` 控制而非條件 wrap(canonical)」","paths":["packages/design-system/src/components/Tooltip/tooltip.tsx","packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md"]}
       ],
       "noVisibleChange": [
       ]

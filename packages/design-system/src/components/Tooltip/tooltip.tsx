@@ -72,6 +72,17 @@ const FocusScrollGuardContext = React.createContext<React.MutableRefObject<Focus
 type DescriptionEcho = { echoed: boolean; setEchoed: (echoed: boolean) => void }
 const TooltipDescriptionEchoContext = React.createContext<DescriptionEcho | null>(null)
 
+// ── 壓住不開的提示完全靜默(2026-11-29,BL-076;truncated-text.spec.md「`open` 控制而非條件 wrap」:`open={false}` 時「tooltip 靜默」)──
+// 截斷提示一律「永遠 wrap、`open={isTruncated ? undefined : false}`」(Tag / ItemLabel / Select / DatePicker …)。沒截斷時 Radix 仍照常跑打開流程:
+// 滑過停 0.5 秒 → setOpen(true) → 受控值是 false,Radix 照樣呼叫 onChange(true),裡面先 providerContext.onOpen()(全站的開啟延遲被關掉)
+// 再對 document 派送 `tooltip.open`(本 repo 鎖的 react-tooltip 1.2.8 dist/index.mjs:92-96;受控時值不同就呼叫 onChange:react-use-controllable-state
+// dist/index.mjs:34-38)—— 每個開著的提示都聽這個事件、聽到就關(dist/index.mjs:307-310)。
+// 錨例:Tooltip 展示「非 Button 元素」= 外層 Tooltip 包一顆沒截斷的 Tag,兩個觸發點的 0.5 秒計時器在同一次 pointermove 排下;慢機器上外層先開、
+// 內容掛上之後 Tag 那顆才到期,它的 `tooltip.open` 把外層剛開的提示關掉(open-close-motion-invariant 的 delayed-open 在 CI 偶發「8 秒內找不到開著的目標」)。
+// 做法:`open === false` 且沒有 onOpenChange(= 沒有人能因為這次互動把它打開)時,觸發點的滑過與聚焦對 Radix 的打開流程隱形
+// (hideFromRadixOpen,同「程式搬來的焦點」那一套),不經 Provider、不派送事件。有 onOpenChange 的受控提示照 Radix 原樣(使用者要接手決定開不開)。
+const TooltipSuppressedContext = React.createContext(false)
+
 /** 比對用的字:連續空白(含換行、不換行空白、全形空白,即 JS `\s`)併成一個半形空白、去掉頭尾;其餘逐字比(大小寫、標點不同 = 不同字) */
 function flatText(text: string): string {
   return text.replace(/\s+/g, " ").trim()
@@ -168,18 +179,23 @@ const Tooltip = ({
     [onOpenChange, openProp],
   )
 
+  // 壓住不開:受控為 false、而且沒有 onOpenChange 可以接手(見上方 TooltipSuppressedContext)
+  const suppressed = openProp === false && onOpenChange === undefined
+
   return (
     <FocusScrollGuardContext.Provider value={guardRef}>
       <TooltipDescriptionEchoContext.Provider value={descriptionEcho}>
-        {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」),也從這裡拿觸發點比讀屏名稱 */}
-        <OverlayAnchorScope family="tooltip">
-          <TooltipPrimitive.Root
-            delayDuration={delayDuration}
-            open={open}
-            onOpenChange={handleOpenChange}
-            {...props}
-          />
-        </OverlayAnchorScope>
+        <TooltipSuppressedContext.Provider value={suppressed}>
+          {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」),也從這裡拿觸發點比讀屏名稱 */}
+          <OverlayAnchorScope family="tooltip">
+            <TooltipPrimitive.Root
+              delayDuration={delayDuration}
+              open={open}
+              onOpenChange={handleOpenChange}
+              {...props}
+            />
+          </OverlayAnchorScope>
+        </TooltipSuppressedContext.Provider>
       </TooltipDescriptionEchoContext.Provider>
     </FocusScrollGuardContext.Provider>
   )
@@ -195,9 +211,11 @@ function matchesFocusVisible(el: Element): boolean {
 }
 
 /**
- * 讓 Radix Trigger 的 onFocus 這一次不開提示,而且對 Radix 來說整件事像沒發生(程式搬來的焦點不開提示,見下方 TooltipTrigger onFocus)。
+ * 讓 Radix Trigger 的 onFocus / onPointerMove 這一次不開提示,而且對 Radix 來說整件事像沒發生(程式搬來的焦點不開提示,見下方 TooltipTrigger onFocus;
+ * 壓住不開的提示,見上方 TooltipSuppressedContext)。
  * Radix 的 onFocus = composeEventHandlers(本元件的 onFocus, 開提示):本元件的 handler 一返回,它就讀**一次** event.defaultPrevented,
- * 是 true 就不呼叫 context.onOpen()(@radix-ui/primitive composeEventHandlers;本 repo 鎖的 react-tooltip 1.2.8 dist/index.mjs:202-204)。
+ * 是 true 就不呼叫 context.onOpen()(@radix-ui/primitive composeEventHandlers;本 repo 鎖的 react-tooltip 1.2.8 dist/index.mjs:202-204);
+ * onPointerMove 同一個組法,true 就不呼叫 context.onTriggerEnter()(不排開啟計時器;dist/index.mjs:181-187)。
  * 為什麼不在 Tooltip 根的 onOpenChange 擋(2026-11-26 上午的做法):Radix 在呼叫 onOpenChange **之前**已先呼叫 Provider 的 onOpen
  *(dist/index.mjs:92-99)—— 全站的開啟延遲被關掉,提示又從沒真的打開、不會有 onClose 把它還原,於是下一次滑過任何提示都立刻開
  *(實測:月曆詳情用滑鼠點 × 關掉、焦點回到截斷的事件方塊之後,滑過「下個月」8ms 就開,正常 525ms;tooltip.spec.md「時間參數」初始延遲)。
@@ -205,7 +223,7 @@ function matchesFocusVisible(el: Element): boolean {
  * defaultPrevented,擋了會連它們一起擋。所以只讓「緊接著的那一次讀取」看到 true,讀完當場恢復原值;萬一沒人讀(日後 Radix 改寫),
  * 這一次派送結束時恢復。
  */
-function hideFocusFromRadixOpen(event: React.FocusEvent<HTMLElement>) {
+function hideFromRadixOpen(event: React.SyntheticEvent<HTMLElement>) {
   const original = event.defaultPrevented
   let restored = false
   const restore = () => {
@@ -240,9 +258,10 @@ export function markFocusAsHover(event: React.FocusEvent<HTMLElement>) {
 const TooltipTrigger = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
->(({ onFocus, onBlur, ...props }, ref) => {
+>(({ onFocus, onBlur, onPointerMove, ...props }, ref) => {
   const guardRef = React.useContext(FocusScrollGuardContext)
   const descriptionEcho = React.useContext(TooltipDescriptionEchoContext)
+  const suppressed = React.useContext(TooltipSuppressedContext)
   const composedRef = useRegisterOverlayNode("tooltip", "trigger", ref)
   // 說明跟名稱同字 → 蓋掉 Radix 的 aria-describedby(Radix 寫在 consumer props 之前,明寫 undefined 就蓋得掉);consumer 自己傳的照留
   const omitDescribedBy = descriptionEcho?.echoed === true && !("aria-describedby" in props)
@@ -251,16 +270,22 @@ const TooltipTrigger = React.forwardRef<
       ref={composedRef}
       {...props}
       {...(omitDescribedBy ? { "aria-describedby": undefined } : null)}
+      onPointerMove={(event) => {
+        onPointerMove?.(event)
+        // 壓住不開的提示:滑過不排開啟計時器(不經 Provider、不派送 tooltip.open,見上方 TooltipSuppressedContext)
+        if (suppressed) hideFromRadixOpen(event)
+      }}
       onFocus={(event) => {
         onFocus?.(event)
         // 程式搬來的焦點不開提示(2026-11-26,truncated-text.spec.md「A11y 預設」;tooltip.spec.md「A11y 預設」):
         // 焦點不是 :focus-visible(例:用滑鼠關掉浮層後,焦點由程式還給打開它的元素 lib/overlay-focus-return.ts)= 不是使用者聚焦到它,
         // 不帶出只給使用者看的提示。Radix 只在「指標按下造成的聚焦」才不開,程式 .focus() 一律開(dist/index.mjs onFocus:`if (!isPointerDownRef.current) context.onOpen()`)。
-        // 做法:讓 Radix 這一次的 onFocus 不呼叫開啟(hideFocusFromRadixOpen)—— 不經 Provider,全站的開啟延遲不受影響。
+        // 做法:讓 Radix 這一次的 onFocus 不呼叫開啟(hideFromRadixOpen)—— 不經 Provider,全站的開啟延遲不受影響。
         // 只在 DS Tooltip 根底下(guardRef 有值)擋,範圍同 2026-11-26 上午的做法。
         // 鍵盤 Tab / Esc 關浮層還焦點 = :focus-visible → 照開;滑過由 Radix 的指標事件照開,不受這裡影響。
         // 世界級:React Aria useTooltipTrigger 聚焦時只在 isFocusVisible() 才顯示(https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124)。
-        if (guardRef && (!matchesFocusVisible(event.currentTarget) || hoverFocusEvents.has(event.nativeEvent))) hideFocusFromRadixOpen(event)
+        // 壓住不開的提示(suppressed)任何聚焦都不進 Radix 的打開流程(見上方 TooltipSuppressedContext)。
+        if (guardRef && (suppressed || !matchesFocusVisible(event.currentTarget) || hoverFocusEvents.has(event.nativeEvent))) hideFromRadixOpen(event)
         installScrollTracker()
         if (guardRef) {
           const now = performance.now()

@@ -7,7 +7,8 @@
  *         (R) 使用者要求減少動態時,上述每一個都不播任何開合動畫,開與關都照常完成;箭頭換角度時也不轉;
  *         (E0)關閉時收起動畫真的有播(播完才卸載),不是關閉當下整個消失(待辦總帳 T11:Popover 修前收起從沒播過);
  *         (N)每一種打開方式都播進場動畫,而且第一格與停下來的樣子不同 —— Tooltip 的兩種打開狀態(delayed-open / instant-open)
- *            各量一次(待辦總帳 T10:修前兩種都沒播);
+ *            各量一次(待辦總帳 T10:修前兩種都沒播);打開之後沒人操作就留著(N0;BL-076:沒截斷的 Tag 自己那顆被壓住的提示
+ *            派送 tooltip.open 把包著它的提示關掉),Tooltip delayed-open 另以「同一次派送的第二個計時器晚到」固定慢機器的順序再量一次;
  *         (C)跟著開合旋轉的箭頭,旋轉過渡的時長與曲線 = 它打開的那個東西這一次開 / 關動畫的時長與曲線(motion.spec.md
  *            「展開箭頭跟它打開的東西同步」,AI 建議「乙」、user 2026-10-07 採納,原話見 motion.spec.md)—— 直接量兩個元素的計算樣式,不看 class 名
  *   紅: --selftest 對每個成員注入舊形狀 —— 把關閉狀態的填充模式強制改回 none(= 終態只靠 JS 補丁,待辦總帳 T6 修前)、
@@ -39,7 +40,8 @@
  *   R1 整個開 → 關的過程,目標元素上沒有任何開合動畫(enter / exit / collapsible-* / accordion-*)開始
  *   R2 (有箭頭的成員)開與關之間箭頭的角度確實換了(前提),而且箭頭上沒有任何旋轉過渡開始(transitionrun)
  *   E0 關閉後目標被卸載 / 隱藏之前,每個目標都播了收起動畫(收起動畫數 ≥ 成員宣告的 exits);沒播就卸載 = 紅(產品裁決)
- *   N0 前提:目標打開了,而且(有指定時)打開狀態就是要量的那一種(例 Tooltip `delayed-open`)
+ *   N0 前提:目標打開了,而且(有指定時)打開狀態就是要量的那一種(例 Tooltip `delayed-open`);一次都沒開過 = 儀器失效。
+ *      產品裁決:打開之後(動畫停下時)目標仍開著 —— 開過又被關掉(含在輪詢看到之前就關掉,由 MutationObserver 的帳認)= 紅,不是儀器失效
  *   N1 打開時目標上播了進場動畫(enter / collapsible-down / accordion-down),每一個的第一格(把動畫撥到 0)與停下來之後的樣子
  *      (不透明度 / transform / 高度)不同 —— 只看「有沒有跑」會被「跑了但起點變數沒設」騙過
  *   C1 / C2 (有箭頭的成員)收起 / 打開動畫開始的那一刻,箭頭旋轉過渡的時長與曲線 = 目標動畫的時長與曲線
@@ -62,6 +64,10 @@ const SELFTEST = process.argv.includes('--selftest')
 const ONLY = arg('only', '')
 // 收尾晚到多久:200ms ≈ 12 格(rAF 16.7ms)。research 的對照組用 50ms 已重現 4 格整段長回來;這裡取寬,讓「至少取到一格」在慢機器上也成立。
 const HANDOFF_DELAY_MS = 200
+// 「計時器晚到」那幾格(enter case 的 lateTimers):同一次事件派送裡排下的第 n 個同長(≥ 100ms)計時器晚 (n − 1) × 這麼多毫秒才跑。
+// 40ms ≈ 2.4 格:夠外層提示繪製並掛上監聽(實驗 tmp/bl076:120ms 時 4/4 次外層開了又被關),又短到「開著」可能一格都沒被輪詢看到 ——
+// 兩種都必須判成產品紅,不是儀器失效(下方 N0)。
+const LATE_TIMER_MS = 40
 const DS = 'packages/design-system/src'
 
 // stale-build 守衛(lib/launch-browser.mjs 唯一實作):被驗的是共用 SSOT + 每個成員的元件檔
@@ -142,6 +148,12 @@ const MEMBERS = [
       // 觸發點 = 停權狀態的 Tag(Tag 根節點同時是 Tooltip 觸發點 → 帶 Radix 的 data-state);2026-10-28 前是手刻紅字底線 span
       // (稽核 M029 / M088 / M089 改成 Tag,overlay 4a69b0ab)—— 選擇器認「Tag 根 + 觸發點」這個身分,不認底線樣式
       { label: 'delayed-open', state: 'delayed-open', story: 'design-system-components-tooltip-展示--non-button-trigger',
+        open: (p) => p.locator('#storybook-root [data-tag-root][data-state]').first().hover() },
+      // 同一格、但「同一次派送裡排下的第二個同長計時器晚 LATE_TIMER_MS 才跑」(2026-11-29,BL-076):慢的 CI runner 上兩個同時到期的計時器
+      // 之間會插進一次 React 繪製 —— 外層 Tooltip 先開、內容掛上,沒截斷的 Tag 自己那顆(open={false})的計時器才到期,它派送的 tooltip.open
+      // 把外層關掉(db85ff22 / 768b77b5 的「8 秒內找不到開著的目標」)。本機快的時候兩個計時器連著跑、碰不到,這一格把那個順序固定下來,
+      // 與機器快慢無關(M32 第四問)。修前(tooltip.tsx 沒有 TooltipSuppressedContext):打開後被關掉 → N0 紅(產品裁決);修後只剩外層一個計時器 → 綠。
+      { label: 'delayed-open・計時器晚到', state: 'delayed-open', story: 'design-system-components-tooltip-展示--non-button-trigger', lateTimers: true,
         open: (p) => p.locator('#storybook-root [data-tag-root][data-state]').first().hover() },
       // 焦點打開 → instant-open(先 Esc 收掉預設開著的那一個,再把焦點放到觸發點上)
       { label: 'instant-open', state: 'instant-open',
@@ -235,9 +247,44 @@ const INSTRUMENT = () => {
     const area = +(w * h).toFixed(1)
     return { gone: false, area, opacity: +opacity.toFixed(3), height: +r.height.toFixed(2), visible: area > 1 && opacity > 0.01 }
   }
-  const state = { armed: false, target: '', starts: [], ends: [], tracked: [], enters: [], chevronRuns: [] }
+  const state = { armed: false, target: '', starts: [], ends: [], tracked: [], enters: [], chevronRuns: [], opened: [], lateTimers: [] }
   window.__motionProbe = state
   const matches = (el) => !!state.target && el instanceof Element && el.matches(state.target)
+  // 目標「曾經開過」的帳(2026-11-29,BL-076):開了又在下一次輪詢前被關掉 / 卸載,輪詢看不到 —— 那不是「沒打開」(儀器失效),
+  // 是「打開後沒留住」(產品裁決)。MutationObserver 的回呼在每次 DOM 變動之後、下一個任務之前跑,同一格裡開了又關也記得到。
+  const openedSeen = new WeakMap()
+  new MutationObserver(() => {
+    if (!state.armed || !state.target) return
+    for (const el of document.querySelectorAll(state.target)) {
+      const ds = el.getAttribute('data-state')
+      const rec = openedSeen.get(el)
+      if (!rec && ds && ds !== 'closed') {
+        const r = { state: ds, t: +performance.now().toFixed(1), closedAt: null }
+        openedSeen.set(el, r)
+        state.opened.push(r)
+      } else if (rec && rec.closedAt == null && ds === 'closed') rec.closedAt = +performance.now().toFixed(1)
+    }
+  }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] })
+  // 計時器晚到(URL 帶 motionProbeLateTimers=<ms>):同一次事件派送裡排下的第 n 個同長(≥ 100ms)計時器晚 (n − 1) × ms 才跑,
+  // 把慢機器上「兩個同時到期的計時器之間插進一次繪製」的順序固定下來。派送結束(下一個 microtask)就重算。
+  const lateMs = Number(new URLSearchParams(location.search).get('motionProbeLateTimers')) || 0
+  if (lateMs > 0) {
+    const origSetTimeout = window.setTimeout
+    let batch = null
+    window.setTimeout = function (fn, ms, ...rest) {
+      const d = Number(ms) || 0
+      if (d >= 100) {
+        if (!batch) { batch = new Map(); queueMicrotask(() => { batch = null }) }
+        const n = (batch.get(d) || 0) + 1
+        batch.set(d, n)
+        if (n >= 2) {
+          state.lateTimers.push({ delay: d, by: lateMs * (n - 1) })
+          return origSetTimeout.call(this, fn, d + lateMs * (n - 1), ...rest)
+        }
+      }
+      return origSetTimeout.call(this, fn, ms, ...rest)
+    }
+  }
   orig.call(window, 'animationstart', (e) => {
     if (!state.armed || !FAMILY.test(e.animationName) || !matches(e.target)) return
     const rec = { name: e.animationName, tag: e.target.tagName, state: e.target.getAttribute('data-state'), t: +performance.now().toFixed(1),
@@ -274,7 +321,7 @@ const INSTRUMENT = () => {
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
-  window.__motionProbeArm = (target) => { state.armed = true; state.target = target; state.starts = []; state.ends = []; state.tracked = []; state.enters = []; state.chevronRuns = [] }
+  window.__motionProbeArm = (target) => { state.armed = true; state.target = target; state.starts = []; state.ends = []; state.tracked = []; state.enters = []; state.chevronRuns = []; state.opened = []; state.lateTimers = [] }
   // R 模式從載入那一刻就開始記(「開啟狀態」類 story 的打開動畫發生在載入時,事後才掛就漏掉)
   const armAtLoad = new URLSearchParams(location.search).get('motionProbeArm')
   if (armAtLoad) window.__motionProbeArm(armAtLoad)
@@ -286,6 +333,8 @@ const INSTRUMENT = () => {
     enters: state.enters.map(({ el, ...rest }) => ({ ...rest, rest: el.isConnected ? look(el) : null })),
     chevronRuns: state.chevronRuns,
     chevronNow: chevronTiming(),
+    opened: state.opened,
+    lateTimers: state.lateTimers,
     // 開著的目標:在文件裡、沒被隱藏、data-state 不是 closed
     targetsPresent: [...document.querySelectorAll(state.target)].filter((el) => {
       if (el.closest('[hidden]')) return false
@@ -451,7 +500,8 @@ async function runEnter(m, e) {
   const tag = `[${m.key}${e.label === '打開' || e.label === '重新展開' ? '' : `・${e.label}`}]`
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(e.story ?? m.story)}&viewMode=story`
+    const late = e.lateTimers ? `&motionProbeLateTimers=${LATE_TIMER_MS}` : ''
+    const url = `${server.origin}/iframe.html?id=${encodeURIComponent(e.story ?? m.story)}&viewMode=story${late}`
     await openStory(page, url, { settleFrames: 5, notFound: server.notFound, label: `${m.key}(${e.story ?? m.story})` })
     await page.mouse.move(0, 0)
     await page.evaluate(() => { window.__handoffDelay = 0 })
@@ -467,9 +517,20 @@ async function runEnter(m, e) {
     await page.evaluate((t) => window.__motionProbeArm(t), m.target)
     await e.open(page)
     const present = await page.waitForFunction((t) => [...document.querySelectorAll(t)].some((el) => el.getAttribute('data-state') !== 'closed' && !el.closest('[hidden]')), m.target, { timeout: 8_000, polling: 'raf' }).then(() => true, () => false)
-    if (!present) return instrument.push(`${tag} N0 打開之後 8 秒內找不到開著的目標元素 ${m.target}`)
+    // N0「打開之後留著」(2026-11-29,BL-076):輪詢沒看到開著 ≠ 沒打開 —— 量具的帳(MutationObserver)記得到「開了又在下一格之前被關掉」。
+    // 開過 → 產品裁決(打開後沒留住);一次都沒開過 → 才是儀器失效(M37:沒觀察到 ≠ 沒發生,反過來也不准把「開了又關」讀成「沒量到」)。
+    const openedLog = (r) => r.opened.map((o) => `${o.state}@${o.t}${o.closedAt != null ? ` → closed@${o.closedAt}` : ''}`).join(', ')
+      + (r.lateTimers.length ? `;晚到的計時器 ${r.lateTimers.map((x) => `${x.delay}ms +${x.by}`).join(', ')}` : '')
+    if (!present) {
+      const rep0 = await page.evaluate(() => window.__motionProbeReport())
+      if (rep0.opened.length) return ck(`N0${tag} 打開之後留著(沒有一開就被關掉)`, false, `開過又在輪詢看到之前被關掉:${openedLog(rep0)}`)
+      return instrument.push(`${tag} N0 打開之後 8 秒內找不到開著的目標元素 ${m.target}`)
+    }
     if (!(await waitQuiet(page))) return instrument.push(`${tag} N0 打開之後 8 秒內動畫沒停`)
     const rep = await page.evaluate(() => window.__motionProbeReport())
+    const stillOpen = await page.evaluate((t) => [...document.querySelectorAll(t)].some((el) => el.getAttribute('data-state') !== 'closed' && !el.closest('[hidden]') && getComputedStyle(el).display !== 'none'), m.target)
+    ck(`N0${tag} 打開之後留著(沒有一開就被關掉)`, stillOpen, stillOpen ? openedLog(rep) : `打開後沒人操作就關了:${openedLog(rep)}`)
+    if (!stillOpen) return
     if (e.state) {
       const states = await page.evaluate((t) => [...document.querySelectorAll(t)].map((el) => el.getAttribute('data-state')).filter((x) => x !== 'closed'), m.target)
       if (!states.includes(e.state)) return instrument.push(`${tag} N0 要量的打開狀態是 ${e.state},實際 ${states.join(', ') || '無'} —— 量錯對象`)
