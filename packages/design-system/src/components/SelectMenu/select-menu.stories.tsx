@@ -103,28 +103,30 @@ export const MultiSearchable: StoryObj = {
 //   不 own input state,見檔頭 rationale)。本層改示範浮層自己 own 的選項狀態。
 // ── 選項狀態(浮層內)──
 
-const assigneeOptions = [
-  { value: 'ada', label: 'Ada Chen', description: 'Design Engineer' },
-  { value: 'ben', label: 'Ben Liu', description: 'Frontend' },
-  // 停用原因不寫進選項(第二行照樣是職稱),方向鍵停到或滑過時出在選項右側(select-menu.spec.md「邊界案例」;BL-003)
-  { value: 'cindy', label: 'Cindy Wang', description: 'QA Engineer', disabled: true, disabledReason: '休假中,暫不可指派' },
-  { value: 'derek', label: 'Derek Kao', description: 'Backend' },
+// 2026-11-29 前是「指派負責人」人名清單(停用 = 休假中的成員);選人一律走 PeoplePicker(select-menu.spec.md:51),
+// user 在審核頁問「為何這個範例沒有用人員選單？」→ 範例改成非人員內容;人員選單停用某人另記待辦 BL-059
+const deployTargetOptions = [
+  { value: 'dev', label: '開發環境', description: '每次合併自動部署,給工程師自測' },
+  { value: 'test', label: '測試環境', description: 'QA 跑回歸測試用' },
+  { value: 'staging', label: '預備環境', description: '與正式環境同設定,上線前最後驗收' },
+  // 停用原因不寫進選項(第二行照樣是說明),方向鍵停到或滑過時出在選項右側(select-menu.spec.md「邊界案例」;BL-003)
+  { value: 'production', label: '正式環境', description: '使用者實際連線的環境', disabled: true, disabledReason: '凍結期間不開放部署' },
 ]
 
 const OptionStatesDemo = () => {
-  const [value, setValue] = React.useState<string>('ada')
+  const [value, setValue] = React.useState<string>('staging')
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
       <p className="text-caption text-fg-secondary">
-        浮層內選項狀態 — 已選中(勾選標記)、disabled(休假成員不可選,方向鍵停到或滑過時右側說明原因)、搜尋無結果(輸入不存在的名字)
+        浮層內選項狀態 — 已選中(勾選標記)、disabled(凍結期間正式環境不可選,方向鍵停到或滑過時右側說明原因)、搜尋無結果(輸入不存在的環境名稱)
       </p>
       <Select
-        options={assigneeOptions}
+        options={deployTargetOptions}
         value={value}
         onChange={setValue}
         searchable
-        placeholder="指派負責人…"
-        aria-label="指派負責人(SelectMenu option-states demo)"
+        placeholder="選擇部署環境…"
+        aria-label="部署到哪個環境(SelectMenu option-states demo)"
       />
     </div>
   )

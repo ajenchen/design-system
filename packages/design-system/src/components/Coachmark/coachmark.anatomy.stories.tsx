@@ -189,7 +189,7 @@ export const Inspector: Story = {
                 <tr><Td>上一步 / 略過 variant</Td><Td mono>tertiary</Td></tr>
                 <tr><Td>下一步 / 完成 variant</Td><Td mono>primary</Td></tr>
                 <tr><Td>sideOffset</Td><Td mono>8px(對齊 Popover DS 設計準則)</Td></tr>
-                <tr><Td>Layout-space</Td><Td mono>繼承 Popover(鎖 layout-space md;ui-size 繼承 page)</Td></tr>
+                <tr><Td>Layout-space</Td><Td mono>繼承 Popover(鎖 layout-space md;ui-size 跟觸發點那一區)</Td></tr>
               </tbody>
             </table>
           </div>

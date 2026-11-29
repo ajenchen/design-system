@@ -1330,7 +1330,6 @@
         "設計規格": [
           "design-system-components-popover-設計規格--overview",
           "design-system-components-popover-設計規格--inspector",
-          "design-system-components-popover-設計規格--placement-matrix",
           "design-system-components-popover-設計規格--color-matrix",
           "design-system-components-popover-設計規格--size-matrix",
           "design-system-components-popover-設計規格--state-behavior",
@@ -1963,5 +1962,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1106
+  "totalStories": 1105
 }

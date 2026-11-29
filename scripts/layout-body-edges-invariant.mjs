@@ -23,8 +23,8 @@
  *         沒有邊緣標記、沒有例外登記的容器,從畫面量最後一塊(probeContainer 的 tailRun → visualRole):列貼列 + 每列自帶上下內距 + 貼齊容器左右 = 清單;
  *         同結構同高、等距、筆距 = tight / loose、每筆有框或帶只放圖示的動作鈕(尾端「加一筆」同筆距算最後一筆)= 一串條目;列裡有看得見的 label
  *         (表單欄位 / 設定列 / 勾選群組的選項)不算。量到「像清單 / 條目卻沒走那條規則」→ 紅(沒標記的清單另點名缺標記)。
- *         守門列 GUARDS:已定義的情境(DataTable 篩選面板、欄位顯示面板、+N 清單、AI 面板決策卡、Coachmark、Popover 設計原則「進階篩選」「欄位顯示」(Popover 版與 Dialog 版)、
- *         Popover 設計規格「元件總覽」「元件檢閱器」的依類型篩選;每列的出處分清楚哪一句是 user 原話、哪一句是規格 / 協調者判)
+ *         守門列 GUARDS:已定義的情境(DataTable 篩選面板、欄位顯示面板、+N 清單、AI 面板決策卡、Coachmark、Popover 設計原則「進階篩選」「欄位顯示」(2026-11-29 起只剩 Popover 版)、
+ *         Popover 設計規格「元件總覽」「元件檢閱器」的依狀態篩選;每列的出處分清楚哪一句是 user 原話、哪一句是規格 / 協調者判)
  *         頂 / 底的值固定,值一變就紅、範例換了對不到也紅。--compare=<json>:同一次量測裡新舊判法(judgeRow legacy)一起算、寫出判得不同的每一筆。
  *         對照組:--selftest 判定表 visualRole 13 格 + 判定 / 守門列;真建置 ο(Command 清單拿掉標記仍認得出、紅「應 0…缺標記」;再拿掉 role 照樣認得出,舊判法認不出、當一般元素要 48)、
  *         π(手寫三筆「檔名 + 移除鈕」+ footer → 紅,舊判法綠;底改筆距 → 綠)、ρ(三個表單欄位 + footer、勾選群組 → 不誤判、綠)、
@@ -745,16 +745,13 @@ export const GUARDS = [
     source: 'Popover 設計原則「使用指引」的進階篩選 = DS 進階篩選面板(一串同樣的條目,頂 = 筆距 = 底:layoutSpace.spec.md 規則 2 表下);user 2026-11-28(節錄,含問句):「進階篩選,欄位顯示早就定好了，且原因老早也都講清楚且也都有放進原則裡吧？…拜託我沒有要求就不要再給我亂動,好嗎？」' },
   { key: 'popover-principles-column-visibility', story: 'design-system-components-popover-設計原則--visual-alignment-rule', pick: { trigger: '欄位顯示', header: '欄位顯示', container: BODY }, want: POPOVER_MD(0, 0),
     source: 'Popover 設計原則的欄位顯示 = 自帶內距的清單 → 頂 0、底 0(layoutSpace.spec.md 規則 2 開頭 / 規則 4 表 unbounded 列;overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」);user 2026-11-28 原話同上一列' },
-  // 同一份「欄位顯示」內容放進 Dialog(同一則的第二個觸發點;DialogBody = fill,不鎖密度,清單 → 0 兩種密度都一樣)。
-  // 協調者 2026-11-28 判可套用:依上一列的兩條規格機械落地(不是新的畫面決定;user 沒有對 Dialog 版單獨講過)
-  { key: 'popover-principles-column-visibility-dialog', story: 'design-system-components-popover-設計原則--visual-alignment-rule', pick: { trigger: '欄位顯示', container: 'data-layout-body=fill' },
-    want: { md: { top: 0, bottom: 0 }, lg: { top: 0, bottom: 0 } },
-    source: 'Popover 設計原則「視覺對齊 Dialog」的 Dialog 版欄位顯示 = 同一份自帶內距的清單 → 頂 0、底 0(規格同上一列;DataTable 欄位顯示面板 data-table-column-visibility-panel.tsx 也是 0)' },
-  // Popover 設計規格「元件總覽」(點「篩選設定」開)與「元件檢閱器」(一開就開著)的「依類型篩選」:浮層的主體是一份可選清單 → Command 勾選清單 → 頂 0、底 0
-  { key: 'popover-spec-overview-type-filter', story: 'design-system-components-popover-設計規格--overview', pick: { trigger: '篩選設定', header: '依類型篩選', container: BODY }, want: POPOVER_MD(0, 0),
+  // 2026-11-29 拿掉同一則的 Dialog 版欄位顯示(user 在審核頁:「我覺得這個範例很不切實際看是那拿掉還是怎樣，不會有人把這種快捷篩選做成這種這麼厚重又難以開開關關的 modal 吧？通常這種情境都還是以popover元件比較常見吧？」)→ 守門列跟著拿掉
+  // Popover 設計規格「元件總覽」(點「狀態:…」開)與「元件檢閱器」(一開就開著)的「依狀態篩選」:浮層的主體是一份可選清單 → Command 勾選清單 → 頂 0、底 0
+  // (2026-11-29 起兩則與展示 / 設計原則共用 stories-helpers/scene/status-filter-popover.tsx;之前是設計規格自己一份「依類型篩選」,觸發鈕「篩選設定」)
+  { key: 'popover-spec-overview-type-filter', story: 'design-system-components-popover-設計規格--overview', pick: { trigger: '狀態:', header: '依狀態篩選', container: BODY }, want: POPOVER_MD(0, 0),
     source: 'overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」+ layoutSpace.spec.md 規則 4 表 unbounded 列;交接 NEXT-SESSION.md:126「不得讓這類浮層變 48」(協調者 2026-11-28 判機械落地)' },
-  { key: 'popover-spec-inspector-type-filter', story: 'design-system-components-popover-設計規格--inspector', pick: { header: '依類型篩選', container: BODY }, want: POPOVER_MD(0, 0),
-    source: '同上一列(元件檢閱器與元件總覽共用同一份 TypeFilterPopover)' },
+  { key: 'popover-spec-inspector-type-filter', story: 'design-system-components-popover-設計規格--inspector', pick: { header: '依狀態篩選', container: BODY }, want: POPOVER_MD(0, 0),
+    source: '同上一列(元件檢閱器與元件總覽共用同一份 StatusFilterPopover)' },
 ]
 
 /** 新舊判法比對(同一份量測):角色、期望值、量到的值、紅綠任一不同就列出;每一筆附量畫面判看到的那一串(tailRun),供逐則寫原因。 */
@@ -1800,18 +1797,30 @@ async function selftestBrowser(browser, server, ex) {
     }
     // ── 2026-11-28 A1 量畫面判的對照組(user「你確保你真的能夠正確判斷出來就好」驗收 ②)──
     // ο 拿掉 DS 清單標記仍認得出清單:Popover 展示「開啟狀態」(Command 勾選清單 + footer)。現況:清單外框標 unbounded、底 0、綠;
-    //   拿掉標記 + 拿掉範例自己寫的 !pt-0 / !pb-0(= 只剩容器自判)→ 容器把它當一般元素 + footer 給 48;新判法量畫面認出清單、紅「清單…缺標記…應 0」,舊判法同一格綠(修前看不到)
+    //   拿掉標記(+ 範例自己寫的 !pt-0 / !pb-0;2026-11-29 起共用的 status-filter-popover.tsx 只撤左右、本來就沒寫,這一步變成保險)= 只剩容器自判 → 容器把它當一般元素 + footer 給 48;
+    //   新判法量畫面認出清單、紅「清單…缺標記…應 0」,舊判法同一格綠(修前看不到)
     // π 手寫、沒有標記的一串條目認得出:OverlaySurface 三段式的主體換成三筆「檔名 + 移除鈕」、筆距 tight(後面接 footer)→ 容器給 48;新判法紅「一串同樣的條目…應 tight」、
     //   舊判法綠;容器底改成 tight(= 筆距)→ 新判法綠
     // ρ 一般表單欄位 + footer 不被誤判:同一個主體換成三個「標籤 + 輸入框」、筆距 loose(後面接 footer)→ 新判法不認成清單 / 一串條目,照一般元素 48、綠;
-    //   Popover 設計原則「依狀態篩選」(勾選群組:選項列貼列、有內距、但在容器左右內距裡)→ 不認成清單、綠
+    //   勾選群組(選項列貼列、有內距、但在容器左右內距裡)→ 不認成清單、綠。勾選群組用 DS 真的 CheckboxGroup 標記:從 Checkbox 展示「直式群組」(md 那一組)
+    //   複製下來、拿掉帶說明的那一列(同高的兩列),放進同一個主體。2026-11-29 前直接量 Popover 設計原則「依狀態篩選」的勾選群組 —— 那一則改用 DS 清單元件
+    //   (overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」;待辦 BL-030「自我測試 ρ 的對照組要換」),全 DS 已沒有浮層裡的勾選群組可量
     const STATUS_STORY = 'design-system-components-popover-展示--open-snapshot'
-    const GUIDE_STORY = 'design-system-components-popover-設計原則--usage-guidance'
+    const CHECKBOX_GROUP_STORY = 'design-system-components-checkbox-展示--vertical-group'
     const both = (r) => ({ nu: judgeRow(r, ex), old: judgeRow(r, ex, { legacy: true }) })
     const replaceHug = (html, extraCss) => async (p) => {
       if (extraCss) await p.addStyleTag({ content: extraCss })
       await p.evaluate((html) => { const body = document.querySelector('[data-layout-body="hug"]'); if (body) body.innerHTML = html }, html)
     }
+    await openAt(page, server.origin, server.notFound, CHECKBOX_GROUP_STORY, 'md')
+    const GROUP = await page.evaluate(() => {
+      const g = [...document.querySelectorAll('[role="group"]')].filter((el) => el.getAttribute('aria-label') === '商品類別')[1] // sm / md / lg 三組的 md
+      if (!g) return null
+      const c = g.cloneNode(true)
+      for (const k of [...c.children]) if ((k.textContent ?? '').includes('桌椅')) k.remove() // 帶說明的那一列比較高,拿掉 → 剩同高的兩列
+      return c.children.length >= 2 ? c.outerHTML : null
+    })
+    if (!GROUP) problems.push(`ρ:Checkbox 展示「直式群組」找不到 md 那一組 CheckboxGroup(role=group、aria-label=商品類別)或剩不到兩列 —— 對照組的夾具壞了`)
     const btn = '<button type="button" aria-label="移除" style="width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor"/></svg></button>'
     const SERIES = `<div style="display:flex;flex-direction:column;gap:var(--layout-space-tight)">${['設計稿-v3.fig', '需求規格.pdf', '客戶名單.csv'].map((f) => `<div style="display:flex;align-items:center;justify-content:space-between"><span>${f}</span>${btn}</div>`).join('')}</div>`
     const FORM = `<div style="display:flex;flex-direction:column;gap:var(--layout-space-loose)">${['專案名稱', '負責人', '截止日'].map((l, i) => `<div style="display:flex;flex-direction:column;gap:4px"><label for="lbe-f${i}">${l}</label><input id="lbe-f${i}" style="height:32px;border:1px solid #8c8c8c;border-radius:6px"></div>`).join('')}</div>`
@@ -1844,7 +1853,7 @@ async function selftestBrowser(browser, server, ex) {
       else out(`  ✓ π @${density}:手寫三筆「檔名 + 移除鈕」筆距 ${tight}、後面接 footer → 容器給 ${ser[0].bottom},新判法認出一串條目、紅「應 ${tight}」;舊判法綠;底改成筆距 → 綠`)
       const form = pickH(await measureStory(page, server.origin, server.notFound, HUG_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure: replaceHug(FORM, null) }))
       const formJ = form.map(both)
-      const guide = (await measureStory(page, server.origin, server.notFound, GUIDE_STORY, density, { exSel, explore: false })).rows.filter((r) => (r.trigger ?? '').includes('依狀態篩選') && (r.headerText ?? '').includes('依狀態篩選'))
+      const guide = GROUP ? pickH(await measureStory(page, server.origin, server.notFound, HUG_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure: replaceHug(GROUP, null) })) : []
       const gJ = guide.map(both)
       const okR = form.length === 1 && formJ[0].nu.seen === null && formJ[0].nu.role === 'element' && Math.abs(form[0].bottom - form[0].bottomToken) <= TOL && !formJ[0].nu.failures.length
         && guide.length === 1 && guide[0].tailRun?.n >= 2 && gJ[0].nu.seen === null && !gJ[0].nu.failures.length

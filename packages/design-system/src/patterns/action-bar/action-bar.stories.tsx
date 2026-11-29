@@ -488,7 +488,8 @@ export const Overflow: Story = {
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Bold} aria-label="粗體" pressed={on} onClick={flip} />}</Toggle>
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Italic} aria-label="斜體" pressed={on} onClick={flip} />}</Toggle>
             <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Underline} aria-label="底線" pressed={on} onClick={flip} />}</Toggle>
-            <DemoMenu items={['套用刪除線', '套用程式碼格式']}><Button variant="text" size="sm" iconOnly startIcon={ChevronDown} aria-label="更多格式" /></DemoMenu>
+            {/* 這條編輯器工具列靠左 → 群組溢出選單 align="start"(popover.spec.md「Align 對齊 canonical」;DemoMenu 預設 end 給列尾溢出) */}
+            <DemoMenu align="start" items={['套用刪除線', '套用程式碼格式']}><Button variant="text" size="sm" iconOnly startIcon={ChevronDown} aria-label="更多格式" /></DemoMenu>
             <ButtonDivider />
             {/* 群組 B：插入元素（無溢出，全部攤開） */}
             <Button variant="text" size="sm" iconOnly startIcon={CheckSquare} aria-label="核取方塊" />
@@ -496,7 +497,7 @@ export const Overflow: Story = {
             <Button variant="text" size="sm" iconOnly startIcon={AtSign} aria-label="提及" />
             <Button variant="text" size="sm" iconOnly startIcon={Smile} aria-label="表情" />
             <Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="連結" />
-            <DemoMenu items={['插入表格', '插入分隔線']}><Button variant="text" size="sm" iconOnly startIcon={Plus} aria-label="更多插入" /></DemoMenu>
+            <DemoMenu align="start" items={['插入表格', '插入分隔線']}><Button variant="text" size="sm" iconOnly startIcon={Plus} aria-label="更多插入" /></DemoMenu>
             <ButtonDivider />
             {/* 群組 C：歷史操作（無溢出） */}
             <Button variant="text" size="sm" iconOnly startIcon={Undo2} aria-label="復原" />
@@ -751,7 +752,8 @@ function CollapsingRichTextToolbar() {
                   <Button ref={registerTrigger(g.group)} variant="text" size="sm" iconOnly startIcon={g.trigger.icon} aria-label={g.trigger.label}
                     data-collapse-trigger={g.group} />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                {/* 工具列靠左 → align="start"(同上方「群組溢出」範例) */}
+                <DropdownMenuContent align="start">
                   {overflowIndicesOf(g.group).map((i) => <DropdownMenuItem key={RICH_TEXT_ACTIONS[i].id}>{RICH_TEXT_ACTIONS[i].label}</DropdownMenuItem>)}
                 </DropdownMenuContent>
               </DropdownMenu>
