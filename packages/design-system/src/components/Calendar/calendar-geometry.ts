@@ -138,6 +138,24 @@ export const CALENDAR_TIME_EVENT_MIN_MINUTES = CALENDAR_SLOT_MINUTES / 2
 /** 方塊四周的縫:左右各 = 格內空隙的一半(並排兩筆之間 = 一個空隙 4)、上下各 = 一條格線(研究第十節實拍探針的值) */
 export const CALENDAR_TIME_INSET_X_PX = CALENDAR_GAP_PX / 2
 export const CALENDAR_TIME_INSET_Y_PX = CALENDAR_GRID_LINE_PX
+/** 一天的分鐘數(時間格最後一格的結束 = 24:00) */
+const MINUTES_PER_DAY = 24 * 60
+
+/**
+ * 時間格裡一塊(事件方塊、「+N」方塊)的上緣與高(calendar-views.spec.md「事件方塊」位置:上下各離線 1)。
+ * 格線是每一格自己的底線(border-b,畫在格高裡面):時刻 T 那一條線佔 [T × 每分鐘 px − 線寬, T × 每分鐘 px)。
+ * 上緣 = 開始那條線的下緣 + 縫;下緣 = 結束那條線的上緣 − 縫 → 高 = 長度 × 每分鐘 px − 2 × 縫 − 線寬。
+ * 2026-11-29 前高只扣 2 × 縫,下緣貼著結束那條線(實量「衝刺規劃會議」14:00–15:30:上縫 1、下縫 0)。
+ * 例外:結束在 24:00 且格子區有外框時,那一條線是外框(最後一格不畫底線、外框在捲動區外面緊接著)→ 不扣線寬。
+ * `slotStartMinute` = 這一塊的 DOM 所在那一格的開始時刻(上緣相對那一格量)。
+ */
+export function calendarTimeBlockBox(startMinute: number, endMinute: number, slotStartMinute: number, framed: boolean): { top: number; height: number } {
+  const endLine = framed && endMinute >= MINUTES_PER_DAY ? 0 : CALENDAR_GRID_LINE_PX
+  return {
+    top: (startMinute - slotStartMinute) * CALENDAR_PX_PER_MINUTE + CALENDAR_TIME_INSET_Y_PX,
+    height: (endMinute - startMinute) * CALENDAR_PX_PER_MINUTE - 2 * CALENDAR_TIME_INSET_Y_PX - endLine,
+  }
+}
 /** 全天列最多幾列(含「+N」那一列;研究 Q5 甲,BL-004「全天列塞不下 = 月格 +N 清單」) */
 export const CALENDAR_ALL_DAY_MAX_ROWS = 3
 /** 週 / 日一開始捲到的時刻(研究 D21:有選預設時刻的世界級都選早上;MUI X 7 點) */

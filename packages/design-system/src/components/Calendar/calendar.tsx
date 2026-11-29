@@ -46,10 +46,10 @@ import {
   CALENDAR_SLOT_MINUTES,
   CALENDAR_SLOTS_PER_DAY,
   CALENDAR_TIME_EVENT_MIN_MINUTES,
-  CALENDAR_TIME_INSET_Y_PX,
   calendarMoreBlockWidth,
   calendarPieceWidth,
   calendarRowsThatFit,
+  calendarTimeBlockBox,
 } from './calendar-geometry'
 import {
   calendarEventOpensDetail,
@@ -482,17 +482,14 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   loading?: boolean
 
   /**
-   * 格子區的外框(預設 `true`;calendar.spec.md「外殼」—— 名稱、預設與意思同 DataTable `bordered`,data-table.spec.md「六、外框規則」)。
-   * 框只圍格子區(星期列 + 週列),工具列在框外(同 DataTable 工具列在表格框外)。
-   * 傳 `false`:拿掉框與圓角,格線保留;最後一週改畫底線收尾(同 DataTable「不加框時，最後一行保留底線自然收尾」)。
-   * 拿掉框時格子區不標 `data-layout-region="bounded"`(那個標記 = 有完整外框)。
-   */
-  bordered?: boolean
-
-  /**
-   * 貼邊擺法(預設 `false`;calendar.spec.md「外殼」貼邊擺法):格子區左、右、下貼齊容器的邊,工具列自己帶左右內距 `--layout-space-loose`,
-   * 字對齊內容的左右邊距。容器那三邊不給內距(DS 既有「子元件貼齊有內距容器邊」的做法:容器撤內距、子元件自己帶 —— overlay-surface.spec.md
-   * 「List-as-region in overlay body」)。只管位置,不管框:框照 `bordered`(貼邊時通常一起傳 `bordered={false}`,容器的邊就是捲動範圍的邊)。
+   * 貼邊與外框合成這一個設定(預設 `false`;calendar.spec.md「外殼」;user 2026-11-29「然後貼邊就是左右下都是邊距0然後不得有框,」
+   * 「然後不貼邊就是必須要有外框」「然後我覺得預設都給不貼邊的好了」)。
+   * - `false`(不貼邊,預設):格子區有外框(`rounded-md border border-divider`,同 DataTable 外框),標 `data-layout-region="bounded"`;
+   *   框只圍格子區,工具列在框外(同 DataTable 工具列在表格框外)、兩端對齊框的兩緣;容器四周給 `--layout-space-loose`(元件不帶外距)。
+   * - `true`(貼邊):格子區左、右、下貼齊容器的邊、不畫框也不標 bounded,格線保留、最後一週 / 最後一格 / 議程最後一天畫底線收尾
+   *  (同 DataTable「不加框時，最後一行保留底線自然收尾」);工具列自己帶左右內距 `--layout-space-loose`,字對齊內容的左右邊距。
+   *   容器那三邊不給內距(DS 既有「子元件貼齊有內距容器邊」的做法:容器撤內距、子元件自己帶 —— overlay-surface.spec.md「List-as-region in overlay body」)。
+   * 0.1.0-beta.153 的 `bordered` 已移除(框跟著貼邊走,不再分開設;0.x 相容政策不留舊名)。
    */
   flush?: boolean
 
@@ -1030,7 +1027,6 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   hideWeekends = false,
   showWeekNumbers = false,
   loading = false,
-  bordered = true,
   flush = false,
   titleAs: TitleTag = 'h2',
   renderEventTile,
@@ -1063,6 +1059,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const navAriaLabel = navAriaLabelProp ?? t('calendar', 'navigation', '行事曆月份導覽') // i18n-allow: DS 預設
   const todayLabel = todayLabelProp ?? t('calendar', 'today', '今天') // i18n-allow: DS 預設
   const createLabel = createLabelProp ?? t('calendar', 'create', '新事件') // i18n-allow: DS 預設
+  // 外框跟著貼邊走(calendar.spec.md「外殼」):不貼邊 = 一定有框、貼邊 = 一定沒框;四種檢視讀同一個值
+  const framed = !flush
   // ── 檢視(calendar-views.spec.md「API」):受控 / 非受控同慣例;不在 views 裡 → 開發期警告、畫 views[0] ──
   const shownViews = views.length > 0 ? views : DEFAULT_VIEWS
   const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? shownViews[0])
@@ -1718,10 +1716,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       </div>
 
       {/* 格子區 = 月格陣(role="grid")= 星期列(第一個 row,不捲)+ 週列(在 ScrollArea 裡捲)。
-          外框只圍這一塊(calendar.spec.md「外殼」bordered;同 DataTable dataTableVariants:bg-surface rounded-md overflow-hidden + 預設 border border-divider);
-          拿掉時框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md:225「元件根部宣告自己的邊緣」——
+          外框只圍這一塊(calendar.spec.md「外殼」;同 DataTable dataTableVariants:bg-surface rounded-md overflow-hidden + 預設 border border-divider);
+          框跟著貼邊走:不貼邊一定有框、貼邊(flush)框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md:225「元件根部宣告自己的邊緣」——
           有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css「最多穿過兩層沒有標記的包層」):放進 DialogBody / SheetBody 這類
-          會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。`bordered={false}` 沒有外框 → 不標(標了就跟 DOM 不一致)。
+          會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 不標(標了就跟 DOM 不一致)。
           星期列 2026-11-25 前在格陣外、沒有任何角色(稽核 D14);依 calendar.spec.md「A11y 預設」它是格陣的第一個 row、每格 columnheader。
           sticky 表頭不採用:灰底 --muted 是半透明(semantic.css),捲過去的內容會從底下透出來 —— 所以星期列放在捲動區外。
           ARIA 的 grid > row 之間夾著 ScrollArea 的三層 div(Radix Root / Viewport / 內層):都沒有角色、沒有 aria 屬性、不可聚焦
@@ -1730,8 +1728,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       {view === 'month' ? (
       <div
         ref={gridRef}
-        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', bordered && 'rounded-md border border-divider')}
-        data-layout-region={bordered ? 'bounded' : undefined}
+        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
+        data-layout-region={framed ? 'bounded' : undefined}
         role="grid"
         aria-label={labels.grid(monthTitle)}
         // 載入中(calendar.spec.md「狀態與邊界案例」;skeleton.spec.md:86 aria-busy 由容器 own)
@@ -1801,7 +1799,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                     className={cn(
                       'flex items-start justify-start p-[var(--calendar-gap)] text-body font-normal text-fg-secondary tabular-nums',
                       'border-r border-b border-divider',
-                      bordered && rowIdx === weekCount - 1 && 'border-b-0',
+                      framed && rowIdx === weekCount - 1 && 'border-b-0',
                     )}
                   >
                     <span className={DATE_BOX_LAYOUT}>{week.number}</span>
@@ -1901,11 +1899,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                         // 回傳的內容比這一段寬 / 比一列高時裁在外層裡,不畫進隔壁格、不接走隔壁格的點擊)。2026-11-25 前是 overflow-hidden。
                         'flex flex-col gap-[var(--calendar-gap)] p-[var(--calendar-gap)] min-w-0 overflow-x-visible overflow-y-clip',
                         // 格線:每格右 / 下各一條;每一週最右那格不畫右線(每個 role=row 只裝自己那 7 格,last: 就是第 7 格);
-                        // 最後一週不畫下線 —— 根節點外框已經是那一條,兩條疊成 2px 雙線(稽核 D6);`bordered={false}` 沒有外框,
+                        // 最後一週不畫下線 —— 格子區外框已經是那一條,兩條疊成 2px 雙線(稽核 D6);貼邊(flush)沒有外框,
                         // 最後一週照畫底線收尾(同 DataTable「不加框時，最後一行保留底線自然收尾」)。
                         // 格子是 border-box,底線畫在格高裡面 → 格最小高把它算進去(calendar-geometry.ts CALENDAR_GRID_LINE_PX)。
                         'border-r border-b border-divider last:border-r-0',
-                        bordered && rowIdx === weekCount - 1 && 'border-b-0',
+                        framed && rowIdx === weekCount - 1 && 'border-b-0',
                         // 非當月格**不加底色**【維持 U3】(calendar.spec.md「Cell 規則」非當月格條:與當月格可點性相同,
                         // `bg-muted` 這類「不可操作」的底留給真的不能操作的東西);非當月只靠日期數字的淡字區分,見下方日期鈕。
                         // 日期格滑過不變色【CELL-HOVER(定)】(calendar.spec.md「Cell 規則」滑過條;hit-area-canonical.md 滑過原則一-2
@@ -2058,7 +2056,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           locale={locale}
           labels={labels}
           listName={labels.agenda(periodTitle)}
-          bordered={bordered}
+          framed={framed}
           loading={loading}
           todayMs={todayDayMs}
           dayTitle={formatters.listTitle}
@@ -2078,7 +2076,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           locale={locale}
           labels={labels}
           gridName={view === 'week' ? labels.weekGrid(periodTitle) : labels.dayGrid(periodTitle)}
-          bordered={bordered}
+          framed={framed}
           loading={loading}
           onDateActivate={datesInteractive ? (date, allDay) => onDateClick(date, { allDay }) : null}
           onGoToDay={goToDay}
@@ -2123,8 +2121,10 @@ Calendar.displayName = "Calendar"
 
 // ── 週 / 日時間格(calendar-views.spec.md「週 / 日檢視」)────────────────────────────────────────────────────────────
 // 格陣 = 星期列 + 全天列(兩列都在捲動區外,同月格星期列不跟著捲)+ 時間格(48 格半小時,在 ScrollArea 裡捲)。三塊各是一個 CSS grid,
-// 欄 = 時間欄(max-content)+ 每一天一欄;三塊的時間欄都放同一份不可見的最寬字(TimeColumnSizer),欄寬因此對齊(時間欄照週數欄同一套佔位:
-// 格子內距 4 + 最寬刻度字 + 格子內距 4 + 格線 1,研究 8.2)。事件方塊的 DOM 放在開始那一格、絕對定位畫過後面幾格(同月格長條「DOM 在第一格」)。
+// 欄 = 時間欄(max-content)+ 每一天一欄;三塊的時間欄都放同一份不可見的最寬字(TimeColumnSizer),欄寬因此對齊:
+// 欄寬 = 8 + 最寬刻度字 + 8 + 格線 1(8 = 格子內距 4 + 字的內距 4,同月格事件文字的兩層內距;calendar-views.spec.md「時間欄」,
+// 2026-11-29 前是左右各 4 —— 「照週數欄同一套」視覺上不成立:週數字在 24 框裡置中,離格線約 7.3)。
+// 事件方塊的 DOM 放在開始那一格、絕對定位畫過後面幾格(同月格長條「DOM 在第一格」)。
 
 /** 時間格的一列:'head' = 星期列(日期鈕)、'allday' = 全天列、數字 = 第幾格(半小時,0–47) */
 type TimeRow = 'head' | 'allday' | number
@@ -2145,7 +2145,8 @@ interface TimeGridViewProps {
   locale: string
   labels: CalendarLabels
   gridName: string
-  bordered: boolean
+  /** 格子區有外框(不貼邊);貼邊 = false(calendar.spec.md「外殼」) */
+  framed: boolean
   loading: boolean
   /** 點空白 / Enter 新增;null = readOnlyDates(時段與全天列不能點,D13) */
   onDateActivate: ((date: Date, allDay: boolean) => void) | null
@@ -2183,7 +2184,7 @@ function TimeColumnSizer({ texts }: { texts: readonly string[] }) {
 }
 
 function TimeGridView({
-  gridRef, view, days, todayMs, nowMs, events, locale, labels, gridName, bordered, loading, onDateActivate, onGoToDay, onNavigate,
+  gridRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
   isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
   moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, renderEventTile, detailOpenIn,
 }: TimeGridViewProps) {
@@ -2447,8 +2448,8 @@ function TimeGridView({
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', bordered && 'rounded-md border border-divider')}
-      data-layout-region={bordered ? 'bounded' : undefined}
+      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
+      data-layout-region={framed ? 'bounded' : undefined}
       data-calendar-view={view}
       role="grid"
       aria-label={gridName}
@@ -2456,9 +2457,12 @@ function TimeGridView({
       onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
     >
-      {/* 星期列(D5):灰底、字樣同月;每欄 = 星期 + 日期框靠左排(研究第十節探針的排法)【AI 推導】;週檢視有開日檢視時日期框是按鈕(D19) */}
+      {/* 星期列(D5):灰底、字樣同月;每欄 =「星期 + 日期框」整組水平置中(同月格星期列置中 C10;calendar-views.spec.md「星期列」);
+          週檢視有開日檢視時日期框是按鈕(D19)。
+          時間欄三格(這一格、全天列、時間格)左右內距一律 --calendar-text-inset 8 = 格子內距 4 + 字的內距 4(同月格事件文字的兩層內距),
+          三格各放同一份不可見的最寬字 → max-content 欄寬相同、欄線對齊(calendar-views.spec.md「時間欄」) */}
       <div role="row" className="grid shrink-0 border-b border-divider bg-muted text-body" style={{ gridTemplateColumns }}>
-        <div aria-hidden className="px-[var(--calendar-gap)] border-r border-divider"><TimeColumnSizer texts={sizerTexts} /></div>
+        <div aria-hidden className="px-[var(--calendar-text-inset)] border-r border-divider"><TimeColumnSizer texts={sizerTexts} /></div>
         {days.map((day, col) => {
           const iso = isos[col]
           const isToday = iso === todayIso
@@ -2475,9 +2479,9 @@ function TimeGridView({
               key={iso}
               role="columnheader"
               aria-label={`${isToday ? labels.todayPrefix : ''}${fullDate}`}
-              className="flex items-center gap-[var(--calendar-gap)] min-w-0 p-[var(--calendar-gap)] overflow-hidden border-r border-divider last:border-r-0"
+              className="flex items-center justify-center gap-[var(--calendar-gap)] min-w-0 p-[var(--calendar-gap)] overflow-hidden border-r border-divider last:border-r-0"
             >
-              <span aria-hidden className="ps-[var(--calendar-gap)] text-foreground font-medium whitespace-nowrap">
+              <span aria-hidden className="text-foreground font-medium whitespace-nowrap">
                 {narrow ? formatters.weekdayNarrow.format(day) : formatters.weekdayShort.format(day)}
               </span>
               {onGoToDay ? (
@@ -2501,7 +2505,7 @@ function TimeGridView({
 
       {/* 全天列(D6):同月格長條、車道、上限 3 列(放不下第 3 列換「+N」);在捲動區外、不捲(D23) */}
       <div role="row" className="grid shrink-0 border-b border-divider text-body" style={{ gridTemplateColumns }}>
-        <div role="rowheader" className="flex flex-col items-end p-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary">
+        <div role="rowheader" className="flex flex-col items-end px-[var(--calendar-text-inset)] py-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary">
           <span className="flex items-center h-tag-md whitespace-nowrap">{labels.allDay}</span>
           <TimeColumnSizer texts={sizerTexts} />
         </div>
@@ -2591,11 +2595,11 @@ function TimeGridView({
             const lastRow = slot === CALENDAR_SLOTS_PER_DAY - 1
             return (
               <div key={slot} role="row" style={{ display: 'contents' }}>
-                {/* 時間欄(照週數欄同一套佔位):刻度只寫整點、靠右、整點線下 4、24 高的框裡置中、不截斷;讀屏名稱 = 這一格的開始時刻 */}
+                {/* 時間欄:刻度只寫整點、靠右、左右各 8(格子內距 4 + 字的內距 4)、整點線下 4、24 高的框裡置中、不截斷;讀屏名稱 = 這一格的開始時刻 */}
                 <div
                   role="rowheader"
                   aria-label={timeFormat.format(slotStart(days[0] ?? new Date(todayMs), slot))}
-                  className="flex flex-col items-end px-[var(--calendar-gap)] pt-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary"
+                  className="flex flex-col items-end px-[var(--calendar-text-inset)] pt-[var(--calendar-gap)] border-r border-divider text-body font-normal text-fg-secondary"
                 >
                   {slot % 2 === 0 && <span aria-hidden className="flex items-center h-tag-md whitespace-nowrap">{hourLabels[slot / 2]}</span>}
                   {slot === 0 && <TimeColumnSizer texts={sizerTexts} />}
@@ -2608,8 +2612,8 @@ function TimeGridView({
                   const mores = loading ? [] : layout.more.filter((m) => m.startMinute >= from && m.startMinute < from + CALENDAR_SLOT_MINUTES)
                   const isToday = iso === todayIso
                   const date = slotStart(day, slot)
-                  const top = (minute: number) => (minute - from) * CALENDAR_PX_PER_MINUTE + CALENDAR_TIME_INSET_Y_PX
-                  const height = (start: number, end: number) => (end - start) * CALENDAR_PX_PER_MINUTE - 2 * CALENDAR_TIME_INSET_Y_PX
+                  // 一塊的上緣與高:上下各離線 1(calendar-views.spec.md「事件方塊」位置;算式只住 calendar-geometry.ts calendarTimeBlockBox)
+                  const box = (start: number, end: number) => calendarTimeBlockBox(start, end, from, framed)
                   return (
                     <div
                       key={iso}
@@ -2619,7 +2623,7 @@ function TimeGridView({
                       className={cn(
                         'relative min-w-0 border-b border-r border-divider last:border-r-0 focus-visible:focus-ring-inset',
                         !hourLine && '[border-bottom-style:dashed]',
-                        bordered && lastRow && 'border-b-0',
+                        framed && lastRow && 'border-b-0',
                         onDateActivate && 'cursor-pointer',
                       )}
                     >
@@ -2642,8 +2646,7 @@ function TimeGridView({
                                 startMinute: piece.startMinute,
                                 endMinute: piece.endMinute,
                                 style: {
-                                  top: top(piece.startMinute),
-                                  height: height(piece.startMinute, piece.endMinute),
+                                  ...box(piece.startMinute, piece.endMinute),
                                   left: `calc(${area} * ${piece.lane / piece.lanes} + var(--calendar-time-inset-x))`,
                                   width: `calc(${area} / ${piece.lanes} - 2 * var(--calendar-time-inset-x))`,
                                 },
@@ -2680,8 +2683,7 @@ function TimeGridView({
                                 startMinute: more.startMinute,
                                 endMinute: more.endMinute,
                                 style: {
-                                  top: top(more.startMinute),
-                                  height: height(more.startMinute, more.endMinute),
+                                  ...box(more.startMinute, more.endMinute),
                                   left: `calc(100% - ${more.reserve}px + var(--calendar-time-inset-x))`,
                                   width: `calc(${more.reserve}px - 2 * var(--calendar-time-inset-x))`,
                                 },
@@ -2738,7 +2740,8 @@ interface AgendaViewProps {
   locale: string
   labels: CalendarLabels
   listName: string
-  bordered: boolean
+  /** 有外框(不貼邊):框跟著內容長(calendar-views.spec.md「議程」捲動);貼邊 = false */
+  framed: boolean
   loading: boolean
   todayMs: number
   dayTitle: Intl.DateTimeFormat
@@ -2751,19 +2754,23 @@ interface AgendaViewProps {
 /** 議程載入中畫幾格骨架(日期框 + 一列)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
-function AgendaView({ days, events, locale, labels, listName, bordered, loading, todayMs, dayTitle, rowText, eventModeOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
+function AgendaView({ days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
   // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
   const dayRows = React.useMemo(
     () => (loading ? days.slice(0, AGENDA_LOADING_DAYS).map((day) => ({ day, rows: [] })) : days.map((day) => ({ day, rows: layoutDay({ day, events, locale }) })).filter((d) => d.rows.length > 0)),
     [days, events, locale, loading],
   )
+  // 高度(calendar-views.spec.md「議程」捲動):有框時框跟著內容長 —— 收在最後一天底下(「沒有事件」只包那一列),放不下才停在容器高、框裡捲
+  //(同 DataTable「表格永遠跟著資料長高,這個參數只決定上限」,data-table.spec.md「二、高度模式」;M23(d) 最接近的同類)。
+  // 做法:框與捲動區都不撐(flex 0 1 auto = 內容高)、可以縮(min-h-0)—— 內容比根節點剩下的高還高時,框被縮到剩下的高、捲動區跟著縮、裡面捲。
+  // 貼邊(沒有框)照舊撐滿(flex-1),最後一天畫底線收尾。月 / 週 / 日不在此列:格子平分高度,本來就撐滿。
   return (
     <div
-      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', bordered && 'rounded-md border border-divider')}
-      data-layout-region={bordered ? 'bounded' : undefined}
+      className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider' : 'flex-1')}
+      data-layout-region={framed ? 'bounded' : undefined}
       data-calendar-view="agenda"
     >
-      <ScrollArea fillX viewportTabIndex={null} className="flex-1 min-h-0">
+      <ScrollArea fillX viewportTabIndex={null} className={cn('min-h-0', !framed && 'flex-1')}>
         {dayRows.length === 0 ? (
           // 整段沒有事件【Q11(定)】
           <p className="p-[var(--layout-space-loose)] text-body text-fg-secondary">{labels.agendaEmpty}</p>
@@ -2779,7 +2786,7 @@ function AgendaView({ days, events, locale, labels, listName, bordered, loading,
                   data-calendar-agenda-day={iso}
                   className={cn(
                     'grid grid-cols-subgrid col-span-2 items-start gap-x-[var(--layout-space-loose)] p-[var(--layout-space-loose)] border-b border-divider',
-                    bordered && 'last:border-b-0',
+                    framed && 'last:border-b-0',
                   )}
                 >
                   {/* 日期框 = 月格日期框(24、全圓、左右 8 對稱、今天實心底);寫法同「+N」清單標題;不可點(D19) */}
