@@ -1395,6 +1395,36 @@
       ],
       "order": 11,
       "orderReason": "user 說不一定要 154;排在既有 user 交代項之後"
+    },
+    {
+      "id": "BL-060",
+      "oldIds": [],
+      "title": "Board(看板)檢視元件:下游 Tasks 多檢視之後要做 Board,問 DS 時程",
+      "kind": "consumer-report",
+      "rootCause": "no-board-component",
+      "status": "open",
+      "verifiedAt": "6d33d8ca",
+      "evidence": [
+        "packages/design-system/src/components 沒有 Board / Kanban 元件(ls 無)",
+        "交接資料夾 notes/consumer-feedback/2026-11-28-workspace-multi-views.md 第 6 題「Board 元件的時程?」;分流記「Board 記待辦」但 2026-11-28 沒寫進正本(2026-11-29 補登)"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "先照通用性一關判斷(≥2 產品會要或世界級普遍有才做進 DS);有第二個產品要用或 user 指定時再開研究"
+    },
+    {
+      "id": "BL-061",
+      "oldIds": [],
+      "title": "在分頁列上直接拖曳排序分頁(下游 Tasks 多檢視;目前排序走 ⌄ 面板裡的拖曳)",
+      "kind": "consumer-report",
+      "rootCause": "tabs-no-direct-drag-reorder",
+      "status": "open",
+      "verifiedAt": "6d33d8ca",
+      "evidence": [
+        "Tabs 元件(components/Tabs)沒有拖曳排序(grep useSortable 0 筆)",
+        "交接資料夾 notes/consumer-feedback/2026-11-28-workspace-multi-views.md 追加 2 第 4 點「分頁列上直接拖曳排序:等 DS 之後加,我們再補」;2026-11-29 範圍重判「拖曳排序 → 單一產品需求,DS 不做,待辦」(當時沒寫進正本,2026-11-29 補登)"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "單一產品需求,DS 暫不做;要做時照 drag-canonical.md(鍵盤替代、讀屏播報、放下位置提示)與 Tabs 溢出捲動的互動一起研究"
     }
   ]
 }
