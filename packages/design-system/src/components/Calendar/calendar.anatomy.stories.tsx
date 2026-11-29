@@ -64,7 +64,7 @@ const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 const OVERVIEW_PARTS: [string, string][] = [
   ['工具列', '在格子區的框外、一列小尺寸控件:左〔‹〕〔今天〕〔›〕+ 月份標題,右〔+ 新事件〕(頁面明示新增入口由頁面提供時才不畫);到格子區隔 tight'],
   ['格子區外框', '只圍星期列與週列(同表格的框只圍表格);預設不貼邊、一定有框;flush(貼邊)時格子區貼齊容器左右下、不畫框、格線保留'],
-  ['星期列', '格陣第一列,文字置中、灰底;窄寬時縮成一個字'],
+  ['星期列', '格陣第一列,文字置中、次要字色、不畫底色與直線,底線保留;窄寬時縮成一個字'],
   ['週數欄', '選用(showWeekNumbers),左側 33 寬,週數放在與日期框同一個 24 框裡'],
   ['日期框', '24 × 24、左上;今天實心底;每月 1 號寫「7月1日」'],
   ['全天 / 跨日長條', '類別淡底,可橫跨多格、換週切段,斷開那端直角'],
@@ -83,6 +83,7 @@ const OVERVIEW_PROPS: [string, string, string][] = [
   ['moreListMaxHeight', '9 列 + 半列', '「+N」清單的高度上限,只能往更矮調'],
   ['locale / weekStartsOn', "'zh-TW' / 從語系推", '標題、星期名、時間格式與週起始日'],
   ['eventTimeFormat', '跟語系(zh-TW 12 小時)', '事件開始時間的寫法'],
+  ['eventDateFormat', 'DatePicker 預設日期寫法 + locale', '詳情時間欄(與議程跨日時刻)的日期段寫法;值同 DatePicker 的 formatOptions + locale'],
   ['labels', '繁中', '讀屏字串(CalendarLabels)'],
   ['moreLabel', '+N', '「+N」的計數文字'],
   // 第二段(2026-11-28,calendar-views.spec.md「API」)
@@ -255,7 +256,7 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td>星期列</Td>
-                  <Td mono>role=row(格陣第一列)· columnheader p-[var(--calendar-gap)] · 內容 h-tag-md · text-body font-medium · bg-muted</Td>
+                  <Td mono>role=row(格陣第一列)· columnheader p-[var(--calendar-gap)] · 內容 h-tag-md · text-body font-medium text-fg-secondary · 無底色 · 只畫底線 border-b border-divider</Td>
                   <Td>列高 32 = 4 + 24 + 4(與日期列同一個列高單位);看得見的字「週日」,讀屏名稱「星期日」</Td>
                 </tr>
                 <tr>
@@ -296,7 +297,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>週數欄(showWeekNumbers)</Td>
                   <Td mono>寬 calc(2 × var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line)) · p-[var(--calendar-gap)] · 週數框 h-tag-md min-w-tag-md(同日期框)· text-body font-normal text-fg-secondary tabular-nums</Td>
-                  <Td>左側獨立窄欄,與日期格同一套:格子內距 4、週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 4 + 24 + 4 + 格線 1 = 33,週數與日期數字離格線同一套算法;欄頭「週」上下左右置中,灰底條延伸過去;格線同日期格。週數格是 rowheader,不是操作目標</Td>
+                  <Td>左側獨立窄欄,與日期格同一套:格子內距 4、週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 4 + 24 + 4 + 格線 1 = 33,週數與日期數字離格線同一套算法;欄頭「週」上下左右置中,跟著星期列不畫底色;格線同日期格。週數格是 rowheader,不是操作目標</Td>
                 </tr>
                 <tr>
                   <Td>載入中(loading)</Td>
