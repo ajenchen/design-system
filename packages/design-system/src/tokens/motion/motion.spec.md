@@ -23,7 +23,7 @@ benchmark:
 
 Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延遲時間(對齊 token 名 `delay` 術語)。**目的不是動畫長度,是「user 真的想看」過濾器** — 短暫滑過不該觸發 expensive overlay(ProfileCard fetch 資料 / Tooltip 視覺擾動)。
 
-**Scope**:motion token 統一在 `--motion-*` 前綴下,兩個 sub-family:(A)**delay**(hover 開/關延遲,見下;2026-11-15 起值只住程式常數 `motion.ts`,CSS 名字退場,見下表後的註)(B)**進出場動畫**(overlay fade/zoom/slide 的 duration/easing/幾何,與原地展開收合的高度動畫,見「進出場動畫 token」段與「開合動畫:何時播、怎麼收尾」段)(C)**在畫面上變化**(開著的浮層換尺寸,2026-11-29 起,見「在畫面上變化」段)。overlay 開啟後的 fetch loading 視覺(skeleton / 留空)屬各 consumer 元件 spec,不在 motion token scope。
+**Scope**:motion token 統一在 `--motion-*` 前綴下,三個 sub-family:(A)**delay**(hover 開/關延遲,見下;2026-11-15 起值只住程式常數 `motion.ts`,CSS 名字退場,見下表後的註)(B)**進出場動畫**(overlay fade/zoom/slide 的 duration/easing/幾何,與原地展開收合的高度動畫,見「進出場動畫 token」段與「開合動畫:何時播、怎麼收尾」段)(C)**在畫面上變化**(開著的浮層換尺寸,2026-11-29 起,見「在畫面上變化」段)。overlay 開啟後的 fetch loading 視覺(skeleton / 留空)屬各 consumer 元件 spec,不在 motion token scope。
 
 ## 三層 tier 系統
 
