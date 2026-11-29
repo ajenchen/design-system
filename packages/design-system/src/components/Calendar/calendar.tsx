@@ -78,6 +78,7 @@ import {
 // 詳情時間欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
 // 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」時間欄)
 import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS } from '@/design-system/components/DatePicker/range-format'
+import type { DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
@@ -97,8 +98,8 @@ import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-cont
  * - patterns: [action-bar(工具列排法:標題在左、按鈕靠右;action-bar.spec.md:109 / :121), element-anatomy/truncated-text]
  *   (工具列在格子區的框外、一列 sm 控件,同 DataTable 表格上方的工具列 —— layoutSpace.spec.md「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」;
  *   2026-11-27 前是框裡的 ChromeHeader 固定高 48 / 56,calendar.spec.md「外殼」)
- * - tokens: [--layout-space-tight(工具列 → 格子區)/ --layout-space-loose(貼邊擺法時工具列左右內距), --tag-height-md(h-tag-md / min-w-tag-md), --divider, --muted, --info, --neutral-hover,
- *   --fg-secondary / --foreground(有時段事件的時間 / 標題【TIMECOLOR(定)】), --font-body-size(色條高 = 字高【BAR(定)】), --radius-sm(色條圓頭,radius.css 短邊 ≤ 10px),
+ * - tokens: [--layout-space-tight(工具列 → 格子區)/ --layout-space-loose(貼邊擺法時工具列左右內距), --tag-height-md(h-tag-md / min-w-tag-md), --divider, --info, --neutral-hover,
+ *   --fg-secondary / --foreground(有時段事件的時間 / 標題【TIMECOLOR(定)】;星期列的字 = --fg-secondary、不畫底色【WEEKDAY-HEAD-PLAIN(定)】), --font-body-size(色條高 = 字高【BAR(定)】), --radius-sm(色條圓頭,radius.css 短邊 ≤ 10px),
  *   categorical-color.ts(長條 CAT_EVENT / 唯讀 CAT_SUBTLE / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL)]
  * - 幾何常數: ./calendar-geometry.ts(格內所有空隙、文字內距、色條寬、格最小高、週數欄寬、窄寬度門檻、每格列數 k 的算式、跨日長條的寬;元件內變數 --calendar-*)
  * - 時間字: Intl.DateTimeFormat(locale, eventTimeFormat ?? DatePicker/range-format.ts DEFAULT_TIME_FORMAT_OPTIONS = { hour: 'numeric', minute: '2-digit' })
@@ -109,6 +110,7 @@ import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-cont
  *   本檔只管錨在哪(被點的那一段;從清單開時左右取清單外框)—— 開向由詳情浮層照 DS 子選單擺法定(先開右、放不下翻左,popover.spec.md「禁止事項」用法 (2));
  *   從當下 events 依 id 取最新那一筆、全天切換的記憶、焦點歸還(lib/overlay-focus-return.ts returnFocusToOpener);
  *   時間欄平常與編輯中的寫法 = DatePicker 的預設日期段(DatePicker/range-format.ts DATE_RANGE_DEFAULT_DATE_OPTIONS,兩位數月日)+ 月格同一份 eventTimeFormat;
+ *   日期段可由 eventDateFormat(型別 = DatePicker 的 DateFormatOptions:formatOptions + locale)整段換掉,議程滿 24 小時的有時段事件共用同一份;
  *   詳情開著時那一段維持滑過色 = categorical-color.ts CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open / --neutral-hover
  * - spec refs: calendar.spec.md「工具列」「Cell 規則」(隱藏週末 / 週數欄)「間距」「焦點框」「狀態與邊界案例」(載入中)「窄寬度」「A11y 預設」;
  *   header-canonical.spec.md:26 / :68 / :73;tag.spec.md「尺寸」;focus-canonical.md「問題二」;
@@ -524,6 +526,18 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   eventTimeFormat?: Intl.DateTimeFormatOptions
 
   /**
+   * 事件的**日期段**寫法 —— 與 DatePicker 同一組設定(`DateFormatOptions` = `formatOptions` + `locale`,產品給 DatePicker 的那一份可以原樣傳進來)。
+   * 套用的地方:詳情時間欄(平常與編輯中的字;編輯中那個 `DatePicker.Range` 的語系也是它)、議程裡滿 24 小時的有時段事件的起訖日期時刻
+   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」時間欄)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
+   * 讀屏名稱裡的日期 —— 那些跟 `locale` 走。
+   * `formatOptions` 只取日期欄位(年 / 月 / 日 / 星期 / 紀元 / `dateStyle`),時間段一律照 `eventTimeFormat`、時區一律是瀏覽器的【AI 推導】;
+   * `locale` 管這一段整串字(Intl 一個格式化器排日期與時間,區間的連接字也跟它;例 zh-TW 跨日寫「至」)。
+   * 沒傳 = 現行寫法:DatePicker 的預設日期寫法(兩位數月日)+ `locale`(en-US「07/15/2026, 10:30 – 11:30」)。
+   * 例:英文介面、產品統一 `2026/07/15` → `eventDateFormat={{ locale: 'zh-TW' }}`(配 `eventTimeFormat` 24 小時 →「2026/07/15 10:30 – 11:30」)。
+   */
+  eventDateFormat?: DateFormatOptions
+
+  /**
    * 月檢視 ‹ › 的讀屏名稱。這五個工具列字串(含下面的 `navAriaLabel` / `todayLabel` / `createLabel`)照 lib/i18n/README.md「Fallback chain」:
    * 這裡的參數 → I18nProvider `calendar.previous` / `.next` / `.navigation` / `.today` / `.create` → DS 預設繁中(2026-11-29 接上;鍵名同 Pagination `previous` / `next`、Breadcrumb `navigation`)。
    */
@@ -598,6 +612,19 @@ const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl.DateTimeFormatOptions> = DEFAULT_
  * `Intl.DateTimeFormat#formatRange` 是 ES2021,本套件 tsconfig 的 lib 是 ES2020 —— 型別上沒有它、執行環境也另外判斷(同 DatePicker/range-format.ts
  * 的 RangeCapableFormatter 寫法);沒有時寫兩端。
  */
+/**
+ * `eventDateFormat.formatOptions` 的日期段:只留日期欄位(年 / 月 / 日 / 星期 / 紀元,或 `dateStyle`)【AI 推導】——
+ * 時間段一律照 `eventTimeFormat`(產品給 DatePicker 的 formatOptions 常帶時分,原樣傳進來也不會讓全天事件多出 00:00),
+ * 時區欄位不收(格子、「今天」與時間字一律瀏覽器時區,calendar.spec.md「資料語意」時區)。寫了 `dateStyle` 只留它(Intl 不准與年月日混寫)。
+ */
+const DATE_SEGMENT_FIELDS = ['era', 'year', 'month', 'day', 'weekday'] as const
+function pickDateSegment(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions {
+  if (options.dateStyle) return { dateStyle: options.dateStyle }
+  const picked: Intl.DateTimeFormatOptions = {}
+  for (const field of DATE_SEGMENT_FIELDS) if (options[field] !== undefined) Object.assign(picked, { [field]: options[field] })
+  return picked
+}
+
 function formatRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date): string {
   const capable = formatter as Intl.DateTimeFormat & { formatRange?: (startDate: Date, endDate: Date) => string }
   return typeof capable.formatRange === 'function' ? capable.formatRange(start, end) : `${formatter.format(start)} – ${formatter.format(end)}`
@@ -1034,6 +1061,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   className,
   locale = DEFAULT_DATE_LOCALE,
   eventTimeFormat,
+  eventDateFormat,
   prevAriaLabel: prevAriaLabelProp,
   nextAriaLabel: nextAriaLabelProp,
   navAriaLabel: navAriaLabelProp,
@@ -1190,14 +1218,27 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   //   DATE-TIME(定)2026-11-26:日期一律補零、時間 12 / 24 跟語系(eventTimeFormat 是本元件的覆寫參數)。
   //   eventTimeFormat 用 timeStyle 時不能和年月日欄位混寫(Intl 規定)→ 日期段改 dateStyle short(語系自己的數字日期,不保證補零),
   //   同一套「consumer 寫了就照它」。
+  //   日期段可由 eventDateFormat 換(2026-11-29 BL-069,產品回報:英文介面要 2026/11/30;calendar.spec.md「事件詳情浮層」時間欄):
+  //   formatOptions 只取日期欄位(pickDateSegment)、取代 DatePicker 預設;locale 管整串字(一個 Intl 格式化器排日期與時間,formatRange 才能合併同一天)。
+  //   反過來的衝突同一條處理【AI 推導】:日期段寫 dateStyle、時間段寫欄位 → 時間段改 timeStyle short(保留 hour12 / hourCycle,Intl 准兩者並用)。
+  //   沒傳 eventDateFormat 時三條路徑與 2026-11-29 前逐字相同(dateOptions = DATE_RANGE_DEFAULT_DATE_OPTIONS、語系 = locale)。
+  const eventDateFormatKey = JSON.stringify(eventDateFormat?.formatOptions ?? null)
+  const detailLocale = eventDateFormat?.locale ?? locale
   const detailReadFormat = React.useMemo(() => {
     const timeFormat = JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions
+    const custom = JSON.parse(eventDateFormatKey) as Intl.DateTimeFormatOptions | null
+    // 沒寫任何日期欄位(例:只傳了時分)= 日期段照 DatePicker 預設,不讓 Intl 退回它自己的預設寫法
+    const picked = custom ? pickDateSegment(custom) : null
+    const dateOptions: Intl.DateTimeFormatOptions = picked && Object.keys(picked).length > 0 ? picked : { ...DATE_RANGE_DEFAULT_DATE_OPTIONS }
     const usesStyle = 'timeStyle' in timeFormat || 'dateStyle' in timeFormat
-    return {
-      timed: usesStyle ? { dateStyle: 'short' as const, ...timeFormat } : { ...DATE_RANGE_DEFAULT_DATE_OPTIONS, ...timeFormat },
-      allDay: { ...DATE_RANGE_DEFAULT_DATE_OPTIONS },
-    }
-  }, [eventTimeFormatKey])
+    const dateStyle = dateOptions.dateStyle
+    const timed: Intl.DateTimeFormatOptions = usesStyle
+      ? { dateStyle: dateStyle ?? 'short', ...timeFormat }
+      : dateStyle
+        ? { dateStyle, timeStyle: 'short', ...(timeFormat.hour12 !== undefined && { hour12: timeFormat.hour12 }), ...(timeFormat.hourCycle !== undefined && { hourCycle: timeFormat.hourCycle }) }
+        : { ...dateOptions, ...timeFormat }
+    return { timed, allDay: dateOptions }
+  }, [eventTimeFormatKey, eventDateFormatKey])
 
   // 星期列:取 `days[0..6]`(格陣起點開始 7 天,正好一週),隱藏週末時同步拿掉那幾天
   const weekdays = React.useMemo(
@@ -1614,7 +1655,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const timeRangeText = (start: Date, end: Date) =>
     end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end)
   // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
-  const agendaDateTime = React.useMemo(() => new Intl.DateTimeFormat(locale, detailReadFormat.timed), [locale, detailReadFormat])
+  // (與詳情時間欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」時間欄)
+  const agendaDateTime = React.useMemo(() => new Intl.DateTimeFormat(detailLocale, detailReadFormat.timed), [detailLocale, detailReadFormat])
   const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => {
     const { title } = entry.event
     if (entry.kind === 'timed') {
@@ -1722,7 +1764,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css「最多穿過兩層沒有標記的包層」):放進 DialogBody / SheetBody 這類
           會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 不標(標了就跟 DOM 不一致)。
           星期列 2026-11-25 前在格陣外、沒有任何角色(稽核 D14);依 calendar.spec.md「A11y 預設」它是格陣的第一個 row、每格 columnheader。
-          sticky 表頭不採用:灰底 --muted 是半透明(semantic.css),捲過去的內容會從底下透出來 —— 所以星期列放在捲動區外。
+          sticky 表頭不採用:星期列不畫底色(2026-11-29 起【WEEKDAY-HEAD-PLAIN(定)】;之前的灰底 --muted 也是半透明,semantic.css),
+          捲過去的內容會從字底下透出來 —— 所以星期列放在捲動區外。
           ARIA 的 grid > row 之間夾著 ScrollArea 的三層 div(Radix Root / Viewport / 內層):都沒有角色、沒有 aria 屬性、不可聚焦
           → 讀屏與 axe 都穿透它們(viewportTabIndex={null}:格陣是 composite,捲動包層不得多一個 Tab 停靠點,scroll-area.tsx 註解)。
           週 / 日 / 議程(calendar-views.spec.md)用同一個外框寫法、同一個 gridRef(詳情浮層找事件新位置的方塊、焦點歸還都從這裡找),見 TimeGridView / AgendaView。 */}
@@ -1741,17 +1784,18 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
         // 滑鼠進格那一天:同樣委派在格陣上(見上方「滑鼠進格那一天」)。
         onPointerDown={handleGridPointerDown}
       >
-        {/* 星期列:字樣 text-foreground text-body font-medium、置中、bg-muted 灰底條與底線都維持(calendar.spec.md「Cell 規則」星期列條;
-            字樣【P6、總帳更正 #6】、灰底【總帳更正 #9】)。內距【AI 推導】:左右 = 格子內距、上下讓列高 = 4 + 列高單位 24 + 4 = 32
+        {/* 星期列:不畫底色、字 text-fg-secondary text-body font-medium、置中、不畫直線、底線保留(calendar.spec.md「Cell 規則」星期列條
+            【WEEKDAY-HEAD-PLAIN(定)】,2026-11-29 user「圖可以」;取代 bg-muted 灰底【總帳更正 #9】與 text-foreground【P6、總帳更正 #6】)。
+            內距【AI 推導】:左右 = 格子內距、上下讓列高 = 4 + 列高單位 24 + 4 = 32
             (與日期列同一個列高單位;內容盒 h-tag-md 置中,所以列高不跟字型行高走)。2026-11-25 前寫死 px-2 py-1.5(列高 33)。
             看得見的字 = Intl weekday short(「週日」),窄的時候 narrow(「日」,calendar.spec.md「窄寬度」);讀屏名稱 = long(「星期日」)。
             欄由 gridTemplateColumns 給(週數欄 + 看得見的日子;與下方週列同一個字串)。容器 text-body 是 1dbaa68af 為了讓週數欄寬的 `ch` 在兩個格陣
             解析成同一個字級加的;2026-11-26 起欄寬改讀 --tag-height-md、不再用 ch【WEEKNUM-BOX(定)】,這兩個 text-body 沒有拿掉 —— 格內沒自帶字級的元素
             已經繼承它,拿掉要另外驗,不在週數欄那一包的範圍。 */}
-        <div role="row" className="grid shrink-0 border-b border-divider bg-muted text-body" style={{ gridTemplateColumns }}>
+        <div role="row" className="grid shrink-0 border-b border-divider text-body" style={{ gridTemplateColumns }}>
           {showWeekNumbers && (
             // 週數欄欄頭「週」(labels.weekNumberHeader):一般字重、fg-secondary、上下左右置中(calendar.spec.md「Cell 規則」週數欄【Q10b(定)】);
-            // 灰底條本來就是整列的底,延伸到這一格【AI 推導】。名稱由文字來(不另掛 aria-label)。
+            // 跟著星期列不畫底色【WEEKDAY-HEAD-PLAIN(定)】。名稱由文字來(不另掛 aria-label)。
             <div role="columnheader" className="flex items-center justify-center p-[var(--calendar-gap)] text-body font-normal text-fg-secondary">
               <span className="flex items-center h-tag-md">{labels.weekNumberHeader}</span>
             </div>
@@ -1761,7 +1805,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
               key={weekday.day}
               role="columnheader"
               aria-label={weekday.long}
-              className="flex justify-center p-[var(--calendar-gap)] text-body text-foreground font-medium"
+              className="flex justify-center p-[var(--calendar-gap)] text-body text-fg-secondary font-medium"
             >
               <span className="flex items-center h-tag-md">{narrow ? weekday.narrow : weekday.short}</span>
             </div>
@@ -2107,7 +2151,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           anchor={detailTarget?.anchor ?? null}
           detail={eventDetail}
           labels={labels}
-          locale={locale}
+          locale={detailLocale}
+          // 日期段換了語系時,編輯中日曆面的週起始日仍跟格陣同一個(eventDateFormat 只管寫法);沒換時照舊由 DatePicker 從語系推 —— 與 2026-11-29 前相同【AI 推導】
+          weekStartsOn={eventDateFormat?.locale ? resolvedWeekStartsOn : undefined}
           readFormat={detailReadFormat}
           onClose={closeDetail}
           onCloseAutoFocus={handleDetailCloseAutoFocus}
@@ -2458,12 +2504,15 @@ function TimeGridView({
       onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
     >
-      {/* 星期列(D5):灰底、字樣同月;每欄 =「星期 + 日期框」整組水平置中(同月格星期列置中 C10;calendar-views.spec.md「星期列」);
-          週檢視有開日檢視時日期框是按鈕(D19)。
+      {/* 星期列(D5):字樣同月 —— 不畫底色、字 text-fg-secondary(星期與日期都是;今天的實心底照舊 text-on-emphasis)、字重 500、
+          不畫直線、底線保留【WEEKDAY-HEAD-PLAIN(定)】(calendar-views.spec.md「星期列」);每欄 =「星期 + 日期框」整組水平置中
+          (同月格星期列置中 C10)。週檢視有開日檢視時日期框是按鈕(D19)。
+          直線拿掉的寫法 = 格線改透明、寬照舊 1(`border-transparent`):這一列的每一格(含左上角)內容框與下方全天列 / 時間格同寬,
+          置中與欄寬都不因拿線移動半格 —— 左上角那格是 max-content 欄,少 1 會讓整列欄線與下方錯開 1【AI 推導】。
           時間欄三格(這一格、全天列、時間格)左右內距一律 --calendar-text-inset 8 = 格子內距 4 + 字的內距 4(同月格事件文字的兩層內距),
           三格各放同一份不可見的最寬字 → max-content 欄寬相同、欄線對齊(calendar-views.spec.md「時間欄」) */}
-      <div role="row" className="grid shrink-0 border-b border-divider bg-muted text-body" style={{ gridTemplateColumns }}>
-        <div aria-hidden className="px-[var(--calendar-text-inset)] border-r border-divider"><TimeColumnSizer texts={sizerTexts} /></div>
+      <div role="row" className="grid shrink-0 border-b border-divider text-body text-fg-secondary" style={{ gridTemplateColumns }}>
+        <div aria-hidden className="px-[var(--calendar-text-inset)] border-r border-transparent"><TimeColumnSizer texts={sizerTexts} /></div>
         {days.map((day, col) => {
           const iso = isos[col]
           const isToday = iso === todayIso
@@ -2480,9 +2529,9 @@ function TimeGridView({
               key={iso}
               role="columnheader"
               aria-label={`${isToday ? labels.todayPrefix : ''}${fullDate}`}
-              className="flex items-center justify-center gap-[var(--calendar-gap)] min-w-0 p-[var(--calendar-gap)] overflow-hidden border-r border-divider last:border-r-0"
+              className="flex items-center justify-center gap-[var(--calendar-gap)] min-w-0 p-[var(--calendar-gap)] overflow-hidden border-r border-transparent last:border-r-0"
             >
-              <span aria-hidden className="text-foreground font-medium whitespace-nowrap">
+              <span aria-hidden className="font-medium whitespace-nowrap">
                 {narrow ? formatters.weekdayNarrow.format(day) : formatters.weekdayShort.format(day)}
               </span>
               {onGoToDay ? (
@@ -2835,7 +2884,8 @@ export const calendarMeta = {
   // 沒有 disabled:Calendar 沒有停用參數(calendar.spec.md「API(第一段)」沒有 disabled;唯讀用 readOnlyDates / readOnlyEvents)
   states: ['default', 'hover', 'focus-visible'],
   tokens: {
-    bg: ['bg-muted', 'bg-neutral-hover', 'bg-info', 'bg-surface'],
+    // 2026-11-29 起星期列不畫底色【WEEKDAY-HEAD-PLAIN(定)】,bg-muted 不再是本元件的 token
+    bg: ['bg-neutral-hover', 'bg-info', 'bg-surface'],
     fg: ['text-fg-muted', 'text-foreground', 'text-fg-secondary', 'text-on-emphasis'],
     ring: ['focus-ring-inset', '--ring'],
   },

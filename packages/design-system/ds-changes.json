@@ -672,8 +672,10 @@
       ],
       "errata": [],
       "added": [
+        {"id":"0.1.0-beta.155/CalendarProps.eventDateFormat","target":"CalendarProps.eventDateFormat","note":"Calendar 新增選填參數 eventDateFormat(型別 = DatePicker 的 DateFormatOptions:formatOptions + locale,產品給 DatePicker 的那一份可以原樣傳):換事件詳情時間欄(平常與編輯中)與議程裡滿 24 小時有時段事件的日期段寫法,時間段照舊跟 eventTimeFormat;formatOptions 只取日期欄位,locale 管整串字(區間連接字也跟它)。不傳 = 跟原本一樣(DatePicker 預設日期寫法 + locale)。例:英文介面、平台統一 2026/07/15 → eventDateFormat={{ locale: 'zh-TW' }};範例:Calendar 展示「英文介面、平台統一日期寫法」,設計規格「元件總覽」參數速查多一列。","spec":"src/components/Calendar/calendar.spec.md「事件詳情浮層」","paths":["packages/design-system/src/components/Calendar/calendar.tsx","packages/design-system/src/components/Calendar/calendar-event-detail.tsx","packages/design-system/src/components/Calendar/calendar.stories.tsx","packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx"]}
       ],
       "updated": [
+        {"id":"0.1.0-beta.155/Calendar.weekday-head-plain","target":"Calendar 星期列(月 / 週 / 日檢視;含週數欄欄頭「週」、週 / 日左上角那格)","note":"星期列拿掉淡灰底(--muted),字從主色 --foreground 改次要色 --fg-secondary(週 / 日的日期數字一起;今天的實心底不變),字重 500 與字級不變;週 / 日星期列每欄之間與左上角的直線拿掉(格線改透明、寬照舊 1,欄寬與置中不動),時間格與全天列自己的欄線、星期列底與全天列底兩條橫線照舊(user 2026-11-29「圖可以」)。產品端不用改程式。","spec":"src/components/Calendar/calendar.spec.md「Cell 規則」","paths":["packages/design-system/src/components/Calendar/calendar.tsx","packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx"]}
       ],
       "noVisibleChange": [
       ]

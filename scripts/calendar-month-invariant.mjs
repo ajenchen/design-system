@@ -120,6 +120,13 @@
  *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0、不標、最後一列底線 1;
  *           V12M 邊距 —— 不貼邊:格子區離容器左右 = loose、離容器底 = loose(議程框跟著內容長:≥ loose);貼邊:格子區左右下 = 容器的邊;
  *           V12T 工具列 —— 不貼邊:第一顆鈕左緣 / 最後一顆鈕右緣 = 框的兩緣;貼邊:離容器邊 = loose。每一種各一個對照組(MUTANTS,block 'viewShell')。
+ *         WH 星期列樣式(calendar.spec.md「Cell 規則」星期列、calendar-views.spec.md「星期列」【WEEKDAY-HEAD-PLAIN(定)】,user 2026-11-29「圖可以」;
+ *           區塊 weekdayHead;月 / 月 + 週數欄 / 週 / 日各量,格名 WH<n>-{month|weeknum|week|day}):WH1 星期列與每一格底色透明;
+ *           WH2 字色 = --fg-secondary(頁面上現算;週 / 日的日期數字一起,今天的實心底另計)、星期欄頭的字重 500;WH3 每一格沒有直線(寬 0 或透明);
+ *           WH4 星期列底線 = --divider ≥ 1px,週 / 日另量全天列底線。
+ *         DF 日期段格式 eventDateFormat(calendar.spec.md「事件詳情浮層」日期段格式,2026-11-29 BL-069;區塊 dateFormat;展示「英文介面、平台統一日期寫法」):
+ *           DF1 沒傳 = en-US 寫法(有時段「07/15/2026」開頭、全天 07/08/2026 與 07/09/2026)、DF2 傳 { locale: 'zh-TW' } 兩位數年月日 = 「2026/07/15」開頭、
+ *           全天 2026/07/08 與 2026/07/09;兩格都不得出現另一種寫法。
  *   紅: --selftest 逐一注入:星期列搬出格陣、週列高改 auto、最後一週留底線、格子內距 6、工具列改回內距撐高、nav 沒名稱、
  *       欄頭名稱改成短字、捲動區變成可聚焦(axe required-children)、捲動區不能捲、事件列高 20、事件列焦點框改回往內、1 號的實心底被壓成 24 寬、
  *       格最小高沒算格線(回到 60)、
@@ -141,7 +148,9 @@
  *       「+N」焦點歸還失效 / 改回淡灰小字 / 焦點框往內 / 點擊冒泡到格子、清單沒蓋在格子上 / 比格子窄 / 標題列畫回分隔線 / body 恢復上內距 / 順序倒過來 /
  *       唯讀的列變按鈕 / 可點列改回 inline-block(列高由字型撐)/ 沒有高度上限 / 標題列跟著捲 / 底部沒有內距 / 點外面後焦點被搶回「+N」、
  *       週 / 日 / 議程(2026-11-29):時間欄三塊改回左右 4、事件方塊與「+N」方塊下緣貼線(高多 1)、星期列改回靠左、議程有框時框撐滿容器 / 放不下也不縮、
- *       不貼邊沒畫框 / 貼邊畫回框 / 最後一列底線錯 / 格子區離容器的邊多 4 / 工具列兩端多 4 內距
+ *       不貼邊沒畫框 / 貼邊畫回框 / 最後一列底線錯 / 格子區離容器的邊多 4 / 工具列兩端多 4 內距、
+ *       星期列(2026-11-29):放回淡灰底 / 字改回主色 / 星期欄頭字重 400 / 每欄畫回直線 / 星期列底線拿掉 / 全天列底線拿掉、
+ *       日期段格式:沒傳時寫成年在前 / eventDateFormat 沒接上
  *       —— 每一個都必須讓對應的那一格紅。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等 Storybook 回報渲染完成與被量的格陣出現,不睡固定時間);
  *       開不起來 / 等不到格陣 = 儀器失效(INSTRUMENT-FAIL,exit 1 並點名),不讀成通過。
@@ -186,9 +195,10 @@ const SHARD = (() => {
 // 2026-11-26 本機實量(不分片:主判定 82 秒 + --selftest 852 秒;detail 一塊 = 主判定 47 秒 + 26 個突變 723 秒,佔八成 → 只有它拆突變):
 // 三片各約 311–312 秒(區塊 / 突變的 ⏱ 加總;LPT 排法)。
 // 2026-11-29(R154-CAL)本機實量:新區塊 viewShell 主判定 12 秒 + 5 個突變 59 秒 → 放第 2 片;views 多 5 個突變(約 19 秒,在第 1 片)。
+// 2026-11-29(155 cal 線)新區塊 weekdayHead(星期列樣式,6 個突變)放第 0 片、dateFormat(日期段格式,2 個突變)放第 1 片;秒數見回報的 ⏱。
 const CALENDAR_MONTH_SHARDS = [
-  ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyHover', 'timeFormat', 'detail@0/3'],
-  ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'todayFirst'],
+  ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyHover', 'timeFormat', 'detail@0/3', 'weekdayHead'],
+  ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'todayFirst'],
   ['layout', 'axe', 'namesClickable', 'weekNumbers', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'contrast', 'moreList', 'detail@2/3', 'viewShell'],
 ]
 /** 分片單位 → { block, i, m }('區塊名' = @0/1);寫法不對回 null */
@@ -274,6 +284,8 @@ const STORY = {
   week: storyId(/calendar-展示--team-week-view$/u),
   day: storyId(/calendar-展示--team-day-view$/u),
   agenda: storyId(/calendar-展示--team-agenda-view$/u),
+  // 日期段格式 eventDateFormat(calendar.spec.md「事件詳情浮層」日期段格式;2026-11-29 BL-069,dateFormat 區塊)
+  platformDate: storyId(/calendar-展示--english-ui-platform-date-format$/u),
 }
 // 「+N」清單那一則(設計規格「狀態行為:「+N」清單開著」):年度使用者大會那天,與格內排序(calendar.spec.md「格內排序」)推出的清單順序
 const MORE_DAY = '2026-07-22'
@@ -949,6 +961,68 @@ function judgeHeadCenter(id, heads, want) {
   check(id, heads.length === want && bad.length === 0,
     `星期列 ${heads.length} 欄(規格 ${want});「星期 + 日期框」離欄內緣 左 − 右 = ${heads.map((h) => (Number.isFinite(h.diff) ? h.diff.toFixed(2) : '?')).join(' / ')}(規格每欄 ≤ 0.5:整組置中)`)
 }
+/**
+ * 頁面端(WH 星期列樣式【WEEKDAY-HEAD-PLAIN(定)】,calendar.spec.md「Cell 規則」星期列、calendar-views.spec.md「星期列」):
+ * 星期列 = 格陣直接子層的第一個 row(月格只有它;週 / 日的第二個是全天列)。期望色由 token 在格陣外(Calendar 根節點)現算(不寫死色值):
+ * --fg-secondary(字)、--divider(橫線)、--muted / --foreground(改前的底與字,只印不判)。字 = 欄頭裡有字的最內層元素(看得見的;
+ * 自己有實心底的是今天的日期框【C8(定)】,不在本條,只計數)。以原始碼序列化傳入,不得引用外部變數。
+ */
+const WEEKDAY_HEAD = () => {
+  const grid = document.querySelector('[role="grid"]')
+  const rows = grid ? [...grid.querySelectorAll(':scope > [role="row"]')] : []
+  const head = rows[0]
+  if (!head) return null
+  // 探針放在格陣外(Calendar 根節點):放進星期列會跟著被量的東西一起被改(對照組「字改回主色」把探針也染成主色,期望值跟著變 → 量不到,2026-11-29 實跑抓到)
+  const host = grid.parentElement ?? document.body
+  const probe = (css) => { const el = document.createElement('span'); el.style.cssText = `position:absolute;visibility:hidden;${css}`; host.append(el); const cs = getComputedStyle(el); const v = { color: cs.color, bg: cs.backgroundColor, line: cs.borderBottomColor }; el.remove(); return v }
+  const alpha = (c) => {
+    if (!c || c === 'transparent') return 0
+    const slash = /\/\s*([\d.]+)(%?)\s*\)$/u.exec(c)
+    if (slash) return slash[2] ? parseFloat(slash[1]) / 100 : parseFloat(slash[1])
+    const rgba = /^rgba\(([^)]+)\)$/u.exec(c)
+    return rgba ? parseFloat(rgba[1].split(',')[3]) : 1
+  }
+  const tok = probe('color:var(--fg-secondary);background-color:var(--muted);border-bottom:1px solid var(--divider)')
+  const fg = probe('color:var(--foreground)').color
+  const hcs = getComputedStyle(head)
+  const cells = [...head.children].map((el) => {
+    const cs = getComputedStyle(el)
+    return { name: el.getAttribute('role') === 'columnheader' ? (el.getAttribute('aria-label') ?? el.textContent.trim()) : '(左上角)', bg: cs.backgroundColor, bgA: alpha(cs.backgroundColor),
+      rightW: parseFloat(cs.borderRightWidth), rightC: cs.borderRightColor, rightA: alpha(cs.borderRightColor), leftW: parseFloat(cs.borderLeftWidth), leftA: alpha(cs.borderLeftColor) }
+  })
+  const leaves = [...head.querySelectorAll('[role="columnheader"] *')]
+    .filter((el) => !el.children.length && el.textContent.trim() && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().width > 0)
+    .map((el) => { const cs = getComputedStyle(el); return { text: el.textContent.trim(), color: cs.color, weight: cs.fontWeight, ownBgA: alpha(cs.backgroundColor), weekday: el.closest('[role="columnheader"]').hasAttribute('aria-label') } })
+  const lineOf = (row) => (row ? { w: parseFloat(getComputedStyle(row).borderBottomWidth), color: getComputedStyle(row).borderBottomColor } : null)
+  return {
+    secondary: tok.color, muted: tok.bg, divider: tok.line, foreground: fg,
+    rowBg: hcs.backgroundColor, rowBgA: alpha(hcs.backgroundColor), cells, leaves,
+    headerCount: head.querySelectorAll(':scope > [role="columnheader"]').length,
+    headLine: lineOf(head), allDayLine: rows.length > 1 ? lineOf(rows[1]) : null, view: grid.getAttribute('data-calendar-view') ?? 'month',
+  }
+}
+/** WH1–WH4 一個檢視的四格;allDay = 這個檢視有全天列(週 / 日) */
+function judgeWeekdayHead(v, h, { allDay }) {
+  if (!h) { instrumentFails.push({ cell: `WH-${v}`, detail: '找不到格陣的星期列' }); return }
+  const uniq = (xs) => [...new Set(xs)].join(' / ')
+  check(`WH1-${v}`, h.rowBgA === 0 && h.cells.length > 0 && h.cells.every((c) => c.bgA === 0),
+    `星期列底 ${h.rowBg}、${h.cells.length} 格底 ${uniq(h.cells.map((c) => c.bg))}(規格:透明;改前 --muted = ${h.muted})`)
+  const plain = h.leaves.filter((l) => l.ownBgA === 0)
+  const today = h.leaves.length - plain.length
+  const badColor = plain.filter((l) => l.color !== h.secondary)
+  const badWeight = h.leaves.filter((l) => l.weekday && l.weight !== '500')
+  check(`WH2-${v}`, plain.length >= h.headerCount && h.headerCount > 0 && badColor.length === 0 && badWeight.length === 0,
+    `欄頭 ${h.headerCount} 格、字 ${plain.length} 段(實心底的今天另計 ${today} 段):字色 ${uniq(plain.map((l) => l.color))}(規格 --fg-secondary = ${h.secondary};改前 --foreground = ${h.foreground})、`
+    + `不是的 ${badColor.length} 段${badColor.length ? `(${badColor.slice(0, 3).map((l) => `「${l.text}」`).join('')})` : ''};星期欄頭的字重 ${uniq(h.leaves.filter((l) => l.weekday).map((l) => l.weight))}(規格 500)`)
+  const lined = h.cells.filter((c) => !((c.rightW === 0 || c.rightA === 0) && (c.leftW === 0 || c.leftA === 0)))
+  check(`WH3-${v}`, h.cells.length > 0 && lined.length === 0,
+    `星期列 ${h.cells.length} 格的直線:右線 ${uniq(h.cells.map((c) => `${c.rightW}px ${c.rightA === 0 ? '透明' : c.rightC}`))}(規格:寬 0 或透明)`
+    + `${lined.length ? `;畫出直線的 ${lined.length} 格(${lined.slice(0, 3).map((c) => c.name).join('、')})` : ''}`)
+  const lineOk = (l) => Boolean(l) && l.w >= 1 && l.color === h.divider
+  check(`WH4-${v}`, lineOk(h.headLine) && (!allDay || lineOk(h.allDayLine)),
+    `星期列底線 ${h.headLine ? `${h.headLine.w}px ${h.headLine.color}` : '無'}${allDay ? `、全天列底線 ${h.allDayLine ? `${h.allDayLine.w}px ${h.allDayLine.color}` : '無'}` : ''}(規格 ≥ 1px、--divider = ${h.divider})`)
+}
+
 /**
  * 頁面端(V11):議程的框、最後一天(或「沒有事件」那一列)、捲動區有沒有溢出、容器的內距框底。容器 = Calendar 根節點的父層(範例給內距的那一層)。
  * 以原始碼序列化傳入,不得引用外部變數。
@@ -2703,6 +2777,54 @@ const BLOCKS = {
       }
     }
   },
+  // ── 星期列樣式(calendar.spec.md「Cell 規則」星期列、calendar-views.spec.md「星期列」【WEEKDAY-HEAD-PLAIN(定)】,user 2026-11-29「圖可以」)──
+  //   月(團隊行事曆)、月 + 週數欄(生產排程(週次):欄頭「週」)、週、日各量四格:
+  //   WH1 星期列與每一格(含欄頭「週」、週 / 日左上角)底色透明;WH2 字色 = --fg-secondary(週 / 日的日期數字一起;今天的實心底另計)、星期欄頭的字重 500;
+  //   WH3 星期列每一格沒有直線(右 / 左線寬 0 或透明);WH4 星期列底線還在(--divider ≥ 1px),週 / 日另量全天列底線。每一件各一個對照組(MUTANTS,block 'weekdayHead')。
+  async weekdayHead(mutate) {
+    for (const [v, id, label, allDay] of [['month', STORY.team, '團隊行事曆', false], ['weeknum', STORY.weekNumbers, '生產排程(週次)', false], ['week', STORY.week, '週檢視', true], ['day', STORY.day, '日檢視', true]]) {
+      if (!(await openCalendarView(id, { label: `星期列 ${label}`, mutate }))) continue
+      judgeWeekdayHead(v, await page.evaluate(WEEKDAY_HEAD), { allDay })
+    }
+  },
+  // ── 日期段格式 eventDateFormat(calendar.spec.md「事件詳情浮層」日期段格式;2026-11-29 BL-069 產品回報)──
+  //   展示「英文介面、平台統一日期寫法」(locale en-US、eventTimeFormat 24 小時;eventDateFormat 放在 args):點「Design review」(7/15 10:30–11:30)
+  //   與「Team offsite」(全天 7/8–7/9)各開一次詳情,讀時間欄的字(空白一律正規化成一格;連接字隨瀏覽器 ICU,不判):
+  //   DF1 args 拿掉 eventDateFormat = 改前的寫法:有時段以「07/15/2026」開頭、含 10:30 與 11:30;全天含 07/08/2026 與 07/09/2026;兩筆都沒有年在前的寫法;
+  //   DF2 範例原樣(eventDateFormat = { locale: 'zh-TW', formatOptions 兩位數年月日 })= 平台寫法:有時段以「2026/07/15」開頭、含 10:30 與 11:30;
+  //   全天含 2026/07/08 與 2026/07/09;兩筆都沒有月在前的寫法。對照組:DF1 = 沒傳時日期段卻寫成年在前(字改寫)、DF2 = eventDateFormat 沒接上(範例照樣開、args 拿掉)。
+  async dateFormat(mutate) {
+    const FIELD = '[data-calendar-event-detail] [data-calendar-detail-field="time"]'
+    const readTime = async (eventId) => {
+      await page.click(`[data-calendar-tile][data-calendar-event-id="${eventId}"]`).catch(() => {})
+      const shown = await page.waitForSelector(FIELD, { state: 'visible', timeout: 5000 }).then(() => true, () => false)
+      if (!shown) return null
+      if (mutate?.afterOpen) await page.evaluate(mutate.afterOpen)
+      await frames(2)
+      const text = await page.evaluate((sel) => {
+        const f = document.querySelector(sel)
+        const label = f?.querySelector('label')?.textContent ?? ''
+        return (f?.textContent ?? '').replace(label, '').replace(/[\s   ]+/gu, ' ').trim()
+      }, FIELD)
+      await page.keyboard.press('Escape')
+      await page.waitForSelector('[data-calendar-event-detail]', { state: 'hidden', timeout: 5000 }).catch(() => {})
+      await frames(2)
+      return text
+    }
+    for (const [cell, withFormat, want, wrong] of [
+      ['DF1', false, { timed: '07/15/2026', allDay: ['07/08/2026', '07/09/2026'] }, /\b2026\/\d{2}\/\d{2}/u],
+      ['DF2', true, { timed: '2026/07/15', allDay: ['2026/07/08', '2026/07/09'] }, /\b\d{2}\/\d{2}\/2026/u],
+    ]) {
+      // DF2 的對照組 dropFormat:範例照樣開、但 eventDateFormat 沒到元件(= 參數沒接上時畫面上看到的樣子)
+      const args = !withFormat || mutate?.dropFormat ? 'eventDateFormat:!undefined' : null
+      if (!(await openCalendarView(STORY.platformDate, { label: `日期段格式 ${cell}`, args, mutate }))) continue
+      const timed = await readTime('pf1'), allDay = await readTime('pf3')
+      if (timed === null || allDay === null) { instrumentFails.push({ cell, detail: `詳情等不到(Design review ${timed === null ? '沒開' : '開了'}、Team offsite ${allDay === null ? '沒開' : '開了'})` }); continue }
+      const ok = timed.startsWith(want.timed) && timed.includes('10:30') && timed.includes('11:30') && want.allDay.every((d) => allDay.includes(d)) && !wrong.test(timed) && !wrong.test(allDay)
+      check(cell, ok, `${withFormat ? '傳 eventDateFormat(zh-TW 兩位數年月日)' : '沒傳 eventDateFormat'}:有時段「${timed}」(規格以 ${want.timed} 開頭、含 10:30 與 11:30)、`
+        + `全天「${allDay}」(規格含 ${want.allDay.join(' 與 ')});兩筆都不得出現${withFormat ? '月在前' : '年在前'}的寫法`)
+    }
+  },
   async todayFirst(mutate) {
     await context.clock.setFixedTime(new Date(2026, 6, 1, 10, 0, 0))
     const first = await open(STORY.inspector, { label: 'Inspector 今天 = 7/1', args: 'today:!undefined', mutate })
@@ -3043,6 +3165,23 @@ const MUTANTS = [
     css: '[data-calendar-toolbar]:not([data-flush]) + * :is([role="gridcell"], [data-calendar-agenda-day]) { border-bottom: 1px solid currentColor !important; } [data-calendar-toolbar][data-flush] + * :is([role="gridcell"], [data-calendar-agenda-day]) { border-bottom-width: 0 !important; }' },
   { name: '格子區離容器的邊多 4', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12M'), css: '[data-calendar-toolbar] + * { margin-inline: 4px !important; }' },
   { name: '工具列兩端多 4 內距(不貼邊沒對齊框、貼邊不是 loose)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12T'), css: '[data-calendar-toolbar] { padding-inline: 4px !important; }' },
+  // 2026-11-29 星期列樣式【WEEKDAY-HEAD-PLAIN(定)】:四件各一個對照組(底色、字色、字重、直線),橫線兩條各一個;每個對照組四個檢視都要紅(全天列底線只在週 / 日)
+  { name: '星期列放回淡灰底(--muted,2026-11-29 前)', block: 'weekdayHead', expect: ['WH1-month', 'WH1-weeknum', 'WH1-week', 'WH1-day'],
+    css: '[role="grid"] > [role="row"]:first-child { background-color: var(--muted) !important; }' },
+  { name: '星期列的字改回主色(--foreground,2026-11-29 前)', block: 'weekdayHead', expect: ['WH2-month', 'WH2-weeknum', 'WH2-week', 'WH2-day'],
+    css: '[role="grid"] > [role="row"]:first-child, [role="grid"] > [role="row"]:first-child * { color: var(--foreground) !important; }' },
+  { name: '星期欄頭的字重掉成 400', block: 'weekdayHead', expect: ['WH2-month', 'WH2-weeknum', 'WH2-week', 'WH2-day'],
+    css: '[role="grid"] > [role="row"]:first-child [role="columnheader"][aria-label], [role="grid"] > [role="row"]:first-child [role="columnheader"][aria-label] * { font-weight: 400 !important; }' },
+  { name: '星期列每欄畫回直線(週 / 日 2026-11-29 前 border-divider)', block: 'weekdayHead', expect: ['WH3-month', 'WH3-weeknum', 'WH3-week', 'WH3-day'],
+    css: '[role="grid"] > [role="row"]:first-child > * { border-right: 1px solid var(--divider) !important; }' },
+  { name: '星期列底線拿掉', block: 'weekdayHead', expect: ['WH4-month', 'WH4-weeknum', 'WH4-week', 'WH4-day'],
+    css: '[role="grid"] > [role="row"]:first-child { border-bottom-width: 0 !important; }' },
+  { name: '全天列底線拿掉(週 / 日)', block: 'weekdayHead', expect: ['WH4-week', 'WH4-day'],
+    css: '[role="grid"] > [role="row"]:nth-child(2) { border-bottom-width: 0 !important; }' },
+  // 2026-11-29 日期段格式 eventDateFormat(BL-069)
+  { name: '沒傳 eventDateFormat 時日期段卻寫成年在前(07/15/2026 → 2026/07/15)', block: 'dateFormat', expect: ['DF1'],
+    afterOpen: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]'); const w = f && document.createTreeWalker(f, NodeFilter.SHOW_TEXT); for (let n = w?.nextNode(); n; n = w.nextNode()) n.nodeValue = n.nodeValue.replace(/(\d{2})\/(\d{2})\/(\d{4})/gu, '$3/$1/$2') } },
+  { name: 'eventDateFormat 沒接上(範例傳了,畫面照 locale en-US)', block: 'dateFormat', expect: ['DF2'], dropFormat: true },
   // 必須最後一個(todayFirst 會釘住時鐘,見該區塊註解)
   { name: '1 號的實心底被壓成 24 寬', block: 'todayFirst', expect: ['R1'], css: '[data-calendar-day="2026-07-01"] { padding: 0 !important; max-width: var(--tag-height-md) !important; }' },
 ]
