@@ -42,7 +42,8 @@
  *         role=progressbar 算內容,pageKit 其餘絕對定位照舊當裝飾略過 —— FileItem 精簡列的進度條疊在列的下內距裡,A104;
  *         SurfaceHeader 的分隔線被拿掉、容器之後沒有別的一塊時,頂從標頭內容的底量 —— layoutSpace.spec.md 規則 2「量法三點」(2),Calendar「+N」清單);
  *         最後一個東西的角色 = classifyFirst(有框 → bounded、無框清單自帶 py → unbounded、其餘 element);容器種類 = header-content-sides 的 classifyBox
- *         (modal / 撐滿 / 貼內容 / 被上限卡住 / 高度寫死);期望值 = 同檔 bottomWant。本檔多三件事:
+ *         (modal / 撐滿 / 貼內容 / 被上限卡住 / 高度寫死;本檔另帶 viewportTall:看得見的那一塊高 = 視窗高、內容加高不長 = 撐滿 ——
+ *         h-screen 的頁面內容剛好填滿時沒有空白也不捲,修前會被判貼內容,2026-11-29 BL-073 實跑抓到);期望值 = 同檔 bottomWant。本檔多三件事:
  *         ① 元件根部的邊緣標記 data-layout-region="bounded|unbounded" 優先於 DOM 判法(Sidebar 的 py 在群組那一層,DOM 分不出;舊閘 NOT_COVERED),
  *            但**閘不信任標記本身(M37)**:每一個看得見的標記另驗 —— bounded 必須真的有框;unbounded 必須無框、第一 / 最後一列離它的上 / 下緣 > 0。
  *         ② 容器宣告的種類(data-layout-body="fill" | "hug")必須等於 DOM 量到的:宣告 fill 卻量成貼內容、宣告 hug 卻量成撐滿 → 紅
@@ -689,6 +690,8 @@ export const probeContainer = ({ k, followStep, exSel }) => {
     // 規則 4 表(2026-11-27 user T6 乙 / T4):後面接 footer、最後 / 第一個是看得見框的欄位 / 按鈕 —— 判法住 pageKit,姊妹閘同一份
     footer: (() => { const ft = K.footerAfter(body); return ft ? desc(ft) : null })(), framedControl: K.framedControl(lastF, last.el), firstFramed: K.framedControl(first.f, first.el),
     modal, scrolls, capped, pinned, boxDesc: boxEl === body ? null : desc(boxEl),
+    // 看得見的那一塊高 = 視窗高(classifyBox:內容加高它不長 → 撐滿;規則 4「高度寫死成視窗高 = 視窗給的高,仍算撐滿」)
+    viewportTall: Math.abs(boxEl.getBoundingClientRect().height - window.innerHeight) < 1,
     loose: v('--layout-space-loose'), tight: v('--layout-space-tight'), bottomToken: v('--layout-space-bottom'),
     rootLoose: parseFloat(getComputedStyle(document.querySelector('#storybook-root') ?? document.documentElement).getPropertyValue('--layout-space-loose')),
   }
@@ -1677,6 +1680,10 @@ function selftestTable() {
   expect(judgeGuards([row({ headerText: '別的面板', top: 12, bottom: 12 })], new Set(['s']), G).some((s) => s.includes('對不到')), '守門列對不到容器 → 紅')
   expect(judgeGuards([], new Set(['x']), G).length === 0, '這一趟沒掃到那一則 → 不判')
   expect(GUARDS.length >= 7 && GUARDS.every((g) => g.source && g.want && Object.values(g.want).every((w) => Number.isFinite(w.bottom))), `守門列要涵蓋任務單列的 7 個已定義情境、每列寫出處與底的值,實得 ${GUARDS.length} 列`)
+  // 容器種類:看得見的那一塊高 = 視窗高、內容加高不長 → 撐滿(h-screen 的行事曆頁,內容剛好填滿、沒有空白也不捲);沒帶 viewportTall 照舊貼內容;跟著內容長的照舊貼內容
+  expect(classifyBox({ grow: 0, free: 0, viewportTall: true }) === 'fill', '視窗高、內容加高不長 → fill')
+  expect(classifyBox({ grow: 0, free: 0 }) === 'hug', '沒有空白、不捲、沒帶 viewportTall → 照舊 hug(header-content-sides 的 SIDES 判法不變)')
+  expect(classifyBox({ grow: FOLLOW_STEP, free: 0, viewportTall: true }) === 'hug', '剛好視窗高、但跟著內容長 → hug')
   // (d) 沒宣告的內容區(2026-11-29,BL-073):撐滿 × 第一個是一般元素的控件 → 紅;貼內容(卡片 / 示範框)、第一個不是控件、第一個是有框的一塊 → 不判;量不到長不長 → 儀器失效
   const hw = (o) => ({ id: 's', density: 'md', desc: '<div class="h-screen p-[var(--layout-space-loose)]">', tok: 'loose', padTop: 16, loose: 16, tight: 12, control: true, framed: false,
     firstMark: null, firstF: { tag: 'button', border: 0, control: true }, firstDesc: '<button>', topIn: 16, grow: 0, ...o })

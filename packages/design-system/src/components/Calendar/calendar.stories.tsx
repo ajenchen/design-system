@@ -467,12 +467,11 @@ function CalendarPage({ frameWidth, headerActions, flush = true, children }: { f
         sidebar={<AcmeSidebar />}
         header={<PageHeader title={navLabel(activeId)} actions={headerActions} />}
       >
-        {/* 主區 = 會給上下內距的容器(data-layout-body="fill",layoutSpace.css 依第一 / 最後一個東西自己判,範例不寫上下的值):
-            頂 = 規則 2(頁面標頭底下第一個東西是月曆工具列的按鈕 = element → tight;格子區的框在工具列下面,不套第 1 列的 loose);
-            底 = 規則 4(不貼邊:格子區標 bounded → loose;貼邊:格子區標 unbounded → 0)。左右 = 規則 1:不貼邊由主區給 loose;
-            貼邊主區不給,月曆貼齊、工具列自己帶 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法)。
-            2026-11-29 前頂部手寫 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px),同日改手寫 tight,再改成容器自判。 */}
-        <div data-layout-body="fill" className={flush ? 'h-full' : 'h-full px-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
+        {/* 貼邊:主區只給上方內距,左右下由月曆貼齊,工具列自己帶左右 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法)。
+            不貼邊:月曆有框(bounded),主區左右下給 loose(同檔「四周距離」:元件不帶外距,由容器給)。
+            上方兩種都 = tight:頁面標頭(ChromeHeader)底下第一個東西是月曆工具列的按鈕 = layoutSpace.spec.md 規則 2 表 element 那一列 → tight
+            (格子區的框在工具列下面,不套第 1 列的 loose)。2026-11-29 前是 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px)。 */}
+        <div className={flush ? 'h-full pt-[var(--layout-space-tight)]' : 'h-full pt-[var(--layout-space-tight)] px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
       </AppShell>
     </SidebarProvider>
   )

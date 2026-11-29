@@ -93,10 +93,9 @@ const OVERVIEW_PROPS: [string, string, string][] = [
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    // 外層 = 沒有頁首的內容區(body):頂由容器照 layoutSpace.spec.md 規則 2 自己判(第一個是月曆工具列的按鈕與右欄小標 → tight)。
-    // 底:兩欄橫排,最低的一塊是左欄月曆的格子區(bounded)→ 規則 4 第 2 列 loose;容器自判只看 DOM 最後一個子元素(右欄說明),
-    // 認不出橫排的兩欄,所以底由這裡覆寫(layoutSpace.css「consumer 的 pt-* / pb-* 一律蓋得過」)【AI 推導 2026-11-29】
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)] bg-canvas flex gap-[var(--layout-space-loose)]">
+    // 外層 = 沒有頁首的內容區(body):上下由容器照 layoutSpace.spec.md 自己判 —— 頂規則 2(第一個是月曆工具列的按鈕與右欄小標 → tight);
+    // 底規則 4:最後一塊是右欄的說明表(一般元素,比左欄月曆長)→ 撐滿的容器底 bottom 48【AI 推導 2026-11-29:照規則落地,修前四邊手寫 loose】
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex gap-[var(--layout-space-loose)]">
       <div className="flex-1 min-w-0">
         <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
       </div>

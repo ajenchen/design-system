@@ -675,7 +675,7 @@
       "added": [
       ],
       "updated": [
-        {"id":"0.1.0-beta.155/Calendar.examples-top-tight","target":"Calendar 展示 / 設計規格的範例外層(沒有頁首的行事曆頁)","note":"範例外層改成宣告 data-layout-body=\"fill\" 的內容區、上下由容器照 layoutSpace 規則自己判:頂從 loose(一般 16 / 大 24)變 tight(12 / 16),第一個是工具列的按鈕;不貼邊的底(格子區有框 → loose)與左右(loose)不變,貼邊的底照舊 0。產品頁沒有頁首時照抄這個寫法(宣告 data-layout-body、只寫左右),不要寫 p-[var(--layout-space-loose)]。","spec":"src/components/Calendar/calendar.spec.md「外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】」","paths":["packages/design-system/src/components/Calendar/calendar.stories.tsx","packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx","packages/design-system/src/components/Calendar/calendar.spec.md"]}
+        {"id":"0.1.0-beta.155/Calendar.examples-top-tight","target":"Calendar 展示 / 設計規格的範例外層(沒有頁首的行事曆頁)","note":"範例外層改成宣告 data-layout-body=\"fill\" 的內容區、上下由容器照 layoutSpace 規則自己判:頂從 loose(一般 16 / 大 24)變 tight(12 / 16),第一個是工具列的按鈕;不貼邊的底(格子區有框 → loose)與左右(loose)不變,貼邊的底照舊 0;設計規格「元件總覽」最後一塊是右欄說明表(一般元素),底從 loose 變 48。產品頁沒有頁首時照抄這個寫法(宣告 data-layout-body、只寫左右),不要寫 p-[var(--layout-space-loose)]。","spec":"src/components/Calendar/calendar.spec.md「外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】」","paths":["packages/design-system/src/components/Calendar/calendar.stories.tsx","packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx","packages/design-system/src/components/Calendar/calendar.spec.md"]}
       ],
       "noVisibleChange": [
         {"paths":["packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md"],"reason":"只補說明:規則 2 開頭加一句「沒有頁首的內容區本身就是 body」(user 2026-11-29 原話與 layout-body-edges 的 (d) 判定),規則 4 已宣告的邊緣清單補上 Calendar 格子區;值與規則都沒變,畫面變化登記在同一節 Calendar.examples-top-tight。"}
