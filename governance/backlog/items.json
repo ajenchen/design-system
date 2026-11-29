@@ -1595,6 +1595,22 @@
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:≥ 3 家一手研究(月 / 週標頭有沒有直線、有沒有底色)→ 批次決策頁一題(product-ui-ux-decision):星期列底色、字色、字重與直線一起定,附預覽;定案後兩份規格寫明、月 / 週 / 日同一條,擴 calendar 閘量直線與底色"
+    },
+    {
+      "id": "BL-073",
+      "oldIds": [],
+      "title": "沒有頁首的整頁容器、第一個東西是按鈕列(例:行事曆工具列)時頂部該是 tight 還是 loose,規格沒寫;行事曆範例頂部 loose,workspace 已改 tight",
+      "kind": "consumer-report",
+      "rootCause": "layout-top-without-header-unspecified",
+      "status": "open",
+      "verifiedAt": "833f9e6a",
+      "evidence": [
+        "layoutSpace.spec.md:150 規則 2 只管「頁首 → 第一個元素」(element = tight);沒有頁首時只寫了貼著內容的小容器(③,同檔 :44-47「沒有標頭、第一個就是這種控件時,頂也 loose」),整頁尺度的容器沒寫",
+        "calendar.spec.md:194「範例外層一律 p-[var(--layout-space-loose)]」→ calendar.stories.tsx 獨立範例(:68 起)頂部 loose",
+        "workspace 2026-11-29 回報,轉述 repo 擁有者(問句)「拿掉原本header之後,為何工具列上方的邊距變大了?不是應該對稱嗎?按鈕上下應該都是tight才是SSOT吧」;workspace Calendar app 已改上 tight、左右下 loose"
+      ],
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.155:批次決策頁一題(product-ui-ux-decision):沒有頁首的整頁容器頂部 → 第一個控件 = tight(與工具列 → 格子區上下對稱)或 loose(同小容器 ③);定了寫進 layoutSpace.spec.md 規則 2、改行事曆範例與 calendar.spec.md:194,擴 calendar 閘 T 系列量頂部。154 不動(改範例會讓 user 的發版同意失效)"
     }
   ]
 }
