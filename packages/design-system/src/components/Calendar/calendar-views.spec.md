@@ -144,7 +144,7 @@
 
 ## 選取與拖拉
 
-拖選中的樣子 = DataTable 區間格的淡藍(`--primary-subtle`,`../DataTable/data-table.spec.md:607`;不撞今天的實心底【C8(定)】;BL-004 AI 直接定)【AI 推導】;放開交回起訖、元件不開表單(D11)。實作排第二批(見「實作狀態」)。
+拖選中的樣子 = DataTable 區間格的淡藍(`--primary-subtle`,`../DataTable/data-table.spec.md:609`;不撞今天的實心底【C8(定)】;BL-004 AI 直接定)【AI 推導】;放開交回起訖、元件不開表單(D11)。實作排第二批(見「實作狀態」)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

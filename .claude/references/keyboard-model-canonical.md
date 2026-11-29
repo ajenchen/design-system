@@ -375,6 +375,66 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 - 閘:`scripts/form-validation-contract-invariant.mjs`(R9-busy / R9-saved / R9-leave / R4-saved;分頁那列在 `scripts/escape-and-focus-contract-invariant.mjs` F-pagination,長相那列在同檔 F-look —— 忙碌鈕 8 種 variant / danger 與存檔後的送出鈕,靜止 / 滑過 / 按住 × 淺深兩色逐項比原生停用)。
 
 
+## 鍵盤移除接力
+
+**清單裡的一項被移除後,焦點交給誰**(跨元件單一住所;2026-11-29 補公開做法)。
+同一條規則原本分寫在 `combobox.spec.md`「Tag 操作 › 個別移除」、`file-upload.spec.md`「移除焦點」、`tree-view.spec.md`「列被刪掉時焦點接力」(2026-09-29,待辦總帳 N46),
+實作 2026-10-01 收成 `src/lib/collection-removal-focus.ts`(待辦總帳 OE30)。2026-11-29 起這支由 root 出口,產品自組的清單用同一份。
+起因是下游工作區 11-27 的兩則回報(逐字):H15「collection-removal-focus 沒有公開 export,產品端只好照規則自己寫一份(MNP removeFocus.ts)。」;
+H19「sidebar.spec.md 沒有規定「刪掉一列之後焦點去哪」,SidebarMenu 也沒實作;TreeView 已經有(tree-view.spec.md:302 N46)。」
+工作區 2026-11-29 回覆他們那一份用在哪(交接資料夾,不在 repo;摘要):三處都是「列尾 × 直接移除一筆」—— 專案成員清單(`ul` + item-anatomy 零件,`ItemSuffix` 放 xs iconOnly ×,owner = 上方新增欄位)、
+兩個收件人表格(DataTable `rowActions` 的 ×,owner = 上方搜尋 / 新增欄位);行為與下表相同,DS 公開後換掉自己那一份。
+
+### 規則
+
+1. **只在焦點會跟著被移除的東西一起消失時才動**:焦點在被移除的那一項裡(那顆 ×、那一列),或在清單容器裡。焦點在別處(上方輸入框握著焦點、Safari 點按鈕不給焦點、已被別處接走)→ 不搶。
+2. **順序:下一項 → 上一項 → owner**(清單清空時的落點)**→ 沒有 owner 時清單容器本身**(容器要接得住焦點,見下方參數表)。「下一項」以**被移除的那一項**為基準,不是以焦點所在為基準(焦點在列上、點的是那一列的 × 時,照樣接到下一列)。
+3. **落點只算接得住焦點的**:看得見(有盒子、`visibility` 是 visible)、沒有停用。DataTable 表頭量寬用的那一份隱形 `rowActions`、`display: none` 的、停用的都跳過。
+4. **焦點不可因 DOM unmount 掉到 `body`**:React 更新後下一個 frame 再看一次 —— 焦點掉到 body 或停在已卸載的節點上(剛聚焦的那一顆被重掛)→ 照同一條順序補上;焦點已被別處接走 → 不管。
+5. **落點的種類跟著這一串的 Tab 停靠點走**:× 各自在 Tab 路上的清單(列尾 ×、Tag ×)→ 下一項的 ×;一串只佔一站、焦點停在列上的清單(上方「列上有小按鈕的一串」:側欄、TreeView)→ 下一列。【AI 推導】由 TreeView N46「接力到下一個可見列」與 Combobox「下一顆 ×」兩條既有規則歸納:落點 = 那一串原本的停靠點種類。
+
+| 宿主 | 落點 | owner(清單清空時) | 誰做 |
+|---|---|---|---|
+| Combobox / PeoplePicker 的 Tag ×、FileUpload 檔案列 ×、AgentPanel 輸入盒附件 × | 下一顆 × | 欄位內搜尋框或欄位本身 / 上傳鈕或拖放區 / textarea | DS 內建(就是下方那一支) |
+| `TreeView` 的列 | 下一個可見列(上一列可能是父節點) | `tree-view.spec.md` 沒有指定(只寫下一列 → 上一列) | DS 內建(列卸載時,`tree-view.tsx`) |
+| 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「列尾移除(產品自組清單)」) | 下一列的 × | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
+| **表格列**:DataTable `rowActions` 裡的 ×(2026-11-29 協調者補) | **下一列同一個控件 → 上一列同一個控件**(「同一個控件」= 掛同一個記號的那一顆,例:每列的 ×;同一列的「編輯」不算) | 產品給的搜尋 / 新增欄位 → 沒有 owner 時表格容器;絕不落到 body | 產品呼叫公開做法(DataTable 不內建刪除,也還不內建自動接力 —— 另記待辦);表頭量欄寬用的那一份隱藏 `rowActions` 自動排除(第 3 條) |
+| 側欄 `SidebarMenu` 的列(由產品刪除) | 下一列 | 見 `../../src/components/Sidebar/sidebar.spec.md`「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」 | 產品呼叫公開做法,`selector` 指到列(SidebarMenu 不內建刪除) |
+
+### 公開做法:`focusAfterCollectionRemoval`
+
+```tsx
+import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
+
+<Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${member.name}`} data-collection-remove
+  onClick={(event) => {
+    focusAfterCollectionRemoval(listRef.current, { removed: event.currentTarget, owner: inviteInputRef.current })
+    removeMember(member.id) // 更新 state 一定在呼叫之後
+  }} />
+```
+
+| 參數 | 意思 |
+|---|---|
+| 第一個參數 `container` | 包住所有項的清單容器(`ul`、表格、`SidebarMenu`)。`null` → 不動焦點 |
+| `owner`(必填) | 清單清空時的落點。必填是為了讓每個呼叫處都回答「清空之後焦點去哪」,不靠預設值。傳 `null` → 落在清單容器本身,**只在容器接得住焦點時**(有 `tabindex`:DataTable 開了鍵盤導覽 / 試算表模式的根、`role="grid"` / `"listbox"` 這類);容器接不住就不動焦點、會掉到 body —— 所以表格與清單一律給 owner |
+| `removed` | 被移除那一項裡的任何元素(點到的 × 用 `event.currentTarget`,或那一列);它是「下一項」的基準。沒傳 = 此刻握著焦點的那一個落點 |
+| `selector` | 每一項的接力落點(CSS 選擇器,每一項一個);預設 `COLLECTION_REMOVE_SELECTOR` = `[data-collection-remove]`,所以列尾 × 要掛 `data-collection-remove`(DS 的 Tag ×、FileUpload ×、PeoplePicker 頭像 × 都掛這個) |
+| 回傳 | 有沒有動焦點(焦點不在被移除的那一項、也不在清單裡 → `false`) |
+
+- **在移除的事件處理裡、更新 state 之前呼叫**(那時被移除的那一項還在 DOM,位置算得出來)。
+- **列的 React key 用資料的 id,不用索引**【AI 推導】:用索引當 key 時,移除前面的列會讓後面每一列換內容、元素不換,焦點留在「同一個位置、另一筆資料」的 × 上 —— 元素沒卸載,第 4 條的補救不會出手。
+- 一手:React Aria TagGroup 移除後焦點給下一個 / 上一個 Tag、都沒有則回欄位(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/tag/useTagGroup.ts#L143-L150>);
+  rc-select 清空後聚焦容器(<https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721>)。
+- **表格列那一列的一手**(協調者 2026-11-29 提供;本包讀回原文的是 W3C 與 React Aria 兩則,其餘照協調者給的釘版網址列出,【AI 推導】的是把它們收成上表那一列):
+  W3C APG keyboard interface「If such events are not managed to set focus on the button that triggered the dialog or on the list item following the deleted item, browsers move focus to the body element」(<https://github.com/w3c/aria-practices/blob/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/practices/keyboard-interface/keyboard-interface-practice.html#L110-L113>);
+  APG layout grid 範例(每列有移除鈕:先下一列、沒有則上一列,保持同一欄,<https://github.com/w3c/aria-practices/blob/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/grid/examples/js/layoutGrids.js#L202-L209>);
+  React Stately useGridState「Find the nearest focusable row at or after the deleted position... otherwise the nearest focusable row before it.」(<https://unpkg.com/react-stately@3.51.0/dist/private/grid/useGridState.mjs>);
+  React Aria useSelectableCollection「If the focused key becomes null (e.g. the last item is deleted), focus the whole collection.」(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/selection/useSelectableCollection.ts>,約第 735 行)—— 「沒有 owner → 容器」的依據;
+  AG Grid 36.3.0 `findPositionToFocus`(同欄 → 上一列 → 表頭,<https://unpkg.com/ag-grid-community@36.3.0/dist/package/main.esm.mjs>);MUI X DataGrid 9.18.0 `useGridFocus`(同欄、同索引夾到最後一列,<https://unpkg.com/@mui/x-data-grid@9.18.0/hooks/features/focus/useGridFocus.mjs>)。
+- 範例:Item Anatomy「列尾移除後的焦點」(專案成員清單:鍵盤在 × 上按 Enter / 空白鍵,或滑鼠點 ×)。
+- 閘:`scripts/escape-and-focus-contract-invariant.mjs` 的 F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(公開做法在產品自組清單上:中間 → 下一列、最後 → 上一列、清空 → owner、焦點不在清單裡 → 不動),
+  與既有的 F-remove(FileUpload 以被點的 × 為基準)/ C-composer-keyboard(AgentPanel 輸入盒接力)。
+
 ## 焦點放在格上還是格裡的控件上,以及進格用什麼鍵(跨元件規則,2026-09-24 訂)
 
 ### 先講:`Enter` 其實是一致的
@@ -603,6 +663,7 @@ Microsoft 與 VS Code 都有,我們沒有。這會是產品層決策,不在本�
 | 觸發欄位 + 它的彈出層 = 同一個欄位(開啟時焦點搬進浮層不算 blur) | React Aria useSelect(觸發鈕 blur 在選單開著時 return,<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/select/useSelect.ts#L244-L251>)/ useComboBox(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/combobox/useComboBox.ts#L269-L280>)、rc-select `getSelectElements` = 容器 + 彈出層(<https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L570-L573>)(待辦總帳 N83) | **AI 推導**,修的是 2026-10-01 實測到的誤報(必填錯誤在還沒選時就長出來) |
 | `DialogContent` / `SheetContent` 預設記開啟者、沒有觸發點就還;開啟者住在選單裡 → 還給選單的觸發鈕 | W3C dialog 關閉後焦點、React Aria FocusScope、Radix 只還 Trigger 的根因(待辦總帳 OE29) | **AI 推導**(DS 層預設行為改變,影響所有 consumer 的受控對話框) |
 | AgentPanel 輸入盒:textarea 握著焦點時按附件 × / + / 送出 / 停止焦點不動;鍵盤移除接力 → 下一顆 × → 前一顆 → textarea;移除接力三份收成 `lib/collection-removal-focus.ts` | combobox.spec.md 既有接力規則 + rc-select / MUI 擋 mousedown 的既有出處(待辦總帳 OE30) | **AI 推導**;「+ / 送出 / 停止也算同一個控件的零件」是同根延伸 |
+| 「鍵盤移除接力」公開做法的介面(`owner` 必填、`selector`、`removed` 可傳那一項裡的任何元素、落點看 visibility / disabled、傳了 `removed` 就只看它與容器、`owner` 為 null 時退到接得住焦點的容器);第 5 條「落點跟著停靠點種類」;列 key 用 id;側欄的 owner;「表格列」那一列(順序由協調者 2026-11-29 確認,一手見該節) | 下游工作區 11-27 回報 H15 / H19(逐字見該節)+ 工作區 11-29 回覆他們那一份的用法;既有規則 = combobox.spec.md / file-upload.spec.md / tree-view.spec.md N46 | **AI 推導**(工程介面;側欄 owner 是 AI 依 W3C dialog「another element that provides logical work flow」的同一個想法推的,user 沒有逐字定過) |
 | 可打字的 DatePicker 收起日曆後焦點回輸入框(鍵盤路線;修前掉到 body) | 2026-10-01 重建這一批時實測(基準樹同樣掉到 body)+ 本節「沒有觸發點時一律還」 | **AI 推導**(同 Range 既有做法,待辦總帳 N86) |
 | AgentPanel 改名對話框:打開沒改、清空名稱時「儲存」都停用,有字才可按;空白按 Enter 照舊報「名稱不可空白」、焦點留在欄位(2026-10-01 → 11-17 曾是「空白可按、按了報錯」,已由下欄兩列取代) | form-validation.spec.md「Submit Button 狀態」第二列(更新語意:沒改停用)+ 第三列(需要填的欄位只有一個:空白停用;出處與 user 原話見該列,B13 / B13c) | **規格落地**(兩列並用照 `use-form-validation.ts` 的組合;Enter 沿用既有行為,規格未另訂) |
 | 「宣告 ≠ 處理」:守門留住的那一下派送完沒有控件認領 → 重新派、照常關(不困住);可聚焦的停用滑過 / 按住也與原生停用同色;浮層表單送出成功先跳 Toast 再關、建立表單打開時回空白 | 2026-10-07 獨立驗證抓到的三個缺陷(DataTable 欄被隱藏後 Esc 關不掉對話框、consumer 蓋掉 `onKeyDown` 同樣關不掉;忙碌鈕滑過變回原本的填色;浮層表單送出成功沒有提示)+ WCAG 2.1.2 No Keyboard Trap;Toast 那一條的出處同上方「送出成功一律用 Toast」列 | **AI 推導**(待辦總帳 N64 / N68 / N69);Toast 本身是 user 2026-10-01 的裁示,「先跳再關、打開時 reset」是 AI 的落地 |

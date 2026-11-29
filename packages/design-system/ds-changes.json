@@ -672,10 +672,14 @@
       ],
       "errata": [],
       "added": [
+        {"id":"0.1.0-beta.155/focusAfterCollectionRemoval","target":"focusAfterCollectionRemoval / COLLECTION_REMOVE_SELECTOR / CollectionRemovalFocusOptions","exports":["focusAfterCollectionRemoval","COLLECTION_REMOVE_SELECTOR","CollectionRemovalFocusOptions"],"note":"根出口新增 focusAfterCollectionRemoval(container, { fallback, removed, selector }),removed 與 selector 選填:產品自組清單移除一筆(成員清單的列尾 ×、側欄的列,以及從那一項開出來的 ⋯ 選單 / 確認框裡的「刪除」)時在更新資料之前呼叫,焦點接到下一項 → 上一項 → fallback(清空時的退路:上方的新增 / 搜尋欄位;傳 null 時退到接得住焦點的清單容器),焦點不在清單裡不動、只算看得見沒停用的落點、React 更新後下一個 frame 再補一次;焦點在 ⋯ 選單 / 確認框裡時等浮層關閉、它要還的那一顆已不在了才接力。列尾 × 掛 data-collection-remove(= COLLECTION_REMOVE_SELECTOR,selector 的預設),焦點停在列上的清單(側欄)與從 ⋯ 移除的清單把 selector 指到列 / ⋯,列的 React key 用資料 id;DataTable 的列已內建接力(同一節 0.1.0-beta.155/DataTable.row-removal-focus),不必呼叫。照規則自己寫了一份的產品端(例 removeFocus.ts)換成這支,範例:Item Anatomy「列尾移除後的焦點」(專案成員清單)。","spec":"ds-canonical/references/keyboard-model-canonical.md「鍵盤移除接力」","paths":["packages/design-system/src/lib/collection-removal-focus.ts","packages/design-system/src/index.ts","packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx"]}
       ],
       "updated": [
+        {"id":"0.1.0-beta.155/DataTable.row-removal-focus","target":"DataTable(焦點所在的列被移除後的焦點)","note":"焦點所在的那一列被產品從資料裡拿掉時(rowActions 的刪除鈕、⋯ 選單的「刪除」、確認框的「刪除」),DataTable 內建把焦點接到下一列同一顆控件,沒有就上一列,清空時落在表格本身;修前焦點掉到 body。產品不必自己呼叫,已經在 onClick 裡呼叫 focusAfterCollectionRemoval 的照樣能用、不重複搬,捲出虛擬範圍、換頁、篩掉不算移除。範例:DataTable「列操作」(刪除先確認,確認後焦點落在下一列的刪除鈕)。","spec":"src/components/DataTable/data-table.spec.md「九、Row Actions」","paths":["packages/design-system/src/components/DataTable/data-table.tsx","packages/design-system/src/components/DataTable/data-table-removal-focus.ts"]},
+        {"id":"0.1.0-beta.155/overlay-removed-opener-focus","target":"DropdownMenu / Dialog / Sheet / Popover(開啟者跟著一項被移除時,關閉後焦點去哪)","note":"從清單一項開出來的 ⋯ 選單或確認框裡刪掉那一項時,選單 / 確認框關閉不再把焦點還給已被移除的觸發鈕(修前掉到 body),改落在移除那一刻算好的落點:下一列同一顆 → 上一列 → fallback / 清單容器。產品自組清單在選單項 onSelect / 確認框「刪除」的 onClick 裡、更新資料之前呼叫 focusAfterCollectionRemoval(selector 指到每一列的 ⋯)就會接上,DataTable 的列由內建處理;那一項沒有被移除時照舊還給觸發鈕。","spec":"ds-canonical/references/keyboard-model-canonical.md「鍵盤移除接力」","paths":["packages/design-system/src/lib/overlay-focus-return.ts","packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts"]}
       ],
       "noVisibleChange": [
+        {"paths":["packages/design-system/src/components/Combobox/combobox.tsx","packages/design-system/src/components/FileUpload/file-upload.tsx","packages/design-system/src/components/AgentPanel/agent-panel.tsx"],"reason":"focusAfterCollectionRemoval 公開時清空的落點改必填、參數名過命名三重 test 由 owner 改成 fallback(AgentPanel 輸入盒附件 × 只改參數名):Combobox 把原本寫在 lib 裡的預設落點(往上找 role=\"combobox\")搬回自己的呼叫處、FileUpload 找不到 owner 時明寫 null —— 兩處都是同一個運算式,Tag × 與檔案列 × 移除後焦點去哪不變。"}
       ]
     }
   }

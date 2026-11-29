@@ -18,6 +18,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
+import { takeRemovedOpenerReplacement } from '@/design-system/lib/overlay-focus-return'
 
 /** 能拿焦點的元素(判斷「觸發點本身能不能當開啟者」用) */
 const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
@@ -225,6 +226,13 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
         return
       }
       onCloseAutoFocus?.(event)
+      if (event.defaultPrevented) return
+      // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」;BL-064):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body →
+      // 改還給移除那一刻登記的接力落點(lib/overlay-focus-return.ts replaceRemovedOpener;觸發鈕還在就不動,照 Radix 原樣)
+      const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
+      if (!replacement) return
+      event.preventDefault()
+      replacement.focus()
     },
   }
 }

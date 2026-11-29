@@ -10,7 +10,11 @@
   "contractDigest": "sha256:245ee7e63312b60f26d7ac708705f918c12de25380de9034eb290ce686b50b41",
   "files": [
     {
+<<<<<<< HEAD
       "hash": "sha256:c583463291634689285d4e279575ff73845fb720b9b7137be455c33a353a5404",
+=======
+      "hash": "sha256:e191a1abb570af94d00e05a8acb6a1155670e334b33cec998e031303c076de06",
+>>>>>>> 21b34c89 (R154-RF:鍵盤移除接力公開(focusAfterCollectionRemoval 由 root 出口)、成員清單範例、側欄 / 表格列刪除後焦點規則)
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59426,
@@ -38,7 +42,11 @@
       "type": "file"
     },
     {
+<<<<<<< HEAD
       "hash": "sha256:c09b6e44b9eb7dbda3baa2a2049619bc21f7adb252c9a0dcb5a52f12bed5f9dd",
+=======
+      "hash": "sha256:421dcde61680bff3c24e23dda794811bfdb2637a7c16fec6caf5ddea7af2f314",
+>>>>>>> 21b34c89 (R154-RF:鍵盤移除接力公開(focusAfterCollectionRemoval 由 root 出口)、成員清單範例、側欄 / 表格列刪除後焦點規則)
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141368,
@@ -66,7 +74,11 @@
       "type": "file"
     }
   ],
+<<<<<<< HEAD
   "inputDigest": "sha256:770e1abfad56ded92803cf186b27a16ad6feeb5fd96ff90f90e644c7ff03a412",
+=======
+  "inputDigest": "sha256:cbf020066836d737d17da99b0e72a50be7674e020d995d51dda273b989dbd512",
+>>>>>>> 21b34c89 (R154-RF:鍵盤移除接力公開(focusAfterCollectionRemoval 由 root 出口)、成員清單範例、側欄 / 表格列刪除後焦點規則)
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -534,7 +546,11 @@
       ]
     }
   ],
+<<<<<<< HEAD
   "snapshotDigest": "sha256:58775f57149d1102fae3a1dcbe7fcf565856b007530f9e6a1acd059efcadb72b",
+=======
+  "snapshotDigest": "sha256:4b50bea2f1246248d1a899c0a8c80fbec9af9157deafda6ff2d12132dbaa5a89",
+>>>>>>> 21b34c89 (R154-RF:鍵盤移除接力公開(focusAfterCollectionRemoval 由 root 出口)、成員清單範例、側欄 / 表格列刪除後焦點規則)
   "sources": [
     {
       "hash": "sha256:ea9c7fced5b3a6e193fa492d0465cef700d595fe8f41ee016b83af9bd098c3a0",
@@ -692,7 +708,11 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
+<<<<<<< HEAD
       "hash": "sha256:c4da0a3344e0b804eee764379502fe7a021b5bcaba626e47c85265f5d6b8e0d3",
+=======
+      "hash": "sha256:376ffcba0b8905aff6ec92574d69f87d518cd71a63382fbec137b22b564d85dc",
+>>>>>>> 21b34c89 (R154-RF:鍵盤移除接力公開(focusAfterCollectionRemoval 由 root 出口)、成員清單範例、側欄 / 表格列刪除後焦點規則)
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3631,7 +3651,11 @@
         "scripts/generated/"
       ],
       "files": 824,
+<<<<<<< HEAD
       "hash": "sha256:e5c1d63d9e33a595d96f3f6522506175d552edd35e801eadc755db0497d9df11",
+=======
+      "hash": "sha256:016077e7fa0a243fc1e3ada2ae2d7d025115c310c1b0bca3772048a8d1ce4197",
+>>>>>>> 21b34c89 (R154-RF:鍵盤移除接力公開(focusAfterCollectionRemoval 由 root 出口)、成員清單範例、側欄 / 表格列刪除後焦點規則)
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

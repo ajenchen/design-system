@@ -1,69 +1,153 @@
 /**
- * @internal — 「集合裡的一項被移除後,焦點交給誰」的唯一實作(2026-10-01 由三份收成一支)。
+ * 「清單裡的一項被移除後,焦點交給誰」的唯一實作(2026-10-01 由三份收成一支;2026-11-29 起公開,由 root 出口)。
  *
- * 規則(`components/Combobox/combobox.spec.md`「Tag 操作 › 個別移除」,FileUpload / PeoplePicker / AgentPanel 輸入盒附件列同一條):
- * 焦點會跟著被移除的東西一起消失(焦點在那顆 × 上,或在集合容器裡別的東西上)→ 下一顆 × → 前一顆 × → owner
- * (Combobox:欄位內搜尋框或觸發區;FileUpload:上傳鈕 / 拖放區;AgentPanel 輸入盒:textarea);
- * 焦點不在這些地方(浮層內搜尋框握著焦點、Safari 點按鈕不給焦點、焦點已被別處接走)→ **不搶**。
- * 焦點不可因 DOM unmount 掉到 `body`(各 spec 同一句)。
+ * 規則住 `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,本檔只寫做法:
+ * 焦點會跟著被移除的東西一起消失(焦點在被移除的那一項裡,或在清單容器裡別的東西上)→ 下一項的落點 → 上一項的落點 → 退路 `fallback`
+ * (Combobox:欄位內搜尋框或觸發區;FileUpload:上傳鈕 / 拖放區;AgentPanel 輸入盒:textarea;產品自組清單:清單上方的新增 / 搜尋欄位);
+ * 焦點不在這些地方(浮層內搜尋框握著焦點、Safari 點按鈕不給焦點、焦點已被別處接走)→ **不搶**。焦點不可因 DOM unmount 掉到 `body`。
+ * 順序判斷只有一支 `removalRelayTarget`:本檔的公開做法、浮層關閉時的延後接力(下段)、DataTable 內建(`components/DataTable/data-table-removal-focus.ts`)都呼叫它。
  *
- * 「下一顆」以**被移除的那一顆**為基準(`removed`;FileUpload 把點到的 × 傳進來),沒傳才用此刻握著焦點的那一顆:
+ * 落點 = 容器裡符合 `selector` 的元素,每一項一個。預設是每一項的移除鈕(`data-collection-remove` 記號):DS 的 Tag ×、PeoplePicker 頭像 ×、
+ * FileUpload 檔案列 ×、AgentPanel 輸入盒附件 ×,以及產品自組清單的列尾 ×、DataTable `rowActions` 裡的 × 都掛這個記號。
+ * 焦點停在「列」上的清單(側欄 SidebarMenu:一串一個 Tab 停靠點)把 `selector` 指到列。
+ * **只算接得住焦點的落點**:有盒子(`getClientRects()`)、`visibility` 是 visible、不是 disabled —— DataTable 表頭量寬用的那一份隱形
+ * rowActions(`visibility: hidden`,2026-11-27 起每一列一份)、`display: none` 的、停用的、已卸載的都跳過(2026-11-29 前只看盒子)。
+ *
+ * 「下一項」以**被移除的那一項**為基準(`removed`:那一項裡的任何元素 —— 點到的 ×,或整列),沒傳才用此刻握著焦點的那一個落點:
  * 焦點在列上(路線乙:列是停靠點、× 不在 Tab 路上)用鍵盤 / 滑鼠移除時,基準是被移除的那一列的 ×,不是焦點所在。
- * 有些渲染在集合剩 1 項時換結構(PeoplePicker 頭像堆疊 → 頭像 + 名字)會重掛剛聚焦的那顆按鈕,所以 React commit 之後再套一次同一條順序。
+ * React commit 之後下一個 frame 再看一次:焦點掉到 body 或停在已卸載的節點上(剛聚焦的那顆被重掛 —— PeoplePicker 剩 1 項時頭像堆疊換成
+ * 頭像 + 名字;清單用索引當 key 時後面每一列都換了元素)→ 照同一條順序在新的落點裡補上;焦點已被別處接走就不搶。
+ *
+ * **從這一項開出來的浮層裡移除**(2026-11-29,BL-064:列上的 ⋯ 選單「刪除」、確認對話框的「刪除」):焦點此刻在浮層裡,浮層關閉時要還焦點的
+ * 那一顆(⋯ 觸發鈕)跟著這一項一起被移除 —— 修前浮層照常還給它、它已不在文件裡,焦點掉到 body。這時以「浮層關閉後焦點要回去的那一顆」
+ * (`restingFocusOf`,沿著浮層的開啟者往回找到清單裡)當作焦點所在,在移除前把落點算好、交給浮層關閉那一步
+ * (`lib/overlay-focus-return.ts` `replaceRemovedOpener`;DropdownMenu 的關閉與 Dialog / Sheet / Popover 的 `returnFocusToOpener` 都會問它),
+ * 不在浮層還開著時搶焦點。`removed` 傳浮層裡按下的那一顆也可以(會追回開啟浮層的那一顆)。
  *
  * 2026-10-01 之前的三份:`combobox.tsx` `focusAfterTagRemoval`(最完整:只在焦點會消失時才動 + rAF 重套)、
  * `file-upload.tsx` `focusAfterFileRemoval`(不看焦點在哪一律搬)、AgentPanel 輸入盒附件 ×(一份都沒有,焦點掉到 body —— 待辦總帳 OE30)。
- * 第三份出現 → Rule-of-3,抽到這裡。TreeView 的列接力(`tree-view.tsx`)順序相同但集合不同(列,不是 ×),留作同族註記、不合併。
+ * 第三份出現 → Rule-of-3,抽到這裡。TreeView 的列接力(`tree-view.tsx`)順序相同,但它在列卸載的那一刻自己做(列是 DS 渲染的),不呼叫本檔。
+ * 2026-11-29 公開(下游工作區 11-27 回報 H15:產品端只好照規則自己寫一份 `removeFocus.ts`;H19:側欄沒有規定刪掉一列後焦點去哪):
+ * 清空時的落點改必填(Combobox 原本的預設落點 `role="combobox"` 搬回 Combobox 自己的呼叫處)、加 `selector`、`removed` 可傳那一項裡的任何元素、
+ * 落點加看 visibility / disabled、「焦點在任何一顆移除鈕上就動」收窄成「沒傳 `removed` 時」(傳了 `removed` 就只看它與容器)。
+ * 那個參數 2026-11-29 公開前叫 `owner`(沿用 combobox / file-upload 規格的「owner / 擁有者」),公開時過命名三重 test 改叫 `fallback`:
+ * 世界級沒有人用 owner 指「清空時的落點」(WAI-ARIA 的 owning element = 祖先或 aria-owns 指向者,意思不同);
+ * focus-trap `fallbackFocus`、Headless UI `initialFocusFallback` 都用 fallback,DS 內 `overlay-focus-return.ts` 的 `fallback`(開啟者不在時的退路)同義。
+ * 依據與對照表 → keyboard-model-canonical.md「鍵盤移除接力」「公開名的命名三重 test」。
  *
  * 世界級同一條:React Aria TagGroup 移除後焦點給下一個 / 上一個 Tag、都沒有則回欄位
  * (https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/tag/useTagGroup.ts#L143-L150);
  * rc-select 清空後聚焦容器(https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721)。
  */
 
-/** 集合裡每顆移除鈕都掛這個標記(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×)。 */
+import { replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+
+/** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
 export const COLLECTION_REMOVE_SELECTOR = '[data-collection-remove]'
 
-const visibleRemoveButtons = (container: Element) =>
-  Array.from(container.querySelectorAll<HTMLButtonElement>(COLLECTION_REMOVE_SELECTOR)).filter((button) => button.getClientRects().length > 0)
+/** 接得住焦點的落點:有盒子、visibility 是 visible、不是 disabled */
+const canTakeFocus = (el: HTMLElement) =>
+  el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible' && !el.matches(':disabled')
 
-export interface CollectionRemovalFocusOptions {
-  /** 被移除的那一顆 ×(基準);沒傳用此刻握著焦點的那一顆。 */
-  removed?: HTMLElement | null
-  /** 下一顆 / 前一顆都沒有時的落點(欄位內搜尋框、觸發區、textarea、上傳鈕);沒傳就找容器所屬的 `role="combobox"`。 */
-  owner?: HTMLElement | null
+const allTargets = (container: Element, selector: string) => Array.from(container.querySelectorAll<HTMLElement>(selector))
+
+/**
+ * @internal 唯一的接力順序(不進 root 出口;公開做法、浮層關閉時的延後接力、DataTable 內建共用):
+ * `all` = 每一項的落點(原順序,被移除的那一項也在裡面;某一項沒有落點就是 null),`index` = 被移除的那一項;
+ * 下一項 → 上一項 → `fallback`。**呼叫當下**才看誰接得住焦點 —— 在移除之後呼叫時,已卸載的落點沒有盒子、自動跳過(批次移除:後面幾項也一起走了)。
+ */
+export function removalRelayTarget(all: readonly (HTMLElement | null)[], index: number, fallback: HTMLElement | null): HTMLElement | null {
+  const live = (el: HTMLElement | null): el is HTMLElement => !!el && canTakeFocus(el)
+  const next = index >= 0 ? all.slice(index + 1).find(live) : undefined
+  const prev = index >= 0 ? all.slice(0, index).reverse().find(live) : undefined
+  const target = next ?? prev ?? fallback
+  return target
 }
 
 /**
- * 在呼叫 `onRemove` / 更新 state **之前**呼叫(那時被移除的 × 還在 DOM,位置算得出來)。
- * 回傳是否動了焦點。
+ * 被移除那一項裡的元素 → 那一項的落點:自己(或祖先)就是落點 → 它;否則由它往上找,第一個包住落點的祖先若剛好只包住一個 → 那一個
+ * (例:側欄的列與列上的動作鈕是兄弟,傳動作鈕也找得到同一列的列鈕)。包住兩個以上 = 已走出這一項 → 找不到。
  */
-export function focusAfterCollectionRemoval(container: HTMLElement | null, { removed, owner }: CollectionRemovalFocusOptions = {}): boolean {
+function targetOfItem(removed: HTMLElement, container: Element, selector: string, all: readonly HTMLElement[]): HTMLElement | null {
+  const self = removed.closest<HTMLElement>(selector)
+  if (self && all.includes(self)) return self
+  for (let el: Element | null = removed; el && el !== container; el = el.parentElement) {
+    const inside = all.filter((target) => el!.contains(target))
+    if (inside.length === 1) return inside[0]
+    if (inside.length > 1) return null
+  }
+  return null
+}
+
+export interface CollectionRemovalFocusOptions {
+  /**
+   * 下一項、上一項都沒有(清單清空)時的落點:清單上方的新增 / 搜尋欄位、上傳鈕、輸入盒…。
+   * 必填 —— 沒有它,清單清空時焦點只能掉到 `body`;此刻真的不在畫面上時傳 `null`(那一下就不動焦點)。
+   */
+  fallback: HTMLElement | null
+  /**
+   * 被移除那一項裡的元素(點到的 ×,或整列),是「下一項 / 上一項」的基準;沒傳 = 此刻握著焦點的那一個落點。
+   * 從這一項開出來的浮層裡移除(⋯ 選單項、確認框的按鈕)時傳浮層裡按下的那一顆也可以:會追回開啟浮層、住在這一項裡的那一顆。
+   */
+  removed?: HTMLElement | null
+  /** 每一項的接力落點(CSS 選擇器,每一項一個);預設 `COLLECTION_REMOVE_SELECTOR`(每一項的移除鈕)。列本身是停靠點的清單(側欄)指到列。 */
+  selector?: string
+}
+
+/**
+ * 在呼叫 `onRemove` / 更新 state **之前**呼叫(那時被移除的那一項還在 DOM,位置算得出來);`container` = 包住所有項的清單容器。
+ * 回傳是否動了焦點(焦點不在被移除的那一項、也不在容器裡 → `false`,不搶);焦點在這一項開出來的浮層裡時,回傳 `true` = 已交給浮層關閉那一步。
+ *
+ * ```tsx
+ * <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${m.name}`} data-collection-remove
+ *   onClick={(e) => { focusAfterCollectionRemoval(listRef.current, { removed: e.currentTarget, fallback: addInputRef.current }); onRemove(m.id) }} />
+ * ```
+ */
+export function focusAfterCollectionRemoval(
+  container: HTMLElement | null,
+  { fallback: emptyTarget, removed, selector = COLLECTION_REMOVE_SELECTOR }: CollectionRemovalFocusOptions,
+): boolean {
   if (!container) return false
-  const active = document.activeElement
-  const removedButton = removed?.closest<HTMLButtonElement>(COLLECTION_REMOVE_SELECTOR) ?? null
-  // 焦點會跟著消失才動:在某顆 ×(含 portal 裡的 +N 卡那幾顆)、在容器裡別的東西上、或就在被移除的那一顆上
-  const focusWillBeLost = !!active && active !== document.body && (
-    container.contains(active) || !!active.closest(COLLECTION_REMOVE_SELECTOR) || (removedButton?.contains(active) ?? false)
-  )
-  if (!focusWillBeLost) return false
-  const buttons = visibleRemoveButtons(container)
-  const basis = removedButton && buttons.includes(removedButton) ? removedButton : (active as HTMLButtonElement)
-  const index = buttons.indexOf(basis)
-  const next = index >= 0 ? buttons[index + 1] ?? buttons[index - 1] : undefined
-  const fallback = owner ?? container.closest<HTMLElement>('[role="combobox"]') ?? null
-  const target = next ?? fallback
+  const focused = document.activeElement
+  if (!focused || focused === document.body) return false
+  // 焦點在這一項開出來的浮層裡(BL-064)→ 以浮層關閉後焦點要回去的那一顆為準;那一顆不在被移除的這一項裡(例:Combobox「+N」卡的觸發點)→ 照舊看焦點本身
+  const resting = restingFocusOf(focused, container)
+  const item = removed ? (restingFocusOf(removed, container)?.element ?? removed) : null
+  const viaLayer = !!resting && resting.layers.length > 0 && (item ? item.contains(resting.element) : !!resting.element.closest(selector))
+  const active = viaLayer && resting ? resting.element : focused
+  // 焦點會跟著消失才動:在容器裡;或在被移除的那一項上 —— 傳了 removed 就看它,沒傳就看焦點是不是某一個落點(含 portal 裡的 +N 卡那幾顆)
+  const onRemoved = item ? item.contains(active) : !!active.closest(selector)
+  if (!container.contains(active) && !onRemoved) return false
+
+  const all = allTargets(container, selector)
+  const basis = (item ? targetOfItem(item, container, selector, all) : null) ?? active.closest<HTMLElement>(selector)
+  const index = basis ? all.indexOf(basis) : -1
+  // 清單清空:傳進來的退路;傳 null → 清單容器本身,但只在它接得住焦點時(有 tabindex:DataTable 可鍵盤導覽的根、role="grid" / "listbox" 這類)
+  // —— react-aria useSelectableCollection「If the focused key becomes null (e.g. the last item is deleted), focus the whole collection.」
+  const fallback = emptyTarget ?? (container.hasAttribute('tabindex') ? container : null)
+  // commit 之後落點若被重掛:在「拿掉被移除那一項之後」的落點裡,它排第幾個 —— 照這個位置在新的落點裡補
+  const planned = removalRelayTarget(all, index, fallback)
+  const rescueIndex = !planned || planned === fallback ? -1 : all.filter((el) => el !== basis && canTakeFocus(el)).indexOf(planned)
+  const rescue = () => (rescueIndex >= 0 ? allTargets(container, selector).filter(canTakeFocus)[rescueIndex] : undefined) ?? fallback
+
+  if (viaLayer && resting) {
+    // 浮層還開著:現在搬焦點會被浮層的焦點鎖拉回去、浮層關閉時又被它還給已移除的那一顆 —— 交給浮層關閉那一步,那時(項已移除)才算落點
+    replaceRemovedOpener([resting.element, ...resting.layers], () => {
+      const target = removalRelayTarget(all, index, fallback)
+      return target && target !== fallback ? target : rescue()
+    })
+    return true
+  }
+
+  const target = planned
   if (!target) return false
   target.focus()
 
-  // 剩 1 項換結構會重掛剛聚焦的按鈕:commit 之後再套一次同一條順序(焦點已被別處接走就不搶)
-  const preferredIndex = index >= 0 ? (buttons[index + 1] ? index : buttons[index - 1] ? index - 1 : -1) : -1
   window.requestAnimationFrame(() => {
     const now = document.activeElement
     // 焦點還在某個活著的元素上(剛聚焦的那顆、或已被別處接走)→ 不搶;只有掉到 body / 落在已卸載的節點上才補
     if (now && now !== document.body && now.isConnected) return
-    const updated = visibleRemoveButtons(container)
-    const updatedTarget = preferredIndex >= 0 ? updated[preferredIndex] : undefined
-    ;(updatedTarget ?? fallback)?.focus()
+    rescue()?.focus()
   })
   return true
 }

@@ -64,6 +64,7 @@ import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { sortingFnForColumnType } from './lib/column-sorting'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, type CellComponentProps } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
+import { relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
@@ -4957,8 +4958,10 @@ function DataTableInner<TData>(
       // v15.2 SSOT 對齊 TreeView:drag 期間 suppress 全表 hover state
       // (user directive:drag 時 row 不應 hover / drag button 不應出現(轉述))
       const anyDragActive = activeDragId != null
+      // 這一次畫出來的列節點(callback ref 掛上時記、解開時交給移除接力;每次重畫是新的一份)
+      let attachedRow: HTMLElement | null = null
       // code-quality-allow: long-function — baseRowDiv 含 row drag listeners / sticky panel / hover delegation / cell render loop / divider drawing 多 closure;拆 sub-fn 會破壞 dnd-kit hooks + row.id stable binding
-      const baseRowDiv = (extra?: { ref?: (el: HTMLElement | null) => void; style?: React.CSSProperties; isDragging?: boolean; listeners?: Record<string, unknown>; attributes?: Record<string, unknown> }) => (
+      const baseRowDiv =(extra?: { ref?: (el: HTMLElement | null) => void; style?: React.CSSProperties; isDragging?: boolean; listeners?: Record<string, unknown>; attributes?: Record<string, unknown> }) => (
         <div
           key={row.id}
           ref={(el) => {
@@ -4982,6 +4985,10 @@ function DataTableInner<TData>(
               virtualizer.measureElement(el)
             }
             extra?.ref?.(el)
+            // 焦點所在的列被移除後接力(BL-062;data-table-removal-focus.ts):React 18 在拆掉列的節點之前先解 ref(收到 null),
+            // 那一刻鄰列都還在 —— 記下這一次掛上的節點,解開時交給接力(只是重畫的話節點還在文件裡,那邊會跳過)
+            if (el) attachedRow = el
+            else if (attachedRow) relayFocusFromDetachingRow(attachedRow, tableRef.current, () => !table.getCoreRowModel().rowsById[row.id])
           }}
           data-index={isCenter && opts?.virtual ? idx : undefined}
           data-row-index={idx}
@@ -5038,7 +5045,7 @@ function DataTableInner<TData>(
           {isRight && hasRowActions && (
             // 自動行高:靠上、操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);
             // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。固定行高 DOM 不變。
-            <div role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', effectiveAutoRow ? cn('items-start', fieldDisplayTextClass(size)) : 'items-center')} style={cellPadding}>
+            <div data-row-actions="" role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', effectiveAutoRow ? cn('items-start', fieldDisplayTextClass(size)) : 'items-center')} style={cellPadding}>
               {effectiveAutoRow ? <span className={cn(FIRST_LINE_SLOT, 'gap-2')}>{rowActions!(row.original)}</span> : rowActions!(row.original)}
             </div>
           )}

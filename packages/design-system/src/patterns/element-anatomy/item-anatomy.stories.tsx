@@ -1,10 +1,11 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // @anatomy-exempt: Item Anatomy pattern spec 的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表(類似 Figma inspect)。DataTable 的密度 / row 交互行為不適合純文件靜態對照;此為 pattern 自身 anatomy 檔,屬合理例外。
 import type { Meta } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
-  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw,
+  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -29,8 +30,11 @@ import { TutorialPage, createTutorialRule } from '@/design-system/stories-helper
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemAvatar, ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { Input } from '@/design-system/components/Input/input'
+import { Empty } from '@/design-system/components/Empty/empty'
+import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { done, DemoMenu } from '@/design-system/stories-helpers/examples/demo-actions'
 
@@ -1678,6 +1682,72 @@ export const IconActionPrimitiveDecision = {
         title={<>Overflow menu icon — <code className="font-mono">MoreVertical</code>,禁用 <code className="font-mono">MoreHorizontal</code></>}
         note={<>Overflow menu(「更多動作」下拉)一律用 <strong>MoreVertical</strong>(縱向三點)。 <code className="font-mono"> MoreHorizontal</code>(橫向三點)只保留給 Breadcrumb path ellipsis 語意 (「沿路徑省略中間項」),不得用於 overflow menu。</>}
       />
+    </TutorialPage>
+  ),
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   7. 列尾移除後的焦點(產品自組清單;item-anatomy.spec.md「頁面列表（閱讀式列，以 slot 零件組）」表的「列尾移除」列)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const PROJECT_MEMBERS: { id: string; name: DemoPersonName; role: string; email: string }[] = [
+  { id: 'ada', name: 'Ada Chen', role: '設計主管', email: 'ada.chen@acme.com' },
+  { id: 'bob', name: 'Bob Wang', role: '後端工程師', email: 'bob.wang@acme.com' },
+  { id: 'carol', name: 'Carol Lee', role: '產品經理', email: 'carol.lee@acme.com' },
+  { id: 'dave', name: 'Dave Lin', role: 'QA 工程師', email: 'dave.lin@acme.com' },
+]
+
+/** 專案設定頁的「成員」區:上方是邀請欄位(清單清空時焦點回這裡),下方是成員清單,每一列列尾一顆移除鈕 */
+function ProjectMemberList() {
+  const [members, setMembers] = useState(PROJECT_MEMBERS)
+  const listRef = useRef<HTMLUListElement>(null)
+  const inviteRef = useRef<HTMLInputElement>(null)
+  const remove = (event: MouseEvent<HTMLButtonElement>, member: (typeof PROJECT_MEMBERS)[number]) => {
+    // 更新資料之前呼叫:焦點接到下一列的 × → 上一列的 × → 清單清空回邀請欄位;焦點不在清單裡就不動
+    // (ds-canonical/references/keyboard-model-canonical.md「鍵盤移除接力」)
+    focusAfterCollectionRemoval(listRef.current, { removed: event.currentTarget, fallback: inviteRef.current })
+    setMembers((list) => list.filter((m) => m.id !== member.id))
+    done(`已將 ${member.name} 移出「官網改版」專案`, 'neutral')()
+  }
+  return (
+    <div className="flex max-w-xl flex-col gap-[var(--layout-space-tight)]">
+      <div className="flex gap-[var(--layout-space-tight)]">
+        <Input ref={inviteRef} type="email" aria-label="以 Email 邀請成員" placeholder="輸入同事的 Email 邀請加入專案" />
+        <Button variant="tertiary" onClick={done('已寄出邀請')}>邀請</Button>
+      </div>
+      {members.length > 0 ? (
+        <ul ref={listRef} aria-label="「官網改版」專案成員" className="flex flex-col rounded-md border border-border bg-surface">
+          {/* 列的 key 用資料 id(用索引當 key,移除前面的列後焦點會停在另一筆資料的 × 上 —— keyboard-model-canonical.md「鍵盤移除接力」) */}
+          {members.map((member) => (
+            // 列距照 item-anatomy.spec.md「頁面列表(閱讀式列,以 slot 零件組)」:py 12 / px 16 / prefix ↔ content 12
+            <li key={member.id} className="flex items-start gap-3 px-4 py-3">
+              <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} hoverCard={personHover(member.name, member.role)} />
+              <ItemContent className="flex-1" label={member.name} description={`${member.role} · ${member.email}`} />
+              <ItemSuffix>
+                <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={`移除 ${member.name}`} data-collection-remove onClick={(event) => remove(event, member)} />
+              </ItemSuffix>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty title="專案還沒有其他成員" description="在上方輸入同事的 Email 邀請加入。" />
+      )}
+    </div>
+  )
+}
+
+export const RowRemovalFocus = {
+  name: '列尾移除後的焦點',
+  // 示範焦點接力:保留程式搬來的焦點框(story-rules.md「示範 = 滑鼠使用者」)
+  parameters: { demoFocus: 'keep' },
+  render: () => (
+    <TutorialPage>
+      <TutorialRule
+        title="列尾移除一筆:焦點接到下一列的 ×"
+        note={<>產品自組的閱讀式清單(專案成員、收件人)在列尾放移除鈕時,移除後焦點交給 DS 的 <code className="font-mono">focusAfterCollectionRemoval</code>:<strong>下一列的 × → 上一列的 × → 清單清空回上方的邀請欄位</strong>;焦點不在清單裡(例如正在邀請欄位打字)就不動。用 Tab 走到任一列的 × 按 Enter,焦點留在清單裡、不會掉回頁首。</>}
+      >
+        <ProjectMemberList />
+      </TutorialRule>
     </TutorialPage>
   ),
 }

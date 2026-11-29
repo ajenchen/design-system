@@ -302,6 +302,8 @@ Action measure 固定不隨 row tier 放大；row tier 只調整資料內容與 
 
 **收納邏輯(consumer 自建)**:`rowActions` 是 raw callback `(row)=>ReactNode`,DataTable 原樣渲染回傳內容,**不代管計數 / 不自動 MoreVertical 收納**。建議 consumer 自行實作:1-2 個 → icon buttons 並排(全 size="xs";自動行高時 DataTable 把它們放進第一行槽 —— 24px 鈕在第一行盒置中、不把列撐高,第四節「第一行盒」);3+ → 前 1-2 個 inline + MoreVertical dropdown(全 size="xs";dropdown 包含所有操作,確保鍵盤可存取全部)。**Header/body 寬度同步**(DataTable 代管):header 渲染同一 `rowActions` 輸出但設為 invisible 佔位,確保 header 和 body 的 right region 同寬。**每列操作數量可以不一樣**(某些列回 `null`、某些列多一顆):佔位把**目前畫出來的每一列**(沒有虛擬捲動 = 這一頁;有 = 虛擬範圍裡的列)的輸出疊在同一格,操作欄寬 = 最寬那一列,空表 0(2026-11-27,workspace H 組 H8 回報的 bug:修前只畫第一列那一份,第一列沒有操作或比較少時其他列的按鈕被裁掉)。虛擬捲動時操作欄寬跟著範圍裡最寬的那一列走,捲動中沿用捲動前的範圍、停下後(約 250ms)才換,捲動的每一幀不多畫一份操作鈕【AI 推導:捲到操作較多的段落時右區會變寬;捲動途中新進的列若操作較多,停下前可能短暫被裁】。機械閘 `scripts/data-table-invariants.mjs` I43。
 
+**刪除一列後焦點去哪**(2026-11-29,下游工作區 H15 的收件人表格;內建 = 待辦 BL-062):焦點所在的那一列被產品從資料裡拿掉時(`rowActions` 的刪除鈕、⋯ 選單的「刪除」、確認框的「刪除」都算),DataTable **內建**接力:下一列同一個控件(同一欄或操作格、格裡同一個位置)→ 上一列同一個控件 → 表格本身,絕不落到 body;只算看得見的控件(上段那一份 invisible 佔位不在列裡)。只有這一列的資料真的不在了才算(捲出虛擬範圍、換頁、篩掉不算);產品不必在 onClick 呼叫。清空時要回表格上方的搜尋 / 新增欄位 → 產品照舊在更新資料之前呼叫公開做法 `focusAfterCollectionRemoval(表格容器, { removed: event.currentTarget, fallback: 搜尋 / 新增欄位 })`(已經這樣呼叫的照樣能用,內建讓路、不重複搬)。實作 `./data-table-removal-focus.ts`(順序判斷與公開做法同一支);規則、參數與一手出處 → `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所)。
+
 ### 九之二、Cell action primitive 分類(2026-04-29 codified)
 
 SSOT → `patterns/element-anatomy/inline-action.spec.md`「Real case 表」+ Predicate。**核心**:視覺一體用 Inline Action,視覺分離(獨立 column / toolbar)用 Button。
