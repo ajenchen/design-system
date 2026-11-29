@@ -197,6 +197,15 @@ declare module '@tanstack/react-table' {
      */
     onOpen?: (row: TData) => void
     /**
+     * 這一欄格內控件的讀屏名稱(勾選框 / 開關、各型編輯器;2026-11-29,工作區 H9)。不給 = 欄標題(欄標題不是字串時用欄 id)。
+     * - 字串:整欄同一個名字(欄標題是圖示、或要念得比欄標題完整時)。
+     * - `(row) => string`:每一列各自的名字 —— 用 Tab 走到格裡的控件時,讀屏只念控件自己的名字、不念表頭與列,
+     *   整欄同名的話 12 個勾選框都叫同一個字;例:`(row) => \`${row.label}:建立頁顯示\``。
+     * 寫法同 `editable`(值或「列 → 值」的函式);唯讀布林格(✓ / ✗)不用它,讀屏念的是值(I18nProvider `boolean-value`)。
+     * 規則 → data-table.spec.md「A11y 預設」格內控件的名字。
+     */
+    ariaLabel?: string | ((row: TData) => string)
+    /**
      * Inline edit:column 是否可編輯。
      * - `true`:可編
      * - `false`(default):唯讀

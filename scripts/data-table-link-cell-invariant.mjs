@@ -1164,8 +1164,9 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   await page.mouse.click(sp.x, sp.y); await settle()
   const log4 = await openLog()
   check('L12', `${tag}h2 已選的格再點一下 = 開這一筆`, log4 === `${log3},OPS-121`, `log ${log3} → ${log4}`, ctl('h'))
+  // 回格導覽(焦點在按鈕上:Esc = 回格導覽、游標留在這格);游標若被清掉,再點一下空白處(沒選中 → 只選格,不會開)
   await page.keyboard.press('Escape'); await settle()
-  await page.mouse.click(sp.x, sp.y); await settle()
+  if ((await cursorOf()) !== s.id) { await page.mouse.click(sp.x, sp.y); await settle() }
   await page.keyboard.press('Enter'); await focusSettle()
   const inButton = await page.evaluate((id) => {
     const a = document.activeElement

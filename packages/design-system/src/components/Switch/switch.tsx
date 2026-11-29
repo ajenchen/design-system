@@ -8,7 +8,7 @@ import type { FieldMode, FieldVariant } from '@/design-system/components/Field/f
 import { fieldFramelessValueProps, useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
-import { BooleanValueIcon } from '@/design-system/components/SelectionControl/boolean-value'
+import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
 
 /**
  * Switch — 開關控件
@@ -227,6 +227,8 @@ const Switch = React.forwardRef<
     // Wrapper 持有 dual-mode 狀態，讓 edit toggle 後改成 view / Field readonly
     // 仍顯示當前值；否則 Radix 內部 uncontrolled state 無法被非 Root 分支讀取。
     const isControlled = checkedProp !== undefined
+    // view 態的讀屏字(是 / 否)經 I18nProvider `boolean-value`,與 Checkbox 同一份(hook 必在 view early return 之前)
+    const booleanValueLabel = useBooleanValueLabel()
     const [resolvedChecked, setResolvedChecked] = useControllable<boolean>({
       value: checkedProp,
       defaultValue: defaultCheckedProp ?? false,
@@ -253,7 +255,7 @@ const Switch = React.forwardRef<
     // 共用 SelectionControl/boolean-value.tsx SSOT — 勾/叉 icon + 中性 foreground 色)。
     if (resolvedMode === 'view') {
       const isChecked = resolvedChecked
-      const viewAriaLabel = (restDomProps as { 'aria-label'?: string })['aria-label'] ?? (isChecked ? '是' : '否')
+      const viewAriaLabel = (restDomProps as { 'aria-label'?: string })['aria-label'] ?? booleanValueLabel(isChecked)
       return (
         <span
           {...restDomProps}

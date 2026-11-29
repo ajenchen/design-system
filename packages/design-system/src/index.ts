@@ -236,6 +236,7 @@ export {
 } from './components/DataTable/index'
 export type {
   Conjunction,
+  DataTableApi,
   DataTableColumnDef,
   DataTableColumnVisibilityPanelLabels,
   DataTableColumnVisibilityPanelProps,

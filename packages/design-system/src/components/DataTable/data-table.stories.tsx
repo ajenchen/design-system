@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy } from 'lucide-react'
-import { DataTable, DataTableCellContent, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
+import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -934,8 +934,10 @@ const subscriptionCol = createColumnHelper<SubscriptionRow>()
 const SUBSCRIPTION_COLUMNS = [
   subscriptionCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 200 } }),
   subscriptionCol.accessor('plan', { header: '方案', meta: { type: 'string', width: 120 } }),
-  subscriptionCol.accessor('paid', { header: '已付款', meta: { type: 'boolean', editable: (row: SubscriptionRow) => !row.contract, width: 110 } }),
-  subscriptionCol.accessor('autoRenew', { header: '自動續約', meta: { type: 'boolean', control: 'switch', editable: (row: SubscriptionRow) => !row.contract, width: 120 } }),
+  // meta.ariaLabel 依列給名字(2026-11-29 H9;data-table.spec.md「A11y 預設」格內控件的名字):Tab 走到勾選框 / 開關時讀屏只念控件的名字,
+  // 不給的話四列都叫「已付款」;唯讀格(合約客戶)念的是值(是 / 否)
+  subscriptionCol.accessor('paid', { header: '已付款', meta: { type: 'boolean', editable: (row: SubscriptionRow) => !row.contract, ariaLabel: (row: SubscriptionRow) => `${row.customer} 已付款`, width: 110 } }),
+  subscriptionCol.accessor('autoRenew', { header: '自動續約', meta: { type: 'boolean', control: 'switch', editable: (row: SubscriptionRow) => !row.contract, ariaLabel: (row: SubscriptionRow) => `${row.customer} 自動續約`, width: 120 } }),
 ]
 
 export const BooleanControl: Story = {
@@ -945,7 +947,8 @@ export const BooleanControl: Story = {
       description: {
         story:
           '布林欄可編輯時畫哪一種控件由 `meta.control` 決定:「已付款」是這一筆的資料屬性,用預設的勾選框;「自動續約」是這一筆的一個功能開不開,用 `control: \'switch\'`。' +
-          '兩種都是格裡任何地方點了就切換、立刻存(滑過整格,控件跟著變色);合約客戶的續約由業務管理、這裡不能改,唯讀格兩種欄都畫 ✓ / ✗。',
+          '兩種都是格裡任何地方點了就切換、立刻存(滑過整格,控件跟著變色);合約客戶的續約由業務管理、這裡不能改,唯讀格兩種欄都畫 ✓ / ✗。' +
+          '兩欄都用 `meta.ariaLabel: (row) => …` 依列命名(例:「青田設計工作室 已付款」)—— 用 Tab 走到控件時讀屏只念控件自己的名字,不給的話每一列都叫欄名。',
       },
     },
   },
@@ -1097,6 +1100,71 @@ export const OpenableTitleProbe: Story = {
   name: '可開啟的文字欄:量測頁',
   tags: ['test-only'],
   render: () => <OpenableTitleProbeTables />,
+}
+
+// ── 程式指定焦點格(apiRef.focusCell;2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──
+// 盤點表 500 列(虛擬捲動)、試算表模式:輸入 SKU 按「前往」→ 格游標移到那一列的價格格,看不到的先捲過去;找不到 = focusCell 回 false。
+// scripts/data-table-invariants.mjs I45 量這一則(含一般模式的量測頁)。
+const FOCUS_CELL_ROWS = generateLargeData(500)
+// 一般模式量測頁:價格可就地編輯 → 價格格是 Tab 停靠點,focusCell 把焦點放在格上
+const FOCUS_CELL_EDITABLE_COLUMNS = [
+  ...baseColumns,
+  col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120, editable: true } }),
+]
+function FocusCellDemo({ spreadsheet = true }: { spreadsheet?: boolean }) {
+  const api = React.useRef<DataTableApi>(null)
+  const [sku, setSku] = React.useState('')
+  const [notFound, setNotFound] = React.useState(false)
+  const go = () => setNotFound(!(api.current?.focusCell(sku.trim(), 'price') ?? false))
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <div className="flex items-end gap-[var(--layout-space-tight)]">
+        <Field invalid={notFound}>
+          <FieldLabel>SKU</FieldLabel>
+          <Input
+            width={200}
+            placeholder={`例:${FOCUS_CELL_ROWS[419].sku}`}
+            value={sku}
+            onChange={(e) => { setSku(e.target.value); setNotFound(false) }}
+            onKeyDown={(e) => { if (e.key === 'Enter') go() }}
+          />
+          <FieldError>{notFound ? '找不到這個 SKU' : undefined}</FieldError>
+        </Field>
+        <Button variant="tertiary" onClick={go}>前往</Button>
+      </div>
+      <DataTable
+        apiRef={api}
+        columns={spreadsheet ? columnsWithPrice : FOCUS_CELL_EDITABLE_COLUMNS}
+        data={FOCUS_CELL_ROWS}
+        maxHeight={360}
+        spreadsheetMode={spreadsheet}
+        inlineEdit={!spreadsheet}
+        tableOptions={{ getRowId: (row) => row.sku }}
+        getRowId={(row) => row.sku}
+      />
+    </div>
+  )
+}
+
+export const FocusCell: Story = {
+  name: '程式指定焦點格',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '產品要把焦點放到某一格(例:搜尋 SKU 後跳到它的價格、存檔失敗後跳到第一個錯的格)時,用 `apiRef` 拿到 `focusCell(rowId, columnId)`,' +
+          '不要自己用 `data-cell-id` 查 DOM:它跟表格自己的格游標同一套(試算表模式藍框跟過去、之後方向鍵從那一格走),看不到的列先捲過去。' +
+          '列被篩掉、在別頁或欄被隱藏時回 `false`,這裡用來顯示「找不到」。',
+      },
+    },
+  },
+  render: () => <FocusCellDemo />,
+}
+
+export const FocusCellProbe: Story = {
+  name: '程式指定焦點格:一般模式量測頁',
+  tags: ['test-only'],
+  render: () => <FocusCellDemo spreadsheet={false} />,
 }
 
 // (開發備忘,用一般註解:不進 Autodocs 的說明;2026-10-28 前寫成 JSDoc,讀者在 docs 頁看到的是這段開發備忘)

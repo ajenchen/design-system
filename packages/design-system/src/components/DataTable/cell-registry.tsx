@@ -73,7 +73,7 @@ export interface CellComponentProps {
   meta: Record<string, any>
   mode: CellMode
   size: CellSize
-  /** 該 cell 的 accessible name(= 欄標題)。naked Field 控件在 cell 內無 FieldLabel,
+  /** 該 cell 的 accessible name(`meta.ariaLabel` 字串 / 依列函式 > 欄標題;2026-11-29 H9 起依列,data-table.tsx `cellAccessibleName`)。naked Field 控件在 cell 內無 FieldLabel,
    *  漏此名 → editor 成無名控件(axe aria-input-field-name / select-name)。由 data-table.tsx 的
    *  `columnAccessibleName`(欄標題字串,不是字串時用欄 id)解析後注入 —— 兩條畫格子的路(MemoCellSlot 與
    *  試算表浮層編輯器 activeEditorRender)都傳;**全部 10 個 cell 元件的編輯器都接上**(2026-10-13 待辦總帳 Q3d J:
@@ -480,13 +480,13 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
   if (meta?.control === 'switch') {
     // 開關欄(meta.control 'switch',2026-11-27 決策頁第 9 題乙;判準 checkbox.spec.md「表格格子裡」):
     // 跟勾選格同一套 —— 整格都切換並送出(試算表模式點空白處第一下選格,見 BOOLEAN_CELL_STRETCH)、Enter / F2 把焦點放進控件(CELL_WIDGET_SELECTOR 認 button)、
-    // 讀屏名字同勾選格(meta.ariaLabel > 欄標題 > 預設)。尺寸對齊勾選框:sm / md 用 Switch md(20×40)、lg 用 Switch lg(24×48)。
+    // 讀屏名字同勾選格(meta.ariaLabel(字串或依列函式)> 欄標題 > 預設)。尺寸對齊勾選框:sm / md 用 Switch md(20×40)、lg 用 Switch lg(24×48)。
     return (
       <SwitchPublic
         size={size === 'lg' ? 'lg' : 'md'}
         checked={value === true}
         onCheckedChange={(checked) => onCommit?.(checked === true)}
-        aria-label={meta?.ariaLabel ?? ariaLabel ?? '切換'} // i18n-allow: DS default switch label(最後一層 fallback,同下方勾選格)
+        aria-label={ariaLabel ?? '切換'} // i18n-allow: DS default switch label(最後一層 fallback,同下方勾選格)
         data-bool-stretch=""
         className={BOOLEAN_CELL_STRETCH}
       />
@@ -499,8 +499,8 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
       data-bool-stretch=""
       className={BOOLEAN_CELL_STRETCH}
       onCheckedChange={(checked) => onCommit?.(checked === true)}
-      // 名字:consumer 明給的 meta.ariaLabel > 欄標題(ariaLabel)> DS 預設「切換」(此前欄標題沒接上,一律唸「切換」)
-      aria-label={meta?.ariaLabel ?? ariaLabel ?? '切換'} // i18n-allow: DS default checkbox label(最後一層 fallback)
+      // 名字:`ariaLabel` 已由 data-table.tsx `cellAccessibleName` 解析(meta.ariaLabel 字串 / 依列函式 > 欄標題;2026-11-29 H9)> DS 預設「切換」
+      aria-label={ariaLabel ?? '切換'} // i18n-allow: DS default checkbox label(最後一層 fallback)
     />
   )
 }

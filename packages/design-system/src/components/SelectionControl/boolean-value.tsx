@@ -13,6 +13,19 @@
 import { Check, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+
+/**
+ * @internal 布林值(勾 / 叉)的讀屏字 —— Checkbox / Switch 的 view 態(含 DataTable 唯讀布林格)共用這一份(2026-11-29,工作區 H9:
+ * 修前兩個元件各寫死中文「是 / 否」,英文產品的讀屏也念「否」)。換字經 I18nProvider `boolean-value.true` / `boolean-value.false`;
+ * 使用端給的 `aria-label` 仍最優先(lib/i18n/README.md「Fallback chain」)。
+ */
+export function useBooleanValueLabel(): (checked: boolean) => string {
+  const { t } = useI18n()
+  return (checked) => (checked
+    ? t('boolean-value', 'true', '是') // i18n-allow: DS 預設讀屏字
+    : t('boolean-value', 'false', '否')) // i18n-allow: DS 預設讀屏字
+}
 
 // icon 尺寸對齊 value 文字(fieldDisplayTextClass:sm/md → text-body 14px、lg → text-body-lg 16px)。
 const booleanIconSize: Record<FieldSize, string> = {
