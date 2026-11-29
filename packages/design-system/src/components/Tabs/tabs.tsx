@@ -213,8 +213,9 @@ Tabs.displayName = 'Tabs'
 
 // ── List ──
 // data-slot="tabs-list" 契約(2026-07-30):三種 overflow 模式的 role=tablist 元素
-// (TabsPrimitive.List)一律自標 `data-slot="tabs-list"`,供容器以 attribute contract 注入樣式
-// (header-canonical HEADER_TABS_SLOT_WRAPPER_CLASS 消費,詳 chrome-header.tsx 註解)。
+// (TabsPrimitive.List)一律自標 `data-slot="tabs-list"`,供容器與閘以 attribute contract 找到 tablist。
+// header 的內距(HEADER_TABS_SLOT_WRAPPER_CLASS)2026-11-29 起不再注入在它身上,改注入 `data-tabs-inset`(見下方 TABS_INSET_ATTR;
+// none 模式兩個標記在同一個元素上,溢出模式 / 有尾端插槽時在捲動區外的分頁列)。
 // 對齊 shadcn v4 tabs.tsx `<TabsPrimitive.List data-slot="tabs-list">` idiom
 // (https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx)
 // + DS 既有 data-unbounded 標記式契約(overlay-surface.tsx CHROME_UNBOUNDED_SLOT)。
@@ -265,6 +266,18 @@ function TabsOverflowBaseline() {
 
 // 分頁列尾端的兩件工具(尾端插槽 `endContent`、⌄ 與它的面板)住 tabs-trailing.tsx(2026-11-29,0.1.0-beta.154;
 // SSOT = tabs.spec.md「尾端插槽」「⌄ 面板內容」)。
+
+/**
+ * 容器的左右內距該加在哪一層(2026-11-29,0.1.0-beta.154;header-canonical.spec.md W2、tabs.spec.md「TabsList 容器寬度」)。
+ * Tabs 在「要吃容器內距」的那一個元素上標 `data-tabs-inset`,ChromeHeader / SurfaceHeader 的 tabsSlot 對它注入 `--layout-space-loose`
+ *(HEADER_TABS_SLOT_WRAPPER_CLASS):
+ *   - none 模式、沒有尾端插槽 → tablist 自己(灰線是它的 border,要跨滿;內距只把分頁推進來,不會捲)。
+ *   - scroll / menu 模式、或 none + 尾端插槽 → 分頁列最外層(灰線 TabsOverflowBaseline 那一層):內距落在捲動區、⌄、尾端插槽**外面**,
+ *     灰線 absolute 貼 padding box 照樣跨滿到邊。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
+ *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 原話(問句):「為何 tabs內的元素看起來幾乎貼邊？」。
+ * 閘:scripts/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,一般與大密度)。
+ */
+const TABS_INSET_ATTR = { 'data-tabs-inset': '' } as const
 
 interface TabsListProps
   extends React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> {
@@ -347,6 +360,7 @@ const TabsList = React.forwardRef<
       <TabsPrimitive.List
         ref={ref}
         data-slot="tabs-list"
+        {...TABS_INSET_ATTR}
         className={cn(TABS_LIST_BASE, 'w-full', className)}
         {...props}
       >
@@ -425,11 +439,10 @@ const ScrollTabsList = React.forwardRef<
     // 2026-11-17 灰線本身改由 outer 的 TabsOverflowBaseline 畫(遮罩外,右箭頭底下也連著);TabsList border 只留透明的 1px 列。
     //   原本灰線就是 TabsList border,在帶 mask 的捲動容器裡,右側 箭頭 32 + 淡出 16px 連線一起淡掉(箭頭底下沒有線)。
     //   同步 horizontal-overflow.spec.md「典型 scroll / menu 模式組裝」與 tabs.spec.md「TabsList 容器寬度」。
-    // 2026-11-29 有尾端插槽時:捲動區(含兩側箭頭)跟著內容寬、放不下才縮(flex 0 1 auto),插槽緊接在它後面;灰線移到外面那一列畫,延伸到插槽底下。
-    //   沒有尾端插槽時 DOM 與修前相同。
-    <div className={cn('relative', hasEnd && 'min-w-0 flex-[0_1_auto]')}>
-      {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)與箭頭蓋在它上面,選中底線不被灰線蓋 */}
-      {!hasEnd && <TabsOverflowBaseline />}
+    // 2026-11-29 有尾端插槽時:捲動區(含兩側箭頭)跟著內容寬、放不下才縮(flex 0 1 auto),插槽緊接在它後面;沒有時撐滿(flex-1)。
+    //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
+    //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。
+    <div className={cn('relative min-w-0', hasEnd ? 'flex-[0_1_auto]' : 'flex-1')}>
       <div
         ref={scrollRef}
         className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
@@ -452,12 +465,12 @@ const ScrollTabsList = React.forwardRef<
       )}
     </div>
   )
-  if (!hasEnd) return scrollArea
   return (
-    <div className="relative flex items-stretch">
+    <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
+      {/* 排在捲動區前面 = 先畫;捲動容器(mask 自成疊放層)與箭頭蓋在它上面,選中底線不被灰線蓋 */}
       <TabsOverflowBaseline />
       {scrollArea}
-      <TabsEndSlot endContent={endContent} overflowing={canScroll} />
+      {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} />}
     </div>
   )
 })
@@ -474,7 +487,7 @@ const NoneTabsListWithEnd = React.forwardRef<
   const [rowEl, setRowEl] = React.useState<HTMLDivElement | null>(null)
   const overflowing = useRowOverflowing(rowEl)
   return (
-    <div ref={setRowEl} className="relative flex items-stretch">
+    <div ref={setRowEl} {...TABS_INSET_ATTR} className="relative flex items-stretch">
       <TabsOverflowBaseline />
       <TabsPrimitive.List
         ref={ref}
@@ -532,7 +545,8 @@ const MenuTabsList = React.forwardRef<
     //   原本是 TabsList border(在帶 mask 的捲動容器裡,右端 16px 跟著淡掉)+ ⌄ 容器自帶 border-b 兩段接起來,
     //   淡出那段斷一格。⌄ 容器不再畫線,改 pb-px 讓出最底那 1px 列(同 TabsList 的透明 border 列)——
     //   ⌄ 照舊在「扣掉線那一列」的高度裡置中,與分頁文字同一條中線(拿掉後不補,⌄ 會往下偏 0.5px)。
-    <div className="relative flex items-stretch">
+    // 2026-11-29 這一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在捲動區與 ⌄ 外面,⌄ 右緣離頁首邊一份 loose、捲動區停在內容邊。
+    <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
       {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)蓋在它上面,選中底線不被灰線蓋 */}
       <TabsOverflowBaseline />
       {/* 有尾端插槽時捲動區跟著內容寬、放不下才縮(flex 0 1 auto),插槽才緊接最後一個分頁;沒有時照舊撐滿(flex-1) */}

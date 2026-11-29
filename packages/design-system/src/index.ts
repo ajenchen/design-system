@@ -784,6 +784,7 @@ export * from './hooks/use-truncated'
 // ─── Lib utilities ────────────────────────────────────────────────────────
 export { fieldOpenProps } from './lib/composite-field-focus'
 export * from './lib/drag-announcements'
+export * from './lib/drag-sortable-list'
 export * from './lib/drag-visual'
 export * from './lib/i18n/i18n-context'
 export * from './lib/multi-select-ordering'
