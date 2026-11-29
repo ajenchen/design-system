@@ -435,8 +435,8 @@ function resolveCalendarLabels(overrides: Partial<CalendarLabels> | undefined, t
 /** 四種檢視(calendar.spec.md「四種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md) */
 export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
 /**
- * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:週 / 日 / 議程要不要開看產品的資料(只有全天事件的行事曆開週 / 日
- * 只會是空時間格),DS 不替產品開;留下的是「主區的主角」月檢視(calendar.spec.md「何時用」放在哪裡)。
+ * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:不傳的產品升級後畫面不變,週 / 日 / 議程由產品明寫才開
+ * (週 / 日另要看產品的事件有沒有時段);留下的是「主區的主角」月檢視(calendar.spec.md「何時用」放在哪裡)。
  */
 const DEFAULT_VIEWS: readonly CalendarView[] = ['month']
 
