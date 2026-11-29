@@ -451,7 +451,8 @@ export const LoadingWhileSwitchingMonth: Story = {
 // Main 最小寬 + 細列 48 ≤ 440 才不出水平捲軸(app-shell.spec.md「版面規則」§8 消費者指引)。
 const CALENDAR_PAGE_MAIN_MIN_WIDTH = 360
 // `headerActions` = 頁面標頭右邊的頁面操作(例:整個產品共用的「建立」;PageHeader `actions`)。
-function CalendarPage({ frameWidth, headerActions, children }: { frameWidth?: number; headerActions?: React.ReactNode; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
+// `flush` = 主區裡的月曆貼邊(預設,與傳給 Calendar 的 flush 一致);false = 不貼邊、有框,主區左右下給 loose(calendar.spec.md「外殼」四周距離)。
+function CalendarPage({ frameWidth, headerActions, flush = true, children }: { frameWidth?: number; headerActions?: React.ReactNode; flush?: boolean; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
   const [activeId, setActiveId] = React.useState<string>('calendar')
   const [canvas, setCanvas] = React.useState<HTMLDivElement | null>(null)
   const shell = (
@@ -464,10 +465,11 @@ function CalendarPage({ frameWidth, headerActions, children }: { frameWidth?: nu
         sidebar={<AcmeSidebar />}
         header={<PageHeader title={navLabel(activeId)} actions={headerActions} />}
       >
-        {/* 主區只給上方內距:左右下由月曆貼齊(貼邊擺法),工具列自己帶左右 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法)。
-            上方 = tight:頁面標頭(ChromeHeader)底下第一個東西是月曆工具列的按鈕 = layoutSpace.spec.md 規則 2 表 element 那一列 → tight;
-            貼邊又不加框時月曆不是 bounded(沒有完整外框),不套第 1 列的 loose。2026-11-29 前是 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px)。 */}
-        <div className="h-full pt-[var(--layout-space-tight)]">{children(frameWidth ? canvas : null)}</div>
+        {/* 貼邊:主區只給上方內距,左右下由月曆貼齊,工具列自己帶左右 loose —— 一段距離只有一個主人(calendar.spec.md「外殼」貼邊擺法)。
+            不貼邊:月曆有框(bounded),主區左右下給 loose(同檔「四周距離」:元件不帶外距,由容器給)。
+            上方兩種都 = tight:頁面標頭(ChromeHeader)底下第一個東西是月曆工具列的按鈕 = layoutSpace.spec.md 規則 2 表 element 那一列 → tight
+            (格子區的框在工具列下面,不套第 1 列的 loose)。2026-11-29 前是 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px)。 */}
+        <div className={flush ? 'h-full pt-[var(--layout-space-tight)]' : 'h-full pt-[var(--layout-space-tight)] px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
       </AppShell>
     </SidebarProvider>
   )
@@ -511,7 +513,7 @@ export const NarrowWindow: Story = {
     return (
       <CalendarPage frameWidth={440}>
         {(portalContainer) => (
-          <CalendarDemo flush bordered={false} defaultReferenceDate={now} today={now} events={events} locale={LOCALE} portalContainer={portalContainer} />
+          <CalendarDemo flush defaultReferenceDate={now} today={now} events={events} locale={LOCALE} portalContainer={portalContainer} />
         )}
       </CalendarPage>
     )
@@ -519,7 +521,7 @@ export const NarrowWindow: Story = {
 }
 
 /**
- * 填滿主畫面:貼邊擺法 + 不加外框(`flush` + `bordered={false}`;calendar.spec.md「外殼」)。
+ * 填滿主畫面:貼邊擺法(`flush`;貼邊一定不畫外框,calendar.spec.md「外殼」【FRAME-FLUSH(定)】)。
  * 排班頁的主畫面只放這一個月曆、而且填滿:格子區左右下貼齊主畫面的邊,容器的邊就是捲動範圍的邊,外面再一圈框是多的。
  */
 export const FillMainAreaBorderless: Story = {
@@ -528,7 +530,7 @@ export const FillMainAreaBorderless: Story = {
     docs: {
       description: {
         story:
-          '排班的行事曆頁:左側 Menu、頁面標頭,主區只放這一個月曆、填滿到邊 —— 格子區的左、右、下貼齊主區的邊(主區那三邊不給內距),工具列自己帶左右內距,「‹ 今天 ›」與「+ 新事件」對齊內容的左右邊距;不加框,格線保留,最後一週照畫底線收尾(和表格不加框時的收尾一樣)。平常的月曆仍有框、工具列在框外 —— 和表格一樣,框標記捲動範圍的邊界,和其他內容並排時要留著。',
+          '排班的行事曆頁:左側 Menu、頁面標頭,主區只放這一個月曆、填滿到邊 —— 格子區的左、右、下貼齊主區的邊(主區那三邊不給內距),工具列自己帶左右內距,「‹ 今天 ›」與「+ 新事件」對齊內容的左右邊距;貼邊就不畫框(容器的邊就是捲動範圍的邊),格線保留,最後一週照畫底線收尾(和表格不加框時的收尾一樣)。不貼邊的月曆一定有框、工具列在框外 —— 和表格一樣,框標記捲動範圍的邊界,和其他內容並排時要留著。',
       },
     },
   },
@@ -543,7 +545,7 @@ export const FillMainAreaBorderless: Story = {
     ]
     return (
       <CalendarPage>
-        {() => <CalendarDemo flush bordered={false} defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="班次" />}
+        {() => <CalendarDemo flush defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="班次" />}
       </CalendarPage>
     )
   },
@@ -556,8 +558,9 @@ export const FillMainAreaBorderless: Story = {
 function CreateFromPageHeaderDemo() {
   const createRef = React.useRef<(() => void) | null>(null)
   return (
-    <CalendarPage headerActions={<Button variant="primary" size="sm" startIcon={Plus} onClick={() => createRef.current?.()}>建立</Button>}>
-      {() => <CalendarDemo flush bordered={false} defaultReferenceDate={now} today={now} events={launchEvents} locale={LOCALE} hideCreate createRef={createRef} />}
+    // 不貼邊(預設、有框):主區左右下 loose、上 tight(calendar.spec.md「外殼」四周距離)
+    <CalendarPage flush={false} headerActions={<Button variant="primary" size="sm" startIcon={Plus} onClick={() => createRef.current?.()}>建立</Button>}>
+      {() => <CalendarDemo defaultReferenceDate={now} today={now} events={launchEvents} locale={LOCALE} hideCreate createRef={createRef} />}
     </CalendarPage>
   )
 }
@@ -567,7 +570,7 @@ export const CreateFromPageHeader: Story = {
     docs: {
       description: {
         story:
-          '產品的每一頁頁首右邊都有同一顆主按鈕「建立」(整個產品共用的新增入口),行事曆頁也一樣:月曆的工具列就不再畫「+ 新事件」,同一個畫面只有一顆主按鈕。按頁首的「建立」打開的是同一個新增對話框;點某一天在那天新增照舊。沒有頁首新增入口的頁面(例:嵌在專案頁裡的月曆)工具列照畫「新事件」。',
+          '產品的每一頁頁首右邊都有同一顆主按鈕「建立」(整個產品共用的新增入口),行事曆頁也一樣:月曆的工具列就不再畫「+ 新事件」,同一個畫面只有一顆主按鈕。按頁首的「建立」打開的是同一個新增對話框;點某一天在那天新增照舊。這一頁的月曆不貼邊(預設):格子區有外框、跟表格一樣,主區左右與下方留邊距。沒有頁首新增入口的頁面(例:嵌在專案頁裡的月曆)工具列照畫「新事件」。',
       },
     },
   },

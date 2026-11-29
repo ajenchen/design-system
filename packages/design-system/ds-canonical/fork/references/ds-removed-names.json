@@ -332,6 +332,16 @@
     },
     {
       "kind": "prop",
+      "name": "bordered",
+      "component": "Calendar",
+      "since": "0.1.0-beta.154",
+      "id": "0.1.0-beta.154/CalendarOwnProps.bordered",
+      "to": null,
+      "do": "拿掉 bordered(0.1.0-beta.153 新增):外框改跟著 flush 走(不貼邊一定有框、貼邊一定沒框,user 2026-11-29)。`flush bordered={false}` 改成只寫 `flush`;`bordered` 或 `bordered={true}` 直接刪;單獨的 `bordered={false}`(不貼邊又不加框)這個組合不再存在 —— 要不畫框就改成 `flush`(格子區貼齊容器左右下、容器那三邊不給內距,工具列自己帶左右內距),否則刪掉、照有框畫(容器左右下給 --layout-space-loose)。",
+      "spec": "src/components/Calendar/calendar.spec.md「外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】」"
+    },
+    {
+      "kind": "prop",
       "name": "lockDensity",
       "component": "ChromeHeader",
       "since": "0.1.0-beta.149",

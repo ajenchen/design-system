@@ -63,7 +63,7 @@ const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 // 部位與參數速查照 calendar.spec.md「月檢視 Anatomy」與「API(第一段)」;浮層兩個部位點了才出現,畫面在「狀態行為」那幾則
 const OVERVIEW_PARTS: [string, string][] = [
   ['工具列', '在格子區的框外、一列小尺寸控件:左〔‹〕〔今天〕〔›〕+ 月份標題,右〔+ 新事件〕(頁面明示新增入口由頁面提供時才不畫);到格子區隔 tight'],
-  ['格子區外框', '只圍星期列與週列(同表格的框只圍表格);bordered={false} 拿掉框、格線保留;flush 時格子區貼齊容器左右下'],
+  ['格子區外框', '只圍星期列與週列(同表格的框只圍表格);預設不貼邊、一定有框;flush(貼邊)時格子區貼齊容器左右下、不畫框、格線保留'],
   ['星期列', '格陣第一列,文字置中、灰底;窄寬時縮成一個字'],
   ['週數欄', '選用(showWeekNumbers),左側 33 寬,週數放在與日期框同一個 24 框裡'],
   ['日期框', '24 × 24、左上;今天實心底;每月 1 號寫「7月1日」'],
@@ -143,7 +143,6 @@ export const Inspector: Story = {
     showWeekNumbers: false,
     loading: false,
     readOnlyEvents: false,
-    bordered: true,
     flush: false,
     // 檢視(calendar-views.spec.md「API」):預設只有月 = 元件不傳 views 時的樣子;勾兩種以上才畫切換鈕
     views: ['month'],
@@ -157,8 +156,7 @@ export const Inspector: Story = {
     scrollTime: { control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
     agendaDayCount: { control: { type: 'number', min: 1, max: 31, step: 1 } },
     readOnlyEvents: { control: 'boolean' },
-    // 外殼(calendar.spec.md「外殼」):bordered = 格子區的框;flush = 貼邊擺法(容器那三邊不給內距、工具列自己帶 loose)
-    bordered: { control: 'boolean' },
+    // 外殼(calendar.spec.md「外殼」【FRAME-FLUSH(定)】):flush = 貼邊(容器那三邊不給內距、工具列自己帶 loose、不畫框);關 = 有框
     flush: { control: 'boolean' },
     // 帶 mapping(數字對數字):沒有 mapping 時 Storybook 依元件型別轉換網址參數(?args=weekStartsOn:1),這個聯集型別轉不過去、整個參數被丟掉(實測)
     weekStartsOn: { control: { type: 'select', labels: WEEK_START_LABELS }, options: WEEK_START_OPTIONS, mapping: Object.fromEntries(WEEK_START_OPTIONS.map((n) => [n, n])) },
@@ -190,7 +188,6 @@ export const Inspector: Story = {
         showWeekNumbers={args.showWeekNumbers}
         loading={args.loading}
         readOnlyEvents={args.readOnlyEvents}
-        bordered={args.bordered}
         flush={args.flush}
       />
     </div>
