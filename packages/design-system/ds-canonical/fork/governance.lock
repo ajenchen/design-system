@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_sidebar_avatar_canonical.sh",
-      "sha256": "305480790d2f6d71e09e324b75e67b655c7f92173e68ec3fb1f0c75622fe1fac",
+      "sha256": "d9a39dd8dec69f0487fbbf126c127993195548efad360a20e8a842118623dee3",
       "source": "check_sidebar_avatar_canonical.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

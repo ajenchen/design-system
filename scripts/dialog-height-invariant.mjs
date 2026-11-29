@@ -15,7 +15,7 @@
  *   H5 所在區塊變矮(240)時「內容溢出走 body 捲動」(`dialog.spec.md`「父層契約」逐字)——**每一支 dialog story** 都要
  *      (所在區塊 = 上限公式 min(100svh, 所在區塊高) − inset×2 的那個區塊:一般是視窗;放在 portalContainer 舞台裡的 dialog
  *       把視窗調高到舞台高 = 240 再量、印出舞台高 —— 2026-11-29 前一律量視窗 240,舞台裡的 dialog 被量成更矮的區塊,M37)
- *      (a) 沒有任何後代畫到容器外(容器自己 `overflow: hidden`,對齊 `overlay-surface.tsx:173-175`
+ *      (a) 沒有任何後代畫到容器外(容器自己 `overflow: hidden`,對齊 `overlay-surface.tsx:174-176`
  *          明文要求的父層契約:「parent…是 flex flex-col + max-h + overflow-hidden」)
  *      (b) 內容搆得到:**每一個**捲動區 `scrollHeight > clientHeight` 時,各自捲到底之後,那個捲動區裡最後一個互動元素要完整可見
  *          (不超出捲動區與容器);捲動區外最後一個互動元素(頁腳按鈕)不超出容器。2026-11-26 前只捲第一個捲動區、量整個對話框最後一個

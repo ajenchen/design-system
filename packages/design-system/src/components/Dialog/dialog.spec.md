@@ -195,7 +195,7 @@ DS 自己的元件、範例、規格只寫檔位名,不寫數字(閘 `scripts/si
 ## 父層契約
 
 **父層契約(2026-09-12 補,原本漏了)**:DialogContent 必須是 `flex flex-col` + `max-h` + **`overflow-hidden min-h-0`**。
-這不是新規定 —— `patterns/overlay-surface/overlay-surface.tsx:173-175` 逐字寫著「parent(PopoverContent /
+這不是新規定 —— `patterns/overlay-surface/overlay-surface.tsx:174-176` 逐字寫著「parent(PopoverContent /
 HoverCardContent / Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden」,Popover 與 HoverCard 一直有,
 **Dialog 與 Sheet 漏了**(user 2026-09-12 截圖:視窗變矮時 dialog body 內容直接畫到圓角容器外面)。
 
