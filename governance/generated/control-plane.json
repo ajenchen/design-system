@@ -2440,12 +2440,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:06af6e63112455a36860410189ccc791bd7220a8ec3b515854a8daf7318fdc79",
+      "hash": "sha256:d72a9b36f10629c22c4c25d844c3e6bfb1494c998ac84db9d901df518dd1e455",
       "id": "product-shared-instruction",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-role-sources/AGENTS.product.md",
-      "size": 7223,
+      "size": 7125,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 824,
-      "hash": "sha256:a2e56524f3c51fbf148f43db285a601689ce35104c3d66d91f314231d2562928",
+      "hash": "sha256:1bb103b12971dc921201fd417fd218bd3e0c0f87df45d990d12fac4872f7a1fc",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
