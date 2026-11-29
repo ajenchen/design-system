@@ -1671,6 +1671,56 @@
       ],
       "valueGate": "②",
       "suggestion": "0.1.0-beta.155:查根因(疑:hover 前指標已在同一點 → 沒有 pointermove → 沒觸發延遲打開;或 Radix skipDelay 視窗;或 154 tooltip.tsx markFocusAsHover 的焦點判斷),修量具、不放寬門檻;修完造一個「指標已在原點」的對照組證明兩面"
+    },
+    {
+      "id": "BL-077",
+      "oldIds": [],
+      "title": "DS 沒有右鍵選單(ContextMenu)元件:產品要右鍵「編輯 / 刪除」時只能照 AI agent 入口鈕的先例自組(受控 DropdownMenu + 透明錨點 + onContextMenu + Shift+F10 + 自己還焦點)",
+      "kind": "consumer-report",
+      "rootCause": "no-context-menu-component",
+      "status": "open",
+      "verifiedAt": "fc9b6b64",
+      "evidence": [
+        "packages/design-system/src/components/Menu/menu-item.spec.md:253「建立右鍵選單 | 用未來的 ContextMenu(待開發)」、:261「未來:ContextMenu」;components/ 底下沒有 ContextMenu",
+        "現有唯一先例:components/AgentPanel/agent-panel-fab.tsx:710-728(受控 DropdownMenu modal={false}、aria-hidden + pointer-events-none 的透明錨點當 DropdownMenuTrigger、onCloseAutoFocus 還焦點給真正的按鈕)、:795-798(onContextMenu preventDefault 再開);agent-panel-fab.spec.md:126「DS 無 ContextMenu,以受控 DropdownMenu 代」",
+        "workspace(tt)2026-11-29 晚回報(逐字,本 session user 轉貼):「DS 規格把分頁右鍵選單留給未來的 ContextMenu(154 尚未支援),所以改名與刪除暫時做不了」;同一件事 11-28 追加 2 第 3 點 tt 自己寫「右鍵分頁:Edit / Delete(產品自己接 onContextMenu + Shift+F10 / 選單鍵,照你們上一則)」(notes/consumer-feedback/2026-11-28-workspace-owner-decisions.md)",
+        "還焦點用的 returnFocusToOpener 在 lib/overlay-focus-return.ts(@internal、lib 沒有子路徑),產品自組時要自己寫還焦點"
+      ],
+      "valueGate": "①",
+      "suggestion": "照 2026-11-29 user「我們要做的是通用元件」那條通用性判斷(notes/consumer-feedback/2026-11-28-workspace-owner-decisions.md「2026-11-29 範圍重判」):右鍵選單世界級普遍有(Radix / shadcn ContextMenu、Ant Dropdown trigger contextMenu、Fluent Menu openOnContext、MUI Menu anchorPosition;做的時候 WebFetch 一手原文)→ 做進元件:新元件走 /new-component(視覺 = DropdownMenu 同一套 MenuItem,行為照 Radix ContextMenu:指標位置開、Shift+F10 / 選單鍵、還焦點),名稱過 naming-conventions 三重 test;做完 menu-item.spec.md:253 / :261 與 agent-panel-fab 先例改指向它。排 0.1.0-beta.156 候選;0.1.0-beta.155 先把 menu-item.spec.md:253 改成指向現有先例(BL-079)"
+    },
+    {
+      "id": "BL-078",
+      "oldIds": [],
+      "title": "通用「可排序清單面板」(從 DataTable 欄位顯示面板抽出:眼睛可不要、有選中列、點列觸發、底部可放建立列):2026-11-29 排在「之後一版」,沒有寫進待辦正本",
+      "kind": "consumer-report",
+      "rootCause": "no-public-sortable-list-panel",
+      "status": "open",
+      "verifiedAt": "fc9b6b64",
+      "evidence": [
+        "workspace 2026-11-29 追加 2「需要 DS 補的(產品做不到)(b) 一個通用的「可排序清單面板」…欄位顯示面板的眼睛是必帶的,產品拿不掉」;同日 AI 評估「可排序清單面板之後一版」、user「「1 可以、2 乙」」只核准第 1 項(尾端插槽 + ⌄ 面板內容可換)(notes/consumer-feedback/2026-11-28-workspace-owner-decisions.md)",
+        "0.1.0-beta.154 只公開了拖曳接線 lib/drag-sortable-list.ts(useSortableListSensors / useSortableListItem)與 renderOverflowMenu;Tabs 範例的 ⌄ 面板(components/Tabs/tabs.stories.tsx ProjectViewsPanel,約 :300-480)要產品自己組:MenuItem(internal,子路徑 components/Menu)、ItemInlineActionButton(internal,子路徑 patterns/element-anatomy)、DndContext / SortableContext / arrayMove 從 @dnd-kit 自己 import",
+        "DS 內同形狀已三處:DataTable 欄位顯示面板(data-table-column-visibility-panel.tsx VisibilityRow)、排序面板(data-table-sort-manager.tsx SortRow)、Tabs 範例 ⌄ 面板(lib/drag-sortable-list.ts 檔頭 :5-11)",
+        "workspace(tt)2026-11-29 晚回報(逐字,本 session user 轉貼):「DS 範例的 ⌄ 面板依賴內部元件,產品端無法使用」—— 不實的部分見 BL-079(子路徑包裝可用),但「要產品自己組」屬實"
+      ],
+      "valueGate": "③",
+      "suggestion": "同一形狀已三處(Rule-of-3)且下游明確要 → 抽成公開的可排序清單(名稱過 naming-conventions 三重 test,對照 dnd-kit / React Aria useDragAndDrop / Atlassian pragmatic-drag-and-drop 一手原文),DataTable 兩個面板改用它(畫面不變);DndContext 等由 DS 包在裡面,產品不必自己裝 @dnd-kit(現在要自己裝、而且版本範圍要跟 DS 一致才會共用同一份,兩份時拖曳靜默失效)。排 0.1.0-beta.156 候選"
+    },
+    {
+      "id": "BL-079",
+      "oldIds": [],
+      "title": "menu-item.spec.md「何時用」表兩句與 DS 正本矛盾,誤導下游:「直接在 JSX 用 MenuItem 禁止、產品 code 無豁免」(ui-development.md 定:internal 可經子路徑包裝使用)、「右鍵選單用未來的 ContextMenu」(DS 已有受控 DropdownMenu 先例)",
+      "kind": "engineering",
+      "rootCause": "menu-item-spec-usage-table-contradicts-internal-rule",
+      "status": "in-progress",
+      "verifiedAt": "fc9b6b64",
+      "evidence": [
+        "packages/design-system/src/components/Menu/menu-item.spec.md:254「直接在 JSX 中用 <MenuItem> ❌ 禁止…產品 code 無豁免」vs 同檔 :246「consumer 自建 nav row 等場景可經 per-component subpath 包裝並自行確認後使用」、packages/design-system/ds-canonical/rules/ui-development.md:20 / :33(2026-06-05 user Q2 拍板「internal 要另外包裝過 + 自行確認才可用」;:20 寫明 2026-07-10 修過同一個矛盾「曾誤導判定 <MenuItem>「consumer 不可用」」)、packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh:529(手刻可點列 → 必包 <MenuItem>,子路徑)、Tabs 範例 ProjectViewsPanel 直接用 MenuItem 當可點的檢視列",
+        "menu-item.spec.md:253「建立右鍵選單 | 用未來的 ContextMenu(待開發)」vs agent-panel-fab.spec.md:126「DS 無 ContextMenu,以受控 DropdownMenu 代」",
+        "workspace(tt)2026-11-29 晚依這兩句判斷「⌄ 面板依賴內部元件,產品端無法使用」「改名與刪除暫時做不了」(本 session user 轉貼)"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.155(協調者自己改,表達對齊、不改規則)::254 改成「在選單外層以外直接用 MenuItem 當選單項 ❌(失去 Radix 選單的鍵盤 / 焦點);產品自己的可點列(導覽列、面板裡的檢視列)經子路徑包成自己的元件可用,語意照該列實際角色」並指 ui-development.md「Root barrel front-door 排除」;:253 改成「目前:受控 DropdownMenu + 透明錨點 + onContextMenu / Shift+F10(先例 agent-panel-fab.tsx:710-728、:795-798);通用元件見 BL-077」"
     }
   ]
 }
