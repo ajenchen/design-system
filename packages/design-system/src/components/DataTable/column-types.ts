@@ -20,6 +20,11 @@ export const columnTypes = [
   'multiPerson',
   'boolean',
   'url',         // 前身為 'link',因撞 Button variant="link"(連結樣式按鈕)改名
+  // 可開啟的文字欄(2026-11-29 實作;user 2026-11-27 H7 定案):值是這一筆的標題文字,點了開這一筆的詳情(`meta.onOpen`)。
+  // 與 url 同一類「值裡有開啟目標」的格(data-table.spec.md「Navigate-valued cell 通用類別」);產品依情境選用,
+  // 不開詳情的標題欄照舊用 'string'。名字取 Notion 資料庫的 `title` 屬性型別(開那一頁的那一欄;
+  // https://developers.notion.com/reference/property-object#title )。
+  'title',
 ] as const
 
 export type ColumnType = (typeof columnTypes)[number]
@@ -47,6 +52,7 @@ export const columnTypeDefaults: Record<ColumnType, ColumnTypeConfig> = {
   multiPerson: { align: 'left' },
   boolean:     { align: 'left' },
   url:         { align: 'left' },
+  title:       { align: 'left' },
 }
 
 // ── Extend TanStack Table ColumnMeta ─────────────────────────────────────────
@@ -184,6 +190,13 @@ declare module '@tanstack/react-table' {
      */
     linkIcon?: import('lucide-react').LucideIcon
     /**
+     * Title(`type: 'title'`,可開啟的文字欄):點這一格的文字開這一筆的詳情 —— 產品自己決定怎麼開(側板、對話框或換頁)。
+     * 與網址欄同一套(data-table.spec.md「Navigate-valued cell 通用類別」):格裡鉛筆以外點了就呼叫它,能編輯時鉛筆才進編輯;
+     * 字靜止是主文字色、滑過整格才換連結色。沒傳(或這一格沒有字)= 沒有可開的目標,照一般文字格畫,可編輯時點格進編輯。
+     * 只有 `type: 'title'` 讀這個欄位。
+     */
+    onOpen?: (row: TData) => void
+    /**
      * Inline edit:column 是否可編輯。
      * - `true`:可編
      * - `false`(default):唯讀
@@ -194,6 +207,7 @@ declare module '@tanstack/react-table' {
      * - date / select / multiSelect / person / multiPerson:click cell → 進 edit mode 的 Field control(用戶按 trigger 開 picker)
      * - boolean:不分 read/edit mode,直接 `<Checkbox>`(`meta.control: 'switch'` 時 `<Switch>`)點即 toggle + commit
      * - url:read = 連結(盒子只有網址文字寬,點擊範圍延伸到整格)+ 滑過格 / 鍵盤聚焦時出現的 Pencil;格裡 Pencil 以外開連結,Pencil 進 `<Input>` edit mode(空值 / 不是網址時點格也進)
+     * - title:同 url —— 格裡 Pencil 以外呼叫 `meta.onOpen(row)`,Pencil 進文字編輯(同 string 的編輯器);沒有 `onOpen` 或沒有字時點格進
      *
      * Esc cancel / blur or Enter commit。Commit 觸發 `onCellCommit`。
      */

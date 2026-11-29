@@ -52,7 +52,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { isLinkInputValueLinkable } from '@/design-system/components/LinkInput/link-input'
+import { cellHasOpenTarget, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -3508,7 +3508,9 @@ function DataTableInner<TData>(
     // 實測:勾選框到該 wrapper 四邊都是 0px,但到儲存格邊其實有 11.5 / 12 / 62px 空白。
     // 也就是焦點框不是「沒空間」,是被一個**用錯地方的文字截斷 wrapper** 裁掉 ——
     // 勾選框永遠不需要文字截斷。修根因(不包)而不是讓焦點框改成內描邊去遷就它。
+    // title(可開啟的文字欄)有可開的目標時畫的是 LinkInput 外殼(同 url);沒有目標時就是文字格(StringCell),照 string 包截斷。
     const isKnownCompound = colType === 'select' || colType === 'multiSelect' || colType === 'person' || colType === 'multiPerson' || colType === 'url' || colType === 'date' || colType === 'time' || colType === 'boolean'
+      || (colType === 'title' && cellHasOpenTarget(colType, cell.getValue(), meta))
     const rowId = cell.row.id
     const colId = cell.column.id
     const editable = isCellEditable(meta, cell.row.original)
@@ -3748,8 +3750,9 @@ function DataTableInner<TData>(
     // 10-13 – 11-06 是「只有點網址文字開連結、其他地方進編輯」(待辦總帳 Q3f 乙)。
     const cellSpreadsheetId = `${cellRowId}:${cellColId}`
     const isSelectedCell = spreadsheetMode && selectedCellId === cellSpreadsheetId
-    const urlCellOpensLink = colType === 'url' && isLinkInputValueLinkable(cell.getValue())
-    const cellClickEntersEdit = cellEditable && colType !== 'boolean' && !urlCellOpensLink
+    // 可開啟的文字欄(title,2026-11-29)同一條:有 meta.onOpen 且有字 = 點了開詳情、不是點格即編輯的格(lib/navigate-valued.ts,與網址格同一支判斷)
+    const cellOpensTarget = cellHasOpenTarget(colType, cell.getValue(), meta)
+    const cellClickEntersEdit = cellEditable && colType !== 'boolean' && !cellOpensTarget
     // 滑過外框(L4,field.spec.md)= 「這格可以編輯」,跟著**能不能編輯**走,不跟點擊結果走(2026-11-10 user「表格跟輸入框難道不應該是類似的邏輯嗎？
     // hover連結表格難道不應該出現更深顏色的框嗎？…這樣不是跟輸入框一致？」):可編輯的網址格有連結時點了開連結,但照樣出外框
     // —— 同 LinkInput 編輯模式的連結狀態,外框滑過變深、框裡點了開連結。不能編輯的格不出(同唯讀 LinkInput);boolean 是勾選框自己切換,不出。
@@ -3759,7 +3762,7 @@ function DataTableInner<TData>(
     // (上方),這裡管的是沒有連結、畫成一般文字的值(例:不是網址的字):按著拖過字再放開 = 選字,不算點一下
     //(判準全 DS 共用 lib/pointer-press.ts,不另寫一份)。鉛筆自己 stopPropagation,到不了這裡。
     const clickIsForCellContent = (e: React.MouseEvent<HTMLElement>): boolean => {
-      if (colType !== 'url') return false
+      if (!isNavigateValuedType(colType)) return false
       const target = e.target
       if (target instanceof Element && isOwnPointerTarget(e.currentTarget, target)) return true
       const selection = window.getSelection()
@@ -3779,7 +3782,7 @@ function DataTableInner<TData>(
       : undefined
     // 非 spreadsheet 的 Tab 停靠:點格即編輯的格,**連結格除外** —— 它的鍵盤入口是格裡的連結與鉛筆
     // (同 link-input.spec.md「外框本身不是 tab stop,鍵盤走 Pencil」;否則一格三個停靠點)。
-    const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && colType !== 'url'
+    const cellIsTabStop = !!onEditableCellClick && !spreadsheetMode && !isNavigateValuedType(colType)
     // spreadsheet 模式:**點任何格,格游標都跟過去**(user 2026-09-26 同意 R21 第 5 題 (c))——
     // 唯讀格、開關格與連結格的空白處也一樣。原本只有「點格即編輯」的格掛點擊,於是滑鼠點不到、方向鍵卻走得到唯讀格,
     // 同一個開關格點勾選框會帶游標(經 commit → restoreCellSelection)、點旁邊空白卻不會。
@@ -3924,11 +3927,11 @@ function DataTableInner<TData>(
         aria-invalid={hasCellError || undefined}
         // 試算表模式:焦點進到連結格 / 開關格裡的控件時,那是「格內模式」—— 焦點所在控件自己的一層:Esc 先回到格導覽,
         // 不關外面的 Dialog / Sheet(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」;處理在 tableKeyboardHandler)
-        {...escapeLayerProps(spreadsheetMode && !isEditingThisCell && (colType === 'url' || colType === 'boolean'), 'subtree')}
+        {...escapeLayerProps(spreadsheetMode && !isEditingThisCell && (isNavigateValuedType(colType) || colType === 'boolean'), 'subtree')}
         // 試算表模式:格的主要動作(網址格開連結、布林格切換)整格都是點擊範圍,但**沒選中時點空白處第一下只選格**
         // (不然沒辦法只選這一格去複製 / 框選)—— 這個標記讓 data-table.css 先收起控件的延伸區,選中後才鋪滿,再點一下就執行。
         // 規則 = data-table.spec.md「格的主要動作:整格是點擊範圍」(2026-11-27;網址格 2026-11-06 user「照①乙②b」是它的第一個實例)
-        data-dt-select-first={spreadsheetMode && (colType === 'url' || colType === 'boolean') && !isSelectedCell ? '' : undefined}
+        data-dt-select-first={spreadsheetMode && (isNavigateValuedType(colType) || colType === 'boolean') && !isSelectedCell ? '' : undefined}
         className={cn(
           // Cell box(2026-05-05 v6 — A4 canonical: Field frame seamlessly replaces cell border):
           //   - `self-stretch`: cell 永遠填 row 高
@@ -4243,14 +4246,17 @@ function DataTableInner<TData>(
           // APG "If the cell contains one or more widgets, places focus on the first widget.",owner keyboard-model-canonical.md
           // 「F2 恆為進到格裡的控件」)。之後 Tab 到鉛筆、F2 / Esc 回格導覽(上方「格內模式 → 格導覽」);Space 由控件自己處理
           // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
-          if (meta?.type === 'boolean' || meta?.type === 'url') {
+          // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onOpen 或沒有字 = 一般文字格)
+          // 照下方其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),落到下方也不會進。
+          if (meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) {
             const cellEl = tableRef.current?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(selectedCellId)}"]`)
             const widget = cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
             if (widget) {
               e.preventDefault()
               widget.focus()
+              return
             }
-            return
+            if (meta?.type === 'boolean') return
           }
           // 其餘可編輯格:Enter / F2 → 進 edit。edit 入口統一走 canEditCell(= isCellEditable)。
           if (meta?.type && row && canEditCell(meta, row.original)) {
@@ -5730,7 +5736,8 @@ function DataTableInner<TData>(
           if (!meta) return false
           // Allowlist editable types(per Contract 15;未知 / boolean / readonly default false)。
           // url:可編輯就出,有沒有連結都一樣(2026-11-10;10-13 – 11-10 有連結的網址格不出,當時把外框當成「點了會進編輯」)。
-          const EDITABLE_HOVER_TYPES = ['string', 'number', 'currency', 'date', 'time', 'select', 'multiSelect', 'person', 'multiPerson', 'combobox', 'url']
+          // title(可開啟的文字欄,2026-11-29)同 url:可編輯就出,有沒有可開的目標都一樣
+          const EDITABLE_HOVER_TYPES = ['string', 'number', 'currency', 'date', 'time', 'select', 'multiSelect', 'person', 'multiPerson', 'combobox', 'url', 'title']
           if (!EDITABLE_HOVER_TYPES.includes(meta.type)) return false
           // Row-level editable(row) function support(canonical per `isCellEditable` L720)
           // 2026-05-13:canEditCell helper consolidation(per V4)

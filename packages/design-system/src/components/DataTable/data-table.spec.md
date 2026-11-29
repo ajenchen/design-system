@@ -278,7 +278,7 @@ API 形狀對照:MUI X `singleSelect` 的 `valueOptions` 可以是函式,參數�
 
 | 欄型 | 照什麼排 | 依據 |
 |---|---|---|
-| string / url / time | 文字;不分大小寫、數字段照數值(「第 2 版」在「第 10 版」前、9:30 在 10:00 前)| TanStack 內建 `alphanumeric` = 自動判斷看得到字串時本來會選的那支([sortingFns.ts#L5-L10](https://github.com/TanStack/table/blob/v8.21.3/packages/table-core/src/sortingFns.ts#L5-L10)),只是不再隨列數變 |
+| string / url / title / time | 文字;不分大小寫、數字段照數值(「第 2 版」在「第 10 版」前、9:30 在 10:00 前)| TanStack 內建 `alphanumeric` = 自動判斷看得到字串時本來會選的那支([sortingFns.ts#L5-L10](https://github.com/TanStack/table/blob/v8.21.3/packages/table-core/src/sortingFns.ts#L5-L10)),只是不再隨列數變 |
 | number / currency / boolean | 數值;false 在 true 前;空值(`null` / 空字串)最小 | 非空值同修前(自動判斷給的 `basic`);空值先挑出來當最小 —— `basic` 對 `null` 與數字互比恆回 -1,不先挑出來空值會夾在負數與正數之間、結果隨原始順序變 |
 | date | 時間先後(Date / ISO 字串 / 毫秒數都認;空值最小)| 同一欄可能混用字串與 Date,照時間比才不受格式影響 |
 | person | **名字**,比法同文字欄 | 人員值只有名字可當識別(`string \| { name, avatarUrl?, description? }`),格上顯示的也是名字;Airtable 官方:「Single user fields can be used as a sort field. In this case, the user's name will be used to sort.」([Sort list](https://support.airtable.com/docs/airtable-automation-action-sort-list));AG Grid v33 物件型欄照顯示文字比([dataTypeService.ts#L499-L512](https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/columns/dataTypeService.ts#L499-L512)) |
@@ -569,6 +569,7 @@ ValueShape ↔ DS picker 對照(canonical 2026-05-02):
 | person / multiPerson | click cell | `<PeoplePicker variant="naked">`(選人 picker) |
 | **boolean** | **整格切換**:一般模式點格裡任何地方一下就切換並送出;試算表模式點控件本身一下、點空白處第一下選格、已選的格再點一下(下方「格的主要動作:整格是點擊範圍」,2026-11-27) | `<Checkbox>` 無 mode 切換;`meta.control: 'switch'` 時 `<Switch>`(見「七、Column Type」布林欄的控件) |
 | **url** | **滑過格 / 鍵盤聚焦時出現的 Pencil**(格裡其他地方開連結;空值 / 不是網址時 click cell)(Button text xs iconOnly,由 LinkInput 自己畫;見下方 navigate-valued 第 3 條)| `<Input>` —— 不是 LinkInput:LinkInput 進編輯時預設先顯示成連結,格子需要直接打字(第 4 條的 documented 例外)。格裡 Pencil 以外開連結 — 屬下方「navigate-valued cell 通用類別」第 1 條 |
+| **title**(可開啟的文字欄,2026-11-29) | **同 url**:滑過格 / 鍵盤聚焦時出現的 Pencil(格裡其他地方呼叫 `meta.onOpen(row)` 開這一筆的詳情;沒有 `meta.onOpen` 或沒有字時 click cell) | 同 string(`<Input>`;自動行高時 `<Textarea>`)—— 值就是一段文字。屬下方「navigate-valued cell 通用類別」,規則見該段「可開啟的文字欄」 |
 
 **「click cell」只認落在格子 DOM 裡的點擊**(2026-11-26,workspace F 組 F1 回報的 bug 修正,AI 推導的工程修):格裡頭像的名片、多人格的「+N」浮出清單畫在 portal(body),上面的點擊照元件樹冒上來,不算點這一格 —— 點名片的「傳訊息 / 語音通話 / 查看更多」或名片空白處,格子不進編輯,名片照常動作。規則與 React 原文同 `../SelectMenu/select-menu.spec.md`「觸發欄位的開關只認按在觸發欄位 DOM 裡的 click」;判準全 DS 共用 `../../lib/pointer-press.ts` `pressLandedInDom`(`data-table.tsx` `onEditableCellClick` / `onSpreadsheetCellClick`)。修前點名片任何地方,檢視態的 PeoplePicker 換成編輯態、名片跟著卸載、選人清單打開。機械閘 `scripts/data-table-invariants.mjs` I42。
 
@@ -584,7 +585,7 @@ ValueShape ↔ DS picker 對照(canonical 2026-05-02):
 
 ### Navigate-valued cell 通用類別(2026-07-08 記為 user 拍板 codify,來源不明:登記簿查無原話 —— 原 url 專屬條文升級;2026-10-13 第 1–3 條改寫)
 
-**定義**:凡「值裡有導航 / 開啟目標」的型別(url;未來 parent / email / file / relation 同類),一律繼承四條 — 新型別只在上表登記一行,其餘全繼承,禁逐型別重刻:
+**定義**:凡「值裡有導航 / 開啟目標」的型別(url、title(可開啟的文字欄,見本段末);未來 parent / email / file / relation 同類),一律繼承四條 — 新型別只在上表登記一行,其餘全繼承,禁逐型別重刻(表格裡「是不是這一類」與「這一格此刻有沒有可開的目標」只問 `./lib/navigate-valued.ts` 兩支,不寫 `colType === 'url'`):
 
 **來源(2026-10-13;第 1 條 2026-11-06 起由 user「照①乙②b」改寫)**:user 原話「照你建議做到完美並自行驗證到完美」,回覆 AI 同日的建議乙(原文:「**乙:** 跟其他可編輯格一樣進入編輯,只有點網址文字才開連結;這和你 9/26 給 LinkInput 定的規則是同一句話。」;待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` Q3f)。
 **撤回**:本段 2026-07-14(`9b7234bd`)由 AI 寫入的「排除 click-to-edit 與 hover outline」與「Atlaskit 分流為次選已評估不採」—— 07-08 A 案(`governance/planning/cell-indicator-ssot-rfc.md:262-268`)有記錄,但沒有 user 同意那一句的原文;那條排除的前提是「點格就是點到連結」,而那正是連結撐滿整格(`../LinkInput/link-input.tsx` 2026-10-13 前的 `block`)造成的樣子。
@@ -594,7 +595,13 @@ ValueShape ↔ DS picker 對照(canonical 2026-05-02):
 3. **Pencil = Button `iconOnly` `variant="text"` `size="xs"`(24、無框)**,由 LinkInput 自己畫(`viewEditAction`:naked × view 外殼裡的 `ItemSuffix`,網址 → 鈕吃外殼 `gap-2`,以後加複製同一個槽、多顆 `gap-2`);表格只管出現時機(`revealGroup: 'cell'`)與按下去做什麼(`onRequestEdit`)。owner `../../patterns/element-anatomy/inline-action.spec.md` 實例表「DataTable body cell internal — 檢視態滑過才出現的動作」(user 2026-10-28「Q4用乙'」,本檔 :271 同句)。**出現時機不變**:滑過格或鍵盤聚焦時才出現(`ItemSuffix hoverReveal hoverGroup="cell"` = `opacity-0 group-hover/cell:opacity-100 group-has-[:focus-visible]/cell:opacity-100`,與列尾行內按鈕同一份;瞬間出現不淡入。2026-10-21 前這裡自抄一份、寫的是 `group-focus-within/cell`,滑鼠點過連結後鉛筆一直亮著,r1b DT-06),點下去鈕自己 `stopPropagation`(不讓格的點擊規則再處理一次)+ 呼叫 `onRequestEdit`。演進:2026-10-13 前是 Button `xs iconOnly tertiary`(24px 有框;出自 05ad90c3 2026-05-04,沒有寫理由)→ 2026-10-13 改成行內小按鈕 `ItemInlineAction`(16、無框)→ 2026-10-28 user 選乙'(24 無框;理由見 inline-action 實例表該列)。世界級:Atlaskit inline-edit 讀取態「If a link is clicked in the read view, default action should be taken」,點其他地方 `onEditRequested()`(`../LinkInput/link-input.spec.md` :63 已附一手原始碼);Salesforce 記錄詳情 `<a>` 只包住值的文字、編輯是另一顆鉛筆鈕(https://github.com/salesforce-ux/design-system/blob/cb91709d48074a8422a968fecda298a8bc715749/ui/components/form-element/record-detail/index.jsx#L64-L96)
 4. **edit 觸發後 = 一般 field 行為契約**:Pencil 只負責「進入 edit」一步;進入後 autoFocus 進輸入、Esc 取消、Enter/blur commit、驗證時機、focus 樣式全部回歸 field-controls edit-mode canonical,與其他型別 cell edit 零特例。若 edit 態控件與 form 場景不同(url 用 plain `<Input>` 非 LinkInput — LinkInput edit 預設顯 link 態,cell 需直接輸入),**必在上表該行寫明 documented 例外 + rationale**,禁只留 code 註解
 
-**可開啟的文字欄(已定案(user 2026-11-27),實作排下一版;消費者依情境選用)**:值是一段文字、點了開該筆詳情的欄(例:任務標題)= **與網址欄同一套** —— 點文字開詳情(點擊範圍同第 1 條:格裡鉛筆以外)、能編輯時滑過出現鉛筆、點鉛筆才編輯,第 1–4 條全繼承;**因詳情是內部連結,標題靜止為 foreground 字色(`text-foreground`)、滑過才換連結色**(`text-primary`,`../../tokens/color/color.spec.md`「文字連結」那一列)。**這是消費者依情境選用的欄型別(opt-in)**:沒選用的標題欄維持一般文字欄(string),可否編輯照既有 `meta.editable`;DS 不把它設成標題欄的預設。實作時在上方 ColumnType 表登記一行(本段定義:新型別只在上表登記一行)。來源:user 2026-11-27 回覆 H 批決策卡 H7,原話「就是要跟網址欄同一套，只是因為詳情都是內部連結，所以標題預設是foreground顏色,hover才會變成link的顏色」;同日補充原話「第二點那個其實可能是根據消費者的情境才這樣做的吧？不見得所有產品的標題欄位都是希望可以被編輯或是被點擊欸」(問句;判讀為「選用、不設成預設」是 AI 判讀)。連結色對到 `text-primary` 是照 color.spec.md 既有用途表【AI 推導】。
+**可開啟的文字欄(`type: 'title'` + `meta.onOpen(row)`;user 2026-11-27 定案,2026-11-29 實作;消費者依情境選用)**:值是一段文字、點了開該筆詳情的欄(例:任務標題)= **與網址欄同一套** —— 點文字開詳情(點擊範圍同第 1 條:格裡鉛筆以外,滑過整格就是滑過它)、能編輯時滑過出現鉛筆、點鉛筆才編輯,第 1–4 條全繼承;**因詳情是內部連結,標題靜止為 foreground 字色(`text-foreground`)、滑過才換連結色**(`text-primary`,`../../tokens/color/color.spec.md`「文字連結」那一列)。**這是消費者依情境選用的欄型別(opt-in)**:沒選用的標題欄維持一般文字欄(string),可否編輯照既有 `meta.editable`;DS 不把它設成標題欄的預設。已在上方 Inline Edit 表登記一行。
+  - **怎麼開由產品決定**:`meta.onOpen(row)` 是回呼(側板、對話框或換頁都由產品做),所以格裡畫的是按鈕(讀屏「{標題} 按鈕」),不是 `<a href>`;要「中鍵開新分頁」的真連結請用 `url` 欄(站內路徑也收,`../LinkInput/link-input.tsx` `renderLinkValue`)【AI 推導:工作區原文要的是回呼;按鈕 / 連結的分界照 HTML 語意 —— 做事 = 按鈕、到某個網址 = 連結】。
+  - **沒有可開的目標**(沒傳 `meta.onOpen`,或這一格沒有字)= 跟文字欄一模一樣(可編輯時點格進編輯、是 Tab 停靠點);判斷只住 `./lib/navigate-valued.ts` `cellHasOpenTarget`(格子畫什麼與表格分「點格即編輯」同一支)。
+  - **畫法**:同一個 LinkInput 外殼與鉛筆(`../LinkInput/link-input.tsx` 內部參數 `viewOpenAction`,值換成「開詳情」的按鈕,盒子、延伸點擊範圍 `data-link-stretch`、截斷提示與網址連結同一套);滑過的底線與手形同網址連結【AI 推導:「同一套」只有字色不同】。值一行截斷(同網址格;`meta.wrap` 不作用)【AI 推導】。鉛筆讀屏名「編輯{這一格的名字}」(網址格是「編輯連結」)。
+  - **鍵盤**:一般模式格本身不是 Tab 停靠點,鍵盤走格裡的按鈕(Enter / Space 開)與鉛筆(同第 2 條);試算表模式 Enter / F2 把焦點放進按鈕,Tab 到鉛筆,F2 / Esc 回格導覽;沒有可開目標的格照文字格進編輯。排序、篩選與文字欄同一組(上方排序表、`./filter-operators.ts`)。
+  - 範例:DataTable 展示「可開啟的文字欄」(任務清單,點標題開右側詳情)。閘:`scripts/data-table-link-cell-invariant.mjs` L12(靜止主文字色、滑過連結色、整格點擊呼叫 `onOpen` 不進編輯、鉛筆進編輯、一般模式 Tab 不停在格上、試算表第一下只選格、沒有 `onOpen` 的格點格進編輯)。
+  - 來源:user 2026-11-27 回覆 H 批決策卡 H7,原話「就是要跟網址欄同一套，只是因為詳情都是內部連結，所以標題預設是foreground顏色,hover才會變成link的顏色」;同日補充原話「第二點那個其實可能是根據消費者的情境才這樣做的吧？不見得所有產品的標題欄位都是希望可以被編輯或是被點擊欸」(問句;判讀為「選用、不設成預設」是 AI 判讀)。連結色對到 `text-primary` 是照 color.spec.md 既有用途表【AI 推導】。
 
 ### 試算表模式(`spreadsheetMode`):點格、焦點框、區間色(2026-09-26)
 

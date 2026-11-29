@@ -672,6 +672,7 @@
       ],
       "errata": [],
       "added": [
+        {"id":"0.1.0-beta.155/DataTable.title-column","target":"DataTable 欄型 type: 'title'(可開啟的文字欄)+ ColumnMeta.onOpen(row)","note":"新的選用欄型(user 2026-11-27 H7 定案):值是一段文字(例:任務標題),格裡鉛筆以外點了呼叫 meta.onOpen(row) 開這一筆的詳情(產品決定怎麼開,格裡是按鈕),能編輯時滑過出現鉛筆、按鉛筆才改字 —— 與網址欄同一套;字靜止是主文字色,滑過整格才換連結色 + 底線 + 手形。沒傳 onOpen 或這一格沒有字 = 跟文字欄一樣。排序、篩選與文字欄同一組。不開詳情的標題欄照舊用 type: 'string'。範例:DataTable 展示「可開啟的文字欄」。","spec":"src/components/DataTable/data-table.spec.md「Navigate-valued cell 通用類別」","paths":["packages/design-system/src/components/DataTable/","packages/design-system/src/components/LinkInput/link-input.tsx","packages/design-system/src/index.ts"]}
       ],
       "updated": [
       ],

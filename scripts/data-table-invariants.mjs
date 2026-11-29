@@ -1070,7 +1070,7 @@ for (const size of ['sm', 'md', 'lg']) {
 // 對照組(M32,實跑):91a56393 現行碼紅(下拉 −1、勾選框 −3.5、操作鈕列 42、多行列選取格 +21、空多行文字格列 20);修後綠;
 // 拿掉第一行盒的最小高(FIRST_LINE_BOX 的 min-h)再紅。
 const FIRST_LINE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
-const FL_TYPED = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url']
+const FL_TYPED = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url', 't_title']
 const firstLineCases = (size) => [
   ['註冊格唯讀(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap'], rows: 'mixed', rowCount: 3, width: 2300 }],
   ['註冊格可編輯(多行列混排)', { size, hug: true, cols: [...FL_TYPED, 't_wrap'], rows: 'mixed', rowCount: 3, width: 2300, editable: true, inlineEdit: true }],
@@ -1161,7 +1161,7 @@ for (const size of ['sm', 'md', 'lg']) {
 // 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。
 // 對照組(實跑):91a56393 現行碼紅(下拉 / 日期 / 時間 / 人員 +1、多人 +1.5–2.5、標籤 md 進編輯列 +2)。
-const EDIT_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_url', 't_wrap']
+const EDIT_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_url', 't_title', 't_wrap']
 const firstLineEditProbe = (row, colId) => page.evaluate(({ row, colId }) => {
   const rowEl = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"]`)
   const cell = rowEl?.querySelector(`[data-column-id="${colId}"]`)
@@ -1198,12 +1198,12 @@ for (const size of ['sm', 'md', 'lg']) {
       const label = `${size} ${colId} ${row === 1 ? '單行列' : '多行列'}`
       const v = await firstLineEditProbe(row, colId)
       if (!v) { record('I1-4', `${label} 進編輯第一行不位移`, false, 'cell not found(真測路徑未進入)'); continue }
-      if (colId === 't_url') {
-        // 網址格的編輯入口是鉛筆(滑過格才出現,cell-registry UrlCell);真的把指標移進格子再點鈕本身(同上方 I1 的 pencil 路徑)
+      if (colId === 't_url' || colId === 't_title') {
+        // 網址格 / 可開啟的文字欄(2026-11-29)的編輯入口是鉛筆(滑過格才出現,cell-registry UrlCell);真的把指標移進格子再點鈕本身(同上方 I1 的 pencil 路徑)
         await page.mouse.move(v.x + v.w / 2, v.y + Math.min(v.h / 2, 20))
         await settleAfterInteraction(page, { frames: 4 })
         const pencil = await page.evaluate(({ row, colId }) => {
-          const b = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"] [data-column-id="${colId}"] button[aria-label="編輯連結"]`)
+          const b = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"] [data-column-id="${colId}"] [data-link-edit-entry] button`)
           if (!b) return null
           const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
         }, { row, colId })

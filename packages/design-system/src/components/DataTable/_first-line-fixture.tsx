@@ -126,7 +126,7 @@ const W = 150
 function buildColumn(key: string, editable: boolean): Col {
   const e = editable
   switch (key) {
-    // ── 註冊的欄型(cell-registry 11 型、13 種畫法)──
+    // ── 註冊的欄型(cell-registry 12 型、14 種畫法;title 2026-11-29 加)──
     case 't_string': return { id: key, accessorKey: 'name', header: 'T string', meta: { type: 'string', editable: e, width: W } }
     case 't_wrap': return { id: key, accessorKey: 'note', header: 'T wrap', meta: { type: 'string', editable: e, wrap: true, width: 260 } }
     case 't_number': return { id: key, accessorKey: 'qty', header: 'T number', meta: { type: 'number', editable: e, width: 110 } }
@@ -142,6 +142,7 @@ function buildColumn(key: string, editable: boolean): Col {
     case 't_bool': return { id: key, accessorKey: 'flag', header: 'T bool', meta: { type: 'boolean', editable: e, width: 90 } }
     case 't_switch': return { id: key, accessorKey: 'flag2', header: 'T switch', meta: { type: 'boolean', control: 'switch', editable: e, width: 100 } }
     case 't_url': return { id: key, accessorKey: 'url', header: 'T url', meta: { type: 'url', editable: e, width: 180 } }
+    case 't_title': return { id: key, accessorKey: 'name', header: 'T title', meta: { type: 'title', onOpen: () => {}, editable: e, width: W } }
     // ── 自訂格(沒有 meta.type):今天消費端直接放的寫法 ──
     case 'c_prim': return { id: key, accessorKey: 'name', header: 'C prim', meta: { width: W } }
     case 'c_primnum': return { id: key, accessorKey: 'qty', header: 'C primnum', meta: { width: 100, align: 'right' } }

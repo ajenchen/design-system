@@ -140,6 +140,7 @@ export function compareColumnValues(type: ColumnType, a: unknown, b: unknown, op
   switch (type) {
     case 'string':
     case 'url':
+    case 'title':
     case 'time':
       return compareAlphanumeric(a, b)
     case 'select':
