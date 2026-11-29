@@ -685,7 +685,8 @@
       "updated": [
       ],
       "noVisibleChange": [
-        {"paths":["packages/design-system/src/components/Calendar/calendar.tsx"],"reason":"只改註解:「容器最多穿過兩層包層」改寫成指向層數上限的唯一住處(scripts/gen-layout-space-edge-selectors.mjs),不再在元件裡抄數字(同節 layout-body-wrapper-depth-4)。程式與畫面不變。"}
+        {"paths":["packages/design-system/src/components/Calendar/calendar.tsx"],"reason":"只改註解:「容器最多穿過兩層包層」改寫成指向層數上限的唯一住處(scripts/gen-layout-space-edge-selectors.mjs),不再在元件裡抄數字(同節 --layout-body-end)。程式與畫面不變。"},
+        {"paths":["packages/design-system/src/components/PeoplePicker/person-display.tsx"],"reason":"只改註解裡指向 people-picker.tsx 的行號:同節 layout-box-measurement 在 people-picker.tsx 多了一行 import 與兩行量法,後面被引用的行整體下移,行號照 owner-claims-invariant 指出的新位置改。程式與畫面不變。"}
       ]
     }
   }

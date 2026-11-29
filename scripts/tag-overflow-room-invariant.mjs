@@ -656,11 +656,13 @@ async function selftest({ build }) {
     }
     // (4) 縮放中決定的對照組(BL-040):量法換回畫面上的寬 → 至少一個寬「縮放中決定」與「不縮放」不同
     {
-      const vpage = await newPage(browser)
+      // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;改寫過的量法也不能汙染正式那一頁)
+      const vbrowser = await launchBrowser()
+      const vpage = await newPage(vbrowser)
       await vpage.addInitScript({ content: VISUAL_WIDTH_SCRIPT })
       await openAndSettle(vpage, storyUrl(server.origin, SWEEP.story, 'normal'), SWEEP.story, server.notFound)
       const r = await vpage.evaluate(SCALE_PROBE, { field: SWEEP.label, from: Math.round(SWEEP.from), to: Math.round(SWEEP.to) })
-      await vpage.close()
+      await vbrowser.close()
       if (r.err) throw new InstrumentError(`(4) 縮放對照組:${r.err}`)
       const diff = r.rows.filter((x) => x.plain !== x.scaled)
       if (!diff.length) bad.push(`(4) 量法換回畫面上的寬之後,${r.rows.length} 個門檻附近的寬「縮放中決定」都與不縮放相同 —— 這一段量不出修前的病`)

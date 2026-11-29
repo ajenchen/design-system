@@ -432,10 +432,12 @@ if (SELFTEST) {
   if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
   else {
     const widths = scaleSampleWidths(base.cells)
-    const vpage = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;init script 也不能汙染正式那一頁)
+    const vbrowser = await launchBrowser()
+    const vpage = await vbrowser.newPage({ viewport: { width: 1280, height: 900 } })
     await vpage.addInitScript(VISUAL_WIDTH_INIT)
     const got = await measureScaleMount(vpage, widths)
-    await vpage.close()
+    await vbrowser.close()
     if (got.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掛載', detail: got.instrument })
     else {
       for (const r of got.rows) if (r.scaled !== r.plain) { scaleReds++; if (scaleReds <= 5) console.log(`  · 框寬 ${r.w}px:不縮放收 ${r.plain}、縮放中掛載收 ${r.scaled}(對照組預期)`) }
@@ -475,7 +477,7 @@ else {
   if (missing.length) instrumentFails.push({ cell: '收合 覆蓋', detail: `掃描沒看到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
   const tightCells = collapse.cells.filter((c) => c.tight).length
   const exhaustedCells = collapse.cells.filter((c) => c.exhausted).length
-  if (exhaustedCells) console.log(`  · 收合:${exhaustedCells} 格是全部收起仍放不下的極窄寬度(只剩觸發鈕與分隔線,C1 不判;第七節「空間極端不足」以下由消費端自己定義)`)
+  if (exhaustedCells) console.log(`  · 收合:${exhaustedCells} 格是能收的都收了仍放不下的極窄寬度(只剩群組代表、觸發鈕與分隔線,C1 不判、C7 旗標為真;第七節「空間極端不足」以下由消費端自己定義)`)
   rec(bad === 0, `收合:${collapse.cells.length} 格(框寬 ${COLLAPSE_SWEEP.from}→${COLLAPSE_SWEEP.to}px)全部不溢出、依 priority 收、觸發鈕只在該組有收時出現(常駐的一律在)、全部放得下不收(其中「放得下但連觸發鈕就放不下」${tightCells} 格)、不多收、群組代表不收、沒有孤立的按鈕、旗標與量到的一致(${collapse.cells.filter((c) => c.flag).length} 格收完仍放不下)${bad ? `(${bad} 格失敗)` : ''}`)
 }
 if (scaleMount?.instrument) instrumentFails.push({ cell: '收合 縮放掛載', detail: scaleMount.instrument })
