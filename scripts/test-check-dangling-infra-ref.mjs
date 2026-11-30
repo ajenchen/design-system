@@ -107,6 +107,22 @@ try {
   }
   rmSync(workflow)
 
+  // 2026-11-30:閘只略過 product-story-film 引擎那一份 npm 鎖檔的確切路徑。兩面:
+  //   (j) 那個確切路徑的鎖檔帶一個懸空的 bin .mjs → 不收(綠)
+  //   (k) 同樣內容放在任何其他 skill 的同名路徑 → 照掃(紅),證明沒有按檔名或資料夾放寬
+  const lockBody = '{\n  "packages": {\n    "node_modules/probe": {\n      "bin": { "probe": "lib/probe-meta-cli.mjs" }\n    }\n  }\n}\n'
+  for (const [label, skill, expect] of [
+    ['(j) product-story-film 引擎鎖檔的確切路徑 → 不當治理文件掃', 'product-story-film', 'green'],
+    ['(k) 其他 skill 的同名鎖檔 → 照掃', 'other-skill', 'red'],
+  ]) {
+    const engine = join(fixture, `packages/design-system/ds-canonical/skills/${skill}/assets/engine`)
+    mkdirSync(engine, { recursive: true })
+    writeFileSync(join(engine, '../../SKILL.md'), '# Fixture skill\n')
+    writeFileSync(join(engine, 'package-lock.json'), lockBody)
+    expectFace(label, fixture, expect)
+    rmSync(join(fixture, `packages/design-system/ds-canonical/skills/${skill}`), { recursive: true, force: true })
+  }
+
   // 儀器失效兩面:宣告要掃的目錄有檔卻 0 份收進來(.github/workflows 修前的形狀);整個根目錄 0 份文件
   const memory = join(fixture, 'governance/memory')
   mkdirSync(memory, { recursive: true })

@@ -47,6 +47,13 @@ const SCAN_DIRS = [
 ]
 const SCAN_FILES = ['AGENTS.md', 'CLAUDE.md']
 const EXCLUDE = /\/planning\/|\/scratch\/|\/retired\/|\/tmp\/|node_modules/
+// 不是治理文件、只是剛好副檔名 .json 的檔(逐一列確切路徑,不用萬用字元、不按檔名或資料夾放寬):
+// product-story-film 的剪輯引擎 npm 鎖檔(2026-11-30)—— npm 產生、版本逐一鎖定,裡面的 "bin" 值
+// (tools/codemods/cli.mjs、lib/jiti-cli.mjs …)是安裝後套件內部的路徑,不是本 repo 的腳本引用;完整性照舊由 npm ci 驗 integrity。
+// 同一個 skill 的 SKILL.md / references 與其他任何 package-lock.json 照常掃(scripts/test-check-dangling-infra-ref.mjs 兩面驗)。
+const NON_DOC_FILES = new Set([
+  'packages/design-system/ds-canonical/skills/product-story-film/assets/engine/package-lock.json',
+])
 
 // ── annotation = 同行 marker 明確 disclaim「此 ref 本身故意不對應 live 檔」──
 // 收緊原則(2026-05-30):只認直接 disclaim THIS ref 的 marker,拿掉 example/e.g./範例
@@ -128,7 +135,7 @@ function walk(dir, acc) {
     const rel = `${dir}/${e.name}`
     if (EXCLUDE.test(rel)) continue
     if (e.isDirectory()) walk(rel, acc)
-    else if (isScannedDoc(rel)) acc.push(rel)
+    else if (isScannedDoc(rel) && !NON_DOC_FILES.has(rel)) acc.push(rel)
   }
 }
 

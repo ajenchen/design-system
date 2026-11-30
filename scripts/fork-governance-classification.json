@@ -50,10 +50,11 @@
             "bug-fix-rhythm",
             "scan-similar-bugs",
             "propose-options",
-            "independent-review"
+            "independent-review",
+            "product-story-film"
           ],
           "bucket": "SHIP_AS_IS",
-          "reason": "Product workflows; independent-review is read-only, requires a distinct certified peer, and has no DS-author/release/mutation authority."
+          "reason": "Product workflows; independent-review is read-only, requires a distinct certified peer, and has no DS-author/release/mutation authority. product-story-film ships its film engine, capture/check scripts and their self-tests as inert skill files: product-specific facts and films live in the product-owned docs/film/, and engine dependencies install only into a scratch workdir when the skill's init step is run explicitly."
         },
         {
           "name": "code-quality-audit",

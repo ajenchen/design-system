@@ -185,8 +185,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 69,
-      "hash": "sha256:9900da70d701dcf628a9592d6395b268c01782c89b05f8d590b082626c4af64f",
+      "files": 120,
+      "hash": "sha256:db9edb8aa9f19e10cea77589ab8ba0ce67c451b11f35ad9eacfd421fb85d892d",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -963,12 +963,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:088903658ee3ff16001f5677f0e793c05ded3e0d24bf76e100392bb235b1f6e2",
+      "hash": "sha256:0da45b6e92519f3c5c6200b97e7bc7cc79bbe5952e1f654028ef26c5ebd05447",
       "id": "exact-fork-governance-classification",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-governance-classification.json",
-      "size": 5713,
+      "size": 6031,
       "type": "file"
     },
     {
@@ -1776,7 +1776,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:0923bd7d3b24c52c5f9afebbdb50b0028680ddb05a6cce1386ac34cff52435cf",
+      "hash": "sha256:2ccf2644842c341ebe756527425c8786f9721d1d350be064318853937476859d",
       "id": "governance-counter-metadata",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2835,12 +2835,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:92307d2b0bb83cf818e72396e5bcf72c457bdbc2065b7ef8b9241ae69ae04169",
+      "hash": "sha256:4ee8da39354650fbf5b90a9bc2773ab33b5e73adf85076f8d372ec124ed1b69a",
       "id": "provider-skill-semantics",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/provider-skill-semantics.json",
-      "size": 18488,
+      "size": 18948,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 827,
-      "hash": "sha256:36e0aec585bad112e398a1c63f9fce63238e18f58b6e8dd8d1782d1c5e41d23a",
+      "hash": "sha256:687a8b1a39457557b742c76512b2035bf72c8381249469dd6895d824eb37dcc9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3537,6 +3537,12 @@
           "targetDigest": "sha256:b7af0a5013f55e75f73a16e16c96496b00728df3a49360f61176bb709acb520a"
         },
         {
+          "expectedTargetDigest": "sha256:460c6b3a010a71f2a6430c4f9cb65c63b25f3e5b207489d22743707900859282",
+          "name": "product-story-film",
+          "sourceDigest": "sha256:750744ec830b80109c5a9d51241ee798267ba82210f46b782dcd024c187e9607",
+          "targetDigest": "sha256:460c6b3a010a71f2a6430c4f9cb65c63b25f3e5b207489d22743707900859282"
+        },
+        {
           "expectedTargetDigest": "sha256:c34c059000389c07344773e1dd98112f72f95d53ca4d5a23f5f44d860b12f38d",
           "name": "product-ui-audit",
           "sourceDigest": "sha256:9bffbb8daaf9265885a0833486c4a44473736af1e2123d58de63e8c02d50b62b",
@@ -3606,6 +3612,7 @@
         "knowledge-prune",
         "new-component",
         "performance-audit",
+        "product-story-film",
         "product-ui-audit",
         "propose-options",
         "prototype",
@@ -3637,6 +3644,7 @@
         "knowledge-prune",
         "new-component",
         "performance-audit",
+        "product-story-film",
         "product-ui-audit",
         "propose-options",
         "prototype",
@@ -3768,6 +3776,12 @@
           "targetDigest": "sha256:76f8a7d6468566e925e47774ecfc032fcc9f4d892e64a5329017fe48c7d1d586"
         },
         {
+          "expectedTargetDigest": "sha256:a4749d6258f2768036cf7470493c8eaa6780471f34e0bc9e3f150652ea8562a4",
+          "name": "product-story-film",
+          "sourceDigest": "sha256:750744ec830b80109c5a9d51241ee798267ba82210f46b782dcd024c187e9607",
+          "targetDigest": "sha256:a4749d6258f2768036cf7470493c8eaa6780471f34e0bc9e3f150652ea8562a4"
+        },
+        {
           "expectedTargetDigest": "sha256:9871b5ba41a2571b7a2579041d034b3444a8aae2432fe1f2c4a7bffbb0842ef8",
           "name": "product-ui-audit",
           "sourceDigest": "sha256:9bffbb8daaf9265885a0833486c4a44473736af1e2123d58de63e8c02d50b62b",
@@ -3837,6 +3851,7 @@
         "knowledge-prune",
         "new-component",
         "performance-audit",
+        "product-story-film",
         "product-ui-audit",
         "propose-options",
         "prototype",
@@ -3868,6 +3883,7 @@
         "knowledge-prune",
         "new-component",
         "performance-audit",
+        "product-story-film",
         "product-ui-audit",
         "propose-options",
         "prototype",

@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+@import '@fontsource/roboto/400.css';
+@import '@fontsource/roboto/500.css';
+@import '@fontsource/roboto/700.css';
+@import '@fontsource/noto-sans-tc/400.css';
+@import '@fontsource/noto-sans-tc/500.css';
+@import '@fontsource/noto-sans-tc/700.css';
+@source '../node_modules/@qijenchen/design-system/dist/**/*.js';
+@source './**/*.tsx';
+
+:root {
+  --font-sans: Roboto, 'Noto Sans TC', 'Noto Color Emoji', sans-serif;
+}
+html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+#root { width: 1920px; height: 1080px; position: relative; overflow: hidden; }
+* { transition: none !important; animation: none !important; }

@@ -10,7 +10,7 @@
 
 **核心特徵**:只在相關或 user invoke 時載入(不佔每 session context)；採 Agent Skills 共用形式，並投影到所有已認證 provider surface。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨時才設 user checkpoint；純工程／治理決策依 shared governance 的 Engineering Decision Policy 與 Standing Authorization 自動收斂，純讀、deterministic 的 one-shot 檢查可無 checkpoint。
 
-## 當前居民(26 skills,2026-11-27 update)
+## 當前居民(27 skills,2026-11-30 update)
 
 **Audit / Quality(5)**:
 | Skill | Invoke 時機 | Scope |
@@ -29,6 +29,9 @@
 | `new-component/` | 「做新元件 X」 | 6-phase 建新元件 |
 | `prototype/` | 「做 prototype / MVP / 原型」 | exploration + Phase 3.5 gate |
 | `delivery-handoff/` | 「要交付 / handoff」 | figma-like 交付包 |
+
+**Product communication(1)**:
+| `product-story-film/` | 「做產品宣傳影片 / 介紹片 / launch video」「這段影片不順」 | 用真實產品畫面做約 60 秒的故事影片 + 逐格驗收;附剪輯引擎與檢查腳本(第一個帶可執行程式的 skill,套件只在工作資料夾安裝),產品專屬事實住產品 repo 的 `docs/film/` |
 
 **Story 層(2)**:
 | `story-writing/` | 「寫 story / 補 anatomy / principles story」 | 6-story 結構 + 範例品質 |
