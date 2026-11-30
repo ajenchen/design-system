@@ -1045,7 +1045,8 @@
         "返回鈕:overlay-surface.spec.md:433「子頁的返回鈕放哪裡:未定。DS 沒有規則…等產品真的有子頁再查。」—— 規格自己訂的觸發條件(產品真的有子頁)現在成立",
         "DS 內沒有任何返回鈕先例(src 搜 ArrowLeft / ChevronLeft 返回鈕只有 stories-helpers/scene/simulated-browser.tsx:53 的模擬瀏覽器)",
         "標題前圖示:header-canonical.spec.md / overlay-surface.spec.md / dialog.spec.md 都沒有「標題前圖示」的條文,DS story 也沒有先例;但圖示那顆方塊本身(IconBox)是 BL-010,user 說「先不決定,之後再說」",
-        "世界級(一手,只讀到一家):Fluent UI v9 Drawer 的返回鈕放在標題「之上」的導覽列(DrawerHeaderNavigation 內 `<Button aria-label='Back' appearance='subtle' icon={<ArrowLeft24Regular />} />`,之後才是 DrawerHeaderTitle;https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-drawer/stories/src/Drawer/DrawerWithNavigation.stories.tsx)。Polaris Page backAction / Material 頂部列導覽圖示是「標題同一列、標題前」—— 這兩家本次 WebFetch 沒讀到原文(重新導向 / 空頁),未證實"
+        "世界級(一手,只讀到一家):Fluent UI v9 Drawer 的返回鈕放在標題「之上」的導覽列(DrawerHeaderNavigation 內 `<Button aria-label='Back' appearance='subtle' icon={<ArrowLeft24Regular />} />`,之後才是 DrawerHeaderTitle;https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-drawer/stories/src/Drawer/DrawerWithNavigation.stories.tsx)。Polaris Page backAction / Material 頂部列導覽圖示是「標題同一列、標題前」—— 這兩家本次 WebFetch 沒讀到原文(重新導向 / 空頁),未證實",
+        "**對下游承諾跳票**:2026-11-29 回覆 workspace 說 0.1.0-beta.155 會補(原話 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-pane-header.md:20),研究時移到 156 卻沒通知;2026-11-30 workspace 指出、協調者已認錯並排 0.1.0-beta.157 必做(優先)"
       ]
     },
     {
@@ -1207,7 +1208,8 @@
         "2026-11-28 GitHub API(actions/runs/<id>/jobs 的 started_at / completed_at)讀回 main 三次:doc heading inventory sweep(ci.yml:2380,timeout-minutes 25)run 46107499164(a7c5e3d8)22.1 分 = 88%、run 46100305034(04f0ab6f)15.1 分、run 46146291139(c1df8a4e)15.0 分 —— 波動大,最差一次 ≥ 80%;同三次 field edges 10.6 / 10.6 / 11.9 分(上限 15)",
         "協調者 2026-11-28 補、同日 GitHub API 讀回核對相符:main run 46146291139(c1df8a4e)a11y axe baseline gate(ci.yml:2842,timeout-minutes 25)23.4 分 = 94%(前兩次 main 18.0 / 18.2 分);layout body edges sweep(ci.yml:2437,timeout-minutes 25,matrix shard 0/3、1/3、2/3)0/3 那片 20.4 分 = 82%、1/3 10.2、2/3 9.8(前一次 1/3 那片 17.5;04f0ab6f 那次還是 2 片,0/2 21.2 分)",
         "0.1.0-beta.154 main a40acfca 那輪(交接 NEXT-SESSION-155.md 第 1 節):「DataTable handles + dpr1」23.4 / 25 分 = 94%、「field, dialog and steps gates + changed-component visual audit」21.8 / 25 分 = 87%",
-        "user 2026-11-29 交辦 155「先做第 1 節待辦正本核對,再做第 2 節 1–9 項」—— 第 9 項即本項 → 價值閘改 ③"
+        "user 2026-11-29 交辦 155「先做第 1 節待辦正本核對,再做第 2 節 1–9 項」—— 第 9 項即本項 → 價值閘改 ③",
+        "0.1.0-beta.155 發版後 main 那輪 CI(50cb44a4,run 46314386195)又有 3 個 job ≥ 80% 上限:Verify browser(field edges + combobox single path + field open border)14.2 / 15 分(94%)、searchable field keys + tag overflow room 21.0 / 25(84%)、escape and focus contract control group (0/3) 20.4 / 25(81%);155 已拆的兩個這輪沒再上榜"
       ]
     },
     {
@@ -1507,7 +1509,8 @@
       "verifiedAt": "89349428",
       "evidence": [
         "consumer-feedback/2026-11-29-workspace-pane-header.md:8-14(逐字原文;workspace 問 (a) 公開分隔元件 + dismiss Button 組合,或 (b) DialogPaneHeader 帶 dismiss 版)",
-        "154 過渡:workspace 先用 SurfaceHeader(已回覆)"
+        "154 過渡:workspace 先用 SurfaceHeader(已回覆)",
+        "**對下游承諾跳票**:2026-11-29 回覆 workspace 說 0.1.0-beta.155 會補(原話 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-pane-header.md:20),研究時移到 156 卻沒通知;2026-11-30 workspace 指出、協調者已認錯並排 0.1.0-beta.157 必做(優先)"
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:DialogPaneHeader 加 dismiss 版(分隔線照 action-bar.spec「分隔線規則」第 3 條由 DS 畫),新公開名照 naming-conventions 三重 test;與 BL-038 返回鈕前置位同批做"
@@ -1521,7 +1524,8 @@
       "status": "open",
       "verifiedAt": "89349428",
       "evidence": [
-        "work-process.md「適用」第 2 段(待辦只住 governance/backlog/)只在本 repo;template/ds-product-template 沒有對應目錄與規則(2026-11-29 tt 對話)"
+        "work-process.md「適用」第 2 段(待辦只住 governance/backlog/)只在本 repo;template/ds-product-template 沒有對應目錄與規則(2026-11-29 tt 對話)",
+        "**對下游承諾跳票**:2026-11-29 回覆 workspace 說 0.1.0-beta.155 會補(原話 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-pane-header.md:20),研究時移到 156 卻沒通知;2026-11-30 workspace 指出、協調者已認錯並排 0.1.0-beta.157 必做(優先)"
       ],
       "valueGate": "recordOnly",
       "suggestion": "0.1.0-beta.155:consumer-governance.md 新節 + template 帶 governance/backlog/ 骨架與檢查,由 template consumer PR 帶到下游"
@@ -1991,7 +1995,8 @@
       "rootCause": "date-format-tied-to-intl-locale-no-custom-formatter",
       "evidence": [
         "155 cal 線規格核對(2026-11-30):範例「英文介面、平台統一日期寫法」(calendar.stories.tsx EnglishUiPlatformDateFormat)傳 eventDateFormat={ locale: zh-TW } → DF2 實量「2026/07/08至2026/07/09」;編輯中日曆面 zh-TW 月名 / 星期名;已標【AI 推導】、範例說明照實寫;與產品自己傳 zh-TW 給 DatePicker 一樣",
-        "替代語系 en-ZA 不可行(區間變日在前「08/07/2026 – 09/07/2026」);Intl 沒有「年月日斜線 + 英文連接字」的現成語系"
+        "替代語系 en-ZA 不可行(區間變日在前「08/07/2026 – 09/07/2026」);Intl 沒有「年月日斜線 + 英文連接字」的現成語系",
+        "workspace 2026-11-30 實測 155 Chromium「2026/12/03至2026/12/05」(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-event-date-format-connector.md);同族 DatePicker.Range 顯示區間一併查一併修;workspace 暫不傳 eventDateFormat"
       ],
       "valueGate": "①",
       "suggestion": "0.1.0-beta.156 與 BL-086(I18nProvider 收函式)同一批:日期格式參數允許產品給格式函式(或分開給日期段寫法與連接字),DatePicker / Calendar 共用同一型別;通用性一關先 WebFetch ≥3 家一手原文(FullCalendar 的 formatter 函式、MUI X date adapters format 等);範例改用新寫法後英文介面不再出現中文;閘加「英文介面 + 平台寫法 → 畫面沒有 CJK」格 + 對照組"
@@ -2104,6 +2109,128 @@
         "50cb44a4 packages/design-system/src/components/DataTable/data-table.tsx:5474 data-datatable-header-panel=\"center\" 是 overflow-x-auto(2026-09-03 為了指標停在表頭上也能橫捲而改)"
       ],
       "suggestion": "0.1.0-beta.156:表頭中間區改 overflow hidden(不是捲動區),水平位置照舊由表身同步,表頭上的橫向滾輪 / Shift+滾輪 / 觸控橫滑轉給表身;畫面不變;閘 data-table-header-scroll-sync.mjs 加 A1–A3(axe 0、滾輪、觸控)+ --selftest 改回 auto / 攔下轉發必紅;M10 同族掃其他同步捲動面板"
+    },
+    {
+      "id": "BL-103",
+      "oldIds": [],
+      "status": "open",
+      "verifiedAt": "98e17402",
+      "kind": "consumer-report",
+      "title": "Sidebar offcanvas 收起後 0 寬容器仍畫 1px 右邊線(與左側 App Bar 的線並排 → 看起來特別粗)",
+      "rootCause": "sidebar-border-predicate-uses-resizable-proxy",
+      "evidence": [
+        "user / workspace 2026-11-30 iPad(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-sidebar-collapsed-1px.md)",
+        "packages/design-system/src/components/Sidebar/sidebar.tsx:556 resizable 含 expanded、:614 !resizable 就畫 border-r → 收起時畫線;expanded 進條件 = 8eb473c7(0.1.0-beta.148)起;「畫不畫線」借「可不可拖寬」當代理(M37)"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.157:線的條件直接問「展開中且沒有拖寬把手」;閘:offcanvas 收起後容器右緣 computed border 寬 0 + 對照組;同族看 side=right"
+    },
+    {
+      "id": "BL-104",
+      "oldIds": [],
+      "status": "open",
+      "verifiedAt": "98e17402",
+      "kind": "engineering",
+      "title": "表格布林格(開關 / 勾選框)點擊範圍:user 已決維持整格;規格補寫「不適合整格的情境用自訂格自行放元件」與「單欄可編輯不需 inlineEdit」",
+      "rootCause": "boolean-cell-hit-area-scope-undocumented",
+      "valueGate": "③",
+      "evidence": [
+        "user 已決(2026-11-30 逐字):「我覺得就維持現狀，實際上 Airtable和notion就是跟我們一樣，我之前說過了 然後目前現狀我覺得可以接受，反正消費者若判斷情境不適合整格可以點擊那就使用自定義格並自行塞入元件」",
+        "觸發:user 2026-11-30 截圖問「…沒有格線的情況下…應該是只有 switch 本身可以 toggle 才對？…ds ssot是什麼？查證一下？是否有定義 cell 有無格線的用槍時機？」;workspace 轉述 owner 同題(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-switch-cell-readonly-table.md)",
+        "研究證據(一手,世界級對資料欄布林多為只有控件切換;DS 布林格只看 meta.editable、整格延伸一律套用):tmp/wip-2026-11-25-backup/notes/decisions/research-156-table-boolean-hit-area-2026-11-30.md",
+        "現行 SSOT:data-table.spec.md:578「格的主要動作:整格是點擊範圍」、:404、:161、:273;checkbox.spec.md:138(沒限範圍)"
+      ],
+      "suggestion": "0.1.0-beta.157 表達層(行為不變):data-table.spec.md 布林欄段 + checkbox.spec.md:138 寫明 user 已決(引原話)、「情境不適合整格 → 自訂格放公開控件(點擊範圍 = 控件,依列命名)」、「單欄可編輯只需 meta.editable、不必開 inlineEdit」(:756 / :692 / 範例 data-table.stories.tsx:962 措辭同步),世界級分歧照實記並引研究檔;:403 選取欄理由照實改寫兩派"
+    },
+    {
+      "id": "BL-105",
+      "oldIds": [],
+      "status": "open",
+      "verifiedAt": "98e17402",
+      "kind": "consumer-report",
+      "title": "InlineEdit 傳了 renderRead 時空值不畫 placeholder(規格「空值」不分路徑)",
+      "rootCause": "inline-edit-delegated-read-skips-empty-placeholder",
+      "evidence": [
+        "workspace 2026-11-30(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-inline-edit-renderread-empty.md;已自行繞過「有值才傳 renderRead」)",
+        "packages/design-system/src/components/InlineEdit/inline-edit.tsx:427 / :437 委派分支直接 renderRead(value);inline-edit.spec.md:144-146「空值」不分路徑"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.157 照規格修:委派路徑空值不呼叫 renderRead、照 placeholder 規則;閘 + 對照組;同族掃其他 renderRead / renderValue 委派"
+    },
+    {
+      "id": "BL-106",
+      "oldIds": [],
+      "status": "open",
+      "verifiedAt": "98e17402",
+      "kind": "consumer-report",
+      "title": "滑鼠點 Tabs 分頁也畫焦點框(Chromium)—— Tabs 沒接 pointer-focus-guard;並做全 DS 實測盤查",
+      "rootCause": "tabs-not-using-pointer-focus-guard",
+      "evidence": [
+        "workspace 2026-11-30(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-tabs-mouse-focus-ring.md):Radix TabsTrigger onMouseDown focus() 被 Chromium 判 focus-visible",
+        "focus-canonical.md:24「鍵盤游標只由鍵盤移動;滑鼠只上色」;唯一實作 src/lib/pointer-focus-guard.ts,目前只有 Checkbox / DataTable / Field 接",
+        "user 2026-11-30 逐字:「到底還有多少類似情況到時候要一起盤查吧？」"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.157:全 DS 實測盤查(建好的 storybook,每則 story 每個可點元素真滑鼠點一下量焦點框;鍵盤 Tab / 方向鍵走一遍該畫的要畫)→ 依根因分組修(預期多數接 pointer-focus-guard)→ 實測變常駐閘 + 對照組;先看既有 focus 閘(focus-deep-gates.yml、escape-and-focus)能否擴"
+    },
+    {
+      "id": "BL-107",
+      "oldIds": [],
+      "status": "open",
+      "verifiedAt": "98e17402",
+      "kind": "engineering",
+      "title": "156 規格核對 nonMust 三條:consumer a11y INSTRUMENT-FAIL 時把沒量到印成「N recorded → 0 now」並提示 --prune;表頭滾輪 dx≠0 即吞 dy;表頭觸控轉發沒有慣性",
+      "rootCause": "review-156-nonmust",
+      "evidence": [
+        "scripts/audit-consumer-a11y.mjs:262-265 / :529-532(判定仍紅、--prune 拒寫,只錯在訊息 = M37 第八種形狀)",
+        "data-table.tsx 表頭 wheel 轉發(makeBindWheelForward 「x」軸):AG Grid 以 shiftKey 或 |dx|>|dy| 判橫向",
+        "觸控橫滑手動轉發無原生慣性(任務書允許)"
+      ],
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.157:improved 迴圈跳過 errors 裡的 app + 判定表斷言;滾輪改 |dx|>|dy| 才算橫向(實測 Chrome 觸控板);慣性 recordOnly"
+    },
+    {
+      "id": "BL-108",
+      "oldIds": [],
+      "status": "open",
+      "verifiedAt": "98e17402",
+      "kind": "engineering",
+      "title": "範本 sync-design-system.yml 用 setup-node 內建 npm 跑 audit signatures,沒用 package.json 釘的 npm 11.19.0(驗證結果綁 runner 版本)",
+      "rootCause": "template-sync-workflow-unpinned-npm",
+      "evidence": [
+        "template/ds-product-template/.github/workflows/sync-design-system.yml:45-47 setup-node、:81-86 npm ci + npm audit signatures;template package.json:46 npm 11.19.0",
+        "workspace 2026-11-30 兩次 EMISSINGSIGNATUREKEY(enhanced-resolve@5.27.0,runner npm 11.9.0);協調者 00:56 UTC 實測 npm 11.9.0 / 11.19.0 都 exit 0 → 這次不是原因(重跑後通過)"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "評估改用釘的 npm(或 DS 既有 verified-exact-npm-runtime);改 workflow 要人在本機推(account-holder-platform-action)"
+    },
+    {
+      "id": "BL-109",
+      "oldIds": [],
+      "status": "open",
+      "verifiedAt": "98e17402",
+      "kind": "engineering",
+      "title": "exemption-expiry 閘不認「BL-###」待辦編號與「../」開頭的路徑當出處",
+      "rootCause": "exemption-anchor-regex-misses-bl-ids-and-relative-paths",
+      "evidence": [
+        "scripts/exemption-expiry-invariant.mjs:164 LEDGER_ITEM_RE 只認單字母 + 數字(BL-080 不算);:169 PATH_RE 第一字須 [\\w@],「../AppShell/…」整段不算;155 PR #182 file-viewer.tsx 豁免因此改寫成 components/AppShell/app-shell.spec.md 才過"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "補認 BL-\\d{3} 與 ../ 相對路徑(以檔案所在目錄解析存在性)+ 判定表 + 對照組"
+    },
+    {
+      "id": "BL-110",
+      "oldIds": [],
+      "status": "open",
+      "verifiedAt": "98e17402",
+      "kind": "engineering",
+      "title": "流程缺口:改排程時,已對下游預告版本的項目沒有同時通知下游(155 承諾 BL-065 / 038 / 066 跳票)",
+      "rootCause": "reschedule-without-downstream-notice",
+      "evidence": [
+        "2026-11-29 回覆 workspace 說 155 會補,研究時移 156 未通知;2026-11-30 workspace 指出(BL-065 / 038 / 066 evidence)"
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "評估寫進 consumer-feedback-triage SKILL Step 6(排版 / 改排程時,凡已對下游預告版本的項目同時通知);照 AGENTS.md「加規則前必過 3 題」"
     }
   ]
 }
