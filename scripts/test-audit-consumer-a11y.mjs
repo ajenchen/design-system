@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+/**
+ * @gate-contract
+ *   保證: 範本 Verify consumer 的 a11y 檢查(scripts/audit-consumer-a11y.mjs)照產品的 governance/a11y-debt-baseline.json 判:登記過的違規不擋、沒登記的規則或節點變多必紅、變少綠並提示 --prune、清單沒理由或被手改必紅、有 app 量不到必是 INSTRUMENT-FAIL 而且 --record / --prune 不寫檔;不帶參數時另以真瀏覽器證明真的 axe 違規會紅、空白頁 / bundle 缺檔是儀器失效
+ *   紅: 判定表 6 格各自指名(例:把 evaluateConsumerA11yDebt 的「比登記多」改成「有就算」→「登記過、數量相同 → 綠」那一格紅,2026-11-30 實跑);對照組新增 / 增量 / 手改 / 掃描不完整各自斷言輸出點名哪個 app × 規則
+ *   綠: 純函式與假伺服器 / 假 axe,沒有時間或機器速度依賴(固定的 now、固定的量測值),同一輸入每次同一結果;`--decision-table` 在 CI verify-static 跑
+ */
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
