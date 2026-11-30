@@ -934,7 +934,7 @@ function focusRowOpener(scope: HTMLElement | null, recorded: HTMLElement | null,
 // 真實場景:專案設定裡的「任務類型設定」(Jira 工作流程的狀態、Linear 團隊設定的 Workflow):左欄是「任務」這個類型的狀態,點狀態名稱在右側打開
 // 編輯面板;面板佔一個欄位、不是浮層,可以單獨關掉。對話框自己的 × 照留在全寬標題列(同段「每個能被單獨關掉的容器各有一顆」)。
 // 組合照 overlay-surface.spec.md「兩欄 dialog 組合 canonical」第 1–4 條:① 兩欄各自的 ScrollArea(內距放進內層 data-layout-body="fill");
-// ② 面板 <aside> 自持 border-l border-divider,從 body 頂貫到底;③ 面板的「重設 / 儲存」= 欄內 DialogFooter,釘在面板底;④ 標題列全寬。
+// ② 面板 <aside> 自持 border-l border-divider,從 body 頂貫到底;面板自己掛標頭 + 頁腳,所以本身照 SurfaceBody 的父層契約 flex-col + min-h-0 + overflow-hidden(overlay-surface.tsx#SurfaceBody;視窗矮到放不下標頭 + 頁腳時頁腳不畫到對話框外,dialog.spec.md「父層契約」、閘 dialog-height-invariant H5);③ 面板的「重設 / 儲存」= 欄內 DialogFooter,釘在面板底;④ 標題列全寬。
 // 面板寬 320(w-80)= 同構先例 FileViewer InfoPanel(dialog.spec.md 同段「寬度照內容定」);寬 xl(兩欄)、高 fill(開關面板會改變內容,「高度軸」)。
 // 面板標頭 = DialogPaneHeader closable:標題 + 右側「刪除狀態」+ 分隔線 + ×,分隔線與 × 由 DS 畫(header 內控件一律 sm,header-canonical.spec.md)。
 // 刪除走疊在上面的確認框(sm、hug;dialog.spec.md「寬度檔位」疊在別的對話框上的確認框):對話框開著時 Toast 的按鈕按不到(背景被 modal 擋住),
@@ -986,7 +986,7 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
     },
   })
   return (
-    <aside aria-label="狀態設定" className="flex w-80 shrink-0 flex-col border-l border-divider">
+    <aside aria-label="狀態設定" className="flex min-h-0 w-80 shrink-0 flex-col overflow-hidden border-l border-divider">
       <DialogPaneHeader
         closable
         onClose={onClose}
