@@ -142,7 +142,7 @@ def main():
         t, k = c['t'], c['k']
         if k in ('roomOpen', 'openTask', 'toTasks', 'toCalendar', 'sendMessage', 'follow'):
             extra.add(noise_whoosh(0.35, 600, 5000, peak=0.35), t + 0.03, 0.10, 0.2)
-        elif k == 'sendShuFen':
+        elif k == 'sendPerson':
             extra.add(noise_whoosh(0.3, 1200, 6000, peak=0.3), t - 0.05, 0.16, 0.3)
             extra.add(blip(600, 1100, 0.12, 0.04), t + 0.02, 0.10)
         elif k == 'dueSet':

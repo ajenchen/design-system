@@ -431,7 +431,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/scripts/score.py",
-      "sha256": "c65842bd8ace41aef4dde7dd24e633696f767bd0da16add438979054c542af2d",
+      "sha256": "32833c617d978a6a473ffb6a29d8ae8f3ce363ff7171dbdf534a43a358d500cc",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -1855,7 +1855,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/scripts/score.py",
-      "sha256": "c65842bd8ace41aef4dde7dd24e633696f767bd0da16add438979054c542af2d",
+      "sha256": "32833c617d978a6a473ffb6a29d8ae8f3ce363ff7171dbdf534a43a358d500cc",
       "source": "skills/product-story-film/scripts/score.py",
       "classification": null,
       "destination": null
@@ -2511,7 +2511,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/scripts/score.py",
-      "sha256": "c65842bd8ace41aef4dde7dd24e633696f767bd0da16add438979054c542af2d",
+      "sha256": "32833c617d978a6a473ffb6a29d8ae8f3ce363ff7171dbdf534a43a358d500cc",
       "source": "skills/product-story-film/scripts/score.py",
       "classification": null,
       "destination": null
@@ -3215,7 +3215,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/scripts/score.py",
-      "sha256": "c65842bd8ace41aef4dde7dd24e633696f767bd0da16add438979054c542af2d",
+      "sha256": "32833c617d978a6a473ffb6a29d8ae8f3ce363ff7171dbdf534a43a358d500cc",
       "source": null,
       "classification": null,
       "destination": null
