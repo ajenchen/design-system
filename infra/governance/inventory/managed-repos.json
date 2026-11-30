@@ -94,6 +94,7 @@
         {"pattern": "governance/provider-cli-toolchain.json", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "governance/provider-cli-toolchain.package-lock.json", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "governance/content-debt-baseline.json", "mode": "consumer-owned", "owner": "product-team"},
+        {"pattern": "governance/a11y-debt-baseline.json", "mode": "consumer-owned", "owner": "product-team"},
         {"pattern": "governance/schemas/content-debt-baseline.schema.json", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "governance/schemas/issuer-registry.schema.json", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "governance/schemas/visual-baseline-review-policy.schema.json", "mode": "upstream-managed", "owner": "design-system-governance"},

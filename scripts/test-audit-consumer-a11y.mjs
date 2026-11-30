@@ -6,7 +6,16 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runConsumerA11yAudit, startStaticServer } from './audit-consumer-a11y.mjs'
+import {
+  A11Y_DEBT_BASELINE_PATH,
+  emptyA11yDebtBaseline,
+  evaluateConsumerA11yDebt,
+  parseA11yDebtBaseline,
+  parseConsumerA11yArgs,
+  proposeA11yDebtBaseline,
+  runConsumerA11yAudit,
+  startStaticServer,
+} from './audit-consumer-a11y.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const CHILD_FLAG = '--fixture-child'
@@ -132,6 +141,168 @@ async function runNonWebAppDiscoveryProbe(fixtureRoot) {
   assert.match(libraryOnly.text, /No web app to audit[^\n]*agent, docs[^\n]*Nothing was measured/, libraryOnly.text)
   assert.doesNotMatch(libraryOnly.text, /pass WCAG|0 WCAG violations/, `skipped-only must never read as a pass\n${libraryOnly.text}`)
   assert.deepEqual(libraryOnly.audited, [])
+}
+
+// ── 既有欠債清單(BL-101,2026-11-30;workspace 升 0.1.0-beta.155 被擋的回報):判定表 + 對照組 ─────────────────
+// 不起瀏覽器:伺服器與 axe 換成假的,量到什麼由 measured 決定。單位 = app × axe 規則 → 節點數。
+const violation = (id, count) => ({
+  id,
+  description: `fixture ${id}`,
+  nodes: Array.from({ length: count }, (_, index) => ({ html: `<span data-i="${index}">9:25 AM</span>`, target: [`span:nth-child(${index + 1})`] })),
+})
+async function runDebtProbe(appsDir, measured, debt = { mode: 'gate' }) {
+  const logger = captureLogger()
+  const status = await runConsumerA11yAudit({
+    appsDir,
+    logger,
+    debt,
+    now: () => new Date('2026-11-30T02:00:00.000Z'),
+    startServer: async () => ({ origin: 'http://127.0.0.1:49154', async stop() {} }),
+    auditUrl: async ({ app }) => {
+      const value = measured[app]
+      if (value instanceof Error) throw value
+      return value ?? []
+    },
+  })
+  return { status, text: logger.text() }
+}
+
+export async function runDebtDecisionTable() {
+  // (1) 純函式判定表
+  const baseline = { registrations: [], entries: new Map([['chat|color-contrast', { nodes: 21, registration: 1 }]]) }
+  const table = [
+    ['登記過、數量相同 → 綠', [['chat|color-contrast', 21]], true, 0, 0],
+    ['登記過、數量變少 → 綠 + 提示縮短', [['chat|color-contrast', 18]], true, 0, 1],
+    ['登記過、全部修好 → 綠 + 提示縮短', [], true, 0, 1],
+    ['登記過、數量變多 → 紅(增量)', [['chat|color-contrast', 24]], false, 1, 0],
+    ['沒登記的規則 → 紅(新增)', [['chat|color-contrast', 21], ['mnp|scrollable-region-focusable', 1]], false, 1, 0],
+    ['同一規則換到沒登記的 app → 紅', [['mnp|color-contrast', 1]], false, 1, 1],
+  ]
+  for (const [label, current, ok, regressions, improved] of table) {
+    const verdict = evaluateConsumerA11yDebt({ fingerprints: new Map(current), baseline })
+    assert.equal(verdict.ok, ok, label)
+    assert.equal(verdict.regressions.length, regressions, `${label}:regressions`)
+    assert.equal(verdict.improved.length, improved, `${label}:improved`)
+  }
+
+  // record 只變長、prune 只變短(純函式)
+  const empty = parseA11yDebtBaseline(emptyA11yDebtBaseline())
+  const recordArgs = { by: 'chat owner', reason: 'color.spec.md --fg-muted 定案值;Chat 凍結中', recordedAt: '2026-11-30T02:00:00.000Z', release: '0.1.0-beta.156' }
+  const recorded = proposeA11yDebtBaseline({ mode: 'record', fingerprints: new Map([['chat|color-contrast', 24]]), baseline: empty, ...recordArgs })
+  assert.deepEqual(recorded.entries, [{ app: 'chat', ruleId: 'color-contrast', nodes: 24, registration: 1 }])
+  assert.equal(recorded.registrations[0].reason, recordArgs.reason)
+  const recordedParsed = parseA11yDebtBaseline(recorded)
+  assert.equal(proposeA11yDebtBaseline({ mode: 'record', fingerprints: new Map([['chat|color-contrast', 20]]), baseline: recordedParsed, ...recordArgs }), null, 'record never shrinks')
+  const pruned = proposeA11yDebtBaseline({ mode: 'prune', fingerprints: new Map([['chat|color-contrast', 20]]), baseline: recordedParsed })
+  assert.equal(pruned.entries[0].nodes, 20, 'prune shrinks to the measured count')
+  assert.equal(proposeA11yDebtBaseline({ mode: 'prune', fingerprints: new Map([['chat|color-contrast', 30]]), baseline: recordedParsed }), null, 'prune never grows')
+  const cleared = proposeA11yDebtBaseline({ mode: 'prune', fingerprints: new Map(), baseline: recordedParsed })
+  assert.deepEqual([cleared.entries, cleared.registrations], [[], []], 'everything fixed → empty list, registrations dropped')
+  assert.deepEqual(cleared, emptyA11yDebtBaseline(), 'a pruned-to-empty list equals the template list')
+  // 範本附的空清單(build-fork-governance.mjs 複製到 template/ds-product-template/governance/)= 寫入端產生的那一份,逐位元組
+  const seed = readFileSync(fileURLToPath(new URL('../packages/design-system/ds-canonical/templates/a11y-debt-baseline.json', import.meta.url)), 'utf8')
+  assert.equal(seed, `${JSON.stringify(emptyA11yDebtBaseline(), null, 2)}\n`, 'template seed must equal emptyA11yDebtBaseline()')
+  parseA11yDebtBaseline(JSON.parse(seed))
+
+  // 清單形狀:沒理由 / 手改 / 指向不存在的登記 → 丟(閘紅)
+  const noReason = structuredClone(recorded)
+  noReason.registrations[0].reason = ' '
+  assert.throws(() => parseA11yDebtBaseline(noReason), /reason must state why/)
+  const handGrown = structuredClone(recorded)
+  handGrown.entries[0].nodes = 40
+  assert.throws(() => parseA11yDebtBaseline(handGrown), /entriesSha256 does not match/)
+  const handAdded = structuredClone(recorded)
+  handAdded.entries.push({ app: 'mnp', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 2 })
+  assert.throws(() => parseA11yDebtBaseline(handAdded), /does not name a registration/)
+
+  // CLI 文法
+  assert.deepEqual(parseConsumerA11yArgs([]), { repo: null, mode: 'gate', by: null, reason: null })
+  assert.equal(parseConsumerA11yArgs(['--prune']).mode, 'prune')
+  assert.throws(() => parseConsumerA11yArgs(['--record']), /needs --by <who> and --reason <why>/)
+  assert.throws(() => parseConsumerA11yArgs(['--record', '--by', 'x']), /needs --by <who> and --reason <why>/)
+  assert.throws(() => parseConsumerA11yArgs(['--prune', '--reason', 'x']), /only go with --record/)
+  assert.throws(() => parseConsumerA11yArgs(['--record', '--prune', '--by', 'x', '--reason', 'y']), /mutually exclusive/)
+
+  // (2) 對照組:真的跑 runConsumerA11yAudit(假的伺服器 / axe),清單是磁碟上的檔
+  const root = mkdtempSync(join(tmpdir(), 'consumer-a11y-debt-'))
+  try {
+    const appsDir = join(root, 'apps')
+    for (const app of ['chat', 'mnp']) {
+      mkdirSync(join(appsDir, app, 'dist'), { recursive: true })
+      writeFileSync(join(appsDir, app, 'index.html'), SOURCE_ENTRY)
+      writeFileSync(join(appsDir, app, 'dist', 'index.html'), VALID_PAGE)
+    }
+    mkdirSync(join(root, 'governance'))
+    const debtFile = join(root, A11Y_DEBT_BASELINE_PATH)
+    const chat21 = { chat: [violation('color-contrast', 21)] }
+
+    // 沒有清單 = 空清單:既有違規照舊紅(155 的行為)
+    const before = await runDebtProbe(appsDir, chat21)
+    assert.equal(before.status, 1, before.text)
+    assert.match(before.text, /chat › color-contrast:21 node\(s\), not recorded/)
+    assert.match(before.text, /no baseline file/)
+
+    // 範本附的空清單:同樣紅
+    writeFileSync(debtFile, `${JSON.stringify(emptyA11yDebtBaseline(), null, 2)}\n`)
+    assert.equal((await runDebtProbe(appsDir, chat21)).status, 1, 'an empty list records nothing')
+
+    // 第一次升級的合規登記:--record 寫檔,之後同樣的量測 → 綠(而且不說成「通過 WCAG」)
+    const record = await runDebtProbe(appsDir, chat21, { mode: 'record', by: 'workspace session', reason: 'Chat 凍結中;--fg-muted 是 color.spec.md 已定案的值' })
+    assert.equal(record.status, 0, record.text)
+    const written = JSON.parse(readFileSync(debtFile, 'utf8'))
+    assert.deepEqual(written.entries, [{ app: 'chat', ruleId: 'color-contrast', nodes: 21, registration: 1 }])
+    assert.equal(written.registrations[0].release, null, 'no installed DS package in the fixture → release null')
+    const same = await runDebtProbe(appsDir, chat21)
+    assert.equal(same.status, 0, same.text)
+    assert.match(same.text, /No WCAG 2 A \+ AA violation beyond governance\/a11y-debt-baseline\.json[^\n]*recordedA11yDebt=21/)
+    assert.doesNotMatch(same.text, /All apps pass/, 'recorded debt is not a compliance claim')
+
+    // 新增一筆(另一個 app 的新規則)→ 紅;還原 → 綠
+    const added = await runDebtProbe(appsDir, { ...chat21, mnp: [violation('scrollable-region-focusable', 1)] })
+    assert.equal(added.status, 1, added.text)
+    assert.match(added.text, /mnp › scrollable-region-focusable:1 node\(s\), not recorded/)
+    assert.equal((await runDebtProbe(appsDir, chat21)).status, 0, 'restored → green')
+
+    // 增量(同一規則節點變多)→ 紅
+    const grown = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 24)] })
+    assert.equal(grown.status, 1, grown.text)
+    assert.match(grown.text, /chat › color-contrast:24 node\(s\), 21 recorded/)
+
+    // 減少 → 綠 + 提示更新;--prune 縮短;縮短後回到原量 → 紅(清單只准變短)
+    const fewer = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })
+    assert.equal(fewer.status, 0, fewer.text)
+    assert.match(fewer.text, /npm run audit:a11y -- --prune[^\n]*\n\s+- chat › color-contrast:21 recorded → 18 now/)
+    assert.equal((await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] }, { mode: 'prune' })).status, 0)
+    assert.equal(JSON.parse(readFileSync(debtFile, 'utf8')).entries[0].nodes, 18)
+    assert.equal((await runDebtProbe(appsDir, chat21)).status, 1, 'after pruning, the old count is a regression again')
+
+    // 清單變長沒理由(手加一條)→ 紅,而且在量之前就紅;還原 → 綠
+    const good = readFileSync(debtFile, 'utf8')
+    const tampered = JSON.parse(good)
+    tampered.entries.push({ app: 'mnp', ruleId: 'scrollable-region-focusable', nodes: 1, registration: 1 })
+    writeFileSync(debtFile, `${JSON.stringify(tampered, null, 2)}\n`)
+    const handEdited = await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)], mnp: [violation('scrollable-region-focusable', 1)] })
+    assert.equal(handEdited.status, 1, handEdited.text)
+    assert.match(handEdited.text, /invalid a11y debt baseline:[^\n]*entriesSha256 does not match/)
+    writeFileSync(debtFile, good)
+    assert.equal((await runDebtProbe(appsDir, { chat: [violation('color-contrast', 18)] })).status, 0, 'restored list → green')
+
+    // 掃描不完整 = 儀器失效:清單蓋不掉、不讀成綠;--record / --prune 拒寫
+    const partial = { chat: [violation('color-contrast', 18)], mnp: new Error('fixture: page never rendered') }
+    const incomplete = await runDebtProbe(appsDir, partial)
+    assert.equal(incomplete.status, 1, incomplete.text)
+    assert.match(incomplete.text, /INSTRUMENT-FAIL/)
+    assert.doesNotMatch(incomplete.text, /No WCAG 2 A \+ AA violation beyond|All apps pass/)
+    for (const mode of ['record', 'prune']) {
+      const refused = await runDebtProbe(appsDir, partial, mode === 'record' ? { mode, by: 'x', reason: 'y' } : { mode })
+      assert.equal(refused.status, 1, refused.text)
+      assert.match(refused.text, new RegExp(`--${mode} refused:the scan is incomplete`))
+      assert.equal(readFileSync(debtFile, 'utf8'), good, `--${mode} must not write after an incomplete scan`)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  console.log('✅ consumer a11y debt list:判定表 6 格 + record 只變長 / prune 只變短 + 沒理由 / 手改 / 指向不存在的登記 → 紅 + 對照組(新增 / 增量 → 紅、減少 → 綠並提示 --prune、掃描不完整 → INSTRUMENT-FAIL 且拒寫)')
 }
 
 async function runFixtureChild(appsDir) {
@@ -342,8 +513,12 @@ async function runMetaTest() {
   console.log('✅ consumer a11y paired mutation: owned loopback server + build integrity + real axe violation fail closed + blank app / missing bundle = INSTRUMENT-FAIL + non-web apps skipped by name / unbuilt web app stays red / skipped-only never passes')
 }
 
+// --decision-table:只跑欠債清單的判定表與對照組(不起瀏覽器,約 1 秒;CI verify-static 跑這一段)
 if (process.argv[2] === CHILD_FLAG) {
   process.exitCode = await runFixtureChild(process.argv[3])
+} else if (process.argv[2] === '--decision-table') {
+  await runDebtDecisionTable()
 } else {
+  await runDebtDecisionTable()
   await runMetaTest()
 }

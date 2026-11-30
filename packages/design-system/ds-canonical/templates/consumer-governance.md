@@ -122,6 +122,26 @@ is exactly what `--record` registers. Without the file every content finding blo
 debt; it is not a content-compliance claim. Creating and shrinking it: `docs/01-first-time-setup.md`
 and `docs/04-ds-upgrade.md`.
 
+## Recorded a11y debt
+
+`governance/a11y-debt-baseline.json` is product-owned (the template ships it empty; a missing file is the
+same as an empty one). `npm run audit:a11y` (in `Verify consumer`) reads it: each entry is one web app
+× one axe rule × the number of violating nodes. A recorded count does not block; a rule that is not
+recorded, or more nodes than recorded, blocks; fewer nodes than recorded passes and prints the entries to
+shrink with `npm run audit:a11y -- --prune` (the list only shrinks). An app that could not be measured
+(`INSTRUMENT-FAIL`) blocks whatever the list says, and `--record` / `--prune` refuse to write after an
+incomplete scan. The list grows only through `npm run audit:a11y -- --record --by <who> --reason <why>`
+(after `npm run build`): every growth is one registration with its reason, reviewed in the PR diff.
+`entriesSha256` binds registrations and entries, so a hand edit, or an entry without a registration and
+reason, blocks; restore the file from Git and use the commands. A green run with entries left reports
+`recordedA11yDebt=<N>`; that is registered debt, not a WCAG compliance claim.
+
+Upgrading from 0.1.0-beta.155 or older: that release added the a11y audit to `Verify consumer` without a
+list, so violations that already existed block the upgrade PR. On the upgrade branch, run
+`npm run build`, then `npm run audit:a11y -- --record --by <who> --reason <why>` (the reason names the
+accepted product decision, for example a frozen surface owned by another team), and commit
+`governance/a11y-debt-baseline.json` in the same PR.
+
 ## Reasoned exemptions
 
 The shipped content checks (write-time hooks and the same hooks replayed by `governance:check` and

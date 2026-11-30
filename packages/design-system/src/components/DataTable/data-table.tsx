@@ -3038,12 +3038,14 @@ function DataTableInner<TData>(
    */
   const wheelCleanupRef = React.useRef(new WeakMap<HTMLElement, () => void>())
   /**
-   * 掛在左右釘選面板上的 ref callback:設 ref + 綁滾輪轉發,元素消失時自動解綁。
+   * 掛在左右釘選面板與表頭中間區上的 ref callback:設 ref + 綁滾輪轉發,元素消失時自動解綁。
    * 用 ref callback 而不是 effect,因為面板是條件渲染的 —— callback 在掛載/卸載當下就會被呼叫,
    * 不需要任何依賴陣列去猜它什麼時候出現。
+   * `axes`:釘選面板兩軸都轉('xy',見上方);表頭中間區只轉橫向('x')+ 觸控橫滑 —— 它是 `overflow:hidden`
+   * (不是鍵盤 / axe 眼中的捲動區,見表頭 JSX 的註解),垂直滾輪照舊冒泡給頁面,與它改 hidden 之前相同。
    */
-  const makeBindPinnedPanel = React.useCallback(
-    (target: React.MutableRefObject<HTMLDivElement | null>) => (el: HTMLDivElement | null) => {
+  const makeBindWheelForward = React.useCallback(
+    (target: React.MutableRefObject<HTMLDivElement | null>, axes: 'xy' | 'x') => (el: HTMLDivElement | null) => {
       const prev = target.current
       if (prev) {
         wheelCleanupRef.current.get(prev)?.()
@@ -3061,6 +3063,7 @@ function DataTableInner<TData>(
           dx = dy
           dy = 0
         }
+        if (axes === 'x') dy = 0
         const canY = dy !== 0 && cb.scrollHeight > cb.clientHeight
         const canX = dx !== 0 && cb.scrollWidth > cb.clientWidth
         if (!canY && !canX) return // 表格自己也捲不動 → 讓事件冒泡給頁面,不要吃掉
@@ -3069,14 +3072,52 @@ function DataTableInner<TData>(
         if (canX) cb.scrollLeft += dx
       }
       el.addEventListener('wheel', onWheel, { passive: false })
-      wheelCleanupRef.current.set(el, () => el.removeEventListener('wheel', onWheel))
+      if (axes === 'xy') {
+        wheelCleanupRef.current.set(el, () => el.removeEventListener('wheel', onWheel))
+        return
+      }
+      // 觸控橫滑(表頭中間區):hidden 的盒子不接受觸控捲動,改成把橫向位移轉給 center body;第一次移動判軸向,
+      // 判成直向就整段放手(頁面照常捲)。起點在 touch-action: none 的控件上(欄寬把手)不接 —— 那是它自己的拖曳。
+      let touch: { x: number; y: number; axis: 'x' | 'y' | null } | null = null
+      const onTouchStart = (e: TouchEvent) => {
+        touch = null
+        if (e.touches.length !== 1) return
+        for (let n = e.target instanceof Element ? e.target : null; n && n !== el; n = n.parentElement) {
+          if (getComputedStyle(n).touchAction === 'none') return
+        }
+        touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null }
+      }
+      const onTouchMove = (e: TouchEvent) => {
+        const cb = centerBodyRef.current
+        if (!touch || !cb || e.touches.length !== 1) return
+        const { clientX: x, clientY: y } = e.touches[0]
+        if (touch.axis === null) touch.axis = Math.abs(x - touch.x) > Math.abs(y - touch.y) ? 'x' : 'y'
+        if (touch.axis !== 'x' || cb.scrollWidth <= cb.clientWidth) return
+        e.preventDefault()
+        cb.scrollLeft += touch.x - x
+        touch.x = x
+        touch.y = y
+      }
+      const onTouchEnd = () => { touch = null }
+      el.addEventListener('touchstart', onTouchStart, { passive: true })
+      el.addEventListener('touchmove', onTouchMove, { passive: false })
+      el.addEventListener('touchend', onTouchEnd)
+      el.addEventListener('touchcancel', onTouchEnd)
+      wheelCleanupRef.current.set(el, () => {
+        el.removeEventListener('wheel', onWheel)
+        el.removeEventListener('touchstart', onTouchStart)
+        el.removeEventListener('touchmove', onTouchMove)
+        el.removeEventListener('touchend', onTouchEnd)
+        el.removeEventListener('touchcancel', onTouchEnd)
+      })
     },
     [],
   )
-  // 兩個 ref callback 各自只建立一次 —— 否則每次 render React 都會「舊的傳 null、新的傳元素」,
+  // 三個 ref callback 各自只建立一次 —— 否則每次 render React 都會「舊的傳 null、新的傳元素」,
   // 等於每一幀解綁再重綁。
-  const bindLeftPanel = React.useMemo(() => makeBindPinnedPanel(leftBodyRef), [makeBindPinnedPanel])
-  const bindRightPanel = React.useMemo(() => makeBindPinnedPanel(rightBodyRef), [makeBindPinnedPanel])
+  const bindLeftPanel = React.useMemo(() => makeBindWheelForward(leftBodyRef, 'xy'), [makeBindWheelForward])
+  const bindRightPanel = React.useMemo(() => makeBindWheelForward(rightBodyRef, 'xy'), [makeBindWheelForward])
+  const bindCenterHeader = React.useMemo(() => makeBindWheelForward(centerHeaderRef, 'x'), [makeBindWheelForward])
 
   const onSecondaryScroll = React.useCallback((el: HTMLDivElement | null, axis: 'x' | 'y') => {
     const cb = centerBodyRef.current
@@ -5456,12 +5497,17 @@ function DataTableInner<TData>(
             {renderHeaderRow(leftCols, false)}
           </div>
         )}
-        {/* Header 的 center 區:**可捲但不顯示捲軸**(`overflow-x-auto` + 隱藏捲軸),沿用 DS 既有慣例
-            (Tabs / Chip / patterns/horizontal-overflow 同一組 class)。
-            2026-09-03 修正:原本是 `overflow-hidden`,理由寫「這樣不會出現雙 scrollbar」——**理由不成立**。
-            `overflow:hidden` 的盒子不接受滾輪/觸控板捲動,所以使用者把指標停在表頭上橫滑時表格不動;
-            AG Grid v33 的 `.ag-header-viewport` 正是 `overflow-x:auto` 搭 `scrollbar-width:none`
-            (它還 `implements ScrollPartner`),同時拿到「可捲」與「沒有第二條捲軸」。
+        {/* Header 的 center 區:`overflow-x:hidden`,**指標停在表頭上的橫向滾輪 / 觸控橫滑由 `bindCenterHeader` 轉給 center body**
+            (2026-11-30,BL-102;workspace 0.1.0-beta.155 回報)。
+            2026-09-03 → 11-30 這裡是橫向 auto + 隱藏捲軸(對照 AG Grid v33 `.ag-header-viewport`:overflow-x 為 auto +
+            `scrollbar-width:none`,https://unpkg.com/ag-grid-community@33.3.2/styles/ag-grid.css 第 1447–1456 行),為的是「hidden 的盒子
+            不接受滾輪 / 觸控板捲動,指標停在表頭上橫滑時表格不動」。代價:欄位全不可排序、關掉 ⌄ 選單、沒開欄寬拖拉時表頭裡沒有
+            任何可聚焦的東西,這個盒子就是「鍵盤到不了的捲動區」(axe scrollable-region-focusable;AG Grid 同一個盒子是
+            `role="presentation"` + `tabindex="-1"`,ag-grid-community@33.3.2 dist/package/main.esm.mjs `headerRowContainerComp.ts` CenterElement)。
+            MUI X v8 則根本沒有表頭自己的捲動盒:表頭放在唯一的捲動容器裡黏頂(@mui/x-data-grid@8.5.0
+            esm/components/virtualization/GridVirtualScroller.js `TopContainer` > `GridHeaders`)。我們表頭與表身分開捲(見 spec 第 102 行 Q2b 註記),
+            所以取第三條路:表頭不是捲動區(axe 只把 overflow auto / scroll 當捲動區),「指標停在表頭上也能橫捲」改由轉發保住。
+            hidden 仍是 scrolling box:程式寫 scrollLeft 照常生效、Tab 到截掉的欄寬把手時瀏覽器照樣會捲它,下方 onScroll 照舊收斂。
             兩邊仍由 `onCenterBodyScroll` / `onSecondaryScroll` 收斂到 center body 這個唯一真相源;
             程式化寫進去的那一筆由 `writtenRef` 認出並吞掉,不會互相回打(不是靠「相同值不觸發事件」——
             兩邊可捲範圍不等、被夾住時那句不成立)。
@@ -5470,7 +5516,7 @@ function DataTableInner<TData>(
             2026-09-03 之前那版用 `padding-inline-end` 補,已隨「欄寬只算一次」一併移除
             (v33 對 header 對齊一處 padding-right 都沒有)。 */}
         <div
-          ref={centerHeaderRef}
+          ref={bindCenterHeader}
           data-datatable-header-panel="center"
           onScroll={() => onSecondaryScroll(centerHeaderRef.current, 'x')}
           // 底色由 HEADER_PANEL 帶(不是 row):讓給垂直捲軸的那條 strip 也在 panel 內,
@@ -5480,7 +5526,7 @@ function DataTableInner<TData>(
           // `.dtHeaderRowGroup::after`(data-table.css),一條橫貫整表。
           className={cn(
             HEADER_PANEL,
-            'flex-1 min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            'flex-1 min-w-0 overflow-hidden',
           )}
         >
           {/* 2026-05-06 v13.1:retire `w-max min-w-full` — 改 `style={{minWidth: centerColsWidth}}`

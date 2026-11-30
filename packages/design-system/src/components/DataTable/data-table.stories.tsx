@@ -1172,6 +1172,20 @@ export const FocusCellProbe: Story = {
   render: () => <FocusCellDemo spreadsheet={false} />,
 }
 
+// 表頭沒有可聚焦內容 + 橫向溢出(test-only,2026-11-30 BL-102;workspace 0.1.0-beta.155 回報:載入中的骨架表全欄不排序、關掉 ⌄、
+// 沒開欄寬拖拉,欄寬總和 880 > 表寬 600)。scripts/data-table-header-scroll-sync.mjs A1 / A2 量:axe scrollable-region-focusable 0、
+// 指標停在表頭上橫向滾輪 / 觸控橫滑時表身與表頭一起捲。
+const NO_FOCUSABLE_HEADER_COLUMNS = baseColumns.map((c) => ({ ...c, enableSorting: false }))
+export const NoFocusableHeaderProbe: Story = {
+  name: '表頭沒有可聚焦內容:量測頁',
+  tags: ['test-only'],
+  render: () => (
+    <div className="w-[600px]">
+      <DataTable columns={NO_FOCUSABLE_HEADER_COLUMNS} data={sampleData} maxHeight="none" enableColumnMenu={false} getRowId={(row) => row.sku} />
+    </div>
+  ),
+}
+
 // (開發備忘,用一般註解:不進 Autodocs 的說明;2026-10-28 前寫成 JSDoc,讀者在 docs 頁看到的是這段開發備忘)
 // Slice D spreadsheet semantics + overlay 整合 demo(2026-05-10 Issue 7 移過來)。
 //

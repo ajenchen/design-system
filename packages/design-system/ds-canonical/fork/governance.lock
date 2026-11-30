@@ -287,7 +287,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "ef727a964f344ec56701c4ee90c6a39fef2ed71f2404a083cfc903f851e8a676",
+      "sha256": "7f4df316b19f88f045e1d05141af11f2a0b7ecd55f5f672e7a2f0a578d5e527b",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -543,7 +543,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "92cf66d555cf395483969922ab594c9d8a3745b82618bb8052fb859c6c80afb4",
+      "sha256": "db02f85d9c1daa8d2f41e5a73d9f9927e8e95a3c788ae86c56dc7bdd19591a3e",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -671,7 +671,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "df814d10256c53fb86a6c7474bbcca4c6f1582664835ae203e75f1b22e43a7e3",
+      "sha256": "0873faa4d2ad1501a39c0380f8d3c17fa9ac4303c5c3592610b4c1259ae19214",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"
@@ -1015,7 +1015,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "bce0cb649d82e07e166bf59cde9dfc54a41c0659a3aeedab38af500e333ea3b6",
+      "sha256": "1044486b3bef7b2fd70588c22099008c9205742683f7fb160b61387ba3138ca5",
       "source": null,
       "classification": null,
       "destination": null

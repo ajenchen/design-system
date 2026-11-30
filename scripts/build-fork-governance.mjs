@@ -437,6 +437,10 @@ const TEMPLATE_GOVERNANCE_PROJECTIONS = Object.freeze([
   'governance/trust/issuers.json',
   'governance/visual-baseline-review-policy.json',
 ])
+// 範本附的空 a11y 欠債清單(2026-11-30,BL-101):產品自有(managed-repos.json consumer-owned),不進受管 BOM、sync-all 不覆寫;
+// 只在範本出生時給一份空的。內容 = audit-consumer-a11y.mjs emptyA11yDebtBaseline()(test-audit-consumer-a11y.mjs 逐位元組比對)。
+const TEMPLATE_A11Y_DEBT_SEED = join(ROOT, 'packages/design-system/ds-canonical/templates/a11y-debt-baseline.json')
+assertRegularSource(TEMPLATE_A11Y_DEBT_SEED, 'template a11y debt seed')
 for (const [destination, source] of Object.entries(MANAGED_FILE_SOURCES)) assertRegularSource(source, `consumer managed source ${destination}`)
 const managedRepositoryInventory = JSON.parse(readFileSync(MANAGED_REPOSITORY_INVENTORY_PATH, 'utf8'))
 const managedRepositoryInventorySchema = JSON.parse(readFileSync(MANAGED_REPOSITORY_INVENTORY_SCHEMA_PATH, 'utf8'))
@@ -2071,6 +2075,7 @@ export function buildCorpus({
     mkdirSync(dirname(target), { recursive: true })
     cpSync(MANAGED_FILE_SOURCES[destination], target)
   }
+  cpSync(TEMPLATE_A11Y_DEBT_SEED, join(templateGovernanceDir, 'a11y-debt-baseline.json'))
   for (const destination of TEMPLATE_SCHEMA_PROJECTIONS) {
     const target = join(templateRoot, destination)
     mkdirSync(dirname(target), { recursive: true })
