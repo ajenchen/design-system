@@ -1,9 +1,9 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-import { useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronUp, ChevronDown, MoreVertical, User, Bell, Palette, Globe, SearchX } from 'lucide-react'
+import { ChevronUp, ChevronDown, MoreVertical, User, Bell, Palette, Globe, SearchX, Trash2 } from 'lucide-react'
 import {
-  Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose,
+  Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose, DialogPaneHeader, DialogPaneTitle,
 } from './dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
@@ -858,9 +858,34 @@ function PersonalSettingsSection({ section, values, onChange }: {
   )
 }
 
+/** 左欄分類導覽:本則與「設定子頁:專案通知」共用(列 = Sidebar 的列元件,寫法與理由見上方 ②) */
+function SettingsSectionNav({ section, onSectionChange }: { section: SettingsSectionId; onSectionChange: (next: SettingsSectionId) => void }) {
+  return (
+    <nav aria-label="設定分類" className="flex w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider">
+      <SidebarProvider activeId={section} onActiveChange={(id) => onSectionChange(id as SettingsSectionId)} className="min-h-0 flex-1 flex-col">
+        <ScrollArea fillX className="min-h-0 flex-1" viewportTabIndex={-1}>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {SETTINGS_SECTIONS.map((s) => (
+                  <SidebarMenuItem key={s.id}>
+                    <SidebarMenuButton id={s.id} startIcon={s.icon}>{s.label}</SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </ScrollArea>
+      </SidebarProvider>
+    </nav>
+  )
+}
+
+const INITIAL_PERSONAL_SETTINGS: PersonalSettingsValues = { switches: INITIAL_SWITCHES, language: 'zh-TW', timeZone: 'Asia/Taipei' }
+
 function PersonalSettingsDialog() {
   const [section, setSection] = useState<SettingsSectionId>('notifications')
-  const [values, setValues] = useState<PersonalSettingsValues>({ switches: INITIAL_SWITCHES, language: 'zh-TW', timeZone: 'Asia/Taipei' })
+  const [values, setValues] = useState<PersonalSettingsValues>(INITIAL_PERSONAL_SETTINGS)
   const current = SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0]
   return (
     <Dialog>
@@ -873,23 +898,7 @@ function PersonalSettingsDialog() {
         </DialogHeader>
         {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);兩欄各自捲動,所以兩欄區自己組 */}
         <div data-dialog-body className="flex min-h-0 flex-1">
-          <nav aria-label="設定分類" className="flex w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider">
-            <SidebarProvider activeId={section} onActiveChange={(id) => setSection(id as SettingsSectionId)} className="min-h-0 flex-1 flex-col">
-              <ScrollArea fillX className="min-h-0 flex-1" viewportTabIndex={-1}>
-                <SidebarGroup>
-                  <SidebarGroupContent>
-                    <SidebarMenu>
-                      {SETTINGS_SECTIONS.map((s) => (
-                        <SidebarMenuItem key={s.id}>
-                          <SidebarMenuButton id={s.id} startIcon={s.icon}>{s.label}</SidebarMenuButton>
-                        </SidebarMenuItem>
-                      ))}
-                    </SidebarMenu>
-                  </SidebarGroupContent>
-                </SidebarGroup>
-              </ScrollArea>
-            </SidebarProvider>
-          </nav>
+          <SettingsSectionNav section={section} onSectionChange={setSection} />
           <div className="flex min-w-0 flex-1 flex-col">
             <ScrollArea key={section} fillX className="min-h-0 flex-1">
               <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
@@ -912,6 +921,367 @@ export const ExtraLargeSettings = {
     },
   },
   render: () => <PersonalSettingsDialog />,
+}
+
+/** 程式搬焦點的落點:列上的開啟鈕。記下的那一顆還在這一列就用它,不在(預設打開、沒點過;或那一格重畫過)就到這一列那一格裡找 */
+function focusRowOpener(scope: HTMLElement | null, recorded: HTMLElement | null, rowId: string, columnId: string) {
+  const cell = scope?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(`${rowId}:${columnId}`)}"]`)
+  const target = recorded?.isConnected && cell?.contains(recorded) ? recorded : (cell?.querySelector<HTMLElement>('button') ?? cell)
+  target?.focus()
+}
+
+// 並排編輯面板 —— 對話框裡能單獨關掉的一欄(dialog.spec.md「欄內標頭(DialogPaneHeader)」的「能單獨關掉的並排面板 → closable」,待辦 BL-065)。
+// 真實場景:專案設定裡的「任務類型設定」(Jira 工作流程的狀態、Linear 團隊設定的 Workflow):左欄是「任務」這個類型的狀態,點狀態名稱在右側打開
+// 編輯面板;面板佔一個欄位、不是浮層,可以單獨關掉。對話框自己的 × 照留在全寬標題列(同段「每個能被單獨關掉的容器各有一顆」)。
+// 組合照 overlay-surface.spec.md「兩欄 dialog 組合 canonical」第 1–4 條:① 兩欄各自的 ScrollArea(內距放進內層 data-layout-body="fill");
+// ② 面板 <aside> 自持 border-l border-divider,從 body 頂貫到底;③ 面板的「重設 / 儲存」= 欄內 DialogFooter,釘在面板底;④ 標題列全寬。
+// 面板寬 320(w-80)= 同構先例 FileViewer InfoPanel(dialog.spec.md 同段「寬度照內容定」);寬 xl(兩欄)、高 fill(開關面板會改變內容,「高度軸」)。
+// 面板標頭 = DialogPaneHeader closable:標題 + 右側「刪除狀態」+ 分隔線 + ×,分隔線與 × 由 DS 畫(header 內控件一律 sm,header-canonical.spec.md)。
+// 刪除走疊在上面的確認框(sm、hug;dialog.spec.md「寬度檔位」疊在別的對話框上的確認框):對話框開著時 Toast 的按鈕按不到(背景被 modal 擋住),
+// 「復原」這條後手不成立(toast.spec.md「禁止事項」:Toast 的按鈕不能是唯一的路)。這個狀態的任務移到第一個狀態(清單上方那句說明;確認框寫出後果)。
+type StatusCategory = 'todo' | 'doing' | 'done'
+const STATUS_CATEGORY_OPTIONS: { value: StatusCategory; label: string }[] = [
+  { value: 'todo', label: '未開始' },
+  { value: 'doing', label: '進行中' },
+  { value: 'done', label: '已完成' },
+]
+type WorkflowStatus = { id: string; name: string; category: StatusCategory; tasks: number }
+const WORKFLOW_STATUSES: WorkflowStatus[] = [
+  { id: 'st-todo', name: '待處理', category: 'todo', tasks: 24 },
+  { id: 'st-doing', name: '進行中', category: 'doing', tasks: 9 },
+  { id: 'st-review', name: '待驗收', category: 'doing', tasks: 4 },
+  { id: 'st-done', name: '已完成', category: 'done', tasks: 132 },
+]
+// 三欄保留寬合計 416:放得進主欄內容寬(xl 960 − 面板 320 − 左右內距)
+const workflowStatusColumns = (onRowOpen: (row: WorkflowStatus) => void): DataTableColumnDef<WorkflowStatus>[] => [
+  { accessorKey: 'name', header: '狀態', meta: { type: 'title', onRowOpen, width: 200 } },
+  { id: 'category', accessorFn: (row) => STATUS_CATEGORY_OPTIONS.find((o) => o.value === row.category)?.label ?? '', header: '類別', meta: { type: 'string', width: 120 } },
+  { accessorKey: 'tasks', header: '任務數', meta: { type: 'number', width: 96 } },
+]
+
+/** 右側編輯面板。換一列 = 換一個 key 重掛,表單回到那一列存下的值;儲存後比對基準換成剛存的值(useFormValidation intent 'update') */
+function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, onSave, onDelete, onClose }: {
+  status: WorkflowStatus
+  statuses: WorkflowStatus[]
+  titleRef: RefObject<HTMLHeadingElement>
+  /** 刪除的後果句;null = 只剩這一個狀態,不能刪 */
+  deleteConsequence: string | null
+  onSave: (next: WorkflowStatus) => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const confirmed = useRef(false)
+  const consequenceId = useId()
+  const form = useFormValidation({
+    initialValues: { name: status.name, category: status.category },
+    intent: 'update',
+    validate: { name: (v) => (String(v).trim() ? undefined : '名稱必填') },
+    onSubmit: (values) => {
+      const name = String(values.name).trim()
+      // 同名檢查是業務驗證 → 放 onSubmit 回傳(use-form-validation 規則 9)
+      if (statuses.some((s) => s.id !== status.id && s.name === name)) return { name: `已經有「${name}」這個狀態` }
+      onSave({ ...status, name, category: values.category })
+      toast({ variant: 'success', title: `已儲存「${name}」` })
+    },
+  })
+  return (
+    <aside aria-label="狀態設定" className="flex w-80 shrink-0 flex-col border-l border-divider">
+      <DialogPaneHeader
+        closable
+        onClose={onClose}
+        closeAriaLabel="關閉狀態設定"
+        actions={<Button variant="text" iconOnly size="sm" startIcon={Trash2} aria-label="刪除狀態" disabled={deleteConsequence == null} onClick={() => setConfirmOpen(true)} />}
+      >
+        {/* tabIndex -1:打開面板時程式把焦點搬到這裡(dialog.spec.md「焦點交接」)。
+            @focus-suppress N — 不適用(不可操作 → focus-canonical.md 問題一):標題不能按、不在 Tab 順序,只是落點,同 E 類浮層殼不畫框 */}
+        <DialogPaneTitle ref={titleRef} tabIndex={-1} className="outline-none">{status.name}</DialogPaneTitle>
+      </DialogPaneHeader>
+      <ScrollArea fillX className="min-h-0 flex-1">
+        <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+          <Field required invalid={!!form.errors.name}>
+            <FieldLabel>名稱</FieldLabel>
+            <Input {...form.getInputProps('name')} />
+            <FieldError>{form.errors.name}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel>類別</FieldLabel>
+            <FieldDescription>看板依類別分欄,報表依類別算完成率</FieldDescription>
+            <Select options={STATUS_CATEGORY_OPTIONS} {...form.getInputProps('category')} />
+          </Field>
+        </div>
+      </ScrollArea>
+      <DialogFooter>
+        <Button variant="tertiary" disabled={!form.isDirty} onClick={form.reset}>重設</Button>
+        <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
+      </DialogFooter>
+      {/* 確認框:按「取消」焦點回垃圾桶鈕(DialogContent 預設還給開啟者);按「刪除」改在它收起時交給 onDelete ——
+          確認框開著時焦點鎖在它裡面,要等它收起才能把焦點放回列上,再拿掉這一列(見 WorkflowStatusesDialog remove) */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent
+          height="hug"
+          width="sm"
+          aria-describedby={consequenceId}
+          onCloseAutoFocus={(e) => {
+            if (!confirmed.current) return
+            confirmed.current = false
+            e.preventDefault()
+            onDelete()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>是否刪除狀態</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p id={consequenceId} className="text-body">{deleteConsequence}</p>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="tertiary">取消</Button>
+            </DialogClose>
+            <Button variant="primary" danger onClick={() => { confirmed.current = true; setConfirmOpen(false) }}>刪除</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </aside>
+  )
+}
+
+function WorkflowStatusesDialog() {
+  const [statuses, setStatuses] = useState<WorkflowStatus[]>(WORKFLOW_STATUSES)
+  const [openId, setOpenId] = useState<string | null>('st-doing')
+  const [focusRequest, setFocusRequest] = useState(0)
+  const mainRef = useRef<HTMLDivElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const paneTitleRef = useRef<HTMLHeadingElement>(null)
+  const status = statuses.find((s) => s.id === openId) ?? null
+  // 刪掉的狀態裡的任務移到剩下的第一個狀態(新建的任務也從它開始);只剩一個狀態時不能刪
+  const fallback = status ? statuses.find((s) => s.id !== status.id) ?? null : null
+  // 打開(含再點同一列)→ 焦點到面板標題;預設打開那一次不搬(開對話框的焦點由 Dialog 管)
+  useEffect(() => { if (focusRequest) paneTitleRef.current?.focus() }, [focusRequest])
+  const columns = useMemo(() => workflowStatusColumns((row) => {
+    openerRef.current = document.activeElement as HTMLElement | null
+    setOpenId(row.id)
+    setFocusRequest((n) => n + 1)
+  }), [])
+  const close = () => {
+    if (status) focusRowOpener(mainRef.current, openerRef.current, status.id, 'name')
+    setOpenId(null)
+  }
+  const remove = () => {
+    if (!status || !fallback) return
+    // 焦點先回這一列,再拿掉這一列 → DataTable 內建接力交給下一列同一顆(沒有下一列 → 上一列)
+    focusRowOpener(mainRef.current, openerRef.current, status.id, 'name')
+    setStatuses((prev) => prev.filter((s) => s.id !== status.id).map((s) => (s.id === fallback.id ? { ...s, tasks: s.tasks + status.tasks } : s)))
+    setOpenId(null)
+    toast({ variant: 'success', title: `已刪除「${status.name}」`, description: status.tasks ? `${status.tasks} 筆任務已移到「${fallback.name}」` : undefined })
+  }
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">任務類型設定</Button>
+      </DialogTrigger>
+      <DialogContent width="xl" height="fill">
+        <DialogHeader>
+          <DialogTitle>任務類型設定</DialogTitle>
+        </DialogHeader>
+        {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);兩欄各自捲動,所以兩欄區自己組 */}
+        <div data-dialog-body className="flex min-h-0 flex-1">
+          <div ref={mainRef} className="flex min-w-0 flex-1 flex-col">
+            <ScrollArea fillX className="min-h-0 flex-1">
+              {/* 說明 ↔ 表格 = tight(說明替下面這張表命名,同本檔「大檔位:對話框裡放表格」) */}
+              <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-tight)] px-[var(--layout-space-loose)]">
+                <p className="text-body">「任務」依下列順序流轉,新建的任務從第一個狀態開始。點狀態名稱編輯。</p>
+                <DataTable columns={columns} data={statuses} getRowId={(r) => r.id} maxHeight="none" aria-label="任務的狀態" />
+              </div>
+            </ScrollArea>
+          </div>
+          {status && (
+            <WorkflowStatusPanel
+              key={status.id}
+              status={status}
+              statuses={statuses}
+              titleRef={paneTitleRef}
+              deleteConsequence={fallback && (status.tasks
+                ? `確定要刪除「${status.name}」?這個狀態的 ${status.tasks} 筆任務會移到「${fallback.name}」。`
+                : `確定要刪除「${status.name}」?`)}
+              onSave={(next) => setStatuses((prev) => prev.map((s) => (s.id === next.id ? next : s)))}
+              onDelete={remove}
+              onClose={close}
+            />
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const SidePanelInDialog = {
+  name: '並排編輯面板:任務類型設定',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '對話框裡可以單獨關掉的一欄:點左邊的狀態名稱,右邊打開這個狀態的編輯面板。面板佔一個欄位、不是浮在上面的一層,' +
+          '它的標頭右端有自己的 ×,只關這一欄(讀屏念「關閉狀態設定」,和關掉整個對話框的那顆分得出來);整個對話框的 × 照樣留在最上面那條標題列。' +
+          '「刪除狀態」放在面板標頭右側,和 × 之間有一條分隔線;面板自己的「重設 / 儲存」放在面板底部。' +
+          '刪除前先跳一個小確認框,寫出這個狀態的任務會移到哪裡。焦點跟著走:打開時移到面板標題,按 × 回到剛才點的那一列,刪除後落在下一列。',
+      },
+    },
+  },
+  render: () => (
+    <>
+      <Toaster />
+      <WorkflowStatusesDialog />
+    </>
+  ),
+}
+
+// 設定子頁 —— 欄裡換成下一層時的返回鈕(dialog.spec.md「欄內標頭(DialogPaneHeader)」的「子頁的返回鈕 → onBack」,待辦 BL-038;
+// overlay-surface.spec.md「左導覽 + 右內容」最後一條)。真實場景:個人設定的「通知」可以依專案另外選通知管道(Slack 的頻道通知、
+// Asana / Linear 的專案通知設定),點專案名稱進那個專案的子頁。版面 = 上一則「超大檔位:兩欄個人設定」(同一個 SettingsSectionNav、
+// 同一份 PersonalSettingsSection),右欄差在用欄內標頭(overlay-surface.spec.md「左導覽 + 右內容」右欄寫法 (a)):這一欄有子頁,
+// 上一層也用欄內標頭,標題位置才不會在進出子頁時跳(dialog.spec.md 同段);換分類時標題同一個位置,所以四個分類都用它。
+// 子頁:返回鈕在標題同一列最前面(onBack,不讓標頭變高);上一層保持掛載、只隱藏,返回時才找得回進來的那一格(同段「焦點交接」)。
+// 開關改了就生效 → 沒有頁腳,同上一則。
+type ProjectChannel = 'desktop' | 'email' | 'mobile'
+const PROJECT_CHANNELS: { key: ProjectChannel; title: string; desc: string }[] = [
+  { key: 'desktop', title: '桌面通知', desc: '在瀏覽器或桌面 App 跳出通知' },
+  { key: 'email', title: '電子郵件', desc: '寄到 alan.chen@acme.io' },
+  { key: 'mobile', title: '手機推播', desc: '推播到已登入的手機 App' },
+]
+type ProjectNotification = { id: string; name: string; channels: Record<ProjectChannel, boolean> }
+const PROJECT_NOTIFICATIONS: ProjectNotification[] = [
+  { id: 'apollo', name: 'Apollo', channels: { desktop: true, email: true, mobile: false } },
+  { id: 'hermes', name: 'Hermes', channels: { desktop: false, email: true, mobile: true } },
+  { id: 'atlas', name: 'Atlas', channels: { desktop: false, email: false, mobile: false } },
+]
+const channelSummary = (p: ProjectNotification) => PROJECT_CHANNELS.filter((c) => p.channels[c.key]).map((c) => c.title).join('、') || '不通知'
+const projectNotificationColumns = (onRowOpen: (row: ProjectNotification) => void): DataTableColumnDef<ProjectNotification>[] => [
+  { accessorKey: 'name', header: '專案', meta: { type: 'title', onRowOpen, width: 160 } },
+  { id: 'channels', accessorFn: channelSummary, header: '通知方式', meta: { type: 'string', width: 240 } },
+]
+
+/** 「通知」那一欄:上一層(總開關 + 依專案設定)與專案子頁。子頁開著時上一層隱藏(不卸載);換分類時整欄卸載,回來是上一層 */
+function NotificationSettingsPane({ values, onValuesChange, projects, onProjectsChange }: {
+  values: PersonalSettingsValues
+  onValuesChange: (next: PersonalSettingsValues) => void
+  projects: ProjectNotification[]
+  onProjectsChange: (next: ProjectNotification[]) => void
+}) {
+  const [projectId, setProjectId] = useState<string | null>(null)
+  const parentRef = useRef<HTMLDivElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const subTitleRef = useRef<HTMLHeadingElement>(null)
+  const returnTo = useRef<string | null>(null)
+  const project = projects.find((p) => p.id === projectId) ?? null
+  // 進子頁 → 子頁標題;返回 → 上一層顯示出來之後回到進來的那一格(dialog.spec.md「焦點交接」)
+  useEffect(() => {
+    if (projectId) { subTitleRef.current?.focus(); return }
+    if (returnTo.current) focusRowOpener(parentRef.current, openerRef.current, returnTo.current, 'name')
+    returnTo.current = null
+  }, [projectId])
+  const columns = useMemo(() => projectNotificationColumns((row) => {
+    openerRef.current = document.activeElement as HTMLElement | null
+    setProjectId(row.id)
+  }), [])
+  const back = () => { returnTo.current = projectId; setProjectId(null) }
+  return (
+    <>
+      <div ref={parentRef} className={project ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
+        <DialogPaneHeader>
+          <DialogPaneTitle>通知</DialogPaneTitle>
+        </DialogPaneHeader>
+        <ScrollArea fillX className="min-h-0 flex-1">
+          <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+            <PersonalSettingsSection section="notifications" values={values} onChange={onValuesChange} />
+            {/* 表格上方的字當它的標籤,同本檔「開著換寬度」的子任務表;Field 的控件列是 flex 橫排,表格寫 w-full 才跟上面的設定列同寬 */}
+            <Field>
+              <FieldLabel>依專案設定</FieldLabel>
+              <FieldDescription>每個專案可以另外選用哪些方式通知你</FieldDescription>
+              <DataTable className="w-full" columns={columns} data={projects} getRowId={(r) => r.id} maxHeight="none" aria-label="依專案設定" />
+            </Field>
+          </div>
+        </ScrollArea>
+      </div>
+      {project && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <DialogPaneHeader onBack={back} backAriaLabel="返回通知">
+            {/* tabIndex -1:進子頁時程式把焦點搬到這裡(dialog.spec.md「焦點交接」)。
+                @focus-suppress N — 不適用(不可操作 → focus-canonical.md 問題一):標題不能按、不在 Tab 順序,只是落點,同 E 類浮層殼不畫框 */}
+            <DialogPaneTitle ref={subTitleRef} tabIndex={-1} className="outline-none">專案 {project.name}</DialogPaneTitle>
+          </DialogPaneHeader>
+          <ScrollArea fillX className="min-h-0 flex-1">
+            <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+              {PROJECT_CHANNELS.map((c) => (
+                <Switch
+                  key={c.key}
+                  label={c.title}
+                  description={c.desc}
+                  checked={project.channels[c.key]}
+                  onCheckedChange={(on) => onProjectsChange(projects.map((p) => (p.id === project.id ? { ...p, channels: { ...p.channels, [c.key]: on } } : p)))}
+                />
+              ))}
+            </div>
+          </ScrollArea>
+        </div>
+      )}
+    </>
+  )
+}
+
+function ProjectNotificationSettingsDialog() {
+  const [section, setSection] = useState<SettingsSectionId>('notifications')
+  const [values, setValues] = useState<PersonalSettingsValues>(INITIAL_PERSONAL_SETTINGS)
+  const [projects, setProjects] = useState<ProjectNotification[]>(PROJECT_NOTIFICATIONS)
+  const current = SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0]
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">通知設定</Button>
+      </DialogTrigger>
+      <DialogContent width="xl">
+        <DialogHeader>
+          <DialogTitle>個人設定</DialogTitle>
+        </DialogHeader>
+        {/* data-dialog-body:同上一則 */}
+        <div data-dialog-body className="flex min-h-0 flex-1">
+          <SettingsSectionNav section={section} onSectionChange={setSection} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            {section === 'notifications' ? (
+              <NotificationSettingsPane values={values} onValuesChange={setValues} projects={projects} onProjectsChange={setProjects} />
+            ) : (
+              <>
+                <DialogPaneHeader>
+                  <DialogPaneTitle>{current.label}</DialogPaneTitle>
+                </DialogPaneHeader>
+                <ScrollArea key={section} fillX className="min-h-0 flex-1">
+                  <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+                    <PersonalSettingsSection section={section} values={values} onChange={setValues} />
+                  </div>
+                </ScrollArea>
+              </>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const SettingsSubPage = {
+  name: '設定子頁:專案通知',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '設定對話框右欄裡的下一層:在「通知」點專案名稱,右欄換成那個專案的設定,標題前多一顆向左箭頭的返回鈕,' +
+          '和標題在同一列、標頭不會變高;按它回到「通知」。有下一層的那一欄,上一層也放同一種標頭,進出時標題位置不跳。' +
+          '焦點跟著走:進去時移到子頁標題,返回時回到剛才點的那一列。開關改了就生效,所以沒有頁腳。',
+      },
+    },
+  },
+  render: () => <ProjectNotificationSettingsDialog />,
 }
 
 // 開著換寬度 —— 同一個「新增」對話框切「事件 / 任務」,寬度跟著換檔(dialog.spec.md「動畫」表「開著換寬」列;motion.spec.md「在畫面上變化」)。
