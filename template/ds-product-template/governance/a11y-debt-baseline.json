@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "kind": "consumer-a11y-debt-baseline",
+  "note": "Pre-existing WCAG 2 A + AA violations per app and axe rule (violating node count). Recorded counts do not block; a new rule or a higher count blocks. Grows only through `npm run audit:a11y -- --record --by <who> --reason <why>`, shrinks through `npm run audit:a11y -- --prune`; entriesSha256 binds registrations and entries, so a hand edit blocks.",
+  "registrations": [],
+  "entries": [],
+  "entriesSha256": "72a6f5ccaf2ed75be9a4ecfba877a87da6943ca9cdc7c4fa6a777a7b07946eac"
+}

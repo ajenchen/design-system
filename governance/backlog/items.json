@@ -2074,6 +2074,36 @@
         "packages/design-system/src/components/AgentPanel/agent-panel.tsx:480 / :492 重用 CoexistenceMask;AppShell coexistence.maskContainer(app-shell.tsx:100,155 BL-080)只給 Dialog 並存用;BL-080 當時同族沒掃到 AgentPanel 浮層(M10)"
       ],
       "suggestion": "0.1.0-beta.156:AgentPanel 浮層遮罩讀同一個 AppShell coexistence.maskContainer(一份宿主 SSOT,不另開參數);inertOutside 的範圍同步;閘 dialog-coexistence-invariant AS 段加「AgentPanel 浮層 + 左側 / 上方 App Bar:遮罩蓋到 App Bar、點它收起面板」+ 對照組;通知 workspace 拿掉 OutsideMask 暫時層"
+    },
+    {
+      "id": "BL-101",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "50cb44a4",
+      "valueGate": "②",
+      "title": "範本 Verify consumer 的 a11y 檢查(scripts/audit-consumer-a11y.mjs)沒有既有欠債機制:0.1.0-beta.155 把它加進 Verify consumer 後,下游凍結中畫面的既有違規(Chat color-contrast 21–24 節點 = color.spec.md 已定案的 --fg-muted 值)第一次跑就擋住升級 PR(155 回歸)",
+      "rootCause": "consumer-a11y-gate-has-no-debt-baseline",
+      "evidence": [
+        "workspace 2026-11-30 跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-155-consumer-a11y-blockers.md)第 2 條",
+        "50cb44a4 scripts/audit-consumer-a11y.mjs:254-262 有違規就 errors.push、沒有基線也沒有理由式豁免;DS 自己的 a11y 閘是基線比對(scripts/lib/a11y-gate.mjs evaluateA11yRegressionGate),content-debt-baseline 只准變短"
+      ],
+      "suggestion": "0.1.0-beta.156:產品自有 governance/a11y-debt-baseline.json(app × axe 規則 → 節點數;既有不擋、新增或增量紅、減少綠並提示 --prune;--record --by --reason 才能變長、entriesSha256 擋手改;掃描不完整 = INSTRUMENT-FAIL 且拒寫);範本附空清單;consumer-governance.md「Recorded a11y debt」寫第一次升級的登記方式;判定表 + 對照組進 CI verify-static"
+    },
+    {
+      "id": "BL-102",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "50cb44a4",
+      "valueGate": "①",
+      "title": "DataTable 表頭中間區是鍵盤到不了的捲動區:欄位全不排序 + enableColumnMenu={false} + 沒開欄寬拖拉、欄寬總和大於表寬時,表頭沒有可聚焦內容,axe 判 scrollable-region-focusable(公開 API 的合法用法)",
+      "rootCause": "datatable-header-center-panel-overflow-auto-without-focusable-content",
+      "evidence": [
+        "workspace 2026-11-30 跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-155-consumer-a11y-blockers.md)第 1 條;重現 workspace apps/mnp/src/pages/messages/List.tsx:51 / :58 載入中的骨架表",
+        "50cb44a4 packages/design-system/src/components/DataTable/data-table.tsx:5474 data-datatable-header-panel=\"center\" 是 overflow-x-auto(2026-09-03 為了指標停在表頭上也能橫捲而改)"
+      ],
+      "suggestion": "0.1.0-beta.156:表頭中間區改 overflow hidden(不是捲動區),水平位置照舊由表身同步,表頭上的橫向滾輪 / Shift+滾輪 / 觸控橫滑轉給表身;畫面不變;閘 data-table-header-scroll-sync.mjs 加 A1–A3(axe 0、滾輪、觸控)+ --selftest 改回 auto / 攔下轉發必紅;M10 同族掃其他同步捲動面板"
     }
   ]
 }

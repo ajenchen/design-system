@@ -24,9 +24,18 @@
 // fork 產生器、mirror 產生器、test-consumer-source-harness 各有相依閉包檢查,test-setup-governance 由本檔的
 // import 閉包推導清單並比對四個發送清單 —— 漏登記的相對 import 會當場擋下(2026-09-25 兩面實跑)。
 // 先前為了不擴張交付面而就地抄一份 SANDBOX_ARGS;現在 launch-browser 本來就要交付,單一住所改回直接 import(M17)。
+//
+// **既有欠債清單**(2026-11-30,BL-101;workspace 升 0.1.0-beta.155 被擋的回報):產品 repo 的
+// `governance/a11y-debt-baseline.json`(產品自有;沒有這個檔 = 清單是空的)登記升級前就存在的違規,
+// 單位是「app × axe 規則 → 違規節點數」(對照 DS 自己的基線 scripts/lib/a11y-gate.mjs「storyId|ruleId → 節點數」)。
+// 判定:登記過的不擋;新的規則或節點數比登記多 → 紅;比登記少 → 綠並提示用 --prune 縮短清單;
+// 任何一個 app 量不到(INSTRUMENT-FAIL)照舊紅,清單蓋不掉它,--record / --prune 也拒寫。
+// 清單只准經 `npm run audit:a11y -- --record --by <誰> --reason <理由>` 變長(每次變長是一筆帶理由的登記,PR diff 看得到)、
+// 經 `--prune` 變短;`entriesSha256` 綁住登記與條目,手改(包括手加一條沒理由的)→ 紅(同 content-debt-baseline 的作法)。
 
-import { existsSync, lstatSync, readdirSync, realpathSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -136,6 +145,187 @@ export async function startStaticServer({ distPath } = {}) {
   return startA11yStaticServer({ rootDirectory: distPath, defaultFile: 'index.html' })
 }
 
+// ── 既有欠債清單(governance/a11y-debt-baseline.json;見檔頭)──────────────────────────────────────────
+export const A11Y_DEBT_BASELINE_PATH = 'governance/a11y-debt-baseline.json'
+export const A11Y_DEBT_KIND = 'consumer-a11y-debt-baseline'
+const A11Y_DEBT_NOTE = 'Pre-existing WCAG 2 A + AA violations per app and axe rule (violating node count). Recorded counts do not block; '
+  + 'a new rule or a higher count blocks. Grows only through `npm run audit:a11y -- --record --by <who> --reason <why>`, shrinks through '
+  + '`npm run audit:a11y -- --prune`; entriesSha256 binds registrations and entries, so a hand edit blocks.'
+const APP_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+const RULE_ID = /^[a-z0-9][a-z0-9-]*$/
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/
+const RELEASE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?(?:\+[0-9A-Za-z][0-9A-Za-z.-]*)?$/
+
+function debtFail(message) {
+  throw new Error(`${A11Y_DEBT_BASELINE_PATH}:${message}`)
+}
+function closedKeys(value, keys, label) {
+  if (!isRecord(value)) debtFail(`${label} must be an object`)
+  const extra = Object.keys(value).filter(key => !keys.includes(key))
+  const missing = keys.filter(key => !Object.hasOwn(value, key))
+  if (extra.length || missing.length) debtFail(`${label} keys must be exactly ${keys.join(', ')}(extra: ${extra.join(', ') || '—'};missing: ${missing.join(', ') || '—'})`)
+}
+function debtKey(app, ruleId) {
+  return `${app}|${ruleId}`
+}
+const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0)
+
+/** registrations + entries 的摘要;寫入端與判定端用同一支 */
+export function a11yDebtDigest({ registrations, entries }) {
+  return createHash('sha256').update(JSON.stringify({ registrations, entries })).digest('hex')
+}
+
+/**
+ * 驗清單的封閉形狀並轉成 `app|ruleId → { nodes, registration }`。每一條必須指向一筆有 by / reason 的登記
+ * (清單變長而沒有理由 → 這裡丟),摘要不符(手改)→ 丟。丟出的錯一律讓閘紅,不讀成「沒有欠債」。
+ */
+export function parseA11yDebtBaseline(document) {
+  closedKeys(document, ['schemaVersion', 'kind', 'note', 'registrations', 'entries', 'entriesSha256'], 'baseline')
+  if (document.schemaVersion !== 1) debtFail('schemaVersion must be 1')
+  if (document.kind !== A11Y_DEBT_KIND) debtFail(`kind must be ${A11Y_DEBT_KIND}`)
+  if (typeof document.note !== 'string') debtFail('note must be a string')
+  if (!Array.isArray(document.registrations) || !Array.isArray(document.entries)) debtFail('registrations and entries must be arrays')
+  const registrations = new Map()
+  for (const [index, registration] of document.registrations.entries()) {
+    const label = `registrations[${index}]`
+    closedKeys(registration, ['id', 'by', 'reason', 'recordedAt', 'release'], label)
+    if (registration.id !== index + 1) debtFail(`${label}.id must be ${index + 1}(ids run 1, 2, 3…)`)
+    if (typeof registration.by !== 'string' || !registration.by.trim() || registration.by.length > 200 || /[\0\r\n]/.test(registration.by)) {
+      debtFail(`${label}.by must name who recorded it(single line, 1–200 characters)`)
+    }
+    if (typeof registration.reason !== 'string' || !registration.reason.trim() || registration.reason.length > 2000) {
+      debtFail(`${label}.reason must state why the debt is accepted(1–2000 characters)—a registration without a reason blocks`)
+    }
+    if (typeof registration.recordedAt !== 'string' || !ISO_INSTANT.test(registration.recordedAt)) debtFail(`${label}.recordedAt must be an ISO-8601 UTC instant`)
+    if (registration.release !== null && (typeof registration.release !== 'string' || !RELEASE.test(registration.release))) debtFail(`${label}.release must be null or an exact version`)
+    registrations.set(registration.id, registration)
+  }
+  const entries = new Map()
+  const used = new Set()
+  let previousKey = null
+  for (const [index, entry] of document.entries.entries()) {
+    const label = `entries[${index}]`
+    closedKeys(entry, ['app', 'ruleId', 'nodes', 'registration'], label)
+    if (typeof entry.app !== 'string' || !APP_NAME.test(entry.app)) debtFail(`${label}.app must be an apps/<name> directory name`)
+    if (typeof entry.ruleId !== 'string' || !RULE_ID.test(entry.ruleId)) debtFail(`${label}.ruleId must be an axe rule id`)
+    if (!Number.isSafeInteger(entry.nodes) || entry.nodes <= 0) debtFail(`${label}.nodes must be a positive integer`)
+    if (!registrations.has(entry.registration)) debtFail(`${label}.registration ${entry.registration} does not name a registration(an entry without a reason blocks)`)
+    const key = debtKey(entry.app, entry.ruleId)
+    if (previousKey !== null && compareText(previousKey, key) >= 0) debtFail(`${label} must be sorted by app then ruleId without duplicates(${key})`)
+    previousKey = key
+    used.add(entry.registration)
+    entries.set(key, { nodes: entry.nodes, registration: entry.registration })
+  }
+  for (const id of registrations.keys()) if (!used.has(id)) debtFail(`registration ${id} has no entry left(run --prune)`)
+  if (document.entriesSha256 !== a11yDebtDigest(document)) {
+    debtFail('entriesSha256 does not match registrations + entries — the file was edited by hand. Restore it from Git, '
+      + 'or record through `npm run audit:a11y -- --record --by <who> --reason <why>` / shrink through `--prune`')
+  }
+  return { registrations: document.registrations, entries }
+}
+
+/** 沒有檔 = 空清單(present: false);有檔就要合法,不合法丟錯(閘紅)。 */
+export function loadA11yDebtBaseline(path) {
+  if (!existsSync(path)) return { present: false, registrations: [], entries: new Map() }
+  const info = lstatSync(path)
+  if (!info.isFile() || info.isSymbolicLink()) debtFail('must be a regular file')
+  let document
+  try {
+    document = JSON.parse(readFileSync(path, 'utf8'))
+  } catch (error) {
+    debtFail(`is not valid JSON(${error.message})`)
+  }
+  return { present: true, ...parseA11yDebtBaseline(document) }
+}
+
+/** 量到的違規 → `app|ruleId → 節點數`(validateAxeViolations 驗過的輸入) */
+export function createConsumerA11yFingerprints(violationsByApp) {
+  const fingerprints = new Map()
+  for (const [app, violations] of Object.entries(violationsByApp)) {
+    for (const violation of violations) {
+      const key = debtKey(app, violation.id)
+      fingerprints.set(key, (fingerprints.get(key) || 0) + violation.nodes.length)
+    }
+  }
+  return fingerprints
+}
+
+/** 判定表:新規則或節點數變多 → regressions(紅);變少或消失 → improved(綠 + 提示 --prune) */
+export function evaluateConsumerA11yDebt({ fingerprints, baseline }) {
+  const regressions = []
+  const improved = []
+  for (const [key, now] of [...fingerprints.entries()].sort(([left], [right]) => compareText(left, right))) {
+    const recorded = baseline.entries.get(key)?.nodes || 0
+    if (now > recorded) regressions.push({ key, recorded, now })
+  }
+  for (const [key, { nodes }] of baseline.entries) {
+    const now = fingerprints.get(key) || 0
+    if (now < nodes) improved.push({ key, recorded: nodes, now })
+  }
+  return { ok: regressions.length === 0, regressions, improved }
+}
+
+/**
+ * --record / --prune 寫出的下一份清單(純函式)。record:只變長 —— 新規則或節點數變多的條目改成量到的數、指向這次的登記;
+ * 其他條目原樣保留(變少的不在這裡縮,縮短只走 prune)。prune:只變短 —— 每條取 min(登記, 量到),量到 0 的拿掉,沒有條目的登記拿掉並重新編號。
+ * 回傳 null = 沒有東西要寫。
+ */
+export function proposeA11yDebtBaseline({ mode, fingerprints, baseline, by, reason, recordedAt, release }) {
+  const byKey = new Map([...baseline.entries].map(([key, value]) => [key, { ...value }]))
+  let registrations = baseline.registrations.map(registration => ({ ...registration }))
+  let changed = false
+  if (mode === 'record') {
+    const id = registrations.length + 1
+    for (const [key, now] of fingerprints) {
+      if (now > (byKey.get(key)?.nodes || 0)) {
+        byKey.set(key, { nodes: now, registration: id })
+        changed = true
+      }
+    }
+    if (changed) registrations.push({ id, by, reason, recordedAt, release })
+  } else if (mode === 'prune') {
+    for (const [key, value] of [...byKey]) {
+      const now = fingerprints.get(key) || 0
+      if (now >= value.nodes) continue
+      changed = true
+      if (now === 0) byKey.delete(key)
+      else value.nodes = now
+    }
+    if (changed) {
+      const usedIds = [...new Set([...byKey.values()].map(value => value.registration))].sort((left, right) => left - right)
+      const renumber = new Map(usedIds.map((oldId, index) => [oldId, index + 1]))
+      registrations = usedIds.map(oldId => ({ ...registrations[oldId - 1], id: renumber.get(oldId) }))
+      for (const value of byKey.values()) value.registration = renumber.get(value.registration)
+    }
+  } else {
+    throw new Error(`unknown debt mode:${mode}`)
+  }
+  if (!changed) return null
+  const entries = [...byKey.entries()]
+    .sort(([left], [right]) => compareText(left, right))
+    .map(([key, value]) => {
+      const separator = key.indexOf('|')
+      return { app: key.slice(0, separator), ruleId: key.slice(separator + 1), nodes: value.nodes, registration: value.registration }
+    })
+  const document = { schemaVersion: 1, kind: A11Y_DEBT_KIND, note: A11Y_DEBT_NOTE, registrations, entries }
+  return { ...document, entriesSha256: a11yDebtDigest(document) }
+}
+
+/** 空清單(範本附的那一份;與 --prune 清空後寫出的形狀相同) */
+export function emptyA11yDebtBaseline() {
+  const document = { schemaVersion: 1, kind: A11Y_DEBT_KIND, note: A11Y_DEBT_NOTE, registrations: [], entries: [] }
+  return { ...document, entriesSha256: a11yDebtDigest(document) }
+}
+
+function installedDesignSystemRelease(repo) {
+  try {
+    const version = JSON.parse(readFileSync(join(repo, 'node_modules/@qijenchen/design-system/package.json'), 'utf8')).version
+    return typeof version === 'string' && RELEASE.test(version) ? version : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * 「這個 app 的頁面沒有渲染出來」的儀器失效(沒量到,不是產品裁決)。訊息以 INSTRUMENT-FAIL 開頭、點名 app,
  * 附缺的檔(同源 404)與失敗原因 —— 絕不被讀成「0 個違規」。
@@ -205,10 +395,24 @@ export async function runConsumerA11yAudit({
   startServer = startStaticServer,
   auditUrl = auditUrlWithAxe,
   auditOptions = {},
+  // 既有欠債清單:gate(預設)= 照清單判;record / prune = 量完寫出下一份清單(by / reason 只給 record)
+  debt = { mode: 'gate' },
+  debtPath = join(dirname(appsDir), A11Y_DEBT_BASELINE_PATH),
+  now = () => new Date(),
 } = {}) {
   let apps
   let skipped
   const errors = []
+  const violationsByApp = {}
+
+  // 清單先讀:壞掉的清單不能等量完才發現,也絕不讀成「沒有欠債」
+  let baseline
+  try {
+    baseline = loadA11yDebtBaseline(debtPath)
+  } catch (error) {
+    logger.error(`❌ invalid a11y debt baseline:${error.message}`)
+    return 1
+  }
 
   try {
     ({ apps, skipped } = discoverBuiltApps(appsDir))
@@ -251,12 +455,16 @@ export async function runConsumerA11yAudit({
         notFound: Array.isArray(server.notFound) ? server.notFound : null,
       }))
 
+      violationsByApp[app] = violations
       if (violations.length > 0) {
-        logger.error(`  ❌ ${violations.length} WCAG violation(s):`)
-        for (const violation of violations.slice(0, 5)) {
-          logger.error(`     - ${violation.id}: ${violation.description}(${violation.nodes.length} node(s))`)
+        logger.log(`  ${violations.length} WCAG violation rule(s):`)
+        for (const violation of violations) {
+          const recorded = baseline.entries.get(debtKey(app, violation.id))?.nodes || 0
+          const verdict = violation.nodes.length > recorded
+            ? (recorded ? `❌ more than the ${recorded} recorded` : '❌ not recorded')
+            : `recorded ${recorded}`
+          logger.log(`     - ${violation.id}: ${violation.description}(${violation.nodes.length} node(s); ${verdict})`)
         }
-        errors.push({ app, violations: violations.length })
       } else {
         logger.log('  ✅ 0 WCAG violations')
       }
@@ -273,34 +481,111 @@ export async function runConsumerA11yAudit({
   }
 
   logger.log('')
-  if (errors.length > 0) {
-    // **「儀器失效」與「產品有問題」要分開報**(2026-09-21)。
-    // 原本兩者共用 errors 陣列、共用同一句「N app(s) have a11y issues」——
-    // 於是瀏覽器起不來會被報成「這個 app 有無障礙問題」,指控一個不存在的問題。
-    // 兩邊都照樣紅(缺證據不得放行),但**訊息必須指向正確的方向**,
-    // 否則下一個人會拿著錯的線索去查錯的地方。
-    const infrastructure = errors.filter((item) => item.auditError)
-    const product = errors.filter((item) => !item.auditError)
-    if (product.length > 0) logger.error(`❌ ${product.length} app(s) have a11y issues`)
+  const fingerprints = createConsumerA11yFingerprints(violationsByApp)
+  const verdict = evaluateConsumerA11yDebt({ fingerprints, baseline })
+  // **「儀器失效」與「產品有問題」要分開報**(2026-09-21)。
+  // 原本兩者共用 errors 陣列、共用同一句「N app(s) have a11y issues」——
+  // 於是瀏覽器起不來會被報成「這個 app 有無障礙問題」,指控一個不存在的問題。
+  // 兩邊都照樣紅(缺證據不得放行),但**訊息必須指向正確的方向**,
+  // 否則下一個人會拿著錯的線索去查錯的地方。欠債清單只蓋得到「量到了、而且登記過」的違規,蓋不到儀器失效。
+  const infrastructure = errors.filter((item) => item.auditError)
+  if (infrastructure.length > 0) {
+    logger.error(`❌ ${INSTRUMENT_FAIL_MARKER}:${infrastructure.length} app(s) 量不到(儀器失效,不是產品有問題;沒量到不等於 0 個違規):`)
+    for (const item of infrastructure) logger.error(`   - ${item.app}:${String(item.auditError).split('\n')[0]}`)
+  }
+  if (debt.mode === 'record' || debt.mode === 'prune') {
     if (infrastructure.length > 0) {
-      logger.error(`❌ ${INSTRUMENT_FAIL_MARKER}:${infrastructure.length} app(s) 量不到(儀器失效,不是產品有問題;沒量到不等於 0 個違規):`)
-      for (const item of infrastructure) logger.error(`   - ${item.app}:${String(item.auditError).split('\n')[0]}`)
+      logger.error(`❌ --${debt.mode} refused:the scan is incomplete, so ${A11Y_DEBT_BASELINE_PATH} was not written`)
+      return 1
     }
-    return 1
+    const next = proposeA11yDebtBaseline({
+      mode: debt.mode,
+      fingerprints,
+      baseline,
+      by: debt.by,
+      reason: debt.reason,
+      recordedAt: now().toISOString(),
+      release: installedDesignSystemRelease(dirname(appsDir)),
+    })
+    if (!next) {
+      logger.log(`✅ --${debt.mode}:nothing to ${debt.mode === 'record' ? 'record (no violation above the recorded counts)' : 'prune (every recorded count still occurs)'}; ${A11Y_DEBT_BASELINE_PATH} unchanged`)
+      return 0
+    }
+    parseA11yDebtBaseline(next)
+    writeFileSync(debtPath, `${JSON.stringify(next, null, 2)}\n`)
+    logger.log(`✅ --${debt.mode} wrote ${A11Y_DEBT_BASELINE_PATH}:${next.entries.length} entr${next.entries.length === 1 ? 'y' : 'ies'}, `
+      + `${next.registrations.length} registration(s). Commit it in this PR so reviewers see the diff and the reason.`)
+    return 0
+  }
+  if (verdict.regressions.length > 0) {
+    const apps = new Set(verdict.regressions.map(({ key }) => key.slice(0, key.indexOf('|'))))
+    logger.error(`❌ ${apps.size} app(s) have a11y issues not covered by ${A11Y_DEBT_BASELINE_PATH}${baseline.present ? '' : '(no baseline file: nothing is recorded)'}:`)
+    for (const { key, recorded, now: count } of verdict.regressions) {
+      logger.error(`   - ${key.replace('|', ' › ')}:${count} node(s)${recorded ? `, ${recorded} recorded` : ', not recorded'}`)
+    }
+    logger.error('   Fix them, or — when an accepted product decision keeps them — register them in the PR with '
+      + '`npm run audit:a11y -- --record --by <who> --reason <why>` (docs: governance/consumer-governance.md「Recorded a11y debt」)')
+  }
+  if (verdict.improved.length > 0) {
+    logger.log(`ℹ️ ${verdict.improved.length} recorded entr${verdict.improved.length === 1 ? 'y' : 'ies'} now below the recorded count — shrink the list with \`npm run audit:a11y -- --prune\`:`)
+    for (const { key, recorded, now: count } of verdict.improved) logger.log(`   - ${key.replace('|', ' › ')}:${recorded} recorded → ${count} now`)
+  }
+  if (infrastructure.length > 0 || verdict.regressions.length > 0) return 1
+  const skippedNote = skipped.length > 0 ? ` (skipped ${skipped.length} non-web app(s): ${skipped.join(', ')})` : ''
+  if (fingerprints.size > 0) {
+    // 有登記過的違規還在:綠,但不是「通過 WCAG」—— recordedA11yDebt 是登記的欠債,不是合規宣稱
+    const remaining = [...fingerprints.values()].reduce((sum, count) => sum + count, 0)
+    logger.log(`✅ No WCAG 2 A + AA violation beyond ${A11Y_DEBT_BASELINE_PATH} in ${apps.length} web app(s)${skippedNote}; `
+      + `recordedA11yDebt=${remaining} node(s) still present (recorded debt, not a compliance claim)`)
+    return 0
   }
   logger.log(skipped.length > 0
-    ? `✅ All ${apps.length} web app(s) pass WCAG 2 A + AA (skipped ${skipped.length} non-web app(s): ${skipped.join(', ')})`
+    ? `✅ All ${apps.length} web app(s) pass WCAG 2 A + AA${skippedNote}`
     : '✅ All apps pass WCAG 2 A + AA')
   return 0
 }
 
+const USAGE = 'usage: audit-consumer-a11y.mjs [--repo <candidate>] [--record --by <who> --reason <why> | --prune]'
+
+/** 封閉的 CLI 文法:未知 / 重複參數、record 缺 by / reason、prune 帶 by / reason 一律拒絕 */
+export function parseConsumerA11yArgs(argv) {
+  const parsed = { repo: null, mode: 'gate', by: null, reason: null }
+  const seen = new Set()
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index]
+    if (seen.has(argument)) throw new Error(`duplicate argument:${argument}`)
+    seen.add(argument)
+    if (argument === '--record' || argument === '--prune') {
+      if (parsed.mode !== 'gate') throw new Error('--record and --prune are mutually exclusive')
+      parsed.mode = argument.slice(2)
+    } else if (argument === '--repo' || argument === '--by' || argument === '--reason') {
+      const value = argv[index + 1]
+      if (typeof value !== 'string' || !value.trim() || value.startsWith('--')) throw new Error(`${argument} needs a value`)
+      parsed[argument.slice(2)] = value
+      index += 1
+    } else {
+      throw new Error(`unknown argument:${argument}`)
+    }
+  }
+  if (parsed.mode === 'record' && (!parsed.by || !parsed.reason)) throw new Error('--record needs --by <who> and --reason <why>: every growth of the list carries a reason')
+  if (parsed.mode !== 'record' && (parsed.by || parsed.reason)) throw new Error('--by / --reason only go with --record')
+  if (parsed.by && (parsed.by.length > 200 || /[\0\r\n]/.test(parsed.by))) throw new Error('--by must be one line of at most 200 characters')
+  if (parsed.reason && parsed.reason.length > 2000) throw new Error('--reason must be at most 2000 characters')
+  return parsed
+}
+
 const IS_MAIN = Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(SCRIPT_PATH)
 if (IS_MAIN) {
-  const args = process.argv.slice(2)
-  if (args.length !== 0 && !(args.length === 2 && args[0] === '--repo' && args[1])) {
-    console.error('usage: audit-consumer-a11y.mjs [--repo <candidate>]')
+  let args
+  try {
+    args = parseConsumerA11yArgs(process.argv.slice(2))
+  } catch (error) {
+    console.error(`${error.message}\n${USAGE}`)
     process.exit(2)
   }
-  const repo = resolve(args.length === 0 ? process.cwd() : args[1])
-  process.exitCode = await runConsumerA11yAudit({ appsDir: join(repo, APPS_DIR) })
+  const repo = resolve(args.repo ?? process.cwd())
+  process.exitCode = await runConsumerA11yAudit({
+    appsDir: join(repo, APPS_DIR),
+    debt: { mode: args.mode, by: args.by, reason: args.reason },
+  })
 }

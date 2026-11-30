@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: 捲軸不佔 / 佔版面兩種幾何下,指標停在表頭上把有欄寬調整的表捲到最右端,之後每一個畫出來的影格表頭與表身的 scrollLeft 相等、每欄左緣差 ≤ 0.5px;祖先有 transform: scale() 時操作欄寬、填滿高度、多區列高與不縮放時相等
- *   紅: 拿掉表頭內層的 overflow-x: clip、或表頭偏 3px、或在縮放下注入錯的面板寬 / 上限 / 列高(--selftest);7777b61c 的建置跑必須紅 31 項(overlay 1005 / 1002、137 / 134)
+ *   保證: 捲軸不佔 / 佔版面兩種幾何下,指標停在表頭上把有欄寬調整的表捲到最右端,之後每一個畫出來的影格表頭與表身的 scrollLeft 相等、每欄左緣差 ≤ 0.5px;祖先有 transform: scale() 時操作欄寬、填滿高度、多區列高與不縮放時相等;表頭沒有可聚焦內容又橫向溢出時 axe scrollable-region-focusable 0、指標 / 觸控在表頭上橫滑表身跟著捲(A1–A3,2026-11-30 BL-102)
+ *   紅: 拿掉表頭內層的 overflow-x: clip、或表頭偏 3px、或在縮放下注入錯的面板寬 / 上限 / 列高、或表頭中間區改回 overflow-x: auto / 攔下表頭的 wheel / touchmove(--selftest);7777b61c 的建置跑必須紅 31 項(overlay 1005 / 1002、137 / 134)
  *   綠: 修好的建置兩個 lane 全綠;rAF 逐格與 screencast 逐格兩種量法同時為 0 才綠,沒有水平溢出 / lane 幾何不對 / screencast 任一階段收不到幀時以儀器失效紅而不是綠
  * ─────
  * DataTable 表頭 / 表身水平捲動同步 + 版面量測不受 transform 影響(2026-10-13,待辦總帳 Q2a / Q2c)。
@@ -415,6 +415,74 @@ async function runTransformLane(page) {
   }
 }
 
+// ── A:表頭中間區不是捲動區,轉發保住「指標停在表頭上也能橫捲」(2026-11-30,BL-102)─────────────────────
+// test-only「表頭沒有可聚焦內容:量測頁」:全欄不排序、enableColumnMenu={false}、沒開欄寬拖拉,欄寬總和 880 > 表寬 600。
+//   A0(儀器)表頭真的有橫向溢出、表頭裡真的沒有可聚焦的東西 —— 不成立 = INSTRUMENT-FAIL(量的不是回報的那個情境)
+//   A1 axe scrollable-region-focusable 0 個節點(整頁;表身中間區自己是 tabIndex=0 的具名捲動區)
+//   A2 指標停在表頭上橫向滾輪 → 表身捲動,表頭跟著同值
+//   A3 觸控在表頭上橫滑 → 表身捲動,表頭跟著同值
+// `--selftest`:A1 注入表頭中間區 `overflow-x:auto`(改回修前)→ 必紅;A2 / A3 在 document 捕獲階段攔下 wheel / touchmove
+//   (轉發收不到)→ 必紅。
+const AXE_BUNDLE = createRequire(join(REPO, 'package.json')).resolve('axe-core/axe.min.js')
+function headerProbeState() {
+  const header = document.querySelector('[data-datatable-header-panel="center"]')
+  const body = document.querySelector('[data-datatable-hscroll]')
+  if (!header || !body) return null
+  const focusable = header.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]')
+  const r = header.getBoundingClientRect()
+  return { overflow: header.scrollWidth - header.clientWidth, focusable: focusable.length, h: header.scrollLeft, b: body.scrollLeft, pt: { x: r.x + r.width / 2, y: r.y + r.height / 2 } }
+}
+async function runNoFocusableHeaderLane(context, page) {
+  const story = 'no-focusable-header-probe'
+  const reopen = async (inject, arg) => {
+    if (!(await open(page, story, '[data-datatable-header-panel="center"] [role="columnheader"]'))) return null
+    if (inject) await page.evaluate(inject, arg)
+    await settle(page)
+    const s = await page.evaluate(headerProbeState)
+    if (!s) { instrument(`A ${story}`, '找不到表頭中間區 / 表身中間區'); return null }
+    if (!(s.overflow > 0) || s.focusable !== 0) { instrument(`A0 ${story}`, `表頭可捲 ${s.overflow}px、可聚焦 ${s.focusable} 個(應 > 0 與 0)—— 量的不是「沒有可聚焦表頭 + 溢出」`); return null }
+    return s
+  }
+  // A1
+  const a1 = await reopen(SELFTEST ? () => { document.querySelector('[data-datatable-header-panel="center"]').style.setProperty('overflow-x', 'auto', 'important') } : null)
+  if (a1) {
+    await page.addScriptTag({ path: AXE_BUNDLE })
+    const nodes = await page.evaluate(async () => {
+      const r = await window.axe.run(document, { runOnly: ['scrollable-region-focusable'] })
+      return r.violations.flatMap((v) => v.nodes.map((n) => n.html.slice(0, 120)))
+    })
+    check(`A1 ${story}:axe scrollable-region-focusable 0 個節點`, nodes.length === 0, nodes.length ? JSON.stringify(nodes) : '')
+  }
+  const block = (type) => { document.addEventListener(type, (e) => e.stopImmediatePropagation(), { capture: true }) }
+  // A2:指標停在表頭上橫向滾輪
+  const a2 = await reopen(SELFTEST ? block : null, 'wheel')
+  if (a2) {
+    await page.mouse.move(a2.pt.x, a2.pt.y)
+    await page.mouse.wheel(120, 0)
+    await settle(page)
+    const s = await page.evaluate(headerProbeState)
+    check(`A2 ${story}:指標停在表頭上橫向滾輪 120 → 表身捲動、表頭同值`, s.b > 0 && Math.abs(s.h - s.b) <= EDGE_TOL, `表身 ${s.b} / 表頭 ${s.h}`)
+  }
+  // A3:觸控在表頭上橫滑 150px
+  const a3 = await reopen(SELFTEST ? block : null, 'touchmove')
+  if (a3) {
+    const cdp = await context.newCDPSession(page)
+    try {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+      const at = (x) => [{ x, y: a3.pt.y }]
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(a3.pt.x) })
+      for (let k = 1; k <= 10; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(a3.pt.x - k * 15) })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await settle(page)
+      const s = await page.evaluate(headerProbeState)
+      check(`A3 ${story}:觸控在表頭上橫滑 150px → 表身捲動、表頭同值`, s.b > 0 && Math.abs(s.h - s.b) <= EDGE_TOL, `表身 ${s.b} / 表頭 ${s.h}`)
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+    } finally {
+      await cdp.detach().catch(() => {})
+    }
+  }
+}
+
 // 每個 lane 只開**一個** context + page(縮放用網址參數切換):`--single-process` 的 Chromium 關掉一個 context 再開新的,
 // 下一個 newPage 會讓整個瀏覽器 SIGTRAP(2026-10-13 本機兩次實測)。
 const lanePage = async (browser) => {
@@ -428,6 +496,7 @@ try {
   overlay = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
   const o = await lanePage(overlay)
   await runSyncLane(o.context, o.page, { name: 'overlay' })
+  await runNoFocusableHeaderLane(o.context, o.page)
   await overlay.close()
   classic = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { cleanup: () => server.stop() })
   const c = await lanePage(classic)
@@ -447,5 +516,5 @@ if (instrumentFail) {
 }
 console.log(failCount
   ? `\n✗ ${failCount} 項未通過`
-  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值時 H1–H3、T1–T3 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變,全通過'}`)
+  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發時 H1–H3、T1–T3、A1–A3 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲,全通過'}`)
 process.exit(failCount ? 1 : 0)

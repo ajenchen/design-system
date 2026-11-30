@@ -300,6 +300,10 @@ jobs:
           # `bad = runs.filter(未綠); if (bad.length) 退出`,清單為空時 bad 也是空的,
           # 零筆 check 被當成全綠(某些 repo/token 組合下 check-runs 就是回空陣列)。
           npm run test:consumer-pr-merge-evidence
+          # 範本 Verify consumer 的 a11y 既有欠債清單(2026-11-30,BL-101;governance/a11y-debt-baseline.json):判定表 + 對照組
+          # (新增 / 增量 → 紅、減少 → 綠並提示 --prune、沒理由 / 手改 → 紅、掃描不完整 → INSTRUMENT-FAIL 且拒寫)。不起瀏覽器,約 1 秒;
+          # 同一支不帶參數時另跑真瀏覽器的整段對照(要 Chromium,不在這裡跑)。
+          node scripts/test-audit-consumer-a11y.mjs --decision-table
           # 寫了閘就要有人跑它。本 repo 反覆踩同一個病:spec 寫「由某支腳本機械強制」、腳本存在、
           # 甚至有包裝測試,但沒有任何 CI / npm script / hook 會呼叫它 —— 那條保護是假的且零訊號。
           # 2026-09-18 盤點:大量閘/測試腳本沒有任何執行面。棘輪鎖 baseline,新增孤兒立刻紅。
@@ -475,7 +479,8 @@ jobs:
           # 剛好跨過 180 天而紅(M37 第九個形狀)。純 Node,本機約 5 秒。
           node scripts/test-exemption-expiry-invariant.mjs
           # 同一份「只在夜間可達」清單裡刻意沒接的(2026-11-20 逐支在 HEAD 上跑過;接紅閘等於讓每個 PR 一起紅,所以紅的先留在夜間、原因記在這裡):
-          #   要瀏覽器 —— audit-consumer-a11y(audit-a11y 2026-11-26 已接進 verify-browser-a11y)。要網路或本機環境 —— check-branch-protection(GitHub API)、check-src-republish(npm registry)、
+          #   要瀏覽器 —— audit-consumer-a11y 的真瀏覽器對照(audit-a11y 2026-11-26 已接進 verify-browser-a11y;它的欠債清單判定表 2026-11-30 起在上面
+          #     「Registered test scripts nothing was running」跑 --decision-table)。要網路或本機環境 —— check-branch-protection(GitHub API)、check-src-republish(npm registry)、
           #     check-codex-freshness(讀寫本機 ~/.codex 設定)。
           #   工具 / 報告,不是閘 —— audit-hook-quality(寫 runtime 報告)、consolidate-audit-material、dispatch-audit-dims、prepare-deep-audit-run、
           #     run-gate-meta-tests(夜間執行器本身);governance-check 是裝在 consumer repo 的閘,check-plugin-installed 是 consumer 安裝後的提示。

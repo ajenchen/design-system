@@ -529,6 +529,9 @@ canonicalReplayExcludedFiles.add(resolve(repo, 'governance/lock.schema.json'))
 // The content-debt baseline quotes normalized findings and is validated as closed checker data
 // below; replaying it as product source would turn every recorded finding into a new one.
 canonicalReplayExcludedFiles.add(resolve(repo, CONTENT_DEBT_BASELINE_PATH))
+// 產品自有的 a11y 欠債清單(2026-11-30,BL-101):讀它、驗它的是 Verify consumer 的 scripts/audit-consumer-a11y.mjs,
+// 這裡只給它一個固定住處(下方 fixedGovernanceEntryNames),同理不當產品原始碼重播。
+canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.json'))
 
 if (bom) {
   if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/build-fork-governance.mjs') {
@@ -2536,7 +2539,7 @@ if (repositoryRootSafe) visitDiscoverySurfaces(repo)
 
 const governanceRoot = join(repo, 'governance')
 if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) || lstatSync(governanceRoot).isSymbolicLink() || !lstatSync(governanceRoot).isDirectory()) {
-  add('GOV-EXTENSION-001', 'BLOCKER', 'governance must be a real directory containing only immutable locks, authenticated managed data, the declared launcher substrate, optional overlay.md, and the optional content-debt-baseline.json')
+  add('GOV-EXTENSION-001', 'BLOCKER', 'governance must be a real directory containing only immutable locks, authenticated managed data, the declared launcher substrate, optional overlay.md, and the optional content-debt-baseline.json / a11y-debt-baseline.json')
 } else {
   // Governance data files are allowed only when the immutable consumer BOM declares their exact
   // repository path and digest. Deriving both files and parent directories from that authenticated
@@ -2550,8 +2553,9 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
     add('GOV-MANAGED-FILE-002', 'BLOCKER', `${requiredManagedGuide} must remain bound to the immutable managed-file BOM`)
   }
   // content-debt-baseline.json:產品自有的內容欠債基準(2026-11-26),固定住處,形狀與 digest 由下方內容重播前驗證。
+  // a11y-debt-baseline.json:產品自有的 a11y 欠債清單(2026-11-30,BL-101),形狀與 digest 由 audit-consumer-a11y.mjs 驗。
   const fixedGovernanceEntryNames = new Set([
-    'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'overlay.md',
+    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'overlay.md',
   ])
   const directGovernanceDataName = /^[a-z0-9][a-z0-9._-]*\.json$/
   const authenticatedManagedGovernanceEntries = []

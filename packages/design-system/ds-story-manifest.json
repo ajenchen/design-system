@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-29T18:59:22.979Z"
+    "generatedAt": "2026-11-30T03:12:20.698Z"
   },
   "components": {
     "accordion": {
@@ -624,6 +624,7 @@
           "design-system-components-datatable-展示--openable-title-probe",
           "design-system-components-datatable-展示--focus-cell",
           "design-system-components-datatable-展示--focus-cell-probe",
+          "design-system-components-datatable-展示--no-focusable-header-probe",
           "design-system-components-datatable-展示--inline-edit-with-spreadsheet-overlay",
           "design-system-components-datatable-展示--spreadsheet-cursor-contract",
           "design-system-components-datatable-展示--cell-errors",
@@ -1977,5 +1978,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1114
+  "totalStories": 1115
 }
