@@ -226,7 +226,7 @@ function SheetCloseButton() {
 
 const SheetHeader = React.forwardRef<
   HTMLDivElement,
-  Omit<SurfaceHeaderProps, 'dismiss'>
+  Omit<SurfaceHeaderProps, 'dismiss' | 'back'>
 >(({ className, children, ...props }, ref) => (
   // 2026-05-18:className 不再硬加 justify-between(同 DialogHeader 邏輯,避 column mode 破裂)。
   // 右側〔actions〕〔分隔線〕〔×〕由 SurfaceHeader 的右側按鈕位排(overlay-surface.spec.md「SurfaceHeader」右側按鈕位);

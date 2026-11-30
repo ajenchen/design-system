@@ -3,7 +3,7 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { Slot } from "@radix-ui/react-slot"
 import { RemoveScroll } from "react-remove-scroll"
-import { X as XIcon } from "lucide-react"
+import { X as XIcon, ArrowLeft } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/design-system/components/Button/button"
@@ -400,7 +400,7 @@ DialogContent.displayName = DialogPrimitive.Content.displayName
 // 2026-05-18 audit gap fix:type 用 SurfaceHeaderProps 對齊 — DialogHeader 是 SurfaceHeader
 // 薄包裝,tabsSlot 透過 spread forward,型別也從 SurfaceHeaderProps 繼承,consumer 可以 type-safe 寫
 // `<DialogHeader tabsSlot={<TabsList>…</TabsList>}>`(per header-canonical.spec.md W1 跨 6 consumer 同契約)。
-export interface DialogHeaderProps extends Omit<SurfaceHeaderProps, 'dismiss'> {
+export interface DialogHeaderProps extends Omit<SurfaceHeaderProps, 'dismiss' | 'back'> {
   /**
    * Header 級操作 cluster(2026-07-08 WM 戰役 codify — 關閉鈕分隔線 SSOT 化)。
    *
@@ -538,21 +538,51 @@ DialogDescription.displayName = DialogPrimitive.Description.displayName
 const DIALOG_TITLE_CLASS = "text-body-lg font-medium truncate"
 
 // ── 欄內標頭(2026-11-27,產品 canary 回報 H46;規則住 dialog.spec.md「欄內標頭(DialogPaneHeader)」,本處不重述)──
-// 兩欄對話框(左導覽 + 右內容)的右欄頂端標頭:跟 DialogHeader 是同一個 SurfaceHeader —— 高度、左右 / 上下內距、底線、
-// 右側操作位(actions)、標題列下的分頁(tabsSlot)全是同一份,沒有另寫數值;唯一差別是沒有 ×。
-// × 只在跨全寬的那一條 DialogHeader(dialog.spec.md「關閉按鈕」:永遠存在、不可移除),所以 DialogHeader 的 × 不做成可省略
-// (meta-patterns M23(f):可省略 callback ≠ 可省略 chrome);要「沒有 × 的標頭」就是這個元件。
+// 對話框內一欄的頂端標頭:跟 DialogHeader 是同一個 SurfaceHeader —— 高度、左右 / 上下內距、底線、
+// 右側操作位(actions)、標題列下的分頁(tabsSlot)全是同一份,沒有另寫數值。
+// × 關的是它所在的那一欄:不能單獨關的欄(兩欄設定的右欄)沒有 ×;能單獨關的並排面板宣告 `closable`,× 恆渲染、`onClose` 型別上必填
+// (meta-patterns M23(f):不以 callback 有無當 × 的渲染閘;2026-11-30 BL-065)。對話框自己的 × 只在跨全寬的 DialogHeader(不做成可省略)。
+// 子頁:給 `onBack` 就在標題前畫返回鈕(2026-11-30 BL-038;返回鈕只有子頁才有,是不是子頁由有沒有上一頁決定)。
 // data-dialog-pane-header:量測與產品端辨認用的標記(同 DialogFooter 的 data-dialog-footer),不帶樣式。
-export type DialogPaneHeaderProps = Omit<SurfaceHeaderProps, "dismiss">
+type DialogPaneHeaderCloseProps =
+  | {
+      /** 這一欄能不能單獨關(並排面板)。不能單獨關的欄(兩欄設定的右欄)不寫。 */
+      closable?: false
+      onClose?: never
+      closeAriaLabel?: never
+    }
+  | {
+      closable: true
+      /** 關掉這一欄(不是關對話框)。`closable` 時必填:面板自己關不了,開關狀態在消費端。 */
+      onClose: () => void
+      /** × 的讀屏名稱:說出關的是哪一欄(例:「關閉狀態設定」)。不給 → I18nProvider `dialog.closePane` → DS 預設「關閉面板」。 */
+      closeAriaLabel?: string
+    }
+
+export type DialogPaneHeaderProps = Omit<SurfaceHeaderProps, "dismiss" | "back"> & DialogPaneHeaderCloseProps & {
+  /** 子頁的返回:給了就在標題前畫返回鈕(無框 sm 圖示鈕、左箭頭),按下回到上一層。焦點交接(進子頁落子頁標題、返回回到進來的那一顆)由消費端做,見 dialog.spec.md。 */
+  onBack?: () => void
+  /** 返回鈕的讀屏名稱。不給 → I18nProvider `dialog.back` → DS 預設「返回」。 */
+  backAriaLabel?: string
+}
 
 const DialogPaneHeader = React.forwardRef<
   HTMLDivElement,
   DialogPaneHeaderProps
->(({ children, ...props }, ref) => (
-  <SurfaceHeader ref={ref} data-dialog-pane-header {...props}>
-    {children}
-  </SurfaceHeader>
-))
+>(({ children, closable, onClose, closeAriaLabel, onBack, backAriaLabel, ...props }, ref) => {
+  const { t } = useI18n()
+  const closeButton = closable ? (
+    <Button data-dismiss iconOnly dismiss size="sm" startIcon={XIcon} aria-label={closeAriaLabel ?? t('dialog', 'closePane', '關閉面板')} onClick={onClose} />/* i18n-allow: DS 預設 */
+  ) : undefined
+  const backButton = onBack ? (
+    <Button variant="text" iconOnly size="sm" startIcon={ArrowLeft} aria-label={backAriaLabel ?? t('dialog', 'back', '返回')} onClick={onBack} />/* i18n-allow: DS 預設 */
+  ) : undefined
+  return (
+    <SurfaceHeader ref={ref} data-dialog-pane-header {...props} dismiss={closeButton} back={backButton}>
+      {children}
+    </SurfaceHeader>
+  )
+})
 DialogPaneHeader.displayName = "DialogPaneHeader"
 
 // 欄內標頭的標題:字樣同 DialogTitle(DIALOG_TITLE_CLASS),單行截斷、截斷時滑過出全文(同 DialogTitle 的 TruncatedText)。

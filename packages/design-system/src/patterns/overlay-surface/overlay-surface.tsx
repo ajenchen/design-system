@@ -102,7 +102,7 @@ export interface SurfaceHeaderProps
 export const SurfaceHeader = React.forwardRef<
   HTMLDivElement,
   SurfaceHeaderProps
->(({ className, tabsSlot, children, actions, dismiss, ...props }, ref) => {
+>(({ className, tabsSlot, children, actions, dismiss, back, ...props }, ref) => {
   // Column mode(tabsSlot 提供時)— 對應 header-canonical.spec.md W2 + W4
   if (tabsSlot != null) {
     return (
@@ -120,7 +120,7 @@ export const SurfaceHeader = React.forwardRef<
             CHROME_UNBOUNDED_SLOT, DISMISS_FIRST_LINE,
           )}
         >
-          {surfaceHeaderRow(children, actions, dismiss)}
+          {surfaceHeaderRow(children, actions, dismiss, back)}
         </div>
         {/* Row 2:tabsSlot wrapper — 分隔線跨滿 + px-loose 把分頁推進來(注入對象 = [data-tabs-inset],見 chrome-header.tsx HEADER_TABS_SLOT_WRAPPER_CLASS)
             2026-05-18 v3 fix(user verbatim approval「你確定這樣是世界級的設計且符合我們一致的設計
@@ -164,7 +164,7 @@ export const SurfaceHeader = React.forwardRef<
       )}
       {...props}
     >
-      {surfaceHeaderRow(children, actions, dismiss)}
+      {surfaceHeaderRow(children, actions, dismiss, back)}
     </div>
   )
 })
@@ -262,6 +262,11 @@ export interface SurfaceHeaderProps {
    * 關閉 / 跳過 ×(永遠最右)。綁哪個 Radix Close 由各元件給(DialogHeader / SheetHeader / PopoverHeader 已內建),放在哪由 SurfaceHeader 決定。
    */
   dismiss?: React.ReactNode
+  /**
+   * 返回鈕位(2026-11-30,BL-038;規則住 overlay-surface.spec.md「SurfaceHeader」標題前的返回鈕位,本處不重述):標題同一列、最前面。
+   * 只收那一顆返回鈕(無框 sm 圖示鈕),由各元件給(目前只有 `DialogPaneHeader` 的 `onBack`);佔位照 × 那套縮回標題一行高,標題列不長高、對齊標題第一行。
+   */
+  back?: React.ReactNode
 }
 
 // 右側按鈕位的排法(SurfaceHeader 兩個分支共用):左欄 flex-1 min-w-0,右側〔操作〕〔分隔線〕〔×〕。
@@ -273,10 +278,13 @@ export interface SurfaceHeaderProps {
 // 比常駐標題列(AI 面板 / FileViewer,同樣 sm 鈕)的 20 短。區裡有外框按鈕時不縮(有外框的不縮,標題列自然長高 —— overlay-chrome-sizing.spec.md「Bounded」列)。
 const ACTIONS_GROUP_SLOT = '[&:not(:has(button:not([data-unbounded])))]:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]'
 
-function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, dismiss: React.ReactNode) {
-  if (actions == null && dismiss == null) return children
+// 返回鈕(back)在左欄之前、同一列最前面;包一層 self-start 同 ×(DISMISS_FIRST_LINE):標題區有小標 / 說明時仍對齊標題第一行。
+// 返回鈕是無框鈕(data-unbounded),由 CHROME_UNBOUNDED_SLOT 縮回標題一行高 → 標題列高度不變(overlay-surface.spec.md「SurfaceHeader」標題前的返回鈕位)。
+function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, dismiss: React.ReactNode, back?: React.ReactNode) {
+  if (actions == null && dismiss == null && back == null) return children
   return (
     <>
+      {back != null && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
       <div className="flex-1 min-w-0 mr-[var(--surface-title-bleed,0px)]">{children}</div>{/* 尾端讓位:見檔尾 EDITABLE_TITLE_HEADER_SLOT(預設 0,畫面不變) */}
       {actions != null ? (
         // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md:292「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)

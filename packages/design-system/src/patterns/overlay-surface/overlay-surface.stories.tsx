@@ -8,12 +8,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 import * as React from 'react'
 import type { ReactNode } from 'react'
-import { X, ChevronUp, ChevronDown, Link2, MoreVertical, RotateCcw } from 'lucide-react'
+import { X, ChevronUp, ChevronDown, Link2, MoreVertical, RotateCcw, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, SurfaceEyebrow, COMPACT_HEADER_SLOT } from './overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Dialog, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogHeader, DialogTitle, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { Popover, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
 
@@ -246,6 +246,23 @@ export const HeaderActions: Story = {
       </ActionsCase>
       <ActionsCase name="popover-header" expect="actions,dismiss" compact>
         <Popover><PopoverHeader actions={<Button variant="text" iconOnly size="sm" startIcon={RotateCcw} aria-label="恢復預設" />}><PopoverTitle>看板篩選</PopoverTitle></PopoverHeader></Popover>
+      </ActionsCase>
+      {/* 欄內標頭(dialog.spec.md「欄內標頭(DialogPaneHeader)」):不能單獨關的右欄只有操作;能單獨關的並排面板 closable → 操作 + 分隔線 + ×(BL-065);
+          子頁 onBack → 標題前的返回鈕,不長高、對齊標題、不算右側操作(BL-038)。標題帶 data-header-part 給返回鈕那幾項量。 */}
+      <ActionsCase name="dialog-pane-header" expect="actions">
+        <Dialog><DialogPaneHeader actions={<Button variant="text" iconOnly size="sm" startIcon={RotateCcw} aria-label="通知全部恢復預設" />}><DialogPaneTitle data-header-part="title">通知</DialogPaneTitle></DialogPaneHeader></Dialog>
+      </ActionsCase>
+      <ActionsCase name="dialog-pane-header-closable" expect="actions,dismiss">
+        <Dialog><DialogPaneHeader closable onClose={() => {}} closeAriaLabel="關閉狀態設定" actions={<Button variant="text" iconOnly size="sm" startIcon={Trash2} aria-label="刪除狀態" />}><DialogPaneTitle data-header-part="title">進行中</DialogPaneTitle></DialogPaneHeader></Dialog>
+      </ActionsCase>
+      <ActionsCase name="dialog-pane-header-closable-only" expect="dismiss">
+        <Dialog><DialogPaneHeader closable onClose={() => {}} closeAriaLabel="關閉欄位設定"><DialogPaneTitle data-header-part="title">預計完成日</DialogPaneTitle></DialogPaneHeader></Dialog>
+      </ActionsCase>
+      <ActionsCase name="dialog-pane-header-back" expect="back">
+        <Dialog><DialogPaneHeader onBack={() => {}} backAriaLabel="返回通知"><DialogPaneTitle data-header-part="title">新增通知規則</DialogPaneTitle></DialogPaneHeader></Dialog>
+      </ActionsCase>
+      <ActionsCase name="dialog-pane-header-back-actions-dismiss" expect="back,actions,dismiss">
+        <Dialog><DialogPaneHeader onBack={() => {}} backAriaLabel="返回狀態清單" closable onClose={() => {}} closeAriaLabel="關閉狀態設定" actions={<Button variant="text" iconOnly size="sm" startIcon={Trash2} aria-label="刪除轉換規則" />}><DialogPaneTitle data-header-part="title">進行中 → 已完成 的轉換規則</DialogPaneTitle></DialogPaneHeader></Dialog>
       </ActionsCase>
     </div>
   ),
