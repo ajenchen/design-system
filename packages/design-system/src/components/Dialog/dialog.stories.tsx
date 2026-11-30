@@ -993,9 +993,8 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
         closeAriaLabel="關閉狀態設定"
         actions={<Button variant="text" iconOnly size="sm" startIcon={Trash2} aria-label="刪除狀態" disabled={deleteConsequence == null} onClick={() => setConfirmOpen(true)} />}
       >
-        {/* tabIndex -1:打開面板時程式把焦點搬到這裡(dialog.spec.md「焦點交接」)。
-            @focus-suppress N — 不適用(不可操作 → focus-canonical.md 問題一):標題不能按、不在 Tab 順序,只是落點,同 E 類浮層殼不畫框 */}
-        <DialogPaneTitle ref={titleRef} tabIndex={-1} className="outline-none">{status.name}</DialogPaneTitle>
+        {/* 打開面板時焦點搬到這個標題(dialog.spec.md「焦點交接」);可程式聚焦、不畫框都由 DialogPaneTitle 自己處理 */}
+        <DialogPaneTitle ref={titleRef}>{status.name}</DialogPaneTitle>
       </DialogPaneHeader>
       <ScrollArea fillX className="min-h-0 flex-1">
         <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
@@ -1125,7 +1124,7 @@ export const SidePanelInDialog = {
           '對話框裡可以單獨關掉的一欄:點左邊的狀態名稱,右邊打開這個狀態的編輯面板。面板佔一個欄位、不是浮在上面的一層,' +
           '它的標頭右端有自己的 ×,只關這一欄(讀屏念「關閉狀態設定」,和關掉整個對話框的那顆分得出來);整個對話框的 × 照樣留在最上面那條標題列。' +
           '「刪除狀態」放在面板標頭右側,和 × 之間有一條分隔線;面板自己的「重設 / 儲存」放在面板底部。' +
-          '刪除前先跳一個小確認框,寫出這個狀態的任務會移到哪裡。焦點跟著走:打開時移到面板標題,按 × 回到剛才點的那一列,刪除後落在下一列。',
+          '刪除前先跳一個小確認框,寫出這個狀態的任務會移到哪裡。焦點跟著走:打開時移到面板標題,按 × 回到剛才點的那一列,刪除後落在下一列(刪的是最後一列就落在上一列)。',
       },
     },
   },
@@ -1207,9 +1206,8 @@ function NotificationSettingsPane({ values, onValuesChange, projects, onProjects
       {project && (
         <div className="flex min-h-0 flex-1 flex-col">
           <DialogPaneHeader onBack={back} backAriaLabel="返回通知">
-            {/* tabIndex -1:進子頁時程式把焦點搬到這裡(dialog.spec.md「焦點交接」)。
-                @focus-suppress N — 不適用(不可操作 → focus-canonical.md 問題一):標題不能按、不在 Tab 順序,只是落點,同 E 類浮層殼不畫框 */}
-            <DialogPaneTitle ref={subTitleRef} tabIndex={-1} className="outline-none">專案 {project.name}</DialogPaneTitle>
+            {/* 進子頁時焦點搬到這個標題(dialog.spec.md「焦點交接」);可程式聚焦、不畫框都由 DialogPaneTitle 自己處理 */}
+            <DialogPaneTitle ref={subTitleRef}>專案 {project.name}</DialogPaneTitle>
           </DialogPaneHeader>
           <ScrollArea fillX className="min-h-0 flex-1">
             <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">

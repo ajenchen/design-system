@@ -587,11 +587,16 @@ DialogPaneHeader.displayName = "DialogPaneHeader"
 
 // 欄內標頭的標題:字樣同 DialogTitle(DIALOG_TITLE_CLASS),單行截斷、截斷時滑過出全文(同 DialogTitle 的 TruncatedText)。
 // 用 <h3> 不用 Radix Title:對話框的名稱只有一個(DialogTitle 是 h2、綁 aria-labelledby),欄標題是它底下的一節。
+// 焦點落點(2026-11-30;dialog.spec.md「欄內標頭(DialogPaneHeader)」焦點交接):打開並排面板 / 進子頁時產品把焦點搬到這個標題。
+// 落點的長相歸 DS、不讓每個產品各寫一份(M23):自帶 tabIndex -1 —— 可程式聚焦、不在 Tab 順序(同 Radix 對話框殼、AppShell <main> 的落點),
+// 產品只要 ref.focus();產品自己傳 tabIndex 時以產品的為準(props 在後)。不加新參數:標題平常沒人聚焦,多一個 -1 不改變 Tab 順序與讀屏。
+// @focus-suppress N — 不適用(不可操作 → 問題一):標題只是焦點交接的程式落點,不能按、不在 Tab 順序 —— 鍵盤進來時也不畫焦點框
+const DIALOG_PANE_TITLE_LANDING_CLASS = "focus-visible:outline-none"
 const DialogPaneTitle = React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, children, ...props }, ref) => (
-  <h3 ref={ref} className={cn(DIALOG_TITLE_CLASS, className)} {...props}>
+  <h3 ref={ref} tabIndex={-1} className={cn(DIALOG_TITLE_CLASS, DIALOG_PANE_TITLE_LANDING_CLASS, className)} {...props}>
     <TruncatedText display="block">{children}</TruncatedText>
   </h3>
 ))
