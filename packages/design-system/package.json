@@ -24,6 +24,7 @@
     "!**/__pycache__",
     "!**/*.pyc",
     "cli-init.mjs",
+    "product-template",
     "ds-story-manifest.json",
     "ds-changes.json",
     "llms.txt",

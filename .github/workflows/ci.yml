@@ -568,6 +568,10 @@ jobs:
           # 於是那把鎖永遠清不掉 —— 2026-09-08 連兩次提交被自己的機制擋住。
           node scripts/test-authority-generation-reaper.mjs
           node scripts/governance-build-graph.mjs --check
+          # 產品 repo 的兩個入口必須逐檔相同(2026-11-30):上一行的 product-template-payload 階段只證明「commit 的 payload = mirror 產生器輸出」;
+          # 這支再用 release 的同一個打包方式(npm pack --ignore-scripts,本 job 已 build:lib)打出套件、解開、跑解出來的 qijenchen-ds-init,
+          # 與 buildPublishedTemplateMirror() 比路徑 / 位元組 / 執行位,並跑三個必紅對照組(改壞 blob、目標非空、刪檔)。不需網路,本機約 4 秒。
+          node scripts/test-product-template-init.mjs
           # audit-coverage-matrix 的紅面(2026-11-20 接上,knowledge-prune WP-21;原本只在夜間 harness):它的主判定(--check)就在上一行
           # governance-build-graph --check → generate-governance-metadata.mjs 裡跑;配對 meta-test 在隔離夾具裡注入九種漂移各自必紅、
           # 正式 CLI 帶 --root 必須 exit 2。本機約 11 秒。

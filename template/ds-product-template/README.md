@@ -28,6 +28,11 @@ runtime. Native hook absence never counts as certification and protected CI rema
 ## First setup
 
 1. Click **Use this template** on GitHub, then clone the new product repository.
+   Without GitHub, the npm package ships the same scaffold:
+   `npx --package @qijenchen/design-system@<exact version> qijenchen-ds-init my-product` writes files that are
+   byte-identical to this repository at that release (paths, bytes, executable bits) into a new or empty folder.
+   The one exception is `package-lock.json`, which the release generates here; in the npm-created folder run
+   `git init` and `npm install --package-lock-only` before step 2.
 2. Install the committed snapshot:
 
    ```text

@@ -1,118 +1,219 @@
 #!/usr/bin/env node
-// cli-init.mjs — `npx @qijenchen/design-system-init` consumer-side 1-cmd setup
+// cli-init.mjs — `qijenchen-ds-init [資料夾]`:用本套件內附的產品範本開一個新的產品 repo
 //
-// What it does:
-//   1. Symlink consumer-cwd/.claude/design-system → node_modules/@qijenchen/design-system/ds-canonical
-//      → Claude Code 自動 load DS skills / hooks / rules / references / commands
-//   2. Symlink consumer-cwd/CLAUDE.design-system.md → node_modules/@qijenchen/design-system/CLAUDE.md
-//      → Consumer 自己的 CLAUDE.md import this for inherit DS mindset
-//   3. Print consumer should add to their entry CSS(3-line setup)
+// 產品 repo 有兩個入口,拿到的檔案逐位元相同(路徑、內容、執行權限):
+//   - GitHub 範本 repo ajenchen/ds-product-template 的「Use this template」
+//   - npm:`npx --package @qijenchen/design-system@<版本> qijenchen-ds-init <資料夾>`(本檔)
+// 兩邊都是同一個產生器(DS repo 的 scripts/build-published-template-mirror.mjs)的輸出;本套件內附它的內容定址副本
+// product-template/manifest.json + blobs/<sha256>.blob(scripts/build-product-template-payload.mjs 產生、governance build
+// graph 驗證;CI 的 scripts/test-product-template-init.mjs 以 npm pack 出來的套件實跑本檔,與 mirror 逐檔對照)。
+// 唯一不同的檔:package-lock.json —— 範本 repo 的由發版流程產生,npm 入口由使用者第一次 `npm install` 產生(見「下一步」)。
 //
-// Why symlink not copy:
-//   `npm update @qijenchen/design-system` 自動 sync 全部 SSOT(consumer 不用再跑)
-//   per user 2026-05-25「每次手動更新 package 都能獲取最新跟 ds repo 同步的 ssot 等所有檔案」
+// 順序(任一步失敗就停,不留半套):
+//   1. 讀 manifest,核對 designSystemVersion = 本套件版本、每條路徑安全(相對、沒有 .. 與 .git)、權限只有 644 / 755;
+//   2. 逐一驗每個 blob 的 sha256 —— 全部通過才動檔案系統;
+//   3. 目標必須還不存在,或是空資料夾(只有 .git 也可以),且不是 symlink;
+//   4. 先寫進目標裡的暫存子資料夾並逐檔讀回驗證,再整批搬到目標根目錄;中途失敗就刪掉暫存與已搬的,目標回到原狀。
+// 不建立 symlink、不寫目標資料夾以外的任何地方、不執行 payload 裡的任何程式。只用 Node 內建模組。
 //
-// Idempotent: re-run safe(skip if symlink exists pointing same place).
+// 2026-11-30 取代第一代做法(2026-05:把 node_modules 內的 ds-canonical symlink 成 .claude/design-system、
+// symlink CLAUDE.design-system.md、寫一份指路的 AGENTS.md)。消費端治理自 2026-07-28 起由鎖定、以內容定址的
+// ds-canonical/fork/consumer/(經 npm run sync-all 投影)提供,第一代一直沒有退場;0.x 不留舊行為
+// (ds-canonical/references/props-naming.md「相容政策」),變更登記在 ds-changes.json 的 0.1.0-beta.157。
 
-import { existsSync, mkdirSync, symlinkSync, readlinkSync, lstatSync, unlinkSync, writeFileSync } from 'node:fs'
-import { join, relative, dirname } from 'node:path'
+import { createHash } from 'node:crypto'
+import {
+  chmodSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const CWD = process.cwd()
-const __dirname = dirname(fileURLToPath(import.meta.url))
-// 本檔 ship 在 package root(package.json bin: "./cli-init.mjs")→ __dirname 即
-// node_modules/@qijenchen/design-system/。2026-07-16 修(PNG §4 疑點證實為 bug):原
-// `join(__dirname, '..')` 指到 node_modules/@qijenchen/ → 所有 source「not found」→
-// init 全程靜默 skip(symlink 一個都沒建,假成功)。
-const PACKAGE_ROOT = __dirname
+const PACKAGE_ROOT = dirname(fileURLToPath(import.meta.url))
+const PAYLOAD_ROOT = join(PACKAGE_ROOT, 'product-template')
+const PAYLOAD_SCHEMA_VERSION = 1
+const MANIFEST_KEYS = ['designSystemVersion', 'files', 'generatedBy', 'schemaVersion']
+const FILE_KEYS = ['mode', 'path', 'sha256']
+const SHA256 = /^[a-f0-9]{64}$/
+const MODES = new Map([['644', 0o644], ['755', 0o755]])
+const STAGING_PREFIX = '.qijenchen-ds-init-'
+const USAGE = [
+  '用法:qijenchen-ds-init [資料夾]',
+  '  在還不存在、或空的資料夾(只有 .git 也可以)建立產品 repo,內容與 GitHub 範本 repo',
+  '  ajenchen/ds-product-template 同版本的檔案逐位元相同。沒給資料夾 = 目前資料夾。',
+].join('\n')
 
-function ensureSymlink(from, to, label) {
-  const fromAbs = join(CWD, from)
-  const toAbs = join(PACKAGE_ROOT, to)
-  if (!existsSync(toAbs)) {
-    console.warn(`⚠️ source not found: ${toAbs} — skip ${label}`)
-    return
+class InitError extends Error {}
+const fail = (message) => { throw new InitError(message) }
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const sameKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).sort().join(',') === keys.join(',')
+
+function readRegularJson(path, label) {
+  const info = lstatSync(path, { throwIfNoEntry: false })
+  if (!info?.isFile() || info.isSymbolicLink()) fail(`套件缺少 ${label}(請重新安裝 @qijenchen/design-system)`)
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))
+  } catch (error) {
+    return fail(`${label} 不是合法 JSON:${error.message}`)
   }
-  mkdirSync(dirname(fromAbs), { recursive: true })
-  if (existsSync(fromAbs) || lstatSync(fromAbs, { throwIfNoEntry: false })) {
-    // Check if it's already the right symlink
-    try {
-      const current = readlinkSync(fromAbs)
-      const expected = relative(dirname(fromAbs), toAbs)
-      if (current === expected) {
-        console.log(`✓ ${label} already in sync(${from})`)
-        return
-      }
-      // Wrong target — remove + redo
-      unlinkSync(fromAbs)
-    } catch {
-      console.warn(`⚠️ ${from} exists but not a symlink — skip(remove manually if you want to re-link)`)
-      return
+}
+
+function isSafeRelativePath(path) {
+  if (typeof path !== 'string' || !path || isAbsolute(path) || /[\\\0\r\n]/.test(path)) return false
+  const parts = path.split('/')
+  return parts.every((part) => part && part !== '.' && part !== '..' && part !== '.git')
+}
+
+/** 讀 manifest、核對版本與形狀、驗每個 blob 的 sha256;全部在寫任何檔之前完成。 */
+function loadVerifiedPayload() {
+  const pkg = readRegularJson(join(PACKAGE_ROOT, 'package.json'), 'package.json')
+  const manifest = readRegularJson(join(PAYLOAD_ROOT, 'manifest.json'), 'product-template/manifest.json')
+  if (!sameKeys(manifest, MANIFEST_KEYS) || manifest.schemaVersion !== PAYLOAD_SCHEMA_VERSION) {
+    fail(`product-template/manifest.json 的格式不是本版 CLI 認得的 schemaVersion ${PAYLOAD_SCHEMA_VERSION}`)
+  }
+  if (manifest.designSystemVersion !== pkg.version) {
+    fail(`product-template 的版本 ${manifest.designSystemVersion} ≠ 套件版本 ${pkg.version}(套件內容不一致,請重新安裝)`)
+  }
+  if (!Array.isArray(manifest.files) || manifest.files.length === 0) fail('product-template/manifest.json 沒有任何檔')
+  const files = []
+  const paths = new Set()
+  for (const [index, entry] of manifest.files.entries()) {
+    const where = `product-template/manifest.json files[${index}]`
+    if (!sameKeys(entry, FILE_KEYS)) fail(`${where} 欄位不對(只能有 path / sha256 / mode)`)
+    if (!isSafeRelativePath(entry.path)) fail(`${where} 路徑不安全:${JSON.stringify(entry.path)}`)
+    if (!SHA256.test(entry.sha256)) fail(`${where} sha256 格式不對`)
+    if (!MODES.has(entry.mode)) fail(`${where} 權限只能是 644 或 755:${JSON.stringify(entry.mode)}`)
+    if (paths.has(entry.path)) fail(`${where} 路徑重複:${entry.path}`)
+    paths.add(entry.path)
+    files.push(entry)
+  }
+  for (const { path } of files) {
+    const parts = path.split('/')
+    for (let depth = 1; depth < parts.length; depth += 1) {
+      if (paths.has(parts.slice(0, depth).join('/'))) fail(`product-template/manifest.json 的 ${parts.slice(0, depth).join('/')} 同時是檔案與資料夾`)
     }
   }
-  const relPath = relative(dirname(fromAbs), toAbs)
-  symlinkSync(relPath, fromAbs, 'dir')
-  console.log(`✓ linked ${label}: ${from} → ${relPath}`)
+  const blobs = new Map()
+  for (const { sha256: digest } of files) {
+    if (blobs.has(digest)) continue
+    const blobPath = join(PAYLOAD_ROOT, 'blobs', `${digest}.blob`)
+    const info = lstatSync(blobPath, { throwIfNoEntry: false })
+    if (!info?.isFile() || info.isSymbolicLink()) fail(`套件缺少 product-template/blobs/${digest}.blob(請重新安裝)`)
+    const body = readFileSync(blobPath)
+    if (sha256(body) !== digest) fail(`product-template/blobs/${digest}.blob 內容與雜湊不符(套件損毀或被改過,請重新安裝);沒有寫入任何檔`)
+    blobs.set(digest, body)
+  }
+  return { version: pkg.version, files, blobs }
 }
 
-console.log('═══ @qijenchen/design-system init ═══')
-console.log(`Consumer cwd: ${CWD}`)
-console.log(`Package root: ${PACKAGE_ROOT}`)
-console.log('')
+/** 目標:不存在,或是空資料夾(只有 .git 也可以);不得是 symlink 或檔案。 */
+function inspectTarget(target) {
+  const info = lstatSync(target, { throwIfNoEntry: false })
+  if (!info) return { existed: false, hasGit: false }
+  if (info.isSymbolicLink()) fail(`目標是 symlink,不寫入:${target}`)
+  if (!info.isDirectory()) fail(`目標已存在而且不是資料夾:${target}`)
+  const names = readdirSync(target)
+  const others = names.filter((name) => name !== '.git')
+  if (others.length) {
+    const listed = others.sort().slice(0, 5).join('、')
+    fail(`目標資料夾不是空的(只允許已有 .git),沒有寫入任何檔:${target}\n  已有:${listed}${others.length > 5 ? ` 等 ${others.length} 項` : ''}`)
+  }
+  return { existed: true, hasGit: names.includes('.git') }
+}
 
-// 1. Symlink DS canonical → .claude/design-system/
-ensureSymlink('.claude/design-system', 'ds-canonical', 'DS canonical(skills/hooks/rules/references/commands)')
-
-// 2. Symlink DS CLAUDE.md → CLAUDE.design-system.md
-//    Consumer's own CLAUDE.md can `@import` or reference this file.
-const dsCLAUDEsrc = join(PACKAGE_ROOT, 'CLAUDE.md')
-if (existsSync(dsCLAUDEsrc)) {
-  const dest = join(CWD, 'CLAUDE.design-system.md')
-  if (!existsSync(dest)) {
-    const rel = relative(dirname(dest), dsCLAUDEsrc)
-    symlinkSync(rel, dest)
-    console.log(`✓ linked CLAUDE.design-system.md → ${rel}`)
-  } else {
-    console.log(`✓ CLAUDE.design-system.md already exists(skip)`)
+function materialize(target, payload, { existed }) {
+  if (!existed) mkdirSync(target, { recursive: true })
+  const staging = mkdtempSync(join(target, STAGING_PREFIX))
+  const topLevel = [...new Set(payload.files.map(({ path }) => path.split('/')[0]))].sort()
+  const moved = []
+  const inside = (root, path) => {
+    const destination = join(root, ...path.split('/'))
+    const rel = relative(root, destination)
+    if (!rel || rel.startsWith('..') || isAbsolute(rel)) fail(`路徑跑出目標資料夾:${path}`)
+    return destination
+  }
+  try {
+    for (const file of payload.files) {
+      const destination = inside(staging, file.path)
+      mkdirSync(dirname(destination), { recursive: true })
+      // wx:路徑已存在(含 symlink)就失敗,不覆寫、不跟隨連結;chmod 補回被 umask 拿掉的位元。
+      writeFileSync(destination, payload.blobs.get(file.sha256), { flag: 'wx', mode: MODES.get(file.mode) })
+      chmodSync(destination, MODES.get(file.mode))
+    }
+    for (const file of payload.files) {
+      const destination = inside(staging, file.path)
+      const info = lstatSync(destination)
+      const executable = (info.mode & 0o100) !== 0
+      if (!info.isFile() || executable !== (file.mode === '755') || sha256(readFileSync(destination)) !== file.sha256) {
+        fail(`寫入後讀回驗證失敗:${file.path}`)
+      }
+    }
+    for (const name of topLevel) {
+      const destination = join(target, name)
+      if (lstatSync(destination, { throwIfNoEntry: false })) fail(`寫入期間目標多了 ${name},停止`)
+      renameSync(join(staging, name), destination)
+      moved.push(destination)
+    }
+    rmdirSync(staging)
+  } catch (error) {
+    for (const path of moved) rmSync(path, { recursive: true, force: true })
+    rmSync(staging, { recursive: true, force: true })
+    if (!existed) {
+      try { rmdirSync(target) } catch { /* 目標原本不存在;刪不掉代表有別的行程寫進去,不碰它 */ }
+    }
+    throw error
   }
 }
 
-// 3. AGENTS.md 投影到 consumer root(PNG P2.4:Codex 等 AGENTS.md 標準 agent 原生 discovery)
-//    Consumer-owned:存在則 skip + 提示 merge,絕不覆蓋。內容 = pointer stub(指 npm 內
-//    DS AGENTS.md 本體 → npm update 自動最新,stub 零 drift;對齊 ADR-1 禁 symlink 作唯一機制)。
-const consumerAgents = join(CWD, 'AGENTS.md')
-if (existsSync(join(PACKAGE_ROOT, 'AGENTS.md'))) {
-  if (!existsSync(consumerAgents)) {
-    writeFileSync(consumerAgents, `# AI agent instructions(this repo consumes @qijenchen/design-system)
-
-<!-- generated once by qijenchen-ds-init;consumer-owned — 建立後歸你維護,可自由增寫。 -->
-
-本 repo 消費 \`@qijenchen/design-system\`。**寫 UI / 設計決策前先讀 DS 治理核心**(隨 npm update 自動最新):
-
-- \`node_modules/@qijenchen/design-system/AGENTS.md\` — DS 治理核心(mindset / SSOT 消費 / 命名 / 4-Family)
-- \`node_modules/@qijenchen/design-system/ds-canonical/\` — rules / references / skills 全文
-- \`node_modules/@qijenchen/design-system/src/components/<Name>/<name>.spec.md\` + \`.stories.tsx\` — 元件何時用 / 官方 composition
-
-(在下方加入你產品自己的 instructions。)
-`)
-    console.log('✓ created AGENTS.md(pointer stub → DS 治理核心;consumer-owned,可自由增寫)')
-  } else {
-    console.log('✓ AGENTS.md already exists(skip;如要吃 DS 治理,手動 merge 一行指路 node_modules/@qijenchen/design-system/AGENTS.md)')
-  }
+function printNextSteps({ target, version, count, hasGit }) {
+  // 目標在目前資料夾底下才印相對路徑;在外面就印絕對路徑(避免一長串 ../)。
+  const fromCwd = relative(process.cwd(), target)
+  const shown = !fromCwd ? '.' : fromCwd.startsWith('..') || isAbsolute(fromCwd) ? target : fromCwd
+  const steps = []
+  if (shown !== '.') steps.push([`cd ${/\s/.test(shown) ? JSON.stringify(shown) : shown}`, ''])
+  if (!hasGit) steps.push(['git init', 'setup:all 與治理檢查都在 git repo 裡跑'])
+  steps.push(['npm install --package-lock-only --no-audit --no-fund', '產生 package-lock.json(範本 repo 的這個檔由發版流程產生)'])
+  steps.push(['npm run setup:all', '照鎖檔安裝並驗證治理(README.md「First setup」)'])
+  steps.push(['用 Claude Code 或 Codex 開這個資料夾', '接著照 README.md「First setup」第 3 步之後做'])
+  console.log(`✅ 已建立產品 repo:${target}`)
+  console.log(`   ${count} 個檔,與 GitHub 範本 repo ajenchen/ds-product-template 的 @qijenchen/design-system ${version} 版逐位元相同(package-lock.json 由下面的步驟產生)。`)
+  console.log('')
+  console.log('下一步:')
+  steps.forEach(([command, why], index) => console.log(`  ${index + 1}. ${command}${why ? `   # ${why}` : ''}`))
 }
 
-console.log('')
-console.log('═══ Next steps ═══')
-console.log('1. Add to your entry CSS(globals.css):')
-console.log('   @import \'tailwindcss\';')
-console.log('   @import \'@qijenchen/design-system/styles/tokens\';')
-console.log('   @source \'../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}\';')
-console.log('')
-console.log('2. Wrap your app root in <TooltipProvider>:')
-console.log('   import { TooltipProvider } from \'@qijenchen/design-system\'')
-console.log('   <TooltipProvider><App /></TooltipProvider>')
-console.log('')
-console.log('3. Restart your Claude Code session to pick up newly-linked .claude/design-system/.')
-console.log('   Claude 自動 load DS skills / hooks / rules / references / commands。')
-console.log('')
-console.log('All Done. Future `npm update @qijenchen/design-system` 會 auto-sync all SSOT via symlink.')
+function main(argv) {
+  if (argv.some((arg) => arg === '-h' || arg === '--help')) {
+    console.log(USAGE)
+    return 0
+  }
+  const unknown = argv.filter((arg) => arg.startsWith('-'))
+  if (unknown.length || argv.length > 1) {
+    console.error(`${unknown.length ? `不認得的選項:${unknown.join(' ')}` : '只能給一個資料夾'}\n${USAGE}`)
+    return 2
+  }
+  const target = resolve(argv[0] ?? '.')
+  console.log('═══ @qijenchen/design-system:建立產品 repo ═══')
+  const payload = loadVerifiedPayload()
+  console.log(`✓ 套件內附的產品範本驗證通過:${payload.files.length} 個檔 / ${payload.blobs.size} 個 blob(sha256 全數相符,@qijenchen/design-system ${payload.version})`)
+  const state = inspectTarget(target)
+  materialize(target, payload, state)
+  printNextSteps({ target, version: payload.version, count: payload.files.length, hasGit: state.hasGit })
+  return 0
+}
+
+try {
+  process.exitCode = main(process.argv.slice(2))
+} catch (error) {
+  console.error(`❌ ${error instanceof InitError ? error.message : error?.stack || error}`)
+  process.exitCode = 1
+}

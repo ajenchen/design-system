@@ -10,6 +10,21 @@ Tailwind v4 + React 18+ project required. License: UNLICENSED (internal use).
 
 ---
 
+## 從零開一個產品
+
+產品 repo(AGENTS.md / CLAUDE.md、治理鎖、hooks、skills、範本 app、CI)有兩個入口,同一版拿到的內容相同:
+
+| 入口 | 做法 |
+|---|---|
+| GitHub 範本 repo | 在 [`ajenchen/ds-product-template`](https://github.com/ajenchen/ds-product-template) 按 **Use this template**,再 clone |
+| npm | `npx --package @qijenchen/design-system@<確切版本> qijenchen-ds-init my-product`(已裝好本套件時:`npx qijenchen-ds-init my-product`) |
+
+**等價保證**:兩個入口出自同一個產生器(DS repo 的 `scripts/build-published-template-mirror.mjs`),npm 入口寫出的檔與同版本的範本 repo 路徑、內容、執行權限逐位元相同。唯一例外是 `package-lock.json`:範本 repo 的由發版流程產生,npm 入口由你第一次 `npm install --package-lock-only` 產生。DS repo 的 CI 每個 PR 都用發版的同一個打包方式打出套件、實跑 `qijenchen-ds-init`,與產生器的輸出逐檔比對(`scripts/test-product-template-init.mjs`)。
+
+`qijenchen-ds-init` 只寫進還不存在或空的資料夾(只有 `.git` 也可以),寫之前先驗套件內每個檔的 sha256,失敗不留半套。建好之後照它印的下一步做:`git init`(需要時)→ `npm install --package-lock-only` → `npm run setup:all` → 用 Claude Code 或 Codex 開這個資料夾。既有專案只要用元件,照下面「Quick start」即可,不必跑它。
+
+---
+
 ## Quick start(consumer side)
 
 ### CSS entry — 3 line setup(Tailwind v4 canonical)

@@ -729,6 +729,15 @@
       "noVisibleChange": [
         {"paths":["packages/design-system/src/components/DataTable/data-table.stories.tsx"],"reason":"只加一則 test-only 量測頁「表頭沒有可聚焦內容:量測頁」(scripts/data-table-header-scroll-sync.mjs A1–A3 用),不進側欄與說明頁;其他範例不變。"}
       ]
+    },
+    "0.1.0-beta.157": {
+      "changes": [
+        {"id":"0.1.0-beta.157/qijenchen-ds-init-product-scaffold","surface":"behavior","target":"qijenchen-ds-init","change":"behavior","do":"qijenchen-ds-init 不再在目前的專案建 .claude/design-system 與 CLAUDE.design-system.md 兩個 symlink、也不再寫指路用的 AGENTS.md;改成 qijenchen-ds-init [資料夾] 在還不存在或空的資料夾(只有 .git 也可以)建立完整產品 repo,目標不是空的就拒絕、什麼都不寫。既有產品 repo 的 DS 治理照舊由 npm run sync-all 投影(ds-canonical/fork/consumer/),以前用舊版建的那兩個 symlink 與指路 AGENTS.md 可以刪掉。","spec":"README.md「從零開一個產品」","paths":["packages/design-system/cli-init.mjs"]}
+      ],
+      "errata": [],
+      "added": [
+        {"id":"0.1.0-beta.157/product-template-npm-entrance","target":"npx --package @qijenchen/design-system@<版本> qijenchen-ds-init <資料夾>","note":"新增 npm 入口:不經 GitHub 也能開產品 repo,寫出的檔與同版本的 GitHub 範本 repo ajenchen/ds-product-template 路徑、內容、執行權限逐位元相同(package-lock.json 除外,由第一次 npm install --package-lock-only 產生)。套件多出貨 product-template/(manifest.json 與以 sha256 命名的 blob),init 先驗每個 blob 再寫,失敗不留半套。","spec":"README.md「從零開一個產品」","paths":["packages/design-system/product-template/","packages/design-system/package.json","packages/design-system/README.md"]}
+      ]
     }
   }
 }
