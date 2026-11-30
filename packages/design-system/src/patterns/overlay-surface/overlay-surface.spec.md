@@ -49,6 +49,7 @@ footer 按鈕左緣 vs header 標題),閘要量就得先指得到那三個部位
   - **說明**:選填,放標題下方;只放跟標題緊密相關的一句短資訊(例:編號 · 指派、最後編輯時間),較長的寫進內文;`text-body text-fg-secondary`、距標題 `--item-gap-label-desc-reading-lg`(`DialogDescription` / `SheetDescription`);換行照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」的閱讀模式,自然換行、不截斷。出處:user 2026-11-06 回「照你建議」,選定 AI 提的說明位置乙(說明留在標題區但只放一句短資訊、不跟小標同時用)。
   - **×**:固定在 header 頂部,佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線。方向出自 user 2026-10-29T08:36:00Z 反問(逐字節錄;全文在 10-29 對話第九輪的逐字彙整(本機紀錄,不進版控),開頭另有「第三題」、句尾另有「應該沒有任何的世界級設計是這樣吧？」:「但 strap line本身是 optional 的 如果因為其的出現與否而讓 x 距離 header 頂部的距離變來變去不是非常奇怪嗎？」;問句只取方向);佔位取標題行而非小標行 = AI 推導(沿用既有 slot = 標題行高,所有既有標題區零變化)。閘 `scripts/overlay-header-title-area-invariant.mjs`。
 - **右側按鈕位**(`actions` / `dismiss`,Dialog / Sheet / Popover 的 Header 與 DataTable 狀態面板共用):consumer 只傳按鈕 —— 標題列操作放 `actions`,× 由 DialogHeader / SheetHeader / PopoverHeader 內建(raw SurfaceHeader 放 `dismiss`);SurfaceHeader 排成〔操作 …〕〔分隔線〕〔×〕,兩者都有時**自動**放分隔線、只有一方時不放。排序、variant 與分隔線照 `../action-bar/action-bar.spec.md`「三、Variant 與排序」「五、分隔線規則」第 3 條(誤觸保護)與「分隔線幾何」(兩側各 12;線長 = 按鈕原生高 − 8,sm 20 / 寬鬆 24 —— 縮位由整個操作區承擔、區內按鈕保持原生高,見 `./overlay-chrome-sizing.spec.md`「覆蓋範圍」),尺寸一律 `sm`(`../header-canonical/header-canonical.spec.md` §4);標題列操作預設 `variant="text"`(不撐高標題列),放有外框的按鈕時標題列自然長高、按鈕與標題同一條中線。**禁**在 children 自刻右側操作區或分隔線、或 `hideClose` 後自己塞 ×。閘 `scripts/overlay-header-actions-invariant.mjs`(靜態 + 幾何)。
+- **標題前的返回鈕位**(`back`,2026-11-30,待辦 BL-038):子頁的返回鈕放在標題同一列、最前面,接著是標題;鈕 = `Button variant="text" size="sm" iconOnly`(左箭頭)。佔位照 × 那套縮回標題一行高(`CHROME_UNBOUNDED_SLOT`)並靠上 → 標題列不變高、小標 / 說明出現與否都不移動、中線 = 標題第一行中線;與標題相距 = 標題列的 `gap-2`(8);左緣貼齊標題列內距(同 × 右緣貼齊內距)。它不屬於右側按鈕位,不參與分隔線。目前只有 `DialogPaneHeader` 的 `onBack` 給這一位(何時有子頁、依據與世界級對照住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」);DialogHeader / SheetHeader 型別不收。閘 `scripts/overlay-header-actions-invariant.mjs`(返回鈕四項 + 對照組)。
 
 ### SurfaceBody
 - 根節點帶 `data-slot="surface-body"`
@@ -430,7 +431,7 @@ border-l border-divider">`)/ Atlassian [`modal-dialog/examples/101-full-height-i
 - **寬 `xl`、高 `fill`**:兩欄 → `xl`(`../../components/Dialog/dialog.spec.md`「寬度檔位」選檔規則);切換分類時內容高度會變 → `fill`(同檔「高度軸」)。
 - **底部**:改了就生效的設定不放頁腳,關閉走標題列的 ×;要另外按「儲存」的設定放 `DialogFooter`(取消 / 儲存)。
   Salt 兩種都允許(「Display either a button bar at the bottom of the dialog, or a close button in the top-right.」,同上網址);× 照 Dialog 規格一律保留。
-- **子頁的返回鈕放哪裡:未定**。DS 沒有規則;Salt 唯一的返回鈕在對話框底部左側,而且是窄版收合導覽時回到選單用的,不是子頁。等產品真的有子頁再查。
+- **子頁的返回鈕**(2026-11-30 定,待辦 BL-038;之前寫「未定,等產品真的有子頁再查」,下游平台設定「通知 → 編輯 → 子頁」成立):右欄用欄內標頭,返回鈕在標題同一列最前面(`DialogPaneHeader` 的 `onBack`),規則與依據住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」。
 
 **世界級**:IBM Carbon for IBM Products Tearsheet 也是先畫標題列、側欄放在標題列下面的內文區
 (`TearsheetShell.js` 先建 `ModalHeader`、之後才在 `__body` 裡放 `__influencer`;
