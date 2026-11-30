@@ -15,6 +15,7 @@
     "governance/archive/",
     "governance/generated/",
     "packages/design-system/ds-canonical/fork/",
+    "packages/design-system/product-template/",
     "scripts/package-role-sources/",
     "template/"
   ],
