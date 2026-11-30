@@ -384,6 +384,7 @@
         "scripts/test-open-story.mjs",
         "scripts/test-plugin-alias-contract.mjs",
         "scripts/test-privileged-change-authorization.mjs",
+        "scripts/test-product-template-init.mjs",
         "scripts/test-provider-hook-output-transport.mjs",
         "scripts/test-provider-lifecycle.mjs",
         "scripts/test-provider-review-binding.mjs",
