@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 69,
-      "hash": "sha256:1f8a382aeb7f76f8e96e112d402e3fae2987b3bc74f1e0210ba6ab01807e255b",
+      "hash": "sha256:9900da70d701dcf628a9592d6395b268c01782c89b05f8d590b082626c4af64f",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 825,
-      "hash": "sha256:ba071090d2544de3752309dd134cc0df1a7a9a32c21a6e666e91a3b3de041ee2",
+      "hash": "sha256:84b16c3cd6c88867be81751823c847190d3b7459b0187642c41ee2f6341ecc95",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3519,10 +3519,10 @@
           "targetDigest": "sha256:ac3aa59f84b761cc763e3add28c39bc8195676305f614e4def9e7b72a074e937"
         },
         {
-          "expectedTargetDigest": "sha256:6beff93297b4e0289b267403e6c2ac62bfda7cee822b5914d9059474c4dac978",
+          "expectedTargetDigest": "sha256:8e96966d5a3923308f1fe10d111e3a0cfe82b4ac0530739e3f643b1084e28a0b",
           "name": "knowledge-prune",
-          "sourceDigest": "sha256:8de2d0c43a4e07bc2ddbb882ba418605403a0bec8f5bff8f036417330ca39593",
-          "targetDigest": "sha256:6beff93297b4e0289b267403e6c2ac62bfda7cee822b5914d9059474c4dac978"
+          "sourceDigest": "sha256:cab995537bf034ab2dc7654d72fd8d0cbd767000e604ad55843b9114c161c099",
+          "targetDigest": "sha256:8e96966d5a3923308f1fe10d111e3a0cfe82b4ac0530739e3f643b1084e28a0b"
         },
         {
           "expectedTargetDigest": "sha256:e4016a41233453d432b19dbe687deb70b43bfaa2aac95ad0668fc9906e680d8f",
@@ -3750,10 +3750,10 @@
           "targetDigest": "sha256:322dcee9d7bf470f7f79c358a3b8d66a992360b6460443e5f46259ecf3733e91"
         },
         {
-          "expectedTargetDigest": "sha256:fb39d1af39abba52f8b6b640b3da1691fc0417857ba5292b49d45d649df684cb",
+          "expectedTargetDigest": "sha256:dcff6929f7972a8e8a7b07294207ee710c1781dfff5d9d577a083c73111b70b7",
           "name": "knowledge-prune",
-          "sourceDigest": "sha256:8de2d0c43a4e07bc2ddbb882ba418605403a0bec8f5bff8f036417330ca39593",
-          "targetDigest": "sha256:fb39d1af39abba52f8b6b640b3da1691fc0417857ba5292b49d45d649df684cb"
+          "sourceDigest": "sha256:cab995537bf034ab2dc7654d72fd8d0cbd767000e604ad55843b9114c161c099",
+          "targetDigest": "sha256:dcff6929f7972a8e8a7b07294207ee710c1781dfff5d9d577a083c73111b70b7"
         },
         {
           "expectedTargetDigest": "sha256:bc2337082ec6264f75f7b168155315434c9dddc0444a569064454c3686da7a40",
