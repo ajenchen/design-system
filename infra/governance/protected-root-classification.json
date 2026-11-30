@@ -63,11 +63,16 @@
       "match": "tree",
       "classification": "canonical-source",
       "excludes": [
+        "apps/template/.DS_Store",
+        "apps/template/.cache",
+        "apps/template/.turbo",
+        "apps/template/.vite",
         "apps/template/coverage",
         "apps/template/dist",
         "apps/template/node_modules",
         "apps/template/package.json",
-        "apps/template/storybook-static"
+        "apps/template/storybook-static",
+        "apps/template/tsconfig.tsbuildinfo"
       ],
       "allowAbsent": false,
       "reason": "Canonical product seed app; buildPublishedTemplateMirror copies it verbatim into the published product template and the npm product-template payload."
@@ -107,6 +112,51 @@
       "excludes": [],
       "allowAbsent": true,
       "reason": "Local product seed Storybook output is not authority."
+    },
+    {
+      "id": "product-seed-dot-turbo",
+      "path": "apps/template/.turbo",
+      "match": "tree",
+      "classification": "non-authority-exclusion",
+      "excludes": [],
+      "allowAbsent": true,
+      "reason": "Local Turbo cache in the product seed is not authority; the mirror drops it."
+    },
+    {
+      "id": "product-seed-dot-cache",
+      "path": "apps/template/.cache",
+      "match": "tree",
+      "classification": "non-authority-exclusion",
+      "excludes": [],
+      "allowAbsent": true,
+      "reason": "Local tool cache in the product seed is not authority; the mirror drops it."
+    },
+    {
+      "id": "product-seed-dot-vite",
+      "path": "apps/template/.vite",
+      "match": "tree",
+      "classification": "non-authority-exclusion",
+      "excludes": [],
+      "allowAbsent": true,
+      "reason": "Local Vite cache in the product seed is not authority; the mirror drops it."
+    },
+    {
+      "id": "product-seed-dot-ds-store",
+      "path": "apps/template/.DS_Store",
+      "match": "file",
+      "classification": "non-authority-exclusion",
+      "excludes": [],
+      "allowAbsent": true,
+      "reason": "macOS Finder metadata in the product seed is not authority; the mirror drops it."
+    },
+    {
+      "id": "product-seed-tsconfig-tsbuildinfo",
+      "path": "apps/template/tsconfig.tsbuildinfo",
+      "match": "file",
+      "classification": "non-authority-exclusion",
+      "excludes": [],
+      "allowAbsent": true,
+      "reason": "tsc -b build info written by the seed app build (npm run build); the mirror drops *.tsbuildinfo."
     },
     {
       "id": "root-package",

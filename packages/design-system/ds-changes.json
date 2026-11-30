@@ -732,7 +732,7 @@
     },
     "0.1.0-beta.157": {
       "changes": [
-        {"id":"0.1.0-beta.157/qijenchen-ds-init-product-scaffold","surface":"behavior","target":"qijenchen-ds-init","change":"behavior","do":"qijenchen-ds-init 不再在目前的專案建 .claude/design-system 與 CLAUDE.design-system.md 兩個 symlink、也不再寫指路用的 AGENTS.md;改成 qijenchen-ds-init [資料夾] 在還不存在或空的資料夾(只有 .git 也可以)建立完整產品 repo,目標不是空的就拒絕、什麼都不寫。既有產品 repo 的 DS 治理照舊由 npm run sync-all 投影(ds-canonical/fork/consumer/),以前用舊版建的那兩個 symlink 與指路 AGENTS.md 可以刪掉。","spec":"README.md「從零開一個產品」","paths":["packages/design-system/cli-init.mjs"]}
+        {"id":"0.1.0-beta.157/qijenchen-ds-init-product-scaffold","surface":"behavior","target":"qijenchen-ds-init","change":"behavior","do":"qijenchen-ds-init 不再在目前的專案建 .claude/design-system 與 CLAUDE.design-system.md 兩個 symlink、也不再寫指路用的 AGENTS.md;改成 qijenchen-ds-init [資料夾] 在還不存在或空的資料夾(只有 .git 也可以)建立完整產品 repo,目標不是空的就拒絕、什麼都不寫。既有產品 repo 的 DS 治理照舊由 npm run sync-all 投影(ds-canonical/fork/consumer/);以前用舊版建的 .claude/design-system 與 CLAUDE.design-system.md 兩個 symlink 可以刪掉,AGENTS.md 只有在開頭帶「<!-- generated once by qijenchen-ds-init」標記、而且產品沒有在裡面加過自己的內容時才可刪,其他 AGENTS.md(含範本 repo 管理的那份)一律不動。","spec":"README.md「從零開一個產品」","paths":["packages/design-system/cli-init.mjs"]}
       ],
       "errata": [],
       "added": [

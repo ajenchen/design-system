@@ -1696,12 +1696,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:bbbfc2b07feb2a89d76956922cb77a7503d5e985f0df7ba89b53527fea0a5c51",
+      "hash": "sha256:f8d3c0e2d60567345a5aff29395a90b45647a693d88b5dc1e6977e7f375dc066",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/governance-build-graph.json",
-      "size": 28896,
+      "size": 29075,
       "type": "file"
     },
     {
@@ -2514,12 +2514,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:56a420693c3744ebf64a60b1a2aa890333509a15da9de90dcd7f22b68f393d59",
+      "hash": "sha256:38c35cd3bd715eaa54ad182f919294f3250c04db7159aec2fab0e6c4dd1e73c2",
       "id": "protected-root-classification-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/protected-root-classification.json",
-      "size": 28893,
+      "size": 30655,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 827,
-      "hash": "sha256:433f425f00681bbc6208a563f7b11c1b8bf15d22eedd0e3b2cc34b4e7877ff64",
+      "hash": "sha256:0f8a77764c72cb239adec0442b984e77c5a017bac1a4284be3b416b14c1d313d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

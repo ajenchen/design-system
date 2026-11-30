@@ -367,10 +367,15 @@
         "product-provider-local-state"
       ],
       "sourceExcludes": [
+        "apps/template/.DS_Store",
+        "apps/template/.cache/",
+        "apps/template/.turbo/",
+        "apps/template/.vite/",
         "apps/template/coverage/",
         "apps/template/dist/",
         "apps/template/node_modules/",
         "apps/template/storybook-static/",
+        "apps/template/tsconfig.tsbuildinfo",
         "scripts/.gate-bundles/",
         "scripts/generated/",
         "template/ds-product-template/.cache/",
