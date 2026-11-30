@@ -990,12 +990,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d6a4d831b18e940243a9917693bc40d9b16dc135c256dbd655eccbedd697d476",
+      "hash": "sha256:8334d172eb57cc95a46b77a03d0e79c3d1222bc034e349217efedbda08635d98",
       "id": "exact-gate-meta-test-baseline",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/audit-gate-meta-test-coverage.baseline.json",
-      "size": 2047,
+      "size": 2018,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 825,
-      "hash": "sha256:413473a3d9bceea79d3d5f4bf95630c9a1878ed7ab836cc356925b0c26de8f30",
+      "hash": "sha256:ba071090d2544de3752309dd134cc0df1a7a9a32c21a6e666e91a3b3de041ee2",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
