@@ -1,0 +1,263 @@
+#!/usr/bin/env node
+/**
+ * test-product-template-init.mjs — 產品 repo 兩個入口的等價閘(clean-room 差分比對)
+ *
+ * @gate-contract
+ *   保證: 用 release 的同一個打包方式(`npm pack ./packages/design-system --ignore-scripts`)打出套件、解開,執行**解出來的**
+ *         cli-init.mjs(bin qijenchen-ds-init)寫出樹 B;它與 GitHub 範本 repo 的產生器 buildPublishedTemplateMirror()
+ *         寫出的樹 A 路徑、位元組、執行位逐檔相同,檔數不低於 MIN_FILES;B 的 scaffold 樹雜湊(release 的
+ *         product-template-scaffold-lock.mjs 以嚴格模式盤點 B 算出的 staticTreeSha256)等於 A 的。
+ *   紅: 打包後的 payload 與 mirror 不同(漏檔 / 多檔 / 內容或執行位不同,逐檔指名)、init 非 0 結束、檔數低於下限 → exit 1。
+ *       對照組每次都跑,任一面沒有照預期紅 = 這支閘量不到它要量的事 → exit 1:
+ *         (a) 解出的套件裡改壞一個 blob → init 非 0 結束,事先建好的空資料夾維持空、還不存在的資料夾沒有被建立;
+ *         (b) 目標資料夾不是空的 → init 拒絕,原有的檔逐位元不變、沒有多出任何檔;
+ *         (c) init 成功後刪掉 B 的 .npmrc(npm pack 會丟掉的 dotfile)並拿掉一個檔的執行位 → 比對恰好指名這兩項。
+ *   綠: 主比對 0 差異、只有 .git 的資料夾可以 init 且結果與 A 相同、三個對照組都照預期紅 → exit 0。
+ *   儀器失效(exit 2): npm pack 沒有恰好產出一個 tgz、解開後缺 cli-init.mjs 或 product-template/manifest.json —— 不讀成通過。
+ *
+ * 不需網路、不需 storybook;有 dist 就一起打包(CI 在 build:lib 之後跑,與 release 同形),沒有也不影響判定。
+ * 也是夜間 harness governance-script-remainder 套件的成員(infra/governance/providers/harness-source-inventory.json):
+ * 子行程只用 Node(`--` 之後接出處可審的腳本路徑),tgz 以 Node 內建 zlib 解開、不呼叫系統 tar —— harness 只放行審過的執行檔。
+ * 用法:node scripts/test-product-template-init.mjs
+ */
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
+import { buildMirrorQuietly, inventoryPayloadTree } from './build-product-template-payload.mjs'
+import { buildProductTemplateScaffoldLock, scaffoldTreeSha256 } from './product-template-scaffold-lock.mjs'
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const NPM_CLI = join(REPO_ROOT, 'node_modules/npm/bin/npm-cli.js')
+// 現況 162 檔(0.1.0-beta.156)。下限只擋「兩邊一起變空 / 少一大塊仍相等」的假綠;正常增刪不必動它。
+const MIN_FILES = 120
+const INSTRUMENT_FAIL = 2
+
+class InstrumentError extends Error {}
+
+/** A 與 B 逐檔比對:回傳 [{ kind, path }](空 = 相同)。kind:缺 / 多 / 內容 / 執行位。 */
+export function compareTrees(expectedEntries, actualEntries) {
+  const actual = new Map(actualEntries.map((entry) => [entry.path, entry]))
+  const expected = new Map(expectedEntries.map((entry) => [entry.path, entry]))
+  const drift = []
+  for (const [path, entry] of expected) {
+    const seen = actual.get(path)
+    if (!seen) drift.push({ kind: '缺', path })
+    else if (seen.sha256 !== entry.sha256) drift.push({ kind: '內容', path })
+    else if (seen.mode !== entry.mode) drift.push({ kind: '執行位', path })
+  }
+  for (const path of actual.keys()) if (!expected.has(path)) drift.push({ kind: '多', path })
+  return drift
+}
+
+/**
+ * npm pack 打出的 tgz 解到 destination:只收一般檔與資料夾,路徑一律在 package/ 底下;
+ * symlink / hardlink / 其他型別 / 跑出 package/ 的路徑 → 儀器失效(release BOM 同樣不收這些)。
+ * ustar 的 prefix 欄與 pax 的 path 記錄都認(長路徑);不呼叫系統 tar。
+ */
+export function extractNpmTarball(tarballBytes, destination) {
+  const archive = gunzipSync(tarballBytes)
+  const field = (block, start, length) => block.subarray(start, start + length).toString('utf8').replace(/\0[\s\S]*$/, '')
+  const octal = (block, start, length) => Number.parseInt(field(block, start, length).trim() || '0', 8)
+  let offset = 0
+  let paxPath = null
+  let files = 0
+  while (offset + 512 <= archive.length) {
+    const header = archive.subarray(offset, offset + 512)
+    offset += 512
+    if (header.every((byte) => byte === 0)) break
+    const size = octal(header, 124, 12)
+    const type = header[156] === 0 ? '0' : String.fromCharCode(header[156])
+    const body = archive.subarray(offset, offset + size)
+    offset += Math.ceil(size / 512) * 512
+    if (type === 'x' || type === 'g') {
+      const record = /(?:^|\n)\d+ path=([^\n]*)\n/.exec(body.toString('utf8'))
+      if (type === 'x' && record) paxPath = record[1]
+      continue
+    }
+    const prefix = field(header, 345, 155)
+    const name = field(header, 0, 100)
+    const path = paxPath ?? (prefix ? `${prefix}/${name}` : name)
+    paxPath = null
+    const parts = path.replace(/\/$/, '').split('/')
+    if (parts[0] !== 'package' || parts.some((part) => !part || part === '.' || part === '..')) {
+      throw new InstrumentError(`tgz 有不安全的路徑:${JSON.stringify(path)}`)
+    }
+    const target = join(destination, ...parts)
+    if (type === '5') {
+      mkdirSync(target, { recursive: true })
+      continue
+    }
+    if (type !== '0') throw new InstrumentError(`tgz 有一般檔以外的項目(type ${type}):${path}`)
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, body, { flag: 'wx', mode: octal(header, 100, 8) & 0o777 })
+    files += 1
+  }
+  if (files === 0) throw new InstrumentError('tgz 解不出任何檔')
+  return files
+}
+
+function packAndExtract(packDir, extractDir) {
+  mkdirSync(packDir)
+  mkdirSync(extractDir)
+  if (!existsSync(NPM_CLI)) throw new InstrumentError(`找不到 repo 內的 npm:${NPM_CLI}(先 npm ci)`)
+  const pack = spawnSync(process.execPath, ['--', NPM_CLI, 'pack', './packages/design-system', '--pack-destination', packDir, '--json', '--ignore-scripts'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  })
+  if (pack.status !== 0) throw new InstrumentError(`npm pack 失敗(exit ${pack.status}):${pack.stderr}`)
+  const tarballs = readdirSync(packDir).filter((name) => name.endsWith('.tgz'))
+  if (tarballs.length !== 1) throw new InstrumentError(`npm pack 應產出恰好一個 tgz,實得 ${tarballs.length}`)
+  const tarball = join(packDir, tarballs[0])
+  extractNpmTarball(readFileSync(tarball), extractDir)
+  for (const required of ['cli-init.mjs', 'package.json', 'product-template/manifest.json']) {
+    if (!lstatSync(join(extractDir, 'package', required), { throwIfNoEntry: false })?.isFile()) {
+      throw new InstrumentError(`解出的套件缺 ${required} —— package.json files 沒有帶到它`)
+    }
+  }
+  return { tarballName: tarballs[0], tarballBytes: statSync(tarball).size }
+}
+
+function main() {
+  const scratch = mkdtempSync(join(tmpdir(), 'ds-product-template-init-'))
+  const extractDir = join(scratch, 'extract')
+  const packageRoot = join(extractDir, 'package')
+  const initEntrypoint = join(packageRoot, 'cli-init.mjs')
+  // 一律跑「解出來的」cli-init.mjs;`--` 之後接腳本路徑(harness 的子行程審查只放行這個形狀)。
+  const runInit = (target) => {
+    const result = spawnSync(process.execPath, ['--', initEntrypoint, target], { cwd: scratch, encoding: 'utf8' })
+    return { status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}` }
+  }
+  const failures = []
+  const expectRed = (label, ok, detail) => {
+    console.log(`  ${ok ? '✓' : '✗'} ${label}${ok ? '' : ` —— 沒有照預期紅:${detail}`}`)
+    if (!ok) failures.push(`對照組 ${label}`)
+  }
+  try {
+    // A:GitHub 範本 repo 的產生器
+    const treeA = join(scratch, 'A')
+    buildMirrorQuietly(treeA)
+    const entriesA = inventoryPayloadTree(treeA)
+    console.log(`✓ A(buildPublishedTemplateMirror):${entriesA.length} 檔`)
+
+    // B:release 同形打包 → 解開 → 跑解出來的 qijenchen-ds-init
+    const { tarballName, tarballBytes } = packAndExtract(join(scratch, 'pack'), extractDir)
+    const version = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')).version
+    const payloadEntries = readdirSync(join(packageRoot, 'product-template/blobs')).length
+    console.log(`✓ npm pack --ignore-scripts:${tarballName}(${(tarballBytes / 1024 / 1024).toFixed(2)} MiB,product-template ${payloadEntries} 個 blob)`)
+    const treeB = join(scratch, 'B')
+    const init = runInit(treeB)
+    if (init.status !== 0) {
+      console.error(`❌ 解出的套件執行 qijenchen-ds-init 失敗(exit ${init.status}):\n${init.output}`)
+      return 1
+    }
+    const entriesB = inventoryPayloadTree(treeB)
+    console.log(`✓ B(解出的套件跑 qijenchen-ds-init):${entriesB.length} 檔`)
+
+    // 主比對
+    const drift = compareTrees(entriesA, entriesB)
+    if (drift.length) {
+      console.error(`❌ A 與 B 不同(${drift.length} 項):`)
+      for (const item of drift.slice(0, 40)) console.error(`  - ${item.kind}:${item.path}`)
+      console.error('   修:npm run governance:generate 重生 packages/design-system/product-template/,或檢查 package.json files / cli-init.mjs')
+      return 1
+    }
+    if (entriesA.length < MIN_FILES) {
+      console.error(`❌ 檔數 ${entriesA.length} 低於下限 ${MIN_FILES}:A 與 B 一起變小時相等不代表正確`)
+      return 1
+    }
+    const lockB = buildProductTemplateScaffoldLock({ root: treeB, releaseVersion: version })
+    if (lockB.staticTreeSha256 !== scaffoldTreeSha256(entriesA)) {
+      console.error(`❌ scaffold 樹雜湊不同:B ${lockB.staticTreeSha256} ≠ A ${scaffoldTreeSha256(entriesA)}`)
+      return 1
+    }
+    console.log(`✓ A ≡ B:${entriesA.length} 檔的路徑、位元組、執行位全同(下限 ${MIN_FILES});scaffold staticTreeSha256 ${lockB.staticTreeSha256}`)
+
+    // 只有 .git 的資料夾可以 init(git init 之後再 init 的路徑)
+    const gitOnly = join(scratch, 'git-only')
+    mkdirSync(join(gitOnly, '.git'), { recursive: true })
+    writeFileSync(join(gitOnly, '.git/HEAD'), 'ref: refs/heads/main\n')
+    const gitOnlyInit = runInit(gitOnly)
+    const gitOnlyDrift = gitOnlyInit.status === 0 ? compareTrees(entriesA, inventoryPayloadTree(gitOnly, { allowRootGitMetadata: true })) : null
+    const gitHeadKept = readFileSync(join(gitOnly, '.git/HEAD'), 'utf8') === 'ref: refs/heads/main\n'
+    if (gitOnlyInit.status !== 0 || gitOnlyDrift.length || !gitHeadKept) {
+      console.error(`❌ 只有 .git 的資料夾應可 init 且與 A 相同:exit ${gitOnlyInit.status},差異 ${gitOnlyDrift?.length ?? '-'},.git 保留 ${gitHeadKept}\n${gitOnlyInit.output}`)
+      return 1
+    }
+    console.log('✓ 只有 .git 的資料夾:init 成功、結果與 A 相同、.git 原樣保留')
+
+    console.log('對照組(每一面都必須紅):')
+    // (a) 改壞一個 blob
+    {
+      const blobDir = join(packageRoot, 'product-template/blobs')
+      const victim = join(blobDir, readdirSync(blobDir).sort()[0])
+      const original = readFileSync(victim)
+      writeFileSync(victim, Buffer.concat([original, Buffer.from('\n')]))
+      const emptyTarget = join(scratch, 'corrupt-empty')
+      mkdirSync(emptyTarget)
+      const missingTarget = join(scratch, 'corrupt-missing')
+      const intoEmpty = runInit(emptyTarget)
+      const intoMissing = runInit(missingTarget)
+      writeFileSync(victim, original)
+      expectRed(
+        '(a) 改壞一個 blob → init 非 0、空資料夾維持空、不存在的資料夾沒被建立',
+        intoEmpty.status !== 0 && intoMissing.status !== 0 && readdirSync(emptyTarget).length === 0 && !existsSync(missingTarget)
+          && /雜湊不符/.test(intoEmpty.output),
+        `exit ${intoEmpty.status}/${intoMissing.status},空資料夾內 ${readdirSync(emptyTarget).length} 項,不存在的資料夾 ${existsSync(missingTarget) ? '被建立了' : '沒建立'}`,
+      )
+    }
+    // (b) 目標不是空的
+    {
+      const busy = join(scratch, 'busy')
+      mkdirSync(busy)
+      writeFileSync(join(busy, 'README.md'), '# 既有專案\n')
+      const result = runInit(busy)
+      const after = readdirSync(busy)
+      expectRed(
+        '(b) 目標資料夾不是空的 → init 拒絕、原有檔不變、沒有多寫任何檔',
+        result.status !== 0 && after.length === 1 && readFileSync(join(busy, 'README.md'), 'utf8') === '# 既有專案\n',
+        `exit ${result.status},資料夾內 ${after.join('、')}`,
+      )
+    }
+    // (c) B 少一個檔、一個檔少了執行位 → 比對要指名
+    {
+      const executable = entriesB.find((entry) => entry.mode === '755')
+      if (!executable) throw new InstrumentError('B 沒有任何可執行檔,執行位對照組量不到')
+      rmSync(join(treeB, '.npmrc'))
+      chmodSync(join(treeB, executable.path), 0o644)
+      const found = compareTrees(entriesA, inventoryPayloadTree(treeB))
+      const named = found.map((item) => `${item.kind}:${item.path}`).sort()
+      const want = [`執行位:${executable.path}`, '缺:.npmrc'].sort()
+      expectRed(
+        `(c) 刪掉 B 的 .npmrc、拿掉 ${executable.path} 的執行位 → 比對恰好指名這兩項`,
+        JSON.stringify(named) === JSON.stringify(want),
+        `指名 ${JSON.stringify(named)}`,
+      )
+    }
+    if (failures.length) {
+      console.error(`❌ 對照組失效:${failures.join('、')}`)
+      return 1
+    }
+    console.log('✅ PASS:npm 入口(qijenchen-ds-init)與 GitHub 範本 repo 的產生器輸出逐檔相同,三個對照組都照預期紅')
+    return 0
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+}
+
+const isMain = Boolean(process.argv[1]) && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+if (isMain) {
+  if (process.argv.length > 2) {
+    console.error('usage: node scripts/test-product-template-init.mjs')
+    process.exit(INSTRUMENT_FAIL)
+  }
+  try {
+    process.exitCode = main()
+  } catch (error) {
+    console.error(`${error instanceof InstrumentError ? 'INSTRUMENT-FAIL' : '❌'} ${error?.message ?? error}`)
+    process.exitCode = error instanceof InstrumentError ? INSTRUMENT_FAIL : 1
+  }
+}

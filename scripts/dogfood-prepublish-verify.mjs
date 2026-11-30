@@ -16,7 +16,7 @@
 //
 // 加進 release.yml audit gates → fail 該 block publish。
 
-import { mkdtempSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, resolve, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -174,6 +174,30 @@ if (!existsSync(binPath)) {
   process.exit(1)
 }
 console.log('✓ qijenchen-ds-init bin available')
+// 真的跑一次已安裝的 bin(2026-11-30 起它從套件內附的 product-template 開新產品 repo):寫進全新暫存資料夾、必須 exit 0,
+// 產品 repo 的關鍵檔都在(.npmrc / .gitignore 是 npm pack 會丟的 dotfile,payload 以 blob 帶過去),而且釘的是剛打包的這一版。
+// 逐檔等價(與 buildPublishedTemplateMirror 比)由 scripts/test-product-template-init.mjs 負責,這裡只驗安裝後的入口真的能用。
+const initTarget = join(mkdtempSync(join(tmpdir(), 'ds-dogfood-init-')), 'product')
+try {
+  runNode(binPath, [initTarget], { cwd: consumerDir })
+} catch {
+  console.error('❌ qijenchen-ds-init 執行失敗(見上方輸出)')
+  process.exit(1)
+}
+const installedVersion = JSON.parse(readFileSync(join(dsRoot, 'package.json'), 'utf8')).version
+for (const path of ['package.json', 'AGENTS.md', 'CLAUDE.md', '.npmrc', '.gitignore', 'apps/template/package.json', 'governance/lock.json', 'scripts/setup-workspace.mjs']) {
+  if (!existsSync(join(initTarget, path))) {
+    console.error(`❌ qijenchen-ds-init 產出的產品 repo 缺 ${path}`)
+    process.exit(1)
+  }
+}
+const scaffoldPin = JSON.parse(readFileSync(join(initTarget, 'package.json'), 'utf8')).dependencies?.['@qijenchen/design-system']
+if (scaffoldPin !== installedVersion) {
+  console.error(`❌ qijenchen-ds-init 產出的 package.json 釘 @qijenchen/design-system ${scaffoldPin},應為剛打包的 ${installedVersion}`)
+  process.exit(1)
+}
+console.log(`✓ qijenchen-ds-init 建出產品 repo(釘 @qijenchen/design-system ${installedVersion})`)
+rmSync(dirname(initTarget), { recursive: true, force: true })
 
 // Step 5: vite build
 console.log('=== Step 5: vite build(catches missing peer deps)===')

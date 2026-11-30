@@ -99,7 +99,7 @@ const allIds = (path) => affectedStages(graph, [path]).map((stage) => stage.id).
 // Preserve the focused producer/consumer assertions below; governance-metadata
 // intentionally observes broad repository inputs and is asserted separately.
 const ids = (path) => allIds(path).filter((id) => id !== 'governance-metadata')
-assert.deepEqual(graph.stages.map((stage) => stage.id), ['release-version', 'provider-adapters', 'plugin-aliases', 'harness-authority-bindings', 'fork-template', 'baseline-mirrors', 'governance-metadata', 'backlog', 'control-plane'])
+assert.deepEqual(graph.stages.map((stage) => stage.id), ['release-version', 'provider-adapters', 'plugin-aliases', 'harness-authority-bindings', 'fork-template', 'baseline-mirrors', 'product-template-payload', 'governance-metadata', 'backlog', 'control-plane'])
 assert.equal(graph.schemaVersion, 5)
 assert.deepEqual(missingForkTemplateExactSources(graph.stages), [])
 assert.deepEqual(validateForkTemplateRuntimeBoundary(graph.stages), { missing: [], forbidden: [], generated: [] })
@@ -482,23 +482,23 @@ for (const [sourceId, sourcePath] of Object.entries(explicitEvidenceControlPlane
   assert.equal(controlPlane.sources.includes(sourcePath), true, `control-plane stage must name exact evidence authority:${sourcePath}`)
   assert.equal(ids(sourcePath).includes('control-plane'), true, `evidence authority is outside control-plane stage:${sourcePath}`)
 }
-assert.deepEqual(ids('packages/design-system/package.json'), ['control-plane', 'fork-template', 'release-version'])
+assert.deepEqual(ids('packages/design-system/package.json'), ['control-plane', 'fork-template', 'product-template-payload', 'release-version'])
 assert.deepEqual(ids('.claude-plugin/plugin.json'), ['control-plane', 'release-version'])
 assert.deepEqual(ids('.claude-plugin/marketplace.json'), ['control-plane', 'release-version'])
 assert.deepEqual(ids('governance/memory/MEMORY.md'), ['control-plane'])
-assert.deepEqual(ids('scripts/new-future-governance-provider.mjs'), ['control-plane', 'fork-template'])
+assert.deepEqual(ids('scripts/new-future-governance-provider.mjs'), ['control-plane', 'fork-template', 'product-template-payload'])
 assert.deepEqual(ids('.github/CODEOWNERS'), ['control-plane'])
 assert.deepEqual(ids('.github/workflows/governance-anchor.yml'), ['control-plane'])
 assert.deepEqual(ids('.github/workflows/visual-regression.yml'), ['control-plane'])
 assert.deepEqual(ids('.changeset/config.json'), ['control-plane'])
 assert.deepEqual(ids('.npmrc'), ['control-plane'])
 assert.deepEqual(ids('package-lock.json'), ['control-plane', 'release-version'])
-assert.deepEqual(ids('packages/storybook-config/package.json'), ['control-plane', 'fork-template', 'release-version'])
+assert.deepEqual(ids('packages/storybook-config/package.json'), ['control-plane', 'fork-template', 'product-template-payload', 'release-version'])
 assert.deepEqual(ids('packages/governance/package.json'), ['control-plane', 'release-version'])
 assert.deepEqual(ids('packages/governance/README.md'), ['control-plane'])
 assert.deepEqual(ids('packages/governance/bin/governance.mjs'), ['control-plane'])
 assert.deepEqual(ids('packages/governance/test/provider-adapter-generator.test.mjs'), ['control-plane'])
-assert.deepEqual(ids('template/ds-product-template/package.json'), ['control-plane', 'fork-template', 'release-version'])
+assert.deepEqual(ids('template/ds-product-template/package.json'), ['control-plane', 'fork-template', 'product-template-payload', 'release-version'])
 assert.deepEqual(ids('packages/governance/canonical/roles.json'), ['control-plane'])
 assert.deepEqual(ids('packages/governance/canonical/gates.json'), ['control-plane'])
 assert.deepEqual(ids('packages/governance/canonical/schemas/manifest.schema.json'), ['control-plane'])
@@ -551,15 +551,21 @@ assert.deepEqual(
   [],
   'provider-adapters must declare the exact schemas it reads',
 )
+// scripts/ 底下的檔也是 product-template-payload 的來源(mirror 產生器逐檔複製 scripts/,整棵樹宣告)。
 for (const providerAdapterSource of providerAdapterRuntimeSources.filter(source => source !== 'scripts/lib/provider-lifecycle.mjs')) {
-  assert.deepEqual(ids(providerAdapterSource), ['control-plane', 'fork-template', 'provider-adapters'])
+  assert.deepEqual(
+    ids(providerAdapterSource),
+    providerAdapterSource.startsWith('scripts/')
+      ? ['control-plane', 'fork-template', 'product-template-payload', 'provider-adapters']
+      : ['control-plane', 'fork-template', 'provider-adapters'],
+  )
 }
-assert.deepEqual(ids('scripts/lib/provider-lifecycle.mjs'), ['control-plane', 'fork-template', 'harness-authority-bindings', 'provider-adapters', 'release-version'])
+assert.deepEqual(ids('scripts/lib/provider-lifecycle.mjs'), ['control-plane', 'fork-template', 'harness-authority-bindings', 'product-template-payload', 'provider-adapters', 'release-version'])
 for (const providerAdapterSource of providerAdapterSchemaSources) {
-  assert.deepEqual(ids(providerAdapterSource), ['control-plane', 'fork-template', 'provider-adapters'])
+  assert.deepEqual(ids(providerAdapterSource), ['control-plane', 'fork-template', 'product-template-payload', 'provider-adapters'])
 }
-assert.deepEqual(ids('scripts/lib/consumer-control-plane-policy.mjs'), ['control-plane', 'fork-template'])
-assert.deepEqual(ids('scripts/schemas/npm-stage-receipt.schema.json'), ['control-plane', 'fork-template'])
+assert.deepEqual(ids('scripts/lib/consumer-control-plane-policy.mjs'), ['control-plane', 'fork-template', 'product-template-payload'])
+assert.deepEqual(ids('scripts/schemas/npm-stage-receipt.schema.json'), ['control-plane', 'fork-template', 'product-template-payload'])
 assert.deepEqual(ids('infra/governance/providers/compatibility-matrix.json'), ['control-plane', 'fork-template', 'harness-authority-bindings'])
 assert.deepEqual(ids('infra/governance/providers/certifications.json'), ['control-plane', 'fork-template'])
 assert.deepEqual(ids('infra/governance/providers/harness-registry.json'), ['control-plane', 'harness-authority-bindings'])
@@ -624,12 +630,12 @@ assert.deepEqual(
   ['control-plane', 'fork-template', 'governance-metadata', 'provider-adapters'],
   'root Decision Authority SSOT must invalidate every generated authority surface, including product consumers',
 )
-assert.deepEqual(ids('scripts/package-role-sources/AGENTS.package.md'), ['control-plane', 'fork-template', 'provider-adapters'])
-assert.deepEqual(ids('scripts/package-role-sources/CLAUDE.package.md'), ['control-plane', 'fork-template', 'provider-adapters'])
+assert.deepEqual(ids('scripts/package-role-sources/AGENTS.package.md'), ['control-plane', 'fork-template', 'product-template-payload', 'provider-adapters'])
+assert.deepEqual(ids('scripts/package-role-sources/CLAUDE.package.md'), ['control-plane', 'fork-template', 'product-template-payload', 'provider-adapters'])
 assert.deepEqual(ids('packages/design-system/AGENTS.md'), ['control-plane', 'provider-adapters'])
 assert.deepEqual(ids('packages/design-system/CLAUDE.md'), ['control-plane', 'provider-adapters'])
-assert.deepEqual(ids('scripts/governance-check.mjs'), ['control-plane', 'fork-template'])
-assert.deepEqual(ids('scripts/run-provider-hook.mjs'), ['control-plane', 'fork-template', 'provider-adapters'])
+assert.deepEqual(ids('scripts/governance-check.mjs'), ['control-plane', 'fork-template', 'product-template-payload'])
+assert.deepEqual(ids('scripts/run-provider-hook.mjs'), ['control-plane', 'fork-template', 'product-template-payload', 'provider-adapters'])
 assert.deepEqual(ids('packages/governance/src/authority-decision-evidence.mjs'), ['control-plane', 'fork-template', 'provider-adapters'])
 assert.deepEqual(ids('packages/governance/src/provider-hook-normalization.mjs'), ['control-plane', 'fork-template', 'provider-adapters'])
 // plugin-aliases joined 2026-08-04: the hooks/scripts alias now targets the canonical hook corpus
@@ -638,7 +644,7 @@ assert.deepEqual(ids('packages/design-system/ds-canonical/hooks/registrations.js
 assert.deepEqual(ids('.codex/hooks.json'), ['control-plane', 'provider-adapters'])
 assert.deepEqual(ids('generated/governance/provider-hook-coverage.json'), ['control-plane', 'provider-adapters'])
 assert.deepEqual(ids('generated/governance/provider-runtime-validator.mjs'), ['control-plane', 'provider-adapters'])
-assert.deepEqual(ids('scripts/test-authority-decision-evidence.mjs'), ['control-plane', 'fork-template'])
+assert.deepEqual(ids('scripts/test-authority-decision-evidence.mjs'), ['control-plane', 'fork-template', 'product-template-payload'])
 assert.deepEqual(ids('packages/governance/canonical/schemas/provider-hook-coverage.schema.json'), ['control-plane', 'provider-adapters'])
 assert.deepEqual(ids('.agents/skills/canonical-reviewer/SKILL.md'), ['control-plane', 'provider-adapters'])
 // Tombstone: the .claude/hooks mirror retired 2026-08-04 — no stage may consume or produce it.
@@ -695,7 +701,7 @@ assert.deepEqual(
 assert.deepEqual(ids('packages/governance/canonical/plugin-aliases.json'), ['control-plane', 'plugin-aliases'])
 assert.deepEqual(ids('template/ds-product-template/.codex/hooks.json'), ['control-plane', 'fork-template'])
 assert.deepEqual(ids('template/ds-product-template/.agents/skills/canonical-reviewer/SKILL.md'), ['control-plane', 'fork-template'])
-assert.deepEqual(ids('template/ds-product-template/schemas/provider-cli-toolchain.schema.json'), ['control-plane', 'fork-template'])
+assert.deepEqual(ids('template/ds-product-template/schemas/provider-cli-toolchain.schema.json'), ['control-plane', 'fork-template', 'product-template-payload'])
 assert.equal(
   graph.stages.find(stage => stage.id === 'fork-template').outputs.includes('template/ds-product-template/schemas/provider-cli-toolchain.schema.json'),
   true,
@@ -715,7 +721,11 @@ for (const recurringProjectionSource of [
   'infra/governance/schemas/consumer-upgrade-protocol.schema.json',
   'scripts/lib/consumer-control-plane-policy.mjs',
   'infra/governance/inventory/managed-repos.json',
-]) assert.deepEqual(ids(recurringProjectionSource), ['control-plane', 'fork-template'], `recurring consumer projection source must invalidate authority and fork-template:${recurringProjectionSource}`)
+]) assert.deepEqual(
+  ids(recurringProjectionSource),
+  recurringProjectionSource.startsWith('scripts/') ? ['control-plane', 'fork-template', 'product-template-payload'] : ['control-plane', 'fork-template'],
+  `recurring consumer projection source must invalidate authority and fork-template:${recurringProjectionSource}`,
+)
 assert.deepEqual(
   ids('infra/governance/lib/consumer-upgrade-protocol.mjs'),
   ['control-plane', 'fork-template', 'harness-authority-bindings'],
@@ -751,8 +761,8 @@ assert.equal(
 )
 assert.deepEqual(ids('governance/generated/control-plane.json'), ['control-plane'])
 assert.deepEqual(ids('governance/control-plane.lock.json'), ['control-plane'])
-assert.deepEqual(ids('scripts/governance-build-graph.json'), ['backlog', 'baseline-mirrors', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'provider-adapters', 'release-version'])
-assert.deepEqual(ids('scripts/test-governance-build-graph.mjs'), ['backlog', 'baseline-mirrors', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'provider-adapters', 'release-version'])
+assert.deepEqual(ids('scripts/governance-build-graph.json'), ['backlog', 'baseline-mirrors', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
+assert.deepEqual(ids('scripts/test-governance-build-graph.mjs'), ['backlog', 'baseline-mirrors', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
 assert.deepEqual(allIds('packages/governance/node_modules/fixture/index.js'), [])
 assert.deepEqual(allIds('packages/design-system/dist/index.js'), [])
 assert.deepEqual(allIds('scripts/generated/obsolete.mjs'), [])

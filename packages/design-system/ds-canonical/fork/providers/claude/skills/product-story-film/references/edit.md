@@ -1,0 +1,212 @@
+# 剪輯引擎（assets/engine）
+
+這是一個可以逐格渲染的 React 頁面：
+- `window.__setFrame(n)` 會畫出第 n 格。
+- `scripts/render.cjs` 用 headless Chromium 逐格截圖，再串流給 ffmpeg 編碼。
+- 所有動畫都是時間的純函數，所以任何一格都能單獨重算，結果完全一樣。
+
+這個特性有兩個好處：
+- **golden test**：改引擎的程式之後，同一格算出來的圖必須完全相同，可以拿來證明重構沒有改變畫面。
+- **regress**：修改影片之後，可以證明沒被要求改的地方，連一個像素都沒有變。
+
+## 專案資料夾（`scripts/init_project.sh` 會建好）
+
+```
+<workdir>/
+  repo-copy/          產品 repo 的 scratch 副本（產品 dev server，例：:5181）
+  cap/capture.cjs     擷取工具
+  cap/takes/*.cjs     take 腳本
+  cap/out/<take>/     f00000.jpg…（3 倍解析度的影格）和 meta.json（游標、marks、rects、config）
+  cap/out/cutouts/    裁好的元件 PNG
+  video/              剪輯引擎（Vite，預設 :5190；其他工具用 PORT 環境變數指定 port）
+  narration.json      旁白和字幕的文字（唯一的文字來源）
+  vo/                 <id>.wav（tts.py 錄好的旁白）
+  out/                cues、配樂、混音、算圖結果、film.mp4、film.srt
+  approved/           負責人認可的定格（regress 的基準）
+  notes/              owner-feedback.md（回饋紀錄）、source.json（repo commit 和副本的修改）
+```
+
+## 目前的結構
+
+- `src/core/camera.ts`：鏡頭、取景、take 時間重映射的數學，例如 monotone cubic、clampCam、planOf。這些是純函數，影片和 camlint 共用同一份程式。
+- `src/core/camlint.ts`：鏡頭與播放速度的檢查。
+- `src/Film.tsx`：故事和所有鏡頭的畫法，兩者還混在一起，見下方「目標介面」。skill 出貨的版本內建一支**範例故事**（虛構的 Acme 團隊：上線倒數 21 天，群組裡的一句承諾被訊息淹沒 → 問 AI → 變成任務 → 排進行事曆），只用來示範每一種鏡頭；它的鏡頭數字和 `test/example-takes.json`、`scripts/tests/make_synthetic_takes.py` 是同一組。產品自己的片，故事部分照下方「換成新故事」換掉，跟著那支片的文字原始碼放在產品 repo 的 `docs/film/<片名>/video/src/`。
+- `src/lib/anim.ts`：easing、spring、keyframe 等工具。
+- `src/ui/primitives.tsx`：只剩 Logo 和 GradientText。不要在這裡重畫產品的 UI。
+- **產品 repo 的治理檢查**：產品 repo 的 `governance:check`（和 CI 的 Verify consumer）會掃 repo 裡的原始碼，包括收進 `docs/film/<片名>/` 的引擎原始碼，套用的是產品介面的規則（skill 自己的資料夾是設計系統鏡像過來的，另外整份比對雜湊，不在這個掃描範圍）。所以引擎裡影片專用的字級和圓角，每一行都加了一個標記，例如 `/* @token-registry-ok: 影片片尾：品牌字 116px 是影片標題字級… */`。
+  - 原因：這些值用在 1080p 影片畫面上，或要跟著鏡頭縮放；設計系統的介面字級和圓角 token 都不涵蓋。
+  - 新增一行有 `fontSize` 或 `borderRadius` 的樣式時，也要照做。每一行的理由要具體，至少 10 個字，而且不能跟其他行重複（`governance/consumer-governance.md`「Reasoned exemptions」）。
+  - 不要把這些值改藏到別的副檔名或資料夾。治理刻意不允許用改名的方式躲過檢查。
+- **`STYLE`**（在 `Film.tsx` 的上方）：真實介面以外，所有畫上去的東西的樣子。每支片依產品調性和故事決定（story.md 第 6 節）；目前的值是內建範例故事的（沿用第一支認可成片的風格）。
+  - 包括：背景（深、淺）、浮起時的陰影、文字和強調色、淡化遮罩、章節字卡的句點和背光、開場大字的字型、暗角、回顧的連接線。
+  - 改 `STYLE` 只會換顏色和調子，品質底線不受影響（細邊框加短淡陰影、不發光、不做 3D）。
+  - 要配合產品介面本身的顏色（例：`emphs` 的 `bg`、聊天室後面的淡化底色），跟著各個鏡頭的資料寫，不放在 `STYLE`。
+  - 驗證：用目前的值時，畫面跟抽出前逐像素相同（golden test：28 張定格，涵蓋每一種鏡頭）。
+- **`BRAND`**（在 `Film.tsx` 的最上面）：片尾的品牌設定。拍片的人決定要不要換；產品的預設值寫在產品 repo 的 `docs/film/product-facts.md`。出貨的值是範例故事的（Acme），正式的片一定要換成產品自己的。
+  - `name`：片尾的品牌名稱。
+  - `wordWidth`：品牌名稱在 116px、粗體下的寬度。設成 `null` 會在瀏覽器裡自動量，換名稱時就這樣設。
+  - `tagline`：片尾的副標，分成前半句和強調的字。
+  - `logo`：`null` 是範例故事的佔位標誌（`ui/primitives.tsx`，不是任何產品的 logo）；正式的片填 `cap/out` 底下的產品 logo 圖檔路徑，例如 `'brand/logo.svg'`。
+  - `accent`：tagline 強調字的漸層，加上 logo 底下的光暈顏色。換 logo 時要一起換。
+  - 驗證（抽出 `BRAND` 的那一次）：用當時的值，畫面跟之前逐像素相同（golden test：recap 和片尾，共 14 張定格）。換成測試用的品牌（另一個名稱、綠色 logo）時，片尾會自動重新置中。
+
+### 鏡頭種類（`Film.tsx` 的 `SHOTS`）
+
+| 種類 | 用途 |
+|---|---|
+| `type` | 開場大字（例：「上線倒數 21 天」） |
+| `flood` | 真實的通知湧入；最後主角元件滑到章節字卡的位置，其他元件散開 |
+| `take` | 一段連續的真實操作；可以帶 `card`（章節字卡）和 `transIn`（`zoom` 或 `bloom`） |
+| `bury` | 痛點的高潮：承諾被通知蓋過，整個畫面失焦、變暗。不移動任何整塊畫面，所以不會露出邊緣 |
+| `recap` | 前一段縮成一格，四格用連接線串成流程，最後收成 Logo |
+| `logo` | Logo、品牌名和 tagline |
+
+### `take` 的欄位
+
+- **`keys`**：`{ t, src, cam?: [cx, cy, zoom], jump? }`
+  - `cam` 可以省略：只帶 `src` 的關鍵影格只調整播放進度，不改變鏡頭路徑。常見用法：要讓某段維持精確 1 倍速時，在減速之前放一個。
+  - `t`：本體的秒數。`src`：影格編號。
+  - 鏡頭和播放進度都用 monotone cubic 插值：可以有停頓，也不會衝過頭。
+  - `jump: { to, fade }`：播放進度跳到 `to`，並在同一個取景下淡入淡出 `fade` 格。
+  - `jump.scroll: { region, dy, split? }`：舊的做法，保留是為了相容；新的片子用 `scrollFx`。兩者的差別在於：用 `jump.scroll` 時，播放進度會跳到 `to`。
+    - **有 `split`（一律這樣用）**：`split` 以上是兩張畫面共同的部分，只從舊畫面取，然後平移 `dy`。以下的部分，舊內容先滑出淡出，新內容再滑入淡入，兩者不重疊，所以沒有殘影。
+    - 沒有 `split`：兩層一起移動，並且交叉淡化。內容不同時會有殘影，camlint 會提出警告。
+    - 捲動用 smoothstep 曲線，跟只有兩個關鍵影格的鏡頭移動形狀一樣。把鏡頭的下一段移動排在同一段時間內（例：`fade: 78`，下一個鏡頭 key 在 1.3 秒後），兩者就會合成一次連續的移動，不會「動→停→再動」。
+- **`scrollFx`**：`{ at, dur, before, after, region, dy, split }`。**產品自己捲動清單時，優先用這個。**
+  - 底下的 take 照常往前播，所以轉圈圖示等持續動畫保持連續。
+  - `region` 內改畫兩張固定的畫面（`before`、`after` 兩張原始格）：`split` 以上是共同的部分，只平移 `dy`；以下的舊內容先滑出淡出，新內容再滑入淡入，兩者不重疊，所以沒有殘影。
+  - 移動曲線是 smoothstep，跟只有兩個關鍵影格的鏡頭移動形狀相同。把鏡頭的下一段移動排在同一段時間內，兩者就會合成一次連續的移動。
+  - `chrome`：捲動區外、仍在畫面上的固定介面，例如面板標題列和轉圈標誌。這一塊會從 `before` 起照 1 倍速播放，持續動畫才不會被拉成慢動作。底下的播放進度明顯變慢時，就要設定它。
+  - camlint 會把 scrollFx 和鏡頭合起來，檢查有沒有「動→停→動」；scrollFx 期間底下的播放低於 0.9 倍、又沒有設定 `chrome` 時，也會提出警告。
+- **`card`**：`{ text, app, hold, unfold, hero, radius, enter }`
+  - 字卡上顯示的，是 `keys[0].src` 那一格裡 `hero` 區域的真實元件。
+  - 它會沿著幾何路徑展開，最後剛好落在 `keys[0].cam` 的取景。
+- **`lifts`**：讓元件浮起，用細邊框加淡陰影，並淡化背景。`flat` 用在固定在畫面上的面板，`scrim` 控制淡化的深淺。
+- **`emphs`**：文字淡化，只留 `rects` 是深色。`within` 限制淡化的範圍；`brk` 讓配樂在這段留白。
+- **`cursor`**：游標顯示的時間窗。camlint 也用它判斷「角色正在操作」。
+- **`vo`**：`{ id, at }`，`at` 是相對於這個鏡頭開始的秒數。
+
+### 強調與轉場的用詞（用這些，不要自己發明新的）
+
+| 要做的事 | 用 | 不要用 |
+|---|---|---|
+| 讓一個元件成為焦點 | 鏡頭推近，加上 `lifts`（細邊框、淡陰影、背景淡化 0.1–0.3） | 外框、霓虹發光、箭頭、圈起來 |
+| 讓一句話被讀到 | `emphs` 文字淡化 | 螢光筆、底線動畫 |
+| UI 在同一個取景裡瞬間改變 | `jump`，原地淡入淡出：局部變化 0.15–0.2 秒，大範圍變化 0.2–0.35 秒 | 硬切 |
+| 進入下一章 | 字卡上的真實元件展開成即時畫面 | 字卡和畫面之間硬切 |
+| 從暗轉亮 | `bloom`：從中心柔和亮起 | 硬邊的圓形擦除、六角形擦除 |
+| 沉下去 | 整個畫面失焦、變暗，上層的元素下沉 | 整塊背景往下拉（會露出邊緣） |
+| 回顧 | 縮成一格，用連接線串起來 | 四張圖並排；或接在一個點擊後面，讓人以為「點下去就變出來」 |
+
+## camlint：算圖之前先檢查鏡頭
+
+```
+node scripts/lint.cjs                       # 引擎在跑的時候，檢查目前的故事
+node video/src/core/camlint.ts takes.json   # 或直接檢查一份鏡頭表（格式見 test/example-takes.json）
+```
+
+| 規則 | 量的是什麼 | 上限 | 對應的負責人回饋 |
+|---|---|---|---|
+| pan too fast | 內容在畫面上的移動速度（px/s，已換算縮放） | 2200 | 「捲一下就跳到下面」 |
+| zoom too fast | 縮放速度（每秒的 ln(zoom) 變化） | 1.5 | 「縮放閃了一下」 |
+| pop | 移動速度在一格之內的變化（px/s） | 280 | 「前後突兀地縮放了一下」 |
+| playback too fast while acting | 顯示游標時，每輸出一格前進幾格原始影格 | 1.4 | 「建立任務……都超快」「看不懂要幹嘛」 |
+| scrollFx slow underneath（警告） | scrollFx 期間，底下的播放低於 0.9 倍，又沒有設定 `chrome` | 0.9 倍 | 轉圈標誌被拉成慢動作（pbf-v9 修正前是 0.18 倍） |
+| uneven 1x（警告） | 平均 0.95–1.05 倍速的地方，有原始格被跳過或重複 | 步進 +1 | 「思考時的動畫瘋癲」：有轉圈圖示、光掃文字的段落，這個警告要當成錯誤 |
+| playback fast（警告） | 沒有游標時的快轉，例如等 AI 回答 | 3 | — |
+| camera leaves the capture mid-move（超過 2 px 是 error，以下是警告） | 插值途中鏡頭被推出擷取範圍，會在邊界突然停住。關鍵影格本身超出邊界不算，例如 `[1140, 0, 2.4]` 代表「貼齊頂端」，會在插值前就先被 clamp | 1 CSS px | 縮放閃一下、露出邊緣 |
+| stop-and-go | 同一方向的兩段移動之間，停了 1–12 格（鏡頭本身；以及捲動時「產品的捲動 + 鏡頭」合起來的移動） | 0 | 「為什麼看起來有點卡頓」 |
+| scroll without split（警告） | 捲動式交叉淡化沒有用 `split` | — | 「有殘影不順暢」 |
+| dissolve shorter than 0.15 s／longer than 0.35 s（警告） | 原地淡入淡出的長度 | 9–21 格 | 太短像硬切，太長會變成殘影。哪一級才對，要看畫面變了多少：`node scripts/lint.cjs --jumps out/jumps.json`，再跑 `python3 scripts/filmcheck.py jumps out/jumps.json cap/out`（局部 9–12 格，大範圍 12–21 格） |
+| scroll too fast | 捲動時內容的移動速度 | 2200 px/s | 「捲一下就跳到下面」 |
+
+**校準**：上限是用負責人最後認可的第一支成片校準的（pbf-v9；pbf-vN 是那支片的版本號，它的鏡頭名稱 Talk／AI／Task／Time 和內建範例故事相同）。
+- 那支片的最大值：平移 2050 px/s（AI 段 27.7 秒附近）、縮放 1.30、pop 245、操作時的播放速度瞬間 1.33。
+- 檢查結果：0 個 error、1 個 warning。原本 Talk 7.82 秒那個「0.17 秒的原地淡入淡出」不再算警告：那是局部變化，依 pbf-v11 的規則，10 格是對的。
+  - AI 0.12 秒：跳過一格（這時還沒有轉圈圖示）。
+  - （pbf-v8 時還有 AI 4.15 秒：t=4.01–4.31 之間跳過 408、417 兩格。camlint 抓到之後，「最佳實務」查出轉圈標誌其實轉到原始格 459，所以在 pbf-v9 修正：加了一個只帶 `src` 的關鍵影格，並設定 `scrollFx.chrome`。這個舊版本存成 `known-bad.json` 的 `AI_V8_NO_CHROME`，camlint 會報出「0.18 倍」和跳格）
+  - （pbf-v7 時還有 Task 2.85–3.65 秒、6.13–6.37 秒「插值途中被推出邊界」。camlint 抓到後，「最佳實務」在 pbf-v8 修正：縮到全景 1.0 倍的地方讓鏡頭停 0.08 秒，靠邊的目標往內移 3–5px。現在推擠是 0。這條保留在 `known-bad.json` 的 `TASK_BEFORE_V8`）
+- 已知有問題的鏡頭（`test/known-bad.json`）全部都會被擋下，包括：
+  - `AI_BEFORE_24`：卡頓加上殘影。
+  - `AI_V25_SPED_UP`：思考時快轉 5.5 倍，以警告的形式出現。
+  - `SCROLLFX_THEN_STOP`：捲動結束，停了 7 格，鏡頭才接著動。
+- 反過來，第 24 條之前的 AI 段（`test/known-bad.json` 的 `AI_BEFORE_24`）會被抓到兩件事，正好是負責人在第 24、25 條指出的問題：
+  - stop-and-go：捲動結束、停 2 格，鏡頭才往下移。
+  - scroll without split：殘影。
+
+**數字通過，不等於看起來順**：第 24 條之前，那段捲動式交叉淡化（85px、0.5 秒）的速度並沒有超過任何上限，但負責人還是看出了「卡頓」和「殘影」。所以 camlint 現在直接檢查這兩種形狀。不過看起來順不順，最後還是要看一排 10fps 的畫面來確認。
+
+**舊驗收清單裡有一條可能是錯的**：「0.9 秒內鏡頭往下移了 300px」那條例子，很可能來自被負責人否定的那次修改（「你改的地方原本是沒問題的」）。新的上限改用成片校準，不再引用那個例子。
+
+## 換成新故事（目前的做法）
+
+1. 照 capture.md 寫 take 腳本並擷取；在關鍵時刻用 `c.mark()`，剪輯要對準的元件用 `c.rect()` 記下來。
+2. 把 `Film.tsx` 裡的故事部分換掉：
+   - 矩形常數（改用 `meta.rects`）
+   - `TAKES`
+   - `SHOTS`
+   - `type`、`flood`、`bury`、`recap` 裡寫死的文字和元件（品牌集中在 `BRAND`）
+   - `cutCues` 裡被排除的 mark 名稱
+3. 先放旁白的時間點（`vo`），再依旁白的長度調整 `keys` 的 `t`。
+4. 跑 `node scripts/lint.cjs`，要 0 個 error。
+5. 出定格檢查：`PORT=5190 node scripts/stills.cjs stills 1.0 5.3 …`，排成大圖逐張看。
+6. 匯出 cue：`node scripts/cues.cjs out/cues.json`，會印出總格數。
+7. 聲音：見 sound.md。
+8. 算圖：`node scripts/render.cjs out/r`。worker 數和總格數都會自動決定。然後跑 `bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt`。只想看某一段時，用 `bash scripts/clip.sh <開始秒> <結束秒> out/clip.mp4`。
+9. 驗收：見 qc.md。移動較多的段落，另外跑 `python3 scripts/motioncheck.py out/film.mp4 <開始秒> <長度>`。
+
+## 目標介面：引擎和故事分開
+
+**為什麼要分**：目前換一個故事，要改 `Film.tsx` 裡的幾百行程式。改的時候很容易改壞鏡頭的數學，也沒辦法證明沒改壞。分開之後，換故事只要換一個資料檔；引擎的修改則一律用 golden test 證明畫面沒有變。
+
+**為什麼用 TypeScript 模組，不用 JSON**：每支世界級的片都會有一兩個量身打造的畫面，例如這次的「被淹沒」。JSON 放不下這種畫面，TypeScript 可以在同一個檔案裡放資料，也能放客製的鏡頭元件，而且有型別檢查。
+
+```ts
+// video/src/story/<name>.story.ts  —— 換故事只換這個檔案（加上 cap/takes 和 narration.json）
+import { defineStory, take, title, montage, sink, recap, logo, rect } from '../core'
+import { Bury } from './custom/Bury'                  // 這支片專屬的畫面，可以有，但要少
+
+export default defineStory({
+  brand: { name: 'Acme', logo: '/brand/logo.svg', tagline: 'Nothing slips.', accent: '#2563eb' },
+  output: { w: 1920, h: 1080, fps: 60 },
+  chapters: { chat: { label: 'Chat', icon: 'MessageCircle' }, ai: { label: 'AI agent', icon: 'Sparkles' } /* … */ },
+  shots: [
+    title({ dur: 2.0, lines: ['上線倒數', '21 天'], vo: [['H1', 0.2]] }),
+    montage({ dur: 3.4, cutouts: ['b_dm', 'b_mention', 'b_approvals', 'b_forward'], hero: 'b_all', vo: [['H2', 0.15]] }),
+    take({ name: 'Talk', take: 'story_chat2', theme: 'dark', dur: 9.3,
+      card: { text: 'Talk', chapter: 'chat', hold: 1.4, unfold: 0.8, hero: rect('story_chat2', 'BANNER') },
+      keys: [/* 同目前的寫法 */], emphs: [/* … */], cursor: [{ from: 0.02, to: 0.75 }], vo: [['S1', 1.6], ['S2', 7.7]] }),
+    Bury({ dur: 6.4, take: 'story_chat2', src: 378, vo: [['P1', 0.9], ['P2', 3.3]] }),
+    /* … */
+    recap({ dur: 5.2, tiles: ['Talk', 'AI', 'Task', 'Time'], connector: 'chain', vo: [['E1', 0.3]] }),
+    logo({ dur: 5.0, vo: [['E2', 0.35]] }),
+  ],
+  sound: {
+    sfx: { send: 'pop', ask: 'whoosh-up', answered: 'chime', dueSet: 'tick' },        // mark → 音效
+    music: { key: 'D', sections: [{ at: 'start', mood: 'tension' }, { at: 'cue:reveal', mood: 'bright' }, { at: 'cue:recap', mood: 'swell' }] },
+  },
+})
+```
+
+- `rect(take, name)` 從 `meta.rects` 讀取，重拍之後會自動更新，不必再手動量。
+- 旁白的文字只放在 `narration.json`：TTS、字幕和混音都讀它。故事檔只引用 id 和時間點。
+- 引擎依賴 `@qijenchen/design-system` 只是為了 tokens 的 CSS。如果產品不用這套設計系統，就拿掉這個 import，換成那個產品自己的 tokens 和字型。
+
+## 遷移步驟（每一步都要通過 golden test）
+
+```
+python3 -I scripts/tests/make_synthetic_takes.py <old>/cap/out      # 兩邊都放同一份合成的 take
+bash scripts/tests/golden_engine.sh <old_workdir> <new_workdir>      # 定格、cue 都要完全相同
+```
+
+1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
+2. 把 `SHOTS`、矩形常數、`TAKES`、`CUTOUTS` 和 `RECAP_FRAMES` 搬到 `story/example.story.ts`；把 `TypeView`、`LogoView`、`FloodView`、`RecapView` 寫死的內容改成參數。golden test 必須完全相同。
+3. `cutCues` 改成通用的輸出：鏡頭邊界、字卡、轉場、點擊、打字，以及所有 mark。各個 mark 要配什麼音效，交給故事的 `sound.sfx` 決定。配樂改讀 `sound.music`（見 sound.md）。golden test 只比畫面；聲音另外比對 cue 清單。
+4. 用一個新情境，只做到風格定格為止，確認換故事只需要動 story 檔、take 腳本和旁白稿。
+
+## 效能與穩定
+
+- 每格是 4320×2430 的 JPEG，解碼之後很大，所以快取最多只保留 14 格，而且用 LRU：每次用到就刷新。這樣，特效整段都要用到的固定畫面，才不會被一路經過的影格擠掉；被擠掉的話，那幾格會畫成空白、閃一下（pbf-v9）。
+- Chromium 要加 `--disable-gpu --disable-accelerated-2d-canvas`；放大取景時，用 canvas 直接畫出裁切區域。
+- 算圖的 worker 數預設是自動的：CPU 核心數減一，並受記憶體限制（每個 worker 約 1.5 GB）。60 秒的片，2 個 worker 大約 6 分鐘，3 個大約 4 分鐘。
+- 同時跑兩個引擎時，各用一個 port（`PORT=5191 …`）。golden test 就曾經因為舊伺服器佔著 port，結果拿舊引擎跟舊引擎比。

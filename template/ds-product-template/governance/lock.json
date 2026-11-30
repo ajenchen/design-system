@@ -3,8 +3,8 @@
   "schemaVersion": 1,
   "role": "template-consumer",
   "release": {
-    "designSystem": "0.1.0-beta.156",
-    "storybookConfig": "0.1.0-beta.156"
+    "designSystem": "0.1.0-beta.157",
+    "storybookConfig": "0.1.0-beta.157"
   },
   "upgradeTrust": {
     "schemaVersion": 1,
@@ -42,24 +42,24 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "e14e7b91d58e493d2561883125ae776eec257e6a66a50fd3eb42971fe6feb9c2",
+    "forkCorpusLockSha256": "c64821969777f843b06f641c47d9aebef194dd43ebe82b89462a1b6536e0bd5c",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
-    "providerLifecycleSha256": "595f8a3516eb404f072a76012412ee8ab5ab9d0cd3ac2cbda3f59ca51d116024",
-    "providerInventorySha256": "5ece046344560402060a935d32f1e2ed0cd9089dbfb08b98a6daad981cd1a683",
+    "providerLifecycleSha256": "1d3dda004942313787924bcbaaeec032eb13513bd1290d9a9a50c45d44d97237",
+    "providerInventorySha256": "4db74c7028d2cba95d8dae2a8b5840b6a37718c72b1a5c52af67810003f60734",
     "executionRuntimeSha256": "d9377cc45308731f287d7b1711b7c38fc4e02ff8f84729bcbbf01bb52d136904",
     "commonInstructionSha256": "ef8fbf6778105a579f4ead88d5de977a47b5f93ea586d8d8e35ce5dc9321af68",
     "providerArtifactDigests": {
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
         "hookSha256": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1",
-        "skillsSha256": "3856ad27088b2a2f5398592e101a55531287cd425fb667d0d42522e972014028",
+        "skillsSha256": "838587fade55b30c4f039840ddd3bcbdfadc6cfe65cf87714fdc422f76aec228",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "ef8fbf6778105a579f4ead88d5de977a47b5f93ea586d8d8e35ce5dc9321af68",
-        "hookSha256": "78748b0379593f8575a7937c84a70671367ed1d58448b0de70f94cd584ac2996",
-        "skillsSha256": "c6ab99bc6a0a5728b35b59e59f44a70358854e9a3bd62cf2c4528de709139d74",
+        "hookSha256": "6755f942cf921bc5e205a3a2ae88295297056459bc2207b1d2c495f14ac456a7",
+        "skillsSha256": "c419420ffeac53d3c130a1e9033ecdb668071c1a247f8c0ba7c4d0fec1a62029",
         "treeDigests": {}
       },
       "generic": {
@@ -74,8 +74,8 @@
     },
     "governanceCheckSha256": "7f4df316b19f88f045e1d05141af11f2a0b7ecd55f5f672e7a2f0a578d5e527b",
     "utilityRegistrySha256": "8ad45d0058485955d8cf76c146d9ec07216afdbd1f21f67b50588e76f3e72e38",
-    "sharedSkillsSha256": "9a7912ed1e261b1bbc259f141c5badb5d8f564f59fb2bb778e0b11c409bdf070",
-    "sharedSkillCount": 11,
+    "sharedSkillsSha256": "b61a33cf7ef45408fa38bb66ccdeef4d2d8460b6cacd9589fb594a3f16d2da85",
+    "sharedSkillCount": 12,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
       "governance:check": "node node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs --repo . --hooks-off",

@@ -129,6 +129,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 溢出選單 / 更多動作 | **`MoreVertical`** | ❌ `MoreHorizontal`(row 內水平排 icon 跟水平動作按鈕群視覺混淆,縱向三點更明確) |
 | 路徑收合(Breadcrumb ellipsis)| `MoreHorizontal` | 唯一保留 `MoreHorizontal` — 沿路徑方向省略,非 overflow menu |
 | 關閉(Close / Dismiss)| `X` | ❌ `XCircle`(error status,語義衝突) |
+| 返回上一層(子頁返回)| `ArrowLeft` | ❌ `ChevronLeft`(上一筆 / 上一頁 / 捲動箭頭 = 同一層裡移動,不是回上一層) |
 | 成功 / 完成 | `Check` / `CircleCheck` | — |
 | 失敗 / 錯誤 | `XCircle` | — |
 | 警告 / 提醒 | `TriangleAlert` | — |

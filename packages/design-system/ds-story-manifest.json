@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-30T03:12:20.698Z"
+    "generatedAt": "2026-11-30T09:31:29.353Z"
   },
   "components": {
     "accordion": {
@@ -791,6 +791,8 @@
           "design-system-components-dialog-展示--large-with-table",
           "design-system-components-dialog-展示--extra-large-two-column",
           "design-system-components-dialog-展示--extra-large-settings",
+          "design-system-components-dialog-展示--side-panel-in-dialog",
+          "design-system-components-dialog-展示--settings-sub-page",
           "design-system-components-dialog-展示--resize-while-open",
           "design-system-components-dialog-展示--with-tabs-in-header",
           "design-system-components-dialog-展示--open-snapshot",
@@ -1978,5 +1980,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1115
+  "totalStories": 1117
 }

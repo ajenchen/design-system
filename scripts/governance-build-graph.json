@@ -339,6 +339,68 @@
       "sourceOutputOverlaps": []
     },
     {
+      "id": "product-template-payload",
+      "auditScope": "none",
+      "generate": [
+        "node",
+        "scripts/build-product-template-payload.mjs"
+      ],
+      "check": [
+        "node",
+        "scripts/build-product-template-payload.mjs",
+        "--check"
+      ],
+      "runtimeEntrypoints": [
+        "scripts/build-product-template-payload.mjs"
+      ],
+      "sources": [
+        "apps/template/",
+        "packages/design-system/ds-canonical/fork/",
+        "packages/design-system/package.json",
+        "packages/governance/src/closed-tool-execution.mjs",
+        "packages/storybook-config/package.json",
+        "scripts/",
+        "scripts/build-product-template-payload.mjs",
+        "template/ds-product-template/"
+      ],
+      "sourceResolvers": [
+        "product-provider-local-state"
+      ],
+      "sourceExcludes": [
+        "apps/template/.DS_Store",
+        "apps/template/.cache/",
+        "apps/template/.turbo/",
+        "apps/template/.vite/",
+        "apps/template/coverage/",
+        "apps/template/dist/",
+        "apps/template/node_modules/",
+        "apps/template/storybook-static/",
+        "apps/template/tsconfig.tsbuildinfo",
+        "scripts/.gate-bundles/",
+        "scripts/generated/",
+        "template/ds-product-template/.cache/",
+        "template/ds-product-template/.git/",
+        "template/ds-product-template/.idea/",
+        "template/ds-product-template/.netlify/",
+        "template/ds-product-template/.next/",
+        "template/ds-product-template/.parcel-cache/",
+        "template/ds-product-template/.turbo/",
+        "template/ds-product-template/.vscode/",
+        "template/ds-product-template/build/",
+        "template/ds-product-template/coverage/",
+        "template/ds-product-template/dist/",
+        "template/ds-product-template/node_modules/",
+        "template/ds-product-template/package-lock.json",
+        "template/ds-product-template/storybook-static/",
+        "template/ds-product-template/tmp/"
+      ],
+      "outputs": [
+        "packages/design-system/product-template/"
+      ],
+      "outputResolvers": [],
+      "sourceOutputOverlaps": []
+    },
+    {
       "id": "governance-metadata",
       "auditScope": "none",
       "generate": [

@@ -19,7 +19,7 @@
 ### Scenario B — Fork published template repo
 
 **用戶**:純做產品 / 不需看 DS source 的人
-**入口**:`ajenchen/ds-product-template` GitHub「Use this template」(該 repo 內容 = mirror artifact,**非 SSOT**,by 自動 mirror workflow auto-generate from DS repo)
+**入口**:`ajenchen/ds-product-template` GitHub「Use this template」(該 repo 內容 = mirror artifact,**非 SSOT**,by 自動 mirror workflow auto-generate from DS repo);或 npm `npx --package @qijenchen/design-system@<版本> qijenchen-ds-init <資料夾>` —— 兩者出自同一個 mirror 產生器,同版本逐位元相同(`package-lock.json` 除外),等價由 `scripts/test-product-template-init.mjs` 在 CI 證明(`packages/design-system/README.md`「從零開一個產品」)
 **他拿到**:scaffold + committed `AGENTS.md` 共用指令 + Claude/Codex adapters + Agent Skills generated views；exact DS version 內含同版治理 payload
 **DS 取得方式**:`@qijenchen/design-system` npm registry(exact `X.Y.Z`;升級只走 reviewed PR)
 **Governance 取得**:Day-0 committed provider views + exact npm `ds-canonical/fork` payload。SessionStart 只做 read-only verification，不安裝、不解析 dist-tag、不改 workspace。**不需 plugin**；native hooks 只是回饋加速器，provider-neutral check + CI 是 hard authority。

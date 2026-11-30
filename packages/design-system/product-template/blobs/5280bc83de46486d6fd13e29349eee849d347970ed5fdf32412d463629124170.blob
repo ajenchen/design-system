@@ -1,0 +1,149 @@
+{
+  "$schema": "../schemas/provider-cli-toolchain.schema.json",
+  "schemaVersion": 2,
+  "kind": "provider-cli-toolchain",
+  "registry": "https://registry.npmjs.org/",
+  "packageLock": {
+    "path": "infra/governance/providers/provider-cli-toolchain.package-lock.json",
+    "consumerPath": "governance/provider-cli-toolchain.package-lock.json",
+    "sha256": "d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb",
+    "lockfileVersion": 3,
+    "rootName": "@qijenchen/provider-cli-toolchain",
+    "rootVersion": "0.0.0",
+    "packageCount": 16
+  },
+  "packageContent": {
+    "protocol": "npm-ustar-package-tree-v1",
+    "modePolicy": "excluded-portable-content-only",
+    "packages": [
+      {
+        "lockPath": "node_modules/@anthropic-ai/claude-code",
+        "platforms": ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64"],
+        "treeSha256": "a2da91495d46bd28f653a33aaa5dee3181254beda82cf8e93134967d9f625432",
+        "fileCount": 7,
+        "totalBytes": 190269
+      },
+      {
+        "lockPath": "node_modules/@anthropic-ai/claude-code-darwin-arm64",
+        "platforms": ["darwin-arm64"],
+        "treeSha256": "9f3025414bc543a387947fff399e6360c46d471f2267f3cf74c4fcd9b1f0329d",
+        "fileCount": 4,
+        "totalBytes": 310114753
+      },
+      {
+        "lockPath": "node_modules/@anthropic-ai/claude-code-darwin-x64",
+        "platforms": ["darwin-x64"],
+        "treeSha256": "38619705c593c060231a81ad7587fef79ab0c392265bfa30d87accb23d1eec27",
+        "fileCount": 4,
+        "totalBytes": 324381881
+      },
+      {
+        "lockPath": "node_modules/@anthropic-ai/claude-code-linux-arm64",
+        "platforms": ["linux-arm64"],
+        "treeSha256": "8f97cc9d2f682f17236cd2ea6e8da286d578b23ff995c9de1d134e98e39c8cf8",
+        "fileCount": 4,
+        "totalBytes": 328460138
+      },
+      {
+        "lockPath": "node_modules/@anthropic-ai/claude-code-linux-x64",
+        "platforms": ["linux-x64"],
+        "treeSha256": "b32b31106c2f7b0e30ce0d36efcbe348f60ec7af44a326831b7cff467247fa05",
+        "fileCount": 4,
+        "totalBytes": 328262586
+      },
+      {
+        "lockPath": "node_modules/@openai/codex",
+        "platforms": ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64"],
+        "treeSha256": "65b09d23a8acdfd2f34c071e214bc63c30e1a5ab50133813f04de5b0631e626e",
+        "fileCount": 3,
+        "totalBytes": 11132
+      },
+      {
+        "lockPath": "node_modules/@openai/codex-darwin-arm64",
+        "platforms": ["darwin-arm64"],
+        "treeSha256": "1fe32ee35a7974fda0aff97286ea03f099e494d8049b25751795b6bcbcbb9028",
+        "fileCount": 7,
+        "totalBytes": 311636299
+      },
+      {
+        "lockPath": "node_modules/@openai/codex-darwin-x64",
+        "platforms": ["darwin-x64"],
+        "treeSha256": "aa2482a47de02d5acc5c48ac69573c75567c65a7c68876004f8d8662d5d16ea4",
+        "fileCount": 7,
+        "totalBytes": 337295946
+      },
+      {
+        "lockPath": "node_modules/@openai/codex-linux-arm64",
+        "platforms": ["linux-arm64"],
+        "treeSha256": "0fad650be947c1983b8df8e050fb6cfc6671944cfddc75324f34d11de516db85",
+        "fileCount": 8,
+        "totalBytes": 308594479
+      },
+      {
+        "lockPath": "node_modules/@openai/codex-linux-x64",
+        "platforms": ["linux-x64"],
+        "treeSha256": "c7cfca02906e56f4bfa00a4b23a2696fd7d78b5b64bda9931d1e1705445d61ea",
+        "fileCount": 8,
+        "totalBytes": 351524922
+      }
+    ]
+  },
+  "installPolicy": {
+    "ignoreScripts": true,
+    "signatureAudit": true,
+    "auditLevel": "high",
+    "runtimeDirectory": "node_modules/.provider-cli-toolchain",
+    "shimDirectory": "node_modules/.bin",
+    "supportedPlatforms": [
+      "darwin-arm64",
+      "darwin-x64",
+      "linux-arm64",
+      "linux-x64"
+    ]
+  },
+  "providerBindings": [
+    {
+      "providerId": "codex",
+      "provisioning": "repo-provisioned-cli",
+      "toolProviderId": "codex"
+    },
+    {
+      "providerId": "claude-code",
+      "provisioning": "repo-provisioned-cli",
+      "toolProviderId": "claude-code"
+    },
+    {
+      "providerId": "ci",
+      "provisioning": "external-runtime",
+      "toolProviderId": null
+    }
+  ],
+  "tools": [
+    {
+      "providerId": "claude-code",
+      "packageName": "@anthropic-ai/claude-code",
+      "version": "2.1.316",
+      "executable": "claude",
+      "binKind": "platform-native",
+      "packageBin": "bin/claude.exe",
+      "platformPackage": {
+        "nameTemplate": "@anthropic-ai/claude-code-{platform}",
+        "executablePath": "claude"
+      },
+      "versionProbe": "exact-semver-token"
+    },
+    {
+      "providerId": "codex",
+      "packageName": "@openai/codex",
+      "version": "0.144.6",
+      "executable": "codex",
+      "binKind": "node-entrypoint",
+      "packageBin": "bin/codex.js",
+      "platformPackage": {
+        "nameTemplate": "@openai/codex-{platform}",
+        "executablePath": null
+      },
+      "versionProbe": "exact-semver-token"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+# 2026-05-26 對齊 DS repo pattern(netlify.toml + Netlify Git integration)
+# Per user 「為何要設這個 secret?」challenge — DS repo 就沒用 secret,直接 Netlify 連 repo auto-build。
+#
+# Fork-and-go 流程(painless,無需 GitHub secret):
+#   1. Netlify Dashboard → New site → 連 fork 後的 ds-product-template repo
+#   2. Netlify 自動讀本 file → build storybook-static → deploy
+#   3. 完成。每次 push main → Netlify auto rebuild。
+#
+# 註:本 repo 無獨立 deploy workflow — deploy 全經 Netlify Git integration(讀本 file build command)。
+# CI 只有 audit.yml(tsc + lint:imports + build);sync-design-system.yml 是接收設計系統新版的升級 workflow(repository_dispatch),不是 CI。
+
+[build]
+  command = "npm run build-storybook"
+  publish = "storybook-static"
+
+# Node version: this repository's one source is the managed scripts/.node-version (CI audit.yml, the dev
+# container, and scripts/cloud-setup.sh use it). Netlify reads only a NODE_VERSION environment variable
+# or a .node-version / .nvmrc file in the site's base directory
+# (https://docs.netlify.com/build/configure-builds/manage-dependencies/), and upgrades cannot deliver a
+# managed file to the repository root, so pin Netlify in the Netlify UI: set the site environment
+# variable NODE_VERSION to the version in scripts/.node-version, and change it when a release note says
+# that file changed. Do not add NODE_VERSION here or a root .node-version: either would be a second copy
+# in this repository that upgrades never update.
+
+# 免費密碼保護 — Edge Function 自己做 HTTP Basic Auth(見下方「Access control」+ netlify/edge-functions/basic-auth.ts)。
+# 設 env var STORYBOOK_BASIC_AUTH="user:password"(多組空格分隔)→ 站台跳帳密彈窗;fail-closed-v1:未設或格式壞 → 503 鎖站。
+[[edge_functions]]
+  path = "/*"
+  function = "basic-auth"
+
+# Per-branch deploy previews 需在 Netlify dashboard 手動開啟(Site configuration → Build & deploy →
+#   Branch deploys → Deploy all branches)—— Netlify 預設只部署 production branch,branch deploys 非預設啟用。
+# Production deploy 走 main(production URL = 永遠最新 main 的 storybook)
+
+# ─── Access control(2026-05-26 per user directives)──────────────────────────
+# Netlify deploy 預設公開,Storybook 含內部產品 UI 必限團隊內部 access。**2 道防線**:
+#
+# 1️⃣ Defense-in-depth(本檔 headers):反 SEO indexing
+#    X-Robots-Tag noindex(Google/Bing 不收錄)+ Referrer / X-Frame headers
+#    只防 SEO 不防直接訪問,必須配第 2 道。
+#
+# 2️⃣ Real auth — FREE = Edge Function 自做 Basic Auth(2026-06-05 二修:Netlify 內建密碼〔Dashboard +
+#    `_headers` Basic-Auth〕都是 Pro $20/mo,官方 docs + support forum 證實;`_headers` 也不套用到 edge function)。
+#    免費要擋陌生人 → `netlify/edge-functions/basic-auth.ts` 讀 Authorization header 自己做 Basic Auth
+#    (Edge Functions 免費方案可用、`.netlify.app` 預設網址直接生效、無需自訂網域)。已 wire 上方 [[edge_functions]]。
+#      fork user 在 Netlify 設 env var `STORYBOOK_BASIC_AUTH` = "user:password"(多組空格分隔)→ deploy 後跳帳密彈窗。
+#      密碼只存 Netlify 後台 env var(不進 public repo);fail-closed-v1:未設或格式壞 → 503 鎖站。
+#    進階(要更好體驗才升級,非必須):Pro Password Protection($20/mo,美化密碼頁/只擋 preview 放行 production)
+#      OR Cloudflare Access(免費 50 user 真 SSO,需自訂網域 + proxy)。
+#
+# 完整 step-by-step 詳 README「Storybook deploy」段。
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"

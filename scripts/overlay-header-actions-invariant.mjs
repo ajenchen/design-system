@@ -7,6 +7,8 @@
  *         操作與 × 都有時**自動**放一條分隔線,兩側各 12(`action-bar.spec.md`「五、分隔線規則」第 3 條 + 「分隔線幾何」);
  *         只有操作或只有 × 時不放;分隔線長 = 同列最高按鈕原生高 − 8、不短於 16(「分隔線幾何」;sm 28 → 20、寬鬆 32 → 24);
  *         無外框的操作與 × 同一條中線;放有外框按鈕時按鈕中線 = 標題中線;× 恆渲染(M23(f),不以 onClose 有無當渲染閘)。
+ *         標題前的返回鈕位(2026-11-30 BL-038,`DialogPaneHeader` 的 `onBack`):返回鈕左緣貼齊標題列內距左緣、與標題相距 8、中線 = 標題中線、
+ *         標題列不因它長高(佔位縮回標題一行高);它不算右側操作(不參與分隔線與右緣的量)。
  *         兩層:(1) 靜態 —— 原始碼裡任何 SurfaceHeader / DialogHeader / SheetHeader / PopoverHeader 的 children 不得自刻分隔線
  *         (`<ButtonDivider`)、在 `hideClose` 後自己塞 ×、或 `dismiss={onX ? … : …}` / `actions={onX && …}` 以 callback 當 × / 右側操作的渲染閘
  *         (後者 2026-11-11 補:修前排序面板「重置」`actions={onReset && sorting.length > 0 ? …}`);(2) 幾何 —— 量 getBoundingClientRect 的數字(M32),不讀 class,標準 / 寬鬆都量。
@@ -48,7 +50,7 @@ const SRC = join(ROOT, 'packages/design-system/src')
 const STATIC_MIN_BLOCKS = 20 // 2026-11-10 全樹 SurfaceHeader 家族標題列 76 個(含 story;註解不算);少於下限 = 掃描壞了
 
 // ── (1) 靜態:children 不得自刻分隔線 / hideClose 後自塞 × ─────────────────────────
-const HEADER_TAGS = ['SurfaceHeader', 'DialogHeader', 'SheetHeader', 'PopoverHeader']
+const HEADER_TAGS = ['SurfaceHeader', 'DialogHeader', 'DialogPaneHeader', 'SheetHeader', 'PopoverHeader']
 const blank = (m) => m.replace(/[^\n]/g, '') // 註解換成同樣多的換行:行號照原檔
 const stripComments = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, blank).replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^\s*\/\/.*$/gm, '').replace(/`[^`\n]*`/g, '``')
 
@@ -148,7 +150,7 @@ const STATIC_TABLE = [
 const TOL = 0.5
 const TOL_TITLE = 1
 const TARGETS = [
-  { id: 'design-system-internal-patterns-overlay-surface--header-actions', cases: 8 },
+  { id: 'design-system-internal-patterns-overlay-surface--header-actions', cases: 13 }, // 2026-11-30 起含欄內標頭 5 格(不能關 / 能關 / 只有 × / 返回 / 返回 + 操作 + ×)
   { id: 'design-system-components-datatable-展示--header-actions-fixture', cases: 4 }, // 排序 / 篩選面板(有 / 沒傳 onClose);欄位顯示面板 = PopoverHeader actions,由上一則 popover-header 那格量
 ]
 const KIND_NAME = {
@@ -163,6 +165,11 @@ const KIND_NAME = {
   'divider-length': '分隔線長(= 同列最高按鈕 − 8,不短於 16)',
   'v-center': '無外框操作中線 − × 中線',
   'title-center': '有外框按鈕中線 − 標題中線',
+  'has-back': '返回鈕有 / 無',
+  'back-left-edge': '返回鈕左緣 − 標題列內距左緣(應 0)',
+  'back-title-gap': '返回鈕 → 標題(應 8)',
+  'back-v-center': '返回鈕中線 − 標題中線(應 0)',
+  'back-no-grow': '標題列內容高 − 標題高(應 0:返回鈕不撐高)',
 }
 
 export function judgeProbe(p) {
@@ -170,6 +177,7 @@ export function judgeProbe(p) {
   switch (p.kind) {
     case 'has-dismiss':
     case 'has-actions':
+    case 'has-back':
     case 'divider-count':
       return { ok: p.expect === p.got, why: `應 ${p.expect},實得 ${p.got}` }
     case 'x-last':
@@ -181,6 +189,10 @@ export function judgeProbe(p) {
     case 'divider-length': return near(p.value, p.want, TOL)
     case 'v-center': return near(p.value, 0, TOL)
     case 'title-center': return near(p.value, 0, TOL_TITLE)
+    case 'back-left-edge':
+    case 'back-v-center':
+    case 'back-no-grow': return near(p.value, 0, TOL)
+    case 'back-title-gap': return near(p.value, 8, TOL)
     default: return { ok: false, why: `未知量測 ${p.kind}` }
   }
 }
@@ -203,7 +215,9 @@ function measurePage(insetPx) {
     const expect = new Set(c.getAttribute('data-expect').split(','))
     const h = c.querySelector('[data-slot="surface-header"]')
     if (!h) { errors.push(`${name}:找不到 SurfaceHeader`); continue }
-    const btns = [...h.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0)
+    const visible = [...h.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0)
+    const back = visible.find((b) => b.closest('[data-slot="surface-header-back"]'))
+    const btns = visible.filter((b) => b !== back) // 返回鈕在標題前,不是右側按鈕位的一員(分隔線 / 右緣 / 線長只量右側)
     const x = btns.find((b) => b.hasAttribute('data-dismiss'))
     const acts = btns.filter((b) => b !== x)
     const divs = [...h.querySelectorAll('[data-action-divider]')].filter((d) => d.getBoundingClientRect().width > 0)
@@ -213,6 +227,21 @@ function measurePage(insetPx) {
     out.push({ kind: 'has-dismiss', case: name, expect: expect.has('dismiss'), got: Boolean(x) })
     out.push({ kind: 'has-actions', case: name, expect: expect.has('actions'), got: acts.length > 0 })
     out.push({ kind: 'divider-count', case: name, expect: expect.has('actions') && expect.has('dismiss') ? 1 : 0, got: divs.length })
+    out.push({ kind: 'has-back', case: name, expect: expect.has('back'), got: Boolean(back) })
+    if (back) {
+      const title = h.querySelector('[data-header-part="title"]')
+      if (!title) errors.push(`${name}:有返回鈕卻找不到標題(data-header-part="title")`)
+      else {
+        const b = back.getBoundingClientRect()
+        const t = title.getBoundingClientRect()
+        const contentLeft = hr.left + parseFloat(hcs.borderLeftWidth) + parseFloat(hcs.paddingLeft)
+        const contentH = hr.height - parseFloat(hcs.borderTopWidth) - parseFloat(hcs.borderBottomWidth) - parseFloat(hcs.paddingTop) - parseFloat(hcs.paddingBottom)
+        out.push({ kind: 'back-left-edge', case: name, value: r(b.left - contentLeft) })
+        out.push({ kind: 'back-title-gap', case: name, value: r(t.left - b.right) })
+        out.push({ kind: 'back-v-center', case: name, value: r(mid(back) - mid(title)) })
+        if (!expect.has('bounded')) out.push({ kind: 'back-no-grow', case: name, value: r(contentH - t.height) })
+      }
+    }
     const last = x ?? acts.at(-1)
     if (last) {
       out.push({ kind: 'right-edge', case: name, value: r(contentRight - last.getBoundingClientRect().right) })
@@ -287,6 +316,11 @@ const JUDGE_TABLE = [
   ['浮層標題列分隔線 標準(修前 main 8eb473c7 實測 16;sm 28 → 應 20)', { kind: 'divider-length', value: 16, want: 20 }, false],
   ['浮層標題列分隔線 寬鬆(修前 16;32 → 應 24)', { kind: 'divider-length', value: 16, want: 24 }, false],
   ['分隔線 20(規格)', { kind: 'divider-length', value: 20, want: 20 }, true],
+  ['該有返回鈕卻沒有', { kind: 'has-back', expect: true, got: false }, false],
+  ['返回鈕把標題列撐高 4(縮位沒套上:sm 28 − 標題行高 24)', { kind: 'back-no-grow', value: 4 }, false],
+  ['返回鈕與標題相距 8(規格)', { kind: 'back-title-gap', value: 8 }, true],
+  ['返回鈕與標題相距 16', { kind: 'back-title-gap', value: 16 }, false],
+  ['返回鈕左緣內縮 6(包了一層 padding)', { kind: 'back-left-edge', value: 6 }, false],
 ]
 
 const PAGE_SABOTAGE = [
@@ -305,6 +339,11 @@ const PAGE_SABOTAGE = [
     (res) => {
       const d = res.rows.filter((r) => r.kind === 'divider-length')
       return d.some((r) => !r.bounded) && d.every((r) => (r.bounded ? r.ok : !r.ok))
+    }],
+  ['返回鈕不縮位(拿掉負 margin)', { css: '[data-slot="surface-header-back"] [data-unbounded]{margin-top:0!important;margin-bottom:0!important}' },
+    (res) => {
+      const g = res.rows.filter((r) => r.kind === 'back-no-grow')
+      return g.length > 0 && g.every((r) => !r.ok) && res.rows.filter((r) => !r.kind.startsWith('back-')).every((r) => r.ok)
     }],
   ['標題列改 align-items:flex-start',{ css: '[data-slot="surface-header"]{align-items:flex-start!important}' },
     (res) => {

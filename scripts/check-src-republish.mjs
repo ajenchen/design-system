@@ -16,7 +16,7 @@
 //   且註解錯稱「stories / spec.md 不 ship」—— files 欄實際 ship src/**/*.{tsx,ts,css}(**含 stories**,
 //   無 negate)+ src/**/*.spec.md + src/**/*.json + **整個 ds-canonical corpus**(rules / references /
 //   skills / commands / hooks,僅排 ds-canonical/.claude)+ README.md / AGENTS.md / CLAUDE.md / cli-init.mjs /
-//   ds-story-manifest.json / llms*.txt。這些 surface 改了沒 bump 一樣 stale-ship(dispatch event 成功、
+//   product-template/(2026-11-30)/ ds-story-manifest.json / llms*.txt。這些 surface 改了沒 bump 一樣 stale-ship(dispatch event 成功、
 //   receiver 重裝未變 @beta 仍是 no-op)。
 //   若 ship-relevant diff 非空 **且** currentVersion 不嚴格大於 npm latest(沒 bump 或倒退)→ exit 1(BLOCK)。
 //   不 ship 的檔(spec.ts / test.ts / repo 治理檔)改 → 不擋。已 bump → 不擋(會走發版鏈)。
@@ -44,6 +44,9 @@ const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+)\.(
 // 歷史:2026-06-08 只納 fork 子目錄(adversarial run-4 MAJOR);2026-07-14 dim-66 對齊 files 欄
 // 全 corpus(rules / references / skills / commands / hooks 同樣 ship,改了沒 bump = stale-ship)。
 const CANONICAL_GLOB = `${PKG}/ds-canonical`
+// 產品範本 payload(files: "product-template";2026-11-30 起 qijenchen-ds-init 從它開產品 repo)整個資料夾出貨,
+// 範本改了沒 bump = npm 入口拿到舊範本,與 GitHub 範本 repo 不再相同。
+const PRODUCT_TEMPLATE_GLOB = `${PKG}/product-template`
 // package root 的 shipped 單檔(files 欄列名 + package.json 本身 npm 恆 ship)
 const ROOT_SHIPPED = [
   `${PKG}/README.md`,
@@ -196,6 +199,7 @@ export async function publishedVersionFromRegistry({
 export const isShipRelevant = (f) => {
   if (ROOT_SHIPPED.includes(f)) return true
   if (f.startsWith(`${CANONICAL_GLOB}/`)) return !f.startsWith(`${CANONICAL_GLOB}/.claude/`)
+  if (f.startsWith(`${PRODUCT_TEMPLATE_GLOB}/`)) return true
   if (!f.startsWith(`${SRC_GLOB}/`)) return false
   if (/\.spec\.ts$/.test(f) || /\.test\.ts$/.test(f)) return false
   return /\.(tsx|ts|css|json)$/.test(f) || /\.spec\.md$/.test(f)
@@ -233,6 +237,7 @@ export async function runRepublishGate({
     '--',
     SRC_GLOB,
     CANONICAL_GLOB,
+    PRODUCT_TEMPLATE_GLOB,
     ...ROOT_SHIPPED,
   ])
   const changed = changedBytes.split('\0').filter(Boolean)

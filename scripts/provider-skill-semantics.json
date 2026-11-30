@@ -324,6 +324,15 @@
       "allowedAssumptions": []
     },
     {
+      "name": "product-story-film",
+      "sourceWorkflow": "packages/design-system/ds-canonical/skills/product-story-film/SKILL.md",
+      "classification": "provider-neutral",
+      "projection": "provider-copy",
+      "description": "Make an owner-grade product story film from the real running product: story, deterministic capture, edit engine, narration, and frame-level QC.",
+      "declaredIdentifiers": [],
+      "allowedAssumptions": []
+    },
+    {
       "name": "product-ui-audit",
       "sourceWorkflow": "packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md",
       "classification": "provider-neutral",

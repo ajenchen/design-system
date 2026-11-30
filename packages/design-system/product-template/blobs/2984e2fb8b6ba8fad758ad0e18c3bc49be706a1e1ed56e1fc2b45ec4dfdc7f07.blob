@@ -1,0 +1,4 @@
+# Closed npm config checked by the governance dependency setup: exactly these two settings, nothing else.
+# Storybook peers are aligned by exact versions in package.json (storybook / @storybook/* 10.6.9), not by npm peer auto-install.
+legacy-peer-deps=true
+ignore-scripts=true
