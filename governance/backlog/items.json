@@ -3507,16 +3507,16 @@
       "title": "字數計數只有「打到上限就擋住」一種:產品要「可以超打、超過時報錯」(軟上限)時做不到",
       "rootCause": "char-count-hard-limit-only-no-soft-limit",
       "valueGate": "③",
-      "suggestion": "會新增「超過上限」這一態(計數 / 外框 / 錯誤字的長相與讀屏)→ 依 canonical-decision-authority 交 user。出題前照 M26 讀 ≥3 家一手(field-controls.spec.md:437 已引 Ant Design `count.max`「Different from the native `maxLength`, it will be marked warning but not truncated」,其餘家待讀)。AI 傾向:不動 maxLength 的預設擋字,另開選填的軟上限參數(open-extension-point),超過時走 DS 既有錯誤呈現(紅框 + FieldError,form-validation.spec.md)。user 2026-11-26 C7 只選了位置(round5-answers.md:7),「超過上限擋或警告」當時記成待實作時依規格 / 世界級,後由 AI 推導定為擋(field-controls.spec.md:437【AI 推導 2026-11-26】)。",
+      "suggestion": "0.1.0-beta.158 照建議 乙:兩種都給,預設擋住,產品可開「可以超打」(超過時沿用 DS 既有錯誤呈現,離開欄位才報);改動清單見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md「選了之後 DS 要改哪裡」",
       "evidence": [
+        "2026-12-01 user 回第二份決策頁「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好，然後決策頁其他的部分照你建議」→ 本題照建議 乙:兩種都給,預設擋住,產品可開「可以超打」(超過時沿用 DS 既有錯誤呈現,離開欄位才報)(原話記在 BL-141 source)",
         "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "packages/design-system/src/components/Field/field-controls.spec.md:437「上限 = 控件的原生 maxLength…打到上限擋住不能再打…所以沒有『超過上限』這一態」【AI 推導 2026-11-26】",
         "packages/design-system/src/components/Field/field-count.tsx:5「上限 = 原生 maxLength(瀏覽器照原生規則擋住超過上限的輸入)」;Input/input.tsx:76、Textarea/textarea.tsx:161 只有 showCount 開關",
         "tmp/wip-2026-11-25-backup/notes/decisions/round5-answers.md:7 C7 判讀「超過上限擋或警告待併入實作時依規格 / 世界級」",
         "下游原文第 6 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:13)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 6 條"
-      ],
-      "askUser": true
+      ]
     },
     {
       "id": "BL-140",
@@ -3544,14 +3544,14 @@
       "oldIds": [
         "ws06-emoji"
       ],
-      "kind": "consumer-report",
+      "kind": "user-directed",
       "status": "open",
       "verifiedAt": "c706cbf7",
-      "title": "文字裡的 emoji 跟著文字色一起半透明(DS 的文字色都是黑 / 白加透明度),下游要 emoji 不透明",
+      "title": "emoji 與主色字搭配時不得有透明度:內文主要文字色 --foreground 改成同色實色(淺色主題 85% 黑 → 疊在底色上的實色;深色本來就 100%);次要 / 弱化 / 停用色維持透明度、emoji 在那裡照舊",
       "rootCause": "alpha-text-tokens-make-emoji-translucent",
-      "valueGate": "③",
-      "suggestion": "會改全 DS 文字裡 emoji 的長相、碰到 color.spec.md:99「文字色一律使用 neutral alpha token」→ 交 user(下游轉述的「平台負責人 2026-11-27 決定」是需求證據,不是 DS 的核准,M36)。出題前照 M26 讀 ≥3 家一手(各家文字色用透明度還是實色、有沒有處理 emoji);候選方向:維持 / DS 出一個讓 emoji 不吃透明度的寫法(產品包 emoji 時用,DS 已有實色版 --color-neutral-*-opaque,primitives.css:98-99)/ 文字色改實色(影響面最大)。",
+      "suggestion": "0.1.0-beta.158:semantic.css --foreground 改指實色版(淺色:黑 85% 疊白底的結果;深色已是 100% 不動);color.spec.md:99「文字色一律 alpha」改寫成「主色字實色、次要以下 alpha」並附原話;品牌主色 --primary 本來就是實色(semantic.css:232 blue-6)不用動;確保(M19):閘量 --foreground 在每個主題的 alpha = 1 + 對照組(改回 alpha → 紅);截圖基準照 CI",
       "evidence": [
+        "2026-12-01 查證:semantic.css:204 --foreground = neutral-9(淺色黑 85%)、:205-207 次要 / 弱化 / 停用 neutral-8/7/6(alpha);:232 --primary = blue-6(實色)→「主色字」解讀為內文主要文字色 --foreground【AI 解讀,user 可更正】",
         "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "packages/design-system/src/tokens/color/color.spec.md:99「文字色一律使用 neutral alpha token，疊加在任何背景都能維持對比。」",
         "packages/design-system/src/tokens/color/primitives.css:78 --_na6..9 = 25% / 45% / 65% / 85%;:86-89 --color-neutral-6..9 = oklch(0 0 0 / alpha);semantic.css:204-206 --foreground = neutral-9(85%)、--fg-secondary = neutral-8、--fg-muted = neutral-7 —— 連一般內文都是 85% 透明度,彩色 emoji 字形會一起變淡",
@@ -3559,7 +3559,15 @@
         "下游原文(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:17)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 emoji 條"
       ],
-      "askUser": true
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "emoji 顏色維持，確保跟主色字搭配時沒有透明度就好，然後決策頁其他的部分照你建議",
+          "ref": "本 session 對話(user 2026-12-01,回第二份決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v4)"
+        }
+      ],
+      "order": 23,
+      "orderReason": "你 2026-12-01 定:emoji 顏色維持,只確保跟主色字搭配時沒有透明度"
     },
     {
       "id": "BL-142",
@@ -3818,16 +3826,16 @@
       "title": "Field / Textarea 撐不滿 height=\"fill\" 對話框剩下的高度(MNP BatchImport 自己寫 useFillRest)",
       "rootCause": "field-control-no-fill-remaining-height",
       "valueGate": "③",
-      "suggestion": "出題前照 M26 補 ≥3 家一手(C6 當時沒有來源);題目:甲 Field 與 Textarea 加 height=\"fill\" / 乙 維持(會改「body 擁有捲動」與欄位家族尺寸參數);下一份決策頁問",
+      "suggestion": "0.1.0-beta.158 照建議 甲:Textarea 加 height=\"fill\"(只限多行輸入框,預設不變);改動清單見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md「選了之後 DS 要改哪裡」",
       "evidence": [
+        "2026-12-01 user 回第二份決策頁「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好，然後決策頁其他的部分照你建議」→ 本題照建議 甲:Textarea 加 height=\"fill\"(只限多行輸入框,預設不變)(原話記在 BL-141 source)",
         "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "正本 BL-035 oldIds 含 C6;todo-consolidated-2026-11-28.md:190「R27 的 C6(名單框是清單還是輸入框)」= ws-upstream-triage-final.json C6",
         "C6 當時卡在前提:「(只在產品確認那是『貼文字的輸入框』時才需要回答)Textarea 要不要能撐滿 height=\"fill\" 對話框剩下的高度?」甲 Field 與 Textarea 加 height=\"fill\" / 乙 維持(AI 推乙)",
         "下游這次寫明是「Field 控件」(MNP BatchImport 的 useFillRest)→ 前提已回答,C6 變成真的 UI/UX 題(會改「body 擁有捲動」與欄位家族尺寸參數,packages/design-system/src/components/Dialog/dialog.spec.md「'fill'(預設)…body 擁有捲動」、components/Textarea/textarea.spec.md:60 高度由 rows / min-h 決定)",
         "建議:C6 移出 BL-035 另開一項,kind engineering + askUser: true(rootCause field-control-no-fill-remaining-height),下一份決策頁出題;出題前照 M26 補 ≥3 家一手(C6 當時 sources 是空的)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 5 條"
-      ],
-      "askUser": true
+      ]
     },
     {
       "id": "BL-155",
