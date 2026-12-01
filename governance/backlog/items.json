@@ -3903,6 +3903,20 @@
         "workspace 2026-12-01 回報(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-rule5-gap4-mismatch.md):apps/tasks/src/pages/project-settings/NotificationTab.tsx <div role=\"group\" aria-label=\"Delivery\" className=\"flex flex-wrap gap-4\"> 內兩個 Field(Combobox),workspace#48 head 6fa5446 job 142393004425 Verify consumer 擋 27 筆、沒列行號",
         "packages/design-system/ds-changes.json:475 帳本條目 0.1.0-beta.152/consumer-check-rule5-gap4;packages/design-system/ds-canonical/hooks/check_layout_space_magic_numbers.sh:125-131 改由 lib/_micro_geometry.sh 的 governance_filter_canonical_micro_geometry 判"
       ]
+    },
+    {
+      "id": "BL-158",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "留白檢查的分類器還有幾格用「往下 N 行內」當結構證據(同 BL-157 那一族):語意清單、assist chip 列、file-item-list、page-list-row、overlay-list-region —— 屬性寫長就會誤擋",
+      "rootCause": "micro-geometry-classifier-line-window-proxies",
+      "valueGate": "②",
+      "suggestion": "照 S2(BL-157)改 rule5 gap-4 的做法,把其餘各格改成看 JSX 結構(帶間距的元素本身與它的直屬子元素),不靠固定行數(M37:行數是代理);hook 測試補長屬性樣本放行 + 對照組;下游升級前一併通知",
+      "evidence": [
+        "2026-12-01 S2 回報(實作 6fe3f7fa):hooks/lib/_micro_geometry.sh 的 semantic list「16 行內要有兩個 li」、assist chip 列、file-item-list / page-list-row「鄰近 16 行」、overlay-list-region「往上 24 行內的浮層主體」仍用固定行數;BL-157 正是這種代理在下游長屬性時誤擋(第二個 Field 在第 22 行)"
+      ]
     }
   ]
 }
