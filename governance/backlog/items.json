@@ -2192,6 +2192,7 @@
       "verifiedAt": "c706cbf7",
       "doneRef": "0.1.0-beta.158",
       "evidence": [
+        "user 2026-11-29 逐字(下游 workspace 回報的範圍重判):「我是覺得你應該要好好判斷，到底下游送過來的要求是否真的都要全部照單全收，還是應該判斷看到底要不要做或是開放接口與客製化的空間讓消費者有能力自己組出符合需求的東西就好？我說的合理嗎？我們的工作流程規範是否有提到相關內容？我們要做的是通用元件」;據此的判準【AI 推導,不是 user 原話】:≥2 產品會要、或世界級 DS 普遍有 → 做進元件,否則優先開通用接口 —— 右鍵選單在 Radix / shadcn / Ant / Fluent / MUI 都有(context-menu.spec.md「為什麼做成元件」)→ 做成元件",
         "0.1.0-beta.158 規格核對修正:ContextMenuTrigger 不再把 data-state / data-disabled 寫到 asChild 子元素(改掛 data-context-menu-state / -disabled;修前「檢視分頁右鍵」選中的分頁被蓋成 closed、底線消失),三則範例補看得見、鍵盤走得到的 ⋯(同一份項目),context-menu.spec.md「邊界案例」寫明暫時不能用的項目 = 停用並說明原因;閘 scripts/context-menu-invariant.mjs TS / V / Z1 / Z2,視覺 scripts/visual-assertions.json contextmenu-view-tabs 選中分頁字色",
         "0.1.0-beta.158 做完:新元件 packages/design-system/src/components/ContextMenu/context-menu.tsx(ContextMenu :88 / ContextMenuAnchor :145 / ContextMenuTrigger :196 / ContextMenuContent :316;受控 DS DropdownMenu + 傳送到 body 的指標位置透明錨點,項目 = DropdownMenu 零件;右鍵 / 觸控長按 700ms / Shift+F10 / 選單鍵;Esc / Tab / 點外面 / 外面捲動的焦點規則)、context-menu.spec.md(Layout Family 1、Radix / shadcn / Ant / Fluent / MUI 一手出處、開在哪裡、怎麼收起、A11y 預設)、三層範例(檔案清單 / 表格列 / 檢視分頁右鍵 + test-only 開啟狀態);先例 packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx 改用它(:698 ContextMenu、:729 ContextMenuTrigger),menu-item.spec.md:255「建立右鍵選單」與「消費者」改指向它;閘 scripts/context-menu-invariant.mjs(--selftest 判定表 + --control 錨點釘回 (0,0) 必紅;meta-test scripts/test-context-menu-invariant.mjs);帳本 0.1.0-beta.158 added「0.1.0-beta.158/ContextMenu」、updated「0.1.0-beta.158/AgentFabDock.context-menu」",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/ 底下沒有 ContextMenu 資料夾;grep ContextMenu 只命中 Menu/menu-item.tsx 註解與 AgentPanel/agent-panel-fab.tsx 先例",
@@ -4261,7 +4262,7 @@
       "kind": "engineering",
       "rootCause": "calendar-month-dt-esc4-fixed-sleep",
       "status": "open",
-      "verifiedAt": "f5f2d8d1",
+      "verifiedAt": "c706cbf7",
       "valueGate": "recordOnly",
       "suggestion": "只記(目標 0.1.0-beta.159):press(k) 改成按下後等「該關的那一層從 DOM 消失」(waitSel closed / present(),與 DT-nest 1ccfe79d 同一套),逾時 10 秒才照實判紅;對照組 escDoubleAt 的第二下仍要等上一層收起動畫跑完。CI 上沒有紅過(本機負載很重時重現一次),不屬 ①②③,本版不修;CI 一旦因此紅就升 ②。",
       "evidence": [
@@ -4284,6 +4285,22 @@
         "0.1.0-beta.158 做完:packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx REVEAL_WHILE_POPUP_OPEN(SUFFIX_HOVER_REVEAL_BY_GROUP menu-item / tree-item / row / cell 四組都加)、packages/design-system/src/components/AgentPanel/agent-panel.tsx AgentToolbar 同一條;inline-action.spec.md「Overlay trigger canonical」補一句;閘 scripts/hover-reveal-open-menu-invariant.mjs(側欄混合內容、樹列上的動作:選單開著指標離開 → opacity 1、關掉後 → 0;--selftest 判定表、天然對照組 = 830ff4b6 建置 H1 兩格紅)+ meta-test",
         "2026-12-02 規格核對(協調者)實測:fa16224c 起側欄「混合內容」、樹「列上的動作」點 ⋯ 開選單後指標離開列,⋯ 透明度 0 消失;830ff4b6 建置量到側欄 / 樹 openAway = 0",
         "同族全掃:ItemSuffix hoverReveal 的消費者(Sidebar inline actions、TreeView inlineActionsSlot、AgentPanel 對話列、LinkInput 檢視態鉛筆、DataTable 連結格)經同一份修好;Sidebar SidebarMenuAction(sidebar.tsx data-[state=open]:opacity-100)本來就認開著;AgentToolbar 一併加;Carousel / FileViewer 箭頭、PeoplePicker 頭像 ×、FileItem 狀態圖示換動作不是彈出觸發點;DataTable rowActions、FileItem actions、Tabs inlineAction 恆顯,不受影響"
+      ]
+    },
+    {
+      "id": "BL-179",
+      "oldIds": [],
+      "title": "FileItem 緊湊列(表單情境、帶 status → 列底有進度條)的列尾按鈕(刪除 / 下載 / ⋯)離進度條只有 3.09px,外描邊焦點框(往外 4px)壓到進度條約 0.9px;焦點幾何全掃每個元件只量一則範例,FileItem 那一則量不到",
+      "kind": "engineering",
+      "rootCause": "file-item-compact-status-action-ring-hits-bar",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "valueGate": "recordOnly",
+      "suggestion": "只記:進度條在上傳中的列是正當障礙(拿掉畫面會壞),照 ds-canonical/references/focus-canonical.md「正當障礙」與淨空 < 4px → 往內的判準,列尾按鈕在這種列上要改內描邊、或把按鈕與進度條的距離拉到 ≥ 4px;兩者都會改到 FileItem 列尾按鈕的焦點樣子,屬畫面變化,不在 CI 紅的修正裡順手做。同族:FileUpload 清單列的移除鈕。0.1.0-beta.158 合回 CI 紅的那一站(ContextMenu「檔案清單右鍵」)是範例誤用 —— 已存的專案檔案帶了 status=\"completed\",已改成靜態附件(不帶 status、沒有進度條),與這一項分開。",
+      "evidence": [
+        "2026-12-02 實量(本機 Chromium,FileItem「緊湊樣式」design-system-components-fileitem-展示--compact):「刪除 UXP T-Phone.csv」「下載 UXP T-Phone.csv」鈕底 → 進度條頂 3.09px(水平重疊);同一個量法在 ContextMenu「檔案清單右鍵」改前也是 3.09px,scripts/focus-geometry-browser-audit.mjs 判「撞鄰居 ← div.relative.h-1」",
+        "同日同量法:FileUpload「內建 files 屬性」(design-system-components-fileupload-展示--with-file-list)上傳中的兩列「移除 …」鈕底 → 進度條頂 3.09px",
+        "scripts/focus-geometry-browser-audit.mjs pickStory:每個元件只量第一則「展示」範例(FileItem = 豐富樣式、FileUpload = 單檔上傳),緊湊列帶進度條 + 列尾按鈕的組合不在全掃裡"
       ]
     }
   ]

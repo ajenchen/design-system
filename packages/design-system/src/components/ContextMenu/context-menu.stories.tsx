@@ -57,6 +57,8 @@ function FileMenuItems({ file, onDelete }: { file: ProjectFile; onDelete: Remove
   )
 }
 
+// 已存在的專案檔案 = 靜態附件,不帶 status(file-item.spec.md 表單情境 surface="form":「完成後 consumer 清掉 status → 變靜態(無 bar、無 icon)」;
+// 同 file-item.stories.tsx「已上傳」)。帶 status="completed" 會在列底多一條 100% 進度條,離列尾 ⋯ 只有 3px,⋯ 的焦點框壓到它。
 function FileMenu({ file, onDelete }: { file: ProjectFile; onDelete: RemoveFn }) {
   return (
     <ContextMenu>
@@ -64,7 +66,6 @@ function FileMenu({ file, onDelete }: { file: ProjectFile; onDelete: RemoveFn })
         <FileItem
           mode="compact"
           name={file.name}
-          status="completed"
           description={file.size}
           onClick={() => toast({ title: `開啟「${file.name}」` })}
           actions={

@@ -639,7 +639,11 @@ const MUTANTS = [
     id: 'sidebar-cmdb-modal-background',
     what: '背景頁的 SidebarProvider 不看自己是否被 modal 藏起來(2026-11-26 前:在對話框裡按 ⌘B 切到背景頁的側欄、寫 cookie;產品 canary 回報 C13)',
     file: 'components/Sidebar/sidebar.tsx',
-    expectRed: ['K-cmdb-modal'],
+    // 兩列都紅是對的(2026-12-02 補 K-cmdb-rowonly):兩列量的是同一個性質「在 modal 對話框裡按 ⌘B 不歸任何側欄」,只是對話框裡的
+    // 導覽給法不同(<Sidebar collapsible="none"> / 只給列 context、沒有 <Sidebar>)。背景頁那一份被 modal 藏起來不接(sidebar.tsx 守門 (5))
+    // 是兩列共同的前提 —— K-cmdb-rowonly 必須在 modal 裡量,因為不在 modal 時頁面那一份先註冊、先攔下(defaultPrevented),
+    // 子頁選單那一份攔不攔(守門 (4b))根本看不到;拿掉 (5) 後背景頁照切、照寫 cookie,兩列一起紅
+    expectRed: ['K-cmdb-modal', 'K-cmdb-rowonly'],
     apply: (src) => replaceOnce(src, /wrapperRef\.current\?\.closest\('\[aria-hidden="true"\], \[inert\]'\) &&/, 'false &&'),
   },
   {
@@ -2346,7 +2350,11 @@ async function runChecks(page) {
   // ── K-cmdb(⌘B 只歸可收合、而且不在 modal 背景的側欄;sidebar.spec.md「持久化與快捷鍵」;產品 canary 回報 C13)──
   // 每一下前在 window 掛一個**最後註冊**的監聽(晚於兩個 SidebarProvider)→ 讀得到它們處理完的 defaultPrevented;cookie 量「寫了沒」(harness 的 document.cookie 換成記錄器)
   await scene('cmdb')
+  // 「背景頁側欄沒切」量的是按之前 / 之後同一個狀態(pageBefore → page),不是「按完是 expanded」:前一列若把它切成收起,
+  // 這一列再切一次剛好回到 expanded,只看終值會漏掉這一次切換(2026-12-02,0.1.0-beta.158 CI 突變那一趟就是這樣)
+  const pageSide = () => page.evaluate(() => document.querySelector('[data-cmdb="page"] [data-side]')?.getAttribute('data-state') ?? null)
   const cmdbPress = async () => {
+    const pageBefore = await pageSide()
     await page.evaluate(() => {
       window.__cookieWrites = []
       window.__cmdbPrevented = null
@@ -2354,16 +2362,18 @@ async function runChecks(page) {
       window.addEventListener('keydown', window.__cmdbProbe)
     })
     await d.press('Control+b')
-    return page.evaluate(() => {
+    return page.evaluate((before) => {
       window.removeEventListener('keydown', window.__cmdbProbe)
       return {
         prevented: window.__cmdbPrevented,
         cookie: window.__cookieWrites.filter((w) => w.startsWith('sidebar_state=')),
+        pageBefore: before,
         page: document.querySelector('[data-cmdb="page"] [data-side]')?.getAttribute('data-state') ?? null,
         active: window.__describe(document.activeElement),
       }
-    })
+    }, pageBefore)
   }
+  const pageUntouched = (r) => r.pageBefore !== null && r.page === r.pageBefore
   // 對照:對話框關著、焦點在頁面上 → ⌘B 切頁面側欄、寫 cookie、攔下(證明三個量具都看得到);再按一下展開回來
   await d.focus('[data-open]')
   const ctrlCmdb = await cmdbPress()
@@ -2376,7 +2386,7 @@ async function runChecks(page) {
   await d.focus('[data-cmdb="dialog"] [data-sidebar="menu-button"]')
   const inDialog = await cmdbPress()
   check('K-cmdb-modal', 'contract', '「工作區設定」對話框開著、焦點在裡面不可收合的設定導覽上按 ⌘B → 背景頁的側欄不切換、不寫 sidebar_state、沒有人攔下(不可收合的不攔;背景頁的被 modal 藏起來、不接)',
-    inDialog.page === 'expanded' && inDialog.prevented === false && inDialog.cookie.length === 0 && !lost(inDialog.active), inDialog)
+    pageUntouched(inDialog) && inDialog.prevented === false && inDialog.cookie.length === 0 && !lost(inDialog.active), inDialog)
   const noneCookie = await page.evaluate(() => {
     window.__cookieWrites = []
     window.__dialogSidebar.setOpen(false)
@@ -2391,7 +2401,7 @@ async function runChecks(page) {
   await d.focus('[data-cmdb="dialog-rowonly"] [data-sidebar="menu-button"]')
   const inRowOnly = await cmdbPress()
   check('K-cmdb-rowonly', 'contract', '對話框裡放頁內子頁選單(SidebarProvider 只給列 context、沒有 <Sidebar>)、焦點在列上按 ⌘B → 背景頁的側欄不切換、不寫 sidebar_state、沒有人攔下(沒有側欄可切的 Provider 不攔;sidebar.spec.md「路徑 A」BL-002)',
-    inRowOnly.page === 'expanded' && inRowOnly.prevented === false && inRowOnly.cookie.length === 0 && !lost(inRowOnly.active), inRowOnly)
+    pageUntouched(inRowOnly) && inRowOnly.prevented === false && inRowOnly.cookie.length === 0 && !lost(inRowOnly.active), inRowOnly)
   const rowOnlyCookie = await page.evaluate(() => {
     window.__cookieWrites = []
     window.__rowOnlySidebar.setOpen(false)
