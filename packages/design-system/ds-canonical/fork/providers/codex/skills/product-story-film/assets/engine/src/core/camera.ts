@@ -15,6 +15,10 @@ export type Rect = [number, number, number, number]
 export type Scroll = { region: Rect; dy: number; split?: number }
 // a key may carry only `src` (retimes playback) — the camera path is interpolated through the keys that have `cam`
 export type Key = { t: number; src: number; cam?: Cam; jump?: { to: number; fade: number; scroll?: Scroll } }
+// Where something animates by itself in a take, from capture.cjs (meta.json `live`): source frames a..b, the element's
+// rect (CSS px), and for a caret t0 = the virtual ms of its last restart (meta.json `t` holds the virtual ms of every
+// source frame). camlint's live-animation rules read it.
+export type LiveSpan = { k: 'loop' | 'caret'; a: number; b: number; r: Rect; t0?: number }
 
 /* ───────────────────────── interpolation ───────────────────────── */
 

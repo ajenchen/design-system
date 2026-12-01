@@ -5,11 +5,38 @@
           [--allow-black 0-0.3,59.6-60] [--no-subs-ok] [--json report.json]
       The delivery gate. Exit code 1 when any check FAILs. Checks: format, single-frame snaps (the old
       jumpcheck, same thresholds), flicker/glitches, black frames, loudness and true peak, the subtitle
-      track (present, one cue per narration line, starts within 0.25 s of the line, no overlaps).
+      track (present, one cue per narration line, starts within 0.25 s of the line, no overlaps); `cadence`
+      (below) is a WARN row here until it has been calibrated on a real film.
+
+  cadence SRC [--from S] [--to S] [--fps 60] [--json report.json]
+      Things that animate by themselves (a caret, a spinner, a looping video, an animated GIF) must keep an
+      even cadence; a capture that let them run on real time makes them look broken. SRC is a take folder or a
+      video. Looked at region by region on a 960 x 540 grey copy (a 1 CSS px caret still shows) in 10 px cells:
+        blink   a cell that flips back and forth at least 4 times, each flip within 1.5 s of the last (brightness
+                changes of about the same size, at least 75 % of them alternating up and down: a caret, a blinking
+                dot, a two-frame GIF; typing only ever adds ink and never counts), whose intervals are uneven or
+                shorter than 6 frames. Uneven = 2 or more intervals, and at least 30 % of them, off the median by
+                more than max(1.5 frames, 15 %). Basis: a Chromium caret flips every 30 frames exactly (500 ms,
+                layout_theme.h); one restart (a keystroke, a click) changes one interval only, so one outlier is
+                allowed; a flip every < 6 frames (> 5 a second) reads as a flicker and no product blinks that fast.
+        motion  a group of neighbouring cells changing on every frame for 0.5 s or more (a spinner, a shimmer, a
+                sliding bar, a scrolled list) whose total change per frame jumps by more than 1.5x from one frame
+                to the next on 6 or more frames, and at least 20 % of them. Basis: an even spin changes the same
+                area every frame; an eased move changes its speed by a few % per frame; the change of a whole
+                region is summed so text passing through one cell does not count.
+        stall   the same group moving for 15+ frames, standing still for 1-6 frames, then moving again for 15+.
+      Frames where more than 25 % of all cells (or 30 % of the cells with detail, when at least 5 % of the cells
+      have detail) change are a camera move or a full-screen change: skipped, and they end a run. A cell "changes" when its mean |difference| is above 2.0
+      grey levels (JPEG q90 / x264 noise stays below 1 in still areas). Thresholds were set on the synthetic
+      takes of scripts/tests/test_cadence.py and are not yet calibrated on a real capture or film
+      (scripts/tests/self_clocked.sh is the real-capture check). It cannot see an even but wrong speed (a
+      spinner turning the same too-large step every frame): that is what the capture's locks and camlint's live
+      rules are for. Exit code 1 when anything is found.
 
   events  SRC [--from S] [--to S] [--fps 60]
       Lists what changes in SRC, run by run: still / camera-wide motion / local change, with the region,
-      single-frame snaps, flicker, and the vertical scroll distance of local changes.
+      single-frame snaps, flicker, and the vertical scroll distance of local changes. On a take whose
+      meta.json lists SELF-CLOCKED items (things capture.cjs could not put on virtual time), it prints them.
       SRC is a video (seconds and pixels of the video) or a take folder of f00000.jpg frames (seconds of
       the take; pixels are CSS px when the folder has capture.cjs's meta.json).
       Use it (1) on every raw take, before editing, to find each instant UI change, product scroll jump
@@ -307,6 +334,208 @@ def describe_local(src, r):
     return box, None
 
 
+# ───────────────────────── cadence: what animates by itself ─────────────────────────
+# Thresholds and their basis: see `cadence` in the module docstring.
+
+AW, AH = 960, 540        # analysis size: a 1 CSS px caret of a 1440-wide take is still ~0.7 px here
+CS = 10                  # cell, px of the analysis frame -> 96 x 54 cells (15 CSS px on a take)
+CNX, CNY = AW // CS, AH // CS
+C_ACT = 2.0              # a cell changes between two frames when its mean |difference| is above this
+C_WIDE, C_WIDE_DETAIL, C_DETAIL_MIN = 0.25, 0.30, 0.05  # camera / full-screen change: this share of all cells, or
+#                                                         of the cells with detail when at least 5 % of cells have some
+BLINK_FLIPS, BLINK_GAP, BLINK_FAST = 4, 90, 6
+BLINK_TOL, BLINK_TOL_REL, BLINK_DEV, BLINK_DEV_REL = 1.5, 0.15, 2, 0.30
+MOTION_MIN, MOTION_JUMP, MOTION_N, MOTION_REL, MOTION_CELL = 30, 1.5, 6, 0.20, 8
+STALL_RUN, STALL_GAP = 15, 6
+
+
+def cadence_source(path, t0=None, t1=None, fps=None):
+    """fps, first frame index, kind, (kx, ky) reported units per analysis px, unit name, and an iterator of grey
+    float32 AH x AW frames (streamed: a film never sits in memory at this size)."""
+    if os.path.isdir(path):
+        files = sorted(glob.glob(os.path.join(path, 'f*.jpg'))) or sorted(glob.glob(os.path.join(path, '*.png')))
+        if not files:
+            sys.exit(f'no frames in {path}')
+        mp = os.path.join(path, 'meta.json')
+        meta = json.load(open(mp)) if os.path.exists(mp) else {}
+        fps = fps or meta.get('fps', 60)
+        a = int(round((t0 or 0) * fps))
+        b = len(files) if t1 is None else min(len(files), int(round(t1 * fps)) + 1)
+        from PIL import Image
+        with Image.open(files[0]) as im:
+            iw, ih = im.size
+        view = meta.get('view', {}).get('width')
+        unit = (view / iw) if view else 1.0
+
+        def gen():
+            for f in files[a:b]:
+                with Image.open(f) as im:
+                    im.draft('L', (AW, AH))
+                    yield np.asarray(im.convert('L').resize((AW, AH), Image.BOX), np.float32)
+        return fps, a, 'take', (iw / AW * unit, ih / AH * unit), 'CSS px' if view else 'px', gen()
+    v = stream(probe(path), 'video')[0]
+    fps = fps or rate(v)
+    first = int(np.ceil((t0 or 0) * fps - 1e-3))
+    cmd = ['ffmpeg', '-loglevel', 'error']
+    if t0:
+        cmd += ['-ss', f'{max(0.0, t0 - 1e-4):.4f}']
+    cmd += ['-i', path]
+    if t1 is not None:
+        cmd += ['-t', f'{t1 - (t0 or 0):.3f}']
+    cmd += ['-map', '0:v:0', '-vf', f'scale={AW}:{AH}:flags=area,format=gray', '-f', 'rawvideo', '-']
+
+    def gen():
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+        n = AW * AH
+        try:
+            while True:
+                buf = p.stdout.read(n)
+                if len(buf) < n:
+                    break
+                yield np.frombuffer(buf, np.uint8).reshape(AH, AW).astype(np.float32)
+        finally:
+            p.stdout.close()
+            p.wait()
+    return fps, first, 'video', (int(v['width']) / AW, int(v['height']) / AH), 'px', gen()
+
+
+def true_runs(mask):
+    """(start, end) of every run of True in a 1-D bool array, inclusive."""
+    m = np.concatenate([[False], np.asarray(mask, bool), [False]])
+    d = np.diff(m.astype(np.int8))
+    return list(zip(np.nonzero(d == 1)[0].tolist(), (np.nonzero(d == -1)[0] - 1).tolist()))
+
+
+def cell_groups(mask):
+    """8-connected groups of True cells in a (CNY, CNX) mask, as lists of (cy, cx)."""
+    seen = np.zeros_like(mask, bool)
+    out = []
+    for cy, cx in np.argwhere(mask):
+        if seen[cy, cx]:
+            continue
+        stack, comp = [(cy, cx)], []
+        seen[cy, cx] = True
+        while stack:
+            y, x = stack.pop()
+            comp.append((int(y), int(x)))
+            for yy in range(max(0, y - 1), min(mask.shape[0], y + 2)):
+                for xx in range(max(0, x - 1), min(mask.shape[1], x + 2)):
+                    if mask[yy, xx] and not seen[yy, xx]:
+                        seen[yy, xx] = True
+                        stack.append((yy, xx))
+        out.append(comp)
+    return out
+
+
+def cadence(frames):
+    """Uneven self-animation in a frame stream: a list of {kind, a, b, cells, why} (a, b = frame indices)."""
+    D, V, wide = [], [], []
+    prev = None
+    for F in frames:
+        V.append(F.reshape(CNY, CS, CNX, CS).mean((1, 3)).astype(np.float32))   # cell brightness
+        if prev is not None:
+            d = np.abs(F - prev).reshape(CNY, CS, CNX, CS).mean((1, 3))
+            act = d > C_ACT
+            detail = prev.reshape(CNY, CS, CNX, CS).std((1, 3)) > 4
+            nd = int(detail.sum())
+            wide.append(bool(act.mean() > C_WIDE or (nd >= C_DETAIL_MIN * detail.size and (act & detail).sum() > C_WIDE_DETAIL * nd)))
+            D.append(d.astype(np.float32))
+        prev = F
+    if len(D) < 2:
+        return []
+    D, V, wide = np.stack(D), np.stack(V), np.array(wide)
+    A = (D > C_ACT) & ~wide[:, None, None]
+    found = []
+
+    # blink: a cell that flips back and forth (brightness changes of the same size, alternating up and down: a
+    # caret, a blinking dot, a two-frame GIF). Typing only ever adds ink (one direction) and never counts.
+    def judge(cy, cx, ev):
+        if len(ev) < BLINK_FLIPS:
+            return
+        dv = V[ev + 1, cy, cx] - V[ev, cy, cx]
+        mag = np.abs(dv)
+        if np.mean(np.sign(dv[1:]) != np.sign(dv[:-1])) < 0.75 or np.mean((mag >= 0.5 * np.median(mag)) & (mag <= 2 * np.median(mag))) < 0.75:
+            return
+        iv = np.diff(ev)
+        med = float(np.median(iv))
+        tol = max(BLINK_TOL, BLINK_TOL_REL * med)
+        dev = int((np.abs(iv - med) > tol).sum())
+        if med < BLINK_FAST:
+            why = f'flips every {med:g} frames (median; faster than every {BLINK_FAST} reads as a flicker)'
+        elif dev >= BLINK_DEV and dev >= BLINK_DEV_REL * len(iv):
+            why = f'uneven intervals: median {med:g} frames, {dev} of {len(iv)} off by more than {tol:g}'
+        else:
+            return
+        found.append({'kind': 'blink', 'a': int(ev[0]) + 1, 'b': int(ev[-1]) + 1, 'cells': {(int(cy), int(cx))}, 'why': why,
+                      'intervals': iv.tolist()})
+
+    for cy, cx in np.argwhere(A.sum(0) >= BLINK_FLIPS):
+        ev = np.nonzero(A[:, cy, cx])[0]
+        cut = [i + 1 for i in range(len(ev) - 1) if ev[i + 1] - ev[i] > BLINK_GAP or wide[ev[i] + 1:ev[i + 1]].any()]
+        for part in np.split(ev, cut):
+            judge(cy, cx, part)
+
+    # motion and stall: a group of neighbouring cells that keeps changing (a spinner's ring: each cell only changes
+    # when the arc's ends pass it, but some cell of the group changes on every frame), judged on its total change
+    for comp in cell_groups(A.sum(0) >= MOTION_CELL):
+        ys, xs = [c[0] for c in comp], [c[1] for c in comp]
+        moving = A[:, ys, xs].any(1)
+        E = D[:, ys, xs].sum(1)
+        rs = true_runs(moving)
+        for s, e in rs:
+            if e - s + 1 < MOTION_MIN:
+                continue
+            seg = E[s:e + 1]
+            r = np.maximum(seg[1:], seg[:-1]) / np.maximum(np.minimum(seg[1:], seg[:-1]), 1e-3)
+            k = int((r > MOTION_JUMP).sum())
+            if k >= MOTION_N and k >= MOTION_REL * len(r):
+                found.append({'kind': 'motion', 'a': s + 1, 'b': e + 1, 'cells': set(comp),
+                              'why': f'change per frame jumps by more than {MOTION_JUMP}x on {k} of {len(r)} frames'})
+        for (s0, e0), (s1, e1) in zip(rs, rs[1:]):
+            gap = s1 - e0 - 1
+            if e0 - s0 + 1 >= STALL_RUN and e1 - s1 + 1 >= STALL_RUN and 1 <= gap <= STALL_GAP and not wide[e0 + 1:s1].any():
+                found.append({'kind': 'stall', 'a': s0 + 1, 'b': e1 + 1, 'cells': set(comp),
+                              'why': f'moves {e0 - s0 + 1} frames, stands still {gap}, moves again'})
+
+    # a moving group's cells also flip back and forth (the ends of a spinner's arc passing): MOTION/STALL says it
+    moved = [f for f in found if f['kind'] != 'blink']
+    found = [f for f in found if f['kind'] != 'blink' or not any(
+        f['cells'] <= g['cells'] and f['a'] <= g['b'] and g['a'] <= f['b'] for g in moved)]
+
+    # one finding per region: neighbouring cells of the same kind overlapping in time
+    merged = []
+    for f in sorted(found, key=lambda x: (x['kind'], x['a'])):
+        for g in merged:
+            if g['kind'] == f['kind'] and f['a'] <= g['b'] + 2 and g['a'] <= f['b'] + 2 and any(
+                    abs(y - v) <= 1 and abs(x - u) <= 1 for y, x in f['cells'] for v, u in g['cells']):
+                g['cells'] |= f['cells']
+                g['a'], g['b'] = min(g['a'], f['a']), max(g['b'], f['b'])
+                break
+        else:
+            merged.append(dict(f))
+    return sorted(merged, key=lambda x: x['a'])
+
+
+def cadence_box(cells, k):
+    ys, xs = [c[0] for c in cells], [c[1] for c in cells]
+    kx, ky = k
+    return [round(min(xs) * CS * kx), round(min(ys) * CS * ky), round((max(xs) - min(xs) + 1) * CS * kx), round((max(ys) - min(ys) + 1) * CS * ky)]
+
+
+def cadence_report(path, t0=None, t1=None, fps=None):
+    fps, first, kind, k, units, frames = cadence_source(path, t0, t1, fps)
+    out = []
+    for f in cadence(frames):
+        out.append({'kind': f['kind'], 't0': round((first + f['a']) / fps, 3), 't1': round((first + f['b'] + 1) / fps, 3),
+                    'frames': [first + f['a'], first + f['b']], 'box': cadence_box(f['cells'], k), 'why': f['why'],
+                    **({'intervals': f['intervals']} if 'intervals' in f else {})})
+    return {'src': path, 'kind': kind, 'units': units, 'fps': fps, 'findings': out}
+
+
+def cadence_lines(rep):
+    return [f'  {f["t0"]:7.2f}-{f["t1"]:7.2f}s  {f["kind"].upper():6}  region {f["box"]}  {f["why"]}' for f in rep['findings']]
+
+
 # ───────────────────────── ffmpeg measurements ─────────────────────────
 
 def blacks(path, d=0.05, pix=0.08):
@@ -387,6 +616,9 @@ def cmd_video(a):
     add('flicker', not fl, f'{len(fl)} regions that change and come back within a few frames'
         + (f' ({len(at_click)} more at click cues: press feedback, ignored)' if at_click else '')
         + ''.join(f'\n    t={e["a"] / fps:6.2f}-{(e["b"] + 1) / fps:6.2f}s  {e["kind"]} x{e["count"]}  region {tile_box(e["tiles"], w, h)}' for e in fl))
+    cad = cadence_report(a.film)
+    add('cadence', not cad['findings'], f'{len(cad["findings"])} regions animating unevenly by themselves (spinner, caret, video; not yet '
+        'calibrated on a film: look at each)' + ''.join('\n  ' + ln for ln in cadence_lines(cad)), level='WARN')
 
     allow = windows(a.allow_black)
     bl = [(s, e) for s, e in blacks(a.film) if not any(s >= x - 0.02 and e <= y + 0.02 for x, y in allow)]
@@ -455,7 +687,21 @@ def cmd_events(a):
     for e in fl:
         why = '  (at a pointer press: press feedback?)' if any(e['a'] - 2 <= p <= e['b'] + 2 for p in presses) else ''
         print(f'  {src.t(e["a"]):7.2f}-{src.t(e["b"] + 1):7.2f}s  {e["kind"].upper()} x{e["count"]} (longest excursion {e["frames"]}f)  region {src.box(*e["tiles"])}{why}')
+    if src.kind == 'take' and os.path.exists(os.path.join(src.path, 'meta.json')):
+        for s in json.load(open(os.path.join(src.path, 'meta.json'))).get('selfClocked', []):
+            print(f'  SELF-CLOCKED from source frame {s["frame"]}: {s["what"]} (runs on real time: run `cadence` on this take)')
     return 0
+
+
+def cmd_cadence(a):
+    rep = cadence_report(a.src, a.t0, a.t1, a.fps)
+    print(f'{rep["kind"]} {a.src}: regions in {rep["units"]}')
+    for ln in cadence_lines(rep):
+        print(ln)
+    print(f'\n{"FAIL" if rep["findings"] else "PASS"}: {len(rep["findings"])} regions animating unevenly by themselves')
+    if a.json:
+        json.dump(rep, open(a.json, 'w'), ensure_ascii=False, indent=1)
+    return 1 if rep['findings'] else 0
 
 
 def cmd_jumps(a):
@@ -605,6 +851,12 @@ def main():
     e.add_argument('--from', dest='t0', type=float)
     e.add_argument('--to', dest='t1', type=float)
     e.add_argument('--fps', type=float)
+    c = sp.add_parser('cadence')
+    c.add_argument('src')
+    c.add_argument('--from', dest='t0', type=float)
+    c.add_argument('--to', dest='t1', type=float)
+    c.add_argument('--fps', type=float)
+    c.add_argument('--json')
     j = sp.add_parser('jumps')
     j.add_argument('jumps')
     j.add_argument('takes')
@@ -616,7 +868,7 @@ def main():
     r.add_argument('--search', type=int, default=240)
     r.add_argument('--out')
     a = p.parse_args()
-    sys.exit({'video': cmd_video, 'events': cmd_events, 'jumps': cmd_jumps, 'regress': cmd_regress}[a.cmd](a))
+    sys.exit({'video': cmd_video, 'events': cmd_events, 'cadence': cmd_cadence, 'jumps': cmd_jumps, 'regress': cmd_regress}[a.cmd](a))
 
 
 if __name__ == '__main__':

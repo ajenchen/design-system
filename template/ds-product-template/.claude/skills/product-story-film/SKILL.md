@@ -5,6 +5,8 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 
 <!-- _generated: canonical provider skill projection; source: skills/product-story-film/SKILL.md; provider: claude; do not edit this adapter view. -->
 
+> **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
+
 # 產品故事影片
 
 **用真的產品，說一個打中痛點的故事；每一格停下來看都經得起檢查。**
@@ -123,9 +125,9 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 4. **擷取**
    - 用 `scripts/capture.cjs`：虛擬時間、3 倍解析度、逐格擷取。
    - 游標預設用 `c.glide()` 移動；要讓剪輯對準的元件，用 `c.rect()` 記下它的位置。
-   - 所有動畫都要鎖在虛擬時間上：CSS、WAAPI、SVG（SMIL）由 capture.cjs 處理。Lottie、canvas、video 這類自己有時鐘的動畫，拍完要逐格抽查（例：轉圈圖示每格轉的角度要一樣）。
+   - 產品自己會閃、會轉、會動的東西（CSS／WAAPI、SVG 的 SMIL、rAF 驅動的 canvas 和 Lottie、文字游標、平滑捲動、影片，包括 iframe 和 shadow root 裡的）由 capture.cjs 鎖在虛擬時間上；鎖不住的（動態 GIF 等）會印 `SELF-CLOCKED`。見 `references/capture.md` 第 4 節。
    - 正式拍之前，先用 `PROBE=1` 以 1 倍解析度試跑一次流程；擷取放在背景跑，等的時候先寫旁白稿、產生 TTS。
-   - 每個 take 都跑一次 `filmcheck.py events <take>`，列出所有瞬變、捲動跳動和閃爍，能從源頭修的就重拍。
+   - 每個 take 都跑一次 `filmcheck.py events <take>` 和 `filmcheck.py cadence <take>`，列出所有瞬變、捲動跳動、閃爍，以及動得不規律的游標、轉圈、影片，能從源頭修的就重拍。
    - 只重拍有改動的 take。
 5. **剪輯**
    - 用 `assets/engine/`（已經由第 0 步複製到 `<workdir>/video/`）。引擎內建的是一支中性的範例故事，只用來示範每一種鏡頭；把它換成這支片的故事。寫法、各種鏡頭類型和換新故事的方式，見 `references/edit.md`。
@@ -181,7 +183,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | `references/environment.md` | 雲端容器的注意事項 |
 | `scripts/init_project.sh` `scripts/bundle_project.sh` | 建立專案資料夾；把可重建的文字原始碼收齊到 `docs/film/<片名>/` |
 | `scripts/capture.cjs` | 真實介面擷取（glide、rect、stage、mark、cutout） |
-| `scripts/filmcheck.py` | `video` 成片驗收、`events` 找出變化、`regress` 證明只改了該改的 |
+| `scripts/filmcheck.py` | `video` 成片驗收、`events` 找出變化、`cadence` 找自己會動的東西動得不規律、`regress` 證明只改了該改的 |
 | `scripts/motioncheck.py` | 逐格量測移動，抓「動→停→再動」造成的卡頓，以及太快的移動 |
 | `scripts/jumpcheck.py` | 保留舊名稱；跟 filmcheck 的 snaps 用同一個偵測器 |
 | `scripts/lint.cjs` | 在剪輯引擎頁面裡跑 camlint |
@@ -191,6 +193,6 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | `docs/film/<片名>/`（產品 repo） | 這個 repo 已經認可的成片：旁白和字幕文字（`narration.json`）、回饋紀錄、故事檔、take 腳本。清單在 `docs/film/product-facts.md` |
 | `scripts/score.py` `audio.py` `audio_cut2.py` | 配樂（目前寫死範例故事的結構，見 sound.md） |
 | `scripts/words.py` | 沒有 DOM 可量時，量文字片段的座標 |
-| `scripts/tests/` | 工具自測、引擎的 golden test、合成 take |
+| `scripts/tests/` | 工具自測、引擎的 golden test、合成 take；the installed immutable governance checker 用真的 Chromium 驗擷取工具的鎖定 |
 | `assets/engine/` | 剪輯引擎（內建一支中性的範例故事：虛構的 Acme 團隊上線前的一句承諾；只示範每一種鏡頭，品牌和 logo 都是佔位，風格只屬於範例故事） |
 | `assets/takes-examples/` | 範例故事的 take 腳本（示範擷取 API；網址、標籤和示範資料只是示意） |

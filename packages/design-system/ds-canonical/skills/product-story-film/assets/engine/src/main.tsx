@@ -49,8 +49,12 @@ async function boot() {
   }
   w.__totalFrames = F.TOTAL_FRAMES
   w.__cues = F.cutCues(metas)
-  // camera / time-remap lint over every take shot, from the same functions that render them
-  const lintShots = F.SHOTS.flatMap((s, i) => (s.kind === 'take' ? [{ name: s.card?.text ?? `take${i}`, take: s.take, dur: s.dur, keys: s.keys, cursor: s.cursor, scrollFx: s.scrollFx }] : []))
+  // camera / time-remap lint over every take shot, from the same functions that render them; `live` and `time` come
+  // from capture.cjs (where a spinner, video or blinking caret is on screen, and the virtual ms of every frame)
+  const lintShots = F.SHOTS.flatMap((s, i) => (s.kind === 'take' ? [{
+    name: s.card?.text ?? `take${i}`, take: s.take, dur: s.dur, keys: s.keys, cursor: s.cursor, scrollFx: s.scrollFx,
+    live: metas[s.take].live, time: metas[s.take].t, card: s.card ? { hero: s.card.hero, hold: s.card.hold, unfold: s.card.unfold } : undefined,
+  }] : []))
   w.__lint = () => report(lintAll(lintShots))
   w.__jumps = () => jumpList(lintShots)
   await Promise.all([...document.images].map((i) => i.decode().catch(() => {})))

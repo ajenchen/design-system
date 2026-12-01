@@ -12,7 +12,7 @@ import { Logo, GradientText } from './ui/primitives.tsx'
 import { MessageCircle, Sparkles, ListChecks, CalendarDays } from 'lucide-react'
 import { clamp, ease, lerp, prog, spring } from './lib/anim.ts'
 
-import { FPS, W, H, VIEW, KB, planOf, monotone, clampCam, frameCam, camFor, screenOf, lerpRectGeo, lerpRect, intersect, insetOf, type Cam, type Rect, type Scroll, type Key } from './core/camera.ts'
+import { FPS, W, H, VIEW, KB, planOf, monotone, clampCam, frameCam, camFor, screenOf, lerpRectGeo, lerpRect, intersect, insetOf, type Cam, type Rect, type Scroll, type Key, type LiveSpan } from './core/camera.ts'
 import { checkStyle, type FilmStyle, type MoodStyle } from './core/style.ts'
 export { FPS }
 
@@ -49,7 +49,7 @@ function BrandLogo({ size, id }: { size: number; id: string }) {
 }
 export const ROOT = '/@fs__WORKDIR__/cap/out' // __WORKDIR__ is an absolute path, so this reads /@fs/<abs>/cap/out
 
-export type TakeMeta = { frames: [number, number, number, number][]; marks: Record<string, number> }
+export type TakeMeta = { frames: [number, number, number, number][]; marks: Record<string, number>; t?: (number | null)[]; live?: LiveSpan[] } // t, live: capture.cjs
 export const TAKES = ['story_chat2', 'story_flow'] as const
 type TakeName = (typeof TAKES)[number]
 type App = 'chat' | 'ai' | 'tasks' | 'calendar'

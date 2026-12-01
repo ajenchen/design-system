@@ -1339,7 +1339,9 @@ export function buildCorpus({
     }
     const outPath = join(outDir, outRel)
     mkdirSync(dirname(outPath), { recursive: true })
-    writeFileSync(outPath, buf)
+    // keep the source's mode: a skill's shell scripts stay executable in every fork / template / npm copy
+    // (2026-12-01 BL-117: product-story-film's .sh files reached products as 644; outDir is rebuilt, so this creates)
+    writeFileSync(outPath, buf, { mode: statSync(srcFile).mode & 0o777 })
     lockEntries.push({ file: outRel, sha256: createHash('sha256').update(buf).digest('hex') })
   }
   const emitTree = (srcPath, outRel) => {
@@ -1569,7 +1571,7 @@ export function buildCorpus({
             // actionable pointer or a foreign-provider path.
             .replaceAll('scripts/gen-codex-adapter.mjs', 'canonical provider skill projection'))
         : target.content
-      emitRaw(`${skillArtifactRoot}/${relativeSkillPath}`, content, target.source)
+      emitRaw(`${skillArtifactRoot}/${relativeSkillPath}`, content, target.source, { mode: target.mode })
     }
     const providerSkills = [
       ...manifest.skills,

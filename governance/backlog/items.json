@@ -1897,20 +1897,44 @@
     {
       "id": "BL-066",
       "oldIds": [],
-      "title": "消費端沒有待辦 / 交接規則的鏡像:下游產品 repo 沒有 governance/backlog/ 與「交接夾不另列待辦」這條,待辦散在交接筆記",
+      "title": "消費端沒有待辦 / 交接規則的鏡像,也沒有機制把「DS 這一版修好的」對到自己的「等上游」待辦與暫時做法 —— 下游的列與暫時做法無聲過時",
       "kind": "engineering",
       "rootCause": "consumer-backlog-handoff-rule-missing",
       "status": "open",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 workspace 提案(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-upstream-workaround-marker.md):151 已修 DataTable.empty-spans-pinned、153 已定 DataTable.rowHeight-choice,下游的列與暫時做法到 157 才發現;查證屬實 —— packages/design-system/ds-changes.json 三個條目都在,整份只出現一次待辦編號(BL-071)",
+        "2026-12-01 協調者:與 user 同日「確保所有真的該做的都沒有遺漏 也確保已經做完的或是我明示不用管的不要來擾亂」同一件事延伸到消費端 → 併入本項,0.1.0-beta.158 做(第三次對下游承諾,不得再移)",
         "2026-12-01 重核(main c706cbf7):template/ds-product-template/governance/ 只有 a11y-debt-baseline.json / bin / consumer-governance.md / lock.json / lock.schema.json / provider-cli-toolchain.* / schemas / trust / visual-baseline-review-policy.json,沒有 backlog/;grep -rln backlog template/ds-product-template 0 筆",
         "2026-12-01 重核(main c706cbf7):packages/design-system/ds-canonical/templates/consumer-governance.md 與範本副本 grep backlog / 待辦 / 交接 0 筆 —— 「交接夾不另列待辦、待辦只住一處」沒有鏡像到下游",
         "2026-12-01 重核(main c706cbf7):對下游承諾第三次未兌現:evidence 記「排 0.1.0-beta.157 必做(優先)」,但 0.1.0-beta.157(c706cbf7)帳本 changes / added / updated 都沒有這項,22854e14 結案清單(BL-038 / 065 / 111 / 113)也沒有;suggestion 的「0.1.0-beta.155」版號已過期",
         "work-process.md「適用」第 2 段(待辦只住 governance/backlog/)只在本 repo;template/ds-product-template 沒有對應目錄與規則(2026-11-29 tt 對話)",
         "**對下游承諾跳票**:2026-11-29 回覆 workspace 說 0.1.0-beta.155 會補(原話 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-pane-header.md:20),研究時移到 156 卻沒通知;2026-11-30 workspace 指出、協調者已認錯並排 0.1.0-beta.157 必做(優先)"
       ],
-      "valueGate": "recordOnly",
-      "suggestion": "0.1.0-beta.155:consumer-governance.md 新節 + template 帶 governance/backlog/ 骨架與檢查,由 template consumer PR 帶到下游"
+      "valueGate": "③",
+      "suggestion": "0.1.0-beta.158 一包做完:(1) consumer-governance.md「待辦與交接」新節 + 範本帶 governance/backlog/ 骨架與檢查;(2) ds-changes backlog 欄位 + 回填 + DS 端閘(done 項的 doneRef 版本必須在該版帳本某條目的 backlog 出現,或標 noVisibleChange);(3) @ds-workaround 標記與消費端檢查三條 + 對照組;經範本 consumer PR 帶到下游",
+      "parts": [
+        {
+          "oldId": "ws-1201-a",
+          "text": "ds-changes 每個條目加 backlog 欄位(解掉的 BL 編號);0.1.0-beta.151 起有對應的回填;早期 H / E / F 批回報標上併到哪個 BL",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-upstream-workaround-marker.md"
+        },
+        {
+          "oldId": "ws-1201-b",
+          "text": "消費端暫時做法統一標記 `// @ds-workaround BL-###: <理由>`(三重 test:對齊既有 @ds-misuse-allow 的「@ds-」消費端標記;編號是 DS 待辦、寫明 ds 不與其他上游混淆;全庫 0 衝突)",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-upstream-workaround-marker.md"
+        },
+        {
+          "oldId": "ws-1201-c",
+          "text": "DS 出消費端檢查(進 governance:check 或 Verify consumer):已安裝版本的 backlog 編號對上消費端標記或待辦列 → 擋(拿掉暫時做法、刪列);標記編號不在消費端待辦 → 擋;「等上游」的列沒有編號 → 擋;各附對照組",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-upstream-workaround-marker.md"
+        },
+        {
+          "oldId": "ws-1201-d",
+          "text": "消費端待辦清單的位置與格式照本項的待辦 / 交接規則鏡像(consumer-governance.md 新節 + 範本骨架)",
+          "evidence": "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-upstream-workaround-marker.md"
+        }
+      ]
     },
     {
       "id": "BL-067",
@@ -2881,7 +2905,7 @@
       "id": "BL-114",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "in-progress",
       "verifiedAt": "c706cbf7",
       "title": "影片技能:產品裡本來就會閃 / 轉 / 動的東西(輸入游標閃爍、轉圈等)在影片裡要照平常的速度連續播放,不能看起來像壞掉",
       "source": [
@@ -2905,6 +2929,7 @@
       "orderReason": "你說這是主要要修的;0.1.0-beta.158 第一件",
       "rootCause": "film-capture-self-clocked-animations-not-on-virtual-time",
       "evidence": [
+        "2026-12-01 F1 實作合回 pkg/b158(實作 commit 03e1b104):capture.cjs 把游標(caret-animation: manual + WAAPI 500/500ms,Chromium layout_theme.h)、rAF、平滑捲動、video / audio、iframe、shadow root 的動畫鎖到虛擬時間;鎖不住的(動態 GIF / APNG / WebP / AVIF、img 內動畫 SVG、無值 progress)印 SELF-CLOCKED 寫進 meta.json;camlint live animation 規則、filmcheck cadence + 合成對照組;合併後引擎 tsc 0、對照組 2。剩:真 Chromium 實拍驗證(scripts/tests/self_clocked.sh)本機沙箱與 CI 都還沒跑 —— 要接進 CI 才算有常駐閘",
         "packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:15-44 只把 document.getAnimations()(CSS transition / keyframes / WAAPI)與 SVG SMIL 鎖在虛擬時間;每格截圖花的真實時間不一,其他照真實時間跑的動畫在片中就忽快忽慢",
         "同技能 references/capture.md:88-90 自己寫「工具管不到的,是自己有時鐘的動畫…拍完要抽查」—— 靠人眼抽查,沒有自動檢查",
         "瀏覽器原生輸入游標的閃爍由瀏覽器內部計時器控制、不受 page.clock 影響【AI 推論,待實測】",
@@ -2949,31 +2974,35 @@
       "id": "BL-116",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "影片技能 init_project.sh 用 GNU 寫法 `sed -i`(不帶備份副檔名),macOS 內建 sed 直接失敗,整支 set -e 中止 —— 在 Mac 上開不了影片專案",
       "rootCause": "film-init-script-gnu-sed",
       "valueGate": "①",
       "evidence": [
+        "2026-12-01 F1:init_project.sh 改 node 逐位元組替換;scripts/tests/test_init_project.sh 本機 macOS exit 0(路徑含空白、#、中文),舊寫法對照組紅",
         "packages/design-system/ds-canonical/skills/product-story-film/scripts/init_project.sh:19 `grep -rl '__WORKDIR__' \"$WD/video\" | xargs -r sed -i \"s#__WORKDIR__#$WD#g\"`;:8 `set -euo pipefail`",
         "2026-12-01 本機 macOS 實測:`sed -i \"s#a#b#g\" x.txt` → `sed: 1: \"x.txt\": command c expects \\ followed by text`、exit 1;同機 `printf '' | xargs -r echo ran` exit 0(xargs -r 在 macOS 可用,壞的是 sed -i)"
       ],
-      "suggestion": "改成兩邊都能跑的寫法(例:node 一行取代,或 `sed -i.bak … && rm` 的可攜寫法);補一支在 macOS 與 Linux 都會跑的測試(CI 至少 Linux;對照組:改回 GNU 寫法時 BSD sed 模擬失敗)"
+      "suggestion": "改成兩邊都能跑的寫法(例:node 一行取代,或 `sed -i.bak … && rm` 的可攜寫法);補一支在 macOS 與 Linux 都會跑的測試(CI 至少 Linux;對照組:改回 GNU 寫法時 BSD sed 模擬失敗)",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-117",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "影片技能 5 支 .sh 搬進 DS 時掉了執行權限(git 記成 100644)",
       "rootCause": "film-scripts-lost-exec-bit",
       "valueGate": "recordOnly",
       "evidence": [
+        "2026-12-01 F1:5 支 .sh 補回 100755;scripts/build-fork-governance.mjs 投影保留來源 mode,fork / template / npm 入口都帶執行位(git ls-files -s 讀回 100755)",
         "`git ls-files -s packages/design-system/ds-canonical/skills/product-story-film/scripts` 2026-12-01:bundle_project.sh、clip.sh、init_project.sh、mux.sh、tests/golden_engine.sh 都是 100644",
         "技能文件的呼叫一律寫 `bash <script>`,目前不影響執行"
       ],
-      "suggestion": "順手在改 BL-116 時 `git update-index --chmod=+x` 五支,並確認鏡像產生器與 npm 入口會保留執行權限"
+      "suggestion": "順手在改 BL-116 時 `git update-index --chmod=+x` 五支,並確認鏡像產生器與 npm 入口會保留執行權限",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-118",

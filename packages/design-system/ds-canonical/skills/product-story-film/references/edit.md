@@ -124,6 +124,17 @@ node video/src/core/camlint.ts takes.json   # 或直接檢查一份鏡頭表（�
 | scroll without split（警告） | 捲動式交叉淡化沒有用 `split` | — | 「有殘影不順暢」 |
 | dissolve shorter than 0.15 s／longer than 0.35 s（警告） | 原地淡入淡出的長度 | 9–21 格 | 太短像硬切，太長會變成殘影。哪一級才對，要看畫面變了多少：`node scripts/lint.cjs --jumps out/jumps.json`，再跑 `python3 scripts/filmcheck.py jumps out/jumps.json cap/out`（局部 9–12 格，大範圍 12–21 格） |
 | scroll too fast | 捲動時內容的移動速度 | 2200 px/s | 「捲一下就跳到下面」 |
+| live animation stops／runs backwards／jumps ahead／plays too fast（error） | take 的 meta.json `live` 說畫面上有轉圈、影片或閃爍的游標時，它顯示的原始時間：同一格連續 3 格以上、倒退、一格跳過 6 格（100 ms）以上、6 格平均超過 1.4 倍 | 見左 | 2026-12-01「轉圈的動畫, focus 時會閃爍的游標，動畫在影片中就會變得非常奇怪,看起來很像是壞掉的樣子」 |
+| live animation does not play at 1x（警告） | 同上，6 格平均不在 0.95–1.05 倍 | 1 倍 | 同上 |
+| caret blink phase（差 4 格以上是警告；短於 15 格或長於 60 格是 error） | 閃爍的游標在畫面上每一段亮或暗持續幾格 | 30 格（Chromium 500 ms） | 同上 |
+| live animation inside scrollFx.region（error） | 轉圈或游標在 scrollFx 的捲動區裡：那一區是用兩張固定的格子畫的，它會停住 | 0 | 同上 |
+| dissolve over a live animation／chapter card holds a still（警告） | 原地淡入淡出期間，淡出的那一層停在一張固定的格子上；章節字卡展開前，英雄元件也是一張固定的格子 | — | 同上 |
+
+**live animation 規則要知道的兩個地方**（`test/live-takes.json` 的 `BAD_SPINNER_AT_SHOT_END`、`BAD_SCROLLFX_CHROME_HANDBACK` 就是這兩種）：
+- 每一段播放進度的頭和尾，速度都是 0：monotone cubic 兩端是平的，而 `jump` 會把進度切成新的一段。畫面上有轉圈時，它會在這兩個地方慢下來、停住。做法：讓它在減速之前離開取景，或改在它停住（例如回答出現、轉圈消失）之後才收尾或跳。
+- scrollFx 結束時，`chrome` 那一條會從「before 加上經過的格數」換回底下的播放進度。底下放慢過，轉圈就會倒退一截。做法：讓底下的進度在 scrollFx 結束時剛好追上，或那時 chrome 已經不在取景裡。
+
+live animation 規則的門檻（1.4 倍、3 格、6 格、30 ± 4 格）還沒用實片校準，依據寫在 `camlint.ts` 的 `LIMITS` 旁邊；2026-12 之前拍的 take 沒有 `live`，要重拍才會檢查。自測：`node scripts/tests/test_camlint_live.mjs`（`test/live-takes.json` 每一支都寫了預期，拿掉 `live` 的對照組必須什麼都不報）。
 
 **校準**：上限是用負責人最後認可的第一支成片校準的（pbf-v9；pbf-vN 是那支片的版本號，它的鏡頭名稱 Talk／AI／Task／Time 和內建範例故事相同）。
 - 那支片的最大值：平移 2050 px/s（AI 段 27.7 秒附近）、縮放 1.30、pop 245、操作時的播放速度瞬間 1.33。
