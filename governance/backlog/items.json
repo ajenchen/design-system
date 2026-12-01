@@ -1662,7 +1662,8 @@
         "2026-12-01 重核(main c706cbf7):GOV154 只補了第三種(版本鏈)的提早檢查,前兩種(repository-hygiene / gate-contract / 特權閉包)沒有對照",
         "457e61b7 CI 紅:gate-contract 與 .node-version 在特權閉包外(R96,當時修在 e39ac6ea)",
         "bbee1e67 CI 紅:Verify static 第 10 步 repository-hygiene R2 / R4(.node-version、scripts/.node-version 未登記),R96 / R96b 實作者與兩輪核對都沒跑;修在 9f328a04",
-        "0.1.0-beta.153 又一次(同族第三次,換成版本鏈):c7396bdf 合回 152 時 provider-lifecycle.json 衝突取我方、丟掉 152 快照,本機與 PR CI 的檢查都沒抓到,直到發布前閘 lifecycleChainReachesAConsumer 才擋下(修在 52663cc0);GOV154 在 governance:check 的 release-version 階段加「帳本必含最近一個已發布 release tag 的版本」一格,讓它提早到每個 PR"
+        "0.1.0-beta.153 又一次(同族第三次,換成版本鏈):c7396bdf 合回 152 時 provider-lifecycle.json 衝突取我方、丟掉 152 快照,本機與 PR CI 的檢查都沒抓到,直到發布前閘 lifecycleChainReachesAConsumer 才擋下(修在 52663cc0);GOV154 在 governance:check 的 release-version 階段加「帳本必含最近一個已發布 release tag 的版本」一格,讓它提早到每個 PR",
+        "2026-12-01 同族第三次(0.1.0-beta.158):U1 新增 foreground-opaque-invariant、包 C 新增 calendar-toolbar-parts-invariant 與 disabled-reason-invariant,三支都沒配 meta-test;實作者與規格核對者都沒跑 audit-gate-meta-test-coverage --check(不在「改到的檔對應的檢查」直覺清單裡)→ PR #185 run on b54c6389 的 Verify static 與 Governance control plane 紅。協調者派工共同規則已補這一條(scratchpad brief-common.md)"
       ]
     },
     {
@@ -1871,7 +1872,8 @@
         "2026-12-01 重核(main c706cbf7):2026-12-01 核對時重現:一則唯讀指令(printf 一段 JSON | node approval-evidence.mjs --bash-write-targets,JSON 字串裡含一個 DS .tsx 路徑與「> 暫存檔」字樣,實際沒有寫任何 repo 檔)被 check_substantive_edit_approval_preflight 以 EXACT_UI_UX_TARGET_BINDING_MISSING 擋下,目標指名那個 .tsx",
         "2026-12-01 重核(main c706cbf7):packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh:109-118 只要 bash_cmd_writes 成立就進路徑解析(引號內的 > 也算)",
         "2026-11-29 三次:寫 scratchpad 腳本或合回訊息檔的指令,同一行字串含 packages/design-system/src/**/*.tsx 或下游 .tsx 路徑即被擋;改成先用檔案工具寫腳本、再執行才通過",
-        "與 BL-053(stop_self_audit 把否定句當交辦)同族:指控不存在的問題比沉默更貴(M32)"
+        "與 BL-053(stop_self_audit 把否定句當交辦)同族:指控不存在的問題比沉默更貴(M32)",
+        "2026-12-01 再犯 3 次(0.1.0-beta.158):U1 用 node heredoc 改 motion.spec.md 被判成寫 carousel.tsx、唯讀 git diff --stat semantic.css 被擋;協調者在 ds-changes.json 寫一段含 agent-panel.tsx 路徑字串的 node 腳本被判成改 agent-panel.tsx(改用 Edit 寫帳本);包 C 一次 grep 被判成寫入"
       ],
       "valueGate": "recordOnly",
       "suggestion": "判定改看指令真正寫入的目標路徑(重導向 / tee / -w / Write 目標),不是指令字串裡出現的任何路徑;hook 測試加兩面:寫 scratchpad 但字串提到 .tsx 不擋、直接 sed -i 改 .tsx 仍擋"
@@ -3952,11 +3954,14 @@
       "status": "open",
       "verifiedAt": "c706cbf7",
       "askUser": true,
-      "title": "DataTable 列高 / 換行 / 垂直對齊規格(workspace 轉 owner 2026-12-01,R1–R14 + P1–P3 + 兩步):在 DS 對話向 user 確認;唯一真取捨 = 固定行高整個移除或保留成選項(預設改跟內容長)",
+      "title": "DataTable 列高模型:改成「標準列高 x 可調(元件參數,可傳數字)、列高 = 取大者(x, 內容 + 由 x 推出的內距)」(user 2026-12-01);待 user 選 T1a 還要不要另有「固定、超出截斷」的列高、T1b 自訂 x 在寬鬆密度怎麼變",
       "rootCause": "datatable-row-height-model-fixed-vs-content",
       "valueGate": "③",
-      "suggestion": "先在 DS 對話向 user 確認(轉述的原話 ≠ 這裡的核准;R1「不再有固定模式」原話是問句 / 「可能」語氣,M36(a) 不升格)。確認後:步驟一(只加:不可編輯、無換行欄、無 cellErrors 的表可選整列垂直置中,選取格 / rowActions / 展開箭頭一起置中;擋法照「有任一欄 meta.editable」而非 inlineEdit;規格寫過渡狀態;153 rowHeight-choice 以勘誤 supersede)排 0.1.0-beta.158 或下一版;步驟二(抹平自動列 token+1、逐欄換行 + codemod、固定與自動合成一套)併 BL-011 DataTable 一次到位升級(同一個列模型 / 虛擬捲動 / 釘選三區 / BL-054 浮層編輯器),先收緊 I7 / I14 到 ±0.5 並改量有分隔線的列",
+      "suggestion": "決策頁第三版 T1a / T1b(https://claude.ai/artifact/HGGTHm7xfuqpERkY2Ytceo):AI 建議 T1a 甲(不另設固定)、T1b 甲(同三檔 +8)。答完後:只加不改的先做(整列置中選項、標準列高參數;參數名過三重 test、下限 = 該尺寸最矮一檔、估計值依賴與退路表 data-table.tsx:2257 改讀 x、不開新全域 token 用元件內部變數);會改所有表格列高的(抹平自動列 +1px、逐欄換行 + codemod、兩種模式合成一套)併 BL-011;153 rowHeight-choice 以勘誤 supersede;R1 / R8 / 步驟二改寫",
       "evidence": [
+        "2026-12-01 研究(一手):AG Grid 同一模型 —— 列高任意數值(https://www.ag-grid.com/javascript-data-grid/row-height/)、跟內容長時以它為下限(rowAutoHeightService.ts:40 / :68,v33.3.2)、第一行由它推多的放下面(_grid-layout.css:60-75 註解);MDC 基準 52 / 下限 36 / 密度級距 4px;MUI X 基準 × 密度係數 0.7 / 1.3,但 auto 列不以基準為下限(反例);固定列高在世界級是給多行整齊用(Airtable 四檔 https://support.airtable.com/docs/row-height、Carbon xl two lines、Google 試算表任意高)。DS:除退路表 data-table.tsx:2257 外全部由 --table-row-* 推出(內距 data-table.css:75-84、估計值 data-table.tsx:2278、表頭 :4810、固定列 :3511);產品不准覆寫 token(token-registry.json:879-889、token-system.spec.md:88,user 2026-11-10 token 第 4 題甲)→ 做成元件參數;寬鬆密度三檔 +8(data-table.css:25-30)、格內控件 +4(uiSize.css:114-118)",
+        "2026-12-01 查證:算式本來就由標準列高推出 —— packages/design-system/src/components/DataTable/data-table.css:75-84 `--table-cell-py: calc((var(--table-row-<size>) - 1lh) / 2 - var(--field-border-width))`、:19-38 三檔 × 兩種密度的值;但 x 只能從三檔選(size × 密度),沒有對外給任意值的入口;哪些地方沒跟著 x 算(固定列 h-table-row-* class、虛擬捲動估計值等)與世界級做法研究中",
+        "2026-12-01 user 在 DS 對話(逐字,回 AI 的 T1「拿掉固定行高」建議):「你 T1 的回覆我真的覺得大有問題 首先如果要提供固定行高的能力 你確定真的要限制這三種？這三種是單行行高不同尺寸的預設高度吧？使用者若要設定固定行高難道不是都在行數比較特殊的情況嗎？如果只有單行那就使用自動行高並限制每個 cell 只會有一行不就好了？若上述所說為真，那提供三種固定行高根本很雞肋吧？因為那三種都是為了單行而設計的 但需要這個功能的人很可能就是在設計超過一行的 table row啊 若真的要提供固定行高難道不是可以真的被任意設定數值才合理嗎？然後其實調整高度的需求比較常發生在消費者想要調整標準列高（稱之為 x）的情境吧？他們通常可能會想要調整標準列高的數值，然後整個表格再按照標準列高的數值去重新計算內容內容該如何生長 以讓單行到多行都能符合原本規範的那個算式，就只是單純把 x 換掉而已 你應該明白我的意思？反正脈絡就是這樣，你仔細研究查證」(原訊息分行處以空格接)。AI 原 T1 兩個選項(拿掉 / 保留三檔)前提錯:把「固定 = 三檔」當成不能動,沒質疑前提 → 建議撤回",
         "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-datatable-row-height-spec.md(原文逐字)",
         "2026-12-01 唯讀查證(對 pkg/b158 1e5bd0da 與 main c706cbf7):第三節事實大致正確、158 與 157 在列高上無語意差異只差行號(data-table.tsx 固定列 5098-5100、effectiveAutoRow 3949 / 5041、FIRST_LINE 575-577、measureElement 5074-5075、rowHasCellError 3696;cell-registry.tsx 160-162 / 388 / 441)",
         "出入:R10 擋「inlineEdit 表」擋錯對象 —— inlineEdit 只是視覺模式,能不能編輯看 meta.editable(data-table.tsx:285-286 註解、1851-1866);R11 拖曳把手兩種模式都在列中心(data-table.tsx:1374,spec:650,閘 data-table-handle-clip-invariant P5);P1 的 token+1 讓每列都與虛擬捲動估計值差 1px(data-table.tsx:2251-2255 註解),I14 取最矮列 ±1、I7 ±1 量不到(data-table-invariants.mjs:1051 / 1058 / 339);R2 推翻 data-table.spec.md:121「Table 層級……AG Grid autoHeight 逐欄——本 DS 刻意不跟」",
@@ -3967,20 +3972,129 @@
       "id": "BL-160",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "done",
+      "status": "open",
       "verifiedAt": "c706cbf7",
-      "title": "設定類對話框的子標頭用不用 Breadcrumb(workspace 平台改成一律 Breadcrumb):DS 規格已答 —— 兩層用 DialogPaneHeader onBack、分類頁不放只有一項的 Breadcrumb;兩處規格寫精確",
+      "title": "設定類對話框的子標頭(兩層 / 一層兩層混合的區域)用麵包屑或標題 + 返回鈕:workspace 轉 owner 2026-12-01 要改成由消費者決定(breadcrumb.spec.md:50 / :232 降為預設建議、不加同區只用一種的硬限制、無障礙硬要求:真標題 + 進子頁焦點落標題、onBack 為可選寫法之一)—— 在 DS 對話向 user 確認",
       "rootCause": "settings-pane-header-breadcrumb-vs-back",
       "valueGate": "③",
-      "suggestion": "規格已答、不是真取捨(breadcrumb.spec.md:50 / :232 / :197-205、dialog.spec.md:364;Carbon、Atlassian、GOV.UK、Fluent、Polaris、Apple 一手一致)→ 回覆下游 DS 立場 + 兩處規格精確化",
+      "suggestion": "user 確認後:breadcrumb.spec.md:50 / :232 改成「預設建議(沒有特別理由時)」並寫明兩層或混合區域消費者自行決定(含分類頁只放一項的麵包屑),不算例外、不用登記;不加同區只用一種;無障礙硬要求:有真正的標題(可 sr-only h3,文字 = 麵包屑末位,同 :197-205 Title-breadcrumb-end)、進子頁焦點落標題(dialog.spec.md:365);dialog.spec.md:364 onBack 改寫成可選寫法之一;158 稍早那兩句精確化一併改寫;通知 workspace",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-bl038-breadcrumb.md(原文逐字)",
         "workspace 2026-12-01 回報:平台負責人 2026-11-30 workspace#49 右欄標頭一律 Breadcrumb(子頁「Notifications > 子頁」上一層可點、取代返回鈕;分類頁只有一項);BL-065 closable 在 Tasks 類型設定正常使用",
         "2026-12-01 唯讀研究(ds 1e5bd0da):breadcrumb.spec.md:50「頁面結構只有 1–2 層 → page header + back button」、:232「單一層級頁面不要放 Breadcrumb」、:197-205 Breadcrumb 配標題不取代標題;dialog.spec.md:364 子頁 onBack(user 2026-11-29「若其他地方真的有下一頁情境應該就是照我們有共識的方向做」);世界級:Carbon「They shouldn't be used for products that have single level navigation」(https://carbondesignsystem.com/components/breadcrumb/usage/)、Atlassian「In app, avoid using the topmost level of the hierarchy unless the navigation sidebar is collapsed.」(https://atlassian.design/components/breadcrumbs/usage)、Polaris v11 拿掉 Page breadcrumbs 改 backAction(https://github.com/Shopify/polaris/blob/main/documentation/guides/migrating-from-v10-to-v11.md)、Apple HIG「Use the standard Back and Close buttons.」(https://developer.apple.com/design/human-interface-guidelines/toolbars)",
         "2026-12-01 做完:breadcrumb.spec.md:50 那一列補「對話框欄裡的子頁 = DialogPaneHeader onBack;分類頁不放只有一項的 Breadcrumb」;dialog.spec.md:364 括號改寫成「換分類時標題不動;進出子頁標頭高度 / 字樣 / 垂直位置不變,只有子頁標題被返回鈕推開『鈕寬 + 8』,不是完全不動」並指回 breadcrumb 規格;已回覆 workspace DS 立場(維持 onBack,平台的一律 Breadcrumb 不列為認可的例外)",
-        "2026-12-01 更正(workspace 回覆,原文 notes/consumer-feedback/2026-12-01-workspace-bl038-breadcrumb.md「追加」):DS 回下游時說「Breadcrumb 寫法少了 h3 與焦點落點」不實 —— workspace#49 有 sr-only 的 h3(tabIndex -1)當焦點落點,DS 沒讀程式就斷言,撤回;「左欄已選、Breadcrumb 重複」也撤回 —— DS 寫法的標題同樣與左欄選中項同字(sidebar.spec.md:518 本來就要求)。DS 規格結論不變;平台照 DS 改或記產品例外由平台負責人決定"
+        "2026-12-01 更正(workspace 回覆,原文 notes/consumer-feedback/2026-12-01-workspace-bl038-breadcrumb.md「追加」):DS 回下游時說「Breadcrumb 寫法少了 h3 與焦點落點」不實 —— workspace#49 有 sr-only 的 h3(tabIndex -1)當焦點落點,DS 沒讀程式就斷言,撤回;「左欄已選、Breadcrumb 重複」也撤回 —— DS 寫法的標題同樣與左欄選中項同字(sidebar.spec.md:518 本來就要求)。DS 規格結論不變;平台照 DS 改或記產品例外由平台負責人決定",
+        "2026-12-01 workspace 轉 owner 決定(原文 notes/consumer-feedback/2026-12-01-workspace-bl038-breadcrumb.md「追加 2」):「我建議給消費者決定，你覺得如何？」「第一點硬性要求太硬了吧」;出處查證:breadcrumb.spec.md:50 / :232 無 user 原話,dialog.spec.md:364「上一層也用欄內標頭」標【AI 推導】→ 重開,待 DS 對話確認"
       ],
-      "doneRef": "0.1.0-beta.158"
+      "askUser": true
+    },
+    {
+      "id": "BL-161",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "askUser": true,
+      "title": "行事曆事件詳情浮層要不要加「來源」欄(顯示所屬來源、同種類內可換一本、唯讀來源不列):會改到 user 2026-11-28 確認過的詳情畫面,做之前要 user 點頭",
+      "rootCause": "calendar-event-detail-source-field",
+      "valueGate": "③",
+      "suggestion": "研究建議做(BL-112 research-112 第四節第 8 條「實作前必須先給 user 看預覽」):甲 DS 在詳情加「來源」欄;乙 DS 不加,產品用 eventDetail.renderExtra 自己放(現況)。user 選甲 → 實作後在 Netlify 預覽給 user 看再發",
+      "evidence": [
+        "packages/design-system/src/components/Calendar/calendar.spec.md:346 user 2026-11-28「…行事曆詳情確實是我確認也覺得沒問題的…」(詳情欄位表 :352-362);包 C(wt-c 8a6c0bdd)照 work-process 第 1 點停下未做,規格核對判「做到」",
+        "Notion Calendar「In the dropdown, select a new calendar for the event.」(https://www.notion.com/help/manage-your-calendars-and-events);Google Calendar「At the bottom, next to the calendar name, click the Down arrow.」(https://support.google.com/calendar/answer/72143?hl=en&co=GENIE.Platform%3DDesktop);MUI X「General: title, start/end date and time, all-day toggle, resource and color selectors, and description.」(https://mui.com/x/react-scheduler/event-calendar/editing/)"
+      ]
+    },
+    {
+      "id": "BL-162",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "Command 勾選列(CommandItem checkbox,含 status-filter-popover 與 158 行事曆「來源」浮層)外層 option 沒有把勾選狀態告訴讀屏(cmdk 的 aria-selected 是游標用的)",
+      "rootCause": "command-checkbox-item-checked-state-not-exposed",
+      "valueGate": "①",
+      "suggestion": "讀 cmdk 與 WAI-ARIA APG listbox(多選 aria-selected / option 勾選)一手原文後定:勾選列的 option 自己宣告勾選狀態(或改 aria-checked 的合法角色),游標狀態另走 aria-activedescendant;閘量讀屏名稱 / 狀態 + 對照組;同族盤 DropdownMenu checkbox、MenuItem checkbox 是否正確",
+      "evidence": [
+        "2026-12-01 包 C 必修修正(wt-c 532126df)實作者回報:Command 勾選列外層 option 沒有宣告勾選狀態給讀屏,cmdk 的 aria-selected 是給游標用的;既有 stories-helpers/scene/status-filter-popover.tsx:76-87 同形"
+      ]
+    },
+    {
+      "id": "BL-163",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "深色主題反相面上的字色 --inverse-fg 仍是黑 85% 半透明:中性實心 Tag / Avatar 等字裡的 emoji 會變淡(BL-141 同族,BL-141 只改了 --foreground)",
+      "rootCause": "inverse-fg-alpha-emoji-fade",
+      "valueGate": "①",
+      "suggestion": "照 BL-141 同一做法(user 2026-12-01「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好」)把 --inverse-fg 改成同色實色(深色主題的反相面);foreground-opaque 閘加這一格 + 對照組;盤點其他「主要文字」角色的半透明 token",
+      "evidence": [
+        "2026-12-01 U1 規格核對非必修:packages/design-system/src/tokens/color/semantic.css:545 --inverse-fg = --black-a85;color.spec.md:424 寫它「對應 --foreground」"
+      ]
+    },
+    {
+      "id": "BL-164",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "ProgressBar 的 transition-all duration-300 不在 motion-ssot M7(在畫面上變化同一條曲線)的掃描範圍,M7 只掃 transition-[…] 與 [transition:…] 兩種寫法",
+      "rootCause": "motion-ssot-m7-scan-shape-gap",
+      "valueGate": "recordOnly",
+      "suggestion": "M7 擴到 transition-all / transition-[width] 等 utility 寫法並判 ProgressBar 是否屬「在畫面上變化」;motion.spec.md:243「沒有判」那句改成指向這一項",
+      "evidence": [
+        "2026-12-01 U1 規格核對非必修:progress-bar.tsx:103 transition-all duration-300;motion.spec.md:245、motion-ssot-invariant:423 說法比實際掃描範圍寬"
+      ]
+    },
+    {
+      "id": "BL-165",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "沒有閘擋「一般 / 大密度」舊用字寫回來(BL-126 已統一成「標準 / 寬鬆」)",
+      "rootCause": "density-wording-regression-gate-missing",
+      "valueGate": "recordOnly",
+      "suggestion": "擴既有內容品質閘(audit-content-quality)一條:spec / stories / 元件字串出現「一般密度 / 大密度」→ 紅(user 原話引文與 density.spec.md 歷史說明白名單)+ 對照組",
+      "evidence": [
+        "2026-12-01 U1 回報同族沒處理:沒有閘擋舊用字;合回後全樹 grep 只剩 calendar.spec.md:343、field-group.spec.md:26(user 原話)與 density.spec.md:34(歷史說明)"
+      ]
+    },
+    {
+      "id": "BL-166",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "留白檢查分類器(BL-158 後)三處判法仍偏寬或沒人用:nodes_at_line 沒人呼叫;語意清單 / chip 列「.map( 產生」不要求那個 li 真的是 map 產生;file-item-list 子樹任何深度有 FileItem 就放行",
+      "rootCause": "micro-geometry-classifier-residual-looseness",
+      "valueGate": "recordOnly",
+      "suggestion": "刪 nodes_at_line;.map( 判法改成 li 本身在 .map( 的回傳裡;file-item-list 限 FileItem 為 owner 的清單項(直屬或經 map);各補對照組",
+      "evidence": [
+        "2026-12-01 S3 規格核對非必修 a–c(pkg/b158 b54c6389;_micro_geometry.sh:400 nodes_at_line;探針 <ul flex-col gap-2>{open && <li/>}<Hidden>{rows.map(…)}</Hidden></ul> 放行)"
+      ]
+    },
+    {
+      "id": "BL-167",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "dropped",
+      "verifiedAt": "c706cbf7",
+      "title": "類別色 step-6 實心底上的前景(Tag 移除 ×、勾選框勾號等)對比不到 3:1 —— 已定案、不得再問:綠色配白是 user 接受的基準(2026-11-26),對比不低於綠色的一律白",
+      "rootCause": "categorical-solid-foreground-contrast-re-asked",
+      "valueGate": "①",
+      "suggestion": "同 0.1.0-beta.158 染色勾選框的修法(categorical-color.ts solidIndicatorColor:每色相 × 淺 / 深各自判白或深 ≥ 3:1):Tag 實心款的移除 ×(與其他非文字圖示)改經 solidIndicatorColor;I4 擴一欄 + 對照組。範例 helper TypeBadge glyph 同族(aria-hidden、旁有文字,影響小)一併",
+      "evidence": [
+        "2026-12-01 包 C 修正驗收 N11:packages/design-system/src/components/Tag/tag.tsx:121-136 移除 × 繼承宿主字色,green 上白色 2.47;Tag 實心款字色分桶是 categorical-color.ts「實心底字色原則」(管字),× 是非文字指示歸 1.4.11 3:1",
+        "WCAG 2.2 Understanding 1.4.11「non-text indicators such as the check in a checkbox … must have sufficient contrast to the adjacent colors」",
+        "2026-12-01 根因與處置:(1) categorical-color.ts 原則的 AI 整理把範圍寫成「step-6 實心底上的字」,比 user 2026-11-26 原話「請確保整個 ds 此類邏輯配色的地方都按這個 ssot」窄 → 審查者與協調者把勾號 / × 當成另一條規則(非文字 3:1);(2) 審查者已寫明「若勾號算在那條原則裡就是 user 題、原則本身寫明改原則是產品決策」,協調者沒讀原則全文就判成工程修正,叫包 C 把勾選框勾號改成另一張表(532126df,未合回、未上預覽)。處置:包 C 撤回那張表、勾選框配色 = Tag 同一張表;原則範圍改寫成「前景」並加 user 12-01 原話;color.spec.md 加「已定案(禁再問)」一節;I4 加「只准兩張 solid map、Checkbox 接線」兩格 + 對照組;backlog --check 加「userHold 的根因不得重開」"
+      ],
+      "droppedReason": "user 早已定案、不得再問:類別色 step-6 實心底上的前景以綠色為基準(白字對比不低於綠色 → 白),2026-11-26 定(categorical-color.ts「實心底字色原則」);AI 以 WCAG 1.4.11 的 3:1 為由把 Tag 移除 × 重新列成待決,是把已定案的題目翻出來。Tag 沒有被改色(158 分支對 main 只改 tag.css 一句註解用字)",
+      "userHold": {
+        "date": "2026-12-01",
+        "quote": "我他媽不是已經說過 tag 那題了嗎？ green 6 配白色是可以接受的，對比對大於這個的就是一樣邏輯，你他媽不要再來給我亂",
+        "ref": "本 session 對話(user 2026-12-01,回決策頁第三份 T4;原訊息分行處以空格接)"
+      }
     }
   ]
 }

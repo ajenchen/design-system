@@ -63,6 +63,9 @@ export function validateBacklog(doc, schema) {
   const openRoots = new Map()
   const openQuotes = new Map()
   const orders = new Map()
+  // README 第 8 條補強(2026-12-01):user 說過「不用管 / 已定案、不要再來」的根因(帶 userHold 的項,含已 dropped 的)不得換一個編號重開。
+  // 錨:類別色實心底前景(綠色配白是基準,user 2026-11-26 定)被以 WCAG 3:1 為由重新列成決策題,user:「我他媽不是已經說過 tag 那題了嗎？…你他媽不要再來給我亂」。
+  const heldRoots = new Map(doc.items.filter(item => item.userHold).map(item => [item.rootCause, item.id]))
   for (const item of doc.items) {
     if (ids.has(item.id)) fail(errors, `${item.id}: id 重複`)
     ids.add(item.id)
@@ -71,6 +74,7 @@ export function validateBacklog(doc, schema) {
       oldIds.set(old, item.id)
     }
     if (!OPEN_STATUSES.has(item.status)) continue
+    if (!item.userHold && heldRoots.has(item.rootCause)) fail(errors, `${item.id}: rootCause「${item.rootCause}」是 user 說過不用管 / 已定案的事(${heldRoots.get(item.rootCause)} 的 userHold)—— 不得另開一項重提,user 自己提起才重啟`)
     if (openRoots.has(item.rootCause)) fail(errors, `${item.id}: rootCause「${item.rootCause}」與未結項 ${openRoots.get(item.rootCause)} 重複 —— 同根因要合成一項`)
     openRoots.set(item.rootCause, item.id)
     for (const source of item.source || []) {
@@ -320,6 +324,14 @@ function selftest(root = ROOT) {
     expect('對照:userHold 的項不在視圖表格(只在最後一行列編號)', renderUserView(held).includes(`| ${heldId} |`) ? ['出現在表格'] : [], false)
     expect('對照:userHold 的項不進決策題', decisionCandidates(held).some(item => item.id === heldId) ? ['出現在決策題'] : [], false)
   }
+  {
+    // user 說過不用管 / 已定案的根因(userHold,含 dropped)換一個編號重開 → 紅;只有那一項自己(dropped)→ 綠
+    const reopened = clone(); const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); const other = reopened.items.findIndex((item, i) => i !== index && item.kind === 'engineering' && item.status === 'open')
+    Object.assign(reopened.items[index], { userHold: heldSource, status: 'dropped', droppedReason: 'user 已定案' })
+    expect('對照:userHold 的項 dropped、沒有別項同根因', validateBacklog(reopened, schema), false)
+    reopened.items[other].rootCause = reopened.items[index].rootCause
+    expect('弄壞:user 說過不用管的根因換一個編號重開', validateBacklog(reopened, schema), true)
+  }
   expect('對照:做完 / 不做的項不進決策題', decisionCandidates(doc).some(item => !OPEN_STATUSES.has(item.status)) ? ['做完的進了決策題'] : [], false)
   // README 第 10 條:做完的對到帳本(ledgerBacklogProblems)。帳本與正本都從真實檔複製後各弄壞一處。
   {
@@ -408,6 +420,8 @@ if (isMain) {
       const list = decisionCandidates(doc)
       for (const item of list) console.log(`${item.id}\t${item.kind}${item.askUser ? '(askUser)' : ''}\t${item.title}`)
       console.log(`決策題候選 ${list.length} 項(README 第 9 條:決策頁只從這份出題;做完、不做、userHold 的不在內)`)
+      // 出題前先對一次:下面這些是 user 說過不用管 / 已定案的事,新題目碰到同一件事就不要出(README 第 8 條)
+      for (const item of doc.items.filter(entry => entry.userHold)) console.log(`不得再問\t${item.id}\t${item.rootCause}\t「${item.userHold.quote.slice(0, 40)}」`)
     } else {
       console.error('用法: node scripts/backlog.mjs --generate|--check|--selftest|--decisions [--root <dir>]')
       process.exit(2)
