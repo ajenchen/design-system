@@ -3876,6 +3876,21 @@
         "整張卡可點時的鍵盤 / 讀屏照 item-anatomy.spec.md:191「整列可點時,誰當那顆控件」自組",
         "正本沒有 Card 項;若要給下游專屬編號,建議登一項 dropped + userHold(原話取 11-06 那句,字面範圍 = 卡片內容由產品定義)"
       ]
+    },
+    {
+      "id": "BL-157",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "照帳本 0.1.0-beta.152/consumer-check-rule5-gap4 寫的並排欄位群組(role=\"group\" + flex flex-wrap gap-4)仍被消費端留白檢查擋 27 筆,而且訊息不列行號",
+      "rootCause": "rule5-gap4-ledger-vs-consumer-check-mismatch",
+      "valueGate": "②",
+      "suggestion": "S2:讀 lib/_micro_geometry.sh 分類器與消費端 governance-check 的既有欠債機制,判定是 flex-wrap 不認、鄰近範圍太短、還是改檔讓整檔欠債失效;修檢查或帳本(帳本說法要與實作一致)、訊息列出每一筆行號;附對照組;通知下游",
+      "evidence": [
+        "workspace 2026-12-01 回報(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-rule5-gap4-mismatch.md):apps/tasks/src/pages/project-settings/NotificationTab.tsx <div role=\"group\" aria-label=\"Delivery\" className=\"flex flex-wrap gap-4\"> 內兩個 Field(Combobox),workspace#48 head 6fa5446 job 142393004425 Verify consumer 擋 27 筆、沒列行號",
+        "packages/design-system/ds-changes.json:475 帳本條目 0.1.0-beta.152/consumer-check-rule5-gap4;packages/design-system/ds-canonical/hooks/check_layout_space_magic_numbers.sh:125-131 改由 lib/_micro_geometry.sh 的 governance_filter_canonical_micro_geometry 判"
+      ]
     }
   ]
 }
