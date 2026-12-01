@@ -1259,12 +1259,9 @@
         "F-h",
         "T7(b)",
         "T7(c)",
-        "B3",
         "R69",
-        "B6(b)",
         "R16",
         "R43",
-        "C6",
         "T20(2)",
         "R1b-DT2",
         "R1b-DT5",
@@ -1293,6 +1290,7 @@
       "valueGate": "②",
       "suggestion": "逐條讀 CI run / 排程紀錄 / 瀏覽器重現 / workspace 回覆查證:仍成立的照根因收進正本(併進既有項或另開),已解或前提不在的在本項 parts 記一行結案證據;先做 T17(main 排程 Governance harnesses nightly 連紅 = ②)與組 4 的核准閘誤擋(R81)",
       "evidence": [
+        "2026-12-01 B3 / B6(b) / C6 有了下游實測與前提,拆出成 BL-152 / BL-153 / BL-154",
         "2026-12-01 重核(main c706cbf7):governance/planning/2026-11-28-work-process-evidence-v7.md:38 仍是這批舊編號的清單;除 T17 已移 BL-055(BL-055 status open)外,其餘 63 個舊編號在 154–157 發版訊息(a40acfca、50cb44a4、98e17402、c706cbf7)逐一比對 0 個被處理(D1 / D2 / D3 / C6 命中的是同名的閘格代號,不是本項舊編號)",
         "2026-12-01 重核(main c706cbf7):本項本質是「本機查不到、要 CI / 排程 / 瀏覽器 / 外部讀回」,本次核對同樣在本機,無法逐條代查",
         "governance/planning/2026-11-28-work-process-evidence-v7.md 第 3 節「本機查不到現況」那一條逐條列全這批與所屬組別;在 a3330afe 本機只有程式與規格,讀不到 CI run、排程結果、瀏覽器重現與外部回覆",
@@ -1964,12 +1962,13 @@
       "status": "open",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 下游回報(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 15 條):workspace 已用 SidebarMenuBadge,本項「有產品用到再做」的觸發條件成立 → 價值閘 ③",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:995 仍判「不套用(例外)…要用時先補讓出機制」",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Sidebar/sidebar.tsx:1911 SidebarMenuBadge 仍 `absolute right-[var(--layout-space-loose)]`;packages/design-system/src/ grep `<SidebarMenuBadge` 0 筆(仍沒有實際渲染處)",
         "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:995(逐處判定表:不套用、例外)",
         "repo 內沒有實際渲染處(只在 sidebar.anatomy.stories.tsx API 表與 sidebar.spec.md 結構圖)"
       ],
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "suggestion": "有產品要用徽章時再做:列鈕替徽章讓出寬度(量徽章或改成流式後綴),再套 rowEndSuffixStyle;同時補一則實際渲染的範例"
     },
     {
@@ -3460,6 +3459,406 @@
       "evidence": [
         "packages/design-system/src/components/DataTable/data-table.spec.md:325「DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的」;calendar.spec.md:146 Calendar 工具列內建、只能 hideCreate;BL-094 下游要工具列插槽",
         "世界級:FullCalendar headerToolbar(start / center / end)+ buttons / customButtons(https://fullcalendar.io/docs/headerToolbar);MUI X DataGrid 可組合的 Toolbar 零件 + slots.toolbar(https://mui.com/x/react-data-grid/components/toolbar/)"
+      ]
+    },
+    {
+      "id": "BL-138",
+      "oldIds": [
+        "ws06-2"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "產品 repo 的治理檢查只略過 apps/<名稱>/ 直接底下的建置輸出,app 裡巢狀子專案的輸出(apps/mnp/<名稱>/dist)照樣被當原始碼掃",
+      "rootCause": "consumer-output-roots-only-direct-app-children",
+      "valueGate": "③",
+      "suggestion": "輸出根要機器推得出、不靠資料夾名(governance-check.mjs:483-487 的安全理由保留):擇一 —— (a) apps/<名稱>/ 底下每個有自己 package.json 的子專案也算掃描根,它的 dist / build 等同樣略過;(b) 略過 git 未追蹤且被 .gitignore 的路徑(CI 乾淨 checkout 本來就沒有這些,只影響本機)。scripts/lib/consumer-output-roots.mjs 是清單正本,governance-check.mjs / lint-ds-internal-imports / escape marker 計數三處同族一起改(M10);兩面對照:巢狀 dist 不報、apps/x/src/dist 原始碼照報;governance:generate 重產 fork。",
+      "evidence": [
+        "scripts/governance-check.mjs:488-510 掃描根 = repo + 每個 apps/<名稱>(有 package.json 的直接子資料夾);:513-520 輸出名只接在這些掃描根下;:334-364 collectSourceFiles 走檔案系統、只略過 canonicalReplayExcludedRoots → apps/mnp/<名稱>/dist 會被重播",
+        "scripts/lib/consumer-output-roots.mjs:4「不按名字到處略過」;ds-changes.json 0.1.0-beta.151/consumer-check-scan-scope「規範位置的建置輸出(apps/<name>/dist、storybook-static 等)不計」—— 只到 apps/<name> 這一層",
+        "下游原文第 2 條(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:9)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 2 條"
+      ]
+    },
+    {
+      "id": "BL-139",
+      "oldIds": [
+        "ws06-6"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "字數計數只有「打到上限就擋住」一種:產品要「可以超打、超過時報錯」(軟上限)時做不到",
+      "rootCause": "char-count-hard-limit-only-no-soft-limit",
+      "valueGate": "③",
+      "suggestion": "會新增「超過上限」這一態(計數 / 外框 / 錯誤字的長相與讀屏)→ 依 canonical-decision-authority 交 user。出題前照 M26 讀 ≥3 家一手(field-controls.spec.md:437 已引 Ant Design `count.max`「Different from the native `maxLength`, it will be marked warning but not truncated」,其餘家待讀)。AI 傾向:不動 maxLength 的預設擋字,另開選填的軟上限參數(open-extension-point),超過時走 DS 既有錯誤呈現(紅框 + FieldError,form-validation.spec.md)。user 2026-11-26 C7 只選了位置(round5-answers.md:7),「超過上限擋或警告」當時記成待實作時依規格 / 世界級,後由 AI 推導定為擋(field-controls.spec.md:437【AI 推導 2026-11-26】)。",
+      "evidence": [
+        "packages/design-system/src/components/Field/field-controls.spec.md:437「上限 = 控件的原生 maxLength…打到上限擋住不能再打…所以沒有『超過上限』這一態」【AI 推導 2026-11-26】",
+        "packages/design-system/src/components/Field/field-count.tsx:5「上限 = 原生 maxLength(瀏覽器照原生規則擋住超過上限的輸入)」;Input/input.tsx:76、Textarea/textarea.tsx:161 只有 showCount 開關",
+        "tmp/wip-2026-11-25-backup/notes/decisions/round5-answers.md:7 C7 判讀「超過上限擋或警告待併入實作時依規格 / 世界級」",
+        "下游原文第 6 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:13)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 6 條"
+      ],
+      "askUser": true
+    },
+    {
+      "id": "BL-140",
+      "oldIds": [
+        "ws06-8"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "平台 App Bar 在 AppShell 外(左側)時,AppShell 內建的「跳到主要內容」排在 App Bar 之後(第 9 個 Tab 停點),規格要的是第一站,產品也沒辦法把它移到最前面",
+      "rootCause": "skip-link-rendered-inside-appshell-root",
+      "valueGate": "①",
+      "suggestion": "工程(畫面不變):讓 skip link 能排在宿主最前面 —— 擇一:AppShell 選填參數關掉內建 skip link + 根出口公開 SkipToMain 讓產品放在 App Bar 之前;或 skip link 跟著 coexistence 宿主(maskContainer)渲染。新公開名過三重 test;閘量「Tab 第一站 = skip link」含 App Bar 在左側的版型 + 對照組;app-shell.spec.md:400 / :415 補這個版型。舊答覆 C10「把 App Bar 放進 globalHeader」已不適用:DS 2026-11-29 起正式支援 App Bar 在 AppShell 左側(app-shell.spec.md:65、:72 coexistence),user 11-26 B6 也說 app 切換列由產品設計、在最左側。",
+      "evidence": [
+        "packages/design-system/src/components/AppShell/app-shell.tsx:724 <SkipToMain /> 無條件畫在 AppShell 根節點裡;app-shell-skip-link.tsx:14 SkipToMain 不在根出口(src/index.ts:75-85 只出 AppShell / AppShellAside / useAppShell)",
+        "packages/design-system/src/components/AppShell/app-shell.spec.md:400「Skip-to-main link | Tab 第一站」",
+        "app-shell.spec.md:65、:72 coexistence.maskContainer:「平台 App Bar 在 AppShell 左側」是正式支援的版型",
+        "舊判定 ws-upstream-triage-final.json C10(already:放進 globalHeader)與 user B6 留言(round5-answers.md:10)",
+        "下游原文第 8 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:15)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 8 條"
+      ]
+    },
+    {
+      "id": "BL-141",
+      "oldIds": [
+        "ws06-emoji"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "文字裡的 emoji 跟著文字色一起半透明(DS 的文字色都是黑 / 白加透明度),下游要 emoji 不透明",
+      "rootCause": "alpha-text-tokens-make-emoji-translucent",
+      "valueGate": "③",
+      "suggestion": "會改全 DS 文字裡 emoji 的長相、碰到 color.spec.md:99「文字色一律使用 neutral alpha token」→ 交 user(下游轉述的「平台負責人 2026-11-27 決定」是需求證據,不是 DS 的核准,M36)。出題前照 M26 讀 ≥3 家一手(各家文字色用透明度還是實色、有沒有處理 emoji);候選方向:維持 / DS 出一個讓 emoji 不吃透明度的寫法(產品包 emoji 時用,DS 已有實色版 --color-neutral-*-opaque,primitives.css:98-99)/ 文字色改實色(影響面最大)。",
+      "evidence": [
+        "packages/design-system/src/tokens/color/color.spec.md:99「文字色一律使用 neutral alpha token，疊加在任何背景都能維持對比。」",
+        "packages/design-system/src/tokens/color/primitives.css:78 --_na6..9 = 25% / 45% / 65% / 85%;:86-89 --color-neutral-6..9 = oklch(0 0 0 / alpha);semantic.css:204-206 --foreground = neutral-9(85%)、--fg-secondary = neutral-8、--fg-muted = neutral-7 —— 連一般內文都是 85% 透明度,彩色 emoji 字形會一起變淡",
+        "全 DS grep emoji 處理:typography.css:88-89 只有字型堆疊,沒有任何讓 emoji 不吃文字透明度的寫法",
+        "下游原文(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:17)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 emoji 條"
+      ],
+      "askUser": true
+    },
+    {
+      "id": "BL-142",
+      "oldIds": [
+        "ws06-10"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 日期格的編輯器不能設不可選日期(disabledDate):依列的限制(開始日不可晚於截止日)只能送出時擋",
+      "rootCause": "datatable-date-cell-no-disabled-date",
+      "valueGate": "③",
+      "suggestion": "欄 meta 加選填、可依列的不可選日期(名字對齊 DatePicker `disabledDate`,形狀照同檔 `editable` / `ariaLabel` 的「值或 (row) => 值」),edit 態轉給 DatePicker;不可選日的長相與行為沿用 DatePicker 既有規格(date-picker.spec.md「不可選日期」,0.1.0-beta.154 DatePicker.now-disabled-when-today-unavailable 同一條管線)→ 無新外觀,工程。先例:select 欄依列回傳可選項(C4,user 2026-11-26 選 B)。閘 + 對照組;帳本 added;命名三重 test。",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/cell-registry.tsx:269-299 DateCell 的 edit 態 DatePicker 只傳 value / showTime / weekStartsOn / onChange,沒有 disabledDate",
+        "packages/design-system/src/components/DataTable/column-types.ts:131-225 meta 沒有任何日期限制欄位(grep disabledDate / minDate / maxDate 於 DataTable 0 筆)",
+        "packages/design-system/src/components/DatePicker/date-picker.tsx:434 DatePicker 本身已有 disabledDate?: (date: Date) => boolean",
+        "下游原文第 10 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:19)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 10 條"
+      ]
+    },
+    {
+      "id": "BL-143",
+      "oldIds": [
+        "ws06-11"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 空表時列操作欄寬是 0:第一列出現時操作欄從 0 長出來、其他欄跟著跳寬(產品只能用 CSS 改 DS 內部 class 補 24px)",
+      "rootCause": "datatable-row-actions-width-zero-when-empty",
+      "valueGate": "①",
+      "suggestion": "操作欄寬目前只能從畫出來的列量(rowActions 是任意 JSX、沒有宣告寬),空表沒有列就是 0 → 給一個不靠列內容的寬度來源,擇一屬工程:產品可宣告操作欄最小寬(新選填參數,過三重 test),或 DS 以規格建議的一顆 xs 圖示鈕當空表下限(data-table.spec.md:303 rowActions「全 size=\"xs\"」)。改 :303「空表 0」;I43 加「空表 → 一列欄寬不跳」+ 對照組;MNP 可拿掉 mnp.css 第 25–28 行。",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/data-table.tsx:3335-3345 右區有 rowActions 時寬度「算不出來、只能量」;:3346-3352「目前畫出來的每一列…空表 0 份」;:3384-3402 measuredRightWidth 初值 0",
+        "packages/design-system/src/components/DataTable/data-table.spec.md:303「操作欄寬 = 最寬那一列,空表 0(2026-11-27,workspace H 組 H8…)」",
+        "下游原文第 11 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:20)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 11 條"
+      ]
+    },
+    {
+      "id": "BL-144",
+      "oldIds": [
+        "ws06-12"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "工具列空間不夠時沒有「先把業務按鈕收成只剩圖示」那一步:規格第七節第 3 條有寫,useOverflowCollapse 只做收進選單",
+      "rootCause": "overflow-collapse-no-icon-only-degrade-step",
+      "valueGate": "③",
+      "suggestion": "外觀與順序規格已定(action-bar.spec.md:353-355:低優先業務操作先降為 icon-only、主按鈕最後保留 label、降級後要符合 icon-only 辨識度)→ 工程:useOverflowCollapse 加選填的「先收文字、再收進選單」階段(每顆宣告能不能只剩圖示;收文字時 Button iconOnly + aria-label + 自動 Tooltip,action-bar.spec.md:251),量法沿用 lib/layout-box.ts。世界級對照 Spectrum ActionGroup 的 buttonLabelBehavior(做時 WebFetch 讀原文,M26,本次未讀)。與 C30「再窄時 RWD 由產品定」(action-bar.spec.md:380)不衝突:那條管搜尋框縮到下限之後。",
+      "evidence": [
+        "packages/design-system/src/patterns/action-bar/action-bar.spec.md:347-356 第七節「3. 業務操作降級:低優先等級先降為 icon-only,主按鈕最後保留 label」",
+        "packages/design-system/src/hooks/use-overflow-items.ts(useOverflowCollapse)grep iconOnly / 降為 / degrade:只有 :421 範例裡的觸發鈕,沒有收文字的階段",
+        "H31(ws-H28-H41-triage-2026-11-27.json)當時只做「照優先順序收進選單」(0.1.0-beta.152 useOverflowCollapse)",
+        "下游原文第 12 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:21)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 12 條"
+      ]
+    },
+    {
+      "id": "BL-145",
+      "oldIds": [
+        "ws06-13"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "AppShell 第一次掛上時 Menu 側欄從 0 寬滑開(寬度過渡沒有排除第一次掛上)",
+      "rootCause": "appshell-panel-width-transition-on-first-mount",
+      "valueGate": "①",
+      "suggestion": "先在真瀏覽器實跑重現(量第一格到穩定的寬度序列;本次只讀程式、沒實跑,M37 第八形狀)→ 修在根:面板寬度第一次確定之前不掛寬度過渡(或第一次定寬那一格不過渡),不是讓產品延遲 300ms 才開轉場;閘:首次掛上寬度序列沒有中間值 + 對照組(拿掉修正必紅)。依據 sidebar.spec.md:784「Sidebar 是持續存在的 chrome…不讓內容載入時整個 shell 改形」。同一行(sidebar.tsx:597)BL-083 要換曲線,一起做時注意兩者分開判。",
+      "evidence": [
+        "packages/design-system/src/components/Sidebar/sidebar.tsx:597 寬度過渡 `transition-[width] duration-200 ease-linear` 只在拖拉中關掉,沒有排除第一次掛上",
+        "packages/design-system/src/components/AppShell/app-shell.tsx:170 PLACEHOLDER_RANGE {min:1, initial:1, max:1}、:212-221 INITIAL_MODEL availableWidth null —— 寬度要等登記與量測後才定(推論:第一次定寬前後的寬度變化會吃到過渡;未實跑)",
+        "下游原文第 13 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:22;平台殼 NO_MOUNT_PANEL_TRANSITION 掛載後 300ms 才開轉場)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 13 條"
+      ]
+    },
+    {
+      "id": "BL-146",
+      "oldIds": [
+        "ws06-14"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "AgentMessage 使用者泡泡裡的長網址 / 長字串不斷行、撐破泡泡;附件標籤(Chip)的長檔名不截斷",
+      "rootCause": "agent-message-long-content-overflow",
+      "valueGate": "①",
+      "suggestion": "使用者泡泡補長字斷行(同 DS 既有 break-words 用法);附件 Chip 標籤單行截斷 + 截斷時 Tooltip 補全(消費 TruncatedText,tooltip.spec.md:30 / truncated-text.spec.md,禁手刻 truncate span),最寬上限 AI 推導、做完給 user 看預覽;代理那側 AGENT_PROSE_CLASSES 同族一起判(M10);閘量長網址 / 長檔名不溢出 + 對照組。",
+      "evidence": [
+        "packages/design-system/src/components/AgentPanel/agent-panel.tsx:1138 使用者泡泡 `max-w-[85%] rounded-md bg-secondary px-3 py-2`,沒有 break-words / overflow-wrap;:1111-1119 AGENT_PROSE_CLASSES 也沒有",
+        "agent-panel.tsx:1143-1155 附件用 <Chip variant=\"assist\"> 直接放 attachment.label;packages/design-system/src/components/Chip/chip.tsx:131 標籤 `<span className=\"px-1\">` 沒有截斷 / 最寬",
+        "chip.spec.md 沒有長標籤規則(grep 截斷 / truncate 0 筆)",
+        "下游原文第 14 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:23)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 14 條"
+      ]
+    },
+    {
+      "id": "BL-147",
+      "oldIds": [
+        "ws06-18"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "AppShellAside 沒有固定在底部、不跟著捲的區域:討論串輸入盒只能在捲動區裡自補 sticky",
+      "rootCause": "appshell-aside-no-pinned-footer-region",
+      "valueGate": "③",
+      "suggestion": "開選填的底部區(放在 ScrollArea 之外、不捲),內容與內距照 body 的 Pattern B 由產品自帶(app-shell.spec.md:74);同目的最近的 canonical = overlay-surface 的 SurfaceFooter 與 AgentPanel 輸入區(M23(d)),外觀推得出就工程做,推不出(分隔線 / 捲動陰影)再交 user。注意 app-shell.spec.md:431「Footer:不 expose slot(user 2026-05-19 指示不用 footer)」講的是整頁 footer,不外推到右側面板(M8 子規則)。",
+      "evidence": [
+        "packages/design-system/src/components/AppShell/app-shell.tsx:103-120 AppShellAsideProps 只有 title / contentType / widthRange / defaultWidth / onWidthCommit / children / className;:815 `<ScrollArea className=\"flex-1 min-h-0\">` 包全部 children —— 沒有不捲的底部區",
+        "app-shell.spec.md:467 只鎖標頭(單行 title + ×),沒有對底部的規定",
+        "下游原文第 18 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:27)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 18 條"
+      ]
+    },
+    {
+      "id": "BL-148",
+      "oldIds": [
+        "ws06-tooltip-300ms"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "Tooltip 掃描窗口(skipDelayDuration)沒有 DS 的值:DS 的 TooltipProvider 不帶、README 還叫產品自己寫 300,全靠 Radix 的預設",
+      "rootCause": "tooltip-skip-delay-no-ds-constant",
+      "valueGate": "③",
+      "suggestion": "TooltipProvider 預設 skipDelayDuration 改成具名常數(值 300 = 現行 Radix 預設,畫面與行為不變),與 MOTION_DELAY_PLAIN_MS 同住 tokens/motion/motion.ts;README 的範例改成 `<TooltipProvider>` 不帶數字(delayDuration 也已是預設,同一處寫死 500);tooltip.spec.md:42 補值的住處。產品端現在就能直接拿掉 300(不傳 = 300)。",
+      "evidence": [
+        "packages/design-system/src/components/Tooltip/tooltip.tsx:15-16 TooltipProvider 只預設 delayDuration = MOTION_DELAY_PLAIN_MS,不帶 skipDelayDuration",
+        "node_modules/@radix-ui/react-tooltip/dist/index.mjs:31 `skipDelayDuration = 300`(Radix 預設)",
+        "packages/design-system/README.md:67(origin/main c706cbf7 為 :53)`<TooltipProvider delayDuration={500} skipDelayDuration={300}>` —— DS 自己的說明叫產品寫死兩個數字,這就是 Tasks App.tsx 300 的來源",
+        "packages/design-system/src/components/Tooltip/tooltip.spec.md:42「所有 tooltip…共享同一組參數…掃描窗口(skipDelayDuration)由全域 TooltipProvider 控制」(沒有寫值住哪);motion.ts:15-21 只有三個 delay 常數",
+        "下游原文(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:28,「小事,請看要不要併進某一條」)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 tooltip-300ms 條"
+      ]
+    },
+    {
+      "id": "BL-149",
+      "oldIds": [
+        "ws06-19"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "產品自組欄位控件的外框沒有公開寫法:fieldOpenProps 公開了記號,但把記號變成「開著的框色」的樣式只住 DS 內部 field-wrapper,檢查又擋產品自己寫 data-[field-open] 換框色",
+      "rootCause": "field-frame-styles-no-public-host",
+      "valueGate": "③",
+      "suggestion": "BL-049(0.1.0-beta.154)只公開了記號、沒公開讀記號的外框,修法要補後半:優先公開一個外框寫法(例:把 field-wrapper 的外框 compounds 包成公開的 class 函式或元件,含靜止 / 滑過 / 聚焦 / 開著 / 錯誤 / 停用,與 DS 自己的欄位同一份),A.3.3 提示改指向它,field.anatomy.stories.tsx「自訂控件接上 Field」範例改用它;不選「讓檢查認 fieldOpenProps 的宿主、產品自己寫框色」—— 那會讓框色在每個產品各抄一份(M17)。新公開名過三重 test;hook 對照組:產品手寫 data-[field-open]:border-* 仍擋、用公開外框放行;workspace 拿掉 @field-state-ring-allow 讀回 0 筆。無新外觀(同 DS 欄位外框),工程。",
+      "evidence": [
+        "packages/design-system/src/index.ts:791 `export { fieldOpenProps }`(0.1.0-beta.154,BL-049);field.spec.md:211「控件自己的浮層開著時外框掛的記號用根出口的 fieldOpenProps」、:413「產品自己做的欄位控件…在外框宿主上…展開 {...fieldOpenProps(open)}」「DS 裡讀這個記號的是 field-wrapper.tsx 的外框(開著的框只住那裡,A.3.3c)」",
+        "packages/design-system/src/components/Field/field-wrapper.tsx:1「@internal…不隨 index.ts re-export 進 npm public surface」;fieldWrapperStyles(:125)/ fieldDefaultChromeCompounds(:62)/ fieldChromeStyles(:115)在 src/index.ts 0 筆",
+        "packages/design-system/ds-canonical/hooks/check_field_family_invariants.sh:299「A.3.3b / A.3.3c / A.3.4 不限 components/(…產品程式都可能手刻欄位)」;:350-357 A.3.3c「在 field-wrapper.tsx 以外用 data-[field-open] 換框色」擋;:371 提示「外框用 fieldWrapperStyles(...)」—— 指向的是產品拿不到的內部函式",
+        "packages/design-system/src/components/Field/field.anatomy.stories.tsx:554 DS 自己的「自訂控件」範例外框只寫靜止 + aria-invalid,沒有滑過 / 聚焦 / 開著的框 —— DS 也沒示範怎麼做",
+        "結論:矛盾屬實 —— 公開的記號要求掛在外框上,外框能讀記號的唯一寫法是內部的,產品照公開寫法做就會被 A.3.3c 擋;0.1.0-beta.152 consumer-check-reasoned-exemptions 讓 workspace 現在的有理由豁免是合規的暫時做法",
+        "下游原文第 19 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md「## 追加」)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 19 條"
+      ]
+    },
+    {
+      "id": "BL-150",
+      "oldIds": [
+        "ws06-20"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 欄標題不是字串時,讀屏名稱改念欄 id(「role-rl-admin 欄位選單」「調整 role-rl-admin 欄寬」、排序播報),沒有給欄一個可讀名字的地方",
+      "rootCause": "datatable-column-accessible-name-falls-back-to-id",
+      "valueGate": "①",
+      "suggestion": "給欄一個可讀名字來源(ColumnMeta 新選填字串欄位,過三重 test;世界級做法是「顯示用的表頭」與「名字字串」分開,做時讀 AG Grid headerName / MUI X headerName + renderHeader 原文,M26),columnAccessibleName 先讀它、沒給才退回欄 id;同族 4 處一起吃(M10):欄位選單、欄寬把手、排序播報、格內控件的預設名字;不要改用 meta.ariaLabel(那是格內控件的名字、可依列,語意不同,column-types.ts:209-216)。data-table.spec.md:729 改寫;閘 + 對照組。BL-085(拖曳播報念 id)的欄拖曳那一半會吃同一個名字,排程時一起看。",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/data-table.tsx:502-504「欄的可讀名(欄標題字串;標題不是字串時用欄 id)」`typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id`",
+        "data-table.tsx:4653 表頭 ⌄ `aria-label={tableLabels.columnMenu(columnAccessibleName(header.column))}`;:194 預設 `${column} 欄位選單` → 非字串標題念成「<欄 id> 欄位選單」",
+        "同一支的其他呼叫:data-table.tsx:4715 欄寬把手「調整 ${…} 欄寬」(寫死、沒有換字管道);:2028-2033 排序播報;:514 格內控件預設名字",
+        "packages/design-system/src/components/DataTable/data-table.spec.md:729「欄標題不是字串時用欄 id」—— 現況是規格寫明的退路,但念內部 id 對讀屏使用者沒有意義",
+        "下游原文第 20 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md「## 追加」;workspace 先用 labels.columnMenu 對回角色名,欄寬把手與排序播報沒有同等出口)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 20 條"
+      ]
+    },
+    {
+      "id": "BL-151",
+      "oldIds": [
+        "ws06-5-example"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "撐滿的對話框主體裡「空狀態 + 下面接一排按鈕」時空狀態怎麼擺沒有規則(現行只定「主體只放一個 Empty → 置中」)",
+      "rootCause": "empty-state-with-trailing-actions-in-fill-container-undefined",
+      "valueGate": "③",
+      "suggestion": "先查既有規則是否已答(Update / Reset 屬 DialogFooter,或屬 Empty 的 Action 位);已答就照做、不問 user(feedback_propose_discipline Sub-rule 8:立場外不問)。先過 Step 5 篩,推得出就不問:Update / Reset 若是整個分頁表單的送出 → 照對話框動作放 DialogFooter,主體只剩 Empty 就自動置中(layoutSpace.css:185);若是空狀態自己的動作 → 放 Empty 的 Action 槽(empty.spec.md「Action」)。兩者都不是才出題(例:空狀態 + 按鈕整組置中 / 空狀態在按鈕以上的剩餘空間置中、按鈕貼主體底),附 ≥3 家一手(M26)。這一格是 BL-001(done)「有框置中」矩陣沒蓋到的一格。",
+      "evidence": [
+        "packages/design-system/src/tokens/layoutSpace/layoutSpace.css:182-190 置中只在 `[data-layout-body=\"fill\"]:has(> [data-empty]:only-child)`—— Empty 後面還有東西就不置中",
+        "packages/design-system/src/components/Empty/empty.spec.md:88「DialogBody / SheetBody 裡只放一個 Empty 就好」—— 沒有 Empty + 其他內容的情形",
+        "事實更正:「className 給 DialogBody 不會落在撐滿的那一層」在現行版本不成立 —— packages/design-system/src/components/Dialog/dialog.tsx:485-486 className 落在 ScrollArea fillY 裡那一層 `data-layout-body=\"fill\" min-h-full` 的 div(0.1.0-beta.151 eb985952 起);所以產品現在就組得出,例:DialogBody className=\"flex flex-col justify-center\" = 空狀態 + 按鈕整組置中【AI 推導,未實跑】",
+        "下游原文「第 5 條的放法有一個實例」(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md「## 追加」)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 5-example 條"
+      ]
+    },
+    {
+      "id": "BL-152",
+      "oldIds": [
+        "B3",
+        "ws06-1"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "產品 repo 的 governance:check 一次約 5 分鐘:17 支 hook × 每個檔串行重播",
+      "rootCause": "governance-check-serial-replay",
+      "valueGate": "③",
+      "suggestion": "照 B3 fixPlan:先在範本 / workspace 規模 fixture 量牆鐘與 spawn 次數 → 有上限的並行重播(診斷固定順序彙整)→ escape 計數重播只算一次 → 最後才做副檔名預篩 + 涵蓋不變式,每步附前後診斷逐筆相同的對照組;「只查改到的檔」不做(CI 要證明整個 repo 合規)",
+      "evidence": [
+        "正本 BL-035 oldIds 含 B3;todo-consolidated-2026-11-28.md:175「R27 的 B3(governance-check 全量串行,先量)」= 本條(ws-upstream-triage-final.json B3)",
+        "仍屬實(查證 pkg/b158 22a906fd,與 origin/main c706cbf7 同檔):scripts/governance-check.mjs:3114 逐檔 × :3124 逐支 hook × :3200 spawnSync 串行重播;packages/design-system/ds-canonical/fork/manifest.json ciReplay = 17 支;沒有任何並行(grep parallel / Worker / spawn( 0 筆)",
+        "「不能只查改到的檔」= 設計如此、不是缺陷:governance-check.mjs:334-339「Everything else in the consumer repository is part of the exhaustive hooks-off replay」;參數只有 --json / --content-debt-*(:49-73);改檔當下的即時檢查由 hook 負責(B3 原判定 (a))",
+        "B3 原判定 (b)「先量,確認慢了再修」;下游這次給了量測(約 5 分鐘),BL-035 本來就是「本機查不到、要外部讀回」的暫存桶",
+        "建議:B3 已有外部量測,照 BL-035 suggestion 移出另開一項(title「產品 repo 的 governance:check 一次約 5 分鐘:17 支 hook × 每個檔串行重播」;rootCause governance-check-serial-replay;valueGate ③;做法照 B3 fixPlan:先在範本 / workspace 規模 fixture 量牆鐘與 spawn 次數 → 有上限的並行重播(診斷固定順序彙整)→ escape 計數重播只算一次 → 最後才做副檔名預篩 + 涵蓋不變式,每步附前後診斷逐筆相同的對照組)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 1 條"
+      ]
+    },
+    {
+      "id": "BL-153",
+      "oldIds": [
+        "B6(b)",
+        "ws06-3"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "產品 repo 的治理檢查只准 workspaces = apps/*:共用層放不進 packages/*,也沒有跨 app 匯入邊界檢查",
+      "rootCause": "consumer-workspaces-locked-to-apps-no-shared-layer",
+      "valueGate": "③",
+      "suggestion": "照 B6 fixPlan:checker 允許登記過的共用層、出貨跨 app 匯入邊界檢查、escape 計數排除共用層;平台殼 / 登記式 App Bar 由產品自己設計(user 2026-11-26 B6 留言),DS 不出元件",
+      "evidence": [
+        "正本 BL-035 oldIds 含 B6(b);todo-consolidated-2026-11-28.md:183「R27 的 B6(b)(checker 只准 workspaces = apps/*、沒有跨 app 匯入邊界檢查)」",
+        "仍屬實:scripts/governance-check.mjs:488-490 workspaces 必須等於 ['apps/*'](共用層放不進 packages/*);全 repo grep cross-app / 跨 app 匯入邊界檢查 0 筆",
+        "平台殼 / 登記式 App Bar 這一半:user 2026-11-26 第五輪 B6 留言(逐字,問句)「現在 workspace repo的最頂層的 app 切換列是設計在最左側 且該元件就是應該由 workspace repo這個產品方自己設計吧？」(tmp/wip-2026-11-25-backup/notes/decisions/round5-answers.md:10,協調者判讀:是,DS 不提供)—— DS 不做平台殼與 App Bar 元件",
+        "建議:B6(b) 已本機查證仍成立,照 BL-035 suggestion 移出另開(rootCause consumer-workspaces-locked-to-apps-no-shared-layer;做法照 ws-upstream-triage-final.json B6 fixPlan:checker 允許登記過的共用層、出貨跨 app 匯入邊界檢查、escape 計數排除共用層)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 3 條"
+      ]
+    },
+    {
+      "id": "BL-154",
+      "oldIds": [
+        "C6",
+        "ws06-5"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "Field / Textarea 撐不滿 height=\"fill\" 對話框剩下的高度(MNP BatchImport 自己寫 useFillRest)",
+      "rootCause": "field-control-no-fill-remaining-height",
+      "valueGate": "③",
+      "suggestion": "出題前照 M26 補 ≥3 家一手(C6 當時沒有來源);題目:甲 Field 與 Textarea 加 height=\"fill\" / 乙 維持(會改「body 擁有捲動」與欄位家族尺寸參數);下一份決策頁問",
+      "evidence": [
+        "正本 BL-035 oldIds 含 C6;todo-consolidated-2026-11-28.md:190「R27 的 C6(名單框是清單還是輸入框)」= ws-upstream-triage-final.json C6",
+        "C6 當時卡在前提:「(只在產品確認那是『貼文字的輸入框』時才需要回答)Textarea 要不要能撐滿 height=\"fill\" 對話框剩下的高度?」甲 Field 與 Textarea 加 height=\"fill\" / 乙 維持(AI 推乙)",
+        "下游這次寫明是「Field 控件」(MNP BatchImport 的 useFillRest)→ 前提已回答,C6 變成真的 UI/UX 題(會改「body 擁有捲動」與欄位家族尺寸參數,packages/design-system/src/components/Dialog/dialog.spec.md「'fill'(預設)…body 擁有捲動」、components/Textarea/textarea.spec.md:60 高度由 rows / min-h 決定)",
+        "建議:C6 移出 BL-035 另開一項,kind engineering + askUser: true(rootCause field-control-no-fill-remaining-height),下一份決策頁出題;出題前照 M26 補 ≥3 家一手(C6 當時 sources 是空的)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 5 條"
+      ],
+      "askUser": true
+    },
+    {
+      "id": "BL-155",
+      "oldIds": [
+        "ws06-7",
+        "ws06-16"
+      ],
+      "kind": "consumer-report",
+      "status": "dropped",
+      "title": "固定零件上還沒做的動作(AI 回覆讚 / 倒讚、附件標籤、名片 Chat / 通話 / View more、代理內文連結)要不要能單獨停用或加提示 —— 不做,維持沒反應",
+      "rootCause": "unbuilt-fixed-part-actions-stay-unresponsive",
+      "valueGate": "recordOnly",
+      "suggestion": "不做;名片的 Chat / 通話可用 ProfileCard actions 自組停用 + 提示,不能點的連結輸出成一般文字(都是正式寫法,不是暫時做法)",
+      "droppedReason": "user 2026-11-26 與 11-28 定:還沒做的動作維持沒反應、不改成停用(BL-003 suggestion 末句)",
+      "userHold": {
+        "date": "2026-11-26",
+        "quote": "我們 ds 是做元件和 prototype的地方應該本來就會有很多地方沒反應吧？ 我們應該不用特別處理吧？ 反正我們就是要呈現該呈現的情境並確保想要強調的地方可以順利展示 就可以了吧？",
+        "ref": "tmp/wip-2026-11-25-backup/notes/decisions/round5-answers.md:14(第五輪 C18-C20,問句)"
+      },
+      "evidence": [
+        "本條 = 舊回報 C18 / C20(ws-upstream-triage-final.json C18,C20 題目原文:「產品還沒提供、或暫時不能用的動作,在固定零件元件(AI 回覆的讚/倒讚、附件、人員名片的傳訊息/通話/View more)…上,要怎麼呈現?」);正本 BL-003 oldIds 含 canary-C18、canary-C20",
+        "user 2026-11-26 第五輪 C18-C20 留言(逐字,問句):「我們 ds 是做元件和 prototype的地方應該本來就會有很多地方沒反應吧？ 我們應該不用特別處理吧？ 反正我們就是要呈現該呈現的情境並確保想要強調的地方可以順利展示 就可以了吧？」(tmp/wip-2026-11-25-backup/notes/decisions/round5-answers.md:14)",
+        "user 2026-11-28 澄清(逐字):「我當初是說可以不用改成 disable 狀態反正沒反應就先沒反應原因如原話，但是若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？我上述說的合理吧？」(BL-003 source[1];tmp/wip-2026-11-25-backup/notes/decisions/state-placement-answer-2026-11-28.md:12 段)",
+        "BL-003(done 0.1.0-beta.154)suggestion 末句:「C18 / C20 那類還沒做的動作:維持沒反應、不改成停用」—— 沒有單獨的 userHold 項;要給下游專屬編號時建議另登一項 dropped + userHold(原話同上)",
+        "現況(c706cbf7 = HEAD):agent-panel.tsx:1279-1281 onCopy / onLike / onDislike 必填(固定零件,M23(f));:1152 附件 Chip 一律可點;profile-card.tsx:171 actions?: ReactNode(產品可自組);:376 onViewMore 沒傳就不畫",
+        "組得出的部分:名片的 Chat / 通話用 ProfileCard 的 actions 自組(Button aria-disabled + Tooltip,button.spec.md「aria-disabled」);View more 不傳 onViewMore 就不顯示"
+      ]
+    },
+    {
+      "id": "BL-156",
+      "oldIds": [
+        "ws06-17"
+      ],
+      "kind": "consumer-report",
+      "status": "dropped",
+      "title": "沒有 Card 元件(AI agent 整頁的 Projects / Artifacts)—— 不做,卡片由產品用 token + item anatomy 自組",
+      "rootCause": "no-card-component-by-design",
+      "valueGate": "recordOnly",
+      "suggestion": "不做;整張卡可點時照 item-anatomy.spec.md「整列可點時,誰當那顆控件」自組",
+      "droppedReason": "user 2026-11-06 定卡片內容由產品定義(app-shell.spec.md:358);header-canonical.spec.md:35「DS 不提供 Card 或區塊標頭元件」",
+      "userHold": {
+        "date": "2026-11-06",
+        "quote": "dashboard總覽沒用card只是因為card的內容很彈性，我們不想定義來框架住消費者，也沒有要強迫消費者一定要使用description list,甚至其實dashboard 沒有消費者的客製化反而無法有效利用版面",
+        "ref": "packages/design-system/src/components/AppShell/app-shell.spec.md:358"
+      },
+      "evidence": [
+        "user 2026-11-06(逐字):「dashboard總覽沒用card只是因為card的內容很彈性，我們不想定義來框架住消費者，也沒有要強迫消費者一定要使用description list,甚至其實dashboard 沒有消費者的客製化反而無法有效利用版面」(packages/design-system/src/components/AppShell/app-shell.spec.md:358)",
+        "user 2026-11-26 第六輪 E6(逐字,問句):「這個由消費者自己定義了吧？反正我們都提供 token跟 item anatomy的設計原則了，應該就是依照那些去延伸就夠了吧？？？」(tmp/wip-2026-11-25-backup/notes/decisions/round6-answers.md:11)→ 規格 packages/design-system/src/patterns/header-canonical/header-canonical.spec.md:35「DS 不提供 Card 或區塊標頭元件」;帳本 0.1.0-beta.151/page-block-header",
+        "packages/design-system/src/components 沒有 Card(ls)",
+        "整張卡可點時的鍵盤 / 讀屏照 item-anatomy.spec.md:191「整列可點時,誰當那顆控件」自組",
+        "正本沒有 Card 項;若要給下游專屬編號,建議登一項 dropped + userHold(原話取 11-06 那句,字面範圍 = 卡片內容由產品定義)"
       ]
     }
   ]
