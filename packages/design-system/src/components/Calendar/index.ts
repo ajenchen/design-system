@@ -3,3 +3,5 @@
 //   import { ... } from '@qijenchen/design-system/{components,patterns}/<Dir>'
 // Regenerate: node scripts/gen-component-indexes.mjs
 export * from './calendar'
+export * from './calendar-event-source'
+export * from './calendar-toolbar'

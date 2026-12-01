@@ -70,7 +70,7 @@ const switchVariants = cva(
     // 加深一階慣例 + Ant unchecked hover(colorTextTertiary 加深)同方向。
     // `disabled:` 前綴把 hover 升階擋掉:Radix 的 disabled Switch 是 `<button disabled>`,
     // 而 `:disabled` 不會關掉 `:hover` —— 沒擋的話停在一個「按不動」的 Switch 上 track 仍會變深,
-    // 等於用視覺回饋承諾了一個不存在的互動。Checkbox 早有同款守衛(`checkbox.tsx:33`
+    // 等於用視覺回饋承諾了一個不存在的互動。Checkbox 早有同款守衛(`checkbox.tsx:34`
     // `disabled:hover:border-transparent`),Ant Switch 也是 `&:hover:not(&-disabled)`。
     'data-[state=unchecked]:hover:bg-border-hover disabled:data-[state=unchecked]:hover:bg-border',
     'data-[state=checked]:hover:bg-primary-hover disabled:data-[state=checked]:hover:bg-primary',

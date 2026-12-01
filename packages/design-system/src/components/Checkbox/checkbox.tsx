@@ -14,6 +14,7 @@ import { BooleanValueIcon, useBooleanValueLabel } from "@/design-system/componen
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { CheckboxGroupContext } from "./checkbox-group"
+import { CAT_INTERACT, CAT_SOLID_TOKENS, type CategoricalHue } from "@/design-system/tokens/categorical-color"
 
 // ── Variants ────────────────────────────────────────────────────────────────
 // 三種尺寸（sm/md=16px, lg=20px），對齊 icon 系統與 SelectionItem。
@@ -58,6 +59,38 @@ const checkboxVariants = cva(
     },
   }
 )
+
+// ── 類別色(`color`,2026-12-01,BL-127;checkbox.spec.md「類別色」)───────────────────────────────────
+// 勾選框同時是顏色圖例時(行事曆的來源清單:勾 = 顯示這個來源的事件),整顆染成那個類別色:框線、勾選後的底、滑過都換成色相,
+// 勾號 / 半選橫槓的顏色 = 類別色實心底的前景那一條(categorical-color.ts「實心底字色原則」的白 / 深分桶,`CAT_SOLID_TOKENS[color].text`,
+// 與 Tag 實心款同一張表;不另立勾號專用的表 —— user 2026-12-01)、滑過 = 該色相的 semantic hover(CAT_INTERACT,深色模式方向已算好)。
+// user 2026-12-01(BL-127 source,逐字):「這題應該是選甲，但還是要確保元件可以設計得ssot且符合我們一致的設計語言且不違背世界級的設計」(甲 = 勾選框染成來源色)。
+// 世界級:MUI X Event Calendar 來源樹的勾選框不分狀態都染成來源色 `color: 'var(--event-main)'`
+// (https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/resources-tree/ResourcesTree.tsx)。
+// 做法:色值放在元素上的三個變數(值全取自 categorical-color.ts,不新增色),class 只寫一份(不為 12 色相各寫一套 class);
+// 停用照舊全滅(disabled 那幾條的選擇器比這裡多一層,蓋得過;M24 state > emphasis);readonly × hover 釘在自己的靜止值(同未染色版)。
+const COLORED_CHECKBOX_CLASS = [
+  'border-[color:var(--checkbox-accent)] hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[state=checked]:bg-[var(--checkbox-accent)] data-[state=checked]:border-[color:var(--checkbox-accent)] data-[state=checked]:text-[var(--checkbox-accent-fg)]',
+  'data-[state=checked]:hover:bg-[var(--checkbox-accent-hover)] data-[state=checked]:hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[state=indeterminate]:bg-[var(--checkbox-accent)] data-[state=indeterminate]:border-[color:var(--checkbox-accent)] data-[state=indeterminate]:text-[var(--checkbox-accent-fg)]',
+  'data-[state=indeterminate]:hover:bg-[var(--checkbox-accent-hover)] data-[state=indeterminate]:hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-[color:var(--checkbox-accent)]',
+  'data-[readonly=true]:enabled:data-[state=checked]:hover:bg-[var(--checkbox-accent)] data-[readonly=true]:enabled:data-[state=checked]:hover:border-[color:var(--checkbox-accent)]',
+  'data-[readonly=true]:enabled:data-[state=indeterminate]:hover:bg-[var(--checkbox-accent)] data-[readonly=true]:enabled:data-[state=indeterminate]:hover:border-[color:var(--checkbox-accent)]',
+].join(' ')
+
+/**
+ * 某色相的三個變數(值全取自 categorical-color.ts):實心底 step-6 與它上面的前景(勾號 / 半選橫槓)= `CAT_SOLID_TOKENS`、semantic hover。
+ * 勾號色不在這裡自己判(scripts/categorical-color-invariants.mjs I4「勾號接線」格守這一行)。
+ */
+function coloredCheckboxVars(color: CategoricalHue): React.CSSProperties {
+  return {
+    '--checkbox-accent': CAT_SOLID_TOKENS[color].bg,
+    '--checkbox-accent-fg': CAT_SOLID_TOKENS[color].text,
+    '--checkbox-accent-hover': CAT_INTERACT[color].hover,
+  } as React.CSSProperties
+}
 
 // ── Check Icon Size ─────────────────────────────────────────────────────────
 const checkIconSize: Record<string, number> = { sm: 12, md: 12, lg: 16 }
@@ -137,6 +170,12 @@ export interface CheckboxProps
    * 為對齊 Field 4-mode + chrome 透傳契約而保留(M19 一致性)。
    */
   variant?: FieldVariant
+  /**
+   * 類別色(12 色相之一;沒傳 = 一般勾選框的主色)。只給「勾選框同時是顏色圖例」的情境用 —— 行事曆來源清單(勾 = 顯示這個來源的事件,
+   * `CalendarEventSourceItem` 內部就是傳這個);一般表單的勾選不染色(checkbox.spec.md「類別色」)。框線、勾選後的底、滑過換成該色相,
+   * 勾號 / 半選橫槓的顏色 = 類別色實心底的前景那一條(白 / 深分桶,與 Tag 實心款同一張表 `CAT_SOLID_TOKENS`;checkbox.spec.md「類別色」);停用照舊全滅。命名同 Tag / Avatar / CalendarEvent 的 `color`(類別色相)。
+   */
+  color?: CategoricalHue
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -158,6 +197,7 @@ const Checkbox = React.forwardRef<
       mode,
       // chrome 對 Checkbox 主體無視覺影響(無 input wrapper)— 接收純為 prop 一致性;destructure 防 leak 到 DOM。
       variant: _chrome,
+      color,
       // controllable checked triplet(2026-07-17 d26i0):於 wrapper 層取出,交由 useControllable 持有
       // resolved 值,供 edit / view / readonly 三分支共用。原本 view / readonly 分支各自讀 raw prop →
       // uncontrolled(只傳 defaultChecked)在 edit 態 toggle 後切 mode 會丟失目前值(Radix 內部狀態
@@ -337,10 +377,12 @@ const Checkbox = React.forwardRef<
         data-readonly={effectiveReadOnly || undefined}
         tabIndex={effectiveReadOnly ? -1 : undefined}
         aria-describedby={fieldCtx?.descriptionId}
-        className={cn(checkboxVariants({ size }), className)}
+        className={cn(checkboxVariants({ size }), color && COLORED_CHECKBOX_CLASS, className)}
         // 沒有框的值:單獨放進 Field 時掛記號(同上方 view 分支;CheckboxGroup 裡的選項不掛)
         {...fieldFramelessValueProps(shouldSuppressLabel)}
         {...props}
+        // 類別色的三個變數(consumer 自己的 style 照併、排在後面)
+        style={color ? { ...coloredCheckboxVars(color), ...props.style } : props.style}
         // 2026-07-05 D4 修:readOnly 鎖互動補 label 繞道 — <label htmlFor> 的 synthetic click
         // 不是 pointer event,cva pointer-events-none 攔不到,點 label 文字仍 toggle。
         // preventDefault 讓 Radix composeEventHandlers(checkForDefaultPrevented)跳過內部 toggle;

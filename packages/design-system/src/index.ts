@@ -140,16 +140,29 @@ export type {
 } from './components/Button/index'
 export {
   Calendar,
+  CalendarAddEventSourceButton,
+  CalendarCreateButton,
+  CalendarEventSourceItem,
+  CalendarNavigation,
+  CalendarNextButton,
+  CalendarPrevButton,
+  CalendarTitle,
+  CalendarTodayButton,
+  CalendarViewSwitch,
 } from './components/Calendar/index'
 export type {
+  CalendarAddEventSourceButtonProps,
   CalendarCategory,
   CalendarEvent,
   CalendarEventDetail,
   CalendarEventPatch,
   CalendarEventSegment,
+  CalendarEventSource,
+  CalendarEventSourceItemProps,
   CalendarLabels,
   CalendarProps,
   CalendarView,
+  CalendarViewOption,
 } from './components/Calendar/index'
 export {
   Carousel,

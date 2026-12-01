@@ -29,12 +29,16 @@
  *         提示的讀屏描述(2026-11-28,R26;tooltip.spec.md「A11y 預設」):滑過觸發點打開提示後讀無障礙樹 —— 說明跟觸發點的讀屏名稱同字
  *         (InfoTooltip ⓘ、Button / SegmentedControl 純圖示)時觸發點沒有描述,不同字(Tag 截斷全文、Calendar 事件方塊)時描述 = 提示全文。
  *         為什麼擴這支、不另開:Tooltip 在本閘「浮層家族」範圍、R7 已守浮層的 aria-describedby,沒有別支閘量提示開著時的讀屏名稱與描述。
+ *         浮層裡勾選清單的讀屏狀態(2026-12-01,R27,BL-162;command.spec.md「A11y 預設」勾選列):Popover「依狀態篩選」、SelectMenu 多選、
+ *         行事曆「來源」浮層各點一列切換後讀無障礙樹,每一列的 checked = 勾選框畫的狀態(cmdk 的 aria-selected 跟游標,不算)。
+ *         為什麼擴這支:三格都是浮層範例、R26 已在這裡讀無障礙樹,小修不另開閘(AGENTS.md「分診與預算」)。
  *   紅:任一列不符 → 逐列點名 exit 1。`--selftest`:靜態每列注入一個修前形狀(2026-10-20 前的原始碼片段)必須紅在那一列;
  *       真建置每列在頁面上拆掉修法(拿掉字色 / 陰影、移一則說明、把觸發點設成不可聚焦、換掉 CTA 的事件、拿掉欄的主題、
  *       寫回懸空的 aria-describedby、把卡片移開、把標題改回舊名、把地標名稱改回英文、把按鈕字改回英文、把兩個欄位值對調、拿掉欄位值的 break-words、
  *       把 break-words 換成 break-all、把溢出清單改成橫排、把 Coachmark 頁腳改成靠左、Coachmark 媒體區上方 / 左邊各多 4px、
  *       Coachmark 外殼壓回置中觸發點時的可用高度 370px、Coachmark 內容區改成不縮、兩欄 dialog 的標題列只蓋左半 / × 搬到右欄右上角浮著 /
- *       兩欄共用一條捲軸 / 右欄頂端多一條標題列 / 右欄上方改成 8、提示的觸發點同字時寫回 aria-describedby 而不同字時拿掉它)必須紅在那一列 —— 少一列沒紅 = 量具沒在量它宣稱的東西 → exit 1;
+ *       兩欄共用一條捲軸 / 右欄頂端多一條標題列 / 右欄上方改成 8、提示的觸發點同字時寫回 aria-describedby 而不同字時拿掉它、
+ *       勾選列的選項拿掉 aria-checked)必須紅在那一列 —— 少一列沒紅 = 量具沒在量它宣稱的東西 → exit 1;
  *       另有「乾淨對照」:注入本來就正確的歷史句(S5)不得讓任何一列紅 —— 防止量具把對的東西判錯、逼人改寫正確的句子(M37)。
  *       對修前建置(`--build=<修前 storybook-static>`)跑 = 天然對照組。
  *   綠: 現行原始碼與建置每列都量到且符合;找不到要量的元素、story 開不起來、建置缺 = 儀器失效(exit 2,M37:沒量到 ≠ 沒發生),不讀成通過。
@@ -474,6 +478,7 @@ const ROWS = {
   R24: '兩欄 dialog:右欄沒有第二條標題列 —— 沒有 SurfaceHeader / <header>,捲動區從右欄頂端開始,欄內標題在捲動區裡隨內容捲(overlay-surface.spec.md「左導覽 + 右內容」+ header-canonical.spec.md「何時不用」)',
   R25: '兩欄 dialog:右欄內容上方 = tight(右欄照 layoutSpace 規則 2,第一個是標題 / 屬性清單等一般元素;兩欄頂端不要求對齊 —— overlay-surface.spec.md「左導覽 + 右內容」,user 2026-11-27 H24a)',
   R26: '開著的提示:說明跟觸發點的讀屏名稱同字時觸發點沒有描述(讀屏不念兩次),不同字時描述 = 提示全文(tooltip.spec.md「A11y 預設」2026-11-28)',
+  R27: '浮層裡的勾選清單(CommandItem checkbox):點一列切換後,讀屏的 checked 每一列都等於勾選框畫的狀態 —— 依狀態篩選、SelectMenu 多選、行事曆「來源」(command.spec.md「A11y 預設」2026-12-01,BL-162)',
 }
 const results = new Map()
 const mark = (id, ok, detail = []) => {
@@ -828,6 +833,60 @@ async function runRuntime({ mutateRow = null } = {}) {
           if (name === tipText) fail(`R26 ${what}:讀屏名稱與提示同字「${name}」—— 這一格量不到「不同字」`)
           rec('R26', desc === tipText, `${what}:讀屏名稱「${name}」、描述「${desc}」≠ 提示全文「${tipText}」—— 不同字的說明被拿掉了`)
         }
+        await page.mouse.move(0, 0)
+      }
+      await cdp.detach().catch(() => {})
+    }
+
+    // R27 浮層裡的勾選清單,讀屏拿得到每一列勾了沒(2026-12-01,BL-162;command.spec.md「A11y 預設」勾選列):
+    // 點一列切換之後,讀瀏覽器算好的無障礙樹(CDP Accessibility.getPartialAXTree,不讀屬性 —— M37)裡每一個選項的 checked,
+    // 必須等於它的勾選框畫出來的狀態(勾 = true、沒勾 = false、部分 = mixed)。cmdk 的 aria-selected 跟的是反白游標:
+    // 被點的那一列剛好也是游標所在,修前讀屏把它念成「已選」—— 不管它是被勾上還是被點掉。
+    // 三格 = 同一個根因(CommandItem checkbox)的三個消費者;勾選框找不到、點了畫面沒變 = 儀器失效,不讀成通過。
+    {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Accessibility.enable')
+      const OPTION = '[cmdk-item][role="option"]'
+      const CHECK_CASES = [
+        ['design-system-components-popover-展示--open-snapshot', null, 'Popover 展示「開啟狀態」(依狀態篩選)'],
+        ['design-system-internal-selectmenu-展示--multi-select', '#storybook-root [role="combobox"]', 'SelectMenu 展示「多選」'],
+        ['design-system-components-calendar-展示--workspace-event-sources', null, 'Calendar 展示「多個來源」的「來源」浮層'],
+      ]
+      const drawn = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((o) => ({
+        name: o.textContent.replace(/\s+/g, ' ').trim(),
+        box: o.querySelector('button[role="checkbox"]')?.getAttribute('data-state') ?? null,
+      })), OPTION)
+      for (const [id, opener, what] of CHECK_CASES) {
+        await open(id)
+        if (opener) {
+          const t = await page.$(opener)
+          if (!t) fail(`R27 ${what}:找不到開清單的觸發點(${opener})`)
+          await t.click()
+        }
+        await waitFor((sel) => {
+          const all = [...document.querySelectorAll(sel)]
+          return all.length >= 2 && all.every((o) => o.querySelector('button[role="checkbox"]'))
+        }, OPTION, `${what} 的勾選列(至少兩列、每列有勾選框)`)
+        await settle(300)
+        const before = await drawn()
+        const target = await page.$$(OPTION).then((all) => all[1])
+        await target.click()
+        await waitFor(({ sel, was }) => document.querySelectorAll(sel)[1]?.querySelector('button[role="checkbox"]')?.getAttribute('data-state') !== was,
+          { sel: OPTION, was: before[1].box }, `${what}:點「${before[1].name}」之後勾選框換狀態`)
+        await settle(200)
+        await mutate('R27')
+        const after = await drawn()
+        const wrong = []
+        for (let i = 0; i < after.length; i++) {
+          const { result } = await cdp.send('Runtime.evaluate', { expression: `document.querySelectorAll(${JSON.stringify(OPTION)})[${i}]` })
+          if (!result.objectId) fail(`R27 ${what}:CDP 拿不到第 ${i + 1} 列`)
+          const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false })
+          const checked = nodes[0]?.properties?.find((p) => p.name === 'checked')?.value?.value ?? '(沒有)'
+          const want = { checked: 'true', unchecked: 'false', indeterminate: 'mixed' }[after[i].box]
+          if (String(checked) !== want) wrong.push(`「${after[i].name}」畫的是 ${after[i].box}、讀屏 checked = ${checked}`)
+        }
+        rec('R27', wrong.length === 0, `${what}(點了「${before[1].name}」之後):${wrong.join(';')}`)
+        await page.keyboard.press('Escape')
         await page.mouse.move(0, 0)
       }
       await cdp.detach().catch(() => {})
@@ -1326,6 +1385,8 @@ const MUTATIONS = {
     if (t.hasAttribute('aria-describedby')) t.removeAttribute('aria-describedby')
     else t.setAttribute('aria-describedby', tip.id)
   },
+  // R27:拿掉修法 = 回到 2026-12-01 前 —— 選項上沒有 aria-checked,只剩 cmdk 跟著游標走的 aria-selected
+  R27: () => { for (const o of document.querySelectorAll('[cmdk-item][role="option"]')) o.removeAttribute('aria-checked') },
   // R16:照 action-bar :109「沒有標題 → 靠左」的錯誤推論把頁腳改成靠左(單步卡)
   R16: () => { const card = document.querySelector('[role="dialog"].w-80'); const g = [...(card?.querySelectorAll('button') ?? [])].at(-1)?.closest('div')?.parentElement; if (g) g.style.justifyContent = 'flex-start' },
   // R15:2026-10-20 第一版修法 —— 溢出清單的名字直接放進 OverflowIndicator(ShrinkWrapList 橫排成一行)
@@ -1489,7 +1550,7 @@ if (!STATIC_ONLY) {
   const rt = await runRuntime({ mutateRow: 'ALL' })
   if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
   // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:同字三格 + 不同字兩格,拆法對兩種格各自反過來)
-  const MIN_RED_CELLS = { R26: 5 }
+  const MIN_RED_CELLS = { R26: 5, R27: 3 }
   for (const row of Object.keys(MUTATIONS)) {
     const r = rt.get(row)
     const ok = r && !r.ok && r.detail.length >= (MIN_RED_CELLS[row] ?? 1)

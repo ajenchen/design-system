@@ -442,6 +442,16 @@
     },
     {
       "kind": "prop",
+      "name": "disabled",
+      "component": "DropdownMenuSubTrigger",
+      "since": "0.1.0-beta.158",
+      "id": "0.1.0-beta.158/DropdownMenuSubTriggerProps.disabled",
+      "to": null,
+      "do": "有子選單的項目不停用(規格原本就這樣寫,型別 0.1.0-beta.158 起跟上):傳了 disabled 的子選單觸發項拿掉 disabled,改把子選單裡不能用的項目各自停用;要說明為什麼不能用,在那幾項加 disabledReason。",
+      "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「邊界案例」"
+    },
+    {
+      "kind": "prop",
       "name": "block",
       "component": "FieldControlGroup",
       "since": "0.1.0-beta.149",

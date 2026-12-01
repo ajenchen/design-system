@@ -663,3 +663,34 @@ export function calendarEventOpensDetail<E>(event: E, hasDetail: boolean, should
   if (!hasDetail) return false
   return shouldOpenDetail ? shouldOpenDetail(event) : true
 }
+
+// ── 事件的來源(2026-12-01,BL-112 / BL-127;calendar.spec.md「來源」)──────────────────────────────────
+// 來源 = 事件從哪裡來(某本行事曆、任務、公司活動);事件以 `eventSourceId` 指向 `eventSources` 裡的一筆。DS 只管機制(這三支),
+// 有哪些來源、資料從哪來、誰能動由產品定。三支都是純函式,calendar.tsx 只經它們判斷(判定表 scripts/test-calendar-layout.mjs S1–S4)。
+
+/**
+ * 顯示 / 隱藏:`visibility[id] === false` 的來源,它的事件不畫;沒有來源、或來源沒寫在 visibility 裡的照畫(沒寫 = 顯示,
+ * 同 DataTable 欄位顯示 `columnVisibility` 的「沒寫 = 顯示」)。沒有任何一筆被藏時回傳原陣列(下游 memo 不重算)。
+ */
+export function eventsWithVisibleSources<E extends { eventSourceId?: string }>(
+  events: readonly E[],
+  visibility: Readonly<Record<string, boolean>> | undefined,
+): readonly E[] {
+  if (!visibility) return events
+  const shown = events.filter((event) => event.eventSourceId === undefined || visibility[event.eventSourceId] !== false)
+  return shown.length === events.length ? events : shown
+}
+
+/** 顏色:事件自己指定的(含類別帶來的 `color`)> 來源的顏色 > 都沒有(呼叫端再落到預設 blue)。MUI X / FullCalendar 同一個順序。 */
+export function calendarEventColor<C>(eventColor: C | undefined, source: { color?: C } | undefined): C | undefined {
+  return eventColor ?? source?.color
+}
+
+/** 唯讀:整個月曆唯讀(`readOnlyEvents`)、這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的) */
+export function calendarEventIsReadOnly(
+  event: { readOnly?: boolean },
+  source: { readOnly?: boolean } | undefined,
+  readOnlyEvents: boolean | undefined,
+): boolean {
+  return readOnlyEvents === true || event.readOnly === true || source?.readOnly === true
+}

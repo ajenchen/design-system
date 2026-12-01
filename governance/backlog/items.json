@@ -639,15 +639,17 @@
         "E12",
         "todo-組18"
       ],
-      "title": "Calendar 收尾:給讀者看的 renderEventTile 真實情境範例、本體拆 hooks",
+      "title": "Calendar 收尾只剩:本體拆 hooks 後拿掉 calendar.tsx 檔頭的 code-quality-allow(給讀者看的 renderEventTile 真實情境範例 0.1.0-beta.158 已做)",
       "rootCause": "calendar-phase-1-leftovers",
       "valueGate": "③",
-      "suggestion": "R60 ② 加真實情境範例(工單編號 + 優先度、鋪滿外層、可點時畫滑過、只佔一列);③ calendar.tsx 拆 hooks 後拿掉 code-quality-allow(todo-consolidated 組 18;R92 窄視窗浮層本次未查證,沒有併入)",
+      "suggestion": "calendar.tsx 拆 hooks(格陣 roving tabindex、格內導覽、「+N」清單與詳情兩層浮層的焦點交接、ResizeObserver 列數)後拿掉 code-quality-allow(todo-consolidated 組 18;R92 窄視窗浮層本次未查證,沒有併入)。0.1.0-beta.158 刻意不拆:同一版另一包(內建文字改走 t())正在改 calendar.tsx 的字串,拆檔會大衝突,等那一包合回後再拆",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):renderEventTile 唯一用到的範例是 test-only 夾具:packages/design-system/src/components/Calendar/calendar.stories.tsx:733-743(tags ['test-only'],`<Tag size=\"sm\">`;行號從 :469 漂移),給讀者看的真實情境範例仍沒有",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Calendar/calendar.tsx:2 仍有 `code-quality-allow: file-size`(檔案現 2880 行,第二段又加了週 / 日 / 議程),拆 hooks 未做",
         "packages/design-system/src/components/Calendar/calendar.stories.tsx:469 renderEventTile 唯一範例是鍵盤測試用 `<Tag>`",
-        "packages/design-system/src/components/Calendar/calendar.tsx:2 `code-quality-allow: file-size`(本體一個函式約 940 行)"
+        "packages/design-system/src/components/Calendar/calendar.tsx:2 `code-quality-allow: file-size`(本體一個函式約 940 行)",
+        "2026-12-01 已做(0.1.0-beta.158,包 C):給讀者看的 renderEventTile 真實情境範例 packages/design-system/src/components/Calendar/calendar.stories.tsx:900「自訂事件方塊:工單編號與優先度」(工單編號 + 優先度、鋪滿外層、可點時畫滑過、只佔一列)",
+        "2026-12-01 未做:calendar.tsx 拆 hooks —— 0.1.0-beta.158 同時有另一包(內建文字改走 t())在改 calendar.tsx 的字串,這一版拆檔會大衝突,由協調者排在那一包合回之後;calendar.tsx:2 的 code-quality-allow 照留"
       ]
     },
     {
@@ -2605,7 +2607,7 @@
       "id": "BL-096",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "Calendar 檢視(與底下的 SegmentedControl 項目)不能逐項「看得到但還不能用」並帶原因:SegmentedControl 只有整組停用,逐項停用時焦點跳過、沒有原因提示",
       "rootCause": "segmented-item-no-focusable-disabled-with-reason",
@@ -2616,17 +2618,21 @@
         "2026-12-01 重核(main c706cbf7):ds-changes 155 / 156 / 157 無 SegmentedControl 條目;158 研究代理 R2 已排 BL-096 研究(notes/progress-158.md:18)",
         "workspace 2026-11-30 清晨跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-calendar-view-disabled-reason.md):Tasks Calendar 先只給月,日 / 週擺出來停用、滑過與聚焦顯示「Coming soon」",
         "packages/design-system/src/components/SegmentedControl/segmented-control.tsx:47 / :111 / :141 只有整組 disabled;DS「可聚焦的停用 + 原因」先例只在 Button(button.spec.md:331、:360「狀態疊加」)",
-        "meta-patterns M8 子規則:從 Button 外推到分段控制項目是新主張,要重新 benchmark"
+        "meta-patterns M8 子規則:從 Button 外推到分段控制項目是新主張,要重新 benchmark",
+        "2026-12-01 已做(0.1.0-beta.158,包 C 第 1 個 commit):packages/design-system/src/components/SegmentedControl/segmented-control.tsx:248 `disabledReason`、:270 有原因的停用項不交給 Radix disabled(aria-disabled + 常駐 aria-describedby + 擋選取 + Tooltip 上方);segmented-control.spec.md:222「停用、但說明原因」;DropdownMenu 收尾:dropdown-menu.tsx:408 consumer 的 onClick / onFocus / aria-describedby 照留、:519 SubTrigger 不收 disabled;keyboard-model-canonical.md:379 跨元件規則;瀏覽器閘 scripts/disabled-reason-invariant.mjs(SC-* / MENU-* + --selftest 6 個對照組,CI ci.yml npm run test:disabled-reason)",
+        "2026-12-01 做完行事曆那一段(0.1.0-beta.158,包 C):views 的一項可寫 { view, disabled, disabledReason }(packages/design-system/src/components/Calendar/calendar-toolbar-context.ts CalendarViewOption)、packages/design-system/src/components/Calendar/calendar.tsx:1179 預設檢視 = 第一個沒停用的、檢視切換數全部項目含停用的(packages/design-system/src/components/Calendar/calendar-toolbar.tsx CalendarViewSwitch);規格 packages/design-system/src/components/Calendar/calendar-parts.spec.md:65「檢視先開一種」;範例 packages/design-system/src/components/Calendar/calendar.stories.tsx:842;閘 scripts/disabled-reason-invariant.mjs CAL-*",
+        "2026-12-01 規格核對修正(0.1.0-beta.158,包 C 第 4 個 commit):scripts/disabled-reason-invariant.mjs 補 MENU-H(選單滑過出原因)、選單 K / E / V 對照組、CMD-A(Command 有原因的停用選項 consumer 的 aria-describedby 與原因合併,packages/design-system/src/components/Command/command.tsx)"
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.158(2026-12-01 研究定案,不用問 user;tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-interaction-2026-12-01.md):有給原因的停用項方向鍵停得到、Enter / 空白不切換、值不變;沒給原因的照舊跳過;原因用 Tooltip(預設上方)、不寫在項目裡;讀屏 aria-disabled + 常駐 aria-describedby;參數沿用 DropdownMenu 的 disabled + disabledReason;行事曆「只開一種檢視不畫切換」要把停用項算進去、預設檢視改第一個可用的;閘量滑過 / 聚焦出原因、讀屏念得到、對照組;定了通知 workspace。觸控上看原因跟著 BL-006。BL-003 收尾(選單停用原因沒有瀏覽器閘等,見 parts)同批做",
       "parts": [
         {
           "oldId": "miss158-5",
-          "text": "選單停用項帶原因(BL-003,0.1.0-beta.154 已出貨)的收尾沒登記:沒有任何瀏覽器閘守「停得到、Enter 不執行、滑過 / 停到出原因、aria-describedby 常駐、第一下 Esc 只收提示」;keyboard-model-canonical 沒補這一節;SubTrigger 型別仍收 disabled(規格「有子選單的項目不停用」);有原因時 DS 屬性蓋掉呼叫端的 onFocus / aria-describedby。158 研究給 BL-096 的做法寫「沿用 DropdownMenu 停用原因那支瀏覽器閘」,但那支閘不存在",
+          "text": "(0.1.0-beta.158 已做)選單停用項帶原因(BL-003,0.1.0-beta.154 已出貨)的收尾沒登記:沒有任何瀏覽器閘守「停得到、Enter 不執行、滑過 / 停到出原因、aria-describedby 常駐、第一下 Esc 只收提示」;keyboard-model-canonical 沒補這一節;SubTrigger 型別仍收 disabled(規格「有子選單的項目不停用」);有原因時 DS 屬性蓋掉呼叫端的 onFocus / aria-describedby。158 研究給 BL-096 的做法寫「沿用 DropdownMenu 停用原因那支瀏覽器閘」,但那支閘不存在",
           "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):grep「disabledReason|disabled-reason|停用原因|reasonId」於 scripts/ 與 ds-canonical/hooks/ → 0 檔;scripts/dropdown-menu-keyboard-invariant.mjs:371 只驗開關列的 aria-disabled"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-097",
@@ -2923,9 +2929,9 @@
       "id": "BL-112",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
-      "verifiedAt": "0d71f9a8",
-      "title": "行事曆「來源(source)」:會議 / 任務 / 公司活動等多來源事件的顯示、選擇與依來源檢視 / 建立 —— 分工(DS 機制 vs 產品內容)與世界級研究",
+      "status": "done",
+      "verifiedAt": "c706cbf7",
+      "title": "只剩:事件詳情浮層多一欄「來源」(同種類內可換一本)—— 會改到 user 定過的詳情欄位表,要先給 user 看預覽(來源的資料模型、清單一列、新增入口、顯示 / 隱藏、顏色與整本唯讀 0.1.0-beta.158 已做)",
       "source": [
         {
           "date": "2026-11-30",
@@ -2940,9 +2946,13 @@
       ],
       "rootCause": "calendar-has-no-source-concept",
       "evidence": [
-        "packages/design-system/src/components/Calendar/calendar.spec.md 沒有「來源 / 行事曆清單」概念(2026-11-30 grep)"
+        "packages/design-system/src/components/Calendar/calendar.spec.md 沒有「來源 / 行事曆清單」概念(2026-11-30 grep)",
+        "2026-12-01 已做(0.1.0-beta.158,包 C):研究 tmp/wip-2026-11-25-backup/notes/decisions/research-112-calendar-sources-2026-12-01.md 第四節的機制落地 —— packages/design-system/src/components/Calendar/calendar.tsx:1405 藏起來的來源不畫、:1205 顏色 事件 > 來源 > blue、:1207 來源整本唯讀(三條判斷 packages/design-system/src/components/Calendar/calendar-layout.ts eventsWithVisibleSources / calendarEventColor / calendarEventIsReadOnly,判定表 scripts/test-calendar-layout.mjs S1–S4);零件 packages/design-system/src/components/Calendar/calendar-event-source.tsx:73 / :118;規格 packages/design-system/src/components/Calendar/calendar-parts.spec.md:39「來源」",
+        "2026-12-01 未做(研究第四節第 8 條):詳情浮層「來源」欄會改到 user 定過的詳情欄位表(calendar.spec.md「事件詳情浮層」),照 rules/work-process.md 第 1 點停下;規格寫在 packages/design-system/src/components/Calendar/calendar-parts.spec.md「來源」「不在這一版」",
+        "2026-12-01 結案:DS 的來源零件做完(包 C:資料模型 eventSourceId / eventSources / eventSourceVisibility、CalendarEventSourceItem、CalendarAddEventSourceButton、浮層版走 CommandItem 勾選列 + checkboxColor、顏色「沒傳 → 來源色 → blue」);剩下的「詳情加來源欄 + 類別可清、類別色與來源色並存時畫哪個」是 user 題,移到 BL-161(決策頁第三份 T2a / T2b),不在本項重複追"
       ],
-      "suggestion": "0.1.0-beta.158 起:M26 一手研究(Google Calendar、Outlook、Notion Calendar、Apple 行事曆、Confluence Team Calendars、ClickUp;FullCalendar eventSources 等元件庫);回答 (1) DS 機制 vs 產品內容分工 (2) 來源種類(產品程式定)vs 來源實例(使用者可加 / 移 / 改)(3) 依來源的檢視 / 建立怎麼通用 (4) 來源選擇器放側欄或工具列(對照下游行事曆是產品頁內的檢視還是獨立頁面)。有真取捨才出決策頁。"
+      "suggestion": "0.1.0-beta.158 起:M26 一手研究(Google Calendar、Outlook、Notion Calendar、Apple 行事曆、Confluence Team Calendars、ClickUp;FullCalendar eventSources 等元件庫);回答 (1) DS 機制 vs 產品內容分工 (2) 來源種類(產品程式定)vs 來源實例(使用者可加 / 移 / 改)(3) 依來源的檢視 / 建立怎麼通用 (4) 來源選擇器放側欄或工具列(對照下游行事曆是產品頁內的檢視還是獨立頁面)。有真取捨才出決策頁。",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-113",
@@ -3270,14 +3280,17 @@
       "id": "BL-127",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "行事曆「來源」已定的兩題:顯示 / 隱藏開關 = 勾選框染成來源色(SSOT、一致設計語言、不違背世界級);「新事件」單一入口或選單都可能、取決於產品(工具列可客製化;workspace 現在用單一入口)",
       "rootCause": "calendar-source-ui-tradeoffs",
       "suggestion": "下一份決策頁問 T1 / T2 / T3(選項與各家對照見研究檔);答了改 user-decision,實作併入 BL-112",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/decisions/research-112-calendar-sources-2026-12-01.md 第五節真取捨:T1 嵌入檢視 甲 工具列右側「來源」鈕開浮層(AI 建議;ClickUp / Notion 資料庫 / Airtable / Jira)、整頁 乙 行事曆自己的可收合來源面板(AI 建議;Google / Outlook / Apple / Notion Calendar);T2 乙 中性勾選框 + 色塊前綴(AI 建議);T3 甲 一顆「新事件」、在產品建立對話框裡選種類(AI 建議)",
-        "已收斂不用問的結論(來源進資料模型、顏色順序、類別與來源並存、移除三層、依來源檢視不新增 API)在同檔第四節"
+        "已收斂不用問的結論(來源進資料模型、顏色順序、類別與來源並存、移除三層、依來源檢視不新增 API)在同檔第四節",
+        "2026-12-01 做完(0.1.0-beta.158,包 C):勾選框染成來源色 = 既有 Checkbox 的類別色 `color`(packages/design-system/src/components/Checkbox/checkbox.tsx COLORED_CHECKBOX_CLASS / coloredCheckboxVars,色值全取 categorical-color.ts CAT_SOLID_TOKENS / CAT_INTERACT;規格 checkbox.spec.md:243「類別色」),來源清單一列 packages/design-system/src/components/Calendar/calendar-event-source.tsx:73 CalendarEventSourceItem;「新事件」單一入口 = CalendarCreateButton,產品換選單 = hideCreate + 自己組 toolbar(範例 packages/design-system/src/components/Calendar/calendar.stories.tsx:817「多個來源:會議、任務與公司活動」的「新增 ▾」)",
+        "2026-12-01 規格核對修正(0.1.0-beta.158,包 C 第 4 個 commit):〔勾號另立 3:1 表(CAT_SOLID_INDICATOR / solidIndicatorColor)這一段已撤回,見下一條〕浮層裡的來源清單改走選單列(CommandItem checkbox + 新參數 checkboxColor,packages/design-system/src/components/Menu/menu-item.tsx;規格 calendar-parts.spec.md「來源」),CalendarEventSourceItem 留給常駐側欄",
+        "2026-12-01 撤回勾號 3:1(0.1.0-beta.158,包 C):user 否決(逐字原話在 packages/design-system/src/tokens/categorical-color.ts「實心底字色原則」docblock)—— 勾號 / 半選橫槓改回 CAT_SOLID_TOKENS[color].text(packages/design-system/src/components/Checkbox/checkbox.tsx coloredCheckboxVars,與 Tag 實心款同一張表;green / orange / turquoise 兩個模式白,amber / lime / yellow 深),刪 CAT_SOLID_INDICATOR / solidIndicatorColor 與帳本那一條;根因 = 原則被寫成「實心底上的字」(AI 整理時縮窄),改寫成「實心底上的前景」(字、圖示、勾號 / 半選橫槓、移除 ×),已定案紀錄 packages/design-system/src/tokens/color/color.spec.md「已定案(禁再問):類別色實心底的前景以綠色為基準」;閘 scripts/categorical-color-invariants.mjs I4「勾號接線」(Checkbox 勾號 = CAT_SOLID_TOKENS)與「單一來源」(決定實心底前景的表只准 CAT_SOLID / CAT_SOLID_TOKENS)兩格 + 對照組(scripts/test-categorical-color-invariants.mjs 6b);確認圖夾具 = Checkbox 展示 test-only「類別色勾選框與 Tag 實心款對照」"
       ],
       "source": [
         {
@@ -3292,7 +3305,8 @@
         }
       ],
       "order": 20,
-      "orderReason": "你 2026-12-01 在決策頁定了 Q5 甲與 Q6;實作併入 BL-112,工具列客製化見 BL-137"
+      "orderReason": "你 2026-12-01 在決策頁定了 Q5 甲與 Q6;實作併入 BL-112,工具列客製化見 BL-137",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-128",
@@ -3456,7 +3470,7 @@
         "BL-094"
       ],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "行事曆工具列改成跟表格一樣由產品自己組:DS 提供各自的標準零件 + 一組預設排法(= 現在的長相,不另訂排法);行事曆「來源」DS 只做零件,要不要放面板、放哪由產品定",
       "source": [
@@ -3481,7 +3495,8 @@
       "rootCause": "canvas-toolbar-customization-model-undecided",
       "evidence": [
         "packages/design-system/src/components/DataTable/data-table.spec.md:325「DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的」;calendar.spec.md:146 Calendar 工具列內建、只能 hideCreate;BL-094 下游要工具列插槽",
-        "世界級:FullCalendar headerToolbar(start / center / end)+ buttons / customButtons(https://fullcalendar.io/docs/headerToolbar);MUI X DataGrid 可組合的 Toolbar 零件 + slots.toolbar(https://mui.com/x/react-data-grid/components/toolbar/)"
+        "世界級:FullCalendar headerToolbar(start / center / end)+ buttons / customButtons(https://fullcalendar.io/docs/headerToolbar);MUI X DataGrid 可組合的 Toolbar 零件 + slots.toolbar(https://mui.com/x/react-data-grid/components/toolbar/)",
+        "2026-12-01 做完(0.1.0-beta.158,包 C):行事曆零件 packages/design-system/src/components/Calendar/calendar-toolbar.tsx:46 CalendarNavigation … :117 CalendarCreateButton(上一段 / 今天 / 下一段 / 期間標題 / 檢視切換 / 新事件 + nav landmark)、packages/design-system/src/components/Calendar/calendar.tsx:1832 `toolbar ?? 預設排法`(預設排法 = 拆零件前同一份 DOM);規格 packages/design-system/src/components/Calendar/calendar-parts.spec.md:9「工具列」;表格零件與預設排法盤點 packages/design-system/src/components/DataTable/data-table.spec.md:325;範例 packages/design-system/src/components/Calendar/calendar.stories.tsx:706「工具列由產品自己組:任務篩選與更多」(BL-094 工具列插槽);閘 scripts/calendar-toolbar-parts-invariant.mjs(TP1 預設排法 = 拆零件前的形狀、TP2 零件組 = 不傳 toolbar 逐字同 DOM、TP3 間距 / 對齊 / 高 + --selftest 3 個對照組),另以拆前建置(842eb114 同一份 Calendar 原始碼)對照 10 則範例的工具列 DOM 與每個節點位置逐一相同"
       ],
       "suggestion": "0.1.0-beta.158:(1) 行事曆工具列拆成可組的標準零件(上一段、今天、下一段、期間標題、檢視切換、新事件)+ 一組預設排法 = 現在的長相,不傳就跟現在一樣;產品可增刪改(與 DataTable 外部組合同一個邏輯,沿用既有 action-bar / layoutSpace 規則,不另訂排法);(2) 表格的標準零件(搜尋、篩選、排序、欄位顯示)與預設排法盤點 —— 已有的照舊,缺的補;(3) 來源零件見 BL-112 / BL-127;新公開名過三重 test、帳本 added、通知下游參數名",
       "parts": [
@@ -3490,7 +3505,8 @@
           "text": "Calendar 工具列沒有給產品放自己按鈕(篩選、⋮)的插槽:產品只能在月曆上方多加一列工具列",
           "evidence": "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Calendar/calendar.tsx:269-291 工具列公開參數仍只有 onCreateEvent / hideCreate 二擇一,:578 views;Calendar 目錄 git grep endContent / toolbarSlot / toolbarEnd / toolbarActions 0 筆(只有 _calendar-demo.tsx:49 的 extraActions 是詳情浮層的範例參數,不是工具列插槽)"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-138",
@@ -4010,14 +4026,18 @@
       "id": "BL-162",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "title": "Command 勾選列(CommandItem checkbox,含 status-filter-popover 與 158 行事曆「來源」浮層)外層 option 沒有把勾選狀態告訴讀屏(cmdk 的 aria-selected 是游標用的)",
       "rootCause": "command-checkbox-item-checked-state-not-exposed",
       "valueGate": "①",
       "suggestion": "讀 cmdk 與 WAI-ARIA APG listbox(多選 aria-selected / option 勾選)一手原文後定:勾選列的 option 自己宣告勾選狀態(或改 aria-checked 的合法角色),游標狀態另走 aria-activedescendant;閘量讀屏名稱 / 狀態 + 對照組;同族盤 DropdownMenu checkbox、MenuItem checkbox 是否正確",
       "evidence": [
-        "2026-12-01 包 C 必修修正(wt-c 532126df)實作者回報:Command 勾選列外層 option 沒有宣告勾選狀態給讀屏,cmdk 的 aria-selected 是給游標用的;既有 stories-helpers/scene/status-filter-popover.tsx:76-87 同形"
+        "2026-12-01 包 C 必修修正(wt-c 532126df)實作者回報:Command 勾選列外層 option 沒有宣告勾選狀態給讀屏,cmdk 的 aria-selected 是給游標用的;既有 stories-helpers/scene/status-filter-popover.tsx:76-87 同形",
+        "2026-12-01 規格核對實測(scratchpad review-c/source-popover-ax-probe.mjs):行事曆「來源」浮層點掉「團隊會議」後讀屏仍 selected:true、另兩個還勾著卻 selected:false;8a6c0bdd 用原生 role=checkbox 讀得到 aria-checked,改成選單列後退步",
+        "0.1.0-beta.158 修法(包 C):packages/design-system/src/components/Command/command.tsx CommandItem 在 `checkbox` 時於 option 寫 aria-checked(勾 = true、沒勾 = false、indeterminate = mixed;排在 {...props} 前,產品自己傳的照樣蓋得掉),依 W3C APG Listbox(https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)「Some design systems use aria-selected for single-select widgets and aria-checked for multi-select widgets.」;一處改、全族受惠(StatusFilterPopover、SelectMenu / Combobox 多選與「不限」列、Dialog / Popover 原則頁的勾選清單、行事曆「來源」浮層);規格 command.spec.md「A11y 預設」勾選列;閘 scripts/overlay-story-contract-invariant.mjs R27(Popover 依狀態篩選、SelectMenu 多選、行事曆「來源」三格,點一列後讀 CDP 無障礙樹 checked = 勾選框畫的狀態;--selftest 拿掉 aria-checked 三格都紅);帳本 0.1.0-beta.158/CommandItem.checkbox-aria-checked",
+        "已知殘留(不在本項):APG 同頁「If the selection state is indicated with aria-checked, then aria-selected is not specified for any options.」—— cmdk Item 把 aria-selected 寫在 consumer props 之後(cmdk dist `...q` 在 \"aria-selected\" 之前),本元件蓋不掉,勾選清單裡反白那一列仍同時帶 aria-selected=true;同族盤點:DropdownMenu 勾選項是 Radix menuitemcheckbox(自帶 aria-checked,不受影響)、MenuItem 直接當 option 用時以 aria-selected 宣告(menu-item.tsx「ARIA 單一 owner gate」,非本根因)"
       ]
     },
     {

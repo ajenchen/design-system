@@ -164,7 +164,7 @@ interface CalendarEvent {
 }
 ```
 
-沒傳 `color` 時用 blue(現況預設)。重複事件不在資料模型裡【AI 推導】:產品先展開成一筆筆事件再傳入。
+沒傳 `color` 時用所屬來源的顏色(`eventSourceId` 指到的那一筆,`./calendar-parts.spec.md`「來源」),都沒有才是 blue(現況預設)。重複事件不在資料模型裡【AI 推導】:產品先展開成一筆筆事件再傳入。
 
 ## 資料語意【AI 推導,除非另標】
 
@@ -288,7 +288,7 @@ interface CalendarEvent {
 - 選色條不選圓點:DS 的圓點已被 Badge 的 dot 模式佔用(`../Badge/badge.spec.md:43`、`:75`)。
 - 唯讀(`readOnlyEvents` 或單筆 `readOnly`):同色、不帶滑過(`CAT_SUBTLE`),透明列不亮、不是手形。
 - 中性灰事件(`color: 'neutral'`,不屬於任何類別,例:全公司的假日)【AI 推導】:`categorical-color.ts` 的 `CAT_EVENT_NEUTRAL`(不進 12 色相的表;放在 categorical-color.ts 是決策總帳 2026-11-25 的 AI 判定)—— 長條 `--secondary` 底 + `--foreground` 字、可點時滑過換它自己的配對 `--secondary-hover`、唯讀只有底與字;色條 `--color-neutral-9`。依據:`../../tokens/color/color.spec.md`「Static Subtle Background」bg-secondary 列(站在這個底上而且可點的,滑過換 `--secondary-hover`)、Tag neutral 同底同字(`../Tag/tag.tsx#tagVariants`)、可點時的滑過先例 FileItem 靜態小膠囊(`../FileItem/file-item.tsx#FileItem`)、色條同 Tag / Avatar neutral solid 的 neutral-9。
-- 沒傳 `color`(或傳了認不得的值)= blue。
+- 沒傳 `color` → 所屬來源的顏色(`./calendar-parts.spec.md`「來源」)→ 都沒有才是 blue;傳了認不得的值 = blue(不改用來源色)。
 - 世界級:全天 = 有底的條、有時段 = 無底 —— Google Calendar(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&mode=MONTH&dates=20261101%2F20261128&ctz=UTC&hl=en>)、FullCalendar(<https://fullcalendar.io/docs/eventDisplay>)、MUI X(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/internals/components/event/day-grid-event/DayGridEvent.tsx>)、Toast UI(<https://github.com/nhn/tui.calendar/blob/main/apps/calendar/src/components/events/horizontalEvent.tsx>);有時段改用左側色條 —— Apple 行事曆的 macOS 指南:全天 = 淡色底長條、有時段 = 左側色條(<https://support.apple.com/guide/calendar/symbls/27.0/mac/27>)。
 
 ### 跨日長條【C1、Q3(定)】

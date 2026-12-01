@@ -376,6 +376,13 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 - 閘:`scripts/form-validation-contract-invariant.mjs`(R9-busy / R9-saved / R9-leave / R4-saved;分頁那列在 `scripts/escape-and-focus-contract-invariant.mjs` F-pagination,長相那列在同檔 F-look —— 忙碌鈕 8 種 variant / danger 與存檔後的送出鈕,靜止 / 滑過 / 按住 × 淺深兩色逐項比原生停用)。
 
 
+## 一串裡停用、但說明原因的項目:停得到(2026-12-01;BL-096 / BL-003 收尾)
+
+**規則**:選單項、分段控制 / 工具列這類一串用方向鍵走的項目,**停用時給了原因(`disabledReason`)就停得到、按了不做事;沒給原因照舊跳過**。停到時立刻出 Tooltip 說原因,滑過照 Tooltip 的延遲;`Esc` 第一下只收提示;讀屏固定念原因(`aria-disabled` + 常駐 `aria-describedby`)。這是同一條規則在兩種形狀上的落地,各自的做法住元件規格:選單 `../../src/components/DropdownMenu/dropdown-menu.spec.md`「停用項的原因」(Tooltip 出在側邊)、分段控制 `../../src/components/SegmentedControl/segmented-control.spec.md`「狀態 › disabled」(Tooltip 出在上方)。
+- **依據**:APG 鍵盤實務 —— 要讓人發現的停用控件保持可聚焦「This can be accomplished by applying the state aria-disabled="true".」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/practices/keyboard-interface/keyboard-interface-practice.html#L394-L396>);APG 工具列「in circumstances where discoverability of a function is crucial, it may be helpful if disabled controls are focusable」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>);「給了原因」就是「這個功能要讓人發現」的那種情況【AI 推導,研究 `notes/decisions/research-158-decisions-interaction-2026-12-01.md` 第二節】。
+- **不在範圍**:Tabs 的停用分頁照舊跳過(`../../src/components/Tabs/tabs.spec.md`;目前沒有分頁要帶原因,哪天要帶就照本節)。
+- 閘:`scripts/disabled-reason-invariant.mjs`(SC-* 分段控制、CAL-* 行事曆檢視切換、MENU-* 選單:停得到 / 沒原因跳過、不改值、出原因、Esc、無障礙樹 disabled + 描述;`--selftest` 6 個對照組)。
+
 ## 鍵盤移除接力
 
 **清單裡的一項被移除後,焦點交給誰**(跨元件單一住所;2026-11-29 補公開做法)。

@@ -219,6 +219,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - **整個 SegmentedControl disabled**：所有 item 變灰，不可互動
 - **個別 item disabled**：該 item 灰化，其他仍可選
 - Disabled item 不得是當前 value——consumer 必須確保 value 永遠落在可選 item 上
+- **停用、但說明原因(`disabledReason`,0.1.0-beta.158,BL-096)**:「看得到但還不能用」的選項(例:方案沒有的報表期間、還沒做好的檢視)傳 `disabled` + `disabledReason="…"`(參數名沿用 DropdownMenu `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」)。有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**(DS Tooltip 預設上方 —— 分段是橫排,上下不蓋到相鄰的選項;選單直排所以改側邊,同一條「不蓋其他選項」推出相反的邊【AI 推導】),時機沿用 DS Tooltip(滑過 0.5 秒、鍵盤停到立刻出、`Esc` 收提示);**讀屏固定念原因**(`aria-disabled` + 常駐 `aria-describedby` 指向項目裡的隱藏原因,不靠 Tooltip 開著);原因不寫進項目裡(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」)。長相照停用(`fg-disabled`、滑過不變色、禁止符號游標),不加 ⓘ。**只有圖示時**同一顆 Tooltip 先寫名稱、下一行寫原因(兩件都不能少)。**沒有原因的停用項照上一條**(方向鍵跳過)。整組 `disabled` 時原因不生效(全組跳過)。觸控上「點一下看原因」併 BL-006。consumer 自己傳的 `onClick` / `aria-describedby` 照留(接在前面 / 合併 id)。世界級:W3C APG 工具列「in circumstances where discoverability of a function is crucial, it may be helpful if disabled controls are focusable」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>);Primer SegmentedControl 停用「Applies `aria-disabled` to the button. This will disable certain functionality, such as `onClick` events.」(<https://github.com/primer/react/blob/main/packages/react/src/SegmentedControl/SegmentedControlButton.tsx>)。範例:展示「停用的選項說明原因」;Calendar 的檢視切換同一套(`../Calendar/calendar-parts.spec.md`「檢視先開一種」);機械 `scripts/disabled-reason-invariant.mjs`(SC-*:停得到 / 跳過、不改值、聚焦與滑過出原因、Tooltip 在上方、Esc、無障礙樹裡 disabled + 描述;`--selftest` 6 個對照組)。
 
 ### focus-visible
 
@@ -233,7 +234,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - **不支援 overflow / scroll**——若選項可能超出容器寬度，代表選錯元件了
 - **未傳 `value` / `defaultValue`**：初始無選中 item——違反 radio 語意（見禁止事項），consumer 必提供 default value
 - **點擊已選中 item**：不取消選取——wrapper 忽略 Radix single ToggleGroup 的 deselect（空字串），維持「恆有一值」的 radio 語意
-- **個別 item disabled**：Radix roving focus 跳過該 item（`focusable: !disabled`），方向鍵不停留；disabled item 不得是當前 value（contract，見「狀態 › disabled」）
+- **個別 item disabled**：沒給原因 → Radix roving focus 跳過該 item（`focusable: !disabled`），方向鍵不停留;給了 `disabledReason` → 方向鍵停得到、不切換(見「狀態 › disabled」);disabled item 不得是當前 value（contract，見「狀態 › disabled」）
 - **所有 item disabled**：整組無可聚焦 item，Radix roving focus 將 group 的 tab 停留點設為 `tabIndex=-1`，Tab 直接跳過
 - **disabled × 撐滿(width="fill")並存**：兩者正交——寬度模式只控寬度等分，disabled 只控互動與色彩，無交互規則
 - **表單驗證 / invalid**：SegmentedControl **恆有一值**（radio 語意），故「必填未選」的 required 驗證天然不適用；元件**無 `invalid` / `error` prop**，不渲染 error 邊框或 `aria-invalid`（它讀 Field context 的 `disabled` / `size`，但**不讀 `invalid`**，與 Input / Select 等可空控件不同）。值的業務合法性（是否落在允許選項）由 consumer 保證，需要 invalid 視覺提示時由外層 Field / consumer 承擔——屬 consumer-owned，非本元件狀態
@@ -278,7 +279,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 - Tab — 進入 group(focus 落在選中項;無選中時落在上次 focus 過的 item——Radix roving focus 記住停留點,初次進入才是第一項)
 - ←/→ — 在 item 間移動 roving focus(只移焦點,不切換選取)。對應 WAI-ARIA APG toolbar pattern 的水平導覽鍵(radio group pattern 的方向鍵會連同選取,本元件不採)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L33-L34))
 - ↑/↓ — 同 ←/→,也會在 item 間移動 roving focus。Radix `toggle-group` 未鎖 `orientation`(沿用 default 雙軸 roving),APG toolbar pattern 允許上下鍵重複左右鍵的作用([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L33-L34))
-- Enter / Space — 選取目前 focus 的 item
+- Enter / Space — 選取目前 focus 的 item(停在有原因的停用項上時不選、值不變;見「狀態 › disabled」)
 
 **Focus**:Radix primitive 採 roving tabindex（整組共用單一 tab 停留點，方向鍵在 item 間移動焦點，不切換選取），非 Dialog 式 focus trap / restoration。焦點框對齊 Button focus-visible canonical（全域 `:focus-visible` 外描邊 `outline: 2px solid var(--ring)`，往外 2px——CSS outline，非 box-shadow ring；item 不寫任何 ring class）。
 

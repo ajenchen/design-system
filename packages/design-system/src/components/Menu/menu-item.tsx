@@ -8,6 +8,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
@@ -112,6 +113,12 @@ export interface MenuItemProps
   /** 顯示 checkbox（多選模式由父層控制） */
   checkbox?: boolean
   /**
+   * 前綴勾選框的類別色(12 色相之一;只在 `checkbox` 時生效,原樣交給 Checkbox 的 `color`)。只給「勾選框同時是顏色圖例」的清單用 ——
+   * 浮層裡的行事曆來源清單(勾 = 顯示這個來源的事件;`../Calendar/calendar-parts.spec.md`「來源」);一般多選不染色(`../Checkbox/checkbox.spec.md`「類別色」)。
+   * 命名:本元件 `checkbox` + Checkbox 的 `color`(同 `startIcon` + `ClassName` = `startIconClassName` 的部位前綴寫法)。
+   */
+  checkboxColor?: CategoricalHue
+  /**
    * 列尾畫開關外觀的狀態指示(2026-11-27 H41;與 `checkbox` 擇一,值讀 `checked`)。
    * 純視覺:開關不接點擊、不可聚焦、不進無障礙樹 —— 外層那一列才是互動單位並宣告 checked(DropdownMenuCheckboxItem `indicator="switch"`)。
    * 何時用開關外觀、何時用勾選 → `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」。
@@ -186,6 +193,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       avatar,
       startContent,
       checkbox,
+      checkboxColor,
       switchIndicator,
       checked,
       selected,
@@ -320,6 +328,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
               <Checkbox
                 size={CHECKBOX_SIZE[sizeKey]}
                 checked={checked === true ? true : checked === 'indeterminate' ? 'indeterminate' : false}
+                color={checkboxColor}
                 disabled={disabled}
                 tabIndex={-1}
                 aria-hidden

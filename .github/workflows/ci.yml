@@ -1749,6 +1749,11 @@ jobs:
           # 焦點落在「關著時從觸發鈕按 Tab 會到的那一格」;AI 浮鈕選單只有 Esc / 選了項目才把焦點還給浮鈕(點外面不搶)。
           # 先跑純判定表(量不到必須回 instrument),再真按鍵;--selftest 把 Radix 的舊行為造回來必紅。
           npm run test:dropdown-menu-keyboard
+          # 停用但說明原因(2026-12-01 BL-096 / BL-003 收尾):分段控制、行事曆檢視切換、選單 —— 有原因的停用項方向鍵停得到、不改值、
+          # 聚焦 / 滑過出原因、讀屏(無障礙樹)念得到;--selftest 6 個對照組(改回原生 disabled、拿掉描述 / aria-disabled、Tooltip 不出、值被切走、Tooltip 在下方)。
+          npm run test:disabled-reason
+          # 行事曆工具列拆成零件(2026-12-01 BL-137):不傳 toolbar 的預設排法 = 拆之前的形狀、用零件組的預設排法逐字同 DOM;--selftest 改一處排法必紅。
+          npm run test:calendar-toolbar-parts
           # 入口鈕拖曳磁吸的純函式單測(拖過視窗右緣、y 在帶內仍算貼邊):那條路只有 pointer capture 把
           # clientX 推出視窗時才走到,沒有任何 story 或瀏覽器閘會產生這種座標,修好當天唯一的證據是一次
           # 手動合成指標紀錄(2026-09-05 稽核抓到)。

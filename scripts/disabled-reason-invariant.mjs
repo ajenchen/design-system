@@ -1,0 +1,338 @@
+#!/usr/bin/env node
+/**
+ * @gate-contract
+ *   保證: 「停用、但說明原因」的項目(`disabled` + `disabledReason`)在真瀏覽器裡照規格運作 —— SegmentedControl(BL-096,
+ *         segmented-control.spec.md「狀態 › disabled」)、Calendar 檢視切換的停用項(calendar-parts.spec.md「檢視先開一種」)、
+ *         DropdownMenu(BL-003 收尾,dropdown-menu.spec.md「停用項的原因」)、Command(command.spec.md「邊界案例」Disabled item)同一套。
+ *         格(SC = 分段控制、CAL = 行事曆檢視切換、MENU = 選單、CMD = Command;各區塊量哪幾格寫在格名上):
+ *         K 方向鍵停得到(有原因)/ 跳過(沒原因,對照)—— SC / CAL / MENU;V Enter / 空白 / 點擊都不改值(選單:勾選不變、選單不關)—— SC / CAL / MENU;
+ *         T 方向鍵停到 → 立刻出 Tooltip、內容 = 原因(只有圖示時 = 名稱 + 原因)—— SC / CAL / MENU;H 滑鼠滑過 → 出同一句(DS Tooltip 的延遲)—— SC / MENU;
+ *         P 分段控制的 Tooltip 在上方(不蓋相鄰選項)—— SC;E 第一下 Esc 只收提示(選單照開、焦點不動)—— SC / MENU;
+ *         A 讀屏:瀏覽器算好的無障礙樹(CDP Accessibility)裡這一項 disabled、描述 = 原因,不靠 Tooltip 開著(提示關著時量)—— SC / CAL / MENU;
+ *           CMD-A:產品自己也傳 aria-describedby 時,描述 = 產品那段 + 原因(合併,不互相蓋掉;BL-096 規格核對 N3)。
+ *   紅: --selftest 逐一造回壞掉的形狀:有原因的項目改回原生 disabled / 選單跳過它(方向鍵跳過)、拿掉 aria-describedby(讀屏念不到)、拿掉 aria-disabled
+ *       (讀屏當成可用)、Tooltip 整個不出、Enter 時把值切走 / 選單選了就關(值或選單有變的儀器靈敏度對照)、Tooltip 出在下方、
+ *       Esc 一次全關(提示與選單一起關)、產品的描述蓋掉原因 —— 每一個都必須讓它點名的那幾格紅。
+ *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等被量的元素本身出現,不睡固定時間);
+ *       開不起來 / 等不到 = 儀器失效(exit 2,INSTRUMENT-FAIL),不讀成通過也不算對照組結果。
+ *
+ * Run: `node scripts/disabled-reason-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
+ */
+import { join } from 'node:path'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, waitForFocusStable } from './lib/launch-browser.mjs'
+import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+
+const STATIC = join(process.cwd(), 'storybook-static')
+const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
+const report404 = () => { if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) }
+const SELFTEST = process.argv.includes('--selftest')
+
+const STORY_SEGMENTED = 'design-system-components-segmentedcontrol-展示--disabled-reason-probe'
+const STORY_CALENDAR = 'design-system-components-calendar-展示--views-coming-soon'
+const STORY_MENU = 'design-system-components-dropdownmenu-展示--switch-items'
+const STORY_COMMAND = 'design-system-internal-command-展示--disabled-reason-with-own-description'
+const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
+
+/** 對照組:每一個把一條規則造壞,expect = 必須紅的格名前綴 */
+const MUTANTS = [
+  { name: '有原因的項目改回原生 disabled / 選單跳過它(方向鍵跳過、收不到滑過)', expect: ['SC-K', 'CAL-K', 'MENU-K'],
+    dom: () => {
+      for (const el of document.querySelectorAll('[role="radio"][aria-disabled="true"]')) { el.removeAttribute('aria-disabled'); el.disabled = true }
+      // 選單項是 Radix 的 roving focus,DOM 上關不掉它的 focusable:改成「焦點一落到它就搬到下一項」= 跳過
+      document.addEventListener('focusin', (event) => {
+        const el = event.target
+        if (!(el instanceof HTMLElement) || el.getAttribute('aria-disabled') !== 'true' || !/^menuitem/.test(el.getAttribute('role') ?? '')) return
+        const items = [...document.querySelectorAll('[role^="menuitem"]')]
+        const next = items[items.indexOf(el) + 1] ?? items[0]
+        if (next && next !== el) next.focus()
+      }, true)
+    } },
+  { name: '拿掉 aria-describedby(讀屏念不到原因)', expect: ['SC-A', 'CAL-A', 'MENU-A', 'CMD-A'],
+    dom: () => { for (const el of document.querySelectorAll('[aria-disabled="true"][aria-describedby]')) el.removeAttribute('aria-describedby') } },
+  { name: '拿掉 aria-disabled(讀屏當成可用)', expect: ['SC-A', 'CAL-A', 'MENU-A'],
+    dom: () => { for (const el of document.querySelectorAll('[aria-disabled="true"]')) el.removeAttribute('aria-disabled') } },
+  { name: 'Tooltip 整個不出', expect: ['SC-T', 'SC-H', 'CAL-T', 'MENU-T', 'MENU-H'],
+    css: '[role="tooltip"], [data-radix-popper-content-wrapper]:has([role="tooltip"]) { display: none !important; }' },
+  { name: 'Enter 時把值切走 / 選單選了就關(儀器靈敏度:值或選單有變一定要紅)', expect: ['SC-V', 'MENU-V'],
+    dom: () => {
+      document.addEventListener('keydown', (event) => {
+        const el = document.activeElement
+        if (event.key !== 'Enter' || el?.getAttribute('aria-disabled') !== 'true') return
+        if (el.getAttribute('role') === 'radio') {
+          const next = [...el.parentElement.querySelectorAll('[role="radio"]')].find((r) => r !== el && !r.disabled && r.getAttribute('aria-disabled') !== 'true' && r.getAttribute('aria-checked') !== 'true')
+          next?.click()
+        } else if (/^menuitem/.test(el.getAttribute('role') ?? '')) {
+          // 停用項按了 Enter 卻把選單關掉(= 當成選了):用「按在選單外面」關(Radix 的 pointerdown-outside;合成的 Esc 不會被 DS 的 Esc 分層接受)
+          setTimeout(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })), 0)
+        }
+      }, true)
+    } },
+  { name: '分段控制的 Tooltip 出在下方(會蓋到相鄰那一排)', expect: ['SC-P'],
+    css: '[data-radix-popper-content-wrapper]:has([role="tooltip"]) { translate: 0 80px !important; }' },
+  { name: 'Esc 一次全關(提示與選單一起關)', expect: ['MENU-E'],
+    dom: () => {
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !event.isTrusted || !document.querySelector('[role="tooltip"]')) return
+        // 這一下 Esc 收提示之外,選單也一起關(用「按在選單外面」關,理由同上)
+        setTimeout(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })), 0)
+      }, true)
+    } },
+  { name: '產品的描述蓋掉原因(aria-describedby 只剩產品那段)', expect: ['CMD-A'],
+    dom: () => { for (const el of document.querySelectorAll('[aria-disabled="true"][aria-describedby]')) el.setAttribute('aria-describedby', el.getAttribute('aria-describedby').split(' ')[0]) } },
+]
+
+/** 讀瀏覽器算好的無障礙樹:名稱 = name 的節點的 disabled 與 description(CDP Accessibility) */
+async function axNode(page, name) {
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree')
+    const hit = nodes.find((n) => !n.ignored && n.name?.value === name)
+    if (!hit) return null
+    const prop = (key) => hit.properties?.find((p) => p.name === key)?.value?.value
+    return { role: hit.role?.value, disabled: prop('disabled') === true, description: hit.description?.value ?? '' }
+  } finally {
+    await cdp.detach()
+  }
+}
+
+const tooltipText = (page) => page.evaluate(() => [...document.querySelectorAll('[role="tooltip"]')].map((el) => el.textContent?.trim() ?? '').filter(Boolean).join(' / '))
+async function waitTooltip(page, includes, timeout) {
+  try {
+    await page.waitForFunction((want) => [...document.querySelectorAll('[role="tooltip"]')].some((el) => {
+      const box = el.parentElement?.getBoundingClientRect() ?? el.getBoundingClientRect()
+      return want.every((w) => (el.textContent ?? '').includes(w)) && box.width > 0 && getComputedStyle(el.parentElement ?? el).display !== 'none'
+    }), includes, { timeout, polling: 'raf' })
+    return true
+  } catch { return false }
+}
+// 焦點所在項目的名字:aria-label,或看得見的字(不含讀屏用的隱藏原因 —— 它是描述,不是名稱)
+const focusedName = (page) => page.evaluate(() => {
+  const el = document.activeElement
+  if (!el) return ''
+  if (el.getAttribute('aria-label')) return el.getAttribute('aria-label')
+  const clone = el.cloneNode(true)
+  for (const hidden of clone.querySelectorAll('[hidden]')) hidden.remove()
+  return clone.textContent?.trim() ?? ''
+})
+// 方向鍵:Radix 的 roving focus 在 setTimeout 裡搬焦點(RovingFocusGroup onKeyDown),按完要等焦點穩定再讀,不是立刻讀
+async function press(page, key) {
+  await page.keyboard.press(key)
+  await waitForFocusStable(page, { frames: 5 })
+}
+const checkedValue = (page, groupName) => page.evaluate((g) => {
+  const group = document.querySelector(`[role="group"][aria-label="${g}"]`)
+  const on = group?.querySelector('[role="radio"][aria-checked="true"]')
+  if (!on) return null
+  const clone = on.cloneNode(true)
+  for (const hidden of clone.querySelectorAll('[hidden]')) hidden.remove()
+  return on.getAttribute('aria-label') ?? clone.textContent?.trim()
+}, groupName)
+
+async function applyMutant(page, mutant) {
+  if (!mutant) return
+  if (mutant.css) await page.addStyleTag({ content: mutant.css })
+  if (mutant.dom) await page.evaluate(mutant.dom)
+}
+
+/** 一趟:三則 story 各開一次,回傳每一格 { id, ok, detail } */
+async function runOnce(page, mutant) {
+  const results = []
+  const check = (id, ok, detail = '') => results.push({ id, ok: Boolean(ok), detail })
+  {
+    // ── SegmentedControl:文字組「清單 / 看板(停用、沒原因)/ 時間軸(停用、有原因)/ 行事曆」+ 只有圖示組「靠左 / 置中 / 靠右(停用、有原因)」──
+    await openStory(page, storyUrl(STORY_SEGMENTED), {
+      waitFor: () => document.querySelectorAll('[role="group"] [role="radio"]').length === 7,
+      settleFrames: 5, notFound: server.notFound,
+    })
+    await applyMutant(page, mutant)
+    const radio = (name) => page.getByRole('radio', { name, exact: true })
+    // A(先量:提示關著時讀屏照樣念得到原因)
+    const ax = await axNode(page, '時間軸')
+    check('SC-A 讀屏:時間軸 disabled、描述 = 即將推出', ax && ax.disabled && ax.description === '即將推出', JSON.stringify(ax))
+    const axIcon = await axNode(page, '靠右')
+    check('SC-A 讀屏(只有圖示):靠右 disabled、描述 = 原因', axIcon && axIcon.disabled && axIcon.description === '表格欄位不支援靠右', JSON.stringify(axIcon))
+    // K:清單 → → 跳過看板(沒原因)、停在時間軸(有原因)
+    await radio('清單').focus()
+    await press(page, 'ArrowRight')
+    const afterRight = await focusedName(page)
+    check('SC-K 方向鍵:沒原因的看板跳過、有原因的時間軸停得到', afterRight === '時間軸', `焦點 = ${afterRight}`)
+    // T:方向鍵停到 → 立刻出原因(400ms 內,DS Tooltip 鍵盤聚焦不等延遲)
+    check('SC-T 方向鍵停到 → Tooltip = 原因', afterRight === '時間軸' && await waitTooltip(page, ['即將推出'], 400), await tooltipText(page))
+    // P:Tooltip 在上方(底 ≤ 項目頂)
+    const place = await page.evaluate(() => {
+      const tip = document.querySelector('[role="tooltip"]')?.parentElement
+      const item = document.activeElement
+      if (!tip || !item) return null
+      return { tipBottom: tip.getBoundingClientRect().bottom, itemTop: item.getBoundingClientRect().top }
+    })
+    check('SC-P Tooltip 在上方', place && place.tipBottom <= place.itemTop + 0.5, JSON.stringify(place))
+    // E:Esc 收提示、焦點不動
+    await page.keyboard.press('Escape')
+    const tipGone = await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 1000 }).then(() => true, () => false)
+    check('SC-E 第一下 Esc 收提示、焦點留著', tipGone && await focusedName(page) === '時間軸', `焦點 = ${await focusedName(page)}`)
+    // V:Enter / 空白不切換
+    await radio('時間軸').focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
+    const afterKeys = await checkedValue(page, '檢視')
+    check('SC-V Enter / 空白不切換(值仍是清單)', afterKeys === '清單', `目前值 = ${afterKeys}`)
+    // V:點擊不切換
+    await radio('時間軸').click({ force: true })
+    const afterClick = await checkedValue(page, '檢視')
+    check('SC-V 點擊不切換(值仍是清單)', afterClick === '清單', `目前值 = ${afterClick}`)
+    // H:滑鼠滑過 → 出同一句(DS Tooltip 延遲 + 餘裕;先把焦點移走、指標停在別處)
+    await page.mouse.move(5, 5)
+    await page.evaluate(() => document.activeElement?.blur())
+    await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 2000 }).catch(() => {})
+    await radio('時間軸').hover({ force: true })
+    check('SC-H 滑過 → Tooltip = 原因', await waitTooltip(page, ['即將推出'], 2500), await tooltipText(page))
+    const cursor = await radio('時間軸').evaluate((el) => getComputedStyle(el).cursor)
+    check('SC-H 游標 = 禁止符號', cursor === 'not-allowed', cursor)
+    // T(只有圖示):靠左 → → 置中 → 靠右(停用、有原因)→ Tooltip = 名稱 + 原因
+    await page.mouse.move(5, 5)
+    await radio('靠左').focus()
+    await press(page, 'ArrowRight')
+    await press(page, 'ArrowRight')
+    const iconFocus = await focusedName(page)
+    check('SC-K(只有圖示)方向鍵停得到有原因的靠右', iconFocus === '靠右', `焦點 = ${iconFocus}`)
+    check('SC-T(只有圖示)Tooltip = 名稱 + 原因', iconFocus === '靠右' && await waitTooltip(page, ['靠右', '表格欄位不支援靠右'], 400), await tooltipText(page))
+
+    // ── Calendar 檢視切換:日、週停用(即將推出)、月可用 ──
+    await openStory(page, storyUrl(STORY_CALENDAR), {
+      waitFor: () => document.querySelectorAll('[data-calendar-toolbar] [role="radio"]').length === 3 && !!document.querySelector('[role="grid"]'),
+      settleFrames: 5, notFound: server.notFound,
+    })
+    await applyMutant(page, mutant)
+    const calAx = await axNode(page, '週')
+    check('CAL-A 讀屏:週 disabled、描述 = 即將推出', calAx && calAx.disabled && calAx.description === '即將推出', JSON.stringify(calAx))
+    const monthChecked = await page.evaluate(() => document.querySelector('[data-calendar-toolbar] [role="radio"][aria-checked="true"]')?.textContent?.trim())
+    check('CAL-D 預設檢視 = 第一個能用的(月),切換照畫 3 項', monthChecked === '月', `選中 = ${monthChecked}`)
+    await page.locator('[data-calendar-toolbar] [role="radio"]', { hasText: '月' }).focus()
+    await press(page, 'ArrowLeft')
+    const calFocus = await focusedName(page)
+    check('CAL-K 方向鍵停得到停用的週', calFocus === '週', `焦點 = ${calFocus}`)
+    check('CAL-T 停到週 → Tooltip = 即將推出', calFocus === '週' && await waitTooltip(page, ['即將推出'], 400), await tooltipText(page))
+    await page.keyboard.press('Enter')
+    const stillMonth = await page.evaluate(() => document.querySelector('[role="grid"]')?.getAttribute('aria-label') ?? '')
+    check('CAL-V Enter 不切到週(格陣仍是月行事曆)', stillMonth.startsWith('月行事曆'), stillMonth)
+
+    // ── DropdownMenu:「自動翻譯訊息」停用、有原因(play 已打開選單)──
+    await openStory(page, storyUrl(STORY_MENU), {
+      waitFor: () => [...document.querySelectorAll('[role="menuitemcheckbox"]')].some((el) => (el.textContent ?? '').includes('自動翻譯訊息')),
+      settleFrames: 5, notFound: server.notFound,
+    })
+    await applyMutant(page, mutant)
+    const menuItem = page.getByRole('menuitemcheckbox', { name: /自動翻譯訊息/ })
+    const menuName = await menuItem.evaluate((el) => el.textContent?.trim() ?? '')
+    const menuAx = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('[role="menuitemcheckbox"]')].find((x) => (x.textContent ?? '').includes('自動翻譯訊息'))
+      return el ? { ariaDisabled: el.getAttribute('aria-disabled'), checked: el.getAttribute('aria-checked') } : null
+    })
+    const axMenu = await (async () => {
+      const cdp = await page.context().newCDPSession(page)
+      try {
+        const { nodes } = await cdp.send('Accessibility.getFullAXTree')
+        const hit = nodes.find((n) => !n.ignored && n.role?.value === 'menuitemcheckbox' && (n.name?.value ?? '').includes('自動翻譯訊息'))
+        return hit ? { disabled: hit.properties?.find((p) => p.name === 'disabled')?.value?.value === true, description: hit.description?.value ?? '' } : null
+      } finally { await cdp.detach() }
+    })()
+    check('MENU-A 讀屏:自動翻譯訊息 disabled、描述 = 原因', axMenu && axMenu.disabled && axMenu.description === '工作區管理員已統一開啟', JSON.stringify({ axMenu, menuAx, menuName }))
+    // K:方向鍵走過一圈,停得到它(Radix 選單的焦點在項目上)
+    let reached = false
+    await page.getByRole('menuitemcheckbox').first().focus()
+    for (let i = 0; i < 8 && !reached; i++) {
+      reached = await page.evaluate(() => (document.activeElement?.textContent ?? '').includes('自動翻譯訊息'))
+      if (!reached) await press(page, 'ArrowDown')
+    }
+    check('MENU-K 方向鍵停得到有原因的停用項', reached)
+    check('MENU-T 停到 → Tooltip = 原因', reached && await waitTooltip(page, ['工作區管理員已統一開啟'], 600), await tooltipText(page))
+    // 選單開著 = data-state="open"(收合動畫期間節點還在、data-state 先變 closed —— 只看節點在不在會把「已經在關」讀成開著);
+    // 「選單不關」是負向斷言,給 300ms 觀察窗(同 overlay-shortcut-scope 的做法)
+    const menuIsOpen = () => page.evaluate(() => !!document.querySelector('[role="menu"][data-state="open"]'))
+    await page.keyboard.press('Escape')
+    const tipClosed = await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 1000 }).then(() => true, () => false)
+    await page.waitForTimeout(300)
+    check('MENU-E 第一下 Esc 只收提示、選單照開', tipClosed && await menuIsOpen())
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(300)
+    const menuAfter = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('[role="menuitemcheckbox"]')].find((x) => (x.textContent ?? '').includes('自動翻譯訊息'))
+      return { checked: el?.getAttribute('aria-checked') ?? null, menuOpen: !!document.querySelector('[role="menu"][data-state="open"]') }
+    })
+    check('MENU-V Enter 不切換、選單不關', menuAfter.checked === menuAx?.checked && menuAfter.menuOpen, JSON.stringify(menuAfter))
+    // H:重開這一則(焦點與提示歸零),滑鼠滑過停用項 → 出原因(DS Tooltip 的延遲 + 餘裕)
+    await openStory(page, storyUrl(STORY_MENU), {
+      waitFor: () => [...document.querySelectorAll('[role="menuitemcheckbox"]')].some((el) => (el.textContent ?? '').includes('自動翻譯訊息')),
+      settleFrames: 5, notFound: server.notFound,
+    })
+    await applyMutant(page, mutant)
+    await page.getByRole('menuitemcheckbox', { name: /全寬顯示/ }).hover()
+    await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 2000 }).catch(() => {})
+    await page.getByRole('menuitemcheckbox', { name: /自動翻譯訊息/ }).hover()
+    check('MENU-H 滑過停用項 → Tooltip = 原因', await waitTooltip(page, ['工作區管理員已統一開啟'], 2500), await tooltipText(page))
+
+    // ── Command:「封存專案」停用、有原因,產品另外傳 aria-describedby(常駐說明)──
+    await openStory(page, storyUrl(STORY_COMMAND), {
+      waitFor: () => [...document.querySelectorAll('[role="option"]')].some((el) => (el.textContent ?? '').includes('封存專案')),
+      settleFrames: 5, notFound: server.notFound,
+    })
+    await applyMutant(page, mutant)
+    const cmdAx = await (async () => {
+      const cdp = await page.context().newCDPSession(page)
+      try {
+        const { nodes } = await cdp.send('Accessibility.getFullAXTree')
+        const hit = nodes.find((n) => !n.ignored && n.role?.value === 'option' && (n.name?.value ?? '').includes('封存專案'))
+        return hit ? { disabled: hit.properties?.find((p) => p.name === 'disabled')?.value?.value === true, description: hit.description?.value ?? '' } : null
+      } finally { await cdp.detach() }
+    })()
+    check('CMD-A 讀屏:產品的說明與停用原因都在描述裡(合併)', cmdAx && cmdAx.disabled && cmdAx.description.includes('封存後成員只能檢視') && cmdAx.description.includes('只有專案擁有者可以封存'), JSON.stringify(cmdAx))
+  }
+  return results
+}
+
+let instrumentFailure = null
+let fail = 0
+let missed = 0
+try {
+  const browser = await launchBrowser()
+  try {
+    // 沙箱參數(--single-process)下一個 browser 只能開一個 context:整支只開一頁,每一趟換 story 時導覽(注入的樣式 / 監聽隨導覽清掉)
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    const base = await runOnce(page, null)
+    for (const r of base) console.log(`${r.ok ? '✓' : '✗'} ${r.id}${r.detail ? ` | ${r.detail}` : ''}`)
+    fail = base.filter((r) => !r.ok).length
+    if (SELFTEST) {
+      if (fail) console.log(`\n✗ selftest 前提:現行原始碼本身就有 ${fail} 格紅,對照組沒有意義`)
+      else {
+        for (const mutant of MUTANTS) {
+          const res = await runOnce(page, mutant)
+          const red = res.filter((r) => !r.ok).map((r) => r.id)
+          const caught = mutant.expect.every((prefix) => red.some((id) => id.startsWith(prefix)))
+          console.log(`${caught ? '✓' : '✗'} 對照組「${mutant.name}」${caught ? `點名 ${mutant.expect.join(' / ')}` : `沒有全部點名(應紅 ${mutant.expect.join(' / ')},實紅 ${red.join(' / ') || '無'})`}`)
+          if (!caught) missed++
+        }
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+} catch (error) {
+  if (!(error instanceof StoryRenderInstrumentError)) { report404(); throw error }
+  instrumentFailure = error
+} finally {
+  await server.stop()
+}
+
+if (instrumentFailure) {
+  console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${instrumentFailure.message}`)
+  report404()
+  process.exit(2)
+}
+if (SELFTEST) {
+  if (fail || missed) { console.log(`\n✗ selftest:${fail ? '現行原始碼有紅格' : `${missed} 個對照組沒被抓到`}`); process.exit(1) }
+  console.log(`\n✓ selftest:${MUTANTS.length} 個對照組都被指定的格抓到`)
+  process.exit(0)
+}
+console.log(fail ? `\n✗ ${fail} 格未通過` : '\n✓ 全部通過')
+if (fail) report404()
+process.exit(fail ? 1 : 0)

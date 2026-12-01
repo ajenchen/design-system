@@ -322,7 +322,7 @@ SSOT → `patterns/element-anatomy/inline-action.spec.md`「Real case 表」+ Pr
 
 ### 十、與 Toolbar 的關係
 
-DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的，保持職責分離。篩選、排序、分組走統一入口（toolbar 按鈕），不做在表頭的 per-column filter。這些按鈕的 variant 規則見 `action-bar.spec.md`。表格上方的標題、搜尋列 / 工具列與表格之間的距離(與工具列的尺寸)→ `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3「標題塊」。
+DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的，保持職責分離。篩選、排序、分組走統一入口（toolbar 按鈕），不做在表頭的 per-column filter。這些按鈕的 variant 規則見 `action-bar.spec.md`。表格上方的標題、搜尋列 / 工具列與表格之間的距離(與工具列的尺寸)→ `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3「標題塊」。**標準零件與預設排法**(2026-12-01 盤點,BL-137;行事曆同一個邏輯 `../Calendar/calendar-parts.spec.md`「工具列」;user 原話在 `governance/backlog/items.json` BL-137):搜尋 = `Input size="sm" startIcon={Search}`(寬度規則 `../../patterns/action-bar/action-bar.spec.md`「搜尋框」)、篩選 = `text sm` 圖示鈕(`pressed` = 有條件)+ `DataTableFilterPanel`、排序 = 同上 + `DataTableSortManager`、欄位顯示 = 同上 + `DataTableColumnVisibilityPanel`;預設排法 = 左搜尋、右操作群(篩選 / 排序 / 欄位顯示 → 主按鈕 → 溢出,`action-bar.spec.md` 第二、三節),DS 範例共用 `../../stories-helpers/scene/data-toolbar.tsx`(只給範例,值不建 token —— `action-bar.spec.md`「搜尋框」值住哪裡)。產品照這組零件增刪改。
 
 ### 十之一、放進 Field(表格當欄位的控件)
 

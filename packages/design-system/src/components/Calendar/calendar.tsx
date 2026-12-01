@@ -2,7 +2,6 @@
 // code-quality-allow: file-size — Calendar 本體一個函式約 940 行(格陣 roving tabindex、格內導覽、「+N」清單與詳情兩層浮層的焦點交接、ResizeObserver 列數互相讀同一組 state / ref),純搬移降不到 800;拆成 hooks 是重構、不在發版前做(2026-11-27 R8 稽核 E12,記追蹤)。已拆出的:版面 calendar-layout.ts、幾何 calendar-geometry.ts、清單 calendar-more-list.tsx、詳情 calendar-event-detail.tsx。
 import * as React from 'react'
 import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import {
   startOfMonth,
   endOfMonth,
@@ -22,9 +21,24 @@ import {
 } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { CAT_EVENT, CAT_EVENT_OPEN, CAT_SUBTLE, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
-import { Button } from '@/design-system/components/Button/button'
-import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+// 工具列的零件(Button / SegmentedControl / TruncatedText 的用法)住 ./calendar-toolbar.tsx(BL-137)
+import {
+  CalendarToolbarProvider,
+  resolveCalendarViewOptions,
+  useCalendarToolbar,
+  type CalendarToolbarContextValue,
+  type CalendarView,
+  type CalendarViewOption,
+} from './calendar-toolbar-context'
+import {
+  CalendarCreateButton,
+  CalendarNavigation,
+  CalendarNextButton,
+  CalendarPrevButton,
+  CalendarTitle,
+  CalendarTodayButton,
+  CalendarViewSwitch,
+} from './calendar-toolbar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import {
@@ -51,8 +65,12 @@ import {
   calendarRowsThatFit,
   calendarTimeBlockBox,
 } from './calendar-geometry'
+import type { CalendarEventSource } from './calendar-event-source'
 import {
+  calendarEventColor,
+  calendarEventIsReadOnly,
   calendarEventOpensDetail,
+  eventsWithVisibleSources,
   detailRangeOf,
   layoutDay,
   layoutMonth,
@@ -153,7 +171,7 @@ export interface CalendarEvent {
   allDay?: boolean
   /**
    * 事件類別色:12 個類別色相(1:1 對 `--color-{hue}-*`)或 `'neutral'`(不屬於任何類別,例:全公司的假日)。**消費 categorical-color SSOT**,
-   * 與 Tag / Avatar 共用同一組色相;neutral 的長條 / 色條在 `CAT_EVENT_NEUTRAL`(calendar.spec.md「事件的兩種長相」)。沒傳 = blue。
+   * 與 Tag / Avatar 共用同一組色相;neutral 的長條 / 色條在 `CAT_EVENT_NEUTRAL`(calendar.spec.md「事件的兩種長相」)。沒傳 → 所屬來源的顏色(`eventSourceId`)→ 都沒有才是 blue。
    * 2026-11-25 前只收 12 色相(`CategoricalHue`);在 `renderEventTile` 裡拿 `event.color` 去查 12 色相的表(例 `CAT_SUBTLE[event.color]`)的,
    * 要先處理 `'neutral'`。2026-06-04 修:原 `orange` 與 `red` 都誤接 deep-orange;改消費 SSOT 後 orange→`--color-orange-*`、red→`--color-red-*`
    *(品牌紅 hue 25),各自獨立。
@@ -170,6 +188,14 @@ export interface CalendarEvent {
   description?: string
   /** 類別(`eventDetail.categories` 裡某一個的 id;詳情「類別」欄,沒傳清單時不顯示)【COLORFIELD(定)】 */
   categoryId?: string
+  /**
+   * 這一筆從哪個來源來(`eventSources` 裡某一個的 id;BL-112,2026-12-01;calendar.spec.md「來源」)。來源給:沒指定 `color` 時的顏色、
+   * 整個來源唯讀、顯示 / 隱藏(`eventSourceVisibility`)。沒寫 / 對不到 = 不屬於任何來源,照舊。類別(`categoryId`)與來源並存、不互相取代。
+   * 依來源分流「點了開什麼」不另開 API:`shouldOpenDetail={(e) => e.eventSourceId !== 'tasks'}` + `onEventClick`(任務開產品自己的任務框)。
+   * 命名:不叫 `sourceId` —— DS 拖曳回呼的 `sourceId` 是「被拖的那一項」(TreeView `onDragEnd`、DataTable 列拖曳),同字別義;
+   * 照本元件的 `event*` 前綴與 FullCalendar `eventSources`(https://fullcalendar.io/docs/eventSources)。
+   */
+  eventSourceId?: string
   metadata?: Record<string, unknown>
 }
 
@@ -266,7 +292,8 @@ type CalendarEventTileProps =
 
 /**
  * 右上角「新事件」二擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」「新事件」那條【維持 U1】;2026-11-29 加第二種)。不單獨匯出,同上。
- * 不以回呼有沒有傳當渲染閘(meta-patterns M23(f)):要不畫就明示 `hideCreate`,型別層逼出擇一。
+ * 不以回呼有沒有傳當渲染閘(meta-patterns M23(f)):要不畫就明示 `hideCreate`,型別層逼出擇一。產品自己組工具列(`toolbar`,BL-137)時同一條:
+ * 工具列裡的 `CalendarCreateButton` 按了呼叫這裡的 `onCreateEvent`;產品換成自己的「新增 ▾」選單 = 明示 `hideCreate`(新增入口由產品提供)。
  */
 type CalendarCreateProps =
   | {
@@ -435,8 +462,43 @@ function resolveCalendarLabels(overrides: Partial<CalendarLabels> | undefined, t
   return resolved
 }
 
-/** 四種檢視(calendar.spec.md「四種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md) */
-export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
+// 四種檢視(calendar.spec.md「四種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md)與 `views` 的一項(可帶停用與原因,BL-096)
+// 的型別住 ./calendar-toolbar-context.ts(工具列的檢視切換零件也讀它),這裡轉出口。
+export type { CalendarView, CalendarViewOption }
+// 工具列的標準零件(BL-137;calendar-parts.spec.md「工具列」):產品經 `toolbar` 自己組時用
+export {
+  CalendarNavigation,
+  CalendarPrevButton,
+  CalendarTodayButton,
+  CalendarNextButton,
+  CalendarTitle,
+  CalendarViewSwitch,
+  CalendarCreateButton,
+}
+
+/**
+ * 預設排法(不傳 `toolbar` 時畫的那一份)= 拆零件前的長相、同一份 DOM:左〔‹〕〔今天〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
+ * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)。閘 scripts/calendar-toolbar-parts-invariant.mjs TP1 / TP2。
+ * 「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f))。不匯出。
+ */
+function CalendarDefaultToolbarContent() {
+  const { create } = useCalendarToolbar('CalendarDefaultToolbarContent')
+  return (
+    <>
+      <CalendarNavigation>
+        <CalendarPrevButton />
+        <CalendarTodayButton />
+        <CalendarNextButton />
+      </CalendarNavigation>
+      <CalendarTitle />
+      <CalendarViewSwitch />
+      {create !== 'hidden' && <CalendarCreateButton />}
+    </>
+  )
+}
+// 來源的零件與型別(BL-112 / BL-127;calendar.spec.md「來源」)
+export type { CalendarEventSource, CalendarEventSourceItemProps, CalendarAddEventSourceButtonProps } from './calendar-event-source'
+export { CalendarEventSourceItem, CalendarAddEventSourceButton } from './calendar-event-source'
 /**
  * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:不傳的產品升級後畫面不變,週 / 日 / 議程由產品明寫才開
  * (週 / 日另要看產品的事件有沒有時段);留下的是「主區的主角」月檢視(calendar.spec.md「何時用」放在哪裡)。
@@ -457,6 +519,20 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   /** 事件資料 */
   events?: CalendarEvent[]
+
+  /**
+   * 來源清單(BL-112,2026-12-01;calendar.spec.md「來源」):`{ id, name, color?, readOnly? }[]`,事件以 `eventSourceId` 指向其中一筆。
+   * Calendar 從這裡讀:事件沒指定 `color` 時的顏色(事件自己的 > 來源的 > blue)、整個來源唯讀。有哪些來源、資料從哪來由產品定;
+   * 清單的列與新增入口是另外的零件(`CalendarEventSourceItem` / `CalendarAddEventSourceButton`),放哪由產品定。
+   * 命名同 FullCalendar `eventSources`(https://fullcalendar.io/docs/eventSources)。
+   */
+  eventSources?: readonly CalendarEventSource[]
+  /**
+   * 哪些來源要顯示(受控;產品存成使用者偏好):`{ [來源 id]: false }` = 藏起那個來源的事件,沒寫 = 顯示
+   * (同 DataTable 欄位顯示 `columnVisibility` 的形狀與「沒寫 = 顯示」)。來源清單的勾選框讀寫同一份。
+   * 世界級同形:MUI X Event Calendar `visibleResources` / `onVisibleResourcesChange`(https://mui.com/x/react-scheduler/event-calendar/resources/)。
+   */
+  eventSourceVisibility?: Readonly<Record<string, boolean>>
 
   /**
    * 一週從哪天開始:0 = 週日 … 6 = 週六。有傳就用;沒傳時從 `locale` 推(CLDR 週資料;zh-TW 週日、en-GB / zh-CN 週一)——
@@ -497,6 +573,17 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    * 0.1.0-beta.153 的 `bordered` 已移除(框跟著貼邊走,不再分開設;0.x 相容政策不留舊名)。
    */
   flush?: boolean
+
+  /**
+   * 工具列由產品自己組(BL-137,2026-12-01;calendar.spec.md「工具列」):傳了就整列換成這裡的內容,放在同一個工具列容器裡
+   * (一列 sm、子項 gap-2、貼邊時左右 loose —— 容器與間距照舊由 Calendar 給,不另訂排法)。用 DS 的標準零件組:`CalendarNavigation`
+   * (包住 `CalendarPrevButton` / `CalendarTodayButton` / `CalendarNextButton`)、`CalendarTitle`、`CalendarViewSwitch`、`CalendarCreateButton`,
+   * 再加產品自己的按鈕(篩選、⋮、來源…)、拿掉不要的;不傳 = 預設排法(左 ‹ 今天 › + 標題,右 檢視切換 + 新事件 = 拆零件前的長相)。
+   * 「新事件」照舊由 `onCreateEvent` / `hideCreate` 二擇一:`CalendarCreateButton` 按了呼叫 `onCreateEvent`;產品換成自己的「新增 ▾」選單時明示 `hideCreate`。
+   * 命名:DS 既有 `toolbar`(AgentMessage 的訊息工具列,同一個意思:那一列工具列的內容);React Big Calendar `components.toolbar`
+   * (https://github.com/jquense/react-big-calendar/blob/master/src/Calendar.js)、FullCalendar `headerToolbar`(https://fullcalendar.io/docs/headerToolbar)。
+   */
+  toolbar?: React.ReactNode
 
   /**
    * 工具列月份標題的標題層級(預設 `'h2'`)。字樣不隨層級變(`text-body-lg font-medium`,header-canonical.spec.md「Title typography」);
@@ -573,10 +660,16 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   // ── 第二段:週 / 日 / 議程(calendar-views.spec.md「API」;命名三重測試在同一節)──
   /**
    * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']`(週 / 日 / 議程看產品的資料決定開不開,理由見 DEFAULT_VIEWS)——
-   * 只開一種時不畫切換鈕(看 `views` 有幾種,不看回呼有沒有傳)【AI 推導】。
+   * 只開一種時不畫切換鈕(看 `views` 有幾項,不看回呼有沒有傳)【AI 推導】。
+   * 一項可以寫成 `{ view: 'week', disabled: true, disabledReason: '即將推出' }`:照畫在切換裡、不能切過去,給了原因的方向鍵停得到、
+   * 滑過與聚焦出原因、讀屏念得到(BL-096,2026-12-01;規則 segmented-control.spec.md「狀態 › disabled」)。停用的項目也算一項 ——
+   * 月 + 停用的週 / 日 = 3 項,照畫切換。
    */
-  views?: readonly CalendarView[]
-  /** 目前的檢視(受控);`defaultView` 預設 = `views[0]`。不在 `views` 裡 → 開發期警告、畫 `views[0]`。 */
+  views?: readonly CalendarViewOption[]
+  /**
+   * 目前的檢視(受控);`defaultView` 預設 = `views` 裡第一個沒停用的(BL-096;2026-12-01 前 = `views[0]`)。
+   * 不在 `views` 裡或那一項停用了 → 開發期警告、畫第一個沒停用的(停用項不得是目前的檢視,同 SegmentedControl 契約)。
+   */
   view?: CalendarView
   defaultView?: CalendarView
   onViewChange?: (view: CalendarView) => void
@@ -598,7 +691,10 @@ export type CalendarProps = CalendarOwnProps & CalendarDateCellProps & CalendarE
 // 兩種都有色條就分不出來【AI 推導,calendar.spec.md 同表「前綴」列】。
 // 色表在 MonthEventPiece 裡直接按名字取(不先包成物件再當 prop 傳下去):hover class 住在 .ts 的色表裡,scripts/hover-instant-invariant.mjs
 // 靠名字追「帶著 hover class 的識別字」進到同一個 cn() —— 包一層 prop 就追不到,有人在那裡加 transition-colors 也不會紅。
-/** 沒傳顏色 = blue(calendar.spec.md「CalendarEvent」下方);認不得的值(JS 或 `as` 繞過型別)也當沒傳,不畫成沒有底色的長條。 */
+/**
+ * 最後一道:收到的是「事件自己的 ?? 來源的」顏色(eventColorOf 先經 calendar-layout.ts calendarEventColor),兩者都沒有 = blue
+ * (calendar.spec.md「CalendarEvent」下方);認不得的值(JS 或 `as` 繞過型別)也當沒傳,不畫成沒有底色的長條。
+ */
 function resolveEventColor(color: CategoricalColor | undefined): CategoricalColor {
   if (color === 'neutral') return color
   return color !== undefined && Object.prototype.hasOwnProperty.call(CAT_EVENT, color) ? color : 'blue'
@@ -897,7 +993,7 @@ function MonthEventPiece({
    * null = 「+N」清單裡的一列(calendar-layout.ts layoutDay;一筆一列、鋪滿清單寬)。
    */
   grid: { lane: number; covers: string; span: number; endsAtLastColumn: boolean } | null
-  /** 這筆事件的顏色(resolveEventColor 解析過:沒傳 / 認不得 = blue) */
+  /** 這筆事件的顏色(eventColorOf 解析過:事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue) */
   color: CategoricalColor
   /** 畫在標題前的開始時間(已依 locale / eventTimeFormat 格式化);null = 這一段不畫時間(全天、長條的非起點段、窄寬) */
   time: string | null
@@ -1027,6 +1123,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   onReferenceDateChange,
   today: todayProp,
   events = [],
+  eventSources,
+  eventSourceVisibility,
   readOnlyEvents,
   onEventClick,
   eventDetail,
@@ -1035,6 +1133,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   onDateClick,
   onCreateEvent,
   hideCreate = false,
+  toolbar,
   weekStartsOn,
   hideWeekends = false,
   showWeekNumbers = false,
@@ -1074,13 +1173,18 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const createLabel = createLabelProp ?? t('calendar', 'create', '新事件') // i18n-allow: DS 預設
   // 外框跟著貼邊走(calendar.spec.md「外殼」):不貼邊 = 一定有框、貼邊 = 一定沒框;四種檢視讀同一個值
   const framed = !flush
-  // ── 檢視(calendar-views.spec.md「API」):受控 / 非受控同慣例;不在 views 裡 → 開發期警告、畫 views[0] ──
-  const shownViews = views.length > 0 ? views : DEFAULT_VIEWS
-  const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? shownViews[0])
+  // ── 檢視(calendar-views.spec.md「API」):受控 / 非受控同慣例;不在 views 裡或停用了 → 開發期警告、畫第一個沒停用的 ──
+  // views 的一項可帶停用與原因(BL-096):viewOptions = 照畫在切換裡的全部(含停用),enabledViews = 切得過去的那幾種。
+  const viewOptions = resolveCalendarViewOptions(views.length > 0 ? views : DEFAULT_VIEWS)
+  const shownViews = viewOptions.map((item) => item.view)
+  const enabledViews = viewOptions.filter((item) => !item.disabled).map((item) => item.view)
+  // 全部停用 = 違反「停用項不得是目前的值」的契約;仍畫第一項、不讓畫面空掉(開發期警告見下)
+  const firstEnabledView = enabledViews[0] ?? shownViews[0]
+  const [internalView, setInternalView] = React.useState<CalendarView>(() => defaultView ?? firstEnabledView)
   const requestedView = viewProp ?? internalView
-  const view: CalendarView = shownViews.includes(requestedView) ? requestedView : shownViews[0]
+  const view: CalendarView = enabledViews.includes(requestedView) ? requestedView : firstEnabledView
   if (process.env.NODE_ENV !== 'production' && view !== requestedView) {
-    console.warn(`[Calendar] view「${requestedView}」不在 views(${shownViews.join(' / ')})裡,先畫「${view}」。`)
+    console.warn(`[Calendar] view「${requestedView}」不在 views(${shownViews.join(' / ')})裡或已停用,先畫「${view}」。`)
   }
   const setView = (next: CalendarView) => {
     if (viewProp === undefined) setInternalView(next)
@@ -1096,8 +1200,14 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 可點時:三擇一(CalendarEventTileProps),分支只看明示的欄位 —— 開不開內建詳情(openDetail,下方「事件詳情浮層」)只問
   // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 shouldOpenDetail 沒有把這一筆排除);其餘一律交 onEventClick ——
   // 型別層保證這時它一定在(只有 onEventClick,或帶 shouldOpenDetail 時必填;M23(f) 不看回調在不在)。
+  // 來源(calendar.spec.md「來源」,BL-112):事件以 eventSourceId 指向 eventSources 的一筆;唯讀與顏色只經 calendar-layout.ts 的純函式判
+  // (calendarEventIsReadOnly / calendarEventColor;判定表 scripts/test-calendar-layout.mjs S1–S4)。
+  const sourceById = React.useMemo(() => new Map((eventSources ?? []).map((source) => [source.id, source] as const)), [eventSources])
+  const eventSourceOf = (event: CalendarEvent) => (event.eventSourceId === undefined ? undefined : sourceById.get(event.eventSourceId))
+  /** 這一筆畫出來的顏色:事件自己的 > 來源的 > blue(沒傳 / 認不得,resolveEventColor) */
+  const eventColorOf = (event: CalendarEvent): CategoricalColor => resolveEventColor(calendarEventColor<CategoricalColor>(event.color, eventSourceOf(event)))
   const eventModeOf = (event: CalendarEvent): EventPieceMode =>
-    readOnlyEvents || event.readOnly
+    calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)
       ? { readOnly: true }
       : { readOnly: false, onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) }
   const resolvedToday = todayProp ?? new Date()
@@ -1293,7 +1403,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────
   // 每筆事件只解析一次(normalizeEvents;異常資料的開發期警告也在那裡);版面吃「看得見的日子」(隱藏週末時已濾掉 —— 只落在週末的事件不畫、
   // 不佔車道,跨過週末的長條在被藏的日子切段)與量到的 k。events / 週 / k 沒變就不重算(數百到上千筆的真實規模,父層重畫不重付)。
-  const normalizedEvents = React.useMemo(() => normalizeEvents(events), [events])
+  // 來源被藏起來的事件不畫(eventSourceVisibility;calendar-layout.ts eventsWithVisibleSources)—— 格陣、「+N」清單、週 / 日 / 議程讀同一份。
+  // 詳情浮層照舊依 id 從 `events` 取(藏起來的那一筆詳情開著時不會突然找不到資料)。
+  const visibleEvents = React.useMemo(() => eventsWithVisibleSources(events, eventSourceVisibility), [events, eventSourceVisibility])
+  const normalizedEvents = React.useMemo(() => normalizeEvents(visibleEvents), [visibleEvents])
   const monthLayout = React.useMemo(
     () => layoutMonth({ weeks: weeks.map((week) => week.visibleDays), events: normalizedEvents, maxRows, locale }),
     [weeks, normalizedEvents, maxRows, locale],
@@ -1623,8 +1736,28 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const navName = view === 'month' ? navAriaLabel : labels.viewNav(viewName[view])
   const prevName = view === 'month' ? prevAriaLabel : view === 'week' ? labels.weekPrev : view === 'day' ? labels.dayPrev : labels.agendaPrev(agendaDays)
   const nextName = view === 'month' ? nextAriaLabel : view === 'week' ? labels.weekNext : view === 'day' ? labels.dayNext : labels.agendaNext(agendaDays)
-  // 週檢視星期列的日期鈕:有開日檢視才是按鈕,點了切到那一天的日檢視(D19)
-  const goToDay = view === 'week' && shownViews.includes('day')
+  // 工具列零件讀的那一份(./calendar-toolbar.tsx;預設排法與產品自己組的 `toolbar` 讀同一份)
+  const toolbarContext: CalendarToolbarContextValue = {
+    navName,
+    prevName,
+    nextName,
+    onPrev: handlePrev,
+    onNext: handleNext,
+    onToday: handleToday,
+    todayLabel,
+    createLabel,
+    // 「新事件」:型別層保證沒明示 hideCreate 時 onCreateEvent 一定在(CalendarCreateProps 二擇一)
+    create: hideCreate ? 'hidden' : { onClick: onCreateEvent as NonNullable<typeof onCreateEvent> },
+    title: periodTitle,
+    titleAs: TitleTag,
+    view,
+    viewOptions,
+    viewNames: viewName,
+    viewSwitchName: labels.viewSwitch,
+    onViewChange: setView,
+  }
+  // 週檢視星期列的日期鈕:有開日檢視(而且沒停用,BL-096)才是按鈕,點了切到那一天的日檢視(D19)
+  const goToDay = view === 'week' && enabledViews.includes('day')
     ? (date: Date) => { setRefDate(startOfDay(date)); setView('day') }
     : null
   // 現在時間線的時刻(calendar-views.spec.md「現在時間線」):釘了 today 就用它(範例與閘可重現),否則每分鐘重取
@@ -1692,55 +1825,15 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           元素用 div、不用 <header>:它不是 chrome 標頭了(header-canonical.spec.md B 家族已拿掉 Calendar 工具列),與 DataTable 上方的工具列同一種;
           <header> 會被版面閘當成 chrome 標頭、把下一塊(格子區)當成要給內距的容器(layout-body-edges (c))。 */}
       <div data-calendar-toolbar="" data-flush={flush || undefined} className="flex items-center gap-2 shrink-0 min-w-0 data-[flush]:px-[var(--layout-space-loose)]">
-        {/* 月份導覽 landmark:‹ / 今天 / › 包成 <nav aria-label>(calendar.spec.md「A11y 預設」第一條);標題與「新事件」留在 nav 外。
-            gap-2 = 按鈕群 8px(utility-registry canonical_micro_geometry;calendar-geometry-invariant 只在 <nav> 上放行) */}
-        <nav className="flex items-center gap-2" aria-label={navName}>
-          <Button
-            variant="text"
-            size="sm"
-            iconOnly
-            startIcon={ChevronLeft}
-            aria-label={prevName}
-            onClick={handlePrev}
-          />
-          <Button variant="tertiary" size="sm" onClick={handleToday}>
-            {todayLabel}
-          </Button>
-          <Button
-            variant="text"
-            size="sm"
-            iconOnly
-            startIcon={ChevronRight}
-            aria-label={nextName}
-            onClick={handleNext}
-          />
-        </nav>
-
-        {/* 標題層級由 titleAs 給(預設 h2),字樣不變(header-canonical.spec.md:100 text-body-lg font-medium)。 */}
-        <TitleTag className="text-body-lg font-medium text-foreground flex-1 min-w-0 truncate">
-          {/* 2026-07-28:截斷必附 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」,僅實際截斷時顯示)——
-              窄 toolbar 下標題被裁掉沒有補救路徑。display="block":標題元素是 block container。 */}
-          <TruncatedText display="block">{periodTitle}</TruncatedText>
-        </TitleTag>
-
-        {/* 全域新增入口:toolbar 固定元素(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,唯讀月曆就沒這顆鈕 —— 已撤回,
-            日期能不能新增由新增流程自己擋,不由鈕的有無表達,user 2026-09-29 原話見 CalendarCreateProps.onCreateEvent)。
-            不畫只有一種情況:頁面明示 `hideCreate`(新增入口由頁面提供;user 2026-11-29 選「乙」,決策總帳 U1)—— 看明示的旗標,不看回呼有沒有傳 */}
-        {/* 檢視切換(calendar.spec.md「工具列」檢視切換條、calendar-views.spec.md「工具列」):SegmentedControl sm,放「新事件」左邊
-            (segmented-control.spec.md:47「Filter / toolbar 的分段切換:…日 / 週 / 月」;切的是內容、不是整塊容器,所以不是 Tabs,同檔 :57)。
-            只開一種檢視時不畫 —— 看 views 有幾種,不看回呼有沒有傳(M23(f));項目順序 = views 的順序【AI 推導】;窄寬時不換成下拉、不內建單字母快捷鍵。 */}
-        {shownViews.length > 1 && (
-          <SegmentedControl size="sm" aria-label={labels.viewSwitch} value={view} onValueChange={(next) => setView(next as CalendarView)}>
-            {shownViews.map((item) => (
-              <SegmentedControlItem key={item} value={item}>{viewName[item]}</SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        )}
-        {!hideCreate && (
-          <Button variant="primary" size="sm" startIcon={Plus} onClick={onCreateEvent}>
-            {createLabel}
-          </Button>
-        )}
+        {/* 工具列的內容(BL-137,2026-12-01;calendar.spec.md「工具列」):產品傳 `toolbar` 就用產品組的,不傳 = 預設排法
+            (./calendar-toolbar.tsx CalendarDefaultToolbarContent = 拆零件前的長相、同一份 DOM:左〔‹〕〔今天〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕;
+            action-bar.spec.md:109 標題在左、按鈕靠右,:121 primary 在業務層最右)。零件(nav landmark、‹ › 今天、標題、檢視切換、新事件)
+            讀的期間、檢視與字串都由這裡算好放進 context,零件不另讀 I18nProvider。
+            預設排法的「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,
+            唯讀月曆就沒這顆鈕 —— 已撤回,user 2026-09-29 原話見 CalendarCreateProps.onCreateEvent;hideCreate = user 2026-11-29 選「乙」,決策總帳 U1)。 */}
+        <CalendarToolbarProvider value={toolbarContext}>
+          {toolbar ?? <CalendarDefaultToolbarContent />}
+        </CalendarToolbarProvider>
       </div>
 
       {/* 格子區 = 月格陣(role="grid")= 星期列(第一個 row,不捲)+ 週列(在 ScrollArea 裡捲)。
@@ -2008,7 +2101,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                         {loading ? <Skeleton aria-hidden className="h-tag-md w-full" /> : <>
                         {ownPieces.map((piece) => {
                           const { event } = piece.entry
-                          // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(沒傳 / 認不得 = blue)、時間與名稱、可點 / 唯讀(eventModeOf),
+                          // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、可點 / 唯讀(eventModeOf),
                           // 色表在 MonthEventPiece 裡按名字取(見檔頭「事件的顏色」)
                           const { time, name } = eventText(piece.entry, piece.segment)
                           return (
@@ -2022,7 +2115,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                                 span: piece.span,
                                 endsAtLastColumn: piece.startCol + piece.span === weekLayout.days.length,
                               }}
-                              color={resolveEventColor(event.color)}
+                              color={eventColorOf(event)}
                               time={time}
                               name={name}
                               mode={eventModeOf(event)}
@@ -2057,7 +2150,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                                     entry={entry}
                                     segment={segment}
                                     grid={null}
-                                    color={resolveEventColor(entry.event.color)}
+                                    color={eventColorOf(entry.event)}
                                     time={time}
                                     name={name}
                                     mode={eventModeOf(entry.event)}
@@ -2093,6 +2186,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           dayTitle={formatters.listTitle}
           rowText={agendaRowText}
           eventModeOf={eventModeOf}
+          eventColorOf={eventColorOf}
           renderEventTile={renderEventTile}
           detailOpenIn={detailOpenIn}
         />
@@ -2125,6 +2219,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           onMoreListKeyChange={setMoreListDay}
           moreListMaxHeight={moreListMaxHeight}
           eventModeOf={eventModeOf}
+          eventColorOf={eventColorOf}
           renderEventTile={renderEventTile}
           detailOpenIn={detailOpenIn}
         />
@@ -2203,6 +2298,8 @@ interface TimeGridViewProps {
   onMoreListKeyChange: (key: string | null) => void
   moreListMaxHeight?: number | string
   eventModeOf: (event: CalendarEvent) => EventPieceMode
+  /** 這一筆畫出來的顏色(事件自己的 > 來源的 > blue;Calendar 本體的 eventColorOf 一支判斷) */
+  eventColorOf: (event: CalendarEvent) => CategoricalColor
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
@@ -2219,7 +2316,7 @@ function TimeColumnSizer({ texts }: { texts: readonly string[] }) {
 function TimeGridView({
   gridRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
   isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
-  moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, renderEventTile, detailOpenIn,
+  moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, eventColorOf, renderEventTile, detailOpenIn,
 }: TimeGridViewProps) {
   const isoOf = (date: Date) => format(date, 'yyyy-MM-dd')
   const isos = days.map(isoOf)
@@ -2581,7 +2678,7 @@ function TimeGridView({
                           span: piece.span,
                           endsAtLastColumn: piece.startCol + piece.span === days.length,
                         }}
-                        color={resolveEventColor(piece.entry.event.color)}
+                        color={eventColorOf(piece.entry.event)}
                         time={time}
                         name={name}
                         mode={eventModeOf(piece.entry.event)}
@@ -2605,7 +2702,7 @@ function TimeGridView({
                         const { time, name } = barText(entry, segment, true)
                         return (
                           <div key={entry.event.id} role="listitem">
-                            <MonthEventPiece entry={entry} segment={segment} grid={null} color={resolveEventColor(entry.event.color)} time={time} name={name}
+                            <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} time={time} name={name}
                               mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
                           </div>
                         )
@@ -2691,7 +2788,7 @@ function TimeGridView({
                               startText: timeFormat.format(piece.entry.start),
                               rangeText,
                             }}
-                            color={resolveEventColor(piece.entry.event.color)}
+                            color={eventColorOf(piece.entry.event)}
                             time={null}
                             name={labels.event(piece.entry.event.title, rangeText, false)}
                             mode={eventModeOf(piece.entry.event)}
@@ -2735,7 +2832,7 @@ function TimeGridView({
                               return (
                                 <div key={entry.event.id} role="listitem">
                                   <MonthEventPiece entry={entry} segment={{ isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false }}
-                                    grid={null} color={resolveEventColor(entry.event.color)} time={timeFormat.format(entry.start)}
+                                    grid={null} color={eventColorOf(entry.event)} time={timeFormat.format(entry.start)}
                                     name={labels.event(entry.event.title, rangeText, false)} mode={eventModeOf(entry.event)}
                                     renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
                                 </div>
@@ -2783,6 +2880,7 @@ interface AgendaViewProps {
   dayTitle: Intl.DateTimeFormat
   rowText: (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => { time: string; name: string }
   eventModeOf: (event: CalendarEvent) => EventPieceMode
+  eventColorOf: (event: CalendarEvent) => CategoricalColor
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
@@ -2790,7 +2888,7 @@ interface AgendaViewProps {
 /** 議程載入中畫幾格骨架(日期框 + 一列)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
-function AgendaView({ days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
+function AgendaView({ days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, eventColorOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
   // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
   const dayRows = React.useMemo(
     () => (loading ? days.slice(0, AGENDA_LOADING_DAYS).map((day) => ({ day, rows: [] })) : days.map((day) => ({ day, rows: layoutDay({ day, events, locale }) })).filter((d) => d.rows.length > 0)),
@@ -2839,7 +2937,7 @@ function AgendaView({ days, events, locale, labels, listName, framed, loading, t
                       const { time, name } = rowText(entry)
                       return (
                         <div key={entry.event.id} role="listitem">
-                          <MonthEventPiece entry={entry} segment={segment} grid={null} color={resolveEventColor(entry.event.color)} time={time} name={name}
+                          <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} time={time} name={name}
                             mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('grid', entry.event.id)} />
                         </div>
                       )

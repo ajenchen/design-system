@@ -15,7 +15,7 @@
 ```tsx
 <Calendar
   views={['day', 'week', 'month', 'agenda']}  // 開哪幾種、切換鈕的順序;預設 ['month'](只開一種 → 不畫切換)
-  view="week" / defaultView="week"            // 目前的檢視;defaultView 預設 = views[0];onViewChange 同慣例
+  view="week" / defaultView="week"            // 目前的檢視;defaultView 預設 = views 裡第一個沒停用的(2026-12-01 前 = views[0]);onViewChange 同慣例
   onViewChange={(view) => …}
   onDateClick={(date, { allDay }) => …}       // 月格與全天列 allDay: true(date = 那天 00:00);時間格 allDay: false(date = 被點那一格的開始時刻)
   scrollTime="07:00"                          // 週 / 日一開始捲到哪個時刻(HH:mm),預設 07:00(D21)
@@ -23,7 +23,7 @@
 />
 ```
 
-- 型別 `CalendarView = 'month' | 'week' | 'day' | 'agenda'` 從根出口匯出。`view` 不在 `views` 裡 → 開發期警告、畫 `views[0]`。
+- 型別 `CalendarView = 'month' | 'week' | 'day' | 'agenda'` 從根出口匯出。`views` 的一項也可以寫成 `{ view, disabled, disabledReason }`(型別 `CalendarViewOption`,0.1.0-beta.158,BL-096):照畫在切換裡、不能切,規則住 `./calendar-parts.spec.md`「檢視先開一種」。`view` 不在 `views` 裡或那一項停用了 → 開發期警告、畫第一個沒停用的。
 - **`views` 預設 `['month']`**【AI 推導】:不傳 `views` 的產品升級後畫面不變(0.1.0-beta.153 以前只有月檢視、沒有切換鈕),週 / 日 / 議程由產品明寫才開;留下的月檢視是 `calendar.spec.md`「何時用」放在哪裡已定的「月檢視是主區的主角」。週 / 日另外還要看產品的事件有沒有時段 —— 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的資料(這一句只管週 / 日,議程列全天事件照樣有內容)。MUI X 不傳時四種全開、起始是週(`DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`、`DEFAULT_VIEW = 'week'`,<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts#L22-L23>),DS 依上面的理由不照它。設計原則範例「檢視切換」。
 - `referenceDate` 在各檢視的意思:月 = 那個月;週 = 含它的那一週(週起始日照【WS(定)】);日 = 那一天;議程 = 從那一天起 `agendaDayCount` 天。
 - **`onDateClick` 第二個參數 `{ allDay }`**【AI 推導】:時間格點空白 = 在那個時刻新增(D10),與月格的「在這天新增」是同一個動作,不另開回呼;多一個參數不破壞只收一個參數的寫法。同義先例 FullCalendar `dateClick`「Triggered when the user clicks on a date or a time.」、資訊帶 `allDay`(<https://fullcalendar.io/docs/dateClick>)。`readOnlyDates` 時時段與全天列也不能點(D13)。
@@ -96,7 +96,7 @@
 
 ### 現在時間線(D9)
 
-今天那一欄、現在的時刻畫一條 `--info` 線(粗 2 = 兩條格線寬)【顏色由 DS 字典推得:`../../tokens/color/color.spec.md:250` `--info`「進行中」;粗細 AI 推導】;蓋在事件上、不擋點擊(`pointer-events: none`)。時刻讀 `today` 參數(釘住時線也釘住,範例與閘可重現);沒傳 `today` 時每分鐘更新。
+今天那一欄、現在的時刻畫一條 `--info` 線(粗 2 = 兩條格線寬)【顏色由 DS 字典推得:`../../tokens/color/color.spec.md:265` `--info`「進行中」;粗細 AI 推導】;蓋在事件上、不擋點擊(`pointer-events: none`)。時刻讀 `today` 參數(釘住時線也釘住,範例與閘可重現);沒傳 `today` 時每分鐘更新。
 
 ### 鍵盤【VIEW-KB(定):甲 方向鍵走得到每個時段】
 

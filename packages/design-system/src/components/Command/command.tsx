@@ -627,7 +627,7 @@ const CommandSeparator = React.forwardRef<
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 
 type CommandItemMenuProps = Pick<MenuItemProps,
-  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checked'>
+  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
 export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item> & CommandItemMenuProps & {
   /** 尾端快捷鍵提示(`⌘K`);跟 DropdownMenuItem 的 `shortcut` 同名同樣式(text-caption + tracking-shortcut + fg-muted)。 */
   shortcut?: React.ReactNode
@@ -645,7 +645,7 @@ export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrim
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   CommandItemProps
->(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, tag, endContent, shortcut, selected, checkbox, checked, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, tag, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
@@ -657,6 +657,11 @@ const CommandItem = React.forwardRef<
     <CommandPrimitive.Item
       ref={reason.ref}
       disabled={disabled}
+      // 勾選列(`checkbox`)的勾選狀態由這個 option 宣告(BL-162):內層勾選框是純視覺、aria-hidden(menu-item.tsx「ARIA 單一 owner gate」),
+      // cmdk 自己寫的 aria-selected 跟的是反白游標、不是勾選 —— 2026-12-01 前讀屏念不到哪幾列勾著。W3C APG Listbox
+      // (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)逐字:「Some design systems use aria-selected for single-select widgets and
+      // aria-checked for multi-select widgets.」所以多選勾選列用 aria-checked;部分勾選 = mixed。放在 {...props} 前面:產品自己傳的照樣蓋得掉。
+      aria-checked={checkbox ? (checked === 'indeterminate' ? 'mixed' : checked === true) : undefined}
       {...reason.itemProps}
       className={cn(
         // cmdk item 是 <div role="option"> 無 tabIndex,永遠拿不到 DOM 焦點 → 不需要 outline-none;
@@ -691,6 +696,11 @@ const CommandItem = React.forwardRef<
         className
       )}
       {...props}
+      // 有原因的停用選項:consumer 自己傳的 aria-describedby 與原因的 id **合併**(上面 reason.itemProps 排在 {...props} 前面,
+      // 2026-12-01 前 consumer 一傳就把原因的 id 蓋掉、讀屏念不到原因;同 DropdownMenu disabledReasonItemProps 的接法,BL-096 規格核對 N3)
+      {...(reason.itemProps
+        ? { 'aria-describedby': props['aria-describedby'] ? `${props['aria-describedby']} ${reason.itemProps['aria-describedby']}` : reason.itemProps['aria-describedby'] }
+        : {})}
       // 滑鼠移過 = 指標搶走反白(capture 版不會被 cmdk 覆寫 consumer 的 onPointerMove;座標沒變的補發事件不算)
       onPointerMoveCapture={(e) => { markPointerGrab(e); props.onPointerMoveCapture?.(e) }}
     >
@@ -707,6 +717,7 @@ const CommandItem = React.forwardRef<
           endContent={end}
           selected={selected}
           checkbox={checkbox}
+          checkboxColor={checkboxColor}
           checked={checked}
           disabled={disabled}
           className="w-full !bg-transparent hover:!bg-transparent"

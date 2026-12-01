@@ -129,6 +129,45 @@ try {
   rmSync(tmp, { recursive: true, force: true })
 }
 
+// 6b) I4 前景單一來源(2026-12-01,BL-127;user 否決勾號另立 3:1 表):
+//     (1) 在 categorical-color.ts 塞回一張像 CAT_SOLID_INDICATOR 的「色相 → 白 / 深」表 → 單一來源格必紅並點名那張表(寫回原檔、finally 還原);
+//     (2) checkbox.tsx 的勾號改成自己判色(green / orange 改深)→ 勾號接線格必紅(寫在暫存檔、用 CATEGORICAL_COLOR_CHECKBOX 指過去,不動 repo 檔)。
+{
+  const before = readFileSync(target, 'utf8')
+  const anchor = before.indexOf('/** solid 互動(dismiss hover/active)')
+  try {
+    if (anchor === -1) { console.error('✗ 第三張表注入:找不到 CAT_INTERACT 的說明行當插入點'); process.exit(1) }
+    const thirdTable = [
+      "export const CAT_SOLID_INDICATOR: Record<CategoricalHue, { light: 'white' | 'dark'; dark: 'white' | 'dark' }> = {",
+      "  blue: { light: 'white', dark: 'white' },",
+      "  green: { light: 'dark', dark: 'dark' },",
+      "  orange: { light: 'dark', dark: 'dark' },",
+      "  turquoise: { light: 'white', dark: 'dark' },",
+      '}',
+      '',
+    ].join('\n')
+    writeFileSync(target, before.slice(0, anchor) + thirdTable + before.slice(anchor))
+    const r = runOut()
+    if (r.status === 0 || !/✗ I4 \| 單一來源[^\n]*CAT_SOLID_INDICATOR/.test(r.out)) { console.error('✗ 塞回第三張「色相 → 白 / 深」表後 I4 單一來源格沒紅(或沒點名那張表)'); ok = false }
+    else console.log('✓ 塞回第三張「色相 → 白 / 深」表(CAT_SOLID_INDICATOR 形狀)→ I4 單一來源格紅並點名')
+  } finally {
+    writeFileSync(target, before)
+  }
+  const cbBefore = readFileSync('packages/design-system/src/components/Checkbox/checkbox.tsx', 'utf8')
+  const NEEDLE_FG = "'--checkbox-accent-fg': CAT_SOLID_TOKENS[color].text,"
+  const ownJudgement = cbBefore.replace(NEEDLE_FG, "'--checkbox-accent-fg': color === 'green' || color === 'orange' ? 'var(--on-emphasis-dark)' : CAT_SOLID_TOKENS[color].text,")
+  if (ownJudgement === cbBefore) { console.error('✗ checkbox.tsx 勾號自己判色:注入 no-op(找不到現行接線)'); process.exit(1) }
+  const cbTmp = mkdtempSync(join(tmpdir(), 'cat-checkbox-'))
+  try {
+    writeFileSync(join(cbTmp, 'checkbox.tsx'), ownJudgement)
+    const r = runOut({ CATEGORICAL_COLOR_CHECKBOX: join(cbTmp, 'checkbox.tsx') })
+    if (r.status === 0 || !/✗ I4 \| 勾號接線/.test(r.out)) { console.error('✗ checkbox.tsx 勾號自己判色後 I4 勾號接線格沒紅'); ok = false }
+    else console.log('✓ checkbox.tsx 勾號自己判色(green / orange 改深)→ I4 勾號接線格紅')
+  } finally {
+    rmSync(cbTmp, { recursive: true, force: true })
+  }
+}
+
 // 7) 全部還原後必 PASS
 if (runOut().status !== 0) { console.error('✗ 對照組還原後應 PASS'); process.exit(1) }
 console.log('✓ 對照組還原後 PASS')
