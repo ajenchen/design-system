@@ -10,6 +10,12 @@
 // 判定是純函式 judge;`--selftest` 跑判定表(底部區在捲動區裡 / 跟著捲 / 不貼底 必紅)。
 //
 // Run: `node scripts/app-shell-aside-footer-invariant.mjs [--selftest]`(要 storybook-static)
+//
+// @gate-contract
+//   保證: AppShellAside 的底部區(footer)在捲動區之外、貼在面板底部,詳情捲到底時它的位置不變、捲動區下緣不蓋到它。量的是元素位置本身。
+//   紅: 對照組 = 把底部區放回 ScrollArea 裡的建置:在捲動區裡 / 跟著捲 / 不貼底 共 4 格紅(BL-147 commit 25efb929 訊息);
+//       --selftest 判定表三種錯形狀必紅,meta-test scripts/test-app-shell-aside-footer-invariant.mjs 兩面都跑。
+//   綠: 修後建置必綠;視窗固定 1440×320 讓詳情一定放不下,詳情捲不動 = 儀器失效(不讀成「沒跟著捲」的綠);位置是捲動前後的穩態值,重跑結果相同。
 
 import { join } from 'node:path'
 

@@ -24,6 +24,15 @@
 //   沒量到的:浮層打開後裡面的控件、同種控件第 3 次以後的出現、每則第 9 顆以後;要擴大就調 --per-sig / --max-per-story。
 //
 // Run: `node scripts/pointer-focus-ring-inventory.mjs [--static=<dir>] [--json=<out>] [--only=<regex>] [--focused] [--assert] [--emulate-tabs-mousedown-focus] [--selftest]`
+//
+// @gate-contract
+//   保證: 滑鼠點一下不會畫出鍵盤焦點框(PR 閘量 Tabs 分頁與 Slider 把手,含產品端 Radix Tabs 1.2 按下即聚焦的情形):點前先按 Shift(= 稍早用過鍵盤),
+//         點後焦點所在元素不得「:focus-visible 成立、沒有 data-pointer-focus、而且真的畫出 outline」;另一面鍵盤 Tab 走到同一種控件時框必須真的畫出來。
+//   紅: --selftest(對照組):量到焦點後拿掉 data-pointer-focus(= 修前沒接 pointer-focus-guard),分頁與把手兩種都必須被抓到「滑鼠點出框」,
+//       抓不到 = 量具無效 exit 1;0.1.0-beta.157 建置實跑:Slider 把手 12 筆、加 emulate 後 Tabs 分頁同樣出框(BL-106 commit 52632a2a 訊息)。
+//       meta-test scripts/test-pointer-focus-ring-inventory.mjs 跑現況(PR 閘同參數)與 --selftest 兩面。
+//   綠: 修後建置必綠:聚合量 = 全部點擊裡「滑鼠點出框」筆數為 0,且鍵盤那一面每格都畫框;0 次有效點擊 = 判紅(不讀成通過);
+//       判準是點擊後的穩態 DOM(:focus-visible、屬性、computed outline),每次點擊前重開範例,重跑結果相同。
 
 import fs from 'node:fs'
 import { join, resolve } from 'node:path'

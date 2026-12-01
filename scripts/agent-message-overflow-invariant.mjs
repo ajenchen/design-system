@@ -17,6 +17,14 @@
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:泡泡溢出 / chip 撐破必紅)。
 //
 // Run: `node scripts/agent-message-overflow-invariant.mjs [--selftest]`(要 storybook-static)
+//
+// @gate-contract
+//   保證: AgentMessage 的長網址 / 長字串不撐破泡泡,附件長檔名截斷且滑過出完整檔名的 Tooltip、短檔名不出;包在 Tooltip 裡的切換項目選中記號仍是自己的
+//         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary)。量幾何、computed 色與真的打開的提示,不讀 class。
+//   紅: 對照組:泡泡 / 附件不截斷的建置 A–D 紅(BL-146 commit 25efb929 訊息);bb60a595 建置(Tooltip 蓋掉選中記號)E / F 共 7 格紅並指名那顆
+//       (284cc458 訊息);--selftest 判定表修前形狀必紅,meta-test scripts/test-agent-message-overflow-invariant.mjs 兩面都跑。
+//   綠: 修後建置必綠;幾何與色值是穩態量,提示先等前一顆真的收掉、再等這一顆的提示本身出現(等不到 = 儀器失效);primary 取同頁 var(--primary)
+//       探針的計算值;重跑結果相同。
 
 import { join } from 'node:path'
 

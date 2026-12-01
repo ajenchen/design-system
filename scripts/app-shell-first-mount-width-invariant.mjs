@@ -14,6 +14,14 @@
 // 判定是純函式 judge;`--selftest` 跑判定表(修前實量的序列必紅、只有一個值 / 直接跳必綠、B 沒有中間值必紅)。
 //
 // Run: `node scripts/app-shell-first-mount-width-invariant.mjs [--selftest]`(要 storybook-static)
+//
+// @gate-contract
+//   保證: AppShell 主側欄佈局第一次掛上時,Menu 側欄寬度不從別的寬滑開(第一次定寬沒有過渡);掛上之後按開關,收合 / 展開仍有過渡。
+//         量的是每個影格的 Menu 外框寬(第一次掛上起 2 秒),不讀 class。
+//   紅: 對照組 = 0.1.0-beta.157 建置:第一次掛上的寬度序列 48 → 160 → 176 … → 240 有中間值 → 紅(BL-145 commit 25efb929 訊息);
+//       --selftest 判定表:修前實量序列必紅、按開關後沒有中間值(過渡被整個關掉)必紅,meta-test scripts/test-app-shell-first-mount-width-invariant.mjs 兩面都跑。
+//   綠: 修後建置必綠:A 只准一個值或直接跳到另一個值(聚合整段序列判,不看單一影格);B 必須看得到中間值,所以「把過渡全關掉」不會被讀成綠;
+//       序列從頁面一開始(addInitScript)每個影格記,重跑結果相同。
 
 import { join } from 'node:path'
 

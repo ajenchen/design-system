@@ -12,6 +12,13 @@
 // 對照組:修前程式 + 本範例的建置跑主判定必紅(實跑紀錄見回報)。
 //
 // Run: `node scripts/inline-edit-empty-delegated-invariant.mjs [--selftest]`(要 storybook-static)
+//
+// @gate-contract
+//   保證: InlineEdit 傳了 renderRead 時,空值的 view 態照樣顯示 placeholder(看得到的字 = placeholder、掛 data-empty、字色 = --fg-muted、
+//         不呼叫 renderRead);有值時照常委派(畫出 Tag、不掛 data-empty)。字色與同頁 --fg-muted 探針比,不寫死色值。
+//   紅: 對照組 = 把 inline-edit.tsx 的空值判斷拿掉(回到「有 renderRead 就委派」)的建置:空的那一欄畫成委派控件的空樣子、沒有 placeholder → 紅並指名那一欄
+//       (BL-105 commit a8dddfc7 訊息);--selftest 判定表的修前形狀必紅,meta-test scripts/test-inline-edit-empty-delegated-invariant.mjs 兩面都跑。
+//   綠: 修後建置必綠;量的是靜態 DOM(文字、屬性、computed color),先等範例的欄位出現再量,等不到 = 儀器失效;重跑結果相同,不依賴時序。
 
 import { join } from 'node:path'
 
