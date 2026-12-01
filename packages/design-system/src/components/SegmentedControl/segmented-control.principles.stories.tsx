@@ -60,9 +60,10 @@ function ReportPeriodDialog() {
 }
 
 // 二元開關的正確做法本身也要能按:按一下在「釘選 / 已釘選」之間切換(F-S2「畫面上看得到的按鈕都要能動」)
+// 帶字、單獨一顆、狀態只靠它自己表達 → tertiary + pressed(../../patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列)
 function PinButton() {
   const [pinned, setPinned] = useState(true)
-  return <Button variant="text" pressed={pinned} onClick={() => setPinned((v) => !v)}>{pinned ? '已釘選' : '釘選'}</Button>
+  return <Button variant="tertiary" pressed={pinned} onClick={() => setPinned((v) => !v)}>{pinned ? '已釘選' : '釘選'}</Button>
 }
 
 export const UsageGuidance: Story = {

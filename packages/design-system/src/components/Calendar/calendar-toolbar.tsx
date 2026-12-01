@@ -76,7 +76,7 @@ export function CalendarNextButton() {
 }
 
 /**
- * 期間標題:月 =「2026年7月」、週 / 議程 = 起訖區間、日 = 完整日期。字樣 `text-body-lg font-medium`(header-canonical.spec.md:100),
+ * 期間標題:月 =「2026年7月」、週 / 議程 = 年月(跨月 = 月份區間)、日 = 年月日不寫星期【TITLE-MONTH(定)】。字樣 `text-body-lg font-medium`(header-canonical.spec.md:100),
  * 層級由 Calendar 的 `titleAs` 給;截斷才出完整文字提示(tooltip.spec.md「截斷文字」)。它撐開中間(flex-1),後面的零件因此靠右。
  */
 export function CalendarTitle() {

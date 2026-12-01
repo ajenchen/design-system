@@ -48,10 +48,13 @@
  *           沒有色條;AP2 有時段列底透明、色條寬 4、高 = 字級、上下置中、圓頭、類別 step-6、aria-hidden;AP3 兩種長相第一個字離列左緣都是 8(D5);
  *           AP4 時間 fg-secondary、標題 foreground;AP5 zh-TW 時間字「上午10:00」;AP6 事件讀屏名稱「{標題},{開始時間 或 起訖日期}{,全天}」、沒有「事件:」、
  *           單筆唯讀不是按鈕;AP7 可點時滑過:有時段列 --neutral-hover、長條 step-2、手形。
- *         SS 一截來源色(calendar.spec.md「事件的兩種長相」前綴列,user 2026-12-01 定 SOURCE-STRIP,BL-161;展示「多個來源」,淺 / 深兩趟):
- *           SS1 設了類別、來源不同色 → 方塊左緣起 4px 畫素 = 來源 step-6、那一截寬 4 整個方塊高;SS2 跨週兩段都有、接續段左端直角;
- *           SS3 沒設類別 / 類別色 = 來源色 → 沒有;SS4 有沒有那一截,字左緣都離方塊左緣 8;SS5(test-only 夾具,淺色)Tab 到有那一截的議程列,
- *           往內的焦點框畫素 = 焦點色(畫顏色那一層不能是定位元素)。每格各一個對照組(MUTANTS,block 'sourceStrip')。
+ *         SS 來源色條(calendar.spec.md「事件的兩種長相」前綴列,user 2026-12-01 定 CLICKUP-BAR,BL-161;展示「多個來源」,淺 / 深兩趟,4 倍像素分頁):
+ *           SS1 設了類別、來源不同色 → 字前面一條來源色條:貼左緣、寬 4、撐滿方塊高、step-6、四個角都圓(角落畫素不是色條色);SS2 跨週兩段都有、
+ *           接續段方塊左端直角、色條四角照樣圓;SS3 類別色 = 來源色 / 沒設類別也有色條;SS4 有色條的長條與有時段的列,字左緣都離方塊左緣 8;
+ *           SS5(test-only 夾具,淺色)Tab 到有色條的議程列,往內的焦點框畫素 = 焦點色(色條與畫顏色那一層都不能是定位元素);
+ *           SS6 有時段、設了類別 → 色條 = 來源色;SS7 沒有來源(團隊行事曆)→ 沒有色條;
+ *           SS8 / SS9 色條四角左右對稱(月格長條 / 週時間格方塊:最外兩欄從上下緣往內幾個裝置像素才是色條色,左右差 ≤ 1;方塊不得裁到色條,
+ *           user 2026-12-02「圖一這裡的圓角沒有對稱欸」)。每格至少一個對照組(MUTANTS,block 'sourceStrip')。
  *         MX / NE 色彩對照表:12 色相長條 step-1 底 / step-7 字、有時段 step-6 色條;neutral 長條 --secondary 底 / --foreground 字 / 滑過 --secondary-hover(NE1)、
  *           色條 --color-neutral-9(NE2)、唯讀的 neutral(團隊行事曆的公司假日)滑過不變、不是按鈕(NE3)。期望色一律由 token 在頁面上現算,不寫死色值。
  *         RO1 readOnlyEvents(元件檢閱器)兩種長相滑過都不變、不是按鈕。TF1 eventTimeFormat 覆寫(英文讀屏字串覆寫那則,24 小時制):畫面「10:00」、名稱同格式。
@@ -123,6 +126,8 @@
  *           V5 一開始捲到 07:00、只有時間格捲;V6 深色方塊不透出整點線(像素);V7 議程 loose 間距、沒有直線、天與天 1px;V8 格陣只有一個 Tab 停靠點(今天 07:00);
  *           V10 週 / 日星期列每欄「星期 + 日期框」整組水平置中【WEEK-HEAD-CENTER(定)】;V11 議程有框時框底 = 最後一天底(少量事件,框比容器矮)、
  *           「沒有事件」時框底 = 那一列底;V11-overflow 容器壓到 320 時框底 = 容器內距框底、框裡捲得到最後一天。每格各一個對照組(MUTANTS,block 'views')。
+ *           VT 工具列標題【TITLE-MONTH(定)】:VT1 週(同月)=「2026年7月」、VT2 日 =「2026年7月15日」(不寫星期)、VT3 議程(同月)=「2026年7月」;
+ *           VT4 / VT5 週 / 議程按 › 走到跨月 =「2026年7月至2026年8月」(兩端各寫單一月份標題、中間接語系的區間連接字;直接 formatRange 是數字式 = 紅)。
  *         V12 四種檢視 × 貼邊 / 不貼邊(區塊 viewShell;元件檢閱器 views / defaultView / flush;標準 / 寬鬆密度)【FRAME-FLUSH(定)】:
  *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0、標 unbounded、最後一列底線 1;
  *           V12M 邊距 —— 不貼邊:格子區離容器左右 = loose、離容器底 = loose(議程框跟著內容長:≥ loose);貼邊:格子區左右下 = 容器的邊;
@@ -207,6 +212,7 @@ const SHARD = (() => {
 // 2026-11-29(R154-CAL)本機實量:新區塊 viewShell 主判定 12 秒 + 5 個突變 59 秒 → 放第 2 片;views 多 5 個突變(約 19 秒,在第 1 片)。
 // 2026-11-29(155 cal 線)新區塊 weekdayHead(星期列樣式,6 個突變)放第 0 片、dateFormat(日期段格式,2 個突變)放第 1 片;秒數見回報的 ⏱。
 // 2026-12-01(158 BL-161)新區塊 sourceStrip(一截來源色,淺 / 深兩趟 + 4 個突變)放第 2 片;秒數見回報的 ⏱。
+// 2026-12-02(158 CLICKUP-BAR)sourceStrip 改量來源色條(淺 / 深兩趟 + 沒來源一趟 + 夾具週方塊兩趟,4 倍像素分頁;12 個突變),仍在第 2 片;秒數見回報的 ⏱。
 const CALENDAR_MONTH_SHARDS = [
   ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyHover', 'timeFormat', 'detail@0/3', 'weekdayHead'],
   ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'todayFirst'],
@@ -297,7 +303,7 @@ const STORY = {
   agenda: storyId(/calendar-展示--team-agenda-view$/u),
   // 日期段格式 eventDateFormat(calendar.spec.md「事件詳情浮層」日期段格式;2026-11-29 BL-069,dateFormat 區塊)
   platformDate: storyId(/calendar-展示--english-ui-platform-date-format$/u),
-  // 一截來源色(calendar.spec.md「事件的兩種長相」前綴列;2026-12-01 BL-161,sourceStrip 區塊)
+  // 來源色條(calendar.spec.md「事件的兩種長相」前綴列【CLICKUP-BAR(定)】;2026-12-01 BL-161,sourceStrip 區塊)
   workspace: storyId(/calendar-展示--workspace-event-sources$/u),
   sourceStripAgenda: storyId(/calendar-展示--source-strip-agenda-focus-probe$/u),
 }
@@ -566,11 +572,21 @@ const browser = await launchBrowser()
 // AxeBuilder 只收 newContext() 開出來的分頁(@axe-core/playwright 的限制)
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await context.newPage()
-async function open(id, { args = null, label = id, mutate = null, density = 'md', squeeze = null, theme = null, scenarioCss = null } = {}) {
+// 4 倍像素的分頁(sourceStrip 區塊量色條四角圓用;用到才開)。open() 的 `on` 傳它就在這一頁開 story,突變照樣套。
+// 開在另一個瀏覽器行程:本機沙箱實測同一個瀏覽器再開一個不同像素比的分頁,瀏覽器直接 SIGTRAP 結束(2026-12-02)
+let hiBrowser = null, hiPage = null
+async function hiDprPage() {
+  if (!hiPage) {
+    hiBrowser = await launchBrowser()
+    hiPage = await (await hiBrowser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 4 })).newPage()
+  }
+  return hiPage
+}
+async function open(id, { args = null, label = id, mutate = null, density = 'md', squeeze = null, theme = null, scenarioCss = null, on = page } = {}) {
   if (!id) { instrumentFails.push({ cell: label, detail: '找不到 story(改名了?)' }); return null }
   const url = `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story${args ? `&args=${args}` : ''}`
   try {
-    const opened = await openStory(page, url, {
+    const opened = await openStory(on, url, {
       waitFor: GRID_READY, settleFrames: 10, notFound: server.notFound, label,
       beforeSettle: async (p) => {
         await p.evaluate((d) => document.documentElement.setAttribute('data-density', d), density)
@@ -2038,85 +2054,193 @@ const BLOCKS = {
     check('AP7', hTimed?.innerBg === ref['bg:--neutral-hover'] && hBar?.innerBg === ref['bg:--color-yellow-2'] && hTimed?.cursor === 'pointer' && hBar?.cursor === 'pointer',
       `滑過:有時段列 ${hTimed?.innerBg}(--neutral-hover ${ref['bg:--neutral-hover']})、長條 ${hBar?.innerBg}(--color-yellow-2 ${ref['bg:--color-yellow-2']})、游標 ${hTimed?.cursor} / ${hBar?.cursor}`)
   },
-  // ── SS 一截來源色(calendar.spec.md「事件的兩種長相」前綴列;user 2026-12-01 定 SOURCE-STRIP,BL-161;展示「多個來源:會議、任務與公司活動」)──
-  // 淺 / 深兩個主題各量(格名帶 -light / -dark),畫素從截圖讀(畫面合成後的顏色,M32),期望色由 token 在頁面上現算:
-  // SS1 設了類別、來源不同色(「v2.0 上線」紅底 + Orion 專案任務綠):方塊左緣往內 2px 的畫素(中線與上下各 8px 三點)= --color-green-6、
-  //     往內 6px = 方塊自己的底;那一截畫在畫顏色那一層的背景圖層(標 data-calendar-source-strip="green"),那一層不是定位元素(position static);
-  // SS2 跨週(「上線前程式碼凍結」7/17–7/21,7/19 週日換列):兩段都有那一截(畫素同 SS1),第二段左端直角(圓角 0);
-  // SS3 沒設類別(「結帳頁改版設計稿」只有任務來源)、類別色 = 來源色(「下半年規劃日」規劃藍 + 團隊會議藍)、沒有來源以外的情況由判定表 S6 管:
-  //     沒有那一截 —— 方塊裡沒有那個元素、左緣往內 2px 與 6px 的畫素相同(差 ≤ 3);
-  // SS4 字的左緣:有 / 沒有那一截,第一個字都離方塊左緣 8(--calendar-text-inset;±0.5)—— 有沒有那一截字都不動。
-  // SS5(只量淺色,test-only「量測夾具:一截來源色 × 議程列焦點框」):鍵盤 Tab 到有那一截的議程列,焦點框(往內 2px)的畫素 = 焦點色 ——
-  //     左緣往內 1px(壓在那一截上)與上緣往內 1px 正中兩點;2026-12-01 規格核對 A:畫顏色的內層若是定位元素,框會被它蓋住。
+  // ── SS 來源色條(calendar.spec.md「事件的兩種長相」前綴列與「色條永遠代表來源」;user 2026-12-01 定 CLICKUP-BAR,BL-161;展示「多個來源:會議、任務與公司活動」)──
+  // 淺 / 深兩個主題各量(格名帶 -light / -dark),畫素從截圖讀(畫面合成後的顏色,M32),期望色由 token 在頁面上現算。
+  // 四角圓要分得出 2px 圓角與直角:這一區開在 4 倍像素的分頁(hiDprPage)—— 色條寬 4 = 16 個裝置像素、圓角 8 個,
+  // 角落往內 0.25px(1 個裝置像素)那一點:直角 = 色條色,圓角 = 色條外面的底(與方塊落在幾分之幾像素無關)。
+  // SS1 設了類別、來源不同色(「v2.0 上線」紅底 + Orion 專案任務綠):有來源色條(data-calendar-source-bar="green")—— 貼方塊左緣、寬 4、
+  //     高 = 方塊高;色條中線上 / 中 / 下三點 = --color-green-6、往內 6px = 方塊底;四個角往內 0.25px 都不是色條色(四角圓)、計算圓角 2px;
+  // SS2 跨週(「上線前程式碼凍結」7/17–7/21,7/19 週日換列):兩段都照 SS1;接續段方塊左端直角(圓角 0,user「還是維持現狀好了？」),色條四角照樣圓;
+  // SS3 類別色 = 來源色(「下半年規劃日」規劃藍 + 團隊會議藍)與沒設類別(「結帳頁改版設計稿」):同樣有色條(藍 / 綠,照 SS1 量)—— 色條永遠代表來源;
+  // SS4 字的左緣:有色條的長條(v2.0 上線、凍結接續段、結帳頁、規劃日)與有時段的透明列(上線演練),第一個字都離方塊左緣 8(--calendar-text-inset;±0.5);
+  // SS5(只量淺色,test-only「量測夾具:來源色條 × 議程列焦點框」):鍵盤 Tab 到有色條的議程列,焦點框(往內 2px)的畫素 = 焦點色 ——
+  //     左緣往內 1px(壓在色條上)與上緣往內 1px 正中兩點;色條或畫顏色的那一層若是定位元素,框會被蓋住(2026-12-01 規格核對 A)。
+  // SS6 有時段、設了類別(「上線演練」紅類別 + 任務綠):沒有底色、只有色條,色條中心畫素 = --color-green-6(來源色,不是類別紅);
+  // SS7 沒有來源的事件照舊(團隊行事曆,沒傳 eventSources):整頁沒有來源色條元素,第一條長條左緣往內 2px 與 6px 畫素相同(都是方塊底)。
   async sourceStrip(mutate) {
+    const hp = await hiDprPage()
+    const settle = async (n = 6) => hp.evaluate((k) => new Promise((res) => { let i = 0; const f = () => (++i >= k ? res() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
+    // 一個 CSS 像素的四分之一 = 一個裝置像素:回傳 (x, y) 所在那個裝置像素的 RGB
+    const pixelAt = async (x, y) => { const png = PNG.sync.read(await hp.screenshot({ clip: { x, y, width: 1, height: 1 } })); return [png.data[0], png.data[1], png.data[2]] }
+    const diff = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
+    // 四角左右對稱(SS8 / SS9):截色條上下左右各多 1px,從圖本身找色條佔的裝置像素欄(中線是色條色的欄),
+    // 最左欄與最右欄(再加往內一欄那一對)從上 / 下緣往內第幾個裝置像素才是色條色 —— 左右差 ≤ 1 個裝置像素(0.25px)= 對稱。
+    // 左右同一張圖裡比,方塊落在幾分之幾像素不影響;方塊圓角(4)把色條外側兩角裁掉時,外側要 3.5px、內側 1.75px(2026-12-02 實量)。
+    const symOf = async (b, want) => {
+      const png = PNG.sync.read(await hp.screenshot({ clip: { x: b.left - 1, y: b.top - 1, width: b.width + 2, height: b.height + 2 } }))
+      const at = (x, y) => { const i = (y * png.width + x) * 4; return [png.data[i], png.data[i + 1], png.data[i + 2]] }
+      const isBar = (x, y) => diff(at(x, y), want) <= 40
+      const mid = Math.floor(png.height / 2)
+      const cols = []; for (let x = 0; x < png.width; x++) if (isBar(x, mid)) cols.push(x)
+      if (cols.length < 4) return null
+      const fromTop = (x) => { for (let y = 0; y < png.height; y++) if (isBar(x, y)) return y; return NaN }
+      const fromBottom = (x) => { for (let y = png.height - 1; y >= 0; y--) if (isBar(x, y)) return png.height - 1 - y; return NaN }
+      const L = cols[0], R = cols[cols.length - 1]
+      const rows = [[L, R], [L + 1, R - 1]].map(([l, r]) => ({ tl: fromTop(l), tr: fromTop(r), bl: fromBottom(l), br: fromBottom(r) }))
+      const ok = rows.every((q) => [q.tl, q.tr, q.bl, q.br].every(Number.isFinite) && Math.abs(q.tl - q.tr) <= 1 && Math.abs(q.bl - q.br) <= 1)
+      const px = (n) => (n / 4).toFixed(2)
+      return { ok, msg: `色條 ${cols.length} 個裝置像素寬;最外兩欄從上緣往內 左 ${px(rows[0].tl)} / 右 ${px(rows[0].tr)}、從下緣往內 左 ${px(rows[0].bl)} / 右 ${px(rows[0].br)};往內一欄 上 ${px(rows[1].tl)} / ${px(rows[1].tr)}、下 ${px(rows[1].bl)} / ${px(rows[1].br)}(px)` }
+    }
     for (const theme of ['light', 'dark']) {
-      const p = await open(STORY.workspace, { label: `多個來源 一截來源色 @${theme}`, mutate, theme })
+      const p = await open(STORY.workspace, { label: `多個來源 來源色條 @${theme}`, mutate, theme, on: hp })
       if (!p) continue
-      // 這則的 play 打開「來源」浮層:先關掉、指標移開,免得蓋住月格或留著滑過色
-      await page.keyboard.press('Escape')
-      await page.mouse.move(0, 0)
-      await frames(6)
-      const segs = await page.evaluate((titles) => {
+      // 這則的 play 打開「來源」浮層:先關掉、焦點拿掉、指標移開,免得蓋住月格或留著滑過色 / 焦點框
+      await hp.keyboard.press('Escape')
+      await hp.evaluate(() => document.activeElement?.blur())
+      await hp.mouse.move(0, 0)
+      await settle()
+      const got = await hp.evaluate((titles) => {
         const titleOf = (el) => { const t = el.querySelector('[data-calendar-time]'); return (t ? el.textContent.replace(t.textContent, '') : el.textContent).trim() }
         const out = {}
         for (const title of titles) {
           out[title] = [...document.querySelectorAll('[role="grid"] [data-calendar-covers]')].filter((el) => titleOf(el) === title).map((el) => {
             const b = el.getBoundingClientRect()
-            const layer = el.querySelector('[data-calendar-source-strip]')
-            const text = [...el.querySelectorAll('span')].find((x) => x.textContent.trim())
+            const bar = el.querySelector('[data-calendar-source-bar]'), accent = el.querySelector('[data-calendar-accent]')
+            const text = el.querySelector('[data-calendar-time]') ?? [...el.querySelectorAll('span')].find((x) => !x.hasAttribute('data-calendar-accent') && !x.hasAttribute('data-calendar-source-bar') && x.textContent.trim())
             const range = document.createRange(); if (text) range.selectNodeContents(text)
             const tr = text ? range.getBoundingClientRect() : null
+            const rectOf = (n) => { const r = n.getBoundingClientRect(), cs = getComputedStyle(n); return { left: r.left, top: r.top, width: r.width, height: r.height, radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(parseFloat) } }
             return {
               covers: el.getAttribute('data-calendar-covers'), left: b.left, top: b.top, width: b.width, height: b.height, cy: b.top + b.height / 2,
               radiusL: parseFloat(getComputedStyle(el).borderTopLeftRadius),
-              strip: layer ? { hue: layer.getAttribute('data-calendar-source-strip'), position: getComputedStyle(layer).position } : null,
+              bar: bar ? { hue: bar.getAttribute('data-calendar-source-bar'), ...rectOf(bar) } : null,
+              accent: accent ? rectOf(accent) : null,
               textLeft: tr ? tr.left - b.left : NaN,
             }
           })
         }
         // 期望色:token 在這個主題下的值,經 canvas 轉成畫面上的 RGB(畫素比對用)
-        const probe = document.createElement('div'); probe.style.backgroundColor = 'var(--color-green-6)'; document.body.append(probe)
-        const css = getComputedStyle(probe).backgroundColor; probe.remove()
-        const c = document.createElement('canvas'); c.width = 1; c.height = 1
-        const ctx = c.getContext('2d'); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1)
-        const d = ctx.getImageData(0, 0, 1, 1).data
-        return { segs: out, green6: { css, rgb: [d[0], d[1], d[2]] } }
-      }, ['v2.0 上線', '上線前程式碼凍結', '結帳頁改版設計稿', '下半年規劃日'])
-      const launch = segs.segs['v2.0 上線'], freeze = segs.segs['上線前程式碼凍結'], plain = segs.segs['結帳頁改版設計稿'], same = segs.segs['下半年規劃日']
-      if (launch.length !== 1 || freeze.length !== 2 || plain.length !== 1 || same.length !== 1) {
-        instrumentFails.push({ cell: `SS-${theme}`, detail: `找到的段數:v2.0 上線 ${launch.length}(應 1)、上線前程式碼凍結 ${freeze.length}(應 2,跨週)、結帳頁改版設計稿 ${plain.length}、下半年規劃日 ${same.length}(範例資料改了?)` })
+        const rgbOf = (token) => {
+          const probe = document.createElement('div'); probe.style.backgroundColor = `var(${token})`; document.body.append(probe)
+          const css = getComputedStyle(probe).backgroundColor; probe.remove()
+          const c = document.createElement('canvas'); c.width = 1; c.height = 1
+          const ctx = c.getContext('2d'); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1)
+          const d = ctx.getImageData(0, 0, 1, 1).data
+          return [d[0], d[1], d[2]]
+        }
+        return { segs: out, rgb: { green: rgbOf('--color-green-6'), blue: rgbOf('--color-blue-6') } }
+      }, ['v2.0 上線', '上線前程式碼凍結', '結帳頁改版設計稿', '下半年規劃日', '上線演練'])
+      const launch = got.segs['v2.0 上線'], freeze = got.segs['上線前程式碼凍結'], plain = got.segs['結帳頁改版設計稿'], same = got.segs['下半年規劃日'], timed = got.segs['上線演練']
+      if (launch.length !== 1 || freeze.length !== 2 || plain.length !== 1 || same.length !== 1 || timed.length !== 1) {
+        instrumentFails.push({ cell: `SS-${theme}`, detail: `找到的段數:v2.0 上線 ${launch.length}(應 1)、上線前程式碼凍結 ${freeze.length}(應 2,跨週)、結帳頁改版設計稿 ${plain.length}、下半年規劃日 ${same.length}、上線演練 ${timed.length}(範例資料改了?)` })
         continue
       }
-      const pixelAt = async (x, y) => { const png = PNG.sync.read(await page.screenshot({ clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 } })); return [png.data[0], png.data[1], png.data[2]] }
-      const diff = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
-      const sample = async (g) => ({ edge: await pixelAt(g.left + 2, g.cy), inner: await pixelAt(g.left + 6, g.cy), up: await pixelAt(g.left + 2, g.cy - 8), down: await pixelAt(g.left + 2, g.cy + 8), past: await pixelAt(g.left + SPEC.gap + 1, g.cy) })
-      const hasStrip = async (g, label) => {
-        const px = await sample(g)
-        const st = g.strip
-        const attrOk = Boolean(st) && st.hue === 'green' && st.position === 'static'
-        // 寬 4:往內 2px 是來源色、往內 5px(第 4px 之後)已經不是;高 = 整個方塊:中線上下各 8px 也是來源色
-        const pxOk = [px.edge, px.up, px.down].every((c) => diff(c, segs.green6.rgb) <= 3) && diff(px.past, segs.green6.rgb) > 12 && diff(px.edge, px.inner) > 12
-        return { ok: attrOk && pxOk, msg: `${label}(${g.covers}):左緣往內 2px 中線 / 上 8 / 下 8 = ${px.edge.join(',')} / ${px.up.join(',')} / ${px.down.join(',')}(--color-green-6 = ${segs.green6.rgb.join(',')})、往內 5px ${px.past.join(',')}、往內 6px ${px.inner.join(',')};`
-          + (st ? `畫顏色那一層標 ${st.hue}、position ${st.position}` : '方塊沒有標 data-calendar-source-strip') }
+      // 一條有底色長相的來源色條:位置 / 寬 / 高(DOM)+ 中線三點與往內 6px(畫素)+ 四個角(畫素 + 計算圓角)
+      const barOk = async (g, hue, label) => {
+        const want = got.rgb[hue]
+        const b = g.bar
+        if (!b) return { ok: false, msg: `${label}(${g.covers}):沒有來源色條元素(data-calendar-source-bar)` }
+        if (!(b.width > 0 && b.height > 0)) return { ok: false, msg: `${label}(${g.covers}):來源色條元素沒有畫出來(${fmtPx(b.width)}×${fmtPx(b.height)})` }
+        const cx = b.left + b.width / 2
+        const mid = [await pixelAt(cx, b.top + 2), await pixelAt(cx, b.top + b.height / 2), await pixelAt(cx, b.top + b.height - 2)]
+        const inner = await pixelAt(g.left + 6, g.cy)
+        const q = 0.25
+        const corners = [await pixelAt(b.left + q, b.top + q), await pixelAt(b.left + b.width - 2 * q, b.top + q), await pixelAt(b.left + b.width - 2 * q, b.top + b.height - 2 * q), await pixelAt(b.left + q, b.top + b.height - 2 * q)]
+        const geomOk = b.hue === hue && near(b.left, g.left) && near(b.width, 4) && near(b.top, g.top) && near(b.height, g.height)
+        const colorOk = mid.every((c) => diff(c, want) <= 3) && diff(inner, want) > 12
+        const roundOk = corners.every((c) => diff(c, want) > 24) && b.radii.every((r) => near(r, 2))
+        return { ok: geomOk && colorOk && roundOk,
+          msg: `${label}(${g.covers}):色條 ${b.hue}、離方塊左緣 ${fmtPx(b.left - g.left)}、${fmtPx(b.width)}×${fmtPx(b.height)}(方塊高 ${fmtPx(g.height)},頂差 ${fmtPx(b.top - g.top)});`
+            + `中線上 / 中 / 下 ${mid.map((c) => c.join(',')).join(' / ')}(--color-${hue}-6 = ${want.join(',')})、往內 6px ${inner.join(',')};`
+            + `四角往內 0.25px ${corners.map((c) => c.join(',')).join(' / ')}、計算圓角 ${b.radii.join('/')}` }
       }
-      const a = await hasStrip(launch[0], 'v2.0 上線')
-      check(`SS1-${theme}`, a.ok, `${a.msg}(規格:設了類別、來源色不同 → 最前面露出一截來源色,寬 4、整個方塊高、step-6;畫在背景圖層、那一層不定位)`)
-      const f0 = await hasStrip(freeze[0], '上線前程式碼凍結 第一段'), f1 = await hasStrip(freeze[1], '上線前程式碼凍結 接續段')
+      const a = await barOk(launch[0], 'green', 'v2.0 上線')
+      check(`SS1-${theme}`, a.ok, `${a.msg}(規格:屬於來源的有底色長相,字前面一條來源色條 —— 來源 step-6、貼左緣、寬 4、撐滿方塊高、四個角都圓)`)
+      const f0 = await barOk(freeze[0], 'green', '上線前程式碼凍結 第一段'), f1 = await barOk(freeze[1], 'green', '上線前程式碼凍結 接續段')
       check(`SS2-${theme}`, f0.ok && f1.ok && freeze[1].radiusL === 0,
-        `${f0.msg};${f1.msg};接續段左端圓角 ${freeze[1].radiusL}(規格:跨週每一段都有那一截、接續那一段左端直角)`)
-      const none = []
-      for (const [label, g] of [['結帳頁改版設計稿(沒設類別)', plain[0]], ['下半年規劃日(類別色 = 來源色)', same[0]]]) {
-        const px = await sample(g)
-        if (g.strip || diff(px.edge, px.inner) > 3) none.push(`${label}:${g.strip ? '有那一截元素' : '沒有元素'}、左緣往內 2px ${px.edge.join(',')} / 6px ${px.inner.join(',')}`)
-      }
-      check(`SS3-${theme}`, none.length === 0, none.length ? none.join(';') + '(規格:沒設類別 / 同色不露)' : '沒設類別、類別色 = 來源色的長條都沒有那一截(左緣畫素 = 方塊底)')
-      const lefts = [['v2.0 上線', launch[0]], ['凍結 接續段', freeze[1]], ['結帳頁改版設計稿', plain[0]], ['下半年規劃日', same[0]]]
+        `${f0.msg};${f1.msg};接續段方塊左端圓角 ${freeze[1].radiusL}(規格:跨週每一段都有色條、四角圓;接續段方塊左端維持直角)`)
+      const s3 = await barOk(same[0], 'blue', '下半年規劃日(類別 = 來源同藍)'), p3 = await barOk(plain[0], 'green', '結帳頁改版設計稿(沒設類別)')
+      check(`SS3-${theme}`, s3.ok && p3.ok, `${s3.msg};${p3.msg}(規格:色條永遠代表來源 —— 同色、沒設類別也有色條)`)
+      const lefts = [['v2.0 上線', launch[0]], ['凍結 接續段', freeze[1]], ['結帳頁改版設計稿', plain[0]], ['下半年規劃日', same[0]], ['上線演練(有時段)', timed[0]]]
       check(`SS4-${theme}`, lefts.every(([, g]) => near(g.textLeft, SPEC.inset)),
-        `第一個字離方塊左緣:${lefts.map(([l, g]) => `${l} ${fmtPx(g.textLeft)}`).join('、')}(規格:有沒有那一截都是 8 = --calendar-text-inset)`)
+        `第一個字離方塊左緣:${lefts.map(([l, g]) => `${l} ${fmtPx(g.textLeft)}`).join('、')}(規格:有色條的長條與有時段的列都是 8 = --calendar-text-inset)`)
+      const t = timed[0]
+      const tc = t.accent ? await pixelAt(t.accent.left + t.accent.width / 2, t.accent.top + t.accent.height / 2) : null
+      check(`SS6-${theme}`, Boolean(t.accent) && !t.bar && diff(tc, got.rgb.green) <= 3,
+        `上線演練(設了紅類別、屬於任務):${t.accent ? `色條中心 ${tc.join(',')}(--color-green-6 = ${got.rgb.green.join(',')})` : '沒有色條'}${t.bar ? '、多了有底色長相的來源色條' : ''}(規格:有時段的色條 = 來源色,類別不蓋過)`)
+      // SS8 月格長條(方塊圓角 4 的起頭那段)色條四角左右對稱:方塊不裁色條。
+      // 比對色 = 色條元素自己算出來的顏色(顏色對不對由 SS1 管);中線找不到色條色 = 色條沒畫出來 → 紅(不是量具失效:規格要它畫出來)
+      const ownRgb = await hp.evaluate(() => {
+        const el = [...document.querySelectorAll('[role="grid"] [data-calendar-covers]')].find((x) => x.textContent.includes('v2.0 上線'))?.querySelector('[data-calendar-source-bar]')
+        if (!el) return null
+        const c = document.createElement('canvas'); c.width = 1; c.height = 1; const ctx = c.getContext('2d'); ctx.fillStyle = getComputedStyle(el).backgroundColor; ctx.fillRect(0, 0, 1, 1)
+        const d = ctx.getImageData(0, 0, 1, 1).data
+        return [d[0], d[1], d[2]]
+      })
+      const sy8 = launch[0].bar && launch[0].bar.width > 0 && ownRgb ? await symOf(launch[0].bar, ownRgb) : null
+      check(`SS8-${theme}`, Boolean(sy8?.ok), sy8 ? `「v2.0 上線」(方塊圓角 ${fmtPx(launch[0].radiusL)}):${sy8.msg}(規格:色條四角都是自己的圓角、左右對稱,方塊不裁色條)` : '「v2.0 上線」的來源色條沒有畫出來(中線找不到色條色)')
     }
-    // SS5 議程列的焦點框畫在那一截上面(淺色)
+    // SS7 沒有來源的事件照舊:團隊行事曆(沒傳 eventSources)沒有來源色條
+    {
+      const p = await open(STORY.team, { label: '團隊行事曆 沒有來源 @light', mutate, theme: 'light', on: hp })
+      if (p) {
+        await hp.mouse.move(0, 0)
+        await settle()
+        const g = await hp.evaluate(() => {
+          const bars = document.querySelectorAll('[data-calendar-source-bar]').length
+          const el = [...document.querySelectorAll('[role="grid"] [data-calendar-covers]')].find((x) => !x.querySelector('[data-calendar-accent]'))
+          if (!el) return { bars, tile: null }
+          const b = el.getBoundingClientRect()
+          return { bars, tile: { title: el.textContent.trim(), left: b.left, cy: b.top + b.height / 2 } }
+        })
+        if (!g.tile) instrumentFails.push({ cell: 'SS7', detail: '團隊行事曆找不到任何有底色的長條(範例資料改了?)' })
+        else {
+          const edge = await pixelAt(g.tile.left + 2, g.tile.cy), inner = await pixelAt(g.tile.left + 6, g.tile.cy)
+          check('SS7', g.bars === 0 && diff(edge, inner) <= 3,
+            `來源色條元素 ${g.bars} 個;「${g.tile.title}」左緣往內 2px ${edge.join(',')} / 6px ${inner.join(',')}(規格:沒有來源的事件照舊,有底色的長相沒有色條)`)
+        }
+      }
+    }
+    // SS9 週時間格方塊(方塊圓角比色條大)色條四角左右對稱:夾具切到週檢視,量「上線演練」
+    for (const theme of ['light', 'dark']) {
+      if (!STORY.sourceStripAgenda) { instrumentFails.push({ cell: `SS9-${theme}`, detail: '找不到夾具 story(改名了?)' }); break }
+      try {
+        await openStory(hp, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY.sourceStripAgenda)}&viewMode=story`, {
+          waitFor: () => Boolean(document.querySelector('[data-calendar-list-row]')), settleFrames: 6, notFound: server.notFound, label: `夾具 週方塊四角 @${theme}`,
+          beforeSettle: async (pg) => {
+            await pg.evaluate((th) => document.documentElement.setAttribute('data-theme', th), theme)
+            if (mutate?.css) await pg.addStyleTag({ content: mutate.css })
+          },
+        })
+      } catch (error) {
+        if (!(error instanceof StoryRenderInstrumentError)) throw error
+        instrumentFails.push({ cell: `SS9-${theme}`, detail: error.message }); continue
+      }
+      await hp.locator('[role="radio"]').filter({ hasText: /^週$/u }).first().click()
+      const ready = await hp.waitForFunction(() => [...document.querySelectorAll('[data-calendar-block]')].some((b) => b.textContent.includes('上線演練') && b.querySelector('[data-calendar-source-bar]')), null, { timeout: 5000 }).then(() => true, () => false)
+      if (!ready) { instrumentFails.push({ cell: `SS9-${theme}`, detail: '切到週檢視後找不到「上線演練」帶來源色條的時間格方塊' }); continue }
+      await hp.mouse.move(0, 0)
+      await settle()
+      const w = await hp.evaluate(() => {
+        const block = [...document.querySelectorAll('[data-calendar-block]')].find((b) => b.textContent.includes('上線演練'))
+        const tile = block.closest('[data-calendar-covers]') ?? block.parentElement
+        const bar = block.querySelector('[data-calendar-source-bar]'), r = bar.getBoundingClientRect()
+        const probe = document.createElement('div'); probe.style.backgroundColor = getComputedStyle(bar).backgroundColor; document.body.append(probe)
+        const css = getComputedStyle(probe).backgroundColor; probe.remove()
+        const c = document.createElement('canvas'); c.width = 1; c.height = 1; const ctx = c.getContext('2d'); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1)
+        const d = ctx.getImageData(0, 0, 1, 1).data
+        return { bar: { left: r.left, top: r.top, width: r.width, height: r.height }, tileRadius: parseFloat(getComputedStyle(tile).borderTopLeftRadius), tileHeight: tile.getBoundingClientRect().height, rgb: [d[0], d[1], d[2]] }
+      })
+      // 前提:方塊圓角比色條的 2px 大(不然裁不裁都一樣,這一格量不到東西)
+      if (!(w.tileRadius > 2)) { instrumentFails.push({ cell: `SS9-${theme}`, detail: `時間格方塊圓角 ${w.tileRadius}px ≤ 色條圓角 2px,量不出裁切` }); continue }
+      const sy = await symOf(w.bar, w.rgb)
+      if (!sy) { check(`SS9-${theme}`, false, '週時間格「上線演練」的來源色條沒有畫出來(中線找不到色條色)'); continue }
+      check(`SS9-${theme}`, sy.ok && near(w.bar.height, w.tileHeight),
+        `週時間格「上線演練」(方塊圓角 ${fmtPx(w.tileRadius)}、方塊高 ${fmtPx(w.tileHeight)}、色條高 ${fmtPx(w.bar.height)}):${sy.msg}(規格:色條撐滿方塊高、四角都是自己的圓角、左右對稱 —— 方塊不裁色條)`)
+    }
+    // SS5 議程列的焦點框畫在色條上面(淺色)
     // 議程沒有月格陣:用週 / 日 / 議程那一支開法(等議程的日子出現,不等格陣)
-    const q = await openCalendarView(STORY.sourceStripAgenda, { label: '量測夾具:一截來源色 × 議程列焦點框', mutate, theme: 'light' })
+    const q = await openCalendarView(STORY.sourceStripAgenda, { label: '量測夾具:來源色條 × 議程列焦點框', mutate, theme: 'light' })
     if (!q) return
     await page.mouse.move(0, 0)
     const ROW = '[data-calendar-list-row][data-calendar-event-id="sa1"]'
@@ -2138,19 +2262,18 @@ const BLOCKS = {
     const row = await page.evaluate((sel) => {
       const el = document.querySelector(sel)
       const b = el.getBoundingClientRect(), cs = getComputedStyle(el)
-      const layer = el.querySelector('[data-calendar-source-strip]')
+      const bar = el.querySelector('[data-calendar-source-bar]')
       const c = document.createElement('canvas'); c.width = 1; c.height = 1
       const ctx = c.getContext('2d'); ctx.fillStyle = cs.outlineColor; ctx.fillRect(0, 0, 1, 1)
       const d = ctx.getImageData(0, 0, 1, 1).data
-      return { left: b.left, top: b.top, width: b.width, height: b.height, outline: cs.outlineStyle, offset: parseFloat(cs.outlineOffset), ring: [d[0], d[1], d[2]], strip: layer?.getAttribute('data-calendar-source-strip') ?? null }
+      return { left: b.left, top: b.top, width: b.width, height: b.height, outline: cs.outlineStyle, offset: parseFloat(cs.outlineOffset), ring: [d[0], d[1], d[2]], bar: bar?.getAttribute('data-calendar-source-bar') ?? null }
     }, ROW)
-    if (!row.strip || row.outline === 'none') { instrumentFails.push({ cell: 'SS5', detail: `議程列${row.strip ? '' : '沒有那一截(夾具資料改了?)'}${row.outline === 'none' ? '、聚焦後沒有焦點框(:focus-visible 沒成立?)' : ''}` }); return }
+    if (!row.bar || row.outline === 'none') { instrumentFails.push({ cell: 'SS5', detail: `議程列${row.bar ? '' : '沒有來源色條(夾具資料改了?)'}${row.outline === 'none' ? '、聚焦後沒有焦點框(:focus-visible 沒成立?)' : ''}` }); return }
     const pixelAt5 = async (x, y) => { const png = PNG.sync.read(await page.screenshot({ clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 } })); return [png.data[0], png.data[1], png.data[2]] }
-    const onStrip = await pixelAt5(row.left + 1, row.top + row.height / 2), onTop = await pixelAt5(row.left + row.width / 2, row.top + 1)
-    const d5 = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])))
-    check('SS5', d5(onStrip, row.ring) <= 24 && d5(onTop, row.ring) <= 24,
-      `「v2.0 上線」議程列聚焦:焦點色 ${row.ring.join(',')}(outline-offset ${row.offset});左緣往內 1px(壓在那一截上)${onStrip.join(',')}、上緣往內 1px 正中 ${onTop.join(',')}`
-      + '(規格:清單 / 議程列的焦點框往內畫在外層按鈕上,一截來源色不得蓋住它 —— 畫顏色那一層不能是定位元素)')
+    const onBar = await pixelAt5(row.left + 1, row.top + row.height / 2), onTop = await pixelAt5(row.left + row.width / 2, row.top + 1)
+    check('SS5', diff(onBar, row.ring) <= 24 && diff(onTop, row.ring) <= 24,
+      `「v2.0 上線」議程列聚焦:焦點色 ${row.ring.join(',')}(outline-offset ${row.offset});左緣往內 1px(壓在色條上)${onBar.join(',')}、上緣往內 1px 正中 ${onTop.join(',')}`
+      + '(規格:清單 / 議程列的焦點框往內畫在外層按鈕上,來源色條不得蓋住它 —— 色條與畫顏色那一層都不能是定位元素)')
   },
   // ── 色彩對照表:兩種長相 × 12 色相 + neutral(設計規格「色彩對照表」);neutral 的唯讀在團隊行事曆的公司假日 ──
   // MX 12 色相:長條底 --color-X-1、字 --color-X-7,有時段列透明、色條 --color-X-6;NE1 neutral 長條底 --secondary、字 --foreground、滑過 --secondary-hover;
@@ -2690,6 +2813,29 @@ const BLOCKS = {
   async views(mutate) {
     const openView = (id, { label, theme = null }) => openCalendarView(id, { label, theme, mutate })
     const f = (n) => (Number.isFinite(n) ? n.toFixed(2) : String(n))
+    // VT 工具列標題【TITLE-MONTH(定)】(calendar-views.spec.md「工具列」標題;user 2026-12-02):週 / 議程 = 年月(跨月 = 月份區間)、日 = 年月日不寫星期。
+    // 期望字照規格逐字寫(zh-TW):跨月 = 兩端各寫單一月份標題、中間接這個語系的區間連接字「至」(字樣與單一月份標題一致;
+    // 直接 formatRange 在 zh-TW 會變數字式「2026/7至2026/8」= 紅)。跨月由 › 走到(週 7/12 → 7/19 → 7/26–8/1;議程 7/15 → 7/22 → 7/29–8/4)。
+    const titleText = () => page.evaluate(() => document.querySelector('[data-calendar-toolbar] h1, [data-calendar-toolbar] h2, [data-calendar-toolbar] h3')?.textContent.trim() ?? null)
+    const next = async (name, times) => { for (let i = 0; i < times; i++) { await page.getByRole('button', { name, exact: true }).click(); await frames(3) } }
+    if (await openView(STORY.week, { label: '週檢視 標題' })) {
+      const t1 = await titleText()
+      check('VT1', t1 === '2026年7月', `週檢視(7/12–7/18)標題「${t1}」(規格:同一個月 = 年月「2026年7月」,不寫日期)`)
+      await next('下一週', 2)
+      const t4 = await titleText()
+      check('VT4', t4 === '2026年7月至2026年8月', `週檢視(7/26–8/1)標題「${t4}」(規格:跨月 = 月份區間,字樣與單一月份標題一致「2026年7月至2026年8月」)`)
+    }
+    if (await openView(STORY.day, { label: '日檢視 標題' })) {
+      const t2 = await titleText()
+      check('VT2', t2 === '2026年7月15日', `日檢視標題「${t2}」(規格:年月日、不寫星期「2026年7月15日」)`)
+    }
+    if (await openView(STORY.agenda, { label: '議程 標題' })) {
+      const t3 = await titleText()
+      check('VT3', t3 === '2026年7月', `議程(7/15 起 7 天)標題「${t3}」(規格:同一個月 = 年月「2026年7月」)`)
+      await next('後 7 天', 2)
+      const t5 = await titleText()
+      check('VT5', t5 === '2026年7月至2026年8月', `議程(7/29–8/4)標題「${t5}」(規格:跨月 = 月份區間,字樣與單一月份標題一致「2026年7月至2026年8月」)`)
+    }
     if (await openView(STORY.week, { label: '週檢視' })) {
       const m = await page.evaluate(() => {
         const rect = (el) => el?.getBoundingClientRect() ?? null
@@ -3218,21 +3364,35 @@ const MUTANTS = [
   { name: '事件名稱改回「事件:{標題}」', block: 'looks', expect: ['AP6'], dom: () => document.querySelectorAll('[data-calendar-tile]').forEach((el) => { const t = el.querySelector('[data-calendar-time]'); el.setAttribute('aria-label', `事件:${(t ? el.textContent.replace(t.textContent, '') : el.textContent).trim()}`) }) },
   { name: '有時段列滑過借了別的配對(--secondary-hover)', block: 'looks', expect: ['AP7'], css: '[data-calendar-covers] > :first-child:has([data-calendar-accent]):hover { background-color: var(--secondary-hover) !important; }' },
   // neutral 回落成 blue(元件沒處理 'neutral' 時的畫面:長條 / 色條都畫成 blue)
-  { name: '一截來源色不畫', block: 'sourceStrip', expect: ['SS1-light', 'SS1-dark', 'SS2-light', 'SS2-dark'], css: '[data-calendar-source-strip] { background-image: none !important; }' },
-  { name: '一截來源色只畫在第一段(接續段沒有)', block: 'sourceStrip', expect: ['SS2-light', 'SS2-dark'], dom: () => {
-    const segs = [...document.querySelectorAll('[role="grid"] [data-calendar-covers]')].filter((el) => el.textContent.includes('上線前程式碼凍結'))
-    segs.slice(1).forEach((el) => { const layer = el.querySelector('[data-calendar-source-strip]'); if (layer) { layer.style.backgroundImage = 'none'; layer.removeAttribute('data-calendar-source-strip') } })
-  } },
-  { name: '沒設類別 / 同色也畫一截來源色', block: 'sourceStrip', expect: ['SS3-light', 'SS3-dark'], dom: () => {
+  { name: '來源色條不畫', block: 'sourceStrip', expect: ['SS1-light', 'SS1-dark', 'SS2-light', 'SS2-dark', 'SS3-light', 'SS3-dark', 'SS8-light', 'SS8-dark', 'SS9-light', 'SS9-dark'], css: '[data-calendar-source-bar] { visibility: hidden !important; }' },
+  { name: '有底色長相的來源色條改用類別色', block: 'sourceStrip', expect: ['SS1-light', 'SS1-dark', 'SS2-light', 'SS2-dark'], dom: () => {
     for (const el of document.querySelectorAll('[role="grid"] [data-calendar-covers]')) {
-      if (!/結帳頁改版設計稿|下半年規劃日/u.test(el.textContent)) continue
-      const inner = el.firstElementChild
-      inner.setAttribute('data-calendar-source-strip', 'indigo')
-      inner.style.backgroundImage = 'linear-gradient(to right, var(--color-indigo-6) var(--calendar-accent-w), transparent var(--calendar-accent-w))'
+      if (!/v2\.0 上線|上線前程式碼凍結/u.test(el.textContent)) continue
+      const bar = el.querySelector('[data-calendar-source-bar]'); if (bar) bar.style.backgroundColor = 'var(--color-red-6)'
     }
   } },
-  { name: '一截來源色佔位、把字往右推', block: 'sourceStrip', expect: ['SS4-light', 'SS4-dark'], css: '[data-calendar-source-strip] { padding-inline-start: calc(var(--calendar-gap) + var(--calendar-accent-w)) !important; }' },
-  { name: '畫顏色那一層變成定位元素(蓋住議程列往內的焦點框)', block: 'sourceStrip', expect: ['SS5'], css: '[data-calendar-source-strip] { position: relative !important; }' },
+  { name: '來源色條縮成字高(高度被改)', block: 'sourceStrip', expect: ['SS1-light', 'SS1-dark', 'SS2-light', 'SS2-dark', 'SS3-light', 'SS3-dark'], css: '[data-calendar-source-bar] { align-self: center !important; height: var(--font-body-size) !important; }' },
+  { name: '來源色條直角(沒有四角圓)', block: 'sourceStrip', expect: ['SS1-light', 'SS1-dark', 'SS2-light', 'SS2-dark', 'SS3-light', 'SS3-dark'], css: '[data-calendar-source-bar] { border-radius: 0 !important; }' },
+  { name: '只在不同色時畫(SOURCE-STRIP 的同色不露)', block: 'sourceStrip', expect: ['SS3-light', 'SS3-dark'], dom: () => {
+    for (const el of document.querySelectorAll('[role="grid"] [data-calendar-covers]')) if (/下半年規劃日|結帳頁改版設計稿/u.test(el.textContent)) { const bar = el.querySelector('[data-calendar-source-bar]'); if (bar) bar.style.display = 'none' }
+  } },
+  { name: '色條後面多留間隔、把字往右推', block: 'sourceStrip', expect: ['SS4-light', 'SS4-dark'], css: '[data-calendar-source-bar] { margin-inline-end: var(--calendar-gap) !important; }' },
+  { name: '來源色條變成定位元素(蓋住議程列往內的焦點框)', block: 'sourceStrip', expect: ['SS5'], css: '[data-calendar-source-bar] { position: relative !important; }' },
+  { name: '畫顏色那一層變成定位元素(色條跟著蓋住焦點框)', block: 'sourceStrip', expect: ['SS5'], css: '[data-calendar-list-row] > :first-child:has(> [data-calendar-source-bar]) { position: relative !important; }' },
+  { name: '有時段的色條用類別色(CLICKUP-BAR 以前)', block: 'sourceStrip', expect: ['SS6-light', 'SS6-dark'], dom: () => {
+    for (const el of document.querySelectorAll('[role="grid"] [data-calendar-covers]')) if (el.textContent.includes('上線演練')) { const a = el.querySelector('[data-calendar-accent]'); if (a) a.style.backgroundColor = 'var(--color-red-6)' }
+  } },
+  { name: '時間格方塊那一層裁切色條(外側兩角被方塊圓角裁成不對稱)', block: 'sourceStrip', expect: ['SS9-light', 'SS9-dark'], css: '[data-calendar-block] { overflow: hidden !important; }' },
+  { name: '月格長條畫顏色那一層裁切色條(外側兩角被方塊圓角裁成不對稱)', block: 'sourceStrip', expect: ['SS8-light', 'SS8-dark'], css: '[role="grid"] [data-calendar-covers] > :first-child:has(> [data-calendar-source-bar]) { overflow: hidden !important; }' },
+  { name: '沒有來源也畫色條', block: 'sourceStrip', expect: ['SS7'], dom: () => {
+    const el = [...document.querySelectorAll('[role="grid"] [data-calendar-covers]')].find((x) => !x.querySelector('[data-calendar-accent]'))
+    // 只動沒有來源的那一頁(多個來源那一則已有色條,不在這個對照組的範圍)
+    if (!el || document.querySelector('[data-calendar-source-bar]')) return
+    const inner = el.firstElementChild
+    const bar = document.createElement('span'); bar.setAttribute('data-calendar-source-bar', 'indigo')
+    bar.style.cssText = 'flex-shrink:0;align-self:stretch;width:var(--calendar-accent-w);border-radius:2px;background:var(--color-indigo-6)'
+    inner.prepend(bar)
+  } },
   { name: 'neutral 回落成 blue', block: 'matrix', expect: ['NE1', 'NE2', 'NE3'], dom: () => document.querySelectorAll('[data-calendar-covers]').forEach((el) => {
     const t = el.querySelector('[data-calendar-time]')
     const title = (t ? el.textContent.replace(t.textContent, '') : el.textContent).trim()
@@ -3327,6 +3487,14 @@ const MUTANTS = [
   { name: '欄與欄改回 FieldGroup 通則 loose', block: 'detail', expect: ['DT-gap@md', 'DT-gap@lg'], css: '[data-calendar-event-detail] [data-field-group] { row-gap: var(--layout-space-loose) !important; }' },
   { name: '詳情寬回到 416(版面間距大檔之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 416px !important; }' },
   // 週 / 日 / 議程(views 區塊,2026-11-28;每一格一個突變,必須讓那一格紅)
+  // VT:標題改回 TITLE-MONTH 以前的寫法(模擬元件畫出來的字)
+  { name: '週 / 議程標題改回起訖日期區間(TITLE-MONTH 以前)', block: 'views', expect: ['VT1', 'VT3'], dom: () => { const h = document.querySelector('[data-calendar-toolbar] h2'); if (h && /^2026年7月$/u.test(h.textContent.trim())) h.textContent = '2026/7/12至2026/7/18' } },
+  // 跨月標題改回直接 formatRange(zh-TW 數字式):標題是按 › 之後才變跨月的,開頁時改字留不住 → 掛一個監看,標題一變成跨月就換成 formatRange 的字
+  { name: '跨月標題改回直接 formatRange(zh-TW 變數字式)', block: 'views', expect: ['VT4', 'VT5'], dom: () => {
+    const swap = () => { const h = document.querySelector('[data-calendar-toolbar] h2'); if (h && h.textContent === '2026年7月至2026年8月') h.textContent = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: 'long' }).formatRange(new Date(2026, 6, 26), new Date(2026, 7, 1)) }
+    new MutationObserver(swap).observe(document.body, { subtree: true, childList: true, characterData: true })
+  } },
+  { name: '日檢視標題改回寫星期(TITLE-MONTH 以前)', block: 'views', expect: ['VT2'], dom: () => { const h = document.querySelector('[data-calendar-toolbar] h2'); if (h && /日$/u.test(h.textContent.trim())) h.textContent = `${h.textContent.trim()} 星期三` } },
   { name: '時間格的時間欄多一點內距(三塊不同寬)', block: 'views', expect: ['V1'], css: '[data-calendar-view] [data-radix-scroll-area-viewport] [role="rowheader"] { padding-left: 12px !important; }' },
   { name: '事件方塊往下偏 6(上緣不等於開始時刻)', block: 'views', expect: ['V2'], css: '[data-calendar-view] [data-calendar-start] { margin-top: 6px !important; }' },
   { name: '「+N」沒貼格子最右(往左 10)', block: 'views', expect: ['V3'], css: '[data-calendar-more-day] { margin-left: -10px !important; }' },
@@ -3389,7 +3557,7 @@ const secondsSince = (t) => ((Date.now() - t) / 1000).toFixed(1)
   if (ONLY_BLOCK && !BLOCK_NAMES.includes(ONLY_BLOCK)) problems.push(`--block=${ONLY_BLOCK} 不是區塊名(區塊:${BLOCK_NAMES.join(' / ')})`)
   if (problems.length) {
     console.log(`✗ calendar-month 分片表 / 參數不成立(一格都沒量,不得讀成通過):\n${problems.map((p) => `  · ${p}`).join('\n')}`)
-    await browser.close(); await server.stop()
+    await hiBrowser?.close(); await browser.close(); await server.stop()
     process.exit(1)
   }
 }
@@ -3433,7 +3601,7 @@ if (!SELFTEST) {
     const ghost = CALENDAR_MONTH_SHARDS.map((s, k) => (k === 0 ? [...s, 'ghostBlock', 'detail@x'] : s))
     const ghostProblems = problemsOf(ghost)
     if (!ghostProblems.some((p) => p.includes('「ghostBlock」不是區塊名')) || !ghostProblems.some((p) => p.includes('「detail@x」寫法不對'))) misses.push('不存在的名字 / 寫法不對的單位沒被點名')
-    if (misses.length) { console.log(`✗ calendar-month 分片表對照組失效:${misses.join(';')}`); await browser.close(); await server.stop(); process.exit(1) }
+    if (misses.length) { console.log(`✗ calendar-month 分片表對照組失效:${misses.join(';')}`); await hiBrowser?.close(); await browser.close(); await server.stop(); process.exit(1) }
     console.log(`✓ 分片表對照組:拿掉任一塊(${BLOCK_NAMES.length} 種,主判定與它每一個突變)/ 任一個拆突變的單位各自被點名、一塊放兩片 / 不存在的名字 / 寫法不對被點名、真表 0 個問題`)
   }
   const RUN = MUTANTS.filter(mutantInScope)
@@ -3451,7 +3619,7 @@ if (!SELFTEST) {
     if (ok) caught++
     console.log(`${ok ? '✓' : '✗'} selftest「${m.name}」:紅的格 ${[...red].join(' / ') || '(無)'}${m.expectGreen ? `;綠的格(應含 ${m.expectGreen.join(' / ')})${[...green].filter((id) => m.expectGreen.includes(id)).join(' / ') || '(無)'}` : ''}(⏱ ${m.block} ${secondsSince(t)} 秒)`)
   }
-  await browser.close(); await server.stop()
+  await hiBrowser?.close(); await browser.close(); await server.stop()
   const ok = RUN.length > 0 && caught === RUN.length && instrumentFails.length === 0
   if (instrumentFails.length) { console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 格沒量到 —— 紅的不全是對照組造成的`); for (const f of instrumentFails) console.log(`  · ${f.cell}:${f.detail}`) }
   if (!RUN.length) console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:這一次沒有任何突變可跑(${scopeLabel})—— 不得讀成通過`)
@@ -3461,7 +3629,7 @@ if (!SELFTEST) {
   process.exit(ok ? 0 : 1)
 }
 
-await browser.close()
+await hiBrowser?.close(); await browser.close()
 await server.stop()
 if (!results.length) instrumentFails.push({ cell: scopeLabel, detail: '0 格有判定(區塊都沒量到東西)' })
 console.log(`⏱ calendar-month 主判定合計 ${secondsSince(runStarted)} 秒(${scopeLabel})`)

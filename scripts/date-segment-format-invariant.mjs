@@ -209,7 +209,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\n {2}if \(input\.format\) return formatRangeWithDateSegment\(formatter, start, end, input\.format\)/, '') },
   { id: 'connector-hardcoded-zh', what: '跨日的連接字寫死「至」(不跟 locale)', file: RANGE_FORMAT,
     expectRed: ['FN-CAL', 'FN-RANGE-ALLDAY', 'FN-RANGE-CROSS'],
-    apply: (src) => replaceOnce(src, /\$\{connector\}/, '至') },
+    apply: (src) => replaceOnce(src, /\$\{connector\.text\}/, '至') },  // 2026-12-02 連接字抽成 rangeConnectorSpan(回 { text, from, to })
   { id: 'same-day-written-twice', what: '同一天也兩端各寫日期段(不合併)', file: RANGE_FORMAT,
     expectRed: ['FN-RANGE-TIMED'],
     apply: (src) => replaceOnce(src, /if \(!parts\.some\(\(part\) => DATE_SEGMENT_PARTS\.has\(part\.type\) && part\.source !== 'shared'\)\) return replaceDateSegments\(parts, \(\) => format\(start\)\)/, '') },

@@ -143,7 +143,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 | Context | Variant | Cite |
 |---|---|---|
 | **DataTable / Kanban / list 等 dense always-visible data toolbar** filter / sort / column controls | **`text` + pressed** + iconOnly + Popover wrap real panel(DataTableFilterPanel / DataTableSortManager) | `data-table.stories.tsx#WithBulkActions` SSOT |
-| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed | 視 case |
+| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed | 視 case;本列範圍中「toolbar 外」那一半,帶字的 `text` + pressed 由 `scripts/button-variant-invariant.mjs` R5 擋(工具列裡 R5 不判;2026-12-02) |
 | 純動作工具(無 state)/ 低重量輔助 | `text` | 既有 default |
 
 **Rationale**:dense data toolbar 已自帶 affordance + active state 由 pressed/chips/badges 顯示,trigger 用 low visual weight `text` 不該放大重量。`tertiary` 反而留給 standalone 場景(無 toolbar 上下文,trigger 是唯一 state carrier)。

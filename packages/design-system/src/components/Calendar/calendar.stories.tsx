@@ -733,8 +733,8 @@ const WORKSPACE_SOURCES: CalendarEventSource[] = [
   // 人資發布、只能看:整個來源唯讀
   { id: 'company', name: '公司活動', color: 'purple', readOnly: true },
 ]
-// 工作區的事件類別(詳情「類別」欄):設了類別的全天事件底色換成類別色、最前面露出一截來源色;類別跟來源同色就不露
-// (calendar.spec.md「事件的兩種長相」前綴列,user 2026-12-01 定 SOURCE-STRIP)
+// 工作區的事件類別(詳情「類別」欄):色條永遠代表來源,設了類別的事件換的是底色(有底色的長相);只有色條的有時段事件看到的就是來源色
+// (calendar.spec.md「事件的兩種長相」前綴列,user 2026-12-01 定 CLICKUP-BAR)
 const WORKSPACE_CATEGORIES = [
   { id: 'launch', name: '上線', color: 'red' },
   { id: 'planning', name: '規劃', color: 'blue' },
@@ -747,11 +747,13 @@ const workspaceSourceEvents: CalendarEvent[] = [
   { id: 'ws5', title: '付款失敗重試', start: `${thisMonth}-16`, end: `${thisMonth}-17`, allDay: true, eventSourceId: 'tasks' },
   { id: 'ws6', title: '全員大會', start: `${thisMonth}-17T16:00`, end: `${thisMonth}-17T17:00`, eventSourceId: 'company', location: '1F 交誼廳' },
   { id: 'ws7', title: '員工旅遊', start: `${thisMonth}-23`, end: `${thisMonth}-25`, allDay: true, eventSourceId: 'company' },
-  // 任務設了「上線」類別:紅底、最前面露出一截任務的綠;凍結期跨過週日,下一週那一段也露出來
+  // 任務設了「上線」類別:紅底、字前面一條任務的綠;凍結期跨過週日,下一週那一段也有
   { id: 'ws8', title: 'v2.0 上線', start: `${thisMonth}-28`, end: `${thisMonth}-29`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
   { id: 'ws9', title: '上線前程式碼凍結', start: `${thisMonth}-17`, end: `${thisMonth}-22`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
-  // 會議設了「規劃」類別,類別色跟團隊會議同是藍 → 不露
+  // 會議設了「規劃」類別,類別色跟團隊會議同是藍 → 藍底 + 藍色條(同色系)
   { id: 'ws10', title: '下半年規劃日', start: `${thisMonth}-10`, end: `${thisMonth}-11`, allDay: true, eventSourceId: 'meetings', color: 'blue', categoryId: 'planning' },
+  // 有時段的任務設了「上線」類別:只有色條,色條是任務的綠(類別不在格子上顯示,詳情看得到)
+  { id: 'ws11', title: '上線演練', start: `${thisMonth}-27T10:00`, end: `${thisMonth}-27T11:30`, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
 ]
 
 /**
@@ -784,8 +786,8 @@ function WorkspaceSourcesCalendar() {
           <CalendarTitle />
           <Popover>
             <PopoverTrigger asChild>
-              {/* 可配置的資料操作:有來源被藏起來 = 已套用 → pressed(action-bar.spec.md「可配置資料操作」text + pressed) */}
-              <Button variant="text" size="sm" startIcon={Layers} endIcon={ChevronDown} pressed={WORKSPACE_SOURCES.some((source) => visibility[source.id] === false)}>來源</Button>
+              {/* 可配置的資料操作、帶字:tertiary + pressed;有來源被藏起來 = 已套用 → pressed(../../patterns/action-bar/action-bar.spec.md「可配置資料操作」與「Variant 選擇 narrow scope」Standalone / labeled 列) */}
+              <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown} pressed={WORKSPACE_SOURCES.some((source) => visibility[source.id] === false)}>來源</Button>
             </PopoverTrigger>
             <PopoverContent align="end" width="hug">
               <PopoverHeader>
@@ -843,7 +845,7 @@ export const WorkspaceEventSources: Story = {
     docs: {
       description: {
         story:
-          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。沒設類別的事件顏色跟著來源;設了類別的全天事件底色換成類別色,最前面露出一截來源色 —— 「v2.0 上線」與跨週的「上線前程式碼凍結」是任務設了「上線」類別(紅底、前面一截綠),「下半年規劃日」是會議設了「規劃」類別,跟團隊會議同是藍,所以不露。工具列右邊的「來源」打開清單:每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,有來源被藏起來時「來源」鈕維持按下的樣子;清單最後是「新增來源」入口。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
+          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。色條永遠代表來源:全天事件的字前面有一條來源色條,有時段的事件只有色條、看到的就是來源色;設了類別的全天事件換的是底色 —— 「v2.0 上線」與跨週的「上線前程式碼凍結」是任務設了「上線」類別(紅底、綠色條),「結帳頁改版設計稿」沒設類別(綠底、綠色條),「下半年規劃日」是會議設了「規劃」類別、跟團隊會議同是藍(藍底、藍色條);有時段的「上線演練」也設了「上線」,格子上只看到任務的綠色條。工具列右邊的「來源」打開清單:每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,有來源被藏起來時「來源」鈕維持按下的樣子;清單最後是「新增來源」入口。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
       },
     },
   },
@@ -859,15 +861,17 @@ export const WorkspaceEventSources: Story = {
   },
 }
 
-// ── 量測夾具(test-only,不進文件頁):有一截來源色的議程列,鍵盤焦點框要畫在那一截上面 ──
-// 議程列 / 清單列的焦點框往內畫在外層按鈕上;2026-12-01 規格核對 A:那一截若讓畫顏色的內層變成定位元素,框會被蓋住(淺色整個不見)。
-// scripts/calendar-month-invariant.mjs sourceStrip 區塊 SS5 量這一則;只服務量測(story-rules.md「Technical probe visibility」)。
+// ── 量測夾具(test-only,不進文件頁):有來源色條的議程列,鍵盤焦點框要畫在色條上面 ──
+// 議程列 / 清單列的焦點框往內畫在外層按鈕上;2026-12-01 規格核對 A:色條若讓畫顏色的內層變成定位元素,框會被蓋住(淺色整個不見)。
+// 切到週檢視:時間格「上線演練」方塊(方塊圓角比色條大)的色條四角要左右對稱 —— 方塊不得裁到色條(user 2026-12-02「圖一這裡的圓角沒有對稱欸」)。
+// scripts/calendar-month-invariant.mjs sourceStrip 區塊 SS5 / SS9 量這一則;只服務量測(story-rules.md「Technical probe visibility」)。
 const sourceStripAgendaEvents: CalendarEvent[] = [
   { id: 'sa1', title: 'v2.0 上線', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
   { id: 'sa2', title: '結帳頁改版設計稿', start: `${thisMonth}-16`, end: `${thisMonth}-17`, allDay: true, eventSourceId: 'tasks' },
+  { id: 'sa3', title: '上線演練', start: `${thisMonth}-14T10:00`, end: `${thisMonth}-14T11:30`, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
 ]
 export const SourceStripAgendaFocusProbe: Story = {
-  name: '量測夾具:一截來源色 × 議程列焦點框',
+  name: '量測夾具:來源色條 × 議程列焦點框 / 週方塊四角',
   tags: ['test-only'],
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
@@ -878,7 +882,8 @@ export const SourceStripAgendaFocusProbe: Story = {
         events={sourceStripAgendaEvents}
         eventSources={WORKSPACE_SOURCES}
         categories={WORKSPACE_CATEGORIES}
-        views={['agenda']}
+        views={['agenda', 'week']}
+        scrollTime="09:00"
         defaultView="agenda"
       />
     </div>

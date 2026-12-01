@@ -245,12 +245,22 @@ export function formatRangeWithDateSegment(formatter: Intl.DateTimeFormat, start
   if (typeof capable.formatRangeToParts !== 'function') return null
   const parts = capable.formatRangeToParts(start, end)
   if (!parts.some((part) => DATE_SEGMENT_PARTS.has(part.type) && part.source !== 'shared')) return replaceDateSegments(parts, () => format(start))
+  const connector = rangeConnectorSpan(parts)
+  if (connector === null) return null
+  return `${formatWithDateSegment(formatter, start, format)}${connector.text}${formatWithDateSegment(formatter, end, format)}`
+}
+
+/**
+ * Intl 區間段落裡的區間連接字:最後一個起點段落與第一個終點段落之間的字(en-US「 – 」、zh-TW「至」、ja-JP「～」),
+ * 連同它在段落裡的位置(`from` / `to` = 夾住它的那兩個段落的索引)。標不出起訖 = `null`。
+ * 字全部來自執行環境的 CLDR,呼叫端不寫死任何語言的連接字(Calendar 月份區間標題也用這一支,calendar-layout.ts `calendarMonthRangeText`)。
+ */
+export function rangeConnectorSpan(parts: ReadonlyArray<DateRangePart>): { text: string; from: number; to: number } | null {
   let lastStart = -1
   parts.forEach((part, index) => { if (part.source === 'startRange') lastStart = index })
   const firstEnd = parts.findIndex((part) => part.source === 'endRange')
   if (lastStart < 0 || firstEnd <= lastStart) return null
-  const connector = parts.slice(lastStart + 1, firstEnd).map((part) => part.value).join('')
-  return `${formatWithDateSegment(formatter, start, format)}${connector}${formatWithDateSegment(formatter, end, format)}`
+  return { text: parts.slice(lastStart + 1, firstEnd).map((part) => part.value).join(''), from: lastStart, to: firstEnd }
 }
 
 /** 一天中的時刻(與 TimePicker/time-columns.tsx `TimeParts` 同形狀;本檔不 import,所以另寫一份型別) */

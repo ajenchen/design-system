@@ -11,7 +11,6 @@
     "scripts/agent-panel-fixed-anatomy-invariant.mjs",
     "scripts/agent-panel-reopen-state.mjs",
     "scripts/agent-url-registry-demo-invariant.mjs",
-    "scripts/button-variant-invariant.mjs",
     "scripts/color-scheme-invariant.mjs",
     "scripts/combobox-single-path-invariant.mjs",
     "scripts/data-table-handle-clip-invariant.mjs",

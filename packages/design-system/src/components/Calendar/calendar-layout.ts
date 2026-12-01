@@ -23,6 +23,7 @@
  * scripts/test-calendar-layout.mjs(每條規則一格以上的判定表 + `--selftest` 每條規則一個突變,各自必紅)。
  */
 import { addDays, addHours, differenceInCalendarDays, format, isBefore, startOfDay, subMilliseconds } from 'date-fns'
+import { rangeConnectorSpan, type DateRangePart } from '../DatePicker/range-format'
 
 // ── 型別 ─────────────────────────────────────────────────────────────────────────────
 
@@ -687,15 +688,66 @@ export function calendarEventColor<C>(eventColor: C | undefined, source: { color
 }
 
 /**
- * 有底色的事件方塊最前面露出的「一截來源色」(user 2026-12-01 定 SOURCE-STRIP,BL-161;calendar.spec.md「事件的兩種長相」前綴列):
- * 屬於某個來源、而且來源色跟方塊畫的顏色不同(= 設了類別,類別色蓋過來源色)→ 回來源色;其餘回 undefined = 不畫 ——
- * 沒有來源、沒設類別(方塊畫的就是來源色,兩者必同)、類別色跟來源色相同。
- * `drawnColor` = 方塊實際畫的顏色(呼叫端解析過:事件自己的 ?? 來源的,認不得的值已落到 blue);
- * `sourceColor` = 所屬來源解析後的顏色(來源沒設色 = blue,同來源清單勾選框的預設色;沒有所屬來源 = undefined)。
- * 比的是畫出來的顏色,不是事件自己寫的值:認不得的值(方塊已落到 blue)遇到 blue 的來源不畫。判定表 scripts/test-calendar-layout.mjs S6。
+ * 色條(BAR)(user 2026-12-01 定 CLICKUP-BAR,BL-161;calendar.spec.md「事件的兩種長相」):色條永遠代表來源 ——
+ * - `color`:有所屬來源 → 來源的顏色(來源沒設色 → undefined,呼叫端落到 blue = 來源清單勾選框的預設色;類別色不蓋過它);
+ *   沒有所屬來源(產品沒用來源)→ 照舊事件自己的顏色(→ 都沒有 = blue)。
+ * - `onFill`:有底色的長相(長條、時間格淡底方塊)要不要在字前面畫這條 —— 只有屬於某個來源時畫;沒有來源照舊不畫(底色就是事件的顏色)。
+ *   沒有底色的長相(有時段的透明列)一律畫,顏色照 `color`。
+ * 底色另由 `calendarEventColor` 決定(類別色 → 來源色 → blue),兩者分開:有類別時底色與色條不同色系,沒類別時同色系。判定表 scripts/test-calendar-layout.mjs S6。
  */
-export function calendarEventSourceStripColor<C>(drawnColor: C, sourceColor: C | undefined): C | undefined {
-  return sourceColor === undefined || sourceColor === drawnColor ? undefined : sourceColor
+export function calendarEventBar<C>(eventColor: C | undefined, source: { color?: C } | undefined): { color: C | undefined; onFill: boolean } {
+  return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }
+}
+
+/** 週 / 日 / 議程的工具列標題要寫什麼(`calendarPeriodTitle` 的回傳;字由呼叫端用 locale 的 Intl 排) */
+export type CalendarPeriodTitle =
+  | { kind: 'day'; date: Date }
+  | { kind: 'month'; date: Date }
+  | { kind: 'monthRange'; start: Date; end: Date }
+
+/**
+ * 週 / 日 / 議程的工具列標題(user 2026-12-02 定 TITLE-MONTH;calendar-views.spec.md「工具列」標題):
+ * 日 = 那一天的年月日(不寫星期,欄頭已有);週 / 議程 = 這一段的年月(日期在欄頭 / 每一天的標題上)——
+ * 第一天與最後一天同年同月 → 一個月份;跨兩個月(含跨年)→ 月份區間(呼叫端用 Intl formatRange,寫法照語系 ICU)。
+ * 月檢視不走這裡(照舊年月)。`days` 空(隱藏週末後一天都不剩)= referenceDate 那個月。判定表 scripts/test-calendar-layout.mjs S7。
+ */
+export function calendarPeriodTitle(view: 'week' | 'day' | 'agenda', days: readonly Date[], referenceDate: Date): CalendarPeriodTitle {
+  if (view === 'day') return { kind: 'day', date: referenceDate }
+  if (days.length === 0) return { kind: 'month', date: referenceDate }
+  const start = days[0], end = days[days.length - 1]
+  return start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()
+    ? { kind: 'month', date: start }
+    : { kind: 'monthRange', start, end }
+}
+
+/**
+ * 月份區間標題的字(週 / 議程跨月;`formatter` = 月份標題那一支 `{ year: 'numeric', month: 'long' }`)。
+ * 字樣規則【AI 推導,依前例:calendar.tsx 長條讀屏日期「不用 formatRange:zh-TW 的區間會換成數字樣式、與單日不一致」、
+ * `../DatePicker/range-format.ts` `formatRangeWithDateSegment`「日期段分屬兩端 → 兩端各自整段寫,中間接 Intl 這個語系的區間連接字」】:
+ * 區間的字樣要與單一月份標題一致 ——
+ * - Intl formatRange 排出來的每一段(年 / 月與字面字,區間連接字除外)都與該端單一月份標題的同一段相同 → 照 formatRange(en-US「July – August 2026」);
+ * - 有任何一段不同(zh-TW / ja-JP 的區間換成數字式「2026/7至2026/8」)→ 兩端各用單一月份標題整段寫,中間接 Intl 這個語系的區間連接字
+ *   (`rangeConnectorSpan`,不寫死「至」「–」):zh-TW「2026年7月至2026年8月」、ja-JP「2026年7月～2026年8月」。
+ * 同一個月(沒有起訖之分)= 照 formatRange(就是單一月份標題)。執行環境沒有 formatRangeToParts → 兩端各寫、中間「 – 」(同 calendar.tsx formatRangeText 的退路)。
+ * 判定表 scripts/test-calendar-layout.mjs S8(zh-TW / en-US / ja-JP × 同月 / 跨月 / 跨年)。
+ */
+export function calendarMonthRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date): string {
+  const capable = formatter as Intl.DateTimeFormat & { formatRangeToParts?: (startDate: Date, endDate: Date) => DateRangePart[] }
+  if (typeof capable.formatRangeToParts !== 'function') return `${formatter.format(start)} – ${formatter.format(end)}`
+  const parts = capable.formatRangeToParts(start, end)
+  const connector = rangeConnectorSpan(parts)
+  if (connector === null) return parts.map((part) => part.value).join('')
+  const startParts = formatter.formatToParts(start), endParts = formatter.formatToParts(end)
+  const literals = new Set([...startParts, ...endParts].filter((part) => part.type === 'literal').map((part) => part.value))
+  const sameStyle = parts.every((part, index) => {
+    if (index > connector.from && index < connector.to) return true
+    if (part.type === 'literal') return literals.has(part.value)
+    const valueIn = (side: Intl.DateTimeFormatPart[]) => side.find((p) => p.type === part.type)?.value
+    if (part.source === 'startRange') return valueIn(startParts) === part.value
+    if (part.source === 'endRange') return valueIn(endParts) === part.value
+    return valueIn(startParts) === part.value || valueIn(endParts) === part.value
+  })
+  return sameStyle ? parts.map((part) => part.value).join('') : `${formatter.format(start)}${connector.text}${formatter.format(end)}`
 }
 
 /** 唯讀:整個月曆唯讀(`readOnlyEvents`)、這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的) */
