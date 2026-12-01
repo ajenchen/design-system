@@ -2446,7 +2446,8 @@
       "id": "BL-119",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "title": "qijenchen-ds-init 建好專案後,使用者要自己再打三四個指令,而且容易忘記「在專案資料夾重開 Claude Code」—— 沒重開時專案規則不載入、沒有任何提示",
       "rootCause": "ds-init-no-one-shot-setup-and-reopen-hint",
@@ -2525,7 +2526,7 @@
         "2026-11-30 tt 雲端(非台灣)同網址回正常 JSON,一行指令整串 exit 0、簽章驗證真的有跑;本機對照組(加 overrides.storybook.esbuild = 0.28.1)setup:all / governance:check / build / build-storybook 全 exit 0(交接 NEXT-SESSION-158.md 第 1 節)",
         "不准跳過簽章驗證;範本維持最新版(user 2026-11-30:「但如果萬一哪天最新版好了可以正常運作其實還是用最新版比較好」)"
       ],
-      "suggestion": "不改範本、不為此發版;packages/design-system/README.md「從零開一個產品」加疑難排解一句(台灣本機卡在簽章驗證時改用加 override 的那串,npm 修好後拿掉);npm 端恢復 JSON 就結案",
+      "suggestion": "不改範本、不為此發版;packages/design-system/README.md「從零開一個產品」加疑難排解一句(台灣本機卡在簽章驗證時改用加 override 的那串,npm 修好後拿掉)—— 0.1.0-beta.158 已加(README「從零開一個產品」疑難排解段);剩下只等 npm 端恢復 JSON 就結案",
       "verifyCmd": "curl -s -o /dev/null -w '%{content_type}' https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2",
       "fixedSignal": "application/json"
     },

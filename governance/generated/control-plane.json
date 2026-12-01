@@ -1623,7 +1623,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:be687f4be1f1865379d58f6285d53233d571cc84802ca90601bd8aa3f0af48e3",
+      "hash": "sha256:0dedd259f463e042b7e845bd34ef133a071abf25fda290222e77d7a02165c356",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2440,12 +2440,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d72a9b36f10629c22c4c25d844c3e6bfb1494c998ac84db9d901df518dd1e455",
+      "hash": "sha256:3fe7675e386a0a093bfb69af485c6bedf1346f162bbbdd635a9131316b884851",
       "id": "product-shared-instruction",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-role-sources/AGENTS.product.md",
-      "size": 7125,
+      "size": 7055,
       "type": "file"
     },
     {
@@ -2505,12 +2505,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f5a6c5bf3fe52dec33f2d3cb4e8b2fe93e088f82b8aa0b01edeb6d0e7aceefbf",
+      "hash": "sha256:db862f774258575823148788e44fbec8207b7e04e73e2a0bc5b5d740bc71ddec",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 28538,
+      "size": 29085,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 828,
-      "hash": "sha256:816397956cc8faf9b8900baa56f996d4e09a02eabfede275e8f24c41f985b349",
+      "hash": "sha256:44ed9d1dd04f23ffb69c5b66b93eb4baffcc3e58fb23496499029b458a14ad0b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
