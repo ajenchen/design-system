@@ -416,5 +416,5 @@ export const RemoteSearch: Story = {
 
 // 型別守門(`npm run typecheck:stories`,ci.yml「TypeScript project check」):單人顯示不收移除 ×(people-picker.spec.md §E「互動」列;BL-098)——
 // 多人只選 1 位畫的也是它,型別若再放回 onRemove,下一行的 @ts-expect-error 變成沒用到而編不過(對照組)。
-// @ts-expect-error PersonDisplay 不收 onRemove:單人欄位沒有移除 ×,多人降階成單人樣子也沒有
+// @ts-expect-error 2026-12-01(BL-098)PersonDisplay 不收 onRemove:單人欄位沒有移除 ×,多人降階成單人樣子也沒有
 void ({ value: 'Alice Chen', onRemove: () => {} } satisfies React.ComponentProps<typeof PersonDisplay>)

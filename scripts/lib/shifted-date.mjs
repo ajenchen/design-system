@@ -28,7 +28,7 @@ export async function installShiftedDate(page) {
     }
     ShiftedDate.parse = OrigDate.parse
     ShiftedDate.UTC = OrigDate.UTC
-    // eslint-disable-next-line no-global-assign
+    // eslint-disable-next-line no-global-assign -- 2026-12-01 自 visual-audit.mjs 搬來(原寫法 2026-07-07 起):偏移時鐘就是要換掉頁面的全域 Date
     globalThis.Date = ShiftedDate
   }, SHIFTED_DATE_TARGET_MS)
 }

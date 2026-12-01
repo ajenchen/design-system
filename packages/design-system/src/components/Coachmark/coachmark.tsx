@@ -208,7 +208,7 @@ function useContentRegionOverflows(root: HTMLElement | null) {
  */
 const CORNER_HOTKEY = ['altKey', 'KeyT'] as const
 const isCornerHotkey = (event: KeyboardEvent) =>
-  CORNER_HOTKEY.every((key) => Boolean((event as unknown as Record<string, unknown>)[key]) || event.code === key)
+  CORNER_HOTKEY.every((key) => Boolean((event as unknown as Record<string, unknown>)[key]) || event.code === key) // 2026-12-01(BL-120):KeyboardEvent 沒有字串索引型別,照熱鍵表的鍵名讀修飾鍵布林值(只讀不寫)
 /** 讀屏念的熱鍵寫法 = sonner 地標名稱接在後面的那一段(「通知 alt+T」;toast.spec.md「通知清單的名稱」),同一條式子 */
 const CORNER_HOTKEY_LABEL = CORNER_HOTKEY.join('+').replace(/Key/g, '').replace(/Digit/g, '')
 
