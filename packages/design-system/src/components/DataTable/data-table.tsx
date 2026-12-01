@@ -49,7 +49,7 @@ import { cn } from '@/lib/utils'
 import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
@@ -62,8 +62,9 @@ import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
 import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
+import { resolveColumnName } from './lib/column-meta'
 import { sortingFnForColumnType } from './lib/column-sorting'
-import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, type CellComponentProps } from './cell-registry'
+import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -74,7 +75,7 @@ import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { isFocusLost } from '@/design-system/lib/overlay-focus-return'
 import { isOwnPointerTarget, pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { FIXED_ORIGIN_PROBE_INNER_STYLE, FIXED_ORIGIN_PROBE_STYLE, originFromProbe, toLocal, VIEWPORT_ORIGIN, type FixedLayerOrigin } from '@/design-system/lib/fixed-layer-origin'
-import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
+import { resolveI18nLabels, useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { Button } from '@/design-system/components/Button/button'
 
@@ -162,11 +163,13 @@ export type DataTableColumnDef<TData, TValue = any> =
  * 2026-11-27(workspace H42)起也涵蓋表頭 ⌄ 欄位選單與排序的字:選單六項、⌄ 的讀屏名,以及排序的順位描述與播報句
  * (`DataTableSortLabels` 那一份,`lib/sort-cycle.ts`;鍵名照原樣併進來)。
  * 取值順序照 `lib/i18n/README.md`「Fallback chain」:`labels` prop → I18nProvider 的 `data-table` 那一組 → 下方預設(就是原本寫死的字,一字不改)。
- * 帶參數的句子是函式(`columnMenu`、`priorityDescription`、`announce…` 那幾句),I18nProvider 只收字串 → 只經 `labels` prop(同 Pagination `labels.range`)。
- * 還寫死、沒有接上的(欄寬把手的讀屏名、列勾選框的 fallback 讀屏名、展開鈕、預設空狀態、捲動區名稱、開關格、播報句之間的逗號、拖曳播報)
- * 列在 data-table.spec.md「九之二」表頭選單那一列。
+ * 帶參數的句子是函式(`columnMenu`、`columnResizeHandle`、`priorityDescription`、`announce…` 那幾句),同一條路(2026-12-01 起 I18nProvider 也收函式,BL-086;同 Pagination `labels.range`)。
+ * 句子裡的 {欄名} 一律是 `columnAccessibleName`(`meta.headerName` → 欄標題字串 → 欄 id;BL-150)。
+ * 2026-12-01(BL-087)起主體其餘寫死的字也併進來:列勾選框的 fallback 讀屏名、樹狀列展開鈕、預設空狀態、捲動區名稱,
+ * 格子裡的字(`DataTableCellLabels`,`cell-registry.tsx`;經 `DataTableCellLabelsContext` 交給格子)與播報句之間的接字(`announcementSeparator`)。
+ * 拖曳播報走全 DS 共用的 `lib/drag-announcements.ts`(I18nProvider `drag-announcements`),不在這裡。
  */
-export interface DataTableLabels extends DataTableSortLabels {
+export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabels {
   /** 列拖曳把手的讀屏名(可拖) */
   rowDragHandle: string
   /** 列拖曳把手的讀屏名(排序中不能拖) */
@@ -175,41 +178,53 @@ export interface DataTableLabels extends DataTableSortLabels {
   rowDragDisabledTooltip: string
   /** 多選時表頭「全選」勾選框的讀屏名(2026-11-27 起經 labels;之前寫死在元件裡) */
   selectAllVisibleRows: string
-  /** 表頭 ⌄ 欄位選單鈕的讀屏名(「{欄名} 欄位選單」;欄名 = 欄標題,不是字串時用欄 id) */
+  /** 表頭 ⌄ 欄位選單鈕的讀屏名(「{欄名} 欄位選單」;欄名 = `meta.headerName` → 欄標題字串 → 欄 id) */
   columnMenu: (column: string) => string
+  /** 欄寬把手的讀屏名(「調整 {欄名} 欄寬」;`enableColumnResize` 才有;2026-12-01 起可換,BL-150) */
+  columnResizeHandle: (column: string) => string
   /** ⌄ 選單項:依此欄篩選(有 `onColumnFilterTrigger` 才出現) */
   filterByColumn: string
   /** ⌄ 選單項:隱藏這一欄(`column.getCanHide()` 才出現) */
   hideColumn: string
   /** ⌄ 選單項:自動調整欄寬(`enableColumnResize` 才出現) */
   autoFitColumnWidth: string
+  /** 列勾選框 / 單選鈕的讀屏名(沒傳 `getRowAriaLabel` 時;2026-12-01 起可換,BL-087) */
+  selectRow: string
+  /** 樹狀列(巢狀資料)展開鈕的讀屏名:收合時 / 展開時 */
+  expandRow: string
+  collapseRow: string
+  /** 沒有資料時 Empty 的說明字(`emptyState` 參數沒給時;給了字串或元素就用參數) */
+  emptyState: string
+  /** 唯讀模式可捲動時,中間捲動區(`role="rowgroup"`)的讀屏名 */
+  scrollRegion: string
 }
 
 export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   ...DATA_TABLE_SORT_DEFAULT_LABELS,
+  ...DATA_TABLE_CELL_DEFAULT_LABELS,
   rowDragHandle: '拖曳重排此列', // i18n-allow: DS 預設(中文);labels prop / I18nProvider 可換
   rowDragHandleDisabled: '排序中無法拖曳', // i18n-allow: DS 預設
   rowDragDisabledTooltip: '排序中無法拖曳,清除排序後可重排', // i18n-allow: DS 預設
   selectAllVisibleRows: '全選可見列', // i18n-allow: DS 預設
-  columnMenu: (column) => `${column} 欄位選單`, // i18n-allow: DS 預設(帶參數的句子,只經 labels prop)
+  columnMenu: (column) => `${column} 欄位選單`, // i18n-allow: DS 預設(帶參數的句子;labels prop / I18nProvider 可換)
+  columnResizeHandle: (column) => `調整 ${column} 欄寬`, // i18n-allow: DS 預設(= 2026-12-01 前寫死在把手上的字)
   filterByColumn: '依此欄篩選…', // i18n-allow: DS 預設
   hideColumn: '隱藏欄位', // i18n-allow: DS 預設
   autoFitColumnWidth: '自動調整寬度', // i18n-allow: DS 預設
+  selectRow: '選取此列', // i18n-allow: DS 預設(= 修前寫死的字)
+  expandRow: '展開', // i18n-allow: DS 預設
+  collapseRow: '收合', // i18n-allow: DS 預設
+  emptyState: '沒有資料', // i18n-allow: DS 預設
+  scrollRegion: '表格內容,可捲動', // i18n-allow: DS 預設
 }
 
 /**
  * `labels` prop 與 I18nProvider、預設值合併成一份(每個鍵各自取):
- * 字串 = prop → I18nProvider `data-table.<鍵>` → 預設;函式(帶參數的句子)= prop → 預設(I18nProvider 只收字串)。
+ * prop → I18nProvider `data-table.<鍵>` → 預設;字串與函式(帶參數的句子)同一條路(2026-12-01 起 I18nProvider 也收函式,BL-086)。
  * 鍵清單就是 `DATA_TABLE_DEFAULT_LABELS` 的鍵 —— 新增一個字只要在介面與預設值各加一行,不必再改這裡。
  */
 function resolveDataTableLabels(overrides: Partial<DataTableLabels> | undefined, t: I18nHookResult['t']): DataTableLabels {
-  const resolved: DataTableLabels = { ...DATA_TABLE_DEFAULT_LABELS }
-  for (const key of Object.keys(DATA_TABLE_DEFAULT_LABELS) as (keyof DataTableLabels)[]) {
-    const fallback = DATA_TABLE_DEFAULT_LABELS[key]
-    const value = overrides?.[key] ?? (typeof fallback === 'string' ? t('data-table', key, fallback) : fallback)
-    Object.assign(resolved, { [key]: value })
-  }
-  return resolved
+  return resolveI18nLabels(t, 'data-table', DATA_TABLE_DEFAULT_LABELS, overrides)
 }
 
 /**
@@ -499,13 +514,14 @@ export interface DataTablePaginationOptions {
 
 // 格鍵與它的反函式(「哪幾列正在編輯」)住在 lib/editing-rows.ts(2026-11-16 A25 覆核 SF10:反函式要有判定表守著)
 
-/** 欄的可讀名(欄標題字串;標題不是字串時用欄 id)—— 格內編輯器的 accessible name、表頭欄位選單的名字共用這一支。 */
-const columnAccessibleName = (column: { id: string; columnDef: { header?: unknown } }): string =>
-  typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id
+/** 欄的可讀名(`meta.headerName` → 欄標題字串 → 欄 id;`lib/column-meta.ts` `resolveColumnName`,篩選 / 排序面板的欄名同一支;BL-150)——
+ *  表頭 ⌄ 欄位選單、欄寬把手、排序播報、格內控件的預設名字共用這一支。 */
+const columnAccessibleName = (column: { id: string; columnDef: { header?: unknown; meta?: unknown } }): string =>
+  resolveColumnName(column.columnDef.header, column.columnDef.meta, column.id)
 
 /**
  * 格內控件(勾選框 / 開關、各型編輯器)的讀屏名稱(2026-11-29,工作區 H9;data-table.spec.md「A11y 預設」格內控件的名字):
- * `meta.ariaLabel` 是函式 → 這一列的名字;是字串 → 整欄同一個;沒給 → 欄標題(`columnAccessibleName`,修前唯一的來源)。
+ * `meta.ariaLabel` 是函式 → 這一列的名字;是字串 → 整欄同一個;沒給 → 欄名(`columnAccessibleName`,修前唯一的來源)。
  * 兩條畫格子的路(MemoCellSlot 與試算表浮層編輯器)都從這一支取,算出來是字串,不破壞 memo。
  */
 const cellAccessibleName = (column: { id: string; columnDef: { header?: unknown; meta?: unknown } }, row: unknown): string => {
@@ -1754,7 +1770,7 @@ function DataTableInner<TData>(
   // 未分頁 = 既有 '400px' 預設不變。顯式傳一律尊重(prop docblock 有完整規則)。
   // 下面的 `height` 是內部的 CSS 上限字串('auto' = 沒有上限),下游一整串判斷都吃它;對外參數叫 `maxHeight`(「尺寸:甲」)。
   const height = maxHeightToCss(maxHeightProp) ?? (pagination ? 'auto' : '400px')
-  // 主體的字:prop → I18nProvider `data-table` → DS 預設(lib/i18n/README.md「Fallback chain」;DataTableLabels 註解;函式鍵只經 prop)
+  // 主體的字:prop → I18nProvider `data-table` → DS 預設(lib/i18n/README.md「Fallback chain」;DataTableLabels 註解;函式鍵同一條路,BL-086)
   const { t } = useI18n()
   const tableLabels = React.useMemo<DataTableLabels>(() => resolveDataTableLabels(labelsProp, t), [labelsProp, t])
   // 對外參數 `rowHeight="hug"`(2026-11-17 前叫 `autoRowHeight`);內部一整串判斷(列殼、儲存格、per-row 錯誤撐高、
@@ -2330,7 +2346,7 @@ function DataTableInner<TData>(
   // 播報時讀它即可。不需要重算一次判定,避免兩份邏輯漂移。
   const reorderOutcomeRef = React.useRef<DragOutcome | null>(null)
 
-  // 消費共用 SSOT `lib/drag-announcements.ts`(四個 DndContext 同一份,見該檔檔頭):繁中播報 + polite 區域 + 繁中操作說明
+  // 消費共用 SSOT `lib/drag-announcements.ts`(四個 DndContext 同一份,見該檔檔頭):播報 + polite 區域 + 操作說明(字經 I18nProvider `drag-announcements`)
   //(2026-09-27 OE10:先前直接把 createDragAnnouncements 交給 dnd-kit,文字落在它寫死的 assertive 區域,每到一個落點就打斷)。
   // 本 DndContext 同時承載列與欄兩種拖曳 —— 種類要看當下拖的是什麼,不能寫死。
   // 寫死時起始會說「已提起**項目**」而結束說「已移動**欄位**」,同一趟用兩個名字。
@@ -2340,7 +2356,9 @@ function DataTableInner<TData>(
   const [overlayHost, setOverlayHost] = React.useState<HTMLDivElement | null>(null)
   const drag = useDragAccessibility({
     getOutcome: () => reorderOutcomeRef.current,
-    kind: (active) => (active.data?.current?.type === 'column' ? '欄位' : '列'),
+    kind: (active) => (active.data?.current?.type === 'column' ? 'column' : 'row'),
+    // 名稱 + 位置(BL-085);`describeDragItem` 宣告在 handleDragEnd 旁,只在拖曳事件裡呼叫(不在 render 中)
+    describe: (item) => describeDragItem(item),
     container: overlayHost,
   })
 
@@ -3729,7 +3747,7 @@ function DataTableInner<TData>(
       const rowOriginal = cell.row.original
       const isDisabled = isRowSelectable ? !isRowSelectable(rowOriginal) : false
       const selectRowAuto = autoRowHeight || rowHasCellError(cell.row)
-      const ariaLabel = getRowAriaLabel?.(rowOriginal) ?? '選取此列'
+      const ariaLabel = getRowAriaLabel?.(rowOriginal) ?? tableLabels.selectRow
       const checkboxSize = size === 'lg' ? 'lg' : 'md'
       // Cell 整格可點:click cell padding 也觸發 toggle/select。
       // 內部 checkbox/radio 用 stopPropagation 避免 double-fire。
@@ -3996,7 +4014,7 @@ function DataTableInner<TData>(
             <ItemInlineActionButton
               icon={ChevronRight}
               size={size}
-              aria-label={isExpanded ? '收合' : '展開'}
+              aria-label={isExpanded ? tableLabels.collapseRow : tableLabels.expandRow}
               aria-expanded={isExpanded}
               // 旋轉的時長與曲線 = 原地展開那一檔(disclosureIndicatorMotion,與 TreeView 箭頭同一份;motion.spec.md「展開箭頭跟它打開的東西同步」)
               iconClassName={cn(disclosureIndicatorMotion, isExpanded && 'rotate-90')}
@@ -4738,7 +4756,7 @@ function DataTableInner<TData>(
               max={colMeta?.maxWidth}
               // 名稱帶欄名、aria-controls 指向自己那一欄的欄頭(2026-10-20 r1b 複核 D2:原本每顆都叫「調整欄寬」、沒有 aria-controls,
               // 讀屏器在一排把手之間分不出誰是誰 —— WCAG 2.4.6、APG Window Splitter;句型同 AppShell「調整 {title} 寬度」與「{欄名} 欄位選單」)
-              ariaLabel={`調整 ${columnAccessibleName(header.column)} 欄寬`} // i18n-allow: DS 預設文案(插入的是欄標題)
+              ariaLabel={tableLabels.columnResizeHandle(columnAccessibleName(header.column))}
               ariaControls={columnHeaderDomId(headerIdBase, colId)}
               disabled={!isResizable}
               showLine={showDivider}
@@ -4946,7 +4964,7 @@ function DataTableInner<TData>(
       // https://github.com/react-component/table/blob/057acc818680ec824244698bc87d16be00c6f572/src/Body/index.tsx#L118-L130)。版面不變:列是一般區塊,置中那層的 class 原樣搬到格上。
       const emptyContent = emptyState && typeof emptyState !== 'string'
         ? emptyState
-        : <Empty description={typeof emptyState === 'string' ? emptyState : '沒有資料'} /> // i18n-allow: DS default fallback; consumer override via emptyState prop
+        : <Empty description={typeof emptyState === 'string' ? emptyState : tableLabels.emptyState} /> // emptyState 參數 → labels / I18nProvider `data-table.emptyState` → 預設
       // 2026-11-26(產品 canary 回報 C2):這一格跨**全部**欄 —— 左右釘選面板在空表時不畫表身,中間區撐成 L + C + R(見中間區內層 minWidth)。
       // Empty 對「可見寬」置中:內層 sticky 貼左、寬 = 捲動區可見寬(measureScrollbarGutters 記的 emptyVisibleWidth),橫向捲動時 Empty 留在畫面中央;
       // 修前只在中間區置中,左右釘選寬不同時偏一邊、欄寬總和比容器寬時捲到一半才看得到。
@@ -5688,7 +5706,7 @@ function DataTableInner<TData>(
           //(捲它才看得到右邊的表頭)→ 那時一樣要能用鍵盤聚焦捲動;捲不動就不給 tab stop(2026-11-26 C2 重新判斷;原句「空表無 overflow」只在欄窄時成立)。
           role="rowgroup"
           tabIndex={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : 0}
-          aria-label={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : '表格內容,可捲動'}
+          aria-label={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : tableLabels.scrollRegion}
           // overflow-x/y: auto — 沒 overflow 就不顯 bar。wrapper minWidth 仍 trigger H 真 overflow。
           // **不**用 scrollbar-gutter: stable — 那會永遠保留 V 軸 15px 空間,
           // content fit 時看起來像「永遠有 V 捲軸」(Image #5 bug)。
@@ -6150,6 +6168,26 @@ function DataTableInner<TData>(
 
   // reorderOutcomeRef / drag(dnd-kit 播報 SSOT)宣告在 activeDragId 旁(2026-10-01 搬,見該處註解)
 
+  // 拖曳播報念的名稱與位置(2026-12-01,BL-085;研究 158 D2 甲:名稱 + 位置,沒有名稱只念種類 + 位置,永不念內部 id):
+  // - 欄:欄名 = `resolveColumnName`(`meta.headerName` → 字串欄標題);兩個都沒有 = 沒有名字(不像 ⌄ 的讀屏名那樣退回欄 id)。
+  //   位置 = 看得見的資料欄(不含選取 / 拖曳 / 列操作系統欄)裡第幾欄。放下後被拖的欄落在目標欄原本的位置(往右放在它之後、往左放在它之前,兩種都是)。
+  // - 列:名字 = `type: 'title'` 欄(可開啟的文字欄,data-table.spec.md 命名表:「It names each page」)這一列的值【AI 推導 2026-12-01】;
+  //   表格沒有 title 欄 = 沒有名字、只念位置(不另開參數)。位置 = 同一層(同一個父列)第幾列;放下後落在目標列原本的位置(同上)。
+  const describeDragItem = React.useCallback((item: DragItemRef): DragItemInfo & { count: number } => {
+    const id = String(item.id)
+    if (item.data?.current?.type === 'column') {
+      const ids = table.getVisibleLeafColumns().map((c) => c.id).filter((colId) => !isSystemColumn(colId))
+      const column = table.getColumn(id)
+      const index = ids.indexOf(id)
+      return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : undefined, position: index >= 0 ? index + 1 : undefined, count: ids.length }
+    }
+    const siblings = allRowIds.filter((rowId) => parentMap.get(rowId) === parentMap.get(id))
+    const titleColumn = table.getAllLeafColumns().find((c) => (c.columnDef.meta as { type?: string } | undefined)?.type === 'title')
+    const title = titleColumn ? table.getRowModel().rowsById[id]?.getValue(titleColumn.id) : undefined
+    const index = siblings.indexOf(id)
+    return { name: typeof title === 'string' && title !== '' ? title : undefined, position: index >= 0 ? index + 1 : undefined, count: siblings.length }
+  }, [table, allRowIds, parentMap])
+
   const handleDragEnd = React.useCallback((e: DragEndEvent) => {
     reorderOutcomeRef.current = null
     const { active, over } = e
@@ -6186,7 +6224,9 @@ function DataTableInner<TData>(
         // Moving left(oldIdx > newIdx):ghost 必過 target center(從右側)才換
         if (oldIdx > newIdx && ghostCenter > targetCenter) return
       }
-      reorderOutcomeRef.current = { kind: '欄位', label: sourceId }
+      // 放下後落在目標欄原本的位置(見 describeDragItem 註解);名字取被拖的那一欄
+      const landed = describeDragItem(over)
+      reorderOutcomeRef.current = { kind: 'column', name: describeDragItem(active).name, position: landed.position, count: landed.count }
       onColumnReorder?.(sourceId, targetId, position)
       return
     }
@@ -6200,9 +6240,10 @@ function DataTableInner<TData>(
     if (oldIdx === -1 || newIdx === -1) return
     const position: 'before' | 'after' = oldIdx < newIdx ? 'after' : 'before'
     if (isReorderNoop(oldIdx, newIdx, position)) return
-    reorderOutcomeRef.current = { kind: '列', label: sourceId }
+    // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
+    reorderOutcomeRef.current = { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length }
     onRowReorder?.(sourceId, targetId, position)
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds])
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 sameParent canonical。
@@ -6265,7 +6306,9 @@ function DataTableInner<TData>(
     </div>
   ) : tableContent
 
-  const wrapWithDnd = (node: React.ReactNode): React.ReactNode => {
+  const wrapWithDnd = (content: React.ReactNode): React.ReactNode => {
+    // 格子裡的字(切換、編輯{欄名})經 context 交給格子(cell-registry.tsx DataTableCellLabels;BL-087)
+    const node = <DataTableCellLabelsContext.Provider value={tableLabels}>{content}</DataTableCellLabelsContext.Provider>
     if (!enableRowDrag && !enableColumnReorder) return node
     return (
       <DndContext

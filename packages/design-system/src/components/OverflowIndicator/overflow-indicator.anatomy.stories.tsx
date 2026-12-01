@@ -68,7 +68,7 @@ function HiddenItems({ shape, count }: { shape: ShapeKey; count: number }) {
 }
 
 // font-size 依 shape 分流(re-verified 2026-07-04):circle shape 走元件內建 triggerText
-// map(overflow-indicator.tsx:28-32),tag shape 走 tagVariants({ size })(tag.tsx:40-44)。
+// map(overflow-indicator.tsx:28-32),tag shape 走 tagVariants({ size })(tag.tsx:41-45)。
 // circleText / tagText 兩欄分別對應,避免把 circle-only 字級當成兩 shape 通用。
 const SIZE_SPECS: Record<
   SizeKey,

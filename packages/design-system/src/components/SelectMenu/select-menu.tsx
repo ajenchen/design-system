@@ -24,6 +24,7 @@ import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-a
 import { applySelectAll, clearSelection } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
 import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
+import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-menu-text'
 
 /**
  * SelectMenu — Popover + Command 組成的完整下拉選單
@@ -284,23 +285,17 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   filterOption = true,
   creatable = false,
   onCreate,
-  createLabel = (q) => `直接使用「${q}」`,
   search: controlledSearch,
   onSearchChange,
   children,
-  searchPlaceholder = '搜尋…', // i18n-allow: DS default; consumer override via searchPlaceholder prop
-  searchAriaLabel = '搜尋選項', // i18n-allow: DS default; consumer override via searchAriaLabel prop
-  emptyText = '沒有選項', // i18n-allow: DS default(2026-09-08 user 拍板:一句到底,對應 No options;打開就沒選項與搜尋無結果共用);consumer override via emptyText prop
-  loadingText = '載入選項中', // i18n-allow: DS default; consumer override via loadingText prop
-  searchHintText = '輸入關鍵字搜尋', // i18n-allow: DS default(2026-09-09:遠端搜尋還沒打字、也沒建議時的提示);consumer override via searchHintText prop
-  selectAllLabel = '全選', // i18n-allow: DS default; consumer override via selectAllLabel prop
-  deselectAllLabel = '取消全選', // i18n-allow: DS default; consumer override via deselectAllLabel prop
+  // 文字參數:這裡只取 consumer 傳的值(…Prop),最終的字由下方 useSelectMenuText 解析(預設字住 select-menu-text.ts)
+  createLabel: createLabelProp, searchPlaceholder: searchPlaceholderProp, searchAriaLabel: searchAriaLabelProp, emptyText: emptyTextProp, loadingText: loadingTextProp,
+  searchHintText: searchHintTextProp, selectAllLabel: selectAllLabelProp, deselectAllLabel: deselectAllLabelProp, unrestrictedLabel: unrestrictedLabelProp,
+  suggestionsLabel: suggestionsLabelProp, 'aria-label': ariaLabelProp,
   unrestricted = false,
-  unrestrictedLabel = '不限', // i18n-allow: DS default; consumer override via unrestrictedLabel prop
   unrestrictedValue = '__unrestricted__',
   optionsLoading = false,
   suggestions,
-  suggestionsLabel = '建議', // i18n-allow: DS default(2026-09-09 user 拍板「群組標題名叫Suggestion之類的」);consumer override via suggestionsLabel prop
   size = 'md',
   align = 'start',
   minWidth,
@@ -314,9 +309,13 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   contentId,
   onFieldBlur,
   fieldParts,
-  'aria-label': ariaLabel = '選項清單', // i18n-allow: DS default; consumer override via aria-label prop
   className,
 }, _ref) {
+  // ── DS 預設字:參數 → I18nProvider `select-menu.<鍵>` → 預設(select-menu-text.ts;lib/i18n/README.md「Fallback chain」)──
+  const { createLabel, searchPlaceholder, searchAriaLabel, emptyText, loadingText, searchHintText, selectAllLabel, deselectAllLabel, unrestrictedLabel, suggestionsLabel, ariaLabel, listboxLabel } = useSelectMenuText({
+    createLabel: createLabelProp, searchPlaceholder: searchPlaceholderProp, searchAriaLabel: searchAriaLabelProp, emptyText: emptyTextProp, loadingText: loadingTextProp, searchHintText: searchHintTextProp,
+    selectAllLabel: selectAllLabelProp, deselectAllLabel: deselectAllLabelProp, unrestrictedLabel: unrestrictedLabelProp, suggestionsLabel: suggestionsLabelProp, ariaLabel: ariaLabelProp,
+  })
   // ── State ──
   // 2026-06-11 R2 bug fix:原手寫 `setOpen = controlledOnOpenChange ?? setInternalOpen` 在
   // uncontrolled + onOpenChange listener 場景(傳 onOpenChange 不傳 open)會讓 listener 蓋掉
@@ -699,7 +698,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
             aria-busy={optionsLoading || undefined}
             // 2026-07-06 A11y:cmdk List 的 aria-label 由其 `label` prop 渲染(內部 spread 後 override,
             // 直接傳 aria-label 會被 cmdk default "Suggestions" 蓋掉 silent 失效)— 必走 label prop。
-            label="選項" // i18n-allow: DS default; listbox accessible name
+            label={listboxLabel}
           >
             {/* 空狀態與 loading 的置中、最小高度都由 CommandEmpty own(2026-09-08);這裡只給內容 */}
 

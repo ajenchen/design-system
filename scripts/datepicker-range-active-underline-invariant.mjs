@@ -458,7 +458,8 @@ async function runOnce(dpr, mutate, only = null) {
         console.log(`  (畫面:${file})`)
       }
       const clickEnd = async (scope, end) => {
-        await page.click(`${scope} button[aria-label="${PLACEHOLDER[end === 'start' ? 0 : 1]}"]`, { timeout: WAIT_CAP_MS })
+        // 找端點鈕用結構(data-range-end),不用讀屏名稱:有值時名稱 = 端點名 + 值(2026-12-01 起,date-picker.spec.md「A11y 預設」),不再只是 placeholder
+        await page.click(`${scope} button[data-range-end="${end}"]`, { timeout: WAIT_CAP_MS })
         await d.settle(); await parkPointer(page); await d.settle()
       }
 

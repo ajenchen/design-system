@@ -139,8 +139,8 @@ cmdk 的 `defaultFilter` 是公開匯出(`node_modules/cmdk` 的 `exports`),直�
 
 ### 英文用字
 
-程式與英文標籤**避開 `Any`**:`../DataTable/filter-operators.ts:134` 與 `:149` 的 `has_any_of`
-其 `labelEn` 已經是 `'Any'`(含其中之一),而那個篩選面板用的正是本元件 —— 會同畫面撞名。
+程式與英文標籤**避開 `Any`**:篩選運算子 `has_any_of`(`../DataTable/filter-operators.ts` `FILTER_OPERATOR_DEFAULT_LABELS.operatorHasAnyOf`「含其中之一」)
+的英文候選裡有 `Any` / `is any of`(2026-12-01 前 `labelEn` 寫 `'Any'`;已刪,運算子英文待 user 選一家 —— BL-128),而那個篩選面板用的正是本元件 —— 會同畫面撞名。
 
 ### 單選不提供
 

@@ -18,13 +18,14 @@ import { ChevronRight } from 'lucide-react'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { dragSourceClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
-import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 // 步驟結果的圖示與顏色和 FileItem 同一份(user 2026-10-06 第 4 點照 AI 建議採用,原話全文見待辦總帳 T4;tree-view.spec.md「步驟結果」)
 import { RESULT_STATUS_ICON } from '@/design-system/components/FileItem/file-item-status'
 import { STEP_STATUS_TEXT } from '@/design-system/components/Steps/step-status-text'
+import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 // 步驟導覽樹的判定(點大步驟的文字、Enter / 空白鍵、連點保護、列尾結果、灰底)—— 純函式,判定表 scripts/test-tree-step-navigation.mjs
 import {
   isRepeatClick,
@@ -122,7 +123,8 @@ export interface TreeDragEndEvent {
 
 /**
  * 鍵盤重排(`Cmd/Ctrl+Shift+方向鍵`,2026-07-14 v1)的 SR 播報文案 — zh-TW 預設,
- * per-key merge 覆寫(i18n 覆寫點)。詳 tree-view.spec.md「鍵盤重排」。
+ * per-key merge 覆寫;沒給的鍵看 I18nProvider `tree-view.<鍵>`(2026-12-01 起,BL-087)。詳 tree-view.spec.md「鍵盤重排」。
+ * 名字(`label` / `targetLabel` / …)是那一列畫出來的字,沒有任何字時是空字串(不是 id;研究 158 D2「永不念 id」)。
  * @public
  */
 // code-quality-allow: dead-export — public prop type — consumer 覆寫播報文案的參數型別
@@ -153,19 +155,22 @@ export interface TreeReorderAnnouncements {
 // 則走 CSS token 的 Tailwind class(跨元件視覺一致)。結構對齊:子 chevron 對齊父 icon,子 icon 對齊父 label。
 const INDENT_STEP: Record<SizeKey, number> = { sm: 24, md: 24, lg: 28 }
 
-// 鍵盤重排 SR 播報預設文案(zh-TW;consumer 經 `reorderAnnouncements` prop per-key 覆寫)。
+// 鍵盤重排 SR 播報預設文案(zh-TW)。取值 `reorderAnnouncements` prop(逐鍵)→ I18nProvider `tree-view.<鍵>` → 這裡
+// (2026-12-01 起也讀 I18nProvider,BL-087;`useI18nLabels`)。
 // 格式 =「結果 + 序數位置」— 非視覺使用者靠「第 n 項,共 m 項」建立位置模型
 // (世界級 cite 詳 tree-view.spec.md「鍵盤重排」段,M22)。
-// i18n-allow-block: DS default SR-only 播報文案,prop 可覆寫(同 select-menu.tsx SelectMenuLiveStatus 先例)
+// 名字是空字串(那一列沒有任何字)時不念『』、改念「項目」(2026-12-01;研究 158 D2 甲「沒有名稱只念種類 + 位置,永不念 id」——
+// 修前 `getNodeLabelText` 此時退回 id)【AI 推導】。
+// i18n-allow-block: DS default SR-only 播報文案,prop / I18nProvider 可覆寫(同 select-menu.tsx SelectMenuLiveStatus 先例)
 const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
   moved: ({ label, targetLabel, position, index, count }) =>
-    `已將『${label}』移到『${targetLabel}』${position === 'before' ? '之前' : '之後'},第 ${index} 項,共 ${count} 項`,
+    `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'},第 ${index} 項,共 ${count} 項`,
   movedInside: ({ label, folderLabel, index, count }) =>
     index !== undefined && count !== undefined
-      ? `已將『${label}』移入『${folderLabel}』,第 ${index} 項,共 ${count} 項`
-      : `已將『${label}』移入『${folderLabel}』`,
+      ? `已將${label ? `『${label}』` : '項目'}移入${folderLabel ? `『${folderLabel}』` : '資料夾'},第 ${index} 項,共 ${count} 項`
+      : `已將${label ? `『${label}』` : '項目'}移入${folderLabel ? `『${folderLabel}』` : '資料夾'}`,
   movedOut: ({ label, parentLabel, level }) =>
-    `已將『${label}』移出到『${parentLabel}』之後,第 ${level} 層`,
+    `已將${label ? `『${label}』` : '項目'}移出到${parentLabel ? `『${parentLabel}』` : '上一層'}之後,第 ${level} 層`,
   blocked: ({ reason, targetLabel }) => {
     switch (reason) {
       case 'top': return '已在最上方'
@@ -221,11 +226,18 @@ const warnStepOnce = (key: string, message: string) => {
 }
 
 // 步驟結果的讀屏文字(列的 aria-describedby 指過去;tree-view.spec.md「步驟結果」)。
-// 自己的結果直接讀 Steps 那一份(`../Steps/step-status-text.ts`,兩處同一組字);代顯的兩句是 AI 推導,只有 TreeView 有。
-// i18n-allow-block: DS default SR-only 文案(同本檔 DEFAULT_REORDER_ANNOUNCEMENTS 先例)
-const STEP_RESULT_TEXT: Record<'own' | 'proxy', Record<StepResult, string>> = {
-  own: { completed: STEP_STATUS_TEXT.completed, error: STEP_STATUS_TEXT.error },
-  proxy: { completed: '全部已完成', error: '其中有錯誤' },
+// 自己的結果直接讀 Steps 那一份(`../Steps/step-status-text.ts`,兩處同一組字 —— I18nProvider 也是同一組鍵 `steps.statusCompleted` /
+// `steps.statusError`,同字同義共用);代顯的兩句是 AI 推導,只有 TreeView 有(I18nProvider `tree-view.stepProxyCompleted` / `stepProxyError`)。
+// 由 TreeItem 用 `useStepResultText` 解析(2026-12-01 前是寫死的 module 常數,BL-087)。
+function useStepResultText(): Record<'own' | 'proxy', Record<StepResult, string>> {
+  const { t } = useI18n()
+  return React.useMemo(() => ({
+    own: { completed: t('steps', 'statusCompleted', STEP_STATUS_TEXT.completed), error: t('steps', 'statusError', STEP_STATUS_TEXT.error) },
+    proxy: {
+      completed: t('tree-view', 'stepProxyCompleted', '全部已完成'), // i18n-allow: DS 預設 SR-only 文案
+      error: t('tree-view', 'stepProxyError', '其中有錯誤'), // i18n-allow: DS 預設 SR-only 文案
+    },
+  }), [t])
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -529,10 +541,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // 不可借 dnd-kit DndContext 內建 live region — 它只播 dnd-kit 管理的 drag session,
     // 自建鍵盤路徑觸不到。消費 select-menu.tsx SelectMenuLiveStatus role="status" 先例。
     const [reorderAnnouncement, setReorderAnnouncement] = React.useState('')
-    const announcements = React.useMemo(
-      () => ({ ...DEFAULT_REORDER_ANNOUNCEMENTS, ...reorderAnnouncementsProp }),
-      [reorderAnnouncementsProp]
-    )
+    // reorderAnnouncements prop(逐鍵)→ I18nProvider `tree-view` → 預設(lib/i18n/README.md「Fallback chain」;BL-087)
+    const announcements = useI18nLabels('tree-view', DEFAULT_REORDER_ANNOUNCEMENTS, reorderAnnouncementsProp)
     // sr-only 操作說明節點 id(tree 容器 aria-describedby 指向;僅 draggable 渲染)
     const reorderInstructionsId = `${idPrefix}tree-reorder-instructions`
 
@@ -686,8 +696,41 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // 這裡把指標路徑也接上,並誠實回報結果:守衛擋下(不合法 target / 子樹內)
     // 就播「未變更」而不是假的成功。共用 SSOT 見 `lib/drag-announcements.ts`。
     const dragOutcomeRef = React.useRef<DragOutcome | null>(null)
-    // 指標拖曳的播報走 polite 區域 + 繁中操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
-    const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: '項目' })
+    // 拖曳播報念的名稱與位置(2026-12-01,BL-085;研究 158 D2 甲:名稱 + 位置,永不念 id):
+    // 名稱 = 項目 label(字串直接用;是元素就取那一列畫出來的字;都沒有 = 沒有名字),位置 = 同一層(同一個父項)第幾項(畫面上展開的那幾項)。
+    // 跟鍵盤重排的 `getNodeLabelText` 差在最後一步:那一支沒有字時退回 id,這裡不退。
+    // 某一層(`parentId`;null = 最外層)此刻畫面上的項目 id(DOM 序,收合的分支不算)
+    const openSiblingIds = React.useCallback((parentId: string | null): string[] => {
+      const tree = treeRef.current
+      if (!tree) return []
+      return Array.from(tree.querySelectorAll<HTMLElement>('[data-tree-id]'))
+        .filter(isInOpenBranch)
+        .filter((el) => (el.dataset.treeParentId || null) === parentId)
+        .map((el) => el.dataset.treeId ?? '')
+    }, [])
+    const parentIdOf = React.useCallback((id: string): string | null =>
+      treeRef.current?.querySelector<HTMLElement>(`[data-tree-id="${cssEscape(id)}"]`)?.dataset.treeParentId || null, [])
+    const dragItemInfo = React.useCallback((id: string): DragItemInfo => {
+      const info = getNodeInfo(id)
+      const text = typeof info?.label === 'string' ? info.label : treeRef.current?.querySelector<HTMLElement>(rowSelector(id))?.textContent?.trim()
+      const index = openSiblingIds(parentIdOf(id)).indexOf(id)
+      return { name: text || undefined, position: index >= 0 ? index + 1 : undefined }
+    }, [getNodeInfo, openSiblingIds, parentIdOf])
+    // 放下後的位置(同鍵盤重排 `movedIndex` 的算法:拿掉被拖的那一項再插入):before / after = 目標那一層;
+    // inside = 接在資料夾子項尾端(consumer 對 inside 的慣例,同鍵盤重排「移入」);資料夾收合時子項沒掛上、算不出來 → 不給位置。
+    const treeDropPlacement = React.useCallback((sourceId: string, dt: { id: string; position: TreeDropPosition }): { position?: number; count?: number } => {
+      if (dt.position === 'inside') {
+        if (!expandedIds.has(dt.id)) return {}
+        const children = openSiblingIds(dt.id).filter((id) => id !== sourceId)
+        return { position: children.length + 1, count: children.length + 1 }
+      }
+      const order = openSiblingIds(parentIdOf(dt.id)).filter((id) => id !== sourceId)
+      const targetIndex = order.indexOf(dt.id)
+      if (targetIndex < 0) return {}
+      return { position: (dt.position === 'before' ? targetIndex : targetIndex + 1) + 1, count: order.length + 1 }
+    }, [expandedIds, openSiblingIds, parentIdOf])
+    // 指標拖曳的播報走 polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
+    const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', describe: (item) => dragItemInfo(String(item.id)) })
 
     const handleDragEnd = React.useCallback((event: DragEndEvent) => {
       dragOutcomeRef.current = null
@@ -696,7 +739,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const dt = dropTargetRef.current
       // descendant guard 同 handleDragOver(dt 已由 dragOver guard 保證為 null,此為 belt-and-braces)
       if (over && !isInSubtree(String(over.id), String(active.id)) && dt) {
-        dragOutcomeRef.current = { kind: '項目', label: String(active.id) }
+        dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, ...treeDropPlacement(String(active.id), dt) }
         onDragEndProp?.({
           sourceId: String(active.id),
           targetId: String(over.id),
@@ -705,7 +748,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
       setDraggingId(null)
       setDropTarget(null)
-    }, [onDragEndProp, isInSubtree])
+    }, [onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement])
 
     const handleDragCancel = React.useCallback(() => {
       if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
@@ -828,13 +871,14 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // 啟動鍵是 Enter / 空白鍵 —— 本元件那兩個鍵是「選取目前列」;每按即 commit 的語意也與抓取模式不同。
     // (2026-09-25 更正:舊理由「列不可聚焦、與虛擬焦點結構性不相容」在列改為真焦點後已不成立。)
 
-    // 播報用 label 文字:registry label 是 ReactNode — string 直接用,否則退 DOM row textContent。
+    // 播報用 label 文字:registry label 是 ReactNode — string 直接用,否則退 DOM row textContent;都沒有 = 空字串
+    // (2026-12-01 前退回 id;研究 158 D2 甲「永不念 id」,預設句遇到空字串改念「項目」,見 DEFAULT_REORDER_ANNOUNCEMENTS)。
     const getNodeLabelText = React.useCallback(
       (id: string): string => {
         const info = getNodeInfo(id)
         if (typeof info?.label === 'string') return info.label
         const rowEl = treeRef.current?.querySelector<HTMLElement>(rowSelector(id))
-        return rowEl?.textContent?.trim() || id
+        return rowEl?.textContent?.trim() ?? ''
       },
       [getNodeInfo]
     )
@@ -1376,6 +1420,9 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
   ({ id, label, icon: Icon, checkbox, inlineActions, inlineActionsSlot, actionsReveal = 'hover', indicator, selectable = true, status, disabled, children, className, style, onClick, ...props }, ref) => {
     const ctx = useTreeView()
     const depth = React.useContext(DepthContext)
+    // 列上的讀屏字(展開鈕、步驟結果;I18nProvider `tree-view` / `steps`,BL-087)
+    const { t } = useI18n()
+    const stepResultText = useStepResultText()
     // 這一列的所有上層都展開著(這一列看得到);收起動畫期間的子列不算(步驟導覽樹的灰底不會同時出現在兩列)
     const branchOpen = React.useContext(BranchOpenContext)
     const {
@@ -1664,7 +1711,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
           <ItemInlineActionButton
             icon={ChevronRight}
             tabIndex={-1}
-            aria-label={isExpanded ? '收合' : '展開'}
+            aria-label={isExpanded ? t('tree-view', 'collapse', '收合') : t('tree-view', 'expand', '展開')} // i18n-allow: DS 預設(I18nProvider tree-view 可換)
             aria-expanded={isExpanded}
             onClick={handleChevronClick}
             // 展開 / 收合的旋轉是狀態切換的動畫,不是滑過回饋 → 保留(motion.spec.md「hover 回饋不做過渡」只管滑過;
@@ -1839,7 +1886,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                     return (
                       <>
                         <ResultIcon size={iconPx} className={cn('shrink-0', disabled ? 'text-fg-disabled' : color)} aria-hidden />
-                        <span id={statusTextId} className="sr-only">{STEP_RESULT_TEXT[rowResult.proxy ? 'proxy' : 'own'][rowResult.result]}</span>
+                        <span id={statusTextId} className="sr-only">{stepResultText[rowResult.proxy ? 'proxy' : 'own'][rowResult.result]}</span>
                       </>
                     )
                   })()}

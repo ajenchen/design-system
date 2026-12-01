@@ -51,6 +51,8 @@
  * S14(人員名片只有一個建構器)、R13 對照改 break-words、R14(多字值只在空白處斷)、R15(深色溢出清單每人一列)、R16(Coachmark 頁腳靠右、primary 最右)。
  * 2026-11-29 S10「spec 說接了 I18nProvider」量性質不量代理(M37):文案物件被同資料夾另一支的文案物件繼承、由那一支呼叫 useI18n 再整份傳進來,也算接上
  *(Calendar 詳情:calendar-event-detail.tsx 的 CalendarEventDetailLabels ← calendar.tsx CalendarLabels extends);對照組 s10d 紅(繼承的那支也沒讀)/ 乾淨對照 s10e 不紅。
+ * 2026-12-01 S10「讀 I18nProvider」認 useI18n() 與 useI18nLabels() 兩個 hook(BL-087:整份預設字物件交給 useI18nLabels 的 FileViewer / BulkActionBar /
+ * horizontal-overflow 原本被量成「沒接」);乾淨對照 s10h 不紅、對照組 s10c(兩個都沒呼叫)仍紅。
  *
  * 用法:
  *   node scripts/overlay-story-contract-invariant.mjs                 靜態 + 真建置(預設 storybook-static)
@@ -398,17 +400,21 @@ function runStatic(files, { quiet = false } = {}) {
     // CalendarEventDetailLabels ← calendar.tsx `CalendarLabels extends CalendarEventDetailLabels`,Calendar 解析後把 labels 傳給詳情)——
     // 量的是「文案到得了 I18nProvider」這個性質本身(M37),不是「這一支檔自己呼叫了 useI18n」這個代理
     const ownLabels = [...src.matchAll(/export interface ([A-Z][A-Za-z]*Labels)\b/g)].map((m) => m[1])
-    const readViaSibling = siblings.some((k) => k !== rel && k.endsWith('.tsx') && !k.endsWith('.stories.tsx') && /\buseI18n\(/.test(files.get(k))
+    // 讀 I18nProvider 的兩個 hook:單字 useI18n(),或整份預設字物件 useI18nLabels()(2026-12-01 BL-087:FileViewer / BulkActionBar /
+    // horizontal-overflow 改用後者,只認 useI18n( 會把「接上了」量成「沒接」—— 同一個代理問題,M37)
+    const readsI18n = (s) => /\buseI18n(?:Labels)?\(/.test(s)
+    const readViaSibling = siblings.some((k) => k !== rel && k.endsWith('.tsx') && !k.endsWith('.stories.tsx') && readsI18n(files.get(k))
       && ownLabels.some((n) => new RegExp(`interface [A-Z][A-Za-z]*Labels extends[^{]*\\b${n}\\b`).test(files.get(k))))
     // 那一句點名了語系組(I18nProvider `boolean-value`…),而那一組的 t() 住在別的檔 = 講的是那個模組,不是這支元件(2026-11-30:
     // data-table.spec.md 寫唯讀布林格的讀屏字經 `boolean-value`(SelectionControl/boolean-value.tsx),被算成欄位顯示面板的宣稱 → 假紅;M37 量性質)
     const namedElsewhere = (l) => {
       const keys = [...l.matchAll(/I18nProvider(?:\s*的)?\s*`([a-z][a-z0-9-]*)[.`]/g)].map((m) => m[1])
-      return keys.length > 0 && keys.every((key) => [...files].some(([k, s]) => k !== rel && /\.tsx?$/.test(k) && s.includes(`t('${key}'`)))
+      return keys.length > 0 && keys.every((key) => [...files].some(([k, s]) => k !== rel && /\.tsx?$/.test(k)
+        && (s.includes(`t('${key}'`) || s.includes(`useI18nLabels('${key}'`) || s.includes(`resolveI18nLabels(t, '${key}'`))))
     }
     for (const spec of siblings.filter((k) => k.endsWith('.spec.md'))) {
       files.get(spec).split('\n').forEach((l, i) => {
-        if (/I18nProvider/.test(l) && !/還沒接|未接|尚未|沒有接/.test(l) && !/\buseI18n\(/.test(src) && !readViaSibling && !namedElsewhere(l)) s10.add(`${spec}:${i + 1} 說這支元件的文案經 I18nProvider,但 ${rel} 沒有呼叫 useI18n() —— 文件宣稱 ≠ 程式(M32 子規則;lib/i18n/README.md「Migration status」)`)
+        if (/I18nProvider/.test(l) && !/還沒接|未接|尚未|沒有接/.test(l) && !readsI18n(src) && !readViaSibling && !namedElsewhere(l)) s10.add(`${spec}:${i + 1} 說這支元件的文案經 I18nProvider,但 ${rel} 沒有呼叫 useI18n() / useI18nLabels() —— 文件宣稱 ≠ 程式(M32 子規則;lib/i18n/README.md「Migration status」)`)
       })
     }
   }
@@ -1472,6 +1478,11 @@ const STATIC_CLEAN = [
     ['packages/design-system/src/__selftest__/s10f/member-card.tsx', 'export interface MemberCardLabels { title: string }\nexport interface MemberCardProps { labels?: Partial<MemberCardLabels> }'],
     ['packages/design-system/src/__selftest__/s10f/member-card.spec.md', '是 / 否格的讀屏字經 I18nProvider `yes-no-value`.true / .false(共用模組)'],
     ['packages/design-system/src/__selftest__/s10f-shared/yes-no-value.tsx', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nexport function useYesNo() { const { t } = useI18n(); return t('yes-no-value', 'true', '是') }"],
+  ]],
+  // S10:整份文案物件交給 useI18nLabels(FileViewer / BulkActionBar 的形狀,2026-12-01 BL-087)= 讀了 I18nProvider,不紅(對照 s10c:兩個 hook 都沒呼叫 → 紅)
+  [[
+    ['packages/design-system/src/__selftest__/s10h/member-card.tsx', "import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'\nexport interface MemberCardLabels { title: string }\nexport interface MemberCardProps { labels?: Partial<MemberCardLabels> }\nconst DEFAULTS: MemberCardLabels = { title: '成員' }\nexport function useMemberCardLabels(p: MemberCardProps) { return useI18nLabels('member-card-h', DEFAULTS, p.labels) }"],
+    ['packages/design-system/src/__selftest__/s10h/member-card.spec.md', '`labels` 逐鍵 → I18nProvider `member-card-h.<鍵>` → DS 預設'],
   ]],
   ['packages/design-system/src/__selftest__/clean-multi-component.tsx', "export interface AgentDecisionCardLabels { cancel?: string }\nconst DEFAULT_LABELS: AgentDecisionCardLabels = { cancel: '取消' }\nfunction AgentDecisionCard({ labels }: { labels?: AgentDecisionCardLabels }) { const l = { ...DEFAULT_LABELS, ...labels }; return <Button aria-label={l.cancel} /> }\nfunction AgentPanelHeader() { return <Button aria-label=\"新對話\" /> }"],
 ]

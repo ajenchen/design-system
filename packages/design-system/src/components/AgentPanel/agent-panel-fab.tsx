@@ -46,6 +46,7 @@ import { ArrowLeftFromLine, ArrowRightToLine } from 'lucide-react'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
+import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { AgentPanelDockContext, type AgentPanelDockLink } from './agent-panel-dock-context'
 import {
   AGENT_BRAND,
@@ -141,6 +142,7 @@ function FabGlow() {
 const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
   ({ logoState = 'still', className, 'aria-label': ariaLabel, ...props }, ref) => {
     const reduced = usePrefersReducedMotion()
+    const { t } = useI18n() // 讀屏名稱:aria-label prop → I18nProvider `agent-panel.fabOpen` → DS 預設
     // 光圈只給招喚態(有新訊要人回頭看);思考態的訊號是標誌自己在轉,不加光圈以免兩個 loop 打架。
     const showGlow = logoState === 'attract' && !reduced
     return (
@@ -150,7 +152,7 @@ const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
         <button
           ref={ref}
           type="button"
-          aria-label={ariaLabel ?? '開啟智慧代理'} // i18n-allow: DS 預設文案,aria-label prop 可覆寫
+          aria-label={ariaLabel ?? t('agent-panel', 'fabOpen', '開啟智慧代理')}
           className={cn(
             'inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-none p-[2px]',
             'shadow-[var(--elevation-200)] transition-[transform,box-shadow] duration-[var(--motion-duration-overlay)]',
@@ -515,9 +517,11 @@ export interface AgentFabDockProps extends Omit<AgentFabProps, 'className' | 'on
   onClick?: React.MouseEventHandler<HTMLButtonElement>
   /** 定位殼 className(殼為 absolute,舞台需 relative)。 */
   className?: string
-  /** 文案(可覆寫供 i18n)。 */
+  /** 文案(可覆寫供 i18n;逐鍵:本 prop → I18nProvider `agent-panel.fabDock` / `fabHome` / `fabTooltip` / `fabTooltipDock` → DS 預設)。 */
   labels?: { dock?: string; home?: string; tooltip?: string; tooltipDock?: string }
 }
+/** AgentFabDock 文案的 DS 預設(`labels` 的形狀;I18nProvider 鍵 = `fab` + 鍵首字大寫,同決策卡 decision* 前綴規則:不加前綴會跟面板其他零件撞名):dock / home 2026-09-03 user 拍板(「按鈕」點名對象,不與內容縮放的「縮小」混淆);tooltip = user 原話(原「問我或是推我到旁邊」改短);tooltipDock 小鈕只寫開啟(= 入口鈕的 aria-label) */
+const AGENT_FAB_DOCK_DEFAULT_LABELS = { dock: '縮小按鈕', home: '放大按鈕', tooltip: '問我或推走我', tooltipDock: '開啟智慧代理' }
 
 const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
   (
@@ -535,6 +539,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     ref,
   ) => {
     const reduced = usePrefersReducedMotion()
+    const { t } = useI18n()
     const [uncontrolled, setUncontrolled] = React.useState<AgentFabPlacement>(defaultPlacement)
     const placement = placementProp ?? uncontrolled
     const setPlacement = React.useCallback(
@@ -618,13 +623,8 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     /** 帶只在拖 40 圓鈕時可見(拖小鈕不顯示;user 2026-09-03)。 */
     const showZones = drag?.origin === 'home'
 
-    const text = {
-      dock: labels?.dock ?? '縮小按鈕', // i18n-allow: DS 預設文案(2026-09-03 user 拍板;「按鈕」點名對象,不與內容縮放的「縮小」混淆),labels 可覆寫
-      home: labels?.home ?? '放大按鈕', // i18n-allow: DS 預設文案(2026-09-03 user 拍板),labels 可覆寫
-      tooltip: labels?.tooltip ?? '問我或推走我', // i18n-allow: DS 預設文案(2026-09-03 user 原話,原「問我或是推我到旁邊」改短),labels 可覆寫
-      tooltipDock: labels?.tooltipDock ?? '開啟智慧代理', // i18n-allow: DS 預設文案(小鈕只寫開啟;= aria-label),labels 可覆寫
-    }
-    const buttonLabel = ariaLabel ?? '開啟智慧代理' // i18n-allow: DS 預設文案,aria-label prop 可覆寫
+    const text = resolveI18nLabels(t, 'agent-panel', AGENT_FAB_DOCK_DEFAULT_LABELS, labels, { keyPrefix: 'fab' })
+    const buttonLabel = ariaLabel ?? t('agent-panel', 'fabOpen', '開啟智慧代理')
 
     /** 鍵盤:家 → 貼邊(停在帶底);貼邊 ↑↓ 16px、← / Home 回家;Shift+F10 開選單。 */
     const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {

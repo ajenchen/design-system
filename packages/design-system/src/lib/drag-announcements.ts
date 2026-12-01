@@ -8,9 +8,20 @@
 // 於是四處全部吃 dnd-kit 的英文預設播報(`core.esm.js:44-72`),而且是從它自己的
 // 生命週期發的 —— **不知道我們的守衛已經 return、根本沒重排**,會播假的成功訊息。
 //
-// 這一份是四處共用的繁中播報 SSOT。措辭沿用 DS 既有的 reorder 播報 canonical
+// 這一份是四處共用的播報 SSOT。措辭沿用 DS 既有的 reorder 播報 canonical
 // (`TreeView` 的 `DEFAULT_REORDER_ANNOUNCEMENTS`,tree-view.tsx)的句型,
 // 不另創語氣。
+//
+// **念什麼:名稱 + 位置,沒有名稱只念種類 + 位置,永不念內部 id**(2026-12-01,BL-085;研究 158 D2 甲 ——
+// user 2026-12-01 決策頁「決策頁其他的部分照你建議」(協調者轉述),取代 BL-085 原建議「沒給才退回 id」)。
+// 修前四處都念 dnd-kit 的 `active.id`(例「已提起列『row_8f3a』」),對使用者沒有意義。
+// 名稱與位置由呼叫端從自己的資料找(`describe` 與 `DragOutcome`),這裡不碰 id。
+// 句型同 TreeView 鍵盤重排「…,第 n 項,共 m 項」(tree-view.tsx `DEFAULT_REORDER_ANNOUNCEMENTS` 註解:
+// 「非視覺使用者靠『第 n 項,共 m 項』建立位置模型」);MUI X 的欄重排播報同型(「Column ${columnName} moved to position
+// ${formatNumber(position)} of ${formatNumber(total)}.」,https://github.com/mui/mui-x/blob/136da894f25ed817b34982ef745fa0a0600483d8/packages/x-data-grid/src/constants/localeTextConstants.ts#L326-L327 )。
+//
+// **字經 I18nProvider 換**(componentKey `drag-announcements`;2026-12-01,BL-085):句子是函式鍵(參數 = 種類字、名稱、位置),
+// 種類字(列 / 欄位 / 排序條件 / 項目)與操作說明也是鍵;不傳 = 下方預設(繁中)。
 //
 // **誠實回報結果是本模組的核心契約**:`onDragEnd` 必須由呼叫端提供「有沒有真的
 // commit」的判定,沒 commit 就播「未變更」。dnd-kit 的 dispatch 順序是
@@ -39,39 +50,128 @@
 // 交給 dnd-kit 的那份永遠是空字串(它的 assertive 區域因此一個字都不會唸)。
 // 世界級並非一致(react-beautiful-dnd 的 announcer 是 assertive),這裡依 DS 內既有 canonical(M23)取 polite。
 //
-// **操作說明也一併改成繁中**:dnd-kit 預設的 `screenReaderInstructions.draggable`
+// **操作說明也一併改掉**:dnd-kit 預設的 `screenReaderInstructions.draggable`
 // ("To pick up a draggable item, press the space bar…")會被掛到每一顆把手的 `aria-describedby`,
 // 四個 DndContext 先前全部唸英文。
+//
+// **提起與操作說明講同一組鍵**(2026-12-01,BL-085 part miss158-10):修前提起時說「放開或按 Enter 放下」、操作說明說
+// 「再按空白鍵放下」。dnd-kit 6.3.1 KeyboardSensor 的預設鍵:`start: [Space, Enter]`、`cancel: [Esc]`、`end: [Space, Enter, Tab]`
+// (`@dnd-kit/core` 6.3.1 dist/core.esm.js `defaultKeyboardCodes`;DS 的感測器都沒改 `keyboardCodes`)→ 兩句都寫「空白鍵或 Enter」
+// 【AI 推導 2026-12-01】(Tab 也會放下,但它同時移走焦點,不當成操作方式教)。
 
 import * as React from 'react'
+import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { claimEscape, escapeLayerProps, type EscapeLayerProps } from '@/design-system/lib/overlay-escape'
+
+/**
+ * 被拖的東西是什麼:DS 認得的四種(字經 I18nProvider `drag-announcements.kindRow` / `kindColumn` / `kindSort` / `kindItem` 換),
+ * 或產品自己的種類字 `{ text }`(已經是使用者的語言,原樣念;例:Tabs 範例的「檢視」)。
+ */
+export type DragItemKind = 'row' | 'column' | 'sort' | 'item' | { text: string }
 
 /** 拖曳結果。`null` = 沒有真的重排(被守衛擋下 / 使用者放在原位)。 */
 export interface DragOutcome {
-  /** 播報時用來指稱被移動的東西,例如「列」「欄位」「項目」 */
-  kind: string
-  /** 被移動者的可讀名稱 */
-  label: string
+  /** 被移動的東西是什麼(同 `DragAnnouncementArgs.kind`) */
+  kind: DragItemKind
+  /** 被移動者的可讀名稱(產品給的名字);沒有就不給 —— 播報只念種類與位置,**不得填內部 id** */
+  name?: string
+  /** 放下後在同一層的位置(1-based);算不出來(例:放進收合的資料夾,子項還沒掛上)時不給 */
+  position?: number
+  /** 同一層的總數(與 `position` 一起給) */
+  count?: number
 }
 
-/** dnd-kit 傳給播報的 active 形狀(只取我們用得到的部分)。 */
-interface ActiveLike {
-  id: string | number
-  data?: { current?: { type?: string } }
+/** 被拖的東西 / 拖到的落點的可讀資訊(`describe` 回傳;任一欄位沒有就不給,播報就不念它)。 */
+export interface DragItemInfo {
+  /** 產品給的名字(不得填內部 id) */
+  name?: string
+  /** 此刻在同一層的位置(1-based) */
+  position?: number
 }
+
+/** dnd-kit 傳給播報的 active / over 形狀(只取我們用得到的部分)。 */
+export interface DragItemRef {
+  id: string | number
+  data?: { current?: Record<string, unknown> }
+}
+
+/**
+ * 播報與操作說明的字(I18nProvider componentKey `drag-announcements`;不傳 = 下方 `DRAG_ANNOUNCEMENT_DEFAULT_LABELS`)。
+ * 句子的參數:`kind` = 已解析的種類字(`kindRow` 等,或產品的 `{ text }`)、`name` = 名稱(沒有就是 undefined)、
+ * `position` / `count` = 1-based 位置與同層總數(算不出來就是 undefined)。
+ */
+export interface DragAnnouncementLabels {
+  /** 種類字:表格的列 */
+  kindRow: string
+  /** 種類字:表格的欄(表頭拖曳、欄位顯示面板) */
+  kindColumn: string
+  /** 種類字:排序面板的一條排序 */
+  kindSort: string
+  /** 種類字:其他可拖的項目(TreeView) */
+  kindItem: string
+  /** 提起(指標或鍵盤) */
+  pickedUp: (args: { kind: string; name?: string }) => string
+  /** 拖到某一項上(`name` = 那一項的名字,沒有時用 `position`) */
+  movedOver: (args: { name?: string; position?: number }) => string
+  /** 拖到不能放的地方 */
+  notOverTarget: string
+  /** 放下了但沒有重排(守衛擋下 / 放回原位) */
+  unchanged: string
+  /** 放下、已重排 */
+  moved: (args: { kind: string; name?: string; position?: number; count?: number }) => string
+  /** 取消(Esc) */
+  canceled: (args: { kind: string; name?: string }) => string
+  /** 每顆把手 `aria-describedby` 指到的操作說明 */
+  instructions: string
+}
+
+/** 預設字(繁中)。2026-12-01 前寫死在 `createDragAnnouncements` 裡、念內部 id;句子結構改成「名稱 + 位置」【AI 推導 2026-12-01,依 D2 甲】。 */
+export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
+  kindRow: '列', // i18n-allow: DS 預設(I18nProvider drag-announcements 可換)
+  kindColumn: '欄位', // i18n-allow: DS 預設
+  kindSort: '排序條件', // i18n-allow: DS 預設
+  kindItem: '項目', // i18n-allow: DS 預設
+  pickedUp: ({ kind, name }) => `已提起${kind}${name ? `『${name}』` : ''},用方向鍵移動,按空白鍵或 Enter 放下,按 Esc 取消`, // i18n-allow: DS 預設
+  movedOver: ({ name, position }) => (name ? `移到『${name}』上方` : position ? `移到第 ${position} 項上方` : '移到可放置的位置'), // i18n-allow: DS 預設
+  notOverTarget: '目前不在可放置的位置', // i18n-allow: DS 預設
+  unchanged: '未變更順序', // i18n-allow: DS 預設
+  moved: ({ kind, name, position, count }) =>
+    `已移動${kind}${name ? `『${name}』` : ''}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
+  canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''},回到原位`, // i18n-allow: DS 預設
+  instructions: '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。', // i18n-allow: DS 預設
+}
+
+/** 種類 → 已解析的種類字 */
+function kindText(kind: DragItemKind, labels: DragAnnouncementLabels): string {
+  if (typeof kind === 'object') return kind.text
+  switch (kind) {
+    case 'row': return labels.kindRow
+    case 'column': return labels.kindColumn
+    case 'sort': return labels.kindSort
+    case 'item': return labels.kindItem
+  }
+}
+
+/** 名字只收非空字串(空字串 = 沒有名字) */
+const nameOf = (info: DragItemInfo | undefined) => (typeof info?.name === 'string' && info.name !== '' ? info.name : undefined)
 
 export interface DragAnnouncementArgs {
   /** 讀取「這一趟到底有沒有 commit」。由呼叫端在自己的 onDragEnd 內設定。 */
   getOutcome: () => DragOutcome | null
   /**
-   * 被拖曳者的種類,用於 onDragStart / onDragCancel 的措辭,例如「列」。
+   * 被拖曳者的種類,用於 onDragStart / onDragCancel 的措辭。
    *
    * 同一個 `DndContext` 可能拖不只一種東西(DataTable 的列與欄共用一個),
    * 所以也接受一個函式,由 `active.data.current.type` 決定當下該說什麼。
    * 2026-09-07 錨:寫死字串時 DataTable 起始說「已提起**項目**」、結束說「已移動**欄位**」,
    * 同一趟拖曳用了兩個名字。
    */
-  kind: string | ((active: ActiveLike) => string)
+  kind: DragItemKind | ((active: DragItemRef) => DragItemKind)
+  /**
+   * 被拖的東西 / 拖到的落點叫什麼、此刻在第幾項(提起、移過、取消時念;2026-12-01,BL-085)。
+   * 呼叫端從自己的資料找(列名、欄名、項目名);沒有就回 undefined 或不給 —— 播報只念種類(與位置)。**永不念 dnd-kit 的 id**。
+   */
+  describe?: (item: DragItemRef) => DragItemInfo | undefined
   /**
    * dnd-kit 讀屏節點(操作說明 + 它自己的播報區)要掛的位置(dnd-kit `accessibility.container`);不傳 = dnd-kit 預設就地接在
    * DndContext 子節點之後。DataTable 傳表格外框之前的浮層宿主,讓這些不佔版面的節點不變成容器自判底距看到的「最後一個東西」
@@ -80,54 +180,64 @@ export interface DragAnnouncementArgs {
   container?: HTMLElement | null
 }
 
+/** 位置 / 總數只收正整數(其他 = 算不出來,不念) */
+const ordinal = (n: number | undefined) => (typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : undefined)
+
 /**
- * 建立一組繁中的 dnd-kit 播報。
+ * 建立一組 dnd-kit 播報(字 = `labels`,不傳 = 繁中預設;`useDragAccessibility` 傳的是經 I18nProvider 解析好的那一份)。
  *
  * 用法:
  * ```tsx
  * const outcomeRef = React.useRef<DragOutcome | null>(null)
  * const announcements = React.useMemo(
- *   () => createDragAnnouncements({ getOutcome: () => outcomeRef.current, kind: '列' }),
+ *   () => createDragAnnouncements({ getOutcome: () => outcomeRef.current, kind: 'row', describe: (item) => ({ name: nameOfRow(item.id) }) }),
  *   [],
  * )
- * // handleDragEnd 開頭 `outcomeRef.current = null`,真的 commit 時才設值
+ * // handleDragEnd 開頭 `outcomeRef.current = null`,真的 commit 時才設值(含放下後的位置與總數)
  * <DndContext onDragEnd={handleDragEnd} accessibility={{ announcements }}>
  * ```
  */
-export function createDragAnnouncements({ getOutcome, kind }: DragAnnouncementArgs) {
-  const kindOf = (active: ActiveLike) => (typeof kind === 'function' ? kind(active) : kind)
+export function createDragAnnouncements({ getOutcome, kind, describe, labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {
+  const kindOf = (active: DragItemRef) => kindText(typeof kind === 'function' ? kind(active) : kind, labels)
+  const info = (item: DragItemRef) => describe?.(item)
   return {
-    onDragStart: ({ active }: { active: ActiveLike }) =>
-      `已提起${kindOf(active)}『${String(active.id)}』,用方向鍵移動,放開或按 Enter 放下,Esc 取消`,
-    onDragOver: ({ over }: { over: { id: string | number } | null }) =>
-      over ? `移到『${String(over.id)}』上方` : '目前不在可放置的位置',
+    onDragStart: ({ active }: { active: DragItemRef }) =>
+      labels.pickedUp({ kind: kindOf(active), name: nameOf(info(active)) }),
+    onDragOver: ({ over }: { over: DragItemRef | null }) => {
+      if (!over) return labels.notOverTarget
+      const target = info(over)
+      return labels.movedOver({ name: nameOf(target), position: ordinal(target?.position) })
+    },
     onDragEnd: () => {
       const outcome = getOutcome()
       // **關鍵**:沒 commit 就誠實說沒變,不能沿用 dnd-kit 的「已放到 X」。
-      if (!outcome) return '未變更順序'
-      return `已移動${outcome.kind}『${outcome.label}』`
+      if (!outcome) return labels.unchanged
+      const position = ordinal(outcome.position)
+      const count = ordinal(outcome.count)
+      const placed = position !== undefined && count !== undefined && position <= count
+      return labels.moved({ kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined })
     },
-    onDragCancel: ({ active }: { active: ActiveLike }) =>
-      `已取消移動${kindOf(active)}『${String(active.id)}』,回到原位`,
+    onDragCancel: ({ active }: { active: DragItemRef }) =>
+      labels.canceled({ kind: kindOf(active), name: nameOf(info(active)) }),
   }
 }
 
 /**
- * dnd-kit 掛在每顆把手 `aria-describedby` 上的操作說明(繁中;取代 dnd-kit 的英文預設)。
- * 句型沿用 TreeView 既有的鍵盤重排說明(tree-view.tsx `DEFAULT_REORDER_ANNOUNCEMENTS.instructions`)。
+ * dnd-kit 掛在每顆把手 `aria-describedby` 上的操作說明的**預設值**(繁中;取代 dnd-kit 的英文預設)。
+ * `useDragAccessibility` 交給 dnd-kit 的是經 I18nProvider `drag-announcements.instructions` 解析後的那一份。
  */
 export const DRAG_SCREEN_READER_INSTRUCTIONS = {
-  draggable: '按空白鍵提起,用方向鍵移動,再按空白鍵放下;按 Esc 取消。', // i18n-allow: DS 預設文案
+  draggable: DRAG_ANNOUNCEMENT_DEFAULT_LABELS.instructions,
 }
 
 type DragAnnouncements = ReturnType<typeof createDragAnnouncements>
 
 /**
- * 四個 `DndContext` 共用的無障礙接線:**繁中播報 + polite 區域 + 繁中操作說明**。
+ * 四個 `DndContext` 共用的無障礙接線:**播報 + polite 區域 + 操作說明**(字經 I18nProvider `drag-announcements`)。
  *
  * 用法:
  * ```tsx
- * const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '列' })
+ * const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: 'row', describe: (item) => ({ name: …, position: … }) })
  * <DndContext sensors={…} onDragEnd={…} accessibility={drag.accessibility}>
  *   {children}
  *   {drag.liveRegion}
@@ -147,7 +257,7 @@ type DragAnnouncements = ReturnType<typeof createDragAnnouncements>
  *   - 同時在捕獲階段把這一下標成**獨占**(`claimEscape`):容器自己的 `Esc` handler 與其他控件的 `isEscapeForControl` 都讀到 false,只有 dnd-kit 取消拖曳。
  */
 export function useDragAccessibility(args: DragAnnouncementArgs): {
-  accessibility: { announcements: DragAnnouncements; screenReaderInstructions: typeof DRAG_SCREEN_READER_INSTRUCTIONS; container?: HTMLElement }
+  accessibility: { announcements: DragAnnouncements; screenReaderInstructions: { draggable: string }; container?: HTMLElement }
   liveRegion: React.ReactElement
   /** 拖曳中才有東西:spread 到裝著可拖項目的容器(見上方「拖曳中的 `Esc` 只取消拖曳」)。 */
   escapeLayer: EscapeLayerProps & { onKeyDownCapture?: (event: React.KeyboardEvent) => void }
@@ -156,32 +266,33 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
 } {
   const [text, setText] = React.useState('')
   const [dragging, setDragging] = React.useState(false)
+  // 字:I18nProvider `drag-announcements` → 預設(lib/i18n/README.md「Fallback chain」;沒有 labels 參數,換字只經 I18nProvider)
+  const labels = useI18nLabels('drag-announcements', DRAG_ANNOUNCEMENT_DEFAULT_LABELS)
   // 呼叫端幾乎都傳 inline 箭頭函式;拿它們當 memo 依賴會每次 render 重建 announcements、DndContext 也跟著拿到新物件。
-  // 所以 announcements 只建一份,讀取時再經 ref 取最新的 getOutcome / kind。
+  // 所以 announcements 只建一份,讀取時再經 ref 取最新的 getOutcome / kind / describe 與字。
   const argsRef = React.useRef(args)
   argsRef.current = args
-  const baseAccessibility = React.useMemo(() => {
-    const inner = createDragAnnouncements({
-      getOutcome: () => argsRef.current.getOutcome(),
-      kind: (active) => { const k = argsRef.current.kind; return typeof k === 'function' ? k(active) : k },
-    })
+  const labelsRef = React.useRef(labels)
+  labelsRef.current = labels
+  const announcements = React.useMemo<DragAnnouncements>(() => {
+    const inner = () => createDragAnnouncements({ ...argsRef.current, labels: labelsRef.current })
     // 同一句連續兩次(例:拖曳中一直停在同一個落點)不重寫 —— 文字沒變,polite 區域本來就不會再唸;
     // 換成別句再回來則會唸(狀態真的變了)。
     const speak = (s: string) => { setText(s); return '' }
     // 播報的四個鈎子就是 dnd-kit 每趟拖曳的生命週期(鍵盤與指標都走):順手記下「拖曳中」,不另掛一份 onDragStart / onDragEnd
-    const announcements: DragAnnouncements = {
-      onDragStart: (e) => { setDragging(true); return speak(inner.onDragStart(e)) },
-      onDragOver: (e) => speak(inner.onDragOver(e)),
-      onDragEnd: () => { setDragging(false); return speak(inner.onDragEnd()) },
-      onDragCancel: (e) => { setDragging(false); return speak(inner.onDragCancel(e)) },
+    return {
+      onDragStart: (e) => { setDragging(true); return speak(inner().onDragStart(e)) },
+      onDragOver: (e) => speak(inner().onDragOver(e)),
+      onDragEnd: () => { setDragging(false); return speak(inner().onDragEnd()) },
+      onDragCancel: (e) => { setDragging(false); return speak(inner().onDragCancel(e)) },
     }
-    return { announcements, screenReaderInstructions: DRAG_SCREEN_READER_INSTRUCTIONS }
   }, [])
-  // container 是掛上後才有的元素(呼叫端用 state 傳進來)→ 只有它變時換一份物件,announcements 照舊只建一份
+  // container 是掛上後才有的元素(呼叫端用 state 傳進來);操作說明跟著字表 —— 兩者變時才換一份物件,announcements 照舊只建一份
   const container = args.container ?? undefined
+  const instructions = labels.instructions
   const accessibility = React.useMemo(
-    () => (container ? { ...baseAccessibility, container } : baseAccessibility),
-    [baseAccessibility, container],
+    () => ({ announcements, screenReaderInstructions: { draggable: instructions }, ...(container ? { container } : {}) }),
+    [announcements, instructions, container],
   )
   const liveRegion = React.createElement(
     'div',

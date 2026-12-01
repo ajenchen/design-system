@@ -29,6 +29,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { FIELD_TEXT_CLASS, useFieldContext } from './field-context'
+import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 /** 控件交給 Field 畫的字數(`FieldContextValue.registerControlCount`;`null` = 收回) */
 export interface FieldCountValue {
@@ -49,9 +50,13 @@ export function overLimitBy(count: number, max: number | undefined): number {
   return max != null && count > max ? count - max : 0
 }
 
-/** 超過上限時那一行錯誤說明的字(Field 錯誤區 / 單獨用時計數下面那一行;送出時也是這一句) */
-export function overLimitErrorText(over: number): string {
-  return `超過上限 ${over} 字` // i18n-allow: DS 預設驗證訊息(研究 2026-12-01 BL-139 定的句子;同讀屏句「超過上限 N 字」)
+/**
+ * 超過上限時那一行錯誤說明的字(Field 錯誤區 / 單獨用時計數下面那一行;送出時也是這一句)。
+ * 預設字住下方 FIELD_COUNT_DEFAULT_LABELS.overLimitError(研究 2026-12-01 BL-139 定的句子;同讀屏句「超過上限 N 字」);
+ * `labels` = useControlOverLimit 解析好的字(I18nProvider `field.overLimitError`)。
+ */
+export function overLimitErrorText(over: number, labels: Pick<FieldCountLabels, 'overLimitError'> = FIELD_COUNT_DEFAULT_LABELS): string {
+  return labels.overLimitError(over)
 }
 
 /**
@@ -77,12 +82,27 @@ export function countShowsOver(value: Pick<FieldCountValue, 'over' | 'disabled'>
   return !value.disabled && !!value.over
 }
 
-/** 讀屏念的整句(描述與播報同一句);計數是超過上限的樣子時(countShowsOver)念超過多少 */
-export function countSpeech(value: Pick<FieldCountValue, 'count' | 'max' | 'over' | 'disabled'>): string {
-  const { count, max } = value
-  if (max == null) return `已輸入 ${count} 字` // i18n-allow: DS 預設讀屏文案(同 RemovalStatus「已移除」句型的語氣)
+/**
+ * 讀屏念的整句(描述與播報同一句)與「超過上限」那一行錯誤說明的 DS 預設字(同 RemovalStatus「已移除」句型的語氣;
+ * 超過上限的兩句 = 研究 2026-12-01 BL-139 定的句子);I18nProvider `field.<鍵>` 可換(FieldCount / useControlOverLimit 裡解析,BL-087)。
+ */
+const FIELD_COUNT_DEFAULT_LABELS = {
+  characterCount: (count: number) => `已輸入 ${count} 字`,
+  characterCountWithMax: (count: number, max: number) => `已輸入 ${count} 字,上限 ${max} 字`,
+  characterCountOverLimit: (count: number, over: number) => `已輸入 ${count} 字,超過上限 ${over} 字`,
+  overLimitError: (over: number) => `超過上限 ${over} 字`,
+}
+type FieldCountLabels = typeof FIELD_COUNT_DEFAULT_LABELS
+
+/**
+ * 讀屏念的整句(描述與播報同一句);計數是超過上限的樣子時(countShowsOver)念超過多少。
+ * `labels` = FieldCount 解析好的字(I18nProvider `field.*`);沒給 = DS 預設中文。
+ */
+export function countSpeech(value: Pick<FieldCountValue, 'count' | 'max' | 'over' | 'disabled'> & { labels?: FieldCountLabels }): string {
+  const { count, max, labels = FIELD_COUNT_DEFAULT_LABELS } = value
+  if (max == null) return labels.characterCount(count)
   const over = countShowsOver(value) ? overLimitBy(count, max) : 0
-  return over > 0 ? `已輸入 ${count} 字,超過上限 ${over} 字` : `已輸入 ${count} 字,上限 ${max} 字` // i18n-allow: DS 預設讀屏文案(同上)
+  return over > 0 ? labels.characterCountOverLimit(count, over) : labels.characterCountWithMax(count, max)
 }
 
 function sameCount(a: FieldCountValue | null, b: FieldCountValue | null): boolean {
@@ -165,7 +185,9 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
   const max = countLimit(maxLength)
   const over = editable ? overLimitBy(count, max) : 0
   const [shown, setShown] = React.useState(false)
-  const errorText = shown && over > 0 ? overLimitErrorText(over) : null
+  // 錯誤那一行的字:I18nProvider `field.overLimitError` → DS 預設(BL-087)
+  const countLabels = useI18nLabels('field', FIELD_COUNT_DEFAULT_LABELS)
+  const errorText = shown && over > 0 ? overLimitErrorText(over, countLabels) : null
   const register = fieldCtx?.registerControlError
   const standaloneErrorId = `${React.useId()}-over-limit`
   // 這一行的 id:Field 裡 = Field 的 errorId(那一行由 Field 畫;使用端的字勝出時同一個 id 指的是使用端那行),單獨用 = 自己那行
@@ -210,7 +232,7 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
     errorText,
     errorLineId,
     standaloneError: !register && errorText != null ? { id: standaloneErrorId, text: errorText } : null,
-    submitMarker: over > 0 ? overLimitErrorText(over) : undefined,
+    submitMarker: over > 0 ? overLimitErrorText(over, countLabels) : undefined,
     onBlur,
     onChange,
   }
@@ -220,6 +242,8 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
 function FieldCount({ id, value }: { id: string; value: FieldCountValue }) {
   const { count, max, controlId } = value
   const showsOver = countShowsOver(value)
+  // 讀屏整句(描述與播報同一句):I18nProvider `field.*` → FIELD_COUNT_DEFAULT_LABELS;字表沒變時身分固定(下方 effect 的依賴)
+  const speechLabels = useI18nLabels('field', FIELD_COUNT_DEFAULT_LABELS)
   const [said, setSaid] = React.useState({ text: '', n: 0 })
   const previousCount = React.useRef(count)
   React.useEffect(() => {
@@ -231,10 +255,10 @@ function FieldCount({ id, value }: { id: string; value: FieldCountValue }) {
       const control = controlId ? document.getElementById(controlId) : null
       if (!control || document.activeElement !== control) return
       // 播報與描述同一句、同一個判斷(countShowsOver:停用 / 唯讀不念超過)
-      setSaid((p) => ({ text: countSpeech({ count, max, over: showsOver }), n: p.n + 1 }))
+      setSaid((p) => ({ text: countSpeech({ count, max, over: showsOver, labels: speechLabels }), n: p.n + 1 }))
     }, COUNT_ANNOUNCE_PAUSE_MS)
     return () => window.clearTimeout(timer)
-  }, [count, max, controlId, showsOver])
+  }, [count, max, controlId, showsOver, speechLabels])
   return (
     <>
       <span
@@ -247,7 +271,7 @@ function FieldCount({ id, value }: { id: string; value: FieldCountValue }) {
         aria-disabled={value.disabled || undefined}
       >
         <span aria-hidden="true">{countDisplay(value)}</span>
-        <span className="sr-only">{countSpeech(value)}</span>
+        <span className="sr-only">{countSpeech({ ...value, labels: speechLabels })}</span>
       </span>
       <span role="status" aria-live="polite" className="sr-only" data-field-count-status="">
         <span key={said.n}>{said.text}</span>

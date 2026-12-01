@@ -179,7 +179,10 @@ export function isPointerOnTrigger(original: Event, trigger: HTMLElement | null)
   return original.type === 'pointerdown' && target instanceof Node && !!trigger?.contains(target)
 }
 
-/** 欄位上「值被移除」的讀屏播報句型(K1;句型同 lib/drag-announcements.ts 的 `已移動${outcome.kind}『${outcome.label}』`)。 */
+/**
+ * 欄位上「值被移除」的讀屏播報句型(K1;句型同 lib/drag-announcements.ts 的 `已移動${outcome.kind}『${outcome.label}』`)。
+ * 這是 DS 預設;換語言經 I18nProvider `select-menu.removalAnnouncement`(select-menu-removal-status.tsx `useRemovalAnnouncement` 讀)。
+ */
 export const removalAnnouncement = (label: string) => `已移除『${label}』` // i18n-allow: DS default 讀屏播報
 
 // ── 開著按 Tab / Shift+Tab(2026-09-25 待辦總帳 B11;SSOT = select-menu.spec.md「A11y 預設」)─────────────

@@ -69,7 +69,7 @@ function toWebUrl(value: string): string | null {
 
 /**
  * 網址不合法時框下那一行的預設字(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)。
- * 句型照 DS 既有的「請輸入…」;例子用沒寫 https:// 的寫法,因為沒寫協定也收(上方 toWebUrl 自動補)。使用端用 `errorText` 換字。
+ * 句型照 DS 既有的「請輸入…」;例子用沒寫 https:// 的寫法,因為沒寫協定也收(上方 toWebUrl 自動補)。使用端用 `errorText` 或 I18nProvider `link-input.errorText` 換字。
  */
 const LINK_INPUT_DEFAULT_ERROR_TEXT = '請輸入網址,例如 acme.com' // i18n-allow: DS default validation message(同 FieldError 範例句型「請輸入…」)
 
@@ -386,6 +386,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     ref
   ) => {
     const fieldCtx = useFieldContext()
+    // DS 預設字的換字管道(I18nProvider `link-input.*`);宣告於 view early return 之前(Rules-of-Hooks)
+    const { t } = useI18n()
     const size = useResolvedFieldSize(sizeProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > fieldCtx.mode > readOnly > 'edit')。
@@ -425,11 +427,11 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     }, [value, editing])
 
     // ── 錯誤說明(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)──
-    // 自己驗出不合法(紅框那一態)時框下一行字:預設 LINK_INPUT_DEFAULT_ERROR_TEXT,`errorText` 換字。
+    // 自己驗出不合法(紅框那一態)時框下一行字:`errorText` → I18nProvider `link-input.errorText` → 預設 LINK_INPUT_DEFAULT_ERROR_TEXT。
     // 包在 Field 裡 → 交給 Field 的錯誤區畫(Field/field-context.ts registerControlError:同 FieldError 的位置、長相、id;
     // 使用端自己的 <FieldError> 有字時 Field 只畫使用端那行)。單獨用 → 自己在框下畫一個 FieldError(間距同 Field 的 gap-1)。
     // 表格格(naked)不畫:格的錯誤由表格自己顯示(DataTable/data-table.spec.md cellErrors)。
-    const errorLineText = isEditable && localError && resolvedVariant !== 'naked' ? (errorText || LINK_INPUT_DEFAULT_ERROR_TEXT) : null
+    const errorLineText = isEditable && localError && resolvedVariant !== 'naked' ? (errorText || t('link-input', 'errorText', LINK_INPUT_DEFAULT_ERROR_TEXT)) : null
     const registerControlError = fieldCtx?.registerControlError
     const standaloneErrorId = `${React.useId()}-error`
     // 這行字的 id:Field 裡 = Field 的 errorId(那一行由 Field 畫;使用端的字勝出時同一個 id 指的是使用端那行),單獨用 = 自己那行
@@ -517,7 +519,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
                 size="xs"
                 iconOnly
                 startIcon={Pencil}
-                aria-label={viewEditAction.ariaLabel ?? '編輯連結'} // i18n-allow: DS default inline-action label(同編輯態那顆鉛筆)
+                aria-label={viewEditAction.ariaLabel ?? t('link-input', 'editLink', '編輯連結')} // i18n-allow: DS default inline-action label(同編輯態那顆鉛筆,同一個鍵)
                 onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}
               />
             </ItemSuffix>
@@ -661,7 +663,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           <ItemInlineAction
             ref={pencilRef}
             size={size ?? 'md'}
-            action={{ icon: Pencil, label: '編輯連結', onClick: handleEdit }} // i18n-allow: DS default inline-action label
+            action={{ icon: Pencil, label: t('link-input', 'editLink', '編輯連結'), onClick: handleEdit }} // i18n-allow: DS default inline-action label
           />
         </div>
       )
@@ -748,7 +750,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           >
             <FieldClearButton
               size={size ?? 'md'}
-              label="清除網址" // i18n-allow: DS default inline-action label(「清除 + 清掉的是什麼」,同清除日期 / 清除時間)
+              label={t('link-input', 'clear', '清除網址')} // i18n-allow: DS default inline-action label(「清除 + 清掉的是什麼」,同清除日期 / 清除時間)
               focusOwner={() => inputRef.current}
               onClear={clearDraft}
             />

@@ -62,18 +62,23 @@ export function getColumnMeta<T extends RowData>(
 }
 
 /**
- * 從 header 定義抽 plain string label(filter / sort UI 顯示用)。
- *
- * 處理 3 種 header 形式:
- * - string → 直接 return
- * - function → 不執行(避過 React render context),fallback id
- * - undefined / 其他 → fallback id
+ * 欄的名字字串(2026-12-01,BL-150;data-table.spec.md「A11y 預設」欄的名字):`meta.headerName` → 字串的 `header` → `fallbackId`。
+ * `meta.headerName` 空字串 = 沒給。`header` 是函式 / 元素時不執行(避過 React render context)。
+ * 表頭 ⌄ 的讀屏名、欄寬把手、排序播報、格內控件的預設名字(data-table.tsx `columnAccessibleName`)與
+ * 篩選 / 排序面板的欄名(下方 `getColumnLabel`)都從這一支取,不各寫一份。
+ */
+export function resolveColumnName(header: unknown, meta: unknown, fallbackId: string): string {
+  const headerName = (meta as { headerName?: unknown } | undefined)?.headerName
+  if (typeof headerName === 'string' && headerName !== '') return headerName
+  return typeof header === 'string' ? header : fallbackId
+}
+
+/**
+ * 欄的名字(filter / sort UI 顯示用)= `resolveColumnName`:`meta.headerName` → 字串 header → fallback id。
  */
 export function getColumnLabel<T extends RowData>(
   col: ColumnDef<T, unknown>,
   fallbackId?: string,
 ): string {
-  const header = getColumnHeader(col)
-  if (typeof header === 'string') return header
-  return fallbackId ?? getColumnId(col) ?? ''
+  return resolveColumnName(getColumnHeader(col), getColumnMeta(col), fallbackId ?? getColumnId(col) ?? '')
 }

@@ -44,7 +44,9 @@ const clamp = (value: number, lo: number, hi: number) => Math.min(Math.max(value
 /** U:6「三者皆須為正數，且 最小 ≤ 初始 ≤ 最大」。合法回 null,不合法回原因。 */
 export function validatePanelWidthRange(range: PanelWidthRange): string | null {
   const { min, initial, max } = range
+  // i18n-dev-only: 原因字串只進開發模式 console.warn(app-shell.tsx registerWidth)與 throw new Error(createLayoutState),不上畫面
   if (![min, initial, max].every((n) => Number.isFinite(n) && n > 0)) return '最小、初始、最大寬度都必須是正數'
+  // i18n-dev-only: 同上一行(原因字串只給寫程式的人看)
   if (!(min <= initial && initial <= max)) return '必須 最小 ≤ 初始 ≤ 最大'
   return null
 }

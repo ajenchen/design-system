@@ -495,8 +495,9 @@ const MUTANTS = [
   { name: 'M18 開始編輯不收掉', patches: [[/(const onChange\d* = \w+\.useCallback\(\(\) => \{\s*dropPending\d*\(\);\s*)setShown\d*\(false\);/g, (_, head) => head]], mustRed: ['C8'] },
   // M19 送出不算超過上限(useFormValidation 不讀 data-over-limit)
   { name: 'M19 送出不算超過上限', patches: [[/Array\.from\(document\.querySelectorAll\(`\[\$\{OVER_LIMIT_ATTR\d*\}\]`\)\)/g, '[]']], mustRed: ['C9'] },
-  // M20 讀屏句不念超過多少(超過時照舊念「上限 N 字」)。esbuild 預設把非 ASCII 字轉成 \u 跳脫,所以只比對「over > 0 ? `…${over}…` : 」的形狀
-  { name: 'M20 讀屏句不念超過', patches: [[/over\d* > 0 \? `[^`]*\$\{over\d*\}[^`]*` : /g, '']], mustRed: ['C6'] },
+  // M20 讀屏句不念超過多少(超過時照舊念「上限 N 字」)。2026-12-01 起句子經 I18nProvider(field-count.tsx FIELD_COUNT_DEFAULT_LABELS,BL-087),
+  // 比對「over > 0 ? <字表>.characterCountOverLimit(…) : 」的形狀(字表的變數名不寫死;esbuild 會把非 ASCII 字轉成 \u 跳脫,不比對字)
+  { name: 'M20 讀屏句不念超過', patches: [[/over\d* > 0 \? \w+\.characterCountOverLimit\(\w+, \w+\) : /g, '']], mustRed: ['C6'] },
   // M21 讀屏句只看字數與上限、不看「可編輯而且沒停用」(2026-12-01 規格核對抓到的 43722393 寫法)→ 唯讀 / 停用的框也念超過
   { name: 'M21 讀屏句不跟錯誤色同一個判斷', patches: [[/(const over\d* = )countShowsOver\d*\(\w+\) \? (overLimitBy\d*\(\w+, \w+\)) : 0/g, (_, head, by) => `${head}${by}`]], mustRed: ['C10'] },
 ]

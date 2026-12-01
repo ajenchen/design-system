@@ -254,7 +254,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 - **圖示與顏色**:成功 `CircleCheck` + `text-success`、失敗 `XCircle` + `text-error`,與 FileItem 是同一份(`../FileItem/file-item-status.ts`,owner = FileItem);尺寸跟這一列的圖示一樣(sm / md 16、lg 20)。樹的步驟結果**不**沿用 Steps 的藍色完成點:用綠勾是 user 第 4 點「沿用 FileItem」的決定(待辦總帳 N72 ④)。
 - **位置**:列尾、常駐(不隨滑過隱藏;「顯示當前 state 不是 action」,見「Hover-only Inline Actions」狀態 toggle 那條),跟滑過才出現的按鈕**並排**(結果在主格最後、按鈕在動作格,間距 = 列的 `gap-2`)。列尾最左的那一格(有結果格時是結果格,沒有時是動作格)與標籤的最小距離 = 列的右內距 `--tree-view-px`(`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29)。步驟導覽樹每一列都保留這一格(寬 = 這一列的圖示尺寸,與行內按鈕同一個盒,`ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」),步驟從「還沒有結果」變成完成 / 失敗時,標題的截斷位置不跳(AI 推導)。
 - **停用的列**:圖示一律 `text-fg-disabled`(M24「disabled > 其他」),靠形狀(勾 / 叉)分辨。
-- **讀屏**:列名只有標題(`aria-labelledby`),結果掛在列的 `aria-describedby`:自己的結果念「已完成」/「錯誤」(與 Steps 同一份字:`../Steps/step-status-text.ts`,兩個元件 import 同一個常數);代顯念「全部已完成」/「其中有錯誤」(文案 AI 推導)。
+- **讀屏**:列名只有標題(`aria-labelledby`),結果掛在列的 `aria-describedby`:自己的結果念「已完成」/「錯誤」(與 Steps 同一份字:`../Steps/step-status-text.ts`,兩個元件 import 同一個常數;I18nProvider 也是同一組鍵 `steps.statusCompleted` / `steps.statusError`);代顯念「全部已完成」/「其中有錯誤」(文案 AI 推導;I18nProvider `tree-view.stepProxyCompleted` / `stepProxyError`,2026-12-01 起,BL-087)。
 
 ### 灰底(「你在哪」)與代顯
 
@@ -460,7 +460,7 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 - **disabled**:disabled node 不可移動,也不可當 target 錨點——相鄰 sibling disabled 時錨到最近 enabled sibling 表達同一插槽(可達位置與 pointer 一致;pointer 的 `useDroppable` 同樣 disable disabled node)。
 - **視覺**:每按即 commit,節點真實移動即回饋——**不用** dropIndicator / DragOverlay(那是「預覽中」的視覺語言,用在已 commit 的操作上會說謊);保留 keyboard focus ring 跟隨 —— 移動後焦點還給被移動的那一列(React 搬動或重掛該列時瀏覽器會把焦點丟到 body,`tree-view.tsx` 在下一個影格把焦點放回去;2026-09-25 前靠 `aria-activedescendant` 自動跟上)+ 移動後 `scrollIntoView`。
 - **互斥**:pointer 拖曳進行中忽略鍵盤重排;`draggable` 未啟用時整組鍵位 no-op(不落入導覽)。
-- **SR 播報**:TreeView 自有 sr-only `role="status"` polite live region(消費 `../Command/command.tsx` `CommandEmptyStatus` 先例 —— SelectMenu 原本那一份已收進 Command 根,2026-10-21 更正指標;單一節點覆寫式更新,快速連按只播最新)。文案 zh-TW 預設(「已將『X』移到『Y』之後,第 n 項,共 m 項」/「已將『X』移入『Y』」/「已在最上方」等),`reorderAnnouncements` prop per-key 覆寫(i18n 覆寫點),含 `instructions` sr-only 操作說明(tree 容器 `aria-describedby` 指向,僅 `draggable` 渲染)。播報為 optimistic(事件發出即播,假設 consumer 依約 reorder);移入原本收合的 folder 時序數不可知,播報省略序數。
+- **SR 播報**:TreeView 自有 sr-only `role="status"` polite live region(消費 `../Command/command.tsx` `CommandEmptyStatus` 先例 —— SelectMenu 原本那一份已收進 Command 根,2026-10-21 更正指標;單一節點覆寫式更新,快速連按只播最新)。文案 zh-TW 預設(「已將『X』移到『Y』之後,第 n 項,共 m 項」/「已將『X』移入『Y』」/「已在最上方」等),`reorderAnnouncements` prop per-key 覆寫,沒給的鍵看 I18nProvider `tree-view.<鍵>`(2026-12-01 起,BL-087),含 `instructions` sr-only 操作說明(tree 容器 `aria-describedby` 指向,僅 `draggable` 渲染)。那一列沒有任何字時不念 id、改念「項目」(研究 158 D2 甲「永不念 id」【AI 推導 2026-12-01】)。播報為 optimistic(事件發出即播,假設 consumer 依約 reorder);移入原本收合的 folder 時序數不可知,播報省略序數。
 
 ---
 

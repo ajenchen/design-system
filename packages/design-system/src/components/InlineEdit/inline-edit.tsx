@@ -38,6 +38,7 @@ import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/desig
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -141,6 +142,7 @@ function InlineEditImpl<T = string>(
   }: InlineEditProps<T>,
   ref: React.Ref<HTMLDivElement>,
 ) {
+  const { t } = useI18n()
   // size:接 fieldCtx.size cascade,fallback sm。Field 只有在 consumer 顯式指定或已解析出偏好時
   //   才壓過此 fallback(sizeExplicit),因此包一層 wrapper 也不會靜默退回 md。
   const size = useResolvedFieldSize(sizeProp, 'sm')
@@ -497,9 +499,10 @@ function InlineEditImpl<T = string>(
             <button
               ref={readButtonRef}
               type="button"
-              aria-label={label ? `編輯 ${label}` : '編輯'}
+              // 讀屏名稱:I18nProvider `inline-edit.edit`(沒有 label 時參數是 undefined)→ DS 預設
+              aria-label={t('inline-edit', 'edit', (name?: string) => (name ? `編輯 ${name}` : '編輯'))(label || undefined)}
               onClick={enterEdit}
-              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:484 的 `[&:has(button:focus-visible)]:border-primary`)
+              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:486 的 `[&:has(button:focus-visible)]:border-primary`)
               className="absolute -inset-[var(--field-border-width)] cursor-text rounded-md focus-visible:outline-none"
             />
           )}

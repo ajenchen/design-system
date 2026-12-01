@@ -2374,9 +2374,10 @@
       "title": "拖曳的讀屏播報寫死繁中、念內部 id:英文產品聽到中文 + row id,四個 DndContext 共用(DataTable 列 / 欄、兩個表格面板、TreeView 等)",
       "kind": "consumer-report",
       "rootCause": "drag-announcements-hardcoded-locale-and-raw-id",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 完成(0.1.0-beta.158):packages/design-system/src/lib/drag-announcements.ts DRAG_ANNOUNCEMENT_DEFAULT_LABELS + useI18nLabels('drag-announcements')(念名稱 + 位置、永不念 id —— 研究 158 D2 甲,user 決策頁「其他的部分照你建議」,取代原 suggestion「沒給才退回 id」);四呼叫端 describe / DragOutcome(data-table.tsx、data-table-sort-manager.tsx、data-table-column-visibility-panel.tsx、tree-view.tsx);part miss158-10 一併(提起句與操作說明統一「空白鍵或 Enter」);閘 scripts/drag-announcement-invariant.mjs 執行面 5 格 / 7 突變",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/lib/drag-announcements.ts:101「已提起${kindOf(active)}『${String(active.id)}』…」、:111 取消句同(仍寫死繁中、念 id);:11「這一份是四處共用的繁中播報 SSOT」;:120 操作說明繁中",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.tsx:2320 `kind: (active) => (… 'column' ? '欄位' : '列')` 寫死(evidence 原引 :2287 已漂移)",
         "packages/design-system/src/lib/drag-announcements.ts:101「已提起${kind}『${String(active.id)}』…」、:111 取消句同;:11「這一份是四處共用的繁中播報 SSOT」;DataTable data-table.tsx:2287 kind 寫死「欄位 / 列」",
@@ -2390,7 +2391,8 @@
           "text": "拖曳讀屏的兩句說法互相不一致:提起時說「放開或按 Enter 放下」,操作說明說「再按空白鍵放下」—— 改播報(BL-085)時一起統一",
           "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/lib/drag-announcements.ts:101「…用方向鍵移動,放開或按 Enter 放下,Esc 取消」"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-086",
@@ -2398,9 +2400,10 @@
       "title": "帶參數的字(DataTable columnMenu / priorityDescription / announce…、Calendar 讀屏名稱、TabsList overflowMenu、Pagination range 等)只能經每個元件的 labels 參數換,I18nProvider 只收字串 → 產品每一處都要自己傳(workspace 38 張表)",
       "kind": "consumer-report",
       "rootCause": "i18n-provider-string-only-no-parameterized-labels",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 完成(0.1.0-beta.158):packages/design-system/src/lib/i18n/i18n-context.tsx I18nLabelValue / I18nTranslate(t 收函式、型別錯回預設)+ resolveI18nLabels / useI18nLabels(逐鍵 prop → I18nProvider → 預設,字串與函式同一條路);Pagination / Calendar / DataTable / AgentDecisionCard / Tabs / ChipGroup 的帶參數鍵接上;閘 scripts/i18n-labels-override-invariant.mjs F 段 4 格 + TB-i18n-menu(56 格,selftest 37 突變)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/lib/i18n/i18n-context.tsx:70 `[componentKey: string]: Record<string, string | undefined> | undefined`(仍只收字串);:109 `t(componentKey, labelKey, fallback: string) => string`",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/lib/i18n/README.md:68(calendar 帶參數句「是函式,只經 labels prop」)、:69(data-table columnMenu / priorityDescription / announce…)、:75(pagination range「只經 labels 函式」)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.tsx:165「I18nProvider 只收字串 → 只經 labels prop」、:202 同(evidence 原引 :170 已漂移)",
@@ -2408,7 +2411,8 @@
         "workspace 2026-11-29 深夜跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-i18n-function-labels.md)"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.156 與 BL-085(拖曳播報可換語言)同一批 i18n:通用性一關 —— 世界級的語系設定普遍收函式(MUI X localeText 的函式項、react-intl 的參數訊息等,開工時 WebFetch 一手原文)→ open-extension-point:I18nProvider 的字表允許函式(型別照各元件 labels 的函式簽名),Fallback chain 不變(call-site → context → DS 預設);逐元件把帶參數的鍵接上 context;閘 i18n-labels-override-invariant 加函式鍵與巢狀合併格 + 對照組;README 與各元件規格同步"
+      "suggestion": "0.1.0-beta.156 與 BL-085(拖曳播報可換語言)同一批 i18n:通用性一關 —— 世界級的語系設定普遍收函式(MUI X localeText 的函式項、react-intl 的參數訊息等,開工時 WebFetch 一手原文)→ open-extension-point:I18nProvider 的字表允許函式(型別照各元件 labels 的函式簽名),Fallback chain 不變(call-site → context → DS 預設);逐元件把帶參數的鍵接上 context;閘 i18n-labels-override-invariant 加函式鍵與巢狀合併格 + 對照組;README 與各元件規格同步",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-087",
@@ -2424,9 +2428,10 @@
       "title": "DS 的字在英文畫面默默顯示中文,兩種成因同一族:(a) 有鍵、下游字表漏了沒有訊號(AgentPanel 推理區塊「思考過程」);(b) 根本沒有鍵 —— DS 寫死中文、不經 t() 也沒有 prop(AgentPanel 8 處、Tag「移除」,全 DS 正式元件 aria-label 直接寫中文 56 處)",
       "kind": "engineering",
       "rootCause": "i18n-coverage-ds-defaults-not-all-keyed-and-no-missing-key-signal",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 完成(0.1.0-beta.158):(b) 全部出貨檔 node scripts/i18n-hardcoded-cjk-invariant.mjs = 0 處寫死中文(修前:842eb114(包 L 開工時)量 476 處 / 48 檔 + 6 個動態鍵、ab324dbe(BL-085 後)量 352 處 —— 量法 node scripts/i18n-hardcoded-cjk-invariant.mjs 於該 commit 的樹,協調者規格核對重量;31e766c3 commit 訊息寫的「441」是中途工作區的數字、重現不出來,以此為準;i18n-dev-only 2 處皆有理由;AgentPanel 8 處、Tag「移除」等全接 I18nProvider);(a) packages/design-system/src/lib/i18n/i18n-label-catalog.ts I18nLabelCatalog(43 componentKey / 421 鍵,root 出口)+ README「全部可換的鍵」由 scripts/i18n-label-catalog.mjs 產生、CI --check;parts:BL-012(DatePicker.Range 端點讀屏名經 I18nProvider + 有值時念值;中文端點名待 user,記在 BL-128)、miss158-11(Avatar 接字 avatar.nameWithBadge)",
         "2026-12-01 全盤點(tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-english-strings-2026-12-01.md,repo 22854e14,TypeScript 語法樹掃 278 檔):畫面看得到或讀屏念得到的中文 454 處 / 368 種 / 53 檔 —— 有鍵 97、只能用元件參數換 251(含帶參數函式 42)、完全寫死 106;第 3 節逐列附英文建議與依據",
         "2026-12-01 同族新發現(同上研究第 5 節):DateGrid 讀屏日期寫死 Intl.DateTimeFormat('zh-TW')(date-grid.tsx:136-138);篩選面板中文預設混英文 Where / And / Or(data-table-filter-labels.ts:61-63);Toast 用全形「。」接標題與描述(toast.tsx:57);select.tsx:709「選擇...」三個英文句點",
         "2026-12-01 重核(main c706cbf7):(b) 寫死中文仍在:packages/design-system/src/components/AgentPanel/agent-panel.tsx:550「調整智慧代理寬度」、:856「新對話」(註解自寫「尚未接 i18n」)、:861「關閉面板」、:1151「附件:…」、:1467「訊息」、:1488「新增附件」、:1507「送出」;另 :511「智慧代理」、:654「回覆中」、:810「歷史對話」、:1497「停止生成」同族;Tag/tag.tsx:132 `aria-label={label ? \\`移除 ${label}\\` : '移除'}`",
@@ -2454,7 +2459,8 @@
           "text": "Avatar 帶數字徽章時的讀屏名稱用寫死的英文逗號「, 」接兩段(中文畫面標點不一致,英文版也換不了接字)",
           "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Avatar/avatar.tsx:478 `${alt ?? DEFAULT_HOVER_TRIGGER_LABEL}, ${badgeAriaLabel ?? defaultBadgeLabel(badgeCount)}`"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-088",
@@ -2594,11 +2600,12 @@
       "id": "BL-095",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "英文介面要「2026/07/15」日期寫法只能借 zh-TW 語系(eventDateFormat / DatePicker 同),跨日區間連接字與編輯中日曆面的月名 / 星期名跟著變中文(「至」)",
       "rootCause": "date-format-tied-to-intl-locale-no-custom-formatter",
       "evidence": [
+        "2026-12-01 完成(0.1.0-beta.158):packages/design-system/src/components/DatePicker/date-picker.tsx DateFormatOptions.format + range-format.ts 日期段寫法(時間段 / 連接字照 locale);Calendar 議程 / 事件詳情接上;範例 calendar.stories.tsx EnglishUiPlatformDateFormat 改用 { locale: 'en-US', format };閘 scripts/date-segment-format-invariant.mjs(12 格、selftest 12 突變;修改前的樹 FN 6 格 + CAL-WIRE 紅)。同族:DateGrid 讀屏日期跟 locale 走、Toast 接字可換、Select「選擇...」→「選擇…」",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DatePicker/date-picker.tsx:52-63 DateFormatOptions 仍只有 formatOptions(Intl)+ locale,沒有格式函式或分開給的連接字;Calendar eventDateFormat 型別同一份(calendar.tsx:541)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Calendar/calendar.stories.tsx:711 EnglishUiPlatformDateFormat 說明仍寫「跨日的全天事件(Team offsite)連接字跟著日期段的語系(zh-TW「至」)」",
         "2026-12-01 重核(main c706cbf7):date-picker.tsx:1057 區間合併寫法註解「2026/07/15至2026/07/17」—— DatePicker.Range 同族仍在",
@@ -2607,7 +2614,8 @@
         "workspace 2026-11-30 實測 155 Chromium「2026/12/03至2026/12/05」(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-event-date-format-connector.md);同族 DatePicker.Range 顯示區間一併查一併修;workspace 暫不傳 eventDateFormat"
       ],
       "valueGate": "①",
-      "suggestion": "0.1.0-beta.156 與 BL-086(I18nProvider 收函式)同一批:日期格式參數允許產品給格式函式(或分開給日期段寫法與連接字),DatePicker / Calendar 共用同一型別;通用性一關先 WebFetch ≥3 家一手原文(FullCalendar 的 formatter 函式、MUI X date adapters format 等);範例改用新寫法後英文介面不再出現中文;閘加「英文介面 + 平台寫法 → 畫面沒有 CJK」格 + 對照組"
+      "suggestion": "0.1.0-beta.156 與 BL-086(I18nProvider 收函式)同一批:日期格式參數允許產品給格式函式(或分開給日期段寫法與連接字),DatePicker / Calendar 共用同一型別;通用性一關先 WebFetch ≥3 家一手原文(FullCalendar 的 formatter 函式、MUI X date adapters format 等);範例改用新寫法後英文介面不再出現中文;閘加「英文介面 + 平台寫法 → 畫面沒有 CJK」格 + 對照組",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-096",
@@ -3330,13 +3338,16 @@
     {
       "id": "BL-128",
       "oldIds": [],
-      "kind": "user-directed",
-      "status": "open",
+      "kind": "user-decision",
+      "status": "done",
       "verifiedAt": "c706cbf7",
-      "title": "DS 內建文字英文版的用字原則:篩選運算子整套照「一家」運算子種類不少於 DS 的世界級設計(不分家拼湊);其餘照建議 —— 句首大寫、拖曳讀屏念名稱 + 位置、AI agent、不加 Please",
+      "title": "DS 內建文字英文版的用字原則:篩選運算子整套照 AG Grid(四家都不涵蓋 DS 全部,AG Grid 缺口最少;AG Grid 沒有的兩個鍵 DS 自補);其餘照建議 —— 句首大寫、拖曳讀屏念名稱 + 位置、AI agent、不加 Please;中文預設 Where / And / Or →「當 / 且 / 或」、DatePicker.Range 端點「開始日期 / 結束日期」",
       "rootCause": "ds-english-wording-principles-undecided",
       "suggestion": "下一份決策頁問 D1–D5(AI 建議:D1 句首大寫 / D2 念名稱加位置、永不念 id / D3 小寫片語、數字用符號 / D4 AI agent / D5 不加 Please);答了改 user-decision,照研究檔第 3 節逐列落地到 BL-087",
       "evidence": [
+        "2026-12-01 協調者更正:給 user 的選項把『日期不晚於 / 不早於』列成 AG Grid 缺的,實際 AG Grid 有 '<=' / '>='(release-36.3.0 en-US.ts L129 / L131);照 user『整套照一家』原則改用,DS 自補由 4 鍵減為 2 鍵(operatorHasAllOf、operatorIsRelative)",
+        "2026-12-01 完成(0.1.0-beta.158):packages/design-system/src/lib/i18n/en-us.ts EN_US_LABELS(43 componentKey、422 鍵,satisfies I18nLabelCatalog,不再有待定鍵)+ 運算子覆蓋表 packages/design-system/src/lib/i18n/en-us-filter-operators.json(30 鍵 → AG Grid release-36.3.0 advancedFilter 鍵 / 行號 / 原文;例外 2 個:operatorHasAllOf「is all of」、operatorIsRelative「is within」;日期不晚於 / 不早於 = AG Grid 原字 <= / >=)+ 閘 scripts/i18n-en-us-labels-invariant.mjs OP-AG(對照組:改一個字 / 多一個沒列的例外 / 覆蓋表與原文不符各自紅);中文預設 data-table-filter-labels.ts where / and / or =「當 / 且 / 或」、date-picker.tsx rangeStart/End(DateTime)Placeholder =「開始日期 / 結束日期」【後兩者協調者依證據收斂判定:MUI X zhTW 且 / 或;Ant zh_TW rangePlaceholder、MUI X zhTW startDate / endDate】",
+        "2026-12-01 進度(0.1.0-beta.158):packages/design-system/src/lib/i18n/en-us.ts EN_US_LABELS(43 componentKey、392 鍵,D1–D5 照建議)+ EN_US_PENDING_KEYS(data-table-filter-panel 29 個運算子鍵);閘 scripts/i18n-en-us-labels-invariant.mjs(+ meta-test,CI 靜態步)。剩:(a) 運算子一手查證 —— MUI X v9.18.1 localeTextConstants 缺 between / relative / has all of / has none of / 布林述語;AG Grid release-36.3.0 en-US advancedFilter* 缺 has all of、相對日期是逐區間運算子、日期不晚於 / 不早於只有符號;Airtable 缺 starts / ends with、between、布林述語;HubSpot 缺布林述語、日期屬性沒有 on or before / after;(b) 篩選面板中文預設混英文 Where / And / Or(data-table-filter-labels.ts),MUI X zhTW 且 / 或、AG Grid zh-TW 和 / 或,兩家都沒有 Where;(c) DatePicker.Range 端點名 DS 預設是英文 Start date / End date(+ date time),Ant zh_TW rangePlaceholder ['開始日期','結束日期']、MUI X zhTW startDate / endDate 開始日期 / 結束日期;「選了值後讀屏念不到日期」已當 a11y bug 修(端點名 + 值)",
         "2026-12-01 Q9 是「確保」:落地要有機械檢查 —— 運算子英文字逐字取自同一家(覆蓋表證明種類 ⊇ DS),不得混用多家;Q7 / Q8 / Q10 / Q11 user 沒留言,照建議【AI 解讀,user 未逐題表態】",
         "tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-english-strings-2026-12-01.md 第 0、2 節:D1 六份寫作規範五份句首大寫(Microsoft、Carbon、Atlassian、Material 3、Fluent 2),Apple 每字大寫;D2 dnd-kit 念 id、react-beautiful-dnd 只念位置、MUI X / React Aria 念名稱,DS TreeView 已是名稱 + 位置(tree-view.tsx:162);D3 影響 51 處、filter-operators.ts:43 有一份沒人用的 labelEn;D4 影響 8 處;D5 Microsoft「Avoid please」"
       ],
@@ -3345,10 +3356,17 @@
           "date": "2026-12-01",
           "quote": "篩選面板的運算子確保就是找一家最世界級的設計且運算子種類不小於我們的,然後直接參考，不同運算子的文案請勿分不同的設計系統去參考，如此才能確保整個運算子的設計語言和語言是一致的,如果分散去參考反而會不一致 我沒有要質疑你我只是要確保你有確保 一致性",
           "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q9 留言(thread 4995e764;原文分行處以空格接)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "1. 篩選條件用字照你建議 2. where中文用字照你建議",
+          "ref": "user 2026-12-01 對決策頁的回覆(協調者轉述;「你建議」= 包 L 回報:運算子採 AG Grid、AG Grid 沒有的 has_all_of / 相對日期 / 日期不晚於不早於 DS 自補,Where 中文「當」);And / Or「且 / 或」與 Range 端點「開始日期 / 結束日期」為協調者依證據收斂判定【AI 推導】"
         }
       ],
       "order": 21,
-      "orderReason": "你 2026-12-01 在決策頁 Q9 留言定原則;Q7 / Q8 / Q10 / Q11 沒留言,依你同日「我把有意見的部分都留言在成品裡面了」照建議【AI 解讀,原話記在 BL-083】;實作落到 BL-087"
+      "orderReason": "你 2026-12-01 在決策頁 Q9 留言定原則;Q7 / Q8 / Q10 / Q11 沒留言,依你同日「我把有意見的部分都留言在成品裡面了」照建議【AI 解讀,原話記在 BL-083】;實作落到 BL-087",
+      "doneRef": "0.1.0-beta.158",
+      "scope": "product-ui-ux-decision"
     },
     {
       "id": "BL-129",
@@ -3811,20 +3829,22 @@
         "ws06-20"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "DataTable 欄標題不是字串時,讀屏名稱改念欄 id(「role-rl-admin 欄位選單」「調整 role-rl-admin 欄寬」、排序播報),沒有給欄一個可讀名字的地方",
       "rootCause": "datatable-column-accessible-name-falls-back-to-id",
       "valueGate": "①",
       "suggestion": "給欄一個可讀名字來源(ColumnMeta 新選填字串欄位,過三重 test;世界級做法是「顯示用的表頭」與「名字字串」分開,做時讀 AG Grid headerName / MUI X headerName + renderHeader 原文,M26),columnAccessibleName 先讀它、沒給才退回欄 id;同族 4 處一起吃(M10):欄位選單、欄寬把手、排序播報、格內控件的預設名字;不要改用 meta.ariaLabel(那是格內控件的名字、可依列,語意不同,column-types.ts:209-216)。data-table.spec.md:729 改寫;閘 + 對照組。BL-085(拖曳播報念 id)的欄拖曳那一半會吃同一個名字,排程時一起看。",
       "evidence": [
+        "2026-12-01 完成(0.1.0-beta.158):packages/design-system/src/components/DataTable/column-types.ts ColumnMeta.headerName + lib/column-meta.ts resolveColumnName(meta.headerName → 字串標題 → 欄 id;篩選 / 排序面板 getColumnLabel 同一支)+ data-table.tsx columnAccessibleName 改呼叫它(⌄ 欄位選單、欄寬把手改經 DataTableLabels.columnResizeHandle、排序播報、格內控件預設名);閘 scripts/i18n-labels-override-invariant.mjs HN 九格 + 六個突變",
         "packages/design-system/src/components/DataTable/data-table.tsx:502-504「欄的可讀名(欄標題字串;標題不是字串時用欄 id)」`typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id`",
         "data-table.tsx:4653 表頭 ⌄ `aria-label={tableLabels.columnMenu(columnAccessibleName(header.column))}`;:194 預設 `${column} 欄位選單` → 非字串標題念成「<欄 id> 欄位選單」",
         "同一支的其他呼叫:data-table.tsx:4715 欄寬把手「調整 ${…} 欄寬」(寫死、沒有換字管道);:2028-2033 排序播報;:514 格內控件預設名字",
         "packages/design-system/src/components/DataTable/data-table.spec.md:729「欄標題不是字串時用欄 id」—— 現況是規格寫明的退路,但念內部 id 對讀屏使用者沒有意義",
         "下游原文第 20 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md「## 追加」;workspace 先用 labels.columnMenu 對回角色名,欄寬把手與排序播報沒有同等出口)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 20 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-151",

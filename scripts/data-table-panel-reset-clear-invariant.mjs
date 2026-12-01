@@ -95,7 +95,8 @@ const POPOVER = 'components/Popover/popover.tsx'
 const VIS_RESET = /const showReset = hasDefault && !isPanelResetStateEqual\(columnIds, current, defaults\)/
 // 播報句 2026-11-26 起由 labels 給(E9:欄位顯示面板 labels);錨點跟著原始碼走,不再找寫死的中文
 const VIS_RUN = /bulk\.run\(e, defaults, labels\.resetToDefaultDone\)/
-const VIS_LABELS_RESOLVE = /const labels = React\.useMemo\(\(\) => \(\{ \.\.\.DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, \.\.\.labelsOverride \}\), \[labelsOverride\]\)/
+// 2026-12-01(BL-087):取值 labels prop → I18nProvider `data-table-column-visibility-panel` → 預設,一支 useI18nLabels
+const VIS_LABELS_RESOLVE = /const labels = useI18nLabels\('data-table-column-visibility-panel', DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, labelsOverride\)/
 const VIS_TITLE = /<PopoverTitle>\{labels\.title\}<\/PopoverTitle>/
 const VIS_HAS_DEFAULT = /const hasDefault = defaultVisibility !== undefined \|\| defaultColumnOrder !== undefined/
 const VIS_ORDER_APPLY = /onColumnOrderChange\(applyPanelOrder\(fullOrder, next\.order, columnIdSet\)\)/
@@ -131,7 +132,8 @@ const FILTER_CLEAR = /const showClearAll = clearable && value\.children\.length 
 const ADD_ROW = /className="flex items-center justify-between gap-2" data-panel-add-row=""/
 const SORT_FIELD_ARIA = /aria-label=\{labels\.fieldAriaLabel\}/
 const SORT_DIRECTION_ARIA = /aria-label=\{labels\.directionAriaLabel\}/
-const SORT_LABELS_RESOLVE = /const labels = React\.useMemo\(\(\) => resolveDataTableSortManagerLabels\(labelsOverride\), \[labelsOverride\]\)/
+// 2026-12-01(BL-087):同上,`data-table-sort-manager`
+const SORT_LABELS_RESOLVE = /const labels = useI18nLabels\('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride\)/
 /**
  * 排序面板 `labels`(2026-11-15 A11 開放;審查 A 第 2 輪:test-data-table-sort-cycle 只查 13 個鍵有出現,不查字畫在哪):
  * 一整份與預設不同、彼此也不同的字,每個字只會出現在一個位置 —— 位置錯一個,那一格量到的就是別的鍵的字。
@@ -416,14 +418,14 @@ const MUTANTS = [
     what: '排序面板不理 labels(一律用預設字)',
     file: SORT,
     expectRed: SORT_LABEL_ROWS,
-    apply: (src) => replaceOnce(src, SORT_LABELS_RESOLVE, 'const labels = React.useMemo(() => resolveDataTableSortManagerLabels(undefined), [labelsOverride])'),
+    apply: (src) => replaceOnce(src, SORT_LABELS_RESOLVE, "const labels = useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS)"),
   },
   {
     id: 'vis-labels-ignored',
     what: '欄位顯示面板不理 labels(一律用預設字;= 2026-11-26 前寫死的樣子)',
     file: VIS,
     expectRed: VIS_LABEL_ROWS,
-    apply: (src) => replaceOnce(src, VIS_LABELS_RESOLVE, 'const labels = React.useMemo(() => ({ ...DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS }), [labelsOverride])'),
+    apply: (src) => replaceOnce(src, VIS_LABELS_RESOLVE, "const labels = useI18nLabels('data-table-column-visibility-panel', DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS)"),
   },
   {
     id: 'vis-labels-wrong-key',

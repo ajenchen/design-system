@@ -22,6 +22,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 // ── constants ───────────────────────────────────────────────────────────────
 // Tag 列間距:與單行 Tag 列(overflow-tag-list.tsx)同一個值
@@ -107,7 +108,7 @@ function ComboboxTagStack({
     <OverflowTagList items={items} size={tagSize} wrap={wrap}
       // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識)— 移除 `unbounded`,Tag 回預設
       // `max-w-40` cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
-      // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:84-89`),但 generic Combobox tag display
+      // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:85-90`),但 generic Combobox tag display
       // 應走 Tag canonical cap-with-ellipsis(per `data-table.spec.md`「十一、Cell 單行截斷原則」「Tag 文字內部 truncate;
       // multiSelect 動態 +N」+ `data-table.spec.md`「禁止事項」「Tag 不可被外層 overflow-hidden 裁掉邊框」)。
       // Trade-off:長 tag 觸發 +N 提前(160 + gap + overflowW > available 較 quick)— acceptable per user。
@@ -356,9 +357,11 @@ const getIconSize = (size: string) => ICON_SIZE[size as 'sm' | 'md' | 'lg']
 
 function ReadonlyMultiSelect({
   mode, variant: variantProp, width, size, options, value, wrap, className, showDisplayEndIcon = false,
-  unrestricted = false, unrestrictedLabel = '不限', unrestrictedValue = '__unrestricted__', // i18n-allow: DS default(與 SelectMenu 同源)
+  unrestricted = false, unrestrictedLabel, unrestrictedValue = '__unrestricted__',
   ariaLabel,
-}: Pick<ComboboxProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedLabel' | 'unrestrictedValue'> & {
+}: Pick<ComboboxProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedValue'> & {
+  /** 「不限」的字:唯一呼叫端 CustomCombobox 已解析好(prop → I18nProvider `combobox.unrestrictedLabel` → 預設)才傳進來 */
+  unrestrictedLabel: string
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
   variant?: FieldVariantInternal
   /** consumer 的 aria-label(唯讀 tab stop 的名稱;沒傳時接 Field 標籤) */
@@ -478,16 +481,17 @@ const toMenuOption = (opt: ComboboxOption): SelectMenuOption => toSelectMenuOpti
 
 function CustomCombobox({
   mode, variant: variantProp, width, error: errorProp = false, size = 'md', options, value = [], onChange,
-  placeholder = '選擇…', // i18n-allow: DS default
+  placeholder: placeholderProp,
   className, disabled: disabledProp, wrap = false, clearable = false, searchable = false, maxHeight, minWidth, groups, loading, optionsLoading, searchIn = 'menu', filterOption = true, onSearchChange,
   suggestions, suggestionsLabel, searchHintText,
-  searchPlaceholder = '搜尋…', // i18n-allow: DS default
-  searchAriaLabel = '搜尋選項', // i18n-allow: DS default
+  // people-picker.spec.md §E(Avatar-presence → placeholder):只把預設字改經 I18nProvider,顯示規則不變
+  searchPlaceholder: searchPlaceholderProp,
+  searchAriaLabel: searchAriaLabelProp,
   emptyText,
   selectAllLabel,
   deselectAllLabel,
   unrestricted = false,
-  unrestrictedLabel = '不限', // i18n-allow: DS default; consumer override via unrestrictedLabel prop
+  unrestrictedLabel: unrestrictedLabelProp,
   unrestrictedValue = '__unrestricted__',
   creatable = false,
   onCreate,
@@ -517,6 +521,13 @@ function CustomCombobox({
 }: ComboboxInternalProps) {
   // 表單接線的 data-*(見 ComboboxProps 檔頭):其餘已具名解構,rest 只剩 data-*
   const dataAttrs = Object.fromEntries(Object.entries(rest).filter(([key]) => key.startsWith('data-')))
+  // DS 預設字:prop → I18nProvider `combobox.<鍵>` → 預設(lib/i18n/README.md「Fallback chain」)
+  // people-picker.spec.md §E(Avatar-presence → placeholder):只換預設字的來源,何時顯示 placeholder 的規則不變
+  const { t } = useI18n()
+  const placeholder = placeholderProp ?? t('combobox', 'placeholder', '選擇…')
+  const searchPlaceholder = searchPlaceholderProp ?? t('combobox', 'searchPlaceholder', '搜尋…')
+  const searchAriaLabel = searchAriaLabelProp ?? t('combobox', 'searchAriaLabel', '搜尋選項')
+  const unrestrictedLabel = unrestrictedLabelProp ?? t('combobox', 'unrestrictedLabel', '不限')
   const tagAreaGap = tagAreaGapPx ?? GAP
   const fieldCtx = useFieldContext()
   const error = useResolvedFieldInvalid(errorProp)
@@ -864,7 +875,7 @@ function CustomCombobox({
                 按鈕隨清空卸載:焦點在它身上(鍵盤按下 / Chrome 滑鼠按下)先交給 owner(欄位內搜尋框,沒有就是觸發欄位),不掉到 body。 */}
             <FieldClearButton
               size={size ?? 'md'}
-              label="清除全部" // i18n-allow: DS default inline-action label
+              label={t('combobox', 'clearAll', '清除全部')}
               stopPropagation
               focusOwner={() => inputRef.current ?? tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]')}
               // 一鍵清空連打到一半的關鍵字一起清(兩種搜尋框位置同一條;select-menu.spec.md「搜尋關鍵字何時保留、何時清空」一鍵清空列)

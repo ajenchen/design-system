@@ -968,10 +968,12 @@ export const ToolbarPartsDefaultComposition: Story = {
   ),
 }
 
-// ── 英文介面、平台統一的日期寫法(calendar.spec.md「事件詳情浮層」時間欄 eventDateFormat;BL-069 產品回報)──────────────
-// 平台規定各 app 日期寫成 2026/07/15、時間 24 小時:產品給 DatePicker 的就是這一份 DateFormatOptions(formatOptions + locale),
-// 同一份原樣交給 Calendar 的 eventDateFormat;月份標題與星期照 locale="en-US" 排英文。
-const PLATFORM_DATE_FORMAT: DateFormatOptions = { locale: 'zh-TW', formatOptions: { year: 'numeric', month: '2-digit', day: '2-digit' } }
+// ── 英文介面、平台統一的日期寫法(calendar.spec.md「事件詳情浮層」時間欄 eventDateFormat;BL-069 / BL-095 產品回報)──────────────
+// 平台規定各 app 日期寫成 2026/07/15、時間 24 小時:產品給 DatePicker 的就是這一份 DateFormatOptions(英文語系 + 日期段寫法函式 format),
+// 同一份原樣交給 Calendar 的 eventDateFormat;月份標題與星期照 locale="en-US" 排英文,區間連接字也是英文的(2026-12-01 前只能借 zh-TW 語系,連接字變成「至」)。
+/** 平台的日期段寫法:年 / 兩位數月 / 兩位數日(跟語系無關) */
+const platformDate = (date: Date) => `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`
+const PLATFORM_DATE_FORMAT: DateFormatOptions = { locale: 'en-US', format: platformDate }
 const PLATFORM_TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 const PLATFORM_I18N = { dialog: { close: 'Close' } }
 const PLATFORM_EVENTS: CalendarEvent[] = [
@@ -1051,17 +1053,18 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
 }
 
 /**
- * 英文介面、平台統一日期寫法 — 產品是英文介面,但平台規定日期一律 2026/07/15(BL-069 產品回報的情境)
+ * 英文介面、平台統一日期寫法 — 產品是英文介面,但平台規定日期一律 2026/07/15(BL-069 / BL-095 產品回報的情境)
  */
 export const EnglishUiPlatformDateFormat: Story = {
   name: '英文介面、平台統一日期寫法',
-  // eventDateFormat 放在 args:控制面板拿掉它就看得到沒傳時的寫法(en-US「07/15/2026」);閘 calendar-month-invariant DF1 / DF2 兩種都量
+  // eventDateFormat 放在 args:控制面板拿掉它就看得到沒傳時的寫法(en-US「07/15/2026」);閘 calendar-month-invariant DF1 / DF2 兩種都量,
+  // 「畫面沒有中文」另由 scripts/date-segment-format-invariant.mjs 在原始碼層量(同一個寫法函式)
   args: { eventDateFormat: PLATFORM_DATE_FORMAT },
   parameters: {
     docs: {
       description: {
         story:
-          '英文介面的產品,平台規定日期一律寫成 2026/07/15、時間 24 小時。月份標題與星期照 `locale="en-US"` 排英文;詳情時間欄的日期段改用產品給 DatePicker 的同一份設定 `eventDateFormat={{ locale: \'zh-TW\', formatOptions }}`,時間段照 `eventTimeFormat`。點「Design review」:時間欄是「2026/07/15 10:30 – 11:30」;右上「New event」的對話框裡,日期欄位是同一份設定的 DatePicker,兩邊寫法一樣。跨日的全天事件(Team offsite)連接字跟著日期段的語系(zh-TW「至」),與同一份設定的 DatePicker.Range 相同。拿掉 `eventDateFormat`(控制面板)= 日期段跟 `locale` 走,en-US「07/15/2026, 10:30 – 11:30」。',
+          '英文介面的產品,平台規定日期一律寫成 2026/07/15、時間 24 小時。月份標題與星期照 `locale="en-US"` 排英文;詳情時間欄的日期段改用產品給 DatePicker 的同一份設定 `eventDateFormat={{ locale: \'en-US\', format }}` —— `format` 是寫成 2026/07/15 的函式,只管日期段;時間段照 `eventTimeFormat`,日期與時間之間的字、區間連接字照英文語系。點「Design review」:時間欄是「2026/07/15, 10:30 – 11:30」;跨日的全天事件(Team offsite)是「2026/07/08 – 2026/07/09」,編輯時的 DatePicker.Range 也是英文語系,整個畫面沒有中文。右上「New event」的對話框裡,日期欄位是同一份設定的 DatePicker,兩邊寫法一樣。拿掉 `eventDateFormat`(控制面板)= 日期段跟 `locale` 走,en-US「07/15/2026, 10:30 – 11:30」。',
       },
     },
   },

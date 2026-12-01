@@ -28,7 +28,7 @@ import {
 } from './filter-operators'
 import type { Conjunction, FilterCondition, FilterGroup } from './filter-tree'
 import { FilterValuePicker } from './data-table-filter-value-picker'
-import type { DataTableFilterPanelLabels } from './data-table-filter-labels'
+import type { ResolvedDataTableFilterPanelLabels } from './data-table-filter-labels'
 
 // ── Shared internal types + operator helpers(panel orchestration 也消費)────
 
@@ -44,12 +44,13 @@ export interface FilterColumn {
   weekStartsOn?: WeekStartsOn
 }
 
+// 運算子的字:labels.operatorLabels[op](依 op 覆寫,最優先)→ I18nProvider / 預設解析後的 operatorText[labelKey](data-table-filter-labels.ts)
 function getOperatorOptions(
   type: ColumnType | undefined,
-  operatorLabels: DataTableFilterPanelLabels['operatorLabels'],
+  labels: Pick<ResolvedDataTableFilterPanelLabels, 'operatorLabels' | 'operatorText'>,
 ): SelectOption[] {
   const registry = type && OPERATOR_REGISTRY[type] ? OPERATOR_REGISTRY[type] : OPERATOR_REGISTRY.string
-  return registry.map((op) => ({ value: op.op, label: operatorLabels[op.op] ?? op.label }))
+  return registry.map((op) => ({ value: op.op, label: labels.operatorLabels[op.op] ?? labels.operatorText[op.labelKey] }))
 }
 
 export function getDefaultOperator(type?: ColumnType): string {
@@ -73,7 +74,7 @@ function ConjunctionLabel({
   index: number
   conjunction: Conjunction
   onChange: (c: Conjunction) => void
-  labels: DataTableFilterPanelLabels
+  labels: ResolvedDataTableFilterPanelLabels
 }) {
   // index === 0:首 row 顯示靜態「Where」label
   // index === 1:**唯一可改**的 AND/OR Select(連動整 group conjunction)
@@ -128,10 +129,10 @@ export function FilterRow({
   onChangeOp: (v: string) => void
   onChangeValue: (v: unknown) => void
   onRemove: () => void
-  labels: DataTableFilterPanelLabels
+  labels: ResolvedDataTableFilterPanelLabels
 }) {
   const colInfo = filterableColumns.find((c) => c.id === condition.field)
-  const operatorOptions = getOperatorOptions(colInfo?.type, labels.operatorLabels)
+  const operatorOptions = getOperatorOptions(colInfo?.type, labels)
   const hasField = !!condition.field
   const opSpec = colInfo ? getOperatorSpec(colInfo.type, condition.op) : null
   const valueShape: ValueShape | null = colInfo && opSpec
@@ -215,7 +216,7 @@ export function GroupBlock({
   onAddCondition: () => void
   onRemoveGroup: () => void
   canAddCondition: boolean
-  labels: DataTableFilterPanelLabels
+  labels: ResolvedDataTableFilterPanelLabels
 }) {
   return (
     <div className="flex items-start gap-2">

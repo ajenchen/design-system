@@ -21,6 +21,7 @@ import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-sy
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
+import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定(與 Sidebar / TreeView / FileUpload 共用;見下方 routeCommandRowKeys)
 import {
   isTextEntryElement,
@@ -374,7 +375,11 @@ Command.displayName = CommandPrimitive.displayName
  * 在面板裡被第二份樣式改寫。指令面板 = 「同一份清單樣式 + 對話框殼」:清單長相只有一個來源,面板只負責浮層外殼,兩處才不會各自漂移。
  * 指令面板依世界級慣例不畫可見標題;`title` 只給讀屏器(Radix 要求 DialogContent 有 Title)。
  */
-const CommandDialog = ({ children, title = '指令面板', label = '搜尋指令', ...props }: DialogProps & { title?: string; label?: string }) => { // i18n-allow: DS 預設文案,可覆寫
+const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props }: DialogProps & { title?: string; label?: string }) => {
+  // 讀屏字:prop → I18nProvider `command.dialogTitle` / `command.dialogLabel` → DS 預設
+  const { t } = useI18n()
+  const title = titleProp ?? t('command', 'dialogTitle', '指令面板')
+  const label = labelProp ?? t('command', 'dialogLabel', '搜尋指令')
   // 關閉後焦點還給**開啟當下握著焦點的元素**(2026-09-30;dialog.spec.md「Focus return」)。
   // 指令面板多半由快捷鍵或普通按鈕的 onClick 開啟,沒有 DialogTrigger;Radix Dialog 只還給 DialogTrigger,沒有就不還 → 焦點掉到 body
   // (2026-09-30 實測本檔「全域指令面板」:點項目收起後 activeElement = BODY)。
@@ -471,7 +476,10 @@ interface CommandListProps extends React.ComponentPropsWithoutRef<typeof Command
 const CommandList = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.List>,
   CommandListProps
->(({ className, label = '選項', maxHeight, ...props }, ref) => { // i18n-allow: DS 預設 listbox 名稱(cmdk 預設是英文 Suggestions)
+>(({ className, label: labelProp, maxHeight, ...props }, ref) => {
+  // DS 預設 listbox 名稱(cmdk 預設是英文 Suggestions):label prop → I18nProvider `command.listLabel` → 預設
+  const { t } = useI18n()
+  const label = labelProp ?? t('command', 'listLabel', '選項')
   const rowSize = useRowSize('md')
   return (
   /* @story-baseline: overlay-surface.spec.md#Viewport-aware-scroll-chain-invariant(M25 SSOT owner)

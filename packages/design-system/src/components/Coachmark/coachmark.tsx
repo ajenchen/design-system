@@ -22,6 +22,7 @@ import {
 } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * Coachmark — 功能介紹 / onboarding tour 的浮層卡片
@@ -80,7 +81,10 @@ interface CoachmarkStep {
   total: number
 }
 
-/** Footer 文案(全部可覆寫;Partial 傳入、與 DS 預設合併 —— 同 FileViewer `labels`)。單步驟完成鍵另由 `doneLabel` 決定(既有 prop)。 */
+/**
+ * 卡片文案(全部可覆寫;Partial 傳入,逐鍵:`labels` → I18nProvider `coachmark.<鍵>` → DS 預設 —— 同 FileViewer `labels`)。
+ * 單步驟完成鍵另由 `doneLabel` 決定(既有 prop;I18nProvider `coachmark.doneLabel`)。
+ */
 export interface CoachmarkLabels {
   /** 回上一步(多步驟第 2 步起) */
   previous: string
@@ -92,9 +96,15 @@ export interface CoachmarkLabels {
   finish: string
   /** 步驟計數(footer 左側) */
   step: (current: number, total: number) => string
+  /** `kind="tips"` 的標題列文字 */
+  kindTips: string
+  /** `kind="new-features"` 的標題列文字 */
+  kindNewFeatures: string
+  /** 卡片沒有標題列也沒有主標題時的讀屏名稱 */
+  ariaLabel: string
 }
 
-// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 覆寫。
+// DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` / I18nProvider `coachmark.*` 覆寫。
 // 步驟計數沿用 Steps 的同一句話(steps.tsx 讀屏文字「第 N 步,共 M 步」),全 DS 一種說法。
 const DEFAULT_LABELS: CoachmarkLabels = {
   previous: '上一步',
@@ -102,6 +112,9 @@ const DEFAULT_LABELS: CoachmarkLabels = {
   next: '下一步',
   finish: '完成',
   step: (current, total) => `第 ${current} 步,共 ${total} 步`,
+  kindTips: '使用技巧',
+  kindNewFeatures: '新功能介紹',
+  ariaLabel: '提示',
 }
 
 export interface CoachmarkProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children' | 'title'> {
@@ -155,9 +168,9 @@ export interface CoachmarkProps extends Omit<React.HTMLAttributes<HTMLDivElement
    * - 其他:CTA = `labels.next`(預設「下一步」)
    */
   isLastStep?: boolean
-  /** 自訂單步驟完成 CTA 文字(預設 `'知道了'`)。僅 single-step 使用 */
+  /** 自訂單步驟完成 CTA 文字(沒傳 → I18nProvider `coachmark.doneLabel` → `'知道了'`)。僅 single-step 使用 */
   doneLabel?: string
-  /** Footer 文案覆寫(上一步 / 略過 / 下一步 / 完成 / 步驟計數);Partial,與 DS 預設合併 */
+  /** 卡片文案覆寫(上一步 / 略過 / 下一步 / 完成 / 步驟計數 / kind 標題 / 後備讀屏名稱);Partial,逐鍵 → I18nProvider → DS 預設 */
   labels?: Partial<CoachmarkLabels>
   /** 浮層定位(對齊 Popover props);只在有錨點(`children`)時作用 */
   side?: 'top' | 'right' | 'bottom' | 'left'
@@ -165,12 +178,6 @@ export interface CoachmarkProps extends Omit<React.HTMLAttributes<HTMLDivElement
   sideOffset?: number
   /** 外殼寬度(預設 w-80 = 320px,比一般 Popover 寬,因要放 media + 文字) */
   className?: string
-}
-
-// i18n-allow: DS-internal kind → title 預設對照表;consumer 透過 `title` prop 直接覆寫
-const KIND_TITLE: Record<'tips' | 'new-features', string> = {
-  tips: '使用技巧',
-  'new-features': '新功能介紹',
 }
 
 // ── 固定在畫面右下角(不指定錨點;spec「固定在畫面右下角(不指定錨點)」)────────────────────────────
@@ -235,7 +242,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       onNext,
       onPrev,
       isLastStep = false,
-      doneLabel = '知道了', // i18n-allow: DS default; consumer override via doneLabel prop
+      doneLabel: doneLabelProp,
       labels: labelsOverride,
       side = 'bottom',
       align = 'center',
@@ -250,17 +257,18 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     // canonical(spec.md「CTA 語義表」):有 onPrev → 不顯示略過鍵;**單步驟也不顯示略過鍵**
     // (單步「skip」與「知道了」語義重複 = 同一個關閉動作,雙關閉鍵造成困惑;對齊 Apple HIG / Intercom / Pendo 單步 tip 僅一個完成鍵)
     const showSkip = Boolean(onSkip) && !onPrev && !isSingleStep
-    const labels = { ...DEFAULT_LABELS, ...labelsOverride }
+    // 文案逐鍵:labels prop → I18nProvider `coachmark.<鍵>` → DEFAULT_LABELS;doneLabel 同一條路(既有個別 prop)
+    const { t } = useI18n()
+    const labels = resolveI18nLabels(t, 'coachmark', DEFAULT_LABELS, labelsOverride)
+    const doneLabel = doneLabelProp ?? t('coachmark', 'doneLabel', '知道了')
     const nextLabel = isSingleStep ? doneLabel : isLastStep ? labels.finish : labels.next
 
     const hasFooterContent = Boolean(step || showSkip || onNext || onPrev)
     const stepText = step ? labels.step(step.current, step.total) : null
 
-    // Header title 解析
+    // Header title 解析(kind 預設兩種的標題 = labels.kindTips / kindNewFeatures;自訂 ReactNode 照傳)
     const headerTitle =
-      kind === 'tips' || kind === 'new-features'
-        ? KIND_TITLE[kind as 'tips' | 'new-features']
-        : kind
+      kind === 'tips' ? labels.kindTips : kind === 'new-features' ? labels.kindNewFeatures : kind
 
     // 2026-05-31 #6 / 2026-07-05 改消費 Popover 自動接線:PopoverContent(role=dialog)accessible name 三層 —
     // 1. headerTitle → <PopoverTitle> 掛載時由 popover.tsx PopoverTitleContext 自動接 aria-labelledby(免手動)
@@ -444,7 +452,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               data-coachmark-corner=""
               className={cn('w-80 p-0 overflow-hidden', className)}
               aria-labelledby={bodyTitleLabelledBy}
-              aria-label={headerTitle || title ? undefined : '提示'}
+              aria-label={headerTitle || title ? undefined : labels.ariaLabel}
               {...surfaceProps}
               onFocus={(e) => {
                 // 從卡片外面進來(熱鍵 / Tab / 點):記下從哪裡來,關閉時還給它
@@ -492,7 +500,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
             ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
           }}
           aria-labelledby={bodyTitleLabelledBy}
-          aria-label={headerTitle || title ? undefined : '提示'}
+          aria-label={headerTitle || title ? undefined : labels.ariaLabel}
           {...props}
         >
           {card}

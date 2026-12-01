@@ -162,7 +162,7 @@ const form = useFormValidation({
 
 | Mode | 觸發 | 畫面 | 行為 | ARIA |
 |------|------|------|------|------|
-| **interactive**（預設）| `readOnly={false} && disabled={false} && loading={false}` | `max` 顆星,只有整顆 | hover 預覽、click 設值、預覽亮著時點縫 = 確認預覽值(見「命中區」)、鍵盤 Arrow Left/Right/Up/Down ± 1、Home=0 / End=max、Focus ring | `role="slider"` + `aria-valuenow/valuemin/valuemax` + `aria-valuetext`（`{value} of {max} stars`）+ `tabIndex={0}` |
+| **interactive**（預設）| `readOnly={false} && disabled={false} && loading={false}` | `max` 顆星,只有整顆 | hover 預覽、click 設值、預覽亮著時點縫 = 確認預覽值(見「命中區」)、鍵盤 Arrow Left/Right/Up/Down ± 1、Home=0 / End=max、Focus ring | `role="slider"` + `aria-valuenow/valuemin/valuemax` + `aria-valuetext`（`{value} 星,共 {max} 星`,見「A11y 預設」)+ `tabIndex={0}` |
 | **readOnly** | `readOnly={true}` 或 `<Field mode="readonly">` | 精簡版:一顆實心星 + 數值 + 選填 `(count)` | 純顯示，不響應 hover / click / 鍵盤 | `role="img"` + accessible name（standalone `aria-label` **必填**,要說出分數）|
 | **disabled** | `disabled={true}` 或 `<Field disabled>` | `max` 顆星,整塊淡化(`opacity-disabled`) | 不響應 | `role="img"` + `aria-disabled="true"` |
 | **loading** | `loading={true}` | 同 disabled | 不響應,視覺同 disabled(uniform dim)——但語義是「正在取得既有評分 / 正在儲存」,非永久不可互動 | `role="img"` + `aria-busy="true"`(screen reader 宣告「忙碌中」) |
@@ -253,7 +253,7 @@ Star icon 渲染時明確設 `stroke="none"`(Lucide Star 預設 `stroke="current
 
 ## A11y 預設
 
-- **interactive**：`role="slider"` + `aria-valuenow={value}`(四捨五入後的整數,見「邊界案例」)+ `aria-valuemin={0}` + `aria-valuemax={max}` + `aria-valuetext={`{value} 星,共 {max} 星`}`(讀屏文字中文,2026-09-29 由 `{value} of {max} stars` 改;全庫 SR label 中文 2026-07-04,說法同下方唯讀範例「平均評分 4.7 星，共 5 星」)+ `tabIndex={0}`，鍵盤 Arrow Left/Right/Up/Down ± 1（只有整顆）；Home = 0；End = max（完整 WAI-ARIA slider keyboard pattern）
+- **interactive**：`role="slider"` + `aria-valuenow={value}`(四捨五入後的整數,見「邊界案例」)+ `aria-valuemin={0}` + `aria-valuemax={max}` + `aria-valuetext={`{value} 星,共 {max} 星`}`(讀屏文字中文,2026-09-29 由 `{value} of {max} stars` 改;全庫 SR label 中文 2026-07-04,說法同下方唯讀範例「平均評分 4.7 星，共 5 星」;換語言經 I18nProvider `rating.valueText`,函式 `(value, max) => string`)+ `tabIndex={0}`，鍵盤 Arrow Left/Right/Up/Down ± 1（只有整顆）；Home = 0；End = max（完整 WAI-ARIA slider keyboard pattern）
 - **readOnly**：`role="img"` + accessible name。畫面上的數值與評論數是 `aria-hidden` 的顯示文字，**可存取名稱要自己說出分數**（畫面上有評論數就一起說）。standalone（無 Field）時 `aria-label` 必填，例：`aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"`。無 tabIndex
   - `Field` 內:`aria-labelledby` 同時指向 `FieldLabel` 與數值文字(`rating.tsx` 唯讀分支),名稱念成「滿意度 4.7」(有評論數時連括號一起:「滿意度 4.7 (12,843)」—— 被 `aria-labelledby` 直接指到的節點即使 `aria-hidden` 也納入名稱,accname 演算法)—— 只指欄位標籤會只聽到「滿意度」、聽不到分數(`aria-labelledby` 優先於 `aria-label`)
 - **disabled**：`aria-disabled="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺規格」Disabled 列)

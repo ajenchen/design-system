@@ -780,6 +780,7 @@ const SidebarTrigger = React.forwardRef<
 >(({ className, onClick, ...props }, ref) => {
   const { toggleSidebar, open } = useSidebar()
   const internals = React.useContext(SidebarInternalsContext)
+  const { t } = useI18n()
   // aria-expanded 跟**畫面**:展開的 Menu 此刻看得到(並排 / 浮層)= true;暫藏、關閉 = false(app-shell.spec.md「版面規則」§10;
   // W3C APG Disclosure「content visible → true / hidden → false」)。2026-10-14 前沒有 aria-expanded(D:30 清單 N15)。
   const display = internals?.display ?? (open ? "side-by-side" : "closed")
@@ -792,7 +793,7 @@ const SidebarTrigger = React.forwardRef<
       size="sm"
       iconOnly
       startIcon={PanelLeft}
-      aria-label="切換側邊欄" /* i18n-allow: DS default;consumer 經 {...props} override */
+      aria-label={t("sidebar", "trigger", "切換側邊欄") /* i18n-allow: DS default;consumer 經 {...props} override,全站換字經 I18nProvider sidebar.trigger */}
       aria-expanded={display === "side-by-side" || display === "overlay"}
       aria-controls={internals?.menuId}
       className={className}
@@ -1159,10 +1160,12 @@ const SidebarGroupLabel = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {
     asChild?: boolean
-    /** ARIA label for the expand/collapse chevron (only when group is collapsible). Override for i18n. Default: 「展開或收合」 */
+    /** ARIA label for the expand/collapse chevron (only when group is collapsible). 取值順序:本 prop → I18nProvider `sidebar.toggleAriaLabel` → 預設「展開或收合」 */
     toggleAriaLabel?: string
   } & VariantProps<typeof sidebarGroupLabelVariants>
->(({ className, asChild = false, size: sizeProp, children, toggleAriaLabel = '展開或收合' /* i18n-allow: DS default; consumer override via toggleAriaLabel prop */, ...props }, ref) => {
+>(({ className, asChild = false, size: sizeProp, children, toggleAriaLabel: toggleAriaLabelProp, ...props }, ref) => {
+  const { t } = useI18n()
+  const toggleAriaLabel = toggleAriaLabelProp ?? t("sidebar", "toggleAriaLabel", "展開或收合") /* i18n-allow: DS default */
   const { size: contextSize } = useSidebar()
   const size = sizeProp ?? contextSize
   const group = useSidebarGroup()

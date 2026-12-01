@@ -192,7 +192,7 @@ export type ChipGroupLayout = 'wrap' | 'scroll' | 'menu'
 export type ChipGroupLabels = HorizontalOverflowLabels
 
 const CHIP_GROUP_DEFAULT_LABELS: ChipGroupLabels = {
-  overflowMenu: (count) => `選項選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數,只經 labels prop)
+  overflowMenu: (count) => `選項選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
 }
 

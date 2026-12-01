@@ -95,12 +95,12 @@ import {
 } from './calendar-event-detail'
 // 詳情時間欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
 // 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」時間欄)
-import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS } from '@/design-system/components/DatePicker/range-format'
+import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, dateSegmentSlotOptions, formatRangeWithDateSegment, formatWithDateSegment } from '@/design-system/components/DatePicker/range-format'
 import type { DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
+import { resolveI18nLabels, useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * Calendar — 月事件檢視 canvas
@@ -129,7 +129,7 @@ import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-cont
  *   本檔只管錨在哪(被點的那一段;從清單開時左右取清單外框)—— 開向由詳情浮層照 DS 子選單擺法定(先開右、放不下翻左,popover.spec.md「禁止事項」用法 (2));
  *   從當下 events 依 id 取最新那一筆、全天切換的記憶、焦點歸還(lib/overlay-focus-return.ts returnFocusToOpener);
  *   時間欄平常與編輯中的寫法 = DatePicker 的預設日期段(DatePicker/range-format.ts DATE_RANGE_DEFAULT_DATE_OPTIONS,兩位數月日)+ 月格同一份 eventTimeFormat;
- *   日期段可由 eventDateFormat(型別 = DatePicker 的 DateFormatOptions:formatOptions + locale)整段換掉,議程滿 24 小時的有時段事件共用同一份;
+ *   日期段可由 eventDateFormat(型別 = DatePicker 的 DateFormatOptions:formatOptions + locale + 日期段寫法函式 format)整段換掉,議程滿 24 小時的有時段事件共用同一份;
  *   詳情開著時那一段維持滑過色 = categorical-color.ts CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open / --neutral-hover
  * - spec refs: calendar.spec.md「工具列」「Cell 規則」(隱藏週末 / 週數欄)「間距」「焦點框」「狀態與邊界案例」(載入中)「窄寬度」「A11y 預設」;
  *   header-canonical.spec.md:26 / :68 / :73;tag.spec.md「尺寸」;focus-canonical.md「問題二」;
@@ -449,17 +449,11 @@ const DEFAULT_LABELS: CalendarLabels = {
 
 /**
  * `labels` 參數與 I18nProvider、預設值合併成一份(每個鍵各自取;同 data-table.tsx resolveDataTableLabels):
- * 字串 = 參數 → I18nProvider `calendar.<鍵>` → 預設;函式(帶參數的句子)= 參數 → 預設(I18nProvider 只收字串)。
+ * 參數 → I18nProvider `calendar.<鍵>` → 預設;字串與函式(帶參數的句子)同一條路(2026-12-01 起 I18nProvider 也收函式,BL-086)。
  * 鍵清單就是 `DEFAULT_LABELS` 的鍵 —— 新增一個字只要在介面與預設值各加一行。
  */
 function resolveCalendarLabels(overrides: Partial<CalendarLabels> | undefined, t: I18nHookResult['t']): CalendarLabels {
-  const resolved: CalendarLabels = { ...DEFAULT_LABELS }
-  for (const key of Object.keys(DEFAULT_LABELS) as (keyof CalendarLabels)[]) {
-    const fallback = DEFAULT_LABELS[key]
-    const value = overrides?.[key] ?? (typeof fallback === 'string' ? t('calendar', key, fallback) : fallback)
-    Object.assign(resolved, { [key]: value })
-  }
-  return resolved
+  return resolveI18nLabels(t, 'calendar', DEFAULT_LABELS, overrides)
 }
 
 // 四種檢視(calendar.spec.md「四種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md)與 `views` 的一項(可帶停用與原因,BL-096)
@@ -616,14 +610,16 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   eventTimeFormat?: Intl.DateTimeFormatOptions
 
   /**
-   * 事件的**日期段**寫法 —— 與 DatePicker 同一組設定(`DateFormatOptions` = `formatOptions` + `locale`,產品給 DatePicker 的那一份可以原樣傳進來)。
+   * 事件的**日期段**寫法 —— 與 DatePicker 同一組設定(`DateFormatOptions` = `formatOptions` + `locale` + 日期段寫法函式 `format`,產品給 DatePicker 的那一份可以原樣傳進來)。
    * 套用的地方:詳情時間欄(平常與編輯中的字;編輯中那個 `DatePicker.Range` 的語系也是它)、議程裡滿 24 小時的有時段事件的起訖日期時刻
    * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」時間欄)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
    * 讀屏名稱裡的日期 —— 那些跟 `locale` 走。
    * `formatOptions` 只取日期欄位(年 / 月 / 日 / 星期 / 紀元 / `dateStyle`),時間段一律照 `eventTimeFormat`、時區一律是瀏覽器的【AI 推導】;
    * `locale` 管這一段整串字(Intl 一個格式化器排日期與時間,區間的連接字也跟它;例 zh-TW 跨日寫「至」)。
+   * `format`(函式)= 日期段整段由它寫(`formatOptions` 的日期欄位不再作用),時間段、日期與時間之間的字、區間連接字仍照 `locale`(DatePicker 同一條)。
    * 沒傳 = 現行寫法:DatePicker 的預設日期寫法(兩位數月日)+ `locale`(en-US「07/15/2026, 10:30 – 11:30」)。
-   * 例:英文介面、產品統一 `2026/07/15` → `eventDateFormat={{ locale: 'zh-TW' }}`(配 `eventTimeFormat` 24 小時 →「2026/07/15 10:30 – 11:30」)。
+   * 例:英文介面、平台統一 `2026/07/15` → `eventDateFormat={{ format: 寫成 2026/07/15 的函式 }}`(配 `eventTimeFormat` 24 小時 →「2026/07/15, 10:30 – 11:30」、
+   * 跨日「2026/07/08 – 2026/07/09」,連接字是英文的;2026-12-01 前只能借 `locale: 'zh-TW'`,連接字跟著變成「至」—— BL-095)。
    */
   eventDateFormat?: DateFormatOptions
 
@@ -653,7 +649,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 讀屏字串與浮層字串(格陣、日期停靠點、今天的前綴、事件、「+N」、清單與詳情、週數欄…),預設繁中、逐鍵可覆寫(calendar.spec.md「A11y 預設」字串可覆寫;全部的鍵見 `CalendarLabels`)。
    * 上面那幾個已有個別參數的字串(‹ › 的名稱、月份導覽、「今天」、「新事件」、計數文字)照用那些參數,不在這裡。
-   * 字串的鍵也讀 I18nProvider `calendar.<鍵>`(這裡的值 → I18nProvider → 預設;函式鍵只經這裡,I18nProvider 只收字串,同 DataTable `labels`)。
+   * 每個鍵也讀 I18nProvider `calendar.<鍵>`(這裡的值 → I18nProvider → 預設;函式鍵同一條路,2026-12-01 起 I18nProvider 也收函式,同 DataTable `labels`)。
    */
   labels?: Partial<CalendarLabels>
 
@@ -724,7 +720,9 @@ function pickDateSegment(options: Intl.DateTimeFormatOptions): Intl.DateTimeForm
   return picked
 }
 
-function formatRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date): string {
+function formatRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date, dateFormat?: (date: Date) => string): string {
+  // 給了日期段寫法(`eventDateFormat.format`,BL-095):日期段換成它寫的字,其餘照 Intl(formatter 的選項已先經 dateSegmentSlotOptions);退路同下方兩端各寫一次
+  if (dateFormat) return formatRangeWithDateSegment(formatter, start, end, dateFormat) ?? `${formatWithDateSegment(formatter, start, dateFormat)} – ${formatWithDateSegment(formatter, end, dateFormat)}`
   const capable = formatter as Intl.DateTimeFormat & { formatRange?: (startDate: Date, endDate: Date) => string }
   return typeof capable.formatRange === 'function' ? capable.formatRange(start, end) : `${formatter.format(start)} – ${formatter.format(end)}`
 }
@@ -967,7 +965,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
  *   長條(全天,或有時段且滿 24 小時;版面 kind 'bar')= 類別淡底 + 標題(滿 24 小時的有時段長條在含真起點的那一段標題前加開始時間);
  *   有時段(未滿 24 小時;kind 'timed')= 透明列 + 左側色條 + 開始時間 + 標題。
  * 截斷 → tooltip 顯完整標題(tooltip.spec.md:30,僅實際截斷時);外層是 interactive host → trigger = 外層本體、量測內層文字 span ——
- * useTruncated 自組 pattern(truncated-text.spec.md「兩層架構(對齊世界級聯集)」;範本 inline-edit.tsx:258 + tag.tsx)。
+ * useTruncated 自組 pattern(truncated-text.spec.md「兩層架構(對齊世界級聯集)」;範本 inline-edit.tsx:260 + tag.tsx)。
  */
 function MonthEventPiece({
   entry,
@@ -1163,7 +1161,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   ...props
 }, ref) {
   // 字串照 lib/i18n/README.md「Fallback chain」:consumer 參數 → I18nProvider `calendar.<鍵>` → DS 預設(2026-11-29 接上,產品 canary 回報第 2 點)。
-  // labels 逐鍵合併(同 DataTable resolveDataTableLabels):字串鍵三層、函式鍵只有參數 → 預設(I18nProvider 只收字串)。
+  // labels 逐鍵合併(同 DataTable resolveDataTableLabels):字串鍵與函式鍵都是三層(2026-12-01 起 I18nProvider 也收函式)。
   const { t } = useI18n()
   const labels: CalendarLabels = React.useMemo(() => resolveCalendarLabels(labelsOverride, t), [labelsOverride, t])
   const prevAriaLabel = prevAriaLabelProp ?? t('calendar', 'previous', '上個月') // i18n-allow: DS 預設
@@ -1318,6 +1316,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   //   沒傳 eventDateFormat 時三條路徑與 2026-11-29 前逐字相同(dateOptions = DATE_RANGE_DEFAULT_DATE_OPTIONS、語系 = locale)。
   const eventDateFormatKey = JSON.stringify(eventDateFormat?.formatOptions ?? null)
   const detailLocale = eventDateFormat?.locale ?? locale
+  // 日期段寫法(函式,BL-095):詳情時間欄(DatePicker.Range `format`)與議程滿 24 小時那幾列都換成它寫的日期段;其餘的字照 detailLocale
+  const detailDateFormat = eventDateFormat?.format
   const detailReadFormat = React.useMemo(() => {
     const timeFormat = JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions
     const custom = JSON.parse(eventDateFormatKey) as Intl.DateTimeFormatOptions | null
@@ -1774,7 +1774,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end)
   // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
   // (與詳情時間欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」時間欄)
-  const agendaDateTime = React.useMemo(() => new Intl.DateTimeFormat(detailLocale, detailReadFormat.timed), [detailLocale, detailReadFormat])
+  const hasDetailDateFormat = detailDateFormat !== undefined
+  const agendaDateTime = React.useMemo(
+    () => new Intl.DateTimeFormat(detailLocale, hasDetailDateFormat ? dateSegmentSlotOptions(detailReadFormat.timed) : detailReadFormat.timed),
+    [detailLocale, detailReadFormat, hasDetailDateFormat],
+  )
   const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => {
     const { title } = entry.event
     if (entry.kind === 'timed') {
@@ -1786,7 +1790,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       const last = eventFormatters.date.format(entry.lastDay)
       return { time: labels.allDay, name: labels.event(title, first === last ? first : `${first} – ${last}`, true) }
     }
-    const range = formatRangeText(agendaDateTime, entry.start, entry.end)
+    const range = formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
     return { time: range, name: labels.event(title, range, false) }
   }
 
@@ -2236,6 +2240,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           // 日期段換了語系時,編輯中日曆面的週起始日仍跟格陣同一個(eventDateFormat 只管寫法);沒換時照舊由 DatePicker 從語系推 —— 與 2026-11-29 前相同【AI 推導】
           weekStartsOn={eventDateFormat?.locale ? resolvedWeekStartsOn : undefined}
           readFormat={detailReadFormat}
+          dateFormat={detailDateFormat}
           onClose={closeDetail}
           onCloseAutoFocus={handleDetailCloseAutoFocus}
           onChange={handleDetailChange}

@@ -25,11 +25,13 @@
  *   (https://github.com/react-component/picker/blob/master/src/PickerPanel/TimePanel/TimePanelBody/index.tsx)
  * - 語系預設與 formatter 快取: 由呼叫端傳入(`lib/date-locale.ts` `DEFAULT_DATE_LOCALE`、`date-picker.tsx` `getDateTimeFormatter`);
  *   本檔不 import 任何模組,Node 可直接讀、判定表不必經過 React
+ * - 產品給的日期段寫法(函式,`DateFormatOptions.format`;BL-095 2026-12-01): 下方「產品給的日期段寫法」段 —— 只換日期段,
+ *   時間段、日期與時間之間的字、區間連接字照 Intl 跟語系(date-picker.spec.md「格式化」日期段寫法函式)
  *
  * 要保證的性質(逐字):**兩端都有值時輸出一段文字 —— 同一天自動合併、跨日寫兩端;同一頁的日期樣式一致(合併的列與退回兩段的列都算);
  * 合併不了的情況一律回 `null`,呼叫端照兩段版面顯示,每一端用 `formatDateRangeEndpoint`(與合併同一套寫法)。
  * 沒傳寫法時日期一律兩位數月日、時間的 12 / 24 跟語系;打字解析認得該語系寫出來的上下午;下拉面板的 12 / 24 與欄位裡的字同一份判斷,
- * 面板選出的時刻寫成欄位的字、再打回去,是同一個時刻。**
+ * 面板選出的時刻寫成欄位的字、再打回去,是同一個時刻。給了日期段寫法(函式)時,每一處的日期段都是它寫的字,其餘的字與沒給時同一套(跟語系)。**
  */
 
 /** 呼叫端注入的 formatter 工廠(date-picker.tsx 傳它的快取;測試傳 `new Intl.DateTimeFormat`) */
@@ -48,6 +50,8 @@ export interface DateRangeTextInput {
   showSeconds: boolean
   /** consumer 的日期寫法;沒傳 = `DATE_RANGE_DEFAULT_DATE_OPTIONS` */
   formatOptions?: Intl.DateTimeFormatOptions
+  /** 產品給的日期段寫法(`DateFormatOptions.format`);給了 = 日期段整段由它寫,`formatOptions` 只剩時間欄位有作用 */
+  format?: DateSegmentFormat
   /** BCP 47;呼叫端已把「沒傳」換成 `DEFAULT_DATE_LOCALE` */
   locale: string
   getFormatter?: DateRangeFormatterFactory
@@ -144,14 +148,17 @@ export function formatDateRange(input: DateRangeTextInput): string | null {
   if (start.getTime() > end.getTime()) return null
   if (showTime && startHasTime !== endHasTime) return null
   const withTime = showTime && startHasTime && endHasTime
-  const options = resolveDateRangeFormatOptions(withTime, showSeconds, formatOptions)
+  const resolved = resolveDateRangeFormatOptions(withTime, showSeconds, formatOptions)
+  // 給了日期段寫法:日期欄位只佔位置(以「日」判斷同一天),那一段的字由函式寫(下方「產品給的日期段寫法」)
+  const options = input.format ? dateSegmentSlotOptions(resolved) : resolved
   const formatter: RangeCapableFormatter = (input.getFormatter ?? defaultFactory)(locale, options)
   if (typeof formatter.formatRangeToParts !== 'function') return null
+  if (input.format) return formatRangeWithDateSegment(formatter, start, end, input.format)
   return padRangeDateParts(formatter.formatRangeToParts(start, end), options).map((part) => part.value).join('')
 }
 
 /** 退回兩段時一端的輸入:沒值或解析不了的那一端傳 undefined */
-export interface DateRangeEndpointInput extends Pick<DateRangeTextInput, 'showTime' | 'showSeconds' | 'formatOptions' | 'locale' | 'getFormatter'> {
+export interface DateRangeEndpointInput extends Pick<DateRangeTextInput, 'showTime' | 'showSeconds' | 'formatOptions' | 'format' | 'locale' | 'getFormatter'> {
   date: Date | undefined
   /** 這一端的 ISO 字串有沒有時間部分 */
   hasTime: boolean
@@ -167,7 +174,83 @@ export function formatDateRangeEndpoint(input: DateRangeEndpointInput): string |
   const { date, hasTime, showTime, showSeconds, formatOptions, locale } = input
   if (!date || Number.isNaN(date.getTime())) return null
   const endpointOptions = resolveDateRangeFormatOptions(showTime && hasTime, showSeconds, formatOptions)
+  if (input.format) return formatWithDateSegment((input.getFormatter ?? defaultFactory)(locale, dateSegmentSlotOptions(endpointOptions)), date, input.format)
   return (input.getFormatter ?? defaultFactory)(locale, endpointOptions).format(date)
+}
+
+// ── 產品給的日期段寫法(函式)(BL-095,2026-12-01)──────────────────────────────────────────────
+// 英文介面要「2026/07/15」這種沒有任何語系預設是它的寫法時(en-ZA 變日在前、借 zh-TW 會連區間連接字一起變成「至」),
+// 產品給一支函式寫**日期段**;時間段、日期與時間之間的字(en-US「, 」)、區間的連接字(en-US「 – 」、zh-TW「至」)照 Intl 跟 `locale` ——
+// 與沒給函式時同一套,本檔不另寫任何連接字字面。DatePicker 單日 / Range 與 Calendar `eventDateFormat` 共用(型別 `DateFormatOptions.format`)。
+// 出處:Ant DatePicker `format` 收函式 `type GenericFn = (value: Dayjs) => string;`(https://github.com/ant-design/ant-design/blob/6.7.2/components/date-picker/index.en-US.md#L280-L290);
+// FullCalendar 的格式函式「This function will receive a date instance and must return a string.」(https://fullcalendar.io/docs/date-formatting)。
+
+/** 產品給的日期段寫法:收到那一端的日期,回日期段的字(年月日 / 星期;不含時間) */
+export type DateSegmentFormat = (date: Date) => string
+
+/** Intl 段落裡屬於日期段的欄位(年 / 月 / 日 / 星期 / 紀元;其他曆法的年 relatedYear / yearName) */
+const DATE_SEGMENT_PARTS: ReadonlySet<string> = new Set(['era', 'year', 'relatedYear', 'yearName', 'month', 'day', 'weekday'])
+/** 選項裡管日期段的欄位(給了函式時一律換掉) */
+const DATE_SEGMENT_OPTION_KEYS: ReadonlySet<string> = new Set(['era', 'year', 'month', 'day', 'weekday', 'dateStyle'])
+
+/**
+ * 給了日期段寫法時交給 Intl 的選項:日期欄位換成 DS 預設那一組(`DATE_RANGE_DEFAULT_DATE_OPTIONS`)—— 只用來佔住日期段的位置,
+ * 並讓區間「同一天才合併」以「日」判斷(consumer 的日期欄位只寫到月也照日判斷;那一段的字整段由函式寫)。時間欄位與 12 / 24 照原樣;
+ * 用了 `timeStyle` 的,日期段改佔 `dateStyle: 'short'`(Intl 不准 timeStyle 與年月日欄位混寫)。
+ */
+export function dateSegmentSlotOptions(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions {
+  const rest: Intl.DateTimeFormatOptions = Object.fromEntries(Object.entries(options).filter(([key]) => !DATE_SEGMENT_OPTION_KEYS.has(key)))
+  return rest.timeStyle !== undefined ? { ...rest, dateStyle: 'short' } : { ...rest, ...DATE_RANGE_DEFAULT_DATE_OPTIONS }
+}
+
+/**
+ * 一串 Intl 段落裡,日期段整段換成函式寫的字:同一來源(startRange / endRange / shared)連續的日期欄位,
+ * 連同夾在它們中間的字面字(「/」「年」「, 」)算一段,換成 `write(那一段的來源)`;時間欄位、上下午、日期與時間之間的字、
+ * 區間連接字照 Intl 原樣。
+ */
+function replaceDateSegments(parts: ReadonlyArray<DateRangePart>, write: (source: string | undefined) => string): string {
+  let text = ''
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]
+    if (!DATE_SEGMENT_PARTS.has(part.type)) {
+      text += part.value
+      continue
+    }
+    // 往後吃同一來源的日期欄位;字面字先跳過、後面還接得到日期欄位才算進這一段(日期段最後面的字面字照原樣留著)
+    let last = i
+    for (let j = i + 1; j < parts.length && parts[j].source === part.source; j++) {
+      if (DATE_SEGMENT_PARTS.has(parts[j].type)) last = j
+      else if (parts[j].type !== 'literal') break
+    }
+    text += write(part.source)
+    i = last
+  }
+  return text
+}
+
+/** 一個值:Intl 排好的字(選項先經 `dateSegmentSlotOptions`),日期段換成 `format(date)` */
+export function formatWithDateSegment(formatter: Intl.DateTimeFormat, date: Date, format: DateSegmentFormat): string {
+  return replaceDateSegments(formatter.formatToParts(date), () => format(date))
+}
+
+/**
+ * 一段區間,日期段換成 `format` 寫的字(選項先經 `dateSegmentSlotOptions`)。回 `null` = 執行環境沒有 `formatRangeToParts`,
+ * 或段落沒標起訖來源 —— 呼叫端照它自己的退路(DatePicker 退回兩段、Calendar 兩端各寫一次)。
+ * - 日期段全部是兩端共用(同一天;Intl 只寫一次日期)→ 那一段寫 `format(start)`,時間的區間照 Intl(en-US「2026/07/15, 10:30 – 11:30」);
+ * - 日期段分屬兩端(跨日;Intl 可能把年這類欄位共用、只寫一次,例 en-US 文字月份「July 8 – 9, 2026」)→ 兩端各自整段寫
+ *   (`formatWithDateSegment`),中間接 Intl 這個語系的區間連接字(最後一個起點段落與第一個終點段落之間的字;en-US「 – 」、zh-TW「至」)。
+ */
+export function formatRangeWithDateSegment(formatter: Intl.DateTimeFormat, start: Date, end: Date, format: DateSegmentFormat): string | null {
+  const capable: RangeCapableFormatter = formatter
+  if (typeof capable.formatRangeToParts !== 'function') return null
+  const parts = capable.formatRangeToParts(start, end)
+  if (!parts.some((part) => DATE_SEGMENT_PARTS.has(part.type) && part.source !== 'shared')) return replaceDateSegments(parts, () => format(start))
+  let lastStart = -1
+  parts.forEach((part, index) => { if (part.source === 'startRange') lastStart = index })
+  const firstEnd = parts.findIndex((part) => part.source === 'endRange')
+  if (lastStart < 0 || firstEnd <= lastStart) return null
+  const connector = parts.slice(lastStart + 1, firstEnd).map((part) => part.value).join('')
+  return `${formatWithDateSegment(formatter, start, format)}${connector}${formatWithDateSegment(formatter, end, format)}`
 }
 
 /** 一天中的時刻(與 TimePicker/time-columns.tsx `TimeParts` 同形狀;本檔不 import,所以另寫一份型別) */

@@ -26,6 +26,7 @@
  */
 import * as React from 'react'
 import { removalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-keyboard'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 export interface RemovalAnnouncement { text: string; n: number }
 
@@ -39,8 +40,11 @@ interface Said extends RemovalAnnouncement {
  * @returns 目前要念的句子、`announce(label, valueAfter)`(呼叫一次 = 念一次「已移除『label』」)、`clear()`(焦點離開欄位時呼叫)
  */
 export function useRemovalAnnouncement(valueKey: string) {
+  // 句型:I18nProvider `select-menu.removalAnnouncement`(函式,帶被移除的那個值的名稱)→ DS 預設 `removalAnnouncement`
+  const { t } = useI18n()
+  const sentence = t('select-menu', 'removalAnnouncement', removalAnnouncement)
   const [said, setSaid] = React.useState<Said>({ text: '', n: 0, valueAfter: '' })
-  const announce = React.useCallback((label: string, valueAfter: string) => setSaid((p) => ({ text: removalAnnouncement(label), n: p.n + 1, valueAfter })), [])
+  const announce = React.useCallback((label: string, valueAfter: string) => setSaid((p) => ({ text: sentence(label), n: p.n + 1, valueAfter })), [sentence])
   const clear = React.useCallback(() => setSaid((p) => (p.text ? { ...p, text: '' } : p)), [])
   // (a) 值又變了 → 在這一次繪製就把狀態清掉(React「依上一次的 props 調整 state」做法:條件成立才設、設完條件就不成立,不會一直重繪)
   if (said.text && said.valueAfter !== valueKey) setSaid({ ...said, text: '' })

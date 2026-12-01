@@ -790,7 +790,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
           max={panel.range.max}
           step={PANEL_RESIZE_KEY_STEP}
           // 名稱帶出這一欄自己的名字(= aside 的 aria-label):AI agent 的把手原本同名「調整面板寬度」,兩顆分不出來(WCAG 2.4.6;2026-10-15 r1b 複驗 F9)
-          ariaLabel={`調整 ${title} 寬度`} // i18n-allow: DS 預設文案(插入的是 consumer 的 title)
+          ariaLabel={t('app-shell', 'resizePanel', (panelTitle: string) => `調整 ${panelTitle} 寬度`)(title)}
           ariaControls={asideId}
           onValueChange={panel.onResize}
           onValueCommit={panel.onResizeCommit}

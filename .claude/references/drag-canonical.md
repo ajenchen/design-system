@@ -99,6 +99,18 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    `data-escape-layer` 讓浮層守門留住這一下,並在捕獲階段把它標成**獨占**(`lib/overlay-escape.ts` `claimEscape`),容器與其他控件的
    `isEscapeForControl` 都讀到 false。閘:`scripts/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table。
 
+9. **讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**(2026-12-01,BL-085;研究 158 D2 甲,user 2026-12-01 決策頁
+   「決策頁其他的部分照你建議」(協調者轉述),取代 BL-085 原建議「沒給才退回 id」)。四個 `DndContext` 經 `lib/drag-announcements.ts`
+   `useDragAccessibility` 的 `describe`(提起 / 移過 / 取消念的名稱與位置)與 `DragOutcome`(放下後的名稱、位置、同層總數)把產品的名字交進來,
+   呼叫端傳種類(`'row' | 'column' | 'sort' | 'item'`,產品自己的種類傳 `{ text }`),不傳寫死的字。名稱來源:DataTable 欄 = 欄名
+   (`meta.headerName` → 字串欄標題,不退回 id)、DataTable 列 = `type: 'title'` 欄的值【AI 推導】、排序面板 = 那一條排序的欄名、
+   欄位顯示面板 = `columns[].label`、TreeView = 項目 label。句型同 TreeView 鍵盤重排「…,第 n 項,共 m 項」(`tree-view.tsx`
+   `DEFAULT_REORDER_ANNOUNCEMENTS`);MUI X 欄重排播報同型「Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.」
+   (https://github.com/mui/mui-x/blob/136da894f25ed817b34982ef745fa0a0600483d8/packages/x-data-grid/src/constants/localeTextConstants.ts#L326-L327 )。
+   字經 I18nProvider `drag-announcements`(句子是函式鍵,種類字與操作說明也是鍵)。提起句與操作說明講同一組鍵「空白鍵或 Enter」【AI 推導】:
+   dnd-kit 6.3.1 `defaultKeyboardCodes` = `start: [Space, Enter]`、`end: [Space, Enter, Tab]`(`@dnd-kit/core` dist/core.esm.js)。
+   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id,突變對照組)。
+
 ## Collision canonical
 
 需要「pointer 離開合法 target 就取消」的場景，先用 `pointerWithin`，鍵盤／非 pointer 再以

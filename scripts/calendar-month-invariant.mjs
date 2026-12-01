@@ -127,7 +127,8 @@
  *           WH2 字色 = --fg-secondary(頁面上現算;週 / 日的日期數字一起,今天的實心底另計)、星期欄頭的字重 500;WH3 每一格沒有直線(寬 0 或透明);
  *           WH4 星期列底線 = --divider ≥ 1px,週 / 日另量全天列底線。
  *         DF 日期段格式 eventDateFormat(calendar.spec.md「事件詳情浮層」日期段格式,2026-11-29 BL-069;區塊 dateFormat;展示「英文介面、平台統一日期寫法」):
- *           DF1 沒傳 = en-US 寫法(有時段「07/15/2026」開頭、全天 07/08/2026 與 07/09/2026)、DF2 傳 { locale: 'zh-TW' } 兩位數年月日 = 「2026/07/15」開頭、
+ *           DF1 沒傳 = en-US 寫法(有時段「07/15/2026」開頭、全天 07/08/2026 與 07/09/2026)、DF2 傳 { locale: 'en-US', format: 平台的日期段寫法函式 }
+ *           (2026-12-01 BL-095 起;之前借 { locale: 'zh-TW' })= 「2026/07/15」開頭、
  *           全天 2026/07/08 與 2026/07/09;兩格都不得出現另一種寫法。
  *   紅: --selftest 逐一注入:星期列搬出格陣、週列高改 auto、最後一週留底線、格子內距 6、工具列改回內距撐高、nav 沒名稱、
  *       欄頭名稱改成短字、捲動區變成可聚焦(axe required-children)、捲動區不能捲、事件列高 20、事件列焦點框改回往內、1 號的實心底被壓成 24 寬、
@@ -2808,7 +2809,7 @@ const BLOCKS = {
   //   展示「英文介面、平台統一日期寫法」(locale en-US、eventTimeFormat 24 小時;eventDateFormat 放在 args):點「Design review」(7/15 10:30–11:30)
   //   與「Team offsite」(全天 7/8–7/9)各開一次詳情,讀時間欄的字(空白一律正規化成一格;連接字隨瀏覽器 ICU,不判):
   //   DF1 args 拿掉 eventDateFormat = 改前的寫法:有時段以「07/15/2026」開頭、含 10:30 與 11:30;全天含 07/08/2026 與 07/09/2026;兩筆都沒有年在前的寫法;
-  //   DF2 範例原樣(eventDateFormat = { locale: 'zh-TW', formatOptions 兩位數年月日 })= 平台寫法:有時段以「2026/07/15」開頭、含 10:30 與 11:30;
+  //   DF2 範例原樣(eventDateFormat = { locale: 'en-US', format: 平台的日期段寫法函式 },2026-12-01 BL-095 起)= 平台寫法:有時段以「2026/07/15」開頭、含 10:30 與 11:30;
   //   全天含 2026/07/08 與 2026/07/09;兩筆都沒有月在前的寫法。對照組:DF1 = 沒傳時日期段卻寫成年在前(字改寫)、DF2 = eventDateFormat 沒接上(範例照樣開、args 拿掉)。
   async dateFormat(mutate) {
     const FIELD = '[data-calendar-event-detail] [data-calendar-detail-field="time"]'
@@ -2838,7 +2839,7 @@ const BLOCKS = {
       const timed = await readTime('pf1'), allDay = await readTime('pf3')
       if (timed === null || allDay === null) { instrumentFails.push({ cell, detail: `詳情等不到(Design review ${timed === null ? '沒開' : '開了'}、Team offsite ${allDay === null ? '沒開' : '開了'})` }); continue }
       const ok = timed.startsWith(want.timed) && timed.includes('10:30') && timed.includes('11:30') && want.allDay.every((d) => allDay.includes(d)) && !wrong.test(timed) && !wrong.test(allDay)
-      check(cell, ok, `${withFormat ? '傳 eventDateFormat(zh-TW 兩位數年月日)' : '沒傳 eventDateFormat'}:有時段「${timed}」(規格以 ${want.timed} 開頭、含 10:30 與 11:30)、`
+      check(cell, ok, `${withFormat ? '傳 eventDateFormat(平台的日期段寫法函式)' : '沒傳 eventDateFormat'}:有時段「${timed}」(規格以 ${want.timed} 開頭、含 10:30 與 11:30)、`
         + `全天「${allDay}」(規格含 ${want.allDay.join(' 與 ')});兩筆都不得出現${withFormat ? '月在前' : '年在前'}的寫法`)
     }
   },

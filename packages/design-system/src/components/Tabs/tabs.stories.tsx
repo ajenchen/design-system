@@ -361,7 +361,15 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
   const sensors = useSortableListSensors()
   // 播報「有沒有真的搬」:onDragEnd 開頭清空、真的搬了才設(lib/drag-announcements.ts 契約)
   const outcomeRef = React.useRef<DragOutcome | null>(null)
-  const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '檢視' })
+  // 種類字是產品自己的(`{ text }` 原樣念);念檢視名稱與第幾個(lib/drag-announcements.ts「名稱 + 位置」)
+  const drag = useDragAccessibility({
+    getOutcome: () => outcomeRef.current,
+    kind: { text: '檢視' },
+    describe: (item) => {
+      const index = items.findIndex((it) => it.value === item.id)
+      return { name: views.find((v) => v.id === item.id)?.name, position: index >= 0 ? index + 1 : undefined }
+    },
+  })
   const ids = items.map((item) => item.value)
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     outcomeRef.current = null
@@ -369,7 +377,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
     const from = ids.indexOf(String(active.id))
     const to = ids.indexOf(String(over.id))
     if (from < 0 || to < 0) return
-    outcomeRef.current = { kind: '檢視', label: views.find((v) => v.id === active.id)?.name ?? String(active.id) }
+    outcomeRef.current = { kind: { text: '檢視' }, name: views.find((v) => v.id === active.id)?.name, position: to + 1, count: ids.length }
     onReorder(arrayMove(ids, from, to))
   }
   return (
@@ -380,7 +388,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
       </PopoverHeader>
       {/* List-as-region:body 撤內距、清單外框 py-2 並標 unbounded(同欄位顯示面板) */}
       <PopoverBody className="!px-0 !py-0">
-        {/* @layout-space-magic-ok: 清單自帶的上下 8 = DS 選單清單的固定內距(MenuGroup / DropdownMenuContent py-2、欄位顯示面板 data-table-column-visibility-panel.tsx:377 同一個值),不是區塊間距 token */}
+        {/* @layout-space-magic-ok: 清單自帶的上下 8 = DS 選單清單的固定內距(MenuGroup / DropdownMenuContent py-2、欄位顯示面板 data-table-column-visibility-panel.tsx:388 同一個值),不是區塊間距 token */}
         <div data-layout-region="unbounded" className="flex flex-col py-2">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
             {drag.liveRegion}

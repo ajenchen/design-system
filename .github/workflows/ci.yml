@@ -289,6 +289,27 @@ jobs:
           # 「同一頁日期樣式一致」性質(合併與退回的列都算;對照組:兩位數月日、dateStyle full、退回的列用補零寫法,都必須被同一支檢查抓到)
           # + date-picker.tsx 真的呼叫它;--selftest 的行為 / 靜態 / 接線突變各自必紅(數量以腳本輸出為準)。純函式 + 讀檔,約 1 秒。
           npm run test:date-range-format
+          # 日期段寫法函式(2026-12-01 BL-095;date-picker.spec.md「格式化」日期段寫法、calendar.spec.md「事件詳情浮層」日期段格式):
+          # 英文介面要「2026/07/15」以前只能借 zh-TW 語系,跨日連接字跟著變成「至」(workspace 155 實測)。這支用 DS 原始碼在 Node 端渲染
+          # (esbuild + react-dom/server,同 i18n-labels-override 的 SSR 那一半):DatePicker / DatePicker.Range(檢視合併、編輯)/ Calendar 議程
+          # 傳 format + en-US → 畫面沒有中文、日期段是函式寫的字;不傳 = 現況不變;DateGrid 讀屏日期跟 locale;
+          # DatePicker.Range 端點鈕有值時讀屏名稱 = 端點名 + 值(2026-12-01 修:修前 aria-label 蓋掉已選的日期)。每一趟都先證明「只借 zh-TW」
+          # 判得出「至」(量具有眼睛);meta-test 再跑 --selftest 的根因突變(修前寫法、連接字寫死、預設被改…)各自剛好紅該紅的格。不需 storybook,約 25 秒。
+          node scripts/test-date-segment-format-invariant.mjs
+          # DS 內建文字一律可換(2026-12-01 BL-087;lib/i18n/README.md「全部可換的鍵」):修前 357 處畫面 / 讀屏看得到的中文沒有換字管道或只能每個呼叫點傳參數,
+          # 英文產品默默出現中文(workspace 回報「為何思考過程是中文?」)。兩支共用 scripts/lib/i18n-catalog.mjs(TypeScript 型別檢查器讀 t() / useI18nLabels 呼叫):
+          # (b) 出貨原始碼裡寫死、不在任何鍵預設位置的中文 → 紅(stories / demo / console / Error / componentMeta 不算);
+          # (a) 「全部可換的鍵」型別 I18nLabelCatalog 與 README 鍵清單跟原始碼不一致 → 紅(跑 --write 重產)。meta-test 各跑 --selftest(合成樹上該紅的紅、該綠的綠)。約 15 秒。
+          node scripts/i18n-hardcoded-cjk-invariant.mjs
+          node scripts/test-i18n-hardcoded-cjk-invariant.mjs
+          node scripts/i18n-label-catalog.mjs
+          node scripts/test-i18n-label-catalog.mjs
+          # DS 提供的英文字表 EN_US_LABELS(2026-12-01 BL-128;lib/i18n/en-us.ts):每個鍵都有英文;篩選運算子 = 覆蓋表 lib/i18n/en-us-filter-operators.json
+          # = 記錄的 AG Grid release-36.3.0 advancedFilter 原文(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵;字串與函式樣本呼叫都沒有中文、
+          # 包 <I18nProvider labels={EN_US_LABELS}> SSR 一批元件畫面與讀屏屬性沒有中文(對照組:不包 provider 每個場景都看得到中文);
+          # meta-test 跑 --selftest(值改中文 / 少鍵 / 多鍵 / 運算子改一個字 / 多一個沒列的例外 / 覆蓋表與 AG Grid 原文不符 / 寫死不經 t() 各自紅)。
+          node scripts/i18n-en-us-labels-invariant.mjs
+          node scripts/test-i18n-en-us-labels-invariant.mjs
 
       - name: Registered test scripts nothing was running
         run: |

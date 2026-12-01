@@ -13,10 +13,11 @@
  *        另驗呼叫端(data-table.tsx)四個入口(點擊、Enter / Space、Shift 版、⌄ 三項)都只呼叫 `nextSorting` 一支,
  *        而且交給它與交給播報的「之前」是同一個值、`additive` 由 Shift + 表 / 欄允許多重排序算出(M32:值是誰算的)。
  *        **排序面板的字**(2026-11-15 A11;data-table.spec.md「Multi-sort header」列的字串那一句):`DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS`
- *        = 開放之前寫死在面板裡的 13 個字(一字未改 = 畫面不變)、升冪 / 降冪與表頭那一份同值;`resolveDataTableSortManagerLabels`
- *        不給 = 預設、只給一個鍵只換那一個、給全部全換(形狀同篩選面板 `labels`);面板(data-table-sort-manager.tsx)收
- *        `labels?: Partial<DataTableSortManagerLabels>`、把它交給 resolve、13 個鍵每個都有被讀,而且原始碼的字串 / JSX 文字裡
- *        **沒有任何寫死的中文**(註解不算;唯一例外 `'排序條件'` 是交給全 DS 共用拖曳播報的名詞,那一份還沒有換字管道)。
+ *        = 開放之前寫死在面板裡的 13 個字(一字未改 = 畫面不變)、升冪 / 降冪與表頭那一份同值;面板(data-table-sort-manager.tsx)收
+ *        `labels?: Partial<DataTableSortManagerLabels>`、把它交給 `useI18nLabels('data-table-sort-manager', 預設, labels)`
+ *        (2026-12-01 起,BL-087:取值 prop → I18nProvider → 預設;逐鍵合併住 lib/i18n `resolveI18nLabels`,「prop 勝過 I18nProvider、
+ *        沒給的鍵回預設」由 i18n-labels-override-invariant 量 —— 2026-12-01 前這裡驗的是面板自己的 `resolveDataTableSortManagerLabels`,已併掉)、
+ *        13 個鍵每個都有被讀,而且原始碼的字串 / JSX 文字裡**沒有任何寫死的中文**(註解不算;拖曳播報的種類 2026-12-01 起傳 `'sort'`)。
  *        **⌄ 選單的項目**(2026-11-27,workspace H42;lib/column-menu.ts `columnMenuGroups` + sort-cycle.ts `columnMenuSortItems`):
  *        沒有任何項目不畫 ⌄、分隔線只在兩組之間、整張表 `enableColumnMenu={false}` 每一欄都不畫 ⌄(判定表 7,10 格);呼叫端觸發鈕與選單讀同一份清單、字走 tableLabels(labels → I18nProvider → 預設)、
  *        播報與順位描述拿同一份 tableLabels、表頭不自己判項目出不出。瀏覽器裡畫出來的樣子由 data-table-multi-sort-invariant.mjs C 段量。
@@ -24,8 +25,8 @@
  *        `--selftest` 換上兩份修前的行為當對照組,判定表對每一份都必須抓到 ≥ 4 格不符,抓不到 = 判定表沒在驗這條規則 → exit 1:
  *        (1) 2026-11-03 → 11-11 的三態版(升冪 → 降冪 → 清除、一般點擊清掉其他欄、⌄「取消排序」清掉全部;5db512f2 的 sort-cycle.ts 原樣搬進來);
  *        (2) 2026-11-03 以前的 TanStack v8.21.3 `toggleSorting`(add / toggle / replace / remove 分支原樣搬進來)。
- *        面板的字另有六個對照組(每一個都必須至少紅一格):resolve 不理 labels / resolve 不墊預設值 / 預設值改一個字 /
- *        面板把「加排序」寫回死字 / 面板不把 labels 交給 resolve / 拖曳把手的讀屏名稱寫回死字。
+ *        面板的字另有五個對照組(每一個都必須至少紅一格):預設值改一個字 / 面板把「加排序」寫回死字 /
+ *        面板不把 labels 交給 useI18nLabels / 面板不讀 I18nProvider(只合併 prop 與預設 = 2026-12-01 前)/ 拖曳把手的讀屏名稱寫回死字。
  *        ⌄ 選單另有一個對照組 = 0.1.0-beta.151 的 data-table.tsx 寫法(觸發鈕一律畫、能排序時排序項後固定一條分隔線),判定表 7 必須抓到 ≥ 3 格;
  *        `--src=<修前那份 data-table.tsx>` 跑呼叫端那段,⌄ 選單幾列必紅。
  *        `--manager-src=<檔>` 改讀另一份面板原始碼(拿 2026-11-15 前那份來跑,面板那幾格必須紅)。
@@ -279,13 +280,8 @@ const SORT_MANAGER_LABELS_BEFORE = {
   close: '關閉', addSort: '加排序', fieldAriaLabel: '排序欄位', directionAriaLabel: '排序方向', ascending: '升冪', descending: '降冪',
   deleteCondition: '刪除', dragToReorder: '拖曳重排',
 }
-const SORT_MANAGER_LABELS_ENGLISH = {
-  title: 'Sort', resetToDefault: 'Reset to default', resetToDefaultDone: 'Sorting reset to default', clearAll: 'Clear all', clearAllDone: 'All sorting cleared',
-  close: 'Close', addSort: 'Add sort', fieldAriaLabel: 'Sort field', directionAriaLabel: 'Sort direction', ascending: 'Ascending', descending: 'Descending',
-  deleteCondition: 'Delete', dragToReorder: 'Drag to reorder',
-}
-/** 面板原始碼裡唯一准許的中文字串:交給全 DS 共用拖曳播報(lib/drag-announcements.ts)的名詞,那一份還沒有換字管道(spec 同句寫明)。 */
-const MANAGER_CJK_ALLOWED = new Set(['排序條件'])
+/** 面板原始碼裡准許的中文字串:無(2026-12-01 前准許交給拖曳播報的「排序條件」;BL-085 起播報種類傳 `'sort'`、字經 I18nProvider `drag-announcements`) */
+const MANAGER_CJK_ALLOWED = new Set()
 const CJK = /[㐀-鿿豈-﫿]/
 
 /** 面板原始碼裡(註解以外)每一段字串 / 模板字串 / JSX 文字中含中文的,排除准許清單;回傳 [{ text, line }] */
@@ -317,22 +313,11 @@ function checkManagerLabels(impl, managerSrc, { quiet = false } = {}) {
   const changed = keys.filter((k) => defaults[k] !== SORT_MANAGER_LABELS_BEFORE[k])
   row(`預設值 = 開放前寫死的 ${keys.length} 個字(鍵一樣、字一樣)`, sameKeys && changed.length === 0, `鍵 ${JSON.stringify(Object.keys(defaults))};不一樣的 ${JSON.stringify(changed.map((k) => `${k}=${defaults[k]}`))}`)
   row('升冪 / 降冪與表頭那一份(DATA_TABLE_SORT_DEFAULT_LABELS)同一個值', defaults.ascending === impl.DATA_TABLE_SORT_DEFAULT_LABELS?.ascending && defaults.descending === impl.DATA_TABLE_SORT_DEFAULT_LABELS?.descending)
-  const resolve = impl.resolveDataTableSortManagerLabels
-  if (typeof resolve !== 'function') row('有 resolveDataTableSortManagerLabels', false, '沒有這支 —— 面板的字沒有合併入口')
-  else {
-    const none = resolve(undefined)
-    row('不給 labels → 全部是預設值', keys.every((k) => none[k] === defaults[k]) && none !== defaults, none === defaults ? '回傳的是預設值物件本身(呼叫端改它會改到預設值)' : JSON.stringify(none))
-    const partial = resolve({ title: SORT_MANAGER_LABELS_ENGLISH.title })
-    const partialWrong = keys.filter((k) => partial[k] !== (k === 'title' ? SORT_MANAGER_LABELS_ENGLISH.title : defaults[k]))
-    row('只給一個鍵 → 只換那一個、其餘照預設(Partial 合併)', partialWrong.length === 0, `不對的鍵 ${JSON.stringify(partialWrong)}`)
-    const full = resolve(SORT_MANAGER_LABELS_ENGLISH)
-    const fullWrong = keys.filter((k) => full[k] !== SORT_MANAGER_LABELS_ENGLISH[k])
-    row('給全部 → 全部換掉', fullWrong.length === 0, `沒換掉的鍵 ${JSON.stringify(fullWrong)}`)
-    row('合併之後預設值本身沒被改到', defaults.title === SORT_MANAGER_LABELS_BEFORE.title)
-  }
   // 呼叫端:面板真的從 labels 取字(M37:預設值對了不等於面板用的是它;值由誰算 —— M32)
   row('面板收 `labels?: Partial<DataTableSortManagerLabels>`', /\blabels\?: Partial<DataTableSortManagerLabels>/.test(managerSrc))
-  row('面板把 consumer 給的 labels 交給 resolveDataTableSortManagerLabels', /labels: labelsOverride,/.test(managerSrc) && /resolveDataTableSortManagerLabels\(labelsOverride\)/.test(managerSrc))
+  // 2026-12-01(BL-087):取值 labels prop → I18nProvider `data-table-sort-manager` → 預設,一支 useI18nLabels(逐鍵合併的判定表在 i18n-labels-override)
+  row('面板把 consumer 給的 labels 與預設值交給 useI18nLabels(\'data-table-sort-manager\', …)(prop → I18nProvider → 預設)',
+    /labels: labelsOverride,/.test(managerSrc) && /useI18nLabels\('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride\)/.test(managerSrc))
   // 這裡只查「鍵有被讀」,不查字畫在哪(對調兩個讀屏名稱照樣綠 —— 審查 A 第 2 輪);每個字畫在對的元素 / 屬性上由
   // scripts/data-table-panel-reset-clear-invariant.mjs 的 sort-labels-* 列在瀏覽器裡量(突變 sort-labels-swap-aria 必紅)
   const unread = keys.filter((k) => !new RegExp(`\\blabels\\.${k}\\b`).test(managerSrc))
@@ -399,18 +384,17 @@ if (SELFTEST) {
   console.log(menuBase === 0 ? '✅ ⌄ 選單:現況全綠(對照組的前提)' : `✗ ⌄ 選單:現況就有 ${menuBase} 格不符`)
   console.log(menuCaught >= 3 ? `✅ ⌄ 選單對照組 0.1.0-beta.151(觸發鈕一律畫、排序項後固定一條分隔線):被抓到 ${menuCaught} 格不符(≥ 3)` : `✗ ⌄ 選單對照組 0.1.0-beta.151:只被抓到 ${menuCaught} 格(< 3),判定表沒在驗這條規則`)
   if (menuBase !== 0 || menuCaught < 3) ok = false
-  // 面板的字:現況必綠(前提),六個破法各至少紅一格;破法套不上(要換的那段字不在)= 對照組不成立,也算失敗
+  // 面板的字:現況必綠(前提),五個破法各至少紅一格;破法套不上(要換的那段字不在)= 對照組不成立,也算失敗
   const managerSrc = readManagerSrc()
   const base = checkManagerLabels(real, managerSrc, { quiet: true })
   console.log(base === 0 ? '✅ 面板的字:現況全綠(對照組的前提)' : `✗ 面板的字:現況就有 ${base} 格不符,對照組的紅燈無法歸因`)
   if (base !== 0) ok = false
   const swap = (from, to) => (managerSrc.includes(from) ? managerSrc.replace(from, to) : null)
   const controls = [
-    ['resolve 不理 consumer 給的 labels', { ...real, resolveDataTableSortManagerLabels: () => ({ ...real.DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS }) }, managerSrc],
-    ['resolve 不墊預設值(只回 consumer 給的)', { ...real, resolveDataTableSortManagerLabels: (overrides) => ({ ...overrides }) }, managerSrc],
     ['預設值改了一個字(「加排序」→「新增排序」)', { ...real, DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS: { ...real.DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, addSort: '新增排序' } }, managerSrc],
     ['面板把「加排序」寫回死字', real, swap('{labels.addSort}', '加排序')],
-    ['面板不把 labels 交給 resolve', real, swap('resolveDataTableSortManagerLabels(labelsOverride)', 'resolveDataTableSortManagerLabels()')],
+    ['面板不把 labels 交給 useI18nLabels', real, swap("useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride)", "useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS)")],
+    ['面板不讀 I18nProvider(只合併 prop 與預設 = 2026-12-01 前)', real, swap("useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride)", '({ ...DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, ...labelsOverride })')],
     ['拖曳把手的讀屏名稱寫回死字', real, swap('aria-label={labels.dragToReorder}', 'aria-label="拖曳重排"')],
   ]
   for (const [name, impl, src] of controls) {

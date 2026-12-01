@@ -18,7 +18,7 @@
 // 用法:
 // ```tsx
 // const sensors = useSortableListSensors()
-// const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '欄位' })
+// const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: 'column', describe: (item) => ({ name: labelOf(item.id), position: ids.indexOf(String(item.id)) + 1 }) })
 // <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={…} accessibility={drag.accessibility}>
 //   {drag.liveRegion}
 //   <SortableContext items={ids} strategy={verticalListSortingStrategy}>{rows}</SortableContext>

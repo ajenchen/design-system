@@ -18,7 +18,7 @@ Route B provider 一次注入 label catalog,per-call-site override 仍可(prop >
 // Consumer app root(npm 套件 root;lib 沒有 subpath)
 import { I18nProvider } from '@qijenchen/design-system'
 
-// 只寫下方「已 opt-in I18nProvider 的元件」表裡真的有接的鍵(沒接的元件寫了也不會生效,要經它自己的 labels prop)
+// 鍵見下方「全部可換的鍵」(型別 I18nLabelCatalog);只換一部分的照寫需要的鍵
 const enLabels = {
   dialog: { close: 'Close' },
   pagination: { previous: 'Previous page', next: 'Next page' },
@@ -46,40 +46,94 @@ const { t } = useI18n()
 2. **Context labels**(`labels[componentKey][labelKey]`)
 3. **DS default**(fallback 參數,i18n-allow 的 CJK)
 
+## 帶參數的句子 = 函式(2026-12-01,BL-086)
+
+字表裡一個鍵的值可以是**字串**,也可以是**函式**(帶參數的句子:數字、名稱、日期插在句子裡,各語言語序不同)。函式的簽名照該元件 `labels` 同名鍵(例 `pagination.range: (start, end, total) => string`、`calendar.grid: (monthTitle) => string`、`tabs.overflowMenu: (count) => string`)。取值順序跟字串一樣走上面的 Fallback chain —— 修前 I18nProvider 只收字串,帶參數的句子只能經每個元件自己的 `labels` prop 換,產品每一處都要傳(workspace 38 張表)。
+
+```tsx
+<I18nProvider labels={{ pagination: { range: (s, e, t) => `${s}–${e} of ${t}`, pageSizeOption: (n) => `${n} / page` } }}>
+```
+
+- **型別錯 = 不採用**:該給函式卻給了字串(或反過來)→ 用 DS 預設,開發模式警告一次,不丟例外。
+- 世界級同做法:MUI X `localeText` 的函式項(`columnMenuAriaLabel: (columnName) => …`,<https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/constants/localeTextConstants.ts#L206>);MUI Material 語言包同(`labelDisplayedRows: ({ from, to, count }) => …`,<https://github.com/mui/material-ui/blob/v9.6.0/packages/mui-material/src/locale/zhTW.ts#L28-L29>)。
+- 元件內部:一整份 `labels` 預設字物件用 `resolveI18nLabels(t, '<componentKey>', 預設, labels)` / `useI18nLabels(…)`(逐鍵 prop → I18nProvider → 預設,字串與函式同一條路);單一個字用 `t('<componentKey>', '<鍵>', 預設)`。閘:`scripts/i18n-labels-override-invariant.mjs` 的 F 段(provider 給函式、prop 勝過它、型別錯回預設、巢狀時外層的函式鍵照樣生效)與 `TB-i18n-menu`。
+
 ## 巢狀 provider 會合併(2026-11-27)
 
 `I18nProvider` 包在另一個 `I18nProvider` 裡時,內層讀外層的 labels,**以 componentKey 為單位合併**:內層沒寫的 componentKey 照外層;同一個 componentKey 兩層都寫時以內層那一組為準(整組取代,不逐字合併 —— 要沿用外層同一組的其他字,內層那一組要寫齊)。例:app root 包整份英文字表,某一區再包 `{ dialog: { close: 'Dismiss' } }`,那一區裡 Pagination、Sidebar 等元件照樣是英文,只有 Dialog 的 × 換掉。修前內層整份取代外層,那一區裡其他元件全部退回 DS 預設中文(workspace H 組 H23)。閘:`scripts/i18n-labels-override-invariant.mjs` 的 `I-nest-other-key` / `I-nest-same-key`。
 
-## Migration status
+## DS 內建英文字表 `EN_US_LABELS`(2026-12-01,BL-128)
 
-- **infrastructure**:✅ shipped(`i18n-context.tsx`);root 出口 ✅ 2026-10-27
-- **元件逐步 adopt**:Notice / FileViewer labels object / etc 已 Route A prop-based;Route B 可並存,未來有需要再逐元件 opt-in 換成 context reader
-- **AgentPanel 訊息工具列**:✅ 2026-11-26(產品 canary 回報 C19)—— `agent-panel.copy` / `agent-panel.like` / `agent-panel.dislike`,面板其他字串尚未接(`../../components/AgentPanel/agent-panel.spec.md`「AgentToolbar」)
+```tsx
+import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
+<I18nProvider labels={EN_US_LABELS}><App /></I18nProvider>
+```
 
-### 已 opt-in I18nProvider 的元件(componentKey → 鍵)
+- 涵蓋「全部可換的鍵」的每一個鍵(`satisfies I18nLabelCatalog`,少鍵 / 多鍵在 build 就紅)。用字原則(研究建議,user 2026-12-01「其他的部分照你建議」採用):句首大寫、拖曳讀屏念名稱 + 位置(永不念 id)、「AI agent」、錯誤訊息不加 Please;每個字的依據在 `en-us.ts` 註解。
+- **篩選運算子**:整套逐字照 AG Grid release-36.3.0 advancedFilter(user 2026-12-01「篩選條件用字照你建議」;四家一手查證都不涵蓋 DS 全部運算子,AG Grid 缺口最少),AG Grid 沒有的兩個鍵(has_all_of「is all of」、相對日期「is within」)由 DS 照同一種小寫片語自補、逐個標明;覆蓋表 `./en-us-filter-operators.json`(規格 `../../components/DataTable/filter-operators.spec.md`「9. Phase B 進度」英文那條)。
+- 只換一部分、或在它上面改幾個字:`{ ...EN_US_LABELS, dialog: { ...EN_US_LABELS.dialog, close: 'Dismiss' } }`(巢狀 provider 以 componentKey 整組取代,見上方「巢狀 provider 會合併」)。
+- 閘:`scripts/i18n-en-us-labels-invariant.mjs`(每個鍵都有英文、篩選運算子逐列對照上面的 AG Grid 覆蓋表(OP-AG)、值與函式樣本呼叫沒有中文、包 provider SSR 一批元件畫面沒有中文 + 不包的對照組)。
 
-照原始碼 `t('<componentKey>', '<鍵>', …)` 列(2026-11-26 整理;新增 opt-in 時同一次改這張表):
+## 全部可換的鍵(2026-12-01,BL-087)
 
-| componentKey | 鍵 | 元件 |
-|---|---|---|
-| `app-shell` | `skipLinks` / `skipToMain` / `closePanel` | AppShell |
-| `boolean-value` | `true` / `false` | Checkbox / Switch 的檢視態(勾 / 叉)讀屏字,預設「是」/「否」—— DataTable 唯讀布林格也是它(2026-11-29,工作區 H9;`../../components/SelectionControl/boolean-value.tsx` `useBooleanValueLabel`)。使用端給的 `aria-label` 仍最優先 |
-| `breadcrumb` | `navigation` / `showCollapsed` | Breadcrumb |
-| `calendar` | `CalendarLabels` 的每個字串鍵(例 `todayPrefix` / `weekNumberHeader` / `moreListClose` / `detail…` / `viewMonth`… / `allDay` / `agendaEmpty`);工具列五個個別參數的鍵 `previous` / `next` / `navigation` / `today` / `create`(= `prevAriaLabel` / `nextAriaLabel` / `navAriaLabel` / `todayLabel` / `createLabel`) | Calendar(2026-11-29 起,產品 canary 回報)。帶參數的句子(`grid` / `day` / `event` / `more` / `weekNumber` / `agendaPrev`…)是函式,只經 `labels` prop;鍵清單 = `calendar.tsx` `DEFAULT_LABELS` 的鍵(`../../components/Calendar/calendar.spec.md`「A11y 預設」字串可覆寫) |
-| `data-table` | `DataTableLabels` 的每個字串鍵(列拖曳把手 `rowDragHandle` / `rowDragHandleDisabled` / `rowDragDisabledTooltip`、`selectAllVisibleRows`、表頭 ⌄ 選單 `sortAscending` / `sortDescending` / `cancelSort` / `filterByColumn` / `hideColumn` / `autoFitColumnWidth`、排序播報的 `ascending` / `descending` / `announceOthersCleared` / `announceNone`) | DataTable 主體(2026-11-26 F3 起;表頭選單與排序播報 2026-11-27 H42 起)。帶參數的句子(`columnMenu`、`priorityDescription`、`announce…` 其餘幾句)是函式,只經 `labels` prop;鍵清單 = `DATA_TABLE_DEFAULT_LABELS` 的鍵 |
-| `dialog` | `close` / `closePane` / `back` | Dialog(`closePane` / `back` = 欄內標頭 `DialogPaneHeader` 的面板 × 與子頁返回鈕,2026-11-30) |
-| `sheet` | `close` | Sheet |
-| `popover` | `close` | PopoverHeader 的 ×(DataTable 欄位顯示面板的 × 也是它) |
-| `file-upload` | `buttonLabel` / `loadingTitle` / `title` / `descriptionMultiple` / `descriptionSingle` | FileUpload |
-| `link-input` | `opensInNewTab` | LinkInput 的連結(含 DataTable 網址格):讀屏名字後面接的新分頁預告,預設「(在新分頁開啟)」(2026-11-27,`../../components/LinkInput/link-input.spec.md`「新分頁預告」) |
-| `pagination` | `label` / `previous` / `next` / `pageSize` | Pagination(帶數字的 range 資訊與「N 筆/頁」只經 `labels` 函式,見 pagination.spec.md「完整形態」) |
-| `profile-card` | `chat` / `audioCall` / `viewMore` | ProfileCard |
-| `sidebar` | `resizeHandle` / `overlayTitle` | Sidebar |
-| `tabs` | `scrollLeft` / `scrollRight` | TabsList 捲動模式的左右箭頭(2026-11-29;⌄ 的「頁籤選單(共 N 個)」帶數字,只經 `TabsList labels.overflowMenu`) |
-| `chip` | `scrollLeft` / `scrollRight` | ChipGroup 捲動模式的左右箭頭(2026-11-29;⌄ 的「選項選單(共 N 個)」只經 `ChipGroup labels.overflowMenu`) |
-| `agent-panel` | `titleThinking` / `titleDone`(AgentThinking);`decision` + `AgentDecisionCardLabels` 的鍵首字大寫(AgentDecisionCard,例:`decisionCancel` / `decisionNext` / `decisionErrorOther`) | AgentPanel 家族共用一個 componentKey(2026-11-26;兩者的 `labels` prop 照舊最優先)。決策卡的鍵加 `decision` 前綴:卡上的 `submit` / `cancel` / `next` / `other` 跟面板其他零件同字不同義,同一個 namespace 不加前綴會撞名 |
+**DS 畫面看得到、讀屏念得到的每一個預設字都經 I18nProvider**(2026-12-01 前「逐元件 opt-in」,只有 17 個元件接上,其餘 357 處只能每個呼叫點傳參數或根本換不了,英文產品畫面默默出現中文)。
 
-只經 `labels` prop、沒有 I18nProvider 這一層的(Route A):Coachmark、FileViewer、DataTable 排序 / 篩選 / 欄位顯示三個工具面板(欄位顯示面板 2026-11-26 起)等。閘:`scripts/i18n-labels-override-invariant.mjs` 量 Pagination / AgentThinking / AgentDecisionCard「傳進去真的換字」;`scripts/calendar-render-contract-invariant.mjs` I 量 Calendar(I18nProvider 換字、參數勝過它、不包 = 預設);`scripts/data-table-panel-reset-clear-invariant.mjs` (5) / (5b) 量排序與欄位顯示面板的 `labels`。
+- **元件內部只有兩種寫法**:單一個字 `t('<componentKey>', '<鍵>', 中文預設)`;一整份 `labels` 預設字物件 `useI18nLabels('<componentKey>', 預設字物件, labels)` / `resolveI18nLabels(t, …)`。componentKey 與鍵寫字面字串。
+- **閘**:`scripts/i18n-hardcoded-cjk-invariant.mjs` —— 出貨原始碼裡畫面 / 讀屏看得到的中文不在上面兩種預設位置 → 紅(stories / demo / 探針、console / Error / 開發模式區塊 / componentMeta 不算;語法判不出的開發者訊息標 `i18n-dev-only: <理由>`)。
+- **鍵清單與型別由原始碼機械產生**(`scripts/i18n-label-catalog.mjs --write`;CI 跑 `--check` 比對):型別 `I18nLabelCatalog`(root 出口,`./i18n-label-catalog.ts`)列出每個 componentKey 的每個鍵與型別(字串或函式簽名)。下游整份字表寫成 `const labels = { … } satisfies I18nLabelCatalog`,少一個鍵、多一個不存在的鍵、型別不對在型別層就報 —— DS 新版多了鍵,沒補的字表編不過(= 缺鍵的訊號)。只換一部分照舊用 `I18nLabels`。
+- 下表 = 同一份產生的鍵清單(不要手改;各元件 `labels` prop 的鍵名與這裡相同):
+
+<!-- i18n-label-catalog:start(scripts/i18n-label-catalog.mjs --write 產生,不要手改)-->
+
+共 43 個 componentKey、425 個鍵(其中 66 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+
+| componentKey | 鍵 |
+|---|---|
+| `account-menu` | `profile` · `settings` · `signOut` · `triggerAriaLabel` |
+| `agent-panel` | `addAttachment` · `attachment()` · `cancel` · `closePanel` · `copy` · `decisionCancel` · `decisionClearSelection` · `decisionErrorMulti` · `decisionErrorOther` · `decisionErrorSingle` · `decisionNext` · `decisionOptionalSuffix` · `decisionOther` · `decisionOtherAriaLabel` · `decisionOtherPlaceholder` · `decisionPrevious` · `decisionRecommendedSuffix` · `decisionSubmit` · `delete` · `deleteConfirm()` · `deleteDialogTitle` · `dislike` · `fabDock` · `fabHome` · `fabOpen` · `fabTooltip` · `fabTooltipDock` · `historyEmptyText` · `historyLabel` · `historyListLabel` · `historySearchPlaceholder` · `like` · `messageInputLabel` · `newConversation` · `panelLabel` · `placeholder` · `rename` · `renameDialogTitle` · `renameErrorEmpty` · `renameNameLabel` · `resizePanel` · `responding` · `save` · `send` · `stopGenerating` · `titleDone` · `titleThinking` |
+| `app-shell` | `closePanel` · `resizePanel()` · `skipLinks` · `skipToMain` |
+| `avatar` | `badgeAriaLabel()` · `hoverTriggerLabel` · `nameWithBadge()` |
+| `boolean-value` | `false` · `true` |
+| `breadcrumb` | `navigation` · `showCollapsed` |
+| `bulk-action-bar` | `ariaLabel` · `clear` · `count()` · `hiddenSuffix()` |
+| `calendar` | `addEventSource` · `agenda()` · `agendaEmpty` · `agendaNext()` · `agendaPrev()` · `allDay` · `allDayCell()` · `create` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailLocation` · `detailLocationPlaceholder` · `detailTime` · `detailTitle` · `event()` · `goToDay()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
+| `carousel` | `dotsLabel` · `goToSlide()` · `next` · `previous` · `regionLabel` · `slideLabel()` |
+| `chip` | `overflowMenu()` · `scrollLeft` · `scrollRight` |
+| `coachmark` | `ariaLabel` · `doneLabel` · `finish` · `kindNewFeatures` · `kindTips` · `next` · `previous` · `skip` · `step()` |
+| `combobox` | `clearAll` · `placeholder` · `searchAriaLabel` · `searchPlaceholder` · `unrestrictedLabel` |
+| `command` | `dialogLabel` · `dialogTitle` · `listLabel` |
+| `data-table` | `announcementSeparator` · `announceNone` · `announceOthersCleared` · `announceRemaining()` · `announceRemoved()` · `announceSorted()` · `announceSummary()` · `announceSummaryEntry()` · `ascending` · `autoFitColumnWidth` · `cancelSort` · `collapseRow` · `columnMenu()` · `columnResizeHandle()` · `descending` · `editCell()` · `emptyState` · `expandRow` · `filterByColumn` · `hideColumn` · `priorityDescription()` · `rowDragDisabledTooltip` · `rowDragHandle` · `rowDragHandleDisabled` · `scrollRegion` · `selectAllVisibleRows` · `selectRow` · `sortAscending` · `sortDescending` · `toggleCell` |
+| `data-table-column-visibility-panel` | `dragToReorder` · `hideAll` · `hideAllDone` · `hideColumn` · `resetToDefault` · `resetToDefaultDone` · `searchAriaLabel` · `searchPlaceholder` · `showAll` · `showAllDone` · `showColumn` · `title` |
+| `data-table-filter-panel` | `addFilter` · `addGroup` · `addNestedFilter` · `and` · `clearAll` · `clearAllDone` · `close` · `conjunctionAriaLabel` · `deleteCondition` · `fieldAriaLabel` · `fieldPlaceholder` · `filterValueAriaLabel()` · `multiSelectEmptyText` · `multiSelectPlaceholder` · `numberPlaceholder` · `operatorAriaLabel` · `operatorContains` · `operatorDateIs` · `operatorDoesNotContain` · `operatorEndsWith` · `operatorEquals` · `operatorGt` · `operatorGte` · `operatorHasAllOf` · `operatorHasAnyOf` · `operatorHasNoneOf` · `operatorIs` · `operatorIsAfter` · `operatorIsAssigned` · `operatorIsBefore` · `operatorIsBetween` · `operatorIsFalse` · `operatorIsNot` · `operatorIsNotAssigned` · `operatorIsNotSet` · `operatorIsOnOrAfter` · `operatorIsOnOrBefore` · `operatorIsRelative` · `operatorIsSet` · `operatorIsTrue` · `operatorLt` · `operatorLte` · `operatorNotEquals` · `operatorPlaceholder` · `operatorStartsWith` · `operatorTextIs` · `operatorTextIsNot` · `or` · `peopleEmptyText` · `peoplePlaceholder` · `peopleSearchAriaLabel` · `peopleSearchPlaceholder` · `relativeDateGroupCurrent` · `relativeDateGroupFuture` · `relativeDateGroupPast` · `relativeDateLastMonth` · `relativeDateLastWeek` · `relativeDateNext30Days` · `relativeDateNext7Days` · `relativeDateNextMonth` · `relativeDateNextWeek` · `relativeDatePast30Days` · `relativeDatePast7Days` · `relativeDatePlaceholder` · `relativeDateThisMonth` · `relativeDateThisWeek` · `relativeDateToday` · `relativeDateTomorrow` · `relativeDateYesterday` · `removeEmptyGroup` · `resetToDefault` · `resetToDefaultDone` · `singleSelectPlaceholder` · `title` · `valuePlaceholder` · `where` |
+| `data-table-sort-manager` | `addSort` · `ascending` · `clearAll` · `clearAllDone` · `close` · `deleteCondition` · `descending` · `directionAriaLabel` · `dragToReorder` · `fieldAriaLabel` · `resetToDefault` · `resetToDefaultDone` · `title` |
+| `date-grid` | `monthDropdown` · `next` · `previous` · `selectedSuffix` · `todayPrefix` · `weekNumber()` · `weekNumberHeader` · `yearDropdown` |
+| `date-picker` | `clear` · `clearRange` · `close` · `confirm` · `now` · `nowDisabledReason` · `panelLabel` · `rangeEndDateTimePlaceholder` · `rangeEndPlaceholder` · `rangeEndpointValue()` · `rangePanelLabel` · `rangeStartDateTimePlaceholder` · `rangeStartPlaceholder` |
+| `dialog` | `back` · `close` · `closePane` |
+| `drag-announcements` | `canceled()` · `instructions` · `kindColumn` · `kindItem` · `kindRow` · `kindSort` · `moved()` · `movedOver()` · `notOverTarget` · `pickedUp()` · `unchanged` |
+| `field` | `characterCount()` · `characterCountOverLimit()` · `characterCountWithMax()` · `overLimitError()` |
+| `file-item` | `actionAriaLabel()` · `download()` · `retry()` · `uploadProgress()` |
+| `file-upload` | `buttonLabel` · `descriptionMultiple` · `descriptionSingle` · `fileListLabel` · `loadingTitle` · `removeAriaLabel()` · `title` |
+| `file-viewer` | `close` · `descriptionLabel` · `descriptionPlaceholderEdit` · `descriptionPlaceholderReadOnly` · `detailPanel` · `detailPanelClose` · `detailsHeading` · `dialogTitle()` · `download` · `extensionFallback` · `fileInfoHeading` · `fileNameLabel` · `fileSizeLabel` · `fileTypeLabel` · `filmstripLabel` · `fitPage` · `fitWidth` · `infoToggleCollapse` · `infoToggleExpand` · `nextFile` · `previewUnavailable()` · `previousFile` · `scrollLeft` · `scrollRight` · `zoomIn` · `zoomInput` · `zoomMenu` · `zoomOut` |
+| `inline-edit` | `edit()` |
+| `link-input` | `clear` · `editLink` · `errorText` · `opensInNewTab` |
+| `notice` | `dismissAriaLabel` |
+| `pagination` | `label` · `next` · `pageSize` · `pageSizeOption()` · `previous` · `range()` |
+| `people-picker` | `emptyText` · `placeholder` · `remove()` · `searchAriaLabel` · `searchPlaceholder` |
+| `popover` | `close` |
+| `profile-card` | `audioCall` · `chat` · `employeeNumber` · `id` · `statusAway` · `statusBusy` · `statusMessage` · `statusOffline` · `statusOnline` · `viewMore` |
+| `rating` | `valueText()` |
+| `select` | `clear` · `placeholder` · `searchAriaLabel` · `searchPlaceholder` |
+| `select-menu` | `ariaLabel` · `createLabel()` · `deselectAllLabel` · `emptyText` · `listboxLabel` · `loadingText` · `removalAnnouncement()` · `searchAriaLabel` · `searchHintText` · `searchPlaceholder` · `selectAllLabel` · `suggestionsLabel` · `unrestrictedLabel` |
+| `sheet` | `close` |
+| `sidebar` | `overlayTitle` · `resizeHandle` · `toggleAriaLabel` · `trigger` |
+| `steps` | `statusCompleted` · `statusCurrent` · `statusError` · `statusReachable` · `statusUpcoming` · `stepPosition()` |
+| `tabs` | `overflowMenu()` · `scrollLeft` · `scrollRight` |
+| `tag` | `remove()` |
+| `time-picker` | `clear` · `confirm` · `hour` · `minute` · `now` · `panelLabel` · `period` · `second` |
+| `toast` | `announcementSeparator` · `containerAriaLabel` |
+| `tree-view` | `blocked()` · `collapse` · `expand` · `instructions` · `moved()` · `movedInside()` · `movedOut()` · `stepProxyCompleted` · `stepProxyError` |
+
+<!-- i18n-label-catalog:end -->
 
 ## 世界級對照
 

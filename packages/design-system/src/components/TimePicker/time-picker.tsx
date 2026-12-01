@@ -30,6 +30,7 @@ import {
 } from '@/design-system/components/TimePicker/time-columns'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 // 顯示的預設時間寫法(12 / 24 跟語系)與 DatePicker / Calendar 同一份(DATE-TIME(定)2026-11-26;time-picker.spec.md「顯示格式化」);
 // 面板的 12 / 24 小時與空白提示字也從同一份推(TIME-12H-PANEL(定)2026-11-26)
 import { resolveTimeFormatOptions, resolveTimePanelFormat, timePlaceholder } from '@/design-system/components/DatePicker/range-format'
@@ -224,6 +225,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     ref,
   ) => {
     const fieldCtx = useFieldContext()
+    // DS 預設字(清除 / 面板名稱 / 此刻 / 確定)經 I18nProvider `time-picker.*` 換;宣告在任何 early return 之前(Rules-of-Hooks)
+    const { t } = useI18n()
     const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix
     const error = useResolvedFieldInvalid(errorProp)
     // 觸發欄位 + 它的面板 = 同一個欄位(lib/composite-field-focus.ts):面板用這個 id 讓 onBlur 認得「焦點只是搬進面板」
@@ -456,7 +459,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             {showClear && (
               <FieldClearButton
                 size={size ?? 'md'}
-                label="清除時間" // i18n-allow: DS default inline-action label
+                label={t('time-picker', 'clear', '清除時間')} // i18n-allow: DS default inline-action label
                 stopPropagation
                 // 按鈕隨清空卸載:焦點在它身上先交回觸發欄位,不掉到 body(Field 共用的 × ../Field/field-clear-button.tsx,
                 // 交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount;2026-09-30 前實測落在 body)
@@ -480,7 +483,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           onCloseAutoFocus={fieldFocus.popupClosed}
           className="w-auto p-0"
           align="start"
-          aria-label="選擇時間" /* i18n-allow: DS default dialog label */
+          aria-label={t('time-picker', 'panelLabel', '選擇時間') /* i18n-allow: DS default dialog label */}
           // 開啟時把 DOM 焦點放在第一欄的 listbox(虛擬游標容器),不是第一顆選項鈕。Popover 預設抓第一個 <button>,
           // 那顆 tabIndex=-1 的鈕拿到焦點後方向鍵照常換值(事件冒泡到 listbox),但瀏覽器的 :focus-visible 框會留在
           // 那顆停在原地的舊鈕上 —— 游標(aria-activedescendant)其實已經走了(2026-09-09 真瀏覽器實測:滑鼠點開後
@@ -524,14 +527,14 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 此刻 mr-auto 把確定推右,視覺等同原 justify-between。 */}
             <SurfaceFooter className="px-[var(--layout-space-tight)]">
               <Button variant="text" size="sm" onClick={handleNow} className="mr-auto">
-                此刻
+                {t('time-picker', 'now', '此刻')}
               </Button>
               <Button
                 variant="primary"
                 size="sm"
                 onClick={() => setOpen(false)}
               >
-                確定
+                {t('time-picker', 'confirm', '確定')}
               </Button>
             </SurfaceFooter>
           </div>

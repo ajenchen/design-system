@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
 import { fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * Rating — 星星評分元件
@@ -105,6 +106,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       console.warn(`[DS] Rating max ${max} 超出 canonical 範圍 1-7(或非整數)。建議 ≤7 顆星(對齊世界級 review-stars)。`)
     }
     const fieldCtx = useFieldContext()  // 保留:aria-labelledby 用 fieldCtx.labelId
+    const { t } = useI18n()
+    const valueText = t('rating', 'valueText', (value: number, max: number) => `${value} 星,共 ${max} 星`)
     // 2026-06-08 SSOT:<Field disabled> cascade(原 isInteractive 只看 local disabled prop)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // <Field mode="readonly"> cascade(2026-06-12 補):Rating 的 readonly 呈現 = 唯讀精簡版「★ 數值」
@@ -206,8 +209,9 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         aria-valuenow={isInteractive ? wholeValue : undefined}
         aria-valuemin={isInteractive ? 0 : undefined}
         aria-valuemax={isInteractive ? max : undefined}
-        // 讀屏文字中文(全庫 SR label 中文,2026-07-04;同 spec 唯讀範例「平均評分 4.7 星，共 5 星」的說法)
-        aria-valuetext={isInteractive ? `${wholeValue} 星,共 ${max} 星` : undefined}
+        // 讀屏文字中文(全庫 SR label 中文,2026-07-04;同 spec 唯讀範例「平均評分 4.7 星，共 5 星」的說法);
+        // 換語言經 I18nProvider `rating.valueText`(函式,帶目前幾顆與共幾顆)
+        aria-valuetext={isInteractive ? valueText(wholeValue, max) : undefined}
         aria-disabled={disabled || undefined}
         // Field 驗證接線(form-validation.spec.md「A11y 預設」Error message ARIA:控件經 Field context 自動接
         // aria-invalid + 有 error 時 aria-errormessage 指向 FieldError;同 Input / DatePicker / TimePicker)。

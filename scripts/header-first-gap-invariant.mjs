@@ -152,7 +152,7 @@ export const CASES = [
   // 2026-11-28:檢視器的「依類型篩選」改成 Command 勾選清單(overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」)→ 第一個是自帶 py 的清單
   // 2026-11-29:檢視器與展示「開啟狀態」改用同一份「依狀態篩選」(stories-helpers/scene/status-filter-popover.tsx),src 跟著指過去
   { id: 'popover-inspector', story: `${C}popover-設計規格--inspector`, header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] [role="option"]', role: 'unbounded', src: `${DS}stories-helpers/scene/status-filter-popover.tsx#StatusFilterPopover`, label: 'Popover 檢視器 → 選項清單(body 撤內距、清單自帶 py)' },
-  { id: 'datatable-filter-panel', story: `${C}datatable-展示--filter-panel-empty`, header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] button', role: 'element', src: `${DS}components/DataTable/data-table-filter-panel.tsx:423`, label: 'DataTable 篩選面板 → 第一列條件' },
+  { id: 'datatable-filter-panel', story: `${C}datatable-展示--filter-panel-empty`, header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] button', role: 'element', src: `${DS}components/DataTable/data-table-filter-panel.tsx:426`, label: 'DataTable 篩選面板 → 第一列條件' },
   { id: 'fileitem-upload-manager', story: `${C}fileitem-展示--upload-manager-surface`, header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] img', role: 'element', src: `${DS}patterns/overlay-surface/overlay-surface.tsx#SurfaceBody`, label: 'FileItem 上傳管理面板 → 第一個檔案列' },
   { id: 'popover-list-region', story: `${C}popover-展示--open-snapshot`, header: SURFACE_HEADER, waitFor: '[role="listbox"]', role: 'unbounded', src: `${DS}stories-helpers/scene/status-filter-popover.tsx#StatusFilterPopover`, label: 'Popover 清單即區域 → 選項清單(body 撤內距、清單自帶 py)' },
   // ── AgentPanel 對話區(2026-11-13 A5 加;2026-11-14 A70 照 user 在 A5 成品頁的兩則留言改回)

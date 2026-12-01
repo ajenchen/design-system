@@ -156,7 +156,7 @@ InlineEdit 不含 async loading state。若 commit 需要 async 儲存,consumer 
 ## A11y 預設
 
 **ARIA**:
-- view 態隱形 Pressable = `<button type="button">`,帶 `aria-label`(預設「編輯 {label}」)——螢幕閱讀器朗讀「可編輯」意圖。**僅 editable 時渲染**;`editable=false` 無 Pressable = 純 view(非 disabled,不進 tab order 也不灰化)。
+- view 態隱形 Pressable = `<button type="button">`,帶 `aria-label`(預設「編輯 {label}」,沒有 label 時「編輯」;句型可經 I18nProvider `inline-edit.edit` 換)——螢幕閱讀器朗讀「可編輯」意圖。**僅 editable 時渲染**;`editable=false` 無 Pressable = 純 view(非 disabled,不進 tab order 也不灰化)。
 - view 態語意標籤（`as`,預設 `span`;標題傳 `h1`/`h2`）獨立於 button 之外——`as="h1"` 保留文件大綱結構（HTML 內容模型不允許 heading 巢狀於 button,故隱形 Pressable 與語意標籤分離,對齊 [read-view.tsx](https://github.com/pioug/atlassian-frontend-mirror/blob/main/design-system/inline-edit/src/internal/read-view.tsx) hidden-Pressable pattern）。
 - edit 態控件帶 `aria-label`（= `label`）。
 

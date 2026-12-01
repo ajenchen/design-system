@@ -14,12 +14,12 @@ import { Select, type SelectOption } from '@/design-system/components/Select/sel
 import { SurfaceHeader, SurfaceBody, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { PopoverTitle, PopoverClose } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { getColumnId, getColumnLabel } from './lib/column-meta'
+import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, resolveColumnName } from './lib/column-meta'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
+import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import {
   DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS,
-  resolveDataTableSortManagerLabels,
   type DataTableSortManagerLabels,
 } from './lib/sort-cycle'
 
@@ -41,14 +41,17 @@ export type { DataTableSortManagerLabels }
  *
  * Reorder:DnD(useSortable + GripVertical handle,見下方 SortRow)——原 MVP ↑/↓ button 已退役。
  *
- * 字:面板自己的字(標題、按鈕、讀屏名稱、方向選項、播報句)都經 `labels`(2026-11-15 前寫死),預設值
- * `DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS` = 寫死時的字。不經 `labels` 的兩種:欄名(consumer 的 ColumnDef)、
- * 拖曳把手的讀屏說明與拖曳中播報(全 DS 共用 `lib/drag-announcements.ts`)。規格:data-table.spec.md「Multi-sort header」列的字串那一句。
+ * 字:面板自己的字(標題、按鈕、讀屏名稱、方向選項、播報句)取值 `labels` prop → I18nProvider `data-table-sort-manager.<鍵>`
+ * → 預設 `DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS`(= 寫死時的字;2026-11-15 起收 prop,2026-12-01 起也讀 I18nProvider,BL-087)。
+ * 不經 `labels` 的兩種:欄名(consumer 的 ColumnDef)、拖曳把手的讀屏說明與拖曳中播報(全 DS 共用 `lib/drag-announcements.ts`,
+ * I18nProvider `drag-announcements`)。規格:data-table.spec.md「Multi-sort header」列的字串那一句。
  */
 
 interface SortColumn {
   id: string
   label: string
+  /** 拖曳播報念的欄名(`meta.headerName` → 字串欄標題;都沒有 = undefined,不退回 id —— BL-085) */
+  name?: string
   enableSorting?: boolean
 }
 
@@ -72,8 +75,8 @@ export interface DataTableSortManagerProps<TData> extends Omit<React.HTMLAttribu
   /** × 按下時的通知(選填)。× 恆渲染、關閉由 PopoverClose 內建 —— 面板必須放在 `<Popover>` 裡 */
   onClose?: () => void
   /**
-   * 面板上的字(標題、按鈕、讀屏名稱、方向選項、播報句),只給要換的那幾個,其餘用 `DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS`
-   * (同篩選面板的 `labels`;2026-11-15 前全部寫死)。欄位名稱來自 `columns` 的 header,不在這裡。
+   * 面板上的字(標題、按鈕、讀屏名稱、方向選項、播報句),只給要換的那幾個,其餘看 I18nProvider `data-table-sort-manager`,
+   * 再沒有就用 `DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS`(同篩選面板的 `labels`;2026-11-15 前全部寫死)。欄位名稱來自 `columns` 的 header,不在這裡。
    */
   labels?: Partial<DataTableSortManagerLabels>
   className?: string
@@ -97,7 +100,7 @@ function extractColumns<TData>(columns: ColumnDef<TData, any>[]): SortColumn[] {
     const id = getColumnId(col)
     if (!id || id === '__select__') continue
     if (col.enableSorting === false) continue
-    out.push({ id, label: getColumnLabel(col, id), enableSorting: true })
+    out.push({ id, label: getColumnLabel(col, id), name: resolveColumnName(getColumnHeader(col), getColumnMeta(col), '') || undefined, enableSorting: true })
   }
   return out
 }
@@ -119,7 +122,8 @@ function DataTableSortManagerInner<TData>({
 }: DataTableSortManagerProps<TData>, ref: React.ForwardedRef<HTMLDivElement>) {
   useWarnBelowPanelFloor('DataTableSortManager', width, SORT_PANEL_FLOOR)
   const sortableColumns = React.useMemo(() => extractColumns(columns), [columns])
-  const labels = React.useMemo(() => resolveDataTableSortManagerLabels(labelsOverride), [labelsOverride])
+  // labels prop → I18nProvider `data-table-sort-manager` → 預設(lib/i18n/README.md「Fallback chain」)
+  const labels = useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride)
   const directionOptions: SelectOption[] = React.useMemo(
     () => [{ value: 'asc', label: labels.ascending }, { value: 'desc', label: labels.descending }],
     [labels],
@@ -157,8 +161,16 @@ function DataTableSortManagerInner<TData>({
   // assertive 播報。門檻值讀 `lib/drag-visual.ts` 的單一來源(全 DS 原本有三個不同答案)。
   // 2026-11-29 起感測器與把手接線收在 `lib/drag-sortable-list.ts`(欄位顯示面板、Tabs 範例同一份)。
   const dndSensors = useSortableListSensors()
-  // 繁中播報 + polite 區域 + 繁中操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
-  const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '排序條件' })
+  // 播報 + polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)。
+  // 念這一條排序的欄名與它在第幾條(BL-085;沒有欄名只念位置,不念 id)
+  const drag = useDragAccessibility({
+    getOutcome: () => outcomeRef.current,
+    kind: 'sort',
+    describe: (item) => {
+      const index = sorting.findIndex((s) => s.id === item.id)
+      return { name: sortableColumns.find((c) => c.id === item.id)?.name, position: index >= 0 ? index + 1 : undefined }
+    },
+  })
 
   const handleDragEnd = (event: DragEndEvent) => {
     outcomeRef.current = null
@@ -170,7 +182,7 @@ function DataTableSortManagerInner<TData>({
     const next = [...sorting]
     const [moved] = next.splice(oldIndex, 1)
     next.splice(newIndex, 0, moved)
-    outcomeRef.current = { kind: '排序條件', label: String(active.id) }
+    outcomeRef.current = { kind: 'sort', name: sortableColumns.find((c) => c.id === active.id)?.name, position: newIndex + 1, count: next.length }
     onSortingChange(next)
   }
   const addSort = () => {

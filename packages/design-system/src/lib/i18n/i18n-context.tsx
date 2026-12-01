@@ -65,9 +65,19 @@ import * as React from 'react'
  * }
  * ```
  */
+/**
+ * 字表裡一個鍵的值:字串,或帶參數的句子(函式,參數照該元件 `labels` 同名鍵的簽名 —— 例 `calendar.grid: (monthTitle) => …`)。
+ * 2026-12-01 前只收字串(BL-086):帶參數的句子只能經每個元件自己的 `labels` prop 換,產品每一處都要傳。
+ * 世界級同做法:MUI X `localeText` 的函式項(例 `toolbarFiltersTooltipActive: (count) => …`,
+ * https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/constants/localeTextConstants.ts )。
+ * 各鍵的確切型別見 `I18nLabelCatalog`(由原始碼機械產生,`./i18n-label-catalog.ts`)。
+ */
+// code-quality-allow: dead-export — public API surface — consumer-exposed for future use
+export type I18nLabelValue = string | ((...args: never[]) => string)
+
 // code-quality-allow: dead-export — public API surface — consumer-exposed for future use
 export interface I18nLabels {
-  [componentKey: string]: Record<string, string | undefined> | undefined
+  [componentKey: string]: Record<string, I18nLabelValue | undefined> | undefined
 }
 
 const I18nContext = React.createContext<I18nLabels | null>(null)
@@ -106,9 +116,19 @@ export interface I18nHookResult {
    * @param labelKey - 該元件內的 label 名(camelCase,e.g. 'previous' / 'close')
    * @param fallback - DS default(無 context / no key 時用)
    */
-  t: (componentKey: string, labelKey: string, fallback: string) => string
+  t: I18nTranslate
   /** 當前 labels catalog(null = 無 provider)。Debug / advanced use */
   labels: I18nLabels | null
+}
+
+/**
+ * `t` 的兩種形狀:預設是字串 → 回字串;預設是函式(帶參數的句子)→ 回同一個簽名的函式。
+ * 字表裡同一個鍵的值型別跟預設不同(該給函式卻給了字串,或反過來)→ 不採用、回預設(型別錯的字不能畫上去;開發模式警告一次)。
+ */
+// code-quality-allow: dead-export — public API surface(useI18n().t 的型別,下游自己包 hook 時用)2026-12-01(BL-086)
+export interface I18nTranslate {
+  (componentKey: string, labelKey: string, fallback: string): string
+  <F extends (...args: never[]) => string>(componentKey: string, labelKey: string, fallback: F): F
 }
 
 /**
@@ -122,14 +142,68 @@ export interface I18nHookResult {
  * 無 I18nProvider 環境:`labels` = null,`t()` 每次直接返 fallback。**不拋 error**
  *(跟 Field context 等 DS 其他 optional context 同 pattern)。
  */
-// code-quality-allow: dead-export — public API surface — consumer-exposed for future use
+// code-quality-allow: dead-export — public API surface — consumer-exposed for future use(2026-12-01 複查:root 出口,BL-086 改成回 I18nTranslate)
 export function useI18n(): I18nHookResult {
   const labels = React.useContext(I18nContext)
-  const t = React.useCallback<I18nHookResult['t']>(
-    (componentKey, labelKey, fallback) => {
-      return labels?.[componentKey]?.[labelKey] ?? fallback
-    },
-    [labels],
-  )
+  const t = React.useMemo(() => makeTranslate(labels), [labels])
   return { t, labels }
+}
+
+const warnedMismatch = new Set<string>()
+
+function makeTranslate(labels: I18nLabels | null): I18nTranslate {
+  function t(componentKey: string, labelKey: string, fallback: string): string
+  function t<F extends (...args: never[]) => string>(componentKey: string, labelKey: string, fallback: F): F
+  function t(componentKey: string, labelKey: string, fallback: I18nLabelValue): I18nLabelValue {
+    const value = labels?.[componentKey]?.[labelKey]
+    if (value === undefined) return fallback
+    if (typeof value !== typeof fallback) {
+      const id = `${componentKey}.${labelKey}`
+      if (process.env.NODE_ENV !== 'production' && !warnedMismatch.has(id)) {
+        warnedMismatch.add(id)
+        console.warn(`[I18nProvider] ${id} 要的是${typeof fallback === 'function' ? '函式(帶參數的句子)' : '字串'},字表給的是${typeof value === 'function' ? '函式' : '字串'} —— 不採用,用 DS 預設`)
+      }
+      return fallback
+    }
+    return value
+  }
+  return t
+}
+
+/**
+ * @internal 元件內部用:把一整份預設字物件(`labels` prop 的形狀)逐鍵解析成最終的字 ——
+ * 每個鍵各自照「Fallback chain」:`labels` prop → I18nProvider `<componentKey>.<鍵>` → 預設。字串與函式(帶參數的句子)同一條路。
+ * `keyPrefix`:同一個 componentKey 底下兩個零件的鍵會撞名時加前綴(I18nProvider 的鍵 = 前綴 + 鍵首字大寫;例 AgentDecisionCard 的 `decisionCancel`)。
+ * 鍵清單就是預設字物件的鍵 —— `scripts/i18n-label-catalog.mjs` 由這裡機械讀出字表型別與 README 鍵清單。
+ */
+export function resolveI18nLabels<T extends object>(
+  t: I18nTranslate,
+  componentKey: string,
+  defaults: T,
+  overrides?: Partial<T>,
+  options?: { keyPrefix?: string },
+): T {
+  const resolved = { ...defaults }
+  const prefix = options?.keyPrefix
+  for (const key of Object.keys(defaults) as (keyof T & string)[]) {
+    const i18nKey = prefix ? prefix + key.charAt(0).toUpperCase() + key.slice(1) : key
+    const own = overrides?.[key]
+    resolved[key] = (own !== undefined ? own : t(componentKey, i18nKey, defaults[key] as unknown as string)) as unknown as T[typeof key] // 2026-12-01(BL-086):預設字物件的值是字串或函式(I18nLabelValue),T 是泛型物件、TS 縮不到逐鍵的值型別;t() 依預設字的型別回同型別的值(型別錯回預設),逐鍵寫回不改形狀
+  }
+  return resolved
+}
+
+/** @internal `resolveI18nLabels` 的 hook 版(依 I18nProvider 字表、預設字物件與 `labels` prop memo)。 */
+export function useI18nLabels<T extends object>(
+  componentKey: string,
+  defaults: T,
+  overrides?: Partial<T>,
+  options?: { keyPrefix?: string },
+): T {
+  const { t } = useI18n()
+  const prefix = options?.keyPrefix
+  return React.useMemo(
+    () => resolveI18nLabels(t, componentKey, defaults, overrides, prefix ? { keyPrefix: prefix } : undefined),
+    [t, componentKey, defaults, overrides, prefix],
+  )
 }
