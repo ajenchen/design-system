@@ -588,7 +588,7 @@
     {
       "id": "BL-016",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "oldIds": [
         "R65-H35(b)",
@@ -600,12 +600,14 @@
       "valueGate": "③",
       "suggestion": "動工前照 M36 先找 08-05 原話;新公開零件過 /component-quality-gate(todo-consolidated 組 15)",
       "evidence": [
+        "2026-12-01 完成(0.1.0-beta.158):packages/design-system/src/components/Field/field.tsx:599 FieldLabelAction(<button type=\"button\">、FIELD_TEXT_CLASS、whitespace-nowrap、無內距;停用跟 Field;aria-describedby → 欄位標籤)、field.tsx:250 Field 收它交給 FieldLabel(沒有 FieldLabel 不畫)、field.tsx:509 有動作時 FieldLabel 拆成 span + <label>(動作不在 <label> 裡);field.spec.md:63「Field 次要 action 的預留位置(`<FieldLabelAction>`)」改成現況 + 落地表;範例 field.stories.tsx:163「標籤行的次要動作」、:227 量測用;閘 scripts/field-label-binding-invariant.mjs 保證(三)+ --selftest 五個突變各自紅。08-05 原話:repo 只有 fa508776 / 2ec2f3fe 兩個 commit 的轉述,沒有逐字原話(已寫進 field.spec.md 該段)。本機量:直排標籤行高 21 = 沒有動作時 21、Field 高 57 = 57;長標籤換兩行時動作停在第一行;水平排動作右緣 = 標籤欄右緣(labelWidth 160)",
         "2026-12-01 重核(main c706cbf7):verifyCmd 重跑:grep -rq 'FieldLabelAction' packages/design-system/src/components/Field --include=*.tsx → STILL-OPEN",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Field/field.spec.md:62「Field 次要 action 的預留位置(canonical,尚未實作)」、:70「2026-08-05 user 拍板記錄,尚未實作」;FieldLabelAction 只出現在 field.spec.md 與 ds-changes.json:233(0.1.0-beta.151 規則條目,只有規則沒有元件)",
         "packages/design-system/src/components/Field/field.spec.md:70「2026-08-05 user 拍板記錄,尚未實作」;`FieldLabelAction` 只出現在 field.spec.md(2 處),沒有 .tsx"
       ],
       "verifyCmd": "grep -rq 'FieldLabelAction' packages/design-system/src/components/Field --include=*.tsx && echo FIXED || echo STILL-OPEN",
-      "fixedSignal": "FIXED"
+      "fixedSignal": "FIXED",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-017",
@@ -1831,12 +1833,15 @@
     {
       "id": "BL-061",
       "oldIds": [],
-      "title": "分頁列直接拖曳排序:TabsList 選填開關、預設不開(user 2026-11-29 確認),排 0.1.0-beta.156",
+      "title": "分頁列直接拖曳排序:TabsList 選填開關、預設不開(user 2026-11-29 確認)",
       "kind": "consumer-report",
       "rootCause": "tabs-no-direct-drag-reorder",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 規格核對後修正(e3052052 之後的 commit):鍵盤改走 drag-canonical.md「情境 → 鍵位」表新增的「分頁列」列 —— Ctrl+Shift+Page Up / Page Down 每按即移(Chrome / Firefox / VS Code 一手原文一致,cite 住 tabs.spec.md「鍵盤鍵位的世界級對照」),不再用 dnd-kit 抓取模式(它在 Enter / 空白鍵按下就 preventDefault,activationMode=\"manual\" 時分頁啟用不了);tabs-reorder.tsx useSortableListSensors({ keyboard: false }) + tabMoveDelta + 焦點放回被搬的分頁;操作說明經 I18nProvider drag-announcements.tabListInstructions(含英文);閘 tabs-reorder-invariant 新格:Enter / 空白鍵不被吃掉、手動模式 Enter / 空白鍵啟用、Ctrl+Shift+Page Up / Down 移動與 undo、到頭不動;不開開關的那一格改成不傳 enableReorder(預設的機械防線)",
+        "2026-12-01 完成(0.1.0-beta.158):packages/design-system/src/components/Tabs/tabs.tsx:325 TabsListReorderProps(enableReorder 選填、開了必填 onReorder)、tabs.tsx:391 開了才包 TabsReorder(沒開 = 原樣)、tabs.tsx:703 TabsTrigger 有 TabsReorderContext 才掛拖曳接線;tabs-reorder.tsx:49 TabsReorder(useSortableListSensors + createStepToNeighborCoordinateGetter、horizontalListSortingStrategy、useDragAccessibility 種類 'tab'、escapeLayer、dnd-kit 內建 autoScroll)、tabs-reorder.tsx:97 拖曳中方向鍵 / Home / End / 放下鍵先 preventDefault(Radix 不切 / 不啟用分頁);tabs.spec.md:222「拖曳排序」(互動表、邊緣捲動 M26 dnd-kit / React Aria / Atlassian 一手原文、命名三重 test);drag-canonical.md「現行能力矩陣」補水平版;範例 tabs.stories.tsx:480 專案檢視分頁開了開關、:585 量測用;閘 scripts/tabs-reorder-invariant.mjs(指標 / 點一下 / 鍵盤 / Esc / 播報 / 邊緣捲動 / 停用 / 手動啟用 / 沒開開關對照,--selftest 22 格)+ meta-test,CI test:tabs-reorder。本機量:指標拖「清單」到「看板」→ 第 3;鍵盤 → → 空白鍵 → 第 3、播報「已移動分頁『清單』,第 3 項,共 4 項」;捲動模式拖到右緣 scrollLeft 0 → 285;沒開開關的那一格同一套拖曳順序不變",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Tabs/tabs.tsx grep useSortable / reorder / sortable / onReorder / draggable 0 筆;Tabs 仍不能拖曳排序",
         "2026-12-01 重核(main c706cbf7):標題與 suggestion 寫「排 0.1.0-beta.156」已過期:0.1.0-beta.156(98e17402)只出 BL-101 / BL-102,ds-changes.json releases[\"0.1.0-beta.156\"] updated 兩條都不是 Tabs;0.1.0-beta.157 也沒有 —— 版號要重排",
         "2026-12-01 重核(main c706cbf7):user 確認「這題可以」仍在(evidence 原文不變)",
@@ -4211,6 +4216,25 @@
         "判定記在 packages/design-system/src/tokens/color/color.spec.md:100「同族盤點」"
       ],
       "oldIds": []
+    },
+    {
+      "id": "BL-171",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
+      "verifiedAt": "c706cbf7",
+      "title": "拖曳讀屏播報兩處:提起句被「移到『自己』上方」蓋掉;水平清單(分頁列)念「上方」方向不對",
+      "rootCause": "drag-announcement-self-over-and-vertical-wording",
+      "valueGate": "①",
+      "suggestion": "lib/drag-announcements.ts:落點 = 被拖項本身時不念;可排序清單依兩者位置念「之前 / 之後」(React Aria 中文字表同詞,與方向無關),其他情境念「的位置」;新字經 I18nProvider 並補英文;閘 drag-announcement 補格 + 突變對照組",
+      "evidence": [
+        "2026-12-01 完成(0.1.0-beta.158,包 P1b 規格核對後):packages/design-system/src/lib/drag-announcements.ts createDragAnnouncements onDragOver —— over.id === active.id 回 undefined、useDragAccessibility 不寫(提起句留著);`sortable: true` 時依 describe 的兩個 position 給 movedOver `placement`('before' / 'after'),預設字「移到『X』之前 / 之後」、算不出前後「移到『X』的位置」(修前一律「上方」);EN_US_LABELS「Moved before / after / over X」;DataTable 欄位顯示面板 / 排序面板、Tabs 分頁列、Tabs 展示 ⌄ 面板傳 sortable;閘 scripts/drag-announcement-invariant.mjs 新三格 SELF-SILENT / SORTABLE-PLACEMENT / TAB-LIST-INSTRUCTIONS + 突變 over-self-speaks / sortable-no-placement / instructions-ignore-keyboard,--selftest 10 個突變剛好紅該紅的格",
+        "2026-12-01 規格核對(包 P1b,協調者轉述審查者)實測:Tabs 鍵盤拖曳一提起,polite 區域第一句就是「移到『清單』上方」(e3052052 tabs-reorder-invariant 的 heard 第一則),「已提起…,用方向鍵移動」被 dnd-kit 第一則 onDragOver(落點 = 自己)蓋掉;所有 useSortable 清單同根因(DataTable 兩個工具面板、Tabs);分頁列是水平的,「上方」方向不對",
+        "2026-12-01 再驗(61b5989c 之後的 commit)補:分頁列(keyboard: 'tab-list',只有指標拖曳)的提起句改念 pickedUpPointer「已提起分頁『X』,拖到要放的位置後放開,按 Esc 取消」(修前念抓取模式的「用方向鍵移動,按空白鍵或 Enter 放下」= 內容不實),閘 drag-announcement 新格 TAB-LIST-PICKUP + 突變 tab-list-pickup-keyboard-sentence。**仍在追蹤(本包不改,協調者 2026-12-01 指示)**:DataTable 欄位顯示面板 / 排序面板與產品同類清單用**滑鼠**拖起時也念同一句鍵盤教學(dnd-kit announcements 的 onDragStart 拿不到是指標還是鍵盤啟動),價值閘 ①(讀屏聽得到),待另開待辦或併入下一輪",
+        "世界級:React Aria dnd 中文字表 insertBefore「插入至「{itemText}」之前」/ insertAfter「插入至「{itemText}」之後」(https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/intl/dnd/zh-TW.json#L26-L27)、英文 insertBefore「Insert before {itemText}」(同目錄 en-US.json)",
+        "來源:協調者 2026-12-01 P1b 規格核對回覆「追加 4」(不是 user 原話)"
+      ]
     }
   ]
 }

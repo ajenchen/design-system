@@ -303,6 +303,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   // 念欄名(`columns[].label`)與它在完整順序裡第幾欄(BL-085;不念 id)
   const drag = useDragAccessibility({
     getOutcome: () => outcomeRef.current,
+    // 可排序清單:移過念「之前 / 之後」(BL-171)
+    sortable: true,
     kind: 'column',
     describe: (item) => {
       const index = fullOrder.indexOf(String(item.id))

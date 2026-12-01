@@ -35,7 +35,7 @@
  *       F3P 依內容寬 + 空值 × 欄位內搜尋:欄寬 = 不可搜尋的同一欄(提示字整句放得下;combobox.spec.md:193 / field-controls.spec.md:212;修前量尺只有插入點寬,53.8 vs 89.13 / 120px);
  *       F3E 換行 × 每人一顆標籤撐滿一列 × 欄位內搜尋:關著的欄高 = 不可搜尋的同一欄(combobox.spec.md:146「空的時候不會自己佔一整列」;修前多一列,116 vs 88);
  *       F3K 頭像堆疊 × 依內容寬 × 編輯欄位:有幾個人就畫幾個頭像、沒有 +N(field-controls.spec.md:212;修前 2 人只剩「+2」、6 人只畫 4 顆);
- *       F3V 換行 × 空值:提示字中線與單行欄位同高(field.spec.md:147;修前偏上 1.5px)。
+ *       F3V 換行 × 空值:提示字中線與單行欄位同高(field.spec.md:176;修前偏上 1.5px)。
  *
  * owner:
  *   `packages/design-system/src/components/SelectMenu/select-menu.spec.md`「A11y 預設」(Keyboard Backspace / 打字列、Focus 段)與「搜尋關鍵字何時保留、何時清空」;

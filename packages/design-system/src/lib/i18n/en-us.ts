@@ -388,11 +388,18 @@ export const EN_US_LABELS = {
     kindItem: 'item',
     kindRow: 'row',
     kindSort: 'sort',
+    kindTab: 'tab',
     moved: ({ kind, name, position, count }) =>
       `Moved ${kind}${name ? ` ${name}` : ''}${position && count ? ` to position ${n(position)} of ${n(count)}` : ''}`,
-    movedOver: ({ name, position }) => (name ? `Moved over ${name}` : position ? `Moved over item ${n(position)}` : 'Over a drop target'),
+    // placement(可排序清單才有)= React Aria en-US insertBefore「Insert before {itemText}」/ insertAfter 的 before / after(BL-171)
+    movedOver: ({ name, position, placement }) => {
+      const where = placement === 'before' ? 'before' : placement === 'after' ? 'after' : 'over'
+      return name ? `Moved ${where} ${name}` : position ? `Moved ${where} item ${n(position)}` : 'Over a drop target'
+    },
     notOverTarget: 'Not over a drop target',
     pickedUp: ({ kind, name }) => `Picked up ${kind}${name ? ` ${name}` : ''}. Use the arrow keys to move, press Space or Enter to drop, or press Escape to cancel.`,
+    pickedUpPointer: ({ kind, name }) => `Picked up ${kind}${name ? ` ${name}` : ''}. Release to drop, or press Escape to cancel.`,
+    tabListInstructions: 'Press Ctrl+Shift+Page Up to move the tab left, or Ctrl+Shift+Page Down to move it right.',
     unchanged: 'Order unchanged',
   },
   field: {

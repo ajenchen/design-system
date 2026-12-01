@@ -4,7 +4,8 @@
 //
 // **管哪一種清單**:面板裡一條直的、用 `@dnd-kit/sortable` 的 `useSortable` + `closestCenter` 排序的短清單 ——
 // DataTable 的欄位顯示面板(data-table-column-visibility-panel.tsx `VisibilityRow`)、排序面板(data-table-sort-manager.tsx
-// `SortRow`),以及產品自己的同類清單(Tabs 展示「專案檢視分頁」⌄ 面板裡的檢視清單)。不管 DataTable 的列 / 欄拖曳與 TreeView ——
+// `SortRow`),以及產品自己的同類清單(Tabs 展示「專案檢視分頁」⌄ 面板裡的檢視清單);水平那一種 = Tabs 分頁列直接拖曳排序
+// (components/Tabs/tabs-reorder.tsx,TabsList `enableReorder`,2026-12-01 BL-061;只用指標,鍵盤走分頁列自己的鍵)。不管 DataTable 的列 / 欄拖曳與 TreeView ——
 // 那些走 `useDraggable` + `useDroppable`,落點語意各自不同(`ds-canonical/references/drag-canonical.md`「現行能力矩陣」)。
 //
 // **為什麼收成一份**:兩個表格面板的感測器(指標移動 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳 + 鍵盤)與每一列的把手接線
@@ -40,15 +41,25 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { DRAG_ACTIVATION_DISTANCE_PX, dragSourceStyle, forwardDragActivatorAttributes } from '@/design-system/lib/drag-visual'
 
+/** `useSortableListSensors` 的選項 */
+export interface UseSortableListSensorsOptions {
+  /**
+   * `false` = 不掛 dnd-kit 的鍵盤感測器(只留指標)。給「鍵盤另走自建分支」的清單用 —— 啟動鍵 Enter / 空白鍵是項目自己的動作時,
+   * 抓取模式會把它吃掉(`ds-canonical/references/drag-canonical.md`「情境 → 鍵位」表;例:分頁列,TabsList `enableReorder`,BL-061)。
+   * 不傳 = 掛上(兩個表格面板與產品同類清單:把手只有拖曳這一件事)。
+   */
+  keyboard?: boolean
+}
+
 /**
  * 小型可排序清單的感測器:指標移動 `DRAG_ACTIVATION_DISTANCE_PX`(8px)才算開始拖曳(只是點一下不會變成拖曳 ——
- * 2026-09-07 C4:沒設時零位移就啟動,點一下核取方塊卻收到兩則播報)+ 鍵盤(空白鍵提起、方向鍵移、空白鍵放下、`Esc` 取消)。
+ * 2026-09-07 C4:沒設時零位移就啟動,點一下核取方塊卻收到兩則播報)+ 鍵盤(空白鍵提起、方向鍵移、空白鍵放下、`Esc` 取消;`keyboard: false` 不掛)。
  */
-export function useSortableListSensors(): SensorDescriptor<SensorOptions>[] {
-  return useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(KeyboardSensor),
-  )
+export function useSortableListSensors(options: UseSortableListSensorsOptions = {}): SensorDescriptor<SensorOptions>[] {
+  const pointer = useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } })
+  const keyboard = useSensor(KeyboardSensor)
+  // useSensors 會濾掉 null(@dnd-kit/core useSensors);兩支 useSensor 一律呼叫,不條件呼叫 hook
+  return useSensors(pointer, options.keyboard === false ? null : keyboard)
 }
 
 /**

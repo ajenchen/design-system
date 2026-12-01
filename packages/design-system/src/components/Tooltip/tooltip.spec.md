@@ -99,7 +99,7 @@ Radix idiom passthrough:`open`(受控)/ `defaultOpen`(非受控初始開啟)/ `o
 
 ## 觸發點是停用的控件(2026-11-26,只放指向)
 
-Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Button 的 `aria-disabled` 與原生 `disabled`「差別只在保留指標事件讓 Tooltip 能出現」(`../Button/button.spec.md`「狀態疊加」表;`../Button/button.tsx:69-71`「aria-disabled buttons 必保 pointer events」)。要說明「為什麼停用」時,做法住在各元件自己的規格:
+Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Button 的 `aria-disabled` 與原生 `disabled`「差別只在保留指標事件讓 Tooltip 能出現」(`../Button/button.spec.md`「狀態疊加」表;`../Button/button.tsx:70-72`「aria-disabled buttons 必保 pointer events」)。要說明「為什麼停用」時,做法住在各元件自己的規格:
 
 - **按鈕**:改用 `aria-disabled`,保留指標事件讓 Tooltip 能出現 → `../Button/button.spec.md`「狀態疊加」表的 `aria-disabled` 列
 - **欄位**:Tooltip 包住整個 Field(外層 `<div>` 不是停用元素)→ `../Field/field-controls.spec.md`「disabled 的停用原因」

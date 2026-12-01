@@ -82,6 +82,8 @@
  *   C-composer-keyboard 焦點在第一顆附件 × 上按 Enter → 移除後焦點在下一顆 ×
  *   F-date-return      Dialog 裡可打字的 DatePicker 用 ↓ 開日曆(焦點進日曆)→ Esc 收起後焦點回輸入框、對話框不關(修前掉到 body)
  *   F-pagination       分頁鍵盤按「下一頁」到最後一頁 → 焦點留在那顆箭頭上(aria-disabled;修前掉到 body)
+ *   F-label-action     Field 標籤行的「重設」(FieldLabelAction)鍵盤按 Enter → 值回預設、它自己停用 → 焦點仍在它上面(aria-disabled;
+ *                      2026-12-01 規格核對抓到修前掉到 body —— 原生 disabled;與 Button 同一份 lib/focusable-disabled.ts)
  *   F-rename           AgentPanel 改名對話框:Esc 先回復名稱再關;清空後直接按「取消」這一下沒落空;「儲存」打開沒改 / 清空時停用、打上新名字可按並改名
  *   E-datatable-hidden-col Dialog 裡試算表 DataTable:點「數量」格(格游標)→ 隱藏「數量」欄 → ↓ 重新放上游標(不懸空)→ Esc 清游標 → 第 2 下關
  *                      (2026-10-07 獨立驗證抓到:欄被隱藏後根節點仍宣告 Esc 層、handler 卻在 curColIdx < 0 提早 return,五下都關不掉)
@@ -147,7 +149,7 @@
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
- *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;Button 握著焦點時仍轉原生 disabled → F-pagination / F-look;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
+ *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
@@ -501,11 +503,18 @@ const MUTANTS = [
   },
   {
     id: 'button-held-focus-native-disabled',
-    what: 'Button 握著焦點時被停用仍轉原生 disabled(焦點被瀏覽器丟到 body;2026-10-01 前的行為)',
-    file: 'components/Button/button.tsx',
-    // F-look 的最後一列就是「握著焦點時被停用」的送出鈕:它變成原生停用、不再是可聚焦的停用,連帶紅
-    expectRed: ['F-look', 'F-pagination'],
-    apply: (src) => replaceOnce(src, /const focusableDisabled = !asChild && \(loading \|\| \(!!disabled && holdsFocus\)\)/, 'const focusableDisabled = !asChild && !!loading'),
+    what: '握著焦點時被停用仍轉原生 disabled(焦點被瀏覽器丟到 body;2026-10-01 前的行為)—— 共用的 lib/focusable-disabled.ts,Button 與 FieldLabelAction 一起',
+    file: 'lib/focusable-disabled.ts',
+    // F-look 的最後一列就是「握著焦點時被停用」的送出鈕:它變成原生停用、不再是可聚焦的停用,連帶紅;FieldLabelAction 消費同一份 → F-label-action 也紅
+    expectRed: ['F-look', 'F-pagination', 'F-label-action'],
+    apply: (src) => replaceOnce(src, /const focusableDisabled = enabled && \(busy \|\| \(disabled && holdsFocus\)\)/, 'const focusableDisabled = enabled && busy'),
+  },
+  {
+    id: 'label-action-native-disabled',
+    what: 'FieldLabelAction 不接共用的可聚焦停用、直接給原生 disabled(2026-12-01 規格核對前的寫法:按「重設」後焦點掉到 body)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['F-label-action'],
+    apply: (src) => replaceOnce(src, /disabled=\{focusable\.nativeDisabled\}\n        aria-disabled=\{focusable\.focusableDisabled \|\| undefined\}/, 'disabled={disabled}\n        aria-disabled={undefined}'),
   },
   // 2026-11-17 起改名對話框照 form-validation.spec.md「Submit Button 狀態」第三列(需要填的欄位只有一個 → 空白時停用)+ 第二列(更新:沒改停用)。
   // 兩面各一個突變:空白卻可按(2026-10-01 → 11-17 的行為)、有字也按不了(soleRequiredField 指錯欄位 → 永遠當成空白)。
@@ -706,6 +715,8 @@ import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLab
 import { Plus, X, MoreHorizontal } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
+import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
 
 window.__calls = {}
 const count = (k) => { window.__calls[k] = (window.__calls[k] ?? 0) + 1 }
@@ -1064,6 +1075,17 @@ function RenameScene() {
 function PaginationScene() {
   return <Pagination total={30} pageSize={10} defaultPage={2} />
 }
+// F-label-action:提醒時間改過才能「重設」,按了值回預設、它自己停用(field.stories.tsx「標籤行的次要動作」同型)
+function LabelActionScene() {
+  const [value, setValue] = React.useState('週一 10:00')
+  return (
+    <Field>
+      <FieldLabel>提醒時間</FieldLabel>
+      <FieldLabelAction disabled={value === '每天 09:00'} onClick={() => setValue('每天 09:00')}>重設</FieldLabelAction>
+      <Input value={value} onChange={(e) => setValue(e.target.value)} />
+    </Field>
+  )
+}
 function CtrlScene() {
   return <Shell title="對照"><label>備註<input data-plain /></label><button type="button" data-plain-button>別的按鈕</button></Shell>
 }
@@ -1390,6 +1412,7 @@ const SCENES = {
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
+  labelAction: () => <LabelActionScene />,
   ctrl: () => <CtrlScene />,
   tableHide: () => <TableHideScene />,
   unchained: () => <UnchainedScene />,
@@ -1461,6 +1484,7 @@ window.__extra = {
     return { renameOpen: !!dlg, value: dlg?.querySelector('input')?.value ?? null, error: dlg?.querySelector('[role="alert"]')?.textContent ?? null,
       saveNativeDisabled: save ? save.disabled : null, calls: window.__calls.rename ?? 0, title: q('[data-title]')?.textContent }
   },
+  labelAction: () => ({ active: window.__describe(document.activeElement), value: q('input')?.value ?? null, ariaDisabled: q('[data-field-slot="label-action"]')?.getAttribute('aria-disabled') === 'true', nativeDisabled: q('[data-field-slot="label-action"]')?.disabled ?? null }),
   page: () => ({ current: q('[aria-current="page"]')?.textContent?.trim() ?? null, nextAriaDisabled: q('button[aria-label="下一頁"]')?.getAttribute('aria-disabled') === 'true', nextNativeDisabled: q('button[aria-label="下一頁"]')?.disabled ?? null }),
   unchained: () => ({ values: q('[data-unchained]')?.textContent ?? null, calendar: !!q('[role=dialog][aria-label="日期選擇"]'), keys: { title: window.__calls['title-key'] ?? 0, due: window.__calls['due-key'] ?? 0 } }),
   leave: () => ({
@@ -2006,6 +2030,14 @@ async function runChecks(page) {
   s = await snap('page')
   check('F-pagination', 'contract', '分頁在第 2 / 3 頁、鍵盤在「下一頁」按 Enter → 到第 3 頁,焦點仍在「下一頁」(aria-disabled、原生 disabled=false;修前掉到 body)',
     s.current === '3' && s.active === 'BUTTON:下一頁' && s.nextAriaDisabled && s.nextNativeDisabled === false, s)
+
+  // ── F-label-action(Field 標籤行的「重設」按了之後自己變停用 → 焦點留在原鈕)──
+  await scene('labelAction')
+  await d.focus('[data-field-slot="label-action"]')
+  await d.press('Enter')
+  s = await snap('labelAction')
+  check('F-label-action', 'contract', 'Field 標籤行「重設」鍵盤按 Enter → 值回「每天 09:00」、它自己停用,焦點仍在「重設」(aria-disabled、原生 disabled=false;修前掉到 body)',
+    s.value === '每天 09:00' && s.active === 'BUTTON:重設' && s.ariaDisabled && s.nativeDisabled === false, s)
 
   // ── E-datatable-hidden-col(格游標所在的欄被隱藏 → 游標不懸空、Esc 不被困住)──
   await scene('tableHide'); await openDialog()

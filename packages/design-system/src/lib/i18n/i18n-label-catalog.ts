@@ -346,10 +346,13 @@ export interface I18nLabelCatalog {
     kindItem: string
     kindRow: string
     kindSort: string
+    kindTab: string
     moved: (args: { kind: string; name?: string; position?: number; count?: number }) => string
-    movedOver: (args: { name?: string; position?: number }) => string
+    movedOver: (args: { name?: string; position?: number; placement?: 'after' | 'before' }) => string
     notOverTarget: string
     pickedUp: (args: { kind: string; name?: string }) => string
+    pickedUpPointer: (args: { kind: string; name?: string }) => string
+    tabListInstructions: string
     unchanged: string
   }
   field: {

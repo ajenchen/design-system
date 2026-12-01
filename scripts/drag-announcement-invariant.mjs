@@ -137,9 +137,11 @@ const DRAG = 'lib/drag-announcements.ts'
 /** 不得被念出來的內部 id(被拖的列 / 拖到的列) */
 const ACTIVE_ID = 'row_8f3a'
 const OVER_ID = 'row_77c1'
-const NAMES = { [ACTIVE_ID]: 'Acme Corp', [OVER_ID]: 'Globex' }
-/** 此刻的位置(over 那一列在第 3 項)與放下後的位置 / 總數 */
-const POSITIONS = { [ACTIVE_ID]: 2, [OVER_ID]: 3 }
+/** 被拖的列前面那一列(可排序清單往前移過它 = 「之前」;BL-171) */
+const BEFORE_ID = 'row_12aa'
+const NAMES = { [ACTIVE_ID]: 'Acme Corp', [OVER_ID]: 'Globex', [BEFORE_ID]: 'Initech' }
+/** 此刻的位置(over 那一列在第 3 項、前一列在第 1 項)與放下後的位置 / 總數 */
+const POSITIONS = { [ACTIVE_ID]: 2, [OVER_ID]: 3, [BEFORE_ID]: 1 }
 const LANDED = { position: 3, count: 10 }
 /** 測試自己寫的一份英文字表(研究 158 第 4 節「拖曳播報」那四句的結構;不是 DS 出貨的英文) */
 const EN_SRC = `{
@@ -151,7 +153,19 @@ const EN_SRC = `{
   moved: ({ kind, name, position, count }: { kind: string; name?: string; position?: number; count?: number }) => 'Moved ' + kind + (name ? ' ' + name : '') + (position && count ? ' to position ' + position + ' of ' + count : ''),
   canceled: ({ kind, name }: { kind: string; name?: string }) => 'Move canceled. ' + kind + (name ? ' ' + name : '') + ' returned to its original position.',
   instructions: 'Press Space or Enter to pick up. Use the arrow keys to move, then press Space or Enter again to drop. Press Escape to cancel.',
+  tabListInstructions: 'Press Ctrl+Shift+Page Up to move the tab left, or Ctrl+Shift+Page Down to move it right.',
+  pickedUpPointer: ({ kind, name }: { kind: string; name?: string }) => 'Picked up ' + kind + (name ? ' ' + name : '') + '. Release to drop, or press Escape to cancel.',
 }`
+/** 分頁列的操作說明(keyboard: 'tab-list'):英文 = 上面這份字表、繁中 = DS 預設 */
+const TAB_LIST_EXPECT = {
+  en: 'Press Ctrl+Shift+Page Up to move the tab left, or Ctrl+Shift+Page Down to move it right.',
+  zh: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。',
+}
+/** 分頁列(keyboard: 'tab-list')的提起句:只有指標拖曳,不教抓取模式的鍵(2026-12-01 規格核對:修前念「用方向鍵移動,按空白鍵或 Enter 放下」) */
+const TAB_LIST_PICKUP_EXPECT = {
+  en: 'Picked up row Acme Corp. Release to drop, or press Escape to cancel.',
+  zh: '已提起列『Acme Corp』,拖到要放的位置後放開,按 Esc 取消',
+}
 const EN_EXPECT = {
   start: 'Picked up row Acme Corp. Use the arrow keys to move, press Space or Enter to drop, or press Escape to cancel.',
   over: 'Moved over Globex',
@@ -162,13 +176,13 @@ const EN_EXPECT = {
 /** DS 預設(繁中)的期望字:名稱 + 位置 / 只有位置(lib/drag-announcements.ts DRAG_ANNOUNCEMENT_DEFAULT_LABELS) */
 const ZH_NAMED = {
   start: '已提起列『Acme Corp』,用方向鍵移動,按空白鍵或 Enter 放下,按 Esc 取消',
-  over: '移到『Globex』上方',
+  over: '移到『Globex』的位置',
   end: '已移動列『Acme Corp』,第 3 項,共 10 項',
   cancel: '已取消移動列『Acme Corp』,回到原位',
 }
 const ZH_UNNAMED = {
   start: '已提起列,用方向鍵移動,按空白鍵或 Enter 放下,按 Esc 取消',
-  over: '移到第 3 項上方',
+  over: '移到第 3 項的位置',
   end: '已移動列,第 3 項,共 10 項',
   cancel: '已取消移動列,回到原位',
 }
@@ -183,24 +197,30 @@ const NAMES: Record<string, string> = ${JSON.stringify(NAMES)}
 const POSITIONS: Record<string, number> = ${JSON.stringify(POSITIONS)}
 const ACTIVE = { id: '${ACTIVE_ID}', data: { current: { type: 'row' } } }
 const OVER = { id: '${OVER_ID}', data: { current: { type: 'row' } } }
+const BEFORE = { id: '${BEFORE_ID}', data: { current: { type: 'row' } } }
 const EN = { 'drag-announcements': ${EN_SRC} }
-type Step = 'start' | 'over' | 'end' | 'cancel' | 'unchanged' | 'not-over'
+type Step = 'start' | 'over' | 'over-before' | 'start-self' | 'end' | 'cancel' | 'unchanged' | 'not-over'
 
 // 每個場景只在第一次渲染時觸發一次鈎子(鈎子在渲染中 setState = render-phase update,React 立刻用新狀態重畫這個元件)
 const fired = new Set<string>()
-function Probe({ id, step, named }: { id: string; step: Step; named: boolean }) {
+function Probe({ id, step, named, sortable, keyboard }: { id: string; step: Step; named: boolean; sortable?: boolean; keyboard?: 'grab' | 'tab-list' }) {
   const outcome: DragOutcome | null = step === 'unchanged' ? null : { kind: 'row', name: named ? NAMES['${ACTIVE_ID}'] : undefined, ...${JSON.stringify(LANDED)} }
   const drag = useDragAccessibility({
     getOutcome: () => outcome,
     kind: (active) => (active.data?.current?.type === 'column' ? 'column' : 'row'),
     describe: (item: DragItemRef) => ({ name: named ? NAMES[String(item.id)] : undefined, position: POSITIONS[String(item.id)] }),
+    sortable,
+    keyboard,
   })
   if (!fired.has(id)) {
     fired.add(id)
     const a = drag.accessibility.announcements
-    if (step === 'start') a.onDragStart({ active: ACTIVE })
-    if (step === 'over') a.onDragOver({ over: OVER })
-    if (step === 'not-over') a.onDragOver({ over: null })
+    if (step === 'start' || step === 'start-self') a.onDragStart({ active: ACTIVE })
+    // 可排序清單一提起,dnd-kit 第一則 onDragOver 的落點就是被拖的那一項自己(BL-171 (a))
+    if (step === 'start-self') a.onDragOver({ active: ACTIVE, over: ACTIVE })
+    if (step === 'over') a.onDragOver({ active: ACTIVE, over: OVER })
+    if (step === 'over-before') a.onDragOver({ active: ACTIVE, over: BEFORE })
+    if (step === 'not-over') a.onDragOver({ active: ACTIVE, over: null })
     if (step === 'end' || step === 'unchanged') a.onDragEnd()
     if (step === 'cancel') a.onDragCancel({ active: ACTIVE })
   }
@@ -222,6 +242,11 @@ for (const step of ['start', 'over', 'end', 'cancel'] as Step[]) {
 }
 scene('zh-unchanged', <Probe id="zh-unchanged" step="unchanged" named />)
 scene('zh-not-over', <Probe id="zh-not-over" step="not-over" named />)
+scene('zh-self', <Probe id="zh-self" step="start-self" named sortable />)
+scene('zh-sortable-after', <Probe id="zh-sortable-after" step="over" named sortable />)
+scene('zh-sortable-before', <Probe id="zh-sortable-before" step="over-before" named sortable />)
+scene('en-tab-list', <I18nProvider labels={EN}><Probe id="en-tab-list" step="start" named keyboard="tab-list" /></I18nProvider>)
+scene('zh-tab-list', <Probe id="zh-tab-list" step="start" named keyboard="tab-list" />)
 process.stdout.write(JSON.stringify(out))
 `
 
@@ -255,28 +280,48 @@ const ROWS = [
     (o) => steps.every((s) => o['en-' + s].instructions === EN_EXPECT.instructions)],
   ['NAME-POS', 'describe 給名字(不包 provider)→ 四句念名字,放下句「第 3 項,共 10 項」,全部不念內部 id',
     (o) => steps.every((s) => o['zh-named-' + s].live === ZH_NAMED[s]) && noId(o)],
-  ['NO-NAME', 'describe 只給位置 → 只念種類與位置(「已移動列,第 3 項,共 10 項」「移到第 3 項上方」),不念內部 id',
+  ['NO-NAME', 'describe 只給位置 → 只念種類與位置(「已移動列,第 3 項,共 10 項」「移到第 3 項的位置」),不念內部 id',
     (o) => steps.every((s) => o['zh-unnamed-' + s].live === ZH_UNNAMED[s]) && noId(o)],
   ['HONEST', '沒有真的重排 →「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」',
     (o) => o['zh-unchanged'].live === '未變更順序' && o['zh-not-over'].live === '目前不在可放置的位置'],
+  ['SELF-SILENT', '提起後第一則 onDragOver 的落點是被拖的那一項自己 → 不念,polite 區域留著提起句(BL-171 (a);修前念「移到『Acme Corp』上方」蓋掉提起句)',
+    (o) => o['zh-self'].live === ZH_NAMED.start],
+  ['SORTABLE-PLACEMENT', '可排序清單(sortable)移過後一項念「之後」、前一項念「之前」(與方向無關;BL-171 (b),修前一律「上方」)',
+    (o) => o['zh-sortable-after'].live === '移到『Globex』之後' && o['zh-sortable-before'].live === '移到『Initech』之前'],
+  ['TAB-LIST-INSTRUCTIONS', "keyboard: 'tab-list' → 操作說明念分頁列的鍵(Ctrl+Shift+Page Up / Page Down),經 I18nProvider 換英文",
+    (o) => o['en-tab-list'].instructions === TAB_LIST_EXPECT.en && o['zh-tab-list'].instructions === TAB_LIST_EXPECT.zh],
+  ['TAB-LIST-PICKUP', "keyboard: 'tab-list' → 提起句只念放開放下、Esc 取消(不教抓取模式的方向鍵 / 空白鍵 / Enter;分頁列只有指標拖曳),經 I18nProvider 換英文",
+    (o) => o['zh-tab-list'].live === TAB_LIST_PICKUP_EXPECT.zh && o['en-tab-list'].live === TAB_LIST_PICKUP_EXPECT.en],
 ]
 const ROW_IDS = ROWS.map(([id]) => id)
 
 /** 根因突變(錨點命中必須剛好一次,否則儀器失效) */
 const MUTANTS = [
   { id: 'start-cancel-read-active-id', what: '提起 / 取消念 dnd-kit 的 active.id(= 2026-12-01 前)', file: DRAG,
-    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME'],
+    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME', 'SELF-SILENT', 'TAB-LIST-PICKUP'],
     apply: (src) => replaceOnce(replaceOnce(src,
-      /labels\.pickedUp\(\{ kind: kindOf\(active\), name: nameOf\(info\(active\)\) \}\)/, 'labels.pickedUp({ kind: kindOf(active), name: String(active.id) })'),
+      / pickedUp\(\{ kind: kindOf\(active\), name: nameOf\(info\(active\)\) \}\)/, ' pickedUp({ kind: kindOf(active), name: String(active.id) })'),
       /labels\.canceled\(\{ kind: kindOf\(active\), name: nameOf\(info\(active\)\) \}\)/, 'labels.canceled({ kind: kindOf(active), name: String(active.id) })') },
   { id: 'over-reads-over-id', what: '移過念 dnd-kit 的 over.id(= 2026-12-01 前)', file: DRAG,
-    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME'],
-    apply: (src) => replaceOnce(src, /labels\.movedOver\(\{ name: nameOf\(target\), position: ordinal\(target\?\.position\) \}\)/, 'labels.movedOver({ name: String(over.id), position: undefined })') },
+    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME', 'SORTABLE-PLACEMENT'],
+    apply: (src) => replaceOnce(src, /labels\.movedOver\(\{ name: nameOf\(target\), position: there, placement \}\)/, 'labels.movedOver({ name: String(over.id), position: undefined })') },
+  { id: 'over-self-speaks', what: '落點是被拖的那一項自己也念(= 2026-12-01 前:「移到『自己』上方」蓋掉提起句)', file: DRAG,
+    expectRed: ['SELF-SILENT'],
+    apply: (src) => replaceOnce(src, /if \(String\(over\.id\) === String\(active\.id\)\) return undefined/, '') },
+  { id: 'sortable-no-placement', what: '可排序清單不分之前 / 之後(= 2026-12-01 前:一律同一個方向詞)', file: DRAG,
+    expectRed: ['SORTABLE-PLACEMENT'],
+    apply: (src) => replaceOnce(src, /const here = sortable \? ordinal\(info\(active\)\?\.position\) : undefined/, 'const here = undefined as number | undefined') },
+  { id: 'tab-list-pickup-keyboard-sentence', what: "分頁列(keyboard: 'tab-list')提起時照念抓取模式的鍵(= 61b5989c:「用方向鍵移動,按空白鍵或 Enter 放下」)", file: DRAG,
+    expectRed: ['TAB-LIST-PICKUP'],
+    apply: (src) => replaceOnce(src, /const pickedUp = keyboard === 'tab-list' \? labels\.pickedUpPointer : labels\.pickedUp/, 'const pickedUp = labels.pickedUp') },
+  { id: 'instructions-ignore-keyboard', what: "操作說明不看 keyboard: 'tab-list'(分頁列念抓取模式的空白鍵 / Enter)", file: DRAG,
+    expectRed: ['TAB-LIST-INSTRUCTIONS'],
+    apply: (src) => replaceOnce(src, /args\.keyboard === 'tab-list' \? labels\.tabListInstructions : labels\.instructions/, 'labels.instructions') },
   { id: 'hook-ignores-i18n', what: 'useDragAccessibility 不讀 I18nProvider(= 2026-12-01 前:寫死繁中)', file: DRAG,
-    expectRed: ['EN-sentences', 'EN-instructions'],
+    expectRed: ['EN-sentences', 'EN-instructions', 'TAB-LIST-INSTRUCTIONS', 'TAB-LIST-PICKUP'],
     apply: (src) => replaceOnce(src, /useI18nLabels\('drag-announcements', DRAG_ANNOUNCEMENT_DEFAULT_LABELS\)/, 'DRAG_ANNOUNCEMENT_DEFAULT_LABELS') },
   { id: 'instructions-default-only', what: '交給 dnd-kit 的操作說明不讀字表(永遠是預設繁中)', file: DRAG,
-    expectRed: ['EN-instructions'],
+    expectRed: ['EN-instructions', 'TAB-LIST-INSTRUCTIONS'],
     apply: (src) => replaceOnce(src, /screenReaderInstructions: \{ draggable: instructions \}/, 'screenReaderInstructions: { draggable: DRAG_SCREEN_READER_INSTRUCTIONS.draggable }') },
   { id: 'end-drops-position', what: '放下句丟掉位置與總數(= 2026-12-01 前:只念名字)', file: DRAG,
     expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME'],
@@ -285,7 +330,7 @@ const MUTANTS = [
     expectRed: ['HONEST'],
     apply: (src) => replaceOnce(src, /if \(!outcome\) return labels\.unchanged/, "if (!outcome) return labels.moved({ kind: '' })") },
   { id: 'kind-word-hardcoded', what: '種類字寫死中文、不經字表', file: DRAG,
-    expectRed: ['EN-sentences'],
+    expectRed: ['EN-sentences', 'TAB-LIST-PICKUP'],
     apply: (src) => replaceOnce(src, /case 'row': return labels\.kindRow/, "case 'row': return '列'") },
 ]
 

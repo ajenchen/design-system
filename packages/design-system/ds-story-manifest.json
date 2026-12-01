@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T14:16:54.174Z"
+    "generatedAt": "2026-12-01T18:41:28.617Z"
   },
   "components": {
     "accordion": {
@@ -902,6 +902,8 @@
         "展示": [
           "design-system-components-field-展示--vertical",
           "design-system-components-field-展示--label-info",
+          "design-system-components-field-展示--label-action",
+          "design-system-components-field-展示--label-action-geometry",
           "design-system-components-field-展示--state-cascade",
           "design-system-components-field-展示--horizontal",
           "design-system-components-field-展示--horizontal-label-alignment",
@@ -1673,7 +1675,8 @@
           "design-system-components-sidebar-展示--group-action",
           "design-system-components-sidebar-展示--mixed-content",
           "design-system-components-sidebar-展示--offcanvas",
-          "design-system-components-sidebar-展示--integration-sidebar"
+          "design-system-components-sidebar-展示--integration-sidebar",
+          "design-system-components-sidebar-展示--in-page-sub-nav"
         ],
         "設計規格": [
           "design-system-components-sidebar-設計規格--overview",
@@ -1813,6 +1816,7 @@
           "design-system-components-tabs-展示--project-views-single",
           "design-system-components-tabs-展示--project-views-overflow",
           "design-system-components-tabs-展示--project-views-panel-open",
+          "design-system-components-tabs-展示--reorder-contract",
           "design-system-components-tabs-展示--trailing-slot-geometry"
         ],
         "設計規格": [
@@ -2000,5 +2004,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1137
+  "totalStories": 1141
 }

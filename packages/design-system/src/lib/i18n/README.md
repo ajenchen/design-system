@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 43 個 componentKey、425 個鍵(其中 66 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 43 個 componentKey、428 個鍵(其中 67 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -109,7 +109,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `date-grid` | `monthDropdown` · `next` · `previous` · `selectedSuffix` · `todayPrefix` · `weekNumber()` · `weekNumberHeader` · `yearDropdown` |
 | `date-picker` | `clear` · `clearRange` · `close` · `confirm` · `now` · `nowDisabledReason` · `panelLabel` · `rangeEndDateTimePlaceholder` · `rangeEndPlaceholder` · `rangeEndpointValue()` · `rangePanelLabel` · `rangeStartDateTimePlaceholder` · `rangeStartPlaceholder` |
 | `dialog` | `back` · `close` · `closePane` |
-| `drag-announcements` | `canceled()` · `instructions` · `kindColumn` · `kindItem` · `kindRow` · `kindSort` · `moved()` · `movedOver()` · `notOverTarget` · `pickedUp()` · `unchanged` |
+| `drag-announcements` | `canceled()` · `instructions` · `kindColumn` · `kindItem` · `kindRow` · `kindSort` · `kindTab` · `moved()` · `movedOver()` · `notOverTarget` · `pickedUp()` · `pickedUpPointer()` · `tabListInstructions` · `unchanged` |
 | `field` | `characterCount()` · `characterCountOverLimit()` · `characterCountWithMax()` · `overLimitError()` |
 | `file-item` | `actionAriaLabel()` · `download()` · `retry()` · `uploadProgress()` |
 | `file-upload` | `buttonLabel` · `descriptionMultiple` · `descriptionSingle` · `fileListLabel` · `loadingTitle` · `removeAriaLabel()` · `title` |

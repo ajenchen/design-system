@@ -364,6 +364,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
   // 種類字是產品自己的(`{ text }` 原樣念);念檢視名稱與第幾個(lib/drag-announcements.ts「名稱 + 位置」)
   const drag = useDragAccessibility({
     getOutcome: () => outcomeRef.current,
+    sortable: true,
     kind: { text: '檢視' },
     describe: (item) => {
       const index = items.findIndex((it) => it.value === item.id)
@@ -388,7 +389,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
       </PopoverHeader>
       {/* List-as-region:body 撤內距、清單外框 py-2 並標 unbounded(同欄位顯示面板) */}
       <PopoverBody className="!px-0 !py-0">
-        {/* @layout-space-magic-ok: 清單自帶的上下 8 = DS 選單清單的固定內距(MenuGroup / DropdownMenuContent py-2、欄位顯示面板 data-table-column-visibility-panel.tsx:388 同一個值),不是區塊間距 token */}
+        {/* @layout-space-magic-ok: 清單自帶的上下 8 = DS 選單清單的固定內距(MenuGroup / DropdownMenuContent py-2、欄位顯示面板 data-table-column-visibility-panel.tsx:390 同一個值),不是區塊間距 token */}
         <div data-layout-region="unbounded" className="flex flex-col py-2">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
             {drag.liveRegion}
@@ -476,6 +477,9 @@ function ProjectViewTabs({ initialViews, frameClassName }: { initialViews: Proje
         <TabsList
           overflow="menu"
           aria-label="專案檢視"
+          // 分頁列上直接拖曳排序(BL-061):與 ⌄ 面板裡的拖曳排序改同一份順序(views),兩邊同一個 reorder
+          enableReorder
+          onReorder={reorder}
           endContent={({ overflowing }) => (overflowing ? null : <AddViewButton onClick={() => setAdding(true)} />)}
           renderOverflowMenu={(menu) => <ProjectViewsPanel {...menu} views={views} onReorder={reorder} onAdd={() => setAdding(true)} />}
         >
@@ -500,7 +504,7 @@ export const ProjectViews: Story = {
     docs: {
       description: {
         story:
-          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(經 `renderOverflowMenu` 換上的範例,不是 DS 元件;不傳時 ⌄ 照舊是 DS 預設的分頁清單,見「溢出處理 — ⌄ 導覽選單」)。面板裡的檢視清單可以拖曳排序(把手、鍵盤、讀屏播報與 DataTable「欄位顯示」面板同一套),排完分頁列跟著變;點一列(鍵盤:Tab 到那一列按 Enter)切到那個檢視;只有清單會捲動,「新增檢視」固定在面板底部。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。',
+          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(經 `renderOverflowMenu` 換上的範例,不是 DS 元件;不傳時 ⌄ 照舊是 DS 預設的分頁清單,見「溢出處理 — ⌄ 導覽選單」)。面板裡的檢視清單可以拖曳排序(把手、鍵盤、讀屏播報與 DataTable「欄位顯示」面板同一套),排完分頁列跟著變;點一列(鍵盤:Tab 到那一列按 Enter)切到那個檢視;只有清單會捲動,「新增檢視」固定在面板底部。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。分頁列本身也開了直接拖曳排序(選填的開關,不開就不能拖):按住分頁拖到別的位置放開,其他分頁讓出位置(拖曳中按 Esc 取消);鍵盤是 Tab 到分頁、按 Ctrl+Shift+Page Up / Page Down 往左 / 往右移一格(同瀏覽器移動分頁的鍵;Enter / 空白鍵照舊是切換分頁)。分頁列與面板改的是同一份順序。',
       },
     },
   },
@@ -538,6 +542,63 @@ export const ProjectViewsPanelOpen: Story = {
     await waitFor(() => expect(panel).toBeVisible())
     await waitFor(() => expect(within(panel).getByText('新增檢視')).toBeVisible())
   },
+}
+
+// ── 分頁拖曳排序(量測用;BL-061)──
+// scripts/tabs-reorder-invariant.mjs 量這一則:每一格 [data-reorder-case] 一組分頁,目前的順序寫在 data-tab-order(產品持有的順序,onReorder 收到就改)。
+// on-pointer / on-keyboard = 開了開關(none 模式);off = 同一組分頁**不傳** enableReorder(產品預設;對照:拖了、按移動鍵都不得變);
+// scroll = 溢出捲動(量邊緣捲動);disabled = 第二個分頁停用(停用的不能拖);manual = activationMode="manual"(Enter / 空白鍵照舊啟用焦點所在的分頁)。
+// 分頁名稱用專案檢視的真實名稱;value 用 view-* 內部 id —— 閘驗讀屏只念名稱、不念 id。
+const REORDER_VIEWS = [
+  { id: 'view-list', name: '清單' },
+  { id: 'view-calendar', name: '行事曆' },
+  { id: 'view-board', name: '看板' },
+  { id: 'view-due', name: '本週到期' },
+]
+const REORDER_VIEWS_MANY = [
+  ...REORDER_VIEWS,
+  { id: 'view-sprint', name: 'Sprint 24 看板' },
+  { id: 'view-review', name: '設計審查' },
+  { id: 'view-launch', name: '上線排程' },
+  { id: 'view-mine', name: '指派給我' },
+]
+
+type ReorderCaseProps = {
+  id: string; enable: boolean; overflow?: 'none' | 'scroll'; width: string; views: { id: string; name: string }[]; disabledId?: string
+  activationMode?: 'automatic' | 'manual'
+}
+
+function ReorderCase({ id, enable, overflow = 'none', width, views, disabledId, activationMode }: ReorderCaseProps) {
+  const [order, setOrder] = React.useState(views)
+  const reorder = (values: string[]) => setOrder((prev) => values.flatMap((v) => prev.filter((p) => p.id === v)))
+  const triggers = order.map((v) => <TabsTrigger key={v.id} value={v.id} disabled={v.id === disabledId}>{v.name}</TabsTrigger>)
+  return (
+    <section data-reorder-case={id} data-tab-order={order.map((v) => v.id).join(',')} className={width}>
+      <Tabs defaultValue={order[0].id} activationMode={activationMode}>
+        {/* 不開的那一格不傳 enableReorder(驗的是預設值本身,不是傳 false) */}
+        {enable
+          ? <TabsList overflow={overflow} aria-label="專案檢視" enableReorder onReorder={reorder}>{triggers}</TabsList>
+          : <TabsList overflow={overflow} aria-label="專案檢視">{triggers}</TabsList>}
+        {order.map((v) => <TabsContent key={v.id} value={v.id} className="text-body text-fg-secondary">{v.name}</TabsContent>)}
+      </Tabs>
+    </section>
+  )
+}
+
+export const ReorderContract: Story = {
+  name: '分頁拖曳排序(量測用)',
+  tags: ['test-only'],
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <ReorderCase id="on-pointer" enable width="w-[560px]" views={REORDER_VIEWS} />
+      <ReorderCase id="on-keyboard" enable width="w-[560px]" views={REORDER_VIEWS} />
+      <ReorderCase id="off" enable={false} width="w-[560px]" views={REORDER_VIEWS} />
+      <ReorderCase id="scroll" enable overflow="scroll" width="w-[320px]" views={REORDER_VIEWS_MANY} />
+      <ReorderCase id="disabled" enable width="w-[560px]" views={REORDER_VIEWS} disabledId="view-calendar" />
+      <ReorderCase id="manual" enable width="w-[560px]" views={REORDER_VIEWS} activationMode="manual" />
+    </div>
+  ),
 }
 
 // ── 尾端插槽幾何(量測用)──

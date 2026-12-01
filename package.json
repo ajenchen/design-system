@@ -52,6 +52,7 @@
     "test:agent-message-overflow": "node scripts/agent-message-overflow-invariant.mjs --selftest && node scripts/agent-message-overflow-invariant.mjs",
     "test:app-shell-aside-footer": "node scripts/app-shell-aside-footer-invariant.mjs --selftest && node scripts/app-shell-aside-footer-invariant.mjs",
     "test:app-shell-first-mount-width": "node scripts/app-shell-first-mount-width-invariant.mjs --selftest && node scripts/app-shell-first-mount-width-invariant.mjs",
+    "test:tabs-reorder": "node scripts/tabs-reorder-invariant.mjs --selftest && node scripts/tabs-reorder-invariant.mjs",
     "test:scroll-area-tab-stop": "node scripts/scroll-area-tab-stop-invariant.mjs --selftest && node scripts/scroll-area-tab-stop-invariant.mjs",
     "test:datepicker-range-preview": "node scripts/datepicker-range-preview.mjs && node scripts/datepicker-range-preview.mjs --selftest",
     "test:datepicker-range-active-underline": "node scripts/datepicker-range-active-underline-invariant.mjs --selftest",

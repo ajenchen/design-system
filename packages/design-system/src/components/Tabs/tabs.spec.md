@@ -219,6 +219,35 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 ---
 
+## 拖曳排序(`enableReorder` + `onReorder`,2026-12-01)
+
+**定位**:使用者自己建的分頁(專案的自建檢視)要能直接在分頁列上拖曳排序。**選填開關、預設不開**:不傳 `enableReorder` = 不能拖,畫面與行為跟沒有這個功能時一樣(DOM 一個節點都不多)。依據:user 2026-11-29 在 DS session 對「分頁列可以直接拖曳排序,做成選填開關、預設關,產品不開就跟現在一樣」回「這題可以」(BL-061;需求出處是下游產品轉述擁有者原話「可拖拉順序應該是一會有一個開關可以由消費者決定是否開啟,預設不開」)。
+
+**順序由產品持有**:放下且順序真的變了才呼叫 `onReorder(values)`,收到全部分頁的新順序(TabsTrigger 的 `value`);產品照它改 children 的順序才生效。⌄ 面板(預設清單或 `renderOverflowMenu`)讀的是同一份 children,所以跟著變 —— 面板裡另有拖曳排序時兩邊改同一份順序(展示「專案檢視分頁」)。開了開關就必填 `onReorder`(型別層擋;沒有內建行為的回呼不能省,meta-patterns M23(f))。
+
+**互動**(共用規則 = `../../../ds-canonical/references/drag-canonical.md`;接線 = 小型可排序清單那一套 `lib/drag-sortable-list.ts`,水平):
+
+| 項目 | 做法 |
+|---|---|
+| 拖哪裡 | 整個分頁(沒有把手;同 TreeView 整列可拖、游標照舊手形)。按下就選中(Radix 在按下時切分頁),移動 8px(`DRAG_ACTIVATION_DISTANCE_PX`)才算開始拖曳 —— 點一下照舊只切分頁 |
+| 放下位置提示 | 其他分頁即時讓出位置(`horizontalListSortingStrategy`),被拖的分頁跟著指標、半透明(`dragSourceStyle`);同 DataTable 工具面板的可排序清單 |
+| 鍵盤 | 焦點在分頁上按 **Ctrl+Shift+Page Up** 往左移一格、**Ctrl+Shift+Page Down** 往右移一格,每按一下立即生效(反向鍵即 undo;到頭不動),焦點與選中留在被搬的分頁。兩種 `activationMode` 同一組鍵;Enter / 空白鍵照舊是分頁的啟用鍵(APG 分頁「Space or Enter: Activates the tab if it was not activated automatically on focus.」,[tabs-pattern.html](https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/tabs/tabs-pattern.html#L82)),不被拖曳吃掉 —— 所以不用 dnd-kit 的抓取模式(它的啟動鍵就是 Enter / 空白鍵),同 TreeView 改走自建鍵盤分支(`drag-canonical.md`「情境 → 鍵位」分頁列,2026-12-01 規格核對後改;修前手動啟用模式按 Enter / 空白鍵啟用不了分頁) |
+| 讀屏 | 每個可拖的分頁多一段操作說明「按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。」(`aria-describedby`,字經 I18nProvider `drag-announcements.tabListInstructions`;分頁的 `role="tab"` 與 roving tabindex 不動 —— dnd-kit 的 `role="button"` / `aria-roledescription` 不掛);每次移動念「已移動分頁『名稱』,第 n 項,共 m 項」,指標拖起念「已提起分頁『名稱』,拖到要放的位置後放開,按 Esc 取消」(分頁列沒有鍵盤抓取模式,不教方向鍵 / 空白鍵 / Enter;`drag-announcements.pickedUpPointer`),經過別的分頁念「移到『名稱』之前 / 之後」,永不念 `value`(`lib/drag-announcements.ts`,種類 `'tab'`、`sortable`、`keyboard: 'tab-list'`) |
+| Esc | 指標拖曳中只取消拖曳(外層 Dialog / Popover 不關;`useDragAccessibility().escapeLayer`) |
+| 停用的分頁 | 不能拖、沒有操作說明;其他分頁可以排到它前後 |
+| 溢出(scroll / menu) | 指標拖到捲動區邊緣,捲動區自己捲(dnd-kit `DndContext` 內建 `autoScroll`:指標進到捲動容器邊緣 20% 就捲);鍵盤移動後被搬的分頁捲到看得見 |
+| `inlineAction` | 跟著分頁移動(位移一變就重算位置) |
+
+**邊緣捲動的世界級對照**(M26;一致做法 = 拖到可捲容器的邊緣附近就自動捲,越近越快;DS 不另寫,用 dnd-kit 內建):dnd-kit `const defaultThreshold = {`、`x: 0.2,`(容器寬 20%,[來源](https://github.com/clauderic/dnd-kit/blob/master/packages/core/src/utilities/scroll/getScrollDirectionAndSpeed.ts));React Aria `const AUTOSCROLL_AREA_SIZE = 20;`(邊緣 20px,[來源](https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/dnd/useAutoScroll.ts));Atlassian Pragmatic drag and drop「Elements that are registered for auto scrolling will be scrolled as a user drags close to the edges of the element.」([來源](https://atlassian.design/components/pragmatic-drag-and-drop/optional-packages/auto-scroll/about))。分頁列的拖曳本身:Ant Design 的可拖曳分頁範例同樣是 dnd-kit `horizontalListSortingStrategy` + 指標移動門檻(`activationConstraint: { distance: 10 }`),但只有指標、沒有鍵盤([來源](https://github.com/ant-design/ant-design/blob/master/components/tabs/demo/custom-tab-bar-node.tsx));本 DS 依 drag-canonical.md invariant 6 補鍵盤。
+
+**鍵盤鍵位的世界級對照**(M26,一手原文三家一致 = Ctrl+Shift+Page Up / Page Down 把目前的分頁往左 / 往右移一格):Chrome 說明頁「Move tabs right or left: Ctrl + Shift + PgUp or Ctrl + Shift + PgDn」(Windows & Linux 與 Mac 兩節同一句,[support.google.com](https://support.google.com/chrome/answer/157179));Firefox `case event.DOM_VK_PAGE_UP:` … `if (ctrlShift) { return ShortcutUtils.MOVE_TAB_BACKWARD; }`、PAGE_DOWN → `MOVE_TAB_FORWARD`([ShortcutUtils.sys.mjs](https://github.com/mozilla/gecko-dev/blob/master/toolkit/modules/ShortcutUtils.sys.mjs#L359-L374));VS Code「Move Editor Left ⌘K ⇧⌘← (Windows, Linux Ctrl+Shift+PageUp)」/「Move Editor Right … Ctrl+Shift+PageDown」([Default keyboard shortcuts](https://code.visualstudio.com/docs/reference/default-keybindings))。macOS 上 VS Code 另用 ⌘K 和弦,Chrome 與 Firefox 仍是同一組 —— 本 DS 只收 Ctrl+Shift+Page Up / Page Down【AI 推導 2026-12-01】。焦點在頁面裡的分頁上時,頁面先收到這一下、`preventDefault` 後瀏覽器自己的「移動分頁」不動【AI 推導;Firefox `_handleKeyDownEvent` 開頭「Skip this only if something has explicitly cancelled it.」,[tabbrowser.js](https://github.com/mozilla/gecko-dev/blob/master/browser/components/tabbrowser/content/tabbrowser.js#L6903-L6911)】。
+
+**命名**(AGENTS.md「命名與語言一致性」三重 test;【AI 推導 2026-12-01】):(1) DS 既有詞彙 = DataTable 的開關 `enableColumnReorder` / `enableRowDrag` 與回呼 `onColumnReorder` / `onRowReorder`(`../DataTable/data-table.tsx`);分頁列只有一種東西可排,所以不帶名詞 → `enableReorder` / `onReorder`。(2) 外部同名:React Aria 拖放選項 `onReorder?: (e: DroppableCollectionReorderEvent) => void;`([dnd.d.ts](https://github.com/adobe/react-spectrum/blob/main/packages/@react-types/shared/src/dnd.d.ts#L232))、Motion `Reorder.Group` 的 `onReorder: (newOrder: V[], moved: V) => void`(收到整份新順序,同本 DS;[Group.tsx](https://github.com/motiondivision/motion/blob/main/packages/framer-motion/src/components/Reorder/Group.tsx#L61));開關前綴 `enable*` 同 AG Grid `enableAdvancedFilter?: boolean;`([gridOptions.ts](https://github.com/ag-grid/ag-grid/blob/latest/packages/ag-grid-community/src/entities/gridOptions.ts#L813))。(3) 全 DS(範例以外)`enableReorder` / `onReorder` 只有這裡;Tabs 展示「專案檢視分頁」⌄ 面板範例的 `onReorder` 同義(收到整份新順序)。
+
+**閘**:`scripts/tabs-reorder-invariant.mjs`(展示「分頁拖曳排序(量測用)」:指標 / 點一下 / Esc / 鍵盤移動鍵 / Enter 與空白鍵照舊啟用 / 播報 / 邊緣捲動 / 停用 / 手動啟用 / 不傳開關的對照;`--selftest` 判定表)。
+
+---
+
 ## 寬度行為
 
 **Trigger 寬度永遠由內容決定（hug content）**——Tabs 沒有 `width="fill"` / 等分模式。(內容兩側各加一個焦點框的位置,見下方「焦點框不壓字」;不改變「跟著內容」這件事。)
@@ -372,6 +401,7 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 - ←/→ — 切 tab
 - Home/End — 第一 / 最後 tab
 - Enter / Space — activate
+- 開了拖曳排序(`enableReorder`)時:Ctrl+Shift+Page Up / Page Down — 把焦點所在的分頁往左 / 往右移一格(上面幾個鍵不變;見「拖曳排序」)
 
 **Focus**:Tabs 為內嵌導覽,不困住焦點(無 focus trap);Radix `tabs` primitive 以 roving tabindex 管理 tab 之間的鍵盤移動(整組 tabs 為單一 tab stop)。選中 tab 與 TabsContent 各有 focus-visible 焦點框(tab 內描邊 `focus-ring-inset`,TabsContent 走全域外描邊;幾何見 `focus-canonical.md`「框怎麼畫」,2026-09-09 訂正舊 `ring-2 ring-ring` 描述)。
 

@@ -28,6 +28,7 @@ import {
   type TabsOverflowMenuItem,
   type TabsOverflowMenuRenderProps,
 } from './tabs-trailing'
+import { TabsReorder, TabsReorderContext, useTabsSortableTrigger, type TabsReorderState, type TabsSortableTrigger } from './tabs-reorder'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Tabs 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
 const TABS_REVEAL = { itemSelector: '[role="tab"]', selectedAttribute: { name: 'aria-selected', value: 'true' } } as const
@@ -280,7 +281,7 @@ function TabsOverflowBaseline() {
  */
 const TABS_INSET_ATTR = { 'data-tabs-inset': '' } as const
 
-interface TabsListProps
+interface TabsListBaseProps
   extends React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> {
   size?: TabsSize
   /**
@@ -315,10 +316,22 @@ interface TabsListProps
   labels?: Partial<TabsListLabels>
 }
 
+/**
+ * 分頁列直接拖曳排序(2026-12-01,BL-061;user 2026-11-29「這題可以」,預設不開)。見 tabs.spec.md「拖曳排序」。
+ * - `enableReorder`:開關。不傳 / false = 不能拖,畫面與行為跟沒有這個參數時一樣。
+ * - `onReorder(values)`:放下且順序真的變了才呼叫,收到全部分頁的新順序(TabsTrigger 的 value);順序由產品持有 ——
+ *   照它改 children 的順序才會生效(⌄ 面板讀同一份 children,所以跟著變)。開了開關就必填(型別層擋,M23(f):沒有內建行為的回呼不能省)。
+ */
+type TabsListReorderProps =
+  | { enableReorder?: false; onReorder?: (values: string[]) => void }
+  | { enableReorder: true; onReorder: (values: string[]) => void }
+
+type TabsListProps = TabsListBaseProps & TabsListReorderProps
+
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
->(({ className, size = 'sm', overflow = 'none', endContent, renderOverflowMenu, labels: labelsProp, children, ...props }, ref) => {
+>(({ className, size = 'sm', overflow = 'none', endContent, renderOverflowMenu, labels: labelsProp, enableReorder = false, onReorder, children, ...props }, ref) => {
   const tabsSizeContext = React.useMemo(() => ({ size }), [size])
   // Overlay 層(決策1):per-tab inlineAction 由 TabsTrigger portal 到此,DOM-在 tablist 外,
   // 以量測座標定位在對應 tab 之上。pointer-events-none(action span 自帶 auto);z 疊在 tab 之上。
@@ -368,6 +381,15 @@ const TabsList = React.forwardRef<
         {children}
       </TabsPrimitive.List>
     )
+  }
+
+  // 拖曳排序(BL-061;tabs-reorder.tsx):開了才包 DndContext,分頁清單與 ⌄ 面板同一份(toTabsOverflowMenuItems);沒開 = 原樣,DOM 一個節點都不多
+  const reorderItems = React.useMemo(
+    () => (enableReorder ? toTabsOverflowMenuItems(flattenTabTriggers(children)) : []),
+    [enableReorder, children]
+  )
+  if (enableReorder && onReorder) {
+    listNode = <TabsReorder items={reorderItems} onReorder={onReorder}>{listNode}</TabsReorder>
   }
 
   return (
@@ -676,10 +698,31 @@ interface TabsTriggerProps
   inlineAction?: React.ReactNode
 }
 
+// 分頁列開了拖曳排序(TabsList enableReorder → TabsReorderContext)時,每個分頁多掛一份拖曳接線(tabs-reorder.tsx);
+// 沒開 = 直接畫 TabsTriggerBase,跟加這個功能之前一模一樣。兩種是不同元件(不是條件呼叫 hook):開關切換時分頁重掛。
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   TabsTriggerProps
->(({ className, startIcon: StartIcon, badge, endIcon: EndIcon, inlineAction, children, style, ...props }, ref) => {
+>((props, ref) => {
+  const reorder = React.useContext(TabsReorderContext)
+  if (reorder) return <SortableTabsTrigger {...props} ref={ref} reorder={reorder} />
+  return <TabsTriggerBase {...props} ref={ref} />
+})
+TabsTrigger.displayName = 'TabsTrigger'
+
+const SortableTabsTrigger = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.Trigger>,
+  TabsTriggerProps & { reorder: TabsReorderState }
+>(({ reorder, ...props }, ref) => {
+  const sortable = useTabsSortableTrigger(reorder, props.value, Boolean(props.disabled))
+  return <TabsTriggerBase {...props} ref={ref} sortable={sortable} />
+})
+SortableTabsTrigger.displayName = 'SortableTabsTrigger'
+
+const TabsTriggerBase = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.Trigger>,
+  TabsTriggerProps & { sortable?: TabsSortableTrigger }
+>(({ className, startIcon: StartIcon, badge, endIcon: EndIcon, inlineAction, children, style, sortable, ...props }, ref) => {
   const { size } = React.useContext(TabsContext)
   const overlayEl = React.useContext(TabsActionOverlayContext)
   // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
@@ -696,14 +739,19 @@ const TabsTrigger = React.forwardRef<
 
   // 量測 trigger 位置(viewport-relative,涵蓋 none/scroll/menu 三模式),同步 overlay 內 action 座標。
   const triggerElRef = React.useRef<HTMLButtonElement | null>(null)
+  // 拖曳排序開著時,分頁本身就是被拖的那一項(dnd-kit 的節點 = 這個 trigger)
+  const setSortableNodeRef = sortable?.setNodeRef
   const setTriggerRef = React.useCallback(
     (el: HTMLButtonElement | null) => {
       triggerElRef.current = el
+      setSortableNodeRef?.(el)
       if (typeof ref === 'function') ref(el)
       else if (ref) (ref as React.MutableRefObject<HTMLButtonElement | null>).current = el
     },
-    [ref],
+    [ref, setSortableNodeRef],
   )
+  // 拖曳中分頁以 transform 移動(ResizeObserver / scroll 都量不到)→ 位移一變就重算 inlineAction 位置,action 跟著分頁走
+  const sortableTransform = sortable?.style.transform
   const [actionPos, setActionPos] = React.useState<{ left: number; top: number; height: number } | null>(null)
 
   // 巢狀 hover(2026-09-25,user 選了 AI 列的選項『卡片保留、按鈕再亮一層 (Recommended)』;SSOT = tabs.spec.md `inlineAction` 條「指標在 inlineAction 上時」):
@@ -758,20 +806,22 @@ const TabsTrigger = React.forwardRef<
       window.removeEventListener('resize', compute)
       window.removeEventListener('scroll', compute, true)
     }
-  }, [hasAction, iconSize, overlayEl])
+  }, [hasAction, iconSize, overlayEl, sortableTransform])
 
   const trigger = (
     <TabsPrimitive.Trigger
       ref={setTriggerRef}
       className={cn(tabsTriggerVariants({ size }), className)}
       {...props}
+      // 拖曳排序開著時多一段操作說明(dnd-kit 的「按空白鍵或 Enter 提起…」);消費端自己的 aria-describedby 照留
+      aria-describedby={sortable?.describedBy ? [props['aria-describedby'], sortable.describedBy].filter(Boolean).join(' ') : props['aria-describedby']}
       // 指標按下時聚焦的分頁不畫鍵盤焦點框(focus-canonical.md「鍵盤游標只由鍵盤移動;滑鼠只上色」;lib/pointer-focus-guard.ts 第三個差異,BL-106)。
-      // 消費端的同名事件先跑,再交給守衛;鍵盤(Tab / 方向鍵)聚焦照瀏覽器畫框
-      onPointerDown={(e) => { props.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e) }}
+      // 消費端的同名事件先跑,再交給拖曳排序(開著時)與守衛;鍵盤(Tab / 方向鍵)聚焦照瀏覽器畫框
+      onPointerDown={(e) => { props.onPointerDown?.(e); sortable?.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e) }}
       onFocus={(e) => { props.onFocus?.(e); pointerFocusGuard.onFocus(e) }}
-      onKeyDown={(e) => { props.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e) }}
+      onKeyDown={(e) => { props.onKeyDown?.(e); sortable?.onKeyDown(e); pointerFocusGuard.onKeyDown(e) }}
       onBlur={(e) => { props.onBlur?.(e); pointerFocusGuard.onBlur(e) }}
-      style={mergeTabsInlineActionStyle(style, actionPaddingRight)}
+      style={sortable ? { ...mergeTabsInlineActionStyle(style, actionPaddingRight), ...sortable.style } : mergeTabsInlineActionStyle(style, actionPaddingRight)}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}
       {children != null && <span>{children}</span>}
@@ -816,7 +866,7 @@ const TabsTrigger = React.forwardRef<
     </>
   )
 })
-TabsTrigger.displayName = 'TabsTrigger'
+TabsTriggerBase.displayName = 'TabsTriggerBase'
 
 // ── Content ──
 const TabsContent = React.forwardRef<

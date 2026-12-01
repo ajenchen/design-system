@@ -33,6 +33,10 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 `packages/design-system/src/lib/drag-sortable-list.ts`（`useSortableListSensors` / `useSortableListItem`，root 出口）；
 兩個表格面板與 Tabs 展示「專案檢視分頁」⌄ 面板的範例同一份（2026-11-29，第三份出現時收成一份，invariant 7）。
 播報與 `Esc` 層照舊由呼叫端直接呼叫 `useDragAccessibility`（`scripts/drag-announcement-invariant.mjs` 認得的寫法）。
+**分頁列直接拖曳排序**(TabsList `enableReorder`,2026-12-01 BL-061;`components/Tabs/tabs-reorder.tsx`)是這一類的水平版:同一組指標感測器與每一項的接線,
+`horizontalListSortingStrategy`;**鍵盤不用抓取模式**(`useSortableListSensors({ keyboard: false })`):分頁的 Enter / 空白鍵是啟用鍵,改走下方 invariant 7
+「情境 → 鍵位」表的「分頁列」列(Ctrl+Shift+Page Up / Page Down 每按即移)。被拖的是分頁本身(沒有把手),只取指標 listener 與操作說明、
+不掛 dnd-kit 的 `role` / `tabIndex`(分頁的 `role="tab"` 與 roving tabindex 不動)。規則住 `components/Tabs/tabs.spec.md`「拖曳排序」,閘 `scripts/tabs-reorder-invariant.mjs`。
 
 ### 小型可排序清單的命名（2026-11-29，AGENTS.md「命名與語言一致性」三重 test；【AI 推導】）
 
@@ -86,6 +90,18 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    故 SSOT 擁有的不是「一組鍵」而是**「情境 → 鍵位」對照表,每個分支各附世界級 cite**;
    消費者只宣告自己屬於哪個情境。這樣表格不是「例外」,而是命中對照表的另一列 —— 仍是 SSOT,不是分岔。
 
+   **「情境 → 鍵位」對照表**(2026-12-01 起成表;判準:啟動鍵若是項目自己的動作鍵,不得用 dnd-kit 抓取模式,改每按即 commit 的自建分支):
+
+   | 情境 | 鍵位 | 語意 | 消費者 | 世界級出處 |
+   |---|---|---|---|---|
+   | 文件 / 清單類(項目自己的 Enter / 空白鍵 = 選取) | `Cmd/Ctrl+Shift+方向鍵` | 每按即 commit,反向鍵即 undo | TreeView(`tree-view.spec.md`「鍵盤重排」) | Notion / Todoist(cite 住 tree-view.spec.md 該段) |
+   | 分頁列(項目自己的 Enter / 空白鍵 = 啟用分頁) | `Ctrl+Shift+Page Up` / `Page Down` | 每按即 commit 往左 / 往右一格,反向鍵即 undo;兩種 `activationMode` 同一組鍵 | Tabs(TabsList `enableReorder`;`../../src/components/Tabs/tabs.spec.md`「拖曳排序」) | Chrome / Firefox / VS Code 一手原文三家一致(cite 住 tabs.spec.md「鍵盤鍵位的世界級對照」) |
+   | 小型可排序清單的把手(把手只有拖曳這一件事) | 空白鍵 / Enter 提起、方向鍵移、空白鍵 / Enter 放下、Esc 取消 | 抓取模式(dnd-kit `KeyboardSensor`,`useSortableListSensors()` 預設) | DataTable 欄位顯示面板 / 排序面板、產品同類清單 | dnd-kit KeyboardSensor 預設鍵(invariant 9 的 `defaultKeyboardCodes`) |
+   | 表格 / 試算表類 | (未定,`Cmd/Ctrl+Shift+方向鍵` 在這類是擴選,不得直接沿用) | — | DataTable 列(見上方 ⚠️ 段) | Excel / Smartsheet / Airtable(本段上文) |
+
+   操作說明與提起句的字跟著情境走:`useDragAccessibility({ keyboard })`(`'grab'` 預設 = 抓取模式的 `instructions` / `pickedUp`;
+   `'tab-list'` = `tabListInstructions` / `pickedUpPointer`:只有指標拖曳,提起句只念放開放下、Esc 取消,不教抓取模式的鍵)。
+
 6. **Pointer 與鍵盤都要可完成合法操作**：TreeView 使用自建鍵盤分支(Cmd/Ctrl+Shift+方向鍵,每按即 commit)——
    dnd-kit `KeyboardSensor` 是「按住 → 方向鍵搬 → 放開」的抓取模式,啟動鍵 Enter / 空白鍵正是樹的「選取目前列」
    (`tree-view.tsx` 鍵盤重排段註解;2026-09-25 更正:舊理由「因 `aria-activedescendant`」在列改為真焦點後已不成立,待辦總帳 B9)；
@@ -95,21 +111,26 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    `keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」表的「拖曳中」列)。dnd-kit 的 KeyboardSensor 把 `Esc` 當取消鍵、
    PointerSensor 在 document 上聽 `Esc` 取消指標拖曳,**兩者都不看 `defaultPrevented`**,所以拖曳一定會被取消;問題是同一下還會被
    Popover / Dialog 關掉(排序面板 / 欄位面板裡鍵盤搬條件時按 `Esc`,2026-10-01 實測一下少兩層),DataTable 自己的 `Esc`(清格游標)也跟著動。
-   四個 `DndContext` 一律 spread `lib/drag-announcements.ts` `useDragAccessibility().escapeLayer` 到裝著可拖項目的容器:拖曳中掛上
+   每個 `DndContext`(2026-12-01 起含 Tabs 分頁列)一律 spread `lib/drag-announcements.ts` `useDragAccessibility().escapeLayer` 到裝著可拖項目的容器:拖曳中掛上
    `data-escape-layer` 讓浮層守門留住這一下,並在捕獲階段把它標成**獨占**(`lib/overlay-escape.ts` `claimEscape`),容器與其他控件的
    `isEscapeForControl` 都讀到 false。閘:`scripts/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table。
 
 9. **讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**(2026-12-01,BL-085;研究 158 D2 甲,user 2026-12-01 決策頁
    「決策頁其他的部分照你建議」(協調者轉述),取代 BL-085 原建議「沒給才退回 id」)。四個 `DndContext` 經 `lib/drag-announcements.ts`
    `useDragAccessibility` 的 `describe`(提起 / 移過 / 取消念的名稱與位置)與 `DragOutcome`(放下後的名稱、位置、同層總數)把產品的名字交進來,
-   呼叫端傳種類(`'row' | 'column' | 'sort' | 'item'`,產品自己的種類傳 `{ text }`),不傳寫死的字。名稱來源:DataTable 欄 = 欄名
+   呼叫端傳種類(`'row' | 'column' | 'sort' | 'item' | 'tab'`,產品自己的種類傳 `{ text }`),不傳寫死的字。名稱來源:Tabs 分頁 = TabsTrigger 的字(2026-12-01);DataTable 欄 = 欄名
    (`meta.headerName` → 字串欄標題,不退回 id)、DataTable 列 = `type: 'title'` 欄的值【AI 推導】、排序面板 = 那一條排序的欄名、
    欄位顯示面板 = `columns[].label`、TreeView = 項目 label。句型同 TreeView 鍵盤重排「…,第 n 項,共 m 項」(`tree-view.tsx`
    `DEFAULT_REORDER_ANNOUNCEMENTS`);MUI X 欄重排播報同型「Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.」
    (https://github.com/mui/mui-x/blob/136da894f25ed817b34982ef745fa0a0600483d8/packages/x-data-grid/src/constants/localeTextConstants.ts#L326-L327 )。
    字經 I18nProvider `drag-announcements`(句子是函式鍵,種類字與操作說明也是鍵)。提起句與操作說明講同一組鍵「空白鍵或 Enter」【AI 推導】:
    dnd-kit 6.3.1 `defaultKeyboardCodes` = `start: [Space, Enter]`、`end: [Space, Enter, Tab]`(`@dnd-kit/core` dist/core.esm.js)。
-   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id,突變對照組)。
+   **移過的那一句**(2026-12-01,BL-171):落點是被拖的那一項自己時不念(可排序清單一提起,dnd-kit 第一則 onDragOver 就是它 —— 修前念「移到『自己』上方」,
+   把提起句蓋掉);可排序清單(`useDragAccessibility({ sortable: true })`)依兩者位置念「移到『X』之前 / 之後」(與方向無關,水平的分頁列也對;
+   React Aria 中文字表 insertBefore「插入至「{itemText}」之前」/ insertAfter「…之後」,
+   https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/intl/dnd/zh-TW.json#L26-L27 ),其他情境念「移到『X』的位置」【AI 推導】;
+   修前一律「上方」,水平清單與往下拖都不對。
+   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後,突變對照組)。
 
 ## Collision canonical
 

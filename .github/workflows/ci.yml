@@ -1851,6 +1851,9 @@ jobs:
           npm run test:pointer-focus-ring
           # AppShell 第一次掛上時 Menu 不從細列滑開(BL-145;sidebar.spec.md「第一次掛上不滑開」):第一次掛上寬度序列沒有中間值、按開關仍有過渡;--selftest 判定表
           npm run test:app-shell-first-mount-width
+          # 分頁列直接拖曳排序(BL-061;tabs.spec.md「拖曳排序」):指標 / 點一下 / 鍵盤 / Esc / 播報念名稱與位置 / 溢出邊緣捲動 / 停用不能拖 / 手動啟用時放下鍵不啟用分頁,
+          # 沒開開關的那一格套同一套指標拖曳必須不變(真瀏覽器對照);--selftest 判定表(每條錯形狀各自必紅)
+          npm run test:tabs-reorder
           # AgentMessage 長網址 / 長檔名不撐破泡泡、附件長檔名截斷 + Tooltip(BL-146;agent-panel.spec.md「4. AgentMessage」、chip.spec.md「長標籤」);--selftest 判定表
           npm run test:agent-message-overflow
           # AppShellAside 底部區不跟著捲、貼底(BL-147;app-shell.spec.md「Aside 底部區」);--selftest 判定表

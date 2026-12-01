@@ -165,6 +165,8 @@ function DataTableSortManagerInner<TData>({
   // 念這一條排序的欄名與它在第幾條(BL-085;沒有欄名只念位置,不念 id)
   const drag = useDragAccessibility({
     getOutcome: () => outcomeRef.current,
+    // 可排序清單:移過念「之前 / 之後」(BL-171)
+    sortable: true,
     kind: 'sort',
     describe: (item) => {
       const index = sorting.findIndex((s) => s.id === item.id)

@@ -64,10 +64,11 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { claimEscape, escapeLayerProps, type EscapeLayerProps } from '@/design-system/lib/overlay-escape'
 
 /**
- * 被拖的東西是什麼:DS 認得的四種(字經 I18nProvider `drag-announcements.kindRow` / `kindColumn` / `kindSort` / `kindItem` 換),
+ * 被拖的東西是什麼:DS 認得的五種(字經 I18nProvider `drag-announcements.kindRow` / `kindColumn` / `kindSort` / `kindItem` / `kindTab` 換),
  * 或產品自己的種類字 `{ text }`(已經是使用者的語言,原樣念;例:Tabs 範例的「檢視」)。
+ * `'tab'` = 分頁列上直接拖曳的分頁(TabsList `enableReorder`,2026-12-01 BL-061)。
  */
-export type DragItemKind = 'row' | 'column' | 'sort' | 'item' | { text: string }
+export type DragItemKind = 'row' | 'column' | 'sort' | 'item' | 'tab' | { text: string }
 
 /** 拖曳結果。`null` = 沒有真的重排(被守衛擋下 / 使用者放在原位)。 */
 export interface DragOutcome {
@@ -109,10 +110,20 @@ export interface DragAnnouncementLabels {
   kindSort: string
   /** 種類字:其他可拖的項目(TreeView) */
   kindItem: string
-  /** 提起(指標或鍵盤) */
+  /** 種類字:分頁列上的分頁(TabsList `enableReorder`) */
+  kindTab: string
+  /** 提起(抓取模式 `keyboard: 'grab'`:指標或鍵盤都可能,句子教鍵盤的移動 / 放下鍵) */
   pickedUp: (args: { kind: string; name?: string }) => string
-  /** 拖到某一項上(`name` = 那一項的名字,沒有時用 `position`) */
-  movedOver: (args: { name?: string; position?: number }) => string
+  /**
+   * 提起(`keyboard: 'tab-list'`:只有指標拖曳,鍵盤另走每按即移的鍵)—— 只念放開放下、Esc 取消,不教抓取模式的鍵
+   *(2026-12-01 規格核對:分頁列沒有 dnd-kit 鍵盤抓取模式,念「用方向鍵移動,按空白鍵或 Enter 放下」= 內容不實)
+   */
+  pickedUpPointer: (args: { kind: string; name?: string }) => string
+  /**
+   * 拖到某一項上(`name` = 那一項的名字,沒有時用 `position`)。`placement` = 放下後會在那一項之前 / 之後
+   *(只有可排序清單 `sortable: true` 算得出來;其他情境不給,念「的位置」)。2026-12-01 前念「上方」,水平清單與往下拖都不對(BL-171)。
+   */
+  movedOver: (args: { name?: string; position?: number; placement?: 'before' | 'after' }) => string
   /** 拖到不能放的地方 */
   notOverTarget: string
   /** 放下了但沒有重排(守衛擋下 / 放回原位) */
@@ -121,8 +132,10 @@ export interface DragAnnouncementLabels {
   moved: (args: { kind: string; name?: string; position?: number; count?: number }) => string
   /** 取消(Esc) */
   canceled: (args: { kind: string; name?: string }) => string
-  /** 每顆把手 `aria-describedby` 指到的操作說明 */
+  /** 每顆把手 `aria-describedby` 指到的操作說明(抓取模式:dnd-kit KeyboardSensor,`keyboard: 'grab'`) */
   instructions: string
+  /** 分頁列的操作說明(`keyboard: 'tab-list'`:Ctrl+Shift+Page Up / Page Down 每按一下移一格;drag-canonical.md「情境 → 鍵位」) */
+  tabListInstructions: string
 }
 
 /** 預設字(繁中)。2026-12-01 前寫死在 `createDragAnnouncements` 裡、念內部 id;句子結構改成「名稱 + 位置」【AI 推導 2026-12-01,依 D2 甲】。 */
@@ -131,14 +144,22 @@ export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
   kindColumn: '欄位', // i18n-allow: DS 預設
   kindSort: '排序條件', // i18n-allow: DS 預設
   kindItem: '項目', // i18n-allow: DS 預設
+  kindTab: '分頁', // i18n-allow: DS 預設
   pickedUp: ({ kind, name }) => `已提起${kind}${name ? `『${name}』` : ''},用方向鍵移動,按空白鍵或 Enter 放下,按 Esc 取消`, // i18n-allow: DS 預設
-  movedOver: ({ name, position }) => (name ? `移到『${name}』上方` : position ? `移到第 ${position} 項上方` : '移到可放置的位置'), // i18n-allow: DS 預設
+  pickedUpPointer: ({ kind, name }) => `已提起${kind}${name ? `『${name}』` : ''},拖到要放的位置後放開,按 Esc 取消`, // i18n-allow: DS 預設
+  // 「之前 / 之後」同 React Aria 中文字表 insertBefore「插入至「{itemText}」之前」/ insertAfter「…之後」(與方向無關,水平 / 垂直都對);
+  // 算不出前後時念「的位置」【AI 推導 2026-12-01,BL-171】
+  movedOver: ({ name, position, placement }) => {
+    const where = placement === 'before' ? '之前' : placement === 'after' ? '之後' : '的位置' // i18n-allow: DS 預設
+    return name ? `移到『${name}』${where}` : position ? `移到第 ${position} 項${where}` : '移到可放置的位置' // i18n-allow: DS 預設
+  },
   notOverTarget: '目前不在可放置的位置', // i18n-allow: DS 預設
   unchanged: '未變更順序', // i18n-allow: DS 預設
   moved: ({ kind, name, position, count }) =>
     `已移動${kind}${name ? `『${name}』` : ''}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
   canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''},回到原位`, // i18n-allow: DS 預設
   instructions: '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。', // i18n-allow: DS 預設
+  tabListInstructions: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。', // i18n-allow: DS 預設
 }
 
 /** 種類 → 已解析的種類字 */
@@ -149,6 +170,7 @@ function kindText(kind: DragItemKind, labels: DragAnnouncementLabels): string {
     case 'column': return labels.kindColumn
     case 'sort': return labels.kindSort
     case 'item': return labels.kindItem
+    case 'tab': return labels.kindTab
   }
 }
 
@@ -178,6 +200,16 @@ export interface DragAnnouncementArgs {
    * (2026-11-27,PR #174 CI layout-body-edges;經這裡傳而不是在呼叫端拆開 accessibility,`drag-announcement-invariant` 認得的是整份交給 dnd-kit)。
    */
   container?: HTMLElement | null
+  /**
+   * 這是一條可排序清單(`@dnd-kit/sortable` `useSortable`:移過某一項 = 搶它的位置)—— 移過時依兩者此刻的位置念「之前 / 之後」
+   *(`describe` 要給 `position`)。不傳 = 樹 / 表格這類落點另有規則的情境,念「的位置」(2026-12-01,BL-171)。
+   */
+  sortable?: boolean
+  /**
+   * 操作說明念哪一組鍵(`drag-canonical.md`「情境 → 鍵位」):`'grab'`(預設)= dnd-kit KeyboardSensor 抓取模式(`instructions`);
+   * `'tab-list'` = 分頁列,Ctrl+Shift+Page Up / Page Down 每按一下移一格(`tabListInstructions`;TabsList `enableReorder`)。
+   */
+  keyboard?: 'grab' | 'tab-list'
 }
 
 /** 位置 / 總數只收正整數(其他 = 算不出來,不念) */
@@ -197,25 +229,39 @@ const ordinal = (n: number | undefined) => (typeof n === 'number' && Number.isIn
  * <DndContext onDragEnd={handleDragEnd} accessibility={{ announcements }}>
  * ```
  */
-export function createDragAnnouncements({ getOutcome, kind, describe, labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {
+/** 已重排的那一句(放下後與鍵盤每按即移共用) */
+function movedText(outcome: DragOutcome, labels: DragAnnouncementLabels): string {
+  const position = ordinal(outcome.position)
+  const count = ordinal(outcome.count)
+  const placed = position !== undefined && count !== undefined && position <= count
+  return labels.moved({ kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined })
+}
+
+export function createDragAnnouncements({ getOutcome, kind, describe, sortable = false, keyboard = 'grab', labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {
   const kindOf = (active: DragItemRef) => kindText(typeof kind === 'function' ? kind(active) : kind, labels)
   const info = (item: DragItemRef) => describe?.(item)
+  // 提起句照實際能用的操作念:分頁列(`'tab-list'`)只有指標拖曳 → 不教抓取模式的方向鍵 / 空白鍵 / Enter
+  const pickedUp = keyboard === 'tab-list' ? labels.pickedUpPointer : labels.pickedUp
   return {
     onDragStart: ({ active }: { active: DragItemRef }) =>
-      labels.pickedUp({ kind: kindOf(active), name: nameOf(info(active)) }),
-    onDragOver: ({ over }: { over: DragItemRef | null }) => {
+      pickedUp({ kind: kindOf(active), name: nameOf(info(active)) }),
+    /** 回傳 undefined = 這一則不念(落點是被拖的那一項自己) */
+    onDragOver: ({ active, over }: { active: DragItemRef; over: DragItemRef | null }): string | undefined => {
       if (!over) return labels.notOverTarget
+      // 落點 = 被拖的那一項自己(可排序清單一提起,dnd-kit 第一則 onDragOver 就是它):不念 ——
+      // 修前念「移到『自己』上方」,把剛念的「已提起…,用方向鍵移動」蓋掉(BL-171 (a))
+      if (String(over.id) === String(active.id)) return undefined
       const target = info(over)
-      return labels.movedOver({ name: nameOf(target), position: ordinal(target?.position) })
+      const here = sortable ? ordinal(info(active)?.position) : undefined
+      const there = ordinal(target?.position)
+      const placement = here !== undefined && there !== undefined ? (here < there ? 'after' : 'before') : undefined
+      return labels.movedOver({ name: nameOf(target), position: there, placement })
     },
     onDragEnd: () => {
       const outcome = getOutcome()
       // **關鍵**:沒 commit 就誠實說沒變,不能沿用 dnd-kit 的「已放到 X」。
       if (!outcome) return labels.unchanged
-      const position = ordinal(outcome.position)
-      const count = ordinal(outcome.count)
-      const placed = position !== undefined && count !== undefined && position <= count
-      return labels.moved({ kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined })
+      return movedText(outcome, labels)
     },
     onDragCancel: ({ active }: { active: DragItemRef }) =>
       labels.canceled({ kind: kindOf(active), name: nameOf(info(active)) }),
@@ -263,6 +309,11 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
   escapeLayer: EscapeLayerProps & { onKeyDownCapture?: (event: React.KeyboardEvent) => void }
   /** 此刻是否有一趟拖曳在進行(onDragStart 之後、onDragEnd / onDragCancel 之前)。 */
   dragging: boolean
+  /**
+   * 不經 dnd-kit、自己的鍵盤分支每按一下就重排時念「已移動…,第 n 項,共 m 項」(句子與放下後同一句;寫進同一個 polite 區域)。
+   * 例:分頁列 Ctrl+Shift+Page Up / Page Down(`keyboard: 'tab-list'`)。
+   */
+  announceMoved: (outcome: DragOutcome) => void
 } {
   const [text, setText] = React.useState('')
   const [dragging, setDragging] = React.useState(false)
@@ -282,14 +333,15 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
     // 播報的四個鈎子就是 dnd-kit 每趟拖曳的生命週期(鍵盤與指標都走):順手記下「拖曳中」,不另掛一份 onDragStart / onDragEnd
     return {
       onDragStart: (e) => { setDragging(true); return speak(inner().onDragStart(e)) },
-      onDragOver: (e) => speak(inner().onDragOver(e)),
+      // 回傳 undefined 的那一則(落點 = 自己)不寫 —— 區域裡留著提起句
+      onDragOver: (e) => { const s = inner().onDragOver(e); return s === undefined ? '' : speak(s) },
       onDragEnd: () => { setDragging(false); return speak(inner().onDragEnd()) },
       onDragCancel: (e) => { setDragging(false); return speak(inner().onDragCancel(e)) },
     }
   }, [])
   // container 是掛上後才有的元素(呼叫端用 state 傳進來);操作說明跟著字表 —— 兩者變時才換一份物件,announcements 照舊只建一份
   const container = args.container ?? undefined
-  const instructions = labels.instructions
+  const instructions = args.keyboard === 'tab-list' ? labels.tabListInstructions : labels.instructions
   const accessibility = React.useMemo(
     () => ({ announcements, screenReaderInstructions: { draggable: instructions }, ...(container ? { container } : {}) }),
     [announcements, instructions, container],
@@ -305,5 +357,6 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
       : {}),
     [dragging],
   )
-  return { accessibility, liveRegion, escapeLayer, dragging }
+  const announceMoved = React.useCallback((outcome: DragOutcome) => { setText(movedText(outcome, labelsRef.current)) }, [])
+  return { accessibility, liveRegion, escapeLayer, dragging, announceMoved }
 }
