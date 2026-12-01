@@ -1029,7 +1029,8 @@
     },
     {
       "kind": "consumer-report",
-      "status": "in-progress",
+      "status": "done",
+      "doneRef": "0.1.0-beta.157",
       "verifiedAt": "edde363c",
       "id": "BL-038",
       "oldIds": [
@@ -1209,7 +1210,8 @@
         "協調者 2026-11-28 補、同日 GitHub API 讀回核對相符:main run 46146291139(c1df8a4e)a11y axe baseline gate(ci.yml:2842,timeout-minutes 25)23.4 分 = 94%(前兩次 main 18.0 / 18.2 分);layout body edges sweep(ci.yml:2437,timeout-minutes 25,matrix shard 0/3、1/3、2/3)0/3 那片 20.4 分 = 82%、1/3 10.2、2/3 9.8(前一次 1/3 那片 17.5;04f0ab6f 那次還是 2 片,0/2 21.2 分)",
         "0.1.0-beta.154 main a40acfca 那輪(交接 NEXT-SESSION-155.md 第 1 節):「DataTable handles + dpr1」23.4 / 25 分 = 94%、「field, dialog and steps gates + changed-component visual audit」21.8 / 25 分 = 87%",
         "user 2026-11-29 交辦 155「先做第 1 節待辦正本核對,再做第 2 節 1–9 項」—— 第 9 項即本項 → 價值閘改 ③",
-        "0.1.0-beta.155 發版後 main 那輪 CI(50cb44a4,run 46314386195)又有 3 個 job ≥ 80% 上限:Verify browser(field edges + combobox single path + field open border)14.2 / 15 分(94%)、searchable field keys + tag overflow room 21.0 / 25(84%)、escape and focus contract control group (0/3) 20.4 / 25(81%);155 已拆的兩個這輪沒再上榜"
+        "0.1.0-beta.155 發版後 main 那輪 CI(50cb44a4,run 46314386195)又有 3 個 job ≥ 80% 上限:Verify browser(field edges + combobox single path + field open border)14.2 / 15 分(94%)、searchable field keys + tag overflow room 21.0 / 25(84%)、escape and focus contract control group (0/3) 20.4 / 25(81%);155 已拆的兩個這輪沒再上榜",
+        "0.1.0-beta.157 收尾(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):main run 46425106414「Verify browser(field edges + combobox single path + field open border)」14.7 / 15 分;「Closed git inside the pinned Playwright container」在 main 上撞 15 分被取消(PR 上都過)"
       ]
     },
     {
@@ -1505,7 +1507,8 @@
       "title": "並排面板(可單獨關閉的欄)標頭沒有公開的「操作鈕 + 分隔線 + ×」寫法:ChromeHeader 沒有 actions / dismiss、DialogPaneHeader 有 actions 但刻意沒有 ×",
       "kind": "consumer-report",
       "rootCause": "pane-header-no-dismiss-variant",
-      "status": "in-progress",
+      "status": "done",
+      "doneRef": "0.1.0-beta.157",
       "verifiedAt": "edde363c",
       "evidence": [
         "consumer-feedback/2026-11-29-workspace-pane-header.md:8-14(逐字原文;workspace 問 (a) 公開分隔元件 + dismiss Button 組合,或 (b) DialogPaneHeader 帶 dismiss 版)",
@@ -2236,7 +2239,8 @@
       "id": "BL-111",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
+      "doneRef": "0.1.0-beta.157",
       "verifiedAt": "0d71f9a8",
       "title": "npm 入口:裝 @qijenchen/design-system 後一個指令(qijenchen-ds-init)寫出與 ds-product-template 逐檔相同的專案;舊的 symlink 版 init 退場",
       "source": [
@@ -2298,7 +2302,8 @@
       "id": "BL-113",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
+      "doneRef": "0.1.0-beta.157",
       "verifiedAt": "0d71f9a8",
       "title": "產品宣傳影片技能(product-story-film)改成 DS 擁有、下游鏡像:從 workspace tools/product-story-film 搬進 ds-canonical/skills,產品專屬事實留在產品端",
       "source": [
@@ -2323,6 +2328,220 @@
         "相依:python3、ffmpeg、edge-tts、Playwright 擷取、引擎自己的 npm 相依"
       ],
       "suggestion": "0.1.0-beta.157:(1) 通用部分進 packages/design-system/ds-canonical/skills/product-story-film/(產品角色技能,經 fork 鏡像到 .claude/skills 與 .agents/skills);(2) product-facts 改讀產品端固定路徑(例 docs/film/product-facts.md),Workspace 成片與範例故事留在 workspace;(3) 引擎相依與腳本過供應鏈 / 工作流安全閘(精確版號、不在 setup 自動安裝);(4) workspace 刪 tools/product-story-film、升版後由鏡像取得;(5) 搬移前後各跑一次技能自帶測試(scripts/tests)證明行為不變。"
+    },
+    {
+      "id": "BL-114",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "影片技能:產品裡本來就會閃 / 轉 / 動的東西(輸入游標閃爍、轉圈等)在影片裡要照平常的速度連續播放,不能看起來像壞掉",
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "另外，發現只要遇到產品本身會隨著時間動來動去的地方，例如轉圈的動畫, focus 時會閃爍的游標，動畫在影片中就會變得非常奇怪,看起來很像是壞掉的樣子",
+          "ref": "DS session 對話 2026-12-01(逐字見 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "然後主要要把我回報的問題修好，產品本身會閃或是轉動或是動的地方在影片中的動畫也應該如平常一樣正常不要看起來像壞掉",
+          "ref": "DS session 對話 2026-12-01(同上)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "還在等的轉圈我覺得完全沒問題沒毛病，那就是一個自然現象",
+          "ref": "DS session 對話 2026-12-01(同上)"
+        }
+      ],
+      "order": 15,
+      "orderReason": "你說這是主要要修的;0.1.0-beta.158 第一件",
+      "rootCause": "film-capture-self-clocked-animations-not-on-virtual-time",
+      "evidence": [
+        "packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:15-44 只把 document.getAnimations()(CSS transition / keyframes / WAAPI)與 SVG SMIL 鎖在虛擬時間;每格截圖花的真實時間不一,其他照真實時間跑的動畫在片中就忽快忽慢",
+        "同技能 references/capture.md:88-90 自己寫「工具管不到的,是自己有時鐘的動畫…拍完要抽查」—— 靠人眼抽查,沒有自動檢查",
+        "瀏覽器原生輸入游標的閃爍由瀏覽器內部計時器控制、不受 page.clock 影響【AI 推論,待實測】",
+        "等待中的轉圈本身不是問題(user 原話),只修它的速度與連續性,不改它出不出現"
+      ]
+    },
+    {
+      "id": "BL-115",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "影片技能的風格流程:引擎不預設任何一套外觀(先定風格才能開始,或附 2–3 套差異大的範本、其中一套以產品本身的風格調性與配色出發);主題不只深 / 亮(轉折可用色溫、留白等);提案給 2–3 個風格方向並附定格",
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "可以改的就如下而已",
+          "ref": "DS session 對話 2026-12-01(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節;「如下」= AI 前一則列的這三條,AI 建議、user 採納)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "底線的部分我覺得你在亂訂，你這樣訂完產出的東西一定很無聊難看",
+          "ref": "DS session 對話 2026-12-01(同上)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "反正底線相關的改動都先不動",
+          "ref": "DS session 對話 2026-12-01(同上)"
+        }
+      ],
+      "order": 16,
+      "orderReason": "你 2026-12-01 定的範圍;與 BL-114 同一個技能,0.1.0-beta.158 一起做;品質底線與「從產品 token 自動帶配色」你說不做,不在範圍內",
+      "rootCause": "film-engine-ships-one-default-look",
+      "evidence": [
+        "packages/design-system/ds-canonical/skills/product-story-film/assets/engine/src/Film.tsx:67 `export const STYLE` 帶一套值;references/edit.md:40「目前的值是內建範例故事的(沿用第一支認可成片的風格)」;references/story.md:182「把 STYLE…改成這支片的值」= 從預設改起",
+        "主題只有兩種:Film.tsx:129 `theme: Theme`,範例鏡頭只用 'dark' / 'light'(:142、:167),遮罩與字色依此二分(:407-408、:462)",
+        "提案只給一個風格:references/story.md:69「風格建議 | 一個方向和理由」、:111 提案格式只有一句風格"
+      ]
+    },
+    {
+      "id": "BL-116",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "影片技能 init_project.sh 用 GNU 寫法 `sed -i`(不帶備份副檔名),macOS 內建 sed 直接失敗,整支 set -e 中止 —— 在 Mac 上開不了影片專案",
+      "rootCause": "film-init-script-gnu-sed",
+      "valueGate": "①",
+      "evidence": [
+        "packages/design-system/ds-canonical/skills/product-story-film/scripts/init_project.sh:19 `grep -rl '__WORKDIR__' \"$WD/video\" | xargs -r sed -i \"s#__WORKDIR__#$WD#g\"`;:8 `set -euo pipefail`",
+        "2026-12-01 本機 macOS 實測:`sed -i \"s#a#b#g\" x.txt` → `sed: 1: \"x.txt\": command c expects \\ followed by text`、exit 1;同機 `printf '' | xargs -r echo ran` exit 0(xargs -r 在 macOS 可用,壞的是 sed -i)"
+      ],
+      "suggestion": "改成兩邊都能跑的寫法(例:node 一行取代,或 `sed -i.bak … && rm` 的可攜寫法);補一支在 macOS 與 Linux 都會跑的測試(CI 至少 Linux;對照組:改回 GNU 寫法時 BSD sed 模擬失敗)"
+    },
+    {
+      "id": "BL-117",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "影片技能 5 支 .sh 搬進 DS 時掉了執行權限(git 記成 100644)",
+      "rootCause": "film-scripts-lost-exec-bit",
+      "valueGate": "recordOnly",
+      "evidence": [
+        "`git ls-files -s packages/design-system/ds-canonical/skills/product-story-film/scripts` 2026-12-01:bundle_project.sh、clip.sh、init_project.sh、mux.sh、tests/golden_engine.sh 都是 100644",
+        "技能文件的呼叫一律寫 `bash <script>`,目前不影響執行"
+      ],
+      "suggestion": "順手在改 BL-116 時 `git update-index --chmod=+x` 五支,並確認鏡像產生器與 npm 入口會保留執行權限"
+    },
+    {
+      "id": "BL-118",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "影片引擎的 package-lock.json 在 DS repo 有 9 份鏡像、每個產品 2 份 → Dependabot 對同一個相依重複警示",
+      "rootCause": "film-engine-lock-mirrored-many-times",
+      "valueGate": "recordOnly",
+      "evidence": [
+        "`git ls-files | grep 'product-story-film.*package-lock.json'` 2026-12-01 = 9 份(canonical + .claude / .agents / fork 四處 + template 兩處)"
+      ],
+      "suggestion": "評估讓 Dependabot 只看 canonical 那份(.github/dependabot.yml 的目錄清單 / 排除鏡像路徑),或鏡像不帶 lock、init_project.sh 從 canonical 取;先查下游(workspace)是否也收到重複警示"
+    },
+    {
+      "id": "BL-119",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "qijenchen-ds-init 建好專案後,使用者要自己再打三四個指令,而且容易忘記「在專案資料夾重開 Claude Code」—— 沒重開時專案規則不載入、沒有任何提示",
+      "rootCause": "ds-init-no-one-shot-setup-and-reopen-hint",
+      "valueGate": "①",
+      "evidence": [
+        "user 2026-11-30 問(逐字,問句):「忘記重開怎麼辦」「那一連串指令不能包含重開？」(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節)",
+        "packages/design-system/README.md:24 建好後的下一步要使用者自己跑 `git init` → `npm install --package-lock-only` → `npm run setup:all` → 用 Claude Code 或 Codex 開這個資料夾",
+        "157 e2e(scratchpad/e2e157,2026-11-30):`claude -p` 在新專案下技能與 SessionStart hook 都在,但專案 CLAUDE.md / AGENTS.md 沒載入;對照組在已信任的主專案同問法引得出原文 ⇒ 原因是資料夾未信任(輸出提示 this workspace has not been trusted)"
+      ],
+      "suggestion": "(1) qijenchen-ds-init 加 `--setup`:一次做完 git init / 產生鎖 / setup:all,失敗照原樣 fail-closed;(2) 建好時醒目提示「在專案資料夾重開 Claude Code(第一次會問要不要信任,選信任)」;(3) 產品端 AGENTS.md 加一句「本 session 不是在專案根目錄開的就提醒 user 重開」;重開本身是 user 的動作,指令不能代做"
+    },
+    {
+      "id": "BL-120",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "Coachmark 加「固定在畫面右下角」選項(不指定錨點時);樣式、內容、按鈕、× 規則完全不變;Toast / AI 入口鈕 / 層級表都不改",
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "你他媽是不是誤會我的意思？我就是要原本完完整整的 coach mark 樣式完全不變完全SSOT只是多了一個可以固定在畫面右下的選項而已，你他媽有懂嗎",
+          "ref": "DS session 對話 2026-12-01(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節;下游轉達原文 consumer-feedback/2026-12-01-workspace-coachmark-corner.md)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "我們就沒有做收合的設計哪來的收合？",
+          "ref": "同上(AI 提的收合選項撤回)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "你這樣設計的話不就是 ai agent 那邊的 toast 也要調整嗎？不就變成遇到懸浮在畫面上的元件就是要避讓？",
+          "ref": "同上(撤回「Toast 疊在 Coachmark 上方 / 讓位」)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "所以結論會動的就是如你先前所說",
+          "ref": "同上(確認:只改 Coachmark 三點)"
+        }
+      ],
+      "order": 17,
+      "orderReason": "下游要的新功能,你 2026-12-01 已定範圍;前一個 session 預告下游 0.1.0-beta.159",
+      "rootCause": "coachmark-requires-anchor",
+      "evidence": [
+        "要改的只有 Coachmark:①不指定錨點時固定右下角、邊距同 Toast(sonner 常數,不寫 loose);②⌥T / Alt+T 跳進右下角那一區找得到它(鍵盤方式 user 選「沿用 ⌥T 跳進右下角整區」);③Esc 只在焦點在它裡面時才關",
+        "層級不改:Toast z-[60] 暫時蓋在 Coachmark(經 Popover z-50)上、消失或按 × 後完整露出 —— 與 AI 入口鈕現況一致(elevation.spec.md 疊放順序表第 6、7 列)",
+        "研究檔 tmp/wip-2026-11-25-backup/notes/decisions/research-coachmark-corner-2026-12-01.md 的收合、一律有 ×、角落版另做樣式全部不採;工程必修(Esc 只在焦點在卡片內才關、不用 Radix 非 modal Popover 的全文件 Esc / 點外關閉、示意圖畫成本來就不可互動)照做但不得改樣式",
+        "參數名優先沿用(錨點 children 改選填),過 naming-conventions 三重 test 後告訴下游"
+      ]
+    },
+    {
+      "id": "BL-121",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "發版用的 token 沒有 actions:write,main CI 某個 job 沒有裁決(逾時取消)時 release:auto 不能自己重跑,要另外用 gh 的 OAuth 重跑",
+      "rootCause": "release-token-cannot-rerun-ci",
+      "valueGate": "recordOnly",
+      "evidence": [
+        "0.1.0-beta.157 發版(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):重跑 CI 改用 gh 自己的 OAuth(有 repo + workflow scope);main 上「Closed git inside the pinned Playwright container」撞 15 分被取消"
+      ],
+      "suggestion": "先做 BL-046 拆分片減少逾時;再評估 release:auto 偵測「main CI 有 job 被取消、沒有裁決」時以有 actions:write 的憑證重跑那一輪(只重跑失敗 / 取消的 job),憑證範圍照最小權限"
+    },
+    {
+      "id": "BL-122",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "台灣本機新開產品專案時 setup:all 卡在 npm 簽章驗證:npm registry 台北節點對 esbuild@0.28.2 的 attestations 回 text/plain「OK」(別區正常)",
+      "rootCause": "npm-registry-tpe-edge-attestation-esbuild-0-28-2",
+      "valueGate": "①",
+      "evidence": [
+        "2026-12-01 10:3x 台北重測:`curl https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2` → 200 text/plain 4 bytes「OK」、cf-ray …-TPE、cf-cache-status HIT;同時段 esbuild@0.28.1 → 200 application/json 14325 bytes",
+        "2026-11-30 tt 雲端(非台灣)同網址回正常 JSON,一行指令整串 exit 0、簽章驗證真的有跑;本機對照組(加 overrides.storybook.esbuild = 0.28.1)setup:all / governance:check / build / build-storybook 全 exit 0(交接 NEXT-SESSION-158.md 第 1 節)",
+        "不准跳過簽章驗證;範本維持最新版(user 2026-11-30:「但如果萬一哪天最新版好了可以正常運作其實還是用最新版比較好」)"
+      ],
+      "suggestion": "不改範本、不為此發版;packages/design-system/README.md「從零開一個產品」加疑難排解一句(台灣本機卡在簽章驗證時改用加 override 的那串,npm 修好後拿掉);npm 端恢復 JSON 就結案",
+      "verifyCmd": "curl -s -o /dev/null -w '%{content_type}' https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2",
+      "fixedSignal": "application/json"
+    },
+    {
+      "id": "BL-123",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 放進 Field 時縮成欄寬總和、不跟上面的欄位同寬(要產品自己加 w-full);user 認可的「開著換寬度」範例的子任務表也沒加",
+      "rootCause": "datatable-not-declared-block-control-in-field",
+      "valueGate": "①",
+      "evidence": [
+        "packages/design-system/src/components/Field/field.tsx:329 控件列(inline)= `flex items-center min-w-0`;同檔 :50 控件排法「consumer 顯式指定 > primitive 自我宣告 > 預設 inline」—— DataTable 沒有宣告自己是整塊控件,在橫排 flex 裡縮成內容寬",
+        "packages/design-system/src/components/Dialog/dialog.stories.tsx:1197 實作者註解「Field 的控件列是 flex 橫排,表格寫 w-full 才跟上面的設定列同寬」、:1201 加了 w-full;同檔 :1353「開著換寬度」子任務表沒加(:1291 註解寫「到 lg 再由欄自己長滿」= 預期撐滿)",
+        "像素實測待做(本機沙箱起不了瀏覽器;走 CI 或 Chrome 量 rect)"
+      ],
+      "suggestion": "先量:建好的 storybook 量「開著換寬度」lg 時子任務表寬 vs 欄位寬;確認後由 DataTable 自我宣告為整塊控件(走 Field 既有的 primitive 自我宣告機制,不在每個範例補 w-full),範例 :1201 的 w-full 一併拿掉;閘:Field 內 DataTable 寬 = 控件列寬 + 對照組"
     }
   ]
 }
