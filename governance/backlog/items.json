@@ -3509,6 +3509,7 @@
       "valueGate": "③",
       "suggestion": "會新增「超過上限」這一態(計數 / 外框 / 錯誤字的長相與讀屏)→ 依 canonical-decision-authority 交 user。出題前照 M26 讀 ≥3 家一手(field-controls.spec.md:437 已引 Ant Design `count.max`「Different from the native `maxLength`, it will be marked warning but not truncated」,其餘家待讀)。AI 傾向:不動 maxLength 的預設擋字,另開選填的軟上限參數(open-extension-point),超過時走 DS 既有錯誤呈現(紅框 + FieldError,form-validation.spec.md)。user 2026-11-26 C7 只選了位置(round5-answers.md:7),「超過上限擋或警告」當時記成待實作時依規格 / 世界級,後由 AI 推導定為擋(field-controls.spec.md:437【AI 推導 2026-11-26】)。",
       "evidence": [
+        "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "packages/design-system/src/components/Field/field-controls.spec.md:437「上限 = 控件的原生 maxLength…打到上限擋住不能再打…所以沒有『超過上限』這一態」【AI 推導 2026-11-26】",
         "packages/design-system/src/components/Field/field-count.tsx:5「上限 = 原生 maxLength(瀏覽器照原生規則擋住超過上限的輸入)」;Input/input.tsx:76、Textarea/textarea.tsx:161 只有 showCount 開關",
         "tmp/wip-2026-11-25-backup/notes/decisions/round5-answers.md:7 C7 判讀「超過上限擋或警告待併入實作時依規格 / 世界級」",
@@ -3551,6 +3552,7 @@
       "valueGate": "③",
       "suggestion": "會改全 DS 文字裡 emoji 的長相、碰到 color.spec.md:99「文字色一律使用 neutral alpha token」→ 交 user(下游轉述的「平台負責人 2026-11-27 決定」是需求證據,不是 DS 的核准,M36)。出題前照 M26 讀 ≥3 家一手(各家文字色用透明度還是實色、有沒有處理 emoji);候選方向:維持 / DS 出一個讓 emoji 不吃透明度的寫法(產品包 emoji 時用,DS 已有實色版 --color-neutral-*-opaque,primitives.css:98-99)/ 文字色改實色(影響面最大)。",
       "evidence": [
+        "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "packages/design-system/src/tokens/color/color.spec.md:99「文字色一律使用 neutral alpha token，疊加在任何背景都能維持對比。」",
         "packages/design-system/src/tokens/color/primitives.css:78 --_na6..9 = 25% / 45% / 65% / 85%;:86-89 --color-neutral-6..9 = oklch(0 0 0 / alpha);semantic.css:204-206 --foreground = neutral-9(85%)、--fg-secondary = neutral-8、--fg-muted = neutral-7 —— 連一般內文都是 85% 透明度,彩色 emoji 字形會一起變淡",
         "全 DS grep emoji 處理:typography.css:88-89 只有字型堆疊,沒有任何讓 emoji 不吃文字透明度的寫法",
@@ -3748,11 +3750,12 @@
       "kind": "consumer-report",
       "status": "open",
       "verifiedAt": "c706cbf7",
-      "title": "撐滿的對話框主體裡「空狀態 + 下面接一排按鈕」時空狀態怎麼擺沒有規則(現行只定「主體只放一個 Empty → 置中」)",
+      "title": "空狀態「只放一個 Empty 就自動置中」只認撐滿層的唯一直接子元素:DS 自己文件化的兩種設定對話框(標頭內含分頁、左導覽 + 右內容)都碰不到 —— 下游「通知分頁」空狀態下接 Update / Reset 正是這種",
       "rootCause": "empty-state-with-trailing-actions-in-fill-container-undefined",
-      "valueGate": "③",
-      "suggestion": "先查既有規則是否已答(Update / Reset 屬 DialogFooter,或屬 Empty 的 Action 位);已答就照做、不問 user(feedback_propose_discipline Sub-rule 8:立場外不問)。先過 Step 5 篩,推得出就不問:Update / Reset 若是整個分頁表單的送出 → 照對話框動作放 DialogFooter,主體只剩 Empty 就自動置中(layoutSpace.css:185);若是空狀態自己的動作 → 放 Empty 的 Action 槽(empty.spec.md「Action」)。兩者都不是才出題(例:空狀態 + 按鈕整組置中 / 空狀態在按鈕以上的剩餘空間置中、按鈕貼主體底),附 ≥3 家一手(M26)。這一格是 BL-001(done)「有框置中」矩陣沒蓋到的一格。",
+      "valueGate": "①",
+      "suggestion": "0.1.0-beta.158:(1) 回覆下游:Update / Reset 是整個表單的儲存 / 還原,放 DialogFooter(或該欄欄底頁腳;overlay-surface.spec.md:431、dialog.spec.md:226、範例 dialog.stories.tsx:1013-1016),不是 Empty 的 Action;(2) 修 DS:把自動置中延伸到「撐滿層裡唯一看得見的分頁面板只放一個 Empty」(Radix 未選中的 TabsContent 仍畫 hidden div),左導覽 + 右內容範例的右欄照 empty.spec.md:88 補 fillY + min-h-full;閘量兩種版面的空狀態垂直置中 + 對照組;不用問 user(既有規則「有框 → 置中、不用寫 class」的落地)",
       "evidence": [
+        "2026-12-01 研究(tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md 第 4 節):既有規則已答按鈕位置;順帶查到 layoutSpace.css:185 `[data-layout-body=\"fill\"]:has(> [data-empty]:only-child)` 只認唯一直接子元素,分頁面板(@radix-ui/react-tabs 未選中仍畫 hidden div)與左導覽右欄(dialog.stories.tsx:900-904 沒 fillY / min-h-full)都不會自動置中",
         "packages/design-system/src/tokens/layoutSpace/layoutSpace.css:182-190 置中只在 `[data-layout-body=\"fill\"]:has(> [data-empty]:only-child)`—— Empty 後面還有東西就不置中",
         "packages/design-system/src/components/Empty/empty.spec.md:88「DialogBody / SheetBody 裡只放一個 Empty 就好」—— 沒有 Empty + 其他內容的情形",
         "事實更正:「className 給 DialogBody 不會落在撐滿的那一層」在現行版本不成立 —— packages/design-system/src/components/Dialog/dialog.tsx:485-486 className 落在 ScrollArea fillY 裡那一層 `data-layout-body=\"fill\" min-h-full` 的 div(0.1.0-beta.151 eb985952 起);所以產品現在就組得出,例:DialogBody className=\"flex flex-col justify-center\" = 空狀態 + 按鈕整組置中【AI 推導,未實跑】",
@@ -3817,6 +3820,7 @@
       "valueGate": "③",
       "suggestion": "出題前照 M26 補 ≥3 家一手(C6 當時沒有來源);題目:甲 Field 與 Textarea 加 height=\"fill\" / 乙 維持(會改「body 擁有捲動」與欄位家族尺寸參數);下一份決策頁問",
       "evidence": [
+        "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "正本 BL-035 oldIds 含 C6;todo-consolidated-2026-11-28.md:190「R27 的 C6(名單框是清單還是輸入框)」= ws-upstream-triage-final.json C6",
         "C6 當時卡在前提:「(只在產品確認那是『貼文字的輸入框』時才需要回答)Textarea 要不要能撐滿 height=\"fill\" 對話框剩下的高度?」甲 Field 與 Textarea 加 height=\"fill\" / 乙 維持(AI 推乙)",
         "下游這次寫明是「Field 控件」(MNP BatchImport 的 useFillRest)→ 前提已回答,C6 變成真的 UI/UX 題(會改「body 擁有捲動」與欄位家族尺寸參數,packages/design-system/src/components/Dialog/dialog.spec.md「'fill'(預設)…body 擁有捲動」、components/Textarea/textarea.spec.md:60 高度由 rows / min-h 決定)",
