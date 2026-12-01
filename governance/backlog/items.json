@@ -3900,7 +3900,8 @@
       "id": "BL-157",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "title": "照帳本 0.1.0-beta.152/consumer-check-rule5-gap4 寫的並排欄位群組(role=\"group\" + flex flex-wrap gap-4)仍被消費端留白檢查擋 27 筆,而且訊息不列行號",
       "rootCause": "rule5-gap4-ledger-vs-consumer-check-mismatch",
@@ -3908,7 +3909,9 @@
       "suggestion": "S2:讀 lib/_micro_geometry.sh 分類器與消費端 governance-check 的既有欠債機制,判定是 flex-wrap 不認、鄰近範圍太短、還是改檔讓整檔欠債失效;修檢查或帳本(帳本說法要與實作一致)、訊息列出每一筆行號;附對照組;通知下游",
       "evidence": [
         "workspace 2026-12-01 回報(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-rule5-gap4-mismatch.md):apps/tasks/src/pages/project-settings/NotificationTab.tsx <div role=\"group\" aria-label=\"Delivery\" className=\"flex flex-wrap gap-4\"> 內兩個 Field(Combobox),workspace#48 head 6fa5446 job 142393004425 Verify consumer 擋 27 筆、沒列行號",
-        "packages/design-system/ds-changes.json:475 帳本條目 0.1.0-beta.152/consumer-check-rule5-gap4;packages/design-system/ds-canonical/hooks/check_layout_space_magic_numbers.sh:125-131 改由 lib/_micro_geometry.sh 的 governance_filter_canonical_micro_geometry 判"
+        "packages/design-system/ds-changes.json:475 帳本條目 0.1.0-beta.152/consumer-check-rule5-gap4;packages/design-system/ds-canonical/hooks/check_layout_space_magic_numbers.sh:125-131 改由 lib/_micro_geometry.sh 的 governance_filter_canonical_micro_geometry 判",
+        "根因(以 workspace 6fa5446 原檔與它的 governance/content-debt-baseline.json 在本機重播,16 檔指紋與基準逐筆相同、NotificationTab.tsx 多出 27 行 = CI 的 27 筆):(1) 分類器 rule5-field-groups-row 用「gap-4 那一行往下 16 行內數到兩個 <Field」當證據,第二個 Field 在 +22 行 → 擋;拿掉 flex-wrap 照擋、把 Combobox 的 onChange 收成一行(第二個 Field 落進 +14 行)就過 → 不是 flex-wrap,也不是欠債失效(該檔原本就沒有這支 hook 的登記);(2) 27 筆 = hook 報告的 27 行(26 行固定說明 + 1 行被擋的 462),欠債指紋以報告的一行為單位;沒列行號 = governance-check.mjs 把數字換成 # 再照雜湊排序取 8 筆",
+        "0.1.0-beta.158 修法:_micro_geometry.sh is_rule5_field_row(gap-2 / gap-4 同一個判法,看帶間距的元素本身是 fieldset / role=group、橫排 flex、直屬子元素至少兩個是欄位或包著欄位);check_layout_space_magic_numbers.sh 列出每一行(以前只列前 10 行,第 11 行以後在 CI 看不見);governance-check.mjs 訊息改引報告原文(行號照留、照報告順序、整份);帳本 0.1.0-beta.158/consumer-check-rule5-structure、0.1.0-beta.158/consumer-check-layout-every-line"
       ]
     },
     {

@@ -76,12 +76,16 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 # 2026-11-27(H32):另登記規則 5 的 gap-4(不同組欄位並排)與 Item 零件組的一列(gap-2);新增兩個條件 ——
 # utilities_none(同一行不得有,例:flex-col 排除直排)、direct_children_all + direct_children_min(這一行那個元素的
 # 直屬子元素全是清單裡的元件、至少 N 個;用下方的 JSX 結構解析,不靠鄰近 16 行裡數到幾個)。
+# 2026-12-01(BL-157,workspace 回報):field_children_min —— 規則 5 欄位列的證據改看結構(is_rule5_field_row):
+# 帶這個寫死間距的元素本身是欄位群組(field_group_elements / field_group_roles)、橫排,直屬子元素裡至少 N 個是欄位
+# 或包著欄位(field_control_elements)。以前數「這一行往下 16 行內有幾個 <Field」,Combobox 屬性一長第二個欄位就落在範圍外被擋。
 SPEC_PATTERN_KEYS = {
     "id", "utilities", "utilities_any", "utilities_none", "magic_tokens_exact", "magic_tokens_subset", "nearby_all",
     "nearby_components", "nearby_min", "same_line_any", "ancestor_any", "ancestor_line_limit",
-    "direct_children_all", "direct_children_min", "source",
+    "direct_children_all", "direct_children_min", "field_children_min", "source",
 }
-SPEC_PATTERN_INT_KEYS = {"nearby_min": 8, "ancestor_line_limit": 64, "direct_children_min": 8}
+# 整數鍵的 (下限, 上限);field_children_min 下限 2:規則 5 是「並列」,一個欄位不成列
+SPEC_PATTERN_INT_KEYS = {"nearby_min": (1, 8), "ancestor_line_limit": (1, 64), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
 spec_patterns = policy["spec_registered_patterns"]
 if not isinstance(spec_patterns, list) or not spec_patterns:
     raise ValueError("canonical micro-geometry spec patterns are invalid")
@@ -102,8 +106,8 @@ for pattern in spec_patterns:
             or any(not isinstance(item, str) or not item for item in pattern[key])
         ):
             raise ValueError(f"canonical micro-geometry spec pattern list is invalid:{pattern.get('id')}:{key}")
-    for key, upper in SPEC_PATTERN_INT_KEYS.items():
-        if key in pattern and (not isinstance(pattern[key], int) or not 1 <= pattern[key] <= upper):
+    for key, (lower, upper) in SPEC_PATTERN_INT_KEYS.items():
+        if key in pattern and (not isinstance(pattern[key], int) or not lower <= pattern[key] <= upper):
             raise ValueError(f"canonical micro-geometry spec pattern bound is invalid:{pattern.get('id')}:{key}")
     if not isinstance(pattern["source"], str) or not pattern["source"]:
         raise ValueError("canonical micro-geometry spec pattern source is invalid")
@@ -422,6 +426,31 @@ def iter_subtree(node):
         child = todo.pop()
         yield child
         todo.extend(child["children"])
+
+
+def is_rule5_field_row(node, minimum):
+    """layoutSpace 規則 5 的欄位列(橫排 Input Gap;gap-2 同組起迄、gap-4 不同組並列共用這一個判法):
+    帶寫死間距的這個元素本身是欄位群組(field_group_elements,或 role 屬於 field_group_roles)、className 是橫排 flex
+    (不是 flex-col;flex-wrap 照算橫排),而且直屬子元素裡至少 minimum 個「本身是欄位,或子元素裡有欄位」
+    (field_control_elements;一個 Field 包著 input 只算一個)。直屬子元素裡可以另有別的東西(例:fieldset 的 legend),
+    只數欄位。看 JSX 結構、不看行數 —— 欄位的屬性多長都一樣;元素關掉以後才出現的欄位不算它的。"""
+    attrs = node["attrs"]
+    if not (
+        has_utility(attrs, "flex") and not has_utility(attrs, "flex-col")
+        and (node["name"] in field_groups or has_role(attrs, field_group_roles))
+    ):
+        return False
+    bearing = sum(
+        1 for kid in node["children"]
+        if kid["name"] in field_controls or node_has_tag_in(kid, field_controls)
+    )
+    return bearing >= minimum
+
+
+def rule5_field_row_owners_ok(lines, index, tokens, minimum):
+    """這一行每個帶這些寫死間距的開標籤都必須是規則 5 欄位列;一個都找不到(例:className 不在 JSX 開標籤裡)= 不放行。"""
+    owners = nodes_at_line(lines, index, list(tokens))
+    return bool(owners) and all(is_rule5_field_row(owner, minimum) for owner in owners)
 
 
 def is_heading_node(node):
@@ -756,6 +785,10 @@ def matches_spec_registered_pattern(lines, index, line, tokens):
                 for owner in owners
             ):
                 continue
+        if "field_children_min" in pattern and not rule5_field_row_owners_ok(
+            lines, index, token_set, pattern["field_children_min"]
+        ):
+            continue
         return True
     return False
 
@@ -856,21 +889,12 @@ def is_canonical_micro_line(lines, index):
     ):
         return True
 
-    # layoutSpace rule 5:only gap-2, horizontal grouped fields, and at least two nearby field
-    # controls. A normal div containing unrelated sections/cards cannot satisfy this lane.
-    if set(tokens) == {"gap-2"} and flex and not flex_col and (
-        has_open_element(line, field_groups) or has_role(line, field_group_roles)
-    ):
-        field_wrappers = sum(
-            len(re.findall(rf"<{re.escape(element)}\b", window))
-            for element in field_controls if element == "Field"
-        )
-        direct_controls = sum(
-            len(re.findall(rf"<{re.escape(element)}\b", window))
-            for element in field_controls if element != "Field"
-        )
-        if field_wrappers >= 2 or (field_wrappers == 0 and direct_controls >= 2):
-            return True
+    # layoutSpace rule 5(同組起迄 gap-2):the element carrying gap-2 is itself a horizontal field
+    # group whose direct children hold at least two fields — the same structural judgement as the
+    # registered gap-4 row (is_rule5_field_row). A normal div containing unrelated sections/cards, or
+    # fields that only appear after the group has closed, cannot satisfy this lane.
+    if set(tokens) == {"gap-2"} and flex and not flex_col and rule5_field_row_owners_ok(lines, index, tokens, 2):
+        return True
 
     return False
 

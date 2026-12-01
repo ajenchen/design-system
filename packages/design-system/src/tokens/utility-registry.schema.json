@@ -277,6 +277,7 @@
                   "ancestor_line_limit": { "type": "integer", "minimum": 1, "maximum": 64 },
                   "direct_children_all": { "$ref": "#/$defs/tokenArray" },
                   "direct_children_min": { "type": "integer", "minimum": 1, "maximum": 8 },
+                  "field_children_min": { "type": "integer", "minimum": 2, "maximum": 8 },
                   "source": { "$ref": "#/$defs/nonEmptyString" }
                 }
               }

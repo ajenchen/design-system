@@ -990,6 +990,106 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_block "RX3. 規則 5:gap-4 只有一個欄位 → BLOCK"
+
+# ── BL-157(2026-12-01,workspace 回報;以 0.1.0-beta.157 實測):照帳本 0.1.0-beta.152/consumer-check-rule5-gap4 寫的
+# 並排欄位群組仍被擋。根因:規則 5 的證據原本是「這一行往下 16 行內數到兩個 <Field」,Combobox 的屬性一長,
+# 第二個 Field 就落在範圍外。改看 JSX 結構(帶間距的元素本身是欄位群組、直屬子元素裡至少兩個是欄位或包著欄位)。
+# 下面的樣本照下游 NotificationTab.tsx 的形狀(role=group + flex flex-wrap gap-4,兩個 Field,第一個包屬性很長的 Combobox)。
+RULE5_LONG='export const Delivery = ({ rule, updateRule }) => (
+  <div role="group" aria-label="Delivery" className="flex flex-wrap gap-4">
+    <Field className="min-w-60 flex-1">
+      <FieldLabel>Eligible recipients</FieldLabel>
+      <Combobox
+        options={RECIPIENT_OPTIONS.map((recipient) => ({
+          value: recipient,
+          label: recipient,
+        }))}
+        value={rule.recipients}
+        onChange={(values) =>
+          updateRule(rule.id, (current) => ({
+            ...current,
+            recipients: values.filter(
+              (value): value is NotificationRecipient =>
+                RECIPIENT_OPTIONS.includes(value as NotificationRecipient),
+            ),
+          }))
+        }
+        placeholder="Select people"
+        aria-label="Eligible recipients"
+      />
+    </Field>
+    <Field className="min-w-60 flex-1">
+      <FieldLabel>Enabled channels</FieldLabel>
+      <Combobox options={CHANNEL_OPTIONS} value={rule.channels} onChange={setChannels} aria-label="Enabled channels" />
+    </Field>
+  </div>
+);'
+# 樣本自己的前提:第二個 <Field 真的落在 registry 的鄰近範圍外(否則這一格測不到回報的那種擋法)
+RULE5_NEARBY=$(jq -r '.spacing.canonical_micro_geometry.nearby_line_limit' "$SCRIPT_DIR/../../../src/tokens/utility-registry.json")
+RULE5_GAP_LINE=$(printf '%s\n' "$RULE5_LONG" | grep -n 'gap-4' | head -1 | cut -d: -f1)
+RULE5_SECOND_FIELD=$(printf '%s\n' "$RULE5_LONG" | grep -n '<Field ' | sed -n 2p | cut -d: -f1)
+if [ -n "$RULE5_NEARBY" ] && [ $((RULE5_SECOND_FIELD - RULE5_GAP_LINE)) -gt "$RULE5_NEARBY" ]; then
+  echo "  PASS  R2-pre. 樣本的第二個 Field 在 gap-4 那一行之後 $((RULE5_SECOND_FIELD - RULE5_GAP_LINE)) 行(> nearby_line_limit $RULE5_NEARBY)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  R2-pre. 樣本的第二個 Field 沒有落在鄰近範圍外(nearby=$RULE5_NEARBY gap=$RULE5_GAP_LINE field=$RULE5_SECOND_FIELD)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - R2-pre"
+fi
+# R2. 下游形狀:flex-wrap + 第二個欄位在 16 行外 → 放行
+run_hook "Write" "$APP_TSX" "content" "$RULE5_LONG"
+expect_silent "R2. 規則 5 gap-4:flex-wrap、欄位屬性很長(第二個欄位在 16 行外)→ silent"
+# R3. 開標籤拆成好幾行(role 與 className 不在同一行,prettier 的寫法)→ 放行
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/<div role=\"group\" aria-label=\"Delivery\" className=\"flex flex-wrap gap-4\">/<div
+    role=\"group\"
+    aria-label=\"Delivery\"
+    className=\"flex flex-wrap gap-4\"
+  >}"
+expect_silent "R3. 規則 5 gap-4:開標籤拆行(role 與 className 不同行)→ silent"
+# R4. 同族:同組起迄 gap-2 一樣看結構 —— 第二個欄位在 16 行外 → 放行
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/flex flex-wrap gap-4/flex items-center gap-2}"
+expect_silent "R4. 規則 5 gap-2:第二個欄位在 16 行外 → silent"
+# 對照組(同一份長樣本,各拿掉一個條件 → 照擋)
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/flex flex-wrap gap-4/flex flex-col gap-4}"
+expect_block "RX4. 規則 5 長樣本:直排 flex-col gap-4 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/role=\"group\" /}"
+expect_block "RX5. 規則 5 長樣本:沒有 fieldset / role=group → BLOCK"
+RULE5_ONE_FIELD=$(printf '%s\n' "$RULE5_LONG" | awk '/<Field className/ { n++ } n == 2 && !done { skip = 1 } skip && /<\/Field>/ { skip = 0; done = 1; next } !skip')
+run_hook "Write" "$APP_TSX" "content" "$RULE5_ONE_FIELD"
+expect_block "RX6. 規則 5 長樣本:只有一個欄位 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/flex flex-wrap gap-4/flex flex-wrap gap-4 p-4}"
+expect_block "RX7. 規則 5 長樣本:同一行夾雜 p-4 → BLOCK"
+# RX8. 欄位寫在群組關掉之後(不是它的子元素)→ 照擋。以前數鄰近行數會放行(兩個 <Field 都在 16 行內)。
+RULE5_OUTSIDE='export const Delivery = () => (
+  <>
+    <div role="group" aria-label="Delivery" className="flex gap-4">
+      <Field label="Recipients"><Combobox options={RECIPIENTS} /></Field>
+    </div>
+    <Field label="Channels"><Combobox options={CHANNELS} /></Field>
+  </>
+);'
+run_hook "Write" "$APP_TSX" "content" "$RULE5_OUTSIDE"
+expect_block "RX8. 規則 5 gap-4:第二個欄位在群組外面 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${RULE5_OUTSIDE/flex gap-4/flex gap-2}"
+expect_block "RX9. 規則 5 gap-2:第二個欄位在群組外面 → BLOCK"
+# RX10. 一個 Field 包著 input 只算一個欄位(以前 gap-4 那一格把 <Field 與 <input 各算一個)→ 照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const Budget = () => (
+  <div role="group" className="flex gap-4">
+    <Field label="Amount"><input name="amount" /></Field>
+  </div>
+);'
+expect_block "RX10. 規則 5 gap-4:一個 Field 包 input 只算一個欄位 → BLOCK"
+
+# L1. 被擋的每一行都列出來(行號:原文)。以前只列前 10 行 —— CI 重播的欠債指紋取自這段輸出,第 11 行以後在 CI 看不見。
+MANY_LINES=$(for i in $(seq 1 12); do printf '<div className="p-4">row %s</div>\n' "$i"; done)
+run_hook "Write" "$APP_TSX" "content" "$MANY_LINES"
+if [ "$EXIT" = "2" ] && printf '%s\n' "$STDERR_TEXT" | grep -qE '^    12:<div className="p-4">row 12</div>$' \
+  && [ "$(printf '%s\n' "$STDERR_TEXT" | grep -cE '^    [0-9]+:<div className="p-4">')" = "12" ]; then
+  echo "  PASS  L1. 12 行全部列出(含第 12 行的行號與原文)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  L1. 沒有列出全部 12 行(exit=$EXIT)"
+  echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - L1"
+fi
 # I1. 公開 Item 零件組的一列:直屬子元素全是 Item 零件、至少兩個、gap-2(item-anatomy.spec.md「消費元件預設」)→ 放行
 ITEM_ROW='const Member = ({ m }) => (
   <div className="flex items-start gap-2">

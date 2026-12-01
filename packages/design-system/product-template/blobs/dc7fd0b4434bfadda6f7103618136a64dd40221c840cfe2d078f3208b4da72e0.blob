@@ -3000,6 +3000,19 @@ const contentDebtItems = (detail) => {
     .map((text) => ({ fingerprint: sha256(text).slice(0, 16), text: text.slice(0, 240) }))
     .sort(contentDebtByFingerprint)
 }
+// 同一份報告的顯示版(只進訊息,不進基準):逐行與 contentDebtItems 同一個指紋,但保留報告順序與原文
+// (只去掉 repo / 暫存根、空白收成一格;行號與數字照留)。
+const contentDebtReportLines = (detail) => {
+  const roots = contentDebtVolatileRoots()
+  const rows = String(detail || '').split(/\r?\n/).flatMap((raw) => {
+    const text = normalizeContentDebtText(raw, roots)
+    if (!text) return []
+    let line = String(raw)
+    for (const root of roots) line = line.split(`${root}/`).join('').split(root).join('<root>')
+    return [{ fingerprint: sha256(text).slice(0, 16), line: line.replace(/\s+/g, ' ').trim() }]
+  })
+  return rows.length ? rows : [{ fingerprint: sha256('<no detail>').slice(0, 16), line: '<no detail>' }]
+}
 // 多重集合差:left 中多於 right 的那些(依指紋計數)。
 const contentDebtMinus = (left, right) => {
   const counts = new Map()
@@ -3274,8 +3287,11 @@ if (
         const ruleId = hook.outputMode === 'diagnostic' ? 'GOV-CONTENT-003' : 'GOV-CONTENT-001'
         const observed = { ruleId, file: repositoryFile, hook: hookName, event: hook.event, items: contentDebtItems(interpreted.detail) }
         contentDebtObserved.set(contentDebtEntryKey(observed), observed)
+        // 給人看的是 hook 報告的原文(行號、數字都在、照報告順序、整份):2026-12-01(BL-157)以前只給前 8 行(沒有基準時)
+        // 或 8 筆正規化後的指紋文字(數字全換成 #、照雜湊排序),產品看不出擋在哪一行。
+        const reportLines = contentDebtReportLines(interpreted.detail)
         if (!completeContentReplay) {
-          add(ruleId, 'BLOCKER', `${relative(repo, file)} violates ${hookName} (${hook.event})`, detail)
+          add(ruleId, 'BLOCKER', `${relative(repo, file)} violates ${hookName} (${hook.event})`, reportLines.map((item) => item.line).join(' | '))
           contentViolationDiagnostics.add(diagnostics.at(-1))
           // 2026-11-27(上游判定 E15):同一個檔後面的 hook 照樣重播(以前 break → 第一條違規之後的 hook 都不跑,
           // 與「exhaustive hooks-off replay」不符,產品一次只看得到一條、修完才冒下一條)。每支違規的 hook 各記一筆,訊息格式不變。
@@ -3284,11 +3300,15 @@ if (
         const recorded = contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []
         const unrecorded = contentDebtMinus(observed.items, recorded)
         if (unrecorded.length) {
+          // 計數單位 = hook 報告的一行(指紋的粒度),不是一處違規:這一格沒有任何登記時,整份報告(含 hook 固定的說明文字)
+          // 都是新的,數字會遠大於被擋的程式行數 —— 訊息照實說。顯示的是基準外那幾行的原文、照報告順序;
+          // 正規化後長得一樣的幾行只比數量、不比位置,多出來的顯示報告裡較後面的那幾行。
+          const shown = contentDebtMinus(reportLines, recorded)
           add(
             ruleId,
             'BLOCKER',
-            `${relative(repo, file)} violates ${hookName} (${hook.event})${contentDebtBaseline ? `; ${unrecorded.length} finding(s) are not in ${CONTENT_DEBT_BASELINE_PATH}` : ''}`,
-            contentDebtBaseline ? unrecorded.map((item) => item.text).slice(0, 8).join(' | ') : detail,
+            `${relative(repo, file)} violates ${hookName} (${hook.event})${contentDebtBaseline ? `; ${unrecorded.length} reported line(s) are not in ${CONTENT_DEBT_BASELINE_PATH}${recorded.length ? '' : ' (this file has no recorded debt for this hook, so its whole report is new)'}` : ''}`,
+            (contentDebtBaseline ? shown : reportLines).map((item) => item.line).join(' | '),
           )
           contentViolationDiagnostics.add(diagnostics.at(-1))
         }

@@ -810,7 +810,9 @@ try {
   const legacyInvoice = join(mirror, 'apps/template/src/LegacyInvoiceTable.tsx')
   const legacyRefund = join(mirror, 'apps/template/src/LegacyRefundBanner.tsx')
   writeFileSync(legacyInvoice, `export const LegacyInvoiceTable = () => <table style={{ padding: '13px', color: '#ff0000' }}><tbody><tr><td>INV-2041</td></tr></tbody></table>\n`)
-  writeFileSync(legacyRefund, `export const LegacyRefundBanner = () => <div className="bg-popover text-popover-foreground">Refund pending</div>\n`)
+  // 第二行的 px-4 讓這一檔另有一格 layout-space 欠債(BL-157:下面驗「已登記的格多一行 → 訊息只引那一行的原文與行號」)
+  const legacyRefundContent = `export const LegacyRefundBanner = () => <div className="bg-popover text-popover-foreground">Refund pending</div>\nexport const LegacyRefundNote = () => <p className="px-4">Refund RF-2041 is on hold</p>\n`
+  writeFileSync(legacyRefund, legacyRefundContent)
   const withoutBaseline = expectFailure('GOV-CONTENT-001')
   if (existsSync(debtBaselinePath) || withoutBaseline.report.evidence?.contentDebt?.baseline !== null) {
     throw new Error('a missing baseline must keep the previous all-blocking behavior')
@@ -988,6 +990,33 @@ try {
   }
   writeFileSync(legacyInvoice, originalInvoice)
   console.log('✅ negative: a finding in a new file, or a new kind of finding in a recorded cell, blocks and names the file')
+
+  // BL-157(2026-12-01,workspace 回報「擋 27 筆、沒列行號」):訊息引 hook 報告的原文(行號、數字照留、照報告順序)。
+  // (a) 這一檔這支 hook 沒有任何登記 → 整份報告都是新的,訊息說明計數單位,並引出被擋那一行的行號與原文;
+  // (b) 已登記的格多一行 → 只引那一行(hook 固定的說明文字已登記,不重複出現)。
+  // 對照組:改回舊訊息(8 筆正規化指紋、數字換成 #、照雜湊排序)時,下面兩段的 `4:` / `3:` 都找不到 → 紅。
+  const refundSummary = join(mirror, 'apps/template/src/RefundSummary.tsx')
+  writeFileSync(refundSummary, 'export const RefundSummary = () => (\n  <div className="flex flex-col">\n    <p>Refund RF-2041</p>\n    <div className="p-4">Pending</div>\n  </div>\n)\n')
+  const layoutNew = expectFailure('GOV-CONTENT-001').report.diagnostics.find((d) => d.ruleId === 'GOV-CONTENT-001'
+    && d.message.startsWith('apps/template/src/RefundSummary.tsx violates check_layout_space_magic_numbers.sh'))
+  if (
+    !layoutNew
+    || !layoutNew.message.includes('reported line(s) are not in governance/content-debt-baseline.json (this file has no recorded debt for this hook, so its whole report is new)')
+    || !String(layoutNew.evidence).includes('4: <div className="p-4">Pending</div>')
+    || String(layoutNew.evidence).indexOf('Detected Tailwind spacing magic numbers in apps/template/src/RefundSummary.tsx') > String(layoutNew.evidence).indexOf('4: <div className="p-4">Pending</div>')
+  ) throw new Error(`a new file's layout-space report must be quoted with its source line numbers, in report order:${JSON.stringify(layoutNew)}`)
+  rmSync(refundSummary)
+  writeFileSync(legacyRefund, `${legacyRefundContent}export const LegacyRefundAmount = () => <span className="mt-2">NT$ 1,280</span>\n`)
+  const layoutGrown = expectFailure('GOV-CONTENT-001').report.diagnostics.find((d) => d.ruleId === 'GOV-CONTENT-001'
+    && d.message.startsWith('apps/template/src/LegacyRefundBanner.tsx violates check_layout_space_magic_numbers.sh'))
+  if (
+    !layoutGrown
+    || !layoutGrown.message.endsWith('; 1 reported line(s) are not in governance/content-debt-baseline.json')
+    || layoutGrown.evidence !== '3:export const LegacyRefundAmount = () => <span className="mt-2">NT$ 1,280</span>'
+  ) throw new Error(`a recorded cell that grows by one line must quote exactly that line with its number:${JSON.stringify(layoutGrown)}`)
+  writeFileSync(legacyRefund, legacyRefundContent)
+  if (runCheck().status !== 0) throw new Error('BL-157 layout-space fixtures did not restore a passing snapshot')
+  console.log('✅ negative: an unrecorded content finding is quoted as the hook printed it, with source line numbers (BL-157)')
 
   rmSync(legacyRefund)
   const staleBlocked = expectFailure('GOV-CONTENT-DEBT-002')
