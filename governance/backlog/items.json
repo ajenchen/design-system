@@ -2995,6 +2995,7 @@
       "rootCause": "film-capture-self-clocked-animations-not-on-virtual-time",
       "evidence": [
         "2026-12-01 F1 實作合回 pkg/b158(實作 commit 03e1b104):capture.cjs 把游標(caret-animation: manual + WAAPI 500/500ms,Chromium layout_theme.h)、rAF、平滑捲動、video / audio、iframe、shadow root 的動畫鎖到虛擬時間;鎖不住的(動態 GIF / APNG / WebP / AVIF、img 內動畫 SVG、無值 progress)印 SELF-CLOCKED 寫進 meta.json;camlint live animation 規則、filmcheck cadence + 合成對照組;合併後引擎 tsc 0、對照組 2。剩:真 Chromium 實拍驗證(scripts/tests/self_clocked.sh)本機沙箱與 CI 都還沒跑 —— 要接進 CI 才算有常駐閘",
+        "2026-12-01 F1 規格核對 4 條必修修正(F1b):capture.cjs 的 Web Animation 改用 animClock + hookAnimations(產品 reverse / 改速度 / seek / pause / animation-play-state 從那一刻接著走或停住,修前第 290 ms reverse 下一格跳到 700);camlint 的停住 / 倒退 / 跳格 / 快轉也套到游標(照 30 格閃爍週期判)、規則名稱固定讓一次停住只報一筆;data: / blob: 動態圖改在頁面裡找(Playwright 1.59.1 對 data: 不發網路事件);edit.md 自測路徑改 repo 完整路徑(check-dangling-infra-ref 綠)。test_camlint_live.mjs、test_capture_selfclock.cjs(含修正前兩種規則的對照組)、test_init_project.sh 接進 CI verify-static。剩:self_clocked.sh 的真 Chromium 實拍仍未跑",
         "packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:15-44 只把 document.getAnimations()(CSS transition / keyframes / WAAPI)與 SVG SMIL 鎖在虛擬時間;每格截圖花的真實時間不一,其他照真實時間跑的動畫在片中就忽快忽慢",
         "同技能 references/capture.md:88-90 自己寫「工具管不到的,是自己有時鐘的動畫…拍完要抽查」—— 靠人眼抽查,沒有自動檢查",
         "瀏覽器原生輸入游標的閃爍由瀏覽器內部計時器控制、不受 page.clock 影響【AI 推論,待實測】",

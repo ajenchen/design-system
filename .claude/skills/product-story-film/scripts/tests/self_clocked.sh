@@ -38,6 +38,8 @@ echo "== capture: control (SELF_CLOCK_FIX=0)"
 SELF_CLOCK_FIX=0 node "$SCRIPTS/capture.cjs" "$HERE/self_clocked/take_self_clocked.cjs" "$OUT/control" 2>&1 | tee "$OUT/control.log"
 echo "== capture: limits"
 node "$SCRIPTS/capture.cjs" "$HERE/self_clocked/take_limits.cjs" "$OUT/limits" 2>&1 | tee "$OUT/limits.log"
+echo "== capture: limits, control (SELF_CLOCK_FIX=0: no page scan for data: / blob: images)"
+SELF_CLOCK_FIX=0 node "$SCRIPTS/capture.cjs" "$HERE/self_clocked/take_limits.cjs" "$OUT/limits-control" 2>&1 | tee "$OUT/limits-control.log"
 
 echo "== check"
 python3 -I "$HERE/self_clocked/check_self_clocked.py" "$OUT"

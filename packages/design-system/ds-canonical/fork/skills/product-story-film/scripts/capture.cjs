@@ -2,7 +2,9 @@
 // Time is virtual: Playwright's clock drives Date/timers, and every frame this tool puts on the same virtual time
 // everything the product animates by itself (references/capture.md, section 4):
 //   - Web Animations (CSS transitions, keyframes, WAAPI), also inside shadow roots and iframes; scroll-driven ones
-//     are left alone (they follow the scroll position)
+//     are left alone (they follow the scroll position). Each one keeps the product's own intent: a pause
+//     (Animation.pause() or animation-play-state: paused) holds it where it is, reverse() / a new playbackRate /
+//     a seek carry on from that moment (animClock below) instead of jumping
 //   - SVG SMIL timelines
 //   - requestAnimationFrame: exactly once per output frame (canvas, Lottie, JS-driven motion)
 //   - the text caret: the browser's own blink is switched off (CSS caret-animation: manual) and replayed as a
@@ -11,14 +13,17 @@
 //     replayed on virtual time with Chromium's programmatic curve
 //   - playing <video>/<audio>: held at playbackRate 0 and seeked to the virtual time every frame
 // What still runs on real time (animated GIF/APNG/WebP/AVIF, SVG in <img>/CSS, indeterminate <progress>) is printed
-// as SELF-CLOCKED and listed in meta.json `selfClocked`; check those takes with `filmcheck.py cadence`.
+// as SELF-CLOCKED and listed in meta.json `selfClocked`; check those takes with `filmcheck.py cadence`. Images are
+// found from network responses and, for data: / blob: URLs (Playwright sends no response event for them), from the
+// img / SVG image sources, inline styles and readable style sheets of the page.
 // meta.json also gets `t` (virtual ms of every frame) and `live` (where a looping animation or a blinking caret is on
 // screen, per source frame) for camlint's live-animation rules.
 // usage: node capture.cjs <take name in ./takes | path/to/take.cjs> <outRoot>
 // A take may export `config` = { base, locale, timezone, time, view }; env BASE_URL / LOCALE / TZ_ID override it.
 // PROBE=1 captures at 1x for a quick look. SELF_CLOCK_FIX=0 turns the rAF, caret, smooth-scroll, media, iframe
 // and shadow-root locks off (the pre-2026-12 capture): only for the control run of scripts/tests/self_clocked.sh.
-const { chromium } = require('playwright');
+// The pure helpers (animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls,
+// animatedImage) are exported for scripts/tests/test_capture_selfclock.cjs; requiring this file does not capture.
 const fs = require('fs');
 const path = require('path');
 
@@ -30,12 +35,177 @@ const FIX = process.env.SELF_CLOCK_FIX !== '0';
 // editing/frame_caret.cc StartBlinkCaret / CaretBlinkTimerFired; editing/frame_selection.cc StopCaretBlinkTimer
 const CARET_BLINK_MS = 500;
 
-// Runs in every document (main frame and iframes) before the product's own scripts.
-function pageSide({ fix, blinkMs }) {
+// ── Pure helpers. They run in the page (pageSide gets them as source text, so they may not use anything from this
+//    file's scope) and in Node (scripts/tests/test_capture_selfclock.cjs).
+
+// Virtual-time clock of Web Animations. Each animation is anchored at the virtual time the product last set its time,
+// speed or pause; from there it runs at the product's speed, or stays where it is while the product holds it. Anchoring
+// on every change is what keeps it continuous: reverse() at 283 ms goes back from 283, not from the end; a new speed
+// goes on from where it is, not from where it would be had it always run at that speed.
+function animClock() {
+  const st = new WeakMap();
+  const timeAt = (s, t) => (s.held || !s.rate ? s.c0 : s.c0 + (t - s.t0) * s.rate);
+  return {
+    timeAt,
+    get: (a) => st.get(a),
+    ensure(a, t, init) {
+      let s = st.get(a);
+      if (!s) { s = { t0: t, c0: init.ct, rate: init.rate, held: !!init.held, js: false }; st.set(a, s); }
+      return s;
+    },
+    // the product changed the animation at virtual time t: carry on from where the clock is, with the new values
+    reanchor(a, t, patch) {
+      const s = st.get(a);
+      if (!s) return;
+      s.c0 = timeAt(s, t);
+      s.t0 = t;
+      Object.assign(s, patch);
+    },
+    drop(a) { st.delete(a); },
+  };
+}
+
+// Wraps the Animation methods the product may call, so the clock learns what it did and at which virtual time. The
+// capture's own calls go through the returned originals. A jump the original call makes to the current time (play()
+// rewinding a finished animation, reverse() at an end) counts as a seek; otherwise the clock's own position is kept.
+function hookAnimations(proto, clock, now) {
+  const O = {
+    pause: proto.pause, play: proto.play, reverse: proto.reverse, finish: proto.finish, cancel: proto.cancel,
+    updatePlaybackRate: proto.updatePlaybackRate,
+    ct: Object.getOwnPropertyDescriptor(proto, 'currentTime'), pr: Object.getOwnPropertyDescriptor(proto, 'playbackRate'),
+  };
+  const ctOf = (a) => { const v = O.ct.get.call(a); return v === null || v === undefined ? 0 : +v; };
+  const touch = (a) => clock.ensure(a, now(), { ct: ctOf(a), rate: O.pr.get.call(a), held: false });
+  const seek = (a, before) => { const after = ctOf(a); return after !== before ? { c0: after } : {}; };
+  proto.pause = function () { touch(this); clock.reanchor(this, now(), { held: true, js: true }); return O.pause.call(this); };
+  proto.play = function () {
+    touch(this);
+    const t = now(), before = ctOf(this), r = O.play.call(this);
+    clock.reanchor(this, t, { held: false, js: true, ...seek(this, before) });
+    return r;
+  };
+  proto.reverse = function () {
+    touch(this);
+    const t = now(), before = ctOf(this), r = O.reverse.call(this);
+    clock.reanchor(this, t, { held: false, js: true, rate: O.pr.get.call(this), ...seek(this, before) });
+    return r;
+  };
+  if (O.updatePlaybackRate) {
+    proto.updatePlaybackRate = function (rate) { touch(this); clock.reanchor(this, now(), { rate: +rate }); return O.updatePlaybackRate.call(this, rate); };
+  }
+  proto.finish = function () { touch(this); const r = O.finish.call(this); clock.reanchor(this, now(), { c0: ctOf(this) }); return r; };
+  proto.cancel = function () { clock.drop(this); return O.cancel.call(this); };
+  Object.defineProperty(proto, 'currentTime', {
+    ...O.ct,
+    set(v) { touch(this); O.ct.set.call(this, v); if (v !== null && v !== undefined) clock.reanchor(this, now(), { c0: +v }); },
+  });
+  Object.defineProperty(proto, 'playbackRate', {
+    ...O.pr,
+    set(v) { touch(this); clock.reanchor(this, now(), { rate: +v }); O.pr.set.call(this, v); },
+  });
+  return O;
+}
+
+// One frame of one animation: put it where its clock says at virtual time t. cssHeld(a) is true / false from the
+// computed animation-play-state of a CSS animation (null for others); once the product called play() / pause() the
+// style no longer applies (CSS Animations 2), as in the browser.
+function syncAnimationTime(a, t, clock, O, cssHeld) {
+  const s = clock.ensure(a, t, { ct: 0, rate: O.pr.get.call(a), held: false });
+  const css = cssHeld(a);
+  if (css !== null && !s.js && css !== s.held) clock.reanchor(a, t, { held: css });
+  try { O.pause.call(a); } catch (e) {}
+  const timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+  const end = timing ? timing.endTime : Infinity;
+  const ct = clock.timeAt(s, t);
+  try {
+    if (s.rate > 0 && isFinite(end) && ct >= end) { O.ct.set.call(a, end); O.finish.call(a); }
+    else if (s.rate < 0 && ct <= 0) { O.ct.set.call(a, 0); O.finish.call(a); }
+    else O.ct.set.call(a, ct);
+  } catch (e) {}
+  return timing;
+}
+
+// The pre-2026-12 rule, kept as the SELF_CLOCK_FIX=0 control: anchored where first seen, always 1x, never held.
+function legacyAnimationTime(a, t, starts) {
+  let s = starts.get(a);
+  if (s === undefined) { s = t; starts.set(a, s); }
+  try { a.pause(); } catch (e) {}
+  const timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+  const end = timing ? timing.endTime : Infinity;
+  const ct = t - s;
+  if (isFinite(end) && ct >= end) { try { a.currentTime = end; a.finish(); } catch (e) {} }
+  else { try { a.currentTime = ct; } catch (e) {} }
+  return timing;
+}
+
+// data: and blob: image URLs among img / SVG image sources and CSS text (inline styles, style sheet rules).
+function inlineImageUrls(sources, cssTexts) {
+  const out = new Set();
+  const inline = /^(data:image\/|blob:)/i;
+  for (const u of sources) if (typeof u === 'string' && inline.test(u)) out.add(u);
+  const re = /url\(\s*(?:"((?:data:image\/|blob:)[^"]*)"|'((?:data:image\/|blob:)[^']*)'|((?:data:image\/|blob:)[^)\s'"]*))\s*\)/gi;
+  for (const css of cssTexts) for (const m of String(css || '').matchAll(re)) out.add(m[1] || m[2] || m[3]);
+  return [...out];
+}
+
+// An image the browser animates by itself, on real time: GIF / APNG / WebP / AVIF with more than one frame, or an
+// SVG loaded as an image that carries SMIL or CSS animation. b: the bytes (Uint8Array; a Node Buffer is one).
+// Returns its kind, or null.
+function animatedImage(b, type) {
+  const str = (s, e) => { let o = ''; for (let i = s; i < Math.min(e, b.length); i++) o += String.fromCharCode(b[i]); return o; };
+  const u32 = (p) => b[p] * 16777216 + (b[p + 1] << 16) + (b[p + 2] << 8) + b[p + 3];
+  if (b.length >= 13 && str(0, 4) === 'GIF8') {
+    let p = 13, n = 0;
+    if (b[10] & 0x80) p += 3 * (1 << ((b[10] & 7) + 1));
+    const skip = () => { while (p < b.length) { const l = b[p++]; if (!l) return; p += l; } };
+    while (p < b.length) {
+      const c = b[p++];
+      if (c === 0x2c) {
+        if (++n > 1) return 'GIF';
+        const f = b[p + 8];
+        p += 9;
+        if (f & 0x80) p += 3 * (1 << ((f & 7) + 1));
+        p++;
+        skip();
+      } else if (c === 0x21) { p++; skip(); } else break;
+    }
+    return null;
+  }
+  if (b.length >= 8 && u32(0) === 0x89504e47) {
+    for (let p = 8; p + 8 <= b.length;) {
+      const len = u32(p), t = str(p + 4, p + 8);
+      if (t === 'acTL') return 'APNG';
+      if (t === 'IDAT') return null;
+      p += 12 + len;
+    }
+    return null;
+  }
+  if (b.length >= 21 && str(0, 4) === 'RIFF' && str(8, 16) === 'WEBPVP8X') return b[20] & 0x02 ? 'WebP' : null;
+  if (b.length >= 12 && str(4, 12) === 'ftypavis') return 'AVIF';
+  if (/svg/.test(type || '') || str(0, 512).includes('<svg')) {
+    return /<(animate|animateTransform|animateMotion|set)[\s>/]|@keyframes|animation\s*:/.test(new TextDecoder().decode(b)) ? 'SVG' : null;
+  }
+  return null;
+}
+
+// Runs in every document (main frame and iframes) before the product's own scripts. lib: the pure helpers above.
+function pageSide({ fix, blinkMs }, lib) {
   if (window.__syncAnims) return;
   const P = 1000 / 60;
   const now = () => performance.now(); // looked up on each call: page.clock may install after this script
-  const animStart = new WeakMap();
+  const animStart = new WeakMap(); // the SELF_CLOCK_FIX=0 rule
+  const clock = lib.animClock();
+  const AO = fix && window.Animation ? lib.hookAnimations(Animation.prototype, clock, now) : null;
+  const cssHeld = (a) => {
+    if (!window.CSSAnimation || !(a instanceof CSSAnimation) || !a.effect || !a.effect.target) return null;
+    try {
+      const cs = getComputedStyle(a.effect.target, a.effect.pseudoElement || null);
+      const names = cs.animationName.split(',').map((x) => x.trim());
+      const states = cs.animationPlayState.split(',').map((x) => x.trim());
+      const i = names.indexOf(a.animationName);
+      return i < 0 ? null : states[i % states.length] === 'paused';
+    } catch (e) { return null; }
+  };
   const svgStart = new WeakMap();
   const notes = new Set();
   let roots = [];
@@ -128,7 +298,7 @@ function pageSide({ fix, blinkMs }) {
         { duration: 2 * blinkMs, iterations: Infinity },
       );
       caretT0 = now();
-      animStart.set(caretAnim, caretT0);
+      clock.ensure(caretAnim, caretT0, { ct: 0, rate: 1, held: false }); // it starts at the event, not the next frame
     } catch (e) { caretAnim = null; }
   };
   const caretRect = (el) => {
@@ -278,22 +448,9 @@ function pageSide({ fix, blinkMs }) {
 
   const syncAnimation = (a, t, out) => {
     if (fix && a.timeline !== document.timeline) return; // scroll-/view-driven: it follows the scroll position
-    let s = animStart.get(a);
-    if (s === undefined) { s = t; animStart.set(a, s); }
-    try { a.pause(); } catch (e) {}
-    const timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
-    const end = timing ? timing.endTime : Infinity;
-    const rate = fix ? a.playbackRate : 1;
-    if (rate === 1) {
-      const ct = t - s;
-      if (isFinite(end) && ct >= end) { try { a.currentTime = end; a.finish(); } catch (e) {} }
-      else { try { a.currentTime = ct; } catch (e) {} }
-    } else if (rate) { // a product-set speed (WAAPI playbackRate); 0 means held where it is
-      const ct = rate > 0 ? (t - s) * rate : (isFinite(end) ? end : 0) + (t - s) * rate;
-      if (isFinite(end) && (rate > 0 ? ct >= end : ct <= 0)) { try { a.finish(); } catch (e) {} }
-      else { try { a.currentTime = ct; } catch (e) {} }
-    }
-    if (a !== caretAnim && timing && timing.iterations === Infinity && a.effect.target) {
+    const timing = AO ? lib.syncAnimationTime(a, t, clock, AO, cssHeld) : lib.legacyAnimationTime(a, t, animStart);
+    const held = AO && clock.get(a) && (clock.get(a).held || !clock.get(a).rate);
+    if (a !== caretAnim && !held && timing && timing.iterations === Infinity && a.effect.target) {
       const r = visibleRect(a.effect.target);
       if (r) out.live.push({ k: 'loop', r });
     }
@@ -314,9 +471,38 @@ function pageSide({ fix, blinkMs }) {
     if (svg.querySelector('[repeatCount="indefinite"], [repeatDur="indefinite"]')) { const r = visibleRect(svg); if (r) out.live.push({ k: 'loop', r }); }
   };
 
+  // data: / blob: images: Playwright reports no network response for them, so look in the page (every 30th sync,
+  // and once more at the end of the take) and judge the bytes here
+  const imageSeen = new Set(), imageChecks = [];
+  let scans = 0;
+  const scanInlineImages = (scopes) => {
+    const srcs = [], css = [];
+    for (const scope of scopes) {
+      for (const el of scope.querySelectorAll('img')) srcs.push(el.currentSrc || el.src);
+      for (const el of scope.querySelectorAll('image')) srcs.push(el.getAttribute('href') || el.getAttribute('xlink:href'));
+      for (const el of scope.querySelectorAll('[style*="url("]')) css.push(el.getAttribute('style'));
+      for (const sheet of [...(scope.styleSheets || []), ...(scope.adoptedStyleSheets || [])]) {
+        try { for (const r of sheet.cssRules) css.push(r.cssText); } catch (e) {} // a cross-origin sheet cannot be read
+      }
+    }
+    for (const u of lib.inlineImageUrls(srcs, css)) {
+      if (imageSeen.has(u)) continue;
+      imageSeen.add(u);
+      imageChecks.push(fetch(u).then((r) => Promise.all([r.arrayBuffer(), r.headers.get('content-type') || ''])).then(([buf, type]) => {
+        const k = lib.animatedImage(new Uint8Array(buf), type || (u.startsWith('data:') ? u.slice(5, u.search(/[;,]/)) : ''));
+        if (k) notes.add(`animated ${k} image ${u.slice(0, 48)}${u.length > 48 ? '…' : ''} (inline ${u.slice(0, 5) === 'blob:' ? 'blob:' : 'data:'} URL)`);
+      }).catch(() => {}));
+    }
+  };
+  window.__flushImageChecks = () => {
+    if (fix) scanInlineImages([document, ...roots]);
+    return Promise.all(imageChecks).then(() => [...notes]);
+  };
+
   window.__syncAnims = () => {
     const t = now();
     const out = { t, live: [], notes: [] };
+    if (fix && scans++ % 30 === 0) scanInlineImages([document, ...roots]);
     if (fix) {
       rafInstall();
       ensureCaretSheet();
@@ -339,44 +525,8 @@ function pageSide({ fix, blinkMs }) {
   };
 }
 
-// An image the browser animates by itself, on real time: GIF / APNG / WebP / AVIF with more than one frame, or an
-// SVG loaded as an image that carries SMIL or CSS animation. Returns its kind, or null.
-function animatedImage(b, type) {
-  if (b.length >= 13 && b.toString('latin1', 0, 4) === 'GIF8') {
-    let p = 13, n = 0;
-    if (b[10] & 0x80) p += 3 * (1 << ((b[10] & 7) + 1));
-    const skip = () => { while (p < b.length) { const l = b[p++]; if (!l) return; p += l; } };
-    while (p < b.length) {
-      const c = b[p++];
-      if (c === 0x2c) {
-        if (++n > 1) return 'GIF';
-        const f = b[p + 8];
-        p += 9;
-        if (f & 0x80) p += 3 * (1 << ((f & 7) + 1));
-        p++;
-        skip();
-      } else if (c === 0x21) { p++; skip(); } else break;
-    }
-    return null;
-  }
-  if (b.length >= 8 && b.readUInt32BE(0) === 0x89504e47) {
-    for (let p = 8; p + 8 <= b.length;) {
-      const len = b.readUInt32BE(p), t = b.toString('latin1', p + 4, p + 8);
-      if (t === 'acTL') return 'APNG';
-      if (t === 'IDAT') return null;
-      p += 12 + len;
-    }
-    return null;
-  }
-  if (b.length >= 21 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 16) === 'WEBPVP8X') return b[20] & 0x02 ? 'WebP' : null;
-  if (b.length >= 12 && b.toString('latin1', 4, 12) === 'ftypavis') return 'AVIF';
-  if (/svg/.test(type) || b.toString('latin1', 0, 512).includes('<svg')) {
-    return /<(animate|animateTransform|animateMotion|set)[\s>/]|@keyframes|animation\s*:/.test(b.toString('utf8')) ? 'SVG' : null;
-  }
-  return null;
-}
-
 async function main() {
+  const { chromium } = require('playwright');
   const [takeArg, outRoot] = process.argv.slice(2);
   const takePath = fs.existsSync(takeArg) ? path.resolve(takeArg) : path.resolve(__dirname, 'takes', takeArg + '.cjs');
   const name = path.basename(takePath, '.cjs');
@@ -407,7 +557,8 @@ async function main() {
   await page.clock.install({ time: t0 });
   // freeze: from here on, time only moves when we advance it (no wall-clock leakage)
   await page.clock.pauseAt(new Date(t0.getTime() + 50));
-  await page.addInitScript(pageSide, { fix: FIX, blinkMs: CARET_BLINK_MS });
+  const lib = `{ ${[animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage].map((f) => `${f.name}: ${f}`).join(', ')} }`;
+  await page.addInitScript({ content: `(${pageSide})(${JSON.stringify({ fix: FIX, blinkMs: CARET_BLINK_MS })}, ${lib});` });
   const cdp = await context.newCDPSession(page);
 
   let frame = 0;
@@ -565,6 +716,10 @@ async function main() {
 
   await take.run(ctx);
   await Promise.all(imageChecks);
+  for (const f of page.frames()) { // data: / blob: images the page found but had not judged yet
+    const found = await f.evaluate(() => (window.__flushImageChecks ? window.__flushImageChecks() : [])).catch(() => []);
+    for (const n of found) note(n);
+  }
   for (const o of liveOpen.values()) meta.live.push(o);
   meta.live.sort((a, b) => a.a - b.a || a.b - b.b);
   meta.selfClocked = [...seen].map(([what, at]) => ({ what, frame: at }));
@@ -573,4 +728,5 @@ async function main() {
     seen.size ? `\n${name}: ${seen.size} SELF-CLOCKED item(s) not on virtual time (meta.json selfClocked) — run filmcheck.py cadence on this take` : '');
   await browser.close();
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+module.exports = { animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage };
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

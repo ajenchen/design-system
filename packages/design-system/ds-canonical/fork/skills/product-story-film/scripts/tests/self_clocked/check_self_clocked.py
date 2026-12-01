@@ -3,8 +3,9 @@
   fixed/take_self_clocked     capture.cjs as shipped: every self-animation must keep its own clock
   control/take_self_clocked   SELF_CLOCK_FIX=0 (the pre-2026-12 capture): the defects must show, or the fixed run proves
                               nothing; at 1x (PROBE=1) frames are fast and the control is only reported
-  fixed/take_limits           an animated GIF and an indeterminate <progress>: reported as SELF-CLOCKED, GIF seen by
-                              filmcheck cadence
+  fixed/take_limits           an animated GIF (from the server, as data: and as blob:) and an indeterminate <progress>:
+                              all reported as SELF-CLOCKED, the GIFs seen by filmcheck cadence
+  limits-control/take_limits  SELF_CLOCK_FIX=0: the data: GIF must go unreported (the page scan is what finds it)
 
 Direct measurements (CSS px, frames):
   caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
@@ -15,6 +16,8 @@ Direct measurements (CSS px, frames):
   iframe / shadow root   a CSS-animated marker: steps within 15 % of their median
   spinners  CSS and SMIL: the per-frame change stays within 20 % of its mean (they were locked before 2026-12 too)
   scroll    the list moves on 12-40 frames after scrollTo (CSS smooth) and after scrollIntoView({behavior:'smooth'})
+  product-steered   a WAAPI marker the page reverses, then sets to 2x: -2.48 then +4.97 px a frame, no jump at either
+            change; a CSS marker the page pauses (animation-play-state) and releases: 0, then 2.48 px a frame
 Then filmcheck cadence: nothing over any of those elements in the fixed take; the caret, the video and the iframe's
 spinner reported in the control take.
 
@@ -139,6 +142,27 @@ def judge(label, take, fixed):
         else:
             report('info', f'{name.lower()} marker in the control: {"even" if even else "uneven"} (steps {np.round(st[:8], 2).tolist()}...)')
 
+    # the product steering its own animations (2.48 px a frame at 1x): reverse() then 2x on a WAAPI marker, a CSS
+    # animation-play-state pause and release. Each stretch must move at its own speed, without a jump at the change.
+    wa = [marker_x(x, k) for x in c['WAAPI_TRACK']]
+    cs = [marker_x(x, k) for x in c['CSS_TRACK']]
+    tol = lambda want: max(0.15 * abs(want), 1.01 / k)  # noqa: E731
+    # (name, positions, first frame, end frame, step wanted, the product changed something here). The step into the
+    # first frame after a JS call is included (it must not jump); a CSS play-state change shows one frame later.
+    stretches = (('WAAPI marker before reverse()', wa, m['wa_start'], m['wa_reverse'], 2.48, False),
+                 ('WAAPI marker from reverse()', wa, m['wa_reverse'], m['wa_speed'], -2.48, True),
+                 ('WAAPI marker from updatePlaybackRate(2)', wa, m['wa_speed'], m['end'], 4.97, True),
+                 ('CSS marker while animation-play-state: paused', cs, m['wa_reverse'] + 1, m['wa_speed'], 0.0, True),
+                 ('CSS marker after it is released', cs, m['wa_speed'] + 1, m['end'], 2.48, False))
+    for name, xs, a, b, want, changed in stretches:
+        st = steps_of(xs[a - 1:b], 596)
+        good = len(st) > 5 and bool(np.all(np.abs(st - want) <= tol(want)))
+        desc = f'{name}: steps {np.round(st[:6], 2).tolist()}... (want {want} +/- {tol(want):.2f})'
+        if fixed or not changed:
+            report('ok' if good else 'FAIL', desc + ('' if fixed else ' (nothing changed here: the control gets it right too)'))
+        else:
+            must(not good, f'{name} is off in the control: steps {np.round(st[:6], 2).tolist()}...')
+
     for name in ('CSS_SPIN', 'SMIL_SPIN'):
         d = np.array([float(np.abs(grey(b) - grey(a)).mean()) for a, b in zip(c[name], c[name][1:])])
         cv = float(d.std() / d.mean()) if d.mean() else 9.9
@@ -165,14 +189,22 @@ def judge(label, take, fixed):
             must(bool(over(f, rects[n])), f'filmcheck cadence reports the {why} in the control')
 
 
-def limits(take, log):
+def limits(take, log, control_take):
     meta, c = load(take)
     text = open(log).read() if os.path.exists(log) else ''
     whats = ' | '.join(s['what'] for s in meta.get('selfClocked', []))
-    report('ok' if 'animated GIF' in text and 'animated GIF' in whats else 'FAIL', f'animated GIF reported as SELF-CLOCKED (meta: {whats or "none"})')
+    report('ok' if 'animated GIF' in text and 'animated GIF image http' in whats else 'FAIL', f'animated GIF from the server reported as SELF-CLOCKED (meta: {whats or "none"})')
+    report('ok' if 'animated GIF image data:' in whats else 'FAIL', 'animated GIF as a data: URL reported as SELF-CLOCKED (no network response: found in the page)')
+    report('ok' if 'animated GIF image blob:' in whats else 'FAIL', 'animated GIF as a blob: URL reported as SELF-CLOCKED')
     report('ok' if 'indeterminate <progress>' in whats else 'FAIL', 'indeterminate <progress> reported as SELF-CLOCKED')
     f = cadence(take) or []
-    report('ok' if over(f, meta['rects']['GIF']) else 'FAIL', 'filmcheck cadence sees the GIF (it runs on real time)')
+    for name in ('GIF', 'GIF_DATA', 'GIF_BLOB'):
+        report('ok' if over(f, meta['rects'][name]) else 'FAIL', f'filmcheck cadence sees {name} (it runs on real time)')
+    # control: SELF_CLOCK_FIX=0 does not look in the page, so the data: one must be missing there (the network one is not)
+    cmeta = json.load(open(os.path.join(control_take, 'meta.json')))
+    cwhats = ' | '.join(s['what'] for s in cmeta.get('selfClocked', []))
+    report('ok' if 'image data:' not in cwhats and 'animated GIF image http' in cwhats else 'FAIL',
+           f'control: without the page scan the data: GIF goes unreported, the server one still is (meta: {cwhats or "none"})')
 
 
 def main():
@@ -180,7 +212,7 @@ def main():
     judge('fixed', os.path.join(out, 'fixed', 'take_self_clocked'), True)
     judge('control (SELF_CLOCK_FIX=0)', os.path.join(out, 'control', 'take_self_clocked'), False)
     print('limits')
-    limits(os.path.join(out, 'limits', 'take_limits'), os.path.join(out, 'limits.log'))
+    limits(os.path.join(out, 'limits', 'take_limits'), os.path.join(out, 'limits.log'), os.path.join(out, 'limits-control', 'take_limits'))
     fails, notrun = results.count('FAIL'), results.count('NOT RUN')
     print(f'\n{"FAIL" if fails else "PASS"}: {fails} failed, {notrun} not run, {results.count("ok")} ok, {results.count("info")} info')
     sys.exit(1 if fails else 3 if notrun else 0)

@@ -30,7 +30,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:94afb2d13735516ae4407231295f76f103361b5bb48829cfed7ca222a1bb215f` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:cd1d23556d6dd5bf823caf5f778909fa86ac38d7f9b98c038f9de59404b3096f` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:1eb33ebc90fa3d72ad7e1c4c086764afd568387418201067aafee7ebf966058e` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:2b25e3f3dd7c69cb80c7dc64a7728db5297b3c1b67940cfde432441db304a5a5` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:515e7f009a57e37000cb7762610c78fac492bef3c68e211bc589c2944191a0b2` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:6c2c5fb2d2ffe93c74d74d88c35596d6e360973fec6e058290742cb52b39d8b9` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:e02ddce4ac04ea3c0ed9e8e85946138afc6e7c539d76cbe89b17eaabe40c717e` |
@@ -189,7 +189,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | github-mutation-boundary-contract | `infra/governance/providers/github-mutation-boundary-contract.json` | `sha256:fab980731bdc2e9d7a36654411d91bf9c60641bd5d752f451dcc60aea045b39c` |
 | github-mutation-boundary-contract-schema | `infra/governance/schemas/github-mutation-boundary-contract.schema.json` | `sha256:4dcb67ba79814a0afa7ee4f520de231d4fa1bba82faab932d6b90045698827b9` |
 | github-mutation-boundary-library | `scripts/lib/github-mutation-boundary.mjs` | `sha256:5f403db0db88d9b2c30221c23d6217c535ea9bd78c7c1ace67ddbcfd4fc48023` |
-| github-repository-governance | `.github/` | `sha256:0dedd259f463e042b7e845bd34ef133a071abf25fda290222e77d7a02165c356` |
+| github-repository-governance | `.github/` | `sha256:cd98c89790c49f58ec6fdd8b70766aa747a73e8cda54a1c633af2256cdd8f15f` |
 | governance-anchor-preflight | `scripts/governance-anchor-preflight.mjs` | `sha256:1803d168923ed43b1002468610ac8cd207c5506e739bd4d9649c74cf6bf2da47` |
 | governance-anchor-preflight-tests | `scripts/test-governance-anchor-preflight.mjs` | `sha256:51a3d4a5132552deca51b2964acc01644c478797df93bd3f84600688c3be4abb` |
 | governance-anchor-workflow | `.github/workflows/governance-anchor.yml` | `sha256:c5897eac824dd87cfbf0f1064b3a6d286238973c9aa359670b0f604b9ad1eb39` |

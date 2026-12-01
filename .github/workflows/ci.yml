@@ -399,6 +399,20 @@ jobs:
           # 其他規格與 tsx 走棘輪 scripts/benchmark-citation-baseline.json(只准變少)。純靜態,對照組在 --selftest(判定表同時跑 hook)。
           npm run test:benchmark-citation
 
+      # 產品宣傳影片技能(product-story-film)不需要瀏覽器的自測(2026-12-01,BL-114 / BL-116)。修前它們只在技能文件裡寫著「自測」,
+      # PR 上沒有任何東西會因為它們變紅:
+      #   camlint 的 live animation 規則:轉圈 / 影片 / 閃爍的游標被剪輯停住、倒退、跳格、快轉 → error(游標照它的閃爍週期判);
+      #     對照組 = 同一批壞例拿掉 capture 的 live 資料必須一筆都不報。
+      #   capture.cjs 的 Web Animation 虛擬時鐘:reverse() / 改速度 / seek / pause() / animation-play-state 都從那一刻接著走或停在原處;
+      #     對照組 = 修正前的兩種規則(SELF_CLOCK_FIX=0、3d2abe10)在同一組情境上必須對不上;另驗 data: / blob: 動態圖的網址與判定。
+      #   init_project.sh 在 Linux 能跑(npm 換成 stub,路徑含空白、#、中文);macOS 那一面的舊寫法會紅(sed -i 無備份副檔名)。
+      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。三支合計約 2 秒。
+      - name: Product film skill self-tests (no browser)
+        run: |
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs
+          bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh "$RUNNER_TEMP"
+
       # 2026-11-20(knowledge-prune WP-21):下面這些閘原本只有夜間 governance-harnesses.yml 經各自的配對 meta-test 在跑 ——
       # 那條 lane「is not a required check and never blocks the five-step release」(governance-harnesses.yml 檔頭),
       # PR 上沒有任何東西會因為它們變紅(gate-reachability 的「只在夜間可達」清單)。挑出不開瀏覽器、主判定不寫檔、

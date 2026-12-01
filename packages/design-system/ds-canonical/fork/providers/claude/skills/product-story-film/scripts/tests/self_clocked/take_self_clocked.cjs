@@ -2,7 +2,8 @@
 // again, then two smooth scrolls (CSS scroll-behavior, then scrollIntoView({ behavior: 'smooth' })). The spinners,
 // the rAF marker, the video and the iframe / shadow-root animations run the whole time.
 const RECTS = [['FIELD', '#field'], ['CSS_SPIN', '#css-spin'], ['SMIL_SPIN', '#smil-spin'], ['RAF_TRACK', '#raf-track'],
-  ['LIST', '#list'], ['VIDEO', '#video'], ['IFRAME', '#frame'], ['SHADOW', '#shadow-host']];
+  ['LIST', '#list'], ['VIDEO', '#video'], ['IFRAME', '#frame'], ['SHADOW', '#shadow-host'],
+  ['WAAPI_TRACK', '#waapi-track'], ['CSS_TRACK', '#css-track']];
 
 module.exports = {
   config: { base: process.env.BASE_URL || 'http://127.0.0.1:5199/', view: { width: 1440, height: 810 } },
@@ -28,6 +29,15 @@ module.exports = {
     await p.evaluate(() => document.querySelector('#row2').scrollIntoView({ behavior: 'smooth', block: 'start' }));
     c.mark('scroll2');
     await c.hold(60);
+    // the product steers its own animations: reverse(), then 2x; a CSS pause and release
+    c.mark('wa_start');
+    await c.hold(40);
+    await p.evaluate(() => { window.__demo.reverse(); window.__demo.hold(true); });
+    c.mark('wa_reverse');
+    await c.hold(40);
+    await p.evaluate(() => { window.__demo.speed(2); window.__demo.hold(false); });
+    c.mark('wa_speed');
+    await c.hold(40);
     c.mark('end');
   },
 };

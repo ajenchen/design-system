@@ -85,7 +85,7 @@ module.exports = {
 
 | 種類 | 怎麼鎖 | 依據 |
 |---|---|---|
-| CSS transition、keyframes、WAAPI | 每格暫停，設到虛擬時間 | `document.getAnimations()` 看不到 shadow tree 裡的，所以另外記下每個 shadow root；iframe 各自同步 |
+| CSS transition、keyframes、WAAPI | 每格暫停，設到虛擬時間；照產品自己的意思走：產品暫停的（`Animation.pause()`、`animation-play-state: paused`）停在原處，`reverse()`、改 `playbackRate`／`updatePlaybackRate()`、設 `currentTime` 都從那一刻接著走，不會跳回或跳格 | `document.getAnimations()` 看不到 shadow tree 裡的，所以另外記下每個 shadow root；iframe 各自同步。產品對動畫做的事，靠包住 `Animation` 的這幾個方法得知（`capture.cjs` 的 `hookAnimations`，自測 `scripts/tests/test_capture_selfclock.cjs`） |
 | 捲動驅動的動畫（`animation-timeline: scroll()`） | 不碰：它跟著捲動位置走，捲動已經在虛擬時間上 | 以前被當成時間動畫暫停，捲動時會卡住 |
 | SVG 原生動畫（SMIL） | 每個 `<svg>` 暫停後逐格設時間 | 它走真實時間，也不在 `getAnimations()` 裡。以前漏了它，AI 的轉圈圖示看起來「瘋癲」 |
 | `requestAnimationFrame`（canvas、Lottie、用 JS 推的動畫） | 每個輸出格剛好跑一次，時間戳就是那一格的時間 | Playwright 的 page.clock 以 16 ms 為一格，每 24 格會多跳一格 |
@@ -96,10 +96,10 @@ module.exports = {
 等待中的轉圈出不出現，照產品原本的行為，不要為了影片去改它；要顧的只是它的速度和連續性（負責人 2026-12-01：「還在等的轉圈我覺得完全沒問題沒毛病，那就是一個自然現象」）。
 
 **鎖不住的**（照真實時間跑）：capture 會印 `SELF-CLOCKED`，也寫進 meta.json 的 `selfClocked`：
-- 動態圖片：GIF、APNG、動態 WebP／AVIF，以及用 `<img>` 或 CSS 背景載入、裡面有 SMIL 或 CSS 動畫的 SVG。
+- 動態圖片：GIF、APNG、動態 WebP／AVIF，以及裡面有 SMIL 或 CSS 動畫的 SVG。從網路載入的，看回應的內容判斷；`data:` 網址的圖不會有回應事件（Playwright 1.59.1 `crNetworkManager.js` 的 `_onRequest` 直接略過 data: 網址），`blob:` 網址有沒有沒實測過，所以兩種都另外每 30 格、和拍完時，在頁面裡找 `<img>`（含 `<picture>` 選中的那張）、SVG `<image>`、`style` 屬性和讀得到的樣式表裡的 `url(...)`，抓下來判斷。
 - 沒有值的 `<progress>`（瀏覽器自己畫的來回動畫）。
 
-**鎖不住、也偵測不到的**，要靠下面的自動檢查和人工抽查：Web Worker 裡的動畫（OffscreenCanvas、worker 裡的計時器）、跟著 `AudioContext` 時鐘走的動畫、用滑鼠滾輪或鍵盤捲動時瀏覽器自己的平滑捲動、網址 `#片段` 導覽的平滑捲動。take 裡要捲動，就用 `scrollTo`／`scrollIntoView`，或逐格設定位置；逐格設定時用 `scrollTo({ top, behavior: 'instant' })`，因為對 smooth 容器設 `scrollTop` 會跟瀏覽器一樣變成平滑捲動。
+**鎖不住、也偵測不到的**，要靠下面的自動檢查和人工抽查：Web Worker 裡的動畫（OffscreenCanvas、worker 裡的計時器）、跟著 `AudioContext` 時鐘走的動畫、用滑鼠滾輪或鍵盤捲動時瀏覽器自己的平滑捲動、網址 `#片段` 導覽的平滑捲動、寫在別的網域樣式表裡（讀不到內容）的 `data:`／`blob:` 動態背景圖、先畫進 canvas 再顯示的動態圖。take 裡要捲動，就用 `scrollTo`／`scrollIntoView`，或逐格設定位置；逐格設定時用 `scrollTo({ top, behavior: 'instant' })`，因為對 smooth 容器設 `scrollTop` 會跟瀏覽器一樣變成平滑捲動。
 
 **擷取完一定要跑**：
 ```

@@ -216,11 +216,12 @@ function liveFindings(s: LintShot, plan: Plan, eff: Cam[], n: number, lim: Limit
   const out: Finding[] = []
   if (!s.live?.length) return out
   const T = (src: number) => { const v = s.time?.[src]; return typeof v === 'number' ? v : src * FRAME_MS }
+  // one finding per stretch: the same rule within 2 frames of its last finding extends it (other rules may come between)
   const add = (level: Finding['level'], rule: string, f0: number, f1: number, value: number, limit: number) => {
-    const last = out[out.length - 1]
-    if (last && last.rule === rule && f0 / FPS - last.t1 <= 2 / FPS) {
+    const last = [...out].reverse().find((x) => x.rule === rule)
+    if (last && f0 / FPS - last.t1 <= 2 / FPS) {
       last.t1 = Math.max(last.t1, f1 / FPS)
-      last.value = Math.max(last.value, value)
+      if (Math.abs(value) > Math.abs(last.value)) last.value = value
       if (level === 'error') last.level = 'error'
       return
     }
@@ -252,33 +253,41 @@ function liveFindings(s: LintShot, plan: Plan, eff: Cam[], n: number, lim: Limit
     for (const [a, b] of spans(ghost)) add('warn', `in-place dissolve over a ${what}: the fading layer holds it still and two moments of it overlap; dissolve where it is off screen or not running`, a, b + 1, b - a + 1, 0)
     // stretches where it is on screen, played (not frozen by scrollFx) and not inside a dissolve
     const ok = shown.map((x, f) => x !== null && !frozen[f] && !jumping[f])
+    // The same four errors for a spinner and a caret, judged by what each one shows: a spinner visibly stops after
+    // liveStop identical frames; a caret only stands still on or off for a whole phase anyway, so it "stops" once one
+    // source frame stays on screen for a full blink phase (30 frames). Rule texts are fixed (the size is the value),
+    // so one stop is one finding however long it lasts.
+    const caret = it.k === 'caret'
+    const stopAt = caret ? BLINK_FRAMES : lim.liveStop
     for (const [a, b] of spans(ok)) {
-      if (it.k === 'caret') {
-        const t0 = it.t0 ?? T(it.a)
-        const state = (f: number) => { const d = T(shown[f]!) - t0; return d < 0 ? 1 : Math.floor(d / (BLINK_FRAMES * FRAME_MS)) % 2 }
-        let prev = -1
-        for (let f = a + 1; f <= b; f++) {
-          if (state(f) === state(f - 1)) continue
-          if (prev >= 0) {
-            const len = f - prev
-            if (Math.abs(len - BLINK_FRAMES) > lim.blinkTol) add(len < BLINK_FRAMES / 2 || len > 2 * BLINK_FRAMES ? 'error' : 'warn', `caret blink phase lasts ${len} frames on screen (the browser's is ${BLINK_FRAMES}): the edit changes its speed or holds it`, prev, f, len, BLINK_FRAMES)
-          }
-          prev = f
-        }
-        continue
+      let run = a
+      for (let f = a + 1; f <= b + 1; f++) {
+        if (f <= b && T(shown[f]!) === T(shown[f - 1]!)) continue
+        if (f - run >= stopAt) add('error', `${what} stops: one source frame stays on screen`, run, f, f - run, stopAt)
+        run = f
       }
-      let same = 0
       for (let f = a; f < b; f++) {
         const dt = T(shown[f + 1]!) - T(shown[f]!)
         if (dt < -0.5) add('error', `${what} runs backwards`, f, f + 1, Math.round(dt), 0)
         else if (dt > lim.liveJump * FRAME_MS) add('error', `${what} jumps ahead (source frames skipped, or a settle() gap in the take)`, f, f + 1, Math.round(dt), Math.round(lim.liveJump * FRAME_MS))
-        same = Math.abs(dt) < 0.5 ? same + 1 : 0
-        if (same + 1 >= lim.liveStop) add('error', `${what} stops: the same source frame shows ${same + 1}+ times in a row`, f + 1 - same, f + 1, same + 1, lim.liveStop - 1)
       }
       for (let f = a; f + 6 <= b; f++) {
         const v = (T(shown[f + 6]!) - T(shown[f]!)) / (6 * FRAME_MS)
         if (v > lim.liveFast) add('error', `${what} plays too fast`, f, f + 6, +v.toFixed(2), lim.liveFast)
-        else if (v > 0 && (v < 0.95 || v > 1.05)) add('warn', `${what} does not play at 1x: keep it 1x while it is on screen (a src-only key before a slow-down)`, f, f + 6, +v.toFixed(2), 1)
+        else if (!caret && v > 0 && (v < 0.95 || v > 1.05)) add('warn', `${what} does not play at 1x: keep it 1x while it is on screen (a src-only key before a slow-down)`, f, f + 6, +v.toFixed(2), 1)
+      }
+      if (!caret) continue
+      // and the blink itself: every complete phase on screen lasts 30 frames
+      const t0 = it.t0 ?? T(it.a)
+      const state = (f: number) => { const d = T(shown[f]!) - t0; return d < 0 ? 1 : Math.floor(d / (BLINK_FRAMES * FRAME_MS)) % 2 }
+      let prev = -1
+      for (let f = a + 1; f <= b; f++) {
+        if (state(f) === state(f - 1)) continue
+        if (prev >= 0) {
+          const len = f - prev
+          if (Math.abs(len - BLINK_FRAMES) > lim.blinkTol) add(len < BLINK_FRAMES / 2 || len > 2 * BLINK_FRAMES ? 'error' : 'warn', `caret blink phase is not ${BLINK_FRAMES} frames on screen (the browser's 500 ms): the edit changes its speed or holds it`, prev, f, len, BLINK_FRAMES)
+        }
+        prev = f
       }
     }
     // a chapter card holds keys[0].src still for hold + unfold

@@ -15,8 +15,8 @@
  },
  {
   "name": "BAD_SPINNER_FREEZE",
-  "about": "the take holds one source frame for 0.5 s while the spinner is on screen",
-  "expect": [["error", "stops"]],
+  "about": "the take holds one source frame for 0.5 s while the spinner is on screen: one finding for the whole stop",
+  "expect": [["error", "stops", 1]],
   "dur": 2.5,
   "keys": [
    { "t": 0, "src": 100, "cam": [720, 405, 1] },
@@ -26,7 +26,7 @@
    { "t": 2, "src": 190, "cam": [720, 405, 1] },
    { "t": 2.5, "src": 220, "cam": [720, 405, 1] }
   ],
-  "live": [{ "k": "loop", "a": 0, "b": 400, "r": [700, 380, 40, 40] }]
+  "live": [{ "k": "loop", "a": 130, "b": 190, "r": [700, 380, 40, 40] }]
  },
  {
   "name": "BAD_SPINNER_AT_SHOT_END",
@@ -154,8 +154,8 @@
  },
  {
   "name": "BAD_CARET_HOLD",
-  "about": "the take holds one source frame for 1 s while the caret is on screen: one phase lasts about 90 frames",
-  "expect": [["error", "caret blink phase lasts"]],
+  "about": "the take holds one source frame for 1 s while the caret is on screen: it stops, and one phase lasts about 90 frames",
+  "expect": [["error", "stops", 1], ["error", "caret blink phase is not"]],
   "dur": 3.5,
   "keys": [
    { "t": 0, "src": 100, "cam": [720, 405, 1] },
@@ -171,7 +171,7 @@
  {
   "name": "BAD_CARET_SLOW",
   "about": "0.6x playback while the caret is on screen: a phase lasts about 50 frames",
-  "expect": [["warn", "caret blink phase lasts"]],
+  "expect": [["warn", "caret blink phase is not"]],
   "dur": 4,
   "keys": [
    { "t": 0, "src": 100, "cam": [720, 405, 1] },
@@ -182,6 +182,104 @@
    { "t": 4, "src": 244, "cam": [720, 405, 1] }
   ],
   "live": [{ "k": "caret", "a": 130, "b": 190, "r": [400, 300, 200, 30], "t0": 1666.67 }]
+ },
+ {
+  "name": "BAD_CARET_FROZEN",
+  "about": "the whole 2.5 s shot holds one source frame while the caret is on screen (no blink phase ever closes)",
+  "expect": [["error", "stops", 1]],
+  "dur": 2.5,
+  "keys": [
+   { "t": 0, "src": 160, "cam": [720, 405, 1] },
+   { "t": 2.5, "src": 160, "cam": [720, 405, 1] }
+  ],
+  "live": [{ "k": "caret", "a": 100, "b": 300, "r": [400, 300, 200, 30], "t0": 1666.67 }]
+ },
+ {
+  "name": "BAD_CARET_START_HOLD",
+  "about": "the shot opens on one source frame for 2 s, then plays at 1x, the caret on screen throughout",
+  "expect": [["error", "stops", 1]],
+  "dur": 3.5,
+  "keys": [
+   { "t": 0, "src": 130, "cam": [720, 405, 1] },
+   { "t": 2, "src": 130, "cam": [720, 405, 1] },
+   { "t": 2.5, "src": 160, "cam": [720, 405, 1] },
+   { "t": 3, "src": 190, "cam": [720, 405, 1] },
+   { "t": 3.5, "src": 220, "cam": [720, 405, 1] }
+  ],
+  "live": [{ "k": "caret", "a": 100, "b": 300, "r": [400, 300, 200, 30], "t0": 1666.67 }]
+ },
+ {
+  "name": "BAD_CARET_BACKWARDS",
+  "about": "playback goes back from source frame 190 to 130 while the caret is on screen",
+  "expect": [["error", "runs backwards"]],
+  "dur": 2.5,
+  "keys": [
+   { "t": 0, "src": 130, "cam": [720, 405, 1] },
+   { "t": 0.5, "src": 160, "cam": [720, 405, 1] },
+   { "t": 1, "src": 190, "cam": [720, 405, 1] },
+   { "t": 1.5, "src": 160, "cam": [720, 405, 1] },
+   { "t": 2, "src": 130, "cam": [720, 405, 1] },
+   { "t": 2.5, "src": 100, "cam": [720, 405, 1] }
+  ],
+  "live": [{ "k": "caret", "a": 100, "b": 300, "r": [400, 300, 200, 30], "t0": 1666.67 }]
+ },
+ {
+  "name": "BAD_CARET_JUMP",
+  "about": "playback skips 80 source frames in about one output frame (no dissolve) while the caret is on screen",
+  "expect": [["error", "jumps ahead"]],
+  "dur": 2,
+  "keys": [
+   { "t": 0, "src": 100, "cam": [720, 405, 1] },
+   { "t": 0.5, "src": 130, "cam": [720, 405, 1] },
+   { "t": 1, "src": 160, "cam": [720, 405, 1] },
+   { "t": 1.02, "src": 240, "cam": [720, 405, 1] },
+   { "t": 1.5, "src": 269, "cam": [720, 405, 1] },
+   { "t": 2, "src": 299, "cam": [720, 405, 1] }
+  ],
+  "live": [{ "k": "caret", "a": 100, "b": 400, "r": [400, 300, 200, 30], "t0": 1666.67 }]
+ },
+ {
+  "name": "BAD_CARET_FAST",
+  "about": "3x playback while the caret is on screen",
+  "expect": [["error", "plays too fast"]],
+  "dur": 1.5,
+  "keys": [
+   { "t": 0, "src": 100, "cam": [720, 405, 1] },
+   { "t": 0.5, "src": 190, "cam": [720, 405, 1] },
+   { "t": 1, "src": 280, "cam": [720, 405, 1] },
+   { "t": 1.5, "src": 370, "cam": [720, 405, 1] }
+  ],
+  "live": [{ "k": "caret", "a": 190, "b": 280, "r": [400, 300, 200, 30], "t0": 1666.67 }]
+ },
+ {
+  "name": "OK_CARET_FROZEN_OFF_SCREEN",
+  "about": "the same 2.5 s hold, but the camera frames a part of the screen without the caret",
+  "expect": [],
+  "dur": 2.5,
+  "keys": [
+   { "t": 0, "src": 160, "cam": [1080, 607.5, 2] },
+   { "t": 2.5, "src": 160, "cam": [1080, 607.5, 2] }
+  ],
+  "live": [{ "k": "caret", "a": 100, "b": 300, "r": [400, 300, 200, 30], "t0": 1666.67 }]
+ },
+ {
+  "name": "WARN_CARET_SHORT_HOLD",
+  "about": "a 0.25 s hold (15 frames, under one phase): not a stop for a caret, only the longer phase it makes is a warning",
+  "expect": [["warn", "caret blink phase is not"]],
+  "expectNot": [["error", "stops"]],
+  "dur": 3,
+  "keys": [
+   { "t": 0, "src": 100, "cam": [720, 405, 1] },
+   { "t": 0.5, "src": 130, "cam": [720, 405, 1] },
+   { "t": 1, "src": 160, "cam": [720, 405, 1] },
+   { "t": 1.1, "src": 166, "cam": [720, 405, 1] },
+   { "t": 1.35, "src": 166, "cam": [720, 405, 1] },
+   { "t": 1.45, "src": 172, "cam": [720, 405, 1] },
+   { "t": 2, "src": 205, "cam": [720, 405, 1] },
+   { "t": 2.5, "src": 235, "cam": [720, 405, 1] },
+   { "t": 3, "src": 265, "cam": [720, 405, 1] }
+  ],
+  "live": [{ "k": "caret", "a": 100, "b": 300, "r": [400, 300, 200, 30], "t0": 1666.67 }]
  },
  {
   "name": "BAD_CARD_HOLDS_SPINNER",

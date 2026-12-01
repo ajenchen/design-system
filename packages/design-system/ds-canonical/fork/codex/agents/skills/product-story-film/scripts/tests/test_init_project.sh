@@ -3,7 +3,10 @@
 # replaced by a stub (no network), into a workdir whose path has a space, a '#' and CJK characters. It must fill every
 # __WORKDIR__ placeholder with that exact path and exit 0.
 #
-# usage: bash scripts/tests/test_init_project.sh [scratch dir]
+# 保證: init_project.sh 在跑它的這台機器(CI 的 verify-static 是 Linux;本機 macOS)把每個 __WORKDIR__ 換成工作資料夾的完整路徑並 exit 0
+# 紅: 沒換乾淨、Film.tsx 的 ROOT 不是該路徑、安裝那一步沒跑到、cap/capture.cjs 沒複製、或 init 非 0 結束 → 逐項印 FAIL、exit 1
+# 綠: 以上全部成立 → PASS、exit 0
+# usage: bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh [scratch dir]
 # Control (run once by hand, 2026-12-01 on macOS): the previous line 19 (`xargs -r sed -i "s#…#…#g"`) fails this test,
 # because macOS sed reads the expression as the backup suffix and exits 1.
 set -euo pipefail

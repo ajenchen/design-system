@@ -22,6 +22,14 @@
   #video { position: absolute; left: 700px; top: 340px; width: 320px; height: 180px; background: #888; }
   #frame { position: absolute; left: 1080px; top: 340px; width: 300px; height: 140px; border: 0; }
   #shadow-host { position: absolute; left: 1080px; top: 520px; width: 300px; height: 60px; display: block; }
+  /* the product steering its own animations: a WAAPI marker it reverses and speeds up, a CSS one it pauses */
+  .track { position: absolute; top: 700px; width: 600px; height: 30px; border: 1px solid #ccc; overflow: hidden; }
+  #waapi-track { left: 100px; }
+  #css-track { left: 760px; }
+  .track > div { position: absolute; left: 0; top: 0; width: 4px; height: 30px; background: #000; }
+  #css-marker { animation: slide4 4s linear infinite; }
+  #css-marker.held { animation-play-state: paused; }
+  @keyframes slide4 { to { transform: translateX(596px); } }
 </style>
 </head>
 <body>
@@ -38,7 +46,17 @@
 <video id="video" src="blink.webm" autoplay muted loop playsinline></video>
 <iframe id="frame" src="frame.html" title="frame"></iframe>
 <shadow-marker id="shadow-host"></shadow-marker>
+<div class="track" id="waapi-track"><div id="waapi-marker"></div></div>
+<div class="track" id="css-track"><div id="css-marker"></div></div>
 <script>
+  // 596 px in 4 s = 2.48 px a frame; the take calls these between frames
+  const wa = document.getElementById('waapi-marker').animate(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(596px)' }], { duration: 4000, iterations: Infinity });
+  window.__demo = {
+    reverse: () => wa.reverse(),
+    speed: (r) => wa.updatePlaybackRate(r),
+    hold: (on) => document.getElementById('css-marker').classList.toggle('held', on),
+  };
   const list = document.getElementById('list');
   for (let i = 0; i < 60; i++) {
     const r = document.createElement('div');
