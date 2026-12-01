@@ -347,33 +347,47 @@ function matchesVerifiedBraceExpansionAuditPreimage(finding) {
 
 // 2026-11-05:上游 2026-10-30T23:09Z 發 GHSA-g3hv-75wg-m249(minimatch,moderate,>=7.0.0 <11.0.1)與
 // GHSA-3g3m-2fjr-6pw4(glob,moderate,>=9.0.0 <=14.0.1),修正只在新大版(minimatch 11.0.1 / glob 14.0.2)。
-// 專案自己樹上的 minimatch 10.2.5 / glob 13.0.6 已用 package.json overrides 真升到 11.0.4 / 14.0.3(不認列)。
+// 專案自己樹上的 minimatch 10.2.5 / glob 13.0.6 已用 package.json overrides 真升到 11.0.4 / 14.0.3(不認列;2026-12-01 再升 11.0.9 / 14.0.6,見下段)。
 // 剩下的是 npm 11.19.0 **內建**的那兩份:npm 最新 11.21.2 / 12.2.2(2026-11-04)仍宣告 minimatch ^10.2.5、glob ^13.0.6,
 // 沒有任何 npm release 帶修正版;修補層換成 minimatch 11 會讓 npm 自己的 glob 13 壞掉(11 拿掉 makeRe / regexp / AST,
 // glob 13 的 Pattern 依賴它們),所以只能逐字認列。曝險:minimatch 那則要「攻擊者能提供 glob 樣式」且 optimizationLevel >= 2;
 // npm 內用到樣式的是 map-workspaces(我們自己 package.json 的 workspaces)、ignore-walk / npm-packlist(我們自己套件的
 // files / .npmignore,只在 pack / publish 我們自己的套件時跑)、@tufjs/models(sigstore TUF 已簽章中繼資料的委派路徑),
 // 沒有外部可控的樣式;glob 那則只影響「靠 AbortSignal 限制走訪成本」的呼叫者,npm 內沒有人這樣用。dev-only CLI,不進產品。
-// 這兩則讓 npm 內 29 個套件變成「只因它們而受影響」的 metavulnerability(自己沒有任何 advisory,via 全是名字)。
+// 這兩則讓 npm 內 29 個套件變成「只因它們而受影響」的 metavulnerability(自己沒有任何 advisory,via 全是名字;2026-12-01 縮成 16 個,見下段)。
 // 要保證的性質不是那 29 條 range 字串(registry 依各套件版本清單算出,上游一發版就變,M37),而是:
 // (1) 只存在於 npm 內建的那一份節點;(2) 沒有自己的 advisory;(3) via 只指向本清單或兩個根(minimatch / glob),
 // 而且那些名字真的在同一份報告裡、各自也通過認列;(4) effects 不離開 npm 的內建樹。名字清單逐字釘(npm 是 exact 11.19.0,
 // 內部相依圖不會自己變),多一個、少一個節點、帶自己的 advisory、via 指到清單外 —— 一律 fail closed。
+//
+// 2026-12-01(DS PR #185 run 46568359649 的 36 個 job 與 workspace 0.1.0-beta.157 setup:all 全紅在 glob 這一筆):
+// 上游兩次改動,GitHub advisory API 與 registry bulk 端點讀回:
+//   ① 2026-11-30T15:53Z 改 GHSA-3g3m-2fjr-6pw4:拆成兩段 —— >=9.0.0 <13.0.7(修在 13.0.7,registry source 1250742)與
+//      >=14.0.0 <=14.0.1(修在 14.0.2,source 1250743;不含 13.0.6,所以不進這筆 via)。舊的 1244013 / <=14.0.1 一段不再供應。
+//   ② 2026-12-01T01:39Z 新發 GHSA-qxr8-q827-836c(glob 的 `ignore` 樣式沒帶 braceExpandMax,moderate,>=13.0.5 <=14.0.5,
+//      **只修在 14.0.6**,source 1250818)。它同時打到專案自己樹上的 glob 14.0.3 → 根樹那份真升:overrides glob 14.0.3 → 14.0.6、
+//      minimatch 11.0.4 → 11.0.9(glob 14.0.6 要 ^11.0.5;兩者都是發布滿兩週、已含修正的版本),不認列。
+// npm 內建那份仍是 13.0.6。為何不用修補層換成 13.0.7:13 線沒有任何版本修 ②(13.0.7 仍在 >=13.0.5 範圍,glob 的 v13-legacy 就是 13.0.7),
+// 換成 13.0.7 也拿不掉這筆;換 14.0.6 要 minimatch ^11 / path-scurry ^3,npm 11.19.0 內建的是 10.2.5 / 2.0.2,而 minimatch 11 會讓
+// npm 其餘用 minimatch 的內建套件壞掉(上段);修補層多一個 slot 也要 consumer 的 package.json 多一個 alias,升級交易不改 consumer 的
+// devDependencies(sync-all 只改 DS 版號),等於把正在等 158 解鎖的 workspace 再鎖一次。所以照舊逐字認列,只認 npm 內建那一份。
+// 曝險:① 只影響「靠 AbortSignal 限制走訪成本」的呼叫者,npm 內沒有人這樣用;② 要「攻擊者能提供 ignore 樣式」,npm 內用 glob 的
+// map-workspaces(我們自己 package.json 的 workspaces)、cacache(固定樣式)、@npmcli/package-json(我們自己套件的 directories)都沒有
+// 外部可控的 ignore 樣式,而且內建的 minimatch 10.2.5 本來就沒有 braceExpandMax(它的放大另由 GHSA-g3hv 那則認列)。
+// 這兩則之後只經 minimatch / glob 受影響的內建套件從 29 個縮成 16 個(registry 依新的版本範圍重算;cacache、make-fetch-happen、
+// npm-registry-fetch 那一串不再受影響),npm 那筆的 via 從 26 個名字縮成 14 個。兩份清單照 2026-12-01 以治理版 npm 11.19.0 對本 commit
+// 鎖檔實跑的報告逐字釘(本機 `npm audit --json --package-lock-only`,與 11-27 已比對過的 CI 形狀同一個讀法)。
 const NPM_BUNDLED_GLOB_ADVISORY_ROOTS = Object.freeze(['glob', 'minimatch'])
 const NPM_BUNDLED_GLOB_ADVISORY_CLOSURE = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
-  '@npmcli/package-json', '@npmcli/run-script', '@sigstore/sign', '@sigstore/tuf', '@tufjs/models',
-  'cacache', 'ignore-walk', 'init-package-json', 'libnpmaccess', 'libnpmdiff', 'libnpmexec', 'libnpmfund',
-  'libnpmorg', 'libnpmpack', 'libnpmpublish', 'libnpmsearch', 'libnpmteam', 'libnpmversion',
-  'make-fetch-happen', 'npm-packlist', 'npm-profile', 'npm-registry-fetch', 'pacote', 'sigstore', 'tuf-js',
+  '@sigstore/tuf', '@tufjs/models', 'ignore-walk', 'libnpmdiff', 'libnpmexec', 'libnpmfund',
+  'libnpmpack', 'libnpmpublish', 'npm-packlist', 'pacote', 'sigstore', 'tuf-js',
 ])
-// npm 那筆 metavulnerability 在這兩則之後的 via(npm 的直接相依裡受影響的那些)= tar + 上面兩個根 + 清單中 npm 直接依賴的 23 個。
+// npm 那筆 metavulnerability 在這兩則之後的 via(npm 的直接相依裡受影響的那些)= tar + 上面兩個根 + 清單中 npm 直接依賴的 11 個。
 const NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
-  '@npmcli/package-json', '@npmcli/run-script', '@sigstore/tuf', 'cacache', 'glob', 'init-package-json',
-  'libnpmaccess', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmorg', 'libnpmpack', 'libnpmpublish',
-  'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'minimatch', 'npm-profile',
-  'npm-registry-fetch', 'pacote', 'tar',
+  '@sigstore/tuf', 'glob', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish',
+  'minimatch', 'pacote', 'tar',
 ])
 // 形狀 (C) 的 via = 上面那份拿掉 tar(見 npm 分支 2026-11-27 說明);由同一份清單推導,不另抄一份名單。
 const NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE_LOCKED_FIXED_TAR = Object.freeze(
@@ -654,7 +668,7 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     return
   }
   if (name === 'minimatch') {
-    // 2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.4);
+    // 2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.9);
     // 根樹再出現 minimatch 節點(overrides 被拿掉、某個相依改釘)= 專案自己的相依又受影響 → 必紅。
     invariant(
       finding.severity === 'moderate'
@@ -670,14 +684,17 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     return
   }
   if (name === 'glob') {
-    // 2026-11-05:同上;npm 內建的 glob 13.0.6 自己有 GHSA-3g3m-2fjr-6pw4,另外經內建 minimatch 受影響(via 多一個名字)。
+    // 2026-11-05:同上;npm 內建的 glob 13.0.6 自己有通報,另外經內建 minimatch 受影響(via 多一個名字)。
+    // 2026-12-01:自己的通報 = GHSA-3g3m 改版後含 13.0.6 的那一段 + 新發的 GHSA-qxr8(見常數上方說明),順序 = npm audit 回傳順序。
+    // 根樹再出現 glob 節點(overrides 被拿掉、14.0.6 以下)= 專案自己的相依受影響 → nodes 不符,必紅。
     invariant(
       finding.severity === 'moderate'
         && finding.isDirect === false
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/glob'])
-        && finding.range === '9.0.0 - 14.0.1'
+        && finding.range === '9.0.0 - 14.0.5'
         && matchesAdvisoriesAndNameVia(finding, 'glob', [
-          { source: 1244013, range: '>=9.0.0 <=14.0.1', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' },
+          { source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' },
+          { source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' },
         ], ['minimatch'])
         && Object.hasOwn(findings, 'minimatch')
         && effectsStayInsideBundledGlobClosure(finding),
@@ -686,7 +703,7 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     return
   }
   if (NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.includes(name)) {
-    // 2026-11-05:npm 內建、只經 minimatch / glob 受影響的 29 個套件(見常數上方說明)。range 不釘(上游發版就變)。
+    // 2026-11-05:npm 內建、只經 minimatch / glob 受影響的套件(見常數上方說明;2026-12-01 起 16 個)。range 不釘(上游發版就變)。
     invariant(
       finding.severity === 'moderate'
         && finding.isDirect === false
@@ -748,6 +765,9 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     //   (C) 嚴重度剛好 moderate、via 剛好等於 (B) 拿掉 tar、via 的每個名字都在同一份報告裡(各自另有認列)、
     //       同一份報告裡**沒有** tar 那筆(有 tar 卻不在 npm 的 via = 形狀自相矛盾)、治理版仍被列為受影響。
     //       多一條 / 少一條 via、嚴重度不是 moderate、報告裡仍有 tar —— 一律 fail closed。
+    // 2026-12-01:(B) 的 via 隨 glob 兩則重算從 26 個名字縮成 14 個(見 NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE 上方說明);
+    // (C) 照舊由 (B) 拿掉 tar 推導。本機以治理版 npm 對鎖檔實跑:原鎖檔 = (B)(high、`*`);把內建 tar 記成 7.5.22(另一變體
+    // 再加 brace-expansion 5.0.12)= (C)(moderate、`7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0`)。
     const governed = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
     const shared = finding.isDirect === true
       && exactArray(finding.nodes, ['node_modules/npm'])

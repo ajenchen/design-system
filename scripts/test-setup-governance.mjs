@@ -489,8 +489,9 @@ test('canonical product template keeps both exact runtime-overlay aliases and th
     // `@storybook/react-vite` 10.6.9 自己要 docgen 外掛 `^0.7.0`,原本 8.6 時代把它拉到 0.6.4 的 override 會反過來降級 → 退場。
     // 2026-11-05:GHSA-3g3m-2fjr-6pw4 / GHSA-g3hv-75wg-m249 —— storybook → docgen 外掛 → glob 13 → minimatch 10 在 consumer 樹上,
     // 修正只在新大版;與根 package.json 同一組 overrides(根樹實測 eslint / typescript-eslint / storybook 建置照常)。
-    glob: '14.0.3',
-    minimatch: '11.0.4',
+    // 2026-12-01:GHSA-qxr8-q827-836c(glob >=13.0.5 <=14.0.5,修在 14.0.6)打到 14.0.3 → glob 14.0.6、minimatch 11.0.9(glob 14.0.6 要 ^11.0.5)。
+    glob: '14.0.6',
+    minimatch: '11.0.9',
     postcss: '8.5.23',
   })
 })
@@ -1009,48 +1010,39 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       assert.throws(() => evaluate(withProject), expected, `${name}:專案相依的通報不可被認列,必紅並指名`)
     }
   }
-  // 2026-11-05:上游 10-30 發 GHSA-g3hv-75wg-m249(minimatch)/ GHSA-3g3m-2fjr-6pw4(glob)之後,治理版 npm 11.19.0 對本 commit
-  // 鎖檔(根樹 minimatch / glob 已 overrides 到 11.0.4 / 14.0.3、vite 6.4.5)跑出的真實形狀:npm 內建的 minimatch / glob 兩個根、
-  // 29 個只經它們受影響的內建套件、npm 那筆 via 變 26 個名字且 range 變 `*`。PR #169 2a051b59 那輪每個 job 都死在
-  // 「…unremediated high/moderate finding:@eslint/config-array(…)」—— 那一筆(根樹)必須照舊紅,認列只給 npm 內建樹。
+  // 2026-11-05:上游 10-30 發 GHSA-g3hv-75wg-m249(minimatch)/ GHSA-3g3m-2fjr-6pw4(glob)之後,認列 npm 內建的 minimatch / glob
+  // 兩個根與只經它們受影響的內建套件;PR #169 2a051b59 那輪每個 job 都死在「…unremediated high/moderate finding:@eslint/config-array(…)」
+  // —— 那一筆(根樹)必須照舊紅,認列只給 npm 內建樹。
+  // 2026-12-01(DS PR #185 全紅):上游 11-30T15:53Z 把 GHSA-3g3m 拆段(13 線修在 13.0.7)、12-01T01:39Z 新發 GHSA-qxr8-q827-836c(>=13.0.5 <=14.0.5,
+  // 只修在 14.0.6)之後,治理版 npm 11.19.0 對本 commit 鎖檔(根樹 glob / minimatch 已 overrides 到 14.0.6 / 11.0.9)以
+  // `npm audit --json --package-lock-only` 跑出的真實形狀:內建 glob 帶兩則 + 經 minimatch、16 個只經兩個根受影響的內建套件、
+  // npm 那筆 via 14 個名字且 range `*`。下面的表格逐字取自那份報告。
   {
-    const closureTable = [ // [name, range, via, effects] —— 11-05 實測,順序 = npm audit 回傳順序
-      ['@npmcli/arborist', '>=6.2.6', ['@npmcli/map-workspaces', '@npmcli/metavuln-calculator', '@npmcli/package-json', '@npmcli/run-script', 'cacache', 'minimatch', 'npm-registry-fetch', 'pacote'], ['libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'npm']],
-      ['@npmcli/config', '>=8.3.4', ['@npmcli/map-workspaces', '@npmcli/package-json'], ['npm']],
-      ['@npmcli/map-workspaces', '>=3.0.3', ['@npmcli/package-json', 'glob', 'minimatch'], ['@npmcli/arborist', '@npmcli/config', 'npm']],
-      ['@npmcli/metavuln-calculator', '>=7.0.0', ['cacache', 'pacote'], ['@npmcli/arborist', 'npm']],
-      ['@npmcli/package-json', '>=3.1.0', ['glob'], ['@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/run-script', 'init-package-json', 'libnpmexec', 'libnpmpublish', 'npm', 'pacote']],
-      ['@npmcli/run-script', '>=7.0.4', ['@npmcli/package-json'], ['@npmcli/arborist', 'libnpmexec', 'libnpmpack', 'libnpmversion', 'npm', 'pacote']],
-      ['@sigstore/sign', '>=2.0.0', ['make-fetch-happen'], ['sigstore']],
-      ['@sigstore/tuf', '*', ['tuf-js'], ['npm', 'sigstore']],
-      ['@tufjs/models', '>=1.0.1', ['minimatch'], ['tuf-js']],
-      ['cacache', '>=17.0.5', ['glob'], ['@npmcli/arborist', '@npmcli/metavuln-calculator', 'make-fetch-happen', 'npm', 'pacote']],
-      ['ignore-walk', '>=6.0.2', ['minimatch'], ['npm-packlist']],
-      ['init-package-json', '>=6.0.1', ['@npmcli/package-json'], ['npm']],
-      ['libnpmaccess', '>=8.0.0-pre.0', ['npm-registry-fetch'], ['npm']],
+    const closureTable = [ // [name, range, via, effects] —— 12-01 實測,順序 = npm audit 回傳順序
+      ['@npmcli/arborist', '>=6.2.6', ['@npmcli/map-workspaces', '@npmcli/metavuln-calculator', 'minimatch', 'pacote'], ['libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'npm']],
+      ['@npmcli/config', '9.0.0 - 11.0.0-pre.3', ['@npmcli/map-workspaces'], ['npm']],
+      ['@npmcli/map-workspaces', '3.0.3 - 6.0.0', ['minimatch'], ['@npmcli/arborist', '@npmcli/config', 'npm']],
+      ['@npmcli/metavuln-calculator', '8.0.0 - 9.0.3', ['pacote'], ['@npmcli/arborist', 'npm']],
+      ['@sigstore/tuf', '<=4.0.2', ['tuf-js'], ['npm', 'sigstore']],
+      ['@tufjs/models', '1.0.1 - 5.0.2', ['minimatch'], ['tuf-js']],
+      ['ignore-walk', '6.0.2 - 9.0.0', ['minimatch'], ['npm-packlist']],
       ['libnpmdiff', '>=5.0.14', ['@npmcli/arborist', 'minimatch', 'pacote'], ['npm']],
-      ['libnpmexec', '>=5.0.14', ['@npmcli/arborist', '@npmcli/package-json', '@npmcli/run-script', 'pacote'], ['npm']],
+      ['libnpmexec', '>=5.0.14', ['@npmcli/arborist', 'pacote'], ['npm']],
       ['libnpmfund', '>=4.0.14', ['@npmcli/arborist'], ['npm']],
-      ['libnpmorg', '>=6.0.0-pre.0', ['npm-registry-fetch'], ['npm']],
-      ['libnpmpack', '>=5.0.14', ['@npmcli/arborist', '@npmcli/run-script', 'pacote'], ['npm']],
-      ['libnpmpublish', '>=9.0.0-pre.0', ['@npmcli/package-json', 'npm-registry-fetch', 'sigstore'], ['npm']],
-      ['libnpmsearch', '>=7.0.0-pre.0', ['npm-registry-fetch'], ['npm']],
-      ['libnpmteam', '>=6.0.0-pre.0', ['npm-registry-fetch'], ['npm']],
-      ['libnpmversion', '>=6.0.0', ['@npmcli/run-script'], ['npm']],
-      ['make-fetch-happen', '>=13.0.0', ['cacache'], ['@sigstore/sign', 'npm', 'npm-registry-fetch', 'tuf-js']],
-      ['npm-packlist', '>=8.0.1', ['ignore-walk'], ['pacote']],
-      ['npm-profile', '>=9.0.0', ['npm-registry-fetch'], ['npm']],
-      ['npm-registry-fetch', '>=16.0.0', ['make-fetch-happen'], ['@npmcli/arborist', 'libnpmaccess', 'libnpmorg', 'libnpmpublish', 'libnpmsearch', 'libnpmteam', 'npm', 'npm-profile', 'pacote']],
-      ['pacote', '>=17.0.0', ['@npmcli/package-json', '@npmcli/run-script', 'cacache', 'npm-packlist', 'npm-registry-fetch', 'sigstore'], ['@npmcli/arborist', '@npmcli/metavuln-calculator', 'libnpmdiff', 'libnpmexec', 'libnpmpack', 'npm']],
-      ['sigstore', '>=1.6.0', ['@sigstore/sign', '@sigstore/tuf'], ['libnpmpublish', 'pacote']],
-      ['tuf-js', '>=1.1.2', ['@tufjs/models', 'make-fetch-happen'], ['@sigstore/tuf']],
+      ['libnpmpack', '>=5.0.14', ['@npmcli/arborist', 'pacote'], ['npm']],
+      ['libnpmpublish', '9.0.0-pre.0 - 11.2.1', ['sigstore'], ['npm']],
+      ['npm-packlist', '8.0.1 - 10.0.4', ['ignore-walk'], ['pacote']],
+      ['pacote', '17.0.2 - 21.5.3', ['npm-packlist', 'sigstore'], ['@npmcli/arborist', '@npmcli/metavuln-calculator', 'libnpmdiff', 'libnpmexec', 'libnpmpack', 'npm']],
+      ['sigstore', '1.6.0 - 4.1.1', ['@sigstore/tuf'], ['libnpmpublish', 'pacote']],
+      ['tuf-js', '1.1.2 - 6.0.2', ['@tufjs/models'], ['@sigstore/tuf']],
     ]
-    const globAdvisory = { source: 1244013, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate', range: '>=9.0.0 <=14.0.1' }
+    const globAdvisories = [
+      { source: 1250742, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate', range: '>=9.0.0 <13.0.7' },
+      { source: 1250818, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate', range: '>=13.0.5 <=14.0.5' },
+    ]
     const minimatchAdvisory = { source: 1244623, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate', range: '>=7.0.0 <11.0.1' }
-    const npmVia = ['@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator', '@npmcli/package-json',
-      '@npmcli/run-script', '@sigstore/tuf', 'cacache', 'glob', 'init-package-json', 'libnpmaccess', 'libnpmdiff', 'libnpmexec', 'libnpmfund',
-      'libnpmorg', 'libnpmpack', 'libnpmpublish', 'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'minimatch',
-      'npm-profile', 'npm-registry-fetch', 'pacote', 'tar']
+    const npmVia = ['@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator', '@sigstore/tuf', 'glob',
+      'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish', 'minimatch', 'pacote', 'tar']
     const recount = (value) => {
       const counts = { info: 0, low: 0, moderate: 0, high: 0, critical: 0 }
       for (const entry of Object.values(value.vulnerabilities)) counts[entry.severity] += 1
@@ -1059,8 +1051,8 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     }
     const withGlobClosure = structuredClone(report)
     withGlobClosure.vulnerabilities.glob = {
-      name: 'glob', severity: 'moderate', isDirect: false, via: [structuredClone(globAdvisory), 'minimatch'],
-      effects: ['@npmcli/map-workspaces', '@npmcli/package-json', 'cacache', 'npm'], range: '9.0.0 - 14.0.1',
+      name: 'glob', severity: 'moderate', isDirect: false, via: [...structuredClone(globAdvisories), 'minimatch'],
+      effects: ['npm'], range: '9.0.0 - 14.0.5',
       nodes: ['node_modules/npm/node_modules/glob'], fixAvailable: { name: 'npm', version: '9.6.2', isSemVerMajor: true },
     }
     withGlobClosure.vulnerabilities.minimatch = {
@@ -1081,10 +1073,45 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.deepEqual(
       [...evaluate(withGlobClosure).remediatedFindings].sort(),
       [...new Set(expectedNames)].sort(),
-      '11-05 真實形狀(根樹已升版,只剩 npm 內建樹)必須放行',
+      '12-01 真實形狀(根樹已升版,只剩 npm 內建樹)必須放行',
     )
     const closureMessage = (name) => new RegExp(`npm audit ${name.replace(/[/@.-]/g, '\\$&')} finding differs from the acknowledged bundled minimatch/glob closure`)
     const mutate = (fn) => { const value = structuredClone(withGlobClosure); fn(value.vulnerabilities); return recount(value) }
+
+    // 認列必須綁已驗過的修補層收據:同一份真實形狀,收據與執行環境的修補層對不上 → 整份不放行(不會只看形狀)。
+    assert.throws(() => evaluate(withGlobClosure, {
+      installedOverlayReceipt: { ...installedOverlayReceipt, identityDigest: 'd'.repeat(64) },
+    }), /matching runtime and installed-tree receipts/, '真實形狀 + 修補層收據對不上必紅')
+    assert.throws(() => evaluate(withGlobClosure, {
+      installedOverlayReceipt: { ...installedOverlayReceipt, status: 'applied' },
+    }), /matching runtime and installed-tree receipts/, '真實形狀 + 安裝樹修補層沒驗過必紅')
+
+    // 對照組(M32):上游改版前、本檔上一版認列的 glob 形狀,現在都必須判漂移 —— 若 evaluator 只比名字或只比網址,這幾格會紅。
+    // (a) 11-05 認列的形狀:舊號 1244013、>=9.0.0 <=14.0.1、range 9.0.0 - 14.0.1。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via = [{ ...globAdvisories[0], source: 1244013, range: '>=9.0.0 <=14.0.1' }, 'minimatch']
+      v.glob.range = '9.0.0 - 14.0.1'
+    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 11-05 的舊形狀必須被判成漂移')
+    // (b) 11-30T15:53Z 到 12-01T01:39Z 之間供應的形狀(DS PR #185 run 46568359649 每個 job 的那一句,訊息逐字比對)。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via = [structuredClone(globAdvisories[0]), 'minimatch']
+      v.glob.range = '9.0.0 - 13.0.7'
+    })), (error) => error.message.includes('npm audit glob finding differs from the acknowledged bundled preimage(severity=moderate range=9.0.0 - 13.0.7 nodes=node_modules/npm/node_modules/glob effects=npm via=https://github.com/advisories/GHSA-3g3m-2fjr-6pw4|minimatch)'),
+    'glob 11-30 的單則形狀必須被判成漂移(訊息與 CI 逐字相同)')
+    // (c) 沒見過的第三則通報(同範圍、同嚴重度,只有 via 多一則)→ 必紅。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via = [...structuredClone(globAdvisories), { ...globAdvisories[1], source: 1250999, url: 'https://github.com/advisories/GHSA-zzzz-zzzz-zzzz' }, 'minimatch']
+    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 多一則沒見過的通報必紅')
+    // (d) 兩則順序、範圍、號碼各自只改一個條件。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via = [structuredClone(globAdvisories[0]), 'minimatch']
+    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 少了 GHSA-qxr8(range 不變)必紅')
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via[1].range = '>=13.0.5 <14.0.6'
+    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'GHSA-qxr8 範圍改寫必紅')
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.range = '9.0.0 - 14.0.6'
+    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob finding range 改變必紅')
 
     // 根樹那筆(CI 2a051b59 逐字):專案自己的相依不可認列 —— 必紅並指名。
     assert.throws(() => evaluate(mutate((v) => {
@@ -1107,15 +1134,25 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       v.minimatch.range = '7.0.0 - 11.0.1'
     })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch range 改變必紅')
     assert.throws(() => evaluate(mutate((v) => {
-      v.glob.via = [structuredClone(globAdvisory)]
+      v.glob.via = structuredClone(globAdvisories)
     })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 少了經 minimatch 那條 = 形狀變了,必紅')
+    // 修前的根樹(overrides 還是 14.0.3,GHSA-qxr8 打到它):12-01 實跑報告的 glob 那筆是「根樹 + 內建」兩個節點,
+    // 並帶出根樹的 docgen 外掛 / @storybook/react-vite 兩筆 —— 只能真升版,兩條路都必紅。
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.nodes = ['node_modules/glob', 'node_modules/npm/node_modules/glob']
+      v.glob.effects = ['@joshwooding/vite-plugin-react-docgen-typescript', 'npm']
     })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 多出根樹節點必紅')
-    // 29 個內建套件:認列的是「只經兩個根、只在內建樹」這個性質,不是名字白名單。
     assert.throws(() => evaluate(mutate((v) => {
-      v.cacache.via = [...v.cacache.via, { source: 1249998, name: 'cacache', dependency: 'cacache', url: 'https://github.com/advisories/GHSA-yyyy-yyyy-yyyy', severity: 'moderate', range: '<20.0.5' }]
-    })), closureMessage('cacache'), '內建套件帶自己的通報必紅')
+      v['@joshwooding/vite-plugin-react-docgen-typescript'] = { name: '@joshwooding/vite-plugin-react-docgen-typescript', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['@storybook/react-vite'], range: '0.8.0 - 0.9.0', nodes: ['node_modules/@joshwooding/vite-plugin-react-docgen-typescript'] }
+    })), /unremediated high\/moderate finding:@joshwooding\/vite-plugin-react-docgen-typescript\(/, '根樹經 glob 受影響的套件必紅並指名')
+    // 內建套件:認列的是「只經兩個根、只在內建樹」這個性質,名字清單逐字釘 12-01 那 16 個。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.libnpmfund.via = [...v.libnpmfund.via, { source: 1249998, name: 'libnpmfund', dependency: 'libnpmfund', url: 'https://github.com/advisories/GHSA-yyyy-yyyy-yyyy', severity: 'moderate', range: '<7.0.5' }]
+    })), closureMessage('libnpmfund'), '內建套件帶自己的通報必紅')
+    // 11-05 那 29 個裡、12-01 已不受影響的(例:cacache)又出現 → 不在清單,必紅(多一個節點 fail closed)。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.cacache = { name: 'cacache', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['npm'], range: '>=17.0.5', nodes: ['node_modules/npm/node_modules/cacache'] }
+    })), /unremediated high\/moderate finding:cacache\(/, '11-05 清單裡已退出的內建套件再出現必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.pacote.nodes = ['node_modules/npm/node_modules/pacote', 'node_modules/pacote']
     })), closureMessage('pacote'), '內建套件多出根樹節點必紅')
@@ -1123,8 +1160,8 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       v['ignore-walk'].via = ['minimatch', 'brace-expansion']
     })), closureMessage('ignore-walk'), 'via 指到清單外的名字必紅')
     assert.throws(() => evaluate(mutate((v) => {
-      v['@sigstore/sign'].effects = [...v['@sigstore/sign'].effects, 'eslint']
-    })), closureMessage('@sigstore/sign'), '影響範圍離開 npm 內建樹必紅')
+      v.sigstore.effects = [...v.sigstore.effects, 'eslint']
+    })), closureMessage('sigstore'), '影響範圍離開 npm 內建樹必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v['tuf-js'].severity = 'high'
     })), closureMessage('tuf-js'), '嚴重度改變必紅')
@@ -1133,15 +1170,20 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       delete v['@tufjs/models']
     })), closureMessage('tuf-js'), 'via 指到的名字不在同一份報告 = 那個根沒被驗過,必紅')
     assert.throws(() => evaluate(mutate((v) => {
-      delete v['make-fetch-happen']
+      delete v.libnpmexec
     })), /finding differs from the acknowledged bundled minimatch\/glob closure|npm metavulnerability differs/, 'npm via 指到的名字不在同一份報告必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v['node-gyp'] = { name: 'node-gyp', severity: 'moderate', isDirect: false, via: ['minimatch'], effects: ['npm'], range: '>=10.0.0', nodes: ['node_modules/npm/node_modules/node-gyp'] }
     })), /unremediated high\/moderate finding:node-gyp\(/, '清單外的新內建套件必紅(名字逐字釘)')
-    // npm 那筆:via 剛好 26 個名字;多一條、少一條都紅;只經 tar 的舊形狀仍照舊三件性質。
+    // npm 那筆:via 剛好 14 個名字;多一條、少一條都紅;只經 tar 的舊形狀仍照舊三件性質。
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = [...v.npm.via, 'ssri']
     })), /npm metavulnerability differs/, 'npm via 多一條必紅')
+    // 對照組:11-05 認列的 26 個名字(多出的 12 個在 12-01 已不受影響)現在必須判漂移。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.npm.via = [...npmVia, '@npmcli/package-json', '@npmcli/run-script', 'cacache', 'init-package-json', 'libnpmaccess', 'libnpmorg',
+        'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'npm-profile', 'npm-registry-fetch']
+    })), /npm metavulnerability differs/, 'npm 11-05 的 26 個名字 via 必須被判成漂移')
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = v.npm.via.filter((entry) => entry !== 'minimatch')
     })), /npm metavulnerability differs/, 'npm via 少一條必紅')
@@ -1150,24 +1192,27 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     })), /npm metavulnerability differs/, '治理版 11.19.0 不在範圍必紅')
 
     // 2026-11-27 形狀 (C):鎖檔把 npm 內建的 tar 記成修補層的 7.5.22(修補層換掉磁碟上的 tar 之後,同一棵樹又跑了一般的
-    // npm install)。npm 那筆的嚴重度 / range / via = workspace 以 0.1.0-beta.151 跑 setup:all 回報的那一筆(下面第一個反例
-    // 把形狀印出來,逐字比對回報原文)。兩個變體都是實跑報告:只有 tar 那列被改寫,以及 brace-expansion 那列也一起被改寫。
+    // npm install)。11-27 的 range 是 workspace 以 0.1.0-beta.151 跑 setup:all 回報的那一串;12-01 以治理版 npm 對本 commit
+    // 鎖檔實跑(只改寫 tar 那列,以及 tar + brace-expansion 兩列)回的是第二串 —— range 不釘,兩串都必須放行。
     const workspaceReportedNpmRange = '6.6.0-next.0 - 6.10.1 || 7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0'
-    const lockedFixedTar = (alsoBrace, fn = () => {}) => mutate((v) => {
+    const measuredLockedFixedTarNpmRange = '7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0'
+    const lockedFixedTar = (alsoBrace, fn = () => {}, range = measuredLockedFixedTarNpmRange) => mutate((v) => {
       delete v.tar
       if (alsoBrace) delete v['brace-expansion']
       v.npm.severity = 'moderate'
       v.npm.via = npmVia.filter((entry) => entry !== 'tar')
-      v.npm.range = workspaceReportedNpmRange
+      v.npm.range = range
       fn(v)
     })
     for (const alsoBrace of [false, true]) {
-      const names = evaluate(lockedFixedTar(alsoBrace)).remediatedFindings
-      assert.ok(names.includes('npm') && !names.includes('tar') && names.includes('minimatch') && names.includes('glob'), `形狀 (C)(alsoBrace=${alsoBrace})必須放行`)
+      for (const range of [measuredLockedFixedTarNpmRange, workspaceReportedNpmRange]) {
+        const names = evaluate(lockedFixedTar(alsoBrace, () => {}, range)).remediatedFindings
+        assert.ok(names.includes('npm') && !names.includes('tar') && names.includes('minimatch') && names.includes('glob'), `形狀 (C)(alsoBrace=${alsoBrace}, range=${range})必須放行`)
+      }
     }
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.npm.via = [...v.npm.via, 'ssri'] })),
-      (error) => error.message.includes('npm metavulnerability differs from the verified tar overlay closure(severity=moderate range=6.6.0-next.0 - 6.10.1 || 7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0 nodes=node_modules/npm effects=<none> via=@npmcli/arborist|@npmcli/config|@npmcli/map-workspaces|@npmcli/metavuln-calculator|@npmcli/package-json|@npmcli/run-script)'),
-      '形狀 (C) via 多一個名字必紅(訊息的形狀與 workspace 回報逐字相同)')
+      (error) => error.message.includes('npm metavulnerability differs from the verified tar overlay closure(severity=moderate range=7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0 nodes=node_modules/npm effects=<none> via=@npmcli/arborist|@npmcli/config|@npmcli/map-workspaces|@npmcli/metavuln-calculator|@sigstore/tuf|glob)'),
+      '形狀 (C) via 多一個名字必紅(訊息帶出實際形狀)')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.npm.via = v.npm.via.filter((entry) => entry !== 'minimatch') })),
       /npm metavulnerability differs/, '形狀 (C) via 少一個名字必紅')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.npm.severity = 'high' })),
@@ -1176,7 +1221,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       /npm metavulnerability differs/, '報告裡仍有受影響的 tar、npm 的 via 卻沒有它 = 形狀自相矛盾,必紅')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.npm.range = '<=10.9.8 || 12.0.0-pre.0.0 - 12.2.2' })),
       /npm metavulnerability differs/, '形狀 (C) 治理版 11.19.0 不在範圍必紅')
-    assert.throws(() => evaluate(lockedFixedTar(false, (v) => { delete v['npm-profile'] })),
+    assert.throws(() => evaluate(lockedFixedTar(false, (v) => { delete v.libnpmpack })),
       /npm metavulnerability differs/, '形狀 (C) via 指到的名字不在同一份報告必紅')
   }
   // 2026-10-06 對照組(M32):http-cache-semantics / postcss-selector-parser 的認列是 exact shape,不是名字白名單。

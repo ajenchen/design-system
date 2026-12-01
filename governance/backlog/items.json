@@ -3276,8 +3276,10 @@
       "title": "上游改了 glob 公告(GHSA-3g3m-2fjr-6pw4,13 線出修正版 13.0.7),治理的依賴檢查判成沒見過的形狀而 fail closed —— DS 與下游所有 PR 的 CI 都被擋",
       "rootCause": "npm-bundled-glob-advisory-shape-changed",
       "valueGate": "②",
-      "suggestion": "S1:用既有 npm 內建套件修補層把 npm 11.19.0 內建的 glob 13.0.6 真換成 13.0.7(精確版號 + 雜湊),認列邏輯照新的真實形狀改、其他漂移照舊 fail closed;不放寬、不跳過;產品端經 generate 拿到同一份;158 發版後下游升級即解",
+      "suggestion": "已實作(合回 pkg/b158);剩 CI 讀回綠燈即結案。下游需自改 overrides(glob 14.0.6 / minimatch 11.0.9);以後 13 線出 GHSA-qxr8 修正版或 npm 改帶 glob 14 / minimatch 11,再評估修補層 slot 或升 npm",
       "evidence": [
+        "2026-12-01 S1 合回 pkg/b158(實作 da462f22):上游 2026-12-01T01:39Z 又發 GHSA-qxr8-q827-836c(glob ignore 沒帶 braceExpandMax,>=13.0.5 <=14.0.5,只修在 14.0.6;13 線沒有修正版)→ 專案自己的樹真修:根與範本 overrides glob 14.0.3 → 14.0.6、minimatch 11.0.4 → 11.0.9;npm 內建 glob 13.0.6 無修正版可換,照 2026-12-01 實跑形狀認列(兩則 advisory 1250742 / 1250818 + 經 minimatch,range 9.0.0 - 14.0.5,只認 npm 內建節點),其他漂移照舊 fail closed(test-setup-governance 對照組 11 種全紅)",
+        "2026-12-01 workspace 回報(consumer-feedback/2026-12-01-workspace-glob-advisory-bootstrap.md 後續):workspace#48 的 Verify consumer 沒被擋(run 46569994684),擋的是本機 setup:all 的 bootstrap;DS 端擋的是 DS-author governance setup。下游要自己把 overrides 改成 glob 14.0.6 / minimatch 11.0.9 再重算鎖檔,否則升 158 後本機 setup:all 照樣停 —— 已通知",
         "DS PR #185 run 46568359649 job 142372950548(Verify static)log :350「GOV-DEPENDENCY-BOOTSTRAP-001:npm audit glob finding differs from the acknowledged bundled preimage(severity=moderate range=9.0.0 - 13.0.7 … via=https://github.com/advisories/GHSA-3g3m-2fjr-6pw4|minimatch)」;同一輪 36 個 job 紅",
         "workspace 2026-12-01 回報(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-glob-advisory-bootstrap.md):157 升級分支 setup:all 同一錯誤,Verify consumer 預期同樣失敗",
         "GitHub advisory API 2026-12-01 讀回:GHSA-3g3m-2fjr-6pw4 updated 2026-11-30T15:53:23Z,glob >= 9.0.0, < 13.0.7 patched 13.0.7;>= 14.0.0, <= 14.0.1 patched 14.0.2;registry glob 13.0.7 發於 2026-11-06,相依與 13.0.6 相同",
