@@ -16,11 +16,13 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { runClosedGit } from './lib/closed-tool-execution.mjs'
+import { backlogMentions, compareVersions, LEDGER_REPO_PATH, ledgerSections } from '../packages/design-system/tools/changes/ledger.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const ITEMS_PATH = 'governance/backlog/items.json'
 export const VIEW_PATH = 'governance/backlog/user-view.md'
 export const SCHEMA_PATH = 'infra/governance/schemas/backlog.schema.json'
+const VERSION_REF = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/
 const OPEN_STATUSES = new Set(['open', 'in-progress', 'blocked'])
 const USER_KINDS = new Set(['user-directed', 'user-decision'])
 
@@ -80,6 +82,44 @@ export function validateBacklog(doc, schema) {
     if (USER_KINDS.has(item.kind)) {
       if (orders.has(item.order)) fail(errors, `${item.id}: order ${item.order} 與 ${orders.get(item.order)} 重複`)
       orders.set(item.order, item.id)
+    }
+  }
+  return errors
+}
+
+/**
+ * README 第 10 條:做完的對到變更帳本(packages/design-system/ds-changes.json 的 backlog;讀法 = ledger.mjs backlogMentions)。
+ *   正 → 帳:done 且 doneRef 是版號 → 那一版的條目(或補登它的勘誤)寫到它,或那一版或之後的 noVisibleChange 寫到它。
+ *   帳 → 正:帳本寫到的編號存在、是 done(下游會照它拿掉暫時做法,未結的不准寫);doneRef 是版號時版本對得上。
+ * 起因(2026-12-01,BL-066):帳本整份只出現一次待辦編號,下游的「等上游」列與暫時做法對不到「這一版修好了」,151 / 153 修好的到 157 才發現。
+ */
+export function ledgerBacklogProblems(doc, ledger) {
+  const errors = []
+  let mentions
+  let newest
+  try {
+    mentions = backlogMentions(ledger)
+    newest = ledgerSections(ledger).at(-1)?.[0]
+  } catch (error) { return [`${LEDGER_REPO_PATH}: ${error.message}`] }
+  const items = new Map(doc.items.map(item => [item.id, item]))
+  for (const m of mentions) {
+    const where = `${LEDGER_REPO_PATH} releases["${m.section}"] ${m.via === 'noVisibleChange' ? 'noVisibleChange' : m.via === 'errata' ? `errata(supersedes ${m.entry})` : m.entry}`
+    const item = items.get(m.id)
+    if (!item) { fail(errors, `${where}: backlog 指向不存在的 ${m.id}`); continue }
+    if (item.status !== 'done') { fail(errors, `${where}: 寫 ${m.id} 已解掉,但正本是 ${item.status} —— backlog 只寫做完的編號(做一部分的不寫;已登記解掉的不改回未結,回歸另開新項)`); continue }
+    if (!VERSION_REF.test(item.doneRef)) continue
+    if (m.via === 'noVisibleChange') {
+      if (compareVersions(item.doneRef, m.section) > 0) fail(errors, `${where}: ${m.id} 的 doneRef ${item.doneRef} 比這一節新 —— 寫在做完那一版或之後的節`)
+    } else if (m.resolvedIn !== item.doneRef) {
+      fail(errors, `${where}: ${m.id} 的 doneRef 是 ${item.doneRef},這一條在 ${m.resolvedIn} —— 只在做完那一版的條目寫(更早的條目漏寫用下一版的勘誤補登)`)
+    }
+  }
+  for (const item of doc.items) {
+    if (item.status !== 'done' || !VERSION_REF.test(item.doneRef ?? '')) continue
+    if (newest && compareVersions(item.doneRef, newest) > 0) { fail(errors, `${item.id}: doneRef ${item.doneRef} 比帳本最新一節 ${newest} 還新`); continue }
+    const covered = mentions.some(m => m.id === item.id && (m.via === 'noVisibleChange' ? compareVersions(item.doneRef, m.section) <= 0 : m.resolvedIn === item.doneRef))
+    if (!covered) {
+      fail(errors, `${item.id}: done(doneRef ${item.doneRef}),但 ${LEDGER_REPO_PATH} 沒有寫到它 —— 在 releases["${item.doneRef}"] 解掉它的條目加 backlog: ["${item.id}"](那一節已發布 → 在最新一節加 errata { supersedes: <條目 id>, backlog: ["${item.id}"] });沒有畫面 / API 變化 → noVisibleChange 寫 { backlog: ["${item.id}"], reason }`)
     }
   }
   return errors
@@ -206,6 +246,7 @@ export function checkRepository(root = ROOT) {
   if (errors.length) return errors
   const { files, registry } = repositorySnapshot(root)
   errors.push(...scanSingleHome({ files, registry, knownIds: new Set(doc.items.map(item => item.id)) }))
+  errors.push(...ledgerBacklogProblems(doc, readJson(root, LEDGER_REPO_PATH)))
   let view = ''
   try { view = readFileSync(resolve(root, VIEW_PATH), 'utf8') } catch { /* 缺檔 = 過期 */ }
   if (view !== renderUserView(doc)) fail(errors, `${VIEW_PATH} 不是最新:跑 npm run governance:generate`)
@@ -280,6 +321,63 @@ function selftest(root = ROOT) {
     expect('對照:userHold 的項不進決策題', decisionCandidates(held).some(item => item.id === heldId) ? ['出現在決策題'] : [], false)
   }
   expect('對照:做完 / 不做的項不進決策題', decisionCandidates(doc).some(item => !OPEN_STATUSES.has(item.status)) ? ['做完的進了決策題'] : [], false)
+  // README 第 10 條:做完的對到帳本(ledgerBacklogProblems)。帳本與正本都從真實檔複製後各弄壞一處。
+  {
+    const ledger = readJson(root, LEDGER_REPO_PATH)
+    const cloneLedger = () => JSON.parse(JSON.stringify(ledger))
+    const base = ledgerBacklogProblems(doc, ledger)
+    const delta = errors => errors.filter(error => !base.includes(error))
+    expect('原樣:正本 done 項 ↔ 帳本 backlog', base, null)
+    const newest = ledgerSections(ledger).at(-1)[0]
+    // 拿掉某一項在帳本裡的每一筆登記(條目 / 勘誤 / noVisibleChange 的 backlog;空了就整筆拿掉)
+    const strip = (target, id) => {
+      for (const section of Object.values(target.releases)) {
+        for (const kind of ['changes', 'added', 'updated', 'errata', 'noVisibleChange']) {
+          if (!Array.isArray(section[kind])) continue
+          section[kind] = section[kind].flatMap((entry) => {
+            if (!entry.backlog?.includes(id)) return [entry]
+            const rest = entry.backlog.filter(x => x !== id)
+            if (rest.length) return [{ ...entry, backlog: rest }]
+            if (kind === 'errata' || kind === 'noVisibleChange') return []
+            const { backlog: _dropped, ...without } = entry
+            return [without]
+          })
+        }
+      }
+      return target
+    }
+    const olderDone = doc.items.find(item => item.status === 'done' && VERSION_REF.test(item.doneRef ?? '') && compareVersions(item.doneRef, newest) < 0)
+    const olderEntry = Object.values(ledger.releases[olderDone.doneRef]).flatMap(list => Array.isArray(list) ? list : []).find(entry => typeof entry.id === 'string')
+    expect(`弄壞:${olderDone.id}(done ${olderDone.doneRef})在帳本的登記全拿掉`, delta(ledgerBacklogProblems(doc, strip(cloneLedger(), olderDone.id))), true)
+    {
+      const fixed = strip(cloneLedger(), olderDone.id); fixed.releases[newest].errata = [...(fixed.releases[newest].errata ?? []), { supersedes: olderEntry.id, backlog: [olderDone.id] }]
+      expect('對照:同一項改用最新一節的勘誤補登', delta(ledgerBacklogProblems(doc, fixed)), false)
+    }
+    {
+      const quiet = strip(cloneLedger(), olderDone.id); quiet.releases[newest].noVisibleChange = [...(quiet.releases[newest].noVisibleChange ?? []), { backlog: [olderDone.id], reason: '對照組。' }]
+      expect('對照:同一項改用最新一節 noVisibleChange 補登', delta(ledgerBacklogProblems(doc, quiet)), false)
+    }
+    {
+      const earlier = ledgerSections(ledger).map(([v]) => v).filter(v => compareVersions(v, olderDone.doneRef) < 0).at(-1)
+      const tooEarly = strip(cloneLedger(), olderDone.id); tooEarly.releases[earlier].noVisibleChange = [...(tooEarly.releases[earlier].noVisibleChange ?? []), { backlog: [olderDone.id], reason: '對照組。' }]
+      expect('弄壞:noVisibleChange 寫在比 doneRef 舊的節', delta(ledgerBacklogProblems(doc, tooEarly)), true)
+    }
+    {
+      const wrongVersion = cloneLedger(); const other = Object.entries(wrongVersion.releases).find(([v, s]) => v !== olderDone.doneRef && (s.updated ?? []).length)
+      other[1].updated[0] = { ...other[1].updated[0], backlog: [...new Set([...(other[1].updated[0].backlog ?? []), olderDone.id])] }
+      expect('弄壞:條目寫在跟 doneRef 不同的版本', delta(ledgerBacklogProblems(doc, wrongVersion)), true)
+    }
+    const openItem = doc.items.find(item => OPEN_STATUSES.has(item.status))
+    const withOpen = cloneLedger(); withOpen.releases[newest].noVisibleChange = [...(withOpen.releases[newest].noVisibleChange ?? []), { backlog: [openItem.id], reason: '對照組。' }]
+    expect('弄壞:帳本寫到未結項(做一部分)', delta(ledgerBacklogProblems(doc, withOpen)), true)
+    const missingId = `BL-${'999'}`
+    const withMissing = cloneLedger(); withMissing.releases[newest].noVisibleChange = [...(withMissing.releases[newest].noVisibleChange ?? []), { backlog: [missingId], reason: '對照組。' }]
+    expect('弄壞:帳本寫到不存在的編號', delta(ledgerBacklogProblems(doc, withMissing)), true)
+    {
+      const reopened = clone(); const item = reopened.items.find(x => x.id === olderDone.id); Object.assign(item, { status: 'open', verifiedAt: 'c706cbf7' }); delete item.doneRef
+      expect('弄壞:帳本登記解掉的項在正本改回未結', delta(ledgerBacklogProblems(reopened, ledger)), true)
+    }
+  }
   const failed = results.filter(ok => !ok).length
   console.log(`\n═══ backlog selftest ${results.length - failed}/${results.length} PASS ═══`)
   return failed === 0

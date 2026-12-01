@@ -23,6 +23,8 @@
 8. **user 明示暫緩 / 不用管的,不得再來擾亂**(`userHold` 欄位,schema 與 `scripts/backlog.mjs --selftest` 守):user 說過「先不決定 / 之後再說 / 不要做 / 不用管」的項,把那句原話寫進 `userHold`(日期 + 逐字 + 出處),狀態只能是 `blocked`(暫緩)或 `dropped`(不做),不得 `askUser`;給 user 的視圖不列進表格,只在最後一行列編號;user 自己提起才拿出來。範圍取 user 原話的字面(M36 / `feedback_propose_discipline.md` Sub-rule 8),不得自行擴大。錨(2026-12-01):BL-010 user 11-26 說「先不決定,之後再說」,下一輪仍被排進決策研究;user:「確保所有真的該做的都沒有遺漏 也確保已經做完的或是我明示不用管的不要來擾亂」。
 9. **決策頁只從正本出題**:給 user 拍板的題目一律取自 `node scripts/backlog.mjs --decisions`(未結、沒卡住、沒有 `userHold` 的 `user-decision` 與 `askUser`)。研究中冒出的新題先登記成 `askUser`(或 user 有原話時 `user-decision`)再出題;做完、不做、暫緩的進不了這份清單。
 
+10. **做完的對到變更帳本**(`scripts/backlog.mjs --check` 與 `--selftest` 守;寫法:`packages/design-system/ds-canonical/references/props-naming.md`「解掉的待辦編號」):`done` 且 `doneRef` 是版號的項,`packages/design-system/ds-changes.json` 那一版要有條目帶 `backlog: ["BL-編號"]` 寫到它(那一節已發布 → 下一版用勘誤補登),或那一版或之後的 `noVisibleChange` 寫 `{ backlog, reason }`(沒有畫面 / API 變化);帳本寫到的編號必須是 `done`、版本對得上。產品端的 `governance:check` 拿這份對照擋還留著的暫時做法(`// @ds-workaround BL-編號: 理由`)與還在等的列。錨(2026-12-01,BL-066):workspace 回報 0.1.0-beta.151 / 153 已修的事,下游的列與暫時做法到 157 才發現 —— 帳本整份只出現一次待辦編號。
+
 ## 怎麼加一項
 
 取下一個號(`BL-` + 三位數,不重用)、照 schema 填、`rootCause` 先在現有未結項裡找 —— 找到就併進那一項(舊編號加進 `oldIds`),找不到才新開。改完 `npm run governance:generate`,再 `npm run governance:check`。

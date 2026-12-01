@@ -152,8 +152,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 12,
-      "hash": "sha256:94afb2d13735516ae4407231295f76f103361b5bb48829cfed7ca222a1bb215f",
+      "files": 13,
+      "hash": "sha256:896d2ed73e720f9f8656f7df4a9c8b2864157604b16e843768942226afb2b35b",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:cd1d23556d6dd5bf823caf5f778909fa86ac38d7f9b98c038f9de59404b3096f",
+      "hash": "sha256:c4219c88ec91fe9f0a10fdb55004fb255adf12205840a80bec2697be55f34d83",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -401,12 +401,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ef91f09761bb0a62d1ad5bf49c718706d8448ee95b44236553468d66d2806c04",
+      "hash": "sha256:76c32a06ac02048be979bd173d1be1340c49bfdf1355c8d6d284492a6c4e06eb",
       "id": "consumer-managed-repos-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/inventory/managed-repos.json",
-      "size": 13467,
+      "size": 13572,
       "type": "file"
     },
     {
@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:d178273fec1a3ded92be1af08a3189f5b6f1506142a1ec82c6220602d4352a37",
+      "hash": "sha256:c90d23cf297f5e03b59fa4bcc061c3b29595b4ef95a571c66b2b6c789e1f35be",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -954,12 +954,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:68ba68f1f22870e545dd50fae67d7cc5ca0177c0ac2dc7cee7e78a3519f2c2af",
+      "hash": "sha256:da33773a51aaa1b447026c726680ab33204a7ab5dd476b0bbeeda6775261b1d7",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/build-fork-governance.mjs",
-      "size": 124061,
+      "size": 124711,
       "type": "file"
     },
     {
@@ -1696,12 +1696,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:f8d3c0e2d60567345a5aff29395a90b45647a693d88b5dc1e6977e7f375dc066",
+      "hash": "sha256:4c2db56f36b021a09ac4307e5cc5157c9e9d7756f80e4c38c1cb5541634b4c21",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/governance-build-graph.json",
-      "size": 29075,
+      "size": 29184,
       "type": "file"
     },
     {
@@ -1788,7 +1788,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:8d8cc01c002ed3a2dc017ca71ab322d4485fc1c1fbdedb6d59e39dba07ea95c9",
+      "hash": "sha256:d6b5e3709d1906eabc1912b1fe849f15576d68d24b229de421f2bfb5bb525fa4",
       "id": "governance-fleet-inventory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2926,12 +2926,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:20f32a6344c8f94a4c93ae6df651a582fc6f5deb829851ec8165bb3366329864",
+      "hash": "sha256:919896df4f15d2082d565360d12d73b2615049798d6652bc384aba81f5fcd7b9",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 30028,
+      "size": 37587,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 828,
-      "hash": "sha256:48d098facf76929f5027b293eb284a93dd4de719776b1de18fedca3cd90740eb",
+      "hash": "sha256:66c5cbeefd984473acbbf5ed3511ef26c0ccf87722695b97f756cf7a337e03d1",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

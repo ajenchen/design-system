@@ -1,5 +1,5 @@
 {
-  "$comment": "變更帳本 —— DS 每一版「增刪改了什麼」的唯一來源,給升版的消費端(通常是 AI)讀;GitHub Release 說明的「新增 / 行為與畫面變更 / 破壞性變更」三段由它產生。每節的鍵 = 含這些變更的那個版本號(下一次發布的版本;不是上一個 tag)。升版時讀「已裝版(不含)到新版(含)」之間的每一節;`npx qijenchen-ds-codemod upgrade` 會套用 changes 裡帶 fix 的條目、列出其餘條目影響的檔案:行號。一節 = { changes, errata?, added?, updated?, noVisibleChange? }。changes = 破壞性變更,每條固定欄位:id / surface(export、prop、type、subpath、token、class、default、behavior、rule)/ target(與比對閘同一個鍵:出口名、型別名.成員、--css-變數、utility class、./子路徑、預設值鍵)/ change(removed 移除、renamed 改名、required 變必填或既有型別新增必填成員、narrowed 型別改變(收窄、改寫,含回呼參數與函式簽名)、default 預設值或 CSS 變數的值改了、behavior 行為、rule 規則)/ to(改名必填;removed 條目寫 to = 消費端該改用的名字,與 target 相同 = 名字照用、由別處提供)/ fix(能機械改寫才有:rename-prop、rename-export、rename-token)/ do(做法,與規格一致)/ spec(套件內的規格檔「段名」)/ paths(選填:涵蓋的 repo 檔)。added = 新增(原本的寫法不用改)、updated = 行為與畫面變更(不用改程式,但畫面或行為和上一版不同),每條:id / target / note(一到三句)/ spec / paths(涵蓋的 repo 檔或以 / 結尾的資料夾)/ exports(只 added:涵蓋的新出口或子路徑)。noVisibleChange = 改到預覽看得見的檔、消費端看不到差異的豁免:{ paths 或 exports, reason }(理由必填)。已發布的節不改;changes 寫錯在新節加 errata: [{ supersedes: <舊 id>, 更正的欄位… }]。比對閘:scripts/public-surface-invariant.mjs(破壞性差異漏寫、寫了卻沒發生、改名 to 不存在、spec 不是出貨檔都紅)、scripts/release-notes-coverage-invariant.mjs(改到預覽看得見的檔或新增出口卻沒有任何一條涵蓋都紅)。哪些改動算哪一類、誰在什麼時候登記:ds-canonical/references/props-naming.md「相容政策」。",
+  "$comment": "變更帳本 —— DS 每一版「增刪改了什麼」的唯一來源,給升版的消費端(通常是 AI)讀;GitHub Release 說明的「新增 / 行為與畫面變更 / 破壞性變更」三段由它產生。每節的鍵 = 含這些變更的那個版本號(下一次發布的版本;不是上一個 tag)。升版時讀「已裝版(不含)到新版(含)」之間的每一節;`npx qijenchen-ds-codemod upgrade` 會套用 changes 裡帶 fix 的條目、列出其餘條目影響的檔案:行號。一節 = { changes, errata?, added?, updated?, noVisibleChange? }。changes = 破壞性變更,每條固定欄位:id / surface(export、prop、type、subpath、token、class、default、behavior、rule)/ target(與比對閘同一個鍵:出口名、型別名.成員、--css-變數、utility class、./子路徑、預設值鍵)/ change(removed 移除、renamed 改名、required 變必填或既有型別新增必填成員、narrowed 型別改變(收窄、改寫,含回呼參數與函式簽名)、default 預設值或 CSS 變數的值改了、behavior 行為、rule 規則)/ to(改名必填;removed 條目寫 to = 消費端該改用的名字,與 target 相同 = 名字照用、由別處提供)/ fix(能機械改寫才有:rename-prop、rename-export、rename-token)/ do(做法,與規格一致)/ spec(套件內的規格檔「段名」)/ paths(選填:涵蓋的 repo 檔)。added = 新增(原本的寫法不用改)、updated = 行為與畫面變更(不用改程式,但畫面或行為和上一版不同),每條:id / target / note(一到三句)/ spec / paths(涵蓋的 repo 檔或以 / 結尾的資料夾)/ exports(只 added:涵蓋的新出口或子路徑)。noVisibleChange = 改到預覽看得見的檔、消費端看不到差異的豁免:{ paths 或 exports, reason }(理由必填);只寫 { backlog, reason } = 做完但沒有畫面 / API 變化的待辦。每個條目可帶 backlog: [\"BL-###\"] = 它解掉的 DS 待辦編號(只寫做完的;scripts/backlog.mjs 對待辦正本:done 且 doneRef 是版號的項,該版一定要有一條寫到它;產品端 governance:check 拿它擋還留著的 @ds-workaround 暫時做法)。已發布的節不改;changes 寫錯在新節加 errata: [{ supersedes: <舊 id>, 更正的欄位… }],已發布條目(含 added / updated)漏寫的 backlog 也在新節用 errata: [{ supersedes, backlog }] 補登。比對閘:scripts/public-surface-invariant.mjs(破壞性差異漏寫、寫了卻沒發生、改名 to 不存在、spec 不是出貨檔都紅)、scripts/release-notes-coverage-invariant.mjs(改到預覽看得見的檔或新增出口卻沒有任何一條涵蓋都紅)。哪些改動算哪一類、誰在什麼時候登記:ds-canonical/references/props-naming.md「相容政策」。",
   "releases": {
     "0.1.0-beta.146": {
       "changes": [
@@ -755,16 +755,74 @@
       "changes": [
       ],
       "errata": [
+        {"supersedes":"0.1.0-beta.154/Command.disabled-reason","backlog":["BL-003"]},
+        {"supersedes":"0.1.0-beta.154/DropdownMenu.disabled-reason","backlog":["BL-003"]},
+        {"supersedes":"0.1.0-beta.154/DropdownMenuItemProps.disabledReason","backlog":["BL-003"]},
+        {"supersedes":"0.1.0-beta.154/CommandItemProps.disabledReason","backlog":["BL-003"]},
+        {"supersedes":"0.1.0-beta.154/DatePicker.now-disabled-when-today-unavailable","backlog":["BL-027"]},
+        {"supersedes":"0.1.0-beta.154/DatePickerProps.labels","backlog":["BL-027"]},
+        {"supersedes":"0.1.0-beta.154/examples.filter-popover-dedupe","backlog":["BL-030"]},
+        {"supersedes":"0.1.0-beta.154/Button.disclosure-indicator-size","backlog":["BL-043"]},
+        {"supersedes":"0.1.0-beta.154/Button.icon-only-no-disclosure","backlog":["BL-043"]},
+        {"supersedes":"0.1.0-beta.154/DISCLOSURE_INDICATOR_SIZE","backlog":["BL-043"]},
+        {"supersedes":"0.1.0-beta.154/ProfileCard.audio-call-no-disclosure","backlog":["BL-044"]},
+        {"supersedes":"0.1.0-beta.154/DataTable.hug-first-line","backlog":["BL-045"]},
+        {"supersedes":"0.1.0-beta.154/Field.cell-tag-area-first-line","backlog":["BL-045"]},
+        {"supersedes":"0.1.0-beta.154/DataTableCellContent","backlog":["BL-045"]},
+        {"supersedes":"0.1.0-beta.154/fieldOpenProps","backlog":["BL-049"]},
+        {"supersedes":"0.1.0-beta.155/DataTable.title-column","backlog":["BL-015"]},
+        {"supersedes":"0.1.0-beta.155/ColumnMeta.ariaLabel","backlog":["BL-015"]},
+        {"supersedes":"0.1.0-beta.155/DataTableProps.apiRef","backlog":["BL-015"]},
+        {"supersedes":"0.1.0-beta.155/focusAfterCollectionRemoval","backlog":["BL-015"]},
+        {"supersedes":"0.1.0-beta.155/layoutSpace-title-block-heading-row","backlog":["BL-036"]},
+        {"supersedes":"0.1.0-beta.155/--layout-body-start","backlog":["BL-037"]},
+        {"supersedes":"0.1.0-beta.155/--layout-body-end","backlog":["BL-037"]},
+        {"supersedes":"0.1.0-beta.155/useOverflowCollapse.group-representative","backlog":["BL-040"]},
+        {"supersedes":"0.1.0-beta.155/layout-box-measurement","backlog":["BL-040"]},
+        {"supersedes":"0.1.0-beta.155/UseOverflowCollapseResult.overflowsAfterCollapse","backlog":["BL-040"]},
+        {"supersedes":"0.1.0-beta.155/DataTable.row-removal-focus","backlog":["BL-062"]},
+        {"supersedes":"0.1.0-beta.155/overlay-removed-opener-focus","backlog":["BL-064"]},
+        {"supersedes":"0.1.0-beta.155/CalendarProps.eventDateFormat","backlog":["BL-069"]},
+        {"supersedes":"0.1.0-beta.155/--motion-easing-standard","backlog":["BL-071"]},
+        {"supersedes":"0.1.0-beta.155/Dialog.resize-motion","backlog":["BL-071"]},
+        {"supersedes":"0.1.0-beta.155/Calendar.weekday-head-plain","backlog":["BL-072"]},
+        {"supersedes":"0.1.0-beta.155/Calendar.examples-top-tight","backlog":["BL-073"]},
+        {"supersedes":"0.1.0-beta.155/consumer-a11y-web-apps-in-verify-consumer","backlog":["BL-074","BL-075"]},
+        {"supersedes":"0.1.0-beta.155/Tooltip.suppressed-stays-silent","backlog":["BL-076"]},
+        {"supersedes":"0.1.0-beta.155/coexistence.mask-two-segments","backlog":["BL-080"]},
+        {"supersedes":"0.1.0-beta.155/AppShellProps.coexistence","backlog":["BL-080"]},
+        {"supersedes":"0.1.0-beta.155/CoexistenceMask.maskContainer","backlog":["BL-080"]},
+        {"supersedes":"0.1.0-beta.155/AppShell.examples-coexisting-dialog-start-app-bar","backlog":["BL-080"]},
+        {"supersedes":"0.1.0-beta.155/DataTable.pagination-bottom-before-footer","backlog":["BL-081"]},
+        {"supersedes":"0.1.0-beta.156/consumer-a11y-debt-baseline","backlog":["BL-101"]},
+        {"supersedes":"0.1.0-beta.156/DataTable.header-center-not-scroll-region","backlog":["BL-102"]},
+        {"supersedes":"0.1.0-beta.157/overlay-surface.back-slot","backlog":["BL-038"]},
+        {"supersedes":"0.1.0-beta.157/DialogPaneHeaderProps.onBack","backlog":["BL-038"]},
+        {"supersedes":"0.1.0-beta.157/Dialog.pane-header-closable-and-subpage","backlog":["BL-065"]},
+        {"supersedes":"0.1.0-beta.157/DialogPaneHeaderProps.closable","backlog":["BL-065"]},
+        {"supersedes":"0.1.0-beta.157/header-canonical.pane-header-two-kinds","backlog":["BL-065"]},
+        {"supersedes":"0.1.0-beta.157/product-template-npm-entrance","backlog":["BL-111"]},
+        {"supersedes":"0.1.0-beta.157/qijenchen-ds-init-product-scaffold","backlog":["BL-111"]},
+        {"supersedes":"0.1.0-beta.157/product-story-film-skill","backlog":["BL-113"]}
       ],
       "added": [
-        {"id":"0.1.0-beta.158/qijenchen-ds-init.setup","target":"qijenchen-ds-init --setup","note":"qijenchen-ds-init 新增 --setup:寫完檔後在該資料夾依序跑 git init(已有 .git 就跳過)→ npm install --package-lock-only --no-audit --no-fund → npm run setup:all,簽章驗證與治理檢查照常跑、不跳過。任一步失敗就停在那一步、以該步的結束碼結束(拿不到結束碼 = 1),印出從哪一步接著跑,已寫好的檔不刪;不帶 --setup 時照舊只寫檔、印下一步。","spec":"README.md「從零開一個產品」","paths":["packages/design-system/cli-init.mjs","packages/design-system/README.md","template/ds-product-template/README.md"]}
+        {"id":"0.1.0-beta.158/qijenchen-ds-init.setup","target":"qijenchen-ds-init --setup","note":"qijenchen-ds-init 新增 --setup:寫完檔後在該資料夾依序跑 git init(已有 .git 就跳過)→ npm install --package-lock-only --no-audit --no-fund → npm run setup:all,簽章驗證與治理檢查照常跑、不跳過。任一步失敗就停在那一步、以該步的結束碼結束(拿不到結束碼 = 1),印出從哪一步接著跑,已寫好的檔不刪;不帶 --setup 時照舊只寫檔、印下一步。","spec":"README.md「從零開一個產品」","paths":["packages/design-system/cli-init.mjs","packages/design-system/README.md","template/ds-product-template/README.md"],"backlog":["BL-119"]},
+        {"id":"0.1.0-beta.158/ds-changes.backlog","target":"ds-changes.json 條目的 backlog 欄位","note":"帳本每個條目(changes / added / updated,以及只寫 { backlog, reason } 的 noVisibleChange)可帶 backlog: [\"BL-###\"],列出它解掉的 DS 待辦編號;已發布節的條目由較新一節的 errata { supersedes, backlog } 補登,本版已補登 0.1.0-beta.153 到 0.1.0-beta.157 對得上的編號。GitHub Release 說明在三段之後多一段「解掉的待辦」(這一節有登記才出)。讀帳本的程式只多一個選填欄位,原本的讀法不用改。","spec":"ds-canonical/references/props-naming.md「解掉的待辦編號」","paths":["packages/design-system/tools/changes/ledger.mjs","packages/design-system/ds-changes.json","packages/design-system/ds-canonical/references/props-naming.md"],"backlog":["BL-066"]},
+        {"id":"0.1.0-beta.158/consumer-ds-workaround-check","target":"產品端 npm run governance:check:governance/backlog/items.json 與 // @ds-workaround BL-###: <理由>","note":"產品 repo 的待辦唯一住處 = governance/backlog/items.json(範本附空的;沒有這個檔 = 空清單),等 DS 修的列寫 status \"waiting-upstream\" 並帶 dsBacklog: [\"BL-###\"],程式裡的暫時做法標 // @ds-workaround BL-###: <理由>。governance:check(Verify consumer 也跑)擋三種:已裝版本的帳本已解掉的編號還留在標記或未結列上(指名要拿掉的暫時做法與列)、標記的編號不在任何未結列的 dsBacklog、等上游的列沒有 DS 編號。升級本身不用改任何東西(沒有標記、沒有這個檔都照過),開始標暫時做法時照 governance/consumer-governance.md「Backlog and handoff」。","spec":"ds-canonical/templates/consumer-governance.md「Backlog and handoff」","paths":["scripts/governance-check.mjs","packages/design-system/ds-canonical/templates/consumer-governance.md","packages/design-system/ds-canonical/templates/backlog/items.json","scripts/build-fork-governance.mjs","infra/governance/inventory/managed-repos.json"],"backlog":["BL-066"]}
       ],
       "updated": [
-        {"id":"0.1.0-beta.158/qijenchen-ds-init.reopen-notice","target":"qijenchen-ds-init 建好時的輸出","note":"不論有沒有 --setup,qijenchen-ds-init 建好時最後都醒目提示:在專案資料夾重開 Claude Code(第一次問要不要信任這個資料夾時選信任),在別的資料夾開時專案的規則、hooks、skills 都不載入也沒有提示,沒信任時專案的 AGENTS.md / CLAUDE.md 不載入。原本「下一步」最後一項「用 Claude Code 或 Codex 開這個資料夾」改由這段取代。","spec":"README.md「從零開一個產品」","paths":["packages/design-system/cli-init.mjs"]},
-        {"id":"0.1.0-beta.158/product-AGENTS.reopen-at-repo-root","target":"產品 repo 的 AGENTS.md(npm run sync-all 投影)","note":"產品 AGENTS.md「Authority and trust boundary」多一條:agent session 要在 repo 根目錄、已信任的資料夾開,在別處開時規則、hooks、skills 都不載入也沒有提示,沒信任時 AGENTS.md 不載入;session 在別處開的,請 user 在這裡重開並選信任。同時拿掉兩句重複的話(登入 / MFA / OAuth / 缺憑證只暫停該動作;預覽、視覺、canary、獨立審查證據不擋標準發版),規則本身不變:前一句與預覽 / canary / 獨立審查仍由同檔 Decision Authority 段規定,視覺證據不擋標準發版由 governance/consumer-governance.md 與 docs/04-ds-upgrade.md 規定。","spec":"ds-canonical/fork/AGENTS.md「Authority and trust boundary」","paths":["scripts/fork-role-sources/AGENTS.product.md","packages/design-system/ds-canonical/fork/AGENTS.md","template/ds-product-template/AGENTS.md"]},
-        {"id":"0.1.0-beta.158/setup-audit-glob-advisories","target":"npm run setup:all(安裝相依後的弱點稽核)與範本 package.json 的 overrides","note":"上游 2026-11-30 改寫 glob 的 GHSA-3g3m-2fjr-6pw4、2026-12-01 新發 GHSA-qxr8-q827-836c(glob >=13.0.5 <=14.0.5,只修在 14.0.6)之後,0.1.0-beta.157 的 setup:all 一律停在「npm audit glob finding differs from the acknowledged bundled preimage」(exit 1)。現在認得 npm 內建 glob 帶這兩則的新形狀(只認 npm 內建那一份,多一則、多一個節點、範圍改變照舊停下);範本 package.json 的 overrides 改成 glob 14.0.6 / minimatch 11.0.9。消費端自己的 package.json 若仍是 glob 14.0.3,樹上那份會被 GHSA-qxr8 打到、setup:all 照舊停下 —— 把 overrides 改成同一組再重裝鎖檔。","spec":"ds-canonical/templates/consumer-governance.md「One setup path in every environment」","paths":["scripts/lib/governance-dependency-bootstrap.mjs","template/ds-product-template/package.json"]}
+        {"id":"0.1.0-beta.158/qijenchen-ds-init.reopen-notice","target":"qijenchen-ds-init 建好時的輸出","note":"不論有沒有 --setup,qijenchen-ds-init 建好時最後都醒目提示:在專案資料夾重開 Claude Code(第一次問要不要信任這個資料夾時選信任),在別的資料夾開時專案的規則、hooks、skills 都不載入也沒有提示,沒信任時專案的 AGENTS.md / CLAUDE.md 不載入。原本「下一步」最後一項「用 Claude Code 或 Codex 開這個資料夾」改由這段取代。","spec":"README.md「從零開一個產品」","paths":["packages/design-system/cli-init.mjs"],"backlog":["BL-119"]},
+        {"id":"0.1.0-beta.158/product-AGENTS.reopen-at-repo-root","target":"產品 repo 的 AGENTS.md(npm run sync-all 投影)","note":"產品 AGENTS.md「Authority and trust boundary」多一條:agent session 要在 repo 根目錄、已信任的資料夾開,在別處開時規則、hooks、skills 都不載入也沒有提示,沒信任時 AGENTS.md 不載入;session 在別處開的,請 user 在這裡重開並選信任。同時拿掉兩句重複的話(登入 / MFA / OAuth / 缺憑證只暫停該動作;預覽、視覺、canary、獨立審查證據不擋標準發版),規則本身不變:前一句與預覽 / canary / 獨立審查仍由同檔 Decision Authority 段規定,視覺證據不擋標準發版由 governance/consumer-governance.md 與 docs/04-ds-upgrade.md 規定。","spec":"ds-canonical/fork/AGENTS.md「Authority and trust boundary」","paths":["scripts/fork-role-sources/AGENTS.product.md","packages/design-system/ds-canonical/fork/AGENTS.md","template/ds-product-template/AGENTS.md"],"backlog":["BL-119"]},
+        {"id":"0.1.0-beta.158/setup-audit-glob-advisories","target":"npm run setup:all(安裝相依後的弱點稽核)與範本 package.json 的 overrides","note":"上游 2026-11-30 改寫 glob 的 GHSA-3g3m-2fjr-6pw4、2026-12-01 新發 GHSA-qxr8-q827-836c(glob >=13.0.5 <=14.0.5,只修在 14.0.6)之後,0.1.0-beta.157 的 setup:all 一律停在「npm audit glob finding differs from the acknowledged bundled preimage」(exit 1)。現在認得 npm 內建 glob 帶這兩則的新形狀(只認 npm 內建那一份,多一則、多一個節點、範圍改變照舊停下);範本 package.json 的 overrides 改成 glob 14.0.6 / minimatch 11.0.9。消費端自己的 package.json 若仍是 glob 14.0.3,樹上那份會被 GHSA-qxr8 打到、setup:all 照舊停下 —— 把 overrides 改成同一組再重裝鎖檔。","spec":"ds-canonical/templates/consumer-governance.md「One setup path in every environment」","paths":["scripts/lib/governance-dependency-bootstrap.mjs","template/ds-product-template/package.json"]},
+        {"id":"0.1.0-beta.158/product-story-film.style-per-film","target":"product-story-film(產品 skill)的風格","note":"剪輯引擎不再帶任何預設外觀:每支片在自己的風格檔定顏色、陰影、字型與每一段的氛圍(鏡頭的 theme 改成 mood,不只深 / 亮),沒指定風格、缺欄位或用到沒定義的氛圍時引擎開機就停並寫出原因。提案改成給 2–3 個差異大的風格方向、各附同一組畫面的定格(STYLE=<方向> node scripts/stills.cjs),其中一個以產品本身的風格出發,由人看產品決定。內建範例故事的風格只屬於範例故事,新片不要從它改。","spec":"ds-canonical/skills/product-story-film/references/story.md「6. 風格：每支片重新決定」","paths":["packages/design-system/ds-canonical/skills/product-story-film/"],"backlog":["BL-115"]},
+        {"id":"0.1.0-beta.158/product-story-film.scripts-macos-exec","target":"product-story-film 的 scripts(init_project.sh 與 5 支 .sh)","note":"scripts/init_project.sh 在 macOS 可以跑了(原本 GNU 寫法的 sed -i 在 macOS 直接失敗、整支中止,改用 node 逐位元組替換)。skill 的 5 支 .sh(init_project.sh、bundle_project.sh、clip.sh、mux.sh、tests/golden_engine.sh)恢復執行權限,fork 投影、範本與 qijenchen-ds-init 寫出的檔都帶執行位;技能文件照舊寫 bash <script>,呼叫方式不用改。","spec":"ds-canonical/skills/product-story-film/SKILL.md「Preconditions」","paths":["packages/design-system/ds-canonical/skills/product-story-film/scripts/","scripts/build-fork-governance.mjs"],"backlog":["BL-116","BL-117"]}
       ],
       "noVisibleChange": [
+        {"backlog":["BL-034"],"reason":"0.1.0-beta.153 已做完(DS 作者端的工作規則:給 user 看的「之後」圖附量到的數字對規則,從交接檔寫進正式規則),元件畫面與 API 都沒有變化;本版補登編號。"},
+        {"backlog":["BL-050","BL-058"],"reason":"0.1.0-beta.154 已修產品端寫入檢查 check_consumer_app_invariants 的兩個誤擋(富文字內容用模板字串組的表格 HTML、min-w-0 / max-w-[…] 被當成 Field 家族控件的硬寬),只改檢查,元件畫面與 API 都沒有變化;本版補登編號。"},
+        {"backlog":["BL-051"],"reason":"0.1.0-beta.154 已清掉 token-registry.json 裡兩筆已刪除產品的覆寫紀錄(productExternal),token 的名字與值都沒有變化;本版補登編號。"},
+        {"backlog":["BL-053","BL-056"],"reason":"0.1.0-beta.154 已修 DS 作者端回合結束檢查(stop_self_audit 機制 10 / 13)的誤擋,這支檢查不出貨到產品,元件畫面與 API 都沒有變化;本版補登編號。"},
+        {"backlog":["BL-079"],"reason":"0.1.0-beta.155 已更正 menu-item.spec.md「何時用」表兩句(MenuItem 可經子路徑包裝使用、右鍵選單現在用受控 DropdownMenu),與 ui-development.md、agent-panel-fab.spec.md 一致,元件畫面與 API 都沒有變化;本版補登編號。"}
       ]
     }
   }

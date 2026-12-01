@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
+import { compareVersions } from '../packages/design-system/tools/changes/ledger.mjs'
 import { installShippedTokenFiles } from './lib/shipped-token-files.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -156,6 +157,19 @@ try {
   // 假 fork 夾具(test-fork-governance.mjs)取同一份(2026-11-20 A121-F7:A76 只補了 fork 夾具,這裡手抄的那份少了 layoutSpace.css →
   // GOV-CONTENT-002「layout-space token SSOT unavailable」,夜間 consumer-clean-room 因此紅;A123 r1 改成單一來源)。
   installShippedTokenFiles({ sourceDsRoot: join(root, 'packages/design-system'), installedDsRoot: dsDest })
+  // 變更帳本(npm 包裡的 ds-changes.json):產品端「DS 待辦與暫時做法」檢查讀它的 backlog(2026-12-01,BL-066)。
+  // 檢查器只算「≤ 已裝版本」的節;開版前(下一版的節比 package.json 新)把那一節併進已裝版本那一節 —— 出貨的套件兩者同版,
+  // 這樣夾具帶到的是真實的補登資料,而不是被略過的一節。
+  {
+    const ledger = JSON.parse(readFileSync(join(root, 'packages/design-system/ds-changes.json'), 'utf8'))
+    for (const [version, section] of Object.entries({ ...ledger.releases })) {
+      if (compareVersions(version, dsVersion) <= 0) continue
+      const target = (ledger.releases[dsVersion] ??= { changes: [] })
+      for (const [key, list] of Object.entries(section)) if (Array.isArray(list)) target[key] = [...(target[key] || []), ...list]
+      delete ledger.releases[version]
+    }
+    writeFileSync(join(dsDest, 'ds-changes.json'), JSON.stringify(ledger, null, 2) + '\n')
+  }
   cpSync(join(root, 'packages/storybook-config/package.json'), join(sbDest, 'package.json'))
   const mirrorPkg = JSON.parse(readFileSync(join(mirror, 'package.json'), 'utf8'))
   const exactNpmVersion = mirrorPkg.devDependencies?.npm
@@ -865,6 +879,96 @@ try {
   ) throw new Error(`exemption census is missing or miscounted:${census.status}\n${JSON.stringify(exemptions, null, 2)}\n${JSON.stringify(census.report.diagnostics)}`)
   rmSync(exemptionFixture)
   console.log('✅ positive: governance:check lists every reasoned exemption and how often each marker is used')
+
+  // 2026-12-01(BL-066):DS 待辦與暫時做法 —— 產品待辦 governance/backlog/items.json + `// @ds-workaround BL-###: <理由>`,
+  // 對照已裝套件帳本 ds-changes.json 的 backlog。三條規則各一組「弄壞會紅」,共用一組「好的會綠」(同形狀、編號沒被解掉、有登記)。
+  // 編號從真實帳本與待辦正本當場挑(帳本解掉的 / 還沒解的),不寫死 —— 之後的版本解掉它時本測試不會跟著失效。
+  {
+    const ledger = JSON.parse(readFileSync(join(dsDest, 'ds-changes.json'), 'utf8'))
+    const resolvedIds = new Set()
+    for (const section of Object.values(ledger.releases)) {
+      for (const kind of ['changes', 'added', 'updated', 'errata', 'noVisibleChange']) for (const entry of section[kind] || []) for (const id of entry.backlog || []) resolvedIds.add(id)
+    }
+    const dsItems = JSON.parse(readFileSync(join(root, 'governance/backlog/items.json'), 'utf8')).items
+    const [waitingId, strayId] = dsItems.filter((item) => item.status === 'open' && !resolvedIds.has(item.id)).map((item) => item.id)
+    const resolvedId = [...resolvedIds].sort()[0]
+    if (!waitingId || !strayId || !resolvedId) throw new Error(`ds-workaround fixture could not pick ids:${waitingId}/${strayId}/${resolvedId}`)
+    const backlogPath = join(mirror, 'governance/backlog/items.json')
+    const seededBacklog = existsSync(backlogPath) ? readFileSync(backlogPath) : null
+    if (!seededBacklog || JSON.parse(seededBacklog).items.length !== 0) throw new Error('the template must ship an empty governance/backlog/items.json seed')
+    const workaroundFile = join(mirror, 'apps/template/src/OrderListFooter.tsx')
+    const writeBacklog = (items) => writeFileSync(backlogPath, JSON.stringify({ schemaVersion: 1, items }, null, 2) + '\n')
+    const writeWorkaround = (lines) => writeFileSync(workaroundFile, [...lines, ''].join('\n'))
+    const waitingRow = (id, ds) => ({ id, title: '訂單清單分頁列下方多一行空白', status: 'waiting-upstream', dsBacklog: ds, evidence: ['apps/template/src/OrderListFooter.tsx:1'] })
+    const ruleMessages = (result, ruleId) => result.report.diagnostics.filter((d) => d.ruleId === ruleId).map((d) => d.message)
+
+    // 好的會綠:等的編號帳本還沒解、標記有登記、一般暫停列不提上游
+    writeBacklog([
+      waitingRow('ORD-1', [waitingId]),
+      { id: 'ORD-2', title: '匯出 CSV 等財務確認欄位', status: 'blocked', blockedReason: '財務還沒給欄位清單' },
+    ])
+    writeWorkaround([`export const footerPadding = 12 // @ds-workaround ${waitingId}: 分頁列下方多一行空白,先自己收掉`])
+    const greenWorkaround = runCheck()
+    if (
+      greenWorkaround.status !== 0
+      || greenWorkaround.report.diagnostics.some((d) => /^GOV-(?:DS-WORKAROUND|BACKLOG)-/.test(d.ruleId))
+      || greenWorkaround.report.evidence?.dsWorkarounds?.markers?.length !== 1
+      || greenWorkaround.report.evidence?.dsWorkarounds?.waitingOnDesignSystem !== 1
+    ) throw new Error(`a registered workaround for an unresolved design-system id must pass:${greenWorkaround.status}\n${JSON.stringify(greenWorkaround.report.diagnostics)}\n${JSON.stringify(greenWorkaround.report.evidence?.dsWorkarounds)}`)
+    console.log(`✅ positive: a workaround marked @ds-workaround ${waitingId} with its waiting-upstream row passes while the installed ledger has not resolved it`)
+
+    // (a) 帳本已解掉的編號還留在標記與未結列上 → GOV-DS-WORKAROUND-001,指名 檔:行 與列
+    writeBacklog([waitingRow('ORD-1', [resolvedId])])
+    writeWorkaround([`export const footerPadding = 12 // @ds-workaround ${resolvedId}: 分頁列下方多一行空白,先自己收掉`])
+    const resolvedBlocked = expectFailure('GOV-DS-WORKAROUND-001')
+    const resolvedMessages = ruleMessages(resolvedBlocked, 'GOV-DS-WORKAROUND-001')
+    if (
+      !resolvedMessages.some((message) => message.includes('apps/template/src/OrderListFooter.tsx:1') && message.includes(resolvedId))
+      || !resolvedMessages.some((message) => message.includes('ORD-1') && message.includes(resolvedId))
+      || ruleMessages(resolvedBlocked, 'GOV-DS-WORKAROUND-002').length
+    ) throw new Error(`a workaround the installed release resolved must block by file:line and row:${JSON.stringify(resolvedBlocked.report.diagnostics)}`)
+    console.log(`✅ negative: @ds-workaround ${resolvedId} and the row waiting on it block once the installed ledger resolves ${resolvedId} (GOV-DS-WORKAROUND-001)`)
+
+    // (b) 標記的編號不在任何未結列、標記缺編號 → GOV-DS-WORKAROUND-002
+    writeBacklog([waitingRow('ORD-1', [waitingId])])
+    writeWorkaround([
+      `export const footerPadding = 12 // @ds-workaround ${strayId}: 沒登記進待辦的暫時做法`,
+      'export const headerGap = 8 // @ds-workaround: 沒寫編號',
+    ])
+    const strayBlocked = expectFailure('GOV-DS-WORKAROUND-002')
+    const strayMessages = ruleMessages(strayBlocked, 'GOV-DS-WORKAROUND-002')
+    if (
+      !strayMessages.some((message) => message.includes('OrderListFooter.tsx:1') && message.includes(strayId))
+      || !strayMessages.some((message) => message.includes('OrderListFooter.tsx:2') && message.includes('malformed'))
+    ) throw new Error(`an unregistered or malformed @ds-workaround must block:${JSON.stringify(strayBlocked.report.diagnostics)}`)
+    console.log('✅ negative: a @ds-workaround whose id has no open row, or with no id, blocks (GOV-DS-WORKAROUND-002)')
+
+    // (c) 等上游的列沒有 DS 編號 → GOV-DS-WORKAROUND-003(waiting-upstream 沒有 dsBacklog;暫停列的字寫等上游)
+    writeBacklog([
+      { id: 'ORD-1', title: '訂單清單分頁列下方多一行空白', status: 'waiting-upstream' },
+      { id: 'ORD-3', title: '表格空狀態只在中間區置中', status: 'blocked', blockedReason: '等上游修 DataTable 的空狀態' },
+    ])
+    writeWorkaround(['export const footerPadding = 12'])
+    const unnumbered = expectFailure('GOV-DS-WORKAROUND-003')
+    const unnumberedMessages = ruleMessages(unnumbered, 'GOV-DS-WORKAROUND-003')
+    if (!unnumberedMessages.some((message) => message.includes('ORD-1')) || !unnumberedMessages.some((message) => message.includes('ORD-3'))) {
+      throw new Error(`rows waiting on the design system without dsBacklog must block:${JSON.stringify(unnumbered.report.diagnostics)}`)
+    }
+    console.log('✅ negative: rows waiting on the design system without dsBacklog block (GOV-DS-WORKAROUND-003)')
+
+    // 待辦檔本身:用了 DS 的 BL- 前綴當產品編號 → GOV-BACKLOG-001;governance/backlog/ 多放檔 → GOV-EXTENSION-001
+    writeBacklog([{ id: waitingId, title: '把 DS 的編號當產品編號', status: 'open' }])
+    const strayGovernanceFile = join(mirror, 'governance/backlog/README.md')
+    writeFileSync(strayGovernanceFile, '# Backlog notes\n')
+    const invalidBacklog = expectFailure('GOV-BACKLOG-001')
+    if (!invalidBacklog.report.diagnostics.some((d) => d.ruleId === 'GOV-EXTENSION-001' && d.message.includes('governance/backlog'))) {
+      throw new Error(`governance/backlog/ must hold only items.json:${JSON.stringify(invalidBacklog.report.diagnostics)}`)
+    }
+    rmSync(strayGovernanceFile)
+    rmSync(workaroundFile)
+    writeFileSync(backlogPath, seededBacklog)
+    console.log('✅ negative: an invalid product backlog (GOV-BACKLOG-001) or an extra file in governance/backlog/ (GOV-EXTENSION-001) blocks')
+  }
 
   const newPayout = join(mirror, 'apps/template/src/NewPayoutCard.tsx')
   writeFileSync(newPayout, `export const NewPayoutCard = () => <table style={{ padding: '13px', color: '#ff0000' }}><tbody><tr><td>PO-118</td></tr></tbody></table>\n`)

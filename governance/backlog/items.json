@@ -1917,9 +1917,11 @@
       "title": "消費端沒有待辦 / 交接規則的鏡像,也沒有機制把「DS 這一版修好的」對到自己的「等上游」待辦與暫時做法 —— 下游的列與暫時做法無聲過時",
       "kind": "engineering",
       "rootCause": "consumer-backlog-handoff-rule-missing",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "0.1.0-beta.158 做完(W1):(1) consumer-governance.md「Backlog and handoff」+ 範本種子 ds-canonical/templates/backlog/items.json → 範本 governance/backlog/items.json(managed-repos.json consumer-owned);(2) ds-changes.json 條目可帶 backlog,153–157 對得上的以 158 節 errata / noVisibleChange 補登,scripts/backlog.mjs --check 守「done 版號項 ↔ 帳本」(README 第 10 條,--selftest 對照組);(3) 產品端 governance-check.mjs GOV-DS-WORKAROUND-001 / 002 / 003 + GOV-BACKLOG-001,對照組 scripts/test-consumer-governance.mjs。早期 H / E / F 批回報對到哪個 BL:workspace 還沒交清單(原文「我整理好清單後請你對應」),不在本包",
         "2026-12-01 workspace 提案(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-upstream-workaround-marker.md):151 已修 DataTable.empty-spans-pinned、153 已定 DataTable.rowHeight-choice,下游的列與暫時做法到 157 才發現;查證屬實 —— packages/design-system/ds-changes.json 三個條目都在,整份只出現一次待辦編號(BL-071)",
         "2026-12-01 協調者:與 user 同日「確保所有真的該做的都沒有遺漏 也確保已經做完的或是我明示不用管的不要來擾亂」同一件事延伸到消費端 → 併入本項,0.1.0-beta.158 做(第三次對下游承諾,不得再移)",
         "2026-12-01 重核(main c706cbf7):template/ds-product-template/governance/ 只有 a11y-debt-baseline.json / bin / consumer-governance.md / lock.json / lock.schema.json / provider-cli-toolchain.* / schemas / trust / visual-baseline-review-policy.json,沒有 backlog/;grep -rln backlog template/ds-product-template 0 筆",

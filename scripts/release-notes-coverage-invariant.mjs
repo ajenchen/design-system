@@ -327,7 +327,21 @@ function selftest() {
   shape('paths 只到 components/', { updated: [{ ...green.updated[0], paths: ['packages/design-system/src/components/'] }] }, '太寬')
   shape('paths 萬用字元', { updated: [{ ...green.updated[0], paths: ['packages/design-system/src/components/*/x.tsx'] }] }, '萬用字元')
   shape('豁免沒理由', { noVisibleChange: [{ paths: ['packages/design-system/src/components/Foo/foo.tsx'] }] }, 'reason 空白')
-  shape('豁免沒寫範圍', { noVisibleChange: [{ reason: '沒有差別。' }] }, '要寫 paths 或 exports')
+  shape('豁免沒寫範圍', { noVisibleChange: [{ reason: '沒有差別。' }] }, '要寫 paths、exports 或 backlog')
+  // backlog(解掉的 DS 待辦編號,2026-12-01 BL-066):只收 BL-###;勘誤補登 added / updated 條目只准帶 backlog;只寫 backlog 的豁免合法
+  shape('backlog 不是 DS 待辦編號', { noVisibleChange: [{ backlog: ['TASK-1'], reason: '內部工具。' }] }, '不是 DS 待辦編號')
+  shape('backlog 空陣列', { updated: [{ ...green.updated[0], backlog: [] }] }, 'backlog 要是非空陣列')
+  {
+    const older = { changes: [], added: [{ ...green.added[0], id: '9.9.9/Foo' }] }
+    const withErrata = (erratum) => ledgerShapeProblems({ releases: { '9.9.9': older, [V]: { changes: [], errata: [erratum] } } })
+    expect(withErrata({ supersedes: '9.9.9/Foo', note: '改說明。' }).some((x) => x.includes('只能補登 backlog')), '形狀紅(勘誤改 added 條目的說明):已發布的新增條目只准補登 backlog')
+    const backfill = { releases: { '9.9.9': older, [V]: { changes: [], errata: [{ supersedes: '9.9.9/Foo', backlog: ['BL-001'] }], noVisibleChange: [{ backlog: ['BL-003'], reason: '只改內部工具。' }] } } }
+    expect(withErrata({ supersedes: '9.9.9/Foo', backlog: ['BL-001'] }).length === 0 && ledgerShapeProblems(backfill).length === 0, '形狀綠:勘誤補登 added 條目的 backlog、只寫 backlog 的豁免')
+    const notes = renderReleaseNotes(backfill, V)
+    expect(/^## 解掉的待辦\(2 項\)$/m.test(notes) && notes.includes('`9.9.9/Foo`(9.9.9 已做完,本版補登)') && !notes.includes('### 勘誤')
+      && releaseNotesMissingFromText(backfill, V, notes).length === 0, 'renderer 綠:補登只出在「解掉的待辦」段(不算破壞性變更的勘誤),讀回驗收過')
+    expect(releaseNotesMissingFromText(backfill, V, notes.replace('`9.9.9/Foo`', '')).includes('9.9.9/Foo'), '讀回紅:「解掉的待辦」段少了補登的條目 id')
+  }
   shape('added 沒 paths', { added: [{ id: `${V}/a`, target: 'A', note: '新。', spec: 'src/x.spec.md「a」' }] }, 'paths 要是非空陣列')
   shape('updated 不收 exports', { updated: [{ ...green.updated[0], exports: ['Bar'] }] }, '不認得欄位「exports」')
   shape('note 超過三句', { updated: [{ ...green.updated[0], note: '一。二。三。四。' }] }, 'note 要一到三句')
