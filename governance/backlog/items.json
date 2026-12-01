@@ -3180,6 +3180,23 @@
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-english-strings-2026-12-01.md 第 0、2 節:D1 六份寫作規範五份句首大寫(Microsoft、Carbon、Atlassian、Material 3、Fluent 2),Apple 每字大寫;D2 dnd-kit 念 id、react-beautiful-dnd 只念位置、MUI X / React Aria 念名稱,DS TreeView 已是名稱 + 位置(tree-view.tsx:162);D3 影響 51 處、filter-operators.ts:43 有一份沒人用的 labelEn;D4 影響 8 處;D5 Microsoft「Avoid please」"
       ]
+    },
+    {
+      "id": "BL-129",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "in-progress",
+      "verifiedAt": "c706cbf7",
+      "title": "上游改了 glob 公告(GHSA-3g3m-2fjr-6pw4,13 線出修正版 13.0.7),治理的依賴檢查判成沒見過的形狀而 fail closed —— DS 與下游所有 PR 的 CI 都被擋",
+      "rootCause": "npm-bundled-glob-advisory-shape-changed",
+      "valueGate": "②",
+      "suggestion": "S1:用既有 npm 內建套件修補層把 npm 11.19.0 內建的 glob 13.0.6 真換成 13.0.7(精確版號 + 雜湊),認列邏輯照新的真實形狀改、其他漂移照舊 fail closed;不放寬、不跳過;產品端經 generate 拿到同一份;158 發版後下游升級即解",
+      "evidence": [
+        "DS PR #185 run 46568359649 job 142372950548(Verify static)log :350「GOV-DEPENDENCY-BOOTSTRAP-001:npm audit glob finding differs from the acknowledged bundled preimage(severity=moderate range=9.0.0 - 13.0.7 … via=https://github.com/advisories/GHSA-3g3m-2fjr-6pw4|minimatch)」;同一輪 36 個 job 紅",
+        "workspace 2026-12-01 回報(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-glob-advisory-bootstrap.md):157 升級分支 setup:all 同一錯誤,Verify consumer 預期同樣失敗",
+        "GitHub advisory API 2026-12-01 讀回:GHSA-3g3m-2fjr-6pw4 updated 2026-11-30T15:53:23Z,glob >= 9.0.0, < 13.0.7 patched 13.0.7;>= 14.0.0, <= 14.0.1 patched 14.0.2;registry glob 13.0.7 發於 2026-11-06,相依與 13.0.6 相同",
+        "scripts/lib/governance-dependency-bootstrap.mjs:673-686 glob 認列逐字比 range 9.0.0 - 14.0.1 / >=9.0.0 <=14.0.1(:348-361 說明 2026-11-05「修正只在新大版」已不成立)"
+      ]
     }
   ]
 }
