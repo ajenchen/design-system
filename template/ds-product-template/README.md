@@ -42,9 +42,9 @@ runtime. Native hook absence never counts as certification and protected CI rema
    ```
 
 3. Reopen Claude Code, Codex, or another agent that reads `AGENTS.md`/Agent Skills **in the repository
-   root**, and trust the folder when asked (Claude Code asks on the first open). The repository's rules,
-   hooks, and skills load only in such a session; one opened in another folder, or in an untrusted one,
-   does not load them and shows no warning. No command can reopen the agent for you.
+   root**, and trust the folder when asked (Claude Code asks on the first open). A session opened in
+   another folder loads none of the repository's rules, hooks, or skills and shows no warning; in an
+   untrusted folder, `AGENTS.md`/`CLAUDE.md` are not loaded. No command can reopen the agent for you.
 4. Create the first product app:
 
    ```text

@@ -935,7 +935,7 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "25dc2cc5dc57738a3a6b0e6345c77017c4543b2bbf69d22c6006e53128ddb99c",
+      "sha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
       "mode": "644"
     },
     {
@@ -945,7 +945,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "db862f774258575823148788e44fbec8207b7e04e73e2a0bc5b5d740bc71ddec",
+      "sha256": "dd9ddd29a5f3dba25ce7c27abbc051b8c97369dbb7530be380f6590a1120ec58",
       "mode": "644"
     },
     {
@@ -1090,7 +1090,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "83e5d99784bee94c831a5a972763bc226dfd0b5d4c6697456b685d7ffe73f4b2",
+      "sha256": "ce1d8c7232b57c15b77ab2c57171db3fb60736dff95d440681ea2e546c9adf4f",
       "mode": "644"
     },
     {

@@ -14,9 +14,9 @@
   host stays an external trust boundary — hooks never replace protected CI.
 - Run `npm run setup:all` in every fresh local checkout and hosted setup/cache-refresh lifecycle: it
   installs the committed lock, verifies signatures, and runs the exact checker. SessionStart only verifies.
-- Open agent sessions at this repository root in a trusted folder, or these rules, hooks, and skills may
-  not load, with no warning. If yours opened elsewhere, ask the user to reopen the agent here and trust
-  the folder.
+- Open agent sessions at this repository root and trust the folder: opened elsewhere, no rules, hooks,
+  or skills load and nothing warns; untrusted, AGENTS.md is not loaded. If yours opened elsewhere, ask
+  the user to reopen the agent here and trust the folder.
 - `governance/lock.json`, managed provider adapters, and managed skills are generated upstream.
   Product-specific, provider-neutral policy belongs in `governance/overlay.md` (read it when present);
   it may add stricter product rules but never replaces or weakens upstream controls.

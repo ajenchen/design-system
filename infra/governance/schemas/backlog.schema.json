@@ -58,9 +58,14 @@
         "askUser": { "const": true },
         "parts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/part" } },
         "verifyCmd": { "type": "string", "minLength": 4 },
-        "fixedSignal": { "type": "string", "minLength": 1 }
+        "fixedSignal": { "type": "string", "minLength": 1 },
+        "userHold": { "$ref": "#/$defs/quote" }
       },
       "allOf": [
+        {
+          "if": { "required": ["userHold"] },
+          "then": { "properties": { "status": { "enum": ["blocked", "dropped"] } }, "not": { "required": ["askUser"] } }
+        },
         {
           "if": { "properties": { "kind": { "enum": ["user-directed", "user-decision"] } } },
           "then": { "required": ["source", "order", "orderReason"], "not": { "anyOf": [{ "required": ["valueGate"] }, { "required": ["askUser"] }] } }

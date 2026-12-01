@@ -23,8 +23,9 @@
 //     git / npm 照 PATH 找、不經 shell、環境原樣傳下去 —— 與使用者自己打這幾個指令相同,簽章驗證與治理檢查照常跑、不跳過。
 //     任一步非 0 結束(或執行不起來)就停在那一步、不跑後面的,以該步的結束碼結束(拿不到結束碼 = 1),
 //     並印出從哪一步接著跑;已寫好的檔不刪(它們已逐檔驗過,接著跑就好)。
-//   - 兩種都在最後醒目提示「在專案資料夾重開 Claude Code、第一次選信任」:專案的 AGENTS.md / CLAUDE.md、hooks、skills
-//     只在這樣開的 session 載入,在別處開或沒信任不會有任何提示(157 實測)。重開是使用者的動作,指令不代做。
+//   - 兩種都在最後醒目提示「在專案資料夾重開 Claude Code、第一次選信任」:在別的資料夾開,專案的規則、hooks、skills
+//     都不載入、也沒有提示;資料夾沒信任時,專案的 AGENTS.md / CLAUDE.md 不載入(157 實測:技能與 SessionStart hook 仍在,
+//     Claude Code 只印「workspace has not been trusted」)。重開是使用者的動作,指令不代做。
 // 寫出的檔與有沒有 --setup 無關(scripts/test-product-template-init.mjs 的等價比對;--setup 的步驟順序、失敗即停
 // 也在同一支以記錄呼叫的 git / npm 替身驗證,不連網)。
 //
@@ -227,8 +228,8 @@ function printReopenNotice(target) {
   console.log('⚠️  最後一步要你自己做:在專案資料夾重開 Claude Code')
   console.log(`    ${cd ? `${cd},再` : '在這個資料夾'}開 Claude Code(Codex 也一樣在這個資料夾開)。`)
   console.log('    第一次會問要不要信任這個資料夾 → 選信任。')
-  console.log('    專案的規則(AGENTS.md / CLAUDE.md)、hooks、skills 只在這樣開的 session 載入;')
-  console.log('    在別的資料夾開、或沒選信任,規則不會載入,也不會有任何提示。指令不能替你重開。')
+  console.log('    在別的資料夾開:專案的規則(AGENTS.md / CLAUDE.md)、hooks、skills 都不會載入,也沒有提示;')
+  console.log('    沒選信任:專案的 AGENTS.md / CLAUDE.md 不會載入。指令不能替你重開。')
   console.log('    之後照 README.md「First setup」第 3 步之後做。')
   console.log(bar)
 }

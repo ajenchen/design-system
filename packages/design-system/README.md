@@ -27,7 +27,7 @@ Tailwind v4 + React 18+ project required. License: UNLICENSED (internal use).
 npx --package @qijenchen/design-system@<確切版本> qijenchen-ds-init my-product --setup
 ```
 
-**最後一步要你自己做:在專案資料夾重開 Claude Code**(第一次會問要不要信任這個資料夾,選信任;用 Codex 也在這個資料夾開)。專案的規則(`AGENTS.md` / `CLAUDE.md`)、hooks、skills 只在這樣開的 session 載入 —— 在別的資料夾開、或沒選信任,規則不會載入,也不會有任何提示。重開只能由你做,`qijenchen-ds-init` 建好時(有沒有 `--setup` 都一樣)會再醒目提示一次。既有專案只要用元件,照下面「Quick start」即可,不必跑它。
+**最後一步要你自己做:在專案資料夾重開 Claude Code**(第一次會問要不要信任這個資料夾,選信任;用 Codex 也在這個資料夾開)。在別的資料夾開,專案的規則(`AGENTS.md` / `CLAUDE.md`)、hooks、skills 都不會載入,也沒有提示;資料夾沒選信任,專案的 `AGENTS.md` / `CLAUDE.md` 不會載入。重開只能由你做,`qijenchen-ds-init` 建好時(有沒有 `--setup` 都一樣)會再醒目提示一次。既有專案只要用元件,照下面「Quick start」即可,不必跑它。
 
 **疑難排解:台灣本機卡在簽章驗證(`npm audit signatures`)**。npm registry 的台北節點對 `esbuild@0.28.2` 的簽章資料(attestations)回了一個不是 JSON 的「OK」(其他地區正常),`npm run setup:all` 會停在簽章驗證。**不要跳過簽章驗證**;改成在 init 之後、產生鎖之前,於專案資料夾跑下面這一行,在 `package.json` 的 `overrides` 加上 `"storybook": { "esbuild": "0.28.1" }`(原有的 overrides 保留),再照常產生鎖、跑 `npm run setup:all`:
 

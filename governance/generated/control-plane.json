@@ -1757,7 +1757,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 59,
-      "hash": "sha256:5b785cda83108d6d84e114101ae5af40d8b0deb2233eee5ffc793a3aad8a3108",
+      "hash": "sha256:ece7ca621c080eb6e68e025ce4ddec0ad870e1cf76946fbd206994ba8dcde57c",
       "id": "governance-control-plane-schemas",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2440,12 +2440,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3fe7675e386a0a093bfb69af485c6bedf1346f162bbbdd635a9131316b884851",
+      "hash": "sha256:d8e252bcf353b4f9d5a8ce09a94e3d0b7cf92f2bf0cfd38046b6abd9a7092657",
       "id": "product-shared-instruction",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-role-sources/AGENTS.product.md",
-      "size": 7055,
+      "size": 7096,
       "type": "file"
     },
     {
@@ -2505,12 +2505,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:db862f774258575823148788e44fbec8207b7e04e73e2a0bc5b5d740bc71ddec",
+      "hash": "sha256:dd9ddd29a5f3dba25ce7c27abbc051b8c97369dbb7530be380f6590a1120ec58",
       "id": "product-template-readme",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "template/ds-product-template/README.md",
-      "size": 29085,
+      "size": 29095,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 828,
-      "hash": "sha256:44ed9d1dd04f23ffb69c5b66b93eb4baffcc3e58fb23496499029b458a14ad0b",
+      "hash": "sha256:1d11850f090444090f90f7ffbfbff73806de30803ec7e75f0ef0c28143d0ab71",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

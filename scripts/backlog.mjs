@@ -87,8 +87,19 @@ export function validateBacklog(doc, schema) {
 const escapeCell = (value) => String(value).replace(/\|/g, '\\|').replace(/\n/g, ' ')
 const STATUS_LABEL = { open: '未開始', 'in-progress': '進行中', blocked: '暫停', done: '完成', dropped: '不做' }
 
+/**
+ * 現在可以拿去問 user 的題目(README 第 9 條:決策頁只從這份出題)。
+ * 只收「未結、沒卡住、user 沒明示暫緩」的 user-decision 與 AI 判定要問的 askUser;做完的、不做的、userHold 的一律不出題。
+ */
+export function decisionCandidates(doc) {
+  return doc.items.filter(item => (item.status === 'open' || item.status === 'in-progress')
+    && !item.userHold && (item.kind === 'user-decision' || item.askUser === true))
+}
+
 export function renderUserView(doc) {
-  const userItems = doc.items.filter(item => USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status))
+  // userHold(user 明示暫緩 / 不用管)不進表格,只在最後一行列編號 —— user 2026-12-01:「確保已經做完的或是我明示不用管的不要來擾亂」
+  const held = doc.items.filter(item => item.userHold && OPEN_STATUSES.has(item.status))
+  const userItems = doc.items.filter(item => USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status) && !item.userHold)
     .sort((left, right) => left.order - right.order)
   const engineeringOpen = doc.items.filter(item => !USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status))
   const askUser = engineeringOpen.filter(item => item.askUser).length
@@ -113,6 +124,7 @@ export function renderUserView(doc) {
     ...rows,
     '',
     `AI 自己處理中 ${engineeringOpen.length} 項(不列明細,照價值閘分批自動做)。其中 ${askUser} 項 AI 判定要你拍板、還沒正式問過你(下一份決策頁一次問,問了才進上表);${humanOnly} 項卡在只有你能做的動作(需要時只問一個確切動作)。已完成 ${done} 項、不做 ${dropped} 項。`,
+    ...(held.length ? ['', `你說先不用管的 ${held.length} 項(不列、不問,你提起時才拿出來):${held.map(item => item.id).join('、')}。`] : []),
     '',
   ].join('\n')
 }
@@ -251,6 +263,22 @@ function selftest(root = ROOT) {
   expect('弄壞:active 規劃文件含未結表', scan([], { documents: [...snapshot.registry.documents, { path: 'governance/planning/x.md', status: 'active', text: '| id | 項目 | 狀態 |\n|---|---|---|\n| A1 | 某事 | 待做(工程) |' }] }), true)
   const staleView = renderUserView({ ...doc, items: doc.items.slice(1) })
   expect('弄壞:視圖過期(少一項)', staleView === renderUserView(doc) ? [] : ['視圖過期'], true)
+  // userHold(README 第 8 條):暫緩的項不得標未結待做、不得 askUser;視圖表格與決策題都不得出現它
+  const heldSource = { date: '2026-12-01', quote: '先不用管', ref: 'selftest' }
+  broken = clone(); { const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); broken.items[index].userHold = heldSource }
+  expect('弄壞:userHold 的項還標 open', validateBacklog(broken, schema), true)
+  broken = clone(); { const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); Object.assign(broken.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩', askUser: true }) }
+  expect('弄壞:userHold 的項同時 askUser', validateBacklog(broken, schema), true)
+  {
+    const held = clone(); const index = held.items.findIndex(item => USER_KINDS.has(item.kind) && item.status === 'open')
+    Object.assign(held.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩' })
+    const heldId = held.items[index].id
+    expect('對照:userHold 合法(blocked)', validateBacklog(held, schema), false)
+    // 下面三格是「該綠」的回歸格:拿掉 renderUserView / decisionCandidates 裡的 userHold / status 過濾,它們就會紅
+    expect('對照:userHold 的項不在視圖表格(只在最後一行列編號)', renderUserView(held).includes(`| ${heldId} |`) ? ['出現在表格'] : [], false)
+    expect('對照:userHold 的項不進決策題', decisionCandidates(held).some(item => item.id === heldId) ? ['出現在決策題'] : [], false)
+  }
+  expect('對照:做完 / 不做的項不進決策題', decisionCandidates(doc).some(item => !OPEN_STATUSES.has(item.status)) ? ['做完的進了決策題'] : [], false)
   const failed = results.filter(ok => !ok).length
   console.log(`\n═══ backlog selftest ${results.length - failed}/${results.length} PASS ═══`)
   return failed === 0
@@ -274,8 +302,15 @@ if (isMain) {
       console.log('Backlog PASS: 正本、單一住處、視圖皆一致')
     } else if (mode === '--selftest') {
       if (!selftest(root)) process.exit(1)
+    } else if (mode === '--decisions') {
+      const doc = readJson(root, ITEMS_PATH)
+      const errors = validateBacklog(doc, readJson(root, SCHEMA_PATH))
+      if (errors.length) throw new Error(errors.join('\n  '))
+      const list = decisionCandidates(doc)
+      for (const item of list) console.log(`${item.id}\t${item.kind}${item.askUser ? '(askUser)' : ''}\t${item.title}`)
+      console.log(`決策題候選 ${list.length} 項(README 第 9 條:決策頁只從這份出題;做完、不做、userHold 的不在內)`)
     } else {
-      console.error('用法: node scripts/backlog.mjs --generate|--check|--selftest [--root <dir>]')
+      console.error('用法: node scripts/backlog.mjs --generate|--check|--selftest|--decisions [--root <dir>]')
       process.exit(2)
     }
   } catch (error) {

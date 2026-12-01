@@ -20,6 +20,9 @@
 6. **給 user 看之前先重跑查證**:`node scripts/verify-backlog.mjs governance/backlog/items.json` 重跑有 `verifyCmd` 的項(輸出含 `fixedSignal` = 已解);沒有 `verifyCmd` 的照 `evidence` 人工核對一次。已解的先改成 `done` 再產生視圖、再給 user。
 7. **做過的事當場回寫**(`scripts/backlog-reconcile.mjs`,CI 必跑):PR 裡任何 commit 訊息提到未結的 `BL-編號`,同一個 PR 就要改到正本的那一項(做完 → `done` + `doneRef`;做了一部分 → 標題與證據改成只剩什麼;只是查過 → 至少更新 `verifiedAt`)。這個 PR 新增或改過的未結項,`verifiedAt` 一律寫查證時 **origin/main** 的 commit —— 分支 commit 在 squash 合併後查不到。錨(2026-12-01):0.1.0-beta.154 發版訊息寫了 BL-004、正本沒回寫,下一個 session 把做完的週 / 日 / 議程當成沒做列給 user;user:「行事曆各種檢視不是已經做完了嗎？若是的話，你他媽是否又沒有自動自主整理待辦事項？root cause是啥？又沒按照工作規範整理？」
 
+8. **user 明示暫緩 / 不用管的,不得再來擾亂**(`userHold` 欄位,schema 與 `scripts/backlog.mjs --selftest` 守):user 說過「先不決定 / 之後再說 / 不要做 / 不用管」的項,把那句原話寫進 `userHold`(日期 + 逐字 + 出處),狀態只能是 `blocked`(暫緩)或 `dropped`(不做),不得 `askUser`;給 user 的視圖不列進表格,只在最後一行列編號;user 自己提起才拿出來。範圍取 user 原話的字面(M36 / `feedback_propose_discipline.md` Sub-rule 8),不得自行擴大。錨(2026-12-01):BL-010 user 11-26 說「先不決定,之後再說」,下一輪仍被排進決策研究;user:「確保所有真的該做的都沒有遺漏 也確保已經做完的或是我明示不用管的不要來擾亂」。
+9. **決策頁只從正本出題**:給 user 拍板的題目一律取自 `node scripts/backlog.mjs --decisions`(未結、沒卡住、沒有 `userHold` 的 `user-decision` 與 `askUser`)。研究中冒出的新題先登記成 `askUser`(或 user 有原話時 `user-decision`)再出題;做完、不做、暫緩的進不了這份清單。
+
 ## 怎麼加一項
 
 取下一個號(`BL-` + 三位數,不重用)、照 schema 填、`rootCause` 先在現有未結項裡找 —— 找到就併進那一項(舊編號加進 `oldIds`),找不到才新開。改完 `npm run governance:generate`,再 `npm run governance:check`。
