@@ -72,7 +72,8 @@ export function validateBacklog(doc, schema) {
     if (openRoots.has(item.rootCause)) fail(errors, `${item.id}: rootCause「${item.rootCause}」與未結項 ${openRoots.get(item.rootCause)} 重複 —— 同根因要合成一項`)
     openRoots.set(item.rootCause, item.id)
     for (const source of item.source || []) {
-      const key = source.quote.replace(/\s+/g, '')
+      // 同一句話 = 同一天、同字。只比字會把不同天的短句(例:11-28 與 12-01 各一句「照你建議」)誤判成同一句(2026-12-01)
+      const key = `${source.date}|${source.quote.replace(/\s+/g, '')}`
       if (openQuotes.has(key)) fail(errors, `${item.id}: 原話「${source.quote.slice(0, 24)}…」已在未結項 ${openQuotes.get(key)} —— 同一句話只能對應一項`)
       openQuotes.set(key, item.id)
     }

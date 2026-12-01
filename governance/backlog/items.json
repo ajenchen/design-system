@@ -2302,11 +2302,12 @@
       "id": "BL-083",
       "oldIds": [],
       "title": "動畫同族不一致:側欄收合寬度寫死 200ms 等速(linear)、原地展開用 ease-out;世界級對「在畫面上變化」一致用兩頭緩曲線",
-      "kind": "engineering",
+      "kind": "user-directed",
       "rootCause": "on-screen-change-motion-not-unified",
       "status": "open",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 決策頁 Q1:user 沒留言,依 user「我把有意見的部分都留言在成品裡面了」照建議甲【AI 解讀,user 未逐題表態】",
         "2026-12-01 研究(tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-visual-2026-12-01.md 第 1 題):動畫準則 Material / Carbon / Polaris / Atlassian / Fluent 一致「在畫面上開始也結束的變化用兩頭緩」,實作側欄只有 MUI mini drawer 跟上;證據收斂後仍是會改變看得到的動畫的取捨 → 下一份決策頁問(甲 兩處都改 / 乙 只改側欄 / 丙 不改,AI 建議甲)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Sidebar/sidebar.tsx:597 仍 `transition-[width] duration-200 ease-linear`,同族 :866 `transition-[padding] duration-200 ease-linear`",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/tokens/motion/motion.spec.md:109 `--motion-easing-standard` cubic-bezier(0.2,0,0,1) 已在 0.1.0-beta.155 落地(BL-071;ds-changes 155 added 0.1.0-beta.155/--motion-easing-standard)= suggestion 的前提「BL-071 新曲線落地後」已成立;:110 原地展開時長 200ms、:168 原地展開曲線 ease-out(evidence 原引 :109 / :167 已漂移)",
@@ -2314,16 +2315,23 @@
         "packages/design-system/src/components/Sidebar/sidebar.tsx:597 `transition-[width] duration-200 ease-linear`(shadcn 預設,沒接 token);motion.spec.md:109 / :167 原地展開 200ms ease-out(tw-animate 預設,「現況值,不是新選的」)",
         "研究 tmp/wip-2026-11-25-backup/notes/decisions/research-155-candidates-2026-11-29.md 第 1 節:Polaris「motion-linear … Use for continuous and mechanical animations, such as rotating spinners」;Carbon「Use standard-easing when an element is visible from the beginning to the end of a motion. Expanding tiles …」"
       ],
-      "valueGate": "recordOnly",
       "suggestion": "BL-071 新曲線落地後評估:側欄寬度與原地展開是否改吃同一顆兩頭緩曲線(畫面會變 → 進審核頁、改前先問 user);現在不修(價值閘:沒有 user 看得到的錯、沒有 CI 紅、沒人要求)",
-      "askUser": true,
       "parts": [
         {
           "oldId": "miss158-9",
           "text": "動畫同族還有一處沒進 BL-083:輪播指示點寬度動畫用 Tailwind 預設時長 / 曲線、沒接 motion token(BL-083 做「在畫面上變化」統一時要一起判)",
           "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Carousel/carousel.tsx:418 `transition-[width] motion-reduce:duration-0`(沒有 duration / ease token)"
         }
-      ]
+      ],
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "我把有意見的部分都留言在成品裡面了",
+          "ref": "本 session 對話(user 2026-12-01;決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2)"
+        }
+      ],
+      "order": 18,
+      "orderReason": "決策頁 Q1 你沒留言;依你「有意見的部分都留言了」照建議甲(兩處都改成頭尾慢、中間快,200ms 不變)—— AI 解讀,你若不要直接說"
     },
     {
       "id": "BL-084",
@@ -3223,49 +3231,76 @@
     {
       "id": "BL-126",
       "oldIds": [],
-      "kind": "engineering",
+      "kind": "user-directed",
       "status": "open",
       "verifiedAt": "c706cbf7",
-      "askUser": true,
       "title": "密度切換的用字:「標準 / 寬鬆」與「一般 / 大」兩套並存,要不要全庫統一成一套(「大密度」字面讀起來是更擠,跟意思相反)",
       "rootCause": "density-wording-two-sets",
-      "valueGate": "③",
       "suggestion": "下一份決策頁問:甲 統一成「標準 / 寬鬆」(AI 建議;Storybook 工具列已是這套,約 73 檔文字機械改)/ 乙 統一成「一般 / 大」(改到下游看得到的工具列字)/ 丙 維持兩套;答了照選項機械改",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-visual-2026-12-01.md 第 2 題:packages/storybook-config/preview.tsx:39-40「標準(md)/ 寬鬆(lg)」約 40 行 13 檔;「一般 / 大密度」約 257 行 73 檔;material-components-web density「higher density」= 更緊;MUI X 繁中「緊湊 / 標準 / 舒適」、Ant Design Pro「緊湊 / 中等 / 寬鬆」",
         "原記在 BL-032 第 ⑤ 點(UI 文案要 user 點頭),2026-12-01 拆出單獨成題"
-      ]
+      ],
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "照你建議",
+          "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q2 留言(thread cf7b6c1f,錨在選項甲「統一成「標準 / 寬鬆」」)"
+        }
+      ],
+      "order": 19,
+      "orderReason": "你 2026-12-01 在決策頁 Q2 選甲:統一成「標準 / 寬鬆」"
     },
     {
       "id": "BL-127",
       "oldIds": [],
-      "kind": "engineering",
+      "kind": "user-directed",
       "status": "open",
       "verifiedAt": "c706cbf7",
-      "askUser": true,
-      "title": "行事曆「來源」的三題取捨:來源清單放哪(嵌入檢視 / 整頁行事曆)、顯示開關長相、有多種來源時「新事件」怎麼做",
+      "title": "行事曆「來源」已定的兩題:顯示 / 隱藏開關 = 勾選框染成來源色(SSOT、一致設計語言、不違背世界級);「新事件」單一入口或選單都可能、取決於產品(工具列可客製化;workspace 現在用單一入口)",
       "rootCause": "calendar-source-ui-tradeoffs",
-      "valueGate": "③",
       "suggestion": "下一份決策頁問 T1 / T2 / T3(選項與各家對照見研究檔);答了改 user-decision,實作併入 BL-112",
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/decisions/research-112-calendar-sources-2026-12-01.md 第五節真取捨:T1 嵌入檢視 甲 工具列右側「來源」鈕開浮層(AI 建議;ClickUp / Notion 資料庫 / Airtable / Jira)、整頁 乙 行事曆自己的可收合來源面板(AI 建議;Google / Outlook / Apple / Notion Calendar);T2 乙 中性勾選框 + 色塊前綴(AI 建議);T3 甲 一顆「新事件」、在產品建立對話框裡選種類(AI 建議)",
         "已收斂不用問的結論(來源進資料模型、顏色順序、類別與來源並存、移除三層、依來源檢視不新增 API)在同檔第四節"
-      ]
+      ],
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "這題應該是選甲，但還是要確保元件可以設計得ssot且符合我們一致的設計語言且不違背世界級的設計",
+          "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q5 留言(thread 7ade7d9b)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "其實我覺得兩種情況應該都有可能發生，取決於產品，但這個其實也跟上面提出此類工具列要能夠客製化是息息相關的，若可以客製化，我們就是提供一個一組最通用的工具按鈕 然後消費者可以自行增刪改 此外目前 workspace那個產品應該要做的就是如你建議的那種",
+          "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q6 留言(thread f928d04d;原文分行處以空格接)"
+        }
+      ],
+      "order": 20,
+      "orderReason": "你 2026-12-01 在決策頁定了 Q5 甲與 Q6;實作併入 BL-112,工具列客製化見 BL-137"
     },
     {
       "id": "BL-128",
       "oldIds": [],
-      "kind": "engineering",
+      "kind": "user-directed",
       "status": "open",
       "verifiedAt": "c706cbf7",
-      "askUser": true,
-      "title": "DS 內建文字英文版的 5 個用字原則:大小寫、拖曳時讀屏念什麼、篩選運算子長相、「智慧代理」英文名、「請」要不要譯成 Please",
+      "title": "DS 內建文字英文版的用字原則:篩選運算子整套照「一家」運算子種類不少於 DS 的世界級設計(不分家拼湊);其餘照建議 —— 句首大寫、拖曳讀屏念名稱 + 位置、AI agent、不加 Please",
       "rootCause": "ds-english-wording-principles-undecided",
-      "valueGate": "③",
       "suggestion": "下一份決策頁問 D1–D5(AI 建議:D1 句首大寫 / D2 念名稱加位置、永不念 id / D3 小寫片語、數字用符號 / D4 AI agent / D5 不加 Please);答了改 user-decision,照研究檔第 3 節逐列落地到 BL-087",
       "evidence": [
+        "2026-12-01 Q9 是「確保」:落地要有機械檢查 —— 運算子英文字逐字取自同一家(覆蓋表證明種類 ⊇ DS),不得混用多家;Q7 / Q8 / Q10 / Q11 user 沒留言,照建議【AI 解讀,user 未逐題表態】",
         "tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-english-strings-2026-12-01.md 第 0、2 節:D1 六份寫作規範五份句首大寫(Microsoft、Carbon、Atlassian、Material 3、Fluent 2),Apple 每字大寫;D2 dnd-kit 念 id、react-beautiful-dnd 只念位置、MUI X / React Aria 念名稱,DS TreeView 已是名稱 + 位置(tree-view.tsx:162);D3 影響 51 處、filter-operators.ts:43 有一份沒人用的 labelEn;D4 影響 8 處;D5 Microsoft「Avoid please」"
-      ]
+      ],
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "篩選面板的運算子確保就是找一家最世界級的設計且運算子種類不小於我們的,然後直接參考，不同運算子的文案請勿分不同的設計系統去參考，如此才能確保整個運算子的設計語言和語言是一致的,如果分散去參考反而會不一致 我沒有要質疑你我只是要確保你有確保 一致性",
+          "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q9 留言(thread 4995e764;原文分行處以空格接)"
+        }
+      ],
+      "order": 21,
+      "orderReason": "你 2026-12-01 在決策頁 Q9 留言定原則;Q7 / Q8 / Q10 / Q11 沒留言,依你同日「我把有意見的部分都留言在成品裡面了」照建議【AI 解讀,原話記在 BL-083】;實作落到 BL-087"
     },
     {
       "id": "BL-129",
@@ -3397,6 +3432,34 @@
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Button/button.spec.md:82「Toggle filter / view-mode 多選一(列表 / 看板 / 時間軸)| SegmentedControl」、:431「視圖切換(清單 / 看板 / 時間軸,三選一)… 應使用 Segmented Control」",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:46「表單內的互斥選項:… 檢視模式(清單 / 看板 / 行事曆)」",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):對照 packages/design-system/src/components/Tabs/tabs.spec.md:51-59「Tabs 與 SegmentedControl 的分界」(規模 / 角色 / 生命週期)與 :194 尾端「+」= 專案的自建檢視"
+      ]
+    },
+    {
+      "id": "BL-137",
+      "oldIds": [],
+      "kind": "user-decision",
+      "scope": "product-ui-ux-decision",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "畫布上方工具列怎麼讓產品增刪改(行事曆、表格同一套 SSOT),以及行事曆「來源面板」做在 DS 還是產品",
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "這題跟之前下游傳來,行事曆上方的工具列是否可以客製化增刪改功能是有關的吧？基本上應該是可以在維持 layout space的設計原則之下調整功能的吧？其實 table 上方的工具列也是相同邏輯吧？看怎樣 ssot?",
+          "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q3 留言(thread 07ff07c4,問句)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "我知道這是常態，但要做在哪邊？ds還是產品？ 且這個面板可能也不會是所有產品都需要 且此面板內容雖然可能會有很多共通之處 但各個產品可能還是會有所客製化",
+          "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q4 留言(thread 7ab2044f,問句;原文分行處以空格接)"
+        }
+      ],
+      "order": 22,
+      "orderReason": "你 2026-12-01 在決策頁 Q3 / Q4 提問;AI 已在對話回建議,等你確認",
+      "rootCause": "canvas-toolbar-customization-model-undecided",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/data-table.spec.md:325「DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的」;calendar.spec.md:146 Calendar 工具列內建、只能 hideCreate;BL-094 下游要工具列插槽",
+        "世界級:FullCalendar headerToolbar(start / center / end)+ buttons / customButtons(https://fullcalendar.io/docs/headerToolbar);MUI X DataGrid 可組合的 Toolbar 零件 + slots.toolbar(https://mui.com/x/react-data-grid/components/toolbar/)"
       ]
     }
   ]
