@@ -256,13 +256,14 @@ const MUTANTS = [
     file: 'calendar-render-contract-m3.mjs',
     expect: 'R',
     // 2026-11-26 事件方塊改三擇一後 eventModeOf 換成兩行(唯讀那一支在第一行)
-    mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, 'readOnlyEvents || event.readOnly\n      ? { readOnly: true }', 'readOnlyEvents\n      ? { readOnly: true }', '單筆唯讀') },
+    mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, 'calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)\n      ? { readOnly: true }', 'readOnlyEvents\n      ? { readOnly: true }', '單筆唯讀') },
   },
   {
     name: 'calendar.tsx 不看 hideCreate、「新事件」恆畫(2026-11-29 前的形狀)',
     file: 'calendar-render-contract-m4.mjs',
     expect: 'H',
-    mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, '{!hideCreate && (', '{true && (', 'hideCreate') },
+    // 舊片段 `{!hideCreate && (` 在包 C(BL-137 工具列 context)後找不到 → 整支 selftest 儀器失效;改成 context 不看 hideCreate
+    mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, "create: hideCreate ? 'hidden' : { onClick:", "create: false ? 'hidden' : { onClick:", 'hideCreate') },
   },
   {
     name: 'calendar.tsx 不讀 I18nProvider(2026-11-29 前的形狀:只有參數 → 預設)',

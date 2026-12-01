@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T08:26:17.133Z"
+    "generatedAt": "2026-12-01T10:47:49.194Z"
   },
   "components": {
     "accordion": {
@@ -350,6 +350,11 @@
           "design-system-components-calendar-展示--fill-main-area-borderless",
           "design-system-components-calendar-展示--create-from-page-header",
           "design-system-components-calendar-展示--tasks-and-meetings-mixed-detail",
+          "design-system-components-calendar-展示--product-composed-toolbar",
+          "design-system-components-calendar-展示--workspace-event-sources",
+          "design-system-components-calendar-展示--views-coming-soon",
+          "design-system-components-calendar-展示--ticket-tiles",
+          "design-system-components-calendar-展示--toolbar-parts-default-composition",
           "design-system-components-calendar-展示--english-ui-platform-date-format",
           "design-system-components-calendar-展示--read-only-dates-custom-tile-keyboard",
           "design-system-components-calendar-展示--event-click-anchor",
@@ -441,7 +446,8 @@
           "design-system-components-checkbox-展示--modes",
           "design-system-components-checkbox-展示--states",
           "design-system-components-checkbox-展示--vertical-group",
-          "design-system-components-checkbox-展示--horizontal"
+          "design-system-components-checkbox-展示--horizontal",
+          "design-system-components-checkbox-展示--categorical-solid-parity"
         ],
         "設計規格": [
           "design-system-components-checkbox-設計規格--overview",
@@ -589,7 +595,8 @@
           "design-system-internal-command-展示--inline-command",
           "design-system-internal-command-展示--action-command",
           "design-system-internal-command-展示--no-results",
-          "design-system-internal-command-展示--loading-first-open"
+          "design-system-internal-command-展示--loading-first-open",
+          "design-system-internal-command-展示--disabled-reason-with-own-description"
         ],
         "設計規格": [
           "design-system-internal-command-設計規格--overview",
@@ -1496,7 +1503,9 @@
     "segmentedcontrol": {
       "tiers": {
         "展示": [
-          "design-system-components-segmentedcontrol-展示--view-switcher"
+          "design-system-components-segmentedcontrol-展示--view-switcher",
+          "design-system-components-segmentedcontrol-展示--disabled-with-reason",
+          "design-system-components-segmentedcontrol-展示--disabled-reason-probe"
         ],
         "設計規格": [
           "design-system-components-segmentedcontrol-設計規格--overview",
@@ -1986,5 +1995,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1123
+  "totalStories": 1132
 }

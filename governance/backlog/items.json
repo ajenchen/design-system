@@ -1875,7 +1875,8 @@
         "2026-12-01 重核(main c706cbf7):packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh:109-118 只要 bash_cmd_writes 成立就進路徑解析(引號內的 > 也算)",
         "2026-11-29 三次:寫 scratchpad 腳本或合回訊息檔的指令,同一行字串含 packages/design-system/src/**/*.tsx 或下游 .tsx 路徑即被擋;改成先用檔案工具寫腳本、再執行才通過",
         "與 BL-053(stop_self_audit 把否定句當交辦)同族:指控不存在的問題比沉默更貴(M32)",
-        "2026-12-01 再犯 3 次(0.1.0-beta.158):U1 用 node heredoc 改 motion.spec.md 被判成寫 carousel.tsx、唯讀 git diff --stat semantic.css 被擋;協調者在 ds-changes.json 寫一段含 agent-panel.tsx 路徑字串的 node 腳本被判成改 agent-panel.tsx(改用 Edit 寫帳本);包 C 一次 grep 被判成寫入"
+        "2026-12-01 再犯 3 次(0.1.0-beta.158):U1 用 node heredoc 改 motion.spec.md 被判成寫 carousel.tsx、唯讀 git diff --stat semantic.css 被擋;協調者在 ds-changes.json 寫一段含 agent-panel.tsx 路徑字串的 node 腳本被判成改 agent-panel.tsx(改用 Edit 寫帳本);包 C 一次 grep 被判成寫入",
+        "2026-12-01 再犯三次:(1) 包 B 審查者兩次唯讀指令(awk 比較式、git log -S)被判成寫入 src;(2) BL-159 實作者的唯讀 grep / git diff 提到 DataTable 原始碼路徑就被擋 —— 實作者改用 Read / Edit 工具,唯讀 grep 與 git add 先 cd 進資料夾再下(繞過字面比對,協調者判:之後一律改用 Read / Edit 工具與不帶路徑的 git add -A,不以 cd 避開比對);(3) 協調者把「改閘腳本」與「grep 一個 src 檔」寫在同一個指令被擋,拆開後照常。共同根因:hook 以「指令字面含 src 路徑 + 指令含寫入符號」判定,不分辨寫入對象。"
       ],
       "valueGate": "recordOnly",
       "suggestion": "判定改看指令真正寫入的目標路徑(重導向 / tee / -w / Write 目標),不是指令字串裡出現的任何路徑;hook 測試加兩面:寫 scratchpad 但字串提到 .tsx 不擋、直接 sed -i 改 .tsx 仍擋"
@@ -3974,6 +3975,7 @@
       "valueGate": "③",
       "suggestion": "第一步(0.1.0-beta.158,只加不改,既有表格逐像素不變):(a) 標準列高參數(可傳數字;名字過三重 test;下限 = 該密度最矮一檔;寬鬆密度 +8;元件內部變數、不開全域 token;估計值與退路表改讀它);(b) 整列置中選項(只給沒有可編輯欄、沒有換行欄、沒傳 cellErrors 的表;選取格 / 列尾操作 / 展開箭頭一起置中;不符條件 → 退回靠上並在開發時警告);(c) 規格「四、行高模式」改寫成過渡狀態、153 rowHeight-choice 以勘誤 supersede、範例兩則(成員表置中、縮圖表靠上);(d) 閘 + 對照組。第二步(併 BL-011):抹平自動列 +1px、逐欄換行 + codemod、兩種模式合成一套(rowHeight=hug 退場)",
       "evidence": [
+        "2026-12-01 user(逐字):「關於表格的部分依照我跟你的共識為主,」「表格修正的部分用 fable 5.2 超高算力去定義和框架和驗證是否合規且合乎我們的共識且沒有漂移且 SSOT且沒有改壞任何既有好的地方,其他工作就按照這個 session 的定義就好」→ 定義 / 框架 / 驗證交 Fable 5.2(最高算力);共識以 DS 對話為準(例:自訂 x 時內距由 x 重算)",
         "2026-12-01 user 在 DS 對話定案(逐字):「表格兩小題要選的，照你建議」—— 決策頁第三份 T1a 甲(不另設固定、超出截斷的列高)、T1b 甲(自訂標準列高在寬鬆密度一樣 +8);https://claude.ai/artifact/HGGTHm7xfuqpERkY2Ytceo 第四版",
         "2026-12-01 研究(一手):AG Grid 同一模型 —— 列高任意數值(https://www.ag-grid.com/javascript-data-grid/row-height/)、跟內容長時以它為下限(rowAutoHeightService.ts:40 / :68,v33.3.2)、第一行由它推多的放下面(_grid-layout.css:60-75 註解);MDC 基準 52 / 下限 36 / 密度級距 4px;MUI X 基準 × 密度係數 0.7 / 1.3,但 auto 列不以基準為下限(反例);固定列高在世界級是給多行整齊用(Airtable 四檔 https://support.airtable.com/docs/row-height、Carbon xl two lines、Google 試算表任意高)。DS:除退路表 data-table.tsx:2257 外全部由 --table-row-* 推出(內距 data-table.css:75-84、估計值 data-table.tsx:2278、表頭 :4810、固定列 :3511);產品不准覆寫 token(token-registry.json:879-889、token-system.spec.md:88,user 2026-11-10 token 第 4 題甲)→ 做成元件參數;寬鬆密度三檔 +8(data-table.css:25-30)、格內控件 +4(uiSize.css:114-118)",
         "2026-12-01 查證:算式本來就由標準列高推出 —— packages/design-system/src/components/DataTable/data-table.css:75-84 `--table-cell-py: calc((var(--table-row-<size>) - 1lh) / 2 - var(--field-border-width))`、:19-38 三檔 × 兩種密度的值;但 x 只能從三檔選(size × 密度),沒有對外給任意值的入口;哪些地方沒跟著 x 算(固定列 h-table-row-* class、虛擬捲動估計值等)與世界級做法研究中",
@@ -4013,13 +4015,17 @@
       "status": "open",
       "verifiedAt": "c706cbf7",
       "askUser": true,
-      "title": "行事曆事件詳情浮層要不要加「來源」欄(顯示所屬來源、同種類內可換一本、唯讀來源不列):會改到 user 2026-11-28 確認過的詳情畫面,做之前要 user 點頭",
+      "title": "行事曆「來源」的上色規則與詳情欄:user 2026-12-01 質疑「同一處混用來源色與類別色」→ AI 撤回 T2a 預設甲與 T2b,改提「一個畫面顏色只代表一件事」待答",
       "rootCause": "calendar-event-detail-source-field",
       "valueGate": "③",
       "suggestion": "研究建議做(BL-112 research-112 第四節第 8 條「實作前必須先給 user 看預覽」):甲 DS 在詳情加「來源」欄;乙 DS 不加,產品用 eventDetail.renderExtra 自己放(現況)。user 選甲 → 實作後在 Netlify 預覽給 user 看再發",
       "evidence": [
         "packages/design-system/src/components/Calendar/calendar.spec.md:346 user 2026-11-28「…行事曆詳情確實是我確認也覺得沒問題的…」(詳情欄位表 :352-362);包 C(wt-c 8a6c0bdd)照 work-process 第 1 點停下未做,規格核對判「做到」",
-        "Notion Calendar「In the dropdown, select a new calendar for the event.」(https://www.notion.com/help/manage-your-calendars-and-events);Google Calendar「At the bottom, next to the calendar name, click the Down arrow.」(https://support.google.com/calendar/answer/72143?hl=en&co=GENIE.Platform%3DDesktop);MUI X「General: title, start/end date and time, all-day toggle, resource and color selectors, and description.」(https://mui.com/x/react-scheduler/event-calendar/editing/)"
+        "Notion Calendar「In the dropdown, select a new calendar for the event.」(https://www.notion.com/help/manage-your-calendars-and-events);Google Calendar「At the bottom, next to the calendar name, click the Down arrow.」(https://support.google.com/calendar/answer/72143?hl=en&co=GENIE.Platform%3DDesktop);MUI X「General: title, start/end date and time, all-day toggle, resource and color selectors, and description.」(https://mui.com/x/react-scheduler/event-calendar/editing/)",
+        "2026-12-01 user(逐字):「t2a照你建議,T2B我完全看不懂你在講什麼」—— T2a = 決策頁第三份丁(產品可選上色依據,預設 = 類別色蓋過來源色;ClickUp「Color by」、Airtable 依欄位上色);T2b 待 AI 用白話重講",
+        "2026-12-01 user(逐字):「1.那不就是跟類別長得幾乎一模壹樣的欄位而已嗎？ 2.你確定同一個畫面能夠同時在同一個地方混用來源顏色和類別顏色？我有看過兩者都有但是沒有看過只會呈現一種的卻可以在同一個事件部位上面有些地方顯示來源顏色有些顯示類別,你確定世界級設計真的有這樣先例？這樣使用者到底哪裡搞得清楚？」",
+        "2026-12-01 AI 查證:混用的一手出處只有元件庫順序(MUI X Event Calendar:事件色 → resource 色 → 預設,research-112 :118)與 Google 事件自己的 colorId(API 欄位,https://developers.google.com/workspace/calendar/api/v3/reference/events);「沒改色的事件用行事曆色」只有第三方教學,Google / Microsoft 說明頁都沒寫優先順序;兩者都是單筆例外色,不是一整套類別 —— 「兩套分類的顏色混在同一位置」找不到先例,user 質疑成立。嵌入式行事曆 ClickUp / Airtable 一次只依一種上色。T2a 已派的實作暫停在 wt-c2(未 commit)。",
+        "2026-12-01 AI 修正建議(待 user 答):一個畫面事件顏色只代表一件事;產品選依來源 / 依類別;依類別時沒類別 = 現行預設 blue、不借來源色,來源清單勾選框不染色(不是圖例);依來源時一律來源色;預設 = 有傳 eventSources 就依來源、沒傳就依類別(舊產品不變)。T2b 撤回:詳情不內建「行事曆」欄(需要的產品用詳情的「額外」欄位自己加,calendar.spec.md:359)、類別清除不另做(原理由是回到來源色,已不成立)。"
       ]
     },
     {
