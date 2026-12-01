@@ -1478,6 +1478,12 @@ jobs:
           # Toast 釘回 sonner 的 999999999 時 A / B 必紅、壓到 44 時 C1 / C2 必紅、拿掉列的 isolation 時 D1–D5 必紅、本體 z 互換時 E1–E3 必紅。每一步都等元素本身(上限 30 秒)、
           # 逾時點名是哪一步並印出當下頁面狀態;量測期間用 sonner 自己的暫停條件留住 Toast(否則 4 秒自動關閉,慢的機器會變成「找不到 Toast」)。本機判定 + 對照組合計約 50 秒。
           npm run test:layer-order
+          # 2026-12-01(BL-120)Coachmark 不指定錨點 = 固定在畫面右下角(coachmark.spec.md「固定在畫面右下角(不指定錨點)」;量的也是 Toast 的落點,跟上兩支放一起):
+          # 靜態 —— 角落距離 / 窄視窗條件 / 熱鍵的 DS 鏡像 = sonner 建置裡的值;真建置 —— 寬 1280 / 窄 320 視窗卡片右、下 = sonner 邊距 = 同頁 Toast(窄視窗卡片寬 = 視窗 − 2 × 16)、
+          # 焦點在頁面上 Esc 與點外面不關、Alt+T 跳進卡片再按進 Toast、焦點在卡片裡 Esc 關且焦點回原處、polite 播報。
+          # --selftest:靜態三種壞法各紅 S1 / S2 / S3;注入離邊 32、Radix 非 modal 關閉層、吃掉熱鍵、吃掉 Esc、清掉播報字,各紅在 P1+P2 / D1 / H1 / E1 / A1。
+          # 完整版開 3 次 story + --selftest 開 9 次,共 12 次;本機(headless shell、single-process)實測完整版約 6 秒、--selftest 約 22 秒;四支合計仍在 15 分上限內。
+          npm run test:coachmark-corner
 
       # 2026-10-14(SM6):產品樣板裡的 Button「純圖示」忠實複製品 vs DS 正式 story,像素 + DOM 雙軌比對。原本只在每週四的
       # Composition Fidelity 排程跑 —— 903ef551 改了 DS story 的版面、樣板複製品沒跟上,這個比對不在 PR CI 裡,合併後隔週才會紅。

@@ -57,6 +57,30 @@ const MODAL_BLOCK_HEIGHT = 'min(100svh, 100%)'
 export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEWPORT_INSET} * 2)`
 
 /**
+ * @internal —— 只給 DS 的 Coachmark 用,不進 root barrel(下面兩個同)。
+ * 固定在視窗右下角、不錨定的浮層離視窗邊的距離(2026-12-01,BL-120;Coachmark 不指定錨點時,`coachmark.spec.md`「固定在畫面右下角(不指定錨點)」)——
+ * **與 Toast 同一套**:sonner 2.0.7 的預設 `VIEWPORT_OFFSET = '24px'`;視窗寬 600px 以下 `MOBILE_VIEWPORT_OFFSET = '16px'`,
+ * 切換條件是 sonner 樣式表的 `@media (max-width: 600px)`(https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/index.tsx#L25-L28、
+ * https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/styles.css#L430)。
+ * Toast 自己不傳這些值(`toast.spec.md`「落點」〔UD-H31〕:落點一律 sonner 預設),所以這裡是**照抄 sonner 預設的一份鏡像**,不是 Toast 的設定;
+ * 值不是 layout-space 的 loose(loose 跟密度切換,這組跟視窗寬切換,兩條軸只是數字湊巧相同)。
+ * 閘 `scripts/coachmark-corner-invariant.mjs`:靜態讀 node_modules 裡 sonner 的建置比對三個值,真建置量「卡片右下 = Toast 右下」的像素(寬 / 窄視窗各一)。
+ */
+export const VIEWPORT_CORNER_OFFSET = { wide: 24, narrow: 16 } as const
+
+/** @internal 上面那組距離從 `wide` 換成 `narrow` 的條件(= sonner 樣式表的 media query,原字串) */
+export const VIEWPORT_CORNER_NARROW_QUERY = '(max-width: 600px)'
+
+/**
+ * @internal
+ * 固定在視窗右下角的浮層的可用高 =所在區塊高(同 modal:視窗,與 `100svh` 取小)− 下緣離視窗的距離 − 上緣留 collisionPadding
+ * (同錨定浮層:Radix 的可用高算到視窗邊、扣 collisionPadding)。超過時照各元件「標題列與頁腳固定、內容區捲動」(Coachmark「高度與捲動」)。
+ */
+export function viewportCornerAvailableHeight(offset: number): string {
+  return `calc(${MODAL_BLOCK_HEIGHT} - ${offset}px - ${OVERLAY_COLLISION_PADDING}px)`
+}
+
+/**
  * 高度上限的唯一一條公式:有 `cap` → `min(available, cap)`;沒有(`undefined` / `null` / 空字串)→ `available`。
  * 上限只能往更矮調 —— `cap` 傳得比可用高大也會被 `min()` 夾住(形狀同 `dialog.spec.md`「最大高度(上限)」)。
  * `cap` 是數字 = px;字串照原樣放進 `min()`(寫得出 `60svh` / `calc(100svh - 120px)`;`ds-canonical/references/props-naming.md`「尺寸參數」)。

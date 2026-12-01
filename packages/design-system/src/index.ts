@@ -721,6 +721,7 @@ export type {
 //   - components/LinkInput:LinkInputViewEditAction
 //   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
+//   - components/Popover:PopoverSurface
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface
 //   - components/Toast:ToastSurfaceProps
@@ -749,6 +750,9 @@ export type {
 //   - patterns/element-anatomy:TruncatedText
 //   - patterns/element-anatomy:TruncatedTextProps
 //   - patterns/element-anatomy:rowEndSuffixStyle
+//   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_NARROW_QUERY(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_OFFSET(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -768,7 +772,8 @@ export type {
 
 // ─── Tokens(JS mirrors — token SSOT 程式面)──────────────────────────────
 export * from './tokens/categorical-color'
-export * from './tokens/elevation/overlay-geometry'
+export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorPosition, halfRowCap } from './tokens/elevation/overlay-geometry'
+export type { OverlayRect, OverlaySize } from './tokens/elevation/overlay-geometry'
 export * from './tokens/motion/disclosure-motion'
 export * from './tokens/motion/motion'
 export * from './tokens/motion/overlay-motion'

@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-11-30T09:31:29.353Z"
+    "generatedAt": "2026-12-01T04:33:02.385Z"
   },
   "components": {
     "accordion": {
@@ -517,6 +517,7 @@
           "design-system-components-coachmark-展示--feature-discovery",
           "design-system-components-coachmark-展示--multi-step-tour",
           "design-system-components-coachmark-展示--tips-multi-step",
+          "design-system-components-coachmark-展示--corner-feature-announcement",
           "design-system-components-coachmark-展示--long-content"
         ],
         "設計規格": [
@@ -1980,5 +1981,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1117
+  "totalStories": 1118
 }

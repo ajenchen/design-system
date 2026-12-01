@@ -3109,7 +3109,8 @@
       "id": "BL-120",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "title": "Coachmark 加「固定在畫面右下角」選項(不指定錨點時);樣式、內容、按鈕、× 規則完全不變;Toast / AI 入口鈕 / 層級表都不改",
       "source": [
