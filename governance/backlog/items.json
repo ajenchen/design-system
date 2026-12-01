@@ -2560,7 +2560,7 @@
       "id": "BL-094",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "dropped",
       "verifiedAt": "c706cbf7",
       "title": "Calendar 工具列沒有給產品放自己按鈕(篩選、⋮)的插槽:產品只能在月曆上方多加一列工具列",
       "rootCause": "calendar-toolbar-no-extension-slot",
@@ -2572,7 +2572,8 @@
         "DS 內先例:TabsList / Alert 的 endContent(alert.spec.md:94)"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.156:通用性一關先 WebFetch ≥3 家行事曆工具列擴充點一手原文(FullCalendar headerToolbar 自訂鈕等)→ 加工具列右側插槽(名稱過命名三重 test,優先沿用 DS 既有 endContent),位置在檢視切換與「新事件」之間或之後照 calendar.spec.md 工具列錨點定,間距 / 對齊 / 鈕尺寸 sm 由 DS 管;窄寬度收法照 calendar.spec.md「窄寬度」;閘量插槽位置與兩種密度;定了通知 workspace 參數名"
+      "suggestion": "0.1.0-beta.156:通用性一關先 WebFetch ≥3 家行事曆工具列擴充點一手原文(FullCalendar headerToolbar 自訂鈕等)→ 加工具列右側插槽(名稱過命名三重 test,優先沿用 DS 既有 endContent),位置在檢視切換與「新事件」之間或之後照 calendar.spec.md 工具列錨點定,間距 / 對齊 / 鈕尺寸 sm 由 DS 管;窄寬度收法照 calendar.spec.md「窄寬度」;閘量插槽位置與兩種密度;定了通知 workspace 參數名",
+      "droppedReason": "併入 BL-137(user 2026-12-01 定行事曆工具列改成可組的零件 + 預設,插槽需求由此解)"
     },
     {
       "id": "BL-095",
@@ -3435,30 +3436,44 @@
     },
     {
       "id": "BL-137",
-      "oldIds": [],
-      "kind": "user-decision",
-      "scope": "product-ui-ux-decision",
+      "oldIds": [
+        "BL-094"
+      ],
+      "kind": "user-directed",
       "status": "open",
       "verifiedAt": "c706cbf7",
-      "title": "畫布上方工具列怎麼讓產品增刪改(行事曆、表格同一套 SSOT),以及行事曆「來源面板」做在 DS 還是產品",
+      "title": "行事曆工具列改成跟表格一樣由產品自己組:DS 提供各自的標準零件 + 一組預設排法(= 現在的長相,不另訂排法);行事曆「來源」DS 只做零件,要不要放面板、放哪由產品定",
       "source": [
         {
           "date": "2026-12-01",
-          "quote": "這題跟之前下游傳來,行事曆上方的工具列是否可以客製化增刪改功能是有關的吧？基本上應該是可以在維持 layout space的設計原則之下調整功能的吧？其實 table 上方的工具列也是相同邏輯吧？看怎樣 ssot?",
-          "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q3 留言(thread 07ff07c4,問句)"
+          "quote": "我覺得應該是要跟表格一樣可以組，然後 ds 不用定排法吧？反正行事曆和表格本來就已經有一套工具列的預設長相，目前這長相就已經是建議的樣子了吧",
+          "ref": "本 session 對話(user 2026-12-01,回 BL-137 Q3;句尾問句語氣照錄)"
         },
         {
           "date": "2026-12-01",
-          "quote": "我知道這是常態，但要做在哪邊？ds還是產品？ 且這個面板可能也不會是所有產品都需要 且此面板內容雖然可能會有很多共通之處 但各個產品可能還是會有所客製化",
-          "ref": "決策頁 https://claude.ai/artifact/Brg4Tsn5kQRUiGvckZShRZ v2 Q4 留言(thread 7ab2044f,問句;原文分行處以空格接)"
+          "quote": "這句我覺得沒問題：「DS 提供各自的標準零件和一組預設排法。行事曆的零件是上一段、今天、下一段、期間標題、檢視切換、新事件；表格是搜尋、篩選、排序、欄位顯示。」",
+          "ref": "本 session 對話(user 2026-12-01,引 AI 建議原句後確認)"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "Q4照你建議",
+          "ref": "本 session 對話(user 2026-12-01;Q4 建議 = DS 做來源零件(資料模型、清單一列、新增入口、顯示 / 隱藏參數),產品決定要不要放面板、放哪、要哪些操作)"
         }
       ],
       "order": 22,
-      "orderReason": "你 2026-12-01 在決策頁 Q3 / Q4 提問;AI 已在對話回建議,等你確認",
+      "orderReason": "你 2026-12-01 定了 Q3 / Q4;與 BL-112(來源)、BL-127(開關長相、新事件)同批落地;下游 BL-094 工具列插槽併入本項",
       "rootCause": "canvas-toolbar-customization-model-undecided",
       "evidence": [
         "packages/design-system/src/components/DataTable/data-table.spec.md:325「DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的」;calendar.spec.md:146 Calendar 工具列內建、只能 hideCreate;BL-094 下游要工具列插槽",
         "世界級:FullCalendar headerToolbar(start / center / end)+ buttons / customButtons(https://fullcalendar.io/docs/headerToolbar);MUI X DataGrid 可組合的 Toolbar 零件 + slots.toolbar(https://mui.com/x/react-data-grid/components/toolbar/)"
+      ],
+      "suggestion": "0.1.0-beta.158:(1) 行事曆工具列拆成可組的標準零件(上一段、今天、下一段、期間標題、檢視切換、新事件)+ 一組預設排法 = 現在的長相,不傳就跟現在一樣;產品可增刪改(與 DataTable 外部組合同一個邏輯,沿用既有 action-bar / layoutSpace 規則,不另訂排法);(2) 表格的標準零件(搜尋、篩選、排序、欄位顯示)與預設排法盤點 —— 已有的照舊,缺的補;(3) 來源零件見 BL-112 / BL-127;新公開名過三重 test、帳本 added、通知下游參數名",
+      "parts": [
+        {
+          "oldId": "BL-094",
+          "text": "Calendar 工具列沒有給產品放自己按鈕(篩選、⋮)的插槽:產品只能在月曆上方多加一列工具列",
+          "evidence": "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Calendar/calendar.tsx:269-291 工具列公開參數仍只有 onCreateEvent / hideCreate 二擇一,:578 views;Calendar 目錄 git grep endContent / toolbarSlot / toolbarEnd / toolbarActions 0 筆(只有 _calendar-demo.tsx:49 的 extraActions 是詳情浮層的範例參數,不是工具列插槽)"
+        }
       ]
     },
     {
