@@ -298,6 +298,8 @@ function runStatic(files, { quiet = false } = {}) {
     src.split('\n').forEach((l, i) => { if (l.includes('「顯示欄位」') && !HISTORY_MARKER.test(l)) add('S7', `${rel}:${i + 1} 用「顯示欄位」稱呼選欄位的動作 —— 全 DS 叫「欄位顯示」(OV-V07 同族)`) })
   }
   // S12 同一支檔案裡,同一個人只有一組 ID / 員工編號(範例資料自洽,mindset #4;覆核 2026-10-21:hover-card.stories.tsx Ada Chen E-4821 vs 1048217)
+  // 物件字面值要帶下列任一人員欄位才算「人」(ProfileCard 的 JSX 寫法本來就是人,不受此限)
+  const S12_PERSON_KEYS = ['account', 'employeeNumber', 'email', 'avatar', 'avatarUrl', 'avatarSrc', 'department', 'jobTitle']
   for (const [rel, src] of files) {
     if (!/\.stories\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/')) continue
     const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -324,7 +326,10 @@ function runStatic(files, { quiet = false } = {}) {
       }
       if (ts.isObjectLiteralExpression(node)) {
         const name = str(prop(node, 'name'))
-        if (name) {
+        // 只算「人」的資料:S12 要守的是同一個**人**只有一組編號 —— 物件裡還要有人員欄位才算人(M37:「有 name + id」只是代理)。
+        // 2026-12-02 實量全 DS stories:有 name + id 而沒有人員欄位的 82 個物件全是檔案 / 行事曆來源 / 檢視 / 類別 / 頻道,0 個是人;
+        // 修前把 tabs.stories.tsx 分頁拖曳範例的 view-* 檢視(故意用 view- 前綴當「讀屏不念 id」的量測標記)當成人誤紅
+        if (name && S12_PERSON_KEYS.some((k) => prop(node, k))) {
           note(name, 'id', str(prop(node, 'id')) ?? str(prop(node, 'account')), node.getStart())
           note(name, 'employeeNumber', str(prop(node, 'employeeNumber')), node.getStart())
         }
@@ -1464,6 +1469,8 @@ const STATIC_MUTANTS = [
 
 /** 乾淨對照:本來就正確的寫法,注入後不得讓任何一列紅(S5:be2f1324 的兩句歷史句 —— 2026-10-20 曾因量具只認「同一行寫出接班者」被改寫) */
 const STATIC_CLEAN = [
+  // S12:同名、不同 id 的**不是人**的資料(分頁檢視;tabs.stories.tsx 分頁拖曳範例的形狀)→ 不紅
+  ['packages/design-system/src/__selftest__/clean-views.stories.tsx', "const a = [{ id: 'list', name: '清單', type: 'list' }]\nconst b = [{ id: 'view-list', name: '清單' }]"],
   ['packages/design-system/src/__selftest__/clean-ime.ts', '// 2026-10-01 上午曾在這裡放 `withImeSafeEscape`(浮層的 `onEscapeKeyDown`:組字中的 Esc 不關那一層)。同日下午「這一下 Esc 由誰處理」'],
   ['packages/design-system/src/__selftest__/clean-focus-return.ts', ' * 2026-09-30 之前的五份:Command `returnFocusAfterCommandClose`(SelectMenu / AgentPanel 歷史 / CommandDialog)、Sidebar 窄版抽屜、\n * AppShell 窄版側欄、DatePicker 區間、AgentPanel 入口鈕右鍵選單各寫一份「記開啟者 + 關閉時還」,判準各不相同'],
   // S9:一支檔住兩支元件,文案物件只屬於其中一支(agent-panel.tsx 的形狀):另一支沒有文案物件,它的讀屏名稱不算「決策卡寫死」

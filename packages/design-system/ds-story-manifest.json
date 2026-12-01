@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T18:41:28.617Z"
+    "generatedAt": "2026-12-01T19:22:52.180Z"
   },
   "components": {
     "accordion": {
@@ -612,6 +612,28 @@
       },
       "openSnapshotIds": [
         "design-system-internal-command-展示--loading-first-open"
+      ],
+      "exception": null
+    },
+    "contextmenu": {
+      "tiers": {
+        "展示": [
+          "design-system-components-contextmenu-展示--file-list",
+          "design-system-components-contextmenu-展示--table-rows",
+          "design-system-components-contextmenu-展示--view-tabs",
+          "design-system-components-contextmenu-展示--open-snapshot"
+        ],
+        "設計規格": [
+          "design-system-components-contextmenu-設計規格--overview",
+          "design-system-components-contextmenu-設計規格--state-behavior",
+          "design-system-components-contextmenu-設計規格--accessibility"
+        ],
+        "設計原則": [
+          "design-system-components-contextmenu-設計原則--usage-guidance"
+        ]
+      },
+      "openSnapshotIds": [
+        "design-system-components-contextmenu-展示--open-snapshot"
       ],
       "exception": null
     },
@@ -2003,6 +2025,6 @@
       "exception": null
     }
   },
-  "totalComponents": 67,
-  "totalStories": 1141
+  "totalComponents": 68,
+  "totalStories": 1149
 }
