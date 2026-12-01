@@ -2346,6 +2346,8 @@
       "status": "open",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 全盤點(tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-english-strings-2026-12-01.md,repo 22854e14,TypeScript 語法樹掃 278 檔):畫面看得到或讀屏念得到的中文 454 處 / 368 種 / 53 檔 —— 有鍵 97、只能用元件參數換 251(含帶參數函式 42)、完全寫死 106;第 3 節逐列附英文建議與依據",
+        "2026-12-01 同族新發現(同上研究第 5 節):DateGrid 讀屏日期寫死 Intl.DateTimeFormat('zh-TW')(date-grid.tsx:136-138);篩選面板中文預設混英文 Where / And / Or(data-table-filter-labels.ts:61-63);Toast 用全形「。」接標題與描述(toast.tsx:57);select.tsx:709「選擇...」三個英文句點",
         "2026-12-01 重核(main c706cbf7):(b) 寫死中文仍在:packages/design-system/src/components/AgentPanel/agent-panel.tsx:550「調整智慧代理寬度」、:856「新對話」(註解自寫「尚未接 i18n」)、:861「關閉面板」、:1151「附件:…」、:1467「訊息」、:1488「新增附件」、:1507「送出」;另 :511「智慧代理」、:654「回覆中」、:810「歷史對話」、:1497「停止生成」同族;Tag/tag.tsx:132 `aria-label={label ? \\`移除 ${label}\\` : '移除'}`",
         "2026-12-01 重核(main c706cbf7):全 DS 正式元件:`git grep -cE \"aria-label(=|: )['\\\"\\`][^'\\\"\\`]*[一-龥]\" -- 'packages/design-system/src/**/*.tsx' ':!*.stories.tsx' ':!**/stories-helpers/**' ':!**/_*-demo.tsx'` → 47 處 / 11 檔(evidence 的 56 / 16 用的排除條件不同,量級相同,沒有被修掉);i18n-allow 標記 136 處 / 42 檔",
         "2026-12-01 重核(main c706cbf7):(a) 缺鍵沒有訊號仍在:packages/design-system/src/lib/i18n/i18n-context.tsx:70 I18nLabels 沒有逐鍵型別;git grep DsI18nKeys / `satisfies I18nLabels` 0 筆",
@@ -3156,6 +3158,21 @@
       "evidence": [
         "tmp/wip-2026-11-25-backup/notes/decisions/research-112-calendar-sources-2026-12-01.md 第五節真取捨:T1 嵌入檢視 甲 工具列右側「來源」鈕開浮層(AI 建議;ClickUp / Notion 資料庫 / Airtable / Jira)、整頁 乙 行事曆自己的可收合來源面板(AI 建議;Google / Outlook / Apple / Notion Calendar);T2 乙 中性勾選框 + 色塊前綴(AI 建議);T3 甲 一顆「新事件」、在產品建立對話框裡選種類(AI 建議)",
         "已收斂不用問的結論(來源進資料模型、顏色順序、類別與來源並存、移除三層、依來源檢視不新增 API)在同檔第四節"
+      ]
+    },
+    {
+      "id": "BL-128",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "askUser": true,
+      "title": "DS 內建文字英文版的 5 個用字原則:大小寫、拖曳時讀屏念什麼、篩選運算子長相、「智慧代理」英文名、「請」要不要譯成 Please",
+      "rootCause": "ds-english-wording-principles-undecided",
+      "valueGate": "③",
+      "suggestion": "下一份決策頁問 D1–D5(AI 建議:D1 句首大寫 / D2 念名稱加位置、永不念 id / D3 小寫片語、數字用符號 / D4 AI agent / D5 不加 Please);答了改 user-decision,照研究檔第 3 節逐列落地到 BL-087",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-english-strings-2026-12-01.md 第 0、2 節:D1 六份寫作規範五份句首大寫(Microsoft、Carbon、Atlassian、Material 3、Fluent 2),Apple 每字大寫;D2 dnd-kit 念 id、react-beautiful-dnd 只念位置、MUI X / React Aria 念名稱,DS TreeView 已是名稱 + 位置(tree-view.tsx:162);D3 影響 51 處、filter-operators.ts:43 有一份沒人用的 labelEn;D4 影響 8 處;D5 Microsoft「Avoid please」"
       ]
     }
   ]
