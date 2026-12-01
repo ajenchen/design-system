@@ -957,6 +957,19 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar', 'node_modules/tar'] })), /tar finding differs from the exact remediated bundled preimage/, 'tar 多一個一般相依節點必紅')
     // (6) 上游把 25mm 範圍更正成涵蓋 7.x(例:>=7.0.0 <8.0.0)= 預期的 fail closed
     assert.throws(() => evaluate(tarDrift((tar) => { tar.via[1].range = '>=7.0.0 <8.0.0'; tar.range = '<8.0.0' })), /tar finding differs from the exact remediated bundled preimage/, '25mm 範圍更正必紅(屆時照實重新認列)')
+    // (8) 2026-12-02 規格核對補格:嚴重度 / effects / 通報 url / 通報嚴重度各自走樣必紅。一次只動一欄;改嚴重度時 metadata 跟著重算,
+    // 紅的原因只能是 tar 那筆(critical 會先被「unremediated critical」擋下,量不到 tar 分支,所以用 moderate)。
+    const recountedTarDrift = (fn) => {
+      const value = tarDrift(fn)
+      const counts = { info: 0, low: 0, moderate: 0, high: 0, critical: 0 }
+      for (const entry of Object.values(value.vulnerabilities)) counts[entry.severity] += 1
+      value.metadata.vulnerabilities = { ...value.metadata.vulnerabilities, ...counts, total: Object.keys(value.vulnerabilities).length }
+      return value
+    }
+    assert.throws(() => evaluate(recountedTarDrift((tar) => { tar.severity = 'moderate' })), /tar finding differs from the exact remediated bundled preimage\(severity=moderate /, 'tar 嚴重度不是 high 必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.effects = [] })), /tar finding differs from the exact remediated bundled preimage\(severity=high range=<=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0 nodes=[^ ]+ effects=<none> /, 'tar effects 走樣必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[1].url = 'https://github.com/advisories/GHSA-xxxx-xxxx-xxxx' })), /tar finding differs from the exact remediated bundled preimage\([^)]*via=https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m\|https:\/\/github\.com\/advisories\/GHSA-xxxx-xxxx-xxxx\)/, 'tar 25mm 那則換號(只有 url 變)必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[1].severity = 'moderate' })), /tar finding differs from the exact remediated bundled preimage/, 'tar 25mm 那則嚴重度改變必紅')
     // (7) 鎖檔把 npm 內建 tar 記成修補層 7.5.22 的實跑形狀(只剩 25mm 一則)放行;它配 r292 的範圍字串則必紅
     const lockedOverlayTar = tarDrift((tar) => { tar.via = tar.via.slice(1); tar.range = '>=7.5.22 <8.0.0' })
     assert.ok(evaluate(lockedOverlayTar).remediatedFindings.includes('tar'), '鎖檔記 7.5.22 的 tar(只剩 25mm)必須放行')
@@ -1185,6 +1198,13 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.range = '7.0.0 - 11.0.1'
     })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch range 改變必紅')
+    // 2026-12-02 規格核對補格:嚴重度、isDirect 各自走樣必紅(mutate 會重算 metadata,紅的原因只能是 minimatch 那筆)。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.minimatch.severity = 'high'
+    })), /npm audit minimatch finding differs from the acknowledged bundled preimage\(severity=high /, 'minimatch 嚴重度不是 moderate 必紅')
+    assert.throws(() => evaluate(mutate((v) => {
+      v.minimatch.isDirect = true
+    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch isDirect=true 必紅')
     // 對照組(M32):12-01T18:06Z 之前認列的 minimatch 形狀(只有 GHSA-g3hv、range 7.0.0 - 11.0.0)現在必須判漂移;
     // 新的那則單獨出現、或兩則順序對調也必紅(evaluator 若只比名字 / 只比網址集合,這幾格會紅)
     assert.throws(() => evaluate(mutate((v) => {

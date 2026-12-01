@@ -564,6 +564,9 @@ test('upgrade differential keeps the overlay basis when tar also lists the overl
   // 節點集合多一個一般相依那份 → 整筆照舊嚴格(r292 照擋)。
   const hoisted = verdict(diffAuditFindings(lockedBase(), pristine('candidate', { ...PRISTINE_TAR_25MM, nodes: [...TAR_25MM_NODES, 'node_modules/tar'] }), { installedOverlayReceipt: receiptWithClosure }))
   assert.match(hoisted.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0\(new-advisory\)← https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m$/)
+  // 兩個節點、但另一個不是修補層那份(一般相依那份 + 內附那份)→ 不認,照舊嚴格(r292 照擋)。
+  const swapped = verdict(diffAuditFindings(lockedBase(), pristine('candidate', { ...PRISTINE_TAR_25MM, nodes: ['node_modules/tar', 'node_modules/npm/node_modules/tar'] }), { installedOverlayReceipt: receiptWithClosure }))
+  assert.match(swapped.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0\(new-advisory\)← https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m$/, '兩節點但第二個換成一般相依那份必擋')
   // 修補層版本也在範圍內的 25mm 只在候選出現(base 是 25mm 之前的鎖檔稽核,沒有 tar)→ 照擋,只點名 25mm。
   const onlyCandidate = verdict(diffAuditFindings(lockedOverlayBase(), pristine('candidate'), { installedOverlayReceipt: receiptWithClosure }))
   assert.match(onlyCandidate.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0\(package-not-vulnerable-in-base\)← https:\/\/github\.com\/advisories\/GHSA-25mm-r35j-6hgm$/)
