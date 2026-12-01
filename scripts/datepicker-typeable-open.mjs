@@ -20,6 +20,7 @@
 //
 // C / D 段(2026-11-26,TIME-12H-PANEL(定)):12 小時語系的下拉時間面板 —— DatePicker showTime 與 TimePicker 的面板欄、選中格、
 // 欄寬、標題與空白提示字;判定是純函式 judgePanel,主判定先跑兩個對照組(12 小時語系仍是 00–23 一欄、拿掉上下午欄),判不紅 = exit 2。
+// E / F 段(2026-12-01,BL-041):日曆上再選已選的那天 = 選這一天(單日:Enter / 點擊都關、值不變、焦點回欄位;區間:作用端照常前進 / 關閉)。
 //
 // Run: `node scripts/datepicker-typeable-open.mjs`
 
@@ -178,6 +179,54 @@ for(const [label,locale,want] of TP){
 }
 const ph=await pg.evaluate(()=>Object.fromEntries(['台北','紐約','倫敦'].map(c=>[c,document.querySelector(`[role="combobox"][aria-label="${c}辦公室週會結束時間"]`)?.textContent.trim()??null])))
 ck('空白提示字跟 12 / 24:zh-TW「上午/下午HH:MM」、en-US「HH:MM AM/PM」、en-GB「HH:MM」', ph.台北==='上午/下午HH:MM'&&ph.紐約==='HH:MM AM/PM'&&ph.倫敦==='HH:MM', JSON.stringify(ph))
+
+// ── E / F) 再選已選的那天 = 選這一天(BL-041,2026-12-01)──────────────────────────────────────────
+// SSOT:date-picker.spec.md「Clearable」第一條(清空只有清除鈕這一條路)、「Popover 行為」點 date 那條。
+// 修前:react-day-picker 單選模式再點已選日送 undefined,DS `if (!date) return` 吞掉 → 日曆不關、值不變、焦點停在那天。
+// 對照組 = 0.1.0-beta.157 的建置(修前):E / F 每格都紅(實跑紀錄見 BL-041 的 commit 訊息)。
+// 選取的那天用 RDP 掛的 data-selected 認,不認讀屏文字(文字可能隨語系換)。
+const pop=()=>pg.evaluate(()=>!!document.querySelector('[data-radix-popper-content-wrapper]'))
+const openStoryOrFail=async(id,waitFor)=>{
+  try { await openStory(pg,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor,settleFrames:10,notFound:sv.notFound}) }
+  catch (e) {
+    if (!(e instanceof StoryRenderInstrumentError)) throw e
+    console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+  }
+}
+const SELECTED_DAY='[data-radix-popper-content-wrapper] [data-selected="true"] button'
+// E1) 單日、鍵盤:欄位按 Enter 開日曆(不可打字的觸發欄位:Enter / 空白開)→ 焦點在已選那天 → Enter
+const DEF_ID='design-system-components-datepicker-展示--default'
+const TRIG='[role="combobox"][aria-haspopup="dialog"]'
+await openStoryOrFail(DEF_ID,TRIG)
+const before1=await pg.$eval(TRIG,el=>el.textContent.trim())
+await pg.focus(TRIG); await pg.keyboard.press('Enter'); await settle('單日 Enter 開日曆')
+const onSelected=await pg.evaluate(()=>!!document.activeElement?.closest('[data-selected="true"]'))
+if(!(await pop())||!onSelected){ console.log(out.join('\n')); console.error(`✗ INSTRUMENT-FAIL 單日:開日曆後焦點不在已選的那天(日曆 ${await pop()}、在已選日 ${onSelected})—— 量不到「再選已選日」`); await br.close(); await sv.stop(); process.exit(1) }
+await pg.keyboard.press('Enter'); await settle('單日在已選日按 Enter')
+const e1={日曆:await pop(),值:await pg.$eval(TRIG,el=>el.textContent.trim()),焦點在欄位:await pg.evaluate(t=>document.activeElement?.matches(t)??false,TRIG)}
+ck('單日:已選的那天按 Enter → 日曆關、值不變、焦點回欄位', !e1.日曆&&e1.值===before1&&e1.焦點在欄位, JSON.stringify({...e1,原值:before1}))
+// E2) 單日、滑鼠:點欄位開日曆 → 點已選那天(E1 沒關成的話先 Esc 關掉,免得這一下點欄位反而是關)
+if(e1.日曆){ await pg.keyboard.press('Escape'); await settle('單日關日曆') }
+await pg.click(TRIG); await settle('單日點欄位開日曆')
+const day=await pg.$(SELECTED_DAY)
+if(day){ await day.click(); await settle('單日點已選日') }
+const e2={日曆:await pop(),值:await pg.$eval(TRIG,el=>el.textContent.trim())}
+ck('單日:滑鼠點已選的那天 → 日曆關、值不變', !!day&&!e2.日曆&&e2.值===before1, JSON.stringify({...e2,找得到已選日:!!day}))
+
+// F) 區間:作用端已選的那天再點 → 照常前進(兩端都有值且不需確認 → 關閉),值不變
+const RANGE_ID='design-system-components-datepicker-展示--range-picker'
+const START='[data-range-end="start"]', END='[data-range-end="end"]'
+await openStoryOrFail(RANGE_ID,START)
+const rangeText=()=>pg.evaluate(([s,e])=>[document.querySelector(s)?.textContent.trim(),document.querySelector(e)?.textContent.trim()],[START,END])
+const r0=await rangeText()
+for(const [end,sel] of [['開始端',START],['結束端',END]]){
+  await pg.click(sel); await settle(`區間點${end}開日曆`)
+  const d=await pg.$(SELECTED_DAY)
+  if(d){ await d.click(); await settle(`區間點${end}已選日`) }
+  const r={日曆:await pop(),值:await rangeText()}
+  ck(`區間:${end}作用時點它已選的那天 → 前進並關閉(兩端都有值)、值不變`, !!d&&!r.日曆&&JSON.stringify(r.值)===JSON.stringify(r0), JSON.stringify({...r,原值:r0,找得到已選日:!!d}))
+  if(r.日曆){ await pg.keyboard.press('Escape'); await settle('區間關日曆') }
+}
 
 console.log(out.join('\n')); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 await br.close(); await sv.stop(); process.exit(fail?1:0)

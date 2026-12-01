@@ -4,6 +4,7 @@
  *   保證: 不在 AppShell 裡、單獨使用的 Sidebar,按開關(SidebarTrigger)真的收起來 —— `collapsible="icon"` 收起後外框寬 = `--sidebar-width-icon`、
  *         細列上第一個選單項點得到(不 inert、不 aria-hidden、命中測試打得到它);`collapsible="offcanvas"` 收起後外框寬 0、裡面的選單項 inert +
  *         aria-hidden(看不到的不留在 Tab 順序);再按一次回到 `--sidebar-width`、選單項可操作。量的是**寬度本身**與**點得到**,不讀 class(M37)。
+ *         分隔線(2026-12-01,BL-103):offcanvas 收起(寬 0)時容器朝內容那側 border 0、細列時 ≥ 1(量 computed border 寬;0.1.0-beta.157 建置 offcanvas 那格紅)。
  *         收成細列後另量:細列裡放什麼,列鈕的版面都不比看得到的寬(sidebar.spec.md「Collapsible」的「收起後的寬」;elevation.spec.md「浮層間距」),
  *         單獨使用的細列與 AppShell 的細列(主側欄佈局按開關)都量,完整佈局與 AppShell 主側欄另量寬鬆密度:
  *           R1 細列上每一顆列鈕的版面矩形都在細列看得到的範圍內(看得到的範圍 = 列鈕矩形與每一層 overflow 非 visible 祖先的 padding box 取交集);
@@ -41,7 +42,7 @@
  *       `--selftest` 兩種對照組:(a) 靜態:把 2026-10-14 那段 Sidebar 寫法(逐字)與同一陷阱的 8 種其他寫法(cva / cn 變數 / peer / 疊加變體 /
  *           具名 group / clsx / 樣板字串;2026-10-20 r1b 複核 D5)餵給掃描器都必須被抓到,6 種乾淨寫法不得誤報;
  *       (b) 頁面:注入 CSS 把收起的外框寬釘回 `--sidebar-width`(= 2026-10-14 的實際症狀)每一則都必須紅;
- *           注入腳本拿掉寬 0 那一份的 inert,offcanvas 那則必須紅;
+ *           注入腳本拿掉寬 0 那一份的 inert,offcanvas 那則必須紅;注入 CSS 讓寬 0 的容器畫回 1px 分隔線(BL-103 修前症狀)→ offcanvas 那則「不畫分隔線」必須紅;
  *           注入 CSS 把細列的內層釘回 `--sidebar-width`(= 2026-05-21 → 10-27 的實際症狀:Tooltip 離細列 201px、焦點框缺右邊、捲軸畫在被裁掉的右緣)
  *           → 每一則細列 story(含 AppShell)R1 紅、R2 / R3 / R4 / R5 都紅;
  *           拿掉 `fillX`(內容層放回 Radix 預設的 `display: table`)→ 放了骨架列 / 搜尋框的細列 R1–R4 都紅(標準 / 寬鬆);
@@ -363,6 +364,8 @@ function measure() {
     buttonInert: !!button?.closest('[inert]'),
     buttonHidden: !!button?.closest('[aria-hidden="true"]'),
     buttonHit: !!hit && !!button && (hit === button || button.contains(hit)),
+    // 容器分隔線(BL-103):裁切層(SidebarInner 的父層)朝內容那側的 border 寬 —— side=left 量右緣、side=right 量左緣
+    edgeLine: (() => { const clip = frame.querySelector('[data-sidebar="sidebar"]')?.parentElement; if (!clip) return null; const cs = getComputedStyle(clip); return r2(parseFloat(frame.getAttribute('data-side') === 'right' ? cs.borderLeftWidth : cs.borderRightWidth) || 0) })(),
   }
 }
 
@@ -882,9 +885,11 @@ function judge(story, step, m) {
     if (story.mode === 'icon') {
       push(`外框寬 = --sidebar-width-icon(${m.tokenRail})`, near(m.width, m.tokenRail), `width=${m.width}`)
       push('細列上的選單項點得到(不 inert、不 aria-hidden、命中測試打得到)', !m.buttonInert && !m.buttonHidden && m.buttonHit, JSON.stringify({ button: m.button, inert: m.buttonInert, hidden: m.buttonHidden, hit: m.buttonHit }))
+      push('細列畫分隔線(看得到寬的欄才有線;BL-103 的另一面)', m.edgeLine >= 1, `edgeLine=${m.edgeLine}`)
     } else {
       push('外框寬 = 0', near(m.width, 0), `width=${m.width}`)
       push('寬 0 時選單項 inert + aria-hidden', m.buttonInert && m.buttonHidden, JSON.stringify({ inert: m.buttonInert, hidden: m.buttonHidden }))
+      push('寬 0 時不畫分隔線(容器朝內容那側 border 0;BL-103)', m.edgeLine === 0, `edgeLine=${m.edgeLine}`)
     }
   } else {
     push('data-state = expanded', m.state === 'expanded', `state=${m.state}`)
@@ -1082,6 +1087,10 @@ const PAGE_SABOTAGE = [
     strip(); new MutationObserver(strip).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['inert'] })` },
     { stories: ['design-system-components-sidebar-展示--offcanvas'] },
     (res) => redAt(res, /展示--offcanvas 收起:寬 0 時選單項 inert/)],
+  // BL-103 的修前症狀:寬 0 的容器仍畫 1px 分隔線(條件借「可不可拖寬」當代理)
+  ['寬 0 的容器畫回 1px 分隔線(0.1.0-beta.157 症狀)', { css: '[data-side][data-collapsible="offcanvas"] [data-sidebar="sidebar"]{}[data-side][data-collapsible="offcanvas"] :has(> [data-sidebar="sidebar"]){border-right:1px solid var(--divider)!important}' },
+    { stories: ['design-system-components-sidebar-展示--offcanvas'] },
+    (res) => redAt(res, /展示--offcanvas 收起:寬 0 時不畫分隔線/)],
   ['細列的內層釘回 --sidebar-width(2026-05-21 → 10-27 實際症狀:Tooltip 離細列 201px、焦點框缺右邊、捲軸畫在被裁掉的右緣)',
     { css: '[data-side][data-collapsible="icon"] [data-sidebar="sidebar"]{width:var(--sidebar-width)!important;min-width:var(--sidebar-width)!important}' },
     { stories: ICON_IDS, shell: true, density: true, scroll: true },

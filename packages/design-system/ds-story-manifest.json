@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T10:47:49.194Z"
+    "generatedAt": "2026-12-01T12:18:35.185Z"
   },
   "components": {
     "accordion": {
@@ -64,6 +64,7 @@
       "tiers": {
         "展示": [
           "design-system-components-agentpanel-展示--task-assistant",
+          "design-system-components-agentpanel-展示--long-content-contract",
           "design-system-components-agentpanel-展示--attachments",
           "design-system-components-agentpanel-展示--multiple-replies",
           "design-system-components-agentpanel-展示--reply-prose",
@@ -135,6 +136,7 @@
       "tiers": {
         "展示": [
           "design-system-components-appshell-展示--primary-sidebar",
+          "design-system-components-appshell-展示--aside-footer-composer",
           "design-system-components-appshell-展示--primary-sidebar-with-tabs",
           "design-system-components-appshell-展示--primary-header",
           "design-system-components-appshell-展示--full-page-not-found",
@@ -652,6 +654,7 @@
           "design-system-components-datatable-展示--filter-panel-labels-and-limit",
           "design-system-components-datatable-展示--row-drag-interactive",
           "design-system-components-datatable-展示--row-drag-in-dialog",
+          "design-system-components-datatable-展示--date-cell-disabled-dates",
           "design-system-components-datatable-展示--row-actions-varying-width",
           "design-system-components-datatable-展示--column-menu-items",
           "design-system-components-datatable-展示--row-drag-with-virtualization",
@@ -1110,6 +1113,7 @@
           "design-system-components-inlineedit-展示--metadata-fields",
           "design-system-components-inlineedit-展示--states",
           "design-system-components-inlineedit-展示--select-tag-field",
+          "design-system-components-inlineedit-展示--empty-delegated-read-contract",
           "design-system-components-inlineedit-展示--multiline-description",
           "design-system-components-inlineedit-展示--vertical-field-form",
           "design-system-components-inlineedit-展示--commit-on-host-unmount"
@@ -1995,5 +1999,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1132
+  "totalStories": 1136
 }

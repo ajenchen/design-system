@@ -58,7 +58,8 @@ import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
  *   Header / Footer 不縮、永遠看得到,中間「內容區」= Media + Body 一起包 ScrollArea(overlay-surface.spec.md
  *   「Popover 例外」:長內容 Popover 走 ScrollArea)。放得下時內容區高度 = 內容,畫面跟以前一樣;
  *   放不下才捲。內容區真的捲得動時才進 Tab 順序(tabIndex 0,ScrollArea 自帶 inset 焦點框,可用方向鍵 / PageDown 捲);
- *   放得下時不加這一站(overlay-surface.spec.md「Focus ownership」:短內容不是捲動區,不製造多餘 tab stop)。
+ *   放得下時不加這一站(overlay-surface.spec.md「Focus ownership」:短內容不是捲動區,不製造多餘 tab stop)——
+ *   2026-12-01 起這是 ScrollArea 自己的預設(BL-042,判定住 scroll-area.tsx useViewportOverflows),這裡不另量。
  *
  * ── 為什麼 Body+Footer 消費 overlay-surface ──
  * 避免 padding token 漂移:Dialog / Popover / Coachmark 三者共用同一套 Header/Body/Footer
@@ -172,30 +173,6 @@ const KIND_TITLE: Record<'tips' | 'new-features', string> = {
   'new-features': '新功能介紹',
 }
 
-/**
- * 內容區(ScrollArea)現在捲不捲得動:捲得動才給 viewport tabIndex 0(見檔頭「高度隨內容」)。
- * 量 Radix viewport 的 scrollHeight / clientHeight;viewport 本身(外殼被可用高度壓矮)或裡面的內容(圖片載入、文字換行)
- * 尺寸一變就重量。差 1px 以內當放得下(小數像素捨入)。
- */
-function useContentRegionOverflows(root: HTMLElement | null) {
-  const [overflows, setOverflows] = React.useState(false)
-  React.useLayoutEffect(() => {
-    const viewport = root?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]')
-    if (!viewport) {
-      setOverflows(false)
-      return
-    }
-    const measure = () => setOverflows(viewport.scrollHeight - viewport.clientHeight > 1)
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(viewport)
-    if (viewport.firstElementChild) observer.observe(viewport.firstElementChild)
-    return () => observer.disconnect()
-  }, [root])
-  return overflows
-}
-
 // ── 固定在畫面右下角(不指定錨點;spec「固定在畫面右下角(不指定錨點)」)────────────────────────────
 
 /**
@@ -294,8 +271,6 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
 
     // 內容區(Media + Body)— 見檔頭「高度隨內容,超過可用高度時內容區捲動」
     const hasContentRegion = Boolean(image || title || description)
-    const [contentRegion, setContentRegion] = React.useState<HTMLDivElement | null>(null)
-    const contentRegionOverflows = useContentRegionOverflows(contentRegion)
 
     // ── 不指定錨點 = 固定在畫面右下角(檔頭「不指定錨點」)──
     // 沒有觸發點,開關狀態自己記(受控 `open` / 非受控 `defaultOpen` 同錨定時的語意),卡片的 data-state、熱鍵、播報、焦點歸還都讀它
@@ -390,12 +365,11 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
           // 內容區:Media + Body 一起捲(Header / Footer 是 shrink-0,永遠在外殼裡看得到)。
           // flex-1 min-h-0 = 外殼被可用高度壓矮時只縮這一區(overlay-surface.spec.md「Viewport-aware scroll chain invariant」);
           // fillX = 垂直捲動場景把 Radix viewport 內層的 display:table 中和成 block(同 DialogBody)。
+          // 捲得動才是 Tab 停點 = ScrollArea 預設(BL-042),不傳 viewportTabIndex。
           <ScrollArea
-            ref={setContentRegion}
             fillX
             data-coachmark-content=""
             className="flex-1 min-h-0"
-            viewportTabIndex={contentRegionOverflows ? 0 : null}
           >
             {image && (
               <AspectRatio ratio={mediaRatio} className="w-full overflow-hidden bg-muted">

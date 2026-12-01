@@ -11,16 +11,19 @@
  *
  * R1 production code 禁 numeric literal delay(必走 MOTION_DELAY_*_MS;escape: @motion-delay-allow)
  * R2 tier freeze:已 codify 的 consumer tier 凍結(改 tier = 必先改 motion.spec 對照表 + 本表,diff 可見)
- * R3 單一住處:motion.ts 三個常數都在;motion.css 不得再宣告 --motion-delay-*(2026-11-15 前是「JS 與 CSS 三值一致」)
+ * R3 單一住處:motion.ts 四個常數都在(PLAIN / RICH / CLOSE / SKIP;SKIP 2026-12-01 BL-148 加);motion.css 不得再宣告 --motion-delay-*(2026-11-15 前是「JS 與 CSS 三值一致」)
+ * R4 產品照抄的地方(README / Storybook decorator / ds-canonical 範本 / apps 範本 / repo 根 playground / figma-make 說明)的 <TooltipProvider> 不寫死延遲數字
  *
  * Exit 1 on violation(deterministic audit / protected CI gate)。
  *
  * @gate-contract
  *   保證: R1 packages/design-system/src 的正式 .ts / .tsx(路徑不含 stories / test / spec)沒有 openDelay / closeDelay / delayDuration 寫數字
  *         (註解行與 @motion-delay-allow 除外);R2 Tooltip / HoverCard / Avatar / OverflowIndicator 四個消費者的檔位字串都還在;
- *         R3 motion.ts 有 MOTION_DELAY_PLAIN_MS / RICH_MS / CLOSE_MS 三個 export,motion.css 沒有任何 --motion-delay-* 宣告
+ *         R3 motion.ts 有 MOTION_DELAY_PLAIN_MS / RICH_MS / CLOSE_MS / SKIP_MS 四個 export,motion.css 沒有任何 --motion-delay-* 宣告
+ *         R4 README / Storybook decorator / ds-canonical 產品範本 / apps 範本(隨範本出貨)/ repo 根 src/main.tsx / docs/figma-make-setup.md
+ *         的 <TooltipProvider> 不寫死延遲數字(2026-12-01,BL-148;scripts/test-fixtures 是閘的量測夾具,不在範圍)
  *   紅: 任一條不成立 → 逐條印出(R1 帶檔名:行號)並 exit 1;配對測試在 motion.css 補回 --motion-delay-plain、或把 motion.ts 的常數改名,本閘都必須紅
- *   綠: 三條都成立時 exit 0;只讀檔,不讀時間、不開瀏覽器,重複跑結果相同
+ *   綠: 四條都成立時 exit 0;只讀檔,不讀時間、不開瀏覽器,重複跑結果相同
  */
 import { readFileSync, globSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -50,7 +53,7 @@ for (const f of prodFiles) {
 
 // ── R2:tier freeze(consumer → 必含的 token 引用;改 tier 必先動 motion.spec 對照表 + 本表)──
 const TIER_FREEZE = [
-  ['components/Tooltip/tooltip.tsx', ['delayDuration = MOTION_DELAY_PLAIN_MS']],
+  ['components/Tooltip/tooltip.tsx', ['delayDuration = MOTION_DELAY_PLAIN_MS', 'skipDelayDuration = MOTION_DELAY_SKIP_MS']],
   ['components/HoverCard/hover-card.tsx', ['openDelay = MOTION_DELAY_RICH_MS', 'closeDelay = MOTION_DELAY_CLOSE_MS']],
   ['components/Avatar/avatar.tsx', ['openDelay={MOTION_DELAY_RICH_MS}', 'closeDelay={MOTION_DELAY_CLOSE_MS}']],
   ['components/OverflowIndicator/overflow-indicator.tsx', ['openDelay={MOTION_DELAY_PLAIN_MS}', 'closeDelay={MOTION_DELAY_CLOSE_MS}']],
@@ -67,11 +70,26 @@ for (const [rel, needles] of TIER_FREEZE) {
 // 2026-11-15 退場(稽核 P09;orphan-tokens.spec.md 原 §8 同日撤掉)。這裡守兩件事:常數三個都在、CSS 沒有再長出第二份。
 const ts = readFileSync(join(DS, 'tokens/motion/motion.ts'), 'utf-8')
 const css = readFileSync(join(DS, 'tokens/motion/motion.css'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, ' ')
-for (const jsName of ['MOTION_DELAY_PLAIN_MS', 'MOTION_DELAY_RICH_MS', 'MOTION_DELAY_CLOSE_MS']) {
+for (const jsName of ['MOTION_DELAY_PLAIN_MS', 'MOTION_DELAY_RICH_MS', 'MOTION_DELAY_CLOSE_MS', 'MOTION_DELAY_SKIP_MS']) {
   if (!new RegExp(`export\\s+const\\s+${jsName}\\s*=\\s*\\d+`).test(ts)) fails.push(`R3 tokens/motion/motion.ts 讀不到 ${jsName}(值的唯一住處被改名或刪了)`)
 }
 for (const m of css.matchAll(/(--motion-delay-[\w-]*)\s*:/g)) {
   fails.push(`R3 tokens/motion/motion.css 宣告了 ${m[1]} —— 延遲三檔只住 motion.ts,CSS 第二份沒有讀者、只會漂移(稽核 P09)`)
+}
+
+// ── R4:產品照抄的地方不寫死 TooltipProvider 的延遲(2026-12-01,BL-148)──
+// README 的 App-level Provider 範例、Storybook 全域 decorator、產品範本:數字由 DS 的 TooltipProvider 預設給,這裡寫數字 = 產品照抄後各自一份
+// (Tasks App.tsx 的 300 就是從 README 抄來的)。apps 範本隨範本出貨(create-app 從它開新產品),是最直接的抄寫來源。
+const R4_FILES = [
+  'packages/design-system/README.md', 'packages/storybook-config/preview.tsx', 'src/main.tsx', 'docs/figma-make-setup.md',
+  ...globSync('packages/design-system/ds-canonical/templates/**/*.tsx', { cwd: ROOT }),
+  ...globSync('apps/*/src/**/*.tsx', { cwd: ROOT }),
+]
+for (const rel of R4_FILES) {
+  const src = readFileSync(join(ROOT, rel), 'utf-8')
+  src.split('\n').forEach((line, i) => {
+    if (/<TooltipProvider\b[^>]*\b(skipDelayDuration|delayDuration)=\{\d+\}/.test(line)) fails.push(`R4 ${rel}:${i + 1} — <TooltipProvider> 寫死延遲數字(DS 預設已給 MOTION_DELAY_PLAIN_MS / MOTION_DELAY_SKIP_MS;產品照抄的地方寫 <TooltipProvider> 就好)`)
+  })
 }
 
 if (fails.length) {
@@ -80,4 +98,4 @@ if (fails.length) {
   console.error('\nSSOT:tokens/motion/motion.spec.md「適用對照表」;修法見各行指引。')
   process.exit(1)
 }
-console.log('✅ Motion hover-delay invariants:R1 無 literal / R2 tier freeze 4 consumer PASS / R3 單一住處(motion.ts,CSS 無鏡像)')
+console.log('✅ Motion hover-delay invariants:R1 無 literal / R2 tier freeze 4 consumer PASS / R3 單一住處(motion.ts,CSS 無鏡像)/ R4 README・Storybook decorator・產品範本不寫死 TooltipProvider 延遲')

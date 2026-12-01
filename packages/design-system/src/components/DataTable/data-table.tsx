@@ -1301,6 +1301,19 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   // Portal 逃逸 row DOM → cursor 移到 button 上時 row mouseleave → button hide → cycle flicker(2026-05-05)。
   // Fix:button 自帶 hover state,visibility = rowHovered || buttonHovered || isDragging。
   const [buttonHovered, setButtonHovered] = React.useState(false)
+  // 表格被 inert 時收起(BL-099,2026-12-01):並存對話框 / AI agent 浮層打開時,宿主以外的樹設 inert(lib/overlay-coexistence.ts inertOutside)。
+  // 觸控點列之後沒有 pointerleave,列的滑過狀態留著;把手若照舊畫出來,就是一顆點不到的按鈕。只在把手可能畫出來時才觀察
+  // (inert 是設在祖先上的屬性,列本身收不到事件 → 觀察整頁的 inert 屬性變化,問的是「這一列在不在 inert 的樹裡」本身)。
+  const [hostInert, setHostInert] = React.useState(false)
+  const mayShow = pos != null && (pos.rowHovered || buttonHovered)
+  React.useEffect(() => {
+    if (!rowEl || !mayShow) { setHostInert(false); return }
+    const check = () => setHostInert(rowEl.closest('[inert]') != null)
+    check()
+    const observer = new MutationObserver(check)
+    observer.observe(document.body, { attributes: true, attributeFilter: ['inert'], subtree: true })
+    return () => observer.disconnect()
+  }, [rowEl, mayShow])
   const handleRef = React.useRef<HTMLButtonElement | null>(null)
   // positionRef 存**視窗座標**(fits 的可視帶判定用);寫進把手 style 的是換算到 fixed 定位基準的座標(syncHandlePosition 與 render 的 styleAt,同一份 toLocal)。
   const positionRef = React.useRef<{ top: number; left: number; fits: boolean } | null>(null)
@@ -1482,7 +1495,8 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   //                  其他 row 的 button 隱藏(由 anyDragActive guard)
   //   - 捲動閂鎖(2026-09-10):捲動後、指標未真的移動前一律隱藏;放不進 body 可視帶(fits=false)也不顯示
   const latched = rowDragScrollLatch.active
-  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && (pos.rowHovered || buttonHovered))
+  //   - 表格在 inert 的樹裡(並存浮層打開):不顯示(BL-099,見上方 hostInert)
+  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostInert && (pos.rowHovered || buttonHovered))
   // 寫進 style 的座標 = 視窗座標換算到 fixed 定位基準(與 syncHandlePosition 同一份換算;沒有會產生基準的祖先時逐字等於視窗座標)
   const styleAt = toLocal(originRef.current, positionRef.current?.left ?? pos.left, positionRef.current?.top ?? pos.top)
 
@@ -1525,7 +1539,9 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
         // 閂鎖期間隱藏是瞬時的(捲動中留一顆停在舊座標淡出的把手就是殘影);鬆開後回到 150ms 淡入
         transitionDuration: latched ? '0s' : undefined,
         transform: 'translate(-50%, -50%)',
-        zIndex: 50,
+        // 層級不寫在這裡:className 的 `z-20` = elevation.spec.md 層級表第 2 列「舞台常駐框架」(浮在頁面內容上、在所有浮層之下)。
+        // 2026-12-01 前寫死 50(第 6 列一般 modal 與錨定浮層)—— 表格在頁面裡、並存對話框打開時,把手畫在並存遮罩 z-30 與並存本體 z-40 上面
+        // (BL-099,workspace 觸控點列後開並存對話框重現)。表格在 Dialog / Sheet / AgentPanel 浮層裡時,宿主跟著表格在那一層的疊放脈絡裡,照樣蓋在表格內容(第 1 列,≤ 20)之上。
         // 2026-05-12 fix v2(user 抓:drag column sort 啟用時 button 不是 disable 視覺(轉述)):
         // 前 Round 4.5 加 `aria-disabled:opacity-[var(--opacity-disabled)]` 在 Button cva
         // 沒生效 — 因為 inline style `opacity` 永遠 win over Tailwind class。Fix:把 disabled
@@ -1575,6 +1591,8 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
         //       (2026-05-07 v15.7 user directive:只 cursor-grab,不變 grabbing(轉述))。
         'bg-surface-raised hover:bg-surface-raised aria-disabled:bg-surface-raised',
         'transition-opacity duration-150 ease-in-out motion-reduce:duration-0',
+        // 層級表第 2 列(見上方 style 註解;BL-099):低於並存遮罩(第 3 列 z-30)
+        'z-20',
         canDrag && dragHandleCursorClass,
       )}
       {...(canDrag ? stripKeyboardActivator(ctx.handleListeners) : {})}
@@ -3383,6 +3401,9 @@ function DataTableInner<TData>(
       out.push(entry.el)
     }
     cache.map = next
+    // 空表下限(2026-12-01,BL-143):沒有畫出來的列時,佔位 = 一顆 xs 圖示鈕(規格「Row actions」:操作一律 Button iconOnly size="xs",
+    // 正方形 = h-field-xs + aspect-square,同 button.tsx ICON_ONLY_BASE)。修前空表 0 份 → 操作欄寬 0,第一列出現時從 0 長出來、其他欄跟著跳寬。
+    if (out.length === 0) out.push(<div key="__empty-lower-bound" className="h-field-xs aspect-square [grid-area:1/1]" />)
     return out
   }, [hasRowActions, rowActions, rows, actionsPlaceholderIdxKey])
   const rightHeaderRef = React.useRef<HTMLDivElement>(null)

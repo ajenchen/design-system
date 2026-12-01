@@ -178,6 +178,13 @@ declare module '@tanstack/react-table' {
      */
     includeTime?: boolean
     /**
+     * date 欄:編輯器日曆上不可選的日期(2026-12-01,BL-142)。名字與形狀照 DatePicker 的 `disabledDate(date)`,多傳第二個參數 = 這一列
+     * (依列的限制,例:截止日不可早於這一列的開始日 → `(date, row) => date < new Date(row.start)`);整欄同一條限制就不讀 row。
+     * 只影響**編輯器的日曆**(不可選的日子照 DatePicker「不可選日期」的長相與行為:不能點、鍵盤跳過);格子顯示、篩選、排序不變。
+     * 只有 `type: 'date'` 讀這個欄位。規則 → data-table.spec.md「七、Column Type」的「日期格的不可選日期」段。
+     */
+    disabledDate?: (date: Date, row: TData) => boolean
+    /**
      * Date: 這一欄的一週從哪天開始(0 = 週日 … 6 = 週六)。篩選「本週 / 上週 / 下週」的區間、日期格編輯器與篩選值的日曆面都用它;
      * 沒傳 = 由 `locale` 推(語系 → CLDR,`lib/date-locale.ts`)。規則 → filter-operators.spec.md「8. 邊界案例」relative 區間邊界。
      */

@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// ═══════════════════════════════════════════════════════════════════════════
+// AppShellAside 的底部區(footer)不跟著捲、貼在面板底部(BL-147,2026-12-01)
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// SSOT:`components/AppShell/app-shell.spec.md`「Aside 底部區(`footer`,選填)」。
+// 量(範例「右側面板底部的留言輸入盒」,視窗 1440×320 讓詳情放不下):
+//   A. 底部區在捲動區(Radix ScrollArea viewport)之外、在 aside 裡;下緣 = aside 下緣(±0.5)
+//   B. 詳情真的捲得動(否則量不到「不跟著捲」= 儀器失效);捲到底之後底部區的位置不變(±0.5),捲動區下緣 ≤ 底部區上緣
+// 判定是純函式 judge;`--selftest` 跑判定表(底部區在捲動區裡 / 跟著捲 / 不貼底 必紅)。
+//
+// Run: `node scripts/app-shell-aside-footer-invariant.mjs [--selftest]`(要 storybook-static)
+
+import { join } from 'node:path'
+
+/** @returns {string[]} */
+export function judge(m) {
+  const bad = []
+  if (!m?.before || !m?.after) return ['量不到底部區(範例改了?)']
+  if (m.before.insideViewport) bad.push('底部區在捲動區裡面(會跟著捲)')
+  if (!m.before.insideAside) bad.push('底部區不在 aside 裡')
+  if (Math.abs(m.before.footerBottom - m.before.asideBottom) > 0.5) bad.push(`底部區下緣 ${m.before.footerBottom} ≠ aside 下緣 ${m.before.asideBottom}`)
+  if (!(m.before.scrollable > 1)) bad.push(`INSTRUMENT:詳情捲不動(捲動距離 ${m.before.scrollable}),量不到「不跟著捲」`)
+  if (Math.abs(m.after.footerTop - m.before.footerTop) > 0.5) bad.push(`捲到底後底部區移動了(${m.before.footerTop} → ${m.after.footerTop})`)
+  if (m.after.viewportBottom > m.after.footerTop + 0.5) bad.push(`捲動區下緣 ${m.after.viewportBottom} 蓋到底部區上緣 ${m.after.footerTop}`)
+  return bad
+}
+const B = { insideViewport: false, insideAside: true, footerBottom: 560, asideBottom: 560, footerTop: 504, scrollable: 300 }
+const A = { footerTop: 504, viewportBottom: 504 }
+const TABLE = [
+  ['正確形狀', { before: B, after: A }, true],
+  ['底部區放在捲動區裡', { before: { ...B, insideViewport: true }, after: A }, false],
+  ['跟著捲', { before: B, after: { ...A, footerTop: 200 } }, false],
+  ['不貼底', { before: { ...B, footerBottom: 520 }, after: A }, false],
+  ['詳情捲不動 = 量不到', { before: { ...B, scrollable: 0 }, after: A }, false],
+]
+function selftest() {
+  let f = 0
+  for (const [name, m, want] of TABLE) { const pass = judge(m).length === 0; if (pass !== want) f++; console.log(`${pass === want ? '✓' : '✗'} selftest「${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`) }
+  return f
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 1 : 0)
+
+const { startA11yStaticServer } = await import('./lib/a11y-static-server.mjs')
+const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } = await import('./lib/launch-browser.mjs')
+const S = join(process.cwd(), 'storybook-static')
+requireStorybookBuild(join(S, 'index.json'))
+if (selftest()) { console.error('✗ INSTRUMENT-FAIL 判定表不符'); process.exit(2) }
+const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
+const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
+const pg = await br.newPage({ viewport: { width: 1440, height: 320 } })
+const ID = 'design-system-components-appshell-展示--aside-footer-composer'
+try { await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(ID)}&viewMode=story`, { waitFor: '[data-app-shell-aside-footer]', settleFrames: 10, notFound: sv.notFound }) }
+catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; console.error(`✗ INSTRUMENT-FAIL ${e.message}`); await br.close(); await sv.stop(); process.exit(1) }
+const measure = () => pg.evaluate(() => {
+  const f = document.querySelector('[data-app-shell-aside-footer]')
+  const aside = f?.closest('aside')
+  const vp = aside?.querySelector('[data-radix-scroll-area-viewport]')
+  if (!f || !aside || !vp) return null
+  const fr = f.getBoundingClientRect(), ar = aside.getBoundingClientRect(), vr = vp.getBoundingClientRect()
+  const n = (v) => Math.round(v * 10) / 10
+  return { insideViewport: vp.contains(f), insideAside: aside.contains(f), footerBottom: n(fr.bottom), asideBottom: n(ar.bottom), footerTop: n(fr.top), viewportBottom: n(vr.bottom), scrollable: vp.scrollHeight - vp.clientHeight }
+})
+const before = await measure()
+await pg.evaluate(() => { const vp = document.querySelector('[data-app-shell-aside-footer]')?.closest('aside')?.querySelector('[data-radix-scroll-area-viewport]'); if (vp) vp.scrollTop = vp.scrollHeight })
+await settleAfterInteraction(pg, { frames: 6 })
+const after = await measure()
+await br.close(); await sv.stop()
+const bad = judge({ before, after })
+console.log(JSON.stringify({ before, after }))
+for (const b of bad) console.log(`✗ ${b}`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(底部區在捲動區外、貼底、不跟著捲)')
+process.exit(bad.length ? 1 : 0)

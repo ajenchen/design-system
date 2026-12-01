@@ -723,5 +723,7 @@ export { Field, FieldLabel, FieldDescription, FieldError, FieldGroup }
 
 // form-validation.spec.md 可執行層(per-component index gen 只 re-export 主檔,故經此公開)
 export { useFieldState, type FieldState } from './field-context'
+// 產品自己做的欄位控件的外框(BL-149):與 DS 欄位同一份外框 class;field-wrapper.tsx 其餘仍是內部
+export { fieldChromeVariants } from './field-wrapper'
 export { useFormValidation } from './use-form-validation'
 export type { UseFormValidationOptions, UseFormValidationReturn, FormFieldInputProps } from './use-form-validation'

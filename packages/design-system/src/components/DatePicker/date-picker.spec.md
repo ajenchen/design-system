@@ -207,7 +207,7 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
 ### Popover 行為
 
 - 用 `mode="single"` + 自管 `rangeModifiers`(**不**用 RDP 內建 `mode="range"`——其 click 配對邏輯與 activeEnd 衝突,見 date-picker.tsx Range DateGrid「mode='single' + manual modifiers」註解);`numberOfMonths={showTime ? 1 : 2}`：date-only Range 兩月並列以便同時看起訖範圍，showTime Range 保留一月讓時間 controls 有穩定空間。**兩月時鄰月日子不渲染**(DateGrid 規則,`../DateGrid/date-grid.spec.md`「outside」列;2026-09-23 user 拍板:同一天不再出現兩次,藍圓與框只畫一次);單月(showTime)鄰月日子照舊顯示淡字
-- 點 date → 依 `activeEnd` 更新對應端點(start | end);auto-advance 至 end 等選
+- 點 date → 依 `activeEnd` 更新對應端點(start | end);auto-advance 至 end 等選。點 / 按 `Enter` **作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
 - showTime=false:兩端點都填好 → Popover **自動關閉**
 - showTime=true:`needConfirm=true`(default),user 按「確定」才 commit + close
 - range track 視覺由已選端點靜態算出(`rangeModifiers` 讀 committed start/end,見 date-picker.tsx `rangeModifiers` 註解);**停留預覽**:滑鼠停在／看得見的鍵盤焦點落在某一天時,依 `activeEnd` 算出「點下去會變成」的區間交給 DateGrid 畫成藍色細框 —— 規則表見下方「區間預覽」(2026-09-23 user 拍板;此前此處寫「無 hover 預覽」,那是 2026-06-05 把當時的程式行為抄成文件,不是決定)
@@ -409,6 +409,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 
 - 只在 edit 模式顯示
 - 清除後 `onChange?.('')`（空字串 = 空值；view 態顯示半形 -,text-foreground）
+- **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(送同一天、照常關閉;`needConfirm` 時照常等「確定」),不是取消選取 —— react-day-picker 單選模式的預設是「再點已選日 = 送 `undefined`」,DS 改用它一起傳來的 `triggerDate`(`date-picker.tsx` 兩處 `onSelect`;BL-041,修前再選已選日日曆不關、值不變;閘 `scripts/datepicker-typeable-open.mjs` E / F 段)
 - **鍵盤清得掉**:焦點在清除鈕上按 `Enter` / 空白 = 清除(按鈕自己的行為),**不**打開日曆 —— 觸發欄位的 `onKeyDown` 對「事件來自欄位裡的按鈕」直接放行(Select / Combobox / TimePicker 2026-07-14 已修同一條,本元件 2026-09-30 補:修前這兩鍵被觸發欄位 `preventDefault` 吃掉、改成打開日曆,鍵盤永遠清不掉,實測)
 - **清除後焦點**:按鈕隨清除卸載,焦點在它身上時交回欄位(可打字 → 輸入框;否則觸發欄位;區間 → 起始日那顆鈕),不掉到 `body`(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`,Select / Combobox / TimePicker 同一支)
 - **Dual-state sync canonical**(2026-05-03 v10):X 點擊必同時 `onChange?.('')` + `setDraft(null)`(Range 同),否則 `needConfirm=true`(showTime 預設)且 popover 開著時 `displayValue=draft` 仍顯示舊值,trigger 看起來「沒清」。X 在 trigger 上是 standard clear affordance,不走 needConfirm「等確定」語義 — 立刻 commit + 同步 draft
@@ -477,6 +478,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `calendar.spec.md`
+- `data-table.spec.md`
 - `date-grid.spec.md`
 - `header-canonical.spec.md`
 - `input.spec.md`

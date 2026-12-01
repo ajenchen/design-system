@@ -953,7 +953,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
         aria-controls={listboxId}
         aria-label={ariaLabel}
         // a11y(2026-07-04):div-based role=combobox 的 <label for> 無效,接 FieldLabel labelId
-        // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx:166 guard canonical)。
+        // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx:167 guard canonical)。
         aria-labelledby={ariaLabel ? undefined : fieldCtx?.labelId}
         aria-invalid={error || undefined}
         // 值處理中(Field 家族 loading):跟 Input wrapper 同樣標 aria-busy(field-controls.spec.md「Loading state」)

@@ -1311,7 +1311,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_field_family_invariants.sh",
-      "sha256": "bbd671607f97bbd726f7a9fbbb3f4e4f0f42a1f5e48f9a95e443c6b0543ba8fb",
+      "sha256": "14012399cf6de5c88be1732d8ea72a1df46045b7b517da2e608630baf19b6c8a",
       "source": "check_field_family_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

@@ -813,10 +813,12 @@ async function runRuntime({ mutateRow = null } = {}) {
         if (!marked) fail(`R26 ${what}:找不到觸發點(${sel})`)
         await settle(200)
         await page.hover('[data-r26-probe]', { timeout: 10_000 })
-        // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它)
+        // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它)。
+        // 切換項目(SegmentedControl / Chip)的 data-state 是選中記號(on / off),提示的開關狀態在 data-tooltip-state(lib/toggle-under-tooltip.tsx,2026-12-01)
         await waitFor((tip) => {
           const t = document.querySelector('[data-r26-probe]'), node = document.querySelector(tip)
-          return !!node && (/^(delayed|instant)-open$/.test(t?.getAttribute('data-state') ?? '') || t?.getAttribute('aria-describedby') === node.id)
+          const triggerOpen = ['data-state', 'data-tooltip-state'].some((a) => /^(delayed|instant)-open$/.test(t?.getAttribute(a) ?? ''))
+          return !!node && (triggerOpen || t?.getAttribute('aria-describedby') === node.id)
         }, OPEN_TIP, `${what} 的提示打開`)
         await settle(200)
         await mutate('R26')

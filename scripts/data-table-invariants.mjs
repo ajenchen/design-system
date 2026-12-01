@@ -3402,6 +3402,38 @@ for (const [label, r, c, kind] of [
     record('I43', '前置:捲到中段後畫出來的是中段的列(不是頂端那幾列)', !midM.err && midM.rows.some((r) => r.idx > 50), JSON.stringify(midM.rows?.map((r) => r.idx).slice(0, 5)))
     judge('200 筆虛擬捲動(中段)', midM)
   }
+  // 空表 → 第一筆(2026-12-01,BL-143;data-table.spec.md「Row actions」操作欄寬那一句):空表時操作欄已是一顆 xs 圖示鈕的寬(> 0),
+  // 按「新增商品」加入第一筆(一顆編輯鈕)之後,每一欄的表頭寬與右區寬都不變(±0.5px)。修前空表操作欄 0,第一筆出現時從 0 長出來、其他欄跟著縮。
+  // 對照組:0.1.0-beta.157 程式 + 本範例的建置必紅(實跑紀錄見回報)。
+  const widthsEmpty = () => page.evaluate(() => {
+    const root = document.querySelector('[data-case="empty-then-first"] [data-data-table-outer]')
+    if (!root) return { err: '找不到空表那一張' }
+    const cols = [...root.querySelectorAll('[data-datatable-header-panel] [role="columnheader"]')].map((h) => Math.round(h.getBoundingClientRect().width * 100) / 100)
+    const right = root.querySelector('[data-datatable-header-panel="right"]')
+    // 列數 = 不同的 data-row-index 個數(同一列在左 / 中 / 右區各有一個 row 節點)
+    // 操作格佔位扣掉左右內距後的內容寬 —— 量的是「操作欄的內容寬 ≥ 一顆 xs 鈕」本身(右區寬含內距,修前空表也有 24 的內距,拿它比 24 量不出來)
+    const ph = right?.querySelector('[data-dt-actions-placeholder]')
+    const phCs = ph ? getComputedStyle(ph) : null
+    const phInner = ph ? Math.round((ph.getBoundingClientRect().width - parseFloat(phCs.paddingLeft) - parseFloat(phCs.paddingRight)) * 100) / 100 : null
+    const xs = document.createElement('div'); xs.style.cssText = 'position:absolute;visibility:hidden;height:var(--field-height-xs);width:var(--field-height-xs)'; root.appendChild(xs)
+    const xsW = xs.getBoundingClientRect().width; xs.remove()
+    return { rows: new Set([...root.querySelectorAll('[data-datatable-panel] [role="row"][data-row-index]')].map((r) => r.getAttribute('data-row-index'))).size, cols, rightW: right ? Math.round(right.getBoundingClientRect().width * 100) / 100 : null, phInner, xsW }
+  })
+  const e0 = await widthsEmpty()
+  const addBtn = await page.$('[data-case="empty-then-first"] button')
+  if (e0.err || !addBtn || e0.rows !== 0 || e0.rightW == null) record('I43', '空表新增第一筆:儀器', false, `INSTRUMENT-FAIL ${e0.err ?? (addBtn ? `一開始不是空表或沒有右區(${JSON.stringify(e0)})` : '找不到「新增商品」')}`)
+  else {
+    record('I43', `空表新增第一筆:空表時操作欄內容寬 ${e0.phInner}px ≥ 一顆 xs 圖示鈕 ${e0.xsW}px`, e0.phInner != null && e0.xsW > 0 && e0.phInner >= e0.xsW - 0.5, JSON.stringify(e0))
+    await addBtn.click()
+    const settled = await settleAfterInteraction(page, { frames: 10, capMs: 4000 })
+    const e1 = await widthsEmpty()
+    if (!settled.ok || e1.rows !== 1) record('I43', '空表新增第一筆:儀器', false, `INSTRUMENT-FAIL 按「新增商品」後不是一列 / 版面沒靜止(${JSON.stringify(e1)})`)
+    else {
+      const moved = e0.cols.map((w, i) => [i, w, e1.cols[i]]).filter(([, a, b]) => !(Math.abs(a - b) <= 0.5))
+      record('I43', '空表新增第一筆:每一欄的表頭寬不變(±0.5px)', e0.cols.length === e1.cols.length && moved.length === 0, `變了:${JSON.stringify(moved)}`)
+      record('I43', '空表新增第一筆:右區(操作欄)寬不變(±0.5px)', Math.abs(e0.rightW - e1.rightW) <= 0.5, `${e0.rightW} → ${e1.rightW}`)
+    }
+  }
   console.log('\n--- I43 每列操作數量不一 ---')
   console.log([...passes, ...failures].filter((l) => l.includes(' I43 | ')).join('\n'))
 }
@@ -3668,6 +3700,33 @@ for (const [label, r, c, kind] of [
   }
   console.log('\n--- I45 公開的 focusCell ---')
   console.log([...passes, ...failures].filter((l) => l.includes(' I45 | ')).join('\n'))
+}
+/* ── I46:日期格的不可選日期 meta.disabledDate(date, row)(2026-12-01,BL-142)────────────────────────────────────────
+ * 要保證的性質(逐字,data-table.spec.md「七、Column Type」的「日期格的不可選日期」段):編輯器日曆上,disabledDate 回 true 的日子不能選
+ *   (照 DatePicker「不可選日期」:不能點);依列 —— 第一列開始日 4/10,截止日的日曆上 4/9 停用、4/10 / 4/15 可選。
+ * story:DataTable 展示「日期格的不可選日期:截止日不早於開始日」(test-only)。日子用 react-day-picker 的 data-day(ISO)認,不認讀屏文字。
+ * 對照組:不把 meta.disabledDate 轉給 DatePicker 的建置 → 4/9 可選必紅(實跑紀錄見 BL-142 的 commit 訊息)。 */
+{
+  await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--date-cell-disabled-dates&viewMode=story`, '[role="row"][data-row-index="0"]')
+  const dueCell = await page.$('[role="row"][data-row-index="0"] [data-column-id="due"]')
+  if (!dueCell) record('I46', '儀器', false, 'INSTRUMENT-FAIL 找不到第一列的截止日格')
+  else {
+    await dueCell.click()
+    const opened = await page.waitForSelector('[data-radix-popper-content-wrapper] [data-day="2026-04-15"]', { timeout: 5000 }).then(() => true, () => false)
+    if (!opened) record('I46', '儀器', false, 'INSTRUMENT-FAIL 點截止日格 5 秒內沒有打開日曆(4 月)')
+    else {
+      const days = await page.evaluate(() => Object.fromEntries(['2026-04-09', '2026-04-10', '2026-04-15'].map((d) => {
+        const td = document.querySelector(`[data-radix-popper-content-wrapper] [data-day="${d}"]`)
+        const btn = td?.querySelector('button')
+        return [d, { tdDisabled: td?.getAttribute('data-disabled') === 'true', btnDisabled: !!btn?.disabled }]
+      })))
+      record('I46', '截止日的日曆:早於這一列開始日(4/10)的 4/9 停用', days['2026-04-09'].tdDisabled && days['2026-04-09'].btnDisabled, JSON.stringify(days))
+      record('I46', '截止日的日曆:開始日當天 4/10 與之後的 4/15 可選', !days['2026-04-10'].tdDisabled && !days['2026-04-15'].tdDisabled, JSON.stringify(days))
+    }
+    await page.keyboard.press('Escape')
+  }
+  console.log('\n--- I46 日期格的不可選日期 ---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I46 | ')).join('\n'))
 }
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
 console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { useResolvedFieldSize, useResolvedFieldDisabled } from '@/design-system/components/Field/field-context'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 
 /**
@@ -291,8 +292,10 @@ const SegmentedControlItem = React.forwardRef<
 
   const effectiveIconOnly = groupIconOnly
 
+  // 項目丟掉 Tooltip 合併進來的 data-state(純圖示款恆包 Tooltip):選中記號只認 Toggle 的 on / off(lib/toggle-under-tooltip.tsx;
+  // 修前純圖示款選中那顆是 data-state="closed"、字色同未選)
   const itemEl = (
-    <ToggleGroupPrimitive.Item
+    <ToggleGroupItemUnderTooltip
       ref={ref}
       className={cn(
         itemVariants({ size, width }),
@@ -316,7 +319,7 @@ const SegmentedControlItem = React.forwardRef<
       {/* 讀屏用的原因(aria-describedby 指向它):放在項目裡面而不是旁邊 —— 旁邊多一個節點,最後一項就不再是 :last-child(右圓角掉了);
           hidden = display:none,不佔版面、不算進項目自己的名稱 */}
       {explained && <span id={reasonId} hidden>{disabledReason}</span>}
-    </ToggleGroupPrimitive.Item>
+    </ToggleGroupItemUnderTooltip>
   )
 
   // 有原因的停用項:Tooltip 說原因(預設上方 —— 分段是橫排,上下不蓋相鄰選項;選單直排才改側邊)+ 讀屏用的隱藏原因。

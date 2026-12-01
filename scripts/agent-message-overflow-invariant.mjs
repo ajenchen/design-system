@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+// ═══════════════════════════════════════════════════════════════════════════
+// AgentMessage 長網址 / 長字串不撐破泡泡,附件長檔名截斷 + Tooltip;包在 Tooltip 裡的切換項目選中記號不被蓋掉(BL-146,2026-12-01)
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// SSOT:`components/AgentPanel/agent-panel.spec.md`「4. AgentMessage(訊息)」長內容那一條;`components/Chip/chip.spec.md`「長標籤」;
+//       `components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容」。
+// 量(test-only 範例「長網址與長檔名:泡泡不撐破」):
+//   A. 使用者泡泡:泡泡外框不超出訊息列(右緣 ≤ 列右緣 +0.5)、泡泡 scrollWidth ≤ clientWidth +1(長網址斷行,沒有水平溢出)
+//   B. 代理回覆:內文容器 scrollWidth ≤ clientWidth +1
+//   C. 附件 chip:外框在泡泡裡、標籤截斷(scrollWidth > clientWidth)、滑過 chip → Tooltip 出現且字 = 完整檔名
+//   D. 短檔名 chip(對照):沒截斷、滑過不出 Tooltip
+//   E. filter Chip 選中(Chip 展示「Default」,BL-146 規格核對必修 1):選中那顆 data-state="on"、框色與字色 = primary;未選那顆 data-state="off"
+//      —— Chip 恆包截斷 Tooltip,修前 TooltipTrigger asChild 把 Tooltip 的 data-state(closed)蓋到項目上,選中與未選同色(chip.tsx 選中配色 = user 2026-07-06 定)
+//   F. 同族:SegmentedControl 純圖示款(設計規格「Icon Only Matrix」)每一顆選中且可用的項目 data-state="on"、字色與框色 = primary(0.1.0-beta.157 就壞)
+//   E / F 的 primary = 同頁一個框色與字色 = var(--primary)(= 建置裡 border-primary / text-primary 編出來的值)的探針計算值(不寫死色值);根因修法住 lib/toggle-under-tooltip.tsx
+// 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:泡泡溢出 / chip 撐破必紅)。
+//
+// Run: `node scripts/agent-message-overflow-invariant.mjs [--selftest]`(要 storybook-static)
+
+import { join } from 'node:path'
+
+/** @returns {string[]} 不符的那幾條 */
+export function judge(m) {
+  const bad = []
+  if (!m?.user || !m?.agent || !m?.longChip || !m?.shortChip) return ['量不到泡泡 / 回覆 / 兩顆附件 chip(範例改了?)']
+  if (!m?.filterChip || !m?.segIcon?.items?.length) return ['量不到 filter Chip 選中 / 未選兩顆,或 SegmentedControl 純圖示款選中的項目(範例改了?)']
+  if (m.user.right > m.user.rowRight + 0.5) bad.push(`使用者泡泡右緣 ${m.user.right} 超出訊息列 ${m.user.rowRight}`)
+  if (m.user.scrollW > m.user.clientW + 1) bad.push(`使用者泡泡水平溢出(scrollWidth ${m.user.scrollW} > clientWidth ${m.user.clientW})—— 長網址沒斷行`)
+  if (m.agent.scrollW > m.agent.clientW + 1) bad.push(`代理回覆水平溢出(scrollWidth ${m.agent.scrollW} > clientWidth ${m.agent.clientW})`)
+  if (m.longChip.right > m.user.right + 0.5) bad.push(`長檔名 chip 右緣 ${m.longChip.right} 超出泡泡 ${m.user.right}`)
+  if (!m.longChip.truncated) bad.push('長檔名 chip 的標籤沒有截斷')
+  if (m.longChip.tooltip !== m.longChip.full) bad.push(`長檔名 chip 滑過的 Tooltip「${m.longChip.tooltip}」≠ 完整檔名「${m.longChip.full}」`)
+  if (m.shortChip.truncated) bad.push('短檔名 chip 不該截斷')
+  if (m.shortChip.tooltip) bad.push(`短檔名 chip 滑過不該出 Tooltip(出了「${m.shortChip.tooltip}」)`)
+  const fc = m.filterChip
+  if (fc.on.state !== 'on') bad.push(`filter Chip 選中那顆 data-state="${fc.on.state}"(應 on)—— 選中記號被蓋掉`)
+  if (fc.on.border !== fc.primary.border || fc.on.color !== fc.primary.color) bad.push(`filter Chip 選中那顆框 ${fc.on.border} / 字 ${fc.on.color} ≠ primary ${fc.primary.border} / ${fc.primary.color}`)
+  if (fc.off.state !== 'off') bad.push(`filter Chip 未選那顆 data-state="${fc.off.state}"(應 off)`)
+  for (const it of m.segIcon.items) {
+    if (it.state !== 'on') bad.push(`SegmentedControl 純圖示款選中的「${it.label}」data-state="${it.state}"(應 on)`)
+    if (it.color !== m.segIcon.primary.color || it.border !== m.segIcon.primary.border) bad.push(`SegmentedControl 純圖示款選中的「${it.label}」字 ${it.color} / 框 ${it.border} ≠ primary ${m.segIcon.primary.color} / ${m.segIcon.primary.border}`)
+  }
+  return bad
+}
+const GOOD = {
+  user: { right: 400, rowRight: 420, scrollW: 300, clientW: 300 },
+  agent: { scrollW: 380, clientW: 380 },
+  longChip: { right: 398, truncated: true, tooltip: 'x.pdf', full: 'x.pdf' },
+  shortChip: { truncated: false, tooltip: null },
+  filterChip: { on: { state: 'on', border: 'P', color: 'P' }, off: { state: 'off' }, primary: { border: 'P', color: 'P' } },
+  segIcon: { items: [{ label: '清單', state: 'on', color: 'P', border: 'P' }], primary: { color: 'P', border: 'P' } },
+}
+const TABLE = [
+  ['正確形狀', GOOD, true],
+  ['修前:泡泡被長網址撐出列外', { ...GOOD, user: { right: 900, rowRight: 420, scrollW: 880, clientW: 880 } }, false],
+  ['修前:泡泡裡長網址水平溢出', { ...GOOD, user: { ...GOOD.user, scrollW: 700 } }, false],
+  ['修前:附件 chip 撐破泡泡、標籤不截斷', { ...GOOD, longChip: { right: 980, truncated: false, tooltip: null, full: 'x.pdf' } }, false],
+  ['截斷了卻沒有 Tooltip', { ...GOOD, longChip: { ...GOOD.longChip, tooltip: null } }, false],
+  ['沒截斷卻出 Tooltip', { ...GOOD, shortChip: { truncated: false, tooltip: 'a.csv' } }, false],
+  ['修前:filter Chip 選中那顆被 Tooltip 蓋成 closed、與未選同色', { ...GOOD, filterChip: { on: { state: 'closed', border: 'N', color: 'N' }, off: { state: 'closed' }, primary: GOOD.filterChip.primary } }, false],
+  ['修前:SegmentedControl 純圖示款選中那顆 closed、字色同未選', { ...GOOD, segIcon: { ...GOOD.segIcon, items: [{ label: '清單', state: 'closed', color: 'N', border: 'P' }] } }, false],
+  ['SegmentedControl 量不到選中項目', { ...GOOD, segIcon: { items: [], primary: GOOD.segIcon.primary } }, false],
+  ['量不到', {}, false],
+]
+function selftest() {
+  let f = 0
+  for (const [name, m, want] of TABLE) { const pass = judge(m).length === 0; if (pass !== want) f++; console.log(`${pass === want ? '✓' : '✗'} selftest「${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`) }
+  return f
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 1 : 0)
+
+const { startA11yStaticServer } = await import('./lib/a11y-static-server.mjs')
+const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } = await import('./lib/launch-browser.mjs')
+const S = join(process.cwd(), 'storybook-static')
+requireStorybookBuild(join(S, 'index.json'))
+if (selftest()) { console.error('✗ INSTRUMENT-FAIL 判定表不符'); process.exit(2) }
+const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
+const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
+const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
+const ID = 'design-system-components-agentpanel-展示--long-content-contract'
+/** 範例裡的長檔名(agent-panel.stories.tsx LongContentContract 同一個字串) */
+const LONG_FILE = '2026Q4-客戶回饋彙整-含附件與逐字稿-業務部-客服部-產品部-最終版-v12.xlsx'
+const bail = async (msg) => { console.error(`✗ INSTRUMENT-FAIL ${msg}`); await br.close(); await sv.stop(); process.exit(1) }
+try { await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(ID)}&viewMode=story`, { waitFor: '[data-probe="user-message"] button', settleFrames: 10, notFound: sv.notFound }) }
+catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; await bail(e.message) }
+
+const geo = () => pg.evaluate((LONG_FILE) => {
+  const r = (el) => el?.getBoundingClientRect()
+  const userMsg = document.querySelector('[data-probe="user-message"]')
+  const bubble = userMsg?.firstElementChild
+  const agentProse = document.querySelector('[data-probe="agent-message"]')?.firstElementChild
+  // 附件 chip = 使用者泡泡裡的按鈕,依序:長檔名、短檔名(範例固定這個順序;完整檔名 = 範例的常數 LONG_FILE)
+  const chips = bubble ? [...bubble.querySelectorAll('button')] : []
+  const chip = (i, full) => { const c = chips[i]; const label = c?.querySelector('span.truncate'); return c ? { right: Math.round(r(c).right * 10) / 10, truncated: !!label && label.scrollWidth > label.clientWidth + 1, full } : null }
+  return {
+    user: bubble ? { right: Math.round(r(bubble).right * 10) / 10, rowRight: Math.round(r(userMsg).right * 10) / 10, scrollW: bubble.scrollWidth, clientW: bubble.clientWidth } : null,
+    agent: agentProse ? { scrollW: agentProse.scrollWidth, clientW: agentProse.clientWidth } : null,
+    longChip: chip(0, LONG_FILE),
+    shortChip: chip(1, null),
+  }
+}, LONG_FILE)
+const m = await geo()
+const tooltipOf = async (i) => {
+  // 離開:移兩步(Radix 的提示在離開觸發點那一下先算「往提示走的寬限區」,下一個指標移動落在區外才關)
+  await pg.mouse.move(0, 0); await pg.mouse.move(10, 10, { steps: 3 }); await settleAfterInteraction(pg, { frames: 6 })
+  // 上一顆的提示要先真的收掉(關閉有延遲與淡出),否則量到的是上一顆的;3 秒收不掉 = 儀器失效
+  const cleared = await pg.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 3000 }).then(() => true, () => false)
+  if (!cleared) { console.error('✗ INSTRUMENT-FAIL 上一顆 chip 的 Tooltip 3 秒內沒收掉'); await br.close(); await sv.stop(); process.exit(1) }
+  const el = (await pg.$$('[data-probe="user-message"] button'))[i]; if (!el) return null
+  const b = await el.boundingBox(); if (!b) return null
+  // 真指標移到 chip 看得到的那段中間(不用 hover():它要求元素「穩定、沒被蓋住」,實測 30 秒逾時)
+  await pg.mouse.move(b.x + Math.min(b.width / 2, 40), b.y + b.height / 2)
+  // 提示有開啟延遲(500ms):等提示本身出現,最多 3 秒;沒出現 = null(短檔名那顆就該是 null)
+  const shown = await pg.waitForSelector('[role="tooltip"]', { timeout: 3000 }).then(() => true, () => false)
+  return shown ? (await pg.$eval('[role="tooltip"]', (t) => t.textContent.trim())) : null
+}
+if (m.longChip) m.longChip.tooltip = await tooltipOf(0)
+if (m.shortChip) m.shortChip.tooltip = await tooltipOf(1)
+
+// E / F:切換項目包在 Tooltip 裡,選中記號仍是自己的。指標先移開(不讓 hover 階的色混進來)
+const openOrBail = async (id, waitFor) => {
+  await pg.mouse.move(0, 0)
+  try { await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor, settleFrames: 10, notFound: sv.notFound }) }
+  catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; await bail(e.message) }
+}
+/** 同頁(#storybook-root 裡,同主題)放一個框色與字色 = var(--primary) 的探針,讀它的計算值當 primary(不寫死色值) */
+const PRIMARY_PROBE = () => { const p = document.createElement('span'); p.style.cssText = 'border:1px solid var(--primary);color:var(--primary)'; document.querySelector('#storybook-root').appendChild(p); const cs = getComputedStyle(p); const v = { border: cs.borderTopColor, color: cs.color }; p.remove(); return v }
+await openOrBail('design-system-components-chip-展示--default', '#storybook-root [data-slot="chip"]')
+m.filterChip = await pg.evaluate(`(() => {
+  const primary = (${PRIMARY_PROBE.toString()})()
+  const chips = [...document.querySelectorAll('#storybook-root [data-slot="chip"]')]
+  const isOn = (b) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-checked') === 'true'
+  const on = chips.find((b) => isOn(b) && !b.disabled), off = chips.find((b) => !isOn(b) && !b.disabled)
+  if (!on || !off) return null
+  const read = (b) => { const cs = getComputedStyle(b); return { state: b.getAttribute('data-state'), border: cs.borderTopColor, color: cs.color } }
+  return { on: read(on), off: read(off), primary }
+})()`)
+await openOrBail('design-system-components-segmentedcontrol-設計規格--icon-only-matrix', '#storybook-root [role="radio"]')
+m.segIcon = await pg.evaluate(`(() => {
+  const primary = (${PRIMARY_PROBE.toString()})()
+  const items = [...document.querySelectorAll('#storybook-root [role="radio"][aria-checked="true"]')]
+    .filter((b) => !b.disabled && b.getAttribute('data-disabled') == null && !b.textContent.trim())
+    .map((b) => { const cs = getComputedStyle(b); return { label: b.getAttribute('aria-label'), state: b.getAttribute('data-state'), color: cs.color, border: cs.borderTopColor } })
+  return { items, primary }
+})()`)
+await br.close(); await sv.stop()
+const bad = judge(m)
+console.log(JSON.stringify(m))
+for (const b of bad) console.log(`✗ ${b}`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary)')
+process.exit(bad.length ? 1 : 0)

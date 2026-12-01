@@ -165,3 +165,40 @@ jobs:
       - name: Skip overflow indicator sweep(這次沒改到「+N」的 owner)
         if: ${{ env.SCOPE == 'changed' && env.RUN_OVERFLOW != '1' }}
         run: echo "↷ 沒改到 OverflowIndicator 或任何 import 它的元件,「+N」溢出全寬度掃描不適用"
+
+  # 全 DS 實測:滑鼠點一下會不會畫出鍵盤焦點框(BL-106,2026-12-01;user 2026-11-30「到底還有多少類似情況到時候要一起盤查吧？」)。
+  # 每一則 story 都開、真滑鼠點一下量焦點框;取樣:同一元件同一種控件只點前 2 次、每則最多 8 次、只點初始畫面上的控件(浮層內容不點);約 25 分鐘,只在排程 / 手動跑(PR 閘只量 Tabs / Slider:ci.yml test:pointer-focus-ring)。
+  pointer-focus-ring-sweep:
+    name: Pointer focus ring full-DS sweep
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: '0'
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install and audit with the lock-verified npm runtime
+        run: npm run --silent setup:dependencies
+
+      - name: Install Playwright chromium
+        run: npm run --silent setup:playwright -- --with-deps
+
+      - name: Build DS lib + types
+        run: npm run build:lib 2>&1 | tail -10
+
+      - name: Build storybook
+        run: npm run build-storybook 2>&1 | tail -20
+
+      - name: Mouse click draws no keyboard focus ring(full DS)+ control group
+        run: |
+          node scripts/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus
+          node scripts/pointer-focus-ring-inventory.mjs --selftest

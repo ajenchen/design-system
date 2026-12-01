@@ -352,6 +352,22 @@ const cls = 'data-[field-open]:!border-primary'
 "
 expect_exit "A.3.3 該擋:field-wrapper.tsx 以外 data-[field-open]:!border-primary" 2 "在 field-wrapper.tsx 以外用"
 
+# 該擋 7b(BL-149,產品端):產品自己做的欄位控件手寫開著的框色 → 照擋,而且提示指向公開的 fieldChromeVariants
+run_hook "/r/apps/tasks/src/components/rich-editor-field.tsx" "
+import { fieldOpenProps } from '@qijenchen/design-system'
+const cls = 'rounded-md border border-border data-[field-open]:!border-primary'
+"
+expect_exit "A.3.3 該擋(產品端):自組欄位控件手寫 data-[field-open]:!border-primary,提示指向 fieldChromeVariants" 2 "fieldChromeVariants"
+
+# 該放 0(BL-149,產品端):自組欄位控件用公開的 fieldChromeVariants + fieldOpenProps(開著的框由 DS 那一份帶)
+run_hook "/r/apps/tasks/src/components/rich-editor-field.tsx" "
+import { fieldChromeVariants, fieldOpenProps } from '@qijenchen/design-system'
+export function RichEditorField({ open, invalid }: { open: boolean; invalid: boolean }) {
+  return <div className={fieldChromeVariants({ mode: 'edit', error: invalid })} {...fieldOpenProps(open)} />
+}
+"
+expect_exit "A.3.3 該放(產品端):自組欄位控件用 fieldChromeVariants + fieldOpenProps" 0
+
 # 該放 1. field-wrapper.tsx 現在的寫法(一般 / 錯誤 / 無框款三條原文)
 run_hook "/r/packages/design-system/src/components/Field/field-wrapper.tsx" "
     { mode: 'edit' as const, variant: 'default' as const, error: false as const, className: wrapper ? 'data-[field-open]:!border-primary focus-within:!border-primary focus-within:hover:!border-primary focus-visible:outline-none' : 'focus-within:!border-primary focus-within:hover:!border-primary' },

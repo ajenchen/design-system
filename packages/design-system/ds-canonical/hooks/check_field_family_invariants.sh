@@ -291,7 +291,7 @@ esac
 #   開著的框只住 field-wrapper.tsx          | A.3.3c field-wrapper.tsx 以外 × `data-[field-open]:…border-*`      | 讀記號做外框以外的事不擋(FieldControlGroup 的 z-index)
 #   記號只有 composite-field-focus.ts 會寫  | A.3.4 手寫屬性 / 物件 key / setAttribute / dataset                 | 字面出現在註解、選擇器(讀)不擋
 # 「畫欄位外框的檔」= 路徑是 field-wrapper.tsx / textarea.tsx,或內容(去掉純註解行)消費 Field 外框
-#   (fieldWrapperStyles / fieldDefaultChromeCompounds / FIELD_DEFAULT_CHROME_COMPOUNDS / fieldChromeStyles)
+#   (fieldWrapperStyles / fieldDefaultChromeCompounds / FIELD_DEFAULT_CHROME_COMPOUNDS / fieldChromeVariants)
 #   或掛著欄位自己的浮層(useCompositeFieldBlur / fieldOpenProps)。按鈕類觸發不在內:button.tsx 的
 #   `data-[state=open]:border-primary-hover` / `border-error-hover` 是「開著 = 自己的 hover」,照舊放行
 #   (所以不能對全部元件擋 `data-[state=open]:border-`,也不能用 token 名字分 —— 兩邊都會用到 `-hover` 結尾的框色)。
@@ -326,7 +326,7 @@ case "$FILE_PATH" in
         */field-wrapper.tsx|*/textarea.tsx) A33_FIELD_FRAME=1 ;;
         *)
           A33_MERGED_CODE=$(printf '%s\n' "$MERGED_CONTENT" | grep -vE '^[[:space:]]*(//|\*|/\*)')
-          if grep -qE 'fieldWrapperStyles|fieldDefaultChromeCompounds|FIELD_DEFAULT_CHROME_COMPOUNDS|fieldChromeStyles|useCompositeFieldBlur|fieldOpenProps' <<<"$A33_MERGED_CODE"; then
+          if grep -qE 'fieldWrapperStyles|fieldDefaultChromeCompounds|FIELD_DEFAULT_CHROME_COMPOUNDS|fieldChromeVariants|useCompositeFieldBlur|fieldOpenProps' <<<"$A33_MERGED_CODE"; then
             A33_FIELD_FRAME=1
           fi
           ;;
@@ -368,7 +368,9 @@ case "$FILE_PATH" in
 這次寫入踩到:${A33_WHY}
 
 修法:
-  1. 各元件不要自己寫開著的框色:外框用 fieldWrapperStyles(...),開著的框由它帶。
+  1. 各元件不要自己寫開著的框色:外框用 fieldWrapperStyles(...),開著的框由它帶;
+     產品自己做的欄位控件(第三方編輯器等)用根出口的 fieldChromeVariants({ mode, error }) 當外框 class,
+     宿主上展開 {...fieldOpenProps(open)} —— 靜止 / 滑過 / 聚焦 / 開著 / 錯誤 / 停用與 DS 欄位同一份(BL-149)。
   2. 欄位外框不認 Radix 通用的 \`data-[state=open]\`:那個屬性任何一層 Trigger 都會寫,外面的浮層把欄位當觸發點時
      會蓋到欄位外框上(lib/composite-field-focus.ts 檔頭最後一段)。要改開著的框 → 改 field-wrapper.tsx 的 \`data-[field-open]\` 那幾條。
   3. 按鈕類觸發(Button / inline action)不適用本條,照舊「開著 = 自己的 hover」(inline-action.spec.md「互動狀態」表)。

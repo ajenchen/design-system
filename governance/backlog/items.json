@@ -1439,7 +1439,7 @@
     },
     {
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "id": "BL-041",
       "oldIds": [
@@ -1450,6 +1450,7 @@
       "valueGate": "①",
       "suggestion": "工程,AUTO:DatePicker 單日與 Range 的 onSelect 改用第二個參數 triggerDate(或給 DateGrid 傳 required,兩者擇一,實作時看哪個不動讀屏狀態);再選已選日 = 送同一天並照原規則關閉 / 前進。閘:scripts/data-table-invariants.mjs 或 DatePicker 鍵盤閘加一格「已選日按 Enter → 關閉、焦點回格 / 欄位」,對照組 = 拿掉修正必紅;Range 加「作用端已選日再點 → 前進到結束日」。帳本登記行為修正。",
       "evidence": [
+        "0.1.0-beta.158 做完:packages/design-system/src/components/DatePicker/date-picker.tsx 單日與 Range 兩處 onSelect 改用 react-day-picker 一起傳來的 triggerDate(`const date = selectedDate ?? triggerDate`),不傳 required(不動 DOM / 讀屏狀態);date-picker.spec.md「Clearable」第一條、「Popover 行為」點 date 那條;閘 scripts/datepicker-typeable-open.mjs E / F 段(單日 Enter / 點擊、區間開始端 / 結束端),對照組 = 0.1.0-beta.157 建置四格全紅",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DatePicker/date-picker.tsx:915-916(原 :871-879 漂移)單日 `onSelect={(date) => { if (!date) return …`;Range :1517-1518 同一句 —— 仍沒用 triggerDate",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DateGrid/date-grid.tsx 全檔 grep `required` 0 筆,DateGrid 沒傳 required 給 DayPicker",
         "2026-12-01 重核(main c706cbf7):node_modules/react-day-picker 9.14.0 dist/esm/selection/useSingle.js:19-24 `if (!required && selected && … isSameDay(triggerDate, selected)) newDate = undefined` —— 再點已選日仍送 undefined,被 DS 的 `if (!date) return` 吞掉",
@@ -1458,12 +1459,13 @@
         "根因程式:packages/design-system/src/components/DatePicker/date-picker.tsx:871-879 `onSelect={(date) => { if (!date) return …; if (!needConfirm) setOpen(false) }}`",
         "M2 驗 lib 行為:node_modules/react-day-picker 9.14.0 dist/esm/selection/useSingle.js:20-30 —— mode='single' 且沒傳 required 時,點已選的那天 `newDate = undefined`(取消選取),呼叫 `onSelect(newDate, triggerDate, modifiers, e)`;DS 收到 undefined 就 return,所以不關也不送值",
         "規格:date-picker.spec.md:455「picker pick → onChange 即時」;單日選完就關(date-picker.tsx:878);清空只走清除鈕(date-picker.spec.md:412「鍵盤清得掉:焦點在清除鈕上按 Enter / 空白 = 清除」)—— 再點已選日不是 DS 的清空路徑,應等同「選這一天」"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-042",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "oldIds": [
         "u5a-tabstop"
@@ -1473,12 +1475,15 @@
       "valueGate": "①",
       "suggestion": "ScrollArea viewport 依「實際有捲動」切換 tabIndex(或照 Chrome keyboard-focusable scrollers 的做法),DialogBody / SheetBody / AgentPanel 新對話 / FileViewer fallback 同一套;先查 axe scrollable-region-focusable 與世界級(M26),兩面對照:放得下不停、放不下停得到。",
       "evidence": [
+        "0.1.0-beta.158 規格核對必修 5(2026-12-01):scroll-area.anatomy.stories.tsx「無障礙設計」與 stories-helpers/scene/agent-demo.tsx 註解的「一律 tabIndex=0」舊說法改成放不下才是 Tab 停點",
+        "0.1.0-beta.158 做完:packages/design-system/src/components/ScrollArea/scroll-area.tsx viewportTabIndex 不傳時由 useViewportOverflows 量 viewport 任一軸 scroll distance > 1px 才給 tabIndex 0(ResizeObserver 量 viewport 與內容);Coachmark 原本自己量的 useContentRegionOverflows 收進 ScrollArea(一份判定);scroll-area.spec.md「A11y 預設」鍵盤捲動那條(W3C ACT 0ssw9k / Chrome keyboard-focusable scrollers / Adrian Roselli 一手來源);閘 scripts/scroll-area-tab-stop-invariant.mjs(ci.yml 焦點那一步;--selftest 判定表),對照組 = 0.1.0-beta.157 建置:對話框 / 側邊面板 / AgentPanel 新對話 / FileViewer 不支援的檔案四則紅",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/ScrollArea/scroll-area.tsx:54 `viewportTabIndex = 0` 預設、:71 `tabIndex={viewportTabIndex ?? undefined}` —— 不看有沒有真的捲動,一律是 Tab 停點(:49 註解行號漂移,原證據寫 :49)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Dialog/dialog.tsx:485 DialogBody、packages/design-system/src/components/Sheet/sheet.tsx:258 SheetBody 都用預設(dialog / sheet / AgentPanel / FileViewer 全部 grep `viewportTabIndex` 0 筆)",
         "2026-12-01 重核(main c706cbf7):0.1.0-beta.156 BL-102 只改 DataTable 表頭中間區(overflow hidden),不是本項的 ScrollArea 根因;git log --grep BL-042 只有 c1df8a4e(153)",
         "packages/design-system/src/components/ScrollArea/scroll-area.tsx:49 viewport tabIndex 預設 0(axe scrollable-region-focusable fix)",
         "U5A 實測(notes/progress-u5a.md):AI 面板新對話與 FileViewer 不支援的檔案一般尺寸 Tab 多一站,同 DialogBody 現況"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-043",
@@ -2677,36 +2682,40 @@
       "id": "BL-099",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "valueGate": "①",
       "title": "DataTable 列拖曳把手(portal、position fixed)層級寫死 z 50,畫在遮罩 z-30 / 並存對話框 z-40 上面;觸控點列後沒有 pointerleave,把手一直算「滑過」而留在畫面上",
       "rootCause": "row-drag-handle-z50-and-hover-visibility-on-touch",
       "evidence": [
+        "0.1.0-beta.158 做完:packages/design-system/src/components/DataTable/data-table.tsx RowDragHandle 拿掉行內 zIndex 50、className 加 z-20(elevation.spec.md 層級表第 2 列,data-table.tsx 由第 6 列成員移到第 2 列);hostInert(MutationObserver 只在把手可能畫出時觀察 inert)→ 表格在 inert 的樹裡時 visible = false;data-table.spec.md「層級與並存」;閘 scripts/data-table-handle-layer-invariant.mjs(ci.yml DataTable handle 那一步;--selftest 把手改回 50 必紅),對照組 = 0.1.0-beta.157 建置:「在 z-30 遮罩之下」與「觸控點列後設 inert → 收起」兩條紅。M10 同族:DS 內 portal + 全域 z 的浮動控件只有這一顆(perf-debug-overlay 是除錯工具),其餘第 6 列成員都是浮層本體。觸控上把手何時出現照 suggestion 不另定(跟著 BL-006)",
         "2026-12-01 遺漏掃描:158 研究建議把手加 touch-action: none —— 不做;user 2026-12-01「跟手機相關該做的任務就只有 hover 的行為該成跟原生的一樣不特別阻擋，應該只有這件事吧？」(觸控相關只做 BL-006)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.tsx:1528 列拖曳把手 inline style 仍 `zIndex: 50`(position fixed,:1522)",
         "2026-12-01 重核(main c706cbf7):可見性仍是 rowHovered || buttonHovered || dragging:data-table.tsx:1302-1303、:1390、:1398、:1410(觸控沒有 pointerleave 時不會收)",
         "workspace 2026-11-30 跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-drag-handle-z-and-agent-mask.md) 第 1 條;重現 workspace #/tasks/P9/views/list、Playwright hasTouch + touchscreen.tap",
         "packages/design-system/src/components/DataTable/data-table.tsx:1528 inline zIndex 50;可見性 rowHovered || buttonHovered || isDragging(:1302 / :1480)"
       ],
-      "suggestion": "層級改走 DS 層級梯的內容層(token,不寫死數字;低於遮罩 / 並存面);宿主被蓋住或 inert 時收起;閘:觸控 tap 開並存對話框 → 把手不在對話框上面(elementFromPoint)+ 對照組;M10 同族:其他 portal + 寫死 z 的浮動控件一起掃。觸控上把手何時出現不另定 —— 跟著 BL-006(手機 hover 照桌機、不特別阻擋;user 2026-12-01 確認手機只有這件事,BL-125 已撤)"
+      "suggestion": "層級改走 DS 層級梯的內容層(token,不寫死數字;低於遮罩 / 並存面);宿主被蓋住或 inert 時收起;閘:觸控 tap 開並存對話框 → 把手不在對話框上面(elementFromPoint)+ 對照組;M10 同族:其他 portal + 寫死 z 的浮動控件一起掃。觸控上把手何時出現不另定 —— 跟著 BL-006(手機 hover 照桌機、不特別阻擋;user 2026-12-01 確認手機只有這件事,BL-125 已撤)",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-100",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "valueGate": "①",
       "title": "AgentPanel 浮層遮罩(CoexistenceMask)範圍固定是 AppShell 根,蓋不到 AppShell 外的平台 App Bar(被設 inert、看起來能點其實點不了)—— BL-080 並存遮罩宿主可指定,AgentPanel 浮層沒接同一個宿主",
       "rootCause": "agent-panel-overlay-mask-not-using-coexistence-mask-container",
       "evidence": [
+        "0.1.0-beta.158 做完:AppShell 登記接口多帶 maskContainer(= coexistence.maskContainer,app-shell.tsx registry、app-shell-context.ts AppShellRegistry),AgentPanel 浮層 CoexistenceMask 在 AppShell 裡傳 maskContainer;keepPanel 一併保留宿主那段(兩段都接住指標);lib/overlay-coexistence.ts 宿主那段定位放在呼叫端 className 之後(AI agent 遮罩傳 absolute 不得連帶改宿主那段);agent-panel.spec.md 遮罩「範圍」那條、app-shell.spec.md API skeleton 註解;閘 scripts/dialog-coexistence-invariant.mjs AS6(App Bar 被 AI agent 遮罩蓋住、點它收起面板)+ 對照組(拿掉宿主那段必紅),0.1.0-beta.157 建置 AS6 兩格紅。下游 workspace 可拿掉 OutsideMask 暫時層",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/AgentPanel/agent-panel.tsx:492-500 `<CoexistenceMask ref keep data-agent-panel-scrim onClick className>` 沒傳 maskContainer;全檔沒有讀 useAppShell().coexistence.maskContainer",
         "2026-12-01 重核(main c706cbf7):AppShell 宿主參數已在(app-shell.tsx:100,BL-080 / 0.1.0-beta.155),AgentPanel 浮層未接;scripts/dialog-coexistence-invariant.mjs 沒有「AgentPanel 浮層 + 左側 App Bar」格",
         "workspace 2026-11-30 跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-drag-handle-z-and-agent-mask.md) 第 2 條",
         "packages/design-system/src/components/AgentPanel/agent-panel.tsx:480 / :492 重用 CoexistenceMask;AppShell coexistence.maskContainer(app-shell.tsx:100,155 BL-080)只給 Dialog 並存用;BL-080 當時同族沒掃到 AgentPanel 浮層(M10)"
       ],
-      "suggestion": "0.1.0-beta.156:AgentPanel 浮層遮罩讀同一個 AppShell coexistence.maskContainer(一份宿主 SSOT,不另開參數);inertOutside 的範圍同步;閘 dialog-coexistence-invariant AS 段加「AgentPanel 浮層 + 左側 / 上方 App Bar:遮罩蓋到 App Bar、點它收起面板」+ 對照組;通知 workspace 拿掉 OutsideMask 暫時層"
+      "suggestion": "0.1.0-beta.156:AgentPanel 浮層遮罩讀同一個 AppShell coexistence.maskContainer(一份宿主 SSOT,不另開參數);inertOutside 的範圍同步;閘 dialog-coexistence-invariant AS 段加「AgentPanel 浮層 + 左側 / 上方 App Bar:遮罩蓋到 App Bar、點它收起面板」+ 對照組;通知 workspace 拿掉 OutsideMask 暫時層",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-101",
@@ -2752,30 +2761,33 @@
     {
       "id": "BL-103",
       "oldIds": [],
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "kind": "consumer-report",
       "title": "Sidebar offcanvas 收起後 0 寬容器仍畫 1px 右邊線(與左側 App Bar 的線並排 → 看起來特別粗)",
       "rootCause": "sidebar-border-predicate-uses-resizable-proxy",
       "evidence": [
+        "0.1.0-beta.158 做完:packages/design-system/src/components/Sidebar/sidebar.tsx 分隔線條件改成直接問「看得到寬(expanded || railCollapsed)而且沒有拖寬把手」(drawsEdgeLine),side=left / right 同一個變數;sidebar.spec.md「寬 0 時沒有分隔線」;閘 scripts/sidebar-standalone-collapse-invariant.mjs 量裁切層朝內容那側的 computed border:offcanvas 收起 = 0、細列 ≥ 1,--selftest 注入「寬 0 容器畫回 1px」必紅;0.1.0-beta.157 建置 offcanvas 那格紅(edgeLine=1),細列五則綠。suggestion 字面「展開中且沒有拖寬把手」會拿掉細列的線(細列右緣分隔線是既有畫面),照不變式取「看得到寬」",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Sidebar/sidebar.tsx:556 `const resizable = inShell && expanded && panel?.width !== undefined && !!panel.range`;:614-615 `!resizable && \"group-data-[side=left]:border-r …\"` / `border-l` —— 收起(expanded=false)時 resizable=false → 仍畫線,條件仍借「可不可拖寬」當代理",
         "2026-12-01 重核(main c706cbf7):157 squash c706cbf7 只在第 6 行登記 BL-103,沒有實作;notes/NEXT-SESSION-158.md:36 列待做",
         "user / workspace 2026-11-30 iPad(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-sidebar-collapsed-1px.md)",
         "packages/design-system/src/components/Sidebar/sidebar.tsx:556 resizable 含 expanded、:614 !resizable 就畫 border-r → 收起時畫線;expanded 進條件 = 8eb473c7(0.1.0-beta.148)起;「畫不畫線」借「可不可拖寬」當代理(M37)"
       ],
       "valueGate": "①",
-      "suggestion": "0.1.0-beta.157:線的條件直接問「展開中且沒有拖寬把手」;閘:offcanvas 收起後容器右緣 computed border 寬 0 + 對照組;同族看 side=right"
+      "suggestion": "0.1.0-beta.157:線的條件直接問「展開中且沒有拖寬把手」;閘:offcanvas 收起後容器右緣 computed border 寬 0 + 對照組;同族看 side=right",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-104",
       "oldIds": [],
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "kind": "engineering",
       "title": "表格布林格(開關 / 勾選框)點擊範圍:user 已決維持整格;規格補寫「不適合整格的情境用自訂格自行放元件」與「單欄可編輯不需 inlineEdit」",
       "rootCause": "boolean-cell-hit-area-scope-undocumented",
       "valueGate": "③",
       "evidence": [
+        "0.1.0-beta.158 做完(表達層,行為不變):data-table.spec.md「格的主要動作:整格是點擊範圍」加「範圍與出口(user 2026-11-30 已決)」段(逐字原話、情境不適合整格 → 自訂格放公開的 Checkbox / Switch、點擊範圍 = 控件、依列命名;單一欄可編輯只要 meta.editable、不必開 inlineEdit;世界級照實記並引研究檔,Airtable 一手文件附原文)、L2 Selection 整 cell 區那條改寫成「世界級兩派、DS 取整格」;checkbox.spec.md「表格格子裡」點擊範圍那句同步。node scripts/benchmark-citation-invariant.mjs → 0",
         "2026-12-01 重核(main c706cbf7):user 2026-11-30 的決定(維持整格、不適合時用自訂格自行放元件)尚未寫進規格:git grep「維持現狀 / 自定義格 / 情境不適合整格 / 不必開 inlineEdit」於 DataTable、Checkbox 規格 0 筆",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.spec.md:578「### 格的主要動作:整格是點擊範圍(2026-11-27)」、:572 boolean 列、:399「整 cell 區可點擊」仍只寫整格;packages/design-system/src/components/Checkbox/checkbox.spec.md:138「點擊範圍 = 整格」沒限範圍、沒寫自訂格出口",
         "user 已決(2026-11-30 逐字):「我覺得就維持現狀，實際上 Airtable和notion就是跟我們一樣，我之前說過了 然後目前現狀我覺得可以接受，反正消費者若判斷情境不適合整格可以點擊那就使用自定義格並自行塞入元件」",
@@ -2783,34 +2795,39 @@
         "研究證據(一手,世界級對資料欄布林多為只有控件切換;DS 布林格只看 meta.editable、整格延伸一律套用):tmp/wip-2026-11-25-backup/notes/decisions/research-156-table-boolean-hit-area-2026-11-30.md",
         "現行 SSOT:data-table.spec.md:578「格的主要動作:整格是點擊範圍」、:404、:161、:273;checkbox.spec.md:138(沒限範圍)"
       ],
-      "suggestion": "0.1.0-beta.157 表達層(行為不變):data-table.spec.md 布林欄段 + checkbox.spec.md:138 寫明 user 已決(引原話)、「情境不適合整格 → 自訂格放公開控件(點擊範圍 = 控件,依列命名)」、「單欄可編輯只需 meta.editable、不必開 inlineEdit」(:756 / :692 / 範例 data-table.stories.tsx:962 措辭同步),世界級分歧照實記並引研究檔;:403 選取欄理由照實改寫兩派"
+      "suggestion": "0.1.0-beta.157 表達層(行為不變):data-table.spec.md 布林欄段 + checkbox.spec.md:138 寫明 user 已決(引原話)、「情境不適合整格 → 自訂格放公開控件(點擊範圍 = 控件,依列命名)」、「單欄可編輯只需 meta.editable、不必開 inlineEdit」(:756 / :692 / 範例 data-table.stories.tsx:962 措辭同步),世界級分歧照實記並引研究檔;:403 選取欄理由照實改寫兩派",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-105",
       "oldIds": [],
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "kind": "consumer-report",
       "title": "InlineEdit 傳了 renderRead 時空值不畫 placeholder(規格「空值」不分路徑)",
       "rootCause": "inline-edit-delegated-read-skips-empty-placeholder",
       "evidence": [
+        "0.1.0-beta.158 做完:packages/design-system/src/components/InlineEdit/inline-edit.tsx `renderRead && !isEmpty` 才走委派,空值走 placeholder 分支(isEmpty = null / '' / 空陣列,與純值路徑同一個判定);inline-edit.spec.md「空值」;test-only 範例 EmptyDelegatedReadContract + 閘 scripts/inline-edit-empty-delegated-invariant.mjs(ci.yml 焦點那一步;--selftest 判定表含修前形狀)。M10 同族:DS 內 renderRead 消費端只有 Calendar 詳情(category 已自行「有值才傳」、range 是兩格陣列不會空)與 Field 的 _demo-reading-context,沒有其他 renderValue 類委派",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/InlineEdit/inline-edit.tsx:427 `const viewNode = renderRead ? (` → :437 `{renderRead(value)}` 沒有空值判斷、不畫 placeholder;只有非委派分支(:439-441 `<Tag data-empty={isEmpty} …>`)處理空值",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/InlineEdit/inline-edit.spec.md:144-146「空值」:value 為空時 view 態顯示 placeholder,不分路徑",
         "workspace 2026-11-30(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-inline-edit-renderread-empty.md;已自行繞過「有值才傳 renderRead」)",
         "packages/design-system/src/components/InlineEdit/inline-edit.tsx:427 / :437 委派分支直接 renderRead(value);inline-edit.spec.md:144-146「空值」不分路徑"
       ],
       "valueGate": "①",
-      "suggestion": "0.1.0-beta.157 照規格修:委派路徑空值不呼叫 renderRead、照 placeholder 規則;閘 + 對照組;同族掃其他 renderRead / renderValue 委派"
+      "suggestion": "0.1.0-beta.157 照規格修:委派路徑空值不呼叫 renderRead、照 placeholder 規則;閘 + 對照組;同族掃其他 renderRead / renderValue 委派",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-106",
       "oldIds": [],
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "kind": "consumer-report",
       "title": "滑鼠點 Tabs 分頁也畫焦點框(Chromium)—— Tabs 沒接 pointer-focus-guard;並做全 DS 實測盤查",
       "rootCause": "tabs-not-using-pointer-focus-guard",
       "evidence": [
+        "0.1.0-beta.158 規格核對必修 6(2026-12-01):補 scripts/test-pointer-focus-ring-inventory.mjs(現況 = PR 閘同參數必綠、對照組 = --selftest 必抓到),宣告在 harness-source-inventory.json browser-2 lane;盤查描述照實改成取樣(每則 story 都開、同一元件同一種控件只點前 2 次、每則最多 8 次、只點初始畫面上的控件;1180 則裡 715 則 0 次點擊):腳本檔頭、focus-canonical.md、focus-deep-gates.yml",
+        "0.1.0-beta.158 做完:全 DS 實測盤查 scripts/pointer-focus-ring-inventory.mjs(每一則 story 都開、取樣點擊:同一元件同一種控件只點前 2 次、每則最多 8 次、只點初始畫面上的控件,浮層內容不點;真滑鼠點一下,點前先按一下 Shift = 稍早用過鍵盤;量 :focus-visible + 沒有 data-pointer-focus + 真的畫出 outline)—— 0.1.0-beta.157 建置 1180 則 story(其中 715 則 0 次點擊)、1050 次點擊、儀器失效 2(Breadcrumb 範例點連結導覽)→ 滑鼠點出框只有一個根因:Radix 在指標按下時自己 focus()(Slider 1.3 把手 8 種 12 筆;Tabs 在產品端的 1.2.1 才會,模擬後 6 種 12 筆)。M10 同族靜態盤點 DS 依賴的 17 個 Radix 套件最新版的 .focus( 呼叫:按下時聚焦控件的只有 react-tabs 1.2.1(mousedown)與 react-slider(1.6 已自帶 focusVisible:false);menu 的 SubTrigger 在 click 才 focus,不在按下那一下。修在根:lib/pointer-focus-guard.ts 第三個差異(installPointerPressTracking 記「指標按著」,那段時間聚焦一律掛 data-pointer-focus,focusIsPointer 純函式),Tabs 分頁與 Slider 把手掛 pointerFocusGuard、Tabs 焦點框改 focus-visible:not-data-pointer-focus:focus-ring-inset;focus-canonical.md「什麼時候畫」第三個差異、tabs.spec.md / slider.spec.md;閘:PR npm run test:pointer-focus-ring(Tabs / Slider + 模擬 1.2.1、鍵盤 Tab 走到必畫、--selftest 拿掉守衛兩種都紅),排程 focus-deep-gates.yml pointer-focus-ring-sweep 全 DS;0.1.0-beta.157 建置 PR 閘 exit 1(12 筆)、鍵盤兩條綠",
         "2026-12-01 重核(main c706cbf7):接 pointer-focus-guard 的檔(grep -rln):Checkbox、DataTable、Field/field-wrapper、RadioGroup、Switch、Textarea + index.ts;packages/design-system/src/components/Tabs/*.tsx 0 筆 —— Tabs 仍沒接",
         "2026-12-01 重核(main c706cbf7):全 DS 實測盤查也還沒做(157 squash c706cbf7 只登記;notes/NEXT-SESSION-158.md:35 列 158 第 2 優先)",
         "workspace 2026-11-30(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-tabs-mouse-focus-ring.md):Radix TabsTrigger onMouseDown focus() 被 Chromium 判 focus-visible",
@@ -2818,7 +2835,8 @@
         "user 2026-11-30 逐字:「到底還有多少類似情況到時候要一起盤查吧？」"
       ],
       "valueGate": "①",
-      "suggestion": "0.1.0-beta.157:全 DS 實測盤查(建好的 storybook,每則 story 每個可點元素真滑鼠點一下量焦點框;鍵盤 Tab / 方向鍵走一遍該畫的要畫)→ 依根因分組修(預期多數接 pointer-focus-guard)→ 實測變常駐閘 + 對照組;先看既有 focus 閘(focus-deep-gates.yml、escape-and-focus)能否擴"
+      "suggestion": "0.1.0-beta.157:全 DS 實測盤查(建好的 storybook,每則 story 每個可點元素真滑鼠點一下量焦點框;鍵盤 Tab / 方向鍵走一遍該畫的要畫)→ 依根因分組修(預期多數接 pointer-focus-guard)→ 實測變常駐閘 + 對照組;先看既有 focus 閘(focus-deep-gates.yml、escape-and-focus)能否擴",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-107",
@@ -3558,20 +3576,23 @@
         "ws06-8"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "平台 App Bar 在 AppShell 外(左側)時,AppShell 內建的「跳到主要內容」排在 App Bar 之後(第 9 個 Tab 停點),規格要的是第一站,產品也沒辦法把它移到最前面",
       "rootCause": "skip-link-rendered-inside-appshell-root",
       "valueGate": "①",
       "suggestion": "工程(畫面不變):讓 skip link 能排在宿主最前面 —— 擇一:AppShell 選填參數關掉內建 skip link + 根出口公開 SkipToMain 讓產品放在 App Bar 之前;或 skip link 跟著 coexistence 宿主(maskContainer)渲染。新公開名過三重 test;閘量「Tab 第一站 = skip link」含 App Bar 在左側的版型 + 對照組;app-shell.spec.md:400 / :415 補這個版型。舊答覆 C10「把 App Bar 放進 globalHeader」已不適用:DS 2026-11-29 起正式支援 App Bar 在 AppShell 左側(app-shell.spec.md:65、:72 coexistence),user 11-26 B6 也說 app 切換列由產品設計、在最左側。",
       "evidence": [
+        "0.1.0-beta.158 規格核對必修 10(2026-12-01):app-shell.spec.md landmark 表「skip link」列補「App Bar 在 AppShell 外時(skipToMain={false}),<nav> 與連結 = 根出口 <SkipToMain />,由產品放在 AppShell 外、整頁 Tab 第一站」",
+        "0.1.0-beta.158 做完(suggestion 第一案):AppShellProps.skipToMain(預設 true,app-shell.tsx 同一行收參數與 doc,檔案行數不增)+ 根出口 SkipToMain(app-shell.tsx export → src/index.ts barrel);app-shell-skip-link.tsx 檔頭改公開說明(GOV.UK Skip link「immediately after the opening <body> tag」一手原文);app-shell.spec.md API skeleton 與 Keyboard shortcuts 的 Skip-to-main 列;AppShell 展示的 App Bar 版型(上方 / 左側)改成產品寫法(skipToMain={!appBar} + 畫布第一個子節點 <SkipToMain />);閘 scripts/dialog-coexistence-invariant.mjs AS7(左側 / 上方 App Bar:從畫布開頭真按 Tab 第一站 = #app-shell-main、整頁只有一個)+ 對照組 AS7(拿掉畫布開頭那一個 → 第一站是 App Bar 必紅)。不選第二案(skip link 跟著 maskContainer portal):createPortal 只能接在容器尾端,排不到宿主最前面。新公開名三重 test:(1) DS 既有內部名 SkipToMain、i18n 鍵 app-shell.skipToMain;(2) Polaris Frame skipToContentTarget「skip to content link」、GOV.UK「Skip link」;(3) DS 內沒有同字不同義",
         "packages/design-system/src/components/AppShell/app-shell.tsx:724 <SkipToMain /> 無條件畫在 AppShell 根節點裡;app-shell-skip-link.tsx:14 SkipToMain 不在根出口(src/index.ts:75-85 只出 AppShell / AppShellAside / useAppShell)",
         "packages/design-system/src/components/AppShell/app-shell.spec.md:400「Skip-to-main link | Tab 第一站」",
         "app-shell.spec.md:65、:72 coexistence.maskContainer:「平台 App Bar 在 AppShell 左側」是正式支援的版型",
         "舊判定 ws-upstream-triage-final.json C10(already:放進 globalHeader)與 user B6 留言(round5-answers.md:10)",
         "下游原文第 8 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:15)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 8 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-141",
@@ -3611,19 +3632,21 @@
         "ws06-10"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "DataTable 日期格的編輯器不能設不可選日期(disabledDate):依列的限制(開始日不可晚於截止日)只能送出時擋",
       "rootCause": "datatable-date-cell-no-disabled-date",
       "valueGate": "③",
       "suggestion": "欄 meta 加選填、可依列的不可選日期(名字對齊 DatePicker `disabledDate`,形狀照同檔 `editable` / `ariaLabel` 的「值或 (row) => 值」),edit 態轉給 DatePicker;不可選日的長相與行為沿用 DatePicker 既有規格(date-picker.spec.md「不可選日期」,0.1.0-beta.154 DatePicker.now-disabled-when-today-unavailable 同一條管線)→ 無新外觀,工程。先例:select 欄依列回傳可選項(C4,user 2026-11-26 選 B)。閘 + 對照組;帳本 added;命名三重 test。",
       "evidence": [
+        "0.1.0-beta.158 做完:column-types.ts meta.disabledDate?: (date: Date, row: TData) => boolean(名字與第一參數照 DatePicker disabledDate,第二參數 = 這一列;不採「值或 (row) => 值」:值本身就是函式,兩種函式執行期分不出來);cell-registry.tsx DateCell 編輯器轉給 DatePicker 既有的 disabledDate(兩條畫格子的路都傳 row);data-table.spec.md「七、Column Type」「日期格的不可選日期」段;test-only 範例「日期格的不可選日期:截止日不早於開始日」;閘 scripts/data-table-invariants.mjs I46(4/9 停用、4/10 / 4/15 可選)—— 對照組(不轉 disabledDate 的建置)4/9 可選必紅。命名三重 test:① 沿用 DatePicker disabledDate;② Ant DatePicker disabledDate 同名;③ DS 內沒有同字不同義",
         "packages/design-system/src/components/DataTable/cell-registry.tsx:269-299 DateCell 的 edit 態 DatePicker 只傳 value / showTime / weekStartsOn / onChange,沒有 disabledDate",
         "packages/design-system/src/components/DataTable/column-types.ts:131-225 meta 沒有任何日期限制欄位(grep disabledDate / minDate / maxDate 於 DataTable 0 筆)",
         "packages/design-system/src/components/DatePicker/date-picker.tsx:434 DatePicker 本身已有 disabledDate?: (date: Date) => boolean",
         "下游原文第 10 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:19)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 10 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-143",
@@ -3631,18 +3654,20 @@
         "ws06-11"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "DataTable 空表時列操作欄寬是 0:第一列出現時操作欄從 0 長出來、其他欄跟著跳寬(產品只能用 CSS 改 DS 內部 class 補 24px)",
       "rootCause": "datatable-row-actions-width-zero-when-empty",
       "valueGate": "①",
       "suggestion": "操作欄寬目前只能從畫出來的列量(rowActions 是任意 JSX、沒有宣告寬),空表沒有列就是 0 → 給一個不靠列內容的寬度來源,擇一屬工程:產品可宣告操作欄最小寬(新選填參數,過三重 test),或 DS 以規格建議的一顆 xs 圖示鈕當空表下限(data-table.spec.md:303 rowActions「全 size=\"xs\"」)。改 :303「空表 0」;I43 加「空表 → 一列欄寬不跳」+ 對照組;MNP 可拿掉 mnp.css 第 25–28 行。",
       "evidence": [
+        "0.1.0-beta.158 做完(suggestion 第二案,無新公開參數):packages/design-system/src/components/DataTable/data-table.tsx headerActionsPlaceholder 沒有畫出來的列時放一份 h-field-xs aspect-square 佔位(= 規格「九、Row Actions」Canonical 的 xs 圖示鈕);data-table.spec.md 操作欄寬那一句改「空表 = 一顆 xs 圖示鈕的寬」;展示「每列操作數量不一」(test-only)加「空表新增第一筆」一張;閘 scripts/data-table-invariants.mjs I43 加三格(空表時右區 ≥ 24、新增第一筆後每欄表頭寬 / 右區寬不變 ±0.5px)。下游可拿掉 mnp.css 補 24px 的那段",
         "packages/design-system/src/components/DataTable/data-table.tsx:3335-3345 右區有 rowActions 時寬度「算不出來、只能量」;:3346-3352「目前畫出來的每一列…空表 0 份」;:3384-3402 measuredRightWidth 初值 0",
         "packages/design-system/src/components/DataTable/data-table.spec.md:303「操作欄寬 = 最寬那一列,空表 0(2026-11-27,workspace H 組 H8…)」",
         "下游原文第 11 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:20)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 11 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-144",
@@ -3670,18 +3695,21 @@
         "ws06-13"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "AppShell 第一次掛上時 Menu 側欄從 0 寬滑開(寬度過渡沒有排除第一次掛上)",
       "rootCause": "appshell-panel-width-transition-on-first-mount",
       "valueGate": "①",
       "suggestion": "先在真瀏覽器實跑重現(量第一格到穩定的寬度序列;本次只讀程式、沒實跑,M37 第八形狀)→ 修在根:面板寬度第一次確定之前不掛寬度過渡(或第一次定寬那一格不過渡),不是讓產品延遲 300ms 才開轉場;閘:首次掛上寬度序列沒有中間值 + 對照組(拿掉修正必紅)。依據 sidebar.spec.md:784「Sidebar 是持續存在的 chrome…不讓內容載入時整個 shell 改形」。同一行(sidebar.tsx:597)BL-083 要換曲線,一起做時注意兩者分開判。",
       "evidence": [
+        "0.1.0-beta.158 規格核對必修 4(2026-12-01):sidebar.spec.md「第一次掛上不滑開」的程式指標改指 sidebar.tsx 的 Sidebar(widthMotionArmed 是陣列解構的狀態,code-pointer-liveness 認不得)",
+        "0.1.0-beta.158 做完:先在真瀏覽器重現(0.1.0-beta.157 建置主側欄佈局,每影格量 Menu 寬:48 → 144 → 160 → … → 240,並存對話框那則 48 → 64 → … → 240)—— AppShell 在 layout effect 量版面寬 / 登記面板時讀了版面,寬度的「改變前樣式」被定在細列 48,接著同一個工作就定成展開寬,過渡就滑開。修在根:packages/design-system/src/components/Sidebar/sidebar.tsx widthMotionArmed(掛上後兩個影格才掛 transition-[width],之後的開關 / 版面切換照常過渡;放在 collapsible=none 的提早 return 之前);sidebar.spec.md「邊界案例」第一次掛上不滑開;閘 scripts/app-shell-first-mount-width-invariant.mjs(第一次掛上寬度序列沒有中間值 + 按開關仍有中間值,--selftest 判定表含修前實量序列)—— 修後 [240] / 按開關 240 → … → 48,對照組 0.1.0-beta.157 建置紅。M10 同族:DS 內 transition-[width] 只有 Sidebar 與 Carousel 的頁點(頁點掛上時不改寬,不是同族);BL-083 換曲線不在本項",
         "packages/design-system/src/components/Sidebar/sidebar.tsx:597 寬度過渡 `transition-[width] duration-200 ease-linear` 只在拖拉中關掉,沒有排除第一次掛上",
         "packages/design-system/src/components/AppShell/app-shell.tsx:170 PLACEHOLDER_RANGE {min:1, initial:1, max:1}、:212-221 INITIAL_MODEL availableWidth null —— 寬度要等登記與量測後才定(推論:第一次定寬前後的寬度變化會吃到過渡;未實跑)",
         "下游原文第 13 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:22;平台殼 NO_MOUNT_PANEL_TRANSITION 掛載後 300ms 才開轉場)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 13 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-146",
@@ -3689,19 +3717,22 @@
         "ws06-14"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "AgentMessage 使用者泡泡裡的長網址 / 長字串不斷行、撐破泡泡;附件標籤(Chip)的長檔名不截斷",
       "rootCause": "agent-message-long-content-overflow",
       "valueGate": "①",
       "suggestion": "使用者泡泡補長字斷行(同 DS 既有 break-words 用法);附件 Chip 標籤單行截斷 + 截斷時 Tooltip 補全(消費 TruncatedText,tooltip.spec.md:30 / truncated-text.spec.md,禁手刻 truncate span),最寬上限 AI 推導、做完給 user 看預覽;代理那側 AGENT_PROSE_CLASSES 同族一起判(M10);閘量長網址 / 長檔名不溢出 + 對照組。",
       "evidence": [
+        "0.1.0-beta.158 規格核對必修 1(2026-12-01):BL-146 讓 Chip 恆包截斷 Tooltip 之後,TooltipTrigger asChild 把 Tooltip 的 data-state(closed)蓋到 ToggleGroup 項目上(Radix Toggle 把 props 展開在自己的 on / off 之後)→ filter chip 選中與未選同色、「選到就露出來」失效。根因修在 packages/design-system/src/lib/toggle-under-tooltip.tsx(ToggleGroupItemUnderTooltip 丟掉注入的 data-state),chip.tsx 與同族 segmented-control.tsx(純圖示款,0.1.0-beta.157 就壞)都改用它;閘 scripts/agent-message-overflow-invariant.mjs 加 E / F 兩格(選中那顆 data-state=on、框 / 字 = primary)—— 修前建置 7 格紅、修後綠;test:overflow-reveal-selected 修後 0",
+        "0.1.0-beta.158 做完:packages/design-system/src/components/AgentPanel/agent-panel.tsx 使用者泡泡與 AGENT_PROSE_CLASSES(M10 代理那側)加 break-words;packages/design-system/src/components/Chip/chip.tsx 在 Chip 層解(同族:所有 Chip 長標籤):chipVariants 加 max-w-full、標籤 truncate min-w-0、截斷才開的 Tooltip 包整顆 chip(同 Tag:觸發 ≠ 量測元素直接消費 useTruncated);chip.spec.md「長標籤」(最寬 = 所在容器,AI 推導、不另訂數字,做完給 user 看預覽)、agent-panel.spec.md「4. AgentMessage」長內容那條;test-only 範例「長網址與長檔名:泡泡不撐破」;閘 scripts/agent-message-overflow-invariant.mjs(泡泡不溢出、長檔名截斷 + Tooltip = 完整檔名、短檔名不截斷不出 Tooltip)—— 修後綠,對照組(修正拿掉的建置)紅 3 格",
         "packages/design-system/src/components/AgentPanel/agent-panel.tsx:1138 使用者泡泡 `max-w-[85%] rounded-md bg-secondary px-3 py-2`,沒有 break-words / overflow-wrap;:1111-1119 AGENT_PROSE_CLASSES 也沒有",
         "agent-panel.tsx:1143-1155 附件用 <Chip variant=\"assist\"> 直接放 attachment.label;packages/design-system/src/components/Chip/chip.tsx:131 標籤 `<span className=\"px-1\">` 沒有截斷 / 最寬",
         "chip.spec.md 沒有長標籤規則(grep 截斷 / truncate 0 筆)",
         "下游原文第 14 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:23)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 14 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-147",
@@ -3709,18 +3740,21 @@
         "ws06-18"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "AppShellAside 沒有固定在底部、不跟著捲的區域:討論串輸入盒只能在捲動區裡自補 sticky",
       "rootCause": "appshell-aside-no-pinned-footer-region",
       "valueGate": "③",
       "suggestion": "開選填的底部區(放在 ScrollArea 之外、不捲),內容與內距照 body 的 Pattern B 由產品自帶(app-shell.spec.md:74);同目的最近的 canonical = overlay-surface 的 SurfaceFooter 與 AgentPanel 輸入區(M23(d)),外觀推得出就工程做,推不出(分隔線 / 捲動陰影)再交 user。注意 app-shell.spec.md:431「Footer:不 expose slot(user 2026-05-19 指示不用 footer)」講的是整頁 footer,不外推到右側面板(M8 子規則)。",
       "evidence": [
+        "0.1.0-beta.158 規格核對必修 9(2026-12-01):app-shell.spec.md「Aside 底部區」改指既有判準 overlay-surface.spec.md「底部區域:按鈕列 vs 列式」(輸入框 + 按鈕 → SurfaceFooter,上緣 border-t);app-shell.stories.tsx 範例「右側面板底部的留言輸入盒」手刻 footer 改用 SurfaceFooter;誤開的待辦已刪",
+        "0.1.0-beta.158 做完:AppShellAsideProps.footer(選填;app-shell.tsx 捲動區之外的 shrink-0 一區,data-app-shell-aside-footer;同一行收參數,檔案行數不增)、app-shell.spec.md「Aside 底部區」(內容與內距 Pattern B 由產品自帶;與「Footer:不 expose slot」講整頁 footer 不衝突)、範例「右側面板底部的留言輸入盒」、閘 scripts/app-shell-aside-footer-invariant.mjs(在捲動區外、貼底、捲到底不動)—— 修後綠,對照組(底部區放回捲動區裡的建置)紅 4 格。底部區長相照既有判準 overlay-surface.spec.md「底部區域:按鈕列 vs 列式」(scope 含常駐面板;輸入框 + 按鈕不鋪滿兩側 → SurfaceFooter,上緣 border-t)與「欄底 footer 釘在所屬欄內」,範例改用 SurfaceFooter(規格核對必修 9;原先誤判「推不出、另開待辦問 user」已撤回、那一項刪除;捲動陰影全 DS 無先例,不發明)",
         "packages/design-system/src/components/AppShell/app-shell.tsx:103-120 AppShellAsideProps 只有 title / contentType / widthRange / defaultWidth / onWidthCommit / children / className;:815 `<ScrollArea className=\"flex-1 min-h-0\">` 包全部 children —— 沒有不捲的底部區",
         "app-shell.spec.md:467 只鎖標頭(單行 title + ×),沒有對底部的規定",
         "下游原文第 18 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:27)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 18 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-148",
@@ -3728,20 +3762,23 @@
         "ws06-tooltip-300ms"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "Tooltip 掃描窗口(skipDelayDuration)沒有 DS 的值:DS 的 TooltipProvider 不帶、README 還叫產品自己寫 300,全靠 Radix 的預設",
       "rootCause": "tooltip-skip-delay-no-ds-constant",
       "valueGate": "③",
       "suggestion": "TooltipProvider 預設 skipDelayDuration 改成具名常數(值 300 = 現行 Radix 預設,畫面與行為不變),與 MOTION_DELAY_PLAIN_MS 同住 tokens/motion/motion.ts;README 的範例改成 `<TooltipProvider>` 不帶數字(delayDuration 也已是預設,同一處寫死 500);tooltip.spec.md:42 補值的住處。產品端現在就能直接拿掉 300(不傳 = 300)。",
       "evidence": [
+        "0.1.0-beta.158 規格核對必修 7 / 8(2026-12-01):MOTION_DELAY_SKIP_MS 改登帳本 added(根出口新公開名);motion.spec.md 延遲表補 --motion-delay-skip 一列;同族寫死數字一併拿掉:apps/template/src/App.tsx、apps/template/src/main.tsx(隨範本出貨)、docs/figma-make-setup.md、repo 根 src/main.tsx;scripts/audit-motion-delay-invariants.mjs R4 範圍納入這幾處(apps/*/src/**/*.tsx)、檔頭改成四個常數;meta-test 加 R4 注入(範本 main.tsx 寫回死數字必紅)",
+        "0.1.0-beta.158 做完:tokens/motion/motion.ts MOTION_DELAY_SKIP_MS = 300(與 Radix 預設同值,畫面與行為不變);Tooltip.tsx TooltipProvider 預設 skipDelayDuration = MOTION_DELAY_SKIP_MS;README「App-level Provider」範例、packages/storybook-config/preview.tsx 全域 decorator、ds-canonical/templates/dashboard-app.tsx(M10 同族:三處都寫死 500 / 300)改成 <TooltipProvider>;tooltip.spec.md「出現時機」寫值的住處;閘 scripts/audit-motion-delay-invariants.mjs R2 / R3 加 SKIP、R4 這三處不得寫死 TooltipProvider 延遲(0.1.0-beta.157 的三處都會被 R4 抓到)。產品端現在就能拿掉 300",
         "packages/design-system/src/components/Tooltip/tooltip.tsx:15-16 TooltipProvider 只預設 delayDuration = MOTION_DELAY_PLAIN_MS,不帶 skipDelayDuration",
         "node_modules/@radix-ui/react-tooltip/dist/index.mjs:31 `skipDelayDuration = 300`(Radix 預設)",
         "packages/design-system/README.md:67(origin/main c706cbf7 為 :53)`<TooltipProvider delayDuration={500} skipDelayDuration={300}>` —— DS 自己的說明叫產品寫死兩個數字,這就是 Tasks App.tsx 300 的來源",
         "packages/design-system/src/components/Tooltip/tooltip.spec.md:42「所有 tooltip…共享同一組參數…掃描窗口(skipDelayDuration)由全域 TooltipProvider 控制」(沒有寫值住哪);motion.ts:15-21 只有三個 delay 常數",
         "下游原文(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:28,「小事,請看要不要併進某一條」)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 tooltip-300ms 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-149",
@@ -3749,13 +3786,15 @@
         "ws06-19"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "產品自組欄位控件的外框沒有公開寫法:fieldOpenProps 公開了記號,但把記號變成「開著的框色」的樣式只住 DS 內部 field-wrapper,檢查又擋產品自己寫 data-[field-open] 換框色",
       "rootCause": "field-frame-styles-no-public-host",
       "valueGate": "③",
       "suggestion": "BL-049(0.1.0-beta.154)只公開了記號、沒公開讀記號的外框,修法要補後半:優先公開一個外框寫法(例:把 field-wrapper 的外框 compounds 包成公開的 class 函式或元件,含靜止 / 滑過 / 聚焦 / 開著 / 錯誤 / 停用,與 DS 自己的欄位同一份),A.3.3 提示改指向它,field.anatomy.stories.tsx「自訂控件接上 Field」範例改用它;不選「讓檢查認 fieldOpenProps 的宿主、產品自己寫框色」—— 那會讓框色在每個產品各抄一份(M17)。新公開名過三重 test;hook 對照組:產品手寫 data-[field-open]:border-* 仍擋、用公開外框放行;workspace 拿掉 @field-state-ring-allow 讀回 0 筆。無新外觀(同 DS 欄位外框),工程。",
       "evidence": [
+        "0.1.0-beta.158 規格核對必修 11(2026-12-01):field-wrapper.tsx 檔頭改成「本檔不由 index.ts 直接 re-export,唯一公開的 fieldChromeVariants 經 field.tsx 轉出進根出口」",
+        "0.1.0-beta.158 做完(suggestion 首選:公開外框寫法):field-wrapper.tsx 的外框 class 函式改名 fieldChromeVariants(根出口 cva 慣例 *Variants;舊名 fieldChromeStyles 只在 DS 內部用,同版全改、不留舊名)並經 field.tsx 進根出口(src/index.ts);field.spec.md「Field state machine」產品自做控件那條改成「外框用 fieldChromeVariants + 宿主展開 fieldOpenProps」;field.anatomy.stories.tsx「自訂控件接上 Field」範例改用它(原本只寫靜止 + aria-invalid);check_field_family_invariants.sh A.3.3 提示指向它(fork 版經 governance:generate 投影),hook 測試加兩格(產品手寫 data-[field-open]:border 照擋且提示指向 fieldChromeVariants / 用 fieldChromeVariants + fieldOpenProps 放行),71 PASS。新公開名三重 test:① 既有內部名 + 根出口 cva 慣例(buttonVariants / tagVariants / chipVariants);② 「variants」是 cva 本身的用語(shadcn/ui buttonVariants 同形);③ DS 內沒有同字不同義。下游 workspace 可拿掉 @field-state-ring-allow 豁免",
         "packages/design-system/src/index.ts:791 `export { fieldOpenProps }`(0.1.0-beta.154,BL-049);field.spec.md:211「控件自己的浮層開著時外框掛的記號用根出口的 fieldOpenProps」、:413「產品自己做的欄位控件…在外框宿主上…展開 {...fieldOpenProps(open)}」「DS 裡讀這個記號的是 field-wrapper.tsx 的外框(開著的框只住那裡,A.3.3c)」",
         "packages/design-system/src/components/Field/field-wrapper.tsx:1「@internal…不隨 index.ts re-export 進 npm public surface」;fieldWrapperStyles(:125)/ fieldDefaultChromeCompounds(:62)/ fieldChromeStyles(:115)在 src/index.ts 0 筆",
         "packages/design-system/ds-canonical/hooks/check_field_family_invariants.sh:299「A.3.3b / A.3.3c / A.3.4 不限 components/(…產品程式都可能手刻欄位)」;:350-357 A.3.3c「在 field-wrapper.tsx 以外用 data-[field-open] 換框色」擋;:371 提示「外框用 fieldWrapperStyles(...)」—— 指向的是產品拿不到的內部函式",
@@ -3763,7 +3802,8 @@
         "結論:矛盾屬實 —— 公開的記號要求掛在外框上,外框能讀記號的唯一寫法是內部的,產品照公開寫法做就會被 A.3.3c 擋;0.1.0-beta.152 consumer-check-reasoned-exemptions 讓 workspace 現在的有理由豁免是合規的暫時做法",
         "下游原文第 19 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md「## 追加」)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 19 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-150",

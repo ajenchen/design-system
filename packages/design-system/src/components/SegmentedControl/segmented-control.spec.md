@@ -197,6 +197,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 - 每個 item 變正方形（`aspect-square p-0`）
 - 每個 item 必須設定 `aria-label`（語意契約；TS 層做不到 conditional 強制，改以 dev-mode runtime `console.warn` 提醒）
 - 每個 item 自動以 `aria-label` 渲染 tooltip（與 Button icon-only 一致）
+- 包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary。Tooltip 觸發點經 Slot 合併進來的 `data-state`(closed / delayed-open)由 `../../lib/toggle-under-tooltip.tsx` 丟掉,選中記號只認 Toggle 自己那一份(2026-12-01;修前選中那顆是 `closed`、字色同未選 —— 0.1.0-beta.157 實測如此,寫法自 0.1.0-beta.1 就在;閘 `scripts/agent-message-overflow-invariant.mjs` F)
 
 ---
 

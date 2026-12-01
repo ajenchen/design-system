@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// meta-test for app-shell-first-mount-width-invariant(BL-145 AppShell 第一次掛上時 Menu 側欄不滑開,2026-12-01)——
+// 現況必綠 + 對照組(閘自己的 --selftest:修前實量序列必紅、開關沒過渡必紅)。跑法與判準的單一實作住在 scripts/lib/gate-selftest-meta.mjs。
+import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
+
+runGateSelftestMeta('scripts/app-shell-first-mount-width-invariant.mjs')

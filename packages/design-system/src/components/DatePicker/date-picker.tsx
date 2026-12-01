@@ -912,8 +912,11 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     selected={displayDate}
                     // 不可選日期(C33):轉給 DateGrid 的 disabled(react-day-picker matcher;date-grid.spec.md「Disabled day」)
                     disabled={disabledDate}
-                    onSelect={(date) => {
-                      if (!date) return
+                    // 再選已選日 = 選這一天(BL-041):react-day-picker 單選模式沒傳 required 時,點已選的那天送 undefined
+                    // (lib「取消選取」,useSingle.js);DS 的清空只走清除鈕(spec「Clearable」),所以改用第二個參數 triggerDate
+                    // —— 它恆為被點 / 按 Enter 的那天。不改傳 required:那會在 DayPicker 根多掛 data-required,這裡不必動 DOM。
+                    onSelect={(selectedDate, triggerDate) => {
+                      const date = selectedDate ?? triggerDate
                       if (disabledDate?.(date)) return  // 防護:不可選的那天 RDP 已不派送點擊,雙保險(同 Range 的 isOutOfRangeOrder)
                       if (showTime) {
                         commitDraft(combineDateAndTime(date, draftTime))
@@ -1514,8 +1517,9 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   // showTime Range:rangeModifiers 為空(不顯示 range track,對齊 Ant)
                   mode="single"
                   selected={activeDate}
-                  onSelect={(date) => {
-                    if (!date) return
+                  // 再選作用端已選的那天 = 選這一天並照常前進 / 關閉(BL-041,同單日:lib 送 undefined 時改用 triggerDate)
+                  onSelect={(selectedDate, triggerDate) => {
+                    const date = selectedDate ?? triggerDate
                     if (isDayDisabled(date)) return  // 防護:disable 邏輯內 click 已被 RDP 擋,但雙保險
                     const preservedTime = isoToTimeParts(activeEnd === 'start' ? draft[0] : draft[1]) ?? activeTime
                     const nextIso = showTime

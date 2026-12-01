@@ -1,7 +1,8 @@
 // @anatomy-exempt: anatomy 參考用靜態 props / 責任 / 色彩對照表（純文件,非互動資料表格,不需 DataTable runtime）
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
-import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFieldState } from './field'
+import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFieldState, fieldChromeVariants } from './field'
+import { cn } from '@/lib/utils'
 import { Input } from '@/design-system/components/Input/input'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { Select } from '@/design-system/components/Select/select'
@@ -535,7 +536,8 @@ export const FieldGroupBehavior: Story = {
 // ── 自訂控件接上 Field(field.spec.md「FieldContext — 子元件如何讀 Field 狀態」的「公開給產品的值」;2026-11-26 ws-upstream C29)──
 // 情境:客服工單的「回覆客戶」用第三方富文字編輯器(DS 沒有),本例以 contentEditable 的可編輯區代表編輯器本體。
 // 控件用公開的 useFieldState 拿 id 與狀態,自己接 aria-*;不是原生表單元素 → 名字走 aria-labelledby = labelId。
-// 編輯器的外框是產品自己的(DS 不替第三方控件畫框),這裡只用 DS token 讓它跟旁邊的欄位一致。
+// 外框用根出口的 fieldChromeVariants(2026-12-01,BL-149):靜止 / 滑過 / 聚焦 / 錯誤 / 停用與 DS 欄位同一份 class;
+// 控件自己有浮層(例:編輯器的提及選單)時,在同一個宿主展開 {...fieldOpenProps(open)},開著的框也由它帶。尺寸與內距由控件自己給。
 function ThirdPartyEditor({ onChange, onBlur }: { onChange: (text: string) => void; onBlur: () => void }) {
   const field = useFieldState()
   return (
@@ -551,7 +553,10 @@ function ThirdPartyEditor({ onChange, onBlur }: { onChange: (text: string) => vo
       aria-errormessage={field?.invalid ? field.errorId : undefined}
       onInput={(e) => onChange(e.currentTarget.textContent ?? '')}
       onBlur={onBlur}
-      className="min-h-20 w-full rounded-md border-[length:var(--field-border-width)] border-border bg-surface px-[var(--field-px)] py-2 text-body text-foreground aria-[invalid=true]:border-error"
+      className={cn(
+        fieldChromeVariants({ mode: field?.disabled ? 'disabled' : 'edit', error: !!field?.invalid }),
+        'min-h-20 w-full rounded-md px-[var(--field-px)] py-2 text-body text-foreground',
+      )}
     />
   )
 }

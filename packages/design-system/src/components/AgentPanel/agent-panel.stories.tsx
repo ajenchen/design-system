@@ -13,6 +13,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import {
   AgentPanel,
   AgentPanelHeader,
+  AgentConversation,
   AgentThinking,
   AgentPromptInput,
   AgentDecisionCard,
@@ -184,6 +185,36 @@ export const TaskAssistant: Story = {
  * 附件:送出後的氣泡附件 = Chip assist(相互間距 4);輸入中的附件 = Tag md 恆帶 ×,單列不換行、
  * 超寬以「+N」浮層列出被藏的 Tag(OverflowTagList,與 Combobox 多選同一份量測)。
  */
+// 量測夾具(test-only;BL-146,scripts/agent-message-overflow-invariant.mjs):使用者貼了一條很長的網址、附了一個長檔名的報表;
+// 代理回覆裡也有長網址。泡泡與回覆不撐破面板,附件長檔名截斷、滑過 / 鍵盤聚焦時 Tooltip 補全,短檔名不截斷。
+const LONG_FILE = '2026Q4-客戶回饋彙整-含附件與逐字稿-業務部-客服部-產品部-最終版-v12.xlsx'
+const LONG_URL = 'https://docs.acme.example/reports/2026/q4/customer-feedback/summary?view=all&include=transcripts,attachments&owner=cs-team&sort=-updated'
+export const LongContentContract: Story = {
+  name: '長網址與長檔名:泡泡不撐破',
+  tags: ['test-only'],
+  render: function LongContentContractStory() {
+    const demo = useAgentDemo({ ...demoScene('c1', { messages: [] }) })
+    return (
+      <PanelFrame>
+        {({ close }) => (
+          <AgentPanel onClose={close}>
+            <AgentPanelHeader {...demo.header} onClose={close} />
+            <AgentConversation>
+              <AgentMessage role="user" data-probe="user-message" attachments={[{ id: 'f1', label: LONG_FILE }, { id: 'f2', label: '值班表.csv' }]}>
+                幫我整理這份報表的重點,原始資料在 {LONG_URL}
+              </AgentMessage>
+              <AgentMessage role="agent" data-probe="agent-message">
+                <p>整理好了,完整版放在 <a href={LONG_URL}>{LONG_URL}</a>,重點是退款流程與客服回覆時間。</p>
+              </AgentMessage>
+            </AgentConversation>
+            <AgentPromptInput {...demo.prompt} />
+          </AgentPanel>
+        )}
+      </PanelFrame>
+    )
+  },
+}
+
 export const Attachments: Story = {
   name: '附件:氣泡內與輸入盒溢出',
   render: function AttachmentsStory() {

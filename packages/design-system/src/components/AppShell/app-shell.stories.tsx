@@ -7,7 +7,7 @@ import * as React from 'react'
 import { userEvent, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
 import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays } from 'lucide-react'
-import { AppShell, AppShellAside, useAppShell } from './app-shell'
+import { AppShell, AppShellAside, SkipToMain, useAppShell } from './app-shell'
 import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import {
@@ -18,6 +18,7 @@ import {
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
+import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { DataTableFilterPanel, createEmptyFilterTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
@@ -245,6 +246,57 @@ export const PrimarySidebar: Story = {
             onSelectIssue={setSelected}
           />
         </AppShell>
+      </SidebarProvider>
+    )
+  },
+}
+
+// 右側面板的底部區(AppShellAside `footer`,BL-147):議題詳情捲動,留言輸入盒固定在面板底部、不跟著捲。
+// 內容與內距由產品自帶(app-shell.spec.md「Aside 底部區」;同 body 的 Pattern B)。scripts/app-shell-aside-footer-invariant.mjs 量這一則。
+export const AsideFooterComposer: Story = {
+  name: '右側面板底部的留言輸入盒',
+  parameters: {
+    docs: { description: { story: '議題詳情在右側面板裡捲動,底下的留言輸入盒固定在面板底部、不跟著捲(AppShellAside 的 footer;內容與內距由產品自己給)。' } },
+  },
+  render: function AsideFooterComposerStory() {
+    const [activeId, setActiveId] = React.useState<string>('inbox')
+    const [asideOpen, setAsideOpen] = React.useState(true)
+    const [selected, setSelected] = React.useState<Issue | null>(ISSUES[0])
+    const [comment, setComment] = React.useState('')
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <AppShell
+          layout="primary-sidebar"
+          mainMinWidth={MAIN_MIN_WIDTH}
+          sidebar={<AcmeSidebar />}
+          header={<PageHeader title={navLabel(activeId)} />}
+          aside={
+            <AppShellAside
+              title={selected ? selected.id : '詳情'}
+              contentType="issue-detail"
+              widthRange={ISSUE_DETAIL_WIDTH}
+              // 底部區的長相 = SurfaceFooter(overlay-surface.spec.md「底部區域:按鈕列 vs 列式」:輸入框 + 按鈕不鋪滿兩側 → SurfaceFooter,
+              // 上緣 border-t、內距 loose / tight);同 Dialog 兩欄留言框(dialog.stories.tsx 的 DialogFooter = SurfaceFooter chrome)
+              footer={
+                <form onSubmit={(e) => { e.preventDefault(); if (comment.trim()) { toast({ title: '已送出留言' }); setComment('') } }}>
+                  <SurfaceFooter>
+                    <div className="min-w-0 flex-1">
+                      <Input aria-label="留言" placeholder="留言給負責人…" value={comment} onChange={(e) => setComment(e.target.value)} />
+                    </div>
+                    <Button type="submit" variant="primary">送出</Button>
+                  </SurfaceFooter>
+                </form>
+              }
+            >
+              <IssueDetail issue={selected} />
+            </AppShellAside>
+          }
+          asideOpen={asideOpen}
+          onAsideOpenChange={setAsideOpen}
+        >
+          <IssuesView selectedId={selected?.id} onSelectIssue={setSelected} />
+        </AppShell>
+        <Toaster />
       </SidebarProvider>
     )
   },
@@ -785,6 +837,8 @@ function CoexistShell({ frameWidth, openIssueId, asideIssueId, appBar, agent }: 
         className="h-full"
         portalContainer={startBar ? shellBlock : canvas}
         coexistence={startBar ? { maskContainer: canvas } : undefined}
+        // 平台 App Bar 在 AppShell 外、排在它前面:內建的「跳到主要內容」關掉,改放在 App Bar 之前(下方畫布第一個子節點),仍是整頁 Tab 第一站(BL-140)
+        skipToMain={!appBar}
         sidebar={<AcmeSidebar />}
         header={<PageHeader title={navLabel(activeId)} />}
         aside={asideIssue ? (
@@ -808,6 +862,7 @@ function CoexistShell({ frameWidth, openIssueId, asideIssueId, appBar, agent }: 
       {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2(同 FourRegionShell);沒給 = 撐滿 story */}
       <div className="flex min-h-0 flex-1 flex-col" style={frameWidth ? { width: frameWidth + 2 } : undefined}>
         <SimulatedBrowser url={openIssue ? `/issues/${openIssue.id}` : `/${activeId}`} height="fill" canvasRef={setCanvas} toolbarRef={toolbarRef}>
+          {appBar && <SkipToMain />}
           {startBar ? (
             <div className="flex h-full min-h-0 w-full">
               <PlatformAppRail />

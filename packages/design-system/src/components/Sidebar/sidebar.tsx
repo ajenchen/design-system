@@ -534,6 +534,18 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 省略時不寫 inline,沿用 class 的 bg-surface(畫面與深色模式不變)。
     const surfaceStyle: React.CSSProperties | undefined = backgroundColor ? { backgroundColor } : undefined
 
+    // 寬度過渡只給「掛上之後」的寬度改變(BL-145,2026-12-01):第一次定寬那幾格不過渡。AppShell 在 layout effect 量版面寬、登記面板時
+    // 讀了版面,寬度的「改變前樣式」被定在掛上那一刻的寬(例:細列 48),接著同一個工作就定成展開寬 —— 有過渡就從 48 滑到 240
+    // (修前實測主側欄佈局約 90ms 滑開;sidebar.spec.md「Sidebar 是持續存在的 chrome」不讓載入時整個 shell 改形)。
+    // 掛上後第一個畫面畫完才掛過渡(兩個影格:第一個影格的樣式計算以定好的寬為「改變前樣式」);之後的開關、版面切換照常有過渡。
+    // 閘 scripts/app-shell-first-mount-width-invariant.mjs
+    const [widthMotionArmed, setWidthMotionArmed] = React.useState(false)
+    React.useEffect(() => {
+      let second = 0
+      const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setWidthMotionArmed(true)) })
+      return () => { cancelAnimationFrame(first); cancelAnimationFrame(second) }
+    }, [])
+
     if (collapsible === "none") {
       return (
         <div
@@ -560,6 +572,8 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // `group-data-*` 編譯成後代選擇器(`:where(.group)[data-collapsible=…] *`),比不到 group 本身 → 收起後仍 240 寬
     // (2026-10-15 r1b 複驗 F1;sidebar.spec.md「Collapsible」)。機械閘 `scripts/sidebar-standalone-collapse-invariant.mjs`。
     const railCollapsed = !expanded && collapsible === "icon"
+    // 容器畫不畫分隔線:這一欄看得到寬(展開 / 細列),而且右緣沒有拖寬把手(把手自己畫線)—— 直接問這兩件事(BL-103)
+    const drawsEdgeLine = (expanded || railCollapsed) && !resizable
     const flowWidth: React.CSSProperties["width"] = expanded
       ? (inShell ? panel?.width : "var(--sidebar-width)")
       : railCollapsed ? "var(--sidebar-width-icon)" : 0
@@ -593,8 +607,8 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           // 2026-10-14 起在正常排版裡(不再 `position: fixed` + 佔位 div):殼要能水平捲(「版面規則」§8),fixed 的東西不會跟著捲(D:30 清單 #69)。
           className={cn(
             "group peer relative shrink-0 text-foreground",
-            // 展開 ↔ 收合的寬度過渡;拖拉中關掉(畫面要跟得上指標)。寬度一律由 style 給(上方 flowWidth)。曲線 = 在畫面上變化的兩頭緩(motion.spec.md「在畫面上變化」,BL-083);200ms 只有側欄讀(本檔兩處),依 token-system.spec.md 判斷流程第 0 題不開 token;只在 motion-safe 底下過渡,減少動態時直接換
-            panel?.resizing ? "transition-none" : "motion-safe:[transition:width_200ms_var(--motion-easing-standard)]"
+            // 展開 ↔ 收合的寬度過渡;拖拉中關掉(畫面要跟得上指標)、第一次定寬之前關掉(上方 widthMotionArmed,BL-145)。寬度一律由 style 給(上方 flowWidth)。曲線 = 在畫面上變化的兩頭緩(motion.spec.md「在畫面上變化」,BL-083);200ms 只有側欄讀(本檔兩處),依 token-system.spec.md 判斷流程第 0 題不開 token;只在 motion-safe 底下過渡,減少動態時直接換
+            panel?.resizing || !widthMotionArmed ? "transition-none" : "motion-safe:[transition:width_200ms_var(--motion-easing-standard)]"
           )}
           style={flowWidth !== undefined ? { width: flowWidth } : undefined}
           data-state={flowState}
@@ -610,9 +624,11 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
               inShell ? "h-full" : cn("sticky h-full", !viewportInsetTop && "top-0 max-h-svh"),
               // 展開過渡與 offcanvas 收掉時裁掉內層的展開寬(細列時內層 = 這一層的寬,不再靠裁;見上方 innerWidth);細列右緣分隔線畫在這一層
               "flex w-full overflow-x-hidden",
-              // 分隔線只有一個 owner:可拖時由右緣把手的 1px line 擁有(AgentPanel / Right panel 同款),其餘由容器畫
-              !resizable && "group-data-[side=left]:border-r group-data-[side=left]:border-divider",
-              !resizable && "group-data-[side=right]:border-l group-data-[side=right]:border-divider",
+              // 分隔線只有一個 owner:可拖時由右緣把手的 1px line 擁有(AgentPanel / Right panel 同款),其餘由容器畫 ——
+              // 但只在這一欄**看得到寬**(展開或細列)時畫:offcanvas 收掉 = 寬 0,沒有欄就沒有線(BL-103,2026-12-01;修前條件借「可不可拖寬」當代理,
+              // 收掉時 resizable = false → 0 寬容器仍畫 1px,與左側 App Bar 的線並排看起來特別粗)
+              drawsEdgeLine && "group-data-[side=left]:border-r group-data-[side=left]:border-divider",
+              drawsEdgeLine && "group-data-[side=right]:border-l group-data-[side=right]:border-divider",
               className
             )}
             {...props}

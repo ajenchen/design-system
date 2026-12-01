@@ -53,7 +53,7 @@ import { TooltipProvider } from '@qijenchen/design-system/components/Tooltip'
 
 export default function App() {
   return (
-    <TooltipProvider delayDuration={500} skipDelayDuration={300}>
+    <TooltipProvider>
       {/* your app */}
     </TooltipProvider>
   )

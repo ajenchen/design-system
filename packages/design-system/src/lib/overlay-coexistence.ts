@@ -252,7 +252,9 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
     'aria-hidden': true,
     'data-coexistence-mask': '',
     'data-coexistence-mask-host': '',
-    className: cn('fixed inset-0 z-30', className),
+    // 定位放在呼叫端 className 之後(2026-12-01,BL-100):這一段的盒子必須 = 整個宿主(讓出範圍以自己的盒子算)。AI agent 浮層的遮罩
+    // 傳 `absolute`(舞台那段以 AppShell 根節點定位),不得連帶把宿主那段也改成 absolute;動畫等其他 class 照帶。
+    className: cn(className, 'fixed inset-0 z-30'),
     style: { clipPath: stageClip },
   }, React.createElement('div', {
     ref: innerRef,

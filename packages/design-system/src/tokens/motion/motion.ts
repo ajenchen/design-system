@@ -19,3 +19,10 @@ export const MOTION_DELAY_RICH_MS = 700
 
 /** 通用關閉延遲(所有 hover overlay)— accidental-hover 容錯 */
 export const MOTION_DELAY_CLOSE_MS = 200
+
+/**
+ * 純文字提示的掃描窗口(Tooltip `skipDelayDuration`)— 離開一個提示後這段時間內滑到下一個,不再等 `MOTION_DELAY_PLAIN_MS` 直接出
+ * (tooltip.spec.md「出現時機」第 2、3 點)。值 300 = Radix Tooltip 預設(`@radix-ui/react-tooltip` `TooltipProvider` 的
+ * `skipDelayDuration = 300`),2026-12-01 前 DS 不帶、全靠它;改由這裡給,畫面與行為不變(BL-148)。
+ */
+export const MOTION_DELAY_SKIP_MS = 300

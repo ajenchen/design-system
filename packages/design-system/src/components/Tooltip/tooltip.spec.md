@@ -39,7 +39,7 @@ Tooltip 的判斷標準是：**畫面上的資訊是否已經足夠讓使用者�
 2. Tooltip 出現後，使用者移到下一個觸發器 → 在掃描窗口期內，tooltip 即時切換，不再等待（toolbar 逐一掃描場景）
 3. 使用者離開所有觸發器超過掃描窗口期 → 系統冷卻，下次 hover 重新等待初始延遲
 
-這是一個行為的兩個階段,不是兩種不同的延遲。所有 tooltip(包括 Button icon-only 自動產生的)共享同一組參數——初始延遲由 DS shared constant `MOTION_DELAY_PLAIN_MS`(Tooltip Root wrapper 預設 `delayDuration`;Radix Root prop 優先於 Provider 同名設定)統一,warm-up 掃描窗口(`skipDelayDuration`)由全域 `TooltipProvider` 控制。
+這是一個行為的兩個階段,不是兩種不同的延遲。所有 tooltip(包括 Button icon-only 自動產生的)共享同一組參數——初始延遲由 DS shared constant `MOTION_DELAY_PLAIN_MS`(Tooltip Root wrapper 預設 `delayDuration`;Radix Root prop 優先於 Provider 同名設定)統一,warm-up 掃描窗口(`skipDelayDuration`)由全域 `TooltipProvider` 控制,預設值 = DS shared constant `MOTION_DELAY_SKIP_MS`(300,與 Radix 預設同值;和 `MOTION_DELAY_PLAIN_MS` 同住 `../../tokens/motion/motion.ts`,2026-12-01 BL-148 起由 DS 給,產品的 `<TooltipProvider>` 不必帶任何數字)。
 
 ## 何時不用
 
@@ -157,6 +157,7 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 - `agent-panel.spec.md`
 - `calendar.spec.md`
+- `chip.spec.md`
 - `coachmark.spec.md`
 - `date-picker.spec.md`
 - `dialog.spec.md`

@@ -64,7 +64,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { fieldChromeStyles, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
+import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
   SurfaceHeader, SurfaceEyebrow,
   SurfaceFooter,
@@ -445,8 +445,15 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 遮罩在保留集合裡:它必須**接住**留白處的指標(不被 inertOutside 設成 inert),否則點擊會穿過去
     // 打到底下 modal 的外部點擊偵測、把 modal 關掉(2026-09-16 user:「為何點擊露出的遮罩會關閉agent panel底下的modal??」)。
     const scrimRef = React.useRef<HTMLDivElement | null>(null)
+    // 遮罩傳了並存的宿主(AppShell 裡,BL-100)時分兩段,宿主那段(portal 進宿主、蓋 AppShell 以外,例:平台 App Bar)同樣要接住指標 → 一起保留
+    // (兩段都帶 data-agent-panel-scrim;CoexistenceMask 算洞時跳過遮罩節點,不會被當成洞)
     const keepPanel = React.useCallback(
-      () => [rootRef.current as Element | null, scrimRef.current as Element | null, ...(persistentElements?.() ?? [])].filter((el): el is Element => !!el),
+      () => [
+        rootRef.current as Element | null,
+        scrimRef.current as Element | null,
+        ...Array.from(scrimRef.current?.ownerDocument.querySelectorAll('[data-agent-panel-scrim][data-coexistence-mask-host]') ?? []),
+        ...(persistentElements?.() ?? []),
+      ].filter((el): el is Element => !!el),
       [persistentElements],
     )
     // **算出形態之前不要動手**:不知道是不是浮層時先抑制整頁,會讓同時開著的對話框帶著 inert 卡住(2026-09-08 實測)。
@@ -492,6 +499,10 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
           <CoexistenceMask
             ref={scrimRef}
             keep={keepPanel}
+            // 在 AppShell 裡:遮罩蓋並存的宿主(= useAppShell().coexistence.maskContainer,與並存 Dialog / FileViewer 同一份;BL-100)——
+            // 平台 App Bar 在 AppShell 外時也被蓋住、點它收起面板(修前只蓋 AppShell 根節點,App Bar 被設 inert 卻沒被蓋,看起來能點其實點不了)。
+            // 單獨使用(不在 AppShell 裡)照舊只蓋宿主。
+            maskContainer={inShell ? registry?.maskContainer : undefined}
             data-agent-panel-scrim=""
             // 點遮罩關面板(2026-09-17 user 裁示,取代 2026-09-16 的「點了不關」;兩條裁示逐字都在 spec 的來源總帳)。
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
@@ -1111,6 +1122,7 @@ export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> 
 const AGENT_PROSE_CLASSES = [
   '[&_a]:text-primary [&_a:hover]:text-primary-hover [&_a]:underline-offset-2 [&_a]:underline', // spec:151 長文閱讀需要底線可掃描(2026-09-08 從 hover 才畫改回恆畫)
   'flow-root [&>:first-child]:mt-0 [&>:last-child]:mb-0',
+  'break-words', // 長網址 / 長字串斷行,不把回覆撐出面板(BL-146,同使用者泡泡)
   '[&>*+*]:mt-[var(--layout-space-tight)]',
   '[&_ul:not([class])]:list-disc [&_ul:not([class])]:ps-5 [&_ul:not([class])>li+li]:mt-1',
   '[&_ol:not([class])]:list-decimal [&_ol:not([class])]:ps-5 [&_ol:not([class])>li+li]:mt-1',
@@ -1135,7 +1147,8 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
             'text-body text-foreground',
             isUser
               ? [
-                  'max-w-[85%] rounded-md bg-secondary px-3 py-2',
+                  // break-words:長網址 / 長字串在泡泡最寬處斷行,不撐破泡泡(BL-146;同 InlineEdit 多行 view 的 break-words)
+                  'max-w-[85%] rounded-md bg-secondary px-3 py-2 break-words',
                   'animate-in fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
                 ]
               : ['w-full', AGENT_PROSE_CLASSES],
@@ -1376,7 +1389,7 @@ function PromptAttachmentRow({
     // 鍵盤停在 Tag / +N 時焦點框下緣被切掉(列底沒有內距)—— focus-canonical.md「框怎麼畫」:預設往外、四邊完整(SH-clip)。
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
-    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:274「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
+    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:276「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
     <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
       <OverflowTagList
         items={items}
@@ -1435,10 +1448,10 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
         ref={ref}
         className={cn(
           'm-[var(--layout-space-loose)] mt-0 shrink-0 rounded-md',
-          // 外框互動 = Field 家族 default chrome SSOT(field-wrapper.tsx fieldChromeStyles:單行 wrapper /
+          // 外框互動 = Field 家族 default chrome SSOT(field-wrapper.tsx fieldChromeVariants:單行 wrapper /
           // Textarea / 複合輸入盒三宿主同一份 compounds):hover 一階 border-hover、focus-within 主色;
           // 2026-09-02 user 問「此外為何 prompt input的互動跟 text area 不一樣？」→ 收斂為單一住所,禁自刻。
-          fieldChromeStyles({ mode: 'edit', variant: 'default', error: false }),
+          fieldChromeVariants({ mode: 'edit', variant: 'default', error: false }),
           className,
         )}
         {...props}
@@ -1472,8 +1485,8 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             'px-[var(--field-px)] py-[var(--field-control-py-md)] text-body text-foreground',
             // @disabled-color-allow: 這個輸入盒沒有 disabled 狀態,placeholder 的 muted 不會跟 disabled 疊在一起(M24 管的是 disabled 元件內的字)——
             // textarea(本檔 :1454)不帶 disabled;props(:1330 AgentPromptInputProps 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
-            // 外框寫死 fieldChromeStyles({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
-            // 規格 agent-panel.spec.md:268 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
+            // 外框寫死 fieldChromeVariants({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
+            // 規格 agent-panel.spec.md:270 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
             // 照同族 textarea.tsx:52 的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
             'placeholder:text-fg-muted',
             'field-sizing-content max-h-40',

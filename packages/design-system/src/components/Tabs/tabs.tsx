@@ -37,6 +37,7 @@ import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, ChevronUp, ChevronLeft, ChevronRight])
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import {
   getTabsInlineActionPaddingRight,
   mergeTabsInlineActionStyle,
@@ -595,7 +596,8 @@ const tabsTriggerVariants = cva(
     'cursor-pointer select-none',
     // 焦點框往內:tab 高 = 分頁列高,上下淨空 0(focus-canonical「問題二」驗算表;2026-09-09 Codex R13 抓到規格寫內框、
     // 實作卻是全域外框,在 overflow-scroll 的 TabsList 裡上下各被裁 3–4px)
-    'focus-visible:focus-ring-inset',
+    // 滑鼠點分頁不畫框(BL-106):Radix Tabs 1.2.1 在 mousedown 自己 focus() → Chromium 判 :focus-visible;分頁掛 pointerFocusGuard(下方 TabsTrigger)
+    'focus-visible:not-data-pointer-focus:focus-ring-inset',
     // 左右各一個焦點框的位置(TABS_FOCUS_ROOM_PX = 框 2px + --stack-gap 2px):框內緣離字 2px,不壓字(2026-11-27 E13 A)。
     // 第一個 / 最後一個 tab 往外借同一個寬度、TabsList 的 gap 扣掉兩份 → 字的位置與補之前相同(第一個字仍對齊下方內容左緣)。
     'px-[var(--tab-focus-room,0px)] first:-ml-[var(--tab-focus-room,0px)] last:-mr-[var(--tab-focus-room,0px)]',
@@ -763,6 +765,12 @@ const TabsTrigger = React.forwardRef<
       ref={setTriggerRef}
       className={cn(tabsTriggerVariants({ size }), className)}
       {...props}
+      // 指標按下時聚焦的分頁不畫鍵盤焦點框(focus-canonical.md「鍵盤游標只由鍵盤移動;滑鼠只上色」;lib/pointer-focus-guard.ts 第三個差異,BL-106)。
+      // 消費端的同名事件先跑,再交給守衛;鍵盤(Tab / 方向鍵)聚焦照瀏覽器畫框
+      onPointerDown={(e) => { props.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e) }}
+      onFocus={(e) => { props.onFocus?.(e); pointerFocusGuard.onFocus(e) }}
+      onKeyDown={(e) => { props.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e) }}
+      onBlur={(e) => { props.onBlur?.(e); pointerFocusGuard.onBlur(e) }}
       style={mergeTabsInlineActionStyle(style, actionPaddingRight)}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}

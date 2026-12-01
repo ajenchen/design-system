@@ -246,7 +246,7 @@ function useProductRowActions(initial: Product[]) {
       />
     </>
   )
-  return { rows, editButton, deleteButton, moreMenu, dialogs }
+  return { rows, setRows, editButton, deleteButton, moreMenu, dialogs }
 }
 
 /** 工具列「⋯ 更多」:真的打開選單(匯出 CSV → 跳通知) */
@@ -949,7 +949,8 @@ export const BooleanControl: Story = {
         story:
           '布林欄可編輯時畫哪一種控件由 `meta.control` 決定:「已付款」是這一筆的資料屬性,用預設的勾選框;「自動續約」是這一筆的一個功能開不開,用 `control: \'switch\'`。' +
           '兩種都是格裡任何地方點了就切換、立刻存(滑過整格,控件跟著變色);合約客戶的續約由業務管理、這裡不能改,唯讀格兩種欄都畫 ✓ / ✗。' +
-          '兩欄都用 `meta.ariaLabel: (row) => …` 依列命名(例:「青田設計工作室 已付款」)—— 用 Tab 走到控件時讀屏只念控件自己的名字,不給的話每一列都叫欄名。',
+          '兩欄都用 `meta.ariaLabel: (row) => …` 依列命名(例:「青田設計工作室 已付款」)—— 用 Tab 走到控件時讀屏只念控件自己的名字,不給的話每一列都叫欄名。' +
+          '能不能切換只看 `meta.editable`;這張表開 `inlineEdit` 只是為了畫格線,單一欄可編輯不必開。情境不適合整格點擊時,改用自訂格自己放勾選框或開關(點擊範圍就是控件本身)。',
       },
     },
   },
@@ -2597,6 +2598,39 @@ export const RowDragInDialog: Story = {
 // 每列操作數量不一(test-only,2026-11-27,workspace H 組 H8):給 `scripts/data-table-invariants.mjs` I43 量
 // 「每一列的操作格都沒被裁、表頭與表身右區同寬」。總部鎖定的商品(第一列)沒有操作、草稿商品(第三列)可編輯也可刪除、其他只能編輯;
 // 修前表頭佔位只畫第一列那一份(null)→ 右區只剩內距寬,第三列的兩顆鈕被裁掉。下面那張 200 列有虛擬捲動,走「虛擬範圍裡的列」那條路。
+// 日期格的不可選日期(test-only;BL-142,scripts/data-table-invariants.mjs I46):截止日不可早於這一列的開始日 ——
+// meta.disabledDate(date, row) 依列限制,編輯器日曆上早於開始日的那幾天不能選(長相與行為照 DatePicker「不可選日期」)。
+type MilestoneRow = { id: string; milestone: string; start: string; due: string }
+const MILESTONE_ROWS: MilestoneRow[] = [
+  { id: 'm1', milestone: '結帳流程改版上線', start: '2026-04-10', due: '2026-04-20' },
+  { id: 'm2', milestone: '客服知識庫搬遷', start: '2026-04-03', due: '2026-04-08' },
+]
+const startOfLocalDay = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d) }
+const milestoneCol = createColumnHelper<MilestoneRow>()
+const MILESTONE_COLUMNS = [
+  milestoneCol.accessor('milestone', { header: '里程碑', meta: { type: 'string', width: 200 } }),
+  milestoneCol.accessor('start', { header: '開始日', meta: { type: 'date', editable: true, width: 140 } }),
+  milestoneCol.accessor('due', { header: '截止日', meta: { type: 'date', editable: true, width: 140, disabledDate: (date: Date, row: MilestoneRow) => date < startOfLocalDay(row.start) } }),
+]
+export const DateCellDisabledDates: Story = {
+  name: '日期格的不可選日期:截止日不早於開始日',
+  tags: ['test-only'],
+  render: function DateCellDisabledDatesStory() {
+    const [data, setData] = React.useState(MILESTONE_ROWS)
+    return (
+      <div style={{ maxWidth: 520 }}>
+        <DataTable
+          columns={MILESTONE_COLUMNS}
+          data={data}
+          maxHeight="none"
+          getRowId={(row) => row.id}
+          onCellCommit={(rowId, colId, value) => setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, [colId]: value } : row)))}
+        />
+      </div>
+    )
+  },
+}
+
 export const RowActionsVaryingWidth: Story = {
   name: '每列操作數量不一',
   tags: ['test-only'],
@@ -2604,6 +2638,8 @@ export const RowActionsVaryingWidth: Story = {
     const few = useProductRowActions(sampleData)
     const manyRows = React.useMemo(() => generateLargeData(200), [])
     const many = useProductRowActions(manyRows)
+    // 空表 → 新增第一筆(BL-143):操作欄在空表時已經是一顆 xs 圖示鈕的寬,第一筆出現時各欄不跳寬(I43「空表」那幾格量的就是這一張)
+    const first = useProductRowActions([])
     const lockedSku = sampleData[0].sku
     const draftSku = sampleData[2].sku
     return (
@@ -2636,9 +2672,22 @@ export const RowActionsVaryingWidth: Story = {
               />
             </div>
           </ExampleSection>
+          <ExampleSection title="空表新增第一筆" description="新開的商品清單還沒有商品;按「新增商品」加入第一筆,每一筆都能編輯">
+            <div data-case="empty-then-first" style={{ maxWidth: 760 }} className="flex flex-col gap-[var(--layout-space-tight)]">
+              <div><Button variant="primary" size="sm" startIcon={Plus} onClick={() => first.setRows((rs) => [...rs, sampleData[rs.length % sampleData.length]])}>新增商品</Button></div>
+              <DataTable
+                columns={baseColumns}
+                data={first.rows}
+                maxHeight="none"
+                getRowId={(row) => row.sku}
+                rowActions={(row) => first.editButton(row)}
+              />
+            </div>
+          </ExampleSection>
         </ExampleStack>
         {few.dialogs}
         {many.dialogs}
+        {first.dialogs}
       </>
     )
   },

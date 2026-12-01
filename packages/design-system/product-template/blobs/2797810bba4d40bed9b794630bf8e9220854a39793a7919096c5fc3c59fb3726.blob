@@ -191,7 +191,7 @@ export default function App() {
   const current = NAV.find((n) => n.id === activeId) ?? NAV[0]
   // TooltipProvider self-wrap(Storybook story render 跳過 main.tsx → App 必自帶 TooltipProvider context)
   return (
-    <TooltipProvider delayDuration={500} skipDelayDuration={300}>
+    <TooltipProvider>
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
         <AppShell
           layout="primary-sidebar"

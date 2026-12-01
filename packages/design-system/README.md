@@ -64,7 +64,7 @@ node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json
 import { TooltipProvider } from '@qijenchen/design-system'
 
 createRoot(document.getElementById('root')!).render(
-  <TooltipProvider delayDuration={500} skipDelayDuration={300}>
+  <TooltipProvider>
     <App />
   </TooltipProvider>
 )

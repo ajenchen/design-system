@@ -230,6 +230,10 @@ Tabs 是 **navigation anchor**，不是 compact control：
 
 **Triggers 之間 gap**：**字與字的距離**使用 `--layout-space-loose`（md density 16px / lg density 24px），與其他「pattern 層級的鬆散留白」共用同一 token。Tabs 的 gap 不是裝飾性空白，而是告訴使用者「每個 tab 是獨立的視圖入口」的視覺分隔。(2026-11-27 起 trigger 左右各有一個焦點框的位置,TabsList 的 `gap` 本身寫成 `--layout-space-loose` 減兩份焦點框位置,字與字的距離不變;見下節。)
 
+### 滑鼠點分頁不畫焦點框(2026-12-01,BL-106)
+
+焦點框只在鍵盤聚焦時畫(`../../ds-canonical/references/focus-canonical.md`「鍵盤游標只由鍵盤移動;滑鼠只上色」)。產品端照依賴範圍裝到的 Radix Tabs 1.2.1 在 mousedown 自己 `focus()` 分頁(程式聚焦),Chromium 判 `:focus-visible` → 滑鼠點一下就畫框(workspace 2026-11-30 回報)。分頁掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,焦點框寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`:按著指標時落下的焦點不畫;鍵盤 Tab / 方向鍵照畫。閘 `scripts/pointer-focus-ring-inventory.mjs`(模擬 1.2.1 的按下行為)。
+
 ### 焦點框不壓字(2026-11-27)
 
 **問題**:tab 的焦點框往內畫(`focus-ring-inset`:2px 線、往內退 2px;理由見「狀態」表 focus-visible 列),而 trigger 原本左右零內距 —— 鍵盤聚焦時框壓在字上。焦點框規則只量框**外面**有沒有空間(`../../ds-canonical/references/focus-canonical.md`「問題二」),沒有量框**裡面**離字多遠;2026-09-09 由往外改往內時沒有一起補內距。

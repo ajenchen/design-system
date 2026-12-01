@@ -477,12 +477,16 @@
           "scripts/test-avatar-anchor-box-invariant.mjs",
           "scripts/test-calendar-month-invariant.mjs",
           "scripts/test-data-table-column-sorting-invariant.mjs",
+          "scripts/test-data-table-handle-layer-invariant.mjs",
           "scripts/test-focus-indicator-invariants.mjs",
           "scripts/test-form-example-card-invariant.mjs",
+          "scripts/test-inline-edit-empty-delegated-invariant.mjs",
           "scripts/test-open-close-motion-invariant.mjs",
           "scripts/test-overlay-detached-anchor-invariant.mjs",
           "scripts/test-overlay-list-as-region-invariant.mjs",
           "scripts/test-overlay-story-contract-invariant.mjs",
+          "scripts/test-pointer-focus-ring-inventory.mjs",
+          "scripts/test-scroll-area-tab-stop-invariant.mjs",
           "scripts/test-steps-connector-geometry-invariant.mjs",
           "scripts/test-steps-content-follows-current-invariant.mjs"
         ]
@@ -514,6 +518,9 @@
         "totalTimeoutMs": 2700000,
         "members": [
           "scripts/test-agent-fab-hit-area-invariant.mjs",
+          "scripts/test-agent-message-overflow-invariant.mjs",
+          "scripts/test-app-shell-aside-footer-invariant.mjs",
+          "scripts/test-app-shell-first-mount-width-invariant.mjs",
           "scripts/test-combobox-single-path-invariant.mjs",
           "scripts/test-data-table-header-scroll-sync.mjs",
           "scripts/test-field-view-typography-invariant.mjs",

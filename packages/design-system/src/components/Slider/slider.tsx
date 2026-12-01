@@ -3,6 +3,7 @@ import * as SliderPrimitive from '@radix-ui/react-slider'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import { useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 
 /**
  * Slider — 數值範圍選取器
@@ -208,6 +209,13 @@ const Slider = React.forwardRef<
               : undefined
           }
           aria-labelledby={!ariaLabel && fieldLabelId ? fieldLabelId : undefined}
+          // 指標按軌道 / 把手時 Radix 1.3 自己 focus() 把手(程式聚焦)→ Chromium 判 :focus-visible、滑鼠一按就畫框(BL-106 全 DS 實測抓到);
+          // 掛 pointerFocusGuard:按著指標時落下的焦點不畫框(全域外描邊寫 `:focus-visible:not([data-pointer-focus])`),鍵盤 Tab / 方向鍵照畫。
+          // Radix 1.6 自己改成 `focus({ focusVisible: false })`,同一個意思(lib/pointer-focus-guard.ts 第三個差異)
+          onPointerDown={pointerFocusGuard.onPointerDown}
+          onFocus={pointerFocusGuard.onFocus}
+          onKeyDown={pointerFocusGuard.onKeyDown}
+          onBlur={pointerFocusGuard.onBlur}
         />
       ))}
     </SliderPrimitive.Root>

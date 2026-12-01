@@ -493,7 +493,7 @@ if (isMain && process.argv.includes('--selftest')) {
   // Textarea 的真實形狀:hover 外框由 field-wrapper 的函式回傳,再 spread 進另一個檔的 cva
   const fieldWrapper = `export function fieldDefaultChromeCompounds(host: string) {\n  return [{ mode: 'edit', className: 'border-border hover:border-border-hover' }]\n}\nexport const FIELD_DEFAULT_CHROME_COMPOUNDS = fieldDefaultChromeCompounds('wrapper')\n`
   const textarea = (base) => `import { fieldDefaultChromeCompounds } from '@/design-system/components/Field/field-wrapper'\nconst textareaVariants = cva(['w-full', '${base}'], {\n  compoundVariants: [\n    ...fieldDefaultChromeCompounds('control'),\n  ],\n})\n`
-  const composite = `import { FIELD_DEFAULT_CHROME_COMPOUNDS } from '@/design-system/components/Field/field-wrapper'\nexport const fieldChromeStyles = cva('transition-colors duration-150', { compoundVariants: FIELD_DEFAULT_CHROME_COMPOUNDS })\n`
+  const composite = `import { FIELD_DEFAULT_CHROME_COMPOUNDS } from '@/design-system/components/Field/field-wrapper'\nexport const fieldChromeVariants = cva('transition-colors duration-150', { compoundVariants: FIELD_DEFAULT_CHROME_COMPOUNDS })\n`
   // 已 escape 的 cva 在元件本體被 cn() 引用:不得在引用處再報一次(Checkbox 的真實形狀)
   const checkbox = `const checkboxVariants = cva([\n  // @hover-transition-allow: 過渡屬於 checked 狀態切換,不是 hover\n  'transition-colors duration-150',\n  'hover:border-border-hover',\n])\nconst Checkbox = () => <Root className={cn(checkboxVariants({ size }), className)} />\n`
   const crossCases = [

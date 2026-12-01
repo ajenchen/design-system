@@ -1150,6 +1150,9 @@ jobs:
           # 把手可視帶:整顆放得進 body client box 才顯示、不再 clip-path 切殘片;半露的列不出把手;傳統 17px 捲軸下不坐到捲軌上;對照組強制顯示必紅
           node scripts/data-table-handle-clip-invariant.mjs --selftest
           node scripts/data-table-handle-clip-invariant.mjs
+          # 把手層級(BL-099;elevation.spec.md 第 2 列):在表格內容之上、在並存遮罩 z-30 之下;--selftest 把手改回 z-index 50 必紅
+          node scripts/data-table-handle-layer-invariant.mjs --selftest
+          node scripts/data-table-handle-layer-invariant.mjs
           node scripts/data-table-pinned-resize-invariant.mjs --selftest
           node scripts/data-table-pinned-resize-invariant.mjs
           # 表頭 / 表身捲到最右端對齊(2026-10-13 user:「…往後方捲動之後，欄位的header跟body也會發生沒有對齊起來的情況…」,待辦總帳 Q2a / Q2c):
@@ -1817,6 +1820,20 @@ jobs:
           npm run test:focus-indicator-invariants
           npm run test:drag-runtime
           npm run test:datepicker-typeable-open
+          # ScrollArea 捲動區只有放不下時才是 Tab 停點(BL-042;scroll-area.spec.md「鍵盤捲動」):對話框 / 側邊面板 / AgentPanel 新對話 / FileViewer
+          # 不支援的檔案在一般尺寸不多一站、長內容對話框主體仍是停點;--selftest 判定表(修前形狀必紅)。
+          npm run test:scroll-area-tab-stop
+          # InlineEdit 傳了 renderRead 時空值照樣顯示 placeholder(BL-105;inline-edit.spec.md「空值」);--selftest 判定表(修前形狀必紅)
+          npm run test:inline-edit-empty-delegated
+          # 滑鼠點不畫鍵盤焦點框(BL-106;focus-canonical.md「鍵盤游標只由鍵盤移動」):Tabs 分頁(模擬產品端 Radix Tabs 1.2.1 按下時 focus())與
+          # Slider 把手真滑鼠點 → 無框、鍵盤 Tab 走到 → 有框;--selftest 拿掉守衛屬性兩種都必紅。全 DS 那一遍在 focus-deep-gates.yml(排程)。
+          npm run test:pointer-focus-ring
+          # AppShell 第一次掛上時 Menu 不從細列滑開(BL-145;sidebar.spec.md「第一次掛上不滑開」):第一次掛上寬度序列沒有中間值、按開關仍有過渡;--selftest 判定表
+          npm run test:app-shell-first-mount-width
+          # AgentMessage 長網址 / 長檔名不撐破泡泡、附件長檔名截斷 + Tooltip(BL-146;agent-panel.spec.md「4. AgentMessage」、chip.spec.md「長標籤」);--selftest 判定表
+          npm run test:agent-message-overflow
+          # AppShellAside 底部區不跟著捲、貼底(BL-147;app-shell.spec.md「Aside 底部區」);--selftest 判定表
+          npm run test:app-shell-aside-footer
           # DatePicker.Range 停留預覽框(2026-09-23 user 拍板):逐格量 td::after 的 1.5px 邊、兩端半圓、停留日無單格圈、
           # 鍵盤焦點同樣預覽、showTime 同一套;--selftest 把框的邊寬歸零證明會紅。SSOT date-picker.spec.md「區間預覽」。
           npm run test:datepicker-range-preview

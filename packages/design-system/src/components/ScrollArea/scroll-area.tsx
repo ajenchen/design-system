@@ -46,13 +46,20 @@ const ScrollArea = React.forwardRef<
      *  給「內容少時也要用到整個可視高」的捲動區:DialogBody / SheetBody 開著 —— 主體只放一個 Empty 時才能在可視區正中(empty.spec.md「垂直定位」有框 → 垂直置中)。
      *  只改包層的高,內容仍從頂端排起、捲動量不變,其他畫面不變。水平捲動場景勿開(同 fillX 的理由)。 */
     fillY?: boolean
-    /** Viewport tabIndex(預設 0 = axe scrollable-region-focusable fix)。內容已有自帶
-     *  focusable 元素(如 TimePicker role=listbox tabIndex=0)時傳 -1 消除雙 tab stop。
-     *  當 ScrollArea 是 ARIA composite(role=menu 等)的純結構 wrapper 時傳 null,完全省略
-     *  tabindex,避免在 composite 直屬樹插入不合法的可聚焦 generic div。 */
+    /** Viewport tabIndex。不傳 = 內容真的放不下(捲得動)時才是 0、放得下時不掛 tabindex
+     *  (BL-042:短內容不是捲動區,不多一個 Tab 停點;scroll-area.spec.md「鍵盤捲動」)。
+     *  傳 0 = 不論捲不捲得動都當 Tab 停點。內容已有自帶 focusable 元素(如 TimePicker
+     *  role=listbox tabIndex=0)時傳 -1 消除雙 tab stop。當 ScrollArea 是 ARIA composite
+     *  (role=menu 等)的純結構 wrapper 時傳 null,完全省略 tabindex,避免在 composite 直屬樹
+     *  插入不合法的可聚焦 generic div。 */
     viewportTabIndex?: 0 | -1 | null
   }
->(({ className, children, fillX, fillY, viewportTabIndex = 0, ...props }, ref) => (
+>(({ className, children, fillX, fillY, viewportTabIndex, ...props }, ref) => {
+  // 不傳 viewportTabIndex 時才量(量的是 viewport 本身捲不捲得動);傳了就照傳的值,不掛觀察器
+  const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null)
+  const overflows = useViewportOverflows(viewportTabIndex === undefined ? viewport : null)
+  const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
+  return (
   <ScrollAreaPrimitive.Root
     ref={ref}
     className={cn('relative flex flex-col overflow-hidden', className)}
@@ -64,11 +71,12 @@ const ScrollArea = React.forwardRef<
         content height 而非 parent height → 失去 scroll 能力。
         改 Root 為 flex container,Viewport 成 flex item,flex algorithm 給 definite height。
         `w-full` 保留(水平維度不受影響)。 */}
-    {/* a11y(2026-04-25 axe scrollable-region-focusable fix):Viewport 需 tabIndex=0
-        才能 keyboard focus(Safari 不自動把 scroll container 標 focusable)。focus-
-        visible:outline 用 DS focus ring,不破壞視覺。 */}
+    {/* a11y(2026-04-25 axe scrollable-region-focusable fix;2026-12-01 BL-042 只在捲得動時):Viewport 捲得動時
+        tabIndex=0 才能 keyboard focus(Safari 不自動把 scroll container 標 focusable);放得下時不是捲動區
+        (ACT 0ssw9k 只適用 scroll distance > 0 的元素),不多一個 Tab 停點。focus-visible:outline 用 DS focus ring。 */}
     <ScrollAreaPrimitive.Viewport
-      tabIndex={viewportTabIndex ?? undefined}
+      ref={setViewport}
+      tabIndex={tabIndex}
       className={cn(
         'flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
@@ -84,8 +92,33 @@ const ScrollArea = React.forwardRef<
     <ScrollBar />
     <ScrollAreaPrimitive.Corner />
   </ScrollAreaPrimitive.Root>
-))
+  )
+})
 ScrollArea.displayName = 'ScrollArea'
+
+/**
+ * viewport 現在捲不捲得動(任一軸 scroll distance > 1px;1px 以內當放得下 = 小數像素捨入)。
+ * viewport 本身(外殼被壓矮)或裡面的內容(圖片載入、文字換行、展開)尺寸一變就重量。
+ * 2026-12-01 由 Coachmark 的 useContentRegionOverflows 收進這裡(BL-042,一份判定;Coachmark 改用 ScrollArea 預設)。
+ */
+function useViewportOverflows(viewport: HTMLElement | null) {
+  const [overflows, setOverflows] = React.useState(false)
+  React.useLayoutEffect(() => {
+    if (!viewport) {
+      setOverflows(false)
+      return
+    }
+    const measure = () =>
+      setOverflows(viewport.scrollHeight - viewport.clientHeight > 1 || viewport.scrollWidth - viewport.clientWidth > 1)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
+    if (viewport.firstElementChild) observer.observe(viewport.firstElementChild)
+    return () => observer.disconnect()
+  }, [viewport])
+  return overflows
+}
 
 const ScrollBar = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,

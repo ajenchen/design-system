@@ -266,7 +266,7 @@ const dismissOnClose = (onCancel?: () => void) => (open: boolean) => { if (!open
 // Fix:`key={mode}` 強制 React unmount + remount,每次切 mode 都重跑 useState init。
 // 對齊 Notion / Airtable cell-as-input「view 跟 edit 是不同 mount cycle」語義。
 
-function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel }: CellComponentProps) {
+function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row }: CellComponentProps) {
   if (mode === 'view') {
     return (
       <DatePicker
@@ -295,6 +295,8 @@ function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel }: Ce
       showTime={meta?.includeTime === true}
       // 日曆面的週起始日跟這一欄的「本週」篩選同一個值(meta.weekStartsOn ?? 由 meta.locale 推;filter-operators.spec.md「8. 邊界案例」)
       weekStartsOn={resolveWeekStartsOn(meta?.locale, meta?.weekStartsOn)}
+      // 不可選日期(BL-142;meta.disabledDate(date, row)):轉給 DatePicker 既有的 disabledDate,長相與行為沿用 date-picker.spec.md「不可選日期」
+      disabledDate={typeof meta?.disabledDate === 'function' ? (date: Date) => meta.disabledDate(date, row) : undefined}
       onChange={(v) => onCommit?.(v)}
       defaultOpen
       onOpenChange={dismissOnClose(onCancel)}
