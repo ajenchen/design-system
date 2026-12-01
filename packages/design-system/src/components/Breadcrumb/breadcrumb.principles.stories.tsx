@@ -114,7 +114,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialRule
           title="❌ 單層頁面加 Breadcrumb"
-          note="只有一個 item 的 breadcrumb 沒導覽價值,只增加視覺噪音。單層頁面用 page title + 可選 back button 即可"
+          note="只有一個 item 的 breadcrumb 導覽價值低。單層頁面預設用頁面標題 + 可選返回鈕;這是預設建議,不是禁令"
         >
           <Breadcrumb>
             <BreadcrumbList>
@@ -336,7 +336,7 @@ export const ScopeRule: Story = {
               換成本身就能用的搜尋框(打得進字),反例照樣成立、畫面上不留死按鈕(F-S2;範例依據 Q-specimen 判可推導) */}
           <Input size="sm" placeholder="搜尋元件" aria-label="搜尋元件" startIcon={Search} className="w-48" />
         </div>
-        {/* 說明字只陳述 breadcrumb.spec.md:229「不得在 Breadcrumb 裡嵌入複雜互動元素」(dropdown、search、avatar picker);
+        {/* 說明字只陳述 breadcrumb.spec.md:231「不得在 Breadcrumb 裡嵌入複雜互動元素」(dropdown、search、avatar picker);
             規格沒寫搜尋該放哪裡,這裡不替規格補一句 */}
         <ExampleCaption warn>↑ 搜尋這類複雜互動元素不塞進 breadcrumb</ExampleCaption>
       </TutorialRule>
