@@ -2584,7 +2584,7 @@
         "workspace 2026-11-30 跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-drag-handle-z-and-agent-mask.md) 第 1 條;重現 workspace #/tasks/P9/views/list、Playwright hasTouch + touchscreen.tap",
         "packages/design-system/src/components/DataTable/data-table.tsx:1528 inline zIndex 50;可見性 rowHovered || buttonHovered || isDragging(:1302 / :1480)"
       ],
-      "suggestion": "0.1.0-beta.156:層級改走 DS 層級梯的內容層(token,不寫死數字;低於遮罩 / 並存面);宿主被蓋住或 inert 時收起;觸控上 hover 才出現的把手怎麼顯示 —— 先查 ≥3 家一手原文(拖曳把手在觸控上恆顯 / 長按出現等),各家分歧則列 product-ui-ux-decision;閘:觸控 tap 開並存對話框 → 把手不在對話框上面(elementFromPoint)+ 對照組;M10 同族:其他 portal + 寫死 z 的浮動控件一起掃"
+      "suggestion": "層級改走 DS 層級梯的內容層(token,不寫死數字;低於遮罩 / 並存面);宿主被蓋住或 inert 時收起;閘:觸控 tap 開並存對話框 → 把手不在對話框上面(elementFromPoint)+ 對照組;M10 同族:其他 portal + 寫死 z 的浮動控件一起掃。觸控上把手何時出現不另定 —— 跟著 BL-006(手機 hover 照桌機、不特別阻擋;user 2026-12-01 確認手機只有這件事,BL-125 已撤)"
     },
     {
       "id": "BL-100",
@@ -3116,17 +3116,23 @@
       "id": "BL-125",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "verifiedAt": "c706cbf7",
-      "askUser": true,
       "title": "iPad / 手機上表格列拖曳把手怎麼出現(桌機是滑過才出現,觸控沒有滑過)",
       "rootCause": "touch-row-drag-handle-visibility-undefined",
       "valueGate": "③",
       "suggestion": "下一份決策頁問:甲 跟桌機一樣點一下那列才出現(AI 建議;依 BL-006 user 原話「整個行為都跟desktop web一樣，沒有任何客製」)/ 乙 觸控上每列恆顯 / 丙 按住整列約半秒直接拖;答了改 user-decision、併入 BL-099 實作",
       "evidence": [
+        "2026-12-01 查證:user 立場 = DS 是 web component、桌機為主(sidebar.spec.md:658 / agent-panel-fab.spec.md:90 user 2026-09-24「你他媽不要一直拿觸控裝置的設計原則來規範吧？」);手機唯一任務 BL-006(user 2026-09-25「…反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」)",
         "tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-interaction-2026-12-01.md D1:各家分歧 —— Atlassian 次要動作點了才出現、主要動作恆顯;AG Grid / MUI X / iOS 表格恆顯;AG Grid 整列可拖、dnd-kit 延遲啟動、行動 App 長按",
         "packages/design-system/src/components/DataTable/data-table.tsx 把手可見性 = rowHovered || buttonHovered || isDragging(BL-099 evidence;觸控沒有 hover)"
-      ]
+      ],
+      "droppedReason": "user 2026-12-01 指出 DS 從沒說要為手機客製;手機相關只有 BL-006(hover 照桌機、不特別阻擋)。觸控上把手隨 BL-006 跟桌機一樣跟著 hover 出現,不是另一個取捨 —— 本題是 BL-099 舊 suggestion 自己延伸出來的,不該出題",
+      "userHold": {
+        "date": "2026-12-01",
+        "quote": "觸控拖曳把手又怎麼？我們有說過要特別為手機客製化嗎？沒有吧？跟手機相關該做的任務就只有 hover 的行為該成跟原生的一樣不特別阻擋，應該只有這件事吧？查證一下",
+        "ref": "本 session 對話(user 2026-12-01)"
+      }
     },
     {
       "id": "BL-126",
