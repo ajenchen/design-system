@@ -3326,7 +3326,8 @@
         "DS PR #185 run 46568359649 job 142372950548(Verify static)log :350「GOV-DEPENDENCY-BOOTSTRAP-001:npm audit glob finding differs from the acknowledged bundled preimage(severity=moderate range=9.0.0 - 13.0.7 … via=https://github.com/advisories/GHSA-3g3m-2fjr-6pw4|minimatch)」;同一輪 36 個 job 紅",
         "workspace 2026-12-01 回報(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-glob-advisory-bootstrap.md):157 升級分支 setup:all 同一錯誤,Verify consumer 預期同樣失敗",
         "GitHub advisory API 2026-12-01 讀回:GHSA-3g3m-2fjr-6pw4 updated 2026-11-30T15:53:23Z,glob >= 9.0.0, < 13.0.7 patched 13.0.7;>= 14.0.0, <= 14.0.1 patched 14.0.2;registry glob 13.0.7 發於 2026-11-06,相依與 13.0.6 相同",
-        "scripts/lib/governance-dependency-bootstrap.mjs:673-686 glob 認列逐字比 range 9.0.0 - 14.0.1 / >=9.0.0 <=14.0.1(:348-361 說明 2026-11-05「修正只在新大版」已不成立)"
+        "scripts/lib/governance-dependency-bootstrap.mjs:673-686 glob 認列逐字比 range 9.0.0 - 14.0.1 / >=9.0.0 <=14.0.1(:348-361 說明 2026-11-05「修正只在新大版」已不成立)",
+        "2026-12-01 同族第三起:上游新發 GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0)—— PR #185 run 46590620769 在 842eb114 上 52 / 56 個 check 紅,全停在 setup:dependencies「GOV-DEPENDENCY-BOOTSTRAP-001:npm audit contains an unremediated critical finding:cross-spawn」(eslint 帶進 7.0.6);根 package.json 與範本 package.json 的 overrides 加 cross-spawn 7.1.2、鎖檔以 npm 11.19.0 重算後 audit critical 0(ds-changes 0.1.0-beta.158/setup-audit-cross-spawn)"
       ]
     },
     {
