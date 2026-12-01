@@ -1670,7 +1670,8 @@
         "457e61b7 CI 紅:gate-contract 與 .node-version 在特權閉包外(R96,當時修在 e39ac6ea)",
         "bbee1e67 CI 紅:Verify static 第 10 步 repository-hygiene R2 / R4(.node-version、scripts/.node-version 未登記),R96 / R96b 實作者與兩輪核對都沒跑;修在 9f328a04",
         "0.1.0-beta.153 又一次(同族第三次,換成版本鏈):c7396bdf 合回 152 時 provider-lifecycle.json 衝突取我方、丟掉 152 快照,本機與 PR CI 的檢查都沒抓到,直到發布前閘 lifecycleChainReachesAConsumer 才擋下(修在 52663cc0);GOV154 在 governance:check 的 release-version 階段加「帳本必含最近一個已發布 release tag 的版本」一格,讓它提早到每個 PR",
-        "2026-12-01 同族第三次(0.1.0-beta.158):U1 新增 foreground-opaque-invariant、包 C 新增 calendar-toolbar-parts-invariant 與 disabled-reason-invariant,三支都沒配 meta-test;實作者與規格核對者都沒跑 audit-gate-meta-test-coverage --check(不在「改到的檔對應的檢查」直覺清單裡)→ PR #185 run on b54c6389 的 Verify static 與 Governance control plane 紅。協調者派工共同規則已補這一條(scratchpad brief-common.md)"
+        "2026-12-01 同族第三次(0.1.0-beta.158):U1 新增 foreground-opaque-invariant、包 C 新增 calendar-toolbar-parts-invariant 與 disabled-reason-invariant,三支都沒配 meta-test;實作者與規格核對者都沒跑 audit-gate-meta-test-coverage --check(不在「改到的檔對應的檢查」直覺清單裡)→ PR #185 run on b54c6389 的 Verify static 與 Governance control plane 紅。協調者派工共同規則已補這一條(scratchpad brief-common.md)",
+        "2026-12-01 再犯(第三次):包 L 把 DatePicker.Range 端點讀屏名改中文,scripts/layout-body-edges-exceptions.json 的 triggers「date」對不到 → CI layout-body-edges 三片全紅(fa16224c,run 46640xxx 的 0/3、1/3、2/3);實作者與協調者合回點都沒跑 layout-body-edges(只跑了自己判斷相關的閘)。同一輪另漏:協調者補 empty.anatomy 複查日期沒重跑 release-notes-coverage。修:trigger 改「日期」+ 帳本補 noVisibleChange。"
       ]
     },
     {
@@ -2474,7 +2475,8 @@
         "2026-12-01 重核(main c706cbf7):scripts/calendar-month-invariant.mjs:910-940 DT-nest 區塊仍以固定睡眠當就緒:`:922 await page.waitForTimeout(300)`(點詳情裡面後)、`:932 waitForTimeout(300)`(點日期浮層後)、`:936 waitForTimeout(400)`(點兩層外面後,接著判兩層都關)—— 關閉沒有等元素消失(evidence 原引 :896-928 已漂移)",
         "2026-12-01 重核(main c706cbf7):對照:scripts/lib/launch-browser.mjs openStory 等元素本身(M32 第四問);本區塊只有日期浮層開啟用 waitSel(:927),關閉判定仍是固定等待",
         "scripts/calendar-month-invariant.mjs:896-928(DT-nest);155 top 線規格核對(2026-11-30)判與 top 線改動無關、偶發紅來自固定等待",
-        "meta-patterns M32 第四問「機器慢時還會綠嗎」;現行唯一正解 scripts/lib/launch-browser.mjs 的 openStory(等元素本身)"
+        "meta-patterns M32 第四問「機器慢時還會綠嗎」;現行唯一正解 scripts/lib/launch-browser.mjs 的 openStory(等元素本身)",
+        "2026-12-01 再現:協調者合回點(SOURCE-STRIP 合回,本機同時有其他代理在建置)calendar-month-invariant 第一次 DT-nest 1 格紅、立即重跑 297 格全綠 —— 同一份建置、沒有改任何檔,符合「機器慢時固定等待不夠」的偶發誤紅"
       ],
       "valueGate": "②",
       "suggestion": "改等目標元素(清單 / 詳情浮層)出現與消失;加「故意晚到的元素」兩面對照組(scripts/test-open-story.mjs 第 4 題同做法)",
@@ -4072,13 +4074,12 @@
       "id": "BL-161",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
-      "askUser": true,
-      "title": "行事曆「來源」的上色規則與詳情欄:user 2026-12-01 質疑「同一處混用來源色與類別色」→ AI 撤回 T2a 預設甲與 T2b,改提「一個畫面顏色只代表一件事」待答",
+      "title": "行事曆事件的來源色(user 2026-12-01 定 SOURCE-STRIP):有底色的方塊(含週 / 日時間格)設了類別、又屬於不同色的來源時,最前面露出一截來源色;詳情卡不加「來源 / 行事曆」欄、不開「依什麼上色」參數",
       "rootCause": "calendar-event-detail-source-field",
       "valueGate": "③",
-      "suggestion": "研究建議做(BL-112 research-112 第四節第 8 條「實作前必須先給 user 看預覽」):甲 DS 在詳情加「來源」欄;乙 DS 不加,產品用 eventDetail.renderExtra 自己放(現況)。user 選甲 → 實作後在 Netlify 預覽給 user 看再發",
+      "suggestion": "已定案(user 2026-12-01 SOURCE-STRIP):有底色的方塊(全天 / 跨日長條、週 / 日時間格淡底方塊)設了類別、又屬於不同色的來源時,最前面露出一截來源色;詳情卡不加「來源 / 行事曆」欄、不開「依什麼上色」參數",
       "evidence": [
         "packages/design-system/src/components/Calendar/calendar.spec.md:346 user 2026-11-28「…行事曆詳情確實是我確認也覺得沒問題的…」(詳情欄位表 :352-362);包 C(wt-c 8a6c0bdd)照 work-process 第 1 點停下未做,規格核對判「做到」",
         "Notion Calendar「In the dropdown, select a new calendar for the event.」(https://www.notion.com/help/manage-your-calendars-and-events);Google Calendar「At the bottom, next to the calendar name, click the Down arrow.」(https://support.google.com/calendar/answer/72143?hl=en&co=GENIE.Platform%3DDesktop);MUI X「General: title, start/end date and time, all-day toggle, resource and color selectors, and description.」(https://mui.com/x/react-scheduler/event-calendar/editing/)",
@@ -4086,8 +4087,12 @@
         "2026-12-01 user(逐字):「1.那不就是跟類別長得幾乎一模壹樣的欄位而已嗎？ 2.你確定同一個畫面能夠同時在同一個地方混用來源顏色和類別顏色？我有看過兩者都有但是沒有看過只會呈現一種的卻可以在同一個事件部位上面有些地方顯示來源顏色有些顯示類別,你確定世界級設計真的有這樣先例？這樣使用者到底哪裡搞得清楚？」",
         "2026-12-01 AI 查證:混用的一手出處只有元件庫順序(MUI X Event Calendar:事件色 → resource 色 → 預設,research-112 :118)與 Google 事件自己的 colorId(API 欄位,https://developers.google.com/workspace/calendar/api/v3/reference/events);「沒改色的事件用行事曆色」只有第三方教學,Google / Microsoft 說明頁都沒寫優先順序;兩者都是單筆例外色,不是一整套類別 —— 「兩套分類的顏色混在同一位置」找不到先例,user 質疑成立。嵌入式行事曆 ClickUp / Airtable 一次只依一種上色。T2a 已派的實作暫停在 wt-c2(未 commit)。",
         "2026-12-01 AI 修正建議(待 user 答):一個畫面事件顏色只代表一件事;產品選依來源 / 依類別;依類別時沒類別 = 現行預設 blue、不借來源色,來源清單勾選框不染色(不是圖例);依來源時一律來源色;預設 = 有傳 eventSources 就依來源、沒傳就依類別(舊產品不變)。T2b 撤回:詳情不內建「行事曆」欄(需要的產品用詳情的「額外」欄位自己加,calendar.spec.md:359)、類別清除不另做(原理由是回到來源色,已不成立)。",
-        "2026-12-01 user(逐字,自己觀察 Google 日曆):「我看懂了, google calendar事件 在有底色的情況,預設是來源色 如果有設定類別，底色會像是蓋上了一個類別色並在前面露露出一截來源色, 變為視覺上看起來像是類別底色前面有一槓的來源色 如果是沒有底色的只有前面一槓的那種事件， 則那一槓預設來源色，如果有設定類別那一槓就直接變成類別色」→ 對應 DS 兩種長相(calendar.spec.md「事件的兩種長相」):有時段的色條 = 現行規則已相同;全天 / 跨日長條要加「有類別時前面露一截來源色」;AI 撤回「一個畫面只代表一件事」與 eventColorBy(Google 沒有這個選項),待 user 確認"
-      ]
+        "2026-12-01 user 原話(逐字,兩則):第一則「我看懂了, google calendar事件 在有底色的情況,預設是來源色 如果有設定類別，底色會像是蓋上了一個類別色並在前面露露出一截來源色, 變為視覺上看起來像是類別底色前面有一槓的來源色 如果是沒有底色的只有前面一槓的那種事件， 則那一槓預設來源色，如果有設定類別那一槓就直接變成類別色」;協調者據此提方案(有時段色條照舊;有底色的長條設了類別 → 類別底 + 最前面露出一截來源色,寬 4、step-6 CAT_ACCENT,跨週每段都有,沒來源 / 同色不出現;連帶撤回「依什麼上色」參數、「一個畫面只代表一件事」、詳情卡內建「行事曆」欄),第二則核准:「行事曆照 google」(決策登記 packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:96 SOURCE-STRIP(定))",
+        "2026-12-01 user 看過週檢視確認圖(時間格淡底方塊也露一截)後(逐字):「週檢視照圖，這樣邏輯才一致吧？」;協調者回「對,所有有底色的事件同一套規則」。WEEK-LOOK 的「沒有色條」2026-12-01 起縮小為不畫類別色條【AI 解讀】(packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md SOURCE-STRIP 列第三則、WEEK-LOOK 列指向;calendar-views.spec.md「事件方塊」一截來源色條)",
+        "0.1.0-beta.158 做完(包 C 後續,SOURCE-STRIP):packages/design-system/src/components/Calendar/calendar-layout.ts:697 calendarEventSourceStripColor(有來源 + 來源色 ≠ 方塊畫的顏色 → 來源色);calendar.tsx:1233 sourceStripOf(來源沒設色 = blue)、:1036 一截來源色(畫顏色那一層的背景圖層、寬 --calendar-accent-w、step-6 CAT_SOLID_TOKENS[來源].bg;那一層不是定位元素,形狀由圓角自然裁切),每一處 MonthEventPiece(月格、「+N」清單、週 / 日全天列與時間格、議程)都傳 sourceStrip(型別必填);規格 calendar.spec.md:280 前綴列、:288「一截來源色」M5 組合;calendar-parts.spec.md「來源」機制條與「不做」條;calendar-views.spec.md WEEK-LOOK 指向;範例 calendar.stories.tsx:738 WORKSPACE_CATEGORIES、:752 ws9 跨週、:754 ws10 同色;閘 scripts/test-calendar-layout.mjs:535 S6(8 格)+ S4 接線(每個 MonthEventPiece 傳 sourceStrip、sourceStripOf 經純函式)與 2 個突變 + 2 個靜態突變;scripts/calendar-month-invariant.mjs:2021 sourceStrip 區塊 SS1–SS4 × 淺 / 深(截圖畫素:左緣往內 2px 三點 = 來源 step-6、往內 5px 已不是、跨週接續段也有、沒類別 / 同色沒有、字左緣 8)+ SS5(test-only 夾具 calendar.stories.tsx:869,議程列往內的焦點框畫素 = 焦點色)與 5 個突變;帳本 0.1.0-beta.158/Calendar.source-strip",
+        "2026-12-01 規格核對修正(包 C 後續):A 一截來源色原本用絕對定位元素 + 內層 relative overflow-hidden 畫,內層變成定位元素蓋住清單 / 議程列往內的焦點框(審查實量淺色焦點框畫素 0,101,234 → 240,236,255)→ 改成背景圖層、那一層不定位,閘 SS5 + 對照組(加回 relative 會紅);B 規格裡協調者細節補標【AI 推導 / 協調者細節】;calendar-views.spec.md WEEK-LOOK 定案句還原「沒有色條」,另起一條寫明它 2026-12-01 起縮小為不畫類別色條【AI 解讀】、時間格方塊露一截 = user 第三則原話"
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-162",

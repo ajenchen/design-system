@@ -43,7 +43,7 @@ metadata:
 ## 品質是前提,其下才求快求省(2026-11-27 加,11-28 補「如期」;下列三點是 AI 依原話整理,原話在本節 Why)
 
 1. **先後**:產出如預期、完整、如期、完美是前提(規格全做、驗證完整);在此之下以最快、最省時間 / 資源 / token 完成。省的只能是沒有產出價值的重工與等待(重跑別人已驗過的、本機重跑 CI 全套、無證據的新戰場、反覆輪詢、超過預算還派工),不能省規格項或驗證;兩者衝突時品質優先。
-2. **做法依環境定**:動手前依當下的機器與環境(本機 / 雲端 session、沙箱與權限邊界、可用工具與傳輸、平行能力與共用資源鎖、模型與 effort 設定)判斷最能達成目標的做法再執行;user 給目標,不逐項下指令(與 `AGENTS.md`「Default = autonomous + complete」、mindset #5「不得用問 user 代替工程判斷」同方向)。已知限制與已驗證的解 → `reference_auto_mode_sandbox_boundaries.md`。
+2. **做法依環境定**:動手前依當下的機器與環境(本機 / 雲端 session、沙箱與權限邊界、可用工具與傳輸、平行能力與共用資源鎖、模型與 effort 設定)判斷最能達成目標的做法再執行;user 給目標,不逐項下指令(與 `AGENTS.md`「Default = autonomous + complete」、mindset #5「不得用問 user 代替工程判斷」同方向)。已知限制與已驗證的解 → `reference_auto_mode_sandbox_boundaries.md`。**user 指定算力照介面字面對照,不自行升級**:低 = low、中 = medium、高 = high、超高 = xhigh、最高 = max(介面標「3.5× 或更多使用量」)。錨:2026-12-01 user 說「用 fable 5.2 超高算力」,協調者派成 max,user:「我不是說用fable 5.2 「超高」算了嗎？為何是最高？」。**預算用滿 = 交棒、不是停工**:派給某代理的預算用到上限,它交出已完成的部分 + 剩餘清單,由協調者照本 session 的 effort 設定把剩下的做完(已完成的不重做);不得以預算為由留半成品。user 2026-12-01 逐字:「「上限 50 萬 token。超過就停下，先交出已經驗完的部分。」不是停下吧？而是由你繼續按照 session 的 effort 設定繼續把把工作完成吧？」
 3. **住處**:DS 端 = `AGENTS.md`「# 自主執行 canonical」第一段;產品端同一條 = `scripts/fork-role-sources/AGENTS.product.md`「Seven working principles」第 7 條(改一處必改另一處);派工沒寫預算的提醒 = `packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh`。世界級(2026-11-27 讀原文 https://dora.dev/guides/dora-metrics/ ):"DORA's research has repeatedly demonstrated that speed and stability are not tradeoffs." / 同頁引 Dave Farley:"the real trade-off, over long periods of time, is between better software faster and worse software slower." / "Teams should make each change as small as possible to make the delivery process fast and stable."
 
 **Why:** user 原話(逐字;日期 + session 前 8 碼):

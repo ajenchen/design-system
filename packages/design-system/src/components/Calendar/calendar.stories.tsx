@@ -733,6 +733,12 @@ const WORKSPACE_SOURCES: CalendarEventSource[] = [
   // 人資發布、只能看:整個來源唯讀
   { id: 'company', name: '公司活動', color: 'purple', readOnly: true },
 ]
+// 工作區的事件類別(詳情「類別」欄):設了類別的全天事件底色換成類別色、最前面露出一截來源色;類別跟來源同色就不露
+// (calendar.spec.md「事件的兩種長相」前綴列,user 2026-12-01 定 SOURCE-STRIP)
+const WORKSPACE_CATEGORIES = [
+  { id: 'launch', name: '上線', color: 'red' },
+  { id: 'planning', name: '規劃', color: 'blue' },
+] as const satisfies readonly { id: string; name: string; color: CalendarEvent['color'] }[]
 const workspaceSourceEvents: CalendarEvent[] = [
   { id: 'ws1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, eventSourceId: 'meetings', location: '台北辦公室 3F 大會議室' },
   { id: 'ws2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, eventSourceId: 'meetings', location: 'Google Meet' },
@@ -741,7 +747,11 @@ const workspaceSourceEvents: CalendarEvent[] = [
   { id: 'ws5', title: '付款失敗重試', start: `${thisMonth}-16`, end: `${thisMonth}-17`, allDay: true, eventSourceId: 'tasks' },
   { id: 'ws6', title: '全員大會', start: `${thisMonth}-17T16:00`, end: `${thisMonth}-17T17:00`, eventSourceId: 'company', location: '1F 交誼廳' },
   { id: 'ws7', title: '員工旅遊', start: `${thisMonth}-23`, end: `${thisMonth}-25`, allDay: true, eventSourceId: 'company' },
-  { id: 'ws8', title: 'v2.0 上線', start: `${thisMonth}-28`, end: `${thisMonth}-29`, allDay: true, eventSourceId: 'tasks' },
+  // 任務設了「上線」類別:紅底、最前面露出一截任務的綠;凍結期跨過週日,下一週那一段也露出來
+  { id: 'ws8', title: 'v2.0 上線', start: `${thisMonth}-28`, end: `${thisMonth}-29`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
+  { id: 'ws9', title: '上線前程式碼凍結', start: `${thisMonth}-17`, end: `${thisMonth}-22`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
+  // 會議設了「規劃」類別,類別色跟團隊會議同是藍 → 不露
+  { id: 'ws10', title: '下半年規劃日', start: `${thisMonth}-10`, end: `${thisMonth}-11`, allDay: true, eventSourceId: 'meetings', color: 'blue', categoryId: 'planning' },
 ]
 
 /**
@@ -759,6 +769,7 @@ function WorkspaceSourcesCalendar() {
       locale={LOCALE}
       eventSources={WORKSPACE_SOURCES}
       eventSourceVisibility={visibility}
+      categories={WORKSPACE_CATEGORIES}
       // 依來源分流:任務開產品自己的任務浮層,其餘開內建詳情(不另開 API:shouldOpenDetail + onEventClick)
       productDetailFor={(event) => event.eventSourceId === 'tasks'}
       // 新增入口換成產品自己的「新增 ▾」選單 → 明示 hideCreate
@@ -832,7 +843,7 @@ export const WorkspaceEventSources: Story = {
     docs: {
       description: {
         story:
-          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。事件沒有自己指定顏色,顏色跟著來源。工具列右邊的「來源」打開清單:每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,有來源被藏起來時「來源」鈕維持按下的樣子;清單最後是「新增來源」入口。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
+          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。沒設類別的事件顏色跟著來源;設了類別的全天事件底色換成類別色,最前面露出一截來源色 —— 「v2.0 上線」與跨週的「上線前程式碼凍結」是任務設了「上線」類別(紅底、前面一截綠),「下半年規劃日」是會議設了「規劃」類別,跟團隊會議同是藍,所以不露。工具列右邊的「來源」打開清單:每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,有來源被藏起來時「來源」鈕維持按下的樣子;清單最後是「新增來源」入口。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
       },
     },
   },
@@ -846,6 +857,32 @@ export const WorkspaceEventSources: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '來源' }))
     await expect(await within(document.body).findByRole('option', { name: '公司活動' })).toBeInTheDocument()
   },
+}
+
+// ── 量測夾具(test-only,不進文件頁):有一截來源色的議程列,鍵盤焦點框要畫在那一截上面 ──
+// 議程列 / 清單列的焦點框往內畫在外層按鈕上;2026-12-01 規格核對 A:那一截若讓畫顏色的內層變成定位元素,框會被蓋住(淺色整個不見)。
+// scripts/calendar-month-invariant.mjs sourceStrip 區塊 SS5 量這一則;只服務量測(story-rules.md「Technical probe visibility」)。
+const sourceStripAgendaEvents: CalendarEvent[] = [
+  { id: 'sa1', title: 'v2.0 上線', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
+  { id: 'sa2', title: '結帳頁改版設計稿', start: `${thisMonth}-16`, end: `${thisMonth}-17`, allDay: true, eventSourceId: 'tasks' },
+]
+export const SourceStripAgendaFocusProbe: Story = {
+  name: '量測夾具:一截來源色 × 議程列焦點框',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        locale={LOCALE}
+        events={sourceStripAgendaEvents}
+        eventSources={WORKSPACE_SOURCES}
+        categories={WORKSPACE_CATEGORIES}
+        views={['agenda']}
+        defaultView="agenda"
+      />
+    </div>
+  ),
 }
 
 /**

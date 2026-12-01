@@ -20,7 +20,7 @@ import {
   addWeeks,
 } from 'date-fns'
 import { cn } from '@/lib/utils'
-import { CAT_EVENT, CAT_EVENT_OPEN, CAT_SUBTLE, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
+import { CAT_EVENT, CAT_EVENT_OPEN, CAT_SUBTLE, CAT_ACCENT, CAT_EVENT_NEUTRAL, CAT_SOLID_TOKENS, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 // 工具列的零件(Button / SegmentedControl / TruncatedText 的用法)住 ./calendar-toolbar.tsx(BL-137)
 import {
   CalendarToolbarProvider,
@@ -69,6 +69,7 @@ import type { CalendarEventSource } from './calendar-event-source'
 import {
   calendarEventColor,
   calendarEventIsReadOnly,
+  calendarEventSourceStripColor,
   calendarEventOpensDetail,
   eventsWithVisibleSources,
   detailRangeOf,
@@ -683,8 +684,10 @@ export type CalendarProps = CalendarOwnProps & CalendarDateCellProps & CalendarE
 //   點了沒反應的東西不給滑過回饋,color.spec.md「Hover 換色配對總則」;待辦總帳 L8);
 //   有時段 = 透明列 + 左側色條 CAT_ACCENT(step-6,只給顏色;寬由 calendar-geometry.ts 給);
 //   neutral(不是色相)= CAT_EVENT_NEUTRAL 的同三鍵(--secondary 底 / --foreground 字 / --secondary-hover;色條 --color-neutral-9)。
-// 2026-11-25 前全天事件是淡底 + 左側 3px 實心邊框(CAT_ACCENT 當時是 `border-l-[3px]`),有時段是淡底;現在色條只給有時段事件,
-// 兩種都有色條就分不出來【AI 推導,calendar.spec.md 同表「前綴」列】。
+//   有底色的長相(長條、週 / 日時間格方塊)設了類別又屬於不同色的來源 → 最前面露出一截來源色(step-6,同 CAT_ACCENT 那一階;
+//   MonthEventPiece 的 stripAttrs,判斷 calendar-layout.ts calendarEventSourceStripColor;user 2026-12-01 定 SOURCE-STRIP,
+//   時間格方塊見 calendar-decision-ledger.spec.md SOURCE-STRIP 列第三則原話;calendar.spec.md 同表「前綴」列)。
+// 2026-11-25 前全天事件是淡底 + 左側 3px 實心邊框(CAT_ACCENT 當時是 `border-l-[3px]`),有時段是淡底。
 // 色表在 MonthEventPiece 裡直接按名字取(不先包成物件再當 prop 傳下去):hover class 住在 .ts 的色表裡,scripts/hover-instant-invariant.mjs
 // 靠名字追「帶著 hover class 的識別字」進到同一個 cn() —— 包一層 prop 就追不到,有人在那裡加 transition-colors 也不會紅。
 /**
@@ -972,6 +975,7 @@ function MonthEventPiece({
   segment,
   grid,
   color,
+  sourceStrip,
   time,
   name,
   mode,
@@ -983,7 +987,7 @@ function MonthEventPiece({
   segment: CalendarEventSegment
   /**
    * 週 / 日時間格裡的一塊(calendar-views.spec.md「事件方塊」【WEEK-LOOK(定)】):給了就不看 `grid`,畫成絕對定位的方塊 ——
-   * 淡底(長條同一組色)、沒有色條、標題在前;`lines` = 寫幾行字(長度 ≥ 1 小時 2 行:標題 / 時間區間;30 分起 1 行「標題 開始時間」;不到 30 分不寫字)。
+   * 淡底(長條同一組色)、沒有色條【WEEK-LOOK(定)】(2026-12-01 起依 SOURCE-STRIP 第三則縮小為不畫類別色條【AI 解讀】;設了類別又屬於不同色的來源時露一截來源色,同長條【SOURCE-STRIP(定)】)、標題在前;`lines` = 寫幾行字(長度 ≥ 1 小時 2 行:標題 / 時間區間;30 分起 1 行「標題 開始時間」;不到 30 分不寫字)。
    */
   block?: { placement: TimeEventPiecePlacement; lines: 0 | 1 | 2; startText: string; rangeText: string } | null
   /**
@@ -993,6 +997,11 @@ function MonthEventPiece({
   grid: { lane: number; covers: string; span: number; endsAtLastColumn: boolean } | null
   /** 這筆事件的顏色(eventColorOf 解析過:事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue) */
   color: CategoricalColor
+  /**
+   * 有底色的長相(長條、時間格方塊)最前面露出的一截來源色(Calendar 的 sourceStripOf → calendar-layout.ts calendarEventSourceStripColor);
+   * undefined = 不畫。有時段的透明列(色條那種)不看這個值 —— 色條本身就是事件的顏色(calendar.spec.md「事件的兩種長相」前綴列)。
+   */
+  sourceStrip: CategoricalColor | undefined
   /** 畫在標題前的開始時間(已依 locale / eventTimeFormat 格式化);null = 這一段不畫時間(全天、長條的非起點段、窄寬) */
   time: string | null
   /** 可點時的讀屏名稱(labels.event) */
@@ -1015,9 +1024,20 @@ function MonthEventPiece({
   }
   // 「詳情開著」的記號也掛在畫顏色的內層(Tailwind data-[detail-open]: 看元素自己);自訂內容只有外層帶,由 consumer 自己畫
   const openMark = detailOpen ? { 'data-detail-open': '' } : null
+  // 一截來源色(calendar.spec.md「事件的兩種長相」前綴列;user 2026-12-01 定 SOURCE-STRIP,BL-161):只畫在有底色的長相(長條、週 / 日
+  // 時間格方塊 —— 後者見 calendar-decision-ledger.spec.md SOURCE-STRIP 列第三則原話)。寬 --calendar-accent-w(4)、來源 step-6(CAT_SOLID_TOKENS[來源].bg = 有時段色條 CAT_ACCENT 同一階);
+  // 「整個方塊高、形狀跟著方塊左緣、字不動」是【AI 推導 / 協調者細節】。畫法 = 畫顏色那一層的背景圖層(疊在底色上;滑過 / 詳情開著 / 唯讀只換底色,
+  // 這一截不變),形狀由那一層的圓角(rounded-[inherit])自然裁切 —— 起頭那段圓、接續那段直角,不另開圓角值;字的左緣照舊 --calendar-text-inset(8)。
+  // **那一層不得變成定位元素**:清單列 / 議程列的焦點框往內畫在外層按鈕上(MonthEventPieceShell 的 focus-ring-inset),定位的子元素會蓋住它
+  // (2026-12-01 規格核對 A 實量:用絕對定位元素畫這一截時,淺色焦點框畫素整個不見;量測 scripts/calendar-month-invariant.mjs SS5)。
+  // 來源只有 12 色相(calendar-parts.spec.md「來源色只有 12 色相、沒有 neutral」),neutral 不會出現在這裡。
+  const stripAttrs = sourceStrip === undefined || sourceStrip === 'neutral' ? null : {
+    'data-calendar-source-strip': sourceStrip,
+    style: { backgroundImage: `linear-gradient(to right, ${CAT_SOLID_TOKENS[sourceStrip].bg} var(--calendar-accent-w), transparent var(--calendar-accent-w))` },
+  }
   if (block && !renderEventTile) {
     // 時間格的方塊(calendar-views.spec.md「事件方塊」):長相 = 月格長條同一組色(CAT_EVENT 淡底 step-1 / 字 step-7 / 滑過 step-2;neutral / 唯讀同長條),
-    // 沒有色條【WEEK-LOOK(定)】;外層墊不透明底(深色不透出格線,同長條)。字:標題在前(研究第十節);左右內距 8 = 事件列的文字內距。
+    // 沒有色條【WEEK-LOOK(定)】(2026-12-01 起縮小為不畫類別色條【AI 解讀】;一截來源色照長條同一條:上方 stripAttrs【SOURCE-STRIP(定)】);外層墊不透明底(深色不透出格線,同長條)。字:標題在前(研究第十節);左右內距 8 = 事件列的文字內距。
     // 不到 30 分不寫字:截斷提示恆可出現(滑過 / 聚焦看完整標題,calendar-views.spec.md「內容」)。
     const blockClass = color === 'neutral'
       ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open))
@@ -1026,7 +1046,7 @@ function MonthEventPiece({
       <Tooltip open={isTruncated || block.lines === 0 ? undefined : false}>
         <TooltipTrigger asChild>
           <MonthEventPieceShell {...shell} underlay>
-            <div {...openMark} data-calendar-block="" className={cn('h-full rounded-[inherit] overflow-hidden px-[var(--calendar-text-inset)] text-body font-normal', blockClass)}>
+            <div {...openMark} {...stripAttrs} data-calendar-block="" className={cn('h-full rounded-[inherit] overflow-hidden px-[var(--calendar-text-inset)] text-body font-normal', blockClass)}>
               {block.lines === 2 ? (
                 <>
                   <div className="flex items-center h-tag-md"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
@@ -1081,10 +1101,10 @@ function MonthEventPiece({
         {/* 墊底只在格陣裡(蓋住格線);清單裡沒有格線,長條直接疊在浮層底上【AI 推導】 */}
         <MonthEventPieceShell {...shell} underlay={isBar && grid !== null}>
           {isBar ? (
-            // 長條(左欄):類別淡底 + 字 step-7,可點時滑過 step-2(CAT_EVENT)、唯讀不帶滑過(CAT_SUBTLE)【維持 U10】;不帶色條(色條只給有時段事件)。
+            // 長條(左欄):類別淡底 + 字 step-7,可點時滑過 step-2(CAT_EVENT)、唯讀不帶滑過(CAT_SUBTLE)【維持 U10】;不帶類別色條(色條只給有時段事件),設了類別又屬於不同色的來源時最前面露出一截來源色(stripAttrs,背景圖層)。
             // 文字左右內距 8 用 Tag 的兩層結構表示(外層 4 + 文字 4,同 tag.tsx 的 size md 與 data-tag-text 那兩層),兩層都讀 --calendar-gap。
             // 顏色畫在內層(圓角跟外層 rounded-[inherit]):外層是長條墊底那一層(深色主題不透出格線),內層疊類別淡底與滑過。
-            <div {...openMark} className={cn('flex items-center h-full rounded-[inherit] px-[var(--calendar-gap)] text-body font-normal', barClass)}>
+            <div {...openMark} {...stripAttrs} className={cn('flex items-center h-full rounded-[inherit] px-[var(--calendar-gap)] text-body font-normal', barClass)}>
               <span ref={truncationRef} className="min-w-0 truncate px-[var(--calendar-gap)]">{timeSpan}{event.title}</span>
             </div>
           ) : (
@@ -1199,11 +1219,19 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 shouldOpenDetail 沒有把這一筆排除);其餘一律交 onEventClick ——
   // 型別層保證這時它一定在(只有 onEventClick,或帶 shouldOpenDetail 時必填;M23(f) 不看回調在不在)。
   // 來源(calendar.spec.md「來源」,BL-112):事件以 eventSourceId 指向 eventSources 的一筆;唯讀與顏色只經 calendar-layout.ts 的純函式判
-  // (calendarEventIsReadOnly / calendarEventColor;判定表 scripts/test-calendar-layout.mjs S1–S4)。
+  // (calendarEventIsReadOnly / calendarEventColor / calendarEventSourceStripColor;判定表 scripts/test-calendar-layout.mjs S1–S4、S6)。
   const sourceById = React.useMemo(() => new Map((eventSources ?? []).map((source) => [source.id, source] as const)), [eventSources])
   const eventSourceOf = (event: CalendarEvent) => (event.eventSourceId === undefined ? undefined : sourceById.get(event.eventSourceId))
   /** 這一筆畫出來的顏色:事件自己的 > 來源的 > blue(沒傳 / 認不得,resolveEventColor) */
   const eventColorOf = (event: CalendarEvent): CategoricalColor => resolveEventColor(calendarEventColor<CategoricalColor>(event.color, eventSourceOf(event)))
+  /**
+   * 有底色的方塊最前面露出的一截來源色(calendar.spec.md「事件的兩種長相」前綴列;user 2026-12-01 定 SOURCE-STRIP,BL-161):
+   * 判斷只問 calendar-layout.ts calendarEventSourceStripColor(判定表 S6);來源沒設色 = blue(resolveEventColor 的最後一道 = 來源清單勾選框的預設色)。
+   */
+  const sourceStripOf = (event: CalendarEvent): CategoricalColor | undefined => {
+    const source = eventSourceOf(event)
+    return calendarEventSourceStripColor<CategoricalColor>(eventColorOf(event), source && resolveEventColor(source.color))
+  }
   const eventModeOf = (event: CalendarEvent): EventPieceMode =>
     calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)
       ? { readOnly: true }
@@ -2119,7 +2147,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                                 span: piece.span,
                                 endsAtLastColumn: piece.startCol + piece.span === weekLayout.days.length,
                               }}
-                              color={eventColorOf(event)}
+                              color={eventColorOf(event)} sourceStrip={sourceStripOf(event)}
                               time={time}
                               name={name}
                               mode={eventModeOf(event)}
@@ -2154,7 +2182,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                                     entry={entry}
                                     segment={segment}
                                     grid={null}
-                                    color={eventColorOf(entry.event)}
+                                    color={eventColorOf(entry.event)} sourceStrip={sourceStripOf(entry.event)}
                                     time={time}
                                     name={name}
                                     mode={eventModeOf(entry.event)}
@@ -2191,6 +2219,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           rowText={agendaRowText}
           eventModeOf={eventModeOf}
           eventColorOf={eventColorOf}
+          sourceStripOf={sourceStripOf}
           renderEventTile={renderEventTile}
           detailOpenIn={detailOpenIn}
         />
@@ -2224,6 +2253,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           moreListMaxHeight={moreListMaxHeight}
           eventModeOf={eventModeOf}
           eventColorOf={eventColorOf}
+          sourceStripOf={sourceStripOf}
           renderEventTile={renderEventTile}
           detailOpenIn={detailOpenIn}
         />
@@ -2305,6 +2335,8 @@ interface TimeGridViewProps {
   eventModeOf: (event: CalendarEvent) => EventPieceMode
   /** 這一筆畫出來的顏色(事件自己的 > 來源的 > blue;Calendar 本體的 eventColorOf 一支判斷) */
   eventColorOf: (event: CalendarEvent) => CategoricalColor
+  /** 有底色的方塊最前面露出的一截來源色(Calendar 本體的 sourceStripOf 一支判斷;undefined = 不畫) */
+  sourceStripOf: (event: CalendarEvent) => CategoricalColor | undefined
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
@@ -2321,7 +2353,7 @@ function TimeColumnSizer({ texts }: { texts: readonly string[] }) {
 function TimeGridView({
   gridRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
   isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
-  moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, eventColorOf, renderEventTile, detailOpenIn,
+  moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, eventColorOf, sourceStripOf, renderEventTile, detailOpenIn,
 }: TimeGridViewProps) {
   const isoOf = (date: Date) => format(date, 'yyyy-MM-dd')
   const isos = days.map(isoOf)
@@ -2683,7 +2715,7 @@ function TimeGridView({
                           span: piece.span,
                           endsAtLastColumn: piece.startCol + piece.span === days.length,
                         }}
-                        color={eventColorOf(piece.entry.event)}
+                        color={eventColorOf(piece.entry.event)} sourceStrip={sourceStripOf(piece.entry.event)}
                         time={time}
                         name={name}
                         mode={eventModeOf(piece.entry.event)}
@@ -2707,7 +2739,7 @@ function TimeGridView({
                         const { time, name } = barText(entry, segment, true)
                         return (
                           <div key={entry.event.id} role="listitem">
-                            <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} time={time} name={name}
+                            <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} sourceStrip={sourceStripOf(entry.event)} time={time} name={name}
                               mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
                           </div>
                         )
@@ -2793,7 +2825,7 @@ function TimeGridView({
                               startText: timeFormat.format(piece.entry.start),
                               rangeText,
                             }}
-                            color={eventColorOf(piece.entry.event)}
+                            color={eventColorOf(piece.entry.event)} sourceStrip={sourceStripOf(piece.entry.event)}
                             time={null}
                             name={labels.event(piece.entry.event.title, rangeText, false)}
                             mode={eventModeOf(piece.entry.event)}
@@ -2837,7 +2869,7 @@ function TimeGridView({
                               return (
                                 <div key={entry.event.id} role="listitem">
                                   <MonthEventPiece entry={entry} segment={{ isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false }}
-                                    grid={null} color={eventColorOf(entry.event)} time={timeFormat.format(entry.start)}
+                                    grid={null} color={eventColorOf(entry.event)} sourceStrip={sourceStripOf(entry.event)} time={timeFormat.format(entry.start)}
                                     name={labels.event(entry.event.title, rangeText, false)} mode={eventModeOf(entry.event)}
                                     renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
                                 </div>
@@ -2886,6 +2918,7 @@ interface AgendaViewProps {
   rowText: (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => { time: string; name: string }
   eventModeOf: (event: CalendarEvent) => EventPieceMode
   eventColorOf: (event: CalendarEvent) => CategoricalColor
+  sourceStripOf: (event: CalendarEvent) => CategoricalColor | undefined
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
@@ -2893,7 +2926,7 @@ interface AgendaViewProps {
 /** 議程載入中畫幾格骨架(日期框 + 一列)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
-function AgendaView({ days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, eventColorOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
+function AgendaView({ days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, eventColorOf, sourceStripOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
   // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
   const dayRows = React.useMemo(
     () => (loading ? days.slice(0, AGENDA_LOADING_DAYS).map((day) => ({ day, rows: [] })) : days.map((day) => ({ day, rows: layoutDay({ day, events, locale }) })).filter((d) => d.rows.length > 0)),
@@ -2942,7 +2975,7 @@ function AgendaView({ days, events, locale, labels, listName, framed, loading, t
                       const { time, name } = rowText(entry)
                       return (
                         <div key={entry.event.id} role="listitem">
-                          <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} time={time} name={name}
+                          <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} sourceStrip={sourceStripOf(entry.event)} time={time} name={name}
                             mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('grid', entry.event.id)} />
                         </div>
                       )

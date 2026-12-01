@@ -28,6 +28,9 @@
  *        事件的來源(S1–S4,2026-12-01,BL-112;calendar-parts.spec.md「來源」):eventsWithVisibleSources(visibility[id] === false 才藏、沒寫 = 顯示)、
  *        calendarEventColor(事件 > 來源 > 都沒有)、calendarEventIsReadOnly(整個月曆 / 單筆 / 來源整本);S4 靜態:calendar.tsx 版面吃濾過的事件、
  *        顏色只經 eventColorOf、唯讀判斷傳入來源。`--selftest` 3 個突變 + S4 的 4 個靜態突變。
+ *        一截來源色(S6,2026-12-01,user 定 SOURCE-STRIP,BL-161;calendar.spec.md「事件的兩種長相」前綴列):calendarEventSourceStripColor ——
+ *        有來源 + 來源色 ≠ 方塊畫出來的顏色(= 設了類別、類別色蓋過來源色)→ 來源色,其餘不畫;S4 靜態另驗 sourceStripOf 經它、每一個 MonthEventPiece 都傳 sourceStrip。
+ *        `--selftest` 另 2 個突變 + 2 個靜態突變。
  *   紅: 判定表任一格不符(期望值照規格逐格手寫,不是抄輸出)→ exit 1,逐格印出實得 / 應得;任何月格版面違反全域不變式
  *        (同車道同一欄兩塊重疊、continuesBefore 為真時 isStart 也為真、塊超出這一週)→ exit 1。
  *        `--selftest` 對照組:每條規則一個突變(拿掉排序五條各一、標題改用 < 比、清單不排序、Q7 改用日曆日、滿 24 小時改成超過、
@@ -84,7 +87,7 @@ async function bundle(file, sources) {
   }).catch((e) => instrumentFail(`esbuild 打包 calendar-layout.ts 失敗:${e.message}`))
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), result.outputFiles[0].text)
 }
-const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'calendarEventColor', 'calendarEventIsReadOnly']
+const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'calendarEventColor', 'calendarEventIsReadOnly', 'calendarEventSourceStripColor']
 const assertExports = (lib, label) => {
   const missing = EXPORTS.filter((name) => typeof lib?.[name] !== 'function')
   if (missing.length) instrumentFail(`${label} 取不到出口:${missing.join('、')}(出口名稱改了?)`)
@@ -529,6 +532,20 @@ const ROWS = [
     expectEq(b, '沒有來源', lib.calendarEventColor(undefined, undefined) ?? null, null)
     return b
   }],
+  ['S6', '一截來源色(user 2026-12-01 定 SOURCE-STRIP,BL-161):有來源 + 來源色 ≠ 方塊畫出來的顏色(設了類別)→ 來源色;沒來源 / 沒設類別 / 同色不畫', (lib) => {
+    const b = []
+    // 參數 = (方塊畫出來的顏色, 所屬來源解析後的顏色);畫出來的顏色 = 事件自己的 ?? 來源的(沒設類別時兩者必同)
+    const strip = (drawn, src) => lib.calendarEventSourceStripColor(drawn, src) ?? null
+    expectEq(b, '類別紅、來源綠 → 露出綠', strip('red', 'green'), 'green')
+    expectEq(b, '中性灰類別、來源綠 → 露出綠(照「有設類別」)', strip('neutral', 'green'), 'green')
+    expectEq(b, '來源沒設色(呼叫端解析成 blue)、類別紅 → 露出 blue', strip('red', 'blue'), 'blue')
+    expectEq(b, '沒設類別(畫的就是來源色)→ 不畫', strip('green', 'green'), null)
+    expectEq(b, '沒設類別、來源也沒有 → 不畫', strip('blue', undefined), null)
+    expectEq(b, '設了類別、沒有來源 → 不畫', strip('red', undefined), null)
+    expectEq(b, '類別色 = 來源色(類別紫 + 來源紫)→ 不畫', strip('purple', 'purple'), null)
+    expectEq(b, '中性灰類別、來源沒設色(解析成 blue)→ 露出 blue', strip('neutral', 'blue'), 'blue')
+    return b
+  }],
   ['S3', '唯讀:整個月曆唯讀、這一筆唯讀、或來源整本唯讀,任一成立就唯讀', (lib) => {
     const b = []
     expectEq(b, '都不唯讀', lib.calendarEventIsReadOnly({}, { readOnly: false }, undefined), false)
@@ -664,7 +681,16 @@ function checkRouteWiring(src) {
   if (!/const visibleEvents = React\.useMemo\(\(\) => eventsWithVisibleSources\(events, eventSourceVisibility\)/.test(code)) bad.push('[S4] calendar.tsx 沒有經 eventsWithVisibleSources(events, eventSourceVisibility) 濾掉藏起來的來源')
   if (!/normalizeEvents\(visibleEvents\)/.test(code)) bad.push('[S4] 版面吃的不是濾過的 visibleEvents(normalizeEvents(visibleEvents))')
   if (!/const eventColorOf = \(event: CalendarEvent\): CategoricalColor => resolveEventColor\(calendarEventColor<CategoricalColor>\(event\.color, eventSourceOf\(event\)\)\)/.test(code)) bad.push('[S4] eventColorOf 沒有經 calendarEventColor(事件 > 來源 > blue)')
-  const directColor = code.match(/resolveEventColor\((?!calendarEventColor|color: )[^)]*\)/g) ?? []
+  // 一截來源色(S6 的接線):sourceStripOf 只經 calendarEventSourceStripColor;每一個 MonthEventPiece 都傳 sourceStrip={sourceStripOf(同一筆)}
+  if (!/const sourceStripOf = \(event: CalendarEvent\): CategoricalColor \| undefined => \{\s*const source = eventSourceOf\(event\)\s*return calendarEventSourceStripColor<CategoricalColor>\(eventColorOf\(event\), source && resolveEventColor\(source\.color\)\)/.test(code)) bad.push('[S4] sourceStripOf 沒有經 calendarEventSourceStripColor(eventColorOf(event), 解析過的來源色)')
+  const pieces = [...code.matchAll(/<MonthEventPiece\b(?!Shell)[\s\S]*?\/>/g)].map((m) => m[0])
+  if (pieces.length === 0) bad.push('[S4] 找不到任何 <MonthEventPiece …/>(量具失效)')
+  for (const piece of pieces) {
+    const c = /color=\{eventColorOf\(([^()]*)\)\}/.exec(piece)?.[1]
+    const st = /sourceStrip=\{sourceStripOf\(([^()]*)\)\}/.exec(piece)?.[1]
+    if (!c || st !== c) bad.push(`[S4] 有一處 MonthEventPiece 沒傳 sourceStrip={sourceStripOf(${c ?? '?'})}(那個檢視的有底方塊不露來源色):${piece.replace(/\s+/g, ' ').slice(0, 120)}`)
+  }
+  const directColor = code.match(/resolveEventColor\((?!calendarEventColor|color: |source\.color\))[^)]*\)/g) ?? []
   if (directColor.length) bad.push(`[S4] 有地方繞過 eventColorOf 直接算顏色(不看來源):${directColor.join(' / ')}`)
   return bad
 }
@@ -792,6 +818,8 @@ MUTANTS.push(
   ['來源:沒寫在 visibility 裡也藏(只有明寫 true 才顯示)', (s) => replaceOnce(s, 'visibility[event.eventSourceId] !== false', 'visibility[event.eventSourceId] === true', '沒寫也藏'), ['S1']],
   ['來源:顏色改成來源優先', (s) => replaceOnce(s, 'return eventColor ?? source?.color', 'return source?.color ?? eventColor', '來源優先'), ['S2']],
   ['來源:整本唯讀不算', (s) => replaceOnce(s, ' || source?.readOnly === true', '', '來源唯讀'), ['S3']],
+  ['一截來源色:同色也畫', (s) => replaceOnce(s, 'return sourceColor === undefined || sourceColor === drawnColor ? undefined : sourceColor', 'return sourceColor', '同色也畫'), ['S6']],
+  ['一截來源色:沒有來源時畫成方塊色', (s) => replaceOnce(s, 'return sourceColor === undefined || sourceColor === drawnColor ? undefined : sourceColor', 'return sourceColor === drawnColor ? undefined : (sourceColor ?? drawnColor)', '沒來源'), ['S6']],
 )
 const STATIC_MUTANTS = [
   ['原始碼寫固定一天的毫秒', (s) => `${s}\nexport const DAY_MS = 86400000\n`, /\[L3\]/],
@@ -885,6 +913,8 @@ const ROUTE_WIRING_MUTANTS = [
   ['藏起來的來源照畫(版面吃原本的 events)', (s) => replaceOnce(s, 'normalizeEvents(visibleEvents)', 'normalizeEvents(events)', '來源藏')],
   ['顏色不看來源(eventColorOf 直接用事件色)', (s) => replaceOnce(s, 'resolveEventColor(calendarEventColor<CategoricalColor>(event.color, eventSourceOf(event)))', 'resolveEventColor(event.color)', '來源色')],
   ['某一處畫顏色繞過 eventColorOf', (s) => replaceOnce(s, 'color={eventColorOf(event)}', 'color={resolveEventColor(event.color)}', '繞過')],
+  ['一截來源色:月格長條那一處沒傳 sourceStrip', (s) => replaceOnce(s, 'color={eventColorOf(event)} sourceStrip={sourceStripOf(event)}', 'color={eventColorOf(event)} sourceStrip={undefined}', '月格')],
+  ['一截來源色:sourceStripOf 不經純函式(只要有來源就畫)', (s) => replaceOnce(s, 'return calendarEventSourceStripColor<CategoricalColor>(eventColorOf(event), source && resolveEventColor(source.color))', 'return source && resolveEventColor(source.color)', '不經純函式')],
 ]
 for (const [name, mutate] of ROUTE_WIRING_MUTANTS) {
   const bad = checkRouteWiring(mutate(calendarSource))

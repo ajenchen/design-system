@@ -277,7 +277,7 @@ interface CalendarEvent {
 | | 全天 / 跨日長條(判定見「資料語意」) | 有時段(未滿 24 小時) |
 |---|---|---|
 | 底 | 類別淡底 step-1(`../../tokens/categorical-color.ts` `CAT_EVENT`) | 無底(透明) |
-| 前綴 | 無(舊的左側 3px 色條拿掉)【AI 推導:色條改成有時段專用,兩種都有就分不出來】 | 左側類別色色條:類別 step-6(`CAT_ACCENT`,只給顏色)、寬 4(`calendar-geometry.ts`)、**高 = 字高、上下置中、圓頭**【BAR(定)】 |
+| 前綴 | 沒設類別:無。**設了類別、又屬於不同色的來源:最前面露出一截來源色**【SOURCE-STRIP(定)】—— 寬 4(`--calendar-accent-w`)、來源 step-6(同右欄色條 `CAT_ACCENT` 那一階);跨週每一段都有;沒有來源、類別色 = 來源色時不出現。方塊內最左側、整個方塊高、形狀跟著方塊左緣(起頭那段圓角、接續那段直角)【AI 推導 / 協調者細節】(見下方「一截來源色」) | 左側類別色色條:類別 step-6(`CAT_ACCENT`,只給顏色)、寬 4(`calendar-geometry.ts`)、**高 = 字高、上下置中、圓頭**【BAR(定)】 |
 | 內容 | 標題;滿 24 小時的有時段事件,含真起點的那一段(`segment.isStart`)前面加開始時間【AI 推導】 | 開始時間 + 標題(同一行,一起截斷、省略號在行尾)【一起截斷是 AI 推導】 |
 | 字色 | 類別字色 step-7【維持 U10】 | 時間 `text-fg-secondary`、標題 `text-foreground`【TIMECOLOR(定)】 |
 | 滑過(可點時) | 同色深一格 step-2(`CAT_EVENT`) | `--neutral-hover`(透明底的配對,`../../tokens/color/color.spec.md`「Hover 換色配對總則」);格子本身不變(「Cell 規則」滑過條) |
@@ -285,6 +285,14 @@ interface CalendarEvent {
 
 - **色條 = 字高、圓頭**【BAR(定)】:user 原話「選 a 字高+圓頭好了，把色條視為字的一部分也一樣是有韻律的，且撐滿的話跟文字的落差有點太大且事件之間的間隔也不明顯」(三個對照版本 A 字高圓頭 / B 撐滿圓頭 / C 撐滿直角是 AI 做的對照圖)。實作:高 = `text-body` 的字級 token `--font-body-size`(14,不寫死)、在 24 的列裡上下置中(上下各 5,相鄰兩條色條之間 4 + 5 + 5 = 14);圓頭 = `rounded-sm`(`../../tokens/radius/radius.css`「短邊 ≤ 10px 用 sm」,寬 4 的 2px 圓角 = 兩端半圓)。世界級:Apple 行事曆 macOS 26 / 27 月檢視有時段事件 = 約一行字高的圓頭短豎條、上下置中(<https://support.apple.com/guide/calendar/symbols-used-in-calendar-symbls/27.0/mac/27>);另一種做法 Cron(2022 官方月檢視圖)撐滿列高(<https://www.cron.com/changelog/2022-01-17-month-view>)。
 - **時間灰、標題主色**【TIMECOLOR(定)】:user 選「時間灰、標題主色 (Recommended)」(選項由 AI 提供)。色條已帶類別色,文字不再上色;時間是次要資訊。兩個主題實量對比(2026-11-26 格子不再疊滑過底之後重量,團隊行事曆「設計審查」那一列,`scripts/calendar-month-invariant.mjs` CR):時間字靜止 7.00 / 滑過 6.92(淺色)、12.41 / 11.36(深色);標題 15.13 / 14.69、16.86 / 15.13,都 ≥ 4.5(2026-11-25 格子還疊滑過底時,滑過那一欄是時間 6.73 / 10.14、標題 14.06 / 13.39)。
+- **一截來源色**【SOURCE-STRIP(定)】:user 2026-12-01 依自己對線上行事曆的觀察定(三則逐字原話與核准的方案在 `./calendar-decision-ledger.spec.md`「user 決定(2026-12-01,BL-161 來源色)」;依據是 user 的觀察,沒有一手文件寫這條規則,不寫成外部文件的規定)。有時段的色條本來就是「沒設類別 = 來源色、設了類別 = 類別色」,不另加。有底色的長相全照這一條 —— 月格、週 / 日的全天列、「+N」清單與議程裡的長條,以及週 / 日時間格的淡底方塊(user 2026-12-01 看週檢視確認圖後:「週檢視照圖，這樣邏輯才一致吧？」;WEEK-LOOK 的「沒有色條」2026-12-01 起依此縮小為不畫類別色條【AI 解讀:WEEK-LOOK 原話沒有限定類別色條】,`./calendar-views.spec.md`「事件方塊」)。`calendar.tsx` 每一處 `MonthEventPiece` 都傳 `sourceStrip`。以下組合(M5)都是【AI 推導 / 協調者細節】:
+  - 畫法:畫顏色那一層的**背景圖層**(`linear-gradient`,顏色 = `CAT_SOLID_TOKENS[來源].bg`,與 `CAT_ACCENT` 同一階 step-6),疊在底色上;形狀由那一層的圓角自然裁切。那一層**不是定位元素** —— 清單列 / 議程列的焦點框往內畫在外層按鈕上(「焦點框」),定位的子元素會蓋住它(2026-12-01 規格核對實量:用絕對定位元素畫這一截時淺色焦點框整個不見;量測 `scripts/calendar-month-invariant.mjs` SS5)。
+  - 滑過 / 詳情開著:只有底換(step-2,neutral 換 `--secondary-hover`),那一截不變;唯讀(`CAT_SUBTLE` / neutral 唯讀)照畫;焦點框(往外的格陣方塊、往內的清單 / 議程列)都畫在那一截上面;深色主題用 step-6 的深色那一階(實量 SS1–SS2 兩個主題)。
+  - 中性灰類別(`color: 'neutral'`)+ 有來源 → 照「設了類別」:灰底、前面一截來源色。
+  - 比的是畫出來的顏色:來源沒設色 = blue(來源清單勾選框的預設色),類別藍 + 沒設色的來源 → 同色不露;認不得的 `color`(畫成 blue)同理。
+  - 字的左緣不動:那一截畫在左內距裡,第一個字照舊離方塊左緣 `--calendar-text-inset`(8);同一格裡有 / 沒有那一截的長條,標題起點對齊(SS4)。
+  - 裝飾(背景),讀屏念不到。`renderEventTile` 的自訂內容由產品自己畫,元件不加。
+  - 判斷只住 `./calendar-layout.ts` `calendarEventSourceStripColor`(判定表 `scripts/test-calendar-layout.mjs` S6;接線 S4);範例「多個來源:會議、任務與公司活動」(露:「v2.0 上線」、跨週的「上線前程式碼凍結」;同色不露:「下半年規劃日」)。
 - 選色條不選圓點:DS 的圓點已被 Badge 的 dot 模式佔用(`../Badge/badge.spec.md:43`、`:75`)。
 - 唯讀(`readOnlyEvents` 或單筆 `readOnly`):同色、不帶滑過(`CAT_SUBTLE`),透明列不亮、不是手形。
 - 中性灰事件(`color: 'neutral'`,不屬於任何類別,例:全公司的假日)【AI 推導】:`categorical-color.ts` 的 `CAT_EVENT_NEUTRAL`(不進 12 色相的表;放在 categorical-color.ts 是決策總帳 2026-11-25 的 AI 判定)—— 長條 `--secondary` 底 + `--foreground` 字、可點時滑過換它自己的配對 `--secondary-hover`、唯讀只有底與字;色條 `--color-neutral-9`。依據:`../../tokens/color/color.spec.md`「Static Subtle Background」bg-secondary 列(站在這個底上而且可點的,滑過換 `--secondary-hover`)、Tag neutral 同底同字(`../Tag/tag.tsx#tagVariants`)、可點時的滑過先例 FileItem 靜態小膠囊(`../FileItem/file-item.tsx#FileItem`)、色條同 Tag / Avatar neutral solid 的 neutral-9。

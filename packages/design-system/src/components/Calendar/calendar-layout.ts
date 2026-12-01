@@ -686,6 +686,18 @@ export function calendarEventColor<C>(eventColor: C | undefined, source: { color
   return eventColor ?? source?.color
 }
 
+/**
+ * 有底色的事件方塊最前面露出的「一截來源色」(user 2026-12-01 定 SOURCE-STRIP,BL-161;calendar.spec.md「事件的兩種長相」前綴列):
+ * 屬於某個來源、而且來源色跟方塊畫的顏色不同(= 設了類別,類別色蓋過來源色)→ 回來源色;其餘回 undefined = 不畫 ——
+ * 沒有來源、沒設類別(方塊畫的就是來源色,兩者必同)、類別色跟來源色相同。
+ * `drawnColor` = 方塊實際畫的顏色(呼叫端解析過:事件自己的 ?? 來源的,認不得的值已落到 blue);
+ * `sourceColor` = 所屬來源解析後的顏色(來源沒設色 = blue,同來源清單勾選框的預設色;沒有所屬來源 = undefined)。
+ * 比的是畫出來的顏色,不是事件自己寫的值:認不得的值(方塊已落到 blue)遇到 blue 的來源不畫。判定表 scripts/test-calendar-layout.mjs S6。
+ */
+export function calendarEventSourceStripColor<C>(drawnColor: C, sourceColor: C | undefined): C | undefined {
+  return sourceColor === undefined || sourceColor === drawnColor ? undefined : sourceColor
+}
+
 /** 唯讀:整個月曆唯讀(`readOnlyEvents`)、這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的) */
 export function calendarEventIsReadOnly(
   event: { readOnly?: boolean },
