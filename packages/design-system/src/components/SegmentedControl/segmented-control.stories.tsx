@@ -71,8 +71,9 @@ export const DisabledReasonProbe: Story = {
     const [view, setView] = useState('list')
     const [align, setAlign] = useState('left')
     return (
-      // 垂直置中:上方留得出 Tooltip 的位置(閘量「Tooltip 在上方」;頂端放不下時 Radix 會翻到下方,那是撞邊規則、不是這裡要量的)
-      <div className="flex min-h-screen flex-col items-start justify-center gap-[var(--layout-space-loose)] p-[var(--layout-space-loose)]">
+      // 垂直置中:上方留得出 Tooltip 的位置(閘量「Tooltip 在上方」;頂端放不下時 Radix 會翻到下方,那是撞邊規則、不是這裡要量的)。
+      // 沒有頁首的內容區 = body:宣告 data-layout-body="fill"、只寫左右內距,上下交給容器(layoutSpace.spec.md 規則 1、2、4;layout-body-edges 閘)
+      <div data-layout-body="fill" className="flex min-h-screen flex-col items-start justify-center gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
         <SegmentedControl value={view} onValueChange={setView} aria-label="檢視">
           <SegmentedControlItem value="list" startIcon={List}>清單</SegmentedControlItem>
           <SegmentedControlItem value="board" startIcon={LayoutGrid} disabled>看板</SegmentedControlItem>
