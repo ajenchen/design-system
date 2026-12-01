@@ -11,7 +11,26 @@ const ROOT = F.ROOT
 const params = new URLSearchParams(location.search)
 let setFrameExternal: (n: number) => void = () => {}
 
+// The engine has no look of its own: until the film declares its style (core/style.ts), nothing renders. The reason
+// goes on screen, to the console and to window.__fatal, which lint.cjs / stills.cjs / cues.cjs / render.cjs print
+// before exiting 1.
+function StyleMissing({ problems }: { problems: string[] }) {
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: 96, background: '#ffffff', color: '#7f1d1d', whiteSpace: 'pre-wrap', /* @token-registry-ok: 影片引擎沒定風格時的錯誤頁，字要大到一開頁就讀得到 */ fontSize: 34, lineHeight: 1.5 }}>
+      {problems.join('\n\n')}
+    </div>
+  )
+}
+
 async function boot() {
+  const w = window as unknown as Record<string, unknown>
+  const problems = F.styleProblems()
+  if (problems.length) {
+    w.__fatal = `STYLE MISSING\n${problems.join('\n')}`
+    console.error(w.__fatal)
+    createRoot(document.getElementById('root')!).render(<StyleMissing problems={problems} />)
+    return
+  }
   const metas: Record<string, F.TakeMeta> = {}
   for (const t of F.TAKES) metas[t] = await (await fetch(`${ROOT}/${t}/meta.json`)).json()
   await F.preloadCutouts()
@@ -23,7 +42,6 @@ async function boot() {
   const root = createRoot(document.getElementById('root')!)
   await F.preloadFrame(Number(params.get('frame') ?? 0), metas)
   flushSync(() => root.render(<Root />))
-  const w = window as unknown as Record<string, unknown>
   w.__setFrame = async (n: number) => {
     await F.preloadFrame(n, metas)
     flushSync(() => setFrameExternal(n))

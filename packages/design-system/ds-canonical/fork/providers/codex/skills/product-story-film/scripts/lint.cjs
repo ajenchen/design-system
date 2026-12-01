@@ -1,13 +1,15 @@
 // Camera / time-remap lint of the story loaded in the running engine (PORT, default 5190). Exit code 1 on errors.
 // usage: node lint.cjs [--jumps jumps.json]
 //   --jumps also writes every in-place dissolve with its crop, for: python3 filmcheck.py jumps jumps.json cap/out
+//   a film without its own style fails here first (engine_ready.cjs): decide the style before editing
 const { chromium } = require('playwright');
 const fs = require('fs');
+const engineReady = require('./engine_ready.cjs');
 (async () => {
   const b = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   await p.goto(`http://localhost:${process.env.PORT || 5190}/?frame=0`, { waitUntil: 'networkidle' });
-  await p.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
+  await engineReady(p);
   const out = await p.evaluate(() => window.__lint());
   console.log(out);
   const j = process.argv.indexOf('--jumps');

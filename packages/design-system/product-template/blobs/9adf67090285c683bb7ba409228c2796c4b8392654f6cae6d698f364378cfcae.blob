@@ -30,6 +30,7 @@
 
 - `src/core/camera.ts`：鏡頭、取景、take 時間重映射的數學，例如 monotone cubic、clampCam、planOf。這些是純函數，影片和 camlint 共用同一份程式。
 - `src/core/camlint.ts`：鏡頭與播放速度的檢查。
+- `src/core/style.ts`：風格要寫哪些欄位，以及開機時的檢查；這裡沒有任何值。`src/style/<名稱>.ts`：一支片的風格，見下方「風格」。
 - `src/Film.tsx`：故事和所有鏡頭的畫法，兩者還混在一起，見下方「目標介面」。skill 出貨的版本內建一支**範例故事**（虛構的 Acme 團隊：上線倒數 21 天，群組裡的一句承諾被訊息淹沒 → 問 AI → 變成任務 → 排進行事曆），只用來示範每一種鏡頭；它的鏡頭數字和 `test/example-takes.json`、`scripts/tests/make_synthetic_takes.py` 是同一組。產品自己的片，故事部分照下方「換成新故事」換掉，跟著那支片的文字原始碼放在產品 repo 的 `docs/film/<片名>/video/src/`。
 - `src/lib/anim.ts`：easing、spring、keyframe 等工具。
 - `src/ui/primitives.tsx`：只剩 Logo 和 GradientText。不要在這裡重畫產品的 UI。
@@ -37,11 +38,15 @@
   - 原因：這些值用在 1080p 影片畫面上，或要跟著鏡頭縮放；設計系統的介面字級和圓角 token 都不涵蓋。
   - 新增一行有 `fontSize` 或 `borderRadius` 的樣式時，也要照做。每一行的理由要具體，至少 10 個字，而且不能跟其他行重複（`governance/consumer-governance.md`「Reasoned exemptions」）。
   - 不要把這些值改藏到別的副檔名或資料夾。治理刻意不允許用改名的方式躲過檢查。
-- **`STYLE`**（在 `Film.tsx` 的上方）：真實介面以外，所有畫上去的東西的樣子。每支片依產品調性和故事決定（story.md 第 6 節）；目前的值是內建範例故事的（沿用第一支認可成片的風格）。
-  - 包括：背景（深、淺）、浮起時的陰影、文字和強調色、淡化遮罩、章節字卡的句點和背光、開場大字的字型、暗角、回顧的連接線。
-  - 改 `STYLE` 只會換顏色和調子，品質底線不受影響（細邊框加短淡陰影、不發光、不做 3D）。
-  - 要配合產品介面本身的顏色（例：`emphs` 的 `bg`、聊天室後面的淡化底色），跟著各個鏡頭的資料寫，不放在 `STYLE`。
-  - 驗證：用目前的值時，畫面跟抽出前逐像素相同（golden test：28 張定格，涵蓋每一種鏡頭）。
+- **風格**（`src/style/<名稱>.ts`，欄位在 `src/core/style.ts`）：真實介面以外，所有畫上去的東西的樣子。**引擎本身不帶任何一套外觀，也沒有備用值。** 一支片先定風格（story.md 第 6 節：2–3 個方向附定格，負責人選定），再把 `Film.tsx` 的 `FILM_STYLE` 寫成選定的名稱。
+  - 沒指定、找不到那個檔、缺欄位，或鏡頭用到風格裡沒定義的氛圍時，引擎開機就停下，畫面和 console 都寫出原因；`lint.cjs`、`stills.cjs`、`cues.cjs`、`render.cjs` 也會印出原因並結束（exit 1）。
+  - 內建範例故事用它自己的風格 `src/style/example.ts`（沿用第一支認可成片的值）。它只屬於範例故事：裡面的 `onlyFor` 寫了範例的 take，take 不同的片拿它來用會被擋下。新片不從這些值改起。
+  - **氛圍（`moods`）**：故事每一種情緒的樣子，包括背景、文字和強調色、章節字卡的背光、元件放在背景上的陰影、浮起時淡化其他地方的顏色和濃度。每個鏡頭用 `mood` 指定它屬於哪一種，例如範例故事的 `tension`（轉折前，深色）和 `relief`（轉折後，米白）。轉折怎麼在畫面上看出來由風格決定：明暗、色溫、留白、密度都可以，不限深 / 淺，數量也不限兩種。
+  - 其他欄位：浮起陰影的顏色、章節字卡句點的漸層、開場大字的小標顏色和中文顯示字型、沉下去那段的暗角、回顧的連接線。
+  - 改風格只會換顏色和調子，品質底線不受影響（細邊框加短淡陰影、不發光、不做 3D）。
+  - 要配合產品介面本身的顏色（例：`emphs` 的 `bg`、聊天室後面的淡化底色），跟著各個鏡頭的資料寫，不放在風格裡。
+  - 比較方向：網址加 `?style=<名稱>`（`stills.cjs` 用 `STYLE=<名稱>`）會用另一個風格檔畫同一個故事，不必改 `FILM_STYLE`。
+  - 驗證（最早把顏色抽成 `STYLE` 的那一次）：畫面跟抽出前逐像素相同（golden test：28 張定格，涵蓋每一種鏡頭）。
 - **`BRAND`**（在 `Film.tsx` 的最上面）：片尾的品牌設定。拍片的人決定要不要換；產品的預設值寫在產品 repo 的 `docs/film/product-facts.md`。出貨的值是範例故事的（Acme），正式的片一定要換成產品自己的。
   - `name`：片尾的品牌名稱。
   - `wordWidth`：品牌名稱在 116px、粗體下的寬度。設成 `null` 會在瀏覽器裡自動量，換名稱時就這樣設。
@@ -142,9 +147,10 @@ node video/src/core/camlint.ts takes.json   # 或直接檢查一份鏡頭表（�
 
 1. 照 capture.md 寫 take 腳本並擷取；在關鍵時刻用 `c.mark()`，剪輯要對準的元件用 `c.rect()` 記下來。
 2. 把 `Film.tsx` 裡的故事部分換掉：
+   - `FILM_STYLE`：第一關選定的風格（已經是 `src/style/<方向>.ts`，見上方「風格」）
    - 矩形常數（改用 `meta.rects`）
    - `TAKES`
-   - `SHOTS`
+   - `SHOTS`（每個鏡頭的 `mood` 用這支片風格裡定義的氛圍）
    - `type`、`flood`、`bury`、`recap` 裡寫死的文字和元件（品牌集中在 `BRAND`）
    - `cutCues` 裡被排除的 mark 名稱
 3. 先放旁白的時間點（`vo`），再依旁白的長度調整 `keys` 的 `t`。
@@ -168,12 +174,13 @@ import { Bury } from './custom/Bury'                  // 這支片專屬的畫�
 
 export default defineStory({
   brand: { name: 'Acme', logo: '/brand/logo.svg', tagline: 'Nothing slips.', accent: '#2563eb' },
+  style: 'example',                                   // src/style/example.ts：這支片選定的風格（引擎沒有預設）
   output: { w: 1920, h: 1080, fps: 60 },
   chapters: { chat: { label: 'Chat', icon: 'MessageCircle' }, ai: { label: 'AI agent', icon: 'Sparkles' } /* … */ },
   shots: [
     title({ dur: 2.0, lines: ['上線倒數', '21 天'], vo: [['H1', 0.2]] }),
     montage({ dur: 3.4, cutouts: ['b_dm', 'b_mention', 'b_approvals', 'b_forward'], hero: 'b_all', vo: [['H2', 0.15]] }),
-    take({ name: 'Talk', take: 'story_chat2', theme: 'dark', dur: 9.3,
+    take({ name: 'Talk', take: 'story_chat2', mood: 'tension', dur: 9.3,
       card: { text: 'Talk', chapter: 'chat', hold: 1.4, unfold: 0.8, hero: rect('story_chat2', 'BANNER') },
       keys: [/* 同目前的寫法 */], emphs: [/* … */], cursor: [{ from: 0.02, to: 0.75 }], vo: [['S1', 1.6], ['S2', 7.7]] }),
     Bury({ dur: 6.4, take: 'story_chat2', src: 378, vo: [['P1', 0.9], ['P2', 3.3]] }),
@@ -200,9 +207,9 @@ bash scripts/tests/golden_engine.sh <old_workdir> <new_workdir>      # 定格、
 ```
 
 1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
-2. 把 `SHOTS`、矩形常數、`TAKES`、`CUTOUTS` 和 `RECAP_FRAMES` 搬到 `story/example.story.ts`；把 `TypeView`、`LogoView`、`FloodView`、`RecapView` 寫死的內容改成參數。golden test 必須完全相同。
+2. 把 `FILM_STYLE`、`SHOTS`、矩形常數、`TAKES`、`CUTOUTS` 和 `RECAP_FRAMES` 搬到 `story/example.story.ts`；把 `TypeView`、`LogoView`、`FloodView`、`RecapView` 寫死的內容改成參數。golden test 必須完全相同。
 3. `cutCues` 改成通用的輸出：鏡頭邊界、字卡、轉場、點擊、打字，以及所有 mark。各個 mark 要配什麼音效，交給故事的 `sound.sfx` 決定。配樂改讀 `sound.music`（見 sound.md）。golden test 只比畫面；聲音另外比對 cue 清單。
-4. 用一個新情境，只做到風格定格為止，確認換故事只需要動 story 檔、take 腳本和旁白稿。
+4. 用一個新情境，只做到風格定格為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿。
 
 ## 效能與穩定
 
