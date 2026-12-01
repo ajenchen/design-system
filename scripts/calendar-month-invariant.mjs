@@ -4,7 +4,7 @@
  *   保證: Calendar 月檢視畫出來的骨架與間距照 calendar.spec.md(量像素與讀屏樹,不看 class —— M32):
  *         T 外殼與工具列(calendar.spec.md「外殼」「工具列」,2026-11-27 起框只圍格子區):T1 工具列 = 一列 sm 控件(高 = --field-height-sm);
  *           T5 框只圍格子區(格陣四邊各 1、圓角、標 bounded;根節點沒有框與標記;工具列不在格子區裡、在它上方);T6 工具列 → 框 = tight;
- *           T7 第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣(同表格工具列);一般 / 大密度各量。FL-*(展示「填滿主畫面」flush;2026-11-29 起框跟著貼邊走
+ *           T7 第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣(同表格工具列);標準 / 寬鬆密度各量。FL-*(展示「填滿主畫面」flush;2026-11-29 起框跟著貼邊走
  *           【FRAME-FLUSH(定)】,貼邊一定沒框):格子區沒有框、不標 bounded,F1 格子區左右下 = 容器的邊、F2 工具列兩端離容器邊 = loose,T1 / T6 同上
  *          (2026-11-29 前另有 NB-*「不貼邊又不加框」,那個組合已不存在;四種檢視 × 貼邊 / 不貼邊見區塊 viewShell 的 V12)。
  *           ‹ / 今天 / › 包在 <nav>,名稱「行事曆月份導覽」;標題預設 h2、titleAs="h3" 時是 h3。
@@ -69,7 +69,7 @@
  *         WN 週數欄(展示「生產排程(週次)」+ Inspector en-GB / en-US 翻到 12 月):WN1 欄頭「週」在星期列第一格、欄頭寬 = 週數格寬(±0.5);
  *           WN2 每週第一格是 rowheader、0 個可聚焦、zh-TW 7 月 = 第 27–31 週、名稱「第 N 週」;WN3 字樣 fg-secondary、字重 400、上 4 高 24、水平置中;
  *           WN4 2026 年 12 月最後一列(含 2027-01-01)en-GB = 53、en-US = 1;
- *           WN5 週數格與日期格同一套【WEEKNUM-BOX(定)】(一般 / 大密度 × zh-TW 展示 / en-US Inspector 各一格,WN5-{md|lg}-{zh-TW|en-US}):
+ *           WN5 週數格與日期格同一套【WEEKNUM-BOX(定)】(標準 / 寬鬆密度 × zh-TW 展示 / en-US Inspector 各一格,WN5-{md|lg}-{zh-TW|en-US}):
  *           同一週的兩位數週數框與兩位數日期框比 —— 框寬、框高、框離格左、框離格頂都相同(±0.5)、週數字在框內左右差 ≤ 0.5、
  *           欄寬 = 2 × 4 + 日期框寬 + 格線 1(±0.5)、格線實量 1;兩位數週數 / 日期離格線的值只印不判(日期是比例字寬、週數是等寬數字,差多少看字型)。
  *         LD 載入中(展示「切換月份時載入」):LD1 格陣 aria-busy=true;LD2 每格事件區剛好一條高 24、aria-hidden 的骨架、沒有事件列;
@@ -79,14 +79,14 @@
  *           欄寬 62 在 scale(0.95) 下重新掛載(Storybook forceRemount),拿掉縮放後必須是寬版 —— 先量前提(真的重新掛載、掛載時比例 0.95、
  *           日期格畫面寬 ≤ 60),前提不成立 = 儀器失效。斷點看的是版面上的欄寬,不是畫面上被縮放後的寬。
  *         ML「+N」與當天清單(設計規格「狀態行為:「+N」清單開著」,年度使用者大會 7/22;calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」「焦點框」;
- *           一般 / 大密度各一趟):ML-esc play 開的清單按 Esc 關、焦點回「+N」;ML-trigger「+N」是原生 button、高 24、字級同事件列、色 = --fg-secondary、
+ *           標準 / 寬鬆密度各一趟):ML-esc play 開的清單按 Esc 關、焦點回「+N」;ML-trigger「+N」是原生 button、高 24、字級同事件列、色 = --fg-secondary、
  *           aria-haspopup=dialog、手形、名稱「{完整日期},還有 N 個事件」;ML-ring 鍵盤焦點的框往外(offset > 0);ML-row-ring 鍵盤打開清單時第一列的焦點框四邊都在捲動區裡(量幾何,往外會被頂邊裁掉 → 列往內畫);ML-click 真滑鼠點「+N」開清單、沒有開「新增事件」;
  *           ML-center 清單中心 = 格子中心(±0.5);ML-width 清單寬 ≥ 格寬;ML-open 開啟後焦點在第一筆事件;ML-head 標題列沒有分隔線、標題底 → 第一列 = tight
  *          (header-first-gap NOT_COVERED 登記的那一格由這裡量);ML-order 清單順序 = 格內排序、格內畫出來的同一個相對順序;ML-ro 唯讀的那一筆是純文字;
  *           ML-rowh 清單每一列(全天長條 / 唯讀純文字 / 有時段)外框高 = 列高 token(--tag-height-md,浮層上量),清單行高放大到 3 倍(模擬字型上下緣較大的平台)時也一樣;
  *           ML-half 捲在頂端時可見底邊切在第 N + 1 列(N = 9)的一半(±1;訊息印各列高);ML-sticky 捲到底標題列不動、內文頂 = 標題列底;ML-bottom 捲到底最後一列 → 底 = tight;
  *           ML-outside 點清單外面關清單、焦點不被搶回「+N」。期望值由規格與 token 現算(tight 讀浮層上的 --layout-space-tight),不 import 元件常數。
- *         DT 事件詳情浮層(設計規格「狀態行為:事件詳情開著」「狀態行為:從清單開詳情」;calendar.spec.md「事件詳情浮層」;一般 / 大密度各一趟):
+ *         DT 事件詳情浮層(設計規格「狀態行為:事件詳情開著」「狀態行為:從清單開詳情」;calendar.spec.md「事件詳情浮層」;標準 / 寬鬆密度各一趟):
  *           DT-name 浮層名稱 = 事件標題本身(PopoverTitle 自動接 aria-labelledby);DT-head 標題列 = PopoverTitle 一行 16px 標題(--font-body-lg-size × 1.5)、
  *           上 tight 下 loose、不畫底線、版面間距大檔(兩種密度都 16 + 24 + 24)、× 原生高 = 頁面 sm 欄位高(控制項大小不跟著放大)
  *           【DT-TITLE(定)+ 2026-11-27 事件詳情客製;修前 14px 標題、上下 tight + 底線】;DT-center 標題中線 = 標題列每一顆鈕(⋯ / ×)中線;DT-width 寬 432;
@@ -116,7 +116,7 @@
  *           V5 一開始捲到 07:00、只有時間格捲;V6 深色方塊不透出整點線(像素);V7 議程 loose 間距、沒有直線、天與天 1px;V8 格陣只有一個 Tab 停靠點(今天 07:00);
  *           V10 週 / 日星期列每欄「星期 + 日期框」整組水平置中【WEEK-HEAD-CENTER(定)】;V11 議程有框時框底 = 最後一天底(少量事件,框比容器矮)、
  *           「沒有事件」時框底 = 那一列底;V11-overflow 容器壓到 320 時框底 = 容器內距框底、框裡捲得到最後一天。每格各一個對照組(MUTANTS,block 'views')。
- *         V12 四種檢視 × 貼邊 / 不貼邊(區塊 viewShell;元件檢閱器 views / defaultView / flush;一般 / 大密度)【FRAME-FLUSH(定)】:
+ *         V12 四種檢視 × 貼邊 / 不貼邊(區塊 viewShell;元件檢閱器 views / defaultView / flush;標準 / 寬鬆密度)【FRAME-FLUSH(定)】:
  *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0、標 unbounded、最後一列底線 1;
  *           V12M 邊距 —— 不貼邊:格子區離容器左右 = loose、離容器底 = loose(議程框跟著內容長:≥ loose);貼邊:格子區左右下 = 容器的邊;
  *           V12T 工具列 —— 不貼邊:第一顆鈕左緣 / 最後一顆鈕右緣 = 框的兩緣;貼邊:離容器邊 = loose;
@@ -1341,8 +1341,8 @@ const BLOCKS = {
   },
   // ── 週數欄(calendar.spec.md「Cell 規則」週數欄【Q10(定)、Q10b(定)】、「間距」週數欄寬、「A11y 預設」週數欄名稱【AI 推導】)──
   async weekNumbers(mutate) {
-    // WN5 一般 / 大密度各量一次(週數框與日期框同一套);WN1–WN3 只在一般密度判(字樣與欄頭不隨密度變)
-    const pLg = await open(STORY.weekNumbers, { label: '生產排程(週次)大密度', mutate, density: 'lg' })
+    // WN5 標準 / 寬鬆密度各量一次(週數框與日期框同一套);WN1–WN3 只在標準密度判(字樣與欄頭不隨密度變)
+    const pLg = await open(STORY.weekNumbers, { label: '生產排程(週次)寬鬆密度', mutate, density: 'lg' })
     if (pLg) judgeWeekBox('WN5-lg-zh-TW', await page.evaluate(WEEK_BOX_PROBE))
     const p = await open(STORY.weekNumbers, { label: '生產排程(週次)', mutate })
     if (p) {
@@ -1392,7 +1392,7 @@ const BLOCKS = {
       })
       check(`WN4-${tag}`, year === want, `${tag} 2026 年 12 月最後一列(含 2027-01-01)週數 ${year}(規格 ${want})`)
     }
-    const usLg = await open(STORY.inspector, { label: 'Inspector en-US 週數欄 大密度', args: 'locale:en-US;showWeekNumbers:!true', mutate, density: 'lg' })
+    const usLg = await open(STORY.inspector, { label: 'Inspector en-US 週數欄 寬鬆密度', args: 'locale:en-US;showWeekNumbers:!true', mutate, density: 'lg' })
     if (usLg) judgeWeekBox('WN5-lg-en-US', await page.evaluate(WEEK_BOX_PROBE))
   },
   // ── 載入中(calendar.spec.md「狀態與邊界案例」載入中【Q11(定);一條 / 仍可操作 / 名稱不念筆數 = AI 推導】)──
@@ -2101,7 +2101,7 @@ const BLOCKS = {
   },
   // ── ML「+N」與當天清單(calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」「焦點框」;2026-11-26「+N」清單那一包)──
   // 設計規格「狀態行為:「+N」清單開著」:play 已點開 7/22 的清單。先按 Esc(量焦點歸還),再自己用真滑鼠點「+N」重開來量其餘各格
-  //(對照組在 open() 裡裝好、在這裡的動作之前生效;listDom = 清單開著之後才套的突變)。一般 / 大密度各一趟。
+  //(對照組在 open() 裡裝好、在這裡的動作之前生效;listDom = 清單開著之後才套的突變)。標準 / 寬鬆密度各一趟。
   async moreList(mutate) {
     for (const density of ['md', 'lg']) {
       const tag = `@${density}`
@@ -2337,7 +2337,7 @@ const BLOCKS = {
       // DT-width:寬 432(版面間距大檔左右內距 24,內容寬同改前 416 − 2 × 16;calendar.spec.md「事件詳情浮層」寬)
       check(`DT-width${tag}`, near(g.detail.width, SPEC.detailWidth), `詳情寬 ${fmtPx(g.detail.width)}(規格 ${SPEC.detailWidth})`)
       // DT-side:7/5 在星期的左半邊 → 先開右側、與事件隔 8、頂端對齊(calendar.spec.md「事件詳情浮層」位置【DT-DIRECTION(定)】子選單擺法);
-      // 下方放不下時由 Popover 的碰撞往上推、底貼視窗留 collisionPadding(同 DT-side-right 的 topOk;2026-11-27 版面間距大檔後大密度的詳情變高,
+      // 下方放不下時由 Popover 的碰撞往上推、底貼視窗留 collisionPadding(同 DT-side-right 的 topOk;2026-11-27 版面間距大檔後寬鬆密度的詳情變高,
       // 在 900 高的視窗裡會被推上去幾 px —— 那是碰撞規則,不是擺法錯)
       const sideTopOk = near(g.detail.top, g.tile.top) || (g.detail.top < g.tile.top && near(g.detail.bottom, g.vh - DETAIL_SIDE.edge))
       check(`DT-side${tag}`, near(g.detail.left - g.tile.right, 8) && sideTopOk,
@@ -2434,7 +2434,7 @@ const BLOCKS = {
           await waitSel(detailSel, 'closed')
         }
       }
-      // DT-outside(一般密度):減少動態下,地點改到一半點頁面空白 = 先提交再關(calendar.spec.md「點外面」(1));再打開看得到新的地點。
+      // DT-outside(標準密度):減少動態下,地點改到一半點頁面空白 = 先提交再關(calendar.spec.md「點外面」(1));再打開看得到新的地點。
       // 對照組(outsideAsEscape)改成按 Esc 取消編輯、再按 Esc 關 → 地點沒存 → 紅(證明這一格看得到「沒提交」)
       if (density === 'md' && (!mutate || mutate.outsideAsEscape)) {
         const tile = '[data-calendar-tile][data-calendar-event-id="d1"]'
@@ -2461,7 +2461,7 @@ const BLOCKS = {
         await page.emulateMedia({ reducedMotion: null })
       }
       if (density !== 'md' || mutate) continue
-      // DT-commit / DT-blank(只在一般密度、正式跑):改標題 → 月格跟著換;清空提交 → 還原原值
+      // DT-commit / DT-blank(只在標準密度、正式跑):改標題 → 月格跟著換;清空提交 → 還原原值
       const tileSel = '[data-calendar-tile][data-calendar-event-id="d1"]'
       const editTitle = async (text) => {
         await page.click(tileSel)
@@ -2754,7 +2754,7 @@ const BLOCKS = {
     }
   },
   // ── 四種檢視 × 貼邊 / 不貼邊(calendar.spec.md「外殼」【FRAME-FLUSH(定)】;calendar-views.spec.md「週 / 日檢視」外殼、「議程」框的高度與捲動)──
-  // 元件檢閱器(args:views 只開那一種、defaultView、flush;一般 / 大密度)。容器 = Calendar 根節點的父層(檢閱器:沒有頁首的內容區 = data-layout-body="fill",
+  // 元件檢閱器(args:views 只開那一種、defaultView、flush;標準 / 寬鬆密度)。容器 = Calendar 根節點的父層(檢閱器:沒有頁首的內容區 = data-layout-body="fill",
   // 上下由容器自判;左右不貼邊給 loose、貼邊不給)。
   //   V12F 框:不貼邊 = 格子區四邊 1、圓角 > 0、標 bounded、最後一列(月格最後一週 / 時間格第 48 格 / 議程最後一天)底線 0(外框當那一條);
   //            貼邊 = 四邊 0、標 unbounded(2026-11-29 起)、最後一列底線 1(自己收尾,同 DataTable 不加框)。
@@ -3105,7 +3105,7 @@ const MUTANTS = [
   // DT 事件詳情浮層:每一格一個退步
   { name: '詳情拿掉 aria-labelledby(浮層沒有名字)', block: 'detail', expect: ['DT-name@md', 'DT-name@lg'], detailDom: () => document.querySelector('[data-calendar-event-detail]')?.removeAttribute('aria-labelledby') },
   { name: '標題列放回 sm 欄位高的佔位(2026-11-27 前可編輯標題列的高,52 / 56)', block: 'detail', expect: ['DT-head@md', 'DT-head@lg'], css: '[data-calendar-event-detail] [data-slot="surface-header"] { --surface-chrome-slot-h: var(--field-height-sm) !important; }' },
-  // 用 translate 位移(不進定位器的量測):大密度的詳情 2026-11-27 起較高、會被碰撞往上推,改 margin 的話定位器會連 margin 一起推回、量不出錯位
+  // 用 translate 位移(不進定位器的量測):寬鬆密度的詳情 2026-11-27 起較高、會被碰撞往上推,改 margin 的話定位器會連 margin 一起推回、量不出錯位
   { name: '詳情開在事件下方(沒有側邊開、頂端對齊)', block: 'detail', expect: ['DT-side@md', 'DT-side@lg'], css: '[data-calendar-event-detail] { translate: 0 40px !important; }' },
   // 以位移重現舊幾何(元件的 side 由 React 傳給定位器,頁面外改不到):在星期右半邊、左側放得下 → 搬到事件左側隔 8(= 2026-11-26 前 sideTowardCenter 的結果)
   { name: '改回朝格陣中央(右半邊的欄往左開)', block: 'detail', expect: ['DT-side-right@md', 'DT-side-right@lg'],

@@ -2,7 +2,7 @@
 /**
  * @gate-contract
  *   保證: 說明頁(設計原則頁、展示頁、設計規格頁)**每一個**標題區 —— 建置裡全部 story 逐則開、不抽樣 —— 「標題底下幾塊」的判定:
- *         A1 一般密度(md)與大密度(lg)判得一樣。依據 packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:182
+ *         A1 標準密度(md)與寬鬆密度(lg)判得一樣。依據 packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:182
  *            「『一格版面間距』的門檻是固定值、不跟密度走」與 :192「兩塊以上 → loose(md、lg 相同)」;:175 記 user 2026-11-12 採的選項頁上寫
  *            「兩種密度結果一致」(user 逐字見同一行 :175)。「幾塊怎麼數」本身是【AI 推導】(:176)—— 2026-11-17 起它是文件頁對規格三題(:170–173,
  *            user 對 r12 第 1 題選乙)的自動近似、不是定義 —— 只住在產品 tutorial-page.tsx `headingContentOf`,本閘不抄。
@@ -14,7 +14,7 @@
  *         量法(scripts/lib/doc-heading-zones.mjs,section-gap 共用):每則 story 開 md 取「首次」標記 → 把標記全部打亂成 pending、送 Storybook
  *         `forceReRender`,等產品自己把每個標記寫回(頁面上沒有 pending)再等版面靜止 → 「重判」;有標題區的再開 lg 做同一件事。
  *         為什麼要重判:Storybook 把密度寫到 <html> 晚於標題判定(packages/storybook-config/preview.tsx 的 useEffect),用 lg 開頁時首次判定
- *         用的仍是一般密度的版面 —— 只比首次標記,A1 要抓的那種錯一個也看不到(--selftest 對照組 α 兩面都印)。
+ *         用的仍是標準密度的版面 —— 只比首次標記,A1 要抓的那種錯一個也看不到(--selftest 對照組 α 兩面都印)。
  *         A4 標題區之後是好幾個上下疊、其中有自帶標題的區塊時(2026-11-17):「標題區底 → 第一塊頂」= max(loose, 塊與塊之間最大的那一段)
  *            (容許 0.6px;產品判成一塊(one)的不在這一格 —— 塊與塊只隔元件微距,本來就是一塊;段落模式也不在 —— 內容是一段文字 / 清單,
  *            粗體開頭的清單項不是有標題的區塊,例:AppShell 設計原則「唯一判準:頂部標頭服務的範圍」)。
@@ -29,7 +29,7 @@
  *       兩種密度讀到同一個 loose(密度沒套上);完整掃描(沒有 --limit)時有判定的標題區 0 個、H3 / Desc / ExampleSection / TutorialRule 任一種 0 個、
  *       一塊 / 兩塊以上任一種 0 個、A4 適用的標題區 0 個。
  *       --selftest(同一支量法、同一個判定函式):判定表(不開瀏覽器);真頁面 Avatar 設計原則「使用指引」—— 現況三條全綠(前提);
- *       α 文件一開始就把一般密度的 tight 改成 8px → 紅的集合必須正好是 A1「Avatar 代表身份…」md one / lg many + A2 lg「Avatar 代表身份…」首次 one / 重判 many,
+ *       α 文件一開始就把標準密度的 tight 改成 8px → 紅的集合必須正好是 A1「Avatar 代表身份…」md one / lg many + A2 lg「Avatar 代表身份…」首次 one / 重判 many,
  *       同時印「只比首次標記:md one / lg one(看不到)」當量法的兩面對照;β 首次量完才把兩種密度的 tight 都改成 8px → 正好 A2 md、lg 各一筆
  *       「Avatar 代表身份…」首次 many / 重判 one,A1 必綠;γ 重判之後把每個 ExampleSection 的內容下推 4px → 正好那一頁每個有內容的標題區 A3 紅、
  *       數字正好多 4,A1 / A2 必綠;δ(A4)RadioGroup 設計規格「狀態行為」(ExampleStack 段落標題 + 有自帶標題的區塊)現況 A4 綠,
@@ -521,7 +521,7 @@ async function runSelftest(firstBrowser, server) {
   else out(`✓ 對照組 不存在的 story:落進儀器失效、點名該 id(種類 ${ghostKind}),不讀成「沒有標題區」`)
   await page.close().catch(() => {})
 
-  // α:另起一個瀏覽器(init script 跟著分頁一輩子):文件一開始就把一般密度的 tight 改成 8px、大密度不變
+  // α:另起一個瀏覽器(init script 跟著分頁一輩子):文件一開始就把標準密度的 tight 改成 8px、寬鬆密度不變
   const alphaBrowser = await launchBrowser()
   try {
     const alphaPage = await alphaBrowser.newPage({ viewport: VIEWPORT })
@@ -539,7 +539,7 @@ async function runSelftest(firstBrowser, server) {
     if (firstMd !== firstLg) alphaProblems.push(`α:只比首次標記就看得到 md ${firstMd} / lg ${firstLg} —— 「Storybook 晚於標題判定才寫密度」這個前提變了,重判這一步的理由要重寫`)
     problems.push(...alphaProblems)
     if (!alphaProblems.length) {
-      out(`✓ 對照組 α(文件一開始就把一般密度的 tight 改成 8px):紅 = 期望 —— A1「${target.slice(0, 20)}…」md ${reMd} / lg ${reLg},A2 lg 首次 ${firstLg} / 重判 ${reLg}`)
+      out(`✓ 對照組 α(文件一開始就把標準密度的 tight 改成 8px):紅 = 期望 —— A1「${target.slice(0, 20)}…」md ${reMd} / lg ${reLg},A2 lg 首次 ${firstLg} / 重判 ${reLg}`)
       out(`    兩面:只比首次標記 md ${firstMd} / lg ${firstLg}(看不到);重判後 md ${reMd} / lg ${reLg}(看得到)`)
     }
   } finally { await alphaBrowser.close().catch(() => {}) }

@@ -203,7 +203,7 @@ DialogContent 到 DialogBody 之間的**每一層**都必須是可收縮的 flex
 Radix Tabs Root 是裸 `display: block` + `min-height: auto`,夾在中間時整包內容原樣頂出容器
 (實測 204px 的 dialog 裡 Tabs Root 撐到 271px)。修法是讓 **Tabs Root 自己**成為
 `flex min-h-0 data-[orientation=horizontal]:flex-col`(`tabs.tsx`),consumer 不需要背咒語;
-已逐 story 比對 23 支含 Tabs 的畫面幾何 Δ=0。
+已逐 story 比對 23 支含 Tabs 的畫面幾何 Δ=0。**中間 wrapper 也要能撐滿**(2026-12-01,BL-151):`fill` 高度下,包著 DialogBody 的那一層(標頭內含分頁的 `<Tabs>`)若只有內容高,DialogBody 的 `flex-1` 吃不到剩下的高 —— 修前「標頭內含分頁」範例主體只有內容高、頁尾浮在中間、下面一截空白,某一頁只放一個 Empty 也置中不了。DialogContent 讓「直接包著 DialogBody 的子元素」撐滿(`[&>*:has(>[data-dialog-body])]:flex-1`,`dialog.tsx`),SheetContent 同一條(`data-sheet-body`);consumer 不用寫 class【AI 推導:`fill`「填滿可用高度」與 DialogBody 撐滿主體的既有規則在中間夾一層時的落地】。
 
 (2026-11-15 前本節與寬度同在「maxWidth」節之下;寬度的邊界 —— 受 inset 夾住、無下限 —— 搬到「寬度檔位」。)
 

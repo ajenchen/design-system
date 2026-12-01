@@ -275,7 +275,7 @@ function TabsOverflowBaseline() {
  *   - scroll / menu 模式、或 none + 尾端插槽 → 分頁列最外層(灰線 TabsOverflowBaseline 那一層):內距落在捲動區、⌄、尾端插槽**外面**,
  *     灰線 absolute 貼 padding box 照樣跨滿到邊。2026-11-29 前一律注入在 tablist(捲動區**裡面**):內距跟著內容捲走(捲到底分頁字被切在
  *     頁首邊上)、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 32 = 兩份 loose)—— user 2026-11-29 原話(問句):「為何 tabs內的元素看起來幾乎貼邊？」。
- * 閘:scripts/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,一般與大密度)。
+ * 閘:scripts/header-tabs-slot-invariants.mjs W2-溢出(頁首裡 ⌄ / 箭頭 / 捲動區的內距、最後一個字到 ⌄,標準與寬鬆密度)。
  */
 const TABS_INSET_ATTR = { 'data-tabs-inset': '' } as const
 

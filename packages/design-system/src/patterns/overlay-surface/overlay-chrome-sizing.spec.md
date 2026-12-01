@@ -83,9 +83,9 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 
 **核心 invariant**:overlay surface 內 **body field controls + footer Buttons 同一 size**(per-surface 一致)。違反 = 視覺重量割裂。
 
-**為什麼 Popover all-sm 而非 mix**:Popover 整體已是「輕量浮層」設計語言(chrome 短、title 小、版面間距鎖 md)。如果 body 用 md fields(一般密度 32 / 大密度 36 高)+ footer sm Buttons(28 / 32 高),視覺重量割裂破壞「輕量」一致性。**all-sm 是內部一致性**(body 與 footer 同高:一般密度 28、大密度 32,延伸 chrome 輕一級的密度)。
+**為什麼 Popover all-sm 而非 mix**:Popover 整體已是「輕量浮層」設計語言(chrome 短、title 小、版面間距鎖 md)。如果 body 用 md fields(標準密度 32 / 寬鬆密度 36 高)+ footer sm Buttons(28 / 32 高),視覺重量割裂破壞「輕量」一致性。**all-sm 是內部一致性**(body 與 footer 同高:標準密度 28、寬鬆密度 32,延伸 chrome 輕一級的密度)。
 
-**為什麼 Dialog all-md 而非 mix**:Dialog 是 heavy commitment chrome,body 操作往往 form-heavy,md(一般密度 32 / 大密度 36)是 Field family default(`--field-height-md` SSOT),footer Buttons 同 md commit 視覺重量配得上 modal 結論性。
+**為什麼 Dialog all-md 而非 mix**:Dialog 是 heavy commitment chrome,body 操作往往 form-heavy,md(標準密度 32 / 寬鬆密度 36)是 Field family default(`--field-height-md` SSOT),footer Buttons 同 md commit 視覺重量配得上 modal 結論性。
 
 **Drag handle / inline-action sizing**(對齊 `patterns/element-anatomy/inline-action.spec.md`):
 - Field sm/md 同 row → inline action **16 icon / 18 hover bg**
@@ -157,7 +157,7 @@ const CHROME_UNBOUNDED_SLOT =
 - Dialog header 只有 title + close X(sm,`dismiss` → 自動 `data-unbounded`)→ layout 佔位 24 → header = 48 md / 56 lg ✓
 - Dialog header 有 refresh/share(text variant)/ close(dismiss)sm → 全自動標 `data-unbounded` → 全部 layout 佔位 24 → header 仍 48/56
 - Dialog header 塞 primary sm(bounded,無 `data-unbounded`)→ primary layout 佔 28 → header = 52 md(自然長)
-- Popover header 同 pattern,但版面間距鎖 md:unbounded 時 21 + 12 × 2 = **45**(外加 1px 底線,實量一般 / 大密度都是 46;稽核 2026-11-11 抓到原寫「48 md / 56 lg」是錯的,與上表 45 及 `tokens/density/density.spec.md` 情境 1「Tier alignment」矛盾)
+- Popover header 同 pattern,但版面間距鎖 md:unbounded 時 21 + 12 × 2 = **45**(外加 1px 底線,實量標準 / 寬鬆密度都是 46;稽核 2026-11-11 抓到原寫「48 md / 56 lg」是錯的,與上表 45 及 `tokens/density/density.spec.md` 情境 1「Tier alignment」矛盾)
 
 **Rationale**:Unbounded 無 bg/border → 2×py-tight 過大,縮 layout 佔位至 xs(24)讓 header = chrome-header-height = 48 自然閉合,跟 Sidebar / page header / top bar 對齊。Bounded 自帶視覺重量,自然長到 52+,跟 footer 一致。
 
@@ -182,7 +182,7 @@ const CHROME_UNBOUNDED_SLOT =
 
 **做法**:Header 的 className 加 `EDITABLE_TITLE_HEADER_SLOT`(`overlay-surface.tsx` 檔尾;`<PopoverHeader className={EDITABLE_TITLE_HEADER_SLOT}>`,DialogHeader / SheetHeader / raw SurfaceHeader 用同一個常數)。它只設兩個變數,縮位公式沿用上方「Chrome dismiss size canonical」:
 
-| 項目 | 值從哪個 token 來 | 結果(一般 / 大密度) |
+| 項目 | 值從哪個 token 來 | 結果(標準 / 寬鬆密度) |
 |---|---|---|
 | × 與右側操作區的佔位(`--surface-chrome-slot-h`) | `--field-height-sm` | 28 / 32 = × 原生高,縮位量 0 |
 | 標題欄尾端讓位(`--surface-title-bleed` = SurfaceHeader 左欄的右外距,沒設時 0) | `--field-bleed`(= InlineEdit 垂直外伸的同一顆,`../../tokens/uiSize/uiSize.spec.md`「Field 外框寬與框內字線」) | 13 / 13 |
@@ -190,11 +190,11 @@ const CHROME_UNBOUNDED_SLOT =
 
 **為什麼佔位 = sm 欄位高**【AI 推導】:本檔的規則是「slot = 標題那一行的高」;標題是 InlineEdit 時,那一行是一列 sm 欄位(InlineEdit 編輯態就是 `<Input size="sm">`),不是一行 14px 字(21)。沿用 21 時 × 中線比標題那一列高 3.5(一般)/ 5.5(大)(2026-11-25 實測)。出處:2026-11-25 版 `calendar.spec.md`「事件詳情浮層」標題列「× 的佔位要跟這一行同高」(當時標【AI 推導,預覽時請 user 看】;該段 2026-11-27 已改成 PopoverTitle,這條推導留給本段的其他消費者)。
 
-**為什麼讓位 = 外伸量**【AI 推導】:InlineEdit 直向排列(獨立使用的預設)把滑過底色、外框與隱形編輯鈕往左右各外伸 `--field-bleed`(框寬 1 + 內距 12 = 13),讓字貼齊欄左緣(`../../components/InlineEdit/inline-edit.spec.md`「對齊盒」)。讓位直接讀同一顆 token,外伸量改了讓位跟著改(2026-11-25 前兩者都是 `--field-px` 12,字比欄左緣右 1px;同日一起改成 `--field-bleed`)。左邊吃進標題列左內距(loose 16 > 13);右邊沒讓位時穿過 8px 的 gap、蓋進 ×(外伸 12 時實測 4px),而 × 在一般流、隱形編輯鈕是絕對定位,點 × 左緣那 4px 進的是編輯、不是關閉(2026-11-25 實測,一般 / 大密度相同)。讓位後外框右緣到 × 左緣 = 標題列的 gap(8),點 × 的任何一點都是關閉。
+**為什麼讓位 = 外伸量**【AI 推導】:InlineEdit 直向排列(獨立使用的預設)把滑過底色、外框與隱形編輯鈕往左右各外伸 `--field-bleed`(框寬 1 + 內距 12 = 13),讓字貼齊欄左緣(`../../components/InlineEdit/inline-edit.spec.md`「對齊盒」)。讓位直接讀同一顆 token,外伸量改了讓位跟著改(2026-11-25 前兩者都是 `--field-px` 12,字比欄左緣右 1px;同日一起改成 `--field-bleed`)。左邊吃進標題列左內距(loose 16 > 13);右邊沒讓位時穿過 8px 的 gap、蓋進 ×(外伸 12 時實測 4px),而 × 在一般流、隱形編輯鈕是絕對定位,點 × 左緣那 4px 進的是編輯、不是關閉(2026-11-25 實測,標準 / 寬鬆密度相同)。讓位後外框右緣到 × 左緣 = 標題列的 gap(8),點 × 的任何一點都是關閉。
 
 **靜止 / 編輯同高(2026-11-25 修)**:InlineEdit 靜止外框連同上下各 1px 透明邊框 = 一列 sm 欄位高(一般 28 / 大 32),與編輯中的 `<Input>` 同高,所以靜止與編輯中的標題列都是 52 / 56、× 中線對準標題外框。修在 InlineEdit 那一邊:`../../components/Field/field-wrapper.tsx` 的 `fieldViewGeometry` 高度下限扣掉外框上下兩條 1px 邊框(`../../components/InlineEdit/inline-edit.spec.md`「純文字 view↔edit 零跳」),本常數不跟著改。修前靜止外框 30 / 34 → 靜止時標題列 54 / 58、× 中線比標題外框中線高 1px;InlineEdit 各範例的單行欄位同樣從靜止 30 變成 28(同日實測)。
 
-**閘**:`../../components/Popover/popover.anatomy.stories.tsx` 的 test-only `EditableTitleHeaderProbe`,它的 play 由 story-demo-focus 逐支執行(斷言不成立 → 該 story 渲染失敗 → 紅)。一般 / 大密度各一個浮層:× 中線離標題列內容區上緣 = sm 欄位高 / 2;標題外框右緣到 × 左緣 = gap;× 左緣內 1px 點到的是 ×;靜止時標題外框高 = sm 欄位高、標題列內容高 = 2 × tight + sm 欄位高、× 中線對準標題外框中線;編輯中標題列內容高同上、× 對齊輸入框那一列(容許都是 0.5px)。對照組(2026-11-25):拿掉佔位 → 量到 10.5、應 14,紅;拿掉讓位 → 量到 −4、應 8,紅;InlineEdit 高度下限不扣邊框 → 靜止標題外框量到 30、應 28,紅(同一份建置的標題列 54 應 52、× 與標題外框中線差 −1.0,也都超出容許);還原 → 綠。InlineEdit 高度下限扣邊框的寫法另由 `scripts/inline-edit-view-geometry-invariant.mjs` 逐尺寸鎖住。
+**閘**:`../../components/Popover/popover.anatomy.stories.tsx` 的 test-only `EditableTitleHeaderProbe`,它的 play 由 story-demo-focus 逐支執行(斷言不成立 → 該 story 渲染失敗 → 紅)。標準 / 寬鬆密度各一個浮層:× 中線離標題列內容區上緣 = sm 欄位高 / 2;標題外框右緣到 × 左緣 = gap;× 左緣內 1px 點到的是 ×;靜止時標題外框高 = sm 欄位高、標題列內容高 = 2 × tight + sm 欄位高、× 中線對準標題外框中線;編輯中標題列內容高同上、× 對齊輸入框那一列(容許都是 0.5px)。對照組(2026-11-25):拿掉佔位 → 量到 10.5、應 14,紅;拿掉讓位 → 量到 −4、應 8,紅;InlineEdit 高度下限不扣邊框 → 靜止標題外框量到 30、應 28,紅(同一份建置的標題列 54 應 52、× 與標題外框中線差 −1.0,也都超出容許);還原 → 綠。InlineEdit 高度下限扣邊框的寫法另由 `scripts/inline-edit-view-geometry-invariant.mjs` 逐尺寸鎖住。
 
 **命名**:`EDITABLE_TITLE_HEADER_SLOT` 與 `COMPACT_HEADER_SLOT` 同一族(標題列種類 + `HEADER_SLOT`);editable 對齊 InlineEdit 的 `editable` 參數;全 DS 沒有別的 EDITABLE_TITLE。外部對「可以就地改的標題」也用 editable:Ant Design Typography(Title 繼承)的 `editable`(<https://github.com/ant-design/ant-design/blob/b32d6e07af61f9de393abebe326acd68faddf4bd/components/typography/Base/index.tsx#L128>)、Chakra UI 的 `Editable`(<https://github.com/chakra-ui/chakra-ui/blob/6c9d5ea82043937f8c379fe8d5423d2dd13ff7ab/packages/react/src/components/editable/editable.tsx#L58>)。
 

@@ -366,7 +366,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 Prev/Next chevron 用 `<Button variant="text" size="xs" iconOnly>`(DS primitive 消費,不 hand-coded inline-flex)。透過 RDP v9 `components.PreviousMonthButton / NextMonthButton` override(本元件 `navLayout="around"` 下按鈕由 `DayPicker.js` 於首/末月 caption 兩側直渲;無 navLayout 時才走 `Nav.js` — 兩路徑皆消費此 override,`node_modules/react-day-picker/dist/esm/` 證實)。
 
-**Icon 顏色 = Button 預設 `text-foreground`(neutral-9 / 85% 黑)**,**對齊 DS 一致設計語言**(M23):
+**Icon 顏色 = Button 預設 `text-foreground`(neutral-9 實色;2026-12-01 起不透明,BL-141,`../../tokens/color/color.spec.md`「文字 / Icon 層級」)**,**對齊 DS 一致設計語言**(M23):
 - Icon-only Button 預設 = neutral-9(本 DS 既有 canonical)
 - `fg-muted`(45%)專屬 dismiss / inline action / placeholder(spec.md 既有定義)
 - chevron nav 是 functional navigation,不是 dismiss → 不該套 fg-muted 自開新 tier

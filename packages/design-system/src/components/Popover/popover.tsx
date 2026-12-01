@@ -278,11 +278,11 @@ const PopoverContent = React.forwardRef<
           // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
           hideWhenDetached={hideWhenDetached}
           // 控制項大小跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;lib/overlay-density.tsx):
-          // 一般密度頁面裡的大密度區塊打開的下拉,選項列 = 該區塊的值,跟觸發點對齊。
+          // 標準密度頁面裡的寬鬆密度區塊打開的下拉,選項列 = 該區塊的值,跟觸發點對齊。
           {...regionDensity}
           // 版面間距鎖 md(2026-06-15 canonical,原 data-density="md" 改為只鎖 layout-space):Popover 是
           // 輕量浮層,header/footer 用 py-tight(layout-space)→ 鎖 layout-space=md 保持精簡 padding;寫在上面那組屬性之後,
-          // 覆蓋讀到的版面間距檔位。[data-layout-space="md"] 有 reset selector(layoutSpace.css「鎖回一般密度」段)→ lg 上正確回到 md。
+          // 覆蓋讀到的版面間距檔位。[data-layout-space="md"] 有 reset selector(layoutSpace.css「鎖回標準密度」段)→ lg 上正確回到 md。
           data-layout-space="md"
           onOpenAutoFocus={(e) => { interactedOutsideRef.current = false; focusReturn.onOpenAutoFocus(e); resolvedOpenAutoFocus(e) }}
           onCloseAutoFocus={(e) => { exitFocus.onCloseAutoFocus(e); interactedOutsideRef.current = false }}

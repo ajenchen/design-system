@@ -115,7 +115,7 @@ export function halfRowCap({ rows, rowHeight, gap, before }: {
  * 清單型浮層預設完整看得到幾列(半列原則的 N;上限 = N.5 列),依列的長相分兩種:
  * - `single`:單行列(選單列 = 欄位高,`patterns/element-anatomy/item-anatomy.tsx` `ROW_PADDING_BY_SIZE`)
  * - `described`:帶說明的兩行列(標籤 + 說明,例:PeoplePicker 的人名 + 信箱;列高 = 欄位高 + 標籤與說明的間距 + 說明一行)
- * N 的由來(2026-11-24 實測,`command.spec.md`「清單捲動上限(半列原則)」):讓一般密度、md 尺寸的預設上限最接近改前寫死的 300px ——
+ * N 的由來(2026-11-24 實測,`command.spec.md`「清單捲動上限(半列原則)」):讓標準密度、md 尺寸的預設上限最接近改前寫死的 300px ——
  * 單行列高 32:N = 8 → 280、N = 9 → 312,取 9(差 12);兩行列高 49.6:N = 5 → 280.8、N = 6 → 330.4,取 5(差 19.2)。群組上內距 8 都算在內。
  */
 export const OVERLAY_LIST_ROWS = { single: 9, described: 5 } as const

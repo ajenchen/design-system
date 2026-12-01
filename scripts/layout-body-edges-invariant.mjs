@@ -86,7 +86,7 @@
  *         β 注入一行 CSS 讓容器不再自判(底一律 bottom)→ 同一格紅;另 SurfaceBody 三段範例(hug)紅「與頂部同值」;
  *         ε 一般按鈕 / 選單項目打開的對話框(Empty「建立任務」、DataTable 列動作「編輯」與「更多操作 → 刪除」)量得到;
  *         同一則不點(triggers:false)就量不到;
- *         ζ 觸發點按「自己的表面」(DataTable 篩選面板大密度「類別 篩選值」正中央是 Tag 移除鈕)全打得開,對照組按正中央 → 打不開(A103);
+ *         ζ 觸發點按「自己的表面」(DataTable 篩選面板寬鬆密度「類別 篩選值」正中央是 Tag 移除鈕)全打得開,對照組按正中央 → 打不開(A103);
  *         η 絕對定位的進度條算最後一個內容(FileItem 上傳管理面板精簡列:底 = 頂),對照組藏起進度條 → 量到說明字、紅(A104);
  *         θ 標頭的分隔線被元件規格拿掉(Calendar「+N」清單)→ 頂從標頭內容的底量(layoutSpace.spec.md 規則 2「量法三點」(2))、頂 = 底、綠;
  *           對照組畫回分隔線 → 改量標頭外框、紅「與頂部同值」;決策卡(body 後面還有一樣拿掉線的 footer)照舊量標頭外框、綠;
@@ -219,7 +219,7 @@ const CLICK_STORIES = [
   ['design-system-components-empty-展示--no-tasks', ['建立任務']],
   ['design-system-components-datatable-展示--row-actions', ['編輯', '更多操作 → 刪除']],
 ]
-/** --selftest ζ:觸發點正中央是欄位裡另一個有自己行為的東西(大密度第一個「類別 篩選值」正中央是 Tag 的移除鈕;A103) */
+/** --selftest ζ:觸發點正中央是欄位裡另一個有自己行為的東西(寬鬆密度第一個「類別 篩選值」正中央是 Tag 的移除鈕;A103) */
 const OWN_SURFACE_STORY = 'design-system-components-datatable-展示--filter-panel-states'
 const OWN_SURFACE_TRIGGER = '類別'
 /** --selftest η:最後一個內容是絕對定位的進度條(FileItem 精簡列;A104) */
@@ -300,7 +300,7 @@ export const discoverContainers = () => {
  * (d) 沒宣告的內容區(2026-11-29,BL-073;layoutSpace.spec.md 規則 2 開頭「頂部也由容器自己判…實作只住 layoutSpace.css」):
  * story 根節點裡、不在任何 body 裡,自己用版面間距 token 寫上內距(p-[var(--layout-space-loose)] / pt-tight 之類)、正上方沒有 chrome 標頭、
  * 裡面沒有別的容器 / 標頭的元素。回每一個的:上內距跟著哪個 token(把它暫時切到另一種密度看值跟不跟著換 —— 直接量「是不是用 token 寫的」,
- * 固定 16 的 p-4 在一般密度剛好等於 loose 也不會被當成 token)、第一個佔版面的東西(pageKit collectThings 頂邊最高的那個;沒框的按鈕裡的圖示
+ * 固定 16 的 p-4 在標準密度剛好等於 loose 也不會被當成 token)、第一個佔版面的東西(pageKit collectThings 頂邊最高的那個;沒框的按鈕裡的圖示
  * 往上找到按鈕本身)是不是控件、有沒有看得見的框、容器跟不跟著內容長(撐滿 / 貼內容,同 probeContainer 的直接量)。判定在 Node 端 judgeHandwritten。
  * 只在開頁那一刻量(點開觸發點之後的浮層裡沒有這種寫法;浮層的主體都是 DS body)。
  */
@@ -865,10 +865,10 @@ export function judgeRow(r, ex, { legacy = false } = {}) {
  * 對到的每一個都要等於 want(該密度);這一則有掃到卻一個都對不到 = 範例換了 → 紅。值是 user 定的,不是量到什麼寫什麼:出處寫在 source。
  */
 const BODY = 'data-slot=surface-body'
-const POPOVER_MD = (top, bottom) => ({ md: { top, bottom }, lg: { top, bottom } }) // 浮層外殼把版面間距鎖在一般密度(popover.tsx data-layout-space="md"),大密度同值
+const POPOVER_MD = (top, bottom) => ({ md: { top, bottom }, lg: { top, bottom } }) // 浮層外殼把版面間距鎖在標準密度(popover.tsx data-layout-space="md"),寬鬆密度同值
 export const GUARDS = [
   { key: 'datatable-filter-panel', story: 'design-system-components-datatable-展示--filter-panel-states', pick: { header: '篩選', container: BODY },
-    want: { md: { top: 12, bottom: 12 }, lg: { top: 16, bottom: 16 } }, // 範例把面板放在 Popover 根裡、不開浮層(沒有鎖密度):大密度 tight = 16
+    want: { md: { top: 12, bottom: 12 }, lg: { top: 16, bottom: 16 } }, // 範例把面板放在 Popover 根裡、不開浮層(沒有鎖密度):寬鬆密度 tight = 16
     source: '一串同樣的條目 頂 = 筆與筆之間 = 底:layoutSpace.spec.md 規則 2 表下(該段引 user 2026-11-14 原話,是問句、AI 評估同意:「…第一個條件距離頂部距離應該對齊篩選條件與篩選條件之間的gap?…」)' },
   { key: 'datatable-column-visibility-panel', story: 'design-system-components-datatable-展示--column-visibility-panel-states', pick: { container: BODY },
     want: { md: { bottom: 0 }, lg: { bottom: 0 } },
@@ -1146,8 +1146,8 @@ async function measureRound(page, extra, exSel) {
  * 一則 story × 一種密度:開頁量一次,再對每個觸發點「重開 → 先把現有容器打標記 → 點 → 等新的 role=dialog → 只量新出現的」。
  * triggers: false 只給 --selftest δ(證明點開這一步必要)。beforeMeasure(page) 只給 --selftest 注入破法。
  * 觸發點按「它自己的表面」(lib/launch-browser.mjs ownSurfacePosition,2026-11-17 A103):正中央可能落在欄位裡另一個有自己行為的東西上 ——
- * DataTable「進階篩選 — 各種狀態」大密度第一個「類別 篩選值」欄位窄到 186px,正中央 x 499 正好是 Tag「移除 Electronics」(489..505),
- * 按下去是把那個標籤拿掉、不是打開選單,於是被記成「點了不開」(一般密度欄位 206px、正中央 501 剛好在 × 右邊,沒事)。
+ * DataTable「進階篩選 — 各種狀態」寬鬆密度第一個「類別 篩選值」欄位窄到 186px,正中央 x 499 正好是 Tag「移除 Electronics」(489..505),
+ * 按下去是把那個標籤拿掉、不是打開選單,於是被記成「點了不開」(標準密度欄位 206px、正中央 501 剛好在 × 右邊,沒事)。
  * 產品與範例都對(按 × 本來就是移除);錯的是量具按的位置 —— 同 overlay-footer-gutter / select-all-footer 閘 2026-10-01 改用這支的理由。
  * 被蓋住的觸發點(2026-11-29,取代例外檔 triggers 的 *-covered 整則略過):點之前先打觸發點正中央(elementFromPoint)——
  * 命中的不在觸發點裡、而且它或祖先是層級表的浮層列(overlayLayersFromSpec:並存遮罩 / 並存 modal / AI agent 浮層 / 一般 modal 與錨定浮層)
@@ -1499,7 +1499,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
         if (!others.length || x.stories.includes('*') || new Set(hit.map((id) => shardOf.get(id))).size < 2) continue
         staleChecked.add(x.key)
         if (seen.has(x.key)) continue
-        // 兩種密度都要補(有的登記只在大密度發生,例:2026-11-17 A103 修掉前的 datatable-filter-panel-states-lg-combobox)
+        // 兩種密度都要補(有的登記只在寬鬆密度發生,例:2026-11-17 A103 修掉前的 datatable-filter-panel-states-lg-combobox)
         search: for (const id of [...others].sort()) for (const density of DENSITIES) {
           try {
             const got = await measureStory(w.page, server.origin, server.notFound, id, density, { exSel })
@@ -1869,7 +1869,7 @@ async function selftestBrowser(browser, server, ex) {
       const list = (got) => got.rows.filter((r) => /data-slot=surface-body/.test(r.containerDesc ?? '') && /^\d+月\d+日/u.test(r.headerText ?? ''))
       const now = list(await measureStory(page, server.origin, server.notFound, OPEN_HEAD_STORY, density, { exSel, explore: false }))
       const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
-      // 期望值讀容器自己的 tight:Popover 外殼把版面間距鎖在一般密度(popover.tsx data-layout-space="md"),大密度也是 12
+      // 期望值讀容器自己的 tight:Popover 外殼把版面間距鎖在標準密度(popover.tsx data-layout-space="md"),寬鬆密度也是 12
       const want = now[0]?.tight ?? NaN
       const lined = list(await measureStory(page, server.origin, server.notFound, OPEN_HEAD_STORY, density, {
         exSel, explore: false, beforeMeasure: (p) => p.addStyleTag({ content: '[data-calendar-more-list] [data-slot="surface-header"]{border-bottom:1px solid currentColor!important}' }),
@@ -2037,7 +2037,7 @@ async function selftestBrowser(browser, server, ex) {
         const run = (beforeMeasure) => measureStory(page, server.origin, server.notFound, story, density, { exSel, triggers: false, explore: false, beforeMeasure })
         const now = pick(await run(undefined))
         const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
-        const want = now[0]?.tight ?? NaN // 浮層外殼把版面間距鎖在一般密度(popover.tsx data-layout-space="md"):期望值讀容器自己的 tight
+        const want = now[0]?.tight ?? NaN // 浮層外殼把版面間距鎖在標準密度(popover.tsx data-layout-space="md"):期望值讀容器自己的 tight
         const noRule = pick(await run(dropControlRowRule))
         const nRed = noRule.flatMap((r) => judgeRow(r, ex).failures)
         const bare = pick(await run((p) => p.evaluate(() => { for (const el of document.querySelectorAll('[data-layout-region="control-row"]')) el.removeAttribute('data-layout-region') })))

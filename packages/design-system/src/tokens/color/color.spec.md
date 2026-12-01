@@ -91,12 +91,12 @@ Tailwind utility 透過 `@theme inline` 橋接 semantic token，元件寫 `bg-pr
 
 | Utility            | 用途 |
 |--------------------|------|
-| `text-foreground`  | 主要文字（一般資訊）|
+| `text-foreground`  | 主要文字（一般資訊）;實色,見下方「主要文字實色」|
 | `text-fg-secondary`| 次要資訊、helper text;閱讀時的結構標籤 —— DescriptionList 的 dt、DataTable 表頭、閱讀情境的 FieldLabel(`../../components/Field/field.spec.md`「閱讀情境」)。**三者同色的唯一清單在這一格**,各元件直接用 `text-fg-secondary`,不開別名;`scripts/reading-context-invariant.mjs` G3 量三者解出來同色 |
 | `text-fg-muted`    | placeholder、caption、弱化 icon(**non-disabled only**)|
 | `text-fg-disabled` | disabled 文字 + **disabled 元件內所有文字 / placeholder / icon**(state 勝 emphasis,M24)|
 
-文字色一律使用 neutral alpha token，疊加在任何背景都能維持對比。
+**主要文字實色、次要以下 alpha**(2026-12-01,BL-141):`text-foreground` 是實色 —— 值 = 黑 85% 疊在淺色主題底色(白)上的結果(`--color-neutral-9-opaque`),畫在白底上跟改前同一個顏色;深色主題的 neutral-9 本來就是白 100%,值不變。`text-fg-secondary` / `text-fg-muted` / `text-fg-disabled` 照舊用 neutral alpha token,疊加在任何背景都能維持對比。主要文字不用 alpha 的理由:文字色的透明度會讓同一段字裡的彩色 emoji 一起變淡(下游回報)。user 原話(2026-12-01,逐字):「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好」。【AI 解讀】「主色字」= 內文主要文字色 `--foreground`(互動主色 `--primary` = `blue-6` 本來就是實色,不用動);「emoji 顏色維持」= DS 不替 emoji 另外處理,次要 / 弱化 / 停用文字裡的 emoji 照舊跟著那一級的透明度;user 可更正。閘:`scripts/foreground-opaque-invariant.mjs`(每個主題 `--foreground` 不透明度 = 1、畫在該主題底色上與 neutral-9 同色;次要 / 弱化 / 停用不透明度 < 1)。
 弱化 icon hover 後變 `text-fg-secondary`。
 
 ### 已定案(禁再問):`--fg-muted` 在淺色主題未達 WCAG AA —— 維持現狀
@@ -919,7 +919,7 @@ shadcn compat aliases(`bg-background` / `bg-card` / `bg-popover` / `bg-destructi
 
 ### 運作原理
 
-CSS 變數在定義元素上解析。`:root` 的 `--foreground: var(--color-neutral-9)` 在 `:root` 就解析成 light 值，子孫繼承的是結果，不是 `var()` 表達式。
+CSS 變數在定義元素上解析。`:root` 的 `--foreground: var(--color-neutral-9-opaque)` 在 `:root` 就解析成 light 值，子孫繼承的是結果，不是 `var()` 表達式。
 
 為了讓 nested theme 正確重新解析，`semantic.css` 的所有語義 token 定義在 `:root, [data-theme]`。任何帶 `data-theme` 的元素都會重新解析所有語義 token，子元素自動跟隨。
 

@@ -131,7 +131,7 @@ Tabs trigger = **item-layout 橫向變體 + Button 高度系統**。對標 item-
 
 ## Size
 
-Tabs 有三種尺寸,**高度由 `--tab-height-*` token 控制**,隨 `data-density` 自動縮放。這三顆是 Tabs 自己的值,宣告住 `components/Tabs/tabs.css`(sm / md:預設 / 大密度覆寫 / 鎖回一般密度三段同檔;2026-11-11 從 `tokens/uiSize/uiSize.css` 搬來,值不變。lg:同檔「衍生值」段一行 `var(--chrome-header-height)`,2026-11-15 起,值不變 —— 見下方「Token alignment」)。元件程式直接讀 `var(--tab-height-*)`;沒有 Tailwind 轉接名(`h-tab-*` 2026-11-15 刪除:分頁高產品不讀,轉接名卻會隨對外彙總檔發給產品 —— 刪掉是收回不該開的口;規則住 `tokens/token-system.spec.md`「擺放」)。產品不讀不覆寫(分類表 `tokens/token-registry.json`;user 2026-11-10 token 第 4 題甲)。
+Tabs 有三種尺寸,**高度由 `--tab-height-*` token 控制**,隨 `data-density` 自動縮放。這三顆是 Tabs 自己的值,宣告住 `components/Tabs/tabs.css`(sm / md:預設 / 寬鬆密度覆寫 / 鎖回標準密度三段同檔;2026-11-11 從 `tokens/uiSize/uiSize.css` 搬來,值不變。lg:同檔「衍生值」段一行 `var(--chrome-header-height)`,2026-11-15 起,值不變 —— 見下方「Token alignment」)。元件程式直接讀 `var(--tab-height-*)`;沒有 Tailwind 轉接名(`h-tab-*` 2026-11-15 刪除:分頁高產品不讀,轉接名卻會隨對外彙總檔發給產品 —— 刪掉是收回不該開的口;規則住 `tokens/token-system.spec.md`「擺放」)。產品不讀不覆寫(分類表 `tokens/token-registry.json`;user 2026-11-10 token 第 4 題甲)。
 
 | Size | md density | lg density | 字體 | 何時用 | 世界級對照 |
 |------|-----------|-----------|------|--------|-----------|
@@ -215,7 +215,7 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 - Polaris:`canCreateNewView`「Whether to show the add new view Tab.」,新增鈕畫在分頁清單 `<ul>` 之外、緊接它後面([來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L46-L47)、[來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L598-L602))
 - Carbon:「Keep the trigger close enough to the new tab to associate the add action with the new tab item.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
 
-**閘**:`scripts/header-tabs-slot-invariants.mjs` W4(展示「尾端插槽幾何(量測用)」:與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸、overflowing 與實際幾何一致、[插槽][⌄] 順序,一般與大密度)。
+**閘**:`scripts/header-tabs-slot-invariants.mjs` W4(展示「尾端插槽幾何(量測用)」:與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸、overflowing 與實際幾何一致、[插槽][⌄] 順序,標準與寬鬆密度)。
 
 ---
 
@@ -255,7 +255,7 @@ Tabs 是 **navigation anchor**，不是 compact control：
 
 **TabsList 容器寬度(2026-06-12 user 拍板,解 L58 spec≠code)**:**跨滿父容器**(none 模式 `w-full`;scroll/menu 模式 inner list `min-w-full` 保留溢出成長)——底線連成整條、右端達內容區邊緣,與「跨父容器寬度、與 header border 對齊」的角色定義一致(對齊 Ant nav `left:0;right:0` 底線 / Primer UnderlineNav;shadcn 預設是 pill 式,另有 `line` 變體但 TabsList 仍是 `w-fit` 不跨滿,不適用)。Trigger 本身仍 hug content(上段不變)。**左右邊距 ownership**:TabsList **不自加水平 padding**——邊距由容器的 `--layout-space-loose` gutter 提供(standalone = 父容器 padding;經 header tabsSlot = header 注入,W2 lockstep),故 tab 左緣永遠對齊兄弟內容左緣([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L417-L431)、[來源](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L14)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/tabs.tsx#L28-L33))。
 
-**header 注入的內距加在哪一層**(2026-11-29;【AI 推導】user 的原話是問句(見本段末),做法 = 讓 header 裡的分頁列與獨立使用同一套幾何):Tabs 在要吃內距的那一層標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`)—— none 模式(沒有尾端插槽)是 TabsList 本身(灰線是它的 border、要跨滿);scroll / menu 模式與有尾端插槽時是**分頁列最外層**,內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線(`TabsOverflowBaseline`,貼 padding box)照樣跨滿到 header 邊。結果與獨立使用同一套幾何:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose、捲動區停在內容邊(捲到底時分頁字不會被切在 header 邊上)、最後一個字到 ⌄ = 一份 loose。2026-11-29 前一律注入在 TabsList(溢出模式下它在捲動區**裡面**):內距跟著內容捲走、套不到 ⌄,⌄ 右緣貼 header 邊、最後一個字到 ⌄ 兩份 loose(user 2026-11-29:「為何 tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？ssot是怎樣？是否有漂移？」)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(一般與大密度;對照組把內距搬回 TabsList 必紅)。
+**header 注入的內距加在哪一層**(2026-11-29;【AI 推導】user 的原話是問句(見本段末),做法 = 讓 header 裡的分頁列與獨立使用同一套幾何):Tabs 在要吃內距的那一層標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`)—— none 模式(沒有尾端插槽)是 TabsList 本身(灰線是它的 border、要跨滿);scroll / menu 模式與有尾端插槽時是**分頁列最外層**,內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線(`TabsOverflowBaseline`,貼 padding box)照樣跨滿到 header 邊。結果與獨立使用同一套幾何:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose、捲動區停在內容邊(捲到底時分頁字不會被切在 header 邊上)、最後一個字到 ⌄ = 一份 loose。2026-11-29 前一律注入在 TabsList(溢出模式下它在捲動區**裡面**):內距跟著內容捲走、套不到 ⌄,⌄ 右緣貼 header 邊、最後一個字到 ⌄ 兩份 loose(user 2026-11-29:「為何 tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？ssot是怎樣？是否有漂移？」)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度;對照組把內距搬回 TabsList 必紅)。
 
 **溢出模式(scroll / menu)的灰線畫在遮罩外(2026-11-17)**:溢出時 TabsList 在帶淡出遮罩(mask-image)的捲動容器裡,遮罩淡化的是整個內容 —— 灰線若是 TabsList 的 border,會跟著內容一起淡掉(scroll 模式右箭頭底下沒有線;menu 模式捲動區右端淡掉後才接上 ⌄ 的線,中間斷一格),「連成整條、右端達內容區邊緣」就不成立。所以溢出模式的灰線由捲動容器**外**那一層畫一條(橫跨淡出區、箭頭與 ⌄ 底下,一處 owner,`tabs.tsx` `TabsOverflowBaseline`);TabsList 的 border 只留 1px 透明列給選中底線疊合(見下節),不同時畫灰色 —— `--divider` 是半透明(9% 黑),兩條疊起來沒淡出的地方會變深。none 模式沒有遮罩,灰線仍是 TabsList 的 border。閘:`scripts/header-tabs-slot-invariants.mjs` W1-連續(沿 header 全寬逐點量分隔線那一列的像素,不能是背景色)。
 

@@ -231,17 +231,17 @@ function PermissionConditionsPanel({ density }: { density: DensityMode }) {
   return (
     // 密度只套在面板本身:標示與量測讀數留在頁面密度,兩欄的面板頂端才會對齊
     <div className="flex min-w-0 flex-1 flex-col gap-[var(--layout-space-tight)]">
-      <span className="text-caption text-fg-muted">{density === 'md' ? '一般密度' : '大密度'}</span>
+      <span className="text-caption text-fg-muted">{density === 'md' ? '標準密度' : '寬鬆密度'}</span>
       <div data-density={density} className="flex flex-col gap-[var(--layout-space-loose)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
         <span className="text-body font-medium text-foreground">權限條件</span>
         <p className="text-body text-foreground">「專案管理員」可以編輯「錯誤回報」類型的工作項目,條件如下:</p>
         <div className="grid items-start gap-[var(--layout-space-tight)]" style={{ gridTemplateColumns: 'max-content minmax(0, 1fr)' }}>
           <span ref={label} className="flex min-h-[var(--field-height-sm)] items-center text-body text-fg-secondary">這個角色是</span>
           <div ref={control}>
-            <Select size="sm" options={ROLE_OPTIONS} defaultValue="assignee" aria-label={`角色條件(${density === 'md' ? '一般密度' : '大密度'})`} />
+            <Select size="sm" options={ROLE_OPTIONS} defaultValue="assignee" aria-label={`角色條件(${density === 'md' ? '標準密度' : '寬鬆密度'})`} />
           </div>
           <span className="flex min-h-[var(--field-height-sm)] items-center text-body text-fg-secondary">而且狀態不是</span>
-          <Select size="sm" options={STATUS_OPTIONS} defaultValue="closed" aria-label={`狀態條件(${density === 'md' ? '一般密度' : '大密度'})`} />
+          <Select size="sm" options={STATUS_OPTIONS} defaultValue="closed" aria-label={`狀態條件(${density === 'md' ? '標準密度' : '寬鬆密度'})`} />
         </div>
         <p className="text-caption text-fg-muted">條件設定好才會生效。</p>
       </div>
@@ -265,7 +265,7 @@ export const ProductAlignment: Story = {
         <div className="flex max-w-3xl flex-col gap-[var(--layout-space-tight)]">
           <p className="text-body text-fg-secondary">
             條件文字「這個角色是」不是輸入框,是產品自己排的一列。它讀 <code>--field-height-sm</code> 當最小高度、內容垂直置中,
-            才會跟旁邊 <code>size=&quot;sm&quot;</code> 的選單同高;換到大密度兩邊一起變高,不用另寫數字。
+            才會跟旁邊 <code>size=&quot;sm&quot;</code> 的選單同高;換到寬鬆密度兩邊一起變高,不用另寫數字。
           </p>
           <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
             <PermissionConditionsPanel density="md" />
@@ -277,13 +277,13 @@ export const ProductAlignment: Story = {
       <TutorialSection title="可以讀的 12 顆,加上外框標頭高">
         <div className="max-w-3xl">
           <p className="text-body text-fg-secondary mb-[var(--layout-space-tight)]">
-            數字是在這一頁當場量出來的(左欄一般密度、右欄大密度)。標籤高、頭像重疊量是元件自己的值,住在主人元件的樣式檔,產品不讀。
+            數字是在這一頁當場量出來的(左欄標準密度、右欄寬鬆密度)。標籤高、頭像重疊量是元件自己的值,住在主人元件的樣式檔,產品不讀。
           </p>
           {/* 欄位標題 */}
           <div className="grid gap-x-[var(--layout-space-loose)] border-b border-border pb-[var(--layout-space-tight)]" style={{ gridTemplateColumns: ALIGN_COLS }}>
             <span className="text-caption text-fg-muted">token</span>
-            <span className="text-caption text-fg-muted">一般密度</span>
-            <span className="text-caption text-fg-muted">大密度</span>
+            <span className="text-caption text-fg-muted">標準密度</span>
+            <span className="text-caption text-fg-muted">寬鬆密度</span>
           </div>
           {ALIGNMENT_FAMILIES.map((family) => <AlignmentFamilyRows key={family.title} family={family} />)}
         </div>

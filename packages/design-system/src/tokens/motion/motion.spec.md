@@ -23,7 +23,7 @@ benchmark:
 
 Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延遲時間(對齊 token 名 `delay` 術語)。**目的不是動畫長度,是「user 真的想看」過濾器** — 短暫滑過不該觸發 expensive overlay(ProfileCard fetch 資料 / Tooltip 視覺擾動)。
 
-**Scope**:motion token 統一在 `--motion-*` 前綴下,三個 sub-family:(A)**delay**(hover 開/關延遲,見下;2026-11-15 起值只住程式常數 `motion.ts`,CSS 名字退場,見下表後的註)(B)**進出場動畫**(overlay fade/zoom/slide 的 duration/easing/幾何,與原地展開收合的高度動畫,見「進出場動畫 token」段與「開合動畫:何時播、怎麼收尾」段)(C)**在畫面上變化**(開著的浮層換尺寸,2026-11-29 起,見「在畫面上變化」段)。overlay 開啟後的 fetch loading 視覺(skeleton / 留空)屬各 consumer 元件 spec,不在 motion token scope。
+**Scope**:motion token 統一在 `--motion-*` 前綴下,三個 sub-family:(A)**delay**(hover 開/關延遲,見下;2026-11-15 起值只住程式常數 `motion.ts`,CSS 名字退場,見下表後的註)(B)**進出場動畫**(overlay fade/zoom/slide 的 duration/easing/幾何,與原地展開收合的高度動畫,見「進出場動畫 token」段與「開合動畫:何時播、怎麼收尾」段)(C)**在畫面上變化**(開著的浮層換尺寸 2026-11-29 起;側欄收合、原地展開、輪播指示點 2026-12-01 起;見兩段「在畫面上變化」)。overlay 開啟後的 fetch loading 視覺(skeleton / 留空)屬各 consumer 元件 spec,不在 motion token scope。
 
 ## 三層 tier 系統
 
@@ -106,7 +106,7 @@ Overlay(Tooltip/Popover/HoverCard/DropdownMenu/Dialog/Sheet/FileViewer)的 fade/
 | `--motion-duration-surface` | `250ms` | 模態面板(Dialog/Sheet/FileViewer,面積大位移遠→慢一階) | Material medium1 / Polaris 250([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/motion.ts#L59-L60)) |
 | `--motion-easing-enter` | `cubic-bezier(0,0,0,1)` | 進場(減速,快起平滑落定) | Material standard-decelerate(企業級中性沉穩)([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-motion.scss#L51-L52)) |
 | `--motion-easing-exit` | `cubic-bezier(0.3,0,1,1)` | 出場(加速) | Material standard-accelerate([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-motion.scss#L49-L50)) |
-| `--motion-easing-standard` | `cubic-bezier(0.2,0,0,1)` | 在畫面上變化(開始與結束都在畫面上,兩頭緩;2026-11-29,見「在畫面上變化」段) | Material standard「Easing used for utility focused animations that begin and end on screen.」([來源](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L122-L124)) |
+| `--motion-easing-standard` | `cubic-bezier(0.2,0,0,1)` | 在畫面上變化(開始與結束都在畫面上,兩頭緩):開著的對話框換寬(2026-11-29)、側欄收合、原地展開的內容與箭頭、輪播指示點(2026-12-01,BL-083);見兩段「在畫面上變化」 | Material standard「Easing used for utility focused animations that begin and end on screen.」([來源](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L122-L124)) |
 | `--motion-duration-disclosure` | `200ms` | 原地展開收合的高度動畫(TreeView 子項 / Accordion 內容 / AgentPanel 思考塊;共用 SSOT `disclosure-motion.ts`) | 現況值,不是新選的:三個消費者 2026-07-14 起實際渲染的都是 tw-animate-css 1.4.0 collapsible / accordion 工具類的預設 `.2s`(`node_modules/tw-animate-css/dist/tw-animate.css`),也是 `components/AgentPanel/agent-panel.spec.md`「動畫總表」「思考塊開合」那一列(200ms)與舊 base.css accordion 的宣告。2026-10-07 收成 token(待辦總帳 T8,見「開合動畫」段) |
 
 **滑入距離與縮放不開 token**(2026-11-15):原表的 `--motion-enter-distance`(0.5rem)與 `--motion-enter-scale`(0.95)從來沒有讀者 —— 7 個浮層的實際值由各自的 tw-animate-css 幾何 class(`slide-in-from-*-2` = 8px、`zoom-in-95`)帶,改 token 什麼都不會變(稽核 P08)。幾何本來就照下方原型各自帶(`overlay-motion.ts` 檔頭「幾何 per-prototype 各自帶」),所以兩顆退場、值不變;8px / 0.95 的出處(shadcn popover.tsx#L32 的 `slide-in-from-*-2` / `zoom-in-95`,[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L32))照舊。另一條路是把 7 個浮層改成讀 token(稽核建議的做法之一),會動到 7 個元件的動畫 class 組合,而靜態量測驗不到動畫中間格,這次不做。【AI 推導 2026-11-15:兩條路都在稽核 ACTION 裡,選了不動元件、畫面零差異的那一條】
@@ -165,7 +165,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 | 箭頭打開的是 | 箭頭常數 | 時長 | 曲線 | 消費者 |
 |---|---|---|---|---|
-| 原地展開(內容在原處長出來 / 收起來) | `disclosureIndicatorMotion`(`disclosure-motion.ts`;與 `disclosureMotion` 共用 `DISCLOSURE_TIMING`) | `--motion-duration-disclosure` 200ms | `ease-out`(CSS 關鍵字,= 內容高度動畫的曲線) | TreeView 子項(`components/TreeView/tree-view.tsx#TreeItem`)、Accordion 標題(`components/Accordion/accordion.tsx#AccordionTrigger`)、AgentPanel 思考塊(`components/AgentPanel/agent-panel.tsx#AgentThinking`)、Sidebar 可收合群組(`components/Sidebar/sidebar.tsx#SidebarGroupLabel`)、DataTable 展開列(`components/DataTable/data-table.tsx#DataTableInner`) |
+| 原地展開(內容在原處長出來 / 收起來) | `disclosureIndicatorMotion`(`disclosure-motion.ts`;與 `disclosureMotion` 共用 `DISCLOSURE_TIMING`) | `--motion-duration-disclosure` 200ms | `--motion-easing-standard`(兩頭緩,= 內容高度動畫的曲線;2026-12-01 BL-083 起,改前 CSS 關鍵字 `ease-out`,見「在畫面上變化:側欄收合、原地展開、輪播指示點」段) | TreeView 子項(`components/TreeView/tree-view.tsx#TreeItem`)、Accordion 標題(`components/Accordion/accordion.tsx#AccordionTrigger`)、AgentPanel 思考塊(`components/AgentPanel/agent-panel.tsx#AgentThinking`)、Sidebar 可收合群組(`components/Sidebar/sidebar.tsx#SidebarGroupLabel`)、DataTable 展開列(`components/DataTable/data-table.tsx#DataTableInner`) |
 | 浮層(打開 Popover 的觸發點) | `overlayIndicatorMotion(open)`(`overlay-motion.ts`;常數 `OVERLAY_INDICATOR_OPEN` / `OVERLAY_INDICATOR_CLOSED`) | `--motion-duration-overlay` 150ms | 打開 `--motion-easing-enter`、收起 `--motion-easing-exit`(= `overlayMotion` 的進場 / 出場) | Select(`components/Select/select.tsx#CustomSelect`)、Combobox(`components/Combobox/combobox.tsx#CustomCombobox`)、AgentPanel 歷史(`components/AgentPanel/agent-panel.tsx#AgentPanelHeader`) |
 
 - 這張表是閘的登記簿(`motion-ssot-invariant` M6e 直接讀它):每處會轉的箭頭以 **`檔案#它所在的頂層宣告`**(元件 / 函式名)對應到一列,必須用該列的箭頭常數;同一檔有兩種箭頭(AgentPanel 歷史 vs 思考塊)靠宣告名分開。新增會轉的箭頭要先在這裡登記 `檔案#宣告名` 與它打開的是哪一類 —— 未登記、用了另一組、登記了卻找不到箭頭、**用行號登記**,閘都紅。**不用行號當身分**:行號一改檔就過期 —— 2026-10-20 前登記的 8 處有 7 處行號已過期,而閘當時「同一檔取最近的一行、不比距離」,過期了照樣綠(獨立驗證 OV-05;M37 用「這個檔有箭頭」代替「登記的那一行是箭頭」)。宣告改名會讓登記紅(未登記 + 登記過期),那是身分真的變了,改表即可。
@@ -218,9 +218,31 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 **效能**:換寬每一格都會重排框內內容(警告原文見上表 Atlassian 那一列,[use-legacy-resizing.d.ts](https://unpkg.com/@atlaskit/motion@10.0.3/dist/types/resizing/use-legacy-resizing.d.ts))。實測(2026-11-29,本機 headless Chromium 147、視窗 1280,Dialog 展示「開著換寬度」md ↔ lg,任務那邊帶 3 列子任務表;CDP `Performance.getMetrics` 換檔前後的累計差,headless 的影格時間不當證據):過渡那 250ms 約 19 次版面計算、合計 3–4ms(每次約 0.2ms);CPU 降速 4× / 6× 時平均每次 0.7–1.0ms、合計 13–19ms。超過 50ms 的長影格(Long Animation Frame)過渡時 0–1 個(60 / 73ms,只在切到任務那一下),「減少動態、瞬間換」同一下也有(65ms;6× 時 201ms)—— 那是掛上表格本身的成本,不是過渡造成的。結論:可接受【AI 推導】。
 
-**不在此段**:側欄收合寬度(`sidebar.tsx` 寫死 200ms linear)、原地展開的曲線(`ease-out`)—— 要不要改吃同一顆是另一題。
+**同一顆曲線的其他消費者**:側欄收合寬度、原地展開的內容與箭頭、輪播指示點 —— 2026-12-01 起改吃同一顆(原本是另一題),見下一段。
 
 **機械強制**:`scripts/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3(瀏覽器,Dialog 展示「開著換寬度」兩個方向:計算後的過渡 = 250ms + 這顆曲線、途中真的在內插且中心 ≤ 1px 不動、減少動態下沒有過渡、打開那一下沒有寬度過渡);`--selftest` 各注入一個壞形狀必紅。
+
+## 在畫面上變化:側欄收合、原地展開、輪播指示點(2026-12-01,0.1.0-beta.158;BL-083)
+
+**規則**:在畫面上開始、也在畫面上結束的尺寸變化,一律吃上一段那一顆兩頭緩曲線 `--motion-easing-standard`(開始慢、中間快、結束慢),時長照各自原本的值不變;只宣告在 `motion-safe:` 底下(本檔「何時播」),要求減少動態時直接換。
+
+| 什麼 | 時長(不變) | 曲線 | 住處 |
+|---|---|---|---|
+| 對話框開著換寬 | `--motion-duration-surface` 250ms | `--motion-easing-standard` | `overlay-motion.ts` 的 `surfaceResizeMotion`(上一段) |
+| 側欄收合 / 展開的寬度與標頭內距(細列與 offcanvas 是同一個外框、同一條) | 200ms(元件值,只有側欄兩處讀,`../token-system.spec.md` 判斷流程第 0 題不開 token) | 同上;改前 `linear` 等速 | `components/Sidebar/sidebar.tsx` 的 `Sidebar` 外框、`SidebarHeader` |
+| 原地展開的內容高度與箭頭(TreeView / Accordion / AgentPanel 思考塊 / Sidebar 群組箭頭 / DataTable 展開列箭頭) | `--motion-duration-disclosure` 200ms | 同上;改前 CSS 關鍵字 `ease-out` | `disclosure-motion.ts` 的 `DISCLOSURE_TIMING`(內容與箭頭同一份,「展開箭頭跟它打開的東西同步」照舊成立) |
+| 輪播指示點寬度 | 150ms(改前沒寫、吃的是 Tailwind 預設時長;元件值) | 同上;改前 Tailwind 預設 `cubic-bezier(0.4, 0, 0.2, 1)` | `components/Carousel/carousel.tsx` 的 `CarouselDots` |
+
+**來源**:
+
+- 2026-12-01 決策頁 Q1,選項甲畫面欄原文(逐字):「側欄、手風琴、樹、AI 思考塊、表格展開列、側欄群組箭頭,全部「慢起、快中、慢停」,跟對話框換寬同一條」。user 沒有在這一題留言;依 user 原話「我把有意見的部分都留言在成品裡面了」照 AI 建議甲【AI 解讀,user 未逐題表態】。
+- 時長不動:原地展開 200ms 是 user 2026-10-07 定過的(上方「展開箭頭跟它打開的東西同步」);側欄 200ms、輪播 150ms 照舊【AI 推導】。輪播指示點不在選項甲原文裡,是同族掃描一起判的(BL-083 的 miss158-9)【AI 推導】:它的寬度在畫面上變化,改前的 Tailwind 預設曲線本來就是兩頭緩,只是沒接 token。
+- 減少動態的寫法由 `motion-reduce:duration-0` 統一成只在 `motion-safe:` 底下宣告過渡(工程,看起來一樣)。
+- 世界級指引的原文見上一段「世界級」表(在畫面上開始也結束的變化用兩頭緩,等速只給轉圈圈這類機械動畫)。實作:MUI 收成細列的側欄寬度用兩頭緩的 `sharp` 曲線(<https://github.com/mui/material-ui/blob/5855b60ccd5c4f901de0203fe6bee5f53c4a902d/docs/data/material/components/drawers/demos/mini/MiniDrawer.tsx#L28-L38>、曲線值 <https://github.com/mui/material-ui/blob/5855b60ccd5c4f901de0203fe6bee5f53c4a902d/packages/mui-material/src/styles/createTransitions.js#L14-L31>);原地展開 Angular Material 展開面板 `cubic-bezier(0.4, 0, 0.2, 1)`(<https://github.com/angular/components/blob/196fd792c9812c370c531fc6562977bbf4a898fb/src/material/expansion/expansion-panel.scss#L73>)、Ant Design Collapse `motionEaseInOut`(<https://github.com/ant-design/ant-design/blob/3117ecc1aa1f4f91a378fba6ec2fefebdc3c50d2/components/style/motion/collapse.ts#L6-L13>)、Polaris Collapsible 預設 `--p-motion-ease-in-out`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Collapsible/Collapsible.tsx#L32-L35>)。
+
+**不在此段**:AgentPanel 入口鈕形態切換(`../../components/AgentPanel/agent-panel-fab.spec.md`「動作」2026-09-03 另定 150ms + 進場曲線);進度條填色寬度(`ProgressBar` 的 `transition-all duration-300`)這一題沒有判,維持現狀【AI 推導:不在選項甲範圍】。
+
+**機械強制**:`scripts/motion-ssot-invariant.mjs` M7(靜態:原地展開 SSOT 內容與箭頭的曲線 = 這顆;DS 原始碼(story 除外)每處寬 / 高 / 內距過渡同一行吃這顆、過渡寫在 `motion-safe:` 底下;AgentPanel 入口鈕那一處登記為例外附理由;`--selftest` 注入改前的側欄、輪播與 `ease-out` 箭頭常數必紅)。原地展開內容與箭頭逐格同步仍由 `scripts/open-close-motion-invariant.mjs` C1 / C2 量。
 
 ## hover 回饋不做過渡(2026-09-10 user 拍板;2026-09-26 延伸到字色、外框與滑過淡入)
 

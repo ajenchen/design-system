@@ -7,7 +7,7 @@
 //   日期區間 / 日期單日;把這些浮層一次排進兩種密度的區塊只為了量,不是業務情境的示範,加成 story 會多出預覽站看得到的畫面。
 //   Popover 版的 Select 有現成的 story(uiSize「產品對齊用的共用尺寸」),那 4 格仍然在 story 上量,不放進這裡。
 //
-// 長相:一頁兩個並排的區塊 —— `data-odt-region="md"`(一般密度)與 `"lg"`(大密度),各自寫 `data-density`。
+// 長相:一頁兩個並排的區塊 —— `data-odt-region="md"`(標準密度)與 `"lg"`(寬鬆密度),各自寫 `data-density`。
 // 整頁密度由閘在開頁時寫到 `<html data-density>`(夾具頁預設 md,scripts/lib/storybook-css-fixture.mjs 的頁面樣板)。
 // 每個區塊裡各放(情境:工作項目頁的工具列):
 //   data-odt-kind="dropdown"      「更多動作」按鈕 → 下拉選單(內容 data-odt-content="dropdown"),裡面「移動到」開子選單(data-odt-content="submenu")
@@ -41,7 +41,7 @@ function Region({ tier }: { tier: Tier }) {
   const [due, setDue] = React.useState('2026-11-21')
   return (
     <section data-odt-region={tier} data-density={tier} style={regionStyle}>
-      <p style={{ margin: 0, fontSize: 12 }}>{tier === 'md' ? '一般密度區塊' : '大密度區塊'}</p>
+      <p style={{ margin: 0, fontSize: 12 }}>{tier === 'md' ? '標準密度區塊' : '寬鬆密度區塊'}</p>
       <div data-odt-kind="dropdown">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

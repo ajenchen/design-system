@@ -335,8 +335,8 @@ const DialogContent = React.forwardRef<
         // (`overlay-surface.tsx:174-176` 逐字:「parent(PopoverContent / HoverCardContent /
         // Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden」)。Popover/HoverCard 一直有,
         // Dialog 與 Sheet 漏了 → 視窗變矮時內容直接畫到圓角容器外面(2026-09-12 user 截圖)。
-        // 少了 min-h-0,dialog 自己在 flex 容器裡也收縮不到 max-height 以下。
-        "flex flex-col overflow-hidden min-h-0 bg-surface-raised rounded-lg border border-border",
+        // 少了 min-h-0,dialog 自己在 flex 容器裡也收縮不到 max-height 以下。包著主體的中間層(例:標頭內含分頁的 <Tabs>)也要撐滿:那一層撐滿,DialogBody 的 flex-1 才吃得到剩下的高 —— 修前 fill 高度的分頁對話框主體只有內容高、頁尾浮在中間、下面一截空白,只放一個 Empty 也置中不了(2026-12-01 BL-151;dialog.spec.md「父層契約」)
+        "flex flex-col overflow-hidden min-h-0 bg-surface-raised rounded-lg border border-border [&>*:has(>[data-dialog-body])]:flex-1",
         // 2026-11-26(產品 canary 回報 C11):對話框裡沒有可聚焦控件時開啟落點退回殼本身,修前殼畫出 2px 焦點框(同族 Popover 早已抑制)。
         // @focus-suppress E — E 浮層程式落點;承擔者:對話框殼,body 與 footer 都沒有可聚焦控件時開啟落點退回殼本身(本檔 handleOpenAutoFocus);殼本身不可操作,內部控件各自有指示
         "outline-none",

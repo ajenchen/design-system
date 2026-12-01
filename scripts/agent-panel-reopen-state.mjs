@@ -6,7 +6,7 @@
 //
 // ── P 系列(2026-11-26,第六輪決策卡 E1)── 代理回覆的內文
 // SSOT:`components/AgentPanel/agent-panel.spec.md`「4. AgentMessage」的「代理回覆的內文」(user 2026-11-26 選 A)。
-// 量展示「回覆內文:段落、清單與引用」裡含 blockquote 的那一則代理回覆,一般 / 大密度各一次:
+// 量展示「回覆內文:段落、清單與引用」裡含 blockquote 的那一則代理回覆,標準 / 寬鬆密度各一次:
 //   P1 直接子節點之間的距離 = 規格段距(一般 12 / 大 16),頁面上的 --layout-space-tight 也是這個值
 //   P2 ul / ol 有項目符號:li 是 list-item、圓點 / 數字、標記在外,標記那一格截圖真的有非底色的像素;字左緣離代理那一則左緣 20
 //   P3 清單項目之間 4
@@ -341,7 +341,7 @@ const homeExpect = n30.H - n30.loose - 40
 ck('N30 貼邊 → 回家:過渡中途(100ms)位置落在兩端之間(calc / clamp 之間仍有內插)', fromTop != null && midTop != null && homeTop != null && midTop > Math.min(fromTop, homeTop) + 2 && midTop < Math.max(fromTop, homeTop) - 2, `貼邊 ${fromTop} → 100ms ${midTop} → 家 ${homeTop}`)
 ck('N30 回家後 top = 舞台高 − loose − 40(right / top 都由 CSS 變數錨定,不吃 fallback 16)', homeTop != null && Math.abs(homeTop - homeExpect) <= 1 && (await pg.evaluate(() => document.querySelector('[data-placement]').style.right)) === 'var(--layout-space-loose)', `top ${homeTop} / 應 ${homeExpect}`)
 
-// ── P 系列(檔頭):代理回覆的內文,一般 / 大密度各量一次 ──
+// ── P 系列(檔頭):代理回覆的內文,標準 / 寬鬆密度各量一次 ──
 for (const density of ['md', 'lg']) {
   await openProse(density)
   const m = await measureProse()

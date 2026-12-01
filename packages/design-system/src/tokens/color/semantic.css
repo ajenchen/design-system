@@ -44,12 +44,12 @@
    └─────────────────────────────────────────────────────────────────────┘
 
    ┌─ 文字 / Icon 層級 ───────────────────────────────────────────────────┐
-   │  --foreground      一般資訊（neutral-9）                            │
+   │  --foreground      一般資訊（neutral-9-opaque,實色）                │
    │  --fg-secondary    較次要的資訊、helper text（neutral-8）            │
    │  --fg-muted        placeholder、caption、弱化 icon（neutral-7）     │
    │  --fg-disabled     disabled 文字（neutral-6）                       │
    │                                                                     │
-   │  文字色一律使用 neutral alpha，透明度疊加在任何背景皆可維持對比      │
+   │  主要文字實色(2026-12-01,emoji 不跟著變淡);次要以下 neutral alpha │
    │  弱化 icon hover 後變 fg-secondary（neutral-8）— 往前一階不跳階      │
    │    rule owner 對偶:patterns/element-anatomy/inline-action.spec.md   │
    │    「Icon 色彩」段;機械強制 check_pattern_invariants.sh C.5         │
@@ -200,8 +200,8 @@
   --overlay:              var(--black-a45);
   --tooltip:              var(--color-neutral-9-opaque);
 
-  /* 文字 / Icon */
-  --foreground:           var(--color-neutral-9);
+  /* 文字 / Icon —— --foreground 是實色(2026-12-01,BL-141:黑 85% 疊白的同一色,深色 -opaque 解出來同為白 100%、不覆寫;次要以下照舊 alpha;規則與原話住 color.spec.md「文字 / Icon 層級」,閘 scripts/foreground-opaque-invariant.mjs) */
+  --foreground:           var(--color-neutral-9-opaque);
   --fg-secondary:         var(--color-neutral-8);
   --fg-muted:             var(--color-neutral-7);
   --fg-disabled:          var(--color-neutral-6);

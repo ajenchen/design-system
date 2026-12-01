@@ -204,8 +204,9 @@ jobs:
           # disclosureMotion)、一律包在 motion-safe:(`motion-reduce:animate-none` 的權重輸給 data-[state=…],減少動態從沒生效)、
           # 關閉保持最後一格(不靠 Radix Presence 的執行期補丁)、DS 不重宣告 tw-animate-css 同名動畫(舊 base.css 150ms 被蓋掉)、
           # 時長綁 token、規格毫秒數與 token 同值、打開判準 = 不是 closed(M1c,待辦總帳 T10)、旋轉箭頭消費箭頭常數且與內容同一份
-          # 時長與曲線、用的是消費者表替它登記的那一組(M6,motion.spec.md「展開箭頭跟它打開的東西同步」)。
-          # meta-test 先跑對照組(M1a–M6e 各自必紅在注入的舊形狀上)再跑現況。
+          # 時長與曲線、用的是消費者表替它登記的那一組(M6,motion.spec.md「展開箭頭跟它打開的東西同步」);
+          # 在畫面上變化(對話框換寬 / 側欄收合 / 原地展開 / 輪播指示點)一律兩頭緩 --motion-easing-standard、只在 motion-safe: 底下過渡(M7,2026-12-01 BL-083)。
+          # meta-test 先跑對照組(M1a–M7 各自必紅在注入的舊形狀上)再跑現況。
           npm run test:motion-ssot
           # 展示層 story 漂移棘輪(2026-09-30):Rating「送出評分流程」範例同時有「新建情境卻停用送出鈕」「寫死間距」
           #「用 div 當標題」三種漂移,各有 spec 明文卻沒有任何機械面看得到展示層 story(layout-space hook 整個跳過
@@ -2024,13 +2025,18 @@ jobs:
           npm run test:overlay-header-actions
           # 局部換密度 = 整頁該密度,逐 token 相等(2026-11-11):`uiSize.css` 寫著「md-lock subtree 必須與 root md 逐 token 相等」,
           # 但 token-creation-invariant C5 只看名字有沒有出現在回復段 —— 用 var() 組出來、只寫在 :root 的值(側欄收合寬)
-          # 它看不到,實測大密度頁面裡鎖回一般密度的區塊收合寬仍是 68 而不是 48。這支在瀏覽器裡實算 32 種組合(含同元素雙屬性 / 整頁解耦 / 兩層巢狀,稽核 R7-01 / R7-10)× 全部 token;
+          # 它看不到,實測寬鬆密度頁面裡鎖回標準密度的區塊收合寬仍是 68 而不是 48。這支在瀏覽器裡實算 32 種組合(含同元素雙屬性 / 整頁解耦 / 兩層巢狀,稽核 R7-01 / R7-10)× 全部 token;
           # 純 CSS 計算、不需要 storybook 建置。--selftest 注入的缺陷各自必紅、現況必綠(注入清單見腳本 selftest(),這裡不寫數字 —— 會隨住處搬家增加)。
           npm run test:density-subtree-parity
           node scripts/test-density-subtree-token-parity.mjs --selftest
+          # 主要文字色實色(2026-12-01,BL-141;color.spec.md「文字 / Icon 層級」,user「確保跟主色字搭配時沒有透明度」):
+          # --foreground 在每個主題與每種巢狀主題邊界不透明度 = 1、疊在底色上跟 neutral-9 同色;次要 / 弱化 / 停用仍半透明。
+          # 純 CSS 計算(彙總檔打包進空白頁、canvas 讀像素),不需要 storybook。--selftest 四種壞法(改回半透明 / 換別的實色 / 次要變實色 /
+          # 深色另寫半透明)各自只在預期的格子紅,深色主題沒載進來判儀器失效。本機兩支合計約 5 秒。
+          npm run test:foreground-opaque
           # 小浮層密度跟觸發點(user 2026-11-11 決策頁「浮層密度」答「跟按鈕」,density.spec.md「浮層跟觸發點」;2026-11-14 A7 ①④ 由 4 格擴成 28 格):七種浮層
-          # (Popover 版 Select 在 uiSize story;下拉選單 / 子選單 / HoverCard / Tooltip / 日期區間 / 日期單日在閘自己的夾具頁)× 整頁一般 / 大 × 一般 / 大密度區塊,每格每條分開判:
-          # 控制項大小 = 那一區的 token(Select、下拉另比觸發點高,子選單另比主選單列高);版面間距鎖 md 的 16、不鎖的跟那一區(哪一種量哪個元素是 AI 依規格那張表落成的格子)。修前一般頁裡的大密度區塊 32 / 28(稽核 R7-02)。
+          # (Popover 版 Select 在 uiSize story;下拉選單 / 子選單 / HoverCard / Tooltip / 日期區間 / 日期單日在閘自己的夾具頁)× 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊,每格每條分開判:
+          # 控制項大小 = 那一區的 token(Select、下拉另比觸發點高,子選單另比主選單列高);版面間距鎖 md 的 16、不鎖的跟那一區(哪一種量哪個元素是 AI 依規格那張表落成的格子)。修前標準密度頁裡的寬鬆密度區塊 32 / 28(稽核 R7-02)。
           # --selftest:判定表 + 五種破法(拿掉控制項檔位 / 鎖不見 / 屬性不見 / 不該鎖的被鎖 / 子選單搬到 body)各比「紅的集合 = 期望」+ token 讀不到與假建置必判儀器失效(exit 2)。
           # 本機(2026-11-14)主跑 4 → 22 秒、--selftest 7 → 46 秒;CI 約本機 1.2–1.4 倍 → 這一步多約 70–80 秒。
           npm run test:overlay-density-follows-trigger
@@ -2518,7 +2524,7 @@ jobs:
         run: |
           npx --no-install playwright install chromium
           # 量具與 section-gap 的標題列共用 scripts/lib/doc-heading-zones.mjs。--selftest:判定表 + Avatar 設計原則「使用指引」上三種破法
-          # (α 一般密度 tight 改 8px → A1 + A2 lg 紅、並印「只比首次標記看不到」;β 首次量完才改 → A2 紅、A1 綠;γ 內容下推 4px → A3 每格正好多 4)
+          # (α 標準密度 tight 改 8px → A1 + A2 lg 紅、並印「只比首次標記看不到」;β 首次量完才改 → A2 紅、A1 綠;γ 內容下推 4px → A3 每格正好多 4)
           # + channel 換空函式 / 不存在的 story / 假建置三種必須判成儀器失效(INSTRUMENT-FAIL、exit 2)。
           npm run test:doc-heading-inventory
 

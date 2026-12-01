@@ -43,6 +43,18 @@
       "source": "empty.spec.md「垂直定位」有框 → 垂直置中;layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3)與規則 4 Note(第 2 列不給 48 那一段引的同一則留言)。userQuote 是 user 2026-11-14 在 A5 成品頁的留言 ② 原文(該則問的就是「垂直置中」的狀態為何還要下方 bottom)",
       "userQuote": "bottom 是創造一個空間用來表示內容已經結束了吧？但當內容區的元素很明顯的就表示該區只有這些元素，像是’撐滿容器’的 table ，或是此類’垂直置中’的狀態，到底為何還要下方有bottom?",
       "quoteDate": "2026-11-14"
+    },
+    {
+      "key": "dialog-settings-empty-centered",
+      "stories": [
+        "design-system-components-dialog-展示--empty-tab-panel",
+        "design-system-components-dialog-展示--empty-settings-column"
+      ],
+      "container": "[data-layout-body]:has(> [role=\"tabpanel\"]:not([hidden]) > [data-empty]:only-child), [data-layout-body]:has(> [data-empty]:only-child)",
+      "reason": "兩種設定對話框的空狀態(2026-12-01 BL-151,test-only 夾具):標頭內含分頁的某一頁只有一個 Empty(撐滿層裡唯一看得見的是那一頁的分頁面板)、左導覽 + 右內容的右欄只有一個 Empty。與上一筆 dialog-empty-body-centered 同一種狀態:主體撐滿可視高、空狀態垂直置中、上下同值,不套規則 4 的結論留白(上下在不在可視區正中由 header-first-gap 的 dialog-tab-empty-centered / dialog-column-empty-centered 驗,含 minCenteredGap 證主體撐滿)。另開一筆而不放寬上一筆:改寫既有登記要新的原話,這兩則是新的容器形狀",
+      "source": "empty.spec.md「垂直定位」有框 → 垂直置中(同一格 2026-12-01 補兩種設定對話框);layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3)。userQuote 與上一筆同一則 user 2026-11-14 在 A5 成品頁的留言 ② 原文(相關那一句逐字節錄:「或是此類’垂直置中’的狀態，到底為何還要下方有bottom?」)【AI 判讀:把這兩則設定對話框的空狀態算進原話的「此類’垂直置中’的狀態」;2026-12-01 user 沒有對這兩則另外說話】",
+      "userQuote": "bottom 是創造一個空間用來表示內容已經結束了吧？但當內容區的元素很明顯的就表示該區只有這些元素，像是’撐滿容器’的 table ，或是此類’垂直置中’的狀態，到底為何還要下方有bottom?",
+      "quoteDate": "2026-11-14"
     }
   ],
   "exceptions": [

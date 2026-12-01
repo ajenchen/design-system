@@ -1,7 +1,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronUp, ChevronDown, MoreVertical, User, Bell, Palette, Globe, SearchX, Trash2 } from 'lucide-react'
+import { ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
 import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose, DialogPaneHeader, DialogPaneTitle,
 } from './dialog'
@@ -714,8 +714,8 @@ function TaskDetailTwoColumnDialog() {
         {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);DialogBody 自帶單一 ScrollArea,兩欄要各自捲動,所以兩欄區自己組 */}
         <div data-dialog-body className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
-            <ScrollArea fillX className="min-h-0 flex-1">
-              <div data-layout-body="fill" className="px-[var(--layout-space-loose)]">
+            <ScrollArea fillX fillY className="min-h-0 flex-1">
+              <div data-layout-body="fill" className="min-h-full px-[var(--layout-space-loose)]">
                 <DescriptionList>
                   <DescriptionItem label="描述">重新設計結帳步驟,將付款方式與發票資訊合併為單一步驟,預期提升轉換率。</DescriptionItem>
                   <DescriptionItem label="驗收條件">
@@ -740,8 +740,8 @@ function TaskDetailTwoColumnDialog() {
             </DialogFooter>
           </div>
           <aside aria-label="任務屬性" className="flex w-72 shrink-0 flex-col border-l border-divider">
-            <ScrollArea fillX className="min-h-0 flex-1">
-              <div data-layout-body="fill" className="px-[var(--layout-space-loose)]">
+            <ScrollArea fillX fillY className="min-h-0 flex-1">
+              <div data-layout-body="fill" className="min-h-full px-[var(--layout-space-loose)]">
                 <DescriptionList>
                   {DETAIL_PROPERTIES.map((p) => <DescriptionItem key={p.label} label={p.label}>{p.value}</DescriptionItem>)}
                 </DescriptionList>
@@ -900,8 +900,8 @@ function PersonalSettingsDialog() {
         <div data-dialog-body className="flex min-h-0 flex-1">
           <SettingsSectionNav section={section} onSectionChange={setSection} />
           <div className="flex min-w-0 flex-1 flex-col">
-            <ScrollArea key={section} fillX className="min-h-0 flex-1">
-              <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+            <ScrollArea key={section} fillX fillY className="min-h-0 flex-1">
+              <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
                 <h3 className="text-h5 text-foreground">{current.label}</h3>
                 <PersonalSettingsSection section={section} values={values} onChange={setValues} />
               </div>
@@ -996,8 +996,8 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
         {/* 打開面板時焦點搬到這個標題(dialog.spec.md「焦點交接」);可程式聚焦、不畫框都由 DialogPaneTitle 自己處理 */}
         <DialogPaneTitle ref={titleRef}>{status.name}</DialogPaneTitle>
       </DialogPaneHeader>
-      <ScrollArea fillX className="min-h-0 flex-1">
-        <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+      <ScrollArea fillX fillY className="min-h-0 flex-1">
+        <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
           <Field required invalid={!!form.errors.name}>
             <FieldLabel>名稱</FieldLabel>
             <Input {...form.getInputProps('name')} />
@@ -1087,9 +1087,9 @@ function WorkflowStatusesDialog() {
         {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);兩欄各自捲動,所以兩欄區自己組 */}
         <div data-dialog-body className="flex min-h-0 flex-1">
           <div ref={mainRef} className="flex min-w-0 flex-1 flex-col">
-            <ScrollArea fillX className="min-h-0 flex-1">
+            <ScrollArea fillX fillY className="min-h-0 flex-1">
               {/* 說明 ↔ 表格 = tight(說明替下面這張表命名,同本檔「大檔位:對話框裡放表格」) */}
-              <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-tight)] px-[var(--layout-space-loose)]">
+              <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-tight)] px-[var(--layout-space-loose)]">
                 <p className="text-body">「任務」依下列順序流轉,新建的任務從第一個狀態開始。點狀態名稱編輯。</p>
                 <DataTable columns={columns} data={statuses} getRowId={(r) => r.id} maxHeight="none" aria-label="任務的狀態" />
               </div>
@@ -1191,8 +1191,8 @@ function NotificationSettingsPane({ values, onValuesChange, projects, onProjects
         <DialogPaneHeader>
           <DialogPaneTitle>通知</DialogPaneTitle>
         </DialogPaneHeader>
-        <ScrollArea fillX className="min-h-0 flex-1">
-          <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+        <ScrollArea fillX fillY className="min-h-0 flex-1">
+          <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
             <PersonalSettingsSection section="notifications" values={values} onChange={onValuesChange} />
             {/* 表格上方的字當它的標籤,同本檔「開著換寬度」的子任務表;放進 Field 的表格自己撐滿控件列、跟上面的設定列同寬,不用寫 w-full(data-table.spec.md「十之一、放進 Field」) */}
             <Field>
@@ -1209,8 +1209,8 @@ function NotificationSettingsPane({ values, onValuesChange, projects, onProjects
             {/* 進子頁時焦點搬到這個標題(dialog.spec.md「焦點交接」);可程式聚焦、不畫框都由 DialogPaneTitle 自己處理 */}
             <DialogPaneTitle ref={subTitleRef}>專案 {project.name}</DialogPaneTitle>
           </DialogPaneHeader>
-          <ScrollArea fillX className="min-h-0 flex-1">
-            <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+          <ScrollArea fillX fillY className="min-h-0 flex-1">
+            <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
               {PROJECT_CHANNELS.map((c) => (
                 <Switch
                   key={c.key}
@@ -1253,8 +1253,8 @@ function ProjectNotificationSettingsDialog() {
                 <DialogPaneHeader>
                   <DialogPaneTitle>{current.label}</DialogPaneTitle>
                 </DialogPaneHeader>
-                <ScrollArea key={section} fillX className="min-h-0 flex-1">
-                  <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+                <ScrollArea key={section} fillX fillY className="min-h-0 flex-1">
+                  <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
                     <PersonalSettingsSection section={section} values={values} onChange={setValues} />
                   </div>
                 </ScrollArea>
@@ -1288,7 +1288,7 @@ export const SettingsSubPage = {
 //(segmented-control.spec.md「選了之後下方欄位跟著變的 form section」;Field + 類型的寫法同 Tabs 展示「新增檢視」對話框)。
 // 切換時外框在 250ms 內滑到新寬、中心不動 —— Dialog 內建,這裡只改 width;系統開「減少動態」時直接換。
 // 開啟期間內容會隨切換而變 → 預設高度 fill(spec「高度軸」),所以只有寬在動、高不動。
-// 子任務表三欄保留寬合計 424:md 的內容寬(一般密度 448、大密度 432)也放得下 —— 換寬那 250ms 表格不會冒出橫向捲軸,到 lg 再由欄自己長滿。
+// 子任務表三欄保留寬合計 424:md 的內容寬(標準密度 448、寬鬆密度 432)也放得下 —— 換寬那 250ms 表格不會冒出橫向捲軸,到 lg 再由欄自己長滿。
 // 表單接 useFormValidation、送出成功 → Toast 再關閉、每次打開回到空白「事件」(同本檔「表單」的寫法與理由)。
 type NewItemKind = 'event' | 'task'
 type SubtaskRow = { id: string; title: string; assignee: string; due: string }
@@ -1574,4 +1574,100 @@ export const FocusTrapControlNoDialog: Story = {
       <Button variant="tertiary" id="poc-outside-after">背景鈕(後)</Button>
     </div>
   ),
+}
+
+// 空狀態在兩種設定對話框裡也自動置中(2026-12-01,BL-151;empty.spec.md「垂直定位」有框)—— 只給閘量(test-only,不進文件頁;開著的畫面依
+// story-rules.md「預設開啟的模態浮層 story」放 test-only)。閘:header-first-gap 的 dialog-tab-empty-centered / dialog-column-empty-centered
+// 與姊妹閘 header-content-sides。兩則都不寫置中的 class:置中由 layoutSpace.css 認出形狀。
+// ① 標頭內含分頁(同「標頭內含分頁」的寫法):專案設定的「Webhook」分頁還沒有任何 Webhook。撐滿層裡唯一看得見的是這一頁的分頁面板、面板裡只有 Empty
+//    (另外兩頁的面板是 Radix 畫的 hidden 空 div);整個表單的取消 / 儲存在 DialogFooter,不是 Empty 的動作(dialog.spec.md「Footer 按鈕」)。
+export const EmptyTabPanel: Story = {
+  name: '分頁裡只有空狀態',
+  tags: ['test-only'],
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">專案設定</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <Tabs defaultValue="webhooks">
+          <DialogHeader
+            tabsSlot={
+              <TabsList>
+                <TabsTrigger value="general">一般</TabsTrigger>
+                <TabsTrigger value="members">成員</TabsTrigger>
+                <TabsTrigger value="webhooks">Webhook</TabsTrigger>
+              </TabsList>
+            }
+          >
+            <DialogTitle>專案設定</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <TabsContent value="general" className="mt-0">
+              <Field>
+                <FieldLabel>專案名稱</FieldLabel>
+                <Input defaultValue="Q3 設計改版" />
+              </Field>
+            </TabsContent>
+            <TabsContent value="members" className="mt-0">
+              <DescriptionList orientation="horizontal">
+                <DescriptionItem label="Alan Chen">管理員</DescriptionItem>
+                <DescriptionItem label="Betty Wu">編輯者</DescriptionItem>
+              </DescriptionList>
+            </TabsContent>
+            <TabsContent value="webhooks" className="mt-0">
+              <Empty icon={Webhook} title="還沒有 Webhook" description="任務狀態變更時通知你指定的網址,例:同步到內部系統" />
+            </TabsContent>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="tertiary">取消</Button>
+            </DialogClose>
+            <Button variant="primary">儲存</Button>
+          </DialogFooter>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  ),
+}
+
+// ② 左導覽 + 右內容(右欄寫法同「設定子頁:專案通知」:欄內標頭 + 自己的 ScrollArea fillY、內層 min-h-full):「通知」這一類還沒有追蹤任何專案,右欄只有一個 Empty。
+//    換到其他分類時右欄照「超大檔位:兩欄個人設定」的內容。
+function EmptySettingsColumnDialog() {
+  const [section, setSection] = useState<SettingsSectionId>('notifications')
+  const [values, setValues] = useState<PersonalSettingsValues>(INITIAL_PERSONAL_SETTINGS)
+  const current = SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0]
+  return (
+    <Dialog defaultOpen>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">個人設定</Button>
+      </DialogTrigger>
+      <DialogContent width="xl">
+        <DialogHeader>
+          <DialogTitle>個人設定</DialogTitle>
+        </DialogHeader>
+        <div data-dialog-body className="flex min-h-0 flex-1">
+          <SettingsSectionNav section={section} onSectionChange={setSection} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <DialogPaneHeader>
+              <DialogPaneTitle>{current.label}</DialogPaneTitle>
+            </DialogPaneHeader>
+            <ScrollArea key={section} fillX fillY className="min-h-0 flex-1">
+              <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
+                {section === 'notifications'
+                  ? <Empty icon={BellOff} title="還沒有追蹤任何專案" description="追蹤專案之後,可以在這裡設定每個專案的通知方式" />
+                  : <PersonalSettingsSection section={section} values={values} onChange={setValues} />}
+              </div>
+            </ScrollArea>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const EmptySettingsColumn: Story = {
+  name: '左導覽右欄只有空狀態',
+  tags: ['test-only'],
+  render: () => <EmptySettingsColumnDialog />,
 }

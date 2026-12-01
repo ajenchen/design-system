@@ -2,7 +2,7 @@
 /**
  * @gate-contract
  *   保證: 一塊用 data-density / data-ui-size / data-layout-space 換了密度的區塊,裡面每一顆 token 的值
- *        = 整頁直接設成那個密度時的值(逐 token 相等)。兩個方向都驗:大密度頁面裡鎖回一般密度、一般密度頁面裡局部放大。
+ *        = 整頁直接設成那個密度時的值(逐 token 相等)。兩個方向都驗:寬鬆密度頁面裡鎖回標準密度、標準密度頁面裡局部放大。
  *   紅: 任一組合裡任一顆 token 跟「整頁該密度」的值不同 → 指名 token、組合、兩邊的值,exit 1。
  *   綠: 32 種組合(densityCases() 的 A–E 五類:單一屬性區塊 12、同元素雙屬性 8、整頁解耦 4、兩個單軸屬性 = 便捷屬性 2、
  *       兩層巢狀 6)× 量測範圍宣告的全部 token 都相等。期望值的解析規則 = resolveTiers()(density.spec.md「同一個元素帶兩種屬性」)。
@@ -12,17 +12,17 @@
  *   註: 純 CSS 計算,不開 storybook、不量時間;機器快慢不影響結果。
  *
  * 為什麼要有這支(2026-11-11):
- *   `uiSize.css`「鎖回一般密度」段寫著「md-lock subtree 必須與 root md 逐 token 相等」,
- *   但守它的 `token-creation-invariant.mjs` C5 只看「有大密度覆寫的名字有沒有出現在回復段」—— 那是代理,不是性質本身(M37)。
+ *   `uiSize.css`「鎖回標準密度」段寫著「md-lock subtree 必須與 root md 逐 token 相等」,
+ *   但守它的 `token-creation-invariant.mjs` C5 只看「有寬鬆密度覆寫的名字有沒有出現在回復段」—— 那是代理,不是性質本身(M37)。
  *   實測兩種它看不到的缺口:
- *   (1) 有大密度覆寫、回復段沒有它的名字(當時是側欄的 `--sidebar-menu-icon-size`,C5 已知名單裡登記著;
+ *   (1) 有寬鬆密度覆寫、回復段沒有它的名字(當時是側欄的 `--sidebar-menu-icon-size`,C5 已知名單裡登記著;
  *       那一顆 2026-11-13 退場 —— 細列寬的圖示欄改由 SidebarProvider 外層設元件內變數 `--sidebar-rail-icon-slot`,不再跟密度走。
  *       對照組改成「把一個跟密度走的圖示欄加回來、不加回復」,重現同一種缺口);
  *   (2) 用 var() 組出來、只宣告在 `:root` 的值(例:`--sidebar-width-icon`)—— 瀏覽器在「宣告它的那個元素」上就把 var()
  *       代換掉,子孫繼承代換後的結果(W3C CSS Custom Properties Level 1:custom property 的 Computed value =
  *       「specified value with variables substituted」,https://www.w3.org/TR/css-variables-1/#defining-variables ;
  *       「custom properties resolve any var() functions in their values at computed-value time」,同文件 #cycles)。
- *       所以區塊換了密度,它的輸入跟著變、它自己不會重算 —— C5 根本不會檢查它,因為它沒有大密度覆寫。
+ *       所以區塊換了密度,它的輸入跟著變、它自己不會重算 —— C5 根本不會檢查它,因為它沒有寬鬆密度覆寫。
  *   這支直接量性質:在真的瀏覽器裡,區塊裡的值 vs 整頁該密度的值。
  *
  * 跑法:
@@ -127,7 +127,7 @@ const expectOf = ({ ui, ls }) => ({
 /**
  * 組合(expected = 整頁直接設成「區塊該有的兩個維度」):
  *   A. 12 種:整頁密度 × 區塊用哪個屬性 × 區塊設成哪一檔(2026-11-11 起)
- *   B. 8 種:區塊**同一個元素**同時帶 data-density 與單軸屬性、兩者不同檔(稽核 R7-01:原本一般密度永遠勝)
+ *   B. 8 種:區塊**同一個元素**同時帶 data-density 與單軸屬性、兩者不同檔(稽核 R7-01:原本標準密度永遠勝)
  *   C. 4 種:**整頁本身**解耦 —— html 同時帶 data-density 與單軸屬性(規格情境 2;index.html / Storybook 的 html 一律帶 data-density)
  *   D. 2 種:整頁 data-ui-size + data-layout-space 同檔 = 整頁 data-density 那一檔(便捷屬性與兩個單軸屬性的值必須是同一份)
  *   E. 6 種:兩層巢狀 —— 外層區塊 data-density 與整頁不同,內層區塊再用單軸 / 便捷屬性換回去
@@ -200,7 +200,7 @@ async function readTokens(page, css, ctx, names) {
 const same = (a, b) => a.raw === b.raw || (a.px != null && b.px != null && Math.abs(a.px - b.px) < 0.01)
 const show = (v) => `${v.raw || '(空)'}${v.px != null ? `(${Math.round(v.px * 100) / 100}px)` : ''}`
 
-/** 回傳 { failures: [{case, name, actual, expected}], combo: 大密度頁面裡鎖回一般密度那一格的側欄值 } */
+/** 回傳 { failures: [{case, name, actual, expected}], combo: 寬鬆密度頁面裡鎖回標準密度那一格的側欄值 } */
 export async function checkParity(page, css) {
   const names = declaredNames(css)
   const failures = []
@@ -235,7 +235,7 @@ function report({ failures, combo, nameCount }) {
   // 這一行是給人看的摘要:任一欄讀不到(名字退場 / 改名)就是這支閘自己過期了,不得印成 undefined 或當掉(2026-11-13 圖示欄那一顆退場時實際當掉過)
   if (combo) {
     if (!combo.rail || !combo.expectedRail) throw new Error('摘要讀不到 --sidebar-width-icon(名字不在對外彙總檔裡了?先修這支閘)—— INSTRUMENT-FAIL')
-    console.log(`\n大密度頁面裡鎖回一般密度的區塊:側欄收合寬 --sidebar-width-icon = ${show(combo.rail)}(整頁 md = ${show(combo.expectedRail)})`)
+    console.log(`\n寬鬆密度頁面裡鎖回標準密度的區塊:側欄收合寬 --sidebar-width-icon = ${show(combo.rail)}(整頁 md = ${show(combo.expectedRail)})`)
   }
   console.log(`比對 ${nameCount} 顆 token × ${densityCases().length} 種組合`)
   console.log(fail ? `✗ ${fail} 項不相等` : '✓ 局部密度 = 整頁該密度,逐 token 相等')
@@ -261,11 +261,11 @@ async function selftest(page) {
     ['現況', null, new Map()],
     // 側欄 4 顆 2026-11-11 搬到 components/Sidebar/sidebar.css(token「2甲」第五批):衍生值段跟著搬,
     // 注入點跟著住處走 —— 衍生值這一種因此分兩個檔各注入一次(側欄在 sidebar.css、多行輸入框內距留在 uiSize.css),各自要被指名。
-    // 2026-11-13 側欄的圖示欄 `--sidebar-menu-icon-size` 退場(連同它的大密度覆寫與回復段),原本的「拿掉它的回復」沒有東西可拿 →
-    // 改成把同一種缺口造回來:在 sidebar.css 尾端加一段「圖示欄跟密度走」的大密度覆寫、不加回復 ——
-    // 大密度頁面裡鎖回一般密度的區塊會沿用 20px,細列寬算成 2×16+20 = 52 而不是整頁一般密度的 48 → 必紅且指名細列寬。
-    ['側欄的圖示欄加回大密度覆寫、不加回復(2026-11-11 前那種缺口)', '--sidebar-width-icon', mutate(SIDEBAR, '加回大密度覆寫', /\s*$/, '\n[data-ui-size="lg"],\n[data-density="lg"]:not([data-ui-size]) { --sidebar-rail-icon-slot: 1.25rem; }\n')],
-    // R7-01:便捷屬性那一半拿掉 :not(…) → 回到「權重相同、後寫的贏」→ 同元素雙屬性 / 整頁解耦時一般密度永遠勝 → 必紅
+    // 2026-11-13 側欄的圖示欄 `--sidebar-menu-icon-size` 退場(連同它的寬鬆密度覆寫與回復段),原本的「拿掉它的回復」沒有東西可拿 →
+    // 改成把同一種缺口造回來:在 sidebar.css 尾端加一段「圖示欄跟密度走」的寬鬆密度覆寫、不加回復 ——
+    // 寬鬆密度頁面裡鎖回標準密度的區塊會沿用 20px,細列寬算成 2×16+20 = 52 而不是整頁標準密度的 48 → 必紅且指名細列寬。
+    ['側欄的圖示欄加回寬鬆密度覆寫、不加回復(2026-11-11 前那種缺口)', '--sidebar-width-icon', mutate(SIDEBAR, '加回寬鬆密度覆寫', /\s*$/, '\n[data-ui-size="lg"],\n[data-density="lg"]:not([data-ui-size]) { --sidebar-rail-icon-slot: 1.25rem; }\n')],
+    // R7-01:便捷屬性那一半拿掉 :not(…) → 回到「權重相同、後寫的贏」→ 同元素雙屬性 / 整頁解耦時標準密度永遠勝 → 必紅
     ['同元素雙屬性:控制項軸拿掉 :not([data-ui-size])', '--field-height-md', mutate(UI_SIZE, '拿掉 :not', /\[data-density="(lg|md)"\]:not\(\[data-ui-size\]\)/g, '[data-density="$1"]')],
     ['同元素雙屬性:版面間距軸拿掉 :not([data-layout-space])', '--layout-space-loose', mutate(join(DS, 'tokens/layoutSpace/layoutSpace.css'), '拿掉 :not', /\[data-density="(lg|md)"\]:not\(\[data-layout-space\]\)/g, '[data-density="$1"]')],
     // 側欄的衍生值段 2026-11-13 起多一個選擇器 [data-sidebar="wrapper"](SidebarProvider 外層依 size 重算);這裡拿掉的是「換密度的元素」那三個
@@ -276,8 +276,8 @@ async function selftest(page) {
     // 「在主人根元素上量」不是恆綠:表格根元素不再重算 → 繼承整頁的值 → 必紅
     ['表格根元素不再重算 --table-cell-py', '--table-cell-py', mutate(DATA_TABLE, '表格只留 :root', /:root,\s*\[data-table-size="md"\]\s*\{/, ':root {')],
     // 2026-11-16 量測範圍 = 彙總檔 ∪ 分類表 .css 住處:造一個只被元件程式匯入(不進彙總檔)的樣式檔,登記成住處,
-    // 有大密度覆寫、沒有回復 → 大密度頁面裡鎖回一般密度的區塊沿用 2rem ≠ 整頁一般密度的 1rem → 必紅且指名。只量彙總檔時這一格看不到。
-    ['只被程式匯入的元件樣式檔(不進彙總檔)登記成住處、有大密度覆寫沒回復', '--fixture-imported-h', importedOnly.overrides, importedOnly.registry],
+    // 有寬鬆密度覆寫、沒有回復 → 寬鬆密度頁面裡鎖回標準密度的區塊沿用 2rem ≠ 整頁標準密度的 1rem → 必紅且指名。只量彙總檔時這一格看不到。
+    ['只被程式匯入的元件樣式檔(不進彙總檔)登記成住處、有寬鬆密度覆寫沒回復', '--fixture-imported-h', importedOnly.overrides, importedOnly.registry],
   ]
   let ok = true
   for (const [label, name, overrides, registry] of cases) {

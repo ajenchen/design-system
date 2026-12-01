@@ -7,7 +7,7 @@
  *         P / H / D  PopoverContent、HoverCardContent、DropdownMenuContent:不傳 = 可用高;傳數字(px)/ 字串(rem)= 兩者取小;
  *                    傳得比可用高大 = 可用高(只能往更矮調)。實際高 = 上限(夾具內容一律比可用高還高)。
  *         S          DropdownMenuSubContent(修前沒有上限、也沒有捲動區):上限 = 可用高、底邊不超出視窗、捲到底最後一項看得到。
- *         L          CommandList 的捲動區(2026-11-24 起半列原則,總帳 C9;理由與 N = command.spec.md「清單捲動上限(半列原則)」;根字級 16px、一般密度):
+ *         L          CommandList 的捲動區(2026-11-24 起半列原則,總帳 C9;理由與 N = command.spec.md「清單捲動上限(半列原則)」;根字級 16px、標準密度):
  *                    預設上限 = 群組上內距 8 + 列高 32 ×(N + 0.5),N = 9 → 312px;沒有群組標題的一組捲在頂端時,捲動區底邊剛好切在第 N + 1 列的一半(容差 1px);
  *                    選項帶說明(兩行列,列高 49.6)時 N = 5 → 280.8px,同樣切在第 N + 1 列的一半(SelectMenu 自己帶的預設);
  *                    傳 maxHeight = min(可用高, 此值)(取代預設、可比預設高);外殼不超過可用高。
@@ -52,7 +52,7 @@ const buildArg = process.argv.find((a) => a.startsWith('--build='))?.slice('--bu
 const STATIC = buildArg ? (isAbsolute(buildArg) ? buildArg : join(process.cwd(), buildArg)) : join(REPO, 'storybook-static')
 const FIXTURE_SOURCE = 'scripts/test-fixtures/overlay-height-cap/fixture.tsx'
 const VIEWPORT = { width: 1280, height: 600 }
-/** 規格值(command.spec.md「清單捲動上限(半列原則)」:N = 9、群組上內距 8、一般密度 md 列高 32)—— 刻意不 import 元件常數 */
+/** 規格值(command.spec.md「清單捲動上限(半列原則)」:N = 9、群組上內距 8、標準密度 md 列高 32)—— 刻意不 import 元件常數 */
 const LIST_ROWS = 9
 const LIST_TOP_PAD_PX = 8
 const LIST_ROW_PX = 32
@@ -213,7 +213,7 @@ async function runAll(mutation = null) {
             const idx = m.list.rows.indexOf(cut) + 1
             const n = c.rows ?? LIST_ROWS
             if (idx !== n + 1 || !near(m.list.bottom - cut.top, (cut.bottom - cut.top) / 2, 1)) problems.push(`捲動區底邊切在第 ${idx} 列的 ${(m.list.bottom - cut.top).toFixed(1)} / ${(cut.bottom - cut.top).toFixed(1)}px,應切在第 ${n + 1} 列的一半`)
-            if (!near(cut.bottom - cut.top, c.rowPx ?? LIST_ROW_PX, 0.5)) problems.push(`列高 ${(cut.bottom - cut.top).toFixed(1)} ≠ ${c.rowPx ?? LIST_ROW_PX}(一般密度 md)`)
+            if (!near(cut.bottom - cut.top, c.rowPx ?? LIST_ROW_PX, 0.5)) problems.push(`列高 ${(cut.bottom - cut.top).toFixed(1)} ≠ ${c.rowPx ?? LIST_ROW_PX}(標準密度 md)`)
           }
         }
       }

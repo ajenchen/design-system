@@ -31,10 +31,10 @@
  *           M  同一個標籤看得見的部分的中線 = 框內第一條條件的中線(差 ≤ 0.5px;文字標籤量字本身的行框 —— Range 包住標籤的字,
  *              不是標籤外框;第二個群組的標籤是 And / Or 下拉,量下拉的欄位外框)。依據 data-table.spec.md「巢狀群組的間距」框外標籤那一句
  *              (同一個標籤在平鋪列裡本來就跟那一列垂直置中;【AI 推導 2026-11-18】)。2026-11-18 前文字標籤只有一行字高、頂對齊,
- *              字的中線比第一條條件高 3.5 / 5.5px(一般 / 大密度,38649f5a 的建置實量)—— L 量的是外框的頂,量不到這件事;
+ *              字的中線比第一條條件高 3.5 / 5.5px(標準 / 寬鬆密度,38649f5a 的建置實量)—— L 量的是外框的頂,量不到這件事;
  *              拿那份建置跑本閘:只紅 [M]。
  *           G  群組 ↔ 群組 = 面板 body 讀到的 --layout-space-tight;
- *           D  框內的 8(P、R)一般 / 大兩種密度同值(元件內部固定值,不跟密度);頁面根的 loose 兩種密度必須不同(密度有套上,否則儀器失效)。
+ *           D  框內的 8(P、R)標準 / 寬鬆兩種密度同值(元件內部固定值,不跟密度);頁面根的 loose 兩種密度必須不同(密度有套上,否則儀器失效)。
  *           不保證(沒有量):「這段距離只由容器那一層給」(layoutSpace.spec.md 規則 4「同一段距離只由一層給:容器給內距,元件不再加外距去推容器」)。
  *           T / F / E / K 量的是看得見的距離;body 上內距 8 + 群組框外距 4 這種兩層湊出 12 的寫法,本閘會綠。
  *           現況是 SurfaceBody 的上下內距一層給(data-table-filter-panel.tsx 那一行 = SurfaceBody 預設,讀程式確認);要機械守住得另加一段量 body 的 computed
@@ -564,7 +564,7 @@ function selftestTable() {
   const dAll = judge(both(scaled))
   expect(tagged(dAll, 'D').length === 1 && tagged(dAll, 'P').length === 2, `框內距跟密度走應紅 [D] 一筆 + [P] 兩密度,實得 ${JSON.stringify(dAll)}`)
   const dLg = judge([row('md'), row('lg', { groups: [group({ rowGaps: [12, 12] }), group({ conditions: 1, rowGaps: [8] })] })])
-  expect(tagged(dLg, 'D').length === 1 && tagged(dLg, 'R').length === 1, `只有大密度的列距變了應紅 [D] + [R]@lg,實得 ${JSON.stringify(dLg)}`)
+  expect(tagged(dLg, 'D').length === 1 && tagged(dLg, 'R').length === 1, `只有寬鬆密度的列距變了應紅 [D] + [R]@lg,實得 ${JSON.stringify(dLg)}`)
   // 儀器失效:沒量到 / token 讀不到 / 密度沒套上 / 群組不夠 / 某一段 NaN
   const inst = (rows) => judge(rows).some((s) => s.includes(INSTRUMENT_FAIL_MARKER))
   expect(inst([{ density: 'md', err: '找不到看得見的群組框' }, row('lg')]), '找不到群組框應判儀器失效')

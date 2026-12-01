@@ -21,13 +21,13 @@ import { CALENDAR_GEOMETRY_STYLE } from './calendar-geometry'
 /**
  * 清單預設完整看得到幾列(半列原則的 N;上限 = 標題列 + N 列 + 半列)—— 直接讀 DS 清單型浮層單行列的同一個 N(overlay-geometry.ts `OVERLAY_LIST_ROWS.single` = 9,
  * 由來:最接近改前寫死的 300px),不另抄一份數字【MORE-CAP(定)】:user 2026-11-26 決策卡 more-cap 點選「維持 9 列」。
- * 列高 24 + 列距 4 時一般密度上限 = 框 2 + 標題列 45 + 9 × 28 + 12 = 311px(瀏覽器實量見 calendar-month ML-half);世界級對照與來源只住 calendar.spec.md「「+N」清單浮層」高度與捲動。
+ * 列高 24 + 列距 4 時標準密度上限 = 框 2 + 標題列 45 + 9 × 28 + 12 = 311px(瀏覽器實量見 calendar-month ML-half);世界級對照與來源只住 calendar.spec.md「「+N」清單浮層」高度與捲動。
  */
 export const CALENDAR_MORE_LIST_ROWS = OVERLAY_LIST_ROWS.single
 
 /**
  * 清單上限裡、第一列上方的固定高 = PopoverContent 上下框 + 標題列。
- * - 標題列 = 標題行高(`--font-body-size` × 1.5,同 overlay-surface.tsx `COMPACT_HEADER_SLOT`)+ 上下 `--layout-space-tight`(PopoverContent 鎖一般密度的版面間距,
+ * - 標題列 = 標題行高(`--font-body-size` × 1.5,同 overlay-surface.tsx `COMPACT_HEADER_SLOT`)+ 上下 `--layout-space-tight`(PopoverContent 鎖標準密度的版面間距,
  *   popover.tsx `data-layout-space="md"`)—— popover.tsx PopoverHeader 註解「21 + 12×2 = 45」;
  * - 框:PopoverContent 是 border-box、`border` 上下各 1(Tailwind `border` 預設寬,popover.tsx 外殼),maxHeight 量的是含框的外框。
  * body 頂部 0(標題列底下不畫分隔線、body 不給上內距):第一列緊接標題列。畫面上「最後一列切在半列」由 scripts/overlay-height-cap-invariant.mjs 實量。

@@ -6,7 +6,7 @@
  *         依據 = data-table.tsx「estimate 預設 size-aware 對齊 token」那一段的註解(估計值讀表身實際生效的 --table-row-{size};
  *         2026-11-12 c78b35e1 起盯整份文件的 data-density 與 data-ui-size)。出處 = 稽核 R7-03 / 第四批審查第 7 條;
  *         **user 沒有逐字講過這一件,「列高估計要跟著區塊密度更新」這句規則是【AI 推導】**(規格句住 data-table.spec.md「二、高度模式」)。
- *           M  掛載後(整頁一般密度、什麼都還沒動;每一趟動手前各量一次):總高 = 列數 × 列高;
+ *           M  掛載後(整頁標準密度、什麼都還沒動;每一趟動手前各量一次):總高 = 列數 × 列高;
  *           C  區塊只寫 data-ui-size="lg"(寫在 #storybook-root;html 仍是 data-density="md"):總高 = 列數 × 新的列高;
  *           D  掛載之後才在中間層加 data-density="lg"(寫在 #storybook-root):同上;
  *           E  對照:整頁密度 md → lg(html 的 data-density;2026-09-10 就有的那條路):同上。
@@ -82,7 +82,7 @@ const CELLS = [
   { cell: 'S', what: '捲到中段(列數一半那一列在視窗頂端)才把整頁密度 md → lg', target: 'html', name: 'data-density', value: 'lg', scrolled: true, scene: { htmlDensity: 'lg', htmlUiSize: null, regionDensity: null, regionUiSize: null } },
 ]
 const CELL_ORDER = ['M', 'C', 'D', 'E', 'S']
-const M_WHAT = '掛載後(整頁一般密度、還沒動任何屬性)'
+const M_WHAT = '掛載後(整頁標準密度、還沒動任何屬性)'
 /** --selftest 的兩種破法:各自只該讓一格紅 */
 const SABOTAGES = {
   x: { what: '訂了密度屬性的觀察器收不到 data-ui-size 的變動', red: 'C' },

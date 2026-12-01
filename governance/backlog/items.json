@@ -2306,9 +2306,11 @@
       "title": "動畫同族不一致:側欄收合寬度寫死 200ms 等速(linear)、原地展開用 ease-out;世界級對「在畫面上變化」一致用兩頭緩曲線",
       "kind": "user-directed",
       "rootCause": "on-screen-change-motion-not-unified",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
+      "doneRef": "0.1.0-beta.158",
       "evidence": [
+        "2026-12-01 0.1.0-beta.158 落地(U1,選項甲):側欄寬度 / 標頭內距(sidebar.tsx Sidebar、SidebarHeader)、原地展開內容與箭頭(disclosure-motion.ts DISCLOSURE_TIMING)、輪播指示點(carousel.tsx CarouselDots)改吃 --motion-easing-standard、只在 motion-safe: 底下過渡,時長不變;規格 motion.spec.md「在畫面上變化:側欄收合、原地展開、輪播指示點」;閘 scripts/motion-ssot-invariant.mjs M7(+ --selftest 注入改前形狀必紅);帳本 updated 0.1.0-beta.158/on-screen-change-easing",
         "2026-12-01 決策頁 Q1:user 沒留言,依 user「我把有意見的部分都留言在成品裡面了」照建議甲【AI 解讀,user 未逐題表態】",
         "2026-12-01 研究(tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-visual-2026-12-01.md 第 1 題):動畫準則 Material / Carbon / Polaris / Atlassian / Fluent 一致「在畫面上開始也結束的變化用兩頭緩」,實作側欄只有 MUI mini drawer 跟上;證據收斂後仍是會改變看得到的動畫的取捨 → 下一份決策頁問(甲 兩處都改 / 乙 只改側欄 / 丙 不改,AI 建議甲)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Sidebar/sidebar.tsx:597 仍 `transition-[width] duration-200 ease-linear`,同族 :866 `transition-[padding] duration-200 ease-linear`",
@@ -3241,12 +3243,14 @@
       "id": "BL-126",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
+      "doneRef": "0.1.0-beta.158",
       "title": "密度切換的用字:「標準 / 寬鬆」與「一般 / 大」兩套並存,要不要全庫統一成一套(「大密度」字面讀起來是更擠,跟意思相反)",
       "rootCause": "density-wording-two-sets",
       "suggestion": "下一份決策頁問:甲 統一成「標準 / 寬鬆」(AI 建議;Storybook 工具列已是這套,約 73 檔文字機械改)/ 乙 統一成「一般 / 大」(改到下游看得到的工具列字)/ 丙 維持兩套;答了照選項機械改",
       "evidence": [
+        "2026-12-01 0.1.0-beta.158 落地(U1,選項甲):規格 / 樣式檔 / 註解 / 範例 / 閘輸出 / hook 共 73 檔「一般密度 → 標準密度、大密度 → 寬鬆密度」(含「一般 / 大」並列寫法與兩支閘裡 '一般' / '大' 的名稱表);density.spec.md「兩檔的中文叫法只有一套」改成單一說法附原話;user 原話引文、歷史規劃檔、已發布帳本照原樣;Storybook 工具列不動;帳本 noVisibleChange(BL-126)",
         "tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-visual-2026-12-01.md 第 2 題:packages/storybook-config/preview.tsx:39-40「標準(md)/ 寬鬆(lg)」約 40 行 13 檔;「一般 / 大密度」約 257 行 73 檔;material-components-web density「higher density」= 更緊;MUI X 繁中「緊湊 / 標準 / 舒適」、Ant Design Pro「緊湊 / 中等 / 寬鬆」",
         "原記在 BL-032 第 ⑤ 點(UI 文案要 user 點頭),2026-12-01 拆出單獨成題"
       ],
@@ -3556,12 +3560,14 @@
         "ws06-emoji"
       ],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
+      "doneRef": "0.1.0-beta.158",
       "title": "emoji 與主色字搭配時不得有透明度:內文主要文字色 --foreground 改成同色實色(淺色主題 85% 黑 → 疊在底色上的實色;深色本來就 100%);次要 / 弱化 / 停用色維持透明度、emoji 在那裡照舊",
       "rootCause": "alpha-text-tokens-make-emoji-translucent",
       "suggestion": "0.1.0-beta.158:semantic.css --foreground 改指實色版(淺色:黑 85% 疊白底的結果;深色已是 100% 不動);color.spec.md:99「文字色一律 alpha」改寫成「主色字實色、次要以下 alpha」並附原話;品牌主色 --primary 本來就是實色(semantic.css:232 blue-6)不用動;確保(M19):閘量 --foreground 在每個主題的 alpha = 1 + 對照組(改回 alpha → 紅);截圖基準照 CI",
       "evidence": [
+        "2026-12-01 0.1.0-beta.158 落地(U1):semantic.css --foreground → var(--color-neutral-9-opaque)(深色解出來同為白 100%);color.spec.md「文字 / Icon 層級」改寫附原話與【AI 解讀】;閘 scripts/foreground-opaque-invariant.mjs(每個主題 / 巢狀主題邊界 alpha = 1、疊底色與 neutral-9 同色、次要以下 < 1;--selftest 改回 alpha 必紅),接 ci.yml 與 npm run test:foreground-opaque;帳本 changes --foreground / --color-foreground",
         "2026-12-01 查證:semantic.css:204 --foreground = neutral-9(淺色黑 85%)、:205-207 次要 / 弱化 / 停用 neutral-8/7/6(alpha);:232 --primary = blue-6(實色)→「主色字」解讀為內文主要文字色 --foreground【AI 解讀,user 可更正】",
         "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "packages/design-system/src/tokens/color/color.spec.md:99「文字色一律使用 neutral alpha token，疊加在任何背景都能維持對比。」",
@@ -3767,19 +3773,22 @@
         "ws06-5-example"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
+      "doneRef": "0.1.0-beta.158",
       "title": "空狀態「只放一個 Empty 就自動置中」只認撐滿層的唯一直接子元素:DS 自己文件化的兩種設定對話框(標頭內含分頁、左導覽 + 右內容)都碰不到 —— 下游「通知分頁」空狀態下接 Update / Reset 正是這種",
       "rootCause": "empty-state-with-trailing-actions-in-fill-container-undefined",
       "valueGate": "①",
       "suggestion": "0.1.0-beta.158:(1) 回覆下游:Update / Reset 是整個表單的儲存 / 還原,放 DialogFooter(或該欄欄底頁腳;overlay-surface.spec.md:431、dialog.spec.md:226、範例 dialog.stories.tsx:1013-1016),不是 Empty 的 Action;(2) 修 DS:把自動置中延伸到「撐滿層裡唯一看得見的分頁面板只放一個 Empty」(Radix 未選中的 TabsContent 仍畫 hidden div),左導覽 + 右內容範例的右欄照 empty.spec.md:88 補 fillY + min-h-full;閘量兩種版面的空狀態垂直置中 + 對照組;不用問 user(既有規則「有框 → 置中、不用寫 class」的落地)",
       "evidence": [
+        "2026-12-01 0.1.0-beta.158 落地(U1,DS 那一半):layoutSpace.css 置中規則多認「Empty 是唯一看得見的子元素」與「唯一看得見的分頁面板裡只有 Empty」;實量發現標頭內含分頁的對話框(fill)<Tabs> 那一層只有內容高、頁尾浮在中間 → DialogContent / SheetContent 讓直接包著主體的子元素撐滿(dialog.spec.md「父層契約」);範例各欄 ScrollArea 補 fillY + min-h-full、overlay-surface.spec.md 模板同步;empty.spec.md:88 同一格補兩種設定對話框;閘 header-first-gap 兩格置中(test-only 夾具 EmptyTabPanel / EmptySettingsColumn)+ (d) 對照組;回覆下游(Update / Reset 放 DialogFooter)不在這一包",
         "2026-12-01 研究(tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md 第 4 節):既有規則已答按鈕位置;順帶查到 layoutSpace.css:185 `[data-layout-body=\"fill\"]:has(> [data-empty]:only-child)` 只認唯一直接子元素,分頁面板(@radix-ui/react-tabs 未選中仍畫 hidden div)與左導覽右欄(dialog.stories.tsx:900-904 沒 fillY / min-h-full)都不會自動置中",
         "packages/design-system/src/tokens/layoutSpace/layoutSpace.css:182-190 置中只在 `[data-layout-body=\"fill\"]:has(> [data-empty]:only-child)`—— Empty 後面還有東西就不置中",
         "packages/design-system/src/components/Empty/empty.spec.md:88「DialogBody / SheetBody 裡只放一個 Empty 就好」—— 沒有 Empty + 其他內容的情形",
         "事實更正:「className 給 DialogBody 不會落在撐滿的那一層」在現行版本不成立 —— packages/design-system/src/components/Dialog/dialog.tsx:485-486 className 落在 ScrollArea fillY 裡那一層 `data-layout-body=\"fill\" min-h-full` 的 div(0.1.0-beta.151 eb985952 起);所以產品現在就組得出,例:DialogBody className=\"flex flex-col justify-center\" = 空狀態 + 按鈕整組置中【AI 推導,未實跑】",
         "下游原文「第 5 條的放法有一個實例」(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md「## 追加」)",
-        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 5-example 條"
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 5-example 條",
+        "2026-12-01 第 (1) 步做完:協調者回覆 workspace(SendMessage tt):Update / Reset 是整個表單的儲存 / 還原,放 DialogFooter(或該欄欄底頁腳;overlay-surface.spec.md:431、dialog.spec.md:226),不是 Empty 的 Action;並告知 158 起兩種設定對話框空狀態自動置中、「標頭內含分頁」的 fill 對話框頁尾移到底部(帳本 Dialog.wrapper-fills-height)。U1 規格核對 M1 據此結案"
       ]
     },
     {

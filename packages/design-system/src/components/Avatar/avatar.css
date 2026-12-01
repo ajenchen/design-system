@@ -12,8 +12,8 @@
    兩邊相等由 scripts/token-twin-invariant.mjs 靜態鎖住(住處從分類表讀)。
 
    ── 只有預設值一段 ──
-   重疊量不隨密度切換,所以沒有大密度覆寫與鎖回一般密度段;哪天要加,三段必須同檔、照
-   「預設 → 大密度覆寫 → 鎖回一般密度」的順序(token-creation-invariant C5;做法同 components/Tabs/tabs.css)。
+   重疊量不隨密度切換,所以沒有寬鬆密度覆寫與鎖回標準密度段;哪天要加,三段必須同檔、照
+   「預設 → 寬鬆密度覆寫 → 鎖回標準密度」的順序(token-creation-invariant C5;做法同 components/Tabs/tabs.css)。
    ═══════════════════════════════════════════════════════════════════════ */
 
 :root {

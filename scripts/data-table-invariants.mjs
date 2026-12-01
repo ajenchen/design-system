@@ -1064,7 +1064,7 @@ for (const size of ['sm', 'md', 'lg']) {
 // 選取格 / 展開箭頭 / 自訂格各偏 0.5–4.5px 它都綠(研究 research-table-alignment-2026-11-28 第二、三節)。
 // 這裡用 test-only 夾具「第一行對齊夾具」(_first-line-fixture.tsx;組合經網址參數 tblcfg 換)量整個矩陣:
 //   13 種註冊格(唯讀 + 可編輯)、自訂字 / 圖示 + 字、公開第一行寫法(DataTableCellContent:頭像 + 名字 + email、24px Tag / 頭像 / xs 鈕)、
-//   選取(多選 / 單選)、巢狀展開箭頭、列操作、釘選左右、拖曳、大密度、空的多行文字格、錯誤列、多列 Tag,× sm / md / lg。
+//   選取(多選 / 單選)、巢狀展開箭頭、列操作、釘選左右、拖曳、寬鬆密度、空的多行文字格、錯誤列、多列 Tag,× sm / md / lg。
 // 斷言:(a) 每一格第一行中線 − 標準列高 ÷ 2 ≤ 0.5(字在控件裡 —— Tag 的字、按鈕的字 —— 量控件;字在控件外 —— 人員格、頭像 + 名字 —— 字與控件兩個都量);
 //       (b) 單行的列:列高 − 分隔線 = 標準列高(±0.5),三區同高。
 // 對照組(M32,實跑):91a56393 現行碼紅(下拉 −1、勾選框 −3.5、操作鈕列 42、多行列選取格 +21、空多行文字格列 20);修後綠;
@@ -1082,7 +1082,7 @@ const firstLineCases = (size) => [
   ['單選選取', { size, hug: true, cols: ['t_string', 't_wrap'], rows: 'mixed', rowCount: 3, selectable: 'single' }],
   ['列操作 + 釘選(全單行)', { size, hug: true, cols: ['t_string', 't_select', 't_currency'], rows: 'single', rowCount: 3, actions: 2, pinLeft: ['t_string'] }, { single: true }],
   ['多列 Tag(換行)', { size, hug: true, cols: ['t_string', 't_multiwrap', 't_multi'], rows: 'mixed', rowCount: 3, width: 700 }],
-  ['大密度', { size, hug: true, cols: ['t_string', 't_select', 't_bool', 'c_span', 't_wrap'], rows: 'mixed', rowCount: 3, density: 'lg', selectable: 'multi', actions: 1 }],
+  ['寬鬆密度', { size, hug: true, cols: ['t_string', 't_select', 't_bool', 'c_span', 't_wrap'], rows: 'mixed', rowCount: 3, density: 'lg', selectable: 'multi', actions: 1 }],
   ['空的多行文字格', { size, hug: true, cols: ['t_wrap'], rows: 'single', rowCount: 2, emptyNote: true, editable: true, inlineEdit: true }, { single: true }],
   ['錯誤訊息列', { size, hug: true, cols: ['t_string', 't_select', 't_currency', 'c_span'], rows: 'single', rowCount: 4, errors: true, editable: true, inlineEdit: true }],
 ]

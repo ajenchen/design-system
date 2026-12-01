@@ -593,8 +593,8 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           // 2026-10-14 起在正常排版裡(不再 `position: fixed` + 佔位 div):殼要能水平捲(「版面規則」§8),fixed 的東西不會跟著捲(D:30 清單 #69)。
           className={cn(
             "group peer relative shrink-0 text-foreground",
-            // 展開 ↔ 收合的寬度過渡;拖拉中關掉(畫面要跟得上指標)。寬度一律由 style 給(上方 flowWidth)
-            panel?.resizing ? "transition-none" : "transition-[width] duration-200 ease-linear motion-reduce:duration-0"
+            // 展開 ↔ 收合的寬度過渡;拖拉中關掉(畫面要跟得上指標)。寬度一律由 style 給(上方 flowWidth)。曲線 = 在畫面上變化的兩頭緩(motion.spec.md「在畫面上變化」,BL-083);200ms 只有側欄讀(本檔兩處),依 token-system.spec.md 判斷流程第 0 題不開 token;只在 motion-safe 底下過渡,減少動態時直接換
+            panel?.resizing ? "transition-none" : "motion-safe:[transition:width_200ms_var(--motion-easing-standard)]"
           )}
           style={flowWidth !== undefined ? { width: flowWidth } : undefined}
           data-state={flowState}
@@ -857,13 +857,13 @@ const SidebarHeader = React.forwardRef<
         //                                + AVATAR_SIZE.inline.md spec-coupled 共識 sync。
         //
         // Collapsed pl 幾何值(rail-centered,--sidebar-width-icon = 2*loose + 這個 size 畫出來的圖示寬;avatar-size = 24 不分密度):
-        //   size sm / md:一般密度 (48-24)/2 = 12  ·  大密度 (64-24)/2 = 20
-        //   size lg:     一般密度 (52-24)/2 = 14  ·  大密度 (68-24)/2 = 22
-        // 註:已撤回的 v13 `loose-4` 近似在大密度給 20、一般密度給 12 —— size sm / md 時與現在的幾何值恰好相同,size lg 時不同;
+        //   size sm / md:標準密度 (48-24)/2 = 12  ·  寬鬆密度 (64-24)/2 = 20
+        //   size lg:     標準密度 (52-24)/2 = 14  ·  寬鬆密度 (68-24)/2 = 22
+        // 註:已撤回的 v13 `loose-4` 近似在寬鬆密度給 20、標準密度給 12 —— size sm / md 時與現在的幾何值恰好相同,size lg 時不同;
         //     v14 以 SSOT chain 公式取代該近似。
         "group-data-[collapsible=icon]:!pl-[calc((var(--sidebar-width-icon)-var(--chrome-header-avatar-size))/2)]",
         "group-data-[collapsible=icon]:!pr-0",
-        "transition-[padding] duration-200 ease-linear motion-reduce:duration-0",
+        "motion-safe:[transition:padding_200ms_var(--motion-easing-standard)]", // 與側欄寬度同一段過渡(上方 Sidebar 那一處的註解)
         className
       )}
       {...props}

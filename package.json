@@ -192,6 +192,7 @@
     "audit:hook-test-coverage": "node scripts/audit-hook-test-coverage.mjs",
     "test:devmode-geometry": "node scripts/test-devmode-geometry-invariant.mjs",
     "test:density-subtree-parity": "node scripts/test-density-subtree-token-parity.mjs",
+    "test:foreground-opaque": "node scripts/foreground-opaque-invariant.mjs && node scripts/foreground-opaque-invariant.mjs --selftest",
     "test:overlay-density-follows-trigger": "node scripts/overlay-density-follows-trigger-invariant.mjs",
     "sync-memory": "node scripts/sync-memory.mjs",
     "sync:ds-canonical": "node scripts/sync-ds-canonical.mjs",

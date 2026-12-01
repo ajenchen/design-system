@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// meta-test for overlay-density-follows-trigger-invariant —— 現況必綠(七種浮層 × 整頁一般 / 大 × 一般 / 大密度區塊 = 28 格、60 條)
+// meta-test for overlay-density-follows-trigger-invariant —— 現況必綠(七種浮層 × 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊 = 28 格、60 條)
 // + 對照組(--selftest;每一種破法都比「紅的集合 = 期望的集合」,不是數紅了幾格):
 //   判定表(不開瀏覽器)                         每一條各自會紅;量不到(0 / NaN / 缺元素 / 密度沒套上)一律判成儀器失效
 //   ui-size-gone  拿掉內容根元素的控制項檔位      每一種浮層「區塊 ≠ 整頁」那 2 格的 H / A / T 紅;L、子選單的 P、另外 2 格必綠

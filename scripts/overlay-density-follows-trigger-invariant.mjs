@@ -4,7 +4,7 @@
  *   保證: 從「密度和整頁不同的區塊」打開的小浮層,用觸發點那一區的密度。
  *        (user 2026-11-11 決策頁「浮層密度」答「跟按鈕」—— 記在 tokens/density/density.spec.md:55;「哪幾種浮層、各自鎖不鎖」是同檔 :66-71 那張表。
  *         user 定的只有「跟按鈕」;下面每一種浮層量哪個元素、對哪一顆 token,是 AI 依那張表逐列落成格子【AI 推導】,不是 user 的決定。)
- *        七種浮層 × 整頁一般 / 大 × 一般 / 大密度區塊 = 28 格,每一格的每一條檢查分開記(共 60 條);期望值當場在「那一區」的元素上量 token,不寫死 28 / 32 / 36:
+ *        七種浮層 × 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊 = 28 格,每一格的每一條檢查分開記(共 60 條);期望值當場在「那一區」的元素上量 token,不寫死 28 / 32 / 36:
  *          [H] 控制項大小 = 那一區的 token —— Select(Popover 版的 sm 下拉)選項列高 = --field-height-sm;下拉選單、子選單的列高 = --field-height-md;
  *              HoverCard 裡人員卡動作鈕高 = --field-height-sm;日期區間(只有錨點)、日期單日的日期格高與寬 = --field-height-sm。
  *          [A] 同一個元素的高 = 觸發點自己的高(Select、下拉選單)。
@@ -18,13 +18,13 @@
  *       → 印儀器失效標記、先收掉瀏覽器與伺服器、exit 2:不是通過,也不指控產品。
  *       --selftest 每一種破法都比「紅的集合 = 期望的集合」(多紅一條、少紅一條都算失敗):
  *         ui-size-gone  持續拿掉內容根元素的 data-ui-size → 每一種浮層「區塊 ≠ 整頁」那 2 格的 H / A / T 紅;全部 L、子選單的 P、另外 2 格必綠。
- *         lock-gone     (只對鎖的)data-layout-space 改成那一區的檔位 → L 紅在區塊大密度的 2 格。
- *         attr-gone     data-layout-space 整個拿掉 → 鎖的:L 紅在整頁大密度的 2 格;不鎖的:L 紅在「區塊 ≠ 整頁」的 2 格。
- *         forced-md     (只對不鎖的)硬寫 data-layout-space="md" → L 紅在區塊大密度的 2 格。
+ *         lock-gone     (只對鎖的)data-layout-space 改成那一區的檔位 → L 紅在區塊寬鬆密度的 2 格。
+ *         attr-gone     data-layout-space 整個拿掉 → 鎖的:L 紅在整頁寬鬆密度的 2 格;不鎖的:L 紅在「區塊 ≠ 整頁」的 2 格。
+ *         forced-md     (只對不鎖的)硬寫 data-layout-space="md" → L 紅在區塊寬鬆密度的 2 格。
  *         sub-reparent  把子選單的 popper 包層搬到 body(= 子選單被包了 Portal)→ 只有子選單「區塊 ≠ 整頁」那 2 格的 H、P 紅;主選單 4 格必綠。
  *         token-unreadable(內容的 --layout-space-loose 設成 initial → 讀到 0)與假建置(整支閘吃一份只有「無預覽」頁的建置)
  *                       → 必須被判成儀器失效(後者結束碼 2),不可以讀成紅或綠。
- *   綠: 28 格、60 條全部符合。「整頁一般 / 一般密度區塊」那一格對 L 沒有鑑別力(鎖著、跟區塊、跟整頁三種情況都是 16),照實寫在這裡 —— 它只當對照(任何破法下必綠)。
+ *   綠: 28 格、60 條全部符合。「整頁標準 / 標準密度區塊」那一格對 L 沒有鑑別力(鎖著、跟區塊、跟整頁三種情況都是 16),照實寫在這裡 —— 它只當對照(任何破法下必綠)。
  *       不靠固定睡眠:每一步等浮層內容的元素本身出現、再等版面連續靜止才量;等不到 = 儀器失效,機器慢只會等久一點,不會改變判定。
  *   註: 量的是性質本身(像素或 token 計算值,對那一區量到的 token),不是「浮層上有沒有某個屬性」(M37)。
  *       下拉選單 / 子選單 / HoverCard / Tooltip / 日期兩種在閘自己的夾具頁量(scripts/test-fixtures/overlay-density-regions/fixture.tsx):
@@ -32,7 +32,7 @@
  *       不量的同族【AI 判斷】:浮層開著時區塊密度被改(試過的對照組不會紅 —— Radix 每次重畫都重掛 ref、產品會重讀,做不出對照組的格不加);
  *       virtualRef 錨點(使用處最少)。
  *
- * 為什麼(稽核 R7-02):浮層經 Portal 掛到 body,CSS 繼承鏈從 html 起算 → 一般密度頁面裡的大密度區塊,
+ * 為什麼(稽核 R7-02):浮層經 Portal 掛到 body,CSS 繼承鏈從 html 起算 → 標準密度頁面裡的寬鬆密度區塊,
  *   sm 下拉按鈕 32 高、選項列 28(反方向 28 / 32)。
  *
  * 結束碼:0 = 綠;1 = 產品紅(或 --selftest 的對照組不成立);2 = 這次沒量到 —— 看印出來的標記是哪一種
@@ -64,7 +64,7 @@ const GATE_NAME = '浮層密度跟觸發點'
 const STORY = 'design-system-tokens-uisize--product-alignment'
 const FIXTURE_SOURCE = 'scripts/test-fixtures/overlay-density-regions/fixture.tsx'
 const TIERS = ['md', 'lg']
-const TIER_NAME = { md: '一般', lg: '大' }
+const TIER_NAME = { md: '標準', lg: '寬鬆' }
 const OVERLAY_DENSITY_TOLERANCE_PX = 0.5
 // density.spec.md 情境 1 表 Popover 列(:68):鎖 data-layout-space="md";md 的 --layout-space-loose = 16(tokens/layoutSpace/layoutSpace.css)。
 // 這個數字過時(md 的 loose 改了)由 assertPassFloors 以「儀器失效」指出,不會被說成產品紅。
@@ -74,7 +74,7 @@ const OVERLAY_STEP_TIMEOUT_MS = 15000
 const OVERLAY_SETTLE_FRAMES = 6
 const OVERLAY_SETTLE_CAP_MS = 6000
 
-const SELECT_LABEL = { md: '角色條件(一般密度)', lg: '角色條件(大密度)' }
+const SELECT_LABEL = { md: '角色條件(標準密度)', lg: '角色條件(寬鬆密度)' }
 const inRegion = (tier, kind, rest) => `[data-odt-region="${tier}"] [data-odt-kind="${kind}"] ${rest}`
 const regionOf = (tier) => `[data-odt-region="${tier}"]`
 // 日期面板不綁文案(對話框的名稱是元件的預設字串):Popover 內容根元素 = popper 包層的直接子元素、role="dialog"
@@ -283,14 +283,14 @@ function assertPassFloors(cells, kindIds, passName) {
     for (const pageTier of TIERS) {
       const [a, b] = TIERS.map((regionTier) => cells.find((c) => c.kind === kindId && c.pageTier === pageTier && c.regionTier === regionTier))
       if (!a || !b) throw new InstrumentFailure(`${passName}:${KINDS[kindId].name} 在整頁 ${pageTier} 少量了一格`)
-      if (near(a.m.regionSize, b.m.regionSize)) throw new InstrumentFailure(`${passName}:${KINDS[kindId].name} 在整頁 ${pageTier} 下,一般密度區塊與大密度區塊讀到同一個 --field-height-${KINDS[kindId].sizeToken}(${a.m.regionSize})—— 區塊密度沒套上`)
-      if (near(a.m.regionLoose, b.m.regionLoose)) throw new InstrumentFailure(`${passName}:${KINDS[kindId].name} 在整頁 ${pageTier} 下,一般密度區塊與大密度區塊讀到同一個 --layout-space-loose(${a.m.regionLoose})—— 區塊密度沒套上`)
+      if (near(a.m.regionSize, b.m.regionSize)) throw new InstrumentFailure(`${passName}:${KINDS[kindId].name} 在整頁 ${pageTier} 下,標準密度區塊與寬鬆密度區塊讀到同一個 --field-height-${KINDS[kindId].sizeToken}(${a.m.regionSize})—— 區塊密度沒套上`)
+      if (near(a.m.regionLoose, b.m.regionLoose)) throw new InstrumentFailure(`${passName}:${KINDS[kindId].name} 在整頁 ${pageTier} 下,標準密度區塊與寬鬆密度區塊讀到同一個 --layout-space-loose(${a.m.regionLoose})—— 區塊密度沒套上`)
     }
   }
   const pageLoose = Object.fromEntries(TIERS.map((pageTier) => [pageTier, [...new Set(cells.filter((c) => c.pageTier === pageTier).map((c) => c.m.pageLoose))]]))
   for (const pageTier of TIERS) if (pageLoose[pageTier].length !== 1) throw new InstrumentFailure(`${passName}:整頁 ${pageTier} 的各格讀到不只一個整頁 --layout-space-loose(${pageLoose[pageTier].join(' / ')})`)
-  if (near(pageLoose.md[0], pageLoose.lg[0])) throw new InstrumentFailure(`${passName}:整頁一般密度與大密度讀到同一個 --layout-space-loose(${pageLoose.md[0]})—— 整頁密度沒套上`)
-  if (!near(pageLoose.md[0], POPOVER_LOCKED_LOOSE_PX)) throw new InstrumentFailure(`${passName}:整頁一般密度的 --layout-space-loose 是 ${pageLoose.md[0]},閘裡寫的「鎖 md」值是 ${POPOVER_LOCKED_LOOSE_PX} —— 閘的常數過時了,L 這一條量不準`)
+  if (near(pageLoose.md[0], pageLoose.lg[0])) throw new InstrumentFailure(`${passName}:整頁標準密度與寬鬆密度讀到同一個 --layout-space-loose(${pageLoose.md[0]})—— 整頁密度沒套上`)
+  if (!near(pageLoose.md[0], POPOVER_LOCKED_LOOSE_PX)) throw new InstrumentFailure(`${passName}:整頁標準密度的 --layout-space-loose 是 ${pageLoose.md[0]},閘裡寫的「鎖 md」值是 ${POPOVER_LOCKED_LOOSE_PX} —— 閘的常數過時了,L 這一條量不準`)
 }
 
 /**
@@ -625,9 +625,9 @@ function runJudgeTable() {
   // (4) L:鎖的看 16,不鎖的看那一區
   row('Select 內容 loose 24 → 只紅 L', 'select', 'lg/lg', { contentLoose: 24 }, 'L')
   row('日期區間 內容 loose 24 → 只紅 L', 'date-range', 'md/lg', { contentLoose: 24 }, 'L')
-  row('下拉選單(不鎖)大密度區塊、內容 loose 16 → 只紅 L', 'dropdown', 'md/lg', { contentLoose: 16 }, 'L')
-  row('HoverCard(不鎖)一般密度區塊、內容 loose 24 → 只紅 L', 'hovercard', 'lg/md', { contentLoose: 24 }, 'L')
-  row('Tooltip(不鎖)大密度區塊、內容 loose 16 → 只紅 L', 'tooltip', 'lg/lg', { contentLoose: 16 }, 'L')
+  row('下拉選單(不鎖)寬鬆密度區塊、內容 loose 16 → 只紅 L', 'dropdown', 'md/lg', { contentLoose: 16 }, 'L')
+  row('HoverCard(不鎖)標準密度區塊、內容 loose 24 → 只紅 L', 'hovercard', 'lg/md', { contentLoose: 24 }, 'L')
+  row('Tooltip(不鎖)寬鬆密度區塊、內容 loose 16 → 只紅 L', 'tooltip', 'lg/lg', { contentLoose: 16 }, 'L')
   // (5) 子選單:H 與 P 各自會紅
   row('子選單 = 那一區 ≠ 主選單 → 只紅 P', 'submenu', 'md/lg', { mainH: 32 }, 'P')
   row('子選單 = 主選單 ≠ 那一區 → 只紅 H', 'submenu', 'md/lg', { targetH: 32, mainH: 32 }, 'H')
@@ -689,7 +689,7 @@ function runJudgeTable() {
   check(floors(fullPass((m, kindId) => { m.regionSize = SAMPLE.md[KINDS[kindId].sizeToken] })) === 'instrument', '地板:兩個區塊讀到同一個控制項 token(區塊密度沒套上)→ 儀器失效')
   check(floors(fullPass((m) => { m.regionLoose = 16 })) === 'instrument', '地板:兩個區塊讀到同一個 loose → 儀器失效')
   check(floors(fullPass((m) => { m.pageLoose = 16 })) === 'instrument', '地板:兩種整頁密度讀到同一個整頁 loose(整頁密度沒套上)→ 儀器失效')
-  check(floors(fullPass((m, _k, cell) => { m.pageLoose = cell.pageTier === 'md' ? 20 : 24 })) === 'instrument', '地板:整頁一般密度的 loose 不是閘寫的鎖定值 → 儀器失效')
+  check(floors(fullPass((m, _k, cell) => { m.pageLoose = cell.pageTier === 'md' ? 20 : 24 })) === 'instrument', '地板:整頁標準密度的 loose 不是閘寫的鎖定值 → 儀器失效')
   check(floors(fullPass((m, kindId, cell) => { if (kindId === 'select' && cell.pageTier === 'lg') m.pageLoose = 23 })) === 'instrument', '地板:同一種整頁密度讀到兩個 loose → 儀器失效')
 
   // (10) 破法表:哪一種破法對哪一種浮層的哪一格該紅什麼 —— 逐格寫死在這裡,跟 BREAKS 的函式互相對
@@ -748,8 +748,8 @@ function runJudgeTable() {
   // (12) 量測步驟的包裝、儀器失效的印法、selftest 輸出的守衛(三者都不印出標記字樣)
   return (async () => {
     const timeout = Object.assign(new Error('page.waitForSelector: Timeout 15000ms exceeded.\nCall log: …'), { name: 'TimeoutError' })
-    const wrapped = await step('整頁 md / 一般密度區塊 · Select:等浮層內容出現', () => { throw timeout }).then(() => null, (error) => error)
-    check(wrapped instanceof InstrumentFailure && wrapped.message.startsWith('整頁 md / 一般密度區塊 · Select:等浮層內容出現:page.waitForSelector: Timeout 15000ms exceeded.') && !wrapped.message.includes('Call log'),
+    const wrapped = await step('整頁 md / 標準密度區塊 · Select:等浮層內容出現', () => { throw timeout }).then(() => null, (error) => error)
+    check(wrapped instanceof InstrumentFailure && wrapped.message.startsWith('整頁 md / 標準密度區塊 · Select:等浮層內容出現:page.waitForSelector: Timeout 15000ms exceeded.') && !wrapped.message.includes('Call log'),
       '量測步驟:逾時 → 帶步驟名的儀器失效(只留例外第一行)')
     const story = new StoryRenderInstrumentError({ storyId: 'x', kind: 'no-preview', reason: '無預覽' })
     check(await step('開 story', () => { throw story }).then(() => null, (error) => error) === story, '量測步驟:openStory 的儀器失效原樣往外丟(不重包)')

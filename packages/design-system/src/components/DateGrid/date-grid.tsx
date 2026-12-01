@@ -616,7 +616,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         MonthGrid: AnchoredMonthGrid,
         // ── Prev/Next nav(canonical 2026-05-03 v9,DS 一致設計語言)──
         // User 2026-05-03 audit:icon-only Button 的 icon 都用 neutral-9,只有 dismiss 用 45%
-        // → chevron 不是 dismiss,**走 Button 預設 text-foreground**(neutral-9 85%),
+        // → chevron 不是 dismiss,**走 Button 預設 text-foreground**(neutral-9;2026-12-01 起實色,BL-141),
         // 不開新 tier 自打嘴(撤銷 v6-v8 用 fg-muted override 的 mistake)。
         // RDP v9 `PreviousMonthButton / NextMonthButton` override(node_modules/react-day-picker/dist/esm/components/Nav.js)
         // ⚠️ children: _ 必丟棄(RDP 把 <Chevron> 當 children 傳 → 跟 Button startIcon 重疊變 double chevron)

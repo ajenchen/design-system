@@ -31,7 +31,7 @@ TABS_CSS="$TMPROOT/$TABS_REL"
 REGISTRY_JSON="$TMPROOT/$REGISTRY_REL"
 GLOBALS_CSS="$TMPROOT/src/globals.css"
 
-# 一顆 token 的三段(:root → 大密度 → 鎖回一般密度)
+# 一顆 token 的三段(:root → 寬鬆密度 → 鎖回標準密度)
 one_token() {
   local name="$1" root="$2" lg="$3" md="$4"
   printf '%s\n' \
@@ -234,7 +234,7 @@ WRONG_ORDER=$(printf '%s\n' \
   '  --tab-height-lg: 3rem;' \
   '}')
 run_hook "$TABS_CSS" Edit "$TMPROOT" yes "$TABS_REL" "$WRONG_ORDER"
-expect_integrity "13. block order drift(大密度覆寫寫在預設前面)is integrity failure" "scope、順序或 decimal rem syntax"
+expect_integrity "13. block order drift(寬鬆密度覆寫寫在預設前面)is integrity failure" "scope、順序或 decimal rem syntax"
 
 COMMENTED_TOKENS=$'/*\n'"$CLEAN_TAB"$'\n*/'
 run_hook "$TABS_CSS" Write "$TMPROOT" yes "$TABS_REL" "$COMMENTED_TOKENS"
