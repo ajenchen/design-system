@@ -3511,13 +3511,15 @@
         "ws06-6"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "title": "字數計數只有「打到上限就擋住」一種:產品要「可以超打、超過時報錯」(軟上限)時做不到",
       "rootCause": "char-count-hard-limit-only-no-soft-limit",
       "valueGate": "③",
       "suggestion": "0.1.0-beta.158 照建議 乙:兩種都給,預設擋住,產品可開「可以超打」(超過時沿用 DS 既有錯誤呈現,離開欄位才報);改動清單見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md「選了之後 DS 要改哪裡」",
       "evidence": [
+        "2026-12-01 FD 包做完(0.1.0-beta.158):Input / Textarea 新增 allowOverLimit(預設照舊擋住);超過上限 = 計數當下錯誤色 + 讀屏「超過上限 N 字」,離開欄位才紅框 + 「超過上限 N 字」(Field 裡經 registerControlError,單獨用畫在計數下面),開始編輯收掉;擋住模式的外部超過值同一種樣子;useFormValidation 送出時讀 data-over-limit 算錯。規格 field-controls.spec.md「字數計數」、form-validation.spec.md 規則 7;實作 Field/field-count.tsx useControlOverLimit;閘 scripts/link-input-error-text-invariant.mjs C6–C9(--selftest M14–M20);範例 textarea.stories.tsx「在 Field 內」分享摘要;帳本 0.1.0-beta.158/allowOverLimit、char-count.over-limit-state",
         "2026-12-01 user 回第二份決策頁「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好，然後決策頁其他的部分照你建議」→ 本題照建議 乙:兩種都給,預設擋住,產品可開「可以超打」(超過時沿用 DS 既有錯誤呈現,離開欄位才報)(原話記在 BL-141 source)",
         "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "packages/design-system/src/components/Field/field-controls.spec.md:437「上限 = 控件的原生 maxLength…打到上限擋住不能再打…所以沒有『超過上限』這一態」【AI 推導 2026-11-26】",
@@ -3830,13 +3832,15 @@
         "ws06-5"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "title": "Field / Textarea 撐不滿 height=\"fill\" 對話框剩下的高度(MNP BatchImport 自己寫 useFillRest)",
       "rootCause": "field-control-no-fill-remaining-height",
       "valueGate": "③",
       "suggestion": "0.1.0-beta.158 照建議 甲:Textarea 加 height=\"fill\"(只限多行輸入框,預設不變);改動清單見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md「選了之後 DS 要改哪裡」",
       "evidence": [
+        "2026-12-01 FD 包做完(0.1.0-beta.158):Textarea 新增 height=\"fill\"(放在 flex 直欄裡撐滿剩下的高度,最矮 rows 行、再矮由外層捲,撐滿時沒有拖拉手把);Field 經 FieldContext registerControlHeight 讓根與控件那一層一起長高(水平排右欄撐高),FieldGroup 跟著長高。規格 textarea.spec.md「Rows / 高度控制」、field.spec.md FieldContext 表、props-naming.md 高怎麼長、dialog.spec.md 高度軸;閘 scripts/textarea-fill-height-invariant.mjs F1–F6(--selftest N1–N7);範例 textarea.stories.tsx「撐滿對話框的高度」(批次匯入成員);帳本 0.1.0-beta.158/TextareaProps.height",
         "2026-12-01 user 回第二份決策頁「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好，然後決策頁其他的部分照你建議」→ 本題照建議 甲:Textarea 加 height=\"fill\"(只限多行輸入框,預設不變)(原話記在 BL-141 source)",
         "2026-12-01 研究完成,決策題與 AI 建議見 tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-round2-2026-12-01.md(第二份決策頁)",
         "正本 BL-035 oldIds 含 C6;todo-consolidated-2026-11-28.md:190「R27 的 C6(名單框是清單還是輸入框)」= ws-upstream-triage-final.json C6",

@@ -222,7 +222,8 @@ Field 透過 Context 暴露以下狀態給子元件（Primitive 可以透過 `us
 | `size` | Control 自動同步尺寸（sm / md / lg） |
 | `orientation` | FieldLabel 的垂直對齊策略（horizontal 模式套用 padding-top 公式） |
 | `hasFieldWrapper` | Primitive 讀到此旗標時應忽略自己的 label / description prop，由 FieldLabel / FieldDescription 接管 |
-| `registerControlError` | Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(畫法同 `<FieldError>`);使用端的 `<FieldError>` 有字時以使用端為準、只出一行。2026-11-22 起,目前只有 LinkInput 用(`../LinkInput/link-input.spec.md`「錯誤說明」);沒有 control 宣告時 Field 畫面不變。`registerControlCount` / `countId` 同一種做法:Input / Textarea 開 `showCount` 時把字數交給 Field 畫在說明那一行的右端,`countId` = 計數那一格的 id(2026-11-26,`./field-controls.spec.md`「字數計數」) |
+| `registerControlError` | Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(畫法同 `<FieldError>`);使用端的 `<FieldError>` 有字時以使用端為準、只出一行。2026-11-22 起 LinkInput 用(`../LinkInput/link-input.spec.md`「錯誤說明」),2026-12-01 起 Input / Textarea 的「超過上限 N 字」也用(`./field-controls.spec.md`「字數計數」超過上限,BL-139);沒有 control 宣告時 Field 畫面不變。`registerControlCount` / `countId` 同一種做法:Input / Textarea 開 `showCount` 時把字數交給 Field 畫在說明那一行的右端,`countId` = 計數那一格的 id(2026-11-26,`./field-controls.spec.md`「字數計數」) |
+| `registerControlHeight` | 控件宣告撐滿(`'fill'`;2026-12-01 起,目前只有 Textarea `height="fill"`,`../Textarea/textarea.spec.md`「Rows / 高度控制」,BL-154):Field 的根在所在的 flex 直欄裡長高(`grow`),控件那一層也長高、改成直欄讓控件撐滿;水平排時右欄撐高、標籤仍靠上。Field 包在 FieldGroup 裡時向那一組登記,那一組(與外層的組)跟著長高。同 `registerControlCount` 的做法;沒有 control 宣告時 Field 畫面不變 |
 
 ### Control 偏好尺寸（`fieldPreferredSize`）SSOT
 
@@ -270,8 +271,8 @@ Field 未收到顯式 `size` 時，依序取 **顯式 prop → control 宣告的
 label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel info="說明文字">`。
 
 - **ⓘ = 公開元件 `InfoTooltip`**(`../InfoTooltip/info-tooltip.spec.md`,長相、游標、讀屏名稱、尺寸的規則與出處住那裡,本處不重述)。與 label 間距 `gap-1`(4px);標籤裡固定 16(`size="md"`:標籤字級固定 text-body,不隨欄位尺寸變)
-- **結構:ⓘ 不住在 `<label>` 裡**(2026-11-26,產品 canary 回報 C8 (b)):ⓘ 是 `<button>`,HTML 規定 `<label>` 不得含其他可被標籤的元素(WHATWG HTML「The label element」內容模型:https://html.spec.whatwg.org/multipage/forms.html#the-label-element);住在裡面時控件的讀屏名稱會把說明文字一起念進去。有 ⓘ 時外層改 `<span>` 帶同一組版面 class 與 `data-field-slot="label"`,`<label>`(id / for)只包星號 + 標籤文字,ⓘ 是它的兄弟(`field.tsx:464-474`、`field.tsx:504-515`)。外觀、間距、ⓘ 的滑過 / 聚焦行為不變;**點擊範圍也不變**:修前整個標籤列都是 `<label>`(直排時撐滿整列、橫排時是整個標籤欄),點文字右邊或文字與 ⓘ 之間的空白會交給控件 —— 拆開後外層把點在空白處的那一下轉成點 `<label>`,交給瀏覽器原生的 label 行為;點 `<label>` 本身照原生、點 ⓘ 是看說明,都不轉(`field.tsx:484-488`;範例 `field.stories.tsx`「標籤旁的說明圖示」的 play 逐一點 ⓘ / 空白 / 間隙 / 文字,量焦點與控件收到幾次 click —— 一下只交給控件一次,勾選類控件不會一下切兩次)。沒有 ⓘ 時仍是單一 `<label>`
-- **disabled 時整顆不渲染**(`field.tsx:471`)— info 是滑過／聚焦才浮出的補充說明,非類型身份 indicator,non-editable 隱藏
+- **結構:ⓘ 不住在 `<label>` 裡**(2026-11-26,產品 canary 回報 C8 (b)):ⓘ 是 `<button>`,HTML 規定 `<label>` 不得含其他可被標籤的元素(WHATWG HTML「The label element」內容模型:https://html.spec.whatwg.org/multipage/forms.html#the-label-element);住在裡面時控件的讀屏名稱會把說明文字一起念進去。有 ⓘ 時外層改 `<span>` 帶同一組版面 class 與 `data-field-slot="label"`,`<label>`(id / for)只包星號 + 標籤文字,ⓘ 是它的兄弟(`field.tsx:483-493`、`field.tsx:523-534`)。外觀、間距、ⓘ 的滑過 / 聚焦行為不變;**點擊範圍也不變**:修前整個標籤列都是 `<label>`(直排時撐滿整列、橫排時是整個標籤欄),點文字右邊或文字與 ⓘ 之間的空白會交給控件 —— 拆開後外層把點在空白處的那一下轉成點 `<label>`,交給瀏覽器原生的 label 行為;點 `<label>` 本身照原生、點 ⓘ 是看說明,都不轉(`field.tsx:503-507`;範例 `field.stories.tsx`「標籤旁的說明圖示」的 play 逐一點 ⓘ / 空白 / 間隙 / 文字,量焦點與控件收到幾次 click —— 一下只交給控件一次,勾選類控件不會一下切兩次)。沒有 ⓘ 時仍是單一 `<label>`
+- **disabled 時整顆不渲染**(`field.tsx:490`)— info 是滑過／聚焦才浮出的補充說明,非類型身份 indicator,non-editable 隱藏
 - **FieldLabel 以外要放 ⓘ**(設定列標題、區塊標題旁):用 `InfoTooltip`。2026-11-27 前本條寫「不另做公開的說明圖示元件,在既有圖示槽位換成 info 圖示、掛 Tooltip」—— 公開零件做不出可聚焦又不上底色的 ⓘ,依 user 2026-11-27 決策頁第 8 題選「甲 公開說明圖示元件」改寫;設計定位與 C8 原話移到 `../InfoTooltip/info-tooltip.spec.md`「定位」。
 - 範例:`field.stories.tsx`「標籤旁的說明圖示」
 
@@ -281,16 +282,16 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 
 - `invalid` 透過 context 讓 Control 顯示 error 邊框、自動 `aria-invalid`
 - `errorId` 讓 Control 自動 `aria-errormessage`
-- `descriptionId` 讓 Control 自動 `aria-describedby`;開了字數計數時再接 `countId`(說明在前、計數在後;`./field-controls.spec.md`「字數計數」)
+- `descriptionId` 讓 Control 自動 `aria-describedby`;開了字數計數時再接 `countId`(說明在前、計數在後;`./field-controls.spec.md`「字數計數」),「超過上限」那一行出現時再接 `errorId`
 - `<FieldError>` 自帶 `role="alert"` 並有 id = `errorId`
 - 無 children 的 `<FieldError>` 不渲染，不佔位
-- 控件自己驗出來的錯誤(目前只有 LinkInput 的網址格式)經 `registerControlError` 由 Field 畫在同一個錯誤區、同一個 `errorId`;使用端的 `<FieldError>` 有字時只畫使用端那行(一個欄位只有一行錯誤)
+- 控件自己驗出來的錯誤(LinkInput 的網址格式、Input / Textarea 的超過字數上限)經 `registerControlError` 由 Field 畫在同一個錯誤區、同一個 `errorId`;使用端的 `<FieldError>` 有字時只畫使用端那行(一個欄位只有一行錯誤)
 
 ### 產品自己寫的控件怎麼接 aria-*(2026-11-26)
 
 上面的「自動」只發生在 DS 控件身上:它們從 `field-context.ts` 讀 `useFieldContext()`,那支是 DS 內部用的,套件沒有匯出(`field.tsx:51-52`;`index.ts` 只匯出 `field` 與 `field-types`)。產品放進 Field 的自訂控件(自己畫的滑桿、評分條、色票格)要讀 Field 的狀態(四個 id、invalid / required / disabled / mode / size)時,用根出口公開的 `useFieldState()`,API 只住在上方「FieldContext」段(本檔 :211);不用 hook 時照下面手動接,不必讀 context:
 
-1. **給 Field 一個 `id`**。Field 由它推出其餘三個 id,規則固定(`field.tsx:212-215`):標籤 `${id}-label`、說明 `${id}-description`、錯誤 `${id}-error`;`<FieldDescription>` / `<FieldError>` 沒傳 `id` 時就用這兩個(`field.tsx:539`、`:584`),傳了 `id` 則以傳入的為準。
+1. **給 Field 一個 `id`**。Field 由它推出其餘三個 id,規則固定(`field.tsx:215-218`):標籤 `${id}-label`、說明 `${id}-description`、錯誤 `${id}-error`;`<FieldDescription>` / `<FieldError>` 沒傳 `id` 時就用這兩個(`field.tsx:558`、`:584`),傳了 `id` 則以傳入的為準。
 2. **控件自己掛 aria-***:`id={id}`、`aria-labelledby="${id}-label"`(`<label for>` 只標得到原生可被標籤的元素,`role="slider"` 這類自訂元素要靠 `aria-labelledby`)、有說明時 `aria-describedby="${id}-description"`、有錯誤時 `aria-errormessage="${id}-error"` + `aria-invalid="true"`;`required` 時掛 `aria-required="true"`。沒有說明 / 錯誤時不要掛指向不存在元素的 id。
 3. **錯誤狀態跟同一個 `invalid` 走**:`<Field invalid>` 決定 FieldError 是否該出現,控件的 `aria-invalid` 用同一個值,兩者不會各說各話。
 
@@ -490,5 +491,6 @@ Field 內的資料輸入控件（Input / NumberInput / DatePicker / Select / Com
 - `select.spec.md`
 - `steps-state-visuals.spec.md`
 - `switch.spec.md`
+- `textarea.spec.md`
 - `time-picker.spec.md`
 - `uiSize.spec.md`

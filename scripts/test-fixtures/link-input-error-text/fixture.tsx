@@ -12,11 +12,18 @@
 //   count-desc  Input 在 Field 裡、有 FieldDescription、上限 100(工單標題)→ 計數在說明那一行的右端
 //   count-only  Textarea 在 Field 裡、沒有說明、上限 10 → 那一行只有計數(右端);閘打超過上限的字,量擋住
 //   count-alone Input 單獨用、上限 30 → 框下一行、右端
+// 2026-12-01 加「超過上限」(field-controls.spec.md「字數計數」超過上限,BL-139 乙;同一個機制再用一次:那一行經 registerControlError 畫在 Field 的錯誤區):
+//   count-over       Textarea 在 Field 裡、allowOverLimit、上限 20、一開始空白 → 閘打超過上限的字:可以超打、計數當下變色、離開才報錯、開始編輯收掉
+//   count-ext        Input 在 Field 裡、擋住模式(沒開 allowOverLimit)、上限 10、外部給的值 15 字 → 計數一掛上就是錯誤色(同一個狀態同一種樣子)
+//   count-readonly / count-disabled  同一個 15 字的值放在唯讀(mode="readonly")/ 停用的 Field 裡 → 超過上限只在可編輯的框:計數不變錯誤色、讀屏照念「上限 10 字」
+//   count-over-alone Input 單獨用、allowOverLimit、上限 10 → 離開後「超過上限」那一行畫在計數那一行下面
+//   count-submit     useFormValidation 表單(沒有 <form>,footer 鈕 onClick 送出)、Textarea allowOverLimit、上限 10、一開始就超過 →
+//                    按「送出報價」:算錯、欄位下方「超過上限 N 字」、焦點移到它、onSubmit 沒被呼叫(送出次數記進 data-eti-submitted)
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Button } from '@/design-system/components/Button/button'
-import { Field, FieldLabel, FieldDescription, FieldError } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
@@ -28,6 +35,25 @@ const CONSUMER_TEXT = '這個網址已經登記在別的專案'
 
 const STACK: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 16 }
 
+/** count-submit:接 useFormValidation 的報價備註(一開始就超過上限 10 字);送出次數記進 data-eti-submitted,閘量「沒被送出」 */
+function QuoteNoteForm() {
+  const [submitted, setSubmitted] = React.useState(0)
+  const form = useFormValidation({
+    initialValues: { note: '請在週五前寄出報價單與合約' },
+    onSubmit: () => { setSubmitted((n) => n + 1) },
+  })
+  return (
+    <div data-eti="count-submit" data-eti-submitted={submitted} style={STACK}>
+      <Field invalid={!!form.errors.note}>
+        <FieldLabel>報價備註</FieldLabel>
+        <Textarea rows={2} maxLength={10} showCount allowOverLimit {...form.getInputProps('note')} />
+        <FieldError>{form.errors.note}</FieldError>
+      </Field>
+      <div><Button size="sm" onClick={() => void form.handleSubmit()}>送出報價</Button></div>
+    </div>
+  )
+}
+
 function Fixture() {
   const [typed, setTyped] = React.useState('')
   const [custom, setCustom] = React.useState('週三下午三點 3F 會議室')
@@ -37,6 +63,9 @@ function Fixture() {
   const [ticketTitle, setTicketTitle] = React.useState('結帳頁按鈕沒反應')
   const [note, setNote] = React.useState('請款單')
   const [keyword, setKeyword] = React.useState('')
+  const [refundReason, setRefundReason] = React.useState('')
+  const [shortCode, setShortCode] = React.useState('ACME-2026-Q4-07')
+  const [tagline, setTagline] = React.useState('')
   return (
     <div data-eti-log={log.join('|')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 24, width: 360, padding: 24 }}>
       {/* 單獨用的兩個欄位各放在有 gap 的 flex 直欄裡(展示頁的範例區就是這樣):容器的 gap 不得疊進框與說明之間 */}
@@ -77,6 +106,36 @@ function Fixture() {
       <div data-eti="count-alone" style={STACK}>
         <Input value={keyword} onChange={(e) => setKeyword(e.target.value)} aria-label="搜尋工單關鍵字" maxLength={30} showCount />
       </div>
+      <div data-eti="count-over">
+        <Field>
+          <FieldLabel>退款原因</FieldLabel>
+          <Textarea value={refundReason} onChange={(e) => setRefundReason(e.target.value)} maxLength={20} rows={2} showCount allowOverLimit />
+          <FieldDescription>會寄給客戶,請簡短說明。</FieldDescription>
+        </Field>
+      </div>
+      <div data-eti="count-ext">
+        <Field>
+          <FieldLabel>活動代碼</FieldLabel>
+          <Input value={shortCode} onChange={(e) => setShortCode(e.target.value)} maxLength={10} showCount />
+        </Field>
+      </div>
+      <div data-eti="count-readonly">
+        {/* 唯讀寫在 Field 上(Field 的 mode 先於控件的原生 readOnly,field-context.ts useResolvedFieldMode 的解析順序) */}
+        <Field mode="readonly">
+          <FieldLabel>原活動代碼</FieldLabel>
+          <Input value="ACME-2026-Q4-07" maxLength={10} showCount />
+        </Field>
+      </div>
+      <div data-eti="count-disabled">
+        <Field disabled>
+          <FieldLabel>已鎖定的活動代碼</FieldLabel>
+          <Input value="ACME-2026-Q4-07" maxLength={10} showCount />
+        </Field>
+      </div>
+      <div data-eti="count-over-alone" style={STACK}>
+        <Input value={tagline} onChange={(e) => setTagline(e.target.value)} aria-label="商品標語" maxLength={10} showCount allowOverLimit />
+      </div>
+      <QuoteNoteForm />
       <div><Button size="sm">下一個欄位</Button></div>
     </div>
   )

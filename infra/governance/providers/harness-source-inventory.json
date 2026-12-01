@@ -842,6 +842,7 @@
           "scripts/test-sync-memory.mjs",
           "scripts/test-sync-plugin-aliases.mjs",
           "scripts/test-sync-template-canonical-app.mjs",
+          "scripts/test-textarea-fill-height-invariant.mjs",
           "scripts/test-token-allowlist-invariant.mjs",
           "scripts/test-token-creation-invariant.mjs",
           "scripts/test-token-twin-invariant.mjs",

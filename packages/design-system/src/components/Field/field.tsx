@@ -173,6 +173,9 @@ interface FieldGroupContextValue {
   labelWidth?: number | string
   /** 有值 = 這個 Field / FieldGroup 在某個 FieldGroup 裡(值 = 最外層那一組的範圍) */
   scope?: FieldScopeValue
+  /** 控件宣告撐滿(Textarea `height="fill"`)的 Field / 內層 FieldGroup 向最近一層 FieldGroup 登記(false = 收回;key = 登記者的 id):
+   *  有人撐滿時這一組也在所在的 flex 直欄裡長高,一路長到撐滿層(field.spec.md「FieldContext」表 registerControlHeight 列) */
+  registerFill?: (key: string, fill: boolean) => void
 }
 
 // 閱讀情境的兩顆元件內變數 --scope-label-color / --scope-value-inset:設在讀它的元素自己身上(標籤 / 沒有框的值)、只有 Field 自己讀;不是 token、不登記
@@ -248,8 +251,8 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const registerPreferredSize = React.useCallback((preferred: FieldSize) => {
       setRegisteredSize((current) => (current === preferred ? current : preferred))
     }, [])
-    // Control 自己驗出來的錯誤說明(FieldContext.registerControlError;目前只有 LinkInput):使用端的 <FieldError> 有字時以使用端為準,
-    // 一個欄位只畫一行。沒有 control 宣告(其他所有用法)時 controlError 一直是 null,畫面不變。
+    // Control 自己驗出來的錯誤說明(FieldContext.registerControlError;LinkInput 的網址不合法、Input / Textarea 的超過字數上限):
+    // 使用端的 <FieldError> 有字時以使用端為準,一個欄位只畫一行。沒有 control 宣告(其他所有用法)時 controlError 一直是 null,畫面不變。
     const [controlError, registerControlError] = React.useState<string | null>(null)
     const consumerErrorShown = errorNodes.some(
       (node) => React.isValidElement<{ children?: React.ReactNode }>(node) && hasErrorContent(node.props.children),
@@ -262,6 +265,17 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const descriptionArea = controlCount
       ? <FieldDescriptionRow description={descriptionNodes} count={{ ...controlCount, disabled: disabled || controlCount.disabled }} countId={countId} />
       : descriptionNodes
+    // 控件宣告撐滿(FieldContext.registerControlHeight;Textarea height="fill",2026-12-01 BL-154):Field 的根在所在的 flex 直欄裡長高(grow),
+    // 控件那一層也長高、改成直欄讓控件撐滿(field.spec.md「FieldContext」表)。在 FieldGroup 裡時也告訴那一組,那一組跟著長高。
+    // 沒有 control 宣告時 controlHeight 一直是 null,畫面不變。
+    const [controlHeight, registerControlHeight] = React.useState<'fill' | null>(null)
+    const fillsHeight = controlHeight === 'fill'
+    const registerFillToGroup = groupCtx.registerFill
+    React.useLayoutEffect(() => {
+      if (!registerFillToGroup) return undefined
+      registerFillToGroup(id, fillsHeight)
+      return () => registerFillToGroup(id, false)
+    }, [registerFillToGroup, id, fillsHeight])
 
     const detectedSize = detectPreferredSize(controlNodes)
     const controlPreferredSize = detectedSize ?? registeredSize
@@ -296,11 +310,12 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         registerControlError,
         countId,
         registerControlCount,
+        registerControlHeight,
         orientation,
         controlLayout,
         hasFieldWrapper: true,
       }),
-      [id, labelId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, orientation, controlLayout]
+      [id, labelId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, orientation, controlLayout]
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,
@@ -315,10 +330,12 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // Block control area 不加額外 paddingTop——block primitive(RadioGroup 等)
     // 的子元件(SelectionItem)已自帶 py = calc((field-height - 1lh) / 2),
     // 第一個 item 的文字自然落在 field-height/2。額外加 paddingTop 會 double padding。
+    //
+    // 控件宣告撐滿(fillsHeight):控件那一層長高(grow)、改成直欄(控件在裡面以 grow 撐滿;inline 的 items-center 會讓控件縮回自己的高)
     const controlArea =
       controlLayout === 'block' ? (
         <div
-          className="flex flex-col items-start min-w-0"
+          className={cn('flex flex-col items-start min-w-0', fillsHeight && 'grow')}
           data-field-slot="control"
           data-field-control-layout="block"
         >
@@ -326,7 +343,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         </div>
       ) : (
         <div
-          className={cn('flex items-center min-w-0', MIN_H_CLASS[size], orientation === 'horizontal' && FRAMELESS_VALUE_INSET_CLASS)}
+          className={cn('flex items-center min-w-0', MIN_H_CLASS[size], orientation === 'horizontal' && FRAMELESS_VALUE_INSET_CLASS, fillsHeight && 'grow flex-col items-stretch')}
           data-field-slot="control"
           data-field-control-layout="inline"
         >
@@ -340,7 +357,8 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         <FieldContext.Provider value={contextValue}>
           <div
             ref={ref}
-            className={cn('grid gap-x-3 items-start', className)}
+            // 撐滿:根在所在的 flex 直欄裡長高;grid 的那一列跟著撐到根的高(auto 列預設撐滿),右欄以 self-stretch 跟上(標籤仍靠上)
+            className={cn('grid gap-x-3 items-start', fillsHeight && 'grow', className)}
             style={{
               // label 欄寬直接寫進欄定義(2026-11-15 前經元件內變數 --field-label-width 轉一手:那個名字的開頭
               // 跟共用刻度 --field-* 同一族,看起來像全系統的值;它只在這個元素上設、只在這個元素上讀,稽核 P20)
@@ -356,7 +374,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
             {...props}
           >
             {labelNodes}
-            <div className="flex flex-col gap-1 min-w-0">
+            <div className={cn('flex flex-col gap-1 min-w-0', fillsHeight && 'self-stretch')}>
               {controlArea}
               {descriptionArea}
               {errorNodes}
@@ -372,7 +390,8 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       <FieldContext.Provider value={contextValue}>
         <div
           ref={ref}
-          className={cn('flex flex-col gap-1 min-w-0', className)}
+          // 撐滿:根在所在的 flex 直欄裡長高(控件那一層再往下長,見上方 controlArea)
+          className={cn('flex flex-col gap-1 min-w-0', fillsHeight && 'grow', className)}
           style={style}
           data-field-orientation="vertical"
           data-field-scope={scope ? undefined : ''}
@@ -642,15 +661,34 @@ const FieldGroup = React.forwardRef<HTMLDivElement, FieldGroupProps>(
       [registerPreferredSize, preferredSize],
     )
     const scope = parent.scope ?? ownScope
+    // 撐滿(Field 的控件宣告撐滿,Textarea height="fill"):組裡有人撐滿 → 這一組也在所在的 flex 直欄裡長高,內層組再往外一層登記
+    const [fillers, setFillers] = React.useState<ReadonlySet<string>>(() => new Set())
+    const registerFill = React.useCallback((key: string, fill: boolean) => {
+      setFillers((current) => {
+        if (current.has(key) === fill) return current
+        const next = new Set(current)
+        if (fill) next.add(key)
+        else next.delete(key)
+        return next
+      })
+    }, [])
+    const fillsHeight = fillers.size > 0
+    const groupKey = React.useId()
+    const registerFillToParent = parent.registerFill
+    React.useLayoutEffect(() => {
+      if (!registerFillToParent) return undefined
+      registerFillToParent(groupKey, fillsHeight)
+      return () => registerFillToParent(groupKey, false)
+    }, [registerFillToParent, groupKey, fillsHeight])
     const groupCtxValue = React.useMemo(
-      () => ({ labelWidth, scope }),
-      [labelWidth, scope],
+      () => ({ labelWidth, scope, registerFill }),
+      [labelWidth, scope, registerFill],
     )
     return (
       <FieldGroupContext.Provider value={groupCtxValue}>
         <div
           ref={ref}
-          className={cn('flex flex-col min-w-0 gap-[var(--layout-space-loose)]', className)}
+          className={cn('flex flex-col min-w-0 gap-[var(--layout-space-loose)]', fillsHeight && 'grow', className)}
           data-field-group=""
           data-field-scope={parent.scope ? undefined : ''}
           {...props}

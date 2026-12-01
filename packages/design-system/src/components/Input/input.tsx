@@ -7,7 +7,8 @@ import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import { FieldDescriptionRow, useControlCharCount } from '@/design-system/components/Field/field-count'
+import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
+import { FieldError } from '@/design-system/components/Field/field'
 import { ItemInlineAction, ItemPrefix, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
@@ -69,11 +70,17 @@ export interface InputProps
   width?: FieldWidth
   /**
    * 顯示字數計數(預設 false)。上限用原生 `maxLength`:有上限顯示「12 / 100」、沒有只顯示「12」;
-   * 打到上限照原生規則擋住不能再打。計數畫在 Field 說明那一行的右端、沒有說明時那一行只有計數;
+   * 預設打到上限照原生規則擋住不能再打(開 `allowOverLimit` 可以超打)。計數畫在 Field 說明那一行的右端、沒有說明時那一行只有計數;
    * 不在 Field 裡時畫在框下一行的右端。只在可輸入的框(編輯 / 唯讀 / 停用)顯示,純顯示與表格格不顯示。
    * 規則住 `Field/field-controls.spec.md`「字數計數」(2026-11-26 C7)。
    */
   showCount?: boolean
+  /**
+   * 可以打超過字數上限(預設 false = 打到 `maxLength` 擋住,原生行為)。開了之後 `maxLength` 不交給原生欄位:
+   * 貼上的字整段進來、可以繼續打,字數超過時計數當下變錯誤色,離開欄位(或送出)時紅框 + 「超過上限 N 字」,使用者自己刪到上限以內。
+   * 給「先貼再刪」的欄位用(活動說明、從文件貼進來的摘要)。規則住 `Field/field-controls.spec.md`「字數計數」(2026-12-01 BL-139 乙)。
+   */
+  allowOverLimit?: boolean
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -92,6 +99,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       loading = false,
       width = 'fill',
       showCount = false,
+      allowOverLimit = false,
+      maxLength,
       className,
       disabled: disabledProp,
       readOnly,
@@ -100,6 +109,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       id: idProp,
       'aria-describedby': ariaDescribedByProp,
       'aria-errormessage': ariaErrorMessageProp,
+      onBlur: onBlurProp,
       ...props
     },
     ref
@@ -119,8 +129,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'
     const isView = resolvedMode === 'view'
-    // error 合併:自身 error prop OR Field context invalid
-    const resolvedError = useResolvedFieldInvalid(error)
+    // error 合併:自身 error prop OR Field context invalid(超過字數上限的錯誤在下方 overLimit 之後併入)
+    const fieldInvalid = useResolvedFieldInvalid(error)
     // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
     const iconColor = resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted'
@@ -171,14 +181,29 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
     // 在 Field 裡交給 Field 畫在說明那一行右端;單獨用時下方自己畫一行。Hook 一律呼叫(Rules of Hooks),不顯示時 enabled=false。
     const inputId = idProp ?? fieldCtx?.id
+    // 超過字數上限(field-controls.spec.md「字數計數」超過上限;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現。
+    // 可以超打(allowOverLimit)與外部給的值本來就超過,是同一個狀態、同一種樣子。
+    const overLimit = useControlOverLimit({
+      count: String(resolved ?? '').length,
+      maxLength,
+      editable: isEditable && variant !== 'naked',
+      controlRef: innerRef,
+    })
+    const resolvedError = fieldInvalid || overLimit.errorText != null
     const charCount = useControlCharCount({
       enabled: showCount && !showDisplaySpan && variant !== 'naked',
       value: resolved,
-      maxLength: props.maxLength,
+      maxLength,
       controlId: inputId,
       disabled: resolvedMode === 'disabled',
+      over: overLimit.over > 0,
     })
-    const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId].filter(Boolean).join(' ') || undefined
+    // 單獨用時「超過上限」那一行一出現過,框外那一層就一直留著:之後開始編輯、那一行收掉時框不重掛(焦點留在輸入框;同 LinkInput「這一層一律存在」)
+    const [keepStandaloneColumn, setKeepStandaloneColumn] = React.useState(false)
+    React.useLayoutEffect(() => {
+      if (overLimit.standaloneError) setKeepStandaloneColumn(true)
+    }, [overLimit.standaloneError])
+    const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
 
     if (showDisplaySpan) {
       const spanMode = isView ? 'view' : 'readonly'
@@ -255,12 +280,16 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
           id={charCount.controlId}
           value={resolved}
+          // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
+          maxLength={allowOverLimit ? undefined : maxLength}
+          // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
+          data-over-limit={overLimit.submitMarker}
           readOnly={resolvedMode === 'readonly'}
           disabled={resolvedMode === 'disabled'}
           aria-invalid={resolvedError || undefined}
           aria-required={fieldCtx?.required || undefined}
           aria-describedby={ariaDescribedBy}
-          aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? fieldCtx?.errorId : undefined)}
+          aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)}
           className={cn(
             bareInputStyles,
             resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
@@ -270,9 +299,16 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
           {...props}
           // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
+          // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
           onChange={(e) => {
             setResolved(e.target.value)
+            overLimit.onChange()
             props.onChange?.(e)
+          }}
+          // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
+          onBlur={(e) => {
+            onBlurProp?.(e)
+            overLimit.onBlur()
           }}
         />
         {loading ? (
@@ -285,17 +321,19 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         ) : null}
       </div>
     )
-    // 沒開計數、或在 Field 裡(計數由 Field 畫):只有框,DOM 跟以前一樣
-    if (!charCount.standalone || !charCount.countId) return frame
-    // 單獨用:框 + 計數那一行包在同一層 `flex-col gap-1`(= Field 欄內的排法,框下 4px;同 link-input.tsx 單獨用的錯誤說明),
-    // 寬度跟框同一套:fill 撐滿 / 數字 = 固定寬 / hug 跟框一起縮到內容寬。這一層一律存在(開了計數就包),打字時框不重掛。
+    // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣
+    const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null
+    if (!standaloneCount && !overLimit.standaloneError && !keepStandaloneColumn) return frame
+    // 單獨用:框 + 計數那一行(+「超過上限」那一行)包在同一層 `flex-col gap-1`(= Field 欄內的排法,框下 4px;同 link-input.tsx 單獨用的錯誤說明),
+    // 寬度跟框同一套:fill 撐滿 / 數字 = 固定寬 / hug 跟框一起縮到內容寬。這一層開了計數就一律存在、那一行出現過也一直留著,打字時框不重掛。
     return (
       <div
         className={cn('flex flex-col gap-1 min-w-0', hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full')}
         style={fieldWidthStyle(width)}
       >
         {frame}
-        <FieldDescriptionRow count={charCount.standalone} countId={charCount.countId} />
+        {standaloneCount && <FieldDescriptionRow count={standaloneCount.value} countId={standaloneCount.id} />}
+        {overLimit.standaloneError && <FieldError id={overLimit.standaloneError.id}>{overLimit.standaloneError.text}</FieldError>}
       </div>
     )
   }

@@ -57,7 +57,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 要表達的事 | 名字 | 值 | 例 |
 |---|---|---|---|
 | 寬怎麼長(撐滿 / 跟內容 / 固定) | `width` | `'fill'`(撐滿容器)\|`'hug'`(跟內容)\|數字(px,固定寬)—— **每個元件只列自己支援的值**。Dialog 另收寬度檔名 `'sm'\|'md'\|'lg'\|'xl'`(檔名與數字都是最大寬,受視窗四邊留白夾住;不收 `'fill'` / `'hug'`;`../../src/components/Dialog/dialog.spec.md`「寬度檔位」) | `<Select width={160}>`、`<Button width="fill">`、`<Input width="hug">`、`<DialogContent width="lg">` |
-| 高怎麼長 | `height` | 同上(目前只有 Dialog:`'fill' \| 'hug'`) | `<DialogContent height="hug">` |
+| 高怎麼長 | `height` | 同上(目前 Dialog:`'fill' \| 'hug'`;Textarea:`'fill'` = 撐滿所在 flex 直欄剩下的高度,不寫 = 由 `rows` 決定,2026-12-01 BL-154 甲,`../../src/components/Textarea/textarea.spec.md`「Rows / 高度控制」) | `<DialogContent height="hug">`、`<Textarea height="fill">` |
 | 表格每一列的高怎麼長 | `rowHeight` | `'hug'`(跟內容長高);不寫 = 固定列高(由 `size` 決定)。2026-11-17 起,之前叫 `autoRowHeight` | `<DataTable rowHeight="hug">` |
 | 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);需要 CSS 單位或關鍵字時另收字串(例:`'100%'`、`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |

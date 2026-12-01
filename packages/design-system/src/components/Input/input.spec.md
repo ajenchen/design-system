@@ -105,9 +105,10 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 
 ## 字數上限與計數(`maxLength` / `showCount`;2026-11-26)
 
-- `maxLength`(原生 HTML 屬性,照原樣傳給 `<input>`)= 上限:打到上限擋住不能再打。
+- `maxLength`(原生 HTML 屬性)= 上限:預設交給 `<input>`,打到上限擋住不能再打。
+- `allowOverLimit?: boolean`(預設 `false`;2026-12-01 BL-139 乙)= 可以超打:`maxLength` 不交給 `<input>`,貼上的字整段進來,字數超過時計數當下變錯誤色,離開欄位(或送出)時紅框 + 「超過上限 N 字」,使用者自己刪到上限以內。
 - `showCount?: boolean`(預設 `false`)= 顯示字數:有上限「12 / 100」、沒有上限「12」。在 Field 裡畫在說明那一行的右端、沒有說明時那一行只有計數;不在 Field 裡時畫在框下一行的右端;純顯示(`mode="view"`)不畫。
-- 位置、長相、超過上限、數法、讀屏的規則只住 `../Field/field-controls.spec.md`「字數計數」(本段不重述)。出處:user 2026-11-26 第五輪決策卡 C7 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」(選項是 AI 擬的);`showCount` 這個名字與預設關、上限用原生 `maxLength`【AI 推導 2026-11-26,依據見 field-controls.spec.md 同段;名字同 DS 既有的 `show*` 開關 `showTime` / `showSeconds`】。
+- 位置、長相、超過上限(含可以超打與外部給的值本來就超過)、數法、讀屏的規則只住 `../Field/field-controls.spec.md`「字數計數」(本段不重述)。出處:user 2026-11-26 第五輪決策卡 C7 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」(選項是 AI 擬的);`showCount` 這個名字與預設關、上限用原生 `maxLength`【AI 推導 2026-11-26,依據見 field-controls.spec.md 同段;名字同 DS 既有的 `show*` 開關 `showTime` / `showSeconds`】。
 
 ## 禁止事項
 

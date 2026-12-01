@@ -2,7 +2,14 @@
  * @internal — 字數計數:畫在 Field 說明那一行的右端(field-controls.spec.md「字數計數」是唯一住所;本檔只放實作)。
  *
  * 由來:2026-11-26 第五輪決策卡 C7,user 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」(選項是 AI 擬的)。
- * 開關 = Input / Textarea 的 `showCount`;上限 = 原生 `maxLength`(瀏覽器照原生規則擋住超過上限的輸入)。
+ * 開關 = Input / Textarea 的 `showCount`;上限 = 原生 `maxLength`(預設瀏覽器照原生規則擋住超過上限的輸入;
+ * 控件開 `allowOverLimit` 時不交給原生、可以超打 —— 2026-12-01 BL-139 乙,見下方「超過上限」)。
+ *
+ * 超過上限(字數 > 上限;可以超打的控件打超過、或外部給的值本來就超過 —— 同一個狀態只有一種樣子):
+ *   · 計數當下就改錯誤色(即時回饋,不是錯誤訊息);讀屏句改「已輸入 120 字,超過上限 20 字」。
+ *   · 紅框 + 「超過上限 N 字」那一行照 DS 驗證時機:離開欄位才出現、開始編輯就收掉(form-validation.spec.md 規則 2 / 5 / 6;
+ *     指標按著時離開的,等這一下按完才出現 —— 同一支 lib/press-settle.ts)。包在 Field 裡經 `registerControlError` 畫在 Field 的錯誤區
+ *     (同 LinkInput);單獨用畫在計數那一行下面。送出時算錯由 useFormValidation 讀輸入元素上的 `data-over-limit`(值 = 那一行的字)。
  *
  * 誰畫:
  *   · 包在 Field 裡 → 控件經 `registerControlCount`(field-context.ts)把字數交給 Field,Field 把說明那一行換成 `FieldDescriptionRow`
@@ -20,6 +27,7 @@
  */
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { FIELD_TEXT_CLASS, useFieldContext } from './field-context'
 
 /** 控件交給 Field 畫的字數(`FieldContextValue.registerControlCount`;`null` = 收回) */
@@ -32,6 +40,18 @@ export interface FieldCountValue {
   controlId?: string
   /** 控件停用 → 計數跟說明文字一樣改停用色(M24:停用優先) */
   disabled?: boolean
+  /** 可編輯的框裡字數超過上限 → 計數改錯誤色(唯讀 / 停用不算:使用者改不了,不報錯) */
+  over?: boolean
+}
+
+/** 字數超過上限多少(沒有上限或沒超過 = 0) */
+export function overLimitBy(count: number, max: number | undefined): number {
+  return max != null && count > max ? count - max : 0
+}
+
+/** 超過上限時那一行錯誤說明的字(Field 錯誤區 / 單獨用時計數下面那一行;送出時也是這一句) */
+export function overLimitErrorText(over: number): string {
+  return `超過上限 ${over} 字` // i18n-allow: DS 預設驗證訊息(研究 2026-12-01 BL-139 定的句子;同讀屏句「超過上限 N 字」)
 }
 
 /**
@@ -48,15 +68,27 @@ export function countDisplay({ count, max }: Pick<FieldCountValue, 'count' | 'ma
   return max != null ? `${count} / ${max}` : String(count)
 }
 
-/** 讀屏念的整句(描述與播報同一句) */
-export function countSpeech({ count, max }: Pick<FieldCountValue, 'count' | 'max'>): string {
-  return max != null ? `已輸入 ${count} 字,上限 ${max} 字` : `已輸入 ${count} 字` // i18n-allow: DS 預設讀屏文案(同 RemovalStatus「已移除」句型的語氣)
+/**
+ * 計數此刻是不是「超過上限」的樣子:可編輯的框字數超過上限(`over`),而且沒有停用(停用優先,M24)。
+ * 看得見的錯誤色與讀屏句都只看這一支(field-controls.spec.md「字數計數」:超過上限只在可編輯的框、讀屏跟錯誤色同一個判斷)——
+ * 唯讀 / 停用的框外部值超過上限時,顏色照說明色 / 停用色,讀屏也照念「上限 N 字」。
+ */
+export function countShowsOver(value: Pick<FieldCountValue, 'over' | 'disabled'>): boolean {
+  return !value.disabled && !!value.over
+}
+
+/** 讀屏念的整句(描述與播報同一句);計數是超過上限的樣子時(countShowsOver)念超過多少 */
+export function countSpeech(value: Pick<FieldCountValue, 'count' | 'max' | 'over' | 'disabled'>): string {
+  const { count, max } = value
+  if (max == null) return `已輸入 ${count} 字` // i18n-allow: DS 預設讀屏文案(同 RemovalStatus「已移除」句型的語氣)
+  const over = countShowsOver(value) ? overLimitBy(count, max) : 0
+  return over > 0 ? `已輸入 ${count} 字,超過上限 ${over} 字` : `已輸入 ${count} 字,上限 ${max} 字` // i18n-allow: DS 預設讀屏文案(同上)
 }
 
 function sameCount(a: FieldCountValue | null, b: FieldCountValue | null): boolean {
   if (a === b) return true
   if (!a || !b) return false
-  return a.count === b.count && a.max === b.max && a.controlId === b.controlId && a.disabled === b.disabled
+  return a.count === b.count && a.max === b.max && a.controlId === b.controlId && a.disabled === b.disabled && a.over === b.over
 }
 
 /** Field 收控件字數的 state(field.tsx 用):相同就不換物件,不多重繪一次 */
@@ -74,12 +106,14 @@ export function useFieldCountRegistry() {
  *          controlId = 輸入元素要掛的 `id`(開了計數又沒有 id 時自動給一個,見下方);
  *          standalone = 不在 Field 裡時控件自己要畫的計數(在 Field 裡 / 沒開 = null)
  */
-export function useControlCharCount({ enabled, value, maxLength, controlId, disabled }: {
+export function useControlCharCount({ enabled, value, maxLength, controlId, disabled, over = false }: {
   enabled: boolean
   value: unknown
   maxLength: number | undefined
   controlId: string | undefined
   disabled: boolean
+  /** 字數超過上限、而且框可以編輯(`useControlOverLimit` 的 `over > 0`)→ 計數改錯誤色 */
+  over?: boolean
 }): { countId: string | undefined; controlId: string | undefined; standalone: FieldCountValue | null } {
   const fieldCtx = useFieldContext()
   const register = fieldCtx?.registerControlCount
@@ -89,10 +123,10 @@ export function useControlCharCount({ enabled, value, maxLength, controlId, disa
   // 不在 Field 裡、使用端也沒給 id 時沒有 id 可找 → 開了計數就自動給一個,否則單獨用的計數永遠不念;沒開計數照舊不給,DOM 不變。
   const resolvedControlId = controlId ?? (enabled ? `${autoId}-control` : undefined)
   const count = enabled ? String(value ?? '').length : null
-  const max = typeof maxLength === 'number' && maxLength > 0 ? maxLength : undefined
+  const max = countLimit(maxLength)
   const countValue = React.useMemo<FieldCountValue | null>(
-    () => (count == null ? null : { count, max, controlId: resolvedControlId, disabled }),
-    [count, max, resolvedControlId, disabled],
+    () => (count == null ? null : { count, max, controlId: resolvedControlId, disabled, over }),
+    [count, max, resolvedControlId, disabled, over],
   )
   // layout effect:計數跟著這一格畫面一起出現 / 更新,不先畫一格沒有計數的說明行
   React.useLayoutEffect(() => {
@@ -106,9 +140,86 @@ export function useControlCharCount({ enabled, value, maxLength, controlId, disa
     : { countId: standaloneId, controlId: resolvedControlId, standalone: countValue }
 }
 
+/** 上限 = 原生 `maxLength`,大於 0 才算(計數與超過上限共用這一個判斷) */
+export function countLimit(maxLength: number | undefined): number | undefined {
+  return typeof maxLength === 'number' && maxLength > 0 ? maxLength : undefined
+}
+
+/**
+ * 控件(Input / Textarea)用:字數超過上限時的錯誤(檔頭「超過上限」)。
+ * 「顯示錯誤」是控件自己的狀態(同 LinkInput 的 localError):離開欄位時字數仍超過 → 顯示;開始編輯 → 收掉(規則 5),再離開再驗(規則 6)。
+ * @returns over = 超過多少(0 = 沒超過;計數的錯誤色與 `data-over-limit` 都看它,不等離開);
+ *          errorText = 此刻要畫的那一行(沒有 = null);errorLineId = 那一行的 id(輸入元素 aria-describedby / aria-errormessage 接它);
+ *          standaloneError = 不在 Field 裡時控件自己要畫的那一行;submitMarker = 輸入元素的 `data-over-limit`(送出時算錯,useFormValidation 讀);
+ *          onBlur / onChange = 控件在輸入元素的 blur / change 呼叫
+ */
+export function useControlOverLimit({ count, maxLength, editable, controlRef }: {
+  count: number
+  maxLength: number | undefined
+  /** 編輯態、而且不是表格格(naked):唯讀 / 停用 / 純顯示 / 表格格不報這個錯(表格格的錯誤由表格顯示) */
+  editable: boolean
+  /** 輸入元素:指標按著時離開、等這一下按完再驗,焦點若已回到它就不驗(規則 1 / 2) */
+  controlRef: React.RefObject<HTMLElement | null>
+}) {
+  const fieldCtx = useFieldContext()
+  const max = countLimit(maxLength)
+  const over = editable ? overLimitBy(count, max) : 0
+  const [shown, setShown] = React.useState(false)
+  const errorText = shown && over > 0 ? overLimitErrorText(over) : null
+  const register = fieldCtx?.registerControlError
+  const standaloneErrorId = `${React.useId()}-over-limit`
+  // 這一行的 id:Field 裡 = Field 的 errorId(那一行由 Field 畫;使用端的字勝出時同一個 id 指的是使用端那行),單獨用 = 自己那行
+  const errorLineId = errorText == null ? undefined : register ? fieldCtx?.errorId : standaloneErrorId
+  // layout effect:跟紅框同一格畫面出現,不先閃一格沒字的紅框(同 LinkInput)
+  React.useLayoutEffect(() => {
+    if (!register || errorText == null) return undefined
+    register(errorText)
+    return () => register(null)
+  }, [register, errorText])
+  // 指標按著時離開的,等這一下按完才驗(lib/press-settle.ts;form-validation.spec.md 規則 2 的延後):有上限的可編輯框才掛整頁的按壓追蹤
+  const hasLimit = editable && max != null
+  React.useEffect(() => (hasLimit ? retainPressTracking() : undefined), [hasLimit])
+  const pending = React.useRef<(() => void) | null>(null)
+  const dropPending = React.useCallback(() => {
+    if (pending.current) cancelAfterPress(pending.current)
+    pending.current = null
+  }, [])
+  React.useEffect(() => dropPending, [dropPending])
+  // 離開欄位的那一下(與延後的那一筆)讀的是當下的字數,不是建立 handler 那一格的
+  const overRef = React.useRef(over)
+  React.useLayoutEffect(() => { overRef.current = over }, [over])
+  const onBlur = React.useCallback(() => {
+    dropPending()
+    if (!isPointerPressed()) { setShown(overRef.current > 0); return }
+    const run = () => {
+      if (pending.current !== run) return
+      pending.current = null
+      // 焦點回到這一格(這一下按的是它自己)→ 規則 1 focus 中不驗,留給下一次離開
+      if (controlRef.current && controlRef.current === document.activeElement) return
+      setShown(overRef.current > 0)
+    }
+    pending.current = run
+    runAfterPress(run)
+  }, [controlRef, dropPending])
+  const onChange = React.useCallback(() => {
+    dropPending()
+    setShown(false)
+  }, [dropPending])
+  return {
+    over,
+    errorText,
+    errorLineId,
+    standaloneError: !register && errorText != null ? { id: standaloneErrorId, text: errorText } : null,
+    submitMarker: over > 0 ? overLimitErrorText(over) : undefined,
+    onBlur,
+    onChange,
+  }
+}
+
 /** 計數那一格 + 一直掛著的禮貌播報區(兄弟節點,見檔頭「讀屏」) */
 function FieldCount({ id, value }: { id: string; value: FieldCountValue }) {
   const { count, max, controlId } = value
+  const showsOver = countShowsOver(value)
   const [said, setSaid] = React.useState({ text: '', n: 0 })
   const previousCount = React.useRef(count)
   React.useEffect(() => {
@@ -119,17 +230,19 @@ function FieldCount({ id, value }: { id: string; value: FieldCountValue }) {
     const timer = window.setTimeout(() => {
       const control = controlId ? document.getElementById(controlId) : null
       if (!control || document.activeElement !== control) return
-      setSaid((p) => ({ text: countSpeech({ count, max }), n: p.n + 1 }))
+      // 播報與描述同一句、同一個判斷(countShowsOver:停用 / 唯讀不念超過)
+      setSaid((p) => ({ text: countSpeech({ count, max, over: showsOver }), n: p.n + 1 }))
     }, COUNT_ANNOUNCE_PAUSE_MS)
     return () => window.clearTimeout(timer)
-  }, [count, max, controlId])
+  }, [count, max, controlId, showsOver])
   return (
     <>
       <span
         id={id}
         data-field-slot="count"
-        // 字級 / 顏色 = FieldDescription(同一行的另一半;field.spec.md「樣式規範」);數字等寬(同 TimePicker / Pagination 的數字),打字時寬度不跳
-        className={cn(FIELD_TEXT_CLASS, 'ml-auto shrink-0 whitespace-nowrap tabular-nums', value.disabled ? 'text-fg-disabled' : 'text-fg-secondary')}
+        // 字級 / 顏色 = FieldDescription(同一行的另一半;field.spec.md「樣式規範」);數字等寬(同 TimePicker / Pagination 的數字),打字時寬度不跳。
+        // 超過上限 = FieldError 的錯誤色;判斷同讀屏句(countShowsOver,停用優先 M24)
+        className={cn(FIELD_TEXT_CLASS, 'ml-auto shrink-0 whitespace-nowrap tabular-nums', showsOver ? 'text-error-text' : value.disabled ? 'text-fg-disabled' : 'text-fg-secondary')}
         // 同 FieldDescription:停用色的字必須明告 inactive(axe color-contrast 不把它當一般文字)
         aria-disabled={value.disabled || undefined}
       >

@@ -168,6 +168,7 @@
     "test:i18n-labels-override": "node scripts/test-i18n-labels-override-invariant.mjs",
     "test:link-input-clear": "node scripts/link-input-clear-invariant.mjs && node scripts/link-input-clear-invariant.mjs --selftest",
     "test:link-input-error-text": "node scripts/link-input-error-text-invariant.mjs && node scripts/link-input-error-text-invariant.mjs --selftest",
+    "test:textarea-fill-height": "node scripts/textarea-fill-height-invariant.mjs && node scripts/textarea-fill-height-invariant.mjs --selftest",
     "test:data-table-handle-clip": "node scripts/data-table-handle-clip-invariant.mjs --selftest && node scripts/data-table-handle-clip-invariant.mjs",
     "test:pagination-invariants": "node scripts/pagination-narrow-ladder-invariant.mjs && node scripts/pagination-narrow-ladder-invariant.mjs --selftest",
     "check:tabs-inline-action-geometry": "node --test scripts/tabs-inline-action-geometry.test.mjs",

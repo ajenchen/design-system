@@ -115,7 +115,7 @@ Modal 與 viewport 四邊保持 `--layout-space-viewport-inset`(48px)最小間�
 
 | `height` | 行為 | 什麼時候用 |
 |---|---|---|
-| **`'fill'`(預設)** | 高度 = 上限。內容多寡不改變外框幾何,body 擁有捲動 | 開啟到關閉期間**內容高度會變**:異步載入、可展開區塊、可增減的清單 |
+| **`'fill'`(預設)** | 高度 = 上限。內容多寡不改變外框幾何,body 擁有捲動。主體裡要讓多行輸入框撐滿剩下的高度:主體寫 `flex flex-col`、框寫 `<Textarea height="fill">`,框縮到最少行數(`rows`)後由主體捲(`../Textarea/textarea.spec.md`「Rows / 高度控制」,2026-12-01 BL-154) | 開啟到關閉期間**內容高度會變**:異步載入、可展開區塊、可增減的清單 |
 | **`'hug'`** | 高度隨內容長高,碰到上限才由 body 捲動 | 開啟到關閉期間**內容高度不會變**:確認框、短表單、固定文案 |
 
 **判準是時間維度,不是當下看起來有幾行**:從開啟到關閉,內容高度會不會因為使用者的操作與互動而改變?
@@ -408,4 +408,5 @@ Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 
 - `popover.spec.md`
 - `scroll-area.spec.md`
 - `sheet.spec.md`
+- `textarea.spec.md`
 - `toast.spec.md`

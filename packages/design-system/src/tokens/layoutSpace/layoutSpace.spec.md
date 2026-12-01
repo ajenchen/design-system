@@ -433,4 +433,5 @@ document.documentElement.setAttribute('data-layout-space', 'lg')
 - `pagination.spec.md`
 - `popover.spec.md`
 - `sheet.spec.md`
+- `textarea.spec.md`
 - `uiSize.spec.md`
