@@ -497,12 +497,14 @@ function FavoriteRowActions({ project, onUnfavorite }: { project: string; onUnfa
   return (
     <>
     <DropdownMenu>
+      {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
+          (lib/toggle-under-tooltip.tsx 檔頭;scripts/context-menu-invariant.mjs Z2) */}
       <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
             <ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" overlayTrigger />
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
         <TooltipContent>更多動作</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">

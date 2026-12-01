@@ -91,7 +91,7 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import {
   ItemInlineAction,
-  ItemSuffix,
+  ItemSuffix, REVEAL_WHILE_POPUP_OPEN,
 } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -1332,7 +1332,8 @@ const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
         // 指標移開後工具列一直亮到焦點離開(理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc;閘 scripts/test-hover-revealed-affordances.mjs)。
         pinned
           ? 'relative opacity-100'
-          : 'absolute left-0 top-full opacity-0 group-hover/agent-message:opacity-100 has-[:focus-visible]:opacity-100',
+          // children 放了開選單的鈕(「更多」⋯)時,選單開著、指標離開訊息也不收起工具列(BL-173;同 ItemSuffix hoverReveal 那一條)
+          : cn('absolute left-0 top-full opacity-0 group-hover/agent-message:opacity-100 has-[:focus-visible]:opacity-100', REVEAL_WHILE_POPUP_OPEN),
         className,
       )}
       {...props}

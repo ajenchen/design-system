@@ -232,6 +232,16 @@ export type {
   ComboboxTagRenderState,
 } from './components/Combobox/index'
 export {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+} from './components/ContextMenu/index'
+export type {
+  ContextMenuContentProps,
+  ContextMenuProps,
+  ContextMenuTriggerProps,
+} from './components/ContextMenu/index'
+export {
   DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS,
   DATA_TABLE_DEFAULT_LABELS,
   DATA_TABLE_FILTER_PANEL_DEFAULT_LABELS,
@@ -765,10 +775,12 @@ export type {
 //   - patterns/element-anatomy:ItemInlineActionButton
 //   - patterns/element-anatomy:ItemInlineActionButtonProps
 //   - patterns/element-anatomy:ItemInlineActionProps
+//   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:TruncatedText
 //   - patterns/element-anatomy:TruncatedTextProps
 //   - patterns/element-anatomy:rowEndSuffixStyle
+//   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_NARROW_QUERY(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)

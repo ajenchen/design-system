@@ -17,7 +17,7 @@ import { ICON_SIZE, AVATAR_SIZE, ItemContent, itemPrefixAlignVariants, ROW_PADDI
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
  *
- * SelectMenu、DropdownMenu、未來的 ContextMenu 等都消費這個元件。
+ * SelectMenu、DropdownMenu、ContextMenu(經 DropdownMenu 的項目)等都消費這個元件。
  * 它只負責 layout（padding、gap、prefix alignment、typography），
  * 互動行為由各 menu 的 Radix primitive 外層控制。
  *

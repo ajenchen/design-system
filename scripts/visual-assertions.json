@@ -855,6 +855,45 @@
       "id": "design-system-components-infotooltip-設計規格--size-matrix",
       "file": "info-tooltip-size-matrix.png",
       "rationale": "InfoTooltip 尺寸對照表:sm / md 16、lg 20(ICON_SIZE;info-tooltip.spec.md「尺寸」)。只留影像,尺寸數值由表格讀 ICON_SIZE。"
+    },
+    {
+      "id": "design-system-components-contextmenu-展示--view-tabs",
+      "file": "contextmenu-view-tabs.png",
+      "rationale": "ContextMenu(BL-077):右鍵選單合到分頁鈕上(ContextMenuTrigger asChild),分頁自己的選中記號(data-state=active → 字色 foreground + 底線)不能被觸發層蓋掉。0.1.0-beta.158 規格核對抓到:觸發層把 data-state=closed 寫進子元素、Radix Tabs 把收到的參數展開在自己那一份之後 → 選中的「看板」變未選中的樣子。",
+      "assertions": [
+        {
+          "name": "選中的分頁字色 = foreground(#262626;未選中是 0.65 透明黑)",
+          "type": "color",
+          "selector": "[data-probe=\"view-tabs\"] [role=\"tab\"][aria-selected=\"true\"]",
+          "property": "color",
+          "expected": "#262626",
+          "rationale": "tabs.tsx 選中樣式 data-[state=active]:text-foreground;同頁 Tabs 展示「基本」選中那顆量到 color(srgb 0.15 0.15 0.15)= #262626。注入:觸發層寫 data-state=closed(24a0b4ff 的建置)→ 量到 0.65 透明黑,紅。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-contextmenu-展示--file-list",
+      "file": "contextmenu-file-list.png",
+      "rationale": "ContextMenu(BL-077):檔案清單,每列一個右鍵選單 + 列尾看得見的「更多動作」入口(同一份項目)。"
+    },
+    {
+      "id": "design-system-components-contextmenu-展示--table-rows",
+      "file": "contextmenu-table-rows.png",
+      "rationale": "ContextMenu(BL-077):整張表一個右鍵選單 + 每列的「更多動作」(DataTable rowActions,同一份項目)。"
+    },
+    {
+      "id": "design-system-components-contextmenu-展示--open-snapshot",
+      "file": "contextmenu-open-snapshot.png",
+      "rationale": "ContextMenu(BL-077)開啟狀態:play 在第一個檔案上派 contextmenu,選單開在指標右 2px;外觀 = DropdownMenuContent。",
+      "assertions": [
+        {
+          "name": "MenuItem 內部 gap = 8px(icon ↔ 文字)",
+          "type": "gap",
+          "selector": "[role=\"menuitem\"] [role=\"presentation\"]",
+          "expected": 8,
+          "rationale": "項目 = DropdownMenuItem(menuItemVariants base 的 gap-2),同 dropdownmenu-open-snapshot 那一條;右鍵選單不另做一套外觀。"
+        }
+      ]
     }
   ]
 }

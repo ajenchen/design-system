@@ -48,6 +48,8 @@
     "test:interaction-ladder": "node scripts/interaction-ladder-invariant.mjs && node scripts/interaction-ladder-invariant.mjs --selftest",
     "test:datepicker-typeable-open": "node scripts/datepicker-typeable-open.mjs",
     "test:inline-edit-empty-delegated": "node scripts/inline-edit-empty-delegated-invariant.mjs --selftest && node scripts/inline-edit-empty-delegated-invariant.mjs",
+    "test:hover-reveal-open-menu": "node scripts/hover-reveal-open-menu-invariant.mjs --selftest && node scripts/hover-reveal-open-menu-invariant.mjs",
+    "test:context-menu": "node scripts/context-menu-invariant.mjs --selftest && node scripts/context-menu-invariant.mjs && node scripts/context-menu-invariant.mjs --control",
     "test:pointer-focus-ring": "node scripts/pointer-focus-ring-inventory.mjs --selftest && node scripts/pointer-focus-ring-inventory.mjs --assert --focused --emulate-tabs-mousedown-focus",
     "test:agent-message-overflow": "node scripts/agent-message-overflow-invariant.mjs --selftest && node scripts/agent-message-overflow-invariant.mjs",
     "test:app-shell-aside-footer": "node scripts/app-shell-aside-footer-invariant.mjs --selftest && node scripts/app-shell-aside-footer-invariant.mjs",

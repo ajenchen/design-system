@@ -841,16 +841,26 @@ export function rowEndSuffixStyle(rowPaddingEnd: string): React.CSSProperties {
 //   參數化後 4 個 row primitive 都走同一條 SSOT。Tailwind JIT 需 static class,
 //   故用 lookup table 而非動態字串(避免 JIT scan 失敗)。
 
+/**
+ * @internal 滑過才出現的東西,**裡面有一顆開著的彈出觸發點**(選單 / 浮層開著:`aria-haspopup` + `aria-expanded="true"`)時保持看得見
+ * (2026-12-02,BL-173;inline-action.spec.md「Overlay trigger canonical」:「trigger 維持 host hover 樣式直到浮層關閉」)。
+ * 修前只認滑過與鍵盤焦點:點 ⋯ 開選單、指標一離開列,⋯ 透明度 0 消失,選單指向一顆看不見的鈕。
+ * 認 `aria-haspopup` 不認 `data-state="open"`:Collapsible 的展開鈕也寫 data-state=open(就地展開,不是浮層 —— 同 spec「overlay vs in-place 語意分離」),
+ * 而且 data-state 會被外層 Tooltip 蓋掉(lib/toggle-under-tooltip.tsx);彈出觸發點(Radix DropdownMenu / Popover Trigger)兩個 aria 屬性都會寫。
+ * 一份給所有滑過才出現的後綴共用(SUFFIX_HOVER_REVEAL_BY_GROUP 每一組、AgentPanel 訊息工具列),Tailwind 掃得到這一行的字面字串。
+ */
+export const REVEAL_WHILE_POPUP_OPEN = "has-[[aria-haspopup][aria-expanded=true]]:opacity-100"
+
 const SUFFIX_HOVER_REVEAL_BY_GROUP = {
   "menu-item":
-    "opacity-0 group-hover/menu-item:opacity-100 group-has-[:focus-visible]/menu-item:opacity-100",
+    `opacity-0 group-hover/menu-item:opacity-100 group-has-[:focus-visible]/menu-item:opacity-100 ${REVEAL_WHILE_POPUP_OPEN}`,
   "tree-item":
-    "opacity-0 group-hover/tree-item:opacity-100 group-has-[:focus-visible]/tree-item:opacity-100",
-  row: "opacity-0 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100",
+    `opacity-0 group-hover/tree-item:opacity-100 group-has-[:focus-visible]/tree-item:opacity-100 ${REVEAL_WHILE_POPUP_OPEN}`,
+  row: `opacity-0 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100 ${REVEAL_WHILE_POPUP_OPEN}`,
   // DataTable 格(`group/cell`):連結格的鉛筆(LinkInput `viewEditAction` 的 `revealGroup: 'cell'`,由 DataTable UrlCell 傳;
   // 2026-10-21 r1b DT-06 —— 之前那裡自抄一份、用的是 group-focus-within,滑鼠點過連結之後鉛筆一直亮著)。
   // 2026-10-28 user「Q4用乙'」起鉛筆搬進 LinkInput 外殼裡的 ItemSuffix,原本給「不是 ItemSuffix 版位」用的 itemSuffixHoverRevealClass 沒有人用了,拿掉
-  cell: "opacity-0 group-hover/cell:opacity-100 group-has-[:focus-visible]/cell:opacity-100",
+  cell: `opacity-0 group-hover/cell:opacity-100 group-has-[:focus-visible]/cell:opacity-100 ${REVEAL_WHILE_POPUP_OPEN}`,
 } as const
 
 export type ItemSuffixHoverGroup = keyof typeof SUFFIX_HOVER_REVEAL_BY_GROUP

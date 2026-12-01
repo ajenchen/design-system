@@ -10,6 +10,15 @@
 
 export const OVERLAY_SIDE_OFFSET = 8
 
+/**
+ * @internal —— 只給 DS 的 ContextMenu 用,不進 root barrel。
+ * 錨點是**一個點**(右鍵 / 長按的指標位置)而不是一個元件時,選單離那個點的距離(2026-12-01,BL-077;`components/ContextMenu/context-menu.spec.md`「開在哪裡」)。
+ * 上面的 OVERLAY_SIDE_OFFSET 是浮層與**觸發元件**之間的間距,不外推到點(meta-patterns M8「跨類別外推」);點的值照 DS 底層 Radix ContextMenu 的預設
+ * `side="right"` `sideOffset={2}` `align="start"`(https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L254-L256),
+ * MUI 的右鍵選單範例同樣右移 2(`mouseX: event.clientX + 2`,https://github.com/mui/material-ui/blob/e6780ad2aca4dffb311ada5f04ad071d255b4723/docs/data/material/components/menus/demos/context/ContextMenu.tsx#L19)。
+ */
+export const OVERLAY_POINTER_OFFSET = 2
+
 export const OVERLAY_COLLISION_PADDING = 8
 
 /**

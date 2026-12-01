@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 288
+    "layout-space-magic-ok": 289
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -150,6 +150,14 @@
           "7ef7f991d6c3",
           "d4566b67d203",
           "ee1b3e8bd9c2"
+        ]
+      }
+    },
+    "packages/design-system/src/components/ContextMenu/context-menu.stories.tsx": {
+      "layout-space-magic-ok": {
+        "count": 1,
+        "hits": [
+          "c1462ede41b9"
         ]
       }
     },
