@@ -189,14 +189,14 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | github-mutation-boundary-contract | `infra/governance/providers/github-mutation-boundary-contract.json` | `sha256:fab980731bdc2e9d7a36654411d91bf9c60641bd5d752f451dcc60aea045b39c` |
 | github-mutation-boundary-contract-schema | `infra/governance/schemas/github-mutation-boundary-contract.schema.json` | `sha256:4dcb67ba79814a0afa7ee4f520de231d4fa1bba82faab932d6b90045698827b9` |
 | github-mutation-boundary-library | `scripts/lib/github-mutation-boundary.mjs` | `sha256:5f403db0db88d9b2c30221c23d6217c535ea9bd78c7c1ace67ddbcfd4fc48023` |
-| github-repository-governance | `.github/` | `sha256:ceb5cc78b049ebaaa4bea96dd90151868acd3f9d2aaab3b4243bdb0487208b64` |
+| github-repository-governance | `.github/` | `sha256:2464f22b66a3851ea3e1fbeaddc84c44b161b26de33e4d9183e37001743013de` |
 | governance-anchor-preflight | `scripts/governance-anchor-preflight.mjs` | `sha256:1803d168923ed43b1002468610ac8cd207c5506e739bd4d9649c74cf6bf2da47` |
 | governance-anchor-preflight-tests | `scripts/test-governance-anchor-preflight.mjs` | `sha256:51a3d4a5132552deca51b2964acc01644c478797df93bd3f84600688c3be4abb` |
 | governance-anchor-workflow | `.github/workflows/governance-anchor.yml` | `sha256:c5897eac824dd87cfbf0f1064b3a6d286238973c9aa359670b0f604b9ad1eb39` |
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:aceacca8ce693582a010cbe44c2f2ba5f19c39734f6712ac381d24e01083ecd6` |
 | governance-authority-setup-cli | `scripts/setup-authority-governance.mjs` | `sha256:78ad76b31b334fc4b1f32b3e31e0ac9dc324dbd1b03674afb7445452c61ff44d` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:381f42152c323227963a68f71632839a0ef7689a3841eae2dda38ecfa8bd36cf` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:a80b93c31ec810b41810f87b22b5fc0f3c2718261277a8a7dae06b9f52f67010` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:ebad6d9230d71d37731b10a09ca18c9e3876cb9809f13eb2329c61f7efa400ad` |
 | governance-build-graph-definition | `scripts/governance-build-graph.json` | `sha256:4c2db56f36b021a09ac4307e5cc5157c9e9d7756f80e4c38c1cb5541634b4c21` |
 | governance-build-graph-runner | `scripts/governance-build-graph.mjs` | `sha256:627b2fe3d6ed7cfff151e5738c24de58af52b1c472155d1f31ff40b61c931617` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:ea1104ef5d4fb9a8741ef352b95c79703db33db7fe561453d41caa649c7fdc58` |
@@ -204,7 +204,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:359a7796f09ba1851a7497730151890948c2c1be6137f9f374b76558fd5742dc` |
 | governance-control-plane-libraries | `infra/governance/lib/` | `sha256:3a3557632f81403571db6b58ce2393670d7c367de06f8f04ceb629cc2e9701eb` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:ece7ca621c080eb6e68e025ce4ddec0ad870e1cf76946fbd206994ba8dcde57c` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:8a7091e276daa3a0292442710f5df7e63bdba499a7b245f0e2c045cab7634d12` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:2a5d5b704b8db9b07d27d2601bb8c93bd5b7803785ab50b842aed3ddf5d087af` |
 | governance-counter-metadata | `generated/governance/governance-counters.json` | `sha256:2ccf2644842c341ebe756527425c8786f9721d1d350be064318853937476859d` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:d6b5e3709d1906eabc1912b1fe849f15576d68d24b229de421f2bfb5bb525fa4` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:a1d095d29e654c479abbb915ecc643f0f118cb0aa1c83c3d3a8b3263786e4c7a` |
@@ -349,7 +349,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:bec15522198917143e7e1b97d8aedc7817dbf11b51ec1e4f511869ea2afd259d` |
 | release-workflow-security-auditor | `scripts/audit-workflow-security.mjs` | `sha256:746f55fa93527c0b7465f8891eb2f564d7087fcf6facb84d8e161d4456e29e75` |
 | release-workflow-security-tests | `scripts/test-workflow-security.mjs` | `sha256:5b1d622f9a28499081cd36bbfabe047c1bb6e5453b9de7580fb424cab2696364` |
-| repository-automation-corpus | `scripts` | `sha256:6d057f8c0803b022ece41c1792f12068a558956dade6a085632e8888adc08cdd` |
+| repository-automation-corpus | `scripts` | `sha256:05ff5b4bba655b8018e71d45c47bdda0c4c14472867f1afe104846221c0caca6` |
 | repository-ignore-boundary | `.gitignore` | `sha256:5d4a413c4947c7d63058cce0c93fa1adfa8c83efb41006e5b3876fd2706d81f8` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

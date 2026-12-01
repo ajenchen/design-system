@@ -63,6 +63,7 @@
  */
 
 import { describeDeterministicImageFailures, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, prepareStableScreenshot, StoryRenderInstrumentError, trackImageRequests, waitForImages } from './lib/launch-browser.mjs'
+import { installShiftedDate } from './lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
@@ -372,7 +373,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       deviceScaleFactor: opts.retina ? 2 : 1,
     })
     sharedPage = await sharedContext.newPage()
-    await installFrozenDate(sharedPage)
+    await installShiftedDate(sharedPage)
   }
   const page = sharedPage
   // 互動之後的 render-health 複驗用(openStory 回傳前已驗過一次;這支在 openStory 之後才掛,只看互動期間的例外 / 缺檔)
@@ -595,30 +596,7 @@ async function auditScenario(browser, scenario, opts = {}) {
   }
 }
 
-/** 凍結「日期」的 init script(理由見原註解):共用 page 只能裝一次,裝兩次 delta 會疊加。 */
-async function installFrozenDate(page) {
-  await page.addInitScript(() => {
-    // 偏移時鐘(shifted clock,2026-07-07 三修定案):時間照常流動、「日期」恆 2026-07-15。
-    // 硬凍(clock.setFixedTime / 定值 Date.now)兩案皆實測壞 FileViewer fit(elapsed 永遠 0,
-    // 動畫/佈局的時間差邏輯靜默 stall,vr4/vr5 40.3% breach);偏移 = elapsed 計算全正常、
-    // 動畫零副作用,而 Calendar today 圈 / DateGrid today bar 等日期渲染 deterministic。
-    // TARGET = 2026-07-15T02:00Z(UTC 與台北皆 7/15 正午前後,run 時長內不跨日)。
-    const TARGET = 1784080800000
-    const OrigDate = globalThis.Date
-    const delta = TARGET - OrigDate.now()
-    class ShiftedDate extends OrigDate {
-      constructor(...args) {
-        if (args.length === 0) super(OrigDate.now() + delta)
-        else super(...args)
-      }
-      static now() { return OrigDate.now() + delta }
-    }
-    ShiftedDate.parse = OrigDate.parse
-    ShiftedDate.UTC = OrigDate.UTC
-    // eslint-disable-next-line no-global-assign
-    globalThis.Date = ShiftedDate
-  })
-}
+// 凍結「日期」= scripts/lib/shifted-date.mjs installShiftedDate(偏移時鐘;理由與錨例都住在那一份)。
 
 // ── Scope resolution ───────────────────────────────────────────────────────
 // 依 --scope / --urls 過濾 ASSERTIONS.scenarios 或產生 ad-hoc scenarios

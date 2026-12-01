@@ -43,6 +43,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
+import { installShiftedDate } from './lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import {
   UNNAMED_CONTROL_RULE, applyA11yLinuxOnlyBaseline, buildA11yBaselineDocument,
@@ -124,6 +125,9 @@ const browser = await launchBrowser()
 // 「Please use browser.newContext()」(2026-09-25 實測:改成 browser.newPage() 後每一則都成了 audit-error)。
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await ctx.newPage()
+// 日期跟截圖頁同一個偏移時鐘(恆 2026-07-15):日期元件用真實今天判斷的格子(停用、今天標記)會讓違規數隨日曆變(2026-12-01 DatePicker「此刻停用」2 → 3;
+// 理由與錨例住 scripts/lib/shifted-date.mjs)。整輪共用這一個 page,只裝一次。
+await installShiftedDate(page)
 // 表單控件的讀屏名稱(lib/a11y-gate.mjs findUnnamedFormControls;axe 不報自建 combobox,2026-10-21 r1b fields N3):
 // 同一個 page 的 CDP session,換 story(導覽)後照樣有效
 const cdp = await ctx.newCDPSession(page)

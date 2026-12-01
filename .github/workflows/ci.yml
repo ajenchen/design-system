@@ -2806,9 +2806,17 @@ jobs:
     # 它的對照組(本機 380 秒,CI 估約 8.4 分 —— 照原句 5.3 分 / 239 秒的同一個比例;380 秒出處 67b83c7e。2026-11-18 audit PV4 加 S、T 兩段與三種破法之前是 239 秒,2026-11-13 加第二組併排欄位組與兩種破法之前是 202 秒)疊進來會超過 15 分,照 virtual-cursor-modality「判定與對照組按預算分開放」的先例放 verify-browser-sidebar-keyboard。
     # 2026-11-25 加閱讀情境閘的判定與對照組(本機約 25 + 20 秒,CI 照 1.2–1.4 倍約 1 分)→ 估約 11.5 分,上限 15 不動。
     # 同日 G7(DataTable 內容線)併進同一支閘:本機判定 31 + 對照組 54 秒(比上一句多約 40 秒,CI 約 +1 分)→ 估約 12.5 分,上限 15 不動。
+    # 2026-12-01(BL-046):PR #185 run(452f9ddd)這一 job 15.1 分撞上限被取消(取消 = 沒有裁決)。逐步實測:準備約 2.3 分、欄位左緣 7.8、
+    # 欄位開啟外框 2.3、閱讀情境 2.5(判定 + 對照組)。照 155 拆 DataTable handles / field-dialog-steps 的做法改兩格 matrix(part a / b;
+    # job id 與上限 15 不變,verify 的 needs 照舊等兩格都成功):第 a 格 = 欄位左緣 + 觸控單一路徑(CI 估約 10.5 分),
+    # 第 b 格 = 欄位開啟外框 + 閱讀情境(約 7 分)。兩格都先做同一份準備步驟,Chromium 安裝是共用的一步。
     name: Verify browser(field edges + combobox single path + field open border)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2839,6 +2847,7 @@ jobs:
         run: npx --no-install playwright install chromium
 
       - name: Field text left edge (browser)
+        if: matrix.part == 'a'
         run: |
           # Field control 的水平內距是標準 --field-px,除非欄位裡真的有 Tag ——
           # 依據逐字在 field-controls.spec.md:298「tagPadding 只在有 Tag 時才套用。Placeholder/
@@ -2850,6 +2859,7 @@ jobs:
           npm run test:field-text-left-edge
 
       - name: Combobox single path on touch (browser)
+        if: matrix.part == 'a'
         run: |
           # Combobox 只有一條路徑:觸控裝置看到的跟桌機完全一樣(user 2026-09-18 拍板
           # 「我完全不想要為了手機客製化元件,我希望就是 SSOT,直接用桌機版的」)。
@@ -2860,6 +2870,7 @@ jobs:
           npm run test:combobox-single-path
 
       - name: Field open border (browser)
+        if: matrix.part == 'b'
         run: |
           # 欄位自己的浮層開著時,外框畫出來的顏色 = 它聚焦時的顏色(一般 --primary、驗證錯誤 --error),而且只認欄位自己的浮層
           #(field.spec.md「Field state machine」表;2026-11-12 AI 建議、user 採納,原話「我覺得可以照你建議」)。
@@ -2874,6 +2885,7 @@ jobs:
           npm run test:field-open-border
 
       - name: Reading context (browser)
+        if: matrix.part == 'b'
         run: |
           # 閱讀情境(field.spec.md「閱讀情境」;user 2026-11-25 留言改版):範圍(最外層 FieldGroup / 不在組裡的 Field)裡有就地編輯時,
           # 標籤 = fg-secondary(與 DescriptionList dt、DataTable 表頭同色)、標籤在左時開關 / 勾選框內縮到框內字線(--field-bleed)、同組同高(繪製前登記);

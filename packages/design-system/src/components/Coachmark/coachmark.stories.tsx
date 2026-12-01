@@ -193,10 +193,13 @@ function SwimlaneIllustration() {
       className="flex h-full w-full items-center justify-center p-[var(--layout-space-loose)]"
       style={{ background: 'linear-gradient(135deg, var(--color-blue-6) 0%, var(--color-indigo-6) 100%)' }} // @primitive-color-allow: 圖區示意的風格配色可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖;同 coachmark-story-helpers.tsx MediaGradient 的漸層)
     >
+      {/* @layout-space-magic-ok: 圖區示意縮圖(看板泳道縮小畫成一張圖,inert + aria-hidden)內部的間距照縮圖比例固定、不隨密度 —— 規格沒寫這個值、不由 AI 補進規格(F-S7);0.1.0-beta.158 新增(BL-120) */}
       <div className="flex w-full flex-col gap-2 rounded-md bg-surface-raised p-2 shadow-[var(--elevation-100)]">
         {SWIMLANES.map((lane) => (
+          // @layout-space-magic-ok: 圖區示意縮圖(看板泳道縮小畫成一張圖,inert + aria-hidden)內部的間距照縮圖比例固定、不隨密度 —— 規格沒寫這個值、不由 AI 補進規格(F-S7);0.1.0-beta.158 新增(BL-120)
           <div key={lane.owner} className="flex items-center gap-2">
             <span className="w-12 shrink-0 text-caption text-fg-secondary">{lane.owner}</span>
+            {/* @layout-space-magic-ok: 圖區示意縮圖(看板泳道縮小畫成一張圖,inert + aria-hidden)內部的間距照縮圖比例固定、不隨密度 —— 規格沒寫這個值、不由 AI 補進規格(F-S7);0.1.0-beta.158 新增(BL-120) */}
             <div className="flex flex-1 gap-1">
               {Array.from({ length: 3 }, (_, i) => (
                 <span key={i} className={i < lane.cards ? 'h-4 flex-1 rounded-md border border-border bg-surface' : 'h-4 flex-1'} />

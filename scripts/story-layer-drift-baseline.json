@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 283
+    "layout-space-magic-ok": 287
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -130,6 +130,17 @@
           "96dcb223326f",
           "db1118f22972",
           "fb90923d5080"
+        ]
+      }
+    },
+    "packages/design-system/src/components/Coachmark/coachmark.stories.tsx": {
+      "layout-space-magic-ok": {
+        "count": 4,
+        "hits": [
+          "77a7dbfecfc9",
+          "7ef7f991d6c3",
+          "d4566b67d203",
+          "ee1b3e8bd9c2"
         ]
       }
     },
