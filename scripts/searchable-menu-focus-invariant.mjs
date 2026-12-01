@@ -41,6 +41,9 @@
  *         (settleAfterInteraction)、焦點主張再等焦點連續穩定(waitForFocusStable);遠端搜尋等 `aria-busy` 解除(等元素本身,上限只是天花板)
  *         —— 沒有固定睡眠當「已就緒」的代理。組字中的 Enter / Esc 用 `new KeyboardEvent('keydown', { isComposing: true })`(與 keyCode 229 那一型)派在搜尋框上;
  *         Esc 另派一次不帶組字旗標的同一顆(對照:同一條派發路徑的一般 Esc 必須關得掉,組字 Esc「沒關」才算數),之後重新點開、打回原本的關鍵字。
+ *         空值那條(欄位內多選)先按欄位上每一顆 ×,剩下沒有 × 可按的值(PeoplePicker 多人只剩 1 位,降階成單人樣子、沒有 ×;BL-098)
+ *         在握著值的欄位上、關鍵字空白時按 Backspace 刪掉;「有沒有選到 / 選了幾個」看欄位上看得見的值(Tag、頭像、「+N」),不看 × 的個數
+ *         (2026-12-01 前用 × 數代理,剩 1 位的 PeoplePicker 會被當成空值量 —— M37)。
  *         「Tag 排滿後打的字看得全」打的字**寬度從當下量到的空位推**,不用固定字串:寬落在「比打字前搜尋框剩下的寬多 8px」與「看得見的 Tag 全部讓位後放得下」的正中間
  *         (字取自清單的選項標籤,用搜尋框自己的字型量),所以不讓位一定放不下、讓位一定放得下 —— 結果不看這台機器有什麼字型
  *         (2026-11-20 CI:runner 沒有中文字型,原本固定打的「無障礙」變成三個窄的缺字方塊,塞得進剩下的空位,對照組 k 紅不起來;見 typedVisibleProblem)。
@@ -285,8 +288,8 @@ export function judge(report) {
     // 組字中的 Enter:不選任何一項、不關選單、關鍵字不動
     if (s.ime) {
       const i = s.ime
-      if (!i.after.open || i.after.checked !== i.before.checked || i.after.keyword !== i.before.keyword || i.after.tags !== i.before.tags) {
-        failures.push(`[ime] ${w}:輸入法組字中按 Enter(isComposing)後 —— 選單${i.after.open ? '開著' : '關了'}、勾選數 ${i.before.checked} → ${i.after.checked}、Tag ${i.before.tags} → ${i.after.tags}、關鍵字「${i.before.keyword}」→「${i.after.keyword}」`)
+      if (!i.after.open || i.after.checked !== i.before.checked || i.after.keyword !== i.before.keyword || i.after.values !== i.before.values) {
+        failures.push(`[ime] ${w}:輸入法組字中按 Enter(isComposing)後 —— 選單${i.after.open ? '開著' : '關了'}、勾選數 ${i.before.checked} → ${i.after.checked}、欄位上的值 ${i.before.values} → ${i.after.values}、關鍵字「${i.before.keyword}」→「${i.after.keyword}」`)
         if (!i.after.open) continue // 選單被組字 Enter 關了,後面的挑選量不了(已紅在 [ime])
       }
     } else { instrument.push(`${w}:沒有「組字中按 Enter」那一步的量測`); continue }
@@ -387,7 +390,7 @@ export function judge(report) {
         if (!e.click.focusOnSearch) failures.push(`[empty-input] ${w}:value=[] 時點搜尋框,焦點落在 ${e.click.active}`)
         if (e.typed.value !== e.typed.query) failures.push(`[empty-input] ${w}:value=[] 時打「${e.typed.query}」,搜尋框的值是「${e.typed.value}」`)
         else aad(`value=[] 時打「${e.typed.query}」後`, e.typed.aad)
-        if (e.enter.tags < 1) failures.push(`[empty-input] ${w}:value=[] 時打字後按 Enter 沒有選到反白那一項`)
+        if (e.enter.values < 1) failures.push(`[empty-input] ${w}:value=[] 時打字後按 Enter 沒有選到反白那一項`)
         if (e.enter.keyword !== '') failures.push(`[keyword] ${w}:value=[] 時按 Enter 選完,關鍵字是「${e.enter.keyword}」(欄位內搜尋每挑一次要清空)`)
         if (!e.enter.focusOnSearch) failures.push(`[empty-input] ${w}:value=[] 時按 Enter 選完,焦點落在 ${e.enter.active}`)
       }
@@ -443,7 +446,7 @@ function goodInstance(kind) {
       typed: { query: 'f', value: 'f', focusOnSearch: true, active: 'input', aad: goodAad() },
       picks: multi ? [pick('label'), pick('checkbox')] : [pick('label')],
       afterType: multi ? { char: 'f', expected: inline ? 'f' : 'ff', value: inline ? 'f' : 'ff', focusOnSearch: true, active: 'input', aad: goodAad() } : null,
-      ime: { before: { open: true, checked: 1, tags: 1, keyword: 'f' }, after: { open: true, checked: 1, tags: 1, keyword: 'f' } },
+      ime: { before: { open: true, checked: 1, values: 1, keyword: 'f' }, after: { open: true, checked: 1, values: 1, keyword: 'f' } },
       imeEsc: {
         shapes: ['composing', 'keyCode229'].map((shape) => ({ shape, before: { open: true, keyword: 'f' }, after: { open: true, keyword: 'f' } })),
         plain: { open: false },
@@ -469,7 +472,7 @@ function goodInstance(kind) {
       status: 'measured', input: { exists: true, rendered: true, width: 200, height: 24 },
       click: { open: true, focusOnSearch: true, active: 'input' },
       typed: { query: 'f', value: 'f', aad: goodAad() },
-      enter: { tags: 1, keyword: '', focusOnSearch: true, active: 'input' },
+      enter: { values: 1, keyword: '', focusOnSearch: true, active: 'input' },
     }
   }
   return inst
@@ -542,7 +545,7 @@ export function judgeTableSelftest() {
   expect('Tag 排滿後打字一次都沒量到 = 儀器失效', all().map((i) => { delete i.typedVisible; return i }), (v) => v.instrument.length === 1 && /排滿後打字/.test(v.instrument[0]) && v.failures.length === 0)
   expect('滑鼠一鍵清空一次都沒量到 = 儀器失效', all().map((i) => { delete i.mouseClear; return i }), (v) => v.instrument.length === 1 && /滑鼠按一鍵清空/.test(v.instrument[0]) && v.failures.length === 0)
   expect('鍵盤清空後焦點掉到 body 必紅在 [clear-focus]', mutate('inline-single', (i) => { i.clear.after = { focusInTrigger: false, active: 'BODY' } }), only('clear-focus'))
-  expect('組字中的 Enter 選了東西必紅在 [ime]', mutate('inline-multi', (i) => { i.steps.ime.after = { ...i.steps.ime.after, checked: 2, tags: 2 } }), only('ime'))
+  expect('組字中的 Enter 選了東西必紅在 [ime]', mutate('inline-multi', (i) => { i.steps.ime.after = { ...i.steps.ime.after, checked: 2, values: 2 } }), only('ime'))
   expect('組字中的 Enter 關了單選必紅在 [ime]', mutate('inline-single', (i) => { i.steps.ime.after = { ...i.steps.ime.after, open: false } }), only('ime'))
   const imeEscOf = (i, shape) => i.steps.imeEsc.shapes.find((e) => e.shape === shape)
   for (const kind of REQUIRED_KINDS) {
@@ -693,7 +696,10 @@ function pageProbe(arg) {
       ring: !!ae && ae !== document.body && ae.matches(':focus-visible'),
       outline: ae && ae !== document.body ? `${getComputedStyle(ae).outlineStyle} ${getComputedStyle(ae).outlineWidth}` : 'none',
       keyword: search ? search.value : null,
-      tags: trigger.querySelectorAll('[data-collection-remove]').length,
+      // 欄位上看得見的已選值:Tag、不在 Tag 裡的頭像、「+N」各算一個(量寬用的隱形量尺不算)。**不用 × 的個數** ——
+      // PeoplePicker 多人只選 1 位降階成單人樣子、沒有 ×(people-picker.spec.md §C「互動」列;BL-098),2026-12-01 前用 × 數當「有沒有選到」的代理(M37)
+      values: [...trigger.querySelectorAll('[data-tag-root], [data-avatar-size], [data-overflow-indicator]')]
+        .filter((el) => visible(el) && !el.closest('[data-overflow-measure]') && !(el.matches('[data-avatar-size]') && el.closest('[data-tag-root]'))).length,
       checked: w ? w.querySelectorAll('[cmdk-item] [role="checkbox"][aria-checked="true"]').length : 0,
       aad,
     }
@@ -910,6 +916,14 @@ function pageProbe(arg) {
   if (op === 'checked') {
     const o = optionByValue(popup(), arg.value)
     return o?.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null
+  }
+
+  if (op === 'focusValueHolder') {
+    // 「握著值的欄位」:欄位內搜尋框看得見就是它,否則是觸發欄位本身(combobox.tsx onKeyDown:搜尋框在欄位內時兩者按 Backspace 都刪最後一個值)
+    const input = inlineInput()
+    const target = input || trigger
+    target.focus()
+    return { ok: document.activeElement === target, onInput: target === input, keyword: input ? input.value : '' }
   }
 
   if (op === 'removePoint') {
@@ -1460,6 +1474,20 @@ async function measureEmpty(page, k, hooks) {
     // 按了 × Tag 數沒變 = story 的 value 固定(onChange 不接)—— 造不出 value=[],不是產品壞(由判定的「至少量到一次」把關)
     if (left.remaining >= p.remaining) { await closeMenu(page, k); return { status: 'not-exercisable', reason: `按 × 後 Tag 數沒變(${p.remaining} → ${left.remaining}),story 的 value 是固定的` } }
   }
+  // × 按完了、欄位上還有值 = 沒有 × 可按的值:PeoplePicker 多人只剩 1 位(降階成單人樣子、沒有 ×,people-picker.spec.md §C「互動」列;BL-098)。
+  // 走規格的另一條移除路徑:焦點放在握著值的欄位上、關鍵字空白時按 Backspace = 刪最後一個值(select-menu.spec.md「A11y 預設」Keyboard Backspace 列)。
+  // 2026-12-01 前這裡把「× 數 = 0」當成 value=[](M37):剩 1 位的 PeoplePicker 會被當成空值量,量到的是「有 1 位」那個狀態。
+  for (let i = 0; i < 10; i++) {
+    const before = await readState(page, k, '按完 × 之後')
+    if (before.values === 0) break
+    const held = await probe(page, { op: 'focusValueHolder', k })
+    if (!held.ok) return { status: 'instrument', reason: `欄位上還有 ${before.values} 個值沒有 × 可按,焦點放不到欄位上(按 Backspace 刪不了)` }
+    if (held.keyword) await clearSearch(page, k)
+    await page.keyboard.press('Backspace')
+    await settle(page, '按 Backspace 刪最後一個值')
+    const after = await readState(page, k, '按 Backspace 之後')
+    if (after.values >= before.values) { await closeMenu(page, k); return { status: 'not-exercisable', reason: `欄位上的 ${before.values} 個值沒有 × 可按,Backspace 也沒刪掉(story 的 value 固定,或這個欄位不收 Backspace)` } }
+  }
   if (!(await closeMenu(page, k))) return { status: 'instrument', reason: '移完 Tag 後選單關不起來' }
   if (hooks?.beforeEmptyCheck) await page.evaluate(hooks.beforeEmptyCheck, k)
   await settle(page, '準備量空值')
@@ -1482,7 +1510,7 @@ async function measureEmpty(page, k, hooks) {
   await settle(page, '空值時按 Enter')
   await focusStable(page, '空值時按 Enter')
   const entered = await readState(page, k, '空值時按 Enter 後')
-  out.enter = { tags: entered.tags, keyword: entered.keyword, focusOnSearch: entered.focusOnSearch, active: entered.active }
+  out.enter = { values: entered.values, keyword: entered.keyword, focusOnSearch: entered.focusOnSearch, active: entered.active }
   await closeMenu(page, k)
   return out
 }
@@ -1575,7 +1603,7 @@ async function exerciseTrigger(page, story, k, label, { mode, hooks }) {
     if (!sent.ok) return { ...inst, status: 'instrument', reason: '組字 Enter 派不出去(焦點不在任何元素上)' }
     await settle(page, '組字中按 Enter')
     const a = await readState(page, k, '組字中按 Enter 後')
-    inst.steps.ime = { before: { open: b.open, checked: b.checked, tags: b.tags, keyword: b.keyword }, after: { open: a.open, checked: a.checked, tags: a.tags, keyword: a.keyword } }
+    inst.steps.ime = { before: { open: b.open, checked: b.checked, values: b.values, keyword: b.keyword }, after: { open: a.open, checked: a.checked, values: a.values, keyword: a.keyword } }
     if (!a.open) { await closeMenu(page, k); return inst }
   }
   // 2c. 組字中按 Esc(isComposing / keyCode 229 兩型):不關、關鍵字不動。再派一次不帶組字旗標的同一顆(對照:同一條派發路徑的一般 Esc 必須關得掉,

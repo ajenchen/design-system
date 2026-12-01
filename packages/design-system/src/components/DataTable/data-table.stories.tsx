@@ -40,6 +40,7 @@ import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/ex
 // 全 column visibility row state machine 移到 <DataTableColumnVisibilityPanel> primitive。
 import './column-types' // ColumnMeta declaration merging
 import { FirstLineFixture } from './_first-line-fixture'
+import { InFieldWidthFixture } from './_in-field-width-fixture'
 
 // ── Sample Data ──────────────────────────────────────────────────────────────
 
@@ -3317,4 +3318,12 @@ export const FirstLineMatrix: Story = {
   name: '第一行對齊夾具',
   tags: ['test-only'],
   render: () => <FirstLineFixture />,
+}
+
+// 放進 Field 的寬度夾具(test-only,2026-12-01 BL-123):給 scripts/data-table-in-field-width-invariant.mjs 量表格最外層寬 = Field 控件列寬
+//(直排 / 標籤在左 / 有分頁列)、consumer 寫寬照 consumer、不在 Field 裡照舊依內容寬(_in-field-width-fixture.tsx;data-table.spec.md「十之一、放進 Field」)。
+export const InFieldWidthContract: Story = {
+  name: '放進 Field 的寬度驗證',
+  tags: ['test-only'],
+  render: () => <InFieldWidthFixture />,
 }

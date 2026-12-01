@@ -150,7 +150,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | state | trigger 顯示 |
 |---|---|
 | 空、closed | placeholder「請選擇人員」+ 按空間 ellipsis |
-| 選 1 人、closed | avatar + 人名 + 按空間 ellipsis(`PersonDisplay`,`person-display.tsx:138-153`)|
+| 選 1 人、closed | avatar + 人名 + 按空間 ellipsis(`person-display.tsx` `PersonDisplay`);滑過 / 聚焦頭像只出名片,**沒有移除 ×**(要清空用 `clearable`)|
 | open + inline-search、未選 | input cursor + placeholder「請選擇人員」(trigger empty placeholder,**不**用「搜尋…」)|
 | open + inline-search、選 1 人 | input cursor + 該人名 overlay(本人名字當記憶提示,按空間 ellipsis;`select.tsx` `triggerEmptyPlaceholder = placeholder \|\| '搜尋…'` + `showSelectedOverlay` span 顯人名,2026-05-15 Bug 2 fix 改 span overlay 取代原 native placeholder)|
 | open + panel-search、選 1 人 | avatar + 人名 + ellipsis(搜尋框在 panel 內,trigger 視覺不變)|
@@ -161,6 +161,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 |---|---|
 | closed | avatar + 人名 + ellipsis(= 單人 closed,共享 `PersonDisplay`)。搜尋框在欄位內(`searchIn='trigger'`)時,同一列還有恆在的搜尋框那一格(Combobox `flex-auto`):名字那一格**只拿自己要的寬**、放不下才省略,剩下的給搜尋框(`people-picker-helpers.ts` `getPeoplePickerTagWrapperClass` 第二個參數)。2026-10-07 前那一格是 `flex-1`(基準寬 0),跟搜尋框那一格**平分**剩下的空間 —— 192px 寬的欄位名字只拿到 37px(要 69px)、被切成「Alice C…」,旁邊空著一大段,與單人 closed 不同(閘 `scripts/searchable-field-keys-invariant.mjs` K4-people-narrow,與同寬單人欄位比)|
 | open + panel-search | avatar + 人名 + ellipsis(panel 內搜尋,trigger 視覺不變)|
+| 互動(滑過 / 聚焦頭像,各 state 皆同) | **= 單人**:只出名片,**沒有移除 ×**(§E「互動」列)。降階的是整個單人樣子,不是只換外觀 —— 多人才有的頭像 ×(§D)不帶過來。移除這一位:選單裡取消勾選 / 關鍵字空白時按 Backspace(`../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard Backspace 列)/ `clearable` 的一鍵清空。2026-08-02 至 2026-12-01 這裡有 ×(滑過頭像出現、單人欄位沒有,user 2026-11-30 截圖;BL-098),閘 `scripts/people-picker-sole-person-parity-invariant.mjs` |
 | open + inline-search | avatar + **input cursor**(原本人名位置被輸入區取代;**因 avatar 仍可見,placeholder 永遠空,只剩 cursor** — 對齊 §E 「avatar 存在 → placeholder 空」rule,避免視覺重複造成混亂)。實作:Combobox 以 `tagRenderer` 第三個參數 `ComboboxTagRenderState.searchActive`(欄位內搜尋框開著)告訴本元件,這時那一格只畫頭像、名字的位置空出來(`person-display.tsx` `PersonDisplay` 的 `nameYielded`:頭像到名字之間同一個 `gap-2` 留著,搜尋框剛好從原本名字那條線開始;外層不撐滿,`people-picker-helpers.ts` `getPeoplePickerTagWrapperClass` 第二個參數)。2026-10-07 前這一列有寫、程式沒做:打字時畫成「Alice Chen bo」(待辦總帳 K4,閘 `scripts/searchable-field-keys-invariant.mjs`)。**讓位不改欄寬**:名字原本的寬(連同後面那個插入點)併進搜尋框那一格(Combobox `yieldedTagText`,看不見的量尺)—— 依內容寬(`width="hug"`)的欄位打開、打的字沒超過名字之前欄寬都不變(同日驗證回報:沒有這一格時打開就縮 69px、× 與箭頭往左跳;與「不限」同一條,`../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)|
 
 #### D. 多人 length≥2 trigger SSOT(avatar stack 視覺)
@@ -177,8 +178,9 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | 共享項 | SSOT owner |
 |---|---|
 | Avatar 左 inset 距 trigger.left = 12px 固定(不隨 size/density 漂移)| 本 spec L175「Avatar 左 inset SSOT」段 + `people-picker.tsx#PeoplePicker` `!px-[var(--field-px)]` inject(form context)/ 表格格內不 inject(無框款自己的左右內距 = `--table-cell-px` − `--field-border-width`,第一個頭像在格子左緣往內 `--table-cell-px`;`../Field/field-controls.spec.md`「軸二 variant」)|
-| Avatar+人名視覺 | `person-display.tsx:138-153` `PersonDisplay`(共享 renderer)|
-| 人名按空間 ellipsis | `person-display.tsx:151` `truncate flex-1 min-w-0` |
+| Avatar+人名視覺 | `person-display.tsx` `PersonDisplay`(共享 renderer:單選 `selectedItemRenderer`、多人 1 位 `tagRenderer`、`MultiPersonDisplay` 剩 1 人的回退都畫它)|
+| 互動:滑過 / 聚焦頭像只出名片,**不出移除 ×** | 單人那一份 —— `person-display.tsx` `PersonDisplay` **型別上不收 `onRemove`**(再傳進去 `npm run build:lib` 紅;型別對照組 = `people-picker.stories.tsx` 的 `@ts-expect-error`);瀏覽器閘 `scripts/people-picker-sole-person-parity-invariant.mjs`(編輯態滑過頭像,單人 vs 多人 1 位:兩格都沒有移除鈕、頭像那一塊逐像素相同;對照組 = 在多人 1 位那格放回 × 必紅)|
+| 人名按空間 ellipsis | `person-display.tsx` `PersonDisplay` 名字那一格 `truncate flex-1 min-w-0` |
 | Placeholder ellipsis(inline-search active 時)| `field-wrapper.tsx#bareInputStyles` 含 `truncate` |
 | Empty-state inline-search placeholder(未選時 → trigger empty placeholder) | `select.tsx` `triggerEmptyPlaceholder = placeholder \|\| '搜尋…'` / `combobox.tsx` CustomCombobox 欄位內搜尋框(空值也渲染,`placeholder` 屬性顯示 trigger empty placeholder;2026-09-30 修 —— 此前空值分支沒有輸入框,這一格自 2026-05-15 起引用的是走不到的程式碼)|
 
@@ -332,7 +334,7 @@ PeoplePicker 是 **composite 元件**(內部 wrap `<Select>`(single)/ `<Combobox
 
 **Focus**:single mode 包 `<Select searchable>`,規則同 Select spec「Focus」段(2026-09-10 更正兩次;user 問「people picker 明明是可以打字的輸入框，按照畫框原則在此情境是要畫成外框的嗎？」與「Combobox 和 select 這兩大類的鍵盤焦點是否設計不一致？」):**開啟時**是可打字的插入點控件 → 不畫外框、Field wrapper 邊框轉色;**選完(Enter / 點選)浮層關閉後**輸入框卸載、觸發器顯示已選人員並拿回焦點 —— 此時同樣只有邊框轉色、**不畫外框**(Field 家族一致;multi mode 開著時焦點留在搜尋框(浮層內或欄位內),滑鼠點選與 `Enter` 相同,規則 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段;插入點控件本來就沒有外框)。浮層開著時欄位外框一律維持聚焦的框,不看焦點在欄位內還是浮層內(single / multi 都是;唯一出處 `../Field/field.spec.md`「Field state machine SSOT」的「欄位自己的浮層開著」)。focus management 由元件 own。閘:`virtual-cursor-modality-invariant.mjs` G 段。
 
-移除已選人員後的 focus order 消費 Combobox collection contract：下一個 remove control → 前一個 → owner combobox trigger，禁止 focus 掉到 `body`(實作全 DS 一支 `../../lib/collection-removal-focus.ts`,2026-10-01)。Stack avatar remove button 必保留 `data-collection-remove` marker 供 owner 統一接管。
+移除已選人員後的 focus order 消費 Combobox collection contract：下一個 remove control → 前一個 → owner combobox trigger，禁止 focus 掉到 `body`(實作全 DS 一支 `../../lib/collection-removal-focus.ts`,2026-10-01)。Stack avatar remove button 必保留 `data-collection-remove` marker 供 owner 統一接管。移到只剩 1 位時那一位降階成單人樣子、沒有 ×(§C「互動」列),下一個 / 前一個都沒有 → 焦點回欄位(範例 `people-picker.stories.tsx`「移除焦點接力驗證」)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

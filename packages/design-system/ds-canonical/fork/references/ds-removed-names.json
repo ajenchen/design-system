@@ -502,6 +502,16 @@
     },
     {
       "kind": "prop",
+      "name": "onRemove",
+      "component": "PersonDisplay",
+      "since": "0.1.0-beta.158",
+      "id": "0.1.0-beta.158/PersonDisplay.onRemove",
+      "to": null,
+      "do": "PersonDisplay(單人顯示)不再收 onRemove,頭像上不再疊移除 ×:單人欄位沒有 ×,多人只選 1 位降階成單人樣子也沒有。要讓使用者移除那一位,用 PeoplePicker 的選單取消勾選、關鍵字空白時按 Backspace 或 clearable;兩人以上的頭像堆疊要 × 用 MultiPersonDisplay 的 onRemove。",
+      "spec": "src/components/PeoplePicker/people-picker.spec.md「C. 多人 length=1 trigger SSOT(降階為單人視覺)」"
+    },
+    {
+      "kind": "prop",
       "name": "precision",
       "component": "Rating",
       "since": "0.1.0-beta.146",

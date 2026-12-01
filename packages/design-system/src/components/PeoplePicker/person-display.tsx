@@ -156,8 +156,15 @@ function PersonAvatar({
 // outer 改 items-start + Avatar 外包 ItemPrefix primitive consumption。單行視覺 = items-center 等效;
 // 多行(DataTable rowHeight="hug" 的 cell)避免 avatar+name center 整 row 不對齊 first-line text top。M1 消費既有
 // 對齊 TreeView / MenuItem / SelectionItem 共用 ItemPrefix wrap chevron/icon/avatar canonical。
-function PersonDisplay({ value, size = 'md', disabled = false, onRemove, nameYielded = false }: {
-  value?: PersonValue | null; size?: 'sm' | 'md' | 'lg'; /** 見 PersonAvatar.disabled jsDoc(抑制 hoverCard + dim) */ disabled?: boolean; onRemove?: () => void
+//
+// **單人顯示 = 單人欄位與「多人只選 1 位」共用的同一支**(people-picker.spec.md §E「互動:滑過頭像不出移除 ×」,owner = 本函式;BL-098):
+// 單選的 `selectedItemRenderer`、多人只選 1 位的 `tagRenderer`(people-picker.tsx)、`MultiPersonDisplay` 只剩 1 人的回退都畫它。
+// **型別上不收 `onRemove`** —— 單人欄位沒有移除 ×,多人降階成單人樣子也就沒有;再有人把 × 傳進來,`npm run build:lib` 就紅
+//(型別守門的對照組:people-picker.stories.tsx 檔尾的 @ts-expect-error)。移除那一位走選單取消勾選 / 關鍵字空白時的 Backspace / clearable。
+// 2026-08-02 ccf83b24 曾在這裡加 `onRemove`(× 疊在頭像上),起因是「移除焦點接力」範例想一路按 × 按到最後一人;規格 §C / §E 沒同步、沒有閘,
+// 於是多人只選 1 位滑過頭像出 ×、單人欄位沒有(user 2026-11-30 截圖)。剩 1 人時焦點照「下一個 → 上一個 → 欄位」接回欄位(collection-removal-focus.ts)。
+function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = false }: {
+  value?: PersonValue | null; size?: 'sm' | 'md' | 'lg'; /** 見 PersonAvatar.disabled jsDoc(抑制 hoverCard + dim) */ disabled?: boolean
   /**
    * @internal PeoplePicker 多人只選 1 位 × 欄位內搜尋框開著時用(people-picker.spec.md §C open + inline-search 列,2026-10-07 待辦總帳 K4):
    * 名字讓位給搜尋框 —— 頭像留在原位,名字的位置空出來給插入點。名字那一格換成零寬的佔位,頭像到它之間仍是同一個 `gap-2`,
@@ -177,12 +184,7 @@ const emptyDisplay = useFieldEmptyDisplay()
   // 對齊 GitHub Primer ActionList / Slack users_select / Atlassian UserPicker truncation canonical。
   return (
     <span className={cn('flex items-start gap-2 min-w-0', !nameYielded && 'w-full')}>
-      <ItemPrefix>
-        <span className="relative inline-flex group/avatar">
-          <PersonAvatar person={person} size={size} disabled={disabled} />
-          {onRemove && <AvatarDismissOverlay onRemove={onRemove} label={person.name} />}
-        </span>
-      </ItemPrefix>
+      <ItemPrefix><PersonAvatar person={person} size={size} disabled={disabled} /></ItemPrefix>
       {nameYielded ? <span aria-hidden className="w-0" /> : <span className="truncate flex-1 min-w-0">{person.name}</span>}
     </span>
   )
@@ -216,7 +218,7 @@ function MultiPersonDisplay({
    * verbatim「同空間兩判斷點」SSOT directive。預設 false:不在格子裡(寬度不固定)時照 `max ?? 3` 顯示幾顆。
    */
   measured?: boolean
-  /** 傳入時啟用 dismiss(edit mode),callback 接收被移除的 person */
+  /** 傳入時啟用 dismiss(edit mode),callback 接收被移除的 person。只剩 1 人時降階成單人顯示、沒有 ×(people-picker.spec.md §C / §E) */
   onRemove?: (person: PersonValue) => void
   /** 見 PersonAvatar.disabled jsDoc(抑制全 stack ProfileCard hoverCard + avatar dim) */
   disabled?: boolean
@@ -310,9 +312,9 @@ function MultiPersonDisplay({
   const hidden = people.slice(resolvedMax)
   const overflow = hidden.length
 
-  // 單人回退到 PersonDisplay(顯示名字)
+  // 只剩 1 人:回退到單人顯示(頭像 + 名字),**連同單人的互動**——沒有移除 ×,傳了 onRemove 也一樣(people-picker.spec.md §C / §E;BL-098)
   if (people.length === 1) {
-    return <PersonDisplay value={value[0]} size={size} disabled={disabled} onRemove={onRemove ? () => onRemove(value[0]) : undefined} />
+    return <PersonDisplay value={value[0]} size={size} disabled={disabled} />
   }
 
   // 2026-05-14 item-anatomy SSOT fix(per codex+Layer A 共識):outer items-start + avatar stack

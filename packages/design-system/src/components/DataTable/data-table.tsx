@@ -39,7 +39,7 @@ import {
   type Column,
 } from '@tanstack/react-table'
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
-import { TableScrollProvider } from '@/design-system/components/Field/field-context'
+import { TableScrollProvider, useFieldContext } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 // **v15.0 Path B**(對齊 user:source 留原位 / indicator 為 drop preview / 不 auto-shift(轉述)directive):
@@ -1742,6 +1742,11 @@ function DataTableInner<TData>(
   // 對外參數 `rowHeight="hug"`(2026-11-17 前叫 `autoRowHeight`);內部一整串判斷(列殼、儲存格、per-row 錯誤撐高、
   // scripts/audit-data-table-row-mode-ssot.mjs 盯的 cell-render 範圍)沿用這個布林名,意思 = 「整張表跟內容長高」。
   const autoRowHeight = rowHeightProp === 'hug'
+  // 放進 Field 當控件 = 整塊控件、寬 = 控件列寬(BL-123;data-table.spec.md「放進 Field」):Field 的控件列是 flex(field.tsx「Control area」),
+  // flex 子項的寬是內容寬 → 修前表格縮成欄寬總和、不跟上面的欄位同寬,要產品自己寫 w-full。表格在 Field 裡就撐滿最外層,
+  // 欄寬再照 distributeColumnWidths 長滿(column-widths.ts);不在 Field 裡不動。consumer 的 className 排在後面,照樣蓋得過
+  //(field.tsx 控件排法「consumer 顯式指定 > primitive 自我宣告 > 預設」;區塊 / 行內的宣告在檔尾 `fieldLayout`)。
+  const fillsFieldControl = useFieldContext() !== null
   // ── L4 Inline edit state ──
   // editingCellId: `${rowId}__${columnId}` 標識當前進 edit mode 的 cell;null = 無
   const [editingCellId, setEditingCellId] = React.useState<string | null>(null)
@@ -5400,6 +5405,8 @@ function DataTableInner<TData>(
       // 故 IDREF 歸屬未定(`role=grid` 那個前提已於本日解除)。
       className={cn(
         dataTableVariants({ bordered }), isFillHeight && 'flex flex-col',
+        // 在 Field 裡 = 整塊控件、寬 = 控件列寬(上方 fillsFieldControl;有分頁列時外層那一層也撐滿,見 composedContent)
+        fillsFieldControl && 'w-full',
         hasCellCursor
           // @focus-suppress A — 試算表模式有格游標:焦點框畫在被指到的那一格,根節點不另畫(兩者不同時出現);承擔者:data-table-interaction-layer.tsx#CELL_RING_STYLES.selected
           ? 'focus-visible:outline-none'
@@ -6231,7 +6238,7 @@ function DataTableInner<TData>(
   ) : null
   // isFillHeight 並用:外層接管高度(h-full min-h-0),tableContent 的 maxHeight cap 在內層照常生效
   const composedContent = paginationBar ? (
-    <div className={cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0')}>
+    <div className={cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full')}>
       {tableContent}
       {paginationBar}
     </div>
@@ -6338,6 +6345,9 @@ export const DataTable = React.forwardRef(DataTableInner) as <TData>(
 
 // any-allow: generic-constrained forwardRef cannot set displayName through typed API without erasing generic
 ;(DataTable as any).displayName = 'DataTable'
+// 放進 Field 時是整塊控件(多列、任意高度,field.spec.md「Control area:Inline vs Block」表早已列 inline DataTable,2026-12-01 前程式沒宣告;BL-123):
+// Field 依這個宣告走區塊佈局(不給 min-h、不把表格當單行控件置中);寬由表格自己撐滿(DataTableInner 的 fillsFieldControl)。同 RadioGroup / CheckboxGroup 的寫法。
+;(DataTable as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
 export const dataTableMeta = {

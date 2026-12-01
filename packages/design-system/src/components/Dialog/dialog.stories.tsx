@@ -1194,11 +1194,11 @@ function NotificationSettingsPane({ values, onValuesChange, projects, onProjects
         <ScrollArea fillX className="min-h-0 flex-1">
           <div data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
             <PersonalSettingsSection section="notifications" values={values} onChange={onValuesChange} />
-            {/* 表格上方的字當它的標籤,同本檔「開著換寬度」的子任務表;Field 的控件列是 flex 橫排,表格寫 w-full 才跟上面的設定列同寬 */}
+            {/* 表格上方的字當它的標籤,同本檔「開著換寬度」的子任務表;放進 Field 的表格自己撐滿控件列、跟上面的設定列同寬,不用寫 w-full(data-table.spec.md「十之一、放進 Field」) */}
             <Field>
               <FieldLabel>依專案設定</FieldLabel>
               <FieldDescription>每個專案可以另外選用哪些方式通知你</FieldDescription>
-              <DataTable className="w-full" columns={columns} data={projects} getRowId={(r) => r.id} maxHeight="none" aria-label="依專案設定" />
+              <DataTable columns={columns} data={projects} getRowId={(r) => r.id} maxHeight="none" aria-label="依專案設定" />
             </Field>
           </div>
         </ScrollArea>

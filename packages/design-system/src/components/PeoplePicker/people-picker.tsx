@@ -656,8 +656,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         // 只在 length > 1 才走 stack(各 avatar 純 chip)。
         // 欄位內搜尋框開著(state.searchActive)時名字讓位給插入點、頭像留著(spec.md §C open + inline-search 列)——
         // 2026-05-12 這一列就寫了,程式一直沒做,打字時畫成「Alice Chen bo」(2026-10-07 待辦總帳 K4 補上;與「不限」同一條:值裡用文字畫的部分不和關鍵字並排)
+        // 降階成單人樣子,互動也跟單人一樣:**不接 Combobox 給的 onRemove**,滑過頭像沒有移除 ×(spec.md §C / §E「互動」列;BL-098)——
+        // PersonDisplay 型別上不收 onRemove,傳了 build:lib 就紅。移除這一位:選單取消勾選 / 關鍵字空白時 Backspace / clearable。
         if (soleName !== undefined) {
-          return <PersonDisplay key={item.value} value={p} size={size} onRemove={onRemove} nameYielded={state.searchActive} />
+          return <PersonDisplay key={item.value} value={p} size={size} nameYielded={state.searchActive} />
         }
         return (
           <PersonAvatarTag

@@ -1350,6 +1350,14 @@ jobs:
           # 該 job 實際已 20.9–22.8 分(02f12767 / b5757ee6 / 40b432da),疊上去 0464ba54 跑到 25.4 分被取消 —— 搬到本 job。
           npm run test:searchable-field-keys
 
+      - name: PeoplePicker sole person = single field, no remove x on hover (browser)
+        run: |
+          # PeoplePicker 多人只選 1 位降階成單人樣子、互動也跟單人一樣:編輯態滑過頭像只出名片、沒有移除 ×(people-picker.spec.md §C / §E「互動」列;
+          # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。單人欄位為基準,多人 1 位兩種搜尋位置 + MultiPersonDisplay 剩 1 人:
+          # 沒有移除鈕、× 位置不是按鈕、頭像那一塊逐像素相同。每次都跑兩面:兩人堆疊滑過看得到 ×(儀器對照)、放回修前的 × 三格必紅(對照組)。
+          # 一則 test-only story、7 次滑過 × 2 輪;--selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
+          npm run test:people-picker-sole-person-parity
+
       - name: Tag rows show no +N while there is room, in every painted frame (browser)
         run: |
           # 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)每一格畫出來的畫面
@@ -2043,6 +2051,10 @@ jobs:
           # 表單範例放進卡片(2026-11-10 FORM-EXAMPLE-CARD 甲;user 10-21「Q5可以基於你的建議」、10-28「頁面上的卡片照你建議」):Field 表單驗證 ×2、
           # Rating 包在 Field 內、Select 隨 form 送出 —— 送出鈕往上找卡片、卡片內上 / 左 / 下 = loose(md / lg 量像素)。修前 main 8eb473c7 建置 4 處都沒有卡片(紅)。
           npm run test:form-example-card
+          # DataTable 放進 Field = 整塊控件、表格寬 = 控件列寬、欄長滿(data-table.spec.md「十之一、放進 Field」;BL-123):夾具五格(直排 / 標籤在左 / 有分頁列 /
+          # consumer 寫寬照 consumer / Field 外不受影響)+ Dialog「開著換寬度」切任務(lg)的子任務表。每次都跑對照組:控件列裡的表格改回依內容寬 → 四格必紅。
+          # --selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
+          npm run test:data-table-in-field-width
           # Sidebar 展示主區跟著選到的項目走(2026-11-06 user #56 甲):資料夾 → 檔案清單 DataTable、檔案 → 版本紀錄、專案 → 議題、主導覽 → 範本 DashboardPage 做法(不放 DescriptionList);
           # 主區只有一張表格 → 標頭下不放區段標題(2026-11-11 user 留言;app-shell.spec.md「Main 內塞什麼」)。
           # 「混合內容」實際點樹 frontend → backend → README.md → Due soon(2026-11-15 前叫 Dashboard)。修前 main 8eb473c7 建置五則都是同一份 Sprint 摘要(紅);修前 411fcc49 建置表格上方有區段標題(紅)。
