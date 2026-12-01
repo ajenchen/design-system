@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T05:56:54.352Z"
+    "generatedAt": "2026-12-01T08:26:17.133Z"
   },
   "components": {
     "accordion": {
@@ -801,7 +801,9 @@
           "design-system-components-dialog-展示--long-content-open",
           "design-system-components-dialog-展示--list-body-open",
           "design-system-components-dialog-展示--focus-trap-with-concurrent-overlay",
-          "design-system-components-dialog-展示--focus-trap-control-no-dialog"
+          "design-system-components-dialog-展示--focus-trap-control-no-dialog",
+          "design-system-components-dialog-展示--empty-tab-panel",
+          "design-system-components-dialog-展示--empty-settings-column"
         ],
         "設計規格": [
           "design-system-components-dialog-設計規格--overview",
@@ -1850,7 +1852,8 @@
       "tiers": {
         "展示": [
           "design-system-components-textarea-展示--default",
-          "design-system-components-textarea-展示--in-field"
+          "design-system-components-textarea-展示--in-field",
+          "design-system-components-textarea-展示--fill-dialog-height"
         ],
         "設計規格": [
           "design-system-components-textarea-設計規格--overview",
@@ -1983,5 +1986,5 @@
     }
   },
   "totalComponents": 67,
-  "totalStories": 1120
+  "totalStories": 1123
 }

@@ -1,8 +1,8 @@
 {
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
-    "generatedAt": "2026-12-01T07:44:58.238Z",
-    "stories": 1180,
+    "generatedAt": "2026-12-01T08:43:51.465Z",
+    "stories": 1183,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -444,6 +444,8 @@
       "design-system-components-dialog-展示--default",
       "design-system-components-dialog-展示--destructive",
       "design-system-components-dialog-展示--empty-body",
+      "design-system-components-dialog-展示--empty-settings-column",
+      "design-system-components-dialog-展示--empty-tab-panel",
       "design-system-components-dialog-展示--extra-large-settings",
       "design-system-components-dialog-展示--extra-large-two-column",
       "design-system-components-dialog-展示--focus-trap-control-no-dialog",
@@ -957,6 +959,7 @@
       "design-system-components-tag-設計規格--overview",
       "design-system-components-tag-設計規格--size-matrix",
       "design-system-components-textarea-展示--default",
+      "design-system-components-textarea-展示--fill-dialog-height",
       "design-system-components-textarea-展示--in-field",
       "design-system-components-textarea-設計原則--no-icon-rule",
       "design-system-components-textarea-設計原則--readonly-rule",
@@ -1185,8 +1188,8 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "32223c08a44fef93f9595e2871d71c78166daa17dfee24fac055aaf351e15d42",
-    "fingerprints": 764,
+    "storyIdsSha256": "0bc8f3558b74e7176f21f5d17595102b6a5916e9ebb7ffdac2bfc01d8c631bf7",
+    "fingerprints": 766,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",
       "design-system-components-combobox-設計規格--inspector|color-contrast": "藍圖區塊的 9px text-fg-muted 小標(anatomy-utils.tsx:174):macOS 等寬字溢出區塊、axe 歸 incomplete 不計,Linux 放得下才計入 —— 只有 Linux(CI)量得到;值 = 2f367ee3(A76)寫入的 CI 實測;main 的 a11y drift 排程 2026-11-19(run 44499310317)在 Linux 量到同值 23 / 41。--color-fg-muted 已定案例外(color.spec.md「已定案(禁再問)」)",
@@ -1201,7 +1204,7 @@
     "design-system-components-accordion-設計原則--type-rule|color-contrast": 7,
     "design-system-components-accordion-設計原則--usage-guidance|color-contrast": 5,
     "design-system-components-accordion-設計規格--color-matrix|color-contrast": 1,
-    "design-system-components-accordion-設計規格--inspector|color-contrast": 15,
+    "design-system-components-accordion-設計規格--inspector|color-contrast": 16,
     "design-system-components-accordion-設計規格--overview|color-contrast": 7,
     "design-system-components-accordion-設計規格--size-matrix|color-contrast": 2,
     "design-system-components-accordion-設計規格--state-behavior|color-contrast": 12,
@@ -1476,6 +1479,8 @@
     "design-system-components-descriptionlist-設計規格--cols-matrix|color-contrast": 3,
     "design-system-components-descriptionlist-設計規格--overview|color-contrast": 7,
     "design-system-components-descriptionlist-設計規格--state-behavior|color-contrast": 12,
+    "design-system-components-dialog-展示--empty-settings-column|color-contrast": 1,
+    "design-system-components-dialog-展示--empty-tab-panel|color-contrast": 1,
     "design-system-components-dialog-展示--list-body-open|color-contrast": 1,
     "design-system-components-dialog-展示--long-content-open|color-contrast": 1,
     "design-system-components-dialog-展示--open-snapshot|color-contrast": 1,

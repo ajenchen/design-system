@@ -47,7 +47,7 @@ Breadcrumb 顯示「當前頁面在資訊階層中的位置」，同時提供快
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 頁面結構只有 1–2 層 | page header + back button | 兩層不值得 Breadcrumb 的視覺投資 |
+| 頁面結構只有 1–2 層 | page header + back button(對話框欄裡的子頁 = `DialogPaneHeader onBack`,`../Dialog/dialog.spec.md`「欄內標頭」子頁的返回鈕;分類頁不放只有一項的 Breadcrumb) | 兩層不值得 Breadcrumb 的視覺投資 |
 | 切換**平行** view（非階層）| `Tabs` | Breadcrumb 表達的是 parent-child 關係 |
 | 主導覽 | `Sidebar` / top nav | Breadcrumb 反映當前位置，不是全局導覽 |
 
@@ -267,4 +267,5 @@ ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `app-shell.spec.md`
+- `dialog.spec.md`
 - `steps.spec.md`

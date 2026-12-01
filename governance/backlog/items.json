@@ -3942,6 +3942,42 @@
       "evidence": [
         "2026-12-01 S2 回報(實作 6fe3f7fa):hooks/lib/_micro_geometry.sh 的 semantic list「16 行內要有兩個 li」、assist chip 列、file-item-list / page-list-row「鄰近 16 行」、overlay-list-region「往上 24 行內的浮層主體」仍用固定行數;BL-157 正是這種代理在下游長屬性時誤擋(第二個 Field 在第 22 行)"
       ]
+    },
+    {
+      "id": "BL-159",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "askUser": true,
+      "title": "DataTable 列高 / 換行 / 垂直對齊規格(workspace 轉 owner 2026-12-01,R1–R14 + P1–P3 + 兩步):在 DS 對話向 user 確認;唯一真取捨 = 固定行高整個移除或保留成選項(預設改跟內容長)",
+      "rootCause": "datatable-row-height-model-fixed-vs-content",
+      "valueGate": "③",
+      "suggestion": "先在 DS 對話向 user 確認(轉述的原話 ≠ 這裡的核准;R1「不再有固定模式」原話是問句 / 「可能」語氣,M36(a) 不升格)。確認後:步驟一(只加:不可編輯、無換行欄、無 cellErrors 的表可選整列垂直置中,選取格 / rowActions / 展開箭頭一起置中;擋法照「有任一欄 meta.editable」而非 inlineEdit;規格寫過渡狀態;153 rowHeight-choice 以勘誤 supersede)排 0.1.0-beta.158 或下一版;步驟二(抹平自動列 token+1、逐欄換行 + codemod、固定與自動合成一套)併 BL-011 DataTable 一次到位升級(同一個列模型 / 虛擬捲動 / 釘選三區 / BL-054 浮層編輯器),先收緊 I7 / I14 到 ±0.5 並改量有分隔線的列",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-datatable-row-height-spec.md(原文逐字)",
+        "2026-12-01 唯讀查證(對 pkg/b158 1e5bd0da 與 main c706cbf7):第三節事實大致正確、158 與 157 在列高上無語意差異只差行號(data-table.tsx 固定列 5098-5100、effectiveAutoRow 3949 / 5041、FIRST_LINE 575-577、measureElement 5074-5075、rowHasCellError 3696;cell-registry.tsx 160-162 / 388 / 441)",
+        "出入:R10 擋「inlineEdit 表」擋錯對象 —— inlineEdit 只是視覺模式,能不能編輯看 meta.editable(data-table.tsx:285-286 註解、1851-1866);R11 拖曳把手兩種模式都在列中心(data-table.tsx:1374,spec:650,閘 data-table-handle-clip-invariant P5);P1 的 token+1 讓每列都與虛擬捲動估計值差 1px(data-table.tsx:2251-2255 註解),I14 取最矮列 ±1、I7 ±1 量不到(data-table-invariants.mjs:1051 / 1058 / 339);R2 推翻 data-table.spec.md:121「Table 層級……AG Grid autoHeight 逐欄——本 DS 刻意不跟」",
+        "世界級:AG Grid 預設主題列高、逐欄 autoHeight(https://www.ag-grid.com/javascript-data-grid/row-height/);MUI X 預設 52px、getRowHeight 回 \"auto\"(https://mui.com/x/react-data-grid/row-height/);Carbon 固定尺寸 xs–xl、文字置中(https://carbondesignsystem.com/components/data-table/style/)—— 三家都是固定高為預設、跟內容長要選"
+      ]
+    },
+    {
+      "id": "BL-160",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "verifiedAt": "c706cbf7",
+      "title": "設定類對話框的子標頭用不用 Breadcrumb(workspace 平台改成一律 Breadcrumb):DS 規格已答 —— 兩層用 DialogPaneHeader onBack、分類頁不放只有一項的 Breadcrumb;兩處規格寫精確",
+      "rootCause": "settings-pane-header-breadcrumb-vs-back",
+      "valueGate": "③",
+      "suggestion": "規格已答、不是真取捨(breadcrumb.spec.md:50 / :232 / :197-205、dialog.spec.md:364;Carbon、Atlassian、GOV.UK、Fluent、Polaris、Apple 一手一致)→ 回覆下游 DS 立場 + 兩處規格精確化",
+      "evidence": [
+        "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-bl038-breadcrumb.md(原文逐字)",
+        "workspace 2026-12-01 回報:平台負責人 2026-11-30 workspace#49 右欄標頭一律 Breadcrumb(子頁「Notifications > 子頁」上一層可點、取代返回鈕;分類頁只有一項);BL-065 closable 在 Tasks 類型設定正常使用",
+        "2026-12-01 唯讀研究(ds 1e5bd0da):breadcrumb.spec.md:50「頁面結構只有 1–2 層 → page header + back button」、:232「單一層級頁面不要放 Breadcrumb」、:197-205 Breadcrumb 配標題不取代標題;dialog.spec.md:364 子頁 onBack(user 2026-11-29「若其他地方真的有下一頁情境應該就是照我們有共識的方向做」);世界級:Carbon「They shouldn't be used for products that have single level navigation」(https://carbondesignsystem.com/components/breadcrumb/usage/)、Atlassian「In app, avoid using the topmost level of the hierarchy unless the navigation sidebar is collapsed.」(https://atlassian.design/components/breadcrumbs/usage)、Polaris v11 拿掉 Page breadcrumbs 改 backAction(https://github.com/Shopify/polaris/blob/main/documentation/guides/migrating-from-v10-to-v11.md)、Apple HIG「Use the standard Back and Close buttons.」(https://developer.apple.com/design/human-interface-guidelines/toolbars)",
+        "2026-12-01 做完:breadcrumb.spec.md:50 那一列補「對話框欄裡的子頁 = DialogPaneHeader onBack;分類頁不放只有一項的 Breadcrumb」;dialog.spec.md:364 括號改寫成「換分類時標題不動;進出子頁標頭高度 / 字樣 / 垂直位置不變,只有子頁標題被返回鈕推開『鈕寬 + 8』,不是完全不動」並指回 breadcrumb 規格;已回覆 workspace DS 立場(維持 onBack,平台的一律 Breadcrumb 不列為認可的例外)"
+      ],
+      "doneRef": "0.1.0-beta.158"
     }
   ]
 }
