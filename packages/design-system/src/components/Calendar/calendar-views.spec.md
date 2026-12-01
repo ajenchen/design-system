@@ -97,7 +97,7 @@
 
 ### 現在時間線(D9)
 
-今天那一欄、現在的時刻畫一條 `--info` 線(粗 2 = 兩條格線寬)【顏色由 DS 字典推得:`../../tokens/color/color.spec.md:265` `--info`「進行中」;粗細 AI 推導】;蓋在事件上、不擋點擊(`pointer-events: none`)。時刻讀 `today` 參數(釘住時線也釘住,範例與閘可重現);沒傳 `today` 時每分鐘更新。
+今天那一欄、現在的時刻畫一條 `--info` 線(粗 2 = 兩條格線寬)【顏色由 DS 字典推得:`../../tokens/color/color.spec.md:266` `--info`「進行中」;粗細 AI 推導】;蓋在事件上、不擋點擊(`pointer-events: none`)。時刻讀 `today` 參數(釘住時線也釘住,範例與閘可重現);沒傳 `today` 時每分鐘更新。
 
 ### 鍵盤【VIEW-KB(定):甲 方向鍵走得到每個時段】
 

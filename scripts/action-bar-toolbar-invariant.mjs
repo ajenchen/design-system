@@ -1,5 +1,13 @@
 #!/usr/bin/env node
 /**
+ * @gate-contract
+ *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、
+ *         只在有收時出觸發鈕、全部放得下不收、不多收;末端溢出能只剩圖示的先收成圖示(讀屏名 = 原本的字、有 Tooltip)再收進「…」、換樣子焦點不掉
+ *   紅: --selftest 逐一弄壞:注入拿掉搜尋框下限 / 上限改回 384、改寫送到瀏覽器的 hook 程式(全部放得下也扣觸發鈕寬、拿掉群組代表、旗標永遠假、
+ *       拿掉 iconOnlyFallback、收進「…」不等全部收成圖示、換樣子後不還焦點)、量畫面上的寬 —— 每一個都必須讓它要證明的那一條至少一格紅,改到 0 處算儀器失效
+ *   綠: 現況逐 1px 掃描每一格都過、每種狀態(全部攤開 / 只出一組觸發鈕 / 收成圖示 / 收完仍放不下…)都要量到才算數,量不到記儀器失效而不是通過;
+ *       開 story 等被量的元素出現且版面連續靜止 10 影格才量(不靠固定睡眠),同一份建置快照供檔
+ *
  * 資料工具列(左搜尋 / 右操作)窄寬度不變條件(2026-09-16,user 抓 AgentPanel 示範的搜尋框把「新增任務」推出表格右緣)。
  *
  * SSOT:`patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級 → 搜尋框」+ `stories-helpers/scene/data-toolbar.tsx`。
@@ -38,6 +46,23 @@
  *   對照組(--selftest):攔 story 的程式(assets/*.js)各改掉一處 —— decideCollapsedCount 的「k = 0 不算觸發鈕」守門(→ C4 / C5 紅)、
  *   群組代表的過濾(→ C6 紅)、回傳的 overflowsAfterCollapse 改成永遠 false(→ C7 紅);改到 0 處 = 儀器失效。
  *   C8 的對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前「getBoundingClientRect 的寬 + 版面的內距 / 欄距」)→ 至少一個寬 C8 紅。
+ *
+ * 「收文字」段(2026-12-01 BL-144;SSOT:action-bar.spec.md 七「末端溢出第 3、4 條的量法」= useOverflowCollapse 的 iconOnlyFallback):
+ *   test-only story「收合量測:末端溢出先收文字」(議題工具列:匯出 / 分享能只剩圖示、封存已完成是低頻項、主按鈕新增議題、工具操作重新載入、末端「…」)。
+ *   把 [data-label-frame] 的寬從 LABEL_SWEEP.from 每 1px 改到 .to,每一格量:
+ *   (L1) 不溢出(能收的都收了仍放不下除外);
+ *   (L2) 每一顆的樣子(有字 / 只剩圖示 / 收起)= 閘自己照規格排出的步驟(labelSteps:能只剩圖示的先收成圖示、全部收成圖示之後才收進「…」、
+ *        其餘照 priority)的前 k 步;
+ *   (L3) 只剩圖示的:讀屏名 = 原本的字、外面有 Tooltip;有字的:字 = 原本的字;
+ *   (L4) 全部攤開(都有字)放得下 ⇒ 一步都不做、沒有「…」;
+ *   (L5) 退回最後一步就放不下(不多收;兩種樣子的寬取掃描裡量到的);
+ *   (L6) 「…」看得見 ⇔ 有收起的;工具操作一直在、一直只有圖示(第七節第 2 條「維持不變」);
+ *   (L7) 能收的都收了仍放不下 ⇔ 工具列帶 data-label-overflowing。
+ *   (F1) 第一顆要收成圖示的那顆握著焦點時縮到它只剩圖示、再放寬回有字:焦點兩次都在它身上(換樣子 Button 會重掛,hook 把焦點還給它);
+ *   (F2) 只剩圖示、鍵盤焦點在它身上時,Tooltip 念原本的字(第四節「Button 元件自動產生 tooltip」的實際畫面,不只看屬性)。
+ *   覆蓋:全部攤開 / 只收了低頻項 / 一部分收成圖示 / 全部收成圖示還沒收進「…」/ 收進「…」/ 收完仍放不下 / 焦點都要量到,少一種 = 儀器失效。
+ *   對照組(--selftest,攔 story 的程式各改一處):拿掉 iconOnlyFallback(= 修前,直接收進「…」)→ L2 紅;收進「…」不等全部收成圖示 → L2 紅;
+ *   換樣子後不還焦點 → F1 紅;改到 0 處 = 儀器失效。
  *
  * 開 story(2026-09-25 起):共用的 openStory(lib/launch-browser.mjs)—— Storybook 回報渲染完成、畫面健康、
  * **被量的東西**(搜尋框與它同列的操作群最後一顆鈕)出現、版面連續靜止 10 個影格,並在最後一個靜止影格的
@@ -337,6 +362,185 @@ const COLLAPSE_CHECKS = [['noOverflow', 'C1 列溢出'], ['prefixOk', 'C2 收起
   ['repsShown', 'C6 群組代表被收起(第七節第 2 條)'], ['notIsolated', 'C6 有一顆按鈕左右兩側都是分隔線(第五節孤立檢查)'],
   ['flagOk', 'C7 「能收的都收了仍放不下」旗標(overflowsAfterCollapse)與量到的不符']]
 
+// ── 「收文字」段(檔頭 L1–L7、F1–F2;2026-12-01 BL-144)────────────────────────────
+// test-only story「收合量測:末端溢出先收文字」:議題工具列,業務操作 data-label-item(priority / 能不能只剩圖示 / 原本的字寫在 data-label-*)、
+// 工具操作 data-label-tool(不註冊給 hook)、末端「…」data-label-trigger。
+const LABEL_ID = Object.values(index.entries).find((e) => e.type === 'story' && /patterns-action-bar--label-collapse-measure-contract$/u.test(e.id))?.id
+const LABEL_SWEEP = { from: 900, to: 120 }
+const LABEL_READY = () => Boolean(document.querySelector('[data-label-frame] [data-label-toolbar] [data-label-item]'))
+const SET_LABEL_FRAME_WIDTH = async (w) => {
+  document.querySelector('[data-label-frame]').style.width = `${w}px`
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
+// 頁面端:量此刻的工具列(以原始碼序列化傳入,不得引用外部變數)。每一顆:看不見 = hidden;看得見、沒有字 = icon;有字 = full
+const PROBE_LABEL = () => {
+  const bar = document.querySelector('[data-label-frame] [data-label-toolbar]')
+  if (!bar) return { missing: 'data-label-toolbar' }
+  const cs = getComputedStyle(bar)
+  const gap = parseFloat(cs.columnGap) || 0
+  const outer = (el) => { const s = getComputedStyle(el); return el.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0) }
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).position !== 'absolute'
+  const contentW = bar.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
+    - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
+  const kids = Array.from(bar.children).filter(shown)
+  const used = kids.reduce((s, el) => s + outer(el), 0) + gap * Math.max(0, kids.length - 1)
+  const items = Array.from(bar.querySelectorAll('[data-label-item]')).map((el) => {
+    const text = (el.textContent || '').trim()
+    const vis = shown(el)
+    return {
+      i: Number(el.dataset.labelItem), priority: Number(el.dataset.labelPriority), fallback: el.hasAttribute('data-label-fallback'), label: el.dataset.labelText,
+      state: !vis ? 'hidden' : text === '' ? 'icon' : 'full', w: vis ? outer(el) : null, text,
+      // 只剩圖示時:讀屏名 = 原本的字、外面包了 Tooltip(Radix TooltipTrigger 在按鈕上寫 data-state)
+      ariaLabel: el.getAttribute('aria-label'), tooltip: el.hasAttribute('data-state'),
+    }
+  })
+  const one = (sel) => { const el = bar.querySelector(sel); return el ? { shown: shown(el), w: shown(el) ? outer(el) : 0, text: (el.textContent || '').trim() } : null }
+  return { contentW, used, gap, items, trigger: one('[data-label-trigger]'), tool: one('[data-label-tool]'), flag: bar.hasAttribute('data-label-overflowing') }
+}
+/**
+ * 收合的先後 —— 閘自己從 story 寫在 data-label-* 的 priority / 能不能只剩圖示照規格排(action-bar.spec.md 七「末端溢出第 3、4 條的量法」),不讀 hook 的結果:
+ *   (a) 能只剩圖示的,收進「…」之前先收成圖示,收成圖示照 priority 小的先;
+ *   (b) 每一顆能只剩圖示的都收成圖示之後,才把它們收進「…」(依 priority);
+ *   (c) 不能只剩圖示的照 priority 收進「…」;同一個位置收成圖示先、priority 小的先、排在後面的先。
+ */
+function labelSteps(items) {
+  const fb = items.filter((o) => o.fallback)
+  const lastLabel = fb.length ? Math.max(...fb.map((o) => o.priority)) : -Infinity
+  const steps = [
+    ...fb.map((o) => ({ kind: 'label', i: o.i, at: o.priority, priority: o.priority })),
+    ...items.map((o) => ({ kind: 'collapse', i: o.i, at: o.fallback ? Math.max(o.priority, lastLabel) : o.priority, priority: o.priority })),
+  ]
+  const rank = (s) => (s.kind === 'label' ? 0 : 1)
+  return steps.sort((a, b) => a.at - b.at || rank(a) - rank(b) || a.priority - b.priority || b.i - a.i)
+}
+/** 一格量到的值 → L1–L7 的判定(現況與對照組共用);fullW / iconW = 掃描裡量到的兩種樣子的寬(連外距) */
+function judgeLabel(m, steps, fullW, iconW, eps = COLLAPSE_EPS) {
+  const want = new Map(m.items.map((o) => [o.i, 'full']))
+  const same = () => m.items.every((o) => o.state === want.get(o.i))
+  let k = same() ? 0 : -1
+  for (let n = 0; n < steps.length && k < 0; n++) { want.set(steps[n].i, steps[n].kind === 'label' ? 'icon' : 'hidden'); if (same()) k = n + 1 }
+  const hidden = m.items.filter((o) => o.state === 'hidden')
+  const icons = m.items.filter((o) => o.state === 'icon')
+  const fb = (i) => m.items.find((o) => o.i === i)?.fallback
+  // 全部攤開、都有字時的自然寬:此刻的寬 + 只剩圖示的換回有字 + 收起的放回(有字,各連一個欄距)− 看得見的「…」
+  let natural = m.used
+  for (const o of icons) natural += (fullW.get(o.i) ?? NaN) - (iconW.get(o.i) ?? NaN)
+  for (const o of hidden) natural += (fullW.get(o.i) ?? NaN) + m.gap
+  if (m.trigger?.shown) natural -= m.trigger.w + m.gap
+  const allFit = natural <= m.contentW + eps
+  // 退回最後一步就放不下(不多收):收成圖示退回 = 多出「有字 − 只剩圖示」;收進「…」退回 = 多出它的寬(能只剩圖示的退回成圖示)、它是唯一收起的就少掉「…」
+  let minimal = true
+  if (k >= 1) {
+    const s = steps[k - 1]
+    let need = s.kind === 'label' ? (fullW.get(s.i) ?? NaN) - (iconW.get(s.i) ?? NaN) : ((fb(s.i) ? iconW.get(s.i) : fullW.get(s.i)) ?? NaN) + m.gap
+    if (s.kind === 'collapse' && hidden.length === 1 && m.trigger?.shown) need -= m.trigger.w + m.gap
+    minimal = m.used + need > m.contentW + eps
+  }
+  const exhausted = k === steps.length && m.used > m.contentW + eps
+  return {
+    k, allFit, exhausted, flag: m.flag, icons: icons.map((o) => o.i), hidden: hidden.map((o) => o.i),
+    fbFull: m.items.filter((o) => o.fallback && o.state === 'full').length, fbIcon: m.items.filter((o) => o.fallback && o.state === 'icon').length,
+    fbHidden: m.items.filter((o) => o.fallback && o.state === 'hidden').length, plainHidden: m.items.filter((o) => !o.fallback && o.state === 'hidden').length,
+    noOverflow: m.used <= m.contentW + eps || exhausted, // L1
+    prefixOk: k >= 0, // L2
+    renderOk: icons.every((o) => o.fallback && o.ariaLabel === o.label && o.tooltip) && m.items.every((o) => o.state !== 'full' || o.text === o.label), // L3
+    allFitNoCollapse: !allFit || (k === 0 && !m.trigger?.shown), // L4
+    minimal, // L5
+    triggerOk: Boolean(m.trigger) && m.trigger.shown === hidden.length > 0 && Boolean(m.tool?.shown) && m.tool.text === '', // L6(工具操作維持只剩圖示、一直在)
+    flagOk: m.flag ? exhausted || (k === steps.length && m.used > m.contentW - eps) : m.used <= m.contentW + eps, // L7
+    detail: `內容寬 ${m.contentW.toFixed(2)} / 此刻 ${m.used.toFixed(2)} / 自然寬 ${natural.toFixed(2)} / 做完 ${k} 步 / 只剩圖示 [${icons.map((o) => o.i).join(',')}] / 收起 [${hidden.map((o) => o.i).join(',')}]${m.flag ? ' / 收完仍放不下' : ''}`,
+  }
+}
+const LABEL_CHECKS = [['noOverflow', 'L1 列溢出'], ['prefixOk', 'L2 收成圖示 / 收進「…」的不是規格順序的前 k 步'], ['renderOk', 'L3 只剩圖示的讀屏名不是原本的字或沒有 Tooltip / 有字的字不對'],
+  ['allFitNoCollapse', 'L4 全部放得下卻收了'], ['minimal', 'L5 退回最後一步仍放得下(多收了)'], ['triggerOk', 'L6 「…」與「有沒有收起」對不上 / 工具操作不見或有了字'],
+  ['flagOk', 'L7 「能收的都收了仍放不下」旗標與量到的不符']]
+// 對照組:攔 story 的程式(assets/*.js)改掉一處(壓縮後識別字會換名,屬性名留著)。改到 0 處 = 儀器失效
+const LABEL_PATCHES = [
+  // 修前:沒有「先收成圖示」那一步,能只剩圖示的也直接收進「…」
+  { name: '收文字:拿掉先收成圖示', where: 'registerItem 讀的 iconOnlyFallback', re: /([A-Za-z_$][\w$]*)\.iconOnlyFallback\?\?!1/g,
+    replace: () => '!1', red: (c) => !c.prefixOk, expect: 'L2' },
+  // 能只剩圖示的收進「…」不等全部收成圖示(照自己的 priority 排)
+  { name: '收文字:收進「…」不等全部收成圖示', where: '收進觸發鈕那一步的排序位置(Math.max)', re: /key:([A-Za-z_$][\w$]*)\.form\?Math\.max\(\1\.r\.priority,[A-Za-z_$][\w$]*\):\1\.r\.priority/g,
+    replace: (_, o) => `key:${o}.r.priority`, red: (c) => !c.prefixOk, expect: 'L2' },
+  // 換樣子重掛之後不把焦點還給那一顆
+  { name: '收文字:換樣子後不還焦點', where: 'registerItem 重掛後的 focus({ preventScroll })', re: /\.current\.delete\(([A-Za-z_$][\w$]*)\)&&([A-Za-z_$][\w$]*)\.isConnected&&!\2\.hidden&&\2\.focus\(\{preventScroll:!0\}\)/g,
+    replace: (_, i) => `.current.delete(${i})`, red: null, redFocus: true, expect: 'F1' },
+]
+/** 量「收文字」一輪(patch = 對照組;null = 現況):掃描 + 焦點;回 { cells, focus } 或 { instrument } */
+async function measureLabel(patch) {
+  if (!LABEL_ID) return { instrument: '建置裡找不到「收合量測:末端溢出先收文字」story(patterns-action-bar--label-collapse-measure-contract)' }
+  collapsePatched = 0
+  if (patch) await page.route(ASSET_JS, collapsePatchRoute(patch))
+  try {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    try {
+      await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(LABEL_ID)}&viewMode=story`, { waitFor: LABEL_READY, settleFrames: 10, notFound: server.notFound })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      return { instrument: `收文字 story 開不起來:${error.message}` }
+    }
+    if (patch && collapsePatched === 0) return { instrument: `送到瀏覽器的程式裡找不到 ${patch.where}(改到 0 處)` }
+    const raw = []
+    for (let w = LABEL_SWEEP.from; w >= LABEL_SWEEP.to; w--) {
+      await page.evaluate(SET_LABEL_FRAME_WIDTH, w)
+      const m = await page.evaluate(PROBE_LABEL)
+      if (m.missing) return { instrument: `框寬 ${w}px:${m.missing} 不見了` }
+      raw.push({ w, m })
+    }
+    // 兩種樣子的寬(連外距):掃描裡第一次看到它有字 / 只剩圖示時量的
+    const fullW = new Map(), iconW = new Map()
+    for (const { m } of raw) for (const o of m.items) {
+      if (o.state === 'full' && !fullW.has(o.i)) fullW.set(o.i, o.w)
+      if (o.state === 'icon' && !iconW.has(o.i)) iconW.set(o.i, o.w)
+    }
+    const steps = labelSteps(raw[0].m.items)
+    const cells = raw.map(({ w, m }) => ({ w, ...judgeLabel(m, steps, fullW, iconW) }))
+    // F1 / F2 焦點:第一顆要收成圖示的,在它有字的最窄一格握著焦點 → 縮到它只剩圖示的最寬一格 → 焦點仍在它身上、Tooltip 念原本的字 → 放寬回去焦點仍在
+    const first = steps.find((s) => s.kind === 'label')
+    const wFull = first && raw.filter(({ m }) => m.items.find((o) => o.i === first.i)?.state === 'full').at(-1)?.w
+    const wIcon = first && raw.find(({ m }) => m.items.find((o) => o.i === first.i)?.state === 'icon')?.w
+    let focus = null
+    if (first && wFull && wIcon) {
+      const sel = `[data-label-frame] [data-label-item="${first.i}"]`
+      const where = (s) => {
+        const a = document.activeElement
+        const tip = document.querySelector('[role="tooltip"]')
+        return { item: a?.closest('[data-label-item]') === a ? a.dataset.labelItem ?? null : null, onBody: a === document.body, text: (a?.textContent || '').trim(), tooltip: (tip?.textContent || '').trim(), sel: s }
+      }
+      await page.evaluate(SET_LABEL_FRAME_WIDTH, wFull)
+      await page.evaluate((s) => document.querySelector(s)?.focus(), sel)
+      await page.evaluate(SET_LABEL_FRAME_WIDTH, wIcon)
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)))
+      const toIcon = await page.evaluate(where, sel)
+      await page.evaluate(SET_LABEL_FRAME_WIDTH, wFull)
+      const back = await page.evaluate(where, sel)
+      focus = { i: first.i, label: raw[0].m.items.find((o) => o.i === first.i)?.label, wFull, wIcon, toIcon, back }
+    }
+    return { cells, focus, fullW, iconW }
+  } finally {
+    if (patch) await page.unroute(ASSET_JS).catch(() => {})
+  }
+}
+/** F1 焦點留在換樣子的那一顆(只剩圖示、放寬回去兩次都要);F2 只剩圖示時鍵盤焦點的 Tooltip 念原本的字 */
+function judgeLabelFocus(f) {
+  if (!f) return { f1: false, f2: false, detail: '掃描裡找不到「先有字、後只剩圖示」的那一顆(量不到焦點)' }
+  const f1 = f.toIcon.item === String(f.i) && f.toIcon.text === '' && f.back.item === String(f.i) && f.back.text === f.label
+  const f2 = f.toIcon.tooltip === f.label
+  return { f1, f2, detail: `第 ${f.i} 顆「${f.label}」:${f.wFull}px 握焦點 → ${f.wIcon}px 焦點在 ${f.toIcon.item ?? (f.toIcon.onBody ? 'body' : '別處')}(字「${f.toIcon.text}」、Tooltip「${f.toIcon.tooltip}」)→ 回 ${f.wFull}px 焦點在 ${f.back.item ?? (f.back.onBody ? 'body' : '別處')}` }
+}
+/** 覆蓋:每一種狀態都要量到(沒量到 ≠ 沒問題) */
+function labelCoverage(cells, focus) {
+  const missing = []
+  if (!cells.some((c) => c.k === 0 && c.allFit)) missing.push('全部攤開')
+  if (!cells.some((c) => c.plainHidden >= 1 && c.fbIcon === 0 && c.fbHidden === 0)) missing.push('只收了不能只剩圖示的低頻項、能只剩圖示的都還有字')
+  if (!cells.some((c) => c.fbIcon >= 1 && c.fbFull >= 1)) missing.push('一部分收成圖示、一部分還有字')
+  if (!cells.some((c) => c.fbFull === 0 && c.fbHidden === 0 && c.fbIcon >= 2)) missing.push('能只剩圖示的全部只剩圖示、還沒收進「…」')
+  if (!cells.some((c) => c.fbHidden >= 1)) missing.push('能只剩圖示的收進「…」')
+  if (!cells.some((c) => c.flag)) missing.push('能收的都收了仍放不下(overflowsAfterCollapse 為真)')
+  if (!focus) missing.push('焦點(掃描裡找不到先有字、後只剩圖示的那一顆)')
+  return missing
+}
+
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 768, height: 900 } })
 let failed = 0
 /** 沒量到的格子(story 開不起來 / 等不到工具列):儀器失效,不是產品裁決,也絕不算通過 */
@@ -425,6 +629,26 @@ if (SELFTEST) {
     }
     collapseReds.push(reds)
   }
+  // 「收文字」段的對照組:每一個各改掉一處(LABEL_PATCHES)→ 各自必有格子(或焦點)在它要證明的那一條紅
+  const labelReds = []
+  for (const patch of LABEL_PATCHES) {
+    console.log(`— 對照組「${patch.name}」:改寫 story 程式的 ${patch.where} → 預期 ${patch.expect} 紅`)
+    const sab = await measureLabel(patch)
+    let reds = 0
+    if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掃描`, detail: sab.instrument })
+    else if (patch.redFocus) {
+      const f = judgeLabelFocus(sab.focus)
+      if (sab.focus && !f.f1) reds++
+      console.log(`  改寫 ${collapsePatched} 處;焦點${reds ? '紅(對照組預期)' : '仍綠'} | ${f.detail}`)
+    } else {
+      for (const c of sab.cells) if (patch.red(c)) {
+        reds++
+        if (reds <= 3) console.log(`  · 框寬 ${c.w}px:紅(對照組預期)| ${c.detail}`)
+      }
+      console.log(`  改寫 ${collapsePatched} 處;${sab.cells.length} 格裡 ${reds} 格紅`)
+    }
+    labelReds.push(reds)
+  }
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
   const base = await measureCollapse(null)
@@ -457,12 +681,17 @@ if (SELFTEST) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
   console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
-  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && scaleReds >= 1 && instrumentFails.length === 0 ? 0 : 1)
+  for (const [n, patch] of LABEL_PATCHES.entries()) {
+    console.log(labelReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${labelReds[n]} ${patch.redFocus ? '次焦點' : '格'} ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有讓 ${patch.expect} 紅 —— 量具無效`)
+  }
+  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && scaleReds >= 1 && labelReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)
 // C8:祖先縮放中掛載的收起數 = 不縮放掛載(取樣寬由這一輪掃描的門檻決定)
 const scaleMount = collapse.instrument ? null : await measureScaleMount(page, scaleSampleWidths(collapse.cells))
+// 「收文字」段(檔頭 L1–L7、F1–F2)
+const label = await measureLabel(null)
 await browser.close()
 await server.stop()
 // 「收合」段(檔頭 C1–C5):逐格判,只印失敗的格子與總結(掃描 600 多格)
@@ -487,6 +716,22 @@ else if (scaleMount) {
   if (diff.length > 10) failed += diff.length - 10
   if (!scaleMount.rows.length) instrumentFails.push({ cell: '收合 縮放掛載', detail: '掃描沒有任何門檻可取樣(沒量到 ≠ 沒問題)' })
   else rec(diff.length === 0, `收合 C8:${scaleMount.rows.length} 個門檻附近的寬,祖先縮放中掛載與不縮放掛載收起數相同`)
+}
+if (label.instrument) instrumentFails.push({ cell: '收文字 掃描', detail: label.instrument })
+else {
+  let bad = 0
+  for (const c of label.cells) {
+    const problems = LABEL_CHECKS.filter(([key]) => !c[key]).map(([, msg]) => msg)
+    if (problems.length) { bad++; if (bad <= 10) rec(false, `收文字 框寬 ${c.w}px:${problems.join(';')} | ${c.detail}`); else failed++ }
+  }
+  const missing = labelCoverage(label.cells, label.focus)
+  if (missing.length) instrumentFails.push({ cell: '收文字 覆蓋', detail: `掃描沒看到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
+  rec(bad === 0, `收文字:${label.cells.length} 格(框寬 ${LABEL_SWEEP.from}→${LABEL_SWEEP.to}px)全部不溢出、照規格順序先收成圖示再收進「…」、只剩圖示的讀屏名 = 原本的字且有 Tooltip、全部放得下不收、不多收、「…」只在有收起時出現、工具操作不動、旗標與量到的一致(${label.cells.filter((c) => c.icons.length).length} 格有只剩圖示的、${label.cells.filter((c) => c.flag).length} 格收完仍放不下)${bad ? `(${bad} 格失敗)` : ''}`)
+  if (label.focus) {
+    const f = judgeLabelFocus(label.focus)
+    rec(f.f1, `收文字 F1 換樣子時焦點留在那一顆(縮成只剩圖示、放寬回有字都在它身上)| ${f.detail}`)
+    rec(f.f2, `收文字 F2 只剩圖示時鍵盤焦點的 Tooltip 念原本的字 | ${f.detail}`)
+  }
 }
 let tight = 0, roomy = 0
 for (const c of cells) {
@@ -514,5 +759,5 @@ rec(cells.length + instrumentFails.length === CELLS, `取樣:${cells.length} 格
 // (5) 至少量到一格:沒有任何一格放得下上限時,「撐到上限」這一半從沒被驗過 —— 沒量到 ≠ 沒問題(M37)
 rec(roomy >= 1, `空間放得下上限 ${CAP}px 的格子量到 ${roomy} 格(至少要 1 格,(5)「撐到上限」才算驗過)`)
 if (tight) console.log(`  · ${tight} 格是空間連下限都放不下的極窄組合(只驗下限守住、不超過上限;action-bar.spec.md 七:本輪不收合搜尋框)`)
-console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格)`)
+console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格;收文字 ${label.cells?.length ?? 0} 格)`)
 process.exit(failed || instrumentFails.length ? 1 : 0)

@@ -96,7 +96,8 @@ Tailwind utility 透過 `@theme inline` 橋接 semantic token，元件寫 `bg-pr
 | `text-fg-muted`    | placeholder、caption、弱化 icon(**non-disabled only**)|
 | `text-fg-disabled` | disabled 文字 + **disabled 元件內所有文字 / placeholder / icon**(state 勝 emphasis,M24)|
 
-**主要文字實色、次要以下 alpha**(2026-12-01,BL-141):`text-foreground` 是實色 —— 值 = 黑 85% 疊在淺色主題底色(白)上的結果(`--color-neutral-9-opaque`),畫在白底上跟改前同一個顏色;深色主題的 neutral-9 本來就是白 100%,值不變。`text-fg-secondary` / `text-fg-muted` / `text-fg-disabled` 照舊用 neutral alpha token,疊加在任何背景都能維持對比。主要文字不用 alpha 的理由:文字色的透明度會讓同一段字裡的彩色 emoji 一起變淡(下游回報)。user 原話(2026-12-01,逐字):「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好」。【AI 解讀】「主色字」= 內文主要文字色 `--foreground`(互動主色 `--primary` = `blue-6` 本來就是實色,不用動);「emoji 顏色維持」= DS 不替 emoji 另外處理,次要 / 弱化 / 停用文字裡的 emoji 照舊跟著那一級的透明度;user 可更正。閘:`scripts/foreground-opaque-invariant.mjs`(每個主題 `--foreground` 不透明度 = 1、畫在該主題底色上與 neutral-9 同色;次要 / 弱化 / 停用不透明度 < 1)。
+**主要文字實色、次要以下 alpha**(2026-12-01,BL-141):`text-foreground` 是實色 —— 值 = 黑 85% 疊在淺色主題底色(白)上的結果(`--color-neutral-9-opaque`),畫在白底上跟改前同一個顏色;深色主題的 neutral-9 本來就是白 100%,值不變。`text-fg-secondary` / `text-fg-muted` / `text-fg-disabled` 照舊用 neutral alpha token,疊加在任何背景都能維持對比。主要文字不用 alpha 的理由:文字色的透明度會讓同一段字裡的彩色 emoji 一起變淡(下游回報)。user 原話(2026-12-01,逐字):「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好」。【AI 解讀】「主色字」= 內文主要文字色 `--foreground`(互動主色 `--primary` = `blue-6` 本來就是實色,不用動);「emoji 顏色維持」= DS 不替 emoji 另外處理,次要 / 弱化 / 停用文字裡的 emoji 照舊跟著那一級的透明度;user 可更正。閘:`scripts/foreground-opaque-invariant.mjs`(每個主題 `--foreground` 不透明度 = 1、畫在該主題底色上與 neutral-9 同色;次要 / 弱化 / 停用不透明度 < 1;反相底上的主要文字 `--inverse-fg` 同一條,見下方「`--inverse-*` namespace」)。
+**同族盤點(2026-12-01,BL-163)**:語意 token 裡當「主要文字」又帶透明度的只有兩顆 ——(1)`--inverse-fg`(`--foreground` 的反相對應,深色主題原是黑 85%)→ 照本條改成實色;(2)`--on-emphasis-dark`(亮色實心底上的深字,`black-a85`,兩主題同值)→ **不在本條**:它不是 `--foreground` 家族(本條【AI 解讀】的「主色字」),而且沒有與現況同色的單一實色 —— 黑 85% 疊在 yellow / amber / lime / `--warning` 底上各是不同的暖深色(淺色實測 rgb(38,31,5) / (37,25,4) / (26,32,0)),換成任何單一實色都會讓字色變成另一個顏色,屬畫面變化,不由工程決定(登記 BL-169,只記)。次要 / 弱化 / 停用三顆照本條維持 alpha。
 弱化 icon hover 後變 `text-fg-secondary`。
 
 ### 已定案(禁再問):`--fg-muted` 在淺色主題未達 WCAG AA —— 維持現狀
@@ -456,6 +457,8 @@ Tag、Avatar 等需要多色區分的場景（專案標籤、團隊分類等）�
 | `--inverse-neutral-active` | white @ 8% (= dark neutral-2) | black @ 4% (= light neutral-2) |
 
 好處：完全對稱、重用既有 tuned values、自動繼承感知補償（dark mode 4% 補償白色透明在深底較弱的視覺感受），未來改 neutral 強度時 inverse 自動同步。
+
+**`--inverse-fg` 同一條鏡射,而且是實色**(2026-12-01,BL-163):值 = `--foreground` 在另一 mode 的值 —— 淺色 = 白 100%(深色的 `--foreground`);深色 = 黑 85% 疊白的實色(淺色的 `--foreground`,`color-mix(in srgb, var(--color-black) 85%, var(--color-white))`;深色主題的 `--color-neutral-9-opaque` 解出來是白,不能直接讀)。改前深色是半透明 `--black-a85`,反相底(深色的 neutral-9 = 白 100%)上疊出來同一個顏色,只拿掉透明度 —— 中性實心 Tag / Avatar 字裡的 emoji 不再變淡。理由與 user 原話同上方「文字 / Icon 層級」的「主要文字實色」(主要文字不帶透明度)。閘:`scripts/foreground-opaque-invariant.mjs` IF1(每個主題、每種巢狀主題邊界 `--inverse-fg` 不透明度 = 1)/ IF2(與另一個主題的 `--foreground` 同色)。
 
 **未來擴展**：當需要在 inverse surface 上表達文字層級時，可平行新增以下 token，對應 `--fg-*` 家族：
 

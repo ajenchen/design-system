@@ -60,16 +60,18 @@
         }
       ],
       "rootCause": "in-page-subnav-no-public-component",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 0.1.0-beta.158 落地(P1a):程式給法 = 直接消費 Sidebar 選單零件、不開新元件(packages/design-system/src/components/Sidebar/sidebar.spec.md:168「路徑 A」:<nav aria-label> + SidebarProvider className=\"min-h-0\" + SidebarGroup / SidebarMenu / SidebarMenuItem / SidebarMenuButton,不放 <Sidebar> 外框;理由 M23 + Primer NavList 原文);sidebar.tsx:291 / :333 沒有 <Sidebar> 登記的 Provider 不寫 sidebar_state、不攔 ⌘B(修前在 modal 裡按 ⌘B 寫掉 app 側欄紀錄,C13 同族),sidebar.spec.md:691「持久化與快捷鍵」同步;範例 sidebar.stories.tsx:841「頁內子頁選單」(主側欄 Settings + 設定頁左欄);閘 scripts/escape-and-focus-contract-invariant.mjs K-cmdb-rowonly / K-cmdb-rowonly-cookie(:2361、:2368)+ 突變 sidebar-cmdb-rowonly-intercepts / sidebar-rowonly-writes-cookie(:654、:661)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Sidebar/sidebar.spec.md:168 仍寫「只定了長相、還沒實作:程式上怎麼給(DS 要不要提供公開的頁內導覽元件)仍待決(BL-002)」",
         "2026-12-01 重核(main c706cbf7):0.1.0-beta.157(c706cbf7)抽出的 SettingsSectionNav 只是範例內的函式:git grep SettingsSectionNav 只在 packages/design-system/src/components/Dialog/dialog.stories.tsx:862 / :901 / :1247,不是公開元件",
         "2026-12-01 重核(main c706cbf7):git log --grep BL-002 只有 c1df8a4e(0.1.0-beta.153,登記用),之後沒有實作",
         "sidebar.spec.md:168「只定了長相、還沒實作:程式上怎麼給(DS 要不要提供公開的頁內導覽元件)仍待決」;目前照 menu-item.spec.md 經子路徑包 MenuItem 自建"
       ],
       "valueGate": "③",
-      "suggestion": "user 原話只定視覺、程式做法明說交給 AI(「我不確定你程式上想要怎麼做比較 ssot」);依 AGENTS.md「自主執行 canonical」architecture = AUTO、feedback_propose_discipline.md Sub-rule 6 (1),由 AI 對照 Sidebar 規格選一種給法並落地,長相照 user 定的不變"
+      "suggestion": "user 原話只定視覺、程式做法明說交給 AI(「我不確定你程式上想要怎麼做比較 ssot」);依 AGENTS.md「自主執行 canonical」architecture = AUTO、feedback_propose_discipline.md Sub-rule 6 (1),由 AI 對照 Sidebar 規格選一種給法並落地,長相照 user 定的不變",
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-003",
@@ -3695,19 +3697,21 @@
         "ws06-12"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "工具列空間不夠時沒有「先把業務按鈕收成只剩圖示」那一步:規格第七節第 3 條有寫,useOverflowCollapse 只做收進選單",
       "rootCause": "overflow-collapse-no-icon-only-degrade-step",
       "valueGate": "③",
       "suggestion": "外觀與順序規格已定(action-bar.spec.md:353-355:低優先業務操作先降為 icon-only、主按鈕最後保留 label、降級後要符合 icon-only 辨識度)→ 工程:useOverflowCollapse 加選填的「先收文字、再收進選單」階段(每顆宣告能不能只剩圖示;收文字時 Button iconOnly + aria-label + 自動 Tooltip,action-bar.spec.md:251),量法沿用 lib/layout-box.ts。世界級對照 Spectrum ActionGroup 的 buttonLabelBehavior(做時 WebFetch 讀原文,M26,本次未讀)。與 C30「再窄時 RWD 由產品定」(action-bar.spec.md:380)不衝突:那條管搜尋框縮到下限之後。",
       "evidence": [
+        "2026-12-01 0.1.0-beta.158 落地(P1a):useOverflowCollapse 加選填「先收文字、再收進選單」—— registerItem 選項 iconOnlyFallback(packages/design-system/src/hooks/use-overflow-items.ts:354)、回傳 iconOnlyIndices(:392);收合步驟排序 orderCollapseSteps(:416:能只剩圖示的先收成圖示、全部收成圖示之後才收進觸發鈕);另一種樣子沒量過先畫一次再決定(:658,量法沿用 lib/layout-box.ts);換樣子重掛把焦點還給那一顆(:528、:726)。不給 = 照舊(既有工具列畫面不變)。規格 packages/design-system/src/patterns/action-bar/action-bar.spec.md:368「末端溢出第 3、4 條的量法」(Spectrum ActionGroup buttonLabelBehavior / Fluent CommandBar iconOnly + onReduceData / Windows Ribbon IsLabelVisible + ScalingPolicy 三家原文已 WebFetch 核對);範例 action-bar.stories.tsx:837「收合量測:末端溢出先收文字」(test-only);閘 scripts/action-bar-toolbar-invariant.mjs「收文字」段 L1–L7 / F1–F2(:406 labelSteps、:417 judgeLabel、:458 三個對照組:拿掉 iconOnlyFallback / 收進「…」不等全部收成圖示 / 換樣子後不還焦點)",
         "packages/design-system/src/patterns/action-bar/action-bar.spec.md:347-356 第七節「3. 業務操作降級:低優先等級先降為 icon-only,主按鈕最後保留 label」",
         "packages/design-system/src/hooks/use-overflow-items.ts(useOverflowCollapse)grep iconOnly / 降為 / degrade:只有 :421 範例裡的觸發鈕,沒有收文字的階段",
         "H31(ws-H28-H41-triage-2026-11-27.json)當時只做「照優先順序收進選單」(0.1.0-beta.152 useOverflowCollapse)",
         "下游原文第 12 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:21)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 12 條"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-145",
@@ -4116,15 +4120,17 @@
       "id": "BL-163",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "深色主題反相面上的字色 --inverse-fg 仍是黑 85% 半透明:中性實心 Tag / Avatar 等字裡的 emoji 會變淡(BL-141 同族,BL-141 只改了 --foreground)",
       "rootCause": "inverse-fg-alpha-emoji-fade",
       "valueGate": "①",
       "suggestion": "照 BL-141 同一做法(user 2026-12-01「emoji 顏色維持，確保跟主色字搭配時沒有透明度就好」)把 --inverse-fg 改成同色實色(深色主題的反相面);foreground-opaque 閘加這一格 + 對照組;盤點其他「主要文字」角色的半透明 token",
       "evidence": [
+        "2026-12-01 0.1.0-beta.158 落地(P1a):packages/design-system/src/tokens/color/semantic.css:549 深色 --inverse-fg → color-mix(in srgb, var(--color-black) 85%, var(--color-white))(= 淺色 --foreground,鏡射;實量深色 color(srgb 0.15 0.15 0.15)、反相底白 100% 上與改前疊出來同為 rgb(38,38,38));淺色 :339 本來就是白不動;color.spec.md:461「--inverse-* namespace」鏡射且實色 + :100 同族盤點;閘 scripts/foreground-opaque-invariant.mjs IF1(不透明)/ IF2(與另一主題 --foreground 同色),--selftest 六種壞法各只紅預期格子;meta-test scripts/test-foreground-opaque-invariant.mjs 第三種注入(深色改回 --black-a85 → 只紅 IF1 × dark / dark-in-light);帳本 changes --inverse-fg(ds-changes.json:806;Tailwind 轉接名 --color-inverse-fg 寫法是 var(--inverse-fg)、出貨值沒變,public-surface 量不到差異,不另登記)",
         "2026-12-01 U1 規格核對非必修:packages/design-system/src/tokens/color/semantic.css:545 --inverse-fg = --black-a85;color.spec.md:424 寫它「對應 --foreground」"
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-164",
@@ -4189,6 +4195,22 @@
         "quote": "我他媽不是已經說過 tag 那題了嗎？ green 6 配白色是可以接受的，對比對大於這個的就是一樣邏輯，你他媽不要再來給我亂",
         "ref": "本 session 對話(user 2026-12-01,回決策頁第三份 T4;原訊息分行處以空格接)"
       }
+    },
+    {
+      "id": "BL-169",
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "亮色實心底上的深字 --on-emphasis-dark 仍是黑 85% 半透明(黃 / 琥珀 / 萊姆實心 Tag、Avatar、--warning 實心底字裡的 emoji 會變淡);沒有與現況同色的單一實色,要不要改是畫面變化",
+      "rootCause": "on-emphasis-dark-alpha-emoji-fade",
+      "valueGate": "recordOnly",
+      "suggestion": "只記(BL-163 同族盤點判定不修):user 2026-12-01 原話「確保跟主色字搭配時沒有透明度」在 color.spec.md:99 的【AI 解讀】範圍是 --foreground 家族,--on-emphasis-dark 不在內;而且黑 85% 疊在不同亮色底上各是不同的暖深色,任何單一實色都會把字色換成另一個顏色(類別色實心底屬 user 定過的範圍,categorical-color.ts「實心底字色原則」)。有下游回報亮色實心 Tag 裡 emoji 變淡,或 user 擴大「主色字」範圍時再做;做法候選:每個色相一顆實色(color-mix 疊該色相 step-6,與現況同色,多 4 顆值)或單一實色(neutral-9-opaque,字色變中性灰、對比由 11.02 降到 10.17 等)",
+      "evidence": [
+        "2026-12-01 實量(Chromium,出貨 tokens.css):--on-emphasis-dark 淺 / 深兩主題不透明度 217/255(semantic.css:227 = var(--black-a85));疊在淺色 yellow-6 / amber-6 / lime-6 / --warning 上 = rgb(38,31,5) / (37,25,4) / (26,32,0) / (38,31,5),深色 rgb(38,32,7) / (38,27,9) / (27,33,7) / (38,32,7);單一實色 rgb(38,38,38) 對比 10.17 / 7.65 / 8.70(現況 11.02 / 8.70 / 9.65)",
+        "消費者:packages/design-system/src/tokens/categorical-color.ts:111、:114、:115、:158、:161、:162(yellow / amber / lime 實心)、color.spec.md:293(bg-warning 實心)",
+        "判定記在 packages/design-system/src/tokens/color/color.spec.md:100「同族盤點」"
+      ],
+      "oldIds": []
     }
   ]
 }

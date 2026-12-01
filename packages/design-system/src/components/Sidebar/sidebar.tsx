@@ -258,7 +258,8 @@ const SidebarProvider = React.forwardRef<
       setGroupOpenState((prev) => (prev[value] === next ? prev : { ...prev, [value]: next }))
     }, [])
 
-    // 包的 <Sidebar> 能不能收合(<Sidebar> 掛上時登記;還沒登記 = null,照舊行為)
+    // 包的 <Sidebar> 能不能收合(<Sidebar> 掛上時在 layout effect 登記;沒有 <Sidebar> = null = 沒有側欄可切:⌘B 不攔、不寫 cookie,
+    // 只給列 context 的頁內子頁選單就是這種,sidebar.spec.md「路徑 A」;BL-002)
     const collapsibleRef = React.useRef<SidebarCollapsible | null>(null)
     const setCollapsible = React.useCallback((value: SidebarCollapsible | null) => {
       collapsibleRef.current = value
@@ -286,6 +287,8 @@ const SidebarProvider = React.forwardRef<
         setOpenProp?.(openState)
         // 不可收合的側欄沒有「收合狀態」可記:不寫全站共用的 cookie,免得蓋掉頁面上可收合那一份的紀錄(2026-11-26 C13)
         if (collapsibleRef.current === "none") return
+        // 沒有任何 <Sidebar> 登記(Provider 只拿來給頁內子頁選單的列 context,sidebar.spec.md「路徑 A」程式給法;BL-002):同上,沒有收合狀態可記
+        if (collapsibleRef.current === null) return
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       },
       [openProp, setOpenProp, open]
@@ -325,6 +328,9 @@ const SidebarProvider = React.forwardRef<
           }
           // (4) 不可收合(`collapsible="none"`):沒有東西可切,快捷鍵不攔、不 preventDefault —— 讓給同頁其他側欄或瀏覽器(2026-11-26 C13)。
           if (collapsibleRef.current === "none") return
+          // (4b) 沒有任何 <Sidebar> 登記:Provider 只給頁內子頁選單的列 context(sidebar.spec.md「路徑 A」程式給法;BL-002),沒有側欄可切 ——
+          //      同 (4) 不攔。修前照攔照寫 cookie:頁內子頁選單放在 modal 對話框裡,在裡面按 ⌘B 會寫掉 app 側欄的收合紀錄(C13 同族)。
+          if (collapsibleRef.current === null) return
           // (5) 被 modal 浮層藏在背景:Dialog / Sheet(modal)開著時,浮層以外整頁被 Radix 標成 aria-hidden(並存面是 inert),
           //     使用者在浮層裡按的 ⌘B 不是要切背景頁的側欄。修前頁面的 Provider 比浮層裡的先註冊監聽,在對話框裡按 ⌘B
           //     切到背景頁側欄、寫了 cookie(2026-11-26 產品 canary 回報 C13)。例外:浮層就是本 Provider 自己的 Menu 浮層

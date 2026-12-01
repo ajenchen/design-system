@@ -1041,8 +1041,6 @@
       "--black-a25",
       "--black-a45",
       "--black-a65",
-      "--color-black",
-      "--color-white",
       "--font-body-lg-size",
       "--font-caption-size",
       "--font-footnote-size",

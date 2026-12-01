@@ -118,6 +118,9 @@
  *   K-cmdb-modal       「這一下 ⌘B 由誰處理」(與 Esc 分層同一類:按鍵歸焦點所在那一層):頁面有可收合側欄、modal「工作區設定」對話框裡是不可收合的設定導覽,
  *                      焦點在導覽上按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒人攔(sidebar.spec.md「持久化與快捷鍵」;2026-11-26 產品 canary 回報 C13)
  *   K-cmdb-none-cookie 不可收合的側欄經 useSidebar().setOpen 開關 → 不寫 sidebar_state(同上)
+ *   K-cmdb-rowonly     同一個對話框改放「頁內子頁選單」的程式給法(SidebarProvider 只給列 context、沒有 <Sidebar> 外框;sidebar.spec.md「路徑 A」,BL-002):
+ *                      焦點在選單列上按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒人攔(沒有 <Sidebar> 登記的 Provider 同 none)
+ *   K-cmdb-rowonly-cookie 同上那個 Provider 經 useSidebar().setOpen 開關 → 不寫 sidebar_state
  *   CTRL-cmdb(對照)   對話框關著、焦點在頁面上按 ⌘B → 頁面側欄收起、寫 cookie、攔下(量具看得到切換 / cookie / 攔截)
  *   CTRL-clean / CTRL-button(對照)乾淨的欄位 / 按鈕上第一下 Esc 就關(只量「看得到關閉」,不含焦點去哪)
  *
@@ -643,6 +646,20 @@ const MUTANTS = [
     file: 'components/Sidebar/sidebar.tsx',
     expectRed: ['K-cmdb-none-cookie'],
     apply: (src) => replaceOnce(src, /\n {8}if \(collapsibleRef\.current === "none"\) return\n/, '\n'),
+  },
+  {
+    id: 'sidebar-cmdb-rowonly-intercepts',
+    what: '沒有 <Sidebar> 登記的 Provider(頁內子頁選單)照樣攔 ⌘B(2026-12-01 前的寫法;BL-002)',
+    file: 'components/Sidebar/sidebar.tsx',
+    expectRed: ['K-cmdb-rowonly'],
+    apply: (src) => replaceOnce(src, /\n {10}if \(collapsibleRef\.current === null\) return\n/, '\n'),
+  },
+  {
+    id: 'sidebar-rowonly-writes-cookie',
+    what: '沒有 <Sidebar> 登記的 Provider 開關照寫全站共用的 sidebar_state cookie(2026-12-01 前的寫法;BL-002)',
+    file: 'components/Sidebar/sidebar.tsx',
+    expectRed: ['K-cmdb-rowonly-cookie'],
+    apply: (src) => replaceOnce(src, /\n {8}if \(collapsibleRef\.current === null\) return\n/, '\n'),
   },
   {
     id: 'popover-anchor-no-return',
@@ -1191,9 +1208,14 @@ function InlineDisabledScene() {
 // 不可收合(collapsible="none")的設定導覽(Notion / Linear 設定視窗的左側分頁)。對話框在頁面 Provider 之後才掛上 → 頁面的 ⌘B 監聽先註冊、先跑。
 const CMDB_NAV = [['general', '一般'], ['members', '成員與權限'], ['billing', '帳單'], ['notify', '通知']]
 function DialogSidebarHandle() { window.__dialogSidebar = useSidebar(); return null }
+function RowOnlySidebarHandle() { window.__rowOnlySidebar = useSidebar(); return null }
+// K-cmdb-rowonly(2026-12-01,BL-002):同一個對話框改放「頁內子頁選單」的程式給法 —— SidebarProvider 只給列 context、沒有 <Sidebar> 外框
+//(sidebar.spec.md「路徑 A」;dialog.stories.tsx「超大檔位:兩欄個人設定」的 SettingsSectionNav 同一個寫法)
 function CmdBScene() {
   const [open, setOpen] = React.useState(false)
-  window.__closeScene = () => setOpen(false)
+  const [rowOnly, setRowOnly] = React.useState(false)
+  window.__closeScene = () => { setOpen(false); setRowOnly(false) }
+  window.__openRowOnly = () => { setRowOnly(true); setOpen(true) }
   return (
     <SidebarProvider defaultActiveId="issues" style={{ minHeight: 'auto' }} data-cmdb="page">
       <Sidebar collapsible="offcanvas">
@@ -1210,16 +1232,27 @@ function CmdBScene() {
           <DialogContent id="scene-dialog" height="hug" width={720}>
             <DialogHeader><DialogTitle>工作區設定</DialogTitle></DialogHeader>
             <DialogBody>
-              <SidebarProvider defaultActiveId="general" style={{ minHeight: 'auto' }} data-cmdb="dialog">
-                <DialogSidebarHandle />
-                <Sidebar collapsible="none">
-                  <SidebarContent>
+              {rowOnly ? (
+                <nav aria-label="設定分類">
+                  <SidebarProvider defaultActiveId="general" className="min-h-0" data-cmdb="dialog-rowonly">
+                    <RowOnlySidebarHandle />
                     <SidebarMenu>
                       {CMDB_NAV.map(([id, label]) => <SidebarMenuItem key={id}><SidebarMenuButton id={id}>{label}</SidebarMenuButton></SidebarMenuItem>)}
                     </SidebarMenu>
-                  </SidebarContent>
-                </Sidebar>
-              </SidebarProvider>
+                  </SidebarProvider>
+                </nav>
+              ) : (
+                <SidebarProvider defaultActiveId="general" style={{ minHeight: 'auto' }} data-cmdb="dialog">
+                  <DialogSidebarHandle />
+                  <Sidebar collapsible="none">
+                    <SidebarContent>
+                      <SidebarMenu>
+                        {CMDB_NAV.map(([id, label]) => <SidebarMenuItem key={id}><SidebarMenuButton id={id}>{label}</SidebarMenuButton></SidebarMenuItem>)}
+                      </SidebarMenu>
+                    </SidebarContent>
+                  </Sidebar>
+                </SidebarProvider>
+              )}
             </DialogBody>
           </DialogContent>
         </Dialog>
@@ -2319,6 +2352,21 @@ async function runChecks(page) {
   })
   check('K-cmdb-none-cookie', 'contract', '不可收合的側欄(collapsible="none")經 useSidebar().setOpen 開關 → 不寫全站共用的 sidebar_state cookie(修前照寫,蓋掉同頁可收合那一份的紀錄)',
     noneCookie.length === 0, { noneCookie })
+  await closeOverlay()
+  // 同一個對話框改放頁內子頁選單(Provider 只給列 context、沒有 <Sidebar>;BL-002)
+  await page.evaluate(() => window.__openRowOnly())
+  await waitSel(`${DIALOG}[data-state="open"] [data-cmdb="dialog-rowonly"]`, '頁內子頁選單的對話框沒開')
+  await d.focus('[data-cmdb="dialog-rowonly"] [data-sidebar="menu-button"]')
+  const inRowOnly = await cmdbPress()
+  check('K-cmdb-rowonly', 'contract', '對話框裡放頁內子頁選單(SidebarProvider 只給列 context、沒有 <Sidebar>)、焦點在列上按 ⌘B → 背景頁的側欄不切換、不寫 sidebar_state、沒有人攔下(沒有側欄可切的 Provider 不攔;sidebar.spec.md「路徑 A」BL-002)',
+    inRowOnly.page === 'expanded' && inRowOnly.prevented === false && inRowOnly.cookie.length === 0 && !lost(inRowOnly.active), inRowOnly)
+  const rowOnlyCookie = await page.evaluate(() => {
+    window.__cookieWrites = []
+    window.__rowOnlySidebar.setOpen(false)
+    return window.__cookieWrites.filter((w) => w.startsWith('sidebar_state='))
+  })
+  check('K-cmdb-rowonly-cookie', 'contract', '沒有 <Sidebar> 登記的 Provider(頁內子頁選單)經 useSidebar().setOpen 開關 → 不寫全站共用的 sidebar_state cookie(修前照寫,蓋掉 app 側欄的收合紀錄)',
+    rowOnlyCookie.length === 0, { rowOnlyCookie })
   await closeOverlay()
 
   // ── F-rename(AgentPanel 改名對話框走 useFormValidation)──

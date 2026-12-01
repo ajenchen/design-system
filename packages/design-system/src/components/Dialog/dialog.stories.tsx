@@ -769,10 +769,10 @@ export const ExtraLargeTwoColumn = {
 // 組合照 overlay-surface.spec.md「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」:
 //   ① 標題列 = DialogHeader(標題 + ×,dialog.spec.md「關閉按鈕」),跨全寬,分欄從 body 才開始(同段第 4 條);
 //   ② 左欄 = List-as-region(overlay-surface.spec.md「List-as-region in overlay body」):從 body 頂起,上下留白由 SidebarGroup 自己的 py 給;
-//      列直接用 Sidebar 的列元件(外觀同 Sidebar);SidebarProvider 只為了列元件要的 context(作用中項目 / 列尺寸),
-//      寫法照 scroll-area.stories.tsx「垂直捲動 — Notion 側欄導覽」(min-h-0、捲動區不當 Tab 停靠點);不放 <Sidebar> 外框 —— 它是版面上的 Menu,
-//      對話框在 AppShell 裡打開時仍在 AppShell 的元件樹裡,外框會去登記成 Menu【AI 推導,讀 sidebar.tsx 的 Sidebar】;
-//      欄寬 = Sidebar 預設寬(--sidebar-width,DS 內可讀)、分隔線由左欄畫(border-r border-divider,同 sidebar.tsx 左側 Sidebar)【AI 推導】;
+//      = 頁內子頁選單的程式給法(sidebar.spec.md「路徑 A」,2026-12-01 BL-002 定):列直接用 Sidebar 的列元件(外觀同 Sidebar);
+//      SidebarProvider 只為了列元件要的 context(作用中項目 / 列尺寸;沒有 <Sidebar> 登記的 Provider 不接 ⌘B、不寫 cookie),
+//      min-h-0、捲動區不當 Tab 停靠點;不放 <Sidebar> 外框 —— 它是版面上的 Menu,對話框在 AppShell 裡打開時仍在 AppShell 的元件樹裡,外框會去登記成 Menu;
+//      欄寬 = Sidebar 預設寬(--sidebar-width,DS 內可讀)、分隔線由左欄畫(border-r border-divider);
 //   ③ 右欄自帶 ScrollArea 獨立捲動(同段第 1 條);頂端標題 = 選中分類的字,讀同一份資料(同 sidebar.spec.md「選中項的字 = 那一頁標頭的字」)【AI 推導】,
 //      用文字樣式、隨內容捲動,不做第二條標題列(header-canonical.spec.md「何時不用」);字級 text-h5 照 dialog.anatomy.stories.tsx 對話框內 h3 的現有寫法;
 //      標題 → 第一列 = 列與列之間 = loose(layoutSpace.spec.md「標題區 → 內容」第 1、3 題:同一種版型每頁同一距離);切分類時捲動區重掛、回到頂端;

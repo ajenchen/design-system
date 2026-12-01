@@ -1,9 +1,8 @@
 {
   "note": "進 required CI 但尚未宣告 @gate-contract 的閘。棘輪:新增的立刻紅,既有的逐步補,數字只准往下。",
   "generatedBy": "scripts/gate-control-group-invariant.mjs",
-  "count": 60,
+  "count": 59,
   "gates": [
-    "scripts/action-bar-toolbar-invariant.mjs",
     "scripts/agent-fab-drag-click-invariant.mjs",
     "scripts/agent-fab-hit-area-invariant.mjs",
     "scripts/agent-logo-brand-scale-invariant.mjs",
