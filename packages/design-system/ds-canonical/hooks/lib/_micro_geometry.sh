@@ -61,7 +61,6 @@ expected_keys = {
     "field_control_elements",
     "assist_chip_row",
     "title_block",
-    "nearby_line_limit",
     "rationale",
     "rationale_path",
     "spec_registered_patterns",
@@ -79,13 +78,21 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 # 2026-12-01(BL-157,workspace 回報):field_children_min —— 規則 5 欄位列的證據改看結構(is_rule5_field_row):
 # 帶這個寫死間距的元素本身是欄位群組(field_group_elements / field_group_roles)、橫排,直屬子元素裡至少 N 個是欄位
 # 或包著欄位(field_control_elements)。以前數「這一行往下 16 行內有幾個 <Field」,Combobox 屬性一長第二個欄位就落在範圍外被擋。
+# 2026-12-01(BL-158,同族):其餘各條也全部改看 JSX 結構,不再有任何「往下 / 往上 N 行」或「同一行」的證據(M37:行數是代理,
+# 屬性一長就誤擋、元素關掉以後的東西還會被算進來)。每一條都對「帶這個寫死間距的元素」(owner,nodes_at_line)判:
+#   utilities / utilities_any / utilities_none、magic_tokens_exact / _subset —— owner 自己的 class 與寫死間距;
+#   owner_any —— owner 的開標籤(`<名字 屬性…`)符合其中一個正規式(取代 same_line_any);
+#   subtree_text_all —— owner 開標籤之後、關標籤之前的內容(註解已遮罩)含這些字(例:.map();
+#   subtree_components + subtree_min —— owner 的子樹裡至少 N 個這些元件(取代 nearby_components / nearby_all 的 <元件);
+#   ancestor_any —— owner 的祖先鏈(parent 一路往上)有這些元件之一(取代 ancestor_line_limit 的「往上 24 行」);
+#   direct_children_all + direct_children_min、field_children_min —— 見上。
 SPEC_PATTERN_KEYS = {
-    "id", "utilities", "utilities_any", "utilities_none", "magic_tokens_exact", "magic_tokens_subset", "nearby_all",
-    "nearby_components", "nearby_min", "same_line_any", "ancestor_any", "ancestor_line_limit",
+    "id", "utilities", "utilities_any", "utilities_none", "magic_tokens_exact", "magic_tokens_subset", "owner_any",
+    "subtree_text_all", "subtree_components", "subtree_min", "ancestor_any",
     "direct_children_all", "direct_children_min", "field_children_min", "source",
 }
 # 整數鍵的 (下限, 上限);field_children_min 下限 2:規則 5 是「並列」,一個欄位不成列
-SPEC_PATTERN_INT_KEYS = {"nearby_min": (1, 8), "ancestor_line_limit": (1, 64), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
+SPEC_PATTERN_INT_KEYS = {"subtree_min": (1, 8), "direct_children_min": (1, 8), "field_children_min": (2, 8)}
 spec_patterns = policy["spec_registered_patterns"]
 if not isinstance(spec_patterns, list) or not spec_patterns:
     raise ValueError("canonical micro-geometry spec patterns are invalid")
@@ -95,8 +102,7 @@ for pattern in spec_patterns:
         or set(pattern) - SPEC_PATTERN_KEYS
         or not {"id", "utilities", "source"} <= set(pattern)
         or ("magic_tokens_exact" in pattern) == ("magic_tokens_subset" in pattern)
-        or ("nearby_components" in pattern) != ("nearby_min" in pattern)
-        or ("ancestor_any" in pattern) != ("ancestor_line_limit" in pattern)
+        or ("subtree_components" in pattern) != ("subtree_min" in pattern)
         or ("direct_children_all" in pattern) != ("direct_children_min" in pattern)
     ):
         raise ValueError("canonical micro-geometry spec pattern shape is invalid")
@@ -112,7 +118,7 @@ for pattern in spec_patterns:
     if not isinstance(pattern["source"], str) or not pattern["source"]:
         raise ValueError("canonical micro-geometry spec pattern source is invalid")
 
-array_keys = expected_keys - {"assist_chip_row", "title_block", "nearby_line_limit", "rationale", "rationale_path", "spec_registered_patterns"}
+array_keys = expected_keys - {"assist_chip_row", "title_block", "rationale", "rationale_path", "spec_registered_patterns"}
 for key in array_keys:
     value = policy[key]
     if (
@@ -122,8 +128,6 @@ for key in array_keys:
         or any(not isinstance(item, str) or not item for item in value)
     ):
         raise ValueError(f"canonical micro-geometry list is invalid:{key}")
-if not isinstance(policy["nearby_line_limit"], int) or not 1 <= policy["nearby_line_limit"] <= 32:
-    raise ValueError("canonical micro-geometry nearby bound is invalid")
 if any(not isinstance(policy[key], str) or not policy[key] for key in ("rationale", "rationale_path")):
     raise ValueError("canonical micro-geometry rationale is invalid")
 
@@ -212,14 +216,8 @@ field_group_roles = set(policy["field_group_roles"])
 field_controls = set(policy["field_control_elements"])
 chip_row_gaps = set(chip_row["gap_utilities"])
 chip_row_wraps = set(chip_row["wrap_utilities"])
-chip_open_re = re.compile(rf"<{re.escape(chip_row['item_component'])}\b")
-# The variant attribute must belong to the same opening tag:`[^<]` stops at the next element, so a
-# sibling component's variant cannot be borrowed (arrow functions `=>` inside props are allowed).
-chip_variant_re = re.compile(
-    rf"<{re.escape(chip_row['item_component'])}\b[^<]*?\bvariant\s*=\s*\{{?\s*['\"]"
-    rf"{re.escape(chip_row['item_variant'])}['\"]"
-)
-nearby_limit = policy["nearby_line_limit"]
+list_container_roles = {role for role in list_roles if role == "list"}
+list_item_roles = {role for role in list_roles if role == "listitem"}
 
 # This is the exact family recognized by check_layout_space_magic_numbers.sh. Classification is
 # intentionally stricter than detection:every magic token on the candidate line must be one of
@@ -252,44 +250,11 @@ def has_any_utility(line, utilities):
     return any(has_utility(line, utility) for utility in utilities)
 
 
-def has_open_element(line, elements):
-    return any(re.search(rf"<{re.escape(element)}\b", line) for element in elements)
-
-
-def phrasing_owner_has_geometry(line):
-    """Require the phrasing element itself to own the geometry-bearing class attribute."""
-    for match in re.finditer(r"<([A-Za-z][A-Za-z0-9.]*)\b([^<>]*)>", line):
-        tag, attributes = match.groups()
-        if tag not in phrasing_elements or not re.search(r"\bclass(?:Name)?\s*=", attributes):
-            continue
-        if (
-            has_utility(attributes, "flex")
-            and has_any_utility(attributes, alignments)
-            and has_any_utility(attributes, allowed_gaps)
-        ):
-            return True
-    return False
-
-
 def has_role(line, roles):
     return any(
         re.search(rf"\brole\s*=\s*['\"]{re.escape(role)}['\"]", line)
         for role in roles
     )
-
-
-def nearby_window(lines, index):
-    return "\n".join(lines[index:index + nearby_limit + 1])
-
-
-def has_open_ancestor(lines, index, names, limit):
-    """往上看 limit 行內,最近一個 <Name 開標籤之後沒有對應的 </Name> = 本行在它底下。"""
-    text = "\n".join(lines[max(0, index - limit):index])
-    for name in names:
-        opens = [m.end() for m in re.finditer(rf"<(?:DS\.)?{re.escape(name)}\b", text)]
-        if opens and not re.search(rf"</(?:DS\.)?{re.escape(name)}>", text[opens[-1]:]):
-            return True
-    return False
 
 
 # ── JSX 結構(2026-11-27,H26 標題塊 + H32 Item 零件列):需要「直屬子元素 / 上下兄弟」的判定才用。
@@ -351,46 +316,82 @@ def jsx_tree(lines):
         return lo
 
     # cursor / brace:父元素內文裡、子元素之間那幾段字的 { } 層數 —— 子元素寫在 {…} 運算式裡(條件或 .map( 產生)時 in_expr = True
-    root = {"name": None, "attrs": "", "children": [], "parent": None, "open_lines": (-1, -1), "end_line": len(lines), "cursor": 0, "brace": 0}
-    stack = [root]
-    pos = 0
-    while True:
-        m = _TAG_RE.search(text, pos)
-        if not m:
-            break
-        start = m.start()
-        prev = text[start - 1] if start > 0 else ""
-        closing, name = m.group(1) == "/", m.group(2) or ""
-        if not closing and prev and re.match(r"[\w$)\].]", prev):
-            pos = m.end()
-            continue
-        end, self_closing = _scan_tag_end(text, m.end())
-        if end is None:
-            break
-        parent = stack[-1]
-        segment = text[parent["cursor"]:start]
-        parent["brace"] = max(0, parent["brace"] + segment.count("{") - segment.count("}"))
-        parent["cursor"] = start
-        if closing:
-            for depth in range(len(stack) - 1, 0, -1):
-                if stack[depth]["name"] == name:
-                    for node in stack[depth:]:
-                        node["end_line"] = line_of(end)
-                    del stack[depth:]
-                    stack[-1]["cursor"] = end + 1
-                    break
-        else:
-            node = {
-                "name": name, "attrs": text[m.end():end], "children": [], "parent": parent,
-                "open_lines": (line_of(start), line_of(end)), "start_line": line_of(start), "end_line": line_of(end),
-                "in_expr": parent["brace"] > 0, "cursor": end + 1, "brace": 0, "self_closing": self_closing,
-            }
-            parent["children"].append(node)
-            if self_closing:
-                parent["cursor"] = end + 1
+    # open_end / close_start:開標籤的 `>` 與關標籤的 `<` 在遮罩後原文(root["text"])裡的位置 —— node_inner_text 取兩者之間;
+    # 沒關上的元素沒有 close_start(內容判不出 = 不放行)。
+    # 屬性裡的 JSX(startContent={<span …>}、icon={<X />}、content={<ul …>})另外解析成 props(2026-12-01,BL-158):
+    # 它們也是會畫出來的元素、寫死間距常寫在它們身上;props 的最外層元素 parent = 帶這個屬性的元素(祖先鏈接得上),
+    # 不算它的直屬子元素(dom_children 不看 props)。帶屬性的元素自己的 attrs 會把這些巢狀元素的原文換成空白 ——
+    # 巢狀元素的 className 不再被當成外層元素的 class(以前 `<MenuItem startContent={<span className="… gap-2">}>` 的 gap-2 算在 MenuItem 頭上)。
+    root = {"name": None, "attrs": "", "children": [], "parent": None, "open_lines": (-1, -1), "end_line": len(lines), "cursor": 0, "brace": 0,
+            "text": text, "open_end": -1, "close_start": len(text)}
+
+    def parse_region(bottom, lo, hi):
+        """解析 text[lo:hi];bottom = 這一段最外層元素的容器(檔案根,或某個元素的 props 代理)。標籤結尾超出 hi 就停(不跨出這一段)。"""
+        stack = [bottom]
+        pos = lo
+        while True:
+            m = _TAG_RE.search(text, pos, hi)
+            if not m:
+                break
+            start = m.start()
+            prev = text[start - 1] if start > 0 else ""
+            closing, name = m.group(1) == "/", m.group(2) or ""
+            if not closing and prev and re.match(r"[\w$)\].]", prev):
+                pos = m.end()
+                continue
+            # 沒有名字的只有片段 `<>` / `</>`;`a < b`、`i <= n` 的 `<` 不是標籤(2026-12-01,BL-158:以前會被當成片段的開頭、
+            # 一路掃到下一個 `>` 甚至掃不到 → 整份檔後面的元素全部沒解析到;workspace AttachmentList.tsx `bytes < 1024` 實例)
+            if not name and text[m.end():m.end() + 1] != ">":
+                pos = m.end()
+                continue
+            end, self_closing = _scan_tag_end(text, m.end())
+            # 有名字的標籤找不到結尾(或超出這一段)= 解析不出來:這一段到此為止(後面的元素一律當成沒有結構 = 不放行,
+            # 不略過它往後找 —— 略過會讓少了它的父元素看起來乾淨而被誤放)
+            if end is None or end >= hi:
+                break
+            parent = stack[-1]
+            segment = text[parent["cursor"]:start]
+            parent["brace"] = max(0, parent["brace"] + segment.count("{") - segment.count("}"))
+            parent["cursor"] = start
+            if closing:
+                for depth in range(len(stack) - 1, 0, -1):
+                    if stack[depth]["name"] == name:
+                        for node in stack[depth:]:
+                            node["end_line"] = line_of(end)
+                            node["close_start"] = start
+                            node["end_offset"] = end + 1
+                        del stack[depth:]
+                        stack[-1]["cursor"] = end + 1
+                        break
             else:
-                stack.append(node)
-        pos = end + 1
+                raw_attrs = text[m.end():end]
+                node = {
+                    "name": name, "attrs": raw_attrs, "children": [], "props": [],
+                    "parent": parent.get("host", parent),
+                    "open_lines": (line_of(start), line_of(end)), "start_line": line_of(start), "end_line": line_of(end),
+                    "in_expr": parent["brace"] > 0, "cursor": end + 1, "brace": 0, "self_closing": self_closing,
+                    "open_end": end, "start_offset": start,
+                }
+                parent["children"].append(node)
+                if "<" in raw_attrs:
+                    proxy = {"name": None, "children": node["props"], "cursor": m.end(), "brace": 0, "host": node}
+                    parse_region(proxy, m.end(), end)
+                    own = list(raw_attrs)
+                    for prop in node["props"]:
+                        if prop.get("end_offset") is not None:
+                            for at in range(prop["start_offset"] - m.end(), prop["end_offset"] - m.end()):
+                                if own[at] != "\n":
+                                    own[at] = " "
+                    node["attrs"] = "".join(own)
+                if self_closing:
+                    node["close_start"] = end + 1
+                    node["end_offset"] = end + 1
+                    parent["cursor"] = end + 1
+                else:
+                    stack.append(node)
+            pos = end + 1
+
+    parse_region(root, 0, len(text))
     _tree_cache.clear()
     _tree_cache[key] = (lines, root)
     return root
@@ -406,26 +407,25 @@ def nodes_at_line(lines, index, utilities):
         first, last = node["open_lines"]
         if first <= index <= last and all(has_utility(node["attrs"], u) for u in utilities):
             found.append(node)
-        todo.extend(node["children"])
+        todo.extend(rendered_kids(node))
     return found
 
 
+def rendered_kids(node):
+    """子元素加上屬性裡的 JSX(props):都會畫在這個元素裡;「直屬子元素」另用 dom_children(不含 props)。"""
+    return node["children"] + node.get("props", [])
+
+
 def node_has_tag_in(node, names):
-    todo = list(node["children"])
-    while todo:
-        child = todo.pop()
-        if child["name"] in names:
-            return True
-        todo.extend(child["children"])
-    return False
+    return any(child["name"] in names for child in iter_subtree(node))
 
 
 def iter_subtree(node):
-    todo = list(node["children"])
+    todo = list(rendered_kids(node))
     while todo:
         child = todo.pop()
         yield child
-        todo.extend(child["children"])
+        todo.extend(rendered_kids(child))
 
 
 def is_rule5_field_row(node, minimum):
@@ -441,16 +441,113 @@ def is_rule5_field_row(node, minimum):
     ):
         return False
     bearing = sum(
-        1 for kid in node["children"]
+        1 for kid, _ in dom_children(node)
         if kid["name"] in field_controls or node_has_tag_in(kid, field_controls)
     )
     return bearing >= minimum
 
 
-def rule5_field_row_owners_ok(lines, index, tokens, minimum):
-    """這一行每個帶這些寫死間距的開標籤都必須是規則 5 欄位列;一個都找不到(例:className 不在 JSX 開標籤裡)= 不放行。"""
-    owners = nodes_at_line(lines, index, list(tokens))
-    return bool(owners) and all(is_rule5_field_row(owner, minimum) for owner in owners)
+# 不產生 DOM 的包層:<>…</>、<Fragment>、<React.Fragment>(`.map(` 常回傳一個 Fragment 包 <li>)。
+# 「直屬子元素」一律攤開這幾種;攤開後的子元素繼承包層的 in_expr(Fragment 寫在 {…} 裡 = 它包的元素也是運算式產生的)。
+FRAGMENT_NAMES = {"", "Fragment", "React.Fragment"}
+
+
+def dom_children(node, in_expr=False):
+    """直屬子元素(攤開 Fragment):[(元素, 是否寫在 {…} 運算式裡)]。"""
+    out = []
+    for kid in node["children"]:
+        expr = in_expr or kid["in_expr"]
+        if kid["name"] in FRAGMENT_NAMES:
+            out.extend(dom_children(kid, expr))
+        else:
+            out.append((kid, expr))
+    return out
+
+
+def node_inner_text(lines, node):
+    """元素開標籤之後、關標籤之前的內容(註解已遮罩);自閉合 = 空字串;沒關上(解析不出結尾)= 空字串 → 判不出 = 不放行。"""
+    if node.get("close_start") is None:
+        return ""
+    return jsx_tree(lines)["text"][node["open_end"] + 1:node["close_start"]]
+
+
+def has_ancestor(node, names):
+    """祖先鏈(parent 一路往上到檔案根)有這些元件之一(`DS.` 前綴照認)。"""
+    parent = node["parent"]
+    while parent is not None and parent["name"] is not None:
+        name = parent["name"]
+        if name in names or (name.startswith("DS.") and name[3:] in names):
+            return True
+        parent = parent["parent"]
+    return False
+
+
+def has_class_attr(node):
+    return re.search(r"\bclass(?:Name)?\s*=", node["attrs"]) is not None
+
+
+def is_semantic_list(lines, node):
+    """語意清單(同質列表,列距由清單自己決定):元素本身是 ul / ol 或 role="list"、直排 flex-col,直屬子元素(攤開 Fragment)
+    至少兩個 li / role="listitem";或只寫一個,但它是 {….map(…)} 產生的(寫在運算式裡、元素內容有 .map()。
+    以前數「這一行往下 16 行內的 <li」:li 的內容一長第二個就落在範圍外,清單關掉以後的 li 也會被算進來。"""
+    attrs = node["attrs"]
+    if not has_utility(attrs, "flex-col") or not (node["name"] in list_containers or has_role(attrs, list_container_roles)):
+        return False
+    items = [
+        (kid, expr) for kid, expr in dom_children(node)
+        if kid["name"] in list_items or has_role(kid["attrs"], list_item_roles)
+    ]
+    return len(items) >= 2 or (
+        len(items) >= 1 and any(expr for _, expr in items) and ".map(" in node_inner_text(lines, node)
+    )
+
+
+def is_assist_chip_row(lines, node):
+    """chip.spec.md「一排 assist chip(訊息附件以外)」:元素本身是 ul / ol 而且寫了 role="list"、flex + flex-wrap(不是 flex-col),
+    直屬子元素(攤開 Fragment)有 li;子樹裡的 Chip 全是 variant="assist"(字面值;寫成運算式判不出 = 不算);
+    li 與 assist chip 各至少兩個,或內容有 .map(。以前在「往下 16 行、截到第一個 </ul>」的範圍裡數。"""
+    attrs = node["attrs"]
+    if not (
+        has_utility(attrs, "flex") and not has_utility(attrs, "flex-col")
+        and has_any_utility(attrs, chip_row_wraps)
+        and node["name"] in list_containers and has_role(attrs, list_container_roles)
+    ):
+        return False
+    items = [kid for kid, _ in dom_children(node) if kid["name"] in list_items]
+    chips = [n for n in iter_subtree(node) if n["name"] == chip_row["item_component"]]
+    assist = [c for c in chips if jsx_prop(c, "variant") == ("literal", chip_row["item_variant"])]
+    mapped = ".map(" in node_inner_text(lines, node)
+    return (
+        len(chips) >= 1 and len(chips) == len(assist) and len(items) >= 1
+        and (mapped or (len(items) >= 2 and len(assist) >= 2))
+    )
+
+
+def owner_is_micro(lines, node, tokens):
+    """一個帶寫死間距的元素(owner)自己符合哪一條結構(gap-1 / gap-2 那幾條):
+    inline item / 按鈕內部(inline-flex,或 span 自己 flex + 對齊)、role="toolbar" 的控件群、語意清單、assist chip 列、
+    清單的一列(li / role="listitem" 自己 flex + 對齊)、規則 5 同組起迄(gap-2)。只看 owner 自己的開標籤與它的子樹,不看同一行的別的元素。"""
+    attrs = node["attrs"]
+    if not has_class_attr(node):
+        return False
+    aligned = has_any_utility(attrs, alignments)
+    flex = has_utility(attrs, "flex")
+    if aligned and (
+        has_any_utility(attrs, inline_displays)
+        or (node["name"] in phrasing_elements and flex and has_any_utility(attrs, allowed_gaps))
+    ):
+        return True
+    if aligned and flex and has_role(attrs, control_roles):
+        return True
+    if is_semantic_list(lines, node):
+        return True
+    if set(tokens) <= chip_row_gaps and is_assist_chip_row(lines, node):
+        return True
+    if aligned and flex and (node["name"] in list_items or has_role(attrs, list_item_roles)):
+        return True
+    if set(tokens) == {"gap-2"} and is_rule5_field_row(node, 2):
+        return True
+    return False
 
 
 def is_heading_node(node):
@@ -649,31 +746,22 @@ def is_bordered_node(node):
     return is_group and bool(kids) and all(has_any_utility(kid["attrs"], title_block["bordered_utilities"]) for kid in kids)
 
 
-def matches_title_block(lines, index, tokens):
-    """規則 3「標題塊」三種寫法之一 → True;其餘(缺標題、底下不是有框內容、數字不是 8、多帶別的寫死間距)→ False。
-    同一行有好幾個元素帶同一個寫死間距時,每一個都要是標題塊才放行。"""
-    token_set = set(tokens)
-    if len(token_set) != 1 or not token_set <= set(title_block["spacing_utilities"]):
-        return False
-    (utility,) = token_set
-    nodes = nodes_at_line(lines, index, [utility])
-    return bool(nodes) and all(title_block_node_ok(node, utility) for node in nodes)
-
-
 def title_block_node_ok(node, utility):
+    """規則 3「標題塊」三種寫法之一 → True;其餘(缺標題、底下不是有框內容、數字不是 8)→ False。"""
     attrs = node["attrs"]
     if not re.search(r"\bclass(?:Name)?\s*=", attrs):
         return False
     siblings = node["parent"]["children"] if node["parent"] else []
     at = next((i for i, s in enumerate(siblings) if s is node), -1)
-    # 一對一:寫在 {…} 裡(條件 / .map( 產生好幾個)的元素不算這一塊的成員
+    # 一對一:寫在 {…} 裡(條件 / .map( 產生好幾個)的元素不算這一塊的成員。
+    # 標題與有框內容只看「直屬子元素剛好兩個 / 緊接的上下兄弟」;2026-12-01(BL-158)拿掉另外的「兩者相隔不超過 16 行」——
+    # 結構上已經相鄰,行距只會在標題列或屬性寫長時誤擋。
     if utility == "gap-2":
         kids = node["children"]
         return (
             has_utility(attrs, "flex") and has_utility(attrs, "flex-col")
             and len(kids) == 2 and not any(kid["in_expr"] for kid in kids)
             and is_heading_row(kids[0]) and is_bordered_node(kids[1])
-            and kids[1]["start_line"] - kids[0]["end_line"] <= nearby_limit
         )
     if node["in_expr"] or at < 0:
         return False
@@ -682,18 +770,12 @@ def title_block_node_ok(node, utility):
             return False
         nxt = siblings[at + 1]
         # 同一段距離只由一邊給:下一個兄弟再帶 mt-2 = 疊成 16
-        return (
-            not nxt["in_expr"] and not has_utility(nxt["attrs"], "mt-2") and is_bordered_node(nxt)
-            and nxt["start_line"] - node["end_line"] <= nearby_limit
-        )
+        return not nxt["in_expr"] and not has_utility(nxt["attrs"], "mt-2") and is_bordered_node(nxt)
     if utility == "mt-2":
         if not is_bordered_node(node) or at == 0:
             return False
         prev = siblings[at - 1]
-        return (
-            not prev["in_expr"] and not has_utility(prev["attrs"], "mb-2") and is_heading_row(prev)
-            and node["start_line"] - prev["end_line"] <= nearby_limit
-        )
+        return not prev["in_expr"] and not has_utility(prev["attrs"], "mb-2") and is_heading_row(prev)
     return False
 
 
@@ -714,83 +796,73 @@ def is_heading_row_gap(node, own):
     )
 
 
-def matches_owner_lanes(lines, index, tokens):
-    """逐元素判(同一行可以有好幾個開標籤各帶各的寫死間距,例:整塊標題塊寫在同一行):這一行每個帶寫死間距的開標籤,
-    都必須自己是標題塊(title_block_node_ok)或標題列的列內微距(is_heading_row_gap),而且這一行的每個寫死間距都落在這些元素上。"""
-    owners = []
+def line_owners(lines, index, tokens):
+    """這一行的寫死間距落在哪些元素上:開標籤跨過這一行、而且自己的 class(不含屬性裡巢狀元素的)帶著這一行的其中一個字。"""
+    wanted = set(tokens)
+    found = []
     todo = list(jsx_tree(lines)["children"])
     while todo:
         node = todo.pop()
         first, last = node["open_lines"]
-        if first <= index <= last and node_magic_tokens(node):
-            owners.append(node)
-        todo.extend(node["children"])
-    if not owners:
-        return False
-    covered = set()
-    for node in owners:
-        own = node_magic_tokens(node)
-        covered |= own
-        if len(own) == 1 and own <= set(title_block["spacing_utilities"]) and title_block_node_ok(node, next(iter(own))):
-            continue
-        if is_heading_row_gap(node, own):
-            continue
-        # 標題列同時帶列內微距與往下一塊的 mb-2(`flex items-center gap-1 mb-2`):兩個各自成立才放行
-        if any(
-            u != "gap-2" and u in own and own - {u}
-            and title_block_node_ok(node, u) and is_heading_row_gap(node, own - {u})
-            for u in title_block["spacing_utilities"]
-        ):
-            continue
-        return False
-    return set(tokens) <= covered
+        if first <= index <= last and node_magic_tokens(node) & wanted:
+            found.append(node)
+        todo.extend(rendered_kids(node))
+    return found
 
 
-def matches_spec_registered_pattern(lines, index, line, tokens):
-    if not re.search(r"\bclass(?:Name)?\s*=", line):
-        return False
-    token_set = set(tokens)
-    window = nearby_window(lines, index)
-    for pattern in spec_patterns:
-        if not all(has_utility(line, utility) for utility in pattern["utilities"]):
-            continue
-        if "utilities_any" in pattern and not has_any_utility(line, pattern["utilities_any"]):
-            continue
-        if "utilities_none" in pattern and has_any_utility(line, pattern["utilities_none"]):
-            continue
-        if "magic_tokens_exact" in pattern and token_set != set(pattern["magic_tokens_exact"]):
-            continue
-        if "magic_tokens_subset" in pattern and not token_set <= set(pattern["magic_tokens_subset"]):
-            continue
-        if "same_line_any" in pattern and not any(re.search(rx, line) for rx in pattern["same_line_any"]):
-            continue
-        if "nearby_all" in pattern and not all(needle in window for needle in pattern["nearby_all"]):
-            continue
-        if "nearby_components" in pattern:
-            found = sum(
-                len(re.findall(rf"<{re.escape(component)}\b", window))
-                for component in pattern["nearby_components"]
-            )
-            if found < pattern["nearby_min"]:
-                continue
-        if "ancestor_any" in pattern and not has_open_ancestor(
-            lines, index, pattern["ancestor_any"], pattern["ancestor_line_limit"]
-        ):
-            continue
-        if "direct_children_all" in pattern:
-            owners = nodes_at_line(lines, index, list(token_set))
-            if not owners or any(
-                len(owner["children"]) < pattern["direct_children_min"]
-                or any(kid["name"] not in pattern["direct_children_all"] for kid in owner["children"])
-                for owner in owners
-            ):
-                continue
-        if "field_children_min" in pattern and not rule5_field_row_owners_ok(
-            lines, index, token_set, pattern["field_children_min"]
-        ):
-            continue
+def owner_micro_route(lines, node, line_tokens):
+    """一個 owner 自己走得通任何一條:規格登記的寫法、標題塊、標題列的列內微距(含同時帶 mb-2)、gap-1 / gap-2 那幾條結構。"""
+    own = node_magic_tokens(node)
+    here = own & set(line_tokens)
+    if any(spec_pattern_owner_ok(lines, node, pattern) for pattern in spec_patterns):
         return True
-    return False
+    if len(own) == 1 and own <= set(title_block["spacing_utilities"]) and title_block_node_ok(node, next(iter(own))):
+        return True
+    if is_heading_row_gap(node, own):
+        return True
+    # 標題列同時帶列內微距與往下一塊的 mb-2(`flex items-center gap-1 mb-2`):兩個各自成立才放行
+    if any(
+        u != "gap-2" and u in own and own - {u}
+        and title_block_node_ok(node, u) and is_heading_row_gap(node, own - {u})
+        for u in title_block["spacing_utilities"]
+    ):
+        return True
+    return bool(here) and here <= allowed_gaps and owner_is_micro(lines, node, here)
+
+
+def spec_pattern_owner_ok(lines, node, pattern):
+    """一個 owner 符合一筆規格登記的寫法:每個條件都對 owner 自己(開標籤、子樹、祖先鏈)判,見檔頭 SPEC_PATTERN_KEYS 的說明。"""
+    attrs = node["attrs"]
+    own = node_magic_tokens(node)
+    if not has_class_attr(node) or not all(has_utility(attrs, utility) for utility in pattern["utilities"]):
+        return False
+    if "utilities_any" in pattern and not has_any_utility(attrs, pattern["utilities_any"]):
+        return False
+    if "utilities_none" in pattern and has_any_utility(attrs, pattern["utilities_none"]):
+        return False
+    if "magic_tokens_exact" in pattern and own != set(pattern["magic_tokens_exact"]):
+        return False
+    if "magic_tokens_subset" in pattern and not own <= set(pattern["magic_tokens_subset"]):
+        return False
+    if "owner_any" in pattern and not any(re.search(rx, f"<{node['name']}{attrs}") for rx in pattern["owner_any"]):
+        return False
+    if "subtree_text_all" in pattern:
+        inner = node_inner_text(lines, node)
+        if not all(needle in inner for needle in pattern["subtree_text_all"]):
+            return False
+    if "subtree_components" in pattern:
+        wanted = set(pattern["subtree_components"])
+        if sum(1 for child in iter_subtree(node) if child["name"] in wanted) < pattern["subtree_min"]:
+            return False
+    if "ancestor_any" in pattern and not has_ancestor(node, set(pattern["ancestor_any"])):
+        return False
+    if "direct_children_all" in pattern:
+        kids = [kid for kid, _ in dom_children(node)]
+        if len(kids) < pattern["direct_children_min"] or any(kid["name"] not in pattern["direct_children_all"] for kid in kids):
+            return False
+    if "field_children_min" in pattern and not is_rule5_field_row(node, pattern["field_children_min"]):
+        return False
+    return True
 
 
 def is_canonical_micro_line(lines, index):
@@ -800,103 +872,22 @@ def is_canonical_micro_line(lines, index):
     tokens = magic_token_re.findall(line)
     if not tokens:
         return False
-    if matches_spec_registered_pattern(lines, index, line, tokens):
-        return True
-    if matches_title_block(lines, index, tokens):
-        return True
-    if matches_owner_lanes(lines, index, tokens):
-        return True
-    if any(token not in allowed_gaps for token in tokens):
-        return False
-    # A quoted class assignment or JSX class attribute is required. Prose mentioning gap-1/2 is
-    # not executable structural evidence.
-    if not re.search(r"\bclass(?:Name)?\s*=|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*['\"`]", line):
-        return False
 
-    aligned = has_any_utility(line, alignments)
-    flex = has_utility(line, "flex")
-    flex_col = has_utility(line, "flex-col")
+    # 逐元素判(BL-158,M37):這一行的每個寫死間距都要落在某個元素(owner)自己的 class 上,而且每個 owner 自己走得通一條
+    # (owner_micro_route)—— 只看它的開標籤(className 可以寫在下一行、開標籤可以拆好幾行)、直屬子元素、子樹、祖先鏈;
+    # 不看「往下 N 行」,也不借同一行別的元素(以前一行裡只要有一個 span 帶 flex + 對齊 + gap,整行的 gap 都放行)。
+    owners = line_owners(lines, index, tokens)
+    if owners:
+        covered = set().union(*(node_magic_tokens(owner) for owner in owners))
+        return set(tokens) <= covered and all(owner_micro_route(lines, owner, tokens) for owner in owners)
 
-    # Inline item/Button anatomy. `span` remains acceptable when Tailwind's block-level `flex`
-    # utility is used because the HTML owner is still a bounded phrasing wrapper.
-    if aligned and (
-        has_any_utility(line, inline_displays)
-        or phrasing_owner_has_geometry(line)
-    ):
-        return True
-
-    # Compact toolbars are the explicit Button xs micro-control context.
-    if aligned and flex and has_role(line, control_roles):
-        return True
-
-    window = nearby_window(lines, index)
-
-    # A semantic list container must own actual nearby list items (or a map that materializes one),
-    # preventing a generic `div.flex-col.gap-2` macro stack from entering through this lane.
-    if flex_col and (
-        has_open_element(line, list_containers)
-        or has_role(line, {role for role in list_roles if role == "list"})
-    ):
-        item_elements = sum(
-            len(re.findall(rf"<{re.escape(element)}\b", window)) for element in list_items
-        )
-        item_roles = sum(
-            len(re.findall(rf"\brole\s*=\s*['\"]{re.escape(role)}['\"]", window))
-            for role in list_roles if role == "listitem"
-        )
-        if item_elements + item_roles >= 2 or (
-            ".map(" in window and item_elements + item_roles >= 1
-        ):
-            return True
-
-    # chip.spec.md「一排 assist chip(訊息附件以外)」:a wrapping row of assist chips is a semantic
-    # list (ul/ol that also declares role="list", one li per chip) at the AgentMessage attachment
-    # gap. Every condition is required: the lane's own gap only, flex + wrap and not a column, the
-    # list element and the explicit list role on the same line, nearby li items, and every Chip
-    # inside the list being the assist variant. A hand-made div row never reaches this lane.
-    if (
-        set(tokens) <= chip_row_gaps
-        and flex
-        and not flex_col
-        and has_any_utility(line, chip_row_wraps)
-        and has_open_element(line, list_containers)
-        and has_role(line, {role for role in list_roles if role == "list"})
-    ):
-        # Bound the evidence to this list:stop at its first closing list tag inside the window.
-        closing = re.search(
-            "|".join(rf"</{re.escape(element)}\s*>" for element in sorted(list_containers)),
-            window,
-        )
-        segment = window[:closing.start()] if closing else window
-        item_elements = sum(
-            len(re.findall(rf"<{re.escape(element)}\b", segment)) for element in list_items
-        )
-        chips = len(chip_open_re.findall(segment))
-        assist_chips = len(chip_variant_re.findall(segment))
-        mapped = ".map(" in segment
-        if (
-            chips >= 1
-            and chips == assist_chips
-            and item_elements >= 1
-            and (mapped or (item_elements >= 2 and assist_chips >= 2))
-        ):
-            return True
-
-    # A semantic list row owns its internal item gap; cross-axis alignment is mandatory.
-    if aligned and flex and (
-        has_open_element(line, list_items)
-        or has_role(line, {role for role in list_roles if role == "listitem"})
-    ):
-        return True
-
-    # layoutSpace rule 5(同組起迄 gap-2):the element carrying gap-2 is itself a horizontal field
-    # group whose direct children hold at least two fields — the same structural judgement as the
-    # registered gap-4 row (is_rule5_field_row). A normal div containing unrelated sections/cards, or
-    # fields that only appear after the group has closed, cannot satisfy this lane.
-    if set(tokens) == {"gap-2"} and flex and not flex_col and rule5_field_row_owners_ok(lines, index, tokens, 2):
-        return True
-
-    return False
+    # 沒有 JSX 元素帶這些字 = class 字串常數(`const pill = "inline-flex items-center gap-1"`):只剩 inline-flex 那一條,
+    # class 本身就是證據。要有 class 指定或字串常數 —— JSX 文字裡提到 gap-1 / gap-2 的句子不是可執行的結構證據。
+    return (
+        all(token in allowed_gaps for token in tokens)
+        and re.search(r"\bclass(?:Name)?\s*=|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*['\"`]", line) is not None
+        and has_any_utility(line, alignments) and has_any_utility(line, inline_displays)
+    )
 
 
 def countable_markers(content):
@@ -913,17 +904,42 @@ def countable_markers(content):
     return result
 
 
-if mode == "filter-layout-candidates":
-    lines = payload.splitlines()
-    for candidate in candidates.splitlines():
+def filter_layout_candidates(text, candidate_rows):
+    lines = text.splitlines()
+    kept = []
+    for candidate in candidate_rows:
         if not candidate:
             continue
         match = re.match(r"([0-9]+):(.*)", candidate, re.DOTALL)
         if not match:
             raise ValueError("layout candidate lacks a line number")
-        index = int(match.group(1)) - 1
-        if not is_canonical_micro_line(lines, index):
-            print(candidate)
+        if not is_canonical_micro_line(lines, int(match.group(1)) - 1):
+            kept.append(candidate)
+    return kept
+
+
+if mode == "filter-layout-candidates":
+    for candidate in filter_layout_candidates(payload, candidates.splitlines()):
+        print(candidate)
+elif mode == "filter-layout-candidates-files":
+    # 好幾個檔一次判(scripts/story-layer-drift-invariant.mjs 全樹掃描用):payload = JSON [{"text", "lines": [行號…]}],
+    # 每個檔各自建 JSX 樹 —— 不把檔接成一份(接起來時上一檔沒關上的元素會把下一檔的元素收成子元素)。
+    # 輸出每個檔「不是 canonical micro」的行號:JSON [[行號…], …],順序與輸入相同。
+    files = json.loads(payload)
+    if not isinstance(files, list):
+        raise ValueError("layout candidate files payload must be a list")
+    result = []
+    for entry in files:
+        if not isinstance(entry, dict) or not isinstance(entry.get("text"), str) or not isinstance(entry.get("lines"), list):
+            raise ValueError("layout candidate file entry is invalid")
+        rows = entry["text"].splitlines()
+        wanted = []
+        for number in entry["lines"]:
+            if not isinstance(number, int) or number < 1:
+                raise ValueError("layout candidate line number is invalid")
+            wanted.append(f"{number}:{rows[number - 1] if number <= len(rows) else ''}")
+        result.append([int(row.split(":", 1)[0]) for row in filter_layout_candidates(entry["text"], wanted)])
+    print(json.dumps(result))
 elif mode == "content-markers":
     print("\n".join(countable_markers(payload)))
 elif mode == "repo-markers":
@@ -961,6 +977,11 @@ PY
 
 governance_filter_canonical_micro_geometry() {
   governance_micro_geometry_scan filter-layout-candidates "$1" "$2"
+}
+
+# 好幾個檔一次判、每檔各自建樹:$1 = JSON [{"text", "lines"}];印 JSON [[不是 micro 的行號…], …]
+governance_filter_canonical_micro_geometry_files() {
+  governance_micro_geometry_scan filter-layout-candidates-files "$1"
 }
 
 governance_countable_escape_markers() {

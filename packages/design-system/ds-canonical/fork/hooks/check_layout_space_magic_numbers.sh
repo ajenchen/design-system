@@ -124,9 +124,10 @@ MAGIC_LINES="$MAGIC_LINES_FILTERED"
 
 # layoutSpace.spec.md L265-284:token scaling owns macro structure, while fixed micro/control/list
 # geometry and rule-5 grouped horizontal fields must not be over-tokenized. The shared classifier
-# consumes the authenticated utility registry and admits only same-line, bounded-nearby or JSX-tree
-# structural evidence (rule-5 field rows:the element's own direct children, not a line window). It
-# also requires every magic token on the line to be a registered gap-1/2 (or one registered spec
+# consumes the authenticated utility registry and admits only JSX-tree structural evidence about the
+# element that carries the gap (its own opening tag, direct children, subtree and ancestor chain —
+# never a window of N lines and never another element on the same line; BL-157 / BL-158). It also
+# requires every magic token on the line to be a registered gap-1/2 (or one registered spec
 # pattern's exact set), so an inline gap cannot hide p-/m-/space-* macro magic.
 MAGIC_LINES_FILTERED=$(governance_filter_canonical_micro_geometry "$NEW_CONTENT" "$MAGIC_LINES") \
   || governance_hook_integrity_fail 'layout-space canonical micro-geometry classification failed'

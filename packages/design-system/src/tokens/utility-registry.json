@@ -400,37 +400,37 @@
         "bordered_region_values": ["bounded"],
         "option_group_components": ["RadioGroup", "CheckboxGroup"],
         "option_group_roles": ["radiogroup", "group"],
-        "rationale": "標題塊 = 標題字列 → 它一對一標示、自己有框、外面沒有文字標籤的內容,固定 8。只認三種寫法:兩者同包一層 flex flex-col gap-2(直屬子元素剛好是 [標題 / 標題列, 有框內容])、標題(或標題列)上的 mb-2 + 緊接的下一個兄弟是有框內容、有框內容上的 mt-2 + 緊接的上一個兄弟是標題(或標題列);同一對只能由一邊給(mb-2 的下一個兄弟不得再帶 mt-2,反之亦然)。標題 = h2–h6 或 text-h2–text-h6。標題列採白名單:直屬子元素剛好一個標題,其餘只准無框的 Button(照 Button 自己的解析規則 button.tsx:`dismiss` → text;寫了 variant 照寫的,只認字面值 \"text\" / \"link\";沒寫 variant 時 `iconOnly` → text、其餘 → tertiary = 有框)、ⓘ 元件 InfoTooltip、<a>,以及只包這些的 span / Tooltip 外層;標題列裡可以再有一層不帶框的 div / span 分組(例:左群「標題 + ⓘ」、右群無框鈕),組裡的子元素同樣只准標題與上述准放物、全列合計剛好一個標題 —— 其他任何元素(段落、清單、輸入控件、Chip、有框按鈕…)都讓那一列不算字(有框按鈕的標題列算有框控件列 → tight)。標題列自己的 gap-1 / gap-2(flex + 對齊,不是 flex-col)是列內微距(標題 ↔ ⓘ 4px,info-tooltip.spec.md「與旁邊文字的距離」)。有框內容只看元素本身:DataTable(bordered={false} 除外)、Input(搜尋列)、Calendar(flush 貼邊除外;不貼邊時格子區有框)、role=toolbar / search、自己帶 border、data-layout-region=\"bounded\";開關外框的參數寫成運算式(不是字面 true / false)時無法證明有框,照擋;選項卡群組 = 元素本身是 RadioGroup / CheckboxGroup 或 role=radiogroup / group,而且直屬子元素每一張都自己帶 border。同一行混入別的寫死間距、上下兄弟距離超過 nearby_line_limit、或不是 8,一律照擋。",
+        "rationale": "標題塊 = 標題字列 → 它一對一標示、自己有框、外面沒有文字標籤的內容,固定 8。只認三種寫法:兩者同包一層 flex flex-col gap-2(直屬子元素剛好是 [標題 / 標題列, 有框內容])、標題(或標題列)上的 mb-2 + 緊接的下一個兄弟是有框內容、有框內容上的 mt-2 + 緊接的上一個兄弟是標題(或標題列);同一對只能由一邊給(mb-2 的下一個兄弟不得再帶 mt-2,反之亦然)。標題 = h2–h6 或 text-h2–text-h6。標題列採白名單:直屬子元素剛好一個標題,其餘只准無框的 Button(照 Button 自己的解析規則 button.tsx:`dismiss` → text;寫了 variant 照寫的,只認字面值 \"text\" / \"link\";沒寫 variant 時 `iconOnly` → text、其餘 → tertiary = 有框)、ⓘ 元件 InfoTooltip、<a>,以及只包這些的 span / Tooltip 外層;標題列裡可以再有一層不帶框的 div / span 分組(例:左群「標題 + ⓘ」、右群無框鈕),組裡的子元素同樣只准標題與上述准放物、全列合計剛好一個標題 —— 其他任何元素(段落、清單、輸入控件、Chip、有框按鈕…)都讓那一列不算字(有框按鈕的標題列算有框控件列 → tight)。標題列自己的 gap-1 / gap-2(flex + 對齊,不是 flex-col)是列內微距(標題 ↔ ⓘ 4px,info-tooltip.spec.md「與旁邊文字的距離」)。有框內容只看元素本身:DataTable(bordered={false} 除外)、Input(搜尋列)、Calendar(flush 貼邊除外;不貼邊時格子區有框)、role=toolbar / search、自己帶 border、data-layout-region=\"bounded\";開關外框的參數寫成運算式(不是字面 true / false)時無法證明有框,照擋;選項卡群組 = 元素本身是 RadioGroup / CheckboxGroup 或 role=radiogroup / group,而且直屬子元素每一張都自己帶 border。同一行混入別的寫死間距、或不是 8,一律照擋(標題與有框內容只看結構上相鄰,不看相隔幾行)。",
         "rationale_path": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md 規則 3「標題塊(標題 + 它標示的有框內容)」"
       },
-      "nearby_line_limit": 16,
-      "rationale": "gap-1/2 只在同行、有界 nearby 或 JSX 結構證據可機械證明為 inline item/control、semantic homogeneous list、toolbar、layoutSpace rule-5 grouped horizontal fields(結構:帶間距的元素本身是欄位群組、直屬子元素至少兩個是欄位或包著欄位)、或一排 assist chip(assist_chip_row)時是固定 micro geometry。一般 flex/grid/section gap-1/2 仍屬 macro 候選並阻擋；同行混入 p-/m-/space-* magic 也不能被 micro 證據隱藏。",
+      "rationale": "gap-1/2 只在 JSX 結構證據(帶這個間距的元素自己的開標籤、直屬子元素、子樹與祖先鏈;不看往下 / 往上幾行、不借同一行別的元素)可機械證明為 inline item/control、semantic homogeneous list、toolbar、layoutSpace rule-5 grouped horizontal fields(結構:帶間距的元素本身是欄位群組、直屬子元素至少兩個是欄位或包著欄位)、或一排 assist chip(assist_chip_row)時是固定 micro geometry;只有 inline-flex 的 class 字串(含 const 字串)直接看 class。一般 flex/grid/section gap-1/2 仍屬 macro 候選並阻擋；同行混入 p-/m-/space-* magic 也不能被 micro 證據隱藏。",
       "rationale_path": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md L240-249,L265-284;packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md L869-900; packages/design-system/src/components/Button/button.spec.md L87-122; packages/design-system/src/components/Chip/chip.spec.md「一排 assist chip(訊息附件以外)」",
       "spec_registered_patterns": [
         {
           "id": "file-item-list",
           "utilities": ["flex", "flex-col"],
           "magic_tokens_subset": ["gap-1", "gap-2"],
-          "nearby_all": [".map(", "<FileItem"],
-          "source": "packages/design-system/src/components/FileItem/file-item.spec.md:294「List wrapper 本身不加視覺」(rich gap-2 / compact gap-1;上傳控件 + 清單同包一層 flex-col gap-N,不用 mt-*)"
+          "subtree_text_all": [".map("],
+          "subtree_components": ["FileItem"],
+          "subtree_min": 1,
+          "source": "packages/design-system/src/components/FileItem/file-item.spec.md:294「List wrapper 本身不加視覺」(rich gap-2 / compact gap-1;上傳控件 + 清單同包一層 flex-col gap-N,不用 mt-*;證據 = 這個元素自己的子樹裡有 <FileItem、內容有 .map()"
         },
         {
           "id": "page-list-row",
           "utilities": ["flex"],
           "utilities_any": ["items-start", "items-center"],
           "magic_tokens_exact": ["gap-3", "px-4", "py-3"],
-          "nearby_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
-          "nearby_min": 1,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1040「頁面列表（閱讀式列，以 slot 零件組）」(py-3 / px-4 / prefix ↔ content gap-3)"
+          "subtree_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
+          "subtree_min": 1,
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1040「頁面列表（閱讀式列，以 slot 零件組）」(py-3 / px-4 / prefix ↔ content gap-3;證據 = 這一列自己的子樹裡有頭像或 Item 零件)"
         },
         {
           "id": "overlay-list-region",
           "utilities": ["flex", "flex-col"],
           "magic_tokens_exact": ["py-2"],
-          "same_line_any": ["\\brole\\s*=\\s*['\"]list['\"]", "<ul\\b", "\\bdata-layout-region\\s*=\\s*['\"]unbounded['\"]"],
+          "owner_any": ["\\brole\\s*=\\s*['\"]list['\"]", "^<ul\\b", "\\bdata-layout-region\\s*=\\s*['\"]unbounded['\"]"],
           "ancestor_any": ["DialogBody", "SheetBody", "SurfaceBody"],
-          "ancestor_line_limit": 24,
-          "source": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md:94「List-as-region in overlay body」(判定條件:list outer wrapper 自帶 py-2)"
+          "source": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md:94「List-as-region in overlay body」(判定條件:list outer wrapper 自帶 py-2;證據 = 帶 py-2 的元素本身是 ul / role=list / data-layout-region=unbounded,而且它的祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
         },
         {
           "id": "rule5-field-groups-row",

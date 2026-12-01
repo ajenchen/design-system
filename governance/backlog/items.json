@@ -3933,13 +3933,15 @@
       "id": "BL-158",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
       "verifiedAt": "c706cbf7",
       "title": "留白檢查的分類器還有幾格用「往下 N 行內」當結構證據(同 BL-157 那一族):語意清單、assist chip 列、file-item-list、page-list-row、overlay-list-region —— 屬性寫長就會誤擋",
       "rootCause": "micro-geometry-classifier-line-window-proxies",
       "valueGate": "②",
       "suggestion": "照 S2(BL-157)改 rule5 gap-4 的做法,把其餘各格改成看 JSX 結構(帶間距的元素本身與它的直屬子元素),不靠固定行數(M37:行數是代理);hook 測試補長屬性樣本放行 + 對照組;下游升級前一併通知",
       "evidence": [
+        "0.1.0-beta.158 完成(S3):packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh:868 is_canonical_micro_line 逐元素判(:799 line_owners、:813 owner_micro_route),:833 spec_pattern_owner_ok(owner_any / subtree_text_all / subtree_components / ancestor_any 取代 same_line_any / nearby_all / nearby_components / ancestor_line_limit),:489 is_semantic_list、:505 is_assist_chip_row、:526 owner_is_micro;JSX 樹 :328 parse_region 另解析屬性裡的 JSX(props)、:344 `a < b` 不當標籤;nearby_line_limit / ancestor_line_limit 從 utility-registry(.schema).json 拿掉;scripts/story-layer-drift-invariant.mjs:957 classifyBatch 改逐檔建樹(:402 classify.files);hook 測試新增 B0(樣本前提)、B1、B2、B3、B3b、B4、B4b、B5、B6、B6b、B6c、B7、B8、B9、B10 與 BX1、BX2、BX3、BX4、BX5、BX6、BX8、BX9(沒有 BX7);舊分類器 19 格紅(B1、B2、B3、B3b、B4、B5、B6、B6b、B6c、B7、B9 與 BX1、BX2、BX3、BX4、BX5、BX6、BX8、BX9),新分類器 157/157 綠;帳本 0.1.0-beta.158/consumer-check-micro-structure;workspace 6fa5446 重播只多擋 apps/mnp/src/spec/importverify/ImportVerify.tsx:200-202(外層 flex-col gap-2 以前借同一行 span 的結構放行)",
         "2026-12-01 S2 回報(實作 6fe3f7fa):hooks/lib/_micro_geometry.sh 的 semantic list「16 行內要有兩個 li」、assist chip 列、file-item-list / page-list-row「鄰近 16 行」、overlay-list-region「往上 24 行內的浮層主體」仍用固定行數;BL-157 正是這種代理在下游長屬性時誤擋(第二個 Field 在第 22 行)"
       ]
     },
@@ -3975,7 +3977,8 @@
         "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-bl038-breadcrumb.md(原文逐字)",
         "workspace 2026-12-01 回報:平台負責人 2026-11-30 workspace#49 右欄標頭一律 Breadcrumb(子頁「Notifications > 子頁」上一層可點、取代返回鈕;分類頁只有一項);BL-065 closable 在 Tasks 類型設定正常使用",
         "2026-12-01 唯讀研究(ds 1e5bd0da):breadcrumb.spec.md:50「頁面結構只有 1–2 層 → page header + back button」、:232「單一層級頁面不要放 Breadcrumb」、:197-205 Breadcrumb 配標題不取代標題;dialog.spec.md:364 子頁 onBack(user 2026-11-29「若其他地方真的有下一頁情境應該就是照我們有共識的方向做」);世界級:Carbon「They shouldn't be used for products that have single level navigation」(https://carbondesignsystem.com/components/breadcrumb/usage/)、Atlassian「In app, avoid using the topmost level of the hierarchy unless the navigation sidebar is collapsed.」(https://atlassian.design/components/breadcrumbs/usage)、Polaris v11 拿掉 Page breadcrumbs 改 backAction(https://github.com/Shopify/polaris/blob/main/documentation/guides/migrating-from-v10-to-v11.md)、Apple HIG「Use the standard Back and Close buttons.」(https://developer.apple.com/design/human-interface-guidelines/toolbars)",
-        "2026-12-01 做完:breadcrumb.spec.md:50 那一列補「對話框欄裡的子頁 = DialogPaneHeader onBack;分類頁不放只有一項的 Breadcrumb」;dialog.spec.md:364 括號改寫成「換分類時標題不動;進出子頁標頭高度 / 字樣 / 垂直位置不變,只有子頁標題被返回鈕推開『鈕寬 + 8』,不是完全不動」並指回 breadcrumb 規格;已回覆 workspace DS 立場(維持 onBack,平台的一律 Breadcrumb 不列為認可的例外)"
+        "2026-12-01 做完:breadcrumb.spec.md:50 那一列補「對話框欄裡的子頁 = DialogPaneHeader onBack;分類頁不放只有一項的 Breadcrumb」;dialog.spec.md:364 括號改寫成「換分類時標題不動;進出子頁標頭高度 / 字樣 / 垂直位置不變,只有子頁標題被返回鈕推開『鈕寬 + 8』,不是完全不動」並指回 breadcrumb 規格;已回覆 workspace DS 立場(維持 onBack,平台的一律 Breadcrumb 不列為認可的例外)",
+        "2026-12-01 更正(workspace 回覆,原文 notes/consumer-feedback/2026-12-01-workspace-bl038-breadcrumb.md「追加」):DS 回下游時說「Breadcrumb 寫法少了 h3 與焦點落點」不實 —— workspace#49 有 sr-only 的 h3(tabIndex -1)當焦點落點,DS 沒讀程式就斷言,撤回;「左欄已選、Breadcrumb 重複」也撤回 —— DS 寫法的標題同樣與左欄選中項同字(sidebar.spec.md:518 本來就要求)。DS 規格結論不變;平台照 DS 改或記產品例外由平台負責人決定"
       ],
       "doneRef": "0.1.0-beta.158"
     }

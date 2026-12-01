@@ -249,7 +249,6 @@
             "field_control_elements",
             "assist_chip_row",
             "title_block",
-            "nearby_line_limit",
             "rationale",
             "rationale_path",
             "spec_registered_patterns"
@@ -269,12 +268,11 @@
                   "utilities_none": { "$ref": "#/$defs/tokenArray" },
                   "magic_tokens_exact": { "$ref": "#/$defs/tokenArray" },
                   "magic_tokens_subset": { "$ref": "#/$defs/tokenArray" },
-                  "nearby_all": { "$ref": "#/$defs/tokenArray" },
-                  "nearby_components": { "$ref": "#/$defs/tokenArray" },
-                  "nearby_min": { "type": "integer", "minimum": 1, "maximum": 8 },
-                  "same_line_any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nonEmptyString" } },
+                  "owner_any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nonEmptyString" } },
+                  "subtree_text_all": { "$ref": "#/$defs/tokenArray" },
+                  "subtree_components": { "$ref": "#/$defs/tokenArray" },
+                  "subtree_min": { "type": "integer", "minimum": 1, "maximum": 8 },
                   "ancestor_any": { "$ref": "#/$defs/tokenArray" },
-                  "ancestor_line_limit": { "type": "integer", "minimum": 1, "maximum": 64 },
                   "direct_children_all": { "$ref": "#/$defs/tokenArray" },
                   "direct_children_min": { "type": "integer", "minimum": 1, "maximum": 8 },
                   "field_children_min": { "type": "integer", "minimum": 2, "maximum": 8 },
@@ -375,7 +373,6 @@
                 "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
               }
             },
-            "nearby_line_limit": { "type": "integer", "minimum": 1, "maximum": 32 },
             "rationale": { "$ref": "#/$defs/nonEmptyString" },
             "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
           }

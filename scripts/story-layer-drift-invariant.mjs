@@ -354,24 +354,34 @@ const MICRO_SCRIPT = 'set -eo pipefail\n'
   + 'source "$lib/_provider_paths.sh"\n'
   + 'source "$lib/_micro_geometry.sh"\n'
   + 'governance_filter_canonical_micro_geometry "$(cat "$1")" "$(cat "$2")"\n'
+// 好幾個檔一次叫、分類器裡每個檔各自建 JSX 樹(governance_filter_canonical_micro_geometry_files)
+const MICRO_FILES_SCRIPT = 'set -eo pipefail\n'
+  + 'lib="$GOVERNANCE_CORPUS_ROOT/packages/design-system/ds-canonical/hooks/lib"\n'
+  + 'source "$lib/_provider_paths.sh"\n'
+  + 'source "$lib/_micro_geometry.sh"\n'
+  + 'governance_filter_canonical_micro_geometry_files "$(cat "$1")"\n'
 
 export function loadMicroPolicy(repo = REPO) {
   const registryPath = join(repo, 'packages/design-system/src/tokens/utility-registry.json')
   const policy = JSON.parse(readFileSync(registryPath, 'utf8'))?.spacing?.canonical_micro_geometry
   const gaps = policy?.gap_utilities
-  if (!Array.isArray(gaps) || gaps.length === 0 || !Number.isInteger(policy?.nearby_line_limit)) {
-    throw new InstrumentError('utility-registry.json 讀不到 spacing.canonical_micro_geometry(gap_utilities / nearby_line_limit)')
+  if (!Array.isArray(gaps) || gaps.length === 0) {
+    throw new InstrumentError('utility-registry.json 讀不到 spacing.canonical_micro_geometry.gap_utilities')
   }
-  return { gaps: new Set(gaps), nearbyLineLimit: policy.nearby_line_limit }
+  return { gaps: new Set(gaps) }
 }
+
+const microFailure = (r) => new InstrumentError(`micro 幾何分類器(_micro_geometry.sh)失敗:${r.error?.message ?? `exit ${r.status}`} ${String(r.stderr ?? '').trim().slice(0, 300)}`)
 
 /**
  * 回傳「分類器判為**不是** canonical micro」的行號集合。分類器叫不起來 = 儀器失效(不是全放行、也不是全擋)。
+ * 回傳的函式另帶 `.files(jobs)`:好幾個檔一次叫([{ text, lines }] → 每檔一個 Set,順序相同),每檔各自建樹。
+ * 換成別的 classify(meta-test 的壞儀器)時沒有 `.files`,classifyBatch 就逐檔叫那一個 —— 壞儀器照樣傳到全樹掃描。
  * @param {string} text 整份檔案原文(分類器要看上下文)
  * @param {number[]} lines 1-based 候選行號
  */
 export function microClassifier(repo = REPO) {
-  return (text, lines) => {
+  const classify = (text, lines) => {
     if (lines.length === 0) return new Set()
     const dir = mkdtempSync(join(tmpdir(), 'story-layer-drift-'))
     try {
@@ -383,12 +393,35 @@ export function microClassifier(repo = REPO) {
         env: { ...process.env, GOVERNANCE_CORPUS_ROOT: repo },
         maxBuffer: 16 * 1024 * 1024,
       })
-      if (r.error || r.status !== 0) throw new InstrumentError(`micro 幾何分類器(_micro_geometry.sh)失敗:${r.error?.message ?? `exit ${r.status}`} ${String(r.stderr ?? '').trim().slice(0, 300)}`)
+      if (r.error || r.status !== 0) throw microFailure(r)
       return new Set(String(r.stdout).split('\n').filter(Boolean).map((row) => Number(row.slice(0, row.indexOf(':')))))
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   }
+  classify.files = (jobs) => {
+    const sent = jobs.map((job, at) => [job, at]).filter(([job]) => job.lines.length > 0)
+    const out = jobs.map(() => new Set())
+    if (sent.length === 0) return out
+    const dir = mkdtempSync(join(tmpdir(), 'story-layer-drift-'))
+    try {
+      writeFileSync(join(dir, 'files.json'), JSON.stringify(sent.map(([job]) => ({ text: job.text, lines: job.lines }))))
+      const r = spawnSync('bash', ['-c', MICRO_FILES_SCRIPT, 'story-layer-drift', join(dir, 'files.json')], {
+        encoding: 'utf8',
+        env: { ...process.env, GOVERNANCE_CORPUS_ROOT: repo },
+        maxBuffer: 16 * 1024 * 1024,
+      })
+      if (r.error || r.status !== 0) throw microFailure(r)
+      let parsed
+      try { parsed = JSON.parse(String(r.stdout)) } catch { throw new InstrumentError('micro 幾何分類器(_micro_geometry.sh)沒有回傳 JSON') }
+      if (!Array.isArray(parsed) || parsed.length !== sent.length) throw new InstrumentError(`micro 幾何分類器回傳 ${Array.isArray(parsed) ? parsed.length : '非陣列'} 份結果,送出 ${sent.length} 份`)
+      sent.forEach(([, at], i) => { out[at] = new Set(parsed[i]) })
+      return out
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+  return classify
 }
 
 // ── 分析器(純函式:給檔名 + 原文 + 儀器,回命中)────────────────────────────
@@ -916,25 +949,16 @@ function finalize({ rel, lines, layer, hits, stats, microCandidates, survivors, 
 }
 
 /**
- * 全樹一次叫分類器:把各檔原文接成一份,檔與檔之間墊 nearby_line_limit + 1 行空白。
- * 分類器只看「該行 + 往下 nearby_line_limit 行」(_micro_geometry.sh nearby_window),空白行不含任何元素,
- * 所以接起來判與逐檔判結果相同(meta-test 以真實檔案兩種方式各判一次比對);逐檔叫要 45 次 bash + python。
+ * 全樹一次叫分類器,但每個檔各自建 JSX 樹(classify.files → _micro_geometry.sh filter-layout-candidates-files)。
+ * 2026-12-01(BL-158)以前把各檔原文接成一份、檔與檔之間墊 nearby_line_limit + 1 行空白 —— 那時分類器只看「該行 + 往下 16 行」,
+ * 空白隔得開;分類器改看 JSX 結構之後,上一個檔沒關上的元素(或 `a < b` 被當成的標籤)會把下一個檔的元素收成子元素,
+ * 接檔就不再等於逐檔(meta-test 有一格合成兩個檔證明接起來會判錯、逐檔建樹不會)。逐檔叫 bash + python 要 45 次,所以仍一次叫。
  */
 export function classifyBatch(collectedList, instruments) {
-  const pad = '\n'.repeat(instruments.micro.nearbyLineLimit + 1)
-  let offset = 0
-  const parts = []
-  const owners = []
-  for (const c of collectedList) {
-    parts.push(c.text)
-    for (const line of c.microCandidates) owners.push([offset + line, c, line])
-    offset += c.text.split('\n').length + instruments.micro.nearbyLineLimit
-  }
-  const joined = parts.join(pad)
-  const flagged = instruments.classify(joined, owners.map(([global]) => global))
-  const perFile = new Map(collectedList.map((c) => [c, new Set()]))
-  for (const [global, c, line] of owners) if (flagged.has(global)) perFile.get(c).add(line)
-  return perFile
+  const { classify } = instruments
+  const jobs = collectedList.map((c) => ({ text: c.text, lines: c.microCandidates }))
+  const flagged = typeof classify.files === 'function' ? classify.files(jobs) : jobs.map((job) => classify(job.text, job.lines))
+  return new Map(collectedList.map((c, at) => [c, flagged[at]]))
 }
 function containsJsx(expr) {
   let found = false
