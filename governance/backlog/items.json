@@ -887,6 +887,13 @@
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.spec.md:740-743「待補(backlog)…僅 API 歸屬(DS 於 enableRowDrag 時自動注入 vs consumer 自加)待定(BL-029)」(行號從 :732 漂移)",
         "2026-12-01 重核(main c706cbf7):data-table.tsx:1162 替代路徑仍只登記、未實作(行號從 :1107 漂移)",
         "packages/design-system/src/components/DataTable/data-table.spec.md:732「僅 API 歸屬(DS 於 enableRowDrag 時自動注入 vs consumer 自加)待定」;data-table.tsx:1107 替代路徑仍只登記、未實作"
+      ],
+      "parts": [
+        {
+          "oldId": "miss158-14",
+          "text": "規格自己寫的既有缺陷沒有編號:「列拖曳把手聚焦不顯示 = 既有 a11y 缺陷,另案」—— 正本找不到這個「另案」",
+          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/DataTable/data-table.spec.md:645 Handle 條「聚焦不顯示把手為**既有 a11y 缺陷**,另案」(同檔另一處「聚焦不顯示,既有 a11y 缺陷另案」),沒有 BL 編號"
+        }
       ]
     },
     {
@@ -1149,6 +1156,11 @@
           "oldId": "D22",
           "text": "Select 開著一直藍、切分頁才消失",
           "evidence": "handoff-2026-11-12/OPEN-ITEMS.md:193 只記:A1 後開著維持聚焦框是設計;「切分頁才消失」畫面無錯"
+        },
+        {
+          "oldId": "miss158-1",
+          "text": "範本 netlify.toml 檔頭註解說「CI 只有 audit.yml(tsc + lint:imports + build)」,但 Verify consumer 現在還跑 governance:check 與 audit:a11y(0.1.0-beta.155 BL-075 起)—— 註解不實",
+          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):template/ds-product-template/netlify.toml:10「CI 只有 audit.yml(tsc + lint:imports + build)」"
         }
       ]
     },
@@ -1781,7 +1793,14 @@
         "packages/design-system/src/components/SelectMenu/select-menu.spec.md:51 選人一律用 PeoplePicker;154 的停用原因範例因此改用非人員內容"
       ],
       "order": 11,
-      "orderReason": "user 說不一定要 154;排在既有 user 交代項之後"
+      "orderReason": "user 說不一定要 154;排在既有 user 交代項之後",
+      "parts": [
+        {
+          "oldId": "miss158-12",
+          "text": "BL-059 人員選單停用某人時要實測一次:滑過停用列的頭像會出名片(700ms、方向沒指定),滑過整列會出停用原因提示(500ms、右側),兩個浮層可能互相遮擋 —— 研究寫「實作時在瀏覽器量一次」,沒進 BL-059",
+          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/HoverCard/hover-card.tsx:75 只設 align=\"center\"(沒指定 side)"
+        }
+      ]
     },
     {
       "id": "BL-060",
@@ -2297,7 +2316,14 @@
       ],
       "valueGate": "recordOnly",
       "suggestion": "BL-071 新曲線落地後評估:側欄寬度與原地展開是否改吃同一顆兩頭緩曲線(畫面會變 → 進審核頁、改前先問 user);現在不修(價值閘:沒有 user 看得到的錯、沒有 CI 紅、沒人要求)",
-      "askUser": true
+      "askUser": true,
+      "parts": [
+        {
+          "oldId": "miss158-9",
+          "text": "動畫同族還有一處沒進 BL-083:輪播指示點寬度動畫用 Tailwind 預設時長 / 曲線、沒接 motion token(BL-083 做「在畫面上變化」統一時要一起判)",
+          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Carousel/carousel.tsx:418 `transition-[width] motion-reduce:duration-0`(沒有 duration / ease token)"
+        }
+      ]
     },
     {
       "id": "BL-084",
@@ -2308,6 +2334,8 @@
       "status": "open",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):governance/backlog/items.json BL-084 suggestion 仍是「鍵盤補法照 keyboard-model-canonical + drag-canonical invariant 6 研究,真取捨才進決策頁」,沒有「移到…」替代路徑的結論(全正本 grep「移到…」只命中無關項)",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):research-158-decisions-interaction-2026-12-01.md:194-202 結論 1–6、:204-212 改動清單(data-table.spec.md :645-652 / :733-744、drag-canonical.md、data-table.tsx :5042、drag-announcements.ts、閘)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.tsx:5042 `const showDragHandle = enableRowDrag && (row.depth ?? 0) === 0 && isPrimaryRegion`(子列仍無把手;evidence 原引 :4956 已漂移);:5027 註解「sub-rows: depth>0 也各自掛 useDraggable/useDroppable,但 collisionDetection 只接受 same-parent over」",
         "2026-12-01 重核(main c706cbf7):packages/design-system/ds-canonical/references/drag-canonical.md:118-120 Future-reserved 仍列「DataTable nested row 的 cross-parent/inside reparent」",
         "2026-12-01 重核(main c706cbf7):git grep 子列把手 / 判斷回呼類公開名(nestedRowDrag|subRowDrag|canDropRow|enableSubRowDrag)於 DataTable 目錄 0 筆;ds-changes 155 / 156 / 157 無相關條目",
@@ -2316,7 +2344,7 @@
         "workspace 2026-11-29 深夜回報(轉述 owner 同意「DS 只開機制、合法由消費者判斷」的分工,逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.156(拖曳那一批,與 BL-061 / BL-078 / BL-085 同批):通用性一關 —— open-extension-point(選填開關,不傳 = 現行只有最上層);開工先 WebFetch 世界級一手(AG Grid tree data row dragging、MUI X tree data reorder、Atlassian pragmatic-drag-and-drop tree);新公開名(子列把手開關、判斷回呼、寫回回呼)過三重 test;位置語意照 TreeView before / after / inside;子孫循環防護、inside 落點樣式照 TreeView 既有、虛擬捲動與左右釘選;鍵盤補法照 keyboard-model-canonical + drag-canonical invariant 6 研究,真取捨才進決策頁;閘 + 對照組;帳本 added"
+      "suggestion": "0.1.0-beta.158(2026-12-01 研究定案,不用問 user;research-158-decisions-interaction-2026-12-01.md):兩個選填開關(子列把手、跨上層 / 放進某列底下)照原計畫;鍵盤 / 點得到的替代路徑 = 列的選單加「移到…」開小視窗選新上層與位置(上層下拉只列產品判斷回呼允許的、排除自己與子孫,位置預設最後),加上規格已有的上移 / 下移;不做鍵盤拾起與縮排快捷鍵(Atlassian 明文不建議方向鍵);列沒有 ⋯ 選單時的放法依 BL-029;小視窗長相是 AI 推導,做完給 user 看預覽;新公開名過三重 test、閘 + 對照組、帳本 added"
     },
     {
       "id": "BL-085",
@@ -2333,7 +2361,14 @@
         "workspace 2026-11-29 深夜回報第 3 點後半(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)"
       ],
       "valueGate": "①",
-      "suggestion": "0.1.0-beta.156 拖曳那一批:播報與操作說明改成可換語言(帶參數的句子照 DS 慣例走 labels 函式,i18n README「Fallback chain」;不傳 = 現行繁中)、念產品給的名稱(各元件現有的列 / 項目名稱來源,例如 DataTable 的列名稱;沒給才退回 id 並寫明);四處同一份 SSOT 一起改(M10);閘 drag-announcement-invariant 擴英文 + 名稱兩格與對照組"
+      "suggestion": "0.1.0-beta.156 拖曳那一批:播報與操作說明改成可換語言(帶參數的句子照 DS 慣例走 labels 函式,i18n README「Fallback chain」;不傳 = 現行繁中)、念產品給的名稱(各元件現有的列 / 項目名稱來源,例如 DataTable 的列名稱;沒給才退回 id 並寫明);四處同一份 SSOT 一起改(M10);閘 drag-announcement-invariant 擴英文 + 名稱兩格與對照組",
+      "parts": [
+        {
+          "oldId": "miss158-10",
+          "text": "拖曳讀屏的兩句說法互相不一致:提起時說「放開或按 Enter 放下」,操作說明說「再按空白鍵放下」—— 改播報(BL-085)時一起統一",
+          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/lib/drag-announcements.ts:101「…用方向鍵移動,放開或按 Enter 放下,Esc 取消」"
+        }
+      ]
     },
     {
       "id": "BL-086",
@@ -2391,6 +2426,11 @@
           "oldId": "BL-012",
           "text": "元件內建字寫死中文,沒有一份字表:全部改走 I18nProvider(含 DatePicker.Range 起訖讀屏名)",
           "evidence": "2026-12-01 重核(main c706cbf7):同根因:BL-087(b)「根本沒有鍵 —— DS 寫死中文、不經 t() 也沒有 prop(AgentPanel 8 處、Tag「移除」,全 DS 正式元件 aria-label 直接寫中文 56 處)」+ 建議「閘:正式元件可見文字 / aria-label 直接寫 CJK 且不在 t() 預設參數裡 → 紅」= 本項 R75 的鍵清單 + 掃 src 中文字串棘輪閘;兩項 rootCause 不同字但同一件事,違反 README 規則 2"
+        },
+        {
+          "oldId": "miss158-11",
+          "text": "Avatar 帶數字徽章時的讀屏名稱用寫死的英文逗號「, 」接兩段(中文畫面標點不一致,英文版也換不了接字)",
+          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Avatar/avatar.tsx:478 `${alt ?? DEFAULT_HOVER_TRIGGER_LABEL}, ${badgeAriaLabel ?? defaultBadgeLabel(badgeCount)}`"
         }
       ]
     },
@@ -2409,7 +2449,14 @@
         "meta-patterns M32 第四問「機器慢時還會綠嗎」;現行唯一正解 scripts/lib/launch-browser.mjs 的 openStory(等元素本身)"
       ],
       "valueGate": "②",
-      "suggestion": "改等目標元素(清單 / 詳情浮層)出現與消失;加「故意晚到的元素」兩面對照組(scripts/test-open-story.mjs 第 4 題同做法)"
+      "suggestion": "改等目標元素(清單 / 詳情浮層)出現與消失;加「故意晚到的元素」兩面對照組(scripts/test-open-story.mjs 第 4 題同做法)",
+      "parts": [
+        {
+          "oldId": "miss158-8",
+          "text": "calendar-month-invariant 的 DT-esc4-tip:前提(起訖鈕被截斷且是可見焦點)沒成立時直接判綠,連 --selftest 的對照組(用字距造截斷)也一樣 —— 對照組沒造出前提時應判儀器失效,不是「沒抓到」;CI 每格都跑 --selftest",
+          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):scripts/calendar-month-invariant.mjs:876-879 `if (!(t.truncated && t.fv))` → check('DT-esc4-tip', t.any === 0) 後 return,沒有區分正式判定與對照組"
+        }
+      ]
     },
     {
       "id": "BL-089",
@@ -2548,6 +2595,8 @@
       "title": "Calendar 檢視(與底下的 SegmentedControl 項目)不能逐項「看得到但還不能用」並帶原因:SegmentedControl 只有整組停用,逐項停用時焦點跳過、沒有原因提示",
       "rootCause": "segmented-item-no-focusable-disabled-with-reason",
       "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):governance/backlog/items.json BL-096 suggestion:「…各家分歧 → 列 product-ui-ux-decision 給 user」;evidence 沒引 research-158-decisions-interaction(全正本只有 BL-125 引用它)",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):research-158-decisions-interaction-2026-12-01.md:13 總表「BL-096 … 結論(不用問)」、:56-67 十點結論、:69-75 改動清單",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/SegmentedControl/segmented-control.tsx:47 / :111 / :141 仍只有整組 disabled(resolvedDisabled);項目層沒有「可聚焦的停用 + 原因」參數",
         "2026-12-01 重核(main c706cbf7):ds-changes 155 / 156 / 157 無 SegmentedControl 條目;158 研究代理 R2 已排 BL-096 研究(notes/progress-158.md:18)",
         "workspace 2026-11-30 清晨跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-calendar-view-disabled-reason.md):Tasks Calendar 先只給月,日 / 週擺出來停用、滑過與聚焦顯示「Coming soon」",
@@ -2555,7 +2604,14 @@
         "meta-patterns M8 子規則:從 Button 外推到分段控制項目是新主張,要重新 benchmark"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.156 與 BL-094 同一批:先 WebFetch ≥3 家一手原文查分段控制 / 檢視切換的停用項能否聚焦、怎麼給原因(各家分歧 → 列 product-ui-ux-decision 給 user);定案後 SegmentedControl 項目加停用帶原因(名稱過命名三重 test),Calendar views 消費同一能力;閘量滑過 / 聚焦出原因、讀屏念得到、對照組;定了通知 workspace 參數名"
+      "suggestion": "0.1.0-beta.158(2026-12-01 研究定案,不用問 user;tmp/wip-2026-11-25-backup/notes/decisions/research-158-decisions-interaction-2026-12-01.md):有給原因的停用項方向鍵停得到、Enter / 空白不切換、值不變;沒給原因的照舊跳過;原因用 Tooltip(預設上方)、不寫在項目裡;讀屏 aria-disabled + 常駐 aria-describedby;參數沿用 DropdownMenu 的 disabled + disabledReason;行事曆「只開一種檢視不畫切換」要把停用項算進去、預設檢視改第一個可用的;閘量滑過 / 聚焦出原因、讀屏念得到、對照組;定了通知 workspace。觸控上看原因跟著 BL-006。BL-003 收尾(選單停用原因沒有瀏覽器閘等,見 parts)同批做",
+      "parts": [
+        {
+          "oldId": "miss158-5",
+          "text": "選單停用項帶原因(BL-003,0.1.0-beta.154 已出貨)的收尾沒登記:沒有任何瀏覽器閘守「停得到、Enter 不執行、滑過 / 停到出原因、aria-describedby 常駐、第一下 Esc 只收提示」;keyboard-model-canonical 沒補這一節;SubTrigger 型別仍收 disabled(規格「有子選單的項目不停用」);有原因時 DS 屬性蓋掉呼叫端的 onFocus / aria-describedby。158 研究給 BL-096 的做法寫「沿用 DropdownMenu 停用原因那支瀏覽器閘」,但那支閘不存在",
+          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):grep「disabledReason|disabled-reason|停用原因|reasonId」於 scripts/ 與 ds-canonical/hooks/ → 0 檔;scripts/dropdown-menu-keyboard-invariant.mjs:371 只驗開關列的 aria-disabled"
+        }
+      ]
     },
     {
       "id": "BL-097",
@@ -2603,6 +2659,7 @@
       "title": "DataTable 列拖曳把手(portal、position fixed)層級寫死 z 50,畫在遮罩 z-30 / 並存對話框 z-40 上面;觸控點列後沒有 pointerleave,把手一直算「滑過」而留在畫面上",
       "rootCause": "row-drag-handle-z50-and-hover-visibility-on-touch",
       "evidence": [
+        "2026-12-01 遺漏掃描:158 研究建議把手加 touch-action: none —— 不做;user 2026-12-01「跟手機相關該做的任務就只有 hover 的行為該成跟原生的一樣不特別阻擋，應該只有這件事吧？」(觸控相關只做 BL-006)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.tsx:1528 列拖曳把手 inline style 仍 `zIndex: 50`(position fixed,:1522)",
         "2026-12-01 重核(main c706cbf7):可見性仍是 rowHovered || buttonHovered || dragging:data-table.tsx:1302-1303、:1390、:1398、:1410(觸控沒有 pointerleave 時不會收)",
         "workspace 2026-11-30 跨 session 訊息(逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-30-workspace-drag-handle-z-and-agent-mask.md) 第 1 條;重現 workspace #/tasks/P9/views/list、Playwright hasTouch + touchscreen.tap",
@@ -3225,6 +3282,119 @@
         "workspace 2026-12-01 回報(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-glob-advisory-bootstrap.md):157 升級分支 setup:all 同一錯誤,Verify consumer 預期同樣失敗",
         "GitHub advisory API 2026-12-01 讀回:GHSA-3g3m-2fjr-6pw4 updated 2026-11-30T15:53:23Z,glob >= 9.0.0, < 13.0.7 patched 13.0.7;>= 14.0.0, <= 14.0.1 patched 14.0.2;registry glob 13.0.7 發於 2026-11-06,相依與 13.0.6 相同",
         "scripts/lib/governance-dependency-bootstrap.mjs:673-686 glob 認列逐字比 range 9.0.0 - 14.0.1 / >=9.0.0 <=14.0.1(:348-361 說明 2026-11-05「修正只在新大版」已不成立)"
+      ]
+    },
+    {
+      "id": "BL-130",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "主資料夾(user 開 session 的那份 repo)停在 pkg/b3 @52663cc0(0.1.0-beta.153 那時),從那裡開的 session 載入的 AGENTS.md / rules / hooks / 待辦規則全是過期版,發版同意 hook 也因此一直 integrity failure;11-29 計畫的「發版後用 git 底層切回 main」一直沒做",
+      "rootCause": "main-folder-stale-branch",
+      "valueGate": "②",
+      "suggestion": "主資料夾切回最新 main(user 2026-12-01 開工時已收到同步指令;session_start hook 寫「AI 不替 user 跑」);同步前從主資料夾開的 session 載入過期規則、發版同意 hook integrity failure。BL-032 的 A39 把這狀態寫成正常的那句一併改正",
+      "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):git -C <主資料夾> rev-parse --abbrev-ref HEAD → pkg/b3;git log -1 → 52663cc0;origin/main 實際是 c706cbf7(0.1.0-beta.157),主資料夾本地 origin/main 還停在 a40acfca",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):主資料夾 packages/design-system/ds-canonical/rules/work-process.md:2「v7(2026-11-28)」vs repo 同檔 :74 已有 v8 列(本 session 開場載入的就是 v7)",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):主資料夾 governance/backlog/README.md 規則 6 條、items.json 54 項 vs repo(pkg/b158)9 條(含第 7–9 條回寫 / userHold / 決策頁只從正本出)、129 項",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):git -C <主資料夾> ls-files -v 標 S(skip-worktree)5 檔:.claude/settings.json、.claude/skills/README.md、consumer-feedback-triage/SKILL.md、design-system-audit/SKILL.md、historical-bugs.md(平台鎖的路徑,11-28 用同法切過分支)",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):NEXT-SESSION-155b.md:11、NEXT-SESSION-157.md:23:record_release_consent.sh「一直 integrity failure(主資料夾 HEAD 舊)」→ 每次發版都改手動 release:consent",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):正本沒有對應項:BL-032 part A39 只管已發版分支 / empty-home 收尾,且把「主資料夾在 pkg/b3」寫成正常;BL-022 是搬出雲端硬碟(user 動作)"
+      ]
+    },
+    {
+      "id": "BL-131",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "「從零開一個產品」兩個入口(範本 repo / npx qijenchen-ds-init)的說明都沒寫「要自己建 GitHub 遠端、把 main 設成受保護 + 必過 Verify consumer」,但產品端 AGENTS.md 的流程以受保護 main 為前提",
+      "rootCause": "new-product-docs-missing-remote-protection",
+      "valueGate": "recordOnly",
+      "suggestion": "兩個入口的說明(packages/design-system/README.md「從零開一個產品」、範本 README)補一句:自己建 GitHub 遠端、main 設受保護 + 必過 Verify consumer",
+      "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/README.md「從零開一個產品」段(:13-39)只有 init / --setup / 重開 / 台灣簽章疑難排解,grep「branch protection|ruleset|保護|git remote」0 筆",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):template/ds-product-template/README.md grep「branch protection|ruleset|protected main|git remote add」0 筆",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):template/ds-product-template/AGENTS.md:10「Merge enforcement is protected `main` requiring exactly one `Verify consumer` check」、:102「one PR into protected `main`」",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):progress-157.md:61 當時判「既有缺口、非 ①②③、不修,記此」—— 只記在交接檔,沒進正本"
+      ]
+    },
+    {
+      "id": "BL-132",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 沒有「目前開著詳情 / 並排面板的那一列」的狀態:對話框「並排編輯面板」範例點列開面板後,表格上看不出是哪一列在編輯(交接寫「記,158 評估」,沒進正本)",
+      "rootCause": "datatable-no-active-row-state",
+      "valueGate": "recordOnly",
+      "suggestion": "畫面新增,沒有 user 要求、沒有看得到的錯;只記。若下游要,再研究世界級做法後問 user",
+      "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Dialog/dialog.stories.tsx:1051 `const [openId, setOpenId] = useState(…)`、:1063 `setOpenId(row.id)` —— 開著哪一列只存在範例自己的 state,沒有傳給 DataTable",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):git grep「activeRow|aria-current|openRowId|currentRowId」於 packages/design-system/src/components/DataTable/*.ts(x)(排除 stories)0 筆",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):若要在表格上畫出來屬畫面新增,做之前要過世界級查證並視情況問 user(AGENTS.md 產品 / UI 取捨)"
+      ]
+    },
+    {
+      "id": "BL-133",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "「並排編輯面板:任務類型設定」範例:面板裡改了沒存就點另一列或關面板,修改直接丟掉、沒有任何提示(範例情境不真實,交接寫「記」)",
+      "rootCause": "side-panel-example-drops-unsaved-edits",
+      "valueGate": "recordOnly",
+      "suggestion": "範例改成真實:切列 / 關面板前若有未存修改,照 DS 既有確認對話框做法提示(story-rules 範例最高準則)",
+      "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Dialog/dialog.stories.tsx:1014 只有「重設」看 form.isDirty;:1063 切列直接 setOpenId(row.id)、:1068 / :1075 關面板直接 setOpenId(null),都不看 isDirty"
+      ]
+    },
+    {
+      "id": "BL-134",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "SelectMenu / Command(cmdk)滑鼠移到停用項上時,反白還停在上一個滑過的項目;DropdownMenu(Radix)同一動作會清掉反白 —— 兩種選單行為不一致(交接說要記,沒進正本)",
+      "rootCause": "cmdk-hover-highlight-stays-on-disabled",
+      "valueGate": "recordOnly",
+      "suggestion": "先在瀏覽器實測(讀碼推論);屬實就讓 SelectMenu / Command 滑到停用項時清反白,與 DropdownMenu 一致 + 閘",
+      "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command.tsx:664 停用項 `data-[disabled=true]:pointer-events-none`;:667-669 反白只在 cmdk Item 的 onPointerMove → select() 時搬",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Command/command-disabled-reason.tsx:45「cmdk 對停用項把 onPointerMove 設成 undefined」;Command 全檔沒有離開清單 / 停用項時清反白的處理(grep pointerleave 0 筆)",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):讀碼推論;要在建好的 storybook 滑過 SelectMenu「選項狀態」範例的停用項實測一次再定修不修"
+      ]
+    },
+    {
+      "id": "BL-135",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "分頁尾端「+」(TabsList endContent)只有放在獨立外框裡的範例,沒有「放在頁首 ChromeHeader tabsSlot 裡」的範例 —— 下游 Tasks 正是這樣用",
+      "rootCause": "tabs-endcontent-in-header-example-missing",
+      "valueGate": "recordOnly",
+      "suggestion": "補一則頁首 ChromeHeader tabsSlot 裡放 TabsList endContent「+」的範例(下游 Tasks 實際用法)",
+      "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):有 tabsSlot 的 6 份 stories(header-canonical / dialog.anatomy / app-shell / dialog / layoutSpace / agent-panel)grep endContent 0 筆",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Tabs/tabs.stories.tsx:453-471 ProjectViewTabs(:466 外框、:471 endContent)放在 `border … p-loose` 的獨立框裡,不在頁首"
+      ]
+    },
+    {
+      "id": "BL-136",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "按鈕與分段控制的規格把「清單 / 看板 / 行事曆」檢視切換一律指向 SegmentedControl,沒寫「工具列尺度」這個條件;頁面層級、使用者自建的檢視分頁(下游 Tasks,0.1.0-beta.154 起 Tabs 尾端「+」)用的是 Tabs,兩處說法讀起來衝突",
+      "rootCause": "view-switch-spec-missing-toolbar-scale-condition",
+      "valueGate": "recordOnly",
+      "suggestion": "button.spec / segmented-control.spec 把「清單 / 看板 / 行事曆用 SegmentedControl」補上「工具列尺度」條件,頁面層級、使用者自建的檢視分頁用 Tabs",
+      "evidence": [
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/Button/button.spec.md:82「Toggle filter / view-mode 多選一(列表 / 看板 / 時間軸)| SegmentedControl」、:431「視圖切換(清單 / 看板 / 時間軸,三選一)… 應使用 Segmented Control」",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:46「表單內的互斥選項:… 檢視模式(清單 / 看板 / 行事曆)」",
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):對照 packages/design-system/src/components/Tabs/tabs.spec.md:51-59「Tabs 與 SegmentedControl 的分界」(規模 / 角色 / 生命週期)與 :194 尾端「+」= 專案的自建檢視"
       ]
     }
   ]
