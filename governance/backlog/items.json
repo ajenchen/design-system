@@ -122,7 +122,7 @@
         "Q13",
         "Q14b"
       ],
-      "title": "Calendar 完整功能第二段:週 / 日 / 議程三種檢視、拖選新增、時區(第一段月檢視已在 0.1.0-beta.151 出貨)",
+      "title": "Calendar 週 / 日 / 議程第二批:拖選新增、時間格跨天拖、顯示用時區、月檢視點週數切到週檢視(月檢視 0.1.0-beta.151、週 / 日 / 議程第一批 0.1.0-beta.154 已出貨)",
       "kind": "user-directed",
       "source": [
         {
@@ -153,10 +153,12 @@
       ],
       "rootCause": "calendar-phase-2-not-built",
       "status": "open",
-      "verifiedAt": "564d6377",
+      "verifiedAt": "c706cbf7",
       "evidence": [
-        "packages/design-system/src/components/Calendar/calendar.spec.md:23「第一段(月檢視)已在 0.1.0-beta.151 實作」",
-        "packages/design-system/src/components/Calendar/calendar.tsx 沒有 view / defaultView / onViewChange(grep 0 筆);calendar.spec.md:53 第二段 API 形狀只寫到【AI 推導】",
+        "2026-12-01 重核(user 抓到本項沒回寫):packages/design-system/src/components/Calendar/calendar-views.spec.md:11「0.1.0-beta.154 第一批:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換。**第二批(未做,BL-004)**:拖選新增…、時間格跨天拖…、顯示用時區 `timeZone`(D14)、月檢視週數點了切週檢視【Q10b(定)】」;calendar.tsx:439 `CalendarView = 'month' | 'week' | 'day' | 'agenda'`、:580-582 view / defaultView / onViewChange 已有",
+        "下面 parts 的 Q12 / Q13 / Q13b / Q14b 已在 2026-11-28 答完並在 154 落地(拖選中的樣子已定:calendar-views.spec.md:148),只作歷史",
+        "(2026-11-29 前的舊證據)packages/design-system/src/components/Calendar/calendar.spec.md:23「第一段(月檢視)已在 0.1.0-beta.151 實作」",
+        "(2026-11-29 前的舊證據,已不成立)calendar.tsx 沒有 view / defaultView / onViewChange;calendar.spec.md:53 第二段 API 形狀只寫到【AI 推導】",
         "2026-11-28 開工前研究(45 分,一手來源逐字;notes/decisions/research-calendar-views-2026-11-28.md):27 項由既有規格 / 世界級一致推得(D1–D27,含現在時間線用 --info、議程不列空日子、上班時段不上色、開啟捲到 7 點)。依 DS 同目的既有做法(M23)AI 直接定:全天列塞不下 = 月格 +N 清單;空白時段滑過 = 同月格不變色只有手形(8 家 5 家同);拖選中 = DataTable 區間格淡藍反白(不撞今天實心底 C8)。先照建議做、做出圖給 user 看:議程一次 7 天、時間格整點線 + 半點淡虛線。問 user 4 題(決策頁 https://claude.ai/artifact/4bHAv9PWbbVxNGwUiDCUEf,product-ui-ux-decision):1 議程長相(建議丙)、2 週 / 日事件方塊(建議甲 淡底 + 左色條)、3 重疊(建議甲 並排等寬)、4 週 / 日鍵盤(建議甲 方向鍵走到每個時段)。開工前補查:時間格跨天拖(各只一家)。",
         "2026-11-28 user 回決策頁:第 4 題 週 / 日鍵盤 定案甲(方向鍵走得到每個時段、Enter 在該時段新增、F2 進格);第 1 題問丙的間距要畫給他看;第 2 題傾向甲(淺色、跟月一致)但先問時間欄佔位 / dark mode 不透格線 / 色條間距 / 實色是否 solid Tag;第 3 題問句傾向並排、問並排上限與溢出 +N。研究者做新頁回答(scratchpad/cal-page2)。",
         "2026-11-28 定案:議程 = 丙(日期左欄、同一天寫一次)+ 間距全部 layoutSpace loose(16 / 24)、拿掉日期與事件之間的直線、日期左右等距(日期框左右 8 對稱);週 / 日事件 = 丙 淡底(= 月格全天長條 CAT_EVENT)、沒有色條,深色墊不透明底;重疊 = 乙,塞法照 FullCalendar eventMaxStack(每天各自算、排序同月格 :306、放最左空道、只相接不算重疊、到上限整筆收、收起的依重疊連鎖併組一個 +N、+N 貼欄右緣、點開清單只列該組)、上限依欄寬算。待定:重疊時 +N 與窄事件的實際樣式(user:圖不切實際)→ 照真實比例重做(第四頁)。鍵盤甲已定。"
@@ -180,7 +182,7 @@
         }
       ],
       "order": 3,
-      "orderReason": "你明確要做、規格已定一半;大,開工前先把 Q12 / Q13 / Q14b 三題一次問你"
+      "orderReason": "你明確要做;第一批已在 0.1.0-beta.154 出貨,剩第二批四件(拖選中的樣子、週數切週已定;時間格跨天拖開工前照規格補一手研究,calendar-views.spec.md:11)"
     },
     {
       "id": "BL-005",
@@ -2486,7 +2488,7 @@
         }
       ],
       "order": 17,
-      "orderReason": "下游要的新功能,你 2026-12-01 已定範圍;前一個 session 預告下游 0.1.0-beta.159",
+      "orderReason": "下游要的新功能,你 2026-12-01 已定範圍;原預告下游 0.1.0-beta.159,你 2026-12-01 問「一定要分那麼多版本嗎？不能下一個版本就把所有問題都修完？」→ 併入 0.1.0-beta.158(已通知下游)",
       "rootCause": "coachmark-requires-anchor",
       "evidence": [
         "要改的只有 Coachmark:①不指定錨點時固定右下角、邊距同 Toast(sonner 常數,不寫 loose);②⌥T / Alt+T 跳進右下角那一區找得到它(鍵盤方式 user 選「沿用 ⌥T 跳進右下角整區」);③Esc 只在焦點在它裡面時才關",

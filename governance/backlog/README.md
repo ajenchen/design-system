@@ -18,6 +18,7 @@
 4. **AI 自己發現的**(`engineering` / `consumer-report`)必附 `valueGate`(① 看得到的錯 / ② CI 紅或弄壞既有 / ③ user 要求 / `recordOnly` 只記)與 `suggestion`(建議做法),由協調者照 `packages/design-system/ds-canonical/rules/work-process.md` 分批自動做,不進 user 的視圖。
 5. **未結項要有查證**:`open` / `in-progress` / `blocked` 必附 `verifiedAt`(查證時的 commit 短碼)與 `evidence`(檔:行,或指令與輸出)。查不到、已修好、前提已不在的不收進來。`done` 必附 `doneRef`(版號或 commit),`dropped` 必附 `droppedReason`;做完改狀態,不刪項。
 6. **給 user 看之前先重跑查證**:`node scripts/verify-backlog.mjs governance/backlog/items.json` 重跑有 `verifyCmd` 的項(輸出含 `fixedSignal` = 已解);沒有 `verifyCmd` 的照 `evidence` 人工核對一次。已解的先改成 `done` 再產生視圖、再給 user。
+7. **做過的事當場回寫**(`scripts/backlog-reconcile.mjs`,CI 必跑):PR 裡任何 commit 訊息提到未結的 `BL-編號`,同一個 PR 就要改到正本的那一項(做完 → `done` + `doneRef`;做了一部分 → 標題與證據改成只剩什麼;只是查過 → 至少更新 `verifiedAt`)。這個 PR 新增或改過的未結項,`verifiedAt` 一律寫查證時 **origin/main** 的 commit —— 分支 commit 在 squash 合併後查不到。錨(2026-12-01):0.1.0-beta.154 發版訊息寫了 BL-004、正本沒回寫,下一個 session 把做完的週 / 日 / 議程當成沒做列給 user;user:「行事曆各種檢視不是已經做完了嗎？若是的話，你他媽是否又沒有自動自主整理待辦事項？root cause是啥？又沒按照工作規範整理？」
 
 ## 怎麼加一項
 
