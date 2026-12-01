@@ -919,7 +919,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "5e67fc8c6d472cfc6643e25f51c5a9bb35fe091bcbd80a375b32f95e288eae89",
+      "sha256": "0b68062ad5fbe2b4bf0cf363605789f7d34c346a988c57ca087dd01fb199bfda",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1063,7 +1063,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "7398fa303164603e29374616368a58c191cb7fe320f7841490fea315497057ab",
+      "sha256": "642be5978ea9732f4d5e7824c22566c2996caf5f02ec394b1ef7be435e2b8fee",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"

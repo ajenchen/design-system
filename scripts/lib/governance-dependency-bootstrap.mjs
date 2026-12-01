@@ -338,6 +338,35 @@ function matchesExactAdvisorySet(finding, name, advisories) {
     })
 }
 
+// 2026-12-02 tar 認列 GHSA-25mm-r35j-6hgm(high,上游 2026-12-01T19:27Z 發布;UnpackSync 遇到任何失敗項目之後串流永不結束)。
+// DS PR #185 bdcc40ee 每個 job 在 setup:dependencies 停下的那一句:
+//   range=<=7.5.20 || >=7.5.22 <8.0.0 nodes=node_modules/npm-runtime-tar-patch|node_modules/npm/node_modules/tar effects=npm
+//   via=GHSA-r292-9mhp-454m|GHSA-25mm-r35j-6hgm
+// 通報寫的範圍是 >=7.5.22 <8.0.0,修正只在 8.0.0。範圍不等於漏洞本身(M37):通報原文的重現程式在 tar 7.5.19(npm 內建)、
+// 7.5.21、7.5.22、7.5.24 都卡住(串流不結束),同一支程式換成正常封存每一版都正常結束(對照組);7.5.21 與 7.5.22 的 62 支
+// .js 逐位元組相同(兩版只差 package.json 版號、options.d.ts 的 transform 回傳型別與 .map)—— 整條 7.x 都受影響,
+// 改釘 7.5.21 只是躲出通報範圍,不是修。8.0.0 不可行:要 Node >=22、改成沒有相依、子路徑匯出不同、API 對不上
+//(同一支重現程式在 8.0.0 直接 TypeError);npm 最新的 11.21.3 / 12.2.3(2026-11-18)仍宣告 tar ^7.5.22。
+// 曝險 = 0:這則只在 `x({ sync: true })` 不帶 file、或直接 `new UnpackSync()` 時成立。npm 11.19.0 內建樹裡 require tar 的
+// 7 支檔:pacote lib/fetcher.js:385(非同步 tar.x 串流,#tarxOptions :421 沒有 sync)、pacote lib/dir.js:81(tar.c)、
+// node-gyp lib/install.js:211 / :234(非同步 tar.extract;而且我們的 npm 一律 ignore-scripts,node-gyp 不會被叫起)、
+// libnpmdiff lib/untar.js:11(tar.list)、libnpmdiff lib/tarball.js:18(tar.c)、npm lib/utils/tar.js:57 與
+// lib/commands/stage/download.js:48(tar.t)。tar 套件以外整個內建樹 grep `UnpackSync` / `sync: true` 0 處
+//(同一條 grep 在 tar/dist/commonjs/extract.js 抓得到 UnpackSync,證明 grep 有效)。dev-only CLI 內部,不進產品。
+// 修補層維持 7.5.22(它仍修掉 r292);節點多了修補層那份(npm-runtime-tar-patch 是根目錄的 devDependency → isDirect=true)。
+// 兩個形狀都由治理版 npm 11.19.0 對本 repo 鎖檔實跑(audit --package-lock-only):
+//   (1) 鎖檔記 npm 內建原裝 7.5.19(DS / 範本 main 的鎖檔)= 上面 CI 那一句;
+//   (2) 鎖檔把 npm 內建 tar 記成修補層 7.5.22(見下方 npm 分支形狀 (C) 的成因)= 只剩 25mm 一則。
+//       這時 npm 那筆回到 high、via 含 tar(= 形狀 (B)),不是 (C);(C) 只在報告裡沒有 tar 時才會出現。
+// 順序 = npm audit 回傳順序。上游若把範圍更正成涵蓋 7.x,形狀會再變、CI 會再紅 —— 那是預期的 fail closed,屆時照實重新認列。
+const ACKNOWLEDGED_TAR_AUDIT_NODES = Object.freeze(['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar'])
+const TAR_ADVISORY_R292 = Object.freeze({ source: 1145647, range: '<=7.5.20', url: 'https://github.com/advisories/GHSA-r292-9mhp-454m', severity: 'high' })
+const TAR_ADVISORY_25MM = Object.freeze({ source: 1251052, range: '>=7.5.22 <8.0.0', url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high' })
+const ACKNOWLEDGED_TAR_AUDIT_PREIMAGES = Object.freeze([
+  Object.freeze({ findingRange: '<=7.5.20 || >=7.5.22 <8.0.0', advisories: Object.freeze([TAR_ADVISORY_R292, TAR_ADVISORY_25MM]) }),
+  Object.freeze({ findingRange: '>=7.5.22 <8.0.0', advisories: Object.freeze([TAR_ADVISORY_25MM]) }),
+])
+
 function matchesVerifiedBraceExpansionAuditPreimage(finding) {
   return VERIFIED_BRACE_EXPANSION_AUDIT_PREIMAGES.some((preimage) => (
     finding.range === preimage.findingRange
@@ -729,20 +758,17 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     // 2026-08-28 upstream re-score: GHSA-r292-9mhp-454m moderate→high (CVSS 7.5), advisory source
     // renumbered 1124287→1145647, patched tar = 7.5.21. Our security overlay already ships 7.5.22,
     // so exposure is unchanged — this pins the re-scored registry shape, drift still fails closed.
+    // 2026-12-02:形狀換成 ACKNOWLEDGED_TAR_AUDIT_PREIMAGES(GHSA-25mm 認列,說明在該常數上方);
+    // 只有 r292 一則、節點只有 npm 內建那份的舊形狀現在判漂移。
     invariant(
       finding.severity === 'high'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/tar'])
+        && finding.isDirect === true
+        && exactArray(finding.nodes, ACKNOWLEDGED_TAR_AUDIT_NODES)
         && exactArray(finding.effects, ['npm'])
-        && finding.range === '<=7.5.20'
-        && Array.isArray(finding.via)
-        && finding.via.length === 1
-        && finding.via[0]?.source === 1145647
-        && finding.via[0]?.name === 'tar'
-        && finding.via[0]?.dependency === 'tar'
-        && finding.via[0]?.url === 'https://github.com/advisories/GHSA-r292-9mhp-454m'
-        && finding.via[0]?.severity === 'high'
-        && finding.via[0]?.range === '<=7.5.20',
+        && ACKNOWLEDGED_TAR_AUDIT_PREIMAGES.some((preimage) => (
+          finding.range === preimage.findingRange
+            && matchesExactAdvisorySet(finding, 'tar', preimage.advisories)
+        )),
       `npm audit tar finding differs from the exact remediated bundled preimage(${shape})`,
     )
     return
@@ -777,6 +803,10 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     // 2026-12-01:(B) 的 via 隨 glob 兩則重算從 26 個名字縮成 14 個(見 NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE 上方說明);
     // (C) 照舊由 (B) 拿掉 tar 推導。本機以治理版 npm 對鎖檔實跑:原鎖檔 = (B)(high、`*`);把內建 tar 記成 7.5.22(另一變體
     // 再加 brace-expansion 5.0.12)= (C)(moderate、`7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0`)。
+    // 2026-12-02:GHSA-25mm(>=7.5.22 <8.0.0)發布後,同兩個變體再以治理版 npm 對鎖檔實跑:鎖檔記 7.5.22 的 tar(內建那份與
+    // 修補層那份)都落在 25mm 範圍,報告裡多了 tar 那筆(ACKNOWLEDGED_TAR_AUDIT_PREIMAGES 第二個形狀),npm 這筆隨之回到
+    // high、via = (B) 的 14 個名字(含 tar)、range 仍是上面那串 —— 走 (B),不是 (C)。(C) 的條件一字不改:它描述的是
+    //「報告裡沒有 tar」那一種,只在 25mm 撤回或修補層換成範圍外版本時才會再出現。
     const governed = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
     const shared = finding.isDirect === true
       && exactArray(finding.nodes, ['node_modules/npm'])
@@ -1124,13 +1154,25 @@ function overlayExcludes(range, version) {
   try { return !metavulnerabilityRangeCovers(range, version) } catch { return false }
 }
 
+// 2026-12-02(GHSA-25mm):tar 那筆的節點變成「修補層那份(node_modules/npm-runtime-tar-patch)+ npm 內附那份」兩個。
+// 不認這個形狀的話:base 鎖檔記修補層版本(25mm 一則)、候選記原裝(r292 + 25mm)→ r292 被判 new-advisory 誤擋(11-28 錨例
+// 重現)。兩節點只在 slot.aliasNode 存在(receipt 的 auditClosure 驗過修補層那份在磁碟上剛好是修補層版本)時才認,
+// 節點集合必須剛好是 { aliasNode, node };多一個、換一個、或 receipt 沒驗過修補層那份 → 照舊嚴格。
+function isOverlaySlotNodeSet(nodes, slot) {
+  if (nodes.length === 1) return nodes[0] === slot.node
+  return typeof slot.aliasNode === 'string'
+    && nodes.length === 2
+    && nodes.includes(slot.node)
+    && nodes.includes(slot.aliasNode)
+}
+
 function normalizeOverlaySlotFindings(findings, overlaySlots) {
   const normalized = new Map()
   const remediated = []
   for (const [name, finding] of findings) {
     const slot = overlaySlots.find((entry) => entry.package === name)
     const nodes = Array.isArray(finding.nodes) ? finding.nodes : []
-    if (!slot || nodes.length !== 1 || nodes[0] !== slot.node) {
+    if (!slot || !isOverlaySlotNodeSet(nodes, slot)) {
       normalized.set(name, finding)
       continue
     }

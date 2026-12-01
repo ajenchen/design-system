@@ -529,6 +529,46 @@ test('upgrade differential still blocks what the overlay does not cover', () => 
   }
 })
 
+// 2026-12-02 GHSA-25mm-r35j-6hgm(>=7.5.22 <8.0.0)之後,tar 那筆多了修補層那份節點(npm-runtime-tar-patch,7.5.22 也在範圍)。
+// 下面兩個 tar 形狀逐字取自當天以治理版 npm 11.19.0 對 DS 鎖檔 audit --package-lock-only 實跑:鎖檔記內建原裝 7.5.19
+//(= DS PR #185 CI 那一句)/ 鎖檔把內建 tar 記成修補層 7.5.22(只剩 25mm)。
+const TAR_25MM_NODES = Object.freeze(['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar'])
+const TAR_ADVISORY_25MM = Object.freeze({ source: 1251052, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', range: '>=7.5.22 <8.0.0' })
+const PRISTINE_TAR_25MM = Object.freeze({ ...BUNDLED_TAR, isDirect: true, range: '<=7.5.20 || >=7.5.22 <8.0.0', nodes: TAR_25MM_NODES, via: [...BUNDLED_TAR.via, TAR_ADVISORY_25MM] })
+const LOCKED_OVERLAY_TAR_25MM = Object.freeze({ ...BUNDLED_TAR, isDirect: true, range: '>=7.5.22 <8.0.0', nodes: TAR_25MM_NODES, via: [TAR_ADVISORY_25MM] })
+// 正式 receipt 的 auditClosure(verifyInstalledNpmAuditClosure 逐檔讀磁碟)含修補層那兩份;欄位取自 repo 自己的修補層契約。
+const overlayAliasClosure = (overrides = {}) => [
+  { path: `node_modules/${installedOverlayReceipt.alias}`, name: installedOverlayReceipt.package, version: installedOverlayReceipt.version, dependency: null },
+  { path: `node_modules/${installedOverlayReceipt.secondaryAlias}`, name: installedOverlayReceipt.secondaryPackage, version: overrides.secondaryVersion ?? installedOverlayReceipt.secondaryVersion, dependency: null },
+]
+const receiptWithClosure = Object.freeze({ ...installedOverlayReceipt, auditClosure: overlayAliasClosure() })
+
+test('upgrade differential keeps the overlay basis when tar also lists the overlay alias node (GHSA-25mm shapes)', () => {
+  const lockedBase = () => upgradeAudit('protected-base', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, LOCKED_OVERLAY_TAR_25MM])
+  const pristine = (label, tar = PRISTINE_TAR_25MM) => upgradeAudit(label, [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, tar, BUNDLED_BRACE_EXPANSION])
+  // 錨例:base 鎖檔記修補層版本(只剩 25mm)、候選在原裝磁碟上重算(r292 + 25mm)→ r292 是修補層已修、25mm 兩邊都有 = 繼承,不擋。
+  const fixedDiff = diffAuditFindings(lockedBase(), pristine('candidate'), { installedOverlayReceipt: receiptWithClosure })
+  assert.equal(verdict(fixedDiff).blocked, null, 'base 記 7.5.22、候選記 7.5.19 不得被判新增')
+  assert.deepEqual(fixedDiff.overlayRemediated.find((item) => item.name === 'tar')?.advisories, ['https://github.com/advisories/GHSA-r292-9mhp-454m'])
+  assert.deepEqual(fixedDiff.inherited.find((item) => item.name === 'tar')?.advisories, ['https://github.com/advisories/GHSA-25mm-r35j-6hgm'])
+  // 拿掉修法(receipt 沒有驗過修補層那份 → 不認兩節點)= 誤擋重現:r292 被判 new-advisory(逐字)。
+  const unfixed = verdict(diffAuditFindings(lockedBase(), pristine('candidate'), { installedOverlayReceipt }))
+  assert.equal(unfixed.blocked, 'GOV-UPGRADE-DEPENDENCY-001:upgrade to 0.1.0-beta.153 introduces 1 vulnerability finding(s) that the consumer protected base does not have:\n  tar high <=7.5.20 || >=7.5.22 <8.0.0(new-advisory)← https://github.com/advisories/GHSA-r292-9mhp-454m')
+  // 修補層那份在磁碟上不是修補層版本(receipt 的 auditClosure 對不上)→ 同樣不認,照舊嚴格。
+  const driftedAlias = Object.freeze({ ...installedOverlayReceipt, auditClosure: overlayAliasClosure({ secondaryVersion: '7.5.21' }) })
+  assert.match(verdict(diffAuditFindings(lockedBase(), pristine('candidate'), { installedOverlayReceipt: driftedAlias })).blocked, /tar high <=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0\(new-advisory\)/)
+  // 對稱:兩邊都記原裝 → 兩邊同樣只剩 25mm,繼承、不誤報成「已修掉」。
+  const symmetric = diffAuditFindings(pristine('protected-base'), pristine('candidate'), { installedOverlayReceipt: receiptWithClosure })
+  assert.equal(verdict(symmetric).blocked, null)
+  assert.deepEqual(symmetric.resolved, [])
+  // 節點集合多一個一般相依那份 → 整筆照舊嚴格(r292 照擋)。
+  const hoisted = verdict(diffAuditFindings(lockedBase(), pristine('candidate', { ...PRISTINE_TAR_25MM, nodes: [...TAR_25MM_NODES, 'node_modules/tar'] }), { installedOverlayReceipt: receiptWithClosure }))
+  assert.match(hoisted.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0\(new-advisory\)← https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m$/)
+  // 修補層版本也在範圍內的 25mm 只在候選出現(base 是 25mm 之前的鎖檔稽核,沒有 tar)→ 照擋,只點名 25mm。
+  const onlyCandidate = verdict(diffAuditFindings(lockedOverlayBase(), pristine('candidate'), { installedOverlayReceipt: receiptWithClosure }))
+  assert.match(onlyCandidate.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0\(package-not-vulnerable-in-base\)← https:\/\/github\.com\/advisories\/GHSA-25mm-r35j-6hgm$/)
+})
+
 const git = (cwd, args, input = undefined) => {
   const result = spawnSync('git', args, { cwd, input, encoding: input === undefined ? 'utf8' : null })
   if (result.status !== 0) throw new Error(String(result.stderr || result.stdout))
