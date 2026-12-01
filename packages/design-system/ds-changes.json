@@ -954,7 +954,9 @@
         {"paths":["packages/design-system/src/components/Empty/empty.anatomy.stories.tsx"],"reason":"只改檔頭 @anatomy-rationale 註解(補一句 2026-12-01 複查仍成立),範例畫面與 Empty 元件都沒有變化;包 L(f214b78f)改了這個檔卻沒登記,release-notes-coverage 紅,本條補上。"},
         {"paths":["packages/design-system/src/components/Dialog/dialog.stories.tsx"],"reason":"只改「超大檔位:兩欄個人設定」左欄 SettingsSectionNav 上方的註解:把原本標【AI 推導】的寫法理由改成指向 sidebar.spec.md「路徑 A」已定的程式給法(BL-002),範例畫面與程式不變。"},
         {"paths":["packages/design-system/src/components/Button/button.tsx","packages/design-system/src/lib/focusable-disabled.ts"],"reason":"Button 的可聚焦停用(按了之後自己變停用時焦點留在原處)抽成 DS 內部共用的 lib/focusable-disabled.ts(不從 root 出口轉出),Button 改消費它;判定、屬性與擋觸發逐字相同,Button 的畫面與行為不變。FieldLabelAction 也消費同一份(行為寫在 FieldLabelAction 那一條)。"},
-        {"paths":["packages/design-system/src/components/Empty/empty.anatomy.stories.tsx"],"reason":"只改檔頭的 @anatomy-rationale 註解(補一句 2026-12-01 複查:empty.tsx 仍沒有 size / variant,豁免理由照舊成立);範例畫面與程式都不變。"}
+        {"paths":["packages/design-system/src/components/Empty/empty.anatomy.stories.tsx"],"reason":"只改檔頭的 @anatomy-rationale 註解(補一句 2026-12-01 複查:empty.tsx 仍沒有 size / variant,豁免理由照舊成立);範例畫面與程式都不變。"},
+        {"backlog":["BL-088"],"reason":"BL-088:月檢視閘 calendar-month-invariant 的 DT-nest 改等元素本身(不再固定睡 300 / 400ms 當就緒)、加慢機器兩面對照組,DT-esc4-tip 對照組沒造出前提記儀器失效;只改 DS 作者端的檢查,不出貨到產品,元件畫面與 API 都沒有變化。"},
+        {"backlog":["BL-052"],"reason":"BL-052:DS 作者端的流程工具 scripts/ci-steps-for-changes.mjs(改到的檔 → CI 會跑哪些步驟)與 work-process.md v9「本機檢查」的「CI 對應」一條;不出貨到產品,元件畫面與 API 都沒有變化。"}
       ]
     }
   }

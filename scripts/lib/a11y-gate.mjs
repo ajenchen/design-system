@@ -5,16 +5,30 @@ function fail(message) {
   throw new Error(`a11y audit gate blocked:${message}`)
 }
 
-/** Closed CLI grammar: enforcement/baseline modes always scan the complete Storybook corpus. */
+/**
+ * 分片(2026-12-01 BL-046):`--gate --shard=<k>/<n>` 只掃「story id 的 sha256 前 8 碼 mod n === k」那一片,判定也只對那一片的基線
+ *(故事清單與指紋都切同一片)。切法只看 story id 本身、不看它在清單裡的位置 —— 新增 / 刪掉一則不會讓其他則換片,
+ * 所以「每一片各自對上基線的那一片」的聯集 = 全掃對上整份基線(多的 / 少的那一則一定落在某一片、那一片紅)。
+ * 只准跟 --gate 一起用;--baseline-write 一律全掃(寫基線要整份)。
+ */
+export const A11Y_SHARD_MAX = 8
+export function a11yShardIndex(storyId, n) {
+  validateStoryId(storyId)
+  if (!Number.isSafeInteger(n) || n < 1 || n > A11Y_SHARD_MAX) fail(`shard count must be 1..${A11Y_SHARD_MAX}`)
+  return Number.parseInt(createHash('sha256').update(storyId).digest('hex').slice(0, 8), 16) % n
+}
+
+/** Closed CLI grammar: enforcement/baseline modes always scan the complete Storybook corpus(--gate 可另帶 --shard,見 a11yShardIndex). */
 export function parseA11yAuditArgs(argv) {
   if (!Array.isArray(argv) || argv.some(argument => typeof argument !== 'string')) fail('argv must be a string array')
-  const parsed = { limit: 0, tag: null, verbose: false, gate: false, writeBaseline: false }
+  const parsed = { limit: 0, tag: null, verbose: false, gate: false, writeBaseline: false, shard: null }
   const seen = new Set()
   for (const argument of argv) {
     let key
     if (['--verbose', '--gate', '--baseline-write'].includes(argument)) key = argument
     else if (argument.startsWith('--story=')) key = '--story'
     else if (argument.startsWith('--tag=')) key = '--tag'
+    else if (argument.startsWith('--shard=')) key = '--shard'
     else fail(`unknown argument:${argument}`)
     if (seen.has(key)) fail(`duplicate argument:${key}`)
     seen.add(key)
@@ -22,7 +36,13 @@ export function parseA11yAuditArgs(argv) {
     if (argument === '--verbose') parsed.verbose = true
     else if (argument === '--gate') parsed.gate = true
     else if (argument === '--baseline-write') parsed.writeBaseline = true
-    else if (key === '--story') {
+    else if (key === '--shard') {
+      const match = /^([0-9])\/([1-9])$/.exec(argument.slice('--shard='.length))
+      const k = match ? Number(match[1]) : NaN
+      const n = match ? Number(match[2]) : NaN
+      if (!match || n > A11Y_SHARD_MAX || k >= n) fail(`invalid shard:${argument.slice('--shard='.length)}(要 <k>/<n>,0 ≤ k < n ≤ ${A11Y_SHARD_MAX})`)
+      parsed.shard = Object.freeze({ k, n })
+    } else if (key === '--story') {
       const value = argument.slice('--story='.length)
       if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) fail(`invalid story limit:${value}`)
       parsed.limit = Number(value)
@@ -36,6 +56,7 @@ export function parseA11yAuditArgs(argv) {
   if ((parsed.gate || parsed.writeBaseline) && (parsed.limit > 0 || parsed.tag !== null)) {
     fail('gate and baseline-write modes must scan the complete unfiltered story corpus')
   }
+  if (parsed.shard && !parsed.gate) fail('--shard is only allowed with --gate (baseline-write and spot checks scan without shards)')
   return Object.freeze(parsed)
 }
 
@@ -149,21 +170,38 @@ function validateBaselineCorpus(baselineDocument) {
   return canonical
 }
 
-/** Compare real axe output with the immutable governance baseline. */
-export function evaluateA11yRegressionGate({ violationsByStory, baselineDocument, scannedStoryIds }) {
+/**
+ * Compare real axe output with the immutable governance baseline.
+ * shard({ k, n },可省):只判那一片 —— 基線先整份驗(digest 照舊對整份),再把基線的故事清單與指紋切成同一片來比;
+ * 掃到的故事必須全在這一片(混進別片的 = 呼叫端切錯,fail closed)。
+ */
+export function evaluateA11yRegressionGate({ violationsByStory, baselineDocument, scannedStoryIds, shard = null }) {
   const currentFingerprints = createA11yFingerprintMap(violationsByStory)
-  const baselineFingerprints = validateBaselineFingerprints(baselineDocument)
+  const fullBaselineFingerprints = validateBaselineFingerprints(baselineDocument)
   const currentCorpus = createA11yStoryCorpus(scannedStoryIds)
-  const baselineCorpus = validateBaselineCorpus(baselineDocument)
+  const fullBaselineCorpus = validateBaselineCorpus(baselineDocument)
   const currentSet = new Set(currentCorpus.storyIds)
   for (const storyId of Object.keys(violationsByStory)) {
     if (!currentSet.has(storyId)) fail(`violationsByStory contains an unscanned story:${storyId}`)
   }
-  const baselineSet = new Set(baselineCorpus.storyIds)
-  for (const key of Object.keys(baselineFingerprints)) {
+  const fullBaselineSet = new Set(fullBaselineCorpus.storyIds)
+  for (const key of Object.keys(fullBaselineFingerprints)) {
     const storyId = key.slice(0, key.indexOf('|'))
-    if (!baselineSet.has(storyId)) fail(`baseline fingerprint references a story outside its corpus:${storyId}`)
+    if (!fullBaselineSet.has(storyId)) fail(`baseline fingerprint references a story outside its corpus:${storyId}`)
   }
+  let baselineCorpus = fullBaselineCorpus
+  let baselineFingerprints = fullBaselineFingerprints
+  if (shard !== null) {
+    if (!isRecord(shard) || !Number.isSafeInteger(shard.k) || !Number.isSafeInteger(shard.n) || shard.k < 0 || shard.k >= shard.n) fail('shard must be { k, n } with 0 ≤ k < n')
+    const inShard = storyId => a11yShardIndex(storyId, shard.n) === shard.k
+    const stray = currentCorpus.storyIds.filter(storyId => !inShard(storyId))
+    if (stray.length) fail(`scanned stories outside shard ${shard.k}/${shard.n}:${stray.slice(0, 3).join(', ')}`)
+    const shardIds = fullBaselineCorpus.storyIds.filter(inShard)
+    // 這一片的基線可以是空的(極小的 corpus);空的就用一個不可能等於任何掃描結果的雜湊,讓「掃到東西 = 多出來」照常紅
+    baselineCorpus = shardIds.length ? createA11yStoryCorpus(shardIds) : { storyIds: [], storyIdsSha256: 'empty-shard' }
+    baselineFingerprints = Object.fromEntries(Object.entries(fullBaselineFingerprints).filter(([key]) => inShard(key.slice(0, key.indexOf('|')))))
+  }
+  const baselineSet = new Set(baselineCorpus.storyIds)
   const missingStoryIds = baselineCorpus.storyIds.filter(storyId => !currentSet.has(storyId))
   const unexpectedStoryIds = currentCorpus.storyIds.filter(storyId => !baselineSet.has(storyId))
   const corpusMatches = currentCorpus.storyIdsSha256 === baselineCorpus.storyIdsSha256

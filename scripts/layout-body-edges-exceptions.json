@@ -119,16 +119,5 @@
     }
   ],
   "pending": [],
-  "triggers": [
-    {
-      "key": "datepicker-range-already-open",
-      "stories": [
-        "design-system-components-datepicker-展示--range-popover-open",
-        "design-system-components-datepicker-展示--show-time-range-popover-open",
-        "design-system-components-datepicker-展示--range-preview-*"
-      ],
-      "trigger": "date",
-      "reason": "區間日期的浮層一開頁就開著(初始那一輪已量),點另一端只是把焦點移到另一個日期,不會再開新的 role=dialog"
-    }
-  ]
+  "triggers": []
 }

@@ -112,7 +112,10 @@
  *           DT-esc4-L1–L4 真 Calendar 四層 Esc(時間欄的日期浮層 → 欄位編輯中 → 詳情 → 清單),每一下只關最內層、焦點回該回的地方;
  *           DT-esc4-tip 每一下之前:焦點所在元素被截斷且是可見焦點時,它的截斷提示是最內層 —— 等它打開、按一下只關它(其他層原樣、焦點不動);
  *           不截斷時不得開著任何提示(字寬依機器字型:Linux CI 起訖鈕會截斷、mac 不會,兩種都照規格判);
- *           DT-nest 點詳情裡面、點詳情裡時間欄的日期浮層,清單都不關;點兩層外面兩層都關。以上每格各一個對照組(MUTANTS,block 'detail')。
+ *           DT-nest 點詳情裡面、點詳情裡時間欄的日期浮層,清單都不關;點兩層外面兩層都關(就緒等元素本身:該關的等它從 DOM 消失、該留的等它開著且動畫停;
+ *           BL-088 兩面對照組:收起動畫拖到 1.5 秒,固定睡 400ms 的舊判法 DT-nest-sleep 紅、現行判法 DT-nest 綠 —— MUTANTS 的 expectGreen;
+ *           收起動畫無限循環(一直掛在 DOM、不卸載)→ DT-nest 紅:「關了」看的是還在不在 DOM,不是 data-state)。
+ *           以上每格各一個對照組(MUTANTS,block 'detail');對照組沒造出它的前提(例:DT-esc4-tip 字距沒撐出截斷)= 儀器失效,不是「沒抓到」。
  *         V 週 / 日 / 議程(calendar-views.spec.md,2026-11-28 第二段第一批;區塊 views,格的定義見該區塊上方註解):V1 時間欄三塊同寬 = 8 × 2 + 最寬刻度字 + 格線
  *           (2026-11-29 起左右各 8【TIMECOL-INSET(定)】);V9 最寬刻度字離欄左 / 欄線 = 8、每個刻度字離欄線 = 8、三塊的欄線同一條 x;
  *           V2 每個事件方塊上下各離線 2【SLOT-29(定)】(量方塊到開始那條線的下緣、結束那條線的上緣;2026-11-29 前上 1、下 0)、V2b「+N」方塊同一條;
@@ -883,6 +886,11 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         })
         const closeTipLayer = async (k, doubleTip = false) => {
           const t = await focusedTip()
+          if (!(t.truncated && t.fv) && doubleTip) {
+            // 對照組(字距撐到截斷)沒造出前提 = 量具沒在量它要量的東西 → 儀器失效,不是「沒抓到」(BL-088 parts miss158-8)
+            instrumentFails.push({ cell: 'DT-esc4-tip', detail: `對照組沒造出前提:第 ${k} 下之前焦點所在的元素${t.truncated ? '被截斷' : '沒有被截斷'}、${t.fv ? '是' : '不是'}可見焦點(字距撐開應造出「截斷 + 可見焦點」)—— 這一格量不到` })
+            return
+          }
           if (!(t.truncated && t.fv)) {
             check('DT-esc4-tip', t.any === 0, `第 ${k} 下之前:焦點所在的元素${t.truncated ? '被截斷' : '沒有被截斷'}、${t.fv ? '是' : '不是'}可見焦點 → 沒有提示這一層;開著的提示 ${t.any} 個(規格 0)`)
             return
@@ -915,12 +923,24 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       }
     } else instrumentFails.push({ cell: 'DT-esc4', detail: 'play 打開的詳情等不到' })
   }
-  if (runs(mutate, 'nestClickGrid')) {
+  if (runs(mutate, 'nestClickGrid') || mutate?.nestSlowClose || mutate?.nestStuck) {
     // DT-nest(P14 巢狀關閉,真 Calendar):點詳情裡面、點詳情裡時間欄自己的日期浮層,清單都不關;點兩層外面 → 兩層都關。
     // 對照組(nestClickGrid):第一下改點格陣上的格子(在清單與詳情外)→ 清單被關 → 紅(證明這一格看得到「清單被關」)
+    // 就緒一律等元素本身(BL-088,M32 第四問「機器慢時還會綠嗎」):該關的等它從 DOM 消失(waitSel closed);該留著的等兩層各自穩定 ——
+    // 不在了,或開著(data-state="open")且自己身上沒有跑著的動畫(收起動畫跑完才判)。2026-12-01 前是點完固定睡 300 / 400ms:
+    // 收起動畫在慢機器上 400ms 還沒跑完 → 詳情 / 清單還在 DOM 裡 → 指控「點外面沒關」(CI 偶發一格紅、重跑全綠)。
+    // 兩面對照組(nestSlowClose):收起動畫拖到 1.5 秒(= 機器慢),同一下點外面 —— 固定睡 400ms 的舊判法看到兩層還在(DT-nest-sleep 紅),
+    // 等元素本身的判法照樣看到兩層都關(DT-nest 綠)。
     const p = await open(STORY.detailFromList, { label: '從清單開詳情(巢狀關閉)', mutate })
     if (p && (await waitSel(detailSel, 'open'))) {
-      const alive = () => page.evaluate(({ d, l }) => ({ detail: Boolean(document.querySelector(d)), list: Boolean(document.querySelector(l)) }), { d: detailSel, l: listSel })
+      // 開著 = 在 DOM 裡且 data-state="open"(收起中的那一層 data-state="closed",不算開著)
+      const alive = () => page.evaluate(({ d, l }) => { const on = (s) => document.querySelector(s)?.getAttribute('data-state') === 'open'; return { detail: on(d), list: on(l) } }, { d: detailSel, l: listSel })
+      // 舊判法(只給 nestSlowClose 對照組):還在 DOM 裡就算在
+      const present = () => page.evaluate(({ d, l }) => ({ detail: Boolean(document.querySelector(d)), list: Boolean(document.querySelector(l)) }), { d: detailSel, l: listSel })
+      const settled = () => page.waitForFunction((ss) => ss.every((s) => {
+        const el = document.querySelector(s)
+        return !el || (el.getAttribute('data-state') === 'open' && !el.getAnimations().some((a) => a.playState === 'running')) // 同 waitSel 'open' 的判準
+      }), [detailSel, listSel], { timeout: 10000 }).then(() => true, () => false)
       if (mutate?.nestClickGrid) {
         const cell = await page.evaluate(() => { const r = document.querySelector('[role="gridcell"][data-calendar-day="2026-07-01"], [role="gridcell"]')?.getBoundingClientRect(); return r ? { x: r.left + r.width - 6, y: r.top + r.height - 6 } : null })
         if (cell) await page.mouse.click(cell.x, cell.y)
@@ -928,7 +948,8 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         const label = await page.evaluate((d) => { const r = document.querySelector(`${d} [data-calendar-detail-field="time"] label`)?.getBoundingClientRect(); return r ? { x: r.left + 2, y: r.top + r.height / 2 } : null }, detailSel)
         if (label) await page.mouse.click(label.x, label.y)
       }
-      await page.waitForTimeout(300); await frames(4)
+      // 按下在同一次事件裡就把該關的那一層切成 data-state="closed"(Radix 在 pointerdown 收);再隔幾個影格讓它 commit,之後等兩層各自穩定
+      await frames(4); await settled()
       const a1 = await alive()
       const field = `${detailSel} [data-calendar-detail-field="time"]`
       // 點時間欄一下就開好日期浮層(同 DT-esc4;不再點起訖鈕)
@@ -938,14 +959,22 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       if (dateOpen) {
         const head = await page.evaluate((dp) => { const r = document.querySelector(`${dp} [role="columnheader"], ${dp} th`)?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, DATE_POPOVER)
         if (head) await page.mouse.click(head.x, head.y)
-        await page.waitForTimeout(300); await frames(4)
+        await frames(4); await settled()
         a2 = await alive()
       }
       await page.mouse.click(5, 5)
-      await page.waitForTimeout(400); await frames(6)
-      const a3 = await alive()
+      if (mutate?.nestSlowClose) {
+        // 對照組的另一面:舊判法(固定睡 400ms + 6 個影格,只看還在不在 DOM)在收起動畫拖長時看到兩層還在 → 這一格紅 = 延遲確實造出了「慢機器」
+        await page.waitForTimeout(400); await frames(6)
+        const bySleep = await present()
+        check('DT-nest-sleep', !bySleep.detail && !bySleep.list, `收起動畫拖到 1.5 秒、點兩層外面後固定睡 400ms:詳情${bySleep.detail ? '還在' : '關了'}、清單${bySleep.list ? '還在' : '關了'}(舊判法)`)
+      }
+      // 該關的等它從 DOM 消失(收起動畫跑完才卸載);判定看「還在不在 DOM」(present)—— 10 秒內沒卸載(例:卡在 data-state="closed"
+      // 的收起動畫裡一直不走)= 沒關,照實判紅。不能用 alive():它只看 data-state="open",卡住的那一層會被當成「關了」(規格核對抓到;對照組 nestStuck)
+      await waitSel(detailSel, 'closed'); await waitSel(listSel, 'closed')
+      const a3 = await present()
       check('DT-nest', a1.detail && a1.list && dateOpen && a2.detail && a2.list && !a3.detail && !a3.list,
-        `點詳情裡面:詳情${a1.detail ? '在' : '關了'}、清單${a1.list ? '在' : '關了'};點詳情裡的日期浮層:${dateOpen ? `詳情${a2.detail ? '在' : '關了'}、清單${a2.list ? '在' : '關了'}` : '日期浮層打不開'};點兩層外面:詳情${a3.detail ? '還在' : '關了'}、清單${a3.list ? '還在' : '關了'}`)
+        `點詳情裡面:詳情${a1.detail ? '在' : '關了'}、清單${a1.list ? '在' : '關了'};點詳情裡的日期浮層:${dateOpen ? `詳情${a2.detail ? '在' : '關了'}、清單${a2.list ? '在' : '關了'}` : '日期浮層打不開'};點兩層外面:詳情${a3.detail ? '10 秒內沒從 DOM 卸載' : '關了'}、清單${a3.list ? '10 秒內沒從 DOM 卸載' : '關了'}`)
     } else instrumentFails.push({ cell: 'DT-nest', detail: 'play 打開的詳情等不到' })
   }
 }
@@ -3282,6 +3311,12 @@ const MUTANTS = [
   { name: '起訖鈕被截斷(字距撐開 = Linux 字寬)時,關截斷提示那一下 Esc 連編輯一起取消', block: 'detail', expect: ['DT-esc4-tip'], escDoubleAt: 'tip', css: '[data-calendar-event-detail] [data-calendar-detail-field="time"] button span { letter-spacing: 3px !important; }' },
   { name: '滑過「下個月」之前「上個月」的提示剛開過(掃描窗口內立即開)', block: 'detail', expect: ['DT-tip-delay'], tipDelaySkip: true },
   { name: '點詳情改成點格子(清單外)', block: 'detail', expect: ['DT-nest'], nestClickGrid: true },
+  // 兩面對照(BL-088):收起動畫拖到 1.5 秒 = 慢機器。固定睡 400ms 的舊判法看到兩層還在(DT-nest-sleep 紅),等元素本身的現行判法仍綠(DT-nest)
+  { name: '收起動畫拖到 1.5 秒(慢機器):固定睡的舊判法誤紅、等元素本身的判法照樣綠', block: 'detail', expect: ['DT-nest-sleep'], expectGreen: ['DT-nest'], nestSlowClose: true,
+    css: '@keyframes dtNestSlowClose { from { opacity: 1 } to { opacity: 0.99 } } [data-calendar-event-detail][data-state="closed"], [data-calendar-more-list][data-state="closed"] { animation: dtNestSlowClose 1500ms linear both !important; }' },
+  // 另一面(規格核對 2026-12-02):收起動畫無限循環 = 兩層一直掛在 DOM、data-state="closed" 不卸載 → 判「沒關」(修前只看 data-state="open" 會判成關了 = 綠)
+  { name: '收起動畫無限循環(兩層一直掛在 DOM、不卸載)', block: 'detail', expect: ['DT-nest'], nestStuck: true,
+    css: '@keyframes dtNestStuck { from { opacity: 1 } to { opacity: 0.99 } } [data-calendar-event-detail][data-state="closed"], [data-calendar-more-list][data-state="closed"] { animation: dtNestStuck 1s linear infinite !important; }' },
   // ALLDAY-VIEW(定) 2026-11-27:排在 detail 突變的最後,既有突變的分片歸屬不動
   { name: '只能看時照樣畫全天欄', block: 'detail', expect: ['DT-allday'], alldayView: () => { const t = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="time"]'); const f = document.createElement('div'); f.setAttribute('data-calendar-detail-field', 'allDay'); t?.after(f) } },
   { name: '能編輯時全天欄不是開關(拿掉 role=switch)', block: 'detail', expect: ['DT-allday'], alldayEdit: () => document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="allDay"] [role="switch"]')?.removeAttribute('role') },
@@ -3407,12 +3442,14 @@ if (!SELFTEST) {
   for (const m of RUN) {
     const from = results.length, fromFails = instrumentFails.length
     const t = Date.now()
-    console.log(`── 突變:${m.name}(預期 ${m.expect.join(' / ')} 紅)`)
+    console.log(`── 突變:${m.name}(預期 ${m.expect.join(' / ')} 紅${m.expectGreen ? `、${m.expectGreen.join(' / ')} 綠` : ''})`)
     await BLOCKS[m.block](m)
     const red = new Set(results.slice(from).filter((x) => !x.ok).map((x) => x.id))
-    const ok = m.expect.every((id) => red.has(id)) && instrumentFails.length === fromFails
+    // expectGreen(兩面對照組,BL-088):同一個突變裡這幾格必須量到而且綠 —— 證明「現行判法在同一個慢條件下不誤紅」
+    const green = new Set(results.slice(from).filter((x) => x.ok).map((x) => x.id))
+    const ok = m.expect.every((id) => red.has(id)) && (m.expectGreen ?? []).every((id) => green.has(id) && !red.has(id)) && instrumentFails.length === fromFails
     if (ok) caught++
-    console.log(`${ok ? '✓' : '✗'} selftest「${m.name}」:紅的格 ${[...red].join(' / ') || '(無)'}(⏱ ${m.block} ${secondsSince(t)} 秒)`)
+    console.log(`${ok ? '✓' : '✗'} selftest「${m.name}」:紅的格 ${[...red].join(' / ') || '(無)'}${m.expectGreen ? `;綠的格(應含 ${m.expectGreen.join(' / ')})${[...green].filter((id) => m.expectGreen.includes(id)).join(' / ') || '(無)'}` : ''}(⏱ ${m.block} ${secondsSince(t)} 秒)`)
   }
   await browser.close(); await server.stop()
   const ok = RUN.length > 0 && caught === RUN.length && instrumentFails.length === 0

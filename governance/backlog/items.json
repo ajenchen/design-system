@@ -1558,11 +1558,13 @@
       "status": "in-progress",
       "verifiedAt": "c706cbf7",
       "oldIds": [],
-      "title": "CI job 逼近時間上限(≥ 80%):field edges 已拆(158);仍在 80% 以上的有 a11y axe baseline gate(25 分,最高 98%)、escape and focus contract control group 0/3(25 分,85%)、virtual cursor + form validation control groups(25 分,82%)",
+      "title": "CI job 逼近時間上限(≥ 80%):158 已拆 field edges、a11y axe(2 片)、escape and focus(4 片)、virtual cursor + form validation / searchable field keys / component + interaction(各 2 格);只剩 pkg/b158 最近四輪各出現過一次 ≥ 80% 的 layout body edges(0/3 82%、2/3 87%)、doc heading inventory(86%)、agent demo + toolbar(83%,上限 15),拆完後要用新一輪 CI 重判",
       "rootCause": "ci-job-timeout-headroom",
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:照既有做法拆 matrix 分片(CIFIX2「DS-wide story sweeps」那一套,每格各自 timeout-minutes;ci-workflow-scope.test.mjs 釘結構),不調高 timeout。先拆交接點名的兩個 job(DataTable handles + dpr1、field / dialog / steps gates + changed-component visual audit);同族其餘四個以 a40acfca 那輪讀回的耗時重判,仍 ≥ 80% 的一起拆",
       "evidence": [
+        "2026-12-02 0.1.0-beta.158 包 P2:GitHub API 讀 pkg/b158 最近四輪 CI(run 46661381967 = fa16224c、46650663010 = e6b60262、46639662358 = 42a1aba2、46627922740 = f1714e33)每個 job 的 started_at / completed_at,以 scripts/release-orchestrator.mjs classifyCiTimeoutHeadroom 對照 ci.yml timeout-minutes(門檻 0.8):a11y axe 79 / 80 / 96 / 99%、escape and focus (0/3) 84 / 87 / 81 / 84%、virtual cursor + form validation 80 / 75 / 90%、searchable field keys 82 / 83%、component + interaction 82 / 79%;各一次:layout body edges (2/3) 87%、(0/3) 82%,doc heading inventory 86%,agent demo 83%",
+        "2026-12-02 已拆(上限都不動;切法照 job log 時間戳 / API 步驟時間的逐支實測,數字寫在 ci.yml 各 job 檔頭):.github/workflows/ci.yml verify-browser-a11y 兩片 matrix shard 0/2、1/2(scripts/lib/a11y-gate.mjs a11yShardIndex = story id sha256 前 8 碼 mod n,基線 1196 則切 615 / 581,每片對上基線同一片、聯集 = 全掃;parseA11yAuditArgs --shard 只准跟 --gate;scripts/test-audit-a11y.mjs 分片判定對照組,兩個突變(拿掉切片外檢查 / 基線不切)各自紅);verify-browser-escape-focus-control 三格 → 四格;verify-browser-control-groups / verify-browser-searchable-fields / verify-browser-interaction 各兩格 part a / b(Chromium 安裝獨立成兩格共用一步)。infra/governance/test/ci-workflow-scope.test.mjs 釘:每支只在它那一格、兩格共用步驟只有準備與 Chromium、a11y 指令帶 --shard 與報告名帶 strategy.job-index、escape 四格;對照組:Tag 列逐格閘放錯格 → 紅、a11y 指令拿掉 --shard → 紅",
         "2026-12-01 PR #185 run(452f9ddd)逐 job 實測:Verify browser(field edges + combobox single path + field open border)15.1 / 15 分被取消(欄位左緣一步 7.8 分;W2 加 DataTable 在 Field 的受管欄位後變長)→ 已照 155 做法拆兩格 matrix(part a = 欄位左緣 + 觸控單一路徑、b = 欄位開啟外框 + 閱讀情境;上限 15 不動;ci-workflow-scope.test.mjs 釘每支只在它那一格 + 對照組:閱讀情境放錯格 → 紅)。同一輪仍 ≥ 80%:a11y axe baseline gate 24.6 / 25(98%)、escape and focus contract control group (0/3) 21.3 / 25(85%)、virtual cursor + form validation control groups 20.4 / 25(82%)",
         "2026-12-01 重核(main c706cbf7):只剩 —— 照 155 拆 DataTable handles / field-dialog-steps 的同一做法(matrix 分片、不調高 timeout)拆三個:ci.yml:2771「Verify browser(field edges + combobox single path + field open border)」timeout 15 → 155 94%(14.2)/ 156 79%(11.9)/ 157 98%(14.7);ci.yml:1291「Verify browser(searchable field keys + tag overflow room)」timeout 25 → 84%(21.0)/ 90%(22.4)/ 79%(19.8);ci.yml:2710「escape and focus contract control group」0/3 那片 timeout 25 → 81%(20.4)/ 83%(20.7)/ 78%(19.6)。先前記的 a11y axe baseline(19.0–19.6 / 25 = 76–78%,接近)、doc heading inventory(61–70%)、layout body edges 0/3(62–63%)這三輪都在 80% 以下,可從清單拿掉。「Closed git inside the pinned Playwright container」平常 1.1–1.6 分,157 第一次跑卡到 15.0 分被取消(重跑 1.1 分)= 卡住,不是耗時逼近上限,根因不同,建議另開一項或併到處理 main 逾時取消的項目(BL-121 是重跑權限,不是卡住的根因)",
         "2026-12-01 重核(main c706cbf7):155 做了的部分:.github/workflows/ci.yml:1086「Verify browser(DataTable handles + dpr1 perception)」與 :1822「field, dialog and steps gates + changed-component visual audit」都改 matrix part: ['a','b'](timeout 25);squash 50cb44a4 訊息「CI:DataTable handles + dpr1、field / dialog / steps 兩個 job 各拆兩格 matrix,照實測耗時切(BL-046)」。之後三輪 main:DataTable handles (a) 7.5–8.7 / (b) 9.6–12.9 分;field/dialog (a) 10.9–11.9 / (b) 7.6–8.8 分,都 ≤ 52%",
@@ -1660,7 +1662,7 @@
     {
       "id": "BL-052",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "oldIds": [],
       "title": "分包時本機只跑「自己判斷改到的檔在 CI 對應的檢查」,漏掉 CI 實際會跑的閘,推上去才紅(同族兩次)",
@@ -1668,15 +1670,18 @@
       "valueGate": "②",
       "suggestion": "做一支「改到的檔 → CI 會跑哪些步驟」的對照(讀 .github/workflows/ci.yml 每一步的指令與它們掃的路徑,或保守地:新增根目錄檔 / 新增內容相同的檔 / 動特權路徑時必跑 repository-hygiene、gate-contract、privileged closure),讓實作者、核對者與合回點照它跑;或合回點固定跑 Verify static 的純靜態步驟(本機約 1 分)。改 work-process 前照該檔「迭代」附量測證據。",
       "evidence": [
+        "2026-12-02 規格核對補:scripts/ci-steps-for-changes.mjs 加「掃整個 repo 的閘一律列」(腳本自己呼叫 git ls-files 不帶路徑:repository-hygiene / 它的 test / governance-build-graph / release-notes-coverage / closed-git-foreign-owner;修前新增根目錄檔、頂層資料夾、內容相同的檔都列不出 repository-hygiene)、參數寫法封閉(--base fa16224c 空白分隔 → exit 2)、只在 CI 的行(sudo / apt-get / $RUNNER_TEMP / ${{ }} / $GITHUB_*)不進本機指令、--json 在管線上不再截斷;work-process.md v9 寫明「下列優先」(--selftest / governance:generate 等條件優先於工具清單)。證據 governance/planning/2026-12-02-work-process-evidence-v9.md 第 5 節",
+        "2026-12-02 0.1.0-beta.158 包 P2 完成:scripts/ci-steps-for-changes.mjs(工具,不判紅綠)讀 .github/workflows/ci.yml 每一步 → npm 別名展開 → 每行指令的腳本 / import 閉包 / 原始碼寫到的路徑,列出改到的檔對應的步驟與本機指令(對不上的保守列出);packages/design-system/ds-canonical/rules/work-process.md v9「本機檢查」加「CI 對應」一條、第 7 點寫明它是唯一例外。同任務回放(governance/planning/2026-12-02-work-process-evidence-v9.md 第 2 節):158 PR CI 紅的 6 段改動(e6b60262 / 3e02a5b2 / f9c2ad45 / b54c6389 / fa16224c / f214b78f),紅的那一步 6 / 6 列出,含 layout-body-edges 與 release-notes-coverage",
+        "2026-12-01 再犯(第三次):包 L 把 DatePicker.Range 端點讀屏名改中文,scripts/layout-body-edges-exceptions.json 的 triggers「date」對不到 → CI layout-body-edges 三片全紅(fa16224c,run 46640xxx 的 0/3、1/3、2/3);實作者與協調者合回點都沒跑 layout-body-edges(只跑了自己判斷相關的閘)。同一輪另漏:協調者補 empty.anatomy 複查日期沒重跑 release-notes-coverage。修:trigger 改「日期」+ 帳本補 noVisibleChange。",
         "2026-12-01 重核(main c706cbf7):沒有「改到的檔 → CI 會跑哪些步驟」的對照工具:scripts/ 底下 grep 檔名 ci-map / changed / affected / ci-steps 0 筆;packages/design-system/ds-canonical/rules/work-process.md(v8):29「只跑改到的檔在 CI 對應的檢查」仍由各角色自己判斷",
         "2026-12-01 重核(main c706cbf7):0.1.0-beta.156(98e17402)訊息:實作者仍要「本機照 ci.yml verify-static『Registered test scripts nothing was running』逐段跑」才抓到 test:gate-control-group 與 audit-gate-meta-test-coverage 兩個擋 —— 現在靠人工逐段跑,不是機制",
         "2026-12-01 重核(main c706cbf7):GOV154 只補了第三種(版本鏈)的提早檢查,前兩種(repository-hygiene / gate-contract / 特權閉包)沒有對照",
         "457e61b7 CI 紅:gate-contract 與 .node-version 在特權閉包外(R96,當時修在 e39ac6ea)",
         "bbee1e67 CI 紅:Verify static 第 10 步 repository-hygiene R2 / R4(.node-version、scripts/.node-version 未登記),R96 / R96b 實作者與兩輪核對都沒跑;修在 9f328a04",
         "0.1.0-beta.153 又一次(同族第三次,換成版本鏈):c7396bdf 合回 152 時 provider-lifecycle.json 衝突取我方、丟掉 152 快照,本機與 PR CI 的檢查都沒抓到,直到發布前閘 lifecycleChainReachesAConsumer 才擋下(修在 52663cc0);GOV154 在 governance:check 的 release-version 階段加「帳本必含最近一個已發布 release tag 的版本」一格,讓它提早到每個 PR",
-        "2026-12-01 同族第三次(0.1.0-beta.158):U1 新增 foreground-opaque-invariant、包 C 新增 calendar-toolbar-parts-invariant 與 disabled-reason-invariant,三支都沒配 meta-test;實作者與規格核對者都沒跑 audit-gate-meta-test-coverage --check(不在「改到的檔對應的檢查」直覺清單裡)→ PR #185 run on b54c6389 的 Verify static 與 Governance control plane 紅。協調者派工共同規則已補這一條(scratchpad brief-common.md)",
-        "2026-12-01 再犯(第三次):包 L 把 DatePicker.Range 端點讀屏名改中文,scripts/layout-body-edges-exceptions.json 的 triggers「date」對不到 → CI layout-body-edges 三片全紅(fa16224c,run 46640xxx 的 0/3、1/3、2/3);實作者與協調者合回點都沒跑 layout-body-edges(只跑了自己判斷相關的閘)。同一輪另漏:協調者補 empty.anatomy 複查日期沒重跑 release-notes-coverage。修:trigger 改「日期」+ 帳本補 noVisibleChange。"
-      ]
+        "2026-12-01 同族第三次(0.1.0-beta.158):U1 新增 foreground-opaque-invariant、包 C 新增 calendar-toolbar-parts-invariant 與 disabled-reason-invariant,三支都沒配 meta-test;實作者與規格核對者都沒跑 audit-gate-meta-test-coverage --check(不在「改到的檔對應的檢查」直覺清單裡)→ PR #185 run on b54c6389 的 Verify static 與 Governance control plane 紅。協調者派工共同規則已補這一條(scratchpad brief-common.md)"
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-053",
@@ -1719,11 +1724,15 @@
       "oldIds": [
         "T17"
       ],
-      "title": "main 排程「Governance harnesses(nightly)」的 All-Harness 自 2026-08-11 起連續紅:最後一次綠之後 108 次排程全紅,失敗在「Run the full governance harness suite」這一步",
+      "title": "main 排程「Governance harnesses(nightly)」連續紅:根因 = 夜間單一 job 裝不下 gate meta-test(7 條 meta lane 裡 6 條撞預算或單支逾時;另兩支 link-input meta-test 宣告在不建 storybook 的 core lane)—— 要改成每條 lane 一個 job",
       "rootCause": "nightly-all-harness-red-since-2026-08-11",
       "valueGate": "②",
-      "suggestion": "根因待查:GitHub 的標註只有「Process completed with exit code 1」,完整紀錄放在本 session 連不到的儲存主機,這次沒讀。下一步:(1)能讀紀錄的環境讀 job 140487854337 第 8 步,或本機在重工作鎖下跑 `npm run --silent test:governance-harnesses`(先 build:lib、setup:playwright、setup:provider-cli,同 .github/workflows/governance-harnesses.yml 第 49-66 行)找出第一支紅的 harness;(2)照它的根因修,或拆成各自一項;(3)修完讀回下一次排程綠才結案。價值閘 ②:main 上的排程檢查紅了三個多月,這段期間它守的 harness 等於沒有在跑。",
+      "suggestion": "根因修法(純工程,不需 user 決定):.github/workflows/governance-harnesses.yml 改成 matrix,每條 pairedMeta lane(infra/governance/providers/harness-source-inventory.json)與非 meta 套件各一個 job、各自 timeout-minutes = 該 lane 外層上限 + 準備;同步改三處契約 —— infra/governance/bin/run-harnesses.mjs 收「只跑第 k 支 registry 指令」的參數(現在只收零參數、整份一次跑)、infra/governance/lib/harness-runner.mjs 的 All-Harness 收據改成各 job 的摘要合起來才寫(現在整份全過才寫)、infra/governance/test/harness-registry.test.mjs:871-880「只准一個 job 上限、≥ lane 合計 + 45、≤ 360」改成每個 job 各自的不等式;再把 test-link-input-clear-invariant / test-link-input-error-text-invariant 宣告到 storybook: lane-build 的 lane。修完讀回下一次排程綠才結案。",
       "evidence": [
+        "2026-12-02 0.1.0-beta.158 包 P2 讀 job log(GitHub API actions/jobs/141867607915/logs = run 46424420995,2026-11-30 schedule,head 98e17402,8.5 MB):第 8 步 13:03:59Z → 18:26:48Z(5 時 23 分,job 上限 355 分)。16 支 harness 指令照 registry 順序跑,第一支紅的是 [Harness 2/16] `node scripts/run-gate-meta-tests.mjs --lane core`(31m00s / lane 預算 33m00s,128 支裡紅 5、沒跑到 15):test-link-input-clear-invariant 與 test-link-input-error-text-invariant「放錯 lane:它需要 storybook-static,而 lane core 保證沒有建置」、test-datepicker-range-active-underline-invariant 超過單支預算 6m00s、test-overlay-nested-dismiss-invariant 超過單支預算 3m00s、test-story-layer-drift-invariant 撞 lane 預算",
+        "2026-12-02 同一份 log:browser-1 / 2 / 4 / 5 / 6 五條 lane 都在 43m00s / 45m00s(96%)撞 lane 預算(各沒跑到 8 / 2 / 3 / 1 / 2 支;browser-2 另有 test-calendar-month-invariant 超過單支 5m00s),browser-3 綠(36m35s = 81%,runner 自己印「把幾支搬到別的 lane 或開新 lane」);其餘 10 支 harness 指令(governance-script-remainder / infra / package / fork-clean-room / consumer-clean-room / canonical-hook-behavioral 等)全綠。結尾摘要 status failed、13 個 domain 裡 7 個 local-harness-failed",
+        "2026-12-02 根因:容量。gate meta-test 全部在同一個 job 裡循序跑:7 條 meta lane 的外層上限合計 34 + 6 × 46 = 310 分,加非 meta 保留 45 分 = 355 分,已貼 GitHub 單一 job 硬上限 360;meta-test 數量持續長(這次 log 的 core lane 128 支,fa16224c 的 harness-source-inventory.json 已是 139;browser-2 13 → 17),lane 裝不下,也不能在同一個 job 裡再開 lane(infra/governance/test/harness-registry.test.mjs:874-880 斷言夜間 workflow 只有一個 job 上限、≥ lane 合計 + 45、≤ 360)。兩支 link-input meta-test 宣告在 core 是另一個獨立的設定錯",
+        "2026-12-02 阻擋點:本包(0.1.0-beta.158 P2,牆鐘 3 小時)沒修 —— 根因修法要同時改夜間 workflow、run-harnesses.mjs 的參數契約、All-Harness 收據與 harness-registry.test.mjs 的不等式(見 suggestion);只把兩支 link-input 搬到 browser lane 會讓已經 96% 的 lane 更滿,不單獨做",
         "2026-12-01 重核(main c706cbf7):GitHub API(2026-12-01)actions/workflows/governance-harnesses.yml/runs:total_count 118;最新 run 46424420995(2026-11-30T13:02Z,head 98e17402,schedule)failure;前五次(11-25 … 11-29)全 failure",
         "2026-12-01 重核(main c706cbf7):run 46424420995 唯一 job 141867607915「All-Harness(full governance suite)」failure,step 8「Run the full governance harness suite」failure(同原症狀)",
         "2026-12-01 重核(main c706cbf7):最後一次 success 仍是 run 31455822075(2026-08-11T03:34Z,head c9c731e8);155–157 沒有任何 commit 提到修這支(git log --grep BL-055 只有 a40acfca 登記)",
@@ -2474,16 +2483,18 @@
       "id": "BL-088",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "calendar-month-invariant 的 DT-nest(巢狀浮層關閉)以固定等 300 / 400ms 當「已就緒」,機器慢時偶發紅、指控不存在的問題",
       "rootCause": "fixed-sleep-as-readiness-calendar-dt-nest",
       "evidence": [
+        "2026-12-02 規格核對補:DT-nest「兩層都關」改看還在不在 DOM(scripts/calendar-month-invariant.mjs:967 present();修前 alive() 只看 data-state=\"open\",卡在 data-state=\"closed\" 不卸載的那一層會被判成關了);MUTANTS :3181 加「收起動畫無限循環 = 兩層一直掛在 DOM」→ DT-nest 紅",
+        "2026-12-02 0.1.0-beta.158 包 P2 完成:scripts/calendar-month-invariant.mjs:917-966 DT-nest 改等元素本身 —— 該關的等詳情與清單從 DOM 消失(:964 waitSel closed),該留的等兩層各自「不在了,或 data-state=open 且沒有跑著的動畫」(settled),「開著」改看 data-state=open;固定睡 300 / 400ms 只留在對照組。兩面對照 MUTANTS :3175-3177(nestSlowClose:收起動畫拖到 1.5 秒,固定睡 400ms 的舊判法 DT-nest-sleep 紅、現行判法 DT-nest 綠;突變執行器 :3308 加 expectGreen)。parts miss158-8:DT-esc4-tip 對照組沒造出「截斷 + 可見焦點」前提 → 儀器失效(:880-884)。實跑:--block=detail 0(46 格)、--selftest --block=detail 0(34 個突變全抓到,509 秒,本機 load average 130–190)",
+        "2026-12-01 再現:協調者合回點(SOURCE-STRIP 合回,本機同時有其他代理在建置)calendar-month-invariant 第一次 DT-nest 1 格紅、立即重跑 297 格全綠 —— 同一份建置、沒有改任何檔,符合「機器慢時固定等待不夠」的偶發誤紅",
         "2026-12-01 重核(main c706cbf7):scripts/calendar-month-invariant.mjs:910-940 DT-nest 區塊仍以固定睡眠當就緒:`:922 await page.waitForTimeout(300)`(點詳情裡面後)、`:932 waitForTimeout(300)`(點日期浮層後)、`:936 waitForTimeout(400)`(點兩層外面後,接著判兩層都關)—— 關閉沒有等元素消失(evidence 原引 :896-928 已漂移)",
         "2026-12-01 重核(main c706cbf7):對照:scripts/lib/launch-browser.mjs openStory 等元素本身(M32 第四問);本區塊只有日期浮層開啟用 waitSel(:927),關閉判定仍是固定等待",
         "scripts/calendar-month-invariant.mjs:896-928(DT-nest);155 top 線規格核對(2026-11-30)判與 top 線改動無關、偶發紅來自固定等待",
-        "meta-patterns M32 第四問「機器慢時還會綠嗎」;現行唯一正解 scripts/lib/launch-browser.mjs 的 openStory(等元素本身)",
-        "2026-12-01 再現:協調者合回點(SOURCE-STRIP 合回,本機同時有其他代理在建置)calendar-month-invariant 第一次 DT-nest 1 格紅、立即重跑 297 格全綠 —— 同一份建置、沒有改任何檔,符合「機器慢時固定等待不夠」的偶發誤紅"
+        "meta-patterns M32 第四問「機器慢時還會綠嗎」;現行唯一正解 scripts/lib/launch-browser.mjs 的 openStory(等元素本身)"
       ],
       "valueGate": "②",
       "suggestion": "改等目標元素(清單 / 詳情浮層)出現與消失;加「故意晚到的元素」兩面對照組(scripts/test-open-story.mjs 第 4 題同做法)",
@@ -2493,7 +2504,8 @@
           "text": "calendar-month-invariant 的 DT-esc4-tip:前提(起訖鈕被截斷且是可見焦點)沒成立時直接判綠,連 --selftest 的對照組(用字距造截斷)也一樣 —— 對照組沒造出前提時應判儀器失效,不是「沒抓到」;CI 每格都跑 --selftest",
           "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):scripts/calendar-month-invariant.mjs:876-879 `if (!(t.truncated && t.fv))` → check('DT-esc4-tip', t.any === 0) 後 return,沒有區分正式判定與對照組"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-089",
@@ -4234,6 +4246,21 @@
         "2026-12-01 再驗(61b5989c 之後的 commit)補:分頁列(keyboard: 'tab-list',只有指標拖曳)的提起句改念 pickedUpPointer「已提起分頁『X』,拖到要放的位置後放開,按 Esc 取消」(修前念抓取模式的「用方向鍵移動,按空白鍵或 Enter 放下」= 內容不實),閘 drag-announcement 新格 TAB-LIST-PICKUP + 突變 tab-list-pickup-keyboard-sentence。**仍在追蹤(本包不改,協調者 2026-12-01 指示)**:DataTable 欄位顯示面板 / 排序面板與產品同類清單用**滑鼠**拖起時也念同一句鍵盤教學(dnd-kit announcements 的 onDragStart 拿不到是指標還是鍵盤啟動),價值閘 ①(讀屏聽得到),待另開待辦或併入下一輪",
         "世界級:React Aria dnd 中文字表 insertBefore「插入至「{itemText}」之前」/ insertAfter「插入至「{itemText}」之後」(https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/intl/dnd/zh-TW.json#L26-L27)、英文 insertBefore「Insert before {itemText}」(同目錄 en-US.json)",
         "來源:協調者 2026-12-01 P1b 規格核對回覆「追加 4」(不是 user 原話)"
+      ]
+    },
+    {
+      "id": "BL-174",
+      "oldIds": [],
+      "title": "calendar-month-invariant 的 DT-esc4 每按一下 Esc 後固定睡 350ms 就判(BL-088 同族,DT-nest 已改等元素本身、這段沒改)—— 機器忙時收起動畫還沒跑完就被判成「沒關」",
+      "kind": "engineering",
+      "rootCause": "calendar-month-dt-esc4-fixed-sleep",
+      "status": "open",
+      "verifiedAt": "f5f2d8d1",
+      "valueGate": "recordOnly",
+      "suggestion": "只記(目標 0.1.0-beta.159):press(k) 改成按下後等「該關的那一層從 DOM 消失」(waitSel closed / present(),與 DT-nest 1ccfe79d 同一套),逾時 10 秒才照實判紅;對照組 escDoubleAt 的第二下仍要等上一層收起動畫跑完。CI 上沒有紅過(本機負載很重時重現一次),不屬 ①②③,本版不修;CI 一旦因此紅就升 ②。",
+      "evidence": [
+        "2026-12-02 協調者合回點(P2 合進 ds、同機另有 3 個代理在建置 / 跑瀏覽器):test-calendar-month-invariant 的 selftest 1 個突變「關清單那一下 Esc 又往外傳」沒紅在 DT-esc4-L4、反而紅 L1–L3(第一下 Esc 後日期浮層還在);同一份建置立即重跑 --selftest --block=detail 35 / 35 全抓到",
+        "scripts/calendar-month-invariant.mjs press(k):Escape 後 page.waitForTimeout(350) + frames(4) 就讀 state();DT-nest 在 1ccfe79d 已改成等元素本身(BL-088)"
       ]
     }
   ]

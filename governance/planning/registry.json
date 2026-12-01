@@ -325,6 +325,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Observed-incident and measured-cost evidence behind the sentence added to the merge-point section of packages/design-system/ds-canonical/rules/work-process.md v8 (run release:status and clear the pr-checks column, including the version bump, before pushing the last CI round): in 0.1.0-beta.154 the last content CI was green but release:auto stopped at version-not-bumped, costing one extra CI round of about 25.8 minutes read back from the GitHub Actions API; provenance only, the rule itself lives in that file."
+    },
+    {
+      "path": "governance/planning/2026-12-02-work-process-evidence-v9.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Observed-incident and same-task replay evidence behind the local-checks bullet added to packages/design-system/ds-canonical/rules/work-process.md v9 (list the CI-mapped checks with scripts/ci-steps-for-changes.mjs instead of by judgment): in 0.1.0-beta.158 the PR CI went red five times in one day on steps the implementers had not run locally (GitHub Actions API readback), and replaying the same change ranges through the tool listed the red step 6 of 6 times; provenance only, the rule itself lives in that file."
     }
   ]
 }
