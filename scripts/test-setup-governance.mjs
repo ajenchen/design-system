@@ -1043,6 +1043,8 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       { source: 1250818, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate', range: '>=13.0.5 <=14.0.5' },
     ]
     const minimatchAdvisory = { source: 1244623, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate', range: '>=7.0.0 <11.0.1' }
+    // 2026-12-02:上游 12-01T18:06Z 加發 GHSA-c859-jr93-m5j4(escape() 的輸出比對到的比字面多或少),npm 內建 10.2.5 落在範圍裡
+    const minimatchEscapeAdvisory = { source: 1251034, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate', range: '>=7.4.0 <=11.0.7' }
     const npmVia = ['@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator', '@sigstore/tuf', 'glob',
       'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish', 'minimatch', 'pacote', 'tar']
     const recount = (value) => {
@@ -1058,8 +1060,8 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       nodes: ['node_modules/npm/node_modules/glob'], fixAvailable: { name: 'npm', version: '9.6.2', isSemVerMajor: true },
     }
     withGlobClosure.vulnerabilities.minimatch = {
-      name: 'minimatch', severity: 'moderate', isDirect: false, via: [structuredClone(minimatchAdvisory)],
-      effects: ['@npmcli/arborist', '@npmcli/map-workspaces', '@tufjs/models', 'glob', 'ignore-walk', 'libnpmdiff', 'npm'], range: '7.0.0 - 11.0.0',
+      name: 'minimatch', severity: 'moderate', isDirect: false, via: [structuredClone(minimatchAdvisory), structuredClone(minimatchEscapeAdvisory)],
+      effects: ['@npmcli/arborist', '@npmcli/map-workspaces', '@tufjs/models', 'glob', 'ignore-walk', 'libnpmdiff', 'npm'], range: '7.0.0 - 11.0.7',
       nodes: ['node_modules/npm/node_modules/minimatch'], fixAvailable: { name: 'npm', version: '9.6.2', isSemVerMajor: true },
     }
     for (const [name, range, via, effects] of closureTable) {
@@ -1135,6 +1137,18 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.range = '7.0.0 - 11.0.1'
     })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch range 改變必紅')
+    // 對照組(M32):12-01T18:06Z 之前認列的 minimatch 形狀(只有 GHSA-g3hv、range 7.0.0 - 11.0.0)現在必須判漂移;
+    // 新的那則單獨出現、或兩則順序對調也必紅(evaluator 若只比名字 / 只比網址集合,這幾格會紅)
+    assert.throws(() => evaluate(mutate((v) => {
+      v.minimatch.via = [structuredClone(minimatchAdvisory)]
+      v.minimatch.range = '7.0.0 - 11.0.0'
+    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 12-01 之前的單則舊形狀必須被判成漂移')
+    assert.throws(() => evaluate(mutate((v) => {
+      v.minimatch.via = [structuredClone(minimatchEscapeAdvisory)]
+    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 少了 GHSA-g3hv 必紅')
+    assert.throws(() => evaluate(mutate((v) => {
+      v.minimatch.via = [structuredClone(minimatchEscapeAdvisory), structuredClone(minimatchAdvisory)]
+    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 兩則順序對調必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.via = structuredClone(globAdvisories)
     })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 少了經 minimatch 那條 = 形狀變了,必紅')

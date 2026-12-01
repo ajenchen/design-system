@@ -670,13 +670,22 @@ function assertRemediatedFinding(name, finding, findings = {}) {
   if (name === 'minimatch') {
     // 2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.9);
     // 根樹再出現 minimatch 節點(overrides 被拿掉、某個相依改釘)= 專案自己的相依又受影響 → 必紅。
+    // 2026-12-02:上游 2026-12-01T18:06Z 發 GHSA-c859-jr93-m5j4(minimatch,moderate,>=7.4.0 <=11.0.7,修正 11.0.8):
+    // `minimatch.escape()` 的輸出比對到的比字面多或少(開頭 ! / #、跳脫的反斜線遇到大括號展開、windowsPathsNoEscape + magicalBraces)。
+    // 根樹 minimatch 已是 11.0.9(package-lock.json `node_modules/minimatch`,≥ 修正版)→ 不認列;只剩 npm 11.19.0 內建的 10.2.5。
+    // 曝險 = 0:這則只在呼叫 `escape()` 時成立,而 npm 內建樹裡 import minimatch / glob 的 11 支檔(npm lib 的 get-workspaces / help / help-search、
+    // libnpmdiff untar、@tufjs/models role、ignore-walk、cacache util/glob、@npmcli/arborist release-age-exclude 與 query-selector-all、
+    // @npmcli/package-json normalize、@npmcli/map-workspaces)一處都沒有出現 `escape` 這個字(協調者 2026-12-02 逐檔 grep,
+    // 先用含 `{ escape }` 與 `minimatch.escape(` 的對照檔證明同一條 grep 抓得到)。順序 = CI 的 npm audit 回傳順序(g3hv、c859)。
+    // DS PR #185 f19471fe 每個 job 在 setup:dependencies 停下的那一句:range=7.0.0 - 11.0.7、via=GHSA-g3hv|GHSA-c859。
     invariant(
       finding.severity === 'moderate'
         && finding.isDirect === false
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/minimatch'])
-        && finding.range === '7.0.0 - 11.0.0'
+        && finding.range === '7.0.0 - 11.0.7'
         && matchesExactAdvisorySet(finding, 'minimatch', [
           { source: 1244623, range: '>=7.0.0 <11.0.1', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate' },
+          { source: 1251034, range: '>=7.4.0 <=11.0.7', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate' },
         ])
         && effectsStayInsideBundledGlobClosure(finding),
       `npm audit minimatch finding differs from the acknowledged bundled preimage(${shape})`,
