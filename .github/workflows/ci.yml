@@ -2031,8 +2031,9 @@ jobs:
           node scripts/test-density-subtree-token-parity.mjs --selftest
           # 主要文字色實色(2026-12-01,BL-141;color.spec.md「文字 / Icon 層級」,user「確保跟主色字搭配時沒有透明度」):
           # --foreground 在每個主題與每種巢狀主題邊界不透明度 = 1、疊在底色上跟 neutral-9 同色;次要 / 弱化 / 停用仍半透明。
-          # 純 CSS 計算(彙總檔打包進空白頁、canvas 讀像素),不需要 storybook。--selftest 四種壞法(改回半透明 / 換別的實色 / 次要變實色 /
-          # 深色另寫半透明)各自只在預期的格子紅,深色主題沒載進來判儀器失效。本機兩支合計約 5 秒。
+          # 純 CSS 計算(彙總檔打包進空白頁、canvas 讀像素),不需要 storybook。npm script 跑的是 meta-test scripts/test-foreground-opaque-invariant.mjs:
+          # 暫存目錄的壞 semantic.css(改回半透明 / 次要變實色)經 FOREGROUND_OPAQUE_SEMANTIC 注入 → 閘必紅且只紅預期的格 → 不帶變數必綠 →
+          # 共用跑法再跑現況 + 閘的 --selftest(四種壞法各自只在預期格子紅、深色主題沒載進來判儀器失效)。本機約 10 秒。
           npm run test:foreground-opaque
           # 小浮層密度跟觸發點(user 2026-11-11 決策頁「浮層密度」答「跟按鈕」,density.spec.md「浮層跟觸發點」;2026-11-14 A7 ①④ 由 4 格擴成 28 格):七種浮層
           # (Popover 版 Select 在 uiSize story;下拉選單 / 子選單 / HoverCard / Tooltip / 日期區間 / 日期單日在閘自己的夾具頁)× 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊,每格每條分開判:

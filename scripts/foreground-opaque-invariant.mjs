@@ -18,7 +18,10 @@
  * 跑法:
  *   node scripts/foreground-opaque-invariant.mjs              現況(要綠)
  *   node scripts/foreground-opaque-invariant.mjs --selftest   對照組:四種壞法各自只在預期的格子紅(紅的集合 = 期望),
- *                                                             canvas 讀不懂的顏色必判儀器失效;現況必綠
+ *                                                             出貨 CSS 讀不到深色主題必判儀器失效;現況必綠
+ *   FOREGROUND_OPAQUE_SEMANTIC=<檔> node scripts/foreground-opaque-invariant.mjs
+ *                                                             主跑改用這份 semantic.css 取代 repo 的那份(給 meta-test 注入違規用,不動 repo 檔;
+ *                                                             scripts/test-foreground-opaque-invariant.mjs)
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -172,7 +175,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let code = 0
   try {
     if (process.argv.includes('--selftest')) code = (await selftest(page)) ? 0 : 1
-    else code = report(await run(page, bundleCss(AGGREGATOR))) ? 1 : 0
+    else {
+      // meta-test 注入用:環境變數指向另一份 semantic.css(暫存目錄裡的壞版本),主跑照常判;讀不到那份 = 儀器失效
+      const override = process.env.FOREGROUND_OPAQUE_SEMANTIC
+      let overrides = new Map()
+      if (override) {
+        try { overrides = new Map([[SEMANTIC, readFileSync(override, 'utf8')]]) } catch (e) { throw new InstrumentError(`FOREGROUND_OPAQUE_SEMANTIC 指的檔讀不到(${override}):${String(e?.message ?? e).split('\n')[0]}`) }
+        console.log(`· 主跑改用 FOREGROUND_OPAQUE_SEMANTIC 指的 semantic.css(${override})`)
+      }
+      code = report(await run(page, bundleCss(AGGREGATOR, overrides))) ? 1 : 0
+    }
   } catch (e) {
     console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${String(e?.message ?? e).split('\n')[0]}`)
     code = e instanceof InstrumentError ? 2 : 1

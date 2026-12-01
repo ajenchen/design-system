@@ -784,6 +784,7 @@
           "scripts/test-field-label-binding-invariant.mjs",
           "scripts/test-field-view-font-size-invariant.mjs",
           "scripts/test-focus-geometry-invariant.mjs",
+          "scripts/test-foreground-opaque-invariant.mjs",
           "scripts/test-gate-control-group-invariant.mjs",
           "scripts/test-gate-reachability-invariant.mjs",
           "scripts/test-gen-design-system-barrel.mjs",

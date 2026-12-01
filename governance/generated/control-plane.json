@@ -1623,7 +1623,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:056cee079a6d3056b6c557384f5601c878fba1efe01bc12ba09a543f9427ae98",
+      "hash": "sha256:64af5b475c0ed13525dbd4436401688573130ac616c0508a5c3a33fe69fa885f",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1843,7 +1843,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:33928b3118adae86a8700a9e3b779945ed2c220faccf498699d1929dffed3ffe",
+      "hash": "sha256:365252c747604fe255e43daf96997767131bfcfaa3f107e68f21b5f692b0c2cb",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1906,12 +1906,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1496ef70bda570b95a80ef3a2ac1ff39f88f2979f832ced75227cdba44591d4d",
+      "hash": "sha256:300f80c057aa7ef9a3db030c179116aa1e7c6b8a594b9ddcb067c123295372fe",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 42546,
+      "size": 42604,
       "type": "file"
     },
     {
@@ -2065,12 +2065,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:aec4ce066ea4c143c95a6f3b0780b6eaad4d41825cf3ee5692240c9e300313ff",
+      "hash": "sha256:b89c463a671528e2e1bf09b7e6229c677ecd64a6f381e4cce6fb7c12c5b3f0f4",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 36438,
+      "size": 36384,
       "type": "file"
     },
     {
@@ -2595,7 +2595,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bb5a3a03016e52624995ffba787a382ce667cf7c301173d466feab7f9908f026",
+      "hash": "sha256:f2ef02ca0a44cc7520d83055cd40f09198e4a048d25caef78e5f2a72d5e30e45",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3102,8 +3102,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 839,
-      "hash": "sha256:16f948138d07ddb50587b98f90cff3ac1b91be944628055d997798ed39be7959",
+      "files": 840,
+      "hash": "sha256:3aaed33f879a54f65a7d32e49973f15f901becc0b06a3febac8c49053281b280",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
