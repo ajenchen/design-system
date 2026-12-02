@@ -4115,6 +4115,7 @@
       "valueGate": "③",
       "suggestion": "已定案(user 2026-12-01 CLICKUP-BAR):色條 = 來源色(沒有來源 → 事件的顏色);有底色的長相(全天 / 跨日長條、週 / 日全天列與時間格淡底方塊、議程與「+N」清單)屬於某個來源時字前面畫來源色條(撐滿方塊高、寬 4、四角圓,接續段方塊左緣維持直角);有時段透明列的色條也是來源色;詳情卡不加「來源 / 行事曆」欄、不開「依什麼上色」參數。整體畫面待 user 看圖確認",
       "evidence": [
+        "2026-12-02 user(逐字):「我想看一下如果把一律都槓線都改成2px,然後距離底色的左上下都是2px,會長怎樣，包括有時間的事件的槓線也是同樣對齊的規格，所以有事件沒事件只差在底色」→ 看過示意圖(scratchpad/mock-bar-2px/,注入 CSS、寬 / 離左 / 離上 / 離下 = 2 / 2 / 2 / 2、字左緣不動)後:「都改這個樣式」→ 0.1.0-beta.158 實作(取代 CLICKUP-BAR 的「撐滿方塊高、寬 4」)",
         "packages/design-system/src/components/Calendar/calendar.spec.md:346 user 2026-11-28「…行事曆詳情確實是我確認也覺得沒問題的…」(詳情欄位表 :352-362);包 C(wt-c 8a6c0bdd)照 work-process 第 1 點停下未做,規格核對判「做到」",
         "Notion Calendar「In the dropdown, select a new calendar for the event.」(https://www.notion.com/help/manage-your-calendars-and-events);Google Calendar「At the bottom, next to the calendar name, click the Down arrow.」(https://support.google.com/calendar/answer/72143?hl=en&co=GENIE.Platform%3DDesktop);MUI X「General: title, start/end date and time, all-day toggle, resource and color selectors, and description.」(https://mui.com/x/react-scheduler/event-calendar/editing/)",
         "2026-12-01 user(逐字):「t2a照你建議,T2B我完全看不懂你在講什麼」—— T2a = 決策頁第三份丁(產品可選上色依據,預設 = 類別色蓋過來源色;ClickUp「Color by」、Airtable 依欄位上色);T2b 待 AI 用白話重講",
@@ -4571,6 +4572,20 @@
       "evidence": [
         "workspace:12-01 06 對照第 7 條;158 src grep disabledReason 只在選單 / SegmentedControl / Command / Calendar 檢視",
         "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)"
+      ]
+    },
+    {
+      "id": "BL-186",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "視覺基準圖沒有涵蓋行事曆的來源色條(CLICKUP-BAR)與週 / 日 / 議程縮短後的標題:curated 的三張行事曆場景都是月檢視、沒有設定來源 —— 這兩項之後跑掉 Visual Regression 不會比到",
+      "rootCause": "visual-baseline-missing-calendar-source-strip-and-period-title",
+      "valueGate": "recordOnly",
+      "suggestion": "在 scripts/visual-assertions.json / curated 場景加一則有 eventSources 的月檢視(有底色 + 只有色條兩種)與一則週檢視(含 1.5 小時方塊色條四角 + 標題「2026年7月」);新增場景的基準圖照 rebake-request 流程交 user「可以改」。目標 0.1.0-beta.159",
+      "evidence": [
+        "2026-12-02 0.1.0-beta.158 重拍審核包(run 46780999606):calendar-event-team / publishing / empty 三張只有星期列(11-29 WEEKDAY-HEAD-PLAIN)與文字色差,看不到 158 的來源色條與標題;user 問「所以意思是你給我一個本來規格就沒有變的圖？」"
       ]
     }
   ]
