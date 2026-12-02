@@ -378,6 +378,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
       // Density:繼承 page(2026-06-15 canonical)。原 lockDensity="lg" 只鎖在 header、沒鎖 body →
       // InfoPanel header(px-loose@lg=24)與其 body(px-loose@page=16)左緣不對齊(圖二 bug)。移除 lock
       // → header + body 全繼承 page density,左緣對齊;FileViewer 全 surface 同一密度(non-special)。
+      // @header-bg-owner: FileViewer 外層是透明的全螢幕浮層(看得到底下的 backdrop),這一列 chrome 本身就是 raised 那一層,不是坐在別人的面上
       className={cn(
         // Chrome layer — `bg-surface-raised` 對齊 token semantic「遮蓋型浮層必須不透明」。
         // FileViewer 整體是 overlay,chrome 屬其 raised surface(同 DropdownMenuContent line 244)。

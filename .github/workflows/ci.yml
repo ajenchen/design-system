@@ -493,6 +493,10 @@ jobs:
           # className 不寫裸 px-loose / py-tight 等(Tailwind 沒註冊、產不出 CSS),一律 [var(--layout-space-*)]。
           node scripts/layout-space-utility-invariant.mjs
           node scripts/test-layout-space-utility-invariant.mjs
+          # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;
+          # BL-200:AgentPanel 標頭自畫 bg-surface,dark 下疊兩層半透明 → 比內容亮)。純原始碼掃描,不需 storybook,本機 < 1 秒。
+          node scripts/nested-header-background-invariant.mjs
+          node scripts/test-nested-header-background-invariant.mjs
           # 工作樹沒有暫存殘留、頂層目錄都有宣告用途、symlink 只有宣告過的、相同內容的檔有宣告(repository-hygiene-policy.json);
           # future-reserved 的複查日期一到就紅(現行唯一一筆是 2027-02-20),這是那條規則的用意 —— 2026-11-02 那次到期時它只在夜間跑,PR 沒擋(A121-F8)。
           node scripts/repository-hygiene-invariant.mjs --profile=authority --check

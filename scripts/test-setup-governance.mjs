@@ -88,6 +88,9 @@ function write(path, body, mode = 0o644) {
 
 function fixture({
   dependencyOnly = false,
+  // 額外的 corpus 檔:lockedCorpus 同時寫進 corpus lock 與安裝樹;unlockedCorpus 只出現在安裝樹(沒登記的檔,必擋)。
+  lockedCorpus = [],
+  unlockedCorpus = [],
   failStage = '',
   poison = '',
   preexistingNodeModules = false,
@@ -204,7 +207,14 @@ if (process.env.FAKE_SETUP_FAIL_STAGE === 'check') process.exit(34)
       classification: 'consumer',
       source: 'consumer/governance-check.mjs',
       destination: 'consumer/governance-check.mjs',
-    }],
+    }, ...lockedCorpus.map(({ file, body }) => ({
+      schemaVersion: 1,
+      file,
+      sha256: sha256(body),
+      classification: 'consumer',
+      source: file,
+      destination: file,
+    }))],
   }, null, 2)}\n`
   const governanceLock = `${JSON.stringify({
     payload: {
@@ -275,6 +285,10 @@ const installedFork = join(process.cwd(), 'node_modules/@qijenchen/design-system
 writeFileSync(join(installedFork, 'governance.lock'), process.env.FAKE_SETUP_CORPUS_LOCK)
 writeFileSync(join(installedFork, 'consumer/lock.json'), process.env.FAKE_SETUP_GOVERNANCE_LOCK)
 writeFileSync(join(installedFork, 'consumer/lock.schema.json'), process.env.FAKE_SETUP_GOVERNANCE_SCHEMA)
+for (const { file, body } of JSON.parse(process.env.FAKE_SETUP_EXTRA_CORPUS || '[]')) {
+  mkdirSync(dirname(join(installedFork, file)), { recursive: true, mode: 0o755 })
+  writeFileSync(join(installedFork, file), body, { mode: 0o644 })
+}
 if (process.env.FAKE_SETUP_POISON === 'bootstrap-manifest-mutation') {
   const path = join(process.cwd(), 'package.json')
   const body = JSON.parse(readFileSync(path, 'utf8'))
@@ -406,6 +420,7 @@ try {
     FAKE_SETUP_TAMPER_CHECKER_AFTER_SNAPSHOT: tamperCheckerAfterSnapshot ? '1' : '0',
     FAKE_SETUP_CHECKER_SOURCE: fakeChecker,
     FAKE_SETUP_CORPUS_LOCK: corpusLock,
+    FAKE_SETUP_EXTRA_CORPUS: JSON.stringify([...lockedCorpus, ...unlockedCorpus]),
     FAKE_SETUP_GOVERNANCE_LOCK: governanceLock,
     FAKE_SETUP_GOVERNANCE_SCHEMA: governanceSchema,
     FAKE_SETUP_POISONED_USER: poisonedUserConfig,
@@ -475,6 +490,33 @@ test('fresh exact dual-overlay lock supports verified install, audits, and the a
   assert.equal(new Set(configPaths).size, 2)
   assert.ok(configPaths.every(path => !existsSync(path)), 'isolated npm config directory must be removed')
   assert.ok(existsSync(value.poisonedUserConfig) && existsSync(value.poisonedGlobalConfig), 'poison fixtures must not be used or removed')
+})
+
+// BL-196(0.1.0-beta.158 消費端 setup:all 一律 GOV-SETUP-001):同一層有資料夾 `x/` 與檔案 `x.sh`(資料夾名是檔名的前綴)時,
+// 逐層走訪的清單是 `x/…` 先、整串路徑排序是 `x.sh` 先('.' 0x2E < '/' 0x2F)。盤點比的是「同一組檔」,不是走訪順序。
+// 兩面:同層前綴對必過;多一個沒登記的檔必擋(仍是同一句 not exactly closed)。
+const prefixSiblingCorpus = [
+  { file: 'skills/product-story-film/scripts/tests/self_clocked.sh', body: '#!/bin/sh\necho self clocked\n' },
+  { file: 'skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py', body: 'print("ok")\n' },
+  { file: 'skills/product-story-film/scripts/tests/self_clocked/frame.html', body: '<!doctype html>\n' },
+]
+
+test('installed corpus inventory compares the same set of files regardless of walk order (folder name is a sibling file-name prefix)', () => {
+  const value = fixture({ lockedCorpus: prefixSiblingCorpus })
+  const result = value.execute()
+  assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`)
+  assert.equal(value.ordered().at(-1), `check:--repo ${value.root} --hooks-off`)
+})
+
+test('installed corpus inventory still fails closed on a file the lock does not list', () => {
+  const value = fixture({
+    lockedCorpus: prefixSiblingCorpus,
+    unlockedCorpus: [{ file: 'skills/product-story-film/scripts/tests/self_clocked/unlisted.py', body: 'print("not locked")\n' }],
+  })
+  const result = value.execute()
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /installed governance corpus inventory is not exactly closed by its lock/)
+  assert.equal(value.ordered().some(step => step.startsWith('check:')), false)
 })
 
 test('canonical product template keeps both exact runtime-overlay aliases and four reviewed overrides', () => {

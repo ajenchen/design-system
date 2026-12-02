@@ -179,7 +179,9 @@ function regularForkInventory(root) {
     }
   }
   visit(root)
-  return rows
+  // 回傳整串路徑排序(與 lock 端 expectedInventory 同一種排序):逐層走訪在「資料夾名是同層檔名前綴」時
+  // (`x/…` 對 `x.sh`)順序與整串排序相反('.' 0x2E < '/' 0x2F)。比對的是同一組檔,不是走訪順序(BL-196)。
+  return rows.sort()
 }
 
 function frozenSnapshotFileMode(sourceMode, label) {
@@ -232,7 +234,8 @@ function removePrivateSnapshot(root) {
   rmSync(root, { recursive: true, force: true })
 }
 
-function materializeInstalledCheckerClosure(root) {
+// export 給 scripts/test-product-template-init.mjs:對 npm pack 出來的真套件跑消費端 setup:all 的同一段盤點(BL-196)。
+export function materializeInstalledCheckerClosure(root) {
   const installedFork = join(root, 'node_modules/@qijenchen/design-system/ds-canonical/fork')
   const forkInfo = lstatSync(installedFork)
   invariant(

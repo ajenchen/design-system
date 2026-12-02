@@ -3,8 +3,8 @@
   "schemaVersion": 1,
   "role": "template-consumer",
   "release": {
-    "designSystem": "0.1.0-beta.158",
-    "storybookConfig": "0.1.0-beta.158"
+    "designSystem": "0.1.0-beta.159",
+    "storybookConfig": "0.1.0-beta.159"
   },
   "upgradeTrust": {
     "schemaVersion": 1,
@@ -42,10 +42,10 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "13386a824a92376be688c27082d86783857e1e63de66903c0f84019197f917bf",
+    "forkCorpusLockSha256": "acc31bcc94fd16399aa841adbcdbee5b376b2ec01d449745c730a7d2091cb496",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
-    "providerLifecycleSha256": "49561b0d837b931ca4de384d6d5a7355ae410aa4cc7892fd40248703e7cfb3af",
+    "providerLifecycleSha256": "ff48d0fb7cf3076d9ea98e94d0dc485832edcf9f0ddfc6348933d6612decd51a",
     "providerInventorySha256": "4db74c7028d2cba95d8dae2a8b5840b6a37718c72b1a5c52af67810003f60734",
     "executionRuntimeSha256": "d9377cc45308731f287d7b1711b7c38fc4e02ff8f84729bcbbf01bb52d136904",
     "commonInstructionSha256": "e005dd01eefcdc711075565ac4068a1cd826c3abe17e37fb491694c53fab5a8c",
@@ -72,7 +72,7 @@
     "mergeSurfaceDigests": {
       "claude": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1"
     },
-    "governanceCheckSha256": "dc7fd0b4434bfadda6f7103618136a64dd40221c840cfe2d078f3208b4da72e0",
+    "governanceCheckSha256": "e8dd2547c4c263b424e6f0b53734e860db2119aabaca345dae8bfe256dd395d8",
     "utilityRegistrySha256": "97a7b295374972a50958d3a5af50fd8ea6c3a80e82a4a8d8096024f012452471",
     "sharedSkillsSha256": "27e09370144b3e9a117ef2a63ea8117b167a8cae19f94bfe69fbb68ddfb38d65",
     "sharedSkillCount": 12,
@@ -130,7 +130,7 @@
       "scripts/schemas/product-template-scaffold-lock.schema.json": "1318af59f12546b3cda059a1d94923d9a969bef4c5a476ebb46e42f8c853d19a",
       "scripts/schemas/release-bom.schema.json": "6969482588a25533dc1896be63c3c9629aced1cbeb745b99822db764682dc4a4",
       "scripts/schemas/upgrade-evidence-receipt.schema.json": "a464b3dcc8f3f94ca997f5771e14626cc400c101e4e7625ff416a89f2af37bbc",
-      "scripts/setup-governance.mjs": "2d5bf5ef149595854681c5744a431c2c231ead7d8699571a453783b39e556518",
+      "scripts/setup-governance.mjs": "de508397b8f4c2d1f94a1642469cf27caeed3bf5fb58b1f5dd8cf8e3b4eadfcb",
       "scripts/setup-provider-cli-toolchain.mjs": "9d10b5c959a1629b029d229baae98ba4ebf1bb3a8e919798eb111111c5698886",
       "scripts/setup-workspace.mjs": "c566101c4d0e461c0cbd056a909cdf113817b441bbc4faa9ca44a647248f6a47",
       "scripts/sync-all.mjs": "0c948666421047abd708c9f677b0f6679481ba8005cc6cc6b455840582d9ba62",

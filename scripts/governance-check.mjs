@@ -1791,6 +1791,8 @@ for (const [providerId, surface] of Object.entries(providerSurfaces || {}).sort(
     if (!pathEntryExists(source) || !lstatSync(source).isDirectory() || lstatSync(source).isSymbolicLink()) {
       add('GOV-ADAPTER-005', 'BLOCKER', `${label} artifact is missing or not a real directory`)
     } else visitArtifact(source)
+    // 比同一組檔,不比走訪順序:逐層走訪在「資料夾名是同層檔名前綴」時(`x/…` 對 `x.sh`)與整串排序的 lockedFiles 順序相反(BL-196 同族)。
+    actualFiles.sort()
     if (!actualFiles.length || JSON.stringify(actualFiles) !== JSON.stringify(lockedFiles)) {
       add('GOV-CORPUS-003', 'BLOCKER', `${label} artifact does not exactly match its corpus-lock inventory`)
     }

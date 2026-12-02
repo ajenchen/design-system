@@ -2376,8 +2376,9 @@
       "kind": "consumer-report",
       "rootCause": "datatable-nested-row-drag-not-exposed",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 改排 0.1.0-beta.160;已通知 workspace",
         "2026-12-02 協調者:158 沒做(額度與時程優先給 158 表格修正);改排 0.1.0-beta.159,接 BL-177 之後;workspace FEAT-2 掛著它(2026-12-02 workspace 詢問)",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):governance/backlog/items.json BL-084 suggestion 仍是「鍵盤補法照 keyboard-model-canonical + drag-canonical invariant 6 研究,真取捨才進決策頁」,沒有「移到…」替代路徑的結論(全正本 grep「移到…」只命中無關項)",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):research-158-decisions-interaction-2026-12-01.md:194-202 結論 1–6、:204-212 改動清單(data-table.spec.md :645-652 / :733-744、drag-canonical.md、data-table.tsx :5042、drag-announcements.ts、閘)",
@@ -2389,7 +2390,7 @@
         "workspace 2026-11-29 深夜回報(轉述 owner 同意「DS 只開機制、合法由消費者判斷」的分工,逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.159(2026-12-02 改排:158 額度與時程用在表格列高 / 拖曳落點修正 BL-159 / 172 / 175–177 / 180,本項沒做;159 接在 BL-177 落點重寫之後 —— 跨上層落點要用 BL-177 的「指標底下畫面上看得到的列」判定;表格調整照 user 規則先交 Fable 框架。原排 158(2026-12-01 研究定案,不用問 user;research-158-decisions-interaction-2026-12-01.md):兩個選填開關(子列把手、跨上層 / 放進某列底下)照原計畫;鍵盤 / 點得到的替代路徑 = 列的選單加「移到…」開小視窗選新上層與位置(上層下拉只列產品判斷回呼允許的、排除自己與子孫,位置預設最後),加上規格已有的上移 / 下移;不做鍵盤拾起與縮排快捷鍵(Atlassian 明文不建議方向鍵);列沒有 ⋯ 選單時的放法依 BL-029;小視窗長相是 AI 推導,做完給 user 看預覽;新公開名過三重 test、閘 + 對照組、帳本 added"
+      "suggestion": "0.1.0-beta.160(2026-12-02 由 159 改排)(2026-12-02 改排:158 額度與時程用在表格列高 / 拖曳落點修正 BL-159 / 172 / 175–177 / 180,本項沒做;159 接在 BL-177 落點重寫之後 —— 跨上層落點要用 BL-177 的「指標底下畫面上看得到的列」判定;表格調整照 user 規則先交 Fable 框架。原排 158(2026-12-01 研究定案,不用問 user;research-158-decisions-interaction-2026-12-01.md):兩個選填開關(子列把手、跨上層 / 放進某列底下)照原計畫;鍵盤 / 點得到的替代路徑 = 列的選單加「移到…」開小視窗選新上層與位置(上層下拉只列產品判斷回呼允許的、排除自己與子孫,位置預設最後),加上規格已有的上移 / 下移;不做鍵盤拾起與縮排快捷鍵(Atlassian 明文不建議方向鍵);列沒有 ⋯ 選單時的放法依 BL-029;小視窗長相是 AI 推導,做完給 user 看預覽;新公開名過三重 test、閘 + 對照組、帳本 added"
     },
     {
       "id": "BL-085",
@@ -4665,7 +4666,7 @@
       "oldIds": [],
       "kind": "consumer-report",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "title": "DS 鎖 lucide-react ^0.577.0(0.x 的 ^ 只到 <0.578),產品要的 message-circle-text、person-arms-spread、square-dimensions 只有 lucide 1.x 才有;產品不能自己升(圖示由 DS 的相依決定)—— DS 升到 lucide-react 1.x",
       "rootCause": "lucide-react-pinned-0x-missing-1x-icons",
       "source": [
@@ -4676,8 +4677,9 @@
         }
       ],
       "valueGate": "③",
-      "suggestion": "目標 0.1.0-beta.159(與列高第二步、Mini Calendar 同版):lucide-react 升 1.x(registry latest 1.85.0,peer react ^16.5.1–^19 相容);先盤 DS 166 個 import lucide-react 的檔有沒有用到 1.x 改名 / 移除的圖示(官方 migration 對照),同族全改;stories 與範例照用;圖示外觀若有變,視覺基準照 rebake 流程交 user「可以改」;帳本記 changes 與消費端要不要改程式。若盤點發現改名量大到影響 159 的額度,定案時改排 160 並回報 workspace。",
+      "suggestion": "目標 0.1.0-beta.160(2026-12-02 由 159 改排)(與列高第二步、Mini Calendar 同版):lucide-react 升 1.x(registry latest 1.85.0,peer react ^16.5.1–^19 相容);先盤 DS 166 個 import lucide-react 的檔有沒有用到 1.x 改名 / 移除的圖示(官方 migration 對照),同族全改;stories 與範例照用;圖示外觀若有變,視覺基準照 rebake 流程交 user「可以改」;帳本記 changes 與消費端要不要改程式。若盤點發現改名量大到影響 159 的額度,定案時改排 160 並回報 workspace。",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 改排 0.1.0-beta.160;已通知 workspace",
         "2026-12-02 協調者查證:packages/design-system/package.json dependencies「lucide-react\": \"^0.577.0」、根 package.json 同;DS src 166 個檔 import lucide-react;registry lucide-react dist-tags latest 1.85.0(2026-12-01)、1.x 自 1.0.0-rc.0(2026-03-20)起共 89 版"
       ]
     },
@@ -4723,6 +4725,192 @@
         "round6:修補層升 7.5.24 的 158 程式對 workspace main(7.5.22)回 GOV-NPM-RUNTIME-001:package.json must pin the exact dev-only npm security overlay aliases;156 程式通過",
         "round7:workspace / 範本 main 的 overrides(glob 14.0.3 / minimatch 11.0.4)新舊判定都擋在 glob,須下游自行升(workspace PR #48)",
         "governance/planning/2026-12-02-tar-advisories-evidence.md「為什麼本版不升 7.5.24」"
+      ]
+    },
+    {
+      "id": "BL-196",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "done",
+      "verifiedAt": "a17339b1",
+      "title": "0.1.0-beta.158 消費端 setup:all 一律 GOV-SETUP-001:setup-governance.mjs 盤點比對兩邊排序不同(資料夾名是同層檔名前綴時,例 self_clocked/ 與 self_clocked.sh)—— 目標 0.1.0-beta.159",
+      "rootCause": "setup-governance-inventory-order-mismatch",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "setup:all 結果：擋下。先 `npm ci --ignore-scripts` 裝好 158(簽章:467 verified registry signatures、240 attestations),再跑 setup:all。原文:❌ provider-neutral governance setup failed:GOV-SETUP-001:installed governance corpus inventory is not exactly closed by its lock",
+          "ref": "workspace 跨 session 訊息(DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md) 「158 升級進度 + 158 的 bug」第 2 點"
+        }
+      ],
+      "valueGate": "①",
+      "suggestion": "兩邊用同一種排序(或比集合 + 數量);兩面對照測試(同層 x/ 與 x.ext 必過、多一檔 / 少一檔必擋);M10 同族全掃其他「逐層走訪 vs 整串 sort」的 JSON.stringify 比對;補 CI:對 npm pack 出來的套件真的跑一次消費端 setup 的盤點(158 CI 全綠卻沒抓到)。",
+      "evidence": [
+        "2026-12-02 0.1.0-beta.159 修好:scripts/setup-governance.mjs regularForkInventory 回傳整串路徑排序(與 lock 端 expectedInventory 同一種排序),比同一組檔不比走訪順序;同族 scripts/governance-check.mjs GOV-CORPUS-003 的 actualFiles 也先排序。兩面對照:scripts/test-setup-governance.mjs 新增「資料夾名是同層檔名前綴」(self_clocked/ 對 self_clocked.sh)必過、多一個 lock 沒列的檔必紅;scripts/test-product-template-init.mjs 對照組 (e) 用 npm pack 出的真套件跑消費端 setup 盤點(修前重現 workspace 的 GOV-SETUP-001 原文,修後通過)",
+        "scripts/setup-governance.mjs:169 regularForkInventory 逐層 readdirSync(directory).sort() 深度優先;:299 expectedInventory 整串路徑 .sort();:301 / :331 以 JSON.stringify 比順序 —— '.'(0x2E) < '/'(0x2F),同層 self_clocked.sh 與 self_clocked/ 兩邊順序相反",
+        "workspace 回報第一個差異在 index 62:codex/agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py 對 .../scripts/tests/self_clocked.sh(498 / 498 集合相同)"
+      ],
+      "doneRef": "0.1.0-beta.159"
+    },
+    {
+      "id": "BL-197",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "a17339b1",
+      "title": "升級差集(GOV-UPGRADE-DEPENDENCY-001)的 base 與候選稽核口徑不一致:workspace 觀察到 base 樹自己就有兩筆連帶弱點,判定卻寫 package-not-vulnerable-in-base,把繼承的弱點誤判成新引入而擋升級",
+      "rootCause": "upgrade-diff-base-candidate-audit-scope-mismatch",
+      "valueGate": "②",
+      "suggestion": "先讀 scripts/verify-upgrade-evidence.mjs :649(base)與 :675(候選)兩次 runAuditFindingsJson 實際用的參數與安裝方式,兩面對照證明(同一棵樹兩種口徑結果不同 → 修成同一口徑後相同),再修;並把發版前下游實證改成用真正的候選版本(npm pack 產物)。",
+      "evidence": [
+        "scripts/verify-upgrade-evidence.mjs:649 baseVulnerabilityAudit = runAuditFindingsJson(...)、:675 candidateVulnerabilityAudit = runAuditFindingsJson(...)",
+        "workspace 2026-12-02 約 14:40 重現:base(main 0fb0373,overrides glob 14.0.3)外掛 0.7.0 底下 glob@14.0.3 落在 GHSA-qxr8 → 外掛、react-vite 連帶;overrides 改 14.0.6 兩筆消失(DS 存檔 consumer-feedback/2026-12-02-workspace-158-prep-questions.md「根因重現」)"
+      ]
+    },
+    {
+      "id": "BL-198",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "verifiedAt": "a17339b1",
+      "title": "行事曆「來源」選單:浮層拿掉標題列、body 直接用選單列 SSOT、最小寬約 240(依既有選單寬度規則定);「來源」鈕拿掉 pressed(checked)狀態,改成單純的選單觸發鈕 —— 目標 0.1.0-beta.159",
+      "rootCause": "calendar-source-menu-header-and-pressed-trigger",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "行事曆來源的選單，不要有 header 吧？直接用像是 select menu 那種 ssot,且最小寬度大概 240px左右看怎樣合適",
+          "ref": "0.1.0-beta.158 發版後對話(協調者 session b62759b0)"
+        },
+        {
+          "date": "2026-12-02",
+          "quote": "目前這樣長好醜，然後來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義",
+          "ref": "0.1.0-beta.158 發版後對話(協調者 session b62759b0)"
+        }
+      ],
+      "order": 12,
+      "orderReason": "你 2026-12-02 指示 0.1.0-beta.159 要做(「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」)",
+      "suggestion": "來源浮層 body 消費 Select / DropdownMenu 的選單列(calendar-parts.spec.md 已要求浮層清單走選單列;最近同目的寫法 stories-helpers/scene/status-filter-popover.tsx);最小寬先 grep 既有選單最小寬 token / Select 選單寬度規則再定;來源鈕依 action-bar.spec.md:200「Dropdown trigger 在 Toolbar 內 = text」【AI 推導,預覽給 user 看】;同步 button-variant-invariant R5、calendar 規格 / 範例 / 帳本、視覺基準(若涵蓋)。",
+      "evidence": [
+        "2026-12-02 0.1.0-beta.159 落地:packages/design-system/src/components/Calendar/calendar.stories.tsx WorkspaceSourcesCalendar 的來源浮層拿掉 PopoverHeader、以 aria-label 取名,width=\"hug\" + 新參數 minWidth={240}(popover.tsx PopoverContentProps.minWidth;= SelectMenu 預設下限,select-menu.spec.md:82),列照舊是 CommandItem 勾選列(與 SelectMenu 選項同一套);「來源」鈕改 text、拿掉 pressed(action-bar.spec.md:200);規格 calendar-parts.spec.md:23 / :48、popover.spec.md「最小寬(minWidth)」同步",
+        "packages/design-system/src/components/Calendar/calendar.stories.tsx 來源鈕與來源浮層(158 版:浮層有標題列、鈕為 tertiary + pressed)"
+      ],
+      "doneRef": "0.1.0-beta.159"
+    },
+    {
+      "id": "BL-199",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "verifiedAt": "a17339b1",
+      "title": "行事曆範例「新增來源」:按了只跳 toast 宣稱「已開啟」、實際什麼都沒開 —— 範例改成真的開一個「新增來源」對話框(選種類 → 選專案或填網址),全由 DS 既有 Dialog / 選單列組成、只在 story —— 目標 0.1.0-beta.159",
+      "rootCause": "calendar-add-source-story-fake-toast",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "此外新增來源種類點下去的反應，我不是很理解為何是這樣",
+          "ref": "0.1.0-beta.158 發版後對話(協調者 session b62759b0)"
+        }
+      ],
+      "order": 13,
+      "orderReason": "你 2026-12-02 指示 0.1.0-beta.159 要做(行事曆修正)",
+      "suggestion": "拿掉假 toast;story 內用 Dialog + 選單列做兩步(種類:團隊行事曆 / 專案任務 / 訂閱網址 → 選專案或填網址),DS 不內建新增流程(calendar-parts.spec.md 交產品定);預覽給 user 看。",
+      "evidence": [
+        "2026-12-02 0.1.0-beta.159 落地:calendar.stories.tsx AddEventSourceDialog —— 「新增來源」開對話框,先選種類(團隊行事曆 / 專案任務 / 訂閱網址,選單列 + 說明),再選要加的那一本(已加入的停用並說明原因)或貼網址(送出才驗證),加完出現在來源選單;拿掉原本的假提示 toast",
+        "packages/design-system/src/components/Calendar/calendar.stories.tsx:820 `<CalendarAddEventSourceButton onClick={() => toast({ title: '已開啟「新增來源」:選擇種類,再選要加進來的專案' })} />`"
+      ],
+      "doneRef": "0.1.0-beta.159"
+    },
+    {
+      "id": "BL-200",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "verifiedAt": "a17339b1",
+      "title": "dark mode 下 AgentPanel 標頭與內容底色不同:標頭自畫 bg-surface,疊在已是 surface / surface-raised 的面板上(dark 的 --surface 是半透明 white-a08)→ 變亮;違反 header-canonical.spec.md「6. Background ownership」nested chrome header = transparent —— 目標 0.1.0-beta.159",
+      "rootCause": "agent-panel-nested-header-self-painted-bg",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "另外好奇為何 dark mode的 agent panel 的 header 與其 body 的顏色不一樣",
+          "ref": "0.1.0-beta.158 發版後對話(協調者 session b62759b0)"
+        }
+      ],
+      "valueGate": "①",
+      "suggestion": "拿掉 agent-panel.tsx:793 的 bg-surface(先確認標頭下沒有內容捲過去需要不透明底);M10 同族掃所有 nested ChromeHeader / SurfaceHeader 自畫底色;加閘(dark 下標頭底色 = 容器底色)與兩面對照;dark 截圖讀回。",
+      "evidence": [
+        "2026-12-02 0.1.0-beta.159 修好:packages/design-system/src/components/AgentPanel/agent-panel.tsx AgentPanelHeader 不再自畫 bg-surface(header-canonical.spec.md「6. Background ownership」nested = transparent);同族全掃後只有它違規,FileViewer 以 @header-bg-owner 註明例外;新閘 scripts/nested-header-background-invariant.mjs(+ meta-test,ci.yml 靜態段)擋巢狀標頭自畫底色",
+        "packages/design-system/src/components/AgentPanel/agent-panel.tsx:793 ChromeHeader className 含 bg-surface;:534 面板 bg-surface(並排)、:541 浮層 bg-surface-raised"
+      ],
+      "doneRef": "0.1.0-beta.159"
+    },
+    {
+      "id": "BL-201",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "a17339b1",
+      "title": "DataTable title 欄沒有字前的前置節點(類型圖示 + 標題字是任務 / 文件 / issue 清單的常態);Tasks 只能自組整格、自管檢視 / 編輯兩態 —— title 欄加選填前置節點(例 meta.getRowPrefix?(row) => ReactNode)—— 目標 0.1.0-beta.160",
+      "rootCause": "data-table-title-cell-no-leading-slot",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "期望:title 欄加一個選填的前置節點(例 `meta.getRowPrefix?(row) => ReactNode`):放在字前;進編輯時留在原位、輸入框接在後面;點擊範圍與鉛筆規則照 title 欄。若 DS 認為該用別的寫法,請告訴我們。",
+          "ref": "workspace 跨 session 訊息(DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md) 「DataTable title 欄前置節點」"
+        }
+      ],
+      "valueGate": "③",
+      "suggestion": "照 M22 / M26 補 Notion / Linear / Jira 一手出處再定 API;前置節點的內容(類型方塊)另見 BL-010,本項只管位置。workspace 已以 @ds-workaround BL-201 標記自組格。",
+      "evidence": [
+        "packages/design-system/src/components/DataTable/cell-registry.tsx:598 TitleCell 只畫 LinkInput,沒有前置位"
+      ]
+    },
+    {
+      "id": "BL-202",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "a17339b1",
+      "title": "GOV-DS-WORKAROUND-002 可能把消費端自己工具腳本字串裡的 @ds-workaround 字樣當成標記(處理標記的工具本身必然含這個字)—— 待查證",
+      "rootCause": "consumer-ds-workaround-marker-matches-tool-strings",
+      "valueGate": "recordOnly",
+      "suggestion": "查 scripts/governance-check.mjs 標記比對是否只看註解、是否需要豁免寫法;多個消費端會撞到再升級。",
+      "evidence": [
+        "scripts/governance-check.mjs:3556 / :3564 GOV-DS-WORKAROUND-002;workspace 158 回報「我們自己的 backlog-view.mjs 字串裡出現的 @ds-workaround 字樣被當成標記」(DS 存檔 consumer-feedback/2026-12-02-workspace-158-prep-questions.md「158 升級回報」)"
+      ]
+    },
+    {
+      "id": "BL-203",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "a17339b1",
+      "title": "表格單行內容空間不足要變「…」:規則有(data-table.spec.md 固定行高「文字一律截斷不換行」),但沒有逐格型的閘 —— 12 種內建格在窄欄下都要是單行 + 省略號、不硬裁、不溢出",
+      "rootCause": "data-table-cell-ellipsis-no-per-type-gate",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "另外你有確保表格內的單行內容在空間不足時會變'...'嗎？",
+          "ref": "0.1.0-beta.158 發版後對話(協調者 session b62759b0)"
+        }
+      ],
+      "valueGate": "③",
+      "suggestion": "新增閘:每種格型(cell-registry.tsx 12 種)在窄欄下量 computed text-overflow / white-space、scrollWidth > clientWidth 時文字載體有 ellipsis、格框不溢出、單行;兩面對照(拿掉 truncate 必紅);抓到不合的格型同包修。",
+      "evidence": [
+        "2026-12-02(159 分支)交接「額度夠才進 159」:159 是解 workspace setup:all 被擋的緊急版,先出;本項改排 0.1.0-beta.160",
+        "scripts/data-table-invariants.mjs:2548 I23 只在「自動調整寬度」後檢查已被截的格,沒有逐格型斷言"
+      ]
+    },
+    {
+      "id": "BL-204",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "a17339b1",
+      "title": "CI 兩個 job 逼近 timeout:Verify browser field edges 約 14.7 / 15 分、layout body edges 約 21.8 / 25 分 —— 機器慢一點就會假紅",
+      "rootCause": "ci-browser-jobs-near-timeout",
+      "valueGate": "recordOnly",
+      "suggestion": "照 release:status 建議改 matrix 分片(layout-body-edges 已有 --shard);先記,真的逾時紅了升 ②。",
+      "evidence": [
+        ".github/workflows/ci.yml:2644 Verify browser(layout body edges sweep);0.1.0-beta.158 CI 實測牆鐘(協調者 2026-12-02 release:status 讀數)"
       ]
     }
   ]
