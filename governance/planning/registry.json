@@ -343,6 +343,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Research for backlog BL-182 (user 2026-12-02): how a calendar-product left-rail mini calendar should be built, how it interacts with Calendar, and how it shares one source of truth with the DatePicker menu grid (DateGrid); first-hand world-class sources, DS owner table, interaction model, recommendation, and three product/UI decisions left for the user. Target 0.1.0-beta.159."
+    },
+    {
+      "path": "governance/planning/2026-12-02-tar-advisories-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for TAR_ADVISORY_DISPOSITIONS (DS PR #185, 0.1.0-beta.158): per-advisory table, round1–8 methods and results (no exploit generators), tar 8 incompatibility, why the overlay stays 7.5.22, and downstream install proof behind the user's conditional consent (2026-12-02)."
     }
   ]
 }

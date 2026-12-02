@@ -375,7 +375,7 @@ test('actual clean-room mirror closes every generated provider/fork scaffold fil
     'npm-runtime-tar-patch': mirrorManifest.devDependencies['npm-runtime-tar-patch'],
   }, {
     'npm-runtime-brace-expansion-patch': 'npm:brace-expansion@5.0.12',
-    'npm-runtime-tar-patch': 'npm:tar@7.5.24',
+    'npm-runtime-tar-patch': 'npm:tar@7.5.22',
   })
   assert.deepEqual(mirrorManifest.overrides, {
     // 2026-11-25 Storybook 10.6.9:`@storybook/addon-actions` 併進 storybook 本體(9.0)、樹上不再有它 → 它的 uuid override 退場;

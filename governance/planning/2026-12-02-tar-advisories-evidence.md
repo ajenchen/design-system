@@ -1,0 +1,82 @@
+<!-- Authority/status: governance/planning/registry.json -->
+# tar 通報逐則證據(2026-12-02,DS PR #185 / 0.1.0-beta.158)
+
+本檔是 `scripts/lib/governance-dependency-bootstrap.mjs` 的 `TAR_ADVISORY_DISPOSITIONS` 每一列的證據住處。產生惡意封存的程式**不進 repo**;下面只寫方法、輸入特徵、結果與腳本的 sha256(腳本留在 PR #185 查證的 scratchpad)。
+
+## 逐則表
+
+npm audit(治理版 npm 11.19.0,`audit --package-lock-only`,2026-12-02)對 DS / workspace / 範本鎖檔回的 tar 發現:19 則、合併範圍 `<=8.0.1`。
+
+| source | 通報 | 嚴重度 | 範圍 | 修正版 | 經 npm 11.19.0 的 pacote 實跑 | 處置 |
+|---|---|---|---|---|---|---|
+| 1145647 | GHSA-r292-9mhp-454m | high | `<=7.5.20` | 7.5.21 | — | 修補層已修(7.5.22 不在範圍) |
+| 1251052 | GHSA-25mm-r35j-6hgm | high | `>=7.5.22 <8.0.0` | 8.0.0 | npm 11.19.0 不用同步串流解開(round1 逐檔 grep) | exposure-0 |
+| 1251100 | GHSA-mhqm-9wj8-w7r4 | high | `<8.0.0` | 8.0.0 | 經 pacote 0 個 symlink、0 逃出(round3) | exposure-0 |
+| 1251101 | GHSA-jmj2-9c5q-vw73 | high | `>=7.5.5 <8.0.0` | 8.0.0 | 經 pacote 0 個 symlink、0 逃出(round3) | exposure-0 |
+| 1251102 | GHSA-hqgx-p3r3-2cfg | high | `<8.0.0` | 8.0.0 | 經 pacote 0 個 symlink、0 逃出(round3) | exposure-0 |
+| 1251103 | GHSA-gvrf-jx37-rjv5 | high | `<8.0.0` | 8.0.0 | 經 pacote 0 個 symlink、0 逃出(round3) | exposure-0 |
+| 1251104 | GHSA-6wwr-g865-f46r | high | `>=7.5.22 <8.0.0` | 8.0.0 | 經 pacote 0 個 symlink、0 逃出(round3) | exposure-0 |
+| 1251105 | GHSA-4pf9-5fpx-xmr6 | high | `>=7.5.5 <8.0.0` | 8.0.0 | 經 pacote 0 個 symlink、0 逃出(round3) | exposure-0 |
+| 1251106 | GHSA-3wwj-8j6r-q339 | high | `>=7.5.5 <8.0.0` | 8.0.0 | 經 pacote 0 個 symlink、0 逃出(round3) | exposure-0 |
+| 1251107 | GHSA-98v3-7xjr-fg83 | high | `>=7.5.22 <8.0.0` | 8.0.0 | 直接解卡住;經 pacote:Link 類不卡,PAX linkpath 掛在一般檔上會卡(rv-tar3) | accepted-risk(到期 2026-12-16) |
+| 1251110 | GHSA-wpwg-r92p-fjjh | high | `<8.0.0` | 8.0.0 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
+| 1251111 | GHSA-rgjp-p5j7-w36x | high | `>=7.5.0 <8.0.0` | 8.0.0 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
+| 1251112 | GHSA-qv2w-fc3h-pm27 | high | `<8.0.0` | 8.0.0 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
+| 1251113 | GHSA-p96f-8xj2-g85p | moderate | `>=7.0.0 <8.0.0` | 8.0.0 | 經 pacote 寫出偷渡檔(round4) | accepted-risk(到期 2026-12-16) |
+| 1251114 | GHSA-mpg7-vg3p-wc3m | high | `<8.0.0` | 8.0.0 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
+| 1251115 | GHSA-ffhw-4r4q-5cwv | high | `<8.0.0` | 8.0.0 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
+| 1251116 | GHSA-7c32-79xj-j3jp | high | `<8.0.2` | 8.0.2 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
+| 1251117 | GHSA-72fp-85cc-g945 | high | `>=7.5.22 <8.0.0` | 8.0.0 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
+| 1251118 | GHSA-ph3c-p786-j4rp | high | `>=7.0.0 <7.5.24` | 7.5.24 | 7.5.19 / 7.5.22 經 pacote 丟檔、7.5.24 不丟(round4) | accepted-risk(到期 2026-12-16) |
+
+處置的意思與判法:見 `TAR_ADVISORY_DISPOSITIONS` 上方說明。accepted-risk 的 user 原話(逐字):9 則「然後如果你確保這次發版下游依然可以正常安裝就照你建議」;ph3c「確保不影響下游安裝就照你建議」(2026-12-02 DS session)。兩則都是**有條件**的同意,條件的實證見「下游安裝實證」。
+
+## GHSA-25mm
+方法:通報原文的重現程式(一個 hardlink 指向不存在目標的 512 位元組項目,經 `x({ sync: true })` 串流),對 tar 7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 各跑一次,另以「正常封存」當對照組。結果:四版都卡住、對照組每版都正常結束;7.5.21 與 7.5.22 的 62 支 `.js` 逐位元組相同。npm 11.19.0 內建樹沒有任何同步串流解開(tar 套件以外 grep `UnpackSync` / `sync: true` 0 處,同一條 grep 在 tar 自己的 extract.js 抓得到)。
+
+## symlink / hardlink 類(round3)
+方法:每則一份最小惡意封存(輸入特徵:同一封存先建一個指向 `.` 或 `..` 的 symlink,再建一個經過它加 `..` 的 linkpath;`x/.` 結尾的項目路徑;linkpath 內含反斜線分段),同一份封存分兩條路解:tar 預設選項直接 `tar.x`(對照組),以及 npm 11.19.0 真正的 `pacote.extract`(以 preload 把 `require('tar')` 導到 7.5.19 / 7.5.22 / 7.5.24)。逃出與否用作業系統的 realpath 判(Node 的 JS realpath 會在字面上折疊 `..`,量不到)。
+結果:直接解 7 則在三個版本都建出逃出解開目錄的 symlink;經 pacote 0 個 symlink、0 逃出 —— pacote 的 `#tarxOptions` filter 對 `/Link$/` 一律回 false(`pacote/lib/fetcher.js:427–429`),tar 在 `parse.js:236` 依 filter 把項目標成略過。
+
+## 解析器類(round4 / rv-tar3)
+方法同上,輸入特徵:連續兩個 PAX 標頭、第二個的本體藏一個合法項目標頭(p96f);PAX `size=Infinity`(ph3c);PAX linkpath 掛在一般檔上(98v3,複驗者 rv-tar3)。結果:經 pacote p96f 寫出別的工具看不到的檔、ph3c 在 7.5.19 / 7.5.22 丟檔(7.5.24 不丟)、98v3 會卡住 —— 解析發生在 filter 之前,pacote 的防線擋不到。其餘解析器類(mpg7 / rgjp / qv2w / wpwg / 7c32 / ffhw / 72fp)依通報原文研判同路徑打得到(72fp 只在沒有原生 zstd 的 Node 上,CI 的 24.14.0 有)。
+
+## tar 8 不相容(round5)
+npm 11.19.0 的四個呼叫點以 preload 導到 tar 8.0.5 實跑,全部失敗(7.5.22 / 7.5.24 全通過):
+
+- pacote `fetcher.js:385`(tar.x 串流):`this.dest.on is not a function`;一起跑時另有未攔截的 `TypeError: extract needs input or file`
+- pacote `dir.js:81`(tar.c):`tar.c(...).on is not a function`
+- libnpmdiff `untar.js:11`(tar.list):`tar.list(...).on is not a function`
+- npm `lib/utils/tar.js`(tar.t):`stream.end is not a function`
+
+## 為什麼本版不升 7.5.24(round6)
+7.5.24 真修 ph3c、四個呼叫點相容(round5),但 sync-all 不會把下游 package.json / 鎖檔的修補層一起遷移(待辦 BL-194):
+
+| 程式 | 對象 | 修補層契約 |
+|---|---|---|
+| 升 7.5.24 的 158 | workspace main 4b30f9ec(7.5.22) | 失敗:`GOV-NPM-RUNTIME-001:package.json must pin the exact dev-only npm security overlay aliases` |
+| workspace 現行 156 | 同一份 | 通過 |
+
+## 下游安裝實證
+全部用本版正式常數(原話已填)、治理版 npm 11.19.0 實跑稽核,「12-17」= 把判定的現在設成 2026-12-17T00:00:01Z。
+
+| 對象 | (a) 修補層契約 | (b) 判定:今天 / 12-16T23:00Z / 12-17 |
+|---|---|---|
+| workspace PR #48 head 6229e832(overrides glob 14.0.6 / minimatch 11.0.9、tar 7.5.22) | 通過 | 放行 24 筆 / 放行 / 擋 10 則到期 |
+| 範本 repo 19599edf 鎖檔換上 158 範本的 overrides(有 143 個內建子套件) | 通過 | 放行 24 筆 / — / 擋 10 則到期 |
+| 範本 mirror(158 範本 package.json + mirror 同一組 `install --package-lock-only` 從零產生,沒有內建子套件;tar 只剩修補層節點、effects []) | 通過 | 放行 1 筆 / — / 擋 10 則到期 |
+| DS 本身 | 通過 | 放行 24 筆 / 放行 / 擋 10 則到期 |
+
+- 對照:workspace 現行 156 的判定對 PR #48 鎖檔擋在 npm 自帶的 glob(`range=9.0.0 - 14.0.5 nodes=node_modules/npm/node_modules/glob … via=GHSA-3g3m|GHSA-qxr8|minimatch`),與 workspace session 回報的那一句相同;本版判定放行同一形狀(DS 鎖檔的 glob 發現與它逐字相同)。
+- (c) 升級差集:以 workspace 現行 156 的 `diffAuditFindings` / `assertNoIntroducedAuditFindings`,base = PR #48 鎖檔、candidate = mirror 鎖檔 → 不擋(新增 0、繼承 1、修掉 22);candidate = base(交易在 base 樹上只換 DS 套件)→ 不擋(新增 0)。本版程式同樣不擋。`install-candidate-dependencies.mjs` 在 workspace 沒有(API 404),差集只用 156 的 bootstrap 函式跑。
+- (d) 範本 CI(`audit.yml`:`npm ci --ignore-scripts` + `governance:check`):consumer 的 `governance-check.mjs` 沒有任何弱點稽核呼叫(grep 0 處;它只 spawn hook 重播),不跑 tar 判定。
+- 前提:workspace 要先合併 PR #48(overrides 升 glob 14.0.6 / minimatch 11.0.9);範本 repo 由 158 的 mirror 帶上新 overrides。現行 workspace main 與範本 main(glob 14.0.3 / minimatch 11.0.4)不論新舊判定都擋在 glob(12-01 上游 GHSA-qxr8),與 tar 無關(round7)。
+
+## 實跑腳本 sha256(腳本不進 repo)
+```
+fa67163cb3e8f2324616ff58800714dbf57c1d51549d97cfc37291894e2c3f60  round3/poc.cjs
+be348c9f66a8c2dd93ffb437d625fc31ee4f63840d95be3e1dfbb4a494403451  round4/parser-poc.cjs
+88abb69dfe1b54a93d82a531e1a15c00329883c5d2d03d3542ebec5ac29c5779  round5/compat805.cjs
+0175546e603431ebe3c00fe7a48f7818eb04d9ff01d64e705647bf609c1ca922  round6/contract-check.mjs
+1ab4645980f3136cb8a4df685496dfb8a1adff6ffafe4e541dfac1cd3b4fd26f  round8/diff156.mjs
+```

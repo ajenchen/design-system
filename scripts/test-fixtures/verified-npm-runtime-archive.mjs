@@ -109,12 +109,12 @@ export function buildDeterministicNpmRuntimeArchive({
     integrity: `sha512-${createHash('sha512').update(securityOverlayTarballBytes).digest('base64')}`,
   })
   const secondarySecurityOverlayTarballBytes = deterministicArchive([
-    ['package/package.json', `${JSON.stringify({ name: 'tar', version: '7.5.24' })}\n`, 0o644],
+    ['package/package.json', `${JSON.stringify({ name: 'tar', version: '7.5.22' })}\n`, 0o644],
   ])
   const secondarySecurityOverlayArtifact = Object.freeze({
     name: 'tar',
-    version: '7.5.24',
-    resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.24.tgz',
+    version: '7.5.22',
+    resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz',
     integrity: `sha512-${createHash('sha512').update(secondarySecurityOverlayTarballBytes).digest('base64')}`,
   })
   return Object.freeze({
@@ -174,8 +174,8 @@ export function installCanonicalNpmHttpsFixture({
       },
       {
         name: 'tar',
-        version: '7.5.24',
-        resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.24.tgz',
+        version: '7.5.22',
+        resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz',
       },
     )
     assert.ok(Buffer.isBuffer(secondarySecurityOverlayTarballBytes) && secondarySecurityOverlayTarballBytes.length > 0)

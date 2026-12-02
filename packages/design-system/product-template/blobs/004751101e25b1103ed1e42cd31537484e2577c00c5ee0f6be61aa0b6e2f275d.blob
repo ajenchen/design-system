@@ -344,78 +344,101 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 // tar 逐則認列(2026-12-02 第三版,M37):要保證的性質是「tar 這筆發現裡的每一則通報都逐則處理過」,不是「整筆 range + via
 // 清單逐字相等」—— 上游 12-01T19:27Z 起一連發了 19 則、還在改範圍,同一時間不同機器(CDN)回的子集與合併出來的 range 都不同
 //(CI 7cb1e0a0:6 則 / <=7.5.24;CI b0e75479:6 則 / <=8.0.1;本機:19 則),整筆比對追不上。判法(assertRemediatedFinding 的 tar 分支):
-//   1. 節點 / isDirect / effects 恰好是 TAR_FINDING_NODE_SHAPES 之一(修補層那份 + npm 內建那份;或只有 npm 內建那份)。
+//   1. 節點 / isDirect / effects 照 tarFindingOnOurNodes 的性質判(兩個已知節點的非空子集,不列舉形狀)。
 //   2. finding.range 要涵蓋我們節點上的版本(修補層 NPM_RUNTIME_SECONDARY_OVERLAY_VERSION;內建那份鎖檔記原裝
 //      NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION 或修補層版本)—— 否則報告講的不是我們這兩份;range 字串本身不比。
 //   3. 每一則 via 都必須是通報物件(字串 = 經由別的套件,不該出現在 tar 這筆),而且:
 //      - 範圍不含修補層版本(只因鎖檔記原裝才報;磁碟上是修補層)→ 修補層已修,不需白名單(r292、ph3c);
 //      - 否則必須在 TAR_ADVISORY_DISPOSITIONS,source / url / 嚴重度逐字相符,並依 disposition:
 //          exposure-0    逐則實跑過、npm 11.19.0 的用法打不到(證據寫在該列);
-//          accepted-risk 實跑打得到 pacote 那條路、7.x 沒有修正版;必須有 user 原話(userQuote 非空)且今天 ≤ expiresOn(以呼叫時的
+//          accepted-risk 實跑打得到 pacote 那條路、本版沒有可用的修正版;必須有 user 原話(userQuote 非空)且今天 ≤ expiresOn(以呼叫時的
 //                        「現在」判),兩者缺一 → 擋。原話只能由 user 給,AI 不得代填。
 //      不在白名單的新的一則一律擋:先照 round3 / round4 的方式逐則實跑,再決定放哪一類。
 //   4. finding.severity = via 裡最高的嚴重度(CDN 只回子集時跟著變)。
-// 修補層 2026-12-02 由 7.5.22 升 7.5.24(真修 GHSA-ph3c,範圍 >=7.0.0 <7.5.24;round5 實跑 npm 的 4 個 tar 呼叫點 API 相容)。
+// 修補層本版維持 7.5.22:升 7.5.24(真修 GHSA-ph3c)會讓既有下游裝不起來 —— sync-all 不會把下游 package.json / 鎖檔的修補層
+// 一起遷移,158 的契約檢查對 workspace(7.5.22)回 GOV-NPM-RUNTIME-001(round6 實跑;待辦 BL-194 先做遷移再升)。ph3c 暫列 accepted-risk。
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
-// 證據路徑是 PR #185 供應鏈查證的 scratchpad(tar-25mm-evidence/round1–round5),不在 repo;重跑方法寫在各列。
+// 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
+// accepted-risk:user 2026-12-02 原話見 userQuote / quoteSource(有條件的同意);到期 2026-12-16 自動擋(待辦 BL-193)。
 const TAR_OVERLAY_ALIAS_NODE = `node_modules/${NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS}`
 const TAR_BUNDLED_NODE = 'node_modules/npm/node_modules/tar'
-const TAR_FINDING_NODE_SHAPES = Object.freeze([
-  Object.freeze({ nodes: Object.freeze([TAR_OVERLAY_ALIAS_NODE, TAR_BUNDLED_NODE]), isDirect: true, effects: Object.freeze(['npm']) }),
-  Object.freeze({ nodes: Object.freeze([TAR_BUNDLED_NODE]), isDirect: false, effects: Object.freeze(['npm']) }),
-])
+const TAR_KNOWN_NODES = Object.freeze([TAR_OVERLAY_ALIAS_NODE, TAR_BUNDLED_NODE])
+// 節點性質(M37,不列舉形狀):nodes 是 {修補層那份, npm 內建那份} 的非空子集、不重複、沒有其他節點;isDirect 恰好等於
+//「修補層那份在 nodes 裡」(它是根目錄 devDependency);effects 只能是 [] 或 ['npm'],內建那份在 nodes 裡時必須是 ['npm']。
+// 只有修補層那份(effects [])= 用 `--package-lock-only` 從零產生、沒記 npm 內建子套件的鎖檔(範本 mirror,round8 實跑)。
+function tarFindingOnOurNodes(finding) {
+  const nodes = Array.isArray(finding.nodes) ? finding.nodes : []
+  if (nodes.length === 0 || new Set(nodes).size !== nodes.length || !nodes.every((node) => TAR_KNOWN_NODES.includes(node))) return false
+  if (finding.isDirect !== nodes.includes(TAR_OVERLAY_ALIAS_NODE)) return false
+  const effects = Array.isArray(finding.effects) ? finding.effects : null
+  if (!effects || !(exactArray(effects, []) || exactArray(effects, ['npm']))) return false
+  return !nodes.includes(TAR_BUNDLED_NODE) || exactArray(effects, ['npm'])
+}
 export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', disposition: 'exposure-0',
     mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
-    evidence: 'PR #185 供應鏈證據 round1/poc.cjs:7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 都卡住;npm 11.19.0 內建樹逐檔 grep 沒有任何同步串流解開' }),
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「GHSA-25mm」' }),
   Object.freeze({ source: 1251100, url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high', disposition: 'exposure-0',
     mechanism: 'symlink 經同封存先建的 symlink 再 `..` 逃出解開目錄',
-    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
   Object.freeze({ source: 1251101, url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high', disposition: 'exposure-0',
     mechanism: '項目路徑以 `/.` 結尾,linkpath 檢查基準淺一層',
-    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
   Object.freeze({ source: 1251102, url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high', disposition: 'exposure-0',
     mechanism: 'linkpath 反斜線分段差異逃出解開目錄',
-    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
   Object.freeze({ source: 1251103, url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high', disposition: 'exposure-0',
     mechanism: '`l1->.` 之後 `esc->l1/../x` 字面檢查通過',
-    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
   Object.freeze({ source: 1251104, url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high', disposition: 'exposure-0',
     mechanism: '巢狀 symlink 加 `..` 逃出解開目錄',
-    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
   Object.freeze({ source: 1251105, url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high', disposition: 'exposure-0',
     mechanism: '`x/y->..` 之後 `l->x/y/../secret` 逃出解開目錄',
-    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
   Object.freeze({ source: 1251106, url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high', disposition: 'exposure-0',
     mechanism: '`sub/up->..` 之後 `esc->sub/up/..` 逃出解開目錄',
-    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
-  Object.freeze({ source: 1251107, url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
+  Object.freeze({ source: 1251107, url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: 'linkpath 是自己路徑上下層時路徑保留佇列互等,非同步解開永久卡住(PAX linkpath 可掛在一般檔上)',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
-  Object.freeze({ source: 1251113, url: 'https://github.com/advisories/GHSA-p96f-8xj2-g85p', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251113, url: 'https://github.com/advisories/GHSA-p96f-8xj2-g85p', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: '連續 PAX 標頭把項目藏在中繼資料裡,node-tar 會解出別的工具看不到的檔',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
-  Object.freeze({ source: 1251114, url: 'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251114, url: 'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: 'PAX 值夾換行可偽造 path / size / linkpath',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
-  Object.freeze({ source: 1251111, url: 'https://github.com/advisories/GHSA-rgjp-p5j7-w36x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251111, url: 'https://github.com/advisories/GHSA-rgjp-p5j7-w36x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: 'PAX 以換行切分、不依長度,可注入任意欄位',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
-  Object.freeze({ source: 1251112, url: 'https://github.com/advisories/GHSA-qv2w-fc3h-pm27', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251112, url: 'https://github.com/advisories/GHSA-qv2w-fc3h-pm27', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: '中繼項目套用 PAX size,框架判讀與其他工具不同',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
-  Object.freeze({ source: 1251110, url: 'https://github.com/advisories/GHSA-wpwg-r92p-fjjh', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251110, url: 'https://github.com/advisories/GHSA-wpwg-r92p-fjjh', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: '名稱 NUL 截斷不完整,非同步解開程序崩潰',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
-  Object.freeze({ source: 1251116, url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251116, url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: '路徑保留記帳讓小封存吃光記憶體或 CPU(修正在 8.0.2)',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
-  Object.freeze({ source: 1251115, url: 'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251115, url: 'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: '全域 PAX 把 linkpath 注入每個項目(餵給 7c32 那條保留路徑)',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
-  Object.freeze({ source: 1251117, url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251117, url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: '沒有原生 zstd 的 Node 遇 4 位元組 zstd 魔術字程序崩潰(我們的 Node 24.14.0 有原生 zstd)',
-    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251118, url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '確保不影響下游安裝就照你建議',
+    quoteSource: '2026-12-02 DS session,回覆協調者:ph3c 要不要也限期接受到 12/16;條件「不影響下游安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: 'PAX size=Infinity 讓後面的項目消失 / 重新打包時拋錯(修正在 7.5.24;本版修補層因下游遷移問題維持 7.5.22)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」與「為什麼本版不升 7.5.24」' }),
 ])
 const ADVISORY_SEVERITY_RANK = Object.freeze({ info: 0, low: 1, moderate: 2, high: 3, critical: 4 })
 const rangeCoversOrStrict = (range, version) => {
@@ -832,11 +855,8 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     // 2026-08-28 upstream re-score: GHSA-r292-9mhp-454m moderate→high (CVSS 7.5), advisory source
     // renumbered 1124287→1145647, patched tar = 7.5.21; the security overlay is past it.
     // 2026-12-02 第三版:逐則判(說明在 TAR_ADVISORY_DISPOSITIONS 上方);整筆形狀不再逐字比。
-    const nodeShape = TAR_FINDING_NODE_SHAPES.find((candidate) => exactArray(finding.nodes, candidate.nodes))
     invariant(
-      nodeShape !== undefined
-        && finding.isDirect === nodeShape.isDirect
-        && exactArray(finding.effects, nodeShape.effects)
+      tarFindingOnOurNodes(finding)
         && Array.isArray(finding.via)
         && finding.via.length > 0,
       `npm audit tar finding is not on the verified overlay nodes(${shape})`,
@@ -845,7 +865,9 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     invariant(
       typeof finding.range === 'string'
         && (!finding.nodes.includes(TAR_OVERLAY_ALIAS_NODE) || rangeCoversOrStrict(finding.range, overlayVersion))
-        && (rangeCoversOrStrict(finding.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION) || rangeCoversOrStrict(finding.range, overlayVersion)),
+        && (!finding.nodes.includes(TAR_BUNDLED_NODE)
+          || rangeCoversOrStrict(finding.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION)
+          || rangeCoversOrStrict(finding.range, overlayVersion)),
       `npm audit tar finding range does not cover the tar versions on our nodes(${shape})`,
     )
     const blocked = finding.via.map((via) => judgeTarAdvisory(via, { today: context.today, dispositions: context.tarAdvisoryDispositions })).filter(Boolean)
@@ -1224,7 +1246,7 @@ export function parseAuditFindings(stdout, label = 'candidate', prefix = DIFFERE
 // npm audit 讀的是**鎖檔**(arborist loadVirtual),不是磁碟。npm 內附的 tar / brace-expansion 在磁碟上一律被修補層換成
 // 修過的版本(verified-exact-npm-runtime.mjs 的 NPM_RUNTIME_*OVERLAY_* 常數;setup:all、升級交易、anchor 都套同一份),
 // 鎖檔記哪個版本卻取決於「最後一次 npm install 時磁碟上是什麼」:原裝磁碟上跑 → 記原裝(7.5.19 / 5.0.7);套過修補層的
-// 磁碟上跑(setup:all 或 sync-all 發佈的 node_modules 之後再一般 npm install)→ 記修補層版本(當時 7.5.22 / 5.0.12;2026-12-02 起 tar 是 7.5.24)。
+// 磁碟上跑(setup:all 或 sync-all 發佈的 node_modules 之後再一般 npm install)→ 記修補層版本(7.5.22 / 5.0.12)。
 // 升級交易的 base 稽核讀 consumer 的鎖檔、candidate 稽核讀交易在原裝磁碟上重算的鎖檔,於是同一份磁碟內容被比成
 // 「base 沒有、candidate 有」→ GOV-UPGRADE-DEPENDENCY-001 package-not-vulnerable-in-base。
 // 要保證的性質是「這次升級讓**實際裝出來的樹**多了弱點嗎」(M37:鎖檔記的內附版本只是代理)。所以兩邊用同一個口徑:

@@ -52,9 +52,9 @@ const NPM_RUNTIME_OVERLAY_CONSUMER = 'node_modules/minimatch'
 const NPM_RUNTIME_OVERLAY_CONSUMER_VERSION = '10.2.5'
 const NPM_RUNTIME_OVERLAY_CONSUMER_RANGE = '^5.0.5'
 export const NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS = 'npm-runtime-tar-patch'
-const NPM_RUNTIME_SECONDARY_OVERLAY_SPEC = 'npm:tar@7.5.24'
+const NPM_RUNTIME_SECONDARY_OVERLAY_SPEC = 'npm:tar@7.5.22'
 const NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE = 'tar'
-export const NPM_RUNTIME_SECONDARY_OVERLAY_VERSION = '7.5.24'
+export const NPM_RUNTIME_SECONDARY_OVERLAY_VERSION = '7.5.22'
 export const NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION = '7.5.19'
 const NPM_RUNTIME_SECONDARY_OVERLAY_TARGET = 'node_modules/tar'
 // 2026-09-30:歷史上認證過、現已被取代的主修補層版本。只給「渲染用參考樹」用(vulnerabilityPolicy =
@@ -840,7 +840,7 @@ export async function downloadCanonicalNpmTarball(url, { timeoutMs = 30_000, ret
 export async function downloadCanonicalNpmSecurityOverlayTarball(url, { timeoutMs = 30_000, retryLimit, backoffMs, sleep, report, environment, openTunnel } = {}) {
   return downloadWithTransientRetry(() => downloadCanonicalRegistryTarball(url, {
     label: 'canonical npm security overlay',
-    pathPattern: /^\/(?:brace-expansion\/-\/brace-expansion-5\.0\.(?:12|9)|tar\/-\/tar-7\.5\.24)\.tgz$/,
+    pathPattern: /^\/(?:brace-expansion\/-\/brace-expansion-5\.0\.(?:12|9)|tar\/-\/tar-7\.5\.22)\.tgz$/,
     timeoutMs,
     ...(environment === undefined ? {} : { environment }),
     ...(openTunnel === undefined ? {} : { openTunnel }),
@@ -1012,7 +1012,7 @@ const tar = require(dependencyRoot + 'tar/package.json')
 if (typeof brace.expand !== 'function') process.exit(41)
 if (JSON.stringify(brace.expand('{a,b}')) !== JSON.stringify(['a','b'])) process.exit(42)
 if (typeof minimatch !== 'function' || !minimatch('a', '{a,b}')) process.exit(43)
-if (tar.name !== 'tar' || tar.version !== '7.5.24') process.exit(44)
+if (tar.name !== 'tar' || tar.version !== '7.5.22') process.exit(44)
 `
   const result = runner(process.execPath, ['--eval', compatibilityProbe], {
     cwd: packageRoot,
