@@ -774,6 +774,18 @@ const ADD_SOURCE_CANDIDATES: { team: CalendarEventSource[]; project: CalendarEve
   ],
 }
 
+// 訂閱網址:解析得了、開頭是 https / http / webcal 才收(webcal 當 https 解析,取主機名當來源名稱);其餘回 null
+function parseSubscriptionUrl(raw: string): URL | null {
+  const text = raw.trim()
+  if (!/^(https?|webcal):\/\//i.test(text)) return null
+  try {
+    const url = new URL(text.replace(/^webcal:/i, 'https:'))
+    return url.hostname ? url : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * 「新增來源」對話框(module 層元件,story-rules.md「元件一律定義在 module 層」;BL-199):先選種類,再選要加進來的那一本或貼網址。
  * 全由 DS 既有零件組成 —— 對話框 + 選單列(寫法同 dialog.stories.tsx「選擇標籤」:Command gutter="surface"、主體只撤左右內距)、
@@ -788,10 +800,11 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
   const [kind, setKind] = React.useState<AddSourceKind | null>(null)
   const form = useFormValidation({
     initialValues: { url: '' },
-    validate: { url: (v) => (/^(https?|webcal):\/\/\S+/.test(String(v).trim()) ? undefined : '請貼上以 https:// 或 webcal:// 開頭的行事曆網址') },
+    // 驗證跟送出用同一種解析(new URL):解析得了、開頭是 https / http / webcal 才算數 —— 只用字串比對,會放過送出時才解析失敗的網址
+    validate: { url: (v) => (parseSubscriptionUrl(String(v)) ? undefined : '請貼上以 https:// 或 webcal:// 開頭的行事曆網址') },
     onSubmit: (values) => {
-      const url = String(values.url).trim()
-      add({ id: `subscription-${sources.length + 1}`, name: new URL(url.replace(/^webcal:/, 'https:')).hostname, color: 'indigo', readOnly: true })
+      const url = parseSubscriptionUrl(String(values.url))
+      if (url) add({ id: `subscription-${sources.length + 1}`, name: url.hostname, color: 'indigo', readOnly: true })
     },
   })
   const add = (source: CalendarEventSource) => {
@@ -896,7 +909,7 @@ function WorkspaceSourcesCalendar() {
           <CalendarTitle />
           <Popover open={sourcesOpen} onOpenChange={setSourcesOpen}>
             <PopoverTrigger asChild>
-              {/* 工具列裡的選單觸發鈕:text、不帶 pressed(../../patterns/action-bar/action-bar.spec.md「脈絡暗示可點」表「Dropdown trigger 在 Toolbar 內 → text」;
+              {/* 工具列裡的選單觸發鈕:text、不帶 pressed(../../patterns/action-bar/action-bar.spec.md「常見應用」表「Dropdown trigger(Sort by ↓)在 Toolbar 內 → text」;
                   user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」—— 哪些來源被藏起來,看選單裡的勾就知道) */}
               <Button variant="text" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
             </PopoverTrigger>
@@ -958,7 +971,7 @@ export const WorkspaceEventSources: Story = {
     docs: {
       description: {
         story:
-          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。色條永遠代表來源:全天事件的字前面有一條來源色條,有時段的事件只有色條、看到的就是來源色;設了類別的全天事件換的是底色 —— 「v2.0 上線」與跨週的「上線前程式碼凍結」是任務設了「上線」類別(紅底、綠色條),「結帳頁改版設計稿」沒設類別(綠底、綠色條),「下半年規劃日」是會議設了「規劃」類別、跟團隊會議同是藍(藍底、藍色條);有時段的「上線演練」也設了「上線」,格子上只看到任務的綠色條。工具列右邊的「來源」打開清單:每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,有來源被藏起來時「來源」鈕維持按下的樣子;清單最後是「新增來源」入口。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
+          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。色條永遠代表來源:全天事件的字前面有一條來源色條,有時段的事件只有色條、看到的就是來源色;設了類別的全天事件換的是底色 —— 「v2.0 上線」與跨週的「上線前程式碼凍結」是任務設了「上線」類別(紅底、綠色條),「結帳頁改版設計稿」沒設類別(綠底、綠色條),「下半年規劃日」是會議設了「規劃」類別、跟團隊會議同是藍(藍底、藍色條);有時段的「上線演練」也設了「上線」,格子上只看到任務的綠色條。工具列右邊的「來源」打開選單(沒有標題列、至少 240 寬,跟其他下拉選單一樣):每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,哪些被藏起來看勾選就知道,「來源」鈕本身不顯示按下的樣子;選單最後的「新增來源」打開對話框,先選種類(團隊行事曆、專案任務或訂閱網址),再選要加進來的那一本或貼上網址,加完就出現在選單裡。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
       },
     },
   },

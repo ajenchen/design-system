@@ -4,13 +4,15 @@
  *
  * @gate-contract
  *   保證: packages/design-system/src/{components,patterns}/** 的元件原始碼(不含 *.stories.tsx、*.test.tsx 與 _demo / stories-helpers
- *         範例輔助)裡,<ChromeHeader> / <SurfaceHeader> 的 className 不帶任何 bg-* 底色 utility —— 元件內建的標頭一律坐在元件
+ *         範例輔助)裡,<ChromeHeader> / <SurfaceHeader> 的 className 不帶任何 bg-* 底色 utility —— 含帶前綴的寫法(dark:、data-[…]:、
+ *         md: 等,BL-200 正是只在深色出現的病);只有互動前綴(hover / focus / focus-visible / focus-within / active,及 group- / peer- 版)
+ *         的底色不算,那是互動回饋、不是這一層的面。元件內建的標頭一律坐在元件
  *         自己的面上(巢狀),底色屬於那一層(header-canonical.spec.md「6. Background ownership」nested / overlay = transparent)。
  *         例外只准「標頭本身就是那一層」(例:FileViewer 的 chrome 坐在透明的全螢幕浮層上):同一個開標籤內寫
  *         `@header-bg-owner: <理由>` 註解,理由至少 12 字。
  *   紅: 任一元件的 ChromeHeader / SurfaceHeader 開標籤 className 含 bg-*(含 cn(...) 內的字串、條件式字串)而沒有例外註解,
  *       或例外註解沒寫理由 → 逐筆指名 檔:行 → exit 1。selftest 注入「AgentPanel 標頭 bg-surface」(BL-200 修前原樣)等合成違規必須被抓到。
- *   綠: 現況 0 筆;selftest 的合格案例(無底色、hover:bg-* 以外的非底色 class、帶理由的例外)不得誤報 → exit 0。
+ *   綠: 現況 0 筆;selftest 的合格案例(無底色、互動前綴的底色、子元素的底色、註解裡的字、帶理由的例外)不得誤報 → exit 0。
  *
  * 為什麼(BL-200,2026-12-02):AgentPanel 標頭自畫 bg-surface、疊在已是 bg-surface(並排)/ bg-surface-raised(浮層)的面板上;
  * dark 的 --surface 是半透明 white-a08 → 兩層疊起來,標頭比內容亮。規則 6 早在 2026-05-20 寫好(app-shell aside 同一病),
@@ -56,8 +58,14 @@ function openingTags(src, tag) {
   return out
 }
 
-/** 底色 utility:bg-<token> / bg-[...](不含 hover:/focus: 等狀態前綴的互動底色以外,一律算;bg-transparent 不算)。 */
-const BG = /(?:^|[\s'"`])(bg-(?!transparent\b)[\w[\]()\-/.%:]+)/g
+/**
+ * 底色 utility:一個 class 字(可帶任意變體前綴,例 dark:bg-surface、data-[state=open]:bg-surface-raised、md:bg-[var(--x)]);
+ * bg-transparent 不算;前綴裡有互動變體(INTERACTIVE)的不算 —— 那是滑過 / 聚焦 / 按下時的回饋,不是這一層的面。
+ * 2026-12-02 前只認沒有前綴的 bg-*(規格核對抓到:dark:bg-surface 0 筆,而 BL-200 正是深色才看得到的病)。
+ */
+const BG = /(?:^|[\s'"`])((?:[^\s'"`:]+:)*bg-(?!transparent\b)[\w[\]()\-/.%]+)/g
+const INTERACTIVE = /^(?:group-|peer-)?(?:hover|focus|focus-visible|focus-within|active)$/
+const isSurfaceBg = (cls) => !cls.split(':').slice(0, -1).some((variant) => INTERACTIVE.test(variant))
 
 export function checkSource(src, file = '<source>') {
   const issues = []
@@ -66,7 +74,7 @@ export function checkSource(src, file = '<source>') {
       const line = src.slice(0, index).split('\n').length
       // 註解裡提到的 class(「不用 bg-surface」這類說明)不是 className;只看去掉註解後的開標籤。
       const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
-      const bgs = [...code.matchAll(BG)].map((m) => m[1])
+      const bgs = [...code.matchAll(BG)].map((m) => m[1]).filter(isSurfaceBg)
       if (!bgs.length) continue
       const escape = ESCAPE.exec(text)
       if (escape) {
@@ -92,8 +100,13 @@ function selftest() {
     { n: 'BL-200 修前原樣:cn(\'… bg-surface\', className)= 該抓', src: `<ChromeHeader ref={ref} className={cn('gap-[var(--layout-space-loose)] bg-surface', className)} {...props}>`, e: 1 },
     { n: '多行 cn 裡的 bg-surface-raised = 該抓', src: `<SurfaceHeader\n  className={cn(\n    'px-4',\n    'bg-surface-raised',\n  )}\n>`, e: 1 },
     { n: '條件式 bg-[var(--x)] = 該抓', src: `<ChromeHeader className={open ? 'bg-[var(--surface)]' : ''}>`, e: 1 },
+    { n: '只在深色畫的 dark:bg-surface = 該抓(BL-200 那種病的另一種寫法)', src: `<ChromeHeader className={cn('gap-2 dark:bg-surface', className)}>`, e: 1 },
+    { n: '狀態前綴 data-[state=open]:bg-surface-raised = 該抓', src: `<SurfaceHeader className="px-4 data-[state=open]:bg-surface-raised">`, e: 1 },
+    { n: '斷點前綴 md:bg-[var(--surface)] = 該抓', src: `<ChromeHeader className="md:bg-[var(--surface)]">`, e: 1 },
     { n: '例外沒寫理由 = 該抓', src: `<ChromeHeader\n  // @header-bg-owner: 短\n  className="bg-surface-raised">`, e: 1 },
     { n: '無底色 = 合格', src: `<ChromeHeader ref={ref} className={cn('gap-[var(--layout-space-loose)]', className)} {...props}>`, e: 0 },
+    { n: '互動回饋 hover:bg-* / focus-visible:bg-* / group-hover:bg-* = 合格', src: `<ChromeHeader className="hover:bg-neutral-hover focus-visible:bg-neutral-hover group-hover:bg-neutral-hover">`, e: 0 },
+    { n: '深色的互動回饋 dark:hover:bg-* = 合格', src: `<ChromeHeader className="dark:hover:bg-neutral-hover">`, e: 0 },
     { n: 'bg-transparent = 合格', src: `<SurfaceHeader className="bg-transparent px-4">`, e: 0 },
     { n: '子元素的 bg-* 不算標頭底色 = 合格', src: `<ChromeHeader className="gap-2"><span className="bg-surface" /></ChromeHeader>`, e: 0 },
     { n: '註解裡提到 bg-surface 不算 className = 合格', src: `<ChromeHeader\n  // 不用 bg-surface(dark 半透明)\n  className={cn('gap-2' /* 也不用 bg-canvas */)}>`, e: 0 },

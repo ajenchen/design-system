@@ -35,6 +35,8 @@
  *            比下限窄 → 照下限(排序 25rem / 篩選 35rem / 欄位顯示 15.5rem),而且在下限寬裡沒有元素凸出面板右緣;maxWidth 壓得下、minWidth 撐得開;
  *            篩選巢狀 = width + 120。375px 寬時外層浮層、面板、× 全在視窗內、寬 ≤ 視窗 − 2rem(+ 邊框)。PopoverContent `width`:數字照給、
  *            375px 夾在視窗內;`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
+ *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
+ *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
  *        按下不還原順序、搜尋要另外開才有、拖曳要另外開才有、拖曳在 consumer 的 columnOrder 上找位置、沒寫到的欄不列出來),
@@ -525,13 +527,22 @@ const MUTANTS = [
     what: 'PopoverContent width 數字沒有視窗夾限',
     file: POPOVER,
     expectRed: ['popover-w-375'],
-    apply: (src) => replaceOnce(src, /, maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH \} : null\)/, ' } : null)'),
+    // 只動 width 數字那一段(2026-12-02 起 minWidth 那一段也帶同一個夾限,錨點要寫到 width 才唯一)
+    apply: (src) => replaceOnce(src, /(\{ width: `\$\{width\}px`), maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH \} : null\)/, '$1 } : null)'),
+  },
+  {
+    id: 'popover-minwidth-ignored',
+    what: 'PopoverContent 不理 minWidth(修前:沒有這個參數,跟內容的浮層裝窄內容就比選單下限窄)',
+    file: POPOVER,
+    expectRed: ['popover-w-min'],
+    apply: (src) => replaceOnce(src, /\.\.\.\(minWidth != null \? \{ minWidth: `\$\{minWidth\}px`, maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH \} : null\),/, ''),
   },
   {
     id: 'popover-hug-ignored',
     what: 'PopoverContent width="hug" 不作用(停在預設 18rem,面板被外層裁掉)',
     file: POPOVER,
-    expectRed: ['popover-w-hug'],
+    // minWidth 兩格也站在 hug 上:不跟內容 → 停在 18rem,240 那格與「內容比 240 窄」的對照格一起紅
+    expectRed: ['popover-w-hug', 'popover-w-min', 'popover-w-min-control'],
     apply: (src) => replaceOnce(src, /width === "hug" && "w-auto",/, 'false,'),
   },
 ]
@@ -641,6 +652,9 @@ const SCENES = {
   // 外層 PopoverContent 的 width 數字(裡面放一般的標題 / 內文 / 底部,不是表格面板)
   'pop-w-px':   { panel: 'plain', pop: 420 },
   'pop-w-wide': { panel: 'plain', pop: 900 },
+  // 外層 PopoverContent 的 minWidth(窄內容:一份兩列的來源清單,跟內容寬時比 240 窄;BL-198)
+  'pop-minw':      { panel: 'short', popMin: 240 },
+  'pop-minw-none': { panel: 'short' },
 }
 
 function Panel({ scene }) {
@@ -660,6 +674,10 @@ function Panel({ scene }) {
       </>
     )
   }
+  if (s.panel === 'short') {
+    // 沒有標題列(同行事曆來源選單);就緒記號 data-scene-ready 給 __probe 認(其他場景靠標題列 + 加條件那一排 / 底部按鈕)
+    return <PopoverBody><p data-scene-ready>團隊會議</p><p>公司活動</p></PopoverBody>
+  }
   if (s.panel === 'vis') {
     return <DataTableColumnVisibilityPanel className="w-72" columns={s.cols || VIS_COLS} visibility={value} onVisibilityChange={setValue}
       columnOrder={order} onColumnOrderChange={setOrder} defaultVisibility={s.def} defaultColumnOrder={s.defOrder} lockedIds={s.locked} labels={s.labels} {...(s.w || {})} />
@@ -673,12 +691,13 @@ function App() {
   window.__setScene = (name) => setScene((s) => ({ name, key: s.key + 1 }))
   // 外層浮層跟內容(width="hug",2026-11-15 前寫 className="w-auto");寬度場景可給數字(pop)
   const pop = SCENES[scene.name].pop ?? 'hug'
+  const popMin = SCENES[scene.name].popMin
   return (
     <TooltipProvider>
       <main data-scene={scene.name + ':' + scene.key} style={{ padding: 24 }}>
         <Popover key={scene.key} defaultOpen>
           <PopoverTrigger asChild><Button variant="secondary">開啟面板</Button></PopoverTrigger>
-          <PopoverContent id="scene-host" align="start" width={pop} className="p-0"><Panel scene={scene.name} /></PopoverContent>
+          <PopoverContent id="scene-host" align="start" width={pop} minWidth={popMin} className="p-0"><Panel scene={scene.name} /></PopoverContent>
         </Popover>
       </main>
     </TooltipProvider>
@@ -748,7 +767,7 @@ window.__probe = () => {
   }
   const active = document.activeElement
   return {
-    ready: Boolean(header && ((row && add) || footerBtn)),
+    ready: Boolean(header && ((row && add) || footerBtn)) || !!host.querySelector('[data-scene-ready]'),
     reset: Boolean(reset), clear: Boolean(clear), dismiss: visible(dismiss),
     right, centerY,
     live: live ? (live.textContent || '') : null,
@@ -1233,6 +1252,10 @@ async function runChecks(page) {
   }
   const pxScene = await widthScene('pop-w-px')
   check('popover-w-px', 'contract', 'PopoverContent width={420} → 外層 420', near(pxScene.host.width, 420), { host: pxScene.host.width })
+  const minScene = await widthScene('pop-minw')
+  check('popover-w-min', 'contract', 'PopoverContent width="hug" minWidth={240} 裝窄內容 → 外層 240', near(minScene.host.width, 240), { host: minScene.host.width })
+  const noMinScene = await widthScene('pop-minw-none')
+  check('popover-w-min-control', 'contract', '對照:同一份窄內容不傳 minWidth → 外層 < 240(內容本身比下限窄)', noMinScene.host.width < 240 - TOL, { host: noMinScene.host.width })
   // 375px 寬(手機):外層浮層、面板、標題列 × 全在視窗內,寬不超過「視窗 − 2rem」(+ 外層左右邊框)
   await page.setViewportSize({ width: 375, height: 800 })
   try {

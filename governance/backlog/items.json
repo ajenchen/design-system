@@ -4274,10 +4274,11 @@
       "kind": "engineering",
       "rootCause": "calendar-month-dt-esc4-fixed-sleep",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "valueGate": "recordOnly",
-      "suggestion": "只記(目標 0.1.0-beta.159):press(k) 改成按下後等「該關的那一層從 DOM 消失」(waitSel closed / present(),與 DT-nest 1ccfe79d 同一套),逾時 10 秒才照實判紅;對照組 escDoubleAt 的第二下仍要等上一層收起動畫跑完。CI 上沒有紅過(本機負載很重時重現一次),不屬 ①②③,本版不修;CI 一旦因此紅就升 ②。",
+      "suggestion": "只記(目標 0.1.0-beta.160):press(k) 改成按下後等「該關的那一層從 DOM 消失」(waitSel closed / present(),與 DT-nest 1ccfe79d 同一套),逾時 10 秒才照實判紅;對照組 escDoubleAt 的第二下仍要等上一層收起動畫跑完。CI 上沒有紅過(本機負載很重時重現一次),不屬 ①②③,本版不修;CI 一旦因此紅就升 ②。",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 協調者合回點(P2 合進 ds、同機另有 3 個代理在建置 / 跑瀏覽器):test-calendar-month-invariant 的 selftest 1 個突變「關清單那一下 Esc 又往外傳」沒紅在 DT-esc4-L4、反而紅 L1–L3(第一下 Esc 後日期浮層還在);同一份建置立即重跑 --selftest --block=detail 35 / 35 全抓到",
         "scripts/calendar-month-invariant.mjs press(k):Escape 後 page.waitForTimeout(350) + frames(4) 就讀 state();DT-nest 在 1ccfe79d 已改成等元素本身(BL-088)"
       ]
@@ -4318,7 +4319,7 @@
     {
       "id": "BL-168",
       "oldIds": [],
-      "title": "DataTable 列高第二步:兩種模式合成一套、抹平 +1px、逐欄換行 + codemod、I7 / I14 收緊、列高會變的表清單、浮層編輯器的自動列支援 —— 目標 0.1.0-beta.159(第一步 BL-159 已在 0.1.0-beta.158)",
+      "title": "DataTable 列高第二步:兩種模式合成一套、抹平 +1px、逐欄換行 + codemod、I7 / I14 收緊、列高會變的表清單、浮層編輯器的自動列支援 —— 目標 0.1.0-beta.160(第一步 BL-159 已在 0.1.0-beta.158)",
       "kind": "user-directed",
       "source": [
         {
@@ -4339,8 +4340,9 @@
       ],
       "rootCause": "datatable-row-height-two-modes-transition",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-01 排程:user 逐字「「表格整套升級」可能會是很久很久之後」;協調者回 user:列高第二步單獨做成 0.1.0-beta.159、158 發版後接著做,不等 BL-011(BL-011 架構升級時程未定)。【AI 推導】第二步不改 BL-011 的捲動結構(表頭與表身兩個捲動盒子那件,BL-011 parts Q2b),單獨做不會讓表格畫面被改兩次",
         "2026-12-01 由 BL-011 parts「BL-159-step2」整段搬來(該件原本是 BL-159 第一步做完時併進 BL-011 的);現況與過渡期寫在 packages/design-system/src/components/DataTable/data-table.spec.md「四、行高模式」的「過渡期」段與「已知殘差」段,帳本 0.1.0-beta.158 的 DataTableProps.standardRowHeight / 153 rowHeight-choice 勘誤也指到本項",
         "2026-12-01 定義文件與基準對照工具進 repo:governance/planning/2026-12-01-datatable-row-height.md(第 5 節 = 每一件「做到」的定義)、scripts/data-table-baseline-compare.mjs(第 0 項要做成閘的那支工具)"
@@ -4365,14 +4367,15 @@
     {
       "id": "BL-170",
       "oldIds": [],
-      "title": "DataTable 沒傳標準列高的自動行高表,拖曳影子列高與被拖那一列不同(sm 影子 41 對 33、lg 41 對 49;md 剛好相同)—— 目標隨 BL-168(0.1.0-beta.159)",
+      "title": "DataTable 沒傳標準列高的自動行高表,拖曳影子列高與被拖那一列不同(sm 影子 41 對 33、lg 41 對 49;md 剛好相同)—— 目標隨 BL-168(0.1.0-beta.160)",
       "kind": "engineering",
       "rootCause": "datatable-drag-shadow-outside-table-size-scope",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "valueGate": "①",
       "suggestion": "影子(DragOverlay)畫在表格根元素外,沒有 data-table-size → 內距吃 :root 的 md 值、第一行盒的 --table-first-line 是 0px。傳了 standardRowHeight 的表已讓影子外殼帶 data-table-size 與同一個值(BL-159);沒傳的表為了「只加不改」沒動。改法:影子外殼一律帶 data-table-size(沒傳 x 時不帶行內樣式),量法照 scripts/data-table-invariants.mjs I50「拖曳影子」那兩組再加 sm / lg 沒傳 x 各一組;會改到既有畫面(拖曳當下的影子),進 BL-168 第 0 項的宣告清單。",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-01 驗證者實量(governance/planning/2026-12-01-datatable-row-height.md 第 4.3 節第 5 點):自動行高、沒傳 x 的表,sm 影子 41、被拖那列 33;lg 影子 41、被拖那列 49;影子裡 --table-first-line = 0px。user 拖曳當下看得到",
         "原因:packages/design-system/src/components/DataTable/data-table.tsx 的 DragOverlay 外殼只在 standardRowHeight != null 時帶 data-table-size;packages/design-system/src/components/DataTable/data-table.css 的 --table-cell-py 只在 :root 給 md 的預設、--table-first-line 只掛在 [data-table-size] 底下的格子"
       ]
@@ -4492,12 +4495,13 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
-      "title": "DataTable 虛擬捲動:外層密度屬性由 React 重畫時跟表格的列一起改(同一次重畫),捲到中段切密度頂端列仍會偏(釘選 + 自動行高列內偏 15.4px 或差一列;沒有釘選差一列或偏 13.4px;固定列高偏 20–22px)—— 目標 0.1.0-beta.159",
+      "verifiedAt": "a17339b1",
+      "title": "DataTable 虛擬捲動:外層密度屬性由 React 重畫時跟表格的列一起改(同一次重畫),捲到中段切密度頂端列仍會偏(釘選 + 自動行高列內偏 15.4px 或差一列;沒有釘選差一列或偏 13.4px;固定列高偏 20–22px)—— 目標 0.1.0-beta.160",
       "rootCause": "density-anchor-recorded-after-same-commit-row-remeasure",
       "valueGate": "①",
       "suggestion": "方向(驗證者沒試過):錨點改用「最後一次 scroll 事件當下」的位置(頂端那一列 + 露出比例),不在密度觀察者收到屬性那一刻才算 —— 同一次重畫裡列先被重量、捲動位置先被補償,觀察者收到時位置已被推過。改之前先寫閘:data-table-row-estimate-density-invariant 加「外層由 React 改密度屬性」那條路(第一行夾具 __tblPatch({ density }))× 固定列高 / 自動行高 / 釘選 × 兩個方向,現行建置必紅;直接 setAttribute 的八趟照綠。",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 驗證者第六輪實量(交接資料夾 fable-r6/probe8.mjs、probe9.mjs、probe10.mjs):夾具外層 data-density 由 __tblPatch({ density }) 改(與表格的列同一次 React 重畫)、表身捲到 900 → 釘選 + 自動行高標準 → 寬鬆列內偏 15.4px、換一個列內起點差一列;沒有釘選的自動行高表差一列或偏 13.4px;固定列高偏 20–22px(寬鬆 → 標準 6–11px)。f4ad3f4c(BL-180 之前)同樣偏,是之前就有的,不是 BL-180 改壞的",
         "順序追蹤(probe9 記每一次寫捲動位置的值與來源):那次重畫裡列先被重量、虛擬化器先補償一波(992 → 1104),MutationObserver 之後才收到屬性變了,BL-180 在那一刻記的錨點已是被推過的位置。直接改 DOM 屬性(document.documentElement.setAttribute,density.spec.md「動態切換」的寫法;區塊元素直接 setAttribute 也是)時觀察者先到,BL-180 的保證成立",
         "影響範圍(AI 推導,沒有另外實測產品):產品若用 React 狀態控制外層容器的 data-density / data-ui-size(例:設定頁切密度寫在 JSX 屬性上)就會走到這條路;用 setAttribute 切整頁或區塊不受影響。規格 packages/design-system/src/components/DataTable/data-table.spec.md「二、高度模式」與帳本 0.1.0-beta.158/DataTable.density-switch-keeps-top-row 已寫明不在保證內"
@@ -4506,11 +4510,11 @@
     {
       "id": "BL-182",
       "oldIds": [],
-      "title": "研究行事曆產品左側欄的 Mini Calendar:怎麼實作、怎麼與 Calendar 互動,確保符合 DS 一致的設計語言、不違背世界級做法,以及與 DatePicker 選單日曆的 SSOT —— 目標 0.1.0-beta.159(與列高第二步 BL-168 一起發佈)",
+      "title": "研究行事曆產品左側欄的 Mini Calendar:怎麼實作、怎麼與 Calendar 互動,確保符合 DS 一致的設計語言、不違背世界級做法,以及與 DatePicker 選單日曆的 SSOT —— 目標 0.1.0-beta.160(與列高第二步 BL-168 一起發佈)",
       "kind": "user-directed",
       "rootCause": "calendar-mini-calendar-missing",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "source": [
         {
           "date": "2026-12-02",
@@ -4525,6 +4529,7 @@
       ],
       "suggestion": "先研究(≥3 家世界級一手:Google Calendar / Outlook / Apple Calendar / Notion Calendar 等產品,與 Fluent / Ant / MUI / Atlassian 等 DS 的對應元件)→ 與 DS 既有日曆格(DatePicker 選單的日曆、DateGrid、Calendar 月檢視)比對 SSOT owner → 寫成研究文件與 propose;產品 / UI / UX 真取捨交 user 拍板後才實作。",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 user 定:Q2 有事件的日子不標(「不用」);Q3 放在 Calendar 產品自己的左側欄(不進全域 App 導覽 Sidebar,不改 sidebar.spec)。Q1 user 問「是否是取決於檢視？」—— 協調者回:研究乙 = 標主行事曆正在看的那段(Outlook / Cron / Fluent 一手),週 / 議程整段灰條、日檢視一天、月檢視不畫底【這三個細節 AI 推導】;待 user 回覆是否採用",
         "2026-12-02 研究完成(0.1.0-beta.158 發版前,約 12 萬 token):governance/planning/2026-12-02-mini-calendar-research.md —— 小月曆 = DatePicker 選單的 DateGrid(Fluent / MUI / Ant / Atlassian 皆同一元件或同一底層面板);點日 → 主檢視跳到含那天的期間、檢視不變(Google / Outlook / Cron 官方說明);建議薄零件包 DateGrid、referenceDate / view 由產品持有;待 user 拍板 3 題(標一天或整段、有事件的日子是否標、可否進全域 Sidebar);實作前工程事:檢視 → 期間算法抽成 calendar-layout 純函式、DateGrid md 寬 244 對 Sidebar 240 要實量"
       ],
@@ -4581,12 +4586,13 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "title": "視覺基準圖沒有涵蓋行事曆的來源色條(CLICKUP-BAR)與週 / 日 / 議程縮短後的標題:curated 的三張行事曆場景都是月檢視、沒有設定來源 —— 這兩項之後跑掉 Visual Regression 不會比到",
       "rootCause": "visual-baseline-missing-calendar-source-strip-and-period-title",
       "valueGate": "recordOnly",
-      "suggestion": "在 scripts/visual-assertions.json / curated 場景加一則有 eventSources 的月檢視(有底色 + 只有色條兩種)與一則週檢視(含 1.5 小時方塊色條四角 + 標題「2026年7月」);新增場景的基準圖照 rebake-request 流程交 user「可以改」。目標 0.1.0-beta.159",
+      "suggestion": "在 scripts/visual-assertions.json / curated 場景加一則有 eventSources 的月檢視(有底色 + 只有色條兩種)與一則週檢視(含 1.5 小時方塊色條四角 + 標題「2026年7月」);新增場景的基準圖照 rebake-request 流程交 user「可以改」。目標 0.1.0-beta.160",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 0.1.0-beta.158 重拍審核包(run 46780999606):calendar-event-team / publishing / empty 三張只有星期列(11-29 WEEKDAY-HEAD-PLAIN)與文字色差,看不到 158 的來源色條與標題;user 問「所以意思是你給我一個本來規格就沒有變的圖？」",
         "2026-12-02 更正(user 指出「有時段的事件有吧？」):curated 三張行事曆場景**有**有時段事件的色條(沒設來源、用事件自己的顏色,例「上午10:00 設計審查」),BAR-2PX 改色條幾何後這三張會變;本列沒涵蓋的只有「有底色長相上的來源色條」與週 / 日 / 議程縮短後的標題"
       ]
@@ -4596,12 +4602,13 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "title": "行事曆色條改 2px(BAR-2PX)規格核對的三則非必修:月檢視閘 SS5 訊息與檔頭、calendar.spec.md 寫「色條與畫顏色那一層都不能是定位元素」偏嚴;SS1 圓角判定降成「算出的圓角 > 0」;「月格長條色條不內縮」突變因選擇器同時命中週時間格而多紅幾格",
       "rootCause": "calendar-bar-2px-review-nonblocking",
       "valueGate": "recordOnly",
-      "suggestion": "只記(目標 0.1.0-beta.159):(1) 措辭改成「畫顏色那一層不能是定位元素;色條內縮 2 後本身定位不會蓋住往內 2px 的焦點框」(規格核對者兩面實驗已證);(2) SS1 補回角落畫素檢查,或在註解寫明由 SS8 / SS9 左右對稱兜底;(3) 該突變的選擇器限定月格。都不是 user 看得到的錯、CI 不紅,不屬 ①②③。",
+      "suggestion": "只記(目標 0.1.0-beta.160):(1) 措辭改成「畫顏色那一層不能是定位元素;色條內縮 2 後本身定位不會蓋住往內 2px 的焦點框」(規格核對者兩面實驗已證);(2) SS1 補回角落畫素檢查,或在註解寫明由 SS8 / SS9 左右對稱兜底;(3) 該突變的選擇器限定月格。都不是 user 看得到的錯、CI 不紅,不屬 ①②③。",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 BAR-2PX(57c537fd)規格核對報告「非必修」第 2–4 條:scripts/calendar-month-invariant.mjs 檔頭 :54 與 SS5 訊息、packages/design-system/src/components/Calendar/calendar.spec.md:298「定位的子元素會蓋住它」;focus-pos 兩面對照(色條設定位元素 → 焦點框照樣看得見;畫顏色那一層設定位 → 全被蓋、SS5 紅)"
       ]
     },
@@ -4715,14 +4722,15 @@
     {
       "id": "BL-194",
       "oldIds": [],
-      "title": "sync-all 不會把 package.json 的安全釘版(npm-runtime-*-patch 修補層與 overrides)遷移到下游:要先做遷移,才能把修補層升 tar 7.5.24 修 GHSA-ph3c —— 目標 0.1.0-beta.159",
+      "title": "sync-all 不會把 package.json 的安全釘版(npm-runtime-*-patch 修補層與 overrides)遷移到下游:要先做遷移,才能把修補層升 tar 7.5.24 修 GHSA-ph3c —— 目標 0.1.0-beta.160",
       "kind": "engineering",
       "rootCause": "sync-all-does-not-migrate-security-pins",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "a17339b1",
       "valueGate": "②",
       "suggestion": "升級交易把下游 package.json 的 npm-runtime-*-patch 與 overrides 對齊新版範本並重算鎖檔,用 workspace 真鎖檔端到端驗;完成後修補層升 7.5.24、ph3c 從 accepted-risk 移除。",
       "evidence": [
+        "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "round6:修補層升 7.5.24 的 158 程式對 workspace main(7.5.22)回 GOV-NPM-RUNTIME-001:package.json must pin the exact dev-only npm security overlay aliases;156 程式通過",
         "round7:workspace / 範本 main 的 overrides(glob 14.0.3 / minimatch 11.0.4)新舊判定都擋在 glob,須下游自行升(workspace PR #48)",
         "governance/planning/2026-12-02-tar-advisories-evidence.md「為什麼本版不升 7.5.24」"
@@ -4747,6 +4755,7 @@
       "suggestion": "兩邊用同一種排序(或比集合 + 數量);兩面對照測試(同層 x/ 與 x.ext 必過、多一檔 / 少一檔必擋);M10 同族全掃其他「逐層走訪 vs 整串 sort」的 JSON.stringify 比對;補 CI:對 npm pack 出來的套件真的跑一次消費端 setup 的盤點(158 CI 全綠卻沒抓到)。",
       "evidence": [
         "2026-12-02 0.1.0-beta.159 修好:scripts/setup-governance.mjs regularForkInventory 回傳整串路徑排序(與 lock 端 expectedInventory 同一種排序),比同一組檔不比走訪順序;同族 scripts/governance-check.mjs GOV-CORPUS-003 的 actualFiles 也先排序。兩面對照:scripts/test-setup-governance.mjs 新增「資料夾名是同層檔名前綴」(self_clocked/ 對 self_clocked.sh)必過、多一個 lock 沒列的檔必紅;scripts/test-product-template-init.mjs 對照組 (e) 用 npm pack 出的真套件跑消費端 setup 盤點(修前重現 workspace 的 GOV-SETUP-001 原文,修後通過)",
+        "2026-12-02 同族掃描(實作者 + 規格核對者):「逐層走訪清單 vs 整串 sort」以 JSON.stringify 比順序的只有 setup-governance.mjs 兩處(:304 / :334 共用 regularForkInventory)與 governance-check.mjs GOV-CORPUS-003(含 fork/consumer 那份),都已修;抽查 published-template-provider-surfaces、verified-exact-npm-runtime、refresh-fork-launchers、harness-source-inventory、governance-check treeInventory / lockedTreeDigest 都是走訪對走訪或兩邊都排序",
         "scripts/setup-governance.mjs:169 regularForkInventory 逐層 readdirSync(directory).sort() 深度優先;:299 expectedInventory 整串路徑 .sort();:301 / :331 以 JSON.stringify 比順序 —— '.'(0x2E) < '/'(0x2F),同層 self_clocked.sh 與 self_clocked/ 兩邊順序相反",
         "workspace 回報第一個差異在 index 62:codex/agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py 對 .../scripts/tests/self_clocked.sh(498 / 498 集合相同)"
       ],
@@ -4912,6 +4921,20 @@
       "suggestion": "照 release:status 建議改 matrix 分片(layout-body-edges 已有 --shard);先記,真的逾時紅了升 ②。",
       "evidence": [
         ".github/workflows/ci.yml:2644 Verify browser(layout body edges sweep);0.1.0-beta.158 CI 實測牆鐘(協調者 2026-12-02 release:status 讀數)"
+      ]
+    },
+    {
+      "id": "BL-205",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "a17339b1",
+      "title": "行事曆「多個來源」範例的「新增來源」對話框只有點了才看得到:沒有開著的範例或 play,CI 的 a11y 與視覺掃描都看不到它(M15)—— 目標 0.1.0-beta.160",
+      "rootCause": "calendar-add-source-dialog-not-audit-coverable",
+      "valueGate": "③",
+      "suggestion": "加一則 test-only 的開啟狀態範例(對話框第一步開著),story 清單與 a11y 基線照 work-process「本機檢查」重生;視覺基準要不要拍照 rebake 流程。",
+      "evidence": [
+        "2026-12-02 159 規格核對(獨立審查者)非必修:packages/design-system/src/components/Calendar/calendar.stories.tsx AddEventSourceDialog 只由「新增來源」點開;本機瀏覽器讀回(三種、加入後出現在選單、網址空白送出出錯)已過,但 CI 的 verify-browser-a11y 與視覺稽核掃不到開著的對話框"
       ]
     }
   ]
