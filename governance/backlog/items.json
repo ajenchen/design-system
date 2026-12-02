@@ -4498,6 +4498,28 @@
         "順序追蹤(probe9 記每一次寫捲動位置的值與來源):那次重畫裡列先被重量、虛擬化器先補償一波(992 → 1104),MutationObserver 之後才收到屬性變了,BL-180 在那一刻記的錨點已是被推過的位置。直接改 DOM 屬性(document.documentElement.setAttribute,density.spec.md「動態切換」的寫法;區塊元素直接 setAttribute 也是)時觀察者先到,BL-180 的保證成立",
         "影響範圍(AI 推導,沒有另外實測產品):產品若用 React 狀態控制外層容器的 data-density / data-ui-size(例:設定頁切密度寫在 JSX 屬性上)就會走到這條路;用 setAttribute 切整頁或區塊不受影響。規格 packages/design-system/src/components/DataTable/data-table.spec.md「二、高度模式」與帳本 0.1.0-beta.158/DataTable.density-switch-keeps-top-row 已寫明不在保證內"
       ]
+    },
+    {
+      "id": "BL-182",
+      "oldIds": [],
+      "title": "研究行事曆產品左側欄的 Mini Calendar:怎麼實作、怎麼與 Calendar 互動,確保符合 DS 一致的設計語言、不違背世界級做法,以及與 DatePicker 選單日曆的 SSOT —— 目標 0.1.0-beta.159(與列高第二步 BL-168 一起發佈)",
+      "kind": "user-directed",
+      "rootCause": "calendar-mini-calendar-missing",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "待辦要加入「研究行事曆產品那種左邊側欄會出現的Mini Calendar要如何實作以及如何與 calendar交互，確保符合我們一致的設計語言且不違背世界級的設計以及mini calendar如何跟 date picker的選單 SSOT」如果這個不會耗費很多 token也可以現在研究,反正下一個版本要跟列高第二步一起發佈",
+          "ref": "0.1.0-beta.158 發版前對話(協調者 session b62759b0)"
+        }
+      ],
+      "suggestion": "先研究(≥3 家世界級一手:Google Calendar / Outlook / Apple Calendar / Notion Calendar 等產品,與 Fluent / Ant / MUI / Atlassian 等 DS 的對應元件)→ 與 DS 既有日曆格(DatePicker 選單的日曆、DateGrid、Calendar 月檢視)比對 SSOT owner → 寫成研究文件與 propose;產品 / UI / UX 真取捨交 user 拍板後才實作。",
+      "evidence": [
+        "2026-12-02 user 交辦(逐字見 source);研究派工中,產出見 governance/planning(待登記)"
+      ],
+      "order": 24,
+      "orderReason": "你說「反正下一個版本要跟列高第二步一起發佈」→ 與 BL-168 同一版(0.1.0-beta.159);研究在 0.1.0-beta.158 發版前的空檔先派(額度內)"
     }
   ]
 }
