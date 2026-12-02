@@ -810,37 +810,28 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
         range: '<=10.9.8 || 11.0.0-pre.0 - 11.19.0 || >=12.0.0-pre.0.0',
         nodes: ['node_modules/npm'],
       },
-      // 2026-12-02:上游 12-01T19:27Z 發 GHSA-25mm-r35j-6hgm(>=7.5.22 <8.0.0)之後的真實形狀(DS PR #185 bdcc40ee CI 那一句;
-      // 本機以治理版 npm 11.19.0 對同一份鎖檔 audit --package-lock-only 逐字重現):修補層那份(根目錄 devDependency → isDirect)也進節點。
+      // 2026-12-02 第二輪:上游 00:50Z–01:10Z 再發 8 則之後的真實形狀(本機以治理版 npm 11.19.0 對同一份鎖檔 audit --package-lock-only
+      // 逐字;DS PR #185 7cb1e0a0 的 CI 跑在上游發完前,只看到其中 4 則):修補層那份(根目錄 devDependency → isDirect)也進節點。
       tar: {
         name: 'tar',
         severity: 'high',
         isDirect: true,
-        via: [{
-          source: 1145647,
-          name: 'tar',
-          dependency: 'tar',
-          title: 'fixture title is non-authoritative',
-          url: 'https://github.com/advisories/GHSA-r292-9mhp-454m',
-          severity: 'high',
-          cwe: ['CWE-400', 'CWE-674'],
-          cvss: { score: 7.5, vectorString: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H' },
-          range: '<=7.5.20',
-        }, {
-          source: 1251052,
-          name: 'tar',
-          dependency: 'tar',
-          title: 'fixture title is non-authoritative',
-          url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm',
-          severity: 'high',
-          cwe: ['CWE-667', 'CWE-696', 'CWE-911'],
-          cvss: { score: 0, vectorString: null },
-          range: '>=7.5.22 <8.0.0',
-        }],
+        via: [
+          { source: 1145647, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-r292-9mhp-454m', severity: 'high', cwe: ['CWE-400', 'CWE-674'], cvss: { score: 7.5, vectorString: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H' }, range: '<=7.5.20' },
+          { source: 1251052, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', cwe: ['CWE-667', 'CWE-696', 'CWE-911'], cvss: { score: 0, vectorString: null }, range: '>=7.5.22 <8.0.0' },
+          { source: 1251100, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high', cwe: ['CWE-22', 'CWE-59'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1251101, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high', cwe: ['CWE-22'], cvss: { score: 0, vectorString: null }, range: '>=7.5.5 <8.0.0' },
+          { source: 1251102, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high', cwe: ['CWE-22', 'CWE-59'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1251103, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high', cwe: ['CWE-22', 'CWE-59'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1251104, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high', cwe: ['CWE-59'], cvss: { score: 0, vectorString: null }, range: '>=7.5.22 <8.0.0' },
+          { source: 1251105, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high', cwe: ['CWE-22', 'CWE-59'], cvss: { score: 0, vectorString: null }, range: '>=7.5.5 <8.0.0' },
+          { source: 1251106, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high', cwe: ['CWE-22', 'CWE-59'], cvss: { score: 0, vectorString: null }, range: '>=7.5.5 <8.0.0' },
+          { source: 1251107, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', cwe: ['CWE-667', 'CWE-833'], cvss: { score: 0, vectorString: null }, range: '>=7.5.22 <8.0.0' },
+        ],
         effects: ['npm'],
-        range: '<=7.5.20 || >=7.5.22 <8.0.0',
+        range: '<=7.5.24',
         nodes: ['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar'],
-        fixAvailable: { name: 'tar', version: '8.0.4', isSemVerMajor: true },
+        fixAvailable: { name: 'tar', version: '8.0.5', isSemVerMajor: true },
       },
       'ip-address': {
         name: 'ip-address',
@@ -930,34 +921,45 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
   assert.equal(receipt.effectiveHigh, 0)
   assert.equal(receipt.effectiveModerate, 0)
   assert.equal(receipt.effectiveCritical, 0)
-  // 2026-12-02 tar 對照組(M32):上面夾具(= CI 那一句)放行;12-01 之前的單則形狀與每一種走樣都必紅,訊息帶出實際形狀。
+  // 2026-12-02 tar 對照組(M32):上面夾具(第二輪實跑形狀)放行;之前三個形狀與每一種單欄走樣都必紅,訊息帶出實際形狀。
   {
     const tarDrift = (fn) => {
       const value = structuredClone(report)
       fn(value.vulnerabilities.tar)
       return value
     }
+    const viaUrls = (tar) => tar.via.map((entry) => entry.url.replace('https://github.com/advisories/', ''))
+    const keepVia = (tar, ids) => { tar.via = tar.via.filter((entry) => ids.some((id) => entry.url.endsWith(id))) }
     // (1) 12-01 之前的形狀(只有 r292、節點只有 npm 內建那份、isDirect=false、range <=7.5.20):逐字訊息
     const before25mm = tarDrift((tar) => {
       tar.isDirect = false
-      tar.via = tar.via.slice(0, 1)
+      keepVia(tar, ['GHSA-r292-9mhp-454m'])
       tar.range = '<=7.5.20'
       tar.nodes = ['node_modules/npm/node_modules/tar']
     })
     assert.throws(() => evaluate(before25mm), (error) => error.message === 'GOV-DEPENDENCY-BOOTSTRAP-001:npm audit tar finding differs from the exact remediated bundled preimage(severity=high range=<=7.5.20 nodes=node_modules/npm/node_modules/tar effects=npm via=https://github.com/advisories/GHSA-r292-9mhp-454m)', '12-01 之前的 tar 單則形狀現在必須判漂移(訊息逐字)')
-    // (2) 兩則順序對調
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.via.reverse() })), /tar finding differs from the exact remediated bundled preimage\(severity=high range=<=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0 nodes=node_modules\/npm-runtime-tar-patch\|node_modules\/npm\/node_modules\/tar effects=npm via=https:\/\/github\.com\/advisories\/GHSA-25mm-r35j-6hgm\|https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m\)/, 'tar 兩則順序對調必紅')
-    // (3) 少一則(各少一邊;range 不動 = 只少 via)
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.via = tar.via.slice(0, 1) })), /tar finding differs from the exact remediated bundled preimage/, 'tar 少 25mm 那則必紅')
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.via = tar.via.slice(1) })), /tar finding differs from the exact remediated bundled preimage/, 'tar 少 r292 那則(range 仍是兩則的)必紅')
-    // (4) isDirect 不同
+    // (2) 第一輪認列的形狀(r292 + 25mm、range 兩段):逐字訊息
+    const firstRound = tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m', 'GHSA-25mm-r35j-6hgm']); tar.range = '<=7.5.20 || >=7.5.22 <8.0.0' })
+    assert.throws(() => evaluate(firstRound), (error) => error.message === 'GOV-DEPENDENCY-BOOTSTRAP-001:npm audit tar finding differs from the exact remediated bundled preimage(severity=high range=<=7.5.20 || >=7.5.22 <8.0.0 nodes=node_modules/npm-runtime-tar-patch|node_modules/npm/node_modules/tar effects=npm via=https://github.com/advisories/GHSA-r292-9mhp-454m|https://github.com/advisories/GHSA-25mm-r35j-6hgm)', '第一輪(r292 + 25mm)形狀現在必須判漂移(訊息逐字)')
+    // (3) DS PR #185 7cb1e0a0 CI 那一句(上游發到一半:6 則、range <=7.5.24):逐字訊息
+    const ci7cb1 = tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m', 'GHSA-25mm-r35j-6hgm', 'GHSA-mhqm-9wj8-w7r4', 'GHSA-jmj2-9c5q-vw73', 'GHSA-hqgx-p3r3-2cfg', 'GHSA-gvrf-jx37-rjv5']) })
+    assert.deepEqual(viaUrls(ci7cb1.vulnerabilities.tar), ['GHSA-r292-9mhp-454m', 'GHSA-25mm-r35j-6hgm', 'GHSA-mhqm-9wj8-w7r4', 'GHSA-jmj2-9c5q-vw73', 'GHSA-hqgx-p3r3-2cfg', 'GHSA-gvrf-jx37-rjv5'])
+    assert.throws(() => evaluate(ci7cb1), (error) => error.message === 'GOV-DEPENDENCY-BOOTSTRAP-001:npm audit tar finding differs from the exact remediated bundled preimage(severity=high range=<=7.5.24 nodes=node_modules/npm-runtime-tar-patch|node_modules/npm/node_modules/tar effects=npm via=https://github.com/advisories/GHSA-r292-9mhp-454m|https://github.com/advisories/GHSA-25mm-r35j-6hgm|https://github.com/advisories/GHSA-mhqm-9wj8-w7r4|https://github.com/advisories/GHSA-jmj2-9c5q-vw73|https://github.com/advisories/GHSA-hqgx-p3r3-2cfg|https://github.com/advisories/GHSA-gvrf-jx37-rjv5)', 'CI 7cb1e0a0 那一句(6 則)現在必須判漂移(訊息逐字)')
+    // (4) 順序對調(頭兩則互換)/ 少一則(少頭、少尾)/ 多一則
+    assert.throws(() => evaluate(tarDrift((tar) => { [tar.via[0], tar.via[1]] = [tar.via[1], tar.via[0]] })), /tar finding differs from the exact remediated bundled preimage\(severity=high range=<=7\.5\.24 nodes=node_modules\/npm-runtime-tar-patch\|node_modules\/npm\/node_modules\/tar effects=npm via=https:\/\/github\.com\/advisories\/GHSA-25mm-r35j-6hgm\|https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m\|/, 'tar 通報順序對調必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via = tar.via.slice(0, -1) })), /tar finding differs from the exact remediated bundled preimage/, 'tar 少最後一則(98v3)必紅')
+    // (少 r292 那一則 = 鎖檔記 7.5.22 的實跑形狀,見 (9) 放行;這裡驗少頭兩則)
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via = tar.via.slice(2) })), /tar finding differs from the exact remediated bundled preimage/, 'tar 少 r292 + 25mm 兩則必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via = [...tar.via, { ...tar.via[2], source: 1259999, url: 'https://github.com/advisories/GHSA-yyyy-yyyy-yyyy' }] })), /tar finding differs from the exact remediated bundled preimage/, 'tar 多一則必紅')
+    // (5) isDirect 不同
     assert.throws(() => evaluate(tarDrift((tar) => { tar.isDirect = false })), /tar finding differs from the exact remediated bundled preimage/, 'tar isDirect=false 必紅')
-    // (5) 節點少修補層那一個 / 多一個一般相依那份
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm/node_modules/tar'] })), /tar finding differs from the exact remediated bundled preimage\(severity=high range=<=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0 nodes=node_modules\/npm\/node_modules\/tar effects=npm /, 'tar 節點少修補層那份必紅')
+    // (6) 節點少修補層那一個 / 多一個一般相依那份
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm/node_modules/tar'] })), /tar finding differs from the exact remediated bundled preimage\(severity=high range=<=7\.5\.24 nodes=node_modules\/npm\/node_modules\/tar effects=npm /, 'tar 節點少修補層那份必紅')
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar', 'node_modules/tar'] })), /tar finding differs from the exact remediated bundled preimage/, 'tar 多一個一般相依節點必紅')
-    // (6) 上游把 25mm 範圍更正成涵蓋 7.x(例:>=7.0.0 <8.0.0)= 預期的 fail closed
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[1].range = '>=7.0.0 <8.0.0'; tar.range = '<8.0.0' })), /tar finding differs from the exact remediated bundled preimage/, '25mm 範圍更正必紅(屆時照實重新認列)')
-    // (8) 2026-12-02 規格核對補格:嚴重度 / effects / 通報 url / 通報嚴重度各自走樣必紅。一次只動一欄;改嚴重度時 metadata 跟著重算,
+    // (7) 範圍:某一則改版(例:25mm 更正成涵蓋整條 7.x)/ finding.range 字串改變 = 預期的 fail closed
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[1].range = '<8.0.0' })), /tar finding differs from the exact remediated bundled preimage/, '單則範圍改版必紅(屆時照實重新認列)')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.range = '<8.0.0' })), /tar finding differs from the exact remediated bundled preimage\(severity=high range=<8\.0\.0 /, 'finding range 改變必紅')
+    // (8) 單欄走樣:嚴重度 / effects / 某則換 url / 某則嚴重度 / 某則換號。改嚴重度時 metadata 跟著重算,
     // 紅的原因只能是 tar 那筆(critical 會先被「unremediated critical」擋下,量不到 tar 分支,所以用 moderate)。
     const recountedTarDrift = (fn) => {
       const value = tarDrift(fn)
@@ -967,13 +969,14 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       return value
     }
     assert.throws(() => evaluate(recountedTarDrift((tar) => { tar.severity = 'moderate' })), /tar finding differs from the exact remediated bundled preimage\(severity=moderate /, 'tar 嚴重度不是 high 必紅')
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.effects = [] })), /tar finding differs from the exact remediated bundled preimage\(severity=high range=<=7\.5\.20 \|\| >=7\.5\.22 <8\.0\.0 nodes=[^ ]+ effects=<none> /, 'tar effects 走樣必紅')
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[1].url = 'https://github.com/advisories/GHSA-xxxx-xxxx-xxxx' })), /tar finding differs from the exact remediated bundled preimage\([^)]*via=https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m\|https:\/\/github\.com\/advisories\/GHSA-xxxx-xxxx-xxxx\)/, 'tar 25mm 那則換號(只有 url 變)必紅')
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[1].severity = 'moderate' })), /tar finding differs from the exact remediated bundled preimage/, 'tar 25mm 那則嚴重度改變必紅')
-    // (7) 鎖檔把 npm 內建 tar 記成修補層 7.5.22 的實跑形狀(只剩 25mm 一則)放行;它配 r292 的範圍字串則必紅
-    const lockedOverlayTar = tarDrift((tar) => { tar.via = tar.via.slice(1); tar.range = '>=7.5.22 <8.0.0' })
-    assert.ok(evaluate(lockedOverlayTar).remediatedFindings.includes('tar'), '鎖檔記 7.5.22 的 tar(只剩 25mm)必須放行')
-    assert.throws(() => evaluate(tarDrift((tar) => { tar.via = tar.via.slice(0, 1); tar.range = '>=7.5.22 <8.0.0' })), /tar finding differs from the exact remediated bundled preimage/, '範圍字串與通報組合不對應必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.effects = [] })), /tar finding differs from the exact remediated bundled preimage\(severity=high range=<=7\.5\.24 nodes=[^ ]+ effects=<none> /, 'tar effects 走樣必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[1].url = 'https://github.com/advisories/GHSA-xxxx-xxxx-xxxx' })), /tar finding differs from the exact remediated bundled preimage\([^)]*via=https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m\|https:\/\/github\.com\/advisories\/GHSA-xxxx-xxxx-xxxx\|/, 'tar 25mm 那則換 url(只有 url 變)必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[9].severity = 'moderate' })), /tar finding differs from the exact remediated bundled preimage/, 'tar 98v3 那則嚴重度改變必紅')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via[5].source = 1259998 })), /tar finding differs from the exact remediated bundled preimage/, 'tar gvrf 那則換號(只有 source 變)必紅')
+    // (9) 鎖檔把 npm 內建 tar 記成修補層 7.5.22 的實跑形狀(少 r292 的 9 則、range 不變)放行;少 r292 以外任一則必紅
+    const lockedOverlayTar = tarDrift((tar) => { tar.via = tar.via.slice(1) })
+    assert.ok(evaluate(lockedOverlayTar).remediatedFindings.includes('tar'), '鎖檔記 7.5.22 的 tar(少 r292 的 9 則)必須放行')
+    assert.throws(() => evaluate(tarDrift((tar) => { tar.via = [tar.via[0], ...tar.via.slice(2)] })), /tar finding differs from the exact remediated bundled preimage/, '少 25mm(留 r292)必紅')
   }
   // 對照組(M32):2026-09-28 之前的三則形狀(range <=10.3.0)現在是「漂移」,必須 fail closed 並指名 ip-address ——
   // 認列是 exact shape,少兩則 / 舊 range 都不准放行(否則認列變成寬鬆的白名單)。
@@ -1307,11 +1310,11 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       /npm metavulnerability differs/, '形狀 (C) 治理版 11.19.0 不在範圍必紅')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { delete v.libnpmpack })),
       /npm metavulnerability differs/, '形狀 (C) via 指到的名字不在同一份報告必紅')
-    // 2026-12-02:GHSA-25mm 之後同兩個變體再以治理版 npm 對鎖檔實跑(tar 那列改 7.5.22;另一變體再把 brace-expansion 改 5.0.12):
-    // tar 那筆只剩 25mm(修補層那份與內建那份都是 7.5.22)、npm 回到 high、via = 14 個名字(含 tar)、range 仍是實測那串 —— 走 (B)。
+    // 2026-12-02(兩輪):GHSA-25mm 與其後 8 則之後同兩個變體再以治理版 npm 對鎖檔實跑(tar 那列改 7.5.22;另一變體再把
+    // brace-expansion 改 5.0.12):tar 那筆少 r292、其餘 9 則照舊(修補層那份與內建那份都是 7.5.22)、range 仍 <=7.5.24、
+    // npm 回到 high、via = 14 個名字(含 tar)、range 仍是實測那串 —— 走 (B)。
     const lockedOverlayTarWith25mm = (alsoBrace, fn = () => {}) => mutate((v) => {
-      v.tar.via = v.tar.via.filter((entry) => entry.url === 'https://github.com/advisories/GHSA-25mm-r35j-6hgm')
-      v.tar.range = '>=7.5.22 <8.0.0'
+      v.tar.via = v.tar.via.filter((entry) => entry.url !== 'https://github.com/advisories/GHSA-r292-9mhp-454m')
       if (alsoBrace) delete v['brace-expansion']
       v.npm.range = measuredLockedFixedTarNpmRange
       fn(v)
