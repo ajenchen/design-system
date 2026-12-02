@@ -909,9 +909,9 @@ function WorkspaceSourcesCalendar() {
           <CalendarTitle />
           <Popover open={sourcesOpen} onOpenChange={setSourcesOpen}>
             <PopoverTrigger asChild>
-              {/* 工具列裡的選單觸發鈕:text、不帶 pressed(../../patterns/action-bar/action-bar.spec.md「常見應用」表「Dropdown trigger(Sort by ↓)在 Toolbar 內 → text」;
-                  user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」—— 哪些來源被藏起來,看選單裡的勾就知道) */}
-              <Button variant="text" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
+              {/* 帶字的來源選單觸發鈕:tertiary(Button 預設)、不帶 pressed —— user 2026-12-01 「此外為何畫面上的來源是無線框按鈕？按照 action group 原則和按鈕的使用原則是這樣嗎？為何不是使用預設的 tertiary?」(158 起 tertiary);
+                  user 2026-12-02 「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」(哪些來源被藏起來,看選單裡的勾就知道)。工具列帶字鈕的通用規則待 BL-191 */}
+              <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
             </PopoverTrigger>
             {/* 長得像選單:沒有標題列(浮層以 aria-label 取名,popover.spec.md「A11y 預設」naked popover)、跟內容寬但至少 240
                 = SelectMenu 的預設下限(../SelectMenu/select-menu.spec.md「視覺 vs 語意」;user 2026-12-02「行事曆來源的選單，不要有 header 吧？

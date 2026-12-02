@@ -4646,12 +4646,13 @@
       "kind": "engineering",
       "status": "open",
       "verifiedAt": "a17339b1",
-      "title": "工具列裡「帶字、會變狀態的篩選鈕」用哪個 variant,action-bar.spec.md 兩條互斥:「Variant 選擇 narrow scope」表 Standalone / labeled 列(tertiary + pressed)對「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作在 Toolbar 的預設狀態 → text」與反例「❌ Toolbar 內用 tertiary 加強可操作性」—— 要 user 定一般規則(行事曆「來源」那一例 0.1.0-beta.159 已依 user 原話改成 text、不帶按下狀態)",
+      "title": "工具列裡「帶字、會變狀態的篩選鈕」用哪個 variant,action-bar.spec.md 兩條互斥:「Variant 選擇 narrow scope」表 Standalone / labeled 列(tertiary + pressed)對「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作在 Toolbar 的預設狀態 → text」與反例「❌ Toolbar 內用 tertiary 加強可操作性」—— 要 user 定一般規則(行事曆「來源」那一例:tertiary 依 user 2026-12-01 問句、不帶按下狀態依 user 2026-12-02 原話)",
       "rootCause": "action-bar-spec-labeled-filter-in-toolbar-conflict",
       "valueGate": "①",
       "suggestion": "這是產品 / UI 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):帶字、會變狀態的篩選鈕放在工具列裡,用 text + pressed(跟工具列其他鈕一致)還是 tertiary + pressed(狀態更明顯)。決定後改 action-bar.spec.md 讓兩表不再互斥,並照結果調整 scripts/button-variant-invariant.mjs R5 的範圍。",
       "evidence": [
-        "2026-12-02(159 分支)行事曆「來源」鈕已改 text、不帶 pressed(BL-198;user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」),那一例不再是衝突的實例;兩表互斥仍在:packages/design-system/src/patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列、「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 → text」、反例「❌ Toolbar 內用 tertiary 加強「可操作性」」",
+        "2026-12-02(159 分支,更正)159 分支一度把「來源」鈕改成 text,依據是 AI 推導的「常見應用」表那一列(交接標【AI 推導】),之後在本項標題與回覆裡被寫成「依 user 原話」—— provenance 升格(M36),也推翻了 user 2026-12-01 「此外為何畫面上的來源是無線框按鈕？按照 action group 原則和按鈕的使用原則是這樣嗎？為何不是使用預設的 tertiary?」 之後 158 已改成的 tertiary(work-process 第 1 點:規則落地改到 user 定過的畫面應停下回報)。user 2026-12-02 追問「為何來源按鈕又變回text ?不是應該要是tertiary嗎？root cause?」→ 改回 tertiary、保留不帶 pressed。根因仍是本項:action-bar.spec.md 兩表互斥,每次實作挑一列,text / tertiary 來回翻。",
+        "2026-12-02(159 分支)行事曆「來源」鈕不帶 pressed(BL-198;user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」),那一例不再是衝突的實例;兩表互斥仍在:packages/design-system/src/patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列、「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 → text」、反例「❌ Toolbar 內用 tertiary 加強「可操作性」」",
         "2026-12-02 0.1.0-beta.158 晨間檢查:packages/design-system/src/patterns/action-bar/action-bar.spec.md:146 / :200 / :202 / :212;行事曆範例的「來源」鈕為 tertiary(calendar-parts.spec.md:23 要求產品自加的鈕照 action-bar.spec.md 選 variant)"
       ]
     },
@@ -4798,9 +4799,9 @@
       ],
       "order": 12,
       "orderReason": "你 2026-12-02 指示 0.1.0-beta.159 要做(「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」)",
-      "suggestion": "來源浮層 body 消費 Select / DropdownMenu 的選單列(calendar-parts.spec.md 已要求浮層清單走選單列;最近同目的寫法 stories-helpers/scene/status-filter-popover.tsx);最小寬先 grep 既有選單最小寬 token / Select 選單寬度規則再定;來源鈕依 action-bar.spec.md:200「Dropdown trigger 在 Toolbar 內 = text」【AI 推導,預覽給 user 看】;同步 button-variant-invariant R5、calendar 規格 / 範例 / 帳本、視覺基準(若涵蓋)。",
+      "suggestion": "來源浮層 body 消費 Select / DropdownMenu 的選單列(calendar-parts.spec.md 已要求浮層清單走選單列;最近同目的寫法 stories-helpers/scene/status-filter-popover.tsx);最小寬先 grep 既有選單最小寬 token / Select 選單寬度規則再定;來源鈕不帶 pressed(variant 維持 158 的 tertiary;159 一度依 AI 推導改 text,2026-12-02 user 追問後改回,見 BL-191);同步 button-variant-invariant R5、calendar 規格 / 範例 / 帳本、視覺基準(若涵蓋)。",
       "evidence": [
-        "2026-12-02 0.1.0-beta.159 落地:packages/design-system/src/components/Calendar/calendar.stories.tsx WorkspaceSourcesCalendar 的來源浮層拿掉 PopoverHeader、以 aria-label 取名,width=\"hug\" + 新參數 minWidth={240}(popover.tsx PopoverContentProps.minWidth;= SelectMenu 預設下限,select-menu.spec.md:82),列照舊是 CommandItem 勾選列(與 SelectMenu 選項同一套);「來源」鈕改 text、拿掉 pressed(action-bar.spec.md:200);規格 calendar-parts.spec.md:23 / :48、popover.spec.md「最小寬(minWidth)」同步",
+        "2026-12-02 0.1.0-beta.159 落地:packages/design-system/src/components/Calendar/calendar.stories.tsx WorkspaceSourcesCalendar 的來源浮層拿掉 PopoverHeader、以 aria-label 取名,width=\"hug\" + 新參數 minWidth={240}(popover.tsx PopoverContentProps.minWidth;= SelectMenu 預設下限,select-menu.spec.md:82),列照舊是 CommandItem 勾選列(與 SelectMenu 選項同一套);「來源」鈕拿掉 pressed、維持 tertiary(user 2026-12-01 問句;一度誤改 text 已改回);規格 calendar-parts.spec.md:23 / :48、popover.spec.md「最小寬(minWidth)」同步",
         "packages/design-system/src/components/Calendar/calendar.stories.tsx 來源鈕與來源浮層(158 版:浮層有標題列、鈕為 tertiary + pressed)"
       ],
       "doneRef": "0.1.0-beta.159"
@@ -4935,6 +4936,21 @@
       "suggestion": "加一則 test-only 的開啟狀態範例(對話框第一步開著),story 清單與 a11y 基線照 work-process「本機檢查」重生;視覺基準要不要拍照 rebake 流程。",
       "evidence": [
         "2026-12-02 159 規格核對(沒參與實作的審查者,work-process「每一包」第 2 點;不是 independent review)非必修:packages/design-system/src/components/Calendar/calendar.stories.tsx AddEventSourceDialog 只由「新增來源」點開;本機瀏覽器讀回(三種、加入後出現在選單、網址空白送出出錯)已過,但 CI 的 verify-browser-a11y 與視覺稽核掃不到開著的對話框"
+      ]
+    },
+    {
+      "id": "BL-206",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "a17339b1",
+      "title": "DS 主資料夾硬碟上缺兩個技能資料夾(.claude/skills/product-story-film、consumer-feedback-triage):git 有、但被標成略過寫入(skip-worktree),在這個資料夾開的 Claude Code 看不到它們 —— user 2026-12-02 問「為何npm 目前安裝最新版的地方找不到做影片的skill?」",
+      "rootCause": "main-folder-claude-skills-sandbox-locked-skip-worktree",
+      "valueGate": "①",
+      "suggestion": "根因是平台沙箱:Claude Code 鎖住主資料夾 .claude/skills(不在自家設定裡,reference_auto_mode_sandbox_boundaries.md 第一節),157 / 158 新增的技能在切分支時寫不進去,只能標 skip-worktree。補法要在沙箱外寫檔:user 自己在終端機同步主資料夾時會一併補上;Claude 這邊不解鎖、不換路繞。可機械化:session_start 比對「index 有、硬碟沒有」的 .claude/skills 資料夾並提示(目前沒有這道,所以兩個技能缺了兩版沒人發現)。",
+      "evidence": [
+        "2026-12-02 主資料夾(pkg/b159 @1da0a9d8a):ls .claude/skills = 26 個資料夾,git ls-files .claude/skills = 28 個;缺 product-story-film(67 檔,全標 S)與 consumer-feedback-triage;本 session 的技能清單也沒有這兩個(hook 指示用 /consumer-feedback-triage 時同樣找不到)",
+        "2026-12-02 對照(都有):npm 0.1.0-beta.158 套件 ds-canonical/fork/providers/claude/skills/product-story-film/(67 檔);產品範本 manifest .claude/skills/product-story-film/SKILL.md 與 .agents/skills/…;ajenchen/workspace main(DS 0.1.0-beta.157)的 .claude/skills 與 .agents/skills 都有 product-story-film;scripts/fork-governance-classification.json 歸 SHIP_AS_IS"
       ]
     }
   ]
