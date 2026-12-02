@@ -472,7 +472,7 @@ test('upgrade differential compares npm bundled overlay slots on the same basis 
   assert.deepEqual(fixedDiff.introduced, [])
   assert.deepEqual(fixedDiff.overlayRemediated.map((item) => [item.name, item.node, item.overlayVersion]), [
     ['brace-expansion', 'node_modules/npm/node_modules/brace-expansion', '5.0.12'],
-    ['tar', 'node_modules/npm/node_modules/tar', '7.5.22'],
+    ['tar', 'node_modules/npm/node_modules/tar', installedOverlayReceipt.secondaryVersion],
   ])
   assert.deepEqual(fixedDiff.inherited.map((item) => item.name), ['minimatch', 'npm'])
   assert.ok(fixed.lines.some((line) => line.includes('修補層已修') && line.includes('tar high <=7.5.20')), 'overlay-remediated findings are still printed')
@@ -495,14 +495,16 @@ test('upgrade differential still blocks what the overlay does not cover', () => 
   const general = verdict(diffAuditFindings(lockedOverlayBase(), pristineCandidate([lodash]), { installedOverlayReceipt }))
   assert.match(general.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}lodash high <=4\.17\.23\(package-not-vulnerable-in-base\)← https:\/\/github\.com\/advisories\/GHSA-35jh-r3h4-6jhm$/)
   // 修補層版本也在範圍內的通報(修補層沒修到)→ 照擋,只點名那一則;範圍外的那則仍算修補層已修。
-  const pastOverlay = { source: 1, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-test-tar-past-overlay', severity: 'high', range: '<=7.5.23' }
-  const uncoveredDiff = diffAuditFindings(lockedOverlayBase(), upgradeAudit('candidate', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: '<=7.5.23', via: [...BUNDLED_TAR.via, pastOverlay] }, BUNDLED_BRACE_EXPANSION]), { installedOverlayReceipt })
-  assert.match(verdict(uncoveredDiff).blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.23\(package-not-vulnerable-in-base\)← https:\/\/github\.com\/advisories\/GHSA-test-tar-past-overlay$/)
+  // 範圍剛好涵蓋修補層版本(由契約推導,修補層升版不必改這裡)。
+  const OVERLAY_TAR = installedOverlayReceipt.secondaryVersion
+  const pastOverlay = { source: 1, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-test-tar-past-overlay', severity: 'high', range: `<=${OVERLAY_TAR}` }
+  const uncoveredDiff = diffAuditFindings(lockedOverlayBase(), upgradeAudit('candidate', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: `<=${OVERLAY_TAR}`, via: [...BUNDLED_TAR.via, pastOverlay] }, BUNDLED_BRACE_EXPANSION]), { installedOverlayReceipt })
+  assert.match(verdict(uncoveredDiff).blocked, new RegExp(`introduces 1 vulnerability finding\\(s\\)[^\\n]*:\\n {2}tar high <=${OVERLAY_TAR.replaceAll('.', '\\.')}\\(package-not-vulnerable-in-base\\)← https://github\\.com/advisories/GHSA-test-tar-past-overlay$`))
   assert.deepEqual(uncoveredDiff.overlayRemediated.find((item) => item.name === 'tar')?.advisories, ['https://github.com/advisories/GHSA-r292-9mhp-454m'])
   // 同一則修補層沒修到的通報 base 也有(base 記修補層版本照樣受影響)→ 繼承,不因候選多列了修補層已修的那則而擋。
   const inheritedPast = diffAuditFindings(
-    upgradeAudit('protected-base', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: '7.5.21 - 7.5.23', via: [pastOverlay] }]),
-    upgradeAudit('candidate', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: '<=7.5.23', via: [...BUNDLED_TAR.via, pastOverlay] }, BUNDLED_BRACE_EXPANSION]),
+    upgradeAudit('protected-base', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: `7.5.21 - ${OVERLAY_TAR}`, via: [pastOverlay] }]),
+    upgradeAudit('candidate', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: `<=${OVERLAY_TAR}`, via: [...BUNDLED_TAR.via, pastOverlay] }, BUNDLED_BRACE_EXPANSION]),
     { installedOverlayReceipt },
   )
   assert.equal(verdict(inheritedPast).blocked, null)

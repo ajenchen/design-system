@@ -30,11 +30,11 @@ const exactOverlay = {
 }
 const exactSecondaryOverlay = {
   alias: 'npm-runtime-tar-patch',
-  spec: 'npm:tar@7.5.22',
+  spec: 'npm:tar@7.5.24',
   package: 'tar',
-  version: '7.5.22',
-  resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz',
-  integrity: 'sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==',
+  version: '7.5.24',
+  resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.24.tgz',
+  integrity: 'sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==',
 }
 
 function git(cwd, args) {
@@ -171,9 +171,9 @@ test('candidate dependency install applies and verifies the exact runtime overla
     auditClosure: Object.freeze([
       Object.freeze({ path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: '5.0.12', dependency: null }),
       Object.freeze({ path: 'node_modules/npm/node_modules/minimatch', name: 'minimatch', version: '10.2.5', dependency: Object.freeze({ name: 'brace-expansion', range: '^5.0.5' }) }),
-      Object.freeze({ path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.22', dependency: null }),
+      Object.freeze({ path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.24', dependency: null }),
       Object.freeze({ path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: '5.0.12', dependency: null }),
-      Object.freeze({ path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.22', dependency: null }),
+      Object.freeze({ path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.24', dependency: null }),
     ]),
   })
   const auditReport = JSON.stringify({

@@ -4,6 +4,9 @@ import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS,
+  NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION,
+  NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   assertVerifiedExactNpmRuntimeCapability,
   isGovernanceProxyFamilyName,
   npmBundledSecurityOverlaySlots,
@@ -338,42 +341,105 @@ function matchesExactAdvisorySet(finding, name, advisories) {
     })
 }
 
-// tar 認列(2026-12-02 兩輪;以治理版 npm 11.19.0 對本 repo 鎖檔 `audit --package-lock-only` 實跑形狀為準,順序 = 回傳順序)。
-// 第一輪:上游 2026-12-01T19:27Z 發 GHSA-25mm-r35j-6hgm(UnpackSync 遇到失敗項目串流永不結束;通報範圍寫 >=7.5.22,但通報原文的
-// 重現程式在 7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 都卡住 —— 範圍不等於漏洞本身,改釘 7.5.21 只是躲出範圍,不是修)。
-// 第二輪:2026-12-02T00:50Z–01:10Z 再發 8 則 high,修正都只在 8.0.0、7.x 沒有修正版(registry 最新 7.x = 7.5.24,
-// finding.range 隨之變 <=7.5.24;8.x 不可行:Node >=22、子路徑匯出不同、API 對不上,npm 最新 11.21.3 / 12.2.3 仍宣告 tar ^7.5.22):
-//   7 則 symlink / hardlink 逃出解開目錄(GHSA-mhqm / jmj2 / hqgx / gvrf / 6wwr / 4pf9 / 3wwj:linkpath 檢查是字面的,
-//   經過同一封存裡先建的 symlink 再 `..`、`x/.` 結尾、反斜線分段差異);1 則非同步解開永久卡住(GHSA-98v3:Link / SymbolicLink
-//   的 linkpath 是自己路徑的上下層時,路徑保留佇列互等)。8 則的前提都是封存裡有 Link / SymbolicLink 項目。
-// 曝險 = 0(8 則逐則實跑,不是推論):npm 11.19.0 內建樹會走到的解開只有 pacote lib/fetcher.js:385 的非同步 tar.x,
-// 它的 #tarxOptions(:421)filter 對 /Link$/ 一律回 false(:427–429)、只放行 File(目錄回 undefined 也被略過),tar 在
-// parse.js:236 依 filter 把項目標成 ignore,不建任何連結、也不進路徑保留佇列。實跑:同一份惡意封存,tar 預設選項直接解
-//(對照組)在 7.5.19 / 7.5.22 / 7.5.24 上 7 則都建出逃出目錄的 symlink、98v3 卡住;改走 npm 11.19.0 真正的 pacote.extract
-//(tar 分別導到 7.5.19 與修補層 7.5.22 / 7.5.24)0 個 symlink、0 個逃出、98v3 正常結束且後面的檔照解。其他會碰 tar 的:
-// node-gyp lib/install.js:211 / :234(我們的 npm 一律 ignore-scripts,node-gyp 不會被叫起;它解的是 nodejs.org 驗過 checksum 的
-// 標頭檔)、libnpmdiff lib/untar.js:11(tar.list)與 lib/tarball.js:18 / pacote lib/dir.js:81(tar.c)、npm lib/utils/tar.js:57 與
-// lib/commands/stage/download.js:48(tar.t)—— 都不解開到磁碟。repo 自己的程式沒有任何一支 import tar。dev-only CLI 內部,不進產品。
-// 修補層維持 7.5.22(仍修掉 r292);節點 = 修補層那份(根目錄 devDependency → isDirect=true)+ npm 內建那份。兩個形狀:
-//   (1) 鎖檔記 npm 內建原裝 7.5.19(DS / 範本 main 的鎖檔)= r292 + 其餘 9 則;
-//   (2) 鎖檔把內建 tar 記成修補層 7.5.22(見 npm 分支形狀 (C) 的成因)= 少 r292 的 9 則;npm 那筆仍是 (B)。
-// 上一輪(r292 + 25mm、range `<=7.5.20 || >=7.5.22 <8.0.0`)與 DS PR #185 7cb1e0a0 CI 那一句(6 則)都已判漂移。
-// 上游再發 / 改版 → 形狀再變、CI 再紅 —— 預期的 fail closed;每一則照樣先查會不會打到上面那條路,打到就不得認列。
-const ACKNOWLEDGED_TAR_AUDIT_NODES = Object.freeze(['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar'])
-const TAR_ADVISORY_R292 = Object.freeze({ source: 1145647, range: '<=7.5.20', url: 'https://github.com/advisories/GHSA-r292-9mhp-454m', severity: 'high' })
-const TAR_ADVISORY_25MM = Object.freeze({ source: 1251052, range: '>=7.5.22 <8.0.0', url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high' })
-const TAR_ADVISORY_MHQM = Object.freeze({ source: 1251100, range: '<8.0.0', url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high' })
-const TAR_ADVISORY_JMJ2 = Object.freeze({ source: 1251101, range: '>=7.5.5 <8.0.0', url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high' })
-const TAR_ADVISORY_HQGX = Object.freeze({ source: 1251102, range: '<8.0.0', url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high' })
-const TAR_ADVISORY_GVRF = Object.freeze({ source: 1251103, range: '<8.0.0', url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high' })
-const TAR_ADVISORY_6WWR = Object.freeze({ source: 1251104, range: '>=7.5.22 <8.0.0', url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high' })
-const TAR_ADVISORY_4PF9 = Object.freeze({ source: 1251105, range: '>=7.5.5 <8.0.0', url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high' })
-const TAR_ADVISORY_3WWJ = Object.freeze({ source: 1251106, range: '>=7.5.5 <8.0.0', url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high' })
-const TAR_ADVISORY_98V3 = Object.freeze({ source: 1251107, range: '>=7.5.22 <8.0.0', url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high' })
-const ACKNOWLEDGED_TAR_AUDIT_PREIMAGES = Object.freeze([
-  Object.freeze({ findingRange: '<=7.5.24', advisories: Object.freeze([TAR_ADVISORY_R292, TAR_ADVISORY_25MM, TAR_ADVISORY_MHQM, TAR_ADVISORY_JMJ2, TAR_ADVISORY_HQGX, TAR_ADVISORY_GVRF, TAR_ADVISORY_6WWR, TAR_ADVISORY_4PF9, TAR_ADVISORY_3WWJ, TAR_ADVISORY_98V3]) }),
-  Object.freeze({ findingRange: '<=7.5.24', advisories: Object.freeze([TAR_ADVISORY_25MM, TAR_ADVISORY_MHQM, TAR_ADVISORY_JMJ2, TAR_ADVISORY_HQGX, TAR_ADVISORY_GVRF, TAR_ADVISORY_6WWR, TAR_ADVISORY_4PF9, TAR_ADVISORY_3WWJ, TAR_ADVISORY_98V3]) }),
+// tar 逐則認列(2026-12-02 第三版,M37):要保證的性質是「tar 這筆發現裡的每一則通報都逐則處理過」,不是「整筆 range + via
+// 清單逐字相等」—— 上游 12-01T19:27Z 起一連發了 19 則、還在改範圍,同一時間不同機器(CDN)回的子集與合併出來的 range 都不同
+//(CI 7cb1e0a0:6 則 / <=7.5.24;CI b0e75479:6 則 / <=8.0.1;本機:19 則),整筆比對追不上。判法(assertRemediatedFinding 的 tar 分支):
+//   1. 節點 / isDirect / effects 恰好是 TAR_FINDING_NODE_SHAPES 之一(修補層那份 + npm 內建那份;或只有 npm 內建那份)。
+//   2. finding.range 要涵蓋我們節點上的版本(修補層 NPM_RUNTIME_SECONDARY_OVERLAY_VERSION;內建那份鎖檔記原裝
+//      NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION 或修補層版本)—— 否則報告講的不是我們這兩份;range 字串本身不比。
+//   3. 每一則 via 都必須是通報物件(字串 = 經由別的套件,不該出現在 tar 這筆),而且:
+//      - 範圍不含修補層版本(只因鎖檔記原裝才報;磁碟上是修補層)→ 修補層已修,不需白名單(r292、ph3c);
+//      - 否則必須在 TAR_ADVISORY_DISPOSITIONS,source / url / 嚴重度逐字相符,並依 disposition:
+//          exposure-0    逐則實跑過、npm 11.19.0 的用法打不到(證據寫在該列);
+//          accepted-risk 實跑打得到 pacote 那條路、7.x 沒有修正版;必須有 user 原話(userQuote 非空)且今天 ≤ expiresOn(以呼叫時的
+//                        「現在」判),兩者缺一 → 擋。原話只能由 user 給,AI 不得代填。
+//      不在白名單的新的一則一律擋:先照 round3 / round4 的方式逐則實跑,再決定放哪一類。
+//   4. finding.severity = via 裡最高的嚴重度(CDN 只回子集時跟著變)。
+// 修補層 2026-12-02 由 7.5.22 升 7.5.24(真修 GHSA-ph3c,範圍 >=7.0.0 <7.5.24;round5 實跑 npm 的 4 個 tar 呼叫點 API 相容)。
+// tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
+// 證據路徑是 PR #185 供應鏈查證的 scratchpad(tar-25mm-evidence/round1–round5),不在 repo;重跑方法寫在各列。
+const TAR_OVERLAY_ALIAS_NODE = `node_modules/${NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS}`
+const TAR_BUNDLED_NODE = 'node_modules/npm/node_modules/tar'
+const TAR_FINDING_NODE_SHAPES = Object.freeze([
+  Object.freeze({ nodes: Object.freeze([TAR_OVERLAY_ALIAS_NODE, TAR_BUNDLED_NODE]), isDirect: true, effects: Object.freeze(['npm']) }),
+  Object.freeze({ nodes: Object.freeze([TAR_BUNDLED_NODE]), isDirect: false, effects: Object.freeze(['npm']) }),
 ])
+export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
+  Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', disposition: 'exposure-0',
+    mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
+    evidence: 'PR #185 供應鏈證據 round1/poc.cjs:7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 都卡住;npm 11.19.0 內建樹逐檔 grep 沒有任何同步串流解開' }),
+  Object.freeze({ source: 1251100, url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high', disposition: 'exposure-0',
+    mechanism: 'symlink 經同封存先建的 symlink 再 `..` 逃出解開目錄',
+    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+  Object.freeze({ source: 1251101, url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high', disposition: 'exposure-0',
+    mechanism: '項目路徑以 `/.` 結尾,linkpath 檢查基準淺一層',
+    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+  Object.freeze({ source: 1251102, url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high', disposition: 'exposure-0',
+    mechanism: 'linkpath 反斜線分段差異逃出解開目錄',
+    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+  Object.freeze({ source: 1251103, url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high', disposition: 'exposure-0',
+    mechanism: '`l1->.` 之後 `esc->l1/../x` 字面檢查通過',
+    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+  Object.freeze({ source: 1251104, url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high', disposition: 'exposure-0',
+    mechanism: '巢狀 symlink 加 `..` 逃出解開目錄',
+    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+  Object.freeze({ source: 1251105, url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high', disposition: 'exposure-0',
+    mechanism: '`x/y->..` 之後 `l->x/y/../secret` 逃出解開目錄',
+    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+  Object.freeze({ source: 1251106, url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high', disposition: 'exposure-0',
+    mechanism: '`sub/up->..` 之後 `esc->sub/up/..` 逃出解開目錄',
+    evidence: 'PR #185 供應鏈證據 round3/poc.cjs + result-no-unref.txt:同一份惡意封存,tar 預設選項直接解 → 建出逃出目錄的 symlink;經 npm 11.19.0 的 pacote.extract(tar 導到 7.5.19 / 7.5.22 / 7.5.24)→ 0 個 symlink、0 個逃出' }),
+  Object.freeze({ source: 1251107, url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: 'linkpath 是自己路徑上下層時路徑保留佇列互等,非同步解開永久卡住(PAX linkpath 可掛在一般檔上)',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+  Object.freeze({ source: 1251113, url: 'https://github.com/advisories/GHSA-p96f-8xj2-g85p', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: '連續 PAX 標頭把項目藏在中繼資料裡,node-tar 會解出別的工具看不到的檔',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+  Object.freeze({ source: 1251114, url: 'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: 'PAX 值夾換行可偽造 path / size / linkpath',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+  Object.freeze({ source: 1251111, url: 'https://github.com/advisories/GHSA-rgjp-p5j7-w36x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: 'PAX 以換行切分、不依長度,可注入任意欄位',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+  Object.freeze({ source: 1251112, url: 'https://github.com/advisories/GHSA-qv2w-fc3h-pm27', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: '中繼項目套用 PAX size,框架判讀與其他工具不同',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+  Object.freeze({ source: 1251110, url: 'https://github.com/advisories/GHSA-wpwg-r92p-fjjh', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: '名稱 NUL 截斷不完整,非同步解開程序崩潰',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+  Object.freeze({ source: 1251116, url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: '路徑保留記帳讓小封存吃光記憶體或 CPU(修正在 8.0.2)',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+  Object.freeze({ source: 1251115, url: 'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: '全域 PAX 把 linkpath 注入每個項目(餵給 7c32 那條保留路徑)',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+  Object.freeze({ source: 1251117, url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '',
+    mechanism: '沒有原生 zstd 的 Node 遇 4 位元組 zstd 魔術字程序崩潰(我們的 Node 24.14.0 有原生 zstd)',
+    evidence: 'PR #185 供應鏈證據 round4/parser-poc.cjs + rv-tar3/pax-probe.cjs:解析器層的問題發生在 pacote 的 filter 之前,經 npm 11.19.0 的 pacote.extract 實跑打得到(p96f 寫出偷渡檔、98v3 PAX linkpath 掛在一般檔上會卡住);其餘同類依通報原文研判' }),
+])
+const ADVISORY_SEVERITY_RANK = Object.freeze({ info: 0, low: 1, moderate: 2, high: 3, critical: 4 })
+const rangeCoversOrStrict = (range, version) => {
+  try { return metavulnerabilityRangeCovers(range, version) } catch { return true }
+}
+
+// 純函式:一則 tar 通報的判定。today = 'YYYY-MM-DD'(呼叫端由「現在」算,不寫死)。回 null = 通過,否則回擋下的理由。
+export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPOSITIONS } = {}) {
+  if (!via || typeof via !== 'object') return `indirect-via:${String(via)}`
+  const url = typeof via.url === 'string' ? via.url : `source:${via.source}`
+  if (via.name !== 'tar' || via.dependency !== 'tar' || typeof via.range !== 'string' || !via.range.trim()) return `malformed:${url}`
+  const coversOverlay = rangeCoversOrStrict(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
+  const coversReplaced = rangeCoversOrStrict(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION)
+  if (!coversOverlay && !coversReplaced) return `not-our-version:${url}(${via.range})`
+  if (!coversOverlay) return null
+  const entry = dispositions.find((candidate) => candidate.url === via.url)
+  if (!entry) return `not-in-allowlist:${url}(${via.severity} ${via.range})`
+  if (entry.source !== via.source || entry.severity !== via.severity) return `drifted:${url}(source=${via.source} severity=${via.severity})`
+  if (entry.disposition === 'exposure-0') return null
+  if (entry.disposition !== 'accepted-risk') return `unknown-disposition:${url}`
+  if (typeof entry.userQuote !== 'string' || !entry.userQuote.trim()) return `awaiting-user-decision:${url}`
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.expiresOn || '') || today > entry.expiresOn) return `accepted-risk-expired:${url}(expiresOn=${entry.expiresOn})`
+  return null
+}
 
 function matchesVerifiedBraceExpansionAuditPreimage(finding) {
   return VERIFIED_BRACE_EXPANSION_AUDIT_PREIMAGES.some((preimage) => (
@@ -549,7 +615,7 @@ export function nextPatchVersion(text) {
   return `${core[0]}.${core[1]}.${core[2] + 1}`
 }
 
-function assertRemediatedFinding(name, finding, findings = {}) {
+function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
   invariant(finding && typeof finding === 'object' && !Array.isArray(finding), `npm audit finding is malformed:${name}`)
   invariant(finding.name === name, `npm audit finding identity drifted:${name}`)
   const shape = describeFindingShape(finding)
@@ -764,21 +830,28 @@ function assertRemediatedFinding(name, finding, findings = {}) {
   }
   if (name === 'tar') {
     // 2026-08-28 upstream re-score: GHSA-r292-9mhp-454m moderate→high (CVSS 7.5), advisory source
-    // renumbered 1124287→1145647, patched tar = 7.5.21. Our security overlay already ships 7.5.22,
-    // so exposure is unchanged — this pins the re-scored registry shape, drift still fails closed.
-    // 2026-12-02:形狀換成 ACKNOWLEDGED_TAR_AUDIT_PREIMAGES(兩輪認列與逐則曝險實跑,說明在該常數上方);
-    // 之前的形狀(只有 r292;r292 + 25mm;CI 7cb1e0a0 的 6 則)都判漂移。
+    // renumbered 1124287→1145647, patched tar = 7.5.21; the security overlay is past it.
+    // 2026-12-02 第三版:逐則判(說明在 TAR_ADVISORY_DISPOSITIONS 上方);整筆形狀不再逐字比。
+    const nodeShape = TAR_FINDING_NODE_SHAPES.find((candidate) => exactArray(finding.nodes, candidate.nodes))
     invariant(
-      finding.severity === 'high'
-        && finding.isDirect === true
-        && exactArray(finding.nodes, ACKNOWLEDGED_TAR_AUDIT_NODES)
-        && exactArray(finding.effects, ['npm'])
-        && ACKNOWLEDGED_TAR_AUDIT_PREIMAGES.some((preimage) => (
-          finding.range === preimage.findingRange
-            && matchesExactAdvisorySet(finding, 'tar', preimage.advisories)
-        )),
-      `npm audit tar finding differs from the exact remediated bundled preimage(${shape})`,
+      nodeShape !== undefined
+        && finding.isDirect === nodeShape.isDirect
+        && exactArray(finding.effects, nodeShape.effects)
+        && Array.isArray(finding.via)
+        && finding.via.length > 0,
+      `npm audit tar finding is not on the verified overlay nodes(${shape})`,
     )
+    const overlayVersion = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION
+    invariant(
+      typeof finding.range === 'string'
+        && (!finding.nodes.includes(TAR_OVERLAY_ALIAS_NODE) || rangeCoversOrStrict(finding.range, overlayVersion))
+        && (rangeCoversOrStrict(finding.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION) || rangeCoversOrStrict(finding.range, overlayVersion)),
+      `npm audit tar finding range does not cover the tar versions on our nodes(${shape})`,
+    )
+    const blocked = finding.via.map((via) => judgeTarAdvisory(via, { today: context.today, dispositions: context.tarAdvisoryDispositions })).filter(Boolean)
+    invariant(blocked.length === 0, `npm audit tar finding has advisories that are not verified:${blocked.join('; ')}(${shape})`)
+    const highest = Math.max(...finding.via.map((via) => ADVISORY_SEVERITY_RANK[via.severity] ?? -1))
+    invariant(ADVISORY_SEVERITY_RANK[finding.severity] === highest, `npm audit tar finding severity differs from its advisories(${shape})`)
     return
   }
   if (name === 'npm') {
@@ -812,7 +885,7 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     // (C) 照舊由 (B) 拿掉 tar 推導。本機以治理版 npm 對鎖檔實跑:原鎖檔 = (B)(high、`*`);把內建 tar 記成 7.5.22(另一變體
     // 再加 brace-expansion 5.0.12)= (C)(moderate、`7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0`)。
     // 2026-12-02:GHSA-25mm(>=7.5.22 <8.0.0)發布後,同兩個變體再以治理版 npm 對鎖檔實跑:鎖檔記 7.5.22 的 tar(內建那份與
-    // 修補層那份)都落在 25mm 範圍,報告裡多了 tar 那筆(ACKNOWLEDGED_TAR_AUDIT_PREIMAGES 第二個形狀),npm 這筆隨之回到
+    // 修補層那份)都落在 25mm 範圍,報告裡多了 tar 那筆(由 tar 分支逐則判),npm 這筆隨之回到
     // high、via = (B) 的 14 個名字(含 tar)、range 仍是上面那串 —— 走 (B),不是 (C)。(C) 的條件一字不改:它描述的是
     //「報告裡沒有 tar」那一種,只在 25mm 撤回或修補層換成範圍外版本時才會再出現。
     const governed = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
@@ -847,7 +920,12 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   exitStatus,
   npmRuntime,
   installedOverlayReceipt,
+  now = new Date(),
+  // 只給測試注入(例:暫填 user 原話、到期日相對於 now);正式呼叫端一律用預設的 TAR_ADVISORY_DISPOSITIONS。
+  tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
 } = {}) {
+  invariant(now instanceof Date && !Number.isNaN(now.getTime()), 'npm audit evaluator needs a valid clock')
+  const today = now.toISOString().slice(0, 10)
   invariant(
     npmRuntime?.securityOverlay?.status === 'applied'
       && installedOverlayReceipt?.status === 'verified'
@@ -896,7 +974,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     if (finding?.severity === 'high') counted.high += 1
     else if (finding?.severity === 'moderate') counted.moderate += 1
     else continue
-    assertRemediatedFinding(name, finding, report.vulnerabilities)
+    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions })
     remediated.push(name)
   }
   invariant(
@@ -1146,7 +1224,7 @@ export function parseAuditFindings(stdout, label = 'candidate', prefix = DIFFERE
 // npm audit 讀的是**鎖檔**(arborist loadVirtual),不是磁碟。npm 內附的 tar / brace-expansion 在磁碟上一律被修補層換成
 // 修過的版本(verified-exact-npm-runtime.mjs 的 NPM_RUNTIME_*OVERLAY_* 常數;setup:all、升級交易、anchor 都套同一份),
 // 鎖檔記哪個版本卻取決於「最後一次 npm install 時磁碟上是什麼」:原裝磁碟上跑 → 記原裝(7.5.19 / 5.0.7);套過修補層的
-// 磁碟上跑(setup:all 或 sync-all 發佈的 node_modules 之後再一般 npm install)→ 記修補層版本(7.5.22 / 5.0.12)。
+// 磁碟上跑(setup:all 或 sync-all 發佈的 node_modules 之後再一般 npm install)→ 記修補層版本(當時 7.5.22 / 5.0.12;2026-12-02 起 tar 是 7.5.24)。
 // 升級交易的 base 稽核讀 consumer 的鎖檔、candidate 稽核讀交易在原裝磁碟上重算的鎖檔,於是同一份磁碟內容被比成
 // 「base 沒有、candidate 有」→ GOV-UPGRADE-DEPENDENCY-001 package-not-vulnerable-in-base。
 // 要保證的性質是「這次升級讓**實際裝出來的樹**多了弱點嗎」(M37:鎖檔記的內附版本只是代理)。所以兩邊用同一個口徑:
