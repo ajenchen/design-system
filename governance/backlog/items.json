@@ -4659,6 +4659,27 @@
       "evidence": [
         "2026-12-02 stop_self_audit 每 turn 提示「packages/design-system/src/components/DataTable/data-table.spec.md 807/800 cap」「packages/design-system/src/components/Sidebar/sidebar.spec.md 802/800 cap」"
       ]
+    },
+    {
+      "id": "BL-195",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "DS 鎖 lucide-react ^0.577.0(0.x 的 ^ 只到 <0.578),產品要的 message-circle-text、person-arms-spread、square-dimensions 只有 lucide 1.x 才有;產品不能自己升(圖示由 DS 的相依決定)—— DS 升到 lucide-react 1.x",
+      "rootCause": "lucide-react-pinned-0x-missing-1x-icons",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "DS 鎖 lucide-react ^0.577.0,user 指定的 message-circle-text、person-arms-spread、square-dimensions 要 lucide 1.x 才有，目前用替代圖示,user 同意先這樣。產品不能自己升 lucide,這列要登記成等上游、帶 DS 編號。",
+          "ref": "workspace session(session_01SyfCTJ6Pij94nw7483QcBS)→ DS 跨 session 訊息第 3 點;workspace main #50(平台 Settings)06 新列"
+        }
+      ],
+      "valueGate": "③",
+      "suggestion": "目標 0.1.0-beta.159(與列高第二步、Mini Calendar 同版):lucide-react 升 1.x(registry latest 1.85.0,peer react ^16.5.1–^19 相容);先盤 DS 166 個 import lucide-react 的檔有沒有用到 1.x 改名 / 移除的圖示(官方 migration 對照),同族全改;stories 與範例照用;圖示外觀若有變,視覺基準照 rebake 流程交 user「可以改」;帳本記 changes 與消費端要不要改程式。若盤點發現改名量大到影響 159 的額度,定案時改排 160 並回報 workspace。",
+      "evidence": [
+        "2026-12-02 協調者查證:packages/design-system/package.json dependencies「lucide-react\": \"^0.577.0」、根 package.json 同;DS src 166 個檔 import lucide-react;registry lucide-react dist-tags latest 1.85.0(2026-12-01)、1.x 自 1.0.0-rc.0(2026-03-20)起共 89 版"
+      ]
     }
   ]
 }
