@@ -83,7 +83,7 @@ export const StateBehavior: Story = {
               role="group"
               aria-label="任務卡片:結帳頁加入 Apple Pay"
               data-probe="task-card"
-              className="flex w-72 flex-col gap-1 rounded-lg border border-border bg-surface-raised p-[var(--layout-space-loose)]"
+              className="flex w-72 flex-col gap-1 rounded-md border border-border bg-surface-raised p-[var(--layout-space-loose)]"
             >
               <span className="text-body font-medium text-foreground">結帳頁加入 Apple Pay</span>
               <span className="text-caption text-fg-secondary">Alan Chen · 截止 2026-07-18</span>
