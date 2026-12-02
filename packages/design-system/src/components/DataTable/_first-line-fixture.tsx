@@ -1,10 +1,13 @@
 // 「每一格第一行同一條線」量測夾具(test-only;data-table.stories.tsx「第一行對齊夾具」渲染它)。
-// 只服務自動量測:scripts/data-table-invariants.mjs I14(第一行中線 / 單行列高)與 I1–I4(進編輯第一行位移)。
+// 只服務自動量測:scripts/data-table-invariants.mjs I14(第一行中線 / 單行列高)與 I1–I4(進編輯第一行位移);
+// 2026-12-01 起也給 I50–I52(標準列高 standardRowHeight、整列置中 verticalAlign,BL-159):含表格格子裡的表格(`c_inner` / `c_inner48`,
+// 量內外兩張表各自的 x)與放在 Dialog 裡(`inDialog`,量進場縮放時的虛擬捲動估計值)。
 // 一張表、設定可換:量測腳本經網址參數 `tblcfg`(JSON)或 `window.__tblSet(cfg)` 換組合,不必每個組合各寫一則 story。
 // 規則出處:data-table.spec.md「Row Height 雙模式」的第一行規則。
 //
 // ── 消費的 SSOT ──
 // - DataTable / DataTableCellContent(本資料夾 data-table.tsx;第一行規則 = data-table.spec.md「Row Height 雙模式」)
+// - Dialog / DialogContent / DialogHeader / DialogTitle / DialogBody(components/Dialog;只當表格的容器,量進場縮放)
 // - ItemPrefix(patterns/element-anatomy/item-anatomy.tsx;比一行字高的東西放 h-[1lh] 槽 = item-anatomy.spec.md「Prefix 垂直對齊」)
 // - Button / Tag / Avatar / Badge / ProgressBar / Checkbox / Switch / LinkInput(各自元件 SSOT;只當格子內容,不改樣式)
 // - demoPersonPhoto(stories-helpers/scene/person-card;範例頭像)
@@ -19,6 +22,8 @@ import { ProgressBar } from '@/design-system/components/ProgressBar/progress-bar
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
+import { Select } from '@/design-system/components/Select/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
@@ -65,6 +70,18 @@ export interface FirstLineFixtureConfig {
   emptyNote?: boolean
   errors?: boolean
   width?: number
+  /** 標準列高(px;DataTable `standardRowHeight`,BL-159) */
+  standardRowHeight?: number
+  /** 垂直對齊(DataTable `verticalAlign`,BL-159) */
+  verticalAlign?: 'top' | 'middle'
+  /** 高度上限(px;不給 = "none")。給了且列數 > 30 → 虛擬捲動(量估計值,BL-159) */
+  maxHeight?: number
+  /** 把表格放進打開的 Dialog(掛載時正在進場縮放;量虛擬捲動估計值,BL-159) */
+  inDialog?: boolean
+  /** 藏起的欄(DataTable `columnVisibility`;給了才受控。執行期用 __tblPatch 改,量三區等高全量重量,BL-176) */
+  hide?: string[]
+  /** 指定的 cellErrors(`列 id:欄 id` → 訊息;給了就取代 errors 那組固定錯誤。執行期用 __tblPatch 改,BL-176) */
+  errorMap?: Record<string, string>
 }
 
 const PEOPLE: PersonData[] = [
@@ -198,8 +215,28 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'f_btn': return { id: key, header: 'F btn xs', meta: { width: 110 }, cell: () => (
       <DataTableCellContent><ItemPrefix><Button variant="tertiary" size="xs">重試</Button></ItemPrefix></DataTableCellContent>
     ) }
+    // ── 比一行高的自訂格(BL-159:自訂格高度 = 內容高 + 同一組上下內距)──
+    case 'c_select32': return { id: key, header: 'C select 32', meta: { width: 170 }, cell: ({ row }) => (
+      <Select size="md" options={CATEGORY_OPTIONS} value={row.original.category} aria-label="類別" />
+    ) }
+    // ── 表格格子裡的表格(BL-159:每張表各自的標準列高,內層不繼承外層的 x;c_inner48 = 內層自己傳 48)──
+    case 'c_inner': case 'c_inner48': return { id: key, header: key === 'c_inner' ? 'C inner' : 'C inner 48', meta: { width: 280 }, cell: ({ row }) => (
+      <InnerTable parent={row.original} standardRowHeight={key === 'c_inner48' ? 48 : undefined} />
+    ) }
     default: return { id: key, accessorKey: 'name', header: key, meta: { width: W } }
   }
+}
+
+// 格子裡的表格:兩列固定列高(列高 = 它自己的 x;外層傳了 x 也不跟著變)。量測腳本以 data-first-line-inner 找它
+interface InnerRow { id: string; name: string }
+const INNER_COLUMNS: DataTableColumnDef<InnerRow>[] = [{ accessorKey: 'name', header: 'Inner name', meta: { width: 220 } }]
+function InnerTable({ parent, standardRowHeight }: { parent: FixtureRow; standardRowHeight?: number }) {
+  const rows = React.useMemo<InnerRow[]>(() => [{ id: `${parent.id}-x`, name: `${parent.name} / X` }, { id: `${parent.id}-y`, name: `${parent.name} / Y` }], [parent])
+  return (
+    <div data-first-line-inner="" className="w-full">
+      <DataTable<InnerRow> columns={INNER_COLUMNS} data={rows} getRowId={(r) => r.id} size="md" maxHeight="none" standardRowHeight={standardRowHeight} />
+    </div>
+  )
 }
 
 const DEFAULT_CONFIG: FirstLineFixtureConfig = { size: 'md', hug: true, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 4 }
@@ -216,6 +253,8 @@ function readInitialConfig(): FirstLineFixtureConfig {
 declare global {
   interface Window {
     __tblSet?: (c: FirstLineFixtureConfig) => void
+    /** 執行期改組合、**不重新掛載**(量「掛載後改輸入」的閘用;__tblSet 會換 key 整張重掛) */
+    __tblPatch?: (p: Partial<FirstLineFixtureConfig>) => void
     __tblReady?: number
   }
 }
@@ -225,22 +264,39 @@ export function FirstLineFixture() {
   const [epoch, setEpoch] = React.useState(0)
   React.useEffect(() => {
     window.__tblSet = (c: FirstLineFixtureConfig) => { setCfg({ ...DEFAULT_CONFIG, ...c }); setEpoch((n) => n + 1) }
+    window.__tblPatch = (p: Partial<FirstLineFixtureConfig>) => setCfg((c) => ({ ...c, ...p }))
     window.__tblReady = (window.__tblReady ?? 0) + 1
   }, [])
   // 每換一次組合整張表重新掛載(key = epoch):欄、資料、展開狀態都從新組合重算,不必在 effect 裡跟著 epoch 補設
   return (
     <div data-first-line-fixture="" data-fixture-epoch={epoch} data-density={cfg.density ?? undefined} style={{ width: cfg.width ?? 1100, padding: 24 }}>
-      <FixtureTable key={epoch} cfg={cfg} />
+      {cfg.inDialog ? (
+        // 打開的 Dialog:表格跟著對話框一起掛載,掛載那一刻對話框正在進場縮放(Dialog 自己的進場動畫,不另加)。
+        // 對話框 portal 到 body,不在 data-first-line-fixture 裡 → 量測腳本以 data-first-line-dialog 找表格
+        <Dialog open>
+          <DialogContent>
+            <DialogHeader><DialogTitle>估計值夾具</DialogTitle></DialogHeader>
+            <DialogBody>
+              <div data-first-line-dialog="" data-density={cfg.density ?? undefined}>
+                <FixtureTable key={epoch} cfg={cfg} />
+              </div>
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
+      ) : (
+        <FixtureTable key={epoch} cfg={cfg} />
+      )}
     </div>
   )
 }
 
 function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   const size = cfg.size ?? 'md'
+  // 依賴只列欄定義用到的欄位(不是整個 cfg):__tblPatch 改別的欄位時欄定義不換身分,量的才是那個輸入本身、不是順帶換了欄
   const columns = React.useMemo<Col[]>(() => {
     const editableSet = cfg.editableCols ? new Set(cfg.editableCols) : null
     return (cfg.cols ?? []).map((k) => buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true))
-  }, [cfg])
+  }, [cfg.cols, cfg.editableCols, cfg.editable])
   const [data, setData] = React.useState<FixtureRow[]>(() => makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0
@@ -252,14 +308,17 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
     </>
   ) : undefined
   const cols = cfg.cols ?? []
-  const cellErrors = cfg.errors ? { [`PRD-002:${cols[0]}`]: '此欄位必填', [`PRD-003:${cols[1] ?? cols[0]}`]: ['格式不正確', '長度需小於 20 個字'] } : undefined
+  const cellErrors = cfg.errorMap ?? (cfg.errors ? { [`PRD-002:${cols[0]}`]: '此欄位必填', [`PRD-003:${cols[1] ?? cols[0]}`]: ['格式不正確', '長度需小於 20 個字'] } : undefined)
+  const columnVisibility = cfg.hide ? Object.fromEntries(cfg.hide.map((k) => [k, false])) : undefined
   return (
       <DataTable<FixtureRow>
         columns={columns}
         data={data}
         size={size}
-        maxHeight="none"
+        maxHeight={cfg.maxHeight ?? 'none'}
         rowHeight={cfg.hug ? 'hug' : undefined}
+        standardRowHeight={cfg.standardRowHeight}
+        verticalAlign={cfg.verticalAlign}
         inlineEdit={cfg.inlineEdit}
         spreadsheetMode={cfg.spreadsheet}
         experimentalSpreadsheetOverlay={cfg.overlay}
@@ -271,6 +330,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         pinnedRightColumns={cfg.pinRight}
         rowActions={rowActions}
         cellErrors={cellErrors}
+        columnVisibility={columnVisibility}
         getRowId={(r) => r.id}
         tableOptions={cfg.nested
           ? { getRowId: (r) => r.id, getSubRows: (r) => r.subRows, state: { expanded }, onExpandedChange: setExpanded as never }

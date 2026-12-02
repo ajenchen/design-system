@@ -253,6 +253,7 @@ export {
   DataTableSortManager,
   MIN_COLUMN_WIDTH,
   createEmptyFilterTree,
+  dataTableStandardRowHeight,
   dataTableVariants,
   distributeColumnWidths,
   evaluateTree,

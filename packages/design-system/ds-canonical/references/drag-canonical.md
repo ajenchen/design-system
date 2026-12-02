@@ -20,8 +20,8 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 | Drag source | 整列；pointer activation 5px | top-level row handle；8px | header handle；8px |
 | Position | before / after / inside | before / after | before / after |
 | Target scope | 合法 tree node；排除 self/descendant/disabled | same-parent sibling；目前 UI 只開 top-level source | visible、non-system、non-locked column |
-| Collision | dnd-kit rect intersection + component position logic | pointerWithin → live DOM/rectIntersection fallback | pointerWithin → rectIntersection fallback |
-| No-op / cancel | 無合法 target 不 commit | source 範圍、相鄰 noop、cross-parent、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
+| Collision | dnd-kit rect intersection + component position logic | 指標底下、畫面上看得到的那一列(`elementsFromPoint` 略過拖影,不讀 dnd-kit 矩形;無指標座標才 rectIntersection)【AI 推導,工程修正,2026-12-02】 | pointerWithin → rectIntersection fallback |
+| No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
 | Keyboard | tree virtual-focus 的自建 modifier+arrow reorder | **無**(2026-09-06 拆除,見下) | dnd-kit KeyboardSensor(實測可用)|
 | Indicator | row line + inside highlight | row line | column pseudo line |
 | Overlay | node ghost | reconstructed full-row ghost | header ghost |
@@ -56,8 +56,14 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    descendant 等限制先過濾，再做幾何 collision。
 4. **視覺只消費共享 primitive**：source opacity、row/column indicator、invalid cursor、ghost 重建與
    no-op helper 由 `drag-visual.ts` 提供；元件不可另造平行 class。
-5. **Virtualization 要重測量**：DataTable droppable 使用 `MeasuringStrategy.Always`，必要時以目前
-   table root 內 live DOM rect fallback；禁止 document-wide、只看 Y 軸的 target 搜尋。
+5. **目標位置靠 transform 時不用 dnd-kit 的矩形**【AI 推導,工程修正,2026-12-02,BL-177】:dnd-kit 預設量法
+   扣掉元素自己的 transform(`@dnd-kit/core` 6.3.1 `core.esm.js:646-650` `getTransformAgnosticClientRect`),
+   DataTable 虛擬捲動的列位置正是 `transform: translateY`,它手上每一列的矩形都疊在內容最頂那一列 —— 量幾次都一樣,
+   所以列的落點看畫面:指標底下由上往下的元素(`elementsFromPoint`)略過拖影,最上面那個所屬、屬於這張表的列;
+   被裁掉、被蓋住、不在這張表的都不算。DndContext 的 `measuring` 維持預設(`WhileDragging`):原本此條寫的
+   「DataTable droppable 使用 `MeasuringStrategy.Always`」與程式不符 —— `Always` 2026-09-08 已撤回(`data-table.tsx`
+   DndContext 量測策略註解:沒拖曳時每捲一步重量全部 droppable,而且它只改多常量、不改怎麼量)。仍禁止
+   document-wide、只看 Y 軸的 target 搜尋(落點只認這張表自己的列)。
 > **⚠️ DataTable 列重排目前違反下方 invariant 6(2026-09-06 登記)**:列的鍵盤拖曳曾掛 dnd-kit
 > `KeyboardSensor`,但實測是假路徑 —— Space 會啟動、按方向鍵後落點線消失、放下順序不變。根因是
 > dnd-kit 鍵盤座標自 activator 矩形起算,而列的 activator 是貼表格左緣的 fixed 把手浮層,不在任何
@@ -147,6 +153,13 @@ const collisionDetection = (args) => {
 
 `closestCenter` 適合「始終選最近一項」的緊密 sortable list；不可用於需要 gap/cross-scope
 cancel 的 DataTable canvas drag。
+
+**例外:目標的位置靠 transform(虛擬捲動)時不適用 `pointerWithin` 優先**【AI 推導,工程修正,2026-12-02,BL-177】:
+`pointerWithin` / `rectIntersection` 比的是 dnd-kit 量到的矩形,而那份矩形扣掉了元素自己的 transform(見 invariant 5),
+虛擬捲動的列全疊在最頂那一列 —— 捲回最頂時每一列都「中」、表頭上與表格外放開也會中。DataTable 列因此改看畫面:
+`data-table.tsx` `sameParentCollisionDetection` 有指標座標時只用 `elementsFromPoint`(略過拖影)找落點,
+仍在被拖的那一列 / 不同層 / 不是這張表的列 → 沒有落點;沒有指標座標才退回同一層的 `rectIntersection`。
+閘:`scripts/data-table-invariants.mjs` G1–G7。欄位重排(表頭格沒有 transform)照上面的寫法。
 
 ## Future-reserved（保留，不是現行承諾）
 

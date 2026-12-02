@@ -471,6 +471,7 @@
       "status": "open",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-01 BL-159 第一步(標準列高 standardRowHeight、整列置中 verticalAlign)已在 0.1.0-beta.158 做完;列高第二步(原 parts「BL-159-step2」)同日搬成獨立一項 BL-168(目標 0.1.0-beta.159,不等本項;排程理由與 user 原話在 BL-168)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/package.json:106-107 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:84 `@dnd-kit/core` ^6.3.1(行號從 :105-106 / :83 漂移,版本未動)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.spec.md:102 表頭仍在捲動容器外、center 區以 JS 同步 scrollLeft(Q2b 結構未改)",
         "2026-12-01 重核(main c706cbf7):時機照 user 定(其他任務都做完之後),目前未開工",
@@ -4055,23 +4056,30 @@
       "id": "BL-159",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
-      "title": "DataTable 列高模型(user 2026-12-01 定):標準列高 x 可調(元件參數、可傳數字)、列高 = 取大者(x, 內容 + 由 x 推出的內距)、不另設「固定、超出截斷」的列高、自訂 x 在寬鬆密度一樣 +8;可預期內容的不可編輯表可選整列置中 —— 第一步(只加不改)做中,第二步併 BL-011",
+      "title": "DataTable 列高第一步(user 2026-12-01 定的模型):標準列高參數 standardRowHeight(可傳數字、寬鬆密度 +8、下限 --table-row-sm)與垂直對齊 verticalAlign(不寫 = 自動:可預期內容的不可編輯表整列置中,可編輯 / 換行 / cellErrors 的表靠上);既有表格只有 rowHeight=\"hug\"、沒寫對齊的表預設改成自動,其餘不變;第二步(抹平 +1px、逐欄換行 + codemod、兩種模式合成一套)= BL-168",
       "rootCause": "datatable-row-height-model-fixed-vs-content",
       "valueGate": "③",
-      "suggestion": "第一步(0.1.0-beta.158,只加不改,既有表格逐像素不變):(a) 標準列高參數(可傳數字;名字過三重 test;下限 = 該密度最矮一檔;寬鬆密度 +8;元件內部變數、不開全域 token;估計值與退路表改讀它);(b) 整列置中選項(只給沒有可編輯欄、沒有換行欄、沒傳 cellErrors 的表;選取格 / 列尾操作 / 展開箭頭一起置中;不符條件 → 退回靠上並在開發時警告);(c) 規格「四、行高模式」改寫成過渡狀態、153 rowHeight-choice 以勘誤 supersede、範例兩則(成員表置中、縮圖表靠上);(d) 閘 + 對照組。第二步(併 BL-011):抹平自動列 +1px、逐欄換行 + codemod、兩種模式合成一套(rowHeight=hug 退場)",
+      "suggestion": "第一步(0.1.0-beta.158):加兩個參數,另把 rowHeight=\"hug\"、沒寫 verticalAlign 的表的對齊預設改成自動(帳本 0.1.0-beta.158/DataTable.hug-default-middle;DS 範例 0 則畫面變),其餘既有表格逐像素不變。(a) 標準列高參數(可傳數字;名字過三重 test;下限 = 該密度最矮一檔;寬鬆密度 +8;元件內部變數、不開全域 token;估計值與退路表改讀它);(b) 垂直對齊(不寫 = 自動:沒有可編輯欄、換行欄、cellErrors 的表整列置中,有的靠上、不警告;明寫 \"top\" 一律靠上;明寫 \"middle\" 遇到三種表退回靠上並在開發時警告;選取格 / 列尾操作 / 展開箭頭一起置中);(c) 規格「四、行高模式」改寫成過渡狀態、153 rowHeight-choice 以勘誤 supersede、範例兩則(成員表置中、縮圖表靠上);(d) 閘 + 對照組。第二步(BL-168,目標 0.1.0-beta.159):抹平自動列 +1px、逐欄換行 + codemod、兩種模式合成一套(rowHeight=hug 退場)",
       "evidence": [
-        "2026-12-01 user(逐字):「關於表格的部分依照我跟你的共識為主,」「表格修正的部分用 fable 5.2 超高算力去定義和框架和驗證是否合規且合乎我們的共識且沒有漂移且 SSOT且沒有改壞任何既有好的地方,其他工作就按照這個 session 的定義就好」→ 定義 / 框架 / 驗證交 Fable 5.2(最高算力);共識以 DS 對話為準(例:自訂 x 時內距由 x 重算)",
+        "2026-12-01 第一步完成(0.1.0-beta.158;行號為驗證必修修正輪之後):packages/design-system/src/components/DataTable/data-table.tsx:256 standardRowHeight、:264 verticalAlign、:601-621 TABLE_ROW_STANDARD_PX 與出口 dataTableStandardRowHeight(生效值 = max(var(--table-row-sm), x + 寬鬆密度差));元件內變數 --table-standard-row 每張表的根元素都宣告(data-table.css [data-table-size] 三條,預設 = 該檔 token),傳了 x 才由根元素行內樣式蓋(:5518-5527)、拖曳影子外殼另帶同一個值與 data-table-size(:6408-6415);:1789-1806 整列置中只給可預期內容的表(判定與警告字句住 lib/vertical-align.ts —— meta.editable / spreadsheetMode、meta.wrap 或自動行高下的文字欄 / 沒給開啟目標的可開啟文字欄(lib/navigate-valued.ts titleColumnHasOpenTarget)、cellErrors 三種執行時退回靠上);:2341-2368 虛擬捲動估計值讀探針的計算後長度;:3589-3596 列高 class 讀它;data-table.css 內距式子的列高 = var(--table-standard-row, var(--table-row-{size}));置中只換對齊不換盒:第一行盒 :594-597(FIRST_LINE_BOX / FIRST_LINE_BOX_MIDDLE)、:4044、選取格 :3796、列與列尾操作 :5137 / :5234;規格 data-table.spec.md「四、行高模式」(模型、過渡期、verticalAlign、想矮一點、產品自組同高列、已知殘差更正);props-naming.md「尺寸參數」表登記;帳本 0.1.0-beta.158 added 三條 + 153 DataTable.rowHeight-choice 勘誤;閘 scripts/data-table-invariants.mjs I50–I52(判定表 / 突變對照組 / 呼叫端)與 meta-test 注入 ⑭–⑲、scripts/sizing-props-invariant.mjs R6;範例 data-table.stories.tsx「自動行高 × 整列置中:專案成員」「自動行高 × 自訂標準列高:影片素材庫」",
         "2026-12-01 user 在 DS 對話定案(逐字):「表格兩小題要選的，照你建議」—— 決策頁第三份 T1a 甲(不另設固定、超出截斷的列高)、T1b 甲(自訂標準列高在寬鬆密度一樣 +8);https://claude.ai/artifact/HGGTHm7xfuqpERkY2Ytceo 第四版",
-        "2026-12-01 研究(一手):AG Grid 同一模型 —— 列高任意數值(https://www.ag-grid.com/javascript-data-grid/row-height/)、跟內容長時以它為下限(rowAutoHeightService.ts:40 / :68,v33.3.2)、第一行由它推多的放下面(_grid-layout.css:60-75 註解);MDC 基準 52 / 下限 36 / 密度級距 4px;MUI X 基準 × 密度係數 0.7 / 1.3,但 auto 列不以基準為下限(反例);固定列高在世界級是給多行整齊用(Airtable 四檔 https://support.airtable.com/docs/row-height、Carbon xl two lines、Google 試算表任意高)。DS:除退路表 data-table.tsx:2257 外全部由 --table-row-* 推出(內距 data-table.css:75-84、估計值 data-table.tsx:2278、表頭 :4810、固定列 :3511);產品不准覆寫 token(token-registry.json:879-889、token-system.spec.md:88,user 2026-11-10 token 第 4 題甲)→ 做成元件參數;寬鬆密度三檔 +8(data-table.css:25-30)、格內控件 +4(uiSize.css:114-118)",
+        "2026-12-01 研究(一手):AG Grid 同一模型 —— 列高任意數值(https://www.ag-grid.com/javascript-data-grid/row-height/)、跟內容長時以它為下限(rowAutoHeightService.ts:40 / :68,v33.3.2);第一行的位置另由主題的預設列高 --ag-row-height 推、多的放下面(_grid-layout.css:60-66 註解「--ag-row-height is the default row height」,v33.3.2)—— 是主題變數,不是 grid option rowHeight(2026-12-01 驗證更正:原句寫「第一行由它推」綁錯對象);MDC 基準 52 / 下限 36 / 密度級距 4px;MUI X 基準 × 密度係數 0.7 / 1.3(v7.29.0 useGridDimensions.ts:442 `rowHeight: Math.floor(validRowHeight * density)`、densitySelector.ts:5-6),但 auto 列不以基準為下限(反例);固定列高在世界級是給多行整齊用(Airtable 四檔 https://support.airtable.com/docs/row-height、Carbon xl two lines、Google 試算表任意高)。DS:除退路表 data-table.tsx:2257 外全部由 --table-row-* 推出(內距 data-table.css:75-84、估計值 data-table.tsx:2278、表頭 :4810、固定列 :3511);產品不准覆寫 token(token-registry.json:879-889、token-system.spec.md:88,user 2026-11-10 token 第 4 題甲)→ 做成元件參數;寬鬆密度三檔 +8(data-table.css:25-30)、格內控件 +4(uiSize.css:114-118)",
         "2026-12-01 查證:算式本來就由標準列高推出 —— packages/design-system/src/components/DataTable/data-table.css:75-84 `--table-cell-py: calc((var(--table-row-<size>) - 1lh) / 2 - var(--field-border-width))`、:19-38 三檔 × 兩種密度的值;但 x 只能從三檔選(size × 密度),沒有對外給任意值的入口;哪些地方沒跟著 x 算(固定列 h-table-row-* class、虛擬捲動估計值等)與世界級做法研究中",
         "2026-12-01 user 在 DS 對話(逐字,回 AI 的 T1「拿掉固定行高」建議):「你 T1 的回覆我真的覺得大有問題 首先如果要提供固定行高的能力 你確定真的要限制這三種？這三種是單行行高不同尺寸的預設高度吧？使用者若要設定固定行高難道不是都在行數比較特殊的情況嗎？如果只有單行那就使用自動行高並限制每個 cell 只會有一行不就好了？若上述所說為真，那提供三種固定行高根本很雞肋吧？因為那三種都是為了單行而設計的 但需要這個功能的人很可能就是在設計超過一行的 table row啊 若真的要提供固定行高難道不是可以真的被任意設定數值才合理嗎？然後其實調整高度的需求比較常發生在消費者想要調整標準列高（稱之為 x）的情境吧？他們通常可能會想要調整標準列高的數值，然後整個表格再按照標準列高的數值去重新計算內容內容該如何生長 以讓單行到多行都能符合原本規範的那個算式，就只是單純把 x 換掉而已 你應該明白我的意思？反正脈絡就是這樣，你仔細研究查證」(原訊息分行處以空格接)。AI 原 T1 兩個選項(拿掉 / 保留三檔)前提錯:把「固定 = 三檔」當成不能動,沒質疑前提 → 建議撤回",
         "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-datatable-row-height-spec.md(原文逐字)",
         "2026-12-01 唯讀查證(對 pkg/b158 1e5bd0da 與 main c706cbf7):第三節事實大致正確、158 與 157 在列高上無語意差異只差行號(data-table.tsx 固定列 5098-5100、effectiveAutoRow 3949 / 5041、FIRST_LINE 575-577、measureElement 5074-5075、rowHasCellError 3696;cell-registry.tsx 160-162 / 388 / 441)",
         "出入:R10 擋「inlineEdit 表」擋錯對象 —— inlineEdit 只是視覺模式,能不能編輯看 meta.editable(data-table.tsx:285-286 註解、1851-1866);R11 拖曳把手兩種模式都在列中心(data-table.tsx:1374,spec:650,閘 data-table-handle-clip-invariant P5);P1 的 token+1 讓每列都與虛擬捲動估計值差 1px(data-table.tsx:2251-2255 註解),I14 取最矮列 ±1、I7 ±1 量不到(data-table-invariants.mjs:1051 / 1058 / 339);R2 推翻 data-table.spec.md:121「Table 層級……AG Grid autoHeight 逐欄——本 DS 刻意不跟」",
-        "世界級:AG Grid 預設主題列高、逐欄 autoHeight(https://www.ag-grid.com/javascript-data-grid/row-height/);MUI X 預設 52px、getRowHeight 回 \"auto\"(https://mui.com/x/react-data-grid/row-height/);Carbon 固定尺寸 xs–xl、文字置中(https://carbondesignsystem.com/components/data-table/style/)—— 三家都是固定高為預設、跟內容長要選"
-      ]
+        "世界級:AG Grid 預設主題列高、逐欄 autoHeight(https://www.ag-grid.com/javascript-data-grid/row-height/);MUI X 預設 52px、getRowHeight 回 \"auto\"(https://mui.com/x/react-data-grid/row-height/);Carbon 固定尺寸 xs–xl、文字置中(https://carbondesignsystem.com/components/data-table/style/)—— 三家都是固定高為預設、跟內容長要選",
+        "2026-12-01 第一步驗證必修(9 條,驗證證據在交接資料夾 fable-verify/;不傳兩個新參數的表與 f9c2ad45 逐像素相同):(1) 置中不再改列高 —— 第一行盒 / 第一行槽 / 補字級跟著「自動列」、不跟對齊(data-table.tsx FIRST_LINE_BOX_MIDDLE、selectRowAuto、firstLineBox、列尾操作 effectiveAutoRow);(2)(3)(4) 每張表的根元素都宣告 --table-standard-row(data-table.css [data-table-size] 三條,傳了才行內樣式蓋)→ 格子裡的表格不繼承外層 x;傳了 x 的表拖曳影子外殼帶同一個值與 data-table-size;估計值改讀探針的計算後長度(getComputedStyle),Dialog 進場縮放不再帶歪;(5) title 欄有給 onRowOpen / getRowHref 不算換行欄(lib/navigate-valued.ts titleColumnHasOpenTarget,由呼叫端傳進 lib/vertical-align.ts);(6) props-naming.md「尺寸參數」表登記 standardRowHeight、rowHeight 列改寫;(7) 帳本 153 勘誤照 158 實況改寫、standardRowHeight 補過渡期句;(8) 規格五處不實更正(先例 --sidebar-rail-icon-slot、AG Grid / MUI X 引用、錯誤訊息列實量、h-table-row-* 與「DOM 相同」、AI 推導標記與原話出處寫法);(9) 影片素材庫範例縮圖改 AspectRatio + 示範照片。閘:I50 加巢狀兩張表各自的 x、拖曳影子列高 = 被拖那列、Dialog 內估計值;I51 加置中對靠上逐列等高;I52 判定表加警告字句一欄、title 開啟目標;meta-test 加對應注入",
+        "2026-12-01 user 問(逐字,協調者轉來):「標準列高最矮不小於目前的最小的標準列高，應該是32？理由應該跟目前最小標準列高的定義原因一樣 所以如果我 Md 定義了 36 Sm,md,lg就會變成 32，36，44？ 我是覺得 sm, Md, lg 的級距可以有預設 但使用者要自定義每一種的標準列高應該也可以？」—— 協調者已回:下限 = 當下密度的 --table-row-sm(標準 32 / 寬鬆 40);x 只作用在傳它的那張表、不改整套級距(md 表傳 36 → 這張 36、寬鬆 44,其他沒傳的 sm / md / lg 表照舊 32 / 40 / 48);每張表一種尺寸,自訂某尺寸 = 在那張表傳數字;要整個產品的 md 表都 36 → 產品包一個自己的表格元件預設帶入,DS 不提供改全站級距(token-system.spec.md:88,user 2026-11-10 token 第 4 題甲)。寫進 data-table.spec.md「四、行高模式」模型段(32 的理由規格原本沒記,標【AI 推導】:照內距公式 x = 32 時 14px 字上下各 4.5px)",
+        "2026-12-01 user 逐字(針對協調者回的下限):「…有寫吧？就是至少裡面塞下一個 sm input還會有上下間距？有寫吧？」—— 規格原本沒寫;最矮一檔 = sm 輸入框(--field-height-sm 標準 28 / 寬鬆 32)+ 上下各 2 / 4 = 32 / 40,寫進 data-table.spec.md「一、Table Size」「最矮一檔怎麼來的」與「四、行高模式」模型段的下限句(三種尺寸共用一個下限;lg 表 x = 32 時 16px 字上下各 3px 照實寫、要矮建議 sm / md;驗證者評估見 governance/planning/2026-12-01-datatable-row-height.md 第 6.2 節)",
+        "2026-12-01 user 逐字(協調者提「可以置中的表沒指定時預設置中」):「我覺得表格的小調整方向大致沒問題，但任何調整是否都要請正在執行表格任務的fable 5.2超高算力看一下是否合理以及如何一氣呵成地有脈絡有邏輯簡潔乾淨的結合進它定義的框架，然後驗證的時候也確保符合我們的共識？」;驗證者評估合理(governance/planning/2026-12-01-datatable-row-height.md 第 6.1 節),第三輪落地:verticalAlign 不寫 = 自動(沒有擋因置中、有擋因靠上、都不警告;明寫 middle 被擋才警告),三態決議在 lib/vertical-align.ts resolveVerticalAlign;帳本 0.1.0-beta.158 另登 DataTable.hug-default-middle(行為與畫面變更)",
+        "2026-12-01 第三輪(驗證者第二輪回報 a6d35684:第一輪 9 條全修好、既有表格逐像素仍 0 差):必修 2 條 —— (1) I51「置中對靠上逐列等高」補只有自訂文字格的四組(md / sm / lg / md x=56)、標籤照實,meta-test ⑲ 改成只拿掉置中盒的最小高;(2) title 欄只給 getRowHref、有的列回不出網址的邊角寫進規格、lib/vertical-align.ts、lib/navigate-valued.ts(【AI 推導】;判斷不改)。另:下限理由、預設置中、定義文件 governance/planning/2026-12-01-datatable-row-height.md 與工具 scripts/data-table-baseline-compare.mjs 進 repo;沒傳 x 的拖曳影子另開 BL-170。閘:I51 新增「不寫 = 自動|沒有擋因 = 明寫 middle」兩組(成員表那組、只有自訂格)+ 儀器對照,I51 的靠上對照一律明寫 top;I52 新增「三種擋因 + 不寫 = 明寫 top」三組、三態判定表 12 格(resolveVerticalAlign 真的那支)+ 4 突變、呼叫端規則式要求警告只在 warn 為真時印(+ 不寫當 top、自動被擋也警告兩個對照組);meta-test ⑳(夾具網址補 verticalAlign:\"top\" = 表格把不寫當 top)、㉑(換行欄那組不寫時整格置中)、⑮ 只打成員表那組。實跑(本輪工作樹建置):data-table-invariants 879 條全過(a6d35684 為 846,+33 = 本輪新增條數);test-data-table-invariants PASS(只有自訂文字格 md、不寫 = 自動|只有自訂格、有換行欄 + 不寫 三條被抓,明寫 top / middle 的儀器對照照綠);開發模式一次性實跑(驗證者 fv-dev 寫法,不進版控)20 種寫法:明寫 middle × 五種擋因各 1 則警告,不寫 / 明寫 top × 六種、明寫 middle 沒有擋因、固定表兩種皆 0 則;基準對照(scripts/data-table-baseline-compare.mjs,基準 = a6d35684 乾淨建置〔與 c701a1d0 只差註解與文件〕、候選 = 本輪工作樹的乾淨快照,同一台機器同一套 node_modules;--self-check 4 則成立):四組比到 289 則 —— DS 範例 121 則、寬鬆密度 53 則 0 則有變(成員表、影片素材庫兩則都相同),夾具 52 組只有宣告的 6 組(全部自訂格 × 跟內容長 × sm / md / lg × 標準 / 寬鬆)有變,進編輯 63 組裡 edit|lg|hug|t_multiperson 第一次像素有差(幾何 / class / style 0 差;候選截圖多了一張滑過頭像開的名片 = 截圖時機,不是畫面改變),單獨重跑兩次與基準自己比自己都相同;matrix + edit 帶 --expect 重跑 115 則 exit 0;對照:多宣告一組沒變的 exit 1、不宣告 exit 1(列出的正是那 6 組)",
+        "2026-12-01 user(逐字):「關於表格的部分依照我跟你的共識為主,」「表格修正的部分用 fable 5.2 超高算力去定義和框架和驗證是否合規且合乎我們的共識且沒有漂移且 SSOT且沒有改壞任何既有好的地方,其他工作就按照這個 session 的定義就好」→ 定義 / 框架 / 驗證交 Fable 5.2(介面「超高」= xhigh;2026-12-01 曾誤開「最高」max,user 指正後改回);共識以 DS 對話為準(例:自訂 x 時內距由 x 重算)"
+      ],
+      "doneRef": "0.1.0-beta.158"
     },
     {
       "id": "BL-160",
@@ -4301,6 +4309,176 @@
         "2026-12-02 實量(本機 Chromium,FileItem「緊湊樣式」design-system-components-fileitem-展示--compact):「刪除 UXP T-Phone.csv」「下載 UXP T-Phone.csv」鈕底 → 進度條頂 3.09px(水平重疊);同一個量法在 ContextMenu「檔案清單右鍵」改前也是 3.09px,scripts/focus-geometry-browser-audit.mjs 判「撞鄰居 ← div.relative.h-1」",
         "同日同量法:FileUpload「內建 files 屬性」(design-system-components-fileupload-展示--with-file-list)上傳中的兩列「移除 …」鈕底 → 進度條頂 3.09px",
         "scripts/focus-geometry-browser-audit.mjs pickStory:每個元件只量第一則「展示」範例(FileItem = 豐富樣式、FileUpload = 單檔上傳),緊湊列帶進度條 + 列尾按鈕的組合不在全掃裡"
+      ]
+    },
+    {
+      "id": "BL-168",
+      "oldIds": [],
+      "title": "DataTable 列高第二步:兩種模式合成一套、抹平 +1px、逐欄換行 + codemod、I7 / I14 收緊、列高會變的表清單、浮層編輯器的自動列支援 —— 目標 0.1.0-beta.159(第一步 BL-159 已在 0.1.0-beta.158)",
+      "kind": "user-directed",
+      "source": [
+        {
+          "date": "2026-12-01",
+          "quote": "…若真的要提供固定行高難道不是可以真的被任意設定數值才合理嗎？然後其實調整高度的需求比較常發生在消費者想要調整標準列高（稱之為 x）的情境吧？…就只是單純把 x 換掉而已",
+          "ref": "DS 對話(全文在 BL-159 evidence);模型 = packages/design-system/src/components/DataTable/data-table.spec.md「四、行高模式」"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "表格兩小題要選的，照你建議",
+          "ref": "DS 對話;決策頁 https://claude.ai/artifact/HGGTHm7xfuqpERkY2Ytceo 第四版 T1a 甲(不另設固定截斷的列高)、T1b 甲"
+        },
+        {
+          "date": "2026-12-01",
+          "quote": "「表格整套升級」可能會是很久很久之後",
+          "ref": "DS 對話(協調者轉來);列高第二步因此不等 BL-011"
+        }
+      ],
+      "rootCause": "datatable-row-height-two-modes-transition",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "evidence": [
+        "2026-12-01 排程:user 逐字「「表格整套升級」可能會是很久很久之後」;協調者回 user:列高第二步單獨做成 0.1.0-beta.159、158 發版後接著做,不等 BL-011(BL-011 架構升級時程未定)。【AI 推導】第二步不改 BL-011 的捲動結構(表頭與表身兩個捲動盒子那件,BL-011 parts Q2b),單獨做不會讓表格畫面被改兩次",
+        "2026-12-01 由 BL-011 parts「BL-159-step2」整段搬來(該件原本是 BL-159 第一步做完時併進 BL-011 的);現況與過渡期寫在 packages/design-system/src/components/DataTable/data-table.spec.md「四、行高模式」的「過渡期」段與「已知殘差」段,帳本 0.1.0-beta.158 的 DataTableProps.standardRowHeight / 153 rowHeight-choice 勘誤也指到本項",
+        "2026-12-01 定義文件與基準對照工具進 repo:governance/planning/2026-12-01-datatable-row-height.md(第 5 節 = 每一件「做到」的定義)、scripts/data-table-baseline-compare.mjs(第 0 項要做成閘的那支工具)"
+      ],
+      "parts": [
+        {
+          "oldId": "pixel-baseline-gate",
+          "text": "開工前先把逐像素基準對照做成閘:工具已進 repo(scripts/data-table-baseline-compare.mjs,用法與量法邊界在檔頭),「做到」的定義(四件事:名字與 meta-test、會擋 PR 的執行面、宣告清單檔、可達性與 meta-test 覆蓋率棘輪認得它;兩件要定的工程選擇)在 governance/planning/2026-12-01-datatable-row-height.md 第 5.1 節。已知雜訊(做成閘時要處理,不是畫面改變):進編輯那一組點完格子後滑鼠停在頭像上,過一陣子會冒出人員名片(HoverCard),截圖時機不同就判成有變(2026-12-01 第三輪 edit|lg|hug|t_multiperson 一次,幾何 / class / style 0 差、單獨重跑相同)—— 點完要把滑鼠移開或停掉名片的延遲。(驗證者第三輪另記的「寬鬆密度展示『自動行高』第 4 張表列 0 壓列 1」是真的缺陷,BL-172 已修,不列為雜訊。)"
+        },
+        {
+          "oldId": "BL-159-step2",
+          "text": "DataTable 列高第二步(2026-12-01 從 BL-159 搬來;模型 user 2026-12-01 定,見 BL-159 與交接資料夾 notes/consumer-feedback/2026-12-01-workspace-datatable-row-height-spec.md):(1) 抹平自動列 +1px(單行自動列 = 標準列高 + 分隔線,data-table.spec.md「四、行高模式」已知殘差);(2) 逐欄換行 + codemod(每欄預設一行、指定才換行;現有 rowHeight=\"hug\" 表的文字欄補 wrap: true,畫面不變;codemod 放 packages/design-system/tools/codemods/)—— 兩個子項:(2a) 盤點固定列高表裡原本被忽略的 wrap: true(合成一套後會開始生效,畫面會變);(2b) 編輯語意跟著 wrap:換行欄編輯用 Textarea、Enter 換行,不換行的欄維持單行輸入;(3) 固定與自動合成一套、rowHeight=\"hug\" 退場;(4) I7 / I14 收緊(現在取最矮列 ±1、量不到 1px);(5) 列高會變的表清單(固定列高、不可編輯、自訂格比一行高:40 → 約 49 / 41)給各產品看;(6) BL-054 試算表浮層編輯器的自動列支援(合成一套前要先好);(7) 錯誤訊息做法不變、effectiveAutoRow 特例消失(固定列高的表裡有錯誤訊息的列今天是自動列;合成一套後所有列都照同一條長):一起退場或改寫 story「欄位錯誤訊息(固定行高 + 逐列撐高)」與閘 scripts/audit-data-table-row-mode-ssot.mjs(含 test-)。(P2 / R12 出處:2026-12-01 列高規格分析,協調者彙編) 每一件「做到」的定義、相依順序、預期哪幾類表會變(實量預測)與收尾條件在 governance/planning/2026-12-01-datatable-row-height.md 第 5 節(5.0–5.9)。"
+        },
+        {
+          "oldId": "first-line-half-pixel",
+          "text": "合成一套時要定的一件事:固定列與自動列的第一行中線差 0.5px —— 有分隔線的固定列內容在「列高扣掉 1px 分隔線」裡置中(中線在列頂 + x ÷ 2 − 0.5;實量 sm 15.5 / md 19.5 / lg 23.5,最後一列沒有分隔線是 x ÷ 2),自動列每一列都在列頂 + x ÷ 2;合成後只能有一個位置,照共識算式(x ÷ 2)= 今天每張固定表有分隔線的列內容下移 0.5px,反過來 = 每張跟內容長的表上移 0.5px;哪一邊動都整類進宣告清單、規格寫明選了哪一邊與理由(governance/planning/2026-12-01-datatable-row-height.md 第 5.6 節 3b′、5.8 庚類)。"
+        }
+      ],
+      "order": 16,
+      "orderReason": "你說「「表格整套升級」可能會是很久很久之後」;列高第二步因此不等 BL-011,0.1.0-beta.158 發版後接著做、單獨成 0.1.0-beta.159(協調者 2026-12-01 回你的排程)"
+    },
+    {
+      "id": "BL-170",
+      "oldIds": [],
+      "title": "DataTable 沒傳標準列高的自動行高表,拖曳影子列高與被拖那一列不同(sm 影子 41 對 33、lg 41 對 49;md 剛好相同)—— 目標隨 BL-168(0.1.0-beta.159)",
+      "kind": "engineering",
+      "rootCause": "datatable-drag-shadow-outside-table-size-scope",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "valueGate": "①",
+      "suggestion": "影子(DragOverlay)畫在表格根元素外,沒有 data-table-size → 內距吃 :root 的 md 值、第一行盒的 --table-first-line 是 0px。傳了 standardRowHeight 的表已讓影子外殼帶 data-table-size 與同一個值(BL-159);沒傳的表為了「只加不改」沒動。改法:影子外殼一律帶 data-table-size(沒傳 x 時不帶行內樣式),量法照 scripts/data-table-invariants.mjs I50「拖曳影子」那兩組再加 sm / lg 沒傳 x 各一組;會改到既有畫面(拖曳當下的影子),進 BL-168 第 0 項的宣告清單。",
+      "evidence": [
+        "2026-12-01 驗證者實量(governance/planning/2026-12-01-datatable-row-height.md 第 4.3 節第 5 點):自動行高、沒傳 x 的表,sm 影子 41、被拖那列 33;lg 影子 41、被拖那列 49;影子裡 --table-first-line = 0px。user 拖曳當下看得到",
+        "原因:packages/design-system/src/components/DataTable/data-table.tsx 的 DragOverlay 外殼只在 standardRowHeight != null 時帶 data-table-size;packages/design-system/src/components/DataTable/data-table.css 的 --table-cell-py 只在 :root 給 md 的預設、--table-first-line 只掛在 [data-table-size] 底下的格子"
+      ]
+    },
+    {
+      "id": "BL-172",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 虛擬捲動 + 自動行高:清尺寸快取之後,比估計值高的已掛上列壓到下一列(寬鬆密度載入展示「自動行高」第 4 張表列 0 高 91 壓列 1 43px;列拖曳開始 / 取消後兩行的列每一列壓下一列 14.59px)",
+      "rootCause": "virtualizer-measure-drops-mounted-row-sizes",
+      "valueGate": "①",
+      "suggestion": "清虛擬捲動尺寸快取只准經 data-table.tsx measureKeepingMountedRows:measure() 之後先照新估計值重算位置表,再把仍在文件裡的列節點量回真實高度;拖曳那一處的 measure() 是已退場的 sticky range extractor 留下的,拿掉。閘 data-table-invariants I53(寬鬆密度載入、掛載後切密度、列拖曳中 / 取消後三種情境不重疊 + 原始碼規則式三個對照組)+ meta-test ㉒。",
+      "evidence": [
+        "2026-12-01 驗證者第三輪實量(交接資料夾 fable-r3/virt-overlap2.log、rah-a-crop.png、rah-b-crop.png):展示「自動行高」寬鬆密度載入後第 4 張表(虛擬捲動 + 自動行高)列 0(高 91)壓到列 1 43px(= 91 − 48,列 1 照估計值排),載入後、等 3 秒、捲 1px 都還在,f9c2ad45 與 b1c42345 兩份建置都重現,標準密度沒有",
+        "根因(實測):TanStack Virtual 3.13.23 virtual-core measure() 只把 itemSizeCache 清空,不重量 elementsCache 裡已掛上的節點;寬鬆密度載入時估計值從退路 40 讀成 token 48,packages/design-system/src/components/DataTable/data-table.tsx 估計值那一處的 layout effect 呼叫 measure(),列 0 沒重畫(ref 不再呼叫 measureElement)、尺寸沒變(ResizeObserver 不觸發)→ 停在估計值 48。對照:修前建置上把列 0 撐高 1px 再還原(逼 ResizeObserver 量一次)→ 不再重疊。同族:拖曳那一處的 useEffect 在 activeDragId 改變時也呼叫 measure(),拖曳中 measureElement 整個略過 → 第一行夾具(虛擬捲動 + 自動行高 + 列拖曳、兩行的列)拖起來與取消後每一列壓下一列 14.59px(修前 b1c42345 實跑)",
+        "修法:packages/design-system/src/components/DataTable/data-table.tsx measureKeepingMountedRows(全檔唯一的 measure(),清完量回仍掛著的列;估計值那一處改用它)、拖曳那一處的 measure() 拿掉(現行 shellRangeExtractor 不讀拖曳中的列);掃過其他量測快取:捲軸 gutter、欄寬由 ResizeObserver 驅動,估計值由 MutationObserver 盯 data-density / data-ui-size,沒有同一種「清了不量回」。更正(2026-12-02,驗證者第四輪):三區列高同步不是全由 ResizeObserver 驅動 —— 它的全量重量只在資料 / 欄寬 / size 變時跑,切密度時列被舊的行內 min-height 撐住、釘選區停在舊高(近親,另案 BL-176 修掉);拖曳中才捲進來的列照估計值排也是同一族(BL-175 修掉)",
+        "驗證(修後工作樹建置):修前會疊的兩個情境實跑都不疊(寬鬆密度載入第 4 張表、夾具拖起來與取消後);scripts/data-table-invariants.mjs I53 八條全過(全檔 887 條),meta-test ㉒(建置複本 JS 把量回迴圈改成空的)→ I53「寬鬆密度載入」紅;基準對照(a6d35684 乾淨建置 對 本輪乾淨快照,四組):DS 範例 121 則與進編輯 63 組 0 則有變,寬鬆密度 53 則只有展示「自動行高」有變(= 本項修正:列 0 不再壓列 1),夾具只有 BL-159 宣告的 6 組;7 則宣告後 stories-lg + matrix 重跑 exit 0"
+      ]
+    },
+    {
+      "id": "BL-175",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 虛擬捲動 + 自動行高 + 列拖曳:拖曳中才捲進視窗的列照估計值排、互相壓疊(往下自動捲 17 處、往上 25 處各 14.59px,指標底下兩列)",
+      "rootCause": "row-drag-freezes-measure-element",
+      "valueGate": "①",
+      "suggestion": "列的 ref 量列高的條件拿掉 activeDragId == null(只留 !isThisRowDragging):那一條防的是 v2 useSortable 套在每一列的 transform,v10 / v15 起列上沒有那個 transform;註解、JSDoc、範例註解、規格「Row drag」照實改寫並引 commit 7958dc63 原文。閘 data-table-invariants I53 (d)(e) + 原始碼規則式對照組 + meta-test ㉓。",
+      "evidence": [
+        "2026-12-02 驗證者第四輪實量(交接資料夾 fable-r4/framing-N1-N2.md、fixdrag-N1a.log):夾具虛擬捲動 + 自動行高兩行 + 列拖曳,往下自動捲 2 秒現行疊 17 處各 14.59px;停住時指標底下 2 列;先跳到最底、往上自動捲、半途停 4 個位置每位置疊 25 處。試改版(只拿掉 ref 條件的 activeDragId == null)全部 0 疊、指標底下 1 列,固定列高夾具逐行相同,DS 範例「列拖曳 × 虛擬捲動」放下順序對、取消不變",
+        "原文理由:commit 7958dc63(2026-05-05,作者 Claude)「Freeze measureElement during active drag (activeDragId != null) to stop transform vs measurement competition」—— 當時列用 useSortable;現在被拖的列只套透明度(packages/design-system/src/components/DataTable/lib/drag-visual.ts dragSourceStyle)、影子是 DragOverlay、@dnd-kit/core getTransformAgnosticClientRect 會扣掉元素自己的 transform。AI 推導的工程修正,user 沒有提過",
+        "修法:packages/design-system/src/components/DataTable/data-table.tsx 列 ref 的量測條件(搜尋「拖曳中照常量其他列」);DataTableProps enableRowDrag JSDoc;data-table.stories.tsx「列拖曳 × 虛擬捲動」兩段註解;data-table.spec.md「Row drag」Virtualization 整合那一句;落點判定、DragOverlay、overscan、把手不動"
+      ]
+    },
+    {
+      "id": "BL-176",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 多區(釘選欄 / 列尾操作)× 自動行高:掛載後切密度,列高停在舊密度或三區錯開(寬鬆 → 標準 91 / 49 / 69 沒縮回;標準 → 寬鬆左 83 中 91 右 83);同族四項(執行期改 standardRowHeight、cellErrors 內容變、藏起一欄、取消釘選)同病",
+      "rootCause": "shared-row-height-full-remeasure-missing-inputs",
+      "valueGate": "①",
+      "suggestion": "密度訊號只要一個來源:表格唯一一支盯 data-density / data-ui-size 的 MutationObserver 變成計數 densityEpoch(不受 estimateRowHeight 的 early return 影響),估計值重讀與三區等高全量重量共用;全量重量的依賴補上同族判定表實測證實的輸入(用字串鍵,不用物件身分)。不變式寫進註解與規格「三、三區域架構」。閘 I15 切密度 A / B + 原始碼規則式對照組 + meta-test ㉔。",
+      "evidence": [
+        "2026-12-02 驗證者第四輪實量(fable-r4/framing-N1-N2.md、probe4.mjs):展示「自動行高」表 3(釘選 + 列尾操作,非虛擬)寬鬆 → 標準停在 91 49 91 49 91 69(應 83 41 83 41 83 61);表 4(虛擬)同樣沒縮回;標準 → 寬鬆時表 4 高的列左 83 / 中 91 / 右 83",
+        "根因:三區等高把量到的高寫成行內 min-height,全量重量(先清掉 min-height 再量自然高)只在 rows、欄寬、size 變時跑;密度不在觸發清單上,容器高固定或列被 min-height 撐住時容器尺寸不變,觀察容器的 ResizeObserver 也不會響。AI 推導的工程修正,user 沒有提過",
+        "同族判定表(實作者 2026-12-02 一次性量測頁,多區 × 自動行高的表,每個輸入「改 → 改回」兩個方向 × 容器可長 / 固定高 260,每個輸入重新載入;判準 = 每列三區等高且 = 三區自然高度最大值 ±0.5):修後 9 項全過 —— 區塊 data-ui-size、區塊 data-density、整頁 data-density、standardRowHeight 執行期改值、cellErrors 內容變(仍非空)、欄顯示 / 隱藏、欄順序、釘選改變、同資料換 columns 定義。修前(只有密度修法時)量到紅:standardRowHeight 改回 107 對自然 83(容器可長)、改大三區 83 / 107 / 83(固定高);cellErrors 減一條 66 對 41、加一條三區 41 / 66 / 41;藏起長欄 83 對 41(兩種容器);取消釘選 104 對 83(根因 = 分配後欄寬下一次 render 才到,三區的 ResizeObserver 在那之前量了)。欄順序、換 columns 定義原本就對",
+        "修法:packages/design-system/src/components/DataTable/data-table.tsx densityEpoch(唯一一支密度觀察者)、估計值 effect 依賴 densityEpoch、syncSharedRowHeights(true) 依賴補 densityEpoch / standardRowHeight / cellErrorsKey / columnVisibilityKey / columnPinningKey / resolvedWidthsKey;data-table.spec.md「三、三區域架構」不變式。其餘「量一次存起來」的(讀程式,沒有實測):捲軸 gutter 與欄寬由 ResizeObserver 驅動、表頭高 = 標準列高(CSS)、列元素快取依賴含 sharedRowHeights.get(idx)、密度只影響 CSS 不需重畫",
+        "同族判定表結論(2026-12-02 防退補閘):36 個轉換(9 項 × 改 / 改回 × 容器可長 / 固定高 260)修後全過。進閘的(scripts/data-table-invariants.mjs I15):密度 —— 切密度情境 A / B(瀏覽器,展示「自動行高」);執行期改 standardRowHeight、cellErrors 內容變、藏起一欄、取消釘選 —— 「執行期改輸入」四條(瀏覽器,第一行夾具 __tblPatch 不重新掛載、表身上限 260);全量重量依賴的五個鍵(standardRowHeight / cellErrorsKey / columnVisibilityKey / columnPinningKey / resolvedWidthsKey)+ 密度訊號 —— 原始碼規則式,每拿掉一個各一個對照組。對照建置(全量重量依賴拿掉這五個鍵,其餘同修後)實跑:正好那四條紅(standardRowHeight 改大三區 65 / 86 / 65、cellErrors 多一條三區 41 / 66 / 41、藏起長欄 62 對自然 41、取消釘選 83 對自然 62),其餘全過。沒進閘的:區塊 data-ui-size / data-density 只在一次性量測頁量過(與整頁密度同一支觀察者、同一個訊號);欄順序、同資料換 columns 定義修前就對"
+      ]
+    },
+    {
+      "id": "BL-177",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 虛擬捲動的表,列拖曳的落點錯:不捲動拖不上第一列;捲到中段拖起、自動捲回頂在第一列放下落到畫面外的列 22;指標在表頭上 / 表格外放開照樣重排",
+      "rootCause": "dndkit-transform-agnostic-rect-virtual-row-drop-target",
+      "valueGate": "①",
+      "suggestion": "列的落點不讀 dnd-kit 的矩形:data-table.tsx sameParentCollisionDetection 有指標座標時用 elementsFromPoint 取指標底下、略過拖影後最上面的元素 → 所屬、屬於這張表的列;被拖的那一列 / 不同層 / 不是這張表的列 → 沒有落點。拿掉原位判定、pointerWithin、有指標時的 rectIntersection;DndContext 的 measuring 維持預設。閘 data-table-invariants G1–G7(含原始碼規則式三個對照組)+ meta-test ㉕。",
+      "evidence": [
+        "根因(讀原始碼,@dnd-kit/core 6.3.1 dist/core.esm.js):預設量法 getTransformAgnosticClientRect(:646-650,draggable / droppable 都用,defaultMeasuringConfiguration :2478-2490)呼叫 getClientRect(element, { ignoreTransform: true }),在 :609-618 把元素自己的 transform 還原;虛擬列的位置正是 transform: translateY(起點)→ 每一列的矩形都疊在內容最頂那一列,只有高度對,且跟著捲動位移補正(class Rect :970-1004)。起始矩形 active.rect.current.initial = 拖影的矩形(:2948、:3303-3306)。改前 packages/design-system/src/components/DataTable/data-table.tsx sameParentCollisionDetection 三處讀它:原位判定(A)、pointerWithin 優先(B)、rectIntersection 墊底(C);中間比畫面上的列只比 getBoundingClientRect、不看裁切(D)。main(c706cbf7)上同一段程式都在(讀程式判斷,沒有 c706cbf7 的建置實跑)",
+        "修前實跑(cfb19b4f 建置,DS 範例「列拖曳 × 虛擬捲動」200 列):A 不捲動把列 5 拖到列 0 中間 → 沒有落點線、播報「未變更順序」;B 捲到 2000 拖起列 61、自動捲回頂(13 步 3.2 秒)、指標在列 0 → 落點線在列 22(y=964,畫面外)、放下後 PRD-0062 落在列 22;C 從頂端拖起列 2、指標在表頭中間 → 落點線在列 0、PRD-0003 排到最前、播報「已移動列」;D 拖起列 2、指標在表身底下 70px(表格外)→ 落點線在列 19–25(依自動捲動進度)、PRD-0003 被搬走。框架簡化寫法「拖曳中直接設 scrollTop = 0」在修前是綠的(落點線在列 0),量不出 B,閘照實跑自動捲動",
+        "修後實跑(工作樹建置):A 落點線在列 0 前面、PRD-0006 排到最前;B 落點線在列 0 前面、PRD-0062 排到最前;C、D 沒有落點線、播報「未變更順序」、順序不變。不變的:原位放開(列 0 / 1 / 2 + 捲到 1000 的一列)不重排、列 1 → 列 4 下半照舊、自動往下捲後停住落在指標底下那一列;非虛擬的「列拖曳重排(含釘選欄)」與有高度上限的非虛擬夾具,框架探針輸出修前修後逐行相同;格子裡有表格(內層沒開列拖曳)時把外層列拖到內層表格上,落點仍是外層那一列(修前修後相同)",
+        "閘:scripts/data-table-invariants.mjs G1–G7 + 原始碼規則式;cfb19b4f 建置 G1–G4 紅、G5–G7 綠,修後全綠;meta-test ㉕(建置複本拖曳中 elementsFromPoint 回空)→ G1 / G2 / G6 / G7 紅在「沒有落點」、G3–G5 照綠"
+      ]
+    },
+    {
+      "id": "BL-178",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "拖曳落點的近親風險(只記,沒測):TreeView 捲動容器裡被裁掉的節點可能被當成落點;DataTable 欄位重排拖曳中水平捲動時表頭矩形不補正",
+      "rootCause": "dndkit-rect-collision-not-what-is-visible",
+      "valueGate": "recordOnly",
+      "suggestion": "先各寫一則實測(TreeView 放進有高度上限的捲動容器,把節點拖到容器外緣被裁掉的節點那一帶放開;DataTable 欄位重排拖曳中水平捲動後放下),重現了再照 BL-177 的做法改成看畫面上指標底下的那一項,並各補閘與對照組;沒重現就改 dropped。",
+      "evidence": [
+        "TreeView:落點用 dnd-kit 預設的拖影相交(packages/design-system/src/components/TreeView/tree-view.tsx 的 DndContext 沒傳 collisionDetection),位置用當下的矩形(tree-view.tsx:612 rowEl.getBoundingClientRect());沒有虛擬捲動、列沒有 transform,不是 BL-177 的根因,但矩形不看裁切,捲動容器裡被裁掉的節點仍可能被當成落點(讀程式,沒測)",
+        "DataTable 欄位重排:表頭格沒有 transform,矩形本身對;但表頭的水平位置是 JS 寫 scrollLeft(packages/design-system/src/components/DataTable/data-table.tsx:3117 writeScroll(centerHeaderRef.current, 'x', …))、容器是 overflow-hidden(data-table.tsx 表頭 center panel 的 className),@dnd-kit/core 6.3.1 core.esm.js:673-684 isScrollable 只認 auto / scroll / overlay → 不當成可捲動祖先、拖曳中水平捲動時矩形不補正(讀程式,沒測)",
+        "出處:N8 框架(交接資料夾 fable-r4/framing-N8.md 第 5 節)",
+        "2026-12-02 驗證者第五輪非必修(BL-177 同族,只記):拖曳開始時重建拖影失敗(packages/design-system/src/lib/drag-visual.ts:256 tableRoot 為 null、:263 找不到 data-sortable-row-id 那一列,都回 null)的那一次,落點判定略過拖影要靠那個節點 —— 結果是整趟沒有落點、放開不重排,不會排錯(讀程式,沒測)"
+      ]
+    },
+    {
+      "id": "BL-180",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.158",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 虛擬捲動 + 自動行高:捲到中段才切密度,視窗頂端跳到別的列(有釘選:展示「自動行高」第 4 張表標準 → 寬鬆 18 → 24;第一行夾具釘選 + 列尾操作 19 → 23、寬鬆 → 標準 16 → 17)",
+      "rootCause": "density-switch-scroll-conversion-overwritten-by-stale-virtualizer-base",
+      "valueGate": "①",
+      "suggestion": "兩處都要:錨點(頂端那一列 + 露出比例)在密度觀察者偵測到密度改變那一刻記(帶 epoch,只給同一次密度訊號用,估計值沒變就清);「列高估計值變了」那個 effect 換算之後立刻在表身補發一次 scroll 事件,讓虛擬化器的捲動狀態對上。不關虛擬化器的捲動補償、不在三區等高加延後。閘 data-table-row-estimate-density-invariant S-hug / S-pin / S-rah(三種表 × 兩方向 + 釘選那格切完立刻讀版面)+ 原始碼規則式兩個突變(拿掉補發、錨點改回在 effect 裡當場算)+ --selftest 破法 Z(攔掉補發,只斷言建置裡每一次換算都真的補發了)。",
+      "evidence": [
+        "根因(2026-12-02 驗證者第六輪框架 fable-r5/framing-r6.md 第 2.2 節,逐步追蹤 f4ad3f4c、展示「自動行高」第 4 張表捲到 990、標準 → 寬鬆,兩次重現順序相同):① 三區等高全量重量讓列重畫、列的 ref 再量,每列 +8,虛擬化器各補償一次(998 … 1086);② measureKeepingMountedRows 清快取量回掛著的列,再補償(1087 … 1402);③ 估計值 effect 換算 scrollToOffset(1016)—— 值對;④ 又一次列的 ref 重量,scrollTo(1403)把 ③ 蓋掉;⑤ 瀏覽器的 scroll 事件這時才到。原因:@tanstack/virtual-core 3.13.23 resizeItem(src/index.ts:1034-1062,判斷 :1046、累計 :1052)寫的是「上一次 scroll 事件記下的位置 + 累計補償量」,兩個值只在 scroll 事件到時更新 / 歸零(:563-577),scrollToOffset(:1181-1200)不動它們,reconcileScroll(:599-653)目標沒變不重寫。錨點在 ③ 當場算時前兩波補償已推過頂端,一次處理一批列時剛好在頂端的一兩列也被算成「上方」→ 列內位置偏最多 16px。AI 推導的工程修正,user 沒有逐字談過做法",
+        "修前實量:b1c42345(BL-172 之前)沒有釘選的自動行高表跳 8–15 列、有釘選的跳 2–12 列;f4ad3f4c(BL-172 / BL-176 之後)展示「自動行高」第 4 張表標準 → 寬鬆 18 → 24、寬鬆 → 標準 15 → 15 但列內 45 → 37px(應約 41);第一行夾具釘選 + 列尾操作 19 → 23、16 → 17;沒有釘選的夾具兩個方向不跳(BL-172 帶來的改善,同一個洞還在:切完立刻讀版面的時序下 14 → 15)。以上數字為驗證者 probe6 / probe6b 實量,本項閘在 f4ad3f4c 的乾淨快照建置上重跑得到同樣的 18 → 24、19 → 23、16 → 17,另加 S-rah 寬鬆 → 標準列內 37px(應 41.04)、S-pin 切完立刻讀版面標準 → 寬鬆列內 19px(應 3.59)",
+        "修法:packages/design-system/src/components/DataTable/data-table.tsx 密度觀察者(MutationObserver 回呼在 setDensityEpoch 之前記 densityAnchorRef { epoch, index, shown })、估計值讀 token 那支(估計值不會變就清錨點)、「列高估計值變了」那個 effect(只用 epoch 相同的錨點;scrollToOffset 之後 el.dispatchEvent(new Event('scroll')));virtualizerRef 型別放寬成虛擬化器實例。data-table.spec.md「二、高度模式」承諾擴到自動行高與釘選、寫明做法與原因、「捲動總高 = 列數 × 新列高」限定固定列高",
+        "修後實量(工作樹建置):七種情境(第 4 張表兩方向、夾具自動行高兩方向、夾具釘選兩方向、夾具固定列高)頂端列都留在原地,第 4 張表 18 → 18(0px → 0px)、15 → 15(45px / 91 → 41px / 83),夾具釘選 19 → 19(3 → 4px)、16 → 16(62 / 70 → 55 / 62),兩種時序相同 —— 與驗證者試改版 F2 逐格相同。閘 scripts/data-table-row-estimate-density-invariant.mjs 主跑五格 + 跟內容長八趟 + 原始碼規則式全綠;f4ad3f4c 乾淨快照建置跑同一支閘 6 趟紅(S-hug 兩趟照綠)",
+        "對照組與框架預期的差異(實作者 2026-12-02 實量;框架 framing-r6 第 2.3 節第 3 點「只做第 1、2 步,第 4 步照樣會蓋掉」、第 2.7 節「攔掉補發 → S-pin、S-rah 必紅」是預測,框架的試改版只有 F1(只補發)與 F2(三項都做)):錨點改在切密度那一刻記之後,換算通常就是最後一次寫捲動位置(逐次寫捲動位置的探針:第 4 張表標準 → 寬鬆換算寫 1044 之後沒有再寫,瀏覽器事件 @1044),瀏覽器的 scroll 事件下一格就把虛擬化器對上 —— 只攔補發那一筆,四次實跑八趟裡分別 1 / 1 / 0 / 2 趟紅,紅在哪一趟也不固定,不能當紅燈對照;另試過同時扣住瀏覽器自己的事件 + 在頂端上方一列加高造出補償窗口,破法那一臂兩次八趟全紅,但補發照常的對照臂三次有一次誤紅、一次量不到,也沒有採用。最後:--selftest 破法 Z 只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、八趟結果照印;補發這一步的紅燈對照 = 原始碼突變「拿掉補發」,行為上的紅燈 = f4ad3f4c 建置跑本閘 6 趟紅。補發仍保留:沒有它時,換算之後、瀏覽器事件到之前若再有一次補償就會跳(上述 1 / 1 / 0 / 2 趟)"
       ]
     }
   ]

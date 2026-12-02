@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T19:22:52.180Z"
+    "generatedAt": "2026-12-01T23:44:06.938Z"
   },
   "components": {
     "accordion": {
@@ -645,6 +645,8 @@
           "design-system-components-datatable-展示--row-auto-height-inline-edit",
           "design-system-components-datatable-展示--row-auto-height-modes",
           "design-system-components-datatable-展示--row-auto-height-custom-cells",
+          "design-system-components-datatable-展示--row-height-middle-members",
+          "design-system-components-datatable-展示--row-height-standard-thumbnails",
           "design-system-components-datatable-展示--row-auto-height",
           "design-system-components-datatable-展示--empty-state",
           "design-system-components-datatable-展示--container-height",
@@ -2026,5 +2028,5 @@
     }
   },
   "totalComponents": 68,
-  "totalStories": 1149
+  "totalStories": 1151
 }

@@ -331,6 +331,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Observed-incident and same-task replay evidence behind the local-checks bullet added to packages/design-system/ds-canonical/rules/work-process.md v9 (list the CI-mapped checks with scripts/ci-steps-for-changes.mjs instead of by judgment): in 0.1.0-beta.158 the PR CI went red five times in one day on steps the implementers had not run locally (GitHub Actions API readback), and replaying the same change ranges through the tool listed the red step 6 of 6 times; provenance only, the rule itself lives in that file."
+    },
+    {
+      "path": "governance/planning/2026-12-01-datatable-row-height.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Provenance and acceptance definition for DataTable row height, wrapping and vertical alignment (BL-159 step one, BL-168 step two): the verbatim consensus quotes, the acceptance framework with control groups, how step one landed, the measurable definition of every step-two part, and how to use scripts/data-table-baseline-compare.mjs; written by the step-one verifier so step two does not drift. Not a backlog (open work lives only in governance/backlog/items.json) and not a rule (the shipped behavior lives in packages/design-system/src/components/DataTable/data-table.spec.md)."
     }
   ]
 }

@@ -7,6 +7,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy } from 'lucide-react'
 import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
+import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
@@ -26,6 +27,7 @@ import { getFilteredRowModel, type SortingState } from '@tanstack/react-table'
 import { Button } from '@/design-system/components/Button/button'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Input } from '@/design-system/components/Input/input'
+import { Select } from '@/design-system/components/Select/select'
 import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
@@ -501,6 +503,110 @@ export const RowAutoHeightCustomCells: Story = {
     return (
       <div className="max-w-5xl">
         <DataTable columns={cols} data={ISSUES} maxHeight="none" rowHeight="hug" getRowId={(r) => r.key} />
+      </div>
+    )
+  },
+}
+
+// 整列置中(verticalAlign 不寫 = 自動,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):專案設定的成員表 —— 每一列都是
+// 頭像 + 名字 + email 兩行、角色是有框的下拉(這張表以閱讀為主、不能就地編輯,角色選單是產品自己放的控件),沒有可編輯欄、換行欄、
+// cellErrors → 列高可以預期,不寫 verticalAlign 就整列置中:成員、角色、加入日期、勾選框與列尾的移除鈕都對在列的中線。
+interface ProjectMember { id: string; person: PersonData; email: string; role: string; joinedAt: string }
+const MEMBER_ROLE_OPTIONS = [
+  { value: 'owner', label: '擁有者' },
+  { value: 'admin', label: '管理員' },
+  { value: 'member', label: '成員' },
+  { value: 'viewer', label: '檢視者' },
+]
+const PROJECT_MEMBERS: ProjectMember[] = [
+  { id: 'm1', person: SELLERS[0], email: 'alice.wang@sonic.example.com', role: 'owner', joinedAt: '2025/01/06' },
+  { id: 'm2', person: SELLERS[1], email: 'bob.chen@sonic.example.com', role: 'admin', joinedAt: '2025/02/18' },
+  { id: 'm3', person: SELLERS[2], email: 'carol.liu@sonic.example.com', role: 'member', joinedAt: '2025/03/03' },
+  { id: 'm4', person: SELLERS[4], email: 'david.wu@sonic.example.com', role: 'viewer', joinedAt: '2025/03/21' },
+]
+export const RowHeightMiddleMembers: Story = {
+  name: '自動行高 × 整列置中:專案成員',
+  parameters: {
+    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄、不顯示錯誤訊息)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。有可編輯欄、換行欄或傳了 `cellErrors` 的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
+  },
+  render: function ProjectMembersStory() {
+    const [roles, setRoles] = React.useState<Record<string, string>>(() => Object.fromEntries(PROJECT_MEMBERS.map((m) => [m.id, m.role])))
+    const cols: DataTableColumnDef<ProjectMember>[] = [
+      { id: 'member', header: '成員', meta: { width: 300 }, cell: ({ row }) => (
+        <DataTableCellContent>
+          <ItemPrefix><Avatar size={24} src={row.original.person.avatarUrl} alt={row.original.person.name} /></ItemPrefix>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{row.original.person.name}</span>
+            <span className="truncate text-caption text-fg-muted">{row.original.email}</span>
+          </span>
+        </DataTableCellContent>
+      ) },
+      { id: 'role', header: '角色', meta: { width: 180 }, cell: ({ row }) => (
+        <Select options={MEMBER_ROLE_OPTIONS} value={roles[row.original.id]} onChange={(role) => setRoles((prev) => ({ ...prev, [row.original.id]: role }))} aria-label={`${row.original.person.name} 的角色`} />
+      ) },
+      { accessorKey: 'joinedAt', header: '加入日期', meta: { width: 140 } },
+    ]
+    return (
+      <div className="max-w-4xl">
+        <DataTable
+          columns={cols}
+          data={PROJECT_MEMBERS}
+          getRowId={(m) => m.id}
+          maxHeight="none"
+          rowHeight="hug"
+          selectable
+          rowActions={(m) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={`移除 ${m.person.name}`} />}
+        />
+      </div>
+    )
+  },
+}
+
+// 自訂標準列高(standardRowHeight,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):3C 零售品牌的商品影片庫 —— 縮圖比一行字高很多,
+// 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中);標準列高調成 56(寬鬆密度 64),
+// 一行的列、內距與第一行的位置都照 56 重算,
+// 縮圖那一格 = 縮圖高 + 同一組上下內距。
+// 縮圖 = AspectRatio 16:9 + 示範照片(寫法同 AspectRatio/aspect-ratio.stories.tsx「4/3 產品照片」;不放手刻灰底佔位 —— story-rules「禁止佔位符」)。
+// 每張照片都是已看過內容的 seed(對照出處:../Carousel/_carousel-demo.ts LAPTOP_PHOTOS、../AspectRatio/aspect-ratio.stories.tsx),影片標題配照片內容。
+interface VideoAsset { id: string; title: string; summary: string; photoSeed: string; status: { text: string; color: 'green' | 'blue' | 'neutral' }; views: number; uploadedAt: string }
+const VIDEO_ASSETS: VideoAsset[] = [
+  { id: 'v1', title: '輕薄筆電 13 吋:開箱與外觀介紹', summary: '商品頁主影片,含四個角度的外觀與接孔說明', photoSeed: 'demo-1959', status: { text: '已發布', color: 'green' }, views: 18420, uploadedAt: '2025/03/12' }, // Picsum 0:筆電左前方
+  { id: 'v2', title: '新手教學:五分鐘設定好你的新筆電', summary: '放在說明中心首頁,給第一次開機的使用者', photoSeed: 'demo-1977', status: { text: '已發布', color: 'green' }, views: 9310, uploadedAt: '2025/02/27' }, // Picsum 5:雙手在筆電上打字
+  { id: 'v3', title: '旁軸相機上手:三種常用拍攝模式', summary: '剪輯中,待攝影師確認示範照片可以公開', photoSeed: 'demo-2840', status: { text: '審核中', color: 'blue' }, views: 0, uploadedAt: '2025/03/18' }, // Picsum 250:旁軸相機特寫
+  { id: 'v4', title: '黑膠唱盤保養:唱針與唱臂的清潔', summary: '客服常見問題影片,先給門市人員內部試看', photoSeed: 'demo-558', status: { text: '草稿', color: 'neutral' }, views: 0, uploadedAt: '2025/03/20' }, // Picsum 39:唱盤與唱臂
+]
+export const RowHeightStandardThumbnails: Story = {
+  name: '自動行高 × 自訂標準列高:影片素材庫',
+  parameters: {
+    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):內距、第一行的位置、表頭都照它重算,內容多的列照樣往下長。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄、錯誤訊息,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
+  },
+  render: () => {
+    const cols: DataTableColumnDef<VideoAsset>[] = [
+      { id: 'thumbnail', header: '縮圖', meta: { width: 128 }, cell: ({ row }) => (
+        <div className="w-24 shrink-0">
+          <AspectRatio ratio={16 / 9} className="bg-muted rounded-md overflow-hidden">
+            {/* alt 留空:影片名稱就在下一格,縮圖對讀屏是裝飾,寫了等於同一列唸兩次 */}
+            <img src={`https://picsum.photos/seed/${row.original.photoSeed}/192/108`} alt="" className="w-full h-full object-cover" />
+          </AspectRatio>
+        </div>
+      ) },
+      { id: 'video', header: '影片', meta: { width: 360 }, cell: ({ row }) => (
+        <DataTableCellContent>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{row.original.title}</span>
+            <span className="truncate text-caption text-fg-muted">{row.original.summary}</span>
+          </span>
+        </DataTableCellContent>
+      ) },
+      { id: 'status', header: '狀態', meta: { width: 120 }, cell: ({ row }) => (
+        <DataTableCellContent><ItemPrefix><Tag color={row.original.status.color}>{row.original.status.text}</Tag></ItemPrefix></DataTableCellContent>
+      ) },
+      { accessorKey: 'views', header: '觀看次數', meta: { type: 'number', width: 120 } },
+      { accessorKey: 'uploadedAt', header: '上傳日期', meta: { width: 130 } },
+    ]
+    return (
+      <div className="max-w-5xl">
+        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" rowHeight="hug" standardRowHeight={56} verticalAlign="top" />
       </div>
     )
   },
@@ -2778,8 +2884,9 @@ export const ColumnMenuItems: Story = {
    v3 fix(2026-05-05)— scroll bug 修法:
    1. enableRowDrag 時 overscan 自動拉到 Math.max(overscan, 5)(避免 row unmount 時 useDraggable/useDroppable subscription 跟著
       消失導致 dnd-kit stale lookup → 拖到該 id 視覺錯位)
-   2. drag 進行中(activeDragId != null)整個略過 measureElement(任一 row 重新量測會跟 dnd-kit
-      transform 競爭,長 list 累積錯位)
+   2. (已撤,2026-12-02 BL-175)原本 drag 進行中(activeDragId != null)整個略過 measureElement —— commit 7958dc63 原文
+      「to stop transform vs measurement competition」,防的是當時 useSortable 套在每一列的 transform;v10 / v15 起列上沒有那個
+      transform,留著只讓拖曳中才捲進來的列照估計值排、高的列互相壓。現在只有被拖的那一列不量,其他列照常量。
    3. DndContext modifier 用 snapToCursorModifier(ghost top-left 對齊 cursor,不鎖軸)— row drag
       期間 ghost 跟隨游標
    - 200 列 + 固定高度 → virtualizer 啟用
@@ -2803,8 +2910,8 @@ export const RowDragWithVirtualization: Story = {
     }
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-3xl">
-        {/* 實作(v3):enableRowDrag 自動拉高 overscan ≥ 5;drag 期間 freeze measureElement;
-            snapToCursorModifier 讓 ghost 對齊游標(不鎖軸)— 三者合修「拖曳 + 捲動錯位」。 */}
+        {/* 實作:enableRowDrag 自動拉高 overscan ≥ 5;被拖的那一列不量列高、其他列拖曳中照常量(2026-12-02 BL-175 撤掉 v3 的
+            「drag 期間 freeze measureElement」);snapToCursorModifier 讓 ghost 對齊游標(不鎖軸)。 */}
         <p className="text-caption text-fg-muted">
           200 列 + 虛擬捲動:拖住一列往下捲動,浮影一路跟著游標,落點在長清單任何位置都能正確對齊。
         </p>
