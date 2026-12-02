@@ -2378,6 +2378,7 @@
       "status": "open",
       "verifiedAt": "c706cbf7",
       "evidence": [
+        "2026-12-02 協調者:158 沒做(額度與時程優先給 158 表格修正);改排 0.1.0-beta.159,接 BL-177 之後;workspace FEAT-2 掛著它(2026-12-02 workspace 詢問)",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):governance/backlog/items.json BL-084 suggestion 仍是「鍵盤補法照 keyboard-model-canonical + drag-canonical invariant 6 研究,真取捨才進決策頁」,沒有「移到…」替代路徑的結論(全正本 grep「移到…」只命中無關項)",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):research-158-decisions-interaction-2026-12-01.md:194-202 結論 1–6、:204-212 改動清單(data-table.spec.md :645-652 / :733-744、drag-canonical.md、data-table.tsx :5042、drag-announcements.ts、閘)",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.tsx:5042 `const showDragHandle = enableRowDrag && (row.depth ?? 0) === 0 && isPrimaryRegion`(子列仍無把手;evidence 原引 :4956 已漂移);:5027 註解「sub-rows: depth>0 也各自掛 useDraggable/useDroppable,但 collisionDetection 只接受 same-parent over」",
@@ -2388,7 +2389,7 @@
         "workspace 2026-11-29 深夜回報(轉述 owner 同意「DS 只開機制、合法由消費者判斷」的分工,逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.158(2026-12-01 研究定案,不用問 user;research-158-decisions-interaction-2026-12-01.md):兩個選填開關(子列把手、跨上層 / 放進某列底下)照原計畫;鍵盤 / 點得到的替代路徑 = 列的選單加「移到…」開小視窗選新上層與位置(上層下拉只列產品判斷回呼允許的、排除自己與子孫,位置預設最後),加上規格已有的上移 / 下移;不做鍵盤拾起與縮排快捷鍵(Atlassian 明文不建議方向鍵);列沒有 ⋯ 選單時的放法依 BL-029;小視窗長相是 AI 推導,做完給 user 看預覽;新公開名過三重 test、閘 + 對照組、帳本 added"
+      "suggestion": "0.1.0-beta.159(2026-12-02 改排:158 額度與時程用在表格列高 / 拖曳落點修正 BL-159 / 172 / 175–177 / 180,本項沒做;159 接在 BL-177 落點重寫之後 —— 跨上層落點要用 BL-177 的「指標底下畫面上看得到的列」判定;表格調整照 user 規則先交 Fable 框架。原排 158(2026-12-01 研究定案,不用問 user;research-158-decisions-interaction-2026-12-01.md):兩個選填開關(子列把手、跨上層 / 放進某列底下)照原計畫;鍵盤 / 點得到的替代路徑 = 列的選單加「移到…」開小視窗選新上層與位置(上層下拉只列產品判斷回呼允許的、排除自己與子孫,位置預設最後),加上規格已有的上移 / 下移;不做鍵盤拾起與縮排快捷鍵(Atlassian 明文不建議方向鍵);列沒有 ⋯ 選單時的放法依 BL-029;小視窗長相是 AI 推導,做完給 user 看預覽;新公開名過三重 test、閘 + 對照組、帳本 added"
     },
     {
       "id": "BL-085",
