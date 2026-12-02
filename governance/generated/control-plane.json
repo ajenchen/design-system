@@ -1687,8 +1687,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 236,
-      "hash": "sha256:02181078cf5eb0f76c280c4af68946d74065e014e6e5fe58500677d3e104bcb1",
+      "files": 237,
+      "hash": "sha256:912a6d9d4c6f3e4e7c8edd6cf7cf4de8442240debd1f00a41cbb8b2061a89d19",
       "id": "governance-baseline-authority",
       "mode": "0755",
       "ownerRepo": "design-system",
