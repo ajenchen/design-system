@@ -4680,6 +4680,50 @@
       "evidence": [
         "2026-12-02 協調者查證:packages/design-system/package.json dependencies「lucide-react\": \"^0.577.0」、根 package.json 同;DS src 166 個檔 import lucide-react;registry lucide-react dist-tags latest 1.85.0(2026-12-01)、1.x 自 1.0.0-rc.0(2026-03-20)起共 89 版"
       ]
+    },
+    {
+      "id": "BL-193",
+      "oldIds": [],
+      "title": "tar 限期接受到 2026-12-16:到期前每週查上游(npm 是否改用 tar 8、tar 是否出 7.x 回補);有修正就換成真修並刪掉 accepted-risk;到期仍無 → 閘自動擋(accepted-risk-expired),屆時重新評估",
+      "kind": "user-directed",
+      "rootCause": "tar-advisories-accepted-risk-until-2026-12-16",
+      "status": "open",
+      "verifiedAt": "faafc3c0",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "然後如果你確保這次發版下游依然可以正常安裝就照你建議",
+          "ref": "0.1.0-beta.158 發版前對話(協調者 session b62759b0)"
+        },
+        {
+          "date": "2026-12-02",
+          "quote": "確保不影響下游安裝就照你建議",
+          "ref": "0.1.0-beta.158 發版前對話(協調者 session b62759b0)"
+        }
+      ],
+      "suggestion": "每週查 registry 的 tar 7.x 版本清單與 npm 最新版宣告的 tar 範圍;有修正版就照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑後換掉 TAR_ADVISORY_DISPOSITIONS 的 accepted-risk 列。",
+      "evidence": [
+        "scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS(10 列 accepted-risk,expiresOn 2026-12-16)",
+        "governance/planning/2026-12-02-tar-advisories-evidence.md"
+      ],
+      "order": 25,
+      "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證);到期日前必須處理,否則閘自動擋"
+    },
+    {
+      "id": "BL-194",
+      "oldIds": [],
+      "title": "sync-all 不會把 package.json 的安全釘版(npm-runtime-*-patch 修補層與 overrides)遷移到下游:要先做遷移,才能把修補層升 tar 7.5.24 修 GHSA-ph3c —— 目標 0.1.0-beta.159",
+      "kind": "engineering",
+      "rootCause": "sync-all-does-not-migrate-security-pins",
+      "status": "open",
+      "verifiedAt": "faafc3c0",
+      "valueGate": "②",
+      "suggestion": "升級交易把下游 package.json 的 npm-runtime-*-patch 與 overrides 對齊新版範本並重算鎖檔,用 workspace 真鎖檔端到端驗;完成後修補層升 7.5.24、ph3c 從 accepted-risk 移除。",
+      "evidence": [
+        "round6:修補層升 7.5.24 的 158 程式對 workspace main(7.5.22)回 GOV-NPM-RUNTIME-001:package.json must pin the exact dev-only npm security overlay aliases;156 程式通過",
+        "round7:workspace / 範本 main 的 overrides(glob 14.0.3 / minimatch 11.0.4)新舊判定都擋在 glob,須下游自行升(workspace PR #48)",
+        "governance/planning/2026-12-02-tar-advisories-evidence.md「為什麼本版不升 7.5.24」"
+      ]
     }
   ]
 }
