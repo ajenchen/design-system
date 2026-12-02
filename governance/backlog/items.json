@@ -4981,7 +4981,7 @@
       ],
       "kind": "consumer-report",
       "status": "open",
-      "verifiedAt": "f275a312",
+      "verifiedAt": "a17339b1",
       "title": "AI 代理入口鈕在「家」(整頁右下)時蓋住右側面板底部區的動作鈕:workspace Approvals 詳情面板的「核准」被蓋住一半 —— 0.1.0-beta.158 加了 AppShellAside 底部區(BL-147)之後的新撞點",
       "rootCause": "agent-fab-home-covers-aside-footer-actions",
       "source": [
@@ -4994,7 +4994,7 @@
       "valueGate": "①",
       "suggestion": "先研究 ≥3 家一手(浮動入口遇到底部動作列 / 底部列時怎麼避讓,例:Material FAB 與 snackbar / bottom app bar、常見客服浮鈕的位移設定)→ 列選項交 user(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):入口鈕在家時自動抬到底部區之上 / 底部區右側讓出入口鈕的位置 / 維持現狀靠貼邊。同族一起判:coexistence 模式的 Dialog、FileViewer 右下控制列(入口鈕是常駐元素、不被遮罩蓋)。暫時做法:使用者把入口鈕推到右緣貼邊(規格既有答案)。目標 0.1.0-beta.160 研究並交 user。",
       "evidence": [
-        "查證(f275a312):入口鈕的家 = AppShell 根節點右下(app-shell.spec.md:302,標 AI 推導),在家佔右下 56×56(md)/ 64×64(lg)(agent-panel-fab.spec.md:37);右側面板貼在整頁右緣,底部區照 overlay-surface 的 SurfaceFooter 右對齊按鈕(app-shell.spec.md:75、BL-147)→ 最右邊那顆(通常是主要動作)正好在入口鈕的家底下 —— 屬實",
+        "查證(a17339b1 = main;引用的規格與程式在 159 分支 f275a312 上逐字相同):入口鈕的家 = AppShell 根節點右下(app-shell.spec.md:302,標 AI 推導),在家佔右下 56×56(md)/ 64×64(lg)(agent-panel-fab.spec.md:37);右側面板貼在整頁右緣,底部區照 overlay-surface 的 SurfaceFooter 右對齊按鈕(app-shell.spec.md:75、BL-147)→ 最右邊那顆(通常是主要動作)正好在入口鈕的家底下 —— 屬實",
         "「不為任何東西讓位」部分屬實:規格寫的是家的座標只有一組(agent-panel-fab.spec.md:30)與 Toast 不為入口鈕讓位(:32);撞到表格分頁列「操作右」時的答案是讓使用者拖到右緣貼邊(:38)。規格沒有討論右側面板底部區 —— 底部區是 158 才有(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer)",
         "根因(M12):入口鈕的家只對主內容(分頁列)檢查過撞點;158 新增右側面板底部區時,沒有把「面板開著 + 有底部區 + 入口鈕在家」這個組合放進來檢查(M5 狀態疊加)。修在規格層(兩者的位置關係),不在產品端各自挪"
       ]
@@ -5006,7 +5006,7 @@
       ],
       "kind": "consumer-report",
       "status": "open",
-      "verifiedAt": "f275a312",
+      "verifiedAt": "a17339b1",
       "title": "右側面板(AppShellAside)標頭不能放分頁(tabsSlot):app-shell.spec.md 鎖標頭單行,產品只能把分頁放進捲動內容第一排",
       "rootCause": "appshell-aside-header-no-tabs-slot",
       "source": [
@@ -5019,7 +5019,7 @@
       "valueGate": "recordOnly",
       "suggestion": "單一產品要、有暫時做法(分頁放捲動內容第一排,必要時 sticky)→ 先記錄;第二個產品要、或實測到分頁與標頭兩條分隔線疊在一起(標頭 border-b + TabsList border-b;header-canonical 的 tabsSlot 契約正是為了避免這個)時升 ①。要開的話是產品 / UI 真取捨(放寬 app-shell.spec.md:470 標頭單行的鎖,讓 AppShellAside 轉傳 ChromeHeader 的 tabsSlot),先研究 ≥3 家一手再交 user(product-ui-ux-decision,AGENTS.md#canonical-decision-authority)。",
       "evidence": [
-        "查證(f275a312):app-shell.spec.md:470「❌ 禁:AppShellAside header 加第二行 / actions(header = 單行 title + close X,API typed title: string 結構鎖)」—— 屬實;AppShellAside 標頭是 ChromeHeader(app-shell.tsx:802),ChromeHeader 有 tabsSlot,但 AppShellAside 沒有轉傳",
+        "查證(a17339b1 = main;引用的規格與程式在 159 分支 f275a312 上逐字相同):app-shell.spec.md:470「❌ 禁:AppShellAside header 加第二行 / actions(header = 單行 title + close X,API typed title: string 結構鎖)」—— 屬實;AppShellAside 標頭是 ChromeHeader(app-shell.tsx:802),ChromeHeader 有 tabsSlot,但 AppShellAside 沒有轉傳",
         "header-canonical.spec.md:127「Tabs 進 header 只有一條路:tabsSlot(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader)」沒有列 AppShellAside —— 套到右側面板是新主張(M8 子規則),不是 bug",
         "同一則的「沒有底部動作列」不屬實:0.1.0-beta.158 已有 AppShellAsideProps.footer(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer,BL-147),workspace 升 158(PR #57)後可改用、拿掉自己分的固定底部",
         "分頁放捲動內容第一排時會不會出現兩條分隔線【待實測】"
