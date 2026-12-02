@@ -338,33 +338,41 @@ function matchesExactAdvisorySet(finding, name, advisories) {
     })
 }
 
-// 2026-12-02 tar 認列 GHSA-25mm-r35j-6hgm(high,上游 2026-12-01T19:27Z 發布;UnpackSync 遇到任何失敗項目之後串流永不結束)。
-// DS PR #185 bdcc40ee 每個 job 在 setup:dependencies 停下的那一句:
-//   range=<=7.5.20 || >=7.5.22 <8.0.0 nodes=node_modules/npm-runtime-tar-patch|node_modules/npm/node_modules/tar effects=npm
-//   via=GHSA-r292-9mhp-454m|GHSA-25mm-r35j-6hgm
-// 通報寫的範圍是 >=7.5.22 <8.0.0,修正只在 8.0.0。範圍不等於漏洞本身(M37):通報原文的重現程式在 tar 7.5.19(npm 內建)、
-// 7.5.21、7.5.22、7.5.24 都卡住(串流不結束),同一支程式換成正常封存每一版都正常結束(對照組);7.5.21 與 7.5.22 的 62 支
-// .js 逐位元組相同(兩版只差 package.json 版號、options.d.ts 的 transform 回傳型別與 .map)—— 整條 7.x 都受影響,
-// 改釘 7.5.21 只是躲出通報範圍,不是修。8.0.0 不可行:要 Node >=22、改成沒有相依、子路徑匯出不同、API 對不上
-//(同一支重現程式在 8.0.0 直接 TypeError);npm 最新的 11.21.3 / 12.2.3(2026-11-18)仍宣告 tar ^7.5.22。
-// 曝險 = 0:這則只在 `x({ sync: true })` 不帶 file、或直接 `new UnpackSync()` 時成立。npm 11.19.0 內建樹裡 require tar 的
-// 7 支檔:pacote lib/fetcher.js:385(非同步 tar.x 串流,#tarxOptions :421 沒有 sync)、pacote lib/dir.js:81(tar.c)、
-// node-gyp lib/install.js:211 / :234(非同步 tar.extract;而且我們的 npm 一律 ignore-scripts,node-gyp 不會被叫起)、
-// libnpmdiff lib/untar.js:11(tar.list)、libnpmdiff lib/tarball.js:18(tar.c)、npm lib/utils/tar.js:57 與
-// lib/commands/stage/download.js:48(tar.t)。tar 套件以外整個內建樹 grep `UnpackSync` / `sync: true` 0 處
-//(同一條 grep 在 tar/dist/commonjs/extract.js 抓得到 UnpackSync,證明 grep 有效)。dev-only CLI 內部,不進產品。
-// 修補層維持 7.5.22(它仍修掉 r292);節點多了修補層那份(npm-runtime-tar-patch 是根目錄的 devDependency → isDirect=true)。
-// 兩個形狀都由治理版 npm 11.19.0 對本 repo 鎖檔實跑(audit --package-lock-only):
-//   (1) 鎖檔記 npm 內建原裝 7.5.19(DS / 範本 main 的鎖檔)= 上面 CI 那一句;
-//   (2) 鎖檔把 npm 內建 tar 記成修補層 7.5.22(見下方 npm 分支形狀 (C) 的成因)= 只剩 25mm 一則。
-//       這時 npm 那筆回到 high、via 含 tar(= 形狀 (B)),不是 (C);(C) 只在報告裡沒有 tar 時才會出現。
-// 順序 = npm audit 回傳順序。上游若把範圍更正成涵蓋 7.x,形狀會再變、CI 會再紅 —— 那是預期的 fail closed,屆時照實重新認列。
+// tar 認列(2026-12-02 兩輪;以治理版 npm 11.19.0 對本 repo 鎖檔 `audit --package-lock-only` 實跑形狀為準,順序 = 回傳順序)。
+// 第一輪:上游 2026-12-01T19:27Z 發 GHSA-25mm-r35j-6hgm(UnpackSync 遇到失敗項目串流永不結束;通報範圍寫 >=7.5.22,但通報原文的
+// 重現程式在 7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 都卡住 —— 範圍不等於漏洞本身,改釘 7.5.21 只是躲出範圍,不是修)。
+// 第二輪:2026-12-02T00:50Z–01:10Z 再發 8 則 high,修正都只在 8.0.0、7.x 沒有修正版(registry 最新 7.x = 7.5.24,
+// finding.range 隨之變 <=7.5.24;8.x 不可行:Node >=22、子路徑匯出不同、API 對不上,npm 最新 11.21.3 / 12.2.3 仍宣告 tar ^7.5.22):
+//   7 則 symlink / hardlink 逃出解開目錄(GHSA-mhqm / jmj2 / hqgx / gvrf / 6wwr / 4pf9 / 3wwj:linkpath 檢查是字面的,
+//   經過同一封存裡先建的 symlink 再 `..`、`x/.` 結尾、反斜線分段差異);1 則非同步解開永久卡住(GHSA-98v3:Link / SymbolicLink
+//   的 linkpath 是自己路徑的上下層時,路徑保留佇列互等)。8 則的前提都是封存裡有 Link / SymbolicLink 項目。
+// 曝險 = 0(8 則逐則實跑,不是推論):npm 11.19.0 內建樹會走到的解開只有 pacote lib/fetcher.js:385 的非同步 tar.x,
+// 它的 #tarxOptions(:421)filter 對 /Link$/ 一律回 false(:427–429)、只放行 File(目錄回 undefined 也被略過),tar 在
+// parse.js:236 依 filter 把項目標成 ignore,不建任何連結、也不進路徑保留佇列。實跑:同一份惡意封存,tar 預設選項直接解
+//(對照組)在 7.5.19 / 7.5.22 / 7.5.24 上 7 則都建出逃出目錄的 symlink、98v3 卡住;改走 npm 11.19.0 真正的 pacote.extract
+//(tar 分別導到 7.5.19 與修補層 7.5.22 / 7.5.24)0 個 symlink、0 個逃出、98v3 正常結束且後面的檔照解。其他會碰 tar 的:
+// node-gyp lib/install.js:211 / :234(我們的 npm 一律 ignore-scripts,node-gyp 不會被叫起;它解的是 nodejs.org 驗過 checksum 的
+// 標頭檔)、libnpmdiff lib/untar.js:11(tar.list)與 lib/tarball.js:18 / pacote lib/dir.js:81(tar.c)、npm lib/utils/tar.js:57 與
+// lib/commands/stage/download.js:48(tar.t)—— 都不解開到磁碟。repo 自己的程式沒有任何一支 import tar。dev-only CLI 內部,不進產品。
+// 修補層維持 7.5.22(仍修掉 r292);節點 = 修補層那份(根目錄 devDependency → isDirect=true)+ npm 內建那份。兩個形狀:
+//   (1) 鎖檔記 npm 內建原裝 7.5.19(DS / 範本 main 的鎖檔)= r292 + 其餘 9 則;
+//   (2) 鎖檔把內建 tar 記成修補層 7.5.22(見 npm 分支形狀 (C) 的成因)= 少 r292 的 9 則;npm 那筆仍是 (B)。
+// 上一輪(r292 + 25mm、range `<=7.5.20 || >=7.5.22 <8.0.0`)與 DS PR #185 7cb1e0a0 CI 那一句(6 則)都已判漂移。
+// 上游再發 / 改版 → 形狀再變、CI 再紅 —— 預期的 fail closed;每一則照樣先查會不會打到上面那條路,打到就不得認列。
 const ACKNOWLEDGED_TAR_AUDIT_NODES = Object.freeze(['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar'])
 const TAR_ADVISORY_R292 = Object.freeze({ source: 1145647, range: '<=7.5.20', url: 'https://github.com/advisories/GHSA-r292-9mhp-454m', severity: 'high' })
 const TAR_ADVISORY_25MM = Object.freeze({ source: 1251052, range: '>=7.5.22 <8.0.0', url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high' })
+const TAR_ADVISORY_MHQM = Object.freeze({ source: 1251100, range: '<8.0.0', url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high' })
+const TAR_ADVISORY_JMJ2 = Object.freeze({ source: 1251101, range: '>=7.5.5 <8.0.0', url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high' })
+const TAR_ADVISORY_HQGX = Object.freeze({ source: 1251102, range: '<8.0.0', url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high' })
+const TAR_ADVISORY_GVRF = Object.freeze({ source: 1251103, range: '<8.0.0', url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high' })
+const TAR_ADVISORY_6WWR = Object.freeze({ source: 1251104, range: '>=7.5.22 <8.0.0', url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high' })
+const TAR_ADVISORY_4PF9 = Object.freeze({ source: 1251105, range: '>=7.5.5 <8.0.0', url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high' })
+const TAR_ADVISORY_3WWJ = Object.freeze({ source: 1251106, range: '>=7.5.5 <8.0.0', url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high' })
+const TAR_ADVISORY_98V3 = Object.freeze({ source: 1251107, range: '>=7.5.22 <8.0.0', url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high' })
 const ACKNOWLEDGED_TAR_AUDIT_PREIMAGES = Object.freeze([
-  Object.freeze({ findingRange: '<=7.5.20 || >=7.5.22 <8.0.0', advisories: Object.freeze([TAR_ADVISORY_R292, TAR_ADVISORY_25MM]) }),
-  Object.freeze({ findingRange: '>=7.5.22 <8.0.0', advisories: Object.freeze([TAR_ADVISORY_25MM]) }),
+  Object.freeze({ findingRange: '<=7.5.24', advisories: Object.freeze([TAR_ADVISORY_R292, TAR_ADVISORY_25MM, TAR_ADVISORY_MHQM, TAR_ADVISORY_JMJ2, TAR_ADVISORY_HQGX, TAR_ADVISORY_GVRF, TAR_ADVISORY_6WWR, TAR_ADVISORY_4PF9, TAR_ADVISORY_3WWJ, TAR_ADVISORY_98V3]) }),
+  Object.freeze({ findingRange: '<=7.5.24', advisories: Object.freeze([TAR_ADVISORY_25MM, TAR_ADVISORY_MHQM, TAR_ADVISORY_JMJ2, TAR_ADVISORY_HQGX, TAR_ADVISORY_GVRF, TAR_ADVISORY_6WWR, TAR_ADVISORY_4PF9, TAR_ADVISORY_3WWJ, TAR_ADVISORY_98V3]) }),
 ])
 
 function matchesVerifiedBraceExpansionAuditPreimage(finding) {
@@ -758,8 +766,8 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     // 2026-08-28 upstream re-score: GHSA-r292-9mhp-454m moderate→high (CVSS 7.5), advisory source
     // renumbered 1124287→1145647, patched tar = 7.5.21. Our security overlay already ships 7.5.22,
     // so exposure is unchanged — this pins the re-scored registry shape, drift still fails closed.
-    // 2026-12-02:形狀換成 ACKNOWLEDGED_TAR_AUDIT_PREIMAGES(GHSA-25mm 認列,說明在該常數上方);
-    // 只有 r292 一則、節點只有 npm 內建那份的舊形狀現在判漂移。
+    // 2026-12-02:形狀換成 ACKNOWLEDGED_TAR_AUDIT_PREIMAGES(兩輪認列與逐則曝險實跑,說明在該常數上方);
+    // 之前的形狀(只有 r292;r292 + 25mm;CI 7cb1e0a0 的 6 則)都判漂移。
     invariant(
       finding.severity === 'high'
         && finding.isDirect === true
