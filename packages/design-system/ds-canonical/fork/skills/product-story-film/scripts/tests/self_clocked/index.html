@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>self-clocked animations</title>
+<!-- Test page for scripts/tests/self_clocked.sh: one of every self-animating kind capture.cjs puts on virtual time.
+     Every moving thing is large and high-contrast so check_self_clocked.py can measure it from the frames. -->
+<style>
+  html, body { margin: 0; background: #fff; font-family: sans-serif; }
+  #field { position: absolute; left: 100px; top: 100px; width: 400px; height: 60px; box-sizing: border-box; padding: 0 12px;
+           font-size: 36px; color: #000; caret-color: #000; border: 2px solid #999; outline: none; background: #fff; }
+  #css-spin { position: absolute; left: 600px; top: 100px; width: 44px; height: 44px; border: 8px solid #ddd; border-top-color: #111;
+              border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #smil-spin { position: absolute; left: 720px; top: 100px; }
+  #raf-track { position: absolute; left: 100px; top: 250px; width: 1200px; height: 40px; border: 1px solid #ccc; overflow: hidden; }
+  #raf-marker { position: absolute; left: 0; top: 0; width: 4px; height: 40px; background: #000; }
+  #list { position: absolute; left: 100px; top: 340px; width: 500px; height: 300px; overflow: auto; scroll-behavior: smooth;
+          border: 1px solid #ccc; }
+  .row { height: 40px; box-sizing: border-box; padding: 8px 12px; font-size: 18px; border-bottom: 1px solid #ddd; }
+  .row:nth-child(2n) { background: #eef; }
+  #video { position: absolute; left: 700px; top: 340px; width: 320px; height: 180px; background: #888; }
+  #frame { position: absolute; left: 1080px; top: 340px; width: 300px; height: 140px; border: 0; }
+  #shadow-host { position: absolute; left: 1080px; top: 520px; width: 300px; height: 60px; display: block; }
+  /* the product steering its own animations: a WAAPI marker it reverses and speeds up, a CSS one it pauses */
+  .track { position: absolute; top: 700px; width: 600px; height: 30px; border: 1px solid #ccc; overflow: hidden; }
+  #waapi-track { left: 100px; }
+  #css-track { left: 760px; }
+  .track > div { position: absolute; left: 0; top: 0; width: 4px; height: 30px; background: #000; }
+  #css-marker { animation: slide4 4s linear infinite; }
+  #css-marker.held { animation-play-state: paused; }
+  @keyframes slide4 { to { transform: translateX(596px); } }
+</style>
+</head>
+<body>
+<input id="field" value="" aria-label="field">
+<div id="css-spin"></div>
+<svg id="smil-spin" width="60" height="60" viewBox="0 0 60 60">
+  <circle cx="30" cy="30" r="22" fill="none" stroke="#ddd" stroke-width="8"/>
+  <path d="M30 8 A22 22 0 0 1 52 30" fill="none" stroke="#111" stroke-width="8">
+    <animateTransform attributeName="transform" type="rotate" from="0 30 30" to="360 30 30" dur="1s" repeatCount="indefinite"/>
+  </path>
+</svg>
+<div id="raf-track"><div id="raf-marker"></div></div>
+<div id="list"></div>
+<video id="video" src="blink.webm" autoplay muted loop playsinline></video>
+<iframe id="frame" src="frame.html" title="frame"></iframe>
+<shadow-marker id="shadow-host"></shadow-marker>
+<div class="track" id="waapi-track"><div id="waapi-marker"></div></div>
+<div class="track" id="css-track"><div id="css-marker"></div></div>
+<script>
+  // 596 px in 4 s = 2.48 px a frame; the take calls these between frames
+  const wa = document.getElementById('waapi-marker').animate(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(596px)' }], { duration: 4000, iterations: Infinity });
+  window.__demo = {
+    reverse: () => wa.reverse(),
+    speed: (r) => wa.updatePlaybackRate(r),
+    hold: (on) => document.getElementById('css-marker').classList.toggle('held', on),
+  };
+  const list = document.getElementById('list');
+  for (let i = 0; i < 60; i++) {
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.id = 'row' + i;
+    r.textContent = 'Row ' + i + ' — ' + 'abcdefghij'.slice(0, 1 + (i * 7) % 10);
+    list.appendChild(r);
+  }
+  // requestAnimationFrame: the marker's place is a function of the rAF timestamp (0.6 px per ms = 10 px per 1/60 s)
+  const marker = document.getElementById('raf-marker');
+  const tick = (ts) => { marker.style.transform = 'translateX(' + ((ts * 0.6) % 1196).toFixed(2) + 'px)'; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  // a closed shadow root with a CSS animation in it
+  customElements.define('shadow-marker', class extends HTMLElement {
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: 'closed' });
+      root.innerHTML = '<style>.m{position:absolute;left:0;top:0;width:4px;height:60px;background:#000;animation:slide 1s linear infinite}'
+        + '@keyframes slide{to{transform:translateX(296px)}}</style><div class="m"></div>';
+    }
+  });
+</script>
+</body>
+</html>

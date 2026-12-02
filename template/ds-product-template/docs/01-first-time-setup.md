@@ -57,7 +57,11 @@ installed checker reads the same baseline in `setup:all`, `npm run governance:ch
 - a new finding blocks and names the file: a file, rule, or hook not in the baseline, or a finding
   line the hook did not report when the baseline was recorded. The granularity is the hook's own
   report — a hook that reports one line per kind of violation (for example one line for every
-  hand-written `<table>` in a file) shows a new kind, not a second occurrence of the same kind;
+  hand-written `<table>` in a file) shows a new kind, not a second occurrence of the same kind. The
+  count is in report lines: a file with no recorded debt for that hook counts the hook's whole report,
+  including its fixed explanation, so it is larger than the number of blocked source lines. The
+  message quotes every report line that is not in the baseline as the hook printed it, in report
+  order, with the source line numbers (for example `462: <div role="group" …>`);
 - a recorded finding that no longer occurs blocks (`GOV-CONTENT-DEBT-002`) until you shrink the
   baseline with `npm run governance:debt -- --prune` — the baseline may only shrink;
 - a hand-edited baseline (its `entriesSha256` no longer matches) blocks as `GOV-CONTENT-DEBT-001`;

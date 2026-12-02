@@ -54,7 +54,7 @@ export const HEADER_TABS_SLOT_WRAPPER_CLASS =
  * 不開:density?: 'md' | 'lg' 自由 prop。M21 違反 — 任意 density 等於 cva-on-pattern。
  * 密度一律跟所在那一塊(html[data-density] 或外層區塊的屬性),本元件不在自己身上寫任何密度屬性。
  * 原 lockDensity 參數 2026-11-14 移除(AI 建議;user 沒說過要拿掉):它只在標題列上設 data-density="lg",
- * 下面內容沒跟著鎖 → 一般密度頁面標題字比內容字往右 8px;要鎖就鎖整塊(density.spec.md「Canonical 情境 3 — 局部覆蓋」,
+ * 下面內容沒跟著鎖 → 標準密度頁面標題字比內容字往右 8px;要鎖就鎖整塊(density.spec.md「Canonical 情境 3 — 局部覆蓋」,
  * Anti-patterns「把 density/layout-space lock 設在 header primitive」;閘 scripts/overlay-density-lock-invariant.mjs L3)。
  */
 export interface ChromeHeaderProps

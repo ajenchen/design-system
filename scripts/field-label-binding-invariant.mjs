@@ -14,6 +14,13 @@
  *        —— 測原始碼本身,不需要 build:lib / storybook / 瀏覽器(scripts/lib/ds-source-harness.mjs)。
  *   紅(二): 上述任一條不成立 → 指名哪一條 exit 1;--selftest 把 field.tsx 的 ⓘ 改回住在 <label> 裡(2026-11-26 前的結構)必紅,
  *        現行原始碼必綠;打包不起來 / 渲染不出 label = 儀器失效(exit 2),不讀成通過。
+ *   保證(三,2026-12-01 BL-016 `<FieldLabelAction>`;field.spec.md「Field 次要 action 的預留位置」):同一套打包渲染四格(一般 / 停用的 Field /
+ *        沒有 FieldLabel / 水平排):次要動作畫在標籤那一格裡、控件之前,不在 <label> 裡、<label> 文字不含它的字、for / id 照舊,
+ *        type="button"、aria-describedby 指向欄位標籤,class 帶 text-body 與 whitespace-nowrap、沒有內距 / 固定高 / 最小高(不增高的盒子條件),
+ *        Field 停用時跟著停用,沒有 FieldLabel 就不畫。
+ *   紅(三): 任一條不成立 → 指名 exit 1;--selftest 五個突變(塞回 <label>、拿掉 nowrap、加上下內距、停用不跟 Field、沒有標籤照畫)
+ *        各自必紅在它負責的那一條,現行必綠。
+ *   綠(二 / 三): 現行原始碼兩組都 0 條。
  * Field 內的控件不得自帶 `id` —— 否則標籤與控件的關聯會**沉默斷掉**(2026-09-21)
  *
  * 形狀:
@@ -81,8 +88,95 @@ async function renderedLabelProblems(mutate) {
 }
 
 /** 2026-11-26 前的結構:ⓘ 住在 <label> 裡(split 恆 false = 單一 <label> 包住文字與 ⓘ) */
+const SPLIT_LINE = /const split = \(showInfo \|\| labelAction != null\) && !isViewMode/u
 const mutantInfoInsideLabel = () => mutantFor(ROOT, 'components/Field/field.tsx',
-  (src) => replaceOnce(src, /const split = showInfo && !isViewMode/u, 'const split = false'))
+  (src) => replaceOnce(src, SPLIT_LINE, 'const split = false'))
+
+// ── 保證(三):標籤行的次要動作 <FieldLabelAction>(field.spec.md「Field 次要 action 的預留位置」;0.1.0-beta.158,BL-016)──
+// 四格:一般(desc)/ 停用的 Field(rem)/ 沒有 FieldLabel(nolabel)/ 水平排(hz)。各自渲染成一段 HTML。
+const ACTION_TEXT = '從範本帶入'
+const ACTION_HARNESS = `
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
+const warn = console.warn
+console.warn = () => {}
+globalThis.__fieldLabelActionMarkup = {
+  desc: renderToStaticMarkup(<Field id="desc" required><FieldLabel>描述</FieldLabel><FieldLabelAction>${ACTION_TEXT}</FieldLabelAction><Input placeholder="這個任務要完成什麼" /></Field>),
+  rem: renderToStaticMarkup(<Field id="rem" disabled><FieldLabel>提醒</FieldLabel><FieldLabelAction>重設</FieldLabelAction><Input placeholder="截止前 1 天" /></Field>),
+  nolabel: renderToStaticMarkup(<Field id="nolabel"><FieldLabelAction>全選</FieldLabelAction><Input placeholder="輸入姓名搜尋" /></Field>),
+  hz: renderToStaticMarkup(<Field id="hz" orientation="horizontal"><FieldLabel>提醒</FieldLabel><FieldLabelAction>重設</FieldLabelAction><Input placeholder="截止前 1 天" /></Field>),
+}
+console.warn = warn
+`
+/** 動作鈕的開標籤(data-field-slot="label-action");沒有 = null */
+const actionTag = (html) => html.match(/<button\b[^>]*data-field-slot="label-action"[^>]*>/u)?.[0] ?? null
+/** 不增高的盒子條件(field.spec.md 該段硬約束 (1)(2)(3)):不得有上下 / 四邊內距、固定高、最小高的 class */
+const BOX_GROWING_CLASS = /(?:^|\s)(?:p|py|pt|pb|h|min-h)-\S+/u
+
+/** 純函式:四格 HTML → 違反了哪幾條(空陣列 = 綠) */
+export function labelActionMarkupProblems({ desc, rem, nolabel, hz }) {
+  const problems = []
+  for (const [name, html] of Object.entries({ desc, rem, nolabel, hz })) {
+    if (typeof html !== 'string' || !html) throw new InstrumentError(`保證(三)的 ${name} 沒有渲染出 HTML`)
+  }
+  // desc:動作在 <label> 外、標籤文字不含動作的字、for / id 照舊、讀屏描述指向標籤、type=button、單行無內距
+  const labels = [...desc.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label>/gu)]
+  if (labels.length !== 1) throw new InstrumentError(`保證(三)渲染出 ${labels.length} 個 <label>(應為 1)`)
+  const [, attrs, inner] = labels[0]
+  if (LABELABLE.test(inner)) problems.push('(三)<label> 裡有可被標籤的元素 —— 次要動作要是 label 的兄弟(HTML 不准 label 含按鈕)')
+  if (inner.replace(/<[^>]+>/gu, '').includes(ACTION_TEXT)) problems.push('(三)<label> 的文字含次要動作的字(控件的讀屏名稱會把它一起念進去)')
+  if (!/\sfor="desc"/u.test(attrs) || !/\sid="desc-label"/u.test(attrs)) problems.push('(三)有次要動作時 <label> 的 for / id 沒有照舊指向 Field 的 id')
+  const tag = actionTag(desc)
+  if (!tag) problems.push('(三)次要動作沒有畫出來(找不到 data-field-slot="label-action")—— 不能靠拿掉它讓這條綠')
+  else {
+    if (!/\stype="button"/u.test(tag)) problems.push('(三)次要動作不是 type="button"(在 <form> 裡會被當成送出鈕)')
+    if (!/\saria-describedby="desc-label"/u.test(tag)) problems.push('(三)次要動作的 aria-describedby 沒有指向欄位標籤(desc-label)')
+    const cls = tag.match(/\sclass="([^"]*)"/u)?.[1] ?? ''
+    if (!/(?:^|\s)text-body(?:\s|$)/u.test(cls)) problems.push('(三)次要動作的字級行高不是 FIELD_TEXT_CLASS(text-body)—— 與標籤不等高')
+    if (!/(?:^|\s)whitespace-nowrap(?:\s|$)/u.test(cls)) problems.push('(三)次要動作沒有 whitespace-nowrap(換行 = 標籤行變高)')
+    const grow = cls.match(BOX_GROWING_CLASS)
+    if (grow) problems.push(`(三)次要動作帶了會撐高標籤行的 class「${grow[0].trim()}」(不得有內距 / 固定高)`)
+    if (/\sdisabled=""/u.test(tag)) problems.push('(三)沒停用的 Field 裡次要動作卻是停用')
+  }
+  // 位置:在標籤那一格(data-field-slot="label")裡、控件之前
+  const labelAt = desc.indexOf('data-field-slot="label"')
+  const actionAt = desc.indexOf('data-field-slot="label-action"')
+  const controlAt = desc.indexOf('data-field-slot="control"')
+  if (tag && !(labelAt >= 0 && labelAt < actionAt && actionAt < controlAt)) problems.push('(三)次要動作不在標籤行(應在 data-field-slot="label" 那一格裡、控件之前)')
+  // rem:Field 停用 → 動作跟著停用
+  const remTag = actionTag(rem)
+  if (!remTag) problems.push('(三)停用的 Field 沒有畫出次要動作')
+  else if (!/\sdisabled=""/u.test(remTag)) problems.push('(三)Field 停用時次要動作沒有跟著停用(M24 停用優先)')
+  // nolabel:沒有 FieldLabel = 沒有標籤行 = 不畫
+  if (actionTag(nolabel)) problems.push('(三)沒有 FieldLabel 的 Field 卻畫了次要動作(沒有標籤行就沒有這個位置)')
+  // hz:水平排同樣在標籤那一格、控件之前
+  const hzLabel = hz.indexOf('data-field-slot="label"')
+  const hzAction = hz.indexOf('data-field-slot="label-action"')
+  const hzControl = hz.indexOf('data-field-slot="control"')
+  if (!(hzLabel >= 0 && hzLabel < hzAction && hzAction < hzControl)) problems.push('(三)水平排的次要動作不在標籤欄裡')
+  return problems
+}
+
+async function renderedLabelActionProblems(mutate) {
+  const code = await bundleDsHarness({ root: ROOT, harness: ACTION_HARNESS, harnessName: 'field-label-action-harness.tsx', mutate })
+  delete globalThis.__fieldLabelActionMarkup
+  try { new Function(code)() } catch (error) { throw new InstrumentError(`保證(三)harness 執行失敗:${String(error?.message ?? error).split('\n')[0]}`) }
+  const markup = globalThis.__fieldLabelActionMarkup
+  if (!markup || typeof markup !== 'object') throw new InstrumentError('保證(三)harness 沒有渲染出任何 HTML')
+  return labelActionMarkupProblems(markup)
+}
+
+const FIELD_TSX = 'components/Field/field.tsx'
+const ACTION_CLASS_LINE = /'inline-flex shrink-0 whitespace-nowrap font-medium rounded-md select-none'/u
+/** 保證(三)的突變:每一個都必須剛好讓「它負責的那一條」紅 */
+const ACTION_MUTANTS = [
+  ['動作塞回 <label> 裡(split 不看次要動作)', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, SPLIT_LINE, 'const split = showInfo && !isViewMode')), '可被標籤的元素'],
+  ['拿掉 whitespace-nowrap', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 font-medium rounded-md select-none'")), 'whitespace-nowrap'],
+  ['動作加上下內距', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 whitespace-nowrap font-medium rounded-md select-none py-1'")), '撐高標籤行'],
+  ['停用不跟 Field', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, /const disabled = Boolean\(disabledProp\) \|\| \(ctx\?\.disabled \?\? false\)/u, 'const disabled = Boolean(disabledProp)')), '沒有跟著停用'],
+  ['沒有 FieldLabel 照畫(標籤行以外的位置)', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, /\{labelArea\}\n(\s*)\{controlArea\}/u, '{labelArea}\n$1{labelNodes.length === 0 && labelActionNodes}\n$1{controlArea}')), '沒有 FieldLabel'],
+]
 const SCAN_ROOTS = ['packages/design-system/src', 'apps']
 // Field 家族的可編輯控件(field-controls.spec.md「4 Field control」)
 const CONTROLS = 'Input|Textarea|Select|Combobox|DatePicker|TimePicker|DateTimePicker|NumberInput|PeoplePicker|SearchInput'
@@ -150,8 +244,18 @@ if (SELFTEST) {
       ['(二)合成:label 沒有 for 必紅', labelMarkupProblems(`<span><label id="tax-id-label">統一編號</label><button aria-label="${INFO_TEXT}"></button></span>`).some((p) => p.includes('for'))],
       ['(二)合成:拿掉 ⓘ 不得讓它綠', labelMarkupProblems('<label for="tax-id" id="tax-id-label">統一編號</label>').some((p) => p.includes('ⓘ 鈕不見了'))],
     )
+    // 保證(三)的對照組:現行必綠;每個突變必紅、而且紅在它負責的那一條
+    const currentActionProblems = await renderedLabelActionProblems()
+    results.push(['(三)現行原始碼必綠', currentActionProblems.length === 0])
+    if (currentActionProblems.length) for (const p of currentActionProblems) console.error(`   現行:${p}`)
+    for (const [name, make, expect] of ACTION_MUTANTS) {
+      const mutate = make()
+      const problems = await renderedLabelActionProblems(mutate)
+      mutate.assertApplied()
+      results.push([`(三)突變「${name}」必紅在「${expect}」`, problems.some((p) => p.includes(expect))])
+    }
   } catch (error) {
-    if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二):${error.message}`); process.exit(2) }
+    if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三):${error.message}`); process.exit(2) }
     throw error
   }
   let ok = true
@@ -181,14 +285,21 @@ for (const file of files.sort()) {
 }
 
 let labelProblems
+let actionProblems
 try {
   labelProblems = await renderedLabelProblems()
+  actionProblems = await renderedLabelActionProblems()
 } catch (error) {
-  if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二):${error.message}`); process.exit(2) }
+  if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三):${error.message}`); process.exit(2) }
   throw error
 }
 
-if (violations.length || labelProblems.length) {
+if (violations.length || labelProblems.length || actionProblems.length) {
+  if (actionProblems.length) {
+    console.error(`❌ <FieldLabelAction> 不合規(${actionProblems.length} 條;packages/design-system/src/components/Field/field.tsx FieldLabel / FieldLabelAction):`)
+    for (const p of actionProblems) console.error(`   - ${p}`)
+    console.error('   正解見 field.spec.md「Field 次要 action 的預留位置」:標籤行右端、不在 <label> 裡、與標籤同字級同行高、不換行、沒有內距。')
+  }
   if (violations.length) {
     console.error(`❌ Field 內的控件自帶 id,標籤關聯會沉默斷掉(${violations.length} 處):`)
     for (const v of violations) console.error(`   - ${v}`)
@@ -201,4 +312,4 @@ if (violations.length || labelProblems.length) {
   }
   process.exit(1)
 }
-console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字)`)
+console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字;<FieldLabelAction> 在標籤行、不在 <label> 裡、單行無內距、停用跟 Field、沒有標籤不畫)`)

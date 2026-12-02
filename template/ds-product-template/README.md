@@ -32,14 +32,19 @@ runtime. Native hook absence never counts as certification and protected CI rema
    `npx --package @qijenchen/design-system@<exact version> qijenchen-ds-init my-product` writes files that are
    byte-identical to this repository at that release (paths, bytes, executable bits) into a new or empty folder.
    The one exception is `package-lock.json`, which the release generates here; in the npm-created folder run
-   `git init` and `npm install --package-lock-only` before step 2.
+   `git init` and `npm install --package-lock-only` before step 2. Adding `--setup` to that command runs
+   `git init` (skipped when `.git` exists), `npm install --package-lock-only`, and step 2 for you, in order;
+   it stops at the first failing step with a non-zero exit and prints the commands to resume from there.
 2. Install the committed snapshot:
 
    ```text
    npm run setup:all
    ```
 
-3. Open the repository with Claude Code, Codex, or another agent that reads `AGENTS.md`/Agent Skills.
+3. Reopen Claude Code, Codex, or another agent that reads `AGENTS.md`/Agent Skills **in the repository
+   root**, and trust the folder when asked (Claude Code asks on the first open). A session opened in
+   another folder loads none of the repository's rules, hooks, or skills and shows no warning; in an
+   untrusted folder, `AGENTS.md`/`CLAUDE.md` are not loaded. No command can reopen the agent for you.
 4. Create the first product app:
 
    ```text

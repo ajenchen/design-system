@@ -43,9 +43,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
+import { installShiftedDate } from './lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import {
-  UNNAMED_CONTROL_RULE, applyA11yLinuxOnlyBaseline, buildA11yBaselineDocument,
+  UNNAMED_CONTROL_RULE, a11yShardIndex, applyA11yLinuxOnlyBaseline, buildA11yBaselineDocument,
   createA11yFingerprintMap,
   createA11yStoryCorpus,
   evaluateA11yRegressionGate,
@@ -69,7 +70,7 @@ try {
   console.error(`❌ ${error.message}`)
   process.exit(2)
 }
-const { limit: LIMIT, tag: TAG, verbose: VERBOSE, gate: GATE, writeBaseline: WRITE_BASELINE } = parsedArgs
+const { limit: LIMIT, tag: TAG, verbose: VERBOSE, gate: GATE, writeBaseline: WRITE_BASELINE, shard: SHARD } = parsedArgs
 // 2026-06-04 baseline-diff gate(Carbon AVT pattern,advisory → enforce-on-new transition):
 //   --baseline-write:跑全掃 → 寫 a11y-baseline.json(現存 violation 快照)。建 / 更新 baseline 用。
 //   --gate:跑全掃 → 對照 baseline,只在「新增 / 增量」violation(regression)fail。CI enforce 用。
@@ -105,6 +106,9 @@ if (stories.length === 0) {
 
 if (TAG) stories = stories.filter(s => s.id.toLowerCase().includes(TAG.toLowerCase()))
 if (LIMIT > 0) stories = stories.slice(0, LIMIT)
+// --gate --shard=<k>/<n>(2026-12-01 BL-046,CI matrix 平行):只掃這一片(切法 = story id 的雜湊,lib/a11y-gate.mjs a11yShardIndex);
+// 判定也只對基線的同一片(evaluateA11yRegressionGate 的 shard)—— 每一片各自對上、聯集 = 全掃對上整份基線
+if (SHARD) stories = stories.filter(s => a11yShardIndex(s.id, SHARD.n) === SHARD.k)
 
 // Second empty-set guard AFTER narrowing — a --tag that matches nothing would also
 // scan 0 stories and vacuously pass. Dev spot-checks must not silently no-op.
@@ -115,7 +119,7 @@ if (stories.length === 0) {
 
 const expectedScanCorpus = createA11yStoryCorpus(stories.map(story => story.id))
 
-console.log(`▶ a11y audit:running axe-core against ${stories.length} stories`)
+console.log(`▶ a11y audit:running axe-core against ${stories.length} stories${SHARD ? `(第 ${SHARD.k}/${SHARD.n} 片)` : ""}`)
 
 const server = await startA11yStaticServer({ rootDirectory: STORYBOOK_DIR, defaultFile: 'iframe.html' })
 const browser = await launchBrowser()
@@ -124,6 +128,9 @@ const browser = await launchBrowser()
 // 「Please use browser.newContext()」(2026-09-25 實測:改成 browser.newPage() 後每一則都成了 audit-error)。
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await ctx.newPage()
+// 日期跟截圖頁同一個偏移時鐘(恆 2026-07-15):日期元件用真實今天判斷的格子(停用、今天標記)會讓違規數隨日曆變(2026-12-01 DatePicker「此刻停用」2 → 3;
+// 理由與錨例住 scripts/lib/shifted-date.mjs)。整輪共用這一個 page,只裝一次。
+await installShiftedDate(page)
 // 表單控件的讀屏名稱(lib/a11y-gate.mjs findUnnamedFormControls;axe 不報自建 combobox,2026-10-21 r1b fields N3):
 // 同一個 page 的 CDP session,換 story(導覽)後照樣有效
 const cdp = await ctx.newCDPSession(page)
@@ -304,6 +311,7 @@ if (GATE) {
     violationsByStory: results.violationsByStory,
     baselineDocument,
     scannedStoryIds: scanCorpus.storyIds,
+    shard: SHARD,
   })
   const { regressions, auditErrors, improved, corpus } = decision
   if (auditErrors.length) console.error(`\n❌ ${auditErrors.length} story 掃描出錯；refusing false-green:${auditErrors.slice(0, 5).join(', ')}${auditErrors.length > 5 ? ' …' : ''}`)

@@ -325,7 +325,7 @@ Select 的值套用時機是**由 onChange handler 的副作用決定**，不是
 - **disabled 選項**:`option.disabled` forward 至 menu item——不可點選,鍵盤導覽自動跳過(cmdk `aria-disabled` 行為)
 - **大量選項**:選單在高度上限內捲動 —— 預設半列原則(最後一列切在半列),`maxHeight`(數字 px 或字串)取代預設、不超出可用高(桌機;手機走原生 `<select>` 不適用;理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」,參數轉給 `../SelectMenu/select-menu.spec.md`「清單的高度上限」),無分頁 / 虛擬捲動——長清單開 `searchable`(見「Searchable 開啟判斷」)
 - **浮層最小寬度(`minWidth`,2026-11-26,產品 canary 回報 C1)**:桌機原樣轉給 SelectMenu,只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),規則住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」;手機走原生 `<select>` 不適用
-- **空值**:無選擇時顯 placeholder;「無選擇是有效狀態」場景開 `clearable`(見「Clearable」)
+- **空值**:無選擇時顯 placeholder(沒傳時 DS 預設「選擇…」,省略號是單一字元,同全 DS;觸控 `display="tag"` 那一處 2026-12-01 前寫成三個英文句點「選擇...」,現在與其他處相同;觸控與桌機每一處都經 I18nProvider `select.placeholder` 換。可搜尋時搜尋框的提示字「搜尋…」與讀屏名稱「搜尋選項」、清除鈕「清除選取」同樣經 `select.searchPlaceholder` / `select.searchAriaLabel` / `select.clear`,0.1.0-beta.158 起);「無選擇是有效狀態」場景開 `clearable`(見「Clearable」)
 
 ---
 

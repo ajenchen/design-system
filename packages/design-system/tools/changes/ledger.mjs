@@ -3,6 +3,7 @@
 // 帳本住 `packages/design-system/ds-changes.json`(出貨後 = node_modules/@qijenchen/design-system/ds-changes.json)。
 // 每節的鍵 = **含這些變更的那個版本號**(下一次發布的版本);節只加不刪,已發布的節逐位元不再改,寫錯用新節的 errata 更正。
 // 一節 = { changes(破壞性變更), errata?, added?(新增), updated?(行為與畫面變更), noVisibleChange?(改到預覽看得見的檔、消費端看不到差異的豁免) };
+// 每個條目(含 noVisibleChange)可帶 backlog: ["BL-###"] = 它解掉的 DS 待辦編號;已發布節的條目由新節的 errata { supersedes, backlog } 補登。
 // 哪些改動算哪一類、誰在什麼時候登記:ds-canonical/references/props-naming.md「相容政策」(唯一住處)。
 // 呼叫端:
 //   - scripts/public-surface-invariant.mjs —— 公開介面比對閘(帳本形狀、與偵測到的破壞性差異逐條對應)
@@ -11,6 +12,9 @@
 //   - scripts/release-github-release.mjs —— GitHub Release 說明的「新增 / 行為與畫面變更 / 破壞性變更」三段(renderReleaseNotes + releaseNotesMissingFromText)
 //   - scripts/build-fork-governance.mjs —— 消費端 hook 的「曾刪除或改名的名字」名單(removedNamesDocument → fork references/ds-removed-names.json)
 //   - ds-canonical/hooks/lib/_ds_removed_names.sh —— DS 作者 repo 裡由 CLI `removed-names` 當場投影同一份名單
+//   - scripts/backlog.mjs —— 待辦正本 done 項(doneRef = 版號)↔ 帳本 backlog 的對應(backlogMentions)
+//   - scripts/governance-check.mjs(產品端 governance:check)—— 以同一套讀法(內嵌,檢查器不載入受管以外的程式)算出已裝版本解掉的編號,
+//     擋產品還留著的 `@ds-workaround BL-###` 暫時做法與等上游的待辦列
 // 本檔只准用 node 內建模組:Release 的 publish job 沒有 npm install,消費端的升版指令也不該多帶依賴。
 
 import { readFileSync } from 'node:fs'
@@ -24,13 +28,17 @@ export const LEDGER_CHANGES = Object.freeze(['removed', 'renamed', 'required', '
 /** 這幾種 change 一定對到比對閘偵測到的差異(寫了卻沒發生 = 紅);behavior / rule 是機器看不到、由作者登記的 */
 export const LEDGER_DETECTED_CHANGES = Object.freeze(['removed', 'renamed', 'required', 'narrowed', 'default'])
 export const LEDGER_FIX_OPS = Object.freeze(['rename-prop', 'rename-export', 'rename-token'])
-const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths'])
-const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec'])
+const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog'])
+const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'backlog'])
 /** 發版說明的「新增」「行為與畫面變更」兩類(鍵 → 段名);破壞性變更仍是 changes。renderer 依序產生 新增 / 行為與畫面變更 / 破壞性變更 */
 export const LEDGER_NOTE_KINDS = Object.freeze({ added: '新增', updated: '行為與畫面變更' })
 export const RELEASE_NOTE_HEADINGS = Object.freeze([LEDGER_NOTE_KINDS.added, LEDGER_NOTE_KINDS.updated, '破壞性變更'])
-const NOTE_KEYS = Object.freeze({ added: new Set(['id', 'target', 'note', 'spec', 'paths', 'exports']), updated: new Set(['id', 'target', 'note', 'spec', 'paths']) })
-const EXEMPTION_KEYS = new Set(['paths', 'exports', 'reason'])
+/** 「解掉的待辦」段名:這一節有任何 backlog 登記(條目、noVisibleChange、勘誤補登)才出這一段,接在三段之後 */
+export const RELEASE_NOTE_BACKLOG_HEADING = '解掉的待辦'
+const NOTE_KEYS = Object.freeze({ added: new Set(['id', 'target', 'note', 'spec', 'paths', 'exports', 'backlog']), updated: new Set(['id', 'target', 'note', 'spec', 'paths', 'backlog']) })
+const EXEMPTION_KEYS = new Set(['paths', 'exports', 'reason', 'backlog'])
+/** DS 待辦正本(governance/backlog/items.json)的編號形狀;帳本的 backlog 只收這種 */
+export const BACKLOG_ID = /^BL-\d{3}$/
 const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange'])
 const ID_SLUG = /^[A-Za-z0-9._:-]+$/
 
@@ -104,11 +112,21 @@ function fixProblems(fix, where) {
   return problems
 }
 
+/** backlog 欄:非空、不重複的 DS 待辦編號(BL-###)—— 只寫這一條**做完**的編號,做一部分的不寫 */
+function backlogFieldProblems(list, where) {
+  if (!Array.isArray(list) || !list.length) return [`${where}:backlog 要是非空陣列(這一條解掉的 DS 待辦編號,例 ["BL-045"])`]
+  const problems = []
+  for (const id of list) if (typeof id !== 'string' || !BACKLOG_ID.test(id)) problems.push(`${where}:backlog 的「${id}」不是 DS 待辦編號(BL-三位數)`)
+  if (new Set(list).size !== list.length) problems.push(`${where}:backlog 有重複`)
+  return problems
+}
+
 function entryShapeProblems(e, where, { erratum = false } = {}) {
   const problems = []
   if (!e || typeof e !== 'object' || Array.isArray(e)) return [`${where}:不是物件`]
   const allowed = erratum ? ERRATUM_KEYS : ENTRY_KEYS
   for (const k of Object.keys(e)) if (!allowed.has(k)) problems.push(`${where}:不認得欄位「${k}」`)
+  if (e.backlog !== undefined) problems.push(...backlogFieldProblems(e.backlog, where))
   const has = (k) => typeof e[k] === 'string' && e[k].trim()
   if (!erratum) {
     for (const k of ['id', 'surface', 'target', 'change', 'do', 'spec']) if (!has(k)) problems.push(`${where}:${k} 空白`)
@@ -166,19 +184,22 @@ function noteShapeProblems(e, where, kind) {
   if (has('spec') && !/^[^「」\s]+「[^「」]+」$/.test(e.spec.trim())) problems.push(`${where}:spec 要寫成「出貨檔路徑「段名」」`)
   problems.push(...pathsProblems(e.paths, where))
   if (e.exports !== undefined && (!Array.isArray(e.exports) || !e.exports.length || !e.exports.every((x) => typeof x === 'string' && x.trim()))) problems.push(`${where}:exports 要是非空的名字陣列(出口名或 ./子路徑)`)
+  if (e.backlog !== undefined) problems.push(...backlogFieldProblems(e.backlog, where))
   return problems
 }
 
 function exemptionShapeProblems(e, where) {
   if (!e || typeof e !== 'object' || Array.isArray(e)) return [`${where}:不是物件`]
   const problems = []
-  for (const k of Object.keys(e)) if (!EXEMPTION_KEYS.has(k)) problems.push(`${where}:不認得欄位「${k}」(noVisibleChange 只有 paths / exports / reason)`)
+  for (const k of Object.keys(e)) if (!EXEMPTION_KEYS.has(k)) problems.push(`${where}:不認得欄位「${k}」(noVisibleChange 只有 paths / exports / reason / backlog)`)
   if (typeof e.reason !== 'string' || !e.reason.trim()) problems.push(`${where}:reason 空白 —— 「無使用者可見變化」一定要寫理由`)
   else {
     const n = sentenceCount(e.reason)
     if (n < 1 || n > 3) problems.push(`${where}:reason 要一到三句(實得 ${n} 句)`)
   }
-  if (e.paths === undefined && e.exports === undefined) problems.push(`${where}:要寫 paths 或 exports(豁免的是哪些檔 / 出口)`)
+  // 只帶 backlog 的一條 = 「這些待辦做完了,但沒有畫面 / API 變化」(DS 內部工具、CI、規格說明更正等)
+  if (e.paths === undefined && e.exports === undefined && e.backlog === undefined) problems.push(`${where}:要寫 paths、exports 或 backlog(豁免的是哪些檔 / 出口,或哪些做完但沒有畫面 / API 變化的待辦)`)
+  if (e.backlog !== undefined) problems.push(...backlogFieldProblems(e.backlog, where))
   if (e.paths !== undefined) problems.push(...pathsProblems(e.paths, where))
   if (e.exports !== undefined && (!Array.isArray(e.exports) || !e.exports.length || !e.exports.every((x) => typeof x === 'string' && x.trim()))) problems.push(`${where}:exports 要是非空的名字陣列(出口名或 ./子路徑)`)
   return problems
@@ -192,7 +213,8 @@ export function parseSpecRef(spec) {
 
 /**
  * 帳本自己的形狀(不需要知道公開介面):節的鍵是版本號、依版本排序、欄位齊全、id 全帳本唯一(changes / added / updated 共用一套)
- * 且以節的版本開頭、errata 指到更早一節 changes 的 id、paths 不准太寬、noVisibleChange 一定有理由。回 problems(字串陣列)。
+ * 且以節的版本開頭、errata 指到更早一節的條目 id(changes 可更正任何欄位;added / updated 只能補登 backlog)、paths 不准太寬、
+ * noVisibleChange 一定有理由、backlog 只收 BL-###。回 problems(字串陣列)。
  */
 export function ledgerShapeProblems(ledger) {
   const problems = []
@@ -201,6 +223,7 @@ export function ledgerShapeProblems(ledger) {
   const keys = Object.keys(ledger.releases)
   if (keys.join('\n') !== sections.map(([v]) => v).join('\n')) problems.push('releases 的節要依版本由舊到新排')
   const ids = new Map()
+  const noteIds = new Map()
   const allIds = new Map()
   const claimId = (e, version, where) => {
     if (typeof e?.id !== 'string') return false
@@ -225,7 +248,7 @@ export function ledgerShapeProblems(ledger) {
       section[kind].forEach((e, i) => {
         const where = `${at}.${kind}[${i}]${e?.id ? `(${e.id})` : ''}`
         problems.push(...noteShapeProblems(e, where, kind))
-        claimId(e, version, where)
+        if (claimId(e, version, where)) noteIds.set(e.id, version)
       })
     }
     if (section.noVisibleChange !== undefined) {
@@ -237,9 +260,13 @@ export function ledgerShapeProblems(ledger) {
       section.errata.forEach((e, i) => {
         const where = `${at}.errata[${i}]`
         problems.push(...entryShapeProblems(e, where, { erratum: true }))
-        const target = typeof e?.supersedes === 'string' ? ids.get(e.supersedes) : undefined
+        const supersedes = typeof e?.supersedes === 'string' ? e.supersedes : undefined
+        const noteTarget = supersedes ? noteIds.get(supersedes) : undefined
+        const target = supersedes ? ids.get(supersedes) ?? noteTarget : undefined
         if (!target) problems.push(`${where}:supersedes「${e?.supersedes}」不是更早一節的條目 id`)
         else if (compareVersions(target, version) >= 0) problems.push(`${where}:supersedes 只能更正更早的節(${e.supersedes} 在 ${target})`)
+        // 新增 / 行為與畫面變更條目的欄位是給人讀的說明,已發布就不改;能補的只有它解掉的待辦編號
+        if (noteTarget && Object.keys(e).some((k) => k !== 'supersedes' && k !== 'backlog')) problems.push(`${where}:${supersedes} 是新增 / 行為與畫面變更條目,勘誤只能補登 backlog`)
         if (Object.keys(e ?? {}).length < 2) problems.push(`${where}:勘誤沒有更正任何欄位`)
       })
     }
@@ -271,8 +298,12 @@ export function entriesBetween(ledger, { from = null, to }) {
       const entry = structuredClone(raw)
       const corrected = []
       for (const { version: ev, e } of errata.get(raw.id) ?? []) {
-        for (const [k, v] of Object.entries(e)) if (k !== 'supersedes') entry[k] = structuredClone(v)
-        corrected.push(ev)
+        for (const [k, v] of Object.entries(e)) {
+          if (k === 'supersedes') continue
+          entry[k] = k === 'backlog' ? [...new Set([...(entry.backlog ?? []), ...v])] : structuredClone(v)
+        }
+        // 只補登待辦編號不算更正(做法 / 規格都沒變)
+        if (Object.keys(e).some((k) => k !== 'supersedes' && k !== 'backlog')) corrected.push(ev)
       }
       if (corrected.length) entry.corrected = corrected
       out.push({ version, entry })
@@ -281,8 +312,42 @@ export function entriesBetween(ledger, { from = null, to }) {
   return out
 }
 
+// ── 解掉的待辦編號 ────────────────────────────────────────────────────────────────
+/**
+ * 帳本裡每一筆「解掉的 DS 待辦編號」登記(to 省略 = 全帳本;消費端給已裝版本,只看 ≤ 它的節):
+ *   - 條目(changes / added / updated)的 backlog:resolvedIn = 條目所在的節;
+ *   - 勘誤補登(errata 的 backlog):寫在新節、resolvedIn = 被更正條目所在的節(已發布節不改,所以用這個補);
+ *   - noVisibleChange 的 backlog(做完但沒有畫面 / API 變化;寫在做完那一版或之後的節補登):resolvedIn = 所在的節(= 最晚在這一版)。
+ * 回 [{ id, section, resolvedIn, via: 'changes' | 'added' | 'updated' | 'errata' | 'noVisibleChange', entry: 條目 id(noVisibleChange = null), reason? }],
+ * 依節的版本、帳本內順序排。DS 端 scripts/backlog.mjs 比對正本;產品端 governance-check.mjs 內嵌同一套讀法。
+ */
+export function backlogMentions(ledger, { to = null } = {}) {
+  const sections = ledgerSections(ledger).filter(([version]) => !to || compareVersions(version, to) <= 0)
+  const entryVersion = new Map()
+  for (const [version, section] of sections) {
+    for (const kind of ['changes', ...Object.keys(LEDGER_NOTE_KINDS)]) {
+      for (const e of section?.[kind] ?? []) if (typeof e?.id === 'string') entryVersion.set(e.id, version)
+    }
+  }
+  const out = []
+  const push = (list, base) => { for (const id of Array.isArray(list) ? list : []) out.push({ id, ...base }) }
+  for (const [version, section] of sections) {
+    for (const kind of ['changes', ...Object.keys(LEDGER_NOTE_KINDS)]) {
+      for (const e of section?.[kind] ?? []) push(e?.backlog, { section: version, resolvedIn: version, via: kind, entry: e?.id ?? null })
+    }
+    for (const e of section?.errata ?? []) {
+      if (!e?.backlog) continue
+      push(e.backlog, { section: version, resolvedIn: entryVersion.get(e.supersedes) ?? null, via: 'errata', entry: e.supersedes ?? null })
+    }
+    for (const e of section?.noVisibleChange ?? []) push(e?.backlog, { section: version, resolvedIn: version, via: 'noVisibleChange', entry: null, reason: e?.reason ?? '' })
+  }
+  return out
+}
+
 // ── 發布說明 ──────────────────────────────────────────────────────────────────────
 const oneLine = (s) => String(s ?? '').trim().replace(/\s*\n\s*/g, ' ')
+/** 只補登 backlog 的勘誤(不更正任何做法 / 規格):發布說明放在「解掉的待辦」段,不列進破壞性變更的勘誤 */
+const isBacklogOnlyErratum = (e) => Object.keys(e ?? {}).every((k) => k === 'supersedes' || k === 'backlog')
 const CHANGE_LABEL = Object.freeze({ removed: '移除', renamed: '改名', required: '改必填', narrowed: '收窄', default: '預設值', behavior: '行為', rule: '規則' })
 
 /** GitHub Release「破壞性變更」段:帳本那一節(含 errata)→ markdown。節不存在或沒有條目 → 空字串。 */
@@ -290,7 +355,8 @@ export function renderReleaseSection(ledger, version) {
   const problems = ledgerShapeProblems(ledger)
   if (problems.length) throw new LedgerError(`帳本形狀不對:${problems.slice(0, 3).join(';')}`)
   const section = ledger.releases[version]
-  if (!section || (!section.changes?.length && !section.errata?.length)) return ''
+  const corrections = (section?.errata ?? []).filter((e) => !isBacklogOnlyErratum(e))
+  if (!section || (!section.changes?.length && !corrections.length)) return ''
   const fixable = section.changes.filter((e) => e.fix).length
   const lines = [
     `## 破壞性變更(${section.changes.length} 條)`,
@@ -299,9 +365,9 @@ export function renderReleaseSection(ledger, version) {
     '',
     ...section.changes.map((e) => `- \`${e.id}\` ${CHANGE_LABEL[e.change] ?? e.change} \`${e.target}\`${e.to ? ` → \`${e.to}\`` : ''}${e.fix ? '(可自動改)' : ''}:${oneLine(e.do)}(規格:${oneLine(e.spec)})`),
   ]
-  if (section.errata?.length) {
+  if (corrections.length) {
     lines.push('', '### 勘誤(更正更早版本的條目)', '')
-    for (const e of section.errata) lines.push(`- 更正 \`${e.supersedes}\`:${Object.entries(e).filter(([k]) => k !== 'supersedes').map(([k, v]) => `${k} = ${typeof v === 'string' ? oneLine(v) : JSON.stringify(v)}`).join(';')}`)
+    for (const e of corrections) lines.push(`- 更正 \`${e.supersedes}\`:${Object.entries(e).filter(([k]) => k !== 'supersedes').map(([k, v]) => `${k} = ${typeof v === 'string' ? oneLine(v) : JSON.stringify(v)}`).join(';')}`)
   }
   return lines.join('\n')
 }
@@ -332,7 +398,45 @@ export function renderReleaseNotes(ledger, version) {
   const section = ledger.releases[version]
   const breaking = renderReleaseSection(ledger, version)
     || [`## ${RELEASE_NOTE_HEADINGS[2]}(0 條)`, '', `帳本「${version}」節沒有登記${RELEASE_NOTE_HEADINGS[2]}。`].join('\n')
-  return [renderNoteSection(section, version, 'added'), renderNoteSection(section, version, 'updated'), breaking].join('\n\n')
+  const backlog = renderBacklogSection(ledger, version)
+  return [renderNoteSection(section, version, 'added'), renderNoteSection(section, version, 'updated'), breaking, ...(backlog ? [backlog] : [])].join('\n\n')
+}
+
+/**
+ * 「解掉的待辦」段:這一節寫到的每個 DS 待辦編號(條目的 backlog、無使用者可見變化、勘誤補登更早條目),一個編號一行。
+ * 這一節沒有任何 backlog 登記 → 空字串(不出段)。勘誤補登的條目 id 只在這一段出現,讀回驗收靠它。
+ */
+export function renderBacklogSection(ledger, version) {
+  const mentions = backlogMentions(ledger, { to: version }).filter((m) => m.section === version)
+  if (!mentions.length) return ''
+  const byId = new Map()
+  for (const m of mentions) {
+    if (!byId.has(m.id)) byId.set(m.id, [])
+    byId.get(m.id).push(m)
+  }
+  const ids = [...byId.keys()].sort()
+  const lines = [
+    `## ${RELEASE_NOTE_BACKLOG_HEADING}(${ids.length} 項)`,
+    '',
+    `來源:套件內 \`${LEDGER_PACKAGE_PATH}\` 的「${version}」節(條目的 \`backlog\`、noVisibleChange 的 \`backlog\`、勘誤補登)。產品端程式裡標 \`@ds-workaround BL-###\` 的暫時做法、待辦裡等這些編號的列,升到這一版後 \`npm run governance:check\` 會擋下,拿掉暫時做法、改用 DS 再結案。`,
+    '',
+  ]
+  for (const id of ids) {
+    const ms = byId.get(id)
+    const current = ms.filter((m) => m.via !== 'errata' && m.via !== 'noVisibleChange').map((m) => `\`${m.entry}\``)
+    const backfilled = new Map()
+    for (const m of ms.filter((x) => x.via === 'errata')) {
+      if (!backfilled.has(m.resolvedIn)) backfilled.set(m.resolvedIn, [])
+      backfilled.get(m.resolvedIn).push(`\`${m.entry}\``)
+    }
+    const parts = [
+      ...(current.length ? [current.join('、')] : []),
+      ...[...backfilled].map(([v, entries]) => `${entries.join('、')}(${v ?? '?'} 已做完,本版補登)`),
+      ...ms.filter((m) => m.via === 'noVisibleChange').map((m) => `沒有畫面 / API 變化 —— ${oneLine(m.reason)}`),
+    ]
+    lines.push(`- ${id}:${parts.join(';')}`)
+  }
+  return lines.join('\n')
 }
 
 /** 發布說明讀回驗收:那一節每個條目 id(changes、勘誤指到的 id、added、updated)都要出現在說明裡(整個 id 比對,不比子字串) */

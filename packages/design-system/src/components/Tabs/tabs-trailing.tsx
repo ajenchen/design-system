@@ -88,7 +88,7 @@ export type TabsListLabels = HorizontalOverflowLabels
 
 /** @internal DS 預設讀屏名稱(= 2026-11-29 前寫死的字) */
 export const TABS_LIST_DEFAULT_LABELS: TabsListLabels = {
-  overflowMenu: (count) => `頁籤選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數,只經 labels prop)
+  overflowMenu: (count) => `頁籤選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
 }
 

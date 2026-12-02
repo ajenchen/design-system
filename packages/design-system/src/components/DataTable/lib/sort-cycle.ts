@@ -89,7 +89,7 @@ export function columnMenuSortItems(sorting: SortingState, columnId: string): So
 /**
  * 排序相關的介面字串(選單項、讀屏描述、播報句)集中在這裡,同 `../data-table-filter-labels.ts` 的 labels 形狀
  * (介面 + 預設值;要帶參數的句子寫成函式)。這一份是**表頭**的(⌄ 選單、順位描述、播報):2026-11-27(workspace H42)起整份併進
- * DataTable 的 `labels`(`../data-table.tsx` `DataTableLabels extends DataTableSortLabels`,鍵名不變;字串鍵另可經 I18nProvider `data-table`),
+ * DataTable 的 `labels`(`../data-table.tsx` `DataTableLabels extends DataTableSortLabels`,鍵名不變;每個鍵另可經 I18nProvider `data-table`,帶參數的句子給函式),
  * 元件把合併後的那一份交給下面兩支函式,不在各處另寫字串。排序**面板**的字在下面 `DataTableSortManagerLabels`(已開放)。
  * 字眼只用 DS 既有的「排序 / 升冪 / 降冪 / 取消排序」(user 2026-10-30「1. 就用ds的字眼就好」)。
  * 整組播報句(`announceSorted` / `announceRemoved` / `announceSummary*` / `announceOthersCleared` / `announceRemaining` / `announceNone`)與句型
@@ -117,6 +117,11 @@ export interface DataTableSortLabels {
   /** 播報:拿掉之後只剩一欄 / 一欄都沒有 */
   announceRemaining: (column: string, direction: string) => string
   announceNone: string
+  /**
+   * 播報裡句與句、整串裡欄與欄之間的接字(2026-12-01,BL-087;修前寫死,英文產品聽到「…ascending,other sorts cleared」沒有空白)。
+   * 預設半形逗號(= 修前的字);名字同 Toast 的 I18nProvider `toast.announcementSeparator`(同一件事)。
+   */
+  announcementSeparator: string
 }
 
 export const DATA_TABLE_SORT_DEFAULT_LABELS: DataTableSortLabels = {
@@ -133,17 +138,19 @@ export const DATA_TABLE_SORT_DEFAULT_LABELS: DataTableSortLabels = {
   announceSummaryEntry: (priority, column, direction) => `${priority} ${column} ${direction}`,
   announceRemaining: (column, direction) => `目前依 ${column} ${direction}排序`,
   announceNone: '目前沒有排序',
+  announcementSeparator: ',',
 }
 
 /**
  * 排序面板(`../data-table-sort-manager.tsx` `DataTableSortManager`)上的字 —— 2026-11-15 起產品可經面板的 `labels` 換字(A11)。
- * 形狀照抄篩選面板(`../data-table-filter-labels.ts`):介面 + 預設值 + `resolve…Labels` 淺合併;面板收 `labels?: Partial<…>`,
+ * 形狀照抄篩選面板(`../data-table-filter-labels.ts`):介面 + 預設值;面板收 `labels?: Partial<…>`,取值 `labels` prop → I18nProvider
+ * `data-table-sort-manager.<鍵>` → 下方預設(2026-12-01 起,BL-087;面板用 `useI18nLabels`),
  * 由面板檔再出口預設值與型別(本檔是 lib/ = internal,不進 root barrel)。鍵名沿用篩選面板同義的那幾個
  * (`title` / `resetToDefault` / `resetToDefaultDone` / `clearAll` / `clearAllDone` / `close` / `fieldAriaLabel` / `deleteCondition`),
  * 面板自己才有的照同一個造字法(`addFilter` → `addSort`、`operatorAriaLabel` → `directionAriaLabel`)。
  * 預設值 = 開放之前寫死在面板裡的字,一字未改;「升冪 / 降冪」與上面表頭那一份是同一個詞,只寫一次。
  * 不在這裡:欄位名稱(consumer 的 `ColumnDef`,同篩選面板);拖曳把手的讀屏操作說明與拖曳時的播報句(全 DS 共用的
- * `../../../lib/drag-announcements.ts`,那一份還沒有換字管道)。
+ * `../../../lib/drag-announcements.ts`,經 I18nProvider `drag-announcements` 換)。
  */
 export interface DataTableSortManagerLabels {
   /** 標題列的標題 */
@@ -190,11 +197,6 @@ export const DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS: DataTableSortManagerLabels 
   dragToReorder: '拖曳重排',
 }
 
-/** 面板的 `labels`(只給要換的那幾個)與預設值淺合併 —— 同篩選面板 `resolveDataTableFilterPanelLabels`(這一份沒有巢狀 map)。 */
-export function resolveDataTableSortManagerLabels(overrides?: Partial<DataTableSortManagerLabels>): DataTableSortManagerLabels {
-  return { ...DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, ...overrides }
-}
-
 /** 數字最多顯示到 9,第 10 個以後一律「9+」(Badge `max` 的「max+」寫法,`../../Badge/badge.tsx`)。 */
 export const SORT_PRIORITY_DISPLAY_MAX = 9
 
@@ -234,16 +236,17 @@ export function sortChangeAnnouncement(
   labels: DataTableSortLabels = DATA_TABLE_SORT_DEFAULT_LABELS,
 ): string {
   const dir = (s: SortingState[number]) => (s.desc ? labels.descending : labels.ascending)
-  const summary = () => labels.announceSummary(next.length, next.map((s, i) => labels.announceSummaryEntry(i + 1, labelOf(s.id), dir(s))).join(','))
+  const sep = labels.announcementSeparator
+  const summary = () => labels.announceSummary(next.length, next.map((s, i) => labels.announceSummaryEntry(i + 1, labelOf(s.id), dir(s))).join(sep))
   const entry = next.find((s) => s.id === columnId)
   if (!entry) {
     const removed = labels.announceRemoved(labelOf(columnId))
-    if (next.length === 0) return `${removed},${labels.announceNone}`
-    if (next.length === 1) return `${removed},${labels.announceRemaining(labelOf(next[0].id), dir(next[0]))}`
-    return `${removed},${summary()}`
+    if (next.length === 0) return `${removed}${sep}${labels.announceNone}`
+    if (next.length === 1) return `${removed}${sep}${labels.announceRemaining(labelOf(next[0].id), dir(next[0]))}`
+    return `${removed}${sep}${summary()}`
   }
   const sorted = labels.announceSorted(labelOf(columnId), dir(entry))
-  if (next.length >= 2) return `${sorted},${summary()}`
+  if (next.length >= 2) return `${sorted}${sep}${summary()}`
   const othersCleared = previous.some((s) => s.id !== columnId)
-  return othersCleared ? `${sorted},${labels.announceOthersCleared}` : sorted
+  return othersCleared ? `${sorted}${sep}${labels.announceOthersCleared}` : sorted
 }

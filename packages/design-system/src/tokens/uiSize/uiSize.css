@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
 
    rem 單位,尊重使用者瀏覽器字體設定(WCAG)。透過 data-density / data-ui-size 切換 md / lg;
-   有大密度覆寫的值,下方「鎖回一般密度」段必須有它(token-creation-invariant C5);
+   有寬鬆密度覆寫的值,下方「鎖回標準密度」段必須有它(token-creation-invariant C5);
    用 var() 組出來的值住最下方「衍生值」段,在每個換密度的元素上重算(test-density-subtree-token-parity)。
 
    每一顆屬於哪一類、主人是誰、住處在哪 → tokens/token-registry.json(唯一一份;本檔頭不重列)。
@@ -120,8 +120,8 @@
   --chrome-header-height: 3.5rem; /* 56px(lg density) */
 }
 
-/* 鎖回一般密度(2026-04-22 起):祖先(例:html[data-density="lg"])的大密度值已經繼承下來時,
-   某一塊宣告 `data-density="md"` 或 `data-ui-size="md"` 必須能回到 :root 的值(大密度頁面裡的一般密度區塊靠這一段)。
+/* 鎖回標準密度(2026-04-22 起):祖先(例:html[data-density="lg"])的寬鬆密度值已經繼承下來時,
+   某一塊宣告 `data-density="md"` 或 `data-ui-size="md"` 必須能回到 :root 的值(寬鬆密度頁面裡的標準密度區塊靠這一段)。
    2026-06-15 起 Popover / DropdownMenu / Tooltip 都不在根元素寫 data-density="md"(density.spec.md 情境 1),
    原註解「subtree 元件(Popover / DropdownMenu / Tooltip 等)宣告 data-density="md"」已不成立(稽核 R7-06)。 */
 [data-ui-size="md"],
@@ -135,7 +135,7 @@
      像素相等恆等式(md-lock subtree 必須與 root md 逐 token 相等)。值 = :root md default。 */
   --chrome-header-height: 3rem; /* 48px — md default */
 
-  /* 樹狀縮排 --tree-indent-* 不隨密度變,只宣告在 :root(2026-11-15 刪掉這裡的同值重寫:它沒有大密度覆寫可以回復,
+  /* 樹狀縮排 --tree-indent-* 不隨密度變,只宣告在 :root(2026-11-15 刪掉這裡的同值重寫:它沒有寬鬆密度覆寫可以回復,
      重寫一次只會讓它看起來像會切換;稽核 P18) */
 }
 

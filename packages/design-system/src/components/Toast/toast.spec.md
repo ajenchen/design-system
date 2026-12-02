@@ -106,10 +106,11 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 - **DS 自帶完整 announcer**：consumer 只需在 app root 掛一次 `<Toaster />`，不必、也不應另建 live region。`Toaster` 就地渲染三個 DOM siblings：Sonner 視覺 `<section aria-live="polite">`、DS polite region、DS assertive region；後兩者不在 Sonner section 內。
 - **視覺 Toast 不是 live region**：Sonner 2.0.7 在 `dist/index.mjs` 寫死 viewport `<section aria-live="polite" aria-relevant="additions text" aria-atomic="false">`，`Toaster` props 沒有對應 override；每則 visual toast 則是 `tabIndex=0` 的 `<li data-sonner-toast>`，custom JSX 放在其內。DS 因此把 custom visual root 設為 `role="group" aria-live="off"`，將其從 Sonner 父層 polite 變更播報中切出，避免重複播報或 warning / error 被父層降成 polite。`aria-live` 是 inherited ARIA state，明確 `off` 是對父層的局部 override，且不會從 accessibility tree 隱藏內容。
 - **不用 `aria-hidden` 隱藏視覺 Toast**：Sonner `<li>` 仍可由 ⌥T / Alt+T hotkey 聚焦，group 內的標題、描述、action 和 dismiss 仍可被閱讀與操作。含互動子元素的 toast 不可包在 `aria-hidden` 中。
+- **標題與描述接成一句播報**:有描述時,朗讀區的字 = 標題 + 接字 + 描述;接字預設全形句號「。」,可經 I18nProvider `toast.announcementSeparator` 換(英文產品例:句點加空白;`<Toaster>` 要在 I18nProvider 裡)。2026-12-01 前寫死「。」,英文介面也接全形句號。
 - **連續相同訊息仍會播報**：`toast()` 每次呼叫都產生單調遞增 sequence，announcer 會 replace live region 的 text node；即使文案完全相同也有可觀察的 child-list mutation，不會因 React 相同 string 而被略過。
 - **SSR-safe**：module scope 只保留 listener / sequence，render 期間不讀 `window` / `document`；DOM text-node 更新只在 client `useEffect` 訂閱後執行。`Toaster` 尚未 mount 前呼叫 `toast()` 不會製造 server-side DOM side effect，app-level 合約仍是先在 root 安裝單一 `Toaster`。
 - **action 與關閉鈕之間的分隔線**（2026-08-06 補；原本未定義）：由 Notice 基座自動放，與 Alert 完全一致——兩者共用同一個 suffix 容器與同一顆 X（`notice.tsx`）。語意 SSOT → `patterns/action-bar/action-bar.spec.md` 第五節理由 3（誤觸保護）：有 `action` 時加，只有 X 時不加。**不因 action 的 variant（tertiary 有框 / text 無框）而改變**——結構相同就該行為相同
-- **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,DS 預設「通知」(sonner 在後面接跳進清單的快捷鍵,讀成「通知 alt+T」);DS 預設文案 = 中文(`../../lib/i18n/README.md`「Fallback chain」3),consumer 要別的語言就傳這個 prop。2026-10-20 前沒傳,地標是 sonner 預設英文「Notifications alt+T」,同一則 Toast 的關閉鈕卻是「關閉通知」(獨立驗證 OV-V05)。
+- **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,DS 預設「通知」(sonner 在後面接跳進清單的快捷鍵,讀成「通知 alt+T」);DS 預設文案 = 中文(`../../lib/i18n/README.md`「Fallback chain」3),consumer 要別的語言就傳這個 prop,或經 I18nProvider `toast.containerAriaLabel`(0.1.0-beta.158 起;prop 勝過 I18nProvider)。2026-10-20 前沒傳,地標是 sonner 預設英文「Notifications alt+T」,同一則 Toast 的關閉鈕卻是「關閉通知」(獨立驗證 OV-V05)。
 - **關閉按鈕**：畫面上可見的 X 關閉鈕由 Notice 渲染（`<Button dismiss aria-label="關閉通知">`，見 `../Notice/notice.tsx`），已自帶 `aria-label`，不是 sonner 內建 close 鈕（本 DS 用 `sonner.custom` + `unstyled`，未開 `closeButton`）。若 consumer 自訂 `action`，務必為自訂互動元素提供 `aria-label`。
 - **自動關閉計時器與鍵盤暫停路徑**（2026-07-05 D4）：sonner 計時器只在滑鼠 hover / pointer 按住 / 分頁切離時暫停——**Tab 鍵盤焦點進入 toast 不暫停倒數**（sonner 2.x 行為，`expanded / interacting` 只由 mouse / pointer 事件設定）。鍵盤替代路徑是 sonner 內建 hotkey **⌥T（Option+T / Alt+T）**：焦點跳入 toast 區域並展開 stack（`expanded=true`）→ 倒數暫停，焦點離開後恢復。為給鍵盤使用者足夠反應時間，含 `action` 的 toast 預設 `duration` 加長為 10000ms（見「API」段；WCAG 2.2.1 Timing Adjustable）。
 
@@ -254,6 +255,7 @@ Toast 的 public API 是 `toast()` 函式(imperative 觸發)+ `<Toaster />` Prov
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `alert.spec.md`
+- `coachmark.spec.md`
 - `dialog.spec.md`
 - `form-validation.spec.md`
 - `notice.spec.md`

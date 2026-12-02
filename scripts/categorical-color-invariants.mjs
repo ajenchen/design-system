@@ -3,11 +3,13 @@
  * @gate-contract
  *   保證: 12 色相的 categorical map 名實一致、無漏色相、引用的 token 都存在;實心底字色照「實心底字色原則」分桶
  *         (白字對比不低於綠色 → 白、低於 → 深,門檻由 primitives 現算,CAT_SOLID / CAT_SOLID_TOKENS / 檔頭實測表 / tag.spec.md 色彩對照表四處一致,
- *         深字桶深字對比 ≥ 3:1),沒有元件自己寫死實心底的字色;而且色階號碼 = 離所在底色多遠
+ *         深字桶深字對比 ≥ 3:1),沒有元件自己寫死實心底的字色;實心底上的一切前景(勾選框的勾號 / 半選橫槓也是,2026-12-01 user)
+ *         只走這條:checkbox.tsx 勾號色 = CAT_SOLID_TOKENS[color].text,categorical-color.ts 決定實心底前景的表只有 CAT_SOLID / CAT_SOLID_TOKENS;而且色階號碼 = 離所在底色多遠
  *         (淺色號碼越大越深、深色號碼越大越亮,每一種底上都成立,深色每一階都比底亮)。
  *   紅: 把某色相偷換成別的色相 → I1 指名該 map 與色相並紅;把深色 step-2 退回往純黑退的舊公式 → I5 指名色相、底與哪兩階並紅;
  *       turquoise 放回深字 / amber 改白字 → I4 指名該 map 與色相並紅;綠色調暗到比橘色暗 → 門檻跟著上移、I4 指名 orange 換桶並紅;
- *       amber 調暗跨過門檻 → I4 換桶格紅並寫明「需 user 確認」;寫死 orange-6 底配 text-white → I6 指名檔:行並紅
+ *       amber 調暗跨過門檻 → I4 換桶格紅並寫明「需 user 確認」;寫死 orange-6 底配 text-white → I6 指名檔:行並紅;
+ *       塞回第三張「色相 → 白 / 深」表 → I4 單一來源格紅;checkbox.tsx 勾號自己判色 → I4 勾號接線格紅
  *       (test-categorical-color-invariants.mjs 全部對照都跑)。
  *   綠: 現行色票全綠。不是抽籤 —— 純靜態解析 primitives.css / semantic.css / categorical-color.ts / tag.spec.md 並用固定公式算色,
  *       掃描是檔案系統走訪,沒有瀏覽器、沒有時間相依,同一份 worktree 重複跑結果恆等。
@@ -226,6 +228,33 @@ for (const h of HUES) {
   rec('I4', `tag.spec.md 色彩對照表 ${h} 的 solid 文字 = ${bucketWord(bucket)}字`, specBucket === bucket,
     specBucket === 'missing' ? '表裡找不到這一列' : `規格寫${specBucket === 'unknown' ? '無法辨識的' : bucketWord(specBucket)}字,現算${bucketWord(bucket)}字 —— 規格與程式要同一份(${moved ? BUCKET_CHANGE_NOTE : PRINCIPLE_NOTE})`)
 }
+
+// ── I4 前景單一來源(2026-12-01,BL-127):實心底上的**一切前景**(字、圖示、勾選框的勾號 / 半選橫槓、移除 ×)只走上面那條原則 ──
+//    根因:原則當初被寫成「實心底上的字」,審查者把勾號當成另一條規則、照 WCAG 1.4.11 3:1 另立一張表(CAT_SOLID_INDICATOR)改了色,
+//    user 2026-12-01 否決(原話在 categorical-color.ts「實心底字色原則」docblock)。兩格把「同一張表」釘死:
+//    (a) 接線:Checkbox `color` 的勾號色 = CAT_SOLID_TOKENS[color].text(與 Tag 實心款同一張表),不自己判色;
+//    (b) 單一來源:categorical-color.ts 裡「色相 → 白 / 深前景」的表只准 CAT_SOLID / CAT_SOLID_TOKENS 兩張,出現第三張就紅。
+//    對照組(test-categorical-color-invariants.mjs 6b):塞回一張像 CAT_SOLID_INDICATOR 的表 → (b) 紅;checkbox 改成自己判色 → (a) 紅。
+const SOLID_FOREGROUND_MAPS = ['CAT_SOLID', 'CAT_SOLID_TOKENS']
+const FOREGROUND_NOTE = '實心底上的前景(字、圖示、勾號 / 半選橫槓、移除 ×)只照「實心底字色原則」,前景色只從 CAT_SOLID / CAT_SOLID_TOKENS 取;不得以 WCAG 1.4.11 的 3:1 或任何 a11y 閘 / 稽核 / 審查為由另立一張表或改色(user 2026-12-01;原則要改只有 user 主動提)'
+const checkboxSrc = readFileSync(process.env.CATEGORICAL_COLOR_CHECKBOX ?? join(ROOT, 'packages/design-system/src/components/Checkbox/checkbox.tsx'), 'utf8')
+rec('I4', '勾號接線:checkbox.tsx 的 --checkbox-accent-fg = CAT_SOLID_TOKENS[color].text(與 Tag 實心款同一張表)',
+  /'--checkbox-accent-fg':\s*CAT_SOLID_TOKENS\[color\]\.text\s*,/.test(checkboxSrc), `checkbox.tsx 的勾號色沒有直接取 CAT_SOLID_TOKENS[color].text —— ${FOREGROUND_NOTE}`)
+const foregroundRe = /on-emphasis|'(?:white|dark)'|"(?:white|dark)"|text-(?:white|black)\b|#fff\b|#000\b/
+const extraForegroundMaps = []
+for (const m of src.matchAll(/^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\b[^=\n]*=\s*\{/gm)) {
+  const name = m[1]
+  let depth = 0, i = m.index + m[0].length - 1
+  for (; i < src.length; i++) {
+    if (src[i] === '{') depth++
+    else if (src[i] === '}') { depth--; if (depth === 0) break }
+  }
+  const body = src.slice(m.index + m[0].length, i)
+  const hueKeys = HUES.filter((h) => new RegExp(`^\\s*(?:'${h}'|${h.includes('-') ? `'${h}'` : h})\\s*:`, 'm').test(body)).length
+  if (hueKeys >= 2 && foregroundRe.test(body) && !SOLID_FOREGROUND_MAPS.includes(name)) extraForegroundMaps.push(`${name}(${hueKeys} 個色相)`)
+}
+rec('I4', `單一來源:categorical-color.ts 決定實心底前景的表只有 ${SOLID_FOREGROUND_MAPS.join(' / ')}`, extraForegroundMaps.length === 0,
+  `多出 ${extraForegroundMaps.join('、')} —— ${FOREGROUND_NOTE}`)
 
 // 每次都印:門檻(對照組靠它看出門檻是現算的)+ 每個色相兩個模式的白字對比與桶
 const measurementTable = [

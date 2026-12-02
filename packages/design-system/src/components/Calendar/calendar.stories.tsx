@@ -4,8 +4,25 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { Plus } from 'lucide-react'
-import { Calendar, type CalendarEvent, type CalendarLabels } from './calendar'
+import { CalendarPlus, ChevronDown, Download, Filter, Layers, ListTodo, MoreHorizontal, Plus, Settings } from 'lucide-react'
+import {
+  Calendar,
+  CalendarAddEventSourceButton,
+  CalendarCreateButton,
+  CalendarNavigation,
+  CalendarNextButton,
+  CalendarPrevButton,
+  CalendarTitle,
+  CalendarTodayButton,
+  CalendarViewSwitch,
+  type CalendarEvent,
+  type CalendarEventSource,
+  type CalendarLabels,
+} from './calendar'
+import { cn } from '@/lib/utils'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Popover, PopoverBody, PopoverContent, PopoverFooter, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Command, CommandGroup, CommandItem, CommandList } from '@/design-system/components/Command/command'
 import { CalendarDemo } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
@@ -623,10 +640,382 @@ export const TasksAndMeetingsMixedDetail: Story = {
   ),
 }
 
-// ── 英文介面、平台統一的日期寫法(calendar.spec.md「事件詳情浮層」時間欄 eventDateFormat;BL-069 產品回報)──────────────
-// 平台規定各 app 日期寫成 2026/07/15、時間 24 小時:產品給 DatePicker 的就是這一份 DateFormatOptions(formatOptions + locale),
-// 同一份原樣交給 Calendar 的 eventDateFormat;月份標題與星期照 locale="en-US" 排英文。
-const PLATFORM_DATE_FORMAT: DateFormatOptions = { locale: 'zh-TW', formatOptions: { year: 'numeric', month: '2-digit', day: '2-digit' } }
+// ── 工具列由產品自己組、來源、檢視先開一種(0.1.0-beta.158;calendar-parts.spec.md;BL-137 / BL-112 / BL-127 / BL-096 / BL-018)──────────
+// 工具列:不傳 `toolbar` = 預設排法(上面每一則);傳了就用 DS 的標準零件自己組,再加產品自己的按鈕。
+// 來源:事件以 eventSourceId 指向 eventSources 的一筆(顏色、整本唯讀跟著來源);顯示 / 隱藏由產品存、清單與月曆讀同一份。
+
+// 專案任務(Jira / Linear 類):負責人記在 metadata,工具列右邊的「篩選」只看指派給我的
+const projectTaskEvents: CalendarEvent[] = [
+  { id: 'pt1', title: '結帳頁改版設計稿', start: `${thisMonth}-06`, end: `${thisMonth}-07`, color: 'blue', allDay: true, metadata: { assignee: '我' } },
+  { id: 'pt2', title: 'API 速率限制', start: `${thisMonth}-09`, end: `${thisMonth}-10`, color: 'green', allDay: true, metadata: { assignee: '王小明' } },
+  { id: 'pt3', title: '付款失敗重試', start: `${thisMonth}-14`, end: `${thisMonth}-15`, color: 'blue', allDay: true, metadata: { assignee: '我' } },
+  { id: 'pt4', title: '衝刺規劃會議', start: `${thisMonth}-15T14:00`, end: `${thisMonth}-15T15:00`, color: 'purple', metadata: { assignee: '我' } },
+  { id: 'pt5', title: '說明中心文章更新', start: `${thisMonth}-21`, end: `${thisMonth}-22`, color: 'orange', allDay: true, metadata: { assignee: '陳美玲' } },
+  { id: 'pt6', title: 'v2.0 上線', start: `${thisMonth}-28`, end: `${thisMonth}-29`, color: 'red', allDay: true, metadata: { assignee: '我' } },
+]
+
+/** 專案任務的行事曆分頁(module 層元件,story-rules.md「元件一律定義在 module 層」):篩選是產品自己的資料操作,放在工具列右邊 */
+function ProjectTasksCalendar() {
+  const [mineOnly, setMineOnly] = React.useState(false)
+  const events = mineOnly ? projectTaskEvents.filter((event) => event.metadata?.assignee === '我') : projectTaskEvents
+  return (
+    <CalendarDemo
+      defaultReferenceDate={now}
+      today={now}
+      events={events}
+      locale={LOCALE}
+      noun="任務"
+      toolbar={
+        <>
+          <CalendarNavigation>
+            <CalendarPrevButton />
+            <CalendarTodayButton />
+            <CalendarNextButton />
+          </CalendarNavigation>
+          <CalendarTitle />
+          {/* 可配置的資料操作:text + pressed(套用了就維持按下的樣子;action-bar.spec.md「可配置資料操作」),同 DataTable 工具列的篩選鈕 */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={mineOnly} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuCheckboxItem checked={mineOnly} onCheckedChange={(checked) => setMineOnly(checked === true)}>
+                只看指派給我的
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <CalendarCreateButton />
+          {/* 全域溢出放在最右(action-bar.spec.md「溢出選單」末端溢出) */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="text" size="sm" iconOnly startIcon={MoreHorizontal} aria-label="更多" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem startIcon={Download} onSelect={() => toast({ variant: 'success', title: '已匯出 Orion 專案.ics' })}>匯出成 .ics</DropdownMenuItem>
+              <DropdownMenuItem startIcon={Settings} onSelect={() => toast({ title: '已開啟行事曆設定' })}>行事曆設定</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      }
+    />
+  )
+}
+
+/**
+ * 工具列由產品自己組 — 專案任務的行事曆分頁,工具列右邊加「篩選」與「更多」(BL-137;下游原本的需求 BL-094)
+ */
+export const ProductComposedToolbar: Story = {
+  name: '工具列由產品自己組:任務篩選與更多',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '專案的任務行事曆分頁,工具列跟表格一樣由產品自己組:左邊照預設放上一段、今天、下一段與期間標題,右邊多了產品自己的「篩選」(只看指派給我的;套用了按鈕維持按下的樣子)與最右邊的「更多」(匯出、行事曆設定),「新事件」照舊是 DS 那一顆。容器、按鈕間距、對齊格子區兩緣照舊由行事曆給,產品只決定放哪些零件。產品沒有自己組工具列時,就是其他範例的預設排法。',
+      },
+    },
+  },
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <ProjectTasksCalendar />
+    </div>
+  ),
+  // 打開「篩選」選單(畫面截圖看得到產品自己加的那一顆按下去是什麼;M15 浮層要截得到)
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '篩選' }))
+    await expect(await within(document.body).findByRole('menuitemcheckbox', { name: '只看指派給我的' })).toBeInTheDocument()
+  },
+}
+
+// 工作區的行事曆 app:會議、專案任務、公司活動三個來源匯在一起(Google 日曆 / Notion Calendar 類)
+const WORKSPACE_SOURCES: CalendarEventSource[] = [
+  { id: 'meetings', name: '團隊會議', color: 'blue' },
+  { id: 'tasks', name: 'Orion 專案任務', color: 'green' },
+  // 人資發布、只能看:整個來源唯讀
+  { id: 'company', name: '公司活動', color: 'purple', readOnly: true },
+]
+// 工作區的事件類別(詳情「類別」欄):色條永遠代表來源,設了類別的事件換的是底色(有底色的長相);只有色條的有時段事件看到的就是來源色
+// (calendar.spec.md「事件的兩種長相」前綴列,user 2026-12-01 定 CLICKUP-BAR)
+const WORKSPACE_CATEGORIES = [
+  { id: 'launch', name: '上線', color: 'red' },
+  { id: 'planning', name: '規劃', color: 'blue' },
+] as const satisfies readonly { id: string; name: string; color: CalendarEvent['color'] }[]
+const workspaceSourceEvents: CalendarEvent[] = [
+  { id: 'ws1', title: '設計審查', start: `${thisMonth}-05T10:00`, end: `${thisMonth}-05T11:00`, eventSourceId: 'meetings', location: '台北辦公室 3F 大會議室' },
+  { id: 'ws2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, eventSourceId: 'meetings', location: 'Google Meet' },
+  { id: 'ws3', title: '結帳頁改版設計稿', start: `${thisMonth}-09`, end: `${thisMonth}-10`, allDay: true, eventSourceId: 'tasks' },
+  { id: 'ws4', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T09:45`, eventSourceId: 'meetings', location: 'Slack 語音頻道' },
+  { id: 'ws5', title: '付款失敗重試', start: `${thisMonth}-16`, end: `${thisMonth}-17`, allDay: true, eventSourceId: 'tasks' },
+  { id: 'ws6', title: '全員大會', start: `${thisMonth}-17T16:00`, end: `${thisMonth}-17T17:00`, eventSourceId: 'company', location: '1F 交誼廳' },
+  { id: 'ws7', title: '員工旅遊', start: `${thisMonth}-23`, end: `${thisMonth}-25`, allDay: true, eventSourceId: 'company' },
+  // 任務設了「上線」類別:紅底、字前面一條任務的綠;凍結期跨過週日,下一週那一段也有
+  { id: 'ws8', title: 'v2.0 上線', start: `${thisMonth}-28`, end: `${thisMonth}-29`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
+  { id: 'ws9', title: '上線前程式碼凍結', start: `${thisMonth}-17`, end: `${thisMonth}-22`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
+  // 會議設了「規劃」類別,類別色跟團隊會議同是藍 → 藍底 + 藍色條(同色系)
+  { id: 'ws10', title: '下半年規劃日', start: `${thisMonth}-10`, end: `${thisMonth}-11`, allDay: true, eventSourceId: 'meetings', color: 'blue', categoryId: 'planning' },
+  // 有時段的任務設了「上線」類別:只有色條,色條是任務的綠(類別不在格子上顯示,詳情看得到)
+  { id: 'ws11', title: '上線演練', start: `${thisMonth}-27T10:00`, end: `${thisMonth}-27T11:30`, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
+]
+
+/**
+ * 工作區行事曆(module 層元件):工具列右邊「來源」開浮層清單(勾 = 顯示那個來源的事件,勾選框就是顏色圖例),
+ * 「新增 ▾」選單先選種類;任務點了開產品自己的任務浮層、會議開內建詳情、公司活動整本唯讀。
+ */
+function WorkspaceSourcesCalendar() {
+  // 顯示 / 隱藏是每個人自己的偏好:產品存(這裡放 state),清單與月曆讀同一份
+  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
+  return (
+    <CalendarDemo
+      defaultReferenceDate={now}
+      today={now}
+      events={workspaceSourceEvents}
+      locale={LOCALE}
+      eventSources={WORKSPACE_SOURCES}
+      eventSourceVisibility={visibility}
+      categories={WORKSPACE_CATEGORIES}
+      // 依來源分流:任務開產品自己的任務浮層,其餘開內建詳情(不另開 API:shouldOpenDetail + onEventClick)
+      productDetailFor={(event) => event.eventSourceId === 'tasks'}
+      // 新增入口換成產品自己的「新增 ▾」選單 → 明示 hideCreate
+      hideCreate
+      toolbar={
+        <>
+          <CalendarNavigation>
+            <CalendarPrevButton />
+            <CalendarTodayButton />
+            <CalendarNextButton />
+          </CalendarNavigation>
+          <CalendarTitle />
+          <Popover>
+            <PopoverTrigger asChild>
+              {/* 可配置的資料操作、帶字:tertiary + pressed;有來源被藏起來 = 已套用 → pressed(../../patterns/action-bar/action-bar.spec.md「可配置資料操作」與「Variant 選擇 narrow scope」Standalone / labeled 列) */}
+              <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown} pressed={WORKSPACE_SOURCES.some((source) => visibility[source.id] === false)}>來源</Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" width="hug">
+              <PopoverHeader>
+                <PopoverTitle>來源</PopoverTitle>
+              </PopoverHeader>
+              {/* 浮層的 body 是一份可選清單 → 走選單列(overlay-surface.spec.md「浮層的 body 是一份可選清單」;同 stories-helpers/scene/status-filter-popover.tsx),
+                  勾選指示染成來源色(CommandItem `checkboxColor`,勾選框同時是顏色圖例);浮層清單不放列尾「⋯」—— 選項裡不能再有按鈕,
+                  改名 / 改色 / 移除放常駐側欄的 CalendarEventSourceItem 或產品自己的管理頁(calendar-parts.spec.md「來源」) */}
+              <PopoverBody className="!px-0">
+                <Command label="我的行事曆" gutter="surface">
+                  <CommandList>
+                    <CommandGroup>
+                      {WORKSPACE_SOURCES.map((source) => (
+                        <CommandItem
+                          key={source.id}
+                          value={source.name}
+                          checkbox
+                          checkboxColor={source.color}
+                          checked={visibility[source.id] !== false}
+                          onSelect={() => setVisibility((prev) => ({ ...prev, [source.id]: prev[source.id] === false }))}
+                        >
+                          {source.name}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverBody>
+              <PopoverFooter className="justify-start">
+                <CalendarAddEventSourceButton onClick={() => toast({ title: '已開啟「新增來源」:選擇種類,再選要加進來的專案' })} />
+              </PopoverFooter>
+            </PopoverContent>
+          </Popover>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="primary" size="sm" startIcon={Plus} endIcon={ChevronDown}>新增</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem startIcon={CalendarPlus} onSelect={() => toast({ title: '已開啟「新增活動」' })}>活動</DropdownMenuItem>
+              <DropdownMenuItem startIcon={ListTodo} onSelect={() => toast({ title: '已開啟「新增任務」' })}>任務</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      }
+    />
+  )
+}
+
+/**
+ * 工作區行事曆:多個來源 — 會議、專案任務、公司活動匯在同一個月曆(BL-112 / BL-127)
+ */
+export const WorkspaceEventSources: Story = {
+  name: '多個來源:會議、任務與公司活動',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。色條永遠代表來源:全天事件的字前面有一條來源色條,有時段的事件只有色條、看到的就是來源色;設了類別的全天事件換的是底色 —— 「v2.0 上線」與跨週的「上線前程式碼凍結」是任務設了「上線」類別(紅底、綠色條),「結帳頁改版設計稿」沒設類別(綠底、綠色條),「下半年規劃日」是會議設了「規劃」類別、跟團隊會議同是藍(藍底、藍色條);有時段的「上線演練」也設了「上線」,格子上只看到任務的綠色條。工具列右邊的「來源」打開清單:每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,有來源被藏起來時「來源」鈕維持按下的樣子;清單最後是「新增來源」入口。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
+      },
+    },
+  },
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <WorkspaceSourcesCalendar />
+    </div>
+  ),
+  // 打開「來源」清單(染成來源色的勾選框要截得到;M15)
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '來源' }))
+    await expect(await within(document.body).findByRole('option', { name: '公司活動' })).toBeInTheDocument()
+  },
+}
+
+// ── 量測夾具(test-only,不進文件頁):有來源色條的議程列,鍵盤焦點框要畫在色條上面 ──
+// 議程列 / 清單列的焦點框往內畫在外層按鈕上;2026-12-01 規格核對 A:色條若讓畫顏色的內層變成定位元素,框會被蓋住(淺色整個不見)。
+// 切到週檢視:時間格「上線演練」方塊(方塊圓角比色條大)的色條四角要左右對稱 —— 方塊不得裁到色條(user 2026-12-02「圖一這裡的圓角沒有對稱欸」)。
+// scripts/calendar-month-invariant.mjs sourceStrip 區塊 SS5 / SS9 量這一則;只服務量測(story-rules.md「Technical probe visibility」)。
+const sourceStripAgendaEvents: CalendarEvent[] = [
+  { id: 'sa1', title: 'v2.0 上線', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
+  { id: 'sa2', title: '結帳頁改版設計稿', start: `${thisMonth}-16`, end: `${thisMonth}-17`, allDay: true, eventSourceId: 'tasks' },
+  { id: 'sa3', title: '上線演練', start: `${thisMonth}-14T10:00`, end: `${thisMonth}-14T11:30`, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
+]
+export const SourceStripAgendaFocusProbe: Story = {
+  name: '量測夾具:來源色條 × 議程列焦點框 / 週方塊四角',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        locale={LOCALE}
+        events={sourceStripAgendaEvents}
+        eventSources={WORKSPACE_SOURCES}
+        categories={WORKSPACE_CATEGORIES}
+        views={['agenda', 'week']}
+        scrollTime="09:00"
+        defaultView="agenda"
+      />
+    </div>
+  ),
+}
+
+/**
+ * 檢視先開一種、其他擺出來停用並說明原因(BL-096;下游 Tasks 行事曆先只有月檢視)
+ */
+export const ViewsComingSoon: Story = {
+  name: '檢視先開一種:週 / 日即將推出',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '任務行事曆這一版只做好月檢視,週與日先擺在切換裡、停用,並說明原因:滑鼠滑過或用方向鍵停到「週」「日」,上方出現「即將推出」;按 Enter / 空白不會切過去,讀屏念得到原因。停用的項目也算一種檢視,所以切換照畫;預設檢視是第一個能用的(月)。',
+      },
+    },
+  },
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        events={projectTaskEvents}
+        locale={LOCALE}
+        noun="任務"
+        views={[
+          { view: 'day', disabled: true, disabledReason: '即將推出' },
+          { view: 'week', disabled: true, disabledReason: '即將推出' },
+          'month',
+        ]}
+      />
+    </div>
+  ),
+}
+
+// 工單(客服 / 維運排程,Jira Service Management 類):事件方塊自己畫 —— 優先度 + 工單編號 + 標題,一列、鋪滿外層
+const TICKET_PRIORITY_COLOR = { P1: 'red', P2: 'orange', P3: 'blue' } as const
+type TicketMeta = { key: string; priority: keyof typeof TICKET_PRIORITY_COLOR }
+const ticketEvents: CalendarEvent[] = [
+  { id: 'tk1', title: '資料庫遷移', start: `${thisMonth}-07`, end: `${thisMonth}-08`, allDay: true, color: 'neutral', metadata: { key: 'OPS-142', priority: 'P1' } satisfies TicketMeta },
+  { id: 'tk2', title: '憑證到期更換', start: `${thisMonth}-10`, end: `${thisMonth}-11`, allDay: true, color: 'neutral', metadata: { key: 'OPS-151', priority: 'P2' } satisfies TicketMeta },
+  { id: 'tk3', title: '客戶退款爭議', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, color: 'neutral', metadata: { key: 'SUP-388', priority: 'P1' } satisfies TicketMeta },
+  { id: 'tk4', title: '說明中心文章校對', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, color: 'neutral', metadata: { key: 'SUP-391', priority: 'P3' } satisfies TicketMeta },
+  { id: 'tk5', title: '備份還原演練', start: `${thisMonth}-22`, end: `${thisMonth}-23`, allDay: true, color: 'neutral', metadata: { key: 'OPS-160', priority: 'P2' } satisfies TicketMeta },
+]
+
+/**
+ * 工單方塊的內容(renderEventTile 回傳):外層(位置、命中、按鈕角色、鍵盤、焦點框)由行事曆給,這裡只畫長相 ——
+ * 鋪滿外層、只佔一列、可點才畫滑過(透明底的配對 --neutral-hover,color.spec.md「Hover 換色配對總則」;calendar.spec.md「renderEventTile 的滑過責任歸屬」)。
+ */
+function TicketTile({ event }: { event: CalendarEvent }) {
+  const ticket = event.metadata as TicketMeta
+  return (
+    // @layout-space-magic-ok: 事件方塊內部的微間距(元件內部不對外的微幾何,layoutSpace.spec.md「刻意固定值 OK」micro 列);4 = 內建事件方塊的間距與左右內距
+    <span className={cn('flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body', !event.readOnly && 'hover:bg-neutral-hover')}>
+      {/* 優先度與工單編號不縮(格子窄時先截標題,P1 / OPS-142 要完整看得到) */}
+      <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>
+      <span className="shrink-0 text-fg-secondary tabular-nums">{ticket.key}</span>
+      <span className="min-w-0 truncate text-foreground">{event.title}</span>
+    </span>
+  )
+}
+
+/**
+ * 自訂事件方塊:工單編號與優先度(BL-018;renderEventTile 給讀者看的真實情境)
+ */
+export const TicketTiles: Story = {
+  name: '自訂事件方塊:工單編號與優先度',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '維運與客服的排程月曆,每一筆是一張工單:事件方塊由產品自己畫成「優先度 + 工單編號 + 標題」一列。外層的位置、點擊範圍、按鈕角色、鍵盤與焦點框由行事曆負責;自訂內容鋪滿外層、只佔一列,可點的那幾筆滑過時換上透明底的滑過色。點工單開內建詳情。',
+      },
+    },
+  },
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        events={ticketEvents}
+        locale={LOCALE}
+        noun="工單"
+        renderEventTile={(event) => <TicketTile event={event} />}
+      />
+    </div>
+  ),
+}
+
+/**
+ * 預設排法 = 用零件照預設順序組起來(test-only,給 scripts/calendar-toolbar-parts-invariant.mjs 比對):
+ * 同一組資料,一則不傳 `toolbar`(團隊行事曆:週檢視),這一則傳零件組的預設排法 —— 兩邊的工具列 DOM 與每個零件的位置必須一模一樣。
+ */
+export const ToolbarPartsDefaultComposition: Story = {
+  name: '工具列零件組成預設排法',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={viewsNow}
+        events={weekEvents}
+        locale={LOCALE}
+        categories={TEAM_CATEGORIES}
+        views={ALL_VIEWS}
+        defaultView="week"
+        toolbar={
+          <>
+            <CalendarNavigation>
+              <CalendarPrevButton />
+              <CalendarTodayButton />
+              <CalendarNextButton />
+            </CalendarNavigation>
+            <CalendarTitle />
+            <CalendarViewSwitch />
+            <CalendarCreateButton />
+          </>
+        }
+      />
+    </div>
+  ),
+}
+
+// ── 英文介面、平台統一的日期寫法(calendar.spec.md「事件詳情浮層」時間欄 eventDateFormat;BL-069 / BL-095 產品回報)──────────────
+// 平台規定各 app 日期寫成 2026/07/15、時間 24 小時:產品給 DatePicker 的就是這一份 DateFormatOptions(英文語系 + 日期段寫法函式 format),
+// 同一份原樣交給 Calendar 的 eventDateFormat;月份標題與星期照 locale="en-US" 排英文,區間連接字也是英文的(2026-12-01 前只能借 zh-TW 語系,連接字變成「至」)。
+/** 平台的日期段寫法:年 / 兩位數月 / 兩位數日(跟語系無關) */
+const platformDate = (date: Date) => `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`
+const PLATFORM_DATE_FORMAT: DateFormatOptions = { locale: 'en-US', format: platformDate }
 const PLATFORM_TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 const PLATFORM_I18N = { dialog: { close: 'Close' } }
 const PLATFORM_EVENTS: CalendarEvent[] = [
@@ -706,17 +1095,18 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
 }
 
 /**
- * 英文介面、平台統一日期寫法 — 產品是英文介面,但平台規定日期一律 2026/07/15(BL-069 產品回報的情境)
+ * 英文介面、平台統一日期寫法 — 產品是英文介面,但平台規定日期一律 2026/07/15(BL-069 / BL-095 產品回報的情境)
  */
 export const EnglishUiPlatformDateFormat: Story = {
   name: '英文介面、平台統一日期寫法',
-  // eventDateFormat 放在 args:控制面板拿掉它就看得到沒傳時的寫法(en-US「07/15/2026」);閘 calendar-month-invariant DF1 / DF2 兩種都量
+  // eventDateFormat 放在 args:控制面板拿掉它就看得到沒傳時的寫法(en-US「07/15/2026」);閘 calendar-month-invariant DF1 / DF2 兩種都量,
+  // 「畫面沒有中文」另由 scripts/date-segment-format-invariant.mjs 在原始碼層量(同一個寫法函式)
   args: { eventDateFormat: PLATFORM_DATE_FORMAT },
   parameters: {
     docs: {
       description: {
         story:
-          '英文介面的產品,平台規定日期一律寫成 2026/07/15、時間 24 小時。月份標題與星期照 `locale="en-US"` 排英文;詳情時間欄的日期段改用產品給 DatePicker 的同一份設定 `eventDateFormat={{ locale: \'zh-TW\', formatOptions }}`,時間段照 `eventTimeFormat`。點「Design review」:時間欄是「2026/07/15 10:30 – 11:30」;右上「New event」的對話框裡,日期欄位是同一份設定的 DatePicker,兩邊寫法一樣。跨日的全天事件(Team offsite)連接字跟著日期段的語系(zh-TW「至」),與同一份設定的 DatePicker.Range 相同。拿掉 `eventDateFormat`(控制面板)= 日期段跟 `locale` 走,en-US「07/15/2026, 10:30 – 11:30」。',
+          '英文介面的產品,平台規定日期一律寫成 2026/07/15、時間 24 小時。月份標題與星期照 `locale="en-US"` 排英文;詳情時間欄的日期段改用產品給 DatePicker 的同一份設定 `eventDateFormat={{ locale: \'en-US\', format }}` —— `format` 是寫成 2026/07/15 的函式,只管日期段;時間段照 `eventTimeFormat`,日期與時間之間的字、區間連接字照英文語系。點「Design review」:時間欄是「2026/07/15, 10:30 – 11:30」;跨日的全天事件(Team offsite)是「2026/07/08 – 2026/07/09」,編輯時的 DatePicker.Range 也是英文語系,整個畫面沒有中文。右上「New event」的對話框裡,日期欄位是同一份設定的 DatePicker,兩邊寫法一樣。拿掉 `eventDateFormat`(控制面板)= 日期段跟 `locale` 走,en-US「07/15/2026, 10:30 – 11:30」。',
       },
     },
   },

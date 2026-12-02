@@ -87,7 +87,7 @@ if (!ie.includes("'relative flex min-w-0 rounded-md border-[length:var(--field-b
 }
 
 // (6) 2026-11-27 加:Textarea 是區塊層級(cva 基底第一個 class 字串以 `block ` 開頭)。<textarea> 預設 inline-block,InlineEdit 多行的編輯容器
-//     是一般區塊 → 它坐在行框基線上、下方多一段字元下伸的空間:修前一般 / 大密度、空值 / 有值都是編輯中比靜止高 5px(Chromium 實測,
+//     是一般區塊 → 它坐在行框基線上、下方多一段字元下伸的空間:修前標準 / 寬鬆密度、空值 / 有值都是編輯中比靜止高 5px(Chromium 實測,
 //     檢視 28 → 編輯 33;user 2026-11-27 回報空的「說明」點了會變高)。像素實量的出處:textarea.spec.md「Rows / 高度控制」區塊層級那一條
 if (!/const textareaVariants = cva\(\n  \[\n(?:\s*\/\/[^\n]*\n)*\s*'block w-full /.test(ta)) {
   errors.push('textarea.tsx 的 textareaVariants 基底不是 `block`(第一個 class 字串應以 `block w-full` 開頭)—— <textarea> 回到 inline-block,放進 InlineEdit 的編輯容器會比靜止外框高 5px(多行就地編輯進編輯跳高)')

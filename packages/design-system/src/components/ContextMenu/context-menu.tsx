@@ -1,0 +1,395 @@
+/**
+ * ContextMenu — 右鍵選單:在一塊內容上按右鍵(觸控長按、鍵盤 Shift+F10 / 選單鍵)打開的動作選單(2026-12-01,BL-077)。
+ *
+ * ── 定位 ──
+ * 規則住 `context-menu.spec.md`。外觀與項目**就是** DropdownMenu(同一個 Content、同一套 Item / CheckboxItem / RadioItem / Sub / Label / Separator),
+ * 本元件只多兩件事:怎麼打開(右鍵 / 長按 / Shift+F10 / 選單鍵)與開在哪裡(指標位置;鍵盤打開時在焦點元素左下)。
+ *
+ * ── 實作基礎 ──
+ * 消費:DS `DropdownMenu`(受控)+ `DropdownMenuTrigger`(放在指標位置的透明錨點)+ `DropdownMenuContent`。不另裝 `@radix-ui/react-context-menu`:
+ * 它的項目零件與 DropdownMenu 的不通用(兩個套件各自 `createMenuScope()`),要用就得把 DS 的五種項目、停用原因、鍵盤改寫(Tab / 子選單 Esc)再做一份。
+ * 打開的手勢照 Radix ContextMenuTrigger(右鍵 preventDefault 開在指標位置、觸控 / 筆長按 700ms、巢狀觸發區只開最內層):
+ * https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L109-L207
+ *
+ * ── 消費的 SSOT ──
+ * - components: [DropdownMenu, DropdownMenuTrigger, DropdownMenuContent(項目一律用 DropdownMenu 的零件)]
+ * - patterns: [item-anatomy(經 MenuItem,Family 1)]
+ * - tokens: [OVERLAY_POINTER_OFFSET(點錨點)、OVERLAY_SIDE_OFFSET(元素錨點)— tokens/elevation/overlay-geometry.ts]
+ * - lib: [overlay-focus-return(returnFocusToOpener / setAnchorOpener)、overlay-density(useRegisterOverlayNode:密度與浮層疊從觸發區讀)、
+ *         drag-visual(DRAG_ACTIVATION_DISTANCE_PX:長按途中移動多少算拖)、use-input-modality(getLastUserInput)]
+ * - spec refs: context-menu.spec.md、../DropdownMenu/dropdown-menu.spec.md、../Menu/menu-item.spec.md、ds-canonical/references/keyboard-model-canonical.md
+ */
+import * as React from 'react'
+import { createPortal } from 'react-dom'
+import { Slot } from '@radix-ui/react-slot'
+
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { MenuOpenerOverrideContext } from '@/design-system/components/DropdownMenu/dropdown-menu-keyboard'
+import { OVERLAY_POINTER_OFFSET, OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
+import { returnFocusToOpener, setAnchorOpener } from '@/design-system/lib/overlay-focus-return'
+import { useRegisterOverlayNode } from '@/design-system/lib/overlay-density'
+import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
+
+/** 觸控 / 筆按住多久算長按(Radix ContextMenuTrigger 同值,見檔頭出處 #L190)。 */
+const LONG_PRESS_MS = 700
+
+/** 能拿焦點的元素(還焦點的對象;tabindex=-1 的列 / 格也算 —— 程式聚焦得到) */
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
+
+/** 這一次打開的錨點:`point` = 指標位置(0×0);`element` = 焦點元素的起始邊(0 寬 × 元素高,選單開在它下方) */
+interface AnchorPlace {
+  by: 'point' | 'element'
+  left: number
+  top: number
+  height: number
+}
+
+interface ContextMenuContextValue {
+  open: boolean
+  modal: boolean
+  place: (AnchorPlace & { seq: number }) | null
+  openAt: (place: AnchorPlace, opener: HTMLElement | null, origin: Element | null, how: 'pointer' | 'touch' | 'keyboard') => void
+  close: (reason?: 'scroll') => void
+  openerRef: React.MutableRefObject<HTMLElement | null>
+  /** 這次是不是捲動外面收起的(收起時焦點不捲動頁面) */
+  closedByScrollRef: React.MutableRefObject<boolean>
+  /** 這次是不是長按打開的(打開它的那一指還在螢幕上,它的移動不算「捲動外面」) */
+  openedByTouchRef: React.MutableRefObject<boolean>
+  resolveOpener: () => HTMLElement | null
+}
+const ContextMenuContext = React.createContext<ContextMenuContextValue | null>(null)
+
+function useContextMenu(part: string): ContextMenuContextValue {
+  const ctx = React.useContext(ContextMenuContext)
+  if (!ctx) throw new Error(`<${part}> 要放在 <ContextMenu> 裡`)
+  return ctx
+}
+
+const connected = (el: Element | null | undefined): el is HTMLElement => el instanceof HTMLElement && el.isConnected
+
+// ── Root ──
+interface ContextMenuProps {
+  children?: React.ReactNode
+  /**
+   * 開關變化(右鍵 / 長按 / 選單鍵打開;Esc、選了項目、點外面、在外面捲動收起)。
+   * 沒有 `open` / `defaultOpen`:右鍵選單一定是使用者在某個位置打開的(同 Radix ContextMenu,沒有 `open` 參數)。
+   */
+  onOpenChange?: (open: boolean) => void
+  /**
+   * 預設 `false`,與 DropdownMenu 同一條(`../DropdownMenu/dropdown-menu.spec.md` / dropdown-menu.tsx「預設 non-modal」:選單是浮層不是對話框,
+   * 外面第一下點擊同時收起選單並命中目標)。`true` = 開著時擋住背景互動與捲動。
+   */
+  modal?: boolean
+  /** 文字方向(交給 Radix;一般不用傳,跟著 DirectionProvider) */
+  dir?: 'ltr' | 'rtl'
+}
+
+const ContextMenu = ({ children, onOpenChange, modal = false, dir }: ContextMenuProps) => {
+  const [open, setOpen] = React.useState(false)
+  const [place, setPlace] = React.useState<(AnchorPlace & { seq: number }) | null>(null)
+  const openerRef = React.useRef<HTMLElement | null>(null)
+  const originRef = React.useRef<Element | null>(null)
+  const closedByScrollRef = React.useRef(false)
+  const openedByTouchRef = React.useRef(false)
+  const seqRef = React.useRef(0)
+  const onOpenChangeRef = React.useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
+
+  const handleOpenChange = React.useCallback((next: boolean) => {
+    if (next) closedByScrollRef.current = false
+    setOpen(next)
+    onOpenChangeRef.current?.(next)
+  }, [])
+  const openAt = React.useCallback<ContextMenuContextValue['openAt']>((next, opener, origin, how) => {
+    openerRef.current = opener
+    originRef.current = origin
+    openedByTouchRef.current = how === 'touch'
+    // 每次打開換一個錨點節點(key = seq):選單還開著時又在別處按右鍵,Radix 拿新節點重新定位
+    seqRef.current += 1
+    setPlace({ ...next, seq: seqRef.current })
+    handleOpenChange(true)
+  }, [handleOpenChange])
+  const close = React.useCallback((reason?: 'scroll') => {
+    closedByScrollRef.current = reason === 'scroll'
+    handleOpenChange(false)
+  }, [handleOpenChange])
+  // 開啟者 = 右鍵 / 長按 / 選單鍵當下的那個可聚焦元素;右鍵點在不能聚焦的地方 → 被點的元素(Tab 從它在文件裡的位置往下走)
+  const resolveOpener = React.useCallback((): HTMLElement | null => {
+    if (connected(openerRef.current)) return openerRef.current
+    return connected(originRef.current) ? originRef.current : null
+  }, [])
+
+  const value = React.useMemo<ContextMenuContextValue>(
+    () => ({ open, modal, place, openAt, close, openerRef, closedByScrollRef, openedByTouchRef, resolveOpener }),
+    [open, modal, place, openAt, close, resolveOpener],
+  )
+  return (
+    <ContextMenuContext.Provider value={value}>
+      <MenuOpenerOverrideContext.Provider value={resolveOpener}>
+        <DropdownMenu open={open} onOpenChange={handleOpenChange} modal={modal} dir={dir}>
+          <ContextMenuAnchor />
+          {children}
+        </DropdownMenu>
+      </MenuOpenerOverrideContext.Provider>
+    </ContextMenuContext.Provider>
+  )
+}
+ContextMenu.displayName = 'ContextMenu'
+
+/**
+ * Radix 的觸發點 = 一個放在指標位置的透明錨點(0×0;鍵盤打開時是焦點元素的起始邊)。傳送到 body、`position: fixed`,
+ * 所以觸發區在哪一層容器、有沒有 transform 都不影響位置;密度與浮層疊改從觸發區讀(ContextMenuTrigger 把自己登記成 anchor)。
+ * 從沒打開過就不畫(一頁有很多列各自一個右鍵選單時,不多掛一堆節點)。
+ */
+function ContextMenuAnchor() {
+  const { place, resolveOpener } = useContextMenu('ContextMenu')
+  const [host, setHost] = React.useState<HTMLElement | null>(null)
+  React.useEffect(() => setHost(document.body), [])
+  const register = React.useCallback((node: HTMLSpanElement | null) => {
+    if (node) setAnchorOpener(node, resolveOpener)
+  }, [resolveOpener])
+  if (!host || !place) return null
+  return createPortal(
+    <DropdownMenuTrigger key={place.seq} asChild>
+      <span
+        ref={register}
+        aria-hidden
+        data-context-menu-anchor=""
+        // 錨點不是使用者看得到的東西,不宣告它控制選單(Radix 預設寫的 aria-controls 拿掉)
+        aria-controls={undefined}
+        className="pointer-events-none fixed"
+        style={{ left: place.left, top: place.top, width: 0, height: place.height }}
+      />
+    </DropdownMenuTrigger>,
+    host,
+  )
+}
+
+// ── Trigger ──
+interface ContextMenuTriggerProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** 把行為合到唯一的子元素上(檔案列、表格、分頁鈕);不傳 = 包一個 `<span>`(同 Radix ContextMenuTrigger) */
+  asChild?: boolean
+  /** 停用:右鍵 / 長按 / 選單鍵都不開,瀏覽器自己的右鍵選單照常出現 */
+  disabled?: boolean
+}
+
+/** 同一個原生事件只給最內層的觸發區開(巢狀觸發區;Radix 同一招 `claimedLongPressEvents`) */
+const claimedEvents = new WeakSet<Event>()
+
+function closestFocusableWithin(target: Element, region: Element): HTMLElement | null {
+  const hit = target.closest<HTMLElement>(FOCUSABLE)
+  return hit && region.contains(hit) && !hit.matches(':disabled') ? hit : null
+}
+/** 此刻握著焦點的元素(在 body、在別的選單裡 = 沒有) */
+function activeOpener(doc: Document): HTMLElement | null {
+  const active = doc.activeElement
+  return active instanceof HTMLElement && active !== doc.body && !active.closest('[role="menu"]') ? active : null
+}
+/** 焦點元素的起始邊(MDN contextmenu:「the context menu is displayed at the bottom left of the focused element」) */
+function elementPlace(el: Element): AnchorPlace {
+  const r = el.getBoundingClientRect()
+  const rtl = getComputedStyle(el).direction === 'rtl'
+  return { by: 'element', left: rtl ? r.right : r.left, top: r.top, height: r.height }
+}
+
+const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerProps>(
+  ({ asChild = false, disabled = false, style, onContextMenu, onKeyDown, onPointerDown, onPointerMove, onPointerCancel, onPointerUp, onClickCapture, ...props }, forwardedRef) => {
+    const ctx = useContextMenu('ContextMenuTrigger')
+    // 觸發區登記成這個選單的錨點區:浮層密度跟著它(density.spec.md「浮層跟觸發點」)、從別的浮層裡開時算那一層的子層(lib/overlay-nesting.ts)
+    const ref = useRegisterOverlayNode<HTMLSpanElement>('dropdown-menu', 'anchor', forwardedRef)
+    const press = React.useRef<{ x: number; y: number; timer: number; fired: boolean } | null>(null)
+    const swallowClick = React.useRef(false)
+    const clearPress = React.useCallback(() => {
+      if (press.current) window.clearTimeout(press.current.timer)
+      press.current = null
+    }, [])
+    React.useEffect(() => clearPress, [clearPress])
+    React.useEffect(() => { if (disabled) clearPress() }, [disabled, clearPress])
+
+    const openAtPoint = (x: number, y: number, target: Element, region: Element, how: 'pointer' | 'touch') => {
+      const opener = closestFocusableWithin(target, region) ?? activeOpener(region.ownerDocument)
+      ctx.openAt({ by: 'point', left: x, top: y, height: 0 }, opener, target, how)
+    }
+    const openAtElement = (el: HTMLElement) => ctx.openAt(elementPlace(el), el, el, 'keyboard')
+
+    const handleContextMenu = (event: React.MouseEvent<HTMLSpanElement>) => {
+      onContextMenu?.(event)
+      if (disabled || event.defaultPrevented) return
+      event.preventDefault() // 不出瀏覽器自己的右鍵選單;外層的觸發區看到 defaultPrevented 就不開
+      const pending = press.current
+      clearPress()
+      const region = event.currentTarget
+      const target = event.target instanceof Element ? event.target : region
+      // 鍵盤造成的 contextmenu(Windows 的選單鍵 / Shift+F10 也會派這個事件):開在焦點元素左下;onKeyDown 已經開過就不重開
+      if (getLastUserInput().kind === 'keyboard') {
+        if (ctx.open) return
+        openAtElement(activeOpener(region.ownerDocument) ?? (target instanceof HTMLElement ? target : region))
+        return
+      }
+      // 觸控長按時 Android 會自己派 contextmenu:當作長按(之後的 click 要吞、打開它的那一指移動不算捲動外面)
+      const how = pending && pending.timer ? 'touch' : 'pointer'
+      if (how === 'touch') swallowClick.current = true
+      openAtPoint(event.clientX, event.clientY, target, region, how)
+    }
+
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLSpanElement>) => {
+      onKeyDown?.(event)
+      if (disabled || event.defaultPrevented) return
+      const menuKey = event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey)
+      if (!menuKey) return
+      // 擋掉瀏覽器自己的右鍵選單(Windows);外層的觸發區看到 defaultPrevented 就不開
+      event.preventDefault()
+      openAtElement(event.target instanceof HTMLElement ? event.target : event.currentTarget)
+    }
+
+    const handlePointerDown = (event: React.PointerEvent<HTMLSpanElement>) => {
+      onPointerDown?.(event)
+      // 新手勢開始:上一次長按留下的「吞下一個 click」到此為止(不靠計時器;AGENTS.md 失敗記憶索引「吞 click 旗標由下一次 pointerdown 清」)
+      swallowClick.current = false
+      clearPress()
+      // 只認觸控 / 筆;不看 defaultPrevented(入口鈕這類自己會 preventDefault 的拖曳鈕,長按照樣要開)
+      if (disabled || event.pointerType === 'mouse') return
+      if (claimedEvents.has(event.nativeEvent)) return
+      claimedEvents.add(event.nativeEvent)
+      const { clientX: x, clientY: y } = event
+      const region = event.currentTarget
+      const target = event.target instanceof Element ? event.target : region
+      const state = { x, y, fired: false, timer: 0 }
+      state.timer = window.setTimeout(() => {
+        state.fired = true
+        state.timer = 0
+        swallowClick.current = true // 放開手指時的那一下 click 不算點擊(不開檔、不切分頁)
+        openAtPoint(x, y, target, region, 'touch')
+      }, LONG_PRESS_MS)
+      press.current = state
+    }
+
+    const handlePointerMove = (event: React.PointerEvent<HTMLSpanElement>) => {
+      onPointerMove?.(event)
+      const state = press.current
+      if (!state || event.pointerType === 'mouse') return
+      // 移動到「開始拖曳」的距離(DS 單一門檻)才算改成拖 / 捲:還沒開 → 取消長按;已經開了 → 收起(長按變成拖曳)
+      if (Math.hypot(event.clientX - state.x, event.clientY - state.y) < DRAG_ACTIVATION_DISTANCE_PX) return
+      const fired = state.fired
+      clearPress()
+      if (fired) ctx.close()
+    }
+    const endPress = (event: React.PointerEvent<HTMLSpanElement>) => {
+      if (event.pointerType !== 'mouse') clearPress()
+    }
+
+    const handleClickCapture = (event: React.MouseEvent<HTMLSpanElement>) => {
+      onClickCapture?.(event)
+      if (!swallowClick.current) return
+      swallowClick.current = false
+      event.preventDefault()
+      event.stopPropagation()
+    }
+
+    const Comp = asChild ? Slot : 'span'
+    return (
+      <Comp
+        ref={ref}
+        // 觸發層自己的狀態掛在專屬屬性,**不寫 `data-state` / `data-disabled`**(context-menu.spec.md「邊界案例」觸發區的狀態):
+        // asChild 合到分頁鈕 / 切換鈕這類自帶狀態的元件時,Radix 把收到的參數展開在自己那一份之後 → 選中記號(Tabs `active`、
+        // Toggle `on`)與停用記號被蓋掉(0.1.0-beta.158 規格核對:「看板」分頁變 closed、底線消失)。與 lib/toggle-under-tooltip.tsx
+        // (Tooltip 的 data-state 改掛 data-tooltip-state,BL-146)同一個思路。Radix ContextMenuTrigger 會寫這兩個,本元件刻意不寫。
+        data-context-menu-state={ctx.open ? 'open' : 'closed'}
+        data-context-menu-disabled={disabled ? '' : undefined}
+        // 長按時 iOS 不出系統的連結 / 圖片選單(Radix 同一行)
+        style={{ WebkitTouchCallout: 'none', ...style }}
+        {...props}
+        onContextMenu={handleContextMenu}
+        onKeyDown={handleKeyDown}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerCancel={(e: React.PointerEvent<HTMLSpanElement>) => { onPointerCancel?.(e); endPress(e) }}
+        onPointerUp={(e: React.PointerEvent<HTMLSpanElement>) => { onPointerUp?.(e); endPress(e) }}
+        onClickCapture={handleClickCapture}
+      />
+    )
+  },
+)
+ContextMenuTrigger.displayName = 'ContextMenuTrigger'
+
+// ── Content ──
+/** 開在哪裡由本元件決定(指標位置 / 焦點元素左下),side / align / 間距不開放;其餘同 DropdownMenuContent(size / minWidth / maxHeight…) */
+type ContextMenuContentProps = Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuContent>, 'side' | 'sideOffset' | 'align' | 'alignOffset'>
+
+const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenuContent>, ContextMenuContentProps>(
+  ({ onCloseAutoFocus, ...props }, forwardedRef) => {
+    const ctx = useContextMenu('ContextMenuContent')
+    const contentRef = React.useRef<HTMLDivElement | null>(null)
+    const setRef = React.useCallback((node: HTMLDivElement | null) => {
+      contentRef.current = node
+      if (typeof forwardedRef === 'function') forwardedRef(node)
+      else if (forwardedRef) forwardedRef.current = node
+    }, [forwardedRef])
+
+    // 在選單外面捲動(滾輪 / 手指拖)= 收起(Fluent 右鍵選單同一條:「only close on scroll for context」,
+    // https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L375-L376;
+    // 聽 wheel / touchmove,https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-utilities/src/hooks/useOnScrollOutside.ts#L32-L33)。
+    // 錨點是固定在視窗上的一個點,內容捲走之後選單會指著別的東西。選單自己裡面捲動不算;長按打開的那一指的移動由觸發區判(移動到拖曳門檻才收)。
+    const { open, close, modal, openedByTouchRef } = ctx
+    React.useEffect(() => {
+      if (!open || modal) return
+      let ignoreTouch = openedByTouchRef.current
+      const onTouchStart = () => { ignoreTouch = false }
+      const onGesture = (event: Event) => {
+        if (event.type === 'touchmove' && ignoreTouch) return
+        if (event.target instanceof Node && contentRef.current?.contains(event.target)) return
+        close('scroll')
+      }
+      const opts: AddEventListenerOptions = { capture: true, passive: true }
+      document.addEventListener('wheel', onGesture, opts)
+      document.addEventListener('touchmove', onGesture, opts)
+      document.addEventListener('touchstart', onTouchStart, opts)
+      return () => {
+        document.removeEventListener('wheel', onGesture, opts)
+        document.removeEventListener('touchmove', onGesture, opts)
+        document.removeEventListener('touchstart', onTouchStart, opts)
+      }
+    }, [open, modal, close, openedByTouchRef])
+
+    const byPoint = ctx.place?.by !== 'element'
+    return (
+      <DropdownMenuContent
+        ref={setRef}
+        // 指標打開:選單左上角貼在指標右邊 2px(Radix ContextMenu 預設);鍵盤打開:同 DropdownMenu,開在焦點元素下方、起始邊對齊
+        side={byPoint ? 'right' : 'bottom'}
+        sideOffset={byPoint ? OVERLAY_POINTER_OFFSET : OVERLAY_SIDE_OFFSET}
+        align="start"
+        {...props}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          if (event.defaultPrevented) return
+          // 在外面捲動收起:還給開啟者但不把頁面捲回去(使用者正在捲)
+          if (ctx.closedByScrollRef.current) {
+            ctx.closedByScrollRef.current = false
+            event.preventDefault()
+            const opener = ctx.openerRef.current
+            if (connected(opener)) opener.focus({ preventScroll: true })
+            return
+          }
+          // 其餘照 DS 唯一的還焦點規則(lib/overlay-focus-return.ts「沒有觸發點 + 非 modal」):Esc / 選了項目 → 回開啟者;點外面 → 不搶
+          returnFocusToOpener(event, ctx.openerRef.current, { noTrigger: true, modal: ctx.modal })
+        }}
+      />
+    )
+  },
+)
+ContextMenuContent.displayName = 'ContextMenuContent'
+
+// Story auto-compile metadata(對齊 context-menu.spec.md frontmatter)
+export const contextMenuMeta = {
+  component: 'ContextMenu',
+  family: 1, // 項目 = DropdownMenu 的 MenuItem(Family 1 消費者)
+  variants: {},
+  sizes: {},
+  states: ['closed', 'open'],
+  tokens: {},
+} as const
+
+export { ContextMenu, ContextMenuTrigger, ContextMenuContent }
+export type { ContextMenuProps, ContextMenuTriggerProps, ContextMenuContentProps }

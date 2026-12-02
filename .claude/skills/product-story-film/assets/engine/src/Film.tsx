@@ -12,7 +12,8 @@ import { Logo, GradientText } from './ui/primitives.tsx'
 import { MessageCircle, Sparkles, ListChecks, CalendarDays } from 'lucide-react'
 import { clamp, ease, lerp, prog, spring } from './lib/anim.ts'
 
-import { FPS, W, H, VIEW, KB, planOf, monotone, clampCam, frameCam, camFor, screenOf, lerpRectGeo, lerpRect, intersect, insetOf, type Cam, type Rect, type Scroll, type Key } from './core/camera.ts'
+import { FPS, W, H, VIEW, KB, planOf, monotone, clampCam, frameCam, camFor, screenOf, lerpRectGeo, lerpRect, intersect, insetOf, type Cam, type Rect, type Scroll, type Key, type LiveSpan } from './core/camera.ts'
+import { checkStyle, type FilmStyle, type MoodStyle } from './core/style.ts'
 export { FPS }
 
 // Brand in the film. The filmmaker decides whether to change these; a product's defaults live in its own facts file
@@ -48,11 +49,14 @@ function BrandLogo({ size, id }: { size: number; id: string }) {
 }
 export const ROOT = '/@fs__WORKDIR__/cap/out' // __WORKDIR__ is an absolute path, so this reads /@fs/<abs>/cap/out
 
-export type TakeMeta = { frames: [number, number, number, number][]; marks: Record<string, number> }
+export type TakeMeta = { frames: [number, number, number, number][]; marks: Record<string, number>; t?: (number | null)[]; live?: LiveSpan[] } // t, live: capture.cjs
 export const TAKES = ['story_chat2', 'story_flow'] as const
 type TakeName = (typeof TAKES)[number]
 type App = 'chat' | 'ai' | 'tasks' | 'calendar'
-type Theme = 'dark' | 'light'
+// The style this film plays in: a file under src/style/, chosen with the owner from 2–3 directions with stills before
+// editing starts (references/story.md, "風格"). 'example' is this example story's own style; a new film names the
+// style file it chose (references/edit.md, "換成新故事").
+export const FILM_STYLE: string = 'example'
 
 const APPS: Record<App, { label: string; Icon: typeof MessageCircle }> = {
   chat: { label: 'Chat', Icon: MessageCircle },
@@ -60,42 +64,20 @@ const APPS: Record<App, { label: string; Icon: typeof MessageCircle }> = {
   tasks: { label: 'Tasks', Icon: ListChecks },
   calendar: { label: 'Calendar', Icon: CalendarDays },
 }
-// Visual style of everything drawn around the real UI. Decided per film from the product's visual tone and the
-// story (references/story.md, "風格"); these values are the example film's. The quality floor (hairline + short soft
-// shadow, no glow, no 3D, readable type) holds for any style: change colours and mood here, not those rules.
-// Colours given as 'r,g,b' are used with a changing alpha.
-export const STYLE = {
-  bg: {
-    dark: 'radial-gradient(1500px 950px at 50% 38%, #141b2e 0%, #0b0f1a 55%, #06080e 100%)',
-    light: 'radial-gradient(1700px 1100px at 50% 30%, #ffffff 0%, #f5f6f8 58%, #eceef2 100%)',
-  },
-  // modern elevation: a hairline and a short, soft shadow
-  elev: {
-    light: '0 0 0 1px rgba(16,24,40,0.07), 0 1px 2px rgba(16,24,40,0.05), 0 18px 44px -14px rgba(16,24,40,0.20)',
-    dark: '0 0 0 1px rgba(255,255,255,0.09), 0 1px 2px rgba(0,0,0,0.30), 0 22px 50px -18px rgba(0,0,0,0.65)',
-  },
-  ink: {
-    light: { text: '#0b0f19', accent: '#2563eb', accentText: '#1d4ed8', sub: '#475569' },
-    dark: { text: '#ffffff', accent: '#67e8f9', accentText: '#a5f3fc', sub: 'rgba(226,232,240,0.82)' },
-  },
-  liftShadowRgb: '16,24,40',                      // lifted element: hairline + shadow colour
-  scrimRgb: { dark: '5,8,16', light: '244,245,248' }, // what dims the rest of the frame under a lift
-  cardDot: { from: '#06b6d4', to: '#2563eb' },     // the full stop after a chapter word
-  cardField: {                                     // soft light behind the element on a chapter card
-    light: 'radial-gradient(closest-side, rgba(56,189,248,0.16), rgba(99,102,241,0.07) 52%, rgba(255,255,255,0) 100%)',
-    dark: 'radial-gradient(closest-side, rgba(56,189,248,0.12), rgba(37,99,235,0.06) 55%, rgba(0,0,0,0) 100%)',
-  },
-  titleSub: 'rgba(226,232,240,0.7)',               // opening title: the small line above the big number
-  cjkDisplay: "'Noto Sans TC', Roboto, sans-serif", // opening title: CJK display face
-  vignette: 'radial-gradient(1200px 800px at 50% 60%, rgba(6,8,14,0) 0%, rgba(6,8,14,0.85) 100%)',
-  connector: '#2563eb',                            // recap: the line that links the products
+
+// Everything drawn around the real UI takes its look from the film's style (core/style.ts); the engine has no look
+// of its own and no fallback. ?style=<name> renders another style file over the same story, for the 2–3 directions
+// of a proposal (stills.cjs: STYLE=<name>). main.tsx refuses to boot until styleProblems() is empty.
+type MoodName = string // a mood defined by the film's style (`moods` in its style file)
+const STYLES = import.meta.glob<FilmStyle>('./style/*.ts', { eager: true, import: 'default' })
+const STYLE_NAME = new URLSearchParams(location.search).get('style') || FILM_STYLE
+const STYLE: FilmStyle | undefined = STYLES[`./style/${STYLE_NAME}.ts`]
+export function styleProblems(): string[] {
+  return checkStyle(STYLE, STYLE_NAME, SHOTS.map((s) => s.mood), TAKES)
 }
-type Ink = { text: string; accent: string; accentText: string; sub: string }
-const DARK_BG = STYLE.bg.dark
-const LIGHT_BG = STYLE.bg.light
-const bgOf = (t: Theme) => (t === 'dark' ? DARK_BG : LIGHT_BG)
-const ELEV: Record<Theme, string> = STYLE.elev
-const INK: Record<Theme, Ink> = STYLE.ink
+// only read while rendering, after boot has checked the style: every mood a shot names is defined
+const look = (): FilmStyle => STYLE!
+const moodOf = (m: MoodName): MoodStyle => STYLE!.moods[m]
 
 /* ───────────────────────── geometry (all measured on the captured frames, CSS px) ───────────────────────── */
 
@@ -126,20 +108,20 @@ type Card = { text: string; app: App; hold: number; unfold: number; hero: Rect; 
 // The take underneath keeps playing in real time, so spinners and other chrome stay continuous.
 type ScrollFx = { at: number; dur: number; before: number; after: number; region: Rect; dy: number; split: number; chrome?: Rect }
 type TakeShot = {
-  kind: 'take'; take: TakeName; theme: Theme; dur: number; keys: Key[]; card?: Card; scrollFx?: ScrollFx
+  kind: 'take'; take: TakeName; mood: MoodName; dur: number; keys: Key[]; card?: Card; scrollFx?: ScrollFx
   lifts?: Lift[]; emphs?: Emph[]; cursor?: Win[]; transIn?: 'zoom' | 'bloom'; vo?: VO[]
 }
-type TypeShot = { kind: 'type'; dur: number; vo?: VO[] }
-type FloodShot = { kind: 'flood'; dur: number; vo?: VO[] }
-type BuryShot = { kind: 'bury'; dur: number; take: TakeName; src: number; vo?: VO[] }
-type RecapShot = { kind: 'recap'; dur: number; vo?: VO[] }
-type LogoShot = { kind: 'logo'; dur: number; vo?: VO[] }
+type TypeShot = { kind: 'type'; mood: MoodName; dur: number; vo?: VO[] }
+type FloodShot = { kind: 'flood'; mood: MoodName; dur: number; vo?: VO[] }
+type BuryShot = { kind: 'bury'; mood: MoodName; dur: number; take: TakeName; src: number; vo?: VO[] }
+type RecapShot = { kind: 'recap'; mood: MoodName; dur: number; vo?: VO[] }
+type LogoShot = { kind: 'logo'; mood: MoodName; dur: number; vo?: VO[] }
 type Shot = TakeShot | TypeShot | FloodShot | BuryShot | RecapShot | LogoShot
 
 // story_chat2 marks: bannerIn 0, clickBanner 64, roomOpen 69, compFocus 75, typeStart 185, send 309 (379 frames)
 // story_flow marks: ask 183, answered 440, pickProject 458, created 586, revealed 630, openTask 727, duePick 778, dueSet 844
 const TALK: TakeShot = {
-  kind: 'take', take: 'story_chat2', theme: 'dark', dur: 9.3,
+  kind: 'take', take: 'story_chat2', mood: 'tension', dur: 9.3,
   card: { text: 'Talk', app: 'chat', hold: 1.4, unfold: 0.8, hero: BANNER, radius: 8, enter: 'handoff' },
   keys: [
     { t: 0, src: 52, cam: [1061, 597, 1.9] },
@@ -164,7 +146,7 @@ const TALK: TakeShot = {
   vo: [{ id: 'S1', at: 1.6 }, { id: 'S2', at: 2.2 + 5.5 }],
 }
 const AI: TakeShot = {
-  kind: 'take', take: 'story_flow', theme: 'light', dur: 9.76, transIn: 'bloom',
+  kind: 'take', take: 'story_flow', mood: 'relief', dur: 9.76, transIn: 'bloom',
   card: { text: 'AI', app: 'ai', hold: 2.8, unfold: 0.8, hero: AI_COMPOSER, radius: 12, enter: 'rise' },
   // send → thinking play at the product's own speed (the logo spins 0.5 s/turn; the label shimmers)
   keys: [
@@ -190,7 +172,7 @@ const AI: TakeShot = {
   vo: [{ id: 'T1', at: 0.5 }, { id: 'T2', at: 3.6 + 1.6 }, { id: 'R1', at: 3.6 + 8.16 }],
 }
 const TASK: TakeShot = {
-  kind: 'take', take: 'story_flow', theme: 'light', dur: 7.0, transIn: 'zoom',
+  kind: 'take', take: 'story_flow', mood: 'relief', dur: 7.0, transIn: 'zoom',
   card: { text: 'Task', app: 'tasks', hold: 1.8, unfold: 0.8, hero: NEW_TASK, radius: 10, enter: 'rise' },
   keys: [
     { t: 0, src: 640, cam: [480, 612, 2.05] },
@@ -212,7 +194,7 @@ const TASK: TakeShot = {
   vo: [{ id: 'R2', at: 2.6 + 4.2 }],
 }
 const TIME: TakeShot = {
-  kind: 'take', take: 'story_flow', theme: 'light', dur: 1.6, transIn: 'zoom',
+  kind: 'take', take: 'story_flow', mood: 'relief', dur: 1.6, transIn: 'zoom',
   card: { text: 'Time', app: 'calendar', hold: 2.3, unfold: 0.9, hero: CAL_CARD, radius: 10, enter: 'rise' },
   keys: [
     { t: 0, src: 1340, cam: [720, 405, 1.0] },
@@ -222,15 +204,15 @@ const TIME: TakeShot = {
   vo: [{ id: 'R4', at: 0.3 }],
 }
 export const SHOTS: Shot[] = [
-  { kind: 'type', dur: 2.0, vo: [{ id: 'H1', at: 0.2 }] },
-  { kind: 'flood', dur: 3.4, vo: [{ id: 'H2', at: 0.15 }] },
+  { kind: 'type', mood: 'tension', dur: 2.0, vo: [{ id: 'H1', at: 0.2 }] },
+  { kind: 'flood', mood: 'tension', dur: 3.4, vo: [{ id: 'H2', at: 0.15 }] },
   TALK,
-  { kind: 'bury', dur: 6.4, take: 'story_chat2', src: 378, vo: [{ id: 'P1', at: 0.9 }, { id: 'P2', at: 3.3 }] },
+  { kind: 'bury', mood: 'tension', dur: 6.4, take: 'story_chat2', src: 378, vo: [{ id: 'P1', at: 0.9 }, { id: 'P2', at: 3.3 }] },
   AI,
   TASK,
   TIME,
-  { kind: 'recap', dur: 5.2, vo: [{ id: 'E1', at: 0.3 }] },
-  { kind: 'logo', dur: 5.0, vo: [{ id: 'E2', at: 0.35 }] },
+  { kind: 'recap', mood: 'relief', dur: 5.2, vo: [{ id: 'E1', at: 0.3 }] },
+  { kind: 'logo', mood: 'relief', dur: 5.0, vo: [{ id: 'E2', at: 0.35 }] },
 ]
 const shotLen = (s: Shot) => (s.kind === 'take' && s.card ? s.card.hold + s.card.unfold : 0) + s.dur
 export const TIMELINE = (() => {
@@ -389,10 +371,10 @@ function emphAmt(e: Emph, t: number) {
 }
 
 // one rendered moment of a take: the frame, its lifts/emphasis, and the pointer
-function UIFrame({ take, src, cam, free = false, t, lifts = [], emphs = [], cursorA = 0, meta, theme, shift, regionDraws }: {
-  take: TakeName; src: number; cam: Cam; free?: boolean; t: number; lifts?: Lift[]; emphs?: Emph[]; cursorA?: number; meta?: TakeMeta; theme: Theme; shift?: { region: Rect; dy: number }; regionDraws?: RegionDraw[]
+function UIFrame({ take, src, cam, free = false, t, lifts = [], emphs = [], cursorA = 0, meta, mood, shift, regionDraws }: {
+  take: TakeName; src: number; cam: Cam; free?: boolean; t: number; lifts?: Lift[]; emphs?: Emph[]; cursorA?: number; meta?: TakeMeta; mood: MoodName; shift?: { region: Rect; dy: number }; regionDraws?: RegionDraw[]
 }) {
-  const { k, left, top } = frameCam(cam, free)
+  const { k, left, top } = frameCam(cam, free), { scrim: SCRIM } = moodOf(mood), SHADOW = look().liftShadowRgb
   let blur = 0
   const layers: ReactNode[] = []
   lifts.forEach((l, i) => {
@@ -404,13 +386,13 @@ function UIFrame({ take, src, cam, free = false, t, lifts = [], emphs = [], curs
     const sx = left + x * k, sy = top + y * k, sw = w * k, sh = h * k, r = l.radius * k
     const sc = l.flat ? 1 : 1 + ((l.scale ?? 1.06) - 1) * lp
     const ty = l.flat ? 0 : -6 * lp
-    const scrim = (l.scrim ?? (theme === 'dark' ? 0.5 : 0.74)) * lpc
-    layers.push(<div key={`s${i}`} style={{ position: 'absolute', inset: 0, background: theme === 'dark' && !l.flat ? `rgba(${STYLE.scrimRgb.dark},${scrim.toFixed(3)})` : `rgba(${STYLE.scrimRgb.light},${scrim.toFixed(3)})` }} />)
+    const scrim = (l.scrim ?? SCRIM.amount) * lpc
+    layers.push(<div key={`s${i}`} style={{ position: 'absolute', inset: 0, background: `rgba(${l.flat ? SCRIM.flatRgb : SCRIM.rgb},${scrim.toFixed(3)})` }} />)
     layers.push(
       <div key={`l${i}`} style={{ position: 'absolute', inset: 0, transformOrigin: `${sx + sw / 2}px ${sy + sh / 2}px`, transform: `translateY(${ty}px) scale(${sc})` }}>
         <div style={{ position: 'absolute', left: sx, top: sy, width: sw, height: sh, /* @token-registry-ok: 影片合成：浮起元件的圓角跟著鏡頭縮放倍率換算，不是介面元件的圓角 */ borderRadius: r, boxShadow: l.flat
-          ? `0 0 0 1px rgba(${STYLE.liftShadowRgb},${(0.08 * lpc).toFixed(3)}), 0 0 36px rgba(${STYLE.liftShadowRgb},${(0.10 * lpc).toFixed(3)})`
-          : `0 0 0 1px rgba(${STYLE.liftShadowRgb},${(0.06 * lpc).toFixed(3)}), 0 ${2 * lp}px ${4 * lp}px rgba(${STYLE.liftShadowRgb},${(0.06 * lpc).toFixed(3)}), 0 ${20 * lp}px ${48 * lp}px -${12 * lp}px rgba(${STYLE.liftShadowRgb},${(0.3 * lpc).toFixed(3)})` }} />
+          ? `0 0 0 1px rgba(${SHADOW},${(0.08 * lpc).toFixed(3)}), 0 0 36px rgba(${SHADOW},${(0.10 * lpc).toFixed(3)})`
+          : `0 0 0 1px rgba(${SHADOW},${(0.06 * lpc).toFixed(3)}), 0 ${2 * lp}px ${4 * lp}px rgba(${SHADOW},${(0.06 * lpc).toFixed(3)}), 0 ${20 * lp}px ${48 * lp}px -${12 * lp}px rgba(${SHADOW},${(0.3 * lpc).toFixed(3)})` }} />
         <UICanvas take={take} src={src} cam={cam} free={free} shift={shift} regionDraws={regionDraws} style={{ clipPath: insetOf([sx, sy, sw, sh], r) }} />
       </div>,
     )
@@ -458,8 +440,8 @@ function unfoldGeo(r: Rect, q0: Rect, camEnd: Cam, p: number) {
   return { cam, clip, q }
 }
 
-function WordBlock({ text, app, theme, a, out }: { text: string; app: App; theme: Theme; a: number; out: number }) {
-  const ink = INK[theme]
+function WordBlock({ text, app, mood, a, out }: { text: string; app: App; mood: MoodName; a: number; out: number }) {
+  const { ink } = moodOf(mood), { cardDot } = look()
   const A = APPS[app]
   const eye = clamp(a * 1.4)
   return (
@@ -471,7 +453,7 @@ function WordBlock({ text, app, theme, a, out }: { text: string; app: App; theme
       <div style={{ position: 'absolute', left: 156, top: 444, height: 252, overflow: 'hidden', paddingRight: 40 }}>
         <div style={{ /* @token-registry-ok: 影片字卡：章節大字 236px 是影片標題級字級，DS 介面字級表不涵蓋 */ fontSize: 236, fontWeight: 700, letterSpacing: '-0.055em', color: ink.text, lineHeight: '252px', transform: `translateY(${(1 - a) * 100}%)` }}>
           {text}
-          <span style={{ opacity: clamp((a - 0.6) * 2.5) }}><GradientText from={STYLE.cardDot.from} to={STYLE.cardDot.to}>.</GradientText></span>
+          <span style={{ opacity: clamp((a - 0.6) * 2.5) }}><GradientText from={cardDot.from} to={cardDot.to}>.</GradientText></span>
         </div>
       </div>
     </div>
@@ -479,11 +461,11 @@ function WordBlock({ text, app, theme, a, out }: { text: string; app: App; theme
 }
 
 function TakeView({ s, local, metas }: { s: TakeShot; local: number; metas: Record<string, TakeMeta> }) {
-  const meta = metas[s.take]
+  const meta = metas[s.take], M = moodOf(s.mood)
   const plan = planOf(s)
   const H0 = s.card ? s.card.hold : 0, U = s.card ? s.card.unfold : 0
   const t = local - H0 - U
-  const common = { take: s.take, t, lifts: s.lifts, emphs: s.emphs, theme: s.theme }
+  const common = { take: s.take, t, lifts: s.lifts, emphs: s.emphs, mood: s.mood }
   if (!s.card || t >= 0) {
     const tb = Math.max(0, t)
     const cam = plan.cam(tb)
@@ -506,7 +488,7 @@ function TakeView({ s, local, metas }: { s: TakeShot; local: number; metas: Reco
       const draws: RegionDraw[] = [regionDraw]
       if (fx.chrome) draws.push({ region: fx.chrome, layers: [{ src: fxChromeSrc(fx, tb, meta.frames.length), rows: [fx.chrome[1], fx.chrome[1] + fx.chrome[3]], dy: 0, alpha: 1 }] })
       return (
-        <div style={{ position: 'absolute', inset: 0, background: bgOf(s.theme) }}>
+        <div style={{ position: 'absolute', inset: 0, background: M.bg }}>
           <UIFrame {...common} src={src} cam={cam} cursorA={cursorA} meta={meta} regionDraws={draws} />
         </div>
       )
@@ -525,13 +507,13 @@ function TakeView({ s, local, metas }: { s: TakeShot; local: number; metas: Reco
         ],
       }
       return (
-        <div style={{ position: 'absolute', inset: 0, background: bgOf(s.theme) }}>
+        <div style={{ position: 'absolute', inset: 0, background: M.bg }}>
           <UIFrame {...common} src={src} cam={cam} cursorA={cursorA} meta={meta} regionDraws={[regionDraw]} />
         </div>
       )
     }
     return (
-      <div style={{ position: 'absolute', inset: 0, background: bgOf(s.theme) }}>
+      <div style={{ position: 'absolute', inset: 0, background: M.bg }}>
         {st.under !== undefined ? <UIFrame {...common} src={st.under} cam={cam} cursorA={cursorA} meta={meta} shift={st.scroll ? { region: st.scroll.region, dy: -st.scroll.dy * st.move } : undefined} /> : null}
         <div style={{ position: 'absolute', inset: 0, opacity: st.alpha }}>
           <UIFrame {...common} src={src} cam={cam} cursorA={cursorA} meta={meta} shift={st.scroll && st.under !== undefined ? { region: st.scroll.region, dy: st.scroll.dy * (1 - st.move) } : undefined} />
@@ -548,14 +530,14 @@ function TakeView({ s, local, metas }: { s: TakeShot; local: number; metas: Reco
   // card entrance (only while the card holds)
   const word = spring(local, 0.05, { stiffness: 260, damping: 28 })
   const rise = c.enter === 'rise' ? spring(local, 0.12, { stiffness: 150, damping: 22 }) : 1
-  const field = s.theme === 'light' ? STYLE.cardField.light : STYLE.cardField.dark
+  const field = M.cardField
   const hold = clamp(local / Math.max(0.01, H0))
   return (
-    <div style={{ position: 'absolute', inset: 0, background: bgOf(s.theme), overflow: 'hidden' }}>
+    <div style={{ position: 'absolute', inset: 0, background: M.bg, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', left: HERO_C[0] - 720, top: HERO_C[1] - 540, width: 1440, height: 1080, background: field, opacity: (0.5 + 0.5 * rise) * (1 - p), transform: `scale(${0.95 + 0.05 * rise + 0.03 * hold})` }} />
-      <WordBlock text={c.text} app={c.app} theme={s.theme} a={word} out={p} />
+      <WordBlock text={c.text} app={c.app} mood={s.mood} a={word} out={p} />
       <div style={{ position: 'absolute', inset: 0, transformOrigin: `${q0[0] + q0[2] / 2}px ${q0[1] + q0[3] / 2}px`, transform: `translateY(${(1 - rise) * 44}px) scale(${(0.955 + 0.045 * rise) * (1 + 0.02 * hold * (1 - p))})`, opacity: clamp(rise * 2.2) }}>
-        <div style={{ position: 'absolute', left: clip[0], top: clip[1], width: clip[2], height: clip[3], /* @token-registry-ok: 影片轉場：字卡元件展開時，圓角隨鏡頭倍率連續變化到 0 */ borderRadius: radius, boxShadow: ELEV[s.theme], opacity: 1 - p }} />
+        <div style={{ position: 'absolute', left: clip[0], top: clip[1], width: clip[2], height: clip[3], /* @token-registry-ok: 影片轉場：字卡元件展開時，圓角隨鏡頭倍率連續變化到 0 */ borderRadius: radius, boxShadow: M.elev, opacity: 1 - p }} />
         <div style={{ position: 'absolute', inset: 0, clipPath: insetOf(clip, radius) }}>
           <UIFrame {...common} src={s.keys[0].src} cam={cam} free meta={meta} />
         </div>
@@ -569,18 +551,18 @@ function TakeView({ s, local, metas }: { s: TakeShot; local: number; metas: Reco
 
 /* ───────────────────────── act 1: countdown, flood, burial ───────────────────────── */
 
-function TypeView({ local, dur }: { local: number; dur: number }) {
-  const a = prog(local, 0.07, 0.4, ease.out)
+function TypeView({ mood, local, dur }: { mood: MoodName; local: number; dur: number }) {
+  const M = moodOf(mood), { titleSub, cjkDisplay } = look(), a = prog(local, 0.07, 0.4, ease.out)
   const big = spring(local, 0.14, { stiffness: 190, damping: 24 })
   const unit = spring(local, 0.28, { stiffness: 190, damping: 24 })
   const out = prog(local, dur - 0.16, dur, ease.in)
   return (
-    <div style={{ position: 'absolute', inset: 0, background: DARK_BG, display: 'grid', placeItems: 'center' }}>
+    <div style={{ position: 'absolute', inset: 0, background: M.bg, display: 'grid', placeItems: 'center' }}>
       <div style={{ textAlign: 'center', transform: `scale(${1 + 0.025 * (local / dur)})`, opacity: 1 - out }}>
-        <div style={{ fontFamily: STYLE.cjkDisplay, /* @token-registry-ok: 影片開場：小標 60px 是影片畫面字級，介面字級表不涵蓋 */ fontSize: 60, fontWeight: 500, color: STYLE.titleSub, letterSpacing: '0.16em', opacity: a, transform: `translateY(${(1 - a) * 16}px)` }}>上線倒數</div>
+        <div style={{ fontFamily: cjkDisplay, /* @token-registry-ok: 影片開場：小標 60px 是影片畫面字級，介面字級表不涵蓋 */ fontSize: 60, fontWeight: 500, color: titleSub, letterSpacing: '0.16em', opacity: a, transform: `translateY(${(1 - a) * 16}px)` }}>上線倒數</div>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 20, height: 330, overflow: 'hidden', marginTop: 6 }}>
-          <div style={{ /* @token-registry-ok: 影片開場：倒數大數字 330px 是影片標題字級 */ fontSize: 330, fontWeight: 700, letterSpacing: '-0.06em', color: STYLE.ink.dark.text, lineHeight: '330px', transform: `translateY(${(1 - big) * 100}%)` }}>21</div>
-          <div style={{ fontFamily: STYLE.cjkDisplay, /* @token-registry-ok: 影片開場：「天」字 120px，與倒數數字是同一組影片排版 */ fontSize: 120, fontWeight: 700, color: STYLE.ink.dark.text, lineHeight: '180px', transform: `translateY(${(1 - unit) * 140}%)` }}>天</div>
+          <div style={{ /* @token-registry-ok: 影片開場：倒數大數字 330px 是影片標題字級 */ fontSize: 330, fontWeight: 700, letterSpacing: '-0.06em', color: M.ink.text, lineHeight: '330px', transform: `translateY(${(1 - big) * 100}%)` }}>21</div>
+          <div style={{ fontFamily: cjkDisplay, /* @token-registry-ok: 影片開場：「天」字 120px，與倒數數字是同一組影片排版 */ fontSize: 120, fontWeight: 700, color: M.ink.text, lineHeight: '180px', transform: `translateY(${(1 - unit) * 140}%)` }}>天</div>
         </div>
       </div>
     </div>
@@ -600,8 +582,8 @@ const FLOOD: Item[] = [
   { c: 'b_forward', at: 1.95, x: 220, y: 960, s: 0.72, r: -5, d: 0.55 },
 ]
 const BANNER_PX: [number, number] = [360, 147]
-function FloodView({ local, dur }: { local: number; dur: number }) {
-  const camS = lerp(1, 1.06, local / dur)
+function FloodView({ mood, local, dur }: { mood: MoodName; local: number; dur: number }) {
+  const M = moodOf(mood), camS = lerp(1, 1.06, local / dur)
   const ho = ease.inOutSoft(prog(local, dur - 0.85, dur - 0.05, ease.linear))
   const rush = prog(local, dur - 0.85, dur - 0.3, ease.in)
   const q0 = heroPlacement(BANNER)
@@ -633,11 +615,11 @@ function FloodView({ local, dur }: { local: number; dur: number }) {
     const cx = lerp(W / 2, q0[0] + w / 2, ho), cy = lerp(H / 2 + (1 - sp) * 60, q0[1] + h / 2, ho)
     const sc = lerp(0.82 + 0.18 * sp, 1, ho)
     hero = (
-      <img src={`${ROOT}/cutouts/b_all.png`} style={{ position: 'absolute', left: cx - w / 2, top: cy - h / 2, width: w, height: h, /* @token-registry-ok: 影片合成：主角通知卡的圓角按擷取原圖比例換算，維持與真實介面一致 */ borderRadius: 8 * (w / BANNER[2]), transform: `scale(${sc})`, opacity: clamp(sp * 2), boxShadow: ELEV.dark, zIndex: 20 }} />
+      <img src={`${ROOT}/cutouts/b_all.png`} style={{ position: 'absolute', left: cx - w / 2, top: cy - h / 2, width: w, height: h, /* @token-registry-ok: 影片合成：主角通知卡的圓角按擷取原圖比例換算，維持與真實介面一致 */ borderRadius: 8 * (w / BANNER[2]), transform: `scale(${sc})`, opacity: clamp(sp * 2), boxShadow: M.elev, zIndex: 20 }} />
     )
   }
   return (
-    <div style={{ position: 'absolute', inset: 0, background: DARK_BG, overflow: 'hidden' }}>
+    <div style={{ position: 'absolute', inset: 0, background: M.bg, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${camS})`, transformOrigin: '50% 50%' }}>{nodes}</div>
       {hero}
     </div>
@@ -669,7 +651,7 @@ const buryCam = (() => {
   return (t: number): Cam => [fx(t), fy(t), Math.exp(fz(t))]
 })()
 function BuryView({ s, local }: { s: BuryShot; local: number }) {
-  const t = local
+  const t = local, M = moodOf(s.mood)
   const cam = buryCam(t)
   const veil = prog(t, 0, 0.5, ease.inOutSoft)
   const pile = prog(t, 0.8, 2.6, ease.linear)
@@ -679,7 +661,7 @@ function BuryView({ s, local }: { s: BuryShot; local: number }) {
   const [bx, by, bw, bh] = REPLY_BUBBLE
   const X = left + (bx - 4) * k, Y = top + (by - 4) * k, X2 = X + (bw + 8) * k, Y2 = Y + (bh + 8) * k
   return (
-    <div style={{ position: 'absolute', inset: 0, background: DARK_BG, overflow: 'hidden' }}>
+    <div style={{ position: 'absolute', inset: 0, background: M.bg, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, filter: `blur(${(2.2 * pile + 12 * sink).toFixed(2)}px)` }}>
         <UICanvas take={s.take} src={s.src} cam={cam} />
         <div style={{ position: 'absolute', inset: 0, background: '#f7f8fb', opacity: 0.78 * veil, clipPath: `path(evenodd, 'M0,0 H${W} V${H} H0 Z M${X.toFixed(1)},${Y.toFixed(1)} H${X2.toFixed(1)} V${Y2.toFixed(1)} H${X.toFixed(1)} Z')` }} />
@@ -693,13 +675,13 @@ function BuryView({ s, local }: { s: BuryShot; local: number }) {
             <img key={i} src={`${ROOT}/cutouts/${it.c}.png`} style={{
               position: 'absolute', left: it.x - w / 2, top: it.y - h / 2, width: w, height: h, /* @token-registry-ok: 影片合成：被淹沒段的通知卡放大兩倍，圓角 16px 對應原圖的 8px */ borderRadius: 16,
               transform: `translate(${(1 - sp) * 90}px, ${(1 - sp) * -70}px) rotate(${it.r * sp}deg) scale(${1.08 - 0.08 * sp})`,
-              opacity: clamp(sp * 2.5), boxShadow: ELEV.dark,
+              opacity: clamp(sp * 2.5), boxShadow: M.elev,
             }} />
           )
         })}
       </div>
-      <div style={{ position: 'absolute', inset: 0, background: STYLE.vignette, opacity: clamp(pile * 0.8 + sink) }} />
-      <div style={{ position: 'absolute', inset: 0, background: DARK_BG, opacity: dark }} />
+      <div style={{ position: 'absolute', inset: 0, background: look().vignette, opacity: clamp(pile * 0.8 + sink) }} />
+      <div style={{ position: 'absolute', inset: 0, background: M.bg, opacity: dark }} />
     </div>
   )
 }
@@ -716,8 +698,8 @@ const TILES: Tile[] = [
 const tileRect = (tl: Tile): Rect => { const w = tl.r[2] * tl.k, h = tl.r[3] * tl.k; return [tl.c[0] - w / 2, tl.c[1] - h / 2, w, h] }
 const TILE_AT = [0.55, 0.9, 1.25]
 const RECAP_FOLD = 4.0
-function RecapView({ local, metas }: { local: number; metas: Record<string, TakeMeta> }) {
-  const ink = INK.light
+function RecapView({ mood, local, metas }: { mood: MoodName; local: number; metas: Record<string, TakeMeta> }) {
+  const M = moodOf(mood), { ink } = M
   const fold = ease.inOutSoft(prog(local, 0, 0.95, ease.linear))
   const conv = prog(local, RECAP_FOLD, RECAP_FOLD + 0.6, ease.inStrong)
   const fadeAll = 1 - prog(local, RECAP_FOLD + 0.3, RECAP_FOLD + 0.55)
@@ -752,17 +734,17 @@ function RecapView({ local, metas }: { local: number; metas: Record<string, Take
           <A.Icon size={34} strokeWidth={2.1} color={ink.accent} />
           <div style={{ /* @token-registry-ok: 影片回顧：產品名稱 34px 是影片畫面字級，介面字級表不涵蓋 */ fontSize: 34, fontWeight: 600, letterSpacing: '-0.01em', color: ink.text }}>{A.label}</div>
         </div>
-        <div style={{ position: 'absolute', left: clip[0], top: clip[1], width: clip[2], height: clip[3], /* @token-registry-ok: 影片回顧：小圖的圓角依縮放倍率換算，與擷取畫面一致 */ borderRadius: radius, boxShadow: ELEV.light, opacity: shadowA }} />
+        <div style={{ position: 'absolute', left: clip[0], top: clip[1], width: clip[2], height: clip[3], /* @token-registry-ok: 影片回顧：小圖的圓角依縮放倍率換算，與擷取畫面一致 */ borderRadius: radius, boxShadow: M.elev, opacity: shadowA }} />
         <div style={{ position: 'absolute', inset: 0, clipPath: insetOf(clip, radius) }}>
-          <UIFrame take={tl.take} src={tl.src} cam={cam} free t={100} theme="light" emphs={tl.emph ? [tl.emph] : []} lifts={isCal ? timeShot.lifts : []} meta={metas[tl.take]} />
+          <UIFrame take={tl.take} src={tl.src} cam={cam} free t={100} mood={mood} emphs={tl.emph ? [tl.emph] : []} lifts={isCal ? timeShot.lifts : []} meta={metas[tl.take]} />
         </div>
       </div>
     )
   })
   return (
-    <div style={{ position: 'absolute', inset: 0, background: LIGHT_BG, overflow: 'hidden' }}>
+    <div style={{ position: 'absolute', inset: 0, background: M.bg, overflow: 'hidden' }}>
       <svg width={W} height={H} style={{ position: 'absolute', inset: 0, opacity: fadeAll * (1 - conv) }}>
-        <path d={path} fill="none" stroke={STYLE.connector} strokeOpacity={0.55} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${L} ${L}`} strokeDashoffset={L * (1 - draw)} pathLength={L} />
+        <path d={path} fill="none" stroke={look().connector} strokeOpacity={0.55} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${L} ${L}`} strokeDashoffset={L * (1 - draw)} pathLength={L} />
       </svg>
       {nodes}
       {logo > 0.001 ? (
@@ -774,8 +756,8 @@ function RecapView({ local, metas }: { local: number; metas: Record<string, Take
   )
 }
 
-function LogoView({ local, dur }: { local: number; dur: number }) {
-  const f = local * FPS
+function LogoView({ mood, local, dur }: { mood: MoodName; local: number; dur: number }) {
+  const M = moodOf(mood), f = local * FPS
   const move = prog(f, 6, 40, ease.inOutSoft)
   const word = prog(f, 14, 48, ease.out)
   const tag = prog(f, 56, 94, ease.out)
@@ -785,15 +767,15 @@ function LogoView({ local, dur }: { local: number; dur: number }) {
   const hx = lerp(W / 2, W / 2 - lockupW / 2 + 62, move)
   const hy = lerp(H / 2, H / 2 - 40, move)
   return (
-    <div style={{ position: 'absolute', inset: 0, background: LIGHT_BG }}>
+    <div style={{ position: 'absolute', inset: 0, background: M.bg }}>
       <div style={{ position: 'absolute', inset: 0, opacity: 1 - out }}>
         <div style={{ position: 'absolute', left: hx - size / 2, top: hy - size / 2, filter: `drop-shadow(0 10px 26px ${BRAND.accent.halo})` }}>
           <BrandLogo size={size} id="end-logo" />
         </div>
         <div style={{ position: 'absolute', left: W / 2 - lockupW / 2 + 124 + 28, top: H / 2 - 40 - 62, height: 124, display: 'flex', alignItems: 'center' }}>
-          <div style={{ /* @token-registry-ok: 影片片尾：品牌字 116px 是影片標題字級，介面字級表不涵蓋 */ fontSize: 116, fontWeight: 700, letterSpacing: '-0.045em', color: INK.light.text, lineHeight: 1, transform: `translateX(${(1 - word) * -40}px)`, opacity: word, clipPath: `inset(-20% ${(1 - word) * 100}% -20% 0)` }}>{BRAND.name}</div>
+          <div style={{ /* @token-registry-ok: 影片片尾：品牌字 116px 是影片標題字級，介面字級表不涵蓋 */ fontSize: 116, fontWeight: 700, letterSpacing: '-0.045em', color: M.ink.text, lineHeight: 1, transform: `translateX(${(1 - word) * -40}px)`, opacity: word, clipPath: `inset(-20% ${(1 - word) * 100}% -20% 0)` }}>{BRAND.name}</div>
         </div>
-        <div style={{ position: 'absolute', left: 0, right: 0, top: H / 2 + 58, textAlign: 'center', /* @token-registry-ok: 影片片尾：tagline 46px 是影片畫面字級，介面字級表不涵蓋 */ fontSize: 46, fontWeight: 500, color: INK.light.sub, letterSpacing: '-0.015em', opacity: tag, transform: `translateY(${(1 - tag) * 14}px)` }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: H / 2 + 58, textAlign: 'center', /* @token-registry-ok: 影片片尾：tagline 46px 是影片畫面字級，介面字級表不涵蓋 */ fontSize: 46, fontWeight: 500, color: M.ink.sub, letterSpacing: '-0.015em', opacity: tag, transform: `translateY(${(1 - tag) * 14}px)` }}>
           {BRAND.tagline.lead}<GradientText from={BRAND.accent.from} to={BRAND.accent.to}>{BRAND.tagline.accent}</GradientText>
         </div>
       </div>
@@ -806,11 +788,11 @@ function LogoView({ local, dur }: { local: number; dur: number }) {
 function ShotView({ i, local, metas }: { i: number; local: number; metas: Record<string, TakeMeta> }) {
   const s = SHOTS[i]
   if (s.kind === 'take') return <TakeView s={s} local={local} metas={metas} />
-  if (s.kind === 'type') return <TypeView local={local} dur={s.dur} />
-  if (s.kind === 'flood') return <FloodView local={local} dur={s.dur} />
+  if (s.kind === 'type') return <TypeView mood={s.mood} local={local} dur={s.dur} />
+  if (s.kind === 'flood') return <FloodView mood={s.mood} local={local} dur={s.dur} />
   if (s.kind === 'bury') return <BuryView s={s} local={local} />
-  if (s.kind === 'recap') return <RecapView local={local} metas={metas} />
-  return <LogoView local={local} dur={s.dur} />
+  if (s.kind === 'recap') return <RecapView mood={s.mood} local={local} metas={metas} />
+  return <LogoView mood={s.mood} local={local} dur={s.dur} />
 }
 
 export function Film({ frame, metas }: { frame: number; metas: Record<string, TakeMeta> }) {

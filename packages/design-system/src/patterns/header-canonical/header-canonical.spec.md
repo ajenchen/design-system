@@ -151,7 +151,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - Row 1:children(title + close X / actions)— 跟 single-row 模式同 padding,但 border-b 撤掉
 - Row 2:tabsSlot 包在 `<div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>`(= `[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]`,`chrome-header.tsx` 單一 SSOT const;wrapper 本身**不** inset,只用 CSS arbitrary variant 對契約元素注入內 padding)
   - **選取契約 = `data-tabs-inset` attribute(v5,2026-11-29)**:Tabs 在「要吃容器內距」的那一層自標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`):**none 模式(沒有尾端插槽)= `role=tablist` 元素**(灰線是它的 border、要跨滿,內距只把分頁推進來);**scroll / menu 模式與有尾端插槽時 = 分頁列最外層**(灰線 `TabsOverflowBaseline` 那一層)—— 內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線 absolute 貼 padding box 照樣跨滿到 header 邊。wrapper 用 descendant selector,不依賴 DOM 深度(beta.86 overlay 包裹層教訓,見下 v1-v5 歷史)。`role=tablist` 元素仍自標 `data-slot="tabs-list"`(對齊 shadcn v4 tabs.tsx `data-slot` idiom,https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx;閘與量測讀它),只是不再當注入對象
-  - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;捲動區停在內容邊(捲到底時分頁字不切在 header 邊上);最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(一般與大密度,對照組把內距搬回 tablist 必紅)
+  - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;捲動區停在內容邊(捲到底時分頁字不切在 header 邊上);最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度,對照組把內距搬回 tablist 必紅)
   - **TabsList 全 dialog 寬 = TabsList 自帶,wrapper 不注入寬度**:none 模式 `w-full`(tabs.tsx 自帶)→ 自身 `border-b border-divider` 延展全 dialog 寬 = W1 視覺一條線;scroll / menu 模式 `min-w-full`(border 列隨溢出內容成長;blanket `w-full` 會把 border 截在可視寬 → **禁**由 wrapper 注入寬度)—— 溢出模式這條 border 只留透明列,看得到的灰線是 Tabs 畫在捲動遮罩外、橫跨整列的那一條(2026-11-17,`tabs.spec.md`「TabsList 容器寬度」)
   - **padding-x = px-loose**(none 模式在 TabsList 內、溢出模式在分頁列外層)→ triggers 從 px-loose 內邊起,對齊 header content row(W2 alignment 達成;三種 overflow 模式同享)
   - Selected trigger 2px primary 真 overlay 1px gray 線(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」;溢出模式蓋在遮罩外那一條之上)
@@ -241,10 +241,10 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 ### Layer 1 — Token shared
 
 兩家族連動 token 清單(各 token 標注實際消費者;非全部兩家族交集):
-- `--chrome-header-height`(`uiSize.css`:`:root` 預設、大密度覆寫、鎖回一般密度三段)— B 家族 tsx 直接消費(chrome-header.tsx);A 家族不直接消費,靠 padding 算式對齊(24 + 2×tight = 48;等式由 overlay-surface.tsx anatomy 註解 + `lib/_tab_lg_chrome_header_equal.sh` W3 assert 守)
+- `--chrome-header-height`(`uiSize.css`:`:root` 預設、寬鬆密度覆寫、鎖回標準密度三段)— B 家族 tsx 直接消費(chrome-header.tsx);A 家族不直接消費,靠 padding 算式對齊(24 + 2×tight = 48;等式由 overlay-surface.tsx anatomy 註解 + `lib/_tab_lg_chrome_header_equal.sh` W3 assert 守)
 - `--layout-space-loose`(兩家族 px)/ `--layout-space-tight`(僅 A 家族 py;B 家族 fixed-height 無 py)
 - `--divider`(semantic.css:333;兩家族經 `border-divider` utility 消費)
-- `--tab-height-sm`(`components/Tabs/tabs.css`:預設 + 大密度覆寫 + 鎖回一般密度三段)/ `--tab-height-lg`(同檔「衍生值」段 `var(--chrome-header-height)`,2026-11-15 起)
+- `--tab-height-sm`(`components/Tabs/tabs.css`:預設 + 寬鬆密度覆寫 + 鎖回標準密度三段)/ `--tab-height-lg`(同檔「衍生值」段 `var(--chrome-header-height)`,2026-11-15 起)
 - `--field-height-sm`(button sm 透過 button family 連動)
 
 ### Layer 2 — Spec pointer
@@ -267,7 +267,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 <ChromeHeader
   tabsSlot?: ReactNode            // Tabs row(column mode + W1-W6 lockstep,2026-05-18 ship);給了就撤自身 border-b、由 TabsList 畫線
   // withTabs 已移除(2026-11-16):只抑制 border-b 的布林,理由只有相容(props-naming.md「相容政策」)
-  // lockDensity 已移除(2026-11-14,AI 建議;user 沒說過要拿掉)。理由:它只在標題列上設 data-density="lg",只鎖標題列會跟下面內容左緣不對齊(一般密度頁面差 8px,FileViewer 圖二教訓)→ 要鎖密度就鎖整塊(density.spec.md Anti-patterns「把 density/layout-space lock 設在 header primitive」)
+  // lockDensity 已移除(2026-11-14,AI 建議;user 沒說過要拿掉)。理由:它只在標題列上設 data-density="lg",只鎖標題列會跟下面內容左緣不對齊(標準密度頁面差 8px,FileViewer 圖二教訓)→ 要鎖密度就鎖整塊(density.spec.md Anti-patterns「把 density/layout-space lock 設在 header primitive」)
   leadingRail?: ReactNode         // 2026-05-21 ship per AppShell primary-header globalHeader:固定 width=sidebar-width-icon 的左 rail,內 justify-center 排列(toggle/logo 跟 sidebar 收合 icon center x 對齊)。
 >
   {children}

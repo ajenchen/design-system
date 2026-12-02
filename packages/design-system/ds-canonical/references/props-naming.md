@@ -57,8 +57,9 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 要表達的事 | 名字 | 值 | 例 |
 |---|---|---|---|
 | 寬怎麼長(撐滿 / 跟內容 / 固定) | `width` | `'fill'`(撐滿容器)\|`'hug'`(跟內容)\|數字(px,固定寬)—— **每個元件只列自己支援的值**。Dialog 另收寬度檔名 `'sm'\|'md'\|'lg'\|'xl'`(檔名與數字都是最大寬,受視窗四邊留白夾住;不收 `'fill'` / `'hug'`;`../../src/components/Dialog/dialog.spec.md`「寬度檔位」) | `<Select width={160}>`、`<Button width="fill">`、`<Input width="hug">`、`<DialogContent width="lg">` |
-| 高怎麼長 | `height` | 同上(目前只有 Dialog:`'fill' \| 'hug'`) | `<DialogContent height="hug">` |
-| 表格每一列的高怎麼長 | `rowHeight` | `'hug'`(跟內容長高);不寫 = 固定列高(由 `size` 決定)。2026-11-17 起,之前叫 `autoRowHeight` | `<DataTable rowHeight="hug">` |
+| 高怎麼長 | `height` | 同上(目前 Dialog:`'fill' \| 'hug'`;Textarea:`'fill'` = 撐滿所在 flex 直欄剩下的高度,不寫 = 由 `rows` 決定,2026-12-01 BL-154 甲,`../../src/components/Textarea/textarea.spec.md`「Rows / 高度控制」) | `<DialogContent height="hug">`、`<Textarea height="fill">` |
+| 表格每一列的高怎麼長 | `rowHeight` | `'hug'`(跟內容長高);不寫 = 固定列高(= 標準列高:傳了 `standardRowHeight` 就是它,沒傳由 `size` 決定)。2026-11-17 起,之前叫 `autoRowHeight`。過渡期:第二步 BL-168 合成一套、`'hug'` 退場 | `<DataTable rowHeight="hug">` |
+| 表格一行內容的列有多高(標準列高) | `standardRowHeight` | 數字(px,標準密度下的值;寬鬆密度 +8、不低於該密度下最矮的一檔 `--table-row-sm`)。內距、第一行位置、表頭跟著它算;`rowHeight="hug"` 的表內容多照樣往下長,所以不是上下限、不叫 `minRowHeight`(第 8 條是「只能把下限往上拉」,它可以調得比該檔矮;第 3 條「名字要說行為」)。2026-12-01 起(BL-159;`../../src/components/DataTable/data-table.spec.md`「四、行高模式」);閘 `scripts/sizing-props-invariant.mjs` R6 | `<DataTable rowHeight="hug" standardRowHeight={56}>` |
 | 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);需要 CSS 單位或關鍵字時另收字串(例:`'100%'`、`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
 | 子部位的寬 | `<部位>Width`(同一個值只有一個名字) | 數字(px)\|CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
@@ -118,6 +119,11 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 2. **每條寫什麼**:`added` / `updated` 寫 `id`(`<版本>/<英數>`)、`target`(消費端寫得出來的名字)、`note`(一到三句:消費端看得到什麼)、`spec`(出貨檔「段名」)、`paths`(涵蓋的 repo 檔,或以 `/` 結尾的資料夾;不用萬用字元,資料夾至少三層、在 `packages/<套件>/src/` 底下要指到 `src/<類別>/<名字>/`);`added` 另可列 `exports`(涵蓋的新出口)。破壞性變更條目也可以帶 `paths`,已寫在那裡的改動不必再寫一條。
 3. **誰、什麼時候**:改動的作者(人或 AI 實作者)**在同一個 commit** 寫入條目,不留到合回或發版前補。
 4. **機械閘**:`scripts/release-notes-coverage-invariant.mjs`(`npm run test:release-notes-coverage`,CI 必跑;`--selftest` 對照組):跟上一個發布 tag 比,改到預覽看得見的檔(集合 = `scripts/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`)或新增公開出口 / 子路徑(`public-surface-invariant` 量的同一套 exports)卻沒有任何一條涵蓋 → 紅;`paths` 對不到改動、豁免沒寫理由、`paths` 太寬也紅。
+5. **解掉的待辦編號**(`backlog`,2026-12-01,BL-066;起因:workspace 回報 0.1.0-beta.151 / 153 已修的兩件事,下游的「等上游」列與暫時做法到 157 才發現,因為帳本沒有待辦編號、消費端對不起來):
+   - 條目(`changes` / `added` / `updated`)解掉某個 DS 待辦(`governance/backlog/items.json`)時,同一條帶 `backlog: ["BL-###"]`;**只寫做完的編號**,做一部分的不寫(下游會照它拿掉暫時做法)。做完但沒有畫面 / API 變化的(DS 內部工具、CI、規格字句更正),在 `noVisibleChange` 寫一條 `{ backlog, reason }`。
+   - 已發布的節不改:更早條目漏寫的編號,在「下一版」那一節加 `errata: [{ supersedes: <那一條的 id>, backlog: [...] }]` 補登(`added` / `updated` 條目的勘誤只准補 `backlog`);更早做完、沒有條目的,在「下一版」的 `noVisibleChange` 寫 `{ backlog, reason }`,理由寫明哪一版做完。
+   - **機械閘**:`scripts/backlog.mjs --check`(在 `npm run governance:check` 裡;`--selftest` 對照組):待辦正本 `done` 且 `doneRef` 是版號的項,帳本那一版要有條目(或補登它的勘誤)寫到它,或在那一版或之後的 `noVisibleChange` 寫到它;帳本寫到的編號必須存在、而且是 `done`、版本對得上 —— 少一邊都紅。GitHub Release 說明在三段之後多一段「解掉的待辦」(這一節有登記才出)。
+   - **產品端**:產品 `npm run governance:check` 讀已裝套件的帳本,擋產品程式裡還留著的 `// @ds-workaround BL-###: <理由>` 與待辦裡還在等這些編號的列(規則與格式:`../templates/consumer-governance.md`「Backlog and handoff」)。
 
 **機械閘**:`scripts/compat-policy-invariant.mjs`(`npm run test:compat-policy`,CI 必跑;`--selftest` 對照組):NC1 0.x 下 DS 原始碼不得有 `@deprecated`;NC2 DS 原始碼與規格不得拿「向後相容 / backward compat / 保留一個版本」當理由(「」引文與指回本段的句子除外)。`scripts/public-surface-invariant.mjs`(`npm run test:public-surface`,CI 必跑):跟上一個發布 tag 比整個公開介面(exports 子路徑與出口、出口走得到的型別成員、出貨 CSS 自訂屬性、@utility、預設值),每個破壞性差異都要對到帳本一條,寫了卻沒發生、改名的 to 不存在、spec 不是出貨檔都紅,已發布的節逐位元不改。另外 `scripts/sizing-props-invariant.mjs` R1 / R2 與 `scripts/token-creation-invariant.mjs` C10 依同一支政策判。
 **發布說明與消費端**(2026-11-16 接上;2026-11-24 擴成三段):GitHub Release 說明依序「新增 / 行為與畫面變更 / 破壞性變更」三段(沒有條目的段寫「帳本這一節沒有登記」,不省略),由 `scripts/release-github-release.mjs` 從帳本那一節產生(renderer 與讀回驗收 = `../../tools/changes/ledger.mjs`),讀回的說明少任何一個段名、順序不對,或少任何一條 id 就不發布。消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目、列出其餘的 檔:行 / 做法 / 規格);寫入當下另有 fork hook `check_consumer_code_quality.sh` 的已移除名字檢查(`../hooks/lib/_ds_removed_names.sh`)擋「已刪除或改名的名字」(程式與 docs / overlay;名單由帳本投影)。

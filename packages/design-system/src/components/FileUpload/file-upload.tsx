@@ -114,7 +114,7 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   fileListMode?: 'compact' | 'rich'
   /** File list 移除 callback。有值 → 每項右側顯示 X dismiss button;無 → 不可移除(view-only) */
   onRemove?: (id: string) => void
-  /** File list dismiss button ARIA label template。預設 `移除 {name}`。For i18n. */
+  /** File list dismiss button ARIA label template。沒傳 → I18nProvider `file-upload.removeAriaLabel` → 預設 `移除 {name}`。For i18n. */
   removeAriaLabel?: (name: string) => string
   /**
    * 內建清單每一列的產品動作(預覽 / 下載 / 複製連結…;file-upload.spec.md「檔案列的產品動作」)。
@@ -178,7 +178,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       files,
       fileListMode = 'compact',
       onRemove,
-      removeAriaLabel = (name: string) => `移除 ${name}`, // i18n-allow: DS default; consumer override via removeAriaLabel prop
+      removeAriaLabel: removeAriaLabelProp,
       fileActions,
       openRef,
       className,
@@ -195,6 +195,8 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const description = descriptionProp ?? (multiple
       ? t('file-upload', 'descriptionMultiple', '可一次上傳多個檔案') // i18n-allow: DS 預設文案(中文)
       : t('file-upload', 'descriptionSingle', '一次上傳一個檔案')) // i18n-allow: DS 預設文案(中文)
+    const removeAriaLabel = removeAriaLabelProp ?? t('file-upload', 'removeAriaLabel', (name: string) => `移除 ${name}`)
+    const fileListLabel = t('file-upload', 'fileListLabel', '已上傳的檔案')
     const inputRef = React.useRef<HTMLInputElement>(null)
     const [isDragOver, setDragOver] = React.useState(false)
     // drag enter/leave 深度計數(react-dropzone / Mantine Dropzone 同款):跨進內部子元素時
@@ -362,7 +364,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       <div
         ref={listRef}
         role="grid"
-        aria-label="已上傳的檔案"
+        aria-label={fileListLabel}
         data-file-upload-list=""
         className={fileListClassName}
         onKeyDownCapture={handleFileListKeyDownCapture}
@@ -386,7 +388,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:387
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:389
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
@@ -397,7 +399,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         })}
       </div>
     ) : (
-      <ul className={fileListClassName} aria-label="已上傳的檔案" data-file-upload-list="">
+      <ul className={fileListClassName} aria-label={fileListLabel} data-file-upload-list="">
         {files!.map((f) => (
           <li key={f.id} className="list-none">
             {renderFileRow(f)}

@@ -7,7 +7,8 @@ import type { FieldMode, FieldVariant, FieldVariantInternal } from '@/design-sys
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import { FieldDescriptionRow, useControlCharCount } from '@/design-system/components/Field/field-count'
+import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
+import { FieldError } from '@/design-system/components/Field/field'
 
 /**
  * Textarea — 多行文字輸入
@@ -30,6 +31,11 @@ import { FieldDescriptionRow, useControlCharCount } from '@/design-system/compon
  *
  * ── rows / min-h ───────────────────────────────────────────────────────
  * 預設 rows={3}。消費者可透過 rows prop 調整，或透過 min-h-* className 覆寫。
+ *
+ * ── height="fill"(撐滿;2026-12-01 BL-154 甲)──────────────────────────
+ * 放在 flex 直欄裡(例:`height="fill"` 對話框的主體寫 `flex flex-col`)時,框長到撐滿那一欄剩下的高度;
+ * 欄變矮時縮到 rows 行就不再縮,再矮由外層(對話框主體)捲。撐滿時關掉右下角拖拉手把。
+ * 在 Field 裡時經 FieldContext `registerControlHeight` 讓 Field 與控件那一層一起長高(textarea.spec.md「Rows / 高度控制」)。
  */
 
 // Phase B1(2026-05-05):chrome variant(default / naked;`bare` 2026-07-09 退役),mode×chrome 的
@@ -51,7 +57,7 @@ const textareaVariants = cva(
     'px-[var(--field-px)]',
     // 不寫 transition-colors:hover 外框一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 由底色延伸到外框,待辦總帳 L9 / N4(3))。
     // 外框規則來自 field-wrapper.tsx 的 fieldDefaultChromeCompounds —— 單行 wrapper(fieldWrapperStyles)、
-    // 複合宿主(fieldChromeStyles)與本檔三宿主共用同一份,三處必須一起不寫過渡(hover-instant-invariant 跨檔追這條 spread)。
+    // 複合宿主(fieldChromeVariants)與本檔三宿主共用同一份,三處必須一起不寫過渡(hover-instant-invariant 跨檔追這條 spread)。
   ],
   {
     variants: {
@@ -155,10 +161,24 @@ export interface TextareaProps
   autoSize?: boolean | { maxRows?: number }
   /**
    * 顯示字數計數(預設 false),與 Input `showCount` 同一套:上限用原生 `maxLength`(「12 / 100」;沒有上限只顯示「12」),
-   * 打到上限照原生規則擋住;計數畫在 Field 說明那一行的右端、沒有說明時那一行只有計數,不在 Field 裡時畫在框下一行的右端;
-   * 純顯示與表格格不顯示。規則住 `Field/field-controls.spec.md`「字數計數」(2026-11-26 C7)。
+   * 預設打到上限照原生規則擋住(開 `allowOverLimit` 可以超打);計數畫在 Field 說明那一行的右端、沒有說明時那一行只有計數,
+   * 不在 Field 裡時畫在框下一行的右端;純顯示與表格格不顯示。規則住 `Field/field-controls.spec.md`「字數計數」(2026-11-26 C7)。
    */
   showCount?: boolean
+  /**
+   * 可以打超過字數上限(預設 false = 打到 `maxLength` 擋住,原生行為),與 Input `allowOverLimit` 同一套:開了之後 `maxLength` 不交給原生欄位,
+   * 貼上的字整段進來,字數超過時計數當下變錯誤色,離開欄位(或送出)時紅框 + 「超過上限 N 字」,使用者自己刪到上限以內。
+   * 規則住 `Field/field-controls.spec.md`「字數計數」(2026-12-01 BL-139 乙)。
+   */
+  allowOverLimit?: boolean
+  /**
+   * 高怎麼長(`ds-canonical/references/props-naming.md`「尺寸參數」:高度與寬度同一套名字)。
+   * - 不寫(預設)— 由 `rows` 決定(或 `autoSize` 跟著內容長高)
+   * - `'fill'` — 撐滿所在 flex 直欄剩下的高度(例:`height="fill"` 對話框主體寫 `flex flex-col`,框從標籤下方長到底部按鈕列上緣、留主體底部內距);
+   *   欄變矮時縮到 `rows` 行就停,再矮由外層捲動。撐滿時沒有右下角拖拉手把,`autoSize` 不作用。包在 Field 裡時 Field 自動跟著長高。
+   *   只在有輸入元素的框作用(純顯示 `mode="view"` 照內容高、表格格不作用)。規則住 `textarea.spec.md`「Rows / 高度控制」(2026-12-01 BL-154 甲)。
+   */
+  height?: 'fill'
 }
 
 // code-quality-allow: long-function — Textarea forwardRef body 含 mode×size×variant×error 4 軸 prop + autoFocus + aria 完整覆蓋,拆 sub-fn 會把 useFieldContext / fieldWrapperStyles 跨檔 drilling
@@ -173,13 +193,17 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       disabled,
       readOnly,
       rows: rowsProp,
-      autoSize = false,
+      autoSize: autoSizeProp = false,
       showCount = false,
+      allowOverLimit = false,
+      height: heightProp,
+      maxLength,
       value,
       defaultValue,
       id: idProp,
       'aria-describedby': ariaDescribedByProp,
       'aria-errormessage': ariaErrorMessageProp,
+      onBlur: onBlurProp,
       ...props
     },
     ref
@@ -188,7 +212,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const fieldCtx = useFieldContext()
     // chrome 透傳:per-prop override context
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
-    const error = useResolvedFieldInvalid(errorProp)
+    const fieldInvalid = useResolvedFieldInvalid(errorProp)
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > fieldCtx.mode > readOnly > 'edit')
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
@@ -196,7 +220,6 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const isEditable = resolvedMode === 'edit'
     const isView = resolvedMode === 'view'
     const inputId = idProp ?? fieldCtx?.id
-    const ariaErrorMessage = ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined)
 
     // ── view mode(+ readonly 空值)純展示,渲染 <div> 取代 <textarea>(white-space:pre-wrap 保留多行) ──
     // 對齊 Carbon read-only / Cloudscape display-mode
@@ -239,15 +262,40 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       else if (ref) (ref as React.MutableRefObject<HTMLTextAreaElement | null>).current = el
     }, [ref])
 
+    // 超過字數上限(同 Input;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現
+    const overLimit = useControlOverLimit({
+      count: String(resolved ?? '').length,
+      maxLength,
+      editable: isEditable && variant !== 'naked',
+      controlRef: innerRef,
+    })
+    const error = fieldInvalid || overLimit.errorText != null
+    const ariaErrorMessage = ariaErrorMessageProp ?? (error ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」,同 Input):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
     const charCount = useControlCharCount({
       enabled: showCount && !showDisplaySpan && variant !== 'naked',
       value: resolved,
-      maxLength: props.maxLength,
+      maxLength,
       controlId: inputId,
       disabled: resolvedMode === 'disabled',
+      over: overLimit.over > 0,
     })
-    const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId].filter(Boolean).join(' ') || undefined
+    // 單獨用時「超過上限」那一行一出現過,框外那一層就一直留著(同 Input:之後那一行收掉時 textarea 不重掛、焦點不掉)
+    const [keepStandaloneColumn, setKeepStandaloneColumn] = React.useState(false)
+    React.useLayoutEffect(() => {
+      if (overLimit.standaloneError) setKeepStandaloneColumn(true)
+    }, [overLimit.standaloneError])
+    const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
+    // 撐滿(height="fill";textarea.spec.md「Rows / 高度控制」):只在有輸入元素的框、非表格格作用。
+    // 在 Field 裡時告訴 Field「控件宣告撐滿」,Field 的根與控件那一層一起長高(field.tsx;FieldContext registerControlHeight)
+    const fill = heightProp === 'fill' && !showDisplaySpan && variant !== 'naked'
+    const registerControlHeight = fieldCtx?.registerControlHeight
+    React.useLayoutEffect(() => {
+      if (!registerControlHeight || !fill) return undefined
+      registerControlHeight('fill')
+      return () => registerControlHeight(null)
+    }, [registerControlHeight, fill])
+    const autoSize = fill ? false : autoSizeProp
 
     if (showDisplaySpan) {
       const spanMode = isView ? 'view' : 'readonly'
@@ -278,16 +326,17 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       return Math.min(autoSizeMaxRows ?? 10, Math.max(1, newlineRows, wrapRows))
     }
     const rows = rowsProp ?? (autoSize ? autoSizeRows() : 3)
+    // 行數換成框高 = N 行 + 上下內距 + 上下兩條框(框寬讀 --field-border-width;2026-11-25 前寫死 + 2px,值不變)。autoSize 的上限與撐滿的下限共用
+    const rowsHeight = (n: number) => `calc(${n} * 1lh + 2 * var(--field-control-py-${size}) + 2 * var(--field-border-width))`
     const autoSizeStyle: React.CSSProperties | undefined = autoSize
       ? ({
         // any-allow: CSS `field-sizing` 尚未進 TypeScript lib.dom,narrow 到 CSSProperties 仍需 cast
         fieldSizing: 'content',
-        ...(autoSizeMaxRows === undefined
-          ? {}
-          // 行數上限的高 = N 行 + 上下內距 + 上下兩條框(框寬讀 --field-border-width;2026-11-25 前寫死 + 2px,值不變)
-          : { maxHeight: `calc(${autoSizeMaxRows} * 1lh + 2 * var(--field-control-py-${size}) + 2 * var(--field-border-width))` }),
+        ...(autoSizeMaxRows === undefined ? {} : { maxHeight: rowsHeight(autoSizeMaxRows) }),
       } as React.CSSProperties)
       : undefined
+    // 撐滿:框最矮 = rows 行(欄變矮時縮到這裡就停,再矮由外層捲)
+    const sizingStyle: React.CSSProperties | undefined = fill ? { minHeight: rowsHeight(rows) } : autoSizeStyle
 
     const control = (
       <textarea
@@ -295,8 +344,12 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
         id={charCount.controlId}
         rows={rows}
-        style={autoSizeStyle ? { ...autoSizeStyle, ...props.style } : props.style}
+        style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
         value={resolved}
+        // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
+        maxLength={allowOverLimit ? undefined : maxLength}
+        // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
+        data-over-limit={overLimit.submitMarker}
         disabled={resolvedMode === 'disabled'}
         readOnly={resolvedMode === 'readonly'}
         aria-invalid={error || undefined}
@@ -307,23 +360,35 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         data-error={isEditable && error ? '' : undefined}
         className={cn(
           textareaVariants({ mode: resolvedMode, variant: variant, size, error }),
+          // 撐滿:在 flex 直欄裡長高(flex-grow;基準 = rows 的高);撐滿了再拖沒有意義 → 關掉拖拉手把
+          fill && 'grow resize-none',
           className
         )}
         {...props}
         // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
+        // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
         onChange={(e) => {
           setResolved(e.target.value)
+          overLimit.onChange()
           props.onChange?.(e)
+        }}
+        // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
+        onBlur={(e) => {
+          onBlurProp?.(e)
+          overLimit.onBlur()
         }}
       />
     )
-    // 沒開計數、或在 Field 裡(計數由 Field 畫):只有 textarea,DOM 跟以前一樣
-    if (!charCount.standalone || !charCount.countId) return control
-    // 單獨用:textarea + 計數那一行包在同一層 `flex-col gap-1`(= Field 欄內的排法,框下 4px;同 Input 單獨用)
+    // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有 textarea,DOM 跟以前一樣
+    const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null
+    if (!standaloneCount && !overLimit.standaloneError && !keepStandaloneColumn) return control
+    // 單獨用:textarea + 計數那一行(+「超過上限」那一行)包在同一層 `flex-col gap-1`(= Field 欄內的排法,框下 4px;同 Input 單獨用);
+    // 撐滿時這一層在外面的 flex 直欄裡長高,textarea 在這一層裡長高
     return (
-      <div className="flex flex-col gap-1 min-w-0 w-full">
+      <div className={cn('flex flex-col gap-1 min-w-0 w-full', fill && 'grow')}>
         {control}
-        <FieldDescriptionRow count={charCount.standalone} countId={charCount.countId} />
+        {standaloneCount && <FieldDescriptionRow count={standaloneCount.value} countId={standaloneCount.id} />}
+        {overLimit.standaloneError && <FieldError id={overLimit.standaloneError.id}>{overLimit.standaloneError.text}</FieldError>}
       </div>
     )
   }

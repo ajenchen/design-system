@@ -38,8 +38,8 @@ import {
   type TableOptions,
   type Column,
 } from '@tanstack/react-table'
-import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
-import { TableScrollProvider } from '@/design-system/components/Field/field-context'
+import { useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
+import { TableScrollProvider, useFieldContext } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 // **v15.0 Path B**(對齊 user:source 留原位 / indicator 為 drop preview / 不 auto-shift(轉述)directive):
@@ -49,11 +49,11 @@ import { cn } from '@/lib/utils'
 import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { cellDrawsNavigateShell, cellHasOpenTarget, isNavigateValuedType } from './lib/navigate-valued'
+import { cellDrawsNavigateShell, cellHasOpenTarget, isNavigateValuedType, titleColumnHasOpenTarget } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -62,8 +62,10 @@ import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
 import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
+import { resolveColumnName } from './lib/column-meta'
 import { sortingFnForColumnType } from './lib/column-sorting'
-import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, type CellComponentProps } from './cell-registry'
+import { middleAlignBlockedBy, middleAlignWarning, resolveVerticalAlign } from './lib/vertical-align'
+import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -74,7 +76,7 @@ import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { isFocusLost } from '@/design-system/lib/overlay-focus-return'
 import { isOwnPointerTarget, pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { FIXED_ORIGIN_PROBE_INNER_STYLE, FIXED_ORIGIN_PROBE_STYLE, originFromProbe, toLocal, VIEWPORT_ORIGIN, type FixedLayerOrigin } from '@/design-system/lib/fixed-layer-origin'
-import { useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
+import { resolveI18nLabels, useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { Button } from '@/design-system/components/Button/button'
 
@@ -162,11 +164,13 @@ export type DataTableColumnDef<TData, TValue = any> =
  * 2026-11-27(workspace H42)起也涵蓋表頭 ⌄ 欄位選單與排序的字:選單六項、⌄ 的讀屏名,以及排序的順位描述與播報句
  * (`DataTableSortLabels` 那一份,`lib/sort-cycle.ts`;鍵名照原樣併進來)。
  * 取值順序照 `lib/i18n/README.md`「Fallback chain」:`labels` prop → I18nProvider 的 `data-table` 那一組 → 下方預設(就是原本寫死的字,一字不改)。
- * 帶參數的句子是函式(`columnMenu`、`priorityDescription`、`announce…` 那幾句),I18nProvider 只收字串 → 只經 `labels` prop(同 Pagination `labels.range`)。
- * 還寫死、沒有接上的(欄寬把手的讀屏名、列勾選框的 fallback 讀屏名、展開鈕、預設空狀態、捲動區名稱、開關格、播報句之間的逗號、拖曳播報)
- * 列在 data-table.spec.md「九之二」表頭選單那一列。
+ * 帶參數的句子是函式(`columnMenu`、`columnResizeHandle`、`priorityDescription`、`announce…` 那幾句),同一條路(2026-12-01 起 I18nProvider 也收函式,BL-086;同 Pagination `labels.range`)。
+ * 句子裡的 {欄名} 一律是 `columnAccessibleName`(`meta.headerName` → 欄標題字串 → 欄 id;BL-150)。
+ * 2026-12-01(BL-087)起主體其餘寫死的字也併進來:列勾選框的 fallback 讀屏名、樹狀列展開鈕、預設空狀態、捲動區名稱,
+ * 格子裡的字(`DataTableCellLabels`,`cell-registry.tsx`;經 `DataTableCellLabelsContext` 交給格子)與播報句之間的接字(`announcementSeparator`)。
+ * 拖曳播報走全 DS 共用的 `lib/drag-announcements.ts`(I18nProvider `drag-announcements`),不在這裡。
  */
-export interface DataTableLabels extends DataTableSortLabels {
+export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabels {
   /** 列拖曳把手的讀屏名(可拖) */
   rowDragHandle: string
   /** 列拖曳把手的讀屏名(排序中不能拖) */
@@ -175,41 +179,53 @@ export interface DataTableLabels extends DataTableSortLabels {
   rowDragDisabledTooltip: string
   /** 多選時表頭「全選」勾選框的讀屏名(2026-11-27 起經 labels;之前寫死在元件裡) */
   selectAllVisibleRows: string
-  /** 表頭 ⌄ 欄位選單鈕的讀屏名(「{欄名} 欄位選單」;欄名 = 欄標題,不是字串時用欄 id) */
+  /** 表頭 ⌄ 欄位選單鈕的讀屏名(「{欄名} 欄位選單」;欄名 = `meta.headerName` → 欄標題字串 → 欄 id) */
   columnMenu: (column: string) => string
+  /** 欄寬把手的讀屏名(「調整 {欄名} 欄寬」;`enableColumnResize` 才有;2026-12-01 起可換,BL-150) */
+  columnResizeHandle: (column: string) => string
   /** ⌄ 選單項:依此欄篩選(有 `onColumnFilterTrigger` 才出現) */
   filterByColumn: string
   /** ⌄ 選單項:隱藏這一欄(`column.getCanHide()` 才出現) */
   hideColumn: string
   /** ⌄ 選單項:自動調整欄寬(`enableColumnResize` 才出現) */
   autoFitColumnWidth: string
+  /** 列勾選框 / 單選鈕的讀屏名(沒傳 `getRowAriaLabel` 時;2026-12-01 起可換,BL-087) */
+  selectRow: string
+  /** 樹狀列(巢狀資料)展開鈕的讀屏名:收合時 / 展開時 */
+  expandRow: string
+  collapseRow: string
+  /** 沒有資料時 Empty 的說明字(`emptyState` 參數沒給時;給了字串或元素就用參數) */
+  emptyState: string
+  /** 唯讀模式可捲動時,中間捲動區(`role="rowgroup"`)的讀屏名 */
+  scrollRegion: string
 }
 
 export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   ...DATA_TABLE_SORT_DEFAULT_LABELS,
+  ...DATA_TABLE_CELL_DEFAULT_LABELS,
   rowDragHandle: '拖曳重排此列', // i18n-allow: DS 預設(中文);labels prop / I18nProvider 可換
   rowDragHandleDisabled: '排序中無法拖曳', // i18n-allow: DS 預設
   rowDragDisabledTooltip: '排序中無法拖曳,清除排序後可重排', // i18n-allow: DS 預設
   selectAllVisibleRows: '全選可見列', // i18n-allow: DS 預設
-  columnMenu: (column) => `${column} 欄位選單`, // i18n-allow: DS 預設(帶參數的句子,只經 labels prop)
+  columnMenu: (column) => `${column} 欄位選單`, // i18n-allow: DS 預設(帶參數的句子;labels prop / I18nProvider 可換)
+  columnResizeHandle: (column) => `調整 ${column} 欄寬`, // i18n-allow: DS 預設(= 2026-12-01 前寫死在把手上的字)
   filterByColumn: '依此欄篩選…', // i18n-allow: DS 預設
   hideColumn: '隱藏欄位', // i18n-allow: DS 預設
   autoFitColumnWidth: '自動調整寬度', // i18n-allow: DS 預設
+  selectRow: '選取此列', // i18n-allow: DS 預設(= 修前寫死的字)
+  expandRow: '展開', // i18n-allow: DS 預設
+  collapseRow: '收合', // i18n-allow: DS 預設
+  emptyState: '沒有資料', // i18n-allow: DS 預設
+  scrollRegion: '表格內容,可捲動', // i18n-allow: DS 預設
 }
 
 /**
  * `labels` prop 與 I18nProvider、預設值合併成一份(每個鍵各自取):
- * 字串 = prop → I18nProvider `data-table.<鍵>` → 預設;函式(帶參數的句子)= prop → 預設(I18nProvider 只收字串)。
+ * prop → I18nProvider `data-table.<鍵>` → 預設;字串與函式(帶參數的句子)同一條路(2026-12-01 起 I18nProvider 也收函式,BL-086)。
  * 鍵清單就是 `DATA_TABLE_DEFAULT_LABELS` 的鍵 —— 新增一個字只要在介面與預設值各加一行,不必再改這裡。
  */
 function resolveDataTableLabels(overrides: Partial<DataTableLabels> | undefined, t: I18nHookResult['t']): DataTableLabels {
-  const resolved: DataTableLabels = { ...DATA_TABLE_DEFAULT_LABELS }
-  for (const key of Object.keys(DATA_TABLE_DEFAULT_LABELS) as (keyof DataTableLabels)[]) {
-    const fallback = DATA_TABLE_DEFAULT_LABELS[key]
-    const value = overrides?.[key] ?? (typeof fallback === 'string' ? t('data-table', key, fallback) : fallback)
-    Object.assign(resolved, { [key]: value })
-  }
-  return resolved
+  return resolveI18nLabels(t, 'data-table', DATA_TABLE_DEFAULT_LABELS, overrides)
 }
 
 /**
@@ -237,12 +253,31 @@ export interface DataTableProps<TData>
   data: TData[]
   size?: TableSize
   /**
-   * 列高怎麼長:`"hug"` = 每一列跟著內容長高(文字換行、`meta.wrap` 欄、錯誤訊息撐高,內容頂端對齊);
-   * 不寫 = 固定列高(由 `size` 決定,內容垂直置中、文字截斷)。規則住 data-table.spec.md「四、行高模式」。
+   * 列高怎麼長:`"hug"` = 每一列跟著內容長高(文字換行、`meta.wrap` 欄、錯誤訊息撐高;對齊見 `verticalAlign`);
+   * 不寫 = 固定列高(= 標準列高:傳了 `standardRowHeight` 就是它,沒傳由 `size` 決定;內容垂直置中、文字截斷)。規則住 data-table.spec.md「四、行高模式」。
    * 寫法跟 `width="hug"` 同一套(props-naming.md「尺寸參數」:高度同理)。2026-11-17 前叫 `autoRowHeight`(布林),
    * 舊名已移除、不留舊名(0.x 相容政策;帳本 0.1.0-beta.149 `DataTableProps.autoRowHeight`)。
    */
   rowHeight?: 'hug'
+  /**
+   * 標準列高(px,標準密度下的值):一行內容的列有多高 —— 內距 =(標準列高 − 一行字高)÷ 2 − 框寬、第一行中線 = 列頂 + 標準列高 ÷ 2,
+   * 表頭、虛擬捲動估計值一起跟著它算。不寫 = `size` 那一檔(`--table-row-{size}`)。`rowHeight="hug"` 的表內容多時照樣往下長
+   *(列高 = 取大者(標準列高, 內容 + 內距))。寬鬆密度 +8(同三檔);小於該密度下最矮的一檔(`--table-row-sm`,標準 32 / 寬鬆 40)
+   * 會夾到它並在開發時警告。規則住 data-table.spec.md「四、行高模式」。
+   * **過渡期**(第二步 BL-168 合成一套之前):不寫 `rowHeight` 的表列高 = 它、超出截斷;合成一套後會改成跟內容長,
+   * 不要拿它當固定的多行列高。
+   * 產品自組、要跟資料列同高的列(「+ 新增」列)用 `dataTableStandardRowHeight(size, standardRowHeight)` 取同一個值。
+   */
+  standardRowHeight?: number
+  /**
+   * 列裡內容的垂直對齊(`rowHeight="hug"` 的表)。不寫 = 自動:內容高度可以預期的表整列置中(內容格、選取勾選框 / 單選鈕、
+   * 列尾操作、展開箭頭一起置中);三種表靠上(第一行規則:每一格的第一行在列頂 + 標準列高 ÷ 2、多的往下長)、不警告 ——
+   * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap`,或自動行高下的文字欄 / 沒給開啟目標的可開啟文字欄)、
+   * 或傳了 `cellErrors`。`"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 置中,遇到上面三種表退回靠上並在開發時警告。
+   * 列高跟對齊無關(同一張表三種寫法每一列一樣高)。不寫 `rowHeight` 的表內容本來就整列置中,這個參數不影響它。
+   * 規則住 data-table.spec.md「四、行高模式」。
+   */
+  verticalAlign?: 'top' | 'middle'
   /**
    * 高度上限。表格**永遠跟著資料長高**(資料少 = 內容高度),超過上限才在表身內捲動(表頭固定、資料多時啟用虛擬捲動)。
    * - 數字 = px(`maxHeight={400}`);也收 CSS 長度字串(`"30rem"`)。固定長度管的是**表身**(資料列捲動區)的上限,表頭另計
@@ -393,7 +428,8 @@ export interface DataTableProps<TData>
    * **必填 `getRowId`**:enableRowDrag 為 true 時 consumer 必傳 `getRowId`,用穩定 row identity 作 dnd source / target id。否則 dnd 用 row.index 會在 reorder 後錯位(runtime 不會 throw,但 reorder 行為不正確)。
    *
    * **v2(2026-05-05)修正**:
-   * - Virtualizer × transform:被拖 row 略過 `measureElement`(透過 SortableRowCtx 廣播 active id),避免 transform 干擾測量
+   * - Virtualizer × transform:被拖 row 略過 `measureElement`(透過 SortableRowCtx 廣播 active id),避免 transform 干擾測量;
+   *   其他列拖曳中照常量(2026-12-02 BL-175:v2 的「drag 期整個略過」防的是 useSortable 套在列上的 transform,v10 / v15 起已沒有)
    * - 3-panel mirror sync:primary region 呼叫 `useDraggable` + `useDroppable`;mirror region 只 `useDroppable`(v15.4 split),isDragging 由 `useDndContext` active.id 同步 → 三 region 視覺一致
    * - Cross-parent drop:nested 全 row 各自 `useDroppable`,自訂 collisionDetection 過濾出「同 parent siblings」;cross-parent over → 不觸發,handle cursor `not-allowed`
    *
@@ -499,13 +535,14 @@ export interface DataTablePaginationOptions {
 
 // 格鍵與它的反函式(「哪幾列正在編輯」)住在 lib/editing-rows.ts(2026-11-16 A25 覆核 SF10:反函式要有判定表守著)
 
-/** 欄的可讀名(欄標題字串;標題不是字串時用欄 id)—— 格內編輯器的 accessible name、表頭欄位選單的名字共用這一支。 */
-const columnAccessibleName = (column: { id: string; columnDef: { header?: unknown } }): string =>
-  typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id
+/** 欄的可讀名(`meta.headerName` → 欄標題字串 → 欄 id;`lib/column-meta.ts` `resolveColumnName`,篩選 / 排序面板的欄名同一支;BL-150)——
+ *  表頭 ⌄ 欄位選單、欄寬把手、排序播報、格內控件的預設名字共用這一支。 */
+const columnAccessibleName = (column: { id: string; columnDef: { header?: unknown; meta?: unknown } }): string =>
+  resolveColumnName(column.columnDef.header, column.columnDef.meta, column.id)
 
 /**
  * 格內控件(勾選框 / 開關、各型編輯器)的讀屏名稱(2026-11-29,工作區 H9;data-table.spec.md「A11y 預設」格內控件的名字):
- * `meta.ariaLabel` 是函式 → 這一列的名字;是字串 → 整欄同一個;沒給 → 欄標題(`columnAccessibleName`,修前唯一的來源)。
+ * `meta.ariaLabel` 是函式 → 這一列的名字;是字串 → 整欄同一個;沒給 → 欄名(`columnAccessibleName`,修前唯一的來源)。
  * 兩條畫格子的路(MemoCellSlot 與試算表浮層編輯器)都從這一支取,算出來是字串,不破壞 memo。
  */
 const cellAccessibleName = (column: { id: string; columnDef: { header?: unknown; meta?: unknown } }, row: unknown): string => {
@@ -573,8 +610,50 @@ const cellPadding: React.CSSProperties = { paddingBlock: 'var(--table-cell-py)',
 // 盒高 `--table-first-line` = 一行字 + 上下各一條框寬 = 編輯框的第一行(data-table.css 註冊成長度、在每一格算好)。
 // 第一行盒:不撐滿整列、最小高 = 盒高、比盒矮的內容置中(勾選框 / 裸文字 / 圖示 + 字);比盒高的多行內容從盒頂開始。
 const FIRST_LINE_BOX = 'self-start min-h-[var(--table-first-line)] items-center'
+// 整列置中(`verticalAlign` 不寫或寫 "middle" 而且沒有擋因,BL-159)用同一個盒,只把盒對到列中線:列高 = 取大者(x, 內容 + 內距)跟對齊無關,
+// 盒高不變 → 同一張表寫不寫 middle 每一列一樣高、全部單行的表兩者逐像素相同(閘 I51「置中對靠上逐列等高」)。
+const FIRST_LINE_BOX_MIDDLE = 'self-center min-h-[var(--table-first-line)] items-center'
 // 第一行槽:高 = 盒高,比盒高的控件(列操作的 24px 鈕)上下等量溢出、不把列撐高(item-anatomy `ItemPrefix` 的 h-[1lh] 同一招,高換成盒高)。
 const FIRST_LINE_SLOT = 'flex items-center h-[var(--table-first-line)]'
+
+// ── 標準列高 x(2026-12-01 BL-159;data-table.spec.md「四、行高模式」標準列高)──
+// 一行內容的列有多高;內距、第一行中線(列頂 + x ÷ 2)、固定列高、表頭、虛擬捲動估計值都由它推。
+// 不傳 `standardRowHeight` = 該 size 的 `--table-row-{size}`(size × 密度那一檔,畫面與 2026-12-01 前相同);
+// 傳 px 數字 = 標準密度下的值:寬鬆密度跟三檔同一條規則 +8(data-table.css「大密度:三檔統一 +0.5rem」—— 差值 = 當下的
+// `--table-row-sm` 減掉標準密度的 sm 2rem),下限 = 該密度下最矮的一檔 `--table-row-sm`(傳更小 → 夾到下限、開發時警告)。
+// 生效值住元件內變數 `--table-standard-row`(token-system.spec.md:29 / :115:只在主人自己的元素上設值、只有主人自己讀,不是 token、
+// 不在 :root 宣告、不登記;先例 Sidebar `--sidebar-rail-icon-slot`,sidebar.css:16-18)。**每張表的根元素都宣告自己的值**:
+// data-table.css `[data-table-size]` 三條給預設 `var(--table-row-{size})`,傳了才由根元素行內樣式蓋 —— 放在另一張表格子裡的表格
+// (data-table.spec.md「焦點離開格線區時格游標框收起」那條寫到的「裝著本表的外層表格」)因此不會繼承外層的 x。
+// 在根元素外的拖曳影子另外帶同一個值(下方 DragOverlay)。
+/** 標準密度下三檔的值(px)= data-table.css `:root` 的 `--table-row-sm/md/lg`:拿不到 DOM 時的估計值,也是標準列高的下限(sm) */
+const TABLE_ROW_STANDARD_PX: Record<TableSize, number> = { sm: 32, md: 40, lg: 48 }
+/**
+ * 清虛擬捲動的尺寸快取、**保留已掛上的列的真實高度**(本檔唯一可以呼叫 `measure()` 的地方;BL-172,閘 data-table-invariants I53)。
+ * TanStack Virtual 3.13.23 的 `measure()` 只把尺寸快取清空,不重量已掛上的列:列沒有重畫(ref 不會再呼叫 measureElement)、
+ * 尺寸也沒變(ResizeObserver 不觸發)時,那一列就停在估計值,比估計值高的列壓到下一列。2026-12-01 實量:寬鬆密度載入時估計值
+ * 從退路 40 讀成 48、觸發清快取 → 展示「自動行高」第 4 張表(虛擬捲動)列 0 高 91 壓到列 1 43px(= 91 − 48),載入後 3 秒、捲 1px 都還在。
+ * 做法:清完先照新的估計值重算位置表(resizeItem 拿那一列的 item.size 當比較基準,不重算就比到舊尺寸、差 0 不寫回),
+ * 再把仍在文件裡的列節點逐一量回真實高度(與 measureElement 同一支量法;不經 measureElement 是因為它在捲動中會略過)。
+ */
+function measureKeepingMountedRows(v: Virtualizer<HTMLDivElement, Element>) {
+  v.measure()
+  v.getVirtualItemForOffset(0)
+  for (const node of v.elementsCache.values()) {
+    if (!node.isConnected) continue
+    const index = v.indexFromElement(node)
+    if (index >= 0) v.resizeItem(index, v.options.measureElement(node, undefined, v))
+  }
+}
+/**
+ * 這張表生效的標準列高(CSS 長度字串;data-table.spec.md「四、行高模式」標準列高)。表格本身用它,產品自組、要跟資料列同高的列
+ * (表格底部的「+ 新增」列)也用它:`style={{ height: dataTableStandardRowHeight(size, standardRowHeight) }}`,兩邊傳同一組值。
+ * 不傳 `standardRowHeight` = `var(--table-row-{size})`;傳了 = 標準密度下的 px、寬鬆密度 +8、不低於當下密度的 `--table-row-sm`。
+ */
+export function dataTableStandardRowHeight(size: TableSize = 'md', standardRowHeight?: number): string {
+  if (standardRowHeight == null || !Number.isFinite(standardRowHeight)) return `var(--table-row-${size})`
+  return `max(var(--table-row-sm), calc(${standardRowHeight}px + var(--table-row-sm) - 2rem))`
+}
 
 /**
  * 自訂儲存格的公開「第一行」寫法(data-table.spec.md「十一之一、Cell 垂直對齊」):內容自帶跟 Field 檢視載體一樣的
@@ -1301,6 +1380,19 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   // Portal 逃逸 row DOM → cursor 移到 button 上時 row mouseleave → button hide → cycle flicker(2026-05-05)。
   // Fix:button 自帶 hover state,visibility = rowHovered || buttonHovered || isDragging。
   const [buttonHovered, setButtonHovered] = React.useState(false)
+  // 表格被 inert 時收起(BL-099,2026-12-01):並存對話框 / AI agent 浮層打開時,宿主以外的樹設 inert(lib/overlay-coexistence.ts inertOutside)。
+  // 觸控點列之後沒有 pointerleave,列的滑過狀態留著;把手若照舊畫出來,就是一顆點不到的按鈕。只在把手可能畫出來時才觀察
+  // (inert 是設在祖先上的屬性,列本身收不到事件 → 觀察整頁的 inert 屬性變化,問的是「這一列在不在 inert 的樹裡」本身)。
+  const [hostInert, setHostInert] = React.useState(false)
+  const mayShow = pos != null && (pos.rowHovered || buttonHovered)
+  React.useEffect(() => {
+    if (!rowEl || !mayShow) { setHostInert(false); return }
+    const check = () => setHostInert(rowEl.closest('[inert]') != null)
+    check()
+    const observer = new MutationObserver(check)
+    observer.observe(document.body, { attributes: true, attributeFilter: ['inert'], subtree: true })
+    return () => observer.disconnect()
+  }, [rowEl, mayShow])
   const handleRef = React.useRef<HTMLButtonElement | null>(null)
   // positionRef 存**視窗座標**(fits 的可視帶判定用);寫進把手 style 的是換算到 fixed 定位基準的座標(syncHandlePosition 與 render 的 styleAt,同一份 toLocal)。
   const positionRef = React.useRef<{ top: number; left: number; fits: boolean } | null>(null)
@@ -1482,7 +1574,8 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   //                  其他 row 的 button 隱藏(由 anyDragActive guard)
   //   - 捲動閂鎖(2026-09-10):捲動後、指標未真的移動前一律隱藏;放不進 body 可視帶(fits=false)也不顯示
   const latched = rowDragScrollLatch.active
-  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && (pos.rowHovered || buttonHovered))
+  //   - 表格在 inert 的樹裡(並存浮層打開):不顯示(BL-099,見上方 hostInert)
+  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostInert && (pos.rowHovered || buttonHovered))
   // 寫進 style 的座標 = 視窗座標換算到 fixed 定位基準(與 syncHandlePosition 同一份換算;沒有會產生基準的祖先時逐字等於視窗座標)
   const styleAt = toLocal(originRef.current, positionRef.current?.left ?? pos.left, positionRef.current?.top ?? pos.top)
 
@@ -1495,7 +1588,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   //   (c) source row drag button 在 drag 中應 dimmed visual — `isDragging` 加 `opacity-disabled`。
   // dnd-kit 在拖曳中會送 `aria-pressed="true"`(`@dnd-kit/core` core.esm.js:3436:
   //   `'aria-pressed': isDragging && role === defaultRole ? true : undefined`),
-  // 而本 DS 的 Button 把 `aria-pressed` 當成 **toggle 按下**(button.tsx:195 起
+  // 而本 DS 的 Button 把 `aria-pressed` 當成 **toggle 按下**(button.tsx:196 起
   // `aria-pressed:bg-primary-subtle / text-primary / border-transparent`,2026-05-21 e58576a6
   // 為 Radix overlay trigger 加的 fallback)。**拖曳把手不是 toggle**,語意與視覺都不該套那組。
   // 用 CSS 反壓會連 `:active` 一起蓋掉(違反 user 2026-09-06「其餘不變,然後壓著那顆鈕的時候狀態應該是active吧？」),
@@ -1525,7 +1618,9 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
         // 閂鎖期間隱藏是瞬時的(捲動中留一顆停在舊座標淡出的把手就是殘影);鬆開後回到 150ms 淡入
         transitionDuration: latched ? '0s' : undefined,
         transform: 'translate(-50%, -50%)',
-        zIndex: 50,
+        // 層級不寫在這裡:className 的 `z-20` = elevation.spec.md 層級表第 2 列「舞台常駐框架」(浮在頁面內容上、在所有浮層之下)。
+        // 2026-12-01 前寫死 50(第 6 列一般 modal 與錨定浮層)—— 表格在頁面裡、並存對話框打開時,把手畫在並存遮罩 z-30 與並存本體 z-40 上面
+        // (BL-099,workspace 觸控點列後開並存對話框重現)。表格在 Dialog / Sheet / AgentPanel 浮層裡時,宿主跟著表格在那一層的疊放脈絡裡,照樣蓋在表格內容(第 1 列,≤ 20)之上。
         // 2026-05-12 fix v2(user 抓:drag column sort 啟用時 button 不是 disable 視覺(轉述)):
         // 前 Round 4.5 加 `aria-disabled:opacity-[var(--opacity-disabled)]` 在 Button cva
         // 沒生效 — 因為 inline style `opacity` 永遠 win over Tailwind class。Fix:把 disabled
@@ -1575,6 +1670,8 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
         //       (2026-05-07 v15.7 user directive:只 cursor-grab,不變 grabbing(轉述))。
         'bg-surface-raised hover:bg-surface-raised aria-disabled:bg-surface-raised',
         'transition-opacity duration-150 ease-in-out motion-reduce:duration-0',
+        // 層級表第 2 列(見上方 style 註解;BL-099):低於並存遮罩(第 3 列 z-30)
+        'z-20',
         canDrag && dragHandleCursorClass,
       )}
       {...(canDrag ? stripKeyboardActivator(ctx.handleListeners) : {})}
@@ -1703,7 +1800,7 @@ const MemoCellSlot = React.memo(function MemoCellSlot({
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData>(
   {
-    columns, data, size = 'md', rowHeight: rowHeightProp, maxHeight: maxHeightProp,
+    columns, data, size = 'md', rowHeight: rowHeightProp, standardRowHeight, verticalAlign, maxHeight: maxHeightProp,
     overscan = 5, emptyState, enableHover = true, bordered,
     estimateRowHeight, tableOptions, rowActions, cellErrors,
     pinnedLeftColumns, pinnedRightColumns, inlineEdit = false,
@@ -1736,12 +1833,37 @@ function DataTableInner<TData>(
   // 未分頁 = 既有 '400px' 預設不變。顯式傳一律尊重(prop docblock 有完整規則)。
   // 下面的 `height` 是內部的 CSS 上限字串('auto' = 沒有上限),下游一整串判斷都吃它;對外參數叫 `maxHeight`(「尺寸:甲」)。
   const height = maxHeightToCss(maxHeightProp) ?? (pagination ? 'auto' : '400px')
-  // 主體的字:prop → I18nProvider `data-table` → DS 預設(lib/i18n/README.md「Fallback chain」;DataTableLabels 註解;函式鍵只經 prop)
+  // 主體的字:prop → I18nProvider `data-table` → DS 預設(lib/i18n/README.md「Fallback chain」;DataTableLabels 註解;函式鍵同一條路,BL-086)
   const { t } = useI18n()
   const tableLabels = React.useMemo<DataTableLabels>(() => resolveDataTableLabels(labelsProp, t), [labelsProp, t])
   // 對外參數 `rowHeight="hug"`(2026-11-17 前叫 `autoRowHeight`);內部一整串判斷(列殼、儲存格、per-row 錯誤撐高、
   // scripts/audit-data-table-row-mode-ssot.mjs 盯的 cell-render 範圍)沿用這個布林名,意思 = 「整張表跟內容長高」。
   const autoRowHeight = rowHeightProp === 'hug'
+  // 整列置中(`verticalAlign`,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):只給內容高度可以預期的表。不寫 = 自動(可以置中就置中)。
+  // 三種表不置中、照第一行規則靠上:有可編輯欄(看 meta.editable,不是 inlineEdit 那個視覺參數;試算表模式也算)、
+  // 有換行欄(meta.wrap,或自動行高下的文字欄 / 沒給開啟目標的可開啟文字欄畫成會換行的 Textarea,cell-registry.tsx StringCell)、
+  // 傳了 cellErrors(錯誤訊息會讓那一列往下長,置中的多行列裡錯誤訊息的位置不可預期)。明寫 "middle" 被擋才開發時警告。
+  // 固定列高的表本來就整列置中,這個參數不影響它。
+  // 擋因、三態決議、警告字句只住 lib/vertical-align.ts(純函式;「title 欄有沒有給開啟目標」只問 lib/navigate-valued.ts;判定表 = scripts/data-table-invariants.mjs I52)
+  const middleBlockedBy = middleAlignBlockedBy(columns, { autoRowHeight, spreadsheetMode, hasCellErrors: cellErrors !== undefined, titleColumnHasOpenTarget })
+  const verticalAlignResolved = resolveVerticalAlign(verticalAlign, middleBlockedBy)
+  const middleAligned = autoRowHeight && verticalAlignResolved.middle
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return
+    if (standardRowHeight != null && !(standardRowHeight >= TABLE_ROW_STANDARD_PX.sm)) {
+      console.warn(`[DataTable] standardRowHeight ${standardRowHeight} 小於該密度下最矮的一檔(--table-row-sm;標準密度 ${TABLE_ROW_STANDARD_PX.sm}px),照 --table-row-sm 畫(data-table.spec.md「四、行高模式」)。`)
+    }
+  }, [standardRowHeight])
+  const warnMiddleBlocked = autoRowHeight && verticalAlignResolved.warn
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked || middleBlockedBy === null) return
+    console.warn(middleAlignWarning(middleBlockedBy))
+  }, [warnMiddleBlocked, middleBlockedBy])
+  // 放進 Field 當控件 = 整塊控件、寬 = 控件列寬(BL-123;data-table.spec.md「放進 Field」):Field 的控件列是 flex(field.tsx「Control area」),
+  // flex 子項的寬是內容寬 → 修前表格縮成欄寬總和、不跟上面的欄位同寬,要產品自己寫 w-full。表格在 Field 裡就撐滿最外層,
+  // 欄寬再照 distributeColumnWidths 長滿(column-widths.ts);不在 Field 裡不動。consumer 的 className 排在後面,照樣蓋得過
+  //(field.tsx 控件排法「consumer 顯式指定 > primitive 自我宣告 > 預設」;區塊 / 行內的宣告在檔尾 `fieldLayout`)。
+  const fillsFieldControl = useFieldContext() !== null
   // ── L4 Inline edit state ──
   // editingCellId: `${rowId}__${columnId}` 標識當前進 edit mode 的 cell;null = 無
   const [editingCellId, setEditingCellId] = React.useState<string | null>(null)
@@ -2249,40 +2371,91 @@ function DataTableInner<TData>(
   // `itemSizeCache` 的身分,而 `getMeasurements` 的記憶化就掛在那個身分上 → 每一列進場都觸發
   // 一次 O(列數) 的重算,外加一次捲動位置補償。所以估計值改成**讀實際生效的 token**,
   // 寫死的表只當拿不到 DOM 時的退路(SSR / 首次 render)。
-  const ESTIMATE_BY_SIZE: Record<string, number> = { sm: 32, md: 40, lg: 48 }
-  const estimateFallback = estimateRowHeight ?? ESTIMATE_BY_SIZE[size] ?? 40
+  // 2026-12-01 BL-159:三檔的值搬到模組常數 TABLE_ROW_STANDARD_PX(標準列高的下限也讀它);傳了標準列高時退路 = 它(夾到 sm),
+  // 寬鬆密度的 +8 拿不到 DOM 時算不出來,掛上後下方 read() 量生效值補正。
+  const ESTIMATE_BY_SIZE: Record<string, number> = TABLE_ROW_STANDARD_PX
+  const estimateFallback = estimateRowHeight ?? (standardRowHeight != null && Number.isFinite(standardRowHeight) ? Math.max(ESTIMATE_BY_SIZE.sm, standardRowHeight) : ESTIMATE_BY_SIZE[size]) ?? 40
   const [tokenEstimate, setTokenEstimate] = React.useState<number | null>(null)
+  // **密度訊號**(2026-12-02 BL-176):這張表所在那一區的 `data-density` / `data-ui-size` 變了 → +1。全表**唯一**一支盯密度屬性的觀察者,
+  // 兩個消費者吃同一個訊號:下方估計值重讀、三區等高全量重量(`syncSharedRowHeights(true)` 的依賴)。不受 `estimateRowHeight` 影響。
+  // 【AI 推導,工程修正,user 沒有提過】修前這支觀察者寫在估計值的 effect 裡(傳了 estimateRowHeight 就整支跳過),三區等高也從來沒有接上密度:
+  // 切密度後列被舊的行內 min-height 撐住、或釘選區停在舊高(2026-12-02 驗證實量:展示「自動行高」寬鬆 → 標準,第 3 / 4 張表停在 91 / 49 / 69,
+  // 應 83 / 41 / 61;標準 → 寬鬆,第 4 張表高的列左 83 / 中 91 / 右 83)。
+  //
+  // **只在密度真的變了才動**(2026-09-10 自己踩到、用 trace 抓出來):第一版寫成沒有依賴陣列的 layout effect,於是每次 render 都跑一次
+  // getComputedStyle —— 捲動中每一幀都在強迫重算樣式,`getPropertyValue` 自時間衝到 80ms(5.4%)。密度是祖先上的屬性,用 MutationObserver 盯屬性即可,零輪詢。
+  //
+  // **盯哪些屬性(2026-11-12 修,f90c767a 雙寫法的同族)**:列高 token 屬於控制項大小軸,區塊可以只寫
+  // `data-ui-size`(勝過同元素的 data-density;density.spec.md「同一個元素帶兩種屬性」),所以兩個都要盯;
+  // 原本只盯最近一個帶 data-density 的祖先 —— 區塊只寫 data-ui-size、或之後才在更近的祖先加上屬性,列高 token
+  // 變了估計值卻停在舊的。改成盯整份文件這兩個屬性,但只有「變動的元素包著這張表」才算(浮層開關也會寫
+  // data-ui-size,那些不在表的祖先鏈上,不觸發)。
+  const [densityEpoch, setDensityEpoch] = React.useState(0)
+  // **切密度那一刻的視窗頂端錨點**(2026-12-02 BL-180;【AI 推導,工程修正,user 沒有逐字談過做法】):虛擬捲動、捲離頂端時,
+  // 觀察者一收到密度改變就記下「頂端那一列 + 露出比例」—— 那一刻畫面、量測、捲動位置都還沒被任何一波動過。下方「列高估計值變了」那個
+  // effect 換算捲動位置時用它(只用同一次密度訊號記的;`epoch` = 記下它的那一次訊號,與 densityEpoch 同步 +1)。
+  // 為什麼不在那個 effect 裡當場算:等它跑的時候,三區等高的全量重量(列重畫 → 列的 ref 再量)與 measureKeepingMountedRows 已經
+  // 各補償過一波捲動位置,TanStack Virtual 一次處理一批列時會把剛好在頂端的一兩列也算成「上方」多補償 → 列內位置偏最多 16px
+  // (2026-12-02 驗證者逐步追蹤,展示「自動行高」第 4 張表:掛著列 8–34、頂端列 18,真的在上方 10 列卻補償 12 次)。
+  // 同一次切換連發幾筆時不覆寫位置、只把 epoch 往後帶;估計值沒變(傳了 estimateRowHeight、或這一區的密度沒改到列高 token)→ 下方讀 token 那支清掉。
+  const densityAnchorRef = React.useRef<{ epoch: number; index: number; shown: number } | null>(null)
+  const densitySignalSeqRef = React.useRef(0)
+  const densityEpochRef = React.useRef(densityEpoch)
+  densityEpochRef.current = densityEpoch
   React.useLayoutEffect(() => {
-    if (estimateRowHeight != null) return
-    const el = centerBodyRef.current
+    const el = tableRef.current
     if (!el) return
+    const mo = new MutationObserver((records) => {
+      if (!records.some((r) => r.target instanceof Node && r.target.contains(el))) return
+      const epoch = ++densitySignalSeqRef.current
+      const pending = densityAnchorRef.current
+      if (pending && pending.epoch > densityEpochRef.current) pending.epoch = epoch
+      else {
+        densityAnchorRef.current = null
+        const v = virtualizerRef.current
+        const body = centerBodyRef.current
+        const offset = body ? body.scrollTop : 0
+        const item = v && v.options.enabled && offset > 0 ? v.getVirtualItemForOffset(offset) : undefined
+        if (item && item.size > 0) densityAnchorRef.current = { epoch, index: item.index, shown: Math.min(1, Math.max(0, (offset - item.start) / item.size)) }
+      }
+      setDensityEpoch((n) => n + 1)
+    })
+    mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-density', 'data-ui-size'] })
+    return () => mo.disconnect()
+  }, [])
+  React.useLayoutEffect(() => {
+    // 上方切密度記的錨點只給「這張表的估計值真的會變」那一次用;不會變就在這裡清掉,不留到下一次(BL-180)
+    const dropAnchorUnless = (next: number | null) => { if (next == null || next === lastEstimateRef.current) densityAnchorRef.current = null }
+    if (estimateRowHeight != null) { dropAnchorUnless(null); return }
+    const el = centerBodyRef.current
+    if (!el) { dropAnchorUnless(null); return }
     // 讀的是 CSS 變數本身(不是量元素),所以不受列內容影響;密度是 `data-density` 屬性,
-    // 會沿祖先繼承到這裡,getPropertyValue 拿到的就是實際生效的那一階。
-    //
-    // **只在 size / 密度真的變了才讀**(2026-09-10 自己踩到、用 trace 抓出來):第一版寫成沒有依賴
-    // 陣列的 layout effect,於是每次 render 都跑一次 getComputedStyle —— 捲動中每一幀都在強迫重算樣式,
-    // `getPropertyValue` 自時間衝到 80ms(5.4%),把前面省下來的成本吃掉一半。密度是祖先上的屬性,
-    // 用 MutationObserver 盯屬性即可,零輪詢。
-    //
-    // **盯哪些屬性(2026-11-12 修,f90c767a 雙寫法的同族)**:列高 token 屬於控制項大小軸,區塊可以只寫
-    // `data-ui-size`(勝過同元素的 data-density;density.spec.md「同一個元素帶兩種屬性」),所以兩個都要盯;
-    // 原本只盯最近一個帶 data-density 的祖先 —— 區塊只寫 data-ui-size、或之後才在更近的祖先加上屬性,列高 token
-    // 變了估計值卻停在舊的。改成盯整份文件這兩個屬性,但只有「變動的元素包著這張表」才重讀(浮層開關也會寫
-    // data-ui-size,那些不在表的祖先鏈上,不觸發)。
+    // 會沿祖先繼承到這裡,getPropertyValue 拿到的就是實際生效的那一階。只在 size / 標準列高 / 密度訊號變了才讀(上方)。
     const read = () => {
+      // 傳了標準列高(BL-159):生效值是 max() / calc() 算式(寬鬆密度 +8、夾到 sm),字串解析不出來 → 讀一個高 = 那個變數的探針。
+      // 讀**計算後的長度**(getComputedStyle 的 height),不讀畫面上的盒(getBoundingClientRect):表格放在 Dialog / Popover 裡時,
+      // 掛載那一刻浮層正在進場縮放(zoom 95%),畫面上的盒是縮過的 —— 2026-12-01 驗證實量 x=56、60 列總高 3223(應 3360),
+      // 而且動畫結束後不會重讀。計算後的長度不受 transform 影響。探針絕對定位、寬 0、讀完立刻拿掉(同一個 layout effect 裡,不會畫出來)。
+      // 只在 size / 密度 / 標準列高變了才讀(同上),不在捲動路徑上。
+      if (standardRowHeight != null) {
+        const probe = document.createElement('div')
+        probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:0;height:var(--table-standard-row)'
+        el.appendChild(probe)
+        const measured = parseFloat(getComputedStyle(probe).height)
+        probe.remove()
+        if (measured > 0) setTokenEstimate((prev) => (prev === measured ? prev : measured))
+        dropAnchorUnless(measured > 0 ? measured : null)
+        return
+      }
       const raw = getComputedStyle(el).getPropertyValue(`--table-row-${size}`).trim()
       const px = raw.endsWith('rem')
         ? parseFloat(raw) * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
         : parseFloat(raw)
       if (Number.isFinite(px) && px > 0) setTokenEstimate((prev) => (prev === px ? prev : px))
+      dropAnchorUnless(Number.isFinite(px) && px > 0 ? px : null)
     }
     read()
-    const mo = new MutationObserver((records) => {
-      if (records.some((r) => r.target instanceof Node && r.target.contains(el))) read()
-    })
-    mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-density', 'data-ui-size'] })
-    return () => mo.disconnect()
-  }, [estimateRowHeight, size])
+  }, [estimateRowHeight, size, standardRowHeight, densityEpoch])
   const resolvedEstimate = estimateRowHeight ?? tokenEstimate ?? estimateFallback
   // 2026-05-06 v10 DragOverlay canonical:retire windowed sticky range extractor (v4-v9 workaround)。
   // 改用 `<DragOverlay>`(就地渲染在 DndContext 底下、不在任何一列裡,不是 portal)把 source row 視覺解耦 — source 即使 unmount(virtual scroll out)
@@ -2307,7 +2480,7 @@ function DataTableInner<TData>(
   // 播報時讀它即可。不需要重算一次判定,避免兩份邏輯漂移。
   const reorderOutcomeRef = React.useRef<DragOutcome | null>(null)
 
-  // 消費共用 SSOT `lib/drag-announcements.ts`(四個 DndContext 同一份,見該檔檔頭):繁中播報 + polite 區域 + 繁中操作說明
+  // 消費共用 SSOT `lib/drag-announcements.ts`(四個 DndContext 同一份,見該檔檔頭):播報 + polite 區域 + 操作說明(字經 I18nProvider `drag-announcements`)
   //(2026-09-27 OE10:先前直接把 createDragAnnouncements 交給 dnd-kit,文字落在它寫死的 assertive 區域,每到一個落點就打斷)。
   // 本 DndContext 同時承載列與欄兩種拖曳 —— 種類要看當下拖的是什麼,不能寫死。
   // 寫死時起始會說「已提起**項目**」而結束說「已移動**欄位**」,同一趟用兩個名字。
@@ -2317,7 +2490,9 @@ function DataTableInner<TData>(
   const [overlayHost, setOverlayHost] = React.useState<HTMLDivElement | null>(null)
   const drag = useDragAccessibility({
     getOutcome: () => reorderOutcomeRef.current,
-    kind: (active) => (active.data?.current?.type === 'column' ? '欄位' : '列'),
+    kind: (active) => (active.data?.current?.type === 'column' ? 'column' : 'row'),
+    // 名稱 + 位置(BL-085);`describeDragItem` 宣告在 handleDragEnd 旁,只在拖曳事件裡呼叫(不在 render 中)
+    describe: (item) => describeDragItem(item),
     container: overlayHost,
   })
 
@@ -2376,7 +2551,8 @@ function DataTableInner<TData>(
   })
   const [, bumpShellTick] = React.useReducer((x: number) => x + 1, 0)
   // 虛擬化器實例(useVirtualizer 每次 render 回同一個實例):render 開始時要讀它當下的 isScrolling,實例在下面才建,先用 ref 拿上一輪的
-  const virtualizerRef = React.useRef<{ isScrolling: boolean } | null>(null)
+  // (上方密度觀察者也經它拿實例,在切密度那一刻記視窗頂端錨點;BL-180)
+  const virtualizerRef = React.useRef<Virtualizer<HTMLDivElement, Element> | null>(null)
   {
     const S = shellRef.current
     const now = typeof performance !== 'undefined' ? performance.now() : 0
@@ -2704,23 +2880,40 @@ function DataTableInner<TData>(
   // 估計函式換了不算 —— 捲到中段才換密度,視窗上方沒再畫過的列停在舊列高,一萬列量到總高 440,080(應 480,000)。
   // 為什麼要換算:清掉之後每一列的位置都照新列高重排,不換算的話同一個 scrollTop 指到的是別的列(畫面跳走)。
   // 換算 = 頂端那一列的新起點 + 原本露出的比例 × 新列高;畫面上留著的仍是同一批列。
+  // **頂端那一列與比例從哪來(2026-12-02 BL-180)**:密度改變 → 用上方觀察者在「偵測到密度改變那一刻」記的錨點(同一次密度訊號的才用);
+  // 沒有錨點(估計值是因為 size / standardRowHeight 變的)才照下方當場算。換算之後**立刻在表身補發一次 scroll 事件**。
+  // 為什麼要補發【AI 推導,工程修正;2026-12-02 驗證者逐步追蹤 + 試改版七種情境實量】:TanStack Virtual 3.13.23 的 `resizeItem`
+  // (`@tanstack/virtual-core/src/index.ts:1034-1062`)遇到上方的列改了高度,寫的是 `scrollTo(記下的捲動位置 + 累計補償量)`(判斷 :1046、累計 :1052),
+  // 而這兩個值只有在 scroll 事件到的時候才更新 / 歸零(:563-577);`scrollToOffset`(:1181-1200)只寫捲動位置、不動它們,
+  // 它自己的對帳(`reconcileScroll` :599-653)目標沒變時也不重寫。所以換算之後、瀏覽器的 scroll 事件到之前,任何一次列高補償都會寫成
+  // 「切密度前的位置 + 前幾波的累計量」,把換算蓋掉 —— 有釘選欄、跟內容長的虛擬表切密度,三區等高全量重量讓列重畫,換算之後又一次列的 ref 重量,
+  // 2026-12-02 實量展示「自動行高」第 4 張表捲到 990、標準 → 寬鬆:換算寫 1016(對的),下一次補償寫 1403,頂端列 18 → 24。
+  // 補發的那一次讓虛擬化器讀當下的 scrollTop、把累計量歸零,之後的補償從對的位置算起;瀏覽器本來就會為這次捲動位置改變送一次真的,只是早幾毫秒。
+  // 不改成關掉虛擬化器的捲動補償(`shouldAdjustScrollPositionOnItemSizeChange`):換算之後才掛上的列就不補償,畫面反而偏。
   const lastEstimateRef = React.useRef(resolvedEstimate)
   React.useLayoutEffect(() => {
     const prev = lastEstimateRef.current
     lastEstimateRef.current = resolvedEstimate
-    if (!useVirtual || prev === resolvedEstimate) return
+    if (prev === resolvedEstimate) return
+    const signalled = densityAnchorRef.current
+    densityAnchorRef.current = null
+    if (!useVirtual) return
+    const own = signalled && signalled.epoch === densityEpochRef.current ? signalled : null
     const el = centerBodyRef.current
     const offset = el ? el.scrollTop : 0
     // 先讀一次(也順便消化掉待重算的列號 —— 量到新尺寸的列會排一個「從這一列往後重算」,下面清完之後就不會只從那一列算起)
     const anchor = virtualizer.getVirtualItemForOffset(offset)
     const shown = anchor && anchor.size > 0 ? Math.min(1, Math.max(0, (offset - anchor.start) / anchor.size)) : 0
-    virtualizer.measure()
-    // 立刻照新的估計值重算整張位置表(getVirtualItemForOffset 會跑一次 getMeasurements;待重算的列號上面已消化 → 從第 0 列算起)。
+    // 清快取但已掛上的列量回真實高度(measureKeepingMountedRows;只清不量 = 沒重畫、尺寸沒變的列停在估計值,高的列壓到下一列,BL-172)
+    measureKeepingMountedRows(virtualizer)
+    // 立刻重算整張位置表(getVirtualItemForOffset 會跑一次 getMeasurements;待重算的列號上面已消化 → 從第 0 列算起)。
     // 不等下一次 render 才算:中間若有列被量到新尺寸,位置表又會只從那一列往後算,上方停在舊列高
     virtualizer.getVirtualItemForOffset(0)
-    if (!anchor || offset <= 0) return
-    const moved = virtualizer.measurementsCache[anchor.index]
-    if (moved) virtualizer.scrollToOffset(moved.start + shown * moved.size, { align: 'start' })
+    if (!own && (!anchor || offset <= 0)) return
+    const moved = virtualizer.measurementsCache[own ? own.index : anchor!.index]
+    if (!moved) return
+    virtualizer.scrollToOffset(moved.start + (own ? own.shown : shown) * moved.size, { align: 'start' })
+    el?.dispatchEvent(new Event('scroll'))
   }, [resolvedEstimate, useVirtual, virtualizer])
   // 一次 render 只取一次 virtual items(預排隊 / 列高同步 / 三區 render 共用同一份快照;Codex R20 A3)
   // 非虛擬模式回模組層常數,不寫 `[]`:字面值每次 render 都是新身分,會讓拿它當相依的 effect 每次 render 都跑。
@@ -3378,6 +3571,9 @@ function DataTableInner<TData>(
       out.push(entry.el)
     }
     cache.map = next
+    // 空表下限(2026-12-01,BL-143):沒有畫出來的列時,佔位 = 一顆 xs 圖示鈕(規格「Row actions」:操作一律 Button iconOnly size="xs",
+    // 正方形 = h-field-xs + aspect-square,同 button.tsx ICON_ONLY_BASE)。修前空表 0 份 → 操作欄寬 0,第一列出現時從 0 長出來、其他欄跟著跳寬。
+    if (out.length === 0) out.push(<div key="__empty-lower-bound" className="h-field-xs aspect-square [grid-area:1/1]" />)
     return out
   }, [hasRowActions, rowActions, rows, actionsPlaceholderIdxKey])
   const rightHeaderRef = React.useRef<HTMLDivElement>(null)
@@ -3481,7 +3677,18 @@ function DataTableInner<TData>(
   // 全量重量的觸發用 `rows` 本身而不是 `rows.length`:同筆數但內容變短(編輯 / 排序 / 換頁換資料)
   // 時舊的 minHeight 會把列撐住、ResizeObserver 不會因「自然內容變短」而觸發,增量路徑又只量新列,
   // 列高就永遠縮不回去(Codex R4 2026-09-08 反例)。TanStack 的 rows 只在資料/狀態變時換身分。
-  React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size])
+  // **不變式**【AI 推導 2026-12-02,BL-176;規格「三、三區域架構」】:行內 min-height 永遠等於此刻三區不帶 min-height 的自然高度的最大值;
+  // 任何會改變列自然高度的輸入,都必須觸發這一條全量重量。密度 = 上方的密度訊號 `densityEpoch`(修前沒有:切密度後列被舊的 min-height 撐住、釘選區停在舊高)。
+  // 同族(2026-12-02 同族判定表實測,每個輸入兩個方向 × 容器可長 / 固定高):執行期改 standardRowHeight、cellErrors 內容變(仍非空)、
+  // 藏起一欄、取消釘選也會改列的自然高度,修前都不在清單上(量到列被舊 min-height 撐住:107 對自然 83;或三區錯開 83 / 107 / 83)。
+  // 用字串鍵、不用物件身分:產品常寫成行內物件 / 陣列,每次 render 都是新身分,拿身分當依賴會每次 render 全量重量(強制 reflow)。
+  const cellErrorsKey = cellErrors ? Object.entries(cellErrors).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join('\n') : v}`).join('\u0000') : ''
+  const columnVisibilityKey = Object.entries(columnVisibility ?? {}).filter(([, visible]) => visible === false).map(([id]) => id).sort().join(',')
+  const columnPinningKey = `${(columnPinningState.left ?? []).join(',')}|${(columnPinningState.right ?? []).join(',')}`
+  // 解析後的欄寬(非拖拉模式由 centerBodyWidth 分配,見 resolvedWidths):釘選 / 取消釘選後中段寬由 ResizeObserver 量到、下一次 render 才分配,
+  // 三區的 ResizeObserver 在那之前就量了(拿到舊欄寬下的高),分配完欄寬面板尺寸不再變 → 修前取消釘選後停在 104(自然 83)。
+  const resolvedWidthsKey = [...resolvedWidths].map(([id, w]) => `${id}:${w}`).join(',')
+  React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
   React.useEffect(() => {
     if (!anyAutoRow || !multiRegion) return
     // 換行取決於欄寬,欄寬取決於容器寬 —— 容器寬變了就要重算(視窗、面板拖曳、字型載入)。
@@ -3503,7 +3710,14 @@ function DataTableInner<TData>(
   //   → 規則消失 → row 塌成「內容高度」(非編輯 33px / 編輯 44px)而非固定 token 40px,連帶選取控件與
   //   列文字對不齊。改用 literal map(對齊 field-wrapper cva 的 `h-field-md` literal 慣例),Tailwind
   //   永遠掃得到、不再依賴脆弱的 spec.md literal → 永不再漂移。
-  const rowHeight = { sm: 'h-table-row-sm', md: 'h-table-row-md', lg: 'h-table-row-lg' }[size] ?? 'h-table-row-md'
+  // 2026-12-01 BL-159:高 = 這張表生效的標準列高 `--table-standard-row`(每張表的根元素都宣告:沒傳 = 該檔 token,值與改前的
+  // h-table-row-{size} 相同;傳了 = 行內樣式的 x)。退回值給根元素外、沒帶這個變數的複製品用:沒傳 x 時的拖曳影子照舊讀該檔 token;
+  // 傳了 x 的表,影子外殼自己帶同一個值與 data-table-size(下方 DragOverlay)。
+  const rowHeight = {
+    sm: 'h-[var(--table-standard-row,var(--table-row-sm))]',
+    md: 'h-[var(--table-standard-row,var(--table-row-md))]',
+    lg: 'h-[var(--table-standard-row,var(--table-row-lg))]',
+  }[size] ?? 'h-[var(--table-standard-row,var(--table-row-md))]'
 
   // ── Cross-region row hover (2026-04-22 D3 perf audit):event delegation 改 per-row closure
   // 舊:每 row 建 `{ onMouseEnter, onMouseLeave }` + 2 arrow functions → 100 row = 200 closures/render
@@ -3672,11 +3886,13 @@ function DataTableInner<TData>(
 
   // active drag state(state for invalid signal re-render;ref for fast lookup in collisionDetection)
 
-  // sync ref + force virtualizer recompute so rangeExtractor 看得到新 active id(M25 chain invariant)
+  // sync ref(collisionDetection 讀它)。2026-12-01 拿掉這裡的 `virtualizer.measure()`(BL-172):原註解寫「force virtualizer recompute
+  // so rangeExtractor 看得到新 active id」,那是 v4–v9 視窗化 sticky range extractor 的需要;v10 起改 DragOverlay、那支已退場,現行
+  // shellRangeExtractor 的相依是 aheadRowsNow / aheadDirNow / editingRowIndexes,不讀拖曳中的列。留下的唯一效果是清尺寸快取 ——
+  // 拖曳中 measureElement 整個略過(上方列殼 ref),自動行高的列全部退回估計值:兩行的列每一列壓下一列 14.59px,取消拖曳後還在。
   React.useEffect(() => {
     activeDragIdRef.current = activeDragId
-    if (enableRowDrag && useVirtual) virtualizer.measure()
-  }, [activeDragId, enableRowDrag, useVirtual, virtualizer])
+  }, [activeDragId])
 
 
   // code-quality-allow: long-function — cell render 含 selection / pinned / type-aware formatter 三邏輯,拆會增 prop drilling
@@ -3702,8 +3918,9 @@ function DataTableInner<TData>(
       const rowId = cell.row.id
       const rowOriginal = cell.row.original
       const isDisabled = isRowSelectable ? !isRowSelectable(rowOriginal) : false
+      // 自動列:勾選框放第一行槽(高 = 第一行盒,列高跟對齊無關);靠上 / 置中只換對齊(整列置中生效時槽對到列中線,BL-159)
       const selectRowAuto = autoRowHeight || rowHasCellError(cell.row)
-      const ariaLabel = getRowAriaLabel?.(rowOriginal) ?? '選取此列'
+      const ariaLabel = getRowAriaLabel?.(rowOriginal) ?? tableLabels.selectRow
       const checkboxSize = size === 'lg' ? 'lg' : 'md'
       // Cell 整格可點:click cell padding 也觸發 toggle/select。
       // 內部 checkbox/radio 用 stopPropagation 避免 double-fire。
@@ -3763,7 +3980,7 @@ function DataTableInner<TData>(
           data-dt-last-col={isLastInRegionCell ? '' : undefined}
           // 自動行高:勾選框 / 單選鈕放在第一行(第一行規則,data-table.spec.md 第四節),不再對整列置中;
           // 補字級 = 資料格同一份(fieldDisplayTextClass),盒高 --table-first-line 才取得到同一個「一行字」。固定行高照舊整格置中。
-          className={cn('flex justify-center shrink-0 self-stretch', selectRowAuto ? cn('items-start', fieldDisplayTextClass(size)) : 'items-center', inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
+          className={cn('flex justify-center shrink-0 self-stretch', selectRowAuto ? cn(middleAligned ? 'items-center' : 'items-start', fieldDisplayTextClass(size)) : 'items-center', inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
           style={{ ...columnSizeStyle(cell.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(cell.column.id), resolvedWidth: resolvedWidths.get(cell.column.id) }), ...cellPadding }}
           onClick={onCellClick}
         >
@@ -3942,10 +4159,15 @@ function DataTableInner<TData>(
     // Field naked items-X 等 group-data-[row-mode=...] CSS propagation 跟著走。
     const rowHasAnyError = rowHasCellError(cell.row)
     const effectiveAutoRowForCell = autoRowHeight || rowHasAnyError
+    // 對齊:自動列照第一行規則靠上;整列置中生效時(middleAligned:`verticalAlign` 不寫或寫 "middle"、而且沒有擋因;BL-159)整列置中。
+    // 置中只換對齊,不換盒:第一行盒照樣套(列高 = 取大者(x, 內容 + 內距)跟對齊無關),盒從靠上(self-start)改成對到列中線(self-center)。
+    // `data-row-mode` 仍跟 effectiveAutoRowForCell(格裡的欄位維持「只佔第一行的高」,field-wrapper.tsx 的 row-mode 規則不變)。
+    const cellTopAligned = effectiveAutoRowForCell && !middleAligned
     // 自動行高、沒在編輯的格:內層包裝給「第一行盒」(data-table.spec.md「四、行高模式」第一行規則;盒高 = --table-first-line,data-table.css)。
     // 不撐滿整列(多出來的高度留在下面)、最小高 = 一行字 + 上下各一條框寬、比它矮的內容置中 → 每一種內容的第一行都落在「列頂 + 標準列高 ÷ 2」。
     // 編輯中不套:編輯框要填滿整格(`!h-full`),它自己的第一行就是同一個盒。
     const firstLineBox = effectiveAutoRowForCell && !isEditingThisCell
+    const firstLineBoxClass = middleAligned ? FIRST_LINE_BOX_MIDDLE : FIRST_LINE_BOX
     // ── L4 巢狀列的展開箭頭(2026-09-04 從手刻改為消費 primitive)──
     // 原本是一段手刻 `<button className="w-4 h-4 mr-2">` + `<ChevronDown style={rotate(-90deg)}>`,
     // 而且在 cell-error 與非 error 兩個分支各複製一份。三個可量的後果:
@@ -3962,7 +4184,7 @@ function DataTableInner<TData>(
     // (`tree-view.tsx` `TreeItem` 的展開箭頭),不再用 `ChevronDown` 反轉 −90 度這種繞法。
     const nestedPrefix = showNestedPrefix ? (
       <span
-        className={cn('flex shrink-0', firstLineBox && FIRST_LINE_BOX)}
+        className={cn('flex shrink-0', firstLineBox && firstLineBoxClass)}
         style={{ paddingLeft: depth > 0 ? `calc(${depth} * var(--tree-indent-${size}, var(--tree-indent-md)))` : 0 }}
       >
         <ItemPrefix className="mr-2" style={{ width: iconSize }}>
@@ -3970,7 +4192,7 @@ function DataTableInner<TData>(
             <ItemInlineActionButton
               icon={ChevronRight}
               size={size}
-              aria-label={isExpanded ? '收合' : '展開'}
+              aria-label={isExpanded ? tableLabels.collapseRow : tableLabels.expandRow}
               aria-expanded={isExpanded}
               // 旋轉的時長與曲線 = 原地展開那一檔(disclosureIndicatorMotion,與 TreeView 箭頭同一份;motion.spec.md「展開箭頭跟它打開的東西同步」)
               iconClassName={cn(disclosureIndicatorMotion, isExpanded && 'rotate-90')}
@@ -4033,7 +4255,7 @@ function DataTableInner<TData>(
           // row 內任一 cell 有 error 整 row 全 cells 都 overflow-visible(error 訊息可能多行
           // 撐高 row,row 高同步 effectiveAutoRow auto)。
           rowHasAnyError ? 'overflow-visible' : 'overflow-hidden',
-          effectiveAutoRowForCell ? 'items-start' : 'items-center',
+          cellTopAligned ? 'items-start' : 'items-center',
           align === 'right' && 'justify-end text-right',
           align === 'center' && 'justify-center text-center',
           // Phase 9 Issue 8 fix(2026-05-10 user 撞 + codex 重比稿 verdict ADOPT):
@@ -4094,7 +4316,7 @@ function DataTableInner<TData>(
                 // (`effectiveAutoRowForCell`)非 global `autoRowHeight`,跟 line 1559 non-error wrapper 同 SSOT。
                 // 前 Round 4 漏修此 branch → error 那格 row 內視覺仍走 global mode mismatch。
                 // 錯誤列一律是自動列、這一格不在編輯(編輯時錯誤訊息清掉,走下面那支)→ 第一行盒。
-                firstLineBox ? FIRST_LINE_BOX : effectiveAutoRowForCell ? 'items-start' : 'items-center',
+                firstLineBox ? firstLineBoxClass : cellTopAligned ? 'items-start' : 'items-center',
                 align === 'right' && 'justify-end',
               )}>
                 {renderCellContent(cell)}
@@ -4120,7 +4342,7 @@ function DataTableInner<TData>(
               // top-align(非僅 error cell)。前 v1 用 global autoRowHeight → 非 error cells in
               // error row 走 items-center → 視覺垂直置中於 tall row(user 抓 image 3 bug)。
               // 自動且沒在編輯 → 第一行盒(上方 firstLineBox);其餘撐滿整格(固定 = 置中;編輯中 = 編輯框填滿)。
-              firstLineBox ? FIRST_LINE_BOX : cn('self-stretch', effectiveAutoRowForCell ? 'items-start' : 'items-center'),
+              firstLineBox ? firstLineBoxClass : cn('self-stretch', cellTopAligned ? 'items-start' : 'items-center'),
               align === 'right' && 'justify-end',
             )}>
               {renderCellContent(cell)}
@@ -4712,7 +4934,7 @@ function DataTableInner<TData>(
               max={colMeta?.maxWidth}
               // 名稱帶欄名、aria-controls 指向自己那一欄的欄頭(2026-10-20 r1b 複核 D2:原本每顆都叫「調整欄寬」、沒有 aria-controls,
               // 讀屏器在一排把手之間分不出誰是誰 —— WCAG 2.4.6、APG Window Splitter;句型同 AppShell「調整 {title} 寬度」與「{欄名} 欄位選單」)
-              ariaLabel={`調整 ${columnAccessibleName(header.column)} 欄寬`} // i18n-allow: DS 預設文案(插入的是欄標題)
+              ariaLabel={tableLabels.columnResizeHandle(columnAccessibleName(header.column))}
               ariaControls={columnHeaderDomId(headerIdBase, colId)}
               disabled={!isResizable}
               showLine={showDivider}
@@ -4881,6 +5103,8 @@ function DataTableInner<TData>(
     rows, cellErrors, selection, onCellCommit, rowActions, editingCellId, editingDraft, selectedCellId, rangeAnchor, rangeFocus, columnSizingState, isResizingColumn, spreadsheetMode, size, bordered, autoRowHeight, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.rowSelection, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, tableStateForEpoch.grouping, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, rangeCellIdSet, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, isSelectedId, toggleRow, getRowAriaLabel, isRowSelectable, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptions, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
+    // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
+    middleAligned,
   ]
   // 診斷(閘設 window.__dtRowRenderStats 才計):記 epoch 是被哪一個依賴換掉的
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
@@ -4920,7 +5144,7 @@ function DataTableInner<TData>(
       // https://github.com/react-component/table/blob/057acc818680ec824244698bc87d16be00c6f572/src/Body/index.tsx#L118-L130)。版面不變:列是一般區塊,置中那層的 class 原樣搬到格上。
       const emptyContent = emptyState && typeof emptyState !== 'string'
         ? emptyState
-        : <Empty description={typeof emptyState === 'string' ? emptyState : '沒有資料'} /> // i18n-allow: DS default fallback; consumer override via emptyState prop
+        : <Empty description={typeof emptyState === 'string' ? emptyState : tableLabels.emptyState} /> // emptyState 參數 → labels / I18nProvider `data-table.emptyState` → 預設
       // 2026-11-26(產品 canary 回報 C2):這一格跨**全部**欄 —— 左右釘選面板在空表時不畫表身,中間區撐成 L + C + R(見中間區內層 minWidth)。
       // Empty 對「可見寬」置中:內層 sticky 貼左、寬 = 捲動區可見寬(measureScrollbarGutters 記的 emptyVisibleWidth),橫向捲動時 Empty 留在畫面中央;
       // 修前只在中間區置中,左右釘選寬不同時偏一邊、欄寬總和比容器寬時捲到一半才看得到。
@@ -5034,6 +5258,9 @@ function DataTableInner<TData>(
       // Per Material X-DataGrid `getRowHeight` per-row dynamic + AG Grid `rowHeight: 'auto'`
       // per-row idiom。Compute by scanning row's visible cells for cellErrors map hit。
       const effectiveAutoRow = autoRowHeight || rowHasCellError(row)
+      // 第一行規則(靠上)只在自動列、而且沒有整列置中時套;整列置中生效時(middleAligned,BL-159)列照樣跟內容長,內容整列置中。
+      // 列尾操作的第一行槽與補字級跟著「自動列」(effectiveAutoRow),不跟對齊 —— 列高跟對齊無關。
+      const rowTopAligned = effectiveAutoRow && !middleAligned
 
       // L4 row drag:handle absolute 貼齊 row 左 border(Jira canonical),不佔 column 空間。
       // 只在 primary region + depth===0 render — primary 永遠 = center(v15.4 撤銷「left 優先」,
@@ -5051,7 +5278,13 @@ function DataTableInner<TData>(
           key={row.id}
           ref={(el) => {
             // v2 fix #1:被拖 row 略過 measureElement(transform 干擾測量,長 list 累積誤差)
-            // v2 fix #4(virtual freeze):drag 進行中(activeDragId != null)整個略過 measureElement
+            // **拖曳中照常量其他列**(2026-12-02 拿掉 v2 fix #4 的 `activeDragId == null`;BL-175,閘 data-table-invariants I53 (d)(e))
+            //   【AI 推導,工程修正,user 沒有提過】:那一條出自 commit 7958dc63(2026-05-05)原文「Freeze measureElement during active drag
+            //   (activeDragId != null) to stop transform vs measurement competition」—— 當時列用 useSortable,dnd-kit 在每一列套位移 transform,
+            //   列高一重量、位置表一重算就跟那個 transform 互相干擾。v10 起影子是 DragOverlay、v15 拿掉 SortableContext,被拖的列只套透明度
+            //   (lib/drag-visual.ts dragSourceStyle),列上已經沒有那個 transform;dnd-kit 的矩形量法又會扣掉元素自己的 transform
+            //   (@dnd-kit/core getTransformAgnosticClientRect),重量列高改不到它。留著的只剩副作用:拖曳中才捲進視窗的列照估計值排、
+            //   比估計值高的列互相壓(2026-12-02 驗證實量:往下自動捲 17 處、往上 25 處各 14.59px,指標底下兩列)。
             // **2026-05-07 v15.17 A 路徑 — revert autoRowHeight guard**:
             //   v15.8 加 `&& autoRowHeight` guard 為了解 R4 mount-time row growth animation
             //   (假設 measureElement 在 fixed mode 觸發 getTotalSize 重算 → React re-render →
@@ -5066,7 +5299,7 @@ function DataTableInner<TData>(
             //   - R4 不重現(我 + codex 推論對)→ guard mis-fix,永久撤,P2 自動解
             //   - R4 重現(measureElement 真因)→ 補 dampening (差異 <1px 不 setState /
             //     一幀只 update 一次)+ low-freq sampling per codex 雙模式方案
-            if (isCenter && opts?.virtual && el && !isThisRowDragging && activeDragId == null) {
+            if (isCenter && opts?.virtual && el && !isThisRowDragging) {
               virtualizer.measureElement(el)
             }
             extra?.ref?.(el)
@@ -5090,7 +5323,7 @@ function DataTableInner<TData>(
             'group/row flex relative',
             // H1 fix(2026-05-10):effectiveAutoRow 覆 global autoRowHeight,per-row 若有 cell error
             // 自動 auto-height(撐 message)。Error 清 → 回 fixed。Other rows 不受影響。
-            effectiveAutoRow ? 'items-start' : 'items-center',
+            rowTopAligned ? 'items-start' : 'items-center',
             !effectiveAutoRow && rowHeight,
             !effectiveAutoRow && 'overflow-hidden',
             opts?.virtual && 'absolute w-full',
@@ -5130,7 +5363,7 @@ function DataTableInner<TData>(
           {isRight && hasRowActions && (
             // 自動行高:靠上、操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);
             // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。固定行高 DOM 不變。
-            <div data-row-actions="" role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', effectiveAutoRow ? cn('items-start', fieldDisplayTextClass(size)) : 'items-center')} style={cellPadding}>
+            <div data-row-actions="" role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', effectiveAutoRow ? cn(rowTopAligned ? 'items-start' : 'items-center', fieldDisplayTextClass(size)) : 'items-center')} style={cellPadding}>
               {effectiveAutoRow ? <span className={cn(FIRST_LINE_SLOT, 'gap-2')}>{rowActions!(row.original)}</span> : rowActions!(row.original)}
             </div>
           )}
@@ -5400,6 +5633,8 @@ function DataTableInner<TData>(
       // 故 IDREF 歸屬未定(`role=grid` 那個前提已於本日解除)。
       className={cn(
         dataTableVariants({ bordered }), isFillHeight && 'flex flex-col',
+        // 在 Field 裡 = 整塊控件、寬 = 控件列寬(上方 fillsFieldControl;有分頁列時外層那一層也撐滿,見 composedContent)
+        fillsFieldControl && 'w-full',
         hasCellCursor
           // @focus-suppress A — 試算表模式有格游標:焦點框畫在被指到的那一格,根節點不另畫(兩者不同時出現);承擔者:data-table-interaction-layer.tsx#CELL_RING_STYLES.selected
           ? 'focus-visible:outline-none'
@@ -5412,7 +5647,16 @@ function DataTableInner<TData>(
       // (hug rows);content 大或 window 縮 < content → outer cap 到 100% of parent。
       // 行為:**永遠 hug rows**,只在被約束時才 cap + body shrink + V scroll。
       // 簡單需求:有約束 → rows 沒超就 hug;超就 cap+scroll;RWD 同理。
-      style={isFillHeight ? { maxHeight: height } : undefined}
+      // 標準列高(BL-159):`--table-standard-row` 由 data-table.css `[data-table-size]` 在這個元素上宣告預設(= `--table-row-{size}`);
+      // 傳了 standardRowHeight 才用行內樣式蓋(內距、列高、表頭、估計值都讀它)。沒傳時行內樣式不變、畫面與改前相同
+      // (列的 class 改成讀這個變數,DOM 的 class 字串跟改前不同)。
+      // 每張表各自宣告 → 表格格子裡的表格不繼承外層的值。
+      style={isFillHeight || standardRowHeight != null
+        ? {
+          ...(isFillHeight ? { maxHeight: height } : {}),
+          ...(standardRowHeight != null ? { '--table-standard-row': dataTableStandardRowHeight(size, standardRowHeight) } as React.CSSProperties : {}),
+        }
+        : undefined}
       // L5 分頁:aria-rowcount = 全集筆數非當頁(ARIA 規範;getPrePaginationRowModel = filter 後全集)+ 表頭一列;空表再 + 空狀態那一列(見 renderBodyRows)
       // 2026-09-07:**`spreadsheetMode` 時才宣稱 grid**。
       // ARIA 的 `grid` 是「容器管理鍵盤導覽、儲存格可聚焦」的複合元件;
@@ -5660,7 +5904,7 @@ function DataTableInner<TData>(
           //(捲它才看得到右邊的表頭)→ 那時一樣要能用鍵盤聚焦捲動;捲不動就不給 tab stop(2026-11-26 C2 重新判斷;原句「空表無 overflow」只在欄窄時成立)。
           role="rowgroup"
           tabIndex={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : 0}
-          aria-label={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : '表格內容,可捲動'}
+          aria-label={enabled || spreadsheetMode || (isEmpty && !emptyScrollsX) ? undefined : tableLabels.scrollRegion}
           // overflow-x/y: auto — 沒 overflow 就不顯 bar。wrapper minWidth 仍 trigger H 真 overflow。
           // **不**用 scrollbar-gutter: stable — 那會永遠保留 V 軸 15px 空間,
           // content fit 時看起來像「永遠有 V 捲軸」(Image #5 bug)。
@@ -5921,75 +6165,70 @@ function DataTableInner<TData>(
     useSensor(KeyboardSensor, dndSensorOptions.keyboard),
   )
 
-  // **2026-05-06 v14.8 collision detection canonical(對齊 dnd-kit official best practice)**:
-  // 從 closestCenter 換 `pointerWithin + rectIntersection` composite。
-  // **Why**:closestCenter 永遠返回最近 droppable → over 永遠非 null → 釋放任何位置都觸發
-  // onRowReorder 強制 reorder(user 報:拉動就強制 reorder 不能 snap back(轉述))。
-  // pointerWithin 要求 pointer 真在 droppable rect 內才返回 → release 在 gap 自然 over=null →
-  // 不觸發 reorder → snap back 自然成立(對齊 Notion / TreeView 行為)。
-  // rectIntersection fallback 給 keyboard sensor(無 pointer)。
-  // 詳 packages/design-system/ds-canonical/references/drag-canonical.md。
+  // **列拖曳的落點**:落點 = 指標底下、畫面上真的看得到的那一列;那一列是被拖的那一列、不是同一層的列,
+  // 或指標底下根本不是這張表的列 → 沒有落點(不畫落點線、放開不重排)。不讀 dnd-kit 量到的任何矩形。
+  // 【AI 推導,工程修正(2026-12-02,0.1.0-beta.158,BL-177);user 沒有逐字談過這個做法】
+  // 目的沿用前兩版、不變:
+  //   - v14.8(2026-05-06):不在列上放開就不重排 —— 原本的 closestCenter 永遠回最近的列,放在任何位置都重排
+  //     (user 報:拉動就強制 reorder 不能 snap back(轉述))。
+  //   - v15.8:拉起後沒離開自己那一列就放開也不重排(user:PRD-004 拉起儘管同位置放開後一定 reorder(轉述);
+  //     轉述:沒動就不該 reorder)。
+  // **為什麼不讀 dnd-kit 的矩形**(@dnd-kit/core 6.3.1 `dist/core.esm.js`):預設量法 `getTransformAgnosticClientRect`
+  // (:646-650;draggable 與 droppable 都用它,`defaultMeasuringConfiguration` :2478-2490)呼叫
+  // `getClientRect(element, { ignoreTransform: true })`,把元素自己的 transform 扣掉(:609-618)。虛擬捲動的列位置正是
+  // `transform: translateY(起點)` → dnd-kit 手上每一列的矩形都疊在內容最頂那一列的位置,只有高度是對的;
+  // 這份矩形跟著捲動位移補正(`class Rect` :970-1004),捲在最頂時剛好落在畫面上第一列那一帶。舊寫法三處讀它,四種錯法:
+  //   ① 指標 y 在 `active.rect.current.initial`(= 拖影的矩形,:2948、:3303-3306)的上下範圍內 = 原位 →
+  //     不捲動時第一列那一帶永遠被當成原位,拖不上第一列;
+  //   ② `pointerWithin` 優先 → 捲回最頂、指標在第一列時每一列的(錯)矩形都中,落到畫面外的列;
+  //   ③ 都沒中就 `rectIntersection`(比拖影)→ 指標在表頭上、拖影碰到那一帶就中一列,放開照樣重排;
+  //   ④ 中間那段「比畫面上的列」只比 getBoundingClientRect、不看有沒有被裁掉 → 視窗外預先掛上的列(矩形在表格外面)
+  //     也算中,在表格底下放開照樣重排。
+  // 改法:問瀏覽器指標底下由上往下是哪些元素(`elementsFromPoint`;Calendar 的 cellAtPoint 同一招),略過拖影,
+  // 最上面那個元素所屬、屬於這張表的列就是落點。每次都看當下畫面、不存任何位置,所以拖曳中列被重排或改高度
+  // (虛擬捲動新掛上的列)都不會過期;被別的東西蓋住的列不算。
+  // 不改 DndContext 的 `measuring`(換成不扣 transform 的量法):那份矩形是「量的當下」的位置,列高一重量、位置一變就過期。
+  // 沒有指標座標時(列目前沒有鍵盤拖曳路徑,見 data-table.spec.md「列重排的鍵盤與單指標路徑」)照舊用同一層的 `rectIntersection`。
+  // 閘:scripts/data-table-invariants.mjs G1–G7。詳 packages/design-system/ds-canonical/references/drag-canonical.md「Collision canonical」。
+  // 拖影的複製品(DragOverlay 裡那一層);落點判定靠它認出 dnd-kit 包在外面的定位層
+  const dragGhostRef = React.useRef<HTMLDivElement | null>(null)
   const sameParentCollisionDetection: CollisionDetection = React.useCallback((args) => {
     const activeId = args.active?.id != null ? String(args.active.id) : null
     if (!activeId) {
       const pointer = pointerWithin(args)
       return pointer.length > 0 ? pointer : rectIntersection(args)
     }
-    // **v15.8 Bug 2 fix**(對齊 user:PRD-004 拉起儘管同位置放開後一定 reorder(轉述)):
-    // 預設 dnd-kit `pointerWithin` 排除 active 自身,fallback `rectIntersection` 找最近
-    // next row → cursor 仍在 source row 內 但 over=next row → reorder 觸發。
-    // Fix:cursor 仍在 source row vertical range 內 → return [](no over → no indicator
-    // → onDragEnd over=null → noop)。User 必須 cursor 真正離開 source row vertical 範圍
-    // 才視為「想 reorder」,對齊 user 的直覺(轉述:沒動就不該 reorder)。
-    const activeRect = args.active?.rect.current.initial
-    const cursor = args.pointerCoordinates
-    if (cursor && activeRect && cursor.y >= activeRect.top && cursor.y <= activeRect.bottom) {
-      return []
-    }
     const activeParent = parentMap.get(activeId)
-    // 過濾 droppable container collection — 只保留 same parent siblings(且不含 active 本身)
-    const filtered = args.droppableContainers.filter(c => {
-      const cid = String(c.id)
-      if (cid === activeId) return false
-      const cParent = parentMap.get(cid)
-      if (cParent === undefined) return false // 非 row droppable
-      return cParent === activeParent
-    })
-    const filteredArgs = { ...args, droppableContainers: filtered }
-    const pointer = pointerWithin(filteredArgs)
-    if (pointer.length > 0) return pointer
-    // **v15.8 fix**(virtualized list dnd-kit droppableRects stale issue):
-    // virtualized rows position 由 virtualizer transform:translateY 動態套,但 dnd-kit
-    // measure droppable 在 mount 瞬間(rows 還沒 transform → 全 rect at top=100)+ 不
-    // re-measure(MeasuringStrategy.Always 沒效)→ stale rects → rectIntersection 永遠
-    // 0 over。Fix:fallback 用 cursor.y 對 DOM querySelector 找 row whose live
-    // boundingClientRect 包含 cursor.y(同 parent siblings,排除 active)。
-    if (cursor) {
-      // **codex P2 fix(2026-05-07)**:scope 到 active table root + 同時驗 X 邊界。
-      // 之前 document-wide query + cursor.y-only match → 多 DataTable 同頁(side-by-side
-      // panels with overlapping Y ranges)會把 cursor 不在當前 table 卻 Y 帶相同的 row
-      // 認成 over,觸發錯誤 reorder indicator/commit。Fix:limit 到 tableRef.current 的
-      // sortable rows + 同時驗 cursor 在 row's X bounds 內。
-      const tableScope = tableRef.current ?? document
-      const liveRows = Array.from(tableScope.querySelectorAll<HTMLElement>('[role="row"][data-sortable-row-id]'))
-        .filter(el => el.dataset.sortableRowId !== activeId)
-        .filter(el => {
-          const cParent = parentMap.get(el.dataset.sortableRowId ?? '')
-          return cParent === activeParent
-        })
-      for (const el of liveRows) {
-        const r = el.getBoundingClientRect()
-        if (
-          cursor.y >= r.top && cursor.y <= r.bottom &&
-          cursor.x >= r.left && cursor.x <= r.right
-        ) {
-          const rowId = el.dataset.sortableRowId
-          const cont = filtered.find(c => String(c.id) === rowId)
-          if (cont) return [{ id: cont.id, data: { droppableContainer: cont, value: 0 } }]
-        }
-      }
+    const cursor = args.pointerCoordinates
+    if (!cursor) {
+      // 沒有指標座標:只留同一層的列(不含被拖的那一列),比拖影的矩形(範圍與改寫前相同)
+      const filtered = args.droppableContainers.filter((c) => {
+        const cid = String(c.id)
+        const cParent = parentMap.get(cid)
+        return cid !== activeId && cParent !== undefined && cParent === activeParent
+      })
+      return rectIntersection({ ...args, droppableContainers: filtered })
     }
-    return rectIntersection(filteredArgs)
+    const table = tableRef.current
+    if (!table) return []
+    // 拖影 = 複製品 + dnd-kit 包在外面的定位層(`position: fixed`、沒有 pointer-events: none):從複製品往上、還不包含這張表的
+    // 祖先都是它,一律略過。不改成讓它 pointer-events: none 不擋 —— 那樣游標會改由底下的元素決定(經過連結、輸入框會變)。
+    const ghost = dragGhostRef.current
+    const isGhost = (el: Element) => !!ghost && (ghost.contains(el) || (el.contains(ghost) && !el.contains(table)))
+    const topmost = table.ownerDocument.elementsFromPoint(cursor.x, cursor.y).find((el) => !isGhost(el))
+    // 最上面那個元素不在這張表裡(表格外、蓋在表上的浮層)→ 沒有落點;在表裡 → 它所屬的列,而且要是這張表自己的列
+    // (格子裡的表格也開了列拖曳時,往上找到外層自己的列為止)。表頭、捲軸凹槽之類不屬於任何列 → 沒有落點。
+    let row = topmost && table.contains(topmost) ? topmost.closest<HTMLElement>('[role="row"][data-sortable-row-id]') : null
+    while (row && row.closest('[data-data-table-outer]') !== table) {
+      row = row.parentElement?.closest<HTMLElement>('[role="row"][data-sortable-row-id]') ?? null
+    }
+    const rowId = row?.dataset.sortableRowId
+    if (!rowId || rowId === activeId) return [] // 被拖的那一列(還在原位)→ 不重排
+    const rowParent = parentMap.get(rowId)
+    if (rowParent === undefined || rowParent !== activeParent) return [] // 不同層不能放
+    // 還沒註冊成 droppable(剛掛上的列、被停用的列)→ 這一格先當沒有落點
+    const cont = args.droppableContainers.find((c) => String(c.id) === rowId)
+    return cont ? [{ id: cont.id, data: { droppableContainer: cont, value: 0 } }] : []
   }, [parentMap])
 
   // 2026-05-06 v10 DragOverlay canonical:drag start 時 snapshot source row outerHTML(strip
@@ -6122,6 +6361,26 @@ function DataTableInner<TData>(
 
   // reorderOutcomeRef / drag(dnd-kit 播報 SSOT)宣告在 activeDragId 旁(2026-10-01 搬,見該處註解)
 
+  // 拖曳播報念的名稱與位置(2026-12-01,BL-085;研究 158 D2 甲:名稱 + 位置,沒有名稱只念種類 + 位置,永不念內部 id):
+  // - 欄:欄名 = `resolveColumnName`(`meta.headerName` → 字串欄標題);兩個都沒有 = 沒有名字(不像 ⌄ 的讀屏名那樣退回欄 id)。
+  //   位置 = 看得見的資料欄(不含選取 / 拖曳 / 列操作系統欄)裡第幾欄。放下後被拖的欄落在目標欄原本的位置(往右放在它之後、往左放在它之前,兩種都是)。
+  // - 列:名字 = `type: 'title'` 欄(可開啟的文字欄,data-table.spec.md 命名表:「It names each page」)這一列的值【AI 推導 2026-12-01】;
+  //   表格沒有 title 欄 = 沒有名字、只念位置(不另開參數)。位置 = 同一層(同一個父列)第幾列;放下後落在目標列原本的位置(同上)。
+  const describeDragItem = React.useCallback((item: DragItemRef): DragItemInfo & { count: number } => {
+    const id = String(item.id)
+    if (item.data?.current?.type === 'column') {
+      const ids = table.getVisibleLeafColumns().map((c) => c.id).filter((colId) => !isSystemColumn(colId))
+      const column = table.getColumn(id)
+      const index = ids.indexOf(id)
+      return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : undefined, position: index >= 0 ? index + 1 : undefined, count: ids.length }
+    }
+    const siblings = allRowIds.filter((rowId) => parentMap.get(rowId) === parentMap.get(id))
+    const titleColumn = table.getAllLeafColumns().find((c) => (c.columnDef.meta as { type?: string } | undefined)?.type === 'title')
+    const title = titleColumn ? table.getRowModel().rowsById[id]?.getValue(titleColumn.id) : undefined
+    const index = siblings.indexOf(id)
+    return { name: typeof title === 'string' && title !== '' ? title : undefined, position: index >= 0 ? index + 1 : undefined, count: siblings.length }
+  }, [table, allRowIds, parentMap])
+
   const handleDragEnd = React.useCallback((e: DragEndEvent) => {
     reorderOutcomeRef.current = null
     const { active, over } = e
@@ -6158,7 +6417,9 @@ function DataTableInner<TData>(
         // Moving left(oldIdx > newIdx):ghost 必過 target center(從右側)才換
         if (oldIdx > newIdx && ghostCenter > targetCenter) return
       }
-      reorderOutcomeRef.current = { kind: '欄位', label: sourceId }
+      // 放下後落在目標欄原本的位置(見 describeDragItem 註解);名字取被拖的那一欄
+      const landed = describeDragItem(over)
+      reorderOutcomeRef.current = { kind: 'column', name: describeDragItem(active).name, position: landed.position, count: landed.count }
       onColumnReorder?.(sourceId, targetId, position)
       return
     }
@@ -6172,9 +6433,10 @@ function DataTableInner<TData>(
     if (oldIdx === -1 || newIdx === -1) return
     const position: 'before' | 'after' = oldIdx < newIdx ? 'after' : 'before'
     if (isReorderNoop(oldIdx, newIdx, position)) return
-    reorderOutcomeRef.current = { kind: '列', label: sourceId }
+    // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
+    reorderOutcomeRef.current = { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length }
     onRowReorder?.(sourceId, targetId, position)
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds])
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 sameParent canonical。
@@ -6231,13 +6493,15 @@ function DataTableInner<TData>(
   ) : null
   // isFillHeight 並用:外層接管高度(h-full min-h-0),tableContent 的 maxHeight cap 在內層照常生效
   const composedContent = paginationBar ? (
-    <div className={cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0')}>
+    <div className={cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full')}>
       {tableContent}
       {paginationBar}
     </div>
   ) : tableContent
 
-  const wrapWithDnd = (node: React.ReactNode): React.ReactNode => {
+  const wrapWithDnd = (content: React.ReactNode): React.ReactNode => {
+    // 格子裡的字(切換、編輯{欄名})經 context 交給格子(cell-registry.tsx DataTableCellLabels;BL-087)
+    const node = <DataTableCellLabelsContext.Provider value={tableLabels}>{content}</DataTableCellLabelsContext.Provider>
     if (!enableRowDrag && !enableColumnReorder) return node
     return (
       <DndContext
@@ -6245,17 +6509,19 @@ function DataTableInner<TData>(
         // 量測策略用 dnd-kit 預設 `WhileDragging`(2026-09-08 撤回 v15.8 的 `Always`):
         // `Always` 讓 dnd-kit 在**沒有拖曳**時也於每次 droppable 集合變動(虛擬捲動每步都有列
         // 掛載/卸載)重量全部 droppable —— 實測 roadmap story 每捲一步 41 次 getBoundingClientRect。
-        // v15.8 想用它解的「虛擬列 rect 過期」問題,`dndCollisionDetection` 的註解早已記載
-        // `Always` 沒效、真正解法是 cursor 對 live DOM 的 fallback;而 `WhileDragging` 在拖曳中
-        // 遇到 droppable 集合變動一樣會重量,拖曳行為不變。閘:`scripts/data-table-scroll-cost.mjs`。
+        // v15.8 想用它解「虛擬列的矩形不對」,但 `Always` 只改**多常量**,不改**怎麼量**:dnd-kit 預設量法扣掉列自己的
+        // transform(`getTransformAgnosticClientRect`,@dnd-kit/core 6.3.1 core.esm.js:646-650),虛擬列的位置正是 transform,
+        // 量幾次都疊在內容最頂那一列。所以列的落點根本不讀 dnd-kit 的矩形,改問瀏覽器指標底下是哪一列
+        // (`sameParentCollisionDetection` 註解,2026-12-02 BL-177),量測策略與列的落點無關;
+        // 量法(`measuring`)也維持預設,不換成不扣 transform 的量法(見同一段註解)。閘:`scripts/data-table-scroll-cost.mjs`。
         collisionDetection={dndCollisionDetection}
         // **v15.11 Ghost-cursor SSOT 復活**:
         // - `snapToCursorModifier`(drag-visual.ts):ghost top-left 永遠對齊 cursor 位置,
         //   保證「ghost 跟 cursor 維持初始 mousedown 時的相對位置」(M17 SSOT idea)。
         //   v15.7 → v15.8 撤回原因是 `rectIntersection` collision 用 transform 後的
-        //   active.rect 找不到 over → 拖不動。v15.10 collision 改用 **DOM-based 直查
-        //   live row rects(忽略 active.rect)**,modifier 偏移 transform 不再影響
-        //   collision detection,可安全再用。
+        //   active.rect 找不到 over → 拖不動。列的落點現在只問瀏覽器指標底下是哪一列
+        //   (`sameParentCollisionDetection`,不讀 active.rect),modifier 偏移 transform 不影響
+        //   列的落點,可安全再用。
         // - 三 drag scenario(row / column / TreeView)現在都 ghost-跟-cursor 對齊,
         //   user directive:ghost-cursor SSOT(轉述)一致。
         modifiers={[snapToCursorModifier]}
@@ -6285,6 +6551,8 @@ function DataTableInner<TData>(
         <DragOverlay dropAnimation={null} zIndex={999}>
           {dragOverlayHtml ? (
             <div
+              // 列的落點判定(sameParentCollisionDetection)靠這個節點認出拖影、略過它;不加任何屬性或樣式,長相不變
+              ref={dragGhostRef}
               // 2026-09-07 C5:overlay 是**純視覺** ghost,內容是 source 的 outerHTML 完整複製 ——
               // 連 `role="row"` / `role="columnheader"` / `aria-*` / id 一起複製。不藏起來的話,
               // 拖曳中無障礙樹會多出一整列或一個欄位(實測:7 欄的表格查得到 8 個 columnheader),
@@ -6293,7 +6561,14 @@ function DataTableInner<TData>(
               // 與未來任何 ghost,不會有人新增一種 ghost 時忘了 strip。
               // 拖曳的口語回饋由 `lib/drag-announcements.ts` 的 live region 負責,不靠這份複製品。
               aria-hidden="true"
-              style={{ width: dragOverlayWidth ?? undefined }}
+              // 標準列高(BL-159):影子在表格根元素外,讀不到根元素上的 `--table-standard-row`。傳了 x 的表,外殼帶同一個值與
+              // data-table-size(內距式子 data-table.css `[data-table-size]`、第一行盒 `--table-first-line` 都掛在這個屬性上)→ 影子列高 = 被拖那一列。
+              // 沒傳 x 的表照舊不帶(畫面與改前相同)。
+              data-table-size={standardRowHeight != null ? size : undefined}
+              style={{
+                width: dragOverlayWidth ?? undefined,
+                ...(standardRowHeight != null ? { '--table-standard-row': dataTableStandardRowHeight(size, standardRowHeight) } as React.CSSProperties : {}),
+              }}
               className="bg-surface-raised shadow-[var(--elevation-200)] rounded-md border border-border pointer-events-none"
               dangerouslySetInnerHTML={{ __html: dragOverlayHtml }}
             />
@@ -6338,6 +6613,9 @@ export const DataTable = React.forwardRef(DataTableInner) as <TData>(
 
 // any-allow: generic-constrained forwardRef cannot set displayName through typed API without erasing generic
 ;(DataTable as any).displayName = 'DataTable'
+// 放進 Field 時是整塊控件(多列、任意高度,field.spec.md「Control area:Inline vs Block」表早已列 inline DataTable,2026-12-01 前程式沒宣告;BL-123):
+// Field 依這個宣告走區塊佈局(不給 min-h、不把表格當單行控件置中);寬由表格自己撐滿(DataTableInner 的 fillsFieldControl)。同 RadioGroup / CheckboxGroup 的寫法。
+;(DataTable as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
 export const dataTableMeta = {

@@ -131,7 +131,7 @@ Tabs trigger = **item-layout 橫向變體 + Button 高度系統**。對標 item-
 
 ## Size
 
-Tabs 有三種尺寸,**高度由 `--tab-height-*` token 控制**,隨 `data-density` 自動縮放。這三顆是 Tabs 自己的值,宣告住 `components/Tabs/tabs.css`(sm / md:預設 / 大密度覆寫 / 鎖回一般密度三段同檔;2026-11-11 從 `tokens/uiSize/uiSize.css` 搬來,值不變。lg:同檔「衍生值」段一行 `var(--chrome-header-height)`,2026-11-15 起,值不變 —— 見下方「Token alignment」)。元件程式直接讀 `var(--tab-height-*)`;沒有 Tailwind 轉接名(`h-tab-*` 2026-11-15 刪除:分頁高產品不讀,轉接名卻會隨對外彙總檔發給產品 —— 刪掉是收回不該開的口;規則住 `tokens/token-system.spec.md`「擺放」)。產品不讀不覆寫(分類表 `tokens/token-registry.json`;user 2026-11-10 token 第 4 題甲)。
+Tabs 有三種尺寸,**高度由 `--tab-height-*` token 控制**,隨 `data-density` 自動縮放。這三顆是 Tabs 自己的值,宣告住 `components/Tabs/tabs.css`(sm / md:預設 / 寬鬆密度覆寫 / 鎖回標準密度三段同檔;2026-11-11 從 `tokens/uiSize/uiSize.css` 搬來,值不變。lg:同檔「衍生值」段一行 `var(--chrome-header-height)`,2026-11-15 起,值不變 —— 見下方「Token alignment」)。元件程式直接讀 `var(--tab-height-*)`;沒有 Tailwind 轉接名(`h-tab-*` 2026-11-15 刪除:分頁高產品不讀,轉接名卻會隨對外彙總檔發給產品 —— 刪掉是收回不該開的口;規則住 `tokens/token-system.spec.md`「擺放」)。產品不讀不覆寫(分類表 `tokens/token-registry.json`;user 2026-11-10 token 第 4 題甲)。
 
 | Size | md density | lg density | 字體 | 何時用 | 世界級對照 |
 |------|-----------|-----------|------|--------|-----------|
@@ -181,7 +181,7 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 ### 讀屏名稱(`labels`,2026-11-29)
 
-⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,只經 `labels`(預設「頁籤選單(共 N 個)」)。取值順序同 `../../lib/i18n/README.md`「Fallback chain」;ChipGroup 同一份形狀(`../Chip/chip.spec.md`)。閘:`scripts/i18n-labels-override-invariant.mjs`(TB 段)。
+⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,是函式,同一條路(I18nProvider `tabs.overflowMenu`,2026-12-01 起收函式;預設「頁籤選單(共 N 個)」)。取值順序同 `../../lib/i18n/README.md`「Fallback chain」;ChipGroup 同一份形狀(`../Chip/chip.spec.md`)。閘:`scripts/i18n-labels-override-invariant.mjs`(TB 段)。
 
 ### 跨元件共用
 
@@ -215,7 +215,36 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 - Polaris:`canCreateNewView`「Whether to show the add new view Tab.」,新增鈕畫在分頁清單 `<ul>` 之外、緊接它後面([來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L46-L47)、[來源](https://github.com/Shopify/polaris/blob/26a9f07e47e832d8b0b3b02b525f57c9263940b6/polaris-react/src/components/Tabs/Tabs.tsx#L598-L602))
 - Carbon:「Keep the trigger close enough to the new tab to associate the add action with the new tab item.」([來源](https://carbondesignsystem.com/components/tabs/usage/))
 
-**閘**:`scripts/header-tabs-slot-invariants.mjs` W4(展示「尾端插槽幾何(量測用)」:與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸、overflowing 與實際幾何一致、[插槽][⌄] 順序,一般與大密度)。
+**閘**:`scripts/header-tabs-slot-invariants.mjs` W4(展示「尾端插槽幾何(量測用)」:與 ⌄ 同距離 / 尺寸 / 右留白、灰線延伸、overflowing 與實際幾何一致、[插槽][⌄] 順序,標準與寬鬆密度)。
+
+---
+
+## 拖曳排序(`enableReorder` + `onReorder`,2026-12-01)
+
+**定位**:使用者自己建的分頁(專案的自建檢視)要能直接在分頁列上拖曳排序。**選填開關、預設不開**:不傳 `enableReorder` = 不能拖,畫面與行為跟沒有這個功能時一樣(DOM 一個節點都不多)。依據:user 2026-11-29 在 DS session 對「分頁列可以直接拖曳排序,做成選填開關、預設關,產品不開就跟現在一樣」回「這題可以」(BL-061;需求出處是下游產品轉述擁有者原話「可拖拉順序應該是一會有一個開關可以由消費者決定是否開啟,預設不開」)。
+
+**順序由產品持有**:放下且順序真的變了才呼叫 `onReorder(values)`,收到全部分頁的新順序(TabsTrigger 的 `value`);產品照它改 children 的順序才生效。⌄ 面板(預設清單或 `renderOverflowMenu`)讀的是同一份 children,所以跟著變 —— 面板裡另有拖曳排序時兩邊改同一份順序(展示「專案檢視分頁」)。開了開關就必填 `onReorder`(型別層擋;沒有內建行為的回呼不能省,meta-patterns M23(f))。
+
+**互動**(共用規則 = `../../../ds-canonical/references/drag-canonical.md`;接線 = 小型可排序清單那一套 `lib/drag-sortable-list.ts`,水平):
+
+| 項目 | 做法 |
+|---|---|
+| 拖哪裡 | 整個分頁(沒有把手;同 TreeView 整列可拖、游標照舊手形)。按下就選中(Radix 在按下時切分頁),移動 8px(`DRAG_ACTIVATION_DISTANCE_PX`)才算開始拖曳 —— 點一下照舊只切分頁 |
+| 放下位置提示 | 其他分頁即時讓出位置(`horizontalListSortingStrategy`),被拖的分頁跟著指標、半透明(`dragSourceStyle`);同 DataTable 工具面板的可排序清單 |
+| 鍵盤 | 焦點在分頁上按 **Ctrl+Shift+Page Up** 往左移一格、**Ctrl+Shift+Page Down** 往右移一格,每按一下立即生效(反向鍵即 undo;到頭不動),焦點與選中留在被搬的分頁。兩種 `activationMode` 同一組鍵;Enter / 空白鍵照舊是分頁的啟用鍵(APG 分頁「Space or Enter: Activates the tab if it was not activated automatically on focus.」,[tabs-pattern.html](https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/tabs/tabs-pattern.html#L82)),不被拖曳吃掉 —— 所以不用 dnd-kit 的抓取模式(它的啟動鍵就是 Enter / 空白鍵),同 TreeView 改走自建鍵盤分支(`drag-canonical.md`「情境 → 鍵位」分頁列,2026-12-01 規格核對後改;修前手動啟用模式按 Enter / 空白鍵啟用不了分頁) |
+| 讀屏 | 每個可拖的分頁多一段操作說明「按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。」(`aria-describedby`,字經 I18nProvider `drag-announcements.tabListInstructions`;分頁的 `role="tab"` 與 roving tabindex 不動 —— dnd-kit 的 `role="button"` / `aria-roledescription` 不掛);每次移動念「已移動分頁『名稱』,第 n 項,共 m 項」,指標拖起念「已提起分頁『名稱』,拖到要放的位置後放開,按 Esc 取消」(分頁列沒有鍵盤抓取模式,不教方向鍵 / 空白鍵 / Enter;`drag-announcements.pickedUpPointer`),經過別的分頁念「移到『名稱』之前 / 之後」,永不念 `value`(`lib/drag-announcements.ts`,種類 `'tab'`、`sortable`、`keyboard: 'tab-list'`) |
+| Esc | 指標拖曳中只取消拖曳(外層 Dialog / Popover 不關;`useDragAccessibility().escapeLayer`) |
+| 停用的分頁 | 不能拖、沒有操作說明;其他分頁可以排到它前後 |
+| 溢出(scroll / menu) | 指標拖到捲動區邊緣,捲動區自己捲(dnd-kit `DndContext` 內建 `autoScroll`:指標進到捲動容器邊緣 20% 就捲);鍵盤移動後被搬的分頁捲到看得見 |
+| `inlineAction` | 跟著分頁移動(位移一變就重算位置) |
+
+**邊緣捲動的世界級對照**(M26;一致做法 = 拖到可捲容器的邊緣附近就自動捲,越近越快;DS 不另寫,用 dnd-kit 內建):dnd-kit `const defaultThreshold = {`、`x: 0.2,`(容器寬 20%,[來源](https://github.com/clauderic/dnd-kit/blob/master/packages/core/src/utilities/scroll/getScrollDirectionAndSpeed.ts));React Aria `const AUTOSCROLL_AREA_SIZE = 20;`(邊緣 20px,[來源](https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/dnd/useAutoScroll.ts));Atlassian Pragmatic drag and drop「Elements that are registered for auto scrolling will be scrolled as a user drags close to the edges of the element.」([來源](https://atlassian.design/components/pragmatic-drag-and-drop/optional-packages/auto-scroll/about))。分頁列的拖曳本身:Ant Design 的可拖曳分頁範例同樣是 dnd-kit `horizontalListSortingStrategy` + 指標移動門檻(`activationConstraint: { distance: 10 }`),但只有指標、沒有鍵盤([來源](https://github.com/ant-design/ant-design/blob/master/components/tabs/demo/custom-tab-bar-node.tsx));本 DS 依 drag-canonical.md invariant 6 補鍵盤。
+
+**鍵盤鍵位的世界級對照**(M26,一手原文三家一致 = Ctrl+Shift+Page Up / Page Down 把目前的分頁往左 / 往右移一格):Chrome 說明頁「Move tabs right or left: Ctrl + Shift + PgUp or Ctrl + Shift + PgDn」(Windows & Linux 與 Mac 兩節同一句,[support.google.com](https://support.google.com/chrome/answer/157179));Firefox `case event.DOM_VK_PAGE_UP:` … `if (ctrlShift) { return ShortcutUtils.MOVE_TAB_BACKWARD; }`、PAGE_DOWN → `MOVE_TAB_FORWARD`([ShortcutUtils.sys.mjs](https://github.com/mozilla/gecko-dev/blob/master/toolkit/modules/ShortcutUtils.sys.mjs#L359-L374));VS Code「Move Editor Left ⌘K ⇧⌘← (Windows, Linux Ctrl+Shift+PageUp)」/「Move Editor Right … Ctrl+Shift+PageDown」([Default keyboard shortcuts](https://code.visualstudio.com/docs/reference/default-keybindings))。macOS 上 VS Code 另用 ⌘K 和弦,Chrome 與 Firefox 仍是同一組 —— 本 DS 只收 Ctrl+Shift+Page Up / Page Down【AI 推導 2026-12-01】。焦點在頁面裡的分頁上時,頁面先收到這一下、`preventDefault` 後瀏覽器自己的「移動分頁」不動【AI 推導;Firefox `_handleKeyDownEvent` 開頭「Skip this only if something has explicitly cancelled it.」,[tabbrowser.js](https://github.com/mozilla/gecko-dev/blob/master/browser/components/tabbrowser/content/tabbrowser.js#L6903-L6911)】。
+
+**命名**(AGENTS.md「命名與語言一致性」三重 test;【AI 推導 2026-12-01】):(1) DS 既有詞彙 = DataTable 的開關 `enableColumnReorder` / `enableRowDrag` 與回呼 `onColumnReorder` / `onRowReorder`(`../DataTable/data-table.tsx`);分頁列只有一種東西可排,所以不帶名詞 → `enableReorder` / `onReorder`。(2) 外部同名:React Aria 拖放選項 `onReorder?: (e: DroppableCollectionReorderEvent) => void;`([dnd.d.ts](https://github.com/adobe/react-spectrum/blob/main/packages/@react-types/shared/src/dnd.d.ts#L232))、Motion `Reorder.Group` 的 `onReorder: (newOrder: V[], moved: V) => void`(收到整份新順序,同本 DS;[Group.tsx](https://github.com/motiondivision/motion/blob/main/packages/framer-motion/src/components/Reorder/Group.tsx#L61));開關前綴 `enable*` 同 AG Grid `enableAdvancedFilter?: boolean;`([gridOptions.ts](https://github.com/ag-grid/ag-grid/blob/latest/packages/ag-grid-community/src/entities/gridOptions.ts#L813))。(3) 全 DS(範例以外)`enableReorder` / `onReorder` 只有這裡;Tabs 展示「專案檢視分頁」⌄ 面板範例的 `onReorder` 同義(收到整份新順序)。
+
+**閘**:`scripts/tabs-reorder-invariant.mjs`(展示「分頁拖曳排序(量測用)」:指標 / 點一下 / Esc / 鍵盤移動鍵 / Enter 與空白鍵照舊啟用 / 播報 / 邊緣捲動 / 停用 / 手動啟用 / 不傳開關的對照;`--selftest` 判定表)。
 
 ---
 
@@ -229,6 +258,10 @@ Tabs 是 **navigation anchor**，不是 compact control：
 - 需要 compact 的等寬互斥切換器 → 用 `SegmentedControl`；需要 section-level 的視圖導覽 → 用 Tabs
 
 **Triggers 之間 gap**：**字與字的距離**使用 `--layout-space-loose`（md density 16px / lg density 24px），與其他「pattern 層級的鬆散留白」共用同一 token。Tabs 的 gap 不是裝飾性空白，而是告訴使用者「每個 tab 是獨立的視圖入口」的視覺分隔。(2026-11-27 起 trigger 左右各有一個焦點框的位置,TabsList 的 `gap` 本身寫成 `--layout-space-loose` 減兩份焦點框位置,字與字的距離不變;見下節。)
+
+### 滑鼠點分頁不畫焦點框(2026-12-01,BL-106)
+
+焦點框只在鍵盤聚焦時畫(`../../ds-canonical/references/focus-canonical.md`「鍵盤游標只由鍵盤移動;滑鼠只上色」)。產品端照依賴範圍裝到的 Radix Tabs 1.2.1 在 mousedown 自己 `focus()` 分頁(程式聚焦),Chromium 判 `:focus-visible` → 滑鼠點一下就畫框(workspace 2026-11-30 回報)。分頁掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,焦點框寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`:按著指標時落下的焦點不畫;鍵盤 Tab / 方向鍵照畫。閘 `scripts/pointer-focus-ring-inventory.mjs`(模擬 1.2.1 的按下行為)。
 
 ### 焦點框不壓字(2026-11-27)
 
@@ -255,7 +288,7 @@ Tabs 是 **navigation anchor**，不是 compact control：
 
 **TabsList 容器寬度(2026-06-12 user 拍板,解 L58 spec≠code)**:**跨滿父容器**(none 模式 `w-full`;scroll/menu 模式 inner list `min-w-full` 保留溢出成長)——底線連成整條、右端達內容區邊緣,與「跨父容器寬度、與 header border 對齊」的角色定義一致(對齊 Ant nav `left:0;right:0` 底線 / Primer UnderlineNav;shadcn 預設是 pill 式,另有 `line` 變體但 TabsList 仍是 `w-fit` 不跨滿,不適用)。Trigger 本身仍 hug content(上段不變)。**左右邊距 ownership**:TabsList **不自加水平 padding**——邊距由容器的 `--layout-space-loose` gutter 提供(standalone = 父容器 padding;經 header tabsSlot = header 注入,W2 lockstep),故 tab 左緣永遠對齊兄弟內容左緣([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L417-L431)、[來源](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L14)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/tabs.tsx#L28-L33))。
 
-**header 注入的內距加在哪一層**(2026-11-29;【AI 推導】user 的原話是問句(見本段末),做法 = 讓 header 裡的分頁列與獨立使用同一套幾何):Tabs 在要吃內距的那一層標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`)—— none 模式(沒有尾端插槽)是 TabsList 本身(灰線是它的 border、要跨滿);scroll / menu 模式與有尾端插槽時是**分頁列最外層**,內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線(`TabsOverflowBaseline`,貼 padding box)照樣跨滿到 header 邊。結果與獨立使用同一套幾何:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose、捲動區停在內容邊(捲到底時分頁字不會被切在 header 邊上)、最後一個字到 ⌄ = 一份 loose。2026-11-29 前一律注入在 TabsList(溢出模式下它在捲動區**裡面**):內距跟著內容捲走、套不到 ⌄,⌄ 右緣貼 header 邊、最後一個字到 ⌄ 兩份 loose(user 2026-11-29:「為何 tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？ssot是怎樣？是否有漂移？」)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(一般與大密度;對照組把內距搬回 TabsList 必紅)。
+**header 注入的內距加在哪一層**(2026-11-29;【AI 推導】user 的原話是問句(見本段末),做法 = 讓 header 裡的分頁列與獨立使用同一套幾何):Tabs 在要吃內距的那一層標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`)—— none 模式(沒有尾端插槽)是 TabsList 本身(灰線是它的 border、要跨滿);scroll / menu 模式與有尾端插槽時是**分頁列最外層**,內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線(`TabsOverflowBaseline`,貼 padding box)照樣跨滿到 header 邊。結果與獨立使用同一套幾何:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose、捲動區停在內容邊(捲到底時分頁字不會被切在 header 邊上)、最後一個字到 ⌄ = 一份 loose。2026-11-29 前一律注入在 TabsList(溢出模式下它在捲動區**裡面**):內距跟著內容捲走、套不到 ⌄,⌄ 右緣貼 header 邊、最後一個字到 ⌄ 兩份 loose(user 2026-11-29:「為何 tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？ssot是怎樣？是否有漂移？」)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度;對照組把內距搬回 TabsList 必紅)。
 
 **溢出模式(scroll / menu)的灰線畫在遮罩外(2026-11-17)**:溢出時 TabsList 在帶淡出遮罩(mask-image)的捲動容器裡,遮罩淡化的是整個內容 —— 灰線若是 TabsList 的 border,會跟著內容一起淡掉(scroll 模式右箭頭底下沒有線;menu 模式捲動區右端淡掉後才接上 ⌄ 的線,中間斷一格),「連成整條、右端達內容區邊緣」就不成立。所以溢出模式的灰線由捲動容器**外**那一層畫一條(橫跨淡出區、箭頭與 ⌄ 底下,一處 owner,`tabs.tsx` `TabsOverflowBaseline`);TabsList 的 border 只留 1px 透明列給選中底線疊合(見下節),不同時畫灰色 —— `--divider` 是半透明(9% 黑),兩條疊起來沒淡出的地方會變深。none 模式沒有遮罩,灰線仍是 TabsList 的 border。閘:`scripts/header-tabs-slot-invariants.mjs` W1-連續(沿 header 全寬逐點量分隔線那一列的像素,不能是背景色)。
 
@@ -368,6 +401,7 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 - ←/→ — 切 tab
 - Home/End — 第一 / 最後 tab
 - Enter / Space — activate
+- 開了拖曳排序(`enableReorder`)時:Ctrl+Shift+Page Up / Page Down — 把焦點所在的分頁往左 / 往右移一格(上面幾個鍵不變;見「拖曳排序」)
 
 **Focus**:Tabs 為內嵌導覽,不困住焦點(無 focus trap);Radix `tabs` primitive 以 roving tabindex 管理 tab 之間的鍵盤移動(整組 tabs 為單一 tab stop)。選中 tab 與 TabsContent 各有 focus-visible 焦點框(tab 內描邊 `focus-ring-inset`,TabsContent 走全域外描邊;幾何見 `focus-canonical.md`「框怎麼畫」,2026-09-09 訂正舊 `ring-2 ring-ring` 描述)。
 
@@ -381,6 +415,7 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 - `accordion.spec.md`
 - `button.spec.md`
 - `carousel.spec.md`
+- `context-menu.spec.md`
 - `data-table.spec.md`
 - `header-canonical.spec.md`
 - `horizontal-overflow.spec.md`

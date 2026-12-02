@@ -1,7 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 # Header canonical W3 Token alignment enforcement(per header-canonical.spec.md W3):
-#   --tab-height-lg(分頁的值)與 --chrome-header-height(共用刻度)三個段落(:root / 大密度 / 鎖回一般密度)必像素相等。
+#   --tab-height-lg(分頁的值)與 --chrome-header-height(共用刻度)三個段落(:root / 寬鬆密度 / 鎖回標準密度)必像素相等。
 #   2026-11-15 起 canonical 寫法是 tabs.css「衍生值」段的一行 `--tab-height-lg: var(--chrome-header-height);`
 #   (同一個值只有一個住處,token-system.spec.md 規則 2;稽核 P04 / B6 —— 舊理由「兩顆 scope 不同不該 alias」與程式對不上:
 #   兩顆的三段選擇器完全相同)。認得這個寫法 → 相等由構造保證,只再驗標頭高那一邊的三段完整;

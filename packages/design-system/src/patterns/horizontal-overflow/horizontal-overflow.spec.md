@@ -74,7 +74,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
   - 必填 `aria-label`(直接傳給 Button 的 `aria-label`,無 `label` alias;由消費者決定,例如「頁籤選單(共 5 個)」)
   - `forwardRef` + `...props` spread 讓 Radix `DropdownMenuTrigger asChild` 可以接管
 
-- **讀屏名稱換字(2026-11-29)**:`OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS`(左右箭頭預設字的唯一住處)、`HorizontalOverflowLabels`(⌄ `overflowMenu(count)` + `scrollLeft` / `scrollRight`)、`useHorizontalOverflowLabels(componentKey, defaults, overrides)`(字串鍵 = 元件 `labels` → I18nProvider `<componentKey>.<鍵>` → 預設;函式鍵只經 `labels`,`../../lib/i18n/README.md`「Fallback chain」)。三個消費者一律把解析後的字傳進 arrow / trigger 的 `aria-label`:Tabs(componentKey `tabs`)、ChipGroup(`chip`)、FileViewer 縮圖列(只經 `labels.scrollLeft` / `scrollRight`)。
+- **讀屏名稱換字(2026-11-29)**:`OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS`(左右箭頭預設字的唯一住處)、`HorizontalOverflowLabels`(⌄ `overflowMenu(count)` + `scrollLeft` / `scrollRight`)、`useHorizontalOverflowLabels(componentKey, defaults, overrides)`(每個鍵 = 元件 `labels` → I18nProvider `<componentKey>.<鍵>` → 預設;函式鍵同一條路,2026-12-01 起 I18nProvider 收函式;`../../lib/i18n/README.md`「Fallback chain」)。三個消費者一律把解析後的字傳進 arrow / trigger 的 `aria-label`:Tabs(componentKey `tabs`)、ChipGroup(`chip`)、FileViewer 縮圖列(只經 `labels.scrollLeft` / `scrollRight`)。
 
 > **元件保證行為:auto-Tooltip**——`OverflowScrollArrow` 與 `OverflowMenuTriggerButton` 都是 `iconOnly` + string `aria-label` + 非 `asChild`,因此都會觸發 Button 內建的 auto-Tooltip wrap(`button.tsx` iconOnly auto-Tooltip wrap)。亦即 hover 時 arrow / trigger 會自動冒出對應 `aria-label` 的 tooltip(「向左捲動」/「向右捲動」/「頁籤選單(共 N 個)」),共享全域 `Tooltip` 的 delay 與 warm-up。`DropdownMenuTrigger asChild` 仍正常運作:Radix 的 `asChild` 由 Trigger 自身消費(套到 `OverflowMenuTriggerButton` 的 forwardRef),不會傳成 Button 的 `asChild` prop,所以 tooltip wrap 與 trigger 接管互不衝突。
 

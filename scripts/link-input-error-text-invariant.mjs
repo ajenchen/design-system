@@ -22,6 +22,16 @@
  *        播報區 role="status" + polite、在那一格外面、打字前空白;停下來之後焦點還在 → 念一次目前的整句
  *     C5 單獨用(不在 Field 裡、夾具沒給 id):框下 4px 一行只有計數、右端、describedby 連得到;打字停下來之後焦點還在 → 念一次目前的整句
  *        (播報以 id 找輸入元素,單獨用又沒給 id 時控件自動給一個;2026-11-26 規格核對抓到單獨用永遠不念)
+ *   保證(2026-12-01 加,BL-139 乙;user 2026-12-01「…然後決策頁其他的部分照你建議」= 研究建議乙「預設擋住,產品可開可以超打」):超過上限
+ *   (field-controls.spec.md「字數計數」超過上限;那一行同 E 組經 registerControlError 畫在 Field 的錯誤區)——
+ *     C6 擋住模式、外部給的值本來就超過:計數一掛上就是錯誤色(= 同頁 FieldError 的顏色)、還沒離開不報錯;
+ *        allowOverLimit:打超過上限照樣進得來、計數當下變錯誤色、讀屏句念「超過上限 N 字」、還在欄位裡沒有紅框 / aria-invalid / 那一行
+ *     C7 離開欄位 → 紅框 + aria-invalid + Field 錯誤區正好一行「超過上限 N 字」(role="alert",在說明那一行下面、id = aria-errormessage、在 describedby 裡);
+ *        擋住模式的外部超過值離開後也一樣
+ *     C8 開始編輯 → 紅框與那一行收掉、計數仍錯誤色;刪到上限 → 計數回說明色、讀屏句回「上限 N 字」;上限以內離開不報錯
+ *     C9 單獨用:離開後計數那一行下面 4px 一行(role="alert"、describedby / errormessage 指到它);
+ *        useFormValidation 表單:一開始就超過、沒離開過的欄位按送出也算錯(欄位下方一行、紅框、焦點移到它、onSubmit 沒被呼叫)
+ *     C10 唯讀 / 停用的框外部值超過上限:超過上限只在可編輯的框 —— 計數不是錯誤色(唯讀 = 說明色)、讀屏照念「上限 N 字」(讀屏跟錯誤色同一個判斷)
  *   紅: --selftest 在送到瀏覽器的夾具程式裡造回錯的寫法,各組必紅(兩面對照):
  *     M1 不畫說明(errorLineText 換成 null)→ E1 / E4 / E5 紅;M2 aria-describedby 不接說明 → E1 紅;
  *     M3 Field 不讓使用端的字優先 → E6 紅;M4 打字不清錯誤 → E2 紅;
@@ -29,6 +39,9 @@
  *     M6 Field 不畫計數 → C1 / C2 / C4 紅;M7 計數掉到說明下面一行 → C1 紅;M8 計數不靠右 → C2 / C5 紅;M9 打字不更新 → C3 紅;
  *     M10 aria-describedby 不接計數 → C4 / C5 紅;M11 播報區不念 → C4 / C5 紅;M12 原生 maxLength 沒傳到輸入元素 → C3 紅;
  *     M13 單獨用又沒給 id 時不自動給輸入元素 id(修前的寫法:計數找不到輸入元素、永遠不念)→ C5 紅。
+ *     M14 allowOverLimit 仍交給原生 maxLength → C6 紅;M15 計數不變色 → C6 紅;M16 打字當下就報錯 → C6 紅;
+ *     M17 離開欄位不報錯 → C7 / C9 紅;M18 開始編輯不收掉 → C8 紅;M19 送出不算超過上限 → C9 紅;M20 讀屏句不念超過 → C6 紅;
+ *     M21 讀屏句只看字數與上限、不跟錯誤色同一個判斷(43722393 的寫法)→ C10 紅。
  *     改寫 0 處 = 儀器失效(不准當成「改了也沒紅」)
  *   綠: 現行原始碼全綠;夾具掛不起來 / 找不到要量的欄位 / 互動後版面不靜止 = 儀器失效(exit 2),不當通過
  * ─────
@@ -82,7 +95,8 @@ const bail = async (msg) => {
 
 // 整趟只開一個分頁(沙箱參數 --single-process 下關分頁 / 開第二個情境會整個斷線,同 link-input-clear-invariant)。
 // 破法 = 改寫送到瀏覽器的夾具程式(esbuild 沒壓縮的輸出,識別字保留;撞名時 esbuild 會加數字尾碼,所以容許 \d*)。
-const page = await (await br.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
+// 視窗高 1800:夾具 11 個欄位一頁放得下,點擊座標不用先捲動(2026-12-01 加 C6–C9 的四個欄位前是 900)
+const page = await (await br.newContext({ viewport: { width: 1280, height: 1800 } })).newPage()
 const FIXTURE_JS = /\/fixture\.js(?:\?.*)?$/
 let patches = []
 let patched = 0
@@ -185,7 +199,21 @@ const probeCount = (key) => page.evaluate((key) => {
   // 讀屏念的字 = 計數那一格裡沒有 aria-hidden 的字(看得見的「12 / 100」對讀屏隱藏)
   const spoken = count ? [...count.childNodes].filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join('').trim() : null
   const cs = (el) => (el ? { size: getComputedStyle(el).fontSize, color: getComputedStyle(el).color } : null)
+  // 超過上限那一行(Field 的錯誤區,或單獨用時計數那一行下面):跟 E 組同一個 slot
+  const errorLines = [...host.querySelectorAll('[data-field-slot="error"]')]
+  const errorLine = errorLines[0] ?? null
+  const fieldCol = host.querySelector('[data-field-orientation]')
   return {
+    errorLines: errorLines.map((l) => l.textContent),
+    errorId: errorLine?.id ?? null,
+    errorRole: errorLine?.getAttribute('role') ?? null,
+    errorDescribed: errorLine ? describedby.includes(errorLine.id) && document.getElementById(errorLine.id) === errorLine : false,
+    errormessage: control.getAttribute('aria-errormessage'),
+    errorAfterRow: errorLine && row ? !!(row.compareDocumentPosition(errorLine) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
+    errorInFieldColumn: errorLine && fieldCol ? errorLine.parentElement === fieldCol : null,
+    errorGapBelowRow: errorLine && row ? round(r(errorLine).top - r(row).bottom) : null,
+    frameError: frame.hasAttribute('data-error'),
+    ariaInvalid: control.getAttribute('aria-invalid'),
     counts: counts.length,
     visible: count?.querySelector('[aria-hidden="true"]')?.textContent ?? null,
     valueLength: control.value.length,
@@ -343,6 +371,84 @@ async function runCountChecks() {
   const at2 = await countField('count-alone', 'C5 播報後')
   ck('C5', '單獨用:停下來之後以禮貌模式念一次目前的整句(= 計數那一格念的字)',
     saidAlone != null && saidAlone === at2.spoken && at2.spoken.includes(String(at2.valueLength)) && at2.valueLength === a.valueLength + 2, J({ said: saidAlone, spoken: at2.spoken, before: a.valueLength }))
+  await runOverLimitChecks(d.countStyle?.color ?? null)
+}
+
+// ── C6–C9:超過上限(field-controls.spec.md「字數計數」超過上限;2026-12-01 BL-139 乙:預設擋住,產品可開 allowOverLimit 可以超打)──
+// 錯誤色的期望值 = 同一頁 consumer 欄位的 FieldError 顏色(不在這裡另抄色值);說明色 = count-desc 的計數(C1 量過 = 說明文字色)。
+// 上限 20 / 10 / 10 / 10 = 夾具寫死的 maxLength;count-ext 的外部值 15 字、count-submit 的初值 13 字也寫在夾具。
+const OVER_DRAFT = '客戶表示收到的商品外盒破損,而且少了一條充電線與說明書' // 27 字:超過 count-over 的上限 20
+const OVER_TAGLINE = 'Spring Sale 2026' // 16 字:超過 count-over-alone 的上限 10
+const overText = (n) => `超過上限 ${n} 字`
+async function runOverLimitChecks(normalColor) {
+  const errColor = await page.evaluate(() => { const el = document.querySelector('[data-eti="consumer"] [data-field-slot="error"]'); return el ? getComputedStyle(el).color : null })
+  if (!errColor) throw new Instrument('C6:取不到錯誤色(consumer 的 FieldError)')
+  // 說明色取自 count-desc 的計數:Field 沒畫計數時(C1 已紅,M6 就是這樣)量不了「變色」,記成紅、不往下量
+  if (!normalColor) { ck('C6', '說明色的對照(count-desc 的計數)存在', false, J({ errColor, normalColor })); return }
+  if (errColor === normalColor) throw new Instrument(`C6:錯誤色與說明色相同(${errColor}),量不出「變色」`)
+  // C10 唯讀 / 停用的框外部值超過上限:超過上限只在可編輯的框 —— 計數不變錯誤色、讀屏照念「上限 10 字」(讀屏跟錯誤色同一個判斷;停用優先 M24)
+  for (const key of ['count-readonly', 'count-disabled']) {
+    const v = await countField(key, `C10 ${key}`)
+    ck('C10', `${key}:外部值 15 字超過上限 10 —— 計數「15 / 10」不是錯誤色${key === 'count-readonly' ? '(= 說明色)' : ''}、讀屏照念「已輸入 15 字,上限 10 字」`,
+      v.visible === countText(15, 10) && v.countStyle?.color !== errColor && (key !== 'count-readonly' || v.countStyle?.color === normalColor) && v.spoken === '已輸入 15 字,上限 10 字', J(v))
+  }
+  // C6 擋住模式、外部給的值本來就超過:同一個狀態同一種樣子 —— 計數一掛上就是錯誤色,還沒離開不報錯
+  const ext = await countField('count-ext', 'C6 外部超過')
+  ck('C6', '擋住模式、外部給的值本來就超過:計數「15 / 10」一掛上就是錯誤色、沒有紅框也沒有那一行',
+    ext.visible === countText(15, 10) && ext.countStyle?.color === errColor && !ext.frameError && ext.errorLines.length === 0, J(ext))
+  // C6 可以超打:打超過上限照樣進得來、計數當下變色、讀屏句念超過多少;還在欄位裡不報錯
+  await clickControl('count-over', 'C6 點退款原因')
+  await page.keyboard.type(OVER_DRAFT); await settle('C6 打超過上限')
+  const o = await countField('count-over', 'C6')
+  if (!o.focus) throw new Instrument(`C6:點進 count-over 之後焦點不在輸入框:${J(o)}`)
+  ck('C6', 'allowOverLimit:打超過上限照樣進得來、計數「n / 20」', o.valueLength === OVER_DRAFT.length && o.valueLength > 20 && o.visible === countText(o.valueLength, 20), J(o))
+  ck('C6', '超過上限:計數當下就是錯誤色(= FieldError 的顏色)', o.countStyle?.color === errColor, J({ count: o.countStyle, errColor, normalColor }))
+  ck('C6', '讀屏句念超過多少', o.spoken === `已輸入 ${o.valueLength} 字,超過上限 ${o.valueLength - 20} 字`, J(o))
+  ck('C6', '還在欄位裡:沒有紅框、沒有 aria-invalid、沒有那一行(離開才驗,form-validation.spec.md 規則 1)', !o.frameError && o.ariaInvalid == null && o.errorLines.length === 0, J(o))
+  // C7 離開欄位 → 紅框 + Field 錯誤區一行「超過上限 N 字」
+  await press('Tab', 'C7 離開退款原因')
+  const l = await countField('count-over', 'C7')
+  ck('C7', '離開欄位:紅框 + aria-invalid + Field 錯誤區正好一行「超過上限 N 字」(role="alert")',
+    l.frameError && l.ariaInvalid === 'true' && l.errorLines.length === 1 && l.errorLines[0] === overText(l.valueLength - 20) && l.errorRole === 'alert', J(l))
+  ck('C7', '那一行是 Field 欄的子元素、在說明那一行下面;id = aria-errormessage 且在 aria-describedby 裡',
+    l.errorInFieldColumn === true && l.errorAfterRow === true && !!l.errorId && l.errormessage === l.errorId && l.errorDescribed, J(l))
+  // C8 開始編輯就收掉(計數照舊錯誤色);刪回上限以內計數恢復;上限以內離開不報錯
+  await clickControl('count-over', 'C8 點回退款原因')
+  await page.keyboard.press('End'); await page.keyboard.type('。'); await settle('C8 再打一字')
+  const e1 = await countField('count-over', 'C8')
+  ck('C8', '開始編輯:紅框與那一行一起收掉、計數仍是錯誤色(仍超過)', !e1.frameError && e1.ariaInvalid == null && e1.errorLines.length === 0 && e1.countStyle?.color === errColor, J(e1))
+  for (let i = 0; i < e1.valueLength - 20; i++) await page.keyboard.press('Backspace')
+  await settle('C8 刪回上限')
+  const e2 = await countField('count-over', 'C8 刪回上限')
+  ck('C8', '刪到上限:計數回到說明色、讀屏句回到「上限 20 字」', e2.valueLength === 20 && e2.countStyle?.color === normalColor && e2.spoken === '已輸入 20 字,上限 20 字', J(e2))
+  await press('Tab', 'C8 離開(進到 count-ext)')
+  const e3 = await countField('count-over', 'C8 離開')
+  ck('C8', '上限以內離開:不報錯', !e3.frameError && e3.errorLines.length === 0, J(e3))
+  // C9 單獨用:離開後那一行畫在計數那一行下面(同時把焦點帶離 count-ext:外部超過的值離開後也報錯)
+  await clickControl('count-over-alone', 'C9 點商品標語')
+  const ext2 = await countField('count-ext', 'C9 count-ext 離開後')
+  ck('C7', '擋住模式、外部給的值本來就超過:離開欄位後一樣報錯(同一個狀態同一種樣子)', ext2.frameError && ext2.errorLines.length === 1 && ext2.errorLines[0] === overText(5), J(ext2))
+  await page.keyboard.type(OVER_TAGLINE); await settle('C9 打超過上限')
+  await press('Tab', 'C9 離開商品標語')
+  const s = await countField('count-over-alone', 'C9 單獨用')
+  ck('C9', '單獨用:離開後計數那一行下面 4px 一行「超過上限 6 字」(role="alert")、紅框、aria-describedby / aria-errormessage 指到它',
+    s.valueLength === OVER_TAGLINE.length && s.frameError && s.errorLines.length === 1 && s.errorLines[0] === overText(OVER_TAGLINE.length - 10) && s.errorRole === 'alert'
+      && near(s.errorGapBelowRow, 4) && s.errorDescribed && s.errormessage === s.errorId, J(s))
+  // C9 送出(useFormValidation):一開始就超過上限、沒離開過的欄位,按送出也算錯
+  const btn = await page.evaluate(() => {
+    const el = document.querySelector('[data-eti="count-submit"] button')
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.height > 0 ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
+  })
+  if (!btn) throw new Instrument('C9:找不到「送出報價」鈕')
+  const before = await countField('count-submit', 'C9 送出前')
+  ck('C9', '送出前(一開始就超過、還沒離開過):沒有紅框、沒有那一行', !before.frameError && before.errorLines.length === 0, J(before))
+  await page.mouse.click(btn.x, btn.y); await settle('C9 按送出報價')
+  const sub = await countField('count-submit', 'C9 送出')
+  const submitted = await page.evaluate(() => document.querySelector('[data-eti="count-submit"]')?.getAttribute('data-eti-submitted') ?? null)
+  ck('C9', '送出:超過上限算錯 —— 欄位下方正好一行「超過上限 3 字」、紅框、焦點移到它、onSubmit 沒被呼叫',
+    sub.errorLines.length === 1 && sub.errorLines[0] === overText(sub.valueLength - 10) && sub.frameError && sub.focus && submitted === '0', J({ sub, submitted }))
 }
 
 // 對照組:每組破法 → 指定的組必須至少一條紅
@@ -367,18 +473,33 @@ const MUTANTS = [
   { name: 'M8 計數不靠右', patches: [[/"ml-auto shrink-0 whitespace-nowrap tabular-nums"/g, '"shrink-0 whitespace-nowrap tabular-nums"']], mustRed: ['C2', 'C5'] },
   // M9 打字後計數不更新(字數恆為 0)
   { name: 'M9 打字不更新計數', patches: [[/String\((\w+) \?\? ""\)\.length/g, '0']], mustRed: ['C3'] },
-  // M10 輸入元素的 aria-describedby 不接計數
-  { name: 'M10 aria-describedby 不接計數', patches: [[/,\s*charCount\d*\.countId\s*\]/g, ']']], mustRed: ['C4', 'C5'] },
+  // M10 輸入元素的 aria-describedby 不接計數(2026-12-01 起計數後面還接「超過上限」那一行的 id,所以拿掉的是「, charCount.countId」本身)
+  { name: 'M10 aria-describedby 不接計數', patches: [[/,\s*charCount\d*\.countId(?=\s*,)/g, '']], mustRed: ['C4', 'C5'] },
   // M11 停下來之後不念(播報區永遠空白)
   { name: 'M11 播報區不念', patches: [[/text: countSpeech\d*\(\{[^}]*\}\)/g, 'text: ""']], mustRed: ['C4', 'C5'] },
-  // M12 控件吞掉原生 maxLength(展開 props 之後再蓋成 undefined)→ 超過上限照打
-  {
-    name: 'M12 原生 maxLength 沒傳到輸入元素',
-    patches: [[/(\.\.\.(props\d*),\s*onChange: \((\w+)\) => \{\s*setResolved\d*\(\3\.target\.value\);\s*\2\.onChange\?\.\(\3\);\s*\})/g, (_, all) => `${all}, maxLength: void 0`]],
-    mustRed: ['C3'],
-  },
+  // M12 控件不把原生 maxLength 交給輸入元素(擋住模式也不擋)→ 超過上限照打。2026-12-01 起 maxLength 是控件明寫的屬性(可以超打時才不交),
+  // 改寫那一個屬性;修前是在展開 props 之後蓋成 undefined
+  { name: 'M12 原生 maxLength 沒傳到輸入元素', patches: [[/maxLength: (allowOverLimit\d*) \? void 0 : maxLength\d*/g, 'maxLength: void 0']], mustRed: ['C3'] },
   // M13 單獨用又沒給 id 時不自動給輸入元素 id(= 修前的寫法:輸入元素的 id 只有使用端給的或 Field 的)→ 計數找不到輸入元素,停下來之後永遠不念
   { name: 'M13 單獨用不自動給 id', patches: [[/(const resolvedControlId\d* = )(\w+) \?\? \([^)]*\)/g, (_, head, id) => `${head}${id}`]], mustRed: ['C5'] },
+  // ── 超過上限(C6–C9;2026-12-01 BL-139 乙)的對照組 ──
+  // M14 可以超打卻照樣把 maxLength 交給原生(= 修前只有擋住一種)→ 打不超過
+  { name: 'M14 allowOverLimit 仍交給原生 maxLength', patches: [[/maxLength: (allowOverLimit\d*) \? void 0 : (maxLength\d*)/g, (_, _flag, max) => `maxLength: ${max}`]], mustRed: ['C6'] },
+  // M15 超過上限計數不變色(= 修前「計數不另做警告樣式」)
+  { name: 'M15 計數不變色', patches: [[/showsOver\d* \? "text-error-text" : /g, '']], mustRed: ['C6'] },
+  // M16 一打超過就報錯(不等離開欄位;form-validation.spec.md 規則 1 / 5 說不邊打邊報錯)
+  { name: 'M16 打字當下就報錯', patches: [[/const errorText(\d*) = shown\d* && /g, (_, n) => `const errorText${n} = `]], mustRed: ['C6'] },
+  // M17 離開欄位不報錯(只有計數變色)
+  { name: 'M17 離開欄位不報錯', patches: [[/setShown(\d*)\(overRef\d*\.current > 0\)/g, (_, n) => `setShown${n}(false)`]], mustRed: ['C7', 'C9'] },
+  // M18 開始編輯不收掉那一行(規則 5)
+  { name: 'M18 開始編輯不收掉', patches: [[/(const onChange\d* = \w+\.useCallback\(\(\) => \{\s*dropPending\d*\(\);\s*)setShown\d*\(false\);/g, (_, head) => head]], mustRed: ['C8'] },
+  // M19 送出不算超過上限(useFormValidation 不讀 data-over-limit)
+  { name: 'M19 送出不算超過上限', patches: [[/Array\.from\(document\.querySelectorAll\(`\[\$\{OVER_LIMIT_ATTR\d*\}\]`\)\)/g, '[]']], mustRed: ['C9'] },
+  // M20 讀屏句不念超過多少(超過時照舊念「上限 N 字」)。2026-12-01 起句子經 I18nProvider(field-count.tsx FIELD_COUNT_DEFAULT_LABELS,BL-087),
+  // 比對「over > 0 ? <字表>.characterCountOverLimit(…) : 」的形狀(字表的變數名不寫死;esbuild 會把非 ASCII 字轉成 \u 跳脫,不比對字)
+  { name: 'M20 讀屏句不念超過', patches: [[/over\d* > 0 \? \w+\.characterCountOverLimit\(\w+, \w+\) : /g, '']], mustRed: ['C6'] },
+  // M21 讀屏句只看字數與上限、不看「可編輯而且沒停用」(2026-12-01 規格核對抓到的 43722393 寫法)→ 唯讀 / 停用的框也念超過
+  { name: 'M21 讀屏句不跟錯誤色同一個判斷', patches: [[/(const over\d* = )countShowsOver\d*\(\w+\) \? (overLimitBy\d*\(\w+, \w+\)) : 0/g, (_, head, by) => `${head}${by}`]], mustRed: ['C10'] },
 ]
 
 try {

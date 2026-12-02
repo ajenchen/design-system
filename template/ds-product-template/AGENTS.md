@@ -14,6 +14,9 @@
   host stays an external trust boundary — hooks never replace protected CI.
 - Run `npm run setup:all` in every fresh local checkout and hosted setup/cache-refresh lifecycle: it
   installs the committed lock, verifies signatures, and runs the exact checker. SessionStart only verifies.
+- Open agent sessions at this repository root and trust the folder: opened elsewhere, no rules, hooks,
+  or skills load and nothing warns; untrusted, AGENTS.md is not loaded. If yours opened elsewhere, ask
+  the user to reopen the agent here and trust the folder.
 - `governance/lock.json`, managed provider adapters, and managed skills are generated upstream.
   Product-specific, provider-neutral policy belongs in `governance/overlay.md` (read it when present);
   it may add stricter product rules but never replaces or weakens upstream controls.
@@ -95,13 +98,10 @@ Evidence must bind the checked source snapshot.
 
 - The upstream design-system authority owns the machine-readable release SSOT at
   `infra/governance/release-workflow.json`: `pr-checks → merge → publish → readback → consumer`. Every
-  engineering step is AUTO; only an unresolved product/UI/UX SSOT choice is ASK. Login, MFA, OAuth, or a
-  missing credential reference pauses only the affected action, then execution resumes AUTO.
+  engineering step is AUTO; only an unresolved product/UI/UX SSOT choice is ASK.
 - One task uses one working branch and one PR into protected `main`; never direct-push `main`.
 - The required `Verify consumer` check, conversations, and protected-main exact readback must be clear;
-  then merge and verify under Standing Authorization — no self-approval or chat trigger. Preview,
-  visual, canary, and independent-peer evidence are scheduled or optional unless the user explicitly
-  requests them, and never block the standard release by default.
+  then merge and verify under Standing Authorization — no self-approval or chat trigger.
 
 ## Pilot and upstream feedback
 

@@ -19,6 +19,17 @@
  *             → 預設「是 / 否」(修前兩個元件各寫死中文);DataTable 唯讀布林格經 Checkbox 檢視態同一份。
  *         (DR)DataTable 格內控件依列給讀屏名稱(2026-11-29,工作區 H9):`meta.ariaLabel` 是函式時每一列各自的名字(修前 12 個勾選框都叫欄名),
  *             是字串時整欄同一個名字,沒給時 = 欄標題(修前行為)。量 SSR 出來的勾選框 aria-label。
+ *         (HN)DataTable 欄的名字(2026-12-01,0.1.0-beta.158 BL-150;data-table.spec.md「A11y 預設」欄的名字):欄標題是函式 / 元素時,
+ *             表頭 ⌄ 欄位選單、欄寬把手(`enableColumnResize`)、格內控件的預設名字念 `meta.headerName`,沒給才退回欄 id(修前一律念欄 id);
+ *             字串標題照舊念標題。欄寬把手的句子 `columnResizeHandle(欄名)` 經 I18nProvider `data-table` / `labels` prop 換字(修前寫死「調整 {欄} 欄寬」)。
+ *             排序播報要點過表頭才發 → 靜態比對 data-table.tsx:播報的欄名取自同一支 `columnAccessibleName`;篩選 / 排序面板的欄名
+ *             (`lib/column-meta.ts` `getColumnLabel`)也只呼叫同一支 `resolveColumnName`(突變套在同一份字上)。
+ *         (I87)DataTable / TreeView / 兩個表格面板其餘的字(2026-12-01,0.1.0-beta.158 BL-087):I18nProvider `data-table.selectRow` /
+ *             `.emptyState` / `.scrollRegion` / `.editCell(欄名)`(格子經 DataTableCellLabelsContext 拿到)、`tree-view.expand`、
+ *             `data-table-sort-manager.*`、`data-table-column-visibility-panel.*` 換上;不給 = 修前寫死的中文。兩個面板直接放在 Popover 根底下 SSR。
+ *         (F) I18nProvider 收函式(2026-12-01,0.1.0-beta.158 BL-086;README「帶參數的句子」):帶參數的句子(Pagination `range` / `pageSizeOption`、
+ *             TabsList ⌄ 的 `overflowMenu(count)`)經 I18nProvider 給函式 → 畫面 / 讀屏名稱換上,labels prop 仍勝過它;字表給錯型別(該給函式卻給字串)
+ *             → 不採用、回 DS 預設、不丟例外;巢狀時外層的函式鍵照樣生效。修前 I18nProvider 只收字串,這幾格全紅(F-* 與 TB-i18n-menu)。
  *         (I) I18nProvider 巢狀合併(2026-11-27,workspace H 組 H23;README「巢狀 provider 會合併」):內層只寫別的 componentKey → 外層的字照樣換上;
  *             同一個 componentKey 兩層都寫 → 內層那一組為準(整組)。修前內層整份取代 → I-nest-other-key 退回預設中文(`--root=` 修前樹實跑紅)。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(含修前寫法:Pagination 兩段字寫死、DataTable 不轉發、
@@ -37,16 +48,21 @@
  *   node scripts/i18n-labels-override-invariant.mjs --selftest   對照組(全部單一根因突變;基準 = 一趟完整判定)
  */
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from './lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, bundleDsHarness, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, dsSourceDir, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
 
 const SOURCE_ROOT = resolveSourceRoot()
 const PAGINATION = 'components/Pagination/pagination.tsx'
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
+const COLUMN_META = 'components/DataTable/lib/column-meta.ts'
+const CELL_REGISTRY = 'components/DataTable/cell-registry.tsx'
+const SORT_MANAGER = 'components/DataTable/data-table-sort-manager.tsx'
+const VIS_PANEL = 'components/DataTable/data-table-column-visibility-panel.tsx'
+const TREE_VIEW = 'components/TreeView/tree-view.tsx'
 const AGENT = 'components/AgentPanel/agent-panel.tsx'
 const I18N_CTX = 'lib/i18n/i18n-context.tsx'
 const TABS = 'components/Tabs/tabs.tsx'
@@ -70,9 +86,20 @@ const OV_COUNT = 10
 // (BV / DR)唯讀布林讀屏字與依列名稱
 const BV_I18N = { 'boolean-value': { true: 'Yes', false: 'No' } }
 const DR_ROWS = [{ id: 'f1', field: 'Summary', onCreate: true, onEdit: true, locked: false }, { id: 'f2', field: 'Due date', onCreate: false, onEdit: true, locked: true }, { id: 'f3', field: 'Assignee', onCreate: false, onEdit: false, locked: false }]
+// (I87)BL-087 換上的字(彼此不同、與預設不同);editCell 是函式,在探針裡補上
+const I87_DT = { selectRow: 'Select row', emptyState: 'No records yet', scrollRegion: 'Table content, scrollable' }
+const I87_TV = { expand: 'Expand folder', collapse: 'Collapse folder' }
+const I87_SORT = { title: 'Sort by', addSort: 'Add a sort' }
+const I87_VIS = { title: 'Columns', searchPlaceholder: 'Find a column…' }
+// (HN)欄標題是函式的那一欄給的 headerName;排序播報的欄名要取自 columnAccessibleName(靜態;播報要點過表頭才發)
+const HN_NAME = 'Admin role'
+const HN_SORT_ANNOUNCE = /sortChangeAnnouncement\(previous, next, columnId, \(id\) => \{\s*const column = table\.getColumn\(id\)\s*return column \? columnAccessibleName\(column\) : id\s*\}, tableLabels\)/
+const HN_PANEL_LABEL = /export function getColumnLabel<T extends RowData>\([^)]*\): string \{\s*return resolveColumnName\(/
 
 /** Pagination 的自訂字(彼此不同、與預設不同;range 帶三個數字 → 參數順序錯一個就量得到) */
 const P_LABELS_SRC = '{ range: (s: number, e: number, t: number) => `Showing ${s}–${e} of ${t}`, pageSizeOption: (n: number) => `${n} per page` }'
+/** (F)I18nProvider 給的函式字(與 prop 那一份不同字,才分得出誰勝) */
+const P_I18N_SRC = '{ range: (s: number, e: number, t: number) => `Items ${s}–${e} of ${t}`, pageSizeOption: (n: number) => `${n} / page` }'
 const P_TOTAL = 128
 const DT_TOTAL = 45
 const T_PROP = { titleThinking: 'Thinking', titleDone: 'Thought process' }
@@ -132,8 +159,14 @@ import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { AgentThinking, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
+import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
+import { Popover } from '@/design-system/components/Popover/popover'
+import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
+import { DataTableColumnVisibilityPanel } from '@/design-system/components/DataTable/data-table-column-visibility-panel'
 
 const P_LABELS = ${P_LABELS_SRC}
+const P_I18N = { pagination: ${P_I18N_SRC} }
+const P_I18N_BAD = { pagination: { range: 'Showing a range', pageSizeOption: 'per page' } }
 const COLS = [{ accessorKey: 'title', header: '標題' }, { accessorKey: 'owner', header: '負責人' }]
 const ROWS = Array.from({ length: ${DT_TOTAL} }, (_, i) => ({ id: String(i + 1), title: '工單 ' + (i + 1), owner: i % 2 ? '王小明' : '林雅婷' }))
 const T_PROP = ${JSON.stringify(T_PROP)}
@@ -154,6 +187,36 @@ const DR_COLS = [
   { accessorKey: 'locked', header: 'Locked', meta: { type: 'boolean', control: 'switch', editable: true, ariaLabel: 'Lock field' } },
 ]
 const bv = (C, extra = {}) => <><span>值</span><C mode="view" checked {...extra} /><C mode="view" checked={false} {...extra} /></>
+// (HN) 欄的名字:「成員」是字串標題;兩個角色欄的標題是函式(畫徽章),只有管理員那一欄給 headerName → 另一欄退回欄 id。
+// 開欄寬拖拉才有把手的讀屏名;勾選框可編輯、沒給 ariaLabel → 格內控件的預設名字也是欄名
+const HN_ROWS = [{ id: 'm1', member: '林雅婷', admin: true, viewer: false }, { id: 'm2', member: '王小明', admin: false, viewer: true }]
+const roleBadge = (text: string) => () => <span><b>{text}</b></span>
+const HN_COLS = [
+  { accessorKey: 'member', header: '成員' },
+  { accessorKey: 'admin', id: 'role-rl-admin', header: roleBadge('Admin'), meta: { type: 'boolean', editable: true, headerName: '${HN_NAME}' } },
+  { accessorKey: 'viewer', id: 'role-rl-viewer', header: roleBadge('Viewer'), meta: { type: 'boolean', editable: true } },
+]
+const hnTable = (extra = {}) => <DataTable columns={HN_COLS} data={HN_ROWS} maxHeight="none" inlineEdit enableColumnResize getRowId={(r) => r.id} {...extra} />
+// (I87) BL-087:DataTable / TreeView / 兩個表格面板其餘的字經 I18nProvider。工單表:可開啟的文字欄(鉛筆)+ 負責人;另一份可勾選、一份空表
+const I87_I18N = {
+  'data-table': ${JSON.stringify(I87_DT)},
+  'tree-view': ${JSON.stringify(I87_TV)},
+  'data-table-sort-manager': ${JSON.stringify(I87_SORT)},
+  'data-table-column-visibility-panel': ${JSON.stringify(I87_VIS)},
+}
+I87_I18N['data-table'].editCell = (name: string) => 'Edit ' + name
+const I87_COLS = [
+  { accessorKey: 'title', header: 'Task', meta: { type: 'title', editable: true, onRowOpen: () => {} } },
+  { accessorKey: 'owner', header: 'Owner' },
+]
+const I87_ROWS = [{ id: 't1', title: 'Renew vendor contract', owner: '林雅婷' }, { id: 't2', title: 'Quarterly access review', owner: '王小明' }]
+const i87Table = (extra = {}) => <DataTable columns={I87_COLS} data={I87_ROWS} maxHeight="none" inlineEdit getRowId={(r) => r.id} {...extra} />
+const i87Tree = () => <TreeView aria-label="專案檔案"><TreeItem id="roadmap" label="產品路線圖"><TreeItem id="q3" label="Q3-plan.pdf" /></TreeItem></TreeView>
+const I87_SORT_COLS = [{ accessorKey: 'title', header: 'Task' }, { accessorKey: 'owner', header: 'Owner' }]
+const I87_VIS_COLS = [{ id: 'title', label: 'Task' }, { id: 'owner', label: 'Owner' }]
+// 面板裡的 PopoverClose / PopoverTitle 要 Popover 的 context:直接放在 Popover 根底下(不經 Portal,SSR 照樣畫出來)
+const i87Sort = () => <Popover open><DataTableSortManager columns={I87_SORT_COLS} sorting={[]} onSortingChange={noop} /></Popover>
+const i87Vis = () => <Popover open><DataTableColumnVisibilityPanel columns={I87_VIS_COLS} visibility={{}} onVisibilityChange={noop} columnOrder={[]} onColumnOrderChange={noop} /></Popover>
 
 const SCENES: Record<string, React.ReactElement> = {
   'bv-default': <>{bv(Checkbox)}{bv(Switch)}</>,
@@ -161,8 +224,28 @@ const SCENES: Record<string, React.ReactElement> = {
   'bv-i18n-switch': <I18nProvider labels={BV_I18N}>{bv(Switch)}</I18nProvider>,
   'bv-prop': <I18nProvider labels={BV_I18N}>{bv(Checkbox, { 'aria-label': 'Published' })}</I18nProvider>,
   'dr-table': <I18nProvider labels={BV_I18N}><DataTable columns={DR_COLS} data={DR_ROWS} maxHeight="none" inlineEdit getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} /></I18nProvider>,
+  'hn-table': hnTable(),
+  'i87-table-i18n': <I18nProvider labels={I87_I18N}>{i87Table()}</I18nProvider>,
+  'i87-table-default': i87Table(),
+  'i87-select-i18n': <I18nProvider labels={I87_I18N}>{i87Table({ selectable: true })}</I18nProvider>,
+  'i87-select-default': i87Table({ selectable: true }),
+  'i87-empty-i18n': <I18nProvider labels={I87_I18N}>{i87Table({ data: [] })}</I18nProvider>,
+  'i87-empty-default': i87Table({ data: [] }),
+  'i87-tree-i18n': <I18nProvider labels={I87_I18N}>{i87Tree()}</I18nProvider>,
+  'i87-tree-default': i87Tree(),
+  'i87-sort-i18n': <I18nProvider labels={I87_I18N}>{i87Sort()}</I18nProvider>,
+  'i87-sort-default': i87Sort(),
+  'i87-vis-i18n': <I18nProvider labels={I87_I18N}>{i87Vis()}</I18nProvider>,
+  'i87-vis-default': i87Vis(),
+  'hn-i18n': <I18nProvider labels={{ 'data-table': { columnResizeHandle: (c: string) => 'Resize ' + c + ' column' } }}>{hnTable()}</I18nProvider>,
+  'hn-both': <I18nProvider labels={{ 'data-table': { columnResizeHandle: (c: string) => 'Resize ' + c + ' column' } }}>{hnTable({ labels: { columnResizeHandle: (c: string) => 'Width of ' + c } })}</I18nProvider>,
   'pagination-default': <Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} />,
   'pagination-labels': <Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} labels={P_LABELS} />,
+  // (F) I18nProvider 收函式:provider 給、prop 勝過 provider、型別錯回預設、巢狀時外層的函式鍵照樣生效
+  'pagination-i18n': <I18nProvider labels={P_I18N}><Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} /></I18nProvider>,
+  'pagination-both': <I18nProvider labels={P_I18N}><Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} labels={P_LABELS} /></I18nProvider>,
+  'pagination-i18n-mismatch': <I18nProvider labels={P_I18N_BAD as never}><Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} /></I18nProvider>,
+  'pagination-nest-fn': <I18nProvider labels={P_I18N}><I18nProvider labels={{ dialog: { close: 'Close' } }}><Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} /></I18nProvider></I18nProvider>,
   'datatable-default': <DataTable columns={COLS} data={ROWS} pagination={pg} />,
   'datatable-labels': <DataTable columns={COLS} data={ROWS} pagination={{ ...pg, labels: P_LABELS, prevAriaLabel: 'Previous page', nextAriaLabel: 'Next page' }} />,
   'thinking-default-on': <AgentThinking thinking />,
@@ -183,7 +266,10 @@ const SCENES: Record<string, React.ReactElement> = {
   'decision-both': <I18nProvider labels={D_I18N}><AgentDecisionCard questions={Q_STEPS} onSubmit={noop} onCancel={noop} labels={D_PROP} /></I18nProvider>,
 }
 const out: Record<string, string> = {}
-for (const [name, el] of Object.entries(SCENES)) out[name] = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
+// 每個場景各自接例外:型別錯的字表讓元件丟例外 = 那一格紅(不是整支儀器失效)
+for (const [name, el] of Object.entries(SCENES)) {
+  try { out[name] = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>) } catch (e) { out[name] = '<i>RENDER-THREW ' + String((e as Error)?.message ?? e) + '</i>' }
+}
 process.stdout.write(JSON.stringify(out))
 `
 
@@ -285,7 +371,7 @@ import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
 const N = ${OV_COUNT}
 const TABS_PROP = { ...${JSON.stringify(OV_TABS_PROP)}, overflowMenu: (n: number) => 'Tab menu (' + n + ')' }
 const CHIP_PROP = { ...${JSON.stringify(OV_CHIP_PROP)}, overflowMenu: (n: number) => 'Filter menu (' + n + ')' }
-const I18N = { tabs: ${JSON.stringify(OV_TABS_I18N)}, chip: ${JSON.stringify(OV_CHIP_I18N)} }
+const I18N = { tabs: { ...${JSON.stringify(OV_TABS_I18N)}, overflowMenu: (n: number) => 'More tabs (' + n + ')' }, chip: ${JSON.stringify(OV_CHIP_I18N)} }
 const names = Array.from({ length: N }, (_, i) => '第 ' + (i + 1) + ' 個工作區分頁')
 const noop = () => {}
 
@@ -318,6 +404,7 @@ createRoot(document.getElementById('root')!).render(
       {sec('tabs-both-scroll', <TabsBlock overflow="scroll" labels={TABS_PROP} />, true)}
       {sec('tabs-default-menu', <TabsBlock overflow="menu" />)}
       {sec('tabs-prop-menu', <TabsBlock overflow="menu" labels={TABS_PROP} />)}
+      {sec('tabs-i18n-menu', <TabsBlock overflow="menu" />, true)}
       {sec('chip-default-scroll', <ChipBlock layout="scroll" />)}
       {sec('chip-prop-scroll', <ChipBlock layout="scroll" labels={CHIP_PROP} />)}
       {sec('chip-i18n-scroll', <ChipBlock layout="scroll" />, true)}
@@ -351,7 +438,7 @@ async function measureOverflowLabels(page, mutate) {
       sc.dispatchEvent(new Event('scroll'))
       return over
     }))
-    if (ok.length !== 12 || ok.some((v) => !v)) throw new InstrumentError(`溢出前提不成立:12 個區塊應各有一個放不下的捲動區,量到 ${JSON.stringify(ok)}`)
+    if (ok.length !== 13 || ok.some((v) => !v)) throw new InstrumentError(`溢出前提不成立:13 個區塊應各有一個放不下的捲動區,量到 ${JSON.stringify(ok)}`)
     await driver.settle()
     const out = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-ov]')].map((s) => [s.getAttribute('data-ov'), {
       left: s.querySelector('[data-overflow-arrow="left"] button')?.getAttribute('aria-label') ?? null,
@@ -397,6 +484,11 @@ const ROWS = [
   ['P-range', 'Pagination labels.range → 左側 range 資訊換字(帶對三個數字)', (o) => has(o['pagination-labels'], `Showing 1–20 of ${P_TOTAL}`) && !has(o['pagination-labels'], '筆,共')],
   ['P-size', 'Pagination labels.pageSizeOption → 每頁筆數選單觸發鈕上的字換掉', (o) => has(o['pagination-labels'], '20 per page') && !has(o['pagination-labels'], '筆/頁')],
   ['P-defaults', 'Pagination 不傳 labels → 預設「第 1–20 筆,共 128 筆」「20 筆/頁」', (o) => has(o['pagination-default'], `第 1–20 筆,共 ${P_TOTAL} 筆`) && has(o['pagination-default'], '20 筆/頁')],
+  // ── (F) I18nProvider 收函式(BL-086)──
+  ['F-i18n-fn', 'I18nProvider pagination.range / .pageSizeOption 給函式 → range 資訊與每頁筆數換字(帶對三個數字)', (o) => has(o['pagination-i18n'], `Items 1–20 of ${P_TOTAL}`) && has(o['pagination-i18n'], '20 / page') && !has(o['pagination-i18n'], '筆,共')],
+  ['F-prop-over-i18n', 'Pagination 兩層都給函式 → labels prop 勝過 I18nProvider', (o) => has(o['pagination-both'], `Showing 1–20 of ${P_TOTAL}`) && !has(o['pagination-both'], `Items 1–20`)],
+  ['F-type-mismatch', 'I18nProvider 給錯型別(該給函式卻給字串)→ 不採用、回 DS 預設,不丟例外', (o) => has(o['pagination-i18n-mismatch'], `第 1–20 筆,共 ${P_TOTAL} 筆`) && !has(o['pagination-i18n-mismatch'], 'RENDER-THREW')],
+  ['F-nest-fn', 'I18nProvider 巢狀:內層只寫別的 componentKey → 外層 pagination 的函式鍵照樣生效', (o) => has(o['pagination-nest-fn'], `Items 1–20 of ${P_TOTAL}`)],
   ['DT-range', 'DataTable pagination.labels.range 轉發到分頁列', (o) => has(o['datatable-labels'], `Showing 1–20 of ${DT_TOTAL}`)],
   ['DT-size', 'DataTable pagination.labels.pageSizeOption 轉發到分頁列', (o) => has(o['datatable-labels'], '20 per page')],
   ['DT-prev', 'DataTable pagination.prevAriaLabel 轉發 → 上一頁鈕讀屏名稱', (o) => hasAttr(o['datatable-labels'], 'aria-label', 'Previous page')],
@@ -446,6 +538,7 @@ const ROWS = [
   // ── (TB) Tabs 溢出工具鈕(瀏覽器;見 OV_PROBE)──
   ['TB-prop-arrows', 'TabsList labels.scrollLeft / scrollRight → 捲動模式左右箭頭的讀屏名稱', (o) => o.ov['tabs-prop-scroll'].left === OV_TABS_PROP.scrollLeft && o.ov['tabs-prop-scroll'].right === OV_TABS_PROP.scrollRight],
   ['TB-prop-menu', 'TabsList labels.overflowMenu(count) → ⌄ 的讀屏名稱(帶分頁數)', (o) => o.ov['tabs-prop-menu'].menu === `Tab menu (${OV_COUNT})`],
+  ['TB-i18n-menu', 'I18nProvider tabs.overflowMenu 給函式 → ⌄ 的讀屏名稱(帶分頁數;修前 I18nProvider 只收字串)', (o) => o.ov['tabs-i18n-menu'].menu === `More tabs (${OV_COUNT})`],
   ['TB-i18n-arrows', 'I18nProvider tabs.scrollLeft / scrollRight → 左右箭頭', (o) => o.ov['tabs-i18n-scroll'].left === OV_TABS_I18N.scrollLeft && o.ov['tabs-i18n-scroll'].right === OV_TABS_I18N.scrollRight],
   ['TB-prop-over-i18n', 'TabsList 兩層都給 → labels prop 勝過 I18nProvider', (o) => o.ov['tabs-both-scroll'].left === OV_TABS_PROP.scrollLeft && o.ov['tabs-both-scroll'].right === OV_TABS_PROP.scrollRight],
   ['TB-defaults', 'TabsList 都不給 → 預設「向左捲動」「向右捲動」「頁籤選單(共 N 個)」(= 2026-11-29 前寫死的字)', (o) =>
@@ -460,6 +553,28 @@ const ROWS = [
   ['DR-col-default', 'DataTable 沒給 meta.ariaLabel → 勾選框名字 = 欄標題(每列都是)', (o) => attrs(o['dr-table'], 'aria-label').filter((v) => v === 'Visible on edit page').length === 3],
   ['DR-col-string', 'DataTable meta.ariaLabel 是字串 → 整欄同一個名字(開關)', (o) => attrs(o['dr-table'], 'aria-label').filter((v) => v === 'Lock field').length === 3],
   ['DR-readonly-i18n', 'DataTable 唯讀布林格(被鎖住的那一列)→ 讀屏字走 boolean-value(不寫死「否」)', (o) => hasAttr(o['dr-table'], 'aria-label', 'No') && !attrs(o['dr-table'], 'aria-label').includes('否')],
+  // ── (HN) DataTable 欄的名字(BL-150)──
+  ['HN-menu', 'DataTable 欄標題是函式、給了 meta.headerName → ⌄ 欄位選單的讀屏名念 headerName(不念欄 id)', (o) => hasAttr(o['hn-table'], 'aria-label', `${HN_NAME} 欄位選單`) && !hasAttr(o['hn-table'], 'aria-label', 'role-rl-admin 欄位選單')],
+  ['HN-resize', 'DataTable 欄標題是函式、給了 meta.headerName → 欄寬把手念「調整 {headerName} 欄寬」(DS 預設句)', (o) => hasAttr(o['hn-table'], 'aria-label', `調整 ${HN_NAME} 欄寬`) && !hasAttr(o['hn-table'], 'aria-label', '調整 role-rl-admin 欄寬')],
+  ['HN-cell-default', 'DataTable 欄標題是函式、給了 meta.headerName、沒給 ariaLabel → 格內勾選框的名字 = headerName(每列都是)', (o) => attrs(o['hn-table'], 'aria-label').filter((v) => v === HN_NAME).length === 2 && !hasAttr(o['hn-table'], 'aria-label', 'role-rl-admin')],
+  ['HN-fallback-id', 'DataTable 欄標題是函式、沒給 headerName → ⌄ / 欄寬把手 / 勾選框退回欄 id(修前行為)', (o) => hasAttr(o['hn-table'], 'aria-label', 'role-rl-viewer 欄位選單') && hasAttr(o['hn-table'], 'aria-label', '調整 role-rl-viewer 欄寬')
+    && attrs(o['hn-table'], 'aria-label').filter((v) => v === 'role-rl-viewer').length === 2],
+  ['HN-string-header', 'DataTable 字串欄標題(沒給 headerName)→ ⌄ 與欄寬把手照舊念標題', (o) => hasAttr(o['hn-table'], 'aria-label', '成員 欄位選單') && hasAttr(o['hn-table'], 'aria-label', '調整 成員 欄寬')],
+  ['HN-resize-i18n', 'I18nProvider data-table.columnResizeHandle 給函式 → 欄寬把手的讀屏名換字(修前寫死)', (o) => hasAttr(o['hn-i18n'], 'aria-label', 'Resize 成員 column') && !hasAttr(o['hn-i18n'], 'aria-label', '調整 成員 欄寬')],
+  ['HN-resize-prop-over-i18n', 'DataTable labels.columnResizeHandle 勝過 I18nProvider', (o) => hasAttr(o['hn-both'], 'aria-label', 'Width of 成員') && !hasAttr(o['hn-both'], 'aria-label', 'Resize 成員 column')],
+  ['HN-sort-announce', '排序播報的欄名取自 columnAccessibleName(與 ⌄、欄寬把手同一支;播報要點過表頭才發 → 靜態比對 data-table.tsx)', (o) => HN_SORT_ANNOUNCE.test(o.src.dataTable)],
+  // ── (I87) BL-087:DataTable / TreeView / 兩個表格面板其餘的字 ──
+  ['I87-dt-select-row', 'I18nProvider data-table.selectRow → 沒傳 getRowAriaLabel 時列勾選框的讀屏名', (o) => attrs(o['i87-select-i18n'], 'aria-label').filter((v) => v === I87_DT.selectRow).length === 2 && !attrs(o['i87-select-i18n'], 'aria-label').includes('選取此列')],
+  ['I87-dt-empty', 'I18nProvider data-table.emptyState → 沒有資料時 Empty 的說明字', (o) => has(o['i87-empty-i18n'], I87_DT.emptyState) && !has(o['i87-empty-i18n'], '沒有資料')],
+  ['I87-dt-scroll-region', 'I18nProvider data-table.scrollRegion → 唯讀表格捲動區(rowgroup)的讀屏名', (o) => hasAttr(o['i87-table-i18n'], 'aria-label', I87_DT.scrollRegion) && !hasAttr(o['i87-table-i18n'], 'aria-label', '表格內容,可捲動')],
+  ['I87-dt-edit-cell', 'I18nProvider data-table.editCell 給函式 → 可開啟的文字欄鉛筆的讀屏名(格子經 DataTableCellLabelsContext 拿到)', (o) => hasAttr(o['i87-table-i18n'], 'aria-label', 'Edit Task') && !hasAttr(o['i87-table-i18n'], 'aria-label', '編輯Task')],
+  ['I87-tree-expand', 'I18nProvider tree-view.expand → 收合中的資料夾展開鈕讀屏名', (o) => hasAttr(o['i87-tree-i18n'], 'aria-label', I87_TV.expand) && !hasAttr(o['i87-tree-i18n'], 'aria-label', '展開')],
+  ['I87-sort-panel', 'I18nProvider data-table-sort-manager → 排序面板的標題與「加排序」', (o) => has(o['i87-sort-i18n'], I87_SORT.title) && has(o['i87-sort-i18n'], I87_SORT.addSort) && !has(o['i87-sort-i18n'], '加排序')],
+  ['I87-vis-panel', 'I18nProvider data-table-column-visibility-panel → 欄位顯示面板的標題與搜尋框 placeholder', (o) => has(o['i87-vis-i18n'], I87_VIS.title) && hasAttr(o['i87-vis-i18n'], 'placeholder', I87_VIS.searchPlaceholder) && !has(o['i87-vis-i18n'], '欄位顯示')],
+  ['I87-defaults', '都不給 → 預設中文(選取此列 / 沒有資料 / 表格內容,可捲動 / 編輯{欄名} / 展開 / 排序面板「加排序」/ 欄位顯示面板「欄位顯示」)= 修前寫死的字', (o) =>
+    hasAttr(o['i87-select-default'], 'aria-label', '選取此列') && has(o['i87-empty-default'], '沒有資料') && hasAttr(o['i87-table-default'], 'aria-label', '表格內容,可捲動')
+      && hasAttr(o['i87-table-default'], 'aria-label', '編輯Task') && hasAttr(o['i87-tree-default'], 'aria-label', '展開') && has(o['i87-sort-default'], '加排序') && has(o['i87-vis-default'], '欄位顯示')],
+  ['HN-panel-label','篩選 / 排序面板的欄名(getColumnLabel)只呼叫 resolveColumnName(同一支,不是平行實作;靜態比對 lib/column-meta.ts)', (o) => HN_PANEL_LABEL.test(o.src.columnMeta)],
   // ── (CH) ChipGroup 溢出工具鈕 ──
   ['CH-prop-arrows', 'ChipGroup labels.scrollLeft / scrollRight → 捲動模式左右箭頭的讀屏名稱', (o) => o.ov['chip-prop-scroll'].left === OV_CHIP_PROP.scrollLeft && o.ov['chip-prop-scroll'].right === OV_CHIP_PROP.scrollRight],
   ['CH-prop-menu', 'ChipGroup labels.overflowMenu(count) → ⌄ 的讀屏名稱', (o) => o.ov['chip-prop-menu'].menu === `Filter menu (${OV_COUNT})`],
@@ -472,10 +587,22 @@ const ROW_IDS = ROWS.map(([id]) => id)
 
 const MUTANTS = [
   { id: 'pagination-labels-ignored', what: 'Pagination 不理 labels(= 2026-11-26 前兩段字寫死)', file: PAGINATION,
-    expectRed: ['P-range', 'P-size', 'DT-range', 'DT-size'],
-    apply: (src) => replaceOnce(src, /const labels = \{ \.\.\.DEFAULT_PAGINATION_LABELS, \.\.\.labelsOverride \}/, 'const labels = { ...DEFAULT_PAGINATION_LABELS }') },
+    expectRed: ['P-range', 'P-size', 'DT-range', 'DT-size', 'F-prop-over-i18n'],
+    apply: (src) => replaceOnce(src, /resolveI18nLabels\(t, 'pagination', DEFAULT_PAGINATION_LABELS, labelsOverride\)/, "resolveI18nLabels(t, 'pagination', DEFAULT_PAGINATION_LABELS, undefined)") },
+  { id: 'pagination-no-i18n', what: 'Pagination 帶參數的兩段字不讀 I18nProvider(= 2026-12-01 前:只經 labels prop)', file: PAGINATION,
+    expectRed: ['F-i18n-fn', 'F-nest-fn'],
+    apply: (src) => replaceOnce(src, /resolveI18nLabels\(t, 'pagination', DEFAULT_PAGINATION_LABELS, labelsOverride\)/, '({ ...DEFAULT_PAGINATION_LABELS, ...labelsOverride })') },
+  { id: 'i18n-fn-dropped', what: 'I18nProvider 只收字串、函式值一律丟掉(= 2026-12-01 前)', file: I18N_CTX,
+    expectRed: ['F-i18n-fn', 'F-nest-fn', 'TB-i18n-menu', 'HN-resize-i18n', 'I87-dt-edit-cell'],
+    apply: (src) => replaceOnce(src, /if \(value === undefined\) return fallback/, "if (value === undefined || typeof value === 'function') return fallback") },
+  { id: 'i18n-no-type-guard', what: 'I18nProvider 不檢查型別:該給函式卻給字串也照用(元件呼叫字串 → 例外)', file: I18N_CTX,
+    expectRed: ['F-type-mismatch'],
+    apply: (src) => replaceOnce(src, /if \(typeof value !== typeof fallback\) \{/, 'if (false) {') },
+  { id: 'resolver-i18n-wins', what: '共用解析(resolveI18nLabels)先後顛倒:I18nProvider 勝過 labels prop', file: I18N_CTX,
+    expectRed: ['F-prop-over-i18n', 'D-prop-over-i18n', 'TB-prop-over-i18n', 'CH-prop-over-i18n', 'HN-resize-prop-over-i18n'],
+    apply: (src) => replaceOnce(src, /own !== undefined \? own : t\(componentKey, i18nKey, defaults\[key\] as unknown as string\)/, 't(componentKey, i18nKey, (own !== undefined ? own : defaults[key]) as unknown as string)') },
   { id: 'pagination-range-args', what: 'Pagination range 第三個參數傳錯(傳成這一頁最後一筆)', file: PAGINATION,
-    expectRed: ['P-range', 'P-defaults', 'DT-range', 'DT-defaults'],
+    expectRed: ['P-range', 'P-defaults', 'DT-range', 'DT-defaults', 'F-i18n-fn', 'F-prop-over-i18n', 'F-type-mismatch', 'F-nest-fn'],
     apply: (src) => replaceOnce(src, /labels\.range\(rangeStart, rangeEnd, total\)/, 'labels.range(rangeStart, rangeEnd, rangeEnd)') },
   { id: 'datatable-not-forwarded', what: 'DataTable 不轉發 pagination 的 labels / prevAriaLabel / nextAriaLabel(= 2026-11-26 前)', file: DATA_TABLE,
     expectRed: ['DT-range', 'DT-size', 'DT-prev', 'DT-next'],
@@ -495,7 +622,7 @@ const MUTANTS = [
     expectRed: ['T-prop-thinking', 'T-prop-done', 'T-i18n-thinking', 'T-i18n-done', 'T-prop-over-i18n', 'T-defaults', 'I-nest-other-key'],
     apply: (src) => replaceOnce(src, /\{thinking \? titleThinking : titleDone\}/, '{thinking ? titleDone : titleThinking}') },
   { id: 'i18n-no-merge', what: 'I18nProvider 不讀外層、內層整份取代(= 2026-11-27 前)', file: I18N_CTX,
-    expectRed: ['I-nest-other-key'],
+    expectRed: ['I-nest-other-key', 'F-nest-fn'],
     apply: (src) => replaceOnce(src, /outer \? \{ \.\.\.outer, \.\.\.labels \} : labels/, 'labels') },
   { id: 'i18n-outer-wins', what: 'I18nProvider 巢狀時先後顛倒:外層同一個 componentKey 勝過內層', file: I18N_CTX,
     expectRed: ['I-nest-same-key'],
@@ -503,17 +630,14 @@ const MUTANTS = [
   { id: 'decision-no-i18n', what: 'AgentDecisionCard 不讀 I18nProvider(= 2026-11-26 前只吃 labels prop)', file: AGENT,
     expectRed: ['D-i18n-cancel', 'D-i18n-next', 'D-i18n-submit', 'D-i18n-clear', 'D-i18n-other', 'D-i18n-other-placeholder', 'D-i18n-other-aria', 'D-i18n-recommended', 'D-i18n-optional', 'D-prop-over-i18n',
       'D-i18n-previous', 'D-i18n-error-multi', 'D-i18n-error-single', 'D-i18n-error-other'],
-    apply: (src) => replaceOnce(src, /override\?\.\[key\] \?\? t\('agent-panel', decisionI18nKey\(key\), DEFAULT_DECISION_LABELS\[key\]\)/, 'override?.[key] ?? DEFAULT_DECISION_LABELS[key]') },
+    apply: (src) => replaceOnce(src, /resolveI18nLabels\(t, 'agent-panel', DEFAULT_DECISION_LABELS, override, \{ keyPrefix: 'decision' \}\)/, '({ ...DEFAULT_DECISION_LABELS, ...override })') },
   { id: 'decision-unprefixed-key', what: '決策卡讀 I18nProvider 時用沒有 decision 前綴的鍵(會跟面板其他零件撞名;鍵名契約錯)', file: AGENT,
     expectRed: ['D-i18n-cancel', 'D-i18n-next', 'D-i18n-submit', 'D-i18n-clear', 'D-i18n-other', 'D-i18n-other-placeholder', 'D-i18n-other-aria', 'D-i18n-recommended', 'D-i18n-optional', 'D-prop-over-i18n',
       'D-i18n-previous', 'D-i18n-error-multi', 'D-i18n-error-single', 'D-i18n-error-other'],
-    apply: (src) => replaceOnce(src, /t\('agent-panel', decisionI18nKey\(key\), DEFAULT_DECISION_LABELS\[key\]\)/, "t('agent-panel', key, DEFAULT_DECISION_LABELS[key])") },
-  { id: 'decision-i18n-wins', what: 'AgentDecisionCard 先後顛倒:I18nProvider 勝過 labels prop', file: AGENT,
-    expectRed: ['D-prop-over-i18n'],
-    apply: (src) => replaceOnce(src, /override\?\.\[key\] \?\? t\('agent-panel', decisionI18nKey\(key\), DEFAULT_DECISION_LABELS\[key\]\)/, "t('agent-panel', decisionI18nKey(key), override?.[key] ?? DEFAULT_DECISION_LABELS[key])") },
+    apply: (src) => replaceOnce(src, /DEFAULT_DECISION_LABELS, override, \{ keyPrefix: 'decision' \}\)/, 'DEFAULT_DECISION_LABELS, override)') },
   { id: 'decision-prop-ignored', what: 'AgentDecisionCard 補了 I18nProvider 卻丟掉原本的 labels prop(不相容)', file: AGENT,
     expectRed: ['D-prop', 'D-prop-over-i18n'],
-    apply: (src) => replaceOnce(src, /override\?\.\[key\] \?\? t\('agent-panel', decisionI18nKey\(key\), DEFAULT_DECISION_LABELS\[key\]\)/, "t('agent-panel', decisionI18nKey(key), DEFAULT_DECISION_LABELS[key])") },
+    apply: (src) => replaceOnce(src, /DEFAULT_DECISION_LABELS, override, \{ keyPrefix: 'decision' \}\)/, "DEFAULT_DECISION_LABELS, undefined, { keyPrefix: 'decision' })") },
   { id: 'decision-cancel-wrong-key', what: '決策卡 × 的讀屏名稱讀錯鍵(讀成送出;鍵都有接、字放錯位置)', file: AGENT,
     expectRed: ['D-i18n-cancel', 'D-prop', 'D-prop-over-i18n', 'D-defaults'],
     apply: (src) => replaceOnce(src, /aria-label=\{labels\.cancel\}/, 'aria-label={labels.submit}') },
@@ -528,12 +652,8 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\(multi \? labels\.errorMulti : labels\.errorSingle\)/, '(multi ? labels.errorSingle : labels.errorMulti)') },
   // ── (TB / CH)溢出工具鈕:修前寫法(箭頭吃 OverflowScrollArrow 自己的預設、⌄ 寫死)與管道上的各種斷法 ──
   { id: 'overflow-no-i18n', what: '溢出工具鈕的解析不讀 I18nProvider(只有 prop → 預設)', file: HOVERFLOW,
-    expectRed: ['TB-i18n-arrows', 'CH-i18n-arrows'],
-    apply: (src) => replaceOnce(replaceOnce(src, /scrollLeft \?\? t\(componentKey, 'scrollLeft', defaults\.scrollLeft\)/, 'scrollLeft ?? defaults.scrollLeft'),
-      /scrollRight \?\? t\(componentKey, 'scrollRight', defaults\.scrollRight\)/, 'scrollRight ?? defaults.scrollRight') },
-  { id: 'overflow-i18n-wins', what: '溢出工具鈕先後顛倒:I18nProvider 勝過 labels prop', file: HOVERFLOW,
-    expectRed: ['TB-prop-over-i18n', 'CH-prop-over-i18n'],
-    apply: (src) => replaceOnce(src, /scrollLeft \?\? t\(componentKey, 'scrollLeft', defaults\.scrollLeft\)/, "t(componentKey, 'scrollLeft', scrollLeft ?? defaults.scrollLeft)") },
+    expectRed: ['TB-i18n-arrows', 'CH-i18n-arrows', 'TB-i18n-menu'],
+    apply: (src) => replaceOnce(src, /return useI18nLabels\(componentKey, defaults, overrides\)/, 'return { ...defaults, ...overrides }') },
   { id: 'overflow-default-changed', what: '左右箭頭的 DS 預設字被改掉(預設必須 = 2026-11-29 前寫死的字)', file: HOVERFLOW,
     expectRed: ['TB-defaults', 'CH-defaults'],
     apply: (src) => replaceOnce(src, /scrollLeft: '向左捲動'/, "scrollLeft: 'Scroll left'") },
@@ -541,13 +661,13 @@ const MUTANTS = [
     expectRed: ['TB-prop-arrows', 'TB-prop-menu', 'TB-prop-over-i18n'],
     apply: (src) => replaceOnce(src, /useHorizontalOverflowLabels\('tabs', TABS_LIST_DEFAULT_LABELS, labelsProp\)/, "useHorizontalOverflowLabels('tabs', TABS_LIST_DEFAULT_LABELS, undefined)") },
   { id: 'tabs-wrong-key', what: 'TabsList 讀 I18nProvider 用錯 componentKey(鍵名契約錯)', file: TABS,
-    expectRed: ['TB-i18n-arrows'],
+    expectRed: ['TB-i18n-arrows', 'TB-i18n-menu'],
     apply: (src) => replaceOnce(src, /useHorizontalOverflowLabels\('tabs',/, "useHorizontalOverflowLabels('tab',") },
   { id: 'tabs-arrows-hardcoded', what: 'TabsList 捲動箭頭不傳解析後的字(= 2026-11-29 前吃 OverflowScrollArrow 自己的預設)', file: TABS,
     expectRed: ['TB-prop-arrows', 'TB-i18n-arrows', 'TB-prop-over-i18n'],
     apply: (src) => replaceOnce(replaceOnce(src, / aria-label=\{labels\.scrollLeft\}/, ''), / aria-label=\{labels\.scrollRight\}/, '') },
   { id: 'tabs-menu-hardcoded', what: 'Tabs ⌄ 的讀屏名稱寫死(= 2026-11-29 前)', file: TABS,
-    expectRed: ['TB-prop-menu'],
+    expectRed: ['TB-prop-menu', 'TB-i18n-menu'],
     apply: (src) => replaceOnce(src, /label=\{labels\.overflowMenu\(items\.length\)\}/, 'label={`頁籤選單(共 ${items.length} 個)`}') },
   { id: 'chip-labels-ignored', what: 'ChipGroup 不理 labels prop', file: CHIP,
     expectRed: ['CH-prop-arrows', 'CH-prop-menu', 'CH-prop-over-i18n'],
@@ -576,9 +696,54 @@ const MUTANTS = [
   { id: 'datatable-string-label-ignored', what: 'DataTable 不理字串形式的 meta.ariaLabel', file: DATA_TABLE,
     expectRed: ['DR-col-string'],
     apply: (src) => replaceOnce(src, /typeof label === 'string' && label !== '' \? label\s*: /, '') },
-  { id: 'datatable-col-name-dropped', what: 'DataTable 沒給 meta.ariaLabel 時不再用欄標題(格內控件沒有名字)', file: DATA_TABLE,
-    expectRed: ['DR-col-default'],
+  { id: 'datatable-col-name-dropped', what: 'DataTable 沒給 meta.ariaLabel 時不再用欄名(格內控件沒有名字)', file: DATA_TABLE,
+    // 鉛筆的讀屏名 = editCell(這一格的名字),名字沒了 I87 兩格也跟著紅
+    expectRed: ['DR-col-default', 'HN-cell-default', 'HN-fallback-id', 'I87-dt-edit-cell', 'I87-defaults'],
     apply: (src) => replaceOnce(src, /: columnAccessibleName\(column\)\n\}/, ": ''\n}") },
+  { id: 'column-name-ignores-header-name', what: '欄名不讀 meta.headerName(= 2026-12-01 前:非字串標題一律念欄 id)', file: COLUMN_META,
+    expectRed: ['HN-menu', 'HN-resize', 'HN-cell-default'],
+    apply: (src) => replaceOnce(src, /if \(typeof headerName === 'string' && headerName !== ''\) return headerName\n/, '') },
+  { id: 'column-name-no-id-fallback', what: '非字串標題、沒給 headerName 時不退回欄 id(念空字串)', file: COLUMN_META,
+    expectRed: ['HN-fallback-id'],
+    apply: (src) => replaceOnce(src, /return typeof header === 'string' \? header : fallbackId/, "return typeof header === 'string' ? header : ''") },
+  { id: 'column-name-ignores-string-header', what: '欄名只認 headerName、字串標題被丟掉(念欄 id)', file: COLUMN_META,
+    expectRed: ['HN-string-header', 'HN-resize-i18n', 'HN-resize-prop-over-i18n', 'DR-col-default', 'I87-dt-edit-cell', 'I87-defaults'],
+    apply: (src) => replaceOnce(src, /return typeof header === 'string' \? header : fallbackId/, 'return fallbackId') },
+  { id: 'column-label-parallel', what: '面板的 getColumnLabel 另寫一份(= 2026-12-01 前:字串標題或 id,不讀 headerName)', file: COLUMN_META,
+    expectRed: ['HN-panel-label'],
+    apply: (src) => replaceOnce(src, /return resolveColumnName\(getColumnHeader\(col\), getColumnMeta\(col\), fallbackId \?\? getColumnId\(col\) \?\? ''\)/,
+      "const header = getColumnHeader(col)\n  return typeof header === 'string' ? header : fallbackId ?? getColumnId(col) ?? ''") },
+  { id: 'datatable-resize-label-hardcoded', what: 'DataTable 欄寬把手的讀屏名寫死(= 2026-12-01 前)', file: DATA_TABLE,
+    expectRed: ['HN-resize-i18n', 'HN-resize-prop-over-i18n'],
+    apply: (src) => replaceOnce(src, /ariaLabel=\{tableLabels\.columnResizeHandle\(columnAccessibleName\(header\.column\)\)\}/, 'ariaLabel={`調整 ${columnAccessibleName(header.column)} 欄寬`}') },
+  // ── (I87) BL-087:每個突變 = 修前寫死的那一處(或沒把字交出去),剛好紅它那一格 ──
+  { id: 'datatable-select-row-hardcoded', what: 'DataTable 列勾選框的 fallback 讀屏名寫死(= 2026-12-01 前)', file: DATA_TABLE,
+    expectRed: ['I87-dt-select-row'],
+    apply: (src) => replaceOnce(src, /getRowAriaLabel\?\.\(rowOriginal\) \?\? tableLabels\.selectRow/, "getRowAriaLabel?.(rowOriginal) ?? '選取此列'") },
+  { id: 'datatable-empty-hardcoded', what: 'DataTable 預設空狀態寫死(= 2026-12-01 前)', file: DATA_TABLE,
+    expectRed: ['I87-dt-empty'],
+    apply: (src) => replaceOnce(src, /: tableLabels\.emptyState\}/, ": '沒有資料'}") },
+  { id: 'datatable-scroll-region-hardcoded', what: 'DataTable 捲動區讀屏名寫死(= 2026-12-01 前)', file: DATA_TABLE,
+    expectRed: ['I87-dt-scroll-region'],
+    apply: (src) => replaceOnce(src, /\? undefined : tableLabels\.scrollRegion\}/, "? undefined : '表格內容,可捲動'}") },
+  { id: 'datatable-cell-labels-not-provided', what: 'DataTable 沒把解析好的字交給格子(格子永遠用預設)', file: DATA_TABLE,
+    expectRed: ['I87-dt-edit-cell'],
+    apply: (src) => replaceOnce(src, /<DataTableCellLabelsContext\.Provider value=\{tableLabels\}>\{content\}<\/DataTableCellLabelsContext\.Provider>/, '<>{content}</>') },
+  { id: 'cell-edit-default-changed', what: '格子鉛筆讀屏名的 DS 預設改了(「編輯」不見)', file: CELL_REGISTRY,
+    expectRed: ['I87-defaults'],
+    apply: (src) => replaceOnce(src, /editCell: \(name\) => `編輯\$\{name\}`/, 'editCell: (name) => name') },
+  { id: 'tree-expand-hardcoded', what: 'TreeView 展開鈕讀屏名寫死(= 2026-12-01 前)', file: TREE_VIEW,
+    expectRed: ['I87-tree-expand'],
+    apply: (src) => replaceOnce(src, /t\('tree-view', 'expand', '展開'\)/, "'展開'") },
+  { id: 'sort-panel-no-i18n', what: '排序面板只合併 labels prop 與預設、不讀 I18nProvider(= 2026-12-01 前)', file: SORT_MANAGER,
+    expectRed: ['I87-sort-panel'],
+    apply: (src) => replaceOnce(src, /useI18nLabels\('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride\)/, '({ ...DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, ...labelsOverride })') },
+  { id: 'vis-panel-no-i18n', what: '欄位顯示面板只合併 labels prop 與預設、不讀 I18nProvider(= 2026-12-01 前)', file: VIS_PANEL,
+    expectRed: ['I87-vis-panel'],
+    apply: (src) => replaceOnce(src, /useI18nLabels\('data-table-column-visibility-panel', DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, labelsOverride\)/, '({ ...DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, ...labelsOverride })') },
+  { id: 'datatable-sort-announce-uses-id',what: 'DataTable 排序播報的欄名改念欄 id(不經 columnAccessibleName)', file: DATA_TABLE,
+    expectRed: ['HN-sort-announce'],
+    apply: (src) => replaceOnce(src, /return column \? columnAccessibleName\(column\) : id/, 'return id') },
   { id: 'chip-menu-hardcoded', what: 'ChipGroup ⌄ 的讀屏名稱寫死(= 2026-11-29 前)', file: CHIP,
     expectRed: ['CH-prop-menu'],
     apply: (src) => replaceOnce(src, /aria-label=\{labels\.overflowMenu\(items\.length\)\}/, 'aria-label={`選項選單(共 ${items.length} 個)`}') },
@@ -595,8 +760,15 @@ async function runOnce(page, mutant) {
   const out = await measure(mutate)
   out.ui = await measureInteractive(page, mutate)
   out.ov = await measureOverflowLabels(page, mutate)
+  out.src = { dataTable: readDsSource(DATA_TABLE, mutant), columnMeta: readDsSource(COLUMN_META, mutant) }
   mutate?.assertApplied?.()
   return judge(out)
+}
+
+/** (HN)只能靜態比對的格讀的原始碼:突變直接套在同一份字上(不經 mutate,免得把「沒打包進 harness」蓋成已套用) */
+function readDsSource(file, mutant) {
+  const src = readFileSync(path.resolve(dsSourceDir(SOURCE_ROOT), file), 'utf8')
+  return mutant?.file === file ? mutant.apply(src) : src
 }
 
 let browser

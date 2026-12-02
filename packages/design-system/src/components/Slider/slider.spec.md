@@ -86,7 +86,7 @@ benchmark:
 | **Thumb** 邊框 disabled | `border-border`(= Range disabled 同色)| `--border` |
 | **Thumb** hover | border 升 hover 階(light mode 淺一階 lift,= Button primary hover 邏輯)+ 陰影 `--elevation-100` | `--primary-hover` |
 | **Thumb** active(按壓拖曳) | border 深一階 `primary-active`(= Button active 邏輯;2026-07-06 修:原誤用 hover 階,全 DS 唯一 active-用-hover 偏移)+ 陰影 `--elevation-200` | `--primary-active` |
-| **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`)| `--ring` |
+| **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫** —— 指標按軌道 / 把手時 Radix 自己 focus() 把手,把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,按著指標時落下的焦點不畫框(2026-12-01,BL-106;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/pointer-focus-ring-inventory.mjs`)| `--ring` |
 | **Disabled cursor** | `cursor-not-allowed` + hover 陰影關閉 | — |
 
 ### 為什麼 thumb 是**白底 + 邊框**,不是**實心 primary**

@@ -149,7 +149,7 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
   hiddenByFilter?: number
   /** 擴選整個 dataset 後的真總數;number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
   totalSelected?: number | null
-  /** i18n labels(Partial,merge with exported canonical defaults) */
+  /** i18n labels(Partial;逐鍵:本 prop → I18nProvider `bulk-action-bar.<鍵>` → exported canonical defaults,2026-12-01 起) */
   labels?: Partial<BulkActionBarLabels>
   className?: string
 }

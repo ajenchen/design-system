@@ -247,7 +247,7 @@ export function decisionReceipt(questions: AgentDecisionQuestion[], answers: Rec
  * 放得下置中、放不下整區捲動(empty.spec.md「垂直定位」有框那一列,2026-11-28):同 DialogBody 的最小高度 + 整區捲動 —— 這一區本身是捲動區
  * (ScrollArea fillX fillY,同 AgentConversation 的位置與 Dialog body 同法),裡面一層 min-h-full 再垂直置中;放得下時在可用範圍正中(與修前同位置),
  * 放不下時這一層跟著內容長高、整區從頂開始捲,視窗縮放時位置連續、不跳(修前視窗 220 高時圖示被標頭蓋、說明被輸入框蓋)。
- * 捲動區照 ScrollArea 預設可用 Tab 聚焦(同 DialogBody;放不下時鍵盤捲得到)。
+ * 捲動區照 ScrollArea 預設:放不下(捲得動)時才是 Tab 停點、鍵盤捲得到,放得下時不多一站(同 DialogBody;scroll-area.spec.md,BL-042)。
  * 有訊息就照順序畫,代理訊息有 `copyText` 才帶工具列。
  */
 export function DemoConversation({ messages }: { messages: DemoMessage[] }) {

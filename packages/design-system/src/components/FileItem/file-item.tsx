@@ -8,6 +8,7 @@ import { ProgressBar } from '@/design-system/components/ProgressBar/progress-bar
 import { ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { RESULT_STATUS_ICON } from './file-item-status'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * FileItem — 檔案顯示 / 上傳進度
@@ -71,7 +72,7 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   thumbnailSrc?: string
   actions?: React.ReactNode
   onClick?: () => void
-  /** 整列 primary action 的 accessible name；預設 `開啟 {name}`。 */
+  /** 整列 primary action 的 accessible name；沒傳 → I18nProvider `file-item.actionAriaLabel(name)` → 預設 `開啟 {name}`。 */
   actionAriaLabel?: string
   /**
    * Hover 動作(passive 狀態 icon 變互動 button 的 UX):
@@ -163,7 +164,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
       thumbnailSrc,
       actions,
       onClick,
-      actionAriaLabel = `開啟 ${name}`,
+      actionAriaLabel: actionAriaLabelProp,
       onDownload,
       onRetry,
       className,
@@ -171,6 +172,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     },
     ref,
   ) => {
+    // 讀屏字(都帶檔名):prop → I18nProvider `file-item.<鍵>` → DS 預設
+    const { t } = useI18n()
+    const actionAriaLabel = actionAriaLabelProp ?? t('file-item', 'actionAriaLabel', (fileName: string) => `開啟 ${fileName}`)(name)
     const isRich = mode === 'rich'
     const hasStatus = !!status
     const statusConfig = status && status !== 'uploading' ? STATUS_ICON[status] : null
@@ -201,7 +205,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
         value={progressWidth}
         status={PROGRESS_STATUS_MAP[status!]}
         className={isRich ? undefined : '!h-0.5'}
-        aria-label={`${name} 上傳進度`}
+        aria-label={t('file-item', 'uploadProgress', (fileName: string) => `${fileName} 上傳進度`)(name)}
       />
     ) : null
 
@@ -217,8 +221,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     const slotHw = 'var(--field-height-xs)'
 
     const hoverAction =
-      status === 'completed' && onDownload ? { icon: Download, onClick: onDownload, label: `下載 ${name}` } :
-      status === 'error' && onRetry        ? { icon: RotateCw, onClick: onRetry,    label: `重試 ${name}` } :
+      status === 'completed' && onDownload ? { icon: Download, onClick: onDownload, label: t('file-item', 'download', (fileName: string) => `下載 ${fileName}`)(name) } :
+      status === 'error' && onRetry        ? { icon: RotateCw, onClick: onRetry,    label: t('file-item', 'retry', (fileName: string) => `重試 ${fileName}`)(name) } :
       null
 
     const statusSlot = statusConfig ? (

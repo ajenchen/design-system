@@ -6,7 +6,7 @@ import {
   ArrowUpDown, Layers, HelpCircle, X as XIcon, Share2, Edit,
   Bold, Italic, Underline, ChevronDown, CheckSquare,
   ImageIcon, AtSign, Smile, Link2, Undo2, Redo2,
-  Strikethrough, Code, List, ListOrdered, Quote, type LucideIcon,
+  Strikethrough, Code, List, ListOrdered, Quote, Archive, type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup, ButtonDivider } from '@/design-system/components/Button/button-group'
@@ -777,6 +777,70 @@ export const CollapseMeasureContract: Story = {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <div data-collapse-frame="" className="w-full"><CollapsingRichTextToolbar /></div>
       <div className="w-[320px]"><CollapsingRichTextToolbar /></div>
+    </div>
+  ),
+}
+
+/* ── 收合量測:末端溢出先收文字(test-only)── 議題清單頁的工具列:末端溢出(action-bar.spec.md 第六節)+ 空間不足時的降級
+   第七節「末端溢出的操作列」第 1–4 條(2026-12-01 BL-144,量法同上方 useOverflowCollapse,項目多給 iconOnlyFallback):
+   ① 低頻業務操作(封存已完成)priority 最低、不給 iconOnlyFallback → 最先收進「…」;
+   ② 工具操作(重新載入)本來就只有圖示、不註冊給 hook → 維持不變;
+   ③ 匯出 / 分享給 iconOnlyFallback(下載、分享的圖示本身認得出 = 第四節「Icon 的適用性」的脈絡無關那一類【AI 推導:示範】)
+      → 依 priority 先收成只剩圖示(照 iconOnlyIndices 畫成 Button iconOnly + aria-label,自動 Tooltip,第四節),兩顆都收成圖示之後才收進「…」;
+   ④ 主按鈕「新增議題」priority 最高、不給 iconOnlyFallback → 一直留著字,最後才收進「…」(第 3 條「主按鈕最後保留 label」)。
+   誰先收、誰能只剩圖示由產品決定;這裡的值是示範【AI 推導】。
+   閘 scripts/action-bar-toolbar-invariant.mjs「收文字」段改 [data-label-frame] 的寬逐格量:全部放得下 → 不收;放不下 → 照上面的順序
+   一步一步收、退回最後一步就放不下;只剩圖示的那幾顆讀屏名 = 原本的字、有 Tooltip;換樣子時握著焦點的那一顆焦點不掉。 */
+// 複製類的 Toast 用 neutral(toast.spec.md 變體表 neutral 例「已複製到剪貼簿」)
+interface IssueToolbarAction { id: string; label: string; icon: LucideIcon; priority: number; variant: 'primary' | 'tertiary'; iconOnlyFallback?: boolean; done: string; doneVariant?: Parameters<typeof done>[1] }
+const ISSUE_TOOLBAR_ACTIONS: IssueToolbarAction[] = [
+  { id: 'export', label: '匯出', icon: Download, priority: 1, variant: 'tertiary', iconOnlyFallback: true, done: '已匯出議題清單' },
+  { id: 'share', label: '分享', icon: Share2, priority: 2, variant: 'tertiary', iconOnlyFallback: true, done: '已複製議題清單連結', doneVariant: 'neutral' },
+  { id: 'archive', label: '封存已完成', icon: Archive, priority: 0, variant: 'tertiary', done: '已封存 12 筆已完成議題' },
+  { id: 'create', label: '新增議題', icon: Plus, priority: 5, variant: 'primary', done: '已新增「未命名議題」' },
+]
+
+// @overlay-open-skip: 收文字量測是 test-only 的寬度量測 story,量的是工具列本身(哪些鈕只剩圖示、哪些收起);「…」的選單預設打開會 portal 蓋住被量的工具列,
+// 而且收起時才有內容、寬度足時觸發鈕根本不出現。選單打開的樣子由 dropdown-menu.stories.tsx 負責。
+function LabelCollapsingIssueToolbar() {
+  const { containerRef, registerItem, registerTrigger, overflowIndices, iconOnlyIndices, overflowsAfterCollapse } = useOverflowCollapse<HTMLDivElement>()
+  return (
+    <ChromeHeader>
+      <span className="shrink-0 mr-[var(--layout-space-loose)] text-body-lg font-medium text-foreground">議題</span>
+      <ButtonGroup ref={containerRef} className="flex-1 min-w-0 justify-end" data-label-toolbar="" data-label-overflowing={overflowsAfterCollapse ? '' : undefined}>
+        {ISSUE_TOOLBAR_ACTIONS.map((a, i) => {
+          const iconOnly = iconOnlyIndices.includes(i)
+          return (
+            <Button key={a.id} ref={registerItem(i, { priority: a.priority, iconOnlyFallback: a.iconOnlyFallback })}
+              variant={a.variant} size="sm" startIcon={a.icon} iconOnly={iconOnly} aria-label={iconOnly ? a.label : undefined} onClick={done(a.done, a.doneVariant)}
+              data-label-item={i} data-label-priority={a.priority} data-label-fallback={a.iconOnlyFallback ? '' : undefined} data-label-text={a.label}>
+              {iconOnly ? null : a.label}
+            </Button>
+          )
+        })}
+        <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入議題清單')} data-label-tool="" />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button ref={registerTrigger()} variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" data-label-trigger="" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {overflowIndices.map((i) => (
+              <DropdownMenuItem key={ISSUE_TOOLBAR_ACTIONS[i].id} onSelect={done(ISSUE_TOOLBAR_ACTIONS[i].done, ISSUE_TOOLBAR_ACTIONS[i].doneVariant)}>{ISSUE_TOOLBAR_ACTIONS[i].label}</DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </ButtonGroup>
+    </ChromeHeader>
+  )
+}
+
+export const LabelCollapseMeasureContract: Story = {
+  name: '收合量測:末端溢出先收文字',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <div data-label-frame="" className="w-full"><LabelCollapsingIssueToolbar /></div>
+      <div className="w-[360px]"><LabelCollapsingIssueToolbar /></div>
     </div>
   ),
 }

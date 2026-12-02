@@ -33,7 +33,8 @@ function assignRef<T>(ref: React.ForwardedRef<T>, value: T | null) {
 
 /**
  * 選單的「開啟者」—— Tab 離開時從它算下一站。
- * 觸發點自己能聚焦 → 就是它(一般情況)。觸發點只是透明錨點(AgentFab 右鍵選單:錨點是蓋在按鈕上、aria-hidden 的 span)→
+ * 外層指定了開啟者(ContextMenu,MenuOpenerOverrideContext)時不走這裡。
+ * 觸發點自己能聚焦 → 就是它(一般情況)。觸發點只是透明錨點(aria-hidden 的 span)→
  * 改找「宣告 `aria-controls` 指向本選單」的可聚焦元素(ARIA 的 menu button 關係本來就是這樣寫);再不行才找包住觸發點的可聚焦祖先。
  */
 function menuOpener(trigger: HTMLElement | null, content: HTMLElement | null): HTMLElement | null {
@@ -49,9 +50,17 @@ function menuOpener(trigger: HTMLElement | null, content: HTMLElement | null): H
   return trigger.parentElement?.closest<HTMLElement>(FOCUSABLE) ?? null
 }
 
+/**
+ * @internal 開啟者由外層指定(2026-12-01,BL-077):ContextMenu 交給 Radix 的觸發點是指標位置的透明錨點、不在 Tab 路上,
+ * 開啟者(右鍵 / 長按 / 選單鍵當下的那個元素)由 ContextMenu 在打開時記下;Tab 離開從它算下一站。不在 ContextMenu 裡 = null,照 menuOpener。
+ */
+export const MenuOpenerOverrideContext = React.createContext<(() => HTMLElement | null) | null>(null)
+
 /** 整個選單(根)共用的鍵盤狀態:誰是觸發點、根內容是哪個元素、這次關閉是不是 Tab 走掉的 */
 export interface DropdownMenuKeyboard {
   closeAll: () => void
+  /** 外層指定的開啟者(ContextMenu;見 MenuOpenerOverrideContext);null = 由觸發點推 */
+  resolveOpener: (() => HTMLElement | null) | null
   triggerRef: React.MutableRefObject<HTMLElement | null>
   contentRef: React.MutableRefObject<HTMLElement | null>
   /** 這次關閉是 Tab 離開 → 焦點已由使用者帶走,關閉時不再自動聚焦(不還觸發點、也不呼叫 consumer 的 onCloseAutoFocus) */
@@ -74,7 +83,7 @@ function handleMenuTab(event: React.KeyboardEvent<HTMLElement>, keyboard: Dropdo
   if (!keyboard || event.key !== 'Tab' || event.defaultPrevented) return
   if (event.altKey || event.ctrlKey || event.metaKey) return
   if ((event.target as Element).closest('[data-radix-menu-content]') !== event.currentTarget) return
-  const opener = menuOpener(keyboard.triggerRef.current, keyboard.contentRef.current)
+  const opener = keyboard.resolveOpener?.() ?? menuOpener(keyboard.triggerRef.current, keyboard.contentRef.current)
   if (!opener) return // 找不到開啟者 → 留給 Radix 預設(不動),總比把焦點丟到頁尾好
   event.preventDefault()
   keyboard.tabbedOutRef.current = true
@@ -109,6 +118,7 @@ export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange }:
   const triggerRef = React.useRef<HTMLElement | null>(null)
   const contentRef = React.useRef<HTMLElement | null>(null)
   const tabbedOutRef = React.useRef(false)
+  const resolveOpener = React.useContext(MenuOpenerOverrideContext)
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
       if (nextOpen) tabbedOutRef.current = false
@@ -117,8 +127,8 @@ export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange }:
     [setOpen],
   )
   const keyboard = React.useMemo<DropdownMenuKeyboard>(
-    () => ({ closeAll: () => handleOpenChange(false), triggerRef, contentRef, tabbedOutRef }),
-    [handleOpenChange],
+    () => ({ closeAll: () => handleOpenChange(false), resolveOpener, triggerRef, contentRef, tabbedOutRef }),
+    [handleOpenChange, resolveOpener],
   )
   const level = React.useMemo<DropdownMenuLevel>(
     () => ({ closeLevel: () => handleOpenChange(false), triggerRef }),

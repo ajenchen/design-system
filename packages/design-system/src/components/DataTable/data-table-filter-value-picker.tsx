@@ -24,7 +24,7 @@ import {
   DATE_RELATIVE_GROUPS,
   type ValueShape,
 } from './filter-operators'
-import type { DataTableFilterPanelLabels } from './data-table-filter-labels'
+import type { ResolvedDataTableFilterPanelLabels } from './data-table-filter-labels'
 
 // ── FilterValuePicker(value-picker switcher per ValueShape)────────────────
 //
@@ -52,7 +52,7 @@ export interface FilterValuePickerProps {
   /** 用 column.label 組「{label} 篩選值」(panel 每 row 不顯式 label,a11y 必填) */
   ariaLabel?: string
   /** Resolved panel labels; placeholders and relative-date labels share one SSOT. */
-  labels: DataTableFilterPanelLabels
+  labels: ResolvedDataTableFilterPanelLabels
   /** Forward 給內部 Field control 的 className(2026-05-04 #2 fix)
    *  避免外層包 wrapper div 破壞 FieldControlGroup CSS variants(rounded radii / margin overlap) */
   className?: string
@@ -130,12 +130,13 @@ export function FilterValuePicker({
       // 群組分類:Past / Current / Future(對齊 Linear / Notion idiom),走 Select.groups → SelectMenu
       const opts: SelectOption[] = DATE_RELATIVE_OPTIONS.map((o) => ({
         value: o.value,
-        label: labels.relativeDateOptionLabels[o.value] ?? o.label,
+        // 依值覆寫(最優先)→ I18nProvider / 預設解析後的 relativeDateText[labelKey](data-table-filter-labels.ts)
+        label: labels.relativeDateOptionLabels[o.value] ?? labels.relativeDateText[o.labelKey],
         group: o.group,
       }))
       const groups = DATE_RELATIVE_GROUPS.map((group) => ({
         key: group.key,
-        label: labels.relativeDateGroupLabels[group.key] ?? group.label,
+        label: labels.relativeDateGroupLabels[group.key] ?? labels.relativeDateText[group.labelKey],
       }))
       return (
         <Select

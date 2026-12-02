@@ -39,7 +39,7 @@ Tooltip 的判斷標準是：**畫面上的資訊是否已經足夠讓使用者�
 2. Tooltip 出現後，使用者移到下一個觸發器 → 在掃描窗口期內，tooltip 即時切換，不再等待（toolbar 逐一掃描場景）
 3. 使用者離開所有觸發器超過掃描窗口期 → 系統冷卻，下次 hover 重新等待初始延遲
 
-這是一個行為的兩個階段,不是兩種不同的延遲。所有 tooltip(包括 Button icon-only 自動產生的)共享同一組參數——初始延遲由 DS shared constant `MOTION_DELAY_PLAIN_MS`(Tooltip Root wrapper 預設 `delayDuration`;Radix Root prop 優先於 Provider 同名設定)統一,warm-up 掃描窗口(`skipDelayDuration`)由全域 `TooltipProvider` 控制。
+這是一個行為的兩個階段,不是兩種不同的延遲。所有 tooltip(包括 Button icon-only 自動產生的)共享同一組參數——初始延遲由 DS shared constant `MOTION_DELAY_PLAIN_MS`(Tooltip Root wrapper 預設 `delayDuration`;Radix Root prop 優先於 Provider 同名設定)統一,warm-up 掃描窗口(`skipDelayDuration`)由全域 `TooltipProvider` 控制,預設值 = DS shared constant `MOTION_DELAY_SKIP_MS`(300,與 Radix 預設同值;和 `MOTION_DELAY_PLAIN_MS` 同住 `../../tokens/motion/motion.ts`,2026-12-01 BL-148 起由 DS 給,產品的 `<TooltipProvider>` 不必帶任何數字)。
 
 ## 何時不用
 
@@ -99,11 +99,11 @@ Radix idiom passthrough:`open`(受控)/ `defaultOpen`(非受控初始開啟)/ `o
 
 ## 觸發點是停用的控件(2026-11-26,只放指向)
 
-Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Button 的 `aria-disabled` 與原生 `disabled`「差別只在保留指標事件讓 Tooltip 能出現」(`../Button/button.spec.md`「狀態疊加」表;`../Button/button.tsx:69-71`「aria-disabled buttons 必保 pointer events」)。要說明「為什麼停用」時,做法住在各元件自己的規格:
+Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Button 的 `aria-disabled` 與原生 `disabled`「差別只在保留指標事件讓 Tooltip 能出現」(`../Button/button.spec.md`「狀態疊加」表;`../Button/button.tsx:70-72`「aria-disabled buttons 必保 pointer events」)。要說明「為什麼停用」時,做法住在各元件自己的規格:
 
 - **按鈕**:改用 `aria-disabled`,保留指標事件讓 Tooltip 能出現 → `../Button/button.spec.md`「狀態疊加」表的 `aria-disabled` 列
 - **欄位**:Tooltip 包住整個 Field(外層 `<div>` 不是停用元素)→ `../Field/field-controls.spec.md`「disabled 的停用原因」
-- **選單項等其他元件**:停用時同樣要說明原因(與按鈕、欄位同一套設計語言;user 2026-11-28 原話「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」,問句、協調者確認合理後定案);選單項用 Tooltip 說明、不把原因寫在項目裡(user 2026-11-28 原話「「有些設計是把原因直接寫在選項裡，不用 tooltip。」盡量不要這樣做？如果原因很長沒辦法完整顯示或是得壓縮其他選項的空間？」,問句、協調者同意);Tooltip 出在選項側邊、不蓋住其他選項(user 2026-11-28 原話「盡量不要蓋住其他選項」);配套(鍵盤停得到、讀屏固定念原因、時機、長原因)住 `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」(`disabledReason`,0.1.0-beta.154,BL-003);Command / SelectMenu 的選項同一套(`../Command/command.spec.md`「邊界案例」Disabled item);觸控併 BL-006。滑鼠移過帶來的聚焦(Radix 選單把焦點搬到項目上)當成滑過,照初始延遲走(`tooltip.tsx` `markFocusAsHover`)。產品還沒做的動作(產品 canary 回報 C18 / C20)不改成停用,沒反應就先沒反應(user 2026-11-26 原話「我們應該不用特別處理吧？」)
+- **選單項等其他元件**:停用時同樣要說明原因(與按鈕、欄位同一套設計語言;user 2026-11-28 原話「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」,問句、協調者確認合理後定案);選單項用 Tooltip 說明、不把原因寫在項目裡(user 2026-11-28 原話「「有些設計是把原因直接寫在選項裡，不用 tooltip。」盡量不要這樣做？如果原因很長沒辦法完整顯示或是得壓縮其他選項的空間？」,問句、協調者同意);Tooltip 出在選項側邊、不蓋住其他選項(user 2026-11-28 原話「盡量不要蓋住其他選項」);配套(鍵盤停得到、讀屏固定念原因、時機、長原因)住 `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」(`disabledReason`,0.1.0-beta.154,BL-003);Command / SelectMenu 的選項同一套(`../Command/command.spec.md`「邊界案例」Disabled item);分段控制的項目同一套、Tooltip 出在上方(橫排,上下不蓋相鄰選項)→ `../SegmentedControl/segmented-control.spec.md`「狀態 › disabled」(0.1.0-beta.158,BL-096);觸控併 BL-006。滑鼠移過帶來的聚焦(Radix 選單把焦點搬到項目上)當成滑過,照初始延遲走(`tooltip.tsx` `markFocusAsHover`)。產品還沒做的動作(產品 canary 回報 C18 / C20)不改成停用,沒反應就先沒反應(user 2026-11-26 原話「我們應該不用特別處理吧？」)
 
 ## 禁止事項
 
@@ -157,6 +157,7 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 - `agent-panel.spec.md`
 - `calendar.spec.md`
+- `chip.spec.md`
 - `coachmark.spec.md`
 - `date-picker.spec.md`
 - `dialog.spec.md`

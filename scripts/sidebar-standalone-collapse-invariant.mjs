@@ -4,6 +4,7 @@
  *   保證: 不在 AppShell 裡、單獨使用的 Sidebar,按開關(SidebarTrigger)真的收起來 —— `collapsible="icon"` 收起後外框寬 = `--sidebar-width-icon`、
  *         細列上第一個選單項點得到(不 inert、不 aria-hidden、命中測試打得到它);`collapsible="offcanvas"` 收起後外框寬 0、裡面的選單項 inert +
  *         aria-hidden(看不到的不留在 Tab 順序);再按一次回到 `--sidebar-width`、選單項可操作。量的是**寬度本身**與**點得到**,不讀 class(M37)。
+ *         分隔線(2026-12-01,BL-103):offcanvas 收起(寬 0)時容器朝內容那側 border 0、細列時 ≥ 1(量 computed border 寬;0.1.0-beta.157 建置 offcanvas 那格紅)。
  *         收成細列後另量:細列裡放什麼,列鈕的版面都不比看得到的寬(sidebar.spec.md「Collapsible」的「收起後的寬」;elevation.spec.md「浮層間距」),
  *         單獨使用的細列與 AppShell 的細列(主側欄佈局按開關)都量,完整佈局與 AppShell 主側欄另量寬鬆密度:
  *           R1 細列上每一顆列鈕的版面矩形都在細列看得到的範圍內(看得到的範圍 = 列鈕矩形與每一層 overflow 非 visible 祖先的 padding box 取交集);
@@ -25,13 +26,13 @@
  *           R8a 圖示中心(相對側欄外框左緣)展開 = 收合;
  *           R8b 收合外框寬 = 2 × 當下的 `--layout-space-loose`(探針量)+ 畫出來的圖示寬(量 svg),不寫死數字;
  *           R8c(只在 AppShell 裡)AppShell 自己量到的細列寬(`[data-token-probe="rail"]`)= 側欄收合外框寬;
- *           R8d 收合外框寬 = 規格「尺寸規範」寫的那一格(值從 sidebar.spec.md 讀:一般 / 大密度 × 側欄 size sm·md / lg 四格,不在閘裡另寫一份);
- *           格子(RAIL_CENTER_CASES,十二格。R8 的格名用規格的叫法「一般 / 大密度」(density.spec.md;R8d 比的就是規格那四格),
+ *           R8d 收合外框寬 = 規格「尺寸規範」寫的那一格(值從 sidebar.spec.md 讀:標準 / 寬鬆密度 × 側欄 size sm·md / lg 四格,不在閘裡另寫一份);
+ *           格子(RAIL_CENTER_CASES,十二格。R8 的格名用規格的叫法「標準 / 寬鬆密度」(density.spec.md;R8d 比的就是規格那四格),
  *           R1–R7 既有的格名沿用 Storybook 工具列的叫法「標準 / 寬鬆」—— 同一件事,這次沒有改既有的格名):
- *           完整佈局一般 / 大密度(size md)、AppShell「狀態行為」一般 / 大密度 × size md / lg(`&args=menuSize:lg`)、
- *           一般密度頁面裡 `data-density="lg"` 的區塊(掛在 SidebarProvider 外面那一層 / 裡面的側欄外框,由閘掛上,DS 沒有這種範例;size md)、
- *           單獨使用 × size lg 一般 / 大密度(閘自己的夾具 scripts/test-fixtures/sidebar-rail-center/fixture.tsx,DS 沒有這種範例)、
- *           同一支夾具 × size lg 再把密度掛在側欄外框上(一般密度頁面掛大密度 → 68;大密度頁面鎖回一般密度 → 52):SidebarProvider 外層設的圖示欄(20)
+ *           完整佈局標準 / 寬鬆密度(size md)、AppShell「狀態行為」標準 / 寬鬆密度 × size md / lg(`&args=menuSize:lg`)、
+ *           標準密度頁面裡 `data-density="lg"` 的區塊(掛在 SidebarProvider 外面那一層 / 裡面的側欄外框,由閘掛上,DS 沒有這種範例;size md)、
+ *           單獨使用 × size lg 標準 / 寬鬆密度(閘自己的夾具 scripts/test-fixtures/sidebar-rail-center/fixture.tsx,DS 沒有這種範例)、
+ *           同一支夾具 × size lg 再把密度掛在側欄外框上(標準密度頁面掛寬鬆密度 → 68;寬鬆密度頁面鎖回標準密度 → 52):SidebarProvider 外層設的圖示欄(20)
  *           要穿過外框這道密度邊界繼承下去。size md 的區塊格驗不到這件事 —— 16 剛好等於備用值 1rem,繼承斷了照樣綠(2026-11-13 審查實測)。
  *           只量「圖示列、沒開全域前綴對齊」:頭像列與開了 `uniformPrefix` 的混用列收合時移到細列中線是 item-anatomy.spec.md 的既有規則,不在這條保證裡。
  *         另有靜態段:全 DS 的 `.tsx` / `.ts` 沒有任何元素在自己身上同時帶 `group` 與 `group-*` 變體、或 `peer` 與 `peer-*` 變體
@@ -41,7 +42,7 @@
  *       `--selftest` 兩種對照組:(a) 靜態:把 2026-10-14 那段 Sidebar 寫法(逐字)與同一陷阱的 8 種其他寫法(cva / cn 變數 / peer / 疊加變體 /
  *           具名 group / clsx / 樣板字串;2026-10-20 r1b 複核 D5)餵給掃描器都必須被抓到,6 種乾淨寫法不得誤報;
  *       (b) 頁面:注入 CSS 把收起的外框寬釘回 `--sidebar-width`(= 2026-10-14 的實際症狀)每一則都必須紅;
- *           注入腳本拿掉寬 0 那一份的 inert,offcanvas 那則必須紅;
+ *           注入腳本拿掉寬 0 那一份的 inert,offcanvas 那則必須紅;注入 CSS 讓寬 0 的容器畫回 1px 分隔線(BL-103 修前症狀)→ offcanvas 那則「不畫分隔線」必須紅;
  *           注入 CSS 把細列的內層釘回 `--sidebar-width`(= 2026-05-21 → 10-27 的實際症狀:Tooltip 離細列 201px、焦點框缺右邊、捲軸畫在被裁掉的右緣)
  *           → 每一則細列 story(含 AppShell)R1 紅、R2 / R3 / R4 / R5 都紅;
  *           拿掉 `fillX`(內容層放回 Radix 預設的 `display: table`)→ 放了骨架列 / 搜尋框的細列 R1–R4 都紅(標準 / 寬鬆);
@@ -58,7 +59,7 @@
  *           → 只有 F3 / F4 的 R8a / R8b / R8d 紅、其餘十格維持綠(2026-11-13 審查實測:還沒有這兩格時,這種破法十格全綠 = 當時的盲點)。
  *           另有 R8 判定表(純計算):前 6 列取自 2026-11-13 修前 / 修後建置的實量(修前 size lg 的兩列是夾具量的 = 這次的程式配修前的樣式),
  *           第 7、8 列是同日審查實測的 F3 / F4 破法數字,最後 4 列是邊界情境(設想的數字);
- *           修前大密度 × size md(展開 32 / 收合 34 / 外框 68)、修前一般密度 × size lg(26 / 24 / 48)與審查實測的兩列(34 / 32 / 64、26 / 24 / 48)必紅,其餘實量列必綠。
+ *           修前寬鬆密度 × size md(展開 32 / 收合 34 / 外框 68)、修前標準密度 × size lg(26 / 24 / 48)與審查實測的兩列(34 / 32 / 64、26 / 24 / 48)必紅,其餘實量列必綠。
  *       story 開不起來 = 儀器失效,點名 story、exit 1。該有 Tooltip 的列鈕一格都沒量到、聚焦後不是 :focus-visible、焦點框往外畫(本量法只量往內畫的框)、
  *       細列內容沒有比視窗高(量不到捲軸)= 儀器失效(量不到不等於沒問題,M37 第八形);R7 沒有列鈕伸到軌道底下、找不到離開滑塊的列 = 該格紅(不放行)。
  *       R8 量不到(找不到帶圖示的列鈕、一開始不是展開、畫出來的圖示不是要量的那個 size、密度沒切到、開了全域前綴對齊)= 那一格紅並標「儀器失效」、其餘格照量,
@@ -78,7 +79,7 @@
  * 點與 Tooltip 只到 37。跟 hit-area-canonical「懸停回饋形狀 ≡ 命中區」衝突,屬產品取捨;2026-10-28 user 選「只在側欄細列讓軌道不接收滑鼠」(回覆原文「乙：只在側欄細列讓軌道不接收滑鼠。照這樣」)。
  * (2026-10-28 先前一版 82490733 把全 DS 捲軸軌道都改成不接指標、還引了 2026-09-04 那則講「浮在表格上方的高層按鈕」的話當依據 —— 情境不同,已回退 fce86582。)
  * R8:2026-11-13(來源是既有規格與 git 歷史,AI 的工程判斷;user 沒有決定過這個改法,只問過一句,原話見 token-system.spec.md「搬家與收回的紀錄」)。細列寬公式裡的圖示欄 2026-05-26(commit 3d79e867)起誤跟密度走,
- * 畫出來的圖示卻跟側欄的 size 走 —— 兩者不同檔的兩格,圖示收合前後各跳 2px(大密度 × size md 往右、一般密度 × size lg 往左)。
+ * 畫出來的圖示卻跟側欄的 size 走 —— 兩者不同檔的兩格,圖示收合前後各跳 2px(寬鬆密度 × size md 往右、標準密度 × size lg 往左)。
  * 毛病存在的五個多月(2026-05-26 → 11-13)裡沒有任何閘量圖示中心;本閘是 2026-10-15 那次複驗之後才有的(見上方出處;進 main 是 2026-11-06 的 commit 8eb473c7),而且只量「外框寬 = `--sidebar-width-icon`」(上方收起那一格):
  * 那顆變數自己算錯時這條照樣綠(M37:拿「等於那顆 token」代替「圖示不動」)。
  * R8a 量性質本身;R8d 另把規格寫的數字釘在量到的寬上(2026-07-14 的稽核把規格的 64 改成 68 去遷就程式,沒有任何東西會紅)。
@@ -112,13 +113,13 @@ if (!Number.isFinite(OVERLAY_SIDE_OFFSET)) { console.error('✗ 讀不到 OVERLA
 // R8 用:每個 size 畫出來的圖示寬 SSOT(patterns/element-anatomy/item-anatomy.tsx 的 ICON_SIZE);讀原始碼,不在閘裡另寫一份 16 / 16 / 20
 const ICON_SIZE = Object.fromEntries([...(/export const ICON_SIZE: Record<RowSize, number> = \{([^}]*)\}/.exec(readFileSync(join(ROOT, 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx'), 'utf8'))?.[1] ?? '').matchAll(/\b(sm|md|lg):\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]))
 if (!['sm', 'md', 'lg'].every((k) => Number.isFinite(ICON_SIZE[k]))) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:讀不到 ICON_SIZE 的 sm / md / lg(item-anatomy.tsx)`); process.exit(1) }
-// R8d 用:細列寬四格數字的 SSOT = sidebar.spec.md「尺寸規範」`--sidebar-width-icon` 那一列(「一般密度 × sm / md = 2×16+16 = 48、…」;
-// 密度的叫法照 density.spec.md:一般密度 = md、大密度 = lg);
+// R8d 用:細列寬四格數字的 SSOT = sidebar.spec.md「尺寸規範」`--sidebar-width-icon` 那一列(「標準密度 × sm / md = 2×16+16 = 48、…」;
+// 密度的叫法照 density.spec.md:標準密度 = md、寬鬆密度 = lg);
 // 讀規格,不在閘裡另寫一份 48 / 52 / 64 / 68。key = `<密度 md|lg>/<size sm|md|lg>`;同一格讀到兩個不同的數字、或缺任何一格 = 儀器失效(規格的寫法變了,先修這裡)
 const SPEC_RAIL = (() => {
   const seen = {}
-  for (const m of readFileSync(join(ROOT, 'packages/design-system/src/components/Sidebar/sidebar.spec.md'), 'utf8').matchAll(/(一般|大)密度 × (sm \/ md|lg) = [0-9×+]+ = (\d+)/g)) {
-    for (const size of m[2] === 'lg' ? ['lg'] : ['sm', 'md']) (seen[`${m[1] === '大' ? 'lg' : 'md'}/${size}`] ??= new Set()).add(Number(m[3]))
+  for (const m of readFileSync(join(ROOT, 'packages/design-system/src/components/Sidebar/sidebar.spec.md'), 'utf8').matchAll(/(標準|寬鬆)密度 × (sm \/ md|lg) = [0-9×+]+ = (\d+)/g)) {
+    for (const size of m[2] === 'lg' ? ['lg'] : ['sm', 'md']) (seen[`${m[1] === '寬鬆' ? 'lg' : 'md'}/${size}`] ??= new Set()).add(Number(m[3]))
   }
   const keys = ['md', 'lg'].flatMap((d) => ['sm', 'md', 'lg'].map((s) => `${d}/${s}`))
   const bad = keys.filter((k) => seen[k]?.size !== 1)
@@ -289,11 +290,11 @@ const TAB_CASES = [
 //   density = 整頁的密度;block = 另外在哪一層換密度(由閘掛上 `data-density`)、blockDensity = 那一層換成哪個密度。
 //   S = 單獨使用的完整佈局;A = AppShell「狀態行為」(Right panel 與 AI agent 用網址參數關掉,Menu 在 1440 寬一開始並排展開;
 //       布林值的寫法同 app-shell-layout-invariant.mjs 的 storyUrl;size lg 用 `menuSize:lg` —— DS 唯一「size lg 又能收成細列」的 story 入口);
-//   D = 一般密度頁面裡的大密度區塊(size md):outside = 掛在 SidebarProvider 外面那一層(驗外層有重算)、
+//   D = 標準密度頁面裡的寬鬆密度區塊(size md):outside = 掛在 SidebarProvider 外面那一層(驗外層有重算)、
 //       inside = 掛在 SidebarProvider 裡面的側欄外框(驗公式在外框這道密度邊界上用新的 loose 重算。它驗不到「圖示欄穿過邊界繼承下去」:
 //       size md 的圖示欄 16 剛好等於備用值 1rem,繼承斷了照樣綠 —— 那件事由 F3 / F4 驗);
 //   F = 閘自己的夾具(單獨使用 × size lg;DS 沒有這種範例。樣式來自正在服務的建置,所以配修前的建置量得到修前的寬)。
-//       F1 / F2 = 整頁一般 / 大密度;F3 / F4 = 再把密度掛在側欄外框上(F3 一般密度頁面掛大密度 → 68;F4 大密度頁面鎖回一般密度 → 52):
+//       F1 / F2 = 整頁標準 / 寬鬆密度;F3 / F4 = 再把密度掛在側欄外框上(F3 標準密度頁面掛寬鬆密度 → 68;F4 寬鬆密度頁面鎖回標準密度 → 52):
 //       圖示欄 20 要從 SidebarProvider 外層穿過外框這道密度邊界繼承下去,公式在外框上用外框的 loose 重算
 //       (2026-11-13 審查抓到的盲點:在換密度的元素上把圖示欄重設成 1rem,當時的十格全綠;審查用自己的量測腳本注入同一種破法,
 //       量到這兩種組合的細列寬變成 64 / 48、圖示收合後往左 2px —— 數字收在下方判定表)。
@@ -320,11 +321,11 @@ const LG_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.size === 'lg').map((c) 
 const SHELL_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.kind === 'shell').map((c) => c.key)
 // size lg、密度掛在側欄外框上的格(F3 / F4):外框自己就是換密度的元素 —— 公式在外框上重算,圖示欄要從 SidebarProvider 外層繼承進來
 const LG_INSIDE_KEYS = RAIL_CENTER_CASES.filter((c) => c.size === 'lg' && c.block === 'inside').map((c) => c.key)
-// R8 的格名用規格的叫法(density.spec.md:md = 一般密度、lg = 大密度;R8d 比的是規格那四格)。
+// R8 的格名用規格的叫法(density.spec.md:md = 標準密度、lg = 寬鬆密度;R8d 比的是規格那四格)。
 // R1–R7 既有的格名沿用下方 densityName(Storybook 工具列的「標準 / 寬鬆」),這次沒有動
-const SPEC_DENSITY_NAME = { md: '一般', lg: '大' }
+const SPEC_DENSITY_NAME = { md: '標準', lg: '寬鬆' }
 const BLOCK_NAME = { outside: 'SidebarProvider 外面那一層', inside: 'SidebarProvider 裡面的側欄外框' }
-const blockVerb = (c) => (c.blockDensity === 'lg' ? '掛大密度' : '鎖回一般密度')
+const blockVerb = (c) => (c.blockDensity === 'lg' ? '掛寬鬆密度' : '鎖回標準密度')
 const railCenterPrefix = (c) => `${c.key} ${c.fixture ? '夾具(單獨使用)' : short(c.id)} ${c.block ? `${SPEC_DENSITY_NAME[c.density]}密度頁面、${BLOCK_NAME[c.block]}${blockVerb(c)}` : `${SPEC_DENSITY_NAME[c.density]}密度`} × size ${c.size}`
 /** 打開之後再等這麼久仍要開著(> tooltip.tsx 的 FOCUS_SCROLL_IDLE_MS 150:修前是聚焦後約 15ms 就被捲動關掉)。量的是「持續」,所以是固定等待,不是代理。 */
 const TAB_PERSIST_MS = 600
@@ -363,6 +364,8 @@ function measure() {
     buttonInert: !!button?.closest('[inert]'),
     buttonHidden: !!button?.closest('[aria-hidden="true"]'),
     buttonHit: !!hit && !!button && (hit === button || button.contains(hit)),
+    // 容器分隔線(BL-103):裁切層(SidebarInner 的父層)朝內容那側的 border 寬 —— side=left 量右緣、side=right 量左緣
+    edgeLine: (() => { const clip = frame.querySelector('[data-sidebar="sidebar"]')?.parentElement; if (!clip) return null; const cs = getComputedStyle(clip); return r2(parseFloat(frame.getAttribute('data-side') === 'right' ? cs.borderLeftWidth : cs.borderRightWidth) || 0) })(),
   }
 }
 
@@ -823,14 +826,14 @@ export function railCenterVerdict(m, tol = TOL) {
 // 第 7、8 列是 2026-11-13 審查用自己的量測腳本在修後建置上量的(同一種夾具、同一種破法:在換密度的元素上把圖示欄重設成 1rem)。
 // 最後 4 列是邊界情境(數字是設想的,不是哪一份建置量到的)。
 const RAIL_CENTER_TABLE = [
-  ['修前 一般密度 × size md', { expandedCenter: 24, collapsedCenter: 24, railWidth: 48, loose: 16, iconWidth: 16, specWidth: 48, shellProbe: null }, []],
-  ['修前 大密度 × size md(圖示往右 2px)', { expandedCenter: 32, collapsedCenter: 34, railWidth: 68, loose: 24, iconWidth: 16, specWidth: 64, shellProbe: null }, ['R8a', 'R8b', 'R8d']],
-  ['修前 一般密度 × size lg(夾具;圖示往左 2px)', { expandedCenter: 26, collapsedCenter: 24, railWidth: 48, loose: 16, iconWidth: 20, specWidth: 52, shellProbe: null }, ['R8a', 'R8b', 'R8d']],
-  ['修前 大密度 × size lg(夾具)', { expandedCenter: 34, collapsedCenter: 34, railWidth: 68, loose: 24, iconWidth: 20, specWidth: 68, shellProbe: null }, []],
-  ['修後 大密度 × size md', { expandedCenter: 32, collapsedCenter: 32, railWidth: 64, loose: 24, iconWidth: 16, specWidth: 64, shellProbe: 64 }, []],
-  ['修後 一般密度 × size lg', { expandedCenter: 26, collapsedCenter: 26, railWidth: 52, loose: 16, iconWidth: 20, specWidth: 52, shellProbe: 52 }, []],
-  ['審查實測:一般密度頁面、側欄外框掛大密度 × size lg,圖示欄在外框上被重設成 1rem(F3 的破法;圖示往左 2px)', { expandedCenter: 34, collapsedCenter: 32, railWidth: 64, loose: 24, iconWidth: 20, specWidth: 68, shellProbe: null }, ['R8a', 'R8b', 'R8d']],
-  ['審查實測:大密度頁面、側欄外框鎖回一般密度 × size lg,圖示欄在外框上被重設成 1rem(F4 的破法;圖示往左 2px)', { expandedCenter: 26, collapsedCenter: 24, railWidth: 48, loose: 16, iconWidth: 20, specWidth: 52, shellProbe: null }, ['R8a', 'R8b', 'R8d']],
+  ['修前 標準密度 × size md', { expandedCenter: 24, collapsedCenter: 24, railWidth: 48, loose: 16, iconWidth: 16, specWidth: 48, shellProbe: null }, []],
+  ['修前 寬鬆密度 × size md(圖示往右 2px)', { expandedCenter: 32, collapsedCenter: 34, railWidth: 68, loose: 24, iconWidth: 16, specWidth: 64, shellProbe: null }, ['R8a', 'R8b', 'R8d']],
+  ['修前 標準密度 × size lg(夾具;圖示往左 2px)', { expandedCenter: 26, collapsedCenter: 24, railWidth: 48, loose: 16, iconWidth: 20, specWidth: 52, shellProbe: null }, ['R8a', 'R8b', 'R8d']],
+  ['修前 寬鬆密度 × size lg(夾具)', { expandedCenter: 34, collapsedCenter: 34, railWidth: 68, loose: 24, iconWidth: 20, specWidth: 68, shellProbe: null }, []],
+  ['修後 寬鬆密度 × size md', { expandedCenter: 32, collapsedCenter: 32, railWidth: 64, loose: 24, iconWidth: 16, specWidth: 64, shellProbe: 64 }, []],
+  ['修後 標準密度 × size lg', { expandedCenter: 26, collapsedCenter: 26, railWidth: 52, loose: 16, iconWidth: 20, specWidth: 52, shellProbe: 52 }, []],
+  ['審查實測:標準密度頁面、側欄外框掛寬鬆密度 × size lg,圖示欄在外框上被重設成 1rem(F3 的破法;圖示往左 2px)', { expandedCenter: 34, collapsedCenter: 32, railWidth: 64, loose: 24, iconWidth: 20, specWidth: 68, shellProbe: null }, ['R8a', 'R8b', 'R8d']],
+  ['審查實測:寬鬆密度頁面、側欄外框鎖回標準密度 × size lg,圖示欄在外框上被重設成 1rem(F4 的破法;圖示往左 2px)', { expandedCenter: 26, collapsedCenter: 24, railWidth: 48, loose: 16, iconWidth: 20, specWidth: 52, shellProbe: null }, ['R8a', 'R8b', 'R8d']],
   ['AppShell 量到的細列寬與側欄實際寬脫鉤(SidebarProvider 包在 AppShell 裡面時 size lg 的樣子)', { expandedCenter: 26, collapsedCenter: 26, railWidth: 52, loose: 16, iconWidth: 20, specWidth: 52, shellProbe: 48 }, ['R8c']],
   ['規格的數字被改去遷就算錯的寬(2026-07-14 那種:量到 68、規格也寫 68)—— R8d 會綠,R8a / R8b 照樣紅', { expandedCenter: 32, collapsedCenter: 34, railWidth: 68, loose: 24, iconWidth: 16, specWidth: 68, shellProbe: null }, ['R8a', 'R8b']],
   ['小數 px 排版:差 0.5 不算跳', { expandedCenter: 24, collapsedCenter: 24.5, railWidth: 48.5, loose: 16, iconWidth: 16, specWidth: 48, shellProbe: null }, []],
@@ -856,7 +859,7 @@ async function railCenterCells(page, c, prefix) {
   if (Math.abs(e.iconWidth - wantIcon) > TOL) return instrument(`要量的是側欄 size=${c.size}(圖示 ${wantIcon}),畫出來的圖示是 ${e.iconWidth} —— size 的入口沒生效`)
   if (Math.abs(e.itemIcon - e.iconWidth) > TOL) return instrument(`前綴欄(--item-icon-size ${e.itemIcon})不等於圖示寬 ${e.iconWidth} —— 這一頁開了全域前綴對齊的混用列,不在 R8 的保證裡`)
   if (e.htmlDensity !== c.density) return instrument(`要量的是整頁${SPEC_DENSITY_NAME[c.density]}密度,<html data-density>=${e.htmlDensity}`)
-  // 區塊格:側欄外框裡的 loose 要跟整頁的不一樣、而且方向對(掛大密度 → 比整頁大;鎖回一般密度 → 比整頁小),
+  // 區塊格:側欄外框裡的 loose 要跟整頁的不一樣、而且方向對(掛寬鬆密度 → 比整頁大;鎖回標準密度 → 比整頁小),
   // 否則掛上去的密度沒生效(量到的只是整頁的密度,不是區塊)
   if (c.block && !(c.blockDensity === 'lg' ? e.loose > e.pageLoose + TOL : e.loose < e.pageLoose - TOL)) return instrument(`區塊密度沒生效(要${blockVerb(c)};側欄外框裡的 loose ${e.loose}、整頁 ${e.pageLoose})`)
   await page.click('[data-sidebar="trigger"]')
@@ -882,9 +885,11 @@ function judge(story, step, m) {
     if (story.mode === 'icon') {
       push(`外框寬 = --sidebar-width-icon(${m.tokenRail})`, near(m.width, m.tokenRail), `width=${m.width}`)
       push('細列上的選單項點得到(不 inert、不 aria-hidden、命中測試打得到)', !m.buttonInert && !m.buttonHidden && m.buttonHit, JSON.stringify({ button: m.button, inert: m.buttonInert, hidden: m.buttonHidden, hit: m.buttonHit }))
+      push('細列畫分隔線(看得到寬的欄才有線;BL-103 的另一面)', m.edgeLine >= 1, `edgeLine=${m.edgeLine}`)
     } else {
       push('外框寬 = 0', near(m.width, 0), `width=${m.width}`)
       push('寬 0 時選單項 inert + aria-hidden', m.buttonInert && m.buttonHidden, JSON.stringify({ inert: m.buttonInert, hidden: m.buttonHidden }))
+      push('寬 0 時不畫分隔線(容器朝內容那側 border 0;BL-103)', m.edgeLine === 0, `edgeLine=${m.edgeLine}`)
     }
   } else {
     push('data-state = expanded', m.state === 'expanded', `state=${m.state}`)
@@ -1082,6 +1087,10 @@ const PAGE_SABOTAGE = [
     strip(); new MutationObserver(strip).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['inert'] })` },
     { stories: ['design-system-components-sidebar-展示--offcanvas'] },
     (res) => redAt(res, /展示--offcanvas 收起:寬 0 時選單項 inert/)],
+  // BL-103 的修前症狀:寬 0 的容器仍畫 1px 分隔線(條件借「可不可拖寬」當代理)
+  ['寬 0 的容器畫回 1px 分隔線(0.1.0-beta.157 症狀)', { css: '[data-side][data-collapsible="offcanvas"] [data-sidebar="sidebar"]{}[data-side][data-collapsible="offcanvas"] :has(> [data-sidebar="sidebar"]){border-right:1px solid var(--divider)!important}' },
+    { stories: ['design-system-components-sidebar-展示--offcanvas'] },
+    (res) => redAt(res, /展示--offcanvas 收起:寬 0 時不畫分隔線/)],
   ['細列的內層釘回 --sidebar-width(2026-05-21 → 10-27 實際症狀:Tooltip 離細列 201px、焦點框缺右邊、捲軸畫在被裁掉的右緣)',
     { css: '[data-side][data-collapsible="icon"] [data-sidebar="sidebar"]{width:var(--sidebar-width)!important;min-width:var(--sidebar-width)!important}' },
     { stories: ICON_IDS, shell: true, density: true, scroll: true },
@@ -1124,12 +1133,12 @@ const PAGE_SABOTAGE = [
     (res) => SCROLL_CASES.every((c) => res.some((r) => !r.ok && r.label.startsWith(scrollPrefix(c)) && /:R7 /.test(r.label)))],
   // ── R8 的五種破法(前兩種注入的 !important 蓋過 SidebarProvider 外層的 inline 值;第三、四種蓋的是樣式檔的規則與 AppShell 探針的寬)。每一種都同時指名「必紅的格」與「必須維持綠的格」:
   //    量具分得出 size md 與 size lg、分得出側欄自己的寬與 AppShell 量到的寬、分得出「外層算的」與「外框自己重算的」,不是一律紅 ──
-  // 2026-05-26 → 11-13 的實際症狀:圖示欄不跟側欄的 size(那時是跟密度);釘成 20 = 當時大密度的值 → size md 的格圖示往右 2px
-  ['圖示欄固定 20、不跟側欄的 size(2026-05-26 → 11-13 大密度 × size md 的實際症狀)', { css: '[data-sidebar="wrapper"]{--sidebar-rail-icon-slot:1.25rem!important}' },
+  // 2026-05-26 → 11-13 的實際症狀:圖示欄不跟側欄的 size(那時是跟密度);釘成 20 = 當時寬鬆密度的值 → size md 的格圖示往右 2px
+  ['圖示欄固定 20、不跟側欄的 size(2026-05-26 → 11-13 寬鬆密度 × size md 的實際症狀)', { css: '[data-sidebar="wrapper"]{--sidebar-rail-icon-slot:1.25rem!important}' },
     { center: true },
     (res) => MD_CENTER_KEYS.every((k) => WIDTH_RULES.every((rule) => centerRed(res, k, rule))) && LG_CENTER_KEYS.every((k) => centerGreen(res, k))],
-  // 同一個症狀的另一半:釘成 16 = 當時一般密度的值 → size lg 的格圖示往左 2px(F3 / F4 的側欄外框繼承到的也是這個 16,同樣紅)
-  ['圖示欄固定 16、不跟側欄的 size(2026-05-26 → 11-13 一般密度 × size lg 的實際症狀)', { css: '[data-sidebar="wrapper"]{--sidebar-rail-icon-slot:1rem!important}' },
+  // 同一個症狀的另一半:釘成 16 = 當時標準密度的值 → size lg 的格圖示往左 2px(F3 / F4 的側欄外框繼承到的也是這個 16,同樣紅)
+  ['圖示欄固定 16、不跟側欄的 size(2026-05-26 → 11-13 標準密度 × size lg 的實際症狀)', { css: '[data-sidebar="wrapper"]{--sidebar-rail-icon-slot:1rem!important}' },
     { center: true },
     (res) => LG_CENTER_KEYS.every((k) => WIDTH_RULES.every((rule) => centerRed(res, k, rule))) && MD_CENTER_KEYS.every((k) => centerGreen(res, k))],
   // 樣式檔「衍生值」段的選擇器漏了 SidebarProvider 外層:外層沿用整頁 / 區塊算好的值(圖示欄用備用值 16)→ size lg 少 4px;size md 本來就等於那個值。

@@ -106,6 +106,48 @@ try {
     + 'if(/--focus-cell-probe(&|$)/.test(fcq)){var fcIn=function(el){return !!(el&&el.closest&&el.closest("[data-data-table-outer]"))};'
     + 'var fcSd=Object.getOwnPropertyDescriptor(Element.prototype,"scrollTop");Object.defineProperty(Element.prototype,"scrollTop",{configurable:true,get:fcSd.get,set:function(v){if(!fcIn(this))fcSd.set.call(this,v)}});'
     + 'var fcSo=Element.prototype.scrollTo;Element.prototype.scrollTo=function(){if(!fcIn(this))return fcSo.apply(this,arguments)}}'
+    // 第十五、十六個違規(2026-12-01,I51 / I52;BL-159 整列置中):只打第一行對齊夾具裡寫了 verticalAlign="middle" 的組合(依網址 tblcfg 分),
+    //   ⑮ 成員表那組(欄裡有 t_title 的只有它)把格子改回靠上 = 置中沒生效 → I51「各格內容 … 中線 = 列中線」必紅;明寫 top 的對照組不受影響。
+    //      只打 t_title 那組:⑳ 要用「只有自訂格(兩行 + 32 下拉)」那組的明寫 middle 當真的置中來比,⑮ 打到它就互相遮蔽;
+    //   ⑯ 該擋下的三種表(可編輯欄 / 換行欄 / cellErrors)反而整格置中 = 沒退回第一行規則 → I52「退回第一行規則」必紅。
+    + 'var rhq=decodeURIComponent(location.search);'
+    + 'if(/first-line-matrix/.test(rhq)&&/"verticalAlign":"middle"/.test(rhq)){var rhs=document.createElement("style");'
+    + 'rhs.textContent=/"editable":true|t_wrap|"errors":true/.test(rhq)'
+    + '?"[data-cell-id]{align-items:center!important}[data-cell-id]>span:last-child{align-self:stretch!important;align-items:center!important}"'
+    + ':(/t_title/.test(rhq)?"[data-cell-id]{align-items:flex-start!important}[data-cell-id]>span:last-child{align-self:flex-start!important}":"")'
+    // ⑲(2026-12-01 驗證必修,I51「置中對靠上逐列等高」):只拿掉置中那個第一行盒(FIRST_LINE_BOX_MIDDLE:self-center + 最小高)的最小高
+    //   = 只有自訂文字格的表置中後變矮(md 41 → 39)→「只有自訂文字格」那幾組必紅(驗證者第三輪:帶數字欄的組抓不到這個方向)
+    + '+"[class*=\'self-center\'][class*=\'min-h-[var(--table-first-line)]\']{min-height:0!important}";'
+    + 'document.head.appendChild(rhs)}'
+    // ⑳(2026-12-01,I51「不寫 = 自動」;預設改回靠上):第一行夾具裡跟內容長、沒寫 verticalAlign 的組,夾具讀到的網址參數補上 verticalAlign:"top"
+    //   = 表格把「不寫」當成 top(resolveVerticalAlign(verticalAlign ?? 'top', …) 的樣子,不是用 CSS 仿)→
+    //   「不寫 = 自動|只有自訂格(兩行 + 32 下拉):沒有擋因 = 明寫 middle」必紅;擋下的表與全部單行的表本來就畫成一樣,不受影響。
+    + 'var dq=new URLSearchParams(location.search),dc=dq.get("tblcfg");'
+    + 'if(/first-line-matrix/.test(dq.get("id")||"")&&dc){try{var dj=JSON.parse(dc);'
+    + 'if(dj.hug===true&&!("verticalAlign" in dj)){'
+    // ㉑(2026-12-01,I52「擋下的三種表 + 不寫 = 明寫 top」):換行欄那組(欄 = c_span + t_wrap)不寫 verticalAlign 時反而整格置中
+    //   = 自動被擋卻照樣置中 → I52「有換行欄 + 不寫 verticalAlign:= 明寫 top」必紅(只打這一組;I14 等其他擋下的表不動)
+    + 'if(JSON.stringify(dj.cols)===\'["c_span","t_wrap"]\'){var wfs=document.createElement("style");'
+    + 'wfs.textContent="[data-cell-id]{align-items:center!important}[data-cell-id]>span:last-child{align-self:stretch!important;align-items:center!important}";'
+    + 'document.head.appendChild(wfs)}'
+    + 'else{dj.verticalAlign="top";dq.set("tblcfg",JSON.stringify(dj));history.replaceState(history.state,"",location.pathname+"?"+dq.toString()+location.hash)}'
+    + '}}catch(e){}}'
+    // 第十四、十七、十八個違規(I50;依網址只打第一行夾具裡傳了 x 的組合,互不遮蔽):
+    //   ⑭ 一般組合:表格根元素的 --table-standard-row 被 !important 蓋成無效值 = standardRowHeight 沒生效 →「生效標準列高 = 56」「虛擬捲動估計值 = x」必紅;
+    //   ⑰ 格子裡的表格(c_inner):內層根元素不自己宣告、改成繼承 = 修前內層吃到外層 x 的樣子 →「內層列高 = 40」必紅(⑭ 會把外層也蓋掉、遮住這條,所以分開);
+    //   ⑱ 拖曳(drag):根元素外的影子外殼拿不到 x = 修前影子 40 的樣子 →「影子列高 = 被拖那一列」必紅。
+    //   ⑭ 只打「md 固定列高 x=56」那一組與有表身上限的組(虛擬捲動估計值、Dialog;2026-12-02 起收窄):其餘五組 I50 標準列高留給 ㉖ 量「往下推 1px」,
+    //      不被 ⑭ 的「x 沒生效」遮住(「md 固定列高 x=56」那組兩個注入都打到,㉖ 的判定對它只要求紅、不是儀器失效)。
+    + 'if(/first-line-matrix/.test(rhq)&&/"standardRowHeight"/.test(rhq)){var sxs=document.createElement("style");'
+    + 'var sx14=/"maxHeight"/.test(rhq)||(/"hug":false/.test(rhq)&&/"standardRowHeight":56/.test(rhq)&&/"rowCount":3/.test(rhq));'
+    + 'sxs.textContent=/c_inner/.test(rhq)?"[data-first-line-inner] [data-table-size]{--table-standard-row:unset!important}"'
+    + ':/"drag":true/.test(rhq)?"[data-table-size]:not([data-data-table-outer]){--table-standard-row:initial!important}"'
+    + ':sx14?"[data-data-table-outer]{--table-standard-row:initial!important}":"";'
+    // ㉖(2026-12-02,I50「每一格第一行中線」;fable-r7/framing-i50.md 第 4 節):第一行夾具裡傳了 x 的組合,每一格的直接子元素往下推 1px
+    //   (translate,不動版面、不改定位方式)= 第一行往下掉 1px → I50 六組「每一格第一行中線」必紅、不是儀器失效(判定在下方「㉖ 的判定」)。
+    //   舊量法(字面盒、期望值不扣分隔線)在字面盒不對稱的字型(CI)下會漏報這 1px:固定列 −1 + 1 = 0、跟內容長 −0.5 + 1 = +0.5 踩線過。
+    + 'sxs.textContent+="[data-first-line-fixture] :is([role=cell],[role=gridcell])>*{translate:0 1px!important}";'
+    + 'document.head.appendChild(sxs)}'
     + '</script>'
   const iframeHtml = join(copy, 'iframe.html')
   const html = readFileSync(iframeHtml, 'utf8')
@@ -114,9 +156,53 @@ try {
   //   ⑨ 布林格控件的延伸區拿掉 = 修前(只有控件本身能點)—— 一般模式空白處切換 / 滑過、試算表「已選再點」必紅;
   //   ⑩ 訂閱範例(格 id 以 C- 開頭)沒選中的格也鋪延伸區 = 試算表第一下就切換 —— 「第一下只選格」必紅。
   //      ⑩ 只打訂閱範例:I33 主迴圈在 SKU 範例上用 elementFromPoint 找「不屬於控件的落點」,鋪了延伸區就找不到、紅成儀器失效,那不算被抓。
+  // 第十四個違規(I50 標準列高)改在上方 BREAK 依網址注入(與 ⑰ ⑱ 互斥,免得互相遮蔽)。
   const BREAK_CSS = '<style>[data-bool-stretch]::before{display:none!important}'
     + '[data-cell-id^="C-"][data-dt-select-first] [data-bool-stretch]::before{display:block!important}</style>'
   writeFileSync(iframeHtml, html.replace('<head>', '<head>' + BREAK + BREAK_CSS))
+  // ㉒(2026-12-01,I53;BL-172):建置複本的 JS 裡,measureKeepingMountedRows「把仍掛著的列量回真實高度」那個迴圈改成空迴圈
+  //   = 修前只清不量(virtualizer.measure())→ I53「寬鬆密度載入展示「自動行高」」必紅(列 0 壓到列 1)。
+  //   `elementsCache.values()` 只出現在那支輔助函式(TanStack virtual-core 自己用 forEach / get / set),打中 0 處 = 壓縮寫法變了,meta-test 無效。
+  const MEASURE_BACK_RE = /[A-Za-z_$][\w$]*\.elementsCache\.values\(\)/g
+  let measureBackHits = 0
+  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
+    const p = join(copy, 'assets', f)
+    const text = readFileSync(p, 'utf8')
+    const hits = text.match(MEASURE_BACK_RE)?.length ?? 0
+    if (hits) { writeFileSync(p, text.replace(MEASURE_BACK_RE, '[].values()')); measureBackHits += hits }
+  }
+  if (measureBackHits === 0) { console.error('✗ 建置裡找不到 measureKeepingMountedRows 的 elementsCache.values()(壓縮後的寫法變了?)—— ㉒ 打不到,meta-test 無效'); process.exit(1) }
+  // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref 量列高那一呼叫(`X.measureElement(Y)`,單一參數;虛擬化器自己的量法是三個參數,不會中)
+  //   前面插一個全域旗標,iframe.html 的聽者在拖曳把手按下到放開 / Esc 之間把旗標打開 = 修前「拖曳中整個略過 measureElement」→
+  //   I53「拖曳中往下捲」「拖曳中往上捲」必紅(不是儀器失效)。打中 0 處 = meta-test 無效。
+  const FREEZE_RE = /([A-Za-z_$][\w$]*)\.measureElement\(([A-Za-z_$][\w$]*)\)/g
+  let freezeHits = 0
+  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
+    const p = join(copy, 'assets', f)
+    const text = readFileSync(p, 'utf8')
+    const hits = text.match(FREEZE_RE)?.length ?? 0
+    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '(window.__dtFreeze||$1.measureElement($2))')); freezeHits += hits }
+  }
+  if (freezeHits === 0) { console.error('✗ 建置裡找不到列 ref 的 measureElement(el) 呼叫(壓縮後的寫法變了?)—— ㉓ 打不到,meta-test 無效'); process.exit(1) }
+  const FREEZE_JS = '<script>document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("[data-hover-row-index]"))window.__dtFreeze=true},true);'
+    + 'document.addEventListener("pointerup",function(){window.__dtFreeze=false},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")window.__dtFreeze=false},true);'
+    // ㉔(2026-12-02,I15 切密度;BL-176):I15 切密度那兩趟(網址帶 dtswitch=1),盯 data-density / data-ui-size 的 MutationObserver 一律不掛
+    //   = 密度訊號失效(修前三區等高從來沒接上密度)→ I15「切密度|情境 A / B」必紅(不是儀器失效)。
+    //   只打這兩趟:同一則範例的參考載入與 I53「寬鬆密度載入」不打 —— 第一版打整則範例,估計值在載入時就不再更新,反而把 ㉒ 的紅遮住(2026-12-02 實測)。
+    + 'if(/dtswitch=1/.test(location.search)){var mop=MutationObserver.prototype.observe;'
+    + 'MutationObserver.prototype.observe=function(t,o){if(o&&o.attributeFilter&&o.attributeFilter.indexOf("data-density")>=0)return;return mop.call(this,t,o)}}</script>'
+  const iframeNow = readFileSync(iframeHtml, 'utf8')
+  writeFileSync(iframeHtml, iframeNow.replace('<head>', '<head>' + FREEZE_JS))
+  // ㉕(2026-12-02,G1–G7;BL-177 列拖曳的落點):只打展示「列拖曳 × 虛擬捲動」與第一行夾具(依 story id 分;其他範例不受影響),
+  //   拖曳中(浮影在)document.elementsFromPoint 一律回空 = 落點判定看不到指標底下的列 →
+  //   G1 / G2 / G6 / G7(該有落點的情境)紅在「沒有落點」—— 不是儀器失效:G 組的儀器只量元素外框,不呼叫 elementsFromPoint;
+  //   G3–G5(表頭上 / 表格外 / 原位放開,本來就該沒有落點)照綠,原始碼規則式照綠。判定在下方「㉕ 的判定」那一段。
+  //   第一行夾具(2026-12-02 第六輪,G7 的自動行高那一半):I53 (d)(e)「落點線所在的列 = 指標底下那一列」兩條紅在「沒有落點」(不是儀器失效)。
+  //   夾具其他拖曳情境(I53 (c) 拖起來 / 取消、I50 拖曳影子)只量外框與影子,不讀落點。
+  const INJECT_25 = '<script>if(/--row-drag-with-virtualization(&|$)|--first-line-matrix(&|$)/.test(decodeURIComponent(location.search))){var efp25=Document.prototype.elementsFromPoint;'
+    + 'Document.prototype.elementsFromPoint=function(){var g=[].some.call(document.querySelectorAll("[aria-hidden=\\"true\\"]"),function(el){return el.querySelector(":scope > [role=\\"row\\"]")&&!el.closest("[data-data-table-outer]")});'
+    + 'return g?[]:efp25.apply(this,arguments)}}</script>'
+  writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_25))
   resignBuildManifest(copy)
   const { status: code, text } = runGate([`--build=${copy}`])
   if (code === 0) { console.error('✗ 注入違規後 gate 未 FAIL(I6 font detection 失效)'); ok = false }
@@ -141,8 +227,68 @@ try {
   else if (!/✗ I45 \| 試算表:格游標 = PRD-0420:price/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「格游標 + 焦點在表格裡」那條沒有紅 —— 不能證明 focusCell 沒放焦點會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 試算表:之後按 ↓ 從那一格走/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「之後按 ↓ 從那一格走」那條沒有紅 —— 不能證明方向鍵接不上會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 一般模式:捲進畫面、焦點落在那一格/.test(text)) { console.error('✗ 表格程式捲動被吞後 I45「一般模式:捲進畫面」那條沒有紅 —— 不能證明 focusCell 沒捲過去會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I50 \| md 固定列高 x=56:生效標準列高 = 56/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「生效標準列高」那條沒有紅 —— 不能證明 standardRowHeight 沒生效會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I50 \| 虛擬捲動估計值 = x/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「虛擬捲動估計值」那條沒有紅 —— 不能證明估計值跟著 x 會被量到\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I50 \| 格子裡的表格\(外層 x=56、內層沒傳\):內層列高 = 40/.test(text)) { console.error('✗ 內層表格改成繼承外層後 I50「內層列高 = 40」那條沒有紅 —— 不能證明巢狀表格吃到外層 x 會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I50 \| 拖曳影子\(固定列高 x=56\):影子列高 = 被拖那一列/.test(text)) { console.error('✗ 影子外殼拿不到 x 後 I50「影子列高 = 被拖那一列」那條沒有紅 —— 不能證明影子不跟 x 會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I51 \| 置中對靠上逐列等高\|只有自訂文字格 md\b(?! x=56)/.test(text)) { console.error('✗ 只拿掉置中盒的最小高後 I51「置中對靠上逐列等高|只有自訂文字格 md」那條沒有紅 —— 不能證明置中改列高會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!['sm', 'lg', 'md x=56'].every((g) => text.includes(`✗ I51 | 置中對靠上逐列等高|只有自訂文字格 ${g} |`))) { console.error('✗ 只拿掉置中盒的最小高後 I51「只有自訂文字格」sm / lg / md x=56 三組沒有全紅 —— 驗證者實量這三組都該變矮(33 → 31、49 → 47、57 → 55)\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I53 \| 寬鬆密度載入展示「自動行高」虛擬捲動表 1:已掛上的列不重疊/.test(text)) { console.error('✗ 量回仍掛著的列那段拿掉後 I53「寬鬆密度載入」那條沒有紅 —— 不能證明只清不量會被抓\n' + text.slice(-1500)); ok = false }
+  else if (/✗ I53 \| 寬鬆密度載入[^\n]*儀器失效/.test(text)) { console.error('✗ ㉒ 之後 I53 紅在儀器失效,不是量到重疊 —— 不能算被抓\n' + text.slice(-1500)); ok = false }
+  // 只認重疊那條(同一趟另有「落點線所在的列 = 指標底下那一列」一條,由 ㉕ 的判定管;2026-12-02 第六輪起分開記)
+  else if (!['拖曳中往下捲', '拖曳中往上捲'].every((k) => text.split('\n').some((l) => l.startsWith(`✗ I53 | ${k}`) && l.includes('新掛上的列不重疊') && !l.includes('儀器失效')))) { console.error('✗ 拖曳中不量列(㉓)後 I53「拖曳中往下捲 / 往上捲」沒有都紅在重疊上 —— 不能證明拖曳中才捲進來的列重疊會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!['情境 A', '情境 B'].every((k) => text.split('\n').some((l) => l.startsWith(`✗ I15 | 切密度|${k}`) && !l.includes('儀器失效')))) { console.error('✗ 密度觀察失效(㉔)後 I15「切密度|情境 A / B」沒有都紅在列高上 —— 不能證明切密度沒重量會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I51 \| 不寫 = 自動\|只有自訂格\(兩行 \+ 32 下拉\):沒有擋因 = 明寫 middle/.test(text)) { console.error('✗ 預設改回靠上後 I51「不寫 = 自動|只有自訂格」那條沒有紅 —— 不能證明預設置中會被守住\n' + text.slice(-1500)); ok = false }
+  else if (/✗ I51 \| 不寫 = 自動\|只有自訂格\(兩行 \+ 32 下拉\):儀器對照/.test(text)) { console.error('✗ 只改「不寫」的注入卻讓 I51「明寫 top 與明寫 middle 量得出差別」對照也紅 —— 注入打到明寫的組,對照組不成立\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I52 \| 有換行欄 \+ 不寫 verticalAlign:= 明寫 top/.test(text)) { console.error('✗ 換行欄那組不寫時反而整格置中後 I52「不寫 = 明寫 top」那條沒有紅 —— 不能證明自動被擋卻置中會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I51 \| 整列置中:各格內容/.test(text)) { console.error('✗ 置中的表改回靠上後 I51「各格內容 … 中線 = 列中線」那條沒有紅 —— 不能證明置中沒生效會被抓\n' + text.slice(-1500)); ok = false }
+  else if (/✗ I51 \| 同一張表明寫 top/.test(text)) { console.error('✗ 只打 middle 組合的注入卻讓 I51 對照組也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I52 \| 有可編輯欄 \+ verticalAlign="middle":退回第一行規則/.test(text)) { console.error('✗ 該擋下的表整格置中後 I52「退回第一行規則」那條沒有紅 —— 不能證明沒擋下會被抓\n' + text.slice(-1500)); ok = false }
   else if (/✗ I45 \| 試算表:找不到的 SKU/.test(text) || /✗ I45 \| 試算表:不進編輯/.test(text)) { console.error('✗ 只動焦點的注入卻讓 I45「找不到的 SKU」或「不進編輯」對照列也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
-  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去,exit ' + code + ')')
+  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去 + I50 標準列高沒生效 / 估計值沒跟上 / 格子裡的表格吃到外層 x / 拖曳影子不跟 x + I51 置中沒生效 / 置中改了列高(只有自訂文字格)/ 預設改回靠上 + I52 該擋下的表沒退回 / 不寫時被擋卻置中 + I53 清快取不量回掛著的列 / 拖曳中不量新列 + I15 切密度沒重量,exit ' + code + ')')
+  // ㉕ 的判定(獨立一段:上面那串只要有一條沒抓到就停在那裡,這段不受它影響、各自判)
+  {
+    const miss = []
+    for (const id of ['G1', 'G2', 'G6', 'G7']) {
+      if (!new RegExp(`✗ ${id} \\| [^\\n]*\\| [^\\n]*沒有落點`).test(text)) miss.push(`${id} 沒有紅在「沒有落點」`)
+    }
+    if (/✗ G\d \| [^\n]*\| 儀器失效/.test(text)) miss.push('G 組有一條紅在儀器失效 —— 不能算被抓')
+    for (const id of ['G3', 'G4', 'G5']) {
+      if (!new RegExp(`✓ ${id} \\| `).test(text) || new RegExp(`✗ ${id} \\| `).test(text)) miss.push(`${id} 不是全綠(本來就該沒有落點,注入不該影響它)`)
+    }
+    if (/✗ G \| 原始碼/.test(text) || !/✓ G \| 原始碼\|/.test(text)) miss.push('原始碼規則式沒有全綠(注入只改瀏覽器裡的 elementsFromPoint)')
+    // 第一行夾具(I53 (d)(e) 的落點那兩條;2026-12-02 第六輪):紅在「沒有落點」、不是儀器失效。
+    // 同一趟的重疊那兩條:框架原本要它們「照綠」,但同一次注入裡 ㉓(拖曳中不量列)也打在這兩趟、刻意讓它們紅在重疊上 ——
+    // 這裡只要求它們不是儀器失效(拖得起來、浮影在、新列掛得上 = ㉕ 沒有弄壞量具),紅的成因由上方 ㉓ 那條認。
+    const lines = text.split('\n')
+    for (const k of ['拖曳中往下捲', '拖曳中往上捲']) {
+      const drop = lines.filter((l) => l.startsWith(`✗ I53 | ${k}`) && l.includes('落點線所在的列 = 指標底下那一列'))
+      if (drop.length !== 1 || drop[0].includes('儀器失效') || !drop[0].includes('沒有落點')) miss.push(`I53「${k}…落點線所在的列 = 指標底下那一列」沒有紅在「沒有落點」(${drop[0]?.slice(0, 160) ?? '沒有這一行或不是紅'})`)
+      if (lines.some((l) => l.startsWith(`✗ I53 | ${k}`) && l.includes('新掛上的列不重疊') && l.includes('儀器失效'))) miss.push(`I53「${k}…新掛上的列不重疊」紅在儀器失效 —— ㉕ 弄壞了重疊那條的量具`)
+    }
+    if (miss.length) { console.error('✗ ㉕ 拖曳中 elementsFromPoint 回空:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
+    else console.log('✓ ㉕ 拖曳中 elementsFromPoint 回空 → G1 / G2 / G6 / G7 與 I53 拖曳中往下 / 往上捲的落點那兩條紅在沒有落點,G3–G5 與原始碼規則式照綠,I53 重疊那兩條沒有變成儀器失效')
+  }
+  // ㉖ 的判定(獨立一段):I50 六組「每一格第一行中線」都紅、不是儀器失效;⑭ 沒打到的五組,偏離的值要正好是往下推的那 1px
+  // (「md 固定列高 x=56」那組 ⑭ 也打到 —— x 沒生效時中線本來就偏 —— 對它只要求紅、不是儀器失效)
+  {
+    const miss = []
+    const lines = text.split('\n')
+    // 完整標籤(data-table-invariants.mjs STD_CASES),後面接「:」—— 只寫前綴會讓「md 自動行高 x=56」同時配到「… x=56 寬鬆密度(+8)」
+    const groups = ['md 固定列高 x=56', 'md 自動行高 x=56', 'sm 自動行高 x=48(size 不影響 x)', 'md 自動行高 x=56 寬鬆密度(+8)', 'md 自動行高 x=20(夾到下限 32)', 'lg 固定列高 x=20 寬鬆密度(夾到下限 40)']
+    for (const g of groups) {
+      // 同一條失敗在輸出裡會印不只一次(失敗清單、「I50 / I52 每一格第一行中線」那一段、FAILURES),先去重
+      const hit = [...new Set(lines.filter((l) => l.startsWith(`✗ I50 | ${g}:每一格第一行中線`)))]
+      if (hit.length !== 1) { miss.push(`「${g}」每一格第一行中線沒有紅(找到 ${hit.length} 行)`); continue }
+      if (hit[0].includes('儀器失效')) { miss.push(`「${g}」紅在儀器失效,不能算被抓`); continue }
+      if (g !== 'md 固定列高 x=56') {
+        const offs = [...hit[0].split(' | ').slice(2).join(' | ').matchAll(/ (-?\d+\.\d\d)(?= \||$)/g)].map((x) => Number(x[1]))
+        if (!offs.length || !offs.every((v) => Math.abs(v - 1) <= 0.01)) miss.push(`「${g}」偏離的值不是 +1.00(${offs.join(' / ') || '讀不到'})`)
+      }
+    }
+    if (miss.length) { console.error('✗ ㉖ 第一行夾具每一格內容往下推 1px:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
+    else console.log('✓ ㉖ 第一行夾具每一格內容往下推 1px → I50 六組「每一格第一行中線」都紅(不是儀器失效;⑭ 沒打到的五組偏離正好 +1.00)')
+  }
 } finally {
   rmSync(copyRoot, { recursive: true, force: true })
 }

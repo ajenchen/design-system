@@ -1,0 +1,43 @@
+// Take for scripts/tests/self_clocked.sh on index.html: focus the field and let the caret blink, type, let it blink
+// again, then two smooth scrolls (CSS scroll-behavior, then scrollIntoView({ behavior: 'smooth' })). The spinners,
+// the rAF marker, the video and the iframe / shadow-root animations run the whole time.
+const RECTS = [['FIELD', '#field'], ['CSS_SPIN', '#css-spin'], ['SMIL_SPIN', '#smil-spin'], ['RAF_TRACK', '#raf-track'],
+  ['LIST', '#list'], ['VIDEO', '#video'], ['IFRAME', '#frame'], ['SHADOW', '#shadow-host'],
+  ['WAAPI_TRACK', '#waapi-track'], ['CSS_TRACK', '#css-track']];
+
+module.exports = {
+  config: { base: process.env.BASE_URL || 'http://127.0.0.1:5199/', view: { width: 1440, height: 810 } },
+  async run(c) {
+    await c.goto('index.html', 800);
+    const p = c.page;
+    for (const [name, sel] of RECTS) await c.rect(name, p.locator(sel));
+    c.mark('start');
+    await c.hold(20);
+    const f = await p.locator('#field').boundingBox();
+    await c.place(f.x + 40, f.y + f.height / 2);
+    c.mark('focus');
+    await c.click(3);
+    await c.hold(150);
+    c.mark('blinkA_end');
+    await c.type('hello', 3);
+    c.mark('typed');
+    await c.hold(150);
+    c.mark('blinkB_end');
+    await p.evaluate(() => document.querySelector('#list').scrollTo({ top: 600 }));
+    c.mark('scroll1');
+    await c.hold(60);
+    await p.evaluate(() => document.querySelector('#row2').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    c.mark('scroll2');
+    await c.hold(60);
+    // the product steers its own animations: reverse(), then 2x; a CSS pause and release
+    c.mark('wa_start');
+    await c.hold(40);
+    await p.evaluate(() => { window.__demo.reverse(); window.__demo.hold(true); });
+    c.mark('wa_reverse');
+    await c.hold(40);
+    await p.evaluate(() => { window.__demo.speed(2); window.__demo.hold(false); });
+    c.mark('wa_speed');
+    await c.hold(40);
+    c.mark('end');
+  },
+};

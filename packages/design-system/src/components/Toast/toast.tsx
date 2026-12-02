@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Toaster as SonnerToaster, toast as sonnerToast } from 'sonner'
 import { Notice, useInverseTheme, type NoticeVariant } from '@/design-system/components/Notice/notice'
 import { Button } from '@/design-system/components/Button/button'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * Toast — 非阻斷式浮動通知
@@ -34,7 +35,8 @@ export interface ToastOptions {
 
 type ToastAnnouncement = {
   level: 'polite' | 'assertive'
-  message: string
+  /** 要播報的幾段字(標題、描述);接成一句的接字在 ToastLiveRegions 依 I18nProvider 決定 */
+  parts: string[]
   sequence: number
 }
 
@@ -54,7 +56,7 @@ function publishToastAnnouncement(options: ToastOptions) {
   const isCritical = options.variant === 'error' || options.variant === 'warning'
   const announcement: ToastAnnouncement = {
     level: isCritical ? 'assertive' : 'polite',
-    message: [options.title, options.description].filter(Boolean).join('。'),
+    parts: [options.title, options.description].filter((part): part is string => !!part),
     sequence: ++toastAnnouncementSequence,
   }
 
@@ -64,6 +66,10 @@ function publishToastAnnouncement(options: ToastOptions) {
 function ToastLiveRegions() {
   const politeRef = React.useRef<HTMLDivElement>(null)
   const assertiveRef = React.useRef<HTMLDivElement>(null)
+  // 標題與描述接成一句播報的接字:I18nProvider `toast.announcementSeparator` → 預設全形句號「。」(英文產品換成句點加空白「. 」;
+  // 研究 158 第 5 節 —— 2026-12-01 前寫死「。」,英文介面播報成「Saved。Your changes are live」)
+  const { t } = useI18n()
+  const separator = t('toast', 'announcementSeparator', '。')
 
   React.useEffect(() => subscribeToToastAnnouncements((announcement) => {
     const region = announcement.level === 'assertive' ? assertiveRef.current : politeRef.current
@@ -72,8 +78,8 @@ function ToastLiveRegions() {
     // Replace the text node instead of assigning the same React string again. That guarantees an
     // observable child-list mutation even when two consecutive toasts have identical copy.
     region.dataset.announcementSequence = String(announcement.sequence)
-    region.replaceChildren(region.ownerDocument.createTextNode(announcement.message))
-  }), [])
+    region.replaceChildren(region.ownerDocument.createTextNode(announcement.parts.join(separator)))
+  }), [separator])
 
   return (
     <>
@@ -183,7 +189,7 @@ export interface ToasterProps {
   position?: 'top-left' | 'top-right' | 'top-center' | 'bottom-left' | 'bottom-right' | 'bottom-center'
   /**
    * 通知清單(sonner 的 `<section>` 地標)的無障礙名稱,預設「通知」。sonner 會在後面接上跳進清單的快捷鍵(「通知 alt+T」)。
-   * DS 預設文案 = 中文(lib/i18n/README.md「Fallback chain」3);2026-10-20 前沒傳,地標名稱是 sonner 預設英文「Notifications alt+T」,
+   * DS 預設文案 = 中文(lib/i18n/README.md「Fallback chain」3;這裡的值 → I18nProvider `toast.containerAriaLabel` → 預設);2026-10-20 前沒傳,地標名稱是 sonner 預設英文「Notifications alt+T」,
    * 同一則 Toast 的關閉鈕卻是「關閉通知」(獨立驗證 OV-V05)。
    */
   containerAriaLabel?: string
@@ -194,7 +200,10 @@ export interface ToasterProps {
 // 覆蓋 viewport(非 portal — sonner 全庫 0 createPortal,2026-07-04 grep 驗證)。
 // 保留 forwardRef 簽名以符合 DS 統一 API(consumer 可 typecheck 傳 ref)。
 const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
-  ({ position = 'bottom-right', containerAriaLabel = '通知', ...props }, _ref) => { // i18n-allow: DS default; consumer override via containerAriaLabel prop
+  ({ position = 'bottom-right', containerAriaLabel: containerAriaLabelProp, ...props }, _ref) => {
+    // 地標名稱:containerAriaLabel prop → I18nProvider `toast.containerAriaLabel` → 預設「通知」(lib/i18n/README.md「Fallback chain」)
+    const { t } = useI18n()
+    const containerAriaLabel = containerAriaLabelProp ?? t('toast', 'containerAriaLabel', '通知')
     return (
       <>
         <SonnerToaster

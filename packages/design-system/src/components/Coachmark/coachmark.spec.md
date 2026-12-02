@@ -15,13 +15,13 @@ benchmark:
 
 ## 定位
 
-Coachmark 是**主動推送的功能介紹浮層**——anchor 到特定 UI 元素,帶 media + title + description + footer 按鈕列,用於首次功能介紹 / onboarding 多步導覽 / 新功能提示。
+Coachmark 是**主動推送的功能介紹浮層**——anchor 到特定 UI 元素(或不指定錨點、固定在畫面右下角,見「固定在畫面右下角(不指定錨點)」),帶 media + title + description + footer 按鈕列,用於首次功能介紹 / onboarding 多步導覽 / 新功能提示。
 
-**實作基礎**:Popover 的 composition pattern——完全消費 Popover 的定位、動畫、焦點管理、overlay-surface padding 系統,不自寫浮層邏輯。差別:(1) **Header 可選**(`kind="tips" | "new-features" | ReactNode`;single-step 常無 header、multi-step tour 建議帶 header 提示整體脈絡),(2) 有 **Media 區**(可選,頂部 full-width 圖 / 截圖 / illustration),(3) Footer 是 `justify-between`(左 step 計數 / 右 actions)而非 `justify-end`,(4) Footer 上方**不畫分隔線**(見「與 Popover 的關係」)。
+**實作基礎**:Popover 的 composition pattern——完全消費 Popover 的定位、動畫、焦點管理、overlay-surface padding 系統,不自寫浮層邏輯(不指定錨點時外層換成 Popover 的 `PopoverSurface`:同一份 Popover 外殼,不經 Radix 的定位、關閉層與焦點鎖;卡片本身仍是同一份)。差別:(1) **Header 可選**(`kind="tips" | "new-features" | ReactNode`;single-step 常無 header、multi-step tour 建議帶 header 提示整體脈絡),(2) 有 **Media 區**(可選,頂部 full-width 圖 / 截圖 / illustration),(3) Footer 是 `justify-between`(左 step 計數 / 右 actions)而非 `justify-end`,(4) Footer 上方**不畫分隔線**(見「與 Popover 的關係」)。
 
 **Layout Family**:非上述 family — composite / multi-section(Media / Body / Footer 多區塊組合)。
 
-`Coachmark` 在本 DS 專指錨定目標、用於解說功能或分步導覽的暫時性浮層；命名不延伸到一般 Tooltip、Popover 或 Dialog。
+`Coachmark` 在本 DS 專指用於解說功能或分步導覽的暫時性浮層(錨定目標,或不指定錨點時固定在畫面右下角)；命名不延伸到一般 Tooltip、Popover 或 Dialog。
 
 ---
 
@@ -103,7 +103,7 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 
 ## Props 結構
 
-- `children` — trigger anchor(用 Popover asChild 定位)。**必為單一 anchor element**(型別 `ReactElement`;asChild Slot 契約,對齊 Popover / Tooltip / HoverCard——多元素 / fragment / string 會 `React.Children.only` runtime 炸,型別收緊讓錯誤提前到 compile 期)
+- `children` — trigger anchor(用 Popover asChild 定位)。**選填**(2026-12-01 起):不傳 = 卡片固定在畫面右下角(見「固定在畫面右下角(不指定錨點)」)。傳的話**必為單一 anchor element**(型別 `ReactElement`;asChild Slot 契約,對齊 Popover / Tooltip / HoverCard——多元素 / fragment / string 會 `React.Children.only` runtime 炸,型別收緊讓錯誤提前到 compile 期)
 - `kind` — `'tips' | 'new-features' | ReactNode`;有值則渲染 Header(tour-level title)
 - `image` — ReactNode 媒體區;不傳則不渲染
 - `mediaRatio` — Media 長寬比(預設 `16/9`,見「Media 區規則」)
@@ -112,9 +112,9 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 - `onSkip` / `onNext` / `onPrev` — footer 按鈕 callback;無 callback 不渲染該按鈕
 - `isLastStep` — `true` 影響 CTA 文字(見下方「CTA 語義表」)
 - `doneLabel` — 單步驟 CTA 自訂文字(預設 `'知道了'`)
-- `labels` — footer 文案覆寫 `Partial<{ previous; skip; next; finish; step(current, total) }>`,與 DS 預設合併(同 `../FileViewer/file-viewer.spec.md` 的 `labels` 先例)。**DS 預設文案 = 中文**〔UD-U1021-20〕(`../../lib/i18n/README.md`「Fallback chain」3:上一步 / 略過 / 下一步 / 完成 / 第 N 步,共 M 步);2026-10-20 前寫死英文 Previous / Skip / Next / Done / `N of M`、而且不能覆寫,跟同一張卡的「知道了」「使用技巧」兩種語言並排(獨立驗證 OV-10)
+- `labels` — 卡片文案覆寫 `Partial<{ previous; skip; next; finish; step(current, total); kindTips; kindNewFeatures; ariaLabel }>`,逐鍵 `labels` → I18nProvider `coachmark.<鍵>` → DS 預設(同 `../FileViewer/file-viewer.spec.md` 的 `labels` 先例;`doneLabel` 同一條路,鍵 `coachmark.doneLabel`;2026-12-01 起,BL-087)。**DS 預設文案 = 中文**〔UD-U1021-20〕(`../../lib/i18n/README.md`「Fallback chain」3:上一步 / 略過 / 下一步 / 完成 / 第 N 步,共 M 步);2026-10-20 前寫死英文 Previous / Skip / Next / Done / `N of M`、而且不能覆寫,跟同一張卡的「知道了」「使用技巧」兩種語言並排(獨立驗證 OV-10)
 - `open` / `onOpenChange` — controlled 控制(多步 tour 由 consumer 管理)
-- `side` / `align` / `sideOffset` — 定位,對齊 Popover props(**`align` 跟隨 trigger 位置:左 → start / 中 → center / 右 → end**,見 `popover.spec.md`「Align 對齊 canonical」SSOT)
+- `side` / `align` / `sideOffset` — 定位,對齊 Popover props(**`align` 跟隨 trigger 位置:左 → start / 中 → center / 右 → end**,見 `popover.spec.md`「Align 對齊 canonical」SSOT);只在有 `children`(錨點)時作用
 
 ### CTA 語義表(世界級 canonical)
 
@@ -144,14 +144,33 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 
 ---
 
+## 固定在畫面右下角(不指定錨點)
+
+〔user 2026-12-01 定案:「我就是要原本完完整整的 coach mark 樣式完全不變完全SSOT只是多了一個可以固定在畫面右下的選項而已」;範圍確認「所以結論會動的就是如你先前所說」 —— 只改下面三點(位置、⌥T、Esc),其餘不動。原話全文與經過見待辦 BL-120〕
+
+不傳 `children`(錨點)時,卡片固定在畫面右下角。
+
+- **卡片本身同一份**:外殼、標題列(× 照舊只在傳 `kind` 時出現)、媒體、標題 / 說明、頁腳按鈕與「CTA 語義表」、寬度、「高度與捲動」,與錨定時是同一份程式(`coachmark.tsx` 的 `card`;外層換成 `../Popover/popover.tsx` 的 `PopoverSurface`,消費同一份 Popover 外殼 class)。沒有角落專用的樣式、收合狀態或閃動點。
+- **哪一種**【AI 推導】:要指著某個元素教「點這裡」(多步導覽的每一步)→ 傳錨點;不必指著元素的功能介紹(版本更新 / What's new)→ 不傳。
+- **位置**:離視窗右、下的距離與 Toast 同一套(`../Toast/toast.spec.md`「落點」:sonner 預設,桌機 24px、視窗寬 600px 以下 16px);數字的鏡像住 `../../tokens/elevation/overlay-geometry.ts` `VIEWPORT_CORNER_OFFSET`,不是 layout-space 的 loose(loose 跟密度切換,這組跟視窗寬切換)。寬照舊;視窗比卡片還窄時縮到「視窗寬 − 左右各一份距離」。以整個視窗為準,不為側欄、面板、AI 入口鈕避讓。
+- **與 Toast、AI 入口鈕同在右下角**:兩邊都不讓位,層級不改(`../../tokens/elevation/elevation.spec.md`「疊放順序」):Toast(`z-[60]`)出現時暫時蓋在卡片上,消失或按 × 後卡片完整露出(Toast 不避讓〔UD-H31〕);卡片(Popover 外殼 `z-50`)蓋在 AI 入口鈕與 AI agent 浮層上。
+- **高度上限**:視窗高 − 下緣距離 − 上緣 collisionPadding(`overlay-geometry.ts` `viewportCornerAvailableHeight`);超過時照「高度與捲動」。
+- **開與關**:沒有觸發點 —— 進頁面就出現傳 `defaultOpen`,或用受控 `open`。關閉:推進鍵 / 略過 / ×(有 `kind` 時)/ `Esc`(焦點在卡片裡);**點外面、焦點離開都不關**(一直停著的卡片不能在使用者按 Tab 或點頁面時就被關掉)。
+- **鍵盤**:開啟時**不搶焦點**。`⌥T` / `Alt+T`(Toast 的熱鍵,`../Toast/toast.spec.md`「A11y 預設」)從頁面跳進卡片,落點 = 卡片容器(同錨定:Tab 才到按鈕、Enter 不誤推進);焦點已在卡片裡時再按一次,照舊跳進 Toast 通知清單。卡片也在頁面 Tab 順序的最後。`Esc` 只在焦點在卡片裡時關閉(`../../lib/overlay-escape.ts` `useEscapeRegion`;不經 Radix 的全文件 `Esc`,所以不會搶走 Dialog 的 `Esc`);關閉後焦點回到進卡片之前的地方(`../../lib/overlay-focus-return.ts` `returnFocusToOpener`)。
+- **讀屏**:卡片出現時 polite 播報「卡片名稱 alt+T」(名稱 = 標題列文字與主標題;熱鍵寫法同 Toast 通知清單的地標名稱「通知 alt+T」);卡片照舊 `role="dialog"`,名稱同錨定。
+- 機械檢查:`scripts/coachmark-corner-invariant.mjs`(靜態:鏡像的距離、斷點、熱鍵 = sonner 建置裡的值;真建置:寬 / 窄視窗卡片右下 = 同頁 Toast 右下、焦點在外 Esc 不關 / 在內關、⌥T 進得去、播報;`--selftest` 各注入一種壞法必紅)
+
+---
+
 ## Media 區規則
 
 - **比例**:預設 16:9(`mediaRatio` prop 預設 `16/9`),由 `AspectRatio` 鎖長寬比 — 同一段 tour 各步驟維持一致比例,consumer 不需自己算高度。需要時 consumer 可傳 `mediaRatio`(如 `4/3` 產品截圖 / `1/1` 方圖 / `3/4` 直式)覆寫
 - **背景**:預設 `bg-muted`(當內容是 illustration 或透明 PNG 時有底色)
 - **邊緣**:圓角切齊靠外殼裁切(見「與 Popover 的關係」)——media 不自帶圓角
-- **位置**【AI 推導 2026-11-13;畫面沒有改,只把原本沒寫的寫下來】:Media 是外殼的一個分區,跟 Header / Body / Footer 同層(見「Anatomy」),分區與分區直接相接、中間不留距離 —— 左右貼外殼內緣;上緣:沒有 Header 時貼外殼頂,有 Header 時貼 Header 底下那條分隔線;下緣直接接 Body(圖 → 內文標題的距離 = PopoverBody 自己的上內距)。Media 不是 Body 裡的內容,所以不套「標頭 → 第一個內容」那張表(SSOT:`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2「適用範圍與量法三點」(1):結構分區 = 元件規格的 Anatomy 明列為跟 Header / Body 同層的一格)。由 `scripts/overlay-story-contract-invariant.mjs` 的 R17(上緣)/ R18(左右)機械檢查(有 / 沒有 Header 的兩則展示 × 一般 / 大密度量像素)
+- **位置**【AI 推導 2026-11-13;畫面沒有改,只把原本沒寫的寫下來】:Media 是外殼的一個分區,跟 Header / Body / Footer 同層(見「Anatomy」),分區與分區直接相接、中間不留距離 —— 左右貼外殼內緣;上緣:沒有 Header 時貼外殼頂,有 Header 時貼 Header 底下那條分隔線;下緣直接接 Body(圖 → 內文標題的距離 = PopoverBody 自己的上內距)。Media 不是 Body 裡的內容,所以不套「標頭 → 第一個內容」那張表(SSOT:`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2「適用範圍與量法三點」(1):結構分區 = 元件規格的 Anatomy 明列為跟 Header / Body 同層的一格)。由 `scripts/overlay-story-contract-invariant.mjs` 的 R17(上緣)/ R18(左右)機械檢查(有 / 沒有 Header 的兩則展示 × 標準 / 寬鬆密度量像素)
 - **支援內容**:image / video / SVG illustration / animated GIF / Lottie
 - **禁止**:不放互動元件(按鈕 / 輸入框)——media 純視覺說明,互動一律走 footer
+- **示意圖**(2026-12-01,下游轉達、user 列入 BL-120 範圍):上一條的「互動元件」= 按了會觸發事件的元件。要畫「介面長什麼樣」的示意時,用本來就不能互動的標記畫(`div` / `span` / 圖片 / SVG;不用 `<button>` / `<input>`、不加 tabindex 與事件),畫成按鈕的樣子可以,整塊示意加 `inert` + `aria-hidden`(點不到、Tab 不進、讀屏不念 —— 圖要講的事寫在標題 / 說明裡)。圖區的風格與配色可以跳脫 DS 的外觀,畫出來的介面架構要看得出是原系統
 
 ---
 
@@ -216,7 +235,7 @@ const steps = [
 
 - ❌ **不用 Coachmark 做錯誤提示**——錯誤是系統回饋使用者動作的結果,用 `Notice` / `Alert` / `Toast`。Coachmark 是主動推送教學,語意相反
 - ❌ **不用 Coachmark 做確認框**——確認破壞性動作必須阻斷流程,改用 `Dialog`
-- ❌ **Media 區不放互動元件**——按鈕 / 輸入 / checkbox 一律走 footer。Media 是視覺說明不是互動區
+- ❌ **Media 區不放互動元件**——按鈕 / 輸入 / checkbox 一律走 footer。Media 是視覺說明不是互動區(畫成按鈕樣子、`inert` + `aria-hidden` 的示意可以,見「Media 區規則」示意圖)
 - ❌ **不強迫完成 tour**——永遠提供退出機制(Esc / header Close / 第一步略過鍵)。沒有退出的 onboarding 讓使用者感到被綁架,反而降低完成率。註:header Close 僅在傳 `kind`(有 header)時才 render;無 `kind` 的 multi-step tour 第 2+ 步退出靠 Esc(永遠可用),multi-step 務必傳 `kind` 以提供 header Close 退出入口
 - ❌ **單步驟 CTA 不叫「下一步」**——沒有下一步就不用這個字眼,用 `'知道了'`(或 consumer 經 `doneLabel` 傳「開始使用」這類完成詞)
 - ❌ **有上一步時不同時顯示略過**——使用者投入進度後兩個退出路徑衝突(見 CTA 語義表)
@@ -230,13 +249,14 @@ const steps = [
 - **焦點管理**:Coachmark **刻意抑制 CTA 自動 focus**(`onOpenAutoFocus` preventDefault 後 focus content 容器本身,對齊 `dialog.tsx` 的 `?? content` fallback canonical)——避免使用者還在讀 body 時 CTA 被 auto-focus 偷觸發(焦點在容器上按 Enter 無動作);按 Tab 移到 content 內第一個 tabbable(單步無 header 即推進 CTA;有 header 會先到 PopoverHeader 右上 Close X,多步則先經上一步 / 略過;內容區捲得動時,Close X 之後先到內容區,見「高度與捲動」)。焦點**不**停在 trigger:non-modal Popover 焦點在 content 樹外時按 Tab 會觸發 focus-outside dismiss 誤關閉浮層,CTA 鍵盤永遠到不了(2026-07-05 D4 修;dismiss 機制詳 `popover.spec.md` A11y 段)。關閉時焦點 return to trigger(Radix 預設 `onCloseAutoFocus`,未 override)
 - **Esc 關閉**:預設啟用——user 按 Esc 透過 Radix `onOpenChange` 關閉浮層(效果等同退出),**不觸發 `onSkip` callback**(Esc 是「關閉浮層」非「明確 skip」;若需區分 Esc-退出 vs Skip-按鈕 的追蹤事件,consumer 在略過鍵的 `onSkip` 處理)
 - **ARIA**:trigger 自動 `aria-expanded` / `aria-controls`,content `role="dialog"`(Radix 預設)
+- **不指定錨點(固定在畫面右下角)時**:焦點、`Esc`、鍵盤跳入與播報跟上面不同 —— 開啟不搶焦點、`Esc` 只在焦點在卡片裡才關、`⌥T` / `Alt+T` 跳進卡片、polite 播報,規則見「固定在畫面右下角(不指定錨點)」
 - **Step 計數 tabular-nums**:螢幕閱讀器讀「第 2 步,共 3 步」語意清楚(完整句子,與 Steps 讀屏文字同一句)
 
 ---
 
 ## 邊界狀態
 
-disabled / layout-space 繼承 Popover(鎖 `data-layout-space="md"` 保持 header py-tight 精簡;ui-size / 控件大小跟觸發點那一區),SSOT 見 `tokens/density/density.spec.md` 情境 1「浮層跟觸發點」;empty(title + description 都不傳)則 Body 不渲染(已於「Props 結構」規定);loading 由 consumer 決定。
+disabled / layout-space 繼承 Popover(鎖 `data-layout-space="md"` 保持 header py-tight 精簡;ui-size / 控件大小跟觸發點那一區 —— 不指定錨點時沒有觸發點,跟頁面),SSOT 見 `tokens/density/density.spec.md` 情境 1「浮層跟觸發點」;empty(title + description 都不傳)則 Body 不渲染(已於「Props 結構」規定);loading 由 consumer 決定。
 
 - **步數 > 5**:元件不機械限制 — `step.total` 照實顯示(如「6 of 8」);≤ 5 是設計建議(見 Multi-step Tour),超過應改靜態 onboarding 頁
 - **無 `image`**:整個 Media 區不渲染(非 skeleton 佔位,見「Props 結構」)
@@ -256,6 +276,7 @@ disabled / layout-space 繼承 Popover(鎖 `data-layout-space="md"` 保持 heade
 
 ## 變更紀錄
 
+- 2026-12-01:錨點(`children`)改選填,不傳 = 固定在畫面右下角(BL-120;user 2026-12-01 定案,見「固定在畫面右下角(不指定錨點)」)。卡片樣式、內容、按鈕、× 規則不變;Toast、AI 入口鈕、層級表不變。「Media 區規則」補示意圖一條。
 - 2026-11-22:高度改成內容驅動(A63-COACHMARK)。拿掉「❌ Description 不寫超過 3 行」—— 那一條是 2026-04-19 `ee3e8f83`(標題是 ScrollArea thumb token 的修正)順手加進來的,沒有 user 決定紀錄(user 11-22:「我不記得我有定義過coachmark上限三行」);改照 user 11-22 拍板的「丙」:高度隨內容、最高到可用高度、超過時 Header / Footer 固定、內容區(Media + Body)捲動(見「高度與捲動」)。設計原則頁兩則「不超過 3 行」同步拿掉 / 改寫。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)

@@ -160,11 +160,12 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
   value={[startIso, endIso]}           // [string | null, string | null] | null
   onChange={([start, end]) => ...}
   size="sm" | "md" | "lg"              // default md,對齊 field-height family
-  placeholder={['Start date', 'End date']}   // 雙 placeholder
+  placeholder={['入住日期', '退房日期']}   // 雙 placeholder(也是兩顆端點鈕的讀屏名稱);沒傳 = labels / I18nProvider `date-picker.rangeStartPlaceholder` / `rangeEndPlaceholder`(帶時間 `rangeStartDateTimePlaceholder` / `rangeEndDateTimePlaceholder`),預設「開始日期 / 結束日期」(帶時間同字;2026-12-01 BL-128 前寫死英文 Start date / End date;依據見下方「A11y 預設」端點鈕那條)
   disabled
   clearable                             // 一次清空兩端點
   formatOptions                         // Intl.DateTimeFormatOptions,與 single 共用
   locale                                // 預設 'zh-TW';也決定日曆面週首日(見「週起始日」)
+  format                                // 選填,(date: Date) => string:日期段寫法函式,與 single 共用(見「格式化」日期段寫法)
   weekStartsOn={prefs.weekStartsOn}     // 選填,0 = 週日 … 6 = 週六;沒傳由 locale 推,與 single 共用(app 層同一個值)
   showTime                              // 啟用時間欄位 → value 變 [datetime, datetime]
   showSeconds                           // showTime 時是否顯示秒
@@ -202,12 +203,12 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
   - 外框取捨的確認結果(「確認的話」的那個確認):選項 (ii)「外框不亮、只剩那一顆的框」要成立,須有 ≥ 3 家世界級編輯態一手先例 —— 只有 Carbon ComboBox / MultiSelect 支持(外框外描邊只在輸入框聚焦時畫,https://github.com/carbon-design-system/carbon/blob/ee5f318855db9a30f7cc2e3d72b8da5c8fdab915/packages/styles/scss/components/list-box/_list-box.scss#L371-L385);Fluent 2 TagPicker(`:focus-within::after` 亮底線,https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-tag-picker/library/src/components/TagPickerControl/useTagPickerControlStyles.styles.ts#L67-L68)、Primer TextInputWithTokens(`:focus-within` 換強調色邊框,https://github.com/primer/react/blob/7cf064cd860065c0614d575d78fe1632a0634e5d/packages/react/src/internal/components/TextInputWrapper.module.css#L35-L40)、React Spectrum DatePicker(`useFocusRing({ within: true })`,https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/Input.tsx L81-94)都是外框照亮。DS 裡「框內自己畫框、可 Tab 到」的同族有 8 類 —— Range 起訖、Combobox / PeoplePicker 的 Tag ×、PeoplePicker 頭像 ×、欄位清除 ×(Select / Combobox / DatePicker / Range / TimePicker / LinkInput)、Input / NumberInput 的 endAction、LinkInput 的連結與鉛筆、AgentPanel 輸入盒的附件 ×,以及唯讀控件(focus-canonical.md 規則二「唯讀的 Field 控件」列,已是 (ii));編輯態的 7 類現在都是兩個一起亮。確認不成立 → (ii) 的條件核准不生效,改採 AI 建議甲 (i)(既有規則機械落地,不新增 `../Field/field.spec.md` 例外),已告知 user【協調者依原話條件判定,user 沒有另外選 (i)】。
   - 滑鼠:起訖兩半自己沒有滑過樣式;開著時滑到另一端,作用端底色與外框都不變。
   - 高對比模式(forced-colors):`background-color` 會被瀏覽器換成底色(W3C https://www.w3.org/TR/css-color-adjust-1/ 「Properties Affected by Forced Colors Mode」),淺藍底會消失 → 作用端改鋪系統色 `Highlight`、字 `HighlightText`(只在作用端 `forced-color-adjust: none`;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);焦點框是 outline,該模式照畫。
-  - 閘 `scripts/datepicker-range-active-underline-invariant.mjs`(檔名沿用;量像素:盒子幾何、開著底色與外框、滑過、鍵盤焦點框與外框主色、沒有線、高對比 Highlight、長日期截斷、Calendar 詳情時間欄;一般 / 大密度 × sm / md / lg × 帶 / 不帶時間、錯誤態,起訖兩端 × 像素比 1 / 2)
+  - 閘 `scripts/datepicker-range-active-underline-invariant.mjs`(檔名沿用;量像素:盒子幾何、開著底色與外框、滑過、鍵盤焦點框與外框主色、沒有線、高對比 Highlight、長日期截斷、Calendar 詳情時間欄;標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態,起訖兩端 × 像素比 1 / 2)
 
 ### Popover 行為
 
 - 用 `mode="single"` + 自管 `rangeModifiers`(**不**用 RDP 內建 `mode="range"`——其 click 配對邏輯與 activeEnd 衝突,見 date-picker.tsx Range DateGrid「mode='single' + manual modifiers」註解);`numberOfMonths={showTime ? 1 : 2}`：date-only Range 兩月並列以便同時看起訖範圍，showTime Range 保留一月讓時間 controls 有穩定空間。**兩月時鄰月日子不渲染**(DateGrid 規則,`../DateGrid/date-grid.spec.md`「outside」列;2026-09-23 user 拍板:同一天不再出現兩次,藍圓與框只畫一次);單月(showTime)鄰月日子照舊顯示淡字
-- 點 date → 依 `activeEnd` 更新對應端點(start | end);auto-advance 至 end 等選
+- 點 date → 依 `activeEnd` 更新對應端點(start | end);auto-advance 至 end 等選。點 / 按 `Enter` **作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
 - showTime=false:兩端點都填好 → Popover **自動關閉**
 - showTime=true:`needConfirm=true`(default),user 按「確定」才 commit + close
 - range track 視覺由已選端點靜態算出(`rangeModifiers` 讀 committed start/end,見 date-picker.tsx `rangeModifiers` 註解);**停留預覽**:滑鼠停在／看得見的鍵盤焦點落在某一天時,依 `activeEnd` 算出「點下去會變成」的區間交給 DateGrid 畫成藍色細框 —— 規則表見下方「區間預覽」(2026-09-23 user 拍板;此前此處寫「無 hover 預覽」,那是 2026-06-05 把當時的程式行為抄成文件,不是決定)
@@ -376,6 +377,14 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
 |------|------|------|
 | `formatOptions` | `Intl.DateTimeFormatOptions` | `{ year: 'numeric', month: 'short', day: 'numeric' }` |
 | `locale` | BCP 47 locale,預設 `'zh-TW'`(DS 日期元件共用的 `DEFAULT_DATE_LOCALE`,`../../lib/date-locale.ts`) | `'zh-TW'`、`'en-US'` |
+| `format` | `(date: Date) => string`,日期段寫法(函式),見下方「日期段寫法(函式)」 | 回 `2026/07/15` 的函式 + `locale="en-US"` |
+
+**日期段寫法(函式)`format`(2026-12-01,BL-095;形狀與下列細節【AI 推導】)**:產品回報英文介面要「2026/07/15」—— Intl 沒有「年月日斜線 + 英文連接字」的語系,借 zh-TW 會連跨日的連接字一起變成「至」(en-ZA 則變日在前)。給一支函式寫**日期段**:
+- **只換日期段**:收到那一天的 `Date`、回日期段的字;`showTime` 的時間段、日期與時間之間的字、Range 合併顯示的區間連接字照 `locale` 交給 Intl,與沒給時同一套,DS 不另寫連接字(en-US「2026/07/15, 10:30 – 11:30」「2026/07/08 – 2026/07/09」)。給了它,`formatOptions` 只剩時間欄位與 12 / 24 有作用,同一天合不合併以「日」判斷。實作 `range-format.ts`「產品給的日期段寫法」(Intl 段落裡日期欄位那一段整段換成函式的字;跨日時兩端各自寫、中間接 Intl 這個語系的連接字)。
+- **套用**:單日的每一種模式(edit 觸發文字、view / readonly / disabled、可打字輸入框)、Range 兩段與合併顯示、Calendar `eventDateFormat`(同一個型別,`../Calendar/calendar.spec.md`「事件詳情浮層」日期段格式)。日曆面不受影響。**不傳 = 現況完全不變。**
+- **可打字**:打的字照上方「Typed input」既有解析,不拿函式反解(同 rc-picker 只拿字串格式解析「// Only support string type」,[useInputProps.ts L109-L110](https://github.com/react-component/picker/blob/354232c5162cae797517a29202cb1ee718ed1a55/src/PickerInput/Selector/hooks/useInputProps.ts#L109-L110));函式寫出來的字沒改就失焦 = 值不變(不解析、不送 `onChange`)。
+- **世界級**:Ant DatePicker `format` 收函式 `type GenericFn = (value: Dayjs) => string;`([index.en-US.md L280-L290](https://github.com/ant-design/ant-design/blob/6.7.2/components/date-picker/index.en-US.md#L280-L290));FullCalendar 格式函式「This function will receive a date instance and must return a string.」(<https://fullcalendar.io/docs/date-formatting>)。區間連接字另給參數的:Ant RangePicker `separator`「Set separator between inputs」([L264](https://github.com/ant-design/ant-design/blob/6.7.2/components/date-picker/index.en-US.md#L264))、FullCalendar `formatRange` 的 `separator`「what will be inserted between the two dates」(<https://fullcalendar.io/docs/formatRange>)、MUI X `dateSeparator`「change the separator rendered between the start and end dates」([custom-field.md L27](https://github.com/mui/mui-x/blob/30c4193c80aaaa0362aad752ae92fbfeb61b4461/docs/data/date-pickers/custom-field/custom-field.md#L27));DS 的連接字照舊跟 `locale`(Calendar 既有立場「`locale` 管整串字,區間的連接字也跟它」),所以只開日期段一個參數。
+- **參數名**【命名 3 重 test】:(1)與 `formatOptions` / `formatRange` 同一族(都是「怎麼寫」);(2)Ant DatePicker `format`(同上 L280-L290,收字串或函式)、MUI X DatePicker `format`「Format of the date when rendered in the input(s).」(<https://mui.com/x/api/date-pickers/date-picker/>);(3)全 DS 沒有叫 `format` 的參數(匯出的 `formatDate()` 是函式名)。與 Ant 不同處:Ant 帶時間時 `format` 寫整個值,本 DS 只寫日期段(時間段照 `formatOptions` / 語系)。閘 `scripts/date-segment-format-invariant.mjs`。
 
 預設(未傳 `formatOptions` / `locale`)直接組 `YYYY/MM/DD`(locale-independent,對齊 Ant year-first:Ant 預設 `YYYY-MM-DD`,https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/index.en-US.md#L183;見 date-picker.tsx `formatDate` 註解);這個字面跟預設語系 zh-TW 走 `Intl.DateTimeFormat` 兩位數年月日的輸出相同(`2026/07/15`)。傳 `formatOptions` / `locale` 才走 `Intl.DateTimeFormat`(沒傳 `formatOptions` 時用 `range-format.ts` `DATE_RANGE_DEFAULT_DATE_OPTIONS`,同一份兩位數年月日),只傳 `formatOptions` 時語系用 zh-TW。
 
@@ -409,6 +418,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 
 - 只在 edit 模式顯示
 - 清除後 `onChange?.('')`（空字串 = 空值；view 態顯示半形 -,text-foreground）
+- **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(送同一天、照常關閉;`needConfirm` 時照常等「確定」),不是取消選取 —— react-day-picker 單選模式的預設是「再點已選日 = 送 `undefined`」,DS 改用它一起傳來的 `triggerDate`(`date-picker.tsx` 兩處 `onSelect`;BL-041,修前再選已選日日曆不關、值不變;閘 `scripts/datepicker-typeable-open.mjs` E / F 段)
 - **鍵盤清得掉**:焦點在清除鈕上按 `Enter` / 空白 = 清除(按鈕自己的行為),**不**打開日曆 —— 觸發欄位的 `onKeyDown` 對「事件來自欄位裡的按鈕」直接放行(Select / Combobox / TimePicker 2026-07-14 已修同一條,本元件 2026-09-30 補:修前這兩鍵被觸發欄位 `preventDefault` 吃掉、改成打開日曆,鍵盤永遠清不掉,實測)
 - **清除後焦點**:按鈕隨清除卸載,焦點在它身上時交回欄位(可打字 → 輸入框;否則觸發欄位;區間 → 起始日那顆鈕),不掉到 `body`(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`,Select / Combobox / TimePicker 同一支)
 - **Dual-state sync canonical**(2026-05-03 v10):X 點擊必同時 `onChange?.('')` + `setDraft(null)`(Range 同),否則 `needConfirm=true`(showTime 預設)且 popover 開著時 `displayValue=draft` 仍顯示舊值,trigger 看起來「沒清」。X 在 trigger 上是 standard clear affordance,不走 needConfirm「等確定」語義 — 立刻 commit + 同步 draft
@@ -438,10 +448,11 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 **Focus**:Field 家族的焦點指示 = **欄位邊框轉主色 1px**,不畫全域 2px 外框,**不分滑鼠鍵盤**(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列;關閉時觸發器 wrapper 自己是焦點站,只有邊框轉色 —— 全域 `:focus-visible` 由 `fieldWrapperStyles` 的 `focus-visible:outline-none` 抑制,@focus-suppress C)。**自己的浮層開著時**維持同一個聚焦的框,不看焦點留在欄位裡還是已搬進浮層(唯一出處 `../Field/field.spec.md`「Field state machine SSOT」;本句 2026-11-12 前寫「不分開著關著」並說開啟時焦點在裡面的插入點控件,對焦點會搬進浮層的情形不成立,已更正)。唯讀態:同樣是邊框轉主色 1px,但**只在鍵盤聚焦時畫、滑鼠點不變**(2026-11-11;`../Field/field-controls.spec.md`「Focus 行為」readonly 段。本句 2026-09-10 前寫「改由全域外描邊畫」,已過時)。閘:`virtual-cursor-modality-invariant.mjs` G / H 段。 typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色;Range 的起訖兩顆共用同一圈邊框,靠各自的焦點框區分(`focus-visible:focus-ring-inset`,往內;外框照樣轉主色;見上方「Active-end 機制」視覺指示)。
 
 - Trigger:非 typeable 由 Field wrapper 持 `role="combobox"`;typeable 由真 `<input>` 持 combobox 語意,外層 wrapper 不重複 ARIA。兩者皆有 `aria-haspopup="dialog"` + `aria-expanded={open}` + accessible name(`aria-label` / 或外層 `<label>` / 或 fieldCtx label),並只在 popup 已掛載時輸出 `aria-controls` 指向同一個 dialog ID(關閉時移除,不得留下懸空 IDREF)
-- Popover content:`role="dialog"`;單一日期 popover 的 PopoverContent 讀屏名稱 = `labels.panelLabel`(DS 預設「日期選擇」),Range popover = `labels.rangePanelLabel`(DS 預設「日期區間選擇」)—— 有 `DatePickerLabels` 文案物件就不寫死讀屏名稱(`../../lib/i18n/README.md`「Fallback chain」;0.1.0-beta.154 起,預設字與先前寫死的相同)
+- Popover content:`role="dialog"`;單一日期 popover 的 PopoverContent 讀屏名稱 = `labels.panelLabel`(DS 預設「日期選擇」),Range popover = `labels.rangePanelLabel`(DS 預設「日期區間選擇」)—— 有 `DatePickerLabels` 文案物件就不寫死讀屏名稱(`../../lib/i18n/README.md`「Fallback chain」;0.1.0-beta.154 起,預設字與先前寫死的相同)。面板底的鈕與清除鈕的讀屏名稱也在同一份(`now`「此刻」/ `confirm`「確定」/ `close`「關閉」/ `clear`「清除日期」/ `clearRange`「清除日期區間」,0.1.0-beta.158 起;預設字與先前寫死的相同),每個鍵 `labels` prop → I18nProvider `date-picker.<鍵>` → 預設
 - DateGrid 鍵盤:Arrow keys 切日 / PageUp/Down 切月 / Home/End 行首尾(react-day-picker v9 內建);Range 模式下焦點移到哪一天就預覽哪一天(見「區間預覽」),鍵盤與滑鼠看到同一件事
 - Trigger 鍵盤(Space / Enter open;Esc close + 回焦):單一 DatePicker 的 `<div role="combobox">` 無 native Enter/Space→click,由元件**自建 `onKeyDown`** 開 popover(Radix PopoverTrigger 只 compose onClick;`date-picker.tsx#DatePicker` 觸發點 `onKeyDown` 上方那段註解),Esc 關閉後靠 PopoverTrigger 的 Radix **內建** `triggerRef.focus()` 回焦;**可打字時**外層觸發 div 不可聚焦(焦點站是內層 `<input>`),Radix 還給它 = 什麼都沒還 —— 鍵盤 `↓` 開日曆(焦點進日曆)再按 Esc 收起,焦點掉到 `body`(2026-10-01 實測:修改前的基準樹量到 BODY),改由 `onCloseAutoFocus` 經 `../../lib/overlay-focus-return.ts` `returnFocusToOpener`(沒有觸發點)還給輸入框:鍵盤收起 / 在日曆裡挑日期 → 回輸入框(指標挑的不畫鍵盤框),點外面收起不搶(AI 推導,同 Range 的既有做法;閘 `scripts/escape-and-focus-contract-invariant.mjs` F-date-return);Range 用 native `<button>` onClick 開、只掛 PopoverAnchor(triggerRef 恆 null → 內建回焦 no-op),改由 `onCloseAutoFocus` 交給全 DS 一支 `../../lib/overlay-focus-return.ts` `returnFocusToOpener` 回焦 active 端 button(沒有觸發點 + 非 modal:點外面收起不搶;守 WCAG 2.4.3;2026-09-30 前本元件自己記 `hasInteractedOutside`,判斷相同)
 - Range 雙 trigger:`activeEnd` state 指向當前編輯端,`aria-expanded` 對應只當該 trigger active 時 true
+- **Range 端點鈕的讀屏名稱要含已選的值(2026-12-01 bug 修正)**:有值 = 端點名 + 鈕上看得到的那串值(`labels.rangeEndpointValue(端點名, 值)`,預設「{端點名},{值}」,例「開始日期,2026/07/08」;I18nProvider `date-picker.rangeEndpointValue` 可換),沒值 = 端點名。端點名 = 消費端的 `placeholder`,沒傳 = `labels.rangeStartPlaceholder` / `rangeEndPlaceholder`(帶時間 `rangeStartDateTimePlaceholder` / `rangeEndDateTimePlaceholder`),預設「開始日期 / 結束日期」、帶時間同字【AI 推導,證據收斂;2026-12-01 BL-128 決策頁採用】—— Ant zh_TW `rangePlaceholder: ['開始日期', '結束日期']`(<https://github.com/ant-design/ant-design/blob/6.7.2/components/date-picker/locale/zh_TW.ts#L14>;Ant `getRangePlaceholder` 在 picker='date'(含 showTime)一律落到這一組,沒有另一組日期時間字)、MUI X zhTW `startDate: '開始日期'` / `endDate: '結束日期'`(<https://github.com/mui/mui-x/blob/v9.18.1/packages/x-date-pickers/src/locales/zhTW.ts#L26-L28>);修前寫死英文 Start date / End date,中文畫面讀屏念成「Start date,2026/05/04」。英文字表 `EN_US_LABELS` 照舊 Start date / End date。修前 `aria-label` 一律只給端點名:`aria-label` 先於鈕的內容(accname 1.2 步驟 2D「Otherwise, return the value of `aria-label`.」先於 2F Name From Content,<https://www.w3.org/TR/accname-1.2/>),讀屏念不到已選的日期。依據:WAI-ARIA APG 日期選擇對話框範例,開日曆的鈕「When users select a date, the accessible name is changed to "Change Date, DATE_STRING"」(<https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/>)。閘 `scripts/date-segment-format-invariant.mjs` EP-VALUE / EP-EMPTY / EP-I18N(對照組:改回只用端點名 → 紅)
 
 ---
 
@@ -477,6 +488,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `calendar.spec.md`
+- `data-table.spec.md`
 - `date-grid.spec.md`
 - `header-canonical.spec.md`
 - `input.spec.md`

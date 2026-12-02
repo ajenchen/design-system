@@ -51,11 +51,11 @@ const NPM_RUNTIME_OVERLAY_TARGET = 'node_modules/brace-expansion'
 const NPM_RUNTIME_OVERLAY_CONSUMER = 'node_modules/minimatch'
 const NPM_RUNTIME_OVERLAY_CONSUMER_VERSION = '10.2.5'
 const NPM_RUNTIME_OVERLAY_CONSUMER_RANGE = '^5.0.5'
-const NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS = 'npm-runtime-tar-patch'
+export const NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS = 'npm-runtime-tar-patch'
 const NPM_RUNTIME_SECONDARY_OVERLAY_SPEC = 'npm:tar@7.5.22'
 const NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE = 'tar'
-const NPM_RUNTIME_SECONDARY_OVERLAY_VERSION = '7.5.22'
-const NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION = '7.5.19'
+export const NPM_RUNTIME_SECONDARY_OVERLAY_VERSION = '7.5.22'
+export const NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION = '7.5.19'
 const NPM_RUNTIME_SECONDARY_OVERLAY_TARGET = 'node_modules/tar'
 // 2026-09-30:歷史上認證過、現已被取代的主修補層版本。只給「渲染用參考樹」用(vulnerabilityPolicy =
 // report-render-only-reference:無憑證、用完即丟,只為建一份 Storybook 當比較基準)。那棵樹是舊 commit,
@@ -1272,6 +1272,9 @@ function verifyInstalledNpmAuditClosure(repositoryRoot, securityOverlay) {
 // NPM_RUNTIME_*OVERLAY_* 常數(setup:all、升級交易、anchor 套的是同一份),這裡只從**已驗過的安裝 receipt**
 //(applyInstalledSecurityOverlay / verifyInstalledSecurityOverlay 的回傳)取,並逐欄對回常數;receipt 不是現行修補層
 //(歷史版本、缺欄、換套件)一律 fail closed,不退回「不正規化」。
+// 2026-12-02:slot 另帶 aliasNode(修補層來源那份,node_modules/<alias>)。GHSA-25mm 之後 tar 那筆的節點是
+// 「修補層那份 + npm 內附那份」兩個;兩份在磁碟上都是修補層版本。aliasNode 只在 receipt 的 auditClosure
+//(verifyInstalledNpmAuditClosure 逐檔讀磁碟驗過)裡有那一列、版本剛好是修補層版本時才給,否則是 null(不認兩節點的形狀)。
 export function npmBundledSecurityOverlaySlots(installedReceipt) {
   invariant(
     installedReceipt?.status === 'verified'
@@ -1283,9 +1286,24 @@ export function npmBundledSecurityOverlaySlots(installedReceipt) {
       && installedReceipt.secondaryTarget === NPM_RUNTIME_SECONDARY_OVERLAY_TARGET,
     'npm bundled security overlay slots require the verified installed receipt of the current overlay',
   )
+  const verifiedAliasNode = (alias, name, version) => {
+    const node = `node_modules/${alias}`
+    const closure = Array.isArray(installedReceipt.auditClosure) ? installedReceipt.auditClosure : []
+    return closure.some((record) => record?.path === node && record.name === name && record.version === version) ? node : null
+  }
   return Object.freeze([
-    Object.freeze({ package: NPM_RUNTIME_OVERLAY_PACKAGE, version: NPM_RUNTIME_OVERLAY_VERSION, node: `node_modules/npm/${NPM_RUNTIME_OVERLAY_TARGET}` }),
-    Object.freeze({ package: NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE, version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, node: `node_modules/npm/${NPM_RUNTIME_SECONDARY_OVERLAY_TARGET}` }),
+    Object.freeze({
+      package: NPM_RUNTIME_OVERLAY_PACKAGE,
+      version: NPM_RUNTIME_OVERLAY_VERSION,
+      node: `node_modules/npm/${NPM_RUNTIME_OVERLAY_TARGET}`,
+      aliasNode: verifiedAliasNode(NPM_RUNTIME_OVERLAY_ALIAS, NPM_RUNTIME_OVERLAY_PACKAGE, NPM_RUNTIME_OVERLAY_VERSION),
+    }),
+    Object.freeze({
+      package: NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE,
+      version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
+      node: `node_modules/npm/${NPM_RUNTIME_SECONDARY_OVERLAY_TARGET}`,
+      aliasNode: verifiedAliasNode(NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS, NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION),
+    }),
   ])
 }
 

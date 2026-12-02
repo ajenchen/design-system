@@ -38,6 +38,7 @@ import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/desig
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -141,6 +142,7 @@ function InlineEditImpl<T = string>(
   }: InlineEditProps<T>,
   ref: React.Ref<HTMLDivElement>,
 ) {
+  const { t } = useI18n()
   // size:接 fieldCtx.size cascade,fallback sm。Field 只有在 consumer 顯式指定或已解析出偏好時
   //   才壓過此 fallback(sizeExplicit),因此包一層 wrapper 也不會靜默退回 md。
   const size = useResolvedFieldSize(sizeProp, 'sm')
@@ -424,7 +426,9 @@ function InlineEditImpl<T = string>(
   }
 
   // view 態:外框只承載對齊盒 + (editable 時) hover bg + 鍵盤 focus 藍框;幾何由內容(委派控件 view / fieldViewGeometry)提供。
-  const viewNode = renderRead ? (
+  // 空值不分路徑(spec「空值」):傳了 renderRead 也照 placeholder 規則畫,不呼叫 renderRead(BL-105,2026-12-01;修前委派路徑直接
+  // renderRead(空值) → 委派控件畫自己的空樣子、placeholder 不出,下游只好「有值才傳 renderRead」繞過)
+  const viewNode = renderRead && !isEmpty ? (
     // 格式化 view(consumer 傳 <Control mode="view"> 等)。**對齊 SSOT(2026-07-17)**:委派控件的
     // bare view 一律 0px 左內距(audit 證實 Select/Combobox/DatePicker/TimePicker/PeoplePicker/LinkInput
     // 預設 view 皆裸 span/Tag),故 InlineEdit 用**與純值路徑同一個 `fieldViewGeometry(field-px + min-h +
@@ -495,9 +499,10 @@ function InlineEditImpl<T = string>(
             <button
               ref={readButtonRef}
               type="button"
-              aria-label={label ? `編輯 ${label}` : '編輯'}
+              // 讀屏名稱:I18nProvider `inline-edit.edit`(沒有 label 時參數是 undefined)→ DS 預設
+              aria-label={t('inline-edit', 'edit', (name?: string) => (name ? `編輯 ${name}` : '編輯'))(label || undefined)}
               onClick={enterEdit}
-              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:482 的 `[&:has(button:focus-visible)]:border-primary`)
+              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:486 的 `[&:has(button:focus-visible)]:border-primary`)
               className="absolute -inset-[var(--field-border-width)] cursor-text rounded-md focus-visible:outline-none"
             />
           )}

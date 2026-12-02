@@ -197,6 +197,22 @@ interface PopoverContentProps extends React.ComponentPropsWithoutRef<typeof Popo
 /** coverAnchor 時交給 Radix 的擺法:浮層左上角 = 虛擬錨點的左下角(= 算好的位置),推回由我們算(見 PopoverAnchor 上方「蓋在錨點上」) */
 const COVER_PLACEMENT = { side: "bottom", align: "start", sideOffset: 0, alignOffset: 0, avoidCollisions: false, collisionPadding: 0 } as const
 
+/**
+ * Popover 外殼的 class —— PopoverContent 與 PopoverSurface 消費同一份(2026-12-01 抽出,BL-120;畫面不變)。
+ * 只放兩者共用的部分:底色 / 邊框 / 圓角 / 陰影 / 層級 / 版面鏈 / 進出場動畫;從哪一側滑進來、從哪裡縮放(Radix 定位才有)留在 PopoverContent。
+ */
+const POPOVER_SURFACE_CLASS = [
+  // @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點;內部控件各自有指示
+  "z-50 w-72 rounded-lg border border-border bg-surface-raised text-foreground shadow-[var(--elevation-200)] outline-none",
+  // 2026-05-04 viewport-aware 高度上限(從 ProfileCard 升 DS-wide):header/footer 永遠 in-viewport,body 壓縮 scroll。
+  // 上限本身寫在各自的 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
+  // 2026-05-05 audit dim 35 補:加 `min-h-0` 完成 M25 chain invariant(flex item default min-h: auto 阻 shrink)
+  "flex flex-col overflow-hidden min-h-0",
+  overlayMotion,
+  // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何
+  "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0 data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
+]
+
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
@@ -262,11 +278,11 @@ const PopoverContent = React.forwardRef<
           // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
           hideWhenDetached={hideWhenDetached}
           // 控制項大小跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;lib/overlay-density.tsx):
-          // 一般密度頁面裡的大密度區塊打開的下拉,選項列 = 該區塊的值,跟觸發點對齊。
+          // 標準密度頁面裡的寬鬆密度區塊打開的下拉,選項列 = 該區塊的值,跟觸發點對齊。
           {...regionDensity}
           // 版面間距鎖 md(2026-06-15 canonical,原 data-density="md" 改為只鎖 layout-space):Popover 是
           // 輕量浮層,header/footer 用 py-tight(layout-space)→ 鎖 layout-space=md 保持精簡 padding;寫在上面那組屬性之後,
-          // 覆蓋讀到的版面間距檔位。[data-layout-space="md"] 有 reset selector(layoutSpace.css「鎖回一般密度」段)→ lg 上正確回到 md。
+          // 覆蓋讀到的版面間距檔位。[data-layout-space="md"] 有 reset selector(layoutSpace.css「鎖回標準密度」段)→ lg 上正確回到 md。
           data-layout-space="md"
           onOpenAutoFocus={(e) => { interactedOutsideRef.current = false; focusReturn.onOpenAutoFocus(e); resolvedOpenAutoFocus(e) }}
           onCloseAutoFocus={(e) => { exitFocus.onCloseAutoFocus(e); interactedOutsideRef.current = false }}
@@ -281,15 +297,8 @@ const PopoverContent = React.forwardRef<
           // accessible name 自動接線:consumer 自傳優先;無 aria-label 且有 PopoverTitle 註冊才掛 titleId
           aria-labelledby={ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)}
           className={cn(
-            // @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點;內部控件各自有指示
-            "z-50 w-72 rounded-lg border border-border bg-surface-raised text-foreground shadow-[var(--elevation-200)] outline-none",
-            // 2026-05-04 viewport-aware 高度上限(從 ProfileCard 升 DS-wide):header/footer 永遠 in-viewport,body 壓縮 scroll。
-            // 上限本身寫在下方 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
-            // 2026-05-05 audit dim 35 補:加 `min-h-0` 完成 M25 chain invariant(flex item default min-h: auto 阻 shrink)
-            "flex flex-col overflow-hidden min-h-0",
-            overlayMotion,
-            // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何
-            "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0 data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
+            // 外殼(底色 / 邊框 / 圓角 / 陰影 / 層級 / 版面鏈 / 進出場動畫)與 PopoverSurface 同一份(上方 POPOVER_SURFACE_CLASS)
+            POPOVER_SURFACE_CLASS,
             // 蓋在錨點上:沒有「從哪一側滑進來」,從自己的中心(= 錨點中心)縮放展開
             coverAnchor
               ? "origin-center"
@@ -317,6 +326,65 @@ const PopoverContent = React.forwardRef<
   )
 })
 PopoverContent.displayName = PopoverPrimitive.Content.displayName
+
+// inert:React 18 要空字串、19 要 boolean(同 menu-item.tsx / sidebar.tsx 的寫法)
+const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: "" }) as object
+
+interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** 開 / 關,寫成 `data-state`(進出場動畫與 PopoverContent 同一組 class)。Radix 的 Popover 狀態不外露,由使用端傳 —— 與包住它的 `<Popover open>` 同一個值 */
+  open: boolean
+  /** 可用高(CSS 長度,由 `tokens/elevation/overlay-geometry.ts` 算);高度上限 = `capHeight(availableHeight, maxHeight)`,公式同 PopoverContent */
+  availableHeight: string
+  /** 同 PopoverContent 的 `maxHeight`:只能往更矮調 */
+  maxHeight?: number | string
+}
+
+/**
+ * @internal —— 只給 DS 的 Coachmark 用,不是公開 API;不進 root barrel(2026-12-01,BL-120)。
+ *
+ * Popover 的外殼,但**不經 Radix 的定位、關閉層與焦點鎖**:Coachmark 不指定錨點、固定在畫面右下角時用
+ * (`../Coachmark/coachmark.spec.md`「固定在畫面右下角(不指定錨點)」)。
+ * 與 PopoverContent 相同:外殼 class(`POPOVER_SURFACE_CLASS`)、版面間距鎖 md、`role="dialog"`、PopoverTitle 自動接 aria-labelledby、
+ * 進出場動畫 —— 節點是 `PopoverPrimitive.Portal` 的直接子元素,Portal 自己那層 Presence 經 Slot 讀它的動畫、等收起動畫播完才卸載
+ * (同 PopoverContent 上方 2026-10-13 那段);收起動畫期間 `inert`(同 PopoverContent 經 useExitStartFocusReturn 的做法)。
+ * 不同:沒有 DismissableLayer(不收全文件的 `Esc`、點外面或焦點離開都不關 —— 一直停在角落的卡片若照非 modal Popover 那樣,
+ * 使用者在頁面裡按 Tab 或點任何地方就被關掉,而且它比 Dialog 晚掛上時會搶走 Dialog 的 `Esc`)、沒有 FocusScope(開啟不搶焦點)、
+ * 沒有 Popper(位置由使用端的 class / style 決定;沒有觸發點可讀密度 → 控件大小跟所在處 = 頁面)。
+ * `Esc`、鍵盤跳入、關閉後焦點歸還由使用端處理(Coachmark 經 `lib/overlay-escape.ts` `useEscapeRegion`、`lib/overlay-focus-return.ts` `returnFocusToOpener`)。
+ * 必須放在 `<Popover>` 裡:Portal 與標題列的 ×(`PopoverPrimitive.Close` = `onOpenChange(false)`)讀 Radix 的 Popover 狀態。
+ */
+const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
+  ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
+    const titleId = React.useId()
+    const [hasTitle, setHasTitle] = React.useState(false)
+    const titleContext = React.useMemo<PopoverTitleContextValue>(
+      () => ({ titleId, onTitleMount: () => setHasTitle(true), onTitleUnmount: () => setHasTitle(false) }),
+      [titleId],
+    )
+    return (
+      <PopoverTitleContext.Provider value={titleContext}>
+        <PopoverPrimitive.Portal>
+          <div
+            ref={ref}
+            role="dialog"
+            // 鍵盤跳入時的程式落點(同 PopoverContent:FocusScope 給內容容器的 tabIndex -1)
+            tabIndex={-1}
+            data-state={open ? "open" : "closed"}
+            // 版面間距鎖 md(同 PopoverContent;density.spec.md 情境 1「浮層跟觸發點」表 Popover 列)
+            data-layout-space="md"
+            {...(open ? null : INERT_SPREAD)}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)}
+            className={cn(POPOVER_SURFACE_CLASS, className)}
+            style={{ maxHeight: capHeight(availableHeight, maxHeight), ...style }}
+            {...props}
+          />
+        </PopoverPrimitive.Portal>
+      </PopoverTitleContext.Provider>
+    )
+  },
+)
+PopoverSurface.displayName = "PopoverSurface"
 
 // PopoverHeader: SurfaceHeader + Close X(對齊 Dialog 的 canonical,見 docblock)
 // justify-between 讓 children 與 Close 分左右。
@@ -450,6 +518,7 @@ export {
   PopoverTrigger,
   PopoverAnchor,
   PopoverContent,
+  PopoverSurface,
   PopoverClose,
   PopoverHeader,
   PopoverBody,

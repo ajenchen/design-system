@@ -23,7 +23,8 @@ export function Logo({ size = 28, id = 'lg' }: { size?: number; id?: string }) {
   )
 }
 
-export function GradientText({ children, from = '#06b6d4', to = '#2563eb', style }: { children: ReactNode; from?: string; to?: string; style?: CSSProperties }) {
+// colours always come from the caller (the film's style or BRAND): the engine has no look of its own
+export function GradientText({ children, from, to, style }: { children: ReactNode; from: string; to: string; style?: CSSProperties }) {
   return (
     <span
       style={{

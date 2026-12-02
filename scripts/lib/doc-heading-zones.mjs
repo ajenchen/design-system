@@ -27,7 +27,7 @@
 // 重判(rejudgeHeadingZones):把三種選擇器命中的元素**全部**標成 `pending` → 送 Storybook 的 `forceReRender`(不重新掛載、不重跑 play;
 // @storybook/core preview-api onForceReRender → rerender())→ 產品自己的 layout effect 把每個標記寫回(one / many,或在段落 / 沒有內容時拿掉)。
 // 等的是被量的東西本身(頁面上沒有任何 pending)再等版面靜止,不睡固定毫秒。為什麼要重判:Storybook 把密度寫到 <html> 是在標題判定**之後**
-// (packages/storybook-config/preview.tsx 的 useEffect 晚於 tutorial-page.tsx 的 layout effect),用 density:lg 開頁時首次判定用的仍是一般密度的版面
+// (packages/storybook-config/preview.tsx 的 useEffect 晚於 tutorial-page.tsx 的 layout effect),用 density:lg 開頁時首次判定用的仍是標準密度的版面
 // —— 只比首次標記看不到「兩種密度判得不一樣」(design-doc-headings.md 二之 3 的對照組 α 實測)。
 // 等不到 = 儀器失效(StoryRenderInstrumentError,訊息帶 INSTRUMENT-FAIL;不是產品裁決):找不到 channel、重畫後還有 pending(點名哪幾個)、
 // 版面等不到靜止、重畫後出現 Storybook 錯誤頁。`forceReRender` 是 Storybook 內部事件名(8.6.19 實測);升版改名 → pending 留著 → 儀器失效(紅,不會假綠)。

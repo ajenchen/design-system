@@ -37,7 +37,7 @@ const LIMIT = Number(arg('limit', '0'))
 const CONCURRENCY = Math.max(1, Number(arg('concurrency', '4')) || 4)
 const DUMP = arg('dump', null)
 const VIEWPORT = { width: 1280, height: 900 }
-// 圓角不隨密度 / 主題變(radius.css 沒有任何 data-density / data-theme 選擇器)→ 只量一般密度、亮色
+// 圓角不隨密度 / 主題變(radius.css 沒有任何 data-density / data-theme 選擇器)→ 只量標準密度、亮色
 const GLOBALS = 'theme:light;density:md'
 // 判定讀的是計算後的 border-radius 值(動畫不改它);進場縮放只會讓 R1 量到較小的短邊 → 少報,不會誤紅。
 // 所以只等 3 個靜止影格(a11y 掃描要等 10,因為它量顏色對比會被淡入動畫影響);1084 則 story 的總時間在 CI 有上限

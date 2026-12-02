@@ -97,7 +97,7 @@ export interface AppShellProps extends React.HTMLAttributes<HTMLDivElement> {
    * 不會跑出畫布 —— AI agent 浮層本來就以 AppShell 根節點定位(「版面規則」§9)。同 `DialogContent` / `SheetContent` 的 `portalContainer`
    * (2026-10-15 r1b 複驗 F10)。
    */
-  portalContainer?: HTMLElement | null; /** 並存的設定(2026-11-29,BL-080;`app-shell.spec.md`「API skeleton」`coexistence` 段)。`maskContainer` = 並存的宿主:有網址、與 AI agent 並存的 Dialog / FileViewer 的遮罩要蓋的範圍,`useAppShell().coexistence.maskContainer` 回的就是它。省略 = `portalContainer`(再沒傳 = document.body);`null` = document.body。宿主比 Menu 浮層容器大時傳:平台 App Bar 在 AppShell 左側 —— Menu 浮層要從 AppShell 左緣開始(「版面規則」§9),`portalContainer` 只能傳 App Bar 右邊那一塊,宿主是含 App Bar 的整頁。包在 `coexistence` 下:攤平的 `maskContainer` 會被讀成 Menu 浮層遮罩的容器。 */ coexistence?: { maskContainer?: HTMLElement | null }
+  portalContainer?: HTMLElement | null; /** 並存的設定(2026-11-29,BL-080;`app-shell.spec.md`「API skeleton」`coexistence` 段)。`maskContainer` = 並存的宿主:有網址、與 AI agent 並存的 Dialog / FileViewer 的遮罩要蓋的範圍,`useAppShell().coexistence.maskContainer` 回的就是它。省略 = `portalContainer`(再沒傳 = document.body);`null` = document.body。宿主比 Menu 浮層容器大時傳:平台 App Bar 在 AppShell 左側 —— Menu 浮層要從 AppShell 左緣開始(「版面規則」§9),`portalContainer` 只能傳 App Bar 右邊那一塊,宿主是含 App Bar 的整頁。包在 `coexistence` 下:攤平的 `maskContainer` 會被讀成 Menu 浮層遮罩的容器。 */ coexistence?: { maskContainer?: HTMLElement | null }; /** 內建「跳到主要內容」(2026-12-01,BL-140;`app-shell.spec.md`「Keyboard shortcuts」Skip-to-main 列)。預設 true = AppShell 自己畫在根節點最前面;AppShell 外還有可聚焦的東西排在它前面(平台 App Bar 在左側 / 上方)時傳 false,改把根出口的 `<SkipToMain />` 放在那些東西之前,讓它仍是整頁的 Tab 第一站。 */ skipToMain?: boolean
 }
 
 export interface AppShellAsideProps {
@@ -115,8 +115,8 @@ export interface AppShellAsideProps {
   defaultWidth?: number
   /** 一次調整寬度結束時的新紀錄(拖曳放開且有位移、鍵盤每按一下;只點一下不發)。要跨重新整理記住就存這個值。 */
   onWidthCommit?: (width: number) => void
-  /** Children content */
-  children: React.ReactNode
+  /** Children content */ children: React.ReactNode
+  /** 選填的底部區(2026-12-01,BL-147;`app-shell.spec.md`「Aside body padding」同一條 Pattern B):放在捲動區之外、不跟著捲(例:討論串的輸入盒);內容與內距由產品自帶。 */ footer?: React.ReactNode
   className?: string
 }
 
@@ -606,7 +606,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       onAsideOpenChange,
       agent,
       children,
-      portalContainer, coexistence: coexistenceOptions,
+      portalContainer, coexistence: coexistenceOptions, skipToMain = true,
       className,
       style,
       ...props
@@ -632,11 +632,10 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
 
     const engine = useAppShellLayoutEngine({ mainMinWidth, asideOpen, setAsideOpenOwner })
     const { layout: result, registry: engineRegistry, panels, requestAside, navigateFromAgent, rootRef, probeRef } = engine
-    // Menu 浮層的 portal 目的地跟著登記接口交給 Sidebar(Sidebar 讀不到 AppShell 的 props;同 railWidth / menuDefaultRange 的接法)
-    const registry = React.useMemo<AppShellRegistry>(
-      () => ({ ...engineRegistry, portalContainer: portalContainer ?? null }),
-      [engineRegistry, portalContainer]
-    )
+    const { coexistence, agentHostRef, frameRef } = useAppShellCoexistence(portalContainer, coexistenceOptions?.maskContainer) // 並存 modal 的定位框、並存的宿主(沒指定 = Menu 浮層的視窗)與 AI agent 常駐殼(./app-shell-coexistence.tsx)
+    // Menu 浮層的 portal 目的地跟著登記接口交給 Sidebar(Sidebar 讀不到 AppShell 的 props;同 railWidth / menuDefaultRange 的接法);並存的宿主同一條路交給 AgentPanel(浮層遮罩蓋到 AppShell 外的 App Bar,與並存 Dialog 同一份值;BL-100)
+    const registry = React.useMemo<AppShellRegistry>(() => ({ ...engineRegistry, portalContainer: portalContainer ?? null, maskContainer: coexistence.maskContainer }),
+      [engineRegistry, portalContainer, coexistence.maskContainer])
 
     const setAsideOpen = React.useCallback(
       (open: boolean) => {
@@ -661,7 +660,6 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       return () => window.removeEventListener('keydown', onKey)
     }, [asideOpen, setAsideOpen])
 
-    const { coexistence, agentHostRef, frameRef } = useAppShellCoexistence(portalContainer, coexistenceOptions?.maskContainer) // 並存 modal 的定位框、並存的宿主(沒指定 = Menu 浮層的視窗)與 AI agent 常駐殼(./app-shell-coexistence.tsx)
     const ctxValue = React.useMemo<AppShellContextValue>(() => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display, coexistence }),
       [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display, coexistence])
 
@@ -721,7 +719,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
               data-app-shell=""
               {...props}
             >
-              <SkipToMain />
+              {skipToMain && <SkipToMain />}{/* skipToMain={false}:產品把根出口的 <SkipToMain /> 放在 AppShell 外的 App Bar 之前(Tab 第一站,BL-140) */}
               <AppShellCoexistenceFrame ref={frameRef} />{/* 並存定位框:捲動容器外、釘在看得到的範圍(z-40,規則見元件說明)。下一行:唯一的捲動容器:水平可捲、垂直不捲(垂直捲動在各區自己裡面;不會出現兩條垂直捲軸)。不設定位,理由同上 */}
               <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
@@ -754,7 +752,7 @@ AppShell.displayName = 'AppShell'
  *   - 2026-10-14 前「viewport < 768 走右側 Sheet」整支退場(D:30 清單 #49)
  */
 const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
-  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, children, className }, ref) => {
+  ({ title, contentType = DEFAULT_CONTENT_TYPE, widthRange, defaultWidth, onWidthCommit, children, footer, className }, ref) => {
     const { setAsideOpen } = useAppShell()
     const range = widthRange ?? {
       min: PANEL_WIDTH_MIN_DEFAULT,
@@ -792,7 +790,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
           max={panel.range.max}
           step={PANEL_RESIZE_KEY_STEP}
           // 名稱帶出這一欄自己的名字(= aside 的 aria-label):AI agent 的把手原本同名「調整面板寬度」,兩顆分不出來(WCAG 2.4.6;2026-10-15 r1b 複驗 F9)
-          ariaLabel={`調整 ${title} 寬度`} // i18n-allow: DS 預設文案(插入的是 consumer 的 title)
+          ariaLabel={t('app-shell', 'resizePanel', (panelTitle: string) => `調整 ${panelTitle} 寬度`)(title)}
           ariaControls={asideId}
           onValueChange={panel.onResize}
           onValueCommit={panel.onResizeCommit}
@@ -814,7 +812,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
         </ChromeHeader>
         <ScrollArea className="flex-1 min-h-0">
           {children}
-        </ScrollArea>
+        </ScrollArea>{footer != null && <div data-app-shell-aside-footer="" className="shrink-0">{footer}</div>}{/* 底部區:捲動區之外、不捲(BL-147) */}
       </aside>
     )
   }
@@ -846,4 +844,4 @@ export const appShellMeta = {
 // useAppShell 是公開的 compound API hook(consumer 可自拼 custom aside layout、
 // 讀各區顯示方式 `display`、使用者要求 Right 顯示內容時呼叫 `requestAside`;對齊 MUI `useFormControl` 慣例)。(來源:https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/docs/data/material/components/text-fields/text-fields.md#L192-L200)
 // 由 src/index.ts 公開;跨檔使用的是同目錄的 _demo-helpers.tsx、app-shell.stories.tsx、app-shell.anatomy.stories.tsx —— code-quality-audit 的 dead-export 本來就不會報它,不需要豁免標記。
-export { AppShell, AppShellAside, useAppShell }
+export { AppShell, AppShellAside, useAppShell, SkipToMain }

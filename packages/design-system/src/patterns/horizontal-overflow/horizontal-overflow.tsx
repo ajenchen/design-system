@@ -7,7 +7,7 @@ import * as React from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
-import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import {
   useScrollEdges,
   useOverflowIndices,
@@ -306,7 +306,7 @@ export function useRevealSelected<T extends HTMLElement>(
 //
 // 三個消費者(Tabs / ChipGroup / FileViewer 縮圖列)的工具鈕讀屏名稱原本寫死中文。換字的取值順序照
 // `lib/i18n/README.md`「Fallback chain」:元件的 `labels` prop → I18nProvider 的 `<componentKey>.<鍵>` → 下方 DS 預設(= 原本的字,一字不改)。
-// 帶數字的 ⌄ 那一句是函式,I18nProvider 只收字串 → 只經 `labels` prop(同 DataTable `columnMenu`、Pagination `labels.range`)。
+// 帶數字的 ⌄ 那一句是函式,同一條路(2026-12-01 起 I18nProvider 也收函式,BL-086)。
 
 /** 左右捲動箭頭的 DS 預設讀屏名稱(唯一住處;OverflowScrollArrow 的預設與各消費者的 labels 預設都讀這裡) */
 export const OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS = {
@@ -316,7 +316,7 @@ export const OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS = {
 
 /** 水平溢出那一排工具鈕的讀屏名稱(Tabs `TabsListLabels` / ChipGroup `ChipGroupLabels` 都是這一份) */
 export interface HorizontalOverflowLabels {
-  /** ⌄ 的讀屏名稱(帶項目數;函式 → 只經 labels prop) */
+  /** ⌄ 的讀屏名稱(帶項目數) */
   overflowMenu: (count: number) => string
   /** 左捲動箭頭 */
   scrollLeft: string
@@ -325,23 +325,15 @@ export interface HorizontalOverflowLabels {
 }
 
 /**
- * 解析讀屏名稱(每個鍵各自取):字串鍵 = `overrides` → I18nProvider `<componentKey>.<鍵>` → `defaults`;函式鍵 = `overrides` → `defaults`。
- * `defaults` 請傳 module 層常數(memo 依它)。
+ * 解析讀屏名稱(每個鍵各自取):`overrides` → I18nProvider `<componentKey>.<鍵>` → `defaults`(字串與函式同一條路)。
+ * `defaults` 請傳 module 層常數(memo 依它)。呼叫端的 `componentKey` 寫字面字串 —— `scripts/i18n-label-catalog.mjs` 由呼叫端讀出鍵。
  */
 export function useHorizontalOverflowLabels(
   componentKey: string,
   defaults: HorizontalOverflowLabels,
   overrides: Partial<HorizontalOverflowLabels> | undefined,
 ): HorizontalOverflowLabels {
-  const { t } = useI18n()
-  const overflowMenu = overrides?.overflowMenu
-  const scrollLeft = overrides?.scrollLeft
-  const scrollRight = overrides?.scrollRight
-  return React.useMemo(() => ({
-    overflowMenu: overflowMenu ?? defaults.overflowMenu,
-    scrollLeft: scrollLeft ?? t(componentKey, 'scrollLeft', defaults.scrollLeft),
-    scrollRight: scrollRight ?? t(componentKey, 'scrollRight', defaults.scrollRight),
-  }), [componentKey, defaults, overflowMenu, scrollLeft, scrollRight, t])
+  return useI18nLabels(componentKey, defaults, overrides)
 }
 
 // ── Primitives ────────────────────────────────────────────────────────────

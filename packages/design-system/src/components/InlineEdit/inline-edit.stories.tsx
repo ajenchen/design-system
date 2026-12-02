@@ -194,6 +194,30 @@ export const SelectTagField: Story = {
   },
 }
 
+// 量測夾具(test-only;BL-105,scripts/inline-edit-empty-delegated-invariant.mjs):傳了 renderRead 的欄位值是空的 —— view 態照
+// inline-edit.spec.md「空值」顯示 placeholder(text-fg-muted),不呼叫 renderRead。對照:同一欄有值時照常委派(畫 Tag)。
+export const EmptyDelegatedReadContract: Story = {
+  name: '空值:委派讀取的欄位照樣顯示佔位字',
+  tags: ['test-only'],
+  render: () => {
+    const [priority, setPriority] = React.useState('')
+    const [status, setStatus] = React.useState('in-review')
+    const renderStatusRead = (v: string) => <Select mode="view" display="tag" size="sm" value={v} options={STATUS_OPTIONS} />
+    return (
+      <FieldGroup className="w-[440px]">
+        <Field orientation="horizontal" labelWidth="128px" data-probe="empty">
+          <FieldLabel>優先級</FieldLabel>
+          <InlineEdit<string> value={priority} onCommit={setPriority} label="優先級" size="sm" placeholder="設定優先級…" renderRead={renderStatusRead} />
+        </Field>
+        <Field orientation="horizontal" labelWidth="128px" data-probe="filled">
+          <FieldLabel>狀態</FieldLabel>
+          <InlineEdit<string> value={status} onCommit={setStatus} label="狀態" size="sm" placeholder="設定狀態…" renderRead={renderStatusRead} />
+        </Field>
+      </FieldGroup>
+    )
+  },
+}
+
 /* ── 真實業務:工作項目 Description 多行就地編輯(任務管理工具的描述欄)──
    multiline:view 態換行顯示、edit 態預設 Textarea(Enter=換行、Cmd/Ctrl+Enter 或 blur 提交)。 */
 export const MultilineDescription: Story = {

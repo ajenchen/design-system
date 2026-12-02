@@ -339,7 +339,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
   `border-spacing` 的語意是「格與格之間 4px」,但 CSS **連最外圈也各給 4px** ——
   不抵銷的話日期格會落在 12 + 4 = 16,而 chevron 貼著 12,四邊對稱就破了。
   這 4px **從來沒有人決定過**(2026-09-18 查 git 全史:原規格只說「四邊對稱 12px」),是 `border-separate` 的副作用。
-  - **同 repo 早有正確先例**:`Carousel` 用每張投影片的 `pl-4` 當間距,容器就用 `-ml-4` 抵掉(`../Carousel/carousel.tsx:202`)。
+  - **同 repo 早有正確先例**:`Carousel` 用每張投影片的 `pl-4` 當間距,容器就用 `-ml-4` 抵掉(`../Carousel/carousel.tsx:204`)。
   - **上游也不外溢**:`react-day-picker` 自己是 `border-collapse: collapse`,其 457 行 `style.css` 裡 `border-spacing` 出現 **0 次**。
   - **範圍軌道在列的頭尾要夾住**:range 的 `-2px` bridge 是用來跨過格間 4px 縫接鄰格,
     但列的第一格左邊、最後一格右邊沒有鄰格,不夾就會溢出內距(實測 2px)。
@@ -366,7 +366,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 Prev/Next chevron 用 `<Button variant="text" size="xs" iconOnly>`(DS primitive 消費,不 hand-coded inline-flex)。透過 RDP v9 `components.PreviousMonthButton / NextMonthButton` override(本元件 `navLayout="around"` 下按鈕由 `DayPicker.js` 於首/末月 caption 兩側直渲;無 navLayout 時才走 `Nav.js` — 兩路徑皆消費此 override,`node_modules/react-day-picker/dist/esm/` 證實)。
 
-**Icon 顏色 = Button 預設 `text-foreground`(neutral-9 / 85% 黑)**,**對齊 DS 一致設計語言**(M23):
+**Icon 顏色 = Button 預設 `text-foreground`(neutral-9 實色;2026-12-01 起不透明,BL-141,`../../tokens/color/color.spec.md`「文字 / Icon 層級」)**,**對齊 DS 一致設計語言**(M23):
 - Icon-only Button 預設 = neutral-9(本 DS 既有 canonical)
 - `fg-muted`(45%)專屬 dismiss / inline action / placeholder(spec.md 既有定義)
 - chevron nav 是 functional navigation,不是 dismiss → 不該套 fg-muted 自開新 tier
@@ -423,7 +423,7 @@ react-day-picker v9 自動處理:
 - **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)
 - **Locale**：`locale` prop(date-fns 語系物件)控制月份與星期標頭語言;週首日見上方「週起始日」(由語系代碼經 CLDR 推,不讀物件裡寫的值)
 
-**DS 自訂部分**:day button 的焦點框由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式。2026-09-23 前本句寫的 `focus-visible:ring-2 ring-ring` 是 2026-09-07 焦點幾何收斂前的舊寫法);SR 文案經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中,對齊 2026-07-04 全庫 SR label 中文 canonical),consumer 傳 `labels` 可逐鍵覆寫(i18n),不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道)。其餘 consumer 無需額外處理,保留 react-day-picker API 即可。
+**DS 自訂部分**:day button 的焦點框由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式。2026-09-23 前本句寫的 `focus-visible:ring-2 ring-ring` 是 2026-09-07 焦點幾何收斂前的舊寫法);SR 文案經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中,對齊 2026-07-04 全庫 SR label 中文 canonical),consumer 傳 `labels` 可逐鍵覆寫(i18n),不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道);DS 自己的字(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`,0.1.0-beta.158 起;預設字與先前寫死的相同),`labels` 的整支函式照舊勝過它。讀屏名稱裡的**日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」,與 2026-12-01 前寫死的相同);2026-12-01 前固定 zh-TW,傳英文語系時畫面英文、讀屏仍念中文日期(閘 `scripts/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)。其餘 consumer 無需額外處理,保留 react-day-picker API 即可。
 
 ---
 

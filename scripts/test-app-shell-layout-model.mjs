@@ -260,10 +260,10 @@ function buildTable(m) {
       const l = L(shell({ W: 1600, rail: 48, open: RA }))
       return expect([['上限', [l.caps.right, l.caps.agent], [426, 526]], ['細列 + 上限 + Main', 48 + l.caps.right + l.caps.agent + 600, 1600], ['細列在版面上', l.railInLayout, true]])
     }],
-    // 2026-11-13:細列寬改成四格(sidebar.spec.md「尺寸規範」:一般密度 48、一般密度 × 側欄 size lg 52、大密度 64、大密度 × size lg 68;密度的叫法照 density.spec.md)。
+    // 2026-11-13:細列寬改成四格(sidebar.spec.md「尺寸規範」:標準密度 48、標準密度 × 側欄 size lg 52、寬鬆密度 64、寬鬆密度 × size lg 68;密度的叫法照 density.spec.md)。
     // D:24 核准的是規則(細列像 Main 最小寬一樣先扣),這裡的數字是把細列寬代進同一條規則算出來的:
-    // 68 那一格原本只標密度、沒標 size,現在是大密度 × size lg;大密度預設(size sm / md)是 64 → 另補一格,一般密度 × size lg 的 52 也補。
-    ['D9', 'D:24', '細列寬代入同一條規則(1600、Menu 關閉):68(大密度 × 側欄 size lg)→ Right 416、AI agent 516;64(大密度)→ 418 / 518;52(一般密度 × size lg)→ 424 / 524', () => {
+    // 68 那一格原本只標密度、沒標 size,現在是寬鬆密度 × size lg;寬鬆密度預設(size sm / md)是 64 → 另補一格,標準密度 × size lg 的 52 也補。
+    ['D9', 'D:24', '細列寬代入同一條規則(1600、Menu 關閉):68(寬鬆密度 × 側欄 size lg)→ Right 416、AI agent 516;64(寬鬆密度)→ 418 / 518;52(標準密度 × size lg)→ 424 / 524', () => {
       const caps = (rail) => { const l = L(shell({ W: 1600, rail, open: RA })); return [l.caps.right, l.caps.agent] }
       return expect([['細列 68 的上限', caps(68), [416, 516]], ['細列 64 的上限', caps(64), [418, 518]], ['細列 52 的上限', caps(52), [424, 524]]])
     }],

@@ -46,6 +46,10 @@
  *   量:遮罩蓋到 App Bar、對話框本體在遮罩之上(**取像素**:同一點遮罩藏起來前後的顏色 —— 本體上不得變、App Bar 上必須變暗)、點 App Bar 關對話框、
  *   浮層時 AI agent 浮層蓋在本體上。像素兩格四則都量(上方 App Bar 兩則也加)。對照組:拿掉宿主那段(= 沒有新參數:遮罩只在 Menu 浮層容器裡)→ App Bar 紅;
  *   把定位框裡那段搬到畫布(= 0.1.0-beta.154 一張遮罩傳到宿主)→ 本體被蓋紅。
+ *   2026-12-01(BL-100,下游 workspace)加 AS6:左側 App Bar、關掉並存對話框只剩 AI agent 浮層 → App Bar 被 AI agent 的遮罩蓋住、點它收起面板
+ *  (AI agent 浮層遮罩讀同一個 coexistence.maskContainer)。對照組:拿掉 AI agent 遮罩的宿主那段 → App Bar 被蓋紅;0.1.0-beta.157 建置兩格都紅。
+ *   2026-12-01(BL-140)加 AS7:App Bar 在 AppShell 外(左側 / 上方)、關掉對話框後從畫布開頭按 Tab,第一站 = 跳到主要內容、整頁只有一個
+ *  (AppShell skipToMain={false} + 根出口 <SkipToMain /> 放在 App Bar 之前)。對照組:拿掉畫布開頭那一個 → 第一站是 App Bar 必紅。
  *
  * 用法:node scripts/dialog-coexistence-invariant.mjs [--static <storybook-static dir>] [--selftest]
  *   --selftest 只跑對照組(靜態 fixture 必紅 + 瀏覽器注入 slide 必紅),不跑正式斷言。
@@ -681,6 +685,61 @@ if (!SELFTEST) {
   if (vBar) await page.mouse.click(vBar.x, vBar.y)
   await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
   ck('AS5 再點左側 App Bar → 對話框關', !!vBar && await page.evaluate(() => document.querySelectorAll('[role="dialog"]').length) === 0)
+
+  // AS6 左側平台 App Bar + 只有 AI agent 浮層(BL-100,2026-12-01;agent-panel.spec.md「遮罩」範圍那條):AI agent 浮層的遮罩讀同一個
+  // AppShell coexistence.maskContainer → 蓋到 AppShell 外的 App Bar,點它收起面板(修前只蓋 AppShell 根節點:App Bar 被設 inert 卻沒被蓋,點了沒反應)
+  const g = await asAgentOnly()
+  ck('AS6 左側 App Bar + 只有 AI agent 浮層:App Bar 被 AI agent 的遮罩蓋住(App Bar 取樣點命中遮罩)', g.dialogs === 0 && g.mode === 'overlay' && g.barHitScrim, JSON.stringify(g))
+  if (g.barPt) await page.mouse.click(g.barPt.x, g.barPt.y)
+  await page.waitForFunction(() => !document.querySelector('[role="complementary"][data-agent-panel-mode="overlay"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
+  ck('AS6 點 App Bar 上的遮罩 → 收起 AI agent 浮層', !!g.barPt && await page.evaluate(() => !document.querySelector('[role="complementary"][data-agent-panel-mode="overlay"]')))
+
+  // AS7 跳到主要內容是整頁 Tab 第一站(BL-140,2026-12-01;app-shell.spec.md Skip-to-main 列「Tab 第一站」):平台 App Bar 在 AppShell 外
+  // (左側 / 上方)時,產品傳 AppShell skipToMain={false}、把根出口的 <SkipToMain /> 放在 App Bar 之前。量:關掉並存對話框後從畫布開頭真按 Tab,
+  // 第一站 = 跳到主要內容的連結(href="#app-shell-main"),而且整頁只有一個;0.1.0-beta.157(skip link 只能畫在 AppShell 根節點)第一站是 App Bar。
+  for (const [name, id] of [['左側 App Bar', AS_START], ['上方 App Bar', AS_SIDE]]) {
+    const t = await asFirstTab(id)
+    ck(`AS7 ${name}:從畫布開頭按 Tab,第一站是「跳到主要內容」(而且整頁只有一個)`, t.dialogs === 0 && t.first === '#app-shell-main' && t.skipLinks === 1, JSON.stringify(t))
+  }
+}
+/** AS6:左側 App Bar 畫布、先關掉並存對話框(焦點進對話框按 Esc),只剩 AI agent 浮層;量 App Bar 取樣點命中的是不是 AI agent 的遮罩 */
+async function asAgentOnly(sabotage) {
+  await asOpen(AS_START_OVERLAY)
+  await page.evaluate(() => document.querySelector('[role="dialog"][data-state="open"]')?.focus())
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
+  if (sabotage) await page.evaluate(sabotage)
+  await asFrames()
+  return page.evaluate(() => {
+    const bar = document.querySelector('[data-demo-app-bar]')?.getBoundingClientRect()
+    const barPt = bar ? { x: bar.right - 8, y: bar.bottom - 8 } : null
+    const hit = barPt ? document.elementFromPoint(barPt.x, barPt.y) : null
+    return {
+      dialogs: document.querySelectorAll('[role="dialog"]').length,
+      mode: document.querySelector('[role="complementary"]')?.getAttribute('data-agent-panel-mode') ?? null,
+      barPt, barHitScrim: !!hit?.closest('[data-agent-panel-scrim]'), hit: hit ? hit.tagName.toLowerCase() : null,
+    }
+  })
+}
+/** AS7:關掉並存對話框(焦點進對話框按 Esc)→ 焦點放到畫布開頭 → 真按 Tab → 第一站是誰、頁上有幾個跳到主要內容 */
+async function asFirstTab(id, sabotage) {
+  await asOpen(id)
+  await page.evaluate(() => document.querySelector('[role="dialog"][data-state="open"]')?.focus())
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
+  if (sabotage) await page.evaluate(sabotage)
+  await asFrames()
+  await page.evaluate(() => { const c = document.querySelector('[data-simulated-canvas]'); c.setAttribute('tabindex', '-1'); c.focus() })
+  await page.keyboard.press('Tab')
+  await asFrames()
+  return page.evaluate(() => {
+    const a = document.activeElement
+    return {
+      dialogs: document.querySelectorAll('[role="dialog"]').length,
+      first: a?.getAttribute('href') ?? `${a?.tagName.toLowerCase()}「${(a?.getAttribute('aria-label') ?? a?.textContent ?? '').trim().slice(0, 16)}」`,
+      skipLinks: document.querySelectorAll('a[href="#app-shell-main"]').length,
+    }
+  })
 }
 // AS 對照組:弄壞會紅(正式跑與 --selftest 都跑)
 {
@@ -708,6 +767,12 @@ if (!SELFTEST) {
   const vZ50 = await sabotaged(AS_START_OVERLAY, () => { document.querySelector('[data-app-shell-coexistence]').style.zIndex = '50' })
   const vZ50Above = await agentOverDialog(vZ50)
   ck('對照組 AS5:定位框 z-index 50 → AI agent 浮層蓋在本體上(重疊整塊有像素變)必紅', vZ50Above.overlap && !vZ50Above.agentOnTop, JSON.stringify(vZ50Above))
+  // AS6 對照組(BL-100):拿掉 AI agent 遮罩的宿主那段(= 沒接 AppShell coexistence.maskContainer,0.1.0-beta.157 的寫法)→ App Bar 沒被蓋必紅
+  const noAgentHost = await asAgentOnly(() => document.querySelectorAll('[data-agent-panel-scrim][data-coexistence-mask-host]').forEach((e) => e.remove()))
+  ck('對照組 AS6:AI agent 遮罩只蓋 AppShell 根節點(沒有宿主那段)→ App Bar 被蓋必紅', noAgentHost.dialogs === 0 && noAgentHost.mode === 'overlay' && !noAgentHost.barHitScrim, JSON.stringify(noAgentHost))
+  // AS7 對照組(BL-140):拿掉畫布開頭那一個跳到主要內容(= 只靠 AppShell 根節點裡的那一個,0.1.0-beta.157 的唯一寫法)→ 第一站變 App Bar 必紅
+  const noLead = await asFirstTab(AS_START, () => document.querySelector('[data-simulated-canvas] > nav')?.remove())
+  ck('對照組 AS7:畫布開頭沒有跳到主要內容 → 第一站不是它必紅', noLead.first !== '#app-shell-main', JSON.stringify(noLead))
   const inertAgent = sideBySideCells(await sabotaged(AS_SIDE, () => { document.querySelector('[data-app-shell-agent-host]')?.querySelector('[role="complementary"]')?.setAttribute('inert', '') }))
   ck('對照組 AS1:AI agent 被設成 inert(常駐節點沒保留)→ agent 可用必紅', inertAgent.measured && !inertAgent.agentUsable, JSON.stringify(inertAgent))
   const inScroller = await sabotaged(AS_OVERLAY, () => {

@@ -77,7 +77,7 @@ Multi 模式搜尋文案公開 `searchPlaceholder` / `searchAriaLabel`，分別�
 PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為人員清單通常規模較大且使用者記得人名關鍵字（符合 Select spec「Searchable 開啟判斷」的「label 性質」主判準：人名是獨特關鍵字）。
 
 - **搜尋 placeholder**：預設「搜尋人員…」，可透過 `searchPlaceholder` 覆寫。**僅 multi 模式 panel-top search（`searchIn='menu'`，default）生效**——single mode wrap `<Select searchable>` 走 inline-trigger 搜尋，提示取自 `placeholder`（Select 無 searchPlaceholder prop）；multi `searchIn='trigger'` inline 搜尋同理走 placeholder 規則（見「Trigger display SSOT canonical table」§E）
-- **空狀態**：預設「沒有人員」(2026-09-08 一句到底,`people-picker.tsx:167`),透過 `emptyText` 覆寫;渲成選單的一列 `MenuItem message`(與 1 筆結果等高、無最小高度、不用 `Empty`),SSOT `../SelectMenu/select-menu.spec.md`「Empty state」
+- **空狀態**：預設「沒有人員」(2026-09-08 一句到底,`people-picker.tsx:168`),透過 `emptyText` 覆寫;渲成選單的一列 `MenuItem message`(與 1 筆結果等高、無最小高度、不用 `Empty`),SSOT `../SelectMenu/select-menu.spec.md`「Empty state」
 
 ---
 
@@ -150,7 +150,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | state | trigger 顯示 |
 |---|---|
 | 空、closed | placeholder「請選擇人員」+ 按空間 ellipsis |
-| 選 1 人、closed | avatar + 人名 + 按空間 ellipsis(`PersonDisplay`,`person-display.tsx:138-153`)|
+| 選 1 人、closed | avatar + 人名 + 按空間 ellipsis(`person-display.tsx` `PersonDisplay`);滑過 / 聚焦頭像只出名片,**沒有移除 ×**(要清空用 `clearable`)|
 | open + inline-search、未選 | input cursor + placeholder「請選擇人員」(trigger empty placeholder,**不**用「搜尋…」)|
 | open + inline-search、選 1 人 | input cursor + 該人名 overlay(本人名字當記憶提示,按空間 ellipsis;`select.tsx` `triggerEmptyPlaceholder = placeholder \|\| '搜尋…'` + `showSelectedOverlay` span 顯人名,2026-05-15 Bug 2 fix 改 span overlay 取代原 native placeholder)|
 | open + panel-search、選 1 人 | avatar + 人名 + ellipsis(搜尋框在 panel 內,trigger 視覺不變)|
@@ -161,6 +161,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 |---|---|
 | closed | avatar + 人名 + ellipsis(= 單人 closed,共享 `PersonDisplay`)。搜尋框在欄位內(`searchIn='trigger'`)時,同一列還有恆在的搜尋框那一格(Combobox `flex-auto`):名字那一格**只拿自己要的寬**、放不下才省略,剩下的給搜尋框(`people-picker-helpers.ts` `getPeoplePickerTagWrapperClass` 第二個參數)。2026-10-07 前那一格是 `flex-1`(基準寬 0),跟搜尋框那一格**平分**剩下的空間 —— 192px 寬的欄位名字只拿到 37px(要 69px)、被切成「Alice C…」,旁邊空著一大段,與單人 closed 不同(閘 `scripts/searchable-field-keys-invariant.mjs` K4-people-narrow,與同寬單人欄位比)|
 | open + panel-search | avatar + 人名 + ellipsis(panel 內搜尋,trigger 視覺不變)|
+| 互動(滑過 / 聚焦頭像,各 state 皆同) | **= 單人**:只出名片,**沒有移除 ×**(§E「互動」列)。降階的是整個單人樣子,不是只換外觀 —— 多人才有的頭像 ×(§D)不帶過來。移除這一位:選單裡取消勾選 / 關鍵字空白時按 Backspace(`../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard Backspace 列)/ `clearable` 的一鍵清空。2026-08-02 至 2026-12-01 這裡有 ×(滑過頭像出現、單人欄位沒有,user 2026-11-30 截圖;BL-098),閘 `scripts/people-picker-sole-person-parity-invariant.mjs` |
 | open + inline-search | avatar + **input cursor**(原本人名位置被輸入區取代;**因 avatar 仍可見,placeholder 永遠空,只剩 cursor** — 對齊 §E 「avatar 存在 → placeholder 空」rule,避免視覺重複造成混亂)。實作:Combobox 以 `tagRenderer` 第三個參數 `ComboboxTagRenderState.searchActive`(欄位內搜尋框開著)告訴本元件,這時那一格只畫頭像、名字的位置空出來(`person-display.tsx` `PersonDisplay` 的 `nameYielded`:頭像到名字之間同一個 `gap-2` 留著,搜尋框剛好從原本名字那條線開始;外層不撐滿,`people-picker-helpers.ts` `getPeoplePickerTagWrapperClass` 第二個參數)。2026-10-07 前這一列有寫、程式沒做:打字時畫成「Alice Chen bo」(待辦總帳 K4,閘 `scripts/searchable-field-keys-invariant.mjs`)。**讓位不改欄寬**:名字原本的寬(連同後面那個插入點)併進搜尋框那一格(Combobox `yieldedTagText`,看不見的量尺)—— 依內容寬(`width="hug"`)的欄位打開、打的字沒超過名字之前欄寬都不變(同日驗證回報:沒有這一格時打開就縮 69px、× 與箭頭往左跳;與「不限」同一條,`../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)|
 
 #### D. 多人 length≥2 trigger SSOT(avatar stack 視覺)
@@ -177,8 +178,9 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | 共享項 | SSOT owner |
 |---|---|
 | Avatar 左 inset 距 trigger.left = 12px 固定(不隨 size/density 漂移)| 本 spec L175「Avatar 左 inset SSOT」段 + `people-picker.tsx#PeoplePicker` `!px-[var(--field-px)]` inject(form context)/ 表格格內不 inject(無框款自己的左右內距 = `--table-cell-px` − `--field-border-width`,第一個頭像在格子左緣往內 `--table-cell-px`;`../Field/field-controls.spec.md`「軸二 variant」)|
-| Avatar+人名視覺 | `person-display.tsx:138-153` `PersonDisplay`(共享 renderer)|
-| 人名按空間 ellipsis | `person-display.tsx:151` `truncate flex-1 min-w-0` |
+| Avatar+人名視覺 | `person-display.tsx` `PersonDisplay`(共享 renderer:單選 `selectedItemRenderer`、多人 1 位 `tagRenderer`、`MultiPersonDisplay` 剩 1 人的回退都畫它)|
+| 互動:滑過 / 聚焦頭像只出名片,**不出移除 ×** | 單人那一份 —— `person-display.tsx` `PersonDisplay` **型別上不收 `onRemove`**(再傳進去 `npm run build:lib` 紅;型別對照組 = `people-picker.stories.tsx` 的 `@ts-expect-error`);瀏覽器閘 `scripts/people-picker-sole-person-parity-invariant.mjs`(編輯態滑過頭像,單人 vs 多人 1 位:兩格都沒有移除鈕、頭像那一塊逐像素相同;對照組 = 在多人 1 位那格放回 × 必紅)|
+| 人名按空間 ellipsis | `person-display.tsx` `PersonDisplay` 名字那一格 `truncate flex-1 min-w-0` |
 | Placeholder ellipsis(inline-search active 時)| `field-wrapper.tsx#bareInputStyles` 含 `truncate` |
 | Empty-state inline-search placeholder(未選時 → trigger empty placeholder) | `select.tsx` `triggerEmptyPlaceholder = placeholder \|\| '搜尋…'` / `combobox.tsx` CustomCombobox 欄位內搜尋框(空值也渲染,`placeholder` 屬性顯示 trigger empty placeholder;2026-09-30 修 —— 此前空值分支沒有輸入框,這一格自 2026-05-15 起引用的是走不到的程式碼)|
 
@@ -219,7 +221,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 觸控裝置(`(pointer: coarse)`,`use-is-touch-device.ts`)上**單人**(wrapped Select)切至 native 分支(下拉 = 原生 `<select>` picker);**多人**(wrapped Combobox)不分裝置只有自建浮層一條路(2026-09-18 起,`../Combobox/combobox.spec.md`「單一路徑（不分裝置）」;2026-10-21 更正本句原寫「Select / Combobox 切至 native 分支」)。**Display 層與桌機同 SSOT — 「Trigger display SSOT canonical table」§B-§D 對觸控同樣成立**(2026-08-05 user 拍板;先前 native 分支硬編碼純文字/文字 Tag,手機 edit 單人無 avatar、多人掉回矩形 pill = canonical 違反,已修):
 
 - **單人 edit**:avatar + 人名(`selectedItemRenderer` 經 NativeSelect 透明 overlay pattern,見 `select.spec.md`「雙分支同 SSOT」);無 inline search,tap 開原生選單
-- **多人 edit → 自動降階 pill(2026-08-05 user 拍板)**:觸控多選**在 form surface** 自動降階為既有 `multiDisplay='pill'`(`people-picker.tsx:198` `isTouch && isMulti && surface === 'form'`);**table-cell / inline-edit / toolbar 維持 stack**(cell 固定列高與 view↔edit 像素對齊契約優先,cell 的 surface 由 `cell-registry.tsx#buildCellWithSurface` 的 `FieldSurfaceProvider surface="table-cell"` 提供)。降階後的視覺是既有 pill 型態(**不是新型態**:Combobox tag SSOT + Tag `avatar` prop,見「多選顯示樣式(multiDisplay)」),每顆 pill 自帶 X = Combobox「個別移除」canonical。**理由**:stack 的移除鈕是 hover-reveal,觸控無 hover;而讓每個 avatar 恆顯 X 視覺過載(user 否決前一版)。consumer 顯式傳 `'pill'` 時此降階為 no-op;**桌機(fine pointer)完全不受影響** — 仍是 avatar stack + 圓形 +N + hover X。實作 `people-picker.tsx` `effectiveMultiDisplay`(`useIsTouchDevice`)
+- **多人 edit → 自動降階 pill(2026-08-05 user 拍板)**:觸控多選**在 form surface** 自動降階為既有 `multiDisplay='pill'`(`people-picker.tsx:199` `isTouch && isMulti && surface === 'form'`);**table-cell / inline-edit / toolbar 維持 stack**(cell 固定列高與 view↔edit 像素對齊契約優先,cell 的 surface 由 `cell-registry.tsx#buildCellWithSurface` 的 `FieldSurfaceProvider surface="table-cell"` 提供)。降階後的視覺是既有 pill 型態(**不是新型態**:Combobox tag SSOT + Tag `avatar` prop,見「多選顯示樣式(multiDisplay)」),每顆 pill 自帶 X = Combobox「個別移除」canonical。**理由**:stack 的移除鈕是 hover-reveal,觸控無 hover;而讓每個 avatar 恆顯 X 視覺過載(user 否決前一版)。consumer 顯式傳 `'pill'` 時此降階為 no-op;**桌機(fine pointer)完全不受影響** — 仍是 avatar stack + 圓形 +N + hover X。實作 `people-picker.tsx` `effectiveMultiDisplay`(`useIsTouchDevice`)
 - **顯示層 pointer 契約**:renderer 輸出套「抬升 z-10 + pointer-events-none + 按鈕 `[&_button]` 回收」三件套 — pill 上的 X 照常可點(移除成員)。**2026-09-18 更正**:原文說 pill 本體 tap 會「穿透喚起原生 picker」,那是舊觸控路徑的機制;Combobox 已無原生路徑(見 `combobox.spec.md`「單一路徑(不分裝置)」),新增成員改為點欄位開同一套自訂浮層
 - **選單**:單人觸控走原生 `<select>` picker(Select 的觸控路徑,`../Select/select.spec.md`「實作:裝置自適應雙路徑」);原生選項無法渲 avatar 屬平台限制。多人(Combobox)觸控開的是與桌機同一套自建浮層,avatar + description 選項照常(2026-10-21 更正:原句寫「Combobox 觸控 SSOT」走原生 picker,該路徑 2026-09-18 已移除)
 - 一鍵清空 X(`clearable`):單人由基座 native 分支(NativeSelect)自行渲染;多人與桌機同一個 Combobox 觸發區,觸控同樣可用
@@ -281,7 +283,7 @@ PeoplePicker 是 **composite Field Control**(Field shell + Avatar + SelectMenu),
 
 ## ref / props 轉發例外說明
 
-PeoplePicker 是 **composite 元件**(內部 wrap `<Select>`(single)/ `<Combobox>`(multi)),其主 API 為 declarative(value / onChange / size / mode / people...)。**有套 `forwardRef` + HTML root props spread**(codex P2 fix 2026-05-07 v15.10,`people-picker.tsx:110` / L53 / L131 `...rest`):
+PeoplePicker 是 **composite 元件**(內部 wrap `<Select>`(single)/ `<Combobox>`(multi)),其主 API 為 declarative(value / onChange / size / mode / people...)。**有套 `forwardRef` + HTML root props spread**(codex P2 fix 2026-05-07 v15.10,`people-picker.tsx:111` / L53 / L131 `...rest`):
 
 - **forwardRef + 單一 root**:`PeoplePickerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'>`,ref 與 `...rest`(`id` / `data-testid` / `onBlur` / `onFocus` / `aria-*` 等 HTML root props)forward 到內部 trigger 容器(readonly/disabled root div、或 wrapped Select / Combobox 的 root),對齊 DS 既有 Combobox / Select 慣例
 - **`onChange` 走 Omit**:本元件 onChange 用 `(value: PersonValue[]) => void` custom signature,跟 HTMLAttributes onChange 衝突,故 Omit
@@ -293,7 +295,7 @@ PeoplePicker 是 **composite 元件**(內部 wrap `<Select>`(single)/ `<Combobox
 
 ## 邊界案例
 
-- **清單的高度上限(`maxHeight`,2026-11-24)**:人員帶 `description`(例:職稱、信箱)時是兩行列,預設上限用兩行列的半列原則(一般密度 5.5 列,最後一個人切在半列);沒有說明時照單行列;傳 `maxHeight`(數字 px 或字串)取代預設、不超出可用高。單選轉給 Select、多選轉給 Combobox,最後到 SelectMenu(`../SelectMenu/select-menu.spec.md`「清單的高度上限」);理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」。
+- **清單的高度上限(`maxHeight`,2026-11-24)**:人員帶 `description`(例:職稱、信箱)時是兩行列,預設上限用兩行列的半列原則(標準密度 5.5 列,最後一個人切在半列);沒有說明時照單行列;傳 `maxHeight`(數字 px 或字串)取代預設、不超出可用高。單選轉給 Select、多選轉給 Combobox,最後到 SelectMenu(`../SelectMenu/select-menu.spec.md`「清單的高度上限」);理由與公式住 `../Command/command.spec.md`「清單捲動上限(半列原則)」。
 - **選單浮層的最小寬度(`minWidth`,2026-11-26,產品 canary 回報 C1)**:單選轉給 Select、多選轉給 Combobox,最後到 SelectMenu;只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),規則住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」。分組(`groups`)本元件不收:人員資料(`PersonData`)沒有 `group` 欄位,要分組得先定人員資料的分組欄位,不在本次範圍。
 - **放入表單(`useFormValidation`,2026-11-26,產品 canary 回報 C25)**:`<PeoplePicker {...form.getInputProps('reviewers')} />` 單選與多選都支援(`../Field/form-validation.spec.md`「v1 邊界」(a))。`name` 是明列的參數,只轉給編輯中的 Select / Combobox(掛在可聚焦的觸發欄位,規則 8 靠它定位);value / onChange / onBlur / onKeyDown / data-* 經其餘屬性轉下去,所以規則 2 / 4 / 8 走的是 Select / Combobox 那一條。檢視 / 唯讀 / 停用不掛 `name`(沒有可聚焦的欄位)。單選 / 多選由 `value` 的形狀決定(陣列 = 多選),而表單裡的值與 onChange 一律是陣列:單選要在展開之後蓋上 value:`<PeoplePicker {...form.getInputProps('owner')} value={form.values.owner[0] ?? null} />`(`people-picker.tsx` 的 `isMulti` 與 `handleSingleChange`)。閘:`scripts/escape-and-focus-contract-invariant.mjs` 的 B-popup(單選、多選打開彈出層不提早報錯)與 C-people-focus(送出失敗焦點落在第一個錯誤欄位),對照組 `people-picker-drops-name`。
 - **Disabled**:`disabled` → `resolvedMode='disabled'`(`useResolvedFieldMode`),走獨立 static-display 分支(`people-picker.tsx`「readonly / disabled」段)——渲染靜態 `<div>` 包 `MultiPersonDisplay` / `PersonDisplay` + `ItemSuffix` ChevronDown 類型身份 indicator(2026-06-26:disabled 保留 chevron、readonly 不顯示;naked variant 依 `showDisplayEndIcon`),**不** wrap Select / Combobox、無 dismiss X、無 inline-search input。token 走 M24 state precedence(`text-fg-disabled`,含 chevron)。
@@ -332,7 +334,7 @@ PeoplePicker 是 **composite 元件**(內部 wrap `<Select>`(single)/ `<Combobox
 
 **Focus**:single mode 包 `<Select searchable>`,規則同 Select spec「Focus」段(2026-09-10 更正兩次;user 問「people picker 明明是可以打字的輸入框，按照畫框原則在此情境是要畫成外框的嗎？」與「Combobox 和 select 這兩大類的鍵盤焦點是否設計不一致？」):**開啟時**是可打字的插入點控件 → 不畫外框、Field wrapper 邊框轉色;**選完(Enter / 點選)浮層關閉後**輸入框卸載、觸發器顯示已選人員並拿回焦點 —— 此時同樣只有邊框轉色、**不畫外框**(Field 家族一致;multi mode 開著時焦點留在搜尋框(浮層內或欄位內),滑鼠點選與 `Enter` 相同,規則 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段;插入點控件本來就沒有外框)。浮層開著時欄位外框一律維持聚焦的框,不看焦點在欄位內還是浮層內(single / multi 都是;唯一出處 `../Field/field.spec.md`「Field state machine SSOT」的「欄位自己的浮層開著」)。focus management 由元件 own。閘:`virtual-cursor-modality-invariant.mjs` G 段。
 
-移除已選人員後的 focus order 消費 Combobox collection contract：下一個 remove control → 前一個 → owner combobox trigger，禁止 focus 掉到 `body`(實作全 DS 一支 `../../lib/collection-removal-focus.ts`,2026-10-01)。Stack avatar remove button 必保留 `data-collection-remove` marker 供 owner 統一接管。
+移除已選人員後的 focus order 消費 Combobox collection contract：下一個 remove control → 前一個 → owner combobox trigger，禁止 focus 掉到 `body`(實作全 DS 一支 `../../lib/collection-removal-focus.ts`,2026-10-01)。Stack avatar remove button 必保留 `data-collection-remove` marker 供 owner 統一接管。移到只剩 1 位時那一位降階成單人樣子、沒有 ×(§C「互動」列),下一個 / 前一個都沒有 → 焦點回欄位(範例 `people-picker.stories.tsx`「移除焦點接力驗證」)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

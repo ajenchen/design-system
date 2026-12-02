@@ -59,6 +59,9 @@ const CONTENT_DEBT_BASELINE_PATH = 'governance/content-debt-baseline.json'
 const CONTENT_DEBT_SCHEMA_REFERENCE = './schemas/content-debt-baseline.schema.json'
 const CONTENT_DEBT_KIND = 'consumer-content-debt-baseline'
 const CONTENT_DEBT_COMMAND = 'npm run governance:debt'
+// 產品自有的待辦正本(2026-12-01,BL-066):唯一住處,資料夾裡只准這一個檔;形狀與對 DS 帳本的檢查在下方「DS 待辦與暫時做法」。
+const PRODUCT_BACKLOG_DIRECTORY = 'backlog'
+const PRODUCT_BACKLOG_PATH = `governance/${PRODUCT_BACKLOG_DIRECTORY}/items.json`
 const contentDebtProposalMode = args.includes('--content-debt-proposal') ? valueOf('--content-debt-proposal') : undefined
 const contentDebtRegistrant = valueOf('--by')
 const contentDebtReason = valueOf('--reason')
@@ -532,6 +535,8 @@ canonicalReplayExcludedFiles.add(resolve(repo, CONTENT_DEBT_BASELINE_PATH))
 // 產品自有的 a11y 欠債清單(2026-11-30,BL-101):讀它、驗它的是 Verify consumer 的 scripts/audit-consumer-a11y.mjs,
 // 這裡只給它一個固定住處(下方 fixedGovernanceEntryNames),同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.json'))
+// 產品待辦正本(2026-12-01,BL-066):是資料、由下方「DS 待辦與暫時做法」驗,同理不當產品原始碼重播。
+canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
 
 if (bom) {
   if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/build-fork-governance.mjs') {
@@ -2596,6 +2601,22 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   ])
   const launcherSegments = typeof launcherDestination === 'string' ? launcherDestination.replaceAll('\\', '/').split('/') : []
   if (launcherSegments[0] === 'governance' && launcherSegments.length > 1) allowedGovernanceEntries.add(launcherSegments[1])
+  // governance/backlog/:產品自有的待辦正本(2026-12-01,BL-066)。固定住處、只准一個非執行的 items.json,不是第二個政策 / 執行住處。
+  const productBacklogDirectory = join(governanceRoot, PRODUCT_BACKLOG_DIRECTORY)
+  if (!allowedGovernanceEntries.has(PRODUCT_BACKLOG_DIRECTORY) && pathEntryExists(productBacklogDirectory)) {
+    allowedGovernanceEntries.add(PRODUCT_BACKLOG_DIRECTORY)
+    const info = lstatSync(productBacklogDirectory)
+    const children = !info.isSymbolicLink() && info.isDirectory() ? readdirSync(productBacklogDirectory).sort() : null
+    const backlogFile = join(productBacklogDirectory, 'items.json')
+    if (
+      !children
+      || JSON.stringify(children) !== JSON.stringify(['items.json'])
+      || !isRegularFile(backlogFile)
+      || (lstatSync(backlogFile).mode & 0o111) !== 0
+    ) {
+      add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_BACKLOG_DIRECTORY} must be one real directory holding only the regular non-executable ${PRODUCT_BACKLOG_PATH}`)
+    }
+  }
   const unexpected = readdirSync(governanceRoot).filter((name) => !allowedGovernanceEntries.has(name)).sort()
   if (unexpected.length) add('GOV-EXTENSION-001', 'BLOCKER', `governance contains undeclared executable/policy homes:${unexpected.join(',')}`)
   for (const name of authenticatedManagedGovernanceEntries) {
@@ -2979,6 +3000,19 @@ const contentDebtItems = (detail) => {
     .map((text) => ({ fingerprint: sha256(text).slice(0, 16), text: text.slice(0, 240) }))
     .sort(contentDebtByFingerprint)
 }
+// 同一份報告的顯示版(只進訊息,不進基準):逐行與 contentDebtItems 同一個指紋,但保留報告順序與原文
+// (只去掉 repo / 暫存根、空白收成一格;行號與數字照留)。
+const contentDebtReportLines = (detail) => {
+  const roots = contentDebtVolatileRoots()
+  const rows = String(detail || '').split(/\r?\n/).flatMap((raw) => {
+    const text = normalizeContentDebtText(raw, roots)
+    if (!text) return []
+    let line = String(raw)
+    for (const root of roots) line = line.split(`${root}/`).join('').split(root).join('<root>')
+    return [{ fingerprint: sha256(text).slice(0, 16), line: line.replace(/\s+/g, ' ').trim() }]
+  })
+  return rows.length ? rows : [{ fingerprint: sha256('<no detail>').slice(0, 16), line: '<no detail>' }]
+}
 // 多重集合差:left 中多於 right 的那些(依指紋計數)。
 const contentDebtMinus = (left, right) => {
   const counts = new Map()
@@ -3253,8 +3287,11 @@ if (
         const ruleId = hook.outputMode === 'diagnostic' ? 'GOV-CONTENT-003' : 'GOV-CONTENT-001'
         const observed = { ruleId, file: repositoryFile, hook: hookName, event: hook.event, items: contentDebtItems(interpreted.detail) }
         contentDebtObserved.set(contentDebtEntryKey(observed), observed)
+        // 給人看的是 hook 報告的原文(行號、數字都在、照報告順序、整份):2026-12-01(BL-157)以前只給前 8 行(沒有基準時)
+        // 或 8 筆正規化後的指紋文字(數字全換成 #、照雜湊排序),產品看不出擋在哪一行。
+        const reportLines = contentDebtReportLines(interpreted.detail)
         if (!completeContentReplay) {
-          add(ruleId, 'BLOCKER', `${relative(repo, file)} violates ${hookName} (${hook.event})`, detail)
+          add(ruleId, 'BLOCKER', `${relative(repo, file)} violates ${hookName} (${hook.event})`, reportLines.map((item) => item.line).join(' | '))
           contentViolationDiagnostics.add(diagnostics.at(-1))
           // 2026-11-27(上游判定 E15):同一個檔後面的 hook 照樣重播(以前 break → 第一條違規之後的 hook 都不跑,
           // 與「exhaustive hooks-off replay」不符,產品一次只看得到一條、修完才冒下一條)。每支違規的 hook 各記一筆,訊息格式不變。
@@ -3263,11 +3300,15 @@ if (
         const recorded = contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []
         const unrecorded = contentDebtMinus(observed.items, recorded)
         if (unrecorded.length) {
+          // 計數單位 = hook 報告的一行(指紋的粒度),不是一處違規:這一格沒有任何登記時,整份報告(含 hook 固定的說明文字)
+          // 都是新的,數字會遠大於被擋的程式行數 —— 訊息照實說。顯示的是基準外那幾行的原文、照報告順序;
+          // 正規化後長得一樣的幾行只比數量、不比位置,多出來的顯示報告裡較後面的那幾行。
+          const shown = contentDebtMinus(reportLines, recorded)
           add(
             ruleId,
             'BLOCKER',
-            `${relative(repo, file)} violates ${hookName} (${hook.event})${contentDebtBaseline ? `; ${unrecorded.length} finding(s) are not in ${CONTENT_DEBT_BASELINE_PATH}` : ''}`,
-            contentDebtBaseline ? unrecorded.map((item) => item.text).slice(0, 8).join(' | ') : detail,
+            `${relative(repo, file)} violates ${hookName} (${hook.event})${contentDebtBaseline ? `; ${unrecorded.length} reported line(s) are not in ${CONTENT_DEBT_BASELINE_PATH}${recorded.length ? '' : ' (this file has no recorded debt for this hook, so its whole report is new)'}` : ''}`,
+            (contentDebtBaseline ? shown : reportLines).map((item) => item.line).join(' | '),
           )
           contentViolationDiagnostics.add(diagnostics.at(-1))
         }
@@ -3366,6 +3407,184 @@ evidence.exemptions = {
   files: new Set(exemptionEntries.map((entry) => entry.file)).size,
   byMarker: Object.fromEntries(Object.entries(exemptionsByMarker).sort(([a, x], [b, y]) => y - x || compareUtf8Bytes(a, b))),
   entries: exemptionEntries,
+}
+
+// ── DS 待辦與暫時做法(2026-12-01,BL-066;workspace 提案:DS 這一版修好的,要能機械對到產品的「等上游」列與暫時做法)──
+// 產品待辦唯一住處 PRODUCT_BACKLOG_PATH(產品自有;沒有這個檔 = 空清單)。等 DS 修的列 status "waiting-upstream" + dsBacklog ["BL-###"];
+// 程式裡的暫時做法標 `// @ds-workaround BL-###: <理由>`。對照已裝套件的變更帳本 ds-changes.json 的 backlog(讀法同套件 tools/changes/ledger.mjs
+// 的 backlogMentions:條目 / noVisibleChange / 勘誤補登;這裡內嵌,檢查器不載入受管語料以外的程式):
+//   GOV-DS-WORKAROUND-001 帳本已解掉的編號還留在標記或未結列上 → 擋,指名要拿掉的暫時做法與列(讀不到帳本 = 量不到,同樣擋)
+//   GOV-DS-WORKAROUND-002 標記格式不對,或編號不在任何未結列的 dsBacklog(沒登記的暫時做法)→ 擋
+//   GOV-DS-WORKAROUND-003 等上游的列沒有 DS 編號(waiting-upstream 沒有 dsBacklog,或其他未結列的字寫「等上游」卻沒有 dsBacklog)→ 擋
+//   GOV-BACKLOG-001 產品待辦檔形狀不對 → 擋
+// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/test-consumer-governance.mjs。
+const PRODUCT_BACKLOG_STATUSES = ['open', 'in-progress', 'blocked', 'waiting-upstream', 'done', 'dropped']
+const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'waiting-upstream'])
+const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
+const DS_BACKLOG_ID = /^BL-\d{3}$/
+const DS_WORKAROUND_SOURCE = /\.(?:[cm]?[jt]sx?|mdx|css|html|sh|py)$/
+const DS_WORKAROUND_MARKER = /@ds-workaround(?![\w-])(.*)$/
+const DS_WORKAROUND_FORM = /^\s+(BL-\d{3}):\s*(\S.*)$/
+const WAITING_ON_DS_TEXT = /等上游|等\s*DS|等設計系統|waiting (?:on|for) (?:the )?(?:upstream|design[ -]?system|DS)\b/i
+const productBacklogFile = join(repo, PRODUCT_BACKLOG_PATH)
+const productBacklogProblems = (document) => {
+  const problems = []
+  const text = (value) => typeof value === 'string' && value.trim().length > 0
+  if (!document || typeof document !== 'object' || Array.isArray(document)) return ['the top level must be an object { schemaVersion: 1, items: [...] }']
+  for (const key of Object.keys(document)) if (!['$comment', 'schemaVersion', 'items'].includes(key)) problems.push(`unknown top-level key ${key}`)
+  if (document.schemaVersion !== 1) problems.push('schemaVersion must be 1')
+  if (!Array.isArray(document.items)) return [...problems, 'items must be an array']
+  const ids = new Set()
+  document.items.forEach((item, index) => {
+    const at = `items[${index}]`
+    if (!item || typeof item !== 'object' || Array.isArray(item)) { problems.push(`${at} must be an object`); return }
+    for (const key of Object.keys(item)) if (!PRODUCT_BACKLOG_ITEM_KEYS.has(key)) problems.push(`${at} has an unknown key ${key}`)
+    if (!text(item.id) || !/^[A-Z][A-Z0-9]*-\d+$/.test(item.id) || item.id.startsWith('BL-')) problems.push(`${at}.id must look like TASK-12 (the BL- prefix belongs to the design system)`)
+    else if (ids.has(item.id)) problems.push(`${at}.id ${item.id} is duplicated`)
+    else ids.add(item.id)
+    if (!text(item.title)) problems.push(`${at}.title is empty`)
+    if (!PRODUCT_BACKLOG_STATUSES.includes(item.status)) problems.push(`${at}.status must be one of ${PRODUCT_BACKLOG_STATUSES.join(' / ')}`)
+    if (item.dsBacklog !== undefined && (
+      !Array.isArray(item.dsBacklog) || item.dsBacklog.length === 0
+      || item.dsBacklog.some((id) => typeof id !== 'string' || !DS_BACKLOG_ID.test(id))
+      || new Set(item.dsBacklog).size !== item.dsBacklog.length
+    )) problems.push(`${at}.dsBacklog must be a nonempty list of unique design-system backlog ids (BL-123)`)
+    if (item.evidence !== undefined && (!Array.isArray(item.evidence) || item.evidence.some((entry) => !text(entry)))) problems.push(`${at}.evidence must be a list of nonempty strings`)
+    for (const key of ['blockedReason', 'doneRef', 'droppedReason', 'verifiedAt', 'notes']) {
+      if (item[key] !== undefined && !text(item[key])) problems.push(`${at}.${key} must be a nonempty string`)
+    }
+    if (item.status === 'blocked' && !text(item.blockedReason)) problems.push(`${at} is blocked without blockedReason`)
+    if (item.status === 'done' && !text(item.doneRef)) problems.push(`${at} is done without doneRef (the commit or PR that finished it)`)
+    if (item.status === 'dropped' && !text(item.droppedReason)) problems.push(`${at} is dropped without droppedReason`)
+  })
+  return problems
+}
+let productBacklogItems = []
+let productBacklogValid = true
+if (pathEntryExists(productBacklogFile)) {
+  let problems
+  try {
+    if (!repositoryPathIsSafe(productBacklogFile) || !isRegularFile(productBacklogFile)) throw new Error('it must be one regular repository file')
+    const document = JSON.parse(readFileSync(productBacklogFile, 'utf8'))
+    problems = productBacklogProblems(document)
+    if (!problems.length) productBacklogItems = document.items
+  } catch (error) {
+    problems = [error?.message || String(error)]
+  }
+  if (problems.length) {
+    productBacklogValid = false
+    add('GOV-BACKLOG-001', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} is invalid (format: governance/consumer-governance.md, Backlog and handoff)`, problems.slice(0, 8).join(' | '))
+  }
+}
+const dsWorkaroundMarkers = []
+for (const file of sourceFiles) {
+  const rel = relative(repo, file).replaceAll('\\', '/')
+  if (!DS_WORKAROUND_SOURCE.test(rel)) continue
+  let text
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch {
+    continue
+  }
+  if (!text.includes('@ds-workaround')) continue
+  text.split(/\r?\n/).forEach((line, index) => {
+    const match = DS_WORKAROUND_MARKER.exec(line)
+    if (!match) return
+    const rest = match[1].split(/\*\/|-->/)[0].replace(/[\s}]+$/, '')
+    const form = DS_WORKAROUND_FORM.exec(rest)
+    dsWorkaroundMarkers.push({ file: rel, line: index + 1, id: form ? form[1] : null, reason: form ? form[2].trim() : null })
+  })
+}
+// 已裝版本的帳本解掉的編號:BL → [{ version, ref }]
+const resolvedDsBacklog = new Map()
+const productWaitsOnDs = productBacklogItems.some((item) => PRODUCT_BACKLOG_UNRESOLVED.has(item.status) && item.dsBacklog?.length)
+if (dsWorkaroundMarkers.length || productWaitsOnDs) {
+  const installedLedgerPath = join(dsRoot, 'ds-changes.json')
+  try {
+    if (!isRegularFile(installedLedgerPath)) throw new Error('node_modules/@qijenchen/design-system/ds-changes.json is missing')
+    const ledger = JSON.parse(readFileSync(installedLedgerPath, 'utf8'))
+    if (!ledger?.releases || typeof ledger.releases !== 'object' || Array.isArray(ledger.releases)) throw new Error('the ledger has no releases object')
+    const parse = (value) => /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(value))
+    const compareVersions = (left, right) => {
+      const a = parse(left)
+      const b = parse(right)
+      if (!a || !b) throw new Error(`not a semver version:${a ? right : left}`)
+      for (let index = 1; index <= 3; index += 1) if (Number(a[index]) !== Number(b[index])) return Number(a[index]) < Number(b[index]) ? -1 : 1
+      if (!a[4] || !b[4]) return a[4] === b[4] ? 0 : a[4] ? -1 : 1
+      const x = a[4].split('.')
+      const y = b[4].split('.')
+      for (let index = 0; index < Math.max(x.length, y.length); index += 1) {
+        if (index >= x.length) return -1
+        if (index >= y.length) return 1
+        if (x[index] === y[index]) continue
+        const xn = /^\d+$/.test(x[index])
+        const yn = /^\d+$/.test(y[index])
+        if (xn && yn) return Number(x[index]) < Number(y[index]) ? -1 : 1
+        if (xn !== yn) return xn ? -1 : 1
+        return x[index] < y[index] ? -1 : 1
+      }
+      return 0
+    }
+    const sections = Object.entries(ledger.releases)
+      .filter(([version]) => compareVersions(version, dsPkg?.version) <= 0)
+      .sort(([left], [right]) => compareVersions(left, right))
+    const entryVersion = new Map()
+    for (const [version, section] of sections) {
+      for (const kind of ['changes', 'added', 'updated']) for (const entry of section?.[kind] || []) if (typeof entry?.id === 'string') entryVersion.set(entry.id, version)
+    }
+    const record = (ids, version, ref) => {
+      for (const id of Array.isArray(ids) ? ids : []) {
+        if (typeof id !== 'string') continue
+        if (!resolvedDsBacklog.has(id)) resolvedDsBacklog.set(id, [])
+        resolvedDsBacklog.get(id).push({ version, ref })
+      }
+    }
+    for (const [version, section] of sections) {
+      for (const kind of ['changes', 'added', 'updated']) for (const entry of section?.[kind] || []) record(entry?.backlog, version, entry?.id)
+      for (const entry of section?.errata || []) if (entry?.backlog) record(entry.backlog, entryVersion.get(entry.supersedes) || version, entry.supersedes)
+      for (const entry of section?.noVisibleChange || []) record(entry?.backlog, version, 'noVisibleChange')
+    }
+  } catch (error) {
+    add('GOV-DS-WORKAROUND-001', 'BLOCKER', `cannot read the installed design-system change ledger, so @ds-workaround markers and rows waiting on the design system cannot be checked`, error?.message || String(error))
+  }
+}
+const resolvedNote = (id) => resolvedDsBacklog.get(id).map(({ version, ref }) => `${version} ${ref}`).join('; ')
+const waitingRows = productBacklogItems.filter((item) => PRODUCT_BACKLOG_UNRESOLVED.has(item.status) && item.dsBacklog?.length)
+for (const marker of dsWorkaroundMarkers) {
+  const at = `${marker.file}:${marker.line}`
+  if (!marker.id || !marker.reason) {
+    add('GOV-DS-WORKAROUND-002', 'BLOCKER', `${at} has a malformed marker; write it as // @ds-workaround BL-123: <why this workaround exists>`)
+    continue
+  }
+  if (resolvedDsBacklog.has(marker.id)) {
+    add('GOV-DS-WORKAROUND-001', 'BLOCKER', `${at} still carries @ds-workaround ${marker.id}, but @qijenchen/design-system ${dsPkg?.version} resolved ${marker.id}; remove this workaround, use the design-system fix, and close its backlog row`, resolvedNote(marker.id))
+    continue
+  }
+  if (productBacklogValid && !waitingRows.some((item) => item.dsBacklog.includes(marker.id))) {
+    add('GOV-DS-WORKAROUND-002', 'BLOCKER', `${at} carries @ds-workaround ${marker.id}, but no open row in ${PRODUCT_BACKLOG_PATH} lists ${marker.id} in dsBacklog; record the workaround there (status waiting-upstream)`)
+  }
+}
+for (const item of waitingRows) {
+  for (const id of item.dsBacklog.filter((value) => resolvedDsBacklog.has(value))) {
+    add('GOV-DS-WORKAROUND-001', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} ${item.id} still waits on ${id}, but @qijenchen/design-system ${dsPkg?.version} resolved it; remove the workarounds marked ${id}, drop ${id} from dsBacklog, and mark the row done when nothing is left`, resolvedNote(id))
+  }
+}
+for (const item of productBacklogItems) {
+  if (!PRODUCT_BACKLOG_UNRESOLVED.has(item.status) || item.dsBacklog?.length) continue
+  if (item.status === 'waiting-upstream') {
+    add('GOV-DS-WORKAROUND-003', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} ${item.id} is waiting-upstream without dsBacklog; name the design-system backlog ids it waits on (dsBacklog: ["BL-123"])`)
+  } else if ([item.title, item.blockedReason, item.notes].some((value) => typeof value === 'string' && WAITING_ON_DS_TEXT.test(value))) {
+    add('GOV-DS-WORKAROUND-003', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} ${item.id} says it waits on the design system but has no dsBacklog; set status waiting-upstream and dsBacklog: ["BL-123"]`)
+  }
+}
+evidence.dsWorkarounds = {
+  productBacklog: pathEntryExists(productBacklogFile) ? PRODUCT_BACKLOG_PATH : null,
+  productBacklogValid,
+  items: productBacklogItems.length,
+  waitingOnDesignSystem: waitingRows.length,
+  installedDesignSystem: dsPkg?.version || null,
+  resolvedInInstalledLedger: resolvedDsBacklog.size,
+  markers: dsWorkaroundMarkers,
 }
 // 每一格「目前有、基準沒有」的發現:--list 印的、--record 登記的、GOV-CONTENT-001 / 003 擋的,都是這同一個集合。
 const contentDebtUnrecorded = () => [...contentDebtObserved.keys()].sort(compareUtf8Bytes).flatMap((key) => {

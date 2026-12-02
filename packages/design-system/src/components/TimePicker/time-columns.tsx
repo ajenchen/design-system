@@ -26,6 +26,7 @@
 
 import * as React from 'react'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { cn } from '@/lib/utils'
 import {
   clockHourLabel,
@@ -277,6 +278,8 @@ export function TimeColumns({
   leadingDivider = false,
   clock = null,
 }: TimeColumnsProps) {
+  // 各欄 listbox 的讀屏名稱:I18nProvider `time-picker.hour` / `minute` / `second` / `period` → DS 預設(DatePicker showTime 也用這一份欄)
+  const { t } = useI18n()
   const safeValue: TimeParts = value ?? { hours: 0, minutes: 0, seconds: 0 }
   const hourCycle = clock?.hourCycle ?? null
   const period = periodOfHour(safeValue.hours)
@@ -327,7 +330,7 @@ export function TimeColumns({
         selected={safeValue.hours}
         disabledSet={disabledSets.hours}
         // 讀屏文字中文(全庫 SR label 中文,2026-07-04;同元件的「清除時間」「選擇時間」早已是中文,只有三欄的 listbox 名稱漏了)
-        label="時"
+        label={t('time-picker', 'hour', '時')}
         onSelect={(h) => onChange({ ...safeValue, hours: h })}
         withDivider
         formatValue={hourCycle ? (h) => pad2(clockHourLabel(h, hourCycle)) : pad2}
@@ -336,7 +339,7 @@ export function TimeColumns({
         values={minuteValues}
         selected={safeValue.minutes}
         disabledSet={disabledSets.minutes}
-        label="分"
+        label={t('time-picker', 'minute', '分')}
         onSelect={(m) => onChange({ ...safeValue, minutes: m })}
         withDivider={lastColumn !== 'minutes'}
       />
@@ -345,7 +348,7 @@ export function TimeColumns({
           values={secondValues}
           selected={safeValue.seconds}
           disabledSet={disabledSets.seconds}
-          label="秒"
+          label={t('time-picker', 'second', '秒')}
           onSelect={(s) => onChange({ ...safeValue, seconds: s })}
           withDivider={lastColumn !== 'seconds'}
         />
@@ -356,7 +359,7 @@ export function TimeColumns({
           selected={period}
           disabledSet={periodDisabled}
           // 讀屏名稱【AI 推導 2026-11-26】:與「時」「分」「秒」同樣用中文短詞
-          label="上下午"
+          label={t('time-picker', 'period', '上下午')}
           onSelect={selectPeriod}
           formatValue={(p) => clock.periodLabels[p === 1 ? 1 : 0]}
         />

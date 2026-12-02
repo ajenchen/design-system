@@ -69,6 +69,11 @@ export interface AppShellRegistry {
   menuDefaultRange: PanelWidthRange
   /** Menu 浮層的 portal 目的地(`<AppShell portalContainer>`;省略 = document.body)。 */
   portalContainer?: HTMLElement | null
+  /**
+   * 並存的宿主(= `useAppShell().coexistence.maskContainer`,一份值):AI agent 浮層的遮罩跟並存 Dialog / FileViewer 蓋同一個範圍,
+   * 含 AppShell 外的平台 App Bar(2026-12-01,BL-100;AgentPanel 讀不到 AppShell 的 context,同 portalContainer 的接法)。
+   */
+  maskContainer?: HTMLElement | null
 }
 
 export const AppShellRegistryContext = React.createContext<AppShellRegistry | null>(null)

@@ -9,6 +9,7 @@ import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, AVATAR_DISMISS_OVE
 import { ProfileCard, ProfileCardDefaultActions } from '@/design-system/components/ProfileCard/profile-card'
 import { useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
@@ -156,8 +157,15 @@ function PersonAvatar({
 // outer 改 items-start + Avatar 外包 ItemPrefix primitive consumption。單行視覺 = items-center 等效;
 // 多行(DataTable rowHeight="hug" 的 cell)避免 avatar+name center 整 row 不對齊 first-line text top。M1 消費既有
 // 對齊 TreeView / MenuItem / SelectionItem 共用 ItemPrefix wrap chevron/icon/avatar canonical。
-function PersonDisplay({ value, size = 'md', disabled = false, onRemove, nameYielded = false }: {
-  value?: PersonValue | null; size?: 'sm' | 'md' | 'lg'; /** 見 PersonAvatar.disabled jsDoc(抑制 hoverCard + dim) */ disabled?: boolean; onRemove?: () => void
+//
+// **單人顯示 = 單人欄位與「多人只選 1 位」共用的同一支**(people-picker.spec.md §E「互動:滑過頭像不出移除 ×」,owner = 本函式;BL-098):
+// 單選的 `selectedItemRenderer`、多人只選 1 位的 `tagRenderer`(people-picker.tsx)、`MultiPersonDisplay` 只剩 1 人的回退都畫它。
+// **型別上不收 `onRemove`** —— 單人欄位沒有移除 ×,多人降階成單人樣子也就沒有;再有人把 × 傳進來,`npm run build:lib` 就紅
+//(型別守門的對照組:people-picker.stories.tsx 檔尾的 @ts-expect-error)。移除那一位走選單取消勾選 / 關鍵字空白時的 Backspace / clearable。
+// 2026-08-02 ccf83b24 曾在這裡加 `onRemove`(× 疊在頭像上),起因是「移除焦點接力」範例想一路按 × 按到最後一人;規格 §C / §E 沒同步、沒有閘,
+// 於是多人只選 1 位滑過頭像出 ×、單人欄位沒有(user 2026-11-30 截圖)。剩 1 人時焦點照「下一個 → 上一個 → 欄位」接回欄位(collection-removal-focus.ts)。
+function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = false }: {
+  value?: PersonValue | null; size?: 'sm' | 'md' | 'lg'; /** 見 PersonAvatar.disabled jsDoc(抑制 hoverCard + dim) */ disabled?: boolean
   /**
    * @internal PeoplePicker 多人只選 1 位 × 欄位內搜尋框開著時用(people-picker.spec.md §C open + inline-search 列,2026-10-07 待辦總帳 K4):
    * 名字讓位給搜尋框 —— 頭像留在原位,名字的位置空出來給插入點。名字那一格換成零寬的佔位,頭像到它之間仍是同一個 `gap-2`,
@@ -177,12 +185,7 @@ const emptyDisplay = useFieldEmptyDisplay()
   // 對齊 GitHub Primer ActionList / Slack users_select / Atlassian UserPicker truncation canonical。
   return (
     <span className={cn('flex items-start gap-2 min-w-0', !nameYielded && 'w-full')}>
-      <ItemPrefix>
-        <span className="relative inline-flex group/avatar">
-          <PersonAvatar person={person} size={size} disabled={disabled} />
-          {onRemove && <AvatarDismissOverlay onRemove={onRemove} label={person.name} />}
-        </span>
-      </ItemPrefix>
+      <ItemPrefix><PersonAvatar person={person} size={size} disabled={disabled} /></ItemPrefix>
       {nameYielded ? <span aria-hidden className="w-0" /> : <span className="truncate flex-1 min-w-0">{person.name}</span>}
     </span>
   )
@@ -216,7 +219,7 @@ function MultiPersonDisplay({
    * verbatim「同空間兩判斷點」SSOT directive。預設 false:不在格子裡(寬度不固定)時照 `max ?? 3` 顯示幾顆。
    */
   measured?: boolean
-  /** 傳入時啟用 dismiss(edit mode),callback 接收被移除的 person */
+  /** 傳入時啟用 dismiss(edit mode),callback 接收被移除的 person。只剩 1 人時降階成單人顯示、沒有 ×(people-picker.spec.md §C / §E) */
   onRemove?: (person: PersonValue) => void
   /** 見 PersonAvatar.disabled jsDoc(抑制全 stack ProfileCard hoverCard + avatar dim) */
   disabled?: boolean
@@ -244,7 +247,7 @@ function MultiPersonDisplay({
     // 空間還回來也**永遠回不去**。線上實測 grpW=46 / cellW=180 即此循環的證據 ——
     // 這就是「明明還有空間卻顯示成溢出、重整才會好」的真因(GitHub main 同樣有,非本次改壞)。
     //
-    // 三個 `measured` 消費點(people-picker.tsx:277 / 288 / 317)的父層分別是
+    // 三個 `measured` 消費點(people-picker.tsx:285 / 288 / 317)的父層分別是
     // `flex w-full min-w-0` 與 `flex-1 min-w-0`,寬度由外層決定、**不受本元件內容影響**,
     // 量它才是 `getAvatarStackVisibleCount` jsdoc 講的 availablePx。
     const box = el.parentElement ?? el
@@ -262,7 +265,7 @@ function MultiPersonDisplay({
     //
     // fill 模式下這條公式與原本的「量父層」逐像素相同(wrapper 寬由容器決定,
     // slot = wrapper − 開銷,相減回來就是容器寬 − 開銷),所以**不需要分兩條路**;
-    // 沒有 field wrapper 的用法(people-picker.tsx:273 那個 `flex w-full min-w-0`)
+    // 沒有 field wrapper 的用法(people-picker.tsx:281 那個 `flex w-full min-w-0`)
     // 找不到 `[data-field-mode]`,自然落回原本的量父層。
     // 2026-10-28:這段量法搬進 `avatar-stack-overflow.ts` `measureStackAvailablePx`,編輯態(people-picker.tsx)同一支
     //(編輯態原本量自己那一格,依內容寬時同一個棘輪,r-F3 缺陷 K)。
@@ -310,9 +313,9 @@ function MultiPersonDisplay({
   const hidden = people.slice(resolvedMax)
   const overflow = hidden.length
 
-  // 單人回退到 PersonDisplay(顯示名字)
+  // 只剩 1 人:回退到單人顯示(頭像 + 名字),**連同單人的互動**——沒有移除 ×,傳了 onRemove 也一樣(people-picker.spec.md §C / §E;BL-098)
   if (people.length === 1) {
-    return <PersonDisplay value={value[0]} size={size} disabled={disabled} onRemove={onRemove ? () => onRemove(value[0]) : undefined} />
+    return <PersonDisplay value={value[0]} size={size} disabled={disabled} />
   }
 
   // 2026-05-14 item-anatomy SSOT fix(per codex+Layer A 共識):outer items-start + avatar stack
@@ -400,12 +403,14 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 // **Why centralize**:Combobox tagRenderer (PeoplePicker stack mode) + MultiPersonDisplay
 // dismiss 共用 SSOT,改 1 處全 sync(M17 propagation)。
 function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label: string }) {
+  const { t } = useI18n()
   return (
     <button
       type="button"
       onClick={(e) => { e.stopPropagation(); onRemove() }}
       data-collection-remove
-      aria-label={`移除 ${label}`}
+      // 讀屏名稱:I18nProvider `people-picker.remove` → DS 預設(只換字的來源;× 的出現條件照 people-picker.spec.md §D)
+      aria-label={t('people-picker', 'remove', (name: string) => `移除 ${name}`)(label)}
       // **Position(2026-05-07 v15.15 user-confirmed)**:asymmetric top -1px / right -4px — field padding-y
       // (4px sm/md)緊 → top 只 -1px 安全;padding-x 12px 寬鬆 → right 凸 4px 達 badge canonical visual。
       // 對齊 ClickUp 世界級 idiom(asymmetric offset by avatar/field size constraint)。

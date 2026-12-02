@@ -198,7 +198,9 @@ try {
 // 與版本紀錄一列(+167);AGENTS.md 只在「**找不到**」那行接「待辦:`governance/backlog/`」(+33),同時把「# Rule Index」標題的
 // 「progressive disclosure — 」拿掉(−27)抵 A1 鏈,淨 +6 → A1 32,764 / 32,768。「跨 provider 討論」那列必須保留(check-provider-neutral-ssot-residue.mjs
 // 要那五串字,規格核對抓到第一版拿掉它會紅)。user 11-28「確保整個 repo 的待辦都有統一管理」—— 每個代理開場要讀到住處。
-const OPENING_FILES_MAX_BYTES = 79_123
+// 2026-12-02 BL-052(0.1.0-beta.158)明改 79,123 → 79,425(+302):work-process.md v9「本機檢查」第一句接上 ci-steps-for-changes 的跑法、
+// 第 7 點寫明它是例外、版本紀錄一列(合計 +308,改前開場只剩 6 bytes 餘裕);已壓成一句話,不另加段落。證據 governance/planning/2026-12-02-work-process-evidence-v9.md。
+const OPENING_FILES_MAX_BYTES = 79_425
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {

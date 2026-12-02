@@ -44,12 +44,12 @@
    └─────────────────────────────────────────────────────────────────────┘
 
    ┌─ 文字 / Icon 層級 ───────────────────────────────────────────────────┐
-   │  --foreground      一般資訊（neutral-9）                            │
+   │  --foreground      一般資訊（neutral-9-opaque,實色）                │
    │  --fg-secondary    較次要的資訊、helper text（neutral-8）            │
    │  --fg-muted        placeholder、caption、弱化 icon（neutral-7）     │
    │  --fg-disabled     disabled 文字（neutral-6）                       │
    │                                                                     │
-   │  文字色一律使用 neutral alpha，透明度疊加在任何背景皆可維持對比      │
+   │  主要文字實色(2026-12-01,emoji 不跟著變淡);次要以下 neutral alpha │
    │  弱化 icon hover 後變 fg-secondary（neutral-8）— 往前一階不跳階      │
    │    rule owner 對偶:patterns/element-anatomy/inline-action.spec.md   │
    │    「Icon 色彩」段;機械強制 check_pattern_invariants.sh C.5         │
@@ -200,8 +200,8 @@
   --overlay:              var(--black-a45);
   --tooltip:              var(--color-neutral-9-opaque);
 
-  /* 文字 / Icon */
-  --foreground:           var(--color-neutral-9);
+  /* 文字 / Icon —— --foreground 是實色(2026-12-01,BL-141:黑 85% 疊白的同一色,深色 -opaque 解出來同為白 100%、不覆寫;次要以下照舊 alpha;規則與原話住 color.spec.md「文字 / Icon 層級」,閘 scripts/foreground-opaque-invariant.mjs) */
+  --foreground:           var(--color-neutral-9-opaque);
   --fg-secondary:         var(--color-neutral-8);
   --fg-muted:             var(--color-neutral-7);
   --fg-disabled:          var(--color-neutral-6);
@@ -334,7 +334,8 @@
      │                                                                  │
      │  好處：完全對稱、重用既有 tuned values、自動繼承感知補償          │
      └────────────────────────────────────────────────────────────────┘
-     2026-05-20 fix:raw oklch → primitive --color-white(light)/ --black-a85(dark)*/
+     2026-05-20 fix:raw oklch → primitive --color-white(light)/ --black-a85(dark);
+     2026-12-01 BL-163:dark 改成實色(黑 85% 疊白,見 ③)—— 兩個主題都不透明 */
   --inverse-fg:               var(--color-white);
   --inverse-neutral-hover:    var(--white-a04);
   --inverse-neutral-active:   var(--white-a08);
@@ -541,8 +542,11 @@
 
   /* Inverse — dark mode 反轉（深字 + 黑色透明的滑過/按壓配對,換色非疊層）
      配對值為 light mode neutral-* 的鏡射（black @ 2% / 4%）
-     2026-05-20 fix:raw oklch → primitive --black-a85(既有 alpha token,primitives.css 同名宣告)*/
-  --inverse-fg:               var(--black-a85);
+     --inverse-fg = 淺色主題的 --foreground(鏡射,同 --inverse-neutral-*):實色,黑 85% 疊白的同一色
+     (2026-12-01,BL-163:原 --black-a85 半透明,反相底在深色是白 100%,疊出來同一個顏色,只拿掉透明度 ——
+      主要文字實色、次要以下 alpha,規則與原話住 color.spec.md「文字 / Icon 層級」,閘 scripts/foreground-opaque-invariant.mjs IF1 / IF2)。
+     不能讀 --color-neutral-9-opaque:深色主題覆寫了 --_na9 = 100%,這裡解出來是白;85% = 淺色 --_na9 那一階(--black-a85 同一階)。 */
+  --inverse-fg:               color-mix(in srgb, var(--color-black) 85%, var(--color-white));
   --inverse-neutral-hover:    var(--black-a02);
   --inverse-neutral-active:   var(--black-a04);
 

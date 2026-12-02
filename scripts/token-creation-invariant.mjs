@@ -37,7 +37,7 @@
  *      還沒搬的就是這樣。第二階段的 14 顆 2026-11-11 已全部搬完,這條改由 --selftest 的夾具 --fixture-parked-gap 守著);
  *      原料 / 共用刻度不搬家,`target` 只能等於 `home`。
  *   C4 新名字完整出現在登記的那份規格裡(整個名字比對);既有在規格裡完全找不到的,列已知名單 `known.missingSpec`,只能變短。
- *   C5 有大密度覆寫就要有回復,而且覆寫、回復、預設值同一個檔;深色主題覆寫也跟預設值同檔。已知名單 `known.missingRestore`。
+ *   C5 有寬鬆密度覆寫就要有回復,而且覆寫、回復、預設值同一個檔;深色主題覆寫也跟預設值同檔。已知名單 `known.missingRestore`。
  *   C6 元件樣式檔有進對外彙總檔(`styles/tokens.css`)或被設計系統程式匯入 —— 2026-05-26 事故(產品拿不到值、版面跑掉)。
  *      原本另有一支本機收工(Stop)時提醒的 hook `check_orphan_ds_css.sh`,2026-11-18 退場(knowledge-prune H-R3),
  *      這條只剩本閘負責(CI verify-static 必跑)。跟那支比:較嚴 —— 只認真的 import / @import(彙總檔註解裡寫了路徑不算)、
@@ -653,13 +653,13 @@ export function runChecks(ctx) {
   for (const [n, list] of m.globalDecls) {
     const roots = new Set(list.filter((d) => d.block === 'root').map((d) => d.path))
     for (const d of list.filter((x) => x.block === 'density-lg' || x.block === 'theme-dark')) {
-      if (!roots.has(d.path)) P.C5.push(`${n} 的${d.block === 'theme-dark' ? '深色主題' : '大密度'}覆寫在 ${dsRel(d.path)}:${d.line},預設值不在同一個檔`)
+      if (!roots.has(d.path)) P.C5.push(`${n} 的${d.block === 'theme-dark' ? '深色主題' : '寬鬆密度'}覆寫在 ${dsRel(d.path)}:${d.line},預設值不在同一個檔`)
     }
     for (const d of list.filter((x) => x.block === 'density-lg')) {
       if (!list.some((x) => x.block === 'density-md' && x.path === d.path)) missingRestore.push(n)
     }
   }
-  ratchet(P.C5, 'missingRestore', [...new Set(missingRestore)], known.missingRestore, ctx.mainRegistry?.known?.missingRestore, ctx.mainRegistry, (n) => `${n} 有大密度覆寫,但同一個檔的「鎖回一般密度」段沒有它`)
+  ratchet(P.C5, 'missingRestore', [...new Set(missingRestore)], known.missingRestore, ctx.mainRegistry?.known?.missingRestore, ctx.mainRegistry, (n) => `${n} 有寬鬆密度覆寫,但同一個檔的「鎖回標準密度」段沒有它`)
 
   // C6
   const importedBy = new Map()
@@ -954,7 +954,7 @@ const LABEL = {
   C2: 'C2 新名字有自己的一列、理由、住處;元件的值的開頭與規格住處',
   C3: 'C3 宣告的檔案 = 登記的住處;原料 / 共用刻度住 tokens/;元件的值住主人資料夾(搬家中 / 執行期寫值除外,後者每個寫它的檔都在 home);後備值不分家',
   C4: 'C4 新名字完整出現在登記的規格裡;既有缺漏只能變短',
-  C5: 'C5 大密度覆寫有回復、覆寫與預設同檔',
+  C5: 'C5 寬鬆密度覆寫有回復、覆寫與預設同檔',
   C6: 'C6 樣式檔有進對外彙總檔或被程式匯入',
   C7: 'C7 誰可以讀(產品讀 / 產品不寫 / 設計系統讀原料 / 元件的值主人規格點名 ↔ 分類表)',
   C9: 'C9 不該有全系統的名字:只有主人自己在讀、主人以外沒有人寫、又不切換(含甲:唯一讀者只在程式裡量值)/ 只當同檔公式的中間值卻沒寫明(乙)/ 沒有任何讀者(丙;寫了保留類別 retain 的不算)',

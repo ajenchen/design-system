@@ -7,21 +7,29 @@
  *         cli-init.mjs(bin qijenchen-ds-init)寫出樹 B;它與 GitHub 範本 repo 的產生器 buildPublishedTemplateMirror()
  *         寫出的樹 A 路徑、位元組、執行位逐檔相同,檔數不低於 MIN_FILES;B 的 scaffold 樹雜湊(release 的
  *         product-template-scaffold-lock.mjs 以嚴格模式盤點 B 算出的 staticTreeSha256)等於 A 的。
- *   紅: 打包後的 payload 與 mirror 不同(漏檔 / 多檔 / 內容或執行位不同,逐檔指名)、init 非 0 結束、檔數低於下限 → exit 1。
+ *         init 的輸出(不帶 --setup)印「在專案資料夾重開 Claude Code、選信任」的提示(BL-119)。
+ *         --setup(BL-119):PATH 只放記錄呼叫的 git / npm 替身(真的 git / npm 找不到、不連網)——
+ *           新資料夾:替身依序收到 git init → npm install --package-lock-only --no-audit --no-fund → npm run setup:all、
+ *           三步都在目標資料夾裡跑、exit 0、寫出的樹仍與 A 相同、也印重開提示;只有 .git 的資料夾:跳過 git init,只收到後兩步。
+ *   紅: 打包後的 payload 與 mirror 不同(漏檔 / 多檔 / 內容或執行位不同,逐檔指名)、init 非 0 結束、檔數低於下限、
+ *       沒印重開提示、--setup 的步驟順序 / 資料夾 / 結束碼 / 樹不對 → exit 1。
  *       對照組每次都跑,任一面沒有照預期紅 = 這支閘量不到它要量的事 → exit 1:
  *         (a) 解出的套件裡改壞一個 blob → init 非 0 結束,事先建好的空資料夾維持空、還不存在的資料夾沒有被建立;
  *         (b) 目標資料夾不是空的 → init 拒絕,原有的檔逐位元不變、沒有多出任何檔;
- *         (c) init 成功後刪掉 B 的 .npmrc(npm pack 會丟掉的 dotfile)並拿掉一個檔的執行位 → 比對恰好指名這兩項。
- *   綠: 主比對 0 差異、只有 .git 的資料夾可以 init 且結果與 A 相同、三個對照組都照預期紅 → exit 0。
+ *         (c) init 成功後刪掉 B 的 .npmrc(npm pack 會丟掉的 dotfile)並拿掉一個檔的執行位 → 比對恰好指名這兩項;
+ *         (d) --setup 時替身讓第 2 步(npm install --package-lock-only)回 23 → init 以 23 結束、npm run setup:all 沒有被呼叫、
+ *             輸出指名卡在第 2/3 步並列出從這一步接著跑的指令。
+ *   綠: 主比對 0 差異、只有 .git 的資料夾可以 init 且結果與 A 相同、--setup 兩種資料夾都照上面、四個對照組都照預期紅 → exit 0。
  *   儀器失效(exit 2): npm pack 沒有恰好產出一個 tgz、解開後缺 cli-init.mjs 或 product-template/manifest.json —— 不讀成通過。
  *
  * 不需網路、不需 storybook;有 dist 就一起打包(CI 在 build:lib 之後跑,與 release 同形),沒有也不影響判定。
+ * --setup 的替身是 /bin/sh 小腳本(只用 shell 內建指令),所以這幾項只在 macOS / Linux 跑得起來(CI 與發版都是 Linux)。
  * 也是夜間 harness governance-script-remainder 套件的成員(infra/governance/providers/harness-source-inventory.json):
  * 子行程只用 Node(`--` 之後接出處可審的腳本路徑),tgz 以 Node 內建 zlib 解開、不呼叫系統 tar —— harness 只放行審過的執行檔。
  * 用法:node scripts/test-product-template-init.mjs
  */
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,6 +42,23 @@ const NPM_CLI = join(REPO_ROOT, 'node_modules/npm/bin/npm-cli.js')
 // 現況 162 檔(0.1.0-beta.156)。下限只擋「兩邊一起變空 / 少一大塊仍相等」的假綠;正常增刪不必動它。
 const MIN_FILES = 120
 const INSTRUMENT_FAIL = 2
+// init 建好時一定要印的提示(cli-init.mjs printReopenNotice)裡的固定字串。
+const REOPEN_NOTICE = '在專案資料夾重開 Claude Code'
+// --setup 依序要跑的三步(cli-init.mjs setupSteps;只有 .git 的資料夾沒有第一步)。
+const SETUP_GIT_INIT = 'git init'
+const SETUP_LOCK = 'npm install --package-lock-only --no-audit --no-fund'
+const SETUP_ALL = 'npm run setup:all'
+// git / npm 的替身:記下「目前資料夾<TAB>名字 參數…」,不做任何事;DS_INIT_STANDIN_FAIL 指名的那一步回 23。
+// 只用 shell 內建指令(printf / pwd / [),PATH 只放替身資料夾也跑得起來 —— 真的 git / npm 因此找不到。
+const STANDIN_FAIL_STATUS = 23
+const STANDIN_SCRIPT = [
+  '#!/bin/sh',
+  'step="${0##*/} $*"',
+  'printf \'%s\\t%s\\n\' "$(pwd -P)" "$step" >> "$DS_INIT_STANDIN_LOG"',
+  `if [ "$step" = "$DS_INIT_STANDIN_FAIL" ]; then exit ${STANDIN_FAIL_STATUS}; fi`,
+  'exit 0',
+  '',
+].join('\n')
 
 class InstrumentError extends Error {}
 
@@ -131,6 +156,21 @@ function main() {
     const result = spawnSync(process.execPath, ['--', initEntrypoint, target], { cwd: scratch, encoding: 'utf8' })
     return { status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}` }
   }
+  // --setup:環境只給替身需要的三個變數,PATH 只有替身資料夾(真的 git / npm 找不到 → 不可能連網或動到別處)。
+  const standinBin = join(scratch, 'standin-bin')
+  let setupRuns = 0
+  const runInitWithSetup = (target, failStep) => {
+    setupRuns += 1
+    const log = join(scratch, `standin-${setupRuns}.log`)
+    writeFileSync(log, '')
+    const env = { PATH: standinBin, DS_INIT_STANDIN_LOG: log, DS_INIT_STANDIN_FAIL: failStep }
+    const result = spawnSync(process.execPath, ['--', initEntrypoint, target, '--setup'], { cwd: scratch, encoding: 'utf8', env })
+    const calls = readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => {
+      const [cwd, step] = line.split('\t')
+      return { cwd, step }
+    })
+    return { status: result.status, output: `${result.stdout ?? ''}${result.stderr ?? ''}`, calls }
+  }
   const failures = []
   const expectRed = (label, ok, detail) => {
     console.log(`  ${ok ? '✓' : '✗'} ${label}${ok ? '' : ` —— 沒有照預期紅:${detail}`}`)
@@ -156,6 +196,11 @@ function main() {
     }
     const entriesB = inventoryPayloadTree(treeB)
     console.log(`✓ B(解出的套件跑 qijenchen-ds-init):${entriesB.length} 檔`)
+    if (!init.output.includes(REOPEN_NOTICE)) {
+      console.error(`❌ init 建好後沒有印「${REOPEN_NOTICE}」的提示(BL-119):\n${init.output}`)
+      return 1
+    }
+    console.log(`✓ init 建好時印出重開提示「${REOPEN_NOTICE}」`)
 
     // 主比對
     const drift = compareTrees(entriesA, entriesB)
@@ -188,6 +233,39 @@ function main() {
       return 1
     }
     console.log('✓ 只有 .git 的資料夾:init 成功、結果與 A 相同、.git 原樣保留')
+
+    // --setup:git / npm 換成替身,驗「依序、在目標資料夾裡、全部成功才 exit 0、寫出的樹不變」
+    mkdirSync(standinBin)
+    for (const name of ['git', 'npm']) writeFileSync(join(standinBin, name), STANDIN_SCRIPT, { mode: 0o755 })
+    {
+      const fresh = join(scratch, 'setup-fresh')
+      const run = runInitWithSetup(fresh, '')
+      const where = realpathSync(fresh)
+      const steps = run.calls.map((call) => call.step)
+      const want = [SETUP_GIT_INIT, SETUP_LOCK, SETUP_ALL]
+      const drift = run.status === 0 ? compareTrees(entriesA, inventoryPayloadTree(fresh)) : null
+      if (
+        run.status !== 0 || JSON.stringify(steps) !== JSON.stringify(want) || run.calls.some((call) => call.cwd !== where)
+        || drift.length || !run.output.includes(REOPEN_NOTICE)
+      ) {
+        console.error(`❌ --setup(新資料夾)應依序在 ${where} 跑 ${JSON.stringify(want)}、exit 0、樹與 A 相同、印重開提示:exit ${run.status},呼叫 ${JSON.stringify(run.calls)},差異 ${drift?.length ?? '-'}\n${run.output}`)
+        return 1
+      }
+      console.log(`✓ --setup(新資料夾):依序 ${steps.join(' → ')},都在目標資料夾裡跑;exit 0、寫出的樹仍與 A 相同、印重開提示`)
+    }
+    {
+      const gitOnlySetup = join(scratch, 'setup-git-only')
+      mkdirSync(join(gitOnlySetup, '.git'), { recursive: true })
+      writeFileSync(join(gitOnlySetup, '.git/HEAD'), 'ref: refs/heads/main\n')
+      const run = runInitWithSetup(gitOnlySetup, '')
+      const steps = run.calls.map((call) => call.step)
+      const want = [SETUP_LOCK, SETUP_ALL]
+      if (run.status !== 0 || JSON.stringify(steps) !== JSON.stringify(want)) {
+        console.error(`❌ --setup(只有 .git 的資料夾)應跳過 git init、只跑 ${JSON.stringify(want)}:exit ${run.status},呼叫 ${JSON.stringify(steps)}\n${run.output}`)
+        return 1
+      }
+      console.log(`✓ --setup(只有 .git 的資料夾):跳過 git init,只跑 ${steps.join(' → ')}`)
+    }
 
     console.log('對照組(每一面都必須紅):')
     // (a) 改壞一個 blob
@@ -237,11 +315,24 @@ function main() {
         `指名 ${JSON.stringify(named)}`,
       )
     }
+    // (d) --setup 第 2 步失敗 → 停在那一步、以該步的結束碼結束、後面不跑、指名卡在哪一步與接著跑的指令
+    {
+      const run = runInitWithSetup(join(scratch, 'setup-fail'), SETUP_LOCK)
+      const steps = run.calls.map((call) => call.step)
+      expectRed(
+        `(d) --setup 時「${SETUP_LOCK}」回 ${STANDIN_FAIL_STATUS} → init 以 ${STANDIN_FAIL_STATUS} 結束、${SETUP_ALL} 沒有被呼叫、指名卡在第 2/3 步與接著跑的指令`,
+        run.status === STANDIN_FAIL_STATUS
+          && JSON.stringify(steps) === JSON.stringify([SETUP_GIT_INIT, SETUP_LOCK])
+          && run.output.includes(`停在第 2/3 步:${SETUP_LOCK}`)
+          && run.output.includes(`. ${SETUP_ALL}`),
+        `exit ${run.status},呼叫 ${JSON.stringify(steps)}`,
+      )
+    }
     if (failures.length) {
       console.error(`❌ 對照組失效:${failures.join('、')}`)
       return 1
     }
-    console.log('✅ PASS:npm 入口(qijenchen-ds-init)與 GitHub 範本 repo 的產生器輸出逐檔相同,三個對照組都照預期紅')
+    console.log('✅ PASS:npm 入口(qijenchen-ds-init)與 GitHub 範本 repo 的產生器輸出逐檔相同、--setup 依序跑且失敗即停、建好時印重開提示,四個對照組都照預期紅')
     return 0
   } finally {
     rmSync(scratch, { recursive: true, force: true })

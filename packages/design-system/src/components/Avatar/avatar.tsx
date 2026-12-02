@@ -9,6 +9,7 @@ import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from '@/design-system/tok
 import { Badge } from '@/design-system/components/Badge/badge'
 import { useResolvedFieldDisabled, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * Avatar — 頭像元件
@@ -58,7 +59,8 @@ function getInitial(text: string): string {
   return text.trim().charAt(0).toUpperCase()
 }
 
-// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— 未讀數走 `badgeAriaLabel`、名字走 `alt` 覆寫。
+// DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— 未讀數走 `badgeAriaLabel` → I18nProvider `avatar.badgeAriaLabel`、
+// 名字走 `alt` → I18nProvider `avatar.hoverTriggerLabel`。
 // 2026-10-20 前是英文 `N unread` / `View profile`(獨立驗證 OV-10 同族:DS 預設文案語言)。
 const defaultBadgeLabel = (count: number) => `${count} 則未讀`
 /** 帶 hoverCard 但沒給 alt 時,可聚焦頭像的讀屏名稱 */
@@ -298,7 +300,9 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   badgeCount?: number
   /**
    * badgeCount overlay 的 aria-label override(i18n)。預設 `${badgeCount} 則未讀`(DS 預設文案 = 中文,lib/i18n/README.md「Fallback chain」3;
-   * 2026-10-20 前是英文 `N unread`,獨立驗證 OV-10 同族);consumer 傳此 prop 換語言(對齊 `Notice` dismissAriaLabel pattern,a11y/i18n)。
+   * 2026-10-20 前是英文 `N unread`,獨立驗證 OV-10 同族);consumer 傳此 prop 換語言(對齊 `Notice` dismissAriaLabel pattern,a11y/i18n),
+   * 或經 I18nProvider `avatar.badgeAriaLabel: (count) => string` 全站換。
+
    */
   badgeAriaLabel?: string
   /**
@@ -341,9 +345,15 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     }
     const documentTheme = useDocumentTheme()
     const isTableScrolling = useTableIsScrolling()
+    // 讀屏字:prop → I18nProvider `avatar.*` → DS 預設
+    const { t } = useI18n()
+    const badgeLabel = (count: number) => badgeAriaLabel ?? t('avatar', 'badgeAriaLabel', defaultBadgeLabel)(count)
+    const hoverTriggerLabel = alt ?? t('avatar', 'hoverTriggerLabel', DEFAULT_HOVER_TRIGGER_LABEL)
+    // 名字接未讀數的接字(BL-087 miss158-11):修前寫死英文逗號加空白「, 」接兩段中文;中文照 DS 其他讀屏句的「,」不加空白(例 Calendar `todayPrefix`「今天,」),英文字表給「, 」
+    const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name},${badge}`)
     // 2026-05-13 R3.5(per codex Q3 verdict + user 拍「想盡辦法 auto-handle prereq」):
     // Avatar self-dim when in disabled Field wrapper context(取代既有 wrapper opacity-disabled blanket
-    // 逃生艙 — color.spec.md:743 specific-disabled-color canonical)。
+    // 逃生艙 — color.spec.md:761 specific-disabled-color canonical)。
     // Scope:`useResolvedFieldDisabled()`(= fieldCtx.disabled,涵蓋 <Field disabled> 與 <Field mode="disabled">),標準 Field
     // 家族 wrapper disabled 時才 dim;**沒包在 Field wrapper 內的 standalone Avatar**(ProfileCard / FileItem /
     // HoverCard / Dialog 等 display 場景)**不變淡** —— 那些場景沒有「停用的欄位」可以跟【AI 推導 2026-11-16:讀行為推出來的理由,原文只寫了相容】。對齊 avatar.spec.md「Avatar 在 disabled
@@ -475,8 +485,8 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
           role: 'img',
           'aria-label':
             typeof badgeCount === 'number' && badgeCount > 0
-              ? `${alt ?? DEFAULT_HOVER_TRIGGER_LABEL}, ${badgeAriaLabel ?? defaultBadgeLabel(badgeCount)}`
-              : (alt ?? DEFAULT_HOVER_TRIGGER_LABEL),
+              ? nameWithBadge(hoverTriggerLabel, badgeLabel(badgeCount))
+              : hoverTriggerLabel,
         }
       : {}
     // 2026-05-31:focus ring 圓角跟隨 shape(circle→rounded-full / square→rounded-md,對齊 body 的 `radius` 變數 var(--radius-full)/var(--radius-md)),
@@ -528,7 +538,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
                 variant="critical"
                 count={badgeCount}
                 max={99}
-                aria-label={badgeAriaLabel ?? defaultBadgeLabel(badgeCount)}
+                aria-label={badgeLabel(badgeCount)}
               />
             </span>
           )}

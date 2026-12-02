@@ -172,6 +172,8 @@ Menu 的設計目的是「**快速掃視多個選項挑一個**」。垂直空�
 
 單選和 DropdownMenu RadioItem 統一用 `bg-neutral-selected`。不用 ✓ 勾號——勾號在 prefix 會影響群組內對齊。
 
+多選的勾選框**同時是顏色圖例**時(浮層裡的行事曆來源清單:勾 = 顯示這個來源的事件)傳 `checkboxColor`(12 色相之一,0.1.0-beta.158),原樣交給 Checkbox 的類別色 `color`,長相與對比規則住 `../Checkbox/checkbox.spec.md`「類別色」;一般多選不染色。CommandItem 原樣轉傳。用法 `../Calendar/calendar-parts.spec.md`「來源」。
+
 disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`；`checkbox` 套用自身 `disabled` 樣式（非 `fg-disabled`）；`tag` / `endContent` / `startContent` 容器套 `opacity-disabled`（自訂節點自帶配色、不能硬換字色,降透明是唯一通用機制;MUI 佐證:disabled MenuItem 整列 root 直接套 `opacity: disabledOpacity` 連 avatar 都 dim(https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/MenuItem/MenuItem.js#L118-L120) — 我們比它細粒度）；`avatar` 在 MenuItem 內不變暗（Avatar 僅在 disabled Field wrapper context 內自 dim，MenuItem 非 Field wrapper）。
 
 ### 浮層關閉行為
@@ -205,7 +207,7 @@ Menu item 的 prefix icon 跟 label 同色（foreground），不是 fg-muted。P
 
 ### Message row(訊息列,2026-09-08 user 拍板)
 
-`message` prop(`menu-item.tsx:125,208-227`)讓 item 變為選單裡「不是選項」的提示列——沒有結果 / 沒有選項 / 載入中:
+`message` prop(`menu-item.tsx:132,208-227`)讓 item 變為選單裡「不是選項」的提示列——沒有結果 / 沒有選項 / 載入中:
 - **用途**:搜尋無結果、打開就沒選項、清單為空時的載入中。owner:`../SelectMenu/select-menu.spec.md`「Empty state」「Loading」
 - **樣式,與 header 的差異**:同樣 `text-fg-muted`、非互動(`role="presentation"` + `pointer-events-none`)、與一般 item **完全相同的列幾何**(`ROW_PADDING_BY_SIZE`,列高 = `--field-height-{size}`);差別是**一般字重**(medium 是群組標題的辨識訊號)、內容**水平置中**(`items-center justify-center`)、可帶**前綴槽**(`startContent` / `startIcon`,節點尺寸 `ICON_SIZE[size]`,例如載入列的 `CircularProgress`)
 - **必住 `MenuGroup`**:訊息列不自帶邊界留白,由群組的 `py-2` 提供(`item-anatomy.spec.md`「Group auto-separation」)——md 一列訊息 = 8 + 32 + 8 = 48px,與 1 筆選項等高;沒有任何最小高度
@@ -250,7 +252,7 @@ Menu item 的 prefix icon 跟 label 同色（foreground），不是 fg-muted。P
 |------|---------|
 | 建立操作選單（複製 / 刪除 / 分享）| 用 `DropdownMenu` + `DropdownMenuItem`（內部消費 MenuItem）|
 | 建立選值下拉（選項 + 搜尋）| 用 `SelectMenu`（內部消費 MenuItem）|
-| 建立右鍵選單 | DS 還沒有 `ContextMenu` 元件(BL-077)。現在的做法 = 受控 `DropdownMenu`:蓋住觸發點的透明錨點(`aria-hidden`、`pointer-events-none`,不攔左鍵)當 `DropdownMenuTrigger`,`onContextMenu` 與 Shift+F10 / 選單鍵打開,關閉時焦點還給真正的觸發點 —— 先例 `../AgentPanel/agent-panel-fab.tsx` 入口鈕的右鍵選單(`../AgentPanel/agent-panel-fab.spec.md`「DS 無 ContextMenu,以受控 DropdownMenu 代」)。2026-11-29 前這一列寫「用未來的 ContextMenu(待開發)」,下游因此以為右鍵選單做不了 |
+| 建立右鍵選單 | 用 `ContextMenu` + `ContextMenuTrigger` + `ContextMenuContent`,項目用 `DropdownMenuItem` 等零件(`../ContextMenu/context-menu.spec.md`;0.1.0-beta.158 起,BL-077)。2026-11-29 → 0.1.0-beta.157 這一列寫的是當時的自組做法(受控 `DropdownMenu` + 透明錨點 + `onContextMenu`),2026-11-29 前寫「用未來的 ContextMenu(待開發)」 |
 | 把 `<MenuItem>` 當選單項、卻不放在 `DropdownMenu` / `SelectMenu` 等選單外層裡 | ❌ **禁止**——會失去 menu 外層的 Radix 無障礙 / 鍵盤 / 焦點管理。產品自己的**可點列**(導覽列、面板裡的檢視列 —— 不是選單項)不在此限:照本段開頭與 `ui-development.md`「Root barrel front-door 排除」,經子路徑包成自己的元件後可用,語意照該列實際角色(例:`../Tabs/tabs.stories.tsx` 展示「專案檢視分頁」⌄ 面板的檢視列;消費端檢查 `check_consumer_app_invariants.sh` 對手刻可點列本來就要求包 `<MenuItem>`)。2026-11-29 前這一列寫成「直接在 JSX 中用 `<MenuItem>` 禁止、產品 code 無豁免」,與本段開頭矛盾,下游因此以為 ⌄ 面板的範例產品用不了(BL-079)。另一個例外:本元件與 Avatar / Separator / item-anatomy 的**自身 stories** 靜態視覺預覽;該預覽**不得**假裝成選單——容器用 `role="group"`、每個 MenuItem 傳 `role="presentation"`(2026-09-24 訂正,原本容器掛 `role="listbox"` 只為消 axe `aria-required-parent`,但那個容器沒有選取狀態、沒有方向鍵、沒有焦點管理 = 對輔助科技的空頭承諾,SSOT `ds-canonical/references/keyboard-model-canonical.md`「鐵律」)。產品把它當選單項用時沒有豁免 |
 
 ### 消費者
@@ -258,7 +260,8 @@ Menu item 的 prefix icon 跟 label 同色（foreground），不是 fg-muted。P
 - `../SelectMenu/select-menu.tsx` — 下拉選單浮層
 - `../DropdownMenu/dropdown-menu.tsx` — 操作選單
 - `../Command/command.tsx` — CommandItem / CommandGroup 標題(`header`)/ CommandEmpty 與 CommandLoading 訊息列(`message`)
-- 未來：ContextMenu、CommandPalette
+- `../ContextMenu/context-menu.tsx` — 右鍵選單(經 DropdownMenu 的項目零件)
+- 未來:CommandPalette
 
 ### 近親分界
 
@@ -326,6 +329,7 @@ MenuItem 的狀態色(default / hover / selected / disabled)是**結構性的**�
 
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `context-menu.spec.md`
 - `dropdown-menu.spec.md`
 - `item-anatomy.spec.md`
 - `select-menu.spec.md`

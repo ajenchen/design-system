@@ -11,7 +11,8 @@ import 'react-day-picker/style.css'
 
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
-import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
+import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn } from '@/design-system/lib/date-locale'
+import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * DateGrid — DayPicker 包裝,用本 DS token 覆寫預設視覺。
@@ -130,12 +131,60 @@ export const RANGE_PREVIEW_ARMED_CLASSNAME = '[&>button]:hover:!ring-0'
 // day_button 自己的 `focus-visible:focus-ring-inset`,藍底格由這條勝出。
 export const EMPHASIS_FOCUS_RING_CLASSNAME = '[&>button]:focus-visible:focus-ring-inset-emphasis'
 
-// ── SR label 中文 formatter(2026-07-05)──
-// 走 Intl.DateTimeFormat(對齊 TimePicker / Calendar 既有 canonical,不引第二套 date lib);
-// module-level 建一次 — label fn 每個 day cell 都會呼叫,避免 per-call new formatter。
-const ZH_FULL_DATE = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'full' })
-const ZH_MONTH_YEAR = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: 'long' })
-const ZH_WEEKDAY = new Intl.DateTimeFormat('zh-TW', { weekday: 'long' })
+// ── 讀屏名稱裡的日期 formatter(2026-07-05;2026-12-01 起跟 `locale` 走)──
+// 走 Intl.DateTimeFormat(對齊 TimePicker / Calendar 既有 canonical,不引第二套 date lib)。語系 = `locale`(date-fns 語系物件)的語系代碼,
+// 同 Calendar 讀屏日期跟 `locale`(calendar.tsx formatters.fullDate);沒傳 `locale` = DS 預設語系 zh-TW(與 2026-12-01 前寫死的 zh-TW 相同,
+// 中文畫面不變)。2026-12-01 前固定 zh-TW:產品傳英文語系,畫面是英文、讀屏仍念「2026年7月15日 星期三」(研究 158 第 5 節)。
+// 每個語系建一次、存起來 —— label fn 每個 day cell 都會呼叫,避免 per-call new formatter。
+type SrDateFormatters = { fullDate: Intl.DateTimeFormat; monthYear: Intl.DateTimeFormat; weekday: Intl.DateTimeFormat }
+const srDateFormatterCache = new Map<string, SrDateFormatters>()
+function srDateFormattersFor(code: string): SrDateFormatters {
+  let formatters = srDateFormatterCache.get(code)
+  if (!formatters) {
+    formatters = {
+      fullDate: new Intl.DateTimeFormat(code, { dateStyle: 'full' }),
+      monthYear: new Intl.DateTimeFormat(code, { year: 'numeric', month: 'long' }),
+      weekday: new Intl.DateTimeFormat(code, { weekday: 'long' }),
+    }
+    srDateFormatterCache.set(code, formatters)
+  }
+  return formatters
+}
+
+/**
+ * 讀屏名稱裡 DS 自己的字(日期本身由上方 srDateFormattersFor 依語系寫)。每個鍵照 lib/i18n/README.md「Fallback chain」:
+ * I18nProvider `date-grid.<鍵>` → 這裡的預設中文(與 2026-12-01 前寫死的字相同)。consumer 傳 react-day-picker 的 `labels`(整支函式)時那一支照舊勝過。
+ * 鍵名與 Calendar 同義的鍵一致(`previous` / `next` / `todayPrefix` / `weekNumber` / `weekNumberHeader`)。
+ */
+interface DateGridText {
+  /** ‹ 鈕的讀屏名稱 */
+  previous: string
+  /** › 鈕的讀屏名稱 */
+  next: string
+  /** 今天那一格的日期名稱前面接的字 */
+  todayPrefix: string
+  /** 已選取那一格的日期名稱後面接的字 */
+  selectedSuffix: string
+  /** 月份下拉(captionLayout dropdown)的讀屏名稱 */
+  monthDropdown: string
+  /** 年份下拉的讀屏名稱 */
+  yearDropdown: string
+  /** 週數格的讀屏名稱(showWeekNumber) */
+  weekNumber: (weekNumber: number) => string
+  /** 週數欄頭的讀屏名稱 */
+  weekNumberHeader: string
+}
+// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 I18nProvider `date-grid.*` 或 react-day-picker `labels` 換字
+const DEFAULT_DATE_GRID_TEXT: DateGridText = {
+  previous: '上一個月',
+  next: '下一個月',
+  todayPrefix: '今天,',
+  selectedSuffix: ',已選取',
+  monthDropdown: '選擇月份',
+  yearDropdown: '選擇年份',
+  weekNumber: (weekNumber) => `第 ${weekNumber} 週`,
+  weekNumberHeader: '週數',
+}
 
 // 可點的日子 = 沒有 disabled、也沒有 aria-disabled 的那顆 button(RDP 對鍵盤焦點落在不可選日時改掛 aria-disabled)
 const CLICKABLE_DAY = 'button:not(:disabled):not([aria-disabled="true"])'
@@ -388,6 +437,10 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   // 沒傳 locale 時 react-day-picker 用它的預設語系(defaultLocale = en-US)排字,週起始日跟著同一個語系。停留預覽每一步都會重畫,所以記住結果、不每次重問 Intl。
   const localeCode = locale?.code ?? defaultLocale.code
   const resolvedWeekStartsOn = React.useMemo(() => resolveWeekStartsOn(localeCode, weekStartsOn), [localeCode, weekStartsOn])
+  // 讀屏名稱裡的日期:跟 `locale` 的語系代碼;沒傳 = DS 預設語系 zh-TW(見上方 srDateFormattersFor)
+  const srDates = srDateFormattersFor(locale?.code ?? DEFAULT_DATE_LOCALE)
+  // 讀屏名稱裡 DS 自己的字:I18nProvider `date-grid.<鍵>` → 預設中文(見上方 DEFAULT_DATE_GRID_TEXT)
+  const srText = useI18nLabels('date-grid', DEFAULT_DATE_GRID_TEXT)
 
   // Note: react-day-picker v9 DayPicker 未對外 forward ref 到單一 DOM 節點(內部有多 div),
   // 故 ref 簽名保留但不附著(符合 DS 統一 forwardRef 慣例;真要取 DOM 用 wrapper 包)。
@@ -585,30 +638,31 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       // canonical(commit 241676c6):DS 給中文 default,consumer 傳 labels 逐鍵覆寫(i18n)。
       // 禁在 components override 內 spread 後 hardcode aria-label — 會蓋死此覆寫通道
       // (2026-07-05 修正 07-04 的錯誤修法:中文要走 labels 正門,不是蓋 RDP 算好的值)。
+      // 2026-12-01(BL-087):DS 的字(srText)經 I18nProvider `date-grid.*` 換;consumer 的 RDP `labels` 仍逐鍵整支蓋過(最後展開)。
       labels={{
-        labelPrevious: () => '上一個月', // i18n-allow: DS default; consumer override via labels prop
-        labelNext: () => '下一個月', // i18n-allow: DS default; consumer override via labels prop
+        labelPrevious: () => srText.previous,
+        labelNext: () => srText.next,
         // 鏡射 RDP default 結構(labels/labelDayButton.js:today 前綴 / selected 後綴),文案中文化
         labelDayButton: (date, modifiers) => {
-          let label = ZH_FULL_DATE.format(date)
-          if (modifiers.today) label = `今天,${label}`
-          if (modifiers.selected) label = `${label},已選取`
+          let label = srDates.fullDate.format(date)
+          if (modifiers.today) label = `${srText.todayPrefix}${label}`
+          if (modifiers.selected) label = `${label}${srText.selectedSuffix}`
           return label
         },
         // 未傳 mode 的非互動 grid(spec「mode 無預設值」段)day cell 走 labelGridcell
         labelGridcell: (date, modifiers) => {
-          let label = ZH_FULL_DATE.format(date)
-          if (modifiers?.today) label = `今天,${label}`
+          let label = srDates.fullDate.format(date)
+          if (modifiers?.today) label = `${srText.todayPrefix}${label}`
           return label
         },
-        labelGrid: (date) => ZH_MONTH_YEAR.format(date),
-        labelWeekday: (date) => ZH_WEEKDAY.format(date),
+        labelGrid: (date) => srDates.monthYear.format(date),
+        labelWeekday: (date) => srDates.weekday.format(date),
         // 以下非 default 渲染面(captionLayout dropdown / showWeekNumber 由 consumer 經
         // {...props} 開啟)— 一併補齊,避免開啟後 SR 中英夾雜
-        labelMonthDropdown: () => '選擇月份', // i18n-allow: DS default; consumer override via labels prop
-        labelYearDropdown: () => '選擇年份', // i18n-allow: DS default; consumer override via labels prop
-        labelWeekNumber: (weekNumber) => `第 ${weekNumber} 週`,
-        labelWeekNumberHeader: () => '週數',
+        labelMonthDropdown: () => srText.monthDropdown,
+        labelYearDropdown: () => srText.yearDropdown,
+        labelWeekNumber: (weekNumber) => srText.weekNumber(weekNumber),
+        labelWeekNumberHeader: () => srText.weekNumberHeader,
         ...labels,
       }}
       components={{
@@ -616,7 +670,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         MonthGrid: AnchoredMonthGrid,
         // ── Prev/Next nav(canonical 2026-05-03 v9,DS 一致設計語言)──
         // User 2026-05-03 audit:icon-only Button 的 icon 都用 neutral-9,只有 dismiss 用 45%
-        // → chevron 不是 dismiss,**走 Button 預設 text-foreground**(neutral-9 85%),
+        // → chevron 不是 dismiss,**走 Button 預設 text-foreground**(neutral-9;2026-12-01 起實色,BL-141),
         // 不開新 tier 自打嘴(撤銷 v6-v8 用 fg-muted override 的 mistake)。
         // RDP v9 `PreviousMonthButton / NextMonthButton` override(node_modules/react-day-picker/dist/esm/components/Nav.js)
         // ⚠️ children: _ 必丟棄(RDP 把 <Chevron> 當 children 傳 → 跟 Button startIcon 重疊變 double chevron)

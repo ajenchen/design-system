@@ -45,6 +45,7 @@ import { ARROW_BUTTON_WIDTH,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { canRenderImage } from './can-render-image'
 import type {
   FileInfo,
@@ -86,11 +87,17 @@ import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } fr
 
 // ─── Renderer Registry ────────────────────────────────────────────────────────
 
+/** shell 解析好的 labels,給 FallbackRenderer 讀(renderer 由 registry 解析,props 是公開契約,不經 props 傳) */
+const FileViewerLabelsContext = React.createContext<Required<FileViewerLabels> | null>(null)
+
 /**
  * Fallback renderer — 無 renderer 能處理時兜底。
  * 顯示 Empty 佈局:icon + 檔名 + 「請下載檢視」提示。
  */
 const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesChange }) => {
+  // 說明字 = shell 解析好的 labels(`labels` prop → I18nProvider `file-viewer.previewUnavailable` → 預設),經檔內 context 傳下來;
+  // renderer 的公開契約(FileRendererProps)不加欄位
+  const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
   // Contract(file-viewer-types.ts `onCapabilitiesChange` doc):「第一個 renderer mount
   // 時必須 emit」。fallback 不支援 zoom → emit { zoom: false };不 emit 的話 shell 會沿用
   // 上一個 renderer 的 capability(image → 未知檔切換時 toolbar 殘留 zoom controls,
@@ -102,14 +109,14 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
   // 放得下置中、放不下整區捲動(empty.spec.md「垂直定位」有框那一列,2026-11-28):同 DialogBody 的最小高度 + 整區捲動 —— 舞台本身是捲動區
   // (ScrollArea fillX fillY,捲軸用 ScrollArea:build-ui-canonicals.md「overflow 使用三規則」),裡面一層 min-h-full 再垂直置中、p-8 在這一層裡;
   // 放得下時 Empty 在舞台正中(與修前同位置),放不下時這一層跟著內容長高、整個舞台從頂開始捲,視窗縮放時位置連續、不跳。
-  // 捲動區照 ScrollArea 預設可用 Tab 聚焦(同 DialogBody;檢視器是對話框,焦點圈只輪 tabIndex ≥ 0 的元素,預設 0 才輪得到、放不下時鍵盤捲得到)。
+  // 捲動區照 ScrollArea 預設:放不下時才是 Tab 停點(鍵盤捲得到),放得下時不多這一站(同 DialogBody;BL-042,scroll-area.spec.md「鍵盤捲動」)。
   return (
     <ScrollArea fillX fillY className="w-full h-full">
       <div className="flex min-h-full flex-col items-center justify-center p-8">
         <Empty
           icon={FileText}
           title={file.name}
-          description={`無法在瀏覽器中預覽此檔案類型（${file.mimeType || 'unknown'}）。請下載後檢視。`}
+          description={labels.previewUnavailable(file.mimeType || 'unknown')}
         />
       </div>
     </ScrollArea>
@@ -536,7 +543,7 @@ const InfoPanel = React.memo(function InfoPanel({
         {/* 說明 — 用 DS Field + FieldLabel + Textarea(2026-04-20 B12 決策:
             FileViewer 一律消費 DS Field 家族,不手刻 `<span>label` + raw control) */}
         <Field>
-          <FieldLabel>說明</FieldLabel>
+          <FieldLabel>{labels.descriptionLabel}</FieldLabel>
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -557,10 +564,10 @@ const InfoPanel = React.memo(function InfoPanel({
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
           <span className="text-body font-normal text-foreground">{labels.fileInfoHeading}</span>
           <DescriptionList orientation="horizontal" divided>
-            <DescriptionItem label="檔名">{file.name}</DescriptionItem>
-            <DescriptionItem label="類型">{file.mimeType}</DescriptionItem>
+            <DescriptionItem label={labels.fileNameLabel}>{file.name}</DescriptionItem>
+            <DescriptionItem label={labels.fileTypeLabel}>{file.mimeType}</DescriptionItem>
             {sizeText && (
-              <DescriptionItem label="大小">
+              <DescriptionItem label={labels.fileSizeLabel}>
                 <span className="tabular-nums">{sizeText}</span>
               </DescriptionItem>
             )}
@@ -582,7 +589,7 @@ interface FilmstripProps {
   files: FileInfo[]
   activeIndex: number
   onSelect: (index: number) => void
-  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight'>
+  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight' | 'extensionFallback'>
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -644,7 +651,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         {files.map((file, i) => {
           const active = i === activeIndex
           const isImage = canRenderImage(file)
-          const ext = file.name.split('.').pop()?.toUpperCase() ?? '檔'
+          const ext = file.name.split('.').pop()?.toUpperCase() ?? labels.extensionFallback
           return (
             <button
               key={file.id}
@@ -759,9 +766,23 @@ export interface FileViewerLabels {
   scrollLeft?: string
   /** 縮圖列右捲動箭頭的讀屏名稱(預設「向右捲動」) */
   scrollRight?: string
+  /** 沒有 renderer 能預覽時(兜底畫面)的說明;參數 = 檔案的 MIME 類型(沒有時是 `unknown`) */
+  previewUnavailable?: (mimeType: string) => string
+  /** InfoPanel 說明欄位的標籤 */
+  descriptionLabel?: string
+  /** InfoPanel 檔案資訊「檔名」列 */
+  fileNameLabel?: string
+  /** InfoPanel 檔案資訊「類型」列 */
+  fileTypeLabel?: string
+  /** InfoPanel 檔案資訊「大小」列 */
+  fileSizeLabel?: string
+  /** 縮圖佔位層讀不到副檔名時顯示的字 */
+  extensionFallback?: string
+  /** 檢視器對話框的讀屏標題(視覺隱藏);參數 = 目前檔名 */
+  dialogTitle?: (fileName: string) => string
 }
 
-// i18n-allow: DS defaults;consumer override via `labels` prop
+// DS defaults(中文);逐鍵:`labels` prop → I18nProvider `file-viewer.<鍵>` → 這裡
 const DEFAULT_LABELS: Required<FileViewerLabels> = {
   zoomOut: '縮小',
   zoomIn: '放大',
@@ -784,6 +805,13 @@ const DEFAULT_LABELS: Required<FileViewerLabels> = {
   nextFile: '下一個檔案',
   // 縮圖列左右箭頭:預設字住 horizontal-overflow(三個消費者同一句)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
+  previewUnavailable: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。請下載後檢視。`,
+  descriptionLabel: '說明',
+  fileNameLabel: '檔名',
+  fileTypeLabel: '類型',
+  fileSizeLabel: '大小',
+  extensionFallback: '檔',
+  dialogTitle: (fileName) => `檔案檢視器:${fileName}`,
 }
 
 export interface FileViewerProps
@@ -830,7 +858,7 @@ export interface FileViewerProps
   allowDownload?: boolean
   /** 自訂 download 行為;未傳則用 anchor download attribute。 */
   onDownload?: (file: FileInfo) => void
-  /** i18n labels override. Partial — merged with DS defaults. */
+  /** i18n labels override. Partial — 逐鍵:本 prop → I18nProvider `file-viewer.<鍵>` → DS defaults. */
   labels?: FileViewerLabels
 }
 
@@ -857,10 +885,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   onEscapeKeyDown,
   ...props
 }, ref) {
-  const labels = React.useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labelsOverride }) satisfies Required<FileViewerLabels>,
-    [labelsOverride],
-  )
+  // 逐鍵:labels prop → I18nProvider `file-viewer.<鍵>` → DEFAULT_LABELS(memo:字表與 labels prop 沒變就同一份,Filmstrip / InfoPanel 的 memo 才命中)
+  const labels: Required<FileViewerLabels> = useI18nLabels('file-viewer', DEFAULT_LABELS, labelsOverride)
   // Open:受控/非受控雙模式鏡像(消費 DS useControllable;select-menu.tsx 2026-06-11 同修先例)。
   // 原本 keyboard shortcuts effect 與 index-reset effect 直接讀 `open` prop ——
   // uncontrolled(defaultOpen)場景 open === undefined,兩 effect 永遠不啟動(快捷鍵全失效
@@ -1168,7 +1194,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           >
             {/* Accessible title — 視覺隱藏但 screen reader 讀得到 */}
             <DialogPrimitive.Title className="sr-only">
-              檔案檢視器:{file.name}
+              {labels.dialogTitle(file.name)}
             </DialogPrimitive.Title>
 
             <Toolbar
@@ -1240,13 +1266,15 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                       = 既有 loading 行為——spec「Loading」段:shell 不提供全頁 loading state,
                       loading 由 renderer 自理;chunk 載入期間的空 viewport 與 <img> 載入期間視覺一致。 */}
                   <React.Suspense fallback={null}>
-                    <Renderer.component
-                      file={file}
-                      zoom={zoom}
-                      onZoomChange={setZoom}
-                      fitRequest={fitRequest}
-                      onCapabilitiesChange={setCapabilities}
-                    />
+                    <FileViewerLabelsContext.Provider value={labels}>
+                      <Renderer.component
+                        file={file}
+                        zoom={zoom}
+                        onZoomChange={setZoom}
+                        fitRequest={fitRequest}
+                        onCapabilitiesChange={setCapabilities}
+                      />
+                    </FileViewerLabelsContext.Provider>
                   </React.Suspense>
                 </div>
                 {showArrows && activeIndex < files.length - 1 && (

@@ -4,6 +4,9 @@ import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
+  NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS,
+  NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION,
+  NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   assertVerifiedExactNpmRuntimeCapability,
   isGovernanceProxyFamilyName,
   npmBundledSecurityOverlaySlots,
@@ -338,6 +341,129 @@ function matchesExactAdvisorySet(finding, name, advisories) {
     })
 }
 
+// tar 逐則認列(2026-12-02 第三版,M37):要保證的性質是「tar 這筆發現裡的每一則通報都逐則處理過」,不是「整筆 range + via
+// 清單逐字相等」—— 上游 12-01T19:27Z 起一連發了 19 則、還在改範圍,同一時間不同機器(CDN)回的子集與合併出來的 range 都不同
+//(CI 7cb1e0a0:6 則 / <=7.5.24;CI b0e75479:6 則 / <=8.0.1;本機:19 則),整筆比對追不上。判法(assertRemediatedFinding 的 tar 分支):
+//   1. 節點 / isDirect / effects 照 tarFindingOnOurNodes 的性質判(兩個已知節點的非空子集,不列舉形狀)。
+//   2. finding.range 要涵蓋我們節點上的版本(修補層 NPM_RUNTIME_SECONDARY_OVERLAY_VERSION;內建那份鎖檔記原裝
+//      NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION 或修補層版本)—— 否則報告講的不是我們這兩份;range 字串本身不比。
+//   3. 每一則 via 都必須是通報物件(字串 = 經由別的套件,不該出現在 tar 這筆),而且:
+//      - 範圍不含修補層版本(只因鎖檔記原裝才報;磁碟上是修補層)→ 修補層已修,不需白名單(r292、ph3c);
+//      - 否則必須在 TAR_ADVISORY_DISPOSITIONS,source / url / 嚴重度逐字相符,並依 disposition:
+//          exposure-0    逐則實跑過、npm 11.19.0 的用法打不到(證據寫在該列);
+//          accepted-risk 實跑打得到 pacote 那條路、本版沒有可用的修正版;必須有 user 原話(userQuote 非空)且今天 ≤ expiresOn(以呼叫時的
+//                        「現在」判),兩者缺一 → 擋。原話只能由 user 給,AI 不得代填。
+//      不在白名單的新的一則一律擋:先照 round3 / round4 的方式逐則實跑,再決定放哪一類。
+//   4. finding.severity = via 裡最高的嚴重度(CDN 只回子集時跟著變)。
+// 修補層本版維持 7.5.22:升 7.5.24(真修 GHSA-ph3c)會讓既有下游裝不起來 —— sync-all 不會把下游 package.json / 鎖檔的修補層
+// 一起遷移,158 的契約檢查對 workspace(7.5.22)回 GOV-NPM-RUNTIME-001(round6 實跑;待辦 BL-194 先做遷移再升)。ph3c 暫列 accepted-risk。
+// tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
+// 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
+// accepted-risk:user 2026-12-02 原話見 userQuote / quoteSource(有條件的同意);到期 2026-12-16 自動擋(待辦 BL-193)。
+const TAR_OVERLAY_ALIAS_NODE = `node_modules/${NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS}`
+const TAR_BUNDLED_NODE = 'node_modules/npm/node_modules/tar'
+const TAR_KNOWN_NODES = Object.freeze([TAR_OVERLAY_ALIAS_NODE, TAR_BUNDLED_NODE])
+// 節點性質(M37,不列舉形狀):nodes 是 {修補層那份, npm 內建那份} 的非空子集、不重複、沒有其他節點;isDirect 恰好等於
+//「修補層那份在 nodes 裡」(它是根目錄 devDependency);effects 只能是 [] 或 ['npm'],內建那份在 nodes 裡時必須是 ['npm']。
+// 只有修補層那份(effects [])= 用 `--package-lock-only` 從零產生、沒記 npm 內建子套件的鎖檔(範本 mirror,round8 實跑)。
+function tarFindingOnOurNodes(finding) {
+  const nodes = Array.isArray(finding.nodes) ? finding.nodes : []
+  if (nodes.length === 0 || new Set(nodes).size !== nodes.length || !nodes.every((node) => TAR_KNOWN_NODES.includes(node))) return false
+  if (finding.isDirect !== nodes.includes(TAR_OVERLAY_ALIAS_NODE)) return false
+  const effects = Array.isArray(finding.effects) ? finding.effects : null
+  if (!effects || !(exactArray(effects, []) || exactArray(effects, ['npm']))) return false
+  return !nodes.includes(TAR_BUNDLED_NODE) || exactArray(effects, ['npm'])
+}
+export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
+  Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', disposition: 'exposure-0',
+    mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「GHSA-25mm」' }),
+  Object.freeze({ source: 1251100, url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high', disposition: 'exposure-0',
+    mechanism: 'symlink 經同封存先建的 symlink 再 `..` 逃出解開目錄',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
+  Object.freeze({ source: 1251101, url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high', disposition: 'exposure-0',
+    mechanism: '項目路徑以 `/.` 結尾,linkpath 檢查基準淺一層',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
+  Object.freeze({ source: 1251102, url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high', disposition: 'exposure-0',
+    mechanism: 'linkpath 反斜線分段差異逃出解開目錄',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
+  Object.freeze({ source: 1251103, url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high', disposition: 'exposure-0',
+    mechanism: '`l1->.` 之後 `esc->l1/../x` 字面檢查通過',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
+  Object.freeze({ source: 1251104, url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high', disposition: 'exposure-0',
+    mechanism: '巢狀 symlink 加 `..` 逃出解開目錄',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
+  Object.freeze({ source: 1251105, url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high', disposition: 'exposure-0',
+    mechanism: '`x/y->..` 之後 `l->x/y/../secret` 逃出解開目錄',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
+  Object.freeze({ source: 1251106, url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high', disposition: 'exposure-0',
+    mechanism: '`sub/up->..` 之後 `esc->sub/up/..` 逃出解開目錄',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
+  Object.freeze({ source: 1251107, url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: 'linkpath 是自己路徑上下層時路徑保留佇列互等,非同步解開永久卡住(PAX linkpath 可掛在一般檔上)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251113, url: 'https://github.com/advisories/GHSA-p96f-8xj2-g85p', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: '連續 PAX 標頭把項目藏在中繼資料裡,node-tar 會解出別的工具看不到的檔',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251114, url: 'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: 'PAX 值夾換行可偽造 path / size / linkpath',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251111, url: 'https://github.com/advisories/GHSA-rgjp-p5j7-w36x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: 'PAX 以換行切分、不依長度,可注入任意欄位',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251112, url: 'https://github.com/advisories/GHSA-qv2w-fc3h-pm27', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: '中繼項目套用 PAX size,框架判讀與其他工具不同',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251110, url: 'https://github.com/advisories/GHSA-wpwg-r92p-fjjh', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: '名稱 NUL 截斷不完整,非同步解開程序崩潰',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251116, url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: '路徑保留記帳讓小封存吃光記憶體或 CPU(修正在 8.0.2)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251115, url: 'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: '全域 PAX 把 linkpath 注入每個項目(餵給 7c32 那條保留路徑)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251117, url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: '沒有原生 zstd 的 Node 遇 4 位元組 zstd 魔術字程序崩潰(我們的 Node 24.14.0 有原生 zstd)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
+  Object.freeze({ source: 1251118, url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '確保不影響下游安裝就照你建議',
+    quoteSource: '2026-12-02 DS session,回覆協調者:ph3c 要不要也限期接受到 12/16;條件「不影響下游安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
+    mechanism: 'PAX size=Infinity 讓後面的項目消失 / 重新打包時拋錯(修正在 7.5.24;本版修補層因下游遷移問題維持 7.5.22)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」與「為什麼本版不升 7.5.24」' }),
+])
+const ADVISORY_SEVERITY_RANK = Object.freeze({ info: 0, low: 1, moderate: 2, high: 3, critical: 4 })
+const rangeCoversOrStrict = (range, version) => {
+  try { return metavulnerabilityRangeCovers(range, version) } catch { return true }
+}
+
+// 純函式:一則 tar 通報的判定。today = 'YYYY-MM-DD'(呼叫端由「現在」算,不寫死)。回 null = 通過,否則回擋下的理由。
+export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPOSITIONS } = {}) {
+  if (!via || typeof via !== 'object') return `indirect-via:${String(via)}`
+  const url = typeof via.url === 'string' ? via.url : `source:${via.source}`
+  if (via.name !== 'tar' || via.dependency !== 'tar' || typeof via.range !== 'string' || !via.range.trim()) return `malformed:${url}`
+  const coversOverlay = rangeCoversOrStrict(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
+  const coversReplaced = rangeCoversOrStrict(via.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION)
+  if (!coversOverlay && !coversReplaced) return `not-our-version:${url}(${via.range})`
+  if (!coversOverlay) return null
+  const entry = dispositions.find((candidate) => candidate.url === via.url)
+  if (!entry) return `not-in-allowlist:${url}(${via.severity} ${via.range})`
+  if (entry.source !== via.source || entry.severity !== via.severity) return `drifted:${url}(source=${via.source} severity=${via.severity})`
+  if (entry.disposition === 'exposure-0') return null
+  if (entry.disposition !== 'accepted-risk') return `unknown-disposition:${url}`
+  if (typeof entry.userQuote !== 'string' || !entry.userQuote.trim()) return `awaiting-user-decision:${url}`
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.expiresOn || '') || today > entry.expiresOn) return `accepted-risk-expired:${url}(expiresOn=${entry.expiresOn})`
+  return null
+}
+
 function matchesVerifiedBraceExpansionAuditPreimage(finding) {
   return VERIFIED_BRACE_EXPANSION_AUDIT_PREIMAGES.some((preimage) => (
     finding.range === preimage.findingRange
@@ -347,33 +473,47 @@ function matchesVerifiedBraceExpansionAuditPreimage(finding) {
 
 // 2026-11-05:上游 2026-10-30T23:09Z 發 GHSA-g3hv-75wg-m249(minimatch,moderate,>=7.0.0 <11.0.1)與
 // GHSA-3g3m-2fjr-6pw4(glob,moderate,>=9.0.0 <=14.0.1),修正只在新大版(minimatch 11.0.1 / glob 14.0.2)。
-// 專案自己樹上的 minimatch 10.2.5 / glob 13.0.6 已用 package.json overrides 真升到 11.0.4 / 14.0.3(不認列)。
+// 專案自己樹上的 minimatch 10.2.5 / glob 13.0.6 已用 package.json overrides 真升到 11.0.4 / 14.0.3(不認列;2026-12-01 再升 11.0.9 / 14.0.6,見下段)。
 // 剩下的是 npm 11.19.0 **內建**的那兩份:npm 最新 11.21.2 / 12.2.2(2026-11-04)仍宣告 minimatch ^10.2.5、glob ^13.0.6,
 // 沒有任何 npm release 帶修正版;修補層換成 minimatch 11 會讓 npm 自己的 glob 13 壞掉(11 拿掉 makeRe / regexp / AST,
 // glob 13 的 Pattern 依賴它們),所以只能逐字認列。曝險:minimatch 那則要「攻擊者能提供 glob 樣式」且 optimizationLevel >= 2;
 // npm 內用到樣式的是 map-workspaces(我們自己 package.json 的 workspaces)、ignore-walk / npm-packlist(我們自己套件的
 // files / .npmignore,只在 pack / publish 我們自己的套件時跑)、@tufjs/models(sigstore TUF 已簽章中繼資料的委派路徑),
 // 沒有外部可控的樣式;glob 那則只影響「靠 AbortSignal 限制走訪成本」的呼叫者,npm 內沒有人這樣用。dev-only CLI,不進產品。
-// 這兩則讓 npm 內 29 個套件變成「只因它們而受影響」的 metavulnerability(自己沒有任何 advisory,via 全是名字)。
+// 這兩則讓 npm 內 29 個套件變成「只因它們而受影響」的 metavulnerability(自己沒有任何 advisory,via 全是名字;2026-12-01 縮成 16 個,見下段)。
 // 要保證的性質不是那 29 條 range 字串(registry 依各套件版本清單算出,上游一發版就變,M37),而是:
 // (1) 只存在於 npm 內建的那一份節點;(2) 沒有自己的 advisory;(3) via 只指向本清單或兩個根(minimatch / glob),
 // 而且那些名字真的在同一份報告裡、各自也通過認列;(4) effects 不離開 npm 的內建樹。名字清單逐字釘(npm 是 exact 11.19.0,
 // 內部相依圖不會自己變),多一個、少一個節點、帶自己的 advisory、via 指到清單外 —— 一律 fail closed。
+//
+// 2026-12-01(DS PR #185 run 46568359649 的 36 個 job 與 workspace 0.1.0-beta.157 setup:all 全紅在 glob 這一筆):
+// 上游兩次改動,GitHub advisory API 與 registry bulk 端點讀回:
+//   ① 2026-11-30T15:53Z 改 GHSA-3g3m-2fjr-6pw4:拆成兩段 —— >=9.0.0 <13.0.7(修在 13.0.7,registry source 1250742)與
+//      >=14.0.0 <=14.0.1(修在 14.0.2,source 1250743;不含 13.0.6,所以不進這筆 via)。舊的 1244013 / <=14.0.1 一段不再供應。
+//   ② 2026-12-01T01:39Z 新發 GHSA-qxr8-q827-836c(glob 的 `ignore` 樣式沒帶 braceExpandMax,moderate,>=13.0.5 <=14.0.5,
+//      **只修在 14.0.6**,source 1250818)。它同時打到專案自己樹上的 glob 14.0.3 → 根樹那份真升:overrides glob 14.0.3 → 14.0.6、
+//      minimatch 11.0.4 → 11.0.9(glob 14.0.6 要 ^11.0.5;兩者都是發布滿兩週、已含修正的版本),不認列。
+// npm 內建那份仍是 13.0.6。為何不用修補層換成 13.0.7:13 線沒有任何版本修 ②(13.0.7 仍在 >=13.0.5 範圍,glob 的 v13-legacy 就是 13.0.7),
+// 換成 13.0.7 也拿不掉這筆;換 14.0.6 要 minimatch ^11 / path-scurry ^3,npm 11.19.0 內建的是 10.2.5 / 2.0.2,而 minimatch 11 會讓
+// npm 其餘用 minimatch 的內建套件壞掉(上段);修補層多一個 slot 也要 consumer 的 package.json 多一個 alias,升級交易不改 consumer 的
+// devDependencies(sync-all 只改 DS 版號),等於把正在等 158 解鎖的 workspace 再鎖一次。所以照舊逐字認列,只認 npm 內建那一份。
+// 曝險:① 只影響「靠 AbortSignal 限制走訪成本」的呼叫者,npm 內沒有人這樣用;② 要「攻擊者能提供 ignore 樣式」,npm 內用 glob 的
+// map-workspaces(我們自己 package.json 的 workspaces)、cacache(固定樣式)、@npmcli/package-json(我們自己套件的 directories)都沒有
+// 外部可控的 ignore 樣式,而且內建的 minimatch 10.2.5 本來就沒有 braceExpandMax(它的放大另由 GHSA-g3hv 那則認列)。
+// 這兩則之後只經 minimatch / glob 受影響的內建套件從 29 個縮成 16 個(registry 依新的版本範圍重算;cacache、make-fetch-happen、
+// npm-registry-fetch 那一串不再受影響),npm 那筆的 via 從 26 個名字縮成 14 個。兩份清單照 2026-12-01 以治理版 npm 11.19.0 對本 commit
+// 鎖檔實跑的報告逐字釘(本機 `npm audit --json --package-lock-only`,與 11-27 已比對過的 CI 形狀同一個讀法)。
 const NPM_BUNDLED_GLOB_ADVISORY_ROOTS = Object.freeze(['glob', 'minimatch'])
 const NPM_BUNDLED_GLOB_ADVISORY_CLOSURE = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
-  '@npmcli/package-json', '@npmcli/run-script', '@sigstore/sign', '@sigstore/tuf', '@tufjs/models',
-  'cacache', 'ignore-walk', 'init-package-json', 'libnpmaccess', 'libnpmdiff', 'libnpmexec', 'libnpmfund',
-  'libnpmorg', 'libnpmpack', 'libnpmpublish', 'libnpmsearch', 'libnpmteam', 'libnpmversion',
-  'make-fetch-happen', 'npm-packlist', 'npm-profile', 'npm-registry-fetch', 'pacote', 'sigstore', 'tuf-js',
+  '@sigstore/tuf', '@tufjs/models', 'ignore-walk', 'libnpmdiff', 'libnpmexec', 'libnpmfund',
+  'libnpmpack', 'libnpmpublish', 'npm-packlist', 'pacote', 'sigstore', 'tuf-js',
 ])
-// npm 那筆 metavulnerability 在這兩則之後的 via(npm 的直接相依裡受影響的那些)= tar + 上面兩個根 + 清單中 npm 直接依賴的 23 個。
+// npm 那筆 metavulnerability 在這兩則之後的 via(npm 的直接相依裡受影響的那些)= tar + 上面兩個根 + 清單中 npm 直接依賴的 11 個。
 const NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
-  '@npmcli/package-json', '@npmcli/run-script', '@sigstore/tuf', 'cacache', 'glob', 'init-package-json',
-  'libnpmaccess', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmorg', 'libnpmpack', 'libnpmpublish',
-  'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'minimatch', 'npm-profile',
-  'npm-registry-fetch', 'pacote', 'tar',
+  '@sigstore/tuf', 'glob', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish',
+  'minimatch', 'pacote', 'tar',
 ])
 // 形狀 (C) 的 via = 上面那份拿掉 tar(見 npm 分支 2026-11-27 說明);由同一份清單推導,不另抄一份名單。
 const NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE_LOCKED_FIXED_TAR = Object.freeze(
@@ -498,7 +638,7 @@ export function nextPatchVersion(text) {
   return `${core[0]}.${core[1]}.${core[2] + 1}`
 }
 
-function assertRemediatedFinding(name, finding, findings = {}) {
+function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
   invariant(finding && typeof finding === 'object' && !Array.isArray(finding), `npm audit finding is malformed:${name}`)
   invariant(finding.name === name, `npm audit finding identity drifted:${name}`)
   const shape = describeFindingShape(finding)
@@ -654,15 +794,24 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     return
   }
   if (name === 'minimatch') {
-    // 2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.4);
+    // 2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.9);
     // 根樹再出現 minimatch 節點(overrides 被拿掉、某個相依改釘)= 專案自己的相依又受影響 → 必紅。
+    // 2026-12-02:上游 2026-12-01T18:06Z 發 GHSA-c859-jr93-m5j4(minimatch,moderate,>=7.4.0 <=11.0.7,修正 11.0.8):
+    // `minimatch.escape()` 的輸出比對到的比字面多或少(開頭 ! / #、跳脫的反斜線遇到大括號展開、windowsPathsNoEscape + magicalBraces)。
+    // 根樹 minimatch 已是 11.0.9(package-lock.json `node_modules/minimatch`,≥ 修正版)→ 不認列;只剩 npm 11.19.0 內建的 10.2.5。
+    // 曝險 = 0:這則只在呼叫 `escape()` 時成立,而 npm 內建樹裡 import minimatch / glob 的 11 支檔(npm lib 的 get-workspaces / help / help-search、
+    // libnpmdiff untar、@tufjs/models role、ignore-walk、cacache util/glob、@npmcli/arborist release-age-exclude 與 query-selector-all、
+    // @npmcli/package-json normalize、@npmcli/map-workspaces)一處都沒有出現 `escape` 這個字(協調者 2026-12-02 逐檔 grep,
+    // 先用含 `{ escape }` 與 `minimatch.escape(` 的對照檔證明同一條 grep 抓得到)。順序 = CI 的 npm audit 回傳順序(g3hv、c859)。
+    // DS PR #185 f19471fe 每個 job 在 setup:dependencies 停下的那一句:range=7.0.0 - 11.0.7、via=GHSA-g3hv|GHSA-c859。
     invariant(
       finding.severity === 'moderate'
         && finding.isDirect === false
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/minimatch'])
-        && finding.range === '7.0.0 - 11.0.0'
+        && finding.range === '7.0.0 - 11.0.7'
         && matchesExactAdvisorySet(finding, 'minimatch', [
           { source: 1244623, range: '>=7.0.0 <11.0.1', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate' },
+          { source: 1251034, range: '>=7.4.0 <=11.0.7', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate' },
         ])
         && effectsStayInsideBundledGlobClosure(finding),
       `npm audit minimatch finding differs from the acknowledged bundled preimage(${shape})`,
@@ -670,14 +819,17 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     return
   }
   if (name === 'glob') {
-    // 2026-11-05:同上;npm 內建的 glob 13.0.6 自己有 GHSA-3g3m-2fjr-6pw4,另外經內建 minimatch 受影響(via 多一個名字)。
+    // 2026-11-05:同上;npm 內建的 glob 13.0.6 自己有通報,另外經內建 minimatch 受影響(via 多一個名字)。
+    // 2026-12-01:自己的通報 = GHSA-3g3m 改版後含 13.0.6 的那一段 + 新發的 GHSA-qxr8(見常數上方說明),順序 = npm audit 回傳順序。
+    // 根樹再出現 glob 節點(overrides 被拿掉、14.0.6 以下)= 專案自己的相依受影響 → nodes 不符,必紅。
     invariant(
       finding.severity === 'moderate'
         && finding.isDirect === false
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/glob'])
-        && finding.range === '9.0.0 - 14.0.1'
+        && finding.range === '9.0.0 - 14.0.5'
         && matchesAdvisoriesAndNameVia(finding, 'glob', [
-          { source: 1244013, range: '>=9.0.0 <=14.0.1', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' },
+          { source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' },
+          { source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' },
         ], ['minimatch'])
         && Object.hasOwn(findings, 'minimatch')
         && effectsStayInsideBundledGlobClosure(finding),
@@ -686,7 +838,7 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     return
   }
   if (NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.includes(name)) {
-    // 2026-11-05:npm 內建、只經 minimatch / glob 受影響的 29 個套件(見常數上方說明)。range 不釘(上游發版就變)。
+    // 2026-11-05:npm 內建、只經 minimatch / glob 受影響的套件(見常數上方說明;2026-12-01 起 16 個)。range 不釘(上游發版就變)。
     invariant(
       finding.severity === 'moderate'
         && finding.isDirect === false
@@ -701,24 +853,27 @@ function assertRemediatedFinding(name, finding, findings = {}) {
   }
   if (name === 'tar') {
     // 2026-08-28 upstream re-score: GHSA-r292-9mhp-454m moderate→high (CVSS 7.5), advisory source
-    // renumbered 1124287→1145647, patched tar = 7.5.21. Our security overlay already ships 7.5.22,
-    // so exposure is unchanged — this pins the re-scored registry shape, drift still fails closed.
+    // renumbered 1124287→1145647, patched tar = 7.5.21; the security overlay is past it.
+    // 2026-12-02 第三版:逐則判(說明在 TAR_ADVISORY_DISPOSITIONS 上方);整筆形狀不再逐字比。
     invariant(
-      finding.severity === 'high'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/tar'])
-        && exactArray(finding.effects, ['npm'])
-        && finding.range === '<=7.5.20'
+      tarFindingOnOurNodes(finding)
         && Array.isArray(finding.via)
-        && finding.via.length === 1
-        && finding.via[0]?.source === 1145647
-        && finding.via[0]?.name === 'tar'
-        && finding.via[0]?.dependency === 'tar'
-        && finding.via[0]?.url === 'https://github.com/advisories/GHSA-r292-9mhp-454m'
-        && finding.via[0]?.severity === 'high'
-        && finding.via[0]?.range === '<=7.5.20',
-      `npm audit tar finding differs from the exact remediated bundled preimage(${shape})`,
+        && finding.via.length > 0,
+      `npm audit tar finding is not on the verified overlay nodes(${shape})`,
     )
+    const overlayVersion = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION
+    invariant(
+      typeof finding.range === 'string'
+        && (!finding.nodes.includes(TAR_OVERLAY_ALIAS_NODE) || rangeCoversOrStrict(finding.range, overlayVersion))
+        && (!finding.nodes.includes(TAR_BUNDLED_NODE)
+          || rangeCoversOrStrict(finding.range, NPM_RUNTIME_SECONDARY_OVERLAY_REPLACED_VERSION)
+          || rangeCoversOrStrict(finding.range, overlayVersion)),
+      `npm audit tar finding range does not cover the tar versions on our nodes(${shape})`,
+    )
+    const blocked = finding.via.map((via) => judgeTarAdvisory(via, { today: context.today, dispositions: context.tarAdvisoryDispositions })).filter(Boolean)
+    invariant(blocked.length === 0, `npm audit tar finding has advisories that are not verified:${blocked.join('; ')}(${shape})`)
+    const highest = Math.max(...finding.via.map((via) => ADVISORY_SEVERITY_RANK[via.severity] ?? -1))
+    invariant(ADVISORY_SEVERITY_RANK[finding.severity] === highest, `npm audit tar finding severity differs from its advisories(${shape})`)
     return
   }
   if (name === 'npm') {
@@ -748,6 +903,13 @@ function assertRemediatedFinding(name, finding, findings = {}) {
     //   (C) 嚴重度剛好 moderate、via 剛好等於 (B) 拿掉 tar、via 的每個名字都在同一份報告裡(各自另有認列)、
     //       同一份報告裡**沒有** tar 那筆(有 tar 卻不在 npm 的 via = 形狀自相矛盾)、治理版仍被列為受影響。
     //       多一條 / 少一條 via、嚴重度不是 moderate、報告裡仍有 tar —— 一律 fail closed。
+    // 2026-12-01:(B) 的 via 隨 glob 兩則重算從 26 個名字縮成 14 個(見 NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE 上方說明);
+    // (C) 照舊由 (B) 拿掉 tar 推導。本機以治理版 npm 對鎖檔實跑:原鎖檔 = (B)(high、`*`);把內建 tar 記成 7.5.22(另一變體
+    // 再加 brace-expansion 5.0.12)= (C)(moderate、`7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0`)。
+    // 2026-12-02:GHSA-25mm(>=7.5.22 <8.0.0)發布後,同兩個變體再以治理版 npm 對鎖檔實跑:鎖檔記 7.5.22 的 tar(內建那份與
+    // 修補層那份)都落在 25mm 範圍,報告裡多了 tar 那筆(由 tar 分支逐則判),npm 這筆隨之回到
+    // high、via = (B) 的 14 個名字(含 tar)、range 仍是上面那串 —— 走 (B),不是 (C)。(C) 的條件一字不改:它描述的是
+    //「報告裡沒有 tar」那一種,只在 25mm 撤回或修補層換成範圍外版本時才會再出現。
     const governed = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
     const shared = finding.isDirect === true
       && exactArray(finding.nodes, ['node_modules/npm'])
@@ -780,7 +942,12 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   exitStatus,
   npmRuntime,
   installedOverlayReceipt,
+  now = new Date(),
+  // 只給測試注入(例:暫填 user 原話、到期日相對於 now);正式呼叫端一律用預設的 TAR_ADVISORY_DISPOSITIONS。
+  tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
 } = {}) {
+  invariant(now instanceof Date && !Number.isNaN(now.getTime()), 'npm audit evaluator needs a valid clock')
+  const today = now.toISOString().slice(0, 10)
   invariant(
     npmRuntime?.securityOverlay?.status === 'applied'
       && installedOverlayReceipt?.status === 'verified'
@@ -829,7 +996,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     if (finding?.severity === 'high') counted.high += 1
     else if (finding?.severity === 'moderate') counted.moderate += 1
     else continue
-    assertRemediatedFinding(name, finding, report.vulnerabilities)
+    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions })
     remediated.push(name)
   }
   invariant(
@@ -1095,13 +1262,25 @@ function overlayExcludes(range, version) {
   try { return !metavulnerabilityRangeCovers(range, version) } catch { return false }
 }
 
+// 2026-12-02(GHSA-25mm):tar 那筆的節點變成「修補層那份(node_modules/npm-runtime-tar-patch)+ npm 內附那份」兩個。
+// 不認這個形狀的話:base 鎖檔記修補層版本(25mm 一則)、候選記原裝(r292 + 25mm)→ r292 被判 new-advisory 誤擋(11-28 錨例
+// 重現)。兩節點只在 slot.aliasNode 存在(receipt 的 auditClosure 驗過修補層那份在磁碟上剛好是修補層版本)時才認,
+// 節點集合必須剛好是 { aliasNode, node };多一個、換一個、或 receipt 沒驗過修補層那份 → 照舊嚴格。
+function isOverlaySlotNodeSet(nodes, slot) {
+  if (nodes.length === 1) return nodes[0] === slot.node
+  return typeof slot.aliasNode === 'string'
+    && nodes.length === 2
+    && nodes.includes(slot.node)
+    && nodes.includes(slot.aliasNode)
+}
+
 function normalizeOverlaySlotFindings(findings, overlaySlots) {
   const normalized = new Map()
   const remediated = []
   for (const [name, finding] of findings) {
     const slot = overlaySlots.find((entry) => entry.package === name)
     const nodes = Array.isArray(finding.nodes) ? finding.nodes : []
-    if (!slot || nodes.length !== 1 || nodes[0] !== slot.node) {
+    if (!slot || !isOverlaySlotNodeSet(nodes, slot)) {
       normalized.set(name, finding)
       continue
     }

@@ -56,8 +56,8 @@ export interface FieldContextValue {
   sizeExplicit: boolean
   /** Control 於掛載時宣告偏好尺寸(wrapper/HOC 遮蔽靜態 `fieldPreferredSize` 時的補位通道)。 */
   registerPreferredSize?: (preferred: FieldSize) => void
-  /** Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(`null` = 收回;2026-11-22,目前只有 LinkInput 用,
-   *  `../LinkInput/link-input.spec.md`「錯誤說明」)。畫法同 `<FieldError>`(位置、字級、顏色、`role="alert"`、id = `errorId`);
+  /** Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(`null` = 收回;2026-11-22 LinkInput「錯誤說明」`../LinkInput/link-input.spec.md`;
+   *  2026-12-01 起 Input / Textarea 的「超過上限 N 字」也走這裡,`./field-controls.spec.md`「字數計數」)。畫法同 `<FieldError>`(位置、字級、顏色、`role="alert"`、id = `errorId`);
    *  使用端自己的 `<FieldError>` 有字時以使用端為準、不畫這行(一個欄位只有一行錯誤)。沒有 control 宣告時 Field 畫面不變。 */
   registerControlError?: (text: string | null) => void
   /** 字數計數那一格的 id(Input / Textarea 開 `showCount` 時 `aria-describedby` 接它;field-controls.spec.md「字數計數」) */
@@ -65,6 +65,9 @@ export interface FieldContextValue {
   /** Control 把字數交給 Field,畫在說明那一行的右端(`null` = 收回;2026-11-26 C7,`./field-count.tsx`)。
    *  沒有 control 宣告時 Field 畫面不變(說明照舊是欄裡的直接子元素)。 */
   registerControlCount?: (count: FieldCountValue | null) => void
+  /** Control 宣告撐滿(`'fill'`;`null` = 收回;2026-12-01 BL-154,目前只有 Textarea `height="fill"`):Field 的根在所在的 flex 直欄裡長高、
+   *  控件那一層跟著長高讓控件撐滿(`./field.spec.md`「FieldContext」表、`../Textarea/textarea.spec.md`「Rows / 高度控制」)。沒有 control 宣告時 Field 畫面不變。 */
+  registerControlHeight?: (height: 'fill' | null) => void
   orientation: FieldOrientation
   controlLayout: FieldControlLayout
   hasFieldWrapper: true

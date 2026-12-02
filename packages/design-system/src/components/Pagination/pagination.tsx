@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 // MUI usePagination 預設同款(boundaryCount/siblingCount = 1/1;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L18 )。內部常數不開 props(M21
@@ -159,8 +159,8 @@ export interface PaginationProps extends React.ComponentPropsWithoutRef<'nav'> {
   /** 下一頁按鈕 aria-label。 */
   nextAriaLabel?: string
   /**
-   * 完整形態兩段帶數字的字(Partial 傳入、與 DS 預設合併 —— 同 Coachmark `labels.step(current, total)` 的函式寫法:
-   * I18nProvider 只收字串,帶數字的句子只能經這裡換;2026-11-26 前寫死、改不了)。預設「第 x–y 筆,共 N 筆」「N 筆/頁」,
+   * 完整形態兩段帶數字的字(Partial 傳入、與 DS 預設合併 —— 同 Coachmark `labels.step(current, total)` 的函式寫法;
+   * 2026-12-01 起也可經 I18nProvider `pagination.range` / `.pageSizeOption` 給函式;2026-11-26 前寫死、改不了)。預設「第 x–y 筆,共 N 筆」「N 筆/頁」,
    * 規則見 pagination.spec.md「完整形態」。其他讀屏名稱照舊走個別 prop / I18nProvider(`pagination.*`)。
    */
   labels?: Partial<PaginationLabels>
@@ -210,11 +210,11 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     },
     ref,
   ) => {
-    // 帶數字的兩段字:consumer `labels` → DS 預設中文(函式,I18nProvider 收不了;同 Coachmark `labels.step`)
-    const labels = { ...DEFAULT_PAGINATION_LABELS, ...labelsOverride }
+    // 帶數字的兩段字:consumer `labels` → I18nProvider `pagination.range` / `.pageSizeOption`(函式,2026-12-01 起收,BL-086)→ DS 預設中文
+    const { t } = useI18n()
+    const labels = resolveI18nLabels(t, 'pagination', DEFAULT_PAGINATION_LABELS, labelsOverride)
     // 讀屏名稱的換字管道:prop → I18nProvider(`pagination.*`)→ DS 預設中文(lib/i18n/README.md「Fallback chain」;
     // user 2026-10-21 F1「預設語言是中文」,WM 要能一次換成英文)
-    const { t } = useI18n()
     const prevAriaLabel = prevAriaLabelProp ?? t('pagination', 'previous', '上一頁') // i18n-allow: DS 預設
     const nextAriaLabel = nextAriaLabelProp ?? t('pagination', 'next', '下一頁') // i18n-allow: DS 預設
     // Hooks 必在 early return 之前(React #310 canonical,select.tsx#CustomSelect 同慣例)

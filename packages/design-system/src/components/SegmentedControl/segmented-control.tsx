@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { useResolvedFieldSize, useResolvedFieldDisabled } from '@/design-system/components/Field/field-context'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 
 /**
@@ -179,6 +180,9 @@ const itemVariants = cva(
     // button[disabled] 本身擋 click，不需靠 pointer-events: none
     'disabled:cursor-not-allowed disabled:text-fg-disabled',
     'disabled:hover:text-fg-disabled disabled:hover:border-border',
+    // 有原因的停用項(`disabledReason`,BL-096):不是原生 disabled(要停得到、收得到滑過),長相照上兩行 —— 同一組值掛在 aria-disabled 上
+    'aria-disabled:cursor-not-allowed aria-disabled:text-fg-disabled',
+    'aria-disabled:hover:text-fg-disabled aria-disabled:hover:border-border',
     // hover（未選）：border 加深一階 + 文字轉深，對齊 Input / Chip hover
     'hover:text-foreground hover:border-border-hover hover:z-[5]',
     // selected: 文字 + 邊框都用 primary base,底色維持 bg-surface 不變 (跟 Chip 一致)
@@ -236,14 +240,35 @@ export interface SegmentedControlItemProps
    * 但 group iconOnly = true 時必填——同時驅動 screen reader 和自動 tooltip。
    */
   'aria-label'?: string
+  /**
+   * 停用時說明「為什麼還不能用」的一句話(只在 `disabled` 時生效;整組 `disabled` 時不生效)。給了原因的停用項:方向鍵停得到、
+   * Enter / 空白 / 點擊不切換(值不變)、滑過與聚焦出 Tooltip(預設上方,不蓋相鄰選項)、讀屏固定念原因(`aria-disabled` + 常駐 `aria-describedby`);
+   * 原因不寫進項目裡。沒給原因的停用項照舊交給 Radix(方向鍵跳過)。停用項仍不得是目前的值。
+   * 參數名沿用 DropdownMenu 的 `disabled` + `disabledReason`(segmented-control.spec.md「狀態 › disabled」;BL-096)。
+   */
+  disabledReason?: string
   children?: React.ReactNode
 }
+
+// ── 停用原因(BL-096;規則 segmented-control.spec.md「狀態 › disabled」,同 DropdownMenu「停用項的原因」)──
+// 不交給 Radix 的 `disabled`:ToggleGroupItem 把它變成 RovingFocusGroup.Item `focusable: !disabled`(方向鍵跳過)+ 原生 disabled(收不到滑過,Tooltip 出不來)。
+// 改由本層掛 `aria-disabled` + `data-disabled`(Radix Toggle 的預設值寫在 props 前面,props 蓋得掉)並擋住選取:Radix Toggle 的
+// onClick = composeEventHandlers(props.onClick, 切換),Enter / 空白也經 click;onClick 先 preventDefault 就不切換、onValueChange 不跑。
+// W3C APG 工具列「in circumstances where discoverability of a function is crucial, it may be helpful if disabled controls are focusable」
+// (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/);Primer SegmentedControlButton「Applies `aria-disabled` to the button. This will disable certain
+// functionality, such as `onClick` events.」(https://github.com/primer/react/blob/main/packages/react/src/SegmentedControl/SegmentedControlButton.tsx)。
+// 原因文字一份兩用:Tooltip 內容 + 項目裡的隱藏節點給 aria-describedby(Radix Tooltip 只在開著時才掛描述,讀屏不能靠它)。
+// consumer 自己傳的 onClick / aria-describedby 照留(接在 DS 的前面 / 合併 id),不被蓋掉。
+const blockExplainedSelect = (event: React.MouseEvent) => { event.preventDefault() }
 
 const SegmentedControlItem = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Item>,
   SegmentedControlItemProps
->(({ className, startIcon: StartIcon, badge, children, 'aria-label': ariaLabel, ...restProps }, ref) => {
-  const { size, width, iconOnly: groupIconOnly } = React.useContext(SegmentedControlContext)
+>(({ className, startIcon: StartIcon, badge, children, 'aria-label': ariaLabel, disabled, disabledReason, onClick, 'aria-describedby': describedByProp, ...restProps }, ref) => {
+  const { size, width, iconOnly: groupIconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
+  const reasonId = React.useId()
+  // 有原因的停用項:這一項停用、給了原因、整組沒停用(整組停用沒有原因可說,照舊全組跳過)
+  const explained = Boolean(disabled && disabledReason && !groupDisabled)
   // 2026-05-18 改 per user 指出沒機械化導致偏移、並要求做完(對齊 Button xs / uiSize Icon Tier):
   // 原 xs=14 跟 Button xs=16 不一致,xs/sm/md 統一 16 對齊 uiSize.spec.md(xs/sm/md→16, lg→20)。
   // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
@@ -267,8 +292,10 @@ const SegmentedControlItem = React.forwardRef<
 
   const effectiveIconOnly = groupIconOnly
 
+  // 項目丟掉 Tooltip 合併進來的 data-state(純圖示款恆包 Tooltip):選中記號只認 Toggle 的 on / off(lib/toggle-under-tooltip.tsx;
+  // 修前純圖示款選中那顆是 data-state="closed"、字色同未選)
   const itemEl = (
-    <ToggleGroupPrimitive.Item
+    <ToggleGroupItemUnderTooltip
       ref={ref}
       className={cn(
         itemVariants({ size, width }),
@@ -277,6 +304,10 @@ const SegmentedControlItem = React.forwardRef<
       )}
       aria-label={ariaLabel}
       {...restProps}
+      disabled={explained ? false : disabled}
+      aria-describedby={explained ? (describedByProp ? `${describedByProp} ${reasonId}` : reasonId) : describedByProp}
+      onClick={explained ? (event) => { onClick?.(event); blockExplainedSelect(event) } : onClick}
+      {...(explained ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}
       {!effectiveIconOnly && children != null && <span className="px-1">{children}</span>}
@@ -285,8 +316,29 @@ const SegmentedControlItem = React.forwardRef<
       {hasSuffix && !effectiveIconOnly && (
         <span className="inline-flex items-center gap-1">{badge}</span>
       )}
-    </ToggleGroupPrimitive.Item>
+      {/* 讀屏用的原因(aria-describedby 指向它):放在項目裡面而不是旁邊 —— 旁邊多一個節點,最後一項就不再是 :last-child(右圓角掉了);
+          hidden = display:none,不佔版面、不算進項目自己的名稱 */}
+      {explained && <span id={reasonId} hidden>{disabledReason}</span>}
+    </ToggleGroupItemUnderTooltip>
   )
+
+  // 有原因的停用項:Tooltip 說原因(預設上方 —— 分段是橫排,上下不蓋相鄰選項;選單直排才改側邊)+ 讀屏用的隱藏原因。
+  // 只有圖示時,圖示鈕的名稱本來就只在 Tooltip 裡(spec「iconOnly」),同一顆 Tooltip 先寫名稱、下一行寫原因,兩件都不能少【AI 推導,research-158 BL-096 第 10 條】。
+  if (explained) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{itemEl}</TooltipTrigger>
+        <TooltipContent>
+          {effectiveIconOnly && typeof ariaLabel === 'string' ? (
+            <>
+              <span className="block">{ariaLabel}</span>
+              <span className="block">{disabledReason}</span>
+            </>
+          ) : disabledReason}
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
 
   // icon-only 自動包 Tooltip（與 Button icon-only 一致）
   if (effectiveIconOnly && typeof ariaLabel === 'string') {

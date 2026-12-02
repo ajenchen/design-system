@@ -43,12 +43,15 @@ export const CALENDAR_GAP_PX = 4
 export const CALENDAR_TEXT_INSET_PX = 2 * CALENDAR_GAP_PX
 
 /**
- * 有時段事件的色條寬(4):色條佔 Tag 的「Tag px」那 4、後接間隔 4(=「Text px」)→ 字左緣 = 4 + 4 = 文字內距 8,
- * 與全天長條(外層 4 + 文字 4)同一條線(calendar.spec.md「間距」有時段的色條列;修 2026-11-25 前有色條的字右偏 3px)。
- * 色條的顏色在 categorical-color.ts `CAT_ACCENT`(只給顏色、不寫寬),高 = 字高(`--font-body-size`)、圓頭(`rounded-sm`)在 calendar.tsx【BAR(定)】。
- * 「色條寬 + 間隔 = 文字內距」由 scripts/calendar-geometry-invariant.mjs 核對。
+ * 色條離方塊左 / 上 / 下的距離(2 = 空隙的一半)與色條寬(2)【BAR-2PX(定),user 2026-12-02;calendar.spec.md「事件的兩種長相」】:
+ * 有底色的長相(來源色條)與只有色條的有時段列同一套 —— 色條佔 Tag 的「Tag px」那 4(離左 2 + 寬 2)、後接間隔 4(=「Text px」)
+ * → 字左緣 = 2 + 2 + 4 = 文字內距 8,與沒有色條的長條同一條線;色條高 = 方塊高 − 上下各 2。
+ * 色條的顏色在 categorical-color.ts `CAT_ACCENT`(只給顏色、不寫寬),圓角(`rounded-sm`,寬 2 時兩端半圓)在 calendar.tsx。
+ * 「離左 + 色條寬 + 間隔 = 文字內距」由 scripts/calendar-geometry-invariant.mjs 核對。
+ * 2026-12-02 前:有時段的色條寬 4、字高置中【BAR(定)】;有底色的來源色條寬 4、撐滿方塊高【CLICKUP-BAR 色條形狀】。
  */
-export const CALENDAR_ACCENT_WIDTH_PX = CALENDAR_GAP_PX
+export const CALENDAR_ACCENT_INSET_PX = CALENDAR_GAP_PX / 2
+export const CALENDAR_ACCENT_WIDTH_PX = CALENDAR_GAP_PX / 2
 
 /**
  * 格線(每格自己的底線)= 1:格子的 `border-b` 是 Tailwind `border` 的預設寬 1px(本元件的 class 不准寫數字型邊框寬,
@@ -88,7 +91,7 @@ export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
  * - 同日 DATE-TIME(定)後時間 12 / 24 跟語系,預設 zh-TW 編輯中的字變成「2026/07/05 上午10:00」:多兩個中文字(字級 14 → 約 +28),
  *   2026-11-26 實量 352 時兩端要 143 / 141、只分到 123 → 被裁。照同一套量法:至少 288 + 2 × (143 − 91) = 392,
  *   加同樣 16 的餘量 = 408,取整數 rem 26rem = 416(實量每端分到 155、兩端放得下;en-US「07/05/2026, 10:00 AM」估每端約 146 也放得下)。
- *   實量由 scripts/calendar-month-invariant.mjs DT-time-fit(一般 / 大密度,編輯中兩端 scrollWidth ≤ clientWidth,訊息印每端要的寬與分到的寬)在 CI 讀回。
+ *   實量由 scripts/calendar-month-invariant.mjs DT-time-fit(標準 / 寬鬆密度,編輯中兩端 scrollWidth ≤ clientWidth,訊息印每端要的寬與分到的寬)在 CI 讀回。
  * - 2026-11-27 起詳情外殼開版面間距大檔(calendar.spec.md「事件詳情浮層」外殼):左右內距 16 → 24,內容寬少 2 × 8 = 16 → 寬 416 + 16 = 432
  *   (27rem;內容寬與改前相同,上面那套「兩端不被裁」的量法照舊成立)。出處:留白草案 T1b 乙 432(AI 建議;user 2026-11-27「我沒回應的就是沒有意見」,
  *   交接資料夾 notes/decisions/decide152-answers.md「留白草案第 2 輪」;第 3 輪定為本元件客製)【432 的算式是 AI 推導】。
@@ -181,8 +184,9 @@ export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-gap': `${CALENDAR_GAP_PX}px`,
   '--calendar-text-inset': `${CALENDAR_TEXT_INSET_PX}px`,
   '--calendar-cell-min-h': `${CALENDAR_CELL_MIN_HEIGHT_PX}px`,
-  // 有時段事件的色條寬(CALENDAR_ACCENT_WIDTH_PX)
+  // 色條寬與色條離方塊左 / 上 / 下的距離(CALENDAR_ACCENT_WIDTH_PX / CALENDAR_ACCENT_INSET_PX;有底色與有時段兩種長相同一套)
   '--calendar-accent-w': `${CALENDAR_ACCENT_WIDTH_PX}px`,
+  '--calendar-accent-inset': `${CALENDAR_ACCENT_INSET_PX}px`,
   // 格線寬(跨日長條的寬度式子要加回中間每一格的右格線,calendarPieceWidth)
   '--calendar-grid-line': `${CALENDAR_GRID_LINE_PX}px`,
   // 週數欄寬 = 格子左內距 + 週數框(與日期框同一個盒:寬 = 列高單位 --tag-height-md)+ 格子右內距 + 自己的右格線

@@ -2,8 +2,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import * as React from 'react'
-import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFormValidation } from './field'
+import { Field, FieldLabel, FieldLabelAction, FieldDescription, FieldError, FieldGroup, useFormValidation } from './field'
 import { Input } from '@/design-system/components/Input/input'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Button } from '@/design-system/components/Button/button'
@@ -123,6 +124,111 @@ export const LabelInfo: Story = {
     input.removeEventListener('click', countActivation)
     input.blur()
   },
+}
+
+// ── 標籤行的次要動作(FieldLabelAction,0.1.0-beta.158;field.spec.md「Field 次要 action 的預留位置」)────────────
+// 情境:專案管理工具的「建立任務」表單 —— 描述可以從團隊範本帶入、提醒可以重設回預設值。
+
+const REMINDER_OPTIONS = [
+  { value: '1d', label: '截止前 1 天' },
+  { value: '3d', label: '截止前 3 天' },
+  { value: '1w', label: '截止前 1 週' },
+  { value: 'none', label: '不提醒' },
+]
+const DEFAULT_REMINDER = '1d'
+const TASK_TEMPLATE = '背景:\n驗收條件:\n相關連結:'
+
+function TaskFormWithLabelActions() {
+  const [description, setDescription] = React.useState('')
+  const [reminder, setReminder] = React.useState('1w')
+  return (
+    <div className="max-w-sm">
+      <FieldGroup>
+        <Field>
+          <FieldLabel>描述</FieldLabel>
+          <FieldLabelAction onClick={() => setDescription(TASK_TEMPLATE)}>從範本帶入</FieldLabelAction>
+          <Textarea rows={4} placeholder="這個任務要完成什麼" value={description} onChange={(e) => setDescription(e.target.value)} />
+        </Field>
+        <Field>
+          <FieldLabel>提醒</FieldLabel>
+          <FieldLabelAction disabled={reminder === DEFAULT_REMINDER} onClick={() => setReminder(DEFAULT_REMINDER)}>重設</FieldLabelAction>
+          <Select options={REMINDER_OPTIONS} value={reminder} onChange={(v) => setReminder(String(v))} />
+          <FieldDescription>預設截止前 1 天寄通知給負責人</FieldDescription>
+        </Field>
+      </FieldGroup>
+    </div>
+  )
+}
+
+export const LabelAction: Story = {
+  name: '標籤行的次要動作',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '欄位的次要動作(帶入範本、重設、全選)只放在標籤行右端,寫成 `<FieldLabelAction>`:連結樣的字,與標籤同字級同行高,所以標籤行不會因為它變高;點它不會聚焦輸入框,點標籤行的其他空白處照舊聚焦。已經是預設值時「重設」停用;整個欄位停用時它跟著停用。不放在輸入框下面、錯誤訊息的位置或欄位外面。',
+      },
+    },
+  },
+  render: () => <TaskFormWithLabelActions />,
+}
+
+// 量測用(標籤行高度 / 右端 / 水平排 / 停用 / 長標籤換行;本機與審查的幾何探針量這一則):不是讀者看的範例
+function LabelActionGeometryCases() {
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
+      <section data-geometry-case="vertical">
+        <Field>
+          <FieldLabel>負責人</FieldLabel>
+          <FieldLabelAction>指派給我</FieldLabelAction>
+          <Input placeholder="輸入姓名搜尋" />
+        </Field>
+      </section>
+      <section data-geometry-case="vertical-plain">
+        <Field>
+          <FieldLabel>負責人</FieldLabel>
+          <Input placeholder="輸入姓名搜尋" />
+        </Field>
+      </section>
+      <section data-geometry-case="vertical-info-required">
+        <Field required>
+          <FieldLabel info="團隊範本由專案管理員維護">描述</FieldLabel>
+          <FieldLabelAction>從範本帶入</FieldLabelAction>
+          <Input placeholder="這個任務要完成什麼" />
+        </Field>
+      </section>
+      <section data-geometry-case="vertical-long-label" className="w-60">
+        <Field>
+          <FieldLabel>這個任務完成後要通知的其他專案成員與外部協作者</FieldLabel>
+          <FieldLabelAction>全選</FieldLabelAction>
+          <Input placeholder="輸入姓名搜尋" />
+        </Field>
+      </section>
+      <section data-geometry-case="disabled">
+        <Field disabled>
+          <FieldLabel>提醒</FieldLabel>
+          <FieldLabelAction>重設</FieldLabelAction>
+          <Input value="截止前 1 週" onChange={() => {}} />
+        </Field>
+      </section>
+      <section data-geometry-case="horizontal">
+        <FieldGroup labelWidth={160}>
+          <Field orientation="horizontal">
+            <FieldLabel>提醒</FieldLabel>
+            <FieldLabelAction>重設</FieldLabelAction>
+            <Input value="截止前 1 週" onChange={() => {}} />
+          </Field>
+        </FieldGroup>
+      </section>
+    </div>
+  )
+}
+
+export const LabelActionGeometry: Story = {
+  name: '標籤行次要動作(量測用)',
+  tags: ['test-only'],
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: () => <LabelActionGeometryCases />,
 }
 
 // ── Field 狀態 cascade（2026-06-08 補：disabled / mode 透過 context 流給所有 field 控件）──────

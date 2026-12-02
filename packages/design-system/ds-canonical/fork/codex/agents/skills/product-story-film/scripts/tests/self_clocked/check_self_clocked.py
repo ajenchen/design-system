@@ -1,0 +1,222 @@
+"""Judges the captures made by scripts/tests/self_clocked.sh, from the frames themselves:
+
+  fixed/take_self_clocked     capture.cjs as shipped: every self-animation must keep its own clock
+  control/take_self_clocked   SELF_CLOCK_FIX=0 (the pre-2026-12 capture): the defects must show, or the fixed run proves
+                              nothing; at 1x (PROBE=1) frames are fast and the control is only reported
+  fixed/take_limits           an animated GIF (from the server, as data: and as blob:) and an indeterminate <progress>:
+                              all reported as SELF-CLOCKED, the GIFs seen by filmcheck cadence
+  limits-control/take_limits  SELF_CLOCK_FIX=0: the data: GIF must go unreported (the page scan is what finds it)
+
+Direct measurements (CSS px, frames):
+  caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
+            after typing
+  video     the video's brightness flips every 30 +/- 1 frames (the file flips every 0.5 s)
+  rAF       the marker moves 0.6 px per ms of rAF timestamp: 10 +/- 1.5 px per frame (page.clock alone gives 9.6 and a
+            19.2 every 24 frames)
+  iframe / shadow root   a CSS-animated marker: steps within 15 % of their median
+  spinners  CSS and SMIL: the per-frame change stays within 20 % of its mean (they were locked before 2026-12 too)
+  scroll    the list moves on 12-40 frames after scrollTo (CSS smooth) and after scrollIntoView({behavior:'smooth'})
+  product-steered   a WAAPI marker the page reverses, then sets to 2x: -2.48 then +4.97 px a frame, no jump at either
+            change; a CSS marker the page pauses (animation-play-state) and releases: 0, then 2.48 px a frame
+Then filmcheck cadence: nothing over any of those elements in the fixed take; the caret, the video and the iframe's
+spinner reported in the control take.
+
+usage: python3 -I check_self_clocked.py <out dir of self_clocked.sh>     exit 0 all ok, 1 a check failed, 3 something NOT RUN
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FC = os.path.join(HERE, '..', '..', 'filmcheck.py')
+NAMES = ['FIELD', 'CSS_SPIN', 'SMIL_SPIN', 'RAF_TRACK', 'LIST', 'VIDEO', 'IFRAME', 'SHADOW']
+
+results = []
+
+
+def report(status, msg):
+    results.append(status)
+    print(f'  {status:7} {msg}')
+
+
+def load(take):
+    meta = json.load(open(os.path.join(take, 'meta.json')))
+    files = sorted(glob.glob(os.path.join(take, 'f*.jpg')))
+    k = meta['dpr']
+    boxes = {n: tuple(int(round(v * k)) for v in (r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])) for n, r in meta['rects'].items()}
+    crops = {n: [] for n in boxes}
+    for f in files:
+        with Image.open(f) as im:
+            rgb = im.convert('RGB')
+            for n, b in boxes.items():
+                crops[n].append(np.asarray(rgb.crop(b), np.float32))
+    return meta, crops
+
+
+def grey(c):
+    return c.mean(2)
+
+
+def marker_x(c, k):
+    cols = np.nonzero(grey(c).mean(0) < 100)[0]
+    return float(cols.mean()) / k if len(cols) else None
+
+
+def steps_of(xs, wrap):
+    s = [b - a for a, b in zip(xs, xs[1:]) if a is not None and b is not None]
+    return np.array([v for v in s if abs(v) < wrap / 2])
+
+
+def flips(values, a, b):
+    """Frames (a..b) where a two-level signal crosses the middle of its range, and the intervals between them."""
+    v = np.array(values[a:b])
+    if len(v) < 3 or v.max() - v.min() < 1:
+        return [], []
+    on = v > (v.max() + v.min()) / 2
+    at = [a + i for i in range(1, len(on)) if on[i] != on[i - 1]]
+    return at, np.diff(at).tolist()
+
+
+def phases_ok(iv, first_free=True):
+    body = iv[1:] if first_free else iv
+    return len(body) >= 2 and all(abs(x - 30) <= 1 for x in body)
+
+
+def moving_frames(c, a, b):
+    d = [float(np.abs(grey(c[i + 1]) - grey(c[i])).mean()) for i in range(a, min(b, len(c) - 1))]
+    return int(sum(x > 0.3 for x in d))
+
+
+def cadence(take):
+    out = take + '.cadence.json'
+    subprocess.run([sys.executable, '-I', FC, 'cadence', take, '--json', out], capture_output=True, text=True)
+    return json.load(open(out))['findings'] if os.path.exists(out) else None
+
+
+def over(findings, rect):
+    x, y, w, h = rect['x'], rect['y'], rect['w'], rect['h']
+    return [f for f in findings if min(f['box'][0] + f['box'][2], x + w) > max(f['box'][0], x) and min(f['box'][1] + f['box'][3], y + h) > max(f['box'][1], y)]
+
+
+def judge(label, take, fixed):
+    meta, c = load(take)
+    k, m = meta['dpr'], meta['marks']
+    strict = fixed or k >= 3
+    must = (lambda cond, msg: report('ok' if cond else 'FAIL', msg)) if strict else (lambda cond, msg: report('info', msg + (' (yes)' if cond else ' (no)')))
+    print(f'{label}: {len(c["FIELD"])} frames at {k}x')
+
+    dark = [float((grey(x)[6 * k:-6 * k, 6 * k:-6 * k] < 100).sum()) for x in c['FIELD']]
+    for name, a, b in (('after the click', m['focus'] + 1, m['blinkA_end']), ('after typing', m['typed'], m['blinkB_end'])):
+        _, iv = flips(dark, a, b)
+        good = phases_ok(iv)
+        (report('ok' if good else 'FAIL', f'caret {name}: phases {iv} frames (30 +/- 1)') if fixed
+         else must(not good, f'caret {name} is off its 500 ms clock in the control: phases {iv}'))
+
+    vid = [float(grey(x).mean()) for x in c['VIDEO']]
+    if max(vid) - min(vid) < 40:
+        report('NOT RUN', 'video: it never played (blink.webm missing: ffmpeg without libvpx?)')
+    else:
+        _, iv = flips(vid, 0, len(vid))
+        good = phases_ok(iv)
+        (report('ok' if good else 'FAIL', f'video: phases {iv[:12]}... frames (30 +/- 1)') if fixed
+         else must(not good, f'video is off its clock in the control: phases {iv[:12]}...'))
+
+    st = steps_of([marker_x(x, k) for x in c['RAF_TRACK']], 1196)
+    if fixed:
+        report('ok' if len(st) and st.min() >= 8.5 and st.max() <= 11.5 else 'FAIL',
+               f'rAF marker: steps {st.min():.2f}-{st.max():.2f} px (10 +/- 1.5)' if len(st) else 'rAF marker: not found')
+    else:
+        must(len(st) and st.max() >= 1.6 * np.median(st), f'rAF marker double steps in the control (page.clock 16 ms grid): max {st.max():.2f}, median {np.median(st):.2f}' if len(st) else 'rAF marker: not found')
+
+    for name in ('IFRAME', 'SHADOW'):
+        sub = [x[: (50 if name == 'IFRAME' else 60) * k] for x in c[name]]
+        st = steps_of([marker_x(x, k) for x in sub], 296)
+        even = len(st) > 10 and np.all(np.abs(st - np.median(st)) <= max(0.15 * np.median(st), 1.01 / k))  # 1 device px rounding
+        if fixed:
+            report('ok' if even else 'FAIL', f'{name.lower()} marker: steps {np.round(st[:8], 2).tolist()}... even within 15 %')
+        else:
+            report('info', f'{name.lower()} marker in the control: {"even" if even else "uneven"} (steps {np.round(st[:8], 2).tolist()}...)')
+
+    # the product steering its own animations (2.48 px a frame at 1x): reverse() then 2x on a WAAPI marker, a CSS
+    # animation-play-state pause and release. Each stretch must move at its own speed, without a jump at the change.
+    wa = [marker_x(x, k) for x in c['WAAPI_TRACK']]
+    cs = [marker_x(x, k) for x in c['CSS_TRACK']]
+    tol = lambda want: max(0.15 * abs(want), 1.01 / k)  # noqa: E731
+    # (name, positions, first frame, end frame, step wanted, the product changed something here). The step into the
+    # first frame after a JS call is included (it must not jump); a CSS play-state change shows one frame later.
+    stretches = (('WAAPI marker before reverse()', wa, m['wa_start'], m['wa_reverse'], 2.48, False),
+                 ('WAAPI marker from reverse()', wa, m['wa_reverse'], m['wa_speed'], -2.48, True),
+                 ('WAAPI marker from updatePlaybackRate(2)', wa, m['wa_speed'], m['end'], 4.97, True),
+                 ('CSS marker while animation-play-state: paused', cs, m['wa_reverse'] + 1, m['wa_speed'], 0.0, True),
+                 ('CSS marker after it is released', cs, m['wa_speed'] + 1, m['end'], 2.48, False))
+    for name, xs, a, b, want, changed in stretches:
+        st = steps_of(xs[a - 1:b], 596)
+        good = len(st) > 5 and bool(np.all(np.abs(st - want) <= tol(want)))
+        desc = f'{name}: steps {np.round(st[:6], 2).tolist()}... (want {want} +/- {tol(want):.2f})'
+        if fixed or not changed:
+            report('ok' if good else 'FAIL', desc + ('' if fixed else ' (nothing changed here: the control gets it right too)'))
+        else:
+            must(not good, f'{name} is off in the control: steps {np.round(st[:6], 2).tolist()}...')
+
+    for name in ('CSS_SPIN', 'SMIL_SPIN'):
+        d = np.array([float(np.abs(grey(b) - grey(a)).mean()) for a, b in zip(c[name], c[name][1:])])
+        cv = float(d.std() / d.mean()) if d.mean() else 9.9
+        report('ok' if cv < 0.2 else 'FAIL', f'{name.lower()}: per-frame change varies {cv:.0%} of its mean (< 20 %; locked before 2026-12 as well)')
+
+    for name, a in (('scrollTo (CSS smooth)', m['scroll1']), ("scrollIntoView({behavior:'smooth'})", m['scroll2'])):
+        n = moving_frames(c['LIST'], a, a + 60)
+        (report('ok' if 12 <= n <= 40 else 'FAIL', f'{name}: the list moves on {n} frames (12-40; Chromium: sqrt(600 px)/60 s = 24.5)') if fixed
+         else must(n <= 6, f'{name} in the control: the list moves on {n} frames (real time: a few)'))
+
+    f = cadence(take)
+    if f is None:
+        report('FAIL', 'filmcheck cadence did not run')
+        return
+    rects = meta['rects']
+    if fixed:
+        hit = {n: over(f, rects[n]) for n in NAMES if n != 'LIST'}
+        bad = {n: [(x['kind'], x['t0']) for x in v] for n, v in hit.items() if v}
+        report('ok' if not bad else 'FAIL', f'filmcheck cadence: nothing over the locked elements {bad if bad else ""}')
+    else:
+        for n, why in (('FIELD', 'caret'), ('VIDEO', 'video'), ('IFRAME', "iframe's spinner")):
+            if n == 'VIDEO' and max(vid) - min(vid) < 40:
+                continue
+            must(bool(over(f, rects[n])), f'filmcheck cadence reports the {why} in the control')
+
+
+def limits(take, log, control_take):
+    meta, c = load(take)
+    text = open(log).read() if os.path.exists(log) else ''
+    whats = ' | '.join(s['what'] for s in meta.get('selfClocked', []))
+    report('ok' if 'animated GIF' in text and 'animated GIF image http' in whats else 'FAIL', f'animated GIF from the server reported as SELF-CLOCKED (meta: {whats or "none"})')
+    report('ok' if 'animated GIF image data:' in whats else 'FAIL', 'animated GIF as a data: URL reported as SELF-CLOCKED (no network response: found in the page)')
+    report('ok' if 'animated GIF image blob:' in whats else 'FAIL', 'animated GIF as a blob: URL reported as SELF-CLOCKED')
+    report('ok' if 'indeterminate <progress>' in whats else 'FAIL', 'indeterminate <progress> reported as SELF-CLOCKED')
+    f = cadence(take) or []
+    for name in ('GIF', 'GIF_DATA', 'GIF_BLOB'):
+        report('ok' if over(f, meta['rects'][name]) else 'FAIL', f'filmcheck cadence sees {name} (it runs on real time)')
+    # control: SELF_CLOCK_FIX=0 does not look in the page, so the data: one must be missing there (the network one is not)
+    cmeta = json.load(open(os.path.join(control_take, 'meta.json')))
+    cwhats = ' | '.join(s['what'] for s in cmeta.get('selfClocked', []))
+    report('ok' if 'image data:' not in cwhats and 'animated GIF image http' in cwhats else 'FAIL',
+           f'control: without the page scan the data: GIF goes unreported, the server one still is (meta: {cwhats or "none"})')
+
+
+def main():
+    out = sys.argv[1]
+    judge('fixed', os.path.join(out, 'fixed', 'take_self_clocked'), True)
+    judge('control (SELF_CLOCK_FIX=0)', os.path.join(out, 'control', 'take_self_clocked'), False)
+    print('limits')
+    limits(os.path.join(out, 'limits', 'take_limits'), os.path.join(out, 'limits.log'), os.path.join(out, 'limits-control', 'take_limits'))
+    fails, notrun = results.count('FAIL'), results.count('NOT RUN')
+    print(f'\n{"FAIL" if fails else "PASS"}: {fails} failed, {notrun} not run, {results.count("ok")} ok, {results.count("info")} info')
+    sys.exit(1 if fails else 3 if notrun else 0)
+
+
+if __name__ == '__main__':
+    main()

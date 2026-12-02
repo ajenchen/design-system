@@ -82,6 +82,8 @@
  *   C-composer-keyboard 焦點在第一顆附件 × 上按 Enter → 移除後焦點在下一顆 ×
  *   F-date-return      Dialog 裡可打字的 DatePicker 用 ↓ 開日曆(焦點進日曆)→ Esc 收起後焦點回輸入框、對話框不關(修前掉到 body)
  *   F-pagination       分頁鍵盤按「下一頁」到最後一頁 → 焦點留在那顆箭頭上(aria-disabled;修前掉到 body)
+ *   F-label-action     Field 標籤行的「重設」(FieldLabelAction)鍵盤按 Enter → 值回預設、它自己停用 → 焦點仍在它上面(aria-disabled;
+ *                      2026-12-01 規格核對抓到修前掉到 body —— 原生 disabled;與 Button 同一份 lib/focusable-disabled.ts)
  *   F-rename           AgentPanel 改名對話框:Esc 先回復名稱再關;清空後直接按「取消」這一下沒落空;「儲存」打開沒改 / 清空時停用、打上新名字可按並改名
  *   E-datatable-hidden-col Dialog 裡試算表 DataTable:點「數量」格(格游標)→ 隱藏「數量」欄 → ↓ 重新放上游標(不懸空)→ Esc 清游標 → 第 2 下關
  *                      (2026-10-07 獨立驗證抓到:欄被隱藏後根節點仍宣告 Esc 層、handler 卻在 curColIdx < 0 提早 return,五下都關不掉)
@@ -118,6 +120,9 @@
  *   K-cmdb-modal       「這一下 ⌘B 由誰處理」(與 Esc 分層同一類:按鍵歸焦點所在那一層):頁面有可收合側欄、modal「工作區設定」對話框裡是不可收合的設定導覽,
  *                      焦點在導覽上按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒人攔(sidebar.spec.md「持久化與快捷鍵」;2026-11-26 產品 canary 回報 C13)
  *   K-cmdb-none-cookie 不可收合的側欄經 useSidebar().setOpen 開關 → 不寫 sidebar_state(同上)
+ *   K-cmdb-rowonly     同一個對話框改放「頁內子頁選單」的程式給法(SidebarProvider 只給列 context、沒有 <Sidebar> 外框;sidebar.spec.md「路徑 A」,BL-002):
+ *                      焦點在選單列上按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒人攔(沒有 <Sidebar> 登記的 Provider 同 none)
+ *   K-cmdb-rowonly-cookie 同上那個 Provider 經 useSidebar().setOpen 開關 → 不寫 sidebar_state
  *   CTRL-cmdb(對照)   對話框關著、焦點在頁面上按 ⌘B → 頁面側欄收起、寫 cookie、攔下(量具看得到切換 / cookie / 攔截)
  *   CTRL-clean / CTRL-button(對照)乾淨的欄位 / 按鈕上第一下 Esc 就關(只量「看得到關閉」,不含焦點去哪)
  *
@@ -144,7 +149,7 @@
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
- *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;Button 握著焦點時仍轉原生 disabled → F-pagination / F-look;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
+ *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
@@ -498,11 +503,18 @@ const MUTANTS = [
   },
   {
     id: 'button-held-focus-native-disabled',
-    what: 'Button 握著焦點時被停用仍轉原生 disabled(焦點被瀏覽器丟到 body;2026-10-01 前的行為)',
-    file: 'components/Button/button.tsx',
-    // F-look 的最後一列就是「握著焦點時被停用」的送出鈕:它變成原生停用、不再是可聚焦的停用,連帶紅
-    expectRed: ['F-look', 'F-pagination'],
-    apply: (src) => replaceOnce(src, /const focusableDisabled = !asChild && \(loading \|\| \(!!disabled && holdsFocus\)\)/, 'const focusableDisabled = !asChild && !!loading'),
+    what: '握著焦點時被停用仍轉原生 disabled(焦點被瀏覽器丟到 body;2026-10-01 前的行為)—— 共用的 lib/focusable-disabled.ts,Button 與 FieldLabelAction 一起',
+    file: 'lib/focusable-disabled.ts',
+    // F-look 的最後一列就是「握著焦點時被停用」的送出鈕:它變成原生停用、不再是可聚焦的停用,連帶紅;FieldLabelAction 消費同一份 → F-label-action 也紅
+    expectRed: ['F-look', 'F-pagination', 'F-label-action'],
+    apply: (src) => replaceOnce(src, /const focusableDisabled = enabled && \(busy \|\| \(disabled && holdsFocus\)\)/, 'const focusableDisabled = enabled && busy'),
+  },
+  {
+    id: 'label-action-native-disabled',
+    what: 'FieldLabelAction 不接共用的可聚焦停用、直接給原生 disabled(2026-12-01 規格核對前的寫法:按「重設」後焦點掉到 body)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['F-label-action'],
+    apply: (src) => replaceOnce(src, /disabled=\{focusable\.nativeDisabled\}\n        aria-disabled=\{focusable\.focusableDisabled \|\| undefined\}/, 'disabled={disabled}\n        aria-disabled={undefined}'),
   },
   // 2026-11-17 起改名對話框照 form-validation.spec.md「Submit Button 狀態」第三列(需要填的欄位只有一個 → 空白時停用)+ 第二列(更新:沒改停用)。
   // 兩面各一個突變:空白卻可按(2026-10-01 → 11-17 的行為)、有字也按不了(soleRequiredField 指錯欄位 → 永遠當成空白)。
@@ -627,7 +639,11 @@ const MUTANTS = [
     id: 'sidebar-cmdb-modal-background',
     what: '背景頁的 SidebarProvider 不看自己是否被 modal 藏起來(2026-11-26 前:在對話框裡按 ⌘B 切到背景頁的側欄、寫 cookie;產品 canary 回報 C13)',
     file: 'components/Sidebar/sidebar.tsx',
-    expectRed: ['K-cmdb-modal'],
+    // 兩列都紅是對的(2026-12-02 補 K-cmdb-rowonly):兩列量的是同一個性質「在 modal 對話框裡按 ⌘B 不歸任何側欄」,只是對話框裡的
+    // 導覽給法不同(<Sidebar collapsible="none"> / 只給列 context、沒有 <Sidebar>)。背景頁那一份被 modal 藏起來不接(sidebar.tsx 守門 (5))
+    // 是兩列共同的前提 —— K-cmdb-rowonly 必須在 modal 裡量,因為不在 modal 時頁面那一份先註冊、先攔下(defaultPrevented),
+    // 子頁選單那一份攔不攔(守門 (4b))根本看不到;拿掉 (5) 後背景頁照切、照寫 cookie,兩列一起紅
+    expectRed: ['K-cmdb-modal', 'K-cmdb-rowonly'],
     apply: (src) => replaceOnce(src, /wrapperRef\.current\?\.closest\('\[aria-hidden="true"\], \[inert\]'\) &&/, 'false &&'),
   },
   {
@@ -643,6 +659,20 @@ const MUTANTS = [
     file: 'components/Sidebar/sidebar.tsx',
     expectRed: ['K-cmdb-none-cookie'],
     apply: (src) => replaceOnce(src, /\n {8}if \(collapsibleRef\.current === "none"\) return\n/, '\n'),
+  },
+  {
+    id: 'sidebar-cmdb-rowonly-intercepts',
+    what: '沒有 <Sidebar> 登記的 Provider(頁內子頁選單)照樣攔 ⌘B(2026-12-01 前的寫法;BL-002)',
+    file: 'components/Sidebar/sidebar.tsx',
+    expectRed: ['K-cmdb-rowonly'],
+    apply: (src) => replaceOnce(src, /\n {10}if \(collapsibleRef\.current === null\) return\n/, '\n'),
+  },
+  {
+    id: 'sidebar-rowonly-writes-cookie',
+    what: '沒有 <Sidebar> 登記的 Provider 開關照寫全站共用的 sidebar_state cookie(2026-12-01 前的寫法;BL-002)',
+    file: 'components/Sidebar/sidebar.tsx',
+    expectRed: ['K-cmdb-rowonly-cookie'],
+    apply: (src) => replaceOnce(src, /\n {8}if \(collapsibleRef\.current === null\) return\n/, '\n'),
   },
   {
     id: 'popover-anchor-no-return',
@@ -689,6 +719,8 @@ import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLab
 import { Plus, X, MoreHorizontal } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
+import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
 
 window.__calls = {}
 const count = (k) => { window.__calls[k] = (window.__calls[k] ?? 0) + 1 }
@@ -1047,6 +1079,17 @@ function RenameScene() {
 function PaginationScene() {
   return <Pagination total={30} pageSize={10} defaultPage={2} />
 }
+// F-label-action:提醒時間改過才能「重設」,按了值回預設、它自己停用(field.stories.tsx「標籤行的次要動作」同型)
+function LabelActionScene() {
+  const [value, setValue] = React.useState('週一 10:00')
+  return (
+    <Field>
+      <FieldLabel>提醒時間</FieldLabel>
+      <FieldLabelAction disabled={value === '每天 09:00'} onClick={() => setValue('每天 09:00')}>重設</FieldLabelAction>
+      <Input value={value} onChange={(e) => setValue(e.target.value)} />
+    </Field>
+  )
+}
 function CtrlScene() {
   return <Shell title="對照"><label>備註<input data-plain /></label><button type="button" data-plain-button>別的按鈕</button></Shell>
 }
@@ -1191,9 +1234,14 @@ function InlineDisabledScene() {
 // 不可收合(collapsible="none")的設定導覽(Notion / Linear 設定視窗的左側分頁)。對話框在頁面 Provider 之後才掛上 → 頁面的 ⌘B 監聽先註冊、先跑。
 const CMDB_NAV = [['general', '一般'], ['members', '成員與權限'], ['billing', '帳單'], ['notify', '通知']]
 function DialogSidebarHandle() { window.__dialogSidebar = useSidebar(); return null }
+function RowOnlySidebarHandle() { window.__rowOnlySidebar = useSidebar(); return null }
+// K-cmdb-rowonly(2026-12-01,BL-002):同一個對話框改放「頁內子頁選單」的程式給法 —— SidebarProvider 只給列 context、沒有 <Sidebar> 外框
+//(sidebar.spec.md「路徑 A」;dialog.stories.tsx「超大檔位:兩欄個人設定」的 SettingsSectionNav 同一個寫法)
 function CmdBScene() {
   const [open, setOpen] = React.useState(false)
-  window.__closeScene = () => setOpen(false)
+  const [rowOnly, setRowOnly] = React.useState(false)
+  window.__closeScene = () => { setOpen(false); setRowOnly(false) }
+  window.__openRowOnly = () => { setRowOnly(true); setOpen(true) }
   return (
     <SidebarProvider defaultActiveId="issues" style={{ minHeight: 'auto' }} data-cmdb="page">
       <Sidebar collapsible="offcanvas">
@@ -1210,16 +1258,27 @@ function CmdBScene() {
           <DialogContent id="scene-dialog" height="hug" width={720}>
             <DialogHeader><DialogTitle>工作區設定</DialogTitle></DialogHeader>
             <DialogBody>
-              <SidebarProvider defaultActiveId="general" style={{ minHeight: 'auto' }} data-cmdb="dialog">
-                <DialogSidebarHandle />
-                <Sidebar collapsible="none">
-                  <SidebarContent>
+              {rowOnly ? (
+                <nav aria-label="設定分類">
+                  <SidebarProvider defaultActiveId="general" className="min-h-0" data-cmdb="dialog-rowonly">
+                    <RowOnlySidebarHandle />
                     <SidebarMenu>
                       {CMDB_NAV.map(([id, label]) => <SidebarMenuItem key={id}><SidebarMenuButton id={id}>{label}</SidebarMenuButton></SidebarMenuItem>)}
                     </SidebarMenu>
-                  </SidebarContent>
-                </Sidebar>
-              </SidebarProvider>
+                  </SidebarProvider>
+                </nav>
+              ) : (
+                <SidebarProvider defaultActiveId="general" style={{ minHeight: 'auto' }} data-cmdb="dialog">
+                  <DialogSidebarHandle />
+                  <Sidebar collapsible="none">
+                    <SidebarContent>
+                      <SidebarMenu>
+                        {CMDB_NAV.map(([id, label]) => <SidebarMenuItem key={id}><SidebarMenuButton id={id}>{label}</SidebarMenuButton></SidebarMenuItem>)}
+                      </SidebarMenu>
+                    </SidebarContent>
+                  </Sidebar>
+                </SidebarProvider>
+              )}
             </DialogBody>
           </DialogContent>
         </Dialog>
@@ -1357,6 +1416,7 @@ const SCENES = {
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
+  labelAction: () => <LabelActionScene />,
   ctrl: () => <CtrlScene />,
   tableHide: () => <TableHideScene />,
   unchained: () => <UnchainedScene />,
@@ -1428,6 +1488,7 @@ window.__extra = {
     return { renameOpen: !!dlg, value: dlg?.querySelector('input')?.value ?? null, error: dlg?.querySelector('[role="alert"]')?.textContent ?? null,
       saveNativeDisabled: save ? save.disabled : null, calls: window.__calls.rename ?? 0, title: q('[data-title]')?.textContent }
   },
+  labelAction: () => ({ active: window.__describe(document.activeElement), value: q('input')?.value ?? null, ariaDisabled: q('[data-field-slot="label-action"]')?.getAttribute('aria-disabled') === 'true', nativeDisabled: q('[data-field-slot="label-action"]')?.disabled ?? null }),
   page: () => ({ current: q('[aria-current="page"]')?.textContent?.trim() ?? null, nextAriaDisabled: q('button[aria-label="下一頁"]')?.getAttribute('aria-disabled') === 'true', nextNativeDisabled: q('button[aria-label="下一頁"]')?.disabled ?? null }),
   unchained: () => ({ values: q('[data-unchained]')?.textContent ?? null, calendar: !!q('[role=dialog][aria-label="日期選擇"]'), keys: { title: window.__calls['title-key'] ?? 0, due: window.__calls['due-key'] ?? 0 } }),
   leave: () => ({
@@ -1974,6 +2035,14 @@ async function runChecks(page) {
   check('F-pagination', 'contract', '分頁在第 2 / 3 頁、鍵盤在「下一頁」按 Enter → 到第 3 頁,焦點仍在「下一頁」(aria-disabled、原生 disabled=false;修前掉到 body)',
     s.current === '3' && s.active === 'BUTTON:下一頁' && s.nextAriaDisabled && s.nextNativeDisabled === false, s)
 
+  // ── F-label-action(Field 標籤行的「重設」按了之後自己變停用 → 焦點留在原鈕)──
+  await scene('labelAction')
+  await d.focus('[data-field-slot="label-action"]')
+  await d.press('Enter')
+  s = await snap('labelAction')
+  check('F-label-action', 'contract', 'Field 標籤行「重設」鍵盤按 Enter → 值回「每天 09:00」、它自己停用,焦點仍在「重設」(aria-disabled、原生 disabled=false;修前掉到 body)',
+    s.value === '每天 09:00' && s.active === 'BUTTON:重設' && s.ariaDisabled && s.nativeDisabled === false, s)
+
   // ── E-datatable-hidden-col(格游標所在的欄被隱藏 → 游標不懸空、Esc 不被困住)──
   await scene('tableHide'); await openDialog()
   await d.click('#scene-dialog [data-cell-id="r1:qty"]')
@@ -2281,7 +2350,11 @@ async function runChecks(page) {
   // ── K-cmdb(⌘B 只歸可收合、而且不在 modal 背景的側欄;sidebar.spec.md「持久化與快捷鍵」;產品 canary 回報 C13)──
   // 每一下前在 window 掛一個**最後註冊**的監聽(晚於兩個 SidebarProvider)→ 讀得到它們處理完的 defaultPrevented;cookie 量「寫了沒」(harness 的 document.cookie 換成記錄器)
   await scene('cmdb')
+  // 「背景頁側欄沒切」量的是按之前 / 之後同一個狀態(pageBefore → page),不是「按完是 expanded」:前一列若把它切成收起,
+  // 這一列再切一次剛好回到 expanded,只看終值會漏掉這一次切換(2026-12-02,0.1.0-beta.158 CI 突變那一趟就是這樣)
+  const pageSide = () => page.evaluate(() => document.querySelector('[data-cmdb="page"] [data-side]')?.getAttribute('data-state') ?? null)
   const cmdbPress = async () => {
+    const pageBefore = await pageSide()
     await page.evaluate(() => {
       window.__cookieWrites = []
       window.__cmdbPrevented = null
@@ -2289,16 +2362,18 @@ async function runChecks(page) {
       window.addEventListener('keydown', window.__cmdbProbe)
     })
     await d.press('Control+b')
-    return page.evaluate(() => {
+    return page.evaluate((before) => {
       window.removeEventListener('keydown', window.__cmdbProbe)
       return {
         prevented: window.__cmdbPrevented,
         cookie: window.__cookieWrites.filter((w) => w.startsWith('sidebar_state=')),
+        pageBefore: before,
         page: document.querySelector('[data-cmdb="page"] [data-side]')?.getAttribute('data-state') ?? null,
         active: window.__describe(document.activeElement),
       }
-    })
+    }, pageBefore)
   }
+  const pageUntouched = (r) => r.pageBefore !== null && r.page === r.pageBefore
   // 對照:對話框關著、焦點在頁面上 → ⌘B 切頁面側欄、寫 cookie、攔下(證明三個量具都看得到);再按一下展開回來
   await d.focus('[data-open]')
   const ctrlCmdb = await cmdbPress()
@@ -2311,7 +2386,7 @@ async function runChecks(page) {
   await d.focus('[data-cmdb="dialog"] [data-sidebar="menu-button"]')
   const inDialog = await cmdbPress()
   check('K-cmdb-modal', 'contract', '「工作區設定」對話框開著、焦點在裡面不可收合的設定導覽上按 ⌘B → 背景頁的側欄不切換、不寫 sidebar_state、沒有人攔下(不可收合的不攔;背景頁的被 modal 藏起來、不接)',
-    inDialog.page === 'expanded' && inDialog.prevented === false && inDialog.cookie.length === 0 && !lost(inDialog.active), inDialog)
+    pageUntouched(inDialog) && inDialog.prevented === false && inDialog.cookie.length === 0 && !lost(inDialog.active), inDialog)
   const noneCookie = await page.evaluate(() => {
     window.__cookieWrites = []
     window.__dialogSidebar.setOpen(false)
@@ -2319,6 +2394,21 @@ async function runChecks(page) {
   })
   check('K-cmdb-none-cookie', 'contract', '不可收合的側欄(collapsible="none")經 useSidebar().setOpen 開關 → 不寫全站共用的 sidebar_state cookie(修前照寫,蓋掉同頁可收合那一份的紀錄)',
     noneCookie.length === 0, { noneCookie })
+  await closeOverlay()
+  // 同一個對話框改放頁內子頁選單(Provider 只給列 context、沒有 <Sidebar>;BL-002)
+  await page.evaluate(() => window.__openRowOnly())
+  await waitSel(`${DIALOG}[data-state="open"] [data-cmdb="dialog-rowonly"]`, '頁內子頁選單的對話框沒開')
+  await d.focus('[data-cmdb="dialog-rowonly"] [data-sidebar="menu-button"]')
+  const inRowOnly = await cmdbPress()
+  check('K-cmdb-rowonly', 'contract', '對話框裡放頁內子頁選單(SidebarProvider 只給列 context、沒有 <Sidebar>)、焦點在列上按 ⌘B → 背景頁的側欄不切換、不寫 sidebar_state、沒有人攔下(沒有側欄可切的 Provider 不攔;sidebar.spec.md「路徑 A」BL-002)',
+    pageUntouched(inRowOnly) && inRowOnly.prevented === false && inRowOnly.cookie.length === 0 && !lost(inRowOnly.active), inRowOnly)
+  const rowOnlyCookie = await page.evaluate(() => {
+    window.__cookieWrites = []
+    window.__rowOnlySidebar.setOpen(false)
+    return window.__cookieWrites.filter((w) => w.startsWith('sidebar_state='))
+  })
+  check('K-cmdb-rowonly-cookie', 'contract', '沒有 <Sidebar> 登記的 Provider(頁內子頁選單)經 useSidebar().setOpen 開關 → 不寫全站共用的 sidebar_state cookie(修前照寫,蓋掉 app 側欄的收合紀錄)',
+    rowOnlyCookie.length === 0, { rowOnlyCookie })
   await closeOverlay()
 
   // ── F-rename(AgentPanel 改名對話框走 useFormValidation)──

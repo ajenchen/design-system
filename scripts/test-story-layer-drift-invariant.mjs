@@ -156,7 +156,18 @@ check('基準只剩「還沒輪到的九個資料夾」的漂移;其他檔在基
   assert.equal(caught.length, 1, '對照組沒被抓到 —— 這條檢查本身壞了')
 })
 
-check('全樹一次判(檔與檔之間墊空白行)與逐檔判,結果逐筆相同', () => {
+// 2026-12-01(BL-158):分類器改看 JSX 結構後,全樹一次判改成「一次叫、每個檔各自建樹」(classify.files)。
+// 對照組:照舊做法把兩個檔接成一份(中間墊空白行),A 沒關上的清單會把 B 的兩個 li 收成自己的子元素 → 誤判成 micro。
+check('逐檔建樹:上一個檔沒關上的元素不會收走下一個檔的元素(接成一份時會判錯)', () => {
+  const a = 'export const A = () => (\n  <ul className="flex flex-col gap-2">\n'
+  const b = '  <li>Q3 roadmap</li>\n  <li>Q4 roadmap</li>\n'
+  assert.equal(typeof instruments.classify.files, 'function', '分類器應帶 .files(一次叫、逐檔建樹)')
+  const [fa, fb] = instruments.classify.files([{ text: a, lines: [2] }, { text: b, lines: [] }])
+  assert.ok(fa.has(2) && fb.size === 0, `逐檔建樹:A 的清單沒有 li,第 2 行應判成不是 micro,實得 ${[...fa]} / ${[...fb]}`)
+  assert.ok(!instruments.classify(a + '\n'.repeat(17) + b, [2]).has(2), '對照組:接成一份時 B 的 li 應被收進 A 的清單(證明接檔真的會判錯)')
+})
+
+check('全樹一次判(逐檔建樹)與逐檔判,結果逐筆相同', () => {
   // 三層都要有:原則層的分類器候選行會跟展示層接在同一份裡判,規格層不送候選行
   const files = ['packages/design-system/src/components/Dialog/dialog.stories.tsx', 'packages/design-system/src/components/Field/field.stories.tsx', RATING_STORY, 'packages/design-system/src/components/FileItem/file-item.stories.tsx',
     'packages/design-system/src/components/Field/field.principles.stories.tsx', 'packages/design-system/src/components/ScrollArea/scroll-area.principles.stories.tsx', 'packages/design-system/src/components/TimePicker/time-picker.anatomy.stories.tsx']
@@ -217,13 +228,13 @@ check('突變:重建後的 Rating 把送出鈕改回手寫的「給分前停用�
 check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', () => {
   const line = (rel, n) => readFileSync(join(REPO, rel), 'utf8').split('\n')[n - 1] ?? ''
   const cites = [
-    ['packages/design-system/src/tokens/typography/typography.spec.md', 43, '視覺標題 ≠ 語義標題'],
+    ['packages/design-system/src/tokens/typography/typography.spec.md', 49, '視覺標題 ≠ 語義標題'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 389, '元素間 gap 硬寫'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 265, '刻意固定'],
     ['packages/design-system/src/components/Field/form-validation.spec.md', 15, '不看填了沒、填對沒,一律 enabled'],
     ['packages/design-system/src/components/Field/form-validation.spec.md', 140, 'disabled-until-dirty'],
     // (c) 不收 span 的出處:chrome 文字(workspace brand / user name)明文用 span + text-body-lg font-medium
-    ['packages/design-system/src/components/Sidebar/sidebar.spec.md', 264, 'text-body-lg font-medium'],
+    ['packages/design-system/src/components/Sidebar/sidebar.spec.md', 265, 'text-body-lg font-medium'],
     // test-only 不在範圍的出處
     ['packages/design-system/ds-canonical/rules/story-rules.md', 50, 'Technical probe visibility'],
     // 三層各收哪些規則的出處(檔頭「範圍」逐行引用 :15-17)
@@ -288,6 +299,8 @@ const FIXTURE_FILES = [
   SELF,
   'packages/design-system/ds-canonical/hooks/lib/_provider_paths.sh',
   'packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh',
+  // 分類器建 JSX 樹前用它遮註解(_micro_geometry.sh 找不到就失敗);2026-12-01 前夾具漏了這一支
+  'packages/design-system/ds-canonical/hooks/lib/_comment_mask.sh',
   'packages/design-system/src/tokens/utility-registry.json',
   'packages/design-system/src/tokens/typography/typography.css',
   // (d) 2026-10-20 擴充:DS 顏色集合從 tokens 的 @theme --color-* 讀

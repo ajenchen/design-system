@@ -20,12 +20,16 @@
  *             以「檔案 + 箭頭所在的頂層宣告(元件 / 函式)」對應 —— 2026-10-20 前用 `file:line`、同一檔取最近一行不比距離,8 筆登記 7 筆過期
  *             照樣綠(獨立驗證 OV-05,M37:用「這個檔有箭頭」代替「登記的那一行是箭頭」))—— 用了另一組、沒登記(新箭頭或宣告改名)、
  *             登記的宣告裡沒有箭頭(登記過期)、用行號登記,都紅
+ *         (M7)在畫面上變化(開始與結束都在畫面上的尺寸變化)一律兩頭緩曲線 --motion-easing-standard、只在 motion-safe: 底下過渡(motion.spec.md「在畫面上變化」,
+ *             BL-071 / BL-083):原地展開 SSOT 的內容與箭頭曲線;DS 原始碼(story 除外)每處寬 / 高 / 內距過渡同一行吃這顆曲線、過渡寫在 motion-safe: 底下;
+ *             不在範圍的一處(AgentPanel 入口鈕形態切換)登記在 EXEMPT 附理由,登記了卻找不到 = 過期,紅
  *   紅: --selftest 對 M1–M6 各注入一個舊形狀(TreeView 修前那串 `data-[state=closed]:animate-collapsible-up … motion-reduce:animate-none`、
  *       少了 holdClosedEndState 的 SSOT 常數、舊 base.css 的 `@utility animate-collapsible-up { … 150ms … }`、不綁時長的 SSOT 常數、
  *       規格寫錯的毫秒數、Tooltip 修前的 `data-[state=open]:fade-in-0`、1ef86547 的三種箭頭寫法(TreeView `transition-transform duration-150`、
  *       Select 裸 `transition-transform`、Accordion 父層 `[&[data-state=open]>svg]:rotate-180`)、時長 150ms 的箭頭常數、
  *       側欄群組形狀的箭頭登記在原地展開那一列卻吃 `overlayIndicatorMotion(true)`、未登記的新箭頭、登記了卻沒有箭頭的宣告、用行號登記的一筆、
- *       宣告改名後還用舊名登記),每條各自必須紅在注入的那一筆;
+ *       宣告改名後還用舊名登記;M7:BL-083 修前的側欄寬度 `transition-[width] duration-200 ease-linear motion-reduce:duration-0` 與輪播指示點
+ *       `transition-[width] motion-reduce:duration-0`,原地展開 ease-out 的箭頭常數),每條各自必須紅在注入的那一筆;
  *       少一條沒紅 → exit 1。`--root=<修前的樹>` 直接跑:M1 / M2 / M3 / M4 紅(待辦總帳 T6–T8);`--root=<1ef86547>`:M1c / M6a / M6b / M6c / M6d / M6e 紅
  *   綠: 沒弄壞時必須綠;每一條都要先證明有東西可驗(掃到的檔案數、SSOT 常數數、外掛動畫名數、規格裡的 token 引用數、旋轉箭頭數都 > 0),
  *       掃到 0 = 儀器失效(exit 2),不是通過
@@ -104,6 +108,10 @@ if (SELFTEST) {
   //      (4)用行號登記(2026-10-20 前的寫法,行號一改檔就過期);(5)宣告改名後表上還是舊名(舊名 = 登記過期、新名 = 未登記)
   codeFiles.push({ path: '__selftest__/line-registered.tsx', text: "const k = <ChevronDown className={cn(disclosureIndicatorMotion, expanded && 'rotate-180')} aria-hidden />" })
   codeFiles.push({ path: '__selftest__/renamed-chevron.tsx', text: "const renamedRow = <ChevronDown className={cn(disclosureIndicatorMotion, expanded && 'rotate-180')} aria-hidden />" })
+  // M7:BL-083 修前的側欄寬度(等速、motion-reduce 守衛)與輪播指示點(Tailwind 預設曲線);原地展開的曲線由上面 M6d 那支
+  //     indicator-150.ts(`[--tw-ease:ease-out]`)一併當注入
+  codeFiles.push({ path: '__selftest__/sidebar-width-before.tsx', text: 'const s = cn("group peer", panel?.resizing ? "transition-none" : "transition-[width] duration-200 ease-linear motion-reduce:duration-0")' })
+  codeFiles.push({ path: '__selftest__/carousel-dot-before.tsx', text: "const d = cn('h-1.5 rounded-full transition-[width] motion-reduce:duration-0', active ? 'w-4' : 'w-1.5')" })
   const spec = specFiles.find((f) => f.path === MOTION_SPEC)
   if (spec) {
     spec.text = spec.text
@@ -407,6 +415,57 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
   ck('M6e', e.length === 0, `每處旋轉箭頭用的是 motion.spec.md 消費者表替它登記的那一組(原地展開 → disclosureIndicatorMotion、浮層 → overlayIndicatorMotion;以 檔案#頂層宣告 登記 ${reg.length} 處,未登記、登記過期、用行號登記都紅)`, e)
 }
 
+// ── M7:在畫面上變化(開始與結束都在畫面上的尺寸變化)一律兩頭緩曲線、只在 motion-safe: 底下過渡 ─────────────
+// motion.spec.md「在畫面上變化」(BL-071 對話框換寬;2026-12-01 BL-083 擴到側欄收合、原地展開、輪播指示點)。
+// (a)原地展開的內容與箭頭:SSOT 常數 disclosureMotion / disclosureIndicatorMotion 的 --tw-ease = var(--motion-easing-standard);
+// (b)DS 原始碼(story 除外)裡寬 / 高 / 內距的過渡(`transition-[width]` 這類、`[transition:max-width_…]`):同一行吃
+//    var(--motion-easing-standard),而且過渡本身寫在 motion-safe: 底下(減少動態時直接換,motion.spec.md「何時播」)。
+// 量的是「寫在畫面上變化的那一行用的曲線」本身;不在範圍的唯一一處登記在 EXEMPT(附理由,登記了卻找不到 = 登記過期,紅)。
+{
+  const STANDARD = 'var(--motion-easing-standard)'
+  const m7 = []
+  const defPath = (n) => [...motionTs].reverse().find((f) => new RegExp(`const\\s+${n}\\s*=`).test(f.text))?.path ?? 'tokens/motion'
+  for (const n of ['disclosureMotion', 'disclosureIndicatorMotion']) {
+    const v = consts.has(n) ? expand(consts.get(n)) : null
+    if (v == null) { instrument.push(`M7 找不到 SSOT 常數 ${n} —— 原地展開的曲線沒得量`); continue }
+    const ease = v.match(/(?:^|\s)\[--tw-ease:([^\]\s]+)\]/)?.[1] ?? null
+    if (ease !== STANDARD) m7.push(`${defPath(n)} ${n} 的曲線是 ${ease ?? '外掛預設 ease-out'},不是 ${STANDARD}(原地展開屬「在畫面上變化」)`)
+  }
+  const SIZE_PROPS = new Set(['width', 'height', 'padding', 'max-width', 'min-width', 'max-height', 'min-height', 'inline-size', 'block-size'])
+  const EXEMPT = [
+    { file: 'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx', base: 'transition-[width,height,transform]',
+      why: 'AgentPanel 入口鈕形態切換(家 ↔ 貼邊)150ms + 進場曲線,agent-panel-fab.spec.md「動作」2026-09-03 對照四家後另定,不在 BL-083 範圍' },
+  ]
+  const exemptHit = new Set()
+  let sized = 0
+  for (const f of codeFiles) {
+    if (!(f.path.startsWith('packages/design-system/src/') || f.path.startsWith('__selftest__/')) || /\.stories\.[jt]sx?$/.test(f.path)) continue
+    stripComments(f.text).split('\n').forEach((line, i) => {
+      for (const tok of line.split(/[\s'"`]+/).filter(Boolean)) {
+        const { variants, utility: base } = splitVariants(tok)
+        let props = null
+        let inlineEase = null
+        const util = base.match(/^transition-\[([^\]]+)\]$/)
+        const arb = base.match(/^\[transition:([^\]]+)\]$/)
+        if (util) props = util[1].split(',')
+        else if (arb) { props = arb[1].split(',').map((p) => p.split('_')[0]); inlineEase = arb[1] }
+        if (!props || !props.some((p) => SIZE_PROPS.has(p))) continue
+        sized++
+        const where = `${f.path}:${i + 1}`
+        const ex = EXEMPT.find((x) => x.file === f.path && x.base === base)
+        if (ex) { exemptHit.add(ex); continue }
+        const easeOk = inlineEase ? inlineEase.includes(STANDARD) : (line.includes(`ease-[${STANDARD}]`) || line.includes(`[--tw-ease:${STANDARD}]`))
+        const literalEase = line.match(/(?:^|[\s'"`:])(ease-(?:linear|in|out|in-out))(?=[\s'"`]|$)/)?.[1]
+        if (!easeOk || literalEase) m7.push(`${where} ${tok}:曲線${literalEase ? ` ${literalEase}` : '沒有寫(吃 Tailwind 預設)'},應吃 ${STANDARD}`)
+        if (!variants.includes('motion-safe')) m7.push(`${where} ${tok}:過渡沒有寫在 motion-safe: 底下(減少動態時要直接換,不靠 motion-reduce:duration-0)`)
+      }
+    })
+  }
+  for (const x of EXEMPT) if (!exemptHit.has(x)) m7.push(`${x.file} 例外登記過期:找不到 ${x.base}(理由:${x.why})`)
+  if (sized === 0) instrument.push('M7 掃不到任何寬 / 高 / 內距的過渡 —— 什麼都沒驗到')
+  ck('M7', m7.length === 0, `在畫面上變化一律 ${STANDARD}、只在 motion-safe: 底下過渡(原地展開 SSOT 2 個常數 + 元件裡 ${sized} 處寬 / 高 / 內距過渡,例外 ${EXEMPT.length} 處附理由)`, m7)
+}
+
 // ── 判定 ─────────────────────────────────────────────────────────────────────
 for (const r of results) {
   console.log(`${r.ok ? '✓' : '✗'} ${r.id} ${r.msg}`)
@@ -420,12 +479,12 @@ if (instrument.length) {
 if (SELFTEST) {
   // 每一條都要紅在**注入的那一筆**上(__selftest__/…),不是紅在 repo 本來就有的問題上 —— 後者證明不了量具抓得到這個形狀
   // 同一條注入了好幾種舊形狀的,每一種都要點名到(只紅其中一種 = 另一種量具沒在量)
-  const REQUIRED = { M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'] }
-  const missed = ['M1a', 'M1b', 'M1c', 'M2', 'M3', 'M4', 'M5', 'M6a', 'M6b', 'M6c', 'M6d', 'M6e'].filter((id) => {
+  const REQUIRED = { M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'], M7: ['sidebar-width-before.tsx:1 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:過渡沒有寫在 motion-safe:', 'carousel-dot-before.tsx:1 transition-[width]:曲線沒有寫', 'tokens/motion/indicator-150.ts disclosureIndicatorMotion 的曲線是 ease-out'] }
+  const missed = ['M1a', 'M1b', 'M1c', 'M2', 'M3', 'M4', 'M5', 'M6a', 'M6b', 'M6c', 'M6d', 'M6e', 'M7'].filter((id) => {
     const r = results.find((x) => x.id === id)
     return !r || r.ok || !r.detail.some((d) => d.includes('__selftest__/')) || (REQUIRED[id] ?? []).some((k) => !r.detail.some((d) => d.includes(`__selftest__/${k}`)))
   })
-  if (missed.length === 0) { console.log('\n✓ selftest:注入的舊形狀讓 M1a / M1b / M1c / M2 / M3 / M4 / M5 / M6a / M6b / M6c / M6d / M6e 全紅,量具會紅'); process.exit(0) }
+  if (missed.length === 0) { console.log('\n✓ selftest:注入的舊形狀讓 M1a / M1b / M1c / M2 / M3 / M4 / M5 / M6a / M6b / M6c / M6d / M6e / M7 全紅,量具會紅'); process.exit(0) }
   console.log(`\n✗ selftest:${missed.join(', ')} 沒有紅 —— 那幾條量具沒在量它宣稱的東西`)
   process.exit(1)
 }

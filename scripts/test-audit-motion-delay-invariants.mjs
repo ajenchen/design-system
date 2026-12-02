@@ -3,6 +3,7 @@
 // 靶點 R3(單一住處,2026-11-15 起;原本是「JS mirror 與 CSS 同值」):
 //   (a) 在 motion.css 補回一份 --motion-delay-plain → CSS 長出第二份 → gate FAIL;
 //   (b) 把 motion.ts 的 MOTION_DELAY_PLAIN_MS 改名 → 唯一住處讀不到 → gate FAIL。
+// 靶點 R4(2026-12-01,BL-148):(c) 範本入口 main.tsx 的 <TooltipProvider> 寫回 delayDuration / skipDelayDuration 數字 → gate FAIL。
 // R1(numeric literal delay)/ R2(tier freeze needle)不受影響:(a) 改的是 CSS,(b) 改的是 export 名,
 // 都不是 openDelay/closeDelay/delayDuration 關鍵字;(b) 會讓 tier-freeze 的 consumer import 斷掉,但 R2 只比對字串,不編譯。
 //
@@ -10,7 +11,7 @@
 //
 // @gate-contract
 //   保證: audit-motion-delay-invariants.mjs 的 R3 在該紅的時候會紅 —— (a) motion.css 補回 --motion-delay-plain、(b) motion.ts 的
-//         MOTION_DELAY_PLAIN_MS 改名,兩次注入閘都必須 exit 非 0;注入前與還原後閘都必須 exit 0(R1 / R2 沒有注入,只靠現況必綠)
+//         MOTION_DELAY_PLAIN_MS 改名、(c) 範本入口的 TooltipProvider 寫回死數字(R4),三次注入閘都必須 exit 非 0;注入前與還原後閘都必須 exit 0(R1 / R2 沒有注入,只靠現況必綠)
 //   紅: 現況就紅、注入沒改到東西(靶點漂移)、注入後閘仍 exit 0、或還原後不綠 → 印出是哪一步並 exit 1
 //   綠: 都照預期時 exit 0;兩個檔在 finally 寫回原文,不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
@@ -44,6 +45,8 @@ const inject = (rel, mutate, label) => {
 }
 inject('packages/design-system/src/tokens/motion/motion.css', (s) => s.replace(':root {', ':root {\n  --motion-delay-plain: 500ms;'), 'motion.css 補回 CSS 鏡像')
 inject('packages/design-system/src/tokens/motion/motion.ts', (s) => s.replace('MOTION_DELAY_PLAIN_MS = 500', 'MOTION_DELAY_PLAIN_MS_RENAMED = 500'), 'motion.ts 常數改名')
+// R4(2026-12-01,BL-148):隨範本出貨的範本入口寫回死數字 → 必紅
+inject('apps/template/src/main.tsx', (s) => s.replace('<TooltipProvider>', '<TooltipProvider delayDuration={500} skipDelayDuration={300}>'), '範本 main.tsx 的 TooltipProvider 寫回死數字')
 
 // 3) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }

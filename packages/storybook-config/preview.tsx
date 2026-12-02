@@ -206,7 +206,7 @@ export const sharedDecorators: Preview['decorators'] = [
         }
 
     return (
-      <TooltipProvider delayDuration={500} skipDelayDuration={300}>
+      <TooltipProvider>
         <div style={wrapperStyle}>
           <Story />
         </div>

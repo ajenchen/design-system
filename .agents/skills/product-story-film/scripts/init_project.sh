@@ -16,7 +16,27 @@ if [ -e "$WD/video/package.json" ]; then
   echo "video/ already exists: keeping it"
 else
   cp -r "$SKILL/assets/engine" "$WD/video"
-  grep -rl '__WORKDIR__' "$WD/video" | xargs -r sed -i "s#__WORKDIR__#$WD#g"
+  # Fill the placeholder with node, byte for byte: `sed -i` without a backup suffix is GNU-only (macOS sed exits 1
+  # and set -e stops the script), and a sed pattern breaks on a workdir path containing its delimiter.
+  node -e '
+    const fs = require("fs"), path = require("path");
+    const [dir, wd] = process.argv.slice(1);
+    const needle = Buffer.from("__WORKDIR__"), value = Buffer.from(wd);
+    (function walk(d) {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) { walk(p); continue; }
+        if (!e.isFile()) continue;
+        const b = fs.readFileSync(p);
+        let i = b.indexOf(needle);
+        if (i < 0) continue;
+        const parts = [];
+        let s = 0;
+        while (i >= 0) { parts.push(b.subarray(s, i), value); s = i + needle.length; i = b.indexOf(needle, s); }
+        parts.push(b.subarray(s));
+        fs.writeFileSync(p, Buffer.concat(parts));
+      }
+    })(dir);' "$WD/video" "$WD"
 fi
 cp "$SKILL/scripts/capture.cjs" "$WD/cap/capture.cjs"
 

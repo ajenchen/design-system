@@ -31,7 +31,7 @@ Motion token 系統。\`--motion-*\` 統一前綴下**兩個 sub-family**(2026-0
 
 **(B) 進出場動畫**(overlay fade/zoom/slide 與原地展開收合的 duration / easing)——\`--motion-duration-{overlay,surface,disclosure}\` + \`--motion-easing-{enter,exit}\`,由 tw-animate-css 的 \`--tw-duration\` / \`--tw-ease\` 變數綁定;共用 SSOT = \`overlay-motion.ts\`(overlayMotion / surfaceMotion)與 \`disclosure-motion.ts\`(disclosureMotion)—— 何時播(只在沒有要求減少動態時)、關閉後保持最後一格,也都在這兩份裡。滑入距離(8px)與縮放(0.95)由各浮層的幾何 class 帶,不開 token。
 
-**(C) 在畫面上變化**(開始與結束都在畫面上,例:開著的對話框換寬)——\`--motion-duration-surface\` + \`--motion-easing-standard\`(兩頭緩),共用 SSOT = \`overlay-motion.ts\` 的 surfaceResizeMotion(Dialog 內建,只在沒有要求減少動態時過渡)。
+**(C) 在畫面上變化**(開始與結束都在畫面上,例:開著的對話框換寬)——\`--motion-duration-surface\` + \`--motion-easing-standard\`(兩頭緩),共用 SSOT = \`overlay-motion.ts\` 的 surfaceResizeMotion(Dialog 內建,只在沒有要求減少動態時過渡);2026-12-01 起側欄收合、原地展開(內容與箭頭)、輪播指示點也吃同一顆曲線,時長照各自原本的值。
 
 **延遲三檔只有程式常數**:Radix props(\`delayDuration\` / \`openDelay\` / \`closeDelay\`)只吃 number 不認 CSS var,consumer 消費 \`motion.ts\` 的 \`MOTION_DELAY_PLAIN_MS\` / \`MOTION_DELAY_RICH_MS\` / \`MOTION_DELAY_CLOSE_MS\`(值只住那裡;2026-11-15 前另有一份沒有讀者的 CSS 鏡像,已退場)。
         `,
@@ -142,8 +142,8 @@ export const Overview: Story = {
           <DelayRow
             token="--motion-easing-standard"
             value="0.2,0,0,1"
-            usage="在畫面上變化的曲線——開始慢、中間快、結束慢(開始與結束都在畫面上,例:開著的對話框換寬,時長同 surface 250ms)"
-            consumers="Dialog 開著換寬"
+            usage="在畫面上變化的曲線——開始慢、中間快、結束慢(開始與結束都在畫面上,例:開著的對話框換寬、側欄收合、手風琴展開;時長照各自原本的值)"
+            consumers="Dialog 開著換寬、Sidebar 收合、原地展開(TreeView / Accordion / AgentPanel 思考塊與箭頭)、Carousel 指示點"
           />
         </div>
       </TutorialSection>

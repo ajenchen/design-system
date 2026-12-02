@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ICON_SIZE, ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * Notice — Toast / Alert 共用的視覺佈局層
@@ -85,7 +86,7 @@ export interface NoticeProps
    */
   dismissible?: boolean
   onDismiss?: () => void
-  /** ARIA label for the dismiss button. Override for i18n. Default: "關閉通知" */
+  /** ARIA label for the dismiss button. 取值順序:本 prop → I18nProvider `notice.dismissAriaLabel` → 預設「關閉通知」 */
   dismissAriaLabel?: string
   iconClassName?: string
   /**
@@ -111,13 +112,16 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
       // showDismiss 的 `!== false` 承擔。
       dismissible,
       onDismiss,
-      dismissAriaLabel = '關閉通知', // i18n-allow: DS default; consumer override via dismissAriaLabel prop
+      dismissAriaLabel: dismissAriaLabelProp,
       iconClassName,
       className,
       ...props
     },
     ref,
   ) => {
+    const { t } = useI18n()
+    // 取值順序:dismissAriaLabel prop → I18nProvider `notice.dismissAriaLabel` → DS 預設
+    const dismissAriaLabel = dismissAriaLabelProp ?? t('notice', 'dismissAriaLabel', '關閉通知') // i18n-allow: DS 預設
     const StatusIcon = VARIANT_ICON[variant]
 
     // 2026-07-05 D4:X 渲染條件 = dismissible(預設 true)**且**有傳 onDismiss — 原 `dismissible &&`

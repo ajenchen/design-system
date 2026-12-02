@@ -7,7 +7,9 @@
 | 什麼時候 | 指令 | 擋下什麼 |
 |---|---|---|
 | 擷取之後 | `python3 scripts/filmcheck.py events cap/out/<take>` | 產品自己的瞬變、捲動跳動、閃爍、單格雜訊，在剪輯前就先找出來 |
-| 每次改鏡頭 | `node scripts/lint.cjs --jumps out/jumps.json`，再跑 `python3 scripts/filmcheck.py jumps out/jumps.json cap/out` | 平移或縮放太快、pop、卡頓（stop-and-go，包含 scrollFx 加上鏡頭）、殘影（沒有 split 的捲動）、播放太快、該是 1 倍速卻跳格或重複、插值途中被推出邊界、太短或太長的淡入淡出（見 edit.md） |
+| 擷取之後 | `python3 scripts/filmcheck.py cadence cap/out/<take>` | 產品自己會動的東西（游標、轉圈、影片、GIF）動得不規律：閃爍間隔忽長忽短或快到像在閃、轉圈每格變化量忽大忽小、動一動停幾格再動（capture.md 第 4 節） |
+| 每次改鏡頭 | `node scripts/lint.cjs --jumps out/jumps.json`，再跑 `python3 scripts/filmcheck.py jumps out/jumps.json cap/out` | 平移或縮放太快、pop、卡頓（stop-and-go，包含 scrollFx 加上鏡頭）、殘影（沒有 split 的捲動）、播放太快、該是 1 倍速卻跳格或重複、插值途中被推出邊界、太短或太長的淡入淡出；轉圈、影片、閃爍的游標在畫面上時被剪輯停住、倒退、跳格、快轉、放進 scrollFx 捲動區（live animation，見 edit.md） |
+| 改擷取工具（`capture.cjs`）後 | `bash scripts/tests/self_clocked.sh <暫存資料夾>`（要 Chromium、numpy、Pillow；影片部分要 ffmpeg） | 自己有時鐘的動畫沒鎖住：測試頁的游標、轉圈、rAF、平滑捲動、影片、iframe、shadow root 逐格量；關掉鎖定的對照組必須量出問題 |
 | 混音 | `mix_vo.py` 內建 | 旁白重疊、間隔不足 0.15 秒、最後一句超出片尾 |
 | 修一段之後 | `bash scripts/clip.sh <開始> <結束> out/clip.mp4`，再對它跑 `motioncheck` 和 `filmcheck events` | 只看改到的那一段，不用每改一次就算全片 |
 | 交付前 | `python3 scripts/filmcheck.py video out/film.mp4 --cues out/cues.json` | 見下表 |
@@ -26,12 +28,15 @@
 | loudness | -14 ± 1 LUFS，true peak ≤ -1 dBTP | 人聲被配樂蓋住 |
 | subtitle track | 有字幕軌 | 「旁白文字可以很容易開關嗎」 |
 | subtitles follow narration | 每句旁白開始後 0.25 秒內，都有字幕出現，而且字幕之間沒有重疊 | — |
+| cadence（警告） | 自己會動的東西動得規律（同 `filmcheck cadence`）。還沒用實片校準，所以在成片上先列為警告 | 「轉圈的動畫, focus 時會閃爍的游標，動畫在影片中就會變得非常奇怪,看起來很像是壞掉的樣子」 |
 
-`fast motion` 是警告：一段好幾格都比周圍快很多的動作。要逐個確認它是刻意的。
+`fast motion` 是警告：一段好幾格都比周圍快很多的動作。要逐個確認它是刻意的。`cadence` 也是警告：每一個都要回去看那個區域，確認是不是產品的動畫被拍壞或剪壞。
 
 **這些檢查的極限，要記得**：
 - 整個畫面的突跳偵測，看不到淺色畫面上的小區域變化，所以另外有逐區塊的 flicker 檢查。
 - 第 24 條之前的捲動在數字上很平滑，負責人卻還是看出「卡頓」和「殘影」。現在 camlint 和 motioncheck 會檢查這兩種形狀，但數字通過，仍然不等於看起來順。
+- `cadence` 的門檻目前只用合成的影格定過（`scripts/tests/test_cadence.py`），還沒用真的 take 和成片校準；真的擷取由 `scripts/tests/self_clocked.sh` 驗。它看不出「速度穩定但不對」，也抓不到 1 倍速試拍（PROBE）時照真實時間閃的游標（間隔太平均）。
+- camlint 的 live animation 規則只認得 capture 記下來的東西（meta.json 的 `live`）；2026-12 之前拍的 take 沒有這個欄位，要重拍才有。
 - 工具量不出好不好看、看不看得懂。
 
 ## 2. 人工自審（交給負責人之前，自己做完）
@@ -55,7 +60,7 @@
    - 清晰嗎？取景有沒有切到東西？
 4. **只用聽的**：閉上眼睛聽一遍整支片，抓出聽起來像別的字的地方。
 5. **冷讀**（可選，很便宜）：開一個不知道前情的 subagent，只給它定格大圖和旁白稿，請它用三句話說出：主角的痛點是什麼、轉折是什麼、產品扮演什麼角色。它說錯的地方，就是觀眾也會看不懂的地方。
-6. **持續動畫**：轉圈圖示、光掃文字出現的段落，連續看 10 格，每格的變化量要一樣，不能忽快忽慢。
+6. **持續動畫**：轉圈圖示、光掃文字、閃爍的游標出現的段落，連續看 10 格，每格的變化量要一樣，不能忽快忽慢；游標要亮半秒、暗半秒。`cadence` 和 camlint 的 live animation 規則會先擋明顯的，但看不出「速度穩定但不對」。
 7. **名稱**：在旁白稿、字幕、畫面上的字裡，用 grep 找出產品名稱寫錯的變體（變體清單寫在簡報裡）。
 
 ## 3. 一定要負責人判斷的事

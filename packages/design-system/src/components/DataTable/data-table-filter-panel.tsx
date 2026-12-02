@@ -9,6 +9,7 @@ import type { SelectOption } from '@/design-system/components/Select/select'
 import { SurfaceHeader, SurfaceBody, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { PopoverTitle, PopoverClose } from '@/design-system/components/Popover/popover'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
 import { getColumnId, getColumnLabel, getColumnMeta } from './lib/column-meta'
 import {
@@ -236,9 +237,11 @@ function DataTableFilterPanelInner<TData>({
     () => filterableColumns.map((c) => ({ value: c.id, label: c.label })),
     [filterableColumns],
   )
+  // 面板的字:labels prop → I18nProvider `data-table-filter-panel.*` → 預設;運算子與相對日期的字一起解析(data-table-filter-labels.ts)
+  const { t } = useI18n()
   const labels = React.useMemo(
-    () => resolveDataTableFilterPanelLabels(labelsOverride),
-    [labelsOverride],
+    () => resolveDataTableFilterPanelLabels(t, labelsOverride),
+    [t, labelsOverride],
   )
   const conditionCount = countFilterConditions(value)
   const normalizedMaxConditions = normalizeMaxConditions(maxConditions)

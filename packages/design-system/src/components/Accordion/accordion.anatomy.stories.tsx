@@ -170,7 +170,7 @@ const InspectorView = () => {
 
           <div>
             <H3>藍圖(Blueprint)</H3>
-            <Desc>Trigger 為 <code>py-4</code>(vertical padding),水平寬度由父容器決定;左右另有 4px 焦點框的位置(焦點框 2px + <code>--stack-gap</code> 2px),以同寬負外距借回 —— 字與箭頭仍貼齊底線兩端,只有鍵盤聚焦時往內畫的框離字 2px。Chevron 16px,旋轉跟內容同一份時長與曲線(<code>disclosureIndicatorMotion</code>:200ms、ease-out)。Content 有 <code>pb-4</code>,高度動畫消費共用的 <code>disclosureMotion</code>(200ms、關閉後保持高度 0、減少動態不播;與 TreeView / AgentPanel 思考塊同一份)。動畫跑的時候裁切內容,打開而且停下來之後就不裁,內容裡的焦點框才不會被切掉。</Desc>
+            <Desc>Trigger 為 <code>py-4</code>(vertical padding),水平寬度由父容器決定;左右另有 4px 焦點框的位置(焦點框 2px + <code>--stack-gap</code> 2px),以同寬負外距借回 —— 字與箭頭仍貼齊底線兩端,只有鍵盤聚焦時往內畫的框離字 2px。Chevron 16px,旋轉跟內容同一份時長與曲線(<code>disclosureIndicatorMotion</code>:200ms、頭尾慢中間快的 <code>--motion-easing-standard</code>)。Content 有 <code>pb-4</code>,高度動畫消費共用的 <code>disclosureMotion</code>(200ms、關閉後保持高度 0、減少動態不播;與 TreeView / AgentPanel 思考塊同一份)。動畫跑的時候裁切內容,打開而且停下來之後就不裁,內容裡的焦點框才不會被切掉。</Desc>
             <div className="border border-border rounded-md p-4 max-w-[520px] bg-muted/40">
               <div className="border border-dashed border-primary-hover py-1 px-2 rounded mb-2">
                 <div className="flex items-center justify-between gap-2">
@@ -230,7 +230,7 @@ const InspectorView = () => {
             <section>
               <p className="font-mono text-fg-muted mb-2">MOTION</p>
               <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">chevron rotate</span> · <span className="font-mono">200ms ease-out</span>(同內容)</li>
+                <li><span className="font-mono">chevron rotate</span> · <span className="font-mono">200ms --motion-easing-standard</span>(同內容)</li>
                 <li><span className="font-mono">content open / close</span> · <span className="font-mono">disclosureMotion 200ms</span></li>
                 <li><span className="font-mono">reduced motion</span> · <span className="font-mono">不播</span></li>
               </ul>
@@ -411,7 +411,7 @@ export const StateBehavior: Story = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>collapsed ↔ expanded</H3>
-        <Desc>點擊 trigger 切換狀態。Chevron 旋轉 180°(與內容同一份 200ms、ease-out,一起開始、一起停),content 的高度動畫消費 <code>disclosureMotion</code>(高度由 Radix 提供的 CSS var 驅動;關閉後保持高度 0 直到卸載,系統設定「減少動態」時不播)。</Desc>
+        <Desc>點擊 trigger 切換狀態。Chevron 旋轉 180°(與內容同一份 200ms、頭尾慢中間快的曲線,一起開始、一起停),content 的高度動畫消費 <code>disclosureMotion</code>(高度由 Radix 提供的 CSS var 驅動;關閉後保持高度 0 直到卸載,系統設定「減少動態」時不播)。</Desc>
         <div className="grid grid-cols-2 gap-4 max-w-[800px]">
           <div>
             <p className="text-footnote text-fg-muted mb-2 font-mono">data-state="closed"</p>

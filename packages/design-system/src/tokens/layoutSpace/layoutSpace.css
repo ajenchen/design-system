@@ -181,8 +181,13 @@
   /* @generated-end edge-selectors:top-unbounded */
   /* 置中的狀態(2026-11-27,產品 canary 回報 H10;empty.spec.md「垂直定位」有框 → 垂直置中):撐滿的容器(fill)裡只放一個 Empty
      → 在可視高裡垂直置中、上下同值 —— 垂直置中的狀態不套規則 4 的結論留白(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3),
-     user 2026-11-14 留言 ②)。容器要真的撐滿可視高才置中得了:DialogBody / SheetBody 的 ScrollArea fillY + 內層 min-h-full。【AI 推導 2026-11-27:既有規則的落地】 */
-  [data-layout-body="fill"]:has(> [data-empty]:only-child) {
+     user 2026-11-14 留言 ②)。容器要真的撐滿可視高才置中得了:DialogBody / SheetBody 的 ScrollArea fillY + 內層 min-h-full。【AI 推導 2026-11-27:既有規則的落地】
+     2026-12-01(BL-151)兩種同義的形狀一起認,一樣不用寫 class:(1) Empty 是撐滿層裡「唯一看得見的」子元素(旁邊只有 hidden / sr-only 之類的不算);
+     (2) 撐滿層裡唯一看得見的是一個分頁面板、面板裡只有一個 Empty —— Radix 未選中的 TabsContent 仍畫一個 hidden 的空 div
+     (@radix-ui/react-tabs TabsContent 經 Presence 一律渲染、`hidden: !present`),標頭內含分頁的對話框某一頁沒內容就是這個形狀。
+     「看得見」的判法與上方產生區段同一組(.sr-only / [hidden] / script / style / template / [cmdk-label] 不算)。 */
+  [data-layout-body="fill"]:has(> [data-empty]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label]))),
+  [data-layout-body="fill"]:has(> [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])) > [data-empty]:only-child) {
     display: flex;
     flex-direction: column;
     justify-content: center;

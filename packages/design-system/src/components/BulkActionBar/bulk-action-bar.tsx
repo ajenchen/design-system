@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
+import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── 消費的 SSOT ───────────────────────────────────────────────────────────────
 // - bulk-action-bar.spec.md(本元件 SSOT)
@@ -56,7 +57,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
    * 詳 `bulk-action-bar.spec.md`「Extend dataset pattern」段。
    */
   totalSelected?: number | null
-  /** i18n labels(Partial,merge with default) */
+  /** i18n labels(Partial,逐鍵:本 prop → I18nProvider `bulk-action-bar.<鍵>` → 預設) */
   labels?: Partial<BulkActionBarLabels>
 }
 
@@ -80,10 +81,8 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
   ) {
     const { onFocus: _onFocus, onBlur: _onBlur, ...propsWithoutFocusHandlers } = props
     void _onFocus; void _onBlur
-    const labels: BulkActionBarLabels = React.useMemo(
-      () => ({ ...BULK_ACTION_BAR_DEFAULT_LABELS, ...labelsOverride }),
-      [labelsOverride]
-    )
+    // 逐鍵:labels prop → I18nProvider `bulk-action-bar.<鍵>` → BULK_ACTION_BAR_DEFAULT_LABELS
+    const labels: BulkActionBarLabels = useI18nLabels('bulk-action-bar', BULK_ACTION_BAR_DEFAULT_LABELS, labelsOverride)
 
     // selection.length === 0 自動藏(對齊 spec 禁止事項 #3)。
     // 反向選取(DataTable all 模式)例外:visible 全被 excluded 但 totalSelected>0 仍有選取 → 顯示(2026-06-22)

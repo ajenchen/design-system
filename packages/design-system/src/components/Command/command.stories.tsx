@@ -232,3 +232,23 @@ export const LoadingFirstOpen: Story = {
     </InlineFrame>
   ),
 }
+
+// test-only:停用原因與產品自己的說明並存(scripts/disabled-reason-invariant.mjs CMD-A;BL-096 規格核對 N3)——
+// 「封存專案」停用、給了原因,產品另外用 aria-describedby 指一段常駐說明;讀屏的描述要兩段都在(合併,不互相蓋掉)。
+export const DisabledReasonWithOwnDescription: Story = {
+  name: '停用原因與自帶說明並存',
+  tags: ['test-only'],
+  render: () => (
+    <InlineFrame>
+      <p id="cmd-archive-hint" className="sr-only">封存後成員只能檢視</p>
+      <Command label="專案動作">
+        <CommandList>
+          <CommandGroup>
+            <CommandItem value="rename" startIcon={FileText}>重新命名</CommandItem>
+            <CommandItem value="archive" startIcon={Archive} disabled disabledReason="只有專案擁有者可以封存" aria-describedby="cmd-archive-hint">封存專案</CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </InlineFrame>
+  ),
+}

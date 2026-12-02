@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * Carousel — 圖片 / 內容水平(或垂直)輪播
@@ -106,6 +107,7 @@ const Carousel = React.forwardRef<
       onSelect(a)
     }, [onSelect])
 
+    const { t } = useI18n()
     const scrollPrev = React.useCallback(() => api?.scrollPrev(), [api])
     const scrollNext = React.useCallback(() => api?.scrollNext(), [api])
     const scrollTo = React.useCallback((i: number) => api?.scrollTo(i), [api])
@@ -176,7 +178,7 @@ const Carousel = React.forwardRef<
           className={cn('group/carousel relative', className)}
           role="region"
           aria-roledescription="carousel"
-          aria-label="輪播"
+          aria-label={t('carousel', 'regionLabel', '輪播')}
           {...props}
         >
           {children}
@@ -229,9 +231,12 @@ interface CarouselItemInternalProps extends React.HTMLAttributes<HTMLDivElement>
 const CarouselItem = React.forwardRef<HTMLDivElement, CarouselItemInternalProps>(
   ({ className, _slideIndex, _slideTotal, 'aria-label': ariaLabel, ...props }, ref) => {
     const { orientation } = useCarousel()
-    // 無 consumer aria-label 時自動位置名(第 N 張,共 M 張);consumer 傳 aria-label 優先(可自訂內容名)。
+    const { t } = useI18n()
+    // 無 consumer aria-label 時自動位置名(第 N 張,共 M 張;I18nProvider `carousel.slideLabel` 可換);consumer 傳 aria-label 優先(可自訂內容名)。
     const autoLabel =
-      ariaLabel ?? (_slideIndex != null && _slideTotal != null ? `第 ${_slideIndex + 1} 張,共 ${_slideTotal} 張` : undefined)
+      ariaLabel ?? (_slideIndex != null && _slideTotal != null
+        ? t('carousel', 'slideLabel', (position: number, total: number) => `第 ${position} 張,共 ${total} 張`)(_slideIndex + 1, _slideTotal)
+        : undefined)
     return (
       <div
         ref={ref}
@@ -290,12 +295,15 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
       disabled,
       variant = 'tertiary',
       size = 'md',
-      'aria-label': ariaLabel = '上一張' /* i18n-allow: DS default; consumer override via aria-label prop */,
+      'aria-label': ariaLabelProp,
       ...props
     },
     ref,
   ) => {
     const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+    const { t } = useI18n()
+    // aria-label prop → I18nProvider `carousel.previous` → DS 預設
+    const ariaLabel = ariaLabelProp ?? t('carousel', 'previous', '上一張')
     return (
       <div
         className={cn(
@@ -338,12 +346,15 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
       disabled,
       variant = 'tertiary',
       size = 'md',
-      'aria-label': ariaLabel = '下一張' /* i18n-allow: DS default; consumer override via aria-label prop */,
+      'aria-label': ariaLabelProp,
       ...props
     },
     ref,
   ) => {
     const { orientation, scrollNext, canScrollNext } = useCarousel()
+    const { t } = useI18n()
+    // aria-label prop → I18nProvider `carousel.next` → DS 預設
+    const ariaLabel = ariaLabelProp ?? t('carousel', 'next', '下一張')
     return (
       <div
         className={cn(
@@ -380,7 +391,9 @@ const CarouselDots = React.forwardRef<
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => {
   const { scrollSnaps, selectedIndex, scrollTo } = useCarousel()
+  const { t } = useI18n()
   if (scrollSnaps.length <= 1) return null
+  const goToSlide = t('carousel', 'goToSlide', (position: number) => `跳至第 ${position} 張`)
   return (
     <div
       ref={ref}
@@ -402,7 +415,7 @@ const CarouselDots = React.forwardRef<
       // FileViewer filmstrip(file-viewer.tsx aria-current={active ? 'true' : undefined})同類
       // 「視覺項導航 + 現張標記」已 codify group + button + aria-current;Bootstrap 5 indicators 同 idiom。
       role="group"
-      aria-label="輪播指示器" /* i18n-allow: DS default; 對齊同檔其他 aria-label 語言 */
+      aria-label={t('carousel', 'dotsLabel', '輪播指示器')}
       {...props}
     >
       {scrollSnaps.map((_, i) => (
@@ -411,11 +424,11 @@ const CarouselDots = React.forwardRef<
           type="button"
           // 現張 dot aria-current(告知 SR「你在這張」;仍可 focus / 點擊為 no-op)
           aria-current={i === selectedIndex ? 'true' : undefined}
-          aria-label={`跳至第 ${i + 1} 張`}
+          aria-label={goToSlide(i + 1)}
           onClick={() => scrollTo(i)}
           className={cn(
-            // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」);只留選中指示點的寬度變化
-            'h-1.5 rounded-full transition-[width] motion-reduce:duration-0',
+            // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」);只留選中指示點的寬度變化 —— 在畫面上變化的兩頭緩曲線(motion.spec.md「在畫面上變化」,BL-083);150ms = 改前 Tailwind 預設時長、只有指示點讀,不開 token;只在 motion-safe 底下過渡
+            'h-1.5 rounded-full motion-safe:[transition:width_150ms_var(--motion-easing-standard)]',
             // 2026-06-11 a11y(R2;Phase B codex 修重疊):hit-area 垂直擴至 24px、水平 ±3px(dot 6px+gap 6px → 中心距 12px,±3 恰相切零重疊;再寬必互搶點擊)
             // — 視覺 dot 維持 6×6 不變,僅點擊目標擴大(anatomy story 原宣稱的 hit-area 機制補真)
             'relative before:absolute before:-inset-y-[9px] before:-inset-x-[3px] before:content-[""]',

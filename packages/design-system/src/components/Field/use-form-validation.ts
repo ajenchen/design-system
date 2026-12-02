@@ -26,7 +26,8 @@
  *                            (lib/overlay-escape.ts,2026-10-01,待辦總帳 N68);控件自己的彈出層剛被同一下 Esc 關掉時不回復(一下只少一層)
  * 5 開始編輯立即清除 error → onChange 先清 errors[name](不論新值合法與否)
  * 6 Blur 重新驗證          → 同 2(離開時重判)
- * 7 Submit 驗證全部        → handleSubmit 對所有 validate keys 全跑(不依賴 blur 狀態)
+ * 7 Submit 驗證全部        → handleSubmit 對所有 validate keys 全跑(不依賴 blur 狀態);Input / Textarea 字數超過上限(輸入元素的
+ *                            `data-over-limit`)也算錯,errors[name] = 「超過上限 N 字」(2026-12-01 BL-139,field-controls.spec.md「字數計數」)
  * 8 Anchor 到第一個錯誤    → focus + scrollIntoView({block:'center'});每次 submit 重算;只找這個 hook 實例自己的欄位
  * 9 Async / 跨欄位 defer 到 submit → onSubmit 回傳 field-keyed errors → 同 8 anchor
  * + Submit button:Create 不看填了沒、填對沒,一律 enabled / Update disabled-until-dirty → `submitDisabled`
@@ -169,6 +170,8 @@ function hasNoValue(value: unknown): boolean {
  *  的 trigger,name 在裡面的 mirror 上)—— 所以用 closest 找最近的標記。 */
 const OWNER_ATTR = 'data-form-validation'
 const ownerOf = (el: Element) => el.closest(`[${OWNER_ATTR}]`)?.getAttribute(OWNER_ATTR) ?? null
+/** 控件自己驗出的「超過字數上限」(Input / Textarea 掛在輸入元素上,值 = 錯誤說明那一句;Field/field-count.tsx useControlOverLimit) */
+const OVER_LIMIT_ATTR = 'data-over-limit'
 
 // ─── 規則 2 的延後:指標按著時離開的欄位,等這一下按壓完成才驗(2026-10-01,待辦總帳 N67)────────────────
 // 整頁的按壓追蹤(哪些事件算按下 / 按完、原生拖曳與觸控的細節、根因與實測)住 `lib/press-settle.ts`,與 AgentPanel 決策卡共用同一份
@@ -380,6 +383,15 @@ export function useFormValidation<T extends FieldValues>(
             form.clearErrors(name as Path<T>)
           }
         }
+      }
+      // 規則 7 也算控件自己驗出的錯:字數超過上限(Input / Textarea 在輸入元素掛 `data-over-limit`,值 = 「超過上限 N 字」;
+      // field-controls.spec.md「字數計數」、Field/field-count.tsx)。只認本實例標記的欄位(同規則 8 的歸屬);validate 已報錯的欄位以 validate 為準
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>(`[${OVER_LIMIT_ATTR}]`))) {
+        const name = el.getAttribute('name')
+        const message = el.getAttribute(OVER_LIMIT_ATTR)
+        if (!name || !message || ownerOf(el) !== owner || formatErrors.includes(name)) continue
+        form.setError(name as Path<T>, { type: 'format', message })
+        formatErrors.push(name)
       }
       if (formatErrors.length > 0) {
         focusFirstError(formatErrors, owner, scope)

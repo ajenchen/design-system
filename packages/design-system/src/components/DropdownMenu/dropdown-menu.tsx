@@ -394,16 +394,27 @@ interface DisabledReasonProps {
 }
 const blockDisabledSelect = (e: React.MouseEvent) => { e.preventDefault() }
 const focusFromHoverIsHover = (e: React.FocusEvent<HTMLElement>) => { if (getCursorMover() === 'pointer') markFocusAsHover(e) }
-/** 有原因的停用項要蓋在 Radix 項目上的屬性(排在 consumer props 後面,不被蓋掉);沒有原因 → 照舊把 disabled 交給 Radix。 */
-function disabledReasonItemProps(disabled: boolean | undefined, explained: boolean, reasonId: string) {
+/** consumer 自己傳的、會被停用原因用到的三個屬性(要接起來,不能被蓋掉)。 */
+interface DisabledReasonConsumerProps {
+  onClick?: React.MouseEventHandler<HTMLDivElement>
+  onFocus?: React.FocusEventHandler<HTMLDivElement>
+  'aria-describedby'?: string
+}
+/**
+ * 有原因的停用項要蓋在 Radix 項目上的屬性(排在 consumer props 後面);沒有原因 → 照舊把 disabled 交給 Radix。
+ * consumer 的 onClick / onFocus 先跑再接 DS 的、aria-describedby 與原因的 id 合併 —— 2026-12-01 前直接蓋掉 consumer 的這三個(BL-096 parts miss158-5;
+ * SegmentedControl 停用原因同一套接法)。
+ */
+function disabledReasonItemProps(disabled: boolean | undefined, explained: boolean, reasonId: string, consumer: DisabledReasonConsumerProps) {
   if (!explained) return { disabled }
+  const describedBy = consumer['aria-describedby']
   return {
     disabled: false,
     'aria-disabled': true as const,
     'data-disabled': '',
-    'aria-describedby': reasonId,
-    onClick: blockDisabledSelect,
-    onFocus: focusFromHoverIsHover,
+    'aria-describedby': describedBy ? `${describedBy} ${reasonId}` : reasonId,
+    onClick: (event: React.MouseEvent<HTMLDivElement>) => { consumer.onClick?.(event); blockDisabledSelect(event) },
+    onFocus: (event: React.FocusEvent<HTMLDivElement>) => { consumer.onFocus?.(event); focusFromHoverIsHover(event) },
   }
 }
 /** 停用項的游標與滑過:收得到指標(不穿透)、禁止符號、不畫滑過底色(鍵盤游標的框照畫)。 */
@@ -476,7 +487,7 @@ const DropdownMenuItem = React.forwardRef<
         className,
       )}
       {...props}
-      {...disabledReasonItemProps(disabled, explained, reasonId)}
+      {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
     >
       <MenuItem
@@ -502,8 +513,10 @@ const DropdownMenuItem = React.forwardRef<
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName
 
 // ── SubTrigger（子選單觸發器，自動附加 ChevronRight）──
+// `disabled` 不收(2026-12-01,BL-096 parts miss158-5):規格「有子選單的項目不停用」(dropdown-menu.spec.md「停用項的原因」末句),
+// 停用的是子選單裡的項目;2026-12-01 前型別照 Radix 收 disabled,畫得出規格禁止的停用子選單觸發項。
 interface DropdownMenuSubTriggerProps
-  extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubTrigger>, 'children'>,
+  extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubTrigger>, 'children' | 'disabled'>,
     DropdownMenuPrefixProps {
   children: React.ReactNode
   /** 子選單目前狀態值文字（如 "深色"） */
@@ -607,7 +620,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       onSelect={(e) => e.preventDefault()}
       className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), explained && explainedDisabledClass, className)}
       {...props}
-      {...disabledReasonItemProps(disabled, explained, reasonId)}
+      {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
     >
       <MenuItem
@@ -708,7 +721,7 @@ const DropdownMenuRadioItem = React.forwardRef<
       // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
       className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected', explained && explainedDisabledClass, className)}
       {...props}
-      {...disabledReasonItemProps(disabled, explained, reasonId)}
+      {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
     >
       <MenuItem

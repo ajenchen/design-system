@@ -1,0 +1,5 @@
+{
+  "$comment": "Product backlog: the one home for this repository's open work. Rules and fields: governance/consumer-governance.md, Backlog and handoff. A row waiting on a design-system fix uses status \"waiting-upstream\" with dsBacklog [\"BL-###\"]; mark the code workaround with // @ds-workaround BL-###: <reason>. npm run governance:check blocks markers and rows the installed design-system release already resolved.",
+  "schemaVersion": 1,
+  "items": []
+}

@@ -8,6 +8,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/design-system/compone
 import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { ItemInlineActionButton } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { CAT_SUBTLE, CAT_SOLID, CAT_INTERACT } from "@/design-system/tokens/categorical-color"
+import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 
 // ── Tag（inline label）─────────────────────────────────────────────────────
 // 用於分類標籤、狀態標記、多選已選值。
@@ -119,6 +120,7 @@ const SOLID_DISMISS_HOVER: Record<string, { hover: string; active: string }> = {
 //   把中性宿主也拖走(且未經 user 拍板改 UI/UX SSOT)。
 
 function TagDismiss({ onRemove, label, solid, color }: { onRemove: () => void; label: string; solid?: boolean; color?: string }) {
+  const { t } = useI18n()
   const solidColors = solid && color ? SOLID_DISMISS_HOVER[color] : undefined
   // colored host 判定:有色相 → 是;solid neutral(neutral-9 深底 + text-inverse-fg)→ 也是。
   const inheritsHostColor = solid === true || (color ?? 'neutral') !== 'neutral'
@@ -129,7 +131,8 @@ function TagDismiss({ onRemove, label, solid, color }: { onRemove: () => void; l
       size="md"
       onClick={(e) => { e.stopPropagation(); onRemove() }}
       data-collection-remove
-      aria-label={label ? `移除 ${label}` : '移除'}
+      // 讀屏名稱:I18nProvider `tag.remove`(沒有名稱時參數是 undefined)→ DS 預設;removeAriaLabel / 字串 children 是名稱
+      aria-label={t('tag', 'remove', (name?: string) => (name ? `移除 ${name}` : '移除'))(label || undefined)}
       // 元件內變數用主人開頭(2026-11-15 前叫 --dismiss-hover / --dismiss-active,沒有主人開頭;稽核 P20)
       style={solidColors ? ({ '--tag-dismiss-hover': solidColors.hover, '--tag-dismiss-active': solidColors.active } as React.CSSProperties) : undefined}
       hoverBgClassName={

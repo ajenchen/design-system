@@ -15,7 +15,7 @@
  *        (F / FK 高對比模式,`page.emulateMedia({ forcedColors: 'active' })`,md 密度 md 尺寸)開著那一端鋪系統色 Highlight(半透明時與 Canvas 合成;
  *          背景色在該模式被強制換成底色、只有系統色不換 —— W3C css-color-adjust-1);鍵盤那一顆照畫焦點框(outline 在該模式照畫,顏色由瀏覽器換,量「有墨」);
  *        (T 長日期)文字段截斷(scrollWidth > clientWidth、text-overflow: ellipsis),盒子右緣到下一個元素之間那條縫零墨點。
- *        一般 / 大密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;Calendar 詳情時間欄(進編輯後逐端點開);裝置像素比 1 與 2。
+ *        標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;Calendar 詳情時間欄(進編輯後逐端點開);裝置像素比 1 與 2。
  *   紅: 任一列不符 → 逐列點名(案例 / 端點 / 出現方式 / 像素比,量到的值)exit 1。`--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),
  *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框 → K / FK 列;開著不鋪底 → 非高對比的 O 列與 H 列;
  *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
@@ -458,7 +458,8 @@ async function runOnce(dpr, mutate, only = null) {
         console.log(`  (畫面:${file})`)
       }
       const clickEnd = async (scope, end) => {
-        await page.click(`${scope} button[aria-label="${PLACEHOLDER[end === 'start' ? 0 : 1]}"]`, { timeout: WAIT_CAP_MS })
+        // 找端點鈕用結構(data-range-end),不用讀屏名稱:有值時名稱 = 端點名 + 值(2026-12-01 起,date-picker.spec.md「A11y 預設」),不再只是 placeholder
+        await page.click(`${scope} button[data-range-end="${end}"]`, { timeout: WAIT_CAP_MS })
         await d.settle(); await parkPointer(page); await d.settle()
       }
 

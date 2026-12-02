@@ -10,6 +10,15 @@
 
 export const OVERLAY_SIDE_OFFSET = 8
 
+/**
+ * @internal —— 只給 DS 的 ContextMenu 用,不進 root barrel。
+ * 錨點是**一個點**(右鍵 / 長按的指標位置)而不是一個元件時,選單離那個點的距離(2026-12-01,BL-077;`components/ContextMenu/context-menu.spec.md`「開在哪裡」)。
+ * 上面的 OVERLAY_SIDE_OFFSET 是浮層與**觸發元件**之間的間距,不外推到點(meta-patterns M8「跨類別外推」);點的值照 DS 底層 Radix ContextMenu 的預設
+ * `side="right"` `sideOffset={2}` `align="start"`(https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L254-L256),
+ * MUI 的右鍵選單範例同樣右移 2(`mouseX: event.clientX + 2`,https://github.com/mui/material-ui/blob/e6780ad2aca4dffb311ada5f04ad071d255b4723/docs/data/material/components/menus/demos/context/ContextMenu.tsx#L19)。
+ */
+export const OVERLAY_POINTER_OFFSET = 2
+
 export const OVERLAY_COLLISION_PADDING = 8
 
 /**
@@ -57,6 +66,30 @@ const MODAL_BLOCK_HEIGHT = 'min(100svh, 100%)'
 export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEWPORT_INSET} * 2)`
 
 /**
+ * @internal —— 只給 DS 的 Coachmark 用,不進 root barrel(下面兩個同)。
+ * 固定在視窗右下角、不錨定的浮層離視窗邊的距離(2026-12-01,BL-120;Coachmark 不指定錨點時,`coachmark.spec.md`「固定在畫面右下角(不指定錨點)」)——
+ * **與 Toast 同一套**:sonner 2.0.7 的預設 `VIEWPORT_OFFSET = '24px'`;視窗寬 600px 以下 `MOBILE_VIEWPORT_OFFSET = '16px'`,
+ * 切換條件是 sonner 樣式表的 `@media (max-width: 600px)`(https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/index.tsx#L25-L28、
+ * https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/styles.css#L430)。
+ * Toast 自己不傳這些值(`toast.spec.md`「落點」〔UD-H31〕:落點一律 sonner 預設),所以這裡是**照抄 sonner 預設的一份鏡像**,不是 Toast 的設定;
+ * 值不是 layout-space 的 loose(loose 跟密度切換,這組跟視窗寬切換,兩條軸只是數字湊巧相同)。
+ * 閘 `scripts/coachmark-corner-invariant.mjs`:靜態讀 node_modules 裡 sonner 的建置比對三個值,真建置量「卡片右下 = Toast 右下」的像素(寬 / 窄視窗各一)。
+ */
+export const VIEWPORT_CORNER_OFFSET = { wide: 24, narrow: 16 } as const
+
+/** @internal 上面那組距離從 `wide` 換成 `narrow` 的條件(= sonner 樣式表的 media query,原字串) */
+export const VIEWPORT_CORNER_NARROW_QUERY = '(max-width: 600px)'
+
+/**
+ * @internal
+ * 固定在視窗右下角的浮層的可用高 =所在區塊高(同 modal:視窗,與 `100svh` 取小)− 下緣離視窗的距離 − 上緣留 collisionPadding
+ * (同錨定浮層:Radix 的可用高算到視窗邊、扣 collisionPadding)。超過時照各元件「標題列與頁腳固定、內容區捲動」(Coachmark「高度與捲動」)。
+ */
+export function viewportCornerAvailableHeight(offset: number): string {
+  return `calc(${MODAL_BLOCK_HEIGHT} - ${offset}px - ${OVERLAY_COLLISION_PADDING}px)`
+}
+
+/**
  * 高度上限的唯一一條公式:有 `cap` → `min(available, cap)`;沒有(`undefined` / `null` / 空字串)→ `available`。
  * 上限只能往更矮調 —— `cap` 傳得比可用高大也會被 `min()` 夾住(形狀同 `dialog.spec.md`「最大高度(上限)」)。
  * `cap` 是數字 = px;字串照原樣放進 `min()`(寫得出 `60svh` / `calc(100svh - 120px)`;`ds-canonical/references/props-naming.md`「尺寸參數」)。
@@ -91,7 +124,7 @@ export function halfRowCap({ rows, rowHeight, gap, before }: {
  * 清單型浮層預設完整看得到幾列(半列原則的 N;上限 = N.5 列),依列的長相分兩種:
  * - `single`:單行列(選單列 = 欄位高,`patterns/element-anatomy/item-anatomy.tsx` `ROW_PADDING_BY_SIZE`)
  * - `described`:帶說明的兩行列(標籤 + 說明,例:PeoplePicker 的人名 + 信箱;列高 = 欄位高 + 標籤與說明的間距 + 說明一行)
- * N 的由來(2026-11-24 實測,`command.spec.md`「清單捲動上限(半列原則)」):讓一般密度、md 尺寸的預設上限最接近改前寫死的 300px ——
+ * N 的由來(2026-11-24 實測,`command.spec.md`「清單捲動上限(半列原則)」):讓標準密度、md 尺寸的預設上限最接近改前寫死的 300px ——
  * 單行列高 32:N = 8 → 280、N = 9 → 312,取 9(差 12);兩行列高 49.6:N = 5 → 280.8、N = 6 → 330.4,取 5(差 19.2)。群組上內距 8 都算在內。
  */
 export const OVERLAY_LIST_ROWS = { single: 9, described: 5 } as const

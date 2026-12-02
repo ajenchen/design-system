@@ -124,9 +124,11 @@ MAGIC_LINES="$MAGIC_LINES_FILTERED"
 
 # layoutSpace.spec.md L265-284:token scaling owns macro structure, while fixed micro/control/list
 # geometry and rule-5 grouped horizontal fields must not be over-tokenized. The shared classifier
-# consumes the authenticated utility registry and admits only same-line/bounded-nearby structural
-# evidence. It also requires every magic token on the line to be a registered gap-1/2, so an inline
-# gap cannot hide p-/m-/space-* macro magic.
+# consumes the authenticated utility registry and admits only JSX-tree structural evidence about the
+# element that carries the gap (its own opening tag, direct children, subtree and ancestor chain —
+# never a window of N lines and never another element on the same line; BL-157 / BL-158). It also
+# requires every magic token on the line to be a registered gap-1/2 (or one registered spec
+# pattern's exact set), so an inline gap cannot hide p-/m-/space-* macro magic.
 MAGIC_LINES_FILTERED=$(governance_filter_canonical_micro_geometry "$NEW_CONTENT" "$MAGIC_LINES") \
   || governance_hook_integrity_fail 'layout-space canonical micro-geometry classification failed'
 MAGIC_LINES="$MAGIC_LINES_FILTERED"
@@ -166,12 +168,15 @@ if [ -z "$UNJUSTIFIED" ]; then
   exit 0
 fi
 
+# 被擋的每一行都列(行號:原文)。2026-12-01(BL-157)以前只列前 10 行:CI 重播(governance-check.mjs)的欠債
+# 指紋取自這段輸出,第 11 行以後的違規在 CI 看不見、也記不進基準。下面的說明文字是基準指紋的一部分,改字 = 每個產品的
+# 這支 hook 欠債全部失效,不要動。
 cat >&2 << EOF
 🚨 LAYOUT-SPACE-MAGIC-NUMBER BLOCKER(P0,2026-05-27 user verbatim「機械無強制就不會做?
 為何不全部 ssot 都要強制吻合?」永久 codify)
 
   Detected Tailwind spacing magic numbers in $FILE without escape:
-$(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /' | awk 'NR <= 10')
+$(printf '%b' "$UNJUSTIFIED" | sed 's/^/    /')
 
   per app-shell.spec.md L205-219 + layoutSpace.spec.md SSOT:consumer content 必遵循
   layoutSpace 6 條規則 + 親疏 3 級,**禁** 硬寫 Tailwind magic numbers。改用:

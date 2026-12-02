@@ -472,7 +472,7 @@ test('upgrade differential compares npm bundled overlay slots on the same basis 
   assert.deepEqual(fixedDiff.introduced, [])
   assert.deepEqual(fixedDiff.overlayRemediated.map((item) => [item.name, item.node, item.overlayVersion]), [
     ['brace-expansion', 'node_modules/npm/node_modules/brace-expansion', '5.0.12'],
-    ['tar', 'node_modules/npm/node_modules/tar', '7.5.22'],
+    ['tar', 'node_modules/npm/node_modules/tar', installedOverlayReceipt.secondaryVersion],
   ])
   assert.deepEqual(fixedDiff.inherited.map((item) => item.name), ['minimatch', 'npm'])
   assert.ok(fixed.lines.some((line) => line.includes('修補層已修') && line.includes('tar high <=7.5.20')), 'overlay-remediated findings are still printed')
@@ -495,14 +495,16 @@ test('upgrade differential still blocks what the overlay does not cover', () => 
   const general = verdict(diffAuditFindings(lockedOverlayBase(), pristineCandidate([lodash]), { installedOverlayReceipt }))
   assert.match(general.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}lodash high <=4\.17\.23\(package-not-vulnerable-in-base\)← https:\/\/github\.com\/advisories\/GHSA-35jh-r3h4-6jhm$/)
   // 修補層版本也在範圍內的通報(修補層沒修到)→ 照擋,只點名那一則;範圍外的那則仍算修補層已修。
-  const pastOverlay = { source: 1, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-test-tar-past-overlay', severity: 'high', range: '<=7.5.23' }
-  const uncoveredDiff = diffAuditFindings(lockedOverlayBase(), upgradeAudit('candidate', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: '<=7.5.23', via: [...BUNDLED_TAR.via, pastOverlay] }, BUNDLED_BRACE_EXPANSION]), { installedOverlayReceipt })
-  assert.match(verdict(uncoveredDiff).blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.23\(package-not-vulnerable-in-base\)← https:\/\/github\.com\/advisories\/GHSA-test-tar-past-overlay$/)
+  // 範圍剛好涵蓋修補層版本(由契約推導,修補層升版不必改這裡)。
+  const OVERLAY_TAR = installedOverlayReceipt.secondaryVersion
+  const pastOverlay = { source: 1, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-test-tar-past-overlay', severity: 'high', range: `<=${OVERLAY_TAR}` }
+  const uncoveredDiff = diffAuditFindings(lockedOverlayBase(), upgradeAudit('candidate', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: `<=${OVERLAY_TAR}`, via: [...BUNDLED_TAR.via, pastOverlay] }, BUNDLED_BRACE_EXPANSION]), { installedOverlayReceipt })
+  assert.match(verdict(uncoveredDiff).blocked, new RegExp(`introduces 1 vulnerability finding\\(s\\)[^\\n]*:\\n {2}tar high <=${OVERLAY_TAR.replaceAll('.', '\\.')}\\(package-not-vulnerable-in-base\\)← https://github\\.com/advisories/GHSA-test-tar-past-overlay$`))
   assert.deepEqual(uncoveredDiff.overlayRemediated.find((item) => item.name === 'tar')?.advisories, ['https://github.com/advisories/GHSA-r292-9mhp-454m'])
   // 同一則修補層沒修到的通報 base 也有(base 記修補層版本照樣受影響)→ 繼承,不因候選多列了修補層已修的那則而擋。
   const inheritedPast = diffAuditFindings(
-    upgradeAudit('protected-base', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: '7.5.21 - 7.5.23', via: [pastOverlay] }]),
-    upgradeAudit('candidate', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: '<=7.5.23', via: [...BUNDLED_TAR.via, pastOverlay] }, BUNDLED_BRACE_EXPANSION]),
+    upgradeAudit('protected-base', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: `7.5.21 - ${OVERLAY_TAR}`, via: [pastOverlay] }]),
+    upgradeAudit('candidate', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, { ...BUNDLED_TAR, range: `<=${OVERLAY_TAR}`, via: [...BUNDLED_TAR.via, pastOverlay] }, BUNDLED_BRACE_EXPANSION]),
     { installedOverlayReceipt },
   )
   assert.equal(verdict(inheritedPast).blocked, null)
@@ -527,6 +529,61 @@ test('upgrade differential still blocks what the overlay does not cover', () => 
   ]) {
     assert.throws(() => diffAuditFindings(lockedOverlayBase(), pristineCandidate(), { installedOverlayReceipt: receipt }), /GOV-NPM-RUNTIME-001:npm bundled security overlay slots require the verified installed receipt of the current overlay/)
   }
+})
+
+// 2026-12-02(兩輪:GHSA-25mm,再加 00:50Z–01:10Z 的 8 則)之後,tar 那筆多了修補層那份節點(npm-runtime-tar-patch,7.5.22 也在範圍)。
+// 下面兩個 tar 形狀逐字取自當天以治理版 npm 11.19.0 對 DS 鎖檔 audit --package-lock-only 實跑:鎖檔記內建原裝 7.5.19(10 則)/
+// 鎖檔把內建 tar 記成修補層 7.5.22(少 r292 的 9 則);兩者 range 都是 <=7.5.24。
+const TAR_OVERLAY_NODES = Object.freeze(['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar'])
+const TAR_ADVISORIES_DEC02 = Object.freeze([
+  { source: 1145647, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-r292-9mhp-454m', severity: 'high', range: '<=7.5.20' },
+  { source: 1251052, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', range: '>=7.5.22 <8.0.0' },
+  { source: 1251100, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high', range: '<8.0.0' },
+  { source: 1251101, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high', range: '>=7.5.5 <8.0.0' },
+  { source: 1251102, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high', range: '<8.0.0' },
+  { source: 1251103, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high', range: '<8.0.0' },
+  { source: 1251104, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high', range: '>=7.5.22 <8.0.0' },
+  { source: 1251105, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high', range: '>=7.5.5 <8.0.0' },
+  { source: 1251106, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high', range: '>=7.5.5 <8.0.0' },
+  { source: 1251107, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', range: '>=7.5.22 <8.0.0' },
+])
+const PRISTINE_TAR_DEC02 = Object.freeze({ ...BUNDLED_TAR, isDirect: true, range: '<=7.5.24', nodes: TAR_OVERLAY_NODES, via: [...TAR_ADVISORIES_DEC02] })
+const LOCKED_OVERLAY_TAR_DEC02 = Object.freeze({ ...BUNDLED_TAR, isDirect: true, range: '<=7.5.24', nodes: TAR_OVERLAY_NODES, via: TAR_ADVISORIES_DEC02.slice(1) })
+const NOT_R292_URLS = TAR_ADVISORIES_DEC02.slice(1).map((entry) => entry.url).sort()
+// 正式 receipt 的 auditClosure(verifyInstalledNpmAuditClosure 逐檔讀磁碟)含修補層那兩份;欄位取自 repo 自己的修補層契約。
+const overlayAliasClosure = (overrides = {}) => [
+  { path: `node_modules/${installedOverlayReceipt.alias}`, name: installedOverlayReceipt.package, version: installedOverlayReceipt.version, dependency: null },
+  { path: `node_modules/${installedOverlayReceipt.secondaryAlias}`, name: installedOverlayReceipt.secondaryPackage, version: overrides.secondaryVersion ?? installedOverlayReceipt.secondaryVersion, dependency: null },
+]
+const receiptWithClosure = Object.freeze({ ...installedOverlayReceipt, auditClosure: overlayAliasClosure() })
+
+test('upgrade differential keeps the overlay basis when tar also lists the overlay alias node (2026-12-02 shapes)', () => {
+  const lockedBase = () => upgradeAudit('protected-base', [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, LOCKED_OVERLAY_TAR_DEC02])
+  const pristine = (label, tar = PRISTINE_TAR_DEC02) => upgradeAudit(label, [npmMetavulnerability('high', ['minimatch', 'tar']), BUNDLED_MINIMATCH, tar, BUNDLED_BRACE_EXPANSION])
+  // 錨例:base 鎖檔記修補層版本(少 r292 的 9 則)、候選在原裝磁碟上重算(10 則)→ r292 是修補層已修、其餘 9 則兩邊都有 = 繼承,不擋。
+  const fixedDiff = diffAuditFindings(lockedBase(), pristine('candidate'), { installedOverlayReceipt: receiptWithClosure })
+  assert.equal(verdict(fixedDiff).blocked, null, 'base 記 7.5.22、候選記 7.5.19 不得被判新增')
+  assert.deepEqual(fixedDiff.overlayRemediated.find((item) => item.name === 'tar')?.advisories, ['https://github.com/advisories/GHSA-r292-9mhp-454m'])
+  assert.deepEqual(fixedDiff.inherited.find((item) => item.name === 'tar')?.advisories, NOT_R292_URLS)
+  // 拿掉修法(receipt 沒有驗過修補層那份 → 不認兩節點)= 誤擋重現:r292 被判 new-advisory(逐字)。
+  const unfixed = verdict(diffAuditFindings(lockedBase(), pristine('candidate'), { installedOverlayReceipt }))
+  assert.equal(unfixed.blocked, 'GOV-UPGRADE-DEPENDENCY-001:upgrade to 0.1.0-beta.153 introduces 1 vulnerability finding(s) that the consumer protected base does not have:\n  tar high <=7.5.24(new-advisory)← https://github.com/advisories/GHSA-r292-9mhp-454m')
+  // 修補層那份在磁碟上不是修補層版本(receipt 的 auditClosure 對不上)→ 同樣不認,照舊嚴格。
+  const driftedAlias = Object.freeze({ ...installedOverlayReceipt, auditClosure: overlayAliasClosure({ secondaryVersion: '7.5.21' }) })
+  assert.match(verdict(diffAuditFindings(lockedBase(), pristine('candidate'), { installedOverlayReceipt: driftedAlias })).blocked, /tar high <=7\.5\.24\(new-advisory\)/)
+  // 對稱:兩邊都記原裝 → 兩邊同樣只剩修補層沒修到的 9 則,繼承、不誤報成「已修掉」。
+  const symmetric = diffAuditFindings(pristine('protected-base'), pristine('candidate'), { installedOverlayReceipt: receiptWithClosure })
+  assert.equal(verdict(symmetric).blocked, null)
+  assert.deepEqual(symmetric.resolved, [])
+  // 節點集合多一個一般相依那份 → 整筆照舊嚴格(r292 照擋)。
+  const hoisted = verdict(diffAuditFindings(lockedBase(), pristine('candidate', { ...PRISTINE_TAR_DEC02, nodes: [...TAR_OVERLAY_NODES, 'node_modules/tar'] }), { installedOverlayReceipt: receiptWithClosure }))
+  assert.match(hoisted.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.24\(new-advisory\)← https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m$/)
+  // 兩個節點、但另一個不是修補層那份(一般相依那份 + 內附那份)→ 不認,照舊嚴格(r292 照擋)。
+  const swapped = verdict(diffAuditFindings(lockedBase(), pristine('candidate', { ...PRISTINE_TAR_DEC02, nodes: ['node_modules/tar', 'node_modules/npm/node_modules/tar'] }), { installedOverlayReceipt: receiptWithClosure }))
+  assert.match(swapped.blocked, /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}tar high <=7\.5\.24\(new-advisory\)← https:\/\/github\.com\/advisories\/GHSA-r292-9mhp-454m$/, '兩節點但第二個換成一般相依那份必擋')
+  // 修補層版本也在範圍內的 9 則只在候選出現(base 是 12-01 之前的鎖檔稽核,沒有 tar)→ 照擋,點名這 9 則、不含修補層已修的 r292。
+  const onlyCandidate = verdict(diffAuditFindings(lockedOverlayBase(), pristine('candidate'), { installedOverlayReceipt: receiptWithClosure }))
+  assert.equal(onlyCandidate.blocked, `GOV-UPGRADE-DEPENDENCY-001:upgrade to 0.1.0-beta.153 introduces 1 vulnerability finding(s) that the consumer protected base does not have:\n  tar high <=7.5.24(package-not-vulnerable-in-base)← ${NOT_R292_URLS.join(', ')}`)
 })
 
 const git = (cwd, args, input = undefined) => {

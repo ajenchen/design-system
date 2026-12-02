@@ -706,7 +706,7 @@ function selftest() {
   expect(judge([tbRow('md', tbGaps('md')), tbRow('lg', tbGaps('lg'))]).length === 0, `標題塊修後形狀應綠,實得 ${JSON.stringify(judge([tbRow('md', tbGaps('md')), tbRow('lg', tbGaps('lg'))]))}`)
   const tb12 = judge([tbRow('md', tbGaps('md', { [textAt]: 12 }))])
   expect(tb12.length === 1 && tb12[0].startsWith(`${tbCase.id} @md`) && tb12[0].includes(tbSegs[textAt].name) && tb12[0].includes('= 12px') && !tb12[0].includes(INSTRUMENT_FAIL_MARKER), `標題塊字列 8 → 12 應紅並指名那一段,實得 ${JSON.stringify(tb12)}`)
-  expect(judge([tbRow('lg', tbGaps('lg', { [textAt]: 16 }))]).some((s) => s.includes('不隨密度')), '標題塊字列在大密度跟著變成 tight(16)應紅(8 固定、不隨密度)')
+  expect(judge([tbRow('lg', tbGaps('lg', { [textAt]: 16 }))]).some((s) => s.includes('不隨密度')), '標題塊字列在寬鬆密度跟著變成 tight(16)應紅(8 固定、不隨密度)')
   expect(judge([tbRow('md', tbGaps('md', { [controlAt]: 8 }))]).some((s) => s.includes('有框的控件')), '標題塊有框控件列寫成 8 應紅')
   expect(judge([tbRow('md', tbGaps('md', { [blockAt]: 32 }))]).some((s) => s.includes('塊與塊') && s.includes('= 32px')), '標題塊塊與塊 loose × 2(32)應紅')
   expect(judge([tbRow('md', tbGaps('md').slice(1))]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('標題塊沒量到')), '標題塊少一段 → 儀器失效')

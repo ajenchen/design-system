@@ -2,7 +2,7 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
-import type { PersonValue } from './person-display'
+import { MultiPersonDisplay, PersonDisplay, type PersonValue } from './person-display'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -212,15 +212,17 @@ export const HugWidthMultiStack: Story = {
   ),
 }
 
-// Roving-focus 契約 probe:逐一移除 chip 時焦點依序落到下一個移除鈕,移除
-// 最後一人後回到 combobox。破壞性互動(清空全員)只屬測試,不得寄生在
+// Roving-focus 契約 probe:逐一移除 chip 時焦點依序落到下一個移除鈕;移到只剩 1 人時那一位降階成單人樣子、
+// 沒有 ×(people-picker.spec.md §C「互動」列,BL-098)→ 下一個 / 前一個都沒有 → 焦點回到 combobox。
+// 2026-12-01 前這裡一路按到最後一人的 ×(ccf83b24 為此在單人顯示加了 ×,多人只選 1 位滑過頭像因此出現 ×)。
+// 破壞性互動(清空全員)只屬測試,不得寄生在
 // reader-facing 展示 story(anchor:2026-08-05 user 抓到多人一打開就自己清空;
 // 前身還為此加過「重設協作者」假 UI,ccf83b24)。story-rules「Technical probe
 // visibility」canonical:標 test-only,自 sidebar/Autodocs 排除,test runner 照跑。
 export const MultiRemoveFocusContract: Story = {
   name: '移除焦點接力驗證',
   // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/PeoplePicker/people-picker.spec.md:335「下一個 remove control → 前一個 → owner combobox trigger」
+  // @example-basis: packages/design-system/src/components/PeoplePicker/people-picker.spec.md:337「下一個 remove control → 前一個 → owner combobox trigger」「移到只剩 1 位時…焦點回欄位」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <MultiPicker />,
@@ -230,10 +232,10 @@ export const MultiRemoveFocusContract: Story = {
     await waitFor(() => expect(canvas.getByRole('button', { name: '移除 Bob Lin' })).toHaveFocus())
     await userEvent.click(canvas.getByRole('button', { name: '移除 Bob Lin' }))
     await waitFor(() => expect(canvas.getByRole('button', { name: '移除 Charlie Wu' })).toHaveFocus())
+    // 剩 Charlie、Diana 兩人;按掉 Charlie 後只剩 Diana —— 單人樣子、沒有 ×,焦點接回欄位
     await userEvent.click(canvas.getByRole('button', { name: '移除 Charlie Wu' }))
-    await waitFor(() => expect(canvas.getByRole('button', { name: '移除 Diana Huang' })).toHaveFocus())
-    await userEvent.click(canvas.getByRole('button', { name: '移除 Diana Huang' }))
     await waitFor(() => expect(canvas.getByRole('combobox', { name: '專案協作者(edit multi demo)' })).toHaveFocus())
+    await expect(canvas.queryByRole('button', { name: '移除 Diana Huang' })).toBeNull()
   },
 }
 
@@ -253,6 +255,45 @@ export const StackRemoveOverlayProbe: Story = {
     const btn = await canvas.findByRole('button', { name: '移除 Alice Chen' })
     btn.focus()
   },
+}
+
+// 單人 vs 多人只選 1 位的對照 probe(2026-12-01,BL-098):多人只選 1 位降階成單人樣子,互動也跟單人一樣 —— 滑過頭像只出名片、
+// 沒有移除 ×(people-picker.spec.md §C「互動」列、§E「互動」列)。瀏覽器閘 scripts/people-picker-sole-person-parity-invariant.mjs
+// 逐格滑過頭像:單人欄位(負責人)是基準,多人 1 位的兩種搜尋位置都不得有移除鈕、頭像那一塊與基準逐像素相同;
+// 檢視用的 MultiPersonDisplay 剩 1 人(就算傳了 onRemove)與 PersonDisplay 同一條。最後一格兩人的頭像堆疊是儀器對照:
+// 滑過必須看得到 ×(證明滑過真的生效),閘的對照組也從這一格複製 × 放回多人 1 位那格(= 修前的 DOM)必紅。
+// 只服務量測 → test-only(story-rules「Technical probe visibility」);每格包一層 data-sole-person-case 給閘定位,
+// 每格固定 40px 高、內容置中:各格頭像的小數位相同,兩格的截圖才能逐像素比。
+const SOLE_PERSON = samplePeople[0]
+const SOLE_CASE_ROW = 'flex h-10 items-center'
+const SolePersonParityProbe = () => {
+  const [owner, setOwner] = React.useState<PersonValue | null>(SOLE_PERSON)
+  const [inMenu, setInMenu] = React.useState<PersonValue[]>([SOLE_PERSON])
+  const [inField, setInField] = React.useState<PersonValue[]>([SOLE_PERSON])
+  const [pair, setPair] = React.useState<PersonValue[]>(samplePeople.slice(0, 2))
+  return (
+    <div className="flex w-72 flex-col gap-[var(--layout-space-loose)]">
+      <div data-sole-person-case="single" className={SOLE_CASE_ROW}>
+        <PeoplePicker value={owner} people={samplePeople} onChange={(v) => setOwner(v[0] ?? null)} aria-label="任務負責人(單人,基準)" />
+      </div>
+      <div data-sole-person-case="multi-menu" className={SOLE_CASE_ROW}>
+        <PeoplePicker value={inMenu} people={samplePeople} onChange={setInMenu} aria-label="任務協作者(多人只選 1 位,浮層內搜尋)" />
+      </div>
+      <div data-sole-person-case="multi-trigger" className={SOLE_CASE_ROW}>
+        <PeoplePicker searchIn="trigger" value={inField} people={samplePeople} onChange={setInField} aria-label="任務協作者(多人只選 1 位,欄位內搜尋)" />
+      </div>
+      <div data-sole-person-case="display-single" className={SOLE_CASE_ROW}><PersonDisplay value={SOLE_PERSON} /></div>
+      <div data-sole-person-case="display-multi" className={SOLE_CASE_ROW}><MultiPersonDisplay value={[SOLE_PERSON]} onRemove={() => {}} /></div>
+      <div data-sole-person-case="stack" className={SOLE_CASE_ROW}>
+        <PeoplePicker value={pair} people={samplePeople} onChange={setPair} aria-label="任務協作者(兩人,頭像堆疊)" />
+      </div>
+    </div>
+  )
+}
+export const SolePersonParityContract: Story = {
+  name: '單人與多人只選 1 位對照驗證',
+  tags: ['test-only'],
+  render: () => <SolePersonParityProbe />,
 }
 
 // 「+N」浮出清單的移除契約 probe(2026-09-30):窄欄位裡頭像堆疊溢出成 +N,浮出清單裡的人員 Tag × 走 Combobox 同一條移除路徑
@@ -372,3 +413,8 @@ export const RemoteSearch: Story = {
   parameters: { docs: { description: { story: 'Jira 指派人員、組織名錄在伺服器:還沒打字先列「建議」群組(最近指派過的兩位,群組標題告訴你名錄不只這些);每打一個字向後端要一次,抓資料中舊結果不留、只剩一列「載入選項中」;找不到才顯示「沒有人員」;清掉關鍵字回到建議。' } } },
   render: () => <RemoteDirectoryPicker />,
 }
+
+// 型別守門(`npm run typecheck:stories`,ci.yml「TypeScript project check」):單人顯示不收移除 ×(people-picker.spec.md §E「互動」列;BL-098)——
+// 多人只選 1 位畫的也是它,型別若再放回 onRemove,下一行的 @ts-expect-error 變成沒用到而編不過(對照組)。
+// @ts-expect-error 2026-12-01(BL-098)PersonDisplay 不收 onRemove:單人欄位沒有移除 ×,多人降階成單人樣子也沒有
+void ({ value: 'Alice Chen', onRemove: () => {} } satisfies React.ComponentProps<typeof PersonDisplay>)

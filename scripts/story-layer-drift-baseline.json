@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 283
+    "layout-space-magic-ok": 289
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -91,6 +91,15 @@
         ]
       }
     },
+    "packages/design-system/src/components/Calendar/calendar.stories.tsx": {
+      "layout-space-magic-ok": {
+        "count": 2,
+        "hits": [
+          "816707548c45",
+          "845a1991fee9"
+        ]
+      }
+    },
     "packages/design-system/src/components/Carousel/carousel.principles.stories.tsx": {
       "layout-space-magic-ok": {
         "count": 4,
@@ -130,6 +139,25 @@
           "96dcb223326f",
           "db1118f22972",
           "fb90923d5080"
+        ]
+      }
+    },
+    "packages/design-system/src/components/Coachmark/coachmark.stories.tsx": {
+      "layout-space-magic-ok": {
+        "count": 4,
+        "hits": [
+          "77a7dbfecfc9",
+          "7ef7f991d6c3",
+          "d4566b67d203",
+          "ee1b3e8bd9c2"
+        ]
+      }
+    },
+    "packages/design-system/src/components/ContextMenu/context-menu.stories.tsx": {
+      "layout-space-magic-ok": {
+        "count": 1,
+        "hits": [
+          "c1462ede41b9"
         ]
       }
     },
@@ -192,14 +220,6 @@
         "count": 1,
         "hits": [
           "a5ae4d8e225c"
-        ]
-      }
-    },
-    "packages/design-system/src/components/FileUpload/file-upload.principles.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 1,
-        "hits": [
-          "8a0296678df5"
         ]
       }
     },

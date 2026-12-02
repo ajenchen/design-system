@@ -13,12 +13,21 @@
 //                            stretches that repeat or skip frames make spinners and shimmers stutter
 //   edge                     only a camera that leaves the capture DURING interpolation is reported; a key written
 //                            past the edge (e.g. [1140, 0, 2.4]) is clamped before interpolation and means "pinned"
+//   live animation           "轉圈的動畫, focus 時會閃爍的游標…看起來很像是壞掉": where the take's meta.json `live`
+//                            says a looping animation (spinner, shimmer, playing video) or a blinking caret is on screen,
+//                            the edit must show it at its own speed: it may not stop, run backwards, jump, go faster than
+//                            1.4x, sit inside a scrollFx region (drawn from two fixed frames), or blink with phases that
+//                            are not 30 frames long; a dissolve over it or a chapter card holding it still is a warning
 // Run it on the story: node src/core/camlint.ts <takes.json> [--jumps jumps.json]   (or window.__lint() in the engine page)
-import { FPS, KB, clampCam, frameCam, planOf, type Cam, type Key } from './camera.ts'
+import { FPS, KB, clampCam, frameCam, planOf, type Cam, type Key, type LiveSpan, type Plan, type Rect } from './camera.ts'
 
 export type Win = { from: number; to?: number }
-export type ScrollFxLite = { at: number; dur: number; dy: number; split?: number; chrome?: unknown }
-export type LintShot = { name: string; take?: string; dur: number; keys: Key[]; cursor?: Win[]; scrollFx?: ScrollFxLite }
+export type ScrollFxLite = { at: number; dur: number; dy: number; split?: number; chrome?: Rect; region?: Rect; before?: number; after?: number }
+// live / time: the take's meta.json `live` and `t` (missing `t` means 1000/60 ms per source frame)
+export type LintShot = {
+  name: string; take?: string; dur: number; keys: Key[]; cursor?: Win[]; scrollFx?: ScrollFxLite
+  live?: LiveSpan[]; time?: (number | null)[]; card?: { hero: Rect; hold: number; unfold: number }
+}
 export type Limits = {
   pan: number          // output px/s of the content under a pan (zoom-corrected)
   zoom: number         // |d ln(zoom)/dt| per second
@@ -30,10 +39,19 @@ export type Limits = {
   still: number        // px/s under which the picture counts as stopped
   maxStop: number      // frames: a stop up to this long between same-direction moves reads as a stutter
   edge: number         // CSS px the camera may be pushed past the capture edge before it counts
+  liveStop: number     // identical frames in a row that read as a live animation stopping (a single repeat is "uneven 1x")
+  liveJump: number     // frames of source time skipped in one output frame that read as a jump (outside a dissolve)
+  liveFast: number     // playback speed above which a live animation looks frantic
+  blinkTol: number     // frames a caret phase may differ from Chromium's 30 (500 ms) before it is reported
 }
 // Calibrated on the first owner-approved film (see references/edit.md, "校準"): its worst values sit
 // just under these. Raise a limit only with a reason written next to the shot.
-export const LIMITS: Limits = { pan: 2200, zoom: 1.5, pop: 280, speedActing: 1.4, speed: 3, minFade: 9, maxFade: 21, still: 60, maxStop: 12, edge: 1 }
+// The live-animation limits are not calibrated on a film yet (2026-12-01): liveFast = SKILL.md principle 3 ("瞬間最多約
+// 1.4 倍"); liveStop 3 = a spinner visibly halting for 50 ms; liveJump 6 = 100 ms of the animation skipped at once;
+// blinkTol 4 = about 13 % of a 500 ms phase.
+export const LIMITS: Limits = { pan: 2200, zoom: 1.5, pop: 280, speedActing: 1.4, speed: 3, minFade: 9, maxFade: 21, still: 60, maxStop: 12, edge: 1, liveStop: 3, liveJump: 6, liveFast: 1.4, blinkTol: 4 }
+const FRAME_MS = 1000 / FPS
+const BLINK_FRAMES = 30 // Chromium caret: layout_theme.h caret_blink_interval_ = 500 ms per phase (scripts/capture.cjs)
 
 export type Finding = { level: 'error' | 'warn'; shot: string; t0: number; t1: number; rule: string; value: number; limit: number }
 export type Stats = { shot: string; pan: number; zoom: number; pop: number; speedActing: number; speed: number }
@@ -176,7 +194,108 @@ export function lintShot(s: LintShot, lim: Limits = LIMITS): { findings: Finding
       if (pxs > lim.pan) found.push({ level: 'error', shot: s.name, t0: k.t, t1: k.t + k.jump.fade / FPS, rule: 'scroll cross-fade moves the content too fast', value: Math.round(pxs), limit: lim.pan })
     }
   }
+  found.push(...liveFindings(s, plan, eff, n, lim))
   return { findings: found, stats }
+}
+
+const overlaps = (a: Rect, b: Rect) =>
+  Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 2
+function spans(flags: boolean[]): [number, number][] {
+  const out: [number, number][] = []
+  flags.forEach((v, i) => {
+    if (!v) return
+    const last = out[out.length - 1]
+    if (last && last[1] === i - 1) last[1] = i
+    else out.push([i, i])
+  })
+  return out
+}
+
+// Live animations (meta.json `live`): what each one shows on every output frame, judged against its own clock.
+function liveFindings(s: LintShot, plan: Plan, eff: Cam[], n: number, lim: Limits): Finding[] {
+  const out: Finding[] = []
+  if (!s.live?.length) return out
+  const T = (src: number) => { const v = s.time?.[src]; return typeof v === 'number' ? v : src * FRAME_MS }
+  // one finding per stretch: the same rule within 2 frames of its last finding extends it (other rules may come between)
+  const add = (level: Finding['level'], rule: string, f0: number, f1: number, value: number, limit: number) => {
+    const last = [...out].reverse().find((x) => x.rule === rule)
+    if (last && f0 / FPS - last.t1 <= 2 / FPS) {
+      last.t1 = Math.max(last.t1, f1 / FPS)
+      if (Math.abs(value) > Math.abs(last.value)) last.value = value
+      if (level === 'error') last.level = 'error'
+      return
+    }
+    out.push({ level, shot: s.name, t0: f0 / FPS, t1: f1 / FPS, rule, value, limit })
+  }
+  const fx = s.scrollFx
+  for (const it of s.live) {
+    const what = it.k === 'caret' ? 'blinking caret' : 'live animation (spinner, shimmer, video)'
+    const isLive = (x: number) => x >= it.a && x <= it.b
+    // per output frame: the source frame this element is drawn from (null = off screen or not live there)
+    const shown: (number | null)[] = [], frozen: boolean[] = [], ghost: boolean[] = [], jumping: boolean[] = []
+    for (let f = 0; f <= n; f++) {
+      const t = f / FPS
+      const st = plan.src(t)
+      let src = st.src, inRegion = false
+      if (fx && fx.before !== undefined && t >= fx.at && t < fx.at + fx.dur) {
+        if (fx.chrome && overlaps(it.r, fx.chrome)) src = fx.before + Math.round((t - fx.at) * FPS) // Film.tsx fxChromeSrc
+        else if (fx.region && overlaps(it.r, fx.region)) { src = fx.before; inRegion = true }
+      }
+      const { cx, cy, halfW, halfH } = frameCam(eff[f])
+      const inFrame = overlaps(it.r, [cx - halfW, cy - halfH, 2 * halfW, 2 * halfH])
+      const on = inFrame && isLive(src)
+      shown.push(on ? src : null)
+      frozen.push(on && inRegion)
+      jumping.push(st.under !== undefined)
+      ghost.push(inFrame && st.under !== undefined && (isLive(src) || isLive(st.under)) && st.alpha > 0.02 && st.alpha < 0.98)
+    }
+    for (const [a, b] of spans(frozen)) add('error', `${what} inside scrollFx.region is drawn from two fixed frames and stops: keep it in scrollFx.chrome or out of the region`, a, b + 1, b - a + 1, 0)
+    for (const [a, b] of spans(ghost)) add('warn', `in-place dissolve over a ${what}: the fading layer holds it still and two moments of it overlap; dissolve where it is off screen or not running`, a, b + 1, b - a + 1, 0)
+    // stretches where it is on screen, played (not frozen by scrollFx) and not inside a dissolve
+    const ok = shown.map((x, f) => x !== null && !frozen[f] && !jumping[f])
+    // The same four errors for a spinner and a caret, judged by what each one shows: a spinner visibly stops after
+    // liveStop identical frames; a caret only stands still on or off for a whole phase anyway, so it "stops" once one
+    // source frame stays on screen for a full blink phase (30 frames). Rule texts are fixed (the size is the value),
+    // so one stop is one finding however long it lasts.
+    const caret = it.k === 'caret'
+    const stopAt = caret ? BLINK_FRAMES : lim.liveStop
+    for (const [a, b] of spans(ok)) {
+      let run = a
+      for (let f = a + 1; f <= b + 1; f++) {
+        if (f <= b && T(shown[f]!) === T(shown[f - 1]!)) continue
+        if (f - run >= stopAt) add('error', `${what} stops: one source frame stays on screen`, run, f, f - run, stopAt)
+        run = f
+      }
+      for (let f = a; f < b; f++) {
+        const dt = T(shown[f + 1]!) - T(shown[f]!)
+        if (dt < -0.5) add('error', `${what} runs backwards`, f, f + 1, Math.round(dt), 0)
+        else if (dt > lim.liveJump * FRAME_MS) add('error', `${what} jumps ahead (source frames skipped, or a settle() gap in the take)`, f, f + 1, Math.round(dt), Math.round(lim.liveJump * FRAME_MS))
+      }
+      for (let f = a; f + 6 <= b; f++) {
+        const v = (T(shown[f + 6]!) - T(shown[f]!)) / (6 * FRAME_MS)
+        if (v > lim.liveFast) add('error', `${what} plays too fast`, f, f + 6, +v.toFixed(2), lim.liveFast)
+        else if (!caret && v > 0 && (v < 0.95 || v > 1.05)) add('warn', `${what} does not play at 1x: keep it 1x while it is on screen (a src-only key before a slow-down)`, f, f + 6, +v.toFixed(2), 1)
+      }
+      if (!caret) continue
+      // and the blink itself: every complete phase on screen lasts 30 frames
+      const t0 = it.t0 ?? T(it.a)
+      const state = (f: number) => { const d = T(shown[f]!) - t0; return d < 0 ? 1 : Math.floor(d / (BLINK_FRAMES * FRAME_MS)) % 2 }
+      let prev = -1
+      for (let f = a + 1; f <= b; f++) {
+        if (state(f) === state(f - 1)) continue
+        if (prev >= 0) {
+          const len = f - prev
+          if (Math.abs(len - BLINK_FRAMES) > lim.blinkTol) add(len < BLINK_FRAMES / 2 || len > 2 * BLINK_FRAMES ? 'error' : 'warn', `caret blink phase is not ${BLINK_FRAMES} frames on screen (the browser's 500 ms): the edit changes its speed or holds it`, prev, f, len, BLINK_FRAMES)
+        }
+        prev = f
+      }
+    }
+    // a chapter card holds keys[0].src still for hold + unfold
+    if (s.card && isLive(s.keys[0].src) && overlaps(it.r, s.card.hero)) {
+      out.push({ level: 'warn', shot: s.name, t0: -(s.card.hold + s.card.unfold), t1: 0, rule: `chapter card holds a still of a ${what}: it stands still, then starts when the card unfolds; pick a hero frame without it`, value: s.card.hold + s.card.unfold, limit: 0 })
+    }
+  }
+  return out
 }
 
 // Every in-place dissolve with the part of the capture in frame when it starts (CSS px), for the pixel check:

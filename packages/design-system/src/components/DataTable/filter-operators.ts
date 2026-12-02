@@ -32,15 +32,127 @@ export type ValueShape =
   | 'person_single'     // <PeoplePicker>(預留)
   | 'person_multi'      // <PeoplePicker multiple>(person.is 也走這)
 
+// ── 運算子的字(預設中文;I18nProvider `data-table-filter-panel.<鍵>` 可換)──────────────
+// 一個鍵 = 一個**不同語意**的運算子字(2026-12-01,BL-087):同一個 op 在不同欄型別意思不同時分開 ——
+//   文字 / 網址的 `is` / `is_not` 是「字完全相同」(`operatorTextIs`「等於」/ `operatorTextIsNot`「不等於」),
+//   單選 / 人員的 `is` / `is_not` 是「就是選的那幾個之一 / 都不是」(`operatorIs`「是」/ `operatorIsNot`「不是」),
+//   日期的 `is` 是「同一天」(`operatorDateIs`「是」;2026-12-01 BL-128 從 `operatorIs` 拆出:中文同字,英文照 AG Grid 是 `=` vs `is any of`);
+//   人員欄的 `is_set` / `is_not_set` 是「有沒有指派」(`operatorIsAssigned` / `operatorIsNotAssigned`),其餘欄是「有沒有值」(`operatorIsSet` / `operatorIsNotSet`);
+//   數字的 `equals` / `not_equals`(`operatorEquals` / `operatorNotEquals`)與文字的 `is` 中文同字,但是另一個 op、另一種比較,各一個鍵。
+// 顯示時:面板 `labels.operatorLabels[op]`(依 op 覆寫,最優先)→ I18nProvider 的這一鍵 → 這裡的預設(data-table-filter-labels.ts)。
+// 英文(lib/i18n/en-us.ts)整套逐字取自 AG Grid advancedFilter(覆蓋表 lib/i18n/en-us-filter-operators.json;BL-128,user 2026-12-01 定),
+// AG Grid 沒有的兩個鍵(has_all_of、相對日期)由 DS 照同一種小寫片語自補、表裡逐個標明(日期不晚於 / 不早於用 AG Grid 原字 <= / >=);2026-12-01 前的 `labelEn` 沒有出處、已刪。
+
+/** 運算子的字,每個鍵一種語意(欄型別寫在各鍵後面) */
+export interface FilterOperatorLabels {
+  /** contains —— 文字 / 網址 */
+  operatorContains: string
+  /** does_not_contain —— 文字 / 網址 */
+  operatorDoesNotContain: string
+  /** is —— 文字 / 網址(字完全相同) */
+  operatorTextIs: string
+  /** is_not —— 文字 / 網址 */
+  operatorTextIsNot: string
+  /** starts_with —— 網址 */
+  operatorStartsWith: string
+  /** ends_with —— 網址 */
+  operatorEndsWith: string
+  /** is_set —— 有值(文字 / 網址 / 數字 / 日期 / 單選 / 多選) */
+  operatorIsSet: string
+  /** is_not_set —— 沒有值(同上) */
+  operatorIsNotSet: string
+  /** equals —— 數字 / 金額 */
+  operatorEquals: string
+  /** not_equals —— 數字 / 金額 */
+  operatorNotEquals: string
+  /** gt —— 數字 / 金額 */
+  operatorGt: string
+  /** gte —— 數字 / 金額 */
+  operatorGte: string
+  /** lt —— 數字 / 金額 */
+  operatorLt: string
+  /** lte —— 數字 / 金額 */
+  operatorLte: string
+  /** is —— 單選 / 人員(就是選的那幾個之一) */
+  operatorIs: string
+  /** is —— 日期(同一天) */
+  operatorDateIs: string
+  /** is_not —— 單選 / 人員 */
+  operatorIsNot: string
+  /** is_before —— 日期 */
+  operatorIsBefore: string
+  /** is_after —— 日期 */
+  operatorIsAfter: string
+  /** is_on_or_before —— 日期 */
+  operatorIsOnOrBefore: string
+  /** is_on_or_after —— 日期 */
+  operatorIsOnOrAfter: string
+  /** is_between —— 日期 */
+  operatorIsBetween: string
+  /** is_relative —— 日期(相對日期) */
+  operatorIsRelative: string
+  /** has_any_of —— 多選 / 多人員 */
+  operatorHasAnyOf: string
+  /** has_all_of —— 多選 / 多人員 */
+  operatorHasAllOf: string
+  /** has_none_of —— 多選 / 多人員 */
+  operatorHasNoneOf: string
+  /** is_set —— 人員 / 多人員(有指派) */
+  operatorIsAssigned: string
+  /** is_not_set —— 人員 / 多人員(沒指派) */
+  operatorIsNotAssigned: string
+  /** is_true —— 是非 */
+  operatorIsTrue: string
+  /** is_false —— 是非 */
+  operatorIsFalse: string
+}
+
+/** 運算子的預設中文(與 2026-12-01 前 registry 寫死的字逐字相同;registry 的 `label` 從這裡取,不寫第二份) */
+// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經面板 `labels.operatorLabels` 或 I18nProvider `data-table-filter-panel.operator*` 換字
+export const FILTER_OPERATOR_DEFAULT_LABELS: FilterOperatorLabels = {
+  operatorContains: '包含',
+  operatorDoesNotContain: '不包含',
+  operatorTextIs: '等於',
+  operatorTextIsNot: '不等於',
+  operatorStartsWith: '開頭為',
+  operatorEndsWith: '結尾為',
+  operatorIsSet: '已設定',
+  operatorIsNotSet: '未設定',
+  operatorEquals: '等於',
+  operatorNotEquals: '不等於',
+  operatorGt: '大於',
+  operatorGte: '大於等於',
+  operatorLt: '小於',
+  operatorLte: '小於等於',
+  operatorIs: '是',
+  operatorDateIs: '是',
+  operatorIsNot: '不是',
+  operatorIsBefore: '早於',
+  operatorIsAfter: '晚於',
+  operatorIsOnOrBefore: '不晚於',
+  operatorIsOnOrAfter: '不早於',
+  operatorIsBetween: '介於',
+  operatorIsRelative: '相對',
+  operatorHasAnyOf: '含其中之一',
+  operatorHasAllOf: '全部包含',
+  operatorHasNoneOf: '不含其中任一',
+  operatorIsAssigned: '已指派',
+  operatorIsNotAssigned: '未指派',
+  operatorIsTrue: '是',
+  operatorIsFalse: '否',
+}
+
+export type FilterOperatorLabelKey = keyof FilterOperatorLabels
+
 // ── OperatorSpec ────────────────────────────────────────────────────────
 
 export interface OperatorSpec {
   /** Internal key, snake_case, immutable for FilterTree serialization */
   op: string
-  /** UI label in zh-TW(暫硬編,留 i18n hook) */
+  /** 預設中文(= `FILTER_OPERATOR_DEFAULT_LABELS[labelKey]`;畫面上的字由面板解析,見上方「運算子的字」) */
   label: string
-  /** Reference label for English / future i18n key */
-  labelEn: string
+  /** 這個運算子字的鍵(I18nProvider `data-table-filter-panel.<labelKey>`) */
+  labelKey: FilterOperatorLabelKey
   /**
    * Value picker shape.
    * date_* shapes auto-promote to datetime_* when includeTime=true(via `getValueShape`).
@@ -48,114 +160,163 @@ export interface OperatorSpec {
   valueShape: ValueShape
 }
 
+/** 一條運算子:預設中文從 FILTER_OPERATOR_DEFAULT_LABELS 取(不另寫字面) */
+const spec = (op: string, labelKey: FilterOperatorLabelKey, valueShape: ValueShape): OperatorSpec =>
+  ({ op, label: FILTER_OPERATOR_DEFAULT_LABELS[labelKey], labelKey, valueShape })
+
 // ── Date Relative Options(13 個,含分組)───────────────────────────────
 // 群組順序 + 排列對齊 Linear / Notion / ClickUp 共識:Past → Current → Future
 // 群內排列:由遠到近(Past:30 → 7 → 月 → 週 → 昨;Future:明 → 週 → 月 → 7 → 30)
 //          中間語義 anchor today/this 排於 Current
+// 字:預設中文住 DATE_RELATIVE_DEFAULT_LABELS(I18nProvider `data-table-filter-panel.relativeDate*` 可換;面板的
+// `labels.relativeDateGroupLabels` / `relativeDateOptionLabels` 依值覆寫,最優先)。
+
+/** 相對日期群組與選項的字 */
+export interface DateRelativeLabels {
+  relativeDateGroupPast: string
+  relativeDateGroupCurrent: string
+  relativeDateGroupFuture: string
+  relativeDatePast30Days: string
+  relativeDatePast7Days: string
+  relativeDateLastMonth: string
+  relativeDateLastWeek: string
+  relativeDateYesterday: string
+  relativeDateToday: string
+  relativeDateThisWeek: string
+  relativeDateThisMonth: string
+  relativeDateTomorrow: string
+  relativeDateNextWeek: string
+  relativeDateNextMonth: string
+  relativeDateNext7Days: string
+  relativeDateNext30Days: string
+}
+
+/** 相對日期的預設中文(與 2026-12-01 前寫死的字逐字相同) */
+// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經面板 `labels.relativeDate*Labels` 或 I18nProvider 換字
+export const DATE_RELATIVE_DEFAULT_LABELS: DateRelativeLabels = {
+  relativeDateGroupPast: '過去',
+  relativeDateGroupCurrent: '目前',
+  relativeDateGroupFuture: '未來',
+  relativeDatePast30Days: '過去 30 天',
+  relativeDatePast7Days: '過去 7 天',
+  relativeDateLastMonth: '上月',
+  relativeDateLastWeek: '上週',
+  relativeDateYesterday: '昨天',
+  relativeDateToday: '今天',
+  relativeDateThisWeek: '本週',
+  relativeDateThisMonth: '本月',
+  relativeDateTomorrow: '明天',
+  relativeDateNextWeek: '下週',
+  relativeDateNextMonth: '下月',
+  relativeDateNext7Days: '未來 7 天',
+  relativeDateNext30Days: '未來 30 天',
+}
+
+const L = DATE_RELATIVE_DEFAULT_LABELS
 
 export const DATE_RELATIVE_GROUPS = [
-  { key: 'past',    label: '過去' },
-  { key: 'current', label: '目前' },
-  { key: 'future',  label: '未來' },
+  { key: 'past',    labelKey: 'relativeDateGroupPast',    label: L.relativeDateGroupPast },
+  { key: 'current', labelKey: 'relativeDateGroupCurrent', label: L.relativeDateGroupCurrent },
+  { key: 'future',  labelKey: 'relativeDateGroupFuture',  label: L.relativeDateGroupFuture },
 ] as const
 
 export const DATE_RELATIVE_OPTIONS = [
   // Past
-  { value: 'past_30_days',  label: '過去 30 天', group: 'past' },
-  { value: 'past_7_days',   label: '過去 7 天',  group: 'past' },
-  { value: 'last_month',    label: '上月',       group: 'past' },
-  { value: 'last_week',     label: '上週',       group: 'past' },
-  { value: 'yesterday',     label: '昨天',       group: 'past' },
+  { value: 'past_30_days',  labelKey: 'relativeDatePast30Days', label: L.relativeDatePast30Days, group: 'past' },
+  { value: 'past_7_days',   labelKey: 'relativeDatePast7Days',  label: L.relativeDatePast7Days,  group: 'past' },
+  { value: 'last_month',    labelKey: 'relativeDateLastMonth',  label: L.relativeDateLastMonth,  group: 'past' },
+  { value: 'last_week',     labelKey: 'relativeDateLastWeek',   label: L.relativeDateLastWeek,   group: 'past' },
+  { value: 'yesterday',     labelKey: 'relativeDateYesterday',  label: L.relativeDateYesterday,  group: 'past' },
   // Current
-  { value: 'today',         label: '今天',       group: 'current' },
-  { value: 'this_week',     label: '本週',       group: 'current' },
-  { value: 'this_month',    label: '本月',       group: 'current' },
+  { value: 'today',         labelKey: 'relativeDateToday',      label: L.relativeDateToday,      group: 'current' },
+  { value: 'this_week',     labelKey: 'relativeDateThisWeek',   label: L.relativeDateThisWeek,   group: 'current' },
+  { value: 'this_month',    labelKey: 'relativeDateThisMonth',  label: L.relativeDateThisMonth,  group: 'current' },
   // Future
-  { value: 'tomorrow',      label: '明天',       group: 'future' },
-  { value: 'next_week',     label: '下週',       group: 'future' },
-  { value: 'next_month',    label: '下月',       group: 'future' },
-  { value: 'next_7_days',   label: '未來 7 天',  group: 'future' },
-  { value: 'next_30_days',  label: '未來 30 天', group: 'future' },
+  { value: 'tomorrow',      labelKey: 'relativeDateTomorrow',   label: L.relativeDateTomorrow,   group: 'future' },
+  { value: 'next_week',     labelKey: 'relativeDateNextWeek',   label: L.relativeDateNextWeek,   group: 'future' },
+  { value: 'next_month',    labelKey: 'relativeDateNextMonth',  label: L.relativeDateNextMonth,  group: 'future' },
+  { value: 'next_7_days',   labelKey: 'relativeDateNext7Days',  label: L.relativeDateNext7Days,  group: 'future' },
+  { value: 'next_30_days',  labelKey: 'relativeDateNext30Days', label: L.relativeDateNext30Days, group: 'future' },
 ] as const
 
 // ── Per-columnType op definitions ───────────────────────────────────────
 
 const STRING_OPS: OperatorSpec[] = [
-  { op: 'contains',         label: '包含',       labelEn: 'contains',          valueShape: 'text' },
-  { op: 'does_not_contain', label: '不包含',     labelEn: 'does not contain',  valueShape: 'text' },
-  { op: 'is',               label: '等於',       labelEn: 'is',                valueShape: 'text' },
-  { op: 'is_not',           label: '不等於',     labelEn: 'is not',            valueShape: 'text' },
-  { op: 'is_set',           label: '已設定',     labelEn: 'is set',            valueShape: 'none' },
-  { op: 'is_not_set',       label: '未設定',     labelEn: 'is not set',        valueShape: 'none' },
+  spec('contains',         'operatorContains',       'text'),
+  spec('does_not_contain', 'operatorDoesNotContain', 'text'),
+  spec('is',               'operatorTextIs',         'text'),
+  spec('is_not',           'operatorTextIsNot',      'text'),
+  spec('is_set',           'operatorIsSet',          'none'),
+  spec('is_not_set',       'operatorIsNotSet',       'none'),
 ]
 
 const URL_OPS: OperatorSpec[] = [
-  { op: 'contains',         label: '包含',       labelEn: 'contains',          valueShape: 'text' },
-  { op: 'does_not_contain', label: '不包含',     labelEn: 'does not contain',  valueShape: 'text' },
-  { op: 'is',               label: '等於',       labelEn: 'is',                valueShape: 'text' },
-  { op: 'is_not',           label: '不等於',     labelEn: 'is not',            valueShape: 'text' },
-  { op: 'starts_with',      label: '開頭為',     labelEn: 'starts with',       valueShape: 'text' },
-  { op: 'ends_with',        label: '結尾為',     labelEn: 'ends with',         valueShape: 'text' },
-  { op: 'is_set',           label: '已設定',     labelEn: 'is set',            valueShape: 'none' },
-  { op: 'is_not_set',       label: '未設定',     labelEn: 'is not set',        valueShape: 'none' },
+  spec('contains',         'operatorContains',       'text'),
+  spec('does_not_contain', 'operatorDoesNotContain', 'text'),
+  spec('is',               'operatorTextIs',         'text'),
+  spec('is_not',           'operatorTextIsNot',      'text'),
+  spec('starts_with',      'operatorStartsWith',     'text'),
+  spec('ends_with',        'operatorEndsWith',       'text'),
+  spec('is_set',           'operatorIsSet',          'none'),
+  spec('is_not_set',       'operatorIsNotSet',       'none'),
 ]
 
 const NUMBER_OPS: OperatorSpec[] = [
-  { op: 'equals',           label: '等於',       labelEn: '=',                 valueShape: 'number' },
-  { op: 'not_equals',       label: '不等於',     labelEn: '≠',                 valueShape: 'number' },
-  { op: 'gt',               label: '大於',       labelEn: '>',                 valueShape: 'number' },
-  { op: 'gte',              label: '大於等於',   labelEn: '≥',                 valueShape: 'number' },
-  { op: 'lt',               label: '小於',       labelEn: '<',                 valueShape: 'number' },
-  { op: 'lte',              label: '小於等於',   labelEn: '≤',                 valueShape: 'number' },
-  { op: 'is_set',           label: '已設定',     labelEn: 'is set',            valueShape: 'none' },
-  { op: 'is_not_set',       label: '未設定',     labelEn: 'is not set',        valueShape: 'none' },
+  spec('equals',           'operatorEquals',         'number'),
+  spec('not_equals',       'operatorNotEquals',      'number'),
+  spec('gt',               'operatorGt',             'number'),
+  spec('gte',              'operatorGte',            'number'),
+  spec('lt',               'operatorLt',             'number'),
+  spec('lte',              'operatorLte',            'number'),
+  spec('is_set',           'operatorIsSet',          'none'),
+  spec('is_not_set',       'operatorIsNotSet',       'none'),
 ]
 
 const DATE_OPS: OperatorSpec[] = [
-  { op: 'is',               label: '是',         labelEn: 'is',                valueShape: 'date_single' },
-  { op: 'is_before',        label: '早於',       labelEn: 'before',            valueShape: 'date_single' },
-  { op: 'is_after',         label: '晚於',       labelEn: 'after',             valueShape: 'date_single' },
-  { op: 'is_on_or_before',  label: '不晚於',     labelEn: 'on or before',      valueShape: 'date_single' },
-  { op: 'is_on_or_after',   label: '不早於',     labelEn: 'on or after',       valueShape: 'date_single' },
-  { op: 'is_between',       label: '介於',       labelEn: 'between',           valueShape: 'date_range' },
-  { op: 'is_relative',      label: '相對',       labelEn: 'relative',          valueShape: 'date_relative' },
-  { op: 'is_set',           label: '已設定',     labelEn: 'is set',            valueShape: 'none' },
-  { op: 'is_not_set',       label: '未設定',     labelEn: 'is not set',        valueShape: 'none' },
+  spec('is',               'operatorDateIs',         'date_single'),
+  spec('is_before',        'operatorIsBefore',       'date_single'),
+  spec('is_after',         'operatorIsAfter',        'date_single'),
+  spec('is_on_or_before',  'operatorIsOnOrBefore',   'date_single'),
+  spec('is_on_or_after',   'operatorIsOnOrAfter',    'date_single'),
+  spec('is_between',       'operatorIsBetween',      'date_range'),
+  spec('is_relative',      'operatorIsRelative',     'date_relative'),
+  spec('is_set',           'operatorIsSet',          'none'),
+  spec('is_not_set',       'operatorIsNotSet',       'none'),
 ]
 
 const SELECT_OPS: OperatorSpec[] = [
-  { op: 'is',               label: '是',         labelEn: 'is',                valueShape: 'select_multi' },
-  { op: 'is_not',           label: '不是',       labelEn: 'is not',            valueShape: 'select_multi' },
-  { op: 'is_set',           label: '已設定',     labelEn: 'is set',            valueShape: 'none' },
-  { op: 'is_not_set',       label: '未設定',     labelEn: 'is not set',        valueShape: 'none' },
+  spec('is',               'operatorIs',             'select_multi'),
+  spec('is_not',           'operatorIsNot',          'select_multi'),
+  spec('is_set',           'operatorIsSet',          'none'),
+  spec('is_not_set',       'operatorIsNotSet',       'none'),
 ]
 
 const MULTI_SELECT_OPS: OperatorSpec[] = [
-  { op: 'has_any_of',       label: '含其中之一', labelEn: 'Any',               valueShape: 'select_multi' },
-  { op: 'has_all_of',       label: '全部包含',   labelEn: 'All',               valueShape: 'select_multi' },
-  { op: 'has_none_of',      label: '不含其中任一', labelEn: 'None of',         valueShape: 'select_multi' },
-  { op: 'is_set',           label: '已設定',     labelEn: 'is set',            valueShape: 'none' },
-  { op: 'is_not_set',       label: '未設定',     labelEn: 'is not set',        valueShape: 'none' },
+  spec('has_any_of',       'operatorHasAnyOf',       'select_multi'),
+  spec('has_all_of',       'operatorHasAllOf',       'select_multi'),
+  spec('has_none_of',      'operatorHasNoneOf',      'select_multi'),
+  spec('is_set',           'operatorIsSet',          'none'),
+  spec('is_not_set',       'operatorIsNotSet',       'none'),
 ]
 
 const PERSON_OPS: OperatorSpec[] = [
-  { op: 'is',               label: '是',         labelEn: 'is',                valueShape: 'person_multi' },
-  { op: 'is_not',           label: '不是',       labelEn: 'is not',            valueShape: 'person_multi' },
-  { op: 'is_set',           label: '已指派',     labelEn: 'is set',            valueShape: 'none' },
-  { op: 'is_not_set',       label: '未指派',     labelEn: 'is not set',        valueShape: 'none' },
+  spec('is',               'operatorIs',             'person_multi'),
+  spec('is_not',           'operatorIsNot',          'person_multi'),
+  spec('is_set',           'operatorIsAssigned',     'none'),
+  spec('is_not_set',       'operatorIsNotAssigned',  'none'),
 ]
 
 const MULTI_PERSON_OPS: OperatorSpec[] = [
-  { op: 'has_any_of',       label: '含其中之一', labelEn: 'Any',               valueShape: 'person_multi' },
-  { op: 'has_all_of',       label: '全部包含',   labelEn: 'All',               valueShape: 'person_multi' },
-  { op: 'has_none_of',      label: '不含其中任一', labelEn: 'None of',         valueShape: 'person_multi' },
-  { op: 'is_set',           label: '已指派',     labelEn: 'is set',            valueShape: 'none' },
-  { op: 'is_not_set',       label: '未指派',     labelEn: 'is not set',        valueShape: 'none' },
+  spec('has_any_of',       'operatorHasAnyOf',       'person_multi'),
+  spec('has_all_of',       'operatorHasAllOf',       'person_multi'),
+  spec('has_none_of',      'operatorHasNoneOf',      'person_multi'),
+  spec('is_set',           'operatorIsAssigned',     'none'),
+  spec('is_not_set',       'operatorIsNotAssigned',  'none'),
 ]
 
 const BOOLEAN_OPS: OperatorSpec[] = [
-  { op: 'is_true',          label: '是',         labelEn: 'is checked',        valueShape: 'none' },
-  { op: 'is_false',         label: '否',         labelEn: 'is not checked',    valueShape: 'none' },
+  spec('is_true',          'operatorIsTrue',         'none'),
+  spec('is_false',         'operatorIsFalse',        'none'),
 ]
 
 /**

@@ -48,18 +48,21 @@ Field 和 Field Controls（Input / NumberInput / DatePicker / Select / Combobox 
 </Field>
 ```
 
-子元件有四種 slot：
+子元件有五種 slot：
 
 | Slot | 元件 | 職責 |
 |---|---|---|
 | label | `<FieldLabel>` | 欄位名稱，handles required 星號、disabled 灰化、htmlFor 連結 |
+| label action | `<FieldLabelAction>` | 欄位的次要動作(重設 / 全選 / 從範本帶入),畫在標籤行右端(見下方「Field 次要 action 的預留位置」;0.1.0-beta.158) |
 | control | 任何非 label/desc/error 的 child | 輸入元件本體（Input、Checkbox、Switch...） |
 | description | `<FieldDescription>` | 次要說明文字，fg-secondary;控件(Input / Textarea `showCount`)的字數計數畫在**這一行的右端**,沒有說明時這一行只有計數(user 2026-11-26 第五輪決策卡 C7 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」;規則住 `./field-controls.spec.md`「字數計數」) |
 | error | `<FieldError>` | 錯誤訊息，error-text 色，`role="alert"`，無內容時不渲染 |
 
 子元件寫法採**扁平結構**（直接作為 Field children），Field 內部用 `displayName` 判別 slot 類型並自動組合。consumer 不需要包 wrapper。
 
-### Field 次要 action 的預留位置（canonical,尚未實作）
+### Field 次要 action 的預留位置(`<FieldLabelAction>`)
+
+(0.1.0-beta.158 前本段標題是「Field 次要 action 的預留位置（canonical,尚未實作）」—— 只有規則、沒有元件;0.1.0-beta.151 帳本條目以那個標題指到這裡。)
 
 Field 若需要次要 action（如「重設」「全選」「從範本帶入」），**唯一預留位置 = label 行最右端**（label 與 action 兩端對齊）：
 
@@ -67,7 +70,33 @@ Field 若需要次要 action（如「重設」「全選」「從範本帶入」�
 - 硬約束：**不得增加 label 行高度**（避免 field 被撐高）。等高機制之外還需三個盒模型條件缺一不可：(1) **零垂直 padding、無固定高度盒**——禁用 DS `Button`（xs 也自帶 `h-field-xs` 固定盒 + 自身 leading，`button.tsx` xs variant），必須是純文字元素；(2) **單行 `whitespace-nowrap`**（換行即行盒 ×2）；(3) **不得用 padding 把盒子撐大**（padding 直接長高 label 行）；也**不得在文字外加一圈看不見的邊**——命中區恆等於可視／懸停回饋的形狀，超連結樣文字的目標就是那行文字本身（owner = `ds-canonical/references/hit-area-canonical.md`）。underline／focus ring 不佔佈局，無礙。**2026-09-24 更正**：原文寫「hit target 以 pseudo-element／負 margin 擴大，不得用 padding 滿足 a11y 觸控目標」——「滿足 a11y 觸控目標」這個依據已撤回（本 DS 以滑鼠指標的精度為前提，不拿觸控尺寸建議當依據），連帶那個外擴處方也不再成立；保留的只有「不得用 padding」這條不增高的機制。
 - 此位置是 field 次要 action 的**專屬 slot**——禁止把次要 action 放在 control 下方、error 位置或 field 外圍（那些位置屬 description/error/表單層動作）。
 - 對齊世界級：Polaris TextField `labelAction`（https://polaris.shopify.com/components/selection-and-input/text-field 的「With label action」example；2026-08-05 WebFetch 驗證 prop 存在）。
-- 狀態：**2026-08-05 user 拍板記錄,尚未實作**。實作時走 `<FieldLabelAction>` 類 slot + `/component-quality-gate`；在那之前任何 story/產品範例**不得**自行發明次要 action 擺位（anchor：PeoplePicker 多人 story 曾把 play() 測試用「重設協作者」按鈕誤植為 control 下方的產品 UI,2026-08-05 移除）。
+- 狀態：**2026-08-05 user 拍板記錄,0.1.0-beta.158 實作為 `<FieldLabelAction>`**(BL-016)。出處(M36):repo 裡沒有 08-05 的逐字原話,只有兩個 commit 的轉述 —— fa508776「Field spec 增補「Field 次要 action 的預留位置」canonical(user 2026-08-05 拍板,僅記錄不實作)」、2ec2f3fe「user 2026-08-05 確認:同字級+同行高即天然等高」;本段上面幾條就是那次記下的規則,實作照它們,不另加規則。仍然**不得**把次要 action 放到別的位置(anchor：PeoplePicker 多人 story 曾把 play() 測試用「重設協作者」按鈕誤植為 control 下方的產品 UI,2026-08-05 移除）。
+
+**用法**:寫成 Field 的直接子元素(扁平結構,同其他 slot;Field 依 `displayName` 認出它),Field 把它交給 `FieldLabel` 畫在標籤行右端:
+
+```tsx
+<Field>
+  <FieldLabel>描述</FieldLabel>
+  <FieldLabelAction onClick={applyTemplate}>從範本帶入</FieldLabelAction>
+  <Textarea … />
+</Field>
+```
+
+**實作的落地**(`field.tsx` `FieldLabelAction` / `FieldLabel`;上面規則以外的細節是【AI 推導】,依據逐條附上):
+
+| 項目 | 做法 | 依據 |
+|---|---|---|
+| 元素 | 原生 `<button type="button">`,字級行高 = `FIELD_TEXT_CLASS`(同 FieldLabel)、`whitespace-nowrap`、沒有任何內距 / 高度 class | 上面「形式」「硬約束」(1)(2)(3) |
+| 顏色與字重 | 主色字、滑過 `primary-hover`、按下 `primary-active`、`font-medium`,同 Button `link` variant(`../Button/button.tsx` `link:` 那一組);滑過瞬間換色 | 「超連結樣文字」= DS 既有的連結樣按鈕長相(M23);`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」 |
+| 標籤行 | `[標籤(可換行)][動作(貼右端、不縮)]`,兩者 `items-start`、間距 `gap-x-3` | 兩端對齊;同「說明在左、計數在右端」那一行(`./field-controls.spec.md`「字數計數」,`field-count.tsx` `FieldDescriptionRow`)。長標籤換行時動作停在第一行右端,不另起一行(Polaris `LabelWrapper` 是 `flex-wrap: wrap`([Labelled.module.css](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Labelled/Labelled.module.css#L19-L23)),動作會掉到下一行 = 標籤行變高,違反上面的硬約束,不跟) |
+| 水平排 | 動作在標籤欄的右端(標籤欄 = 水平排的「label 行」);對齊公式(第一行中線對控件中線)照舊作用在整行上 | 「label 行最右端」逐字落地;`labelWidth` 不寫時標籤欄寬 = 標籤 + 12 + 動作 |
+| 不在 `<label>` 裡 | 有動作時 FieldLabel 拆成「外層 span + 內層 `<label>` 只包星號與文字」,動作是它的兄弟;點標籤行其他空白處照舊交給控件 | 同 `info` ⓘ 那一條(HTML 不准 `<label>` 含按鈕,`FieldLabel` 註解;2026-11-26 C8 (b)) |
+| 停用 | Field `disabled`(或 `mode="disabled"`)→ 動作跟著停用(停用色、不能按);也收自己的 `disabled`。**按了之後自己變停用**(「重設」把值改回預設)或握著焦點時 Field 被停用:焦點留在動作上(`aria-disabled` + 擋觸發,焦點離開後才換回原生停用;與 Button 同一份 `lib/focusable-disabled.ts`;2026-12-01 規格核對抓到修前掉到 `<body>`) | M24 停用優先;`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」 |
+| 讀屏 | 名稱 = 按鈕上的字;`aria-describedby` 預設指向這個欄位的標籤,同一頁好幾個「重設」時聽得出是哪一欄 | WCAG 2.4.4「Link Purpose (In Context)」的「programmatically determined link context」 |
+| 沒有 FieldLabel | 不畫(開發模式 console 警告) | 沒有標籤行 = 沒有這個位置;Polaris `Labelled` 同樣只在有 `label` 時才畫 action:`const labelMarkup = label ? (`(`actionMarkup` 在它裡面,[來源](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Labelled/Labelled.tsx)) |
+| 唯讀 / 純顯示 | 照畫,不自動藏 —— 給不給由產品決定(它通常會改值,唯讀時通常不給) | Field 只管版面與狀態,不替產品決定要不要有動作(本檔「定位」) |
+
+**閘**:`scripts/field-label-binding-invariant.mjs` 保證(三)(打包 DS 原始碼、渲染後比對:動作不在 `<label>` 裡、標籤文字不含動作的字、for / id 照舊、`aria-describedby` 指向標籤、停用跟著 Field、沒有 FieldLabel 不畫、動作沒有內距 / 高度 class 且單行;`--selftest` 把動作塞回 `<label>` 裡、拿掉 nowrap、加內距各自必紅)。標籤行高不變的像素量測在展示「標籤行次要動作(量測用)」那一則(本機與審查用)。
 
 ---
 
@@ -222,7 +251,8 @@ Field 透過 Context 暴露以下狀態給子元件（Primitive 可以透過 `us
 | `size` | Control 自動同步尺寸（sm / md / lg） |
 | `orientation` | FieldLabel 的垂直對齊策略（horizontal 模式套用 padding-top 公式） |
 | `hasFieldWrapper` | Primitive 讀到此旗標時應忽略自己的 label / description prop，由 FieldLabel / FieldDescription 接管 |
-| `registerControlError` | Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(畫法同 `<FieldError>`);使用端的 `<FieldError>` 有字時以使用端為準、只出一行。2026-11-22 起,目前只有 LinkInput 用(`../LinkInput/link-input.spec.md`「錯誤說明」);沒有 control 宣告時 Field 畫面不變。`registerControlCount` / `countId` 同一種做法:Input / Textarea 開 `showCount` 時把字數交給 Field 畫在說明那一行的右端,`countId` = 計數那一格的 id(2026-11-26,`./field-controls.spec.md`「字數計數」) |
+| `registerControlError` | Control 把**自己驗出來的**錯誤說明交給 Field 的錯誤區畫(畫法同 `<FieldError>`);使用端的 `<FieldError>` 有字時以使用端為準、只出一行。2026-11-22 起 LinkInput 用(`../LinkInput/link-input.spec.md`「錯誤說明」),2026-12-01 起 Input / Textarea 的「超過上限 N 字」也用(`./field-controls.spec.md`「字數計數」超過上限,BL-139);沒有 control 宣告時 Field 畫面不變。`registerControlCount` / `countId` 同一種做法:Input / Textarea 開 `showCount` 時把字數交給 Field 畫在說明那一行的右端,`countId` = 計數那一格的 id(2026-11-26,`./field-controls.spec.md`「字數計數」) |
+| `registerControlHeight` | 控件宣告撐滿(`'fill'`;2026-12-01 起,目前只有 Textarea `height="fill"`,`../Textarea/textarea.spec.md`「Rows / 高度控制」,BL-154):Field 的根在所在的 flex 直欄裡長高(`grow`),控件那一層也長高、改成直欄讓控件撐滿;水平排時右欄撐高、標籤仍靠上。Field 包在 FieldGroup 裡時向那一組登記,那一組(與外層的組)跟著長高。同 `registerControlCount` 的做法;沒有 control 宣告時 Field 畫面不變 |
 
 ### Control 偏好尺寸（`fieldPreferredSize`）SSOT
 
@@ -270,8 +300,8 @@ Field 未收到顯式 `size` 時，依序取 **顯式 prop → control 宣告的
 label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel info="說明文字">`。
 
 - **ⓘ = 公開元件 `InfoTooltip`**(`../InfoTooltip/info-tooltip.spec.md`,長相、游標、讀屏名稱、尺寸的規則與出處住那裡,本處不重述)。與 label 間距 `gap-1`(4px);標籤裡固定 16(`size="md"`:標籤字級固定 text-body,不隨欄位尺寸變)
-- **結構:ⓘ 不住在 `<label>` 裡**(2026-11-26,產品 canary 回報 C8 (b)):ⓘ 是 `<button>`,HTML 規定 `<label>` 不得含其他可被標籤的元素(WHATWG HTML「The label element」內容模型:https://html.spec.whatwg.org/multipage/forms.html#the-label-element);住在裡面時控件的讀屏名稱會把說明文字一起念進去。有 ⓘ 時外層改 `<span>` 帶同一組版面 class 與 `data-field-slot="label"`,`<label>`(id / for)只包星號 + 標籤文字,ⓘ 是它的兄弟(`field.tsx:464-474`、`field.tsx:504-515`)。外觀、間距、ⓘ 的滑過 / 聚焦行為不變;**點擊範圍也不變**:修前整個標籤列都是 `<label>`(直排時撐滿整列、橫排時是整個標籤欄),點文字右邊或文字與 ⓘ 之間的空白會交給控件 —— 拆開後外層把點在空白處的那一下轉成點 `<label>`,交給瀏覽器原生的 label 行為;點 `<label>` 本身照原生、點 ⓘ 是看說明,都不轉(`field.tsx:484-488`;範例 `field.stories.tsx`「標籤旁的說明圖示」的 play 逐一點 ⓘ / 空白 / 間隙 / 文字,量焦點與控件收到幾次 click —— 一下只交給控件一次,勾選類控件不會一下切兩次)。沒有 ⓘ 時仍是單一 `<label>`
-- **disabled 時整顆不渲染**(`field.tsx:471`)— info 是滑過／聚焦才浮出的補充說明,非類型身份 indicator,non-editable 隱藏
+- **結構:ⓘ 不住在 `<label>` 裡**(2026-11-26,產品 canary 回報 C8 (b)):ⓘ 是 `<button>`,HTML 規定 `<label>` 不得含其他可被標籤的元素(WHATWG HTML「The label element」內容模型:https://html.spec.whatwg.org/multipage/forms.html#the-label-element);住在裡面時控件的讀屏名稱會把說明文字一起念進去。有 ⓘ 時外層改 `<span>` 帶同一組版面 class 與 `data-field-slot="label"`,`<label>`(id / for)只包星號 + 標籤文字,ⓘ 是它的兄弟(`field.tsx:500-512`、`field.tsx:531-551`)。外觀、間距、ⓘ 的滑過 / 聚焦行為不變;**點擊範圍也不變**:修前整個標籤列都是 `<label>`(直排時撐滿整列、橫排時是整個標籤欄),點文字右邊或文字與 ⓘ 之間的空白會交給控件 —— 拆開後外層把點在空白處的那一下轉成點 `<label>`,交給瀏覽器原生的 label 行為;點 `<label>` 本身照原生、點 ⓘ 是看說明,都不轉(`field.tsx:524-529`;範例 `field.stories.tsx`「標籤旁的說明圖示」的 play 逐一點 ⓘ / 空白 / 間隙 / 文字,量焦點與控件收到幾次 click —— 一下只交給控件一次,勾選類控件不會一下切兩次)。沒有 ⓘ 時仍是單一 `<label>`
+- **disabled 時整顆不渲染**(`field.tsx:507`)— info 是滑過／聚焦才浮出的補充說明,非類型身份 indicator,non-editable 隱藏
 - **FieldLabel 以外要放 ⓘ**(設定列標題、區塊標題旁):用 `InfoTooltip`。2026-11-27 前本條寫「不另做公開的說明圖示元件,在既有圖示槽位換成 info 圖示、掛 Tooltip」—— 公開零件做不出可聚焦又不上底色的 ⓘ,依 user 2026-11-27 決策頁第 8 題選「甲 公開說明圖示元件」改寫;設計定位與 C8 原話移到 `../InfoTooltip/info-tooltip.spec.md`「定位」。
 - 範例:`field.stories.tsx`「標籤旁的說明圖示」
 
@@ -281,16 +311,16 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 
 - `invalid` 透過 context 讓 Control 顯示 error 邊框、自動 `aria-invalid`
 - `errorId` 讓 Control 自動 `aria-errormessage`
-- `descriptionId` 讓 Control 自動 `aria-describedby`;開了字數計數時再接 `countId`(說明在前、計數在後;`./field-controls.spec.md`「字數計數」)
+- `descriptionId` 讓 Control 自動 `aria-describedby`;開了字數計數時再接 `countId`(說明在前、計數在後;`./field-controls.spec.md`「字數計數」),「超過上限」那一行出現時再接 `errorId`
 - `<FieldError>` 自帶 `role="alert"` 並有 id = `errorId`
 - 無 children 的 `<FieldError>` 不渲染，不佔位
-- 控件自己驗出來的錯誤(目前只有 LinkInput 的網址格式)經 `registerControlError` 由 Field 畫在同一個錯誤區、同一個 `errorId`;使用端的 `<FieldError>` 有字時只畫使用端那行(一個欄位只有一行錯誤)
+- 控件自己驗出來的錯誤(LinkInput 的網址格式、Input / Textarea 的超過字數上限)經 `registerControlError` 由 Field 畫在同一個錯誤區、同一個 `errorId`;使用端的 `<FieldError>` 有字時只畫使用端那行(一個欄位只有一行錯誤)
 
 ### 產品自己寫的控件怎麼接 aria-*(2026-11-26)
 
-上面的「自動」只發生在 DS 控件身上:它們從 `field-context.ts` 讀 `useFieldContext()`,那支是 DS 內部用的,套件沒有匯出(`field.tsx:51-52`;`index.ts` 只匯出 `field` 與 `field-types`)。產品放進 Field 的自訂控件(自己畫的滑桿、評分條、色票格)要讀 Field 的狀態(四個 id、invalid / required / disabled / mode / size)時,用根出口公開的 `useFieldState()`,API 只住在上方「FieldContext」段(本檔 :211);不用 hook 時照下面手動接,不必讀 context:
+上面的「自動」只發生在 DS 控件身上:它們從 `field-context.ts` 讀 `useFieldContext()`,那支是 DS 內部用的,套件沒有匯出(`field.tsx:52-53`;`index.ts` 只匯出 `field` 與 `field-types`)。產品放進 Field 的自訂控件(自己畫的滑桿、評分條、色票格)要讀 Field 的狀態(四個 id、invalid / required / disabled / mode / size)時,用根出口公開的 `useFieldState()`,API 只住在上方「FieldContext」段(本檔 :211);不用 hook 時照下面手動接,不必讀 context:
 
-1. **給 Field 一個 `id`**。Field 由它推出其餘三個 id,規則固定(`field.tsx:212-215`):標籤 `${id}-label`、說明 `${id}-description`、錯誤 `${id}-error`;`<FieldDescription>` / `<FieldError>` 沒傳 `id` 時就用這兩個(`field.tsx:539`、`:584`),傳了 `id` 則以傳入的為準。
+1. **給 Field 一個 `id`**。Field 由它推出其餘三個 id,規則固定(`field.tsx:219-222`):標籤 `${id}-label`、說明 `${id}-description`、錯誤 `${id}-error`;`<FieldDescription>` / `<FieldError>` 沒傳 `id` 時就用這兩個(`field.tsx:648`、`:584`),傳了 `id` 則以傳入的為準。
 2. **控件自己掛 aria-***:`id={id}`、`aria-labelledby="${id}-label"`(`<label for>` 只標得到原生可被標籤的元素,`role="slider"` 這類自訂元素要靠 `aria-labelledby`)、有說明時 `aria-describedby="${id}-description"`、有錯誤時 `aria-errormessage="${id}-error"` + `aria-invalid="true"`;`required` 時掛 `aria-required="true"`。沒有說明 / 錯誤時不要掛指向不存在元素的 id。
 3. **錯誤狀態跟同一個 `invalid` 走**:`<Field invalid>` 決定 FieldError 是否該出現,控件的 `aria-invalid` 用同一個值,兩者不會各說各話。
 
@@ -339,7 +369,7 @@ Button 的 height 與 `field-height` 共用同一組 token,放進 inline control
 | 是 | 否 |
 |---|---|
 | ✅ Upload(產生 file value) | ❌ 表單 submit / cancel(form action:跟在欄位後面,或放進浮層 / 面板的 footer) |
-| ✅ Picker opener(開對話框選 value) | ❌ 「重設此欄位」(欄位的次要 action:放到標籤行右端,見上方「Field 次要 action 的預留位置」;不是 control。2026-11-26 前這格寫「可放到 endAction 或 description 旁」,與該段「唯一預留位置 = label 行最右端」「禁止把次要 action 放在 control 下方」矛盾,已改;`<FieldLabelAction>` 還沒實作,狀態見該段) |
+| ✅ Picker opener(開對話框選 value) | ❌ 「重設此欄位」(欄位的次要 action:放到標籤行右端,見上方「Field 次要 action 的預留位置」;不是 control。2026-11-26 前這格寫「可放到 endAction 或 description 旁」,與該段「唯一預留位置 = label 行最右端」「禁止把次要 action 放在 control 下方」矛盾,已改;寫法 = `<FieldLabelAction>`(0.1.0-beta.158),見該段) |
 | ✅ Connect OAuth(產生 token value) | ❌ 頁面導覽、刪除整筆資料(page action) |
 
 **規則**:Button 是 control 時通常 inline(高度 = field-height);若是 block 類的「上傳區塊」(FileDropzone),則該元件本身宣告為 block primitive。
@@ -410,7 +440,7 @@ Field 內的資料輸入控件（Input / NumberInput / DatePicker / Select / Com
 
 **欄位自己的浮層開著 = 維持聚焦的框**(本節是這條規則的唯一出處;其他規格與程式註解只指過來,不重述):
 - **規則與優先序**:欄位 + 它自己打開的浮層(選單 / 月曆 / 時間面板)= 同一個欄位,所以浮層開著時外框維持聚焦的樣子,不看焦點留在欄位裡還是已搬進浮層。優先序:錯誤 > 自己的浮層開著 = 聚焦 > 滑過 > 預設 —— 錯誤欄位開著仍是 `--error` 紅框;開著又滑過仍是聚焦的框(兩條都帶 `!`,不被 `hover:` 蓋回去)。只有 wrapper 型宿主有這條,而且只在編輯模式(`<textarea>` 自己是宿主,沒有浮層)。**來源**:規則是 AI 建議、user 2026-11-12 採納(逐字句首「我覺得可以照你建議」;全句後半談的是工作方式,不是這條規則)。2026-11-12 前本表寫「open = 維持自己的 hover 框」(開著是滑過的灰;錯誤欄位是 `--error-hover`)—— 2026-11-12 查核那一條查無 user 原話,而且框色取決於焦點落在哪(改前實測:不可打字的 Select 開著是灰、可打字的日期欄位按 ↓ 打開由藍變灰),已退役。同一個想法早已管「離開欄位才算 blur」(`../../lib/composite-field-focus.ts` 檔頭)。**併排欄位組**:成員自己的浮層開著時,跟聚焦同一層、浮到鄰居上面(不然聚焦的框被相鄰那格的邊框蓋掉一邊;這一條是 AI 推導),而且壓過鄰居的滑過(下方「併排欄位組:聚焦 / 開著壓過滑過」),疊放規則住 `../FieldControlGroup/field-control-group.spec.md`「States」。
-- **記號**:外框只認欄位自己掛的 `data-field-open`(屬性存在 = 開著)。唯一寫入者 = `../../lib/composite-field-focus.ts` 的 `fieldOpenProps`;每個欄位的外框宿主自己展開 `fieldOpenProps(open)`,而且寫在 consumer 傳進來的 props 之後(Select / Combobox(PeoplePicker 走這兩支)/ DatePicker / 日期區間 / TimePicker,共 5 處)—— 外面傳同名屬性蓋不掉,記號也不會落到不是欄位的觸發點上。**產品自己做的欄位控件**(DS 沒有的,例:接第三方富文字編輯器;2026-11-28 BL-049,workspace 回報):`fieldOpenProps` 從根出口公開,控件自己的主浮層開著時同樣在外框宿主上、consumer 的 props 之後展開 `{...fieldOpenProps(open)}` —— 唯一公開的寫法,手寫屬性仍由 hook A.3.4 擋;DS 裡讀這個記號的是 `field-wrapper.tsx` 的外框(開著的框只住那裡,A.3.3c)與 `../FieldControlGroup/field-control-group.tsx` 的疊放。命名(3 重 test):① 沿用既有名字,DS 同類「回傳要展開的記號 props」的函式都是名詞 + `Props`(`fieldFramelessValueProps` / `readonlyTabStopProps` / `escapeLayerProps`);② 要展開到元素上的 props 以 `…Props` 命名:React Aria `fieldProps: AriaLabelingProps & DOMProps;`([useLabel.ts#L31](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/label/useLabel.ts#L31))、MUI `getListboxProps: (other = {}) => ({`([useAutocomplete.js#L1546](https://github.com/mui/material-ui/blob/e2683473c5d0e1982ba90a7f093373a18859031a/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1546)),2026-11-28 讀取;③ DS 沒有別的 `fieldOpenProps`。**不認 Radix 通用的 `data-state="open"`**:那個屬性任何一層 Trigger 都會寫,外面的浮層把欄位元件當觸發點時,Radix Slot 會把外面那層的值蓋到欄位外框上 —— 2026-11-13 拿「認 `data-state`」的寫法實測 84 格:外面的浮層開著 → 欄位假藍 35 / 35;外面包了一層 → 欄位自己開著卻是灰 36 / 42(同檔檔頭最後一段);改認記號之後同一組重量,兩項都是 0(0 / 35、0 / 42)。這組數字來自一次性探針(不在 repo);同一件事的常駐檢查是瀏覽器閘 `field-open-border-invariant.mjs` 的 X 列。記號這個做法是 AI 的工程判斷(2026-11-13),不是 user 的決定。**關掉之後**:記號消失,框色回到純 focus 機制 —— 選完選項 Radix `onCloseAutoFocus` 把焦點還給欄位 → `focus-within` → 藍;點外面離開 → 焦點移外 → 灰。
+- **記號**:外框只認欄位自己掛的 `data-field-open`(屬性存在 = 開著)。唯一寫入者 = `../../lib/composite-field-focus.ts` 的 `fieldOpenProps`;每個欄位的外框宿主自己展開 `fieldOpenProps(open)`,而且寫在 consumer 傳進來的 props 之後(Select / Combobox(PeoplePicker 走這兩支)/ DatePicker / 日期區間 / TimePicker,共 5 處)—— 外面傳同名屬性蓋不掉,記號也不會落到不是欄位的觸發點上。**產品自己做的欄位控件**(DS 沒有的,例:接第三方富文字編輯器;2026-11-28 BL-049,workspace 回報):`fieldOpenProps` 從根出口公開,控件自己的主浮層開著時同樣在外框宿主上、consumer 的 props 之後展開 `{...fieldOpenProps(open)}` —— 唯一公開的寫法,手寫屬性仍由 hook A.3.4 擋;**外框本身用根出口的 `fieldChromeVariants({ mode, error })`**(2026-12-01,BL-149:BL-049 只公開了記號、讀記號的外框仍是內部的,產品照公開寫法做就被 A.3.3c 擋;現在把 `field-wrapper.tsx` 那一份外框 class —— 靜止 / 滑過 / 聚焦 / 開著 / 錯誤 / 唯讀 / 停用 —— 經 `field.tsx` 公開,與 DS 欄位同一份,產品不寫任何框色;尺寸與內距由控件自己給。命名照根出口 cva 的 `*Variants`(`buttonVariants` / `tagVariants` …),內部舊名 `fieldChromeStyles` 同版改名,不留舊名;範例「自訂控件接上 Field」;hook A.3.3 提示指向它);DS 裡讀這個記號的是 `field-wrapper.tsx` 的外框(開著的框只住那裡,A.3.3c)與 `../FieldControlGroup/field-control-group.tsx` 的疊放。命名(3 重 test):① 沿用既有名字,DS 同類「回傳要展開的記號 props」的函式都是名詞 + `Props`(`fieldFramelessValueProps` / `readonlyTabStopProps` / `escapeLayerProps`);② 要展開到元素上的 props 以 `…Props` 命名:React Aria `fieldProps: AriaLabelingProps & DOMProps;`([useLabel.ts#L31](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/label/useLabel.ts#L31))、MUI `getListboxProps: (other = {}) => ({`([useAutocomplete.js#L1546](https://github.com/mui/material-ui/blob/e2683473c5d0e1982ba90a7f093373a18859031a/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1546)),2026-11-28 讀取;③ DS 沒有別的 `fieldOpenProps`。**不認 Radix 通用的 `data-state="open"`**:那個屬性任何一層 Trigger 都會寫,外面的浮層把欄位元件當觸發點時,Radix Slot 會把外面那層的值蓋到欄位外框上 —— 2026-11-13 拿「認 `data-state`」的寫法實測 84 格:外面的浮層開著 → 欄位假藍 35 / 35;外面包了一層 → 欄位自己開著卻是灰 36 / 42(同檔檔頭最後一段);改認記號之後同一組重量,兩項都是 0(0 / 35、0 / 42)。這組數字來自一次性探針(不在 repo);同一件事的常駐檢查是瀏覽器閘 `field-open-border-invariant.mjs` 的 X 列。記號這個做法是 AI 的工程判斷(2026-11-13),不是 user 的決定。**關掉之後**:記號消失,框色回到純 focus 機制 —— 選完選項 Radix `onCloseAutoFocus` 把焦點還給欄位 → `focus-within` → 藍;點外面離開 → 焦點移外 → 灰。
 - **邊界(只認欄位自己的主浮層;這幾條的寫法是 AI 推導)**:(1) 欄位裡的小按鈕開的選單不算(檔案檢視器縮放那顆,`../FileViewer/file-viewer.tsx` —— 那是按鈕的浮層,欄位不寫記號);(2) 包在欄位外面、把欄位當觸發點的浮層不算(Tooltip / Popover / DropdownMenu / Coachmark 導覽提示 —— 它們寫不到記號)。這樣包不影響框色,但另有與框色無關的副作用(2026-11-13 實測):Popover / Coachmark / Dialog / DropdownMenu 包純輸入欄時,裡面的 `<input>` 變成 `type=button` 並多出 `aria-haspopup` / `aria-expanded`;DatePicker / TimePicker 外框的 `aria-expanded` 被外面的值蓋掉 —— 屬這些浮層「觸發點該是什麼」的問題,不歸本表;DS 內沒有這種用法(唯一一筆 Tooltip 包 Input 是 `../Tooltip/tooltip.principles.stories.tsx` 的 ❌ 反例示範);(3) 欄位另外掛出去的小浮層(Combobox「+N」浮出清單)不算:記號只跟主浮層的 open 走。這張卡是滑過或聚焦「+N」就打開的預覽,卡的內容鍵盤到不了(`../OverflowIndicator/overflow-indicator.spec.md`「A11y 預設」Focus 段);焦點會在卡裡的只有「滑鼠按住卡裡 Tag 的 ×」那一下,放開後 `../../lib/collection-removal-focus.ts` 把焦點送回欄位,外框就是聚焦的框。「離開欄位才算 blur」那一半把這張卡算成同一個欄位(`../../lib/composite-field-focus.ts` 的 `extra`),為的是那一下不誤跑驗證;外框不為那一下另外變色 —— 兩半認的範圍不同是刻意的(AI 判斷;2026-11-13 實測:滑到「+N」卡開著 → 外框是滑過的灰,這次改動前後相同)。按鈕類觸發不歸本表,照舊「開著 = 自己的 hover」:`../../patterns/element-anatomy/inline-action.spec.md`「Overlay trigger canonical」、`../Button/button.spec.md`「狀態疊加(開啟中 / pressed / aria-disabled)」。
 - **世界級對照**(原始碼 2026-11-12 開檔核對;2026-11-13 連結釘到固定 commit,逐檔與核對時存的副本位元組相同;看的是下拉選擇類開著時聚焦樣子還在不在):MUI Select 選單開著時不把 blur 往上傳,`focused` 狀態不被清掉(`if (!open && onBlur) {`,[SelectInput.js#L642-L643](https://github.com/mui/material-ui/blob/e2683473c5d0e1982ba90a7f093373a18859031a/packages/mui-material/src/Select/SelectInput.js#L642-L643));MUI X 日期 / 時間選擇器面板開著時直接把欄位設成 focused(`focused: pickerContext.open ? true : undefined`,[useFieldInternalPropsWithDefaults.ts#L63](https://github.com/mui/mui-x/blob/e6febb3da510f52bffe6c742c3c8bc692b381f79/packages/x-date-pickers/src/internals/hooks/useField/useFieldInternalPropsWithDefaults.ts#L63))—— 焦點已在月曆裡、欄位仍是聚焦的樣子,與本規則同一種做法。Ant Design Select 的框色認元件自己寫的 `-focused` class,`-open` 只把已選值調淡、不改框([select-input.ts#L48-L49](https://github.com/ant-design/ant-design/blob/b975f70f2e5101d638ce32662bde7f6eb2c9bf81/components/select/style/select-input.ts#L48-L49)、[#L333-L338](https://github.com/ant-design/ant-design/blob/b975f70f2e5101d638ce32662bde7f6eb2c9bf81/components/select/style/select-input.ts#L333-L338))。Carbon ComboBox 的聚焦外框線認元件自己寫的 class,選單開著時還在(指到選項時線由 2px 變 1px,[_combo-box.scss#L53-L63](https://github.com/carbon-design-system/carbon/blob/93583caf0925da6a08aac7c705beaae5001b79d7/packages/styles/scss/components/combo-box/_combo-box.scss#L53-L63);class 由 `isFocused` 狀態寫,[ComboBox.tsx#L893](https://github.com/carbon-design-system/carbon/blob/9bfa9e5aa8f888a0be2da9e88ab554fa9f1328a3/packages/react/src/components/ComboBox/ComboBox.tsx#L893))。Fluent UI v9 Combobox 的聚焦樣子掛在 `:focus-within`([useComboboxStyles.styles.ts#L70-L71](https://github.com/microsoft/fluentui/blob/6d02793e21251c1aecc33429ae2f9a8ed0e6469b/packages/react-components/react-combobox/library/src/components/Combobox/useComboboxStyles.styles.ts#L70-L71)),選單開著時焦點留在輸入框所以一直成立(選項用 active-descendant 追蹤,[useCombobox.tsx#L48](https://github.com/microsoft/fluentui/blob/42b30d8d0fa98f47ee39ca4736634c068631714c/packages/react-components/react-combobox/library/src/components/Combobox/useCombobox.tsx#L48))。Atlassian Select 的聚焦樣式由 `isFocused` 狀態決定,焦點落到選單清單時送回輸入框(<https://bitbucket.org/atlassian/atlassian-frontend-mirror/raw/6202f488beebf1140ad5557f61d8d5e1b08d81c3/design-system/react-select/src/components/control.tsx> 122–125 行、<https://bitbucket.org/atlassian/atlassian-frontend-mirror/raw/01dc0fa605306aa4b97e1138597265710fcfffaa/design-system/react-select/src/select.tsx> 2028–2030 行)。已查到相反的一處:Fluent 的 DatePicker 打開時把焦點送進月曆(`// When the popup is opened, focus should go to the calendar.`,[useDatePicker.tsx#L449-L455](https://github.com/microsoft/fluentui/blob/d2375b2452d9b8882ed63d4f4e91d8f537379e27/packages/react-components/react-datepicker-compat/library/src/components/DatePicker/useDatePicker.tsx#L449-L455)),月曆不在欄位裡,欄位的 `:focus-within` 不再成立(讀原始碼推得,沒有實機量)—— 本規則不分欄位種類,日期欄位開著一樣維持。其餘幾家的日期欄位在焦點進到月曆之後聚焦樣子還在不在,沒有查到定論,不列入對照。
 - **併排欄位組:聚焦 / 開著壓過滑過(已定,2026-11-13)**:併排欄位組裡聚焦或自己的浮層開著的那一格,框永遠四邊完整;滑鼠滑到它左、右鄰居時,兩格共用的那條線仍是它的框色,不是鄰居滑過的灰;鍵盤聚焦同樣適用。**來源**:AI 建議甲、user 2026-11-13 採納,原話「你問我的問題，照你建議」(當時成品頁唯一一題就是這題)。本條只記結論與來源;怎麼疊(聚焦 / 開著 z-index 4、滑過 3)、為什麼、改前的現況(2026-11-13 前三種同層,滑到右邊那格時共用的線是它滑過的灰)住 `../FieldControlGroup/field-control-group.spec.md`「States」。世界級在這題不一致,所以當時是真取捨:Ant Design 併排元件把滑過、聚焦、按下放在同一層(`hoverEffects` 全部 `zIndex: 3`,[compact-item.ts#L30-L47](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L47);本 DS 改前同它);Bootstrap input-group 只把聚焦的那一格抬高、滑過不抬(`// Bring the "active" form control to the top of surrounding elements`,[_input-group.scss#L49-L53](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L49-L53));Polaris Connected 也只有聚焦那一格最高(`--pc-connected-focused: 30`,[Connected.module.css#L3-L5](https://github.com/Shopify/polaris-react-archive/blob/a8ceec19306b62a0c0a5033efc633232da59ff9e/polaris-react/src/components/Connected/Connected.module.css#L3-L5)、[#L32-L35](https://github.com/Shopify/polaris-react-archive/blob/a8ceec19306b62a0c0a5033efc633232da59ff9e/polaris-react/src/components/Connected/Connected.module.css#L32-L35);那一版成員之間留間距、不共用一條線,只取它的層級順序 —— 細節見 `../FieldControlGroup/field-control-group.spec.md`「States」)—— 本規則與後兩家同向。
@@ -490,5 +520,6 @@ Field 內的資料輸入控件（Input / NumberInput / DatePicker / Select / Com
 - `select.spec.md`
 - `steps-state-visuals.spec.md`
 - `switch.spec.md`
+- `textarea.spec.md`
 - `time-picker.spec.md`
 - `uiSize.spec.md`

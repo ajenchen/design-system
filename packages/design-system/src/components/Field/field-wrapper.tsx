@@ -1,4 +1,4 @@
-// @internal — DS-internal 單元(Field 家族 chrome 基底,consumer 用 Field/Input 等 wrapper 不直用);不隨 index.ts re-export 進 npm public surface。
+// @internal — DS-internal 單元(Field 家族 chrome 基底,consumer 用 Field/Input 等 wrapper 不直用);本檔不由 index.ts 直接 re-export。唯一公開的是 fieldChromeVariants,經 field.tsx 轉出進根出口(2026-12-01,BL-149),其餘出口不進 npm public surface。
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { CSSProperties, HTMLAttributes, MouseEvent as ReactMouseEvent } from 'react'
 import { cva } from 'class-variance-authority'
@@ -33,8 +33,8 @@ installReadonlyPointerFocusGuard()
 /**
  * Field 家族「default 外框」互動 SSOT(mode × error → bg / border / hover / focus / ring)。
  * 三個宿主共用同一份 compoundVariants:單行 wrapper(fieldWrapperStyles)、多行 Textarea(textareaVariants)、
- * 複合輸入盒(AgentPromptInput 等經 `fieldChromeStyles(...)` 消費)。任何新的「像欄位的容器」一律消費
- * `fieldChromeStyles`,禁自刻 border/hover/focus 字串(2026-09-02 user 抓 AgentPromptInput 與 Textarea 互動不同)。
+ * 複合輸入盒(AgentPromptInput 等經 `fieldChromeVariants(...)` 消費)。任何新的「像欄位的容器」一律消費
+ * `fieldChromeVariants`,禁自刻 border/hover/focus 字串(2026-09-02 user 抓 AgentPromptInput 與 Textarea 互動不同)。
  * **readonly 的焦點指示**:**長相**跟編輯態同一種 —— 欄位邊框轉主色 1px(2026-09-10 user 原話,逐字:
  *「為何不是模擬 field control focus 的樣式？field control focus應該是 1px的 border？」);**什麼時候畫**與編輯態不同 ——
  * **滑鼠點不變,鍵盤進來才畫**(2026-11-11 user,逐字:「確認 polaris真的就是這樣的話那就照你建議」;Shopify Polaris 現行
@@ -108,11 +108,16 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
 /** 單行 wrapper 用的 compounds(同 host='wrapper')。 */
 export const FIELD_DEFAULT_CHROME_COMPOUNDS = fieldDefaultChromeCompounds('wrapper')
 
-/** 複合欄位宿主(AgentPromptInput 等 wrapper 型)直接消費:只回傳外框互動 class,不含尺寸/內距。 */
+/**
+ * 欄位外框的互動 class(靜止 / 滑過 / 聚焦 / 自己的浮層開著 / 錯誤 / 唯讀 / 停用),與 DS 自己的欄位同一份;不含尺寸 / 內距。
+ * 複合欄位宿主(AgentPromptInput 等 wrapper 型)與**產品自己做的欄位控件**都用它 —— 2026-12-01 起經 `field.tsx` 進根出口(BL-149):
+ * 產品在外框宿主上 `className={fieldChromeVariants({ mode, error })}` 並展開 `{...fieldOpenProps(open)}`,開著的框就由這裡帶,
+ * 不必(也不准,check_field_family_invariants A.3.3c)自己寫 `data-[field-open]:border-*`。field.spec.md「欄位自己的浮層開著」產品自做控件那條。
+ */
 // base 空字串 = 不寫 transition-colors:hover 外框一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」;
 // 2026-09-26 由底色延伸到外框,待辦總帳 L9 / N4(3))。外框規則來自 fieldDefaultChromeCompounds,單行 wrapper(下方
 // fieldWrapperStyles)、多行 Textarea、本常數三宿主共用同一份,三處必須一起不寫過渡。
-export const fieldChromeStyles = cva('', {
+export const fieldChromeVariants = cva('', {
   variants: {
     mode: { edit: '', view: '', readonly: '', disabled: '' },
     variant: { default: '', naked: '' },
@@ -141,7 +146,7 @@ export const fieldWrapperStyles = cva(
     // 零回歸;hug = w-fit 依內容收縮)。詳 field-controls.spec.md「寬度軸(width: fill / hug)」。
     'inline-flex items-center min-w-0 rounded-md',
     'text-foreground font-normal',
-    // 不寫 transition-colors:hover 外框(hover:border-border-hover)一律瞬間,理由與出處同上方 fieldChromeStyles(待辦總帳 L9)
+    // 不寫 transition-colors:hover 外框(hover:border-border-hover)一律瞬間,理由與出處同上方 fieldChromeVariants(待辦總帳 L9)
   ],
   {
     variants: {

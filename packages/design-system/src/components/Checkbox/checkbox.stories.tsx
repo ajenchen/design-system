@@ -2,7 +2,10 @@
 // owns 完整 trait grid;展示層 States 保留為 compact all-states overview(對齊 Switch 同 Family 檔頭豁免,
 // 2026-07-14 audit Dim 46 補),跟 anatomy focused subsection 不同教學,不另開抽象 Default/AllSizes。
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import * as React from 'react'
 import { Checkbox } from './checkbox'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
 import { CheckboxGroup } from './checkbox-group'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -96,6 +99,45 @@ export const Horizontal: Story = {
       <Checkbox label="Furniture" />
       <Checkbox label="Food" />
     </CheckboxGroup>
+  ),
+}
+
+/* ── 類別色勾選框與 Tag 實心款對照(確認圖夾具,test-only)──
+ * 給 user 確認「勾選框的勾號 / 半選橫槓 = Tag 實心款的前景」用(2026-12-01;categorical-color.ts「實心底字色原則」範圍是實心底上的一切前景,
+ * 兩者都從 CAT_SOLID_TOKENS / CAT_SOLID 取)。12 色相照 CATEGORICAL_HUES(= CAT_SOLID 的順序)各一列:色相名 | Tag 實心款(含移除 ×)|
+ * 勾選框 已勾 / 半選 / 未勾;淺色與深色各一組,每一組的框自己鎖主題(data-theme + text-foreground,同 Toast「有標題與描述」的兩欄寫法)。
+ * 只服務截圖與量測,不是給讀者看的範例(story-rules.md「Technical probe visibility」)。 */
+const SOLID_PARITY_THEMES = [
+  { theme: 'light', label: '淺色' },
+  { theme: 'dark', label: '深色' },
+] as const
+
+export const CategoricalSolidParity: Story = {
+  name: '類別色勾選框與 Tag 實心款對照',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex gap-[var(--layout-space-loose)]">
+      {SOLID_PARITY_THEMES.map(({ theme, label }) => (
+        <ExampleGroup key={theme}>
+          <span className="text-caption text-fg-secondary font-medium">{label}</span>
+          <div
+            data-theme={theme}
+            data-solid-parity={theme}
+            className="grid grid-cols-[repeat(5,max-content)] items-center gap-x-[var(--layout-space-loose)] gap-y-[var(--layout-space-tight)] p-[var(--layout-space-loose)] rounded-md bg-canvas text-foreground border border-divider"
+          >
+            {CATEGORICAL_HUES.map((hue) => (
+              <React.Fragment key={hue}>
+                <span className="text-caption text-fg-secondary">{hue}</span>
+                <Tag solid color={hue} onRemove={() => {}} removeAriaLabel={`移除 ${hue}`}>團隊會議</Tag>
+                <Checkbox color={hue} checked aria-label={`${hue} 已勾`} />
+                <Checkbox color={hue} checked="indeterminate" aria-label={`${hue} 半選`} />
+                <Checkbox color={hue} checked={false} aria-label={`${hue} 未勾`} />
+              </React.Fragment>
+            ))}
+          </div>
+        </ExampleGroup>
+      ))}
+    </div>
   ),
 }
 

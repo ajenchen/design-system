@@ -48,7 +48,7 @@ import {
   X as XIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 
@@ -64,7 +64,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { fieldChromeStyles, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
+import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
   SurfaceHeader, SurfaceEyebrow,
   SurfaceFooter,
@@ -91,7 +91,7 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import {
   ItemInlineAction,
-  ItemSuffix,
+  ItemSuffix, REVEAL_WHILE_POPUP_OPEN,
 } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -321,6 +321,8 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     ref,
   ) => {
     const dock = React.useContext(AgentPanelDockContext)
+    // 讀屏字:I18nProvider `agent-panel.panelLabel` / `agent-panel.resizePanel` → DS 預設(面板的 aria-label 另可由 props 展開覆寫)
+    const { t } = useI18n()
     const rootRef = React.useRef<HTMLDivElement | null>(null)
     const composerRef = React.useRef<HTMLTextAreaElement | null>(null)
     const composerPendingFocus = React.useRef(false)
@@ -445,8 +447,15 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 遮罩在保留集合裡:它必須**接住**留白處的指標(不被 inertOutside 設成 inert),否則點擊會穿過去
     // 打到底下 modal 的外部點擊偵測、把 modal 關掉(2026-09-16 user:「為何點擊露出的遮罩會關閉agent panel底下的modal??」)。
     const scrimRef = React.useRef<HTMLDivElement | null>(null)
+    // 遮罩傳了並存的宿主(AppShell 裡,BL-100)時分兩段,宿主那段(portal 進宿主、蓋 AppShell 以外,例:平台 App Bar)同樣要接住指標 → 一起保留
+    // (兩段都帶 data-agent-panel-scrim;CoexistenceMask 算洞時跳過遮罩節點,不會被當成洞)
     const keepPanel = React.useCallback(
-      () => [rootRef.current as Element | null, scrimRef.current as Element | null, ...(persistentElements?.() ?? [])].filter((el): el is Element => !!el),
+      () => [
+        rootRef.current as Element | null,
+        scrimRef.current as Element | null,
+        ...Array.from(scrimRef.current?.ownerDocument.querySelectorAll('[data-agent-panel-scrim][data-coexistence-mask-host]') ?? []),
+        ...(persistentElements?.() ?? []),
+      ].filter((el): el is Element => !!el),
       [persistentElements],
     )
     // **算出形態之前不要動手**:不知道是不是浮層時先抑制整頁,會讓同時開著的對話框帶著 inert 卡住(2026-09-08 實測)。
@@ -492,6 +501,10 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
           <CoexistenceMask
             ref={scrimRef}
             keep={keepPanel}
+            // 在 AppShell 裡:遮罩蓋並存的宿主(= useAppShell().coexistence.maskContainer,與並存 Dialog / FileViewer 同一份;BL-100)——
+            // 平台 App Bar 在 AppShell 外時也被蓋住、點它收起面板(修前只蓋 AppShell 根節點,App Bar 被設 inert 卻沒被蓋,看起來能點其實點不了)。
+            // 單獨使用(不在 AppShell 裡)照舊只蓋宿主。
+            maskContainer={inShell ? registry?.maskContainer : undefined}
             data-agent-panel-scrim=""
             // 點遮罩關面板(2026-09-17 user 裁示,取代 2026-09-16 的「點了不關」;兩條裁示逐字都在 spec 的來源總帳)。
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
@@ -508,7 +521,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
           }}
           id={panelId}
           role="complementary"
-          aria-label="智慧代理" // i18n-allow: DS 預設,props 展開在後可覆寫
+          aria-label={t('agent-panel', 'panelLabel', '智慧代理')}
           // 浮層要讓 AT 與閘知道它現在是蓋在內容上的一層,不是並排的一欄
           data-agent-panel-mode={mode ?? undefined}
           data-app-shell-panel={inShell ? 'agent' : undefined}
@@ -547,7 +560,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
               max={range.max}
               step={PANEL_RESIZE_KEY_STEP}
               // 名稱帶出面板自己的名字(= 上方 aria-label 預設「智慧代理」):Right panel 的把手原本同名「調整面板寬度」,兩顆分不出來(WCAG 2.4.6;2026-10-15 r1b 複驗 F9)
-              ariaLabel="調整智慧代理寬度" // i18n-allow: DS 預設文案
+              ariaLabel={t('agent-panel', 'resizePanel', '調整智慧代理寬度')}
               ariaControls={panelId}
               className="z-10"
               onValueChange={resize.onResize}
@@ -633,6 +646,8 @@ function HistoryRow({
   // cmdk 清單的「焦點在這一項」就是鍵盤反白,AI 推導,見上方段落)。只在反白是鍵盤搬的時候 —— 滑鼠搬的反白就是滑鼠正停著的列,
   // group-hover 本來就浮出;滑鼠離開清單後 cmdk 仍留著反白,不額外讓那一列的鈕常駐(滑鼠畫面不變)。
   const cursorByKeyboard = useCursorMover() === 'keyboard'
+  // 讀屏 / 提示字:I18nProvider `agent-panel.<鍵>` → DS 預設
+  const { t } = useI18n()
   return (
     <CommandItem
       value={conversation.id}
@@ -651,7 +666,7 @@ function HistoryRow({
         className="!bg-transparent hover:!bg-transparent"
         startContent={
           conversation.thinking ? (
-            <CircularProgress size={16} aria-label="回覆中" /> // i18n-allow: DS 預設
+            <CircularProgress size={16} aria-label={t('agent-panel', 'responding', '回覆中')} />
           ) : (
             <MessageSquare size={16} aria-hidden className="text-fg-muted" />
           )
@@ -673,7 +688,7 @@ function HistoryRow({
             <ItemInlineAction
               action={{
                 icon: Pencil,
-                label: '改名', // i18n-allow: DS 預設文案,尚未接 i18n(Dialog「關閉」已接 t();本面板目前只有訊息工具列三顆鈕接上)
+                label: t('agent-panel', 'rename', '改名'),
                 onClick: (e) => {
                   e?.stopPropagation()
                   onRename()
@@ -683,7 +698,7 @@ function HistoryRow({
             <ItemInlineAction
               action={{
                 icon: Trash2,
-                label: '刪除', // i18n-allow: DS 預設文案,尚未接 i18n(Dialog「關閉」已接 t();本面板目前只有訊息工具列三顆鈕接上)
+                label: t('agent-panel', 'delete', '刪除'),
                 onClick: (e) => {
                   e?.stopPropagation()
                   onDelete()
@@ -705,8 +720,9 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
     {
       title,
       logoState = 'still',
-      historySearchPlaceholder = '搜尋對話', // i18n-allow: DS 預設文案,prop 可覆寫
-      historyEmptyText = '沒有對話', // i18n-allow: DS 預設文案(2026-09-08 一句到底,對應 No options;沒有對話與搜尋無結果共用),prop 可覆寫
+      historySearchPlaceholder: historySearchPlaceholderProp,
+      // 「沒有對話」一句到底(2026-09-08,對應 No options;沒有對話與搜尋無結果共用)
+      historyEmptyText: historyEmptyTextProp,
       conversations = [],
       activeConversationId,
       conversationEmpty = false,
@@ -721,6 +737,11 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
     },
     ref,
   ) => {
+    // 文案:prop → I18nProvider `agent-panel.<鍵>` → DS 預設
+    const { t } = useI18n()
+    const historySearchPlaceholder = historySearchPlaceholderProp ?? t('agent-panel', 'historySearchPlaceholder', '搜尋對話')
+    const historyEmptyText = historyEmptyTextProp ?? t('agent-panel', 'historyEmptyText', '沒有對話')
+    const historyLabel = t('agent-panel', 'historyLabel', '歷史對話')
     const [historyOpen, setHistoryOpen] = React.useState(defaultHistoryOpen)
     const [renameTarget, setRenameTarget] = React.useState<AgentConversationSummary | null>(null)
     const [deleteTarget, setDeleteTarget] = React.useState<AgentConversationSummary | null>(null)
@@ -807,20 +828,20 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
                 與觸發點距 = OVERLAY_SIDE_OFFSET 8(elevation.spec.md)。 */}
             <PopoverContent
               align="start"
-              aria-label="歷史對話" // i18n-allow: DS 預設文案
+              aria-label={historyLabel}
               className="overflow-hidden p-0"
               // 滑鼠挑一則對話收起 → 焦點回標題但不畫鍵盤框(打過字之後尤其會冒出來;規則與唯一實作住 lib/overlay-focus-return.ts,
               // SelectMenu 同一支);鍵盤收起與「改名 / 刪除開了對話框」照原本(交還 Radix / 不搶)
               onCloseAutoFocus={(e) => returnFocusToOpener(e, triggerRef.current)}
             >
-              <Command label="歷史對話">
+              <Command label={historyLabel}>
                 {/* 搜尋列幾何 = CommandInput SSOT(2026-09-08 刪掉這裡的第二份 py/h 覆寫) */}
                 <CommandInput
                   placeholder={historySearchPlaceholder}
                   aria-label={historySearchPlaceholder}
                 />
                 <CommandEmpty>{historyEmptyText}</CommandEmpty>
-                <CommandList label="對話">
+                <CommandList label={t('agent-panel', 'historyListLabel', '對話')}>
                   {groups.map(({ label, items }) => (
                     <React.Fragment key={label || '(ungrouped)'}>
                       <CommandGroup
@@ -853,12 +874,12 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
             size="sm"
             iconOnly
             startIcon={Plus}
-            aria-label="新對話" // i18n-allow: DS 預設文案,尚未接 i18n(Dialog「關閉」已接 t();本面板目前只有訊息工具列三顆鈕接上)
+            aria-label={t('agent-panel', 'newConversation', '新對話')}
             disabled={conversationEmpty}
             onClick={onNewConversation}
           />
           <ButtonDivider />
-          <Button dismiss size="sm" startIcon={XIcon} aria-label="關閉面板" onClick={onClose} />
+          <Button dismiss size="sm" startIcon={XIcon} aria-label={t('agent-panel', 'closePanel', '關閉面板')} onClick={onClose} />
         </div>
         {renameTarget && (
           <AgentRenameDialog
@@ -883,14 +904,15 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
             {/* 確認框:height="hug" 隨內容(dialog.spec.md「高度軸」)、寬 sm(只有一件事:一句確認;dialog.spec.md「寬度檔位」,2026-11-15 前 440)。 */}
             <DialogContent height="hug" width="sm" onCloseAutoFocus={returnFocusFromDialog} aria-describedby={deleteConsequenceId}>
               <DialogHeader>
-                <DialogTitle>刪除對話</DialogTitle>
+                <DialogTitle>{t('agent-panel', 'deleteDialogTitle', '刪除對話')}</DialogTitle>
               </DialogHeader>
               <DialogBody>
-                <p id={deleteConsequenceId}>確定刪除「{deleteTarget.title}」?此動作立即生效且不可復原。</p>
+                {/* 整句一個函式鍵(英文語序不同,不能拆成標題前後兩段字) */}
+                <p id={deleteConsequenceId}>{t('agent-panel', 'deleteConfirm', (conversationTitle: string) => `確定刪除「${conversationTitle}」?此動作立即生效且不可復原。`)(deleteTarget.title)}</p>
               </DialogBody>
               <DialogFooter>
                 <Button variant="tertiary" onClick={() => setDeleteTarget(null)}>
-                  取消
+                  {t('agent-panel', 'cancel', '取消')}
                 </Button>
                 <Button
                   variant="primary"
@@ -900,7 +922,7 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
                     setDeleteTarget(null)
                   }}
                 >
-                  刪除
+                  {t('agent-panel', 'delete', '刪除')}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -933,11 +955,14 @@ function AgentRenameDialog({
   // 只有名稱、唯一擋住送出的是它空白(第三列,user 2026-11-17 原話見該段「依據」)→ 空白時也停用,由 hook 的 soleRequiredField 算,不在這裡手寫
   // `|| !title.trim()`(2026-10-01 拿掉手寫那一份的理由仍成立:第二份規則 M17 / M30)。
   // Enter 照舊走 handleSubmit:空白時報「名稱不可空白」、焦點留在欄位。
+  // 文案:I18nProvider `agent-panel.<鍵>` → DS 預設
+  const { t } = useI18n()
+  const renameErrorEmpty = t('agent-panel', 'renameErrorEmpty', '名稱不可空白')
   const form = useFormValidation({
     initialValues: { title: conversation.title },
     intent: 'update',
     soleRequiredField: 'title',
-    validate: { title: (v) => (String(v).trim() ? undefined : '名稱不可空白') }, // i18n-allow: DS 預設文案
+    validate: { title: (v) => (String(v).trim() ? undefined : renameErrorEmpty) },
     onSubmit: ({ title }) => {
       const trimmed = String(title).trim()
       // 修剪後與原名相同 = 只改了空白,不算改名:只關閉、不呼叫 onConfirm(保留原語意)
@@ -951,12 +976,12 @@ function AgentRenameDialog({
       {/* 短表單:height="hug" 隨內容(dialog.spec.md「高度軸」)、寬 sm(只有一件事:一個改名輸入框;dialog.spec.md「寬度檔位」,2026-11-15 前 440)。 */}
       <DialogContent height="hug" width="sm" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
-          <DialogTitle>改名對話</DialogTitle>
+          <DialogTitle>{t('agent-panel', 'renameDialogTitle', '改名對話')}</DialogTitle>
         </DialogHeader>
         <DialogBody>
           {/* 沒有 <form>:footer 鈕 onClick={() => void form.handleSubmit()}(form-validation.spec.md R8b 的寫法);不包 <form> 以免切斷 Dialog 的 flex 鏈(M25) */}
           <Field required invalid={!!form.errors.title}>
-            <FieldLabel>名稱</FieldLabel>
+            <FieldLabel>{t('agent-panel', 'renameNameLabel', '名稱')}</FieldLabel>
             <Input
               {...titleProps}
               error={!!form.errors.title}
@@ -975,10 +1000,10 @@ function AgentRenameDialog({
         </DialogBody>
         <DialogFooter>
           <Button variant="tertiary" onClick={() => onOpenChange(false)}>
-            取消
+            {t('agent-panel', 'cancel', '取消')}
           </Button>
           <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>
-            儲存
+            {t('agent-panel', 'save', '儲存')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1111,6 +1136,7 @@ export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> 
 const AGENT_PROSE_CLASSES = [
   '[&_a]:text-primary [&_a:hover]:text-primary-hover [&_a]:underline-offset-2 [&_a]:underline', // spec:151 長文閱讀需要底線可掃描(2026-09-08 從 hover 才畫改回恆畫)
   'flow-root [&>:first-child]:mt-0 [&>:last-child]:mb-0',
+  'break-words', // 長網址 / 長字串斷行,不把回覆撐出面板(BL-146,同使用者泡泡)
   '[&>*+*]:mt-[var(--layout-space-tight)]',
   '[&_ul:not([class])]:list-disc [&_ul:not([class])]:ps-5 [&_ul:not([class])>li+li]:mt-1',
   '[&_ol:not([class])]:list-decimal [&_ol:not([class])]:ps-5 [&_ol:not([class])>li+li]:mt-1',
@@ -1124,6 +1150,9 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
     ref,
   ) => {
     const isUser = role === 'user'
+    // 附件 chip 的讀屏名稱:I18nProvider `agent-panel.attachment` → DS 預設「附件:{名稱}」
+    const { t } = useI18n()
+    const attachmentLabel = t('agent-panel', 'attachment', (label: string) => `附件:${label}`)
     return (
       <div
         ref={ref}
@@ -1135,7 +1164,8 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
             'text-body text-foreground',
             isUser
               ? [
-                  'max-w-[85%] rounded-md bg-secondary px-3 py-2',
+                  // break-words:長網址 / 長字串在泡泡最寬處斷行,不撐破泡泡(BL-146;同 InlineEdit 多行 view 的 break-words)
+                  'max-w-[85%] rounded-md bg-secondary px-3 py-2 break-words',
                   'animate-in fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
                 ]
               : ['w-full', AGENT_PROSE_CLASSES],
@@ -1148,7 +1178,7 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
                 <Chip
                   key={attachment.id}
                   variant="assist"
-                  aria-label={`附件:${attachment.label}`}
+                  aria-label={attachmentLabel(attachment.label)}
                   onClick={() => onAttachmentClick?.(attachment)}
                 >
                   {attachment.label}
@@ -1195,11 +1225,12 @@ export interface AgentThinkingLabels {
   titleDone: string
 }
 
-// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 或 I18nProvider `agent-panel.titleThinking` / `agent-panel.titleDone` 覆寫
-const DEFAULT_THINKING_LABELS: AgentThinkingLabels = {
+// DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 或 I18nProvider `agent-panel.titleThinking` / `agent-panel.titleDone` 覆寫。
+// 用 `satisfies` 不標型別:`DEFAULT_THINKING_LABELS.titleThinking` 才指得回這裡的字面值(scripts/lib/i18n-catalog.mjs 由 t() 第三個參數跟到宣告)
+const DEFAULT_THINKING_LABELS = {
   titleThinking: '思考中',
   titleDone: '思考過程',
-}
+} satisfies AgentThinkingLabels
 
 const AgentThinking = React.forwardRef<HTMLDivElement, AgentThinkingProps>(
   ({ thinking = false, steps, currentStep, open, onOpenChange, labels: labelsOverride, className, ...props }, ref) => {
@@ -1301,7 +1332,8 @@ const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
         // 指標移開後工具列一直亮到焦點離開(理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc;閘 scripts/test-hover-revealed-affordances.mjs)。
         pinned
           ? 'relative opacity-100'
-          : 'absolute left-0 top-full opacity-0 group-hover/agent-message:opacity-100 has-[:focus-visible]:opacity-100',
+          // children 放了開選單的鈕(「更多」⋯)時,選單開著、指標離開訊息也不收起工具列(BL-173;同 ItemSuffix hoverReveal 那一條)
+          : cn('absolute left-0 top-full opacity-0 group-hover/agent-message:opacity-100 has-[:focus-visible]:opacity-100', REVEAL_WHILE_POPUP_OPEN),
         className,
       )}
       {...props}
@@ -1376,7 +1408,7 @@ function PromptAttachmentRow({
     // 鍵盤停在 Tag / +N 時焦點框下緣被切掉(列底沒有內距)—— focus-canonical.md「框怎麼畫」:預設往外、四邊完整(SH-clip)。
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
-    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:274「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
+    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:276「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
     <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
       <OverflowTagList
         items={items}
@@ -1403,12 +1435,15 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
       attachments = [],
       onRemoveAttachment,
       onAddAttachment,
-      placeholder = '輸入訊息…',
+      placeholder: placeholderProp,
       className,
       ...props
     },
     ref,
   ) => {
+    // 文案:prop → I18nProvider `agent-panel.<鍵>` → DS 預設
+    const { t } = useI18n()
+    const placeholder = placeholderProp ?? t('agent-panel', 'placeholder', '輸入訊息…')
     const canSubmit = value.trim().length > 0
     const submit = () => {
       if (busy || !canSubmit) return
@@ -1435,10 +1470,10 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
         ref={ref}
         className={cn(
           'm-[var(--layout-space-loose)] mt-0 shrink-0 rounded-md',
-          // 外框互動 = Field 家族 default chrome SSOT(field-wrapper.tsx fieldChromeStyles:單行 wrapper /
+          // 外框互動 = Field 家族 default chrome SSOT(field-wrapper.tsx fieldChromeVariants:單行 wrapper /
           // Textarea / 複合輸入盒三宿主同一份 compounds):hover 一階 border-hover、focus-within 主色;
           // 2026-09-02 user 問「此外為何 prompt input的互動跟 text area 不一樣？」→ 收斂為單一住所,禁自刻。
-          fieldChromeStyles({ mode: 'edit', variant: 'default', error: false }),
+          fieldChromeVariants({ mode: 'edit', variant: 'default', error: false }),
           className,
         )}
         {...props}
@@ -1464,7 +1499,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
           }}
           rows={1}
           placeholder={placeholder}
-          aria-label="訊息"
+          aria-label={t('agent-panel', 'messageInputLabel', '訊息')}
           className={cn(
             // 欄位家族內距:單行 32 等高鐵律((欄高−1lh)/2−1 + --field-px)。
             // @focus-suppress B — B Field 家族輸入控件;承擔者:指示器是輸入盒外框
@@ -1472,9 +1507,9 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             'px-[var(--field-px)] py-[var(--field-control-py-md)] text-body text-foreground',
             // @disabled-color-allow: 這個輸入盒沒有 disabled 狀態,placeholder 的 muted 不會跟 disabled 疊在一起(M24 管的是 disabled 元件內的字)——
             // textarea(本檔 :1454)不帶 disabled;props(:1330 AgentPromptInputProps 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
-            // 外框寫死 fieldChromeStyles({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
-            // 規格 agent-panel.spec.md:268 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
-            // 照同族 textarea.tsx:46 的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
+            // 外框寫死 fieldChromeVariants({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
+            // 規格 agent-panel.spec.md:270 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
+            // 照同族 textarea.tsx:52 的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
             'placeholder:text-fg-muted',
             'field-sizing-content max-h-40',
           )}
@@ -1485,7 +1520,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             size="xs"
             iconOnly
             startIcon={Plus}
-            aria-label="新增附件"
+            aria-label={t('agent-panel', 'addAttachment', '新增附件')}
             onClick={onAddAttachment}
           />
           {busy ? (
@@ -1494,7 +1529,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               size="xs"
               iconOnly
               startIcon={StopFilled}
-              aria-label="停止生成"
+              aria-label={t('agent-panel', 'stopGenerating', '停止生成')}
               onClick={() => onStop?.()}
               className="animate-in fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
@@ -1504,7 +1539,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               size="xs"
               iconOnly
               startIcon={ArrowUp}
-              aria-label="送出"
+              aria-label={t('agent-panel', 'send', '送出')}
               disabled={!canSubmit}
               onClick={submit}
               className="animate-in fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
@@ -1644,25 +1679,16 @@ const DEFAULT_DECISION_LABELS: AgentDecisionCardLabels = {
   errorMulti: '請至少選擇一個選項',
   errorOther: '請輸入其他選項',
 }
-const DECISION_LABEL_KEYS = Object.keys(DEFAULT_DECISION_LABELS) as (keyof AgentDecisionCardLabels)[]
-
 /**
- * I18nProvider 裡決策卡的鍵:`decision` + labels 鍵首字大寫。整個 AgentPanel 家族共用 componentKey `agent-panel`(同一支檔、同一個 namespace),
- * 決策卡的鍵一律加前綴 —— 卡上的 `submit`「送出」/ `cancel` / `next` / `other` 跟面板其他零件(例:輸入盒的送出鈕)同字不同義,那些零件也接上 `agent-panel` 之後,不加前綴就會撞名。
+ * 每個鍵:consumer `labels` → I18nProvider `agent-panel.decision*` → DS 預設(lib/i18n/README.md「Fallback chain」)。
+ * I18nProvider 裡決策卡的鍵:`decision` + labels 鍵首字大寫(`keyPrefix`)。整個 AgentPanel 家族共用 componentKey `agent-panel`(同一支檔、同一個 namespace),
+ * 決策卡的鍵一律加前綴 —— 卡上的 `submit`「送出」/ `cancel` / `next` / `other` 跟面板其他零件(例:輸入盒的送出鈕)同字不同義,不加前綴就會撞名。
  */
-const decisionI18nKey = (key: keyof AgentDecisionCardLabels) => `decision${key.charAt(0).toUpperCase()}${key.slice(1)}`
-
-/** 每個鍵:consumer `labels` → I18nProvider `agent-panel.decision*` → DS 預設(lib/i18n/README.md「Fallback chain」;同 ProfileCardDefaultActions 的逐鍵寫法) */
 function resolveDecisionLabels(
   override: Partial<AgentDecisionCardLabels> | undefined,
   t: ReturnType<typeof useI18n>['t'],
 ): AgentDecisionCardLabels {
-  // 逐鍵寫入(每個鍵都是 string),不用 Object.fromEntries + 轉型 —— 轉型會躲過「漏一個鍵」的型別檢查。
-  const resolved = { ...DEFAULT_DECISION_LABELS }
-  for (const key of DECISION_LABEL_KEYS) {
-    resolved[key] = override?.[key] ?? t('agent-panel', decisionI18nKey(key), DEFAULT_DECISION_LABELS[key])
-  }
-  return resolved
+  return resolveI18nLabels(t, 'agent-panel', DEFAULT_DECISION_LABELS, override, { keyPrefix: 'decision' })
 }
 type DecisionError = 'empty' | 'other'
 

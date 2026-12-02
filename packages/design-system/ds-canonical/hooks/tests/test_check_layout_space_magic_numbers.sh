@@ -882,7 +882,10 @@ run_hook "Write" "$APP_TSX" "content" "${WS_C2_MULTI/variant=\"text\" /variant=\
 expect_block "TX20. WS2 同結構換成 variant=tertiary(有框鈕)→ BLOCK"
 run_hook "Write" "$APP_TSX" "content" "${T11_ICON_ONLY/iconOnly size=\"xs\" startIcon=\{Plus\} aria-label=\"新增狀態\" \/>/size=\"xs\">新增狀態<\/Button>}"
 expect_block "TX21. 沒寫 variant 也沒有 iconOnly(Button 預設 tertiary = 有框)→ BLOCK"
-run_hook "Write" "$APP_TSX" "content" "${T11_ICON_ONLY/<Button iconOnly/<Button variant={actionVariant} iconOnly}"
+# 替換字串含 `{…}` 時先放進變數:直接寫在 ${變數/樣式/替換} 裡,替換字串的 `}` 會提早結束參數展開,
+# 樣本變成屬性大括號沒關的壞 JSX(2026-12-01 BL-158 發現:TX22 / TX26 / TX27 以前測的其實是「解析不出來」,不是運算式 / bordered={false})
+TX22_REP='<Button variant={actionVariant} iconOnly'
+run_hook "Write" "$APP_TSX" "content" "${T11_ICON_ONLY/<Button iconOnly/$TX22_REP}"
 expect_block "TX22. variant 寫成運算式(判不出有沒有框)→ BLOCK"
 run_hook "Write" "$APP_TSX" "content" "${T12_GROUP/<h4 className=\"text-h6 font-medium\">Statuses<\/h4>/<div><h4 className=\"text-h6 font-medium\">Statuses<\/h4><\/div>}"
 expect_block "TX23. 分組再包一層(兩層包層,只攤一層)→ BLOCK"
@@ -890,9 +893,11 @@ run_hook "Write" "$APP_TSX" "content" "${T12_GROUP/<InfoTooltip info=\"狀態會
 expect_block "TX24. 分組裡放輸入框(不是標題列准放物)→ BLOCK"
 run_hook "Write" "$APP_TSX" "content" "${T13_CALENDAR/<Calendar /<Calendar flush }"
 expect_block "TX25. Calendar flush(貼邊,不畫框)→ BLOCK"
-run_hook "Write" "$APP_TSX" "content" "${T13_CALENDAR/<Calendar /<Calendar flush={isEmbedded} }"
+TX26_REP='<Calendar flush={isEmbedded} '
+run_hook "Write" "$APP_TSX" "content" "${T13_CALENDAR/<Calendar /$TX26_REP}"
 expect_block "TX26. Calendar flush 寫成運算式(判不出有框)→ BLOCK"
-run_hook "Write" "$APP_TSX" "content" "${TITLE_BLOCK_GAP/<DataTable /<DataTable bordered={false} }"
+TX27_REP='<DataTable bordered={false} '
+run_hook "Write" "$APP_TSX" "content" "${TITLE_BLOCK_GAP/<DataTable /$TX27_REP}"
 expect_block "TX27. DataTable bordered={false}(拿掉外框,同族)→ BLOCK"
 run_hook "Write" "$APP_TSX" "content" \
   'const Statuses = () => (
@@ -990,6 +995,107 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_block "RX3. 規則 5:gap-4 只有一個欄位 → BLOCK"
+
+# ── BL-157(2026-12-01,workspace 回報;以 0.1.0-beta.157 實測):照帳本 0.1.0-beta.152/consumer-check-rule5-gap4 寫的
+# 並排欄位群組仍被擋。根因:規則 5 的證據原本是「這一行往下 16 行內數到兩個 <Field」,Combobox 的屬性一長,
+# 第二個 Field 就落在範圍外。改看 JSX 結構(帶間距的元素本身是欄位群組、直屬子元素裡至少兩個是欄位或包著欄位)。
+# 下面的樣本照下游 NotificationTab.tsx 的形狀(role=group + flex flex-wrap gap-4,兩個 Field,第一個包屬性很長的 Combobox)。
+RULE5_LONG='export const Delivery = ({ rule, updateRule }) => (
+  <div role="group" aria-label="Delivery" className="flex flex-wrap gap-4">
+    <Field className="min-w-60 flex-1">
+      <FieldLabel>Eligible recipients</FieldLabel>
+      <Combobox
+        options={RECIPIENT_OPTIONS.map((recipient) => ({
+          value: recipient,
+          label: recipient,
+        }))}
+        value={rule.recipients}
+        onChange={(values) =>
+          updateRule(rule.id, (current) => ({
+            ...current,
+            recipients: values.filter(
+              (value): value is NotificationRecipient =>
+                RECIPIENT_OPTIONS.includes(value as NotificationRecipient),
+            ),
+          }))
+        }
+        placeholder="Select people"
+        aria-label="Eligible recipients"
+      />
+    </Field>
+    <Field className="min-w-60 flex-1">
+      <FieldLabel>Enabled channels</FieldLabel>
+      <Combobox options={CHANNEL_OPTIONS} value={rule.channels} onChange={setChannels} aria-label="Enabled channels" />
+    </Field>
+  </div>
+);'
+# 樣本自己的前提:第二個 <Field 真的落在舊分類器的鄰近範圍(往下 16 行)外 —— 否則這一格測不到回報的那種擋法。
+# 2026-12-01(BL-158)起分類器已沒有行數範圍、registry 也拿掉 nearby_line_limit,這裡寫死舊值 16 只當樣本形狀的前提。
+RULE5_NEARBY=16
+RULE5_GAP_LINE=$(printf '%s\n' "$RULE5_LONG" | grep -n 'gap-4' | head -1 | cut -d: -f1)
+RULE5_SECOND_FIELD=$(printf '%s\n' "$RULE5_LONG" | grep -n '<Field ' | sed -n 2p | cut -d: -f1)
+if [ -n "$RULE5_NEARBY" ] && [ $((RULE5_SECOND_FIELD - RULE5_GAP_LINE)) -gt "$RULE5_NEARBY" ]; then
+  echo "  PASS  R2-pre. 樣本的第二個 Field 在 gap-4 那一行之後 $((RULE5_SECOND_FIELD - RULE5_GAP_LINE)) 行(> nearby_line_limit $RULE5_NEARBY)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  R2-pre. 樣本的第二個 Field 沒有落在鄰近範圍外(nearby=$RULE5_NEARBY gap=$RULE5_GAP_LINE field=$RULE5_SECOND_FIELD)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - R2-pre"
+fi
+# R2. 下游形狀:flex-wrap + 第二個欄位在 16 行外 → 放行
+run_hook "Write" "$APP_TSX" "content" "$RULE5_LONG"
+expect_silent "R2. 規則 5 gap-4:flex-wrap、欄位屬性很長(第二個欄位在 16 行外)→ silent"
+# R3. 開標籤拆成好幾行(role 與 className 不在同一行,prettier 的寫法)→ 放行
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/<div role=\"group\" aria-label=\"Delivery\" className=\"flex flex-wrap gap-4\">/<div
+    role=\"group\"
+    aria-label=\"Delivery\"
+    className=\"flex flex-wrap gap-4\"
+  >}"
+expect_silent "R3. 規則 5 gap-4:開標籤拆行(role 與 className 不同行)→ silent"
+# R4. 同族:同組起迄 gap-2 一樣看結構 —— 第二個欄位在 16 行外 → 放行
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/flex flex-wrap gap-4/flex items-center gap-2}"
+expect_silent "R4. 規則 5 gap-2:第二個欄位在 16 行外 → silent"
+# 對照組(同一份長樣本,各拿掉一個條件 → 照擋)
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/flex flex-wrap gap-4/flex flex-col gap-4}"
+expect_block "RX4. 規則 5 長樣本:直排 flex-col gap-4 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/role=\"group\" /}"
+expect_block "RX5. 規則 5 長樣本:沒有 fieldset / role=group → BLOCK"
+RULE5_ONE_FIELD=$(printf '%s\n' "$RULE5_LONG" | awk '/<Field className/ { n++ } n == 2 && !done { skip = 1 } skip && /<\/Field>/ { skip = 0; done = 1; next } !skip')
+run_hook "Write" "$APP_TSX" "content" "$RULE5_ONE_FIELD"
+expect_block "RX6. 規則 5 長樣本:只有一個欄位 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${RULE5_LONG/flex flex-wrap gap-4/flex flex-wrap gap-4 p-4}"
+expect_block "RX7. 規則 5 長樣本:同一行夾雜 p-4 → BLOCK"
+# RX8. 欄位寫在群組關掉之後(不是它的子元素)→ 照擋。以前數鄰近行數會放行(兩個 <Field 都在 16 行內)。
+RULE5_OUTSIDE='export const Delivery = () => (
+  <>
+    <div role="group" aria-label="Delivery" className="flex gap-4">
+      <Field label="Recipients"><Combobox options={RECIPIENTS} /></Field>
+    </div>
+    <Field label="Channels"><Combobox options={CHANNELS} /></Field>
+  </>
+);'
+run_hook "Write" "$APP_TSX" "content" "$RULE5_OUTSIDE"
+expect_block "RX8. 規則 5 gap-4:第二個欄位在群組外面 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${RULE5_OUTSIDE/flex gap-4/flex gap-2}"
+expect_block "RX9. 規則 5 gap-2:第二個欄位在群組外面 → BLOCK"
+# RX10. 一個 Field 包著 input 只算一個欄位(以前 gap-4 那一格把 <Field 與 <input 各算一個)→ 照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const Budget = () => (
+  <div role="group" className="flex gap-4">
+    <Field label="Amount"><input name="amount" /></Field>
+  </div>
+);'
+expect_block "RX10. 規則 5 gap-4:一個 Field 包 input 只算一個欄位 → BLOCK"
+
+# L1. 被擋的每一行都列出來(行號:原文)。以前只列前 10 行 —— CI 重播的欠債指紋取自這段輸出,第 11 行以後在 CI 看不見。
+MANY_LINES=$(for i in $(seq 1 12); do printf '<div className="p-4">row %s</div>\n' "$i"; done)
+run_hook "Write" "$APP_TSX" "content" "$MANY_LINES"
+if [ "$EXIT" = "2" ] && printf '%s\n' "$STDERR_TEXT" | grep -qE '^    12:<div className="p-4">row 12</div>$' \
+  && [ "$(printf '%s\n' "$STDERR_TEXT" | grep -cE '^    [0-9]+:<div className="p-4">')" = "12" ]; then
+  echo "  PASS  L1. 12 行全部列出(含第 12 行的行號與原文)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  L1. 沒有列出全部 12 行(exit=$EXIT)"
+  echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - L1"
+fi
 # I1. 公開 Item 零件組的一列:直屬子元素全是 Item 零件、至少兩個、gap-2(item-anatomy.spec.md「消費元件預設」)→ 放行
 ITEM_ROW='const Member = ({ m }) => (
   <div className="flex items-start gap-2">
@@ -1013,6 +1119,278 @@ expect_block "IX2. Item 列只有一個零件 → BLOCK"
 # IX3. 直排(flex-col)→ 照擋
 run_hook "Write" "$APP_TSX" "content" "${ITEM_ROW/flex items-start gap-2/flex flex-col items-start gap-2}"
 expect_block "IX3. Item 零件直排 flex-col gap-2 → BLOCK"
+# ── BL-158(2026-12-01,BL-157 同族):其餘各條的證據也改看 JSX 結構(帶間距的元素自己的開標籤、直屬子元素、子樹、祖先鏈),
+# 不看「往下 16 行 / 往上 24 行」,也不借同一行別的元素。每一格兩面:
+#   放行 = 證據在舊範圍外(屬性寫很長 / 開標籤拆行);照擋 = 舊範圍內看得到、但結構上不是它的(元素關掉以後才出現 / 不是祖先 /
+#   同一行別的元素)。舊分類器:放行那幾格紅、照擋那幾格綠(誤放)—— 對照組跑法見交接回報。
+# 28 行的長屬性(超過舊的往下 16 行與往上 24 行)
+LONG_ATTRS=$(for i in $(seq 1 14); do printf '        onFilterChange%s={(next) =>\n          setFilters((current) => ({ ...current, field%s: next }))}\n' "$i" "$i"; done)
+LONG_ATTRS="${LONG_ATTRS%$'\n'}"
+# 前提:長屬性真的超過 24 行
+if [ "$(printf '%s\n' "$LONG_ATTRS" | wc -l | tr -d ' ')" -gt 24 ]; then
+  echo "  PASS  B0. 長屬性樣本 $(printf '%s\n' "$LONG_ATTRS" | wc -l | tr -d ' ') 行(> 舊的 16 / 24 行範圍)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  B0. 長屬性樣本不夠長"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - B0"
+fi
+# B1. 檔案清單:上傳控件屬性很長,.map( 產出的 FileItem 在 16 行外 → 放行
+run_hook "Write" "$APP_TSX" "content" "const Attachments = () => (
+  <div className=\"flex flex-col gap-2\">
+    <FileUpload
+        accept=\"image/*,application/pdf\"
+$LONG_ATTRS
+    />
+    {files.map((f) => <FileItem key={f.id} mode=\"rich\" name={f.name} />)}
+  </div>
+);"
+expect_silent "B1. FileItem 清單:FileItem 在 16 行外(同一個元素的子樹)→ silent"
+# BX1. FileItem 寫在清單元素關掉以後 → 照擋(舊:16 行內看得到 .map( 與 <FileItem → 誤放)
+run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
+  <>
+    <div className="flex flex-col gap-2">
+      <FileUpload accept="image/*" />
+    </div>
+    {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+  </>
+);'
+expect_block "BX1. FileItem 在清單元素外面 → BLOCK"
+# B2. 頁面列表列:前面的 Checkbox 屬性很長,Avatar / ItemContent 在 16 行外 → 放行
+run_hook "Write" "$APP_TSX" "content" "const MemberRow = ({ member }) => (
+  <div className=\"flex items-start gap-3 px-4 py-3\">
+    <Checkbox
+        aria-label={member.name}
+$LONG_ATTRS
+    />
+    <Avatar src={member.photo} alt={member.name} size={32} />
+    <ItemContent label={member.name} description={member.role} mode=\"reading\" />
+  </div>
+);"
+expect_silent "B2. 頁面列表列:頭像 / Item 零件在 16 行外(同一列的子樹)→ silent"
+# BX2. 頭像寫在這一列關掉以後 → 照擋(舊:16 行內看得到 <Avatar → 誤放)
+run_hook "Write" "$APP_TSX" "content" 'const Notice = () => (
+  <>
+    <div className="flex items-start gap-3 px-4 py-3">
+      <span>本週五 22:00 系統維護</span>
+    </div>
+    <Avatar src={owner.photo} alt={owner.name} size={32} />
+  </>
+);'
+expect_block "BX2. 頭像在這一列外面 → BLOCK"
+# B3. 浮層清單外框:DialogBody 在 24 行以上(前面有屬性很長的搜尋框)→ 放行
+run_hook "Write" "$APP_TSX" "content" "const Members = () => (
+  <Dialog open>
+    <DialogContent>
+      <DialogBody className=\"!px-0 !pt-0 !pb-0\">
+        <SearchField
+        placeholder=\"搜尋成員\"
+$LONG_ATTRS
+        />
+        <div role=\"list\" className=\"flex flex-col py-2\">
+          {members.map((m) => <MemberRow key={m.id} member={m} />)}
+        </div>
+      </DialogBody>
+    </DialogContent>
+  </Dialog>
+);"
+expect_silent "B3. 浮層清單外框:DialogBody 在 24 行以上(真的祖先)→ silent"
+# B3b. 開標籤拆行(role 與 className 不同行)→ 放行(舊:同一行要看到 role=list / <ul → 擋)
+run_hook "Write" "$APP_TSX" "content" 'const Recent = () => (
+  <SheetBody>
+    <div
+      role="list"
+      aria-label="最近的專案"
+      className="flex flex-col py-2"
+    >
+      {projects.map((p) => <ProjectRow key={p.id} project={p} />)}
+    </div>
+  </SheetBody>
+);'
+expect_silent "B3b. 浮層清單外框:開標籤拆行 → silent"
+# BX3. 上面有一個自閉合的 <DialogBody />(不是祖先)→ 照擋(舊:往上 24 行有 <DialogBody 又找不到 </DialogBody> → 誤放)
+run_hook "Write" "$APP_TSX" "content" 'const Page = () => (
+  <>
+    <DialogBody />
+    <div role="list" className="flex flex-col py-2">
+      {members.map((m) => <MemberRow key={m.id} member={m} />)}
+    </div>
+  </>
+);'
+expect_block "BX3. 自閉合的 DialogBody 不是祖先 → BLOCK"
+# B4. 語意清單:第一個 li 內容很長,第二個 li 在 16 行外 → 放行
+run_hook "Write" "$APP_TSX" "content" "const Milestones = () => (
+  <ul className=\"flex flex-col gap-2\">
+    <li>
+      <MilestoneCard
+        title=\"Q3 roadmap\"
+$LONG_ATTRS
+      />
+    </li>
+    <li>Q4 roadmap</li>
+  </ul>
+);"
+expect_silent "B4. 語意清單:第二個 li 在 16 行外(直屬子元素)→ silent"
+# B4b. .map( 產生的 li 包在 Fragment 裡 → 放行(Fragment 不產生 DOM,攤開算)
+run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
+  <ul className="flex flex-col gap-2">
+    {milestones.map((m) => (
+      <Fragment key={m.id}>
+        <li>{m.title}</li>
+      </Fragment>
+    ))}
+  </ul>
+);'
+expect_silent "B4b. 語意清單:.map( 產生、Fragment 包著的 li → silent"
+# BX4. 只有一個 li,另一個 li 在別的清單裡(清單關掉以後)→ 照擋(舊:16 行內數到兩個 <li → 誤放)
+run_hook "Write" "$APP_TSX" "content" 'const Milestones = () => (
+  <>
+    <ul className="flex flex-col gap-2">
+      <li>Q3 roadmap</li>
+    </ul>
+    <ul>
+      <li>Archived</li>
+    </ul>
+  </>
+);'
+expect_block "BX4. 語意清單只有一個 li(另一個在清單外)→ BLOCK"
+# B5. 一排 assist chip:第一顆的屬性很長、variant 寫在最後(在 16 行外)→ 放行
+run_hook "Write" "$APP_TSX" "content" "const QuickPrompts = () => (
+  <ul role=\"list\" className=\"flex flex-wrap gap-1\">
+    <li>
+      <Chip
+        onClick={() => ask(\"摘要這份報告\")}
+$LONG_ATTRS
+        variant=\"assist\"
+      >
+        摘要這份報告
+      </Chip>
+    </li>
+    <li>
+      <Chip variant=\"assist\" onClick={() => ask(\"列出待辦事項\")}>列出待辦事項</Chip>
+    </li>
+  </ul>
+);"
+expect_silent "B5. 一排 assist chip:variant 與第二顆在 16 行外(清單自己的子樹)→ silent"
+# BX5. 第三顆是 filter chip,前面包一層屬性很長的 Tooltip、整顆落在 16 行外 → 照擋(舊:只看前 16 行的兩顆 assist → 誤放)
+run_hook "Write" "$APP_TSX" "content" "const QuickPrompts = () => (
+  <ul role=\"list\" className=\"flex flex-wrap gap-1\">
+    <li><Chip variant=\"assist\" onClick={() => ask(\"摘要這份報告\")}>摘要這份報告</Chip></li>
+    <li><Chip variant=\"assist\" onClick={() => ask(\"列出待辦事項\")}>列出待辦事項</Chip></li>
+    <li>
+      <Tooltip
+        content=\"只顯示標成緊急的項目\"
+$LONG_ATTRS
+      >
+        <Chip variant=\"filter\" onClick={() => toggle(\"urgent\")}>只看緊急</Chip>
+      </Tooltip>
+    </li>
+  </ul>
+);"
+expect_block "BX5. 一排 assist chip 裡有 filter chip(在 16 行外)→ BLOCK"
+# B6. 工具列 / 清單列 / span 的開標籤拆行(role / 元素名與 className 不同行)→ 放行(舊:同一行要看到 role / <li / <span → 擋)
+run_hook "Write" "$APP_TSX" "content" 'const Formatting = () => (
+  <div
+    role="toolbar"
+    aria-label="文字格式"
+    className="flex items-center gap-1"
+  >
+    <Button iconOnly variant="text" aria-label="粗體"><Bold /></Button>
+    <Button iconOnly variant="text" aria-label="斜體"><Italic /></Button>
+  </div>
+);'
+expect_silent "B6. 工具列:開標籤拆行 → silent"
+run_hook "Write" "$APP_TSX" "content" 'const Rows = () => (
+  <ul className="flex flex-col gap-1">
+    {tasks.map((t) => (
+      <li
+        key={t.id}
+        className="flex items-center gap-2"
+      >
+        <StatusDot status={t.status} />
+        {t.title}
+      </li>
+    ))}
+  </ul>
+);'
+expect_silent "B6b. 清單列 li:開標籤拆行 → silent"
+run_hook "Write" "$APP_TSX" "content" 'const Owner = ({ person }) => (
+  <span
+    title={person.email}
+    className="flex min-w-0 items-center gap-2"
+  >
+    <Avatar src={person.photo} alt={person.name} size={20} />
+    {person.name}
+  </span>
+);'
+expect_silent "B6c. span 列內:開標籤拆行 → silent"
+# BX6. role=toolbar 在同一行的外層、帶 gap-1 的是裡面那一層 → 照擋(舊:同一行有 role=toolbar → 誤放)
+run_hook "Write" "$APP_TSX" "content" 'const Formatting = () => (
+  <div role="toolbar" aria-label="文字格式"><div className="flex items-center gap-1">
+    <Button iconOnly variant="text" aria-label="粗體"><Bold /></Button>
+  </div></div>
+);'
+expect_block "BX6. 工具列的 role 在別的元素上 → BLOCK"
+# B7. 標題塊:標題與表之間隔著 17 行說明註解(結構上仍相鄰)→ 放行(舊:兩者相隔超過 16 行 → 擋)
+LONG_COMMENT=$(for i in $(seq 1 17); do printf '      {/* 欄位說明 %s:這張表列出本季每一筆退款 */}\n' "$i"; done)
+LONG_COMMENT="${LONG_COMMENT%$'\n'}"
+run_hook "Write" "$APP_TSX" "content" "const Refunds = () => (
+  <section className=\"flex flex-col gap-2\">
+    <h3 className=\"text-h5\">退款紀錄</h3>
+$LONG_COMMENT
+    <DataTable columns={columns} data={refunds} />
+  </section>
+);"
+expect_silent "B7. 標題塊:標題與表之間隔 17 行註解(仍是直屬的兩個子元素)→ silent"
+# B8. 屬性裡的 JSX(startContent={<span …>})自己就是 owner:span 列內 gap-2 → 放行(Tabs 檢視清單的真實寫法)
+run_hook "Write" "$APP_TSX" "content" 'const ViewRow = ({ view, selected, onSelect }) => (
+  <MenuItem
+    selected={selected}
+    onClick={onSelect}
+    className="relative px-[var(--layout-space-loose)]"
+    startContent={
+      <span className="flex items-center gap-2">
+        <GripVertical size={16} aria-hidden />
+        <ViewIcon type={view.type} />
+      </span>
+    }
+  >
+    {view.name}
+  </MenuItem>
+);'
+expect_silent "B8. 屬性裡的 span 自己帶列內 gap-2 → silent"
+# BX8. 同一行外層元素自己的 gap-2 不能借屬性裡 span 的結構(舊:同一行有 span 帶 flex + 對齊 + gap → 誤放)
+run_hook "Write" "$APP_TSX" "content" 'const Panel = () => (
+  <Card startContent={<span className="flex items-center gap-2"><Info size={16} />說明</span>} className="flex flex-col gap-2">
+    <p>本週五 22:00 系統維護</p>
+    <p>維護期間無法登入</p>
+  </Card>
+);'
+expect_block "BX8. 外層自己的 flex-col gap-2 不借屬性裡 span 的結構 → BLOCK"
+# B9. 檔案前面有 `bytes < 1024` 這種比較(`<` 後面不是名字)→ 不是標籤,後面的 JSX 照樣解析(workspace AttachmentList.tsx 實例;
+#     以前被當成片段開頭一路掃下去,整份檔後面的元素都沒解析到,要看結構的那幾條全擋)
+run_hook "Write" "$APP_TSX" "content" 'const formatSize = (bytes) => {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+export function Files({ files }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-h5">附件</h3>
+      <DataTable columns={columns} data={files} />
+    </section>
+  )
+}'
+expect_silent "B9. 前面有 a < b 比較,後面的標題塊照樣認得 → silent"
+# B10. 同一行兩個 span 各帶自己的列內 gap(gap-1 / gap-2)→ 逐元素判,兩個都成立 → 放行(workspace Compose.tsx 欄位 cell 寫法)
+run_hook "Write" "$APP_TSX" "content" 'const sourceColumn = col.display({ id: "src", header: "來源", cell: (i) => <span className="flex flex-col items-start gap-1">{i.row.original.sources.map((s) => <span key={s.id} className="flex min-w-0 items-center gap-2"><span className="truncate">{s.name}</span><Tag size="sm">{s.tag}</Tag></span>)}</span> });'
+expect_silent "B10. 同一行兩個 span 各自是列內微距 → silent"
+# BX9. 同一行外層 div 的直排 gap-2 不借裡面 span 的列內結構(舊:同一行有 span 帶 flex + 對齊 + gap → 整行放行 → 誤放;workspace ImportVerify.tsx 實例)
+run_hook "Write" "$APP_TSX" "content" 'const Options = () => (
+  <div className="grid gap-[var(--layout-space-loose)] xl:grid-cols-3">
+    <div className="flex flex-col gap-2"><span className="flex items-center gap-2"><b className="text-body">現在</b><Tag size="sm">原型目前的做法</Tag></span><span className="text-caption">貼上就比對</span></div>
+  </div>
+);'
+expect_block "BX9. 同一行外層直排 gap-2 不借 span 的列內結構 → BLOCK"
+
 # M6. 多行 /* … */ 註解裡的 gap-2 → 放行(M1 = 行尾 //、M2 = {/* … */},這一格補第三種寫法)
 run_hook "Write" "$APP_TSX" "content" \
   '/*

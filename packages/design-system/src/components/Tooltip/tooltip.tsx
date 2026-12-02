@@ -3,7 +3,7 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 
 import { cn } from "@/lib/utils"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED } from "@/design-system/tokens/elevation/overlay-geometry"
-import { MOTION_DELAY_PLAIN_MS } from "@/design-system/tokens/motion/motion"
+import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 
@@ -12,8 +12,10 @@ import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, u
 // plain 檔 500ms = `MOTION_DELAY_PLAIN_MS`(tokens/motion/motion.ts,值的唯一住處;規格名 `--motion-delay-plain`,
 // 2026-11-15 起 CSS 宣告退場 —— 它從沒有 CSS 讀者)。Consumer 仍可 per-instance override。
 // 2026-05-21 D5 Phase B codex 抓 comment 200 vs token 500 drift → 註解 500ms 對齊 motion SSOT。
-const TooltipProvider = ({ delayDuration = MOTION_DELAY_PLAIN_MS, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) => (
-  <TooltipPrimitive.Provider delayDuration={delayDuration} {...props} />
+// 掃描窗口 skipDelayDuration 同樣由 DS 給(`MOTION_DELAY_SKIP_MS` = 300,與 Radix 預設同值,畫面與行為不變;2026-12-01 BL-148:
+// 修前 DS 不帶、README 還叫產品自己寫 300)。產品端照樣可以傳數字覆寫,不傳 = DS 的值。
+const TooltipProvider = ({ delayDuration = MOTION_DELAY_PLAIN_MS, skipDelayDuration = MOTION_DELAY_SKIP_MS, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) => (
+  <TooltipPrimitive.Provider delayDuration={delayDuration} skipDelayDuration={skipDelayDuration} {...props} />
 )
 
 // 2026-07-30 WM patch-package 吸收:Tooltip 恆以受控模式掛 Radix Root。

@@ -442,6 +442,16 @@
     },
     {
       "kind": "prop",
+      "name": "disabled",
+      "component": "DropdownMenuSubTrigger",
+      "since": "0.1.0-beta.158",
+      "id": "0.1.0-beta.158/DropdownMenuSubTriggerProps.disabled",
+      "to": null,
+      "do": "有子選單的項目不停用(規格原本就這樣寫,型別 0.1.0-beta.158 起跟上):傳了 disabled 的子選單觸發項拿掉 disabled,改把子選單裡不能用的項目各自停用;要說明為什麼不能用,在那幾項加 disabledReason。",
+      "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「邊界案例」"
+    },
+    {
+      "kind": "prop",
       "name": "block",
       "component": "FieldControlGroup",
       "since": "0.1.0-beta.149",
@@ -499,6 +509,16 @@
       "to": null,
       "do": "欄位家族拿掉漏出來的原生 height(它本來就沒有作用);刪掉這個屬性,高度由 size 決定。",
       "spec": "ds-canonical/references/props-naming.md「拿掉漏出來的 HTML 原生」"
+    },
+    {
+      "kind": "prop",
+      "name": "onRemove",
+      "component": "PersonDisplay",
+      "since": "0.1.0-beta.158",
+      "id": "0.1.0-beta.158/PersonDisplay.onRemove",
+      "to": null,
+      "do": "PersonDisplay(單人顯示)不再收 onRemove,頭像上不再疊移除 ×:單人欄位沒有 ×,多人只選 1 位降階成單人樣子也沒有。要讓使用者移除那一位,用 PeoplePicker 的選單取消勾選、關鍵字空白時按 Backspace 或 clearable;兩人以上的頭像堆疊要 × 用 MultiPersonDisplay 的 onRemove。",
+      "spec": "src/components/PeoplePicker/people-picker.spec.md「C. 多人 length=1 trigger SSOT(降階為單人視覺)」"
     },
     {
       "kind": "prop",

@@ -135,7 +135,7 @@ Checkbox 和 Radio 是**表單內的選擇控件**，視覺語言完全一致，
 
 ### 表格格子裡(DataTable 的布林欄,2026-11-27)
 
-**一句話:表格的布林欄由消費端決定可編輯時畫勾選框還是開關(`meta.control`),預設勾選框;唯讀格兩種都畫 ✓ / ✗。** 選哪一種的判準【AI 推導】:這一欄是「這一列的某個功能要不要開」(在建立頁顯示、啟用、上架)→ 開關;是「這一列的一項資料屬性」(有庫存、已付款、已完成)→ 勾選。寫法與行為住 `../DataTable/data-table.spec.md`「七、Column Type」的「布林欄的控件」。**點擊範圍 = 整格**(2026-11-27,兩種控件同一套):點勾選框 / 開關本身任何模式一下就切換;點格裡空白處一般模式一下就切換,試算表模式第一下選格、已選的格再點一下切換;滑過整格,控件出自己的滑過色 + 手形;唯讀格沒有。規則、user 原話與世界級分歧住同檔「格的主要動作:整格是點擊範圍」。
+**一句話:表格的布林欄由消費端決定可編輯時畫勾選框還是開關(`meta.control`),預設勾選框;唯讀格兩種都畫 ✓ / ✗。** 選哪一種的判準【AI 推導】:這一欄是「這一列的某個功能要不要開」(在建立頁顯示、啟用、上架)→ 開關;是「這一列的一項資料屬性」(有庫存、已付款、已完成)→ 勾選。寫法與行為住 `../DataTable/data-table.spec.md`「七、Column Type」的「布林欄的控件」。**點擊範圍 = 整格**(2026-11-27,兩種控件同一套;user 2026-11-30 已決維持,BL-104 —— 情境不適合整格時用自訂格自己放公開的 `<Checkbox>` / `<Switch>`,點擊範圍 = 控件本身;單一欄可編輯只要 `meta.editable`、不必開 `inlineEdit`):點勾選框 / 開關本身任何模式一下就切換;點格裡空白處一般模式一下就切換,試算表模式第一下選格、已選的格再點一下切換;滑過整格,控件出自己的滑過色 + 手形;唯讀格沒有。規則、user 原話與世界級分歧住同檔「格的主要動作:整格是點擊範圍」。
 
 不搬上一段「選單裡」:選單是動作清單、表格格子是資料,換一類東西就要自己的依據(跨類別外推本身就是新主張)。表格裡兩種控件點了都立刻送出,第 1 角度「套用時機」分不出來;判準取第 2 角度「心智模型」,依據是下面的世界級對照。
 
@@ -239,6 +239,24 @@ Checkbox / Radio 在 form 內承載的常常是:
 | disabled indeterminate | transparent | bg-disabled | fg-disabled minus |
 
 (token 名對齊 `checkbox.tsx` cva 真值;表內一律 semantic token,不寫視覺色名。**readonly × hover 列**:`pointer-events-none` 只擋指標直接在框上,指標停在 SelectionItem 的 `<label for>` 時 HTML 讓控件一起進入 `:hover`,所以每個勾選狀態都另以 `data-[readonly=true]:enabled:data-[state=…]:hover:` 釘回自己的靜止值 —— 與 `switch.tsx` 的 disabled hover 守衛同理;`enabled:` 讓 readonly + disabled 同時成立時交給 disabled 列。Radio 同一套。)
+
+### 類別色
+
+`color`(0.1.0-beta.158,BL-127)。**只給「勾選框同時是顏色圖例」用**:行事曆的來源清單 —— 勾 = 顯示這個來源的事件,勾選框的顏色 = 那個來源的事件顏色(`../Calendar/calendar-parts.spec.md`「來源」;常駐側欄的 `CalendarEventSourceItem` 內部傳 `color`,浮層清單的選單列經 MenuItem / CommandItem 的 `checkboxColor` 傳進同一顆勾選框)。一般表單的勾選不染色(類別色是分類用的裝飾色,不是狀態色 —— `../../tokens/categorical-color.ts` 檔頭「categorical 與 semantic 分離」)。user 2026-12-01(逐字,BL-127):「這題應該是選甲，但還是要確保元件可以設計得ssot且符合我們一致的設計語言且不違背世界級的設計」(甲 = 勾選框染成來源色)。它是「從一組裡挑幾個、點了立刻生效」,與上方「選單裡」(b) 同一題 → 勾選外觀。
+
+| 狀態 | 邊框 | 底色 | 指示器 |
+|------|------|------|--------|
+| unchecked | 該色相 step-6 | surface | 無 |
+| checked / indeterminate | 該色相 step-6 | 該色相 step-6 | 勾號 / 橫槓:類別色實心底的前景(白 / 深分桶,與 Tag 實心款同一張表 `CAT_SOLID_TOKENS`) |
+| hover(未勾 / 已勾) | 該色相 semantic hover | surface / 該色相 semantic hover | 同上 |
+| readonly × hover | 同該狀態靜止值 | 同該狀態靜止值 | 同上 |
+| disabled(任一勾選狀態) | 照上表 disabled 列,**不染色**(M24 state > emphasis) | 同左 | 同左 |
+
+- **值全取自 `../../tokens/categorical-color.ts`,不新增色**:step-6 與它上面的前景 = `CAT_SOLID_TOKENS`、滑過 = `CAT_INTERACT` 的 semantic hover(深色模式方向已算好,同 Tag solid 的滑過)。只有 12 色相,沒有 `neutral`。
+- **勾號 / 半選橫槓的顏色 = 類別色實心底前景那一條(與 Tag 實心款同一張表)**:`categorical-color.ts`「實心底字色原則」—— 白色前景對比不低於綠色基準就白、低於就深(green / orange / turquoise 兩個模式都是白,amber / lime / yellow 深;實測表在該檔)。那條原則管的是 step-6 實心底上的一切前景(字、圖示、勾號 / 半選橫槓、移除 ×),**不另立勾號專用的表、不以 WCAG 1.4.11 的 3:1 為由改色**;原則要改只有 user 主動提(user 2026-12-01 逐字原話與已定案紀錄:`../../tokens/color/color.spec.md`「已定案(禁再問):類別色實心底的前景以綠色為基準」)。機械:`scripts/categorical-color-invariants.mjs` I4「勾號接線」格(`--checkbox-accent-fg` = `CAT_SOLID_TOKENS[color].text`)。
+- **框與底對白底**(淺色模式):未勾的框線 step-6 1.49(yellow)– 7.19(red),12 色相全部 ≥ 一般勾選框框線 `--border`(neutral-5 = 黑 15%)的 1.43;已勾的底對白底,淺的五個色相(yellow 1.49 / lime 1.73 / amber 1.98 / green 2.47 / orange 2.51)不到 3:1 —— 勾了沒有由勾號分辨【AI 推導;整顆染色的取捨同下一條世界級】。
+- 世界級:MUI X Event Calendar 來源樹的勾選框不分狀態都染成來源色 `color: 'var(--event-main)'`(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/resources-tree/ResourcesTree.tsx>);Google 日曆在左側清單逐本勾選顯示「uncheck the calendar you want to hide」(<https://support.google.com/calendar/answer/37100?hl=en>)、每一本有自己的顏色「Pick the color for your calendar」(<https://support.google.com/calendar/answer/37095?hl=en>)。
+- 實作:三個元件內變數(`--checkbox-accent` / `--checkbox-accent-fg` / `--checkbox-accent-hover`)掛在勾選框上,class 只寫一份(`checkbox.tsx` `COLORED_CHECKBOX_CLASS`),不為 12 色相各寫一套。命名同 Tag / Avatar / CalendarEvent 的 `color`(類別色相)。
 
 ### Indeterminate（半選）
 
@@ -382,7 +400,7 @@ Horizontal 需 `gap-4` 因 row 的 py 不擴散到左右。
 
 **ARIA / Pattern**:繼承 Radix `checkbox` primitive a11y 預設(role / aria-* / 鍵盤導覽)。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/checkbox#accessibility)。
 
-**Focus**:單一 toggle 控件,無 focus trap / restoration(那是 Dialog / Sheet 等浮層容器的行為);聚焦中被切 disabled 時由瀏覽器原生 drop focus(native disabled button 行為),不另行管理。焦點指示分兩路,對應兩個真 tab stop:**edit 控件**(Radix `<button role="checkbox">`;`checkbox.tsx` 不寫任何焦點 class)吃 `styles/base.css` 的全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px);**Field 內的 readonly 灰框**(`checkbox.tsx:300-318` 的 `<div role="checkbox" tabIndex={0}>`,消費 `fieldWrapperStyles({ mode: 'readonly' })`)走 Field 家族統一的「欄位邊框轉主色 1px」——靜止的 1px 透明邊框**鍵盤**聚焦時轉成主色、**滑鼠點不變**(2026-11-11,`../Field/field-controls.spec.md`「Focus 行為」readonly 段),同一行的 `focus-visible:outline-none` 把全域外描邊壓掉,長相與可編輯欄位一致(長相 user 2026-09-10 拍板,見 `../Field/field-wrapper.tsx` 檔頭 JSDoc)。standalone 的 readOnly 走 `tabIndex={-1}`(`checkbox.tsx:338`),不是 tab stop。SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」。
+**Focus**:單一 toggle 控件,無 focus trap / restoration(那是 Dialog / Sheet 等浮層容器的行為);聚焦中被切 disabled 時由瀏覽器原生 drop focus(native disabled button 行為),不另行管理。焦點指示分兩路,對應兩個真 tab stop:**edit 控件**(Radix `<button role="checkbox">`;`checkbox.tsx` 不寫任何焦點 class)吃 `styles/base.css` 的全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px);**Field 內的 readonly 灰框**(`checkbox.tsx:340-358` 的 `<div role="checkbox" tabIndex={0}>`,消費 `fieldWrapperStyles({ mode: 'readonly' })`)走 Field 家族統一的「欄位邊框轉主色 1px」——靜止的 1px 透明邊框**鍵盤**聚焦時轉成主色、**滑鼠點不變**(2026-11-11,`../Field/field-controls.spec.md`「Focus 行為」readonly 段),同一行的 `focus-visible:outline-none` 把全域外描邊壓掉,長相與可編輯欄位一致(長相 user 2026-09-10 拍板,見 `../Field/field-wrapper.tsx` 檔頭 JSDoc)。standalone 的 readOnly 走 `tabIndex={-1}`(`checkbox.tsx:378`),不是 tab stop。SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 
@@ -390,6 +408,7 @@ Horizontal 需 `gap-4` 因 row 的 py 不擴散到左右。
 
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `calendar-parts.spec.md`
 - `combobox.spec.md`
 - `data-table.spec.md`
 - `field-control-group.spec.md`

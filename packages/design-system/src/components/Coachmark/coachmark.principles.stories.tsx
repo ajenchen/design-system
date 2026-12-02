@@ -296,7 +296,7 @@ export const MultiStepBestPracticesRule: Story = {
 
       <TutorialRule
         title="non-modal 設計尊重使用者自主探索"
-        note="onboarding 的精神是「幫忙介紹但不強迫」。使用者點略過 / 按 Esc / 點擊別處都能關閉,不影響主流程。把 onboarding 包在 Dialog 裡 — 使用者第一反應是找 X 關掉,根本沒讀內容"
+        note="onboarding 的精神是「幫忙介紹但不強迫」。使用者點略過 / 按 Esc / 點擊別處都能關閉,不影響主流程(不指定錨點、固定在右下角的卡片點別處不關,一直停著不擋操作,按 ×、完成鍵或焦點在卡片裡按 Esc 關)。把 onboarding 包在 Dialog 裡 — 使用者第一反應是找 X 關掉,根本沒讀內容"
       >
         <TourExample startAt={0} />
         <ExampleCaption>↑ 點「建立 Workspace」看卡片:使用者可按「略過」退出 tour,繼續自己探索 — 不強迫完成</ExampleCaption>
@@ -324,10 +324,10 @@ export const MediaContentRule: Story = {
 
       <TutorialRule
         title="❌ Media 區不放互動元件"
-        note="按鈕 / 輸入 / checkbox 一律走 footer。Media 是「看」的區塊不是「做」的區塊。放互動元素會讓使用者搞不清楚「這個按鈕是示範還是真的能點」,破壞 Coachmark 的教學角色"
+        note="按了會觸發事件的元件(按鈕 / 輸入 / checkbox)一律走 footer。Media 是「看」的區塊不是「做」的區塊。放互動元素會讓使用者搞不清楚「這個按鈕是示範還是真的能點」,破壞 Coachmark 的教學角色。要畫「介面長什麼樣」的示意可以:用不能互動的標記畫(畫成按鈕的樣子也行),整塊加 inert + aria-hidden;風格配色可以跳脫 DS,介面架構要看得出是原系統(coachmark.spec.md「Media 區規則」示意圖)"
       >
         <ExampleCaption warn>❌ Media 區放 &lt;Button onClick=...&gt; — 使用者分不清示範 vs 實際操作</ExampleCaption>
-        <ExampleCaption>✅ Media 顯示 static screenshot / illustration,互動一律透過 footer 的推進鍵</ExampleCaption>
+        <ExampleCaption>✅ Media 顯示 static screenshot / illustration,或 inert + aria-hidden 的介面示意;互動一律透過 footer 的推進鍵</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

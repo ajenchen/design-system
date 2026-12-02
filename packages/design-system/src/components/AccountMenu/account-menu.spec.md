@@ -60,9 +60,9 @@ benchmark:
 | `onViewProfile` | `() => void` | — | 「個人資料」handler(命名對齊 `PersonData.onViewProfile` 既有 canonical) |
 | `onOpenSettings` | `() => void` | — | 「設定」handler |
 | `onSignOut` | `() => void` | — | 「登出」handler |
-| `children` | `ReactNode` | — | 取代 default 選單內容(自組 Group / Item;i18n / 產品自訂項走這);identity Label 恆由元件渲染 |
+| `children` | `ReactNode` | — | 取代 default 選單內容(自組 Group / Item;產品自訂項走這 —— 預設三項只換字經 I18nProvider `account-menu.profile` / `.settings` / `.signOut`,2026-12-01 起);identity Label 恆由元件渲染 |
 | `align` | `'start' \| 'center' \| 'end'` | `'end'` | 右上入口靠右展開(demo baseline) |
-| `triggerAriaLabel` | `string` | `'帳號與設定'` | i18n override(對齊 Avatar `badgeAriaLabel` pattern) |
+| `triggerAriaLabel` | `string` | `'帳號與設定'` | i18n override(對齊 Avatar `badgeAriaLabel` pattern);沒傳時經 I18nProvider `account-menu.triggerAriaLabel` |
 | `open` | `boolean` | — | controlled 展開狀態(Radix passthrough) |
 | `defaultOpen` | `boolean` | — | uncontrolled 預設展開(Radix passthrough;Storybook OpenSnapshot 用) |
 | `onOpenChange` | `(open: boolean) => void` | — | 展開狀態變更 callback(Radix passthrough) |

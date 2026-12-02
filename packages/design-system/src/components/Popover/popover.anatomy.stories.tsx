@@ -257,9 +257,9 @@ export const Accessibility = {
 
 // ── 可編輯標題的標題列(量測;test-only)──────────────────────────────────────
 // 這則的 play 就是閘:story-demo-focus(ci.yml `npm run test:story-demo-focus`)逐支載入 story 並跑 play,斷言不成立 → 該 story 渲染失敗 → 紅。
-// 量的是 getBoundingClientRect / elementFromPoint 的數字(M32),不讀 class。一般密度與大密度(觸發點放在 data-density="lg" 那一區;
+// 量的是 getBoundingClientRect / elementFromPoint 的數字(M32),不讀 class。標準密度與寬鬆密度(觸發點放在 data-density="lg" 那一區;
 // Popover 的控件大小跟觸發點,tokens/density/density.spec.md「浮層跟觸發點」)各開一個,兩個同時開著。
-//   (1) × 的讀屏名稱:一般密度那個傳 closeAriaLabel →「關閉任務預覽」;大密度那個不傳 → 預設「關閉」(預設不變)。
+//   (1) × 的讀屏名稱:標準密度那個傳 closeAriaLabel →「關閉任務預覽」;寬鬆密度那個不傳 → 預設「關閉」(預設不變)。
 //   (2) × 佔位 = 一列 sm 欄位高:× 中線離標題列內容區上緣 = --field-height-sm / 2(容許 0.5)。拿掉 slot 時差 −3.5(一般)/ −5.5(大)。
 //   (3) 標題欄尾端讓位:InlineEdit 外框右緣到 × 左緣 = 標題列的 gap;× 左緣內 1px 點到的是 ×。不讓位時 InlineEdit 蓋進 × 4px、那一點是隱形編輯鈕。
 //   (4) 靜止:InlineEdit 外框(含 1px 透明邊框)= --field-height-sm、標題列內容高 = 上下 tight + --field-height-sm(一般 52 / 大 56)、

@@ -30,8 +30,8 @@
     "audit:a11y": "node scripts/audit-consumer-a11y.mjs"
   },
   "dependencies": {
-    "@qijenchen/design-system": "0.1.0-beta.157",
-    "@qijenchen/storybook-config": "0.1.0-beta.157",
+    "@qijenchen/design-system": "0.1.0-beta.158",
+    "@qijenchen/storybook-config": "0.1.0-beta.158",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -53,8 +53,9 @@
     "vite": "6.4.5"
   },
   "overrides": {
-    "glob": "14.0.3",
-    "minimatch": "11.0.4",
+    "cross-spawn": "7.1.2",
+    "glob": "14.0.6",
+    "minimatch": "11.0.9",
     "postcss": "8.5.23"
   },
   "engines": {

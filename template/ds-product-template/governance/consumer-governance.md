@@ -161,6 +161,39 @@ place itself without waiting for DS approval:
   occurs, and `--json` carries every entry (file, line, marker, reason) in `evidence.exemptions`. The DS
   reviews these lists periodically and turns recurring reasons into spec cases.
 
+## Backlog and handoff
+
+`governance/backlog/items.json` is product-owned and is the one home for this repository's open work:
+requests, decisions, bugs, and everything waiting on the design system. The template ships it empty; a
+missing file is the same as an empty one, and `governance/backlog/` holds only this file. Handoff
+folders, planning documents, specs, and code comments never keep a second list; they cite the row id
+(for example `TASK-12`). Update the row in the same PR as the work: finished → `done` with `doneRef`
+(the commit or PR), not doing it → `dropped` with `droppedReason`, partly done → rewrite the title and
+evidence to say what is left. Rows are never deleted.
+
+Format (any other shape blocks as `GOV-BACKLOG-001`): `{ "schemaVersion": 1, "items": [...] }`. Each row
+has `id` (an uppercase prefix and a number, such as `TASK-12`; the `BL-` prefix belongs to design-system
+ids), `title`, and `status` (`open`, `in-progress`, `blocked`, `waiting-upstream`, `done`, `dropped`);
+`blocked` needs `blockedReason`, `done` needs `doneRef`, `dropped` needs `droppedReason`; `dsBacklog`,
+`evidence` (file:line, or a command and its output), `verifiedAt`, and `notes` are optional.
+
+Work that waits on a design-system fix:
+
+- The row uses status `waiting-upstream` and lists the design-system backlog ids it waits on in
+  `dsBacklog: ["BL-123"]` (ask the design system for the id when you report the problem). A `waiting-upstream` row
+  without `dsBacklog`, or another open row whose title, `blockedReason`, or `notes` say it waits on
+  upstream or the design system but has no `dsBacklog`, blocks as `GOV-DS-WORKAROUND-003`.
+- Each workaround in code carries a marker on its line or the line above:
+  `// @ds-workaround BL-123: <why the workaround exists>` (`{/* … */}` in JSX, `/* … */` in CSS). A marker
+  without an id or a reason, or whose id is not in the `dsBacklog` of an open row, blocks as
+  `GOV-DS-WORKAROUND-002`.
+- The installed package's change ledger (`node_modules/@qijenchen/design-system/ds-changes.json`) records
+  the design-system backlog ids each release resolved (`backlog` on its entries; the GitHub Release lists
+  them in a section of their own). After an upgrade, every marker and open row whose id the installed
+  release resolved blocks as `GOV-DS-WORKAROUND-001`, naming the file:line or row and the ledger entries.
+  In the upgrade PR, remove the workaround, use the design-system fix, drop the id from `dsBacklog`, and
+  mark the row `done` when nothing is left.
+
 ## Verification boundary
 
 Use `npm run governance:check -- --hooks-off` before a PR. A local or cloud run proves deterministic

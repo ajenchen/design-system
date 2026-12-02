@@ -44,6 +44,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuGroup,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -75,7 +76,7 @@ export interface AccountMenuProps {
   children?: React.ReactNode
   /** 選單對齊(轉傳 DropdownMenuContent `align`)。預設 `'end'`:右上入口靠右展開(demo baseline) */
   align?: 'start' | 'center' | 'end'
-  /** Trigger aria-label(i18n override,對齊 Avatar `badgeAriaLabel` pattern)。預設「帳號與設定」 */
+  /** Trigger aria-label(i18n override,對齊 Avatar `badgeAriaLabel` pattern)。沒傳 → I18nProvider `account-menu.triggerAriaLabel` → 預設「帳號與設定」 */
   triggerAriaLabel?: string
   /** 受控展開狀態(Radix passthrough) */
   open?: boolean
@@ -104,7 +105,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
     onSignOut,
     children,
     align = 'end',
-    triggerAriaLabel = '帳號與設定', // i18n-allow: spec 預設 aria-label(account-menu.spec.md),consumer 以同名 prop 覆蓋
+    triggerAriaLabel: triggerAriaLabelProp,
     open,
     defaultOpen,
     onOpenChange,
@@ -123,7 +124,12 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
         '[DS AccountMenu] default 選單項未接 onViewProfile/onOpenSettings/onSignOut——item 點擊無反應。請傳入 callback 或自組 children。'
       )
     }
+    const { t } = useI18n()
+    // 取值順序:triggerAriaLabel prop → I18nProvider `account-menu.triggerAriaLabel` → 預設(account-menu.spec.md)
+    const triggerAriaLabel = triggerAriaLabelProp ?? t('account-menu', 'triggerAriaLabel', '帳號與設定')
     const avatar = user.avatar ?? {}
+    // trigger className 不重列 DropdownMenuTrigger 自帶的 class —— 2026-09-07 刪:與 DropdownMenuTrigger 自帶的
+    // dropdown-menu.tsx:122 逐字相同,經 Radix Slot(asChild)併到同一顆按鈕上 = 同一份宣告掛兩次
     return (
       <DropdownMenu open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>
@@ -138,7 +144,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
             ref={ref}
             type="button"
             aria-label={triggerAriaLabel}
-            className="flex size-6 shrink-0 items-center justify-center self-center rounded-full /* 2026-09-07 刪:與 DropdownMenuTrigger 自帶的 dropdown-menu.tsx:122 逐字相同, 經 Radix Slot(asChild,:128)併到同一顆按鈕上 = 同一份宣告掛兩次 */"
+            className="flex size-6 shrink-0 items-center justify-center self-center rounded-full"
           >
             {/* 24 per header-canonical.spec.md 4.5 chrome header avatar canonical(brand + account 同尺寸);
                 常數與 CSS --chrome-header-avatar-size 由 token-twin-invariant 鎖相等(2026-11-15 前是字面值 24 + 註解) */}
@@ -160,15 +166,15 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{user.name}</DropdownMenuLabel>
                 <DropdownMenuItem startIcon={User} onSelect={onViewProfile}>
-                  個人資料
+                  {t('account-menu', 'profile', '個人資料')}
                 </DropdownMenuItem>
                 <DropdownMenuItem startIcon={Settings} onSelect={onOpenSettings}>
-                  設定
+                  {t('account-menu', 'settings', '設定')}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuGroup>
                 <DropdownMenuItem startIcon={LogOut} onSelect={onSignOut}>
-                  登出
+                  {t('account-menu', 'signOut', '登出')}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
             </>

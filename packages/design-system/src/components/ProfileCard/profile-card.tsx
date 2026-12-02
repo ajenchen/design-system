@@ -44,10 +44,12 @@ export interface ProfileCardDefaultActionsLabels {
 
 // i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 覆寫。
 // 2026-10-20 前寫死英文 Chat / Audio call、不能覆寫(獨立驗證 OV-10)。
-const DEFAULT_ACTION_LABELS: ProfileCardDefaultActionsLabels = {
+// 用 `satisfies` 不用型別標註:下方 t() 第三個參數 `DEFAULT_ACTION_LABELS.chat` 才解析到這裡的字面值(scripts/lib/i18n-catalog.mjs 跟過去認預設字;
+// 標成介面型別時屬性指到介面的宣告,認不到)。
+const DEFAULT_ACTION_LABELS = {
   chat: '傳訊息',
   audioCall: '語音通話',
-}
+} satisfies ProfileCardDefaultActionsLabels
 
 export const ProfileCardDefaultActions = ({
   onChat,
@@ -125,12 +127,13 @@ export interface ProfileCardLabels {
 // i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 覆寫。
 // 狀態四個字與 Avatar 設計規格「Status presence dot(線上 / 離開 / 忙碌 / 離線)」同一組;「ID」是通用縮寫,不翻。
 // 2026-10-20 前寫死英文 Online / Away / Busy / Offline / Status message / Employee number / View more、不能覆寫(獨立驗證 OV-10)。
-const DEFAULT_LABELS: ProfileCardLabels = {
+// `satisfies` 不用型別標註:理由同上方 DEFAULT_ACTION_LABELS
+const DEFAULT_LABELS = {
   status: { online: '線上', away: '離開', busy: '忙碌', offline: '離線' },
   statusMessage: '狀態訊息',
   id: 'ID',
   employeeNumber: '員工編號',
-}
+} satisfies ProfileCardLabels
 
 /**
  * ProfileCard SSOT — 預設 field keys(現行 v15.7:default 只 `id` + `employeeNumber`;
@@ -220,17 +223,17 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     // 理由:人員卡「一 label 一 row」+ React `key` 唯一性。預設欄位的值正規寫法是 `defaultFieldValues`,
     // 撞名時 DEV warn 指出來(那一筆應該搬去 defaultFieldValues);2026-11-16 起訊息不再稱它「舊寫法 / 遷移期」。
     // 文案:prop → I18nProvider 的 `profile-card` 那一組 → DS 預設中文(同 ProfileCardDefaultActions;lib/i18n/README.md「Fallback chain」)
+    // 鍵逐一寫成字面字串(不經包一層的 pick)—— scripts/i18n-label-catalog.mjs 由 t() 呼叫讀出字表的鍵
     const { t } = useI18n()
-    const pick = (override: string | undefined, key: string, fallback: string) => override ?? t('profile-card', key, fallback)
     const labels: ProfileCardLabels = {
-      statusMessage: pick(labelsOverride?.statusMessage, 'statusMessage', DEFAULT_LABELS.statusMessage),
-      id: pick(labelsOverride?.id, 'id', DEFAULT_LABELS.id),
-      employeeNumber: pick(labelsOverride?.employeeNumber, 'employeeNumber', DEFAULT_LABELS.employeeNumber),
+      statusMessage: labelsOverride?.statusMessage ?? t('profile-card', 'statusMessage', DEFAULT_LABELS.statusMessage),
+      id: labelsOverride?.id ?? t('profile-card', 'id', DEFAULT_LABELS.id),
+      employeeNumber: labelsOverride?.employeeNumber ?? t('profile-card', 'employeeNumber', DEFAULT_LABELS.employeeNumber),
       status: {
-        online: pick(labelsOverride?.status?.online, 'statusOnline', DEFAULT_LABELS.status.online),
-        away: pick(labelsOverride?.status?.away, 'statusAway', DEFAULT_LABELS.status.away),
-        busy: pick(labelsOverride?.status?.busy, 'statusBusy', DEFAULT_LABELS.status.busy),
-        offline: pick(labelsOverride?.status?.offline, 'statusOffline', DEFAULT_LABELS.status.offline),
+        online: labelsOverride?.status?.online ?? t('profile-card', 'statusOnline', DEFAULT_LABELS.status.online),
+        away: labelsOverride?.status?.away ?? t('profile-card', 'statusAway', DEFAULT_LABELS.status.away),
+        busy: labelsOverride?.status?.busy ?? t('profile-card', 'statusBusy', DEFAULT_LABELS.status.busy),
+        offline: labelsOverride?.status?.offline ?? t('profile-card', 'statusOffline', DEFAULT_LABELS.status.offline),
       },
     }
     const viewMoreLabel = viewMoreLabelProp ?? t('profile-card', 'viewMore', '查看更多') // i18n-allow: DS 預設(中文);prop / I18nProvider 可換

@@ -8,6 +8,7 @@ import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatom
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { STEP_STATUS_TEXT } from './step-status-text'
+import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── 消費的 SSOT ──
 // - patterns/element-anatomy/item-anatomy(ItemPrefix):indicator 欄 h-[1lh] 對齊 label 第一行
@@ -495,12 +496,16 @@ function StepItemLayout({ children }: { children: React.ReactNode }) {
 // ── Clickable header ─────────────────────────────────────────────────────
 
 // SR-only 狀態文字(2026-06-01 #25 a11y:indicator 是 aria-hidden 純視覺,故「第 N 步/共 M 步/狀態」
-// 需經 sr-only span 給螢幕報讀器)住 ./step-status-text.ts,與 TreeView 步驟結果共用一份
+// 需經 sr-only span 給螢幕報讀器)住 ./step-status-text.ts,與 TreeView 步驟結果共用一份;換語言經 I18nProvider(見 StepItemHeader)
 
 function StepItemHeader({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   const item = useStepItemContext()
   const steps = useStepsContext()
   const index = React.useContext(StepIndexContext)
+  // sr-only 讀屏文字:I18nProvider `steps.stepPosition`(句子)與 `steps.status<狀態>`(狀態字)→ DS 預設
+  const { t } = useI18n()
+  const statusText = useI18nLabels('steps', STEP_STATUS_TEXT, undefined, { keyPrefix: 'status' })
+  const stepPosition = t('steps', 'stepPosition', (step: number, total: number, status: string) => `第 ${step} 步,共 ${total} 步,${status}`)
   // 「你就在這裡」= 不可點但不是鎖住(目前那一步;見 isClickable)。純追蹤(readOnly)沒有「跳過來」這件事,不需要持有焦點
   const isHere = !steps.readOnly && !item.clickable && !item.locked
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -555,7 +560,7 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
       )}
       style={style}
     >
-      <span className="sr-only">{`第 ${index} 步,共 ${steps.total} 步,${STEP_STATUS_TEXT[item.state]}`}</span>
+      <span className="sr-only">{stepPosition(index, steps.total, statusText[item.state])}</span>
       {children}
     </div>
   )

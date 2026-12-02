@@ -5,6 +5,8 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 
 <!-- _generated: canonical provider skill projection; source: skills/product-story-film/SKILL.md; provider: claude; do not edit this adapter view. -->
 
+> **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
+
 # 產品故事影片
 
 **用真的產品，說一個打中痛點的故事；每一格停下來看都經得起檢查。**
@@ -19,7 +21,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 
 ## 跟這位負責人合作的方式（先讀）
 
-- **他給目標，不給步驟。** 自己判斷「世界級」需要什麼，然後直接做。只有真正的產品取捨才問他，例如故事方向、風格、要不要付費的服務。一次只問一件事，並附上你的建議。
+- **他給目標，不給步驟。** 自己判斷「世界級」需要什麼，然後直接做。只有真正的產品取捨才問他，例如故事方向、風格、要不要付費的服務。一次只問一件事，並附上你的建議。風格不是只給一個建議：給 2–3 個差異大的方向、各附定格，讓他用看的挑（story.md 第 3、6 節）。
 - **你是品管，不是他。** 每次給他看之前，自動檢查都要先通過，你也要先逐格看過。他抓到的每一個問題，都代表自我檢查漏了一條，要補進 quality-bar。
 - **誤會他的意思，代價很高。** 他指出一個時間點時，先用影格證據確認他看到的是什麼，再動手。只有在你真的分不出他指哪一個時，才拿一排標好時間的影格問他。流程見 `references/feedback.md`。
 - **他說「其他都很好」，其他部分就鎖定。** 修改只能改到要改的地方，並用 `filmcheck.py regress` 證明其他地方沒變。
@@ -109,9 +111,10 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
    - **選題**：先想出 3–5 個候選故事，再用 story.md 的評分表比較，選一個。
      - **repo 自己的示範情境只是素材，不是劇本。** 它常常是為了展示功能而寫的，不一定是好故事。
      - 故事需要的人物、對話、任務，之後可以在副本裡補資料。
-2. **創意簡報、段落表、旁白稿**（關卡：負責人）
-   - 這一關只問負責人一件事：故事方向。
-   - 交給負責人的，是**一頁提案**：故事、另外兩個方向、怎麼拍（時間、畫面、旁白）、一句風格，有需要時再加上「拍之前要先補的地方」。格式和寫法見 story.md 第 3 節。
+2. **創意簡報、段落表、旁白稿、風格方向**（關卡：負責人）
+   - 這一關只問負責人一件事：故事方向。風格附在提案裡，寫出你建議哪一個；他沒說要換，就用你建議的。
+   - **風格方向**：引擎不帶任何預設的外觀，所以風格在這裡先定。做 2–3 個差異大的方向，其中一個以產品本身的風格、調性與配色為出發（人看產品決定，不從 token 自動帶）；每個方向用同一組畫面出定格（`STYLE=<方向> node scripts/stills.cjs …`）。做法見 story.md 第 6 節。
+   - 交給負責人的，是**一頁提案**：故事、另外兩個方向、怎麼拍（時間、畫面、旁白）、2–3 個風格方向（各附定格），有需要時再加上「拍之前要先補的地方」。格式和寫法見 story.md 第 3 節。
    - 提案要具體人話、沒有術語、不重複，兩分鐘看得完。
    - 研究、評分、完整段落表、自檢結果都放在 `notes/`，不放進提案。
    - 在這裡改方向，比片子做完才改便宜幾十倍。
@@ -122,16 +125,17 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 4. **擷取**
    - 用 `scripts/capture.cjs`：虛擬時間、3 倍解析度、逐格擷取。
    - 游標預設用 `c.glide()` 移動；要讓剪輯對準的元件，用 `c.rect()` 記下它的位置。
-   - 所有動畫都要鎖在虛擬時間上：CSS、WAAPI、SVG（SMIL）由 capture.cjs 處理。Lottie、canvas、video 這類自己有時鐘的動畫，拍完要逐格抽查（例：轉圈圖示每格轉的角度要一樣）。
+   - 產品自己會閃、會轉、會動的東西（CSS／WAAPI、SVG 的 SMIL、rAF 驅動的 canvas 和 Lottie、文字游標、平滑捲動、影片，包括 iframe 和 shadow root 裡的）由 capture.cjs 鎖在虛擬時間上；鎖不住的（動態 GIF 等）會印 `SELF-CLOCKED`。見 `references/capture.md` 第 4 節。
    - 正式拍之前，先用 `PROBE=1` 以 1 倍解析度試跑一次流程；擷取放在背景跑，等的時候先寫旁白稿、產生 TTS。
-   - 每個 take 都跑一次 `filmcheck.py events <take>`，列出所有瞬變、捲動跳動和閃爍，能從源頭修的就重拍。
+   - 每個 take 都跑一次 `filmcheck.py events <take>` 和 `filmcheck.py cadence <take>`，列出所有瞬變、捲動跳動、閃爍，以及動得不規律的游標、轉圈、影片，能從源頭修的就重拍。
    - 只重拍有改動的 take。
 5. **剪輯**
    - 用 `assets/engine/`（已經由第 0 步複製到 `<workdir>/video/`）。引擎內建的是一支中性的範例故事，只用來示範每一種鏡頭；把它換成這支片的故事。寫法、各種鏡頭類型和換新故事的方式，見 `references/edit.md`。
+   - 風格用第 2 步選定的那一個。引擎本身沒有任何預設的外觀，範例故事的風格只屬於範例故事；這支片沒指定自己的風格，引擎開不起來，`lint.cjs` 會直接說要先定風格。
    - 每次改完鏡頭都跑 `node scripts/lint.cjs`，0 個 error 才往下走。它會抓太快、縮放閃一下、卡頓、殘影，以及「該是 1 倍速卻跳格或重複」。
    - 要看動作時，用 `scripts/clip.sh` 只算那一段（2 秒大約 10 秒），不要每改一次就算全片。
 6. **風格定格和素材審查表**（關卡：負責人）
-   - 用實際畫面確認這支片的風格。剪輯引擎的顏色、陰影、字型都集中在 `STYLE`，品牌集中在 `BRAND`（edit.md）。
+   - 用剪好的實際畫面，確認第 2 步選定的風格套在整支片上的樣子。顏色、陰影、字型和每一段的氛圍都在這支片自己的風格檔，品牌集中在 `BRAND`（edit.md）。
    - 送 8–12 張關鍵畫面，加上一張把每個英雄元件以實際播放大小排在一起的審查表。
    - 這比整支算完才被推翻便宜很多。
 7. **聲音**
@@ -152,7 +156,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 
 - 1920×1080、60fps；長度由旁白決定，一般 45–75 秒；只做一個版本。
 - 旁白用負責人的語言（中文預設 zh-TW），**用免費的 edge-tts**（repo 擁有者 2026-11-30：「旁白先用免費的就好」；影片都只在內部觀看，所以交付時不必註明）。要對外公開，或換成付費服務，由他另外決定。產品 repo 的 `docs/film/product-facts.md` 另有決定時，以它為準。字幕做成可開關的軌道，只有社群靜音版才燒進畫面。
-- 風格沒有固定的預設：每支片依產品的視覺調性和故事決定（story.md 第 6 節），上一支片的風格只是一個例子。配樂由程式生成，不需要授權。
+- 風格沒有固定的預設，引擎也不帶任何一套外觀：每支片依產品的視覺調性和故事，從 2–3 個方向裡選定（story.md 第 6 節）；內建範例故事和上一支片的風格都只是例子。配樂由程式生成，不需要授權。
 - 只出 16:9。要出 9:16 或 1:1 時，負責人會說。
 
 ## 環境
@@ -179,7 +183,7 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | `references/environment.md` | 雲端容器的注意事項 |
 | `scripts/init_project.sh` `scripts/bundle_project.sh` | 建立專案資料夾；把可重建的文字原始碼收齊到 `docs/film/<片名>/` |
 | `scripts/capture.cjs` | 真實介面擷取（glide、rect、stage、mark、cutout） |
-| `scripts/filmcheck.py` | `video` 成片驗收、`events` 找出變化、`regress` 證明只改了該改的 |
+| `scripts/filmcheck.py` | `video` 成片驗收、`events` 找出變化、`cadence` 找自己會動的東西動得不規律、`regress` 證明只改了該改的 |
 | `scripts/motioncheck.py` | 逐格量測移動，抓「動→停→再動」造成的卡頓，以及太快的移動 |
 | `scripts/jumpcheck.py` | 保留舊名稱；跟 filmcheck 的 snaps 用同一個偵測器 |
 | `scripts/lint.cjs` | 在剪輯引擎頁面裡跑 camlint |
@@ -189,6 +193,6 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | `docs/film/<片名>/`（產品 repo） | 這個 repo 已經認可的成片：旁白和字幕文字（`narration.json`）、回饋紀錄、故事檔、take 腳本。清單在 `docs/film/product-facts.md` |
 | `scripts/score.py` `audio.py` `audio_cut2.py` | 配樂（目前寫死範例故事的結構，見 sound.md） |
 | `scripts/words.py` | 沒有 DOM 可量時，量文字片段的座標 |
-| `scripts/tests/` | 工具自測、引擎的 golden test、合成 take |
-| `assets/engine/` | 剪輯引擎（內建一支中性的範例故事：虛構的 Acme 團隊上線前的一句承諾；只示範每一種鏡頭，品牌和 logo 都是佔位） |
+| `scripts/tests/` | 工具自測、引擎的 golden test、合成 take；the installed immutable governance checker 用真的 Chromium 驗擷取工具的鎖定 |
+| `assets/engine/` | 剪輯引擎（內建一支中性的範例故事：虛構的 Acme 團隊上線前的一句承諾；只示範每一種鏡頭，品牌和 logo 都是佔位，風格只屬於範例故事） |
 | `assets/takes-examples/` | 範例故事的 take 腳本（示範擷取 API；網址、標籤和示範資料只是示意） |

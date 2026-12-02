@@ -38,6 +38,7 @@ import {
   findPerson,
 } from './people-picker-helpers'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { useIsTouchDevice } from '@/design-system/hooks/use-is-touch-device'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -183,10 +184,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   value,
   onChange,
   people = [],
-  placeholder = '請選擇人員', // i18n-allow: DS default(2026-05-12 Stream C Issue 4)
-  searchPlaceholder = '搜尋人員…', // i18n-allow: DS default
-  searchAriaLabel = '搜尋人員', // i18n-allow: DS default
-  emptyText = '沒有人員', // i18n-allow: DS default(2026-09-08 一句到底,對應 No options)— only for SelectMenu noResultsText
+  placeholder: placeholderProp,
+  searchPlaceholder: searchPlaceholderProp,
+  searchAriaLabel: searchAriaLabelProp,
+  emptyText: emptyTextProp,
   selectAllLabel,
   deselectAllLabel,
   loading = false,
@@ -212,6 +213,13 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   'aria-label': ariaLabel,
   ...rest
 }, ref) {
+  // DS 預設字:prop → I18nProvider `people-picker.<prop 名>` → 預設(lib/i18n/README.md「Fallback chain」)。
+  // 只換字的來源,placeholder 何時顯示不變 —— people-picker.spec.md §E(Avatar-presence → placeholder)與「搜尋」段(searchPlaceholder / searchAriaLabel / emptyText 三者不互相代用)
+  const { t } = useI18n()
+  const placeholder = placeholderProp ?? t('people-picker', 'placeholder', '請選擇人員') // i18n-allow: DS default(2026-05-12 Stream C Issue 4)
+  const searchPlaceholder = searchPlaceholderProp ?? t('people-picker', 'searchPlaceholder', '搜尋人員…') // i18n-allow: DS default
+  const searchAriaLabel = searchAriaLabelProp ?? t('people-picker', 'searchAriaLabel', '搜尋人員') // i18n-allow: DS default
+  const emptyText = emptyTextProp ?? t('people-picker', 'emptyText', '沒有人員') // i18n-allow: DS default(2026-09-08 一句到底,對應 No options)— only for SelectMenu noResultsText
   const surface = useFieldSurface()
   const emptyDisplay = useFieldEmptyDisplay()
   const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix
@@ -656,8 +664,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         // 只在 length > 1 才走 stack(各 avatar 純 chip)。
         // 欄位內搜尋框開著(state.searchActive)時名字讓位給插入點、頭像留著(spec.md §C open + inline-search 列)——
         // 2026-05-12 這一列就寫了,程式一直沒做,打字時畫成「Alice Chen bo」(2026-10-07 待辦總帳 K4 補上;與「不限」同一條:值裡用文字畫的部分不和關鍵字並排)
+        // 降階成單人樣子,互動也跟單人一樣:**不接 Combobox 給的 onRemove**,滑過頭像沒有移除 ×(spec.md §C / §E「互動」列;BL-098)——
+        // PersonDisplay 型別上不收 onRemove,傳了 build:lib 就紅。移除這一位:選單取消勾選 / 關鍵字空白時 Backspace / clearable。
         if (soleName !== undefined) {
-          return <PersonDisplay key={item.value} value={p} size={size} onRemove={onRemove} nameYielded={state.searchActive} />
+          return <PersonDisplay key={item.value} value={p} size={size} nameYielded={state.searchActive} />
         }
         return (
           <PersonAvatarTag

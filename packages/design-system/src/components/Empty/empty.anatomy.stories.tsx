@@ -1,5 +1,5 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
-// @anatomy-rationale:
+// @anatomy-rationale:(2026-12-01 複查仍成立:empty.tsx 仍無 size / variant prop、emptyMeta 的 variants / sizes 皆空、狀態只有 default / disabled)
 //   ColorMatrix N/A — Empty 是純 layout pattern,色彩固定(title foreground、
 //     description fg-secondary / fg-muted、Avatar 48px neutral),無 variant ×
 //     state 色彩。

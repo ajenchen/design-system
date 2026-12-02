@@ -27,6 +27,7 @@ import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 // ── Tag padding per size ────────────────────────────────────────────────────
 // Tag 四邊內距的單一來源在 field-wrapper.tsx(`fieldTagInsetX`),Combobox 共用;理由與公式見該處。
@@ -276,11 +277,13 @@ function SelectClearButton({
   focusOwner: FieldClearFocusOwner
   stopPropagation?: boolean
 }) {
+  // 清除鈕的讀屏名稱:I18nProvider `select.clear` → 預設「清除選取」
+  const { t } = useI18n()
   return (
     <span className="relative z-10">
       <FieldClearButton
         size={size}
-        label="清除選取" // i18n-allow: DS default inline-action label
+        label={t('select', 'clear', '清除選取')}
         onClear={onClear}
         focusOwner={focusOwner}
         stopPropagation={stopPropagation}
@@ -304,6 +307,12 @@ type CustomSelectTriggerContentProps = {
   StartIcon?: LucideIcon
   iconSize: number
   placeholder?: string
+  /** 沒傳 placeholder 時的空值字(呼叫端已解析:I18nProvider `select.placeholder` → 預設「選擇…」;本函式不呼叫 hook,見下方註解) */
+  defaultPlaceholder: string
+  /** 可搜尋、開著、沒傳 placeholder 時搜尋框的提示字(I18nProvider `select.searchPlaceholder` → 預設「搜尋…」) */
+  defaultSearchPlaceholder: string
+  /** 搜尋框沒有 Field 標籤也沒傳 aria-label 時的讀屏名稱(I18nProvider `select.searchAriaLabel` → 預設「搜尋選項」) */
+  defaultSearchAriaLabel: string
   search: string
   setSearch: (v: string) => void
   inputRef: React.RefObject<HTMLInputElement | null>
@@ -331,6 +340,9 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     StartIcon,
     iconSize,
     placeholder,
+    defaultPlaceholder,
+    defaultSearchPlaceholder,
+    defaultSearchAriaLabel,
     search,
     setSearch,
     inputRef,
@@ -354,7 +366,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
   // combobox.tsx searchAriaLabel canonical default);**不**依賴 placeholder 當 label;overlay
   // span aria-hidden + pointer-events-none。APG「combobox role 移到 input 本身」屬中期重構另案。
   if (searchable && open) {
-    const triggerEmptyPlaceholder = placeholder || '搜尋…' // i18n-allow: DS fallback
+    const triggerEmptyPlaceholder = placeholder || defaultSearchPlaceholder
     const showSelectedOverlay = !search && selectedLabel
     // 打開前後欄寬不變(2026-10-13,待辦 K7;field-controls.spec.md「寬度軸」user 定義:「hug 寬 = value 寬 + 其中各元素寬 + 彼此間距 + field 內部 padding」,
     // 同節 K4 規則「hug 欄位打開前後、打的字沒超過那段值之前欄寬不變」):搜尋框所在的一格 = 一格 grid,裡面兩把看不見、高 0、讀屏略過的量尺 ——
@@ -376,7 +388,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
             // aria-activedescendant / aria-controls 不寫在 JSX:由 useActiveDescendant(inputRef) 直接寫進這顆輸入框(反白 id 與清單 id 的唯一來源
             // 在 Command 根,反白每移一格不重繪整個 Select;規則 select-menu.spec.md「A11y 預設」Focus 段)
             // accessible name:aria-labelledby(Field label)> consumer aria-label > DS default(accname 優先序)
-            aria-label={ariaLabel ?? '搜尋選項'} // i18n-allow: DS default(對齊 combobox.tsx searchAriaLabel canonical)
+            aria-label={ariaLabel ?? defaultSearchAriaLabel} // DS 預設「搜尋選項」(對齊 combobox.tsx searchAriaLabel canonical)
             aria-labelledby={ariaLabel ? undefined : labelId}
             // 打字會過濾清單(與 Combobox 欄位內搜尋框、浮層內 [cmdk-input] 同宣告);aria-controls 同上,由 useActiveDescendant 寫
             aria-autocomplete="list"
@@ -394,7 +406,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
             // + codex cite W3C CSS Overflow / MDN / Mozilla Bug 972664#c1):
             // 原 `inline-flex items-center truncate` 套同一 span,text 變 anonymous flex item →
             // `text-overflow:ellipsis` 對 anonymous item 不 styleable → ellipsis dots 不可見(text 純 clip)。
-            // 對齊 `person-display.tsx:149` 既有 DS canonical:outer flex container + inner truncate 真實 box。
+            // 對齊 `person-display.tsx:150` 既有 DS canonical:outer flex container + inner truncate 真實 box。
             // DS-wide grep 29 個 truncate 都遵此 pattern,只本處違反 — 修齊。
             // 2026-10-13:疊在搜尋框那一格(不是整段):有起始圖示時名字從輸入處開始,不再壓在圖示上。
             <span
@@ -429,7 +441,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
         {/* 值前綴 = 選中項的前綴(select.spec.md 圖示對照表「Value icon」;畫法唯一住所 SelectedValuePrefix) */}
         {!StartIcon && value && <SelectedValuePrefix icon={SelectedIcon} iconClassName={selectedOpt?.iconClassName} startContent={SelectedStartContent} iconSize={iconSize} />}
         <span ref={truncationRef} className={cn('flex-1 min-w-0 truncate', !value && 'text-fg-muted')}>
-          {value ? selectedLabel : (placeholder ?? '選擇…')}
+          {value ? selectedLabel : (placeholder ?? defaultPlaceholder)}
         </span>
       </>
     )
@@ -440,7 +452,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
       {value
         // 表格自動行高的格裡:Tag 只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit;進編輯不位移、列不長高)
         ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
-        : <span className="text-fg-muted">{placeholder ?? '選擇…'}</span>
+        : <span className="text-fg-muted">{placeholder ?? defaultPlaceholder}</span>
       }
       <span className="flex-1" />
     </>
@@ -503,7 +515,7 @@ function ReadonlyDisplay({
           </span>
         )
       }
-      // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:219 同型修;
+      // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:244 同型修;
       // display='tag' 路徑由 Tag 內建 useTruncated 自管,text 路徑原本裸 truncate = gap)
       if (isTextDisplay) {
         // 有值前綴:包一層行內列放前綴 + 文字;字級留在外層(contract (e)),前綴 ↔ 文字 gap-2 = 編輯態欄位的 gap-2(contract (d) 編輯幾何減外框);
@@ -613,6 +625,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
     searchable: _searchable, maxHeight: _maxHeight, minWidth: _minWidth, groups: _groups, loading: _loading, optionsLoading: _optionsLoading, filterOption: _filterOption, onSearchChange: _onSearchChange, suggestions: _suggestions, suggestionsLabel: _suggestionsLabel, searchHintText: _searchHintText, emptyText: _emptyText, creatable: _creatable, onCreate: _onCreate, createLabel: _createLabel, defaultOpen: _defaultOpen, onOpenChange: _onOpenChange, selectedItemRenderer,
     ...props }, ref) => {
     const fieldCtx = useFieldContext()
+    const { t } = useI18n()
     const error = useResolvedFieldInvalid(errorProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput + MUI FormControl)
@@ -706,7 +719,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, SelectProps>(
         <div className={cn(fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error }), value && tagPadding[size], 'relative',
           className)}
           style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode="edit" data-error={error ? '' : undefined}>
-          {value ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 relative z-10 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{label}</Tag> :<span className="text-fg-muted">{placeholder ?? '選擇...'}</span>}
+          {value ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('shrink-0 relative z-10 pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{label}</Tag> :<span className="text-fg-muted">{placeholder ?? t('select', 'placeholder', '選擇…')}</span>}
           {selectEl}
           <span className="flex-1" />
           {clearEl}
@@ -741,6 +754,8 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     // 對應,不 spread 進 DOM(對稱 NativeSelect 丟棄 custom-path-only props 的既有 pattern)
     autoFocus: _autoFocus, autoComplete: _autoComplete, ...rest }, ref) => {
     const fieldCtx = useFieldContext()
+    // 換字管道(I18nProvider `select.*`):觸發欄位的空值字 / 搜尋框提示字與讀屏名稱在這裡解析,交給 CustomSelectTriggerContent(它不呼叫 hook)
+    const { t } = useI18n()
     const error = useResolvedFieldInvalid(errorProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput + MUI FormControl)
@@ -801,7 +816,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):closed trigger text
     // display 的值 span 是截斷元素;trigger = 整個 combobox host(interactive host,hover 直達)、
     // 量測內層值 span — useTruncated 自組 pattern(truncated-text.spec.md「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組;
-    // 範本 inline-edit.tsx:258。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
+    // 範本 inline-edit.tsx:260。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
     // deps 含 open:searchable && open 切搜尋 input branch 時值 span 會 unmount,關閉重掛後
     // effect 需重跑重新 observe(Tag always-wrap 教訓:RO 卡在 detached node → isTruncated 凍結)。
     // hook 必在下方 resolvedMode early return 之前(React #310 hook-count 鐵律,見上方註解)。
@@ -921,6 +936,9 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
         StartIcon={StartIcon}
         iconSize={iconSize}
         placeholder={placeholder}
+        defaultPlaceholder={t('select', 'placeholder', '選擇…')}
+        defaultSearchPlaceholder={t('select', 'searchPlaceholder', '搜尋…')}
+        defaultSearchAriaLabel={t('select', 'searchAriaLabel', '搜尋選項')}
         search={search}
         setSearch={setSearch}
         inputRef={inputRef}
@@ -953,7 +971,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
         aria-controls={listboxId}
         aria-label={ariaLabel}
         // a11y(2026-07-04):div-based role=combobox 的 <label for> 無效,接 FieldLabel labelId
-        // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx:166 guard canonical)。
+        // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx:167 guard canonical)。
         aria-labelledby={ariaLabel ? undefined : fieldCtx?.labelId}
         aria-invalid={error || undefined}
         // 值處理中(Field 家族 loading):跟 Input wrapper 同樣標 aria-busy(field-controls.spec.md「Loading state」)

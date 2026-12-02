@@ -81,13 +81,39 @@ module.exports = {
 
 ## 4. 動畫要鎖在虛擬時間上
 
-`capture.cjs` 會把三種動畫都鎖在虛擬時間上，逐格推進：
-- CSS transition、keyframes、WAAPI（`document.getAnimations()`）
-- SVG 原生動畫（SMIL）：它走的是真實時間，而且不在 `getAnimations()` 裡。以前就是因為漏了它，AI 的轉圈圖示看起來「瘋癲」。
+每一格截圖花的真實時間都不一樣，所以照真實時間跑的動畫，在片子裡會忽快忽慢、亂閃，看起來像壞掉（負責人 2026-12-01：「轉圈的動畫, focus 時會閃爍的游標，動畫在影片中就會變得非常奇怪,看起來很像是壞掉的樣子」）。`capture.cjs` 每一格都把產品自己會動的東西放到同一個虛擬時間上，iframe 和 shadow root 裡的也一樣：
 
-工具管不到的，是自己有時鐘的動畫：Lottie、canvas、video、用 `setInterval` 以外的計時方式寫的動畫。這類動畫，拍完要抽查：
-- 挑一個轉圈的圖示，連續看 10 格，每格轉的角度要一樣。
-- 如果看起來忽快忽慢，就要找出那個動畫的時鐘，補到 `__syncAnims` 裡，然後重拍。
+| 種類 | 怎麼鎖 | 依據 |
+|---|---|---|
+| CSS transition、keyframes、WAAPI | 每格暫停，設到虛擬時間；照產品自己的意思走：產品暫停的（`Animation.pause()`、`animation-play-state: paused`）停在原處，`reverse()`、改 `playbackRate`／`updatePlaybackRate()`、設 `currentTime` 都從那一刻接著走，不會跳回或跳格 | `document.getAnimations()` 看不到 shadow tree 裡的，所以另外記下每個 shadow root；iframe 各自同步。產品對動畫做的事，靠包住 `Animation` 的這幾個方法得知（`capture.cjs` 的 `hookAnimations`，自測 `scripts/tests/test_capture_selfclock.cjs`） |
+| 捲動驅動的動畫（`animation-timeline: scroll()`） | 不碰：它跟著捲動位置走，捲動已經在虛擬時間上 | 以前被當成時間動畫暫停，捲動時會卡住 |
+| SVG 原生動畫（SMIL） | 每個 `<svg>` 暫停後逐格設時間 | 它走真實時間，也不在 `getAnimations()` 裡。以前漏了它，AI 的轉圈圖示看起來「瘋癲」 |
+| `requestAnimationFrame`（canvas、Lottie、用 JS 推的動畫） | 每個輸出格剛好跑一次，時間戳就是那一格的時間 | Playwright 的 page.clock 以 16 ms 為一格，每 24 格會多跳一格 |
+| 文字游標 | 關掉瀏覽器自己的閃爍（CSS `caret-animation: manual`），改用 Web Animation 照 Chromium 的節奏重播：亮 500 ms、暗 500 ms；聚焦、打字、選取改變時，從「亮」重新開始。打字時一直是亮的 | Chromium `layout_theme.h` 的 `caret_blink_interval_` 是 500 ms；`frame_selection.cc` 每次選取改變都先 `StopCaretBlinkTimer()` 再重新開始。`caret-animation` 要 Chrome 140 以上（[MDN](https://developer.mozilla.org/docs/Web/CSS/caret-animation)、[Chrome 140](https://developer.chrome.com/release-notes/140)）；Chromium 太舊時，capture 直接報錯停下，不會默默錄出亂閃的游標 |
+| 平滑捲動：`scroll-behavior: smooth`、`scrollTo`／`scrollBy`／`scrollIntoView` 帶 `behavior: 'smooth'`、對 smooth 容器設 `scrollTop` | 先瞬間捲到終點量出位置，放回原處，再照 Chromium 程式捲動的曲線在虛擬時間上重播 | `cc/animation/scroll_offset_animation_curve.cc`：長度是 √(捲動距離 px) / 60 秒，最長 1.5 秒（`cc/base/features.cc`），曲線 cubic-bezier(0.4, 0, 0, 1) |
+| 播放中的 `<video>`、`<audio>` | playbackRate 設成 0（產品看到的仍然是「播放中」），每格 seek 到虛擬時間，等 seek 完成才截圖 | 媒體照真實時間播 |
+
+等待中的轉圈出不出現，照產品原本的行為，不要為了影片去改它；要顧的只是它的速度和連續性（負責人 2026-12-01：「還在等的轉圈我覺得完全沒問題沒毛病，那就是一個自然現象」）。
+
+**鎖不住的**（照真實時間跑）：capture 會印 `SELF-CLOCKED`，也寫進 meta.json 的 `selfClocked`：
+- 動態圖片：GIF、APNG、動態 WebP／AVIF，以及裡面有 SMIL 或 CSS 動畫的 SVG。從網路載入的，看回應的內容判斷；`data:` 網址的圖不會有回應事件（Playwright 1.59.1 `crNetworkManager.js` 的 `_onRequest` 直接略過 data: 網址），`blob:` 網址有沒有沒實測過，所以兩種都另外每 30 格、和拍完時，在頁面裡找 `<img>`（含 `<picture>` 選中的那張）、SVG `<image>`、`style` 屬性和讀得到的樣式表裡的 `url(...)`，抓下來判斷。
+- 沒有值的 `<progress>`（瀏覽器自己畫的來回動畫）。
+
+**鎖不住、也偵測不到的**，要靠下面的自動檢查和人工抽查：Web Worker 裡的動畫（OffscreenCanvas、worker 裡的計時器）、跟著 `AudioContext` 時鐘走的動畫、用滑鼠滾輪或鍵盤捲動時瀏覽器自己的平滑捲動、網址 `#片段` 導覽的平滑捲動、寫在別的網域樣式表裡（讀不到內容）的 `data:`／`blob:` 動態背景圖、先畫進 canvas 再顯示的動態圖。take 裡要捲動，就用 `scrollTo`／`scrollIntoView`，或逐格設定位置；逐格設定時用 `scrollTo({ top, behavior: 'instant' })`，因為對 smooth 容器設 `scrollTop` 會跟瀏覽器一樣變成平滑捲動。
+
+**擷取完一定要跑**：
+```
+python3 scripts/filmcheck.py cadence cap/out/<take>
+```
+它找「自己會動的東西動得不規律」：閃爍間隔忽長忽短、或快到像在閃（游標、閃爍的點、兩格的 GIF），轉圈每格的變化量忽大忽小，動一動停幾格再動。結果是 FAIL 時：
+- 那個區域是 `selfClocked` 裡的東西：換一個取景避開它，或等它結束再拍；都不行，交付時說明。不要為了影片改產品的外觀。
+- 不是：那是一種新的、自己有時鐘的動畫。找出它的時鐘，補進 `capture.cjs`，在 `scripts/tests/self_clocked.sh` 的測試頁加上同一種東西，然後重拍。
+
+它看不出「速度穩定但不對」（例如每格固定轉太多）。這種情況靠上面的鎖定，以及剪輯時 camlint 的 live animation 規則（edit.md）。
+
+meta.json 另外有兩個欄位給剪輯用：`t` 是每一格的虛擬時間（ms），`live` 是每一段「畫面上有一直在動的東西」（轉圈、影片、閃爍的游標）的原始格範圍和位置。camlint 用它們檢查剪輯有沒有讓這些東西停住、倒退或變速。
+
+`SELF_CLOCK_FIX=0` 會關掉上面 2026-12 加的鎖定（rAF、游標、平滑捲動、媒體、iframe、shadow root），只給 `scripts/tests/self_clocked.sh` 當對照組用，正式擷取不要設。
 
 **重拍是確定性的**：同一個 take 重拍，marks、游標、總格數都會完全一樣。所以修好擷取工具之後重拍，剪輯不必重做。
 
@@ -103,6 +129,7 @@ python3 scripts/filmcheck.py events cap/out/<take>
 - 捲動：附上距離
 - 單格突跳（SNAP）
 - 閃爍（FLICKER）和單格雜訊（GLITCH）
+- capture 鎖不住的東西（SELF-CLOCKED，見第 4 節；有的話要跑 `cadence`）
 
 看到下面這些，要先處理再進剪輯：
 

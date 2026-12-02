@@ -66,6 +66,26 @@ export const CELL_EDIT_ENTRY_ATTR = LINK_INPUT_EDIT_ENTRY_ATTR
 export type CellMode = 'view' | 'edit'
 export type CellSize = 'sm' | 'md' | 'lg'
 
+/**
+ * 格子裡 DS 自己的字(2026-12-01,BL-087;修前寫死)。這幾個鍵併進 DataTable 的 `labels`(`data-table.tsx`
+ * `DataTableLabels extends DataTableCellLabels`):取值 `labels` prop → I18nProvider `data-table.<鍵>` → 下方預設,
+ * DataTable 把解析好的那一份經 `DataTableCellLabelsContext` 交給格子(格子只在 DataTable 裡畫;沒有 provider = 預設)。
+ */
+export interface DataTableCellLabels {
+  /** 勾選格 / 開關格的讀屏名最後一層(`meta.ariaLabel`、欄名都沒有時) */
+  toggleCell: string
+  /** 可開啟的文字欄(`type: 'title'`)鉛筆的讀屏名:「編輯」+ 這一格的名字 */
+  editCell: (name: string) => string
+}
+
+export const DATA_TABLE_CELL_DEFAULT_LABELS: DataTableCellLabels = {
+  toggleCell: '切換', // i18n-allow: DS 預設(= 修前寫死的字)
+  editCell: (name) => `編輯${name}`, // i18n-allow: DS 預設(同網址格的「編輯連結」)
+}
+
+/** DataTable → 格子:解析好的格子字(見 `DataTableCellLabels`) */
+export const DataTableCellLabelsContext = React.createContext<DataTableCellLabels>(DATA_TABLE_CELL_DEFAULT_LABELS)
+
 export interface CellComponentProps {
   // any-allow: free-form column value(consumer-defined,跨 type 共用 signature)
   value: any
@@ -75,7 +95,7 @@ export interface CellComponentProps {
   size: CellSize
   /** 該 cell 的 accessible name(`meta.ariaLabel` 字串 / 依列函式 > 欄標題;2026-11-29 H9 起依列,data-table.tsx `cellAccessibleName`)。naked Field 控件在 cell 內無 FieldLabel,
    *  漏此名 → editor 成無名控件(axe aria-input-field-name / select-name)。由 data-table.tsx 的
-   *  `columnAccessibleName`(欄標題字串,不是字串時用欄 id)解析後注入 —— 兩條畫格子的路(MemoCellSlot 與
+   *  `columnAccessibleName`(`meta.headerName` → 欄標題字串 → 欄 id;BL-150)解析後注入 —— 兩條畫格子的路(MemoCellSlot 與
    *  試算表浮層編輯器 activeEditorRender)都傳;**全部 10 個 cell 元件的編輯器都接上**(2026-10-13 待辦總帳 Q3d J:
    *  此前只有 String / Number 收這個參數、而且兩條路都沒傳 —— 宣告了卻沒有任何地方接上)。
    *  對齊 AG Grid / MUI X「editor aria-label = column headerName」。 */
@@ -266,7 +286,7 @@ const dismissOnClose = (onCancel?: () => void) => (open: boolean) => { if (!open
 // Fix:`key={mode}` 強制 React unmount + remount,每次切 mode 都重跑 useState init。
 // 對齊 Notion / Airtable cell-as-input「view 跟 edit 是不同 mount cycle」語義。
 
-function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel }: CellComponentProps) {
+function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row }: CellComponentProps) {
   if (mode === 'view') {
     return (
       <DatePicker
@@ -295,6 +315,8 @@ function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel }: Ce
       showTime={meta?.includeTime === true}
       // 日曆面的週起始日跟這一欄的「本週」篩選同一個值(meta.weekStartsOn ?? 由 meta.locale 推;filter-operators.spec.md「8. 邊界案例」)
       weekStartsOn={resolveWeekStartsOn(meta?.locale, meta?.weekStartsOn)}
+      // 不可選日期(BL-142;meta.disabledDate(date, row)):轉給 DatePicker 既有的 disabledDate,長相與行為沿用 date-picker.spec.md「不可選日期」
+      disabledDate={typeof meta?.disabledDate === 'function' ? (date: Date) => meta.disabledDate(date, row) : undefined}
       onChange={(v) => onCommit?.(v)}
       defaultOpen
       onOpenChange={dismissOnClose(onCancel)}
@@ -470,6 +492,7 @@ function MultiPersonCell({ value, mode, size, onCommitLive, onCancel, meta, aria
 const BOOLEAN_CELL_STRETCH = "cursor-pointer before:absolute before:inset-0 before:content-['']"
 
 function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel }: CellComponentProps) {
+  const cellLabels = React.useContext(DataTableCellLabelsContext)
   // boolean 不分 read/edit mode — view 渲 mode='view' 純展示;editable 時直接 toggle Checkbox。
   // 不可編(!isEditable)→ 走 view branch,Checkbox mode="view" 純展示不接 onCheckedChange(唯讀格沒有主要動作,不鋪延伸區)。
   if (mode === 'view' && !isEditable) {
@@ -486,7 +509,7 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
         size={size === 'lg' ? 'lg' : 'md'}
         checked={value === true}
         onCheckedChange={(checked) => onCommit?.(checked === true)}
-        aria-label={ariaLabel ?? '切換'} // i18n-allow: DS default switch label(最後一層 fallback,同下方勾選格)
+        aria-label={ariaLabel ?? cellLabels.toggleCell} // 最後一層 fallback(同下方勾選格)
         data-bool-stretch=""
         className={BOOLEAN_CELL_STRETCH}
       />
@@ -499,8 +522,8 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
       data-bool-stretch=""
       className={BOOLEAN_CELL_STRETCH}
       onCheckedChange={(checked) => onCommit?.(checked === true)}
-      // 名字:`ariaLabel` 已由 data-table.tsx `cellAccessibleName` 解析(meta.ariaLabel 字串 / 依列函式 > 欄標題;2026-11-29 H9)> DS 預設「切換」
-      aria-label={ariaLabel ?? '切換'} // i18n-allow: DS default checkbox label(最後一層 fallback)
+      // 名字:`ariaLabel` 已由 data-table.tsx `cellAccessibleName` 解析(meta.ariaLabel 字串 / 依列函式 > 欄名;2026-11-29 H9)> DS 預設 `toggleCell`
+      aria-label={ariaLabel ?? cellLabels.toggleCell}
     />
   )
 }
@@ -574,6 +597,7 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
  */
 function TitleCell(props: CellComponentProps) {
   const { value, meta, mode, size, row, isEditable, onRequestEdit, ariaLabel } = props
+  const cellLabels = React.useContext(DataTableCellLabelsContext)
   if (mode !== 'view' || !cellHasOpenTarget('title', value, meta, row)) return <StringCell {...props} />
   const onRowOpen = typeof meta.onRowOpen === 'function' ? meta.onRowOpen as (row: unknown) => void : undefined
   const href = titleRowHref(meta, row) ?? undefined
@@ -584,7 +608,7 @@ function TitleCell(props: CellComponentProps) {
       value={titleCellText(value)}
       size={size}
       showDisplayEndIcon={isEditable === true}
-      viewEditAction={isEditable ? { onClick: () => onRequestEdit?.(), revealGroup: 'cell', ariaLabel: `編輯${ariaLabel ?? ''}` } : undefined} // i18n-allow: DS 預設鉛筆名(「編輯」+ 這一格的名字,同網址格的「編輯連結」)
+      viewEditAction={isEditable ? { onClick: () => onRequestEdit?.(), revealGroup: 'cell', ariaLabel: cellLabels.editCell(ariaLabel ?? '') } : undefined} // 鉛筆名 =「編輯」+ 這一格的名字(DataTableCellLabels.editCell)
       viewOpenAction={{ onClick: onRowOpen ? () => onRowOpen(row) : undefined, href }}
       linkHitAreaFromHost
     />

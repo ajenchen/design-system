@@ -29,6 +29,8 @@
  * **誰掛**:DS 自己替它定義了「修飾鍵+點擊」行為的控件 —— 目前只有 DataTable 的排序區(Shift+點擊加進多重排序)、
  * 列勾選框與表格根節點(Shift+點擊選一段區間;點選取格的空白處焦點落在根節點)。全 DS `shiftKey` / `metaKey` / `ctrlKey` 的其他用處都在鍵盤處理裡(2026-11-05 grep)。
  * 新增「修飾鍵+點擊」的控件時一起掛,閘 `scripts/modifier-click-focus-invariant.mjs`。
+ * 2026-12-01 起另掛在「指標按下時元件自己 focus()」的控件:Tabs 分頁、Slider 把手(下方「按著指標的那一下被程式聚焦」;BL-106,
+ * 全 DS 實測 `scripts/pointer-focus-ring-inventory.mjs` 找出的就是這兩種)。
  *
  * **第二個使用者:唯讀欄位(2026-11-11,`installReadonlyPointerFocusGuard`,見檔尾)** —— 同一個屬性、同一個「真的按了鍵才拿掉」,
  * 只多補瀏覽器的第二個差異:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器照樣判 `:focus-visible`。
@@ -58,7 +60,43 @@ interface GuardEvent {
   target: EventTarget | null
 }
 
-/** 掛在「修飾鍵+點擊」控件上的四個事件(React 事件或原生事件都可以;只讀 currentTarget / target / key 與修飾鍵) */
+// ── 按著指標的那一下被程式聚焦(2026-12-01,BL-106)──────────────────────────────────────────────────
+// 第三個差異:元件(多半是第三方)在**指標按下的那一下**自己呼叫 focus() —— Radix Tabs 1.2.1 `TabsTrigger` 的 onMouseDown
+// `event.currentTarget.focus()`(https://unpkg.com/@radix-ui/react-tabs@1.2.1/dist/index.mjs 第 127–130 行;DS 依賴範圍 ^1.1.13,產品端裝到 1.2.1)、
+// Radix Slider 1.3.x 按軌道時 `thumbs[i]?.focus()`。這是程式聚焦,Chromium 依「之前有沒有滑鼠聚焦 / 鍵盤事件」判 :focus-visible,
+// 頁上還沒被滑鼠點過或剛用過鍵盤時就判成立 → 滑鼠點一下就畫框(workspace 2026-11-30 回報;全 DS 實測 scripts/pointer-focus-ring-inventory.mjs)。
+// Radix 自己在 Slider 1.6 改成 `focus({ focusVisible: false })`(https://unpkg.com/@radix-ui/react-slider@1.6.1/dist/index.mjs `onPointerDown`),
+// 同一個意思:**按著指標時落下的焦點就是指標給的**。這裡直接問這件事本身(M37):document 層記「指標按著」(pointerdown 起,click / pointercancel /
+// dragstart / 真的按鍵 / 1 秒後止 —— 觸控的相容 mousedown 在 pointerup 之後才送,所以不在 pointerup 就止),那段時間裡聚焦一律掛 data-pointer-focus。
+const pressingDocs = new WeakMap<Document, { down: boolean; timer: ReturnType<typeof setTimeout> | null }>()
+
+/** 安裝「指標按著」的追蹤(一個 document 只裝一次;SSR 沒有 document 時不做事) */
+export function installPointerPressTracking(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): void {
+  if (!doc || pressingDocs.has(doc)) return
+  const state: { down: boolean; timer: ReturnType<typeof setTimeout> | null } = { down: false, timer: null }
+  pressingDocs.set(doc, state)
+  const release = () => { state.down = false; if (state.timer) { clearTimeout(state.timer); state.timer = null } }
+  doc.addEventListener('pointerdown', () => { release(); state.down = true }, true)
+  doc.addEventListener('pointerup', () => { if (state.down && !state.timer) state.timer = setTimeout(release, 1000) }, true)
+  doc.addEventListener('click', release, true)
+  doc.addEventListener('pointercancel', release, true)
+  doc.addEventListener('dragstart', release, true)
+  doc.addEventListener('keydown', (e) => { if (isKeyboardModalityKey(e)) release() }, true)
+}
+
+/** 此刻是不是「指標按著的那一下」(installPointerPressTracking 沒裝過 = false) */
+export function pointerPressActive(doc: Document): boolean {
+  return pressingDocs.get(doc)?.down ?? false
+}
+
+/** 聚焦的那一刻要不要掛 `data-pointer-focus`:指標按著的那一下聚焦的,或瀏覽器本來就判不畫(純函式,判定表在閘裡) */
+export function focusIsPointer(pressing: boolean, browserFocusVisible: boolean): boolean {
+  return pressing || !browserFocusVisible
+}
+
+if (typeof document !== 'undefined') installPointerPressTracking(document)
+
+/** 掛在「修飾鍵+點擊」控件與「按下時自己聚焦」控件(Tabs 分頁、Slider 拇指)上的四個事件(React 事件或原生事件都可以;只讀 currentTarget / target / key 與修飾鍵) */
 export const pointerFocusGuard = {
   onPointerDown(e: GuardEvent): void {
     const el = e.currentTarget
@@ -67,8 +105,8 @@ export const pointerFocusGuard = {
   onFocus(e: GuardEvent): void {
     if (e.target !== e.currentTarget) return
     const el = e.currentTarget
-    if (el.matches(':focus-visible')) el.removeAttribute(POINTER_FOCUS_ATTR)
-    else el.setAttribute(POINTER_FOCUS_ATTR, '')
+    if (focusIsPointer(pointerPressActive(el.ownerDocument), el.matches(':focus-visible'))) el.setAttribute(POINTER_FOCUS_ATTR, '')
+    else el.removeAttribute(POINTER_FOCUS_ATTR)
   },
   onKeyDown(e: GuardEvent & KeyLike): void {
     if (e.target !== e.currentTarget) return

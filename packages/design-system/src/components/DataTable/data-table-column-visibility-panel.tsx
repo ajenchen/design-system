@@ -33,6 +33,7 @@ import { Eye, EyeOff, Lock, GripVertical, Search, RotateCcw } from 'lucide-react
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemPrefix, ItemLabel, ItemInlineActionButton, ItemSuffix, ROW_PADDING_BY_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
@@ -49,13 +50,14 @@ import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps,
 const VISIBILITY_PANEL_FLOOR: PanelWidthFloor = { rem: 15.5 }
 
 /**
- * 欄位顯示面板上的字 —— 2026-11-26 起產品可經面板的 `labels` 換字(E9;之前全部寫死,產品換不了語言)。
- * 形狀照排序面板(`lib/sort-cycle.ts` `DataTableSortManagerLabels`)與篩選面板:介面 + 預設值 + 淺合併,面板收 `labels?: Partial<…>`、
+ * 欄位顯示面板上的字 —— 2026-11-26 起產品可經面板的 `labels` 換字(E9;之前全部寫死,產品換不了語言);2026-12-01 起也讀
+ * I18nProvider `data-table-column-visibility-panel.<鍵>`(BL-087;取值 `labels` prop → I18nProvider → 預設,`useI18nLabels`)。
+ * 形狀照排序面板(`lib/sort-cycle.ts` `DataTableSortManagerLabels`)與篩選面板:介面 + 預設值,面板收 `labels?: Partial<…>`、
  * 預設值與型別由本檔出口、進 root barrel。鍵名沿用兩個面板同義的那幾個(`title` / `resetToDefault` / `resetToDefaultDone` / `dragToReorder`),
  * 面板自己才有的照同一個造字法(`searchPlaceholder` / `searchAriaLabel` 同篩選面板 `peopleSearchPlaceholder` / `peopleSearchAriaLabel`)。
  * 預設值 = 開放之前寫死在面板裡的字,一字未改。
  * 不在這裡:欄位名稱(consumer 的 `columns`);標題列 × 的讀屏名稱(PopoverHeader 內建,經 I18nProvider 的 `popover.close`);
- * 拖曳把手的讀屏操作說明與拖曳時的播報句(全 DS 共用的 `../../lib/drag-announcements.ts`,還沒有換字管道 —— 同排序面板)。
+ * 拖曳把手的讀屏操作說明與拖曳時的播報句(全 DS 共用的 `../../lib/drag-announcements.ts`,經 I18nProvider `drag-announcements` 換 —— 同排序面板)。
  */
 export interface DataTableColumnVisibilityPanelLabels {
   /** 標題列的標題 */
@@ -85,7 +87,7 @@ export interface DataTableColumnVisibilityPanelLabels {
 }
 
 // code-quality-allow: dead-export — public i18n defaults(同排序面板 DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS)。
-// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 覆寫
+// i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` / I18nProvider 覆寫
 export const DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS: DataTableColumnVisibilityPanelLabels = {
   title: '欄位顯示',
   searchPlaceholder: '搜尋欄位…',
@@ -148,7 +150,7 @@ export interface DataTableColumnVisibilityPanelProps extends React.HTMLAttribute
    */
   defaultColumnOrder?: string[]
   /**
-   * 面板上的字(只給要換的鍵,其餘淺合併 `DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS`;同排序面板 / 篩選面板的 `labels`,
+   * 面板上的字(只給要換的鍵,其餘看 I18nProvider `data-table-column-visibility-panel`,再沒有就用 `DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS`;同排序面板 / 篩選面板的 `labels`,
    * 2026-11-26 前全部寫死)。欄位名稱來自 `columns` 的 label,不在這裡。
    */
   labels?: Partial<DataTableColumnVisibilityPanelLabels>
@@ -232,7 +234,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   ...props
 }, ref) => {
   useWarnBelowPanelFloor('DataTableColumnVisibilityPanel', width, VISIBILITY_PANEL_FLOOR)
-  const labels = React.useMemo(() => ({ ...DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, ...labelsOverride }), [labelsOverride])
+  // labels prop → I18nProvider `data-table-column-visibility-panel` → 預設(lib/i18n/README.md「Fallback chain」;2026-12-01 起,BL-087)
+  const labels = useI18nLabels('data-table-column-visibility-panel', DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, labelsOverride)
   const [search, setSearch] = React.useState('')
   const columnIds = React.useMemo(() => columns.map((c) => c.id), [columns])
   const columnIdSet = React.useMemo(() => new Set(columnIds), [columnIds])
@@ -296,8 +299,18 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   // assertive 播報。門檻值讀 `lib/drag-visual.ts` 的單一來源(全 DS 原本有三個不同答案)。
   // 2026-11-29 起感測器與把手接線收在 `lib/drag-sortable-list.ts`(排序面板、Tabs 範例同一份)。
   const dndSensors = useSortableListSensors()
-  // 繁中播報 + polite 區域 + 繁中操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
-  const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: '欄位' })
+  // 播報 + polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)。
+  // 念欄名(`columns[].label`)與它在完整順序裡第幾欄(BL-085;不念 id)
+  const drag = useDragAccessibility({
+    getOutcome: () => outcomeRef.current,
+    // 可排序清單:移過念「之前 / 之後」(BL-171)
+    sortable: true,
+    kind: 'column',
+    describe: (item) => {
+      const index = fullOrder.indexOf(String(item.id))
+      return { name: columns.find((c) => c.id === item.id)?.label, position: index >= 0 ? index + 1 : undefined }
+    },
+  })
 
   const handleDragEnd = (e: DragEndEvent) => {
     outcomeRef.current = null
@@ -312,7 +325,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
     const next = [...fullOrder]
     const [m] = next.splice(oldIdx, 1)
     next.splice(newIdx, 0, m)
-    outcomeRef.current = { kind: '欄位', label: String(active.id) }
+    outcomeRef.current = { kind: 'column', name: columns.find((c) => c.id === active.id)?.label, position: newIdx + 1, count: next.length }
     onColumnOrderChange(next)
   }
 

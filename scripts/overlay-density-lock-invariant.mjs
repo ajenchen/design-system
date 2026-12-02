@@ -5,7 +5,7 @@
  *     L1 任何浮層內容根元素(*Content / *SubContent)不准寫 data-density(總開關鎖法,規格 Anti-patterns 禁止);
  *     L2 版面間距只有 Popover 的內容根元素可以鎖,而且只能鎖 md;
  *     L3 標題列元件不准鎖密度(Anti-patterns「把 density/layout-space lock 設在 header primitive」;FileViewer 圖二 ——
- *        標題列鎖了、下面內容沒鎖 → 一般密度頁面標題字比內容字往右 8px)。要鎖就在整塊的最外層寫(情境 3「局部覆蓋」)。
+ *        標題列鎖了、下面內容沒鎖 → 標準密度頁面標題字比內容字往右 8px)。要鎖就在整塊的最外層寫(情境 3「局部覆蓋」)。
  *        「標題列元件」= ChromeHeader / SurfaceHeader,加上從原始碼推出來、return 的最外層就是它們而且把自己收到的屬性
  *        展開轉交的元件(DialogHeader / SheetHeader / PopoverHeader / SidebarHeader / AgentPanelHeader…;名單不寫死,每次跑重推);
  *        「密度屬性」= lib/overlay-density.tsx 的 DENSITY_ATTRIBUTES(不另抄一份)。兩種寫法都紅:

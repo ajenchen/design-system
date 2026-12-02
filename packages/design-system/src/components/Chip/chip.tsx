@@ -5,6 +5,9 @@ import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { cn } from '@/lib/utils'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -59,6 +62,8 @@ const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { n
 const chipVariants = cva(
   [
     'inline-flex items-center justify-center',
+    // 最寬 = 所在容器(BL-146,2026-12-01):長標籤不撐破容器(訊息泡泡、窄欄),放不下的那段由標籤截斷(下方 Chip 的 labelRef)
+    'max-w-full',
     'h-field-sm px-3 gap-1',
     'rounded-full border border-border',
     // 預設文字: text-fg-secondary (neutral-8) — 對齊 SegmentedControl / Tabs 未選狀態
@@ -125,10 +130,14 @@ export type ChipProps = ChipFilterProps | ChipAssistProps
 const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
   ({ className, startIcon: StartIcon, badge, endIcon: EndIcon, children, variant, ...props }, ref) => {
     const hasSuffix = badge != null || EndIcon !== undefined
+    // 長標籤(2026-12-01,BL-146):單行、放不下時截斷,截斷了才用 Tooltip 補全(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)。
+    // 量測點 = 標籤 span、觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)—— 同 Tag(tag.tsx:觸發≠量測元素時直接消費 useTruncated,
+    // 不走 TruncatedText;patterns/element-anatomy/truncated-text.tsx 檔頭)。沒截斷時 open={false},畫面與行為不變。
+    const { ref: labelRef, isTruncated } = useTruncated<HTMLSpanElement>()
     const inner = (
       <>
-        {StartIcon && <StartIcon size={16} aria-hidden />}
-        {children != null && <span className="px-1">{children}</span>}
+        {StartIcon && <StartIcon size={16} aria-hidden className="shrink-0" />}
+        {children != null && <span ref={labelRef} className="px-1 truncate min-w-0">{children}</span>}
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
@@ -139,8 +148,15 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
       </>
     )
     // assist 分支:plain button(按鈕語意,無 toggle);selected 樣式因無 data-state 天然不生效。
+    // 截斷才開的 Tooltip 恆包著(always-wrap,同 TruncatedText / Tag:切換 JSX 樹會讓量測的 span 換成新節點);沒截斷 open={false} 靜默
+    const withTruncationTooltip = (chip: React.ReactElement) => (
+      <Tooltip open={isTruncated ? undefined : false}>
+        <TooltipTrigger asChild>{chip}</TooltipTrigger>
+        <TooltipContent>{isTruncated ? children : null}</TooltipContent>
+      </Tooltip>
+    )
     if (variant === 'assist') {
-      return (
+      return withTruncationTooltip(
         <button
           ref={ref}
           type="button"
@@ -151,8 +167,9 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
         </button>
       )
     }
-    return (
-      <ToggleGroupPrimitive.Item
+    // 項目丟掉 Tooltip 合併進來的 data-state,選中記號只認 Toggle 的 on / off(lib/toggle-under-tooltip.tsx;修前選中與未選同色)
+    return withTruncationTooltip(
+      <ToggleGroupItemUnderTooltip
         ref={ref}
         className={cn(chipVariants(), className)}
         {...(props as React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Item>)}
@@ -161,7 +178,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
         data-slot="chip"
       >
         {inner}
-      </ToggleGroupPrimitive.Item>
+      </ToggleGroupItemUnderTooltip>
     )
   },
 )
@@ -175,7 +192,7 @@ export type ChipGroupLayout = 'wrap' | 'scroll' | 'menu'
 export type ChipGroupLabels = HorizontalOverflowLabels
 
 const CHIP_GROUP_DEFAULT_LABELS: ChipGroupLabels = {
-  overflowMenu: (count) => `選項選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數,只經 labels prop)
+  overflowMenu: (count) => `選項選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
 }
 

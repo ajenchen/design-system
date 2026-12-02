@@ -25,6 +25,18 @@
  *        點事件的去向(R1–R6,2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流):calendarEventOpensDetail —— 沒有 eventDetail → onEventClick、
  *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 先擋唯讀、
  *        開不開詳情只問這一支。`--selftest` 3 個突變 + R6 的 2 個靜態突變。
+ *        事件的來源(S1–S4,2026-12-01,BL-112;calendar-parts.spec.md「來源」):eventsWithVisibleSources(visibility[id] === false 才藏、沒寫 = 顯示)、
+ *        calendarEventColor(事件 > 來源 > 都沒有)、calendarEventIsReadOnly(整個月曆 / 單筆 / 來源整本);S4 靜態:calendar.tsx 版面吃濾過的事件、
+ *        顏色只經 eventColorOf、唯讀判斷傳入來源。`--selftest` 3 個突變 + S4 的 4 個靜態突變。
+ *        色條(S6,2026-12-01,user 定 CLICKUP-BAR,BL-161;calendar.spec.md「事件的兩種長相」前綴列):calendarEventBar ——
+ *        色條顏色 = 所屬來源的顏色(來源沒設色 → undefined / blue,類別色不蓋過它),沒有來源 → 事件自己的;有底色的長相只在屬於某個來源時畫(onFill);
+ *        S4 靜態另驗 barOf 經它、每一個 MonthEventPiece 都傳 bar={barOf(同一筆)}。`--selftest` 另 3 個突變 + 2 個靜態突變。
+ *        週 / 日 / 議程標題(S7,2026-12-02,user 定 TITLE-MONTH;calendar-views.spec.md「工具列」標題):calendarPeriodTitle ——
+ *        日 = 年月日;週 / 議程 = 同年同月一個月份、跨月(含跨年)月份區間;沒有日子 = referenceDate 那個月。
+ *        S4 靜態另驗 periodTitle 經它、日檢視用 dateStyle long(不寫星期)、週 / 議程用年月那一支。`--selftest` 另 2 個突變 + 2 個靜態突變。
+ *        月份區間標題字樣(S8,TITLE-MONTH 的字樣【AI 推導,依 calendar.tsx 長條讀屏日期與 range-format.ts formatRangeWithDateSegment 前例】):
+ *        calendarMonthRangeText —— formatRange 每一段與單一月份標題同樣式 → 照 formatRange;不同 → 兩端各寫單一月份標題、中間接 Intl 的區間連接字。
+ *        zh-TW / en-US / ja-JP × 同月 / 跨月 / 跨年;S4 靜態另驗週 / 議程跨月經它。`--selftest` 另 2 個突變 + 1 個靜態突變。
  *   紅: 判定表任一格不符(期望值照規格逐格手寫,不是抄輸出)→ exit 1,逐格印出實得 / 應得;任何月格版面違反全域不變式
  *        (同車道同一欄兩塊重疊、continuesBefore 為真時 isStart 也為真、塊超出這一週)→ exit 1。
  *        `--selftest` 對照組:每條規則一個突變(拿掉排序五條各一、標題改用 < 比、清單不排序、Q7 改用日曆日、滿 24 小時改成超過、
@@ -81,7 +93,7 @@ async function bundle(file, sources) {
   }).catch((e) => instrumentFail(`esbuild 打包 calendar-layout.ts 失敗:${e.message}`))
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), result.outputFiles[0].text)
 }
-const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail']
+const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'calendarEventColor', 'calendarEventIsReadOnly', 'calendarEventBar', 'calendarPeriodTitle', 'calendarMonthRangeText']
 const assertExports = (lib, label) => {
   const missing = EXPORTS.filter((name) => typeof lib?.[name] !== 'function')
   if (missing.length) instrumentFail(`${label} 取不到出口:${missing.join('、')}(出口名稱改了?)`)
@@ -506,6 +518,79 @@ const ROWS = [
     expectEq(b, '任務 / 會議', [{ id: 't', kind: 'task' }, { id: 'm', kind: 'meeting' }].map((e) => lib.calendarEventOpensDetail(e, true, shouldOpenDetail)), [false, true])
     return b
   }],
+  // ── 事件的來源(2026-12-01,BL-112;calendar-parts.spec.md「來源」)──
+  ['S1', '顯示 / 隱藏:visibility[id] === false 才藏;沒有來源、來源沒寫在 visibility 裡的照畫;沒有被藏的就回原陣列', (lib) => {
+    const b = []
+    const events = [{ id: 'm', eventSourceId: 'meetings' }, { id: 't', eventSourceId: 'tasks' }, { id: 'x' }, { id: 'c', eventSourceId: 'company' }]
+    const ids = (list) => list.map((e) => e.id)
+    expectEq(b, '沒傳 visibility', lib.eventsWithVisibleSources(events, undefined) === events, true)
+    expectEq(b, '藏任務', ids(lib.eventsWithVisibleSources(events, { tasks: false })), ['m', 'x', 'c'])
+    expectEq(b, '明寫 true 照畫、沒寫的照畫', ids(lib.eventsWithVisibleSources(events, { tasks: true })), ['m', 't', 'x', 'c'])
+    expectEq(b, '都顯示時回原陣列', lib.eventsWithVisibleSources(events, { meetings: true }) === events, true)
+    expectEq(b, '對不到的來源 id 也照 visibility 藏', ids(lib.eventsWithVisibleSources([{ id: 'z', eventSourceId: 'gone' }], { gone: false })), [])
+    return b
+  }],
+  ['S2', '顏色:事件自己的 > 來源的 > 都沒有(undefined,呼叫端落到 blue)', (lib) => {
+    const b = []
+    expectEq(b, '事件自己指定', lib.calendarEventColor('red', { color: 'green' }), 'red')
+    expectEq(b, '事件沒指定 → 來源', lib.calendarEventColor(undefined, { color: 'green' }), 'green')
+    expectEq(b, '來源也沒有', lib.calendarEventColor(undefined, { }) ?? null, null)
+    expectEq(b, '沒有來源', lib.calendarEventColor(undefined, undefined) ?? null, null)
+    return b
+  }],
+  ['S6', '色條(user 2026-12-01 定 CLICKUP-BAR,BL-161):顏色 = 來源色(來源沒設色 → blue;類別不蓋過)、沒來源 → 事件自己的;有底色的長相只在屬於某個來源時畫', (lib) => {
+    const b = []
+    const bar = (own, src) => { const r = lib.calendarEventBar(own, src); return `${r.color ?? '(blue)'} / ${r.onFill ? '有底色也畫' : '有底色不畫'}` }
+    expectEq(b, '設了類別(紅)、來源綠 → 綠,有底色也畫', bar('red', { color: 'green' }), 'green / 有底色也畫')
+    expectEq(b, '沒設類別、來源綠 → 綠,有底色也畫', bar(undefined, { color: 'green' }), 'green / 有底色也畫')
+    expectEq(b, '類別色 = 來源色(藍 + 藍)→ 藍,有底色也畫(同色系也畫)', bar('blue', { color: 'blue' }), 'blue / 有底色也畫')
+    expectEq(b, '中性灰類別、來源綠 → 綠', bar('neutral', { color: 'green' }), 'green / 有底色也畫')
+    expectEq(b, '來源沒設色、類別紅 → (blue),類別色不補位', bar('red', { }), '(blue) / 有底色也畫')
+    expectEq(b, '沒有來源、事件紅 → 紅,有底色不畫(照舊)', bar('red', undefined), 'red / 有底色不畫')
+    expectEq(b, '沒有來源、事件也沒色 → (blue),有底色不畫', bar(undefined, undefined), '(blue) / 有底色不畫')
+    expectEq(b, '沒有來源、中性灰 → neutral(有時段色條照舊 neutral-9)', bar('neutral', undefined), 'neutral / 有底色不畫')
+    return b
+  }],
+  ['S7', '週 / 日 / 議程標題(user 2026-12-02 定 TITLE-MONTH):日 = 年月日;週 / 議程 = 同年同月一個月份、跨月(含跨年)= 月份區間', (lib) => {
+    const b = []
+    const d = (y, m, day) => new Date(y, m - 1, day)
+    const range = (y, m, day, n) => Array.from({ length: n }, (_, i) => d(y, m, day + i))
+    const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+    const show = (t) => (t.kind === 'monthRange' ? `月份區間 ${iso(t.start)} → ${iso(t.end)}` : `${t.kind === 'day' ? '年月日' : '一個月份'} ${iso(t.date)}`)
+    const ref = d(2026, 7, 15)
+    expectEq(b, '日 → 年月日(那一天)', show(lib.calendarPeriodTitle('day', [ref], ref)), '年月日 2026-07-15')
+    expectEq(b, '週 7/12–7/18(同月)→ 一個月份', show(lib.calendarPeriodTitle('week', range(2026, 7, 12, 7), ref)), '一個月份 2026-07-12')
+    expectEq(b, '週 7/26–8/1(跨月)→ 月份區間', show(lib.calendarPeriodTitle('week', range(2026, 7, 26, 7), d(2026, 7, 29))), '月份區間 2026-07-26 → 2026-08-01')
+    expectEq(b, '週 12/27–1/2(跨年)→ 月份區間', show(lib.calendarPeriodTitle('week', range(2026, 12, 27, 7), d(2026, 12, 30))), '月份區間 2026-12-27 → 2027-01-02')
+    expectEq(b, '議程 7/15 起 7 天(同月)→ 一個月份', show(lib.calendarPeriodTitle('agenda', range(2026, 7, 15, 7), ref)), '一個月份 2026-07-15')
+    expectEq(b, '議程 7/29 起 7 天(跨月)→ 月份區間', show(lib.calendarPeriodTitle('agenda', range(2026, 7, 29, 7), d(2026, 7, 29))), '月份區間 2026-07-29 → 2026-08-04')
+    expectEq(b, '同月份不同年(2026-07 → 2027-07,議程很長)→ 月份區間', show(lib.calendarPeriodTitle('agenda', [d(2026, 7, 1), d(2027, 7, 1)], d(2026, 7, 1))), '月份區間 2026-07-01 → 2027-07-01')
+    expectEq(b, '週沒有日子(隱藏週末後一天不剩)→ referenceDate 那個月', show(lib.calendarPeriodTitle('week', [], ref)), '一個月份 2026-07-15')
+    return b
+  }],
+  ['S8', '月份區間標題字樣:與單一月份標題同樣式 → 照 formatRange;不同(數字式)→ 兩端各寫單一月份標題、中間接 Intl 的區間連接字', (lib) => {
+    const b = []
+    const d = (y, m, day) => new Date(y, m - 1, day)
+    const text = (locale, a, z) => lib.calendarMonthRangeText(new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }), a, z)
+    expectEq(b, 'zh-TW 同月(7/1–7/9)→ 單一月份', text('zh-TW', d(2026, 7, 1), d(2026, 7, 9)), '2026年7月')
+    expectEq(b, 'zh-TW 跨月(7/26–8/1)→ 兩端各寫、接「至」', text('zh-TW', d(2026, 7, 26), d(2026, 8, 1)), '2026年7月至2026年8月')
+    expectEq(b, 'zh-TW 跨年(12/27–1/2)→ 兩端各寫、接「至」', text('zh-TW', d(2026, 12, 27), d(2027, 1, 2)), '2026年12月至2027年1月')
+    expectEq(b, 'en-US 同月 → 單一月份', text('en-US', d(2026, 7, 1), d(2026, 7, 9)), 'July 2026')
+    expectEq(b, 'en-US 跨月 → 照 formatRange(與單一月份同樣式)', text('en-US', d(2026, 7, 26), d(2026, 8, 1)), 'July\u2009–\u2009August 2026')  // ICU 的區間連接字兩側是細空白 U+2009
+    expectEq(b, 'en-US 跨年 → 照 formatRange', text('en-US', d(2026, 12, 27), d(2027, 1, 2)), 'December 2026\u2009–\u2009January 2027')
+    expectEq(b, 'ja-JP 同月 → 單一月份', text('ja-JP', d(2026, 7, 1), d(2026, 7, 9)), '2026年7月')
+    expectEq(b, 'ja-JP 跨月 → 兩端各寫、接「～」', text('ja-JP', d(2026, 7, 26), d(2026, 8, 1)), '2026年7月～2026年8月')
+    expectEq(b, 'ja-JP 跨年 → 兩端各寫、接「～」', text('ja-JP', d(2026, 12, 27), d(2027, 1, 2)), '2026年12月～2027年1月')
+    return b
+  }],
+  ['S3', '唯讀:整個月曆唯讀、這一筆唯讀、或來源整本唯讀,任一成立就唯讀', (lib) => {
+    const b = []
+    expectEq(b, '都不唯讀', lib.calendarEventIsReadOnly({}, { readOnly: false }, undefined), false)
+    expectEq(b, '來源唯讀', lib.calendarEventIsReadOnly({}, { readOnly: true }, undefined), true)
+    expectEq(b, '單筆唯讀', lib.calendarEventIsReadOnly({ readOnly: true }, undefined, false), true)
+    expectEq(b, '整個月曆唯讀', lib.calendarEventIsReadOnly({}, undefined, true), true)
+    return b
+  }],
 ]
 
 // ── 時間格判定表的小工具 ───────────────────────────────────────────────────────────────────
@@ -627,8 +712,27 @@ function checkRouteWiring(src) {
   const mode = /const eventModeOf = \(event: CalendarEvent\): EventPieceMode =>([\s\S]*?)\n  const /.exec(code)
   if (!mode) return ['[R6] calendar.tsx 找不到 eventModeOf']
   const body = mode[1]
-  if (!/readOnlyEvents \|\| event\.readOnly\s*\?\s*\{ readOnly: true \}/.test(body)) bad.push('[R6] eventModeOf 沒有先擋唯讀(readOnlyEvents || event.readOnly)')
+  if (!/calendarEventIsReadOnly\(event, eventSourceOf\(event\), readOnlyEvents\)\s*\?\s*\{ readOnly: true \}/.test(body)) bad.push('[R6] eventModeOf 沒有先擋唯讀(calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents):整個月曆 / 單筆 / 來源整本)')
   if (!/onEventClick: calendarEventOpensDetail\(event, Boolean\(eventDetail\), shouldOpenDetail\) \? openDetail : /.test(body)) bad.push(`[R6] eventModeOf 開不開內建詳情不是問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail):${body.trim().slice(0, 160)}`)
+  // S4 來源的接線(M37:呼叫端必須真的消費那三支純函式):藏起來的來源不進版面、顏色只經 calendarEventColor、畫顏色的地方只呼叫 eventColorOf
+  if (!/const visibleEvents = React\.useMemo\(\(\) => eventsWithVisibleSources\(events, eventSourceVisibility\)/.test(code)) bad.push('[S4] calendar.tsx 沒有經 eventsWithVisibleSources(events, eventSourceVisibility) 濾掉藏起來的來源')
+  if (!/normalizeEvents\(visibleEvents\)/.test(code)) bad.push('[S4] 版面吃的不是濾過的 visibleEvents(normalizeEvents(visibleEvents))')
+  if (!/const eventColorOf = \(event: CalendarEvent\): CategoricalColor => resolveEventColor\(calendarEventColor<CategoricalColor>\(event\.color, eventSourceOf\(event\)\)\)/.test(code)) bad.push('[S4] eventColorOf 沒有經 calendarEventColor(事件 > 來源 > blue)')
+  // 色條(S6 的接線):barOf 只經 calendarEventBar;每一個 MonthEventPiece 都傳 bar={barOf(同一筆)}
+  if (!/const barOf = \(event: CalendarEvent\): \{ color: CategoricalColor; onFill: boolean \} => \{\s*const bar = calendarEventBar<CategoricalColor>\(event\.color, eventSourceOf\(event\)\)\s*return \{ color: resolveEventColor\(bar\.color\), onFill: bar\.onFill \}/.test(code)) bad.push('[S4] barOf 沒有經 calendarEventBar(event.color, eventSourceOf(event))')
+  const pieces = [...code.matchAll(/<MonthEventPiece\b(?!Shell)[\s\S]*?\/>/g)].map((m) => m[0])
+  if (pieces.length === 0) bad.push('[S4] 找不到任何 <MonthEventPiece …/>(量具失效)')
+  for (const piece of pieces) {
+    const c = /color=\{eventColorOf\(([^()]*)\)\}/.exec(piece)?.[1]
+    const st = /bar=\{barOf\(([^()]*)\)\}/.exec(piece)?.[1]
+    if (!c || st !== c) bad.push(`[S4] 有一處 MonthEventPiece 沒傳 bar={barOf(${c ?? '?'})}(那個檢視的色條不是來源色):${piece.replace(/\s+/g, ' ').slice(0, 120)}`)
+  }
+  // 標題(S7 的接線):週 / 日 / 議程的標題只經 calendarPeriodTitle;日 = dateStyle long(不寫星期);週 / 議程用年月那一支(monthTitle)
+  if (!/const periodTitleKind = view === 'month' \? null : calendarPeriodTitle\(view, periodDays, refDate\)/.test(code)) bad.push('[S4] 週 / 日 / 議程標題沒有經 calendarPeriodTitle(view, periodDays, refDate)')
+  if (!/dayTitle: new Intl\.DateTimeFormat\(locale, \{ dateStyle: 'long' \}\)/.test(code)) bad.push("[S4] 日檢視標題不是 dateStyle: 'long'(年月日、不寫星期)")
+  if (!/formatters\.dayTitle\.format\(periodTitleKind\.date\)[\s\S]{0,120}formatters\.monthTitle\.format\(periodTitleKind\.date\)[\s\S]{0,80}calendarMonthRangeText\(formatters\.monthTitle, periodTitleKind\.start, periodTitleKind\.end\)/.test(code)) bad.push('[S4] 週 / 議程標題沒有用年月那一支(monthTitle)排一個月份 / 經 calendarMonthRangeText 排月份區間')
+  const directColor = code.match(/resolveEventColor\((?!calendarEventColor|color: |bar\.color\))[^)]*\)/g) ?? []
+  if (directColor.length) bad.push(`[S4] 有地方繞過 eventColorOf 直接算顏色(不看來源):${directColor.join(' / ')}`)
   return bad
 }
 
@@ -752,6 +856,16 @@ MUTANTS.push(
   ['點事件的去向:沒有 eventDetail 也開內建詳情', (s) => replaceOnce(s, '  if (!hasDetail) return false\n', '  if (!hasDetail) return true\n', '沒有詳情'), ['R1']],
   ['點事件的去向:沒傳 shouldOpenDetail 時預設不開', (s) => replaceOnce(s, 'shouldOpenDetail ? shouldOpenDetail(event) : true', 'shouldOpenDetail ? shouldOpenDetail(event) : false', '預設不開'), ['R2']],
   ['點事件的去向:不看 shouldOpenDetail(一律內建詳情,2026-11-29 前的形狀)', (s) => replaceOnce(s, 'return shouldOpenDetail ? shouldOpenDetail(event) : true', 'return true', '不看 shouldOpenDetail'), ['R4', 'R5']],
+  ['來源:沒寫在 visibility 裡也藏(只有明寫 true 才顯示)', (s) => replaceOnce(s, 'visibility[event.eventSourceId] !== false', 'visibility[event.eventSourceId] === true', '沒寫也藏'), ['S1']],
+  ['來源:顏色改成來源優先', (s) => replaceOnce(s, 'return eventColor ?? source?.color', 'return source?.color ?? eventColor', '來源優先'), ['S2']],
+  ['來源:整本唯讀不算', (s) => replaceOnce(s, ' || source?.readOnly === true', '', '來源唯讀'), ['S3']],
+  ['色條:類別色蓋過來源色(CLICKUP-BAR 以前的有時段色條)', (s) => replaceOnce(s, "return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }", "return source ? { color: eventColor ?? source.color, onFill: true } : { color: eventColor, onFill: false }", '類別蓋過'), ['S6']],
+  ['色條:來源沒設色時事件色補位', (s) => replaceOnce(s, "return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }", "return source ? { color: source.color ?? eventColor, onFill: true } : { color: eventColor, onFill: false }", '補位'), ['S6']],
+  ['色條:沒有來源也在有底色的長相畫', (s) => replaceOnce(s, "{ color: eventColor, onFill: false }", "{ color: eventColor, onFill: true }", '沒來源也畫'), ['S6']],
+  ['標題:跨月也只寫第一天的月份', (s) => replaceOnce(s, "start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()\n    ? { kind: 'month', date: start }", "true\n    ? { kind: 'month', date: start }", '跨月'), ['S7']],
+  ['標題:只比月份不比年(跨年同月份當成同月)', (s) => replaceOnce(s, "start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()", "start.getMonth() === end.getMonth()", '跨年'), ['S7']],
+  ['月份區間:一律照 formatRange(zh-TW 變數字式)', (s) => replaceOnce(s, "return sameStyle ? parts.map((part) => part.value).join('') : `${formatter.format(start)}${connector.text}${formatter.format(end)}`", "return parts.map((part) => part.value).join('')", '照 formatRange'), ['S8']],
+  ['月份區間:連接字寫死「 – 」', (s) => replaceOnce(s, "`${formatter.format(start)}${connector.text}${formatter.format(end)}`", "`${formatter.format(start)} – ${formatter.format(end)}`", '寫死連接字'), ['S8']],
 )
 const STATIC_MUTANTS = [
   ['原始碼寫固定一天的毫秒', (s) => `${s}\nexport const DAY_MS = 86400000\n`, /\[L3\]/],
@@ -840,11 +954,20 @@ if (checkRouteWiring(calendarSource).length) instrumentFail(`calendar.tsx 點事
 const ROUTE_WIRING_MUTANTS = [
   ['開不開詳情只看有沒有 eventDetail(不經 calendarEventOpensDetail,shouldOpenDetail 沒接上)', (s) => replaceOnce(s, 'onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : ', 'onEventClick: eventDetail ? openDetail : ', '只看 eventDetail')],
   ['shouldOpenDetail 沒傳進去(分流永遠不生效)', (s) => replaceOnce(s, 'calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail)', 'calendarEventOpensDetail(event, Boolean(eventDetail), undefined)', '沒傳分流')],
-  ['唯讀不先擋(只看 readOnlyEvents)', (s) => replaceOnce(s, 'readOnlyEvents || event.readOnly\n      ? { readOnly: true }', 'readOnlyEvents\n      ? { readOnly: true }', '單筆唯讀')],
+  ['唯讀不先擋(只看 readOnlyEvents)', (s) => replaceOnce(s, 'calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)\n      ? { readOnly: true }', 'readOnlyEvents\n      ? { readOnly: true }', '單筆唯讀')],
+  ['來源唯讀沒接上(沒把來源傳進唯讀判斷)', (s) => replaceOnce(s, 'calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)', 'calendarEventIsReadOnly(event, undefined, readOnlyEvents)', '來源唯讀')],
+  ['藏起來的來源照畫(版面吃原本的 events)', (s) => replaceOnce(s, 'normalizeEvents(visibleEvents)', 'normalizeEvents(events)', '來源藏')],
+  ['顏色不看來源(eventColorOf 直接用事件色)', (s) => replaceOnce(s, 'resolveEventColor(calendarEventColor<CategoricalColor>(event.color, eventSourceOf(event)))', 'resolveEventColor(event.color)', '來源色')],
+  ['某一處畫顏色繞過 eventColorOf', (s) => replaceOnce(s, 'color={eventColorOf(event)}', 'color={resolveEventColor(event.color)}', '繞過')],
+  ['色條:月格那一處色條改用事件色(沒傳 barOf)', (s) => replaceOnce(s, 'color={eventColorOf(event)} bar={barOf(event)}', 'color={eventColorOf(event)} bar={{ color: eventColorOf(event), onFill: false }}', '月格')],
+  ['色條:barOf 不經純函式(直接用事件色)', (s) => replaceOnce(s, 'const bar = calendarEventBar<CategoricalColor>(event.color, eventSourceOf(event))', 'const bar = { color: event.color, onFill: false }', '不經純函式')],
+  ['標題:日檢視改回寫星期(dateStyle full,TITLE-MONTH 以前)', (s) => replaceOnce(s, "dayTitle: new Intl.DateTimeFormat(locale, { dateStyle: 'long' })", "dayTitle: new Intl.DateTimeFormat(locale, { dateStyle: 'full' })", '日標題')],
+  ['標題:週 / 議程改回起訖日期區間(帶日,TITLE-MONTH 以前)', (s) => replaceOnce(s, 'calendarMonthRangeText(formatters.monthTitle, periodTitleKind.start, periodTitleKind.end)', 'formatRangeText(formatters.dayTitle, periodTitleKind.start, periodTitleKind.end)', '週標題')],
+  ['標題:月份區間改回直接 formatRange(不經 calendarMonthRangeText)', (s) => replaceOnce(s, 'calendarMonthRangeText(formatters.monthTitle, periodTitleKind.start, periodTitleKind.end)', 'formatRangeText(formatters.monthTitle, periodTitleKind.start, periodTitleKind.end)', '直接 formatRange')],
 ]
 for (const [name, mutate] of ROUTE_WIRING_MUTANTS) {
   const bad = checkRouteWiring(mutate(calendarSource))
-  const caught = bad.some((b) => /\[R6\]/.test(b))
+  const caught = bad.some((b) => /\[R6\]|\[S4\]/.test(b))
   console.log(`${caught ? '✓' : '✗'} 靜態對照組「${name}」${caught ? '被抓到' : `沒被抓到(實得:${bad.join(' / ') || '0 筆'})`}`)
   if (!caught) missed++
 }

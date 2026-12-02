@@ -18,6 +18,12 @@
 4. **AI 自己發現的**(`engineering` / `consumer-report`)必附 `valueGate`(① 看得到的錯 / ② CI 紅或弄壞既有 / ③ user 要求 / `recordOnly` 只記)與 `suggestion`(建議做法),由協調者照 `packages/design-system/ds-canonical/rules/work-process.md` 分批自動做,不進 user 的視圖。
 5. **未結項要有查證**:`open` / `in-progress` / `blocked` 必附 `verifiedAt`(查證時的 commit 短碼)與 `evidence`(檔:行,或指令與輸出)。查不到、已修好、前提已不在的不收進來。`done` 必附 `doneRef`(版號或 commit),`dropped` 必附 `droppedReason`;做完改狀態,不刪項。
 6. **給 user 看之前先重跑查證**:`node scripts/verify-backlog.mjs governance/backlog/items.json` 重跑有 `verifyCmd` 的項(輸出含 `fixedSignal` = 已解);沒有 `verifyCmd` 的照 `evidence` 人工核對一次。已解的先改成 `done` 再產生視圖、再給 user。
+7. **做過的事當場回寫**(`scripts/backlog-reconcile.mjs`,CI 必跑):PR 裡任何 commit 訊息提到未結的 `BL-編號`,同一個 PR 就要改到正本的那一項(做完 → `done` + `doneRef`;做了一部分 → 標題與證據改成只剩什麼;只是查過 → 至少更新 `verifiedAt`)。這個 PR 新增或改過的未結項,`verifiedAt` 一律寫查證時 **origin/main** 的 commit —— 分支 commit 在 squash 合併後查不到。錨(2026-12-01):0.1.0-beta.154 發版訊息寫了 BL-004、正本沒回寫,下一個 session 把做完的週 / 日 / 議程當成沒做列給 user;user:「行事曆各種檢視不是已經做完了嗎？若是的話，你他媽是否又沒有自動自主整理待辦事項？root cause是啥？又沒按照工作規範整理？」
+
+8. **user 明示暫緩 / 不用管的,不得再來擾亂**(`userHold` 欄位,schema 與 `scripts/backlog.mjs --selftest` 守):user 說過「先不決定 / 之後再說 / 不要做 / 不用管」的項,把那句原話寫進 `userHold`(日期 + 逐字 + 出處),狀態只能是 `blocked`(暫緩)或 `dropped`(不做),不得 `askUser`;給 user 的視圖不列進表格,只在最後一行列編號;user 自己提起才拿出來。範圍取 user 原話的字面(M36 / `feedback_propose_discipline.md` Sub-rule 8),不得自行擴大。錨(2026-12-01):BL-010 user 11-26 說「先不決定,之後再說」,下一輪仍被排進決策研究;user:「確保所有真的該做的都沒有遺漏 也確保已經做完的或是我明示不用管的不要來擾亂」。**已定案、user 說不要再問的事也照這條登記**(`dropped` + `userHold`),而且**同一個根因不得換一個編號重開**(`--check`:未結項的 `rootCause` 等於任何帶 `userHold` 的項 → 紅;`--decisions` 會在題目後面列出「不得再問」的根因,出題前先對一次);審查或 a11y 閘冒出的發現碰到已定案的事 = 不是必修、不出題。錨(2026-12-01):類別色實心底的前景(綠色配白是基準,user 2026-11-26 定)被以 WCAG 3:1 為由重新列成決策題,還連帶叫實作者把勾選框改成另一套配色;user:「我他媽不是已經說過 tag 那題了嗎？ green 6 配白色是可以接受的，對比對大於這個的就是一樣邏輯，你他媽不要再來給我亂」。
+9. **決策頁只從正本出題**:給 user 拍板的題目一律取自 `node scripts/backlog.mjs --decisions`(未結、沒卡住、沒有 `userHold` 的 `user-decision` 與 `askUser`)。研究中冒出的新題先登記成 `askUser`(或 user 有原話時 `user-decision`)再出題;做完、不做、暫緩的進不了這份清單。
+
+10. **做完的對到變更帳本**(`scripts/backlog.mjs --check` 與 `--selftest` 守;寫法:`packages/design-system/ds-canonical/references/props-naming.md`「解掉的待辦編號」):`done` 且 `doneRef` 是版號的項,`packages/design-system/ds-changes.json` 那一版要有條目帶 `backlog: ["BL-編號"]` 寫到它(那一節已發布 → 下一版用勘誤補登),或那一版或之後的 `noVisibleChange` 寫 `{ backlog, reason }`(沒有畫面 / API 變化);帳本寫到的編號必須是 `done`、版本對得上。產品端的 `governance:check` 拿這份對照擋還留著的暫時做法(`// @ds-workaround BL-編號: 理由`)與還在等的列。錨(2026-12-01,BL-066):workspace 回報 0.1.0-beta.151 / 153 已修的事,下游的列與暫時做法到 157 才發現 —— 帳本整份只出現一次待辦編號。
 
 ## 怎麼加一項
 

@@ -258,7 +258,8 @@ const SidebarProvider = React.forwardRef<
       setGroupOpenState((prev) => (prev[value] === next ? prev : { ...prev, [value]: next }))
     }, [])
 
-    // 包的 <Sidebar> 能不能收合(<Sidebar> 掛上時登記;還沒登記 = null,照舊行為)
+    // 包的 <Sidebar> 能不能收合(<Sidebar> 掛上時在 layout effect 登記;沒有 <Sidebar> = null = 沒有側欄可切:⌘B 不攔、不寫 cookie,
+    // 只給列 context 的頁內子頁選單就是這種,sidebar.spec.md「路徑 A」;BL-002)
     const collapsibleRef = React.useRef<SidebarCollapsible | null>(null)
     const setCollapsible = React.useCallback((value: SidebarCollapsible | null) => {
       collapsibleRef.current = value
@@ -286,6 +287,8 @@ const SidebarProvider = React.forwardRef<
         setOpenProp?.(openState)
         // 不可收合的側欄沒有「收合狀態」可記:不寫全站共用的 cookie,免得蓋掉頁面上可收合那一份的紀錄(2026-11-26 C13)
         if (collapsibleRef.current === "none") return
+        // 沒有任何 <Sidebar> 登記(Provider 只拿來給頁內子頁選單的列 context,sidebar.spec.md「路徑 A」程式給法;BL-002):同上,沒有收合狀態可記
+        if (collapsibleRef.current === null) return
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       },
       [openProp, setOpenProp, open]
@@ -325,6 +328,9 @@ const SidebarProvider = React.forwardRef<
           }
           // (4) 不可收合(`collapsible="none"`):沒有東西可切,快捷鍵不攔、不 preventDefault —— 讓給同頁其他側欄或瀏覽器(2026-11-26 C13)。
           if (collapsibleRef.current === "none") return
+          // (4b) 沒有任何 <Sidebar> 登記:Provider 只給頁內子頁選單的列 context(sidebar.spec.md「路徑 A」程式給法;BL-002),沒有側欄可切 ——
+          //      同 (4) 不攔。修前照攔照寫 cookie:頁內子頁選單放在 modal 對話框裡,在裡面按 ⌘B 會寫掉 app 側欄的收合紀錄(C13 同族)。
+          if (collapsibleRef.current === null) return
           // (5) 被 modal 浮層藏在背景:Dialog / Sheet(modal)開著時,浮層以外整頁被 Radix 標成 aria-hidden(並存面是 inert),
           //     使用者在浮層裡按的 ⌘B 不是要切背景頁的側欄。修前頁面的 Provider 比浮層裡的先註冊監聽,在對話框裡按 ⌘B
           //     切到背景頁側欄、寫了 cookie(2026-11-26 產品 canary 回報 C13)。例外:浮層就是本 Provider 自己的 Menu 浮層
@@ -534,6 +540,18 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 省略時不寫 inline,沿用 class 的 bg-surface(畫面與深色模式不變)。
     const surfaceStyle: React.CSSProperties | undefined = backgroundColor ? { backgroundColor } : undefined
 
+    // 寬度過渡只給「掛上之後」的寬度改變(BL-145,2026-12-01):第一次定寬那幾格不過渡。AppShell 在 layout effect 量版面寬、登記面板時
+    // 讀了版面,寬度的「改變前樣式」被定在掛上那一刻的寬(例:細列 48),接著同一個工作就定成展開寬 —— 有過渡就從 48 滑到 240
+    // (修前實測主側欄佈局約 90ms 滑開;sidebar.spec.md「Sidebar 是持續存在的 chrome」不讓載入時整個 shell 改形)。
+    // 掛上後第一個畫面畫完才掛過渡(兩個影格:第一個影格的樣式計算以定好的寬為「改變前樣式」);之後的開關、版面切換照常有過渡。
+    // 閘 scripts/app-shell-first-mount-width-invariant.mjs
+    const [widthMotionArmed, setWidthMotionArmed] = React.useState(false)
+    React.useEffect(() => {
+      let second = 0
+      const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setWidthMotionArmed(true)) })
+      return () => { cancelAnimationFrame(first); cancelAnimationFrame(second) }
+    }, [])
+
     if (collapsible === "none") {
       return (
         <div
@@ -560,6 +578,8 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // `group-data-*` 編譯成後代選擇器(`:where(.group)[data-collapsible=…] *`),比不到 group 本身 → 收起後仍 240 寬
     // (2026-10-15 r1b 複驗 F1;sidebar.spec.md「Collapsible」)。機械閘 `scripts/sidebar-standalone-collapse-invariant.mjs`。
     const railCollapsed = !expanded && collapsible === "icon"
+    // 容器畫不畫分隔線:這一欄看得到寬(展開 / 細列),而且右緣沒有拖寬把手(把手自己畫線)—— 直接問這兩件事(BL-103)
+    const drawsEdgeLine = (expanded || railCollapsed) && !resizable
     const flowWidth: React.CSSProperties["width"] = expanded
       ? (inShell ? panel?.width : "var(--sidebar-width)")
       : railCollapsed ? "var(--sidebar-width-icon)" : 0
@@ -593,8 +613,8 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           // 2026-10-14 起在正常排版裡(不再 `position: fixed` + 佔位 div):殼要能水平捲(「版面規則」§8),fixed 的東西不會跟著捲(D:30 清單 #69)。
           className={cn(
             "group peer relative shrink-0 text-foreground",
-            // 展開 ↔ 收合的寬度過渡;拖拉中關掉(畫面要跟得上指標)。寬度一律由 style 給(上方 flowWidth)
-            panel?.resizing ? "transition-none" : "transition-[width] duration-200 ease-linear motion-reduce:duration-0"
+            // 展開 ↔ 收合的寬度過渡;拖拉中關掉(畫面要跟得上指標)、第一次定寬之前關掉(上方 widthMotionArmed,BL-145)。寬度一律由 style 給(上方 flowWidth)。曲線 = 在畫面上變化的兩頭緩(motion.spec.md「在畫面上變化」,BL-083);200ms 只有側欄讀(本檔兩處),依 token-system.spec.md 判斷流程第 0 題不開 token;只在 motion-safe 底下過渡,減少動態時直接換
+            panel?.resizing || !widthMotionArmed ? "transition-none" : "motion-safe:[transition:width_200ms_var(--motion-easing-standard)]"
           )}
           style={flowWidth !== undefined ? { width: flowWidth } : undefined}
           data-state={flowState}
@@ -610,9 +630,11 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
               inShell ? "h-full" : cn("sticky h-full", !viewportInsetTop && "top-0 max-h-svh"),
               // 展開過渡與 offcanvas 收掉時裁掉內層的展開寬(細列時內層 = 這一層的寬,不再靠裁;見上方 innerWidth);細列右緣分隔線畫在這一層
               "flex w-full overflow-x-hidden",
-              // 分隔線只有一個 owner:可拖時由右緣把手的 1px line 擁有(AgentPanel / Right panel 同款),其餘由容器畫
-              !resizable && "group-data-[side=left]:border-r group-data-[side=left]:border-divider",
-              !resizable && "group-data-[side=right]:border-l group-data-[side=right]:border-divider",
+              // 分隔線只有一個 owner:可拖時由右緣把手的 1px line 擁有(AgentPanel / Right panel 同款),其餘由容器畫 ——
+              // 但只在這一欄**看得到寬**(展開或細列)時畫:offcanvas 收掉 = 寬 0,沒有欄就沒有線(BL-103,2026-12-01;修前條件借「可不可拖寬」當代理,
+              // 收掉時 resizable = false → 0 寬容器仍畫 1px,與左側 App Bar 的線並排看起來特別粗)
+              drawsEdgeLine && "group-data-[side=left]:border-r group-data-[side=left]:border-divider",
+              drawsEdgeLine && "group-data-[side=right]:border-l group-data-[side=right]:border-divider",
               className
             )}
             {...props}
@@ -764,6 +786,7 @@ const SidebarTrigger = React.forwardRef<
 >(({ className, onClick, ...props }, ref) => {
   const { toggleSidebar, open } = useSidebar()
   const internals = React.useContext(SidebarInternalsContext)
+  const { t } = useI18n()
   // aria-expanded 跟**畫面**:展開的 Menu 此刻看得到(並排 / 浮層)= true;暫藏、關閉 = false(app-shell.spec.md「版面規則」§10;
   // W3C APG Disclosure「content visible → true / hidden → false」)。2026-10-14 前沒有 aria-expanded(D:30 清單 N15)。
   const display = internals?.display ?? (open ? "side-by-side" : "closed")
@@ -776,7 +799,7 @@ const SidebarTrigger = React.forwardRef<
       size="sm"
       iconOnly
       startIcon={PanelLeft}
-      aria-label="切換側邊欄" /* i18n-allow: DS default;consumer 經 {...props} override */
+      aria-label={t("sidebar", "trigger", "切換側邊欄") /* i18n-allow: DS default;consumer 經 {...props} override,全站換字經 I18nProvider sidebar.trigger */}
       aria-expanded={display === "side-by-side" || display === "overlay"}
       aria-controls={internals?.menuId}
       className={className}
@@ -857,13 +880,13 @@ const SidebarHeader = React.forwardRef<
         //                                + AVATAR_SIZE.inline.md spec-coupled 共識 sync。
         //
         // Collapsed pl 幾何值(rail-centered,--sidebar-width-icon = 2*loose + 這個 size 畫出來的圖示寬;avatar-size = 24 不分密度):
-        //   size sm / md:一般密度 (48-24)/2 = 12  ·  大密度 (64-24)/2 = 20
-        //   size lg:     一般密度 (52-24)/2 = 14  ·  大密度 (68-24)/2 = 22
-        // 註:已撤回的 v13 `loose-4` 近似在大密度給 20、一般密度給 12 —— size sm / md 時與現在的幾何值恰好相同,size lg 時不同;
+        //   size sm / md:標準密度 (48-24)/2 = 12  ·  寬鬆密度 (64-24)/2 = 20
+        //   size lg:     標準密度 (52-24)/2 = 14  ·  寬鬆密度 (68-24)/2 = 22
+        // 註:已撤回的 v13 `loose-4` 近似在寬鬆密度給 20、標準密度給 12 —— size sm / md 時與現在的幾何值恰好相同,size lg 時不同;
         //     v14 以 SSOT chain 公式取代該近似。
         "group-data-[collapsible=icon]:!pl-[calc((var(--sidebar-width-icon)-var(--chrome-header-avatar-size))/2)]",
         "group-data-[collapsible=icon]:!pr-0",
-        "transition-[padding] duration-200 ease-linear motion-reduce:duration-0",
+        "motion-safe:[transition:padding_200ms_var(--motion-easing-standard)]", // 與側欄寬度同一段過渡(上方 Sidebar 那一處的註解)
         className
       )}
       {...props}
@@ -1143,10 +1166,12 @@ const SidebarGroupLabel = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {
     asChild?: boolean
-    /** ARIA label for the expand/collapse chevron (only when group is collapsible). Override for i18n. Default: 「展開或收合」 */
+    /** ARIA label for the expand/collapse chevron (only when group is collapsible). 取值順序:本 prop → I18nProvider `sidebar.toggleAriaLabel` → 預設「展開或收合」 */
     toggleAriaLabel?: string
   } & VariantProps<typeof sidebarGroupLabelVariants>
->(({ className, asChild = false, size: sizeProp, children, toggleAriaLabel = '展開或收合' /* i18n-allow: DS default; consumer override via toggleAriaLabel prop */, ...props }, ref) => {
+>(({ className, asChild = false, size: sizeProp, children, toggleAriaLabel: toggleAriaLabelProp, ...props }, ref) => {
+  const { t } = useI18n()
+  const toggleAriaLabel = toggleAriaLabelProp ?? t("sidebar", "toggleAriaLabel", "展開或收合") /* i18n-allow: DS default */
   const { size: contextSize } = useSidebar()
   const size = sizeProp ?? contextSize
   const group = useSidebarGroup()
@@ -1557,7 +1582,7 @@ const sidebarMenuButtonVariants = cva(
     // 2026-09-09 之前非當前項的焦點用 hover 同色底(AI 推導,user 撤回);hover 的底色與文字色只屬於滑鼠。
     "focus-visible:focus-ring-inset",
     // 2026-05-31 M24:SidebarMenuButton 主要為 icon+label(currentColor 可改寫)→ 用 semantic
-    // text-fg-disabled 對齊 MenuItem primitive(menu-item.tsx:210/229/256 + item-anatomy.tsx:377),
+    // text-fg-disabled 對齊 MenuItem primitive(menu-item.tsx:218/229/256 + item-anatomy.tsx:377),
     // 非 opacity-disabled(opacity 保留給圖片/avatar/Switch 等無法改寫內部色者,per color.spec.md「Disabled 狀態」/「Utility Tokens」)。
     // 原生 disabled 的 button 本來就不會發 click,不再 pointer-events-none:留著接指標只為了掛禁止符號
     //(hit-area-canonical.md 滑過原則一-3「停用的用禁止符號」;2026-09-29 全站掃出:「混合內容」的「delta（已封存）」游標是箭頭,

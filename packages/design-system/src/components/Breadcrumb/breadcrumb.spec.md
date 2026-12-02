@@ -45,9 +45,11 @@ Breadcrumb 顯示「當前頁面在資訊階層中的位置」，同時提供快
 
 ## 何時不用
 
+下表是**預設建議**(沒有特別理由時這樣做),不是禁令;產品可依情境調整(user 2026-12-01)。
+
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 頁面結構只有 1–2 層 | page header + back button | 兩層不值得 Breadcrumb 的視覺投資 |
+| 頁面結構只有 1–2 層(含只有一層的頁) | 標題 + 返回鈕(對話框欄裡 = `DialogPaneHeader onBack`,`../Dialog/dialog.spec.md`「欄內標頭」) | 層數少時 Breadcrumb 的導覽價值低 |
 | 切換**平行** view（非階層）| `Tabs` | Breadcrumb 表達的是 parent-child 關係 |
 | 主導覽 | `Sidebar` / top nav | Breadcrumb 反映當前位置，不是全局導覽 |
 
@@ -213,7 +215,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 ## 邊界案例
 
-- **空值**:`items={[]}` 渲染空容器、空 label 渲染空節點(元件皆不 guard)— 單一層級本就禁用 Breadcrumb(見禁止事項),consumer 應條件性不渲染
+- **空值**:`items={[]}` 渲染空容器、空 label 渲染空節點(元件皆不 guard)— 沒有項目時 consumer 應條件性不渲染
 - **中段項無 `href`**:declarative mode 僅末位自動轉 `BreadcrumbPage`;中段項無 `href` 仍渲染 `BreadcrumbLink`(輸出無 `href` 的 `<a>`,不可 focus / 不可導覽)
 - **Loading / Error**:本元件無 loading / error state — 純 sync 展示元件;async 路徑載入時 consumer 以 Skeleton 取代整條(對齊 Steps 同類處理),路徑解析失敗的降級由 consumer own
 - **多語言長字串**:truncate 為 CSS 字元級裁切,不分語言(中英同規則),完整文字由 Tooltip 補(見 truncate canonical)
@@ -229,8 +231,6 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 - ❌ **不得在 Breadcrumb 裡嵌入複雜互動元素**（dropdown、search、avatar picker）——使用者對 breadcrumb 的心智模型是「每個節點都是回上層的連結」，混入查詢 / 選擇功能會打斷路徑掃讀，breadcrumb 就變成 nav bar（`BreadcrumbEllipsis` 展開折疊路徑的選單屬路徑導覽本身、是本 spec 既定 canonical，非此禁令範圍——禁令指 consumer 自嵌的業務 dropdown / search）
 - ❌ **不得覆寫 `BreadcrumbLink` 的 hover 色彩**——`primary-hover` 是全系統的「互動高亮」canonical，覆寫破壞語言一致性
 - ❌ **不得把 Breadcrumb 拿來當 sidebar 或 top nav 替代**——breadcrumb 只顯示當前路徑，不展示 sibling 選項
-- ❌ **單一層級頁面不要放 Breadcrumb**——「首頁」一個 item 沒導覽價值，造成視覺噪音
-
 ---
 
 ## anatomy story 結構
@@ -267,4 +267,5 @@ ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `app-shell.spec.md`
+- `dialog.spec.md`
 - `steps.spec.md`

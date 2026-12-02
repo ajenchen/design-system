@@ -87,7 +87,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 **問**:propose 的 visual decision(color / size / spacing / typography / state)是否已 grep `node_modules/@qijenchen/design-system/src/tokens/` + 近親 component spec/tsx 確認沒命中既有?
 **Fail**:跳過 grep 直接搬 world-class → M23 違反(本 conv chevron 用 Ant 5 家 muted 覆蓋 DS 內 icon-only Button = neutral-9 canonical → user 4 輪糾正)
 **例**:
-- ✅ "grep `text-foreground` 已是 icon-only Button 預設(neutral-9 / 85%)→ 對齊;Ant cite 為輔證"
+- ✅ "grep `text-foreground` 已是 icon-only Button 預設(neutral-9 實色)→ 對齊;Ant cite 為輔證"
 - ❌ "Ant / Material muted → 直接套(沒 grep 內部 canonical)"
 
 ### Q2 — M17 SSOT 必可傳播

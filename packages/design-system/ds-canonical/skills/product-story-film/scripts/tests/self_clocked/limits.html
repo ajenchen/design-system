@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>self-clocked limits</title>
+<!-- What capture.cjs cannot put on virtual time: it must say so (SELF-CLOCKED) and filmcheck cadence must see it.
+     The same blinking GIF three ways: from the server, as a data: URL and as a blob: URL (no network response for the
+     last two: the capture finds them in the page). -->
+<style>
+  html, body { margin: 0; background: #fff; }
+  #gif { position: absolute; left: 100px; top: 100px; width: 200px; height: 200px; }
+  #prog { position: absolute; left: 400px; top: 100px; width: 400px; height: 30px; }
+  #gif-data { position: absolute; left: 100px; top: 360px; width: 160px; height: 160px; }
+  #gif-blob { position: absolute; left: 360px; top: 360px; width: 160px; height: 160px; }
+</style>
+</head>
+<body>
+<img id="gif" src="anim.gif" alt="">
+<progress id="prog"></progress>
+<img id="gif-data" alt="" src="data:image/gif;base64,R0lGODlhFAAUAIEAAAoKCgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAMgAAACwAAAAAFAAUAAAIIgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatxoMSAAIfkEATIAAQAsAAAAABQAFACB9fX1AAAAAAAAAAAACCIAAQgcSLCgwYMIEypcyLChw4cQI0qcSLGixYsYM2rcaDEgADs=">
+<img id="gif-blob" alt="">
+<script>
+  const bytes = Uint8Array.from(atob(document.getElementById('gif-data').src.split(',')[1]), (ch) => ch.charCodeAt(0));
+  document.getElementById('gif-blob').src = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
+</script>
+</body>
+</html>

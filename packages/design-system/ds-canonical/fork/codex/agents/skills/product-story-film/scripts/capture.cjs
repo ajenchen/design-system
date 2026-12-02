@@ -1,49 +1,532 @@
 // Deterministic capture of the REAL product (the scratch copy's dev server).
-// Time is virtual: Playwright's clock drives Date/timers/rAF, every Web Animation (CSS transitions, keyframes,
-// WAAPI) and every SVG SMIL timeline is paused and seeked to the same virtual time each frame. Anything else with
-// its own clock (Lottie, canvas, video) must be checked frame by frame after capture (references/capture.md).
+// Time is virtual: Playwright's clock drives Date/timers, and every frame this tool puts on the same virtual time
+// everything the product animates by itself (references/capture.md, section 4):
+//   - Web Animations (CSS transitions, keyframes, WAAPI), also inside shadow roots and iframes; scroll-driven ones
+//     are left alone (they follow the scroll position). Each one keeps the product's own intent: a pause
+//     (Animation.pause() or animation-play-state: paused) holds it where it is, reverse() / a new playbackRate /
+//     a seek carry on from that moment (animClock below) instead of jumping
+//   - SVG SMIL timelines
+//   - requestAnimationFrame: exactly once per output frame (canvas, Lottie, JS-driven motion)
+//   - the text caret: the browser's own blink is switched off (CSS caret-animation: manual) and replayed as a
+//     500 ms on / 500 ms off Web Animation that restarts on focus, typing and selection changes, like Chromium's
+//   - smooth scrolling (scroll-behavior: smooth, scrollTo/scrollBy/scrollIntoView with behavior 'smooth'):
+//     replayed on virtual time with Chromium's programmatic curve
+//   - playing <video>/<audio>: held at playbackRate 0 and seeked to the virtual time every frame
+// What still runs on real time (animated GIF/APNG/WebP/AVIF, SVG in <img>/CSS, indeterminate <progress>) is printed
+// as SELF-CLOCKED and listed in meta.json `selfClocked`; check those takes with `filmcheck.py cadence`. Images are
+// found from network responses and, for data: / blob: URLs (Playwright sends no response event for them), from the
+// img / SVG image sources, inline styles and readable style sheets of the page.
+// meta.json also gets `t` (virtual ms of every frame) and `live` (where a looping animation or a blinking caret is on
+// screen, per source frame) for camlint's live-animation rules.
 // usage: node capture.cjs <take name in ./takes | path/to/take.cjs> <outRoot>
 // A take may export `config` = { base, locale, timezone, time, view }; env BASE_URL / LOCALE / TZ_ID override it.
-// PROBE=1 captures at 1x for a quick look.
-const { chromium } = require('playwright');
+// PROBE=1 captures at 1x for a quick look. SELF_CLOCK_FIX=0 turns the rAF, caret, smooth-scroll, media, iframe
+// and shadow-root locks off (the pre-2026-12 capture): only for the control run of scripts/tests/self_clocked.sh.
+// The pure helpers (animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls,
+// animatedImage) are exported for scripts/tests/test_capture_selfclock.cjs; requiring this file does not capture.
 const fs = require('fs');
 const path = require('path');
 
 const FPS = 60;
 const DPR = process.env.PROBE ? 1 : 3;
+const FIX = process.env.SELF_CLOCK_FIX !== '0';
+// Chromium's caret: visible for one interval, hidden for the next, restarted on every selection change.
+// third_party/blink/renderer/core/layout/layout_theme.h `caret_blink_interval_ = base::Milliseconds(500)`;
+// editing/frame_caret.cc StartBlinkCaret / CaretBlinkTimerFired; editing/frame_selection.cc StopCaretBlinkTimer
+const CARET_BLINK_MS = 500;
 
-const SYNC = `
-  window.__animStart = new WeakMap();
-  window.__svgStart = new WeakMap();
-  window.__syncAnims = () => {
-    const now = performance.now();
-    for (const a of document.getAnimations()) {
-      let s = window.__animStart.get(a);
-      if (s === undefined) { s = now; window.__animStart.set(a, s); }
-      try { a.pause(); } catch (e) {}
-      const end = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming().endTime : Infinity;
-      const ct = now - s;
-      if (isFinite(end) && ct >= end) { try { a.currentTime = end; a.finish(); } catch (e) {} }
-      else { try { a.currentTime = ct; } catch (e) {} }
+// ── Pure helpers. They run in the page (pageSide gets them as source text, so they may not use anything from this
+//    file's scope) and in Node (scripts/tests/test_capture_selfclock.cjs).
+
+// Virtual-time clock of Web Animations. Each animation is anchored at the virtual time the product last set its time,
+// speed or pause; from there it runs at the product's speed, or stays where it is while the product holds it. Anchoring
+// on every change is what keeps it continuous: reverse() at 283 ms goes back from 283, not from the end; a new speed
+// goes on from where it is, not from where it would be had it always run at that speed.
+function animClock() {
+  const st = new WeakMap();
+  const timeAt = (s, t) => (s.held || !s.rate ? s.c0 : s.c0 + (t - s.t0) * s.rate);
+  return {
+    timeAt,
+    get: (a) => st.get(a),
+    ensure(a, t, init) {
+      let s = st.get(a);
+      if (!s) { s = { t0: t, c0: init.ct, rate: init.rate, held: !!init.held, js: false }; st.set(a, s); }
+      return s;
+    },
+    // the product changed the animation at virtual time t: carry on from where the clock is, with the new values
+    reanchor(a, t, patch) {
+      const s = st.get(a);
+      if (!s) return;
+      s.c0 = timeAt(s, t);
+      s.t0 = t;
+      Object.assign(s, patch);
+    },
+    drop(a) { st.delete(a); },
+  };
+}
+
+// Wraps the Animation methods the product may call, so the clock learns what it did and at which virtual time. The
+// capture's own calls go through the returned originals. A jump the original call makes to the current time (play()
+// rewinding a finished animation, reverse() at an end) counts as a seek; otherwise the clock's own position is kept.
+function hookAnimations(proto, clock, now) {
+  const O = {
+    pause: proto.pause, play: proto.play, reverse: proto.reverse, finish: proto.finish, cancel: proto.cancel,
+    updatePlaybackRate: proto.updatePlaybackRate,
+    ct: Object.getOwnPropertyDescriptor(proto, 'currentTime'), pr: Object.getOwnPropertyDescriptor(proto, 'playbackRate'),
+  };
+  const ctOf = (a) => { const v = O.ct.get.call(a); return v === null || v === undefined ? 0 : +v; };
+  const touch = (a) => clock.ensure(a, now(), { ct: ctOf(a), rate: O.pr.get.call(a), held: false });
+  const seek = (a, before) => { const after = ctOf(a); return after !== before ? { c0: after } : {}; };
+  proto.pause = function () { touch(this); clock.reanchor(this, now(), { held: true, js: true }); return O.pause.call(this); };
+  proto.play = function () {
+    touch(this);
+    const t = now(), before = ctOf(this), r = O.play.call(this);
+    clock.reanchor(this, t, { held: false, js: true, ...seek(this, before) });
+    return r;
+  };
+  proto.reverse = function () {
+    touch(this);
+    const t = now(), before = ctOf(this), r = O.reverse.call(this);
+    clock.reanchor(this, t, { held: false, js: true, rate: O.pr.get.call(this), ...seek(this, before) });
+    return r;
+  };
+  if (O.updatePlaybackRate) {
+    proto.updatePlaybackRate = function (rate) { touch(this); clock.reanchor(this, now(), { rate: +rate }); return O.updatePlaybackRate.call(this, rate); };
+  }
+  proto.finish = function () { touch(this); const r = O.finish.call(this); clock.reanchor(this, now(), { c0: ctOf(this) }); return r; };
+  proto.cancel = function () { clock.drop(this); return O.cancel.call(this); };
+  Object.defineProperty(proto, 'currentTime', {
+    ...O.ct,
+    set(v) { touch(this); O.ct.set.call(this, v); if (v !== null && v !== undefined) clock.reanchor(this, now(), { c0: +v }); },
+  });
+  Object.defineProperty(proto, 'playbackRate', {
+    ...O.pr,
+    set(v) { touch(this); clock.reanchor(this, now(), { rate: +v }); O.pr.set.call(this, v); },
+  });
+  return O;
+}
+
+// One frame of one animation: put it where its clock says at virtual time t. cssHeld(a) is true / false from the
+// computed animation-play-state of a CSS animation (null for others); once the product called play() / pause() the
+// style no longer applies (CSS Animations 2), as in the browser.
+function syncAnimationTime(a, t, clock, O, cssHeld) {
+  const s = clock.ensure(a, t, { ct: 0, rate: O.pr.get.call(a), held: false });
+  const css = cssHeld(a);
+  if (css !== null && !s.js && css !== s.held) clock.reanchor(a, t, { held: css });
+  try { O.pause.call(a); } catch (e) {}
+  const timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+  const end = timing ? timing.endTime : Infinity;
+  const ct = clock.timeAt(s, t);
+  try {
+    if (s.rate > 0 && isFinite(end) && ct >= end) { O.ct.set.call(a, end); O.finish.call(a); }
+    else if (s.rate < 0 && ct <= 0) { O.ct.set.call(a, 0); O.finish.call(a); }
+    else O.ct.set.call(a, ct);
+  } catch (e) {}
+  return timing;
+}
+
+// The pre-2026-12 rule, kept as the SELF_CLOCK_FIX=0 control: anchored where first seen, always 1x, never held.
+function legacyAnimationTime(a, t, starts) {
+  let s = starts.get(a);
+  if (s === undefined) { s = t; starts.set(a, s); }
+  try { a.pause(); } catch (e) {}
+  const timing = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+  const end = timing ? timing.endTime : Infinity;
+  const ct = t - s;
+  if (isFinite(end) && ct >= end) { try { a.currentTime = end; a.finish(); } catch (e) {} }
+  else { try { a.currentTime = ct; } catch (e) {} }
+  return timing;
+}
+
+// data: and blob: image URLs among img / SVG image sources and CSS text (inline styles, style sheet rules).
+function inlineImageUrls(sources, cssTexts) {
+  const out = new Set();
+  const inline = /^(data:image\/|blob:)/i;
+  for (const u of sources) if (typeof u === 'string' && inline.test(u)) out.add(u);
+  const re = /url\(\s*(?:"((?:data:image\/|blob:)[^"]*)"|'((?:data:image\/|blob:)[^']*)'|((?:data:image\/|blob:)[^)\s'"]*))\s*\)/gi;
+  for (const css of cssTexts) for (const m of String(css || '').matchAll(re)) out.add(m[1] || m[2] || m[3]);
+  return [...out];
+}
+
+// An image the browser animates by itself, on real time: GIF / APNG / WebP / AVIF with more than one frame, or an
+// SVG loaded as an image that carries SMIL or CSS animation. b: the bytes (Uint8Array; a Node Buffer is one).
+// Returns its kind, or null.
+function animatedImage(b, type) {
+  const str = (s, e) => { let o = ''; for (let i = s; i < Math.min(e, b.length); i++) o += String.fromCharCode(b[i]); return o; };
+  const u32 = (p) => b[p] * 16777216 + (b[p + 1] << 16) + (b[p + 2] << 8) + b[p + 3];
+  if (b.length >= 13 && str(0, 4) === 'GIF8') {
+    let p = 13, n = 0;
+    if (b[10] & 0x80) p += 3 * (1 << ((b[10] & 7) + 1));
+    const skip = () => { while (p < b.length) { const l = b[p++]; if (!l) return; p += l; } };
+    while (p < b.length) {
+      const c = b[p++];
+      if (c === 0x2c) {
+        if (++n > 1) return 'GIF';
+        const f = b[p + 8];
+        p += 9;
+        if (f & 0x80) p += 3 * (1 << ((f & 7) + 1));
+        p++;
+        skip();
+      } else if (c === 0x21) { p++; skip(); } else break;
     }
-    // SVG (SMIL) animations run on each <svg>'s own document timeline, which follows wall-clock time and is NOT
-    // covered by getAnimations(): pause it and drive it from the virtual clock, or spinners advance by however long
-    // each screenshot happened to take.
-    for (const svg of document.querySelectorAll('svg')) {
-      if (svg.ownerSVGElement) continue;
-      if (!svg.querySelector('animate, animateTransform, animateMotion, set')) continue;
-      let s = window.__svgStart.get(svg);
-      if (s === undefined) {
-        try { svg.pauseAnimations(); } catch (e) {}
-        s = now - (svg.getCurrentTime ? svg.getCurrentTime() * 1000 : 0);
-        window.__svgStart.set(svg, s);
+    return null;
+  }
+  if (b.length >= 8 && u32(0) === 0x89504e47) {
+    for (let p = 8; p + 8 <= b.length;) {
+      const len = u32(p), t = str(p + 4, p + 8);
+      if (t === 'acTL') return 'APNG';
+      if (t === 'IDAT') return null;
+      p += 12 + len;
+    }
+    return null;
+  }
+  if (b.length >= 21 && str(0, 4) === 'RIFF' && str(8, 16) === 'WEBPVP8X') return b[20] & 0x02 ? 'WebP' : null;
+  if (b.length >= 12 && str(4, 12) === 'ftypavis') return 'AVIF';
+  if (/svg/.test(type || '') || str(0, 512).includes('<svg')) {
+    return /<(animate|animateTransform|animateMotion|set)[\s>/]|@keyframes|animation\s*:/.test(new TextDecoder().decode(b)) ? 'SVG' : null;
+  }
+  return null;
+}
+
+// Runs in every document (main frame and iframes) before the product's own scripts. lib: the pure helpers above.
+function pageSide({ fix, blinkMs }, lib) {
+  if (window.__syncAnims) return;
+  const P = 1000 / 60;
+  const now = () => performance.now(); // looked up on each call: page.clock may install after this script
+  const animStart = new WeakMap(); // the SELF_CLOCK_FIX=0 rule
+  const clock = lib.animClock();
+  const AO = fix && window.Animation ? lib.hookAnimations(Animation.prototype, clock, now) : null;
+  const cssHeld = (a) => {
+    if (!window.CSSAnimation || !(a instanceof CSSAnimation) || !a.effect || !a.effect.target) return null;
+    try {
+      const cs = getComputedStyle(a.effect.target, a.effect.pseudoElement || null);
+      const names = cs.animationName.split(',').map((x) => x.trim());
+      const states = cs.animationPlayState.split(',').map((x) => x.trim());
+      const i = names.indexOf(a.animationName);
+      return i < 0 ? null : states[i % states.length] === 'paused';
+    } catch (e) { return null; }
+  };
+  const svgStart = new WeakMap();
+  const notes = new Set();
+  let roots = [];
+  if (fix) {
+    // document.getAnimations() does not reach into shadow trees: keep every shadow root, open or closed
+    const attach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (init) { const r = attach.call(this, init); roots.push(r); return r; };
+  }
+  const visibleRect = (el) => {
+    if (!el || !el.isConnected) return null;
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null;
+    const b = el.getBoundingClientRect();
+    if (b.width < 1 || b.height < 1 || b.right <= 0 || b.bottom <= 0 || b.left >= innerWidth || b.top >= innerHeight) return null;
+    return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)];
+  };
+
+  // ── requestAnimationFrame: once per output frame (60 Hz) instead of page.clock's 16 ms grid, which gives a rAF
+  //    animation one double step every 24 frames
+  let rafQ = new Map(), rafId = 1e9, rafLast = -Infinity, rafArmed = false, pwCaf = null;
+  const rafFlush = (t) => {
+    rafLast = t;
+    const q = rafQ;
+    rafQ = new Map();
+    for (const cb of q.values()) { try { cb(t); } catch (e) { setTimeout(() => { throw e; }, 0); } }
+  };
+  const rafArm = () => {
+    if (rafArmed || !rafQ.size) return;
+    rafArmed = true;
+    setTimeout(rafTick, Math.max(0, rafLast + P - now()));
+  };
+  const rafTick = () => {
+    rafArmed = false;
+    const t = now();
+    if (rafQ.size && t - rafLast >= P - 0.5) rafFlush(t); // a frame of virtual time passed without a capture frame
+    rafArm();
+  };
+  const ownRaf = function requestAnimationFrame(cb) { const id = ++rafId; rafQ.set(id, cb); rafArm(); return id; };
+  const ownCaf = function cancelAnimationFrame(id) { if (!rafQ.delete(id) && pwCaf) pwCaf(id); };
+  const rafInstall = () => {
+    if (!fix || window.requestAnimationFrame === ownRaf) return;
+    const caf = window.cancelAnimationFrame;
+    pwCaf = caf ? (id) => caf.call(window, id) : null;
+    window.requestAnimationFrame = ownRaf;
+    window.cancelAnimationFrame = ownCaf;
+  };
+  rafInstall();
+
+  // ── caret
+  const caretSupported = !!(window.CSS && CSS.supports && CSS.supports('caret-animation', 'manual'));
+  let caretSheet = null;
+  if (fix && caretSupported) {
+    try { caretSheet = new CSSStyleSheet(); caretSheet.replaceSync('* { caret-animation: manual !important; }'); } catch (e) { caretSheet = null; }
+  }
+  const ensureCaretSheet = () => {
+    if (!caretSheet) return;
+    try { if (!document.adoptedStyleSheets.includes(caretSheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, caretSheet]; } catch (e) {}
+  };
+  ensureCaretSheet();
+  const TEXT_TYPES = new Set(['', 'text', 'search', 'url', 'tel', 'email', 'password', 'number']);
+  const deepActive = () => {
+    let a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return a;
+  };
+  const caretHost = () => { // the element whose caret is showing, or null (no focus, read-only, a range selected)
+    const a = deepActive();
+    if (!a) return null;
+    if (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && TEXT_TYPES.has((a.getAttribute('type') || '').toLowerCase()))) {
+      if (a.readOnly || a.disabled) return null;
+      return a.selectionStart === a.selectionEnd ? a : null;
+    }
+    if (a.isContentEditable) {
+      const root = a.getRootNode();
+      const sel = (root.getSelection && root.getSelection()) || document.getSelection();
+      return sel && sel.rangeCount && sel.isCollapsed ? a : null;
+    }
+    return null;
+  };
+  let caretAnim = null, caretEl = null, caretT0 = 0;
+  const caretRestart = () => {
+    if (!caretSheet) return;
+    const el = caretHost();
+    if (caretAnim) { try { caretAnim.cancel(); } catch (e) {} caretAnim = null; }
+    caretEl = el;
+    if (!el) return;
+    const on = getComputedStyle(el).caretColor || 'auto';
+    try {
+      caretAnim = el.animate(
+        [{ caretColor: on, offset: 0 }, { caretColor: on, offset: 0.5 }, { caretColor: 'transparent', offset: 0.5 }, { caretColor: 'transparent', offset: 1 }],
+        { duration: 2 * blinkMs, iterations: Infinity },
+      );
+      caretT0 = now();
+      clock.ensure(caretAnim, caretT0, { ct: 0, rate: 1, held: false }); // it starts at the event, not the next frame
+    } catch (e) { caretAnim = null; }
+  };
+  const caretRect = (el) => {
+    if (el.isContentEditable) {
+      const sel = document.getSelection();
+      if (sel && sel.rangeCount) {
+        const b = sel.getRangeAt(0).getBoundingClientRect();
+        if (b.height >= 1) return [Math.round(b.left) - 1, Math.round(b.top), 3, Math.round(b.height)];
       }
-      try { svg.setCurrentTime((now - s) / 1000); } catch (e) {}
+    }
+    return visibleRect(el);
+  };
+  if (caretSheet) {
+    // after the event, on the event's virtual time (a 0 ms page.clock timer runs before the next frame)
+    const later = () => setTimeout(caretRestart, 0);
+    for (const type of ['focusin', 'focusout', 'input', 'select', 'selectionchange']) document.addEventListener(type, later, true);
+  }
+
+  // ── smooth scrolling on virtual time: the scroll is done instantly to learn where it ends, put back, then
+  //    replayed with Chromium's programmatic curve (cc/animation/scroll_offset_animation_curve.cc kDeltaBased:
+  //    sqrt(|delta| px) / 60 s, at most cc/base/features.cc max_animation_duration 1500 ms; cubic-bezier(0.4, 0, 0, 1))
+  const scrolls = new Map();
+  const bezier = (x1, y1, x2, y2) => {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const sx = (u) => ((ax * u + bx) * u + cx) * u, sy = (u) => ((ay * u + by) * u + cy) * u;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let lo = 0, hi = 1, u = x;
+      for (let i = 0; i < 50; i++) { const v = sx(u); if (Math.abs(v - x) < 1e-7) break; if (v < x) lo = u; else hi = u; u = (lo + hi) / 2; }
+      return sy(u);
+    };
+  };
+  const scrollEase = bezier(0.4, 0, 0, 1);
+  const EP = Element.prototype;
+  const O = {
+    scrollTo: EP.scrollTo, scroll: EP.scroll, scrollBy: EP.scrollBy, scrollIntoView: EP.scrollIntoView,
+    wScrollTo: window.scrollTo, wScroll: window.scroll, wScrollBy: window.scrollBy,
+    top: Object.getOwnPropertyDescriptor(EP, 'scrollTop'), left: Object.getOwnPropertyDescriptor(EP, 'scrollLeft'),
+  };
+  const rootBox = () => document.scrollingElement || document.documentElement;
+  const getXY = (b) => [O.left.get.call(b), O.top.get.call(b)];
+  const setXY = (b, x, y) => O.scrollTo.call(b, { left: x, top: y, behavior: 'instant' });
+  const cssSmooth = (b) => { try { return getComputedStyle(b).scrollBehavior === 'smooth'; } catch (e) { return false; } };
+  const isSmooth = (b, behavior) => behavior === 'smooth' || ((behavior === undefined || behavior === 'auto') && cssSmooth(b));
+  let scrollDriven = false;
+  const stepScrolls = (t) => {
+    for (const [b, s] of scrolls) {
+      const p = s.dur > 0 ? Math.min(1, (t - s.t0) / s.dur) : 1;
+      const e = scrollEase(p);
+      setXY(b, s.x0 + (s.x1 - s.x0) * e, s.y0 + (s.y1 - s.y0) * e);
+      if (p >= 1) scrolls.delete(b);
+    }
+    if (scrolls.size && !scrollDriven) { scrollDriven = true; requestAnimationFrame(() => { scrollDriven = false; stepScrolls(now()); }); }
+  };
+  const animateScroll = (boxes, perform, behavior) => {
+    const before = boxes.map((b) => [b, getXY(b)]);
+    for (const b of boxes) scrolls.delete(b); // a new scroll replaces one in flight, starting from where it is
+    perform();
+    const t = now();
+    for (const [b, [x0, y0]] of before) {
+      const [x1, y1] = getXY(b);
+      if ((x1 === x0 && y1 === y0) || !isSmooth(b, behavior)) continue;
+      setXY(b, x0, y0);
+      const d = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      scrolls.set(b, { x0, y0, x1, y1, t0: t, dur: (Math.min(Math.sqrt(d), 90) / 60) * 1000 });
+    }
+    stepScrolls(t);
+  };
+  if (fix) {
+    const optsOf = (args) => (args.length && typeof args[0] === 'object' && args[0] ? args[0] : null);
+    // onWindow: window.scrollTo() etc. scroll the root box, and a bare `scrollTo()` call has no `this`
+    const wrapTo = (orig, onWindow) => function (...args) {
+      const self = onWindow ? window : this;
+      const box = onWindow ? rootBox() : this;
+      const o = optsOf(args);
+      const behavior = o ? o.behavior : undefined;
+      if (!(box instanceof Element) || !isSmooth(box, behavior)) { if (box) scrolls.delete(box); return orig.apply(self, args); }
+      const instant = o ? { ...o, behavior: 'instant' } : args.length >= 2 ? { left: args[0], top: args[1], behavior: 'instant' } : null;
+      if (!instant) return orig.apply(self, args);
+      try { animateScroll([box], () => orig.call(self, instant), behavior); } catch (e) { return orig.apply(self, args); }
+    };
+    EP.scrollTo = wrapTo(O.scrollTo, false);
+    EP.scroll = wrapTo(O.scroll, false);
+    EP.scrollBy = wrapTo(O.scrollBy, false);
+    window.scrollTo = wrapTo(O.wScrollTo, true);
+    window.scroll = wrapTo(O.wScroll, true);
+    window.scrollBy = wrapTo(O.wScrollBy, true);
+    for (const [key, side] of [['scrollTop', 'top'], ['scrollLeft', 'left']]) {
+      const desc = O[side];
+      Object.defineProperty(EP, key, {
+        ...desc,
+        set(v) {
+          if (!isSmooth(this, undefined)) { scrolls.delete(this); return desc.set.call(this, v); }
+          try { animateScroll([this], () => O.scrollTo.call(this, { [side]: v, behavior: 'instant' }), undefined); } catch (e) { desc.set.call(this, v); }
+        },
+      });
+    }
+    EP.scrollIntoView = function (arg) {
+      const behavior = arg && typeof arg === 'object' ? arg.behavior : undefined;
+      if (behavior === 'instant') return O.scrollIntoView.call(this, arg);
+      const boxes = [];
+      for (let n = this.parentElement || (this.parentNode && this.parentNode.host); n; n = n.parentElement || (n.parentNode && n.parentNode.host)) boxes.push(n);
+      if (!boxes.includes(rootBox())) boxes.push(rootBox());
+      if (!boxes.some((b) => isSmooth(b, behavior))) { for (const b of boxes) scrolls.delete(b); return O.scrollIntoView.call(this, arg); }
+      const instant = arg && typeof arg === 'object' ? { ...arg, behavior: 'instant' } : { block: arg === false ? 'end' : 'start', inline: 'nearest', behavior: 'instant' };
+      try { animateScroll(boxes, () => O.scrollIntoView.call(this, instant), behavior); } catch (e) { return O.scrollIntoView.call(this, arg); }
+    };
+  }
+
+  // ── <video>/<audio>: playbackRate 0 (so `paused` stays false and the product sees no pause), seeked every frame
+  const media = new WeakMap();
+  const syncMedia = (t, scopes, out) => {
+    const pending = [];
+    for (const scope of scopes) {
+      for (const v of scope.querySelectorAll('video, audio')) {
+        try {
+          let s = media.get(v);
+          if (s && (v.paused || v.ended)) { v.playbackRate = s.rate; media.delete(v); continue; } // the product paused it
+          if (!s) {
+            if (v.paused || v.ended || v.readyState < 1 || !v.playbackRate) continue;
+            s = { t0: t, m0: v.currentTime, rate: v.playbackRate };
+            media.set(v, s);
+            v.playbackRate = 0;
+          } else if (v.playbackRate !== 0) { // the product changed the speed: go on from here at the new one
+            s.m0 += ((t - s.t0) / 1000) * s.rate;
+            s.t0 = t;
+            s.rate = v.playbackRate;
+            v.playbackRate = 0;
+          }
+          let target = s.m0 + ((t - s.t0) / 1000) * s.rate;
+          const d = v.duration;
+          if (isFinite(d) && d > 0) {
+            if (v.loop) target = ((target % d) + d) % d;
+            else if (target >= d) { media.delete(v); v.playbackRate = s.rate; v.currentTime = d; continue; }
+          }
+          if (Math.abs(v.currentTime - target) > 0.0005) {
+            pending.push(new Promise((res) => v.addEventListener('seeked', () => res(), { once: true })));
+            v.currentTime = target;
+          }
+          if (v.tagName === 'VIDEO') { const r = visibleRect(v); if (r) out.live.push({ k: 'loop', r }); }
+        } catch (e) {}
+      }
+    }
+    return pending;
+  };
+
+  const syncAnimation = (a, t, out) => {
+    if (fix && a.timeline !== document.timeline) return; // scroll-/view-driven: it follows the scroll position
+    const timing = AO ? lib.syncAnimationTime(a, t, clock, AO, cssHeld) : lib.legacyAnimationTime(a, t, animStart);
+    const held = AO && clock.get(a) && (clock.get(a).held || !clock.get(a).rate);
+    if (a !== caretAnim && !held && timing && timing.iterations === Infinity && a.effect.target) {
+      const r = visibleRect(a.effect.target);
+      if (r) out.live.push({ k: 'loop', r });
     }
   };
-`;
+  // SVG (SMIL) animations run on each <svg>'s own document timeline, which follows wall-clock time and is NOT
+  // covered by getAnimations(): pause it and drive it from the virtual clock, or spinners advance by however long
+  // each screenshot happened to take.
+  const syncSvg = (svg, t, out) => {
+    if (svg.ownerSVGElement) return;
+    if (!svg.querySelector('animate, animateTransform, animateMotion, set')) return;
+    let s = svgStart.get(svg);
+    if (s === undefined) {
+      try { svg.pauseAnimations(); } catch (e) {}
+      s = t - (svg.getCurrentTime ? svg.getCurrentTime() * 1000 : 0);
+      svgStart.set(svg, s);
+    }
+    try { svg.setCurrentTime((t - s) / 1000); } catch (e) {}
+    if (svg.querySelector('[repeatCount="indefinite"], [repeatDur="indefinite"]')) { const r = visibleRect(svg); if (r) out.live.push({ k: 'loop', r }); }
+  };
+
+  // data: / blob: images: Playwright reports no network response for them, so look in the page (every 30th sync,
+  // and once more at the end of the take) and judge the bytes here
+  const imageSeen = new Set(), imageChecks = [];
+  let scans = 0;
+  const scanInlineImages = (scopes) => {
+    const srcs = [], css = [];
+    for (const scope of scopes) {
+      for (const el of scope.querySelectorAll('img')) srcs.push(el.currentSrc || el.src);
+      for (const el of scope.querySelectorAll('image')) srcs.push(el.getAttribute('href') || el.getAttribute('xlink:href'));
+      for (const el of scope.querySelectorAll('[style*="url("]')) css.push(el.getAttribute('style'));
+      for (const sheet of [...(scope.styleSheets || []), ...(scope.adoptedStyleSheets || [])]) {
+        try { for (const r of sheet.cssRules) css.push(r.cssText); } catch (e) {} // a cross-origin sheet cannot be read
+      }
+    }
+    for (const u of lib.inlineImageUrls(srcs, css)) {
+      if (imageSeen.has(u)) continue;
+      imageSeen.add(u);
+      imageChecks.push(fetch(u).then((r) => Promise.all([r.arrayBuffer(), r.headers.get('content-type') || ''])).then(([buf, type]) => {
+        const k = lib.animatedImage(new Uint8Array(buf), type || (u.startsWith('data:') ? u.slice(5, u.search(/[;,]/)) : ''));
+        if (k) notes.add(`animated ${k} image ${u.slice(0, 48)}${u.length > 48 ? '…' : ''} (inline ${u.slice(0, 5) === 'blob:' ? 'blob:' : 'data:'} URL)`);
+      }).catch(() => {}));
+    }
+  };
+  window.__flushImageChecks = () => {
+    if (fix) scanInlineImages([document, ...roots]);
+    return Promise.all(imageChecks).then(() => [...notes]);
+  };
+
+  window.__syncAnims = () => {
+    const t = now();
+    const out = { t, live: [], notes: [] };
+    if (fix && scans++ % 30 === 0) scanInlineImages([document, ...roots]);
+    if (fix) {
+      rafInstall();
+      ensureCaretSheet();
+      if (rafQ.size && t - rafLast >= P / 2) rafFlush(t);
+      rafArm();
+      if (scrolls.size) stepScrolls(t);
+      if (caretSheet && (caretHost() !== caretEl || (caretEl && !caretAnim))) caretRestart(); // a change the events missed
+      roots = roots.filter((r) => r.host && r.host.isConnected);
+    }
+    const scopes = [document, ...roots];
+    for (const scope of scopes) {
+      for (const a of scope.getAnimations()) syncAnimation(a, t, out);
+      for (const svg of scope.querySelectorAll('svg')) syncSvg(svg, t, out);
+    }
+    if (caretAnim && caretEl) { const r = caretRect(caretEl); if (r) out.live.push({ k: 'caret', r, t0: caretT0 }); }
+    const pending = fix ? syncMedia(t, scopes, out) : [];
+    if (document.querySelector('progress:indeterminate')) notes.add('indeterminate <progress> (the browser animates it on real time)');
+    out.notes = [...notes];
+    return pending.length ? Promise.all(pending).then(() => out) : out;
+  };
+}
 
 async function main() {
+  const { chromium } = require('playwright');
   const [takeArg, outRoot] = process.argv.slice(2);
   const takePath = fs.existsSync(takeArg) ? path.resolve(takeArg) : path.resolve(__dirname, 'takes', takeArg + '.cjs');
   const name = path.basename(takePath, '.cjs');
@@ -64,17 +547,83 @@ async function main() {
   const page = await context.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
+  if (FIX && !(await page.evaluate(() => !!(window.CSS && CSS.supports('caret-animation', 'manual'))))) {
+    // without it the caret keeps the browser's own real-time blink and flickers at random in the film
+    console.error(`ERROR: this Chromium (${browser.version()}) does not support CSS caret-animation (Chrome 140+); the caret cannot be put on virtual time. Update Playwright's Chromium.`);
+    await browser.close();
+    process.exit(1);
+  }
   const t0 = new Date(take.time || cfg.time);
   await page.clock.install({ time: t0 });
   // freeze: from here on, time only moves when we advance it (no wall-clock leakage)
   await page.clock.pauseAt(new Date(t0.getTime() + 50));
-  await page.addInitScript(SYNC);
+  const lib = `{ ${[animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage].map((f) => `${f.name}: ${f}`).join(', ')} }`;
+  await page.addInitScript({ content: `(${pageSide})(${JSON.stringify({ fix: FIX, blinkMs: CARET_BLINK_MS })}, ${lib});` });
   const cdp = await context.newCDPSession(page);
 
   let frame = 0;
   let mouse = { x: VIEW.width * 0.92, y: VIEW.height * 0.95, down: false, visible: false };
-  const meta = { name, fps: FPS, dpr: DPR, view: VIEW, config: cfg, frames: [], marks: {}, rects: {} };
+  const meta = { name, fps: FPS, dpr: DPR, view: VIEW, config: cfg, capture: { selfClockFix: FIX }, frames: [], t: [], live: [], selfClocked: [], marks: {}, rects: {} };
   let carry = 0;
+
+  // things that run on real time and cannot be locked: printed once, kept in meta.json
+  const seen = new Map();
+  const note = (what) => {
+    if (seen.has(what)) return;
+    seen.set(what, frame);
+    console.warn(`SELF-CLOCKED (runs on real time, not locked): ${what} — from source frame ${frame}; check this take with filmcheck.py cadence`);
+  };
+  const imageChecks = [];
+  page.on('response', (r) => {
+    if (r.request().resourceType() !== 'image') return;
+    imageChecks.push(r.body().then((b) => { const k = animatedImage(b, r.headers()['content-type'] || ''); if (k) note(`animated ${k} image ${r.url().slice(0, 160)}`); }).catch(() => {}));
+  });
+
+  // put every frame (main and iframes) on the current virtual time; returns the main frame's time and what is live
+  async function syncAll() {
+    const main = page.mainFrame();
+    const res = await Promise.all(page.frames().map(async (f) => {
+      if (!FIX && f !== main) return null;
+      let timer;
+      const timeout = new Promise((ok) => { timer = setTimeout(() => ok('timeout'), 5000); });
+      try {
+        const r = await Promise.race([f.evaluate(() => (window.__syncAnims ? window.__syncAnims() : null)), timeout]);
+        if (r === 'timeout') { console.warn(`WARNING: frame ${frame}: a video in ${f.url().slice(0, 120)} did not finish seeking within 5 s`); return null; }
+        if (r && f !== main && r.live.length) {
+          const el = await f.frameElement();
+          const b = el && (await el.boundingBox());
+          r.live = b ? r.live.map((x) => ({ ...x, r: [x.r[0] + Math.round(b.x), x.r[1] + Math.round(b.y), x.r[2], x.r[3]] })) : [];
+        }
+        return r && { ...r, main: f === main };
+      } catch (e) {
+        return null; // a frame navigating or detached right now
+      } finally { clearTimeout(timer); }
+    }));
+    const out = { t: null, live: [] };
+    for (const r of res) {
+      if (!r) continue;
+      if (r.main) out.t = r.t;
+      out.live.push(...r.live);
+      for (const n of r.notes) note(n);
+    }
+    return out;
+  }
+
+  let tBase = null;
+  const liveOpen = new Map();
+  function trackLive(items) {
+    const here = new Set();
+    for (const it of items) {
+      const t0 = it.t0 === undefined ? undefined : Math.round((it.t0 - tBase) * 100) / 100;
+      const key = `${it.k}|${it.r.join(',')}|${t0 === undefined ? '' : t0}`;
+      if (here.has(key)) continue;
+      here.add(key);
+      const o = liveOpen.get(key);
+      if (o) o.b = frame;
+      else liveOpen.set(key, { k: it.k, a: frame, b: frame, r: it.r, ...(t0 === undefined ? {} : { t0 }) });
+    }
+    for (const [key, o] of liveOpen) if (!here.has(key)) { meta.live.push(o); liveOpen.delete(key); }
+  }
 
   async function shoot() {
     // advance virtual time by exactly one frame (16.666… ms), keeping integer ms steps in sync
@@ -82,10 +631,13 @@ async function main() {
     const step = Math.floor(carry);
     carry -= step;
     await page.clock.runFor(step);
-    await page.evaluate(() => window.__syncAnims && window.__syncAnims());
+    const s = await syncAll();
+    if (tBase === null) tBase = s.t ?? 0;
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: VIEW.width, height: VIEW.height, scale: DPR } });
     fs.writeFileSync(path.join(dir, `f${String(frame).padStart(5, '0')}.jpg`), Buffer.from(data, 'base64'));
     meta.frames.push([Math.round(mouse.x * 10) / 10, Math.round(mouse.y * 10) / 10, mouse.down ? 1 : 0, mouse.visible ? 1 : 0]);
+    meta.t.push(s.t === null ? null : Math.round((s.t - tBase) * 100) / 100);
+    trackLive(s.live);
     frame++;
   }
 
@@ -96,10 +648,10 @@ async function main() {
       await page.goto(cfg.base + hash, { waitUntil: 'domcontentloaded' });
       await page.waitForLoadState('networkidle');
       // let the app boot on virtual time (no frames recorded)
-      for (let i = 0; i < settleMs / 100; i++) { await page.clock.runFor(100); await page.evaluate(() => window.__syncAnims && window.__syncAnims()); }
+      for (let i = 0; i < settleMs / 100; i++) { await page.clock.runFor(100); await syncAll(); }
       await page.evaluate(() => document.fonts.ready);
     },
-    async settle(ms) { for (let i = 0; i < ms / 50; i++) { await page.clock.runFor(50); await page.evaluate(() => window.__syncAnims && window.__syncAnims()); } },
+    async settle(ms) { for (let i = 0; i < ms / 50; i++) { await page.clock.runFor(50); await syncAll(); } },
     mark(k) { meta.marks[k] = frame; },
     async hold(n) { for (let i = 0; i < n; i++) await shoot(); },
     showCursor(v = true) { mouse.visible = v; },
@@ -138,7 +690,7 @@ async function main() {
     async press(key) { await page.keyboard.press(key); },
     // element cut-out at capture scale (PNG), for collage / graphic use in the edit
     async cutout(cname, box, radius = 0) {
-      await page.evaluate(() => window.__syncAnims && window.__syncAnims());
+      await syncAll();
       const cdir = path.join(outRoot, 'cutouts');
       fs.mkdirSync(cdir, { recursive: true });
       const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: box.x, y: box.y, width: box.width, height: box.height, scale: DPR } });
@@ -163,8 +715,18 @@ async function main() {
   };
 
   await take.run(ctx);
+  await Promise.all(imageChecks);
+  for (const f of page.frames()) { // data: / blob: images the page found but had not judged yet
+    const found = await f.evaluate(() => (window.__flushImageChecks ? window.__flushImageChecks() : [])).catch(() => []);
+    for (const n of found) note(n);
+  }
+  for (const o of liveOpen.values()) meta.live.push(o);
+  meta.live.sort((a, b) => a.a - b.a || a.b - b.b);
+  meta.selfClocked = [...seen].map(([what, at]) => ({ what, frame: at }));
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta));
-  console.log(`${name}: ${frame} frames`, errs.length ? `errors: ${[...new Set(errs)].slice(0, 3).join(' | ')}` : '');
+  console.log(`${name}: ${frame} frames`, errs.length ? `errors: ${[...new Set(errs)].slice(0, 3).join(' | ')}` : '',
+    seen.size ? `\n${name}: ${seen.size} SELF-CLOCKED item(s) not on virtual time (meta.json selfClocked) — run filmcheck.py cadence on this take` : '');
   await browser.close();
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+module.exports = { animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage };
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

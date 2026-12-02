@@ -103,7 +103,12 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   {
     const raw = loadYaml(source).jobs['verify-browser-a11y']
     const run = raw.steps.map((s) => s.run ?? '').join('\n')
-    assert.match(run, /^\s*npm run a11y:check -- --gate\s*$/m, 'PR 的 a11y 閘必須是全掃 + 基線回歸判定(與夜間原本同一行指令)')
+    // 2026-12-01(BL-046):拆兩格 matrix(--shard;切法與「每格對上基線的同一片、聯集 = 全掃」住 scripts/lib/a11y-gate.mjs a11yShardIndex)。
+    // 兩格合起來仍是全 story 基線回歸判定;每格上傳的報告名字帶格的序號(同一輪重名,第二格的上傳會失敗)。
+    assert.match(run, /^\s*npm run a11y:check -- --gate --shard="\$SHARD"\s*$/m, 'PR 的 a11y 閘必須是基線回歸判定、每格帶 --shard(兩格合起來 = 全掃)')
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/2', '1/2'] } })
+    assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
+    assert.deepEqual(raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => s.with?.name), ['a11y-audit-report-${{ strategy.job-index }}'])
     assert.equal(raw.env?.GOVERNANCE_BROWSER_REQUIRED, '1')
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /npm run a11y:check|audit-a11y\.mjs/.test(line)).length, 1, 'ci.yml 只准一處跑 a11y:check(同一支閘一次 CI 只跑一次)')
     assert.doesNotMatch(readWorkflow('a11y-and-size.yml'), /^\s*-?\s*(?:run:\s*)?npm run a11y:check/m, '夜間 a11y-and-size.yml 不得再跑 a11y:check(已搬進 PR)')
@@ -183,6 +188,36 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['tag-field-inset', 'open-story', 'field-view-typography', 'radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock', 'overlay-shortcut-scope']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['virtual-scroll-stress', 'devmode-geometry', 'header-tabs-slot-invariants', 'menu-message-row', 'steps-connector-geometry', 'steps-content-follows-current']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldDialogSteps.onlyIn(/^node scripts\/header-tabs-slot-invariants\.mjs --selftest$/, 'b')
+    // 2026-12-01(BL-046):verify-browser-field-edges 同一做法拆兩格(PR #185 452f9ddd 那一輪 15.1 分撞上限被取消;逐步實測記在 ci.yml 該 job 檔頭)。
+    const fieldEdges = splitJob('verify-browser-field-edges')
+    for (const alias of ['field-text-left-edge', 'combobox-single-path']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const alias of ['field-open-border', 'reading-context']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    fieldEdges.onlyIn(/^node scripts\/reading-context-invariant\.mjs --selftest$/, 'b')
+    // 2026-12-01(BL-046 第二輪):pkg/b158 最近四輪仍 ≥ 80% 的三個 job 同一做法拆兩格(逐支 / 逐步實測與切法記在 ci.yml 各 job 檔頭)。
+    // 對照:任一支放錯格(切法跟實測對不上)或兩格都跑(一次 CI 跑兩次),onlyIn 指名那一支紅。
+    const interaction = splitJob('verify-browser-interaction')
+    interaction.onlyIn(/^npm run test:agent-panel-invariants$/, 'a')
+    interaction.onlyIn(/^node --test scripts\/test-agent-fab-drag-zones\.mjs$/, 'a')
+    for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'calendar-toolbar-parts', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    const controlGroups = splitJob('verify-browser-control-groups')
+    controlGroups.onlyIn(/^node scripts\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'a')
+    controlGroups.onlyIn(/^node scripts\/form-validation-contract-invariant\.mjs --selftest$/, 'a')
+    for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    const searchable = splitJob('verify-browser-searchable-fields')
+    for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
+    // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
+    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields']) {
+      const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
+      assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', 'npx --no-install playwright install chromium'], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
+    }
+  }
+  // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
+  {
+    const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/4', '1/4', '2/4', '3/4'] } })
+    assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
+    assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }
   // 2026-11-27:verify-browser-focus-inputs(自 verify-browser-interaction)沿用原 job 的 25(不是調高):原 job 在 PR #174 8a508469 跑 25.2 分撞上限被取消
   //(瀏覽器閘那一步 main 1055 秒 → 本 PR 1394 秒;逐支計時記在 ci.yml 原 job 檔頭)。後半七支(焦點指示起,CI 合計 558 秒)搬到新 job。

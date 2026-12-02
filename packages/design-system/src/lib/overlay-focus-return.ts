@@ -12,7 +12,7 @@
  *   還的時候明說 `focusVisible: false`(下方「為什麼」);鍵盤收起、按在外面收起都照 Radix 原樣。
  * - **沒有觸發點 + modal**(`noTrigger` + `modal`;CommandDialog、Sidebar 的 Menu 浮層、FileViewer):一律還,
  *   按遮罩收起也還(Radix modal 對自己的觸發點也是這樣)。
- * - **沒有觸發點 + 非 modal**(`noTrigger`;DatePicker 區間、AgentPanel 入口鈕右鍵選單):一律還,**除了**指標按在浮層與開啟者以外的地方
+ * - **沒有觸發點 + 非 modal**(`noTrigger`;DatePicker 區間、右鍵選單 ContextMenu —— AgentPanel 入口鈕的右鍵選單經它):一律還,**除了**指標按在浮層與開啟者以外的地方
  *   收起 —— 那是使用者把注意力移到別處,不搶(Radix 非 modal Popover `hasInteractedOutside` 同一條)。
  * 三種都一樣的兩條:(a) 關閉的那一刻焦點已經被別的東西接走(不在 body、也不在正在關的浮層裡:列上的改名鈕開了對話框、Tab 走到下一格)→ 不搶
  * (焦點就在開啟者裡面、指標收起的 → 也不搬,(a′));
@@ -64,6 +64,24 @@ export function captureFocusOrigin(doc: Document = document): HTMLElement | null
 }
 
 /**
+ * 定位錨點 → 真正的開啟者(2026-12-01,BL-077):右鍵選單(`components/ContextMenu/context-menu.tsx`)交給 Radix 的觸發點是放在指標位置、
+ * `aria-hidden` 的透明錨點,選單內容的 `aria-labelledby` 指到它 —— 從選單項開的對話框關閉、或那一列被刪掉要接力時,要找的是右鍵 / 長按 / 選單鍵
+ * 當下的開啟者,不是錨點(錨點聚焦不了,還給它 = 焦點掉到 body)。登記在錨點節點上(WeakMap,節點卸載就放掉);沒登記的元素原樣回傳。
+ */
+const anchorOpeners = new WeakMap<Element, () => HTMLElement | null>()
+
+/** @internal ContextMenu 的錨點掛上時登記「它代表誰」。 */
+export function setAnchorOpener(anchor: Element, resolve: () => HTMLElement | null): void {
+  anchorOpeners.set(anchor, resolve)
+}
+
+/** 錨點 → 它代表的開啟者(找不到 = null);不是錨點 → 原樣。 */
+function throughAnchor(el: HTMLElement): HTMLElement | null {
+  const resolve = anchorOpeners.get(el)
+  return resolve ? resolve() : el
+}
+
+/**
  * 開啟者住在一個會跟著關掉的選單 / 浮層裡時,改記它的觸發鈕(往上一路找到頁面上常駐的那一顆):
  * Radix DropdownMenu / ContextMenu 的內容帶 `aria-labelledby` = 觸發鈕 id、子選單內容亦同(`@radix-ui/react-menu` 1.2.x dist `aria-labelledby: subContext.triggerId`);
  * Popover 內容沒有 `aria-labelledby` 指向觸發鈕,改找 `[aria-controls="<content id>"]`(Radix PopoverTrigger / DialogTrigger 都寫這個)。
@@ -82,7 +100,8 @@ export function persistentOpenerOf(opener: HTMLElement | null): HTMLElement | nu
     const trigger = (labelledBy ? doc.getElementById(labelledBy) : null)
       ?? (content.id ? doc.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(content.id)}"]`) : null)
     if (!(trigger instanceof HTMLElement) || content.contains(trigger)) return current
-    current = trigger
+    // 右鍵選單的觸發點是指標位置的透明錨點 → 換成右鍵當下的開啟者(上方 setAnchorOpener)
+    current = throughAnchor(trigger)
   }
   return current
 }
@@ -98,7 +117,7 @@ function openerOfLayer(layer: Element): HTMLElement | null {
   const doc = layer.ownerDocument
   const labelledBy = layer.getAttribute('aria-labelledby')
   const byLabel = labelledBy ? doc.getElementById(labelledBy) : null
-  if (byLabel instanceof HTMLElement && !layer.contains(byLabel)) return byLabel
+  if (byLabel instanceof HTMLElement && !layer.contains(byLabel)) return throughAnchor(byLabel)
   return radixTriggerOf(layer)
 }
 

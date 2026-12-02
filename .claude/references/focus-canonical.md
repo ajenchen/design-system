@@ -202,7 +202,7 @@ cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selec
 
 ### `--neutral-selected-focus` 的處置
 
-**已於 2026-09-07 退役**(`semantic.css`「`-focus` 已於 2026-09-07 退役」註解、`color.spec.md:718`)。
+**已於 2026-09-07 退役**(`semantic.css`「`-focus` 已於 2026-09-07 退役」註解、`color.spec.md:736`)。
 它原本表示「鍵盤焦點停在選中列 → 底色深一階」;順序是先補框、再刪 token,沒有顛倒。
 2026-09-09 全 repo 只剩歷史敘述,無活用法。
 
@@ -220,7 +220,7 @@ cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selec
 | 圓角 | 跟著元素的 `border-radius` | `outline` 原生行為,不必特別處理(「不需要為它開分支」) |
 | 位置(框的一段被元素**自己**貼邊的內容疊住) | 幾何不變 —— 仍是 `focus-ring-inset`,只是掛在與元素同形同大的 `::before`「框圖層」上,被疊住的那一段(兩端各多 2px 縫)用遮罩挖空、露出真正的底;**不是第四種幾何**(線寬、顏色、退距、圓角都沒變)。框畫在元素本身時,元素是那段內容的祖先,遮罩會連內容一起挖掉,所以要另一層。目前唯一案例:FileItem compact 列底的進度條(FileUpload 清單列共用) | `components/FileItem/file-item.spec.md`「焦點框 × 貼著列底的進度條」;機制 `file-item.tsx` `FILE_ITEM_RING_LAYER_CLASS` / `fileItemRingCutoutStyle`。方向 user 2026-09-26 選、挖空 + 縫 AI 推導(本檔「這條規則的來源總帳」) |
 | 只准三種幾何 | 全域外描邊 / `focus-ring-inset` / 填色元素專用的 `focus-ring-inset-emphasis`;禁 `ring-offset-*`、禁 `focus-visible:ring-*`、禁手寫三件組、禁手寫其他退距 | `scripts/focus-geometry-invariant.mjs` R1–R6 |
-| 什麼時候畫(真焦點) | 瀏覽器 `:focus-visible`,**只修正一個差異:單獨按下的修飾鍵不算鍵盤操作**。Chromium 只把帶 Ctrl / Alt / ⌘ 的按鍵排除在外,單獨的 Shift 照算(`keyboard_event_manager.cc`「If this keydown did not involve a meta-key press, update the keyboard event state and trigger :focus-visible matching」,https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/input/keyboard_event_manager.cc),而且點已經聚焦的元素不會把狀態清回滑鼠 —— 於是滑鼠點過的按鈕再按 Shift、或 Shift+點同一個按鈕,框就出來,與上一句「滑鼠點按鈕不畫框」衝突。React Aria 把單獨的修飾鍵排除在鍵盤模態之外(`@react-aria/interactions@3.25.0` `useFocusVisible.ts#L63-L66` `isValidKey`,https://github.com/adobe/react-spectrum/blob/%40react-aria/interactions%403.25.0/packages/%40react-aria/interactions/src/useFocusVisible.ts#L63-L66);規格把啟發式交給瀏覽器(Selectors 4「If the user interacts with the page via a pointing device … don’t indicate focus.」https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo)。做法:DS 自己定義了「修飾鍵+點擊」行為的控件(目前只有 DataTable 排序區、列勾選框、表格根節點)掛 `lib/pointer-focus-guard.ts`,聚焦那一刻照瀏覽器判斷、之後單獨的修飾鍵不讓框出來、真的按鍵框照回來;畫框的 CSS 一律寫 `:focus-visible:not([data-pointer-focus])`。**第二個差異(2026-11-11)**:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器也判 `:focus-visible`(把它當文字輸入),而唯讀欄位只認鍵盤(規則二「唯讀的 Field 控件」列)—— 同一個屬性、同一支 helper 的 `installReadonlyPointerFocusGuard`,把唯讀文字框照「不接受鍵盤輸入的元素」算(Selectors 4 的建議本來就是這樣分) | 元件不判斷模態 —— 判斷仍是瀏覽器的,共用 helper 只補這兩個差異;閘 `scripts/modifier-click-focus-invariant.mjs`(指標情境不畫、鍵盤對照必畫)、`scripts/readonly-focus-pointer-invariant.mjs`(唯讀欄位) |
+| 什麼時候畫(真焦點) | 瀏覽器 `:focus-visible`,**只修正瀏覽器跟本規則不一樣的地方**(第一個:單獨按下的修飾鍵不算鍵盤操作)。Chromium 只把帶 Ctrl / Alt / ⌘ 的按鍵排除在外,單獨的 Shift 照算(`keyboard_event_manager.cc`「If this keydown did not involve a meta-key press, update the keyboard event state and trigger :focus-visible matching」,https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/input/keyboard_event_manager.cc),而且點已經聚焦的元素不會把狀態清回滑鼠 —— 於是滑鼠點過的按鈕再按 Shift、或 Shift+點同一個按鈕,框就出來,與上一句「滑鼠點按鈕不畫框」衝突。React Aria 把單獨的修飾鍵排除在鍵盤模態之外(`@react-aria/interactions@3.25.0` `useFocusVisible.ts#L63-L66` `isValidKey`,https://github.com/adobe/react-spectrum/blob/%40react-aria/interactions%403.25.0/packages/%40react-aria/interactions/src/useFocusVisible.ts#L63-L66);規格把啟發式交給瀏覽器(Selectors 4「If the user interacts with the page via a pointing device … don’t indicate focus.」https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo)。做法:DS 自己定義了「修飾鍵+點擊」行為的控件(目前只有 DataTable 排序區、列勾選框、表格根節點)掛 `lib/pointer-focus-guard.ts`,聚焦那一刻照瀏覽器判斷、之後單獨的修飾鍵不讓框出來、真的按鍵框照回來;畫框的 CSS 一律寫 `:focus-visible:not([data-pointer-focus])`。**第二個差異(2026-11-11)**:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器也判 `:focus-visible`(把它當文字輸入),而唯讀欄位只認鍵盤(規則二「唯讀的 Field 控件」列)—— 同一個屬性、同一支 helper 的 `installReadonlyPointerFocusGuard`,把唯讀文字框照「不接受鍵盤輸入的元素」算(Selectors 4 的建議本來就是這樣分)。**第三個差異(2026-12-01,BL-106)**:元件在**指標按下的那一下**自己呼叫 `focus()`(程式聚焦)—— Radix Tabs 1.2.1 `TabsTrigger` onMouseDown `event.currentTarget.focus()`(https://unpkg.com/@radix-ui/react-tabs@1.2.1/dist/index.mjs)、Radix Slider 1.3 按軌道時 focus 把手;Chromium 依之前的互動判程式聚焦,頁上沒被滑鼠點過或剛用過鍵盤時就判 `:focus-visible` → 滑鼠一點就畫框。按著指標時落下的焦點就是指標給的(Radix 自己在 Slider 1.6 改成 `focus({ focusVisible: false })`,同一個意思,https://unpkg.com/@radix-ui/react-slider@1.6.1/dist/index.mjs)—— 同一支 helper 記「指標按著」(`installPointerPressTracking`),那段時間裡聚焦一律掛 `data-pointer-focus`;Tabs 分頁與 Slider 把手掛 `pointerFocusGuard` | 元件不判斷模態 —— 判斷仍是瀏覽器的,共用 helper 只補這三個差異;閘 `scripts/modifier-click-focus-invariant.mjs`(指標情境不畫、鍵盤對照必畫)、`scripts/readonly-focus-pointer-invariant.mjs`(唯讀欄位)、`scripts/pointer-focus-ring-inventory.mjs`(真滑鼠點一下量焦點框;取樣 = 每則範例都開、同一元件同一種控件只點前 2 次、每則最多 8 次、只點初始畫面上的控件(浮層內容不點):PR 量 Tabs / Slider、排程量全 DS;鍵盤 Tab 走到必畫) |
 | 什麼時候畫(常駐清單) | 真焦點(規則一「兩類元件」第二表那幾個;TreeView 2026-09-25 起也是,待辦總帳 B9)= 瀏覽器 `:focus-visible`;容器 `aria-activedescendant` 型(TimePicker 欄)= 容器 `:focus-visible` 時畫在被指到的那一格(`time-columns.tsx` `group-focus-visible/listbox:`);常駐虛擬游標若再出現,才照 WICG 模態判準畫(上一節;`useInputModality()` 零消費者實作 2026-09-26 已刪,屆時重建) | 上一節;`scripts/virtual-cursor-modality-invariant.mjs` |
 | 什麼時候畫(會搶反白的浮層選單,cmdk / Radix) | `useCursorMover() === 'keyboard'` 才掛 `focus-ring-inset`,否則反白上 `bg-neutral-hover`(反白來歷:方向鍵 / Home / End / PageUp / PageDown / Tab / Esc,或非文字輸入框上的任何鍵 / 滑鼠移過項目 `markPointerGrab`;停著不算、在文字輸入框裡打字不算) | 上一節;同一支閘 D 段 |
 | **選中 × 游標** | 框疊在 `bg-neutral-selected` 上 | 規則二疊加表 |
@@ -254,7 +254,7 @@ cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selec
 - **Sidebar 選單鈕(已收斂 2026-09-09)**:`sidebarMenuButtonVariants` 原本鍵盤焦點只有底色(非當前項 hover 色 / 當前項深一階),
   2026-09-07 先補當前項的框,2026-09-09 依 user 拍板改成**所有項目都畫框**(`focus-visible:focus-ring-inset`)、
   焦點不再上底色;底色只剩 hover 與 `data-active`。留在本節只為對照。
-- **Slider(已收斂 2026-09-07)**:原本 `slider.tsx` 註解明寫「不加 ring 或 halo」、以邊框變色當焦點;C6 修後改用全域外描邊,並把殘留的 `focus-visible:border-primary-hover` 一併刪除(`slider.tsx:174-182` 註解記錄兩次修正)。留在本節只為對照,不再是未收斂項。
+- **Slider(已收斂 2026-09-07)**:原本 `slider.tsx` 註解明寫「不加 ring 或 halo」、以邊框變色當焦點;C6 修後改用全域外描邊,並把殘留的 `focus-visible:border-primary-hover` 一併刪除(`slider.tsx:175-183` 註解記錄兩次修正)。留在本節只為對照,不再是未收斂項。
 - **DataTable 的 hover 機制與 TreeView 不同**:TreeView 用 CSS `:hover`,DataTable 用指令式寫入的 `data-[hovered]` 屬性。
   兩者在規則一下結論相同(都不移動游標),但 DataTable 那條路沒有捲動時的重新計算。
 - **TimePicker 欄(2026-09-09 下午通盤複查抓到,修法與「兩類元件」同一批落地)**:滑鼠點開後 DOM 焦點落在第一顆選項鈕(`Popover` 預設抓第一個 `<button>`),不是 listbox;
@@ -311,7 +311,7 @@ cmdk 開啟時把游標放在已選項上(`select-menu.tsx` `defaultValue={selec
 | 「能 SSOT 就要 SSOT,不夠用就擴充 SSOT,但也要以世界級的設計擴充」「這個 SSOT 本身也不能違背世界級的設計」 | **user 原話**,本檔的立檔依據 |
 | 焦點框的粗細/顏色/圓角至少要一致;不顯示焦點也要有合理理由 | **user 原話**(「我認為焦點的邊框的基本樣式包括邊框粗細顏色圓角等等至少要是一致的」「若不顯示焦點標示也要有合理理由」)|
 | ~~「兩段式行為」作為規則二的判準~~ | **2026-09-06 撤回**。user 原話是問句(「…文字輸入框在鍵盤操作上不會有懸停再選中的兩段式行為所以可以簡單共用元件本身的 focus 狀態?」),我把問句當成判準並外推到選單與按鈕。撤回後改成的「底色有沒有被選中佔走」判準,也於 2026-09-09 撤回(上表第二列)。現行判準只剩「是不是插入點控件」 |
-| `--neutral-selected-focus` 退役 | 2026-09-06 我曾放大 user 原話(user 說的是刪「沒用到的」)並撤回;2026-09-07 user 拍板「A5畫框」後補完框、token 沒人用 → 已於 2026-09-07 退役(`semantic.css` 註解 / `color.spec.md:718`)。順序沒有顛倒 |
+| `--neutral-selected-focus` 退役 | 2026-09-06 我曾放大 user 原話(user 說的是刪「沒用到的」)並撤回;2026-09-07 user 拍板「A5畫框」後補完框、token 沒人用 → 已於 2026-09-07 退役(`semantic.css` 註解 / `color.spec.md:736`)。順序沒有顛倒 |
 | 內描邊/外描邊「不統一但寫下規則」 | **AI 轉述 user 2026-09-06 裁示**,未逐字留存;規則內容(預設外描邊、祖先裁切改內描邊)為 AI 依現況歸納 |
 | 規則一及其唯一例外、不外擴的理由 | **AI 依上列一手來源歸納**,非 user 決定 |
 | 「日期格 hover 不搬、不抹鍵盤焦點;預覽框與鍵盤框可分離並存」 | **user 2026-09-24 原話是問句**:「為何出現鍵盤焦點之後,再用滑鼠hover在日期上,按照我們其他元件搶焦點的邏輯的話,鍵盤焦點不是應該要消失嗎?你仔細研究我說的是否正確,並確保我們整個設計有一致的設計語言,並確保有追根究底」—— 問句 ≠ 拍板(M36(a));**AI 依規則一「兩類怎麼分」與六家一手來源裁定**(MUI X / react-day-picker / flatpickr / Polaris / W3C APG / React Aria 的日曆格 hover 路徑零 `.focus()` / `.blur()`;Ant v5 沒有格層級鍵盤游標),行為不改,補本檔四處與 `datepicker-range-preview.mjs` 互搶段斷言 |
@@ -393,7 +393,7 @@ Field 家族在此之上**額外**有欄位邊框轉 primary(`field-wrapper.tsx#
 ### 一個承擔者只能服務一個 tab stop
 
 判斷程序問「有沒有人畫」,但沒問「**畫的那一個分不分得出是誰**」。
-`combobox.tsx:673` 那種自己畫的情況沒問題(一個元素一個 tab stop),
+`combobox.tsx:684` 那種自己畫的情況沒問題(一個元素一個 tab stop),
 但 **DatePicker 的範圍模式**是兩顆 button 罩在同一圈欄位邊框裡 ——
 邊框只會說「焦點在這個欄位」,不會說「在起日還是迄日」。
 
@@ -414,7 +414,7 @@ RANGE-END(定)2026-11-27,user 原話(逐字,問句;⏎ = 原文換行):「那為
 
 ### C 類為什麼是「從自己往上」而不是「往上」
 
-同一次對照又撞到第二面牆:`combobox.tsx:673`、`time-picker.tsx:417` 這兩行,
+同一次對照又撞到第二面牆:`combobox.tsx:684`、`time-picker.tsx:420` 這兩行,
 **元素本身就是那圈欄位外框**(`fieldWrapperStyles` + `focus-within:!border-primary`)。
 `:focus-within` 在元素自己取得焦點時也會命中,所以它們其實**有畫**,只是用邊框轉色而不是外框。
 寫成「往上找祖先」會把這種情況判成無承擔者 —— 但它是全 Field 家族觸發器的標準寫法。

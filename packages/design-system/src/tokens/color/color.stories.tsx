@@ -222,7 +222,7 @@ export const Text: Story = {
     docs: {
       description: {
         story:
-          '文字從主要資訊到 disabled 的四個層級。一律使用 neutral alpha token，疊加在任何背景都能維持對比。',
+          '文字從主要資訊到 disabled 的四個層級。主要文字是實色(同段文字裡的彩色 emoji 不會跟著變淡);次要、弱化、停用三級用 neutral alpha token,疊加在任何背景都能維持對比。',
       },
     },
   },

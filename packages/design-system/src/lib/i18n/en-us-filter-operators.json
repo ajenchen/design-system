@@ -1,0 +1,41 @@
+{
+  "$comment": "篩選運算子英文覆蓋表(BL-128):DS 每個運算子鍵(data-table-filter-panel.operator*)→ AG Grid advancedFilter 的哪個鍵、逐字英文。user 原話(BL-128 source):「篩選面板的運算子確保就是找一家最世界級的設計且運算子種類不小於我們的,然後直接參考，不同運算子的文案請勿分不同的設計系統去參考…」。一手查證四家(MUI X v9.18.1、AG Grid release-36.3.0、Airtable、HubSpot)都不涵蓋 DS 全部運算子;user 2026-12-01「篩選條件用字照你建議」= 整套逐字照 AG Grid,AG Grid 沒有的兩個鍵(has_all_of、相對日期)由 DS 照同一種小寫片語自補,每一筆 exception 寫明(2026-12-01 協調者更正:日期不晚於 / 不早於原先誤列為 AG Grid 沒有,實際 AG Grid 有 <= / >=,改用原字)。lib/i18n/en-us.ts 的運算子字 = 本表 text;exception 為 null 的 text = agGrid.text(本表記錄的 AG Grid 原文);閘 scripts/i18n-en-us-labels-invariant.mjs OP-AG 逐字比對。",
+  "source": {
+    "system": "AG Grid",
+    "version": "release-36.3.0",
+    "file": "community-modules/locale/src/en-US.ts",
+    "url": "https://github.com/ag-grid/ag-grid/blob/release-36.3.0/community-modules/locale/src/en-US.ts#L118-L158"
+  },
+  "operators": [
+    { "key": "operatorContains", "ds": "contains(文字 / 網址)", "agGrid": { "key": "advancedFilterContains", "line": 118, "text": "contains" }, "text": "contains", "exception": null },
+    { "key": "operatorDoesNotContain", "ds": "does_not_contain(文字 / 網址)", "agGrid": { "key": "advancedFilterNotContains", "line": 119, "text": "does not contain" }, "text": "does not contain", "exception": null },
+    { "key": "operatorTextIs", "ds": "is(文字 / 網址:字完全相同)", "agGrid": { "key": "advancedFilterTextEquals", "line": 120, "text": "equals" }, "text": "equals", "exception": null },
+    { "key": "operatorTextIsNot", "ds": "is_not(文字 / 網址)", "agGrid": { "key": "advancedFilterTextNotEqual", "line": 121, "text": "does not equal" }, "text": "does not equal", "exception": null },
+    { "key": "operatorStartsWith", "ds": "starts_with(網址)", "agGrid": { "key": "advancedFilterStartsWith", "line": 122, "text": "begins with" }, "text": "begins with", "exception": null },
+    { "key": "operatorEndsWith", "ds": "ends_with(網址)", "agGrid": { "key": "advancedFilterEndsWith", "line": 123, "text": "ends with" }, "text": "ends with", "exception": null },
+    { "key": "operatorIsNotSet", "ds": "is_not_set(沒有值)", "agGrid": { "key": "advancedFilterBlank", "line": 124, "text": "is blank" }, "text": "is blank", "exception": null },
+    { "key": "operatorIsSet", "ds": "is_set(有值)", "agGrid": { "key": "advancedFilterNotBlank", "line": 125, "text": "is not blank" }, "text": "is not blank", "exception": null },
+    { "key": "operatorIsNotAssigned", "ds": "is_not_set(人員:未指派)", "agGrid": { "key": "advancedFilterBlank", "line": 124, "text": "is blank" }, "text": "is blank", "exception": null },
+    { "key": "operatorIsAssigned", "ds": "is_set(人員:已指派)", "agGrid": { "key": "advancedFilterNotBlank", "line": 125, "text": "is not blank" }, "text": "is not blank", "exception": null },
+    { "key": "operatorEquals", "ds": "equals(數字 / 金額)", "agGrid": { "key": "advancedFilterEquals", "line": 126, "text": "=" }, "text": "=", "exception": null },
+    { "key": "operatorNotEquals", "ds": "not_equals(數字 / 金額)", "agGrid": { "key": "advancedFilterNotEqual", "line": 127, "text": "!=" }, "text": "!=", "exception": null },
+    { "key": "operatorGt", "ds": "gt(數字 / 金額)", "agGrid": { "key": "advancedFilterGreaterThan", "line": 128, "text": ">" }, "text": ">", "exception": null },
+    { "key": "operatorGte", "ds": "gte(數字 / 金額)", "agGrid": { "key": "advancedFilterGreaterThanOrEqual", "line": 129, "text": ">=" }, "text": ">=", "exception": null },
+    { "key": "operatorLt", "ds": "lt(數字 / 金額)", "agGrid": { "key": "advancedFilterLessThan", "line": 130, "text": "<" }, "text": "<", "exception": null },
+    { "key": "operatorLte", "ds": "lte(數字 / 金額)", "agGrid": { "key": "advancedFilterLessThanOrEqual", "line": 131, "text": "<=" }, "text": "<=", "exception": null },
+    { "key": "operatorDateIs", "ds": "is(日期:同一天)", "agGrid": { "key": "advancedFilterEquals", "line": 126, "text": "=" }, "text": "=", "exception": null },
+    { "key": "operatorIsBefore", "ds": "is_before(日期)", "agGrid": { "key": "advancedFilterLessThan", "line": 130, "text": "<" }, "text": "<", "exception": null },
+    { "key": "operatorIsAfter", "ds": "is_after(日期)", "agGrid": { "key": "advancedFilterGreaterThan", "line": 128, "text": ">" }, "text": ">", "exception": null },
+    { "key": "operatorIsOnOrBefore", "ds": "is_on_or_before(日期:不晚於)", "agGrid": { "key": "advancedFilterLessThanOrEqual", "line": 131, "text": "<=" }, "text": "<=", "exception": null },
+    { "key": "operatorIsOnOrAfter", "ds": "is_on_or_after(日期:不早於)", "agGrid": { "key": "advancedFilterGreaterThanOrEqual", "line": 129, "text": ">=" }, "text": ">=", "exception": null },
+    { "key": "operatorIsBetween", "ds": "is_between(日期)", "agGrid": { "key": "advancedFilterInRange", "line": 132, "text": "is between" }, "text": "is between", "exception": null },
+    { "key": "operatorIsRelative", "ds": "is_relative(日期:相對,值 = 過去 7 天 / 本週 / 未來 30 天…)", "agGrid": null, "text": "is within", "exception": "AG Grid 沒有,DS 自己的字:AG Grid 的相對日期是逐區間各一個運算子(is in last 7 days、is in next month…,沒有未來 7 / 30 天),沒有「單一運算子 + 預設區間值」;照 AG Grid 同一種小寫片語自補" },
+    { "key": "operatorIs", "ds": "is(單選 / 人員:就是選的那幾個之一)", "agGrid": { "key": "advancedFilterIsAnyOf", "line": 157, "text": "is any of" }, "text": "is any of", "exception": null },
+    { "key": "operatorIsNot", "ds": "is_not(單選 / 人員:都不是)", "agGrid": { "key": "advancedFilterIsNoneOf", "line": 158, "text": "is none of" }, "text": "is none of", "exception": null },
+    { "key": "operatorHasAnyOf", "ds": "has_any_of(多選 / 多人員)", "agGrid": { "key": "advancedFilterIsAnyOf", "line": 157, "text": "is any of" }, "text": "is any of", "exception": null },
+    { "key": "operatorHasNoneOf", "ds": "has_none_of(多選 / 多人員)", "agGrid": { "key": "advancedFilterIsNoneOf", "line": 158, "text": "is none of" }, "text": "is none of", "exception": null },
+    { "key": "operatorHasAllOf", "ds": "has_all_of(多選 / 多人員:全部包含)", "agGrid": null, "text": "is all of", "exception": "AG Grid 沒有,DS 自己的字:AG Grid 只有 is any of / is none of,沒有「全部包含」;照它同一組的寫法(is … of)自補" },
+    { "key": "operatorIsTrue", "ds": "is_true(是非欄:是)", "agGrid": { "key": "advancedFilterTrue", "line": 155, "text": "is true" }, "text": "is true", "exception": null },
+    { "key": "operatorIsFalse", "ds": "is_false(是非欄:否)", "agGrid": { "key": "advancedFilterFalse", "line": 156, "text": "is false" }, "text": "is false", "exception": null }
+  ]
+}

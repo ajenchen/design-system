@@ -7,7 +7,7 @@
 //   (W2-溢出)(2026-11-29)溢出模式在頁首裡的幾何 = 獨立使用的幾何(tabs.spec.md「TabsList 容器寬度」「尾端插槽」):
 //          捲動區內容框左右緣 = header 邊往內 loose(menu 的右緣看 ⌄:⌄ 右緣 = header 右緣 − loose、⌄ 左緣 − 捲動區 = loose);
 //          捲到底:最後一個分頁的字右緣 → menu 到 ⌄ 左緣 = loose、scroll 到 header 右緣 = loose;捲回開頭:第一個字左緣 = header 左緣 + loose;
-//          一般密度與大密度(globals=density:lg,loose = 24)各量一次。修前實量(menu,md):⌄ 右緣 = header 右緣、捲動容器比 header 左緣
+//          標準密度與寬鬆密度(globals=density:lg,loose = 24)各量一次。修前實量(menu,md):⌄ 右緣 = header 右緣、捲動容器比 header 左緣
 //          還外面 4px、最後一個字到 ⌄ 32(兩份 loose)。對照組 D(--selftest):把內距搬回 tablist(= 修前)→ 兩則都必須紅。
 //   (W2-b) 解析後 --layout-space-loose === '16px'(md 預設 density;把「token 鏈斷」跟
 //          「density 環境漂移」分開報錯)
@@ -540,7 +540,7 @@ if (!SELFTEST) {
     await measureBaselinePixels(story)
     if (story.mode !== 'none') await measureOverflowInset(story, '〔md〕')
   }
-  // W2-溢出 大密度(loose = 24):同兩則,經 Storybook globals 換密度(preview decorator 寫 <html data-density>)
+  // W2-溢出 寬鬆密度(loose = 24):同兩則,經 Storybook globals 換密度(preview decorator 寫 <html data-density>)
   for (const story of OVERFLOW_STORIES) {
     if (!(await loadStory(story.id, `${story.label}〔lg〕`, { query: '&globals=density:lg' }))) continue
     await forceOverflow()
@@ -612,7 +612,7 @@ if (!SELFTEST) {
 // ── W4:尾端插槽(endContent)與 ⌄ 同幾何、灰線延伸、overflowing 照實、[插槽][⌄](2026-11-29,0.1.0-beta.154)────────
 // 契約:tabs.spec.md「尾端插槽」(user 2026-11-29「這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣」)。
 // 量 Tabs 展示「尾端插槽幾何(量測用)」:每一格 [data-geometry-case=<case>-<md|lg>] 一組分頁,「+」把 DS 給的 overflowing 寫在
-// data-reported-overflowing;「workspace 互斥」那一格放不下就不畫「+」。逐格(一般 / 大密度各一份):
+// data-reported-overflowing;「workspace 互斥」那一格放不下就不畫「+」。逐格(標準 / 寬鬆密度各一份):
 //   W4-距離     插槽外框左內距 = 解析後 --layout-space-loose;插槽鈕左緣 − 捲動區(none = tablist)右緣 = loose(= ⌄ 與捲動區的距離);
 //               放得下的格另量「插槽鈕左緣 − 最後一個分頁的字右緣 = loose」;⌄ 同樣量(⌄ 左緣 − 前一個東西右緣 = loose)
 //   W4-尺寸     插槽鈕寬高 = 同密度 ⌄ 寬高(menu-both 那一格量到的 ⌄)

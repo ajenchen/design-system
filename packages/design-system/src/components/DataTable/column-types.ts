@@ -178,6 +178,13 @@ declare module '@tanstack/react-table' {
      */
     includeTime?: boolean
     /**
+     * date 欄:編輯器日曆上不可選的日期(2026-12-01,BL-142)。名字與形狀照 DatePicker 的 `disabledDate(date)`,多傳第二個參數 = 這一列
+     * (依列的限制,例:截止日不可早於這一列的開始日 → `(date, row) => date < new Date(row.start)`);整欄同一條限制就不讀 row。
+     * 只影響**編輯器的日曆**(不可選的日子照 DatePicker「不可選日期」的長相與行為:不能點、鍵盤跳過);格子顯示、篩選、排序不變。
+     * 只有 `type: 'date'` 讀這個欄位。規則 → data-table.spec.md「七、Column Type」的「日期格的不可選日期」段。
+     */
+    disabledDate?: (date: Date, row: TData) => boolean
+    /**
      * Date: 這一欄的一週從哪天開始(0 = 週日 … 6 = 週六)。篩選「本週 / 上週 / 下週」的區間、日期格編輯器與篩選值的日曆面都用它;
      * 沒傳 = 由 `locale` 推(語系 → CLDR,`lib/date-locale.ts`)。規則 → filter-operators.spec.md「8. 邊界案例」relative 區間邊界。
      */
@@ -206,7 +213,23 @@ declare module '@tanstack/react-table' {
      */
     getRowHref?: (row: TData) => string | undefined
     /**
-     * 這一欄格內控件的讀屏名稱(勾選框 / 開關、各型編輯器;2026-11-29,工作區 H9)。不給 = 欄標題(欄標題不是字串時用欄 id)。
+     * 這一欄的名字(字串;2026-12-01,BL-150)。欄標題 `header` 是函式或元素(圖示、徽章、自訂排版)時,DS 拿不到字可念,就讀這裡。
+     * 讀它的地方:表頭 ⌄ 欄位選單的讀屏名(「{欄名} 欄位選單」)、欄寬把手的讀屏名(「調整 {欄名} 欄寬」)、排序播報、
+     * 格內控件沒給 `ariaLabel` 時的名字,以及篩選面板 / 排序面板列出的欄名。
+     * 取值順序:`headerName` → 字串的 `header` → 欄 id(修前只有後兩個:非字串標題念成欄 id,對讀屏使用者沒有意義)。空字串 = 沒給。
+     * - 跟 TanStack `header` 分工:`header` 管表頭格**畫什麼**(字串、函式或元素;TanStack:「The header to display for the column.」
+     *   https://tanstack.com/table/v8/docs/api/core/column-def ),`headerName` 是這一欄**叫什麼**(只能是字串)。`header` 本身是字串時不必再給。
+     * - 跟 `ariaLabel` 不同:`ariaLabel` 是格內控件的名字(可依列),`headerName` 是整欄的名字。
+     * - 名字與分工照 MUI X `GridColDef.headerName`「The title displayed in the column header cell.」
+     *   (https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/models/colDef/gridColDef.ts#L88-L91 );自訂表頭 `renderHeader` 時
+     *   ⌄ 的讀屏名仍取 `colDef.headerName ?? colDef.field`(https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/components/columnHeaders/ColumnHeaderMenuIcon.tsx#L49-L62 )。
+     *   AG Grid `headerName`「The name to render in the column header.」(https://github.com/ag-grid/ag-grid/blob/release-36.3.0/packages/ag-grid-community/src/entities/colDef.ts#L33-L34 ),
+     *   自訂表頭元件收到的 `displayName` 由它算出(https://github.com/ag-grid/ag-grid/blob/release-36.3.0/packages/ag-grid-community/src/columns/columnNameService.ts#L88-L89 )。
+     * 規則 → data-table.spec.md「A11y 預設」欄的名字。
+     */
+    headerName?: string
+    /**
+     * 這一欄格內控件的讀屏名稱(勾選框 / 開關、各型編輯器;2026-11-29,工作區 H9)。不給 = 欄名(`headerName` → 字串欄標題 → 欄 id)。
      * - 字串:整欄同一個名字(欄標題是圖示、或要念得比欄標題完整時)。
      * - `(row) => string`:每一列各自的名字 —— 用 Tab 走到格裡的控件時,讀屏只念控件自己的名字、不念表頭與列,
      *   整欄同名的話 12 個勾選框都叫同一個字;例:`(row) => \`${row.label}:建立頁顯示\``。

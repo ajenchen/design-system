@@ -35,17 +35,13 @@
  */
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ArrowLeftFromLine, ArrowRightToLine } from 'lucide-react'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
-import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
+import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { AgentPanelDockContext, type AgentPanelDockLink } from './agent-panel-dock-context'
 import {
   AGENT_BRAND,
@@ -141,6 +137,7 @@ function FabGlow() {
 const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
   ({ logoState = 'still', className, 'aria-label': ariaLabel, ...props }, ref) => {
     const reduced = usePrefersReducedMotion()
+    const { t } = useI18n() // 讀屏名稱:aria-label prop → I18nProvider `agent-panel.fabOpen` → DS 預設
     // 光圈只給招喚態(有新訊要人回頭看);思考態的訊號是標誌自己在轉,不加光圈以免兩個 loop 打架。
     const showGlow = logoState === 'attract' && !reduced
     return (
@@ -150,7 +147,7 @@ const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
         <button
           ref={ref}
           type="button"
-          aria-label={ariaLabel ?? '開啟智慧代理'} // i18n-allow: DS 預設文案,aria-label prop 可覆寫
+          aria-label={ariaLabel ?? t('agent-panel', 'fabOpen', '開啟智慧代理')}
           className={cn(
             'inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-none p-[2px]',
             'shadow-[var(--elevation-200)] transition-[transform,box-shadow] duration-[var(--motion-duration-overlay)]',
@@ -515,9 +512,11 @@ export interface AgentFabDockProps extends Omit<AgentFabProps, 'className' | 'on
   onClick?: React.MouseEventHandler<HTMLButtonElement>
   /** 定位殼 className(殼為 absolute,舞台需 relative)。 */
   className?: string
-  /** 文案(可覆寫供 i18n)。 */
+  /** 文案(可覆寫供 i18n;逐鍵:本 prop → I18nProvider `agent-panel.fabDock` / `fabHome` / `fabTooltip` / `fabTooltipDock` → DS 預設)。 */
   labels?: { dock?: string; home?: string; tooltip?: string; tooltipDock?: string }
 }
+/** AgentFabDock 文案的 DS 預設(`labels` 的形狀;I18nProvider 鍵 = `fab` + 鍵首字大寫,同決策卡 decision* 前綴規則:不加前綴會跟面板其他零件撞名):dock / home 2026-09-03 user 拍板(「按鈕」點名對象,不與內容縮放的「縮小」混淆);tooltip = user 原話(原「問我或是推我到旁邊」改短);tooltipDock 小鈕只寫開啟(= 入口鈕的 aria-label) */
+const AGENT_FAB_DOCK_DEFAULT_LABELS = { dock: '縮小按鈕', home: '放大按鈕', tooltip: '問我或推走我', tooltipDock: '開啟智慧代理' }
 
 const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
   (
@@ -535,6 +534,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     ref,
   ) => {
     const reduced = usePrefersReducedMotion()
+    const { t } = useI18n()
     const [uncontrolled, setUncontrolled] = React.useState<AgentFabPlacement>(defaultPlacement)
     const placement = placementProp ?? uncontrolled
     const setPlacement = React.useCallback(
@@ -599,13 +599,10 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     const inset = readPx(shellRef.current, '--layout-space-loose', 16)
     const stage: Stage = { w: size.w, h: size.h, inset }
     const { drag, onPointerDown, onClickCapture } = useSnapDrag({ host, inset, placement, commit: setPlacement })
+    // 右鍵選單(右鍵 / 長按 / Shift+F10 / 選單鍵)= DS ContextMenu(2026-12-01 BL-077 起;之前在這裡自組受控 DropdownMenu + 蓋在鈕上的透明錨點 + 自己還焦點)。
+    // 關閉時焦點去哪(Esc、選了項目 → 回入口鈕;點外面 → 不搶;Tab → 下一站)與 Tab 從鈕算下一站都由 ContextMenu 負責;
+    // 這裡只記開關,給鈕的 aria-expanded / aria-controls(選單 id)用。
     const [menuOpen, setMenuOpen] = React.useState(false)
-    // 右鍵選單關閉時焦點去哪(2026-09-25,待辦總帳 B11):按 Esc、選了項目 → 回入口鈕;
-    // 點外面 → 留在點的地方、Tab → 由 DropdownMenu 帶到下一站。舊版無條件搶回入口鈕(R8 實測點外面也搶)。
-    // 判斷住 lib/overlay-focus-return.ts(沒有觸發點 + 非 modal;2026-09-30 前這裡用一個 ref 記「是不是 Esc / 選了項目」)
-    const openMenu = () => setMenuOpen(true)
-    // 真正的開啟者是入口鈕(選單錨點是蓋在鈕上、aria-hidden 的透明 span):鈕以 aria-controls 宣告它開的是這個選單,
-    // DropdownMenu 據此從鈕算 Tab 的下一站(dropdown-menu.tsx menuOpener)。
     const menuId = React.useId()
 
     const shape: Shape = drag ? (drag.placement?.kind ?? 'home') : placement.kind
@@ -618,21 +615,11 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     /** 帶只在拖 40 圓鈕時可見(拖小鈕不顯示;user 2026-09-03)。 */
     const showZones = drag?.origin === 'home'
 
-    const text = {
-      dock: labels?.dock ?? '縮小按鈕', // i18n-allow: DS 預設文案(2026-09-03 user 拍板;「按鈕」點名對象,不與內容縮放的「縮小」混淆),labels 可覆寫
-      home: labels?.home ?? '放大按鈕', // i18n-allow: DS 預設文案(2026-09-03 user 拍板),labels 可覆寫
-      tooltip: labels?.tooltip ?? '問我或推走我', // i18n-allow: DS 預設文案(2026-09-03 user 原話,原「問我或是推我到旁邊」改短),labels 可覆寫
-      tooltipDock: labels?.tooltipDock ?? '開啟智慧代理', // i18n-allow: DS 預設文案(小鈕只寫開啟;= aria-label),labels 可覆寫
-    }
-    const buttonLabel = ariaLabel ?? '開啟智慧代理' // i18n-allow: DS 預設文案,aria-label prop 可覆寫
+    const text = resolveI18nLabels(t, 'agent-panel', AGENT_FAB_DOCK_DEFAULT_LABELS, labels, { keyPrefix: 'fab' })
+    const buttonLabel = ariaLabel ?? t('agent-panel', 'fabOpen', '開啟智慧代理')
 
-    /** 鍵盤:家 → 貼邊(停在帶底);貼邊 ↑↓ 16px、← / Home 回家;Shift+F10 開選單。 */
+    /** 鍵盤:家 → 貼邊(停在帶底);貼邊 ↑↓ 16px、← / Home 回家。Shift+F10 / 選單鍵開選單由外層 ContextMenuTrigger 接。 */
     const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (e.key === 'F10' && e.shiftKey) {
-        e.preventDefault()
-        openMenu()
-        return
-      }
       if (placement.kind === 'home') {
         if (e.key !== 'ArrowRight') return
         e.preventDefault()
@@ -707,27 +694,15 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
               <FabGlow />
             </span>
           )}
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
-            {/* 選單只由右鍵 / Shift+F10 開;錨點 = 蓋住鈕的透明 span(pointer-events-none,不攔點擊)。
-                關閉後 Radix 會把焦點還給 trigger,但 trigger 是 aria-hidden 的錨點 → 需要回鈕時顯式導回真正的按鈕。
-                錨點的 aria-controls 改指向實際的選單 id(預設指向 Radix 自產、已被本檔覆寫掉的 id,會是懸空參照)。 */}
-            <DropdownMenuTrigger asChild>
-              <span aria-hidden aria-controls={menuOpen ? menuId : undefined} className="pointer-events-none absolute inset-0" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              id={menuId}
-              align="end"
-              // B11:Esc = 退一步回開啟者(W3C menu「Escape … return focus to the element … from which the menu was opened」);
-              // Radix 的觸發點是透明錨點(聚焦不了 → 焦點會掉到 body),所以開啟者 = 入口鈕、由這裡還(按在外面收起不搶)
-              onCloseAutoFocus={(e) => returnFocusToOpener(e, buttonRef.current, { noTrigger: true })}
-            >
-              {placement.kind === 'home' ? (
-                <DropdownMenuItem startIcon={ArrowRightToLine} onSelect={() => setPlacement({ kind: 'dock', y: dockMaxY(stage) })}>{text.dock}</DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem startIcon={ArrowLeftFromLine} onSelect={() => setPlacement(AGENT_FAB_HOME)}>{text.home}</DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* 右鍵選單只由右鍵 / 長按 / Shift+F10 / 選單鍵開(左鍵 = 開面板);ContextMenuTrigger 包在下面的按鈕上 */}
+          <ContextMenu onOpenChange={setMenuOpen}>
+          <ContextMenuContent id={menuId}>
+            {placement.kind === 'home' ? (
+              <DropdownMenuItem startIcon={ArrowRightToLine} onSelect={() => setPlacement({ kind: 'dock', y: dockMaxY(stage) })}>{text.dock}</DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem startIcon={ArrowLeftFromLine} onSelect={() => setPlacement(AGENT_FAB_HOME)}>{text.home}</DropdownMenuItem>
+            )}
+          </ContextMenuContent>
           {/* **不加 `disableHoverableContent`**,用 Radix 預設(2026-09-04 定案):
               tooltip 與觸發點恆距 8px(`OVERLAY_SIDE_OFFSET`),兩者不重疊,所以 tooltip 從來就不會
               擋住這顆鈕的點擊 —— 我一度以為要靠這個旗標才能讓「tooltip 範圍 = 可點範圍」,那是誤判。
@@ -751,6 +726,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   fab 通常也都是 z index 最上面的東西」)。實測貼邊鈕與 DataTable 垂直捲軸重疊約 11px,
                   在重疊區以真實滑鼠點擊 → 面板開啟、`scrollTop` 不變。
                   注意 `document.elementFromPoint` **看不到原生捲軸**,這一條只能用真實指標事件驗。 */}
+              <ContextMenuTrigger asChild>
               <button
                 type="button"
                 className={cn(
@@ -792,10 +768,6 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                 onKeyDown={onKeyDown}
                 onClickCapture={onClickCapture}
                 onClick={onClick}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  openMenu()
-                }}
               >
                 {/* 可視形狀:漸層環 = 這一層自己的 2px padding,內層 span 只負責面色。
                     寬高與圓角在兩態間過渡 150ms,拖曳中當場變形 = 所見即所得。 */}
@@ -815,9 +787,11 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   </span>
                 </span>
               </button>
+              </ContextMenuTrigger>
             </TooltipTrigger>
             <TooltipContent side={spec.tooltipSide}>{isDock ? text.tooltipDock : text.tooltip}</TooltipContent>
           </Tooltip>
+          </ContextMenu>
         </div>
       </div>
     )

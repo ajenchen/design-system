@@ -148,7 +148,8 @@ async function main() {
   const root = path.resolve(REPO, arg('static', 'storybook-static'))
   // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
   // dropdown-menu-keyboard.ts / lib/focus-after-trigger.ts:2026-09-26 從 dropdown-menu.tsx 拆出的鍵盤接線與共用落點計算,只改它們時也要擋住舊建置
-  requireFreshStorybookBuild(root, ['packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx', 'packages/design-system/src/components/Menu/menu-item.tsx', 'packages/design-system/src/components/Chip/chip.tsx', 'packages/design-system/src/components/Chip/chip.stories.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts', 'packages/design-system/src/lib/focus-after-trigger.ts', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx', 'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx'])
+  // context-menu.tsx:浮鈕的右鍵選單 2026-12-01 起經 ContextMenu(BL-077),F1–F3 量的是它
+  requireFreshStorybookBuild(root, ['packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx', 'packages/design-system/src/components/Menu/menu-item.tsx', 'packages/design-system/src/components/Chip/chip.tsx', 'packages/design-system/src/components/Chip/chip.stories.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts', 'packages/design-system/src/lib/focus-after-trigger.ts', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx', 'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx', 'packages/design-system/src/components/ContextMenu/context-menu.tsx'])
   const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
   process.once('exit', (code) => { if (code && server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) })
   const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -490,11 +491,23 @@ async function main() {
     // data-state=open 一出現就點(開啟動畫 opacity 0–0.47),那一下根本沒有人在聽:選單不關,被讀成「點外面不關選單」,
     // 指控不存在的產品問題(2026-09-26 實測:立刻點 5/6 不關、前後兩份建置都一樣;等動畫停再點 6/6 關、前後都一樣)。
     // 等不到(3 秒內動畫沒停)= 儀器失效,不是產品裁決。
-    const settled = await waitFor(() => {
+    // 「沒有在跑的動畫」單獨不夠(2026-12-02,0.1.0-beta.158 CI 紅;M37 代理):入口鈕改用 ContextMenu(BL-077)後,錨點跟選單同一下掛上,
+    // 選單掛上後的頭幾毫秒還沒定位 —— Radix PopperContent 在定位好之前把內容的 animation 設成 none、整塊推到視窗外(translate(0,-200%)),
+    // 這段時間 getAnimations() 也是 0。舊條件在開啟動畫**還沒開始**的那一格就放行,點外面落在 Radix 掛監聽之前:本機實測 6 次 4 次點在
+    // 第 12–15ms、選單不關,判成產品錯。改等正面證據:選單整塊在視窗裡(定位好了)、沒有在跑的動畫、位置連續 3 個影格不變
+    //(與 scripts/context-menu-invariant.mjs 的 settle 同一個「停穩」;那支 2026-12-02 已為同一件事補上影格條件)。
+    const settled = await page.evaluate(() => { window.__f3Settle = { k: '', n: 0 } }).then(() => waitFor(() => {
       const m = document.querySelector('[role="menu"][data-state="open"]')
-      return !!m && m.getAnimations({ subtree: true }).length === 0
-    })
-    if (!settled) { rec('F3', 'instrument', '前提:浮鈕選單 3 秒內沒有停在開好的樣子(開啟動畫沒停),點外面量到的不是「開著的選單」'); return }
+      if (!m) return false
+      const r = m.getBoundingClientRect()
+      const inView = r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
+      const k = `${r.left},${r.top}`
+      const w = window.__f3Settle
+      if (inView && w.k === k && m.getAnimations({ subtree: true }).length === 0) w.n++
+      else { w.k = k; w.n = 0 }
+      return w.n >= 3
+    }))
+    if (!settled) { rec('F3', 'instrument', '前提:浮鈕選單 3 秒內沒有停在開好的樣子(沒定位進視窗、或開啟動畫沒停),點外面量到的不是「開著的選單」'); return }
     await page.mouse.click(4, 4)
     await waitOpen(0)
     // 負向主張「焦點沒被搶回」的觀測窗(2026-09-27,M37;取代固定睡 400ms):舊版是在選單**卸載**(收合動畫結束後)才搶焦點,

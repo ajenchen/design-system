@@ -131,6 +131,11 @@ jobs:
           # auto = base 照 story-layer-drift 的 resolveBase(PR = origin/main 的 merge-base、push = HEAD^);標記 b0296c96 與它之前的 commit 不檢查
           # (那之前已合回的 8 則訊息不合格,而歷史不改寫)。要讀完整歷史:本 job 的 checkout 已是 fetch-depth: 0。本機約 1 秒。
           node scripts/validate-knowledge-prune-run.mjs --commits-only auto
+          # 待辦回寫(2026-12-01,governance/backlog/README.md 第 7 條):這個 PR 的 commit 提到的未結 BL 編號,同一個 PR 必須回寫正本;
+          # 改過的未結項 verifiedAt 必須在 main 上。錨:0.1.0-beta.154 發版訊息寫了 BL-004,正本沒回寫,下個 session 把做完的當沒做。
+          # 同一條 resolveBase、本 job 已 fetch-depth: 0;--selftest 在臨時 git repo 端到端跑 6 組(每種壞法都要紅),約 1 秒。
+          node scripts/backlog-reconcile.mjs --selftest
+          node scripts/backlog-reconcile.mjs auto
           # 對外彙總檔 styles/tokens.css 檔頭寫「自動產生、禁止手改」,產生器檔頭也寫「--check 在 CI 跑」—— 2026-11-11 盤點兩者都不是真的:
           # 沒有任何 workflow / npm script 呼叫它,彙總檔被手加兩行(Tabs / Sidebar)、產生器輸出與提交的檔不同,零訊號。
           # 上面 C6 只管「元件樣式檔有進彙總檔或被程式匯入」,不管彙總檔是不是產生器的輸出(重跑會不會改樣式載入順序)。
@@ -199,8 +204,9 @@ jobs:
           # disclosureMotion)、一律包在 motion-safe:(`motion-reduce:animate-none` 的權重輸給 data-[state=…],減少動態從沒生效)、
           # 關閉保持最後一格(不靠 Radix Presence 的執行期補丁)、DS 不重宣告 tw-animate-css 同名動畫(舊 base.css 150ms 被蓋掉)、
           # 時長綁 token、規格毫秒數與 token 同值、打開判準 = 不是 closed(M1c,待辦總帳 T10)、旋轉箭頭消費箭頭常數且與內容同一份
-          # 時長與曲線、用的是消費者表替它登記的那一組(M6,motion.spec.md「展開箭頭跟它打開的東西同步」)。
-          # meta-test 先跑對照組(M1a–M6e 各自必紅在注入的舊形狀上)再跑現況。
+          # 時長與曲線、用的是消費者表替它登記的那一組(M6,motion.spec.md「展開箭頭跟它打開的東西同步」);
+          # 在畫面上變化(對話框換寬 / 側欄收合 / 原地展開 / 輪播指示點)一律兩頭緩 --motion-easing-standard、只在 motion-safe: 底下過渡(M7,2026-12-01 BL-083)。
+          # meta-test 先跑對照組(M1a–M7 各自必紅在注入的舊形狀上)再跑現況。
           npm run test:motion-ssot
           # 展示層 story 漂移棘輪(2026-09-30):Rating「送出評分流程」範例同時有「新建情境卻停用送出鈕」「寫死間距」
           #「用 div 當標題」三種漂移,各有 spec 明文卻沒有任何機械面看得到展示層 story(layout-space hook 整個跳過
@@ -283,6 +289,27 @@ jobs:
           # 「同一頁日期樣式一致」性質(合併與退回的列都算;對照組:兩位數月日、dateStyle full、退回的列用補零寫法,都必須被同一支檢查抓到)
           # + date-picker.tsx 真的呼叫它;--selftest 的行為 / 靜態 / 接線突變各自必紅(數量以腳本輸出為準)。純函式 + 讀檔,約 1 秒。
           npm run test:date-range-format
+          # 日期段寫法函式(2026-12-01 BL-095;date-picker.spec.md「格式化」日期段寫法、calendar.spec.md「事件詳情浮層」日期段格式):
+          # 英文介面要「2026/07/15」以前只能借 zh-TW 語系,跨日連接字跟著變成「至」(workspace 155 實測)。這支用 DS 原始碼在 Node 端渲染
+          # (esbuild + react-dom/server,同 i18n-labels-override 的 SSR 那一半):DatePicker / DatePicker.Range(檢視合併、編輯)/ Calendar 議程
+          # 傳 format + en-US → 畫面沒有中文、日期段是函式寫的字;不傳 = 現況不變;DateGrid 讀屏日期跟 locale;
+          # DatePicker.Range 端點鈕有值時讀屏名稱 = 端點名 + 值(2026-12-01 修:修前 aria-label 蓋掉已選的日期)。每一趟都先證明「只借 zh-TW」
+          # 判得出「至」(量具有眼睛);meta-test 再跑 --selftest 的根因突變(修前寫法、連接字寫死、預設被改…)各自剛好紅該紅的格。不需 storybook,約 25 秒。
+          node scripts/test-date-segment-format-invariant.mjs
+          # DS 內建文字一律可換(2026-12-01 BL-087;lib/i18n/README.md「全部可換的鍵」):修前 357 處畫面 / 讀屏看得到的中文沒有換字管道或只能每個呼叫點傳參數,
+          # 英文產品默默出現中文(workspace 回報「為何思考過程是中文?」)。兩支共用 scripts/lib/i18n-catalog.mjs(TypeScript 型別檢查器讀 t() / useI18nLabels 呼叫):
+          # (b) 出貨原始碼裡寫死、不在任何鍵預設位置的中文 → 紅(stories / demo / console / Error / componentMeta 不算);
+          # (a) 「全部可換的鍵」型別 I18nLabelCatalog 與 README 鍵清單跟原始碼不一致 → 紅(跑 --write 重產)。meta-test 各跑 --selftest(合成樹上該紅的紅、該綠的綠)。約 15 秒。
+          node scripts/i18n-hardcoded-cjk-invariant.mjs
+          node scripts/test-i18n-hardcoded-cjk-invariant.mjs
+          node scripts/i18n-label-catalog.mjs
+          node scripts/test-i18n-label-catalog.mjs
+          # DS 提供的英文字表 EN_US_LABELS(2026-12-01 BL-128;lib/i18n/en-us.ts):每個鍵都有英文;篩選運算子 = 覆蓋表 lib/i18n/en-us-filter-operators.json
+          # = 記錄的 AG Grid release-36.3.0 advancedFilter 原文(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵;字串與函式樣本呼叫都沒有中文、
+          # 包 <I18nProvider labels={EN_US_LABELS}> SSR 一批元件畫面與讀屏屬性沒有中文(對照組:不包 provider 每個場景都看得到中文);
+          # meta-test 跑 --selftest(值改中文 / 少鍵 / 多鍵 / 運算子改一個字 / 多一個沒列的例外 / 覆蓋表與 AG Grid 原文不符 / 寫死不經 t() 各自紅)。
+          node scripts/i18n-en-us-labels-invariant.mjs
+          node scripts/test-i18n-en-us-labels-invariant.mjs
 
       - name: Registered test scripts nothing was running
         run: |
@@ -393,6 +420,20 @@ jobs:
           # (packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs),逐家比對(一家有來源、另一家沒有也紅)。元件規格零證據債;
           # 其他規格與 tsx 走棘輪 scripts/benchmark-citation-baseline.json(只准變少)。純靜態,對照組在 --selftest(判定表同時跑 hook)。
           npm run test:benchmark-citation
+
+      # 產品宣傳影片技能(product-story-film)不需要瀏覽器的自測(2026-12-01,BL-114 / BL-116)。修前它們只在技能文件裡寫著「自測」,
+      # PR 上沒有任何東西會因為它們變紅:
+      #   camlint 的 live animation 規則:轉圈 / 影片 / 閃爍的游標被剪輯停住、倒退、跳格、快轉 → error(游標照它的閃爍週期判);
+      #     對照組 = 同一批壞例拿掉 capture 的 live 資料必須一筆都不報。
+      #   capture.cjs 的 Web Animation 虛擬時鐘:reverse() / 改速度 / seek / pause() / animation-play-state 都從那一刻接著走或停在原處;
+      #     對照組 = 修正前的兩種規則(SELF_CLOCK_FIX=0、3d2abe10)在同一組情境上必須對不上;另驗 data: / blob: 動態圖的網址與判定。
+      #   init_project.sh 在 Linux 能跑(npm 換成 stub,路徑含空白、#、中文);macOS 那一面的舊寫法會紅(sed -i 無備份副檔名)。
+      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。三支合計約 2 秒。
+      - name: Product film skill self-tests (no browser)
+        run: |
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs
+          bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh "$RUNNER_TEMP"
 
       # 2026-11-20(knowledge-prune WP-21):下面這些閘原本只有夜間 governance-harnesses.yml 經各自的配對 meta-test 在跑 ——
       # 那條 lane「is not a required check and never blocks the five-step release」(governance-harnesses.yml 檔頭),
@@ -570,7 +611,8 @@ jobs:
           node scripts/governance-build-graph.mjs --check
           # 產品 repo 的兩個入口必須逐檔相同(2026-11-30):上一行的 product-template-payload 階段只證明「commit 的 payload = mirror 產生器輸出」;
           # 這支再用 release 的同一個打包方式(npm pack --ignore-scripts,本 job 已 build:lib)打出套件、解開、跑解出來的 qijenchen-ds-init,
-          # 與 buildPublishedTemplateMirror() 比路徑 / 位元組 / 執行位,並跑三個必紅對照組(改壞 blob、目標非空、刪檔)。不需網路,本機約 4 秒。
+          # 與 buildPublishedTemplateMirror() 比路徑 / 位元組 / 執行位,並跑四個必紅對照組(改壞 blob、目標非空、刪檔、--setup 中途失敗)。
+          # 2026-12-01 起也驗 --setup(git / npm 換成記錄呼叫的替身,PATH 只有替身 → 不連網)與建好時的重開提示。本機約 10 秒。
           node scripts/test-product-template-init.mjs
           # audit-coverage-matrix 的紅面(2026-11-20 接上,knowledge-prune WP-21;原本只在夜間 harness):它的主判定(--check)就在上一行
           # governance-build-graph --check → generate-governance-metadata.mjs 裡跑;配對 meta-test 在隔離夾具裡注入九種漂移各自必紅、
@@ -1007,9 +1049,16 @@ jobs:
     # useFormValidation 契約(判定原在 verify-browser-interaction;2026-11-26 起判定 = 這裡 --selftest 開頭的基準,interaction 不另跑)。
     # 逐支計時合計 513–583 秒,加建置與安裝約 2.2 分 → 估約 12 分。
     # 第三支浮層家族範例契約(2026-10-21 由 verify-browser-overlay 移來,判定與對照組同一趟):本機 125–281 秒 → 估約 14–17 分。
+    # 2026-12-01(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):pkg/b158 最近四輪 19.9 / 18.8 / 22.4 分
+    # (上限 80 / 75 / 90%;run 46661381967 / 46650663010 / 46639662358)。run 46661381967 逐支計時(job log 時間戳):虛擬游標 --selftest(含裝 Chromium)119 /
+    # 表單驗證契約 --selftest 446 / 換字管道 259 / 浮層家族範例契約 271 秒 → 第 a 格前兩支(565 秒)、第 b 格後兩支(530 秒),每格約 11 分。
     name: Verify browser(virtual cursor + form validation control groups)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1036,9 +1085,12 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
+      - name: Install Chromium
+        run: npx --no-install playwright install chromium
+
       - name: Virtual cursor modality + form validation contract control groups (browser)
+        if: matrix.part == 'a'
         run: |
-          npx --no-install playwright install chromium
           # 虛擬游標模態閘的**對照組**(2026-09-29,待辦總帳 G5):`test:virtual-cursor-modality` 只跑現況,它的 --selftest
           # (把游標列釘回舊行為 → 100 條游標長相斷言必須全紅)當時在整個 repo 沒有任何執行面跑過 —— 夜間 harness 的 meta-test
           # 包裝在沒有 storybook-static 的拋棄式快照裡恆略過;2026-11-04 夜間 meta-test 拆 lane(總帳 SM2)後,它改在會先建 storybook 的
@@ -1050,6 +1102,10 @@ jobs:
           # 二十六個單一根因突變(hook 十一個 + 對話框 Esc 分層 / 受控對話框還焦點 / Button 忙碌、握著焦點與離開後的停用 / 存檔後重設基準 / Toast / 浮層表單送出就關十五個)
           # 各自必須剛好紅它負責的列、對照列全程綠;不需要 storybook,四條 lane 並行(每條一個瀏覽器)本機 6 分(2026-10-07 實測 356 秒,循序約 25 分),CI 逐支計時 411–444 秒;同上一支按預算放。
           node scripts/form-validation-contract-invariant.mjs --selftest
+
+      - name: Labels override channel — judgment + control groups (browser)
+        if: matrix.part == 'b'
+        run: |
           # 換字管道真的換得掉(2026-11-26 E10 / E11):Pagination 兩段帶數字的字 + DataTable 分頁轉發、AgentThinking 標題、AgentDecisionCard 的 I18nProvider 層
           # (AgentPanel 家族共用 componentKey agent-panel),傳進去的字畫到畫面 / 讀屏名稱上、不傳是 DS 預設(lib/i18n/README.md「Fallback chain」)。
           # esbuild 打包 DS 原始碼:react-dom/server 量第一次渲染的字,瀏覽器裡真的按決策卡量上一題與三句錯誤訊息(所以住這個有 Chromium、必需瀏覽器的 job;
@@ -1057,6 +1113,7 @@ jobs:
           npm run test:i18n-labels-override
 
       - name: Overlay story contract — judgment + control groups (browser)
+        if: matrix.part == 'b'
         run: |
           # 浮層家族範例契約(2026-10-20,r1b overlays 獨立驗證 22 條裡沒有別的閘看得到的那幾條):靜態 S 列(換主題的元素宣告字色、
           # HoverCard 外殼只用兩份殼常數、沒有 <DialogContent autoHeight>、按鈕不用文字符號當圖示、退役名稱只以歷史出現、觸發鈕不寫實作註記、
@@ -1129,6 +1186,9 @@ jobs:
           # 把手可視帶:整顆放得進 body client box 才顯示、不再 clip-path 切殘片;半露的列不出把手;傳統 17px 捲軸下不坐到捲軌上;對照組強制顯示必紅
           node scripts/data-table-handle-clip-invariant.mjs --selftest
           node scripts/data-table-handle-clip-invariant.mjs
+          # 把手層級(BL-099;elevation.spec.md 第 2 列):在表格內容之上、在並存遮罩 z-30 之下;--selftest 把手改回 z-index 50 必紅
+          node scripts/data-table-handle-layer-invariant.mjs --selftest
+          node scripts/data-table-handle-layer-invariant.mjs
           node scripts/data-table-pinned-resize-invariant.mjs --selftest
           node scripts/data-table-pinned-resize-invariant.mjs
           # 表頭 / 表身捲到最右端對齊(2026-10-13 user:「…往後方捲動之後，欄位的header跟body也會發生沒有對齊起來的情況…」,待辦總帳 Q2a / Q2c):
@@ -1288,9 +1348,16 @@ jobs:
     # 2026-10-14(待辦總帳 G10):實測比預估重 —— 最近 15 次 CI p50 21.4 / p90 24.1 / 最大 24.4 分(上限 25,p90 佔 96%),
     # 之後又加了 Tag 列「+N」逐格閘(p90 261 秒)。可搜尋選單焦點閘(p50 657 / p90 684 秒)拆成自己的 job verify-browser-searchable-menu-focus,
     # 本 job 留按鍵閘(p90 419 秒)+ Tag 列逐格閘,兩邊各約 13.5 分。
+    # 2026-12-01(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):pkg/b158 run 46661381967 / 46650663010
+    # 本 job 20.6 / 20.7 分(上限 82–83%)。run 46661381967 逐步計時(GitHub API 步驟時間):按鍵閘 544 / PeoplePicker 單人 36 / Tag 列逐格 552 秒
+    # → 第 a 格按鍵閘 + PeoplePicker(580 秒)、第 b 格 Tag 列逐格(552 秒),每格約 11–12 分。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1317,9 +1384,12 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
+      - name: Install Chromium
+        run: npx --no-install playwright install chromium
+
       - name: Searchable field keys (browser)
+        if: matrix.part == 'a'
         run: |
-          npx --no-install playwright install chromium
           # 可搜尋欄位上的按鍵與值的讓位(2026-10-07 待辦總帳 K1–K4):關鍵字空白的 Backspace 刪最後一個值 / 一鍵清空後反白回第一列 /
           # 焦點在欄位本身時打字 = 打開清單、字進搜尋框(含輸入法第一鍵,CDP 真組字)/ 按過 × 再 Esc 焦點回欄位 /「不限」與多人 1 位的名字打開後讓位。
           # 播報字值變了 / 離開欄位就清空;「不限」與多人 1 位的名字讓位不改欄寬、窄欄位名字放得下就完整。
@@ -1330,7 +1400,17 @@ jobs:
           # 該 job 實際已 20.9–22.8 分(02f12767 / b5757ee6 / 40b432da),疊上去 0464ba54 跑到 25.4 分被取消 —— 搬到本 job。
           npm run test:searchable-field-keys
 
+      - name: PeoplePicker sole person = single field, no remove x on hover (browser)
+        if: matrix.part == 'a'
+        run: |
+          # PeoplePicker 多人只選 1 位降階成單人樣子、互動也跟單人一樣:編輯態滑過頭像只出名片、沒有移除 ×(people-picker.spec.md §C / §E「互動」列;
+          # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。單人欄位為基準,多人 1 位兩種搜尋位置 + MultiPersonDisplay 剩 1 人:
+          # 沒有移除鈕、× 位置不是按鈕、頭像那一塊逐像素相同。每次都跑兩面:兩人堆疊滑過看得到 ×(儀器對照)、放回修前的 × 三格必紅(對照組)。
+          # 一則 test-only story、7 次滑過 × 2 輪;--selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
+          npm run test:people-picker-sole-person-parity
+
       - name: Tag rows show no +N while there is room, in every painted frame (browser)
+        if: matrix.part == 'b'
         run: |
           # 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)每一格畫出來的畫面
           # 都不能「還有空位卻顯示 +N」或數字對不上(2026-10-13 待辦 Q1:「專案排程全功能整合」標籤格一點就變「+2」,只在某些機器;K6 依內容寬縮成只剩 +N)。
@@ -1450,6 +1530,12 @@ jobs:
           # Toast 釘回 sonner 的 999999999 時 A / B 必紅、壓到 44 時 C1 / C2 必紅、拿掉列的 isolation 時 D1–D5 必紅、本體 z 互換時 E1–E3 必紅。每一步都等元素本身(上限 30 秒)、
           # 逾時點名是哪一步並印出當下頁面狀態;量測期間用 sonner 自己的暫停條件留住 Toast(否則 4 秒自動關閉,慢的機器會變成「找不到 Toast」)。本機判定 + 對照組合計約 50 秒。
           npm run test:layer-order
+          # 2026-12-01(BL-120)Coachmark 不指定錨點 = 固定在畫面右下角(coachmark.spec.md「固定在畫面右下角(不指定錨點)」;量的也是 Toast 的落點,跟上兩支放一起):
+          # 靜態 —— 角落距離 / 窄視窗條件 / 熱鍵的 DS 鏡像 = sonner 建置裡的值;真建置 —— 寬 1280 / 窄 320 視窗卡片右、下 = sonner 邊距 = 同頁 Toast(窄視窗卡片寬 = 視窗 − 2 × 16)、
+          # 焦點在頁面上 Esc 與點外面不關、Alt+T 跳進卡片再按進 Toast、焦點在卡片裡 Esc 關且焦點回原處、polite 播報。
+          # --selftest:靜態三種壞法各紅 S1 / S2 / S3;注入離邊 32、Radix 非 modal 關閉層、吃掉熱鍵、吃掉 Esc、清掉播報字,各紅在 P1+P2 / D1 / H1 / E1 / A1。
+          # 完整版開 3 次 story + --selftest 開 9 次,共 12 次;本機(headless shell、single-process)實測完整版約 6 秒、--selftest 約 22 秒;四支合計仍在 15 分上限內。
+          npm run test:coachmark-corner
 
       # 2026-10-14(SM6):產品樣板裡的 Button「純圖示」忠實複製品 vs DS 正式 story,像素 + DOM 雙軌比對。原本只在每週四的
       # Composition Fidelity 排程跑 —— 903ef551 改了 DS story 的版面、樣板複製品沒跟上,這個比對不在 PR CI 裡,合併後隔週才會紅。
@@ -1668,7 +1754,14 @@ jobs:
     # 8a508469 逐支計時(job log 時間戳):AgentPanel 家族 500 / AppShell 258 / 選單鍵盤 66 / Pagination 3 / 焦點指示 111 / 拖曳執行期 45 /
     # DatePicker 打字開啟 39 / 區間預覽 115 / LinkInput 清除 94 / 錯誤說明與字數計數 117 / 共用承擔者焦點 37 秒。
     # 後半七支(焦點指示起,合計 558 秒)搬到 verify-browser-focus-inputs;本 job 留前半約 830 秒 + 準備約 2.5 分。
+    # 2026-12-01(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):pkg/b158 run 46661381967 本 job 20.5 分
+    # (上限 82%;瀏覽器閘那一步 1124 秒)。同一輪逐支計時(job log 時間戳):AgentPanel 家族 566 / AppShell 191 / 選單鍵盤 121 / 停用說明原因 129 /
+    # 行事曆工具列零件 44 / Pagination 65 / 入口鈕拖曳單測 8 秒 → 第 a 格 AgentPanel 家族 + 拖曳單測(574 秒)、第 b 格其餘五支(550 秒),每格約 11–12 分。
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1695,12 +1788,23 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Component and interaction invariants (browser)
+      - name: Install Chromium
+        run: npx --no-install playwright install chromium
+
+      - name: AgentPanel family invariants + entry-button drag unit test (browser)
+        if: matrix.part == 'a'
         run: |
-          npx --no-install playwright install chromium
           # AgentPanel 家族三支機械不變式一起跑(固定 anatomy / 標誌色階 / 思考動畫逐影格);
           # 原本只跑 continuity 一支,另外兩支在整個 repo 沒有任何 gate(2026-09-03 稽核抓到)。
           npm run test:agent-panel-invariants
+          # 入口鈕拖曳磁吸的純函式單測(拖過視窗右緣、y 在帶內仍算貼邊):那條路只有 pointer capture 把
+          # clientX 推出視窗時才走到,沒有任何 story 或瀏覽器閘會產生這種座標,修好當天唯一的證據是一次
+          # 手動合成指標紀錄(2026-09-05 稽核抓到)。
+          node --test scripts/test-agent-fab-drag-zones.mjs
+
+      - name: AppShell, menu keyboard, disabled reason, calendar toolbar and pagination invariants (browser)
+        if: matrix.part == 'b'
+        run: |
           # AppShell 四區版面真頁面(2026-10-14 user 規格;取代已 retired 的 agent-panel-breakpoint.mjs 的 960 / 容器 × 3/8):設計規格「狀態行為」在真實視窗寬度、
           # 真按鍵 / 點擊 / 拖曳下,每一步的顯示方式、寬度、可拉上限、Main 寬、水平捲動、Menu 開關 aria-expanded 都等於 layout-model.ts 對同一串動作算的;
           # user 的數字例子(1100 要求 Right 關 AI agent、縮到 1100 變浮層不關、1600 / 2200 上限與 Main、320 → 272、600 → 430 → 600、卡住時拖 / 只點一下)、
@@ -1714,10 +1818,11 @@ jobs:
           # 焦點落在「關著時從觸發鈕按 Tab 會到的那一格」;AI 浮鈕選單只有 Esc / 選了項目才把焦點還給浮鈕(點外面不搶)。
           # 先跑純判定表(量不到必須回 instrument),再真按鍵;--selftest 把 Radix 的舊行為造回來必紅。
           npm run test:dropdown-menu-keyboard
-          # 入口鈕拖曳磁吸的純函式單測(拖過視窗右緣、y 在帶內仍算貼邊):那條路只有 pointer capture 把
-          # clientX 推出視窗時才走到,沒有任何 story 或瀏覽器閘會產生這種座標,修好當天唯一的證據是一次
-          # 手動合成指標紀錄(2026-09-05 稽核抓到)。
-          node --test scripts/test-agent-fab-drag-zones.mjs
+          # 停用但說明原因(2026-12-01 BL-096 / BL-003 收尾):分段控制、行事曆檢視切換、選單 —— 有原因的停用項方向鍵停得到、不改值、
+          # 聚焦 / 滑過出原因、讀屏(無障礙樹)念得到;--selftest 6 個對照組(改回原生 disabled、拿掉描述 / aria-disabled、Tooltip 不出、值被切走、Tooltip 在下方)。
+          npm run test:disabled-reason
+          # 行事曆工具列拆成零件(2026-12-01 BL-137):不傳 toolbar 的預設排法 = 拆之前的形狀、用零件組的預設排法逐字同 DOM;--selftest 改一處排法必紅。
+          npm run test:calendar-toolbar-parts
           # Pagination 窄容器階梯 P1–P5:本機沙箱起不了 Chromium 只會 SKIPPED-ENV,commit 寫「紅綠由 CI 補」,
           # 但 CI 從來沒有呼叫它(2026-09-05 稽核抓到)—— 跟上面 distribute-column-widths 同一種
           # 「宣稱有閘、其實沒人跑」;和 DataTable 一樣,pixel 閘只能在有瀏覽器的這一步跑。
@@ -1777,6 +1882,28 @@ jobs:
           npm run test:focus-indicator-invariants
           npm run test:drag-runtime
           npm run test:datepicker-typeable-open
+          # ScrollArea 捲動區只有放不下時才是 Tab 停點(BL-042;scroll-area.spec.md「鍵盤捲動」):對話框 / 側邊面板 / AgentPanel 新對話 / FileViewer
+          # 不支援的檔案在一般尺寸不多一站、長內容對話框主體仍是停點;--selftest 判定表(修前形狀必紅)。
+          npm run test:scroll-area-tab-stop
+          # InlineEdit 傳了 renderRead 時空值照樣顯示 placeholder(BL-105;inline-edit.spec.md「空值」);--selftest 判定表(修前形狀必紅)
+          npm run test:inline-edit-empty-delegated
+          # 右鍵選單 ContextMenu(BL-077;context-menu.spec.md「開在哪裡」「怎麼收起」):右鍵開在指標右 2px、Shift+F10 開在焦點元素左下、
+          # Esc / Tab 焦點、外面捲動收起、觸控長按與之後的 click、產品取消、DS 沒有第二份自組右鍵選單;--selftest 判定表 + --control 錨點釘回 (0,0) 必紅
+          npm run test:context-menu
+          # 滑過才出現的列尾 ⋯ 在自己的選單開著時不消失(BL-173;inline-action.spec.md「Overlay trigger canonical」):側欄最愛、樹的列上動作;--selftest 判定表(修前形狀必紅)
+          npm run test:hover-reveal-open-menu
+          # 滑鼠點不畫鍵盤焦點框(BL-106;focus-canonical.md「鍵盤游標只由鍵盤移動」):Tabs 分頁(模擬產品端 Radix Tabs 1.2.1 按下時 focus())與
+          # Slider 把手真滑鼠點 → 無框、鍵盤 Tab 走到 → 有框;--selftest 拿掉守衛屬性兩種都必紅。全 DS 那一遍在 focus-deep-gates.yml(排程)。
+          npm run test:pointer-focus-ring
+          # AppShell 第一次掛上時 Menu 不從細列滑開(BL-145;sidebar.spec.md「第一次掛上不滑開」):第一次掛上寬度序列沒有中間值、按開關仍有過渡;--selftest 判定表
+          npm run test:app-shell-first-mount-width
+          # 分頁列直接拖曳排序(BL-061;tabs.spec.md「拖曳排序」):指標 / 點一下 / 鍵盤 / Esc / 播報念名稱與位置 / 溢出邊緣捲動 / 停用不能拖 / 手動啟用時放下鍵不啟用分頁,
+          # 沒開開關的那一格套同一套指標拖曳必須不變(真瀏覽器對照);--selftest 判定表(每條錯形狀各自必紅)
+          npm run test:tabs-reorder
+          # AgentMessage 長網址 / 長檔名不撐破泡泡、附件長檔名截斷 + Tooltip(BL-146;agent-panel.spec.md「4. AgentMessage」、chip.spec.md「長標籤」);--selftest 判定表
+          npm run test:agent-message-overflow
+          # AppShellAside 底部區不跟著捲、貼底(BL-147;app-shell.spec.md「Aside 底部區」);--selftest 判定表
+          npm run test:app-shell-aside-footer
           # DatePicker.Range 停留預覽框(2026-09-23 user 拍板):逐格量 td::after 的 1.5px 邊、兩端半圓、停留日無單格圈、
           # 鍵盤焦點同樣預覽、showTime 同一套;--selftest 把框的邊寬歸零證明會紅。SSOT date-picker.spec.md「區間預覽」。
           npm run test:datepicker-range-preview
@@ -1789,7 +1916,12 @@ jobs:
           #(一掛上不驗);--selftest 在送到瀏覽器的夾具程式裡造回錯的寫法 5 組必紅(M1–M4 拿掉新行為,M5 把撤掉的「一掛上就驗」那一版做回來)。
           # 2026-11-26 同一支加 Input / Textarea 字數計數(field-controls.spec.md「字數計數」,C7;同一個機制:控件交給 Field 畫在欄裡的一行):
           # 說明那一行右端 / 沒有說明時只有計數 / 打字更新與上限擋字 / 讀屏 describedby 與禮貌播報 / 單獨用(含單獨用也會念),對照組 M6–M13 必紅。
+          # 2026-12-01 同一支加超過上限 C6–C9(BL-139 乙,field-controls.spec.md「字數計數」):allowOverLimit 可以超打、計數當下變色、離開欄位才報錯
+          # (Field 錯誤區 / 單獨用計數下面)、開始編輯收掉、擋住模式的外部超過值同一種樣子、useFormValidation 送出時算錯;對照組 M14–M20 必紅。
           npm run test:link-input-error-text
+          # Textarea height="fill"(2026-12-01 BL-154 甲,textarea.spec.md「Rows / 高度控制」):height="fill" 對話框主體 flex flex-col 裡,名單框從標籤下方
+          # 長到主體可視底 − 底部內距(含開計數 / 包在 FieldGroup / 水平排)、視窗變矮縮到 rows 行後主體捲、沒有拖拉手把;--selftest 七種破法必紅。
+          npm run test:textarea-fill-height
           # 水平溢出「選到就露出來」(test:overflow-reveal-selected)2026-11-12 移到 verify-browser-layout;2026-11-14 再搬到 verify-browser-horizontal-overflow(見該 job 檔頭)。
           # useFormValidation 契約(2026-10-01 待辦總帳 N65 / N67):hook 原始碼 + 同名欄位的幾張表單、沒有 <form> 的 footer 送出區,
           # 真鍵盤 / 滑鼠 / 觸控逐條走 form-validation.spec.md 規則 1 / 2 / 4 / 5 / 6 / 7 / 8(錯誤會清掉、Escape 回原值、焦點只在被送出的
@@ -1985,13 +2117,19 @@ jobs:
           npm run test:overlay-header-actions
           # 局部換密度 = 整頁該密度,逐 token 相等(2026-11-11):`uiSize.css` 寫著「md-lock subtree 必須與 root md 逐 token 相等」,
           # 但 token-creation-invariant C5 只看名字有沒有出現在回復段 —— 用 var() 組出來、只寫在 :root 的值(側欄收合寬)
-          # 它看不到,實測大密度頁面裡鎖回一般密度的區塊收合寬仍是 68 而不是 48。這支在瀏覽器裡實算 32 種組合(含同元素雙屬性 / 整頁解耦 / 兩層巢狀,稽核 R7-01 / R7-10)× 全部 token;
+          # 它看不到,實測寬鬆密度頁面裡鎖回標準密度的區塊收合寬仍是 68 而不是 48。這支在瀏覽器裡實算 32 種組合(含同元素雙屬性 / 整頁解耦 / 兩層巢狀,稽核 R7-01 / R7-10)× 全部 token;
           # 純 CSS 計算、不需要 storybook 建置。--selftest 注入的缺陷各自必紅、現況必綠(注入清單見腳本 selftest(),這裡不寫數字 —— 會隨住處搬家增加)。
           npm run test:density-subtree-parity
           node scripts/test-density-subtree-token-parity.mjs --selftest
+          # 主要文字色實色(2026-12-01,BL-141;color.spec.md「文字 / Icon 層級」,user「確保跟主色字搭配時沒有透明度」):
+          # --foreground 在每個主題與每種巢狀主題邊界不透明度 = 1、疊在底色上跟 neutral-9 同色;次要 / 弱化 / 停用仍半透明。
+          # 純 CSS 計算(彙總檔打包進空白頁、canvas 讀像素),不需要 storybook。npm script 跑的是 meta-test scripts/test-foreground-opaque-invariant.mjs:
+          # 暫存目錄的壞 semantic.css(改回半透明 / 次要變實色)經 FOREGROUND_OPAQUE_SEMANTIC 注入 → 閘必紅且只紅預期的格 → 不帶變數必綠 →
+          # 共用跑法再跑現況 + 閘的 --selftest(四種壞法各自只在預期格子紅、深色主題沒載進來判儀器失效)。本機約 10 秒。
+          npm run test:foreground-opaque
           # 小浮層密度跟觸發點(user 2026-11-11 決策頁「浮層密度」答「跟按鈕」,density.spec.md「浮層跟觸發點」;2026-11-14 A7 ①④ 由 4 格擴成 28 格):七種浮層
-          # (Popover 版 Select 在 uiSize story;下拉選單 / 子選單 / HoverCard / Tooltip / 日期區間 / 日期單日在閘自己的夾具頁)× 整頁一般 / 大 × 一般 / 大密度區塊,每格每條分開判:
-          # 控制項大小 = 那一區的 token(Select、下拉另比觸發點高,子選單另比主選單列高);版面間距鎖 md 的 16、不鎖的跟那一區(哪一種量哪個元素是 AI 依規格那張表落成的格子)。修前一般頁裡的大密度區塊 32 / 28(稽核 R7-02)。
+          # (Popover 版 Select 在 uiSize story;下拉選單 / 子選單 / HoverCard / Tooltip / 日期區間 / 日期單日在閘自己的夾具頁)× 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊,每格每條分開判:
+          # 控制項大小 = 那一區的 token(Select、下拉另比觸發點高,子選單另比主選單列高);版面間距鎖 md 的 16、不鎖的跟那一區(哪一種量哪個元素是 AI 依規格那張表落成的格子)。修前標準密度頁裡的寬鬆密度區塊 32 / 28(稽核 R7-02)。
           # --selftest:判定表 + 五種破法(拿掉控制項檔位 / 鎖不見 / 屬性不見 / 不該鎖的被鎖 / 子選單搬到 body)各比「紅的集合 = 期望」+ token 讀不到與假建置必判儀器失效(exit 2)。
           # 本機(2026-11-14)主跑 4 → 22 秒、--selftest 7 → 46 秒;CI 約本機 1.2–1.4 倍 → 這一步多約 70–80 秒。
           npm run test:overlay-density-follows-trigger
@@ -2023,6 +2161,10 @@ jobs:
           # 表單範例放進卡片(2026-11-10 FORM-EXAMPLE-CARD 甲;user 10-21「Q5可以基於你的建議」、10-28「頁面上的卡片照你建議」):Field 表單驗證 ×2、
           # Rating 包在 Field 內、Select 隨 form 送出 —— 送出鈕往上找卡片、卡片內上 / 左 / 下 = loose(md / lg 量像素)。修前 main 8eb473c7 建置 4 處都沒有卡片(紅)。
           npm run test:form-example-card
+          # DataTable 放進 Field = 整塊控件、表格寬 = 控件列寬、欄長滿(data-table.spec.md「十之一、放進 Field」;BL-123):夾具五格(直排 / 標籤在左 / 有分頁列 /
+          # consumer 寫寬照 consumer / Field 外不受影響)+ Dialog「開著換寬度」切任務(lg)的子任務表。每次都跑對照組:控件列裡的表格改回依內容寬 → 四格必紅。
+          # --selftest 是判定表、不開瀏覽器。CI 未實測時間(本機沙箱起不了 Chromium)。
+          npm run test:data-table-in-field-width
           # Sidebar 展示主區跟著選到的項目走(2026-11-06 user #56 甲):資料夾 → 檔案清單 DataTable、檔案 → 版本紀錄、專案 → 議題、主導覽 → 範本 DashboardPage 做法(不放 DescriptionList);
           # 主區只有一張表格 → 標頭下不放區段標題(2026-11-11 user 留言;app-shell.spec.md「Main 內塞什麼」)。
           # 「混合內容」實際點樹 frontend → backend → README.md → Due soon(2026-11-15 前叫 Dashboard)。修前 main 8eb473c7 建置五則都是同一份 Sprint 摘要(紅);修前 411fcc49 建置表格上方有區段標題(紅)。
@@ -2475,7 +2617,7 @@ jobs:
         run: |
           npx --no-install playwright install chromium
           # 量具與 section-gap 的標題列共用 scripts/lib/doc-heading-zones.mjs。--selftest:判定表 + Avatar 設計原則「使用指引」上三種破法
-          # (α 一般密度 tight 改 8px → A1 + A2 lg 紅、並印「只比首次標記看不到」;β 首次量完才改 → A2 紅、A1 綠;γ 內容下推 4px → A3 每格正好多 4)
+          # (α 標準密度 tight 改 8px → A1 + A2 lg 紅、並印「只比首次標記看不到」;β 首次量完才改 → A2 紅、A1 綠;γ 內容下推 4px → A3 每格正好多 4)
           # + channel 換空函式 / 不存在的 story / 假建置三種必須判成儀器失效(INSTRUMENT-FAIL、exit 2)。
           npm run test:doc-heading-inventory
 
@@ -2716,10 +2858,13 @@ jobs:
     # 兩格都過 needs.<job>.result 才是 success(fan-in 不變)。
     # 2026-11-28 改三格(同一做法,不調高上限):第 0 格實測 PR baabebc8 24.5 分、PR 670a7c00 21.2 分,protected main 66c5139c 跑到 25.2 分被取消 →
     # main 那一輪沒有裁決、0.1.0-beta.152 發布停住(release:auto「沒有裁決」)。三格每格約 2/3 的量,留出機器慢時的餘裕。
+    # 2026-12-01(BL-046)改四格(同一做法,不調高上限):第 0 格多跑一趟基準(= 判定),三格時它一直是最慢的一格 —— pkg/b158 最近四輪
+    # 第 0 格 20.9 / 21.8 / 20.3 / 20.9 分(上限 84–87%;那一步 1203 秒,第 1 / 2 格 985–986 秒;run 46661381967 / 46650663010 / 46639662358 / 46627922740)。
+    # 估:突變那段每格 985 × 3/4 ≈ 740 秒,第 0 格再加基準約 217 秒 ≈ 957 秒 + 準備約 1 分 ≈ 17 分(68%)。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/3', '1/3', '2/3']
+        shard: ['0/4', '1/4', '2/4', '3/4']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2768,9 +2913,17 @@ jobs:
     # 它的對照組(本機 380 秒,CI 估約 8.4 分 —— 照原句 5.3 分 / 239 秒的同一個比例;380 秒出處 67b83c7e。2026-11-18 audit PV4 加 S、T 兩段與三種破法之前是 239 秒,2026-11-13 加第二組併排欄位組與兩種破法之前是 202 秒)疊進來會超過 15 分,照 virtual-cursor-modality「判定與對照組按預算分開放」的先例放 verify-browser-sidebar-keyboard。
     # 2026-11-25 加閱讀情境閘的判定與對照組(本機約 25 + 20 秒,CI 照 1.2–1.4 倍約 1 分)→ 估約 11.5 分,上限 15 不動。
     # 同日 G7(DataTable 內容線)併進同一支閘:本機判定 31 + 對照組 54 秒(比上一句多約 40 秒,CI 約 +1 分)→ 估約 12.5 分,上限 15 不動。
+    # 2026-12-01(BL-046):PR #185 run(452f9ddd)這一 job 15.1 分撞上限被取消(取消 = 沒有裁決)。逐步實測:準備約 2.3 分、欄位左緣 7.8、
+    # 欄位開啟外框 2.3、閱讀情境 2.5(判定 + 對照組)。照 155 拆 DataTable handles / field-dialog-steps 的做法改兩格 matrix(part a / b;
+    # job id 與上限 15 不變,verify 的 needs 照舊等兩格都成功):第 a 格 = 欄位左緣 + 觸控單一路徑(CI 估約 10.5 分),
+    # 第 b 格 = 欄位開啟外框 + 閱讀情境(約 7 分)。兩格都先做同一份準備步驟,Chromium 安裝是共用的一步。
     name: Verify browser(field edges + combobox single path + field open border)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2801,6 +2954,7 @@ jobs:
         run: npx --no-install playwright install chromium
 
       - name: Field text left edge (browser)
+        if: matrix.part == 'a'
         run: |
           # Field control 的水平內距是標準 --field-px,除非欄位裡真的有 Tag ——
           # 依據逐字在 field-controls.spec.md:298「tagPadding 只在有 Tag 時才套用。Placeholder/
@@ -2812,6 +2966,7 @@ jobs:
           npm run test:field-text-left-edge
 
       - name: Combobox single path on touch (browser)
+        if: matrix.part == 'a'
         run: |
           # Combobox 只有一條路徑:觸控裝置看到的跟桌機完全一樣(user 2026-09-18 拍板
           # 「我完全不想要為了手機客製化元件,我希望就是 SSOT,直接用桌機版的」)。
@@ -2822,6 +2977,7 @@ jobs:
           npm run test:combobox-single-path
 
       - name: Field open border (browser)
+        if: matrix.part == 'b'
         run: |
           # 欄位自己的浮層開著時,外框畫出來的顏色 = 它聚焦時的顏色(一般 --primary、驗證錯誤 --error),而且只認欄位自己的浮層
           #(field.spec.md「Field state machine」表;2026-11-12 AI 建議、user 採納,原話「我覺得可以照你建議」)。
@@ -2836,6 +2992,7 @@ jobs:
           npm run test:field-open-border
 
       - name: Reading context (browser)
+        if: matrix.part == 'b'
         run: |
           # 閱讀情境(field.spec.md「閱讀情境」;user 2026-11-25 留言改版):範圍(最外層 FieldGroup / 不在組裡的 Field)裡有就地編輯時,
           # 標籤 = fg-secondary(與 DescriptionList dt、DataTable 表頭同色)、標籤在左時開關 / 勾選框內縮到框內字線(--field-bleed)、同組同高(繪製前登記);
@@ -2904,9 +3061,16 @@ jobs:
     # 上限 25 = 全 story 掃描型 job 的既有檔位,準備步驟與 verify-browser-sweeps 逐字相同(ci-workflow-scope 斷言)。量測與對照組:governance/planning/2026-11-26-work-process-evidence-v5.md。
     # 在 verify 總關卡(needs / env / 判斷式):紅了擋合併。2026-11-26 先暫不接、等 Linux 值;PR #174 第一次讀回(run 45725978357)
     # 紅的 5 格 color-contrast Linux 與 macOS 同值,逐節點全是 --fg-muted(color.spec.md「已定案:維持現狀」),照產生器寫進基線後接回(證據檔第 3 節)。
+    # 2026-12-01(BL-046)拆兩格 matrix(--shard,不調高上限、job id 不變):pkg/b158 最近四輪這個 job 19.9 / 20.0 / 23.9 / 24.9 分(上限 25 的 80–99%,
+    # 掃描那一步 1077 秒;run 46661381967 / 46650663010 / 46639662358 / 46627922740)。分片 = story id 的 sha256 前 8 碼 mod n(scripts/lib/a11y-gate.mjs
+    # a11yShardIndex):基線 1196 則切成 615 / 581,每格各自對上基線的同一片(故事清單與指紋都切),聯集 = 全掃對上整份基線;寫基線照舊整份全掃。
     name: Verify browser(a11y axe baseline gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/2', '1/2']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2942,14 +3106,17 @@ jobs:
           # 既有違規在基線裡(大宗是 --fg-muted 淺色主題對比,user 已定案的取捨:color.spec.md「已定案(禁再問)」)。
           # 對照組(2026-11-26 本機,governance/planning/2026-11-26-work-process-evidence-v5.md 第 4 節):拿本機全掃的真實結果,基線一個指紋減 1 或刪掉一格,
           # 判定必紅且只點名那一格;不動基線則照實紅出既有增量。
-          npm run a11y:check -- --gate
+          npm run a11y:check -- --gate --shard="$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}
 
       - name: Preserve a11y report
         # 紅的時候要拿得到 Linux 的逐則數字:基線裡有些指紋只有 Linux 量得到(基線 _meta.linuxOnly),本機重寫基線補不出來。
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: a11y-audit-report
+          # 兩格各傳一份(同一輪重名,第二格的上傳會失敗):名字帶格的序號
+          name: a11y-audit-report-${{ strategy.job-index }}
           path: .git/governance-runtime/evidence/audit/a11y-audit.json
           include-hidden-files: true
           if-no-files-found: warn

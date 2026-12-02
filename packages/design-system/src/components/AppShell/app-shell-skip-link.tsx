@@ -1,6 +1,10 @@
 /**
- * @internal AppShell 的 skip link(a11y WCAG 2.4.1)。2026-11-28 從 `app-shell.tsx` 原封搬出(那支超過 tsx 行數上限,
- * 並存定位框要加幾行;寫檔時的行數閘要求「架構性拆分」),行為、文案、樣式一個字都沒改。只給 `app-shell.tsx` 用,不進 index。
+ * AppShell 的 skip link(a11y WCAG 2.4.1)。2026-11-28 從 `app-shell.tsx` 原封搬出(那支超過 tsx 行數上限,
+ * 並存定位框要加幾行;寫檔時的行數閘要求「架構性拆分」),行為、文案、樣式一個字都沒改。
+ * 2026-12-01 起經 `app-shell.tsx` 進根出口(BL-140):AppShell 外還有可聚焦的東西排在它前面(平台 App Bar)時,產品傳
+ * `<AppShell skipToMain={false}>`、把 `<SkipToMain />` 放在那些東西之前,讓它仍是整頁的 Tab 第一站(GOV.UK Design System
+ * Skip link:「Usually, you should place the skip link immediately after the opening `<body>` tag.」
+ * https://design-system.service.gov.uk/components/skip-link/)。連結跳到 AppShell 的 `#app-shell-main`,所以頁上要有那一個 AppShell。
  *
  * ── 消費的 SSOT ──
  * - 文案:`../../lib/i18n/README.md`「Fallback chain」(`app-shell.skipLinks` / `app-shell.skipToMain`,DS 預設中文)

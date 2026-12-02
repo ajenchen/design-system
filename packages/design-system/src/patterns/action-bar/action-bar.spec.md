@@ -143,7 +143,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 | Context | Variant | Cite |
 |---|---|---|
 | **DataTable / Kanban / list 等 dense always-visible data toolbar** filter / sort / column controls | **`text` + pressed** + iconOnly + Popover wrap real panel(DataTableFilterPanel / DataTableSortManager) | `data-table.stories.tsx#WithBulkActions` SSOT |
-| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed | 視 case |
+| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed | 視 case;本列範圍中「toolbar 外」那一半,帶字的 `text` + pressed 由 `scripts/button-variant-invariant.mjs` R5 擋(工具列裡 R5 不判;2026-12-02) |
 | 純動作工具(無 state)/ 低重量輔助 | `text` | 既有 default |
 
 **Rationale**:dense data toolbar 已自帶 affordance + active state 由 pressed/chips/badges 顯示,trigger 用 low visual weight `text` 不該放大重量。`tertiary` 反而留給 standalone 場景(無 toolbar 上下文,trigger 是唯一 state carrier)。
@@ -364,6 +364,8 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 ```
 
 **量法 = `../../hooks/use-overflow-items.ts` `useOverflowCollapse`**(末端溢出與群組溢出同一支公開 hook;2026-11-27 workspace H31,工程,協調者採用查證選項甲):量容器寬與每一項的寬,依消費端給的 `priority`(數字越大越晚收)把放不下的收進所屬群組的觸發鈕 —— 誰先收、誰當群組代表由消費端決定(下方「搜尋框」表 C30);**全部放得下時不出觸發鈕、不替它留位**,只有真的放不下才替收了東西的那一組留觸發鈕寬(與 `../../components/Combobox/combobox.spec.md`「單行溢出」同一條、同一份決定 `decideCollapsedCount`)。上面第 3 條:單一按鈕的群組不註冊觸發鈕,收起時整個隱藏,旁邊的分隔線(`registerDivider`)一起藏。上面第 2 條(2026-11-29 BL-040 落地):有觸發鈕的群組 `priority` 最高的那一顆是群組代表、hook 永遠不收 —— 極窄時不會剩觸發鈕夾在兩條線之間(第五節孤立檢查);第六節「永久的」群組溢出 = `registerTrigger(group, { pinned: true })`(觸發鈕常駐,收起的項目接在它的選單後面);能收的都收了仍放不下時 hook 回 `overflowsAfterCollapse`,窄寬怎麼辦由消費端決定(下方「搜尋框」表 C30);寬度一律量版面盒(Dialog / Popover 開場縮放時不多收)。用法與前提見該 hook 的 JSDoc;閘 `scripts/action-bar-toolbar-invariant.mjs`「收合」段。
+
+**末端溢出第 3、4 條的量法(先收文字、再收進「…」;2026-12-01 BL-144,工程)**:同一支 hook,項目註冊時給選填的 `iconOnlyFallback: true` = 這一顆空間不夠時可以先收成只剩圖示;不給 = 照舊直接收進觸發鈕(既有工具列畫面不變)。順序:能收成圖示的照 `priority` 小的先收成圖示;**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」;沒給的項目照舊依 `priority` 收進「…」—— 上面第 1 條的低頻業務操作 `priority` 給低、不給 `iconOnlyFallback`,最先收進「…」;第 2 條的工具操作本來就只有圖示,不註冊給 hook(不收、維持不變);主按鈕 `priority` 給最高、不給 `iconOnlyFallback`(第 3 條「主按鈕最後保留 label」:主按鈕保留字,不收成圖示)。呼叫端照 hook 回傳的 `iconOnlyIndices` 把那幾顆畫成 `<Button iconOnly aria-label={原本的字}>`(Button 自動補 Tooltip,上方第四節「所有 icon-only 按鈕必須設定 `aria-label`」);收進「…」的在選單裡照常列字。哪幾顆可以給:只有第四節「Icon 的適用性」判定**不讀字也認得出**的(第 4 條),由產品逐顆宣告【AI 推導:原則是第 4 條,逐顆判定屬產品】。換樣子時握著焦點的那一顆,焦點留在它身上(鍵盤使用者縮放視窗時焦點不掉)。世界級對照:Adobe React Spectrum ActionGroup `buttonLabelBehavior="collapse"`「the text is visible if space is available, and hidden when space is limited」「The labels will be automatically shown in tooltips when collapsed.」「The text is always visible when the item is collapsed into a menu.」(<https://react-spectrum.adobe.com/react-spectrum/ActionGroup.html>;它整組一起收,本 DS 逐顆宣告);Fluent UI CommandBar 每顆可設 `iconOnly`「Show only an icon for this item, not text.」,放不下時由 `onReduceData`「Custom function to reduce data if items do not fit in a given space.」一步一步縮(<https://github.com/microsoft/fluentui/blob/master/packages/react/src/components/CommandBar/CommandBar.types.ts>);Windows Ribbon 每顆控件在各尺寸宣告 `IsLabelVisible`,依 `ScalingPolicy` 由大到小縮,最後才收成 `Popup`(<https://learn.microsoft.com/en-us/windows/win32/windowsribbon/windowsribbon-templates>)。範例 `action-bar.stories.tsx`「收合量測:末端溢出先收文字」;閘同一支 `scripts/action-bar-toolbar-invariant.mjs`「收文字」段。
 
 ### 搜尋框(業務層裡唯一可壓縮的項目;2026-09-16)
 

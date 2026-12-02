@@ -16,11 +16,13 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { runClosedGit } from './lib/closed-tool-execution.mjs'
+import { backlogMentions, compareVersions, LEDGER_REPO_PATH, ledgerSections } from '../packages/design-system/tools/changes/ledger.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const ITEMS_PATH = 'governance/backlog/items.json'
 export const VIEW_PATH = 'governance/backlog/user-view.md'
 export const SCHEMA_PATH = 'infra/governance/schemas/backlog.schema.json'
+const VERSION_REF = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/
 const OPEN_STATUSES = new Set(['open', 'in-progress', 'blocked'])
 const USER_KINDS = new Set(['user-directed', 'user-decision'])
 
@@ -61,6 +63,9 @@ export function validateBacklog(doc, schema) {
   const openRoots = new Map()
   const openQuotes = new Map()
   const orders = new Map()
+  // README 第 8 條補強(2026-12-01):user 說過「不用管 / 已定案、不要再來」的根因(帶 userHold 的項,含已 dropped 的)不得換一個編號重開。
+  // 錨:類別色實心底前景(綠色配白是基準,user 2026-11-26 定)被以 WCAG 3:1 為由重新列成決策題,user:「我他媽不是已經說過 tag 那題了嗎？…你他媽不要再來給我亂」。
+  const heldRoots = new Map(doc.items.filter(item => item.userHold).map(item => [item.rootCause, item.id]))
   for (const item of doc.items) {
     if (ids.has(item.id)) fail(errors, `${item.id}: id 重複`)
     ids.add(item.id)
@@ -69,10 +74,12 @@ export function validateBacklog(doc, schema) {
       oldIds.set(old, item.id)
     }
     if (!OPEN_STATUSES.has(item.status)) continue
+    if (!item.userHold && heldRoots.has(item.rootCause)) fail(errors, `${item.id}: rootCause「${item.rootCause}」是 user 說過不用管 / 已定案的事(${heldRoots.get(item.rootCause)} 的 userHold)—— 不得另開一項重提,user 自己提起才重啟`)
     if (openRoots.has(item.rootCause)) fail(errors, `${item.id}: rootCause「${item.rootCause}」與未結項 ${openRoots.get(item.rootCause)} 重複 —— 同根因要合成一項`)
     openRoots.set(item.rootCause, item.id)
     for (const source of item.source || []) {
-      const key = source.quote.replace(/\s+/g, '')
+      // 同一句話 = 同一天、同字。只比字會把不同天的短句(例:11-28 與 12-01 各一句「照你建議」)誤判成同一句(2026-12-01)
+      const key = `${source.date}|${source.quote.replace(/\s+/g, '')}`
       if (openQuotes.has(key)) fail(errors, `${item.id}: 原話「${source.quote.slice(0, 24)}…」已在未結項 ${openQuotes.get(key)} —— 同一句話只能對應一項`)
       openQuotes.set(key, item.id)
     }
@@ -84,11 +91,60 @@ export function validateBacklog(doc, schema) {
   return errors
 }
 
+/**
+ * README 第 10 條:做完的對到變更帳本(packages/design-system/ds-changes.json 的 backlog;讀法 = ledger.mjs backlogMentions)。
+ *   正 → 帳:done 且 doneRef 是版號 → 那一版的條目(或補登它的勘誤)寫到它,或那一版或之後的 noVisibleChange 寫到它。
+ *   帳 → 正:帳本寫到的編號存在、是 done(下游會照它拿掉暫時做法,未結的不准寫);doneRef 是版號時版本對得上。
+ * 起因(2026-12-01,BL-066):帳本整份只出現一次待辦編號,下游的「等上游」列與暫時做法對不到「這一版修好了」,151 / 153 修好的到 157 才發現。
+ */
+export function ledgerBacklogProblems(doc, ledger) {
+  const errors = []
+  let mentions
+  let newest
+  try {
+    mentions = backlogMentions(ledger)
+    newest = ledgerSections(ledger).at(-1)?.[0]
+  } catch (error) { return [`${LEDGER_REPO_PATH}: ${error.message}`] }
+  const items = new Map(doc.items.map(item => [item.id, item]))
+  for (const m of mentions) {
+    const where = `${LEDGER_REPO_PATH} releases["${m.section}"] ${m.via === 'noVisibleChange' ? 'noVisibleChange' : m.via === 'errata' ? `errata(supersedes ${m.entry})` : m.entry}`
+    const item = items.get(m.id)
+    if (!item) { fail(errors, `${where}: backlog 指向不存在的 ${m.id}`); continue }
+    if (item.status !== 'done') { fail(errors, `${where}: 寫 ${m.id} 已解掉,但正本是 ${item.status} —— backlog 只寫做完的編號(做一部分的不寫;已登記解掉的不改回未結,回歸另開新項)`); continue }
+    if (!VERSION_REF.test(item.doneRef)) continue
+    if (m.via === 'noVisibleChange') {
+      if (compareVersions(item.doneRef, m.section) > 0) fail(errors, `${where}: ${m.id} 的 doneRef ${item.doneRef} 比這一節新 —— 寫在做完那一版或之後的節`)
+    } else if (m.resolvedIn !== item.doneRef) {
+      fail(errors, `${where}: ${m.id} 的 doneRef 是 ${item.doneRef},這一條在 ${m.resolvedIn} —— 只在做完那一版的條目寫(更早的條目漏寫用下一版的勘誤補登)`)
+    }
+  }
+  for (const item of doc.items) {
+    if (item.status !== 'done' || !VERSION_REF.test(item.doneRef ?? '')) continue
+    if (newest && compareVersions(item.doneRef, newest) > 0) { fail(errors, `${item.id}: doneRef ${item.doneRef} 比帳本最新一節 ${newest} 還新`); continue }
+    const covered = mentions.some(m => m.id === item.id && (m.via === 'noVisibleChange' ? compareVersions(item.doneRef, m.section) <= 0 : m.resolvedIn === item.doneRef))
+    if (!covered) {
+      fail(errors, `${item.id}: done(doneRef ${item.doneRef}),但 ${LEDGER_REPO_PATH} 沒有寫到它 —— 在 releases["${item.doneRef}"] 解掉它的條目加 backlog: ["${item.id}"](那一節已發布 → 在最新一節加 errata { supersedes: <條目 id>, backlog: ["${item.id}"] });沒有畫面 / API 變化 → noVisibleChange 寫 { backlog: ["${item.id}"], reason }`)
+    }
+  }
+  return errors
+}
+
 const escapeCell = (value) => String(value).replace(/\|/g, '\\|').replace(/\n/g, ' ')
 const STATUS_LABEL = { open: '未開始', 'in-progress': '進行中', blocked: '暫停', done: '完成', dropped: '不做' }
 
+/**
+ * 現在可以拿去問 user 的題目(README 第 9 條:決策頁只從這份出題)。
+ * 只收「未結、沒卡住、user 沒明示暫緩」的 user-decision 與 AI 判定要問的 askUser;做完的、不做的、userHold 的一律不出題。
+ */
+export function decisionCandidates(doc) {
+  return doc.items.filter(item => (item.status === 'open' || item.status === 'in-progress')
+    && !item.userHold && (item.kind === 'user-decision' || item.askUser === true))
+}
+
 export function renderUserView(doc) {
-  const userItems = doc.items.filter(item => USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status))
+  // userHold(user 明示暫緩 / 不用管)不進表格,只在最後一行列編號 —— user 2026-12-01:「確保已經做完的或是我明示不用管的不要來擾亂」
+  const held = doc.items.filter(item => item.userHold && OPEN_STATUSES.has(item.status))
+  const userItems = doc.items.filter(item => USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status) && !item.userHold)
     .sort((left, right) => left.order - right.order)
   const engineeringOpen = doc.items.filter(item => !USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status))
   const askUser = engineeringOpen.filter(item => item.askUser).length
@@ -113,6 +169,7 @@ export function renderUserView(doc) {
     ...rows,
     '',
     `AI 自己處理中 ${engineeringOpen.length} 項(不列明細,照價值閘分批自動做)。其中 ${askUser} 項 AI 判定要你拍板、還沒正式問過你(下一份決策頁一次問,問了才進上表);${humanOnly} 項卡在只有你能做的動作(需要時只問一個確切動作)。已完成 ${done} 項、不做 ${dropped} 項。`,
+    ...(held.length ? ['', `你說先不用管的 ${held.length} 項(不列、不問,你提起時才拿出來):${held.map(item => item.id).join('、')}。`] : []),
     '',
   ].join('\n')
 }
@@ -193,6 +250,7 @@ export function checkRepository(root = ROOT) {
   if (errors.length) return errors
   const { files, registry } = repositorySnapshot(root)
   errors.push(...scanSingleHome({ files, registry, knownIds: new Set(doc.items.map(item => item.id)) }))
+  errors.push(...ledgerBacklogProblems(doc, readJson(root, LEDGER_REPO_PATH)))
   let view = ''
   try { view = readFileSync(resolve(root, VIEW_PATH), 'utf8') } catch { /* 缺檔 = 過期 */ }
   if (view !== renderUserView(doc)) fail(errors, `${VIEW_PATH} 不是最新:跑 npm run governance:generate`)
@@ -251,6 +309,87 @@ function selftest(root = ROOT) {
   expect('弄壞:active 規劃文件含未結表', scan([], { documents: [...snapshot.registry.documents, { path: 'governance/planning/x.md', status: 'active', text: '| id | 項目 | 狀態 |\n|---|---|---|\n| A1 | 某事 | 待做(工程) |' }] }), true)
   const staleView = renderUserView({ ...doc, items: doc.items.slice(1) })
   expect('弄壞:視圖過期(少一項)', staleView === renderUserView(doc) ? [] : ['視圖過期'], true)
+  // userHold(README 第 8 條):暫緩的項不得標未結待做、不得 askUser;視圖表格與決策題都不得出現它
+  const heldSource = { date: '2026-12-01', quote: '先不用管', ref: 'selftest' }
+  broken = clone(); { const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); broken.items[index].userHold = heldSource }
+  expect('弄壞:userHold 的項還標 open', validateBacklog(broken, schema), true)
+  broken = clone(); { const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); Object.assign(broken.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩', askUser: true }) }
+  expect('弄壞:userHold 的項同時 askUser', validateBacklog(broken, schema), true)
+  {
+    const held = clone(); const index = held.items.findIndex(item => USER_KINDS.has(item.kind) && item.status === 'open')
+    Object.assign(held.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩' })
+    const heldId = held.items[index].id
+    expect('對照:userHold 合法(blocked)', validateBacklog(held, schema), false)
+    // 下面三格是「該綠」的回歸格:拿掉 renderUserView / decisionCandidates 裡的 userHold / status 過濾,它們就會紅
+    expect('對照:userHold 的項不在視圖表格(只在最後一行列編號)', renderUserView(held).includes(`| ${heldId} |`) ? ['出現在表格'] : [], false)
+    expect('對照:userHold 的項不進決策題', decisionCandidates(held).some(item => item.id === heldId) ? ['出現在決策題'] : [], false)
+  }
+  {
+    // user 說過不用管 / 已定案的根因(userHold,含 dropped)換一個編號重開 → 紅;只有那一項自己(dropped)→ 綠
+    const reopened = clone(); const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); const other = reopened.items.findIndex((item, i) => i !== index && item.kind === 'engineering' && item.status === 'open')
+    Object.assign(reopened.items[index], { userHold: heldSource, status: 'dropped', droppedReason: 'user 已定案' })
+    expect('對照:userHold 的項 dropped、沒有別項同根因', validateBacklog(reopened, schema), false)
+    reopened.items[other].rootCause = reopened.items[index].rootCause
+    expect('弄壞:user 說過不用管的根因換一個編號重開', validateBacklog(reopened, schema), true)
+  }
+  expect('對照:做完 / 不做的項不進決策題', decisionCandidates(doc).some(item => !OPEN_STATUSES.has(item.status)) ? ['做完的進了決策題'] : [], false)
+  // README 第 10 條:做完的對到帳本(ledgerBacklogProblems)。帳本與正本都從真實檔複製後各弄壞一處。
+  {
+    const ledger = readJson(root, LEDGER_REPO_PATH)
+    const cloneLedger = () => JSON.parse(JSON.stringify(ledger))
+    const base = ledgerBacklogProblems(doc, ledger)
+    const delta = errors => errors.filter(error => !base.includes(error))
+    expect('原樣:正本 done 項 ↔ 帳本 backlog', base, null)
+    const newest = ledgerSections(ledger).at(-1)[0]
+    // 拿掉某一項在帳本裡的每一筆登記(條目 / 勘誤 / noVisibleChange 的 backlog;空了就整筆拿掉)
+    const strip = (target, id) => {
+      for (const section of Object.values(target.releases)) {
+        for (const kind of ['changes', 'added', 'updated', 'errata', 'noVisibleChange']) {
+          if (!Array.isArray(section[kind])) continue
+          section[kind] = section[kind].flatMap((entry) => {
+            if (!entry.backlog?.includes(id)) return [entry]
+            const rest = entry.backlog.filter(x => x !== id)
+            if (rest.length) return [{ ...entry, backlog: rest }]
+            if (kind === 'errata' || kind === 'noVisibleChange') return []
+            const { backlog: _dropped, ...without } = entry
+            return [without]
+          })
+        }
+      }
+      return target
+    }
+    const olderDone = doc.items.find(item => item.status === 'done' && VERSION_REF.test(item.doneRef ?? '') && compareVersions(item.doneRef, newest) < 0)
+    const olderEntry = Object.values(ledger.releases[olderDone.doneRef]).flatMap(list => Array.isArray(list) ? list : []).find(entry => typeof entry.id === 'string')
+    expect(`弄壞:${olderDone.id}(done ${olderDone.doneRef})在帳本的登記全拿掉`, delta(ledgerBacklogProblems(doc, strip(cloneLedger(), olderDone.id))), true)
+    {
+      const fixed = strip(cloneLedger(), olderDone.id); fixed.releases[newest].errata = [...(fixed.releases[newest].errata ?? []), { supersedes: olderEntry.id, backlog: [olderDone.id] }]
+      expect('對照:同一項改用最新一節的勘誤補登', delta(ledgerBacklogProblems(doc, fixed)), false)
+    }
+    {
+      const quiet = strip(cloneLedger(), olderDone.id); quiet.releases[newest].noVisibleChange = [...(quiet.releases[newest].noVisibleChange ?? []), { backlog: [olderDone.id], reason: '對照組。' }]
+      expect('對照:同一項改用最新一節 noVisibleChange 補登', delta(ledgerBacklogProblems(doc, quiet)), false)
+    }
+    {
+      const earlier = ledgerSections(ledger).map(([v]) => v).filter(v => compareVersions(v, olderDone.doneRef) < 0).at(-1)
+      const tooEarly = strip(cloneLedger(), olderDone.id); tooEarly.releases[earlier].noVisibleChange = [...(tooEarly.releases[earlier].noVisibleChange ?? []), { backlog: [olderDone.id], reason: '對照組。' }]
+      expect('弄壞:noVisibleChange 寫在比 doneRef 舊的節', delta(ledgerBacklogProblems(doc, tooEarly)), true)
+    }
+    {
+      const wrongVersion = cloneLedger(); const other = Object.entries(wrongVersion.releases).find(([v, s]) => v !== olderDone.doneRef && (s.updated ?? []).length)
+      other[1].updated[0] = { ...other[1].updated[0], backlog: [...new Set([...(other[1].updated[0].backlog ?? []), olderDone.id])] }
+      expect('弄壞:條目寫在跟 doneRef 不同的版本', delta(ledgerBacklogProblems(doc, wrongVersion)), true)
+    }
+    const openItem = doc.items.find(item => OPEN_STATUSES.has(item.status))
+    const withOpen = cloneLedger(); withOpen.releases[newest].noVisibleChange = [...(withOpen.releases[newest].noVisibleChange ?? []), { backlog: [openItem.id], reason: '對照組。' }]
+    expect('弄壞:帳本寫到未結項(做一部分)', delta(ledgerBacklogProblems(doc, withOpen)), true)
+    const missingId = `BL-${'999'}`
+    const withMissing = cloneLedger(); withMissing.releases[newest].noVisibleChange = [...(withMissing.releases[newest].noVisibleChange ?? []), { backlog: [missingId], reason: '對照組。' }]
+    expect('弄壞:帳本寫到不存在的編號', delta(ledgerBacklogProblems(doc, withMissing)), true)
+    {
+      const reopened = clone(); const item = reopened.items.find(x => x.id === olderDone.id); Object.assign(item, { status: 'open', verifiedAt: 'c706cbf7' }); delete item.doneRef
+      expect('弄壞:帳本登記解掉的項在正本改回未結', delta(ledgerBacklogProblems(reopened, ledger)), true)
+    }
+  }
   const failed = results.filter(ok => !ok).length
   console.log(`\n═══ backlog selftest ${results.length - failed}/${results.length} PASS ═══`)
   return failed === 0
@@ -274,8 +413,17 @@ if (isMain) {
       console.log('Backlog PASS: 正本、單一住處、視圖皆一致')
     } else if (mode === '--selftest') {
       if (!selftest(root)) process.exit(1)
+    } else if (mode === '--decisions') {
+      const doc = readJson(root, ITEMS_PATH)
+      const errors = validateBacklog(doc, readJson(root, SCHEMA_PATH))
+      if (errors.length) throw new Error(errors.join('\n  '))
+      const list = decisionCandidates(doc)
+      for (const item of list) console.log(`${item.id}\t${item.kind}${item.askUser ? '(askUser)' : ''}\t${item.title}`)
+      console.log(`決策題候選 ${list.length} 項(README 第 9 條:決策頁只從這份出題;做完、不做、userHold 的不在內)`)
+      // 出題前先對一次:下面這些是 user 說過不用管 / 已定案的事,新題目碰到同一件事就不要出(README 第 8 條)
+      for (const item of doc.items.filter(entry => entry.userHold)) console.log(`不得再問\t${item.id}\t${item.rootCause}\t「${item.userHold.quote.slice(0, 40)}」`)
     } else {
-      console.error('用法: node scripts/backlog.mjs --generate|--check|--selftest [--root <dir>]')
+      console.error('用法: node scripts/backlog.mjs --generate|--check|--selftest|--decisions [--root <dir>]')
       process.exit(2)
     }
   } catch (error) {

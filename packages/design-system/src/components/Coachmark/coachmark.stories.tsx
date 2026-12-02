@@ -1,18 +1,20 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Sparkles, Bot, Users, FolderPlus, Keyboard, MousePointer2, Command } from 'lucide-react'
+import { Sparkles, Bot, Users, FolderPlus, Keyboard, MousePointer2, Command, Save } from 'lucide-react'
 import { Coachmark } from './coachmark'
 import { MediaGradient } from './coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { openOverlayDocsStory } from '@/design-system/stories-helpers/overlay/open-overlay-docs'
 
 const meta: Meta = {
   title: 'Design System/Components/Coachmark/展示',
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '錨定在介面元素旁的短篇引導浮層，可串成步驟介紹新功能或關鍵操作。只在使用者需要情境式教學時使用，不承載必須立即處理的警告。' } },
+    docs: { description: { component: '錨定在介面元素旁的短篇引導浮層(不指定錨點時固定在畫面右下角)，可串成步驟介紹新功能或關鍵操作。只在使用者需要情境式教學時使用，不承載必須立即處理的警告。' } },
   },
 }
 export default meta
@@ -165,6 +167,96 @@ export const TipsMultiStep: Story = {
   name: '多步提示',
   parameters: { ...stepTourParameters, docs: { description: { story: '`kind="tips"` 的標題列文字是「使用技巧」(`new-features` 是「新功能介紹」),兩者都由元件內建對照表帶出,不必自己寫。' } } },
   render: () => <StepTour steps={tipSteps} kind="tips" />,
+}
+
+// ── 不指定錨點:固定在畫面右下角(coachmark.spec.md「固定在畫面右下角(不指定錨點)」)───────────────
+
+// inert:React 18 要空字串、19 要 boolean(同 patterns/overlay-surface/overlay-surface.stories.tsx)
+const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: '' }) as object
+
+const SWIMLANES = [
+  { owner: '林怡君', cards: 3 },
+  { owner: '陳志明', cards: 2 },
+  { owner: '王小華', cards: 1 },
+]
+
+/**
+ * 圖區示意:看板依負責人分泳道的縮圖(coachmark.spec.md「Media 區規則」示意圖)。
+ * 全用本來就不能互動的標記畫(div / span;沒有 button、tabindex、事件),整塊 inert + aria-hidden —— 要講的事寫在卡片的標題與說明。
+ * 底色是跳脫 DS 外觀的漸層,畫出來的架構(負責人一列、工作卡排在右邊)看得出是原系統的看板。
+ */
+function SwimlaneIllustration() {
+  return (
+    <div
+      {...INERT_SPREAD}
+      aria-hidden
+      className="flex h-full w-full items-center justify-center p-[var(--layout-space-loose)]"
+      style={{ background: 'linear-gradient(135deg, var(--color-blue-6) 0%, var(--color-indigo-6) 100%)' }} // @primitive-color-allow: 圖區示意的風格配色可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖;同 coachmark-story-helpers.tsx MediaGradient 的漸層)
+    >
+      {/* @layout-space-magic-ok: 圖區示意縮圖(看板泳道縮小畫成一張圖,inert + aria-hidden)內部的間距照縮圖比例固定、不隨密度 —— 規格沒寫這個值、不由 AI 補進規格(F-S7);2026-12-01 新增(0.1.0-beta.158,BL-120) */}
+      <div className="flex w-full flex-col gap-2 rounded-md bg-surface-raised p-2 shadow-[var(--elevation-100)]">
+        {SWIMLANES.map((lane) => (
+          // @layout-space-magic-ok: 圖區示意縮圖(看板泳道縮小畫成一張圖,inert + aria-hidden)內部的間距照縮圖比例固定、不隨密度 —— 規格沒寫這個值、不由 AI 補進規格(F-S7);2026-12-01 新增(0.1.0-beta.158,BL-120)
+          <div key={lane.owner} className="flex items-center gap-2">
+            <span className="w-12 shrink-0 text-caption text-fg-secondary">{lane.owner}</span>
+            {/* @layout-space-magic-ok: 圖區示意縮圖(看板泳道縮小畫成一張圖,inert + aria-hidden)內部的間距照縮圖比例固定、不隨密度 —— 規格沒寫這個值、不由 AI 補進規格(F-S7);2026-12-01 新增(0.1.0-beta.158,BL-120) */}
+            <div className="flex flex-1 gap-1">
+              {Array.from({ length: 3 }, (_, i) => (
+                <span key={i} className={i < lane.cards ? 'h-4 flex-1 rounded-md border border-border bg-surface' : 'h-4 flex-1'} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Jira 式 Sprint 看板頁 + 右下角的新功能介紹:不傳錨點(children),卡片進頁面就出現(這裡受控;非受控傳 defaultOpen)。
+ * 「儲存檢視」跳一則 Toast:Toast 暫時蓋在卡片上、消失後卡片完整露出(兩邊都不讓位,toast.spec.md「落點」〔UD-H31〕)。
+ */
+function SprintBoardPage() {
+  const [open, setOpen] = React.useState(true)
+  return (
+    <div className="flex min-h-dvh flex-col gap-[var(--layout-space-tight)] p-[var(--layout-space-loose)]">
+      <h1 className="text-h4 text-foreground">行動 App 改版 · Sprint 24</h1>
+      <p className="text-body text-fg-secondary">12 項工作 · 剩 4 天</p>
+      <div>
+        <Button
+          variant="tertiary"
+          startIcon={Save}
+          onClick={() => toast({ title: '檢視已儲存', description: '下次打開看板會沿用這個分組與篩選' })}
+        >
+          儲存檢視
+        </Button>
+      </div>
+      <Coachmark
+        open={open}
+        onOpenChange={setOpen}
+        kind="new-features"
+        image={<SwimlaneIllustration />}
+        title="看板可以依負責人分泳道"
+        description="在看板右上角的「分組」選「負責人」,每個人的工作排成一列,誰手上卡住一眼就看得出來。"
+        onNext={() => setOpen(false)}
+        isLastStep  /* single-step → CTA = 「知道了」;有 kind → 標題列帶 × */
+      />
+      <Toaster />
+    </div>
+  )
+}
+
+export const CornerFeatureAnnouncement: Story = {
+  name: '固定在畫面右下角的新功能介紹',
+  parameters: {
+    // 卡片 position: fixed 落在 story 畫面的右下角:docs 頁每則 story 各自進 iframe(否則外框的 transform 讓它落在外框角落、疊到別則上;
+    // 同 stories-helpers/overlay/open-overlay-docs.ts 的理由)
+    layout: 'fullscreen',
+    docs: {
+      story: openOverlayDocsStory('560px'),
+      description: { story: '不傳錨點(`children`)時,卡片固定在畫面右下角,離右、下的距離與 Toast 相同(窄螢幕跟著 Toast 變小);卡片長相、按鈕、× 規則與錨定時完全一樣。開啟時不搶焦點:鍵盤按 ⌥T / Alt+T 跳進卡片,焦點在卡片裡時按 Esc 關閉;點頁面別處不會關。按「儲存檢視」看 Toast 暫時蓋在卡片上、消失後卡片完整露出。' } },
+  },
+  render: () => <SprintBoardPage />,
 }
 
 // ── test-only:捲動回歸量測夾具(閘 scripts/overlay-story-contract-invariant.mjs R20)──

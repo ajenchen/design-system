@@ -74,6 +74,7 @@ export type {
 export {
   AppShell,
   AppShellAside,
+  SkipToMain,
   useAppShell,
 } from './components/AppShell/index'
 export type {
@@ -140,16 +141,29 @@ export type {
 } from './components/Button/index'
 export {
   Calendar,
+  CalendarAddEventSourceButton,
+  CalendarCreateButton,
+  CalendarEventSourceItem,
+  CalendarNavigation,
+  CalendarNextButton,
+  CalendarPrevButton,
+  CalendarTitle,
+  CalendarTodayButton,
+  CalendarViewSwitch,
 } from './components/Calendar/index'
 export type {
+  CalendarAddEventSourceButtonProps,
   CalendarCategory,
   CalendarEvent,
   CalendarEventDetail,
   CalendarEventPatch,
   CalendarEventSegment,
+  CalendarEventSource,
+  CalendarEventSourceItemProps,
   CalendarLabels,
   CalendarProps,
   CalendarView,
+  CalendarViewOption,
 } from './components/Calendar/index'
 export {
   Carousel,
@@ -218,6 +232,16 @@ export type {
   ComboboxTagRenderState,
 } from './components/Combobox/index'
 export {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+} from './components/ContextMenu/index'
+export type {
+  ContextMenuContentProps,
+  ContextMenuProps,
+  ContextMenuTriggerProps,
+} from './components/ContextMenu/index'
+export {
   DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS,
   DATA_TABLE_DEFAULT_LABELS,
   DATA_TABLE_FILTER_PANEL_DEFAULT_LABELS,
@@ -229,6 +253,7 @@ export {
   DataTableSortManager,
   MIN_COLUMN_WIDTH,
   createEmptyFilterTree,
+  dataTableStandardRowHeight,
   dataTableVariants,
   distributeColumnWidths,
   evaluateTree,
@@ -325,11 +350,14 @@ export {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldLabelAction,
+  fieldChromeVariants,
   useFieldState,
   useFormValidation,
 } from './components/Field/index'
 export type {
   FieldGroupProps,
+  FieldLabelActionProps,
   FieldLabelProps,
   FieldMode,
   FieldProps,
@@ -721,6 +749,7 @@ export type {
 //   - components/LinkInput:LinkInputViewEditAction
 //   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
+//   - components/Popover:PopoverSurface
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface
 //   - components/Toast:ToastSurfaceProps
@@ -741,18 +770,26 @@ export type {
 //   - lib/composite-field-focus.ts:isWithinCompositeField(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:useCompositeFieldBlur(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - patterns/element-anatomy:ItemInlineAction
 //   - patterns/element-anatomy:ItemInlineActionButton
 //   - patterns/element-anatomy:ItemInlineActionButtonProps
 //   - patterns/element-anatomy:ItemInlineActionProps
+//   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:TruncatedText
 //   - patterns/element-anatomy:TruncatedTextProps
 //   - patterns/element-anatomy:rowEndSuffixStyle
+//   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_NARROW_QUERY(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_OFFSET(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-after-trigger.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/focusable-disabled.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/ime-composition.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/layout-box.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-density.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -764,11 +801,13 @@ export type {
 //   - lib/pointer-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/press-settle.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/roving-list-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/toggle-under-tooltip.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - tokens/motion/closed-end-state.ts(每個出口都標 @internal;subpath 仍有)
 
 // ─── Tokens(JS mirrors — token SSOT 程式面)──────────────────────────────
 export * from './tokens/categorical-color'
-export * from './tokens/elevation/overlay-geometry'
+export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorPosition, halfRowCap } from './tokens/elevation/overlay-geometry'
+export type { OverlayRect, OverlaySize } from './tokens/elevation/overlay-geometry'
 export * from './tokens/motion/disclosure-motion'
 export * from './tokens/motion/motion'
 export * from './tokens/motion/overlay-motion'
@@ -792,7 +831,10 @@ export { fieldOpenProps } from './lib/composite-field-focus'
 export * from './lib/drag-announcements'
 export * from './lib/drag-sortable-list'
 export * from './lib/drag-visual'
-export * from './lib/i18n/i18n-context'
+export * from './lib/i18n/en-us'
+export { I18nProvider, useI18n } from './lib/i18n/i18n-context'
+export type { I18nHookResult, I18nLabelValue, I18nLabels, I18nProviderProps, I18nTranslate } from './lib/i18n/i18n-context'
+export * from './lib/i18n/i18n-label-catalog'
 export * from './lib/multi-select-ordering'
 export * from './lib/overlay-coexistence'
 export * from './lib/utils'

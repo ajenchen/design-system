@@ -441,6 +441,10 @@ const TEMPLATE_GOVERNANCE_PROJECTIONS = Object.freeze([
 // 只在範本出生時給一份空的。內容 = audit-consumer-a11y.mjs emptyA11yDebtBaseline()(test-audit-consumer-a11y.mjs 逐位元組比對)。
 const TEMPLATE_A11Y_DEBT_SEED = join(ROOT, 'packages/design-system/ds-canonical/templates/a11y-debt-baseline.json')
 assertRegularSource(TEMPLATE_A11Y_DEBT_SEED, 'template a11y debt seed')
+// 範本附的空待辦正本(2026-12-01,BL-066):產品自有(managed-repos.json consumer-owned),同上不進受管 BOM、sync-all 不覆寫,只在範本出生時給;
+// 形狀與「等上游」的檢查在 consumer 檢查器 governance-check.mjs,規則在 consumer-governance.md「Backlog and handoff」。
+const TEMPLATE_BACKLOG_SEED = join(ROOT, 'packages/design-system/ds-canonical/templates/backlog/items.json')
+assertRegularSource(TEMPLATE_BACKLOG_SEED, 'template product backlog seed')
 for (const [destination, source] of Object.entries(MANAGED_FILE_SOURCES)) assertRegularSource(source, `consumer managed source ${destination}`)
 const managedRepositoryInventory = JSON.parse(readFileSync(MANAGED_REPOSITORY_INVENTORY_PATH, 'utf8'))
 const managedRepositoryInventorySchema = JSON.parse(readFileSync(MANAGED_REPOSITORY_INVENTORY_SCHEMA_PATH, 'utf8'))
@@ -1339,7 +1343,9 @@ export function buildCorpus({
     }
     const outPath = join(outDir, outRel)
     mkdirSync(dirname(outPath), { recursive: true })
-    writeFileSync(outPath, buf)
+    // keep the source's mode: a skill's shell scripts stay executable in every fork / template / npm copy
+    // (2026-12-01 BL-117: product-story-film's .sh files reached products as 644; outDir is rebuilt, so this creates)
+    writeFileSync(outPath, buf, { mode: statSync(srcFile).mode & 0o777 })
     lockEntries.push({ file: outRel, sha256: createHash('sha256').update(buf).digest('hex') })
   }
   const emitTree = (srcPath, outRel) => {
@@ -1569,7 +1575,7 @@ export function buildCorpus({
             // actionable pointer or a foreign-provider path.
             .replaceAll('scripts/gen-codex-adapter.mjs', 'canonical provider skill projection'))
         : target.content
-      emitRaw(`${skillArtifactRoot}/${relativeSkillPath}`, content, target.source)
+      emitRaw(`${skillArtifactRoot}/${relativeSkillPath}`, content, target.source, { mode: target.mode })
     }
     const providerSkills = [
       ...manifest.skills,
@@ -2076,6 +2082,8 @@ export function buildCorpus({
     cpSync(MANAGED_FILE_SOURCES[destination], target)
   }
   cpSync(TEMPLATE_A11Y_DEBT_SEED, join(templateGovernanceDir, 'a11y-debt-baseline.json'))
+  mkdirSync(join(templateGovernanceDir, 'backlog'), { recursive: true })
+  cpSync(TEMPLATE_BACKLOG_SEED, join(templateGovernanceDir, 'backlog/items.json'))
   for (const destination of TEMPLATE_SCHEMA_PROJECTIONS) {
     const target = join(templateRoot, destination)
     mkdirSync(dirname(target), { recursive: true })

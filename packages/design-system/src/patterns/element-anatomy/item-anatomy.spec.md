@@ -369,7 +369,7 @@ Row 集合是**內容(content)**,不是區段(region)。加 py 到 row 集合會
 
 ## Group auto-separation
 
-**跨 Menu-like 元件統一設計語言**。SSOT 段落:`MenuGroup` / `DropdownMenuGroup` / 未來的 `ContextMenuGroup` 等 row group primitives 共享此設計語言。
+**跨 Menu-like 元件統一設計語言**。SSOT 段落:`MenuGroup` / `DropdownMenuGroup` 等 row group primitives 共享此設計語言(右鍵選單 `ContextMenu` 直接用 `DropdownMenuGroup`,不另有 group 零件)。
 
 ### 設計語言
 
@@ -397,7 +397,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 
 ### 新增 group primitive 的檢查清單
 
-建立新的 Menu-like group 元件(例 `ContextMenuGroup`、`CommandGroup` 擴充)時:
+建立新的 Menu-like group 元件(例 `CommandGroup` 擴充)時:
 
 1. **確認外層容器有沒有 `py-2`**
    - 有 → 用 Pattern B(`[&+&]:mt-2 [&+&]:pt-2 [&+&]:border-t [&+&]:border-divider`)
@@ -1021,7 +1021,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 | 屬性 | 值 | 原因 |
 |---|---|---|
 | padding-y | `calc((field-height - 1lh) / 2)` | 單行高度 = field-height，對齊 Button / Input |
-| padding-x | `var(--item-px, var(--field-px))`:裸選單 12;容器把 `--item-px` 設成 loose 時 16 / 大密度 24 | 見上方「Token: `--item-px`」 |
+| padding-x | `var(--item-px, var(--field-px))`:裸選單 12;容器把 `--item-px` 設成 loose 時 16 / 寬鬆密度 24 | 見上方「Token: `--item-px`」 |
 | prefix ↔ content gap | 8px (`gap-2`) | 緊湊但可辨識 |
 | 右端後綴 ↔ 內容的最小距離 | **= 本列右內距**(同上一列 padding-x,裸選單 12) | 見上方「列的右端後綴與內容的最小距離」(2026-11-29;修前是整列共用的 gap-2 = 8) |
 | suffix 之間 | 8px (`gap-2`) | tag / badge / endIcon / 開關之間的間距(不變) |
@@ -1193,6 +1193,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 - `calendar.spec.md`
 - `checkbox.spec.md`
 - `color.spec.md`
+- `context-menu.spec.md`
 - `data-table.spec.md`
 - `dropdown-menu.spec.md`
 - `element-anatomy.spec.md`

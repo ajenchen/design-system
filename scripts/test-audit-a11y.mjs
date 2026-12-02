@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  a11yShardIndex,
   applyA11yLinuxOnlyBaseline,
   buildA11yBaselineDocument,
   createA11yStoryCorpus,
@@ -173,6 +174,36 @@ assert.throws(
   /storyIdsSha256 does not match/,
   'a forged corpus digest must fail closed',
 )
+// 分片判定(2026-12-01 BL-046):兩則各落在哪一片由 story id 的雜湊決定;每一片只對基線的同一片 ——
+// 各片照實掃 → 各自綠;某一片少掃一則 / 掃進別片的 / 換成一則不在基線的 → 那一片紅(或 fail closed),聯集 = 全掃的判定
+{
+  const n = 2
+  const shardOf = id => a11yShardIndex(id, n)
+  assert.equal(shardOf(storyId), a11yShardIndex(storyId, n), 'shard index is a pure function of the story id')
+  // 找一個 n,讓兩則落在不同片(驗「各片各自對上」);n = 2 時若同片,改用 3..8 裡第一個分得開的
+  const split = [2, 3, 4, 5, 6, 7, 8].find(m => a11yShardIndex(storyId, m) !== a11yShardIndex(secondStoryId, m))
+  assert.ok(split, 'fixture stories must land in different shards for some n ≤ 8')
+  const decide = (k, ids, violations = {}) => evaluateA11yRegressionGate({ violationsByStory: violations, baselineDocument: twoStoryBaseline, scannedStoryIds: ids, shard: { k, n: split } })
+  const kA = a11yShardIndex(storyId, split), kB = a11yShardIndex(secondStoryId, split)
+  assert.equal(decide(kA, [storyId], results.violationsByStory).ok, true, 'each shard compared with its own slice of the baseline passes')
+  assert.equal(decide(kB, [secondStoryId]).ok, true, 'the other shard passes on its own slice')
+  const grown = structuredClone(results.violationsByStory)
+  grown[storyId][0].nodes += 1
+  const grownDecision = decide(kA, [storyId], grown)
+  assert.equal(grownDecision.ok, false, 'a node-count regression in the shard is still red')
+  assert.deepEqual(grownDecision.regressions.map(item => item.key), [fingerprint])
+  assert.throws(() => decide(kA, [storyId, secondStoryId], results.violationsByStory), /outside shard/, 'a story from another shard in the scan must fail closed')
+  // 換成一則不在基線的 story:它落在哪一片,那一片就多一則(unexpected);原本那則所在的片少一則(missing)
+  const replacement = ['fixture-select--default', 'fixture-tabs--default', 'fixture-menu--default', 'fixture-card--default'].find(id => a11yShardIndex(id, split) === kB)
+  assert.ok(replacement, 'need a replacement story landing in the second story shard')
+  const replaced = decide(kB, [replacement])
+  assert.equal(replaced.ok, false, 'same-count replacement inside one shard must fail closed')
+  assert.deepEqual([replaced.corpus.missingStoryIds, replaced.corpus.unexpectedStoryIds], [[secondStoryId], [replacement]])
+  const dropped = decide(kB, [secondStoryId, replacement])
+  assert.equal(dropped.ok, false, 'an extra story not in the baseline is red in the shard it lands in')
+  assert.throws(() => evaluateA11yRegressionGate({ violationsByStory: {}, baselineDocument: twoStoryBaseline, scannedStoryIds: [storyId], shard: { k: 2, n: 2 } }), /shard must be/)
+}
+
 assert.throws(
   () => evaluateA11yScanIntegrity({ [storyId]: [{ id: 'audit-error', nodes: 0 }] }),
   /nodes must be a positive safe integer/,
@@ -181,8 +212,10 @@ assert.throws(
 
 assert.deepEqual(
   parseA11yAuditArgs(['--verbose', '--story=2', '--tag=button']),
-  { limit: 2, tag: 'button', verbose: true, gate: false, writeBaseline: false },
+  { limit: 2, tag: 'button', verbose: true, gate: false, writeBaseline: false, shard: null },
 )
+// 分片(2026-12-01 BL-046):只准跟 --gate 一起用;k / n 寫法封閉
+assert.deepEqual(parseA11yAuditArgs(['--gate', '--shard=1/2']).shard, { k: 1, n: 2 })
 for (const unsafeArgs of [
   ['--gate', '--story=1'],
   ['--gate', '--tag=button'],
@@ -191,6 +224,13 @@ for (const unsafeArgs of [
   ['--gate', '--gate'],
   ['--unknown'],
   ['--story=0'],
+  ['--shard=0/2'],
+  ['--baseline-write', '--shard=0/2'],
+  ['--gate', '--shard=2/2'],
+  ['--gate', '--shard=0/9'],
+  ['--gate', '--shard=0/0'],
+  ['--gate', '--shard=a/2'],
+  ['--gate', '--shard=0/2', '--shard=1/2'],
 ]) {
   assert.throws(() => parseA11yAuditArgs(unsafeArgs), /a11y audit gate blocked/, `unsafe argv must be rejected:${unsafeArgs.join(' ')}`)
 }

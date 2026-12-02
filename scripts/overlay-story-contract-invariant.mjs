@@ -29,12 +29,16 @@
  *         提示的讀屏描述(2026-11-28,R26;tooltip.spec.md「A11y 預設」):滑過觸發點打開提示後讀無障礙樹 —— 說明跟觸發點的讀屏名稱同字
  *         (InfoTooltip ⓘ、Button / SegmentedControl 純圖示)時觸發點沒有描述,不同字(Tag 截斷全文、Calendar 事件方塊)時描述 = 提示全文。
  *         為什麼擴這支、不另開:Tooltip 在本閘「浮層家族」範圍、R7 已守浮層的 aria-describedby,沒有別支閘量提示開著時的讀屏名稱與描述。
+ *         浮層裡勾選清單的讀屏狀態(2026-12-01,R27,BL-162;command.spec.md「A11y 預設」勾選列):Popover「依狀態篩選」、SelectMenu 多選、
+ *         行事曆「來源」浮層各點一列切換後讀無障礙樹,每一列的 checked = 勾選框畫的狀態(cmdk 的 aria-selected 跟游標,不算)。
+ *         為什麼擴這支:三格都是浮層範例、R26 已在這裡讀無障礙樹,小修不另開閘(AGENTS.md「分診與預算」)。
  *   紅:任一列不符 → 逐列點名 exit 1。`--selftest`:靜態每列注入一個修前形狀(2026-10-20 前的原始碼片段)必須紅在那一列;
  *       真建置每列在頁面上拆掉修法(拿掉字色 / 陰影、移一則說明、把觸發點設成不可聚焦、換掉 CTA 的事件、拿掉欄的主題、
  *       寫回懸空的 aria-describedby、把卡片移開、把標題改回舊名、把地標名稱改回英文、把按鈕字改回英文、把兩個欄位值對調、拿掉欄位值的 break-words、
  *       把 break-words 換成 break-all、把溢出清單改成橫排、把 Coachmark 頁腳改成靠左、Coachmark 媒體區上方 / 左邊各多 4px、
  *       Coachmark 外殼壓回置中觸發點時的可用高度 370px、Coachmark 內容區改成不縮、兩欄 dialog 的標題列只蓋左半 / × 搬到右欄右上角浮著 /
- *       兩欄共用一條捲軸 / 右欄頂端多一條標題列 / 右欄上方改成 8、提示的觸發點同字時寫回 aria-describedby 而不同字時拿掉它)必須紅在那一列 —— 少一列沒紅 = 量具沒在量它宣稱的東西 → exit 1;
+ *       兩欄共用一條捲軸 / 右欄頂端多一條標題列 / 右欄上方改成 8、提示的觸發點同字時寫回 aria-describedby 而不同字時拿掉它、
+ *       勾選列的選項拿掉 aria-checked)必須紅在那一列 —— 少一列沒紅 = 量具沒在量它宣稱的東西 → exit 1;
  *       另有「乾淨對照」:注入本來就正確的歷史句(S5)不得讓任何一列紅 —— 防止量具把對的東西判錯、逼人改寫正確的句子(M37)。
  *       對修前建置(`--build=<修前 storybook-static>`)跑 = 天然對照組。
  *   綠: 現行原始碼與建置每列都量到且符合;找不到要量的元素、story 開不起來、建置缺 = 儀器失效(exit 2,M37:沒量到 ≠ 沒發生),不讀成通過。
@@ -47,6 +51,8 @@
  * S14(人員名片只有一個建構器)、R13 對照改 break-words、R14(多字值只在空白處斷)、R15(深色溢出清單每人一列)、R16(Coachmark 頁腳靠右、primary 最右)。
  * 2026-11-29 S10「spec 說接了 I18nProvider」量性質不量代理(M37):文案物件被同資料夾另一支的文案物件繼承、由那一支呼叫 useI18n 再整份傳進來,也算接上
  *(Calendar 詳情:calendar-event-detail.tsx 的 CalendarEventDetailLabels ← calendar.tsx CalendarLabels extends);對照組 s10d 紅(繼承的那支也沒讀)/ 乾淨對照 s10e 不紅。
+ * 2026-12-01 S10「讀 I18nProvider」認 useI18n() 與 useI18nLabels() 兩個 hook(BL-087:整份預設字物件交給 useI18nLabels 的 FileViewer / BulkActionBar /
+ * horizontal-overflow 原本被量成「沒接」);乾淨對照 s10h 不紅、對照組 s10c(兩個都沒呼叫)仍紅。
  *
  * 用法:
  *   node scripts/overlay-story-contract-invariant.mjs                 靜態 + 真建置(預設 storybook-static)
@@ -292,6 +298,8 @@ function runStatic(files, { quiet = false } = {}) {
     src.split('\n').forEach((l, i) => { if (l.includes('「顯示欄位」') && !HISTORY_MARKER.test(l)) add('S7', `${rel}:${i + 1} 用「顯示欄位」稱呼選欄位的動作 —— 全 DS 叫「欄位顯示」(OV-V07 同族)`) })
   }
   // S12 同一支檔案裡,同一個人只有一組 ID / 員工編號(範例資料自洽,mindset #4;覆核 2026-10-21:hover-card.stories.tsx Ada Chen E-4821 vs 1048217)
+  // 物件字面值要帶下列任一人員欄位才算「人」(ProfileCard 的 JSX 寫法本來就是人,不受此限)
+  const S12_PERSON_KEYS = ['account', 'employeeNumber', 'email', 'avatar', 'avatarUrl', 'avatarSrc', 'department', 'jobTitle']
   for (const [rel, src] of files) {
     if (!/\.stories\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/')) continue
     const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -318,7 +326,10 @@ function runStatic(files, { quiet = false } = {}) {
       }
       if (ts.isObjectLiteralExpression(node)) {
         const name = str(prop(node, 'name'))
-        if (name) {
+        // 只算「人」的資料:S12 要守的是同一個**人**只有一組編號 —— 物件裡還要有人員欄位才算人(M37:「有 name + id」只是代理)。
+        // 2026-12-02 實量全 DS stories:有 name + id 而沒有人員欄位的 82 個物件全是檔案 / 行事曆來源 / 檢視 / 類別 / 頻道,0 個是人;
+        // 修前把 tabs.stories.tsx 分頁拖曳範例的 view-* 檢視(故意用 view- 前綴當「讀屏不念 id」的量測標記)當成人誤紅
+        if (name && S12_PERSON_KEYS.some((k) => prop(node, k))) {
           note(name, 'id', str(prop(node, 'id')) ?? str(prop(node, 'account')), node.getStart())
           note(name, 'employeeNumber', str(prop(node, 'employeeNumber')), node.getStart())
         }
@@ -394,17 +405,21 @@ function runStatic(files, { quiet = false } = {}) {
     // CalendarEventDetailLabels ← calendar.tsx `CalendarLabels extends CalendarEventDetailLabels`,Calendar 解析後把 labels 傳給詳情)——
     // 量的是「文案到得了 I18nProvider」這個性質本身(M37),不是「這一支檔自己呼叫了 useI18n」這個代理
     const ownLabels = [...src.matchAll(/export interface ([A-Z][A-Za-z]*Labels)\b/g)].map((m) => m[1])
-    const readViaSibling = siblings.some((k) => k !== rel && k.endsWith('.tsx') && !k.endsWith('.stories.tsx') && /\buseI18n\(/.test(files.get(k))
+    // 讀 I18nProvider 的兩個 hook:單字 useI18n(),或整份預設字物件 useI18nLabels()(2026-12-01 BL-087:FileViewer / BulkActionBar /
+    // horizontal-overflow 改用後者,只認 useI18n( 會把「接上了」量成「沒接」—— 同一個代理問題,M37)
+    const readsI18n = (s) => /\buseI18n(?:Labels)?\(/.test(s)
+    const readViaSibling = siblings.some((k) => k !== rel && k.endsWith('.tsx') && !k.endsWith('.stories.tsx') && readsI18n(files.get(k))
       && ownLabels.some((n) => new RegExp(`interface [A-Z][A-Za-z]*Labels extends[^{]*\\b${n}\\b`).test(files.get(k))))
     // 那一句點名了語系組(I18nProvider `boolean-value`…),而那一組的 t() 住在別的檔 = 講的是那個模組,不是這支元件(2026-11-30:
     // data-table.spec.md 寫唯讀布林格的讀屏字經 `boolean-value`(SelectionControl/boolean-value.tsx),被算成欄位顯示面板的宣稱 → 假紅;M37 量性質)
     const namedElsewhere = (l) => {
       const keys = [...l.matchAll(/I18nProvider(?:\s*的)?\s*`([a-z][a-z0-9-]*)[.`]/g)].map((m) => m[1])
-      return keys.length > 0 && keys.every((key) => [...files].some(([k, s]) => k !== rel && /\.tsx?$/.test(k) && s.includes(`t('${key}'`)))
+      return keys.length > 0 && keys.every((key) => [...files].some(([k, s]) => k !== rel && /\.tsx?$/.test(k)
+        && (s.includes(`t('${key}'`) || s.includes(`useI18nLabels('${key}'`) || s.includes(`resolveI18nLabels(t, '${key}'`))))
     }
     for (const spec of siblings.filter((k) => k.endsWith('.spec.md'))) {
       files.get(spec).split('\n').forEach((l, i) => {
-        if (/I18nProvider/.test(l) && !/還沒接|未接|尚未|沒有接/.test(l) && !/\buseI18n\(/.test(src) && !readViaSibling && !namedElsewhere(l)) s10.add(`${spec}:${i + 1} 說這支元件的文案經 I18nProvider,但 ${rel} 沒有呼叫 useI18n() —— 文件宣稱 ≠ 程式(M32 子規則;lib/i18n/README.md「Migration status」)`)
+        if (/I18nProvider/.test(l) && !/還沒接|未接|尚未|沒有接/.test(l) && !readsI18n(src) && !readViaSibling && !namedElsewhere(l)) s10.add(`${spec}:${i + 1} 說這支元件的文案經 I18nProvider,但 ${rel} 沒有呼叫 useI18n() / useI18nLabels() —— 文件宣稱 ≠ 程式(M32 子規則;lib/i18n/README.md「Migration status」)`)
       })
     }
   }
@@ -474,6 +489,7 @@ const ROWS = {
   R24: '兩欄 dialog:右欄沒有第二條標題列 —— 沒有 SurfaceHeader / <header>,捲動區從右欄頂端開始,欄內標題在捲動區裡隨內容捲(overlay-surface.spec.md「左導覽 + 右內容」+ header-canonical.spec.md「何時不用」)',
   R25: '兩欄 dialog:右欄內容上方 = tight(右欄照 layoutSpace 規則 2,第一個是標題 / 屬性清單等一般元素;兩欄頂端不要求對齊 —— overlay-surface.spec.md「左導覽 + 右內容」,user 2026-11-27 H24a)',
   R26: '開著的提示:說明跟觸發點的讀屏名稱同字時觸發點沒有描述(讀屏不念兩次),不同字時描述 = 提示全文(tooltip.spec.md「A11y 預設」2026-11-28)',
+  R27: '浮層裡的勾選清單(CommandItem checkbox):點一列切換後,讀屏的 checked 每一列都等於勾選框畫的狀態 —— 依狀態篩選、SelectMenu 多選、行事曆「來源」(command.spec.md「A11y 預設」2026-12-01,BL-162)',
 }
 const results = new Map()
 const mark = (id, ok, detail = []) => {
@@ -808,10 +824,12 @@ async function runRuntime({ mutateRow = null } = {}) {
         if (!marked) fail(`R26 ${what}:找不到觸發點(${sel})`)
         await settle(200)
         await page.hover('[data-r26-probe]', { timeout: 10_000 })
-        // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它)
+        // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它)。
+        // 切換項目(SegmentedControl / Chip)的 data-state 是選中記號(on / off),提示的開關狀態在 data-tooltip-state(lib/toggle-under-tooltip.tsx,2026-12-01)
         await waitFor((tip) => {
           const t = document.querySelector('[data-r26-probe]'), node = document.querySelector(tip)
-          return !!node && (/^(delayed|instant)-open$/.test(t?.getAttribute('data-state') ?? '') || t?.getAttribute('aria-describedby') === node.id)
+          const triggerOpen = ['data-state', 'data-tooltip-state'].some((a) => /^(delayed|instant)-open$/.test(t?.getAttribute(a) ?? ''))
+          return !!node && (triggerOpen || t?.getAttribute('aria-describedby') === node.id)
         }, OPEN_TIP, `${what} 的提示打開`)
         await settle(200)
         await mutate('R26')
@@ -828,6 +846,60 @@ async function runRuntime({ mutateRow = null } = {}) {
           if (name === tipText) fail(`R26 ${what}:讀屏名稱與提示同字「${name}」—— 這一格量不到「不同字」`)
           rec('R26', desc === tipText, `${what}:讀屏名稱「${name}」、描述「${desc}」≠ 提示全文「${tipText}」—— 不同字的說明被拿掉了`)
         }
+        await page.mouse.move(0, 0)
+      }
+      await cdp.detach().catch(() => {})
+    }
+
+    // R27 浮層裡的勾選清單,讀屏拿得到每一列勾了沒(2026-12-01,BL-162;command.spec.md「A11y 預設」勾選列):
+    // 點一列切換之後,讀瀏覽器算好的無障礙樹(CDP Accessibility.getPartialAXTree,不讀屬性 —— M37)裡每一個選項的 checked,
+    // 必須等於它的勾選框畫出來的狀態(勾 = true、沒勾 = false、部分 = mixed)。cmdk 的 aria-selected 跟的是反白游標:
+    // 被點的那一列剛好也是游標所在,修前讀屏把它念成「已選」—— 不管它是被勾上還是被點掉。
+    // 三格 = 同一個根因(CommandItem checkbox)的三個消費者;勾選框找不到、點了畫面沒變 = 儀器失效,不讀成通過。
+    {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Accessibility.enable')
+      const OPTION = '[cmdk-item][role="option"]'
+      const CHECK_CASES = [
+        ['design-system-components-popover-展示--open-snapshot', null, 'Popover 展示「開啟狀態」(依狀態篩選)'],
+        ['design-system-internal-selectmenu-展示--multi-select', '#storybook-root [role="combobox"]', 'SelectMenu 展示「多選」'],
+        ['design-system-components-calendar-展示--workspace-event-sources', null, 'Calendar 展示「多個來源」的「來源」浮層'],
+      ]
+      const drawn = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((o) => ({
+        name: o.textContent.replace(/\s+/g, ' ').trim(),
+        box: o.querySelector('button[role="checkbox"]')?.getAttribute('data-state') ?? null,
+      })), OPTION)
+      for (const [id, opener, what] of CHECK_CASES) {
+        await open(id)
+        if (opener) {
+          const t = await page.$(opener)
+          if (!t) fail(`R27 ${what}:找不到開清單的觸發點(${opener})`)
+          await t.click()
+        }
+        await waitFor((sel) => {
+          const all = [...document.querySelectorAll(sel)]
+          return all.length >= 2 && all.every((o) => o.querySelector('button[role="checkbox"]'))
+        }, OPTION, `${what} 的勾選列(至少兩列、每列有勾選框)`)
+        await settle(300)
+        const before = await drawn()
+        const target = await page.$$(OPTION).then((all) => all[1])
+        await target.click()
+        await waitFor(({ sel, was }) => document.querySelectorAll(sel)[1]?.querySelector('button[role="checkbox"]')?.getAttribute('data-state') !== was,
+          { sel: OPTION, was: before[1].box }, `${what}:點「${before[1].name}」之後勾選框換狀態`)
+        await settle(200)
+        await mutate('R27')
+        const after = await drawn()
+        const wrong = []
+        for (let i = 0; i < after.length; i++) {
+          const { result } = await cdp.send('Runtime.evaluate', { expression: `document.querySelectorAll(${JSON.stringify(OPTION)})[${i}]` })
+          if (!result.objectId) fail(`R27 ${what}:CDP 拿不到第 ${i + 1} 列`)
+          const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false })
+          const checked = nodes[0]?.properties?.find((p) => p.name === 'checked')?.value?.value ?? '(沒有)'
+          const want = { checked: 'true', unchecked: 'false', indeterminate: 'mixed' }[after[i].box]
+          if (String(checked) !== want) wrong.push(`「${after[i].name}」畫的是 ${after[i].box}、讀屏 checked = ${checked}`)
+        }
+        rec('R27', wrong.length === 0, `${what}(點了「${before[1].name}」之後):${wrong.join(';')}`)
+        await page.keyboard.press('Escape')
         await page.mouse.move(0, 0)
       }
       await cdp.detach().catch(() => {})
@@ -1326,6 +1398,8 @@ const MUTATIONS = {
     if (t.hasAttribute('aria-describedby')) t.removeAttribute('aria-describedby')
     else t.setAttribute('aria-describedby', tip.id)
   },
+  // R27:拿掉修法 = 回到 2026-12-01 前 —— 選項上沒有 aria-checked,只剩 cmdk 跟著游標走的 aria-selected
+  R27: () => { for (const o of document.querySelectorAll('[cmdk-item][role="option"]')) o.removeAttribute('aria-checked') },
   // R16:照 action-bar :109「沒有標題 → 靠左」的錯誤推論把頁腳改成靠左(單步卡)
   R16: () => { const card = document.querySelector('[role="dialog"].w-80'); const g = [...(card?.querySelectorAll('button') ?? [])].at(-1)?.closest('div')?.parentElement; if (g) g.style.justifyContent = 'flex-start' },
   // R15:2026-10-20 第一版修法 —— 溢出清單的名字直接放進 OverflowIndicator(ShrinkWrapList 橫排成一行)
@@ -1395,6 +1469,8 @@ const STATIC_MUTANTS = [
 
 /** 乾淨對照:本來就正確的寫法,注入後不得讓任何一列紅(S5:be2f1324 的兩句歷史句 —— 2026-10-20 曾因量具只認「同一行寫出接班者」被改寫) */
 const STATIC_CLEAN = [
+  // S12:同名、不同 id 的**不是人**的資料(分頁檢視;tabs.stories.tsx 分頁拖曳範例的形狀)→ 不紅
+  ['packages/design-system/src/__selftest__/clean-views.stories.tsx', "const a = [{ id: 'list', name: '清單', type: 'list' }]\nconst b = [{ id: 'view-list', name: '清單' }]"],
   ['packages/design-system/src/__selftest__/clean-ime.ts', '// 2026-10-01 上午曾在這裡放 `withImeSafeEscape`(浮層的 `onEscapeKeyDown`:組字中的 Esc 不關那一層)。同日下午「這一下 Esc 由誰處理」'],
   ['packages/design-system/src/__selftest__/clean-focus-return.ts', ' * 2026-09-30 之前的五份:Command `returnFocusAfterCommandClose`(SelectMenu / AgentPanel 歷史 / CommandDialog)、Sidebar 窄版抽屜、\n * AppShell 窄版側欄、DatePicker 區間、AgentPanel 入口鈕右鍵選單各寫一份「記開啟者 + 關閉時還」,判準各不相同'],
   // S9:一支檔住兩支元件,文案物件只屬於其中一支(agent-panel.tsx 的形狀):另一支沒有文案物件,它的讀屏名稱不算「決策卡寫死」
@@ -1409,6 +1485,11 @@ const STATIC_CLEAN = [
     ['packages/design-system/src/__selftest__/s10f/member-card.tsx', 'export interface MemberCardLabels { title: string }\nexport interface MemberCardProps { labels?: Partial<MemberCardLabels> }'],
     ['packages/design-system/src/__selftest__/s10f/member-card.spec.md', '是 / 否格的讀屏字經 I18nProvider `yes-no-value`.true / .false(共用模組)'],
     ['packages/design-system/src/__selftest__/s10f-shared/yes-no-value.tsx', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nexport function useYesNo() { const { t } = useI18n(); return t('yes-no-value', 'true', '是') }"],
+  ]],
+  // S10:整份文案物件交給 useI18nLabels(FileViewer / BulkActionBar 的形狀,2026-12-01 BL-087)= 讀了 I18nProvider,不紅(對照 s10c:兩個 hook 都沒呼叫 → 紅)
+  [[
+    ['packages/design-system/src/__selftest__/s10h/member-card.tsx', "import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'\nexport interface MemberCardLabels { title: string }\nexport interface MemberCardProps { labels?: Partial<MemberCardLabels> }\nconst DEFAULTS: MemberCardLabels = { title: '成員' }\nexport function useMemberCardLabels(p: MemberCardProps) { return useI18nLabels('member-card-h', DEFAULTS, p.labels) }"],
+    ['packages/design-system/src/__selftest__/s10h/member-card.spec.md', '`labels` 逐鍵 → I18nProvider `member-card-h.<鍵>` → DS 預設'],
   ]],
   ['packages/design-system/src/__selftest__/clean-multi-component.tsx', "export interface AgentDecisionCardLabels { cancel?: string }\nconst DEFAULT_LABELS: AgentDecisionCardLabels = { cancel: '取消' }\nfunction AgentDecisionCard({ labels }: { labels?: AgentDecisionCardLabels }) { const l = { ...DEFAULT_LABELS, ...labels }; return <Button aria-label={l.cancel} /> }\nfunction AgentPanelHeader() { return <Button aria-label=\"新對話\" /> }"],
 ]
@@ -1489,7 +1570,7 @@ if (!STATIC_ONLY) {
   const rt = await runRuntime({ mutateRow: 'ALL' })
   if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
   // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:同字三格 + 不同字兩格,拆法對兩種格各自反過來)
-  const MIN_RED_CELLS = { R26: 5 }
+  const MIN_RED_CELLS = { R26: 5, R27: 3 }
   for (const row of Object.keys(MUTATIONS)) {
     const r = rt.get(row)
     const ok = r && !r.ok && r.detail.length >= (MIN_RED_CELLS[row] ?? 1)

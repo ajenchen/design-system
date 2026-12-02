@@ -28,7 +28,7 @@ import {
 } from './filter-operators'
 import type { Conjunction, FilterCondition, FilterGroup } from './filter-tree'
 import { FilterValuePicker } from './data-table-filter-value-picker'
-import type { DataTableFilterPanelLabels } from './data-table-filter-labels'
+import type { ResolvedDataTableFilterPanelLabels } from './data-table-filter-labels'
 
 // ── Shared internal types + operator helpers(panel orchestration 也消費)────
 
@@ -44,12 +44,13 @@ export interface FilterColumn {
   weekStartsOn?: WeekStartsOn
 }
 
+// 運算子的字:labels.operatorLabels[op](依 op 覆寫,最優先)→ I18nProvider / 預設解析後的 operatorText[labelKey](data-table-filter-labels.ts)
 function getOperatorOptions(
   type: ColumnType | undefined,
-  operatorLabels: DataTableFilterPanelLabels['operatorLabels'],
+  labels: Pick<ResolvedDataTableFilterPanelLabels, 'operatorLabels' | 'operatorText'>,
 ): SelectOption[] {
   const registry = type && OPERATOR_REGISTRY[type] ? OPERATOR_REGISTRY[type] : OPERATOR_REGISTRY.string
-  return registry.map((op) => ({ value: op.op, label: operatorLabels[op.op] ?? op.label }))
+  return registry.map((op) => ({ value: op.op, label: labels.operatorLabels[op.op] ?? labels.operatorText[op.labelKey] }))
 }
 
 export function getDefaultOperator(type?: ColumnType): string {
@@ -73,7 +74,7 @@ function ConjunctionLabel({
   index: number
   conjunction: Conjunction
   onChange: (c: Conjunction) => void
-  labels: DataTableFilterPanelLabels
+  labels: ResolvedDataTableFilterPanelLabels
 }) {
   // index === 0:首 row 顯示靜態「Where」label
   // index === 1:**唯一可改**的 AND/OR Select(連動整 group conjunction)
@@ -84,7 +85,7 @@ function ConjunctionLabel({
   //   padding 12px」漏了框)。右內距照舊 --field-px。閘 scripts/reading-context-invariant.mjs G7「篩選面板字線」
   //   h-field-sm flex items-center(2026-11-18):文字標籤佔一條條件列的高(條件列的欄位與 index 1 的 Select 都是 size="sm",同一顆 token),
   //   字在裡面垂直置中 → 字的中線 = 旁邊那一條條件的中線。平鋪列(FilterRow 的 items-center)本來就這樣;巢狀的群組標籤
-  //   (GroupBlock 包層 pt-2,頂對齊)以前只有一行字高,字的中線比框內第一條條件高 3.5 / 5.5px(一般 / 大密度,38649f5a 實量)。
+  //   (GroupBlock 包層 pt-2,頂對齊)以前只有一行字高,字的中線比框內第一條條件高 3.5 / 5.5px(標準 / 寬鬆密度,38649f5a 實量)。
   //   規則與依據住 data-table.spec.md「巢狀群組的間距」;閘 data-table-filter-group-spacing-invariant.mjs 的 M 段
   // data-panel-conjunction = 給閘定位這一欄用(同 data-panel-add-row 的寫法),不影響畫面
   const TEXT_LABEL = 'w-20 shrink-0 h-field-sm flex items-center text-body text-fg-secondary pl-[var(--field-bleed)] pr-[var(--field-px)]'
@@ -128,10 +129,10 @@ export function FilterRow({
   onChangeOp: (v: string) => void
   onChangeValue: (v: unknown) => void
   onRemove: () => void
-  labels: DataTableFilterPanelLabels
+  labels: ResolvedDataTableFilterPanelLabels
 }) {
   const colInfo = filterableColumns.find((c) => c.id === condition.field)
-  const operatorOptions = getOperatorOptions(colInfo?.type, labels.operatorLabels)
+  const operatorOptions = getOperatorOptions(colInfo?.type, labels)
   const hasField = !!condition.field
   const opSpec = colInfo ? getOperatorSpec(colInfo.type, condition.op) : null
   const valueShape: ValueShape | null = colInfo && opSpec
@@ -215,7 +216,7 @@ export function GroupBlock({
   onAddCondition: () => void
   onRemoveGroup: () => void
   canAddCondition: boolean
-  labels: DataTableFilterPanelLabels
+  labels: ResolvedDataTableFilterPanelLabels
 }) {
   return (
     <div className="flex items-start gap-2">

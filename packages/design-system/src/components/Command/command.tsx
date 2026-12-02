@@ -21,6 +21,7 @@ import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-sy
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
+import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定(與 Sidebar / TreeView / FileUpload 共用;見下方 routeCommandRowKeys)
 import {
   isTextEntryElement,
@@ -374,7 +375,11 @@ Command.displayName = CommandPrimitive.displayName
  * 在面板裡被第二份樣式改寫。指令面板 = 「同一份清單樣式 + 對話框殼」:清單長相只有一個來源,面板只負責浮層外殼,兩處才不會各自漂移。
  * 指令面板依世界級慣例不畫可見標題;`title` 只給讀屏器(Radix 要求 DialogContent 有 Title)。
  */
-const CommandDialog = ({ children, title = '指令面板', label = '搜尋指令', ...props }: DialogProps & { title?: string; label?: string }) => { // i18n-allow: DS 預設文案,可覆寫
+const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props }: DialogProps & { title?: string; label?: string }) => {
+  // 讀屏字:prop → I18nProvider `command.dialogTitle` / `command.dialogLabel` → DS 預設
+  const { t } = useI18n()
+  const title = titleProp ?? t('command', 'dialogTitle', '指令面板')
+  const label = labelProp ?? t('command', 'dialogLabel', '搜尋指令')
   // 關閉後焦點還給**開啟當下握著焦點的元素**(2026-09-30;dialog.spec.md「Focus return」)。
   // 指令面板多半由快捷鍵或普通按鈕的 onClick 開啟,沒有 DialogTrigger;Radix Dialog 只還給 DialogTrigger,沒有就不還 → 焦點掉到 body
   // (2026-09-30 實測本檔「全域指令面板」:點項目收起後 activeElement = BODY)。
@@ -471,7 +476,10 @@ interface CommandListProps extends React.ComponentPropsWithoutRef<typeof Command
 const CommandList = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.List>,
   CommandListProps
->(({ className, label = '選項', maxHeight, ...props }, ref) => { // i18n-allow: DS 預設 listbox 名稱(cmdk 預設是英文 Suggestions)
+>(({ className, label: labelProp, maxHeight, ...props }, ref) => {
+  // DS 預設 listbox 名稱(cmdk 預設是英文 Suggestions):label prop → I18nProvider `command.listLabel` → 預設
+  const { t } = useI18n()
+  const label = labelProp ?? t('command', 'listLabel', '選項')
   const rowSize = useRowSize('md')
   return (
   /* @story-baseline: overlay-surface.spec.md#Viewport-aware-scroll-chain-invariant(M25 SSOT owner)
@@ -627,7 +635,7 @@ const CommandSeparator = React.forwardRef<
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 
 type CommandItemMenuProps = Pick<MenuItemProps,
-  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checked'>
+  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
 export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item> & CommandItemMenuProps & {
   /** 尾端快捷鍵提示(`⌘K`);跟 DropdownMenuItem 的 `shortcut` 同名同樣式(text-caption + tracking-shortcut + fg-muted)。 */
   shortcut?: React.ReactNode
@@ -645,7 +653,7 @@ export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrim
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   CommandItemProps
->(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, tag, endContent, shortcut, selected, checkbox, checked, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, tag, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
@@ -657,6 +665,11 @@ const CommandItem = React.forwardRef<
     <CommandPrimitive.Item
       ref={reason.ref}
       disabled={disabled}
+      // 勾選列(`checkbox`)的勾選狀態由這個 option 宣告(BL-162):內層勾選框是純視覺、aria-hidden(menu-item.tsx「ARIA 單一 owner gate」),
+      // cmdk 自己寫的 aria-selected 跟的是反白游標、不是勾選 —— 2026-12-01 前讀屏念不到哪幾列勾著。W3C APG Listbox
+      // (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)逐字:「Some design systems use aria-selected for single-select widgets and
+      // aria-checked for multi-select widgets.」所以多選勾選列用 aria-checked;部分勾選 = mixed。放在 {...props} 前面:產品自己傳的照樣蓋得掉。
+      aria-checked={checkbox ? (checked === 'indeterminate' ? 'mixed' : checked === true) : undefined}
       {...reason.itemProps}
       className={cn(
         // cmdk item 是 <div role="option"> 無 tabIndex,永遠拿不到 DOM 焦點 → 不需要 outline-none;
@@ -691,6 +704,11 @@ const CommandItem = React.forwardRef<
         className
       )}
       {...props}
+      // 有原因的停用選項:consumer 自己傳的 aria-describedby 與原因的 id **合併**(上面 reason.itemProps 排在 {...props} 前面,
+      // 2026-12-01 前 consumer 一傳就把原因的 id 蓋掉、讀屏念不到原因;同 DropdownMenu disabledReasonItemProps 的接法,BL-096 規格核對 N3)
+      {...(reason.itemProps
+        ? { 'aria-describedby': props['aria-describedby'] ? `${props['aria-describedby']} ${reason.itemProps['aria-describedby']}` : reason.itemProps['aria-describedby'] }
+        : {})}
       // 滑鼠移過 = 指標搶走反白(capture 版不會被 cmdk 覆寫 consumer 的 onPointerMove;座標沒變的補發事件不算)
       onPointerMoveCapture={(e) => { markPointerGrab(e); props.onPointerMoveCapture?.(e) }}
     >
@@ -707,6 +725,7 @@ const CommandItem = React.forwardRef<
           endContent={end}
           selected={selected}
           checkbox={checkbox}
+          checkboxColor={checkboxColor}
           checked={checked}
           disabled={disabled}
           className="w-full !bg-transparent hover:!bg-transparent"

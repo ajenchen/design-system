@@ -105,6 +105,10 @@ Chip 使用單一高度，不暴露 size prop。既有使用場景（filter bar�
 
 **為什麼用 `--field-height-sm` 不用獨立 token**：chip 高度仍需 density 感知，沿用 `field-height-sm` 保證跟 Button / Input 的 density 節奏一致。若未來需要跟 form 高度解耦再新增 `--chip-height`。
 
+## 長標籤(2026-12-01,BL-146)
+
+標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。但只有當文字實際被截斷時才顯示」)。觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)、量測點 = 標籤 —— 同 Tag(觸發 ≠ 量測元素,直接消費 `useTruncated`,`../../patterns/element-anatomy/truncated-text.tsx` 檔頭)。沒截斷時畫面與行為不變。最寬取「所在容器」不另訂數字【AI 推導 2026-12-01:沒有既有的 chip 最寬值;容器寬是「不撐破」這件事本身,不發明新尺寸】。由來:AgentMessage 附件的長檔名撐破使用者泡泡(下游 workspace 回報)。閘 `scripts/agent-message-overflow-invariant.mjs`。**恆包的 Tooltip 不得改到選中樣式**:filter chip 選中那顆仍是 `data-state="on"`、框與字 = primary(user 2026-07-06 定的選中配色)—— Tooltip 觸發點經 Slot 合併進來的 `data-state` 由 `../../lib/toggle-under-tooltip.tsx` 丟掉(Radix Toggle 把 props 展開在自己的記號之後,不丟會被蓋成 `closed`,選中與未選同色;同閘 E 格)。
+
 ---
 
 ## State
@@ -196,7 +200,7 @@ Chip 的 overflow 處理有三種模式：
 
 **a11y 保留機制**：所有 chip 都在 DOM 且視覺可見，Radix ToggleGroup 的 roving tabindex 可以 focus 全部 chip。鍵盤使用者可以透過 Tab 進入 ChipGroup，用方向鍵在所有 chips 之間導覽（焦點移到的 chip 由 `useRevealSelected` 置中;2026-11-11 前這裡寫「焦點移動時 chip 隨 scroll 進入視圖」,實測不成立:Chromium 對水平部分可見的 chip 不捲，焦點可停在淡出區裡），或用 Tab 到 dropdown 觸發按鈕用 menu 介面。兩條互動路徑同時可用。
 
-**讀屏名稱(`labels`,2026-11-29)**:⌄ 與左右箭頭的讀屏名稱經 `ChipGroup labels` → I18nProvider `chip.scrollLeft` / `chip.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,只經 `labels`(預設「選項選單(共 N 個)」)。與 Tabs `TabsListLabels` 同一份形狀(`../Tabs/tabs.spec.md`「讀屏名稱」;取值順序 `../../lib/i18n/README.md`「Fallback chain」)。
+**讀屏名稱(`labels`,2026-11-29)**:⌄ 與左右箭頭的讀屏名稱經 `ChipGroup labels` → I18nProvider `chip.scrollLeft` / `chip.scrollRight` → 預設「向左捲動」/「向右捲動」;⌄ 的 `overflowMenu(count)` 帶數字,是函式,同一條路(I18nProvider `chip.overflowMenu`,2026-12-01 起收函式;預設「選項選單(共 N 個)」)。與 Tabs `TabsListLabels` 同一份形狀(`../Tabs/tabs.spec.md`「讀屏名稱」;取值順序 `../../lib/i18n/README.md`「Fallback chain」)。
 
 **menu 模式需要 controlled ChipGroup**：菜單 items 透過 `onValueChange` 觸發選擇變化，因此 ChipGroup 必須傳 `value` + `onValueChange`（controlled）。uncontrolled mode（`defaultValue`）的 menu 模式無法讓 menu items 與 chips 同步狀態。
 

@@ -30,6 +30,7 @@
 
 - `src/core/camera.ts`：鏡頭、取景、take 時間重映射的數學，例如 monotone cubic、clampCam、planOf。這些是純函數，影片和 camlint 共用同一份程式。
 - `src/core/camlint.ts`：鏡頭與播放速度的檢查。
+- `src/core/style.ts`：風格要寫哪些欄位，以及開機時的檢查；這裡沒有任何值。`src/style/<名稱>.ts`：一支片的風格，見下方「風格」。
 - `src/Film.tsx`：故事和所有鏡頭的畫法，兩者還混在一起，見下方「目標介面」。skill 出貨的版本內建一支**範例故事**（虛構的 Acme 團隊：上線倒數 21 天，群組裡的一句承諾被訊息淹沒 → 問 AI → 變成任務 → 排進行事曆），只用來示範每一種鏡頭；它的鏡頭數字和 `test/example-takes.json`、`scripts/tests/make_synthetic_takes.py` 是同一組。產品自己的片，故事部分照下方「換成新故事」換掉，跟著那支片的文字原始碼放在產品 repo 的 `docs/film/<片名>/video/src/`。
 - `src/lib/anim.ts`：easing、spring、keyframe 等工具。
 - `src/ui/primitives.tsx`：只剩 Logo 和 GradientText。不要在這裡重畫產品的 UI。
@@ -37,11 +38,15 @@
   - 原因：這些值用在 1080p 影片畫面上，或要跟著鏡頭縮放；設計系統的介面字級和圓角 token 都不涵蓋。
   - 新增一行有 `fontSize` 或 `borderRadius` 的樣式時，也要照做。每一行的理由要具體，至少 10 個字，而且不能跟其他行重複（`governance/consumer-governance.md`「Reasoned exemptions」）。
   - 不要把這些值改藏到別的副檔名或資料夾。治理刻意不允許用改名的方式躲過檢查。
-- **`STYLE`**（在 `Film.tsx` 的上方）：真實介面以外，所有畫上去的東西的樣子。每支片依產品調性和故事決定（story.md 第 6 節）；目前的值是內建範例故事的（沿用第一支認可成片的風格）。
-  - 包括：背景（深、淺）、浮起時的陰影、文字和強調色、淡化遮罩、章節字卡的句點和背光、開場大字的字型、暗角、回顧的連接線。
-  - 改 `STYLE` 只會換顏色和調子，品質底線不受影響（細邊框加短淡陰影、不發光、不做 3D）。
-  - 要配合產品介面本身的顏色（例：`emphs` 的 `bg`、聊天室後面的淡化底色），跟著各個鏡頭的資料寫，不放在 `STYLE`。
-  - 驗證：用目前的值時，畫面跟抽出前逐像素相同（golden test：28 張定格，涵蓋每一種鏡頭）。
+- **風格**（`src/style/<名稱>.ts`，欄位在 `src/core/style.ts`）：真實介面以外，所有畫上去的東西的樣子。**引擎本身不帶任何一套外觀，也沒有備用值。** 一支片先定風格（story.md 第 6 節：2–3 個方向附定格，負責人選定），再把 `Film.tsx` 的 `FILM_STYLE` 寫成選定的名稱。
+  - 沒指定、找不到那個檔、缺欄位，或鏡頭用到風格裡沒定義的氛圍時，引擎開機就停下，畫面和 console 都寫出原因；`lint.cjs`、`stills.cjs`、`cues.cjs`、`render.cjs` 也會印出原因並結束（exit 1）。
+  - 內建範例故事用它自己的風格 `src/style/example.ts`（沿用第一支認可成片的值）。它只屬於範例故事：裡面的 `onlyFor` 寫了範例的 take，take 不同的片拿它來用會被擋下。新片不從這些值改起。
+  - **氛圍（`moods`）**：故事每一種情緒的樣子，包括背景、文字和強調色、章節字卡的背光、元件放在背景上的陰影、浮起時淡化其他地方的顏色和濃度。每個鏡頭用 `mood` 指定它屬於哪一種，例如範例故事的 `tension`（轉折前，深色）和 `relief`（轉折後，米白）。轉折怎麼在畫面上看出來由風格決定：明暗、色溫、留白、密度都可以，不限深 / 淺，數量也不限兩種。
+  - 其他欄位：浮起陰影的顏色、章節字卡句點的漸層、開場大字的小標顏色和中文顯示字型、沉下去那段的暗角、回顧的連接線。
+  - 改風格只會換顏色和調子，品質底線不受影響（細邊框加短淡陰影、不發光、不做 3D）。
+  - 要配合產品介面本身的顏色（例：`emphs` 的 `bg`、聊天室後面的淡化底色），跟著各個鏡頭的資料寫，不放在風格裡。
+  - 比較方向：網址加 `?style=<名稱>`（`stills.cjs` 用 `STYLE=<名稱>`）會用另一個風格檔畫同一個故事，不必改 `FILM_STYLE`。
+  - 驗證（最早把顏色抽成 `STYLE` 的那一次）：畫面跟抽出前逐像素相同（golden test：28 張定格，涵蓋每一種鏡頭）。
 - **`BRAND`**（在 `Film.tsx` 的最上面）：片尾的品牌設定。拍片的人決定要不要換；產品的預設值寫在產品 repo 的 `docs/film/product-facts.md`。出貨的值是範例故事的（Acme），正式的片一定要換成產品自己的。
   - `name`：片尾的品牌名稱。
   - `wordWidth`：品牌名稱在 116px、粗體下的寬度。設成 `null` 會在瀏覽器裡自動量，換名稱時就這樣設。
@@ -119,6 +124,17 @@ node video/src/core/camlint.ts takes.json   # 或直接檢查一份鏡頭表（�
 | scroll without split（警告） | 捲動式交叉淡化沒有用 `split` | — | 「有殘影不順暢」 |
 | dissolve shorter than 0.15 s／longer than 0.35 s（警告） | 原地淡入淡出的長度 | 9–21 格 | 太短像硬切，太長會變成殘影。哪一級才對，要看畫面變了多少：`node scripts/lint.cjs --jumps out/jumps.json`，再跑 `python3 scripts/filmcheck.py jumps out/jumps.json cap/out`（局部 9–12 格，大範圍 12–21 格） |
 | scroll too fast | 捲動時內容的移動速度 | 2200 px/s | 「捲一下就跳到下面」 |
+| live animation stops／runs backwards／jumps ahead／plays too fast（error） | take 的 meta.json `live` 說畫面上有轉圈、影片或閃爍的游標時，它顯示的原始時間：同一張原始格連續停在畫面上（轉圈、影片 3 格以上；游標照它的閃爍週期，停滿一整段 30 格以上，因為游標本來就會亮或暗半秒）、倒退、一格跳過 6 格（100 ms）以上、6 格平均超過 1.4 倍。一次停住只報一筆，長度寫在數值 | 見左 | 2026-12-01「轉圈的動畫, focus 時會閃爍的游標，動畫在影片中就會變得非常奇怪,看起來很像是壞掉的樣子」 |
+| live animation does not play at 1x（警告，只看轉圈和影片） | 同上，6 格平均不在 0.95–1.05 倍；游標改看下一列 | 1 倍 | 同上 |
+| caret blink phase is not 30 frames（差 4 格以上是警告；短於 15 格或長於 60 格是 error） | 閃爍的游標在畫面上每一段亮或暗持續幾格 | 30 格（Chromium 500 ms） | 同上 |
+| live animation inside scrollFx.region（error） | 轉圈或游標在 scrollFx 的捲動區裡：那一區是用兩張固定的格子畫的，它會停住 | 0 | 同上 |
+| dissolve over a live animation／chapter card holds a still（警告） | 原地淡入淡出期間，淡出的那一層停在一張固定的格子上；章節字卡展開前，英雄元件也是一張固定的格子 | — | 同上 |
+
+**live animation 規則要知道的兩個地方**（`test/live-takes.json` 的 `BAD_SPINNER_AT_SHOT_END`、`BAD_SCROLLFX_CHROME_HANDBACK` 就是這兩種）：
+- 每一段播放進度的頭和尾，速度都是 0：monotone cubic 兩端是平的，而 `jump` 會把進度切成新的一段。畫面上有轉圈時，它會在這兩個地方慢下來、停住。做法：讓它在減速之前離開取景，或改在它停住（例如回答出現、轉圈消失）之後才收尾或跳。
+- scrollFx 結束時，`chrome` 那一條會從「before 加上經過的格數」換回底下的播放進度。底下放慢過，轉圈就會倒退一截。做法：讓底下的進度在 scrollFx 結束時剛好追上，或那時 chrome 已經不在取景裡。
+
+live animation 規則的門檻（1.4 倍、3 格、6 格、30 ± 4 格）還沒用實片校準，依據寫在 `camlint.ts` 的 `LIMITS` 旁邊；2026-12 之前拍的 take 沒有 `live`，要重拍才會檢查。自測：`node node_modules/@qijenchen/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs`（在 repo 根目錄跑；CI 的 verify-static 也跑。`test/live-takes.json` 每一支都寫了預期，拿掉 `live` 的對照組必須什麼都不報）。
 
 **校準**：上限是用負責人最後認可的第一支成片校準的（pbf-v9；pbf-vN 是那支片的版本號，它的鏡頭名稱 Talk／AI／Task／Time 和內建範例故事相同）。
 - 那支片的最大值：平移 2050 px/s（AI 段 27.7 秒附近）、縮放 1.30、pop 245、操作時的播放速度瞬間 1.33。
@@ -142,9 +158,10 @@ node video/src/core/camlint.ts takes.json   # 或直接檢查一份鏡頭表（�
 
 1. 照 capture.md 寫 take 腳本並擷取；在關鍵時刻用 `c.mark()`，剪輯要對準的元件用 `c.rect()` 記下來。
 2. 把 `Film.tsx` 裡的故事部分換掉：
+   - `FILM_STYLE`：第一關選定的風格（已經是 `src/style/<方向>.ts`，見上方「風格」）
    - 矩形常數（改用 `meta.rects`）
    - `TAKES`
-   - `SHOTS`
+   - `SHOTS`（每個鏡頭的 `mood` 用這支片風格裡定義的氛圍）
    - `type`、`flood`、`bury`、`recap` 裡寫死的文字和元件（品牌集中在 `BRAND`）
    - `cutCues` 裡被排除的 mark 名稱
 3. 先放旁白的時間點（`vo`），再依旁白的長度調整 `keys` 的 `t`。
@@ -168,12 +185,13 @@ import { Bury } from './custom/Bury'                  // 這支片專屬的畫�
 
 export default defineStory({
   brand: { name: 'Acme', logo: '/brand/logo.svg', tagline: 'Nothing slips.', accent: '#2563eb' },
+  style: 'example',                                   // src/style/example.ts：這支片選定的風格（引擎沒有預設）
   output: { w: 1920, h: 1080, fps: 60 },
   chapters: { chat: { label: 'Chat', icon: 'MessageCircle' }, ai: { label: 'AI agent', icon: 'Sparkles' } /* … */ },
   shots: [
     title({ dur: 2.0, lines: ['上線倒數', '21 天'], vo: [['H1', 0.2]] }),
     montage({ dur: 3.4, cutouts: ['b_dm', 'b_mention', 'b_approvals', 'b_forward'], hero: 'b_all', vo: [['H2', 0.15]] }),
-    take({ name: 'Talk', take: 'story_chat2', theme: 'dark', dur: 9.3,
+    take({ name: 'Talk', take: 'story_chat2', mood: 'tension', dur: 9.3,
       card: { text: 'Talk', chapter: 'chat', hold: 1.4, unfold: 0.8, hero: rect('story_chat2', 'BANNER') },
       keys: [/* 同目前的寫法 */], emphs: [/* … */], cursor: [{ from: 0.02, to: 0.75 }], vo: [['S1', 1.6], ['S2', 7.7]] }),
     Bury({ dur: 6.4, take: 'story_chat2', src: 378, vo: [['P1', 0.9], ['P2', 3.3]] }),
@@ -200,9 +218,9 @@ bash scripts/tests/golden_engine.sh <old_workdir> <new_workdir>      # 定格、
 ```
 
 1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
-2. 把 `SHOTS`、矩形常數、`TAKES`、`CUTOUTS` 和 `RECAP_FRAMES` 搬到 `story/example.story.ts`；把 `TypeView`、`LogoView`、`FloodView`、`RecapView` 寫死的內容改成參數。golden test 必須完全相同。
+2. 把 `FILM_STYLE`、`SHOTS`、矩形常數、`TAKES`、`CUTOUTS` 和 `RECAP_FRAMES` 搬到 `story/example.story.ts`；把 `TypeView`、`LogoView`、`FloodView`、`RecapView` 寫死的內容改成參數。golden test 必須完全相同。
 3. `cutCues` 改成通用的輸出：鏡頭邊界、字卡、轉場、點擊、打字，以及所有 mark。各個 mark 要配什麼音效，交給故事的 `sound.sfx` 決定。配樂改讀 `sound.music`（見 sound.md）。golden test 只比畫面；聲音另外比對 cue 清單。
-4. 用一個新情境，只做到風格定格為止，確認換故事只需要動 story 檔、take 腳本和旁白稿。
+4. 用一個新情境，只做到風格定格為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿。
 
 ## 效能與穩定
 
