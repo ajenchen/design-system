@@ -104,20 +104,20 @@
   },
   "providerLifecycle": {
     "schemaVersion": 4,
-    "releaseVersion": "0.1.0-beta.158",
+    "releaseVersion": "0.1.0-beta.159",
     "immutableHead": {
       "providerInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
-      "releaseVersion": "0.1.0-beta.157",
-      "snapshotSha256": "9be06893670ad986048b133277a09c361b9433004291583909858617c19b5bd4"
+      "releaseVersion": "0.1.0-beta.158",
+      "snapshotSha256": "c707162c5720054a7fc0a26ad2fa30ceecaa54b4a404856a7d65dc20db8fd482"
     },
-    "ledgerSha256": "5b3d25a713f5d0602b93dd611b540af00f2ea5561e0d3fb11f66aa98379d8d0a",
-    "previousSnapshotSha256": "9be06893670ad986048b133277a09c361b9433004291583909858617c19b5bd4",
-    "currentSnapshotSha256": "c707162c5720054a7fc0a26ad2fa30ceecaa54b4a404856a7d65dc20db8fd482",
+    "ledgerSha256": "1674efebf358f441caf19d67a9240581e8e706e6dab3fad425d13eea629b901e",
+    "previousSnapshotSha256": "c707162c5720054a7fc0a26ad2fa30ceecaa54b4a404856a7d65dc20db8fd482",
+    "currentSnapshotSha256": "1491cdd1f877198d19cc761c7658cd36cd4884dc51deb151df64152d2983653f",
     "currentProviderInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
     "retiredProviders": [],
     "currentSnapshot": {
-      "releaseVersion": "0.1.0-beta.158",
-      "previousSnapshotSha256": "9be06893670ad986048b133277a09c361b9433004291583909858617c19b5bd4",
+      "releaseVersion": "0.1.0-beta.159",
+      "previousSnapshotSha256": "c707162c5720054a7fc0a26ad2fa30ceecaa54b4a404856a7d65dc20db8fd482",
       "providers": [
         {
           "id": "claude",
@@ -193,8 +193,8 @@
       "retiredProviders": []
     },
     "immutableHeadSnapshot": {
-      "releaseVersion": "0.1.0-beta.157",
-      "previousSnapshotSha256": "32440430defab0633ce90937cb9ad7dc25e7b12101fca8e168db642d2c07c466",
+      "releaseVersion": "0.1.0-beta.158",
+      "previousSnapshotSha256": "9be06893670ad986048b133277a09c361b9433004291583909858617c19b5bd4",
       "providers": [
         {
           "id": "claude",

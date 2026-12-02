@@ -4,7 +4,7 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { CalendarPlus, ChevronDown, Download, Filter, Layers, ListTodo, MoreHorizontal, Plus, Settings } from 'lucide-react'
+import { CalendarDays, CalendarPlus, ChevronDown, Download, Filter, Layers, Link2, ListTodo, MoreHorizontal, Plus, Settings } from 'lucide-react'
 import {
   Calendar,
   CalendarAddEventSourceButton,
@@ -21,7 +21,7 @@ import {
 } from './calendar'
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { Popover, PopoverBody, PopoverContent, PopoverFooter, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverBody, PopoverContent, PopoverFooter, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Command, CommandGroup, CommandItem, CommandList } from '@/design-system/components/Command/command'
 import { CalendarDemo } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -756,20 +756,143 @@ const workspaceSourceEvents: CalendarEvent[] = [
   { id: 'ws11', title: '上線演練', start: `${thisMonth}-27T10:00`, end: `${thisMonth}-27T11:30`, eventSourceId: 'tasks', color: 'red', categoryId: 'launch' },
 ]
 
+// 「新增來源」對話框能加進來的東西(範例資料;DS 不內建新增流程,內容由產品定 —— calendar-parts.spec.md「來源」產品定)
+const ADD_SOURCE_KINDS = [
+  { id: 'team', label: '團隊行事曆', description: '工作區裡其他團隊共享的行事曆', icon: CalendarDays },
+  { id: 'project', label: '專案任務', description: '把專案任務依截止日排進行事曆', icon: ListTodo },
+  { id: 'url', label: '訂閱網址', description: '貼上 iCal(.ics)網址,定期同步', icon: Link2 },
+] as const
+type AddSourceKind = (typeof ADD_SOURCE_KINDS)[number]['id']
+const ADD_SOURCE_CANDIDATES: { team: CalendarEventSource[]; project: CalendarEventSource[] } = {
+  team: [
+    { id: 'sales', name: '業務部行事曆', color: 'orange', readOnly: true },
+    { id: 'design-team', name: '設計團隊', color: 'magenta' },
+  ],
+  project: [
+    { id: 'atlas', name: 'Atlas 專案任務', color: 'turquoise' },
+    { id: 'nova', name: 'Nova 專案任務', color: 'amber' },
+  ],
+}
+
+// 訂閱網址:解析得了、開頭是 https / http / webcal 才收(webcal 當 https 解析,取主機名當來源名稱);其餘回 null
+function parseSubscriptionUrl(raw: string): URL | null {
+  const text = raw.trim()
+  if (!/^(https?|webcal):\/\//i.test(text)) return null
+  try {
+    const url = new URL(text.replace(/^webcal:/i, 'https:'))
+    return url.hostname ? url : null
+  } catch {
+    return null
+  }
+}
+
 /**
- * 工作區行事曆(module 層元件):工具列右邊「來源」開浮層清單(勾 = 顯示那個來源的事件,勾選框就是顏色圖例),
+ * 「新增來源」對話框(module 層元件,story-rules.md「元件一律定義在 module 層」;BL-199):先選種類,再選要加進來的那一本或貼網址。
+ * 全由 DS 既有零件組成 —— 對話框 + 選單列(寫法同 dialog.stories.tsx「選擇標籤」:Command gutter="surface"、主體只撤左右內距)、
+ * 網址那一步是一般表單欄位(送出才驗證,同本檔「英文介面、平台統一日期寫法」的新增對話框)。
+ */
+function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  sources: CalendarEventSource[]
+  onAdd: (source: CalendarEventSource) => void
+}) {
+  const [kind, setKind] = React.useState<AddSourceKind | null>(null)
+  const form = useFormValidation({
+    initialValues: { url: '' },
+    // 驗證跟送出用同一種解析(new URL):解析得了、開頭是 https / http / webcal 才算數 —— 只用字串比對,會放過送出時才解析失敗的網址
+    validate: { url: (v) => (parseSubscriptionUrl(String(v)) ? undefined : '請貼上以 https:// 或 webcal:// 開頭的行事曆網址') },
+    onSubmit: (values) => {
+      const url = parseSubscriptionUrl(String(values.url))
+      if (url) add({ id: `subscription-${sources.length + 1}`, name: url.hostname, color: 'indigo', readOnly: true })
+    },
+  })
+  const add = (source: CalendarEventSource) => {
+    onAdd(source)
+    toast({ variant: 'success', title: `已新增「${source.name}」` })
+    onOpenChange(false)
+  }
+  const kindInfo = ADD_SOURCE_KINDS.find((k) => k.id === kind)
+  return (
+    // 每次打開從第一步開始:由外面的「新增來源」開(受控 open,Radix 不會呼叫 onOpenChange(true)),
+    // 所以不在這裡重設 —— 外層每次打開換一個 key 重掛本元件(WorkspaceSourcesCalendar 的 addKey)
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* 一份選單 / 一個欄位 = 一個控制項 → sm(dialog.spec.md「寬度檔位」) */}
+      <DialogContent height="hug" width="sm">
+        <DialogHeader>
+          <DialogTitle>{kindInfo ? `新增${kindInfo.label}` : '新增來源'}</DialogTitle>
+        </DialogHeader>
+        {kind === 'url' ? (
+          <DialogBody>
+            <Field required invalid={!!form.errors.url}>
+              <FieldLabel>行事曆網址</FieldLabel>
+              <Input type="url" placeholder="https://calendar.example.com/team.ics" {...form.getInputProps('url')} />
+              <FieldError>{form.errors.url}</FieldError>
+            </Field>
+          </DialogBody>
+        ) : (
+          <DialogBody className="!px-0">
+            {/* 選單列(列距與左右內距同 dialog.stories.tsx「選擇標籤」;選了直接前進 / 加入,不另放「下一步」) */}
+            <Command label={kindInfo ? `可加入的${kindInfo.label}` : '來源種類'} gutter="surface">
+              <CommandList>
+                <CommandGroup>
+                  {kind == null
+                    ? ADD_SOURCE_KINDS.map((k) => (
+                        <CommandItem key={k.id} value={k.label} startIcon={k.icon} description={k.description} onSelect={() => setKind(k.id)}>
+                          {k.label}
+                        </CommandItem>
+                      ))
+                    : ADD_SOURCE_CANDIDATES[kind].map((candidate) => {
+                        const added = sources.some((s) => s.id === candidate.id)
+                        return (
+                          <CommandItem
+                            key={candidate.id}
+                            value={candidate.name}
+                            disabled={added}
+                            disabledReason={added ? '已經在來源清單裡' : undefined}
+                            onSelect={() => add(candidate)}
+                          >
+                            {candidate.name}
+                          </CommandItem>
+                        )
+                      })}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </DialogBody>
+        )}
+        {kind != null && (
+          <DialogFooter>
+            <Button variant="tertiary" onClick={() => setKind(null)}>上一步</Button>
+            {kind === 'url' && <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>訂閱</Button>}
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * 工作區行事曆(module 層元件):工具列右邊「來源」開選單(勾 = 顯示那個來源的事件,勾選框就是顏色圖例;最後「新增來源」開對話框),
  * 「新增 ▾」選單先選種類;任務點了開產品自己的任務浮層、會議開內建詳情、公司活動整本唯讀。
  */
 function WorkspaceSourcesCalendar() {
-  // 顯示 / 隱藏是每個人自己的偏好:產品存(這裡放 state),清單與月曆讀同一份
+  // 來源清單與顯示 / 隱藏都是產品存的(這裡放 state),選單與月曆讀同一份
+  const [sources, setSources] = React.useState<CalendarEventSource[]>(WORKSPACE_SOURCES)
   const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
+  const [sourcesOpen, setSourcesOpen] = React.useState(false)
+  const [addOpen, setAddOpen] = React.useState(false)
+  // 每次打開換一個 key:對話框重掛、從第一步開始(上一次停在第二步或填了一半的網址都不留)
+  const [addKey, setAddKey] = React.useState(0)
   return (
+    <>
+    <AddEventSourceDialog key={addKey} open={addOpen} onOpenChange={setAddOpen} sources={sources} onAdd={(source) => setSources((prev) => [...prev, source])} />
     <CalendarDemo
       defaultReferenceDate={now}
       today={now}
       events={workspaceSourceEvents}
       locale={LOCALE}
-      eventSources={WORKSPACE_SOURCES}
+      eventSources={sources}
       eventSourceVisibility={visibility}
       categories={WORKSPACE_CATEGORIES}
       // 依來源分流:任務開產品自己的任務浮層,其餘開內建詳情(不另開 API:shouldOpenDetail + onEventClick)
@@ -784,23 +907,24 @@ function WorkspaceSourcesCalendar() {
             <CalendarNextButton />
           </CalendarNavigation>
           <CalendarTitle />
-          <Popover>
+          <Popover open={sourcesOpen} onOpenChange={setSourcesOpen}>
             <PopoverTrigger asChild>
-              {/* 可配置的資料操作、帶字:tertiary + pressed;有來源被藏起來 = 已套用 → pressed(../../patterns/action-bar/action-bar.spec.md「可配置資料操作」與「Variant 選擇 narrow scope」Standalone / labeled 列) */}
-              <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown} pressed={WORKSPACE_SOURCES.some((source) => visibility[source.id] === false)}>來源</Button>
+              {/* 帶字的來源選單觸發鈕:tertiary(Button 預設)、不帶 pressed(哪些來源被藏起來,看選單裡的勾就知道)——
+                  AI 建議、user 2026-12-02 採納「按鈕問題照你建議」(BL-191 / BL-198)。工具列帶字下拉鈕的通用規則待 BL-191 */}
+              <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
             </PopoverTrigger>
-            <PopoverContent align="end" width="hug">
-              <PopoverHeader>
-                <PopoverTitle>來源</PopoverTitle>
-              </PopoverHeader>
-              {/* 浮層的 body 是一份可選清單 → 走選單列(overlay-surface.spec.md「浮層的 body 是一份可選清單」;同 stories-helpers/scene/status-filter-popover.tsx),
+            {/* 長得像選單:沒有標題列(浮層以 aria-label 取名,popover.spec.md「A11y 預設」naked popover)、跟內容寬但至少 240
+                = SelectMenu 的預設下限(../SelectMenu/select-menu.spec.md「視覺 vs 語意」;user 2026-12-02「行事曆來源的選單，不要有 header 吧？
+                直接用像是 select menu 那種 ssot,且最小寬度大概 240px左右看怎樣合適」) */}
+            <PopoverContent align="end" width="hug" minWidth={240} aria-label="來源">
+              {/* 浮層的 body 是一份可選清單 → 走選單列(overlay-surface.spec.md「浮層的 body 是一份可選清單」;CommandItem 的每一列與 SelectMenu 的選項同一套,command.tsx CommandItem),
                   勾選指示染成來源色(CommandItem `checkboxColor`,勾選框同時是顏色圖例);浮層清單不放列尾「⋯」—— 選項裡不能再有按鈕,
                   改名 / 改色 / 移除放常駐側欄的 CalendarEventSourceItem 或產品自己的管理頁(calendar-parts.spec.md「來源」) */}
               <PopoverBody className="!px-0">
                 <Command label="我的行事曆" gutter="surface">
                   <CommandList>
                     <CommandGroup>
-                      {WORKSPACE_SOURCES.map((source) => (
+                      {sources.map((source) => (
                         <CommandItem
                           key={source.id}
                           value={source.name}
@@ -817,7 +941,8 @@ function WorkspaceSourcesCalendar() {
                 </Command>
               </PopoverBody>
               <PopoverFooter className="justify-start">
-                <CalendarAddEventSourceButton onClick={() => toast({ title: '已開啟「新增來源」:選擇種類,再選要加進來的專案' })} />
+                {/* 開「新增來源」對話框(先選種類,再選要加進來的那一本或貼網址);開對話框前先收起選單 */}
+                <CalendarAddEventSourceButton onClick={() => { setSourcesOpen(false); setAddKey((k) => k + 1); setAddOpen(true) }} />
               </PopoverFooter>
             </PopoverContent>
           </Popover>
@@ -833,6 +958,7 @@ function WorkspaceSourcesCalendar() {
         </>
       }
     />
+    </>
   )
 }
 
@@ -845,7 +971,7 @@ export const WorkspaceEventSources: Story = {
     docs: {
       description: {
         story:
-          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。色條永遠代表來源:全天事件的字前面有一條來源色條,有時段的事件只有色條、看到的就是來源色;設了類別的全天事件換的是底色 —— 「v2.0 上線」與跨週的「上線前程式碼凍結」是任務設了「上線」類別(紅底、綠色條),「結帳頁改版設計稿」沒設類別(綠底、綠色條),「下半年規劃日」是會議設了「規劃」類別、跟團隊會議同是藍(藍底、藍色條);有時段的「上線演練」也設了「上線」,格子上只看到任務的綠色條。工具列右邊的「來源」打開清單:每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,有來源被藏起來時「來源」鈕維持按下的樣子;清單最後是「新增來源」入口。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
+          '工作區的行事曆匯集三個來源:團隊會議(藍)、Orion 專案任務(綠)、公司活動(紫,人資發布、整本唯讀)。色條永遠代表來源:全天事件的字前面有一條來源色條,有時段的事件只有色條、看到的就是來源色;設了類別的全天事件換的是底色 —— 「v2.0 上線」與跨週的「上線前程式碼凍結」是任務設了「上線」類別(紅底、綠色條),「結帳頁改版設計稿」沒設類別(綠底、綠色條),「下半年規劃日」是會議設了「規劃」類別、跟團隊會議同是藍(藍底、藍色條);有時段的「上線演練」也設了「上線」,格子上只看到任務的綠色條。工具列右邊的「來源」打開選單(沒有標題列、至少 240 寬,跟其他下拉選單一樣):每一列是染成來源色的勾選(同時是顏色圖例)加名稱,點一下就藏起或放回那個來源的事件,哪些被藏起來看勾選就知道,「來源」鈕本身不顯示按下的樣子;選單最後的「新增來源」打開對話框,先選種類(團隊行事曆、專案任務或訂閱網址),再選要加進來的那一本或貼上網址,加完就出現在選單裡。點會議開內建詳情、點任務開產品自己的任務浮層、公司活動只是標記。「新增 ▾」是產品換上的選單,先選要新增活動還是任務。清單放工具列浮層或常駐側欄由產品決定;改名、改色、移除這類操作放常駐側欄或產品的管理頁,浮層清單只負責顯示 / 隱藏。',
       },
     },
   },

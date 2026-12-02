@@ -179,6 +179,13 @@ interface PopoverContentProps extends React.ComponentPropsWithoutRef<typeof Popo
    */
   width?: number | 'hug'
   /**
+   * 最小寬(px;2026-12-02,BL-198;名字與「只能把下限往上拉」的契約同 `DropdownMenuContent` / `SelectMenu` 的 `minWidth`,
+   * `ds-canonical/references/props-naming.md`「尺寸參數」)。跟 `width="hug"` 一起用 = 跟內容、但至少這麼寬 ——
+   * 浮層的 body 是一份選單列時,照選單的下限給 240(= SelectMenu 預設下限 15rem,`../SelectMenu/select-menu.spec.md`「視覺 vs 語意」)。
+   * 夾在視窗內(`OVERLAY_VIEWPORT_MAX_WIDTH`);視窗比下限還窄時下限優先(CSS min-width 勝 max-width,同 SelectMenu)。
+   */
+  minWidth?: number
+  /**
    * 最大高度 —— **只能選更矮的上限**(2026-11-24;契約同 `DialogContent` 的 `maxHeight`)。預設上限 = 觸發點那一側的可用高
    * (Radix 算到碰撞邊界、已扣 collisionPadding;`OVERLAY_AVAILABLE_HEIGHT`);傳值時取 `min(可用高, 此值)`,傳再大也不會超出視窗。
    * 數字 = px;字串照原樣(`60svh` / `calc(100svh - 120px)`)。公式住 `tokens/elevation/overlay-geometry.ts` 的 `capHeight`。
@@ -216,7 +223,7 @@ const POPOVER_SURFACE_CLASS = [
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
->(({ className, style, width, maxHeight, coverAnchor = false, align = "center", sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
+>(({ className, style, width, minWidth, maxHeight, coverAnchor = false, align = "center", sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
   const titleId = React.useId()
   const [hasTitle, setHasTitle] = React.useState(false)
   const titleContext = React.useMemo<PopoverTitleContextValue>(
@@ -313,6 +320,8 @@ const PopoverContent = React.forwardRef<
           style={{
             maxHeight: capHeight(coverAnchor ? OVERLAY_COVER_AVAILABLE_HEIGHT : OVERLAY_AVAILABLE_HEIGHT, maxHeight),
             ...(typeof width === "number" ? { width: `${width}px`, maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH } : null),
+            // minWidth:下限,夾在視窗內(下限仍優先 —— CSS min-width 勝 max-width,同 SelectMenu)
+            ...(minWidth != null ? { minWidth: `${minWidth}px`, maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH } : null),
             ...style,
           }}
           {...props}

@@ -18,8 +18,12 @@
  *         (b) 目標資料夾不是空的 → init 拒絕,原有的檔逐位元不變、沒有多出任何檔;
  *         (c) init 成功後刪掉 B 的 .npmrc(npm pack 會丟掉的 dotfile)並拿掉一個檔的執行位 → 比對恰好指名這兩項;
  *         (d) --setup 時替身讓第 2 步(npm install --package-lock-only)回 23 → init 以 23 結束、npm run setup:all 沒有被呼叫、
- *             輸出指名卡在第 2/3 步並列出從這一步接著跑的指令。
- *   綠: 主比對 0 差異、只有 .git 的資料夾可以 init 且結果與 A 相同、--setup 兩種資料夾都照上面、四個對照組都照預期紅 → exit 0。
+ *             輸出指名卡在第 2/3 步並列出從這一步接著跑的指令;
+ *         (e) 解出的套件放進消費端 node_modules 後多放一個 lock 沒登記的檔 → setup 盤點以「not exactly closed by its lock」擋。
+ *         消費端 setup:all 的治理 corpus 盤點(setup-governance.mjs materializeInstalledCheckerClosure)直接對解出來的套件跑、必過
+ *         (BL-196:0.1.0-beta.158 的 CI 全綠,消費端 setup:all 卻一律 GOV-SETUP-001 —— 這段從沒對真正的套件跑過)。
+ *   綠: 主比對 0 差異、只有 .git 的資料夾可以 init 且結果與 A 相同、--setup 兩種資料夾都照上面、消費端 setup 盤點對真套件通過、
+ *       五個對照組都照預期紅 → exit 0。
  *   儀器失效(exit 2): npm pack 沒有恰好產出一個 tgz、解開後缺 cli-init.mjs 或 product-template/manifest.json —— 不讀成通過。
  *
  * 不需網路、不需 storybook;有 dist 就一起打包(CI 在 build:lib 之後跑,與 release 同形),沒有也不影響判定。
@@ -29,13 +33,14 @@
  * 用法:node scripts/test-product-template-init.mjs
  */
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { buildMirrorQuietly, inventoryPayloadTree } from './build-product-template-payload.mjs'
 import { buildProductTemplateScaffoldLock, scaffoldTreeSha256 } from './product-template-scaffold-lock.mjs'
+import { materializeInstalledCheckerClosure } from './setup-governance.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NPM_CLI = join(REPO_ROOT, 'node_modules/npm/bin/npm-cli.js')
@@ -328,11 +333,43 @@ function main() {
         `exit ${run.status},呼叫 ${JSON.stringify(steps)}`,
       )
     }
+    // 消費端 setup:all 的治理 corpus 盤點,對解出來的真套件跑(BL-196)。放在最後:要把 packageRoot 搬進消費端 node_modules。
+    {
+      const consumerRoot = join(scratch, 'consumer')
+      mkdirSync(join(consumerRoot, 'governance'), { recursive: true })
+      mkdirSync(join(consumerRoot, 'node_modules/@qijenchen'), { recursive: true })
+      renameSync(packageRoot, join(consumerRoot, 'node_modules/@qijenchen/design-system'))
+      const fork = join(consumerRoot, 'node_modules/@qijenchen/design-system/ds-canonical/fork')
+      copyFileSync(join(fork, 'consumer/lock.json'), join(consumerRoot, 'governance/lock.json'))
+      copyFileSync(join(fork, 'consumer/lock.schema.json'), join(consumerRoot, 'governance/lock.schema.json'))
+      const closeOver = () => {
+        try {
+          materializeInstalledCheckerClosure(realpathSync(consumerRoot)).cleanup()
+          return ''
+        } catch (error) {
+          return String(error?.message ?? error)
+        }
+      }
+      const verdict = closeOver()
+      if (verdict) {
+        console.error(`❌ 消費端 setup:all 的治理 corpus 盤點對解出來的套件失敗(BL-196):${verdict}`)
+        return 1
+      }
+      console.log('✓ 消費端 setup:all 的治理 corpus 盤點(materializeInstalledCheckerClosure)對解出來的套件通過')
+      // (e) lock 沒登記的檔 → 必擋
+      writeFileSync(join(fork, 'consumer/unlisted-by-lock.txt'), 'not in the corpus lock\n', { mode: 0o644 })
+      const blocked = closeOver()
+      expectRed(
+        '(e) 消費端 node_modules 的治理 corpus 多一個 lock 沒登記的檔 → setup 盤點以「not exactly closed by its lock」擋',
+        blocked.includes('installed governance corpus inventory is not exactly closed by its lock'),
+        blocked || '通過了',
+      )
+    }
     if (failures.length) {
       console.error(`❌ 對照組失效:${failures.join('、')}`)
       return 1
     }
-    console.log('✅ PASS:npm 入口(qijenchen-ds-init)與 GitHub 範本 repo 的產生器輸出逐檔相同、--setup 依序跑且失敗即停、建好時印重開提示,四個對照組都照預期紅')
+    console.log('✅ PASS:npm 入口(qijenchen-ds-init)與 GitHub 範本 repo 的產生器輸出逐檔相同、--setup 依序跑且失敗即停、建好時印重開提示、消費端 setup 盤點對真套件通過,五個對照組都照預期紅')
     return 0
   } finally {
     rmSync(scratch, { recursive: true, force: true })

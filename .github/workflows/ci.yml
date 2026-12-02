@@ -493,6 +493,10 @@ jobs:
           # className 不寫裸 px-loose / py-tight 等(Tailwind 沒註冊、產不出 CSS),一律 [var(--layout-space-*)]。
           node scripts/layout-space-utility-invariant.mjs
           node scripts/test-layout-space-utility-invariant.mjs
+          # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;
+          # BL-200:AgentPanel 標頭自畫 bg-surface,dark 下疊兩層半透明 → 比內容亮)。純原始碼掃描,不需 storybook,本機 < 1 秒。
+          node scripts/nested-header-background-invariant.mjs
+          node scripts/test-nested-header-background-invariant.mjs
           # 工作樹沒有暫存殘留、頂層目錄都有宣告用途、symlink 只有宣告過的、相同內容的檔有宣告(repository-hygiene-policy.json);
           # future-reserved 的複查日期一到就紅(現行唯一一筆是 2027-02-20),這是那條規則的用意 —— 2026-11-02 那次到期時它只在夜間跑,PR 沒擋(A121-F8)。
           node scripts/repository-hygiene-invariant.mjs --profile=authority --check
@@ -611,8 +615,11 @@ jobs:
           node scripts/governance-build-graph.mjs --check
           # 產品 repo 的兩個入口必須逐檔相同(2026-11-30):上一行的 product-template-payload 階段只證明「commit 的 payload = mirror 產生器輸出」;
           # 這支再用 release 的同一個打包方式(npm pack --ignore-scripts,本 job 已 build:lib)打出套件、解開、跑解出來的 qijenchen-ds-init,
-          # 與 buildPublishedTemplateMirror() 比路徑 / 位元組 / 執行位,並跑四個必紅對照組(改壞 blob、目標非空、刪檔、--setup 中途失敗)。
-          # 2026-12-01 起也驗 --setup(git / npm 換成記錄呼叫的替身,PATH 只有替身 → 不連網)與建好時的重開提示。本機約 10 秒。
+          # 與 buildPublishedTemplateMirror() 比路徑 / 位元組 / 執行位,並跑五個必紅對照組(改壞 blob、目標非空、刪檔、--setup 中途失敗、
+          # 消費端 node_modules 的治理 corpus 多一個 lock 沒登記的檔)。
+          # 2026-12-01 起也驗 --setup(git / npm 換成記錄呼叫的替身,PATH 只有替身 → 不連網)與建好時的重開提示。
+          # 2026-12-02 起(BL-196)把解出來的套件放進消費端 node_modules,直接跑消費端 setup:all 的治理 corpus 盤點
+          # (materializeInstalledCheckerClosure)—— 158 的盤點順序錯誤 DS CI 全綠卻每個消費端都擋,就是缺這一道。本機約 10 秒。
           node scripts/test-product-template-init.mjs
           # audit-coverage-matrix 的紅面(2026-11-20 接上,knowledge-prune WP-21;原本只在夜間 harness):它的主判定(--check)就在上一行
           # governance-build-graph --check → generate-governance-metadata.mjs 裡跑;配對 meta-test 在隔離夾具裡注入九種漂移各自必紅、

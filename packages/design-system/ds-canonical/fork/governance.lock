@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "dc7fd0b4434bfadda6f7103618136a64dd40221c840cfe2d078f3208b4da72e0",
+      "sha256": "e8dd2547c4c263b424e6f0b53734e860db2119aabaca345dae8bfe256dd395d8",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1143,7 +1143,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/bc44cabad181f766611dab6a8f52d81100afadd50ac59799015e8ba7bf46d9eb.blob",
-      "sha256": "2d5bf5ef149595854681c5744a431c2c231ead7d8699571a453783b39e556518",
+      "sha256": "de508397b8f4c2d1f94a1642469cf27caeed3bf5fb58b1f5dd8cf8e3b4eadfcb",
       "source": "scripts/setup-governance.mjs",
       "classification": null,
       "destination": "scripts/setup-governance.mjs"
@@ -1551,7 +1551,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "ca5adf5d92f6dd2ace12309daf884b708d3ab4938a21263405e3c08a9c47d093",
+      "sha256": "1ddecc0d9bc733631618dcda4029cf10515d3cce77b3cf3422a85ae58a990806",
       "source": null,
       "classification": null,
       "destination": null

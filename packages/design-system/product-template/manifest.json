@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "designSystemVersion": "0.1.0-beta.158",
+  "designSystemVersion": "0.1.0-beta.159",
   "generatedBy": "scripts/build-product-template-payload.mjs",
   "files": [
     {
@@ -1085,7 +1085,7 @@
     },
     {
       "path": "apps/template/package.json",
-      "sha256": "da3c97c50b9a4cefbf2368bad1f16d1c4aba8b70800ca5c08a62a5e2ab0223b2",
+      "sha256": "6ac1ab5d2126eb9b1a0478bea4810379af3f65ff1dc008606c322f3759daf729",
       "mode": "644"
     },
     {
@@ -1225,7 +1225,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "3b03e145bad2f5af1c1b98997767c74bc88002a5d004ad64a31a7ca9ca8ae685",
+      "sha256": "f2a30f3b9b3c15abe5d29ad8d84f43a417dbc543f7a8580ffd67cf8a59e6c3e1",
       "mode": "644"
     },
     {
@@ -1280,7 +1280,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "e18d74d985fa082bd1cef2eb31116b48f4145ce5eb9ed4168de4475ac4d2792a",
+      "sha256": "a6732ef1a5963a7e23593fcd5be38aa92710531a2f8502fa8d05a0ee59e258cf",
       "mode": "644"
     },
     {
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "dc7fd0b4434bfadda6f7103618136a64dd40221c840cfe2d078f3208b4da72e0",
+      "sha256": "e8dd2547c4c263b424e6f0b53734e860db2119aabaca345dae8bfe256dd395d8",
       "mode": "755"
     },
     {
@@ -1435,7 +1435,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "2d5bf5ef149595854681c5744a431c2c231ead7d8699571a453783b39e556518",
+      "sha256": "de508397b8f4c2d1f94a1642469cf27caeed3bf5fb58b1f5dd8cf8e3b4eadfcb",
       "mode": "644"
     },
     {

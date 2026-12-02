@@ -789,8 +789,11 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
 
     // 標題群 ↔ 動作群 gap = loose(2026-09-02 user 拍板:chevron 與右側按鈕至少 --layout-space-loose;
     // ChromeHeader 預設 gap-2 是 slot 內間距,長標題截斷時 chevron 會貼到 28px 圖示鈕被讀成同一群)。
+    // 不自畫底色:標頭坐在面板自己的面上(並排 bg-surface / 浮層 bg-surface-raised),底色屬於面板
+    // (header-canonical.spec.md「6. Background ownership」nested = transparent)。2026-12-02 前自畫 bg-surface,
+    // dark 的 --surface 是半透明 white-a08 → 疊兩層比內容亮(BL-200);機械面 scripts/nested-header-background-invariant.mjs。
     return (
-      <ChromeHeader ref={ref} className={cn('gap-[var(--layout-space-loose)] bg-surface', className)} {...props}>
+      <ChromeHeader ref={ref} className={cn('gap-[var(--layout-space-loose)]', className)} {...props}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <AgentLogo state={logoState} size={24} />
           <Popover open={historyOpen} onOpenChange={setHistoryOpen}>

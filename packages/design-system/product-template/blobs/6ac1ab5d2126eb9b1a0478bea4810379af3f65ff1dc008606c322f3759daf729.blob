@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@qijenchen/design-system": "0.1.0-beta.158",
+    "@qijenchen/design-system": "0.1.0-beta.159",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

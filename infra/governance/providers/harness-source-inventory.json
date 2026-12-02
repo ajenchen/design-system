@@ -825,6 +825,7 @@
           "scripts/test-motion-ssot-invariant.mjs",
           "scripts/test-named-constant-drift-invariant.mjs",
           "scripts/test-naming-structure-invariant.mjs",
+          "scripts/test-nested-header-background-invariant.mjs",
           "scripts/test-node-version-ssot-invariant.mjs",
           "scripts/test-overlay-cover-anchor-invariant.mjs",
           "scripts/test-overlay-density-lock-invariant.mjs",
