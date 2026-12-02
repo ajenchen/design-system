@@ -4478,7 +4478,25 @@
         "修前實量:b1c42345(BL-172 之前)沒有釘選的自動行高表跳 8–15 列、有釘選的跳 2–12 列;f4ad3f4c(BL-172 / BL-176 之後)展示「自動行高」第 4 張表標準 → 寬鬆 18 → 24、寬鬆 → 標準 15 → 15 但列內 45 → 37px(應約 41);第一行夾具釘選 + 列尾操作 19 → 23、16 → 17;沒有釘選的夾具兩個方向不跳(BL-172 帶來的改善,同一個洞還在:切完立刻讀版面的時序下 14 → 15)。以上數字為驗證者 probe6 / probe6b 實量,本項閘在 f4ad3f4c 的乾淨快照建置上重跑得到同樣的 18 → 24、19 → 23、16 → 17,另加 S-rah 寬鬆 → 標準列內 37px(應 41.04)、S-pin 切完立刻讀版面標準 → 寬鬆列內 19px(應 3.59)",
         "修法:packages/design-system/src/components/DataTable/data-table.tsx 密度觀察者(MutationObserver 回呼在 setDensityEpoch 之前記 densityAnchorRef { epoch, index, shown })、估計值讀 token 那支(估計值不會變就清錨點)、「列高估計值變了」那個 effect(只用 epoch 相同的錨點;scrollToOffset 之後 el.dispatchEvent(new Event('scroll')));virtualizerRef 型別放寬成虛擬化器實例。data-table.spec.md「二、高度模式」承諾擴到自動行高與釘選、寫明做法與原因、「捲動總高 = 列數 × 新列高」限定固定列高",
         "修後實量(工作樹建置):七種情境(第 4 張表兩方向、夾具自動行高兩方向、夾具釘選兩方向、夾具固定列高)頂端列都留在原地,第 4 張表 18 → 18(0px → 0px)、15 → 15(45px / 91 → 41px / 83),夾具釘選 19 → 19(3 → 4px)、16 → 16(62 / 70 → 55 / 62),兩種時序相同 —— 與驗證者試改版 F2 逐格相同。閘 scripts/data-table-row-estimate-density-invariant.mjs 主跑五格 + 跟內容長八趟 + 原始碼規則式全綠;f4ad3f4c 乾淨快照建置跑同一支閘 6 趟紅(S-hug 兩趟照綠)",
-        "對照組與框架預期的差異(實作者 2026-12-02 實量;框架 framing-r6 第 2.3 節第 3 點「只做第 1、2 步,第 4 步照樣會蓋掉」、第 2.7 節「攔掉補發 → S-pin、S-rah 必紅」是預測,框架的試改版只有 F1(只補發)與 F2(三項都做)):錨點改在切密度那一刻記之後,換算通常就是最後一次寫捲動位置(逐次寫捲動位置的探針:第 4 張表標準 → 寬鬆換算寫 1044 之後沒有再寫,瀏覽器事件 @1044),瀏覽器的 scroll 事件下一格就把虛擬化器對上 —— 只攔補發那一筆,四次實跑八趟裡分別 1 / 1 / 0 / 2 趟紅,紅在哪一趟也不固定,不能當紅燈對照;另試過同時扣住瀏覽器自己的事件 + 在頂端上方一列加高造出補償窗口,破法那一臂兩次八趟全紅,但補發照常的對照臂三次有一次誤紅、一次量不到,也沒有採用。最後:--selftest 破法 Z 只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、八趟結果照印;補發這一步的紅燈對照 = 原始碼突變「拿掉補發」,行為上的紅燈 = f4ad3f4c 建置跑本閘 6 趟紅。補發仍保留:沒有它時,換算之後、瀏覽器事件到之前若再有一次補償就會跳(上述 1 / 1 / 0 / 2 趟)"
+        "對照組與框架預期的差異(實作者 2026-12-02 實量;框架 framing-r6 第 2.3 節第 3 點「只做第 1、2 步,第 4 步照樣會蓋掉」、第 2.7 節「攔掉補發 → S-pin、S-rah 必紅」是預測,框架的試改版只有 F1(只補發)與 F2(三項都做)):錨點改在切密度那一刻記之後,換算通常就是最後一次寫捲動位置(逐次寫捲動位置的探針:第 4 張表標準 → 寬鬆換算寫 1044 之後沒有再寫,瀏覽器事件 @1044),瀏覽器的 scroll 事件下一格就把虛擬化器對上 —— 只攔補發那一筆,四次實跑八趟裡分別 1 / 1 / 0 / 2 趟紅,紅在哪一趟也不固定,不能當紅燈對照;另試過同時扣住瀏覽器自己的事件 + 在頂端上方一列加高造出補償窗口,破法那一臂兩次八趟全紅,但補發照常的對照臂三次有一次誤紅、一次量不到,也沒有採用。最後:--selftest 破法 Z 只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、八趟結果照印;補發這一步的紅燈對照 = 原始碼突變「拿掉補發」,行為上的紅燈 = f4ad3f4c 建置跑本閘 6 趟紅。補發仍保留:沒有它時,換算之後、瀏覽器事件到之前若再有一次補償就會跳(上述 1 / 1 / 0 / 2 趟)。驗證者第六輪核對(fable-r6/):只攔補發的那支閘 8 趟全綠,框架那句預測寫錯;補發與錨點兩處都必要",
+        "補發必要的穩定對照(2026-12-02 第六輪追加,驗證者 fable-r6/tanstack-stale-offset.mjs 併進 scripts/data-table-row-estimate-density-invariant.mjs --selftest):不開瀏覽器,直接拿 @tanstack/virtual-core 的 Virtualizer + 假捲動元素重演「捲到 990 → 上方列各補償一波 → 換算到 800 → 換算後再一次列高變動」:不補發 → 1095(換算被蓋掉),有補發 → 800。守的是 TanStack 的捲動補償機制,升級套件時告訴我們這個洞還在不在",
+        "範圍(2026-12-02 驗證者第六輪核對,fable-r6/):本項保證只在密度屬性直接改在 DOM 上(document.documentElement.setAttribute 或區塊元素直接 setAttribute)時成立;外層密度屬性由 React 重畫時跟表格的列一起改的那條路不成立、是之前就有的問題,另開 BL-181。規格 data-table.spec.md「二、高度模式」與帳本 0.1.0-beta.158/DataTable.density-switch-keeps-top-row 已照實限定"
+      ]
+    },
+    {
+      "id": "BL-181",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "DataTable 虛擬捲動:外層密度屬性由 React 重畫時跟表格的列一起改(同一次重畫),捲到中段切密度頂端列仍會偏(釘選 + 自動行高列內偏 15.4px 或差一列;沒有釘選差一列或偏 13.4px;固定列高偏 20–22px)—— 目標 0.1.0-beta.159",
+      "rootCause": "density-anchor-recorded-after-same-commit-row-remeasure",
+      "valueGate": "①",
+      "suggestion": "方向(驗證者沒試過):錨點改用「最後一次 scroll 事件當下」的位置(頂端那一列 + 露出比例),不在密度觀察者收到屬性那一刻才算 —— 同一次重畫裡列先被重量、捲動位置先被補償,觀察者收到時位置已被推過。改之前先寫閘:data-table-row-estimate-density-invariant 加「外層由 React 改密度屬性」那條路(第一行夾具 __tblPatch({ density }))× 固定列高 / 自動行高 / 釘選 × 兩個方向,現行建置必紅;直接 setAttribute 的八趟照綠。",
+      "evidence": [
+        "2026-12-02 驗證者第六輪實量(交接資料夾 fable-r6/probe8.mjs、probe9.mjs、probe10.mjs):夾具外層 data-density 由 __tblPatch({ density }) 改(與表格的列同一次 React 重畫)、表身捲到 900 → 釘選 + 自動行高標準 → 寬鬆列內偏 15.4px、換一個列內起點差一列;沒有釘選的自動行高表差一列或偏 13.4px;固定列高偏 20–22px(寬鬆 → 標準 6–11px)。f4ad3f4c(BL-180 之前)同樣偏,是之前就有的,不是 BL-180 改壞的",
+        "順序追蹤(probe9 記每一次寫捲動位置的值與來源):那次重畫裡列先被重量、虛擬化器先補償一波(992 → 1104),MutationObserver 之後才收到屬性變了,BL-180 在那一刻記的錨點已是被推過的位置。直接改 DOM 屬性(document.documentElement.setAttribute,density.spec.md「動態切換」的寫法;區塊元素直接 setAttribute 也是)時觀察者先到,BL-180 的保證成立",
+        "影響範圍(AI 推導,沒有另外實測產品):產品若用 React 狀態控制外層容器的 data-density / data-ui-size(例:設定頁切密度寫在 JSX 屬性上)就會走到這條路;用 setAttribute 切整頁或區塊不受影響。規格 packages/design-system/src/components/DataTable/data-table.spec.md「二、高度模式」與帳本 0.1.0-beta.158/DataTable.density-switch-keeps-top-row 已寫明不在保證內"
       ]
     }
   ]

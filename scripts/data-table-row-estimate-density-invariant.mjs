@@ -24,7 +24,9 @@
  *       (修前 = c78b35e1 之前只盯最近一個帶 data-density 的祖先,X + Y 合起來就是它);破法讀回「標記到 0 個觀察器 / 該紅的那一趟丟掉 0 筆」
  *       = 產品換了機制、對照組不成立 → 自測失敗;破法 Z 攔掉產品換算之後補發的那次 scroll 事件(isTrusted 為 false 的那一筆)→
  *       只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、八趟結果照印,不斷言紅(只攔這一筆的紅不穩定,理由見 blockSyntheticScrollInPage);
- *       判定表另含跟內容長那幾趟每一種紅 / 綠 / 量不到,與原始碼規則式兩個突變(拿掉補發、錨點改回在 effect 裡當場算)都必須不成立;(c) 拿一份只有「無預覽」頁的假建置把主跑跑一次(**經符號連結叫**,同時證明
+ *       判定表另含跟內容長那幾趟每一種紅 / 綠 / 量不到,與原始碼規則式兩個突變(拿掉補發、錨點改回在 effect 裡當場算)都必須不成立;
+ *       (a2) 機制層對照(tanstackStaleOffsetCheck,不開瀏覽器):拿 @tanstack/virtual-core 的 Virtualizer + 假捲動元素重演「補償幾波 → 換算 → 再一次列高變動」,
+ *       不補發必須被蓋掉、補發必須留在換算的位置 —— 補發必要的穩定對照,守的是套件的捲動補償機制,升級套件時告訴我們洞還在不在;(c) 拿一份只有「無預覽」頁的假建置把主跑跑一次(**經符號連結叫**,同時證明
  *       「是不是被直接執行」比真實路徑 —— lib/direct-run.mjs),必須以儀器失效的標記與 exit 2 結束。
  *       任何一項不符 → exit 1(真建置那幾趟自己量不到 → exit 2)。
  *   綠: 現況五格都等於期望值。讀數之前依序等三件事(都是畫面本身的狀態,沒有固定睡眠):畫出來的列都變成新的同一個高、
@@ -43,6 +45,7 @@
  *   node scripts/data-table-row-estimate-density-invariant.mjs [--static=<storybook 建置目錄>] [--selftest]
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -106,6 +109,8 @@ const SABOTAGES = {
 // ── 跟內容長的虛擬表,捲到中段才切密度(2026-12-02 第六輪,BL-180)───────────────────────────────────────────
 // 要保證的性質(逐字,data-table.spec.md「二、高度模式」「捲到中段才換密度」):掛載後切密度時,視窗頂端的那一列仍在頂端,而且露出的比例不變 ——
 //   固定列高、跟內容長、有沒有釘選欄都一樣。【AI 推導,工程修正;user 沒有逐字談過做法】
+//   **成立的範圍**:密度屬性直接改在 DOM 上(本閘每一趟都是 document.documentElement.setAttribute,density.spec.md「動態切換」的寫法)。
+//   外層密度屬性由 React 重畫時跟表格的列一起改的那條路不在保證內、本閘不量(驗證者 2026-12-02 實量會偏 6–22px 或差一列,之前就有;BL-181)。
 // 根因(驗證者 2026-12-02 逐步追蹤):TanStack Virtual 的列高補償以「上一次 scroll 事件時的位置 + 累計量」為準,產品換算捲動位置之後、
 //   瀏覽器的 scroll 事件到之前,任何一次補償都把換算蓋掉;錨點又是在幾波補償之後才當場算。產品修法 = 錨點在偵測到密度改變那一刻記 +
 //   換算之後立刻在表身補發一次 scroll 事件(data-table.tsx 密度觀察者與「列高估計值變了」那個 effect)。
@@ -332,6 +337,65 @@ export function sourceRuleProblem(source) {
   if (!/virtualizer\.scrollToOffset\([^\n]*\)\n\s*el\?\.dispatchEvent\(new Event\('scroll'\)\)/.test(body)) return '換算(scrollToOffset)之後沒有緊接著在表身補發 scroll 事件'
   return null
 }
+/**
+ * 機制層對照「補發 scroll 事件為什麼必要」(不開瀏覽器;2026-12-02 驗證者 fable-r6/tanstack-stale-offset.mjs 併入 --selftest)。
+ * **守的是 @tanstack/virtual-core 的捲動補償機制,不是產品程式**:resizeItem 補償時寫「上一次 scroll 事件記下的位置 + 累計補償量」,
+ * scrollToOffset 不動這兩個值 —— 換算之後、scroll 事件到之前的任何一次列高補償都會把換算蓋掉。瀏覽器裡這個窗口時有時無(只攔補發的那支閘八趟全綠),
+ * 這裡直接拿套件的 Virtualizer 配一個假的捲動元素,確定地重演:捲到 990 → 切密度後上方 12 列各 +8、每列補償一次 → 換算到列 18 的新起點
+ * → 換算之後再一次列高變動(列 22,在換算後的視窗裡面,本來不該動到捲動位置)。
+ * 判準:不補發那一臂最後的捲動位置 ≠ 換算的位置(洞還在),補發那一臂 = 換算的位置(補發有效)。
+ * 升級套件之後「不補發」也等於換算的位置 = 洞補上了、補發可能不再必要 → 自測失敗,提醒重新評估(不是產品紅);「補發」不等於 = 修法對新版無效 → 自測失敗。
+ * 回 { instrument } = 量不到(套件載不進來 / 出口變了);{ problem } = 不符;{ detail } = 符合。
+ */
+export async function tanstackStaleOffsetCheck(loadCore = () => import('@tanstack/virtual-core')) {
+  let core
+  try { core = await loadCore() } catch (error) { return { instrument: `載入 @tanstack/virtual-core 失敗(${String(error?.message ?? error).split('\n')[0]})` } }
+  const { Virtualizer, elementScroll, observeElementOffset } = core ?? {}
+  if (typeof Virtualizer !== 'function' || typeof elementScroll !== 'function' || typeof observeElementOffset !== 'function') return { instrument: '@tanstack/virtual-core 沒有 Virtualizer / elementScroll / observeElementOffset 出口(套件換了 API)' }
+  let version = '?'
+  try {
+    const require = createRequire(import.meta.url)
+    let dir = path.dirname(require.resolve('@tanstack/virtual-core'))
+    for (let k = 0; k < 6 && version === '?'; k++, dir = path.dirname(dir)) {
+      try { const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')); if (pkg.name === '@tanstack/virtual-core') version = pkg.version } catch { /* 往上一層找 */ }
+    }
+  } catch { /* 版號只拿來印 */ }
+  const scenario = (dispatch) => {
+    const handlers = {}
+    const win = { requestAnimationFrame: () => 0, cancelAnimationFrame: () => {}, performance: { now: () => 0 }, setTimeout: () => 0, clearTimeout: () => {} }
+    const el = {
+      scrollTop: 0, scrollHeight: 6000, clientHeight: 300, scrollWidth: 800, clientWidth: 800,
+      scrollTo({ top }) { this.scrollTop = top },
+      addEventListener(type, fn) { handlers[type] = fn }, removeEventListener() {},
+      ownerDocument: { defaultView: win },
+    }
+    const v = new Virtualizer({
+      count: 60, estimateSize: () => 40, getScrollElement: () => el, scrollToFn: elementScroll,
+      observeElementRect: (_instance, cb) => { cb({ width: 800, height: 300 }); return () => {} },
+      observeElementOffset, overscan: 5, isScrollingResetDelay: 250, useScrollendEvent: false,
+    })
+    v._willUpdate()
+    const fireScroll = () => { if (!handlers.scroll) throw new Error('虛擬化器沒有在捲動元素上掛 scroll 監聽(observeElementOffset 換了做法)'); handlers.scroll({}) }
+    v.getVirtualItems()
+    el.scrollTop = 990; fireScroll()
+    for (let i = 8; i < 20; i++) v.resizeItem(i, 48)
+    const afterWaves = el.scrollTop
+    v.getVirtualItemForOffset(0)
+    const target = v.measurementsCache[18].start
+    v.scrollToOffset(target, { align: 'start' })
+    if (dispatch) fireScroll()
+    v.resizeItem(22, 49)
+    return { afterWaves, target, final: el.scrollTop }
+  }
+  let a; let b
+  try { a = scenario(false); b = scenario(true) } catch (error) { return { instrument: `重演中斷(${String(error?.message ?? error).split('\n')[0]})` } }
+  if (!(a.afterWaves > 990) || a.target === a.afterWaves) return { instrument: `重演的前提不成立(補償後 ${a.afterWaves}、換算 ${a.target}):上方列變高沒有補償、或換算沒有移動 —— 套件行為變了,對照不成立` }
+  const detail = `@tanstack/virtual-core ${version}:捲到 990 → 補償後 ${a.afterWaves} → 換算 ${a.target} → 再一次列高變動後,不補發 ${a.final}、補發 ${b.final}`
+  if (a.final === a.target) return { problem: `${detail} —— 不補發也留在換算的位置:這個版本的套件已經不會蓋掉換算,補發可能不再必要,重新評估 data-table.tsx 的補發與本對照` }
+  if (b.final !== b.target) return { problem: `${detail} —— 補發之後仍被蓋掉(差 ${b.final - b.target}):修法對這個版本的套件無效` }
+  return { detail }
+}
+
 /** --selftest 的原始碼突變:每一個都必須讓規則式不成立 */
 const SOURCE_MUTANTS = [
   ['拿掉補發的 scroll 事件', (s) => s.replace("\n    el?.dispatchEvent(new Event('scroll'))", '')],
@@ -886,6 +950,14 @@ async function selftest() {
     return 1
   }
   say(`✓ 判定表 ${table.rows} 筆:每一格各有該紅 / 該綠 / 量不到,容許差邊界、少一趟、範例自己傳估計值、破法沒打到、成功行守門都如預期`)
+  // (a2) 機制層對照:補發 scroll 事件為什麼必要(不開瀏覽器;守 TanStack 的捲動補償機制,升級套件時告訴我們洞還在不在)
+  const mech = await tanstackStaleOffsetCheck()
+  if (mech.instrument) return instrumentExit([`機制層對照:${mech.instrument}`])
+  if (mech.problem) failures.push(`機制層對照:${mech.problem}`)
+  else say(`✓ 機制層對照(補發必要):${mech.detail}`)
+  // 機制層對照自己的對照:套件載不進來 → 量不到(不得讀成通過)
+  const mechBroken = await tanstackStaleOffsetCheck(() => Promise.reject(new Error('假的:套件不存在')))
+  if (!mechBroken.instrument) failures.push('機制層對照:套件載不進來時應判成量不到,實得「' + (mechBroken.problem ?? mechBroken.detail) + '」')
   const floor = staticFloorProblem()
   if (floor) return instrumentExit([floor])
   if (!staticArg) requireFreshStorybookBuild(STATIC, SOURCES)
@@ -931,7 +1003,7 @@ async function selftest() {
     console.error('❌ data-table-row-estimate-density selftest FAIL')
     return 1
   }
-  say('✅ data-table-row-estimate-density selftest PASS(判定表 + 原始碼規則式兩個突變 + 現況五格與跟內容長八趟綠 + 破法 X 只紅 C、Y 只紅 D、破法 Z 每一趟都攔到補發 + 假建置走儀器失效出口)')
+  say('✅ data-table-row-estimate-density selftest PASS(判定表 + 原始碼規則式兩個突變 + 機制層對照(不補發被蓋掉、補發留住)+ 現況五格與跟內容長八趟綠 + 破法 X 只紅 C、Y 只紅 D、破法 Z 每一趟都攔到補發 + 假建置走儀器失效出口)')
   return 0
 }
 
