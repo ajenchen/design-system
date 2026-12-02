@@ -4516,7 +4516,7 @@
       ],
       "suggestion": "先研究(≥3 家世界級一手:Google Calendar / Outlook / Apple Calendar / Notion Calendar 等產品,與 Fluent / Ant / MUI / Atlassian 等 DS 的對應元件)→ 與 DS 既有日曆格(DatePicker 選單的日曆、DateGrid、Calendar 月檢視)比對 SSOT owner → 寫成研究文件與 propose;產品 / UI / UX 真取捨交 user 拍板後才實作。",
       "evidence": [
-        "2026-12-02 user 交辦(逐字見 source);研究派工中,產出見 governance/planning(待登記)"
+        "2026-12-02 研究完成(0.1.0-beta.158 發版前,約 12 萬 token):governance/planning/2026-12-02-mini-calendar-research.md —— 小月曆 = DatePicker 選單的 DateGrid(Fluent / MUI / Ant / Atlassian 皆同一元件或同一底層面板);點日 → 主檢視跳到含那天的期間、檢視不變(Google / Outlook / Cron 官方說明);建議薄零件包 DateGrid、referenceDate / view 由產品持有;待 user 拍板 3 題(標一天或整段、有事件的日子是否標、可否進全域 Sidebar);實作前工程事:檢視 → 期間算法抽成 calendar-layout 純函式、DateGrid md 寬 244 對 Sidebar 240 要實量"
       ],
       "order": 24,
       "orderReason": "你說「反正下一個版本要跟列高第二步一起發佈」→ 與 BL-168 同一版(0.1.0-beta.159);研究在 0.1.0-beta.158 發版前的空檔先派(額度內)"
