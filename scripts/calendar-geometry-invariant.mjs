@@ -15,13 +15,14 @@
  *         (3) calendar.tsx 的根節點(展開 `{...props}`、接住 consumer props 的那個元素)真的把 `CALENDAR_GEOMETRY_STYLE` 設在 style 上
  *             —— 別的檔有設不算(2026-11-26 起「+N」清單浮層 calendar-more-list.tsx 在 Portal 上也設一次,只問「任一檔有設」會漏掉根節點);
  *         (4) 有時段事件的色條(calendar.spec.md「事件的兩種長相」「間距」有時段的色條列;2026-11-25 事件長相那一包):
- *             色條寬常數 `CALENDAR_ACCENT_WIDTH_PX` = 4(= Tag 的「Tag px」),而且「色條寬 + 間隔(空隙)= 文字內距」(字左緣與全天長條同一條線);
+ *             色條寬常數 `CALENDAR_ACCENT_WIDTH_PX` = 2、色條離方塊左 / 上 / 下 `CALENDAR_ACCENT_INSET_PX` = 2(BAR-2PX(定),user 2026-12-02;
+ *             離左 + 寬 = Tag 的「Tag px」4),而且「離左 + 色條寬 + 間隔(空隙)= 文字內距」(字左緣與全天長條同一條線);
  *             calendar.tsx 有元素的寬讀 `w-[var(--calendar-accent-w)]`(色條寬只從常數來);
  *             類別色表(tokens/categorical-color.ts 的 `CAT_ACCENT` 12 色相 + `CAT_EVENT_NEUTRAL.accent`)只給顏色 —— 每個 class 都是
  *             `bg-[var(--color-…)]`,不得含寬度、邊框或任何尺寸(2026-11-25 前是 `border-l-[3px] border-[var(--color-X-6)]`)。
  *   紅: --selftest(與配對測試 scripts/test-calendar-geometry-invariant.mjs 的實檔突變)逐一注入 `p-1.5`、`gap-0.5`、`min-h-28`、
  *       `border-l-[3px]`、把列高改成 20、格最小高沒算格線、把 `gap-2` 搬到非 `<nav>` 的元素、class 讀一個沒設值的 `--calendar-*`、拿掉根節點的 style、
- *       色表 CAT_ACCENT 恢復 `border-l-[3px]`、色條寬寫死 `w-1`、色條寬常數改成 3,每一個都必須被指名(檔:行 + 該 class / 常數)並 exit 1。
+ *       色表 CAT_ACCENT 恢復 `border-l-[3px]`、色條寬寫死 `w-1`、色條寬常數改成 3、色條離左常數改成 0,每一個都必須被指名(檔:行 + 該 class / 常數)並 exit 1。
  *   綠: 現況 0 命中時 exit 0;註解裡提到的舊 class(例「2026-11-25 前是 p-1.5」)不算 —— 只看 TypeScript 語法樹裡的字串字面值。
  *       純靜態讀檔、不讀時間,重複跑結果相同。掃描母體 0 個檔(路徑錯)、讀不到 CAT_ACCENT = 儀器失效 exit 2,不讀成通過。
  *   不涵蓋: 畫出來的像素由 scripts/calendar-month-invariant.mjs 在瀏覽器量(M32:class 對了 ≠ 畫對了;色條寬 4、高 = 字高、字左緣兩種長相相同都在那裡量)。
@@ -45,8 +46,9 @@ export const UTILITY_REGISTRY = 'packages/design-system/src/tokens/utility-regis
 export const CATEGORICAL_FILE = 'packages/design-system/src/tokens/categorical-color.ts'
 /** calendar.spec.md「間距」:格內所有空隙 = 4 */
 export const SPEC_GAP_PX = 4
-/** calendar.spec.md「間距」有時段的色條:色條寬 4(佔 Tag 的「Tag px」那 4) */
-export const SPEC_ACCENT_PX = 4
+/** calendar.spec.md「事件的兩種長相」色條【BAR-2PX(定)】:色條寬 2、離方塊左 / 上 / 下 2(兩者合起來佔 Tag 的「Tag px」那 4) */
+export const SPEC_ACCENT_PX = 2
+export const SPEC_ACCENT_INSET_PX = 2
 /** 色條的 class 一律讀這個元件內變數(值 = calendar-geometry.ts CALENDAR_ACCENT_WIDTH_PX) */
 export const ACCENT_WIDTH_CLASS = 'w-[var(--calendar-accent-w)]'
 /** 類別色表的色條只給顏色:每個 class 都是背景色 `bg-[var(--color-…)]` */
@@ -185,6 +187,7 @@ function evaluate(node, env) {
     const a = evaluate(node.left, env), b = evaluate(node.right, env)
     if (node.operatorToken.kind === ts.SyntaxKind.PlusToken) return a + b
     if (node.operatorToken.kind === ts.SyntaxKind.AsteriskToken) return a * b
+    if (node.operatorToken.kind === ts.SyntaxKind.SlashToken) return a / b
   }
   return NaN
 }
@@ -239,11 +242,14 @@ export function checkGeometryModule(text, tagHeights) {
   // 期望值用規格的格線 1,不用常數自己的值:常數改錯時上一條紅,這一條仍照規格算(兩條各自獨立)
   const wantMinH = 3 * gap + 2 * rowPx + SPEC_GRID_LINE_PX
   if (minH !== wantMinH) problems.push(`${at('CALENDAR_CELL_MIN_HEIGHT_PX')}:格最小高應 = 上內距 + 日期框 + 列距 + 一列 + 下內距 + 格線 = ${wantMinH},實得 ${minH}(格子是 border-box,底線在格高裡;沒算格線時內容少 1px,事件列被壓或吃掉下內距)`)
-  // 有時段事件的色條寬:= 4(Tag px),且色條寬 + 間隔(空隙)= 文字內距 —— 字左緣與全天長條(外層 4 + 文字 4)同一條線(calendar.spec.md「間距」有時段的色條列)
+  // 色條(有底色與有時段同一套,BAR-2PX(定)):寬 2、離左 2,且離左 + 色條寬 + 間隔(空隙)= 文字內距 —— 字左緣與全天長條(外層 4 + 文字 4)同一條線
   const accent = evaluate(consts.get('CALENDAR_ACCENT_WIDTH_PX') ?? ts.factory.createIdentifier('missing'), env)
-  if (accent !== SPEC_ACCENT_PX) problems.push(`${at('CALENDAR_ACCENT_WIDTH_PX')}:有時段事件的色條寬 CALENDAR_ACCENT_WIDTH_PX 應為 ${SPEC_ACCENT_PX}(Tag 的「Tag px」,calendar.spec.md「間距」),實得 ${accent}`)
-  else if (accent + gap !== inset) problems.push(`${at('CALENDAR_ACCENT_WIDTH_PX')}:色條寬 ${accent} + 間隔 ${gap} ≠ 文字內距 ${inset} —— 有時段事件的字左緣會和全天長條錯開`)
+  const accentInset = evaluate(consts.get('CALENDAR_ACCENT_INSET_PX') ?? ts.factory.createIdentifier('missing'), env)
+  if (accent !== SPEC_ACCENT_PX) problems.push(`${at('CALENDAR_ACCENT_WIDTH_PX')}:色條寬 CALENDAR_ACCENT_WIDTH_PX 應為 ${SPEC_ACCENT_PX}(calendar.spec.md「事件的兩種長相」BAR-2PX),實得 ${accent}`)
+  if (accentInset !== SPEC_ACCENT_INSET_PX) problems.push(`${at('CALENDAR_ACCENT_INSET_PX')}:色條離方塊左 / 上 / 下 CALENDAR_ACCENT_INSET_PX 應為 ${SPEC_ACCENT_INSET_PX}(calendar.spec.md「事件的兩種長相」BAR-2PX),實得 ${accentInset}`)
+  if (accent === SPEC_ACCENT_PX && accentInset === SPEC_ACCENT_INSET_PX && accentInset + accent + gap !== inset) problems.push(`${at('CALENDAR_ACCENT_WIDTH_PX')}:離左 ${accentInset} + 色條寬 ${accent} + 間隔 ${gap} ≠ 文字內距 ${inset} —— 有色條的字左緣會和沒有色條的長條錯開`)
   if (!styleKeys.includes('--calendar-accent-w')) problems.push(`${GEOMETRY_FILE}:CALENDAR_GEOMETRY_STYLE 沒有設 --calendar-accent-w(色條寬的元件內變數)`)
+  if (!styleKeys.includes('--calendar-accent-inset')) problems.push(`${GEOMETRY_FILE}:CALENDAR_GEOMETRY_STYLE 沒有設 --calendar-accent-inset(色條離方塊邊的元件內變數)`)
   if (styleKeys.length === 0) problems.push(`${GEOMETRY_FILE}:找不到 CALENDAR_GEOMETRY_STYLE 的變數名(元件內變數沒有設值的地方)`)
   return { problems, styleKeys, values: { row: rowPx, gap, inset, line, minH, accent } }
 }
@@ -308,7 +314,9 @@ export const MUTANTS = [
   // 有時段事件的色條(2026-11-25 事件長相那一包):色表恢復成 2026-11-25 前的左側 3px 邊框、元件寫死色條寬、常數改成 3(字左緣與全天長條錯開 1px)
   ['色表 CAT_ACCENT 恢復 border-l-[3px]', 'categorical', (s) => s.replace("blue: 'bg-[var(--color-blue-6)]',", "blue: 'border-l-[3px] border-[var(--color-blue-6)]',")],
   ['色條寬寫死 w-1', 'components', (s) => s.replace('w-[var(--calendar-accent-w)]', 'w-1')],
-  ['色條寬常數改成 3', 'geometry', (s) => s.replace('CALENDAR_ACCENT_WIDTH_PX = CALENDAR_GAP_PX', 'CALENDAR_ACCENT_WIDTH_PX = 3')],
+  ['色條寬常數改成 3', 'geometry', (s) => s.replace('CALENDAR_ACCENT_WIDTH_PX = CALENDAR_GAP_PX / 2', 'CALENDAR_ACCENT_WIDTH_PX = 3')],
+  // BAR-2PX(2026-12-02):色條離左常數改成 0(= 改回貼邊)
+  ['色條離左常數改成 0', 'geometry', (s) => s.replace('CALENDAR_ACCENT_INSET_PX = CALENDAR_GAP_PX / 2', 'CALENDAR_ACCENT_INSET_PX = 0')],
 ]
 /** 一個突變套到輸入上;字串沒變 = 突變的錨點失效(儀器問題,不是對照組綠) */
 export function applyMutant(inputs, [label, target, fn]) {

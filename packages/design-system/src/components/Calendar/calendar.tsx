@@ -688,8 +688,14 @@ export type CalendarProps = CalendarOwnProps & CalendarDateCellProps & CalendarE
 //   neutral(不是色相)= CAT_EVENT_NEUTRAL 的同三鍵(--secondary 底 / --foreground 字 / --secondary-hover;色條 --color-neutral-9)。
 //   色條永遠代表來源(user 2026-12-01 定 CLICKUP-BAR,calendar-decision-ledger.spec.md;calendar.spec.md 同表「前綴」列):
 //   色條的顏色 = 來源色(沒有來源 → 事件的顏色),底色 = 類別色 → 來源色 → blue;屬於某個來源的事件,有底色的長相(長條、時間格方塊)
-//   也在字前面畫一條來源色條(撐滿方塊高、四角圓;判斷 calendar-layout.ts calendarEventBar;整體畫面待 user 看圖確認(BL-161))。
+//   也在字前面畫一條來源色條(寬 2、離方塊左 / 上 / 下各 2,與有時段列的色條同一套 CALENDAR_BAR_GEOMETRY【BAR-2PX(定)】;判斷 calendar-layout.ts calendarEventBar)。
 // 2026-11-25 前全天事件是淡底 + 左側 3px 實心邊框(CAT_ACCENT 當時是 `border-l-[3px]`),有時段是淡底。
+// 色條的幾何【BAR-2PX(定),user 2026-12-02「…所以有事件沒事件只差在底色」→「都改這個樣式」;calendar.spec.md「事件的兩種長相」】:
+// 有底色的長相(來源色條 data-calendar-source-bar)與只有色條的有時段列(data-calendar-accent)同一份 class —— 寬 --calendar-accent-w(2)、
+// 離方塊左 / 上 / 下各 --calendar-accent-inset(2)、高 = 方塊高 − 4(flex 子項 self-stretch + 上下外距)、圓角 rounded-sm(寬 2 時兩端半圓)。
+// 色條後面接間隔 4 → 字左緣 2 + 2 + 4 = --calendar-text-inset(8),與沒有色條的長條同一條線(calendar-geometry.ts「離左 + 色條寬 + 間隔 = 文字內距」)。
+// 色條內縮後完全落在方塊的 4px 圓角裡面,方塊那一層裁不裁都碰不到它(四角對稱不再靠「那一層不裁切」,時間格方塊還原成那一層裁切;實量見 SS8 / SS9)。
+const CALENDAR_BAR_GEOMETRY = 'shrink-0 self-stretch w-[var(--calendar-accent-w)] my-[var(--calendar-accent-inset)] ms-[var(--calendar-accent-inset)] rounded-sm'
 // 色表在 MonthEventPiece 裡直接按名字取(不先包成物件再當 prop 傳下去):hover class 住在 .ts 的色表裡,scripts/hover-instant-invariant.mjs
 // 靠名字追「帶著 hover class 的識別字」進到同一個 cn() —— 包一層 prop 就追不到,有人在那裡加 transition-colors 也不會紅。
 /**
@@ -1030,23 +1036,22 @@ function MonthEventPiece({
   const openMark = detailOpen ? { 'data-detail-open': '' } : null
   // 色條的顏色(來源 step-6,CAT_ACCENT;neutral 是 --color-neutral-9 —— 只有沒來源的中性灰事件的有時段色條會用到)
   const accentClass = bar.color === 'neutral' ? CAT_EVENT_NEUTRAL.accent : CAT_ACCENT[bar.color]
-  // 有底色的長相裡的來源色條(calendar.spec.md「事件的兩種長相」前綴列【CLICKUP-BAR(定)】;user 2026-12-01「我指的都要有圓角但沒有說要改變其高度喔」):
-  // 字前面、撐滿方塊高、寬 --calendar-accent-w(4)、四個角都圓(rounded-sm:radius.css「短邊 ≤ 10px 用 sm」,寬 4 的 2px 圓角 = 兩端半圓)——
-  // 自己是一個圓角形狀,不靠方塊的圓角裁切(接續段方塊左緣維持直角,user 2026-12-02「還是維持現狀好了？」;色條四角照樣圓)。字的左緣照舊離方塊左緣 --calendar-text-inset(8):
-  // 色條 4 + 文字自己的左內距 4(--calendar-gap)。**不定位**:色條是畫顏色那一層裡的 flex 子項(自撐滿高 self-stretch),那一層與色條都不是
-  // 定位元素 —— 清單列 / 議程列的焦點框往內畫在外層按鈕上(MonthEventPieceShell 的 focus-ring-inset),定位的子元素會蓋住它
-  // (2026-12-01 規格核對實量;量測 scripts/calendar-month-invariant.mjs SS5)。滑過 / 詳情開著 / 唯讀只換底色,色條不變。裝飾,讀屏不念(aria-hidden)。
+  // 有底色的長相裡的來源色條(calendar.spec.md「事件的兩種長相」前綴列【CLICKUP-BAR(定)】,幾何【BAR-2PX(定)】= 上方 CALENDAR_BAR_GEOMETRY,
+  // 與有時段列的色條同一份):字前面、離方塊左 / 上 / 下各 2、寬 2、圓角;接續段方塊左緣維持直角(user 2026-12-02「還是維持現狀好了？」),色條照樣內縮。
+  // 字的左緣照舊離方塊左緣 --calendar-text-inset(8):離左 2 + 色條 2 + 文字自己的左內距 4(--calendar-gap)。**不定位**:色條是畫顏色那一層裡的
+  // flex 子項,那一層與色條都不是定位元素 —— 清單列 / 議程列的焦點框往內畫在外層按鈕上(MonthEventPieceShell 的 focus-ring-inset),
+  // 定位的那一層會蓋住它(2026-12-01 規格核對實量;量測 scripts/calendar-month-invariant.mjs SS5)。滑過 / 詳情開著 / 唯讀只換底色,色條不變。
+  // 裝飾,讀屏不念(aria-hidden)。
   const fillBar = bar.onFill ? (
-    <span aria-hidden data-calendar-source-bar={bar.color} className={cn('shrink-0 self-stretch w-[var(--calendar-accent-w)] rounded-sm', accentClass)} />
+    <span aria-hidden data-calendar-source-bar={bar.color} className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
   ) : null
   if (block && !renderEventTile) {
     // 時間格的方塊(calendar-views.spec.md「事件方塊」):長相 = 月格長條同一組色(CAT_EVENT 淡底 step-1 / 字 step-7 / 滑過 step-2;neutral / 唯讀同長條),
     // 沒有來源的事件沒有色條【WEEK-LOOK(定)】;屬於某個來源時字前面有來源色條(上方 fillBar,同長條【CLICKUP-BAR(定)】;與 WEEK-LOOK 原話的關係
     // calendar-views.spec.md「事件方塊」【AI 解讀】);外層墊不透明底(深色不透出格線,同長條)。字:標題在前(研究第十節);左右內距 8 = 事件列的文字內距。
-    // 有色條時那一層改成橫排:色條撐滿方塊高、字那一欄自帶左內距 4(色條 4 + 4 = 8,字的起點不跳)。
-    // 有色條時那一層不裁切(overflow 留給字那一欄自己裁):方塊圓角 4 比色條圓角 2 大,那一層一裁就把色條外側兩角裁成 4 的弧、內側兩角還是 2 ——
-    // 左右不對稱(user 2026-12-02「圖一這裡的圓角沒有對稱欸」;實量最左欄 3.5px、最右欄 1.75px 才是色條色)。不裁時四角都是色條自己的 2px 圓角,
-    // 在方塊圓角那兩個角,色條沿 45° 對角線最多凸出方塊弧線 0.83px((2√2 + 2) − 4),月格長條本來就是這樣(calendar.spec.md「色條永遠代表來源」)。
+    // 有色條時那一層改成橫排:色條(離左 / 上 / 下各 2、寬 2)、字那一欄自帶左內距 4(2 + 2 + 4 = 8,字的起點不跳)。
+    // 那一層照舊裁切(overflow-hidden):色條內縮後整條落在方塊 4px 圓角裡面,裁切碰不到它,四角對稱(user 2026-12-02「圖一這裡的圓角沒有對稱欸」
+    // 那時色條貼邊撐滿、被方塊圓角裁到;BAR-2PX 之後不再發生,量測 SS9)。
     // 不到 30 分不寫字:截斷提示恆可出現(滑過 / 聚焦看完整標題,calendar-views.spec.md「內容」)。
     const blockClass = color === 'neutral'
       ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open))
@@ -1066,9 +1071,9 @@ function MonthEventPiece({
       <Tooltip open={isTruncated || block.lines === 0 ? undefined : false}>
         <TooltipTrigger asChild>
           <MonthEventPieceShell {...shell} underlay>
-            <div {...openMark} data-calendar-block="" className={cn('h-full rounded-[inherit] text-body font-normal', fillBar ? 'flex pe-[var(--calendar-text-inset)]' : 'overflow-hidden px-[var(--calendar-text-inset)]', blockClass)}>
+            <div {...openMark} data-calendar-block="" className={cn('h-full rounded-[inherit] overflow-hidden text-body font-normal', fillBar ? 'flex pe-[var(--calendar-text-inset)]' : 'px-[var(--calendar-text-inset)]', blockClass)}>
               {fillBar}
-              {fillBar ? <div className="min-w-0 flex-1 overflow-hidden ps-[var(--calendar-gap)]">{lines}</div> : lines}
+              {fillBar ? <div className="min-w-0 flex-1 ps-[var(--calendar-gap)]">{lines}</div> : lines}
             </div>
           </MonthEventPieceShell>
         </TooltipTrigger>
@@ -1113,7 +1118,7 @@ function MonthEventPiece({
           {isBar ? (
             // 長條(左欄):類別淡底 + 字 step-7,可點時滑過 step-2(CAT_EVENT)、唯讀不帶滑過(CAT_SUBTLE)【維持 U10】;屬於某個來源時字前面有來源色條(上方 fillBar【CLICKUP-BAR(定)】)。
             // 文字左右內距 8 用 Tag 的兩層結構表示(外層 4 + 文字 4,同 tag.tsx 的 size md 與 data-tag-text 那兩層),兩層都讀 --calendar-gap;
-            // 有色條時色條佔外層左邊那 4(外層左內距 0),字的起點一樣是 8。
+            // 有色條時色條佔外層左邊那 4(離左 2 + 寬 2,外層左內距 0),字的起點一樣是 8。
             // 顏色畫在內層(圓角跟外層 rounded-[inherit]):外層是長條墊底那一層(深色主題不透出格線),內層疊類別淡底與滑過。
             <div {...openMark} className={cn('flex items-center h-full rounded-[inherit] text-body font-normal', fillBar ? 'pe-[var(--calendar-gap)]' : 'px-[var(--calendar-gap)]', barClass)}>
               {fillBar}
@@ -1122,13 +1127,13 @@ function MonthEventPiece({
           ) : (
             // 有時段(右欄):透明列(permanent transparent,只在滑過 / 焦點時看得見 rounded-md 的形狀),可點時滑過 = 透明底的配對 --neutral-hover
             //(color.spec.md「Hover 換色配對總則」;瞬間切換、不做過渡【維持 U2】);唯讀不亮(游標由外層給)。
-            // 左側色條佔 Tag 的「Tag px」那 4(寬 --calendar-accent-w,calendar-geometry.ts)、後接列內間隔 4(gap,=「Text px」)→ 字左緣 8,
+            // 左側色條佔 Tag 的「Tag px」那 4(離左 2 + 寬 2,calendar-geometry.ts)、後接列內間隔 4(gap,=「Text px」)→ 字左緣 8,
             // 與長條同一條線(calendar.spec.md「間距」有時段的色條列;修 2026-11-25 前有色條的字右偏 3px)。
-            // 色條 = 字高(--font-body-size,text-body 的字級 token)、上下置中(items-center)、圓頭(rounded-sm:radius.css「短邊 ≤ 10px 用 sm」,
-            // 寬 4 的 2px 圓角 = 兩端半圓)【BAR(定)】;顏色 = 來源 step-6(色條永遠代表來源【CLICKUP-BAR(定)】;沒有來源 → 事件的顏色,
-            // CAT_ACCENT;neutral 是 --color-neutral-9)。裝飾,讀屏不念(aria-hidden)。
+            // 幾何與有底色的來源色條同一份(CALENDAR_BAR_GEOMETRY:離列左 / 上 / 下各 2、寬 2、高 = 列高 − 4、圓角)【BAR-2PX(定),
+            // 2026-12-02 取代 BAR(定) 的「字高、上下置中」】;顏色 = 來源 step-6(色條永遠代表來源【CLICKUP-BAR(定)】;沒有來源 → 事件的顏色,
+            // CAT_ACCENT;neutral 是 --color-neutral-9)。有沒有底色只差在底色。裝飾,讀屏不念(aria-hidden)。
             <div {...openMark} className={cn('flex items-center h-full rounded-[inherit] gap-[var(--calendar-gap)] pe-[var(--calendar-text-inset)] text-body font-normal', !mode.readOnly && 'hover:bg-neutral-hover data-[detail-open]:bg-neutral-hover')}>
-              <span aria-hidden data-calendar-accent="" className={cn('shrink-0 w-[var(--calendar-accent-w)] h-[var(--font-body-size)] rounded-sm', accentClass)} />
+              <span aria-hidden data-calendar-accent="" className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
               <span ref={truncationRef} className="min-w-0 truncate text-foreground">{timeSpan}{event.title}</span>
             </div>
           )}

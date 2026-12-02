@@ -47,9 +47,9 @@ const BAR_EVENT_CLASS_GUIDE = [
   'bg-[var(--color-', '{color}', '-1)] · text-[var(--color-', '{color}',
   '-7)] · rounded-md · h-tag-md · 外層 px-[var(--calendar-gap)] + 文字 px-[var(--calendar-gap)] · text-body · font-normal · truncate',
 ].join('')
-// 有時段:透明列 + 色條(寬 --calendar-accent-w 4、高 --font-body-size 字高、rounded-sm 圓頭)+ 間隔 4 + 時間 + 標題
+// 有時段:透明列 + 色條(寬 --calendar-accent-w 2、離列左 / 上 / 下各 --calendar-accent-inset 2、高 = 列高 − 4、rounded-sm;與有底色長相的來源色條同一套【BAR-2PX(定)】)+ 間隔 4 + 時間 + 標題
 const TIMED_EVENT_CLASS_GUIDE = [
-  '無底 · 色條 bg-[var(--color-', '{color}', '-6)] w-[var(--calendar-accent-w)] h-[var(--font-body-size)] rounded-sm · gap-[var(--calendar-gap)] · 右內距 pe-[var(--calendar-text-inset)] 8 · 時間 text-fg-secondary · 標題 text-foreground',
+  '無底 · 色條 bg-[var(--color-', '{color}', '-6)] w-[var(--calendar-accent-w)] self-stretch my-[var(--calendar-accent-inset)] ms-[var(--calendar-accent-inset)] rounded-sm · gap-[var(--calendar-gap)] · 右內距 pe-[var(--calendar-text-inset)] 8 · 時間 text-fg-secondary · 標題 text-foreground',
 ].join('')
 const BAR_HOVER_CLASS_GUIDE = [
   'hover:bg-[var(--color-', '{color}', '-2)]',
@@ -335,7 +335,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>有時段事件(未滿 24 小時)</Td>
                   <Td mono>{TIMED_EVENT_CLASS_GUIDE}</Td>
-                  <Td>無底的一列:左側類別色條(寬 4、高 = 字高 14、上下置中、圓頭)、間隔 4,接開始時間(灰,text-fg-secondary)與標題(主色,text-foreground);時間依 locale(zh-TW「上午10:00」)、可用 eventTimeFormat 換格式。欄寬 ≤ 60 時拿掉時間。圓角只在滑過 / 焦點時看得見</Td>
+                  <Td>無底的一列:左側色條(寬 2、離列左 / 上 / 下各 2、高 = 列高 − 4、圓角;與有底色長相的來源色條同一套)、間隔 4,接開始時間(灰,text-fg-secondary)與標題(主色,text-foreground);時間依 locale(zh-TW「上午10:00」)、可用 eventTimeFormat 換格式。欄寬 ≤ 60 時拿掉時間。圓角只在滑過 / 焦點時看得見</Td>
                 </tr>
                 <tr>
                   <Td>neutral(不屬於任何類別)</Td>

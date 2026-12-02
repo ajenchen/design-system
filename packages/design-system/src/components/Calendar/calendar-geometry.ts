@@ -43,12 +43,15 @@ export const CALENDAR_GAP_PX = 4
 export const CALENDAR_TEXT_INSET_PX = 2 * CALENDAR_GAP_PX
 
 /**
- * 有時段事件的色條寬(4):色條佔 Tag 的「Tag px」那 4、後接間隔 4(=「Text px」)→ 字左緣 = 4 + 4 = 文字內距 8,
- * 與全天長條(外層 4 + 文字 4)同一條線(calendar.spec.md「間距」有時段的色條列;修 2026-11-25 前有色條的字右偏 3px)。
- * 色條的顏色在 categorical-color.ts `CAT_ACCENT`(只給顏色、不寫寬),高 = 字高(`--font-body-size`)、圓頭(`rounded-sm`)在 calendar.tsx【BAR(定)】。
- * 「色條寬 + 間隔 = 文字內距」由 scripts/calendar-geometry-invariant.mjs 核對。
+ * 色條離方塊左 / 上 / 下的距離(2 = 空隙的一半)與色條寬(2)【BAR-2PX(定),user 2026-12-02;calendar.spec.md「事件的兩種長相」】:
+ * 有底色的長相(來源色條)與只有色條的有時段列同一套 —— 色條佔 Tag 的「Tag px」那 4(離左 2 + 寬 2)、後接間隔 4(=「Text px」)
+ * → 字左緣 = 2 + 2 + 4 = 文字內距 8,與沒有色條的長條同一條線;色條高 = 方塊高 − 上下各 2。
+ * 色條的顏色在 categorical-color.ts `CAT_ACCENT`(只給顏色、不寫寬),圓角(`rounded-sm`,寬 2 時兩端半圓)在 calendar.tsx。
+ * 「離左 + 色條寬 + 間隔 = 文字內距」由 scripts/calendar-geometry-invariant.mjs 核對。
+ * 2026-12-02 前:有時段的色條寬 4、字高置中【BAR(定)】;有底色的來源色條寬 4、撐滿方塊高【CLICKUP-BAR 色條形狀】。
  */
-export const CALENDAR_ACCENT_WIDTH_PX = CALENDAR_GAP_PX
+export const CALENDAR_ACCENT_INSET_PX = CALENDAR_GAP_PX / 2
+export const CALENDAR_ACCENT_WIDTH_PX = CALENDAR_GAP_PX / 2
 
 /**
  * 格線(每格自己的底線)= 1:格子的 `border-b` 是 Tailwind `border` 的預設寬 1px(本元件的 class 不准寫數字型邊框寬,
@@ -181,8 +184,9 @@ export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-gap': `${CALENDAR_GAP_PX}px`,
   '--calendar-text-inset': `${CALENDAR_TEXT_INSET_PX}px`,
   '--calendar-cell-min-h': `${CALENDAR_CELL_MIN_HEIGHT_PX}px`,
-  // 有時段事件的色條寬(CALENDAR_ACCENT_WIDTH_PX)
+  // 色條寬與色條離方塊左 / 上 / 下的距離(CALENDAR_ACCENT_WIDTH_PX / CALENDAR_ACCENT_INSET_PX;有底色與有時段兩種長相同一套)
   '--calendar-accent-w': `${CALENDAR_ACCENT_WIDTH_PX}px`,
+  '--calendar-accent-inset': `${CALENDAR_ACCENT_INSET_PX}px`,
   // 格線寬(跨日長條的寬度式子要加回中間每一格的右格線,calendarPieceWidth)
   '--calendar-grid-line': `${CALENDAR_GRID_LINE_PX}px`,
   // 週數欄寬 = 格子左內距 + 週數框(與日期框同一個盒:寬 = 列高單位 --tag-height-md)+ 格子右內距 + 自己的右格線
