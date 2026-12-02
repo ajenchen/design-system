@@ -4638,12 +4638,13 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
-      "title": "行事曆工具列的「來源」鈕用 tertiary,與 action-bar.spec.md「工具列裡的可配置資料操作預設 text」(:202)、「❌ 工具列內用 tertiary 加強可操作性」(:212)衝突;同檔 :146「帶字、單獨承載狀態的篩選鈕 = tertiary + pressed」又支持 tertiary —— 規格自己兩條打架,要 user 定",
+      "verifiedAt": "a17339b1",
+      "title": "工具列裡「帶字、會變狀態的篩選鈕」用哪個 variant,action-bar.spec.md 兩條互斥:「Variant 選擇 narrow scope」表 Standalone / labeled 列(tertiary + pressed)對「脈絡暗示可點」表「可配置資料操作在 Toolbar 的預設狀態 → text」與反例「❌ Toolbar 內用 tertiary 加強可操作性」—— 要 user 定一般規則(行事曆「來源」那一例 0.1.0-beta.159 已依 user 原話改成 text、不帶按下狀態)",
       "rootCause": "action-bar-spec-labeled-filter-in-toolbar-conflict",
       "valueGate": "①",
-      "suggestion": "這是產品 / UI 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):帶字、會變狀態的篩選鈕放在工具列裡,用 text(跟工具列其他鈕一致)還是 tertiary + pressed(狀態更明顯)。決定後改 action-bar.spec.md 讓 :146 與 :202 / :212 不再互斥,並照結果改「來源」鈕與 scripts/button-variant-invariant.mjs R5 的範圍。158 先維持 tertiary。",
+      "suggestion": "這是產品 / UI 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):帶字、會變狀態的篩選鈕放在工具列裡,用 text + pressed(跟工具列其他鈕一致)還是 tertiary + pressed(狀態更明顯)。決定後改 action-bar.spec.md 讓兩表不再互斥,並照結果調整 scripts/button-variant-invariant.mjs R5 的範圍。",
       "evidence": [
+        "2026-12-02(159 分支)行事曆「來源」鈕已改 text、不帶 pressed(BL-198;user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」),那一例不再是衝突的實例;兩表互斥仍在:packages/design-system/src/patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列、「脈絡暗示可點」表「可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 → text」、反例「❌ Toolbar 內用 tertiary 加強「可操作性」」",
         "2026-12-02 0.1.0-beta.158 晨間檢查:packages/design-system/src/patterns/action-bar/action-bar.spec.md:146 / :200 / :202 / :212;行事曆範例的「來源」鈕為 tertiary(calendar-parts.spec.md:23 要求產品自加的鈕照 action-bar.spec.md 選 variant)"
       ]
     },
