@@ -121,7 +121,7 @@ import { resolveI18nLabels, useI18n, type I18nHookResult } from '@/design-system
  *   (工具列在格子區的框外、一列 sm 控件,同 DataTable 表格上方的工具列 —— layoutSpace.spec.md「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」;
  *   2026-11-27 前是框裡的 ChromeHeader 固定高 48 / 56,calendar.spec.md「外殼」)
  * - tokens: [--layout-space-tight(工具列 → 格子區)/ --layout-space-loose(貼邊擺法時工具列左右內距), --tag-height-md(h-tag-md / min-w-tag-md), --divider, --info, --neutral-hover,
- *   --fg-secondary / --foreground(有時段事件的時間 / 標題【TIMECOLOR(定)】;星期列的字 = --fg-secondary、不畫底色【WEEKDAY-HEAD-PLAIN(定)】), --font-body-size(色條高 = 字高【BAR(定)】), --radius-sm(色條圓頭,radius.css 短邊 ≤ 10px),
+ *   --fg-secondary / --foreground(有時段事件的時間 / 標題【TIMECOLOR(定)】;星期列的字 = --fg-secondary、不畫底色【WEEKDAY-HEAD-PLAIN(定)】), --calendar-accent-w / --calendar-accent-inset(色條寬 2、離方塊左 / 上 / 下 2,calendar-geometry.ts【BAR-2PX(定)】), --radius-sm(色條圓頭,radius.css 短邊 ≤ 10px),
  *   categorical-color.ts(長條 CAT_EVENT / 唯讀 CAT_SUBTLE / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL)]
  * - 幾何常數: ./calendar-geometry.ts(格內所有空隙、文字內距、色條寬、格最小高、週數欄寬、窄寬度門檻、每格列數 k 的算式、跨日長條的寬;元件內變數 --calendar-*)
  * - 時間字: Intl.DateTimeFormat(locale, eventTimeFormat ?? DatePicker/range-format.ts DEFAULT_TIME_FORMAT_OPTIONS = { hour: 'numeric', minute: '2-digit' })
@@ -1009,7 +1009,7 @@ function MonthEventPiece({
   /**
    * 色條(Calendar 的 barOf → calendar-layout.ts calendarEventBar;calendar.spec.md「事件的兩種長相」前綴列【CLICKUP-BAR(定)】):
    * `color` = 色條的顏色(來源色;沒有來源 → 事件的顏色;解析過,認不得 / 都沒有 = blue);`onFill` = 有底色的長相要不要畫(屬於某個來源才畫)。
-   * 有時段的透明列一律畫(字高圓頭,BAR(定))。
+   * 有時段的透明列一律畫;兩種長相同一套幾何:寬 2、離方塊左 / 上 / 下 2、高 = 方塊高 − 4、圓頭(CALENDAR_BAR_GEOMETRY,BAR-2PX(定))。
    */
   bar: { color: CategoricalColor; onFill: boolean }
   /** 畫在標題前的開始時間(已依 locale / eventTimeFormat 格式化);null = 這一段不畫時間(全天、長條的非起點段、窄寬) */

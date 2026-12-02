@@ -211,7 +211,7 @@ export const CAT_EVENT_OPEN: Record<CategoricalHue, string> = {
 
 /**
  * Calendar 有時段事件的色條:類別 step-6 實心(1:1;calendar.spec.md「事件的兩種長相」右欄)。**只給顏色** —— 色條是一個元素,
- * 寬、高、圓角由 Calendar 自己給(寬 = calendar-geometry.ts 的常數、高 = 字高、圓頭),不寫在色表裡。
+ * 寬、高、圓角由 Calendar 自己給(寬與離邊 = calendar-geometry.ts 的常數、高 = 方塊高 − 4、圓頭;2026-12-02 BAR-2PX(定) 前是高 = 字高),不寫在色表裡。
  * 2026-11-25 前是全天事件的左側 3px 邊框(`border-l-[3px]` + 邊框色);全天改成淡底長條、不帶色條,色條改給有時段事件。
  */
 export const CAT_ACCENT: Record<CategoricalHue, string> = {
