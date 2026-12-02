@@ -1089,8 +1089,46 @@ const firstLineCases = (size) => [
   ['錯誤訊息列', { size, hug: true, cols: ['t_string', 't_select', 't_currency', 'c_span'], rows: 'single', rowCount: 4, errors: true, editable: true, inlineEdit: true }],
 ]
 const firstLineUrl = (cfg) => `${BASE}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
-/** 在頁面裡量:每一列(三區合併)的列高、分隔線、每一格第一行中線(相對列頂)。 */
-const measureFirstLines = () => page.evaluate(() => {
+/**
+ * 「字」的第一行中線量**行盒**中線,不量字面盒中線(2026-12-02,驗證者 fable-r7/framing-i50.md;CI Linux 第一次跑 I50 紅 2 條的根因之一)。
+ * `Range.getClientRects()` 給的是字型的字面盒(上緣 = 基線 − 上升高度、下緣 = 基線 + 下降高度);行高減字面盒高是奇數時,瀏覽器把字面盒放進行盒會差半個像素
+ * —— 本機字型 14px 字面盒 17、行高 21(差 4,對稱);CI 容器的字型、Arial、Georgia 字面盒 16(差 5,偏上 0.5)。行盒的位置只看行高與版面,跟字型無關。
+ * 做法:行盒中線 = 字面盒中線 − 這個字型在行盒裡的偏移。偏移用一個看不見的探針量:區塊的字型 / 行高取那段文字最近的非行內祖先的計算後樣式,
+ * 裡面放一個行內元素(字型 / 行高取文字父元素的計算後樣式)放那段文字本身;偏移 = 探針裡字面盒中線 − 探針區塊中線。同一組樣式 + 文字只量一次(快取)。
+ * 探針量不到(字面盒或區塊高 0)= NaN → 呼叫端判儀器失效,不當成偏移 0。通過那一行印出量到的偏移(CI 紀錄看得出探針有在作用)。
+ * 只用在 measureFirstLines 的「字」(I14)與 measureStandardRows 的 firstTextMid(I50 / I51 / I52);進編輯前後的位移(I1-4)是同一格兩個狀態相減,不用扣。
+ */
+const installLineBoxProbe = () => {
+  if (window.__dtLineBox) return
+  const cache = new Map()
+  const isInline = (el) => { const d = getComputedStyle(el).display; return /^inline/.test(d) && !/^inline-(block|flex|grid|table)/.test(d) }
+  const blockOf = (el) => { let e = el; while (e && isInline(e)) e = e.parentElement; return e ?? el }
+  // 探針放的是**那段文字本身**(前 24 個字),不是固定的樣本字:字型堆疊沒有的字會換備用字型,備用字型的上升 / 下降不同,
+  // 用同一段字才與格子裡用到的字型一致(【AI 推導】;這一項沒有單獨量到差別,下一段的 font 簡寫才是實量到的原因)。快取鍵含文字。
+  // 字型逐項抄(不用 `font` 簡寫):計算後的 `font` 簡寫表達不了 font-variant-numeric 等,遇到 tabular-nums 的格子(時間 / 數字)會回空字串,
+  // 探針就落回頁面預設字型 —— 2026-12-02 實作者實量,lg 的時間格 / 數字格因此量出 −0.5,那幾格的區塊盒與字面盒中線其實都正好 24.00。
+  const fontCss = (cs) => `font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:${cs.fontWeight};font-style:${cs.fontStyle};font-stretch:${cs.fontStretch};font-variant-numeric:${cs.fontVariantNumeric};line-height:${cs.lineHeight}`
+  const offsetOf = (parent, text) => {
+    const bs = fontCss(getComputedStyle(blockOf(parent))); const ps = fontCss(getComputedStyle(parent)); const sample = String(text ?? '').trim().slice(0, 24) || 'Hg'
+    const key = `${bs}|${ps}|${sample}`
+    if (cache.has(key)) return cache.get(key)
+    const b = document.createElement('div'); b.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;margin:0;padding:0;border:0;${bs}`
+    const s = document.createElement('span'); s.style.cssText = ps; s.textContent = sample
+    b.appendChild(s); document.body.appendChild(b)
+    const range = document.createRange(); range.selectNodeContents(s.firstChild)
+    const g = [...range.getClientRects()].find((r) => r.width > 0 && r.height > 0); const bb = b.getBoundingClientRect(); b.remove()
+    const d = g && bb.height > 0 ? (g.top + g.bottom) / 2 - (bb.top + bb.bottom) / 2 : NaN
+    cache.set(key, d); return d
+  }
+  window.__dtLineBox = { offsetOf, seen: () => [...new Set([...cache.values()].map((v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : 'NaN')))] }
+}
+/** 通過那一行印出的字型偏移(例:「字型偏 0」「字型偏 -0.5」);量不到的探針另列 */
+const fontOffsetNote = (m) => `字型偏 ${(m.lineOffsets ?? []).join(' / ') || '(沒量)'}`
+/** 字型偏移探針量不到 → 儀器失效的原因;量得到 → '' */
+const lineProbeProblem = (m) => (m.lineProbeFails?.length ? `儀器失效:字型偏移探針量不到(${m.lineProbeFails.slice(0, 4).join('、')})` : '')
+/** 在頁面裡量:每一列(三區合併)的列高、分隔線、每一格第一行中線(相對列頂;「字」量行盒中線,見 installLineBoxProbe)。 */
+const measureFirstLines = async () => { await page.evaluate(installLineBoxProbe); return page.evaluate(() => {
+  const lineBox = window.__dtLineBox; const lineProbeFails = []
   const root = document.querySelector('[data-first-line-fixture]')
   const r2 = (n) => Math.round(n * 100) / 100
   const visible = (el) => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false; let o = 1; for (let e = el; e && e !== root; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o > 0.01 }
@@ -1132,15 +1170,20 @@ const measureFirstLines = () => page.evaluate(() => {
       const col = cell.getAttribute('data-column-id') ?? '列操作'
       const t = firstText(cell); const c = firstCtl(cell)
       const textInCtl = t && c && c.el.contains(t.node)
-      if (t && !textInCtl) e.marks.push({ col, what: '字', mid: r2((t.rect.top + t.rect.bottom) / 2 - rr.top) })
+      if (t && !textInCtl) {
+        // 行盒中線 = 字面盒中線 − 字型偏移(installLineBoxProbe);量不到 → 這一處記成儀器失效,不當成偏移 0
+        const off = lineBox.offsetOf(t.node.parentElement, t.node.textContent)
+        if (Number.isFinite(off)) e.marks.push({ col, what: '字', mid: r2((t.rect.top + t.rect.bottom) / 2 - off - rr.top) })
+        else lineProbeFails.push(`r${idx} ${col}`)
+      }
       // 控件也要在第一行:字在控件裡、格裡沒有字,或它本身就是第一行的一員(頭像 / 勾選框 / 開關 / 單選鈕 / Tag / 巢狀展開箭頭)
       if (c && (textInCtl || !t || c.el.matches('[data-avatar-size], [role="checkbox"], [role="switch"], [role="radio"], [data-tag-root], button[aria-expanded]'))) {
         e.marks.push({ col, what: c.el.matches('[data-tag-root]') ? 'Tag' : c.el.matches('[data-avatar-size]') ? '頭像' : c.el.matches('button[aria-expanded]') ? '展開箭頭' : c.el.getAttribute('role') ?? c.el.tagName.toLowerCase(), mid: r2((c.rect.top + c.rect.bottom) / 2 - rr.top) })
       }
     }
   }
-  return { tokenPx: r2(tokenPx), rows: [...rows.values()] }
-})
+  return { tokenPx: r2(tokenPx), rows: [...rows.values()], lineOffsets: lineBox.seen(), lineProbeFails }
+}) }
 for (const size of ['sm', 'md', 'lg']) {
   for (const [label, cfg, opts = {}] of firstLineCases(size)) {
     await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
@@ -1148,8 +1191,10 @@ for (const size of ['sm', 'md', 'lg']) {
     const target = m.tokenPx / 2
     const off = m.rows.flatMap((row) => row.marks.filter((k) => Math.abs(k.mid - target) > 0.5).map((k) => `r${row.idx} ${k.col} ${k.what} ${(k.mid - target).toFixed(2)}`))
     const marks = m.rows.reduce((n, row) => n + row.marks.length, 0)
-    record('I14', `${size} ${label}:每一格第一行中線 = 標準列高 ÷ 2(±0.5;量到 ${marks} 處)`, marks > 0 && off.length === 0,
-      marks === 0 ? '一處都沒量到(夾具沒渲染或選擇器失效,不是通過)' : `偏離:${off.slice(0, 12).join(' | ')}${off.length > 12 ? ` …共 ${off.length} 處` : ''}`)
+    const probeBad = lineProbeProblem(m)
+    const worst = Math.max(0, ...m.rows.flatMap((row) => row.marks.map((k) => Math.abs(k.mid - target))))
+    record('I14', `${size} ${label}:每一格第一行中線 = 標準列高 ÷ 2(±0.5;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
+      probeBad || (marks === 0 ? '一處都沒量到(夾具沒渲染或選擇器失效,不是通過)' : `偏離:${off.slice(0, 12).join(' | ')}${off.length > 12 ? ` …共 ${off.length} 處` : ''}`))
     const spreads = m.rows.filter((row) => Math.max(...row.heights) - Math.min(...row.heights) > 0.5).map((row) => `r${row.idx} ${row.heights.join('/')}`)
     record('I14', `${size} ${label}:同一列各區等高`, spreads.length === 0, spreads.join(' | '))
     if (opts.single) {
@@ -1175,7 +1220,8 @@ for (const size of ['sm', 'md', 'lg']) {
 // 不傳兩個參數 = 改前的樣子:由既有 I7 / I14 與視覺基線守(本段不重驗)。
 const expectStandardRow = (x, density) => Math.max(32, x) + (density === 'lg' ? 8 : 0)
 /** 量一張夾具表:生效標準列高(探針)、表頭高、每一列(三區合併)的列高 / 分隔線 / 第一行中線 / 內容中線、某一格的上下內距與一行字高、表身捲動總高。 */
-const measureStandardRows = () => page.evaluate(() => {
+const measureStandardRows = async () => { await page.evaluate(installLineBoxProbe); return page.evaluate(() => {
+  const lineBox = window.__dtLineBox; const lineProbeFails = []
   const root = document.querySelector('[data-first-line-fixture]')
   const r2 = (n) => Math.round(n * 100) / 100
   const table = root.querySelector('[role="table"], [role="grid"]')
@@ -1195,7 +1241,11 @@ const measureStandardRows = () => page.evaluate(() => {
       if (!n.textContent?.trim() || !n.parentElement || !visible(n.parentElement) || n.parentElement.closest('[role="alert"], .sr-only')) continue
       const range = document.createRange(); range.selectNodeContents(n)
       const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
-      if (rects.length) { const f = rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0]); return r2((f.top + f.bottom) / 2 - top) }
+      if (rects.length) {
+        // 行盒中線 = 字面盒中線 − 字型偏移(installLineBoxProbe);量不到 → NaN(呼叫端記成儀器失效)
+        const f = rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0]); const off = lineBox.offsetOf(n.parentElement, n.textContent)
+        return Number.isFinite(off) ? r2((f.top + f.bottom) / 2 - off - top) : NaN
+      }
     }
     return null
   }
@@ -1210,7 +1260,8 @@ const measureStandardRows = () => page.evaluate(() => {
     for (const cell of rowEl.children) {
       if (!/^(cell|gridcell)$/.test(cell.getAttribute('role') ?? '')) continue
       const col = cell.getAttribute('data-column-id') ?? '列操作'
-      const t = firstTextMid(cell, rr.top); if (t != null) e.first.push({ col, mid: t })
+      const t = firstTextMid(cell, rr.top)
+      if (Number.isNaN(t)) lineProbeFails.push(`r${idx} ${col}`); else if (t != null) e.first.push({ col, mid: t })
       // 內容塊:選取格 = 勾選框 / 單選鈕;列操作 = 按鈕;資料格 = 內層包裝的第一個子元素(格子實際渲染的內容根)+ 展開箭頭
       if (col === '__select__') { const c = cell.querySelector('[role="checkbox"], [role="radio"]'); if (c) e.blocks.push({ col, what: '選取', mid: mid(c) }) }
       else if (cell.hasAttribute('data-row-actions')) { const b = cell.querySelector('button'); if (b) e.blocks.push({ col, what: '列操作', mid: mid(b) }) }
@@ -1225,9 +1276,9 @@ const measureStandardRows = () => page.evaluate(() => {
     xPx: r2(xPx), headerH: header ? r2(header.getBoundingClientRect().height) : null,
     padTop: cs ? r2(parseFloat(cs.paddingTop)) : null, lineH: cs ? r2(parseFloat(cs.lineHeight)) : null, fieldBorder,
     scrollH: center ? center.scrollHeight : null, rowCount: root.querySelectorAll('[role="row"][data-row-index]').length,
-    rows: [...rows.values()],
+    rows: [...rows.values()], lineOffsets: lineBox.seen(), lineProbeFails,
   }
-})
+}) }
 // I50:標準列高
 const STD_CASES = [
   ['md 固定列高 x=56', { size: 'md', hug: false, cols: ['t_string', 'c_span', 't_select'], rows: 'single', rowCount: 3, standardRowHeight: 56 }, 56, null],
@@ -1247,9 +1298,21 @@ for (const [label, cfg, x, density] of STD_CASES) {
   record('I50', `${label}:表頭高 = ${want}`, m.headerH != null && Math.abs(m.headerH - want) <= 0.5, `表頭 ${m.headerH}`)
   const wantPad = m.lineH != null ? (want - m.lineH) / 2 - m.fieldBorder : NaN
   record('I50', `${label}:上下內距 = (${want} − 一行字高 ${m.lineH}) ÷ 2 − 框寬 ${m.fieldBorder}`, m.padTop != null && Math.abs(m.padTop - wantPad) <= 0.5, `內距 ${m.padTop},應 ${wantPad}`)
-  const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - want / 2) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - want / 2).toFixed(2)}`))
+  // 期望值(2026-12-02,fable-r7/framing-i50.md;CI Linux 原文「md 固定列高 x=56:… r0 t_string -1.00 | … r1 t_select -1.00」
+  // 「lg 固定列高 x=20 寬鬆密度(夾到下限 40):… r0 t_string -1.00 | … r1 c_span -1.00」,紅的都是有分隔線的列 0 / 1):
+  //   跟內容長:行的中線 = 內距 + 框寬 + 半行高 = x ÷ 2,不受分隔線影響;
+  //   固定列高:列高被釘成 x、1px 下分隔線含在 x 裡面(data-table.spec.md:150「固定列的高度被釘住、分隔線含在裡面」),內容在 x − 分隔線裡置中
+  //   → 每一列各自 (x − 那一列的分隔線寬) ÷ 2(最後一列沒有分隔線 = x ÷ 2)。修前一律拿 x ÷ 2 比,有分隔線的列在每台機器上都是 −0.5 踩線,
+  //   再疊上字面盒在 CI 字型下偏上 0.5(installLineBoxProbe)就變 −1.0。容差維持 ±0.5,不放寬:本機有分隔線的列由 −0.5 變 0,判定變嚴。
+  // 紅例 / 綠例(驗證者 fable-r7/i50fix.mjs 實跑,同一份建置只注入字型):Arial / Georgia 下舊量法「md 固定列高 x=56」6 / 9、「lg 固定列高 x=20 寬鬆」4 / 6 處 −1.00
+  //   (與 CI 逐格相同),新量法六組全部 0 差;每一格內容往下推 1px → 新量法六組全紅,舊量法在那種字型下六組 0 處偏離(漏報)。對照組 = test-data-table-invariants.mjs ㉖。
+  const targetOf = (row) => (cfg.hug ? want / 2 : (want - row.bb) / 2)
+  const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - targetOf(row)) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - targetOf(row)).toFixed(2)}`))
   const marks = m.rows.reduce((n, row) => n + row.first.length, 0)
-  record('I50', `${label}:每一格第一行中線 = ${want} ÷ 2(±0.5;量到 ${marks} 處)`, marks > 0 && off.length === 0, marks === 0 ? '一處都沒量到' : off.slice(0, 10).join(' | '))
+  const probeBad = lineProbeProblem(m)
+  const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - targetOf(row)))))
+  record('I50', `${label}:每一格第一行中線 = ${cfg.hug ? `${want} ÷ 2` : `(${want} − 該列分隔線) ÷ 2`}(±0.5;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
+    probeBad || (marks === 0 ? '一處都沒量到' : off.slice(0, 10).join(' | ')))
 }
 // I50 估計值:60 列 × x=56、表身上限 300(> 30 列 → 虛擬捲動,只掛上一部分列)。估計值錯了,還沒量過的列照估計值排 → 捲動總高 ≠ 60 × 56
 {
@@ -1389,7 +1452,8 @@ for (const [label, cfg, singleLine] of [
     const key = (m) => new Map(m.rows.flatMap((row) => row.first.map((k) => [`r${row.idx} ${k.col}`, k.mid])))
     const kt = key(top); const km = key(mid)
     const diffMid = [...kt].filter(([k, v]) => !km.has(k) || Math.abs(km.get(k) - v) > 0.5).map(([k, v]) => `${k} 靠上 ${v} / 置中 ${km.get(k)}`)
-    record('I51', `置中對靠上逐列等高|${label}:全部單行,每一格第一行中線相同(量到 ${kt.size} 處)`, kt.size > 0 && kt.size === km.size && diffMid.length === 0, kt.size === 0 ? '一處都沒量到' : diffMid.slice(0, 8).join(' | ') || `處數 ${kt.size} / ${km.size}`)
+    const probeBad = lineProbeProblem(top) || lineProbeProblem(mid)
+    record('I51', `置中對靠上逐列等高|${label}:全部單行,每一格第一行中線相同(量到 ${kt.size} 處)`, !probeBad && kt.size > 0 && kt.size === km.size && diffMid.length === 0, probeBad || (kt.size === 0 ? '一處都沒量到' : diffMid.slice(0, 8).join(' | ') || `處數 ${kt.size} / ${km.size}`))
   }
 }
 // I51 不寫 verticalAlign = 自動:沒有擋因的表 = 明寫 "middle"(逐列等高、各塊中線相同);儀器對照 = 同一張表明寫 "top" 至少一塊不同
@@ -1430,8 +1494,9 @@ for (const [label, cfg] of [
   const grown = auto.rows.some((row) => Math.max(...row.heights) - row.bb > auto.xPx + 4)
   const diff = [...ft].filter(([k, v]) => !fa.has(k) || Math.abs(fa.get(k) - v) > 0.5).map(([k, v]) => `${k} top ${v} / 不寫 ${fa.get(k)}`)
     .concat([...ht].filter(([i, h]) => !ha.has(i) || Math.abs(ha.get(i) - h) > 0.5).map(([i, h]) => `r${i} 列高 top ${h} / 不寫 ${ha.get(i)}`))
-  record('I52', `${label} + 不寫 verticalAlign:= 明寫 top(量到 ${ft.size} 處)`, ft.size > 0 && grown && diff.length === 0,
-    !grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出靠上與否;儀器失效)' : diff.slice(0, 8).join(' | ') || `處數 ${ft.size} / ${fa.size}`)
+  const probeBad = lineProbeProblem(auto) || lineProbeProblem(top)
+  record('I52', `${label} + 不寫 verticalAlign:= 明寫 top(量到 ${ft.size} 處)`, !probeBad && ft.size > 0 && grown && diff.length === 0,
+    probeBad || (!grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出靠上與否;儀器失效)' : diff.slice(0, 8).join(' | ') || `處數 ${ft.size} / ${fa.size}`))
 }
 // I52 擋下的三種表:寫 middle → 照第一行規則(每一格第一行中線 = 標準列高 ÷ 2)
 for (const [label, cfg] of [
@@ -1444,8 +1509,10 @@ for (const [label, cfg] of [
   const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - m.xPx / 2) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - m.xPx / 2).toFixed(2)}`))
   const marks = m.rows.reduce((n, row) => n + row.first.length, 0)
   const grown = m.rows.some((row) => Math.max(...row.heights) - row.bb > m.xPx + 4)
-  record('I52', `${label} + verticalAlign="middle":退回第一行規則(每一格第一行中線 = ${m.xPx} ÷ 2;量到 ${marks} 處)`, marks > 0 && grown && off.length === 0,
-    !grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出退回與否;儀器失效)' : off.slice(0, 10).join(' | '))
+  const probeBad = lineProbeProblem(m)
+  const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - m.xPx / 2))))
+  record('I52', `${label} + verticalAlign="middle":退回第一行規則(每一格第一行中線 = ${m.xPx} ÷ 2;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && grown && off.length === 0,
+    probeBad || (!grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出退回與否;儀器失效)' : off.slice(0, 10).join(' | ')))
 }
 // I52 判定表:lib/vertical-align.ts 的 middleAlignBlockedBy(真的那支)—— 期望值是手寫的規則,不是抄輸出;四個突變每個至少被一格抓到
 {
@@ -4637,6 +4704,9 @@ for (const [label, r, c, kind] of [
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
 console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')
 console.log([...passes, ...failures].filter((l) => / I14 \| | I1-4 \| (sm|md|lg) /.test(l)).join('\n'))
+// I50 / I52 每一格第一行中線(2026-12-02):通過的也印 —— 標籤帶量到的字型偏移,CI 紀錄看得出行盒探針有在作用(installLineBoxProbe)
+console.log('\n--- I50 / I52 每一格第一行中線(行盒;標籤帶字型偏移)---')
+console.log([...passes, ...failures].filter((l) => / I5[02] \| /.test(l) && /第一行中線/.test(l)).join('\n'))
 
 if (failures.length > 0) {
   console.log('\n--- FAILURES ---')

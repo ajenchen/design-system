@@ -136,10 +136,17 @@ try {
     //   ⑭ 一般組合:表格根元素的 --table-standard-row 被 !important 蓋成無效值 = standardRowHeight 沒生效 →「生效標準列高 = 56」「虛擬捲動估計值 = x」必紅;
     //   ⑰ 格子裡的表格(c_inner):內層根元素不自己宣告、改成繼承 = 修前內層吃到外層 x 的樣子 →「內層列高 = 40」必紅(⑭ 會把外層也蓋掉、遮住這條,所以分開);
     //   ⑱ 拖曳(drag):根元素外的影子外殼拿不到 x = 修前影子 40 的樣子 →「影子列高 = 被拖那一列」必紅。
+    //   ⑭ 只打「md 固定列高 x=56」那一組與有表身上限的組(虛擬捲動估計值、Dialog;2026-12-02 起收窄):其餘五組 I50 標準列高留給 ㉖ 量「往下推 1px」,
+    //      不被 ⑭ 的「x 沒生效」遮住(「md 固定列高 x=56」那組兩個注入都打到,㉖ 的判定對它只要求紅、不是儀器失效)。
     + 'if(/first-line-matrix/.test(rhq)&&/"standardRowHeight"/.test(rhq)){var sxs=document.createElement("style");'
+    + 'var sx14=/"maxHeight"/.test(rhq)||(/"hug":false/.test(rhq)&&/"standardRowHeight":56/.test(rhq)&&/"rowCount":3/.test(rhq));'
     + 'sxs.textContent=/c_inner/.test(rhq)?"[data-first-line-inner] [data-table-size]{--table-standard-row:unset!important}"'
     + ':/"drag":true/.test(rhq)?"[data-table-size]:not([data-data-table-outer]){--table-standard-row:initial!important}"'
-    + ':"[data-data-table-outer]{--table-standard-row:initial!important}";'
+    + ':sx14?"[data-data-table-outer]{--table-standard-row:initial!important}":"";'
+    // ㉖(2026-12-02,I50「每一格第一行中線」;fable-r7/framing-i50.md 第 4 節):第一行夾具裡傳了 x 的組合,每一格的直接子元素往下推 1px
+    //   (translate,不動版面、不改定位方式)= 第一行往下掉 1px → I50 六組「每一格第一行中線」必紅、不是儀器失效(判定在下方「㉖ 的判定」)。
+    //   舊量法(字面盒、期望值不扣分隔線)在字面盒不對稱的字型(CI)下會漏報這 1px:固定列 −1 + 1 = 0、跟內容長 −0.5 + 1 = +0.5 踩線過。
+    + 'sxs.textContent+="[data-first-line-fixture] :is([role=cell],[role=gridcell])>*{translate:0 1px!important}";'
     + 'document.head.appendChild(sxs)}'
     + '</script>'
   const iframeHtml = join(copy, 'iframe.html')
@@ -261,6 +268,26 @@ try {
     }
     if (miss.length) { console.error('✗ ㉕ 拖曳中 elementsFromPoint 回空:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
     else console.log('✓ ㉕ 拖曳中 elementsFromPoint 回空 → G1 / G2 / G6 / G7 與 I53 拖曳中往下 / 往上捲的落點那兩條紅在沒有落點,G3–G5 與原始碼規則式照綠,I53 重疊那兩條沒有變成儀器失效')
+  }
+  // ㉖ 的判定(獨立一段):I50 六組「每一格第一行中線」都紅、不是儀器失效;⑭ 沒打到的五組,偏離的值要正好是往下推的那 1px
+  // (「md 固定列高 x=56」那組 ⑭ 也打到 —— x 沒生效時中線本來就偏 —— 對它只要求紅、不是儀器失效)
+  {
+    const miss = []
+    const lines = text.split('\n')
+    // 完整標籤(data-table-invariants.mjs STD_CASES),後面接「:」—— 只寫前綴會讓「md 自動行高 x=56」同時配到「… x=56 寬鬆密度(+8)」
+    const groups = ['md 固定列高 x=56', 'md 自動行高 x=56', 'sm 自動行高 x=48(size 不影響 x)', 'md 自動行高 x=56 寬鬆密度(+8)', 'md 自動行高 x=20(夾到下限 32)', 'lg 固定列高 x=20 寬鬆密度(夾到下限 40)']
+    for (const g of groups) {
+      // 同一條失敗在輸出裡會印不只一次(失敗清單、「I50 / I52 每一格第一行中線」那一段、FAILURES),先去重
+      const hit = [...new Set(lines.filter((l) => l.startsWith(`✗ I50 | ${g}:每一格第一行中線`)))]
+      if (hit.length !== 1) { miss.push(`「${g}」每一格第一行中線沒有紅(找到 ${hit.length} 行)`); continue }
+      if (hit[0].includes('儀器失效')) { miss.push(`「${g}」紅在儀器失效,不能算被抓`); continue }
+      if (g !== 'md 固定列高 x=56') {
+        const offs = [...hit[0].split(' | ').slice(2).join(' | ').matchAll(/ (-?\d+\.\d\d)(?= \||$)/g)].map((x) => Number(x[1]))
+        if (!offs.length || !offs.every((v) => Math.abs(v - 1) <= 0.01)) miss.push(`「${g}」偏離的值不是 +1.00(${offs.join(' / ') || '讀不到'})`)
+      }
+    }
+    if (miss.length) { console.error('✗ ㉖ 第一行夾具每一格內容往下推 1px:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
+    else console.log('✓ ㉖ 第一行夾具每一格內容往下推 1px → I50 六組「每一格第一行中線」都紅(不是儀器失效;⑭ 沒打到的五組偏離正好 +1.00)')
   }
 } finally {
   rmSync(copyRoot, { recursive: true, force: true })
