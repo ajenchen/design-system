@@ -4688,7 +4688,7 @@
       "kind": "user-directed",
       "rootCause": "tar-advisories-accepted-risk-until-2026-12-16",
       "status": "open",
-      "verifiedAt": "faafc3c0",
+      "verifiedAt": "c706cbf7",
       "source": [
         {
           "date": "2026-12-02",
@@ -4716,7 +4716,7 @@
       "kind": "engineering",
       "rootCause": "sync-all-does-not-migrate-security-pins",
       "status": "open",
-      "verifiedAt": "faafc3c0",
+      "verifiedAt": "c706cbf7",
       "valueGate": "②",
       "suggestion": "升級交易把下游 package.json 的 npm-runtime-*-patch 與 overrides 對齊新版範本並重算鎖檔,用 workspace 真鎖檔端到端驗;完成後修補層升 7.5.24、ph3c 從 accepted-risk 移除。",
       "evidence": [
