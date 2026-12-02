@@ -4362,7 +4362,7 @@
         }
       ],
       "order": 16,
-      "orderReason": "你說「「表格整套升級」可能會是很久很久之後」;列高第二步因此不等 BL-011,0.1.0-beta.158 發版後接著做、單獨成 0.1.0-beta.159(協調者 2026-12-01 回你的排程)"
+      "orderReason": "你說「「表格整套升級」可能會是很久很久之後」;列高第二步因此不等 BL-011,0.1.0-beta.158 發版後接著做、原排單獨成 0.1.0-beta.159(協調者 2026-12-01 回你的排程);2026-12-02 159 範圍由 user 縮成緊急三項 → 改排 0.1.0-beta.160"
     },
     {
       "id": "BL-170",
@@ -4534,7 +4534,7 @@
         "2026-12-02 研究完成(0.1.0-beta.158 發版前,約 12 萬 token):governance/planning/2026-12-02-mini-calendar-research.md —— 小月曆 = DatePicker 選單的 DateGrid(Fluent / MUI / Ant / Atlassian 皆同一元件或同一底層面板);點日 → 主檢視跳到含那天的期間、檢視不變(Google / Outlook / Cron 官方說明);建議薄零件包 DateGrid、referenceDate / view 由產品持有;待 user 拍板 3 題(標一天或整段、有事件的日子是否標、可否進全域 Sidebar);實作前工程事:檢視 → 期間算法抽成 calendar-layout 純函式、DateGrid md 寬 244 對 Sidebar 240 要實量"
       ],
       "order": 24,
-      "orderReason": "你說「反正下一個版本要跟列高第二步一起發佈」→ 與 BL-168 同一版(0.1.0-beta.159);研究在 0.1.0-beta.158 發版前的空檔先派(額度內)"
+      "orderReason": "你說「反正下一個版本要跟列高第二步一起發佈」→ 與 BL-168 同一版(原排 0.1.0-beta.159;2026-12-02 159 範圍由 user 縮成緊急三項,兩項一起改排 0.1.0-beta.160);研究在 0.1.0-beta.158 發版前的空檔先派(額度內)"
     },
     {
       "id": "BL-183",
@@ -4646,12 +4646,12 @@
       "kind": "engineering",
       "status": "open",
       "verifiedAt": "a17339b1",
-      "title": "工具列裡「帶字、會變狀態的篩選鈕」用哪個 variant,action-bar.spec.md 兩條互斥:「Variant 選擇 narrow scope」表 Standalone / labeled 列(tertiary + pressed)對「脈絡暗示可點」表「可配置資料操作在 Toolbar 的預設狀態 → text」與反例「❌ Toolbar 內用 tertiary 加強可操作性」—— 要 user 定一般規則(行事曆「來源」那一例 0.1.0-beta.159 已依 user 原話改成 text、不帶按下狀態)",
+      "title": "工具列裡「帶字、會變狀態的篩選鈕」用哪個 variant,action-bar.spec.md 兩條互斥:「Variant 選擇 narrow scope」表 Standalone / labeled 列(tertiary + pressed)對「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作在 Toolbar 的預設狀態 → text」與反例「❌ Toolbar 內用 tertiary 加強可操作性」—— 要 user 定一般規則(行事曆「來源」那一例 0.1.0-beta.159 已依 user 原話改成 text、不帶按下狀態)",
       "rootCause": "action-bar-spec-labeled-filter-in-toolbar-conflict",
       "valueGate": "①",
       "suggestion": "這是產品 / UI 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):帶字、會變狀態的篩選鈕放在工具列裡,用 text + pressed(跟工具列其他鈕一致)還是 tertiary + pressed(狀態更明顯)。決定後改 action-bar.spec.md 讓兩表不再互斥,並照結果調整 scripts/button-variant-invariant.mjs R5 的範圍。",
       "evidence": [
-        "2026-12-02(159 分支)行事曆「來源」鈕已改 text、不帶 pressed(BL-198;user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」),那一例不再是衝突的實例;兩表互斥仍在:packages/design-system/src/patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列、「脈絡暗示可點」表「可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 → text」、反例「❌ Toolbar 內用 tertiary 加強「可操作性」」",
+        "2026-12-02(159 分支)行事曆「來源」鈕已改 text、不帶 pressed(BL-198;user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」),那一例不再是衝突的實例;兩表互斥仍在:packages/design-system/src/patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列、「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 → text」、反例「❌ Toolbar 內用 tertiary 加強「可操作性」」",
         "2026-12-02 0.1.0-beta.158 晨間檢查:packages/design-system/src/patterns/action-bar/action-bar.spec.md:146 / :200 / :202 / :212;行事曆範例的「來源」鈕為 tertiary(calendar-parts.spec.md:23 要求產品自加的鈕照 action-bar.spec.md 選 variant)"
       ]
     },
@@ -4934,7 +4934,7 @@
       "valueGate": "③",
       "suggestion": "加一則 test-only 的開啟狀態範例(對話框第一步開著),story 清單與 a11y 基線照 work-process「本機檢查」重生;視覺基準要不要拍照 rebake 流程。",
       "evidence": [
-        "2026-12-02 159 規格核對(獨立審查者)非必修:packages/design-system/src/components/Calendar/calendar.stories.tsx AddEventSourceDialog 只由「新增來源」點開;本機瀏覽器讀回(三種、加入後出現在選單、網址空白送出出錯)已過,但 CI 的 verify-browser-a11y 與視覺稽核掃不到開著的對話框"
+        "2026-12-02 159 規格核對(沒參與實作的審查者,work-process「每一包」第 2 點;不是 independent review)非必修:packages/design-system/src/components/Calendar/calendar.stories.tsx AddEventSourceDialog 只由「新增來源」點開;本機瀏覽器讀回(三種、加入後出現在選單、網址空白送出出錯)已過,但 CI 的 verify-browser-a11y 與視覺稽核掃不到開著的對話框"
       ]
     }
   ]
