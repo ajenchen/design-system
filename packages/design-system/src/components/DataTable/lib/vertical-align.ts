@@ -73,9 +73,9 @@ export function resolveVerticalAlign(
 /** 明寫 `'middle'` 被擋時的開發時警告(字句寫出原因與退回的規則;呼叫端 `console.warn` 它) */
 export function middleAlignWarning(block: MiddleAlignBlock): string {
   const why = block === 'editable'
-    ? '有可編輯欄(meta.editable,或 spreadsheetMode)'
+    ? '有可編輯欄(meta.editable,或 spreadsheetMode)' // i18n-dev-only: 原因字串只進開發模式 console.warn(data-table.tsx middleAlignWarning 呼叫端),不上畫面
     : block === 'wrap'
-      ? '有換行欄(meta.wrap,或自動行高下的文字欄 / 沒給 onRowOpen、getRowHref 的可開啟文字欄)'
-      : '傳了 cellErrors'
-  return `[DataTable] verticalAlign="middle" 不適用:${why},照第一行規則靠上畫(data-table.spec.md「四、行高模式」)。`
+      ? '有換行欄(meta.wrap,或自動行高下的文字欄 / 沒給 onRowOpen、getRowHref 的可開啟文字欄)' // i18n-dev-only: 同上(只給寫程式的人看)
+      : '傳了 cellErrors' // i18n-dev-only: 同上(只給寫程式的人看)
+  return `[DataTable] verticalAlign="middle" 不適用:${why},照第一行規則靠上畫(data-table.spec.md「四、行高模式」)。` // i18n-dev-only: 開發時警告全文,只進 console.warn
 }
