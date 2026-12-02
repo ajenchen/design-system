@@ -3,6 +3,6 @@
   "branch": "pkg/b158",
   "update_baseline": true,
   "reference_ref": "",
-  "reason": "0.1.0-beta.158 重拍(第三次):第二次(7cb1e0a0)卡在安裝步驟(上游 tar 新通報,11fdcf08 已認列);內容同第二次:行事曆色條改 2px、離底色左上下 2px(BAR-2PX)",
-  "requestedAt": "2026-12-02T11:24:57+08:00"
+  "reason": "0.1.0-beta.158 重拍(第四次):第三次(b0e75479)卡在安裝步驟(上游 tar 通報),ec6792ed 起 tar 改逐則判;內容同第二次:行事曆色條改 2px、離底色左上下 2px(BAR-2PX)",
+  "requestedAt": "2026-12-02T12:16:30+08:00"
 }
