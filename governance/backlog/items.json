@@ -3065,7 +3065,7 @@
         }
       ],
       "order": 15,
-      "orderReason": "你說這是主要要修的;0.1.0-beta.158 第一件",
+      "orderReason": "你說這是主要要修的;0.1.0-beta.158 第一件,程式與自測已隨 158 出貨;剩真 Chromium 實拍 → 0.1.0-beta.160 第一件工程項目:開 CI lane 跑 self_clocked.sh,連同上述 5 支(先查供應鏈閘對 pip / apt 安裝的規定)",
       "rootCause": "film-capture-self-clocked-animations-not-on-virtual-time",
       "evidence": [
         "2026-12-01 F1 實作合回 pkg/b158(實作 commit 03e1b104):capture.cjs 把游標(caret-animation: manual + WAAPI 500/500ms,Chromium layout_theme.h)、rAF、平滑捲動、video / audio、iframe、shadow root 的動畫鎖到虛擬時間;鎖不住的(動態 GIF / APNG / WebP / AVIF、img 內動畫 SVG、無值 progress)印 SELF-CLOCKED 寫進 meta.json;camlint live animation 規則、filmcheck cadence + 合成對照組;合併後引擎 tsc 0、對照組 2。剩:真 Chromium 實拍驗證(scripts/tests/self_clocked.sh)本機沙箱與 CI 都還沒跑 —— 要接進 CI 才算有常駐閘",
@@ -3073,7 +3073,8 @@
         "packages/design-system/ds-canonical/skills/product-story-film/scripts/capture.cjs:15-44 只把 document.getAnimations()(CSS transition / keyframes / WAAPI)與 SVG SMIL 鎖在虛擬時間;每格截圖花的真實時間不一,其他照真實時間跑的動畫在片中就忽快忽慢",
         "同技能 references/capture.md:88-90 自己寫「工具管不到的,是自己有時鐘的動畫…拍完要抽查」—— 靠人眼抽查,沒有自動檢查",
         "瀏覽器原生輸入游標的閃爍由瀏覽器內部計時器控制、不受 page.clock 影響【AI 推論,待實測】",
-        "等待中的轉圈本身不是問題(user 原話),只修它的速度與連續性,不改它出不出現"
+        "等待中的轉圈本身不是問題(user 原話),只修它的速度與連續性,不改它出不出現",
+        "2026-12-02(159 分支 f275a3125,user 問「之前做的建立產品宣傳影片的skill到底做完了沒？確認一下」)本機實跑技能 8 支自測全綠:CI 已跑的 3 支 + 從沒進 CI 的 5 支(test_filmcheck / test_jumps / test_motioncheck / test_srt / test_cadence;需要 numpy、Pillow、ffmpeg、ffprobe,test_cadence 含成片檢查)。scripts/tests/self_clocked.sh 照原樣跑 exit 1:capture.cjs:545 chromium.launch() 在本機沙箱起不來;替它加 --single-process --no-sandbox 的轉接被 auto mode 分類器擋下,停在這裡、不換寫法。→ 真 Chromium 實拍只能在 CI 跑"
       ]
     },
     {
@@ -4525,13 +4526,19 @@
           "date": "2026-12-02",
           "quote": "\"小月曆標一天，還是標整段期間？\"是否是取決於檢視？有研究？\n「有事件的日子要不要標出來？」不用\n「能不能放進全域側欄？」我不知道全域側欄是什麼，但反正可以放在calendar 產品左側的側欄",
           "ref": "0.1.0-beta.158 發版前對話(協調者 session b62759b0)"
+        },
+        {
+          "date": "2026-12-02",
+          "quote": "小月曆要標什麼，我選甲，跟 google calendar一樣",
+          "ref": "0.1.0-beta.159 發版前對話(協調者 session 01SyfCTKEPUYTmCgT7DQiBzD)"
         }
       ],
       "suggestion": "先研究(≥3 家世界級一手:Google Calendar / Outlook / Apple Calendar / Notion Calendar 等產品,與 Fluent / Ant / MUI / Atlassian 等 DS 的對應元件)→ 與 DS 既有日曆格(DatePicker 選單的日曆、DateGrid、Calendar 月檢視)比對 SSOT owner → 寫成研究文件與 propose;產品 / UI / UX 真取捨交 user 拍板後才實作。",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 user 定:Q2 有事件的日子不標(「不用」);Q3 放在 Calendar 產品自己的左側欄(不進全域 App 導覽 Sidebar,不改 sidebar.spec)。Q1 user 問「是否是取決於檢視？」—— 協調者回:研究乙 = 標主行事曆正在看的那段(Outlook / Cron / Fluent 一手),週 / 議程整段灰條、日檢視一天、月檢視不畫底【這三個細節 AI 推導】;待 user 回覆是否採用",
-        "2026-12-02 研究完成(0.1.0-beta.158 發版前,約 12 萬 token):governance/planning/2026-12-02-mini-calendar-research.md —— 小月曆 = DatePicker 選單的 DateGrid(Fluent / MUI / Ant / Atlassian 皆同一元件或同一底層面板);點日 → 主檢視跳到含那天的期間、檢視不變(Google / Outlook / Cron 官方說明);建議薄零件包 DateGrid、referenceDate / view 由產品持有;待 user 拍板 3 題(標一天或整段、有事件的日子是否標、可否進全域 Sidebar);實作前工程事:檢視 → 期間算法抽成 calendar-layout 純函式、DateGrid md 寬 244 對 Sidebar 240 要實量"
+        "2026-12-02 研究完成(0.1.0-beta.158 發版前,約 12 萬 token):governance/planning/2026-12-02-mini-calendar-research.md —— 小月曆 = DatePicker 選單的 DateGrid(Fluent / MUI / Ant / Atlassian 皆同一元件或同一底層面板);點日 → 主檢視跳到含那天的期間、檢視不變(Google / Outlook / Cron 官方說明);建議薄零件包 DateGrid、referenceDate / view 由產品持有;待 user 拍板 3 題(標一天或整段、有事件的日子是否標、可否進全域 Sidebar);實作前工程事:檢視 → 期間算法抽成 calendar-layout 純函式、DateGrid md 寬 244 對 Sidebar 240 要實量",
+        "2026-12-02 user 定 Q1 = 甲(只標一天:不論主行事曆在哪種檢視,小月曆只把 referenceDate 那天畫成藍底白字圓 = DateGrid 選中日;不畫整段灰條)。協調者先以真 DateGrid 渲染甲 / 乙四種檢視對照圖給 user 看(scratch,未進 repo)。三題全定(Q2 不標、Q3 放 Calendar 產品自己的左側欄),可依 governance/planning/2026-12-02-mini-calendar-research.md 第五節實作;研究文件 Q1 建議乙、Google 一手未查到 —— 「跟 google calendar 一樣」是 user 對該產品的觀察"
       ],
       "order": 24,
       "orderReason": "你說「反正下一個版本要跟列高第二步一起發佈」→ 與 BL-168 同一版(原排 0.1.0-beta.159;2026-12-02 159 範圍由 user 縮成緊急三項,兩項一起改排 0.1.0-beta.160);研究在 0.1.0-beta.158 發版前的空檔先派(額度內)"
@@ -4643,18 +4650,32 @@
     {
       "id": "BL-191",
       "oldIds": [],
-      "kind": "engineering",
+      "kind": "user-directed",
       "status": "open",
       "verifiedAt": "a17339b1",
-      "title": "工具列裡「帶字、會變狀態的篩選鈕」用哪個 variant,action-bar.spec.md 兩條互斥:「Variant 選擇 narrow scope」表 Standalone / labeled 列(tertiary + pressed)對「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作在 Toolbar 的預設狀態 → text」與反例「❌ Toolbar 內用 tertiary 加強可操作性」—— 要 user 定一般規則(行事曆「來源」那一例:tertiary 依 user 2026-12-01 問句、不帶按下狀態依 user 2026-12-02 原話)",
+      "title": "工具列裡「帶字的下拉選單觸發鈕」(例:行事曆「來源 ▾」)用 tertiary 還是 text:行事曆那一例 user 已定 tertiary(不帶 pressed);action-bar.spec.md 的通用規則要補,改之前先查與現行所有按鈕排列規則都不衝突 —— 目標 0.1.0-beta.160",
       "rootCause": "action-bar-spec-labeled-filter-in-toolbar-conflict",
-      "valueGate": "①",
-      "suggestion": "這是產品 / UI 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):帶字、會變狀態的篩選鈕放在工具列裡,用 text + pressed(跟工具列其他鈕一致)還是 tertiary + pressed(狀態更明顯)。決定後改 action-bar.spec.md 讓兩表不再互斥,並照結果調整 scripts/button-variant-invariant.mjs R5 的範圍。",
+      "suggestion": "行事曆「來源 ▾」= tertiary、不帶 pressed(AI 建議 A、user 2026-12-02 採納「按鈕問題照你建議」,0.1.0-beta.159 預覽即此樣子)。待做(0.1.0-beta.160):在 action-bar.spec.md 補 AI 建議的那一句「同一排已經有帶框的文字鈕(例:行事曆「今天」)時,帶字的下拉鈕跟著帶框;純圖示的工具鈕維持無框」,讓「常見應用」表「Dropdown trigger 在 Toolbar 內 → text」、「推論」段全員 text、反例「❌ Toolbar 內用 tertiary」與「Variant 選擇 narrow scope」表不再互斥。user 條件:改之前先逐條列出現行所有按鈕排列規則(action-bar.spec.md 各表與推論 / 反例、button.spec.md variant 規則、calendar-parts.spec.md 工具列、DS 內每一條工具列的實際用法如 DataTable 工具列的排序 / 篩選 / 分組觸發鈕、scripts/button-variant-invariant.mjs R5)逐一判定,都不衝突才改;有真衝突 → 列給 user(product-ui-ux-decision)。",
       "evidence": [
         "2026-12-02(159 分支,更正)159 分支一度把「來源」鈕改成 text,依據是 AI 推導的「常見應用」表那一列(交接標【AI 推導】),之後在本項標題與回覆裡被寫成「依 user 原話」—— provenance 升格(M36),也推翻了 user 2026-12-01 「此外為何畫面上的來源是無線框按鈕？按照 action group 原則和按鈕的使用原則是這樣嗎？為何不是使用預設的 tertiary?」 之後 158 已改成的 tertiary(work-process 第 1 點:規則落地改到 user 定過的畫面應停下回報)。user 2026-12-02 追問「為何來源按鈕又變回text ?不是應該要是tertiary嗎？root cause?」→ 改回 tertiary、保留不帶 pressed。根因仍是本項:action-bar.spec.md 兩表互斥,每次實作挑一列,text / tertiary 來回翻。",
         "2026-12-02(159 分支)行事曆「來源」鈕不帶 pressed(BL-198;user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」),那一例不再是衝突的實例;兩表互斥仍在:packages/design-system/src/patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列、「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 → text」、反例「❌ Toolbar 內用 tertiary 加強「可操作性」」",
-        "2026-12-02 0.1.0-beta.158 晨間檢查:packages/design-system/src/patterns/action-bar/action-bar.spec.md:146 / :200 / :202 / :212;行事曆範例的「來源」鈕為 tertiary(calendar-parts.spec.md:23 要求產品自加的鈕照 action-bar.spec.md 選 variant)"
-      ]
+        "2026-12-02 0.1.0-beta.158 晨間檢查:packages/design-system/src/patterns/action-bar/action-bar.spec.md:146 / :200 / :202 / :212;行事曆範例的「來源」鈕為 tertiary(calendar-parts.spec.md:23 要求產品自加的鈕照 action-bar.spec.md 選 variant)",
+        "2026-12-02 user 更正題目:「來源」是開下拉選單的鈕、不是切換開關的鈕 → 本項改問「工具列裡帶字的下拉選單觸發鈕」;協調者以 159 storybook 實拍同一條工具列 tertiary / text × 淺 / 深色對照圖給 user,並附外部參考(Google Calendar 網頁版「今天」與檢視下拉為細灰框;Fluent 2 / SAP Fiori 次要動作多時用透明 —— 搜尋摘要層級,未開原文)。原「帶字、會變狀態的篩選鈕」DS 內目前沒有實例,不另問"
+      ],
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "「工具列裡「有文字、會切換開關的篩選鈕」要用哪種樣式(BL-191):規格裡兩段說法互相衝突。」來源並不是會切換開關的按鈕，它比較像是可以開啟一個 dropdown menu 的按鈕",
+          "ref": "0.1.0-beta.159 發版前對話(協調者 session 01SyfCTKEPUYTmCgT7DQiBzD)"
+        },
+        {
+          "date": "2026-12-02",
+          "quote": "按鈕問題照你建議\n但規格要改的話要確保與現行的所有按鈕排列規則都沒有衝突才改\n這個規格比較 minor 列為下一版待辦也可以\n反正現在按鈕的樣式要長得正確先",
+          "ref": "0.1.0-beta.159 發版前對話(協調者 session 01SyfCTKEPUYTmCgT7DQiBzD)"
+        }
+      ],
+      "order": 26,
+      "orderReason": "user 2026-12-02「這個規格比較 minor 列為下一版待辦也可以」→ 0.1.0-beta.160;按鈕樣式本身 159 已是採納的樣子"
     },
     {
       "id": "BL-192",
@@ -4951,6 +4972,57 @@
       "evidence": [
         "2026-12-02 主資料夾(pkg/b159 @1da0a9d8a):ls .claude/skills = 26 個資料夾,git ls-files .claude/skills = 28 個;缺 product-story-film(67 檔,全標 S)與 consumer-feedback-triage;本 session 的技能清單也沒有這兩個(hook 指示用 /consumer-feedback-triage 時同樣找不到)",
         "2026-12-02 對照(都有):npm 0.1.0-beta.158 套件 ds-canonical/fork/providers/claude/skills/product-story-film/(67 檔);產品範本 manifest .claude/skills/product-story-film/SKILL.md 與 .agents/skills/…;ajenchen/workspace main(DS 0.1.0-beta.157)的 .claude/skills 與 .agents/skills 都有 product-story-film;scripts/fork-governance-classification.json 歸 SHIP_AS_IS"
+      ]
+    },
+    {
+      "id": "BL-207",
+      "oldIds": [
+        "ws UP-34"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "f275a312",
+      "title": "AI 代理入口鈕在「家」(整頁右下)時蓋住右側面板底部區的動作鈕:workspace Approvals 詳情面板的「核准」被蓋住一半 —— 0.1.0-beta.158 加了 AppShellAside 底部區(BL-147)之後的新撞點",
+      "rootCause": "agent-fab-home-covers-aside-footer-actions",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "UP-34:AgentPanel 入口鈕在「家」(右下角)時蓋住 AppShellAside 底部那一排動作 —— Approvals 詳情面板的「核准」被蓋住一半。入口鈕規則是固定在舞台右下、不為任何東西讓位(agent-panel-fab.spec.md「放置與互斥」)。現在:使用者可以把入口鈕推到右緣貼邊;Approvals 不自己挪。",
+          "ref": "workspace 跨 session 訊息 2026-12-02 晚(DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md「Approvals 三項」)"
+        }
+      ],
+      "valueGate": "①",
+      "suggestion": "先研究 ≥3 家一手(浮動入口遇到底部動作列 / 底部列時怎麼避讓,例:Material FAB 與 snackbar / bottom app bar、常見客服浮鈕的位移設定)→ 列選項交 user(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):入口鈕在家時自動抬到底部區之上 / 底部區右側讓出入口鈕的位置 / 維持現狀靠貼邊。同族一起判:coexistence 模式的 Dialog、FileViewer 右下控制列(入口鈕是常駐元素、不被遮罩蓋)。暫時做法:使用者把入口鈕推到右緣貼邊(規格既有答案)。目標 0.1.0-beta.160 研究並交 user。",
+      "evidence": [
+        "查證(f275a312):入口鈕的家 = AppShell 根節點右下(app-shell.spec.md:302,標 AI 推導),在家佔右下 56×56(md)/ 64×64(lg)(agent-panel-fab.spec.md:37);右側面板貼在整頁右緣,底部區照 overlay-surface 的 SurfaceFooter 右對齊按鈕(app-shell.spec.md:75、BL-147)→ 最右邊那顆(通常是主要動作)正好在入口鈕的家底下 —— 屬實",
+        "「不為任何東西讓位」部分屬實:規格寫的是家的座標只有一組(agent-panel-fab.spec.md:30)與 Toast 不為入口鈕讓位(:32);撞到表格分頁列「操作右」時的答案是讓使用者拖到右緣貼邊(:38)。規格沒有討論右側面板底部區 —— 底部區是 158 才有(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer)",
+        "根因(M12):入口鈕的家只對主內容(分頁列)檢查過撞點;158 新增右側面板底部區時,沒有把「面板開著 + 有底部區 + 入口鈕在家」這個組合放進來檢查(M5 狀態疊加)。修在規格層(兩者的位置關係),不在產品端各自挪"
+      ]
+    },
+    {
+      "id": "BL-208",
+      "oldIds": [
+        "ws UP-35 後半"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "f275a312",
+      "title": "右側面板(AppShellAside)標頭不能放分頁(tabsSlot):app-shell.spec.md 鎖標頭單行,產品只能把分頁放進捲動內容第一排",
+      "rootCause": "appshell-aside-header-no-tabs-slot",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "UP-35:AppShellAside 沒有底部動作列,也沒有標頭分頁(tabsSlot);app-shell.spec.md「Consumer 紀律」明文禁止標頭第二行。現在:Approvals 在內容區自己分「捲動內容 + 固定底部」(apps/approvals/src/ApprovalDetailPanel.tsx),分頁放內容區第一排。",
+          "ref": "workspace 跨 session 訊息 2026-12-02 晚(DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md「Approvals 三項」)"
+        }
+      ],
+      "valueGate": "recordOnly",
+      "suggestion": "單一產品要、有暫時做法(分頁放捲動內容第一排,必要時 sticky)→ 先記錄;第二個產品要、或實測到分頁與標頭兩條分隔線疊在一起(標頭 border-b + TabsList border-b;header-canonical 的 tabsSlot 契約正是為了避免這個)時升 ①。要開的話是產品 / UI 真取捨(放寬 app-shell.spec.md:470 標頭單行的鎖,讓 AppShellAside 轉傳 ChromeHeader 的 tabsSlot),先研究 ≥3 家一手再交 user(product-ui-ux-decision,AGENTS.md#canonical-decision-authority)。",
+      "evidence": [
+        "查證(f275a312):app-shell.spec.md:470「❌ 禁:AppShellAside header 加第二行 / actions(header = 單行 title + close X,API typed title: string 結構鎖)」—— 屬實;AppShellAside 標頭是 ChromeHeader(app-shell.tsx:802),ChromeHeader 有 tabsSlot,但 AppShellAside 沒有轉傳",
+        "header-canonical.spec.md:127「Tabs 進 header 只有一條路:tabsSlot(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader)」沒有列 AppShellAside —— 套到右側面板是新主張(M8 子規則),不是 bug",
+        "同一則的「沒有底部動作列」不屬實:0.1.0-beta.158 已有 AppShellAsideProps.footer(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer,BL-147),workspace 升 158(PR #57)後可改用、拿掉自己分的固定底部",
+        "分頁放捲動內容第一排時會不會出現兩條分隔線【待實測】"
       ]
     }
   ]
