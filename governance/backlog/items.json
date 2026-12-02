@@ -3431,7 +3431,8 @@
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):主資料夾 governance/backlog/README.md 規則 6 條、items.json 54 項 vs repo(pkg/b158)9 條(含第 7–9 條回寫 / userHold / 決策頁只從正本出)、129 項",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):git -C <主資料夾> ls-files -v 標 S(skip-worktree)5 檔:.claude/settings.json、.claude/skills/README.md、consumer-feedback-triage/SKILL.md、design-system-audit/SKILL.md、historical-bugs.md(平台鎖的路徑,11-28 用同法切過分支)",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):NEXT-SESSION-155b.md:11、NEXT-SESSION-157.md:23:record_release_consent.sh「一直 integrity failure(主資料夾 HEAD 舊)」→ 每次發版都改手動 release:consent",
-        "2026-12-01 遺漏掃描(reconcile-158/missing.json):正本沒有對應項:BL-032 part A39 只管已發版分支 / empty-home 收尾,且把「主資料夾在 pkg/b3」寫成正常;BL-022 是搬出雲端硬碟(user 動作)"
+        "2026-12-01 遺漏掃描(reconcile-158/missing.json):正本沒有對應項:BL-032 part A39 只管已發版分支 / empty-home 收尾,且把「主資料夾在 pkg/b3」寫成正常;BL-022 是搬出雲端硬碟(user 動作)",
+        "2026-12-02 協調者:user 10:4x 說「發版」時主資料夾仍在 pkg/b3 @52663cc0,hook 把同意收據綁在 pkg/b3(productDigest 081c0bcc…)→ release:status「發版同意不適用:預覽看得見的內容已經和使用者同意當下不同」;11:04 以 git 底層把主資料夾切到 pkg/b158(7cb1e0a0,.claude 鎖住路徑用 skip-worktree)後,record_release_consent.sh 仍每則 prompt 回報 PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(到 11:5x 仍在)—— 切資料夾沒有解掉 integrity failure"
       ]
     },
     {
@@ -4585,7 +4586,78 @@
       "valueGate": "recordOnly",
       "suggestion": "在 scripts/visual-assertions.json / curated 場景加一則有 eventSources 的月檢視(有底色 + 只有色條兩種)與一則週檢視(含 1.5 小時方塊色條四角 + 標題「2026年7月」);新增場景的基準圖照 rebake-request 流程交 user「可以改」。目標 0.1.0-beta.159",
       "evidence": [
-        "2026-12-02 0.1.0-beta.158 重拍審核包(run 46780999606):calendar-event-team / publishing / empty 三張只有星期列(11-29 WEEKDAY-HEAD-PLAIN)與文字色差,看不到 158 的來源色條與標題;user 問「所以意思是你給我一個本來規格就沒有變的圖？」"
+        "2026-12-02 0.1.0-beta.158 重拍審核包(run 46780999606):calendar-event-team / publishing / empty 三張只有星期列(11-29 WEEKDAY-HEAD-PLAIN)與文字色差,看不到 158 的來源色條與標題;user 問「所以意思是你給我一個本來規格就沒有變的圖？」",
+        "2026-12-02 更正(user 指出「有時段的事件有吧？」):curated 三張行事曆場景**有**有時段事件的色條(沒設來源、用事件自己的顏色,例「上午10:00 設計審查」),BAR-2PX 改色條幾何後這三張會變;本列沒涵蓋的只有「有底色長相上的來源色條」與週 / 日 / 議程縮短後的標題"
+      ]
+    },
+    {
+      "id": "BL-188",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "行事曆色條改 2px(BAR-2PX)規格核對的三則非必修:月檢視閘 SS5 訊息與檔頭、calendar.spec.md 寫「色條與畫顏色那一層都不能是定位元素」偏嚴;SS1 圓角判定降成「算出的圓角 > 0」;「月格長條色條不內縮」突變因選擇器同時命中週時間格而多紅幾格",
+      "rootCause": "calendar-bar-2px-review-nonblocking",
+      "valueGate": "recordOnly",
+      "suggestion": "只記(目標 0.1.0-beta.159):(1) 措辭改成「畫顏色那一層不能是定位元素;色條內縮 2 後本身定位不會蓋住往內 2px 的焦點框」(規格核對者兩面實驗已證);(2) SS1 補回角落畫素檢查,或在註解寫明由 SS8 / SS9 左右對稱兜底;(3) 該突變的選擇器限定月格。都不是 user 看得到的錯、CI 不紅,不屬 ①②③。",
+      "evidence": [
+        "2026-12-02 BAR-2PX(57c537fd)規格核對報告「非必修」第 2–4 條:scripts/calendar-month-invariant.mjs 檔頭 :54 與 SS5 訊息、packages/design-system/src/components/Calendar/calendar.spec.md:298「定位的子元素會蓋住它」;focus-pos 兩面對照(色條設定位元素 → 焦點框照樣看得見;畫顏色那一層設定位 → 全被蓋、SS5 紅)"
+      ]
+    },
+    {
+      "id": "BL-189",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "test-product-template-init 在本機沙箱裡一律 INSTRUMENT-FAIL(exit 2):它呼叫的 npm pack 讀 ~/.npmrc 被擋(EPERM)、寫 ~/.npm 快取也被擋;CI 不受影響",
+      "rootCause": "product-template-init-test-reads-user-npmrc",
+      "valueGate": "recordOnly",
+      "suggestion": "只記:測試裡呼叫 npm 時明設 NPM_CONFIG_USERCONFIG 指向暫存的空檔、NPM_CONFIG_CACHE 指向暫存資料夾(與真實發版打包同參數,不讀使用者設定也更可重現);2026-12-02 本機用這兩個變數重跑即 PASS。不是 user 看得到的錯、CI 不紅。",
+      "evidence": [
+        "2026-12-02 協調者本機檢查(c-tools/gates-c5fix):node scripts/test-product-template-init.mjs exit 2「INSTRUMENT-FAIL npm pack 失敗」;npm 日誌「EPERM: operation not permitted, open '~/.npmrc'」,只改 userconfig 後改報 ~/.npm 權限;兩個變數都指暫存後 exit 0、四個對照組照預期紅"
+      ]
+    },
+    {
+      "id": "BL-190",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "setup:dependencies 跑 npm ci 的逾時是 15 分鐘(runClosedBootstrapStep),CI 實際約 13 秒:tar 那類「解開時卡住」的公告若被觸發,要等 15 分鐘才變成明確失敗",
+      "rootCause": "setup-npm-ci-timeout-too-loose",
+      "valueGate": "recordOnly",
+      "suggestion": "只記:依冷快取實測(CI 冷快取與雲端 sandbox 各量一次)訂上限,至少保留數倍餘裕,寫進註解與依據;改到 privileged-change-authorization 範圍就照規則走。目前沒有任何安裝真的卡住過,不屬 ①②③。",
+      "evidence": [
+        "2026-12-02 tar 修補層 7.5.24 那包實作回報:CI 日誌「added 488 packages in 13s」;scripts/lib/governance-dependency-bootstrap.mjs runClosedBootstrapStep 現行 15 分鐘逾時"
+      ]
+    },
+    {
+      "id": "BL-191",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "行事曆工具列的「來源」鈕用 tertiary,與 action-bar.spec.md「工具列裡的可配置資料操作預設 text」(:202)、「❌ 工具列內用 tertiary 加強可操作性」(:212)衝突;同檔 :146「帶字、單獨承載狀態的篩選鈕 = tertiary + pressed」又支持 tertiary —— 規格自己兩條打架,要 user 定",
+      "rootCause": "action-bar-spec-labeled-filter-in-toolbar-conflict",
+      "valueGate": "①",
+      "suggestion": "這是產品 / UI 真取捨(product-ui-ux-decision,AGENTS.md#canonical-decision-authority):帶字、會變狀態的篩選鈕放在工具列裡,用 text(跟工具列其他鈕一致)還是 tertiary + pressed(狀態更明顯)。決定後改 action-bar.spec.md 讓 :146 與 :202 / :212 不再互斥,並照結果改「來源」鈕與 scripts/button-variant-invariant.mjs R5 的範圍。158 先維持 tertiary。",
+      "evidence": [
+        "2026-12-02 0.1.0-beta.158 晨間檢查:packages/design-system/src/patterns/action-bar/action-bar.spec.md:146 / :200 / :202 / :212;行事曆範例的「來源」鈕為 tertiary(calendar-parts.spec.md:23 要求產品自加的鈕照 action-bar.spec.md 選 variant)"
+      ]
+    },
+    {
+      "id": "BL-192",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c706cbf7",
+      "title": "data-table.spec.md(807 行)與 sidebar.spec.md(802 行)超過 foundational spec 的 800 行預算(check_file_size_budget.sh),每個 turn 都由 stop hook 提示",
+      "rootCause": "foundational-spec-over-line-budget",
+      "valueGate": "recordOnly",
+      "suggestion": "只記:下次 /knowledge-prune 處理 —— 先找重複敘述、已搬到決策帳本或 historical-bugs 的經過,搬出或改成指向;不得刪規則本身。不是 user 看得到的錯、CI 不紅。",
+      "evidence": [
+        "2026-12-02 stop_self_audit 每 turn 提示「packages/design-system/src/components/DataTable/data-table.spec.md 807/800 cap」「packages/design-system/src/components/Sidebar/sidebar.spec.md 802/800 cap」"
       ]
     }
   ]
