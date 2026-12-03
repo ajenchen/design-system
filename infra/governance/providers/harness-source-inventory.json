@@ -724,6 +724,10 @@
             "timeoutMs": 300000
           },
           {
+            "path": "scripts/test-inner-click-outside-dismiss-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
             "path": "scripts/test-verify-deep-audit-coverage.mjs",
             "timeoutMs": 420000
           }
@@ -814,6 +818,7 @@
           "scripts/test-import-waived-self-review.mjs",
           "scripts/test-inline-action-hand-craft-invariant.mjs",
           "scripts/test-inline-edit-view-geometry-invariant.mjs",
+          "scripts/test-inner-click-outside-dismiss-invariant.mjs",
           "scripts/test-install-candidate-dependencies.mjs",
           "scripts/test-interaction-ladder-invariant.mjs",
           "scripts/test-item-content-leading-coherence.mjs",
