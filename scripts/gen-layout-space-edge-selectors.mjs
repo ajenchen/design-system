@@ -34,7 +34,9 @@ const NUMERALS = ['零', '一', '兩', '三', '四', '五', '六', '七', '八',
 
 const SKIP = '.sr-only, [hidden], script, style, template'
 const LAST = `:nth-last-child(1 of :not(${SKIP}))`
-const FIRST = `:nth-child(1 of :not(${SKIP}, [cmdk-label]))`
+// 頂部多略過兩種一定排在最前面、不佔版面的節點:cmdk 的讀屏標籤;DataTable 開拖曳時排在表格外框之前的浮層宿主
+// (零尺寸、絕對定位,data-table.tsx wrapWithDnd;不略過 → 開拖曳的表格放在最前面時頂部判不到 bounded,BL-082 C1 新建置全掃抓到)
+const FIRST = `:nth-child(1 of :not(${SKIP}, [cmdk-label], [data-dt-overlay-host]))`
 const PASS_THROUGH = ':not([data-layout-body], [data-layout-region])'
 
 /** 各組:名字 → 看哪一端、找哪種邊緣、給什麼值;subject 省略 = 所有會給上下內距的容器 */

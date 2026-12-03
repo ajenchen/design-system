@@ -155,47 +155,48 @@
   /* @generated-end edge-selectors:bottom-control-row */
   /* 頂部(規則 2)也由容器自己判(2026-11-27,產品 canary 回報 H4):第一個佔版面的東西是自帶上下內距的清單(unbounded)→ 頂 0,
      清單自己的上內距就是那一段距離(規則 2 表第 2 列);有框的一塊見本段最後一句,其餘照舊 tight。判法與底部同一套:略過不佔版面的東西、最多穿過四層沒有標記也不是巢狀容器的包層;
-     多略過 cmdk 的讀屏標籤([cmdk-label]:cmdk 一律畫在 Command 根的第一個、行內 sr-only 樣式,不佔版面 —— 否則 Command 放在主體最前面時頂部判不到清單)。
+     多略過 cmdk 的讀屏標籤([cmdk-label]:cmdk 一律畫在 Command 根的第一個、行內 sr-only 樣式,不佔版面 —— 否則 Command 放在主體最前面時頂部判不到清單)
+     與 DataTable 開拖曳時排在表格外框之前的浮層宿主([data-dt-overlay-host]:零尺寸、絕對定位 —— 否則開拖曳的表格放在最前面時判不到 bounded)。
      修前頂部寫死 tight,清單放在最前面要靠 consumer 寫 !pt-0,而 tabs 檢查 Check 3(a) 見 !pt-0 就擋 → 照規格寫必被擋。
      有框的表格 / 卡片(bounded)在最前面 → 頂 loose(總原則 ③ 表第 1 列;下方 top-bounded 段,2026-12-04 BL-082;修前照舊 tight、由 consumer 覆寫)。 */
   /* @generated-begin edge-selectors:top-unbounded —— node scripts/gen-layout-space-edge-selectors.mjs 產生,不要手改 */
   [data-layout-body]:has(
-    > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])),
-    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])),
-    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])),
-    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])),
-    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label]))
+    > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host]))
   ) {
     --layout-body-start: 0px;
   }
   /* @generated-end edge-selectors:top-unbounded */
   /* @generated-begin edge-selectors:top-bounded —— node scripts/gen-layout-space-edge-selectors.mjs 產生,不要手改 */
   [data-layout-body]:has(
-    > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])),
-    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])),
-    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])),
-    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])),
-    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):not([data-layout-body], [data-layout-region])
-      > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label]))
+    > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region])
+      > [data-layout-region="bounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host]))
   ) {
     --layout-body-start: var(--layout-space-loose);
   }
@@ -207,8 +208,8 @@
      (2) 撐滿層裡唯一看得見的是一個分頁面板、面板裡只有一個 Empty —— Radix 未選中的 TabsContent 仍畫一個 hidden 的空 div
      (@radix-ui/react-tabs TabsContent 經 Presence 一律渲染、`hidden: !present`),標頭內含分頁的對話框某一頁沒內容就是這個形狀。
      「看得見」的判法與上方產生區段同一組(.sr-only / [hidden] / script / style / template / [cmdk-label] 不算)。 */
-  [data-layout-body="fill"]:has(> [data-empty]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label]))),
-  [data-layout-body="fill"]:has(> [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label])) > [data-empty]:only-child) {
+  [data-layout-body="fill"]:has(> [data-empty]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host]))),
+  [data-layout-body="fill"]:has(> [role="tabpanel"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):nth-last-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])) > [data-empty]:only-child) {
     display: flex;
     flex-direction: column;
     justify-content: center;
