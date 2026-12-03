@@ -1352,6 +1352,26 @@ for (const [label, cfg, x, density] of STD_CASES) {
   record('I50', `虛擬捲動估計值 = 實際列高(跟內容長、單行列):捲動總高 = 60 × 56(實際掛上 ${m.rowCount} 列)`, m.rowCount > 0 && m.rowCount < 60 && m.scrollH != null && Math.abs(m.scrollH - 60 * 56) <= 0.5,
     m.rowCount >= 60 ? `60 列全掛上了(沒有虛擬捲動,量不到估計值;儀器失效)` : `捲動總高 ${m.scrollH},應 ${60 * 56}`)
 }
+// I50 自組列(2026-12-04,BL-168 (1) 性質 ⑤:產品照 dataTableStandardRowHeight 自組的列與資料列等高,差 0)。
+// 夾具 composedRow 在表格下面放一列,高 = dataTableStandardRowHeight(size, standardRowHeight)(寫法照 data-table.tsx 該函式註解的「+ 新增」列);
+// 每一列資料列(含有分隔線的列)都要等於它。修前跟內容長的表有分隔線的列 = x + 1 → 紅;固定列高的表兩邊本來就相等(對照)。
+for (const c of [
+  { size: 'md', hug: true }, { size: 'md', hug: true, standardRowHeight: 56 }, { size: 'lg', hug: true, density: 'lg' },
+  { size: 'sm', hug: true, standardRowHeight: 48, density: 'lg' }, { size: 'md', hug: false }, { size: 'md', hug: false, standardRowHeight: 56 },
+]) {
+  await loadStory(firstLineUrl({ ...c, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 3, composedRow: true }), '[data-first-line-composed-row]')
+  const m = await page.evaluate(() => {
+    const root = document.querySelector('[data-first-line-fixture]')
+    const composed = root.querySelector('[data-first-line-composed-row]')?.getBoundingClientRect().height ?? null
+    const rows = [...root.querySelectorAll('[role="row"][data-row-index]')].map((r) => Math.round(r.getBoundingClientRect().height * 100) / 100)
+    return { composed, rows }
+  })
+  const label = `${c.size} ${c.hug ? '自動行高' : '固定列高'}${c.standardRowHeight ? ` x=${c.standardRowHeight}` : ''}${c.density === 'lg' ? ' 寬鬆密度' : ''}`
+  const wrong = m.composed == null ? [] : m.rows.filter((h) => Math.abs(h - m.composed) > 0.5)
+  record('I50', `${label}:產品自組的列(dataTableStandardRowHeight)= 每一列資料列(差 0,分隔線含在裡面;量到 ${m.rows.length} 列)`,
+    m.composed != null && m.rows.length > 0 && wrong.length === 0,
+    m.composed == null ? '找不到自組列(夾具沒有 composedRow;儀器失效)' : `自組 ${m.composed},資料列 ${m.rows.join(' / ')}`)
+}
 // I50 估計值讀的是探針的計算後長度,不是畫面上的盒(Dialog / Popover 進場縮放時畫面上的盒是縮過的;2026-12-01 驗證實量 3223 ≠ 3360)
 {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')

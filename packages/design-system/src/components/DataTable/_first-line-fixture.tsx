@@ -13,7 +13,7 @@
 // - demoPersonPhoto(stories-helpers/scene/person-card;範例頭像)
 import React from 'react'
 import { Pencil, Trash2, MoreVertical, CircleDashed } from 'lucide-react'
-import { DataTable, DataTableCellContent, type DataTableColumnDef } from './data-table'
+import { DataTable, DataTableCellContent, dataTableStandardRowHeight, type DataTableColumnDef } from './data-table'
 import { Button } from '@/design-system/components/Button/button'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
@@ -84,6 +84,8 @@ export interface FirstLineFixtureConfig {
   hide?: string[]
   /** 指定的 cellErrors(`列 id:欄 id` → 訊息;給了就取代 errors 那組固定錯誤。執行期用 __tblPatch 改,BL-176) */
   errorMap?: Record<string, string>
+  /** 表格下面放一列產品自組的「+ 新增」列(高 = dataTableStandardRowHeight(size, standardRowHeight);量它與資料列等高,BL-168 (1)) */
+  composedRow?: boolean
 }
 
 const PEOPLE: PersonData[] = [
@@ -317,6 +319,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   const cellErrors = cfg.errorMap ?? (cfg.errors ? { [`PRD-002:${cols[0]}`]: '此欄位必填', [`PRD-003:${cols[1] ?? cols[0]}`]: ['格式不正確', '長度需小於 20 個字'] } : undefined)
   const columnVisibility = cfg.hide ? Object.fromEntries(cfg.hide.map((k) => [k, false])) : undefined
   return (
+    <>
       <DataTable<FixtureRow>
         columns={columns}
         data={data}
@@ -348,5 +351,11 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
           setData((prev) => prev.map((r) => (r.id === rowId ? { ...r, [field]: value as never } : r)))
         }}
       />
+      {cfg.composedRow && (
+        // 產品自組、要跟資料列同高的列(「+ 新增」列):寫法照 data-table.tsx dataTableStandardRowHeight 註解原文,傳同一組 size / standardRowHeight。
+        // 量測腳本以 data-first-line-composed-row 找它(data-table-invariants.mjs I50「自組列」;BL-168 (1) 性質 ⑤)
+        <div data-first-line-composed-row="" aria-hidden style={{ height: dataTableStandardRowHeight(size, cfg.standardRowHeight) }} />
+      )}
+    </>
   )
 }

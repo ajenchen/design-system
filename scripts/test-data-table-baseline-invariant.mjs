@@ -2,10 +2,20 @@
 // meta-test for data-table-baseline-invariant —— 現況必綠 + 對照組必紅。需要兩份建置(CI job verify-browser-datatable-baseline 建):
 // 候選 = storybook-static、基準 = tmp/ref-storybook(合併基底的乾淨副本上建;CI 參考建置那一步)。--shard=k/n 原樣轉給閘(CI matrix)。
 // 現況:有變的範例集合 = scripts/data-table-baseline-declared.json 這一次生效的筆數(候選有、合併基底那一份沒有的)。
-// 對照組(--selftest):判定表 11 格(全部相同 / 沒宣告卻變 / 宣告了沒變 / 宣告且變 / 量不到 / 有變 + 量不到 / 一則都沒比到 /
-// 計畫內沒有結果 / 宣告的鍵不在範圍(全範圍、縮小範圍)/ Map 形式的宣告)+ 宣告清單 8 格(取差、同則換一件、同則生效兩筆、清單形狀、
-// repo 裡的清單讀得懂);再在候選建置上跑儀器對照組 —— 自己比自己 0 則有變、注入「每列 +1px」與「內容下移 0.5px」每一則都判成有變。
+// 對照組(--selftest):判定表 13 格(全部相同 / 沒宣告卻變 / 宣告了沒變 / 宣告且變 / 量不到 / 有變 + 量不到 / 一則都沒比到 /
+// 計畫內沒有結果 / 宣告的鍵不在範圍(全範圍、縮小範圍)/ Map 形式的宣告 / 分片時宣告的鍵在別片、哪一片都沒有)+ 宣告清單 13 格(取差、
+// 同則換一件、同則生效兩筆、清單形狀、repo 裡的清單讀得懂、寫法替換的形狀與取差)+ 寫法替換 3 格(全範圍不分片沒套到 / 有套到 / 分片不判);
+// 再在候選建置上跑儀器對照組 ——
+// 自己比自己 0 則有變、注入「每列 +1px」與「內容下移 0.5px」每一則都判成有變。
 // 出處:governance/planning/2026-12-01-datatable-row-height.md 第 5.1 節(BL-168 第 0 項);跑法與判準的單一實作住 scripts/lib/gate-selftest-meta.mjs。
+//
+// @gate-contract
+//   保證: 候選建置裡畫面有變的 DataTable 範例集合,正好等於這一次宣告的集合(scripts/data-table-baseline-declared.json 這一次生效的 entries;
+//         只改寫法、畫面不變的 class / style 由同檔 rewrites 換回舊寫法再比)—— 沒宣告的畫面改變進不了 main,宣告了卻沒變的清單也進不了
+//   紅: 沒宣告卻有變、宣告了卻沒變、宣告的鍵不在範圍、寫法替換一次都沒套到(全範圍不分片時)→ 閘指名那一則並 exit 1;有一則量不到 → exit 2;
+//       --selftest 的判定表每一格與儀器對照組(候選注入每列 +1px、內容下移 0.5px)都必須紅,任一格沒紅 = 本 meta-test 紅
+//   綠: 宣告與實際一致時必須綠;同一份建置自己比自己必須 0 則有變 —— 單一 origin 切換供檔根目錄、每則開前清 storage 與關快取、
+//       截圖前等列的滑過狀態真的清掉(不睡固定時間),所以重跑不會抽籤(2026-12-04 兩份畫面相同的建置全跑 770 則,修好滑過殘留後 0 則有變)
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
 const shardArgs = process.argv.slice(2).filter((a) => a.startsWith('--shard='))
