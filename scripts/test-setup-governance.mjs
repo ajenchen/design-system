@@ -115,6 +115,7 @@ function fixture({
   copyFileSync('scripts/lib/governance-dependency-bootstrap.mjs', join(root, 'scripts/lib/governance-dependency-bootstrap.mjs'))
   copyFileSync('packages/governance/src/closed-tool-execution.mjs', join(root, 'scripts/lib/closed-tool-execution.mjs'))
   copyFileSync('scripts/lib/verified-exact-npm-runtime.mjs', join(root, 'scripts/lib/verified-exact-npm-runtime.mjs'))
+  copyFileSync('scripts/lib/npm-registry-mirror.mjs', join(root, 'scripts/lib/npm-registry-mirror.mjs'))
   copyFileSync('scripts/lib/worktree-fingerprint.mjs', join(root, 'scripts/lib/worktree-fingerprint.mjs'))
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
@@ -317,6 +318,10 @@ if (process.env.FAKE_SETUP_POISON === 'bootstrap-shared-lib-mutation') {
 }
 if (process.env.FAKE_SETUP_POISON === 'bootstrap-closed-tool-mutation') {
   const path = join(process.cwd(), 'scripts/lib/closed-tool-execution.mjs')
+  writeFileSync(path, readFileSync(path, 'utf8') + '\\n// bootstrap mutation\\n')
+}
+if (process.env.FAKE_SETUP_POISON === 'bootstrap-registry-policy-mutation') {
+  const path = join(process.cwd(), 'scripts/lib/npm-registry-mirror.mjs')
   writeFileSync(path, readFileSync(path, 'utf8') + '\\n// bootstrap mutation\\n')
 }
 if (process.env.FAKE_SETUP_POISON === 'future-governance-source-mutation') {
@@ -671,6 +676,7 @@ for (const [poison, path] of [
   ['bootstrap-runtime-lib-mutation', 'scripts/lib/verified-exact-npm-runtime.mjs'],
   ['bootstrap-shared-lib-mutation', 'scripts/lib/governance-dependency-bootstrap.mjs'],
   ['bootstrap-closed-tool-mutation', 'scripts/lib/closed-tool-execution.mjs'],
+  ['bootstrap-registry-policy-mutation', 'scripts/lib/npm-registry-mirror.mjs'],
 ]) {
   test(`${poison} is detected before signature audit`, () => {
     const value = fixture({ poison })
@@ -743,8 +749,10 @@ test('platform and command contract is closed and native Windows is unsupported'
   assert.doesNotMatch(source, /@(?:beta|latest)|\bplugin\b/)
   assert.match(source, /runVerifiedGovernanceDependencyBootstrap/)
   assert.match(bootstrapSource, /prepareVerifiedExactNpmRuntime/)
-  assert.match(bootstrapSource, /for \(let index = 0; index < GOVERNANCE_DEPENDENCY_NPM_STEPS\.length; index \+= 1\)/)
-  assert.match(bootstrapSource, /runVerifiedHighVulnerabilityAudit\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, args\)/)
+  // BL-217:三步的 registry 由 repo 提交的 governance/npm-registry.json 決定(沒設定 = 上面逐字相同的官方三步)
+  assert.match(bootstrapSource, /const npmSteps = governanceDependencyNpmSteps\(registryPolicy\.registry\)/)
+  assert.match(bootstrapSource, /for \(let index = 0; index < npmSteps\.length; index \+= 1\)/)
+  assert.match(bootstrapSource, /runVerifiedHighVulnerabilityAudit\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, governanceDependencyNpmSteps\(registry\)\[2\]\)/)
   assert.match(bootstrapSource, /runClosedBootstrapStep\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, args\)/)
   assert.doesNotMatch(source, /node_modules\/npm\/bin\/npm-cli\.js/)
   assert.match(bootstrapSource, /stdio: \['inherit', 2, 'inherit'\]/)
@@ -1866,7 +1874,7 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
   assert.match(
     checker,
-    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'overlay\.md',\s*\]\)/,
+    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'npm-registry\.json', 'overlay\.md',\s*\]\)/,
   )
   const refresh = readFileSync('scripts/refresh-fork-launchers.mjs', 'utf8')
   assert.match(refresh, /launcherDestination\.split\('\/'\)\.slice\(0, -1\)\.join\('\/'\)/)
@@ -2614,5 +2622,55 @@ test('consumer output roots: one canonical list, and lint skips build output onl
   mkdirSync(join(repo, 'apps/x/src/dist'), { recursive: true })
   writeFileSync(join(repo, 'apps/x/src/dist/source.ts'), bad)
   assert.deepEqual(findDsInternalImportViolations(repo).map((v) => v.file), ['apps/x/src/dist/source.ts'], 'source under a dist-named folder outside the canonical root is still scanned')
+})
+
+test('consumer output roots (BL-138): nested project output is skipped only when git proves the whole folder untracked and ignored', async () => {
+  const { UNTRACKED_IGNORED_GIT_ARGS, readUntrackedIgnoredOutputDirectories, untrackedIgnoredOutputDirectories } = await import('./lib/consumer-output-roots.mjs')
+  // 三處跑同一組 git 參數(governance-check 單一檔出貨寫字面值、hook 端 python 寫字面值)
+  const quoted = (source, pattern, label) => {
+    const match = source.match(pattern)
+    assert.ok(match, `${label}: untracked-ignored git argument literal not found`)
+    return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1])
+  }
+  assert.deepEqual(quoted(readFileSync('scripts/governance-check.mjs', 'utf8'), /const nestedOutputs = runClosedGit\(\[([^\]]*)\]/, 'governance-check.mjs'), [...UNTRACKED_IGNORED_GIT_ARGS])
+  assert.deepEqual(quoted(readFileSync('packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh', 'utf8'), /untracked_ignored_git_args = \(([^)]*)\)/, '_micro_geometry.sh'), [...UNTRACKED_IGNORED_GIT_ARGS])
+
+  // 純函式:只收「整個資料夾」(結尾 /)、名字在清單裡;單檔、別的名字、怪路徑都不收
+  assert.deepEqual(
+    [...untrackedIgnoredOutputDirectories('/r', 'apps/m/x/dist/\0apps/t/\0apps/y/dist/one.js\0apps/m/x/out/\0../dist/\0apps//dist/\0node_modules/\0')],
+    ['/r/apps/m/x/dist', '/r/node_modules'],
+  )
+
+  const { findDsInternalImportViolations } = await import('./lint-ds-internal-imports.mjs')
+  const repo = realpathSync(mkdtempSync(join(tmpdir(), 'output-roots-git-')))
+  temporary.push(repo)
+  const git = (...args) => {
+    const run = spawnSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: repo, encoding: 'utf8' })
+    assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`)
+  }
+  const bad = "import x from '@qijenchen/design-system/src/components/Button/button'\n"
+  const put = (path) => { mkdirSync(join(repo, dirname(path)), { recursive: true }); writeFileSync(join(repo, path), bad) }
+  put('apps/mnp/nested/dist/built.js')
+  put('apps/mnp/nested/build/built.js')
+  put('apps/mnp/src/dist/source.ts')
+  put('apps/mnp/nested/out/built.js')
+  const files = () => findDsInternalImportViolations(repo).map((v) => v.file).sort()
+  // 對照組 0:不是 git repo → 一個巢狀資料夾都不略過(照舊全掃)
+  assert.deepEqual(files(), ['apps/mnp/nested/build/built.js', 'apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  git('init', '-q')
+  writeFileSync(join(repo, '.gitignore'), 'dist/\nbuild/\n')
+  git('add', '-f', 'apps/mnp/src/dist/source.ts')
+  // 綠:巢狀 dist / build 未追蹤且被忽略 → 不報;追蹤中的 src/dist 照報;未追蹤沒被忽略的 out/ 照報
+  assert.deepEqual(files(), ['apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(repo)].sort(), [join(repo, 'apps/mnp/nested/build'), join(repo, 'apps/mnp/nested/dist')])
+  // 紅:同一個巢狀 dist 改成追蹤中 → 照報
+  git('add', '-f', 'apps/mnp/nested/dist/built.js')
+  assert.deepEqual(files(), ['apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  // 紅:資料夾裡有一個追蹤中的檔 → git 不列整個資料夾,同資料夾未追蹤的檔也照報
+  put('apps/mnp/nested/dist/extra.js')
+  assert.ok(files().includes('apps/mnp/nested/dist/extra.js'), 'an untracked file beside a tracked one in dist/ is still scanned')
+  // 對照組:外層 repo 的子資料夾不是 git 頂層 → 不略過
+  const inner = join(repo, 'apps/mnp')
+  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(inner)], [], 'a folder inside an outer repository is not that repository top level')
 })
 

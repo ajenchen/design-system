@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-language.mjs'
+import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
 import { createRequire } from 'node:module'
@@ -478,6 +479,14 @@ export function validateReleaseWorkflow(workflow) {
     'release workflow must contain exactly the canonical five steps in order',
   )
   invariant(workflow.steps.every(step => step.authority === 'AUTO'), 'every release step must be AUTO')
+  // BL-220:readback 的完成條件含發布後的全新專案檢查,執行面必須宣告(否則 readback 永遠 pending,或被誤刪成沒有這一條)。
+  invariant(
+    workflow.steps.find(step => step.id === 'readback')?.completion?.includes('npm-exact-version-fresh-consumer')
+      && /^[A-Za-z0-9._-]+\.ya?ml$/.test(workflow.automation?.publishedConsumerWorkflow?.file || '')
+      && typeof workflow.automation?.publishedConsumerWorkflow?.runNamePrefix === 'string'
+      && workflow.automation.publishedConsumerWorkflow.runNamePrefix.length > 0,
+    'readback must require npm-exact-version-fresh-consumer with a declared publishedConsumerWorkflow',
+  )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
   for (const target of workflow.automation?.consumers ?? []) {
     const check = target.requiredCheck
@@ -2104,6 +2113,74 @@ export function selectPublishRun(rows, protectedMainSha) {
     : null
 }
 
+// ── 發布後的全新專案檢查(BL-220,2026-12-04 user:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」)──
+// readback 的完成條件 npm-exact-version-fresh-consumer:npm 上這一版在空資料夾 init → npm 安裝 → setup:all → build 通過。
+// 執行面 = release-workflow.json automation.publishedConsumerWorkflow(.github/workflows/verify-published-consumer.yml,
+// scripts/verify-fresh-consumer-from-packed-release.mjs --published);這裡只派工與讀回結論,不在本機重做。
+
+const PUBLISHED_CONSUMER_EVENTS = Object.freeze(['repository_dispatch', 'workflow_dispatch'])
+export const PUBLISHED_CONSUMER_DISPATCH_EVENT = 'verify-published-consumer'
+
+/**
+ * 哪一次 run 算「這一版的」檢查:run-name 恰為「<runNamePrefix><版號>」、由派工觸發(排程那種對的是「最新發布版」,不綁版號)、
+ * 跑的是 protected main 上的 workflow 檔。取最新一次 —— 傳播沒到而紅的那次,重派之後由新的一次取代。
+ */
+export function selectPublishedConsumerRun(rows, { version, runNamePrefix, defaultBranch }) {
+  if (!Array.isArray(rows)) return null
+  const title = `${runNamePrefix}${version}`
+  return rows
+    .filter(row => row?.displayTitle === title && PUBLISHED_CONSUMER_EVENTS.includes(row.event) && row.headBranch === defaultBranch)
+    .sort((left, right) => Number(right.databaseId) - Number(left.databaseId))[0] ?? null
+}
+
+/** 那一次 run 的結論:missing(還沒派)/ pending(在跑)/ passed / failed。只有 completed + success 才算過。 */
+export function publishedConsumerVerdict(run) {
+  if (!run) return 'missing'
+  if (`${run.status}`.toLowerCase() !== 'completed') return 'pending'
+  return `${run.conclusion}`.toLowerCase() === 'success' ? 'passed' : 'failed'
+}
+
+export function buildPublishedConsumerDispatch(workflow, version) {
+  invariant(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(`${version}`), `published-consumer dispatch needs an exact version: ${version}`)
+  return {
+    args: ['api', '--method', 'POST', `repos/${workflow.automation.repository}/dispatches`, '--input', '-'],
+    input: `${JSON.stringify({ event_type: PUBLISHED_CONSUMER_DISPATCH_EVENT, client_payload: { version } })}\n`,
+  }
+}
+
+export function publishedConsumerFailureMessage(workflow, observation) {
+  const run = observation.publishedConsumer
+  const file = workflow.automation.publishedConsumerWorkflow.file
+  return `readback 未完成:npm 上的 ${observation.version} 從空資料夾建全新專案沒過(${run?.url || file})。` +
+    `run 摘要會寫是哪一種:not-propagated = npm 在等待期限內一直讀不到這一版(不是壞掉,重派即可);` +
+    `broken = 讀得到、裝了但 setup:all / build 失敗或對照組沒紅 —— 下游照 README 建專案會停在同一步,修好後走 incident 版;` +
+    `instrument = 檢查本身沒跑完。重派:gh workflow run ${file} --repo ${observation.repository} --ref ${workflow.automation.defaultBranch} -f version=${observation.version},` +
+    `跑完再 npm run release:auto(讀最新一次)。`
+}
+
+/**
+ * 某個 commit 上指定名字的 check run(GitHub Checks API,只取最新一次)。release-self-audit.mjs 的 fresh-consumer 項目讀它;
+ * 讀不到回 null(呼叫端判未解,不當成沒問題)。
+ */
+export function readCommitCheckRuns({ repository, headSha, name }) {
+  invariant(/^[0-9a-f]{40,64}$/.test(`${headSha}`), `check-run readback needs a full commit sha: ${headSha}`)
+  const body = ghJson(['api', `repos/${repository}/commits/${headSha}/check-runs?check_name=${encodeURIComponent(name)}&filter=latest&per_page=100`], { allowFailure: true })
+  if (!body || !Array.isArray(body.check_runs)) return null
+  return body.check_runs.map(run => ({
+    id: run.id ?? null, name: run.name ?? null, headSha: run.head_sha ?? null, status: run.status ?? null,
+    conclusion: run.conclusion ?? null, url: run.html_url ?? null,
+  }))
+}
+
+function readPublishedConsumerRun(workflow, version) {
+  const { repository, defaultBranch, publishedConsumerWorkflow } = workflow.automation
+  const rows = ghJson([
+    'run', 'list', '--repo', repository, '--workflow', publishedConsumerWorkflow.file, '--limit', '30',
+    '--json', 'databaseId,status,conclusion,headSha,headBranch,event,displayTitle,createdAt,url',
+  ], { allowFailure: true })
+  return selectPublishedConsumerRun(rows, { version, runNamePrefix: publishedConsumerWorkflow.runNamePrefix, defaultBranch })
+}
+
 function latestRun(repository, workflowFile, protectedMainSha) {
   const rows = ghJson([
     'run', 'list', '--repo', repository, '--workflow', workflowFile, '--limit', '20',
@@ -2176,14 +2253,10 @@ function withRequiredChecks(repository, pullRequest) {
  * 現在直接量要保證的性質(M37):要派的是「installed 在 tag 順序上的下一個」,不是「線上最新」。
  * installed 讀不到、不在鏈上、或已是清單最後一個 → 退回目前這一版(維持舊行為,不多做假設)。
  * 純函式,判定表在 infra/governance/test/release-workflow.test.mjs。
+ * 2026-12-03(BL-209):本體搬到隨套件出貨的 scripts/lib/consumer-control-plane-policy.mjs,consumer 的 sync-all 跳版時
+ * 用同一支指名下一版;這裡只轉出口,呼叫端與判定表不變。
  */
-export function nextConsumerVersion(installed, releaseTagsDesc, currentVersion) {
-  if (!installed || !Array.isArray(releaseTagsDesc)) return currentVersion
-  const ascending = [...releaseTagsDesc].reverse().map((tag) => String(tag).replace(/^v/, ''))
-  const index = ascending.indexOf(installed)
-  if (index < 0) return currentVersion
-  return ascending[index + 1] || currentVersion
-}
+export { nextConsumerVersion }
 
 export function consumerStepAction({ delivery, branchExists, dispatched = false, pullRequestOpened = false } = {}) {
   if (branchExists) return pullRequestOpened ? 'wait' : 'create-pr'
@@ -2598,9 +2671,15 @@ export function buildFiveStepStatus(workflow, observation) {
   // stale-version 時 publishedRelease 仍為真、npm 上那個舊版號也確實讀得回來,
   // 於是 readback 會跟著報 complete —— 假綠在步驟之間傳染,正是 beta.140 那次
   // 三步同時變綠的機制。下游一律只看上游的**結論**,不重算上游的原始觀察量。
-  const readback = publish === 'complete' && observation.npmPackages.every(item => item.exactVersion)
+  // 2026-12-04(BL-220):readback 另要 npm 上這一版在空資料夾建全新專案通過(npm-exact-version-fresh-consumer)。
+  // 證據缺(沒派、在跑)= pending;那一次紅了 = failed(runner fail closed 印原因),不得宣稱完成。
+  const npmExact = observation.npmPackages.every(item => item.exactVersion)
+  const freshConsumer = publishedConsumerVerdict(observation.publishedConsumer)
+  const readback = publish === 'complete' && npmExact && freshConsumer === 'passed'
     ? 'complete'
-    : publish === 'complete' ? 'pending' : 'blocked'
+    : publish === 'complete'
+      ? npmExact && freshConsumer === 'failed' ? 'failed' : 'pending'
+      : 'blocked'
   // 完成條件只算「合併由 orchestrator 負責」的 consumer(consumerBlocksRelease)。`merge: consumer-owned`
   // 的 consumer(產品 canary)只開升級 PR、讀回狀態:它沒合併、它的檢查紅,都不讓這一步停在 pending。
   const consumer = readback === 'complete'
@@ -2696,6 +2775,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     release,
     publishRun: latestRun(repository, publishWorkflow.file, releaseCommitSha),
     npmPackages: packages.map(name => ({ name, exactVersion: release ? npmPackageReadback(name, version) : false })),
+    publishedConsumer: release ? readPublishedConsumerRun(workflow, version) : null,
     consumers: consumerObservations,
     // 本輪沒碰的 on-request consumer(要升級時:RELEASE_REQUESTED_CONSUMERS=<repository> npm run release:auto)
     onRequestConsumersSkipped: consumers.filter(target => !releaseConsumers.includes(target)).map(target => target.repository),
@@ -2924,6 +3004,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
   const deadline = Date.now() + maxWaitMs
   releaseDeadline = noWait ? null : deadline // 內層 watch 迴圈共用同一個期限
   const dispatchedConsumers = new Set()        // 只擋重複派工
+  const dispatchedPublishedConsumers = new Set() // 發布後的全新專案檢查:每個版號只派一次(BL-220)
   const openedConsumerPullRequests = new Set() // 只擋重複開 PR —— 與上面是**兩件事**
   let consumerOwnedFollowUpDeadline = null     // 五步完成之後才設;設了就代表發版已完成,不再丟「沒收斂」
   for (;;) {
@@ -3146,8 +3227,22 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
     }
 
     if (incomplete.id === 'readback') {
+      // BL-220:npm 讀得到 exact 版號之後,派「發布後的全新專案檢查」(每個版號一次;紅了 fail closed,不自動重派 ——
+      // 重派由人或 agent 照訊息做,讀回取最新一次)。
+      invariant(incomplete.status !== 'failed', publishedConsumerFailureMessage(workflow, observation))
+      const run = observation.publishedConsumer
+      if (observation.npmPackages.every(item => item.exactVersion) && !run && !dispatchedPublishedConsumers.has(observation.version)) {
+        const dispatch = buildPublishedConsumerDispatch(workflow, observation.version)
+        gh(dispatch.args, { input: dispatch.input })
+        dispatchedPublishedConsumers.add(observation.version)
+        console.log(`   已派發布後的全新專案檢查:npm 上的 ${observation.version}(${workflow.automation.publishedConsumerWorkflow.file})`)
+      }
       if (noWait) return report
-      sleep(5000)
+      if (run && publishedConsumerVerdict(run) === 'pending') {
+        gh(['run', 'watch', `${run.databaseId}`, '--repo', observation.repository, '--interval', '15'], { allowFailure: true })
+      } else {
+        sleep(5000)
+      }
       continue
     }
 

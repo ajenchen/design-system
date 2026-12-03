@@ -953,12 +953,36 @@ elif mode == "repo-markers":
     # root 是 apps/<name> 時 app 根 = root;root 是 apps/ 時 app 根 = root 的每個子資料夾。
     output_names = ('node_modules', 'dist', 'build', 'coverage', 'storybook-static', '.next', '.turbo', '.cache', '.vite')
     app_depth = 0 if os.path.basename(os.path.dirname(root)) == "apps" else 1
+    # 巢狀子專案的輸出(apps/mnp/<名稱>/dist;BL-138):名字在清單裡、而且 git 把整個資料夾列為未追蹤且被忽略才略過。
+    # 判定與理由同 scripts/lib/consumer-output-roots.mjs untrackedIgnoredOutputDirectories(參數逐字相同由
+    # scripts/test-setup-governance.mjs 守);專案根不是 git 頂層 / git 跑不起來 → 不略過(照舊全掃)。
+    untracked_ignored_git_args = ('ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory')
+    project_root = os.path.dirname(os.path.dirname(root)) if app_depth == 0 else os.path.dirname(root)
+    nested_outputs = set()
+    git_env = {"PATH": os.environ.get("PATH", ""), "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "LC_ALL": "C"}
+    try:
+        top = subprocess.run(["git", "-c", "core.fsmonitor=false", "rev-parse", "--show-toplevel"], cwd=project_root,
+                             env=git_env, capture_output=True, timeout=15, check=False)
+        if top.returncode == 0 and os.path.realpath(top.stdout.decode("utf-8").strip()) == os.path.realpath(project_root):
+            listed = subprocess.run(["git", "-c", "core.fsmonitor=false", *untracked_ignored_git_args], cwd=project_root,
+                                    env=git_env, capture_output=True, timeout=15, check=False)
+            if listed.returncode == 0:
+                for entry in listed.stdout.decode("utf-8").split("\0"):
+                    if not entry.endswith("/"):
+                        continue
+                    parts = entry[:-1].split("/")
+                    if any(part in ("", ".", "..") for part in parts) or parts[-1] not in output_names:
+                        continue
+                    nested_outputs.add(os.path.realpath(os.path.join(project_root, *parts)))
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+        nested_outputs = set()
     for current, dirs, files in os.walk(root, followlinks=False):
         depth = 0 if current == root else len(os.path.relpath(current, root).split(os.sep))
         dirs[:] = sorted(
             name for name in dirs
             if not os.path.islink(os.path.join(current, name))
             and not (depth == app_depth and name in output_names)
+            and os.path.realpath(os.path.join(current, name)) not in nested_outputs
         )
         for name in sorted(files):
             if not name.endswith((".ts", ".tsx")):

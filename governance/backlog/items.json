@@ -3271,14 +3271,15 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "f7f55380",
       "title": "台灣本機新開產品專案時 setup:all 卡在 npm 簽章驗證:npm registry 台北節點對 esbuild@0.28.2 的 attestations 回 text/plain「OK」(別區正常)",
       "rootCause": "npm-registry-tpe-edge-attestation-esbuild-0-28-2",
       "valueGate": "①",
       "evidence": [
         "2026-12-01 10:3x 台北重測:`curl https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2` → 200 text/plain 4 bytes「OK」、cf-ray …-TPE、cf-cache-status HIT;同時段 esbuild@0.28.1 → 200 application/json 14325 bytes",
         "2026-11-30 tt 雲端(非台灣)同網址回正常 JSON,一行指令整串 exit 0、簽章驗證真的有跑;本機對照組(加 overrides.storybook.esbuild = 0.28.1)setup:all / governance:check / build / build-storybook 全 exit 0(交接 NEXT-SESSION-158.md 第 1 節)",
-        "不准跳過簽章驗證;範本維持最新版(user 2026-11-30:「但如果萬一哪天最新版好了可以正常運作其實還是用最新版比較好」)"
+        "不准跳過簽章驗證;範本維持最新版(user 2026-11-30:「但如果萬一哪天最新版好了可以正常運作其實還是用最新版比較好」)",
+        "2026-12-03 實測:/-/npm/v1/attestations/esbuild@0.28.2 仍回 text/plain「OK」(cf HIT,age 829772),459 個套件只有這 1 個;範本鎖檔 esbuild 0.28.2。照原建議等 npm 端。"
       ],
       "suggestion": "不改範本、不為此發版;packages/design-system/README.md「從零開一個產品」加疑難排解一句(台灣本機卡在簽章驗證時改用加 override 的那串,npm 修好後拿掉)—— 0.1.0-beta.158 已加(README「從零開一個產品」疑難排解段);剩下只等 npm 端恢復 JSON 就結案",
       "verifyCmd": "curl -s -o /dev/null -w '%{content_type}' https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2",
@@ -3626,8 +3627,8 @@
         "ws06-2"
       ],
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "title": "產品 repo 的治理檢查只略過 apps/<名稱>/ 直接底下的建置輸出,app 裡巢狀子專案的輸出(apps/mnp/<名稱>/dist)照樣被當原始碼掃",
       "rootCause": "consumer-output-roots-only-direct-app-children",
       "valueGate": "③",
@@ -3636,8 +3637,10 @@
         "scripts/governance-check.mjs:488-510 掃描根 = repo + 每個 apps/<名稱>(有 package.json 的直接子資料夾);:513-520 輸出名只接在這些掃描根下;:334-364 collectSourceFiles 走檔案系統、只略過 canonicalReplayExcludedRoots → apps/mnp/<名稱>/dist 會被重播",
         "scripts/lib/consumer-output-roots.mjs:4「不按名字到處略過」;ds-changes.json 0.1.0-beta.151/consumer-check-scan-scope「規範位置的建置輸出(apps/<name>/dist、storybook-static 等)不計」—— 只到 apps/<name> 這一層",
         "下游原文第 2 條(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:9)",
-        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 2 條"
-      ]
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 2 條",
+        "0.1.0-beta.160 ffc39007e(+47c491760 行號引用、ee2ee98b6 出貨規格「Verification boundary」):巢狀輸出資料夾(名字在 consumer-output-roots.mjs 清單)只有在 git ls-files --others --ignored --exclude-standard --directory 列出整個資料夾時才不當原始碼;內容重播 / lint:imports / audit:a11y 型別檢查 / escape 計數四處同族,探索檢查照舊走到底;追蹤中的檔永遠照掃,CI 乾淨 checkout 結果不變。兩面:test-setup-governance、test-consumer-source-harness、test-fork-governance(75 → 75 → 76)、hook P4c/d/e;突變 M1–M3 皆紅。"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-139",
@@ -3954,9 +3957,9 @@
         "ws06-1"
       ],
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
-      "title": "產品 repo 的 governance:check 一次約 5 分鐘:17 支 hook × 每個檔串行重播",
+      "status": "in-progress",
+      "verifiedAt": "f7f55380",
+      "title": "只剩第 2、3 步:escape 計數重播只算一次;副檔名預篩 + 涵蓋不變式(「只查改到的檔」不做)",
       "rootCause": "governance-check-serial-replay",
       "valueGate": "③",
       "suggestion": "照 B3 fixPlan:先在範本 / workspace 規模 fixture 量牆鐘與 spawn 次數 → 有上限的並行重播(診斷固定順序彙整)→ escape 計數重播只算一次 → 最後才做副檔名預篩 + 涵蓋不變式,每步附前後診斷逐筆相同的對照組;「只查改到的檔」不做(CI 要證明整個 repo 合規)",
@@ -3966,7 +3969,8 @@
         "「不能只查改到的檔」= 設計如此、不是缺陷:governance-check.mjs:334-339「Everything else in the consumer repository is part of the exhaustive hooks-off replay」;參數只有 --json / --content-debt-*(:49-73);改檔當下的即時檢查由 hook 負責(B3 原判定 (a))",
         "B3 原判定 (b)「先量,確認慢了再修」;下游這次給了量測(約 5 分鐘),BL-035 本來就是「本機查不到、要外部讀回」的暫存桶",
         "建議:B3 已有外部量測,照 BL-035 suggestion 移出另開一項(title「產品 repo 的 governance:check 一次約 5 分鐘:17 支 hook × 每個檔串行重播」;rootCause governance-check-serial-replay;valueGate ③;做法照 B3 fixPlan:先在範本 / workspace 規模 fixture 量牆鐘與 spawn 次數 → 有上限的並行重播(診斷固定順序彙整)→ escape 計數重播只算一次 → 最後才做副檔名預篩 + 涵蓋不變式,每步附前後診斷逐筆相同的對照組)",
-        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 1 條"
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 1 條",
+        "0.1.0-beta.160 09b0de965(+4c2d550e7 測試註解、ee2ee98b6 出貨規格「Verification boundary」):重播改有上限的並行(預設 min(8, 核心數 − 1),--replay-concurrency 1–64),結果照 (檔, hook) 固定順序處理 → 報告與串行逐位元相同;test-consumer-governance 實測 1326 次 hook 執行並行度 1 98.3 秒 → 4 48.0 秒,三份報告相同、同時在跑 1 / 4;突變 M1(假並行)/ M2(照完成順序處理)皆紅且指名。"
       ]
     },
     {
@@ -4796,18 +4800,19 @@
     {
       "id": "BL-194",
       "oldIds": [],
-      "title": "sync-all 不會把 package.json 的安全釘版(npm-runtime-*-patch 修補層與 overrides)遷移到下游:要先做遷移,才能把修補層升 tar 7.5.24 修 GHSA-ph3c —— 目標 0.1.0-beta.160",
+      "title": "只剩:修補層升 tar 7.5.24(runtime 同時接受 7.5.22 為歷史釘版、判定依實際裝上的修補層版本)與 ph3c 移出 accepted-risk —— 目標 0.1.0-beta.161;workspace 真鎖檔端到端",
       "kind": "engineering",
       "rootCause": "sync-all-does-not-migrate-security-pins",
-      "status": "open",
-      "verifiedAt": "a17339b1",
+      "status": "in-progress",
+      "verifiedAt": "f7f55380",
       "valueGate": "②",
       "suggestion": "升級交易把下游 package.json 的 npm-runtime-*-patch 與 overrides 對齊新版範本並重算鎖檔,用 workspace 真鎖檔端到端驗;完成後修補層升 7.5.24、ph3c 從 accepted-risk 移除。",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "round6:修補層升 7.5.24 的 158 程式對 workspace main(7.5.22)回 GOV-NPM-RUNTIME-001:package.json must pin the exact dev-only npm security overlay aliases;156 程式通過",
         "round7:workspace / 範本 main 的 overrides(glob 14.0.3 / minimatch 11.0.4)新舊判定都擋在 glob,須下游自行升(workspace PR #48)",
-        "governance/planning/2026-12-02-tar-advisories-evidence.md「為什麼本版不升 7.5.24」"
+        "governance/planning/2026-12-02-tar-advisories-evidence.md「為什麼本版不升 7.5.24」",
+        "0.1.0-beta.160 300ae35d2:遷移落地(alignTemplateSecurityPins 三方對照 B / C / X,修補層只移到 protected base runtime 認證的值,改了就重算鎖檔;payload 經 manifest sha256 讀)。端到端 157 → 158 真發布版:有遷移 audit 0 筆、對照 3 筆(planning 2026-12-02-tar-advisories-evidence.md round10)。160 不升 7.5.24:159 → 160 由 159 的程式執行沒有遷移,160 runtime 只認 7.5.24 會讓合併後 setup:all GOV-NPM-RUNTIME-001。"
       ]
     },
     {
@@ -4840,15 +4845,16 @@
       "id": "BL-197",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "a17339b1",
-      "title": "升級差集(GOV-UPGRADE-DEPENDENCY-001)的 base 與候選稽核口徑不一致:workspace 觀察到 base 樹自己就有兩筆連帶弱點,判定卻寫 package-not-vulnerable-in-base,把繼承的弱點誤判成新引入而擋升級",
+      "status": "in-progress",
+      "verifiedAt": "f7f55380",
+      "title": "只剩:發版前的下游「升級」實證改用本 commit 打包的候選版本(sync-all 差集的 dry-run;全新專案那一段已由 BL-220 的 verify-fresh-consumer 覆蓋)",
       "rootCause": "upgrade-diff-base-candidate-audit-scope-mismatch",
       "valueGate": "②",
       "suggestion": "先讀 scripts/verify-upgrade-evidence.mjs :649(base)與 :675(候選)兩次 runAuditFindingsJson 實際用的參數與安裝方式,兩面對照證明(同一棵樹兩種口徑結果不同 → 修成同一口徑後相同),再修;並把發版前下游實證改成用真正的候選版本(npm pack 產物)。",
       "evidence": [
         "scripts/verify-upgrade-evidence.mjs:649 baseVulnerabilityAudit = runAuditFindingsJson(...)、:675 candidateVulnerabilityAudit = runAuditFindingsJson(...)",
-        "workspace 2026-12-02 約 14:40 重現:base(main 0fb0373,overrides glob 14.0.3)外掛 0.7.0 底下 glob@14.0.3 落在 GHSA-qxr8 → 外掛、react-vite 連帶;overrides 改 14.0.6 兩筆消失(DS 存檔 consumer-feedback/2026-12-02-workspace-158-prep-questions.md「根因重現」)"
+        "workspace 2026-12-02 約 14:40 重現:base(main 0fb0373,overrides glob 14.0.3)外掛 0.7.0 底下 glob@14.0.3 落在 GHSA-qxr8 → 外掛、react-vite 連帶;overrides 改 14.0.6 兩筆消失(DS 存檔 consumer-feedback/2026-12-02-workspace-158-prep-questions.md「根因重現」)",
+        "0.1.0-beta.160 300ae35d2:verify-upgrade-evidence.mjs 在 base npm ci 之後先跑候選同一條不帶套件的 npm install 再稽核(npm ci 照收舊鎖檔、npm install 照 overrides 重算 → 兩邊口徑不同)。npm 11.19.0 兩面:舊鎖檔 base {glob, minimatch} vs 候選 {plugin, glob} → plugin 誤擋;正規化後 base {plugin, glob} → 繼承不擋,真新引入照擋。"
       ]
     },
     {
@@ -5101,7 +5107,7 @@
         "ws-159-1"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380",
       "title": "消費端跳版升級(例:157 直接 --to 159)只拿到內部名詞的 BLOCKER「immutableHeadSnapshot is not the exact previous authenticated currentSnapshot」,沒說要先升哪一版;範本 README 與 docs/04-ds-upgrade.md 也沒寫「只能逐版升」",
       "rootCause": "consumer-upgrade-one-version-at-a-time-undocumented",
@@ -5118,8 +5124,10 @@
         "scripts/refresh-fork-launchers.mjs:1876-1880 比對 currentLifecycle.immutableHeadSnapshot 與 previousLifecycle.currentSnapshot,不同就丟這句英文;:1891-1893 再比 previousSnapshotSha256 —— 逐版是刻意設計",
         "DS 第五步(release-orchestrator.mjs nextConsumerVersion)派的本來就是 installed 的下一版:159 發布時替 workspace 開的是 158 升級 PR #59 —— 自動路徑逐版,手動 --to 跳版才撞到",
         "template/ds-product-template/README.md、docs/04-ds-upgrade.md grep「跳版 / one version / previous release」0 筆(對照組:同兩檔 grep sync-all 有命中)",
-        "分流紀錄(consumer-feedback-triage):tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「分流紀錄」ws-159-1"
-      ]
+        "分流紀錄(consumer-feedback-triage):tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「分流紀錄」ws-159-1",
+        "0.1.0-beta.160 d776510d7:GOV-UPGRADE-SKIPPED-RELEASE 人話 + 指名下一版(nextConsumerVersion 搬到 scripts/lib/consumer-control-plane-policy.mjs,release-orchestrator 只轉出口);refresh-fork-launchers 四個擋下點先問 skippedReleaseError,前一版相同(竄改)照原訊息擋;範本 README / docs/04「One release at a time」。自動逐版串接評估後不做:每一步要先合進 protected main(下一版拿已合併快照驗、交易只執行 protected main 的程式)。測試 scripts/test-skipped-release-upgrade.mjs + test-future-provider-fork-surface 真 corpus 兩面,突變兩種皆紅。"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-210",
@@ -5127,7 +5135,7 @@
         "ws-159-3"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380",
       "title": "範本 sync-design-system.yml 的升級步驟沒傳 GITHUB_TOKEN:sync-all 在 GitHub runner 上匿名讀 Release,撞限流 403 就讓消費端升級 CI 紅;錯誤提示只講雲端 session 代理,指錯方向",
       "rootCause": "template-sync-step-anonymous-release-read",
@@ -5143,8 +5151,10 @@
       "evidence": [
         "workspace「DS upgrade」run 46901419247(2026-12-02 14:20Z,main 4debbaa3)失敗原文 `GitHub Release v0.1.0-beta.159 readback failed with HTTP 403 (GitHub refused the read. In a Claude Code cloud session …`;14:22Z run 46901792337 同一 commit 重跑 success",
         "template/ds-product-template/.github/workflows/sync-design-system.yml:91-98「Apply the exact upgrade transaction」env 只有 BRANCH;scripts/verify-upgrade-provenance.mjs:669 githubHeaders 取 GITHUB_TOKEN / GH_TOKEN,沒有就匿名;:682 githubReadAccessHint 對 401 / 403 一律講雲端代理",
-        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「分流(第二則)」"
-      ]
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「分流(第二則)」",
+        "0.1.0-beta.160 d776510d7:範本 sync-design-system.yml 升級步驟帶 GITHUB_TOKEN: ${{ github.token }};githubReadAccessHint 依 x-ratelimit-remaining: 0 分限流 / 代理兩種提示(test-upgrade-provenance-shape.mjs)。同族:release:auto(GH_TOKEN 由憑證檔)、release.yml、githubHeaders 都帶 token,DS ci.yml 沒有即時讀 Release;workspace 自有的 ds-upgrade.yml 要自己加 token(已轉告)。"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-211",
@@ -5383,7 +5393,7 @@
       "id": "BL-217",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380",
       "order": 29,
       "orderReason": "user 2026-12-03 在本 chat:「若可以這件事情要優先做」;查證可行(套件內容由鎖檔 SHA-512 把關,換下載來源不降低完整性)→ 160 在 BL-212(CI 紅,擋所有推送)修好之後第一件做",
@@ -5403,8 +5413,10 @@
         "非官方即紅:packages/design-system/ds-canonical/fork/consumer/governance-check.mjs:558-559 鎖檔 resolved 不是官方 tarball 網址 → GOV-SUPPLY-001 BLOCKER、:1366 npm 執行環境同理;verified-exact-npm-runtime.mjs:35 / :618 / :657 / :667 / :715「outside the canonical registry contract」;product-template-scaffold-lock.mjs:206-207;refresh-fork-launchers.mjs:1218;verify-upgrade-provenance.mjs:422-423 來源證明不是從官方讀回就丟錯",
         "完整性不靠網址:verified-exact-npm-runtime.mjs:719 註解「完整性邊界照舊是 lock 的 SHA-512」—— 換下載來源、integrity 照比,保護不降",
         "DS 套件本身沒寫死:package.json bin 三個入口(cli-init.mjs、tools/codemods/cli.mjs、tools/visual-baseline/cli.mjs)grep registry 0 筆",
-        "待辦正本沒有既有的鏡像項(grep 鏡像 / mirror / Artifactory / Nexus / verdaccio:只有範本鏡像、技能鏡像等無關項)"
-      ]
+        "待辦正本沒有既有的鏡像項(grep 鏡像 / mirror / Artifactory / Nexus / verdaccio:只有範本鏡像、技能鏡像等無關項)",
+        "0.1.0-beta.160 a5dbe843a(+83be8c25f 端到端):產品 repo 提交 governance/npm-registry.json(https only、不帶帳密、不從環境變數讀來源;沒設定 = 官方逐位元不變),8 支下游腳本(含 provider CLI 安裝 setup-provider-cli-toolchain.mjs 與範本建置鎖檔驗證 product-template-scaffold-lock.mjs)讀同一支 scripts/lib/npm-registry-mirror.mjs;lock resolved 接受官方或鏡像同路徑,integrity 照舊比 lock / BOM SHA-512;憑證只收參照;公鑰 / 來源證明 / 弱點端點鏡像優先、官方備援、都不通 fail closed 指名端點。一手來源:docs.npmjs.com config#registry / #replace-registry-host、docs.jfrog.com npm-repositories、help.sonatype.com configuring-npm、pnpm.io/npmrc、yarnpkg.com yarnrc#npmRegistryServer。測試 scripts/test-npm-registry-mirror.mjs 兩面;CI verify-fresh-consumer 全程經 TLS 假鏡像。"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-218",
@@ -5499,7 +5511,7 @@
     {
       "id": "BL-220",
       "oldIds": [],
-      "title": "發布前沒有任何一道真的「從打包好的 npm 套件建全新專案 → 真 npm 安裝 → setup:all(含依賴安全檢查)→ build」:tar 新公告擋下游 setup:all、DS 的 CI 卻全綠就是缺這段 —— 160 補成 CI 必過的一步,與 BL-217 的本機假鏡像同批",
+      "title": "只剩讀回:verify-fresh-consumer CI 首跑、160 發布後 verify-published-consumer(readback 完成條件)綠、每日排程首跑",
       "kind": "user-directed",
       "source": [
         {
@@ -5516,7 +5528,7 @@
       "order": 31,
       "orderReason": "user 2026-12-03 在本 chat 交代;之後同一 chat 定 160 範圍「下版要把所有該做的待辦都做完，不包括那些我還沒說要開始的」",
       "rootCause": "no-prepublish-fresh-consumer-e2e",
-      "status": "open",
+      "status": "in-progress",
       "verifiedAt": "f7f55380",
       "evidence": [
         "scripts/test-product-template-init.mjs(ci.yml 約 621 行):打包 + 跑 qijenchen-ds-init + 比對檔案 + 盤點治理 corpus,但 git / npm 都是記錄呼叫的替身(PATH 只有替身、不連網)—— 沒有真安裝、沒跑依賴安全檢查、沒 build",
@@ -5524,7 +5536,9 @@
         "範本 repo audit.yml:npm ci --ignore-scripts + governance:check,不跑依賴稽核(governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」(d))",
         "發版第 5 步範本 PR 在發布之後(infra/governance/release-workflow.json)",
         "workspace 2026-12-03 雲端 setup:all 紅在 GHSA-xm6h / GHSA-9hmx(跨 session 訊息),DS PR CI 當時綠",
-        "2026-12-04 依 user 新原話擴範圍(每次發版、自動、會擋):(a) 合併前 CI 用本 commit 打包的三個套件在空資料夾跑 init → 真 npm 安裝 → setup:all → build,必過才能合併(原 (a),required check);(c) 發布後 release-workflow.json readback 步驟加一個完成條件 = 從 npm registry 的 exact version 在空資料夾實跑同一段(GitHub Actions、有網路),不過 = readback 未完成、release:auto 停下照實回報,取代原 (b) 靠 workspace 手動;(d) 每天排程對 npm 上最新已發布版本跑同一段,紅了開 issue / 通知(抓發版之間才出現的安全公告擋住下游 setup:all,例 tar)。release-workflow.json 是正本,AGENTS.md「Git / release canonical」第 4 步那一格只跟著改一句,不重述。"
+        "2026-12-04 依 user 新原話擴範圍(每次發版、自動、會擋):(a) 合併前 CI 用本 commit 打包的三個套件在空資料夾跑 init → 真 npm 安裝 → setup:all → build,必過才能合併(原 (a),required check);(c) 發布後 release-workflow.json readback 步驟加一個完成條件 = 從 npm registry 的 exact version 在空資料夾實跑同一段(GitHub Actions、有網路),不過 = readback 未完成、release:auto 停下照實回報,取代原 (b) 靠 workspace 手動;(d) 每天排程對 npm 上最新已發布版本跑同一段,紅了開 issue / 通知(抓發版之間才出現的安全公告擋住下游 setup:all,例 tar)。release-workflow.json 是正本,AGENTS.md「Git / release canonical」第 4 步那一格只跟著改一句,不重述。",
+        "0.1.0-beta.160 5d2d783a7(+cbb529fa0 / 93365276e / caf161763 / 5bef8d39a):user 2026-12-04「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」→ 三層:(a) 合併前 verify-fresh-consumer 已在必過 Verify fan-in;(c) 發布後 verify-fresh-consumer-from-packed-release.mjs --published 從 npm exact 版號在空資料夾 init → npm 安裝 → setup:all → build + 對照組 (e) http / (f) 拿掉未到期 accepted-risk,傳播重試上限 20 分(exit 3 還沒傳播到 / 1 裝了但壞 / 2 儀器失效),新 workflow verify-published-consumer.yml;release-workflow.json readback 加 npm-exact-version-fresh-consumer + automation.publishedConsumerWorkflow,release-orchestrator 派工 + 讀回,紅 = failed fail closed;(d) 同 workflow 每日對 npm 最新發布版(latest / beta 較新者)跑,紅開 issue;release-self-audit 新必備來源 fresh-consumer。兩面:release-workflow.test.mjs BL-220 題、test-release-self-audit.mjs、變異 4 支皆紅;本機真 registry:未發布版號 exit 3、159 跑到 lock 斷言(461 筆官方、integrity 相符);真弱點資料判 159 擋 xm6h / 9hmx、160 擋 0。依據:@octorelease/npm、flaviocopes.com publish-and-verify、midnight-smoker。 | 先前 83be8c25f:scripts/verify-fresh-consumer-from-packed-release.mjs + ci.yml job verify-fresh-consumer(接進 required verify fan-in)。對照組 (a) 拿掉 round9 兩列 → not-in-allowlist(xm6h / 9hmx 兩個網址)、(b) http / (c) 帶帳密 → GOV-NPM-REGISTRY-001、(d) 竄改 tarball → SHA-512 擋。本機沙箱不能把 CA 裝進系統庫,分段實跑:lock-only 462 筆全在鏡像底下、installed check PASS、build exit 0。",
+        "0.1.0-beta.160 第二輪規格核對 N13(價值閘:現在不修,今天不紅;移除最後一列那天變 ②):發布後模式的對照組 (f) 要至少一列還沒到期的 accepted-risk(scripts/verify-fresh-consumer-from-packed-release.mjs:502-503,沒有就儀器失效 exit 2);移除最後一列(例:BL-194 的 ph3c 移出、或全部列 2026-12-16 到期後更新)那天,readback 會永遠 failed、每日排程永遠紅 —— 要在移除最後一列的同一個 PR 換一個對照組(例:注入一則不在清單的弱點)"
       ],
       "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。"
     },

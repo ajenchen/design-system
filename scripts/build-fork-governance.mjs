@@ -401,6 +401,8 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/exact-workspace-dependencies.mjs': join(ROOT, 'scripts/lib/exact-workspace-dependencies.mjs'),
   'scripts/lib/provider-lifecycle.mjs': join(ROOT, 'scripts/lib/provider-lifecycle.mjs'),
   'scripts/lib/governance-dependency-bootstrap.mjs': join(ROOT, 'scripts/lib/governance-dependency-bootstrap.mjs'),
+  // BL-217:下載來源(官方或產品 repo 提交的鏡像)唯一解析處;bootstrap / npm runtime / governance-check 都 import 它。
+  'scripts/lib/npm-registry-mirror.mjs': join(ROOT, 'scripts/lib/npm-registry-mirror.mjs'),
   'scripts/lib/verified-exact-npm-runtime.mjs': join(ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'),
   'scripts/lib/worktree-fingerprint.mjs': join(ROOT, 'scripts/lib/worktree-fingerprint.mjs'),
   'scripts/lib/workspace-post-create.mjs': join(ROOT, 'scripts/lib/workspace-post-create.mjs'),
@@ -1782,6 +1784,18 @@ export function buildCorpus({
     file: 'consumer/lib/closed-tool-execution.mjs',
     sha256: createHash('sha256').update(closedToolExecutionBody).digest('hex'),
     source: 'packages/governance/src/closed-tool-execution.mjs',
+  })
+  // 已安裝的 checker(consumer/governance-check.mjs)同樣 import ./lib/npm-registry-mirror.mjs(BL-217:lock 的 resolved
+  // 可以落在產品 repo 設定的鏡像底下),所以這支也隨 corpus 出貨、進 lock。
+  const npmRegistryMirrorBody = readFileSync(assertRegularSource(
+    join(ROOT, 'scripts/lib/npm-registry-mirror.mjs'),
+    'npm registry mirror policy',
+  ))
+  writeFileSync(join(corpusConsumerDir, 'lib/npm-registry-mirror.mjs'), npmRegistryMirrorBody, { mode: 0o444 })
+  lockEntries.push({
+    file: 'consumer/lib/npm-registry-mirror.mjs',
+    sha256: createHash('sha256').update(npmRegistryMirrorBody).digest('hex'),
+    source: 'scripts/lib/npm-registry-mirror.mjs',
   })
 
   // Every file whose digest is enforced by the immutable consumer BOM must also be shipped as an

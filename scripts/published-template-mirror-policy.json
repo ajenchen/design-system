@@ -27,6 +27,7 @@
     "scripts/lib/exact-workspace-dependencies.mjs",
     "scripts/lib/provider-lifecycle.mjs",
     "scripts/lib/governance-dependency-bootstrap.mjs",
+    "scripts/lib/npm-registry-mirror.mjs",
     "scripts/lib/verified-exact-npm-runtime.mjs",
     "scripts/lib/worktree-fingerprint.mjs",
     "scripts/lib/workspace-post-create.mjs",

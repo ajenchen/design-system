@@ -10,6 +10,10 @@
 | `Failed to resolve "lucide-react"` / `react-is` | 用 `sync-all --apply --to <known-good-exact-version>` 開 upgrade PR；不要安裝 `@beta` |
 | `npm run build` TS5062 path substitution | Root tsconfig 不要 paths 用 `*`,per-app tsconfig 才宣告 `@/*: ./src/*` |
 | Tailwind class 不生效(Button 純文字無樣式)| globals.css 漏 `@source '../node_modules/@qijenchen/design-system/src/**/*'` directive |
+| 公司網路只連得到內部 npm 鏡像(Artifactory / Nexus),`setup:all` 連 `registry.npmjs.org` 失敗 | 提交 `governance/npm-registry.json`(README「Company npm registry mirror」);自己跑的 `npm install` 另在使用者 `~/.npmrc` 設同一個 `registry=` |
+| `GOV-NPM-REGISTRY-001` | `governance/npm-registry.json` 格式不對:只收 `https://`、網址不帶帳密 / query / fragment;token 放環境變數(`auth.kind: environment-variable` 指名變數)或使用者 `~/.npmrc` 那一行,不寫進 repo |
+| `GOV-NPM-REGISTRY-002` | 鏡像沒轉送訊息裡指名的端點(`-/npm/v1/keys` / `-/npm/v1/attestations/…` / `-/npm/v1/security/advisories/bulk`),直連官方也不通:請鏡像管理者轉送該端點,或放行直連 `registry.npmjs.org` 讀那一份;檢查不會被跳過 |
+| `GOV-SUPPLY-001 … resolved URL is not the canonical exact npm registry tarball` | 鎖檔記的下載網址不是官方、也不是 `governance/npm-registry.json` 設定的鏡像:用設定的鏡像重跑 `npm install --package-lock-only` |
 
 ## Render
 

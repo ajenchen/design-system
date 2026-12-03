@@ -48,10 +48,13 @@ const runCheck = ({
   injectTransientReplayTimeoutAfterLaunch = false,
   injectPersistentReplayTimeoutAfterLaunch = false,
   allowExpectedFixtureMutation = false,
+  replayConcurrency = null,
+  countReplayConcurrency = false,
 } = {}) => {
   const before = snapshot(mirror)
   const useWrapper = (
-    injectPayloadEnvironmentAfterLaunch
+    countReplayConcurrency
+    || injectPayloadEnvironmentAfterLaunch
     || injectLiveHookSwapAfterSnapshot
     || injectLiveSourceSwapAfterCapture
     || injectTransientReplayTimeoutAfterLaunch
@@ -64,6 +67,8 @@ const runCheck = ({
       : checkScript
   const liveSwapRecord = join(temp, 'live-swap-record.json')
   rmSync(liveSwapRecord, { force: true })
+  const concurrencyRecord = join(temp, 'replay-concurrency-record.json')
+  rmSync(concurrencyRecord, { force: true })
   const run = spawnSync(process.execPath, [
     '--',
     entrypoint,
@@ -75,14 +80,22 @@ const runCheck = ({
     ...(injectPersistentReplayTimeoutAfterLaunch ? ['--test-persistent-replay-timeout'] : []),
     ...(injectLiveHookSwapAfterSnapshot ? ['--test-live-hook-swap-after-snapshot'] : []),
     ...(injectLiveSourceSwapAfterCapture ? ['--test-live-source-swap-after-capture'] : []),
+    ...(countReplayConcurrency ? ['--test-count-replay-concurrency'] : []),
+    ...(replayConcurrency === null ? [] : ['--replay-concurrency', String(replayConcurrency)]),
   ], {
     cwd: useWrapper ? mirror : root,
     encoding: 'utf8',
     env: {
       ...process.env,
       TEST_LIVE_SWAP_RECORD: liveSwapRecord,
+      TEST_REPLAY_CONCURRENCY_RECORD: concurrencyRecord,
     },
   })
+  let concurrency = null
+  if (existsSync(concurrencyRecord)) {
+    concurrency = JSON.parse(readFileSync(concurrencyRecord, 'utf8'))
+    rmSync(concurrencyRecord)
+  }
   if (existsSync(liveSwapRecord)) {
     const record = JSON.parse(readFileSync(liveSwapRecord, 'utf8'))
     writeFileSync(record.path, Buffer.from(record.body, 'base64'))
@@ -97,7 +110,7 @@ const runCheck = ({
   }
   let report = null
   try { report = JSON.parse(run.stdout) } catch { throw new Error(`governance check emitted invalid JSON:${run.stdout}\n${run.stderr}`) }
-  return { status: run.status, report, stderr: run.stderr }
+  return { status: run.status, report, stderr: run.stderr, concurrency }
 }
 const freezePrivateCheckerSnapshot = (source, snapshotRoot) => {
   mkdirSync(snapshotRoot, { recursive: false })
@@ -314,7 +327,7 @@ try {
   }
   console.log('✅ positive: inherited payload, trust, runtime-state, provider, and hostile child-startup variables are scrubbed')
 
-  const transientTimeout = runCheck({ injectTransientReplayTimeoutAfterLaunch: true })
+  const transientTimeout = runCheck({ injectTransientReplayTimeoutAfterLaunch: true, replayConcurrency: 2 })
   if (
     transientTimeout.status !== 0
     || !transientTimeout.report.ok
@@ -335,7 +348,7 @@ try {
   }
   console.log('✅ positive: one transient replay ETIMEDOUT is retried once without changing evidence')
 
-  const persistentTimeout = runCheck({ injectPersistentReplayTimeoutAfterLaunch: true })
+  const persistentTimeout = runCheck({ injectPersistentReplayTimeoutAfterLaunch: true, replayConcurrency: 2 })
   const timeoutDiagnostic = persistentTimeout.report.diagnostics.find((diagnostic) => (
     diagnostic.ruleId === 'GOV-CONTENT-002'
     && diagnostic.message.startsWith('CI replay child execution failed for ')
@@ -816,6 +829,47 @@ try {
   const withoutBaseline = expectFailure('GOV-CONTENT-001')
   if (existsSync(debtBaselinePath) || withoutBaseline.report.evidence?.contentDebt?.baseline !== null) {
     throw new Error('a missing baseline must keep the previous all-blocking behavior')
+  }
+  // 2026-12-04(BL-152):有上限的並行重播。同一份帶違規(兩個檔違反 GOV-CONTENT-001、每檔 17 支 hook)的 fixture,並行度 1(= 以前的串行)、4、
+  // 與預設(依機器)三份報告整份逐位元相同;並行度真的生效:同時在跑的重播子行程 1 → 恰 1、4 → 2..4。印兩種牆鐘(量測)。
+  {
+    const serialStarted = Date.now()
+    const serialRun = runCheck({ replayConcurrency: 1, countReplayConcurrency: true })
+    const serialSeconds = ((Date.now() - serialStarted) / 1000).toFixed(1)
+    const parallelStarted = Date.now()
+    const parallelRun = runCheck({ replayConcurrency: 4, countReplayConcurrency: true })
+    const parallelSeconds = ((Date.now() - parallelStarted) / 1000).toFixed(1)
+    const violatingFiles = new Set(parallelRun.report.diagnostics
+      .filter((d) => d.ruleId === 'GOV-CONTENT-001')
+      .map((d) => d.message.split(' violates ')[0]))
+    if (
+      serialRun.status === 0
+      || violatingFiles.size < 2
+      || serialRun.status !== parallelRun.status
+      || JSON.stringify(serialRun.report) !== JSON.stringify(parallelRun.report)
+      || JSON.stringify(withoutBaseline.report) !== JSON.stringify(parallelRun.report)
+    ) {
+      throw new Error(`bounded parallel replay changed the report:${JSON.stringify({
+        violatingFiles: [...violatingFiles],
+        serial: serialRun.report.diagnostics,
+        parallel: parallelRun.report.diagnostics,
+      })}`)
+    }
+    if (
+      serialRun.concurrency?.peak !== 1
+      || !(parallelRun.concurrency?.peak >= 2 && parallelRun.concurrency.peak <= 4)
+      || serialRun.concurrency.children !== parallelRun.report.evidence.staticReplay.hookExecutions
+      || parallelRun.concurrency.children !== serialRun.concurrency.children
+    ) {
+      throw new Error(`replay concurrency was not what was asked for:${JSON.stringify({ serial: serialRun.concurrency, parallel: parallelRun.concurrency })}`)
+    }
+    console.log(`✅ positive: bounded parallel replay keeps the whole report byte-identical(違規 ${violatingFiles.size} 檔;hook 執行 ${parallelRun.report.evidence.staticReplay.hookExecutions} 次;並行度 1:${serialSeconds} 秒、同時最多 ${serialRun.concurrency.peak};並行度 4:${parallelSeconds} 秒、同時最多 ${parallelRun.concurrency.peak})`)
+  }
+  {
+    const badConcurrency = spawnSync(process.execPath, ['--', checkScript, '--repo', mirror, '--json', '--hooks-off', '--replay-concurrency', '0'], { cwd: root, encoding: 'utf8' })
+    if (badConcurrency.status !== 64 || !badConcurrency.stderr.includes('--replay-concurrency <1-64>')) {
+      throw new Error(`--replay-concurrency 0 must be refused as usage:${badConcurrency.status} ${badConcurrency.stderr}`)
+    }
   }
   const usage = runDebt('--record')
   if (usage.status !== 64 || existsSync(debtBaselinePath)) throw new Error(`--record without --by/--reason must be refused:${usage.stdout}${usage.stderr}`)

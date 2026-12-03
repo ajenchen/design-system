@@ -81,6 +81,18 @@ npm 11.19.0 的四個呼叫點以 preload 導到 tar 8.0.5 實跑,全部失敗(7
 沒有工程替代路:tar 8 與 npm 11.19.0 不相容(round5);npm 最新 12.2.3 / 11.21.3 與 pacote 22.0.2 仍依賴 tar 7(registry 讀回 2026-12-03)。影響:安裝到被竄改的封存時安裝程序崩潰(拒絕服務),不寫出解開目錄、不執行程式。處置:accepted-risk 到 2026-12-16(與其餘 10 則同一天,BL-193 每週查上游),user 原話見上。
 判定的兩面對照(`judge.mjs`):本機以鎖檔實跑 `audit --package-lock-only` 的形狀與正式檢查(裝好套件、套上修補層後稽核)不同,會先擋在經由 npm 內建子套件的連帶條目,不能拿來代替正式路徑 —— 正式路徑的結果以 160 PR 的 CI 讀回為準;50 個通報編號逐一比對,全部已在判定程式內(未認得 0)。單元層:`scripts/test-setup-governance.mjs` 夾具加這兩則,到期擋下 / 原話空白 / mirror 形狀三格的筆數改由常數推導(原本寫死 10 / 10 / 18,新增通報就假紅)。
 
+## round10(2026-12-03,0.1.0-beta.160:先出遷移,修補層下一版再升)
+BL-194 的遷移在 160 落地:升級交易重建時,範本管的安全釘版(`overrides` 與 `npm-runtime-*-patch`)三方對照 —— base 已裝 DS 帶的範本(B)、目標版範本(C)、consumer 現值(X):X = B 改成 C、範本新給的補上、範本不再給且 X = B 的移除、consumer 自己改過或刪過的保留並印 `INFO: security pins:`;修補層釘版只在 C 是 protected base 的 runtime 認證的那一份時才改。改了就以候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核(`scripts/verify-upgrade-evidence.mjs` `alignTemplateSecurityPins` / `readInstalledTemplatePackageManifest`;判定表與原始碼順序在 `scripts/test-verify-upgrade-evidence.mjs`)。
+
+端到端(真發布版,npm 11.19.0;腳本 `round10/migrate.mjs`,sha256 見文末):consumer 依賴 DS 0.1.0-beta.157、overrides 照 157 範本(glob 14.0.3 / minimatch 11.0.4),另有 consumer 自己的 react 與 `@tanstack/react-virtual` 釘版(後者是當下上游 react-virtual 3.14.32 引用尚未上架的 virtual-core 3.19.17,14:03Z 起 ETARGET,只為裝得起來)。升 158 後:
+
+| 臂 | package.json overrides | 鎖檔 glob / minimatch | npm audit(--audit-level=high) |
+|---|---|---|---|
+| 有遷移 | glob 14.0.6、minimatch 11.0.9、補 cross-spawn 7.1.2;react / react-virtual 原樣 | 14.0.6 / 11.0.9 | 0 筆 |
+| 對照(現行交易,不對齊) | 原樣 14.0.3 / 11.0.4 | 14.0.3 / 11.0.4 | 3 筆(docgen 外掛、glob、minimatch) |
+
+為什麼 160 不同時把修補層升 7.5.24:consumer 升級時跑的是它 protected main 上的程式,159 → 160 由 159 的程式執行,裡面沒有遷移,下游 package.json 會停在 `npm:tar@7.5.22`;160 的 runtime 若只認 7.5.24,合併後 `setup:all` 就是 round6 那句 GOV-NPM-RUNTIME-001。所以順序是:160 出遷移(本段);161 把修補層升 7.5.24,同時接受 7.5.22 為歷史釘版,判定改依「實際裝上的修補層版本」;160 → 161 由 160 的程式執行,base runtime 不認 7.5.24,釘版保留 7.5.22(由 161 接受);161 → 162 起釘版跟著範本升。ph3c 在 160 照舊 accepted-risk(到期 2026-12-16,與其餘 11 則同一天;12-17 起的擋下由 xm6h / 9hmx 決定,它們在 tar 7 沒有修正版,升 7.5.24 不改變這一天)。
+
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
 fa67163cb3e8f2324616ff58800714dbf57c1d51549d97cfc37291894e2c3f60  round3/poc.cjs
@@ -91,4 +103,5 @@ be348c9f66a8c2dd93ffb437d625fc31ee4f63840d95be3e1dfbb4a494403451  round4/parser-
 43ffc3603c58d472f2bd66081d222ed817c9c67f8f34dc8a15e4f373bdf50afa  round9/poc.cjs
 2b7244cd3116b4c1bd3cda2e2b8b0ec1604545f79634a9156be8525d4ab0e2c0  round9/preload.cjs
 76b5ed133cfa8437f1aef550a3408659ca8c504be90b18062223b84174677787  round9/judge.mjs
+1ac035ae57e1c9ac113087b0cfe78cd62e7a9ffa5d713e8e3606648e0edf68ee  round10/migrate.mjs
 ```

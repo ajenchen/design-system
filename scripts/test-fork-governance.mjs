@@ -10,7 +10,7 @@
 //
 // 用法:node scripts/test-fork-governance.mjs   (CI / preflight 跑;非 0 = fail)
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, copyFileSync, readdirSync, lstatSync, readlinkSync, symlinkSync, cpSync, mkdtempSync, renameSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, copyFileSync, readdirSync, lstatSync, readlinkSync, symlinkSync, cpSync, mkdtempSync, realpathSync, renameSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -1037,6 +1037,60 @@ const chainResults = []
       target: join(installedDs, 'ds-canonical/fork/manifest.json'),
       signature: { ruleId: 'GOV-CORPUS-001', text: 'fork/manifest.json missing' },
     })
+
+    // BL-138(2026-12-03):巢狀子專案的建置輸出(apps/<app>/<子專案>/dist)。git 證明整個資料夾未追蹤且被 .gitignore
+    // 忽略 → 不進原始碼集合;同一個檔一旦追蹤中 → 照收(取什麼資料夾名都躲不掉)。夾具放在上面兩題之後才 git init,
+    // 不影響上面兩題的判定基礎。
+    // 量的是 checker 證據裡的 sourceInventory.files(重播逐檔走的就是這個集合,governance-check.mjs `collectSourceFiles`):
+    // 這份夾具沒有 package-lock / 執行期合約,checker 不會走到逐檔重播(實測:追蹤中的一般違規檔也沒有 GOV-CONTENT 列),
+    // 所以不拿 GOV-CONTENT 列當判準 —— 那在這裡永遠是 0 筆,會把「沒量到」讀成「沒掃」。
+    const appName = readdirSync(join(MIRROR, 'apps')).sort().find((name) => existsSync(join(MIRROR, 'apps', name, 'package.json')))
+    const nestedRel = `apps/${appName}/nested-project/dist/NestedOutput.tsx`
+    const nestedFile = join(MIRROR, nestedRel)
+    const git = (...args) => spawnSync('git', ['-c', 'core.fsmonitor=false', '-c', 'user.name=fork-test', '-c', 'user.email=fork-test@invalid', '-c', 'commit.gpgsign=false', ...args], {
+      cwd: MIRROR, encoding: 'utf8', env: childEnvironment(),
+    })
+    // checker 要求 --repo 就是 git 頂層本身(realpath 相同);TEST_ROOT 在 /tmp(macOS 是 /private/tmp 的連結)底下,
+    // 這一題以 realpath 跑,否則 git 未就緒、巢狀判定根本沒機會執行(綠面會是假的)。
+    const realMirror = realpathSync(MIRROR)
+    const sourceCount = (label) => {
+      const run = spawnSync(process.execPath, ['--', checker, '--repo', realMirror, '--json', '--hooks-off'], {
+        cwd: ROOT, encoding: 'utf8', env: childEnvironment(),
+      })
+      try {
+        const report = JSON.parse(run.stdout)
+        return {
+          files: report.evidence?.sourceInventory?.files,
+          gitNotReady: report.diagnostics.filter((item) => item.ruleId === 'GOV-INVENTORY-001').map((item) => item.message),
+        }
+      } catch {
+        chainResults.push(`  ${label}: ❌ checker 沒有輸出可解析的 JSON(exit=${run.status}):${(run.stderr || run.stdout || '').trim().slice(0, 300)}`); fail++
+        return null
+      }
+    }
+    const prepared = appName && [git('init', '-q'), git('add', '-A'), git('commit', '-q', '-m', 'fixture')].every((step) => step.status === 0)
+    if (!prepared) {
+      chainResults.push(`  巢狀建置輸出(BL-138): ❌ 夾具準備失敗(app=${appName || '無'})`); fail++
+    } else if (!readFileSync(join(MIRROR, '.gitignore'), 'utf8').split(/\r?\n/).includes('dist/')) {
+      chainResults.push('  巢狀建置輸出(BL-138): ❌ 範本 .gitignore 沒有 dist/(夾具前提不成立,對照組無效)'); fail++
+    } else {
+      const before = sourceCount('巢狀建置輸出(寫入前)')
+      mkdirSync(dirname(nestedFile), { recursive: true })
+      writeFileSync(nestedFile, 'export const NestedOutput = 1\n')
+      const ignored = sourceCount('巢狀建置輸出(未追蹤且被忽略)')
+      const tracked = git('add', '-f', nestedRel).status === 0 ? sourceCount('巢狀建置輸出(追蹤中)') : null
+      if (!before || !ignored || !tracked) {
+        chainResults.push('  巢狀建置輸出(BL-138): ❌ checker 沒跑完(見上)'); fail++
+      } else if ([before, ignored, tracked].some((result) => result.gitNotReady.length || !Number.isInteger(result.files))) {
+        chainResults.push(`  巢狀建置輸出(BL-138): ❌ checker 判 git 未就緒或沒有 sourceInventory = 儀器失效:${[before, ignored, tracked].flatMap((result) => result.gitNotReady).join(' / ') || 'sourceInventory.files 缺'}`); fail++
+      } else if (ignored.files !== before.files) {
+        chainResults.push(`  巢狀建置輸出(BL-138): ❌ 未追蹤且被忽略的巢狀 dist 仍進了原始碼集合(${before.files} → ${ignored.files})`); fail++
+      } else if (tracked.files !== before.files + 1) {
+        chainResults.push(`  巢狀建置輸出(BL-138): ❌ 同一個檔追蹤中卻沒進原始碼集合(${before.files} → ${tracked.files};綠面可能只是沒掃到,對照組無效)`); fail++
+      } else {
+        chainResults.push(`  巢狀建置輸出(BL-138): ✅ 原始碼集合 ${before.files} 檔 / 寫入未追蹤且被忽略的巢狀 dist → ${ignored.files} / 同一個檔追蹤中 → ${tracked.files}`)
+      }
+    }
   }
 }
 

@@ -1,0 +1,334 @@
+// scripts/lib/fake-npm-mirror.mjs — 測試用的本機 npm 鏡像(BL-217 (5) / BL-220)
+//
+// 行為對齊常見的鏡像產品(Artifactory remote / Nexus proxy / Verdaccio uplink 都是這個形狀):
+//   · 套件資料(packument)向上游 registry 取,把 dist.tarball 改寫成鏡像自己的網址再回;tarball 也經鏡像轉送。
+//   · `localPackages` 列的套件只由鏡像自己供應(本 commit 用 release 同一打包方式打出的三個套件),不向上游問。
+//     這些套件沒有 npm 官方簽章;鏡像用自己的 ECDSA P-256 金鑰簽(簽的訊息與 npm 相同:`<name>@<version>:<integrity>`,
+//     pacote lib/registry.js),並在 /-/npm/v1/keys 回「上游公鑰 + 鏡像公鑰」—— 與 Artifactory 文件描述的
+//     「virtual repo 內 local repo 用自己的 ECDSA key 簽」同一個模型(https://docs.jfrog.com/artifactory/docs/npm-repositories)。
+//   · /-/npm/v1/keys、/-/npm/v1/attestations/…、/-/npm/v1/security/advisories/bulk 預設轉送上游;各自可關掉(模擬沒轉送的鏡像)。
+//   · `tamper` 列的套件,tarball 位元組被改一個 → 安裝端必須以 lock 的 SHA-512 擋下(EINTEGRITY)。
+//   · `requireToken`:要求 Authorization: Bearer <token>,否則 401(模擬要認證的鏡像)。
+// 只給測試與 CI 用;不出貨給產品 repo。
+
+import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
+import { createServer as createHttpServer } from 'node:http'
+import { createServer as createHttpsServer } from 'node:https'
+import { gunzipSync } from 'node:zlib'
+
+const UPSTREAM_DEFAULT = 'https://registry.npmjs.org/'
+
+function readPackageJsonFromTarball(bytes) {
+  const archive = gunzipSync(bytes)
+  let offset = 0
+  while (offset + 512 <= archive.length) {
+    const header = archive.subarray(offset, offset + 512)
+    offset += 512
+    if (header.every((byte) => byte === 0)) break
+    const name = header.subarray(0, 100).toString('utf8').replace(/\0[\s\S]*$/, '')
+    const prefix = header.subarray(345, 500).toString('utf8').replace(/\0[\s\S]*$/, '')
+    const size = Number.parseInt(header.subarray(124, 136).toString('utf8').replace(/\0[\s\S]*$/, '').trim() || '0', 8)
+    const path = prefix ? `${prefix}/${name}` : name
+    const body = archive.subarray(offset, offset + size)
+    offset += Math.ceil(size / 512) * 512
+    if (path === 'package/package.json') return JSON.parse(body.toString('utf8'))
+  }
+  throw new Error('fake npm mirror: tarball has no package/package.json')
+}
+
+function npmKeyId(spkiDer) {
+  return `SHA256:${createHash('sha256').update(spkiDer).digest('base64').replace(/=+$/, '')}`
+}
+
+export function encodePackageName(name) {
+  return name.startsWith('@') ? `@${encodeURIComponent(name.slice(1))}` : encodeURIComponent(name)
+}
+
+function decodePackagePath(pathname) {
+  // `/@scope%2fname`、`/@scope/name`、`/name` → 套件名;`/<name>/-/<file>.tgz` → { name, file }
+  const decoded = decodeURIComponent(pathname)
+  const tarball = /^\/((?:@[^/]+\/)?[^/@][^/]*)\/-\/(.+\.tgz)$/.exec(decoded)
+  if (tarball) return { name: tarball[1], file: tarball[2] }
+  const packument = /^\/((?:@[^/]+\/)?[^/@][^/]*)$/.exec(decoded)
+  if (packument) return { name: packument[1] }
+  return null
+}
+
+/**
+ * 啟動鏡像。回傳 { origin, registry, requests, signingKey, close() }。
+ * registry = `${origin}${pathPrefix}`(pathPrefix 預設 '/',可設成 '/artifactory/api/npm/npm-remote/' 之類的前綴)。
+ */
+export async function startFakeNpmMirror({
+  tls = null,
+  host = '127.0.0.1',
+  port = 0,
+  pathPrefix = '/',
+  localPackages = [],
+  upstream = UPSTREAM_DEFAULT,
+  upstreamFetch = (...args) => globalThis.fetch(...args),
+  tamper = [],
+  requireToken = null,
+  endpoints = {},
+  rewriteTarballs = true,
+  onRequest = null,
+} = {}) {
+  if (!pathPrefix.startsWith('/') || !pathPrefix.endsWith('/')) throw new Error('fake npm mirror: pathPrefix must start and end with /')
+  const forward = { keys: true, attestations: true, advisories: true, ...endpoints }
+  const tamperSet = new Set(tamper)
+  const requests = []
+  // 上游 tarball 不可變(同名同版同位元組),轉送過一次就留在記憶體,同一個鏡像行程重跑安裝時不再向上游拿。
+  const upstreamTarballs = new Map()
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+  const spkiDer = publicKey.export({ type: 'spki', format: 'der' })
+  const mirrorKey = Object.freeze({
+    expires: null,
+    keyid: npmKeyId(spkiDer),
+    keytype: 'ecdsa-sha2-nistp256',
+    scheme: 'ecdsa-sha2-nistp256',
+    key: spkiDer.toString('base64'),
+  })
+  let registry = null
+  const local = new Map()
+  const publishedAt = new Date().toISOString()
+  for (const item of localPackages) {
+    const bytes = Buffer.from(item.bytes)
+    const manifest = readPackageJsonFromTarball(bytes)
+    const name = item.name ?? manifest.name
+    const version = item.version ?? manifest.version
+    if (manifest.name !== name || manifest.version !== version) throw new Error(`fake npm mirror: ${name}@${version} tarball says ${manifest.name}@${manifest.version}`)
+    const integrity = `sha512-${createHash('sha512').update(bytes).digest('base64')}`
+    const signer = createSign('SHA256')
+    signer.update(`${name}@${version}:${integrity}`)
+    signer.end()
+    const sig = signer.sign(privateKey, 'base64')
+    const entry = local.get(name) ?? { versions: new Map() }
+    entry.versions.set(version, { bytes, manifest, integrity, shasum: createHash('sha1').update(bytes).digest('hex'), sig })
+    local.set(name, entry)
+  }
+
+  const tarballUrl = (name, version) => `${registry}${name}/-/${name.split('/').at(-1)}-${version}.tgz`
+  const localPackument = (name) => {
+    const entry = local.get(name)
+    const versions = {}
+    const time = { created: publishedAt, modified: publishedAt }
+    let latest = null
+    for (const [version, item] of entry.versions) {
+      versions[version] = {
+        ...item.manifest,
+        _id: `${name}@${version}`,
+        dist: {
+          tarball: tarballUrl(name, version),
+          integrity: item.integrity,
+          shasum: item.shasum,
+          signatures: [{ keyid: mirrorKey.keyid, sig: item.sig }],
+        },
+      }
+      time[version] = publishedAt
+      latest = version
+    }
+    return { _id: name, name, 'dist-tags': { latest }, versions, time }
+  }
+
+  const send = (response, status, body, headers = {}) => {
+    const payload = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))
+    response.writeHead(status, { 'content-length': payload.length, ...(Buffer.isBuffer(body) ? {} : { 'content-type': 'application/json' }), ...headers })
+    response.end(payload)
+  }
+  const upstreamRequest = async (path, init = {}) => upstreamFetch(`${upstream}${path}`, { ...init, signal: AbortSignal.timeout(60_000) })
+
+  const handler = async (request, response) => {
+    const url = new URL(request.url, 'http://mirror.invalid')
+    const record = { method: request.method, path: url.pathname, authorization: Boolean(request.headers.authorization) }
+    requests.push(record)
+    if (onRequest) response.on('close', () => onRequest(record))
+    try {
+      if (requireToken && request.headers.authorization !== `Bearer ${requireToken}`) {
+        record.status = 401
+        send(response, 401, { error: 'authentication required' })
+        return
+      }
+      if (!url.pathname.startsWith(pathPrefix)) {
+        record.status = 404
+        send(response, 404, { error: 'outside mirror prefix' })
+        return
+      }
+      const inner = `/${url.pathname.slice(pathPrefix.length)}`
+      if (inner === '/-/npm/v1/keys') {
+        if (!forward.keys || !upstream) { record.status = 404; send(response, 404, { error: 'not found' }); return }
+        const upstreamKeys = await (await upstreamRequest('-/npm/v1/keys', { headers: { accept: 'application/json' } })).json()
+        record.status = 200
+        send(response, 200, { keys: [...(upstreamKeys.keys || []), ...(local.size ? [mirrorKey] : [])] })
+        return
+      }
+      if (inner.startsWith('/-/npm/v1/attestations/')) {
+        if (!forward.attestations || !upstream) { record.status = 404; send(response, 404, { error: 'not found' }); return }
+        const result = await upstreamRequest(inner.slice(1), { headers: { accept: 'application/json' } })
+        record.status = result.status
+        send(response, result.status, Buffer.from(await result.arrayBuffer()), { 'content-type': result.headers.get('content-type') || 'application/json' })
+        return
+      }
+      if (inner.startsWith('/-/npm/v1/security/')) {
+        if (!forward.advisories || !upstream || request.method !== 'POST') { record.status = 404; send(response, 404, { error: 'not found' }); return }
+        const chunks = []
+        for await (const chunk of request) chunks.push(chunk)
+        const result = await upstreamRequest(inner.slice(1), {
+          method: 'POST',
+          headers: { 'content-type': request.headers['content-type'] || 'application/json', ...(request.headers['content-encoding'] ? { 'content-encoding': request.headers['content-encoding'] } : {}) },
+          body: Buffer.concat(chunks),
+        })
+        record.status = result.status
+        send(response, result.status, Buffer.from(await result.arrayBuffer()), { 'content-type': result.headers.get('content-type') || 'application/json' })
+        return
+      }
+      const target = decodePackagePath(inner)
+      if (!target) { record.status = 404; send(response, 404, { error: 'not found' }); return }
+      if (target.file) {
+        let bytes = null
+        const entry = local.get(target.name)
+        if (entry) {
+          for (const [version, item] of entry.versions) {
+            const unscoped = target.name.split('/').at(-1)
+            if (target.file === `${unscoped}-${version}.tgz` || target.file === `${target.name}-${version}.tgz`) bytes = item.bytes
+          }
+          if (!bytes) { record.status = 404; send(response, 404, { error: 'no such local tarball' }); return }
+        } else {
+          if (!upstream) { record.status = 404; send(response, 404, { error: 'offline mirror' }); return }
+          const upstreamPath = `${target.name}/-/${target.file.split('/').at(-1)}`
+          bytes = upstreamTarballs.get(upstreamPath) ?? null
+          if (!bytes) {
+            const result = await upstreamRequest(upstreamPath)
+            if (!result.ok) { record.status = result.status; send(response, result.status, { error: `upstream ${result.status}` }); return }
+            bytes = Buffer.from(await result.arrayBuffer())
+            upstreamTarballs.set(upstreamPath, bytes)
+          }
+        }
+        if (tamperSet.has(target.name)) {
+          bytes = Buffer.from(bytes)
+          bytes[bytes.length - 1] ^= 0xff
+          record.tampered = true
+        }
+        record.status = 200
+        send(response, 200, bytes, { 'content-type': 'application/octet-stream' })
+        return
+      }
+      if (local.has(target.name)) {
+        record.status = 200
+        send(response, 200, localPackument(target.name))
+        return
+      }
+      if (!upstream) { record.status = 404; send(response, 404, { error: 'offline mirror' }); return }
+      const result = await upstreamRequest(encodePackageName(target.name), {
+        headers: { accept: request.headers.accept || 'application/json' },
+      })
+      if (!result.ok) { record.status = result.status; send(response, result.status, { error: `upstream ${result.status}` }); return }
+      let text = await result.text()
+      if (rewriteTarballs) text = text.split(upstream).join(registry)
+      record.status = 200
+      send(response, 200, text, { 'content-type': result.headers.get('content-type') || 'application/json' })
+    } catch (error) {
+      record.status = 502
+      record.error = String(error?.message || error)
+      if (!response.headersSent) send(response, 502, { error: record.error })
+      else response.destroy()
+    }
+  }
+
+  const server = tls ? createHttpsServer({ key: tls.key, cert: tls.cert }, handler) : createHttpServer(handler)
+  await new Promise((resolvePromise, rejectPromise) => {
+    server.once('error', rejectPromise)
+    server.listen(port, host, resolvePromise)
+  })
+  const address = server.address()
+  const origin = `${tls ? 'https' : 'http'}://${host.includes(':') ? `[${host}]` : host}:${address.port}`
+  registry = `${origin}${pathPrefix}`
+  return {
+    origin,
+    registry,
+    requests,
+    signingKey: mirrorKey,
+    close: () => new Promise((resolvePromise) => {
+      server.closeAllConnections?.()
+      server.close(() => resolvePromise())
+    }),
+  }
+}
+
+/**
+ * 另開行程跑鏡像(鎖定安裝鏈用 spawnSync,同一個行程裡的伺服器會被卡死):
+ *   node scripts/lib/fake-npm-mirror.mjs --config <json>
+ * config:{ tls?: { keyPath, certPath }, port?, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?,
+ *          readyFile, requestLog? }。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
+ * 上游請求在本行程用內建 fetch;要經代理就以 NODE_USE_ENV_PROXY=1 啟動本行程(CI 直連,不需要)。
+ */
+export async function serveFakeNpmMirrorFromConfig(configPath) {
+  const { readFileSync, writeFileSync, appendFileSync, renameSync } = await import('node:fs')
+  const config = JSON.parse(readFileSync(configPath, 'utf8'))
+  const mirror = await startFakeNpmMirror({
+    tls: config.tls ? { key: readFileSync(config.tls.keyPath), cert: readFileSync(config.tls.certPath) } : null,
+    host: config.host ?? '127.0.0.1',
+    port: config.port ?? 0,
+    pathPrefix: config.pathPrefix ?? '/',
+    localPackages: (config.localTarballs ?? []).map((path) => ({ bytes: readFileSync(path) })),
+    upstream: config.upstream === undefined ? UPSTREAM_DEFAULT : config.upstream,
+    tamper: config.tamper ?? [],
+    requireToken: config.requireToken ?? null,
+    endpoints: config.endpoints ?? {},
+    onRequest: config.requestLog ? (record) => appendFileSync(config.requestLog, `${JSON.stringify(record)}\n`) : null,
+  })
+  writeFileSync(`${config.readyFile}.tmp`, JSON.stringify({ origin: mirror.origin, registry: mirror.registry, signingKey: mirror.signingKey }))
+  renameSync(`${config.readyFile}.tmp`, config.readyFile)
+  const stop = () => { mirror.close().then(() => process.exit(0)) }
+  process.on('SIGTERM', stop)
+  process.on('SIGINT', stop)
+  return mirror
+}
+
+const invokedDirectly = Boolean(process.argv[1]) && import.meta.url === new URL(`file://${process.argv[1]}`).href
+if (invokedDirectly) {
+  const index = process.argv.indexOf('--config')
+  if (index < 0 || !process.argv[index + 1]) {
+    console.error('usage: node scripts/lib/fake-npm-mirror.mjs --config <json>')
+    process.exit(2)
+  }
+  serveFakeNpmMirrorFromConfig(process.argv[index + 1]).catch((error) => {
+    console.error(`fake npm mirror failed:${error?.stack || error}`)
+    process.exit(1)
+  })
+}
+
+/**
+ * 在子行程啟動鏡像,等 readyFile 出現後回傳 { origin, registry, signingKey, requests(), stop() }。
+ * requests() 每次重讀 requestLog。workDir 由呼叫端給(會寫 config / ready / log 三個檔)。
+ */
+export async function spawnFakeNpmMirror(options, { workDir, env = process.env, timeoutMs = 30_000 } = {}) {
+  const { spawn } = await import('node:child_process')
+  const { existsSync, readFileSync, writeFileSync, mkdtempSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const dir = mkdtempSync(join(workDir, 'fake-npm-mirror-'))
+  const config = { ...options, readyFile: join(dir, 'ready.json'), requestLog: join(dir, 'requests.jsonl') }
+  writeFileSync(config.requestLog, '')
+  writeFileSync(join(dir, 'config.json'), JSON.stringify(config))
+  const child = spawn(process.execPath, ['--', fileURLToPath(import.meta.url), '--config', join(dir, 'config.json')], {
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  })
+  let exited = null
+  child.once('exit', (code, signal) => { exited = { code, signal } })
+  const deadline = Date.now() + timeoutMs
+  while (!existsSync(config.readyFile)) {
+    if (exited) throw new Error(`fake npm mirror exited before ready:${JSON.stringify(exited)}`)
+    if (Date.now() > deadline) { child.kill('SIGTERM'); throw new Error('fake npm mirror did not become ready') }
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 50))
+  }
+  const ready = JSON.parse(readFileSync(config.readyFile, 'utf8'))
+  return {
+    ...ready,
+    requests: () => readFileSync(config.requestLog, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)),
+    stop: () => new Promise((resolvePromise) => {
+      if (exited) { resolvePromise(); return }
+      child.once('exit', () => resolvePromise())
+      child.kill('SIGTERM')
+    }),
+  }
+}

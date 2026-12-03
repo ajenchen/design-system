@@ -1318,6 +1318,32 @@ try {
     [{ providerId: future.id, path: additionPath, kind: 'tree' }],
     'ordinary provider additions must be explicit in the authenticated transition plan',
   )
+  {
+    // BL-209 兩面對照(同一對真 corpus,只改記憶體裡的前一版):
+    //   跳版 = 現在裝的不是目標綁的那一版 → GOV-UPGRADE-SKIPPED-RELEASE 人話,指名目標、現在、目標要的前一版;
+    //   快照被改、前一版相同 → 照舊的 immutableHeadSnapshot 擋法(不得被包裝成跳版)。
+    const boundPrevious = currentAdditionCorpus.manifest.providerLifecycle.immutableHead.releaseVersion
+    assert.equal(boundPrevious, previousAdditionCorpus.manifest.providerLifecycle.releaseVersion, 'fixture must start from a valid one-step pair')
+    const olderInstalled = boundPrevious.replace(/(\d+)$/, (value) => String(Math.max(0, Number(value) - 1)))
+    assert.notEqual(olderInstalled, boundPrevious)
+    const skippedPrevious = structuredClone(previousAdditionCorpus)
+    skippedPrevious.manifest.providerLifecycle.releaseVersion = olderInstalled
+    skippedPrevious.manifest.providerLifecycle.currentSnapshot.releaseVersion = olderInstalled
+    assert.throws(
+      () => validateInstalledProviderTransition(skippedPrevious, currentAdditionCorpus),
+      (error) => error.code === 'GOV-UPGRADE-SKIPPED-RELEASE'
+        && error.message.includes(`${nextReleaseVersion} can only be applied on top of ${boundPrevious}, but this repository is on ${olderInstalled}`)
+        && !error.message.includes('immutableHeadSnapshot'),
+      'a skipped release must name target, installed, and the release the target binds',
+    )
+    const tamperedPrevious = structuredClone(previousAdditionCorpus)
+    tamperedPrevious.manifest.providerLifecycle.currentSnapshot.previousSnapshotSha256 = 'f'.repeat(64)
+    assert.throws(
+      () => validateInstalledProviderTransition(tamperedPrevious, currentAdditionCorpus),
+      (error) => error.code === undefined && /immutableHeadSnapshot is not the exact previous authenticated currentSnapshot/.test(error.message),
+      'same predecessor with a different snapshot is tampering, not a skipped release',
+    )
+  }
   const authorizeAddition = () => {
     return authorizeDisposableProviderRefreshTransaction({
       projectDir: additionConsumer,

@@ -31,6 +31,7 @@ const DEPENDENCY_AUTHORITY_PATHS = Object.freeze([
   '.npmrc',
   'scripts/setup-authority-governance.mjs',
   'scripts/lib/governance-dependency-bootstrap.mjs',
+  'scripts/lib/npm-registry-mirror.mjs',
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/worktree-fingerprint.mjs',
 ])

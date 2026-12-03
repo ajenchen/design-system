@@ -851,8 +851,10 @@ test('every locked-chain environment builder consumes the shared proxy decision 
   }
   const runtimeSource = readFileSync(join(REPOSITORY_ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'), 'utf8')
   assert.match(runtimeSource, /const route = resolveGovernanceProxyRoute\(target\.href, environment\)/, 'the in-process download lost the shared route decision')
-  assert.match(runtimeSource, /await download\(artifact\.resolved, \{ environment: env \}\)/)
-  assert.equal([...runtimeSource.matchAll(/await downloadSecurityOverlay\(artifact\.securityOverlay\.(?:secondaryResolved|resolved), \{ environment: env \}\)/g)].length, 2)
+  // BL-217:下載網址經 replaceRegistryHost(官方或產品設定的鏡像),路由環境照舊是同一份 env(via.environment)。
+  assert.match(runtimeSource, /const via = \{ environment: env, /)
+  assert.match(runtimeSource, /await download\(replaceRegistryHost\(policy, artifact\.resolved\), via\)/)
+  assert.equal([...runtimeSource.matchAll(/await downloadSecurityOverlay\(replaceRegistryHost\(policy, artifact\.securityOverlay\.(?:secondaryResolved|resolved)\), via\)/g)].length, 2)
 })
 
 test('canonical downloads take the shared route: NO_PROXY hit goes direct, otherwise a CONNECT tunnel to the forwarded proxy with the same trust anchors', async () => {

@@ -184,6 +184,55 @@ Successful `setup:all` output is intentionally scoped as `scope=local-bootstrap`
 complete on its own; per-surface certification and external activation are opt-in hardening lanes,
 not preconditions.
 
+### Company npm registry mirror (Artifactory, Nexus, Verdaccio)
+
+Without a configuration every install and governance step uses `https://registry.npmjs.org/`. A
+network that can reach only a company mirror commits one file, `governance/npm-registry.json`
+(product-owned: `sync-all` never writes it; delete the file to go back to the official registry):
+
+```json
+{
+  "schemaVersion": 1,
+  "registry": "https://artifactory.example.com/artifactory/api/npm/npm-remote/",
+  "auth": { "kind": "environment-variable", "name": "ARTIFACTORY_NPM_TOKEN" }
+}
+```
+
+- `registry` is the npm endpoint your mirror documents (Artifactory:
+  `https://<host>/artifactory/api/npm/<repo>/`; Nexus: `https://<host>/repository/<repo>/`). Only
+  `https://` is accepted, without user name, password, query, or fragment; the trailing slash is added.
+  The TLS certificate must chain to the Node.js bundle or the host system trust store (Node.js 22.15.0+
+  reads the system store).
+- `auth` is optional. `environment-variable` names the variable that holds the token (only the name is
+  committed; the value stays in your shell or CI secret). `{ "kind": "user-npmrc" }` instead takes the
+  one `//<host>/<path>/:_authToken=` (or `:_auth=`) line for that mirror from your `~/.npmrc`. Either way
+  only that single line is written into the temporary npm configuration of the locked steps; the token
+  never enters the repository, an environment variable of the locked steps, or the logs.
+- The mirror source is read only from this committed file. `NPM_CONFIG_*` / `npm_config_*` variables are
+  still stripped from every locked step, so the environment cannot redirect downloads.
+- Integrity does not depend on the URL: every package must still match the SHA-512 in
+  `package-lock.json`, and the design-system packages must match the release BOM. `package-lock.json`
+  may record either the official tarball URL or the same `<name>/-/<file>.tgz` path under the configured
+  mirror; any other host fails `governance:check` with `GOV-SUPPLY-001`.
+- Signatures, provenance, and the vulnerability audit read three small endpoints: `-/npm/v1/keys`,
+  `-/npm/v1/attestations/…`, and `-/npm/v1/security/advisories/bulk`. They are asked from the mirror
+  first; a mirror that does not forward one of them is answered by a direct read of that one endpoint
+  on `registry.npmjs.org`. When the mirror does not forward `-/npm/v1/keys`, setup still verifies both
+  things npm's own signature audit verifies: every registry signature against the official keys, and every
+  package attestation (signed name and SHA-512 against the lock, publish keys, then the Sigstore
+  signature, certificate, and transparency log through the sigstore bundled with the locked npm; its
+  trust root comes from `tuf-repo-cdn.sigstore.dev`, the same host npm's audit reads). When an endpoint
+  answers from neither place, or a signature or attestation fails, setup stops and names it
+  (`GOV-NPM-REGISTRY-002`); no check is skipped.
+- The GitHub-hosted workflows in this template (`Verify consumer` in `audit.yml`, the upgrade receiver
+  `sync-design-system.yml`) are given no mirror token: they work through the mirror only when GitHub's
+  runners can reach it and it serves reads without a token. With a company-internal mirror, or one that
+  needs a token, run `setup:all` and upgrades on machines inside that network (docs/04-ds-upgrade.md,
+  "Where to run an upgrade").
+- Plain `npm` commands you run yourself (`npm install --package-lock-only`, `npm install` after
+  `create-app`) do not read this file: put the same `registry=` line (and the token line) in your
+  user `~/.npmrc`, or pass `--registry=<same URL>`. The project `.npmrc` stays managed.
+
 ## Exact, reviewed upgrades
 
 Dependencies are exact semvers, not ranges or dist-tags. Planning is syntax-only and read-only:
@@ -201,6 +250,8 @@ Apply only on a clean dedicated branch:
 ```text
 npm run sync-all -- --apply --to X.Y.Z
 ```
+
+Upgrade one release at a time: `X.Y.Z` must be the release right after the one you have. Each release is checked against the provider snapshot of the release before it, so a skipped release stops before any change and the message names the release to apply first (`docs/04-ds-upgrade.md`, "One release at a time").
 
 One `sync-all --apply` command authenticates and reconstructs the complete incoming snapshot before mutation. An ordinary upgrade may update exact dependencies plus authenticated non-executable governance data, instructions, and provider views. If the reconstructed release changes `.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`, or `package.json#scripts`, those changes travel through the same command as data in the upgrade PR diff (`GOV-UPGRADE-BOOTSTRAP-001/002` were retired on 2026-08-12 and now only print an `INFO` line per path): during the transaction only the scripts already on your protected `main` execute, and the incoming control-plane code runs only after the PR merges (`docs/04-ds-upgrade.md`). Its process-crash journal covers every path that the transaction might stage, the common instruction (`AGENTS.md`), and the prior installed tree; a failed install/materialization/check or a later invocation after SIGKILL restores the original snapshot. Run upgrades with editors and other writers quiesced: no filesystem transaction can promise to capture a non-cooperative process that keeps writing through an already-open old file descriptor. Review every permitted diff and merge through a protected PR.
 
@@ -253,7 +304,7 @@ This closure includes sibling discovery files and aliases: do not add `.claude/s
 
 Discovery is closed across the whole repository, not only at its root. The installed manifest carries a BOM-digested `discoveryPolicy` generated from the canonical provider registry; it reserves instruction, config/MCP, provider-root, and plugin surfaces for every registered provider without consumer-side model names. Nested `AGENTS.md`/`CLAUDE.md`, local or override instruction files, nested `.claude`/`.codex`/`.agents` roots, project `.mcp.json`, and repository-local `.claude-plugin`/`.codex-plugin` packages are therefore rejected unless an authenticated release explicitly declares them. Product-only semantics still belong in `governance/overlay.md`.
 
-Names such as `build`, `dist`, or `node_modules` are not blanket exemptions: only their exact generated locations at the protected repository/workspace roots are excluded. A same-named directory nested inside product source remains subject to exhaustive replay and discovery checks.
+Names such as `build`, `dist`, or `node_modules` are not blanket exemptions: only their exact generated locations at the protected repository/workspace roots are excluded. A same-named directory nested deeper (for example the output of a sub-project, `apps/<name>/<sub-project>/dist`) is skipped by the content replay, `lint:imports`, the `audit:a11y` type check, and the escape-marker count only when Git lists that whole directory as untracked and ignored by `.gitignore`; any tracked file is always replayed, so committed source cannot hide behind such a name, and a clean CI checkout scans exactly as before. Discovery checks still walk into every nested directory.
 
 Do not modify `node_modules/@qijenchen/design-system/`. Propose canonical DS corrections in the DS repo. Product imports must use public package exports; `npm run lint:imports` blocks `src/` or `dist/` internals.
 

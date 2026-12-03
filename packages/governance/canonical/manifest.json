@@ -2039,6 +2039,12 @@
       "required": true
     },
     {
+      "id": "exact-npm-registry-mirror-library",
+      "ownerRepo": "design-system",
+      "path": "scripts/lib/npm-registry-mirror.mjs",
+      "required": true
+    },
+    {
       "id": "exact-workspace-post-create-library",
       "ownerRepo": "design-system",
       "path": "scripts/lib/workspace-post-create.mjs",

@@ -346,7 +346,9 @@ while [ "$i" -le 12 ]; do
   printf '// @ds-misuse-allow: built output copy %s\n' "$i" > "$TMP_DIR/apps/delta/storybook-static/out$i.ts"
   i=$((i + 1))
 done
-run_hook "Write" "$TMP_DIR/apps/delta/src/new.tsx" "content" '<div /> // @ds-misuse-allow: real source exception'
+# 理由刻意寫短('one more'):超過額度時短理由會擋(r72),所以「不擋」只可能因為那 12 個沒被計入 —— 用夠具體的理由,
+# 計不計都放行,這題就分不出來(2026-12-03 BL-138 突變實測:P4c 用具體理由時,把巢狀判定拿掉照樣綠)。
+run_hook "Write" "$TMP_DIR/apps/delta/src/new.tsx" "content" '<div /> // @ds-misuse-allow: one more'
 expect_not_block "P4a. apps/delta/storybook-static 的 12 個 marker 是建置輸出、不計 → not blocked"
 i=1
 while [ "$i" -le 12 ]; do
@@ -355,6 +357,25 @@ while [ "$i" -le 12 ]; do
 done
 run_hook "Write" "$TMP_DIR/apps/delta/src/new.tsx" "content" '<div /> // @ds-misuse-allow: one more'
 expect_block "P4b. apps/delta/src/dist 是原始碼(不在規範位置)、12 個照計 → blocked" "ESCAPE-MARKER-REPO-RATCHET"
+# P4c(BL-138). 巢狀子專案的輸出(apps/delta/sub/dist):git 證明整個資料夾未追蹤且被 .gitignore 忽略 → 不計
+rm -rf "$TMP_DIR/apps/delta/src/dist"; mkdir -p "$TMP_DIR/apps/delta/sub/dist"
+i=1
+while [ "$i" -le 12 ]; do
+  printf '// @ds-misuse-allow: nested build output copy %s\n' "$i" > "$TMP_DIR/apps/delta/sub/dist/out$i.d.ts"
+  i=$((i + 1))
+done
+git -C "$TMP_DIR" init -q && printf 'dist/\n' > "$TMP_DIR/.gitignore"
+run_hook "Write" "$TMP_DIR/apps/delta/src/new.tsx" "content" '<div /> // @ds-misuse-allow: one more'
+expect_not_block "P4c. apps/delta/sub/dist 未追蹤且被忽略(巢狀輸出)、12 個不計 → not blocked"
+# P4d. 對照:同一批檔改成追蹤中(git add -f)→ 照計 → blocked(證明 P4c 綠是因為 git 狀態,不是路徑或名字)
+git -C "$TMP_DIR" add -f apps/delta/sub/dist
+run_hook "Write" "$TMP_DIR/apps/delta/src/new.tsx" "content" '<div /> // @ds-misuse-allow: one more'
+expect_block "P4d. 同一批檔追蹤中 → 照計 → blocked" "ESCAPE-MARKER-REPO-RATCHET"
+# P4e. 對照:未追蹤、沒被忽略(拿掉 .gitignore)→ 照計 → blocked
+git -C "$TMP_DIR" rm -q -r --cached apps/delta/sub/dist && rm -f "$TMP_DIR/.gitignore"
+run_hook "Write" "$TMP_DIR/apps/delta/src/new.tsx" "content" '<div /> // @ds-misuse-allow: one more'
+expect_block "P4e. 未追蹤但沒被忽略 → 照計 → blocked" "ESCAPE-MARKER-REPO-RATCHET"
+rm -rf "$TMP_DIR/.git"
 
 rm -rf "$TMP_DIR/apps"
 

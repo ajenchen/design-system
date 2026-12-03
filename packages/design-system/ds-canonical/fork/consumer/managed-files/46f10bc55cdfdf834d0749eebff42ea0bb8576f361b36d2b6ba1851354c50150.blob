@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, createVerify } from 'node:crypto'
 import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -16,10 +16,20 @@ import {
   resolveGovernanceProxyForwarding,
   verifiedNodeTrustArgs,
   verifiedNpmNodeArgv,
+  verifiedRegistryRequest,
 } from './verified-exact-npm-runtime.mjs'
 import {
   materializeClosedHookToolProfile,
 } from './closed-tool-execution.mjs'
+import {
+  CANONICAL_NPM_REGISTRY_POLICY,
+  describeNpmRegistryPolicy,
+  isUnderPolicyRegistry,
+  npmRegistryUrl,
+  readNpmRegistryPolicy,
+  redactNpmRegistryCredential,
+  resolveNpmRegistryCredential,
+} from './npm-registry-mirror.mjs'
 
 export const GOVERNANCE_DEPENDENCY_REGISTRY = 'https://registry.npmjs.org/'
 export const GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION = '22.13.0'
@@ -29,11 +39,16 @@ export const GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES = Object.freeze([
   'ignore-scripts=true',
 ])
 export const GOVERNANCE_DEPENDENCY_REQUIRED_EXECUTABLES = Object.freeze(['bash', 'git', 'jq', 'python3'])
-export const GOVERNANCE_DEPENDENCY_NPM_STEPS = Object.freeze([
-  Object.freeze(['ci', '--legacy-peer-deps', '--ignore-scripts', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`]),
-  Object.freeze(['audit', 'signatures', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`]),
-  Object.freeze(['audit', '--audit-level=high', '--json', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`]),
-])
+// 鎖定安裝的三步;registry 預設官方,產品 repo 提交 governance/npm-registry.json 時換成那個鏡像(BL-217,
+// scripts/lib/npm-registry-mirror.mjs 是唯一解析處)。沒設定時與修前逐位元相同。
+export function governanceDependencyNpmSteps(registry = GOVERNANCE_DEPENDENCY_REGISTRY) {
+  return Object.freeze([
+    Object.freeze(['ci', '--legacy-peer-deps', '--ignore-scripts', `--registry=${registry}`]),
+    Object.freeze(['audit', 'signatures', `--registry=${registry}`]),
+    Object.freeze(['audit', '--audit-level=high', '--json', `--registry=${registry}`]),
+  ])
+}
+export const GOVERNANCE_DEPENDENCY_NPM_STEPS = governanceDependencyNpmSteps()
 
 // 2026-09-23:歷史參考樹(視覺回歸重拍把 8/5 的 commit 放到同一個容器重拍,run #291)永遠無法滿足「今天」的弱點
 // 資料庫 —— 那棵樹的相依是八月鎖定的,之後才登記的 advisory(baseline-browser-mapping 2.10.43)它不可能修。
@@ -230,16 +245,22 @@ export function assertBootstrapAuthorityUnchanged(rootPath, snapshot, { errorPre
   }
 }
 
+// registryPolicy / registryCredential(BL-217):鏡像網址只來自產品 repo 提交的設定;要認證時只把**那一行**憑證寫進這份
+// 隔離的使用者 npmrc(0600、用完即刪),全域 npmrc 與環境變數都不帶 token。
 export function createIsolatedGovernanceNpmEnvironment(baseEnvironment = process.env, {
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
   toolProfile,
+  registryPolicy = CANONICAL_NPM_REGISTRY_POLICY,
+  registryCredential = null,
 } = {}) {
+  invariant(typeof registryPolicy?.registry === 'string' && registryPolicy.registry.startsWith('https://'), 'npm registry policy is invalid', errorPrefix)
+  invariant(registryCredential === null || (registryPolicy.mirror && typeof registryCredential?.line === 'string' && !registryCredential.line.includes('\n')), 'npm registry credential is only valid for a configured mirror', errorPrefix)
   const configRoot = mkdtempSync(join(realpathSync(tmpdir()), 'qijenchen-governance-dependency-'))
   const userConfig = join(configRoot, 'user.npmrc')
   const globalConfig = join(configRoot, 'global.npmrc')
   try {
-    const config = `registry=${GOVERNANCE_DEPENDENCY_REGISTRY}\nignore-scripts=true\nstrict-ssl=true\nalways-auth=false\n`
-    writeFileSync(userConfig, config, { flag: 'wx', mode: 0o600 })
+    const config = `registry=${registryPolicy.registry}\nignore-scripts=true\nstrict-ssl=true\nalways-auth=false\n`
+    writeFileSync(userConfig, registryCredential ? `${config}${registryCredential.line}\n` : config, { flag: 'wx', mode: 0o600 })
     writeFileSync(globalConfig, config, { flag: 'wx', mode: 0o600 })
   } catch (error) {
     rmSync(configRoot, { recursive: true, force: true })
@@ -260,7 +281,7 @@ export function createIsolatedGovernanceNpmEnvironment(baseEnvironment = process
       ...inherited,
       NPM_CONFIG_USERCONFIG: userConfig,
       NPM_CONFIG_GLOBALCONFIG: globalConfig,
-      NPM_CONFIG_REGISTRY: GOVERNANCE_DEPENDENCY_REGISTRY,
+      NPM_CONFIG_REGISTRY: registryPolicy.registry,
       NPM_CONFIG_IGNORE_SCRIPTS: 'true',
       NPM_CONFIG_STRICT_SSL: 'true',
       NPM_CONFIG_ALWAYS_AUTH: 'false',
@@ -364,8 +385,10 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 //                        「現在」判),兩者缺一 → 擋。原話只能由 user 給,AI 不得代填。
 //      不在白名單的新的一則一律擋:先照 round3 / round4 的方式逐則實跑,再決定放哪一類。
 //   4. finding.severity = via 裡最高的嚴重度(CDN 只回子集時跟著變)。
-// 修補層本版維持 7.5.22:升 7.5.24(真修 GHSA-ph3c)會讓既有下游裝不起來 —— sync-all 不會把下游 package.json / 鎖檔的修補層
-// 一起遷移,158 的契約檢查對 workspace(7.5.22)回 GOV-NPM-RUNTIME-001(round6 實跑;待辦 BL-194 先做遷移再升)。ph3c 暫列 accepted-risk。
+// 修補層本版維持 7.5.22:升 7.5.24(真修 GHSA-ph3c)會讓既有下游裝不起來 —— 158 的契約檢查對 workspace(7.5.22)回
+// GOV-NPM-RUNTIME-001(round6 實跑)。160 起升級交易會把範本管的安全釘版對齊目標版範本(BL-194,verify-upgrade-evidence.mjs
+// alignTemplateSecurityPins),但 consumer 升級跑的是它 protected main 上的程式,所以 159 → 160 還沒有遷移;161 升 7.5.24 時
+// 要同時接受 7.5.22 為歷史釘版(round10)。ph3c 暫列 accepted-risk。
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
 // accepted-risk:user 2026-12-02(10 則)與 2026-12-03(xm6h / 9hmx,待辦 BL-212)的原話見各列 userQuote / quoteSource(都是有條件的同意);
@@ -1111,6 +1134,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
   backoffMs = GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS,
   sleep = sleepSync,
   report = (line) => console.error(line),
+  registry = GOVERNANCE_DEPENDENCY_REGISTRY,
 } = {}) {
   const trustArgs = verifiedNodeTrustArgs()
   const trustArgCount = trustArgs.length
@@ -1118,7 +1142,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
     Array.isArray(args)
       && exactArray(args.slice(0, trustArgCount), trustArgs)
       && typeof args[trustArgCount] === 'string'
-      && exactArray(args.slice(trustArgCount + 1), ['audit', '--audit-level=high', '--json', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`]),
+      && exactArray(args.slice(trustArgCount + 1), ['audit', '--audit-level=high', '--json', `--registry=${registry}`]),
     'npm high-vulnerability audit argv differs from the closed overlay-aware contract',
     errorPrefix,
   )
@@ -1161,6 +1185,422 @@ export function acceptsHistoricalNpmOverlay(vulnerabilityPolicy) {
   return vulnerabilityPolicy === 'report-render-only-reference'
 }
 
+// ── 鏡像的唯讀端點(BL-217 (4))──────────────────────────────────────────────────────────────────────────
+// npm audit signatures 怎麼取公鑰(npm 11.19.0 lib/utils/verify-signatures.js setKeys):先問 Sigstore TUF 的
+// `<host><path>/keys.json`(只有官方 registry 有),沒有就讀 `<registry>/-/npm/v1/keys`;那裡回 404 / 400 時把整個 registry
+// 當成「沒提供公鑰」,其下套件**不驗簽章**,整棵樹都沒驗到才報錯 —— 只要有一個套件帶 attestation 就會綠。
+// npm 文件:「Public signing keys are provided at `registry-host.tld/-/npm/v1/keys`」、「The npm CLI supports registry
+// signatures and signing keys provided by any registry」(https://docs.npmjs.com/cli/v11/commands/npm-audit)。
+// JFrog:「When running `npm audit signatures` from a remote repository, the signature process is up to the upstream
+// registry.」(https://docs.jfrog.com/artifactory/docs/npm-repositories)。所以鏡像模式先自己讀公鑰端點:
+//   · 鏡像有轉送(200 + keys 非空)→ 照 npm 原生方式對鏡像跑 audit signatures(公鑰與簽章都經設定的鏡像);
+//   · 鏡像沒轉送 → 直連官方只讀 `/-/npm/v1/keys`(一份小 JSON),驗的項目與 `npm audit signatures` 相同,一項都不少:
+//     (1) 在本行程以官方公鑰逐一驗鏡像回的 dist.signatures(演算法照 npm 11.19.0 內建 pacote lib/registry.js:訊息
+//         `<name>@<version>:<integrity>`、ECDSA / SHA-256、公鑰到期以 packument time 判;dist.integrity 必須等於 lock);
+//     (2) 帶 dist.attestations 的每個套件驗 attestation(同一支 pacote 的檢查,verifyLockRegistryAttestations):
+//         bundle 先向鏡像讀、鏡像沒轉送再直連官方只讀那一份;statement 的 subject 必須是這個 name@version、sha512 必須等於
+//         lock 的 integrity;有 keyid 的發布 attestation 要有對得上、沒過期的官方公鑰;DSSE 簽章 / 憑證鏈 / 透明紀錄交給
+//         已驗證的 npm runtime 內附的 sigstore(npm 自己用的那一份),在帶隔離環境的子行程跑(TUF 取 Sigstore 信任根,
+//         與 npm audit signatures 同一條網路路徑);
+//   · 任一條讀不到或驗不過 → fail closed,訊息指名缺的端點與兩邊的狀態,不默默跳過。
+// 2026-12-03 規格核對必修 4:這一段原本只做 (1),回傳卻是 npm audit signatures 的成功形狀,下游(升級的來源證明)
+// 當成 attestation 也驗過了 —— 鏡像不轉送公鑰的分支等於沒驗出處。
+export const NPM_REGISTRY_KEYS_PATH = '-/npm/v1/keys'
+const PACKUMENT_MISSING_TIME_CUTOFF = '2015-01-01T00:00:00.000Z'
+
+export async function readRegistrySigningKeys(registry, {
+  request = verifiedRegistryRequest,
+  environment = process.env,
+  authorization = null,
+} = {}) {
+  try {
+    const response = await request(`${registry}${NPM_REGISTRY_KEYS_PATH}`, {
+      label: `${registry}${NPM_REGISTRY_KEYS_PATH}`,
+      accept: 'application/json',
+      authorization,
+      maxBytes: 1024 * 1024,
+      environment,
+    })
+    const body = JSON.parse(response.body.toString('utf8'))
+    const keys = Array.isArray(body?.keys) ? body.keys.filter((key) => typeof key?.keyid === 'string' && typeof key?.key === 'string') : []
+    if (!keys.length) return { ok: false, reason: 'HTTP 200 without signing keys' }
+    return { ok: true, keys }
+  } catch (error) {
+    return { ok: false, reason: String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '').slice(0, 300) }
+  }
+}
+
+function encodeRegistryPackageName(name) {
+  return name.startsWith('@') ? `@${encodeURIComponent(name.slice(1))}` : encodeURIComponent(name)
+}
+
+/** lock 裡由 registry 供應的每一個 (name, version, integrity);link / 內建(inBundle)/ 非 registry 來源不算。 */
+export function registryLockedPackages(lock, policy) {
+  const out = []
+  for (const [path, entry] of Object.entries(lock?.packages || {})) {
+    if (!path || !entry || entry.link || entry.inBundle || typeof entry.resolved !== 'string' || typeof entry.integrity !== 'string') continue
+    if (!isUnderPolicyRegistry(policy, entry.resolved)) continue
+    const name = typeof entry.name === 'string' ? entry.name : path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length)
+    out.push({ path, name, version: entry.version, integrity: entry.integrity })
+  }
+  return out
+}
+
+/** 純函式:一個版本的 dist 與公鑰 → 驗證結果字串(null = 通過)。演算法與 pacote 相同。 */
+export function verifyRegistrySignature({ name, version, integrity, dist, publishedAt, keys }) {
+  if (!dist || dist.integrity !== integrity) return `${name}@${version}: registry integrity ${dist?.integrity || 'missing'} differs from the lock`
+  if (!Array.isArray(dist.signatures) || dist.signatures.length === 0) return `${name}@${version}: registry signature is missing`
+  const message = `${name}@${version}:${integrity}`
+  const published = Date.parse(publishedAt || PACKUMENT_MISSING_TIME_CUTOFF)
+  for (const signature of dist.signatures) {
+    const key = keys.find((candidate) => candidate.keyid === signature?.keyid)
+    if (!key) return `${name}@${version}: signature keyid ${signature?.keyid} has no official public key`
+    if (key.expires && !(published < Date.parse(key.expires))) return `${name}@${version}: signature keyid ${key.keyid} expired ${key.expires}`
+    const verifier = createVerify('SHA256')
+    verifier.write(message)
+    verifier.end()
+    let valid = false
+    try { valid = verifier.verify(`-----BEGIN PUBLIC KEY-----\n${key.key}\n-----END PUBLIC KEY-----`, String(signature.sig || ''), 'base64') } catch { valid = false }
+    if (!valid) return `${name}@${version}: registry signature ${key.keyid} is invalid`
+  }
+  return null
+}
+
+export async function verifyLockRegistrySignatures({
+  root,
+  policy,
+  keys,
+  authorization = null,
+  environment = process.env,
+  request = verifiedRegistryRequest,
+  concurrency = 8,
+  errorPrefix = 'GOV-NPM-REGISTRY-002',
+  // 帶 dist.attestations 的套件交給它驗(runPolicyRegistrySignatureAudit 一律傳);沒傳 = 呼叫端明說只驗簽章,
+  // 而且帶 attestation 的套件存在時照樣 fail closed,不默默少驗。
+  verifyAttestations = null,
+}) {
+  const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'))
+  const locked = registryLockedPackages(lock, policy)
+  invariant(locked.length > 0, 'package-lock.json lists no registry packages to verify', errorPrefix)
+  const names = [...new Set(locked.map((item) => item.name))].sort()
+  const packuments = new Map()
+  const failures = []
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < names.length) {
+      const name = names[cursor++]
+      try {
+        const response = await request(npmRegistryUrl(policy, encodeRegistryPackageName(name)), {
+          label: `${name} packument`,
+          accept: 'application/json',
+          authorization,
+          environment,
+        })
+        packuments.set(name, JSON.parse(response.body.toString('utf8')))
+      } catch (error) {
+        failures.push(`${name}: packument read failed:${String(error?.message || error).slice(0, 200)}`)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, names.length) }, worker))
+  const attested = []
+  for (const item of locked) {
+    const packument = packuments.get(item.name)
+    if (!packument) continue
+    const dist = packument.versions?.[item.version]?.dist
+    const verdict = verifyRegistrySignature({
+      ...item,
+      dist,
+      publishedAt: packument.time?.[item.version],
+      keys,
+    })
+    if (verdict) failures.push(verdict)
+    else if (dist?.attestations) attested.push({ name: item.name, version: item.version, integrity: item.integrity, attestations: dist.attestations })
+  }
+  invariant(
+    failures.length === 0,
+    `registry signature verification against the official npm keys failed for ${failures.length} package(s):\n  ${failures.slice(0, 20).join('\n  ')}`,
+    errorPrefix,
+  )
+  invariant(
+    attested.length === 0 || typeof verifyAttestations === 'function',
+    `${attested.length} package(s) carry npm attestations but no attestation verifier was given; attestation verification is never skipped`,
+    errorPrefix,
+  )
+  const attestationReceipt = attested.length ? await verifyAttestations(attested) : { verified: 0, bundles: 0 }
+  return Object.freeze({
+    schemaVersion: 2,
+    kind: 'mirror-registry-signature-receipt',
+    verified: locked.length,
+    packages: names.length,
+    keySource: 'official',
+    attestedPackages: attested.length,
+    verifiedAttestationBundles: attestationReceipt.bundles,
+  })
+}
+
+// ── attestation(npm 的 provenance / publish attestation)────────────────────────────────────────────────────
+// 檢查項目逐條照 npm 11.19.0 內建 pacote 21.5.1 lib/registry.js(verifyAttestations 分支):
+//   bundle 的 statement subject[0].name = 這個版本的 purl、subject[0].digest.sha512 = integrity 的 hex;
+//   有 keyid(publish attestation)→ 官方公鑰裡要有同 keyid,而且 tlog integratedTime 早於公鑰到期;
+//   最後 sigstore.verify(bundle, { keySelector })(DSSE 簽章、Fulcio 憑證鏈、Rekor 透明紀錄,信任根由 TUF 取)。
+// 前面幾條是純資料比對,在本行程做;sigstore 那一步在子行程用已驗證的 npm runtime 內附的 sigstore 跑,環境用隔離的那一份。
+const NPM_ATTESTATIONS_PATH_PREFIX = '/-/npm/v1/attestations/'
+
+export function npmPackagePurl(name, version) {
+  // npm-package-arg toPurl:scope 開頭的 @ 編成 %40
+  return `pkg:npm/${String(name).replace(/^@/, '%40')}@${version}`
+}
+
+function sha512HexFromIntegrity(integrity) {
+  const sha512 = String(integrity || '').split(/\s+/).find((part) => part.startsWith('sha512-'))
+  return sha512 ? Buffer.from(sha512.slice('sha512-'.length), 'base64').toString('hex') : null
+}
+
+/** 純函式:一份 attestations 回應 + 官方公鑰 → { items(要交給 sigstore 的 bundle), failures(字串) }。 */
+export function checkNpmAttestationBundles({ name, version, integrity, body, keys }) {
+  const failures = []
+  const items = []
+  const id = `${name}@${version}`
+  const list = Array.isArray(body?.attestations) ? body.attestations : null
+  if (!list || list.length === 0) return { items, failures: [`${id}: attestations response lists no attestation`] }
+  const expectedDigest = sha512HexFromIntegrity(integrity)
+  if (!expectedDigest) return { items, failures: [`${id}: lock integrity has no sha512 digest to compare attestations against`] }
+  for (const [index, entry] of list.entries()) {
+    const label = `${id} attestation ${index + 1} (${entry?.predicateType || 'unknown predicate'})`
+    const envelope = entry?.bundle?.dsseEnvelope
+    const signature = Array.isArray(envelope?.signatures) ? envelope.signatures[0] : null
+    let statement = null
+    try { statement = JSON.parse(Buffer.from(String(envelope?.payload || ''), 'base64').toString('utf8')) } catch { statement = null }
+    if (!signature || !statement) { failures.push(`${label}: malformed DSSE envelope`); continue }
+    const subject = Array.isArray(statement.subject) ? statement.subject[0] : null
+    if (subject?.name !== npmPackagePurl(name, version)) {
+      failures.push(`${label}: signed subject ${subject?.name || 'missing'} is not ${npmPackagePurl(name, version)}`)
+      continue
+    }
+    if (subject?.digest?.sha512 !== expectedDigest) {
+      failures.push(`${label}: signed sha512 ${subject?.digest?.sha512 || 'missing'} differs from the lock integrity`)
+      continue
+    }
+    const keyid = typeof signature.keyid === 'string' && signature.keyid ? signature.keyid : null
+    if (keyid) {
+      const key = keys.find((candidate) => candidate.keyid === keyid)
+      if (!key) { failures.push(`${label}: keyid ${keyid} has no official public key`); continue }
+      const integratedTime = Number(entry.bundle?.verificationMaterial?.tlogEntries?.[0]?.integratedTime) * 1000
+      if (key.expires && !(integratedTime < Date.parse(key.expires))) {
+        failures.push(`${label}: keyid ${keyid} expired ${key.expires}`)
+        continue
+      }
+    }
+    items.push({ id: label, keyid, bundle: entry.bundle })
+  }
+  return { items, failures }
+}
+
+// 子行程本體(--eval,CommonJS):讀 stdin 的 { npmRoot, tufCachePath, keys, items },用 npm runtime 內附的 sigstore 驗每個 bundle,
+// stdout 只寫一行 JSON:{ verified, failures: [{ id, message }] } 或 { fatal }(信任根取不到)。
+export const NPM_ATTESTATION_VERIFIER_SOURCE = `
+const { createRequire } = require('node:module')
+const { join } = require('node:path')
+let input = ''
+process.stdin.setEncoding('utf8')
+process.stdin.on('data', (chunk) => { input += chunk })
+process.stdin.on('end', async () => {
+  const { npmRoot, tufCachePath, keys, items } = JSON.parse(input)
+  const sigstore = createRequire(join(npmRoot, 'package.json'))('sigstore')
+  const pem = new Map(keys.map((key) => [key.keyid, '-----BEGIN PUBLIC KEY-----\\n' + key.key + '\\n-----END PUBLIC KEY-----']))
+  let verifier
+  try {
+    verifier = await sigstore.createVerifier({ tufCachePath, tufForceCache: false, keySelector: (hint) => pem.get(hint) })
+  } catch (error) {
+    process.stdout.write(JSON.stringify({ fatal: String((error && error.message) || error) }) + '\\n')
+    return
+  }
+  const failures = []
+  for (const item of items) {
+    try { await verifier.verify(item.bundle) } catch (error) { failures.push({ id: item.id, message: String((error && error.message) || error) }) }
+  }
+  process.stdout.write(JSON.stringify({ verified: items.length - failures.length, failures }) + '\\n')
+})
+`
+
+export async function verifyLockRegistryAttestations({
+  packages,
+  policy,
+  keys,
+  cli,
+  root,
+  authorization = null,
+  environment = process.env,
+  childEnvironment,
+  request = verifiedRegistryRequest,
+  runner = spawnSync,
+  errorPrefix = 'GOV-NPM-REGISTRY-002',
+  timeoutMs = 10 * 60 * 1_000,
+}) {
+  const failures = []
+  const items = []
+  for (const item of packages) {
+    let pathname = null
+    try { pathname = new URL(item.attestations?.url).pathname } catch { pathname = null }
+    if (!pathname || !pathname.startsWith(NPM_ATTESTATIONS_PATH_PREFIX)) {
+      failures.push(`${item.name}@${item.version}: dist.attestations.url is not an npm attestations endpoint`)
+      continue
+    }
+    const endpoint = pathname.slice(1)
+    let body = null
+    const tried = []
+    for (const [source, url, auth] of [
+      ['mirror', npmRegistryUrl(policy, endpoint), authorization],
+      ['official', `${GOVERNANCE_DEPENDENCY_REGISTRY}${endpoint}`, null],
+    ]) {
+      if (source === 'official' && policy.registry === GOVERNANCE_DEPENDENCY_REGISTRY) break
+      try {
+        const response = await request(url, { label: `${item.name}@${item.version} attestations (${source})`, accept: 'application/json', authorization: auth, environment })
+        body = JSON.parse(response.body.toString('utf8'))
+        break
+      } catch (error) {
+        tried.push(`${source} ${url}: ${String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '').slice(0, 160)}`)
+      }
+    }
+    if (!body) {
+      failures.push(`${item.name}@${item.version}: attestations unavailable from the mirror and from ${GOVERNANCE_DEPENDENCY_REGISTRY} (${tried.join('; ')})`)
+      continue
+    }
+    const checked = checkNpmAttestationBundles({ ...item, body, keys })
+    failures.push(...checked.failures)
+    items.push(...checked.items)
+  }
+  invariant(
+    failures.length === 0,
+    `npm attestation verification failed for ${failures.length} item(s):\n  ${failures.slice(0, 20).join('\n  ')}`,
+    errorPrefix,
+  )
+  const npmRoot = resolve(cli, '..', '..')
+  const tufCachePath = mkdtempSync(join(tmpdir(), 'governance-sigstore-tuf-'))
+  try {
+    const result = runner(process.execPath, [...verifiedNodeTrustArgs(), '--eval', NPM_ATTESTATION_VERIFIER_SOURCE], {
+      cwd: root,
+      env: childEnvironment,
+      input: JSON.stringify({ npmRoot, tufCachePath, keys, items }),
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      shell: false,
+      timeout: timeoutMs,
+      windowsHide: true,
+    })
+    if (result?.error) throw result.error
+    invariant(result?.status === 0, `npm attestation verifier exited ${result?.status}: ${String(result?.stderr || '').slice(-400)}`, errorPrefix)
+    let verdict = null
+    try { verdict = JSON.parse(String(result.stdout || '').trim().split('\n').at(-1)) } catch { verdict = null }
+    invariant(verdict && typeof verdict === 'object', 'npm attestation verifier returned no verdict', errorPrefix)
+    invariant(
+      !verdict.fatal,
+      `Sigstore trusted root is unavailable, so npm attestations cannot be verified (${String(verdict.fatal).slice(0, 300)}); attestation verification is never skipped — allow the Sigstore TUF CDN (tuf-repo-cdn.sigstore.dev) that npm audit signatures also reads`,
+      errorPrefix,
+    )
+    const rejected = Array.isArray(verdict.failures) ? verdict.failures : [{ id: 'verifier', message: 'malformed verdict' }]
+    invariant(
+      rejected.length === 0 && verdict.verified === items.length,
+      `npm attestation verification failed for ${rejected.length} bundle(s):\n  ${rejected.slice(0, 20).map((entry) => `${entry.id}: ${String(entry.message).slice(0, 200)}`).join('\n  ')}`,
+      errorPrefix,
+    )
+    return { verified: packages.length, bundles: items.length }
+  } finally {
+    rmSync(tufCachePath, { recursive: true, force: true })
+  }
+}
+
+export async function runPolicyRegistrySignatureAudit({
+  root,
+  cli,
+  environment,
+  runner,
+  errorPrefix,
+  registryPolicy,
+  registryCredential,
+  baseEnvironment,
+  timeoutMs,
+  // 呼叫端要 `--json` 結果時(升級重建要 {invalid, missing})自己給:registry → 結果。預設是鎖定安裝的那一步。
+  runSignatureAudit,
+  readKeys = readRegistrySigningKeys,
+  verifyLock = verifyLockRegistrySignatures,
+  verifyAttestations = verifyLockRegistryAttestations,
+  report = (line) => console.error(line),
+}) {
+  const step = { root, environment, runner, errorPrefix, ...(timeoutMs === undefined ? {} : { timeoutMs }) }
+  const runNpm = runSignatureAudit
+    ?? ((registry) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, governanceDependencyNpmSteps(registry)[1]), step))
+  if (!registryPolicy.mirror) {
+    return { source: 'official', mode: 'npm-audit-signatures', result: runNpm(registryPolicy.registry) }
+  }
+  const authorization = registryCredential?.header ?? null
+  const mirrorKeys = await readKeys(registryPolicy.registry, { environment: baseEnvironment, authorization })
+  if (mirrorKeys.ok) {
+    return { source: 'mirror', mode: 'npm-audit-signatures', result: runNpm(registryPolicy.registry) }
+  }
+  report(`ℹ️  GOV-NPM-REGISTRY-002:鏡像沒有轉送 ${NPM_REGISTRY_KEYS_PATH}(${redactNpmRegistryCredential(mirrorKeys.reason, registryCredential)});改直連官方只讀公鑰`)
+  const officialKeys = await readKeys(GOVERNANCE_DEPENDENCY_REGISTRY, { environment: baseEnvironment })
+  invariant(
+    officialKeys.ok,
+    `npm registry signing keys are unavailable: the configured mirror ${registryPolicy.registry} does not serve ${NPM_REGISTRY_KEYS_PATH} (${redactNpmRegistryCredential(mirrorKeys.reason, registryCredential)}) and ${GOVERNANCE_DEPENDENCY_REGISTRY}${NPM_REGISTRY_KEYS_PATH} is unreachable (${officialKeys.reason}); signature verification is never skipped — let the mirror forward ${NPM_REGISTRY_KEYS_PATH} or allow a direct read of that one endpoint`,
+    'GOV-NPM-REGISTRY-002',
+  )
+  const receipt = await verifyLock({
+    root,
+    policy: registryPolicy,
+    keys: officialKeys.keys,
+    authorization,
+    environment: baseEnvironment,
+    verifyAttestations: (packages) => verifyAttestations({
+      packages,
+      policy: registryPolicy,
+      keys: officialKeys.keys,
+      cli,
+      root,
+      authorization,
+      environment: baseEnvironment,
+      childEnvironment: environment,
+      ...(runner ? { runner } : {}),
+      errorPrefix: 'GOV-NPM-REGISTRY-002',
+    }),
+  })
+  report(`ℹ️  GOV-NPM-REGISTRY-002:以官方公鑰驗過 ${receipt.verified} 個套件的 registry 簽章、${receipt.attestedPackages} 個套件的 attestation(${receipt.verifiedAttestationBundles} 份 bundle)`)
+  // 簽章與 attestation 有任何一筆不過就丟錯;走到這裡 = 兩者都驗過、0 筆 invalid / missing,與 `npm audit signatures --json`
+  // 驗過同樣兩件事之後的成功形狀相同。
+  return { source: 'official-keys+mirror-packuments', mode: 'in-process', receipt, result: Object.freeze({ invalid: [], missing: [] }) }
+}
+
+// npm audit 的 advisory 端點(`/-/npm/v1/security/advisories/bulk`)同一個模式:先問設定的鏡像;鏡像沒轉送(端點錯誤)
+// 就直連官方只送這一個 POST;兩條都不通 → fail closed 並指名端點。判定照舊是同一支 evaluateVerifiedHighVulnerabilityAudit。
+const ADVISORY_ENDPOINT_FAILURE = 'npm audit advisory endpoint failed:'
+export function isAdvisoryEndpointFailure(error) {
+  return String(error?.message || '').includes(ADVISORY_ENDPOINT_FAILURE)
+}
+
+// fallbackOn:哪一種失敗可以改問官方。鎖定安裝的 --json 稽核能分辨「端點壞了」與「真的有弱點」,只在前者改問;
+// provider CLI 的稽核只有結束碼,任何失敗都改問官方一次 —— 真有弱點時官方同樣失敗,照樣擋。
+export function runPolicyVulnerabilityAudit({
+  registryPolicy,
+  run,
+  fallbackOn = isAdvisoryEndpointFailure,
+  report = (line) => console.error(line),
+}) {
+  if (!registryPolicy.mirror) return run(GOVERNANCE_DEPENDENCY_REGISTRY)
+  try {
+    return run(registryPolicy.registry)
+  } catch (mirrorError) {
+    if (!fallbackOn(mirrorError)) throw mirrorError
+    report(`ℹ️  GOV-NPM-REGISTRY-002:鏡像的 advisory 端點不通(${String(mirrorError.message).slice(0, 200)});改直連官方只送 -/npm/v1/security/advisories/bulk`)
+    try {
+      return run(GOVERNANCE_DEPENDENCY_REGISTRY)
+    } catch (officialError) {
+      if (!fallbackOn(officialError)) throw officialError
+      throw new Error(`GOV-NPM-REGISTRY-002:npm audit failed against both advisory endpoints: the configured mirror ${registryPolicy.registry}-/npm/v1/security/advisories/bulk (${String(mirrorError.message).slice(0, 200)}) and ${GOVERNANCE_DEPENDENCY_REGISTRY}-/npm/v1/security/advisories/bulk (${String(officialError.message).slice(0, 200)}); the vulnerability audit is never skipped`)
+    }
+  }
+}
+
 export async function runVerifiedGovernanceDependencyBootstrap({
   root: rootPath,
   platform = process.platform,
@@ -1174,6 +1614,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   afterStage = () => {},
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
   vulnerabilityPolicy = 'enforce',
+  report = (line) => console.error(line),
 } = {}) {
   invariant(GOVERNANCE_VULNERABILITY_POLICIES.includes(vulnerabilityPolicy), `unsupported vulnerability policy:${String(vulnerabilityPolicy)}`, errorPrefix)
   const root = realpathSync(resolve(rootPath))
@@ -1188,33 +1629,64 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   })
   assertClosedProjectNpmConfig(root, expectedNpmrcLines, { errorPrefix })
   await validateRoleRepository(root)
+  // 下載來源(BL-217):只讀 repo 提交的 governance/npm-registry.json;憑證從**原始**環境依設定指名的那一個來源取。
+  const registryPolicy = readNpmRegistryPolicy(root)
+  const registryCredential = resolveNpmRegistryCredential(registryPolicy, { environment: baseEnvironment })
+  if (registryPolicy.mirror) report(`ℹ️  npm 下載來源:${describeNpmRegistryPolicy(registryPolicy)}`)
+  const npmSteps = governanceDependencyNpmSteps(registryPolicy.registry)
   const historicalOverlay = acceptsHistoricalNpmOverlay(vulnerabilityPolicy)
-  const expectedNpm = resolveExactNpmRuntimeContract(root, { historicalOverlay })
+  const expectedNpm = resolveExactNpmRuntimeContract(root, { historicalOverlay, registryPolicy })
   invariant(expectedNpm.version === GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION, `npm runtime must remain exactly ${GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION}`, errorPrefix)
   const snapshot = captureBootstrapAuthority(root, authorityPaths, { errorPrefix })
   const isolated = createIsolatedGovernanceNpmEnvironment(baseEnvironment, {
     errorPrefix,
     toolProfile: bootstrapRuntime.toolProfile,
+    registryPolicy,
+    registryCredential,
   })
   let npmRuntime = null
   let installedOverlayReceipt = null
   let auditReceipt = null
+  let signatureReceipt = null
   try {
-    npmRuntime = await runtimeFactory({ repositoryRoot: root, env: isolated.env, runner, historicalOverlay })
+    npmRuntime = await runtimeFactory({
+      repositoryRoot: root,
+      env: isolated.env,
+      runner,
+      historicalOverlay,
+      ...(registryPolicy.mirror ? { registryPolicy, registryCredential } : {}),
+    })
     try { assertVerifiedExactNpmRuntimeCapability(npmRuntime, expectedNpm) } catch (error) {
       invariant(false, error?.message || 'verified exact npm runtime factory returned an invalid capability', errorPrefix)
     }
-    for (let index = 0; index < GOVERNANCE_DEPENDENCY_NPM_STEPS.length; index += 1) {
-      const args = GOVERNANCE_DEPENDENCY_NPM_STEPS[index]
+    for (let index = 0; index < npmSteps.length; index += 1) {
+      const args = npmSteps[index]
       if (index === 2) {
-        auditReceipt = runVulnerabilityAuditUnderPolicy(vulnerabilityPolicy, () => runVerifiedHighVulnerabilityAudit(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), {
+        auditReceipt = runVulnerabilityAuditUnderPolicy(vulnerabilityPolicy, () => runPolicyVulnerabilityAudit({
+          registryPolicy,
+          report,
+          run: (registry) => runVerifiedHighVulnerabilityAudit(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, governanceDependencyNpmSteps(registry)[2]), {
+            root,
+            environment: isolated.env,
+            runner,
+            npmRuntime,
+            installedOverlayReceipt,
+            errorPrefix,
+            registry,
+          }),
+        }), { errorPrefix })
+      } else if (index === 1 && registryPolicy.mirror) {
+        signatureReceipt = await runPolicyRegistrySignatureAudit({
           root,
+          cli: npmRuntime.cli,
           environment: isolated.env,
           runner,
-          npmRuntime,
-          installedOverlayReceipt,
           errorPrefix,
-        }), { errorPrefix })
+          registryPolicy,
+          registryCredential,
+          baseEnvironment,
+          report,
+        })
       } else if (index === 0) {
         // npm ci:暫時性網路錯誤重試(BL-121;判法見 isTransientInstallFailure)
         runClosedInstallStepWithTransientRetry(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix })
@@ -1232,6 +1704,14 @@ export async function runVerifiedGovernanceDependencyBootstrap({
       toolchain: npmRuntime.toolchain,
       securityOverlay: installedOverlayReceipt,
       vulnerabilityAudit: auditReceipt,
+      ...(registryPolicy.mirror ? { registry: Object.freeze({
+        mirror: registryPolicy.registry,
+        signatures: Object.freeze({
+          source: signatureReceipt?.source,
+          mode: signatureReceipt?.mode,
+          ...(signatureReceipt?.receipt ? { receipt: signatureReceipt.receipt } : {}),
+        }),
+      }) } : {}),
       steps: ['verified-exact-npm-runtime', 'locked-install', 'signature-audit', 'vulnerability-audit'],
     }
   } finally {
@@ -1253,7 +1733,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
 // **任一邊的稽核結果不是合格的報告(非 JSON / advisory 端點錯誤 / schema 不對 / 退出碼不是 0|1)→ 一律紅**:
 // base 壞掉不得讀成「base 沒有弱點」(那會把候選的每一筆都判成新增),也不得讀成略過(M37)。
 // 差集只用本檔(base 的腳本)算;候選程式碼一行都不執行(它只是被 audit 的資料)。
-const DIFFERENTIAL_AUDIT_ARGS = Object.freeze(['audit', '--audit-level=high', '--json', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`])
+const differentialAuditArgs = (registry) => Object.freeze(['audit', '--audit-level=high', '--json', `--registry=${registry}`])
 export const DIFFERENTIAL_AUDIT_DEFAULT_PREFIX = 'GOV-CANDIDATE-DEPS-002'
 
 /**
@@ -1403,11 +1883,12 @@ export function runAuditFindingsJson(cli, root, {
   backoffMs = GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS,
   sleep = sleepSync,
   report = (line) => console.error(line),
+  registry = GOVERNANCE_DEPENDENCY_REGISTRY,
 } = {}) {
   for (let attempt = 1; ; attempt += 1) {
-    const result = runner(process.execPath, verifiedNpmNodeArgv(cli, DIFFERENTIAL_AUDIT_ARGS), {
+    const result = runner(process.execPath, verifiedNpmNodeArgv(cli, differentialAuditArgs(registry)), {
       cwd: root,
-      env: { ...environment, NPM_CONFIG_REGISTRY: GOVERNANCE_DEPENDENCY_REGISTRY, NPM_CONFIG_IGNORE_SCRIPTS: 'true', NPM_CONFIG_STRICT_SSL: 'true' },
+      env: { ...environment, NPM_CONFIG_REGISTRY: registry, NPM_CONFIG_IGNORE_SCRIPTS: 'true', NPM_CONFIG_STRICT_SSL: 'true' },
       encoding: 'utf8',
       shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],
