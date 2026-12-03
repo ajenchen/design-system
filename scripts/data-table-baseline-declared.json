@@ -1,4 +1,406 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-inline-edit",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-modes",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):5 列 −1(全是有下分隔線的自動列)、9 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-custom-cells",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):56 列 −1(全是有下分隔線的自動列)、16 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--cell-errors",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):5 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差;對話框垂直置中,內容矮了 5px → 對話框頂端下移 2.5px"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--first-line-matrix",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-inline-edit",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-modes",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):5 列 −1(全是有下分隔線的自動列)、9 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-custom-cells",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):53 列 −1(全是有下分隔線的自動列)、16 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--cell-errors",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):5 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差;對話框垂直置中,內容矮了 5px → 對話框頂端下移 2.5px"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--first-line-matrix",
+      "change": "BL-168 (1)",
+      "reason": "範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|sm|hug|md|typed",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|sm|hug|md|custom",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|sm|hug|md|public",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|sm|hug|lg|typed",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|sm|hug|lg|custom",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|sm|hug|lg|public",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|md|typed",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|md|custom",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|md|public",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|lg|typed",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|lg|custom",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|lg|public",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|lg|hug|md|typed",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|lg|hug|md|custom",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|lg|hug|md|public",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|lg|hug|lg|typed",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|lg|hug|lg|custom",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|lg|hug|lg|public",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|nested+select",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):21 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|pinned",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、6 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|errors",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|editable-inline",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):6 列 −1(全是有下分隔線的自動列)、4 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|spreadsheet",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|single-select+multi-rows",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|drag",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "matrix|md|hug|emptyNote",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_string",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_number",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_currency",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_date",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_time",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_select",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_selecttag",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_multi",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_person",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_multiperson",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|sm|hug|t_wrap",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_string",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_number",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_currency",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_date",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_time",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_select",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_selecttag",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_multi",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_person",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_multiperson",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|md|hug|t_wrap",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_string",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_number",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_currency",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_date",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_time",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_select",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_selecttag",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_multi",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_person",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_multiperson",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    },
+    {
+      "key": "edit|lg|hug|t_wrap",
+      "change": "BL-168 (1)",
+      "reason": "量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差"
+    }
+  ],
+  "rewrites": [
+    {
+      "attr": "style",
+      "pattern": "padding-top: var\\(--table-cell-py\\); padding-bottom: var\\(--table-cell-pb\\);",
+      "replacement": "padding-block: var(--table-cell-py);",
+      "change": "BL-168 (1)",
+      "reason": "儲存格內距從 padding-block 拆成上下兩條(下內距讀 --table-cell-pb,平常 = --table-cell-py);固定列高的表與沒有分隔線的列畫面不變,有變的列另列在 entries"
+    },
+    {
+      "attr": "class",
+      "pattern": "!pt-\\[var\\(--table-cell-py\\)\\] !pb-\\[var\\(--table-cell-pb\\)\\]",
+      "replacement": "!py-[var(--table-cell-py)]",
+      "change": "BL-168 (1)",
+      "reason": "編輯中的無框輸入框 / 多行輸入的上下內距同樣拆成兩條(field-wrapper.tsx / textarea.tsx naked 條);固定列高的表畫面不變"
+    }
+  ]
 }

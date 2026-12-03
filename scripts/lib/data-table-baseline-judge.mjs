@@ -8,6 +8,7 @@
 // 合併後自動失效,清單本身留作帳本。同一則範例之後再被改,另加一筆(change 不同)就會再生效。
 
 /** @typedef {{ key: string, change: string, reason: string }} Declaration */
+/** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, change: string, reason: string }} Rewrite */
 
 const ENTRY_KEYS = ['change', 'key', 'reason']
 
@@ -28,6 +29,46 @@ export function parseDeclarations(doc, label) {
     for (const k of ENTRY_KEYS) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:entries[${i}].${k} 要是非空字串`)
     return { key: entry.key, change: entry.change, reason: entry.reason }
   })
+}
+
+const REWRITE_KEYS = ['attr', 'change', 'pattern', 'reason', 'replacement']
+
+/**
+ * 讀清單檔的 `rewrites`(選填):**寫法換了、畫面不變**的機械式替換(2026-12-04,BL-168 (1))。
+ * 為什麼要有:閘除了幾何與截圖,也比每個元素的 class / style 屬性(畫面上看不到的狀態 —— 滑過、聚焦 —— 只有 class 變了才看得出來)。
+ * 把儲存格內距從 `padding-block` 拆成上下兩條,每一張表每一格的 style 字串都變了,但固定列高的表畫面一個像素都沒變;
+ * 把這幾百則寫成「有變」= 宣告清單說謊(性質是「畫面有變的集合」)。所以寫法替換另外宣告:比之前先套在候選那一邊(正規式 → 基準的寫法),
+ * 其餘差異照樣算有變。跟宣告同一個取差規則(候選有、基準沒有的才生效),一次都沒套到的替換 = 清單過期(全範圍、不分片時判)。
+ * @param {unknown} doc
+ * @param {string} label
+ * @returns {Rewrite[]}
+ */
+export function parseRewrites(doc, label) {
+  const list = doc && typeof doc === 'object' && !Array.isArray(doc) ? doc.rewrites : undefined
+  if (list === undefined) return []
+  if (!Array.isArray(list)) throw new Error(`${label}:rewrites 要是陣列`)
+  return list.map((entry, i) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:rewrites[${i}] 要是物件`)
+    const keys = Object.keys(entry).sort()
+    if (JSON.stringify(keys) !== JSON.stringify(REWRITE_KEYS)) throw new Error(`${label}:rewrites[${i}] 的欄位要正好是 ${REWRITE_KEYS.join(' / ')}(收到 ${keys.join(' / ')})`)
+    if (entry.attr !== 'class' && entry.attr !== 'style') throw new Error(`${label}:rewrites[${i}].attr 只能是 class 或 style`)
+    for (const k of ['pattern', 'change', 'reason']) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:rewrites[${i}].${k} 要是非空字串`)
+    if (typeof entry.replacement !== 'string') throw new Error(`${label}:rewrites[${i}].replacement 要是字串`)
+    try { new RegExp(entry.pattern, 'g') } catch (error) { throw new Error(`${label}:rewrites[${i}].pattern 不是合法的正規式(${error.message})`) }
+    return { attr: entry.attr, pattern: entry.pattern, replacement: entry.replacement, change: entry.change, reason: entry.reason }
+  })
+}
+
+/**
+ * 這一次生效的寫法替換 = 候選有、基準沒有的(以 attr + pattern + replacement + change 認)。
+ * @param {Rewrite[]} candidate
+ * @param {Rewrite[] | null} base
+ * @returns {Rewrite[]}
+ */
+export function activeRewrites(candidate, base) {
+  const id = (r) => [r.attr, r.pattern, r.replacement, r.change].join('\u0000')
+  const old = new Set((base ?? []).map(id))
+  return candidate.filter((r) => !old.has(id(r)))
 }
 
 /**
@@ -58,10 +99,12 @@ export function activeDeclarations(candidate, base) {
  *   results: { key: string, status: 'same' | 'changed' | 'no-table' | 'error' }[],
  *   declared: Map<string, Declaration> | Set<string>,   生效的宣告
  *   fullScope: boolean,                沒有用 --only / --limit / --set 縮小範圍(縮小時,不在範圍內的宣告不判)
+ *   rewrites?: { id: string, hits: number }[],  生效的寫法替換各套到幾次(屬性字串真的被換掉的次數)
+ *   sharded?: boolean,                 分片跑(一個替換可能只在別片套得到,這一片不判它沒套到)
  * }} input
- * @returns {{ code: 0 | 1 | 2, unexpected: string[], stale: string[], outOfScope: string[], compared: number, errors: number, reason: string }}
+ * @returns {{ code: 0 | 1 | 2, unexpected: string[], stale: string[], outOfScope: string[], staleRewrites: string[], compared: number, errors: number, reason: string }}
  */
-export function judgeBaselineRun({ planned, universe = planned, results, declared, fullScope }) {
+export function judgeBaselineRun({ planned, universe = planned, results, declared, fullScope, rewrites = [], sharded = false }) {
   const keys = declared instanceof Map ? [...declared.keys()] : [...declared]
   const declaredSet = new Set(keys)
   const plannedSet = new Set(planned)
@@ -73,16 +116,18 @@ export function judgeBaselineRun({ planned, universe = planned, results, declare
   const stale = keys.filter((k) => plannedSet.has(k) && !changed.includes(k))
   const universeSet = new Set(universe)
   const outOfScope = fullScope ? keys.filter((k) => !universeSet.has(k)) : []
-  const base = { unexpected, stale, outOfScope, compared, errors }
+  const staleRewrites = fullScope && !sharded ? rewrites.filter((r) => r.hits === 0).map((r) => r.id) : []
+  const base = { unexpected, stale, outOfScope, staleRewrites, compared, errors }
   // 儀器失效先於任何裁決:量不到 / 沒比到 / 有計畫內的項目沒有結果 —— 沒量到不是通過,也不是「有變」
   if (errors > 0) return { ...base, code: 2, reason: `${errors} 則量不到` }
   if (missing.length > 0) return { ...base, code: 2, reason: `${missing.length} 則計畫內的項目沒有結果(第一則 ${missing[0]})` }
   if (compared === 0) return { ...base, code: 2, reason: '一則都沒比到(全部沒有表格,或範圍被篩空)' }
-  if (unexpected.length || stale.length || outOfScope.length) {
+  if (unexpected.length || stale.length || outOfScope.length || staleRewrites.length) {
     const parts = []
     if (unexpected.length) parts.push(`沒宣告卻有變 ${unexpected.length} 則`)
     if (stale.length) parts.push(`宣告會變卻沒變 ${stale.length} 則`)
     if (outOfScope.length) parts.push(`宣告的鍵不在比對範圍 ${outOfScope.length} 則(打錯字、範例已刪或改名)`)
+    if (staleRewrites.length) parts.push(`宣告的寫法替換一次都沒套到 ${staleRewrites.length} 條(清單過期或正規式寫錯)`)
     return { ...base, code: 1, reason: parts.join(';') }
   }
   return { ...base, code: 0, reason: `有變的 ${changed.length} 則與宣告相符` }

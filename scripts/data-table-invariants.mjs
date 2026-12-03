@@ -1055,8 +1055,8 @@ for (const size of ['sm', 'md', 'lg']) {
     const tokenPx = probe.getBoundingClientRect().height
     probe.remove()
     // 2026-12-04(BL-168 (4),規劃檔 5.2):原本取「最矮的列」、容差 ±1 —— 最後一列沒有分隔線,永遠是 x,每列 +1px 量不到。
-    // 改成**每一列**的框高 = 模型值 ±0.5:取大者(x, 最高那一格的內容 + 2 × 內距)+ 這一列的下分隔線(分隔線疊在高度之外,
-    // data-table.spec.md「四、行高模式」已知殘差)。內容高 = 格高 − 實際上下內距(不拿格高本身代替內容 + 內距,
+    // 改成**每一列**的框高 = 模型值 ±0.5:取大者(x, 最高那一格的內容 + 2 × 內距),分隔線含在裡面(BL-168 (1) 起;
+    // data-table.spec.md「四、行高模式」分隔線含在列高裡 —— 收緊當時是「+ 這一列的下分隔線」,抹平後拿掉)。內容高 = 格高 − 實際上下內距(不拿格高本身代替內容 + 內距,
     // 列上多出來的任何高度 —— 內距、框、外距 —— 都會讓框高 ≠ 模型值)。內距用上內距 × 2(公式是上下對稱的 --table-cell-py)。
     const rows = [...t.querySelectorAll('[role="row"]')].filter((x) => x.querySelector(':is([role="cell"], [role="gridcell"])'))
     const measured = rows.map((row) => {
@@ -1070,14 +1070,14 @@ for (const size of ['sm', 'md', 'lg']) {
         content = Math.max(content, cell.getBoundingClientRect().height - pt - pb)
         if (pt > 0) py = py == null ? pt : Math.max(py, pt)
       }
-      const model = Math.max(tokenPx, content + 2 * (py ?? 0)) + bb
+      const model = Math.max(tokenPx, content + 2 * (py ?? 0))
       return { h, model, bb }
     })
     if (prev) host.setAttribute('data-table-size', prev)
     return { tokenPx: +tokenPx.toFixed(2), rows: measured.map((m) => ({ h: +m.h.toFixed(2), model: +m.model.toFixed(2), bb: m.bb })) }
   }, size)
   const wrong = r.rows.map((row, i) => ({ ...row, i })).filter((row) => Math.abs(row.h - row.model) > 0.5)
-  record('I14', `自動行高每一列框高 @${size} == 取大者(--table-row-${size} ${r.tokenPx}px, 內容 + 2 × 內距)+ 分隔線(±0.5;量到 ${r.rows.length} 列)`,
+  record('I14', `自動行高每一列框高 @${size} == 取大者(--table-row-${size} ${r.tokenPx}px, 內容 + 2 × 內距),分隔線含在裡面(±0.5;量到 ${r.rows.length} 列)`,
     r.rows.length >= 2 && wrong.length === 0,
     r.rows.length < 2 ? `只量到 ${r.rows.length} 列(儀器)` : `${wrong.map((row) => `r${row.i} ${row.h}(應 ${row.model},分隔線 ${row.bb})`).join(' | ')}(多出來的高度 = 列上有內容與內距以外的東西;2026-09-04 的 2px 是內容載體的透明框沒被 cell-py 公式扣掉)`)
 }
@@ -1219,8 +1219,9 @@ for (const size of ['sm', 'md', 'lg']) {
     const spreads = m.rows.filter((row) => Math.max(...row.heights) - Math.min(...row.heights) > 0.5).map((row) => `r${row.idx} ${row.heights.join('/')}`)
     record('I14', `${size} ${label}:同一列各區等高`, spreads.length === 0, spreads.join(' | '))
     if (opts.single) {
-      const wrong = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - row.bb - m.tokenPx) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
-      record('I14', `${size} ${label}:單行列高 − 分隔線 = --table-row-${size}(${m.tokenPx}px)`, m.rows.length > 0 && wrong.length === 0, wrong.length ? wrong.join(' | ') : '沒有列')
+      // BL-168 (1) 起分隔線含在列高裡:單行列高 = x,有沒有分隔線都一樣(修前算式是「列高 − 分隔線 = x」)
+      const wrong = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - m.tokenPx) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
+      record('I14', `${size} ${label}:單行列高 = --table-row-${size}(${m.tokenPx}px,分隔線含在裡面)`, m.rows.length > 0 && wrong.length === 0, wrong.length ? wrong.join(' | ') : '沒有列')
     }
   }
 }
@@ -1314,8 +1315,9 @@ for (const [label, cfg, x, density] of STD_CASES) {
   const m = await measureStandardRows()
   const want = expectStandardRow(x, density)
   record('I50', `${label}:生效標準列高 = ${want}`, Math.abs(m.xPx - want) <= 0.5, `量到 ${m.xPx}`)
-  const wrongH = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - (cfg.hug ? row.bb : 0) - want) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
-  record('I50', `${label}:單行列高${cfg.hug ? ' − 分隔線' : ''} = ${want}`, m.rows.length > 0 && wrongH.length === 0, wrongH.length ? wrongH.join(' | ') : '沒有列')
+  // BL-168 (1) 起兩種模式的分隔線都含在列高裡(修前自動行高的算式是「列高 − 分隔線 = x」)
+  const wrongH = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - want) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
+  record('I50', `${label}:單行列高 = ${want}(分隔線含在裡面)`, m.rows.length > 0 && wrongH.length === 0, wrongH.length ? wrongH.join(' | ') : '沒有列')
   record('I50', `${label}:表頭高 = ${want}`, m.headerH != null && Math.abs(m.headerH - want) <= 0.5, `表頭 ${m.headerH}`)
   const wantPad = m.lineH != null ? (want - m.lineH) / 2 - m.fieldBorder : NaN
   record('I50', `${label}:上下內距 = (${want} − 一行字高 ${m.lineH}) ÷ 2 − 框寬 ${m.fieldBorder}`, m.padTop != null && Math.abs(m.padTop - wantPad) <= 0.5, `內距 ${m.padTop},應 ${wantPad}`)
@@ -1340,6 +1342,14 @@ for (const [label, cfg, x, density] of STD_CASES) {
   await loadStory(firstLineUrl({ size: 'md', hug: false, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 60, standardRowHeight: 56, maxHeight: 300 }), '[data-first-line-fixture] [role="row"][data-row-index]')
   const m = await measureStandardRows()
   record('I50', `虛擬捲動估計值 = x:捲動總高 = 60 × 56(實際掛上 ${m.rowCount} 列)`, m.rowCount > 0 && m.rowCount < 60 && m.scrollH != null && Math.abs(m.scrollH - 60 * 56) <= 1,
+    m.rowCount >= 60 ? `60 列全掛上了(沒有虛擬捲動,量不到估計值;儀器失效)` : `捲動總高 ${m.scrollH},應 ${60 * 56}`)
+}
+// I50 估計值 × 跟內容長(2026-12-04,BL-168 (1) 性質 ④:估計值 = 實際列高,差 0):同一組 60 列,rowHeight="hug"、每一列單行。
+// 修前有分隔線的自動列 = x + 1,掛上、量過的列各多 1px → 捲動總高 = 60 × 56 + 掛上的列數(約 6–8);抹平後 = 60 × 56。
+{
+  await loadStory(firstLineUrl({ size: 'md', hug: true, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 60, standardRowHeight: 56, maxHeight: 300 }), '[data-first-line-fixture] [role="row"][data-row-index]')
+  const m = await measureStandardRows()
+  record('I50', `虛擬捲動估計值 = 實際列高(跟內容長、單行列):捲動總高 = 60 × 56(實際掛上 ${m.rowCount} 列)`, m.rowCount > 0 && m.rowCount < 60 && m.scrollH != null && Math.abs(m.scrollH - 60 * 56) <= 0.5,
     m.rowCount >= 60 ? `60 列全掛上了(沒有虛擬捲動,量不到估計值;儀器失效)` : `捲動總高 ${m.scrollH},應 ${60 * 56}`)
 }
 // I50 估計值讀的是探針的計算後長度,不是畫面上的盒(Dialog / Popover 進場縮放時畫面上的盒是縮過的;2026-12-01 驗證實量 3223 ≠ 3360)
@@ -1433,12 +1443,13 @@ for (const [label, cfg, middle] of [['整列置中', { ...MIDDLE_CFG, verticalAl
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
   const m = await measureStandardRows()
   const offCenter = m.rows.flatMap((row) => {
-    const center = (Math.max(...row.heights) - row.bb) / 2
+    // 列中線 = 列高 ÷ 2:BL-168 (1) 起分隔線含在列高裡(下內距少 1px,內容的位置不變);修前是 (列高 − 分隔線) ÷ 2,兩者指同一條線
+    const center = Math.max(...row.heights) / 2
     return row.blocks.filter((b) => Math.abs(b.mid - center) > 0.5).map((b) => `r${row.idx} ${b.col} ${b.what} ${(b.mid - center).toFixed(2)}`)
   })
   const blocks = m.rows.reduce((n, row) => n + row.blocks.length, 0)
   const kinds = new Set(m.rows.flatMap((row) => row.blocks.map((b) => b.what)))
-  const grown = m.rows.some((row) => Math.max(...row.heights) - row.bb > m.xPx + 4)
+  const grown = m.rows.some((row) => Math.max(...row.heights) > m.xPx + 4)
   if (middle) {
     record('I51', `${label}:各格內容 / 選取 / 列操作 / 展開箭頭中線 = 列中線(±0.5;量到 ${blocks} 處)`, blocks > 0 && ['內容', '選取', '列操作', '展開箭頭'].every((k) => kinds.has(k)) && offCenter.length === 0,
       blocks === 0 ? '一處都沒量到' : `${[...kinds].join('/')};偏離:${offCenter.slice(0, 10).join(' | ')}`)
@@ -1516,7 +1527,7 @@ for (const [label, cfg] of [
   const fk = (m) => new Map(m.rows.flatMap((row) => row.first.map((k) => [`r${row.idx} ${k.col}`, k.mid])))
   const fa = fk(auto); const ft = fk(top)
   const ha = rowHeights(auto); const ht = rowHeights(top)
-  const grown = auto.rows.some((row) => Math.max(...row.heights) - row.bb > auto.xPx + 4)
+  const grown = auto.rows.some((row) => Math.max(...row.heights) > auto.xPx + 4)
   const diff = [...ft].filter(([k, v]) => !fa.has(k) || Math.abs(fa.get(k) - v) > 0.5).map(([k, v]) => `${k} top ${v} / 不寫 ${fa.get(k)}`)
     .concat([...ht].filter(([i, h]) => !ha.has(i) || Math.abs(ha.get(i) - h) > 0.5).map(([i, h]) => `r${i} 列高 top ${h} / 不寫 ${ha.get(i)}`))
   const probeBad = lineProbeProblem(auto) || lineProbeProblem(top)
@@ -1533,7 +1544,7 @@ for (const [label, cfg] of [
   const m = await measureStandardRows()
   const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - m.xPx / 2) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - m.xPx / 2).toFixed(2)}`))
   const marks = m.rows.reduce((n, row) => n + row.first.length, 0)
-  const grown = m.rows.some((row) => Math.max(...row.heights) - row.bb > m.xPx + 4)
+  const grown = m.rows.some((row) => Math.max(...row.heights) > m.xPx + 4)
   const probeBad = lineProbeProblem(m)
   const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - m.xPx / 2))))
   record('I52', `${label} + verticalAlign="middle":退回第一行規則(每一格第一行中線 = ${m.xPx} ÷ 2;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && grown && off.length === 0,

@@ -96,6 +96,22 @@
   --table-cell-py: calc((var(--table-standard-row, var(--table-row-lg)) - 1lh) / 2 - var(--field-border-width));
 }
 
+/* 下內距 --table-cell-pb(2026-12-04,BL-168 (1);規則 = data-table.spec.md「四、行高模式」分隔線含在列高裡):
+   平常 = --table-cell-py。跟內容長(rowHeight="hug")、有 1px 下分隔線(border-b)的列,格子的下內距少 1px —— 列高由內容反推,
+   分隔線疊在格子外面,修前單行列 = x + 1、固定列 = x;少掉的這 1px 就是分隔線的寬,於是單行列 = x、多行列 = 內容 + 2 × 內距,
+   分隔線都含在裡面。上內距不動 → 第一行中線仍在列頂 + x ÷ 2;整列置中的列,格子與列的內容框同時少 1px,位置也不變。
+   讀者:儲存格(data-table.tsx cellPadding)、編輯中的無框輸入框 / 多行輸入(field-wrapper.tsx / textarea.tsx,格子內距歸零、內距由它們給)。
+   每張表的根元素(data-table-size)重設回自己的 --table-cell-py:自訂屬性會繼承,表格格子裡的表格不重設就會吃到外層那一列的少 1px。
+   計算:`var(--table-cell-py)` 在宣告的元素上代換成算式字串,裡面的 1lh 仍在讀它的格子上用格子的字級解(同 --table-cell-py)。 */
+:root,
+[data-table-size] {
+  --table-cell-pb: var(--table-cell-py);
+}
+
+[data-row-hug-divider] {
+  --table-cell-pb: calc(var(--table-cell-py) - 1px);
+}
+
 /* 第一行盒的高(2026-11-28,BL-045;規則 = data-table.spec.md「四、行高模式」第一行規則):
    一行字 + 上下各一條框寬 = 編輯框的第一行 = 檢視載體(上下透明框)的高。上面的內距公式 + 這個盒 = 第一行中線落在「列頂 + 標準列高 ÷ 2」。
    註冊成長度(@property `<length>`):在每一格用那一格自己的字級算好 `1lh`,再以像素傳給格裡的後代 —— 沒註冊的話,

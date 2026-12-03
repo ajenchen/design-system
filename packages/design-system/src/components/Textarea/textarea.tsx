@@ -104,7 +104,8 @@ const textareaVariants = cva(
         className: [
           'bg-transparent !rounded-none !resize-none !h-full',
           // 左右內距 = 格子內距 − 框寬(2026-11-25,同 field-wrapper.tsx naked 條):字落在格子左緣往內 --table-cell-px = 表頭字 = 靜止時的字
-          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !py-[var(--table-cell-py)]',
+          // 下內距讀 --table-cell-pb(同 field-wrapper.tsx naked 條;data-table.css 同名段,2026-12-04 BL-168 (1))
+          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
           // 框寬在這裡,靜止灰框 + 滑過只屬於沒有錯誤的那條(下一條)—— 同 field-wrapper.tsx naked 條(2026-11-17 A55):
           // 寫在這裡會排在共用錯誤條之後,tailwind-merge 拿掉 `border-error` / `hover:border-error-hover`,無框款 × 驗證錯誤靜止與滑過變灰框
           // 框寬讀 --field-border-width(欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)

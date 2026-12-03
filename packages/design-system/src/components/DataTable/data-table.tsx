@@ -605,7 +605,9 @@ function applySelectIds(
   ids.forEach((id) => { if (willSelect) set.delete(id); else set.add(id) })
   return { mode: 'all', excluded: Array.from(set) }
 }
-const cellPadding: React.CSSProperties = { paddingBlock: 'var(--table-cell-py)', paddingInline: 'var(--table-cell-px)' }
+// 下內距讀 --table-cell-pb(平常 = --table-cell-py;跟內容長、有下分隔線的列少 1px,分隔線才含在列高裡 —— data-table.css 同名段,
+// data-table.spec.md「四、行高模式」分隔線含在列高裡;2026-12-04 BL-168 (1))。上內距不動,第一行的位置不變。
+const cellPadding: React.CSSProperties = { paddingTop: 'var(--table-cell-py)', paddingBottom: 'var(--table-cell-pb)', paddingInline: 'var(--table-cell-px)' }
 // ── 第一行規則(自動行高;data-table.spec.md「四、行高模式」)──
 // 同一列每一格的第一行,中線都在「列頂 + 標準列高 ÷ 2」,多出來的高度往下長;由格子保證、不由內容保證。
 // 盒高 `--table-first-line` = 一行字 + 上下各一條框寬 = 編輯框的第一行(data-table.css 註冊成長度、在每一格算好)。
@@ -5413,6 +5415,9 @@ function DataTableInner<TData>(
           )}
           // 缺陷 F 的量測標記:只有 auto-height 的列需要跨區對齊,固定高的列本來就同高。
           data-row-auto={effectiveAutoRow ? '' : undefined}
+          // 跟內容長、有下分隔線的列:格子下內距少 1px,分隔線含在列高裡(單行列 = x,跟固定列一樣;data-table.css --table-cell-pb)。
+          // 只看整張表的 rowHeight="hug",不看 effectiveAutoRow:固定表裡有錯誤訊息的列留到合成一套時一起處理(BL-168 (3) / (7))。
+          data-row-hug-divider={autoRowHeight && showBorder ? '' : undefined}
           style={{
             ...(opts?.virtual ? { transform: `translateY(${opts.start}px)` } : {}),
             // 缺陷 F:列高單一真相來源 —— 三區同一列一律吃 `sharedRowHeights` 算出的同一個數字。
