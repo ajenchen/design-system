@@ -614,7 +614,7 @@
       "id": "BL-017",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "f7f55380",
       "oldIds": [
         "R37",
         "R85",
@@ -630,7 +630,8 @@
         "2026-12-01 重核(main c706cbf7):EDITABLE_TITLE_HEADER_SLOT 現在定義在 packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx:312(註解 :304、:288;行號從 :303 / :295 漂移);apps/ 0 個讀者(git grep 0)",
         "2026-12-01 重核(main c706cbf7):更正舊 evidence「src 與 apps/ 沒有其他讀者」:DS 內有讀者 —— Popover/popover.anatomy.stories.tsx:5、:221(0.1.0-beta.151 eb985952 起)、閘 scripts/reading-context-invariant.mjs:177、:246、:501(G9),且 overlay-chrome-sizing.spec.md:183、:199 寫成給產品用的做法;判退役要連這些一起考慮",
         "packages/design-system/ds-canonical/hooks/registrations.json 有 53 個 `\"hook\":` 登記",
-        "`EDITABLE_TITLE_HEADER_SLOT` 只在 packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx:303 定義、:295 註解,src 與 apps/ 沒有其他讀者"
+        "`EDITABLE_TITLE_HEADER_SLOT` 只在 packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx:303 定義、:295 註解,src 與 apps/ 沒有其他讀者",
+        "2026-12-03 本 session 開場 SessionStart hook 回報:hook 數 48(超過 26 的修剪觸發線;session_start_governance_check.sh 檔頭 Check 7:> 26 觸發、> 60 擋)、記憶索引 19 筆(超過 soft 18;hard cap 20 = governance/memory/contract.json maxIndexEntries),要求自動跑 /knowledge-prune;本 chat 不能 commit,留給 160 照本項建議跑"
       ]
     },
     {
@@ -959,7 +960,7 @@
       "id": "BL-032",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "f7f55380",
       "oldIds": [
         "A34",
         "A39",
@@ -1012,7 +1013,7 @@
         {
           "oldId": "A39",
           "text": "發版後本機收尾(已發版分支、empty-home/)",
-          "evidence": "主資料夾已在工作分支(本次 gitStatus = pkg/b3;wip-2026-11-25-backup/notes/TRACKER.md:31 C1 主目錄正常);`git branch -a --list '*post-release-closure*'` 仍有 claude/post-release-closure-2026-09-27、`ls -d empty-home` 仍在;.claude 5 個舊檔 = wip-2026-11-25-backup/notes/TRACKER.md:53 E8"
+          "evidence": "2026-12-03:主資料夾在 main f7f55380(BL-130,舊句「主資料夾在 pkg/b3 屬正常」已不成立);本機分支仍有 pkg/b3、pkg/b158、pkg/b159、feat/batch2-2026-11-24、claude/post-release-closure-2026-09-27(遠端已刪,內容已 squash 進 main);`git branch -D` 在 deny 清單 → 照 governance/memory/reference_auto_mode_sandbox_boundaries.md 第三節停在該處、不換指令、不交 user;empty-home/ 仍在"
         },
         {
           "oldId": "A41",
@@ -1721,7 +1722,7 @@
       "id": "BL-055",
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "f7f55380",
       "oldIds": [
         "T17"
       ],
@@ -1738,7 +1739,8 @@
         "2026-12-01 重核(main c706cbf7):run 46424420995 唯一 job 141867607915「All-Harness(full governance suite)」failure,step 8「Run the full governance harness suite」failure(同原症狀)",
         "2026-12-01 重核(main c706cbf7):最後一次 success 仍是 run 31455822075(2026-08-11T03:34Z,head c9c731e8);155–157 沒有任何 commit 提到修這支(git log --grep BL-055 只有 a40acfca 登記)",
         "2026-11-28 GitHub API 讀回 actions/workflows/governance-harnesses.yml/runs(兩頁共 116 筆,全是 schedule):最後三次綠在 2026-08-09 / 08-10 / 08-11 03:34Z;之後 108 次全是 failure(最新一次完成 = run 45993756514,2026-11-27 11:50Z,head eb985952;另有 2026-11-28 那次執行中)",
-        "run 45993756514 的 jobs:唯一 job「All-Harness(full governance suite)」(id 140487854337)failure,第 8 步「Run the full governance harness suite」(npm run --silent test:governance-harnesses)failure;check-runs/140487854337/annotations 只有「Process completed with exit code 1」與 Node.js 20 棄用警告,沒有指名哪支 harness"
+        "run 45993756514 的 jobs:唯一 job「All-Harness(full governance suite)」(id 140487854337)failure,第 8 步「Run the full governance harness suite」(npm run --silent test:governance-harnesses)failure;check-runs/140487854337/annotations 只有「Process completed with exit code 1」與 Node.js 20 棄用警告,沒有指名哪支 harness",
+        "2026-12-03 讀回:最近一輪夜間 2026-12-01 20:33Z(c706cbf7)紅在依賴檢查(@eslint/config-array,158 已修),158 / 159 合併後還沒有夜間輪;下一輪會先撞 BL-212 的 tar 公告,修完才看得到本項的預算問題是否還在"
       ]
     },
     {
@@ -3221,14 +3223,15 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
-      "title": "發版用的 token 沒有 actions:write,main CI 某個 job 沒有裁決(逾時取消)時 release:auto 不能自己重跑,要另外用 gh 的 OAuth 重跑",
+      "verifiedAt": "f7f55380",
+      "title": "發版用的 token 沒有 actions:write:main CI 某個 job 因暫時性網路錯誤或逾時沒過時,release:auto 不能自己重跑,要 user 手動按 Re-run(0.1.0-beta.157、159 兩次)",
       "rootCause": "release-token-cannot-rerun-ci",
-      "valueGate": "recordOnly",
+      "valueGate": "②",
       "evidence": [
-        "0.1.0-beta.157 發版(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):重跑 CI 改用 gh 自己的 OAuth(有 repo + workflow scope);main 上「Closed git inside the pinned Playwright container」撞 15 分被取消"
+        "0.1.0-beta.157 發版(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):重跑 CI 改用 gh 自己的 OAuth(有 repo + workflow scope);main 上「Closed git inside the pinned Playwright container」撞 15 分被取消",
+        "0.1.0-beta.159 發版第二次發生(2026-12-02 13:13Z):main CI run 46884480200 兩個 job 在 setup:dependencies 遇 registry.npmjs.org EIDLETIMEOUT(測試未開始);發版 token 打 REST rerun-failed-jobs 回 403、gh run rerun 被分類器擋、gh auth token 在 deny 清單 → 停下,user 在 Actions 頁手動 Re-run failed jobs 後才續跑。兩次發版卡同一處 → 價值閘升 ②"
       ],
-      "suggestion": "先做 BL-046 拆分片減少逾時;再評估 release:auto 偵測「main CI 有 job 被取消、沒有裁決」時以有 actions:write 的憑證重跑那一輪(只重跑失敗 / 取消的 job),憑證範圍照最小權限"
+      "suggestion": "release:auto 偵測 main CI 失敗 / 取消的 job 只發生在安裝階段(setup:dependencies 網路錯誤、逾時取消)時,以最小權限憑證(只有 actions:write)自動重跑失敗的 job,上限一次;並讓 npm 安裝對 EIDLETIMEOUT / ECONNRESET 有限次重試(先查 GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT 只管 audit、不管 npm ci)。新憑證要 user 建立:動手前一次講清要授權的範圍(work-process.md「適用」);BL-046 拆分片仍可減少逾時那一半。"
     },
     {
       "id": "BL-122",
@@ -3401,7 +3404,7 @@
       "id": "BL-129",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "上游改了 glob 公告(GHSA-3g3m-2fjr-6pw4,13 線出修正版 13.0.7),治理的依賴檢查判成沒見過的形狀而 fail closed —— DS 與下游所有 PR 的 CI 都被擋",
       "rootCause": "npm-bundled-glob-advisory-shape-changed",
@@ -3414,19 +3417,21 @@
         "workspace 2026-12-01 回報(原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-glob-advisory-bootstrap.md):157 升級分支 setup:all 同一錯誤,Verify consumer 預期同樣失敗",
         "GitHub advisory API 2026-12-01 讀回:GHSA-3g3m-2fjr-6pw4 updated 2026-11-30T15:53:23Z,glob >= 9.0.0, < 13.0.7 patched 13.0.7;>= 14.0.0, <= 14.0.1 patched 14.0.2;registry glob 13.0.7 發於 2026-11-06,相依與 13.0.6 相同",
         "scripts/lib/governance-dependency-bootstrap.mjs:673-686 glob 認列逐字比 range 9.0.0 - 14.0.1 / >=9.0.0 <=14.0.1(:348-361 說明 2026-11-05「修正只在新大版」已不成立)",
-        "2026-12-01 同族第三起:上游新發 GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0)—— PR #185 run 46590620769 在 842eb114 上 52 / 56 個 check 紅,全停在 setup:dependencies「GOV-DEPENDENCY-BOOTSTRAP-001:npm audit contains an unremediated critical finding:cross-spawn」(eslint 帶進 7.0.6);根 package.json 與範本 package.json 的 overrides 加 cross-spawn 7.1.2、鎖檔以 npm 11.19.0 重算後 audit critical 0(ds-changes 0.1.0-beta.158/setup-audit-cross-spawn)"
-      ]
+        "2026-12-01 同族第三起:上游新發 GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0)—— PR #185 run 46590620769 在 842eb114 上 52 / 56 個 check 紅,全停在 setup:dependencies「GOV-DEPENDENCY-BOOTSTRAP-001:npm audit contains an unremediated critical finding:cross-spawn」(eslint 帶進 7.0.6);根 package.json 與範本 package.json 的 overrides 加 cross-spawn 7.1.2、鎖檔以 npm 11.19.0 重算後 audit critical 0(ds-changes 0.1.0-beta.158/setup-audit-cross-spawn)",
+        "結案讀回(2026-12-03):0.1.0-beta.158 PR #185(合併 a17339b1)與 159 PR #186(合併 f7f55380)的 CI 都過 setup:dependencies;workspace 升 159 後 setup:all exit 0(BL-196 同一則回報)。之後的新公告是另一起(BL-212)"
+      ],
+      "doneRef": "a17339b1"
     },
     {
       "id": "BL-130",
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
-      "title": "主資料夾(user 開 session 的那份 repo)停在 pkg/b3 @52663cc0(0.1.0-beta.153 那時),從那裡開的 session 載入的 AGENTS.md / rules / hooks / 待辦規則全是過期版,發版同意 hook 也因此一直 integrity failure;11-29 計畫的「發版後用 git 底層切回 main」一直沒做",
-      "rootCause": "main-folder-stale-branch",
+      "verifiedAt": "f7f55380",
+      "title": "發版同意 hook(record_release_consent.sh)間歇回報 PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(這次檢查等於沒做),發版同意只能手動 release:consent;2026-12-02 主資料夾在工作分支時每則都發生,回 main 後少了但沒消失(2026-12-03 在 main f7f55380 上又一次)—— 「切回 main 就好」不成立,根因未明",
+      "rootCause": "release-consent-hook-integrity-failure-off-main",
       "valueGate": "②",
-      "suggestion": "主資料夾切回最新 main(user 2026-12-01 開工時已收到同步指令;session_start hook 寫「AI 不替 user 跑」);同步前從主資料夾開的 session 載入過期規則、發版同意 hook integrity failure。BL-032 的 A39 把這狀態寫成正常的那句一併改正",
+      "suggestion": "160 user 說「發版」時(主資料夾保持在 main、工作在暫存複本)看 receipt 是否由 hook 自動落地:是 → done;否 → 查 run-provider-hook.mjs 的 child integrity 判定在比對哪一份 digest(候選:主資料夾 137 個 skip-worktree 的 .claude 檔與 HEAD 不同,BL-206;2026-12-03 在 main 上也發生,「只在工作分支」那半已排除)。順帶比對:發生的那幾則是 user 打字還是跨 session 訊息觸發的 UserPromptSubmit。發版步驟只需讀回 main,主資料夾不再切到工作分支。",
       "evidence": [
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):git -C <主資料夾> rev-parse --abbrev-ref HEAD → pkg/b3;git log -1 → 52663cc0;origin/main 實際是 c706cbf7(0.1.0-beta.157),主資料夾本地 origin/main 還停在 a40acfca",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):主資料夾 packages/design-system/ds-canonical/rules/work-process.md:2「v7(2026-11-28)」vs repo 同檔 :74 已有 v8 列(本 session 開場載入的就是 v7)",
@@ -3434,7 +3439,12 @@
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):git -C <主資料夾> ls-files -v 標 S(skip-worktree)5 檔:.claude/settings.json、.claude/skills/README.md、consumer-feedback-triage/SKILL.md、design-system-audit/SKILL.md、historical-bugs.md(平台鎖的路徑,11-28 用同法切過分支)",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):NEXT-SESSION-155b.md:11、NEXT-SESSION-157.md:23:record_release_consent.sh「一直 integrity failure(主資料夾 HEAD 舊)」→ 每次發版都改手動 release:consent",
         "2026-12-01 遺漏掃描(reconcile-158/missing.json):正本沒有對應項:BL-032 part A39 只管已發版分支 / empty-home 收尾,且把「主資料夾在 pkg/b3」寫成正常;BL-022 是搬出雲端硬碟(user 動作)",
-        "2026-12-02 協調者:user 10:4x 說「發版」時主資料夾仍在 pkg/b3 @52663cc0,hook 把同意收據綁在 pkg/b3(productDigest 081c0bcc…)→ release:status「發版同意不適用:預覽看得見的內容已經和使用者同意當下不同」;11:04 以 git 底層把主資料夾切到 pkg/b158(7cb1e0a0,.claude 鎖住路徑用 skip-worktree)後,record_release_consent.sh 仍每則 prompt 回報 PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(到 11:5x 仍在)—— 切資料夾沒有解掉 integrity failure"
+        "2026-12-02 協調者:user 10:4x 說「發版」時主資料夾仍在 pkg/b3 @52663cc0,hook 把同意收據綁在 pkg/b3(productDigest 081c0bcc…)→ release:status「發版同意不適用:預覽看得見的內容已經和使用者同意當下不同」;11:04 以 git 底層把主資料夾切到 pkg/b158(7cb1e0a0,.claude 鎖住路徑用 skip-worktree)後,record_release_consent.sh 仍每則 prompt 回報 PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(到 11:5x 仍在)—— 切資料夾沒有解掉 integrity failure",
+        "2026-12-03 查本 session 對話紀錄:record_release_consent.sh 的 INTEGRITY_FAILURE:exit-0 出現在 2026-12-02 09:05Z / 10:47Z / 12:22Z / 13:01Z(主資料夾在 pkg/b158 / pkg/b159);14:1xZ 以兩樹更新回 main f7f55380 之後,user 的 6 則 prompt(15:30Z–00:04Z)0 次",
+        "同族:2026-12-02 08:32Z chrome_header_dispatcher.sh 在 PreToolUse:Edit 回報 INTEGRITY_FAILURE:exit-70 四次(同一分鐘),之後沒再出現",
+        "git -C <主資料夾> rev-parse --abbrev-ref HEAD → main、log -1 → f7f55380(2026-12-03)",
+        "2026-12-03 本 session 又發生一次:主資料夾在 main f7f55380(rev-parse 讀回),一則由 workspace 跨 session 訊息(第十六則)觸發的 UserPromptSubmit,系統回報「record_release_consent.sh:PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0」→ 推翻上兩條推出的「回 main 後 0 次 = 已好」",
+        "2026-12-03 本 session 再一次:主資料夾在 main f7f55380(rev-parse 讀回),由 workspace 跨 session 訊息(第二十六則)觸發的 UserPromptSubmit,系統回報「record_release_consent.sh:PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0」;到此本 session 在 main 上觀察到的兩次都由跨 session 訊息觸發"
       ]
     },
     {
@@ -4779,7 +4789,8 @@
         "2026-12-02 0.1.0-beta.159 修好:scripts/setup-governance.mjs regularForkInventory 回傳整串路徑排序(與 lock 端 expectedInventory 同一種排序),比同一組檔不比走訪順序;同族 scripts/governance-check.mjs GOV-CORPUS-003 的 actualFiles 也先排序。兩面對照:scripts/test-setup-governance.mjs 新增「資料夾名是同層檔名前綴」(self_clocked/ 對 self_clocked.sh)必過、多一個 lock 沒列的檔必紅;scripts/test-product-template-init.mjs 對照組 (e) 用 npm pack 出的真套件跑消費端 setup 盤點(修前重現 workspace 的 GOV-SETUP-001 原文,修後通過)",
         "2026-12-02 同族掃描(實作者 + 規格核對者):「逐層走訪清單 vs 整串 sort」以 JSON.stringify 比順序的只有 setup-governance.mjs 兩處(:304 / :334 共用 regularForkInventory)與 governance-check.mjs GOV-CORPUS-003(含 fork/consumer 那份),都已修;抽查 published-template-provider-surfaces、verified-exact-npm-runtime、refresh-fork-launchers、harness-source-inventory、governance-check treeInventory / lockedTreeDigest 都是走訪對走訪或兩邊都排序",
         "scripts/setup-governance.mjs:169 regularForkInventory 逐層 readdirSync(directory).sort() 深度優先;:299 expectedInventory 整串路徑 .sort();:301 / :331 以 JSON.stringify 比順序 —— '.'(0x2E) < '/'(0x2F),同層 self_clocked.sh 與 self_clocked/ 兩邊順序相反",
-        "workspace 回報第一個差異在 index 62:codex/agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py 對 .../scripts/tests/self_clocked.sh(498 / 498 集合相同)"
+        "workspace 回報第一個差異在 index 62:codex/agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py 對 .../scripts/tests/self_clocked.sh(498 / 498 集合相同)",
+        "2026-12-02 消費端實測確認:workspace 升 159 後 setup:all exit 0(workspace PR #60 合進 main;原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「第二則」)"
       ],
       "doneRef": "0.1.0-beta.159"
     },
@@ -4964,14 +4975,15 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "a17339b1",
+      "verifiedAt": "f7f55380",
       "title": "DS 主資料夾硬碟上缺兩個技能資料夾(.claude/skills/product-story-film、consumer-feedback-triage):git 有、但被標成略過寫入(skip-worktree),在這個資料夾開的 Claude Code 看不到它們 —— user 2026-12-02 問「為何npm 目前安裝最新版的地方找不到做影片的skill?」",
       "rootCause": "main-folder-claude-skills-sandbox-locked-skip-worktree",
       "valueGate": "①",
       "suggestion": "根因是平台沙箱:Claude Code 鎖住主資料夾 .claude/skills(不在自家設定裡,reference_auto_mode_sandbox_boundaries.md 第一節),157 / 158 新增的技能在切分支時寫不進去,只能標 skip-worktree。補法要在沙箱外寫檔:user 自己在終端機同步主資料夾時會一併補上;Claude 這邊不解鎖、不換路繞。可機械化:session_start 比對「index 有、硬碟沒有」的 .claude/skills 資料夾並提示(目前沒有這道,所以兩個技能缺了兩版沒人發現)。",
       "evidence": [
         "2026-12-02 主資料夾(pkg/b159 @1da0a9d8a):ls .claude/skills = 26 個資料夾,git ls-files .claude/skills = 28 個;缺 product-story-film(67 檔,全標 S)與 consumer-feedback-triage;本 session 的技能清單也沒有這兩個(hook 指示用 /consumer-feedback-triage 時同樣找不到)",
-        "2026-12-02 對照(都有):npm 0.1.0-beta.158 套件 ds-canonical/fork/providers/claude/skills/product-story-film/(67 檔);產品範本 manifest .claude/skills/product-story-film/SKILL.md 與 .agents/skills/…;ajenchen/workspace main(DS 0.1.0-beta.157)的 .claude/skills 與 .agents/skills 都有 product-story-film;scripts/fork-governance-classification.json 歸 SHIP_AS_IS"
+        "2026-12-02 對照(都有):npm 0.1.0-beta.158 套件 ds-canonical/fork/providers/claude/skills/product-story-film/(67 檔);產品範本 manifest .claude/skills/product-story-film/SKILL.md 與 .agents/skills/…;ajenchen/workspace main(DS 0.1.0-beta.157)的 .claude/skills 與 .agents/skills 都有 product-story-film;scripts/fork-governance-classification.json 歸 SHIP_AS_IS",
+        "2026-12-03:主資料夾在 main f7f55380,.claude/skills/product-story-film 與 consumer-feedback-triage 仍不在硬碟上;git ls-files -v 標 S 的檔 137 個(含整個 .claude/skills 與 .claude/settings.json)"
       ]
     },
     {
@@ -5029,6 +5041,393 @@
         "header-canonical.spec.md:127「Tabs 進 header 只有一條路:tabsSlot(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader)」沒有列 AppShellAside —— 套到右側面板是新主張(M8 子規則),不是 bug",
         "同一則的「沒有底部動作列」不屬實:0.1.0-beta.158 已有 AppShellAsideProps.footer(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer,BL-147),workspace 升 158(PR #57)後可改用、拿掉自己分的固定底部",
         "分頁放捲動內容第一排時會不會出現兩條分隔線【待實測】"
+      ]
+    },
+    {
+      "id": "BL-209",
+      "oldIds": [
+        "ws-159-1"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "消費端跳版升級(例:157 直接 --to 159)只拿到內部名詞的 BLOCKER「immutableHeadSnapshot is not the exact previous authenticated currentSnapshot」,沒說要先升哪一版;範本 README 與 docs/04-ds-upgrade.md 也沒寫「只能逐版升」",
+      "rootCause": "consumer-upgrade-one-version-at-a-time-undocumented",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "1. 從 157 直接跳 159 會被擋。我們的 ds-upgrade 工作流程從 main(157)跑 `npm run sync-all -- --apply --to 0.1.0-beta.159`,失敗原文:`BLOCKER: transaction exception:0.1.0-beta.159:immutableHeadSnapshot is not the exact previous authenticated currentSnapshot`(scripts/refresh-fork-launchers.mjs:1879:159 的 immutableHeadSnapshot 要等於「上一版」的 currentSnapshot,上一版是 157 就對不上)。所以還停在 157 的消費端都得先升 158 才能升 159 —— 158 正是 setup:all 會壞的那版。請確認這是不是預期;若是,README / 04-ds-upgrade 要寫「不能跳版」,不然消費端會卡在這裡。",
+          "ref": "workspace 跨 session 訊息 2026-12-02 ~14:30Z(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「原文」)"
+        }
+      ],
+      "valueGate": "①",
+      "suggestion": "逐版是安全不變量(每一版綁前一版的 provider 快照),不放寬;補的是說明:(1) 錯誤訊息改成人話並指名「先升到 <installed 的下一版>」,版號用 release-orchestrator.mjs nextConsumerVersion 同一個算法取,不另算一份;(2) 範本 README 與 docs/04-ds-upgrade.md 寫逐版規則與原因;(3) 評估 sync-all --to 跨多版時自動逐版串接(每一步照樣驗前一版)。兩面對照:跳版 → 訊息含下一版號;逐版 → 照常過。",
+      "evidence": [
+        "scripts/refresh-fork-launchers.mjs:1876-1880 比對 currentLifecycle.immutableHeadSnapshot 與 previousLifecycle.currentSnapshot,不同就丟這句英文;:1891-1893 再比 previousSnapshotSha256 —— 逐版是刻意設計",
+        "DS 第五步(release-orchestrator.mjs nextConsumerVersion)派的本來就是 installed 的下一版:159 發布時替 workspace 開的是 158 升級 PR #59 —— 自動路徑逐版,手動 --to 跳版才撞到",
+        "template/ds-product-template/README.md、docs/04-ds-upgrade.md grep「跳版 / one version / previous release」0 筆(對照組:同兩檔 grep sync-all 有命中)",
+        "分流紀錄(consumer-feedback-triage):tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「分流紀錄」ws-159-1"
+      ]
+    },
+    {
+      "id": "BL-210",
+      "oldIds": [
+        "ws-159-3"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "範本 sync-design-system.yml 的升級步驟沒傳 GITHUB_TOKEN:sync-all 在 GitHub runner 上匿名讀 Release,撞限流 403 就讓消費端升級 CI 紅;錯誤提示只講雲端 session 代理,指錯方向",
+      "rootCause": "template-sync-step-anonymous-release-read",
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "另一個小觀察供參考:GitHub runner 上 sync-all 讀 Release 是匿名請求,偶爾會撞到限流 403,錯誤提示目前只講雲端 session 的情況。",
+          "ref": "workspace 跨 session 訊息 2026-12-02 ~14:30Z 第二則(DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「第二則」)"
+        }
+      ],
+      "valueGate": "②",
+      "suggestion": "sync step 的 env 傳 `GITHUB_TOKEN: ${{ github.token }}`(先查 job permissions 最小權限;新版程式只當資料讀、不執行,token 不外洩給它);githubReadAccessHint 依回應 x-ratelimit-remaining: 0 分成「限流:稍後重跑或帶 token」與「雲端 session 代理」兩種提示。同族全掃:DS 自家 CI 與 release:auto 讀 GitHub Release 的每一處是否都帶 token。",
+      "evidence": [
+        "workspace「DS upgrade」run 46901419247(2026-12-02 14:20Z,main 4debbaa3)失敗原文 `GitHub Release v0.1.0-beta.159 readback failed with HTTP 403 (GitHub refused the read. In a Claude Code cloud session …`;14:22Z run 46901792337 同一 commit 重跑 success",
+        "template/ds-product-template/.github/workflows/sync-design-system.yml:91-98「Apply the exact upgrade transaction」env 只有 BRANCH;scripts/verify-upgrade-provenance.mjs:669 githubHeaders 取 GITHUB_TOKEN / GH_TOKEN,沒有就匿名;:682 githubReadAccessHint 對 401 / 403 一律講雲端代理",
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-159-upgrade.md「分流(第二則)」"
+      ]
+    },
+    {
+      "id": "BL-211",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "發版第五步的範本鏡像(mirror-to-published-template.yml)推送遇 HTTP 5xx 不重試;重派後 gh pr create 回 GraphQL 錯誤、但 PR 其實已建立 —— 0.1.0-beta.159 兩輪都標失敗,靠 release:auto 重跑才讀回完成",
+      "rootCause": "template-mirror-no-retry-on-5xx",
+      "valueGate": "recordOnly",
+      "suggestion": "推送與建 PR 對 5xx / 逾時做有限次退避重試;gh pr create 失敗時先查同一個 head 分支的 PR 是否已存在,存在就當成功並讀回。第一次發生、release:auto 重跑可恢復 → 只記;再發生一次升 ②。",
+      "evidence": [
+        "DS repo mirror-to-published-template run 46894304534(2026-12-02 13:42Z,repository_dispatch)failure:推送範本 HTTP 504;run 46899399337(14:09Z,以同一事件 tag v0.1.0-beta.159 / commit f7f55380 重派)failure:推送成功、gh pr create 回 GraphQL 錯誤,ajenchen/ds-product-template PR #80 實際已建立並於 14:13Z 合併",
+        ".github/workflows/mirror-to-published-template.yml:196 / :198 git push 沒有重試;:202 gh pr create 沒有「已存在」判斷",
+        "同一次發版 release:auto 撞 45 分收斂上限(在等範本 #80 的檢查),照設計重跑後 consumer complete —— 這一條是設計行為,不另開項"
+      ]
+    },
+    {
+      "id": "BL-212",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "上游 2026-12-02 18:28–18:33Z 新發 tar 兩則 high(GHSA-9hmx-4f52-v64x、GHSA-xm6h-2993-3ch9;tar < 8.0.0,只在 8.0.0 修)不在 TAR_ADVISORY_DISPOSITIONS → DS 的依賴檢查 fail closed:159 之後 main 排程與每個新 PR 的 CI 都會停在 setup:dependencies(160 開工第一件)",
+      "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
+      "valueGate": "②",
+      "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
+      "evidence": [
+        "main 排程 Bundle Size run 46997111977(f7f55380,2026-12-02 23:42Z)失敗原文:GOV-DEPENDENCY-BOOTSTRAP-001:npm audit tar finding has advisories that are not verified:not-in-allowlist:https://github.com/advisories/GHSA-xm6h-2993-3ch9(high <8.0.0); not-in-allowlist:https://github.com/advisories/GHSA-9hmx-4f52-v64x(high <8.0.0)",
+        "GitHub advisory API 讀回(2026-12-03):GHSA-9hmx-4f52-v64x published 2026-12-02T18:28:28Z、GHSA-xm6h-2993-3ch9 published 2026-12-02T18:33:13Z,都是 tar < 8.0.0 → 8.0.0;159 PR #186 在 12:46Z 合併、CI 綠在公告發布之前",
+        "本機 npm audit --json --package-lock-only(159 鎖檔,2026-12-03):24 筆(19 moderate / 5 high:brace-expansion、ip-address、npm、tar、undici)。依賴檢查只報第一個不認得的,tar 處理完要再跑一次才知道其餘是否全在認列名單",
+        "scripts/lib/governance-dependency-bootstrap.mjs:377 TAR_ADVISORY_DISPOSITIONS 逐則列(exposure-0 / accepted-risk);package.json npm-runtime-tar-patch = npm:tar@7.5.22(修補層)",
+        "下游:ajenchen/workspace Audit run 47000691871(2026-12-03 00:07Z,公告之後)success —— 下游 PR 的稽核取 base / 候選差集(install-candidate-dependencies.mjs,只擋新增的發現),既有的 tar 發現不擋;擋到的是 DS 自家 setup:dependencies 的全量檢查。消費端本機 setup:all 是否也走全量、會不會紅【待查】"
+      ]
+    },
+    {
+      "id": "BL-213",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "按鈕彈出的清單用哪一種(DropdownMenu / SelectMenu 型清單 / 面板)的判準寫進 popover.spec.md;SelectMenu 開放由按鈕觸發、底部可放產品自己的按鈕;行事曆「來源」改直接用它(畫面不變)—— 目標 0.1.0-beta.160",
+      "rootCause": "button-triggered-list-overlay-choice-rule",
+      "suggestion": "user 已採納的建議(照做,不再出題):\n【判準,唯一住處 popover.spec.md「與 DropdownMenu 的分界」:124–141,取代 :141 那一句;dropdown-menu / select-menu / overlay-surface 只放指標】\n第 1 步 業務要不要草稿 —— 勾了就生效,還是按「套用」才生效?\n第 2 步(勾了就生效)(a) 每一列都是動作或開關 → DropdownMenu:「＋ 新增…」「管理…」也只能是選單項,放最後、分隔線隔開;選單裡不放 Button / 輸入框。(b) 從一組值裡挑、而且需要選單項以外的東西(搜尋框、底部按鈕)→ SelectMenu 型清單:勾了就生效、底部可放按鈕(= Primer 非 modal SelectPanel)。\n第 2 步(要草稿)→ 面板:清單 + 底部取消 / 套用;內容多改 Dialog / Sheet(popover.spec.md:149)。面板裡的可勾清單用清單列、不用表單勾選框(overlay-surface.spec.md:195)—— 寫成這一支底下的內容寫法,不是另一個判斷步驟。\n兩步決定完就定了,沒有第三步判斷(user 2026-12-02「前面兩點決定好之後不就一翻兩瞪眼了？」AI 確認並更正排法)。\n【文意可見,獨立一條、不參與選型】彈出內容在做什麼要直接看得到:觸發鈕上的字,或彈出層頂端的標題(選單用群組標題、面板用標題列);觸發鈕只有圖示、又不是 ⋯ 這類通用圖示時必須有標題(tooltip 不能當唯一載體,tooltip.spec.md:113)。群組標題:兩組以上、或觸發鈕的字說不清楚清單是什麼時才加。\n每一條寫定義、正例、反例(來源 / 篩選的清除 + 套用 / 欄位顯示 / 標籤選擇 / AI 對話歷史)與一手出處;寫規格前重新 WebFetch 逐字核對(含 Atlassian 群組標題那句的出處網址)。\n【元件】SelectMenu 開放由按鈕觸發(現行 select-menu.spec.md:55 只准經 Select / Combobox / PeoplePicker)、底部除了全選再接受產品自己的按鈕(:77 / :97);勾選框類別色要轉傳(SelectMenu 沒有 checkboxColor,menu-item.tsx:120 有)。API 形狀先過命名 3 重 test 與 M18 / M21 prop variant test,查 ≥3 家一手(Primer SelectPanel / Atlassian / Material)再定。\n【消費】行事曆「來源」(calendar.stories.tsx:910–947,現為 Popover + Command 手工拼)改直接用它,畫面不變(預覽讀回 + 視覺基準)。\n【機械】能判的部分加閘:Popover 內容裡找不到任何「做不成選單項」的東西(套用鈕、輸入框、拖曳、列內獨立按鈕)就紅;先證明在現行 5 個帶清單的 Popover 上判對(來源修前紅、修後綠,其餘 4 個綠)。\n跟 BL-191(同一顆來源鈕的 tertiary / text 通用規則)、BL-205(新增來源對話框沒有開著的範例)同批做。",
+      "evidence": [
+        "packages/design-system/src/components/Popover/popover.spec.md:124「與 DropdownMenu 的分界」、:141 現行判準只有「使用者 click 單項是否立即改變系統狀態?」一問 —— 沒有 SelectMenu 型清單這一格、沒有文意可見規則",
+        "select-menu.spec.md:55 禁止直接用 SelectMenu(只能經欄位觸發);:77 / :97 多選 footer 只有全選 / 取消全選;select-menu.tsx grep checkboxColor 0 筆,components/Menu/menu-item.tsx:120 有 checkboxColor?: CategoricalHue",
+        "calendar.stories.tsx:910–947「來源」= Popover + Command + CommandItem(checkbox + checkboxColor)+ PopoverFooter 按鈕,手工拼出 SelectMenu 的樣子",
+        "全 DS 帶清單的 Popover 逐一判過(2026-12-03):欄位顯示(data-table-column-visibility-panel.tsx 有搜尋、拖曳)、標籤選擇(dialog.stories.tsx:375 暫存 → 套用)、篩選(popover.principles.stories.tsx 清除 / 套用)、AI 對話歷史(agent-panel.tsx 搜尋框)本來就該是面板;只有來源要改",
+        "一手出處(2026-12-02 WebFetch):WAI-ARIA 1.2 menu 的 Required Owned Elements 只有 menuitem / menuitemcheckbox / menuitemradio / group(https://www.w3.org/TR/wai-aria-1.2/#menu);Primer ActionMenu「the menu shouldn't include additional form elements like `button`, `input`, or `checkbox`」(https://primer.style/product/components/action-menu/guidelines/);Primer SelectPanel 非 modal「saves the user's selections automatically」「the footer can include a link or button for additional actions」、modal「includes Save and Cancel buttons」(https://primer.style/product/components/select-panel/guidelines/)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-02",
+          "quote": "關於按鈕彈出的選單的判斷\n何時要用 popover 何時要用類似 select menu/dropdown menu 的 ssot\n我認為前者適合用在該情境就算用了 select menu/dropdown menu 的那種 section header 也難以表達出整體文意與脈絡，真的必須有 popover 的那種 header 才能表達完整的資訊層級與架構，或是其中的內容真的很複雜不是簡單的選項可以滿足，像是難以轉化為選項的有複雜操作的表單內容等等\n\n而其他簡易的情境能夠由 select menu/dropdown menu 的 ssot 拼一拼就能滿足需求與功能的則建議直接使用 select menu/dropdown menu 的那種 ssot,避免到處的彈出選單都很 heavy\n\n你覺得這個原則是否合理？是否符合我們一致的設計語言且不違背世界級的設計？",
+          "ref": "159 收尾 session(Claude-Session session_01SyfCTKEPUYTmCgT7DQiBzD) 2026-12-02T15:30:38Z"
+        },
+        {
+          "date": "2026-12-02",
+          "quote": "所以你說要補的是什麼？言簡意賅\n我想知道跟現行的差異具體是啥\n\n以及老實說來源的情境其實比較像是一個按鈕但是觸發了一個多選選單吧？",
+          "ref": "159 收尾 session(Claude-Session session_01SyfCTKEPUYTmCgT7DQiBzD) 2026-12-02T15:59:50Z"
+        },
+        {
+          "date": "2026-12-02",
+          "quote": "'單純的選項清單，標題用選單的群組標題就夠；只有內容是表單、要按「套用」才生效，或是需要說明的小任務面板時，才用 Popover 的標題列。'\n你是不是寫得不完整啊？\n\n如果文意原本清楚也不見得要使用群組標題,\n而且有些簡單的內容能做成表單也能做成選項,\n那在這種情境不是應該是建議做不成選項的才變表單嗎？\n\n此外，如果選單用了 footer 是否也可以支援'套用'按鈕？\n合理的話，那是否有套用按鈕的也能使用選單？\n此外，需要說明的小任務面板是什麼？你一開始的定義不是說用群組標題就夠嗎？這時候又說可以用popover標題列？不矛盾嗎？\n\n我認為你有太多前提和條件沒有寫了\n我認真疑惑以後AI再回來解讀你的話真的可以正確理解嗎？？？？\n\n\n此外若你說來源就是一個多選選單，那多選選單也可以加footer也可以放按鈕不是嗎？",
+          "ref": "159 收尾 session(Claude-Session session_01SyfCTKEPUYTmCgT7DQiBzD) 2026-12-02T16:09:23Z"
+        },
+        {
+          "date": "2026-12-02",
+          "quote": "'多選選單能不能加底部按鈕： 可以有「最後一列」,例如「＋ 新增來源…」,但它必須是選單項，不能是按鈕。想要真正的按鈕外觀，那就是面板，也就是「來源」現在的做法。'\n\n我前面的意思其實就是來源這個情境根本就像是要用 selectmenu 的按鈕\n我們現在可以在 footer放按鈕的只有select menu？？？因為他有select all按鈕？\n\n‘\t3. \t同一件事做成選項或表單都可以時，做成選項。’這個沒有這麼果斷吧？還要看到底業務面需求是否需要草稿吧？若需要反而不能做成選項吧？因為選項必須即時生效\n\n'\t4. \t標題列不參與判斷。 確定用面板之後，要不要標題列照 popover.spec.md 原本的規則。'有可能用選單後，群組標題都加上了，但按鈕是 icon 按鈕，點下去不知道這個這個主動做到底是什麼，導致文意不完整，可能只能再滑到icon按鈕上去看 tooltip來推敲這個任務的整個文意來確定這一個操作的動作,這樣是合理的嗎？",
+          "ref": "159 收尾 session(Claude-Session session_01SyfCTKEPUYTmCgT7DQiBzD) 2026-12-02T16:32:48Z"
+        },
+        {
+          "date": "2026-12-02",
+          "quote": "前面兩點決定好之後不就一翻兩瞪眼了？還會需要有第三點判斷？\n我單純確認而已",
+          "ref": "159 收尾 session(Claude-Session session_01SyfCTKEPUYTmCgT7DQiBzD) 2026-12-02T23:52:01Z"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "好，這個納入下次待辦\n確保符合我們一致的ds設計語言且不違背世界級的設計且最 SSOT 且避免漂移且避免衝突且判準一翻兩瞪眼就照你建議\n\n然後確保所有該做的任務都有清楚整理到待辦,待辦是乾淨且最新且沒有遺漏的\n\n確保下一個 session 可以無縫接軌\n確認之後就給我交接指令",
+          "ref": "159 收尾 session(Claude-Session session_01SyfCTKEPUYTmCgT7DQiBzD) 2026-12-03T00:04:57Z"
+        }
+      ],
+      "order": 27,
+      "orderReason": "你 2026-12-03 交代下次做(「好，這個納入下次待辦…就照你建議」);跟 BL-191、BL-205 同在行事曆「來源」,同批做最省重工"
+    },
+    {
+      "id": "BL-214",
+      "oldIds": [
+        "ws-1203-1",
+        "ws-1203-2"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "DS 的依賴宣告是 ^ 範圍(42 個裡 38 個,Radix 19 個全是),消費端裝到比 DS 鎖檔新的 Radix、新版行為變了 → 下游看到 DS 自己的 CI 測不到的兩個錯:(A) 月曆「+N」清單開了卻 visibility:hidden;(B) 浮層開著時點月曆的事件 / 「+N」,原本那個浮層不關",
+      "rootCause": "consumer-resolves-newer-radix-than-ds-tests",
+      "source": [
+        {
+          "date": "2026-12-03",
+          "quote": "1. Calendar 月檢視「+N」點了不顯示:浮層有開(Radix wrapper 在位置上),但 `visibility: hidden`。",
+          "ref": "workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「原文」第 1 條)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "2. 一個浮層開著時點 Calendar 的事件或「+N」,原本那個浮層不關(兩個同時開)。",
+          "ref": "workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「原文」第 2 條)"
+        }
+      ],
+      "valueGate": "①",
+      "suggestion": "三件一起做(同一個根因):\n(C,根因)讓 DS 測的版本 = 消費端實際拿到的版本。先讀 ≥3 家一手(MUI / Radix Themes / Chakra / Atlaskit 的依賴宣告與 CI 做法)再定:鎖檔升到範圍內最新,加一條「不用鎖檔、照範圍解析」安裝後跑瀏覽器閘的 CI lane;或改成精確版本(會讓 BL-195 那類「產品不能自己升」擴大到全部依賴,要一起判)。供應鏈閘照常。\n(A)蓋在錨點上(coverAnchor)時,「錨點有沒有被藏起來」要量真的錨點:現在交給 Radix hide 的是浮層左上角、高 0 的假矩形(popover.tsx:82-95),popper 1.4.0 起 hide 改對裁切祖先判定 → 浮層上緣高過捲動區頂端就被藏。改成 cover 模式不讓 Radix 拿假矩形判定(例:cover 模式不開 Radix 的 hideWhenDetached、改由 DS 對真錨點判;或把真錨點交給 hide)。兩面對照:popper 1.2.8 與 1.4.0 下,第一週格子的「+N」清單都看得到;錨點真的捲出捲動區時要藏(overlay-detached-anchor 閘照跑)。\n(B)月曆命中區不靠 stopPropagation 擋「點到事件 / +N 變成在這天新增」(calendar.spec.md「命中區」):popover 1.3.1 起非 modal 浮層等到 click 才決定關不關,外面的元素擋掉 click 冒泡就取消關閉。改成格子的 click 自己判斷目標是不是事件 / +N / 日期鈕就略過;M10 同族全掃 DS 裡 onClick 擋冒泡、旁邊可能有別的浮層開著的元素。兩面對照:popover 1.1.15 與 1.3.1 下,「來源」開著時點「+N」/ 事件 →「來源」都關。",
+      "evidence": [
+        "版本對照(2026-12-03 讀 ajenchen/workspace main 的 package-lock.json):@radix-ui/react-popover 1.3.1、react-popper 1.4.0、react-dismissable-layer 1.2.1、@floating-ui/dom 1.8.0;DS 鎖檔(f7f55380)是 1.1.15 / 1.2.8 / 1.1.11 / 1.7.6。packages/design-system/package.json:94 \"@radix-ui/react-popover\": \"^1.1.15\";dependencies 42 個裡 38 個是 ^(非 ^ 的只有 aria-hidden、react-remove-scroll、pngjs、typescript)",
+        "(A)@radix-ui/react-popper 1.4.0 dist/index.mjs:171-185:沒有明確 collisionBoundary 時 hide 不帶 boundary,改用 Floating UI 預設的裁切祖先(原註解「This lets an occluded submenu hide once its anchor scrolls out of view (#3237)」);1.2.8 dist/index.mjs:126 帶 boundary: [](只比視窗)。DS popover.tsx:82-95 coverAwareAnchorOf 在 cover 模式回「浮層左上角、高 0」的矩形,contextElement 是真格子 → 1.4.0 拿它對格子的捲動祖先判 → 浮層上緣高於捲動區頂端就 referenceHidden(Radix 對 referenceHidden 設 visibility:hidden)",
+        "(A)DS 159 建置實測(鎖 1.2.8):launch-week 範例把「+N」格子的上一層設 overflow:hidden,捲動區頂端(y=213)在清單上緣(y=119)之下 → 清單仍 visible —— DS 鎖的版本不觸發、下游的版本才觸發;新版下的瀏覽器重現留修的時候兩面對照",
+        "(B)@radix-ui/react-popover 1.3.1 dist/index.mjs:275 PopoverContent 給 DismissableLayer deferPointerDownOutside: true;react-dismissable-layer 1.2.1 index.d.ts「wait for the interaction's click event before dispatching, allowing third-party code to stop propagation of later events and cancel dismissal」:按下時先記,等 click;期間 pointerup / mousedown / mouseup / click 在 document 冒泡階段沒收到就判「被攔下」、不發 pointerDownOutside。月曆的日期鈕、事件列 / 長條、「+N」的 onClick 都 stopPropagation(calendar.tsx:2061 註解;calendar-more-list.tsx:115 / :143)→ 消費端「來源」不關;空白格沒擋 → 會關,與回報逐句相符。回報推的「Radix 把它當成在裡面或在 branch 上」不對:是點擊冒泡被擋、被當成「外面的人取消了關閉」",
+        "(B)DS 159 建置實測(鎖 1.1.15):多個來源範例 1280×480「來源」開著點「+N」→ 來源關、清單開;點事件 → 來源關;launch-week 事件詳情開著點「+N」→ 詳情關 —— DS 鎖的版本不觸發",
+        "workspace 2026-12-03 回覆(轉述,原文在分流紀錄檔「回覆」段):他們 157 時的鎖檔就已經是 popover 1.3.1 / popper 1.4.0 / dismissable-layer 1.2.1 —— 消費端拿到的版本早已跟 DS 測的不同,不是這次升級造成(workspace 待辦 UP-37 / UP-38,PR #61)",
+        "下游暫時修正(workspace 2026-12-03 第三則訊息,後來 owner 要先止血;都標 @ds-workaround,PR #61 已合併 = workspace main 6a3e136)—— 160 修好後逐處告訴它可以拿掉:(1)「+N」:CSS `[data-radix-popper-content-wrapper]:has(> [data-calendar-more-list]) { visibility: visible !important }`(Calendar、Tasks 月曆);DS 159 建置實測只蓋 visibility 時清單看得到但點不到(popper 1.4.0 同時設 pointer-events: none,dist/index.mjs:228-231;四組對照:不藏 / 藏 / 只蓋 visibility / 再加 pointer-events: auto),已回覆它補 `pointer-events: auto !important`。(2) 浮層不關:它自己的 Popover(Calendar Sources、Tasks 篩選)加 document capture pointerdown,外面按下就關(子浮層與觸發鈕除外)",
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「分流紀錄」ws-1203-1、ws-1203-2"
+      ]
+    },
+    {
+      "id": "BL-215",
+      "oldIds": [
+        "ws-1203-3"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "兩段式並存遮罩(coexistence + maskContainer,例:Tasks 任務詳情)在 owner 的 Chrome 156(Mac 與 Windows)上宿主那段沒讓出範圍:owner 真機最小重現指出 Chrome 156 畫不對「外框 + 共用三邊的矩形洞、兩段都只有直線」的 path() —— DS 宿主那段讓出(lib/overlay-coexistence.ts:228)正是這種寫法;inset()、縮寬、一筆畫、polygon、帶弧線的洞都正常,DS CI 的 Chromium 147 與 DS 這台的 Chrome 158 都畫對。改成不靠這種 path 的寫法,讓還沒更新的瀏覽器也對",
+      "rootCause": "two-segment-coexistence-mask-wrong-on-real-machines",
+      "source": [
+        {
+          "date": "2026-12-03",
+          "quote": "3. (待 owner 那邊的資料)Tasks 任務詳情(AppShell coexistence + maskContainer)在 owner 的 Windows 上看起來像宿主那段遮罩沒有讓出 AppShell 的範圍:App Bar、對話框、AI agent 一起被蓋、Tasks 內容被蓋兩層。",
+          "ref": "workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「原文」第 3 條)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "請 DS 看要不要在 Windows 實機(公司管控的 Chrome / Edge)驗一次兩段式遮罩;我會請 owner 拍一張畫面再補給你們。",
+          "ref": "workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「補充」)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "owner 回報：PR #61 合併後（main 6a3e136，正式站已更新），Tasks 詳情在 **Mac 和 Windows 都還是壞的**：對話框、AI agent、App Bar 被同一層遮罩蓋住、底下還有一層（= 宿主那段整張蓋上來）。讀數頁兩台都顯示「Tasks 詳情遮罩補救: 沒有觸發」，也就是宿主那段的 computed clip-path 是正常的 path()，也支援 path()。",
+          "ref": "workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第九則」)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "owner 的 Chrome 是 **156**(UA Chrome/156.0.0.0、DPR 1),不是你那邊的 158。測試頁第二版 Mac 與 Windows 都是 **① 與 ④ 暗**,其餘亮。",
+          "ref": "workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十三則」)"
+        }
+      ],
+      "valueGate": "①",
+      "suggestion": "修法(工程,依 owner Chrome 156 真機最小重現;Chrome 158 已修只是推論、不影響修法 —— DS 要對還在用 156 的使用者也正確):(1) 宿主那段讓出不再用 clip-path:改成舞台盒子以外最多四條矩形(上 / 下 / 左 / 右)各自一段盒子(常見情形只有左邊一條),每段裡照舊用內層替常駐節點挖洞(帶弧線的洞,owner 第 ② 格證明在 156 正常)。(2) 沒有圓角的洞(lib/overlay-coexistence.ts:332 的 M x1 y1 H x2 V y2 H x1 Z,跟外框組成的也是「兩段以上、全部只有直線」)看 owner 第 ⑦ 格(洞完全在外框裡、不共用邊的兩段直線矩形;已請 workspace 加這一格):⑦ 也暗 → 直角洞也改(候選:一筆畫鑰匙孔、或拆成盒子);⑦ 亮 → 只有共用邊的才壞,直角洞照舊,但閘照樣擋共用邊。同族全修(M10):AI agent 浮層遮罩的宿主那段([data-agent-panel-scrim])與 overlay-coexistence.ts 每一處 clip-path。(3) 閘:a) 純函式判定 —— 遮罩產生的每一個 clip-path 不得是「兩段以上、全部只有直線」的 path(依 ⑦ 結果收窄成「共用邊」);這是依 owner 證據推出的代理性質(M37:真正要保證的是「在 156 畫對」),判定表含兩面對照、呼叫端真的消費同一支函式;b) Chrome for Testing 156 的無頭版已實測重現不了(見 evidence,軟體繪製),CI 對照只有在有真顯示卡的跑法才可能有效:先證明舊寫法在它上面會暗(對照組),證明不了 = 儀器無效,不得拿它的綠燈當證據,改以 owner 真機讀回為準;既有無頭像素閘照過。(4) 驗收 = owner 在 Chrome 156 那台(更新前)與更新後各看 DS 兩則 test-only 範例 —— AppShell「並存對話框開啟狀態(左側平台導覽列、並排)」與「(左側平台導覽列、浮層)」(GitHub Pages 的 iframe.html?id=design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar 與 …-overlay)與 Tasks 詳情;DS 修好後告訴 workspace 拿掉平台縮寬那支暫時修正。(5) owner 在 158 上也還壞 → 不是版本問題,回到 Netlify 預覽站那一層 / 兩邊結構差別再查(第十一則的分法)",
+      "evidence": [
+        ".github/workflows 57 個 job 全是 runs-on: ubuntu-24.04(2026-12-03 grep)→ DS 沒有任何瀏覽器閘在 Windows 跑過;DS 也沒宣告支援的瀏覽器範圍(package.json / README 無 browserslist)",
+        "兩段都靠 clip-path: path(evenodd …):宿主讓出範圍 lib/overlay-coexistence.ts:228、洞 :336;workspace 的對照組(月曆事件對話框正常)是單層 bg-overlay、沒有 clip-path,分不出「clip-path 不生效」還是「讓出範圍沒算對」",
+        "workspace 推的時序原因只部分成立:舞台那段在 Fragment 裡排在 portal 之前(overlay-coexistence.ts:184-186),宿主那段第一次算時舞台已接上;ResizeObserver 同時看舞台與宿主(:233);只有第一次算時舞台盒子不在宿主內、之後又只換位置不換大小、且沒有 resize / scroll / transitionend / animationend,才會停在整個蓋住(:228 回 'none')",
+        "workspace 已試(Linux Chromium):DPR 1 / 1.25 / 1.5、CPU 降速 4 / 8 倍、reduced motion、Storybook 外框 → 宿主那段讀回都正確(M 48 0 H 1280 V 760 H 48 Z),重現不了",
+        "workspace 2026-12-03 已照建議加畫面讀數:workspace Storybook `apps-platform-檢查用--mask-readout-probe`(test-only,開著 Tasks 詳情,左下角每 0.5 秒印 UA、DPR、CSS.supports clip-path path()、宿主那段 computed clip-path、宿主與舞台那段的 rect);owner 拍到後連同瀏覽器版本、Windows / 瀏覽器縮放、調整視窗後會不會恢復一起轉來(workspace 待辦 UP-39)",
+        "下游暫時修正(workspace 2026-12-03 第三則訊息,@ds-workaround,PR #61):Tasks 詳情開啟後兩個 rAF 讀 `[data-coexistence-mask-host]` 的 computed clip-path,是 none 或 CSS.supports clip-path path() 為 false 就改用一般 modal(不傳 coexistence)—— 160 修好後告訴它可以拿掉。owner 的描述(對話框與 AI agent 上面又一層遮罩、App Bar 夾在兩層之間)與「宿主那段沒讓出」一致;owner 沒辦法拍照。已請 workspace 回報部署後 owner 的畫面是否變成一般 modal(是 = 退回有觸發 = 宿主那段在 owner 機器上是 none 或不支援 path(),範圍縮到這兩個)。workspace 第四則訊息:退回時記在 `<html data-tasks-mask-fallback>`(值 no-path-support / host-none),遮罩讀數範例多印一行「Tasks 詳情改用一般對話框: …」;owner 部署後念那一行,workspace 會轉來 —— 收到就補進本項、據以決定修法",
+        "workspace 第五則(803cc54):owner 要維持並存,暫時修正改成 —— 宿主那段讓出失效時把它的 clipPath 改 `inset(0 {hostRect.right - appShellRect.left}px 0 0)`(只留 App Bar)、holes 設 none,MutationObserver 與 resize 時重補;舞台那段不動;html data-tasks-mask-fallback 照記。DS 159 建置像素實測(2026-12-03;AppShell coexisting-dialog-open-start-app-bar 與 -overlay,1440×900,亮度 ÷ 同畫面拿掉所有遮罩、基準圖最後才拍;依序 App Bar / AI agent / 對話框 / 主內容;1 = 沒蓋、0.55 = 一層):並排 —— 正常 0.55 / 1.00 / 1.00 / 0.55,host-none 與 no-path-support 套修正後都 = 正常;浮層(頁面有兩個宿主那段:對話框的與 [data-agent-panel-scrim])—— 正常 0.30 / 1.00 / 1.00 / 0.30,host-none + 修正 = 正常,no-path-support + 只修對話框宿主那段 0.30 / 0.55 / 0.55 / 0.16(對話框與 AI agent 仍蓋一層 = 與 owner 描述相同;AI agent 遮罩的兩段與舞台的洞也都用 path())。量具註記:(1) 遮罩元素在 inert 範圍內,elementFromPoint 量不到它,第一版用點擊量測五組全同 = 儀器失效,改量像素;(2) 第二版先隱藏遮罩拍基準圖再恢復、立刻量「正常」,隱藏觸發遮罩 ResizeObserver 重算,浮層「正常」量成 0.35、據此對 workspace 說了「修正後稍暗」—— 錯,已更正(同一未動畫面 0.3–4 秒取樣恆 0.30、無動畫;改成基準圖最後拍、每種情況重新開頁)",
+        "workspace 第六則(b7960ac,最終版暫時修正):選宿主改 `[data-coexistence-mask-host]:not([data-agent-panel-scrim])`;holes 不再動;不支援 path() 且頁面有 AI agent 浮層遮罩([data-coexistence-mask-host][data-agent-panel-scrim])時才退回一般 modal,其他情況補救、維持並存;讀數多印「AI agent: 浮層 / 並排或關著」。DS 乾淨量法重量:浮層與並排 host-none + 修正都 = 正常 —— 160 修好後要告訴它拿掉這支。PR #61 已合併(workspace main 6a3e136),暫時修正與讀數範例都在 workspace 正式站",
+        "workspace 第九則:PR #61 合併後(workspace main 6a3e136)owner 的 Mac 與 Windows 都還是壞;讀數兩台都是「沒有觸發」= 宿主那段 computed clip-path 是正常的 path()、也支援 path() → 原本兩個修法候選(不支援 path() / 讓出範圍算成空)都排除。workspace 在 Linux 用 6a3e136 的正式版 Storybook 與全螢幕頁,headless shell、新版 headless、強制 GPU(SwiftShader)、prefer-compositing-to-lcd-text、DSF 1 / 1.25 / 2、深色 / lg、捲軸、先逛其他故事再進來,全都正確(宿主那段 clip = path(evenodd, 'M0 0H{W}V{H}H0Z M48 0H{W}V{H}H48Z')、對話框中心 elementFromPoint 是對話框)。workspace 的推測(未證實):shellFrame 帶 translateZ(0)、宿主那段在 pageRoot 的 z-30,整張疊在 AppShell 上,畫面對不對完全靠外層 clip-path 讓出,且外層讓出 + 內層挖洞是巢狀 clip-path。owner 說 DS GitHub Pages 上 agent panel 相關範例看起來正常 —— 但左側導覽列那兩則是 test-only、側欄看不到,owner 看到的多半是只有一段的一般範例。workspace 在做不靠 clip-path 的暫時修法(宿主那段的盒子直接縮到 shellFrame 左邊那一條)與純 HTML 最小重現",
+        "DS 這台 Mac 2026-12-03 量(DS 159 建置、Playwright 1.59.1 無頭 Chromium、1440×900、DSF 2;亮度 ÷ 同畫面拿掉所有遮罩、基準圖最後拍;依序 App Bar / AI agent / 對話框 / 主內容):並排 —— 原樣 0.55 / 1.00 / 1.00 / 0.55,宿主那段 computed clip-path = path(evenodd, \"M 0 0 H 1406 V 821 H 0 Z M 48 0 H 1006 V 821 H 48 Z\");a 拿掉內層挖洞 0.55 / 0.55 / 1.00 / 0.55(AI agent 的洞沒了,預期內);b 外層改 inset()、c 外層不裁改縮盒子 都 = 原樣。浮層(宿主那段兩個)四種都 0.30 / 1.00 / 1.00 / 0.30。= 無頭在 Mac 也正確。先前 host-none 量測重現了 owner 描述的同一個樣子 → DS 這兩則範例跟 workspace 一樣完全靠外層 clip-path 讓出,是合格的真機重現目標",
+        "DS 這台 Mac 用 Playwright 開不了真瀏覽器(2026-12-03):有視窗的 Google Chrome、Chrome for Testing、完整 Chromium 新版無頭(--use-angle=metal)都 exit 21 ——「Failed to create socket directory」(ProcessSingleton 要寫系統暫存區)+ Crashpad settings.dat Operation not permitted。這是 Claude Code 平台沙箱,不是 repo 自己的設定,沒有繞(M36 (b')(4));Safari 無法從沙箱操控。之後改用 Claude in Chrome 擴充功能(連上 user 自己的 Chrome)做到,見下一條",
+        "DS 這台 Mac 真 Chrome 實測(2026-12-03,workspace 第十則請求;Claude in Chrome 擴充功能、user 自己的 Google Chrome 158.0.0.0、WebGL 繪製器 ANGLE Metal Renderer: Apple M1、DPR 1、螢幕 1280×800、視窗 1280×800):workspace 純 HTML 測試頁第二版(ajenchen/workspace a166ad5 apps/tasks/mask-render-test.html,本機 http 伺服器開)六格與第一版(deea92c)四格全部畫對 —— PNG 量色:藍色 (36,99,235) = #2563eb 沒被蓋、黃點 (250,204,20) 亮、左條 (132,137,147) = 一層遮罩、舞台區 (159,163,169);六格點擊判斷全是「對話框 / 入口」。DS 正式站兩則 test-only 範例(並排 / 浮層)截圖也都對。= 在這台機器、這個 DPR 下重現不了 owner 看到的「舊版 ① ② 暗」。讀不到:chrome://gpu 的 Skia Backend(擴充功能不能開 chrome:// 頁);--disable-features=SkiaGraphite 對照(不能用旗標重開 user 的 Chrome)。與 owner 環境可能的差別:DPR(這台 1;Retina 通常 2)、顯示器、Chrome 版本與旗標 —— 第二版測試頁的瀏覽器資訊行會印 DPR 與螢幕尺寸,以 owner 的截圖為準",
+        "workspace 第十一則:owner 兩次看到壞掉都是在 workspace 的 Netlify 預覽站(deploy-preview-64--ilovetw.netlify.app/tasks/mask-render-test.html),嫌疑換成預覽站那一層(例:Deploy Preview 注入的 Netlify Drawer)或 DPR。DS 實測(2026-12-03,同一個 Chrome 158、DPR 1):預覽站回 401(WWW-Authenticate: Basic realm=\"Storybook\"),user 的 Chrome 沒記帳密,照請求停下、沒填 → 讀不到預覽站的畫面與注入內容;DS 的 Netlify 正式站(ajenchen-design-system.netlify.app,不用帳密)開同一則 test-only 範例畫對,宿主那段 clip-path = path(evenodd, \"M 0 0 H 1246 V 600 H 0 Z M 48 0 H 846 V 600 H 48 Z\"),頁面沒有外來網域的 script → 放在 Netlify 主機本身不會壞,剩預覽站那一層或 DPR;瀏覽器縮放 200% 做不到(擴充功能不支援縮放快捷鍵,也點不到瀏覽器選單)",
+        "兩則範例在正式站都可直接開(2026-12-03 curl index.json 200,版本 0.1.0-beta.159):https://ajenchen.github.io/design-system/ 與 https://ajenchen-design-system.netlify.app/ 都有 design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar 與 …-overlay",
+        "workspace 第十三則(2026-12-03):owner 實機 Chrome 156.0.0.0、DPR 1;測試頁第二版(a166ad5)Mac 與 Windows 都是 ① 與 ④ 暗、其餘亮 → 壞的是「外框 + 共用上 / 右 / 下三邊的矩形洞」兩段直線 path(),同向(①)、洞反向(④)都壞 = 跟填色規則與方向無關;好的:inset()(②)、縮寬(③)、一筆畫鑰匙孔(⑤,含弧線)、polygon(⑥)、圓形洞(弧線)。workspace 已撤回產品端「洞反方向畫」(9da55ac),保留平台縮寬那支。owner 那兩格的黃點亮暗與點擊判斷原文還沒轉來(已請 workspace 補)。workspace 第十四則:第 ⑦ 格已加(ajenchen/workspace 71d2a2a,預覽 #64 的 /tasks/mask-render-test.html;宿主 path(evenodd, 外框 + M{L+16} 16H{W-16}V{H-16}H{L+16}Z),洞不碰外框任何一邊、舞台照舊挖圓洞),158 上藍、黃都亮;① ④ 的黃點與點擊判斷、⑦ 的結果等 owner 在還沒更新的 156 上一起回報;workspace 同意 DS 改盒子幾何讓出 + 判定閘的方向",
+        "版本對照(2026-12-03):DS CI 與本機閘用的 Playwright Chromium = 147.0.7727.15(node_modules/playwright-core/browsers.json),畫對;owner 的 Chrome 156 壞;DS 這台 user 的 Chrome 158 畫對 → 像是 156 前後的回歸、158 前已修(推論)。Chromium 公開資料查無此問題(2026-12-03 WebSearch「Chrome 156 clip-path path() evenodd rectangle hole not rendered bug」:只找到 2011 年 Skia 舊的 evenodd 問題,與 WPT css-masking/clip-path/clip-path-path-002.html 期望兩個巢狀方形的 path(evenodd) 挖出洞)。= DS 現有無頭閘在結構上量不到這一類",
+        "owner 另外兩件(workspace 第十三則;還沒定):(a) 在 156 上看 DS 範例「開著 modal 再開 AI agent 浮層」,AI agent 的遮罩蓋在 modal 上面 —— 156 上宿主那段讓出失效時,並存 modal 與 AI agent 浮層兩張遮罩的宿主那段都會整張蓋上外框,畫面就會這樣,很可能是同一個問題(AI 推導,待 owner 在 158 上確認)。DS 現行規格是並存 modal(z-40)在 AI agent 浮層遮罩(z-30)之上、面板(z-[45])之下(components/Dialog/dialog.spec.md:301;tokens/elevation/elevation.spec.md「疊放順序」第 3–5 列;這一格是層級表推出來的,不是 user 原話);owner 2026-09-16 原話「agent panel 底下會有滿版的遮罩」(components/AgentPanel/agent-panel.spec.md:109-110)。owner 若要改成代理遮罩也蓋住並存 modal,是 UI 規格改動,等 workspace 轉 owner 的決定後另開一項。(b) 開著 modal 點入口鈕常沒反應:workspace 在 158 用 coexisting-dialog-agent-overlay 試 12 次全部打開,重現不了;要看 owner 156 上的點擊判斷 —— 點擊判斷也錯 = 命中區也沒讓出,就是同一個問題",
+        "DS 代測(2026-12-03,workspace 第十五則請求、user 在本 chat 同意下載):Chrome for Testing 無頭版 156.0.8078.80 與 157.0.8103.78(chrome-headless-shell mac-arm64,storage.googleapis.com/chrome-for-testing-public;WebGL 繪製器 SwiftShader = 軟體繪製,不經顯示卡;DPR 1、視窗 1280×800)跑測試頁七格(ajenchen/workspace 71d2a2a):兩版七格藍、黃全亮(藍 37,99,235、黃 250,204,21),點擊判斷全是「對話框 / 入口」;對照組(第 ① 格拿掉讓出、整張蓋上)藍量成 29,69,157 = 暗 → 儀器看得到「整張蓋上」,但無頭軟體繪製重現不了 owner 156 的錯(錯在真機顯示卡那條路,AI 推導)。DS 159 建置的「並存對話框 — 任務助理放不下時(浮層)」:關 AI agent → 開 ENG-1042 詳情 → 點入口鈕 10 次,兩版都 10/10 打開、點下去最上層都是入口鈕、對話框都還在;owner 已升 157、不能再測 156,「點入口鈕沒反應」目前沒有可重現的條件。量測腳本 scratchpad cft-mask-run.mjs(本 session)",
+        "workspace 第十七則線索(2026-12-03):owner 在 workspace 的 Netlify 預覽站讀到 UA Chrome/156,但 owner 說自己的 Chrome 是 157;owner 也說 DS GitHub Pages 上同結構的兩則範例正常 —— 與 governance/memory/reference_perf_validation_same_host.md(2026-09-15)記的那台機器吻合:*.netlify.app 走遠端隔離 thin client(thin-client-min.js;WebGL SwiftShader、hardwareConcurrency 22),github.io 在白名單本地渲染。→ owner 看到的「Chrome 156」很可能是隔離產品的遠端瀏覽器,畫錯的是那一層(推論;DS 這台的 Chrome for Testing 156 無頭版重現不了也與此一致)。DS 修法不變:讓出改盒子幾何後,不靠「全直線兩段 path」,而測試頁裡不靠它的 ②③⑤⑥ 在 owner 那層都正常;Tasks 也部署在 Netlify,走隔離的使用者一樣會遇到",
+        "owner 原話逐字(workspace 第二十一則轉述,2026-12-03 UTC,owner 沒給網址):07:39「我看目前 ds github部署的 storybook 上的示意範例,在開啟 modal時候若空間不足再開啟 ai agent 時候,ai agent是會再疊上一層遮罩在modal上面的,而ai agent在最上面一層的遮罩之上」—— 照 159 規格畫對時 modal 是亮的(dialog.spec.md:301),所以 owner 的電腦在 github.io 上也畫錯(同測試頁 ①:宿主那段的兩段直線讓出沒生效)。先前我記的衝突不成立:05:33「目前ds部署在github上的 storybook 上的 agent panel的示意範例 跟此情境相關的範例看起來是正常的」當時談的是 Tasks 詳情(對話框 + App Bar)、沒說 AI agent 開著,而 DS 一般的並存範例多半只有一段、看不出這個錯(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第九則」workspace 判讀)。→ 本項先前「畫錯的是隔離那一層」的推論不成立(github.io 是否仍在白名單沒有新資料;不論哪一層,DS 修法不變:盒子幾何不靠兩段直線 path)。另:modal 開著時入口鈕在宿主那段底下(BL-219 evidence),但 owner 實機對照(ds-mask / platform-mask 都正常,workspace 第二十二則)已證實入口鈕點不開不是遮罩造成,BL-219 不併入本項",
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「分流紀錄」ws-1203-3"
+      ]
+    },
+    {
+      "id": "BL-216",
+      "oldIds": [
+        "ws-1203-film"
+      ],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "order": 28,
+      "orderReason": "user 2026-12-03 在本 chat 交代:影片技能改通用時,主動找出產品的錯並在副本修好的品質保障要維持甚至精益求精,而且仍要先自己讀懂產品;owner 經 workspace 轉達的通用化是同一項。160 與 BL-114 同批(同一個技能、同一套 golden test)",
+      "title": "影片技能(product-story-film)改成通用、品質保障不降反升:除了內容,鏡頭種類與引擎混寫、配樂結構、畫面尺寸、規則寫法都綁在第一支片上,也沒有一關評估要不要補畫素材;同時要保住並加強「先讀懂產品」與「主動找出產品的錯、跑版、爆版,在副本修到每個畫面都正常」",
+      "rootCause": "product-story-film-story-structure-baked-into-engine",
+      "source": [
+        {
+          "date": "2026-12-03",
+          "quote": "這個技能是可能套用在各種產品上的啊 其實整個 skill 都應該要確保是足夠通用的吧？跨產品都能根據情境自適應做出最完美的影片才對",
+          "ref": "workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS,workspace 第十一輪 session 轉達 owner 原文;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-product-story-film-generality.md「原文」)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "確保他研究出整個是通用的技能 但該維持的品質依然要維持 確保好的地方不會被改壞 確保整個影片依然可以如期絲滑,順暢,流暢 主要的問題應該就只有內容而已？",
+          "ref": "workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS,workspace 第十一輪 session 轉達 owner 原文;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-product-story-film-generality.md「原文」)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "此外原本的做影片 skill 會主動發現產品本身可能有一些 bug 或是跑版或是爆版\n然後主動自動在副本裡面修正並確保每個畫面看起來都合理且正常\n且可以完全表達影片想傳達的畫面看不出有任何 bug 或是破版或是奇怪的地方",
+          "ref": "DS session 對話 2026-12-03(159 收尾 session,本 chat)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "我覺得要確保種品質保障要維持甚至精益求精？\n然後依然要可以自己先讀懂產品到底在幹嘛？",
+          "ref": "DS session 對話 2026-12-03(159 收尾 session,本 chat)"
+        }
+      ],
+      "suggestion": "品質底線不動:quality-bar.md 條文、camlint / filmcheck / motioncheck 門檻、regress 鎖定一律不改(BL-124:user 2026-12-01「反正底線相關的改動都先不動」)。要做的五件:\n(1) 引擎和故事分開 —— 照 edit.md「目標介面」與「遷移步驟」2–4 做完(現在只做完第 1 步):故事、鏡頭清單、矩形、TAKES、CUTOUTS、RECAP_FRAMES 搬進 story 檔;title / montage / recap / logo 寫死的內容改參數;只屬於某支片的畫面(例:Bury)放 story/custom;cutCues 改通用輸出。不另發明鏡頭種類,MNP 實跑發現缺什麼再補。\n(2) 配樂與音效 —— score.py / audio_cut2.py 改讀故事的 sound.music(段落、氛圍、調性)與 sound.sfx(mark → 音效),缺 cue 不中斷(sound.md 已寫目標)。範例故事兩個版本重算:cue 清單相同、聲音逐取樣相同。\n(3) 畫面尺寸 —— output { w, h, fps } 由故事決定(現在 render.cjs:15 寫死 1920×1080、Film.tsx 用 1080p 座標);至少驗一種 16:9 以外的畫幅(例 9:16)做到定格。\n(4) 補畫素材評估關卡 —— 第 2 關(創意簡報、段落表)每段寫「觀眾要懂什麼 → 什麼畫面最能表達」,真實介面優先但不是唯一;列出哪幾段補畫、哪些考慮過不補、理由;補畫的界線:同一套視覺語言、不冒充真實品牌 / 裝置 / 人、不放與故事無關的氣氛圖。寫之前查 ≥3 家一手(M26),「收尾要在畫面上看到開頭痛點被解決」這類新主張同樣要有出處。\n(5) 故事指引改寫成「目的 + 標明出處的例子,例子來自不同類型的產品」:story.md:41 / :43 / :75 / :85、SKILL.md 原則 2。\n(6) 先讀懂產品(user 2026-12-03,保住):SKILL.md 第 1 步的產品研究與 story.md 第 0 節的產品檔案,仍是選故事之前的必做第一步;改寫成跟產品無關的寫法,但不刪、不縮。MNP 實跑時先交產品檔案再選故事。\n(7) 主動找出產品的錯並在副本修好(user 2026-12-03,維持並精益求精):(a) 流程寫明 —— 產品研究時與每個 take 拍完後,列出畫面上看得到的錯(功能錯、跑版、爆版:文字溢出或被截、元件重疊、被容器或取景裁切、空白或破圖、主控台錯誤);(b) 違反產品自己或 DS 規格的,在副本照規格修到畫面正常(判準同 capture.md「本來就要做,只是還沒接上」:照規格修是還原設計;規格沒寫的外觀 / 行為仍不得改,capture.md:41 不變);刻意的設計不改;每一處修正列進提案與交付(notes/repo.patch),並回報該 app 負責人,DS 的錯走 /consumer-feedback-triage,已回報過的不重報(SKILL.md:25);(c) 精益求精(AI 推導):capture.cjs 在每個 mark 與每段結尾用 DOM 做一次唯讀版面體檢,寫進 take 的 meta.json,filmcheck 加一個子命令列出來,跟 events / cadence 一樣「能從源頭修的就修好重拍」;寫之前先 grep DS 既有的版面量具能重用就重用(M23),並造一個故意溢出的對照組證明會紅(M32);體檢只讀不寫,已認可成片重算仍要逐格相同。品質底線(quality-bar.md)照 BL-124 不動:quality-bar.md:72「避開已知的設計系統 bug」在副本修好也算做到。\n驗收:golden test 逐像素相同、已認可成片重算逐格相同、camlint / filmcheck / motioncheck / regress 照舊過;用第二種類型的產品(workspace 的 MNP 片)實際走到風格定格與素材審查表,證明換故事只動 story 檔、風格檔、take 腳本、旁白稿(edit.md 遷移第 4 步)。與 BL-114 同批(同一個技能、同一套 golden test)。\nquality-bar.md:13 / :79 / :86 三條的字面用第一支片的產品名,但規則本身對單一產品的片自然不適用或仍成立,不擋通用;要不要改寫屬於底線,照 BL-124 先不動,user 自己提起才談(README 第 8 條)。",
+      "evidence": [
+        "補畫沒有評估關卡:SKILL.md:53 只寫「只有在能增加意義時，才補畫輔助素材」;capture.md:16 素材需求表有「需要補畫輔助素材」這個來源;SKILL.md:117-135 第 3 關素材需求表與第 6 關素材審查表都沒有逐段評估要不要補畫",
+        "鏡頭種類 = 第一支片的故事:edit.md:58-67 SHOTS 六種(type / flood / take / bury / recap / logo);edit.md:34 Film.tsx(879 行)故事與鏡頭畫法混在一起;edit.md:165 / :221 TypeView / FloodView / RecapView / LogoView 寫死內容;edit.md:213-223 遷移步驟只做完第 1 步(:220)",
+        "配樂寫死:sound.md:62-64 自己寫明;score.py:30-32 用 next() 取 buryStart / sink / buryEnd / reveal / collageClose / logo,缺任一個就 StopIteration 中斷;audio_cut2.py:1-4 另一支寫死 29 秒快剪版的拍點段落;edit.md:166 cutCues 排除的 mark 名稱寫在 Film.tsx",
+        "畫面尺寸寫死:render.cjs:15 viewport 1920×1080;Film.tsx 用 1080p 座標(例 :537);edit.md 目標介面有 output 欄位但未實作",
+        "規則用第一支片寫成:quality-bar.md:13(Chat、Tasks、Calendar)/ :79(聊天室窗格)/ :86(Chat → AI → Tasks → Calendar);story.md:41(產品串成同一件事)/ :43(暗轉亮)/ :75 / :85",
+        "已是通用的(不用改):capture.cjs 沒有產品字串;filmcheck.py 沒有鏡頭名;core/camera.ts 純函數;風格引擎不帶預設(BL-115);BRAND 參數化;tts.py 聲音是參數",
+        "先讀懂產品現況:SKILL.md:99-107 第 1 步產品研究(每個產品和功能、產品之間怎麼串、互動方式、只有它做得到的事、誰在用);story.md:5-23 第 0 節產品檔案(notes/product.md,每點附依據檔案路徑,實際把產品跑起來點過一遍)—— 已是必做第一步",
+        "找錯與處理現況(2026-12-03 查):找錯只靠人看 —— qc.md:44-52 每個鏡頭三張定格逐張看(半截文字或元件、被裁掉的標題或聚焦外框、設計系統的 bug…);程式沒有版面檢查(capture.cjs / filmcheck.py 沒有 overflow / 裁切 / 重疊檢測,filmcheck 只抓瞬變、捲動跳動、閃爍與自己會動的東西的節奏)。處理只寫避開 —— capture.md:41-42「改變產品的外觀或行為,讓畫面看起來比真的好」不可以、「讓已知的設計系統 bug 入鏡。要換一個狀態、換一個取景來避開;沒辦法避開時,交付時說一聲」;quality-bar.md:72 同義。技能沒有一句寫「在副本修好」—— user 說的「原本會主動在副本修正」是第一支片實際的做法,還沒寫成技能的步驟",
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-product-story-film-generality.md「分流紀錄」ws-1203-film"
+      ]
+    },
+    {
+      "id": "BL-217",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "order": 29,
+      "orderReason": "user 2026-12-03 在本 chat:「若可以這件事情要優先做」;查證可行(套件內容由鎖檔 SHA-512 把關,換下載來源不降低完整性)→ 160 在 BL-212(CI 紅,擋所有推送)修好之後第一件做",
+      "title": "(優先)下游產品的安裝與治理檢查要能用可設定的 npm registry 鏡像(公司內部 Artifactory / Nexus 等):DS 套件本身從鏡像裝沒問題,但發給下游的 7 支治理 / 安裝腳本把 registry.npmjs.org 寫死,還刻意清掉 npm_config_* 環境變數 —— 只能連鏡像的網路會在 setup 與治理檢查直接失敗",
+      "rootCause": "consumer-governance-hardcodes-canonical-npm-registry",
+      "source": [
+        {
+          "date": "2026-12-03",
+          "quote": "npm package 是否可以支援可設定的 registry mirror，若可以這件事情要優先做",
+          "ref": "DS session 對話 2026-12-03(159 收尾 session,本 chat)"
+        }
+      ],
+      "suggestion": "可行;做法屬工程 / 安全決策(AUTO),寫之前先查 ≥3 家一手(npm 官方 registry / replace-registry-host 文件、Artifactory 或 Nexus 的 npm 代理文件、pnpm / yarn 的鏡像設定)。\n(1) 唯一設定入口:消費端 repo 提交的一個設定(候選:治理設定檔的一個欄位,或 npm 標準的專案 .npmrc `registry=`;先查哪個與既有 BOM / 受管檔案邊界一致再定)。只收 https、網址不帶帳密、結尾斜線正規化;不從環境變數讀 —— governance-dependency-bootstrap.mjs:85 清掉 npm_config_* 是防惡意環境改寫來源,這條不放寬。沒設定 = 官方 registry,行為逐位元不變。\n(2) 寫死處全部改讀同一支解析函式(DS 與範本共用一份實作,M17):evidence 列的 7 支腳本 + provider-cli-toolchain.json 與其 schema。鎖檔 resolved 的比對改成「官方或設定的鏡像 origin + 同一條 /<name>/-/<file>.tgz 路徑」,integrity 仍必須等於 BOM 的 SHA-512(完整性邊界不變)。npm 預設會把鎖檔裡的官方網址換成設定的 registry(replace-registry-host)—— 先實測鏡像裝完鎖檔 resolved 實際寫成什麼,再定比對規則(M2:不信文件,驗實際輸出)。\n(3) 鏡像要認證時:只收憑證參照(指定環境變數名,或使用者 npmrc 裡該主機那一行),隔離 npmrc 只帶那一行;token 不進 repo、不進日誌。\n(4) 簽章與來源證明:npm audit signatures 讀 registry 的公鑰端點,來源證明讀 /-/npm/v1/attestations/…(verify-upgrade-provenance.mjs:706-707)。鏡像沒轉送這兩個端點時,先試直連官方只讀這兩份小 JSON;兩條都不通 → fail closed 並明說缺哪個端點,不默默跳過。\n(5) 測試兩面:本機起一個只轉送官方的假鏡像,設定後 setup:all 與治理檢查要過;鏡像回竄改過的 tarball 必紅(integrity 擋)、鏡像網址帶帳密或用 http 必紅;沒設定時既有測試逐字不變。\n(6) 範本 README 與 qijenchen-ds-init 說明怎麼設定;變更帳本 ds-changes.json 登記。DS 自己發版仍只發官方 registry,不在本項範圍。",
+      "evidence": [
+        "2026-12-03 grep(f7f55380,排除 node_modules / 鎖檔 / storybook-static):74 個檔寫死 registry.npmjs.org,大半是 DS 自己發版的腳本與紀錄;發給下游的(packages/design-system/product-template/manifest.json 對照 blob)有 7 支:scripts/governance-check.mjs、scripts/lib/governance-dependency-bootstrap.mjs、scripts/lib/verified-exact-npm-runtime.mjs、scripts/product-template-scaffold-lock.mjs、scripts/refresh-fork-launchers.mjs、scripts/verify-upgrade-evidence.mjs、scripts/verify-upgrade-provenance.mjs;另有 governance/provider-cli-toolchain.json(registry 欄)與 schemas/provider-cli-toolchain.schema.json(registry 是 const 官方網址)",
+        "強制連官方:governance-dependency-bootstrap.mjs:24 常數、:33-35 npm ci / audit signatures / audit 都帶 --registry=官方、:85 HOSTILE_NAME 清掉 NPM_CONFIG_* 與 npm_config_*、:241 隔離 npmrc 寫死 registry=官方;verify-upgrade-evidence.mjs:95 常數、:516 / :641 / :664 / :668 同樣帶官方",
+        "非官方即紅:packages/design-system/ds-canonical/fork/consumer/governance-check.mjs:558-559 鎖檔 resolved 不是官方 tarball 網址 → GOV-SUPPLY-001 BLOCKER、:1366 npm 執行環境同理;verified-exact-npm-runtime.mjs:35 / :618 / :657 / :667 / :715「outside the canonical registry contract」;product-template-scaffold-lock.mjs:206-207;refresh-fork-launchers.mjs:1218;verify-upgrade-provenance.mjs:422-423 來源證明不是從官方讀回就丟錯",
+        "完整性不靠網址:verified-exact-npm-runtime.mjs:719 註解「完整性邊界照舊是 lock 的 SHA-512」—— 換下載來源、integrity 照比,保護不降",
+        "DS 套件本身沒寫死:package.json bin 三個入口(cli-init.mjs、tools/codemods/cli.mjs、tools/visual-baseline/cli.mjs)grep registry 0 筆",
+        "待辦正本沒有既有的鏡像項(grep 鏡像 / mirror / Artifactory / Nexus / verdaccio:只有範本鏡像、技能鏡像等無關項)"
+      ]
+    },
+    {
+      "id": "BL-218",
+      "oldIds": [
+        "ws-1203-agent-scrim"
+      ],
+      "kind": "user-directed",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "order": 30,
+      "orderReason": "user 2026-12-03 在本 chat 對「AI agent 變成浮層時,它的遮罩要不要連並存 modal 也一起蓋住」選建議案(蓋住);跟 BL-215 改同一套遮罩程式(lib/overlay-coexistence.ts、agent-panel.tsx),160 做完 BL-215 的盒子幾何後接著做、一起驗收",
+      "title": "AI agent 浮層時,遮罩要蓋住面板以外的一切(含並存 modal 與 App Bar):現行層級把代理遮罩併進並存遮罩 z-30、落在並存 modal(z-40)之下 —— modal 亮著卻不能用(浮層開著時它已被抑制),與 user 2026-09-16「agent panel 底下會有滿版的遮罩」相反;這一格是 AI 從層級表推出來的漂移",
+      "rootCause": "agent-overlay-scrim-below-coexisting-modal-ai-derived",
+      "source": [
+        {
+          "date": "2026-12-03",
+          "quote": "照你建議，目前應該只有螢幕太小的情況會收到影響，對嗎？",
+          "ref": "DS session 對話 2026-12-03(159 收尾 session,本 chat)(回答「AI agent 變成浮層時,它的遮罩要不要連「並存 modal」也一起蓋住?」,建議案 = 蓋住 modal:浮層時遮罩蓋住面板以外的一切,點遮罩仍只關面板、modal 留著,並排不變)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "螢幕太小的時候不就是不想讓 ai agent 和左邊 modal 可以同時使用嗎？ 所以實作上也真的無法同時使用吧？ 因為該情況點擊 modal並無法正常反應 只會先關閉 ai agent而已 那這種情況不出現遮罩不是很奇怪嗎？？？？",
+          "ref": "owner 原話經 workspace 轉述(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十五則」);轉述不是核准,核准是上一條本 chat 的回答)"
+        },
+        {
+          "date": "2026-09-16",
+          "quote": "且此時該 agent panel 底下會有滿版的遮罩",
+          "ref": "packages/design-system/src/components/AgentPanel/agent-panel.spec.md:109-110(逐字見 v14「來源總帳(2026-09-16)」)"
+        }
+      ],
+      "suggestion": "範圍:user 問「目前應該只有螢幕太小的情況會收到影響,對嗎?」—— 對:只在 AI agent 放不下、變右側浮層時;放不下是當下算的(只開 AI agent:視窗 < 960;Right panel 也開著:< 1210;components/AppShell/app-shell.spec.md「版面規則」§3,:243-256),而且只有開著並存 modal 時畫面才不同;並排不變;沒有網址的一般確認框(z-50)本來就畫在浮層上面,不變。\n(1) SSOT:tokens/elevation/elevation.spec.md「疊放順序」把 AI agent 浮層的遮罩從第 3 列(並存遮罩 z-30)拆成新的一列,介於並存 modal(z-40)與 AI agent 浮層(z-[45])之間(值照該表登記規則定),「逐對裁示」加「AI agent 浮層遮罩 > 並存 modal」;components/Dialog/dialog.spec.md:301 改寫(刪「所以並存 modal 仍在它之上、面板之下」與 2026-10-14「並存 modal 可能有一部分露在浮層左側…在代理遮罩之上但被抑制」那段,改成被代理遮罩蓋住;點在它上面 = 點遮罩 = 只關 AI agent、modal 留著);components/AgentPanel/agent-panel.spec.md:97(形態表寫的 z-30)、:132 與 :447(不用 Sheet 的理由拿掉「遮罩壓過並存 modal」,保留 DismissableLayer 那條;z-50 的理由改成會跟一般 modal 同層);components/AppShell/app-shell.spec.md:303、:305(並存 modal 在面板與它的遮罩之下)。每處寫出處:user 2026-09-16 原話 + 2026-12-03 本 chat 的決定。\n(2) 實作:AI agent 浮層遮罩的兩段(AppShell 根節點那段 + 宿主那段 [data-agent-panel-scrim])都要畫在並存 modal 之上、面板之下 —— 並存定位框帶 transform 自成疊放脈絡(z-40),遮罩那段要在同一個比較層級上贏過它;沿用同一支 CoexistenceMask(加層級參數或由 AgentPanel 傳 className),不另造遮罩(M23)。點擊行為不變(2026-09-17 a 案:點遮罩只關面板、modal 留著)。先做 BL-215 的盒子幾何,再做本項。\n(3) 閘:scripts/dialog-coexistence-invariant.mjs 加兩面對照 —— 浮層開著時 modal 中心的 elementFromPoint = 代理遮罩、亮度 ÷ 拿掉所有遮罩的基準 < 1;關掉浮層後 modal 恢復亮、可點;並排時不變;舊行為(遮罩在 modal 下)要能讓這條紅。層級表的閘照新列登記;agent-url-registry-demo-invariant、app-shell-layout-invariant 照過。\n(4) 範例與基準圖:AppShell「並存對話框 — 任務助理放不下時(浮層)」的說明補「遮罩也蓋住對話框」;浮層 + 並存的範例(CoexistingDialogAgentOverlay、CoexistingDialogOpenOverlay、CoexistingDialogOpenStartAppBarOverlay)比對基準圖重生 —— 畫面語意 user 已定(AGENTS.md「Visual baseline」)。\n(5) 同類漂移掃描(owner 經 workspace 要求「順手檢查同類」):Dialog / AgentPanel / AppShell 三份 spec 標「AI 推導 / AI 建議 / 既有規格推得」的共 67 處(2026-12-03 grep:dialog 18、agent-panel 15、app-shell 34;elevation 0),逐處找同題的 user 原話(v14 來源總帳、governance/planning/2026-10-14-app-shell-layout-user-spec.md 的 U: / D: 列),判「一致 / 相反 / 原話沒涵蓋」;相反的照原話改並在交付時列給 user 看,原話沒涵蓋的不動、不造假議題(M36)。結果寫進本項 evidence。\n(6) 下游:完成後告訴 workspace(它記的是本編號)。",
+      "evidence": [
+        "漂移鏈逐處核對(2026-12-03,f7f55380):dialog.spec.md:301「AI agent 浮層自己的遮罩…也在 z-30,所以並存 modal 仍在它之上、面板之下」與同段 2026-10-14「並存 modal 可能有一部分露在浮層左側:它在代理遮罩之上(z-40 > z-30)但被抑制(inert)…(AI 推導…)」;elevation.spec.md:108 第 3 列成員「CoexistenceMask:並存 Dialog、並存 FileViewer、AI agent 浮層共用」;agent-panel.spec.md:132「Sheet 遮罩是 z-50,會壓過並存 modal」、:447「遮罩 z-50 壓過並存 modal」寫成負面理由;以上都沒有引 user 原話。user 2026-09-17 只改點擊(:113-118,a 案:並存 modal 時只關面板、modal 留著),沒改「滿版」",
+        "現況畫面(2026-12-03,Chrome for Testing 156 無頭版、DS 159 建置):「並存對話框開啟狀態(左側平台導覽列、浮層)」與「並存對話框 — 任務助理放不下時(浮層)」點入口鈕後,對話框亮著疊在代理遮罩上、露在浮層左側,其餘變暗 —— 就是本項要改的樣子",
+        "owner 07:01(UTC)原話逐字(workspace 第二十一則轉述,講 workspace Netlify 上的 Tasks —— 平台已把宿主那段縮到 App Bar、照 159 規格畫對):「兩者都會發生 ai agent 在沒有遮罩的情況下直接疊在 modal 上面的情況 這應該不符合規範吧？」→ owner 看到的正是 159 規格的畫法(modal 沒被代理遮罩蓋),並認為不符合;與本項 user 2026-12-03 的決定(浮層時遮罩蓋住 modal)同方向",
+        "workspace 第十五則:要 DS 開一項並給編號,記進 workspace 待辦;層級怎麼排由 DS 定(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十五則」)"
+      ]
+    },
+    {
+      "id": "BL-219",
+      "oldIds": [
+        "ws-1203-fab-proxy"
+      ],
+      "kind": "consumer-report",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "AI agent 入口鈕在 owner 的電腦上只有在 github.io 打不開(關閉面板後很難點開):同一包建置、同一則範例在 DS Netlify 正常 —— 誤判拖曳、遮罩、外框、建置版本都已排除(2026-12-03),剩 owner 電腦對 github.io 的處理(推論:本機 Chrome 157 那條路),要用畫面版探針在 github.io 上取證",
+      "rootCause": "agent-fab-hard-to-open-on-owner-machine-cause-unconfirmed",
+      "source": [
+        {
+          "date": "2026-12-03",
+          "quote": "ds 的 storybook 的 agent panel 的示意範例在我的電腦上就是有這個問題,agent panel 關閉之後再點擊入口一直點一直點都很難開,只有偶爾才能開",
+          "ref": "owner 原話經 workspace 轉述(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十七則」)"
+        },
+        {
+          "date": "2026-12-03",
+          "quote": "但是目前我看那個範例也有點問題，當modal開啟時,點擊 ai agent 入口處不會馬上開啟,很常一直點擊都沒有用沒有反應，這個東西曾經是好的，肯定就是某一版本被改壞了,反正查證root cause還有ssot,確認原則到底是啥",
+          "ref": "owner 07:39(UTC)原話經 workspace 轉述(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十一則」;「那個範例」= 同句前段的 DS GitHub Pages「開啟 modal 時若空間不足再開啟 AI agent」範例)"
+        }
+      ],
+      "valueGate": "①",
+      "suggestion": "(0) 已排除(2026-12-03,owner 口頭回報、經 workspace 轉述,見 evidence):a. 被誤判成拖曳 —— 比較頁四顆都打得開;b. 遮罩 —— ds-mask / platform-mask 都正常;c. Storybook 外框 —— github.io 的 iframe.html 直開也打不開;d. 建置版本 —— github.io 與 DS Netlify 載同一包(iframe-GBs2q6uy.js),而 DS Netlify 的同一則正常。不改拖曳判準、不併入 BL-215。影響範圍(workspace 2026-12-03):目前只影響 owner 在 github.io 上看 DS 範例;workspace 的產品在 Netlify,owner 在 Netlify 上入口鈕正常。\n(1) 剩下的變因只有網域:owner 的電腦對 github.io 的處理(memory reference_perf_validation_same_host.md 2026-09-15 記 github.io 在白名單、本機渲染,netlify.app 走隔離;現況沒有新資料)。owner 那台 Windows 開不了 DevTools,所以取證只能用畫面上的紀錄。\n(2) 畫面版探針(本 session 做好、本機驗過,檔案在交接資料夾 notes/bl219-probe/):fab-click-probe.js 掛在範例那一頁,左下角紀錄框(不擋點擊)每按一下記一行 —— 按下時最上層是誰、途中移動次數與最遠距離、放開位移、事件順序(down / got / up / lost / click、合成與否、click detail 與時間)、600ms 後有沒有打開,並列出瀏覽器版本、網域、視窗、外來 script 數;fab-probe-host.html 是承載頁,放在 ajenchen.github.io 底下(例:workspace 自己的 GitHub Pages)就能嵌入 DS github.io 的範例並自動掛上探針(同網域才掛得上)。2026-12-03 已把兩個檔的內容交給 workspace;workspace 不開自己 repo 的 GitHub Pages(公開出去、又是 repo / 帳號層級設定),改做書籤(workspace 07194ee),owner 回「拖不進去書籤列」(workspace 第二十六則)→ 承載頁與書籤兩條都走不通,走備案。160 做法:agent-panel.stories.tsx 加一則 test-only 範例 UrlRegistryDemoFabProbe(名稱「入口鈕畫面探針(網址註冊表)」;tags: ['test-only'],照 story-rules.md:50-55「Technical probe visibility」—— 不進側欄與 Autodocs、留在 story index 與直接網址;id 先定為 design-system-components-agentpanel-展示--url-registry-demo-fab-probe 並已告訴 workspace,改名要同時通知),render = 跟「網址註冊表」同一個 UrlRegistryScene,再把探針掛在範例的 document 上(紀錄框畫在畫面上、pointer-events none;樣式消費 DS token,不寫 hex 色碼與任意值,過 story / token 閘)。探針原文只有一個住處:該範例旁的 story 輔助模組(由 story 引入),不另放 scripts/user-probe/ 的第二份 —— owner 那台開不了 DevTools,Console 版用不到。紀錄框第一行有瀏覽器版本 / 視窗等因機器而異的字:先查視覺基準與 a11y 基線怎麼挑 story,不得讓它造成基準不穩(必要時自動跑時不畫環境行)。檢查:scripts/audit-content-quality.mjs --check、scripts/test-storybook-test-only-semantics.mjs、story 清單與 a11y 基線重生(work-process「本機檢查」)、照 work-process 第 8 點核對 story-rules。發版後(發版同意 user-release-consent,出處 infra/governance/release-workflow.json)把 github.io 上 iframe.html 的網址告訴 workspace 轉給 owner 點。\n(3) 修法:依探針證據定。紀錄顯示 DS 程式可控的(例:入口鈕收不到某個事件、被判成拖曳、click 被吞)才改元件,並補一支能在合成環境重現的閘、舊程式要紅;純環境造成(例:事件根本沒送到頁面、被別的東西攔下)而 DS 程式無從得知的,不改元件,把結論回 workspace、記進 historical-bugs.md「拖曳 vs 點擊」那一段。\n(4) 驗收:owner 在 github.io 的同一則點 10 次全開。",
+      "evidence": [
+        "DS 這台 Mac(Claude in Chrome、user 自己的 Chrome 158;兩個網址都 0 個 script[src*=thin-client]、0 個外來網域 script = 這台不走隔離):GitHub Pages 與 Netlify 正式站的 AgentPanel「示意(假資料)— 網址註冊表」,× 關面板後真實點擊入口鈕,各 10/10 打開;入口鈕事件全 isTrusted、pointerdown→up 1–3ms、up→click 0–1ms、位移 0、click detail 1(2026-12-03)",
+        "本機合成形狀(Playwright Chromium 147 無頭、DS 159 建置、各 3 輪;本 session scratchpad fab-input-shapes.mjs):A 正常 down→up→click 開×3(對照組);B down→move(-40,-40)→原地 up→click 沒開×3;C 5px 抖動 開×3;D up 座標 (0,0) 沒開×3;E pointerId 不一致 開×3;F click 比 up 早 開×3;G 只有 click 開×3;H 只有 mouse 事件 開×3 → 會點不開的只有被判成拖曳的 B、D",
+        "程式:packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx:406-407 途中任何一個 move 超過 DRAG_THRESHOLD 就 moved = true;:454-459 放開時 moved → swallowNextClick() 吞掉接著的 click 並 commit 位置",
+        "owner 環境:governance/memory/reference_perf_validation_same_host.md(2026-09-15):user 的另一台機器對 *.netlify.app 注入 thin-client-min.js(WebGL SwiftShader、hardwareConcurrency 22、DPR 1、視窗 958×910),github.io 在白名單本地渲染;:32-34 記 2026-09-16 同環境的輸入形狀 = pointermove 被丟 / 合併、click 晚一個 task。github.io 現在是否仍在白名單:沒有新資料",
+        "workspace 已在 GitHub Pages 用無頭與有顯示卡的 Chromium 158 各 10 次全開;DS 2026-12-03 Chrome for Testing 156 / 157 無頭版 10/10(BL-215 evidence)",
+        "git 歷史(2026-12-03 查,workspace 第十八則請 DS 確認):beta.131 以前入口鈕是 agent-fab.tsx(126 行)的一般 <button {...props}>,沒有任何 pointer 處理 = 不能拖、點了一定開;beta.132(a7b2be945,2026-09-16 00:40)首次可拖 —— 途中 move ≥ DRAG_THRESHOLD 才 moved(agent-panel-fab.tsx:396-397)、swallowNextClick 用 setTimeout(0) 清旗標(:358-364)、onUp 不看放開點(:437-445)、不放行 detail 0(:470-475);beta.133(a6194e705,2026-09-16 17:39)起 = 現行:onUp 先拿放開點跑一次 onMove(:449)、旗標改由下一次 pointerdown 清、detail 0 放行(:482)。→ owner 說的「以前好過」若指 9/16 以前,對應的是「不能拖」或只存在約 17 小時的 beta.132,兩者在形狀 B 下都會開(推論:現行版把「晚到的 click 漏過去照樣開」這條路堵住後,誤判的點擊從此一定被吞)",
+        "workspace 比較頁:ajenchen/workspace PR #64 預覽站 /tasks/fab-click-test.html(commit 5962535,純 HTML/JS、不載 DS;2ee8f38 照 DS git 查證更正標示:① = beta.132「剛能拖時的寫法(只用了一版)」、鍵盤 click 同 beta.132 不放行 detail 0,④ = beta.131 以前「不能拖」),四顆 40px 圓鈕 ① beta.132 邏輯 ② 現行 159 ③ 本項修法 ④ 一般按鈕;workspace 本機 Chromium 158:正常點擊四顆都開;形狀 B + 20ms 後才到的 click = ① 開、② 吞、③ 開;真拖 80px ①②③ 都吞;鍵盤 Enter 都開。workspace 記成 UP-41,ENG-19 第 ② 步在 160 升好後刪比較頁、照 UP-41 驗收(含「modal 開著時點入口鈕 10 次」)(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十八則」「第十九則」)",
+        "第 (0) 步結果(2026-12-03,workspace 第二十則轉述):owner 說比較頁「全部都正常」,①②③④ 都打得開;只有口頭結果、沒有截圖;比較頁在 workspace 的 Netlify,owner 那台 netlify.app 走隔離 → 否定「被誤判成拖曳」(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十則」)",
+        "DS 本機量(2026-12-03,Playwright Chromium 147 無頭、DS 159 建置、視窗 958×910 = owner 那台記錄的大小,AI agent 為浮層;本 session scratchpad fab-mask-stack.mjs):「網址註冊表」關面板後 0 個遮罩、入口鈕是最上層、5/5 打開;「並存對話框開啟狀態(左側平台導覽列、浮層)」關掉 AI agent 後 modal 還在,入口鈕所在層 z-20,兩段並存遮罩 z-30 的外框都蓋過入口鈕 —— AppShell 那段在入口鈕處挖圓角洞(弧線),宿主那段 clip-path = path(evenodd, \"M 0 0 H 900 V 831 H 0 Z M 48 0 H 900 V 831 H 48 Z\")(兩段直線,= BL-215 ① 的寫法);本機兩段都不在入口鈕那點的命中堆疊裡、5/5 打開。→ 宿主那段若在 owner 的電腦上命中判斷也跟著畫錯,點擊會落在遮罩上(推論,沒有 owner 實機資料)",
+        "DS 本機量(2026-12-03,同上條儀器與視窗;scratchpad fab-mask-stack2.mjs):「並存對話框 — 任務助理放不下時(浮層)」(關 AI agent 後開 ENG-1042 詳情)與「並存對話框開啟狀態(浮層)」也一樣 —— modal 開著時入口鈕所在層 z-20 在宿主那段(z-30,data-coexistence-mask-host)底下,宿主那段 clip-path 分別是 path(evenodd, M 0 0 H 900 V 831 H 0 Z M 0 0 H 900 V 831 H 0 Z)(整個讓出)與 path(evenodd, M 0 0 H 900 V 831 H 0 Z M 0 48 H 900 V 831 H 0 Z);三則都 5/5 打開、兩段都不在入口鈕那點的命中堆疊裡。→ 只要 modal 開著,入口鈕能不能被看見、被點到,全靠宿主那段的兩段直線讓出;owner 的電腦把這種 path 畫錯(BL-215 測試頁 ①),命中判斷有沒有一起錯 = 等 workspace 實機對照",
+        "版本(git,2026-12-03):宿主那段(CoexistenceMaskHostSegment、data-coexistence-mask-host、讓出用 path(evenodd, M0 0H…ZM x1 y1 H x2 V y2 H x1 Z))是 beta.155(50cb44a47,2026-11-30,BL-080)才加的;beta.154 是把一張遮罩傳到宿主(該版 overlay-coexistence.ts 註解記下游實測它疊到本體上),beta.153 以前遮罩只在 AppShell 裡一段、入口鈕靠圓角洞(弧線)露出。owner 說「曾經是好的、某一版本被改壞」,候選 = beta.154 / 155(推論,owner 沒說哪一版好)",
+        "owner 實機結果(workspace 第二十二則轉述,2026-12-03):workspace 的 ds-mask / platform-mask(PR #64 預覽站 Storybook 84e6144、iframe.html 直開、真的 DS 159 入口鈕、modal 開著、AI agent 浮層)兩則都正常 → 遮罩不是原因;08:58 那次 owner 原話:「我再開啟 ajenchen/github.io/design-system/?path=/story/design-system-components-agentpanel-展示--url-registry-demo 的那個agent panel 在 ds 的展示的示意（假資料）....的那個範例，一樣入口是十分難正常被點擊的」= 網址註冊表、Storybook 外框裡、沒有 modal。workspace 無頭 Chromium 158 跑同一個外框網址 10/10,事件 pointerdown → gotpointercapture → pointerup → lostpointercapture → click、全落在入口鈕(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十二則」)",
+        "DS 查(2026-12-03):github.io 由 .github/workflows/deploy-storybook.yml 在 main 的 CI 成功後、以該次 head_sha 建置(:21-34);遠端 main = v0.1.0-beta.159 = f7f55380;github-pages 最新部署 = f7f55380、2026-12-02T13:28:11Z success → github.io 就是 159,與 159 的 agent-panel-fab.tsx 沒有差別。DS 用 user 的 Chrome 158(Claude in Chrome,這台不走隔離)開同一個外框網址:預覽 iframe 980×208(外框下方面板佔高)、AI agent 為浮層,× 關面板後點入口鈕 10/10 打開,事件順序同上、全 isTrusted、click detail 1",
+        "owner 實機(workspace 第二十三、二十四則轉述,2026-12-03):甲 = github.io 的 iframe.html 直開網址註冊表 → 打不開;乙 = workspace 比較頁 ?frame(四顆鈕放進像 Storybook 的 iframe、在 workspace Netlify)→ 完全正常;DS Netlify(ajenchen-design-system.netlify.app)同一則 iframe.html → 正常。workspace 查過 github.io 與 DS Netlify 的 iframe.html 載同一包 iframe-GBs2q6uy.js → 同建置、同一則,只差網域。owner 那台 Windows 開不了 DevTools(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十三則」「第二十四則」)",
+        "畫面版探針本機驗證(2026-12-03,Playwright Chromium 147 無頭、DS 159 建置、958×910;交接資料夾 notes/bl219-probe/):直接掛在範例頁 —— 正常點擊兩次記成打開、最上層入口鈕;按下 → 40px 外 → 原地放開記成沒開、最遠 57px;對照組(透明 div 蓋住入口鈕)記成沒開、最上層是那個 div;紀錄框 pointer-events none。承載頁 fab-probe-host.html 在本機模擬同網域(承載頁與 storybook-static 同一個伺服器)嵌入網址註冊表,自動掛上探針,點 3 次都記到、0 個頁面錯誤",
+        "workspace 第二十五則(2026-12-03):書籤版探針(workspace 07194ee)在 github.io 那一頁本機驗證 —— 點兩次只掛一個框;關面板後點入口鈕 3 次,紀錄 3 行都是打開、按下時最上層入口鈕、移動 0 次、down > got > up > lost > click d1@0ms;第一行 Chrome/158 · ajenchen.github.io · 外來 script 0。已交 owner,等結果(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十五則」)",
+        "workspace 第二十六則(2026-12-03):owner 回「拖不進去書籤列」(可能是管理政策,或整個書籤編輯被關);workspace 不再請 owner 試別的書籤做法,請 DS 走備案、UP-41 改成等 160 的探針範例(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十六則」)",
+        "test-only 範例在建置裡仍可用網址直接開(2026-12-03 查 159 storybook-static/index.json):1285 筆中 115 筆標 test-only、都在 index 裡;例 design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay 標 test-only,就是 workspace 認出 owner 07:39 在 github.io 上看的那一則",
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十七則」"
       ]
     }
   ]
