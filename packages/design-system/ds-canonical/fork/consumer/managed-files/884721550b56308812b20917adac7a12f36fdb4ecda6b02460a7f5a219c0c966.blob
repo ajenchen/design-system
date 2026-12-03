@@ -35,8 +35,10 @@ reference (an environment variable, or that host's line in the user `~/.npmrc`) 
 into the isolated npm config. A lock `resolved` URL may be the official registry or the configured
 mirror for the same `/<name>/-/<file>.tgz`; `integrity` must still equal the lock / Release BOM
 SHA-512. Signing keys, provenance attestations, and advisories are read from the mirror first and
-from `registry.npmjs.org` when the mirror does not forward them; when neither answers, setup fails
-and names the endpoint. Without the file the official registry is used and nothing changes.
+from `registry.npmjs.org` when the mirror does not forward them; without forwarded keys, registry
+signatures and attestations are both still verified (official keys; Sigstore through the locked npm's
+bundled verifier). When neither answers or a check fails, setup fails and names it. Without the file
+the official registry is used and nothing changes.
 
 On Claude Code on the web the registry signature audit (`audit signatures`) also reaches the
 Sigstore TUF CDN (`tuf-repo-cdn.sigstore.dev`). In a Setup script run it was reached directly (no

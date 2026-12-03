@@ -2,6 +2,16 @@
 /**
  * scripts/verify-fresh-consumer-from-packed-release.mjs — 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,與 BL-217 (5) 同批)
  *
+ * @gate-contract
+ *   保證: 用本 commit 打包的三個套件,經公司鏡像設定(governance/npm-registry.json → 本機 TLS 假鏡像)建出的全新產品專案,
+ *         真 npm 安裝 → setup:all(鎖定安裝 + 簽章 + 來源證明 + 弱點 + 治理檢查)→ build 全部通過;鎖檔每筆 resolved 都在鏡像底下,
+ *         兩個 @qijenchen 套件的 integrity 等於本 commit 打出的位元組。發布前就抓到「下游一裝就擋」(tar 公告那次 CI 全綠)。
+ *   紅: 下方步驟 5 的四個對照組每次都跑、各自必紅且指名:(a) 拿掉 round9 兩列 accepted-risk → not-in-allowlist 兩個網址;
+ *       (b) http:// → GOV-NPM-REGISTRY-001;(c) 網址帶帳密 → GOV-NPM-REGISTRY-001 且不印密碼;(d) 鏡像送竄改過的 tarball → SHA-512 擋。
+ *       任一對照組沒紅 = 本閘紅(exit 1);要改的列不在消費端副本、打包不是恰好一個 tgz = 儀器失效(exit 2),不讀成通過。
+ *   綠: 沒弄壞時主流程全過、四個對照組照預期紅、worktree 回到乾淨;鎖檔與打包位元組固定,重跑結果相同
+ *       (上游 registry 暫時缺套件時 npm 原文照印、紅在安裝那一步,不會被讀成通過)。
+ *
  * 為何存在(user 2026-12-03:「要確保 npm package 也能正常建置等價環境」):tar 新公告讓下游 setup:all 紅,DS 的 CI 卻全綠 ——
  * 發布前沒有任何一道真的「打包 → 全新專案 → 真 npm 安裝 → setup:all(含依賴安全檢查)→ build」。
  * test-product-template-init.mjs 只比對檔案、git / npm 是替身;夜間 harness 只驗 DS 自己;範本 repo 的 audit.yml 不跑依賴稽核;

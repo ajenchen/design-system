@@ -217,8 +217,18 @@ network that can reach only a company mirror commits one file, `governance/npm-r
 - Signatures, provenance, and the vulnerability audit read three small endpoints: `-/npm/v1/keys`,
   `-/npm/v1/attestations/…`, and `-/npm/v1/security/advisories/bulk`. They are asked from the mirror
   first; a mirror that does not forward one of them is answered by a direct read of that one endpoint
-  on `registry.npmjs.org`. When neither answers, setup stops and names the missing endpoint
+  on `registry.npmjs.org`. When the mirror does not forward `-/npm/v1/keys`, setup verifies the same two
+  things `npm audit signatures` verifies: every registry signature against the official keys, and every
+  package attestation (signed name and SHA-512 against the lock, publish keys, then the Sigstore
+  signature, certificate, and transparency log through the sigstore bundled with the locked npm; its
+  trust root comes from `tuf-repo-cdn.sigstore.dev`, as for `npm audit signatures`). When an endpoint
+  answers from neither place, or a signature or attestation fails, setup stops and names it
   (`GOV-NPM-REGISTRY-002`); no check is skipped.
+- The GitHub-hosted workflows in this template (`Verify consumer` in `audit.yml`, the upgrade receiver
+  `sync-design-system.yml`) are given no mirror token: they work through the mirror only when GitHub's
+  runners can reach it and it serves reads without a token. With a company-internal mirror, or one that
+  needs a token, run `setup:all` and upgrades on machines inside that network (docs/04-ds-upgrade.md,
+  "Where to run an upgrade").
 - Plain `npm` commands you run yourself (`npm install --package-lock-only`, `npm install` after
   `create-app`) do not read this file: put the same `registry=` line (and the token line) in your
   user `~/.npmrc`, or pass `--registry=<same URL>`. The project `.npmrc` stays managed.

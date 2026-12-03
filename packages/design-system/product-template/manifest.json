@@ -1075,7 +1075,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "478f8eabaf9186d1f3c616f40260a016e64069ad4eeb95a7ffed5b1b6a0fc84c",
+      "sha256": "3ddd784d148dc51d7a01f464deef1b2fe809d1cb4b0fa29e12a4da00b02a297d",
       "mode": "644"
     },
     {
@@ -1145,7 +1145,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "d2aef100ac2334bcf7f093e6ecb498e0c8a5cc99be32e397338023c0cf05e121",
+      "sha256": "4e442e58f0e751148048cbc771a66f28715b3e35b36490af66a3c11b13863ea3",
       "mode": "644"
     },
     {
@@ -1220,12 +1220,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "1f18e9d8ef797f8fe40bb5cb7a43b41509cd99c18ab7661de4229f51883e6c35",
+      "sha256": "405e08dab0125cbd19b1197cfed355f4665aa343a22bb2f457d5832e5a3ed7d8",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "8f041146851befcf85dfa077e31d396a7c1f1b9ec25706e0490feab30ef50a4b",
+      "sha256": "98e2f81a694daed3389313283f5b55321eaee92331bce6bd4d52d7b4a5811524",
       "mode": "644"
     },
     {
@@ -1360,7 +1360,7 @@
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "1303a139d51a41922e1f43a2f5e239ffb6c6f1f811e65bd5fd092196c38ab6cd",
+      "sha256": "fa1c2fd7422f2539ff9aa2d22303a9e32d849817572cc7e5ad7982a337922c43",
       "mode": "644"
     },
     {
@@ -1370,7 +1370,7 @@
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "sha256": "79a9488373d35e0754aee5f764cf2c294c40d8b4a73d702863858c0629753686",
+      "sha256": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
       "mode": "644"
     },
     {
@@ -1475,7 +1475,7 @@
     },
     {
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "sha256": "daf3342ba5e270bb51a2300560a0a091cdd8a3b7a2fcae0aebf6ece04aa71907",
+      "sha256": "67d2b86696eb9f3473c2d0efb41010580c8c94f46cf2898589e3491422d9811c",
       "mode": "644"
     },
     {

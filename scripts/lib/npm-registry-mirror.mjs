@@ -67,8 +67,10 @@ function exactKeys(value, required, optional, label) {
  */
 export function normalizeNpmRegistryUrl(value, label = 'npm registry') {
   if (typeof value !== 'string' || value.length === 0 || value.length > MAX_URL_LENGTH) fail(`${label} must be a non-empty URL string`)
-  // eslint-disable-next-line no-control-regex
-  if (/[\s\u0000-\u001f\u007f]/.test(value)) fail(`${label} must not contain whitespace or control characters`)
+  // 空白與控制字元(U+0000–U+001F、U+007F)逐字元判,不用含控制字元範圍的 regex(免 eslint no-control-regex 豁免)
+  if ([...value].some((ch) => /\s/.test(ch) || ch.codePointAt(0) <= 0x1f || ch.codePointAt(0) === 0x7f)) {
+    fail(`${label} must not contain whitespace or control characters`)
+  }
   if (value.includes('?') || value.includes('#')) fail(`${label} must not carry a query or fragment`)
   let url
   try { url = new URL(value) } catch { fail(`${label} is not a valid absolute URL`) }

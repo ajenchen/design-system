@@ -291,7 +291,7 @@ function canonicalProvenance(value, label = 'upgrade provenance') {
   invariant(SHA256.test(value.bomSha256 || '') && value.releaseAssetDigest === `sha256:${value.bomSha256}`, `${label} immutable Release BOM binding is invalid`)
   invariant(SHA256.test(value.releaseSetSha256 || ''), `${label}.releaseSetSha256 is invalid`)
   // 兩個 finalizer evidence 資產屬 opt-in 高保證車道 —— 已 retired ceremony,標準 six-file
-  // release 不產生(producer 端 verify-upgrade-provenance.mjs:660-661 即輸出 null,並將其排除
+  // release 不產生(producer 端 verify-upgrade-provenance.mjs:667-668 即輸出 null,並將其排除
   // 出 releaseSetSha256)。契約:**有值 → 必為 sha256(present-but-wrong 仍 fail-closed);
   // 無值 → 必為 null(key 不得缺席,exactKeys 守閉合 shape);且兩者必成對**(對齊 producer
   // 配對律)。2026-08-05 修:原本無條件要求 sha256 → 標準 release 的 consumer 自動升級
@@ -806,7 +806,8 @@ export async function reconstructExpectedUpgrade({
       ]), { cwd: sandbox, env: npmEnv, label: 'verified exact npm security pin migration (recompute the lock after aligning the template-managed pins)' })
     }
     const installedOverlayReceipt = npmRuntime.applyInstalledSecurityOverlay(sandbox)
-    // 鏡像沒轉送公鑰端點時改以官方公鑰在本行程驗(governance-dependency-bootstrap.mjs「鏡像的唯讀端點」),結果同一個形狀。
+    // 鏡像沒轉送公鑰端點時改以官方公鑰驗 registry 簽章與 attestation(兩件都驗,與 npm audit signatures 相同;
+    // governance-dependency-bootstrap.mjs「鏡像的唯讀端點」),結果同一個形狀。
     const { result: auditReport } = await runPolicyRegistrySignatureAudit({
       root: sandbox,
       cli,

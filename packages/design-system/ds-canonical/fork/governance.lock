@@ -847,7 +847,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/npm-registry-mirror.mjs",
-      "sha256": "79a9488373d35e0754aee5f764cf2c294c40d8b4a73d702863858c0629753686",
+      "sha256": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": null
@@ -863,7 +863,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
-      "sha256": "79a9488373d35e0754aee5f764cf2c294c40d8b4a73d702863858c0629753686",
+      "sha256": "33006d8fade916016647437729b60d62f7641c5e88ced327b401518715391317",
       "source": "scripts/lib/npm-registry-mirror.mjs",
       "classification": null,
       "destination": "scripts/lib/npm-registry-mirror.mjs"
@@ -935,7 +935,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "1303a139d51a41922e1f43a2f5e239ffb6c6f1f811e65bd5fd092196c38ab6cd",
+      "sha256": "fa1c2fd7422f2539ff9aa2d22303a9e32d849817572cc7e5ad7982a337922c43",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1095,7 +1095,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "1f18e9d8ef797f8fe40bb5cb7a43b41509cd99c18ab7661de4229f51883e6c35",
+      "sha256": "405e08dab0125cbd19b1197cfed355f4665aa343a22bb2f457d5832e5a3ed7d8",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1135,7 +1135,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/9791c85388d2e2e2bd564e2550fadc3351c4c960a47ce838098afcba7544eb90.blob",
-      "sha256": "daf3342ba5e270bb51a2300560a0a091cdd8a3b7a2fcae0aebf6ece04aa71907",
+      "sha256": "67d2b86696eb9f3473c2d0efb41010580c8c94f46cf2898589e3491422d9811c",
       "source": "scripts/verify-upgrade-evidence.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-evidence.mjs"

@@ -24,11 +24,14 @@ import {
 } from './lib/npm-registry-mirror.mjs'
 import {
   GOVERNANCE_DEPENDENCY_NPM_STEPS,
+  checkNpmAttestationBundles,
   createIsolatedGovernanceNpmEnvironment,
+  npmPackagePurl,
   governanceDependencyNpmSteps,
   registryLockedPackages,
   runPolicyRegistrySignatureAudit,
   runPolicyVulnerabilityAudit,
+  verifyLockRegistryAttestations,
   verifyLockRegistrySignatures,
   verifyRegistrySignature,
 } from './lib/governance-dependency-bootstrap.mjs'
@@ -250,7 +253,12 @@ test('signature audit: mirror serves keys → npm against the mirror; mirror lac
   const calls = []
   const common = { root: '/r', cli: '/cli', environment: {}, runner: null, errorPrefix: 'T', registryPolicy: policy, registryCredential: null, baseEnvironment: {}, report: () => {} }
   const runSignatureAudit = (registry) => { calls.push(['npm', registry]); return { invalid: [], missing: [] } }
-  const verifyLock = async ({ keys }) => { calls.push(['verify', keys.length]); return { verified: 1 } }
+  const verifyLock = async ({ keys, verifyAttestations }) => {
+    // 必修 4(2026-12-03):官方公鑰那條路一定帶 attestation 驗證器,不能只驗簽章
+    assert.equal(typeof verifyAttestations, 'function', 'the official-keys path must verify attestations too')
+    calls.push(['verify', keys.length])
+    return { verified: 1, attestedPackages: 0, verifiedAttestationBundles: 0 }
+  }
   let result = await runPolicyRegistrySignatureAudit({ ...common, runSignatureAudit, verifyLock, readKeys: async () => ({ ok: true, keys: [{}] }) })
   assert.equal(result.source, 'mirror')
   assert.deepEqual(calls.splice(0), [['npm', MIRROR]])
@@ -313,4 +321,106 @@ test('provenance readback: mirror first, official when the mirror does not forwa
   assert.throws(() => verifiedProvenanceStatement(audit, expected, { registry: MIRROR, attestations: [] }), /non-canonical registry/, '沒設定鏡像時鏡像回的證明必紅')
   assert.throws(() => verifiedProvenanceStatement(audit, expected, { registry: MIRROR, attestations: [] }, { registryPolicy: policy }), /no attestation bundles/, '設定的鏡像通過 registry 檢查')
   assert.throws(() => verifiedProvenanceStatement(audit, expected, { registry: 'https://evil.example/', attestations: [] }, { registryPolicy: policy }), /non-canonical registry/)
+})
+
+// ── 必修 4(2026-12-03 規格核對):鏡像不轉送公鑰時,attestation 照驗(與 npm audit signatures 同一組檢查)──
+// 真網路的兩面(vite@6.4.5 真 bundle:原樣 → 綠、DSSE 簽章改一個字 → sigstore「tlog entry signature mismatch」紅、
+// subject sha512 改掉 → 本行程紅)記在實作報告;這裡是不連網的部分:資料比對逐條兩面,sigstore 那一步以替身驗接線。
+const attestationFixture = ({ name = '@s/b', version = '2.0.0', text = 'b', keyid = null, subjectName, digest, integratedTime = 1_700_000_000 } = {}) => {
+  const integrity = `sha512-${createHash('sha512').update(text).digest('base64')}`
+  const statement = { subject: [{ name: subjectName ?? npmPackagePurl(name, version), digest: { sha512: digest ?? createHash('sha512').update(text).digest('hex') } }] }
+  const bundle = {
+    dsseEnvelope: { payload: Buffer.from(JSON.stringify(statement)).toString('base64'), signatures: [{ keyid: keyid ?? '', sig: 'c2ln' }] },
+    verificationMaterial: { tlogEntries: [{ integratedTime: String(integratedTime) }] },
+  }
+  return { name, version, integrity, body: { attestations: [{ predicateType: 'https://slsa.dev/provenance/v1', bundle }] } }
+}
+
+test('attestation data checks (pacote algorithm): subject name / sha512 / keyid / key expiry each fail closed, a matching bundle is passed on', () => {
+  const key = { keyid: 'SHA256:k', key: 'AAAA', expires: null }
+  const ok = checkNpmAttestationBundles({ ...attestationFixture(), keys: [key] })
+  assert.deepEqual(ok.failures, [])
+  assert.equal(ok.items.length, 1)
+  assert.equal(npmPackagePurl('@s/b', '2.0.0'), 'pkg:npm/%40s/b@2.0.0')
+  const fail = (fixture, keys, pattern) => {
+    const result = checkNpmAttestationBundles({ ...fixture, keys })
+    assert.equal(result.items.length, 0)
+    assert.match(result.failures.join('\n'), pattern)
+  }
+  fail(attestationFixture({ subjectName: 'pkg:npm/%40s/b@2.0.1' }), [key], /signed subject pkg:npm\/%40s\/b@2\.0\.1 is not pkg:npm\/%40s\/b@2\.0\.0/)
+  fail(attestationFixture({ digest: '0'.repeat(128) }), [key], /differs from the lock integrity/)
+  fail(attestationFixture({ keyid: 'SHA256:other' }), [key], /keyid SHA256:other has no official public key/)
+  fail(attestationFixture({ keyid: 'SHA256:k' }), [{ ...key, expires: '2020-01-01T00:00:00.000Z' }], /expired/)
+  fail({ ...attestationFixture(), body: { attestations: [] } }, [key], /lists no attestation/)
+  const malformed = attestationFixture()
+  malformed.body.attestations[0].bundle.dsseEnvelope.payload = 'not-json'
+  fail(malformed, [key], /malformed DSSE envelope/)
+})
+
+const stubNpmRuntime = () => {
+  // npm runtime 替身:只放一個 sigstore,createVerifier 依 tufCachePath 與 bundle 標記決定結果(驗接線,不驗密碼學)
+  const root = scratch()
+  const sigstore = join(root, 'npm/node_modules/sigstore')
+  mkdirSync(sigstore, { recursive: true })
+  mkdirSync(join(root, 'npm/bin'), { recursive: true })
+  writeFileSync(join(root, 'npm/package.json'), JSON.stringify({ name: 'npm', version: '11.19.0' }))
+  writeFileSync(join(sigstore, 'package.json'), JSON.stringify({ name: 'sigstore', main: 'index.js' }))
+  writeFileSync(join(sigstore, 'index.js'), `
+exports.createVerifier = async ({ tufCachePath, keySelector }) => {
+  if (process.env.STUB_TUF_DOWN === '1') throw new Error('error refreshing TUF metadata')
+  if (!require('node:fs').existsSync(tufCachePath)) throw new Error('tuf cache path missing')
+  return { verify: (bundle) => {
+    const keyid = bundle.dsseEnvelope.signatures[0].keyid
+    if (keyid && !keySelector(keyid)) throw new Error('no key for ' + keyid)
+    if (bundle.tampered) throw new Error('signature verification failed')
+  } }
+}
+`)
+  return join(root, 'npm/bin/npm-cli.js')
+}
+
+test('attestation verification: mirror first, official when the mirror does not forward, sigstore rejects a tampered bundle, a missing trust root fails closed', async () => {
+  const policy = mirrorPolicy()
+  const cli = stubNpmRuntime()
+  const key = { keyid: 'SHA256:k', key: 'AAAA', expires: null }
+  const fixture = attestationFixture({ keyid: 'SHA256:k' })
+  const item = { name: fixture.name, version: fixture.version, integrity: fixture.integrity, attestations: { url: `${CANONICAL_NPM_REGISTRY}-/npm/v1/attestations/@s%2fb@2.0.0` } }
+  const urls = []
+  const request = ({ mirror = true, official = true, tampered = false } = {}) => async (url) => {
+    urls.push(url)
+    if ((url.startsWith(MIRROR) && !mirror) || (url.startsWith(CANONICAL_NPM_REGISTRY) && !official)) throw new Error('HTTP 404')
+    const body = structuredClone(fixture.body)
+    if (tampered) body.attestations[0].bundle.tampered = true
+    return { body: Buffer.from(JSON.stringify(body)) }
+  }
+  const common = { packages: [item], policy, keys: [key], cli, root: scratch(), childEnvironment: { ...process.env, STUB_TUF_DOWN: '0' } }
+  // 綠:鏡像有轉送 → 只讀鏡像
+  assert.deepEqual(await verifyLockRegistryAttestations({ ...common, request: request() }), { verified: 1, bundles: 1 })
+  assert.deepEqual(urls.splice(0), [`${MIRROR}-/npm/v1/attestations/@s%2fb@2.0.0`])
+  // 綠:鏡像沒轉送 → 直連官方只讀那一份
+  assert.deepEqual(await verifyLockRegistryAttestations({ ...common, request: request({ mirror: false }) }), { verified: 1, bundles: 1 })
+  assert.deepEqual(urls.splice(0), [`${MIRROR}-/npm/v1/attestations/@s%2fb@2.0.0`, `${CANONICAL_NPM_REGISTRY}-/npm/v1/attestations/@s%2fb@2.0.0`])
+  // 紅:bundle 被竄改 → sigstore 拒絕,指名套件
+  await assert.rejects(verifyLockRegistryAttestations({ ...common, request: request({ tampered: true }) }), /GOV-NPM-REGISTRY-002:npm attestation verification failed for 1 bundle\(s\):\n {2}@s\/b@2\.0\.0 attestation 1 .*signature verification failed/s)
+  // 紅:兩邊都讀不到 → 指名兩個端點
+  await assert.rejects(verifyLockRegistryAttestations({ ...common, request: request({ mirror: false, official: false }) }), /attestations unavailable from the mirror and from https:\/\/registry\.npmjs\.org\/ \(mirror .*; official .*\)/s)
+  // 紅:Sigstore 信任根取不到 → fail closed,不當成驗過
+  await assert.rejects(verifyLockRegistryAttestations({ ...common, childEnvironment: { ...process.env, STUB_TUF_DOWN: '1' }, request: request() }), /Sigstore trusted root is unavailable.*never skipped/s)
+})
+
+test('lock verification never drops attestations: attested packages go to the verifier, and without one it fails closed', async () => {
+  const { key, sign } = signingFixture()
+  const root = scratch()
+  const policy = mirrorPolicy()
+  const integrity = `sha512-${createHash('sha512').update('b').digest('base64')}`
+  writeFileSync(join(root, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { '': { name: 'p' }, 'node_modules/b': { version: '2.0.0', resolved: `${MIRROR}b/-/b-2.0.0.tgz`, integrity } } }))
+  const attestations = { url: `${CANONICAL_NPM_REGISTRY}-/npm/v1/attestations/b@2.0.0`, provenance: { predicateType: 'https://slsa.dev/provenance/v1' } }
+  const request = async () => ({ body: Buffer.from(JSON.stringify({ versions: { '2.0.0': { dist: { integrity, signatures: [{ keyid: key.keyid, sig: sign(`b@2.0.0:${integrity}`) }], attestations } } }, time: { '2.0.0': '2024-01-01T00:00:00.000Z' } })) })
+  const seen = []
+  const receipt = await verifyLockRegistrySignatures({ root, policy, keys: [key], request, verifyAttestations: async (packages) => { seen.push(...packages); return { verified: packages.length, bundles: 2 } } })
+  assert.deepEqual(seen.map((item) => `${item.name}@${item.version}`), ['b@2.0.0'])
+  assert.equal(seen[0].attestations.url, attestations.url)
+  assert.equal(receipt.attestedPackages, 1)
+  assert.equal(receipt.verifiedAttestationBundles, 2)
+  await assert.rejects(verifyLockRegistrySignatures({ root, policy, keys: [key], request }), /1 package\(s\) carry npm attestations but no attestation verifier was given/)
 })
