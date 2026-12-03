@@ -12,7 +12,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, ItemContent, itemPrefixAlignVariants, ROW_PADDING_BY_SIZE, rowEndSuffixStyle } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, ROW_PADDING_BY_SIZE, rowEndSuffixStyle } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -229,6 +229,11 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
 
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
 
+    // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明;停用的列照舊包容器,吃容器的 opacity-disabled)
+    const hoverRevealEnd = !tag && !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
+      && endContent.type === ItemSuffix && endContent.props.hoverReveal === true
+      ? endContent : null
+
     // ── Message variant(沒有結果 / 沒有選項 / 載入中)──
     if (message) {
       return (
@@ -381,7 +386,12 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           descriptionClassName={cn(descClampClass || 'break-words')}
         />
 
-        {(tag || endContent || switchIndicator) && (
+        {hoverRevealEnd ? (
+          // 列尾只有一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`,例 AgentPanel 對話列的改名 / 刪除)→ 它直接當本列的右端後綴,不再包下面那層容器:
+          // 那層有自己的補距、又吃列的 gap,包著的話後綴收起(寬 0)時那段仍佔位,字提早截斷(BL-221;item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+          // 與內容的最小距離改由它自己的 rowPaddingEnd 給(同一個運算式 MENU_ITEM_PX),只在出現時才佔。
+          React.cloneElement(hoverRevealEnd, { rowPaddingEnd: hoverRevealEnd.props.rowPaddingEnd ?? MENU_ITEM_PX })
+        ) : (tag || endContent || switchIndicator) && (
           // @row-slot-handcraft-allow: MenuItem 自身即 row primitive（item-anatomy Family 1 owner），此 tag/endContent 容器是 MenuItem 自有 suffix slot 實作，非外部 consumer hand-craft → 不再 wrap ItemSuffix
           // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
           // 傳的是 cva 寫內距的同一個運算式(MENU_ITEM_PX),容器換 `--item-px`(Command `gutter="surface"` 等)時一起動;

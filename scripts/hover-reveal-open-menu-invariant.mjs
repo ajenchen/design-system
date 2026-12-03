@@ -75,11 +75,10 @@ const CASES = [
   { name: '側欄', id: 'design-system-components-sidebar-展示--mixed-content', trigger: '#storybook-root button[aria-label="更多動作"][aria-haspopup="menu"]' },
   { name: '樹', id: 'design-system-components-treeview-展示--row-actions', trigger: '#storybook-root [role="gridcell"] button[aria-label="更多動作"][aria-haspopup="menu"]' },
 ]
-// ⋯ 所在的那一層 hoverReveal 後綴(帶 opacity-0 的最近祖先)的 computed opacity
+// ⋯ 所在的那一層 hoverReveal 後綴(ItemSuffix 標的 data-hover-reveal 最近祖先)的 computed opacity
+//(BL-221 起收起 = 寬 0 + 透明,class 從 opacity-0 換成 hover-reveal-collapsed;認屬性不認 class)
 const suffixOpacity = (sel) => pg.evaluate((s) => {
-  const btn = document.querySelector(s)
-  let el = btn
-  while (el && !(el.classList && el.classList.contains('opacity-0'))) el = el.parentElement
+  const el = document.querySelector(s)?.closest('[data-hover-reveal]')
   return el ? getComputedStyle(el).opacity : 'no-suffix'
 }, sel)
 const settle = () => pg.evaluate(() => { window.__hrSettle = { k: '', n: 0 } }).then(() => pg.waitForFunction((sel) => {

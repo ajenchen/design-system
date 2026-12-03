@@ -1694,7 +1694,8 @@ const SidebarMenuButton = React.forwardRef<
      * 規則對齊 Input.endSlot canonical:90% case 用 `inlineActions` 宣告式 API,
      * 10% config 表達不出時走 slot。
      *
-     * Padding budget:slot mode 預留 1 icon 寬度的 paddingRight(覆寫多 icon 寬度需 consumer 自控 className)。
+     * Padding budget:slot mode 量插槽實際寬度預留 paddingRight(不需 consumer 再用 className 補;
+     * 滑過才出現時寫死的 `!pr-` 會讓收起時也佔位,違反 item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
      * Reveal / collapsed-hide / 絕對定位 chrome 跟 inlineActions 共用,consumer 不需重做。
      */
     inlineActionsSlot?: React.ReactNode
@@ -1783,16 +1784,36 @@ const SidebarMenuButton = React.forwardRef<
     const hasActions = !isDisabled && (hasSlot || (!!inlineActions && inlineActions.length > 0))
 
     // 計算 suffix 所佔寬度:N×icon + (N-1)×gap-2(8px),再加後綴與 label 之間的最小距離
-    // Slot mode 預設按 1 icon 預留(consumer 寬度自控)
+    // Slot mode 量插槽實際寬(BL-221 起;之前按 1 icon 預留、多顆由 consumer 用 className 寫死 `!pr-` ——
+    // 寫死的那份不跟出現條件走,滑過才出現時收起也佔位)。量後綴的 scrollWidth:收起時盒子寬 0、內容仍排著,scrollWidth 就是內容寬;
+    // 量到之前(第一次 layout 前 / SSR)先按 1 icon 估。
     const iconSz = ICON_SIZE[size ?? "md"]
+    const suffixRef = React.useRef<HTMLSpanElement>(null)
+    const [slotWidth, setSlotWidth] = React.useState<number | null>(null)
+    React.useLayoutEffect(() => {
+      const el = suffixRef.current
+      if (!hasSlot || !el) return
+      const measure = () => { if (el.scrollWidth > 0) setSlotWidth(el.scrollWidth) }
+      measure()
+      if (typeof ResizeObserver === "undefined") return
+      const ro = new ResizeObserver(measure)
+      for (const child of Array.from(el.children)) ro.observe(child)
+      return () => ro.disconnect()
+    }, [hasSlot, inlineActionsSlot])
     const n = hasSlot ? 1 : (inlineActions?.length ?? 0)
-    const suffixContentWidth = n > 0 ? n * iconSz + (n - 1) * 8 : 0
+    const suffixContentWidth = hasSlot && slotWidth !== null ? slotWidth : n > 0 ? n * iconSz + (n - 1) * 8 : 0
     // Button 的 paddingRight = loose(後綴到列右緣)+ suffix 寬度 + loose(後綴到 label 的最小距離 = 列的右內距,
     // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」—— 修前最後一段是 gap-2 = 8)
     // 用 CSS calc 表達 loose token,不硬寫 px(loose 會隨 density 變)
     const buttonPaddingRight = hasActions
       ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + var(--layout-space-loose))`
       : undefined
+    // 滑過才出現(actionsReveal="hover")的列尾動作**沒出現不佔位**(2026-12-03 user,BL-221;item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
+    // 後綴絕對定位、不在列鈕的排版裡,預留在列鈕的右內距 —— 收起時只留 cva 的 loose(字用滿整列),出現時才讓出上面那一段(字截斷讓位)。
+    // 出現條件 = 後綴 ItemSuffix hoverGroup="menu-item" 那三條(滑過這一列 / 列裡有鍵盤焦點 / 後綴裡的選單開著),逐字同
+    // item-anatomy.tsx SUFFIX_HOVER_REVEAL_BY_GROUP["menu-item"] + SUFFIX_HOVER_REVEAL_BASE(兩邊不同步 = 動作蓋到字或字讓出空位;
+    // scripts/hover-reveal-no-reserve-invariant.mjs 量側欄這一列兩態的字寬)。值走 CSS 變數:同一個 calc,出現時才由 class 套上。
+    const revealReserve = hasActions && actionsReveal === "hover"
 
     const button = (
       <Comp
@@ -1812,11 +1833,22 @@ const SidebarMenuButton = React.forwardRef<
         // 但 ARIA 角色仍是 ul / li / button、沒有宣告 grid / tree 這類 composite 角色 → aria-selected 不適用,這條不變。
         // 純 SR 語意,**零視覺變化**。
         aria-current={isActive ? 'page' : undefined}
-        className={cn(sidebarMenuButtonVariants({ size, variant }), className)}
+        className={cn(
+          sidebarMenuButtonVariants({ size, variant }),
+          revealReserve && [
+            "group-hover/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+            "group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+            "group-has-[[data-hover-reveal]_[aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+          ],
+          className,
+        )}
         style={{
           // SidebarMenuAction 的預留(cva 的 group-has-[…menu-action] 讀它):loose + 動作寬(= 本列 ICON_SIZE)+ loose
           ['--sidebar-menu-action-reserve' as string]: `calc(var(--layout-space-loose) + ${iconSz}px + var(--layout-space-loose))`,
-          ...(hasActions ? { paddingRight: buttonPaddingRight } : null),
+          // 常駐的列尾動作:一直讓出;滑過才出現的:值放變數,出現時才由上面的 class 讓出(見 revealReserve)
+          ...(revealReserve
+            ? { ['--sidebar-inline-actions-reserve' as string]: buttonPaddingRight }
+            : hasActions ? { paddingRight: buttonPaddingRight } : null),
         }}
         onClick={handleClick}
         {...props}
@@ -1833,6 +1865,7 @@ const SidebarMenuButton = React.forwardRef<
     // `:has(:focus-visible)` 而非 `:focus-within`:滑鼠點動作鈕不該讓它常駐,只有鍵盤走到時才顯示(ItemSuffix 同註解)。
     const suffixNode = hasActions ? (
       <ItemSuffix
+        ref={suffixRef}
         data-sidebar="menu-inline-actions"
         hoverReveal={actionsReveal === "hover"}
         hoverGroup="menu-item"

@@ -150,6 +150,27 @@
   outline-offset: -3px;
 }
 
+/* 滑過才出現的列尾後綴(`ItemSuffix hoverReveal`)的兩態 —— 收起 / 出現只定義在這裡(2026-12-03,BL-221)。
+ *
+ * SSOT:`patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」(user 2026-12-03 逐表面拍板,原話在那一節)。
+ *   收起 = 寬 0 + 透明 + 裁掉:節點一直在版面裡、一直可聚焦 —— 不用 display:none / visibility:hidden:
+ *   鍵盤 Tab 到它的那一刻出現條件才成立,它不能先被拿出焦點順序;浮層關掉後焦點也要回得到觸發鈕。
+ *   列的 gap(與 rowPaddingEnd 補的距離)由 ItemSuffix 在元素 style 寫負的 margin-inline-end 抵掉 → 收起時內容拿到整列寬。
+ *   出現 = 寬回到內容寬、不裁、不透明,負 margin 歸零(`!important` 才蓋得過元素 style 那一筆)→ 內容截斷讓位。
+ * 何時出現(滑過 / 鍵盤焦點 / 裡面的選單開著)由 ItemSuffix 依 hoverGroup 掛 `<條件>:hover-reveal-expanded`;宿主要另加出現條件,也只掛這一個。
+ * 兩態之間不做過渡(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。 */
+@utility hover-reveal-collapsed {
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+@utility hover-reveal-expanded {
+  width: auto;
+  overflow: visible;
+  opacity: 1;
+  margin-inline-end: 0 !important;
+}
+
 /* (2026-09-10 撤回 `focus-ring-outer`:當天上午為了補回「唯讀欄位零焦點指示」而加的具名外描邊,
     同日 user 指出唯讀應該跟可編輯的欄位一樣用 1px 邊框轉主色 —— 改用既有的 `focus-within:!border-primary`
     之後這條 utility 沒有消費者,留著就是第三種幾何的入口,刪掉。歷史見 field-wrapper.tsx 頂端 JSDoc。) */
