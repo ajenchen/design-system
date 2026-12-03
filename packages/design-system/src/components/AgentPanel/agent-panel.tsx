@@ -220,9 +220,9 @@ function rootStackLevel(el: Element): number {
 }
 
 /**
- * 浮層開始抑制宿主的那一刻,**已經開著、疊在 AI agent 浮層上面**的層(一般確認框、Menu 浮層 —— Sheet;層級表第 6 列 `z-50` > 第 5 列 `z-[45]`)。
+ * 浮層開始抑制宿主的那一刻,**已經開著、疊在 AI agent 浮層上面**的層(一般確認框、Menu 浮層 —— Sheet;層級表第 7 列 `z-50` > 第 6 列 `z-[45]`)。
  * 它們不是「被蓋住的宿主」,照樣要能操作(`../AppShell/app-shell.spec.md`「版面規則」§9 浮層可以同時存在多個,誰在上面照層級表;
- * `../Dialog/dialog.spec.md` 層級)。並存 modal(第 4 列 `z-40`)刻意在 AI agent 浮層底下(v14 推導第 4 題),不在此列。
+ * `../Dialog/dialog.spec.md` 層級)。並存 modal(第 4 列 `z-40`)刻意在 AI agent 浮層與它的遮罩(第 5 列 `z-[42]`)底下(v14 推導第 4 題;BL-218),不在此列。
  * 由來(2026-10-14 審查抓到):Menu 浮層開著、或確認框開著時把視窗縮窄 → AI agent 變浮層 → 那一層被設成 inert:畫在最上面卻點不到、焦點掉到 body,
  * 滑鼠使用者卡住,只有 Esc 救得回來。
  */
@@ -447,13 +447,13 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 遮罩在保留集合裡:它必須**接住**留白處的指標(不被 inertOutside 設成 inert),否則點擊會穿過去
     // 打到底下 modal 的外部點擊偵測、把 modal 關掉(2026-09-16 user:「為何點擊露出的遮罩會關閉agent panel底下的modal??」)。
     const scrimRef = React.useRef<HTMLDivElement | null>(null)
-    // 遮罩傳了並存的宿主(AppShell 裡,BL-100)時分兩段,宿主那段(portal 進宿主、蓋 AppShell 以外,例:平台 App Bar)同樣要接住指標 → 一起保留
-    // (兩段都帶 data-agent-panel-scrim;CoexistenceMask 算洞時跳過遮罩節點,不會被當成洞)
+    // 遮罩傳了並存的宿主(AppShell 裡,BL-100)時分兩段,宿主那段(portal 進宿主、蓋 AppShell 以外,例:平台 App Bar)同樣要接住指標 ——
+    // 保留舞台那段就連宿主那段一起保留,由 lib 統一處理(overlay-coexistence.ts `withMaskHostSegments`,2026-12-03 BL-218;
+    // 並存 modal 的保留集合只有包住 agent 槽位的殼,也靠同一處認得宿主那段)。CoexistenceMask 算洞時跳過遮罩節點,不會被當成洞。
     const keepPanel = React.useCallback(
       () => [
         rootRef.current as Element | null,
         scrimRef.current as Element | null,
-        ...Array.from(scrimRef.current?.ownerDocument.querySelectorAll('[data-agent-panel-scrim][data-coexistence-mask-host]') ?? []),
         ...(persistentElements?.() ?? []),
       ].filter((el): el is Element => !!el),
       [persistentElements],
@@ -486,12 +486,17 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
 
     if (!open) return null
     // 浮層態的遮罩(2026-09-16 user:「且此時該agent panel底下會有滿版的遮罩，若點擊到該遮罩不會有任何反應故點擊遮罩不會關閉agent panel,其單純只是用來讓使用者知道agent panel底下還有東西」;2026-09-17 改為點擊關閉):
-    // 重用 Dialog 並存時的同一支 `CoexistenceMask`(z-30、`--overlay`、替 persistentElements 挖洞),不手刻第二份遮罩(M17 / M23)。
+    // 重用 Dialog 並存時的同一支 `CoexistenceMask`(`--overlay`、替 persistentElements 挖洞),不手刻第二份遮罩(M17 / M23)。
+    // - 層級 `z-[42]`(`../../tokens/elevation/elevation.spec.md`「疊放順序」「AI agent 浮層遮罩」那一列,2026-12-03 BL-218):
+    //   在並存 modal(`z-40`)之上、面板(`z-[45]`)之下 —— 浮層時遮罩蓋住面板以外的一切,含並存 modal 與 App Bar
+    //  (user 2026-09-16「且此時該agent panel底下會有滿版的遮罩」;2026-12-03 對「要不要連並存 modal 也一起蓋住」答「照你建議」)。
+    //   2026-12-03 前是 z-30(與並存遮罩同一列),並存 modal 亮著疊在它上面、露在浮層左側卻不能用 —— 那一格是從層級表推出來的漂移。
+    //   className 的 z 值兩段一起換(overlay-coexistence.ts `CoexistenceMask`:舞台那段與宿主那段都吃呼叫端的 z)。
     // - `absolute`:遮罩跟面板一樣以**定位祖先**為準(AppShell 裡 = AppShell 根節點,單獨使用 = 宿主;tailwind-merge 讓它覆掉預設的 `fixed`);
     // - 遮罩**接住**指標:點留白處 = 點到遮罩本身(→ `onClose`);它要在保留集合裡(不被設 inert),
     //   而且 Dialog 的並存遮罩算洞時把它當「遮罩不是洞」跳過(overlay-coexistence.ts `boxes()`)。modal 的外部點擊守衛(createPersistentGuard)看到
-    //   目標在保留區子樹裡就不關 —— 遮罩是常駐殼的子節點,自然在裡面。
-    // - 是面板根節點的**兄弟**不是子節點:根節點 z-[45] 自成堆疊脈絡,放進去遮罩就會壓過並存 modal(z-40),違反 dialog.spec 層級梯。
+    //   目標在保留區子樹裡就不關 —— 遮罩是常駐殼的子節點,自然在裡面。點在並存 modal 上面 = 點到遮罩 = 只關面板、modal 留著(2026-09-17 a 案不變)。
+    // - 是面板根節點的**兄弟**不是子節點:根節點 z-[45] 自成堆疊脈絡,遮罩放進去就只在面板裡比;放在外面才跟並存定位框(z-40)同一層比、蓋得到它。
     // 幾何與「點遮罩關閉面板」由 `scripts/app-shell-layout-invariant.mjs` 機械守住;
     // 「`onClose` 必填、不得以 callback 有無當行為閘」由 `scripts/agent-panel-fixed-anatomy-invariant.mjs` 守住。
     const showScrim = overlayActive
@@ -510,7 +515,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
             // 並存 modal 時只關面板、modal 留著(2026-09-17 user 選 a 案)。鍵盤路徑:浮層時 Esc 同樣關閉(上方 useEscapeRegion)。
             onClick={onClose}
-            className="absolute animate-in fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none"
+            className="absolute z-[42] animate-in fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none"
           />
         )}
         <div

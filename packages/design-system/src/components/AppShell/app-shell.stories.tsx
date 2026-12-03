@@ -909,7 +909,7 @@ export const CoexistingDialogAgentOverlay: Story = {
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),
-      description: { story: '模擬瀏覽器的視窗寬 900px,放不下任務助理(Main 最小 600 + 細列 48 + 任務助理最小 360),任務助理是右側浮層、載入時開著;點浮層左邊的留白先收起它。點議題列尾的「詳情」開議題詳情對話框:任務助理不是並排,所以對話框在整個畫布中間。按右下角入口鈕叫出任務助理浮層,它蓋在對話框上面;點浮層左邊的留白只收起任務助理,對話框留著。' },
+      description: { story: '模擬瀏覽器的視窗寬 900px,放不下任務助理(Main 最小 600 + 細列 48 + 任務助理最小 360),任務助理是右側浮層、載入時開著;點浮層左邊的留白先收起它。點議題列尾的「詳情」開議題詳情對話框:任務助理不是並排,所以對話框在整個畫布中間。按右下角入口鈕叫出任務助理浮層,它蓋在對話框上面,遮罩也蓋住對話框(對話框變暗、這時不能操作);點遮罩(包括對話框露出來的那一塊)只收起任務助理,對話框留著、恢復可以操作。' },
     },
   },
   render: () => <CoexistShell frameWidth={900} agent={coexistAgent} />,
@@ -932,7 +932,7 @@ export const CoexistingDialogOpenOverlay: Story = {
 
 // 左側平台 App Bar(2026-11-29 下游 workspace 回報的平台形狀;scripts/dialog-coexistence-invariant.mjs AS 段「左側 App Bar」量的就是這兩則):
 // AppShell 的 portalContainer = App Bar 右邊那一塊(帶 transform,Menu 浮層從它的左緣開始),並存的宿主 = 整個畫布(AppShell 的 coexistence.maskContainer)。
-// 量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框;第二則畫布 900 → 任務助理放不下、是浮層(浮層蓋在對話框上面)。
+// 量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框;第二則畫布 900 → 任務助理放不下、是浮層(浮層與它的遮罩蓋在對話框上面,BL-218)。
 export const CoexistingDialogOpenStartAppBar: Story = {
   name: '並存對話框開啟狀態(左側平台導覽列、並排)',
   tags: ['test-only'],

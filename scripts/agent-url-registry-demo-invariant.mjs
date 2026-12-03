@@ -63,6 +63,7 @@ import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { maskClipGeometry } from './lib/clip-path-shape.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
@@ -77,29 +78,15 @@ const MINE_URL = '/projects/8821/tasks/mine'
 const TASK_4821 = '/projects/8821/tasks/4821'
 
 /**
- * 解析 CoexistenceMask 的 `clip-path: path(evenodd, "M0 0H W V H H0Z M x1 y1 H x2 V y2 H x1 Z …")`:
- * 第一個子路徑是外框,其餘是洞。回傳洞面積佔外框面積的比例 —— 洞跟外框一樣大 = 遮罩整張被挖空。
+ * 解析 CoexistenceMask 的 clip-path:外框 + 洞,回傳每一塊的外接框(第一個是外框,其餘是洞;圓洞算成外接方框)。
+ * 2026-12-03(BL-215)起遮罩改一筆畫(外框與所有洞連成一圈,lib/overlay-mask-geometry.ts `keyholeClipPath`),解析交給
+ * scripts/lib/clip-path-shape.mjs `maskClipGeometry`(並存對話框閘同一支;舊的「外框一段、每個洞各一段」也認,selftest 的舊壞值照用)。
+ * 面積以外接框計(只用來守「洞不得整張挖空」這條上限,略高估無妨)。
  */
-/** 每個子路徑的外接框(第一個是外框,其餘是洞);圓洞算成外接方框。 */
 export function maskSubpaths(clip) {
-  // 2026-09-09 洞改成「元素可視形狀」(圓角用 A 弧線),所以不再只認 M/H/V/H/Z 矩形:逐子路徑走 M / H / V / L / A 指令算外接框,
-  // 面積以外接框計(圓洞算成外接方框,只用來守「洞不得整張挖空」這條上限,略高估無妨)。
-  const body = /path\((?:evenodd\s*,\s*)?["']([^"']*)["']\)/.exec(String(clip))?.[1] ?? String(clip)
-  return body.split(/(?=M)/).map((sub) => sub.trim()).filter(Boolean).map((sub) => {
-    const tokens = sub.match(/[MHVLAZ]|-?[\d.]+/g) ?? []
-    let x = 0, y = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, cmd = ''
-    const mark = () => { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y) }
-    for (let i = 0; i < tokens.length; i++) {
-      const t = tokens[i]
-      if (/[MHVLAZ]/.test(t)) { cmd = t; continue }
-      const n = Number(t)
-      if (cmd === 'M' || cmd === 'L') { x = n; y = Number(tokens[++i]); mark() }
-      else if (cmd === 'H') { x = n; mark() }
-      else if (cmd === 'V') { y = n; mark() }
-      else if (cmd === 'A') { i += 4; x = Number(tokens[++i]); y = Number(tokens[++i]); mark() } // rx ry rot large sweep x y
-    }
-    return Number.isFinite(minX) ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 } : null
-  }).filter(Boolean)
+  const g = maskClipGeometry(clip)
+  if (!g.parsed || !g.outer) return []
+  return [g.outer, ...g.holes].map((b) => ({ x: b.l, y: b.t, w: b.r - b.l, h: b.b - b.t, cx: (b.l + b.r) / 2, cy: (b.t + b.b) / 2 }))
 }
 export function maskHoleRatio(clip) {
   const rects = maskSubpaths(clip)
@@ -147,6 +134,14 @@ if (process.argv.includes('--selftest')) {
   const stale = holeFollowsButton(`path(evenodd, "M0 0H1406V900H0Z${roundAt(1364.5, 766)}")`, { x: 1387, y: 847 })
   const fresh = holeFollowsButton(`path(evenodd, "M0 0H1406V900H0Z${roundAt(1387, 847)}")`, { x: 1387, y: 847 })
   const twoHoles = holeFollowsButton(`path(evenodd, "M0 0H1406V900H0Z${roundAt(1364.5, 766)}${roundAt(1387, 847)}")`, { x: 1387, y: 847 })
+  // 一筆畫(2026-12-03 起的真實輸出格式):同一個圓洞要解析得出來、跟得上鈕心;壞值(洞心停在半路)照樣紅
+  const keyAt = (cx, cy) => `path(evenodd, 'M0 0H1406V900H0V${cy - 20}H${cx}H${cx}A20 20 0 0 1 ${cx + 20} ${cy}V${cy}A20 20 0 0 1 ${cx} ${cy + 20}H${cx}A20 20 0 0 1 ${cx - 20} ${cy}V${cy}A20 20 0 0 1 ${cx} ${cy - 20}H0Z')`
+  const keyFresh = holeFollowsButton(keyAt(1387, 847), { x: 1387, y: 847 })
+  const keyStale = holeFollowsButton(keyAt(1364.5, 766), { x: 1387, y: 847 })
+  const keyRatio = maskHoleRatio(keyAt(1387, 847))
+  const keyOk = keyFresh.ok && !keyStale.ok && Math.abs(keyRatio.holes - 1600) < 1
+  console.log(`${keyOk ? '✓' : '✗'} selftest:一筆畫格式 —— 洞心 = 鈕心判綠、洞心停在半路判紅、圓洞外接框 ${keyRatio.holes}`)
+
   // S11 對照組:選單消失 / 對話框關掉 / 遮罩沒了 → 都必紅
   const s11 = menuSurvives({ menu: true, dialogs: 1, mask: true }) && !menuSurvives({ menu: false, dialogs: 1, mask: true }) && !menuSurvives({ menu: true, dialogs: 0, mask: false }) && !menuSurvives(null)
   // S12 對照組:2026-09-10 實測的壞值 —— 選項有執行(鈕移位)但對話框關了、遮罩沒了 → 必紅;鈕沒移位(選項沒執行)→ 紅;全對 → 綠
@@ -179,7 +174,7 @@ if (process.argv.includes('--selftest')) {
     && !touchPressKeepsDialog(null)
   const ok2 = !stale.ok && fresh.ok && !twoHoles.ok && s11 && s12 && s13 && s14 && s15 && w2 && s16
   console.log(`${ok2 ? '✓' : '✗'} selftest:S10 舊洞(距 ${stale.d}px)判紅、洞心 = 鈕心判綠、兩個洞判紅;S11 選單消失 / 對話框關 / 遮罩沒了判紅;S12 對話框關 / 選項沒執行 / 選單沒關判紅;S13 浮層留在 (0,8) / 再開不在觸發鈕下判紅;殘留 inert / aria-hidden / 對話框未關判紅;播報區被靜音 / 宿主沒被擋 / 沒有對話框判紅;S0 W2 字往右 / 往左偏 4px、量不到判紅;S16 點入口鈕後對話框被關 / 點之前 agent 已開 / 對話框沒開判紅`)
-  process.exit(ok && ok2 ? 0 : 1)
+  process.exit(ok && ok2 && keyOk ? 0 : 1)
 }
 
 // (靜態)示範原始碼不得對 <DialogContent> 傳 inline style 覆蓋位置(left / top / transform / inset):
@@ -752,8 +747,8 @@ S9: {
     const scrim = document.querySelector('[data-agent-panel-scrim]')
     return { d: true, p: true, inert: !!d.closest('[inert]'), hitInPanel: !!hit && p.contains(hit), hitInScrim: !!hit && hit === scrim, hitInDialog: !!hit && d.contains(hit), panelZ: getComputedStyle(p).zIndex, dialogZ: getComputedStyle(d).zIndex, panelOpen: getComputedStyle(p).display !== 'none' }
   })
-  // 2026-10-14 起浮層寬 = 寬度紀錄(不再撐滿只留 48),modal 可能有一部分露在浮層左側:那一點命中的必須是面板或代理遮罩,
-  // 不是 modal 本身(modal 被抑制、指標落到代理遮罩 → 點了關 agent,與點遮罩同一個結果;dialog.spec.md「層級」)
+  // 2026-10-14 起浮層寬 = 寬度紀錄(不再撐滿只留 48),modal 可能有一部分在浮層左側:那一點命中的必須是面板或代理遮罩,
+  // 不是 modal 本身(2026-12-03 起代理遮罩 z-[42] 蓋在並存 modal 上面,BL-218;點了關 agent,與點遮罩同一個結果;dialog.spec.md「層級」)
   check(`${W} S9 入口鈕重開 → 浮層蓋回舞台,modal 在後方(那一點命中面板或代理遮罩、不命中 modal;z 面板 > modal)且被抑制;草稿還在(v14 推導表「接上題,點入口鈕重開 agent」)`, reopened.d && reopened.p && reopened.panelOpen && (reopened.hitInPanel || reopened.hitInScrim) && !reopened.hitInDialog && reopened.inert && Number(reopened.panelZ) > Number(reopened.dialogZ) && (await h.panelInput())?.value === 'draft', JSON.stringify(reopened))
   // 2026-09-16 user 第二次回報:「點擊露出的遮罩會關閉 agent panel 底下的 modal」—— 留白處點一下,面板仍開、底下 modal 仍開
   //(遮罩接住指標、不穿透;modal 的外部點擊守衛把常駐殼子樹裡的遮罩視為不關)。

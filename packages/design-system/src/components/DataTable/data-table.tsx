@@ -1619,7 +1619,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
         transitionDuration: latched ? '0s' : undefined,
         transform: 'translate(-50%, -50%)',
         // 層級不寫在這裡:className 的 `z-20` = elevation.spec.md 層級表第 2 列「舞台常駐框架」(浮在頁面內容上、在所有浮層之下)。
-        // 2026-12-01 前寫死 50(第 6 列一般 modal 與錨定浮層)—— 表格在頁面裡、並存對話框打開時,把手畫在並存遮罩 z-30 與並存本體 z-40 上面
+        // 2026-12-01 前寫死 50(第 7 列一般 modal 與錨定浮層)—— 表格在頁面裡、並存對話框打開時,把手畫在並存遮罩 z-30 與並存本體 z-40 上面
         // (BL-099,workspace 觸控點列後開並存對話框重現)。表格在 Dialog / Sheet / AgentPanel 浮層裡時,宿主跟著表格在那一層的疊放脈絡裡,照樣蓋在表格內容(第 1 列,≤ 20)之上。
         // 2026-05-12 fix v2(user 抓:drag column sort 啟用時 button 不是 disable 視覺(轉述)):
         // 前 Round 4.5 加 `aria-disabled:opacity-[var(--opacity-disabled)]` 在 Button cva
@@ -6547,7 +6547,7 @@ function DataTableInner<TData>(
             都用同一個 overlay state(dragOverlayHtml / dragOverlayWidth),onDragStart 依 type 截不同 source DOM 寫入 state。
             拖曳影像 `999`(= dnd-kit 預設,寫明;與 TreeView 同一列):全 DS 層級表的「拖曳影像」列。表格的祖先都不形成疊放脈絡時才跟整頁比、
             在 Tooltip 與 Toast 之上;表格放在 Dialog / Sheet / FileViewer / Popover / AI agent 浮層裡時被那一層封頂,Toast 與 Tooltip 畫在它上面 ——
-            層級表 tokens/elevation/elevation.spec.md「疊放順序」第 9 列。 */}
+            層級表 tokens/elevation/elevation.spec.md「疊放順序」第 10 列。 */}
         <DragOverlay dropAnimation={null} zIndex={999}>
           {dragOverlayHtml ? (
             <div

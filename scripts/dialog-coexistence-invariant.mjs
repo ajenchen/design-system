@@ -50,6 +50,12 @@
  *  (AI agent 浮層遮罩讀同一個 coexistence.maskContainer)。對照組:拿掉 AI agent 遮罩的宿主那段 → App Bar 被蓋紅;0.1.0-beta.157 建置兩格都紅。
  *   2026-12-01(BL-140)加 AS7:App Bar 在 AppShell 外(左側 / 上方)、關掉對話框後從畫布開頭按 Tab,第一站 = 跳到主要內容、整頁只有一個
  *  (AppShell skipToMain={false} + 根出口 <SkipToMain /> 放在 App Bar 之前)。對照組:拿掉畫布開頭那一個 → 第一站是 App Bar 必紅。
+ *   2026-12-03(BL-215,下游 owner Chrome 156)加 AS8:每一個遮罩元素(舞台那段、宿主那段的每一條)的 clip-path 都不是「全直線、多段」的 path
+ *  (判定 scripts/lib/clip-path-shape.mjs,與 scripts/test-overlay-mask-geometry.mjs 同一支);對照組:注入 0.1.0-beta.159 的讓出寫法必紅。
+ *  headless Chromium 畫得對那種 path(重現不了),所以這裡量的是「產生器不再輸出它」;畫得對不對的驗收是 owner 實機讀回。
+ *   2026-12-03(BL-218,user 採納建議案)AS3 / AS5 加「AI agent 的遮罩蓋住並存對話框」(像素:取樣點在遮罩藏起來前後的亮度比 < 1;藏之前關掉過渡)、
+ *  AS1「並排時對話框上沒有任何遮罩」、層級 30 < 40 < 42 < 45;AS9 並存對話框 + AI agent 浮層開著,滑鼠點 / 觸控 tap 被代理遮罩蓋住的 App Bar
+ *  → 只收 AI agent、對話框留著。對照組:代理遮罩改回 z-30 → 蓋住對話框紅;宿主那段 inert / 換成未登記複本 → AS9 紅。
  *
  * 用法:node scripts/dialog-coexistence-invariant.mjs [--static <storybook-static dir>] [--selftest]
  *   --selftest 只跑對照組(靜態 fixture 必紅 + 瀏覽器注入 slide 必紅),不跑正式斷言。
@@ -72,6 +78,7 @@ import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookB
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
 import { startDialogCoexistenceFixture, FixtureInstrumentError, COEXIST_FIXTURE_SOURCE } from './lib/dialog-coexistence-fixture.mjs'
 import { PNG } from 'pngjs'
+import { maskClipGeometry, straightMultiContour } from './lib/clip-path-shape.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const argValue = (flag) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined }
@@ -186,7 +193,20 @@ function staticDocsScan() {
   ck(`D 靜態:模態浮層預設開啟的 story 必帶 openOverlayDocsStory(掃 ${files.length} stories 檔)`, bad.length === 0, bad.join(' ; '))
 }
 
+/**
+ * AS9 判定(BL-218;2026-09-17 a 案「點遮罩只關 AI agent、modal 留著」):並存對話框 + AI agent 浮層都開著,點 / tap 被代理遮罩蓋住的平台 App Bar
+ * → AI agent 浮層收起、對話框留著。st = { pt, before: { dialogs, overlay }, after: { dialogs, overlay } }。
+ */
+export const appBarPressClosesOnlyAgent = (st) => !!st?.pt && st.before?.dialogs === 1 && st.before?.overlay === true && st.after?.dialogs === 1 && st.after?.overlay === false
 function staticSelftest() {
+  {
+    const before = { dialogs: 1, overlay: true }
+    ck('selftest AS9:對話框留著、AI agent 收起 → 過', appBarPressClosesOnlyAgent({ pt: { x: 1, y: 1 }, before, after: { dialogs: 1, overlay: false } }))
+    ck('selftest AS9:對話框被關、AI agent 留著(0.1.0-beta.159 滑鼠的結果)→ 紅', !appBarPressClosesOnlyAgent({ pt: { x: 1, y: 1 }, before, after: { dialogs: 0, overlay: true } }))
+    ck('selftest AS9:兩個都關(只保留遮罩舞台那段時觸控的結果)→ 紅', !appBarPressClosesOnlyAgent({ pt: { x: 1, y: 1 }, before, after: { dialogs: 0, overlay: false } }))
+    ck('selftest AS9:按之前 AI agent 不是浮層(前提不成立)→ 紅', !appBarPressClosesOnlyAgent({ pt: { x: 1, y: 1 }, before: { dialogs: 1, overlay: false }, after: { dialogs: 1, overlay: false } }))
+    ck('selftest AS9:找不到 App Bar(沒按)→ 紅', !appBarPressClosesOnlyAgent({ pt: null, before, after: { dialogs: 1, overlay: false } }))
+  }
   // 對照組 1:shadcn v3 原始組合必紅;輕量浮層的 8px 方向 slide 不得誤報
   const v3 = 'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]'
   const light = 'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2'
@@ -246,6 +266,8 @@ if (!SELFTEST) try {
 
 const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+// AS9 觸控 tap 用 CDP 直接派 touch 事件(pointerType=touch、合成 click),不開 hasTouch —— hasTouch 會改 pointer 媒體查詢,影響整支閘的其他量測
+const cdp = await page.context().newCDPSession(page)
 
 // 版面連續靜止幾個影格才量(與其他瀏覽器閘同值)
 const SETTLE_FRAMES = 10
@@ -467,38 +489,21 @@ const AS_MEASURE = () => {
   const input = panel?.querySelector('textarea')
   const hitIn = (el) => { if (!shown(el)) return false; const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && el.contains(h) }
   // 並存遮罩(不含 AI agent 浮層自家的遮罩)。2026-11-29 起傳了 maskContainer 時分兩段(lib/overlay-coexistence.ts CoexistenceMask):
-  //   宿主那段 `[data-coexistence-mask-host]`(外層讓出定位框 = 第二個子路徑、內層 `[data-coexistence-mask-holes]` 挖常駐節點的洞)
-  //   + 定位框裡那段(跟本體同一個疊放脈絡)。沒有宿主那段 = 只有一張(沒傳 maskContainer,或對照組弄回 0.1.0-beta.154 的一張)。
+  //   宿主那段 `[data-coexistence-mask-host]`(2026-12-03 BL-215 起 = 盒子幾何:外層不畫,舞台以外最多四條 `[data-coexistence-mask-strip]`,
+  //   每條自己一筆畫挖常駐節點的洞)+ 定位框裡那段(跟本體同一個疊放脈絡)。沒有宿主那段 = 只有一張(沒傳 maskContainer,或對照組弄回一張)。
   // maskEl = 宿主那一層的那張(有宿主那段就是它,否則第一張);stageEl = 定位框裡、不是宿主那段的那張
   const allMasks = [...document.querySelectorAll('[data-coexistence-mask]:not([data-agent-panel-scrim])')]
   const maskEl = allMasks.find((e) => e.hasAttribute('data-coexistence-mask-host')) ?? allMasks[0] ?? null
   const stageEl = allMasks.find((e) => e !== maskEl && !e.hasAttribute('data-coexistence-mask-host') && !!e.closest('[data-app-shell-coexistence]')) ?? null
-  // 洞:clip-path path(evenodd …) 第一個子路徑是外框,其餘是洞;逐子路徑取外接框(圓角弧線 A 指令跳過半徑參數),換成視窗座標
-  const holesOf = (el) => {
-    if (!el) return []
-    const m = el.getBoundingClientRect()
-    const body = /path\((?:evenodd\s*,\s*)?["']([^"']*)["']\)/.exec(el.style.clipPath || '')?.[1] ?? ''
-    return body.split(/(?=M)/).filter(Boolean).slice(1).map((sub) => {
-      const t = sub.match(/[MHVLAZ]|-?[\d.]+/g) ?? []
-      let x = 0, y = 0, cmd = '', l = Infinity, tp = Infinity, r = -Infinity, b = -Infinity
-      const mark = () => { l = Math.min(l, x); tp = Math.min(tp, y); r = Math.max(r, x); b = Math.max(b, y) }
-      for (let i = 0; i < t.length; i++) {
-        if (/[MHVLAZ]/.test(t[i])) { cmd = t[i]; continue }
-        const n = Number(t[i])
-        if (cmd === 'M' || cmd === 'L') { x = n; y = Number(t[++i]); mark() } else if (cmd === 'H') { x = n; mark() } else if (cmd === 'V') { y = n; mark() } else if (cmd === 'A') { i += 4; x = Number(t[++i]); y = Number(t[++i]); mark() }
-      }
-      return { l: l + m.left, t: tp + m.top, r: r + m.left, b: b + m.top }
-    })
-  }
-  // 宿主那段:洞在內層;外層第二個子路徑 = 讓出的定位框(stageHole)。一張的寫法:洞就在那張自己身上、沒有讓出的範圍
+  // 每一塊畫遮罩的盒子 + 它的 clip-path 原文(洞的解析在 Node 端,與 scripts/lib/clip-path-shape.mjs 同一支 —— asMeasure)
   const isHostSeg = !!maskEl?.hasAttribute('data-coexistence-mask-host')
-  const holes = holesOf(isHostSeg ? maskEl.querySelector('[data-coexistence-mask-holes]') : maskEl)
-  const stageHole = isHostSeg ? (holesOf(maskEl)[0] ?? null) : null
+  const pieceEls = isHostSeg ? [...maskEl.querySelectorAll('[data-coexistence-mask-strip]')] : (maskEl ? [maskEl] : [])
+  const pieces = pieceEls.map((e) => ({ rect: R(e), clip: getComputedStyle(e).clipPath }))
   return {
     dialogs: document.querySelectorAll('[role="dialog"]').length,
     root: R(document.querySelector('[data-app-shell]')), frame: R(document.querySelector('[data-app-shell-coexistence]')),
     canvas: R(document.querySelector('[data-simulated-canvas]')), appBar: R(document.querySelector('[data-demo-app-bar]')),
-    fabRect: shown(fab) ? R(fab) : null, holes, stageHole, stage: R(stageEl), stageHoles: holesOf(stageEl),
+    fabRect: shown(fab) ? R(fab) : null, pieces, stage: R(stageEl), stageClip: stageEl ? getComputedStyle(stageEl).clipPath : null,
     maskInFrame: !!maskEl?.closest('[data-app-shell-coexistence]'), maskLevel: maskEl ? level(maskEl) : null,
     dialog: R(dialog), mask: R(maskEl),
     panel: shown(panel) ? R(panel) : null, mode: panel?.getAttribute('data-agent-panel-mode') ?? null,
@@ -509,21 +514,58 @@ const AS_MEASURE = () => {
     panelHit: hitIn(panel), panelInert: !!input?.closest('[inert]'), fab: !!fab, fabHit: hitIn(fab), fabInert: !!fab?.closest('[inert]'),
   }
 }
+/**
+ * 洞的解析(Node 端;2026-12-03 BL-215):每一塊的 clip-path 交給 scripts/lib/clip-path-shape.mjs maskClipGeometry(一筆畫與舊的多段都認),
+ * 換成視窗座標。`inset(50%)` = 舞台那段整塊是洞(某個直角常駐節點蓋住整個舞台)。認不出的形狀記進 unparsed —— 呼叫端當儀器失效,不當成「沒有洞」。
+ */
+export function withHoles(raw) {
+  const unparsed = []
+  const holesIn = (rect, clip) => {
+    if (!rect || clip == null) return []
+    if (/^inset\(50%\)$/.test(String(clip).trim())) return [{ ...rect }]
+    const g = maskClipGeometry(clip)
+    if (!g.parsed) { unparsed.push(clip); return [] }
+    return g.holes.map((h) => ({ l: h.l + rect.l, t: h.t + rect.t, r: h.r + rect.l, b: h.b + rect.t }))
+  }
+  const pieces = (raw.pieces ?? []).map((p) => ({ rect: p.rect, holes: holesIn(p.rect, p.clip) }))
+  return { ...raw, pieces, holes: pieces.flatMap((p) => p.holes), stageHoles: holesIn(raw.stage, raw.stageClip), unparsed }
+}
+async function asMeasure() {
+  const m = withHoles(await page.evaluate(AS_MEASURE))
+  if (m.unparsed.length) ck('儀器:遮罩的 clip-path 認不出來(不是產品裁決;洞量不到就不能判「沒有洞」)', false, JSON.stringify(m.unparsed))
+  return m
+}
 const near = (a, b, tol = 1) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol
 const contains = (o, i) => !!o && !!i && o.l <= i.l + 1 && o.t <= i.t + 1 && o.r >= i.r - 1 && o.b >= i.b - 1
 const clip = (a, b) => (a && b ? { l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) } : null)
 const overlaps = (a, b) => !!a && !!b && a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1
+const inRect = (r, p) => !!r && !!p && r.l <= p.x && p.x <= r.r && r.t <= p.y && p.y <= r.b
+/** 這一點有沒有遮罩像素:在定位框那段裡 → 那段沒在這裡挖洞;否則 → 宿主那一層有一塊蓋到這裡、而且那一塊沒在這裡挖洞。 */
+export const paintedAt = (m, pt) => {
+  if (m.stage && inRect(m.stage, pt)) return !m.stageHoles.some((h) => inRect(h, pt))
+  return (m.pieces ?? []).some((p) => inRect(p.rect, pt) && !p.holes.some((h) => inRect(h, pt)))
+}
+/** 方塊內縮 inset 後的 n×n 取樣點。 */
+const samplesOf = (r, inset = 2, n = 5) => {
+  const pts = []
+  for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) pts.push({ x: r.l + inset + ((r.r - r.l - 2 * inset) * i) / (n - 1), y: r.t + inset + ((r.b - r.t - 2 * inset) * k) / (n - 1) })
+  return pts
+}
 /**
- * 遮罩蓋住這塊宿主:蓋它的那一段外框包住它,而且那一段沒有任何洞落在它上面。整塊在定位框那段裡 → 看定位框那段;
- * 否則看宿主那一層那張 —— 它讓出的定位框(stageHole)也算洞(那一塊歸定位框那段管,2026-11-29 遮罩分兩段)。
+ * 遮罩蓋住這塊宿主:整塊在宿主那一層的盒子裡、每個取樣點都有遮罩像素,而且沒有任何洞落在它上面(落在定位框那段的 → 看那段的洞;
+ * 其餘 → 宿主那一層每一塊的洞)。2026-12-03 前(BL-215)宿主那段是「一張 + 讓出舞台的子路徑」,判法是「外框包住、不碰讓出的範圍」;
+ * 現在宿主那段是幾條盒子,改成取樣 —— 跨兩段的方塊兩段都算(兩段都畫遮罩)。
  */
 export const maskCovers = (m, rect) => {
   if (!rect) return false
   if (m.stage && contains(m.stage, rect)) return !m.stageHoles.some((h) => overlaps(h, rect))
-  return !!m.mask && contains(m.mask, rect) && !overlaps(m.stageHole, rect) && !m.holes.some((h) => overlaps(h, rect))
+  if (!m.mask || !contains(m.mask, rect)) return false
+  return samplesOf(rect, 1).every((p) => paintedAt(m, p)) && !m.holes.some((h) => overlaps(h, rect)) && !(m.stage && overlaps(m.stage, rect) && m.stageHoles.some((h) => overlaps(h, rect)))
 }
-/** 蓋住這一點的那一段遮罩的洞(在定位框那段裡 → 那段的洞;否則宿主那一層那張的洞)。 */
-export const holesAt = (m, pt) => (m.stage && pt && m.stage.l <= pt.x && pt.x <= m.stage.r && m.stage.t <= pt.y && pt.y <= m.stage.b ? m.stageHoles : m.holes)
+/** 這塊整塊沒有遮罩像素(取樣點全沒畫)—— 並排 AI agent:舞台外那一條整條被它蓋住時不畫(lib/overlay-mask-geometry.ts),不一定留得下一個洞。 */
+export const exposed = (m, rect) => !!rect && samplesOf(rect, 3).every((p) => !paintedAt(m, p))
+/** 蓋住這一點的那一段遮罩的洞(在定位框那段裡 → 那段的洞;否則宿主那一層每一塊的洞)。 */
+export const holesAt = (m, pt) => (m.stage && pt && inRect(m.stage, pt) ? m.stageHoles : m.holes)
 /** 宿主那一層那張遮罩 = 整個宿主(story 裡 = 模擬瀏覽器畫布),不在定位框裡。 */
 export const maskIsViewport = (m) => !!m.mask && !!m.canvas && !m.maskInFrame && near(m.mask.l, m.canvas.l) && near(m.mask.r, m.canvas.r) && near(m.mask.t, m.canvas.t) && near(m.mask.b, m.canvas.b)
 /** AS1 並排的判定(純函式;對照組與正式跑同一支)。回傳每一格的布林。 */
@@ -538,7 +580,8 @@ export function sideBySideCells(m) {
     dialogClearOfAgent: m.dialog.r <= m.panel.l + 0.5,
     maskIsViewport: maskIsViewport(m),
     maskCoversHost: maskCovers(m, m.appBar) && maskCovers(m, clip(m.menu, m.root)) && maskCovers(m, clip(m.main, m.root)),
-    agentIsHole: holesAt(m, { x: cx(m.panel), y: (m.panel.t + m.panel.b) / 2 }).some((h) => near(h.l, m.panel.l, 2) && near(h.r, m.panel.r, 2) && near(h.t, m.panel.t, 2) && near(h.b, m.panel.b, 2)),
+    // 並排 agent 沒有遮罩像素(整塊取樣);緊貼它左緣外側那一點有遮罩(洞沒有大過 agent)
+    agentIsHole: exposed(m, m.panel) && paintedAt(m, { x: m.panel.l - 4, y: (m.panel.t + m.panel.b) / 2 }),
     agentUsable: m.mode === 'side-by-side' && m.panelHit && !m.panelInert,
   }
 }
@@ -553,10 +596,13 @@ async function asOpen(id) {
 async function asPixel(pt) { const png = PNG.sync.read(await page.screenshot({ clip: { x: Math.floor(pt.x), y: Math.floor(pt.y), width: 1, height: 1 } })); return [png.data[0], png.data[1], png.data[2]] }
 async function paintedBy(selector, points) {
   const before = []; for (const p of points) before.push(p ? await asPixel(p) : null)
-  await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => e.style.setProperty('visibility', 'hidden', 'important')), selector)
+  // 藏之前先關掉過渡:AI agent 遮罩帶 `duration-[var(--motion-duration-surface)]`(給進場動畫用),Tailwind v4 同時設了 transition-duration,
+  // transition-property 初始值是 all → visibility 也跟著過渡、整段時間維持 visible,兩幀後量到的仍是「照常」(2026-12-03 實測:藏後 37 / 153ms
+  // 計算值仍 visible、271ms 才 hidden)。這是 M32「量的值會不會受動畫/時序影響」那一題;關掉過渡後判定與機器速度無關。
+  await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => { e.style.setProperty('transition', 'none', 'important'); e.style.setProperty('visibility', 'hidden', 'important') }), selector)
   await asFrames()
   const after = []; for (const p of points) after.push(p ? await asPixel(p) : null)
-  await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => e.style.removeProperty('visibility')), selector)
+  await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => { e.style.removeProperty('visibility'); e.style.removeProperty('transition') }), selector)
   await asFrames()
   return points.map((p, i) => (p ? { shown: before[i], hidden: after[i], painted: before[i].some((v, k) => Math.abs(v - after[i][k]) > 3), darker: before[i].every((v, k) => v <= after[i][k]) } : null))
 }
@@ -568,6 +614,41 @@ const appBarSamplePt = (m) => (m.appBar ? { x: m.appBar.r - 8, y: m.appBar.b - 8
 async function maskPaintCells(m) {
   const [dlg, bar] = await paintedBy(COEXIST_MASKS, [dialogSamplePt(m), appBarSamplePt(m)])
   return { dialogClear: !!dlg && !dlg.painted, barDimmed: !!bar && bar.painted && bar.darker, dlg, bar }
+}
+/**
+ * AI agent 浮層的遮罩蓋住並存對話框(BL-218,2026-12-03 user「照你建議」:浮層時遮罩蓋住面板以外的一切,含並存 modal):
+ * 對話框取樣點在 AI agent 遮罩藏起來前後變亮(亮度比 = 照常 ÷ 藏起來 < 1)。命中測試只當旁證:對話框被抑制(inert)時指標本來就穿過它落到
+ * 底下的代理遮罩,改動前後都命中遮罩、分不出誰畫在上面(M37),所以判定看像素。
+ */
+const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+async function scrimOverDialog(m) {
+  const pt = dialogSamplePt(m)
+  const [px] = await paintedBy('[data-agent-panel-scrim]', [pt])
+  const hit = pt ? await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-agent-panel-scrim]'), pt) : null
+  const ratio = px ? lum(px.shown) / Math.max(1, lum(px.hidden)) : null
+  return { dimmed: !!px && px.painted && px.darker && ratio < 1, ratio, hitScrim: hit, px }
+}
+/** 對話框亮著、可點:任何遮罩(並存遮罩、AI agent 遮罩)都不在取樣點上,中心點命中對話框、不 inert(並排時、關掉 AI agent 浮層後)。 */
+async function dialogBright(m) {
+  const [px] = await paintedBy('[data-coexistence-mask]', [dialogSamplePt(m)])
+  const usable = await page.evaluate(() => {
+    const d = document.querySelector('[role="dialog"][data-state="open"]'); if (!d) return false
+    const r = d.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return !!h && d.contains(h) && !d.closest('[inert]')
+  })
+  return { bright: !!px && !px.painted, usable, px }
+}
+/** BL-215 AS8:頁面上每一個遮罩元素(並存遮罩兩段、每一條、AI agent 遮罩)的 computed clip-path。 */
+const AS8_COLLECT = () => [...document.querySelectorAll('[data-coexistence-mask], [data-coexistence-mask] *')].map((e) => ({
+  host: e.hasAttribute('data-coexistence-mask-host'), strip: e.hasAttribute('data-coexistence-mask-strip'),
+  scrim: !!e.closest('[data-agent-panel-scrim]'), clip: getComputedStyle(e).clipPath,
+}))
+/** 判定(純函式;正式跑與對照組同一支):沒有任何一個是「兩段以上、全部只有直線」的 path(scripts/lib/clip-path-shape.mjs,owner Chrome 156 畫不對的那種)。 */
+export function maskShapeCells(list) {
+  return {
+    elements: list.length, paths: list.filter((x) => String(x.clip).startsWith('path(')).length, strips: list.filter((x) => x.strip).length,
+    bad: list.filter((x) => straightMultiContour(x.clip)).map((x) => x.clip),
+  }
 }
 /**
  * AI agent 浮層與對話框本體重疊的整塊:把本體藏起來前後整塊截圖比,一個像素都沒變 = AI agent 浮層畫在本體上面。
@@ -594,7 +675,7 @@ async function agentOverDialog(m) {
 await page.setViewportSize({ width: 1440, height: 900 })
 if (!SELFTEST) {
   await asOpen(AS_SIDE)
-  const s = await page.evaluate(AS_MEASURE)
+  const s = await asMeasure()
   const c = sideBySideCells(s)
   ck('AS1 並排:定位框 = AppShell 根節點扣掉並排的 AI agent(左、上、下貼根節點,右緣 = agent 左緣)', c.measured && c.frameIsLeftBlock, JSON.stringify({ root: s.root, frame: s.frame, panel: s.panel }))
   ck('AS1 並排:對話框在左邊那一塊置中、不與 AI agent 相交', c.measured && c.dialogCenteredInLeftBlock && c.dialogClearOfAgent, JSON.stringify({ dialog: s.dialog, panel: s.panel }))
@@ -603,6 +684,8 @@ if (!SELFTEST) {
   ck('AS1 並排:AI agent 並排、中心點得到、輸入盒不 inert', c.measured && c.agentUsable, JSON.stringify({ mode: s.mode, hit: s.panelHit, inert: s.panelInert }))
   const sPaint = await maskPaintCells(s)
   ck('AS1 並排(像素):對話框本體上沒有遮罩(本體在遮罩之上)、App Bar 被遮罩蓋暗', sPaint.dialogClear && sPaint.barDimmed, JSON.stringify({ dialog: sPaint.dlg, appBar: sPaint.bar }))
+  const sBright = await dialogBright(s)
+  ck('AS1 並排(像素,BL-218 並排不變):對話框上沒有任何遮罩(含 AI agent 的)、中心點得到', sBright.bright && sBright.usable, JSON.stringify(sBright))
   await page.focus('[role="complementary"] textarea'); await page.keyboard.type('幫我看 ENG-1042')
   const typed = await page.evaluate(() => document.querySelector('[role="complementary"] textarea')?.value)
   await page.keyboard.press('Escape'); await asFrames()
@@ -612,7 +695,7 @@ if (!SELFTEST) {
   await page.click('[role="complementary"] button[aria-label="關閉面板"]')
   await page.waitForFunction(() => !!document.querySelector('button[aria-label="開啟智慧代理"]'), null, { timeout: 5000, polling: 'raf' }).catch(() => {})
   await page.waitForTimeout(400) // 面板收起過渡(--motion-duration-surface 250ms)與遮罩重算洞
-  const closed = await page.evaluate(AS_MEASURE)
+  const closed = await asMeasure()
   ck('AS2 關掉 AI agent:定位框回到根節點全寬、對話框留著', closed.dialogs === 1 && !!closed.frame && near(closed.frame.l, closed.root.l) && near(closed.frame.r, closed.root.r), JSON.stringify({ dialogs: closed.dialogs, frame: closed.frame, root: closed.root }))
   const fabC = closed.fabRect ? { x: (closed.fabRect.l + closed.fabRect.r) / 2, y: (closed.fabRect.t + closed.fabRect.b) / 2 } : null
   const fabInHole = !!fabC && holesAt(closed, fabC).some((h) => h.l <= fabC.x && fabC.x <= h.r && h.t <= fabC.y && fabC.y <= h.b)
@@ -620,7 +703,7 @@ if (!SELFTEST) {
   await page.click('button[aria-label="開啟智慧代理"]')
   await page.waitForFunction(() => { const p = document.querySelector('[role="complementary"]'); return !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().width > 0 }, null, { timeout: 5000, polling: 'raf' }).catch(() => {})
   await page.waitForTimeout(400) // 面板展開過渡
-  const reopened = await page.evaluate(AS_MEASURE)
+  const reopened = await asMeasure()
   ck('AS2 點入口鈕 → AI agent 回來並排、對話框留著、定位框又扣掉 agent', reopened.dialogs === 1 && reopened.mode === 'side-by-side' && !!reopened.panel && near(reopened.frame?.r, reopened.panel.l), JSON.stringify({ dialogs: reopened.dialogs, mode: reopened.mode, frame: reopened.frame, panel: reopened.panel }))
   // 點 AppShell 外的 App Bar(被遮罩蓋住的宿主)→ 外部點擊 → 對話框關
   const barPt = reopened.appBar ? { x: (reopened.appBar.l + reopened.appBar.r) / 2, y: (reopened.appBar.t + reopened.appBar.b) / 2 } : null
@@ -630,22 +713,26 @@ if (!SELFTEST) {
 
   // AS3 浮層 + 水平捲動
   await asOpen(AS_OVERLAY)
-  const o = await page.evaluate(AS_MEASURE)
+  const o = await asMeasure()
   ck('AS3 浮層:AI agent 是浮層、殼真的有水平捲動(Right 開著放不下)', o.mode === 'overlay' && o.overflow > 0, JSON.stringify({ mode: o.mode, overflow: o.overflow }))
   // Right 這時整個在 AI agent 浮層底下(浮層是常駐節點 = 遮罩的洞),「遮罩蓋 Right」等浮層收起後再量(下方點留白之後)
   ck('AS3 浮層:定位框 = 根節點全寬;遮罩 = 整個宿主(畫布),蓋 App Bar 與 Menu 細列;AI agent 浮層是洞', !!o.frame && near(o.frame.l, o.root.l) && near(o.frame.r, o.root.r) && maskIsViewport(o) && maskCovers(o, o.appBar) && maskCovers(o, clip(o.menu, o.root)) && !!o.panel && holesAt(o, { x: (o.panel.l + o.panel.r) / 2, y: (o.panel.t + o.panel.b) / 2 }).some((h) => near(h.l, o.panel.l, 2) && near(h.r, o.panel.r, 2)), JSON.stringify({ frame: o.frame, mask: o.mask, canvas: o.canvas, appBar: o.appBar, menu: o.menu, panel: o.panel, holes: o.holes, stage: o.stage, stageHoles: o.stageHoles }))
-  ck('AS3 層級:並存遮罩 / AI agent 遮罩 30 < 並存 modal(定位框)40 < AI agent 浮層 45(dialog.spec.md 層級表,與傳送到 body 時相同)', o.maskLevel === 30 && o.levels.scrim === 30 && o.levels.dialog === 40 && o.levels.panel === 45, JSON.stringify({ mask: o.maskLevel, ...o.levels }))
+  ck('AS3 層級:並存遮罩 30 < 並存 modal(定位框)40 < AI agent 浮層遮罩 42 < AI agent 浮層 45(elevation.spec.md 層級表第 3–6 列;BL-218)', o.maskLevel === 30 && o.levels.dialog === 40 && o.levels.scrim === 42 && o.levels.panel === 45, JSON.stringify({ mask: o.maskLevel, ...o.levels }))
   const oPaint = await maskPaintCells(o)
-  ck('AS3 浮層(像素):對話框本體上沒有遮罩(本體在遮罩之上)、App Bar 被遮罩蓋暗', oPaint.dialogClear && oPaint.barDimmed, JSON.stringify({ dialog: oPaint.dlg, appBar: oPaint.bar }))
+  ck('AS3 浮層(像素):對話框本體上沒有並存遮罩(本體在並存遮罩之上)、App Bar 被遮罩蓋暗', oPaint.dialogClear && oPaint.barDimmed, JSON.stringify({ dialog: oPaint.dlg, appBar: oPaint.bar }))
+  const oScrim = await scrimOverDialog(o)
+  ck('AS3 浮層(像素,BL-218):AI agent 的遮罩蓋住並存對話框(取樣點亮度比 < 1)', oScrim.dimmed, JSON.stringify(oScrim))
   await page.evaluate(() => { const s = document.querySelector('[data-app-shell-scroll]'); if (s) s.scrollLeft = s.scrollWidth })
   await asFrames()
-  const scrolled = await page.evaluate(AS_MEASURE)
+  const scrolled = await asMeasure()
   ck('AS3 殼水平捲到底:定位框與對話框位置不動(釘在看得到的範圍)', scrolled.scrollLeft > 0 && near(scrolled.frame?.l, o.frame?.l) && near(scrolled.frame?.r, o.frame?.r) && near(scrolled.dialog?.l, o.dialog?.l), JSON.stringify({ scrollLeft: scrolled.scrollLeft, before: { frame: o.frame, dialog: o.dialog }, after: { frame: scrolled.frame, dialog: scrolled.dialog } }))
   const strip = o.panel ? { x: o.root.l + 20, y: (o.root.t + o.root.b) / 2 } : null
   if (strip) await page.mouse.click(strip.x, strip.y)
   await page.waitForTimeout(400) // 面板收起過渡
-  const afterStrip = await page.evaluate(AS_MEASURE)
+  const afterStrip = await asMeasure()
   ck('AS3 點浮層左邊留白 → 只關 AI agent、對話框留著(agent-panel.spec.md 2026-09-17 a 案)', !!strip && !afterStrip.panel && afterStrip.dialogs === 1, JSON.stringify({ panel: afterStrip.panel, dialogs: afterStrip.dialogs }))
+  const oBright = await dialogBright(afterStrip)
+  ck('AS3 關掉 AI agent 浮層後(BL-218):對話框恢復亮(任何遮罩都不在它上面)、中心點得到', oBright.bright && oBright.usable, JSON.stringify(oBright))
   // AI agent 收起後 Right 露出來:遮罩蓋 Right 看得到的上半部(下半部右下角是入口鈕的洞)
   const asideTop = (() => { const a = clip(afterStrip.aside, afterStrip.root); return a ? { ...a, b: a.t + (a.b - a.t) / 2 } : null })()
   ck('AS3 AI agent 收起後:遮罩蓋住 Right 看得到的部分(上半部,沒有洞)', maskCovers(afterStrip, asideTop), JSON.stringify({ aside: afterStrip.aside, asideTop, holes: afterStrip.holes }))
@@ -656,10 +743,10 @@ if (!SELFTEST) {
 
   // AS4 左側平台 App Bar + AI agent 並排(BL-080):AppShell portalContainer = App Bar 右邊那一塊(帶 transform),宿主 = 畫布(coexistence.maskContainer)
   await asOpen(AS_START)
-  const a = await page.evaluate(AS_MEASURE)
+  const a = await asMeasure()
   const ac = sideBySideCells(a)
   ck('AS4 左側 App Bar 並排:定位框 = 根節點扣掉並排的 AI agent;對話框在左邊那一塊置中、不與 agent 相交', ac.measured && ac.frameIsLeftBlock && ac.dialogCenteredInLeftBlock && ac.dialogClearOfAgent, JSON.stringify({ root: a.root, frame: a.frame, dialog: a.dialog, panel: a.panel }))
-  ck('AS4 左側 App Bar 並排:遮罩 = 整個宿主(畫布,不是 Menu 浮層那一塊),蓋住 App Bar、Menu、Main(沒有洞);並排 AI agent 是洞、可用', ac.measured && ac.maskIsViewport && ac.maskCoversHost && ac.agentIsHole && ac.agentUsable, JSON.stringify({ mask: a.mask, canvas: a.canvas, appBar: a.appBar, stage: a.stage, stageHole: a.stageHole, holes: a.holes, mode: a.mode }))
+  ck('AS4 左側 App Bar 並排:遮罩 = 整個宿主(畫布,不是 Menu 浮層那一塊),蓋住 App Bar、Menu、Main(沒有洞);並排 AI agent 是洞、可用', ac.measured && ac.maskIsViewport && ac.maskCoversHost && ac.agentIsHole && ac.agentUsable, JSON.stringify({ mask: a.mask, canvas: a.canvas, appBar: a.appBar, stage: a.stage, pieces: a.pieces, holes: a.holes, mode: a.mode }))
   const aPaint = await maskPaintCells(a)
   ck('AS4 左側 App Bar 並排(像素):對話框本體上沒有遮罩(本體在遮罩之上)', aPaint.dialogClear, JSON.stringify(aPaint.dlg))
   ck('AS4 左側 App Bar 並排(像素):App Bar 被遮罩蓋暗', aPaint.barDimmed, JSON.stringify(aPaint.bar))
@@ -668,18 +755,20 @@ if (!SELFTEST) {
   await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
   ck('AS4 點左側 App Bar(被遮罩蓋住)→ 對話框關', !!aBar && await page.evaluate(() => document.querySelectorAll('[role="dialog"]').length) === 0, JSON.stringify({ aBar }))
 
-  // AS5 左側平台 App Bar + AI agent 浮層(畫布 900):AI agent 浮層要蓋在本體上(層級表第 5 列 > 第 4 列),即使兩者都困在 Menu 浮層那一塊的疊放脈絡裡
+  // AS5 左側平台 App Bar + AI agent 浮層(畫布 900):AI agent 浮層與它的遮罩要蓋在本體上(層級表第 6、5 列 > 第 4 列),即使兩者都困在 Menu 浮層那一塊的疊放脈絡裡
   await asOpen(AS_START_OVERLAY)
-  const v = await page.evaluate(AS_MEASURE)
+  const v = await asMeasure()
   ck('AS5 左側 App Bar 浮層:AI agent 是浮層;定位框 = 根節點全寬;遮罩 = 整個畫布,蓋 App Bar 與 Menu 細列;AI agent 浮層是洞', v.mode === 'overlay' && !!v.frame && near(v.frame.l, v.root.l) && near(v.frame.r, v.root.r) && maskIsViewport(v) && maskCovers(v, v.appBar) && maskCovers(v, clip(v.menu, v.root)) && !!v.panel && holesAt(v, { x: (v.panel.l + v.panel.r) / 2, y: (v.panel.t + v.panel.b) / 2 }).some((h) => near(h.l, v.panel.l, 2) && near(h.r, v.panel.r, 2)), JSON.stringify({ mode: v.mode, frame: v.frame, root: v.root, mask: v.mask, canvas: v.canvas, appBar: v.appBar, panel: v.panel, stage: v.stage, stageHoles: v.stageHoles }))
   const vPaint = await maskPaintCells(v)
   ck('AS5 左側 App Bar 浮層(像素):對話框本體上沒有遮罩、App Bar 被遮罩蓋暗', vPaint.dialogClear && vPaint.barDimmed, JSON.stringify({ dialog: vPaint.dlg, appBar: vPaint.bar }))
+  const vScrim = await scrimOverDialog(v)
+  ck('AS5 左側 App Bar 浮層(像素,BL-218):AI agent 的遮罩蓋住並存對話框(取樣點亮度比 < 1)', vScrim.dimmed, JSON.stringify(vScrim))
   const vAbove = await agentOverDialog(v)
   ck('AS5 左側 App Bar 浮層(像素):AI agent 浮層蓋在對話框本體上(兩者重疊的整塊,把本體藏起來前後 0 個像素變)', vAbove.overlap && vAbove.agentOnTop, JSON.stringify(vAbove))
   const vStrip = { x: v.root.l + 20, y: (v.root.t + v.root.b) / 2 }
   await page.mouse.click(vStrip.x, vStrip.y)
   await page.waitForTimeout(400) // 面板收起過渡
-  const vAfter = await page.evaluate(AS_MEASURE)
+  const vAfter = await asMeasure()
   ck('AS5 點浮層左邊留白 → 只關 AI agent、對話框留著', !vAfter.panel && vAfter.dialogs === 1, JSON.stringify({ panel: vAfter.panel, dialogs: vAfter.dialogs }))
   const vBar = appBarSamplePt(vAfter)
   if (vBar) await page.mouse.click(vBar.x, vBar.y)
@@ -694,12 +783,32 @@ if (!SELFTEST) {
   await page.waitForFunction(() => !document.querySelector('[role="complementary"][data-agent-panel-mode="overlay"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
   ck('AS6 點 App Bar 上的遮罩 → 收起 AI agent 浮層', !!g.barPt && await page.evaluate(() => !document.querySelector('[role="complementary"][data-agent-panel-mode="overlay"]')))
 
+  // AS9 並存對話框 + AI agent 浮層都開著,點 / tap 被代理遮罩蓋住的 App Bar → 只收 AI agent、對話框留著(BL-218;2026-09-17 a 案)。
+  // 修前(0.1.0-beta.159 起):代理遮罩宿主那段不在並存對話框的保留集合裡 → 被它設成 inert、指標穿過去打到 App Bar → 滑鼠關掉的是對話框;
+  // 只補保留集合時觸控仍兩個都關(框外判定延到 click,遮罩已卸載)。修法 lib/overlay-coexistence.ts `withMaskHostSegments` / `logicalPath`
+  for (const [name, id] of [['上方 App Bar', AS_OVERLAY], ['左側 App Bar', AS_START_OVERLAY]]) {
+    for (const how of ['mouse', 'touch']) {
+      const r = await asPressAppBar(id, how)
+      ck(`AS9 ${name}(${how === 'touch' ? '觸控 tap' : '滑鼠點'}):並存對話框 + AI agent 浮層開著,按被遮罩蓋住的 App Bar → 只收 AI agent、對話框留著`, appBarPressClosesOnlyAgent(r), JSON.stringify(r))
+    }
+  }
+
   // AS7 跳到主要內容是整頁 Tab 第一站(BL-140,2026-12-01;app-shell.spec.md Skip-to-main 列「Tab 第一站」):平台 App Bar 在 AppShell 外
   // (左側 / 上方)時,產品傳 AppShell skipToMain={false}、把根出口的 <SkipToMain /> 放在 App Bar 之前。量:關掉並存對話框後從畫布開頭真按 Tab,
   // 第一站 = 跳到主要內容的連結(href="#app-shell-main"),而且整頁只有一個;0.1.0-beta.157(skip link 只能畫在 AppShell 根節點)第一站是 App Bar。
   for (const [name, id] of [['左側 App Bar', AS_START], ['上方 App Bar', AS_SIDE]]) {
     const t = await asFirstTab(id)
     ck(`AS7 ${name}:從畫布開頭按 Tab,第一站是「跳到主要內容」(而且整頁只有一個)`, t.dialogs === 0 && t.first === '#app-shell-main' && t.skipLinks === 1, JSON.stringify(t))
+  }
+
+  // AS8 遮罩形狀(BL-215,2026-12-03):四則並存 story(並排 / 浮層 × 上方 / 左側 App Bar)頁上每一個遮罩元素的 computed clip-path 都不是
+  // 「兩段以上、全部只有直線」的 path(owner Chrome 156 畫不對的那種,scripts/lib/clip-path-shape.mjs);左側 App Bar 兩則宿主那段至少一條。
+  // 浮層兩則同時量到 AI agent 的遮罩(AI agent 開著)。對照組:把 0.1.0-beta.159 的讓出寫法注入一條 → 必紅。
+  // 並排兩則沒有任何洞(AI agent 在定位框外、整條不畫)→ 0 個 path 是對的;浮層兩則 AI agent 面板是洞 → 至少一個 path(儀器真的讀到形狀)
+  for (const [name, id, wantStrips, wantPaths] of [['上方 App Bar 並排', AS_SIDE, 1, 0], ['上方 App Bar 浮層', AS_OVERLAY, 1, 1], ['左側 App Bar 並排', AS_START, 1, 0], ['左側 App Bar 浮層', AS_START_OVERLAY, 1, 1]]) {
+    await asOpen(id)
+    const c = maskShapeCells(await page.evaluate(AS8_COLLECT))
+    ck(`AS8 ${name}:每一個遮罩元素的 clip-path 都不是全直線多段 path(量到 ${c.elements} 個元素、${c.paths} 個 path、宿主那段 ${c.strips} 條)`, c.elements > 0 && c.paths >= wantPaths && c.strips >= wantStrips && c.bad.length === 0, JSON.stringify(c))
   }
 }
 /** AS6:左側 App Bar 畫布、先關掉並存對話框(焦點進對話框按 Esc),只剩 AI agent 浮層;量 App Bar 取樣點命中的是不是 AI agent 的遮罩 */
@@ -720,6 +829,29 @@ async function asAgentOnly(sabotage) {
       barPt, barHitScrim: !!hit?.closest('[data-agent-panel-scrim]'), hit: hit ? hit.tagName.toLowerCase() : null,
     }
   })
+}
+/**
+ * AS9:並存對話框 + AI agent 浮層都開著,滑鼠點 / 觸控 tap 平台 App Bar(被 AI agent 的遮罩宿主那段蓋住)→ 量按前按後對話框與浮層。
+ * 觸控要另外量:Radix 對 pointerType=touch 把框外判定延到 click,那時代理遮罩(兩段)已卸載 —— 只靠「此刻」認保留區的寫法滑鼠過、觸控紅。
+ * 等的是「浮層收起」這件事本身(等不到 = 3 秒後照實量),再等版面靜止;不用固定睡眠(M32 第四題)。
+ */
+async function asPressAppBar(id, how, sabotage) {
+  await asOpen(id)
+  if (sabotage) await page.evaluate(sabotage)
+  await asFrames()
+  const state = () => page.evaluate(() => ({
+    dialogs: document.querySelectorAll('[role="dialog"][data-state="open"]').length,
+    overlay: !!document.querySelector('[role="complementary"][data-agent-panel-mode="overlay"]'),
+  }))
+  const pt = await page.evaluate(() => { const b = document.querySelector('[data-demo-app-bar]')?.getBoundingClientRect(); return b ? { x: b.right - 8, y: b.bottom - 8 } : null })
+  const before = await state()
+  if (pt && how === 'touch') {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt.x, y: pt.y }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  } else if (pt) await page.mouse.click(pt.x, pt.y)
+  await page.waitForFunction(() => !document.querySelector('[role="complementary"][data-agent-panel-mode="overlay"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
+  await asFrames()
+  return { how, pt, before, after: await state() }
 }
 /** AS7:關掉並存對話框(焦點進對話框按 Esc)→ 焦點放到畫布開頭 → 真按 Tab → 第一站是誰、頁上有幾個跳到主要內容 */
 async function asFirstTab(id, sabotage) {
@@ -743,7 +875,7 @@ async function asFirstTab(id, sabotage) {
 }
 // AS 對照組:弄壞會紅(正式跑與 --selftest 都跑)
 {
-  const sabotaged = async (id, fn) => { await asOpen(id); await page.evaluate(fn); await asFrames(); return page.evaluate(AS_MEASURE) }
+  const sabotaged = async (id, fn) => { await asOpen(id); await page.evaluate(fn); await asFrames(); return asMeasure() }
   const noInset = sideBySideCells(await sabotaged(AS_SIDE, () => { document.querySelector('[data-app-shell-coexistence]').style.right = '0px' }))
   ck('對照組 AS1:定位框不扣 AI agent(右緣 0)→ 置中於左邊那一塊必紅', noInset.measured && !noInset.frameIsLeftBlock && !noInset.dialogCenteredInLeftBlock, JSON.stringify(noInset))
   const noTransform = sideBySideCells(await sabotaged(AS_SIDE, () => { document.querySelector('[data-app-shell-coexistence]').style.transform = 'none' }))
@@ -780,10 +912,29 @@ async function asFirstTab(id, sabotage) {
     s.style.position = 'relative'; s.appendChild(f)
   })
   await page.evaluate(() => { const s = document.querySelector('[data-app-shell-scroll]'); s.scrollLeft = s.scrollWidth }); await asFrames()
-  const inScrollerAfter = await page.evaluate(AS_MEASURE)
+  const inScrollerAfter = await asMeasure()
   ck('對照組 AS3:定位框住進捲動容器 → 捲到底時定位框跟著跑必紅', inScrollerAfter.scrollLeft > 0 && !near(inScrollerAfter.frame?.l, inScroller.frame?.l), JSON.stringify({ before: inScroller.frame, after: inScrollerAfter.frame, scrollLeft: inScrollerAfter.scrollLeft }))
+  // AS8 對照組(BL-215):宿主那段的一條換成 0.1.0-beta.159 的讓出寫法(外框 + 共用三邊的矩形洞,兩段全直線)→ 必紅
+  await asOpen(AS_START)
+  await page.evaluate(() => { const st = document.querySelector('[data-coexistence-mask-strip]'); if (st) st.style.clipPath = "path(evenodd, 'M0 0H1406V821H0ZM48 0H1006V821H48Z')" })
+  const legacyShape = maskShapeCells(await page.evaluate(AS8_COLLECT))
+  ck('對照組 AS8:注入 0.1.0-beta.159 的讓出寫法 → 形狀判定必紅', legacyShape.elements > 0 && legacyShape.bad.length === 1, JSON.stringify(legacyShape))
+  // BL-218 對照組:AI agent 遮罩兩段改回 z-30(= 0.1.0-beta.159 併在並存遮罩那一列)→ 對話框不被它蓋(像素)必紅
+  for (const [name, id] of [['上方 App Bar', AS_OVERLAY], ['左側 App Bar', AS_START_OVERLAY]]) {
+    const low = await sabotaged(id, () => document.querySelectorAll('[data-agent-panel-scrim]').forEach((e) => { e.style.zIndex = '30' }))
+    const lowScrim = await scrimOverDialog(low)
+    ck(`對照組 BL-218 ${name}:AI agent 遮罩在 z-30(並存 modal 之下)→ 蓋住對話框必紅`, low.mode === 'overlay' && !!low.dialog && !lowScrim.dimmed, JSON.stringify(lowScrim))
+  }
+  // AS9 對照組:代理遮罩宿主那段被設成 inert(= 0.1.0-beta.159 被並存對話框抑制的狀態)→ 滑鼠點 App Bar 關掉的是對話框,必紅;
+  // 換成沒登記過的複本(認不出它屬於哪個舞台那段、也沒有點擊處理)→ 觸控 tap 後對話框被當成框外關掉,必紅
+  {
+    const inert = await asPressAppBar(AS_OVERLAY, 'mouse', () => document.querySelectorAll('[data-agent-panel-scrim][data-coexistence-mask-host]').forEach((e) => e.setAttribute('inert', '')))
+    ck('對照組 AS9:代理遮罩宿主那段 inert → 滑鼠點 App Bar「只收 AI agent」必紅', !appBarPressClosesOnlyAgent(inert) && inert.before.dialogs === 1, JSON.stringify(inert))
+    const clone = await asPressAppBar(AS_START_OVERLAY, 'touch', () => document.querySelectorAll('[data-agent-panel-scrim][data-coexistence-mask-host]').forEach((e) => e.replaceWith(e.cloneNode(true))))
+    ck('對照組 AS9:代理遮罩宿主那段換成未登記的複本 → 觸控 tap App Bar「只收 AI agent」必紅', !appBarPressClosesOnlyAgent(clone) && clone.before.dialogs === 1, JSON.stringify(clone))
+  }
   const z50 = await sabotaged(AS_OVERLAY, () => { document.querySelector('[data-app-shell-coexistence]').style.zIndex = '50' })
-  ck('對照組 AS3:定位框 z-index 50(蓋過 AI agent 浮層)→ 層級必紅', !(z50.levels.scrim === 30 && z50.levels.dialog === 40 && z50.levels.panel === 45), JSON.stringify(z50.levels))
+  ck('對照組 AS3:定位框 z-index 50(蓋過 AI agent 浮層)→ 層級必紅', !(z50.levels.scrim === 42 && z50.levels.dialog === 40 && z50.levels.panel === 45), JSON.stringify(z50.levels))
 }
 await page.setViewportSize({ width: 1280, height: 800 })
 
