@@ -107,7 +107,7 @@
 | 1.5 **發版同意(ASK)** | **user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt(`.git/governance-runtime/release-consent/current.json`,schemaVersion 3);缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意。**同意綁「user 看過的產品內容」,不綁 commit、不綁分支**(commit 與分支是 agent 切工作的單位,不是 user 授權的單位):內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 必須重新確認**;明確否定 → 撤回。可見集合以 `scripts/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE` 為準(散文不維護第二份清單)。**一份同意 = 一次 final release**(帳本在 receipt 的 `releases`;第二次需 incident 證據,否則 fail closed)。兩次修正的來龍去脈與 user 原話見 `governance/memory/feedback_solo_dev_workflow.md`。 |
 | 2 `merge` | 有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main |
 | 3 `publish` | 從 protected main 自動發布 immutable exact version;禁 mutable dependency tag |
-| 4 `readback` | 自動讀回 GitHub Release 與 npm 三包 exact version;未一致不得宣稱完成 |
+| 4 `readback` | 自動讀回 GitHub Release 與 npm 三包 exact version;未一致不得宣稱完成;另須 npm 上這一版在空資料夾建全新專案通過(完成條件與執行面只住 `infra/governance/release-workflow.json`) |
 | 5 `consumer` | 自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR |
 
 公開入口只有三支:`npm run release:auto`(安全續跑;合併前必檢查發版同意 receipt)、`npm run release:status`(唯讀)、`npm run release:consent -- --quote "<user 原話>"`(hook 失效時的手動落地,仍需原話)。**ASK** 只限 `#canonical-decision-authority` 的集合與**發版同意**;human-only 動作做完即 AUTO resume。已退役的 ceremony(candidate-freeze、soak、fleet promotion 等)不得回到 blocking graph —— 清單見 `infra/governance/release-workflow.json`。完成後才清 remote/local branch 並 `git switch main && git pull --ff-only`。

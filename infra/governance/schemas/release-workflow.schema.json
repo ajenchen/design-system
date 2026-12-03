@@ -185,7 +185,8 @@
         "packages",
         "consumers",
         "preview",
-        "ciWorkflow"
+        "ciWorkflow",
+        "publishedConsumerWorkflow"
       ],
       "properties": {
         "repository": {
@@ -266,6 +267,24 @@
             "file": {
               "type": "string",
               "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$"
+            }
+          }
+        },
+        "publishedConsumerWorkflow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "runNamePrefix"
+          ],
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$"
+            },
+            "runNamePrefix": {
+              "type": "string",
+              "minLength": 1
             }
           }
         }

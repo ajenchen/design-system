@@ -178,6 +178,7 @@ test('live readbacks alone support safe resume without local candidate receipts'
     release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
     publishRun: null,
     npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    publishedConsumer: { databaseId: 7, status: 'completed', conclusion: 'success' },
     consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: true, checkReadback: { trusted: true } })),
   }
   const complete = buildFiveStepStatus(workflow, published)
@@ -306,6 +307,111 @@ test('live readbacks alone support safe resume without local candidate receipts'
     consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: true })),
   })
   assert.deepEqual(draft.map(step => step.status), ['complete', 'complete', 'ready', 'blocked', 'blocked'])
+})
+
+test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未完成;紅了 = failed(fail closed),不得宣稱完成', async () => {
+  const orchestrator = await import('../../../scripts/release-orchestrator.mjs')
+  // user 2026-12-04:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」
+  const readbackStep = workflow.steps.find(step => step.id === 'readback')
+  assert.ok(readbackStep.completion.includes('npm-exact-version-fresh-consumer'), 'readback 的完成條件必須含發布後的全新專案檢查')
+  const { file, runNamePrefix } = workflow.automation.publishedConsumerWorkflow
+  const workflowSource = readFileSync(resolve(ROOT, '.github/workflows', file), 'utf8')
+  assert.match(workflowSource, /^run-name: Verify published consumer \$\{\{ inputs\.version \|\| github\.event\.client_payload\.version \|\| 'newest \(scheduled\)' \}\}$/m,
+    'workflow 的 run-name 必須是 runNamePrefix + 版號,orchestrator 才認得出哪一次是這一版的')
+  assert.equal(runNamePrefix, 'Verify published consumer ')
+  assert.match(workflowSource, new RegExp(`types: \\[${orchestrator.PUBLISHED_CONSUMER_DISPATCH_EVENT}\\]`), 'orchestrator 派的 repository_dispatch 事件必須接得到')
+  assert.match(workflowSource, /verify-fresh-consumer-from-packed-release\.mjs --published="\$REQUESTED_VERSION"/, 'workflow 必須跑同一支腳本的 --published 模式')
+  assert.match(workflowSource, /schedule:\n\s+- cron: /, '每天排程對最新發布版跑')
+  assert.match(workflowSource, /if: failure\(\) && github\.event_name == 'schedule'[\s\S]*issues: write[\s\S]*gh issue create/, '排程紅了要開 issue')
+
+  const base = {
+    onProtectedMain: true,
+    pullRequest: null,
+    releaseCommitSha: 'a'.repeat(40),
+    tagCommitSha: 'a'.repeat(40),
+    protectedMainSha: 'a'.repeat(40),
+    release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
+    publishRun: null,
+    npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: true, checkReadback: { trusted: true } })),
+  }
+  const statuses = (publishedConsumer) => buildFiveStepStatus(workflow, { ...base, publishedConsumer }).map(step => step.status)
+  // 綠面:那一次 run completed + success → readback 與 consumer 完成
+  assert.deepEqual(statuses({ databaseId: 9, status: 'completed', conclusion: 'success' }), ['complete', 'complete', 'complete', 'complete', 'complete'])
+  // 紅面:證據缺(沒派)/ 在跑 → pending;紅了 → failed;下游一律 blocked —— 修前這三格都是 complete(只看 npm 讀得到)
+  assert.deepEqual(statuses(null), ['complete', 'complete', 'complete', 'pending', 'blocked'])
+  assert.deepEqual(statuses({ databaseId: 9, status: 'in_progress', conclusion: '' }), ['complete', 'complete', 'complete', 'pending', 'blocked'])
+  for (const conclusion of ['failure', 'cancelled', 'timed_out', 'startup_failure', '']) {
+    assert.deepEqual(statuses({ databaseId: 9, status: 'completed', conclusion }), ['complete', 'complete', 'complete', 'failed', 'blocked'], `conclusion=${conclusion || '(空)'}`)
+  }
+  // npm 還讀不到 exact 版號時,舊的紅 run 不判 failed(先等 npm 讀回)
+  assert.equal(buildFiveStepStatus(workflow, { ...base, npmPackages: base.npmPackages.map(item => ({ ...item, exactVersion: false })), publishedConsumer: { status: 'completed', conclusion: 'failure' } })[3].status, 'pending')
+
+  // 哪一次 run 算這一版的:run-name 恰為 prefix+版號、派工事件、protected main;取最新一次
+  const pick = (rows) => orchestrator.selectPublishedConsumerRun(rows, { version: '1.2.3', runNamePrefix, defaultBranch: 'main' })
+  const row = (over) => ({ databaseId: 1, displayTitle: 'Verify published consumer 1.2.3', event: 'repository_dispatch', headBranch: 'main', status: 'completed', conclusion: 'success', ...over })
+  assert.equal(pick([row({})]).databaseId, 1)
+  assert.equal(pick([row({ displayTitle: 'Verify published consumer 1.2.30' })]), null, '別的版號(前綴相同)不算')
+  assert.equal(pick([row({ displayTitle: 'Verify published consumer newest (scheduled)', event: 'schedule' })]), null, '排程那種不綁版號,不算')
+  assert.equal(pick([row({ headBranch: 'feature' })]), null, '不是 protected main 上的 workflow 檔,不算')
+  assert.equal(pick([row({ event: 'push' })]), null)
+  assert.equal(pick([row({ databaseId: 1, conclusion: 'failure' }), row({ databaseId: 2, event: 'workflow_dispatch' })]).databaseId, 2, '重派之後取最新一次')
+  assert.equal(pick(null), null)
+
+  // 派工的形狀:repository_dispatch(與發布派工同一種憑證能力)、只收 exact 版號
+  const dispatch = orchestrator.buildPublishedConsumerDispatch(workflow, '1.2.3-beta.4')
+  assert.deepEqual(dispatch.args, ['api', '--method', 'POST', `repos/${workflow.automation.repository}/dispatches`, '--input', '-'])
+  assert.deepEqual(JSON.parse(dispatch.input), { event_type: 'verify-published-consumer', client_payload: { version: '1.2.3-beta.4' } })
+  assert.throws(() => orchestrator.buildPublishedConsumerDispatch(workflow, '^1.2.3'), /exact version/)
+
+  // 設定層:拿掉完成條件或執行面宣告 → validateReleaseWorkflow 擋(兩面)
+  const withoutCondition = structuredClone(workflow)
+  withoutCondition.steps.find(step => step.id === 'readback').completion = ['github-release-readback', 'github-release-immutable', 'npm-exact-version-readback']
+  assert.throws(() => validateReleaseWorkflow(withoutCondition), /npm-exact-version-fresh-consumer/)
+  const withoutWorkflow = structuredClone(workflow)
+  delete withoutWorkflow.automation.publishedConsumerWorkflow
+  assert.throws(() => validateReleaseWorkflow(withoutWorkflow), /publishedConsumerWorkflow/)
+
+  // runner 真的消費判定:failed → 丟錯印原因;沒有 run → 派工
+  const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
+  const readbackBlock = src.slice(src.indexOf("if (incomplete.id === 'readback')"), src.indexOf('const desired = readJson(GITHUB_DESIRED_PATH)', src.indexOf("if (incomplete.id === 'readback')")))
+  assert.match(readbackBlock, /invariant\(incomplete\.status !== 'failed', publishedConsumerFailureMessage\(workflow, observation\)\)/)
+  assert.match(readbackBlock, /buildPublishedConsumerDispatch\(workflow, observation\.version\)/)
+  assert.match(orchestrator.publishedConsumerFailureMessage(workflow, { ...base, version: '1.2.3', repository: 'ajenchen/design-system', publishedConsumer: { url: 'https://example.invalid/run/9' } }),
+    /readback 未完成[\s\S]*https:\/\/example\.invalid\/run\/9[\s\S]*not-propagated[\s\S]*broken/)
+
+  // 執行面(scripts/verify-fresh-consumer-from-packed-release.mjs --published)的判定:「還沒傳播到」與「裝了但壞」分清楚
+  const verifier = await import('../../../scripts/verify-fresh-consumer-from-packed-release.mjs')
+  const targets = ['@qijenchen/design-system@1.2.3', '@qijenchen/governance@1.2.3']
+  assert.equal(verifier.classifyNpmFetchFailure('npm error code ETARGET\nnpm error notarget No matching version found for @qijenchen/design-system@1.2.3.', targets), 'not-propagated')
+  assert.equal(verifier.classifyNpmFetchFailure("npm error code E404\nnpm error 404 '@qijenchen/governance@1.2.3' could not be found", targets), 'not-propagated')
+  assert.equal(verifier.classifyNpmFetchFailure('npm error code ETARGET\nNo matching version found for @tanstack/virtual-core@3.19.17.', targets), 'other',
+    '別的套件 ETARGET(2026-12-03 上游空窗)是下游當下真的裝不起來,不是我們這一版還沒傳播到')
+  assert.equal(verifier.classifyNpmFetchFailure('npm error code EINTEGRITY @qijenchen/design-system@1.2.3', targets), 'other')
+  assert.equal(verifier.isNetworkFailure('❌ provider-neutral governance setup failed:getaddrinfo ENOTFOUND registry.npmjs.org\n❌ complete workspace setup failed:GOV-WORKSPACE-SETUP-002:role-specific governance setup failed:Command failed'), true,
+    '2026-12-04 本機沙箱實測的輸出:連不上網路 = 儀器失效,不是壞')
+  assert.equal(verifier.isNetworkFailure('blocked:not-in-allowlist:https://github.com/advisories/GHSA-xm6h-2993-3ch9(high <8.0.0)'), false)
+  // 每日排程對「最新發布的那一版」:latest / beta 通道較新者(預發布走 beta;2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159)
+  assert.equal(verifier.newestFromDistTags('{"latest":"0.1.0-beta.96","beta":"0.1.0-beta.159"}'), '0.1.0-beta.159')
+  assert.equal(verifier.newestFromDistTags('{"latest":"1.0.0","beta":"1.0.0-beta.3"}'), '1.0.0')
+  assert.equal(verifier.newestFromDistTags('{"latest":"^1"}'), null)
+  assert.equal(verifier.newestFromDistTags('not json'), null)
+  // 對照組 (f):只拿還沒到期的 accepted-risk 列;拿掉之後原始碼少的正好是那幾列
+  const today = '2026-12-04'
+  const rows = verifier.selectAdvisoryControlRows([
+    { source: 1, url: 'https://github.com/advisories/GHSA-aaaa', disposition: 'accepted-risk', expiresOn: '2026-12-16' },
+    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: '2026-12-01' },
+    { source: 3, url: 'https://github.com/advisories/GHSA-cccc', disposition: 'exposure-0' },
+  ], today)
+  assert.deepEqual(rows.map(row => row.source), [1])
+  const libText = readFileSync(resolve(ROOT, 'scripts/lib/governance-dependency-bootstrap.mjs'), 'utf8')
+  const lib = await import('../../../scripts/lib/governance-dependency-bootstrap.mjs')
+  const live = verifier.selectAdvisoryControlRows(lib.TAR_ADVISORY_DISPOSITIONS, today)
+  assert.ok(live.length > 0, '本 commit 的消費端副本有還沒到期的 accepted-risk 列(沒有就做不出對照組 (f),腳本以儀器失效報)')
+  const stripped = verifier.withoutDispositionRows(libText, live)
+  for (const row of live) assert.ok(libText.includes(`url: '${row.url}'`) && !stripped.includes(`url: '${row.url}'`), row.url)
+  assert.equal(libText.split('Object.freeze({ source: ').length - stripped.split('Object.freeze({ source: ').length, live.length, '只拿掉那幾列,不動別的')
+  assert.throws(() => verifier.withoutDispositionRows(libText, [{ source: 9, url: 'https://github.com/advisories/GHSA-none' }]), /找不到那一列的寫法/)
 })
 
 test('R100:版號沒升在合併前(pr-checks)就擋,與 release-self-audit 共用同一支判定', () => {
@@ -810,6 +916,7 @@ test('on-request 的 consumer:第五步不讀、不派工、不算完成條件;t
     release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
     publishRun: null,
     npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    publishedConsumer: { databaseId: 7, status: 'completed', conclusion: 'success' },
     consumers: auto.map(target => ({ ...target, exactVersion: true, checkReadback: { trusted: true } })),
   }
   assert.equal(buildFiveStepStatus(workflow, observation).at(-1).status, 'complete')
@@ -861,6 +968,7 @@ test('產品 canary(merge: consumer-owned):發版自動開升級 PR,但它不是
     release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
     publishRun: null,
     npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    publishedConsumer: { databaseId: 7, status: 'completed', conclusion: 'success' },
     consumers,
   })
   const canaryStates = {
