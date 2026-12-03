@@ -383,15 +383,22 @@
         }
       ],
       "rootCause": "agent-panel-stage-keyboard-roundtrip",
-      "status": "open",
+      "status": "blocked",
       "verifiedAt": "c706cbf7",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):git grep \"'F6'\" packages/design-system/src → 0 筆;對照組 git grep \"'F2'\" → 9 筆(查詢拿得到按鍵字串)。舊 evidence 的 git grep \"F6\" 現在會誤中 3 處審查代號(app-shell.stories.tsx:64、select.tsx:689、sidebar.spec.md:618),都不是按鍵",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/lib/overlay-coexistence.ts:22「鍵盤往返是 user 2026-09-07 明確裁示的 backlog」—— AgentPanel 與舞台浮層之間仍無鍵盤往返",
-        "packages/design-system/src 沒有區段切換鍵(git grep \"F6\" 0 筆);AgentPanel 與舞台浮層之間沒有鍵盤往返"
+        "packages/design-system/src 沒有區段切換鍵(git grep \"F6\" 0 筆);AgentPanel 與舞台浮層之間沒有鍵盤往返",
+        "2026-12-03 overlay 包研究(只研究、未實作):Chrome F6 / Ctrl+F6、Teams Ctrl+F6、Slack F6、WinUI F6 一手原文與三個選項 → tmp/wip-2026-11-25-backup/notes/b160/reports/overlay-impl.md「(3) 待 user」BL-009 段"
       ],
       "order": 8,
-      "orderReason": "你說「若鍵盤的設計和成本負擔很大也可以拆為 backlog,agent 鍵盤的互動很次要,我已經講過了」;排在其他 user 交代項之後"
+      "orderReason": "你說「若鍵盤的設計和成本負擔很大也可以拆為 backlog,agent 鍵盤的互動很次要,我已經講過了」;排在其他 user 交代項之後",
+      "userHold": {
+        "date": "2026-12-03",
+        "quote": "這版不做,維持待辦 (Recommended)",
+        "ref": "2026-12-03 DS 160 session(AskUserQuestion 回覆;交接 tmp/wip-2026-11-25-backup/notes/b160/schedule.md);問題逐字「BL-009:AI 面板和畫面上其他浮層(例如對話框)之間的鍵盤切換。程式註解記你 2026-09-07 把它定為待辦(overlay-coexistence.ts:22)。這版要做嗎?」"
+      },
+      "blockedReason": "user 2026-12-03 選「這版不做,維持待辦」(userHold);2026-09-07 user 已裁示鍵盤往返為 backlog(overlay-coexistence.ts:22)"
     },
     {
       "id": "BL-010",
@@ -5015,7 +5022,8 @@
         "查證(a17339b1 = main;引用的規格與程式在 159 分支 f275a312 上逐字相同):入口鈕的家 = AppShell 根節點右下(app-shell.spec.md:302,標 AI 推導),在家佔右下 56×56(md)/ 64×64(lg)(agent-panel-fab.spec.md:37);右側面板貼在整頁右緣,底部區照 overlay-surface 的 SurfaceFooter 右對齊按鈕(app-shell.spec.md:75、BL-147)→ 最右邊那顆(通常是主要動作)正好在入口鈕的家底下 —— 屬實",
         "「不為任何東西讓位」部分屬實:規格寫的是家的座標只有一組(agent-panel-fab.spec.md:30)與 Toast 不為入口鈕讓位(:32);撞到表格分頁列「操作右」時的答案是讓使用者拖到右緣貼邊(:38)。規格沒有討論右側面板底部區 —— 底部區是 158 才有(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer)",
         "根因(M12):入口鈕的家只對主內容(分頁列)檢查過撞點;158 新增右側面板底部區時,沒有把「面板開著 + 有底部區 + 入口鈕在家」這個組合放進來檢查(M5 狀態疊加)。修在規格層(兩者的位置關係),不在產品端各自挪",
-        "2026-12-02 user 提議「預設收起來」(協調者解讀為入口鈕一開始就在右緣貼邊、不在家;未定)。現有元件已做得到單一產品這樣用:AgentPanelDock 的 defaultPlacement(agent-panel-fab.tsx:852,型別 AgentFabPlacement = { kind: 'home' } | { kind: 'dock'; y }:178;範例 agent-panel.anatomy.stories.tsx:388 `defaultPlacement={{ kind: 'dock', y: 96 }}`)—— 要改的是 DS 預設(影響所有產品)時才是本項的取捨;代價待研究:貼邊鈕 28 寬、比在家的 40 圓鈕不顯眼"
+        "2026-12-02 user 提議「預設收起來」(協調者解讀為入口鈕一開始就在右緣貼邊、不在家;未定)。現有元件已做得到單一產品這樣用:AgentPanelDock 的 defaultPlacement(agent-panel-fab.tsx:852,型別 AgentFabPlacement = { kind: 'home' } | { kind: 'dock'; y }:178;範例 agent-panel.anatomy.stories.tsx:388 `defaultPlacement={{ kind: 'dock', y: 96 }}`)—— 要改的是 DS 預設(影響所有產品)時才是本項的取捨;代價待研究:貼邊鈕 28 寬、比在家的 40 圓鈕不顯眼",
+        "user 2026-12-03 DS 對話對第一輪選項的回覆逐字:「你作為一個通用產品的設計系統到底要怎麼有效判斷何時該往上移何時不該？是否讓產品自己判斷決定？我們在位置上提供足夠的彈性？或是讓消費者也可以自行選擇是否預設貼在右邊緣？看到底如何比較好，好好研究」→ 第二輪研究 tmp/wip-2026-11-25-backup/notes/b160/reports/bl207-research-r2.md;第一輪 overlay-impl.md「(3) 待 user」BL-207 段"
       ]
     },
     {
@@ -5430,7 +5438,8 @@
         "workspace 第二十五則(2026-12-03):書籤版探針(workspace 07194ee)在 github.io 那一頁本機驗證 —— 點兩次只掛一個框;關面板後點入口鈕 3 次,紀錄 3 行都是打開、按下時最上層入口鈕、移動 0 次、down > got > up > lost > click d1@0ms;第一行 Chrome/158 · ajenchen.github.io · 外來 script 0。已交 owner,等結果(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十五則」)",
         "workspace 第二十六則(2026-12-03):owner 回「拖不進去書籤列」(可能是管理政策,或整個書籤編輯被關);workspace 不再請 owner 試別的書籤做法,請 DS 走備案、UP-41 改成等 160 的探針範例(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十六則」)",
         "test-only 範例在建置裡仍可用網址直接開(2026-12-03 查 159 storybook-static/index.json):1285 筆中 115 筆標 test-only、都在 index 裡;例 design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay 標 test-only,就是 workspace 認出 owner 07:39 在 github.io 上看的那一則",
-        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十七則」"
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十七則」",
+        "user 2026-12-03 DS 對話(問題逐字「BL-219:要不要在 AI 面板的 Storybook 加一則「只給量測用」的入口鈕探針範例?…」)選「加這則範例 (Recommended)」= exact target + choice 核准(探針範例 UrlRegistryDemoFabProbe + _fab-click-probe.tsx)"
       ]
     },
     {
@@ -5478,7 +5487,10 @@
         "data-table.tsx:4844 註解寫「對齊 Notion / Linear / Airtable」沒有一手證據 → 落地時改引 MUI X(報告 A 段)",
         "sidebar.tsx:1788-1795 按鈕右內距 = 2×loose + 後綴寬(2026-11-29 user「列的右端後綴與內容的最小距離」)—— 側欄的預留在這裡,只改 ItemSuffix 不生效",
         "user 2026-12-03 DS 對話(問題逐字「BL-221:側邊欄列尾的 ⋯ / +、樹狀清單列尾、選單項列尾這三處「滑過才出現」的按鈕,要不要改成跟表格表頭 ⌄ 一樣「沒出現時不佔位,文字用滿整列;出現時文字截斷讓位」?…」)選「改成不佔位 (Recommended)」= 這三處的 exact target + choice 核准",
-        "user 2026-12-03 對格內鉛筆的回覆逐字:「是嗎？ClickUp, notion 等產品呢？確定真的沒有人這樣做？不這樣做具體合理原因為何？」= 未決;Notion / ClickUp 公開頁 DOM 實測進行中(tmp/wip-2026-11-25-backup/notes/b160/reports/bl221-notion-clickup.md)"
+        "user 2026-12-03 對格內鉛筆的回覆逐字:「是嗎？ClickUp, notion 等產品呢？確定真的沒有人這樣做？不這樣做具體合理原因為何？」",
+        "Notion / ClickUp 公開頁 DOM 實測(2026-12-03,tmp/wip-2026-11-25-backup/notes/b160/reports/bl221-notion-clickup.md + bl221-shots/):Notion 標題格 OPEN = 疊在文字上(sticky 容器 right:4px、白底蓋字,截斷框寬 196.3→196.3、234→234 不變;234 那組是瀏覽器端改長文字的對照組);ClickUp 公開唯讀清單 = 出現時擠字(滑過時標籤群右側多 28px「加標籤」預留,文字 317.9→289.9,layout-shift 有記錄),列首拖曳把手 / 勾選框 = 一直預留;ClickUp 登入後動作鈕未實測,CSS 同時有擠字(預設清單)與疊上 + 40px 漸層淡出(table-cell 版)兩種",
+        "規範原文:沒找到「滑過不得造成版面位移」的設計規範;Layout Instability 規格只說滑過不算使用者輸入(不豁免);WCAG 1.4.13 沒談版面位移(報告同檔)",
+        "首版說「世界級沒有一家用擠字」過滿 → 已向 user 更正(ClickUp 公開清單即擠字)"
       ],
       "suggestion": "(1) 側欄 ⋯ / +、樹狀列尾、選單項列尾(user 2026-12-03 已定):收起 = 寬 0 + 透明 + 裁切(維持可聚焦)、展開才給 gap、保留 REVEAL_WHILE_POPUP_OPEN;實作只住 ItemSuffix hoverReveal,DataTable 表頭 ⌄ 改吃同一份;側欄另改 sidebar.tsx:1788-1795 右內距(收起時只留 loose,展開時才加後綴寬),與 2026-11-29「後綴與內容的最小距離」並存。(2) 規則寫進 item-anatomy.spec.md / inline-action.spec.md,:87 改成依表面(格內另議),表頭註解改引 MUI X。(3) 格內鉛筆:Notion / ClickUp 實測後把選項(維持預留 / 疊在字尾不擠字 / 照表頭擠字)交 user(product-ui-ux-decision),定案前不改;證據同步回 workspace。(4) 像素閘兩面:收起時文字可用寬 = 整列、展開時截斷讓位;鍵盤聚焦可達。縱向 / 訊息流工具列不在此列。目標 0.1.0-beta.160(small-ui 包)。"
     },
