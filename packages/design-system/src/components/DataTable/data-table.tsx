@@ -273,7 +273,7 @@ export interface DataTableProps<TData>
   /**
    * 列裡內容的垂直對齊(`rowHeight="hug"` 的表)。不寫 = 自動:內容高度可以預期的表整列置中(內容格、選取勾選框 / 單選鈕、
    * 列尾操作、展開箭頭一起置中);三種表靠上(第一行規則:每一格的第一行在列頂 + 標準列高 ÷ 2、多的往下長)、不警告 ——
-   * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap`,或自動行高下的文字欄 / 沒給開啟目標的可開啟文字欄)、
+   * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap: true`;換不換行逐欄決定,沒標的文字欄單行截斷)、
    * 或傳了 `cellErrors`。`"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 置中,遇到上面三種表退回靠上並在開發時警告。
    * 列高跟對齊無關(同一張表三種寫法每一列一樣高)。不寫 `rowHeight` 的表內容本來就整列置中,這個參數不影響它。
    * 規則住 data-table.spec.md「四、行高模式」。
