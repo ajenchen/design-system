@@ -331,14 +331,18 @@ for (const c of lgFonts.cells) {
 // root cause 另有 write-time hook `check_dynamic_tailwind_class.sh` 攔動態 class;I7 = runtime 防線第二層。
 // 用 Inspector(設計規格,fixed-height 非 rowHeight="hug")@ sm/md/lg 三尺寸;預設密度 token。
 // 值的住處:components/DataTable/data-table.css 的 :root 段(2026-11-11 從 uiSize.css 搬來;不寫行號,行號會漂)。
+// 2026-12-04(BL-168 (4),governance/planning/2026-12-01-datatable-row-height.md 5.2):量**每一列**(不只第 0 列)、容差 ±1 → ±0.5。
+// 收緊前:每列 +1px 的建置複本上 I7 照樣綠(第 0 列 41 對 40,差 1 ≤ 1)—— 量不到 1px;收緊後同一份複本必紅(對照組紀錄在 BL-168 evidence)。
+// 固定列的框高 = x:1px 下分隔線含在 x 裡面,最後一列沒有分隔線也是 x。表裡跟內容長的列(有錯誤訊息的列,data-row-auto)不歸本條(I14 / I50)。
 const ROW_TOKEN = { sm: 32, md: 40, lg: 48 }  // 預設密度 --table-row-{size}(data-table.css :root 段)
 for (const [size, expectPx] of Object.entries(ROW_TOKEN)) {
   await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-設計規格--inspector&viewMode=story&args=size:${size};pinnedLeft:false`, '[role="row"][data-row-index="0"]')
-  const rowH = await page.evaluate(() => {
-    const row = document.querySelector('[role="row"][data-row-index="0"]')
-    return row ? row.getBoundingClientRect().height : null
-  })
-  record('I7', `fixed row 高 @${size} == --table-row-${size}(${expectPx}px)`, rowH !== null && Math.abs(rowH - expectPx) <= 1, `got ${rowH == null ? 'null' : rowH.toFixed(2)}px(應 ${expectPx};防 row 塌陷 regression)`)
+  const rows = await page.evaluate(() => [...document.querySelectorAll('[role="row"][data-row-index]')]
+    .filter((row) => !row.hasAttribute('data-row-auto'))
+    .map((row) => ({ idx: row.getAttribute('data-row-index'), h: row.getBoundingClientRect().height })))
+  const wrong = rows.filter((r) => Math.abs(r.h - expectPx) > 0.5)
+  record('I7', `fixed row 高 @${size}:每一列 == --table-row-${size}(${expectPx}px ±0.5;量到 ${rows.length} 列)`, rows.length >= 2 && wrong.length === 0,
+    rows.length < 2 ? `只量到 ${rows.length} 列(儀器:Inspector 應有多列)` : `${wrong.map((r) => `r${r.idx} ${r.h.toFixed(2)}`).join(' | ')}(應 ${expectPx};防 row 塌陷 / 多 1px regression)`)
 }
 
 // ── INVARIANT (8):全 cell 型別 view 態內容垂直置中(2026-08-20 user 拍板「所有 table-cell
@@ -1050,15 +1054,32 @@ for (const size of ['sm', 'md', 'lg']) {
     t.appendChild(probe)
     const tokenPx = probe.getBoundingClientRect().height
     probe.remove()
+    // 2026-12-04(BL-168 (4),規劃檔 5.2):原本取「最矮的列」、容差 ±1 —— 最後一列沒有分隔線,永遠是 x,每列 +1px 量不到。
+    // 改成**每一列**的框高 = 模型值 ±0.5:取大者(x, 最高那一格的內容 + 2 × 內距)+ 這一列的下分隔線(分隔線疊在高度之外,
+    // data-table.spec.md「四、行高模式」已知殘差)。內容高 = 格高 − 實際上下內距(不拿格高本身代替內容 + 內距,
+    // 列上多出來的任何高度 —— 內距、框、外距 —— 都會讓框高 ≠ 模型值)。內距用上內距 × 2(公式是上下對稱的 --table-cell-py)。
     const rows = [...t.querySelectorAll('[role="row"]')].filter((x) => x.querySelector(':is([role="cell"], [role="gridcell"])'))
-    const heights = rows.map((x) => x.getBoundingClientRect().height)
-    const single = Math.min(...heights) // 單行列 = 最矮那列(多行列更高;末列無下分隔線)
+    const measured = rows.map((row) => {
+      const h = row.getBoundingClientRect().height
+      const bb = parseFloat(getComputedStyle(row).borderBottomWidth) || 0
+      let content = 0; let py = null
+      for (const cell of row.querySelectorAll(':is([role="cell"], [role="gridcell"])')) {
+        if (cell.closest('[role="row"]') !== row) continue
+        const cs = getComputedStyle(cell)
+        const pt = parseFloat(cs.paddingTop) || 0; const pb = parseFloat(cs.paddingBottom) || 0
+        content = Math.max(content, cell.getBoundingClientRect().height - pt - pb)
+        if (pt > 0) py = py == null ? pt : Math.max(py, pt)
+      }
+      const model = Math.max(tokenPx, content + 2 * (py ?? 0)) + bb
+      return { h, model, bb }
+    })
     if (prev) host.setAttribute('data-table-size', prev)
-    return { tokenPx: +tokenPx.toFixed(2), single: +single.toFixed(2), all: heights.map((h) => +h.toFixed(1)) }
+    return { tokenPx: +tokenPx.toFixed(2), rows: measured.map((m) => ({ h: +m.h.toFixed(2), model: +m.model.toFixed(2), bb: m.bb })) }
   }, size)
-  record('I14', `自動行高單行列高 @${size} == --table-row-${size}(${r.tokenPx}px)`,
-    Math.abs(r.single - r.tokenPx) <= 1,
-    `got ${r.single}px(應 ${r.tokenPx};列高分佈 ${r.all.join('/')}。多出來的 2px = 內容載體的透明框沒被 cell-py 公式扣掉)`)
+  const wrong = r.rows.map((row, i) => ({ ...row, i })).filter((row) => Math.abs(row.h - row.model) > 0.5)
+  record('I14', `自動行高每一列框高 @${size} == 取大者(--table-row-${size} ${r.tokenPx}px, 內容 + 2 × 內距)+ 分隔線(±0.5;量到 ${r.rows.length} 列)`,
+    r.rows.length >= 2 && wrong.length === 0,
+    r.rows.length < 2 ? `只量到 ${r.rows.length} 列(儀器)` : `${wrong.map((row) => `r${row.i} ${row.h}(應 ${row.model},分隔線 ${row.bb})`).join(' | ')}(多出來的高度 = 列上有內容與內距以外的東西;2026-09-04 的 2px 是內容載體的透明框沒被 cell-py 公式扣掉)`)
 }
 
 // ── I14(2026-11-28 擴,BL-045):**每一格的第一行同一條線**(data-table.spec.md「四、行高模式」第一行規則)──
