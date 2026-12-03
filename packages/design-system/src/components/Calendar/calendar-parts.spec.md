@@ -85,7 +85,7 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 | 點一天 | 呼叫 `onReferenceDateChange(那天)`(必填,M23(f));產品交給 `<Calendar referenceDate>`。再點已選的那天照樣交出去(同 DatePicker 單日「再選已選日」BL-041) |
 | 顯示哪個月 | 零件自己的狀態:‹ › 只翻它;`referenceDate` 換到別的月時跟著換(主行事曆按了 ‹ › / 今天、或在小月曆點了鄰月的日子) |
 | 語系 / 週起始日 / 今天 | `locale` / `weekStartsOn` / `today` 與 `<Calendar>` 同名同義,產品傳同一份;讀屏名稱 `aria-label`,不傳 = I18nProvider `calendar.dateNavigator` →「日期導覽」 |
-| 放哪、多寬 | 產品定。零件的自然寬 = DateGrid 單月 inline 的寬(標準密度實量 244,比 Sidebar 預設寬 240 多 4);欄比它窄時格子會被擠窄(240 寬的欄實量格陣 228 → 223),所以欄寬至少要這麼寬【AI 推導,2026-12-04 實量】。範例「側欄:導覽小月曆與來源」= 左欄小月曆在上、來源清單在下;欄寬 = 不小於 Sidebar 預設寬、由小月曆撐開,來源清單不撐寬(名稱過長照列的規則截斷) |
+| 放哪、多寬 | 放 Calendar 產品自己的左欄(user 2026-12-02 Q3)。欄寬照 `../Sidebar/sidebar.spec.md`(`--sidebar-width` 240;「子元件應完全自適應 Sidebar 寬度」),範例「側欄:導覽小月曆與來源」照這個寫(左欄小月曆在上、來源清單在下)。**未定(待 user)**:零件的自然寬 = DateGrid 單月 inline 的寬,實量標準密度 244、寬鬆密度 272(2026-12-04);放進 240 的欄,每格被擠成 27.28 寬(高仍 28 / 32,圓變橢圓),與 `../DateGrid/date-grid.spec.md`「day cell 固定」「容器以內容寬呈現」衝突;寬鬆密度就算拿掉內距也要 248,只改內距收不了。兩份規格在這裡沒有既有立場 |
 
 - 世界級:Google 日曆「Use the small calendar in the top left corner to select a date.」(<https://support.google.com/calendar/answer/6110849?hl=en&co=GENIE.Platform%3DDesktop>);MUI X Scheduler MiniCalendar 點日 `store.goToDate`、只標主檢視那一天、‹ › 只翻自己(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/mini-calendar/MiniCalendar.tsx>);Outlook 網頁版「Use the calendar in the folder pane on the left to go from one date to another.」(<https://support.microsoft.com/en-us/outlook/calendar-in-outlook-web-app>)。
 - 不是 `<Calendar mini>` 參數(Calendar 是自建事件格,小月曆是 DayPicker 格,一個參數切兩套 DOM,過不了 M21 第 1 題),也不公開 DateGrid 讓產品自己組(DateGrid 是 internal,`../DateGrid/date-grid.spec.md`「定位」)【AI 推導,研究 4-3】。
