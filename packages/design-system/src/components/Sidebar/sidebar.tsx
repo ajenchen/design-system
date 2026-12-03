@@ -23,7 +23,7 @@ import {
 import { Skeleton } from "@/design-system/components/Skeleton/skeleton"
 import { ChromeHeader } from "@/design-system/patterns/header-canonical/chrome-header"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
-import { layoutBorderBox } from "@/design-system/lib/layout-box"
+import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layout-box"
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -1802,7 +1802,9 @@ const SidebarMenuButton = React.forwardRef<
 
     // 計算 suffix 所佔寬度:N×icon + (N-1)×gap-2(8px),再加後綴與 label 之間的最小距離
     // Slot mode 量插槽實際寬(BL-221 起;之前按 1 icon 預留、多顆由 consumer 用 className 寫死 `!pr-` ——
-    // 寫死的那份不跟出現條件走,滑過才出現時收起也佔位)。量後綴的 scrollWidth:收起時盒子寬 0、內容仍排著,scrollWidth 就是內容寬;
+    // 寫死的那份不跟出現條件走,滑過才出現時收起也佔位)。量的是後綴的內容寬 = 每個子元素的版面外寬加總 + 子元素之間的欄距
+    //(lib/layout-box.ts;收起時盒子寬 0、子元素仍照排,量得到)。不用 scrollWidth:它把子元素超出的部分也算進去 ——
+    // 2026-12-03 實量 mixed-content 兩顆 16px 動作鈕 + 欄距 8 = 40,scrollWidth 41,字到動作鈕 17 ≠ 右內距 16(row-suffix-first-line 水平段)。
     // 量到之前(第一次 layout 前 / SSR)先按 1 icon 估。
     const iconSz = ICON_SIZE[size ?? "md"]
     const suffixRef = React.useRef<HTMLSpanElement>(null)
@@ -1810,7 +1812,13 @@ const SidebarMenuButton = React.forwardRef<
     React.useLayoutEffect(() => {
       const el = suffixRef.current
       if (!hasSlot || !el) return
-      const measure = () => { if (el.scrollWidth > 0) setSlotWidth(el.scrollWidth) }
+      const measure = () => {
+        const kids = Array.from(el.children).filter((c) => c.getClientRects().length > 0)
+        if (kids.length === 0) return
+        const gap = parseFloat(getComputedStyle(el).columnGap) || 0
+        const width = kids.reduce((sum, c) => sum + layoutOuterInlineSize(c), 0) + gap * (kids.length - 1)
+        if (width > 0) setSlotWidth(width)
+      }
       measure()
       if (typeof ResizeObserver === "undefined") return
       const ro = new ResizeObserver(measure)

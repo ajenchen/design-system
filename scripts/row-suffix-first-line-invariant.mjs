@@ -428,8 +428,11 @@ const H_KIND_NAME = {
   'field-chevron': '欄位控件值 → 下拉箭頭(應維持 8)',
 }
 
-/** 頁面端:量每一顆右端後綴的 A / B。sabotage:'revert' = 量 A 之後把後綴打回修前再量 B(對照組 f) */
-function measureHorizontal({ kinds, sabotage, fieldGap }) {
+/** 頁面端:量每一顆右端後綴的 A / B。sabotage:'revert' = 量 A 之後把後綴打回修前再量 B(對照組 f)。
+ *  `list: true` = 只回每一列要滑過的那一點(不量);`only: { kind, index }` = 只量那一列(呼叫端先滑過它)。
+ *  為什麼要先滑過(2026-12-03,BL-221):滑過才出現的列尾後綴收起時不佔位(寬 0),規則「後綴與內容的最小距離 = 列右內距」
+ *  說的是後綴**出現時**的距離 —— 使用者看得到它的那一刻;收起時量到的是被裁掉的那一顆(「後綴沒有寬度」)。 */
+function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = null }) {
   const out = []
   const errors = []
   const r2 = (n) => Math.round(n * 100) / 100
@@ -467,9 +470,19 @@ function measureHorizontal({ kinds, sabotage, fieldGap }) {
     'field-chevron': () => [...new Set([...document.querySelectorAll('svg.lucide-chevron-down')].map((s) => s.closest(SUFFIX_BOX)).filter((S) => S && S.previousElementSibling))]
       .map((S) => ({ S, row: S.parentElement, contentRight: flow(S), field: true })),
   }
+  const points = []
   for (const kind of kinds.filter((k) => k !== 'menu-longest')) {
+    let index = -1
     for (const o of FIND[kind]()) {
+      index++
+      if (only && (only.kind !== kind || only.index !== index)) continue
       if (!o.row || (o.btn === null)) { errors.push(`${kind}:找不到列 / 列鈕`); continue }
+      if (list) {
+        // 滑過的點:列左緣往內 4px、垂直置中(落在列的內容上,不落在後綴上)
+        const rr = o.row.getBoundingClientRect()
+        points.push({ kind, index, x: rr.left + 4, y: rr.top + rr.height / 2 })
+        continue
+      }
       const last = o.last ?? o.S
       const A = r2(o.row.getBoundingClientRect().right - px(o.row, 'borderRightWidth') - contentBox(last).right)
       if (sabotage === 'revert') {
@@ -484,6 +497,7 @@ function measureHorizontal({ kinds, sabotage, fieldGap }) {
       out.push({ kind, A: o.field ? fieldGap : A, B, field: !!o.field, text: (o.row.textContent || '').trim().slice(0, 14) })
     }
   }
+  if (list) return { points, errors, density: document.documentElement.dataset.density ?? null }
   // 寬度跟內容的選單:最長那一列的字尾 → 開關 = A(量字形,不是盒)
   if (kinds.includes('menu-longest')) {
     const menu = document.querySelector(OPEN_MENU)
@@ -553,14 +567,28 @@ async function runHorizontal(page, sv, sabotage) {
         waitForArg: t.waitFor,
         beforeSettle: t.openMenu ? async (p) => { await openMenu(p, t.openMenu, t.id) } : null,
         probe: measureHorizontal,
-        probeArg: { kinds, sabotage, fieldGap: FIELD_GAP },
+        probeArg: { kinds, sabotage, fieldGap: FIELD_GAP, list: true },
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrument.push(`${t.id}(${density}):${error.message}`)
       continue
     }
-    const m = res.probe
+    // 逐列:先滑過那一列、等兩格畫面(滑過才出現的後綴展開),再只量那一列(measureHorizontal 檔頭「為什麼要先滑過」)
+    const m = { out: [], errors: [...res.probe.errors], density: res.probe.density }
+    for (const pt of res.probe.points) {
+      await page.mouse.move(pt.x, pt.y)
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+      const one = await page.evaluate(measureHorizontal, { kinds: [pt.kind], sabotage, fieldGap: FIELD_GAP, only: { kind: pt.kind, index: pt.index } })
+      m.out.push(...one.out)
+      m.errors.push(...one.errors)
+    }
+    if (kinds.includes('menu-longest')) {
+      const one = await page.evaluate(measureHorizontal, { kinds: ['menu-longest'], sabotage, fieldGap: FIELD_GAP })
+      m.out.push(...one.out)
+      m.errors.push(...one.errors)
+    }
+    await page.mouse.move(0, 0)
     if (m.density !== density) instrument.push(`${t.id}:密度沒有套上(要 ${density},讀回 ${m.density})`)
     for (const e of m.errors) instrument.push(`${t.id}(${density}):${e}`)
     for (const kind of kinds) {
