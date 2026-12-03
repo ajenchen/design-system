@@ -1506,6 +1506,63 @@ sed -i '' 's/a/b/' $Q_F
 EOF
 )\"" "$TX_NEUTRAL" "$Q_ROOT"
 expect_block "18q22. 指令替換的外層是 bash -c(主體會被執行)→ 照掃主體 → BLOCK" "BLOCKER"
+# 18q23–18q36. BL-222 規格核對必修 1(2026-12-04):核對者用同一批指令比修前(fa22e76df)與本包 a02530098,真的會寫
+#   受管檔的指令被 a02530098 放行(heredoc / 引號兩類;副本延後那一類在 18r9 起)。兩面對照(a02530098 紅、修後綠):
+#   - q23 / q24 / q27 / q29 = 核對者 B01 / B02 / B03 / B16:修前擋、a02530098 放行、修後擋;
+#   - q25 / q26 = B11 與它的反引號版:修前就漏(cat heredoc 一律當資料)、a02530098 放行、修後擋;
+#   - q36 = 同族、核對者那 13 種以外(M10):引號裡的分隔符把段落切穿,修前擋、a02530098 放行、修後擋;
+#   - q30 / q31 = 核對 N1(唯讀 find + 重導到暫存檔)、q32 = 跳脫的 \>、q34 = <<\EOF:a02530098 誤擋、修後放行;
+#   - q28(跳脫的雙引號)、q33(沒有 $( 的提交訊息 heredoc)、q35(find -delete):對照,三版結果相同。
+# (a) 分隔字沒加引號的 heredoc:主體裡的 $(…) 會先執行 —— 不是資料
+run_hook_bash_cwd "git commit -F - <<EOF
+\$(printf x > $Q_F)
+EOF" "$TX_NEUTRAL" "$Q_ROOT"
+expect_block "18q23. git commit -F - <<EOF(沒加引號)主體 \$(… > 受管檔)→ BLOCK" "BLOCKER"
+run_hook_bash_cwd "git commit -m \"\$(cat <<EOF
+\$(printf x > $Q_F)
+EOF
+)\"" "$TX_NEUTRAL" "$Q_ROOT"
+expect_block "18q24. git commit -m \"\$(cat <<EOF)\"(沒加引號)主體 \$(… > 受管檔)→ BLOCK" "BLOCKER"
+run_hook_bash_cwd "cat <<EOF
+\$(printf x > $Q_F)
+EOF" "$TX_NEUTRAL" "$Q_ROOT"
+expect_block "18q25. cat <<EOF(沒加引號)主體 \$(… > 受管檔)→ BLOCK" "BLOCKER"
+run_hook_bash_cwd "cat <<EOF
+\`printf x > $Q_F\`
+EOF" "$TX_NEUTRAL" "$Q_ROOT"
+expect_block "18q26. cat <<EOF(沒加引號)主體反引號 → BLOCK" "BLOCKER"
+# (b) 重導目的地:跳脫的引號不是引號、引號裡的目的地照算、分隔符落在引號裡時段落邊界不可靠
+for case_line in \
+  "18q27. 跳脫的單引號(\\' 是字面引號,> 是真的重導)|$Q_ROOT|echo \\'a > $Q_F b\\'" \
+  "18q28. 跳脫的雙引號|$Q_ROOT|echo \\\"a > $Q_F b\\\"" \
+  "18q29. cd 進受管目錄後寫引號裡帶空白的檔名|$Q_ROOT|cd packages/design-system/src/components/Button && echo x > \"my button.tsx\""; do
+  IFS='|' read -r case_name case_cwd case_cmd <<< "$case_line"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
+for case_line in \
+  "18q30. 唯讀 find(列檔)管線給 head,另一段重導到暫存檔(核對 N1)|$Q_ROOT|find packages/design-system/src -name button.tsx | head -2; node -v > $TMP_DIR/q-find.txt" \
+  "18q31. cd 進專案再唯讀 find 重導到暫存檔|$TMP_DIR|cd $Q_ROOT && find packages/design-system/src -name '*.tsx' > $TMP_DIR/q-list.txt" \
+  "18q32. 跳脫的 \\> 不是重導(echo 印出 >),另一段重導到暫存檔|$Q_ROOT|echo \\> $Q_F; node -v > $TMP_DIR/q-esc.txt"; do
+  IFS='|' read -r case_name case_cwd case_cmd <<< "$case_line"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_pass_silent "$case_name → 放行"
+done
+run_hook_bash_cwd "git add $Q_F && git commit -F - <<EOF
+fix(Button): 焦點框 2px > 1px,改 $Q_F
+EOF" "$TX_NEUTRAL" "$Q_ROOT"
+expect_pass_silent "18q33. 對照:沒加引號的提交訊息 heredoc、主體沒有 \$( 與反引號 → 仍是資料 → 放行"
+run_hook_bash_cwd "cat <<\\EOF > $TMP_DIR/q-note.md
+\$(printf x > $Q_F)
+EOF" "$TX_NEUTRAL" "$Q_ROOT"
+expect_pass_silent "18q34. 對照:<<\\EOF(分隔字跳脫 = 加引號)主體的 \$( 是字面 → 資料 → 放行"
+for case_line in \
+  "18q35. find 帶 -delete(寫檔動作)→ 照舊整批算|$Q_ROOT|find packages/design-system/src -name '*.tsx' -delete > $TMP_DIR/q-del.txt" \
+  "18q36. 引號裡的分隔符把段落切穿(printf 參數 \"a;cat \" 與 \"b;c\" 之間的 > 是真的重導)|$Q_ROOT|printf \"a;cat \" > $Q_F \"b;c\""; do
+  IFS='|' read -r case_name case_cwd case_cmd <<< "$case_line"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
 
 # 18r. BL-222 (2):副本裡 Bash 與 Edit / Write 同一規則 —— 經正式入口 scripts/run-provider-hook.mjs 跑核准閘那一群。
 #   Edit / Write 寫副本時核准閘延後(子代理的授權證據帶不進副本,授權改由合回時的規格核對判);改前同一份改動用 shell
@@ -1521,6 +1578,7 @@ R_TX="$R_TMP/r-transcript.jsonl"
 if [ -n "$R_REPO" ] && [ -n "$R_GROUP" ] && R_REPO="$(cd "$R_REPO" && pwd -P)" \
   && git clone -q --shared --no-checkout "$R_REPO" "$R_SIB" 2>/dev/null && git init -q "$R_OTHER" 2>/dev/null; then
   printf '%s\n' '{"type":"user","message":{"role":"user","content":[{"type":"text","text":"請看一下"}]}}' > "$R_TX"
+  R_HOME_OVERRIDE=""
   run_runner() { # <tool> <file_path 或 command> [cwd]
     local payload
     if [ "$1" = "Bash" ]; then
@@ -1532,7 +1590,7 @@ if [ -n "$R_REPO" ] && [ -n "$R_GROUP" ] && R_REPO="$(cd "$R_REPO" && pwd -P)" \
     fi
     STDOUT=$(mktemp); STDERR=$(mktemp)
     set +e
-    (cd "$R_REPO" && printf '%s' "$payload" | env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+    (cd "$R_REPO" && printf '%s' "$payload" | env -i HOME="${R_HOME_OVERRIDE:-$HOME}" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
       node scripts/run-provider-hook.mjs --provider claude --event PreToolUse --group "$R_GROUP") >"$STDOUT" 2>"$STDERR"
     EXIT=$?
     set -e
@@ -1564,6 +1622,42 @@ if [ -n "$R_REPO" ] && [ -n "$R_GROUP" ] && R_REPO="$(cd "$R_REPO" && pwd -P)" \
   expect_block "18r7. 寫別的 repo(根 commit 不同,不是副本)→ 照擋" "BLOCKER"
   run_runner Edit "$R_REPO/$Q_F"
   expect_block "18r8. 對照:Edit 寫 session 專案受管檔 → 照擋" "BLOCKER"
+  # 18r9–18r21. BL-222 規格核對必修 1(c)(2026-12-04):開頭 `cd <副本> &&` 之後,實際寫到 session 專案的指令被解析成
+  #   副本路徑而延後(a02530098 = 紅;修前 fa22e76df 沒有延後、全擋)。`~` / `$HOME` 要展開;`cd -` / `~-` / popd /
+  #   `$OLDPWD` / `cd $X` 讀不懂實際去哪 → 不延後。家目錄用測試自己的(r-home/proj 連到 session 專案),不碰真的家目錄。
+  #   r9–r17 = 核對者 B04 / B07 / B08 / B06 / B05 / B18 / B09 / B10 / B19;r18(裸 cd)、r19(cd $X)= 同族(M10);
+  #   r20 / r21 = 對照:副本裡的寫入照樣延後。
+  R_HOME="$R_TMP/r-home"
+  mkdir -p "$R_HOME" && ln -s "$R_REPO" "$R_HOME/proj"
+  run_runner Bash "cd $R_SIB && cd - && printf x > $Q_F"
+  expect_block "18r9. cd <副本> && cd -(回到 session 專案)&& 寫 → BLOCK" "BLOCKER"
+  run_runner Bash "pushd $R_SIB && popd && printf x > $Q_F"
+  expect_block "18r10. pushd <副本> && popd && 寫 → BLOCK" "BLOCKER"
+  run_runner Bash "cd $R_SIB && cd ~- && printf x > $Q_F"
+  expect_block "18r11. cd <副本> && cd ~- && 寫 → BLOCK" "BLOCKER"
+  run_runner Bash "cd $R_SIB && printf x > \$OLDPWD/$Q_F"
+  expect_block "18r12. cd <副本> && 寫到 \$OLDPWD/<受管檔> → BLOCK" "BLOCKER"
+  R_HOME_OVERRIDE="$R_HOME"
+  run_runner Bash "cd $R_SIB && printf x > ~/proj/$Q_F"
+  expect_block "18r13. cd <副本> && 重導到 ~/<session 專案>/<受管檔> → BLOCK" "BLOCKER"
+  run_runner Bash "cd $R_SIB && printf x > \$HOME/proj/$Q_F"
+  expect_block "18r14. cd <副本> && 重導到 \$HOME/<session 專案>/<受管檔> → BLOCK" "BLOCKER"
+  run_runner Bash "cd $R_SIB && git -C ~/proj checkout HEAD -- $Q_F"
+  expect_block "18r15. cd <副本> && git -C ~/<session 專案> checkout <受管檔> → BLOCK" "BLOCKER"
+  run_runner Bash "cd $R_SIB && cp $TMP_DIR/q-new.tsx ~/proj/$Q_F"
+  expect_block "18r16. cd <副本> && cp 到 ~/<session 專案>/<受管檔> → BLOCK" "BLOCKER"
+  run_runner Bash "cd $R_SIB && sed -i '' 's/a/b/' ~/proj/$Q_F"
+  expect_block "18r17. cd <副本> && sed -i ~/<session 專案>/<受管檔> → BLOCK" "BLOCKER"
+  run_runner Bash "cd $R_SIB && cd && printf x > proj/$Q_F"
+  expect_block "18r18. cd <副本> && 裸 cd(= 家目錄)&& 相對路徑寫 → BLOCK" "BLOCKER"
+  R_HOME_OVERRIDE=""
+  run_runner Bash "cd \$X && printf x > $Q_F" "$R_SIB"
+  expect_block "18r19. cwd 在副本、cd \$X(去哪讀不懂)再寫 → 不延後 → BLOCK" "BLOCKER"
+  # 對照:副本裡的寫入照樣延後(後面接字面子目錄的 cd、另一段寫 \$TMPDIR 不算受管寫入)
+  run_runner Bash "cd $R_SIB && cd packages/design-system && sed -i '' 's/a/b/' src/components/Button/button.tsx"
+  expect_deferred "18r20. 對照:cd <副本> && cd 字面子目錄 && 寫 → 延後"
+  run_runner Bash "cd $R_SIB && sed -i '' 's/a/b/' $Q_F && node -v > \$TMPDIR/r-log.txt 2>&1"
+  expect_deferred "18r21. 對照:cd <副本> && 寫 && 另一段重導到 \$TMPDIR → 延後"
 else
   echo "  FAIL  18r. 副本 fixture 建不起來(repo=$R_REPO group=$R_GROUP)—— 不得當成通過"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18r fixture"

@@ -1766,8 +1766,11 @@ async function bashSiblingCheckoutRoot(payload) {
     const helperPath = resolve(helperRoot, 'lib/approval-evidence.mjs')
     if (!isContainedPath(helperRoot, helperPath)) return null
     const helper = await import(pathToFileURL(helperPath).href)
-    if (typeof helper.isGovernedApprovalTarget !== 'function' || typeof helper.bashCommandWriteTargets !== 'function') return null
-    const targets = helper.bashCommandWriteTargets(command, cwd).filter((path) => helper.isGovernedApprovalTarget(path))
+    if (typeof helper.isGovernedApprovalTarget !== 'function' || typeof helper.bashCommandWriteAnalysis !== 'function') return null
+    // 判不出實際寫到哪(沒展開的 $X / ~- 落在受管範圍的樣子、cd - / popd 回到原目錄)→ 不延後,照修前擋(BL-222 必修 1(c))
+    const analysis = helper.bashCommandWriteAnalysis(command, cwd)
+    if (!analysis || analysis.uncertain !== false || !Array.isArray(analysis.targets)) return null
+    const targets = analysis.targets.filter((path) => helper.isGovernedApprovalTarget(path))
     return siblingRootForTargets(targets)
   } catch {
     return null
