@@ -74,6 +74,28 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 - `defaultView` 預設 = **第一個沒停用的**(2026-12-01 前 = `views[0]`);`view` / `defaultView` 指到停用的項目 → 開發期警告、畫第一個沒停用的(停用項不得是目前的值,同 SegmentedControl 契約)。週檢視星期列的日期鈕只在日檢視沒停用時才是按鈕。
 - 範例「檢視先開一種:週 / 日即將推出」;機械 `scripts/disabled-reason-invariant.mjs` CAL-*。
 
+## 導覽小月曆(BL-182)
+
+行事曆頁側欄的小月曆 `CalendarDateNavigator`:點某一天 → 主行事曆換到含那天的期間、檢視種類不變;‹ › 只翻小月曆自己。user 2026-12-02 三題(逐字收在 `governance/backlog/items.json` BL-182 `source`):Q1 甲 只標一天、Q2 不標有事件的日子、Q3 放產品自己的左欄;user 2026-12-02「mini calendar如何跟 date picker的選單 SSOT」。研究正本 `governance/planning/2026-12-02-mini-calendar-research.md`。
+
+| 部位 | 規則 |
+|---|---|
+| 格子 | = `DateGrid` `mode="single"`,DatePicker 選單同一張(`../DateGrid/date-grid.spec.md`):格子長相、今天、鄰月日子、鍵盤(方向鍵移焦點、Enter / 空白鍵 = 點那天)、讀屏、月份標題與星期列的語系全照它,零件不另寫字串、間距或顏色 |
+| 標哪一天 | 只標 `referenceDate`(DateGrid 的選中長相);不標整段期間、不標有事件的日子 |
+| 點一天 | 呼叫 `onReferenceDateChange(那天)`(必填,M23(f));產品交給 `<Calendar referenceDate>`。再點已選的那天照樣交出去(同 DatePicker 單日「再選已選日」BL-041) |
+| 顯示哪個月 | 零件自己的狀態:‹ › 只翻它;`referenceDate` 換到別的月時跟著換(主行事曆按了 ‹ › / 今天、或在小月曆點了鄰月的日子) |
+| 語系 / 週起始日 / 今天 | `locale` / `weekStartsOn` / `today` 與 `<Calendar>` 同名同義,產品傳同一份;讀屏名稱 `aria-label`,不傳 = I18nProvider `calendar.dateNavigator` →「日期導覽」 |
+| 放哪、多寬 | 產品定。寬 = DateGrid 單月 inline 的自然寬(格子固定尺寸,不隨欄寬伸縮),側欄至少要這麼寬;範例「側欄:導覽小月曆與來源」= 左欄小月曆在上、來源清單在下 |
+
+- 世界級:Google 日曆「Use the small calendar in the top left corner to select a date.」(<https://support.google.com/calendar/answer/6110849?hl=en&co=GENIE.Platform%3DDesktop>);MUI X Scheduler MiniCalendar 點日 `store.goToDate`、只標主檢視那一天、‹ › 只翻自己(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/mini-calendar/MiniCalendar.tsx>);Outlook 網頁版「Use the calendar in the folder pane on the left to go from one date to another.」(<https://support.microsoft.com/en-us/outlook/calendar-in-outlook-web-app>)。
+- 不是 `<Calendar mini>` 參數(Calendar 是自建事件格,小月曆是 DayPicker 格,一個參數切兩套 DOM,過不了 M21 第 1 題),也不公開 DateGrid 讓產品自己組(DateGrid 是 internal,`../DateGrid/date-grid.spec.md`「定位」)【AI 推導,研究 4-3】。
+- 命名三重測試【AI 推導】:
+
+  | 名字 | ① 既有 DS 詞彙 | ② 世界級 | ③ 同字別義 |
+  |---|---|---|---|
+  | `CalendarDateNavigator` | Calendar 子零件 = 元件名 + 部位(`CalendarTitle`、`CalendarEventSourceItem`);`CalendarNavigation`(‹ 今天 ›)同樣是「把主行事曆帶到別的日期」,同義 | Outlook「Date Navigator」(<https://support.microsoft.com/en-US/outlook/calendar/turn-on-or-off-week-numbers-in-month-view-and-the-date-navigator-for-outlook>);Cron「mini month navigator」(<https://www.cron.com/changelog>) | 不用 `Mini*`:DS 原始碼裡 `Mini*` 只在 Sidebar 指收合細列 |
+  | `referenceDate` / `onReferenceDateChange` / `locale` / `weekStartsOn` / `today` | `<Calendar>` 同名參數(同一份值傳兩處) | — (DS 內部參數名,② 以既有 Calendar 參數為準) | 無 |
+
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。

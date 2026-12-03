@@ -124,6 +124,8 @@ export const EN_US_LABELS = {
     allDay: 'All day',
     allDayCell: (fullDate, eventCount) => `${fullDate}, all day, ${n(eventCount)} ${eventCount === 1 ? 'event' : 'events'}`,
     create: 'New event',
+    // CalendarDateNavigator 的讀屏名稱:Outlook 官方的名字「Date Navigator」(calendar-parts.spec.md「導覽小月曆」)【AI 推導】
+    dateNavigator: 'Date navigator',
     day: (fullDate, eventCount) => `${fullDate}, ${n(eventCount)} ${eventCount === 1 ? 'event' : 'events'}`,
     dayGrid: (title) => `Day calendar, ${title}`,
     dayNext: 'Next day',

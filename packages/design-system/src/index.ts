@@ -143,6 +143,7 @@ export {
   Calendar,
   CalendarAddEventSourceButton,
   CalendarCreateButton,
+  CalendarDateNavigator,
   CalendarEventSourceItem,
   CalendarNavigation,
   CalendarNextButton,
@@ -154,6 +155,7 @@ export {
 export type {
   CalendarAddEventSourceButtonProps,
   CalendarCategory,
+  CalendarDateNavigatorProps,
   CalendarEvent,
   CalendarEventDetail,
   CalendarEventPatch,

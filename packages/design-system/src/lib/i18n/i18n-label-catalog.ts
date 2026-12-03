@@ -97,6 +97,7 @@ export interface I18nLabelCatalog {
     allDay: string
     allDayCell: (fullDate: string, eventCount: number) => string
     create: string
+    dateNavigator: string
     day: (fullDate: string, eventCount: number) => string
     dayGrid: (title: string) => string
     dayNext: string

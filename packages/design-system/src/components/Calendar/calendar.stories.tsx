@@ -9,6 +9,8 @@ import {
   Calendar,
   CalendarAddEventSourceButton,
   CalendarCreateButton,
+  CalendarDateNavigator,
+  CalendarEventSourceItem,
   CalendarNavigation,
   CalendarNextButton,
   CalendarPrevButton,
@@ -28,7 +30,7 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
 import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/AppShell/_demo-helpers'
-import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
+import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { DatePicker, type DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
@@ -968,6 +970,75 @@ export const WorkspaceEventSources: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '來源' }))
     await expect(await within(document.body).findByRole('option', { name: '公司活動' })).toBeInTheDocument()
   },
+}
+
+/**
+ * 行事曆頁自己的左欄(module 層元件):導覽小月曆在上、來源清單在下(BL-182;calendar-parts.spec.md「導覽小月曆」「來源」)。
+ * 左欄寫法 = sidebar.spec.md「路徑 A」頁內左欄(寬 = Sidebar 預設寬、與內容之間的線由這一欄畫;Provider 只給分組標題要的 context)。
+ * 小月曆與主行事曆讀寫同一份基準日:點小月曆某天 → 主行事曆換到含那天的期間;主行事曆按 ‹ › / 今天 → 小月曆跟著換月。
+ */
+function SidebarNavigatorCalendar() {
+  const [referenceDate, setReferenceDate] = React.useState(now)
+  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
+  return (
+    <div className="flex h-full min-h-0">
+      <div className="flex w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider">
+        {/* 語系、今天與主行事曆傳同一份(calendar-parts.spec.md「導覽小月曆」語系那列) */}
+        <CalendarDateNavigator referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} today={now} locale={LOCALE} />
+        <SidebarProvider className="min-h-0 flex-col">
+          <SidebarGroup>
+            <SidebarGroupLabel>我的行事曆</SidebarGroupLabel>
+            {/* 一組來源 = role="group" + 名稱(CalendarEventSourceItem 說明);列自帶左右內距,這一層不再給 */}
+            <SidebarGroupContent role="group" aria-label="我的行事曆">
+              {WORKSPACE_SOURCES.map((source) => (
+                <CalendarEventSourceItem
+                  key={source.id}
+                  source={source}
+                  visible={visibility[source.id] !== false}
+                  onVisibleChange={(visible) => setVisibility((prev) => ({ ...prev, [source.id]: visible }))}
+                />
+              ))}
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarProvider>
+      </div>
+      <div className="min-w-0 flex-1">
+        <CalendarDemo
+          flush
+          referenceDate={referenceDate}
+          onReferenceDateChange={setReferenceDate}
+          today={now}
+          events={workspaceSourceEvents}
+          locale={LOCALE}
+          views={ALL_VIEWS}
+          eventSources={WORKSPACE_SOURCES}
+          eventSourceVisibility={visibility}
+          categories={WORKSPACE_CATEGORIES}
+          productDetailFor={(event) => event.eventSourceId === 'tasks'}
+        />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 側欄:導覽小月曆與來源 — 行事曆頁在主區自己開一條左欄(Google 日曆 / Outlook 網頁版的左側同順序)
+ */
+export const SidebarDateNavigatorAndSources: Story = {
+  name: '側欄:導覽小月曆與來源',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '工作區的行事曆頁,主區左邊是行事曆自己的一欄:上面是導覽用的小月曆,下面是「我的行事曆」來源清單。點小月曆的某一天,右邊的行事曆換到含那一天的期間,檢視不變(在週檢視點 7 月 28 日,就換到那一週);小月曆只標主行事曆目前的那一天。按右邊的「‹ ›」或「今天」換到別的月,小月曆也跟著換月;小月曆自己的 ‹ › 只翻小月曆,不動右邊。小月曆就是日期選擇器選單裡的那一張:格子、今天的短線、鍵盤(方向鍵移動、Enter 選這一天)都一樣。來源清單的勾選框染成來源的顏色,取消勾選就藏起那個來源的事件。',
+      },
+    },
+  },
+  render: () => (
+    <CalendarPage>
+      {() => <SidebarNavigatorCalendar />}
+    </CalendarPage>
+  ),
 }
 
 // ── 量測夾具(test-only,不進文件頁):「新增來源」對話框第一步開著(BL-205;M15)──

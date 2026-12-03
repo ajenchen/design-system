@@ -174,6 +174,9 @@ function CalendarDefaultToolbarContent() {
 // 來源的零件與型別(BL-112 / BL-127;calendar.spec.md「來源」)
 export type { CalendarEventSource, CalendarEventSourceItemProps, CalendarAddEventSourceButtonProps } from './calendar-event-source'
 export { CalendarEventSourceItem, CalendarAddEventSourceButton } from './calendar-event-source'
+// 側欄的導覽小月曆(BL-182;calendar-parts.spec.md「導覽小月曆」)
+export type { CalendarDateNavigatorProps } from './calendar-date-navigator'
+export { CalendarDateNavigator } from './calendar-date-navigator'
 /**
  * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:不傳的產品升級後畫面不變,週 / 日 / 議程由產品明寫才開
  * (週 / 日另要看產品的事件有沒有時段);留下的是「主區的主角」月檢視(calendar.spec.md「何時用」放在哪裡)。
