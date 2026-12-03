@@ -3249,7 +3249,8 @@
       "evidence": [
         "0.1.0-beta.157 發版(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):重跑 CI 改用 gh 自己的 OAuth(有 repo + workflow scope);main 上「Closed git inside the pinned Playwright container」撞 15 分被取消",
         "0.1.0-beta.159 發版第二次發生(2026-12-02 13:13Z):main CI run 46884480200 兩個 job 在 setup:dependencies 遇 registry.npmjs.org EIDLETIMEOUT(測試未開始);發版 token 打 REST rerun-failed-jobs 回 403、gh run rerun 被分類器擋、gh auth token 在 deny 清單 → 停下,user 在 Actions 頁手動 Re-run failed jobs 後才續跑。兩次發版卡同一處 → 價值閘升 ②",
-        "user 2026-12-04 對「第二半要一把 fine-grained token(只 ajenchen/design-system、只 Actions: Read and write、90 天內到期,存 ~/.config/qijenchen-governance/github-actions-rerun-token)」(account-holder-platform-action)選「我現在建」;協調者只檢查檔存在且非空,不讀內容"
+        "user 2026-12-04 對「第二半要一把 fine-grained token(只 ajenchen/design-system、只 Actions: Read and write、90 天內到期,存 ~/.config/qijenchen-governance/github-actions-rerun-token)」(account-holder-platform-action)選「我現在建」;協調者只檢查檔存在且非空,不讀內容",
+        "2026-12-04 憑證檔已由 user 建好:實際檔名 ~/.config/qijenchen-governance/github-actions-rerun-token.txt(文字編輯存檔帶 .txt;協調者沙箱寫不進 ~/.config、改名被擋 Operation not permitted → 正本檔名改用帶 .txt 的實際檔名,不另設第二路徑);協調者只量大小 93 bytes、權限 644,未讀內容。另:user 先把 token 貼進對話,協調者建議撤銷重建,user 逐字「你就直接用」→ 沿用該把(user 的帳號風險決定);協調者未使用、未寫入任何檔"
       ],
       "suggestion": "release:auto 偵測 main CI 失敗 / 取消的 job 只發生在安裝階段(setup:dependencies 網路錯誤、逾時取消)時,以最小權限憑證(只有 actions:write)自動重跑失敗的 job,上限一次;並讓 npm 安裝對 EIDLETIMEOUT / ECONNRESET 有限次重試(先查 GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT 只管 audit、不管 npm ci)。新憑證要 user 建立:動手前一次講清要授權的範圍(work-process.md「適用」);BL-046 拆分片仍可減少逾時那一半。"
     },
