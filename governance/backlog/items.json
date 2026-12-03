@@ -5458,6 +5458,24 @@
         "workspace 2026-12-03 雲端 setup:all 紅在 GHSA-xm6h / GHSA-9hmx(跨 session 訊息),DS PR CI 當時綠"
       ],
       "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。"
+    },
+    {
+      "id": "BL-221",
+      "oldIds": [],
+      "title": "滑過才出現的橫向動作鈕不顯示時仍佔位:共用 ItemSuffix hoverReveal 只切透明度,下游 Tasks 標題格的鉛筆透明時仍佔 24px + gap、標題提早截斷留空白;同一概念 DataTable 表頭 ⌄ 另寫一套「不顯示不佔位」(user 2026-05-06 規則只在程式註解),inline-action.spec.md:87 還寫著預留寬度 —— 規則進 SSOT、實作收成一份(逐表面先查世界級,再交 user 確認)",
+      "kind": "consumer-report",
+      "valueGate": "①",
+      "rootCause": "hover-reveal-suffix-two-implementations-reserve-width",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "evidence": [
+        "workspace 2026-12-03 回報原文與查證:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-hover-reveal-reserve.md(交接資料夾,不進 repo)",
+        "packages/design-system/src/components/DataTable/data-table.tsx:4844-4845 表頭 ⌄「不顯示時不佔位」「2026-05-06 v3 user explicit rule」—— 只在程式註解,規格沒有",
+        "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:854-860 SUFFIX_HOVER_REVEAL_BY_GROUP 各組只切 opacity → 永遠佔位;用到 hoverReveal 的:item-anatomy、Sidebar、TreeView、LinkInput、Notice、FileItem、AgentPanel、DataTable cell-registry",
+        "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:87 Consumer wrapping rule 以「預留 slot」為前提,引的歷史(表頭 reserve 24 → 16,2026-04-29)早於 05-06「不佔位」",
+        "owner 經 workspace 轉述(2026-12-03,不是 DS 對話裡的核准):「確保符合我們一致的設計語言且SSOT且不違背世界級的設計就可以」"
+      ],
+      "suggestion": "(1) 逐表面(表頭選單鈕 / 格內編輯鈕 / 側邊欄列尾 ⋯ + / 樹狀列尾 / 檔案列 / Notice / 選單項)查 ≥3 家一手來源(M8 子規則:跨類別外推要重新 benchmark),研究報告 tmp/wip-2026-11-25-backup/notes/b160/reports/bl221-research.md。(2) 逐表面證據表交 user 在 DS 對話確認(product-ui-ux-decision);世界級多數預留或另有理由的表面先不改、證據回 workspace。(3) 確認的表面:規則寫進 item-anatomy / inline-action 規格、刪 :87 的預留前提;實作只住 ItemSuffix hoverReveal(收起 = 寬 0 + 透明 + 裁切,維持可聚焦;展開才給 gap;保留 REVEAL_WHILE_POPUP_OPEN);DataTable 表頭 ⌄ 改吃同一份;縱向 / 訊息流工具列不在此列。(4) 像素閘:收起時文字可用寬 = 整格、展開時文字截斷讓位,兩面對照。目標 0.1.0-beta.160(small-ui 包,與 BL-067 同區)。"
     }
   ]
 }
