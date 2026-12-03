@@ -646,6 +646,18 @@ function measureKeepingMountedRows(v: Virtualizer<HTMLDivElement, Element>) {
   }
 }
 /**
+ * 捲動盒(center body)視窗頂端那一列與露出比例 + 當時的 scrollTop(密度切換的錨點;BL-180 / BL-181)。
+ * 沒有虛擬捲動、還在頂端、或讀不到那一列 → null。虛擬項目的 start 含 scrollMargin(本結構表頭在捲動盒外,值為 0;照讀不寫死)。
+ */
+function readTopAnchor(v: Virtualizer<HTMLDivElement, Element> | null, sc: HTMLElement | null): { top: number; index: number; shown: number } | null {
+  if (!v || !sc || !v.options.enabled) return null
+  const top = sc.scrollTop
+  if (!(top > 0)) return null
+  const offset = top + v.options.scrollMargin
+  const item = v.getVirtualItemForOffset(offset)
+  return item && item.size > 0 ? { top, index: item.index, shown: Math.min(1, Math.max(0, (offset - item.start) / item.size)) } : null
+}
+/**
  * 這張表生效的標準列高(CSS 長度字串;data-table.spec.md「四、行高模式」標準列高)。表格本身用它,產品自組、要跟資料列同高的列
  * (表格底部的「+ 新增」列)也用它:`style={{ height: dataTableStandardRowHeight(size, standardRowHeight) }}`,兩邊傳同一組值。
  * 不傳 `standardRowHeight` = `var(--table-row-{size})`;傳了 = 標準密度下的 px、寬鬆密度 +8、不低於當下密度的 `--table-row-sm`。
@@ -2399,6 +2411,15 @@ function DataTableInner<TData>(
   // (2026-12-02 驗證者逐步追蹤,展示「自動行高」第 4 張表:掛著列 8–34、頂端列 18,真的在上方 10 列卻補償 12 次)。
   // 同一次切換連發幾筆時不覆寫位置、只把 epoch 往後帶;估計值沒變(傳了 estimateRowHeight、或這一區的密度沒改到列高 token)→ 下方讀 token 那支清掉。
   const densityAnchorRef = React.useRef<{ epoch: number; index: number; shown: number } | null>(null)
+  // **最後一次 scroll 事件當下的視窗頂端錨點**(2026-12-04 BL-181;【AI 推導,工程修正;方向 = 待辦 BL-181 suggestion】):
+  // 外層的密度屬性由 React 重畫改(產品用 React 狀態控制外層容器的 data-density / data-ui-size)時,屬性與表格的列**同一次重畫**:
+  // 列先被重量(列的 ref 量測)、虛擬化器先補償一波捲動位置,觀察者(微任務)收到屬性時位置已被推過 —— 在那一刻才算的錨點偏了
+  // (驗證者 2026-12-02 第六輪實量:釘選 + 自動行高列內偏 15.4px 或差一列、沒有釘選差一列或偏 13.4px、固定列高偏 20–22px)。
+  // 所以 center body 每次 scroll 事件(`onCenterBodyScroll`)都記一次「頂端那一列 + 露出比例 + 當時的 scrollTop」;觀察者收到密度改變時,
+  // **位置在最後一次 scroll 事件之後被動過、事件還沒到**(= 同一個任務裡被補償推過)才用這一份,否則照 BL-180 當場算
+  // (直接 setAttribute 的路:觀察者先到、位置沒動,兩者相同;當場算的還涵蓋「沒捲動、資料變了」那種頂端列換人的情況)。
+  // 不在保證內:同一個任務裡產品先用程式捲動、再用 React 改密度(位置被動過但不是補償 —— 會回到程式捲動之前的那一列)。
+  const scrollAnchorRef = React.useRef<{ top: number; index: number; shown: number } | null>(null)
   const densitySignalSeqRef = React.useRef(0)
   const densityEpochRef = React.useRef(densityEpoch)
   densityEpochRef.current = densityEpoch
@@ -2412,11 +2433,10 @@ function DataTableInner<TData>(
       if (pending && pending.epoch > densityEpochRef.current) pending.epoch = epoch
       else {
         densityAnchorRef.current = null
-        const v = virtualizerRef.current
         const body = centerBodyRef.current
-        const offset = body ? body.scrollTop : 0
-        const item = v && v.options.enabled && offset > 0 ? v.getVirtualItemForOffset(offset) : undefined
-        if (item && item.size > 0) densityAnchorRef.current = { epoch, index: item.index, shown: Math.min(1, Math.max(0, (offset - item.start) / item.size)) }
+        const atEvent = scrollAnchorRef.current
+        const item = body && atEvent && atEvent.top !== body.scrollTop ? atEvent : readTopAnchor(virtualizerRef.current, body)
+        if (item) densityAnchorRef.current = { epoch, index: item.index, shown: item.shown }
       }
       setDensityEpoch((n) => n + 1)
     })
@@ -3203,6 +3223,8 @@ function DataTableInner<TData>(
   const onCenterBodyScroll = React.useCallback(() => {
     const cb = centerBodyRef.current
     if (!cb) return
+    // 每次 scroll 事件記一次視窗頂端錨點(密度觀察者用;BL-181,見 scrollAnchorRef)。垂直位置沒變就不重算(橫捲不影響頂端那一列)
+    if (cb.scrollTop !== scrollAnchorRef.current?.top) scrollAnchorRef.current = readTopAnchor(virtualizerRef.current, cb)
     writeScroll(centerHeaderRef.current, 'x', cb.scrollLeft)
     writeScroll(leftBodyRef.current, 'y', cb.scrollTop)
     writeScroll(rightBodyRef.current, 'y', cb.scrollTop)
