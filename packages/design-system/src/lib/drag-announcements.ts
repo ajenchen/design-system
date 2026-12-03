@@ -80,6 +80,11 @@ export interface DragOutcome {
   position?: number
   /** 同一層的總數(與 `position` 一起給) */
   count?: number
+  /**
+   * 放下到**另一個容器**時,那個容器的可讀名稱(看板的欄名、TreeView 移進的資料夾名;2026-12-03,BL-184 下游回報「Moved P9-4 to In progress」)。
+   * 同一個容器裡重排不給;容器沒有名字(例:樹的最外層)也不給 —— 不給就不念。**不得填內部 id**。
+   */
+  destination?: string
 }
 
 /** 被拖的東西 / 拖到的落點的可讀資訊(`describe` 回傳;任一欄位沒有就不給,播報就不念它)。 */
@@ -128,8 +133,8 @@ export interface DragAnnouncementLabels {
   notOverTarget: string
   /** 放下了但沒有重排(守衛擋下 / 放回原位) */
   unchanged: string
-  /** 放下、已重排 */
-  moved: (args: { kind: string; name?: string; position?: number; count?: number }) => string
+  /** 放下、已重排(`destination` = 放下到另一個容器時那個容器的名字,同一個容器裡重排是 undefined;BL-184) */
+  moved: (args: { kind: string; name?: string; destination?: string; position?: number; count?: number }) => string
   /** 取消(Esc) */
   canceled: (args: { kind: string; name?: string }) => string
   /** 每顆把手 `aria-describedby` 指到的操作說明(抓取模式:dnd-kit KeyboardSensor,`keyboard: 'grab'`) */
@@ -155,8 +160,10 @@ export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
   },
   notOverTarget: '目前不在可放置的位置', // i18n-allow: DS 預設
   unchanged: '未變更順序', // i18n-allow: DS 預設
-  moved: ({ kind, name, position, count }) =>
-    `已移動${kind}${name ? `『${name}』` : ''}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
+  // 放到另一個容器念「到『X』」(BL-184);同 React Aria 中文字表 dropOnItem「放置在「{itemText}」上」以落點容器名稱為句子的受詞
+  //(https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/zh-TW.json#L21)【AI 推導 2026-12-03】
+  moved: ({ kind, name, destination, position, count }) =>
+    `已移動${kind}${name ? `『${name}』` : ''}${destination ? `到『${destination}』` : ''}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
   canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''},回到原位`, // i18n-allow: DS 預設
   instructions: '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。', // i18n-allow: DS 預設
   tabListInstructions: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。', // i18n-allow: DS 預設
@@ -175,7 +182,8 @@ function kindText(kind: DragItemKind, labels: DragAnnouncementLabels): string {
 }
 
 /** 名字只收非空字串(空字串 = 沒有名字) */
-const nameOf = (info: DragItemInfo | undefined) => (typeof info?.name === 'string' && info.name !== '' ? info.name : undefined)
+const textOf = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined)
+const nameOf = (info: DragItemInfo | undefined) => textOf(info?.name)
 
 export interface DragAnnouncementArgs {
   /** 讀取「這一趟到底有沒有 commit」。由呼叫端在自己的 onDragEnd 內設定。 */
@@ -234,7 +242,7 @@ function movedText(outcome: DragOutcome, labels: DragAnnouncementLabels): string
   const position = ordinal(outcome.position)
   const count = ordinal(outcome.count)
   const placed = position !== undefined && count !== undefined && position <= count
-  return labels.moved({ kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined })
+  return labels.moved({ kind: kindText(outcome.kind, labels), name: nameOf(outcome), destination: textOf(outcome.destination), position: placed ? position : undefined, count: placed ? count : undefined })
 }
 
 export function createDragAnnouncements({ getOutcome, kind, describe, sortable = false, keyboard = 'grab', labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {

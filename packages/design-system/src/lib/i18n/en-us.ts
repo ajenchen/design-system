@@ -389,8 +389,10 @@ export const EN_US_LABELS = {
     kindRow: 'row',
     kindSort: 'sort',
     kindTab: 'tab',
-    moved: ({ kind, name, position, count }) =>
-      `Moved ${kind}${name ? ` ${name}` : ''}${position && count ? ` to position ${n(position)} of ${n(count)}` : ''}`,
+    // destination(放到另一個容器,BL-184)= 下游回報原例「Moved P9-4 to In progress」;React Aria en-US dropOnItem「Drop on {itemText}」同以落點容器為受詞
+    // (https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/en-US.json#L25)
+    moved: ({ kind, name, destination, position, count }) =>
+      `Moved ${kind}${name ? ` ${name}` : ''}${destination ? ` to ${destination}` : ''}${position && count ? `${destination ? ',' : ' to'} position ${n(position)} of ${n(count)}` : ''}`,
     // placement(可排序清單才有)= React Aria en-US insertBefore「Insert before {itemText}」/ insertAfter 的 before / after(BL-171)
     movedOver: ({ name, position, placement }) => {
       const where = placement === 'before' ? 'before' : placement === 'after' ? 'after' : 'over'

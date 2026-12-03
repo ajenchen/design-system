@@ -9,10 +9,12 @@
  *         EN-instructions:同一份字表 → 交給 dnd-kit 的操作說明換成英文;
  *         NAME-POS:不包 provider、`describe` 給名字 → 四句念名字,放下句帶「第 n 項,共 m 項」,不念 id;
  *         NO-NAME:`describe` 只給位置 → 只念種類與位置,不念 id;
- *         HONEST:沒有真的重排(outcome = null)→「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」。
+ *         HONEST:沒有真的重排(outcome = null)→「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」;
+ *         DESTINATION:放下結果帶目的地容器(`DragOutcome.destination`,看板的欄 / TreeView 移進的資料夾;BL-184)→ 放下句念「到『X』」,
+ *         繁中預設、測試字表、DS 出貨的英文字表(`EN_US_LABELS`)三份都念。
  *   紅: 任一 DndContext 少接線、少 describe、或拿 `String(active.id)` 當名字 → 指名檔:行 exit 1;任一執行格不符 → 逐格點名 exit 1。
  *       `--selftest`:靜態合成違規逐一必須被抓到;執行面每個根因突變(修前寫法:提起 / 取消念 active.id、移過念 over.id、不讀 I18nProvider、
- *       操作說明不讀字表、放下句丟掉位置、沒重排也說已移動、種類字寫死)必須**剛好**紅它負責的格,而且每一格都被某個突變弄紅過。
+ *       操作說明不讀字表、放下句丟掉位置、放下句丟掉目的地容器、沒重排也說已移動、種類字寫死)必須**剛好**紅它負責的格,而且每一格都被某個突變弄紅過。
  *   綠: 現行原始碼靜態掃描 0 筆、五格全符合。打包 / 執行失敗、探針沒有輸出、突變錨點對不到 = 儀器失效(INSTRUMENT-FAIL,exit 2),不讀成通過。
  *   註: 不需要瀏覽器也不需要 storybook(CI verify-static 的「Focus and drag invariants (static)」那一步就跑得動)。
  *       `--root=<樹>`:執行面改量另一份原始碼樹(修前樹實跑用;靜態掃描照舊掃本 repo)。
@@ -150,7 +152,7 @@ const EN_SRC = `{
   movedOver: ({ name, position }: { name?: string; position?: number }) => name ? 'Moved over ' + name : position ? 'Moved over position ' + position : 'Moved over a drop target',
   notOverTarget: 'Not over a drop target',
   unchanged: 'Order unchanged',
-  moved: ({ kind, name, position, count }: { kind: string; name?: string; position?: number; count?: number }) => 'Moved ' + kind + (name ? ' ' + name : '') + (position && count ? ' to position ' + position + ' of ' + count : ''),
+  moved: ({ kind, name, destination, position, count }: { kind: string; name?: string; destination?: string; position?: number; count?: number }) => 'Moved ' + kind + (name ? ' ' + name : '') + (destination ? ' to ' + destination : '') + (position && count ? (destination ? ', position ' : ' to position ') + position + ' of ' + count : ''),
   canceled: ({ kind, name }: { kind: string; name?: string }) => 'Move canceled. ' + kind + (name ? ' ' + name : '') + ' returned to its original position.',
   instructions: 'Press Space or Enter to pick up. Use the arrow keys to move, then press Space or Enter again to drop. Press Escape to cancel.',
   tabListInstructions: 'Press Ctrl+Shift+Page Up to move the tab left, or Ctrl+Shift+Page Down to move it right.',
@@ -180,6 +182,13 @@ const ZH_NAMED = {
   end: '已移動列『Acme Corp』,第 3 項,共 10 項',
   cancel: '已取消移動列『Acme Corp』,回到原位',
 }
+/** 放下到另一個容器(BL-184;consumer 原例「Moved P9-4 to In progress」):繁中預設 / 測試字表 / DS 出貨的英文字表 */
+const DESTINATION = 'In progress'
+const DEST_EXPECT = {
+  zh: '已移動列『Acme Corp』到『In progress』,第 3 項,共 10 項',
+  en: 'Moved row Acme Corp to In progress, position 3 of 10',
+  enUs: 'Moved row Acme Corp to In progress, position 3 of 10',
+}
 const ZH_UNNAMED = {
   start: '已提起列,用方向鍵移動,按空白鍵或 Enter 放下,按 Esc 取消',
   over: '移到第 3 項的位置',
@@ -192,6 +201,7 @@ import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { useDragAccessibility, type DragOutcome, type DragItemRef } from '@/design-system/lib/drag-announcements'
+import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
 
 const NAMES: Record<string, string> = ${JSON.stringify(NAMES)}
 const POSITIONS: Record<string, number> = ${JSON.stringify(POSITIONS)}
@@ -203,8 +213,8 @@ type Step = 'start' | 'over' | 'over-before' | 'start-self' | 'end' | 'cancel' |
 
 // 每個場景只在第一次渲染時觸發一次鈎子(鈎子在渲染中 setState = render-phase update,React 立刻用新狀態重畫這個元件)
 const fired = new Set<string>()
-function Probe({ id, step, named, sortable, keyboard }: { id: string; step: Step; named: boolean; sortable?: boolean; keyboard?: 'grab' | 'tab-list' }) {
-  const outcome: DragOutcome | null = step === 'unchanged' ? null : { kind: 'row', name: named ? NAMES['${ACTIVE_ID}'] : undefined, ...${JSON.stringify(LANDED)} }
+function Probe({ id, step, named, sortable, keyboard, destination }: { id: string; step: Step; named: boolean; sortable?: boolean; keyboard?: 'grab' | 'tab-list'; destination?: string }) {
+  const outcome: DragOutcome | null = step === 'unchanged' ? null : { kind: 'row', name: named ? NAMES['${ACTIVE_ID}'] : undefined, destination, ...${JSON.stringify(LANDED)} }
   const drag = useDragAccessibility({
     getOutcome: () => outcome,
     kind: (active) => (active.data?.current?.type === 'column' ? 'column' : 'row'),
@@ -247,6 +257,9 @@ scene('zh-sortable-after', <Probe id="zh-sortable-after" step="over" named sorta
 scene('zh-sortable-before', <Probe id="zh-sortable-before" step="over-before" named sortable />)
 scene('en-tab-list', <I18nProvider labels={EN}><Probe id="en-tab-list" step="start" named keyboard="tab-list" /></I18nProvider>)
 scene('zh-tab-list', <Probe id="zh-tab-list" step="start" named keyboard="tab-list" />)
+scene('zh-dest-end', <Probe id="zh-dest-end" step="end" named destination="${DESTINATION}" />)
+scene('en-dest-end', <I18nProvider labels={EN}><Probe id="en-dest-end" step="end" named destination="${DESTINATION}" /></I18nProvider>)
+scene('enus-dest-end', <I18nProvider labels={EN_US_LABELS}><Probe id="enus-dest-end" step="end" named destination="${DESTINATION}" /></I18nProvider>)
 process.stdout.write(JSON.stringify(out))
 `
 
@@ -288,6 +301,8 @@ const ROWS = [
     (o) => o['zh-self'].live === ZH_NAMED.start],
   ['SORTABLE-PLACEMENT', '可排序清單(sortable)移過後一項念「之後」、前一項念「之前」(與方向無關;BL-171 (b),修前一律「上方」)',
     (o) => o['zh-sortable-after'].live === '移到『Globex』之後' && o['zh-sortable-before'].live === '移到『Initech』之前'],
+  ['DESTINATION', '放下結果帶目的地容器(看板的欄 / 移進的資料夾;BL-184)→ 放下句念「到『In progress』」:繁中預設、測試英文字表、DS 出貨的英文字表都念,位置照念',
+    (o) => o['zh-dest-end'].live === DEST_EXPECT.zh && o['en-dest-end'].live === DEST_EXPECT.en && o['enus-dest-end'].live === DEST_EXPECT.enUs],
   ['TAB-LIST-INSTRUCTIONS', "keyboard: 'tab-list' → 操作說明念分頁列的鍵(Ctrl+Shift+Page Up / Page Down),經 I18nProvider 換英文",
     (o) => o['en-tab-list'].instructions === TAB_LIST_EXPECT.en && o['zh-tab-list'].instructions === TAB_LIST_EXPECT.zh],
   ['TAB-LIST-PICKUP', "keyboard: 'tab-list' → 提起句只念放開放下、Esc 取消(不教抓取模式的方向鍵 / 空白鍵 / Enter;分頁列只有指標拖曳),經 I18nProvider 換英文",
@@ -318,19 +333,22 @@ const MUTANTS = [
     expectRed: ['TAB-LIST-INSTRUCTIONS'],
     apply: (src) => replaceOnce(src, /args\.keyboard === 'tab-list' \? labels\.tabListInstructions : labels\.instructions/, 'labels.instructions') },
   { id: 'hook-ignores-i18n', what: 'useDragAccessibility 不讀 I18nProvider(= 2026-12-01 前:寫死繁中)', file: DRAG,
-    expectRed: ['EN-sentences', 'EN-instructions', 'TAB-LIST-INSTRUCTIONS', 'TAB-LIST-PICKUP'],
+    expectRed: ['EN-sentences', 'EN-instructions', 'TAB-LIST-INSTRUCTIONS', 'TAB-LIST-PICKUP', 'DESTINATION'],
     apply: (src) => replaceOnce(src, /useI18nLabels\('drag-announcements', DRAG_ANNOUNCEMENT_DEFAULT_LABELS\)/, 'DRAG_ANNOUNCEMENT_DEFAULT_LABELS') },
   { id: 'instructions-default-only', what: '交給 dnd-kit 的操作說明不讀字表(永遠是預設繁中)', file: DRAG,
     expectRed: ['EN-instructions', 'TAB-LIST-INSTRUCTIONS'],
     apply: (src) => replaceOnce(src, /screenReaderInstructions: \{ draggable: instructions \}/, 'screenReaderInstructions: { draggable: DRAG_SCREEN_READER_INSTRUCTIONS.draggable }') },
   { id: 'end-drops-position', what: '放下句丟掉位置與總數(= 2026-12-01 前:只念名字)', file: DRAG,
-    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME'],
+    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME', 'DESTINATION'],
     apply: (src) => replaceOnce(src, /position: placed \? position : undefined, count: placed \? count : undefined/, 'position: undefined, count: undefined') },
+  { id: 'end-drops-destination', what: '放下句不念目的地容器(= 0.1.0-beta.159 以前:DragOutcome 沒有目的地,看板跨欄只念名稱與位置;BL-184)', file: DRAG,
+    expectRed: ['DESTINATION'],
+    apply: (src) => replaceOnce(src, /destination: textOf\(outcome\.destination\)/, 'destination: undefined') },
   { id: 'end-claims-moved', what: '沒有真的重排也說已移動(= 2026-09-07 前 dnd-kit 預設的假成功)', file: DRAG,
     expectRed: ['HONEST'],
     apply: (src) => replaceOnce(src, /if \(!outcome\) return labels\.unchanged/, "if (!outcome) return labels.moved({ kind: '' })") },
   { id: 'kind-word-hardcoded', what: '種類字寫死中文、不經字表', file: DRAG,
-    expectRed: ['EN-sentences', 'TAB-LIST-PICKUP'],
+    expectRed: ['EN-sentences', 'TAB-LIST-PICKUP', 'DESTINATION'],
     apply: (src) => replaceOnce(src, /case 'row': return labels\.kindRow/, "case 'row': return '列'") },
 ]
 

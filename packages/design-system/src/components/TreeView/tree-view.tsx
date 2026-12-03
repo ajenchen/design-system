@@ -729,6 +729,13 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       if (targetIndex < 0) return {}
       return { position: (dt.position === 'before' ? targetIndex : targetIndex + 1) + 1, count: order.length + 1 }
     }, [expandedIds, openSiblingIds, parentIdOf])
+    // 放下到另一個資料夾時念那個資料夾的名字(`DragOutcome.destination`,2026-12-03 BL-184;鍵盤重排的「移入『X』」同一件事):
+    // 新的父項 = inside 的那個資料夾 / before・after 那一項的父項;跟原本的父項相同(同一層裡重排)或是最外層(沒有名字)→ 不給
+    const treeDropDestination = React.useCallback((sourceId: string, dt: { id: string; position: TreeDropPosition }): string | undefined => {
+      const nextParent = dt.position === 'inside' ? dt.id : parentIdOf(dt.id)
+      if (nextParent === null || nextParent === parentIdOf(sourceId)) return undefined
+      return dragItemInfo(nextParent).name
+    }, [parentIdOf, dragItemInfo])
     // 指標拖曳的播報走 polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
     const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', describe: (item) => dragItemInfo(String(item.id)) })
 
@@ -739,7 +746,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const dt = dropTargetRef.current
       // descendant guard 同 handleDragOver(dt 已由 dragOver guard 保證為 null,此為 belt-and-braces)
       if (over && !isInSubtree(String(over.id), String(active.id)) && dt) {
-        dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, ...treeDropPlacement(String(active.id), dt) }
+        dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, destination: treeDropDestination(String(active.id), dt), ...treeDropPlacement(String(active.id), dt) }
         onDragEndProp?.({
           sourceId: String(active.id),
           targetId: String(over.id),
@@ -748,7 +755,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
       setDraggingId(null)
       setDropTarget(null)
-    }, [onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement])
+    }, [onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination])
 
     const handleDragCancel = React.useCallback(() => {
       if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
