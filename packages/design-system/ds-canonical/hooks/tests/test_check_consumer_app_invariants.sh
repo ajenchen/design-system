@@ -20,8 +20,11 @@ awk '
   { print }
   $0 == "r1_no_ds_catalog() {" { print "return 1" }
 ' "$DIR/../check_consumer_app_invariants.sh" >"$FAULT_DIR/check_consumer_app_invariants.sh"
+# 2026-12-04(BL-152):hook 開頭多了副檔名預篩(四條規則都不看的副檔名直接 exit 0),故障注入改用規則範圍內的路徑,
+# 才走得到規則;以前用 `{}`(沒有路徑)也會跑到每條規則。
 set +e
-printf '%s' '{}' | bash "$FAULT_DIR/check_consumer_app_invariants.sh" \
+printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"apps/demo/src/App.tsx","content":""}}' \
+  | bash "$FAULT_DIR/check_consumer_app_invariants.sh" \
   >"$FAULT_DIR/stdout" 2>"$FAULT_DIR/stderr"
 rc=$?
 set -e

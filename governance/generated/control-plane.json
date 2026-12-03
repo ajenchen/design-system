@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 221,
-      "hash": "sha256:304fa427479096ebad0791c93b56b64d7d2b047550a8faa64f15a612d21a9671",
+      "hash": "sha256:39293e6697b00b58c75b9d585a53134243a69bb91498f505e34526f0d4d582ab",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -153,7 +153,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:c4faddf717f393b1cd7aa8a09c35de59dcbdcfb3e79c15fcade57079b784df64",
+      "hash": "sha256:5abc992b6e32aedf6395c83d43c4c1b33c572dae514e4372a21104ebfdfe3189",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -954,12 +954,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3fcbd42d032e80e2d785cb8e873baed5a13dba04c432ad4928bd83489fd4f1a4",
+      "hash": "sha256:1a38f7dd60b2c48ff709ace165fad167f1c66c0300dc3cdb322bf675c5829042",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/build-fork-governance.mjs",
-      "size": 125643,
+      "size": 126418,
       "type": "file"
     },
     {
@@ -1422,12 +1422,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2a3f7a440f87ac923cd18530814ddd423e59c1dc2d4b2bda58c78c73ff062ecd",
+      "hash": "sha256:cda2919eac99f579e9368eb8f4ce3ee46b6a584237fd13b103d70a4f3e27f307",
       "id": "exact-story-invariants-fork-override",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-hook-overrides/check_story_invariants.sh",
-      "size": 19072,
+      "size": 19241,
       "type": "file"
     },
     {
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 17,
-      "hash": "sha256:92fc10aee9e0c0c72cf14a68a456f57f1ff6bbf098dc5aa79b0cd5492e0eb3b6",
+      "hash": "sha256:51234c92dc087960e604351f31be5a72b8e48aff0a80d014b597ca8db1ea1701",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1777,7 +1777,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:7cf958c1709b9cc1f08963e7fa09ff9c800083dd83b9ae43ad8c3e9e6b29fd2d",
+      "hash": "sha256:ee25d7eeb07b519fc8d80f0d1324934456dabc2e56e15bd1f714709b846f218a",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3111,8 +3111,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 887,
-      "hash": "sha256:fede19328d0005f5f290193547bd5134e9784ba7795d117aab4591455801c26b",
+      "files": 889,
+      "hash": "sha256:9ba7ca1f662ceefa51d874234497c28987dd405b2a79ce8452a238b413e1c6e7",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3220,12 +3220,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:05373b3733941ab43197c62200bc76e2f66faba0e7bc67aa304070c5b1fb6c1e",
+      "hash": "sha256:fd4a94328f4bc291deb1e8c3fbd5b15d92d65adc7a77d637bdc1220f23bb97cd",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 176691,
+      "size": 178012,
       "type": "file"
     },
     {

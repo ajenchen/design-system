@@ -90,6 +90,17 @@ const replayConcurrency = replayConcurrencyArgument === null
   : /^[1-9][0-9]?$/.test(replayConcurrencyArgument) && Number(replayConcurrencyArgument) <= 64
     ? Number(replayConcurrencyArgument)
     : null
+// 2026-12-04(BL-152 第 2、3 步)重播省工的兩件事,都不改判定:
+// - 副檔名預篩(第 3 步):每支重播 hook 在自己的原始碼宣告看哪些副檔名(宣告的下一行就是照宣告產生的提早結束條件,
+//   build-fork-governance.mjs 讀出來寫進 manifest ciReplay[].pathSuffixes),副檔名不符的 (檔, hook) 不啟動子行程 ——
+//   那支 hook 對那個檔本來就是第一道就 exit 0、不出聲。hookExecutions 只算真的啟動的,跳過的另記 prefilteredPairs。
+// - 掃描結果共用(第 2 步):每次執行建一個私有暫存夾經 GOVERNANCE_REPLAY_MEMO_DIR 給子行程,escape 標記的整個 app 計數
+//   同一個 app 只掃一次(hooks/lib/_micro_geometry.sh repo-markers)。
+// --replay-reference = 兩件都不做(每個檔 × 每支 hook 都啟動、每次都重掃 = 2026-12-04 以前的重播;兩面對照與除錯用)。
+// 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
+// 預設的 hookExecutions + prefilteredPairs = 參照的 hookExecutions;宣告與提早結束條件的一致性由 scripts/lib/replay-path-scope.mjs
+//(build 時)與 scripts/test-replay-path-scope.mjs 守。
+const replayReference = args.includes('--replay-reference')
 if (
   replayConcurrency === null
   || (contentDebtProposalMode !== undefined && !['list', 'record', 'prune'].includes(contentDebtProposalMode))
@@ -97,7 +108,7 @@ if (
   || (contentDebtProposalMode !== 'record' && (args.includes('--by') || args.includes('--reason')))
   || (contentDebtProposalMode !== undefined && !asJson)
 ) {
-  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why>)]]')
+  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why>)]]')
   process.exit(64)
 }
 const canonicalOutputRoots = new Set()
@@ -2726,6 +2737,7 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
 const sourceFiles = collectSourceFiles(repo)
 const replayHooks = Array.isArray(manifest?.ciReplay) ? manifest.ciReplay : []
 let replayExecutionCount = 0
+let replayPrefilteredPairs = 0
 const replayHookKeys = [
   'event',
   'file',
@@ -2735,7 +2747,15 @@ const replayHookKeys = [
   'outputMode',
   'inputContract',
   'transcriptRequirement',
+  'pathSuffixes',
 ]
+// 副檔名宣告的形狀(與 scripts/lib/replay-path-scope.mjs 同一條規則;本檔是獨立出貨的 corpus 入口,不 import repo 腳本)。
+const replayPathSuffixPattern = /^\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$/
+const validReplayPathSuffixes = (value) => Array.isArray(value)
+  && value.length > 0
+  && value.every((suffix) => typeof suffix === 'string' && replayPathSuffixPattern.test(suffix))
+  && new Set(value).size === value.length
+const replayPathInScope = (repositoryFile, suffixes) => suffixes.some((suffix) => repositoryFile.endsWith(suffix))
 const nativeHookKeys = [
   'file',
   'sourceHook',
@@ -2827,6 +2847,7 @@ for (const [index, hook] of replayHooks.entries()) {
     && replayOutputModes.has(hook.outputMode)
     && replayInputContracts.has(hook.inputContract)
     && replayTranscriptRequirements.has(hook.transcriptRequirement)
+    && validReplayPathSuffixes(hook.pathSuffixes)
     && (hook.inputContract !== 'proposed-text-v1' || hook.event === 'PreToolUse')
     && nativeHook?.runtime === hook.interpreter
     && nativeHook?.outputMode === hook.outputMode
@@ -3189,6 +3210,18 @@ if (replayHooks.length && !missingTools.length && !replaySkippedForPreexistingBl
     add('GOV-CONTENT-002', 'BLOCKER', 'verified immutable CI replay corpus cannot be materialized or loaded', error.message)
   }
 }
+// 重播子行程共用掃描結果的私有暫存夾(BL-152 第 2 步;每次執行一個、收尾刪掉;--replay-reference 不建)。
+let replayMemoDirectory = null
+if (verifiedReplayCorpus && !replayReference) {
+  try {
+    replayMemoDirectory = realpathSync(mkdtempSync(join(closedToolProfile.tempDirectory, 'replay-memo-')))
+    chmodSync(replayMemoDirectory, 0o700)
+  } catch (error) {
+    verifiedReplayCorpus.cleanup()
+    verifiedReplayCorpus = null
+    add('GOV-CONTENT-002', 'BLOCKER', 'CI replay scan memo directory cannot be created', error.message)
+  }
+}
 // spawnSync 同形的非同步子行程(error / status / signal / stdout / stderr),供有上限的並行重播用(BL-152):
 // 逾時 → killSignal + error.code ETIMEDOUT;stdout 或 stderr 任一超過 maxBuffer → killSignal + ENOBUFS(截在 maxBuffer);
 // 起不來 → error(例 ENOENT)、status / signal 皆 null。判定與以前串行時的 spawnSync 逐項相同。
@@ -3322,6 +3355,7 @@ if (
           GOVERNANCE_TRANSCRIPT_PATH: '',
           GOVERNANCE_TRANSCRIPT_TRUST: 'unavailable',
           GOVERNANCE_WRITE_STATE_TRUST: proposedState ? 'runner-v1' : 'unavailable',
+          ...(replayMemoDirectory ? { GOVERNANCE_REPLAY_MEMO_DIR: replayMemoDirectory } : {}),
         },
       },
     }
@@ -3353,7 +3387,6 @@ if (
   }
   const replayJobs = new Map()
   let nextReplayLaunch = 0
-  let replayHead = 0
   let runningReplayChildren = 0
   let replayLaunchesStopped = false
   let replayLaunchFailure = null
@@ -3367,7 +3400,10 @@ if (
     })
     return { ...child, invocation }
   }
+  // 副檔名預篩(BL-152 第 3 步):排程端與處理端共用同一支判定。
+  const replayPairInScope = (file, hook) => replayReference || replayPathInScope(file, hook.pathSuffixes)
   // 排程:照 (檔, hook) 順序啟動;同時在跑的 ≤ replayConcurrency,已啟動未處理的 ≤ 2 × replayConcurrency(輸出暫存有上限)。
+  // 已啟動未處理的以 replayJobs 的筆數算(預篩跳過的 (檔, hook) 不佔名額,否則一長串被跳過的會把並行度壓下來)。
   const pumpReplayLaunches = () => {
     try {
       while (
@@ -3375,7 +3411,7 @@ if (
         && replayLaunchFailure === null
         && nextReplayLaunch < sourceFiles.length * replayHookCount
         && runningReplayChildren < replayConcurrency
-        && nextReplayLaunch - replayHead < replayConcurrency * 2
+        && replayJobs.size < replayConcurrency * 2
       ) {
         const index = nextReplayLaunch
         nextReplayLaunch += 1
@@ -3383,6 +3419,7 @@ if (
         // 處理端會在第一支前提不成立的 hook 停下,那支與之後的 hook 不啟動。
         if (firstReplayPlanFailure !== -1 && hookIndex >= firstReplayPlanFailure) continue
         const file = sourceFiles[Math.floor(index / replayHookCount)]
+        if (!replayPairInScope(file, replayHooks[hookIndex])) continue
         const record = readReplaySource(file)
         if (record.error) continue
         replayJobs.set(index, launchReplay(replayInvocation(file, record.body, replayHooks[hookIndex], replayHookPlans[hookIndex])))
@@ -3413,9 +3450,15 @@ if (
         break outer
       }
       const index = fileIndex * replayHookCount + hookIndex
-      replayHead = index
       pumpReplayLaunches()
       if (replayLaunchFailure) throw replayLaunchFailure
+      if (!replayPairInScope(file, hook)) {
+        // 這支 hook 宣告不看這種副檔名(它自己的第一道就是 exit 0、不出聲):不啟動,當成已重播、沒有違規 ——
+        // 內容欠債的「這一格有沒有重播過」照算,過期判定與不預篩時相同。
+        contentDebtReplayedPairs.add(contentDebtPairKey(repositoryFile, hook.sourceHook || hook.file, hook.event))
+        replayPrefilteredPairs += 1
+        continue
+      }
       const job = replayJobs.get(index)
       if (!job) throw new Error(`CI replay scheduler did not launch ${repositoryFile} × ${hook.sourceHook || hook.file}`)
       replayJobs.delete(index)
@@ -3944,6 +3987,10 @@ evidence.git = {
 evidence.staticReplay = {
   sourceFiles: sourceFiles.length,
   hookExecutions: replayExecutionCount,
+  // BL-152 第 2、3 步:副檔名不符、沒啟動的 (檔, hook) 數;--replay-reference 時恆為 0,兩個開關也都是 false。
+  prefilteredPairs: replayPrefilteredPairs,
+  pathPrefilter: !replayReference,
+  scanMemo: !replayReference,
   skippedForPreexistingBlocker: replaySkippedForPreexistingBlocker,
   hooks: replayHooks.map((hook) => `${hook.event}:${hook.sourceHook || hook.file}`),
   requiredTools: [...requiredTools].sort(),
@@ -3960,6 +4007,7 @@ if (verifiedReplayCorpus) {
     verifiedReplayCorpus.cleanup()
   }
 }
+if (replayMemoDirectory) rmSync(replayMemoDirectory, { recursive: true, force: true })
 const ok = !diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 // Content-address the complete compliance input, not merely the package version. Two products at
 // the same release therefore cannot share an attestation digest unless their source snapshot,

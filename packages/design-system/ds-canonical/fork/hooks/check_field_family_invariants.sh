@@ -110,11 +110,9 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
-# 不是 .tsx / .ts 直接過(各 rule 內部還會再 narrow)
-case "$FILE_PATH" in
-  *.tsx|*.ts) ;;
-  *) exit 0 ;;
-esac
+# 不是 .tsx / .ts 直接過(各 rule 內部還會再 narrow);也是重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs)
+# @replay-path-suffixes: .tsx .ts
+case "$FILE_PATH" in *.tsx|*.ts) ;; *) exit 0 ;; esac
 
 # 讀 merged content(舊檔 + 新 edit 拼起)— A.1 / A.3 需要整檔判 naked variant 存在性
 FILE_CONTENT=""

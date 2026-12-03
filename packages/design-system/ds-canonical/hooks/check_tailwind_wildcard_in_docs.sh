@@ -39,8 +39,9 @@ FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
 case "$FILE" in */check_tailwind_wildcard_in_docs.sh) exit 0 ;; esac
 # Provider runtime artifacts no longer live inside the checkout. Do not add provider-specific path
 # exemptions here: a future provider receives the same Tailwind protection without hook changes.
-# Only check files Tailwind v4 might scan
-if ! governance_hook_grep_q 'Tailwind wildcard scope matcher failed' "$FILE" -qE '\.(md|spec\.md|sh|ts|tsx|css|json)$'; then exit 0; fi
+# Only check files Tailwind v4 might scan(*.spec.md 也以 .md 結尾;也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
+# @replay-path-suffixes: .md .sh .ts .tsx .css .json
+case "$FILE" in *.md|*.sh|*.ts|*.tsx|*.css|*.json) ;; *) exit 0 ;; esac
 
 CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'Tailwind wildcard content extraction failed'

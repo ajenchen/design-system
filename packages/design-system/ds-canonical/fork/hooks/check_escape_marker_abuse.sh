@@ -70,6 +70,9 @@ esac
 
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'escape-marker path extraction failed'
+# 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面兩種範圍都只看 .tsx / .ts
+# @replay-path-suffixes: .tsx .ts
+case "$FILE" in *.tsx|*.ts) ;; *) exit 0 ;; esac
 # Scope 分流(2026-05-31 加 DS source — 原整段 skip 讓 DS 內 143 個 marker 不受任何 justification 約束):
 #   IS_CONSUMER=apps/consumer tsx/ts → 跑 justification gate + 數量 gate(≥3/≥5)
 #   IS_DS=node_modules/@qijenchen/design-system/src tsx/ts → 只跑 justification gate(DS 有大量 legit exception,不套數量上限避免誤殺)

@@ -1220,12 +1220,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "03bd5d6c019dbaf82ea9cfcb40c105eb559b05f458989f0d73d5e32750d46171",
+      "sha256": "fd3f614d37b2b5897e4c11ae4ec335c22c8c52b57322f6606029b24602fadaac",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "50ed49e2ddec0f43242bda8c659b48ea0383e54d5edd2be7c057799447357d04",
+      "sha256": "c8f248770ca60bb75be02fcb33b1b3eb71cb1c4ea9c30bda7a468812919ce90f",
       "mode": "644"
     },
     {
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "1a38ab89b96a5611c3695d509e4b37d349e4a03a194eb3f46a47d6179aa4d86f",
+      "sha256": "158d4a2f46dbefa6b6170da47f89c42a2bbb8ef25ba4dbeff5edf2453f238900",
       "mode": "755"
     },
     {

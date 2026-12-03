@@ -643,6 +643,11 @@ jobs:
           # 完整路徑或帶簽出前綴(`$GITHUB_WORKSPACE/`、`trusted/`)而檔案在 → 綠;宣告要掃的目錄 0 份收進來 → 儀器失效。
           node scripts/check-dangling-infra-ref.mjs --check
           node scripts/test-check-dangling-infra-ref.mjs
+          # governance:check 重播的副檔名預篩(2026-12-04,BL-152 第 3 步):每支出貨重播 hook 的宣告 = 下一行的提早結束條件(少一個 /
+          # 多一個 / 沒宣告 / 兩行宣告 → 必紅,突變表直接套在每支真 hook 上)、fork manifest 的 pathSuffixes = 原始碼宣告、
+          # 每支 hook 以重播環境跑宣告外的副檔名必須 exit 0 且不出聲(對照組:宣告前就輸出的假 hook 必紅)。
+          # 預篩與不預篩的整份診斷比對在 scripts/test-consumer-governance.mjs(夜間 harness)。本機約 2 秒。
+          node scripts/test-replay-path-scope.mjs
 
       - name: Build React 19 consumer template
         working-directory: apps/template

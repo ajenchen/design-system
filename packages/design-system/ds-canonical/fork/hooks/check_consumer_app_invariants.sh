@@ -783,6 +783,15 @@ fi
 exit 0
 }
 
+# 重播預篩宣告(BL-152;格式與檢查住 scripts/lib/replay-path-scope.mjs):四條規則看的副檔名的聯集 ——
+# r1 / r2 *.stories.tsx、r3 *.tsx / *.ts、r4 *.stories.tsx / *.stories.ts / *.stories.mdx。其他副檔名四條規則都不看。
+REPLAY_SCOPE_FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) || {
+  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: path extraction failed\n' >&2
+  exit 70
+}
+# @replay-path-suffixes: .ts .tsx .stories.mdx
+case "$REPLAY_SCOPE_FILE" in *.ts|*.tsx|*.stories.mdx) ;; *) exit 0 ;; esac
+
 _CAPTURE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/check-consumer-app-invariants.XXXXXX") || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: output capture unavailable\n' >&2
   exit 70

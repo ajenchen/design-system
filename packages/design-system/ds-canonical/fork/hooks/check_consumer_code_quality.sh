@@ -35,6 +35,10 @@ FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .file_path //
   || governance_hook_integrity_fail 'consumer quality path extraction failed'
 
 [ "$EVENT" != "PostToolUse" ] && exit 0
+# 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面兩種範圍的副檔名聯集 ——
+# code = .[cm]?[jt]sx? 與 .css、doc = .md
+# @replay-path-suffixes: .js .jsx .ts .tsx .cjs .cjsx .cts .ctsx .mjs .mjsx .mts .mtsx .css .md
+case "$FILE_PATH" in *.js|*.jsx|*.ts|*.tsx|*.cjs|*.cjsx|*.cts|*.ctsx|*.mjs|*.mjsx|*.mts|*.mtsx|*.css|*.md) ;; *) exit 0 ;; esac
 QUALITY=0
 printf '%s' "$FILE_PATH" | grep -Eq '(^|/)apps/[^/]+/src/.*\.[cm]?[jt]sx?$' && QUALITY=1
 KIND=""

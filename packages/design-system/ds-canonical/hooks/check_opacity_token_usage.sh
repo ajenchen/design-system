@@ -104,10 +104,9 @@ case "$TOOL" in
 esac
 
 # Scope:.tsx + .css(DS source);skip stories / tests / token spec 自家 / anatomy/principles per registry exception
-case "$FILE_PATH" in
-  *.tsx|*.css) ;;
-  *) exit 0 ;;
-esac
+# 第一道也是重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs)
+# @replay-path-suffixes: .tsx .css
+case "$FILE_PATH" in *.tsx|*.css) ;; *) exit 0 ;; esac
 case "$FILE_PATH" in
   # 註解:anatomy + principles stories per utility-registry.json `_meta.exceptions` 豁免
   *.anatomy.stories.tsx|*.principles.stories.tsx) exit 0 ;;

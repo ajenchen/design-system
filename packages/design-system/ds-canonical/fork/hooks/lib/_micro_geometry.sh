@@ -24,6 +24,7 @@ governance_micro_geometry_scan() {
   mask_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_comment_mask.sh"
   [ -f "$mask_lib" ] && [ -r "$mask_lib" ] && [ ! -L "$mask_lib" ] || return 1
   python3 - "$mode" "$registry" "$root" "$mask_lib" 3<<<"$payload" 4<<<"$candidates" <<'PY'
+import hashlib
 import json
 import os
 import re
@@ -947,6 +948,45 @@ elif mode == "repo-markers":
     root_stat = os.lstat(root)
     if not stat.S_ISDIR(root_stat.st_mode) or stat.S_ISLNK(root_stat.st_mode):
         raise ValueError("repository marker root is unsafe")
+    # 同一次 CI 重播共用掃描結果(BL-152 第 2 步):governance:check 重播的是同一份已提交的快照,每個帶標記的檔都重掃一次
+    # 整個 app 的結果完全相同,app 越大越慢(每多一個帶標記的檔就多掃一次全部)。checker 每次執行建一個私有暫存夾
+    #(GOVERNANCE_REPLAY_MEMO_DIR,0700、同一使用者),第一個算到的子行程寫入、之後的照讀;鍵 = 掃描根的實際路徑。
+    # 只認 CI 重播(GOVERNANCE_STATIC_REPLAY=1):寫入當下的檔每次都在變,不能共用。暫存夾或紀錄不合規格一律丟錯(fail closed)。
+    # 兩面:hooks/tests/test_check_escape_marker_abuse.sh 預放一筆不同的紀錄 → 結果跟著紀錄走(證明真的讀它);
+    # scripts/test-consumer-governance.mjs 共用 / 不共用(--replay-reference)兩份報告的診斷逐筆相同。
+    memo_path = None
+    memo_dir = os.environ.get("GOVERNANCE_REPLAY_MEMO_DIR", "")
+    if memo_dir:
+        if os.environ.get("GOVERNANCE_STATIC_REPLAY", "0") != "1":
+            raise ValueError("replay memo is only valid during static CI replay")
+        memo_stat = os.lstat(memo_dir)
+        if (
+            not os.path.isabs(memo_dir)
+            or not stat.S_ISDIR(memo_stat.st_mode)
+            or memo_stat.st_uid != os.getuid()
+            or memo_stat.st_mode & 0o077
+        ):
+            raise ValueError("replay memo directory is unsafe")
+        memo_root = os.path.realpath(root)
+        memo_path = os.path.join(memo_dir, "repo-markers-" + hashlib.sha256(memo_root.encode("utf-8")).hexdigest() + ".json")
+        if os.path.lexists(memo_path):
+            entry_stat = os.lstat(memo_path)
+            if not stat.S_ISREG(entry_stat.st_mode) or entry_stat.st_uid != os.getuid() or entry_stat.st_mode & 0o077:
+                raise ValueError("replay memo entry is unsafe")
+            with open(memo_path, encoding="utf-8", errors="strict") as source:
+                memo = json.load(source)
+            if (
+                not isinstance(memo, dict)
+                or set(memo) != {"schemaVersion", "mode", "root", "markers"}
+                or memo["schemaVersion"] != 1
+                or memo["mode"] != "repo-markers"
+                or memo["root"] != memo_root
+                or not isinstance(memo["markers"], list)
+                or not all(isinstance(marker, str) for marker in memo["markers"])
+            ):
+                raise ValueError("replay memo entry is invalid")
+            print("\n".join(memo["markers"]))
+            sys.exit(0)
     output = []
     # 規範位置的建置輸出只在 app 根(apps/<name>)的直接子資料夾略過;清單正本 scripts/lib/consumer-output-roots.mjs
     #(hook 端寫成字面值,逐字相同由 scripts/test-setup-governance.mjs 守;2026-11-27 上游判定 B4)。
@@ -993,6 +1033,13 @@ elif mode == "repo-markers":
                 continue
             with open(path, encoding="utf-8", errors="strict") as source:
                 output.extend(countable_markers(source.read()))
+    if memo_path:
+        # 先寫同資料夾的暫存檔再改名(並行的子行程可能同時算到同一格,內容相同,誰最後改名都一樣)
+        temporary = f"{memo_path}.{os.getpid()}.tmp"
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as target:
+            json.dump({"schemaVersion": 1, "mode": "repo-markers", "root": os.path.realpath(root), "markers": output}, target)
+        os.replace(temporary, memo_path)
     print("\n".join(output))
 else:
     raise ValueError(f"unknown micro-geometry scan mode:{mode}")
