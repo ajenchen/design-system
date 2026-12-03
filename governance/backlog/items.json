@@ -5024,7 +5024,11 @@
         "根因(M12):入口鈕的家只對主內容(分頁列)檢查過撞點;158 新增右側面板底部區時,沒有把「面板開著 + 有底部區 + 入口鈕在家」這個組合放進來檢查(M5 狀態疊加)。修在規格層(兩者的位置關係),不在產品端各自挪",
         "2026-12-02 user 提議「預設收起來」(協調者解讀為入口鈕一開始就在右緣貼邊、不在家;未定)。現有元件已做得到單一產品這樣用:AgentPanelDock 的 defaultPlacement(agent-panel-fab.tsx:852,型別 AgentFabPlacement = { kind: 'home' } | { kind: 'dock'; y }:178;範例 agent-panel.anatomy.stories.tsx:388 `defaultPlacement={{ kind: 'dock', y: 96 }}`)—— 要改的是 DS 預設(影響所有產品)時才是本項的取捨;代價待研究:貼邊鈕 28 寬、比在家的 40 圓鈕不顯眼",
         "user 2026-12-03 DS 對話對第一輪選項的回覆逐字:「你作為一個通用產品的設計系統到底要怎麼有效判斷何時該往上移何時不該？是否讓產品自己判斷決定？我們在位置上提供足夠的彈性？或是讓消費者也可以自行選擇是否預設貼在右邊緣？看到底如何比較好，好好研究」→ 第二輪研究 tmp/wip-2026-11-25-backup/notes/b160/reports/bl207-research-r2.md;第一輪 overlay-impl.md「(3) 待 user」BL-207 段",
-        "2026-12-03 第一輪研究與選項表(Material Behavior / CoordinatorLayout / Compose Scaffold、Copilot、Atlassian Rovo、Intercom、Zendesk、Qualtrics 一手原文):reports/overlay-impl.md「(3) 待 user」BL-207 段"
+        "2026-12-03 第一輪研究與選項表(Material Behavior / CoordinatorLayout / Compose Scaffold、Copilot、Atlassian Rovo、Intercom、Zendesk、Qualtrics 一手原文):reports/overlay-impl.md「(3) 待 user」BL-207 段",
+        "user 2026-12-03 對「只為框架區自動讓」第一次提問逐字:「那遇到內容底部是輸入框的話要不要自動讓？情況超多種，每次遇到都要再開一次特例嗎？我們以前不管不判斷不就是因為無法掌握所有可能發生的情境嗎？如果你要由 ds 負責，難道ds不用滿足所有情境嗎？但是你真的能盤點完所有可能發生的情境然後都自動合適的讓位嗎？」",
+        "user 2026-12-03 第二次逐字:「所以入口鈕距離footer距離跟距離其右側等距，對嗎？若沒開啟右側面板，但主內容區有footer且footer右側也有submit 之類很重要的按鈕呢？這按鈕也會被擋到吧？那你要怎麼處理？你真的確定你有一套合理的說法和準則可以一翻兩瞪眼？確定不會雙標？」→ 協調者撤回「只讓 DS 框架區」:app-shell.spec.md:434 主內容不設 footer 區(user 2026-05-19),產品自貼的送出鈕不讓、側欄底部的核准會讓 = 使用者眼中的雙標",
+        "user 2026-12-03 第三次逐字:「你到底下好離手了沒？為何一直朝三暮四？最終研究的結果到底怎樣是最佳實務？」→ 協調者定案提案:入口鈕永遠不自己移動 + 規格把預設貼邊寫成正式選項並寫明何時該選 + workspace 核准頁設預設貼邊(待 user 確認);朝三暮四根因:提案前沒拿 user 已定規則(app-shell.spec.md:434、toast.spec.md:162 UD-H31)逐條回跑(M9 / M18 Q0)",
+        "user 2026-12-03 對「起始貼邊給誰選」選「各產品自己選,DS 預設仍在右下角 (Recommended)」"
       ]
     },
     {
