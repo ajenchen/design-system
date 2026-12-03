@@ -36,6 +36,7 @@
   「只有家與貼邊兩種位置」→ 帶的幾何(寬 36、下半部)→ 帶的樣式(drop-target 底 + 三邊虛線框)。**用語統一**:
   位置叫「家 / 貼邊」、區域叫「帶」、動作文案叫「縮小按鈕 / 放大按鈕」,不再用「收到邊 / 收合 / 小鈕 / 藍框」):40 外徑 + loose 內距 = 佔右下 56×56(md)/ 64×64(lg),
   與表格分頁列「操作右」必撞 → 主鈕可拖到右緣貼邊:
+  - **入口鈕永遠不自己移動**(user 2026-12-03,BL-207;原話「確保符合我們一致的設計語言且SSOT且設計合理有邏輯就可以」,回覆的是這一條提案):不為任何東西讓位 —— AppShell 右側面板底部區、主內容底部(產品自己貼的 footer / 送出鈕)、表格分頁列一律不讓。理由:DS 看不到主內容底部(AppShell 不提供主內容 footer 區,`../AppShell/app-shell.spec.md`「Footer」),只讓 DS 自己畫的區塊 = 同一種按鈕有的讓、有的不讓;與 Toast 不讓位(`../Toast/toast.spec.md`「落點」)同一條。被擋時一律同一套處理:使用者拖到右緣貼邊;**產品選起始位置** —— 版面右下角常有重要動作(右側面板底部按鈕列、主內容底部的送出鈕)→ `defaultPlacement={AGENT_FAB_DOCK_BOTTOM}`(貼邊、帶的最下方),其他維持家。DS 預設 = 家(user 同日選「各產品自己選,DS 預設仍在右下角」)。對照:[Atlassian Rovo「Don't reposition the Rovo floating button within your app」](https://atlassian.design/rovo-ui/button)、[Copilot DAB 由使用者自己 dock](https://support.microsoft.com/en-us/office/foundations-experiences/copilot-dab/the-copilot-dynamic-action-button-in-word-excel-and-powerpoint)、[Intercom 由宿主設起始位移 vertical_padding](https://developers.intercom.com/installing-intercom/web/attributes-objects);自動讓位只出現在框架擁有那條底部列時([Compose Scaffold `FabPosition.End`「above the NavigationBar」](https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Scaffold.kt)),本 DS 不擁有主內容底部,所以不採用。
   - **命中區 = 可視形狀本身**(2026-09-04 user 拍板原話:「按鈕的視覺=觸發事件的範圍=會觸發tooltip的範圍」;
     「所以當我點擊按鈕的任何地方包括左側靠近邊邊的地方，只要還在按鈕範圍內就應該觸發事件」)。
     三者**恆等**,沒有例外可以解釋:看得到的每一點都點得到、點得到的每一點都看得到、會出 tooltip 的範圍就是這一塊。
@@ -138,7 +139,7 @@
     (會從放開處跳走)。上緣 / 下緣永不設區(標題列 / 分頁列)。**指標 x 夾在舞台內再判區(超出右緣讀作右緣;y 不夾)**:
     拖曳用 pointer capture,`clientX` 可以越過視窗右緣,夾回舞台後仍落在右緣帶內 → 拖過頭一樣算貼邊;y 不夾,越過上下緣就是沒命中。
   - 位置由 consumer 受控/非受控(`placement / defaultPlacement / onPlacementChange`,`{kind:'home'}` /
-    `{kind:'dock',y}`),DS 不寫 storage;要跨 session 記憶由 consumer 存。
+    `{kind:'dock',y}`;具名常數 `AGENT_FAB_HOME` / `AGENT_FAB_DOCK_BOTTOM`),DS 不寫 storage;要跨 session 記憶由 consumer 存。
   - 對照:[Copilot DAB 可拖到內容區側邊變小圖示、拖回畫布即展開](https://support.microsoft.com/en-us/office/foundations-experiences/copilot-dab/the-copilot-dynamic-action-button-in-word-excel-and-powerpoint)、
     [Windows Snap「拖到螢幕邊時 Snap 框當場顯示」= 拖曳中預告落點](https://support.microsoft.com/en-us/windows/snap-your-windows-885a9b1e-a983-a3b1-16cd-c531795e6241)、
     [Android Bubbles 任意拖、拖到底部才出現關閉區](https://developer.android.com/develop/ui/views/notifications/bubbles)、

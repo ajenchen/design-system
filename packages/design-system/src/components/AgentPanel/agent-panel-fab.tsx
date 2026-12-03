@@ -176,9 +176,9 @@ AgentFab.displayName = 'AgentFab'
  * 由元件夾在右緣帶內)。沒有第三種位置 —— 放開在帶外一律回家,使用者不可能把鈕拖到難用的地方。
  */
 export type AgentFabPlacement = { kind: 'home' } | { kind: 'dock'; y: number }
-
-/** 預設位置:家(右下角)。 */
+/** 預設位置:家(右下角)。起始貼邊在帶的最下方 = AGENT_FAB_DOCK_BOTTOM(BL-207;y 超過任何舞台高、由元件夾到最低點;何時選 → spec「入口鈕永遠不自己移動」)。 */
 export const AGENT_FAB_HOME: AgentFabPlacement = { kind: 'home' }
+export const AGENT_FAB_DOCK_BOTTOM: AgentFabPlacement = { kind: 'dock', y: 100000 }
 
 type Shape = AgentFabPlacement['kind']
 interface Point {

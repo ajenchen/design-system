@@ -19,6 +19,7 @@ export type {
   AccountMenuUser,
 } from './components/AccountMenu/index'
 export {
+  AGENT_FAB_DOCK_BOTTOM,
   AGENT_FAB_HOME,
   AGENT_PANEL_WIDTH_DEFAULT,
   AGENT_PANEL_WIDTH_MAX,

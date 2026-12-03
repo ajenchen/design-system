@@ -995,6 +995,9 @@
     },
     "0.1.0-beta.160": {
       "changes": [],
+      "added": [
+        {"id":"0.1.0-beta.160/AGENT_FAB_DOCK_BOTTOM","target":"AGENT_FAB_DOCK_BOTTOM","note":"新增具名常數 AGENT_FAB_DOCK_BOTTOM:AI 入口鈕起始就貼右緣、在貼邊帶的最下方(給 AgentPanelDock / AgentFabDock 的 defaultPlacement)。入口鈕永遠不自己移動、不為任何東西讓位;版面右下角常有重要動作(右側面板底部按鈕列、主內容底部的送出鈕)的產品用它當起始位置,其他維持家(右下角,預設不變)。","spec":"src/components/AgentPanel/agent-panel-fab.spec.md「入口鈕永遠不自己移動」","paths":["packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx","packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md","packages/design-system/src/index.ts"],"exports":["AGENT_FAB_DOCK_BOTTOM"],"backlog":["BL-207"]}
+      ],
       "updated": [
         {"id":"0.1.0-beta.160/agent-scrim-covers-coexisting-modal","target":"AgentPanel","note":"AI agent 放不下、變成右側浮層時,遮罩蓋住面板以外的一切 —— 含並存 modal 與 AppShell 外的平台 App Bar(並存 modal 跟著變暗,浮層開著時本來就不能用)。點遮罩(含蓋在 App Bar 上那一塊,滑鼠與觸控)只收起 AI agent、modal 留著;並排不變。","spec":"src/tokens/elevation/elevation.spec.md「疊放順序(z-index 層級表)」","paths":["packages/design-system/src/components/AgentPanel/agent-panel.tsx","packages/design-system/src/lib/overlay-coexistence.ts","packages/design-system/src/tokens/elevation/elevation.spec.md","packages/design-system/src/components/AppShell/app-shell.stories.tsx"],"backlog":["BL-218"]},
         {"id":"0.1.0-beta.160/coexistence-mask-box-geometry","target":"CoexistenceMask(Dialog / FileViewer 傳 persistentElements + maskContainer 時)","note":"並存遮罩蓋 AppShell 以外(宿主那段)改用盒子讓出舞台、挖洞改成一筆畫(都是下游在 Chrome 156 實機證明畫得對的形狀),針對 156 上宿主那段整張蓋住對話框、AI agent 與 App Bar 的回報;156 上的實際結果待下游讀回。其他瀏覽器畫面不變。","spec":"src/components/Dialog/dialog.spec.md「並存(`persistentElements`)」","paths":["packages/design-system/src/lib/overlay-coexistence.ts","packages/design-system/src/lib/overlay-mask-geometry.ts"]}

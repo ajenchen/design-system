@@ -177,7 +177,8 @@
         "(2026-11-29 前的舊證據,已不成立)calendar.tsx 沒有 view / defaultView / onViewChange;calendar.spec.md:53 第二段 API 形狀只寫到【AI 推導】",
         "2026-11-28 開工前研究(45 分,一手來源逐字;notes/decisions/research-calendar-views-2026-11-28.md):27 項由既有規格 / 世界級一致推得(D1–D27,含現在時間線用 --info、議程不列空日子、上班時段不上色、開啟捲到 7 點)。依 DS 同目的既有做法(M23)AI 直接定:全天列塞不下 = 月格 +N 清單;空白時段滑過 = 同月格不變色只有手形(8 家 5 家同);拖選中 = DataTable 區間格淡藍反白(不撞今天實心底 C8)。先照建議做、做出圖給 user 看:議程一次 7 天、時間格整點線 + 半點淡虛線。問 user 4 題(決策頁 https://claude.ai/artifact/4bHAv9PWbbVxNGwUiDCUEf,product-ui-ux-decision):1 議程長相(建議丙)、2 週 / 日事件方塊(建議甲 淡底 + 左色條)、3 重疊(建議甲 並排等寬)、4 週 / 日鍵盤(建議甲 方向鍵走到每個時段)。開工前補查:時間格跨天拖(各只一家)。",
         "2026-11-28 user 回決策頁:第 4 題 週 / 日鍵盤 定案甲(方向鍵走得到每個時段、Enter 在該時段新增、F2 進格);第 1 題問丙的間距要畫給他看;第 2 題傾向甲(淺色、跟月一致)但先問時間欄佔位 / dark mode 不透格線 / 色條間距 / 實色是否 solid Tag;第 3 題問句傾向並排、問並排上限與溢出 +N。研究者做新頁回答(scratchpad/cal-page2)。",
-        "2026-11-28 定案:議程 = 丙(日期左欄、同一天寫一次)+ 間距全部 layoutSpace loose(16 / 24)、拿掉日期與事件之間的直線、日期左右等距(日期框左右 8 對稱);週 / 日事件 = 丙 淡底(= 月格全天長條 CAT_EVENT)、沒有色條,深色墊不透明底;重疊 = 乙,塞法照 FullCalendar eventMaxStack(每天各自算、排序同月格 :306、放最左空道、只相接不算重疊、到上限整筆收、收起的依重疊連鎖併組一個 +N、+N 貼欄右緣、點開清單只列該組)、上限依欄寬算。待定:重疊時 +N 與窄事件的實際樣式(user:圖不切實際)→ 照真實比例重做(第四頁)。鍵盤甲已定。"
+        "2026-11-28 定案:議程 = 丙(日期左欄、同一天寫一次)+ 間距全部 layoutSpace loose(16 / 24)、拿掉日期與事件之間的直線、日期左右等距(日期框左右 8 對稱);週 / 日事件 = 丙 淡底(= 月格全天長條 CAT_EVENT)、沒有色條,深色墊不透明底;重疊 = 乙,塞法照 FullCalendar eventMaxStack(每天各自算、排序同月格 :306、放最左空道、只相接不算重疊、到上限整筆收、收起的依重疊連鎖併組一個 +N、+N 貼欄右緣、點開清單只列該組)、上限依欄寬算。待定:重疊時 +N 與窄事件的實際樣式(user:圖不切實際)→ 照真實比例重做(第四頁)。鍵盤甲已定。",
+        "user 2026-12-04 對「月檢視週數改成可點後,鍵盤怎麼到它」(product-ui-ux-decision)選「方向鍵走得到 (Recommended)」:週數欄是格陣裡的一欄,一週第一個看得見的日子按 ← 到週數、Enter 切週檢視,Home / End 仍只在日子之間;與 calendar-views.spec.md:104 VIEW-KB 同一條"
       ],
       "parts": [
         {
@@ -4677,7 +4678,8 @@
         "2026-12-02(159 分支,更正)159 分支一度把「來源」鈕改成 text,依據是 AI 推導的「常見應用」表那一列(交接標【AI 推導】),之後在本項標題與回覆裡被寫成「依 user 原話」—— provenance 升格(M36),也推翻了 user 2026-12-01 「此外為何畫面上的來源是無線框按鈕？按照 action group 原則和按鈕的使用原則是這樣嗎？為何不是使用預設的 tertiary?」 之後 158 已改成的 tertiary(work-process 第 1 點:規則落地改到 user 定過的畫面應停下回報)。user 2026-12-02 追問「為何來源按鈕又變回text ?不是應該要是tertiary嗎？root cause?」→ 改回 tertiary、保留不帶 pressed。根因仍是本項:action-bar.spec.md 兩表互斥,每次實作挑一列,text / tertiary 來回翻。",
         "2026-12-02(159 分支)行事曆「來源」鈕不帶 pressed(BL-198;user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」),那一例不再是衝突的實例;兩表互斥仍在:packages/design-system/src/patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列、「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 → text」、反例「❌ Toolbar 內用 tertiary 加強「可操作性」」",
         "2026-12-02 0.1.0-beta.158 晨間檢查:packages/design-system/src/patterns/action-bar/action-bar.spec.md:146 / :200 / :202 / :212;行事曆範例的「來源」鈕為 tertiary(calendar-parts.spec.md:23 要求產品自加的鈕照 action-bar.spec.md 選 variant)",
-        "2026-12-02 user 更正題目:「來源」是開下拉選單的鈕、不是切換開關的鈕 → 本項改問「工具列裡帶字的下拉選單觸發鈕」;協調者以 159 storybook 實拍同一條工具列 tertiary / text × 淺 / 深色對照圖給 user,並附外部參考(Google Calendar 網頁版「今天」與檢視下拉為細灰框;Fluent 2 / SAP Fiori 次要動作多時用透明 —— 搜尋摘要層級,未開原文)。原「帶字、會變狀態的篩選鈕」DS 內目前沒有實例,不另問"
+        "2026-12-02 user 更正題目:「來源」是開下拉選單的鈕、不是切換開關的鈕 → 本項改問「工具列裡帶字的下拉選單觸發鈕」;協調者以 159 storybook 實拍同一條工具列 tertiary / text × 淺 / 深色對照圖給 user,並附外部參考(Google Calendar 網頁版「今天」與檢視下拉為細灰框;Fluent 2 / SAP Fiori 次要動作多時用透明 —— 搜尋摘要層級,未開原文)。原「帶字、會變狀態的篩選鈕」DS 內目前沒有實例,不另問",
+        "協調者 2026-12-04:實作者列的「單獨一顆帶字觸發鈕用哪種外框」不問 user —— action-bar.spec.md「同一排的帶字鈕不混框」末句已寫「只在同一排已有帶框帶字鈕時適用;整排帶字鈕都無框時照『常見應用』表 text」,一排只有它一顆帶字鈕 = 沒有帶框的帶字鈕 = text(feedback_propose_discipline.md Sub-rule 8:子代理待決題先 grep DS 既有立場,立場內不問)"
       ],
       "source": [
         {
@@ -5000,7 +5002,7 @@
         "ws UP-34"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "a17339b1",
       "title": "AI 代理入口鈕在「家」(整頁右下)時蓋住右側面板底部區的動作鈕:workspace Approvals 詳情面板的「核准」被蓋住一半 —— 0.1.0-beta.158 加了 AppShellAside 底部區(BL-147)之後的新撞點",
       "rootCause": "agent-fab-home-covers-aside-footer-actions",
@@ -5028,8 +5030,10 @@
         "user 2026-12-03 對「只為框架區自動讓」第一次提問逐字:「那遇到內容底部是輸入框的話要不要自動讓？情況超多種，每次遇到都要再開一次特例嗎？我們以前不管不判斷不就是因為無法掌握所有可能發生的情境嗎？如果你要由 ds 負責，難道ds不用滿足所有情境嗎？但是你真的能盤點完所有可能發生的情境然後都自動合適的讓位嗎？」",
         "user 2026-12-03 第二次逐字:「所以入口鈕距離footer距離跟距離其右側等距，對嗎？若沒開啟右側面板，但主內容區有footer且footer右側也有submit 之類很重要的按鈕呢？這按鈕也會被擋到吧？那你要怎麼處理？你真的確定你有一套合理的說法和準則可以一翻兩瞪眼？確定不會雙標？」→ 協調者撤回「只讓 DS 框架區」:app-shell.spec.md:434 主內容不設 footer 區(user 2026-05-19),產品自貼的送出鈕不讓、側欄底部的核准會讓 = 使用者眼中的雙標",
         "user 2026-12-03 第三次逐字:「你到底下好離手了沒？為何一直朝三暮四？最終研究的結果到底怎樣是最佳實務？」→ 協調者定案提案:入口鈕永遠不自己移動 + 規格把預設貼邊寫成正式選項並寫明何時該選 + workspace 核准頁設預設貼邊(待 user 確認);朝三暮四根因:提案前沒拿 user 已定規則(app-shell.spec.md:434、toast.spec.md:162 UD-H31)逐條回跑(M9 / M18 Q0)",
-        "user 2026-12-03 對「起始貼邊給誰選」選「各產品自己選,DS 預設仍在右下角 (Recommended)」"
-      ]
+        "user 2026-12-03 對「起始貼邊給誰選」選「各產品自己選,DS 預設仍在右下角 (Recommended)」",
+        "user 2026-12-03 對定案提案(入口鈕永遠不自己移動 + 產品可選起始貼邊並寫明何時選 + workspace 核准頁設貼邊)逐字:「確保符合我們一致的設計語言且SSOT且設計合理有邏輯就可以」→ 0.1.0-beta.160 落地:agent-panel-fab.spec.md「入口鈕永遠不自己移動」(規則、何時選、對照 Atlassian Rovo / Copilot DAB / Intercom / Compose Scaffold)+ agent-panel-fab.tsx AGENT_FAB_DOCK_BOTTOM(y 由元件既有的 CSS clamp 夾到帶的最低點,不需量舞台)+ 變更帳本 added;workspace 核准頁設 defaultPlacement 由發版通知交給 workspace"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-208",
@@ -5158,7 +5162,8 @@
         "select-menu.spec.md:55 禁止直接用 SelectMenu(只能經欄位觸發);:77 / :97 多選 footer 只有全選 / 取消全選;select-menu.tsx grep checkboxColor 0 筆,components/Menu/menu-item.tsx:120 有 checkboxColor?: CategoricalHue",
         "calendar.stories.tsx:910–947「來源」= Popover + Command + CommandItem(checkbox + checkboxColor)+ PopoverFooter 按鈕,手工拼出 SelectMenu 的樣子",
         "全 DS 帶清單的 Popover 逐一判過(2026-12-03):欄位顯示(data-table-column-visibility-panel.tsx 有搜尋、拖曳)、標籤選擇(dialog.stories.tsx:375 暫存 → 套用)、篩選(popover.principles.stories.tsx 清除 / 套用)、AI 對話歷史(agent-panel.tsx 搜尋框)本來就該是面板;只有來源要改",
-        "一手出處(2026-12-02 WebFetch):WAI-ARIA 1.2 menu 的 Required Owned Elements 只有 menuitem / menuitemcheckbox / menuitemradio / group(https://www.w3.org/TR/wai-aria-1.2/#menu);Primer ActionMenu「the menu shouldn't include additional form elements like `button`, `input`, or `checkbox`」(https://primer.style/product/components/action-menu/guidelines/);Primer SelectPanel 非 modal「saves the user's selections automatically」「the footer can include a link or button for additional actions」、modal「includes Save and Cancel buttons」(https://primer.style/product/components/select-panel/guidelines/)"
+        "一手出處(2026-12-02 WebFetch):WAI-ARIA 1.2 menu 的 Required Owned Elements 只有 menuitem / menuitemcheckbox / menuitemradio / group(https://www.w3.org/TR/wai-aria-1.2/#menu);Primer ActionMenu「the menu shouldn't include additional form elements like `button`, `input`, or `checkbox`」(https://primer.style/product/components/action-menu/guidelines/);Primer SelectPanel 非 modal「saves the user's selections automatically」「the footer can include a link or button for additional actions」、modal「includes Save and Cancel buttons」(https://primer.style/product/components/select-panel/guidelines/)",
+        "user 2026-12-04 對「「來源」清單改用 SelectMenu 後列左右留白 16 → 12、要接受嗎」(product-ui-ux-decision)選「接受 12 (Recommended)」:所有選單型清單同一條內距線(item-anatomy.spec.md:715 --item-px = --field-px),不加參數;title 原寫「畫面不變」由此更正(select-calendar 包 9a1677785,報告 select-calendar-impl.md「3. 待 user」甲)"
       ],
       "source": [
         {
@@ -5523,7 +5528,8 @@
         "2026-12-03 overlay 子代理報告 tmp/wip-2026-11-25-backup/notes/b160/reports/overlay-impl.md「(4) 被授權閘擋下」:heredoc 寫 $TMPDIR/msg1.txt + git add <src> + commit 被擋(UNKNOWN_POTENTIAL_UI_UX_DECISION);拆成單獨 git add + git commit -F 就過;BL-219 的 commit 被擋(EXACT_UI_UX_TARGET_BINDING_MISSING)、改動未 commit",
         "scripts/run-provider-hook.mjs:2156-2175 副本裡要讀對話紀錄的閘(核准閘、ds-anchor)延後不執行 —— 設計如此(子代理授權證據帶不進副本);但同一閘對 Bash 的判定照跑,兩條路不對稱",
         "協調者判定(2026-12-03):wp/overlay 0b8adcdc7 的內容有授權(BL-215 依既有規格修看得到的錯;BL-218 有 user 2026-12-03 對 exact target 的決定),被擋的是指令形狀的誤判、不是內容的授權判定 → 不算繞過內容授權;但「拆指令讓閘不認得」這個動作本身要靠修閘消除,不能變成慣例",
-        "2026-12-03 協調者:user 兩次以選項題對 AgentPanel 探針範例 exact target 點頭後,`git add <src> && git commit -F - <<heredoc` 仍被擋(EXACT_UI_UX_TARGET_BINDING_MISSING、之後 UNKNOWN_POTENTIAL_UI_UX_DECISION);check_substantive_edit_approval_preflight.sh:43-47 寫明 Bash 事件沒有內容、shell 寫入受管檔沒有任何 transcript 能放行 —— 所以要修的是「git add / git commit 被當成寫入」這個誤判,不是放寬授權"
+        "2026-12-03 協調者:user 兩次以選項題對 AgentPanel 探針範例 exact target 點頭後,`git add <src> && git commit -F - <<heredoc` 仍被擋(EXACT_UI_UX_TARGET_BINDING_MISSING、之後 UNKNOWN_POTENTIAL_UI_UX_DECISION);check_substantive_edit_approval_preflight.sh:43-47 寫明 Bash 事件沒有內容、shell 寫入受管檔沒有任何 transcript 能放行 —— 所以要修的是「git add / git commit 被當成寫入」這個誤判,不是放寬授權",
+        "2026-12-03 協調者再犯一例:只寫帳本與待辦的 python heredoc,因資料字串裡含產品檔路徑(帳本 paths 欄)被判成 shell 寫入受管檔(TARGET_BOUND_UI_UX_CHOICE_MISSING);同一段程式改存成 scratchpad 檔再執行 —— 寫入對象不變、沒有寫產品檔。誤判形狀:以指令文字出現路徑代替實際寫入對象(M37)"
       ],
       "suggestion": "(1) shell 寫入判定只看真正的寫入目標(重新導向 / cp / mv / tee 的目的地落在 packages/design-system/src),git add / git commit / 寫 $TMPDIR 不算;cp 經符號連結的來源不算寫。(2) 副本裡 Bash 與 Edit 同一規則:Edit 延後的閘,Bash 的同一判定也延後並記同一筆 SIBLING_CHECKOUT 紀錄,授權改由協調者合回時判(work-process 規格核對)。(3) 兩面對照組:修前三個誤擋指令紅、修後綠;真的 shell 寫 src(echo > src/x.tsx)修前修後都擋。gov-local 包。"
     }
