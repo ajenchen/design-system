@@ -1718,10 +1718,16 @@ function firstAdapterNotice(key) {
 // 臨時副本;hook 本來就不是信任邊界(CLAUDE.md「Hooks」段),最終判定在 CI。
 // 只在一般模式;strict / CI lane 照舊拒絕改到 repo 外。別的 repo(根 commit 不同)照舊送「整批沒有執行」通知。
 function siblingCheckoutRoot(payload) {
-  const targets = absoluteWriteTargets(payload)
+  const sibling = siblingRootForTargets(absoluteWriteTargets(payload))
+  return sibling ? { root: sibling.root, realTarget: sibling.realTargets[sibling.realTargets.length - 1] } : null
+}
+
+// 每一個寫入目標都落在同一份副本(同一組根 commit、不是 session 專案、不在 session 專案底下)才回副本根目錄;
+// 有任何一個落在 session 專案或別處 → null(照 session 專案的規則跑)。Edit / Write 一個目標,Bash 可能多個(BL-222)。
+function siblingRootForTargets(targets) {
   if (!targets.length) return null
   let sibling = null
-  let realTarget = null
+  const realTargets = []
   for (const target of targets) {
     const directory = nearestExistingDirectory(target)
     if (!directory) return null
@@ -1729,9 +1735,10 @@ function siblingCheckoutRoot(payload) {
     if (!root || root === PROJECT_ROOT || (sibling && root !== sibling)) return null
     sibling = root
     // 路徑用實際路徑表示(/tmp → /private/tmp 這類符號連結),之後的正規化與 hook 才會把它算在副本裡。
-    realTarget = resolve(directory, relative(nearestExistingAncestorLiteral(target), target))
+    const realTarget = resolve(directory, relative(nearestExistingAncestorLiteral(target), target))
+    if (isContainedPath(PROJECT_ROOT, realTarget)) return null
+    realTargets.push(realTarget)
   }
-  if (isContainedPath(PROJECT_ROOT, realTarget)) return null
   const ownRoots = gitRootCommits(PROJECT_ROOT)
   if (!ownRoots || gitRootCommits(sibling) !== ownRoots) return null
   if (targetRole) {
@@ -1741,7 +1748,30 @@ function siblingCheckoutRoot(payload) {
       return null
     }
   }
-  return { root: sibling, realTarget }
+  return { root: sibling, realTargets }
+}
+
+// BL-222(2026-12-03):副本裡 Bash 與 Edit / Write 同一規則。Bash 指令會寫到的受管檔(核准閘自己的 helper 算,
+// 與 hook 同一套判法)全部落在同一份副本 → 回副本根目錄;沒有受管寫入、有任何一個在 session 專案、或 helper 載不到
+// → null(照舊在 session 專案的規則下跑,不會更鬆)。cwd 的取法與後段轉交給 hook 的 normalizedBase.cwd 相同。
+async function bashSiblingCheckoutRoot(payload) {
+  const command = typeof payload?.tool_input?.command === 'string' ? payload.tool_input.command : ''
+  if (!command) return null
+  const cwd = typeof payload.cwd === 'string' && isAbsolute(payload.cwd) && !payload.cwd.includes('\0')
+    && Buffer.byteLength(payload.cwd, 'utf8') <= MAX_PROVIDER_HOOK_CWD_BYTES
+    ? payload.cwd
+    : PROJECT_ROOT
+  try {
+    const helperRoot = resolve(hookCorpusSnapshot.root, registry.canonical.roots.hooks)
+    const helperPath = resolve(helperRoot, 'lib/approval-evidence.mjs')
+    if (!isContainedPath(helperRoot, helperPath)) return null
+    const helper = await import(pathToFileURL(helperPath).href)
+    if (typeof helper.isGovernedApprovalTarget !== 'function' || typeof helper.bashCommandWriteTargets !== 'function') return null
+    const targets = helper.bashCommandWriteTargets(command, cwd).filter((path) => helper.isGovernedApprovalTarget(path))
+    return siblingRootForTargets(targets)
+  } catch {
+    return null
+  }
 }
 
 function nearestExistingAncestorLiteral(path) {
@@ -2160,15 +2190,29 @@ if (singleHookMode) {
   // DS 改動卡死;所以這兩道閘在副本的覆蓋維持改前(沒有),判準一個字都沒動,session 專案裡照常擋。
   // 不是靜默:同一 session、同一群告訴模型一次(firstAdapterNotice)。授權證據帶得進來之後拿掉這段即可。
   let siblingDeferredHooks = []
+  const readsConversation = (item) => typeof item.descriptor.transcript === 'string' && item.descriptor.transcript !== 'none'
   if (siblingCheckoutActive) {
-    const readsConversation = (item) => typeof item.descriptor.transcript === 'string' && item.descriptor.transcript !== 'none'
     siblingDeferredHooks = selectedRegistrations.filter(readsConversation).map((item) => item.descriptor.hook)
     selectedRegistrations = selectedRegistrations.filter((item) => !readsConversation(item))
+  } else if (tool === 'Bash' && !hookStrictIntegrity) {
+    // BL-222(2026-12-03):同一道閘對 Bash 的判定也照上面延後 —— 只限「Edit / Write 在副本裡會被延後的那幾支」
+    //(讀對話紀錄、且也登記在檔案寫入工具上:核准閘),而且這個 Bash 指令的受管寫入全在同一份副本裡。
+    // 只登記在 Bash 上、讀對話紀錄的 hook(例:check_solo_workflow.sh)不在此列,照常執行。
+    // 改前:副本裡用 Edit 改 DS 原始碼不檢查、用 shell 改卻被擋(且 shell 寫入沒有任何 transcript 能放行),
+    // 授權改由協調者合回時的規格核對判(rules/work-process.md「每一包」第 2 點),與 Edit 相同。
+    const sameRuleAsFileWrite = (item) => readsConversation(item)
+      && String(item.matcher || '').split('|').some((name) => FILE_WRITE_TOOLS.has(name))
+    if (selectedRegistrations.some(sameRuleAsFileWrite) && await bashSiblingCheckoutRoot(input)) {
+      siblingDeferredHooks = selectedRegistrations.filter(sameRuleAsFileWrite).map((item) => item.descriptor.hook)
+      selectedRegistrations = selectedRegistrations.filter((item) => !sameRuleAsFileWrite(item))
+      observeBatch('sibling-checkout-bash')
+    }
   }
   if (siblingDeferredHooks.length
     && firstAdapterNotice(`sibling-deferred\0${requestedEvent}\0${requestedGroupText}`)) {
     const notice = `副本寫檔:${siblingDeferredHooks.join('、')} 要讀對話紀錄判定授權,子代理的授權證據還帶不進副本,`
-      + '這幾支在副本裡不執行(與改前相同,判準未動;session 專案裡照常擋)。同組其他 hook 照常執行。同一 session 只通知一次。'
+      + '這幾支在副本裡不執行(Edit / Write 與 Bash 寫入同一規則,判準未動;session 專案裡照常擋;授權由合回時的規格核對判)。'
+      + '同組其他 hook 照常執行。同一 session 只通知一次。'
     if (selectedRegistrations.length) {
       for (const hookName of siblingDeferredHooks) siblingDeferredRecords.push({ hookName, detail: `${hookName}:SIBLING_CHECKOUT_CONVERSATION_EVIDENCE_NOT_CARRIED` })
       warnDegraded(notice)

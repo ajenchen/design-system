@@ -1435,6 +1435,140 @@ for case_line in \
   expect_block "$case_name → BLOCK" "BLOCKER"
 done
 
+# 18q. BL-222(2026-12-03):不寫原始碼的指令被當成寫入。兩面對照:
+#   - 誤擋那幾格(待辦 evidence 列的指令形狀:git add <src> && git commit -F - <<heredoc、寫 $TMPDIR 的 heredoc 與
+#     git add <src> 同一行、整批複製 node_modules)→ 改前 BLOCK、改後放行(改前紅面紀錄見 BL-222 交件報告);
+#   - 真的寫入(重導 / sed -i / tee / cp 檔進 src / git checkout / 管線交給 shell / 指令替換)→ 改前改後都擋。
+Q_ROOT="$TMP_DIR/q-project"
+Q_INT="$TMP_DIR/q-int"
+Q_F="packages/design-system/src/components/Button/button.tsx"
+Q_BUTTON_DIR="$Q_ROOT/packages/design-system/src/components/Button"
+mkdir -p "$Q_BUTTON_DIR" "$Q_ROOT/apps/template" "$Q_ROOT/node_modules/@qijenchen" \
+  "$Q_INT/packages/design-system/src/components/Button" "$Q_INT/node_modules/@qijenchen" "$Q_INT/node_modules/react" \
+  "$Q_INT/apps/template/node_modules/@types/react"
+# 與 DS repo 本身相同:node_modules/@qijenchen/design-system 是 workspace 連結(目的地已有 = 之前 npm ci / 複製過)
+ln -s ../../packages/design-system "$Q_ROOT/node_modules/@qijenchen/design-system"
+ln -s ../../packages/design-system "$Q_INT/node_modules/@qijenchen/design-system"
+run_hook_bash_cwd "git add $Q_F && git commit -F - <<'EOF'
+fix(Button): 焦點框 2px > 1px
+改 $Q_F
+EOF" "$TX_NEUTRAL" "$Q_ROOT"
+expect_pass_silent "18q1. git add <src> && git commit -F - <<heredoc(訊息有 > 與受管路徑)→ 放行"
+run_hook_bash_cwd "cat > $TMP_DIR/q-msg.txt <<'EOF'
+改 $Q_F 的焦點框
+EOF
+git add $Q_F && git commit -F $TMP_DIR/q-msg.txt" "$TX_NEUTRAL" "$Q_ROOT"
+expect_pass_silent "18q2. heredoc 寫 \$TMPDIR 訊息檔 + git add <src> + git commit -F 檔 → 放行"
+run_hook_bash_cwd "git add $Q_F && git commit -m \"\$(cat <<'EOF'
+改 $Q_F 的 a > b
+EOF
+)\"" "$TX_NEUTRAL" "$Q_ROOT"
+expect_pass_silent "18q3. git commit -m \"\$(cat <<heredoc)\"(訊息有 > 與受管路徑)→ 放行"
+for case_line in \
+  "18q4. 副本根目錄整批複製 node_modules,來源的 @qijenchen/design-system 是連結、目的地已有|$Q_ROOT|cp -c -R ../q-int/node_modules ./" \
+  "18q5. 複製 apps/template/node_modules(相依套件,不是 app 程式碼)|$Q_ROOT|cp -c -R ../q-int/apps/template/node_modules apps/template/" \
+  "18q6. 開頭 cd 走開再寫(cd 失敗後面不跑)|$Q_BUTTON_DIR|cd /tmp && printf x > a.tsx" \
+  "18q7. git diff <src> 重導到暫存檔|$Q_ROOT|git diff $Q_F > $TMP_DIR/q-diff.txt" \
+  "18q8. git show <src> 管線給 head 再重導到暫存檔|$Q_ROOT|git show HEAD -- $Q_F | head -5 > $TMP_DIR/q-show.txt" \
+  "18q9. git add <src> && git commit -m 帶箭頭 && git log 重導到暫存檔|$Q_ROOT|git add $Q_F && git commit -m 'fix: a -> b' && git log -1 > $TMP_DIR/q-log.txt"; do
+  IFS='|' read -r case_name case_cwd case_cmd <<< "$case_line"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_pass_silent "$case_name → 放行"
+done
+# 對照組:真的寫入 —— 改前改後都擋
+for case_line in \
+  "18q10. git add <src> 後重導寫同一檔|$Q_ROOT|git add $Q_F && printf x > $Q_F" \
+  "18q11. 複製 node_modules 並跟隨連結(-L:連結指向的內容被寫出)|$Q_ROOT|cp -RL ../q-int/node_modules ./" \
+  "18q12. cp 檔進 src 目錄|$Q_ROOT|cp $TMP_DIR/q-new.tsx packages/design-system/src/components/Button/" \
+  "18q13. git add <src> && git checkout -- <src>|$Q_ROOT|git add $Q_F && git checkout -- $Q_F" \
+  "18q14. echo 指令字串管線交給 sh(管線裡有不是唯讀的一段 → 整條照掃)|$Q_ROOT|echo \"printf x > $Q_F\" | sh" \
+  "18q15. 唯讀指令的重導目的地是受管檔|$Q_ROOT|git show HEAD:README.md > $Q_F" \
+  "18q16. echo 裡的指令替換會執行|$Q_ROOT|echo \$(sed -i '' 's/a/b/' $Q_F)" \
+  "18q17. 開頭 cd 進專案再用相對路徑寫|$TMP_DIR|cd $Q_ROOT && sed -i '' 's/a/b/' $Q_F" \
+  "18q18. cd 後用 ; 串接(cd 失敗仍在原處寫)|$Q_BUTTON_DIR|cd /tmp; printf x > a.tsx" \
+  "18q19. cat 暫存檔重導進受管檔|$Q_ROOT|cat $TMP_DIR/q-new.tsx > $Q_F"; do
+  IFS='|' read -r case_name case_cwd case_cmd <<< "$case_line"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
+run_hook_bash_cwd "git add $Q_F && git commit -F - <<'EOF'
+fix(Button): 焦點框
+EOF
+sed -i '' 's/a/b/' $Q_F" "$TX_NEUTRAL" "$Q_ROOT"
+expect_block "18q20. 提交訊息 heredoc 之後另一行 sed -i 受管檔 → BLOCK" "BLOCKER"
+run_hook_bash_cwd "git commit -m \"\$(cat <<'EOF'
+fix(Button)
+EOF
+)\" && tee $Q_F < $TMP_DIR/q-msg.txt" "$TX_NEUTRAL" "$Q_ROOT"
+expect_block "18q21. 提交之後 tee 寫受管檔 → BLOCK" "BLOCKER"
+run_hook_bash_cwd "bash -c \"\$(cat <<'EOF'
+sed -i '' 's/a/b/' $Q_F
+EOF
+)\"" "$TX_NEUTRAL" "$Q_ROOT"
+expect_block "18q22. 指令替換的外層是 bash -c(主體會被執行)→ 照掃主體 → BLOCK" "BLOCKER"
+
+# 18r. BL-222 (2):副本裡 Bash 與 Edit / Write 同一規則 —— 經正式入口 scripts/run-provider-hook.mjs 跑核准閘那一群。
+#   Edit / Write 寫副本時核准閘延後(子代理的授權證據帶不進副本,授權改由合回時的規格核對判);改前同一份改動用 shell
+#   寫進副本卻被擋(且 shell 寫入沒有任何 transcript 能放行)。改後:Bash 的受管寫入全在同一份副本 → 同樣延後、同一則
+#   「副本寫檔」通知;有任何一個寫入落在 session 專案 / 別的 repo → 照舊擋。改前紅面:r2–r4 exit 2(BL-222 交件報告)。
+R_REPO="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)" || R_REPO=""
+R_GROUP=$(jq -r '.hooks.PreToolUse | to_entries[] | select(any(.value.hooks[]; .hook == "check_substantive_edit_approval_preflight.sh")) | .key' \
+  "$SCRIPT_DIR/../registrations.json" 2>/dev/null) || R_GROUP=""
+R_TMP="$(cd "$TMP_DIR" && pwd -P)"
+R_SIB="$R_TMP/r-sibling"
+R_OTHER="$R_TMP/r-other"
+R_TX="$R_TMP/r-transcript.jsonl"
+if [ -n "$R_REPO" ] && [ -n "$R_GROUP" ] && R_REPO="$(cd "$R_REPO" && pwd -P)" \
+  && git clone -q --shared --no-checkout "$R_REPO" "$R_SIB" 2>/dev/null && git init -q "$R_OTHER" 2>/dev/null; then
+  printf '%s\n' '{"type":"user","message":{"role":"user","content":[{"type":"text","text":"請看一下"}]}}' > "$R_TX"
+  run_runner() { # <tool> <file_path 或 command> [cwd]
+    local payload
+    if [ "$1" = "Bash" ]; then
+      payload=$(jq -cn --arg c "$2" --arg tx "$R_TX" --arg cwd "${3:-$R_REPO}" \
+        '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},transcript_path:$tx,session_id:"r-bl222",cwd:$cwd}')
+    else
+      payload=$(jq -cn --arg fp "$2" --arg tx "$R_TX" \
+        '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"a",new_string:"b"},transcript_path:$tx,session_id:"r-bl222"}')
+    fi
+    STDOUT=$(mktemp); STDERR=$(mktemp)
+    set +e
+    (cd "$R_REPO" && printf '%s' "$payload" | env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+      node scripts/run-provider-hook.mjs --provider claude --event PreToolUse --group "$R_GROUP") >"$STDOUT" 2>"$STDERR"
+    EXIT=$?
+    set -e
+    STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR")
+    rm -f "$STDOUT" "$STDERR"
+  }
+  expect_deferred() {
+    if [ "$EXIT" = "0" ] && printf '%s' "$STDOUT_TEXT" | grep -qF '副本寫檔' && ! printf '%s' "$STDERR_TEXT" | grep -qF 'BLOCKER'; then
+      echo "  PASS  $1"; PASS=$((PASS+1))
+    else
+      echo "  FAIL  $1 (expected deferred exit=0 + 副本寫檔, got exit=$EXIT)"
+      echo "$STDOUT_TEXT$STDERR_TEXT" | head -8 | sed 's/^/    /'
+      FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $1"
+    fi
+  }
+  run_runner Edit "$R_SIB/$Q_F"
+  expect_deferred "18r1. 對照:Edit 寫副本受管檔 → 核准閘延後(改前改後相同)"
+  run_runner Bash "sed -i '' 's/a/b/' $R_SIB/$Q_F"
+  expect_deferred "18r2. Bash 以絕對路徑寫副本受管檔 → 與 Edit 同樣延後"
+  run_runner Bash "sed -i '' 's/a/b/' $Q_F" "$R_SIB"
+  expect_deferred "18r3. Bash 的 cwd 在副本、相對路徑寫 → 延後"
+  run_runner Bash "cd $R_SIB && sed -i '' 's/a/b/' $Q_F"
+  expect_deferred "18r4. 子代理慣用的 cd <副本> && 相對路徑寫(cwd = session 專案)→ 延後"
+  run_runner Bash "sed -i '' 's/a/b/' $R_REPO/$Q_F"
+  expect_block "18r5. Bash 寫 session 專案受管檔 → 照擋" "BLOCKER"
+  run_runner Bash "sed -i '' 's/a/b/' $R_SIB/$Q_F $R_REPO/$Q_F"
+  expect_block "18r6. 一個指令同時寫副本與 session 專案 → 照擋" "BLOCKER"
+  run_runner Bash "sed -i '' 's/a/b/' $R_OTHER/$Q_F"
+  expect_block "18r7. 寫別的 repo(根 commit 不同,不是副本)→ 照擋" "BLOCKER"
+  run_runner Edit "$R_REPO/$Q_F"
+  expect_block "18r8. 對照:Edit 寫 session 專案受管檔 → 照擋" "BLOCKER"
+else
+  echo "  FAIL  18r. 副本 fixture 建不起來(repo=$R_REPO group=$R_GROUP)—— 不得當成通過"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18r fixture"
+fi
+
 # 18n. G4 複核二(2026-10-07):runner 在本閘缺工具、自己跑不起來時,用 approval-evidence.mjs#isGovernedApprovalTarget
 #   判「這次寫入在不在本閘範圍」。那是本閘 GOVERNED_PATHS case 的第二份寫法(為了不讓每次 Edit 多一個 node 行程),
 #   兩者必須逐條一致:同一批路徑,hook 實際擋不擋 == 函式回不回 true。任何一邊改了而另一邊沒跟上就紅。
@@ -1451,6 +1585,9 @@ for parity_path in \
   "apps/demo/src/App.tsx" \
   "/foo/my-project/apps/demo/scripts/build.ts" \
   "/foo/my-project/node_modules/@qijenchen/design-system/dist/index.js" \
+  "/foo/my-project/apps/demo/node_modules/@types/react/index.d.ts" \
+  "/foo/my-project/apps/demo/node_modules/@qijenchen/design-system/src/x.tsx" \
+  "/foo/my-project/node_modules/some-lib/apps/x.ts" \
   "/foo/my-project/scripts/foo.mjs" \
   "/foo/my-project/packages/governance/src/x.ts" \
   "/foo/my-project/docs/apps/x.md" \
