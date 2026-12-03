@@ -243,13 +243,13 @@ interface CalendarEvent {
 
 | 位置 | 點了 | 滑過 / 游標 |
 |---|---|---|
-| 可點的事件列 / 長條 | 開詳情(或呼叫 `onEventClick`);**阻止冒泡** | 自己的配對(淡底 step-1 → step-2;透明列 → `--neutral-hover`,`color.spec.md`「Hover 換色配對總則」);格子不變;手形 |
-| 「+N」 | 開「+N」清單浮層;**阻止冒泡** | `--neutral-hover`;格子不變;手形 |
-| 唯讀事件列 / 唯讀長條 | **阻止冒泡,什麼都不發生**(不開詳情、不新增) | 自己不亮、格子不變;**箭頭**(蓋掉格子的手形) |
+| 可點的事件列 / 長條 | 開詳情(或呼叫 `onEventClick`);**不新增**(格子略過) | 自己的配對(淡底 step-1 → step-2;透明列 → `--neutral-hover`,`color.spec.md`「Hover 換色配對總則」);格子不變;手形 |
+| 「+N」 | 開「+N」清單浮層;**不新增**(格子略過) | `--neutral-hover`;格子不變;手形 |
+| 唯讀事件列 / 唯讀長條 | **什麼都不發生**(不開詳情、不新增;格子略過) | 自己不亮、格子不變;**箭頭**(蓋掉格子的手形) |
 | 日期數字鈕 | `onDateClick`(在這天新增) | 自己不亮、格子不變;手形(它是同一個目標的鍵盤入口,不是第二個目標:沒有自己的滑過、底色透明、完全落在格內;24 的框是列高,不是最小點擊尺寸 —— DS 不採觸控尺寸建議,`hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)【維持 U4】 |
 | 格內其他地方(內距、列與列的縫、日期列空白) | `onDateClick`(在這天新增) | 格子不變;手形 |
 
-**點格內空白處也把鍵盤位置帶過來**:格陣的停靠點(roving tabindex)搬到這一天、焦點落在這一天的日期鈕,之後 `Tab` 回來停在剛點的那天、consumer 開的對話框關掉後焦點也回到它(與 DataTable 試算表模式同一條:滑鼠點到哪一格,鍵盤位置就跟到哪一格,`../DataTable/data-table.spec.md`「試算表模式」);點日期鈕也走同一條路(Safari 點按鈕不給焦點,要主動給)。唯讀列阻止冒泡同時解掉一個錯日問題:長條的 DOM 放在它這一週第一個可見日的格子裡(見「跨日長條」),冒泡會落到第一格 —— 所有長條一律阻止冒泡,點第 3 天那段不會在第 1 天新增。單擊空白即新增的世界級:Google Calendar 點空白時段跳快速新增(說明頁寫的是時段,沒有專寫月檢視;<https://support.google.com/calendar/answer/72143?hl=en&co=GENIE.Platform%3DDesktop>)、MUI X 單擊空格新增(<https://github.com/mui/mui-x/blob/master/docs/data/scheduler/event-calendar/editing/editing.md>)、Syncfusion 單擊開快速新增(<https://help.syncfusion.com/scheduler-sdk/react/schedule/editor-template>)。
+**點格內空白處也把鍵盤位置帶過來**:格陣的停靠點(roving tabindex)搬到這一天、焦點落在這一天的日期鈕,之後 `Tab` 回來停在剛點的那天、consumer 開的對話框關掉後焦點也回到它(與 DataTable 試算表模式同一條:滑鼠點到哪一格,鍵盤位置就跟到哪一格,`../DataTable/data-table.spec.md`「試算表模式」);點日期鈕也走同一條路(Safari 點按鈕不給焦點,要主動給)。**「不新增」由格子自己判,不擋冒泡**:格子的點擊落在日期鈕、事件列 / 長條(可點與唯讀)、「+N」上就略過(`calendar.tsx` `CALENDAR_OWN_CLICK`、判準 `lib/pointer-press.ts` `pressLandedOnInner`),點擊照常冒泡到頁面 —— 頁面上別的開著的浮層才會照「點外面關閉」關掉(`@radix-ui/react-popover` 1.3.1 起非 modal 浮層要等點擊冒泡到 document 才決定關不關,擋冒泡 = 叫它別關;2026-12-03 下游回報,BL-214。之前三者各自 `stopPropagation`,DS 鎖的 1.1.15 在按下時就關,測不到)。同時解掉一個錯日問題:長條的 DOM 放在它這一週第一個可見日的格子裡(見「跨日長條」),點擊會落到第一格 —— 格子一律略過落在長條上的點擊,點第 3 天那段不會在第 1 天新增。單擊空白即新增的世界級:Google Calendar 點空白時段跳快速新增(說明頁寫的是時段,沒有專寫月檢視;<https://support.google.com/calendar/answer/72143?hl=en&co=GENIE.Platform%3DDesktop>)、MUI X 單擊空格新增(<https://github.com/mui/mui-x/blob/master/docs/data/scheduler/event-calendar/editing/editing.md>)、Syncfusion 單擊開快速新增(<https://help.syncfusion.com/scheduler-sdk/react/schedule/editor-template>)。
 
 ### 間距【SPACING(定)】
 
@@ -321,7 +321,7 @@ interface CalendarEvent {
 
 - **依格高自動決定**【C3】:可放列數(算式【AI 推導】)k = max(1, ⌊(格高 − 格線 − 上內距 − 日期框高 − 日期到第一列 − 下內距 + 列距) ÷ (列高 + 列距)⌋)(格高 = 量到的格子外框,含自己的底線 1;最後一週沒有底線,照同一式算只是下方多 1px 空白);格高變了(視窗、容器、密度)就重算(ResizeObserver)。剛好放滿不出現「+N」。
 - **看最高佔用的車道,不看筆數**【總帳更正 #7】:這一格要的列數 m = 這一格最高佔用的車道序號 + 1。m ≤ k → 全畫;m > k → 車道 0 … k−2 照畫,第 k 列換成「+N」,N = 這一格車道 ≥ k−1 的事件筆數。被換掉的那一列在這一格本來就空著時會出現「+1」【AI 推導】(藏起來的是固定在更高車道的長條,不能挪進空著的那一列);那一列有事件時 N ≥ 2。
-- **「+N」那一列**:一律「+N」【C6】(`moreLabel` 可覆寫);與事件同高、無底【C3】;原生 `<button>`(`aria-haspopup="dialog"`、`aria-expanded`);`rounded-md`、靜止透明,滑過 `--neutral-hover`、手形游標;字色 `text-fg-secondary`【AI 推導:改成可點的控件後,文字角色是次要資訊,不動 `--fg-muted` 這個 token(維持 U11)】;字級同事件列 `text-body`【AI 推導】;格內導覽排在這一天的事件之後(「A11y 預設」格內那段);點了開「+N」清單浮層、阻止冒泡。窄時「+N」的字不另換、自訂的長字由產品負責【AI 推導】。
+- **「+N」那一列**:一律「+N」【C6】(`moreLabel` 可覆寫);與事件同高、無底【C3】;原生 `<button>`(`aria-haspopup="dialog"`、`aria-expanded`);`rounded-md`、靜止透明,滑過 `--neutral-hover`、手形游標;字色 `text-fg-secondary`【AI 推導:改成可點的控件後,文字角色是次要資訊,不動 `--fg-muted` 這個 token(維持 U11)】;字級同事件列 `text-body`【AI 推導】;格內導覽排在這一天的事件之後(「A11y 預設」格內那段);點了開「+N」清單浮層、不新增(格子略過,見「命中區」)。窄時「+N」的字不另換、自訂的長字由產品負責【AI 推導】。
 - 舊的「每格最多 3 筆」撤掉;被藏起來的事件從此有路:進格 → 「+N」→ 清單。
 - 世界級:Google Calendar 格高決定列數、溢出時最後一列換成「N more」、剛好放滿不出現(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&src=en.usa%23holiday%40group.v.calendar.google.com&src=en.christian%23holiday%40group.v.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>),「N more」純文字、無底、與事件約同高(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&src=en.usa%23holiday%40group.v.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>);FullCalendar `dayMaxEventRows: true` 依格高、列數含 +more(<https://fullcalendar.io/docs/dayMaxEventRows>),極窄時只顯示「+2」(<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/common/MoreLinkContainer.tsx>);MUI X 用 ResizeObserver 量格高、最少 1(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/month-view/MonthView.tsx>)、「n more..」佔一個事件列(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/month-view/month-view-row/MonthViewCell.tsx>);React Big Calendar 依高度、最少 1(<https://github.com/jquense/react-big-calendar/blob/master/src/Month.js>)。
 

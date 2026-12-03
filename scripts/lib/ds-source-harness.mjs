@@ -12,7 +12,7 @@
 //   · CSS / 字型用 empty loader、圖用 dataurl:harness 只量 DOM、值與焦點,不量長相。
 //   · 要量長相的列(例:可聚焦的停用與原生停用滑過 / 按住同色)另用 `compileDsCss` 把**同一棵樹**的 DS 樣式用 tailwindcss 原始碼編出來、
 //     注入頁面(2026-10-07)—— 一樣不經 build:lib / storybook,`--root=` 指到基準樹時量的是基準樹自己的樣式。
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -70,6 +70,31 @@ export function resolveSourceRoot(argv = process.argv) {
 
 /** 在這棵樹裡,DS 原始碼的目錄。 */
 export const dsSourceDir = (root) => resolve(root, 'packages/design-system/src')
+
+/**
+ * 這棵樹實際解析到的 Radix 浮層版本,與它的 Popover 是否把點外關閉延到 click 才判(2026-12-03 BL-214)。
+ * 照 node 解析順序往上找 node_modules/<名稱>(套件的 exports 不一定開放 package.json,不用 require.resolve),最後退到本 repo 的;
+ * dismissable-layer 從 popover 自己的位置解析(巢狀安裝時不一定是頂層那一份)。`deferOutside` 量的是性質本身(popover 的發行檔有沒有
+ * 傳 `deferPointerDownOutside: true`),不是拿版號推(M37)。解析不到 = null,呼叫端當儀器失效。
+ * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null }}
+ */
+export function radixOverlayVersions(root) {
+  const find = (from, name) => {
+    for (let dir = from; ; dir = dirname(dir)) {
+      const p = join(dir, 'node_modules', name, 'package.json')
+      if (existsSync(p)) return realpathSync(p)
+      if (dirname(dir) === dir) break
+    }
+    const fallback = join(REPO_ROOT, 'node_modules', name, 'package.json')
+    return existsSync(fallback) ? realpathSync(fallback) : null
+  }
+  const popoverPkg = find(dsSourceDir(root), '@radix-ui/react-popover')
+  const layerPkg = popoverPkg ? find(dirname(popoverPkg), '@radix-ui/react-dismissable-layer') : null
+  const version = (p) => (p ? JSON.parse(readFileSync(p, 'utf8')).version : null)
+  const popoverDist = popoverPkg ? join(dirname(popoverPkg), 'dist/index.mjs') : null
+  const deferOutside = popoverDist && existsSync(popoverDist) ? /deferPointerDownOutside:\s*true/.test(readFileSync(popoverDist, 'utf8')) : null
+  return { popover: version(popoverPkg), layer: version(layerPkg), deferOutside }
+}
 
 /**
  * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string }} options

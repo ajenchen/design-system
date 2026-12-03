@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+/**
+ * 造一棵「消費端會拿到的版本」的原始碼樹:DS 原始碼(複本)+ 照 `packages/design-system/package.json` 的**範圍**(不用鎖檔)解析出的
+ * 範圍內最新依賴。給 ds-source-harness 的瀏覽器閘當 `--root=<這棵樹>` 量(2026-12-03 BL-214 (C);CI verify-browser-range-latest)。
+ *
+ * 為什麼:DS 的依賴宣告是 `^` 範圍(Radix 全部是),DS 自己的 CI 照鎖檔裝、測的是鎖住的舊版;消費端照範圍裝到新版。
+ * 2026-12-03 下游回報的兩個錯(月曆「+N」清單 visibility:hidden、浮層開著時點月曆不關)都只在新版 Radix 出現(@radix-ui/react-popper 1.4.0、
+ * @radix-ui/react-popover 1.3.1),DS 鎖的 1.2.8 / 1.1.15 測不到。這棵樹讓同一批閘在「消費端拿到的版本」上再跑一次。
+ *
+ * 做法:
+ *   - 複製 `packages/design-system/src`、兩份 tsconfig(harness 打包要讀 paths)到 --out;**不複製 node_modules**。
+ *   - --out 寫一份 package.json:dependencies = DS 的 dependencies + peerDependencies(react / react-dom / tailwindcss),照原樣的範圍字串。
+ *   - `npm install --ignore-scripts`(--out 裡沒有鎖檔 = 消費端第一次裝,照範圍解析到最新;npm 在 --out 寫出的那份鎖檔只屬於這棵用完即丟的樹),
+ *     不跑任何套件的安裝腳本(harness 打包只讀檔)。供應鏈閘照常(與 scripts/lib/governance-dependency-bootstrap.mjs 的 NPM 步驟同一組):
+ *     `npm audit signatures`(registry 簽章 / attestation,失敗 = 紅)與 `npm audit --audit-level=high`(弱點,失敗 = 紅)都在這棵樹上跑。
+ *   - 印出關鍵套件解析到的版本(Radix popover / popper / dismissable-layer、floating-ui)與鎖檔版本對照,寫進 --out/range-latest-versions.json。
+ *   - `--run`:造好後在這棵樹上跑 RANGE_LATEST_LANE 的每支閘(`--root=<這棵樹>`),一支紅 = 整條紅。
+ *     每支 import scripts/lib/ds-source-harness.mjs 的閘都必須在 RANGE_LATEST_LANE 或 NOT_IN_LANE(附理由)—— 新閘沒歸類就紅,
+ *     免得「lane 全綠」只是因為新閘根本沒進來;表裡的閘必須認 `--root=`(原始碼呼叫 resolveSourceRoot),不認的在這棵樹上跑 = 量本 repo 的鎖檔版本
+ *     (M37:跑了 ≠ 量了那棵樹)。兩項都在安裝之前驗(--check 只驗這兩項、不安裝)。
+ *
+ * 用法:
+ *   node scripts/ds-range-latest-root.mjs --out=<dir>                 造樹(dir 必須不存在或是空的)
+ *   node scripts/ds-range-latest-root.mjs --out=<dir> --run [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
+ *        每支上限預設 600 秒,逾時砍掉、記紅 —— 2026-12-03 本機實測 field-label-binding 在 React 19 的樹上印完 PASS 卻不結束,
+ *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)
+ *   node scripts/ds-range-latest-root.mjs --out=<dir> --pin=<名稱@版本>,…   造樹,但某些套件釘在指定版本(本機兩面對照用:例 --pin=@radix-ui/react-popover@1.1.15)
+ *   node scripts/ds-range-latest-root.mjs --check                     只驗 lane 的歸類(不造樹、不連網)
+ * 結束碼:0 = 造好(--run:lane 全綠);1 = 參數錯 / lane 歸類不全 / 安裝失敗 / 簽章或弱點稽核失敗 / 解析不到關鍵套件 / lane 有閘紅或儀器失效
+ *        (都不得讀成「新版沒問題」)。
+ */
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { spawn, spawnSync } from 'node:child_process'
+import { GOVERNANCE_DEPENDENCY_REGISTRY } from './lib/governance-dependency-bootstrap.mjs'
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+/** 拿來對照的關鍵套件(2026-12-03 下游兩個錯的根因所在) */
+export const KEY_PACKAGES = ['@radix-ui/react-popover', '@radix-ui/react-popper', '@radix-ui/react-dismissable-layer', '@floating-ui/dom']
+
+/**
+ * 在範圍內最新依賴的樹上跑的閘(判定;args 是額外參數,`--root=` 由本檔補)。
+ * overlay-nested-dismiss 跑「基準 + 版本相依突變」:基準就是一趟完整判定,版本相依突變(nesting-judged-at-click)只在延到 click 才判點外的
+ * Radix 上分得出來 —— 鎖檔樹上的完整 selftest 證不到它會紅,這裡證。
+ */
+export const RANGE_LATEST_LANE = [
+  { gate: 'calendar-outside-dismiss-invariant.mjs', args: [] },
+  { gate: 'overlay-cover-anchor-invariant.mjs', args: [] },
+  { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'] },
+  { gate: 'data-table-click-outside-invariant.mjs', args: [] },
+  { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [] },
+  { gate: 'escape-and-focus-contract-invariant.mjs', args: [] },
+  { gate: 'form-validation-contract-invariant.mjs', args: [] },
+  { gate: 'datepicker-range-active-underline-invariant.mjs', args: [] },
+  { gate: 'date-segment-format-invariant.mjs', args: [] },
+  { gate: 'drag-announcement-invariant.mjs', args: [] },
+  { gate: 'field-label-binding-invariant.mjs', args: [] },
+  { gate: 'field-view-font-size-invariant.mjs', args: [] },
+  { gate: 'i18n-en-us-labels-invariant.mjs', args: [] },
+  { gate: 'i18n-labels-override-invariant.mjs', args: [] },
+]
+/** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
+export const NOT_IN_LANE = {
+  'ds-range-latest-root.mjs': '本檔(造樹與跑 lane 的工具,不是閘)',
+  'section-gap-invariant.mjs': '要 storybook 建置(讀 storybook-static/index.json 找範例),不是只讀原始碼就能量的閘',
+}
+
+/** lane 歸類的問題(空陣列 = 齊全) */
+export function laneClassificationProblems(scriptsDir = join(REPO_ROOT, 'scripts')) {
+  const problems = []
+  const harnessUsers = readdirSync(scriptsDir).filter((f) => f.endsWith('.mjs'))
+    .filter((f) => /from '\.\/lib\/ds-source-harness\.mjs'/.test(readFileSync(join(scriptsDir, f), 'utf8')))
+  if (!harnessUsers.length) problems.push('scripts/ 裡找不到任何 import ./lib/ds-source-harness.mjs 的檔 —— 掃描本身壞了')
+  const inLane = new Set(RANGE_LATEST_LANE.map((g) => g.gate))
+  for (const f of harnessUsers) {
+    if (!inLane.has(f) && !(f in NOT_IN_LANE)) problems.push(`${f} 用到 ds-source-harness、卻不在 RANGE_LATEST_LANE 也不在 NOT_IN_LANE(新閘要歸類)`)
+  }
+  for (const gate of inLane) {
+    const p = join(scriptsDir, gate)
+    if (!existsSync(p)) { problems.push(`${gate} 在 RANGE_LATEST_LANE 裡、檔案不存在`); continue }
+    if (!/\bresolveSourceRoot\(/.test(readFileSync(p, 'utf8'))) problems.push(`${gate} 不認 --root(沒呼叫 resolveSourceRoot):在這棵樹上跑等於量本 repo 的鎖檔版本`)
+  }
+  for (const f of Object.keys(NOT_IN_LANE)) if (inLane.has(f)) problems.push(`${f} 同時在 lane 與 NOT_IN_LANE`)
+  return problems
+}
+
+const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+
+if (isMain) {
+  const RUN = process.argv.includes('--run')
+  const classification = process.argv.includes('--check') || RUN ? laneClassificationProblems() : []
+  if (classification.length) {
+    console.error('✗ 範圍內最新依賴 lane 的歸類不全:')
+    for (const p of classification) console.error(`  - ${p}`)
+    process.exit(1)
+  }
+  if (process.argv.includes('--check')) {
+    console.log(`✓ 範圍內最新依賴 lane:${RANGE_LATEST_LANE.length} 支閘都認 --root,其餘 ${Object.keys(NOT_IN_LANE).length} 個用到 harness 的檔附理由不在 lane`)
+    process.exit(0)
+  }
+  const outArg = arg('out')
+  if (!outArg) { console.error('✗ 要給 --out=<dir>'); process.exit(1) }
+  const JOBS = Math.max(1, Number(arg('jobs') ?? 2) || 2)
+  const GATE_TIMEOUT_S = Math.max(1, Number(arg('gate-timeout') ?? 600) || 600)
+  if (existsSync(resolve(process.cwd(), outArg)) && readdirSync(resolve(process.cwd(), outArg)).length) {
+    console.error(`✗ ${resolve(process.cwd(), outArg)} 不是空的(怕蓋掉別的東西,請給新的目錄)`)
+    process.exit(1)
+  }
+
+  const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/package.json'), 'utf8'))
+  const pins = Object.fromEntries((arg('pin') ?? '').split(',').filter(Boolean).map((spec) => {
+    const at = spec.lastIndexOf('@')
+    if (at <= 0) { console.error(`✗ --pin 格式是 名稱@版本:${spec}`); process.exit(1) }
+    return [spec.slice(0, at), spec.slice(at + 1)]
+  }))
+  const dependencies = { ...pkg.peerDependencies, ...pkg.dependencies, ...pins }
+
+  mkdirSync(join(resolve(process.cwd(), outArg), 'packages/design-system'), { recursive: true })
+  // 真實路徑:harness 的打包外掛拿 esbuild 給的真實路徑比對 DS 原始碼目錄(macOS 的 /tmp 是 /private/tmp 的連結)
+  const OUT = realpathSync(resolve(process.cwd(), outArg))
+  cpSync(join(REPO_ROOT, 'packages/design-system/src'), join(OUT, 'packages/design-system/src'), { recursive: true, filter: (p) => !p.split(/[\\/]/).includes('node_modules') })
+  cpSync(join(REPO_ROOT, 'packages/design-system/tsconfig.json'), join(OUT, 'packages/design-system/tsconfig.json'))
+  cpSync(join(REPO_ROOT, 'tsconfig.app.json'), join(OUT, 'tsconfig.app.json'))
+  writeFileSync(join(OUT, 'package.json'), `${JSON.stringify({ name: 'ds-range-latest-root', private: true, dependencies }, null, 2)}\n`)
+
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+  const registry = `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`
+  const npmStep = (label, args) => {
+    const r = spawnSync(npm, args, { cwd: OUT, stdio: 'inherit' })
+    if (r.status !== 0) { console.error(`✗ ${label} 失敗(結束碼 ${r.status ?? r.error?.message})`); process.exit(1) }
+  }
+  npmStep('npm install', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error', registry])
+  npmStep('npm audit signatures', ['audit', 'signatures', registry])
+  npmStep('npm audit(弱點)', ['audit', '--audit-level=high', registry])
+
+  const lock = JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8'))
+  const lockVersion = (name) => lock.packages?.[`node_modules/${name}`]?.version ?? null
+  const resolvedVersion = (name) => {
+    const p = join(OUT, 'node_modules', name, 'package.json')
+    return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')).version : null
+  }
+  const versions = Object.fromEntries(KEY_PACKAGES.map((name) => [name, { lock: lockVersion(name), rangeLatest: resolvedVersion(name) }]))
+  writeFileSync(join(OUT, 'range-latest-versions.json'), `${JSON.stringify({ pins, versions }, null, 2)}\n`)
+  console.log(`\n範圍內最新依賴的原始碼樹:${OUT}`)
+  for (const [name, v] of Object.entries(versions)) console.log(`  ${name.padEnd(36)} 鎖檔 ${v.lock ?? '—'} → 這棵樹 ${v.rangeLatest ?? '(沒解析到)'}${pins[name] ? '(--pin)' : ''}`)
+  const missing = KEY_PACKAGES.filter((name) => !versions[name].rangeLatest)
+  if (missing.length) { console.error(`✗ 關鍵套件沒解析到:${missing.join(' / ')} —— 這棵樹不能拿來量`); process.exit(1) }
+
+  if (RUN) {
+    const logDir = join(OUT, 'lane-logs')
+    mkdirSync(logDir, { recursive: true })
+    const verdictLine = (text) => text.split('\n').filter((l) => /^(✓|✗|✅|❌)/.test(l.trim())).pop()?.trim() ?? '(沒有裁決行)'
+    const runGate = ({ gate, args }) => new Promise((done) => {
+      const started = Date.now()
+      const child = spawn(process.execPath, [join(REPO_ROOT, 'scripts', gate), ...args, `--root=${OUT}`], { cwd: REPO_ROOT, env: process.env })
+      let text = ''
+      // 逾時 = 紅(不是略過):程序掛住不結束本身就是這棵樹上的問題,或量具的問題 —— 兩者都不准讀成綠
+      let timedOut = false
+      const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL') }, GATE_TIMEOUT_S * 1000)
+      child.stdout.on('data', (d) => { text += d })
+      child.stderr.on('data', (d) => { text += d })
+      child.on('close', (exitCode) => {
+        clearTimeout(timer)
+        const code = timedOut ? 124 : exitCode
+        if (timedOut) text += `\n✗ 逾時:${GATE_TIMEOUT_S} 秒內沒有結束(已砍掉;--gate-timeout 可調)`
+        const label = [gate, ...args].join(' ')
+        writeFileSync(join(logDir, `${label.replace(/[^\w.-]+/g, '_')}.log`), text)
+        done({ label, code, secs: Math.round((Date.now() - started) / 1000), text })
+      })
+    })
+    console.log(`\n── 在這棵樹上跑 ${RANGE_LATEST_LANE.length} 支閘(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
+    const results = []
+    let next = 0
+    await Promise.all(Array.from({ length: Math.min(JOBS, RANGE_LATEST_LANE.length) }, async () => {
+      for (let i = next++; i < RANGE_LATEST_LANE.length; i = next++) {
+        const r = await runGate(RANGE_LATEST_LANE[i])
+        results.push(r)
+        console.log(`  ${r.code === 0 ? '✓' : '✗'} ${r.label}(${r.secs} 秒,結束碼 ${r.code})${r.code === 0 ? '' : `:${verdictLine(r.text).slice(0, 200)}`}`)
+      }
+    }))
+    const failed = results.filter((r) => r.code !== 0)
+    for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 40 行 ────\n${r.text.split('\n').slice(-40).join('\n')}`)
+    if (failed.length) {
+      console.log(`\n✗ 範圍內最新依賴:${failed.length} / ${results.length} 支閘不過(${failed.map((r) => r.label).join(' / ')})—— 消費端照範圍裝到的版本上 DS 的行為不符規格`)
+      process.exit(1)
+    }
+    console.log(`\n✓ 範圍內最新依賴:${results.length} 支閘全綠(${KEY_PACKAGES.map((n) => `${n.replace('@radix-ui/react-', '')} ${versions[n].rangeLatest}`).join('、')})`)
+  }
+}

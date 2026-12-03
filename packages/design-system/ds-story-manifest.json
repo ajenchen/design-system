@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T23:44:06.938Z"
+    "generatedAt": "2026-12-03T13:19:45.657Z"
   },
   "components": {
     "accordion": {
@@ -354,6 +354,7 @@
           "design-system-components-calendar-展示--tasks-and-meetings-mixed-detail",
           "design-system-components-calendar-展示--product-composed-toolbar",
           "design-system-components-calendar-展示--workspace-event-sources",
+          "design-system-components-calendar-展示--add-event-source-dialog-open-probe",
           "design-system-components-calendar-展示--source-strip-agenda-focus-probe",
           "design-system-components-calendar-展示--views-coming-soon",
           "design-system-components-calendar-展示--ticket-tiles",
@@ -389,7 +390,8 @@
       },
       "openSnapshotIds": [
         "design-system-components-calendar-設計規格--more-list-open",
-        "design-system-components-calendar-設計規格--detail-open"
+        "design-system-components-calendar-設計規格--detail-open",
+        "design-system-components-calendar-展示--add-event-source-dialog-open-probe"
       ],
       "exception": null
     },
@@ -1599,23 +1601,24 @@
     "selectmenu": {
       "tiers": {
         "展示": [
-          "design-system-internal-selectmenu-展示--single-select",
-          "design-system-internal-selectmenu-展示--searchable",
-          "design-system-internal-selectmenu-展示--multi-select",
-          "design-system-internal-selectmenu-展示--multi-searchable",
-          "design-system-internal-selectmenu-展示--option-states"
+          "design-system-components-selectmenu-展示--single-select",
+          "design-system-components-selectmenu-展示--searchable",
+          "design-system-components-selectmenu-展示--multi-select",
+          "design-system-components-selectmenu-展示--multi-searchable",
+          "design-system-components-selectmenu-展示--button-trigger",
+          "design-system-components-selectmenu-展示--option-states"
         ],
         "設計規格": [
-          "design-system-internal-selectmenu-設計規格--overview",
-          "design-system-internal-selectmenu-設計規格--inspector",
-          "design-system-internal-selectmenu-設計規格--mode-matrix",
-          "design-system-internal-selectmenu-設計規格--size-matrix",
-          "design-system-internal-selectmenu-設計規格--state-behavior",
-          "design-system-internal-selectmenu-設計規格--accessibility"
+          "design-system-components-selectmenu-設計規格--overview",
+          "design-system-components-selectmenu-設計規格--inspector",
+          "design-system-components-selectmenu-設計規格--mode-matrix",
+          "design-system-components-selectmenu-設計規格--size-matrix",
+          "design-system-components-selectmenu-設計規格--state-behavior",
+          "design-system-components-selectmenu-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-internal-selectmenu-設計原則--usage-guidance",
-          "design-system-internal-selectmenu-設計原則--composition-rules"
+          "design-system-components-selectmenu-設計原則--usage-guidance",
+          "design-system-components-selectmenu-設計原則--composition-rules"
         ]
       },
       "openSnapshotIds": [],
@@ -2028,5 +2031,5 @@
     }
   },
   "totalComponents": 68,
-  "totalStories": 1151
+  "totalStories": 1153
 }

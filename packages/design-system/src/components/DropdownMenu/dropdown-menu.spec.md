@@ -27,6 +27,8 @@ SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行*
 
 心智模型:SelectMenu 的選單是 **field 的延伸**(使用者在「編輯欄位裡的值」,trigger 持續顯示當前值);DropdownMenu 的選單是**動作清單**(執行一次性動作後選單消失,畫面不留痕)。CheckboxItem / RadioItem 雖涉「選擇」,屬即時生效設定非選值(見「Item 類型」)。
 
+**按鈕彈出的清單用 DropdownMenu、SelectMenu 還是面板**(含「＋ 新增…」「管理…」只能是最後的選單項、選單裡不放 `Button` / 輸入框、群組標題何時加):判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」,本檔不重述。
+
 ---
 
 ## 何時用

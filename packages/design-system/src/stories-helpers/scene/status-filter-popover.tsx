@@ -22,7 +22,7 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
  *
  * 內容的依據:
  * - body 主體就是一份可選清單 → 走選單列(`patterns/overlay-surface/overlay-surface.spec.md`「預設:浮層的 body 是一份可選清單 → 走選單列」;
- *   `components/Popover/popover.spec.md`「合法但少見:Popover 內含可選 item 列 + footer save CTA」:不用勾選群組自組)。
+ *   `components/Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」要草稿那一列:不用勾選群組自組)。
  *   容器用 `Command`(cmdk):`menu-item.spec.md`「何時用 / 何時不用」要求選單項目待在提供鍵盤導覽與 listbox 結構的容器內。
  * - 留白:清單外框由 `CommandList` 帶 `data-layout-region="unbounded"`,主體頂 / 底由容器自判 = 0
  *   (`tokens/layoutSpace/layoutSpace.spec.md` 規則 4 表 unbounded 列);主體只撤左右內距(`!px-0`)。
@@ -31,7 +31,7 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
  *   (2026-09-17 實測 16 + 12 = 28px;機械閘 `scripts/overlay-list-as-region-invariant.mjs`)。
  *   目的是讓列的最前緣(勾選框)對齊標題與 footer 按鈕左緣(overlay-surface.spec.md「Canonical pattern」第 2 條),對齊的是前緣不是文字。
  * - 暫存 → 套用:勾選只改暫存,按「套用」才寫回、觸發鈕顯示已套用的條件、收起浮層;每次打開從已套用的條件開始
- *   (對照 DropdownMenu 點一項就生效;popover.spec.md「與 DropdownMenu 的分界」)。
+ *   (對照 DropdownMenu 點一項就生效;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」第 1 步 = 要草稿)。
  * - footer:操作選取(清除)靠左、提交(套用)靠右,按鈕照內容寬(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15)。
  * - 對齊:觸發鈕在左 → `align="start"`(popover.spec.md「Align 對齊 canonical」);只有設計規格「元件檢閱器」從 Controls 換。
  */

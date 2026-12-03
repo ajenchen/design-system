@@ -101,7 +101,7 @@ import {
 import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, dateSegmentSlotOptions, formatRangeWithDateSegment, formatWithDateSegment } from '@/design-system/components/DatePicker/range-format'
 import type { DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
-import { pressLandedInDom } from '@/design-system/lib/pointer-press'
+import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { resolveI18nLabels, useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
 
@@ -747,6 +747,14 @@ function formatRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date,
 const NO_HIDDEN_DAYS: ReadonlySet<number> = new Set()
 
 /**
+ * 格子裡另有自己動作(或刻意什麼都不做)的子元素:日期鈕、事件列 / 長條 / 方塊(可點與唯讀;`data-calendar-covers`)、「+N」、清單裡的列。
+ * 點到它們不算點格子空白處 —— 格子的「點一下 = 在這裡新增」用 `pressLandedOnInner` 略過(calendar.spec.md「命中區」)。
+ * 2026-12-03 前是這些子元素各自 `stopPropagation()`;`@radix-ui/react-popover` 1.3.1 起那樣會讓別的開著的浮層不關(BL-214 (B),下游 ws-1203-2;
+ * 判準與出處在 lib/pointer-press.ts `pressLandedOnInner`)。
+ */
+const CALENDAR_OWN_CLICK = 'button, [role="button"], [data-calendar-covers], [data-calendar-more], [data-calendar-list-row]'
+
+/**
  * 從 `date` 起往 `step` 方向找第一個看得見的日子(含 `date` 自己)。逐日用 date-fns `addDays`(日曆日,不用固定毫秒)。
  * CLDR 的週末至多兩天、一週至少五天看得見 → 至多走 2 步;上限 7 只是防呆。
  */
@@ -866,7 +874,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
     if (mode.readOnly) {
       // 唯讀照樣列出(清單的目的是讓藏起來的事件看得到),列是純文字、不可點【AI 推導】
       return (
-        <div ref={ref as React.Ref<HTMLDivElement>} {...rest} style={style} data-calendar-list-row="" onClick={(e) => { onClick?.(e); e.stopPropagation() }} className={cn(shape, 'cursor-default')}>
+        <div ref={ref as React.Ref<HTMLDivElement>} {...rest} style={style} data-calendar-list-row="" onClick={onClick} className={cn(shape, 'cursor-default')}>
           {children}
         </div>
       )
@@ -880,7 +888,6 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
         data-calendar-list-row=""
         onClick={(e) => {
           onClick?.(e)
-          e.stopPropagation()
           // anchor = 被點的那一列(calendar.spec.md「點清單裡的事件」:onEventClick 帶 { anchor } = 被點的那一列)
           mode.onEventClick(event, { anchor: e.currentTarget })
         }}
@@ -916,16 +923,14 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
     }
   if (mode.readOnly) {
     // 唯讀(readOnlyEvents 或單筆 readOnly):不是按鈕、不進格內導覽(沒有 data-calendar-tile,F2 找不到它)、游標不變(cursor-default 蓋掉可點格子的手形)。
-    // 點它什麼都不發生 —— 阻止冒泡,不會變成在這天新增【總帳更正 #3】;長條的 DOM 在第一格,不阻止的話點第 3 天會在第 1 天新增。
+    // 點它什麼都不發生 —— 不會變成在這天新增【總帳更正 #3】(長條的 DOM 在第一格,格子不略過的話點第 3 天會在第 1 天新增):
+    // 由格子略過(CALENDAR_OWN_CLICK 的 data-calendar-covers),不擋冒泡(擋了會讓別的開著的浮層不關,BL-214 (B))。
     // 不寫 aria-label:沒有角色的 div 禁止命名(ARIA 1.2 generic 的 name prohibited),事件標題就是它的文字內容。
     return (
       <div
         ref={ref as React.Ref<HTMLDivElement>}
         {...placed}
-        onClick={(e) => {
-          onClick?.(e)
-          e.stopPropagation()
-        }}
+        onClick={onClick}
         onKeyDown={onKeyDown}
         className={cn(shape, 'cursor-default')}
       >
@@ -946,8 +951,8 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
       {...escapeLayerProps(true)}
       onClick={(e) => {
         onClick?.(e)
-        // 阻止冒泡:點事件不會變成在這天新增【Q6(定)】;長條的 DOM 在它這一週第一個看得見的日子,冒泡會在錯的日子新增(calendar.spec.md「命中區」下方那段)
-        e.stopPropagation()
+        // 點事件不會變成在這天新增【Q6(定)】:格子略過落在事件上的點擊(CALENDAR_OWN_CLICK;長條的 DOM 在它這一週第一個看得見的日子,
+        // 不略過會在錯的日子新增 —— calendar.spec.md「命中區」下方那段)。不擋冒泡:擋了別的開著的浮層不關(BL-214 (B))
         // anchor = 這一段的外層(被點的那一列 / 那一段;calendar.spec.md「API」【總帳更正 #4】)
         mode.onEventClick(event, { anchor: e.currentTarget })
       }}
@@ -2058,11 +2063,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                       {...(datesInteractive
                         ? {
                           onClick: (e: React.MouseEvent<HTMLDivElement>) => {
-                            // 日期鈕、事件列 / 長條(可點與唯讀)、「+N」自己的 onClick 都 stopPropagation(calendar.spec.md「命中區」);
-                            // 走到這裡的只有格內空白處(內距、列與列的縫、日期列空白)。
+                            // 只認格內空白處(內距、列與列的縫、日期列空白;calendar.spec.md「命中區」):
+                            // 點到日期鈕、事件列 / 長條(可點與唯讀)、「+N」→ 它們自己處理,格子略過(CALENDAR_OWN_CLICK;不靠它們擋冒泡,BL-214 (B))。
                             // 「+N」清單畫在 Portal 裡,React 的點擊照元件樹冒泡上來(點清單的標題列 / 內距也會到這裡)——
                             // 那不是點這一格,不新增:只認 DOM 上真的在這一格裡的點擊(判準全 DS 共用 lib/pointer-press.ts `pressLandedInDom`)。
-                            if (!pressLandedInDom(e)) return
+                            if (!pressLandedInDom(e) || pressLandedOnInner(e, CALENDAR_OWN_CLICK)) return
                             dayStopOf(e.currentTarget)?.focus({ preventScroll: true })
                             setFocusedDateState(date)
                             onDateClick(date, { allDay: true })
@@ -2114,7 +2119,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
                             {...dayStop}
                             aria-label={dayName}
                             onClick={(e) => {
-                              e.stopPropagation()
+                              // 格子略過落在日期鈕上的點擊(CALENDAR_OWN_CLICK),不會再新增一次;不擋冒泡(BL-214 (B))。
                               // 點日期鈕也把焦點與停靠點帶過來,與格子空白處同一條路(calendar.spec.md「命中區」下方那段):
                               // Safari 點按鈕不給焦點,只靠 onFocus 同步的話停靠點留在別天。
                               e.currentTarget.focus({ preventScroll: true })
@@ -2625,9 +2630,10 @@ function TimeGridView({
     tabIndex: focusKey === `${iso}|${row}` ? 0 : -1,
     onFocus: () => setFocusState({ iso, row }),
   })
-  // 點格內空白 = 在那裡新增,也把停靠點帶過來(同月格);浮層裡的點擊經元件樹冒泡上來不算(pressLandedInDom)
+  // 點格內空白 = 在那裡新增,也把停靠點帶過來(同月格);浮層裡的點擊經元件樹冒泡上來不算(pressLandedInDom);
+  // 點到事件方塊 / 長條 / 「+N」由它們自己處理,格子略過(CALENDAR_OWN_CLICK;不靠它們擋冒泡,BL-214 (B))
   const activateFrom = (e: React.MouseEvent<HTMLElement>, iso: string, row: TimeRow, date: Date, allDay: boolean) => {
-    if (!onDateActivate || !pressLandedInDom(e)) return
+    if (!onDateActivate || !pressLandedInDom(e) || pressLandedOnInner(e, CALENDAR_OWN_CLICK)) return
     e.currentTarget.focus({ preventScroll: true })
     setFocusState({ iso, row })
     onDateActivate(date, allDay)

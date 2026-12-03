@@ -13,6 +13,9 @@
  *            `_calendar-demo.tsx` onEventClick 先把 virtualRef.current 改成 Calendar 交出的 `{ anchor }` 再 setState)。closing 列的前提「重新打開時還是同一個浮層節點(沒卸載)」
  *            沒成立 = 儀器失效,不是通過(減少動態下浮層一收起就卸載,量不到這件事 —— 其他列都在減少動態下量,這 4 列另外切成不減少)。
  *         期望值由本檔照規格算(`clamp(錨點中心 − 一半, 8, 視窗 − 8 − 尺寸)`),不 import 元件常數 —— 讀元件常數就成了自己驗自己。
+ *         V  錨點在捲動區裡、貼著捲動區頂(月曆第一週的格子):浮層置中後上緣高過捲動區頂 → 照畫、中心 = 錨點中心(2026-12-03 BL-214 (A))。
+ *         D  錨點看不到 → 藏起來:整個捲出捲動區(仍在視窗裡)/ 沒有版面(display:none)。判的是**真的錨點**(`overlay-geometry.ts` `coverAnchorHidden`),
+ *            不是交給 Radix 的虛擬矩形 —— `cover-hide-judges-virtual-rect` 突變 = @radix-ui/react-popper 1.4.0 拿虛擬矩形對裁切祖先判(下游 ws-1203-1 的根因)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的
@@ -29,7 +32,8 @@
  *   node scripts/overlay-cover-anchor-invariant.mjs              判定(現行原始碼)
  *   node scripts/overlay-cover-anchor-invariant.mjs --selftest   對照組(全部單一根因突變;基準 = 一趟完整判定)
  *   node scripts/overlay-cover-anchor-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在第 0 片跑,其他片印略過、exit 0(見 SHARD)
- *   node scripts/overlay-cover-anchor-invariant.mjs --root=<dir> 改量另一棵原始碼(例:修改前的基準樹 —— 那裡沒有 coverAnchor,C / H 列全紅)
+ *   node scripts/overlay-cover-anchor-invariant.mjs --root=<dir> 改量另一棵原始碼(例:修改前的基準樹 —— 那裡沒有 coverAnchor,C / H 列全紅;
+ *        範圍內最新依賴的樹 —— scripts/ds-range-latest-root.mjs,CI verify-browser-range-latest)
  */
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from './lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
@@ -100,14 +104,16 @@ const MUTANTS = [
     id: 'cover-not-computed',
     what: '虛擬錨點不算位置(PopoverContent 不把自己交給 PopoverAnchor 的虛擬錨點 —— 浮層落在 Radix 預設的錨點下方、左緣對齊)',
     file: 'components/Popover/popover.tsx',
-    expectRed: [...Object.keys(CELLS).flatMap((c) => Object.keys(ROWS).map((r) => `C-${c}-${r}`)), 'M-open-cover', 'M-closing-cover'],
+    // V / D 一起紅:不算位置也就不判錨點看不看得到(蓋上時 Radix 的 hideWhenDetached 已關)
+    expectRed: [...Object.keys(CELLS).flatMap((c) => Object.keys(ROWS).map((r) => `C-${c}-${r}`)), 'M-open-cover', 'M-closing-cover', 'V-clip-top-row', 'D-clip-scrolled-out', 'D-no-layout'],
     apply: (src) => replaceOnce(src, /anchorRegistry\.coverContent\.current = node && coverRef\.current \? node : null/, 'anchorRegistry.coverContent.current = null'),
   },
   {
     id: 'reanchor-stable-wrapper',
     what: '換錨點時交給 Radix 的還是同一個包裝(266ec7ae 的寫法原文 —— Radix 只在 virtualRef.current 換了物件時才重算,浮層停在舊錨點)',
     file: 'components/Popover/popover.tsx',
-    expectRed: REANCHOR_IDS,
+    // D 兩列一起紅:266ec7ae 的原文還沒有 DS 自己判「錨點看不到」(那時交給 Radix 的 hideWhenDetached)
+    expectRed: [...REANCHOR_IDS, 'D-clip-scrolled-out', 'D-no-layout'],
     // 函式寫成回呼:原文裡若有 $ 不會被當成替換樣式
     apply: (src) => replaceOnce(src, /function useCoverAwareAnchor\([\s\S]*?\n {2}return virtualRef \? handle\.current : undefined\n\}/, () => STABLE_WRAPPER_266EC7AE),
   },
@@ -131,6 +137,28 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     expectRed: ['H-over-viewport'],
     apply: (src) => replaceOnce(src, /capHeight\(coverAnchor \? OVERLAY_COVER_AVAILABLE_HEIGHT : OVERLAY_AVAILABLE_HEIGHT, maxHeight\)/, 'capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight)'),
+  },
+  {
+    id: 'cover-hide-judges-virtual-rect',
+    what: '「錨點看不到」拿交給 Radix 的虛擬矩形(浮層左上角、高 0)判 —— = @radix-ui/react-popper 1.4.0 的 hide 對裁切祖先判虛擬矩形(BL-214 (A) 根因,下游 ws-1203-1)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['V-clip-top-row'],
+    apply: (src) => replaceOnce(src, /const detached = coverAnchorHidden\(rect, viewport, element \? clipEdgesOf\(element\) : \[\]\)/,
+      () => 'const virtualAt = coverAnchorPosition(rect, { width: content.offsetWidth, height: content.offsetHeight }, viewport)\n      const detached = coverAnchorHidden(rect.width === 0 && rect.height === 0 ? rect : new DOMRect(virtualAt.x, virtualAt.y, rect.width, 0), viewport, element ? clipEdgesOf(element) : [])'),
+  },
+  {
+    id: 'cover-hide-viewport-only',
+    what: '「錨點看不到」只比視窗、不看捲動區等裁切祖先(= popper 1.2.8 的判法)—— 錨點捲出捲動區、還在視窗裡時浮層照畫',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['D-clip-scrolled-out'],
+    apply: (src) => replaceOnce(src, /element \? clipEdgesOf\(element\) : \[\]/, '[]'),
+  },
+  {
+    id: 'cover-hide-off',
+    what: 'DS 不判錨點看不看得到(只把 Radix 的 hideWhenDetached 關掉)—— 錨點沒有版面或捲出捲動區時浮層照畫',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['D-clip-scrolled-out', 'D-no-layout'],
+    apply: (src) => replaceOnce(src, /content\.toggleAttribute\("data-cover-anchor-hidden", detached\)/, 'void detached'),
   },
   {
     id: 'cover-no-scroll-chain',
@@ -159,7 +187,13 @@ function Scene() {
   if (!s) return <p id="idle">待命</p>
   return (
     <div>
-      <div ref={cellRef} id="cell" style={cellStyle(s.x, s.y)}>7月15日</div>
+      {s.clip
+        ? <div id="scroller" style={{ position: 'fixed', left: s.clip.x, top: s.clip.y, width: s.clip.w, height: s.clip.h, overflow: 'auto', outline: '1px dashed' }}>
+            <div style={{ position: 'relative', height: s.clip.inner }}>
+              <div ref={cellRef} id="cell" style={{ position: 'absolute', left: 20, top: 0, width: ${CELL.width}, height: ${CELL.height}, outline: '1px solid' }}>7月15日</div>
+            </div>
+          </div>
+        : <div ref={cellRef} id="cell" style={{ ...cellStyle(s.x, s.y), ...(s.noLayout ? { display: 'none' } : null) }}>7月15日</div>}
       {s.other ? <div id="other" style={cellStyle(s.other.x, s.other.y)}>7月25日</div> : null}
       <Popover open={s.open ?? true}>
         <PopoverAnchor virtualRef={cellRef} />
@@ -186,7 +220,7 @@ async function runChecks(page) {
       const tick = () => {
         const r = el.getBoundingClientRect()
         const moving = el.getAnimations().some((a) => a.playState === 'running')
-        const k = [r.left, r.top, r.width, r.height, getComputedStyle(el.parentElement).visibility].join()
+        const k = [r.left, r.top, r.width, r.height, getComputedStyle(el.parentElement).visibility, getComputedStyle(el).visibility].join()
         same = k === last && !moving ? same + 1 : 0; last = k
         same >= 3 ? res(true) : requestAnimationFrame(tick)
       }
@@ -208,7 +242,7 @@ async function runChecks(page) {
     const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height, b: r.bottom } }
     const header = el.querySelector('[data-slot="surface-header"], header, [data-popover-header]') ?? el.firstElementChild
     const body = el.querySelector('[data-body]')
-    return { c: box(el), cell: box(document.getElementById(id)), header: header ? box(header) : null, body: body ? { ...box(body), sh: body.scrollHeight, ch: body.clientHeight } : null, visible: getComputedStyle(el.parentElement).visibility !== 'hidden' }
+    return { c: box(el), cell: box(document.getElementById(id)), header: header ? box(header) : null, body: body ? { ...box(body), sh: body.scrollHeight, ch: body.clientHeight } : null, visible: getComputedStyle(el.parentElement).visibility !== 'hidden' && getComputedStyle(el).visibility !== 'hidden' }
   }, anchorId)
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi))
 
@@ -237,6 +271,32 @@ async function runChecks(page) {
   const bodyScrolls = scrolled === 100 && !!after.body && after.body.sh > after.body.ch && Math.abs(after.body.t - after.header.b) <= 0.5
   check('H-over-viewport', 'contract', `內容比視窗還高 → 浮層高 = 視窗高 − ${2 * PAD}、標題列固定在頂端、內文區自己捲(捲 100 後標題列不動、內文頂邊 = 標題列底邊)`,
     hOk && headerFixed && bodyScrolls, { height: before.c.h, want: VIEWPORT.height - 2 * PAD, header: [before.header, after.header], body: after.body, scrolled })
+
+  // V / D:錨點在捲動區裡(2026-12-03 BL-214 (A))—— 「錨點看不到就藏」判的是**真的錨點**,不是交給 Radix 的虛擬矩形。
+  // V:錨點貼著捲動區頂(月曆第一週的格子),浮層置中後上緣高過捲動區頂 → 照畫、中心 = 錨點中心(popper 1.4.0 拿虛擬矩形判會藏掉,下游 ws-1203-1)
+  const CLIP = { x: 300, y: 300, w: 600, h: 300, inner: 1200 }
+  await scene({ cover: true, clip: CLIP, rows: ROWS.short })
+  const v = await measure()
+  {
+    const cx = v.cell.l + v.cell.w / 2, cy = v.cell.t + v.cell.h / 2
+    const want = { l: clamp(cx - v.c.w / 2, PAD, VIEWPORT.width - PAD - v.c.w), t: clamp(cy - v.c.h / 2, PAD, VIEWPORT.height - PAD - v.c.h) }
+    const err = { x: +(v.c.l - want.l).toFixed(2), y: +(v.c.t - want.t).toFixed(2) }
+    // 前提只看場景本身(錨點在捲動區裡、照規格置中的上緣會高過捲動區頂),不看量到的浮層 —— 浮層擺錯是產品裁決,不是前提
+    const premise = want.t < CLIP.y && v.cell.t >= CLIP.y - 0.5
+    if (!premise) throw new InstrumentError(`V-clip-top-row 前提沒成立:照規格置中的上緣 ${want.t} 要高過捲動區頂 ${CLIP.y}、錨點要在捲動區裡(${v.cell.t})`)
+    check('V-clip-top-row', 'contract', `錨點貼著捲動區頂、浮層上緣高過捲動區頂 → 照畫(錨點看得到),中心 = 錨點中心`,
+      v.visible && Math.abs(err.x) <= 1 && Math.abs(err.y) <= 1, { want, got: { l: v.c.l, t: v.c.t, w: v.c.w, h: v.c.h }, err, visible: v.visible, clipTop: CLIP.y })
+  }
+  // D:錨點整個捲出捲動區(仍在視窗裡)→ 藏起來;錨點沒有版面(display:none)→ 藏起來
+  await page.evaluate(() => { document.getElementById('scroller').scrollTop = 200 })
+  await page.waitForFunction(() => document.getElementById('scroller').scrollTop === 200, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲動區捲不到 200') })
+  await settle()
+  const d = await measure()
+  if (!(d.cell.b <= CLIP.y && d.cell.t >= 0)) throw new InstrumentError(`D-clip-scrolled-out 前提沒成立:錨點要整個在捲動區頂(${CLIP.y})之上、仍在視窗裡(實得 ${d.cell.t}–${d.cell.b})`)
+  check('D-clip-scrolled-out', 'contract', '錨點整個捲出捲動區(仍在視窗裡)→ 浮層藏起來', !d.visible, { visible: d.visible, cell: d.cell })
+  await scene({ cover: true, x: 570, y: 300, rows: ROWS.short, noLayout: true })
+  const n = await measure()
+  check('D-no-layout', 'contract', '錨點沒有版面(display:none)→ 浮層藏起來', !n.visible, { visible: n.visible, cell: n.cell, got: n.c })
 
   // R(對照):沒開 coverAnchor 的 virtualRef 浮層照舊 —— 貼在錨點下方 8、水平置中(PopoverAnchor 改交包過一層的虛擬錨點給 Radix,畫面不得變)
   await scene({ cover: false, x: 570, y: 300, rows: ROWS.short })

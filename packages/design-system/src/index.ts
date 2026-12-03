@@ -519,6 +519,15 @@ export type {
   SelectProps,
 } from './components/Select/index'
 export {
+  SelectMenu,
+  toSelectMenuOption,
+} from './components/SelectMenu/index'
+export type {
+  SelectMenuGroupConfig,
+  SelectMenuOption,
+  SelectMenuProps,
+} from './components/SelectMenu/index'
+export {
   Separator,
 } from './components/Separator/index'
 export {
@@ -709,7 +718,6 @@ export type {
 //   - components/Menu
 //   - components/Notice
 //   - components/OverflowIndicator
-//   - components/SelectMenu
 //   - components/SelectionControl
 //   - patterns/horizontal-overflow
 //   - patterns/overlay-surface
@@ -750,6 +758,11 @@ export type {
 //   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
 //   - components/Popover:PopoverSurface
+//   - components/SelectMenu:forwardKeyToListbox
+//   - components/SelectMenu:isRemoveLastValueKey
+//   - components/SelectMenu:moveHighlightToFirst
+//   - components/SelectMenu:routeTypingToSearch
+//   - components/SelectMenu:useActiveDescendant
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface
 //   - components/Toast:ToastSurfaceProps
@@ -806,8 +819,8 @@ export type {
 
 // ─── Tokens(JS mirrors — token SSOT 程式面)──────────────────────────────
 export * from './tokens/categorical-color'
-export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorPosition, halfRowCap } from './tokens/elevation/overlay-geometry'
-export type { OverlayRect, OverlaySize } from './tokens/elevation/overlay-geometry'
+export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorHidden, coverAnchorPosition, halfRowCap } from './tokens/elevation/overlay-geometry'
+export type { OverlayClipEdges, OverlayRect, OverlaySize } from './tokens/elevation/overlay-geometry'
 export * from './tokens/motion/disclosure-motion'
 export * from './tokens/motion/motion'
 export * from './tokens/motion/overlay-motion'

@@ -50,6 +50,21 @@ export function pressLandedInDom(event: DomPressEvent): boolean {
 }
 
 /**
+ * 這一下點擊落在容器裡**另有自己動作**的子元素上(`selector` 比對;容器本身不算)—— 容器的「點一下 = 做某件事」用它略過,
+ * 取代在子元素的 onClick 上 `stopPropagation()`(2026-12-03 BL-214 (B),下游回報 ws-1203-2)。
+ * 為什麼不擋冒泡:`@radix-ui/react-popover` 1.3.1 起非 modal 浮層「按下外面」要等到 click 冒泡到 document 才決定關不關
+ * (`@radix-ui/react-dismissable-layer` 1.2.1 `deferPointerDownOutside`:「wait for the interaction's click event before dispatching,
+ * allowing third-party code to stop propagation of later events and cancel dismissal」)—— 子元素擋掉冒泡 = 叫別人開著的浮層不要關。
+ * DS 擋冒泡原本只是不讓容器接到(例:點月曆事件不變成在這天新增),不是要留住別的浮層,所以改由容器自己判。
+ * 宿主:Calendar 月格 / 時間格 / 全天列(`components/Calendar/calendar.tsx` `CALENDAR_OWN_CLICK`)。
+ */
+export function pressLandedOnInner(event: DomPressEvent, selector: string): boolean {
+  if (!(event.target instanceof Element)) return false
+  const hit = event.target.closest(selector)
+  return hit !== null && hit !== event.currentTarget && event.currentTarget.contains(hit)
+}
+
+/**
  * 容器裡本身可操作、照它自己行為走的東西:按它不擋預設(按鈕照常聚焦與啟動 / 輸入框放插入點、拖曳選字 / 連結照常)。
  * **刻意不含 `[tabindex]`**:cmdk 的清單殼(`tabIndex -1`)、選項裡的名片頭像(`tabIndex -1`)都算「按在選項上」,不是另一個控件。
  */

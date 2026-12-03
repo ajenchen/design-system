@@ -757,6 +757,7 @@
           "scripts/test-button-variant-invariant.mjs",
           "scripts/test-calc-self-audit-baseline.mjs",
           "scripts/test-calendar-geometry-invariant.mjs",
+          "scripts/test-calendar-outside-dismiss-invariant.mjs",
           "scripts/test-calendar-render-contract-invariant.mjs",
           "scripts/test-calendar-toolbar-parts-invariant.mjs",
           "scripts/test-categorical-color-invariants.mjs",
