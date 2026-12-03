@@ -982,11 +982,12 @@ function SidebarNavigatorCalendar() {
   const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
   return (
     <div className="flex h-full min-h-0">
-      {/* 欄寬 = Sidebar 寬(sidebar.spec.md 頁內左欄寫法;子元件自適應欄寬)。小月曆自然寬比它寬 4,怎麼收待 user(calendar-parts.spec.md「導覽小月曆」放哪、多寬) */}
-      <div className="flex w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider">
+      {/* 欄寬至少 Sidebar 寬、由小月曆撐開(自然寬標準 244 / 寬鬆 272,格子固定不縮;calendar-parts.spec.md「導覽小月曆」放哪、多寬) */}
+      <div className="flex min-w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider">
         {/* 語系、今天與主行事曆傳同一份(calendar-parts.spec.md「導覽小月曆」語系那列) */}
         <CalendarDateNavigator referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} today={now} locale={LOCALE} />
-        <SidebarProvider className="min-h-0 flex-col">
+        {/* 來源清單不撐寬左欄(w-0 min-w-full:不算進欄的內容寬、再撐滿欄寬),名稱過長照列的規則截斷 */}
+        <SidebarProvider className="min-h-0 w-0 min-w-full flex-col">
           <SidebarGroup>
             <SidebarGroupLabel>我的行事曆</SidebarGroupLabel>
             {/* 一組來源 = role="group" + 名稱(CalendarEventSourceItem 說明);列自帶左右內距,這一層不再給 */}
