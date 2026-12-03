@@ -5,12 +5,21 @@
 #   fixed    capture.cjs as shipped            -> every one of them keeps its own clock
 #   control  SELF_CLOCK_FIX=0 (the old capture) -> caret, video, rAF, iframe and smooth scroll visibly off
 # plus self_clocked/limits.html (animated GIF, indeterminate <progress>) -> reported as SELF-CLOCKED, seen by
-# filmcheck cadence. self_clocked/check_self_clocked.py measures all of it from the frames.
+# filmcheck cadence; plus the red side of this gate:
+#   mutant   a copy of capture.cjs with ONE lock taken out (self_clocked/make_mutant.cjs raf: requestAnimationFrame)
+#            -> the same rule the fixed take is held to must turn red on that animation, for its own reason (the
+#            page.clock double step); decided by virtual time, so it is red on a fast machine as on a slow one
+# self_clocked/check_self_clocked.py measures all of it from the frames.
+#
+# 保證: capture.cjs 把產品自己會動的東西(游標、轉圈、rAF、平滑捲動、影片、iframe、shadow root)鎖在虛擬時間上,鎖不住的報 SELF-CLOCKED
+# 紅: 任一種在 fixed 拍攝裡不規律,或關掉鎖定的對照組 / 拿掉一道鎖的突變版量不出問題(= 量具失效) → FAIL、exit 1
+# 綠: fixed 全部規律、對照組與突變版都量得出問題 → PASS、exit 0;有東西沒跑起來(例:沒有 libvpx 做不出影片) → NOT RUN、exit 3
+# CI: .github/workflows/ci.yml 的 verify-browser-film(本機 macOS 沙箱起不了 Chromium,真拍只在 CI)
 #
 # Needs: node with `playwright` resolvable from scripts/ (the repo's node_modules) and its Chromium
 # (`npx playwright install chromium`), python3 with numpy and Pillow, ffmpeg with libvpx for the video part.
 # usage: bash scripts/tests/self_clocked.sh <out dir>        (PROBE=1: quick 1x run; the control is then only reported)
-# exit: 0 all ok, 1 a check failed, 3 something could not run (printed as NOT RUN)
+# exit: 0 all ok, 1 a check failed, 2 the mutant could not be made, 3 something could not run (printed as NOT RUN)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SCRIPTS="$(cd "$HERE/.." && pwd)"
@@ -40,6 +49,12 @@ echo "== capture: limits"
 node "$SCRIPTS/capture.cjs" "$HERE/self_clocked/take_limits.cjs" "$OUT/limits" 2>&1 | tee "$OUT/limits.log"
 echo "== capture: limits, control (SELF_CLOCK_FIX=0: no page scan for data: / blob: images)"
 SELF_CLOCK_FIX=0 node "$SCRIPTS/capture.cjs" "$HERE/self_clocked/take_limits.cjs" "$OUT/limits-control" 2>&1 | tee "$OUT/limits-control.log"
+echo "== capture: mutant (a copy of capture.cjs without the rAF lock)"
+mkdir -p "$OUT/mutant"
+node "$HERE/self_clocked/make_mutant.cjs" "$SCRIPTS/capture.cjs" "$OUT/mutant/capture.cjs" raf || exit 2
+# the copy lives outside scripts/, so tell node where the repo's playwright is
+PW_MODULES="$(cd "$SCRIPTS" && node -p "require('path').dirname(require('path').dirname(require.resolve('playwright/package.json')))")"
+NODE_PATH="$PW_MODULES" node "$OUT/mutant/capture.cjs" "$HERE/self_clocked/take_mutant.cjs" "$OUT/mutant" 2>&1 | tee "$OUT/mutant.log"
 
 echo "== check"
 python3 -I "$HERE/self_clocked/check_self_clocked.py" "$OUT"

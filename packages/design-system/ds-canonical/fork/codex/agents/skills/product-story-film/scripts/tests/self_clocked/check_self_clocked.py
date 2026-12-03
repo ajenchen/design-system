@@ -6,6 +6,8 @@
   fixed/take_limits           an animated GIF (from the server, as data: and as blob:) and an indeterminate <progress>:
                               all reported as SELF-CLOCKED, the GIFs seen by filmcheck cadence
   limits-control/take_limits  SELF_CLOCK_FIX=0: the data: GIF must go unreported (the page scan is what finds it)
+  mutant/take_mutant          a copy of capture.cjs without the rAF lock (make_mutant.cjs raf): the rule the fixed take
+                              is held to must turn red on the rAF marker, with page.clock's double step as the reason
 
 Direct measurements (CSS px, frames):
   caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
@@ -22,6 +24,9 @@ Then filmcheck cadence: nothing over any of those elements in the fixed take; th
 spinner reported in the control take.
 
 usage: python3 -I check_self_clocked.py <out dir of self_clocked.sh>     exit 0 all ok, 1 a check failed, 3 something NOT RUN
+       python3 -I check_self_clocked.py --mutant <take dir>               only the mutant judgement (exit 0 = caught, 1 = not);
+                                                                          scripts/tests/test_self_clocked_judge.py runs it on
+                                                                          synthetic takes, both ways, without a browser
 """
 import glob
 import json
@@ -92,6 +97,20 @@ def moving_frames(c, a, b):
     return int(sum(x > 0.3 for x in d))
 
 
+def raf_steps(c, k):
+    return steps_of([marker_x(x, k) for x in c['RAF_TRACK']], 1196)
+
+
+def raf_locked(st):
+    """The rule the fixed take is held to: one rAF per output frame, 0.6 px per ms of its timestamp = 10 +/- 1.5 px."""
+    return bool(len(st)) and float(st.min()) >= 8.5 and float(st.max()) <= 11.5
+
+
+def raf_clock_grid(st):
+    """page.clock's own rAF (the lock missing): 9.6 px steps and a double step every 24 frames."""
+    return len(st) > 20 and float(st.max()) >= 1.6 * float(np.median(st))
+
+
 def cadence(take):
     out = take + '.cadence.json'
     subprocess.run([sys.executable, '-I', FC, 'cadence', take, '--json', out], capture_output=True, text=True)
@@ -126,12 +145,12 @@ def judge(label, take, fixed):
         (report('ok' if good else 'FAIL', f'video: phases {iv[:12]}... frames (30 +/- 1)') if fixed
          else must(not good, f'video is off its clock in the control: phases {iv[:12]}...'))
 
-    st = steps_of([marker_x(x, k) for x in c['RAF_TRACK']], 1196)
+    st = raf_steps(c, k)
     if fixed:
-        report('ok' if len(st) and st.min() >= 8.5 and st.max() <= 11.5 else 'FAIL',
+        report('ok' if raf_locked(st) else 'FAIL',
                f'rAF marker: steps {st.min():.2f}-{st.max():.2f} px (10 +/- 1.5)' if len(st) else 'rAF marker: not found')
     else:
-        must(len(st) and st.max() >= 1.6 * np.median(st), f'rAF marker double steps in the control (page.clock 16 ms grid): max {st.max():.2f}, median {np.median(st):.2f}' if len(st) else 'rAF marker: not found')
+        must(raf_clock_grid(st), f'rAF marker double steps in the control (page.clock 16 ms grid): max {st.max():.2f}, median {np.median(st):.2f}' if len(st) else 'rAF marker: not found')
 
     for name in ('IFRAME', 'SHADOW'):
         sub = [x[: (50 if name == 'IFRAME' else 60) * k] for x in c[name]]
@@ -207,12 +226,31 @@ def limits(take, log, control_take):
            f'control: without the page scan the data: GIF goes unreported, the server one still is (meta: {cwhats or "none"})')
 
 
+def mutant(take):
+    """The red side: a capture with the rAF lock taken out must fail the very rule the fixed take passes (raf_locked),
+    and fail it for its own reason (the page.clock double step), so a red here names the rAF lock and nothing else."""
+    if not os.path.exists(os.path.join(take, 'meta.json')):
+        report('FAIL', f'mutant: no capture at {take} (the red side of this gate never ran)')
+        return
+    meta, c = load(take)
+    st = raf_steps(c, meta['dpr'])
+    caught = len(st) > 0 and not raf_locked(st) and raf_clock_grid(st)
+    desc = (f'steps {st.min():.2f}-{st.max():.2f} px, median {np.median(st):.2f}, {int((st >= 1.6 * np.median(st)).sum())} double step(s) in {len(st)}'
+            if len(st) else 'rAF marker not found')
+    report('ok' if caught else 'FAIL', f'mutant without the rAF lock is red on the rAF rule, for the page.clock double step: {desc}')
+
+
 def main():
+    if sys.argv[1] == '--mutant':
+        mutant(sys.argv[2])
+        sys.exit(0 if results == ['ok'] else 1)
     out = sys.argv[1]
     judge('fixed', os.path.join(out, 'fixed', 'take_self_clocked'), True)
     judge('control (SELF_CLOCK_FIX=0)', os.path.join(out, 'control', 'take_self_clocked'), False)
     print('limits')
     limits(os.path.join(out, 'limits', 'take_limits'), os.path.join(out, 'limits.log'), os.path.join(out, 'limits-control', 'take_limits'))
+    print('mutant (capture.cjs without the rAF lock)')
+    mutant(os.path.join(out, 'mutant', 'take_mutant'))
     fails, notrun = results.count('FAIL'), results.count('NOT RUN')
     print(f'\n{"FAIL" if fails else "PASS"}: {fails} failed, {notrun} not run, {results.count("ok")} ok, {results.count("info")} info')
     sys.exit(1 if fails else 3 if notrun else 0)

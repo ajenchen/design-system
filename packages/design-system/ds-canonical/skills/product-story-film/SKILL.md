@@ -189,6 +189,6 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | `docs/film/<片名>/`（產品 repo） | 這個 repo 已經認可的成片：旁白和字幕文字（`narration.json`）、回饋紀錄、故事檔、take 腳本。清單在 `docs/film/product-facts.md` |
 | `scripts/score.py` `audio.py` `audio_cut2.py` | 配樂（目前寫死範例故事的結構，見 sound.md） |
 | `scripts/words.py` | 沒有 DOM 可量時，量文字片段的座標 |
-| `scripts/tests/` | 工具自測、引擎的 golden test、合成 take；`self_clocked.sh` 用真的 Chromium 驗擷取工具的鎖定 |
+| `scripts/tests/` | 工具自測、引擎的 golden test、合成 take；`self_clocked.sh` 用真的 Chromium 驗擷取工具的鎖定。設計系統 repo 的 CI（`verify-browser-film`）每個 PR 跑 `self_clocked.sh` 與 `test_filmcheck` `test_jumps` `test_motioncheck` `test_srt` `test_cadence` `test_self_clocked_judge` |
 | `assets/engine/` | 剪輯引擎（內建一支中性的範例故事：虛構的 Acme 團隊上線前的一句承諾；只示範每一種鏡頭，品牌和 logo 都是佔位，風格只屬於範例故事） |
 | `assets/takes-examples/` | 範例故事的 take 腳本（示範擷取 API；網址、標籤和示範資料只是示意） |

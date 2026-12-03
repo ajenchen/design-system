@@ -9,7 +9,7 @@
 | 擷取之後 | `python3 scripts/filmcheck.py events cap/out/<take>` | 產品自己的瞬變、捲動跳動、閃爍、單格雜訊，在剪輯前就先找出來 |
 | 擷取之後 | `python3 scripts/filmcheck.py cadence cap/out/<take>` | 產品自己會動的東西（游標、轉圈、影片、GIF）動得不規律：閃爍間隔忽長忽短或快到像在閃、轉圈每格變化量忽大忽小、動一動停幾格再動（capture.md 第 4 節） |
 | 每次改鏡頭 | `node scripts/lint.cjs --jumps out/jumps.json`，再跑 `python3 scripts/filmcheck.py jumps out/jumps.json cap/out` | 平移或縮放太快、pop、卡頓（stop-and-go，包含 scrollFx 加上鏡頭）、殘影（沒有 split 的捲動）、播放太快、該是 1 倍速卻跳格或重複、插值途中被推出邊界、太短或太長的淡入淡出；轉圈、影片、閃爍的游標在畫面上時被剪輯停住、倒退、跳格、快轉、放進 scrollFx 捲動區（live animation，見 edit.md） |
-| 改擷取工具（`capture.cjs`）後 | `bash scripts/tests/self_clocked.sh <暫存資料夾>`（要 Chromium、numpy、Pillow；影片部分要 ffmpeg） | 自己有時鐘的動畫沒鎖住：測試頁的游標、轉圈、rAF、平滑捲動、影片、iframe、shadow root 逐格量；關掉鎖定的對照組必須量出問題 |
+| 改擷取工具（`capture.cjs`）後 | `bash scripts/tests/self_clocked.sh <暫存資料夾>`（要 Chromium、numpy、Pillow；影片部分要 ffmpeg） | 自己有時鐘的動畫沒鎖住：測試頁的游標、轉圈、rAF、平滑捲動、影片、iframe、shadow root 逐格量；關掉鎖定的對照組必須量出問題；拿掉一道鎖（rAF）的突變版必須在同一條規則上紅（量具自己會紅的證明）。設計系統 repo 的 CI 每個 PR 都跑（`verify-browser-film`，連同下面幾支工具自測） |
 | 混音 | `mix_vo.py` 內建 | 旁白重疊、間隔不足 0.15 秒、最後一句超出片尾 |
 | 修一段之後 | `bash scripts/clip.sh <開始> <結束> out/clip.mp4`，再對它跑 `motioncheck` 和 `filmcheck events` | 只看改到的那一段，不用每改一次就算全片 |
 | 交付前 | `python3 scripts/filmcheck.py video out/film.mp4 --cues out/cues.json` | 見下表 |
