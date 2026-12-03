@@ -5023,7 +5023,8 @@
         "「不為任何東西讓位」部分屬實:規格寫的是家的座標只有一組(agent-panel-fab.spec.md:30)與 Toast 不為入口鈕讓位(:32);撞到表格分頁列「操作右」時的答案是讓使用者拖到右緣貼邊(:38)。規格沒有討論右側面板底部區 —— 底部區是 158 才有(ds-changes 0.1.0-beta.158/AppShellAsideProps.footer)",
         "根因(M12):入口鈕的家只對主內容(分頁列)檢查過撞點;158 新增右側面板底部區時,沒有把「面板開著 + 有底部區 + 入口鈕在家」這個組合放進來檢查(M5 狀態疊加)。修在規格層(兩者的位置關係),不在產品端各自挪",
         "2026-12-02 user 提議「預設收起來」(協調者解讀為入口鈕一開始就在右緣貼邊、不在家;未定)。現有元件已做得到單一產品這樣用:AgentPanelDock 的 defaultPlacement(agent-panel-fab.tsx:852,型別 AgentFabPlacement = { kind: 'home' } | { kind: 'dock'; y }:178;範例 agent-panel.anatomy.stories.tsx:388 `defaultPlacement={{ kind: 'dock', y: 96 }}`)—— 要改的是 DS 預設(影響所有產品)時才是本項的取捨;代價待研究:貼邊鈕 28 寬、比在家的 40 圓鈕不顯眼",
-        "user 2026-12-03 DS 對話對第一輪選項的回覆逐字:「你作為一個通用產品的設計系統到底要怎麼有效判斷何時該往上移何時不該？是否讓產品自己判斷決定？我們在位置上提供足夠的彈性？或是讓消費者也可以自行選擇是否預設貼在右邊緣？看到底如何比較好，好好研究」→ 第二輪研究 tmp/wip-2026-11-25-backup/notes/b160/reports/bl207-research-r2.md;第一輪 overlay-impl.md「(3) 待 user」BL-207 段"
+        "user 2026-12-03 DS 對話對第一輪選項的回覆逐字:「你作為一個通用產品的設計系統到底要怎麼有效判斷何時該往上移何時不該？是否讓產品自己判斷決定？我們在位置上提供足夠的彈性？或是讓消費者也可以自行選擇是否預設貼在右邊緣？看到底如何比較好，好好研究」→ 第二輪研究 tmp/wip-2026-11-25-backup/notes/b160/reports/bl207-research-r2.md;第一輪 overlay-impl.md「(3) 待 user」BL-207 段",
+        "2026-12-03 第一輪研究與選項表(Material Behavior / CoordinatorLayout / Compose Scaffold、Copilot、Atlassian Rovo、Intercom、Zendesk、Qualtrics 一手原文):reports/overlay-impl.md「(3) 待 user」BL-207 段"
       ]
     },
     {
@@ -5232,9 +5233,9 @@
         "ws-1203-3"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "in-progress",
       "verifiedAt": "f7f55380",
-      "title": "兩段式並存遮罩(coexistence + maskContainer,例:Tasks 任務詳情)在 owner 的 Chrome 156(Mac 與 Windows)上宿主那段沒讓出範圍:owner 真機最小重現指出 Chrome 156 畫不對「外框 + 共用三邊的矩形洞、兩段都只有直線」的 path() —— DS 宿主那段讓出(lib/overlay-coexistence.ts:228)正是這種寫法;inset()、縮寬、一筆畫、polygon、帶弧線的洞都正常,DS CI 的 Chromium 147 與 DS 這台的 Chrome 158 都畫對。改成不靠這種 path 的寫法,讓還沒更新的瀏覽器也對",
+      "title": "兩段式並存遮罩(coexistence + maskContainer,例:Tasks 任務詳情)在 owner 的 Chrome 156(Mac 與 Windows)上宿主那段沒讓出範圍:owner 真機最小重現指出 Chrome 156 畫不對「外框 + 共用三邊的矩形洞、兩段都只有直線」的 path() —— DS 宿主那段讓出(lib/overlay-coexistence.ts:228)正是這種寫法;inset()、縮寬、一筆畫、polygon、帶弧線的洞都正常,DS CI 的 Chromium 147 與 DS 這台的 Chrome 158 都畫對。改成不靠這種 path 的寫法,讓還沒更新的瀏覽器也對 —— 0.1.0-beta.160 DS 修法與閘完成(宿主那段改盒子、挖洞改一筆畫),驗收待 owner 在 Chrome 156 讀回",
       "rootCause": "two-segment-coexistence-mask-wrong-on-real-machines",
       "source": [
         {
@@ -5281,7 +5282,10 @@
         "DS 代測(2026-12-03,workspace 第十五則請求、user 在本 chat 同意下載):Chrome for Testing 無頭版 156.0.8078.80 與 157.0.8103.78(chrome-headless-shell mac-arm64,storage.googleapis.com/chrome-for-testing-public;WebGL 繪製器 SwiftShader = 軟體繪製,不經顯示卡;DPR 1、視窗 1280×800)跑測試頁七格(ajenchen/workspace 71d2a2a):兩版七格藍、黃全亮(藍 37,99,235、黃 250,204,21),點擊判斷全是「對話框 / 入口」;對照組(第 ① 格拿掉讓出、整張蓋上)藍量成 29,69,157 = 暗 → 儀器看得到「整張蓋上」,但無頭軟體繪製重現不了 owner 156 的錯(錯在真機顯示卡那條路,AI 推導)。DS 159 建置的「並存對話框 — 任務助理放不下時(浮層)」:關 AI agent → 開 ENG-1042 詳情 → 點入口鈕 10 次,兩版都 10/10 打開、點下去最上層都是入口鈕、對話框都還在;owner 已升 157、不能再測 156,「點入口鈕沒反應」目前沒有可重現的條件。量測腳本 scratchpad cft-mask-run.mjs(本 session)",
         "workspace 第十七則線索(2026-12-03):owner 在 workspace 的 Netlify 預覽站讀到 UA Chrome/156,但 owner 說自己的 Chrome 是 157;owner 也說 DS GitHub Pages 上同結構的兩則範例正常 —— 與 governance/memory/reference_perf_validation_same_host.md(2026-09-15)記的那台機器吻合:*.netlify.app 走遠端隔離 thin client(thin-client-min.js;WebGL SwiftShader、hardwareConcurrency 22),github.io 在白名單本地渲染。→ owner 看到的「Chrome 156」很可能是隔離產品的遠端瀏覽器,畫錯的是那一層(推論;DS 這台的 Chrome for Testing 156 無頭版重現不了也與此一致)。DS 修法不變:讓出改盒子幾何後,不靠「全直線兩段 path」,而測試頁裡不靠它的 ②③⑤⑥ 在 owner 那層都正常;Tasks 也部署在 Netlify,走隔離的使用者一樣會遇到",
         "owner 原話逐字(workspace 第二十一則轉述,2026-12-03 UTC,owner 沒給網址):07:39「我看目前 ds github部署的 storybook 上的示意範例,在開啟 modal時候若空間不足再開啟 ai agent 時候,ai agent是會再疊上一層遮罩在modal上面的,而ai agent在最上面一層的遮罩之上」—— 照 159 規格畫對時 modal 是亮的(dialog.spec.md:301),所以 owner 的電腦在 github.io 上也畫錯(同測試頁 ①:宿主那段的兩段直線讓出沒生效)。先前我記的衝突不成立:05:33「目前ds部署在github上的 storybook 上的 agent panel的示意範例 跟此情境相關的範例看起來是正常的」當時談的是 Tasks 詳情(對話框 + App Bar)、沒說 AI agent 開著,而 DS 一般的並存範例多半只有一段、看不出這個錯(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第九則」workspace 判讀)。→ 本項先前「畫錯的是隔離那一層」的推論不成立(github.io 是否仍在白名單沒有新資料;不論哪一層,DS 修法不變:盒子幾何不靠兩段直線 path)。另:modal 開著時入口鈕在宿主那段底下(BL-219 evidence),但 owner 實機對照(ds-mask / platform-mask 都正常,workspace 第二十二則)已證實入口鈕點不開不是遮罩造成,BL-219 不併入本項",
-        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「分流紀錄」ws-1203-3"
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「分流紀錄」ws-1203-3",
+        "0.1.0-beta.160(0b8adcdc7):lib/overlay-mask-geometry.ts yieldStrips(舞台盒子以外最多四條矩形)+ keyholeClipPath(一筆畫,圓角洞含弧線);lib/overlay-coexistence.ts CoexistenceMaskHostSegment。直角洞也改一筆畫(⑦ 沒有結果,不賭)",
+        "閘:scripts/test-overlay-mask-geometry.mjs(ci.yml verify-static :178-180;治理 harness suite governance-script-remainder,f9bc36cc4)判定表兩面 + 新產生器輸出;dialog-coexistence AS8 四則範例 + 注入 159 寫法對照組紅;判定共用 scripts/lib/clip-path-shape.mjs。代理性質(M37):本機量『不再輸出全直線多段 path』,畫得對不對以 owner 讀回為準",
+        "規格核對(2026-12-03,tmp/wip-2026-11-25-backup/notes/b160/reports/overlay-review.md):逐項做到;N5 —— 160 起宿主那段外層 [data-coexistence-mask-host] 本來就沒有 clip-path,workspace 暫時修正的讀數會顯示 host-none,發版通知要附這句、請直接拿掉暫時修正再讀回"
       ]
     },
     {
@@ -5364,7 +5368,7 @@
         "ws-1203-agent-scrim"
       ],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380",
       "order": 30,
       "orderReason": "user 2026-12-03 在本 chat 對「AI agent 變成浮層時,它的遮罩要不要連並存 modal 也一起蓋住」選建議案(蓋住);跟 BL-215 改同一套遮罩程式(lib/overlay-coexistence.ts、agent-panel.tsx),160 做完 BL-215 的盒子幾何後接著做、一起驗收",
@@ -5392,8 +5396,12 @@
         "漂移鏈逐處核對(2026-12-03,f7f55380):dialog.spec.md:301「AI agent 浮層自己的遮罩…也在 z-30,所以並存 modal 仍在它之上、面板之下」與同段 2026-10-14「並存 modal 可能有一部分露在浮層左側:它在代理遮罩之上(z-40 > z-30)但被抑制(inert)…(AI 推導…)」;elevation.spec.md:108 第 3 列成員「CoexistenceMask:並存 Dialog、並存 FileViewer、AI agent 浮層共用」;agent-panel.spec.md:132「Sheet 遮罩是 z-50,會壓過並存 modal」、:447「遮罩 z-50 壓過並存 modal」寫成負面理由;以上都沒有引 user 原話。user 2026-09-17 只改點擊(:113-118,a 案:並存 modal 時只關面板、modal 留著),沒改「滿版」",
         "現況畫面(2026-12-03,Chrome for Testing 156 無頭版、DS 159 建置):「並存對話框開啟狀態(左側平台導覽列、浮層)」與「並存對話框 — 任務助理放不下時(浮層)」點入口鈕後,對話框亮著疊在代理遮罩上、露在浮層左側,其餘變暗 —— 就是本項要改的樣子",
         "owner 07:01(UTC)原話逐字(workspace 第二十一則轉述,講 workspace Netlify 上的 Tasks —— 平台已把宿主那段縮到 App Bar、照 159 規格畫對):「兩者都會發生 ai agent 在沒有遮罩的情況下直接疊在 modal 上面的情況 這應該不符合規範吧？」→ owner 看到的正是 159 規格的畫法(modal 沒被代理遮罩蓋),並認為不符合;與本項 user 2026-12-03 的決定(浮層時遮罩蓋住 modal)同方向",
-        "workspace 第十五則:要 DS 開一項並給編號,記進 workspace 待辦;層級怎麼排由 DS 定(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十五則」)"
-      ]
+        "workspace 第十五則:要 DS 開一項並給編號,記進 workspace 待辦;層級怎麼排由 DS 定(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十五則」)",
+        "0.1.0-beta.160(0b8adcdc7):elevation.spec.md 層級表第 5 列 AI agent 浮層遮罩 z-[42](其後順延)+ 逐對裁示;agent-panel.tsx 遮罩 z-[42];dialog / agent-panel / app-shell spec 改寫附出處;dialog-coexistence AS3 / AS5 像素亮度比 0.549(z-30 對照組 1.0 紅)、AS1 並排不變、層級 30<40<42<45、關掉浮層後恢復亮可點",
+        "同族錯一起修:浮層 + 並存 modal 開著,點被代理遮罩蓋住的 App Bar —— 滑鼠關掉對話框、觸控兩個都關(159 起);修在 lib/overlay-coexistence.ts logicalPath / withMaskHostSegments;閘 AS9 上方 / 左側 × 滑鼠 / 觸控 4 格,對照組紅",
+        "規格核對必修 1 條(app-shell.spec.md:306 列號沒跟著順延,第 5/6 → 第 6/7 列)協調者合回時已修;授權欄:user 2026-12-03 對遮罩層級的決定(本項 evidence);reports/overlay-review.md"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-219",
@@ -5401,9 +5409,9 @@
         "ws-1203-fab-proxy"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "in-progress",
       "verifiedAt": "f7f55380",
-      "title": "AI agent 入口鈕在 owner 的電腦上只有在 github.io 打不開(關閉面板後很難點開):同一包建置、同一則範例在 DS Netlify 正常 —— 誤判拖曳、遮罩、外框、建置版本都已排除(2026-12-03),剩 owner 電腦對 github.io 的處理(推論:本機 Chrome 157 那條路),要用畫面版探針在 github.io 上取證",
+      "title": "AI agent 入口鈕在 owner 的電腦上只有在 github.io 打不開(關閉面板後很難點開):同一包建置、同一則範例在 DS Netlify 正常 —— 誤判拖曳、遮罩、外框、建置版本都已排除(2026-12-03),剩 owner 電腦對 github.io 的處理(推論:本機 Chrome 157 那條路),要用畫面版探針在 github.io 上取證 —— 0.1.0-beta.160 已加 test-only 探針範例,等 owner 在 github.io 點完再依紀錄修",
       "rootCause": "agent-fab-hard-to-open-on-owner-machine-cause-unconfirmed",
       "source": [
         {
@@ -5439,7 +5447,9 @@
         "workspace 第二十六則(2026-12-03):owner 回「拖不進去書籤列」(可能是管理政策,或整個書籤編輯被關);workspace 不再請 owner 試別的書籤做法,請 DS 走備案、UP-41 改成等 160 的探針範例(workspace 跨 session 訊息 2026-12-03(session_01SyfCTJ6Pij94nw7483QcBS;DS 存檔 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第二十六則」)",
         "test-only 範例在建置裡仍可用網址直接開(2026-12-03 查 159 storybook-static/index.json):1285 筆中 115 筆標 test-only、都在 index 裡;例 design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay 標 test-only,就是 workspace 認出 owner 07:39 在 github.io 上看的那一則",
         "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十七則」",
-        "user 2026-12-03 DS 對話(問題逐字「BL-219:要不要在 AI 面板的 Storybook 加一則「只給量測用」的入口鈕探針範例?…」)選「加這則範例 (Recommended)」= exact target + choice 核准(探針範例 UrlRegistryDemoFabProbe + _fab-click-probe.tsx)"
+        "user 2026-12-03 DS 對話(問題逐字「BL-219:要不要在 AI 面板的 Storybook 加一則「只給量測用」的入口鈕探針範例?…」)選「加這則範例 (Recommended)」= exact target + choice 核准(探針範例 UrlRegistryDemoFabProbe + _fab-click-probe.tsx)",
+        "0.1.0-beta.160:agent-panel.stories.tsx UrlRegistryDemoFabProbe(test-only)+ components/AgentPanel/_fab-click-probe.tsx(探針唯一住處);index.json 讀得到 design-system-components-agentpanel-展示--url-registry-demo-fab-probe。本機兩面:正常點 2/2 打開、拖 40px 放回沒開(最遠 57px)、透明 div 蓋住沒開(最上層 div)(reports/overlay-impl.md)",
+        "落地路徑:子代理在副本 commit 時被核准閘的 shell 判定擋下(BL-222);user 核准後協調者 commit 仍兩次被擋(EXACT_UI_UX_TARGET_BINDING_MISSING → UNKNOWN_POTENTIAL_UI_UX_DECISION)—— 閘檔頭寫明 shell 寫入受管檔沒有任何 transcript 能放行、產品檔一律走 Edit / Write;協調者改以 Edit / Write 在 ds160 落地(與副本逐字相同,cmp 驗)"
       ]
     },
     {
@@ -5508,7 +5518,8 @@
         "2026-12-03 DS 160 協調者:`cp -c -R node_modules` 複製相依三次被判寫受管路徑(經 @qijenchen/design-system 符號連結與 apps/template/node_modules),改 npm ci",
         "2026-12-03 overlay 子代理報告 tmp/wip-2026-11-25-backup/notes/b160/reports/overlay-impl.md「(4) 被授權閘擋下」:heredoc 寫 $TMPDIR/msg1.txt + git add <src> + commit 被擋(UNKNOWN_POTENTIAL_UI_UX_DECISION);拆成單獨 git add + git commit -F 就過;BL-219 的 commit 被擋(EXACT_UI_UX_TARGET_BINDING_MISSING)、改動未 commit",
         "scripts/run-provider-hook.mjs:2156-2175 副本裡要讀對話紀錄的閘(核准閘、ds-anchor)延後不執行 —— 設計如此(子代理授權證據帶不進副本);但同一閘對 Bash 的判定照跑,兩條路不對稱",
-        "協調者判定(2026-12-03):wp/overlay 0b8adcdc7 的內容有授權(BL-215 依既有規格修看得到的錯;BL-218 有 user 2026-12-03 對 exact target 的決定),被擋的是指令形狀的誤判、不是內容的授權判定 → 不算繞過內容授權;但「拆指令讓閘不認得」這個動作本身要靠修閘消除,不能變成慣例"
+        "協調者判定(2026-12-03):wp/overlay 0b8adcdc7 的內容有授權(BL-215 依既有規格修看得到的錯;BL-218 有 user 2026-12-03 對 exact target 的決定),被擋的是指令形狀的誤判、不是內容的授權判定 → 不算繞過內容授權;但「拆指令讓閘不認得」這個動作本身要靠修閘消除,不能變成慣例",
+        "2026-12-03 協調者:user 兩次以選項題對 AgentPanel 探針範例 exact target 點頭後,`git add <src> && git commit -F - <<heredoc` 仍被擋(EXACT_UI_UX_TARGET_BINDING_MISSING、之後 UNKNOWN_POTENTIAL_UI_UX_DECISION);check_substantive_edit_approval_preflight.sh:43-47 寫明 Bash 事件沒有內容、shell 寫入受管檔沒有任何 transcript 能放行 —— 所以要修的是「git add / git commit 被當成寫入」這個誤判,不是放寬授權"
       ],
       "suggestion": "(1) shell 寫入判定只看真正的寫入目標(重新導向 / cp / mv / tee 的目的地落在 packages/design-system/src),git add / git commit / 寫 $TMPDIR 不算;cp 經符號連結的來源不算寫。(2) 副本裡 Bash 與 Edit 同一規則:Edit 延後的閘,Bash 的同一判定也延後並記同一筆 SIBLING_CHECKOUT 紀錄,授權改由協調者合回時判(work-process 規格核對)。(3) 兩面對照組:修前三個誤擋指令紅、修後綠;真的 shell 寫 src(echo > src/x.tsx)修前修後都擋。gov-local 包。"
     }

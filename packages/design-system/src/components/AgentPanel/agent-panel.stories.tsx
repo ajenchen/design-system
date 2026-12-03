@@ -26,6 +26,7 @@ import {
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { AgentLogo, type AgentLogoState } from './agent-panel-logo'
 import { AgentPanelDock } from './agent-panel-fab'
+import { FabClickProbe } from './_fab-click-probe'
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
@@ -1390,6 +1391,20 @@ export const UrlRegistryDemo: Story = {
     },
   },
   render: () => <UrlRegistryScene />,
+}
+
+// 入口鈕畫面探針(test-only;BL-219,2026-12-03):同一則「網址註冊表」+ 左下角紀錄框,給下游 owner 在 github.io 上取證(那台開不了 DevTools)。
+// story id 已先告訴下游:design-system-components-agentpanel-展示--url-registry-demo-fab-probe —— 改名要同時通知(待辦 BL-219)。
+// 只服務取證、不是讀者範例(story-rules「Technical probe visibility」:不進側欄與 Autodocs,仍在 index / 直連)。探針原文 → ./_fab-click-probe.tsx。
+export const UrlRegistryDemoFabProbe: Story = {
+  name: '入口鈕畫面探針(網址註冊表)',
+  tags: ['test-only'],
+  render: () => (
+    <>
+      <UrlRegistryScene />
+      <FabClickProbe />
+    </>
+  ),
 }
 
 // 同一個世界的第二則示意(2026-09-29,待辦總帳 OE11):任務對話框裡改了標題還沒儲存,代理回覆裡的「我的任務」被點下 ——

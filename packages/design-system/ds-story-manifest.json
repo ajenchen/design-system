@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T23:44:06.938Z"
+    "generatedAt": "2026-12-03T13:08:00.462Z"
   },
   "components": {
     "accordion": {
@@ -82,6 +82,7 @@
           "design-system-components-agentpanel-展示--logo-states",
           "design-system-components-agentpanel-展示--logo-think-stop",
           "design-system-components-agentpanel-展示--url-registry-demo",
+          "design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
           "design-system-components-agentpanel-展示--toolbar-i-18-n",
           "design-system-components-agentpanel-展示--unsaved-changes-guard"
         ],
@@ -2028,5 +2029,5 @@
     }
   },
   "totalComponents": 68,
-  "totalStories": 1151
+  "totalStories": 1152
 }
