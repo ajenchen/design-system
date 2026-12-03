@@ -81,6 +81,8 @@ export function consentCoversHead({ receipt, branch, headSha, productFilesChange
  * 佈景、decorator —— 改了畫面一定變)與 `apps/**` 的 stories(`.storybook/main.ts:20` 的
  * `stories: [...sharedStoryGlobs, '../apps/**\/*.stories.@(tsx|mdx)']` 明確把它們納入)。
  * 漏掉就會出現「畫面明明變了卻不重問」—— 那是 2026-09-02 事故那一格的破口。
+ * test-only 範例不算預覽看得見的內容(BL-097):集合以檔案為單位,story 檔再由下面的 productContentDigest
+ *(`reader-visible-stories-v1`)剝掉標 `tags: ['test-only']` 的量測範例;AGENTS.md 1.5 說的「可見集合」是這兩層合起來。
  */
 export const PRODUCT_VISIBLE = [
   /^packages\/[^/]+\/src\/.*\.(tsx?|jsx?|css|mdx)$/,
