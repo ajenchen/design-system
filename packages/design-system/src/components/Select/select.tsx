@@ -406,7 +406,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
             // + codex cite W3C CSS Overflow / MDN / Mozilla Bug 972664#c1):
             // 原 `inline-flex items-center truncate` 套同一 span,text 變 anonymous flex item →
             // `text-overflow:ellipsis` 對 anonymous item 不 styleable → ellipsis dots 不可見(text 純 clip)。
-            // 對齊 `person-display.tsx:150` 既有 DS canonical:outer flex container + inner truncate 真實 box。
+            // 對齊 `person-display.tsx:161` 既有 DS canonical:outer flex container + inner truncate 真實 box。
             // DS-wide grep 29 個 truncate 都遵此 pattern,只本處違反 — 修齊。
             // 2026-10-13:疊在搜尋框那一格(不是整段):有起始圖示時名字從輸入處開始,不再壓在圖示上。
             <span
