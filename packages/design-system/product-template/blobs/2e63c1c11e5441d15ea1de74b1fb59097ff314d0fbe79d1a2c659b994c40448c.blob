@@ -82,7 +82,8 @@ bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt
 
 換新故事時：
 1. 在故事檔寫 `sound`：每一段的情緒、從哪個 cue 開始，每個 mark 配什麼音效。段的種類不夠用時，在 `score.py` 加一種段（樂器沿用 `audio.py`），並用範例故事證明原本的配樂逐取樣不變。
-2. 驗證（2026-12-04，把配樂改成讀故事的那一次）：範例故事重算 cue 清單和 `sound.json`，`score.py` 和 `audio_cut2.py` 產生的 WAV 跟改之前逐位元組相同；對照組：`key` 改成 `'E'`，WAV 就不同。
+2. **2026-12-04 之前做好、故事還寫在 `Film.tsx` 裡的片**（引擎和故事分開之前），重算配樂時沒有 `sound.json`，`score.py` 會停下來說明。把 `src/story/example.story.ts` 的 `sound` 照抄成 JSON，`sfx` 改成那支片實際的 mark 名稱，用 `--sound <檔>` 給它；段落和調性照範例的，就是改之前內建的那一套。
+3. 驗證（2026-12-04，把配樂改成讀故事的那一次）：範例故事重算 cue 清單和 `sound.json`，`score.py` 和 `audio_cut2.py` 產生的 WAV 跟改之前逐位元組相同；對照組：`key` 改成 `'E'`，WAV 就不同。
 
 **配樂的結構要跟著故事走**：痛點段緊繃、轉折時先靜一下再亮起來、解脫段輕快、回顧段堆高、Logo 收尾。程式生成的配樂不需要授權。如果負責人想要真正授權的曲子，那是預算和授權的決定，要問他。
 

@@ -36,7 +36,7 @@
   - 引擎播哪一支：網址的 `?story=<名稱>`（工具用 `STORY=<名稱>`）；沒指定時，播資料夾裡唯一一支名稱不是 `example` 開頭的故事，沒有就播 `example`。不是 `example` 開頭的故事不只一支時（例：這支片和它比風格用的短故事），沒指定就不播，畫面和工具都會說要指定哪一支，不會不小心播成範例。
   - 產品自己的片，故事檔跟著那支片的文字原始碼放在產品 repo 的 `docs/film/<片名>/video/src/story/`。
 - `src/story/custom/<畫面>.tsx`：只屬於某一支片的畫面（例：範例故事的「被淹沒」`bury.tsx`），由故事裡的 `custom` 鏡頭指名。可以有，但要少。
-- `src/core/cues.ts`：時間軸和 cue 清單，只看故事（純函數：node 也算得出同一份，`scripts/tests/test_story_engine.mjs`）。
+- `src/core/cues.ts`：時間軸和 cue 清單，只看故事（純函數：node 也算得出同一份，`node_modules/@qijenchen/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs`）。
 - `src/Film.tsx`：引擎，每一種鏡頭的畫法；不放任何一支片的內容。
 - `src/lib/anim.ts`：easing、spring、keyframe 等工具。
 - `src/ui/primitives.tsx`：只剩 Logo 和 GradientText。不要在這裡重畫產品的 UI。
@@ -230,7 +230,7 @@ bash scripts/tests/golden_prepare.sh <舊引擎資料夾> <新引擎資料夾> <
 bash scripts/tests/golden_engine.sh <out>/old <out>/new             # 定格、cue 都要完全相同；其他故事照自己的尺寸出定格
 ```
 
-舊引擎資料夾可以從 git 取：`git archive <改之前的 commit> -- <skill>/assets/engine | tar -x -C <dir>`。刻意改畫面的引擎修改，用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格和理由（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。不開瀏覽器的部分（總格數、cue 清單、camlint 報告、原地淡入淡出清單）由 `node scripts/tests/test_story_engine.mjs <空資料夾>` 對照 `assets/engine/test/example-story.golden.json`，設計系統 repo 的 CI 每個 PR 都跑。
+舊引擎資料夾可以從 git 取：`git archive <改之前的 commit> -- <skill>/assets/engine | tar -x -C <dir>`。刻意改畫面的引擎修改，用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格和理由（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。不開瀏覽器的部分（總格數、cue 清單、camlint 報告、原地淡入淡出清單）由 `node node_modules/@qijenchen/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`（在 repo 根目錄跑）對照 `assets/engine/test/example-story.golden.json`，設計系統 repo 的 CI 每個 PR 都跑。
 
 1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
 2. **已完成（2026-12-04）**：故事、鏡頭清單、矩形、`TAKES`、`CUTOUTS`、回顧的影格搬進 `story/example.story.ts`；開場大字、湧入、回顧、片尾寫死的內容改成故事給的參數；「被淹沒」搬到 `story/custom/bury.tsx`。驗證：範例故事 3676 格逐格比對（不開瀏覽器，React 伺服器端算出的畫面結構加上每一個 canvas 繪圖指令）跟分開之前完全相同；對照組：回顧的一格移 1px，312 格被抓到不同。真瀏覽器的逐像素 golden test 要在能開 Chromium 的環境跑（上面三行指令）。

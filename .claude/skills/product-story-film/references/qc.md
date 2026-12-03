@@ -16,7 +16,7 @@
 | 交付前 | `python3 scripts/filmcheck.py video out/film.mp4 --cues out/cues.json` | 見下表 |
 | 交付前，每個移動較多的段落 | `python3 scripts/motioncheck.py out/film.mp4 <開始秒> <長度> [x0 x1]` | 「卡頓」：同方向的「動→停→再動」；每格移動峰值超過約 25px。只是影片端的輔助：只量垂直方向、解析度 2px／格，所以在下面這些段落會誤報——鏡頭每格動不到 2px 時、原地淡入淡出進行中時（例：任務段的對話框淡入）、很多元素各自在動時（通知湧入）。鏡頭路徑有沒有停頓，以 camlint 直接算出來的速度為準 |
 | 修改後 | `python3 scripts/filmcheck.py regress old.mp4 new.mp4 --allow 28-32` | 改到沒被要求改的地方 |
-| 改引擎程式後 | `node scripts/tests/test_story_engine.mjs <空資料夾>`，再跑 `bash scripts/tests/golden_engine.sh <old> <new>`（兩個工作夾用 `golden_prepare.sh` 建，見 edit.md「遷移步驟」） | 重構時改到畫面：前者不開瀏覽器，比範例故事的總格數、cue 清單、camlint 報告；後者用真的瀏覽器逐像素比定格 |
+| 改引擎程式後 | `node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`（在 repo 根目錄跑），再跑 `bash scripts/tests/golden_engine.sh <old> <new>`（兩個工作夾用 `golden_prepare.sh` 建，見 edit.md「遷移步驟」） | 重構時改到畫面：前者不開瀏覽器，比範例故事的總格數、cue 清單、camlint 報告；後者用真的瀏覽器逐像素比定格 |
 
 `filmcheck video` 會檢查：
 

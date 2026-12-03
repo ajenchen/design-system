@@ -2,7 +2,7 @@
 // it; then everything sinks into the dark. No plane is moved, so no edge ever shows: the room defocuses and darkens in
 // place, the pile drifts down and away. The story's custom shot carries everything it draws (`data`); its cues
 // (notif per card, buryStart / sink / buryEnd) are in the story file, so node can compute them too.
-// A film may have one or two views like this (references/edit.md, "目標介面"); keep them few.
+// A film may have one or two views like this (references/edit.md, "故事檔：引擎和故事分開"); keep them few.
 import { clamp, ease, prog, spring } from '../../lib/anim.ts'
 import { H, W, clampCam, frameCam, monotone, type Cam, type Rect } from '../../core/camera.ts'
 import { UICanvas, cutoutUrl, look, moodOf, type CustomViewProps } from '../../Film.tsx'

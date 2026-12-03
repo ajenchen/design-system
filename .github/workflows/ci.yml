@@ -2578,8 +2578,8 @@ jobs:
       #   filmcheck(成片驗收:突跳 / 閃爍 / 黑畫面 / 響度 / 字幕軌)、jumps(原地淡入淡出的長度級距)、motioncheck(動→停→再動)、
       #   srt(字幕跟旁白同一組時間點、重疊才切、缺句停下)、cadence(自己會動的東西動得不規律;含編成 H.264 的成片檢查,
       #   沒有 ffmpeg 時那一段印 NOT RUN、exit 3 —— 這裡有 ffmpeg,exit 3 也是紅);
-      #   self_clocked 判定的紅面(check_self_clocked.py --mutant 在合成影格上兩面:拿掉 rAF 鎖的必判紅、鎖住的不得判紅);
-      #   引擎與故事分開(test_story_engine.mjs,BL-216):範例故事的總格數 / cue 清單 / camlint 報告 / 淡入淡出清單與分開前逐字相同,
+      #   self_clocked 判定的紅面(test_self_clocked_judge:self_clocked/ 那支判定腳本的 --mutant 判法在合成影格上兩面:拿掉 rAF 鎖的必判紅、鎖住的不得判紅);
+      #   引擎與故事分開(test_story_engine,BL-216):範例故事的總格數 / cue 清單 / camlint 報告 / 淡入淡出清單與分開前逐字相同,
       #   9:16 範例故事照自己的尺寸排得出來(合成 take 要 Pillow,所以在這個 job)。
       - name: Product film skill media self-tests (numpy, Pillow, ffmpeg)
         run: |

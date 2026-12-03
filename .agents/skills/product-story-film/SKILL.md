@@ -197,6 +197,6 @@ description: 用產品 repo 跑起來的真實介面，做出有故事、打中�
 | `docs/film/<片名>/`（產品 repo） | 這個 repo 已經認可的成片：旁白和字幕文字（`narration.json`）、回饋紀錄、故事檔、take 腳本。清單在 `docs/film/product-facts.md` |
 | `scripts/score.py` `audio.py` `audio_cut2.py` | 配樂和音效，依故事檔的 `sound` 編排（sound.md） |
 | `scripts/words.py` | 沒有 DOM 可量時，量文字片段的座標 |
-| `scripts/tests/` | 工具自測、引擎的 golden test（`golden_prepare.sh` `golden_engine.sh`，要 Chromium）、合成 take；`test_story_engine.mjs` 不開瀏覽器比範例故事的 cue 清單和 camlint 報告；`test_layout_check.cjs` 驗版面體檢的判準；`self_clocked.sh` 用真的 Chromium 驗擷取工具的鎖定和版面體檢。設計系統 repo 的 CI 每個 PR 跑：`verify-browser-film` 跑 `self_clocked.sh`、`test_story_engine` 與 `test_filmcheck` `test_jumps` `test_motioncheck` `test_srt` `test_cadence` `test_self_clocked_judge`，不需要瀏覽器的自測（含 `test_layout_check`）在 verify-static |
+| `scripts/tests/` | 工具自測、引擎的 golden test（`golden_prepare.sh` `golden_engine.sh`，要 Chromium）、合成 take；`test_story_engine` 不開瀏覽器比範例故事的 cue 清單和 camlint 報告；`test_layout_check.cjs` 驗版面體檢的判準；`self_clocked.sh` 用真的 Chromium 驗擷取工具的鎖定和版面體檢。設計系統 repo 的 CI 每個 PR 跑：`verify-browser-film` 跑 `self_clocked.sh`、`test_story_engine` 與 `test_filmcheck` `test_jumps` `test_motioncheck` `test_srt` `test_cadence` `test_self_clocked_judge`，不需要瀏覽器的自測（含 `test_layout_check`）在 verify-static |
 | `assets/engine/` | 剪輯引擎；故事在 `src/story/`（內建一支中性的範例故事：虛構的 Acme 團隊上線前的一句承諾，只示範每一種鏡頭，品牌和 logo 都是佔位，風格只屬於範例故事；另有它的 9:16 短版） |
 | `assets/takes-examples/` | 範例故事的 take 腳本（示範擷取 API；網址、標籤和示範資料只是示意） |

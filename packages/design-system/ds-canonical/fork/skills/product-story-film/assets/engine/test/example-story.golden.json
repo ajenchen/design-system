@@ -1,5 +1,5 @@
 {
- "source": "The example story computed by the engine BEFORE the engine / story split (Film.tsx at f83455669, story written into it), from the metas of scripts/tests/make_synthetic_takes.py (default takes). scripts/tests/test_story_engine.mjs requires the split engine to compute exactly this: total frames, the cue list, the camlint report and the dissolve list.",
+ "source": "The example story computed by the engine BEFORE the engine / story split (Film.tsx at f83455669, story written into it), from the metas of scripts/tests/make_synthetic_takes.py (default takes). packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs requires the split engine to compute exactly this: total frames, the cue list, the camlint report and the dissolve list.",
  "total": 3676,
  "cues": [
   {
