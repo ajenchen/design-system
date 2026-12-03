@@ -20,10 +20,10 @@
 // Run: `node scripts/hover-reveal-no-reserve-invariant.mjs [--selftest | --control]`(要 storybook-static)
 //
 // @gate-contract
-//   保證: 側欄列尾 ⋯ / +、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、格內編輯鉛筆(網址格、標題格)、DataTable 表頭 ⌄
+//   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、格內編輯鉛筆(網址格、標題格)、DataTable 表頭 ⌄
 //         沒出現時不佔位(內容用滿整列 / 整格),出現時內容截斷讓位,鍵盤走得到而且走到就出現。
 //   紅: --selftest 判定表:只切透明度、只藏不讓(寬 0 但內容沒拿回)、出現時壓到字、鍵盤走不到 / 走到沒出現、少一個表面,各必紅;
-//       --control 在真建置上注入「收起照樣佔寬」的 CSS → 六個表面的 C 全紅(證明量得到佔位);
+//       --control 在真建置上注入「收起照樣佔寬」的 CSS → 每個表面的 C 全紅(證明量得到佔位);
 //       meta-test scripts/test-hover-reveal-no-reserve-invariant.mjs 跑 --selftest 與現況兩面。
 //   綠: 修後建置必綠;先等 story 裡的後綴本身(openStory waitFor),量 computed 寬 / opacity 與 getBoundingClientRect
 //       (hover 回饋不做過渡,兩幀後即穩態),重跑結果相同;找不到後綴 / 內容格 = 儀器失效(exit 1),不是產品裁決。
@@ -61,6 +61,8 @@ export function judge(rows, expectedNames) {
 // keyStart:鍵盤路線的起點。'row' = 列本身(側欄是列鈕);其他字串 = 在列裡找的選擇器;`doc:` 開頭 = 整頁找。
 const SURFACES = [
   { name: '側欄列尾 ⋯ / +', id: 'design-system-components-sidebar-展示--mixed-content', suffix: '[data-sidebar="menu-inline-actions"][data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },
+  // SidebarMenuAction showOnHover(絕對定位的單顆動作鈕;2026-12-04 規格核對必修 2 補進來 —— 之前只切透明度、列一直預留)
+  { name: '側欄 SidebarMenuAction(showOnHover)', id: 'design-system-components-sidebar-展示--action-hover-state', suffix: '[data-sidebar="menu-action"][data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },
   { name: '樹狀列尾動作', id: 'design-system-components-treeview-展示--row-actions', suffix: '[data-tree-row]:not([aria-expanded]) > [data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },
   { name: '選單項列尾(AI 對話列)', id: 'design-system-components-agentpanel-展示--history-open', suffix: '[cmdk-item] [data-hover-reveal]', keyStart: 'doc:[cmdk-input]', keys: ['ArrowRight'] },
   { name: '格內鉛筆(網址格)', id: 'design-system-components-datatable-展示--inline-edit', suffix: '[data-cell-id] [data-hover-reveal]', keyStart: 'a', keys: ['Tab'] },
@@ -108,6 +110,8 @@ const CONTROL = process.argv.includes('--control')
 const CONTROL_CSS = [
   '.hover-reveal-collapsed{width:auto!important;overflow:visible!important;margin-inline-end:0!important}',
   '[data-sidebar="menu-button"][style*="--sidebar-inline-actions-reserve"]{padding-right:var(--sidebar-inline-actions-reserve)!important}',
+  // SidebarMenuAction showOnHover:修前列鈕一直讓出 --sidebar-menu-action-reserve
+  'li:has(> [data-sidebar="menu-action"][data-hover-reveal]) > [data-sidebar="menu-button"]{padding-right:var(--sidebar-menu-action-reserve)!important}',
   '[data-col-menu]:not([data-hover-reveal]){width:auto!important;margin-inline-start:.5rem!important}',
 ].join('\n')
 
@@ -126,7 +130,7 @@ const away = async () => { await pg.mouse.move(VW - 2, VH - 2); await frames() }
 
 // 頁內:後綴 → 列(側欄 = 同一個 li 的列鈕,後綴絕對定位在它外面)→ 內容格(列裡撐滿的那一格)
 const IN_PAGE = `
-window.__hrRowOf = (s) => s.matches('[data-sidebar="menu-inline-actions"]') ? s.closest('li')?.querySelector('[data-sidebar="menu-button"]') : s.parentElement
+window.__hrRowOf = (s) => s.matches('[data-sidebar="menu-inline-actions"], [data-sidebar="menu-action"]') ? s.closest('li')?.querySelector('[data-sidebar="menu-button"]') : s.parentElement
 window.__hrContentOf = (row, s) => row ? [...row.children].find((c) => c !== s && !c.contains(s) && getComputedStyle(c).position !== 'absolute' && parseFloat(getComputedStyle(c).flexGrow) >= 1) : null
 window.__hrGeom = (s) => {
   const row = window.__hrRowOf(s); const content = window.__hrContentOf(row, s)

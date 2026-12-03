@@ -374,6 +374,7 @@ export const IconCollapse: Story = {
 // SidebarMenuAction 的 hover 階梯證據。2026-09-24 起它委派 `ItemInlineActionButton`(不再手刻),
 // 所以這則同時是「委派後幾何正確」的視覺回歸樣本:16 圖示 / 18 懸停底色。
 // 用 public Sidebar composition render 真實 row/action 關係,不直接複製 action class。
+// 第二列 = `showOnHover`(滑過才出現):沒出現不佔位、出現時字讓位(BL-221),scripts/hover-reveal-no-reserve-invariant.mjs 量這一列。
 export const ActionHoverState: Story = {
   name: '側邊欄動作懸停狀態',
   tags: ['test-only'],
@@ -386,6 +387,12 @@ export const ActionHoverState: Story = {
               產品路線圖
             </SidebarMenuButton>
             <SidebarMenuAction icon={MoreVertical} aria-label="更多產品路線圖操作" data-visual-hover-target />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton id="release-checklist" startIcon={Folder}>
+              發布前檢查清單
+            </SidebarMenuButton>
+            <SidebarMenuAction icon={MoreVertical} showOnHover aria-label="更多發布前檢查清單操作" />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarProvider>

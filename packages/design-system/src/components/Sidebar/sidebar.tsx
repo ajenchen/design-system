@@ -1614,7 +1614,12 @@ const sidebarMenuButtonVariants = cva(
     // 列裡放了 SidebarMenuAction(絕對定位在列尾)→ 右內距讓出:loose(動作到列右緣)+ 動作寬 + loose(動作到字的最小距離 = 列的右內距,
     // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。值由 SidebarMenuButton 依 size 寫在 --sidebar-menu-action-reserve。
     // 修前是 shadcn 帶進來的 pr-8(32):md 標準 = 16 + 16 圖示 + 0,字可以貼到動作;寬鬆 loose 24 → 32 − 24 − 16 = −8,字跑到動作底下。
-    "group-has-[[data-sidebar=menu-action]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+    // 常駐的一直讓出;`showOnHover`(帶 data-hover-reveal)**沒出現不佔位**,只在出現時讓出(BL-221,item-anatomy.spec.md
+    // 「滑過才出現的列尾後綴:沒出現不佔位」)—— 出現條件同 SidebarMenuButton 的 revealReserve(滑過這一列 / 列裡有鍵盤焦點 / 它的選單開著)。
+    "group-has-[[data-sidebar=menu-action]:not([data-hover-reveal])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+    "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-hover/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+    "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+    "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
     // 列裡放了 SidebarMenuBadge(同樣絕對定位在列尾)→ 同一條讓出:loose + 徽章寬 + loose(2026-12-03 BL-067;徽章寬由徽章自己量、寫在列上,
     // 見 SidebarMenuBadgeWidthContext;量到之前 0 —— 徽章掛上時就量,畫面更新前定案)。修前不讓,徽章壓在長標籤上。
     "group-has-[[data-sidebar=menu-badge]]/menu-item:pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))]",
@@ -1956,16 +1961,22 @@ SidebarMenuButton.displayName = "SidebarMenuButton"
 const SidebarMenuAction = React.forwardRef<
   HTMLButtonElement,
   Omit<ItemInlineActionButtonProps, "size"> & { showOnHover?: boolean }
->(({ className, showOnHover = false, ...props }, ref) => (
+>(({ className, style, showOnHover = false, ...props }, ref) => (
   <ItemInlineActionButton
     ref={ref}
     data-sidebar="menu-action"
+    // 滑過才出現:沒出現不佔位(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)—— 兩態同 ItemSuffix hoverReveal 的
+    // `hover-reveal-collapsed` / `hover-reveal-expanded`(styles/base.css),出現條件逐字同 SUFFIX_HOVER_REVEAL_BY_GROUP["menu-item"]
+    // (滑過這一列 / 列裡有鍵盤焦點)+ 它自己的選單開著;列鈕的右內距只在同一組條件下讓出(上方 cva 的 data-hover-reveal 那三條)。
+    // 寬交給這兩態(收起 0、出現 = 圖示寬):拿掉 primitive 寫在 style 的固定寬,inline style 會蓋過 class。修前只切透明度、列一直預留。
+    data-hover-reveal={showOnHover ? "" : undefined}
+    style={showOnHover ? { width: undefined, ...style } : style}
     className={cn(
       "absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2",
       "group-data-[collapsible=icon]:hidden",
       showOnHover &&
-        "group-has-[:focus-visible]/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 peer-data-[active=true]/menu-button:text-foreground md:opacity-0",
-      // 鍵盤那一條用 has-[:focus-visible] 不用 focus-within(2026-10-21,r1b DT-06 同族):滑鼠點一下選單鈕 focus-within 就成立,
+        "hover-reveal-collapsed group-hover/menu-item:hover-reveal-expanded group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:hover-reveal-expanded [&[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded peer-data-[active=true]/menu-button:text-foreground",
+      // 鍵盤那一條用 :focus-visible:not([data-pointer-focus]) 不用 focus-within(2026-10-21,r1b DT-06 同族):滑鼠點一下選單鈕 focus-within 就成立,
       // 動作鈕會一直亮到焦點離開 —— 理由同 patterns/element-anatomy/item-anatomy.tsx SUFFIX_HOVER_REVEAL_BY_GROUP
       // 當前項旁的動作鈕:靜止已是 foreground(上一行),滑過 / 按下**釘住 foreground**,不讓 ItemInlineActionButton 的
       // `hover:/active:text-fg-secondary` (0,2,0) 把它降回一階(2026-09-25 合成情境量測:淺 #252525→#545454、深 #FFFFFF→#E1E1E1;目前 DS 內無 showOnHover 消費者)。

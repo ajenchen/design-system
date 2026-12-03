@@ -862,8 +862,7 @@ export const REVEAL_WHILE_POPUP_OPEN = "has-[[aria-haspopup][aria-expanded=true]
 const SUFFIX_HOVER_REVEAL_BASE = "hover-reveal-collapsed has-[[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded"
 
 /**
- * 各組的出現條件 = 滑過那一列 / 那一列裡有**鍵盤**焦點。每一組同一個寫法,只換群組名(Tailwind 要字面字串,所以逐組寫出;
- * `scripts/hover-reveal-no-reserve-invariant.mjs` 靜態段逐組比對「換掉群組名後逐字相同」—— 一條規則、一份實作)。
+ * 各組的出現條件 = 滑過那一列 / 那一列裡有**鍵盤**焦點。每一組同一個寫法,只換群組名(Tailwind 要字面字串,所以逐組寫出)。
  * 鍵盤 = `:focus-visible:not([data-pointer-focus])`,與全域焦點框同一個定義(styles/base.css;3f G-16:按著修飾鍵點下去也是滑鼠點)。
  * 不用 focus-within:滑鼠點一下也成立,點過之後一直亮到焦點離開(r1b DT-06)。
  */
