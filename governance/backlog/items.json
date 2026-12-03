@@ -5685,6 +5685,20 @@
         "0.1.0-beta.160 gov-local 規格核對 N3(notes/b160/reports/gov-local-review.md:66,B12–B15、B17、A11、A17):修前就有,不是本包造成;再驗段補 find -delete / -fprint / -ok 沒有 > 時第一道就放行(修前也一樣)"
       ],
       "suggestion": "bash_cmd_writes 與 approval-evidence.mjs#bashCommandWriteAnalysis 補這幾種句型,每種一格兩面探針。價值閘 recordOnly:hook 是寫入當下的加速器、不是信任邊界(CLAUDE.md「Hooks」),最終判定在 CI 與受保護分支"
+    },
+    {
+      "id": "BL-230",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "「Authority governance anchor」(pull_request_target)在 0.1.0-beta.160 的 PR #187 每一輪都 startup_failure,沒有任何 job 啟動;b157–b159 的 PR 全綠",
+      "rootCause": "governance-anchor-pr-target-startup-failure",
+      "evidence": [
+        "GitHub API workflows/governance-anchor.yml/runs?branch=pkg/b160:2026-12-03T11:18(43423d4a4,PR 建立)到 20:42(443535c54)共 11 輪全部 startup_failure;pkg/b159 2026-12-02 三輪 success、pkg/b158 34 輪 success。workflow 檔最後一次改在 c1df8a4e8(#179),兩支 actions 的 pin 與 ci.yml 相同(ci.yml 照常啟動)。不是合併必過的檢查(ruleset required 只有「Verify(tsc+tests+compile+build)」,governance/memory/reference_auto_mode_sandbox_boundaries.md:70),但它產出 App-pinned「Immutable consumer snapshot」那條 context 的權威結果,這一版等於沒有"
+      ],
+      "suggestion": "pull_request_target 取 base(main f7f55380a)的 workflow:先比 b159 最後一次 success 的 base 與 f7f55380a 之間 .github/ 與 repo 設定的差異;startup_failure 在 UI 有一行原因(API 拿不到),用有權限的讀法取 check-suite 或 run 的錯誤訊息;修好後讀回 PR #187 下一輪是 success"
     }
   ]
 }
