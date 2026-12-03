@@ -61,6 +61,7 @@ export const KEY_PACKAGES = ['@radix-ui/react-popover', '@radix-ui/react-popper'
  */
 export const RANGE_LATEST_LANE = [
   { gate: 'calendar-outside-dismiss-invariant.mjs', args: [] },
+  { gate: 'inner-click-outside-dismiss-invariant.mjs', args: [] },
   { gate: 'overlay-cover-anchor-invariant.mjs', args: [] },
   { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'] },
   { gate: 'data-table-click-outside-invariant.mjs', args: [] },

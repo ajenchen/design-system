@@ -1729,6 +1729,11 @@ jobs:
           # click / mousedown / mouseup / pointerup 都冒泡到 document(Radix popover 1.3 起延到 click 才判點外,任何一個被擋就不關)、不多新增;點空白是對照列。
           # 不需要 storybook,判定 + 對照組(5 個突變)本機合計約 20 秒 → 只在第 0 格跑(同上一支,閘自己依 --shard 判斷)。
           node scripts/calendar-outside-dismiss-invariant.mjs --selftest --shard="$SHARD"
+          # 浮層開著時點元件裡另有自己動作的零件(2026-12-04 BL-214 同族,M10「同族全修」;item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列):
+          # Tag / 頭像 ×、一鍵清空 ×、Combobox 欄位內搜尋框、LinkInput 鉛筆、FileItem / FileUpload 動作、TreeView 箭頭與列、DataTable 勾選 / 單選 / 選取格 /
+          # 全選 / 巢狀列箭頭、AgentPanel 歷史列改名 / 刪除 → 開著的 Popover 關、四個事件到 document、零件動作剛好一次、宿主不跟著做;
+          # 另做 DS 原始碼 stopPropagation() 逐檔盤點(腳本 ALLOWED_STOPS,新增一處就紅)。不需要 storybook;突變依 --shard 平均分到各格,基準只在第 0 格(同上方 job 註解)。
+          node scripts/inner-click-outside-dismiss-invariant.mjs --selftest --shard="$SHARD"
           # 試算表點外清除認本表(2026-11-03;同一個形狀的第三處):同一頁兩張試算表時點另一張表的格、表格裝在另一張表的格子裡時點外層表格,
           # 本表的游標與區間都要清掉(修前只認「任何一張表的外框」,兩種都留著);點頁面空白與 Shift+點本表是對照列。不需要 storybook;
           # 判定 + --selftest 一個根因突變,本機合計約 30 秒 → 只在第 0 格跑(同上一支,閘自己依 --shard 判斷)。

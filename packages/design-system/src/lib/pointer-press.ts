@@ -56,13 +56,25 @@ export function pressLandedInDom(event: DomPressEvent): boolean {
  * (`@radix-ui/react-dismissable-layer` 1.2.1 `deferPointerDownOutside`:「wait for the interaction's click event before dispatching,
  * allowing third-party code to stop propagation of later events and cancel dismissal」)—— 子元素擋掉冒泡 = 叫別人開著的浮層不要關。
  * DS 擋冒泡原本只是不讓容器接到(例:點月曆事件不變成在這天新增),不是要留住別的浮層,所以改由容器自己判。
- * 宿主:Calendar 月格 / 時間格 / 全天列(`components/Calendar/calendar-grid-helpers.ts` `CALENDAR_OWN_CLICK`)。
+ * 宿主:Calendar 月格 / 時間格 / 全天列(`components/Calendar/calendar-grid-helpers.ts` `CALENDAR_OWN_CLICK`);
+ * 2026-12-04 同族全修(BL-214,M10):觸發欄位的開關(`FIELD_TRIGGER_OWN_CLICK`:SelectMenu / DatePicker)、FileItem 整列、
+ * TreeView 列(展開箭頭)、AgentPanel 對話紀錄列、DataTable 選取格 / 表頭全選格 / 巢狀列箭頭所在的格。
+ * 全 DS 的 click 一律不擋冒泡;僅有的例外(鍵盤、拖曳 / 長按後吞掉的那一下、同原生 disabled 的鈕)與理由逐檔列在
+ * 閘 `scripts/inner-click-outside-dismiss-invariant.mjs` 的 ALLOWED_STOPS,新增一處擋冒泡就紅。
  */
 export function pressLandedOnInner(event: DomPressEvent, selector: string): boolean {
   if (!(event.target instanceof Element)) return false
   const hit = event.target.closest(selector)
   return hit !== null && hit !== event.currentTarget && event.currentTarget.contains(hit)
 }
+
+/**
+ * 觸發欄位(Radix `PopoverTrigger asChild`)裡另有自己動作的零件:Tag 與頭像的移除 ×(`data-collection-remove`)、一鍵清空 ×
+ * (`data-field-clear`,`components/Field/field-clear-button.tsx`)、Combobox 欄位內搜尋框(`data-field-own-click`,點了 = 打開、不是開關)。
+ * 觸發欄位的 click 落在它們上面時不開關浮層(`preventDefault`:Radix 組合 handler 時,consumer 先跑、`defaultPrevented` 就不跑自己的開關),
+ * 取代零件上的 stopPropagation(2026-12-04 BL-214 同族)。刻意不用泛用的 `button`:清單只收原本擋冒泡的那幾種零件,欄位裡其他按鈕維持原本的行為。
+ */
+export const FIELD_TRIGGER_OWN_CLICK = '[data-collection-remove], [data-field-clear], [data-field-own-click]'
 
 /**
  * 容器裡本身可操作、照它自己行為走的東西:按它不擋預設(按鈕照常聚焦與啟動 / 輸入框放插入點、拖曳選字 / 連結照常)。

@@ -256,8 +256,8 @@ function SelectedValuePrefix({ icon: Icon, iconClassName, startContent, iconSize
  * Inline clear button for Select trigger.
  * Native + Custom 兩變體統一消費;× 本身與「焦點交接 → 清」是 Field 家族共用的一份(`../Field/field-clear-button.tsx` FieldClearButton,
  * 2026-11-21 LINK-CLEAR 收成一份),這裡只加 Select 自己的外層(`relative z-10`:畫在原生 / tag 模式那層透明 `<select>` 上面)與 label。
- * 差別僅 onClick 內是否 stopPropagation(Custom trigger 是 combobox `<div>`,點 clear 不可冒泡到打開 menu;Native `<select>` 自有原生
- * 行為,不需 stopPropagation)。
+ * 兩變體同一顆;Custom trigger(combobox `<div>`)點 clear 不開關 menu 由觸發欄位自己略過(SelectMenu `handleTriggerClick` 認 FieldClearButton
+ * 的 `data-field-clear`;2026-12-04 BL-214 前是在 × 上擋冒泡,擋了別的浮層「點外面關閉」會失效)。
  *
  * 消費的 SSOT:
  * - components/Field/field-clear-button.tsx → FieldClearButton(ItemInlineAction + keepFieldFocusBeforeUnmount)
@@ -266,7 +266,6 @@ function SelectClearButton({
   size,
   onClear,
   focusOwner,
-  stopPropagation = false,
 }: {
   size: 'sm' | 'md' | 'lg'
   onClear: () => void
@@ -275,7 +274,6 @@ function SelectClearButton({
    * (field-wrapper.tsx `keepFieldFocusBeforeUnmount`;2026-09-30 前鍵盤按「清除選取」後焦點落在 body)。
    */
   focusOwner: FieldClearFocusOwner
-  stopPropagation?: boolean
 }) {
   // 清除鈕的讀屏名稱:I18nProvider `select.clear` → 預設「清除選取」
   const { t } = useI18n()
@@ -286,7 +284,6 @@ function SelectClearButton({
         label={t('select', 'clear', '清除選取')}
         onClear={onClear}
         focusOwner={focusOwner}
-        stopPropagation={stopPropagation}
       />
     </span>
   )
@@ -870,7 +867,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     // 清單開著時反白回第一列(2026-10-07 待辦總帳 K2,select-menu-keyboard.ts moveHighlightToFirst)
     const clearValue = () => { setValue(''); setSearch(''); if (open) moveHighlightToFirst(listboxId) }
     const clearEl = showClear ? (
-      <SelectClearButton size={size ?? 'md'} onClear={clearValue} stopPropagation
+      <SelectClearButton size={size ?? 'md'} onClear={clearValue}
         focusOwner={(button) => button.closest<HTMLElement>('[role="combobox"]')} />
     ) : null
 

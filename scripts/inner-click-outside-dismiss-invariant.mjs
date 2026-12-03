@@ -1,0 +1,547 @@
+#!/usr/bin/env node
+/**
+ * @gate-contract
+ *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
+ *        Combobox 欄位內的搜尋框、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、
+ *        DataTable 的勾選框 / 單選鈕 / 選取格空白處 / 表頭全選框 / 巢狀列展開箭頭、AgentPanel 歷史列的改名 / 刪除 —— 那個浮層照「點外面關閉」關掉;
+ *        同時零件與宿主的分工不變:零件自己的動作剛好做一次,宿主不跟著再做一次(欄位不開關選單、整列不開檔、樹不選列、勾選不切兩次、
+ *        格子不進編輯 / 不放格游標、歷史列不選那一段對話)。
+ *        每一列直接量 Radix 判「外面的點擊有沒有被攔下」的那幾個事件 —— pointerup / mousedown / mouseup / click 都冒泡到 document
+ *        (`@radix-ui/react-dismissable-layer` 1.2.1 `usePointerDownOutside`:其中任一個在 document 冒泡階段沒收到 = 被攔下、不關;
+ *        `@radix-ui/react-popover` 1.3.1 起 PopoverContent 開 `deferPointerDownOutside`)。浮層實際有沒有關另外直接量。
+ *        規則:`patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」Inline Action 列(不用 stopPropagation,宿主略過)、
+ *        `lib/pointer-press.ts` `pressLandedOnInner`(判準)、`patterns/overlay-surface/overlay-surface.spec.md`「Esc / 點外面關閉」。
+ *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS):零件擋冒泡(2026-12-04 前的寫法)、
+ *        宿主不略過落在零件上的點擊;每個突變必須**剛好**紅它負責的那幾列;契約列每一條都要被某個突變宣告會紅(靜態,分片也算得出)。
+ *   綠: 現行原始碼每列都量到且符合;對照列(點整列開檔、點歷史列選對話、點資料格進編輯 —— 修前就對)在現行原始碼與每個突變上都綠。
+ *        harness 載不起來 / 目標找不到或被蓋住 / 浮層一開始就沒開 / 前置動作沒做到 = 儀器失效(INSTRUMENT-FAIL,exit 1)。
+ *   版本: 每一趟印出這棵樹解析到的 @radix-ui/react-popover / react-dismissable-layer 版本。DS 鎖檔(1.1.15 / 1.1.11)上「浮層有沒有關」擋冒泡也會關
+ *        (按下就關),所以契約以「事件到得了 document」為準、兩版都會紅;CI 另在範圍內最新依賴上跑一次判定(`scripts/ds-range-latest-root.mjs`)。
+ *   註: 2026-12-04 新增(BL-214 同族,M10「同族全修」:2026-12-03 修了月曆,規格核對必修 5 在範圍內最新 Radix 上實測 Tag × / TreeView 列同病)。
+ *        逐個呼叫點的判定(哪些改、哪些照留與理由)在 `lib/pointer-press.ts` `pressLandedOnInner` 註解與本批交接報告。
+ *        不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`)。
+ *
+ * ── 判定表(列名 = <家族>-<點哪裡>;每列都另驗「來源」關、四個事件到 document)──
+ *   F-tag-x / F-people-x           Combobox Tag × / PeoplePicker 頭像 × → 移除那一個(onChange 1 次)、欄位選單不開
+ *   F-combobox-clear / F-select-clear / F-date-clear / F-range-clear / F-time-clear   一鍵清空 × → 清空(onChange 1 次)、欄位浮層不開
+ *   F-combobox-input               選單開著時點欄位內的搜尋框 → 選單仍開著(點搜尋框 = 打開,不是開關)
+ *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
+ *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
+ *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
+ *   T-chevron / T-row              TreeView 展開箭頭 → 展開、不選列;點列 → 選那一列 1 次
+ *   D-check / D-cell / D-header / D-radio   DataTable 勾選框 / 選取格空白處 / 表頭全選框 / 單選鈕 → 選取剛好變一次
+ *   D-expander-edit / D-expander-sheet      巢狀列展開箭頭 → 展開;點格即編輯的表不進編輯、試算表不放格游標
+ *   A-rename / A-delete            AgentPanel 歷史列的改名 / 刪除 → 開對應對話框、不選那一段對話
+ *   C-file-row / C-agent-row / C-dt-edit-cell   [對照] 點整列開檔 1 次 / 點歷史列選對話 1 次 / 點一般資料格進編輯(修前就對;證明量具看得到「關」與宿主動作)
+ *
+ * 用法:
+ *   node scripts/inner-click-outside-dismiss-invariant.mjs                判定(現行原始碼)
+ *   node scripts/inner-click-outside-dismiss-invariant.mjs --selftest     對照組(全部單一根因突變;基準 = 一趟完整判定)
+ *   node scripts/inner-click-outside-dismiss-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:第 i 個突變在 i mod n = k 那一片;基準與宣告覆蓋只在第 0 片
+ *   node scripts/inner-click-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
+ */
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from './lib/launch-browser.mjs'
+import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, dsSourceDir, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
+
+const SELFTEST = process.argv.includes('--selftest')
+/** `--shard=<k>/<n>`:突變平均分到各片(第 i 個突變在 i mod n 那一片);基準只在第 0 片 */
+const SHARD = (() => {
+  const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
+  if (raw == null) return null
+  const m = /^(\d+)\/(\d+)$/.exec(raw)
+  if (!m || +m[1] >= +m[2]) { console.error(`✗ --shard=${raw} 格式錯(要 k/n、0 ≤ k < n)`); process.exit(1) }
+  return { k: +m[1], n: +m[2] }
+})()
+const SOURCE_ROOT = resolveSourceRoot()
+const VIEWPORT = { width: 1280, height: 900 }
+
+// ── 列的判定(s = 頁面快照 window.__snap())──
+const calls = (s, k) => (s.log[k] ?? []).length
+const last = (s, k) => (s.log[k] ?? []).at(-1)
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const ids = (sel) => (sel?.mode === 'include' ? [...sel.ids].sort() : null)
+const fieldQuiet = (s) => s.fieldOpen === 0 && s.poppers === 0
+
+const ROWS = {
+  'F-tag-x': { scene: 'fields', target: { sel: '[data-gate-field="tags"] [data-collection-remove]' },
+    title: 'Combobox:點 Tag 的 × → 移除那一個、選單不開', ok: (s) => calls(s, 'tags') === 1 && same(last(s, 'tags'), ['b']) && fieldQuiet(s) },
+  'F-people-x': { scene: 'fields', hover: { sel: '[data-gate-field="people"] .group\\/avatar' }, target: { sel: '[data-gate-field="people"] .group\\/avatar [data-collection-remove]' },
+    title: 'PeoplePicker:點頭像的 × → 移除那一位、選單不開', ok: (s) => calls(s, 'people') === 1 && last(s, 'people')?.length === 1 && s.fieldOpen === 0 },
+  'F-combobox-clear': { scene: 'fields', target: { sel: '[data-gate-field="tags-clear"] [data-field-clear] button' },
+    title: 'Combobox:點一鍵清空 × → 清空、選單不開', ok: (s) => calls(s, 'tags2') === 1 && same(last(s, 'tags2'), []) && fieldQuiet(s) },
+  'F-select-clear': { scene: 'fields', target: { sel: '[data-gate-field="owner"] [data-field-clear] button' },
+    title: 'Select:點一鍵清空 × → 清空、選單不開', ok: (s) => calls(s, 'owner') === 1 && !last(s, 'owner') && fieldQuiet(s) },
+  'F-date-clear': { scene: 'fields', target: { sel: '[data-gate-field="due"] [data-field-clear] button' },
+    title: 'DatePicker:點一鍵清空 × → 清空、日曆不開', ok: (s) => calls(s, 'due') === 1 && !last(s, 'due') && fieldQuiet(s) },
+  'F-range-clear': { scene: 'fields', target: { sel: '[data-gate-field="trip"] [data-field-clear] button' },
+    title: 'DatePicker.Range:點一鍵清空 × → 清空、日曆不開', ok: (s) => calls(s, 'trip') === 1 && !(last(s, 'trip') ?? []).some(Boolean) && fieldQuiet(s) },
+  'F-time-clear': { scene: 'fields', target: { sel: '[data-gate-field="at"] [data-field-clear] button' },
+    title: 'TimePicker:點一鍵清空 × → 清空、面板不開', ok: (s) => calls(s, 'at') === 1 && !last(s, 'at') && fieldQuiet(s) },
+  'F-combobox-input': { scene: 'fields', pre: 'open-search', target: { sel: '[data-gate-field="tags-search"] [data-field-own-click]' },
+    title: 'Combobox:選單開著時點欄位內的搜尋框 → 選單仍開著', ok: (s) => calls(s, 'search') === 0 && s.fieldOpen === 1 },
+  'L-link-edit': { scene: 'link', target: { sel: '[data-gate="link"] [data-link-edit]' },
+    title: 'LinkInput:點檢視態的鉛筆 → 進編輯 1 次', ok: (s) => calls(s, 'linkEdit') === 1 },
+  'I-file-hover': { scene: 'file', hover: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' }, target: { sel: '[data-gate="file"] button[aria-label^="下載"]' },
+    title: 'FileItem:點滑過出現的下載鈕 → 下載 1 次、不開檔', ok: (s) => calls(s, 'download') === 1 && calls(s, 'open') === 0 },
+  'I-file-action': { scene: 'file', target: { sel: '[data-gate="file"] [data-file-item-actions] button' },
+    title: 'FileItem:點 actions 裡的刪除鈕 → 刪除 1 次、不開檔', ok: (s) => calls(s, 'del') === 1 && calls(s, 'open') === 0 },
+  'C-file-row': { scene: 'file', control: true, target: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' },
+    title: 'FileItem:點整列(檔名)→ 開檔 1 次', ok: (s) => calls(s, 'open') === 1 && calls(s, 'download') === 0 && calls(s, 'del') === 0 },
+  'U-remove': { scene: 'upload', target: { sel: '[data-gate="upload"] [data-collection-remove]' },
+    title: 'FileUpload:點清單的移除 × → onRemove 1 次', ok: (s) => calls(s, 'remove') === 1 },
+  'T-chevron': { scene: 'tree', target: { sel: '[data-gate="tree"] [data-tree-chevron]' },
+    title: 'TreeView:點展開箭頭 → 展開、不選列', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeSel') === 0 },
+  'T-row': { scene: 'tree', target: { text: '品牌素材', within: '[data-gate="tree"]' },
+    title: 'TreeView:點列 → 選那一列 1 次', ok: (s) => calls(s, 'treeSel') === 1 && same(last(s, 'treeSel'), ['brand']) },
+  'D-check': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="cell"] [role="checkbox"]' },
+    title: 'DataTable:點列的勾選框 → 選取那一列(變一次)', ok: (s) => calls(s, 'sel') === 1 && same(ids(last(s, 'sel')), ['r1']) },
+  'D-cell': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="cell"][data-column-id="__select__"]', index: 1, pick: 'edge', avoid: '[role="checkbox"]' },
+    title: 'DataTable:點選取格空白處 → 選取那一列(變一次)', ok: (s) => calls(s, 'sel') === 1 && same(ids(last(s, 'sel')), ['r2']) },
+  'D-header': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="columnheader"] [role="checkbox"]' },
+    title: 'DataTable:點表頭全選框 → 全選(變一次)', ok: (s) => calls(s, 'sel') === 1 && (last(s, 'sel')?.mode === 'all' || ids(last(s, 'sel'))?.length === 3) },
+  'D-radio': { scene: 'dt-single', target: { sel: '[data-gate="dt-single"] [role="radio"]' },
+    title: 'DataTable 單選:點單選鈕 → 選那一列(變一次)', ok: (s) => calls(s, 'sel') === 1 && same(ids(last(s, 'sel')), ['r1']) },
+  'D-expander-edit': { scene: 'dt-edit', target: { sel: '[data-gate="dt-edit"] [data-dt-expander]' },
+    title: 'DataTable 點格即編輯:點巢狀列展開箭頭 → 展開、不進編輯', ok: (s) => s.dtExpanded === 'true' && s.dtEditors === 0 },
+  'C-dt-edit-cell': { scene: 'dt-edit', control: true, target: { text: '報表匯出', within: '[data-gate="dt-edit"]' },
+    title: 'DataTable 點格即編輯:點一般資料格 → 進編輯', ok: (s) => s.dtEditors >= 1 },
+  'D-expander-sheet': { scene: 'dt-sheet', target: { sel: '[data-gate="dt-sheet"] [data-dt-expander]' },
+    title: 'DataTable 試算表:點巢狀列展開箭頭 → 展開、不放格游標', ok: (s) => s.dtExpanded === 'true' && !s.dtCursor },
+  'A-rename': { scene: 'agent', hover: { text: 'Q3 客訴分類', within: '[cmdk-list]' }, target: { sel: '[data-history-row-actions] button', inItem: 'Q3 客訴分類', index: 0 },
+    title: 'AgentPanel 歷史列:點改名 → 開改名對話框、不選那段對話', ok: (s) => calls(s, 'conv') === 0 && s.modal === 1 },
+  'A-delete': { scene: 'agent', hover: { text: 'Q3 客訴分類', within: '[cmdk-list]' }, target: { sel: '[data-history-row-actions] button', inItem: 'Q3 客訴分類', index: 1 },
+    title: 'AgentPanel 歷史列:點刪除 → 開刪除對話框、不選那段對話', ok: (s) => calls(s, 'conv') === 0 && s.modal === 1 },
+  'C-agent-row': { scene: 'agent', control: true, target: { text: 'Q3 客訴分類', within: '[cmdk-list]' },
+    title: 'AgentPanel 歷史列:點列 → 選那段對話 1 次', ok: (s) => calls(s, 'conv') === 1 && last(s, 'conv') === 'c2' },
+}
+const FIELD_TRIGGER_ROWS = ['F-tag-x', 'F-people-x', 'F-combobox-clear', 'F-select-clear', 'F-combobox-input']
+const FIELD_CLEAR_ROWS = ['F-combobox-clear', 'F-select-clear', 'F-date-clear', 'F-range-clear', 'F-time-clear']
+
+/** 在某一行後面插一句擋冒泡(e = 該 handler 的事件參數) */
+const stopAfter = (pattern) => (src) => replaceOnce(src, pattern, (m) => `${m}\n e.stopPropagation()`)
+const MUTANTS = [
+  { id: 'tag-x-stop', what: 'Tag 的 × 擋冒泡(2026-12-04 前的寫法)', file: 'components/Tag/tag.tsx', expectRed: ['F-tag-x'],
+    apply: (src) => replaceOnce(src, /onClick=\{\(\) => onRemove\(\)\}/, 'onClick={(e) => { e.stopPropagation(); onRemove() }}') },
+  { id: 'avatar-x-stop', what: '頭像 × 擋冒泡(2026-12-04 前的寫法)', file: 'components/PeoplePicker/person-display.tsx', expectRed: ['F-people-x'],
+    apply: (src) => replaceOnce(src, /onClick=\{\(\) => onRemove\(\)\}/, 'onClick={(e) => { e.stopPropagation(); onRemove() }}') },
+  { id: 'field-clear-stop', what: '一鍵清空 × 擋冒泡(2026-12-04 前 Select / Combobox / DatePicker / TimePicker 傳 stopPropagation)', file: 'components/Field/field-clear-button.tsx', expectRed: FIELD_CLEAR_ROWS,
+    apply: (src) => replaceOnce(src, /onClick: \(e\) => pressFieldClear\(e, focusOwner, onClear\)/, 'onClick: (e) => { e?.stopPropagation(); pressFieldClear(e, focusOwner, onClear) }') },
+  { id: 'combobox-input-stop', what: 'Combobox 欄位內搜尋框擋冒泡(2026-12-04 前的寫法)', file: 'components/Combobox/combobox.tsx', expectRed: ['F-combobox-input'],
+    apply: (src) => replaceOnce(src, /onClick=\{\(\) => setOpen\(true\)\}/, 'onClick={(e) => { e.stopPropagation(); setOpen(true) }}') },
+  { id: 'trigger-no-skip', what: 'SelectMenu 觸發欄位不略過落在 × / 搜尋框上的點擊(拿掉擋冒泡、卻沒換成觸發欄位自己判)', file: 'components/SelectMenu/select-menu.tsx', expectRed: FIELD_TRIGGER_ROWS,
+    apply: (src) => replaceOnce(src, /\(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\)/, '!pressLandedInDom(e)') },
+  { id: 'datepicker-trigger-no-skip', what: 'DatePicker 觸發欄位不略過落在 × 上的點擊', file: 'components/DatePicker/date-picker.tsx', expectRed: ['F-date-clear'],
+    apply: (src) => replaceOnce(src, /\n\s*onClick=\{\(e\) => \{ if \(pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\) e\.preventDefault\(\) \}\}>/, '>') },
+  { id: 'timepicker-trigger-no-skip', what: 'TimePicker 觸發欄位不略過落在 × 上的點擊', file: 'components/TimePicker/time-picker.tsx', expectRed: ['F-time-clear'],
+    apply: (src) => replaceOnce(src, /\n\s*onClick=\{\(e\) => \{ if \(pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\) e\.preventDefault\(\) \}\}>/, '>') },
+  { id: 'link-edit-stop', what: 'LinkInput 鉛筆擋冒泡(2026-12-04 前的寫法)', file: 'components/LinkInput/link-input.tsx', expectRed: ['L-link-edit'],
+    apply: (src) => replaceOnce(src, /onClick=\{\(\) => viewEditAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}') },
+  { id: 'file-hover-stop', what: 'FileItem 滑過動作鈕擋冒泡(2026-12-04 前的寫法)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-hover'],
+    apply: (src) => replaceOnce(src, /onClick=\{\(\) => hoverAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); hoverAction.onClick() }}') },
+  { id: 'file-actions-stop', what: 'FileItem `actions` 那一層擋冒泡(2026-12-04 前的寫法;FileUpload 的 × 也在這一層)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'U-remove'],
+    apply: (src) => replaceOnce(src, /data-file-item-actions=""/, 'data-file-item-actions="" onClick={(e) => e.stopPropagation()}') },
+  { id: 'file-row-no-skip', what: 'FileItem 整列不略過落在列裡按鈕 / actions 上的點擊', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-hover'],
+    apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\) && !pressLandedOnInner\(e, FILE_ITEM_OWN_CLICK\)\) onClick\(\)/, 'if (pressLandedInDom(e)) onClick()') },
+  { id: 'upload-remove-stop', what: 'FileUpload 移除 × 擋冒泡(2026-12-04 前的寫法)', file: 'components/FileUpload/file-upload.tsx', expectRed: ['U-remove'],
+    apply: (src) => replaceOnce(src, /onClick=\{\(e\) => \{\n(\s*)focusAfterFileRemoval\(e\.currentTarget\)/, (m, indent) => `onClick={(e) => {\n${indent}e.stopPropagation()\n${indent}focusAfterFileRemoval(e.currentTarget)`) },
+  { id: 'tree-chevron-stop', what: 'TreeView 展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-chevron'],
+    apply: (src) => replaceOnce(src, /\(\) => \{\n(\s*)if \(disabled\) return\n(\s*)\/\/ 箭頭每點一下就開合一次/, (m, i1, i2) => `(e) => {\n${i1}e.stopPropagation()\n${i1}if (disabled) return\n${i2}// 箭頭每點一下就開合一次`) },
+  { id: 'tree-row-stop', what: 'TreeView 列擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-row'],
+    apply: stopAfter(/onClick\?\.\(e\)\n\s*if \(e\.defaultPrevented \|\| disabled\) return/) },
+  { id: 'tree-row-no-skip', what: 'TreeView 列不略過落在展開箭頭上的點擊', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-chevron'],
+    apply: (src) => replaceOnce(src, /\n\s*if \(pressLandedOnInner\(e, '\[data-tree-chevron\]'\)\) return/, '') },
+  { id: 'dt-checkbox-stop', what: 'DataTable 列勾選框擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-check'],
+    apply: (src) => replaceOnce(src, /e\.preventDefault\(\) {2}\/\/ 攔截 Radix 內部 toggle/, (m) => `e.stopPropagation(); ${m}`) },
+  { id: 'dt-radio-stop', what: 'DataTable 單選鈕擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-radio'],
+    apply: (src) => replaceOnce(src, /<RadioGroupItem\n(\s*)size=\{checkboxSize\}/, (m, indent) => `${m}\n${indent}onClick={(e) => e.stopPropagation()}`) },
+  { id: 'dt-select-cell-stop', what: 'DataTable 選取格擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-cell'],
+    apply: stopAfter(/if \(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, SELECT_CELL_OWN_CLICK\)\) return/) },
+  { id: 'dt-select-cell-no-skip', what: 'DataTable 選取格不略過落在勾選框 / 單選鈕上的點擊(切兩次)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-check', 'D-radio'],
+    apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, SELECT_CELL_OWN_CLICK\)\) return/, 'if (!pressLandedInDom(e)) return') },
+  { id: 'dt-header-stop', what: 'DataTable 表頭全選框擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-header'],
+    apply: (src) => replaceOnce(src, /checked=\{headerCheckedState\}/, 'checked={headerCheckedState}\n              onClick={(e) => e.stopPropagation()}') },
+  { id: 'dt-header-no-skip', what: 'DataTable 表頭格不略過落在全選框上的點擊(切兩次)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-header'],
+    apply: (src) => replaceOnce(src, /if \(!pressLandedOnInner\(e, SELECT_CELL_OWN_CLICK\)\) toggleHeaderCheckbox\(\)/, 'toggleHeaderCheckbox()') },
+  { id: 'dt-expander-stop', what: 'DataTable 巢狀列展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-expander-edit', 'D-expander-sheet'],
+    apply: (src) => replaceOnce(src, /onClick=\{\(\) => toggleExpand\?\.\(\)\}/, 'onClick={(e) => { e.stopPropagation(); toggleExpand?.() }}') },
+  { id: 'dt-edit-cell-no-skip', what: 'DataTable 點格即編輯的格不略過落在展開箭頭上的點擊', file: 'components/DataTable/data-table.tsx', expectRed: ['D-expander-edit'],
+    apply: (src) => replaceOnce(src, /(\? \(e: React\.MouseEvent<HTMLElement>\) => \{\n\s*)if \(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, CELL_OWN_CLICK\)\) return/, '$1if (!pressLandedInDom(e)) return') },
+  { id: 'dt-sheet-cell-no-skip', what: 'DataTable 試算表格不略過落在展開箭頭上的點擊', file: 'components/DataTable/data-table.tsx', expectRed: ['D-expander-sheet'],
+    apply: (src) => replaceOnce(src, /(CELL_OWN_CLICK;2026-12-04 BL-214 前它們擋冒泡\)\n\s*)if \(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, CELL_OWN_CLICK\)\) return/, '$1if (!pressLandedInDom(e)) return') },
+  { id: 'agent-action-stop', what: 'AgentPanel 歷史列的改名 / 刪除擋冒泡(2026-12-04 前的寫法)', file: 'components/AgentPanel/agent-panel.tsx', expectRed: ['A-delete', 'A-rename'],
+    apply: (src) => replaceOnce(replaceOnce(src, /onClick: \(\) => onRename\(\),/, 'onClick: (e) => { e?.stopPropagation(); onRename() },'), /onClick: \(\) => onDelete\(\),/, 'onClick: (e) => { e?.stopPropagation(); onDelete() },') },
+  { id: 'agent-row-no-skip', what: 'AgentPanel 歷史列選取不略過落在改名 / 刪除上的點擊', file: 'components/AgentPanel/agent-panel.tsx', expectRed: ['A-delete', 'A-rename'],
+    apply: (src) => replaceOnce(src, /onSelect=\{\(\) => \{ if \(pressedRowActionRef\.current\) pressedRowActionRef\.current = false; else onSelect\(\) \}\}/, 'onSelect={onSelect}') },
+]
+
+const HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Popover, PopoverAnchor, PopoverContent, PopoverBody } from '@/design-system/components/Popover/popover'
+import { Button } from '@/design-system/components/Button/button'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { Select } from '@/design-system/components/Select/select'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { LinkInput } from '@/design-system/components/LinkInput/link-input'
+import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { AgentPanelHeader } from '@/design-system/components/AgentPanel/agent-panel'
+import { Trash2 } from 'lucide-react'
+
+window.__log = {}
+const log = (k, v) => { (window.__log[k] ??= []).push(v === undefined ? null : JSON.parse(JSON.stringify(v))) }
+const TAGS = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }, { value: 'c', label: 'Gamma' }]
+const OWNERS = [{ value: 'alice', label: 'Alice' }, { value: 'bob', label: 'Bob' }]
+const PEOPLE = [{ name: 'Alice Wang', description: '產品經理' }, { name: 'Bob Lin', description: '前端工程師' }]
+
+function Fields() {
+  const [tags, setTags] = React.useState(['a', 'b'])
+  const [tags2, setTags2] = React.useState(['a'])
+  const [search, setSearch] = React.useState(['a'])
+  const [owner, setOwner] = React.useState('alice')
+  const [people, setPeople] = React.useState(PEOPLE)
+  const [due, setDue] = React.useState('2026-03-12')
+  const [trip, setTrip] = React.useState(['2026-03-12', '2026-03-14'])
+  const [at, setAt] = React.useState('10:00')
+  const rec = (k, set) => (v) => { log(k, v); set(v) }
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 320px)', gap: 24 }}>
+      <div data-gate-field="tags"><Combobox aria-label="標籤" options={TAGS} value={tags} onChange={rec('tags', setTags)} /></div>
+      <div data-gate-field="tags-clear"><Combobox aria-label="標籤(可清空)" options={TAGS} value={tags2} onChange={rec('tags2', setTags2)} clearable /></div>
+      <div data-gate-field="tags-search"><Combobox aria-label="標籤(搜尋)" options={TAGS} value={search} onChange={rec('search', setSearch)} searchable searchIn="trigger" /></div>
+      <div data-gate-field="owner"><Select aria-label="負責人" options={OWNERS} value={owner} onChange={rec('owner', setOwner)} clearable /></div>
+      <div data-gate-field="people"><PeoplePicker aria-label="關注者" people={PEOPLE} value={people} onChange={rec('people', setPeople)} /></div>
+      <div data-gate-field="due"><DatePicker aria-label="截止日" value={due} onChange={rec('due', setDue)} clearable /></div>
+      <div data-gate-field="trip"><DatePicker.Range aria-label="出差日期" value={trip} onChange={rec('trip', setTrip)} clearable /></div>
+      <div data-gate-field="at"><TimePicker aria-label="提醒時間" value={at} onChange={rec('at', setAt)} clearable /></div>
+    </div>
+  )
+}
+const DT_COLS = [{ accessorKey: 'task', header: '任務', meta: { type: 'string', width: 200 } }, { accessorKey: 'owner', header: '負責人', meta: { type: 'string', width: 140 } }]
+const DT_ROWS = [{ id: 'r1', task: '首頁改版', owner: 'Alice' }, { id: 'r2', task: '結帳流程', owner: 'Bob' }, { id: 'r3', task: '客服工單', owner: 'Cara' }]
+// 巢狀列的表:欄可編輯(meta.editable),「點格即編輯」與試算表格游標才有事可做(對照列 C-dt-edit-cell 證明量得到「進編輯」)
+const EDIT_COLS = DT_COLS.map((c) => ({ ...c, meta: { ...c.meta, editable: true } }))
+const NESTED = [{ id: 'p1', task: '行動版上線', owner: 'Alice', children: [{ id: 'k1', task: '登入頁', owner: 'Bob' }] }, { id: 'p2', task: '報表匯出', owner: 'Cara' }]
+function DtNested({ sheet }) {
+  const [expanded, setExpanded] = React.useState({})
+  const [data, setData] = React.useState(NESTED)
+  return (
+    <div data-gate={sheet ? 'dt-sheet' : 'dt-edit'} style={{ width: 560 }}>
+      <DataTable columns={EDIT_COLS} data={data} maxHeight="none" getRowId={(r) => r.id} inlineEdit spreadsheetMode={sheet}
+        onCellCommit={(rowId, colId, value) => setData((prev) => prev.map((r) => r.id === rowId ? { ...r, [colId]: value } : r))}
+        tableOptions={{ getSubRows: (r) => r.children, getRowCanExpand: (row) => Boolean(row.original.children?.length), state: { expanded }, onExpandedChange: setExpanded }} />
+    </div>
+  )
+}
+function Upload() {
+  const [files, setFiles] = React.useState([{ id: 'f1', name: 'spec.pdf', status: 'completed' }, { id: 'f2', name: 'mockup.png', status: 'completed' }])
+  return <div data-gate="upload" style={{ width: 420 }}><FileUpload files={files} onRemove={(id) => { log('remove', id); setFiles((fs) => fs.filter((f) => f.id !== id)) }} /></div>
+}
+const SCENES = {
+  fields: () => <Fields />,
+  link: () => <div data-gate="link" style={{ width: 320 }}><LinkInput mode="view" aria-label="規格文件" value="https://example.com/spec" viewEditAction={{ onClick: () => log('linkEdit', 1) }} /></div>,
+  file: () => (
+    <div data-gate="file" style={{ width: 420 }}>
+      <FileItem name="Q3-財報.pdf" status="completed" onDownload={() => log('download', 1)} onClick={() => log('open', 1)}
+        actions={<Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label="刪除 Q3-財報.pdf" onClick={() => log('del', 1)} />} />
+    </div>
+  ),
+  upload: () => <Upload />,
+  tree: () => (
+    <div data-gate="tree" style={{ width: 320 }}>
+      <TreeView aria-label="專案檔案" onSelectedChange={(s) => log('treeSel', [...s])}>
+        <TreeItem id="roadmap" label="產品路線圖"><TreeItem id="q3" label="Q3-plan.pdf" /></TreeItem>
+        <TreeItem id="brand" label="品牌素材" />
+      </TreeView>
+    </div>
+  ),
+  'dt-multi': () => <div data-gate="dt-multi" style={{ width: 560 }}><DataTable columns={DT_COLS} data={DT_ROWS} maxHeight="none" getRowId={(r) => r.id} selectable="multi" onSelectionChange={(s) => log('sel', s)} /></div>,
+  'dt-single': () => <div data-gate="dt-single" style={{ width: 560 }}><DataTable columns={DT_COLS} data={DT_ROWS} maxHeight="none" getRowId={(r) => r.id} selectable="single" onSelectionChange={(s) => log('sel', s)} /></div>,
+  'dt-edit': () => <DtNested sheet={false} />,
+  'dt-sheet': () => <DtNested sheet />,
+  agent: () => (
+    <div data-gate="agent" style={{ width: 420 }}>
+      <AgentPanelHeader title="發布公告草稿" defaultHistoryOpen activeConversationId="c1"
+        conversations={[{ id: 'c1', title: '發布公告草稿' }, { id: 'c2', title: 'Q3 客訴分類' }]}
+        onSelectConversation={(id) => log('conv', id)} onRenameConversation={() => {}} onDeleteConversation={() => {}}
+        onNewConversation={() => {}} onClose={() => {}} />
+    </div>
+  ),
+}
+function Scene() {
+  const [s, setS] = React.useState(null)
+  const [sourcesOpen, setSourcesOpen] = React.useState(true)
+  window.__scene = (x) => { window.__log = {}; setSourcesOpen(true); setS(x) }
+  window.__openSources = () => setSourcesOpen(true)
+  if (!s) return <p id="idle">待命</p>
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', height: 40 }}>
+        <Popover open={sourcesOpen} onOpenChange={setSourcesOpen}>
+          <PopoverAnchor asChild><span id="sources-anchor" style={{ display: 'inline-block', width: 80, height: 32 }}>來源</span></PopoverAnchor>
+          <PopoverContent id="sources" align="end" width="hug" minWidth={160} aria-label="來源" onOpenAutoFocus={(e) => e.preventDefault()}>
+            <PopoverBody>我的行事曆</PopoverBody>
+          </PopoverContent>
+        </Popover>
+      </div>
+      <div id="stage" style={{ padding: 24 }}>{SCENES[s.name]()}</div>
+    </div>
+  )
+}
+
+/** 找目標(選擇器 / 字),回點擊座標;那一點最上層的元素要在目標裡(且不在 avoid 裡),否則回原因 */
+window.__locate = (spec) => {
+  const center = (r) => [r.left + r.width / 2, r.top + r.height / 2]
+  const scope = spec.within ? document.querySelector(spec.within) : document
+  if (!scope) return { why: '找不到範圍 ' + spec.within }
+  let el = null
+  if (spec.text) {
+    const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (n.nodeValue.trim() === spec.text && n.parentElement.getBoundingClientRect().width > 0) { el = n.parentElement; break }
+    }
+  } else {
+    let root = scope
+    if (spec.inItem) root = [...document.querySelectorAll('[cmdk-item]')].find((n) => n.textContent.includes(spec.inItem))
+    if (!root) return { why: '找不到清單項 ' + spec.inItem }
+    el = [...root.querySelectorAll(spec.sel)].filter((n) => n.getBoundingClientRect().width > 0)[spec.index ?? 0] ?? null
+  }
+  if (!el) return { why: '找不到目標 ' + (spec.sel ?? spec.text) }
+  el.scrollIntoView({ block: 'nearest' })
+  const r = el.getBoundingClientRect()
+  const [x, y] = spec.pick === 'edge' ? [r.left + 3, r.top + r.height / 2] : center(r)
+  const hit = document.elementFromPoint(x, y)
+  if (!hit || !(el === hit || el.contains(hit))) return { why: '目標被蓋住:' + (spec.sel ?? spec.text) + ' 那一點最上層是 ' + (hit?.outerHTML.slice(0, 160) ?? 'null') }
+  if (spec.avoid && hit.closest(spec.avoid)) return { why: '點到了不該點的零件(' + spec.avoid + ')' }
+  return { x, y }
+}
+window.__snap = () => {
+  const q = (s) => document.querySelector(s)
+  return {
+    closed: !q('#sources[data-state="open"]'),
+    reached: [...(window.__reached ?? [])].sort(),
+    log: JSON.parse(JSON.stringify(window.__log)),
+    fieldOpen: document.querySelectorAll('[data-gate-field] [aria-expanded="true"]').length,
+    poppers: [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].filter((w) => !w.querySelector('#sources') && !w.querySelector('[role="tooltip"]')).length,
+    treeExpanded: q('[data-gate="tree"] [data-tree-chevron]')?.getAttribute('aria-expanded') ?? null,
+    dtExpanded: q('[data-gate^="dt-"] [data-dt-expander]')?.getAttribute('aria-expanded') ?? null,
+    dtEditors: document.querySelectorAll('[data-gate^="dt-"] input, [data-gate^="dt-"] textarea').length,
+    dtCursor: q('[data-gate^="dt-"] [data-data-table-outer]')?.getAttribute('data-escape-layer') === 'self',
+    modal: [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((d) => !d.closest('[data-radix-popper-content-wrapper]') && d.getBoundingClientRect().width > 0).length,
+  }
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><main id="ready"><Scene /></main></TooltipProvider>)
+`
+
+const frames = (page, extraMs = 0) => page.evaluate((ms) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms))))), extraMs)
+const waitSourcesOpen = (page, id) => page.waitForSelector('#sources[data-state="open"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:「來源」浮層一開始就沒開`) })
+
+async function runChecks(page) {
+  const checks = []
+  for (const [id, row] of Object.entries(ROWS)) {
+    await page.mouse.move(2, 2)
+    await page.evaluate(() => window.__scene(null))
+    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+    await page.evaluate((name) => window.__scene({ name }), row.scene)
+    await page.waitForSelector('#stage', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:場景 ${row.scene} 沒有畫出來`) })
+    // 場景自己一掛上就開的浮層(AgentPanel 歷史清單 defaultHistoryOpen)會把焦點搬進去、讓「來源」以「焦點移出」關掉 —— 等場景穩定後再開一次「來源」
+    await frames(page, 50)
+    await page.evaluate(() => window.__openSources())
+    await waitSourcesOpen(page, id)
+    await frames(page)
+    if (row.pre === 'open-search') {
+      // 前置:先點欄位打開選單(「來源」因此關),再把「來源」打開 —— 兩個浮層同時開著,才量得到「點搜尋框」
+      const at = await page.evaluate(() => window.__locate({ sel: '[data-gate-field="tags-search"] [role="combobox"]' }))
+      if (at.why) throw new InstrumentError(`${id}:前置 ${at.why}`)
+      await page.mouse.click(at.x, at.y)
+      await page.waitForFunction(() => document.querySelectorAll('[data-gate-field="tags-search"] [aria-expanded="true"]').length === 1, null, { timeout: WAIT_CAP_MS })
+        .catch(() => { throw new InstrumentError(`${id}:前置點欄位沒打開選單`) })
+      await page.evaluate(() => window.__openSources())
+      await waitSourcesOpen(page, id)
+      await frames(page)
+    }
+    // Radix 在浮層打開後的下一個 timer 才開始聽 document 的 pointerdown(dismissable-layer 原始碼 setTimeout 0)—— 等影格再點(上方 frames)
+    if (row.hover) {
+      const h = await page.evaluate((spec) => window.__locate(spec), row.hover)
+      if (h.why) throw new InstrumentError(`${id}:滑過的目標 ${h.why}`)
+      await page.mouse.move(h.x, h.y)
+      await frames(page)
+    }
+    const at = await page.evaluate((spec) => window.__locate(spec), row.target)
+    if (at.why) throw new InstrumentError(`${id}:${at.why}`)
+    await page.evaluate(() => {
+      window.__log = {}
+      window.__reached = new Set()
+      if (!window.__listening) {
+        window.__listening = true
+        for (const type of ['pointerup', 'mousedown', 'mouseup', 'click']) document.addEventListener(type, () => window.__reached?.add(type))
+      }
+    })
+    await page.mouse.click(at.x, at.y)
+    // 新版要等 click 之後的 setTimeout 0 才關;等到「來源」關了,或 1 秒內沒關(沒關就是結果,不是儀器失效)
+    await page.waitForFunction(() => !document.querySelector('#sources[data-state="open"]'), null, { timeout: 1000 }).catch(() => {})
+    // 宿主「不該做的事」(開選單、選列、切兩次)都在這一下 click 的同步派發與下一次 render 裡發生 —— 等三個影格 + 100ms 再看;
+    // 「該做的事」若是延後出現(對話框),最多再等 1 秒
+    await frames(page, 100)
+    let s = await page.evaluate(() => window.__snap())
+    for (let t = 0; !(row.ok(s) && s.closed) && t < 20; t++) { await page.waitForTimeout(50); s = await page.evaluate(() => window.__snap()) }
+    const reachedAll = ['click', 'mousedown', 'mouseup', 'pointerup'].every((t) => s.reached.includes(t))
+    const pass = s.closed && reachedAll && row.ok(s)
+    checks.push({ id, kind: row.control ? 'control' : 'contract', title: `${row.title};「來源」關、四個事件到 document`, pass, detail: s })
+  }
+  return checks
+}
+
+async function runVariant(page, label, mutate) {
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'inner-click-outside-dismiss-harness.tsx', mutate })
+  mutate?.assertApplied?.()
+  const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: STYLE })
+    const checks = await runChecks(page)
+    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    return { label, checks }
+  } finally {
+    dispose()
+  }
+}
+
+function report({ label, checks }) {
+  console.log(`\n── ${label} ──`)
+  for (const c of checks) {
+    console.log(`  ${c.pass ? '✓' : '✗'} ${c.id.padEnd(17)} ${c.kind === 'control' ? '[對照] ' : ''}${c.title}`)
+    if (!c.pass) {
+      const { log, ...rest } = c.detail
+      console.log(`      實得:${JSON.stringify(rest)} 紀錄:${JSON.stringify(log)}`)
+    }
+  }
+}
+const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
+const verdictRedLine = (red) => `\n✗ 浮層開著時點元件裡的零件:${red.length} 條不符(${red.join(' / ')})—— SSOT item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列`
+
+/**
+ * 靜態盤點:DS 原始碼(不含 stories)裡每一處 `stopPropagation()` 都要在這張表、數目逐檔相等 —— 多一處 = 新的擋冒泡(紅,先照 pressLandedOnInner
+ * 改由宿主略過;真有理由就加進表並寫理由),少一處 = 表要跟著收(紅,免得表留著空位讓之後的新增不被發現)。
+ * 判定逐處讀過(2026-12-04,BL-214 同族盤點):下列都不是「點子元件時不讓宿主接到 click」那一型。
+ */
+const ALLOWED_STOPS = {
+  'components/AgentPanel/agent-panel-fab.tsx': { n: 1, why: '拖曳放開後吞掉那一下 click(onClickCapture):那一下是拖曳、不是點擊,不該被任何人當成點擊(含「點外面關閉」)' },
+  'components/ContextMenu/context-menu.tsx': { n: 1, why: '長按開出選單後吞掉放開那一下 click(handleClickCapture):同上,那一下是長按' },
+  'components/Button/button.tsx': { n: 1, why: '停用 / 忙碌的鈕(aria-disabled,可聚焦)擋掉 click = 同原生 disabled 的控件不派發 click(HTML 規格 form-control-infrastructure「disabled」)' },
+  'lib/focusable-disabled.ts': { n: 1, why: '同上(blockActivation,可聚焦的停用控件)' },
+  'patterns/resize-handle/resize-handle.tsx': { n: 2, why: 'pointerdown 隔離只在 consumer 開 isolatePointerDown(DataTable 欄寬:不讓 dnd-kit 欄位拖曳搶到;拖把手不是點擊)+ 鍵盤(←/→ 不冒泡到排序 / 欄位拖曳)' },
+  'components/Calendar/calendar-event-piece.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
+  'components/Calendar/calendar-month-keyboard.ts': { n: 3, why: '鍵盤(月格方向鍵 / Enter):不是 click' },
+  'components/Calendar/calendar-time-grid.tsx': { n: 4, why: '鍵盤(時間格方向鍵 / Enter):不是 click' },
+  'components/Coachmark/coachmark.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
+  'components/DataTable/data-table.tsx': { n: 1, why: '鍵盤(編輯中的 Tab,handleEditTab):不是 click' },
+}
+const STOP_LINE = /\bstopPropagation\(\)/
+const isCommentLine = (line) => /^\s*(\/\/|\*|\/\*)/.test(line)
+const countStops = (src) => src.split('\n').filter((l) => STOP_LINE.test(l) && !isCommentLine(l)).length
+function stopInventoryProblems(srcDir) {
+  const problems = []
+  const found = {}
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, entry.name)
+      if (entry.isDirectory()) { if (entry.name !== 'node_modules') walk(p); continue }
+      if (!/\.(ts|tsx)$/.test(entry.name) || /\.stories\.tsx$/.test(entry.name)) continue
+      const n = countStops(readFileSync(p, 'utf8'))
+      if (n) found[relative(srcDir, p).split(sep).join('/')] = n
+    }
+  }
+  walk(srcDir)
+  if (!Object.keys(found).length) problems.push('盤點一處都沒找到 —— 掃描本身壞了(表裡至少有鍵盤那幾處)')
+  for (const [file, n] of Object.entries(found)) {
+    const allowed = ALLOWED_STOPS[file]?.n ?? 0
+    if (n > allowed) problems.push(`${file}:${n} 處 stopPropagation(),表裡只准 ${allowed} 處 —— 新的擋冒泡改由宿主略過(lib/pointer-press.ts pressLandedOnInner),真有理由才加進 ALLOWED_STOPS`)
+  }
+  for (const [file, { n }] of Object.entries(ALLOWED_STOPS)) {
+    if ((found[file] ?? 0) < n) problems.push(`${file}:表裡准 ${n} 處、實際 ${found[file] ?? 0} 處 —— 表要跟著收`)
+  }
+  return problems
+}
+
+/** 靜態:每個突變宣告的列存在、契約列每一條都被某個突變宣告會紅(分片時每片只跑部分突變,覆蓋在這裡驗) */
+function declaredCoverageProblems() {
+  const problems = []
+  const contractIds = Object.entries(ROWS).filter(([, r]) => !r.control).map(([id]) => id)
+  const declared = new Set()
+  for (const m of MUTANTS) for (const id of m.expectRed) {
+    if (!(id in ROWS)) problems.push(`${m.id}:宣告會紅的 ${id} 不在判定表`)
+    else if (ROWS[id].control) problems.push(`${m.id}:宣告對照列 ${id} 會紅 —— 對照列必須全程綠`)
+    declared.add(id)
+  }
+  const uncovered = contractIds.filter((id) => !declared.has(id))
+  if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變宣告會讓它紅 —— 它的綠燈是零證據`)
+  return problems
+}
+
+// 靜態盤點(不用瀏覽器,先跑):紅了照樣跑完瀏覽器那段,結束碼 1
+const inventory = stopInventoryProblems(dsSourceDir(SOURCE_ROOT))
+if (SELFTEST) {
+  // 盤點的對照組:多插一處擋冒泡要多數到 1、註解行不算
+  const probe = 'const a = 1\n'
+  if (countStops(probe + 'onClick={(e) => { e.stopPropagation(); go() }}\n') !== 1 || countStops(probe + '  // e.stopPropagation()\n   * e.stopPropagation()\n') !== 0) inventory.push('盤點量具:插一處擋冒泡沒數到、或把註解數進去 —— 盤點不可信')
+}
+console.log(`── 擋冒泡盤點(${Object.keys(ALLOWED_STOPS).length} 個檔有准許的例外)──`)
+if (inventory.length) { for (const p of inventory) console.log(`  ✗ ${p}`); process.exitCode = 1 } else console.log('  ✓ DS 原始碼的 stopPropagation() 逐檔與 ALLOWED_STOPS 相等')
+
+const versions = radixOverlayVersions(SOURCE_ROOT)
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+let browser
+try {
+  browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+  const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'})`
+  if (!versions.popover || !versions.layer) throw new InstrumentError(`這棵樹解析不到 Radix 版本(popover ${versions.popover} / dismissable-layer ${versions.layer})`)
+  if (!SELFTEST) {
+    const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
+    report(result)
+    const red = redIds(result.checks)
+    if (red.length) { console.log(verdictRedLine(red)); process.exitCode = 1 } else console.log(`\n✓ 浮層開著時點元件裡的零件:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
+  } else {
+    // 基準(= 一趟完整判定)與宣告覆蓋只在第 0 片跑(同 job 其他閘的做法:同一個 commit,其他片的突變紅燈歸因靠第 0 片的基準全綠)
+    const problems = []
+    if (!SHARD || SHARD.k === 0) {
+      problems.push(...declaredCoverageProblems())
+      const baseline = await runVariant(page, `現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)= ${rootLabel}`, null)
+      report(baseline)
+      if (redIds(baseline.checks).length) { console.log(verdictRedLine(redIds(baseline.checks))); problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`) }
+    }
+    const mine = MUTANTS.filter((m, i) => !SHARD || i % SHARD.n === SHARD.k)
+    if (SHARD) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:跑 ${mine.length} / ${MUTANTS.length} 個突變(${mine.map((m) => m.id).join(', ')})`)
+    for (const m of mine) {
+      const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
+      report(result)
+      const red = redIds(result.checks)
+      const want = [...m.expectRed].sort()
+      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+    }
+    if (problems.length) {
+      console.log('\n✗ selftest:量具不可信 ——')
+      for (const p of problems) console.log(`  - ${p}`)
+      process.exitCode = 1
+    } else {
+      console.log(`\n✓ selftest:${mine.length} 個根因突變各自剛好紅了該紅的列(全部 ${MUTANTS.length} 個突變宣告涵蓋契約 ${Object.values(ROWS).filter((r) => !r.control).length} 條),對照列全程綠 —— 量具會紅`)
+    }
+  }
+} catch (error) {
+  if (error instanceof InstrumentError) {
+    console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
+    process.exitCode = 1
+  } else throw error
+} finally {
+  await browser?.close()
+}

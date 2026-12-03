@@ -9,7 +9,7 @@ import type { SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/co
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, CommandGroup, CommandItem, type CommandActiveOption } from '@/design-system/components/Command/command'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
-import { pressLandedInDom } from '@/design-system/lib/pointer-press'
+import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useCompositeFieldBlur, useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
 // cmdk 的預設比對函式(公開匯出)。遠端模式 cmdk 不過濾,要自己比 ——
 // 用**同一支**函式,才不會本機一套標準、遠端另一套(見下方「不限與搜尋」)。
@@ -550,10 +550,10 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 是掛在 body 的另一層,按在上面的 click 也會冒到這裡的開關 —— 開著時把選單關掉(關鍵字跟著清),關著時把選單打開。
   // 不擋事件:Radix 的開關只認 preventDefault(`composeEventHandlers(onClick, onOpenToggle)`),那會連卡片裡連結的預設動作一起擋;
   // 事件照常往上冒,觸發欄位的祖先(例:DataTable 儲存格)收到的跟以前一樣。只讓這一次開關不生效:
-  // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。
+  // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。按在欄位裡另有動作的零件(Tag / 頭像 ×、一鍵清空 ×、欄位內搜尋框)同樣不開關 —— 零件不擋冒泡(BL-214;判準 lib/pointer-press.ts)
   const ignoreToggleRef = React.useRef(false)
   const handleTriggerClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {
-    ignoreToggleRef.current = !e.defaultPrevented && !pressLandedInDom(e) // 判準全 DS 共用 lib/pointer-press.ts
+    ignoreToggleRef.current = !e.defaultPrevented && (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK))
   }, [])
   const handlePopoverOpenChange = React.useCallback((next: boolean) => {
     if (ignoreToggleRef.current) { ignoreToggleRef.current = false; return }

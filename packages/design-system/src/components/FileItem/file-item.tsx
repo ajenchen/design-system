@@ -9,6 +9,10 @@ import { ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/el
 import { RESULT_STATUS_ICON } from './file-item-status'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+
+/** 整列 onClick 略過的點擊:列裡的按鈕 / 連結(hover-swap 鈕、鍵盤用的透明主動作鈕)與 `actions` 那一層(2026-12-04 BL-214,取代各自擋冒泡) */
+const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
 
 /**
  * FileItem — 檔案顯示 / 上傳進度
@@ -251,7 +255,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             iconOnly
             startIcon={hoverAction.icon}
             aria-label={hoverAction.label}
-            onClick={(e) => { e.stopPropagation(); hoverAction.onClick() }}
+            onClick={() => hoverAction.onClick()}
             className="absolute inset-0 opacity-0 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100"
           />
         )}
@@ -283,15 +287,12 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           <span className="text-fg-secondary tabular-nums">{progress}%</span>
         )}
         {statusSlot}
-        {/* **動作鈕不搶整列 click,由元件自己吃掉,不要求 consumer 每次記得**(2026-09-24)。
-            Canonical 早就寫了:`patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」表的 Inline Action 列
-            「明確點擊靶子 ≤ 24px,`stopPropagation` 避免搶 row click」。
-            但先前只有 FileItem **自家**的 hover-swap 鈕做到(本檔 statusSlot 裡 `hoverAction` 那顆 Button 的 `stopPropagation`),consumer 從 `actions`
-            傳進來的鈕沒有任何人做 —— 於是「點刪除 → 整列 onClick 也跟著跑 → 檔案被開起來」
-            在我們自己的示範裡活到今天(實測:`已上傳` 這則點刪除鈕,FileViewer 就開)。
-            同一列同時有整列 onClick 和 trailing action 時,這是**必然**會犯的錯,所以答案不是
-            在文件裡要 consumer 記得,而是元件內部把邊界劃好(同 `agent-panel.tsx` 選項卡裡「其他(自由輸入)」輸入框的
-            `stopPropagation` / `data-table.tsx` 選取欄 `cellEl` 裡 Checkbox 與 RadioGroupItem 的 `stopPropagation`)。
+        {/* **動作鈕不搶整列 click,由元件自己處理,不要求 consumer 每次記得**(2026-09-24 立;2026-12-04 BL-214 起改成整列略過、不擋冒泡)。
+            同一列同時有整列 onClick 和 trailing action 時,「點刪除 → 整列 onClick 也跟著跑 → 檔案被開起來」是**必然**會犯的錯
+            (2026-09-24 實測:`已上傳` 這則點刪除鈕,FileViewer 就開),所以邊界由元件劃:整列 onClick(handleRowClick)先過
+            pressLandedInDom(portal 冒上來的不算),再略過落在 FILE_ITEM_OWN_CLICK(列裡的按鈕 / 連結、帶 data-file-item-actions 的這一層)上的點擊。
+            2026-12-04 前是這一層與 hover-swap 鈕各自 stopPropagation —— 擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效
+            (規則 `patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」Inline Action 列)。
             **只包 `actions`、不包整個 suffix**:suffix 裡的 `{progress}%` 與被動狀態圖示是唯讀
             metadata,item-anatomy「suffix 可以塞什麼」表明寫唯讀 metadata「不搶 row click target」
             = 點它仍該開整列,所以那兩個不進這層。
@@ -301,8 +302,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
         {actions && (
           <span
             data-unbounded="true"
+            data-file-item-actions=""
             className="inline-flex items-center gap-2"
-            onClick={(e) => e.stopPropagation()}
           >
             {actions}
           </span>
@@ -330,6 +331,10 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // 本身不可設 role=button + tabIndex。Primary keyboard path 由下方 sibling native button
     // 承接；mouse 仍由 row onClick 承接，兩者皆呼叫同一 callback。
     const rowA11y = {}
+    // 整列的點擊:portal 冒上來的不算、落在列裡按鈕 / 連結 / actions 那一層上的不算(那些自己做事;BL-214 起它們不擋冒泡)
+    const handleRowClick = onClick
+      ? (e: React.MouseEvent<HTMLElement>) => { if (pressLandedInDom(e) && !pressLandedOnInner(e, FILE_ITEM_OWN_CLICK)) onClick() }
+      : undefined
 
     // Compact 靜態背景(AR20):無 status(= 無進度條)→ `bg-secondary`(= neutral-3)作「檔案已上傳 /
     // 靜態列表」視覺區隔,跟「上傳中(有 progress bar)」對照;寫在下方 compact 的 cn() 裡(`!hasStatus &&`),
@@ -349,10 +354,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
         // 它自己不畫框(opacity-0),指示器畫在列上 —— focus-canonical 認可的「指示器畫在別的元素上」。
         data-row-focus-target=""
         className="absolute inset-0 opacity-0 pointer-events-none"
-        onClick={(event) => {
-          event.stopPropagation()
-          onClick()
-        }}
+        // 冒到整列時整列認得它是按鈕、不再叫一次(FILE_ITEM_OWN_CLICK),不擋冒泡(BL-214)
+        onClick={() => onClick()}
       />
     ) : null
 
@@ -403,7 +406,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             className,
           )}
           style={{ paddingInline: fileItemRowPadX(surface) }}
-          onClick={onClick}
+          onClick={handleRowClick}
           {...rowA11y}
           {...props}
         >
@@ -473,7 +476,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           className,
         )}
         style={{ paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
-        onClick={onClick}
+        onClick={handleRowClick}
         {...rowA11y}
         {...props}
       >

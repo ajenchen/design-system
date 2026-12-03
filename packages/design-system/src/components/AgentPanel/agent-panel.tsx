@@ -85,7 +85,7 @@ import {
 } from '@/design-system/components/Command/command'
 import { captureFocusOrigin, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
-import { isOwnPointerTarget, keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
+import { isOwnPointerTarget, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -648,11 +648,15 @@ function HistoryRow({
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   // 讀屏 / 提示字:I18nProvider `agent-panel.<鍵>` → DS 預設
   const { t } = useI18n()
+  // 按改名 / 刪除不選這一列:cmdk 的選取掛在列的 click 上,列在捕獲階段記下這一下是否落在行內動作上、選取時略過
+  //(2026-12-04 BL-214:原本兩顆鈕擋冒泡,擋了頁面上別的非 modal 浮層「點外面關閉」會失效)。鍵盤 Enter 選列不經 click,旗標是上一下 click 留下的 false
+  const pressedRowActionRef = React.useRef(false)
   return (
     <CommandItem
       value={conversation.id}
       keywords={[conversation.title]}
-      onSelect={onSelect}
+      onClickCapture={(e) => { pressedRowActionRef.current = pressLandedOnInner(e, '[data-history-row-actions]') }}
+      onSelect={() => { if (pressedRowActionRef.current) pressedRowActionRef.current = false; else onSelect() }}
       // 游標與選中的長相全部由 CommandItem 統一畫(指標模態底色 / 鍵盤模態畫框 / 選中底色釘住;
       // focus-canonical 規則二 + item-anatomy「選中 × 互動疊加」);本列只交 `selected`,不再手刻一份
       //(2026-09-09 之前這裡自己寫了一份 not-hover:focus-ring-inset,與 CommandItem 重複)。
@@ -689,20 +693,14 @@ function HistoryRow({
               action={{
                 icon: Pencil,
                 label: t('agent-panel', 'rename', '改名'),
-                onClick: (e) => {
-                  e?.stopPropagation()
-                  onRename()
-                },
+                onClick: () => onRename(),
               }}
             />
             <ItemInlineAction
               action={{
                 icon: Trash2,
                 label: t('agent-panel', 'delete', '刪除'),
-                onClick: (e) => {
-                  e?.stopPropagation()
-                  onDelete()
-                },
+                onClick: () => onDelete(),
               }}
             />
             </span>

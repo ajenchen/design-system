@@ -74,7 +74,12 @@ import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { isFocusLost } from '@/design-system/lib/overlay-focus-return'
-import { isOwnPointerTarget, pressLandedInDom } from '@/design-system/lib/pointer-press'
+import { isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+
+// 格的 click 略過落在格裡「另有自己動作」的零件上的點擊(2026-12-04 BL-214 同族:零件不擋冒泡 —— 擋了,頁面上別的非 modal 浮層「點外面關閉」會失效)。
+// 選取格:勾選框 / 單選鈕自己切換;資料格:巢狀列展開箭頭、連結格的鉛筆(LinkInput `data-link-edit`)
+const SELECT_CELL_OWN_CLICK = '[role="checkbox"], [role="radio"]'
+const CELL_OWN_CLICK = '[data-dt-expander], [data-link-edit]'
 import { FIXED_ORIGIN_PROBE_INNER_STYLE, FIXED_ORIGIN_PROBE_STYLE, originFromProbe, toLocal, VIEWPORT_ORIGIN, type FixedLayerOrigin } from '@/design-system/lib/fixed-layer-origin'
 import { resolveI18nLabels, useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
@@ -3955,8 +3960,10 @@ function DataTableInner<TData>(
       // 世界級在 DOM 上的做法還有第二種:把 checkbox **自己的**命中區撐大到接近整格
       //(AG Grid `rowSelection.css` 的 `::before { inset: -8px }`,16→32;MUI Checkbox 自帶 padding)。
       // 那是後續可以評估的選項,但**不能拿它當拿掉整格可點的理由** —— 兩者不是替代關係。
-      const onCellClick = isDisabled ? undefined : (e: React.MouseEvent) => {
-        e.stopPropagation()
+      // 不擋冒泡(2026-12-04 BL-214:擋了頁面上別的非 modal 浮層「點外面關閉」會失效;列本身沒有點擊行為,原本也沒有要擋誰);
+      // 點在勾選框 / 單選鈕本身 = 它自己切換(下方兩支),格子略過、不再切一次
+      const onCellClick = isDisabled ? undefined : (e: React.MouseEvent<HTMLElement>) => {
+        if (!pressLandedInDom(e) || pressLandedOnInner(e, SELECT_CELL_OWN_CLICK)) return
         if (mode === 'single') setSelection({ mode: 'include', ids: [rowId] })
         else toggleRow(rowId, rowOriginal, { shiftKey: e.shiftKey })
       }
@@ -3990,7 +3997,6 @@ function DataTableInner<TData>(
               value={rowId}
               disabled={isDisabled}
               aria-label={ariaLabel}
-              onClick={(e) => e.stopPropagation()}
             />
           ) : (
             <Checkbox
@@ -3999,7 +4005,6 @@ function DataTableInner<TData>(
               disabled={isDisabled}
               aria-label={ariaLabel}
               onClick={(e) => {
-                e.stopPropagation()
                 if (isDisabled) return
                 e.preventDefault()  // 攔截 Radix 內部 toggle,自己 toggle 帶 shiftKey
                 toggleRow(rowId, rowOriginal, { shiftKey: e.shiftKey })
@@ -4052,7 +4057,7 @@ function DataTableInner<TData>(
     const cellShowsEditableHover = cellEditable && colType !== 'boolean' && !isEditingThisCell
     // 這一下點擊是不是落在格裡「自有行為」的東西上、或只是選字(網址格):是的話不進編輯 —— 有連結的網址格本來就不是點格即編輯的格
     // (上方),這裡管的是沒有連結、畫成一般文字的值(例:不是網址的字):按著拖過字再放開 = 選字,不算點一下
-    //(判準全 DS 共用 lib/pointer-press.ts,不另寫一份)。鉛筆自己 stopPropagation,到不了這裡。
+    //(判準全 DS 共用 lib/pointer-press.ts,不另寫一份)。鉛筆不擋冒泡(2026-12-04 BL-214),落在它上面的點擊由下方 CELL_OWN_CLICK 先略過。
     // 只管畫外殼的格:沒有可開目標的 title 格是文字格,點擊規則跟文字欄一模一樣(0.1.0-beta.155 規格核對前這裡問的是「是不是這一類」,
     // 那種 title 格按著拖過字再放開不進編輯,文字欄會進)。
     const clickIsForCellContent = (e: React.MouseEvent<HTMLElement>): boolean => {
@@ -4068,7 +4073,7 @@ function DataTableInner<TData>(
     // 試算表模式則把格游標搬到頭像那一格。判準全 DS 共用 lib/pointer-press.ts(Calendar 日期格、SelectMenu 觸發欄位同一支)。
     const onEditableCellClick = cellClickEntersEdit && !isEditingThisCell
       ? (e: React.MouseEvent<HTMLElement>) => {
-        if (!pressLandedInDom(e)) return
+        if (!pressLandedInDom(e) || pressLandedOnInner(e, CELL_OWN_CLICK)) return
         if (clickIsForCellContent(e)) return
         // Default(non-spreadsheet)inline-edit behavior:click → enter edit
         setEditingCellId(cellEditId(cellRowId, cellColId))
@@ -4093,8 +4098,9 @@ function DataTableInner<TData>(
     // 鉛筆鈕 `stopPropagation` 進編輯 —— 這裡只負責「游標跟過去」。
     const onSpreadsheetCellClick = spreadsheetMode && !isEditingThisCell
       ? (e: React.MouseEvent<HTMLElement>) => {
-        // portal 浮層(名片 / 「+N」清單)冒上來的點擊不算點這一格 —— 放最上面,Shift+點延伸那一支一起擋(上方 onEditableCellClick 註解)
-        if (!pressLandedInDom(e)) return
+        // portal 浮層(名片 / 「+N」清單)冒上來的點擊不算點這一格 —— 放最上面,Shift+點延伸那一支一起擋(上方 onEditableCellClick 註解);
+        // 巢狀列箭頭、連結格的鉛筆自己做事(CELL_OWN_CLICK;2026-12-04 BL-214 前它們擋冒泡)
+        if (!pressLandedInDom(e) || pressLandedOnInner(e, CELL_OWN_CLICK)) return
         // Slice D Step 4 spreadsheet semantics(2026-05-10 user 拍板,2026-05-12 v2 fix):
         //   Shift+click → extend range(set focus,**anchor 保持 selectedCellId**)
         //   Click on already-selected → enter edit(只有點格即編輯的格;其餘沒有可進的編輯)
@@ -4196,7 +4202,9 @@ function DataTableInner<TData>(
               aria-expanded={isExpanded}
               // 旋轉的時長與曲線 = 原地展開那一檔(disclosureIndicatorMotion,與 TreeView 箭頭同一份;motion.spec.md「展開箭頭跟它打開的東西同步」)
               iconClassName={cn(disclosureIndicatorMotion, isExpanded && 'rotate-90')}
-              onClick={(e) => { e.stopPropagation(); toggleExpand?.() }}
+              // 不擋冒泡(BL-214):所在的格(點格即編輯 / 試算表格游標)自己略過落在它上面的點擊(CELL_OWN_CLICK)
+              data-dt-expander=""
+              onClick={() => toggleExpand?.()}
             />
           ) : null}
         </ItemPrefix>
@@ -4642,13 +4650,13 @@ function DataTableInner<TData>(
           // 算出 7 而不是隔壁的 8.5,線就跟隔壁不等長(2026-09-24 實測翻案)。
           className={cn('flex items-center justify-center shrink-0 select-none', fieldDisplayTextClass(size), 'dtHeaderColDivider', !isHeaderDisabled && 'cursor-pointer')}
           style={{ ...columnSizeStyle(header.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(header.column.id), resolvedWidth: resolvedWidths.get(header.column.id) }), ...cellPadding }}
-          onClick={isHeaderDisabled ? undefined : (e) => { e.stopPropagation(); toggleHeaderCheckbox() }}
+          // 點在全選框本身 = 它自己切換(onCheckedChange),格子略過、不再切一次;兩者都不擋冒泡(BL-214,同選取格 SELECT_CELL_OWN_CLICK)
+          onClick={isHeaderDisabled ? undefined : (e) => { if (!pressLandedOnInner(e, SELECT_CELL_OWN_CLICK)) toggleHeaderCheckbox() }}
         >
           {mode === 'multi' && (
             <Checkbox
               size={size === 'lg' ? 'lg' : 'md'}
               checked={headerCheckedState}
-              onClick={(e) => e.stopPropagation()}
               onCheckedChange={() => toggleHeaderCheckbox()}
               aria-label={tableLabels.selectAllVisibleRows}
               disabled={isHeaderDisabled}
