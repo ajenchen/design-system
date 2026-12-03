@@ -10,7 +10,7 @@
   "contractDigest": "sha256:e83d4d011f57ed1f57f553a36b4f291f3604d635d81c772cfc3ad3b71c2ba98c",
   "files": [
     {
-      "hash": "sha256:741e50cdd0f4c92893254362c4fbd0df6c75d445f9f858f127411fe8d8ba4396",
+      "hash": "sha256:f1c764c71003926c2b1ead85741846c9454026094c64b2cf9ccbc4ea91a852fd",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59580,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c5b7ff129f6b74b81974e24eb979e8fdb47321341d6ae26f11b0224b21fdba89",
+      "hash": "sha256:0ef0d3e23373443b3def25bd9c832780f9a88147516bbea088ab29062c7f3389",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 142536,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:aa0f1506dda0ba57d3f606e54dafff6815117b4b31bca594b7c2ab38b349ea9e",
+  "inputDigest": "sha256:f6897d958e6f2b73321f8aa90fa8691205e7d880ae0b38d91d8722cf989564e5",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:f7a42daac6259bfac7c3b04c491b8ce9d3a4e205b25e0409af96b30a0c1a3980",
+  "snapshotDigest": "sha256:67698f91486f0107ad704b2d1b4cde21850f5b12cb22cba0c5d79377341b0fc5",
   "sources": [
     {
       "hash": "sha256:a2fda08581dcee6c6446c8564a7de0dd2d3d996a1970fe8358baf92be40e5bc2",
@@ -2396,12 +2396,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:115865265acf0c268709fd45d724d2001bce725e4f86ec45745a1b35200506fe",
+      "hash": "sha256:444c94aa0308b71bf5f5d6b1222c54c8302a2082a485d0a0c027d0298bf8a192",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-registry.json",
-      "size": 44373,
+      "size": 44420,
       "type": "file"
     },
     {
@@ -3148,7 +3148,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:019728b4193a231527186fd684d25642d628a0601fa5aa3ff9630676fbad9d87",
+      "hash": "sha256:4aa7d42780d579590297d3bf69941d98dca0f4fbbc620eb3ff3900ef2bca47da",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
