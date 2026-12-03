@@ -855,7 +855,9 @@ RSA_SRC="$TMPDIR/release-src"
 RSA_PROJECT="$TMPDIR/release-project"
 mkdir -p "$RSA_SRC/scripts/lib" "$RSA_SRC/infra/governance" "$RSA_SRC/packages/design-system/src/components/Button" "$RSA_SRC/governance"
 cp "$REPO_ROOT/scripts/release-self-audit.mjs" "$REPO_ROOT/scripts/release-orchestrator.mjs" "$RSA_SRC/scripts/"
-cp "$REPO_ROOT/scripts/lib/release-consent-language.mjs" "$REPO_ROOT/scripts/lib/release-consumer-selection.mjs" "$RSA_SRC/scripts/lib/"
+# release-orchestrator.mjs 的 import 鏈(d776510d7 起多了 consumer-control-plane-policy → provider-lifecycle;少一支 = 整組 rsa 測試 ERR_MODULE_NOT_FOUND)
+cp "$REPO_ROOT/scripts/lib/release-consent-language.mjs" "$REPO_ROOT/scripts/lib/release-consumer-selection.mjs" \
+  "$REPO_ROOT/scripts/lib/consumer-control-plane-policy.mjs" "$REPO_ROOT/scripts/lib/provider-lifecycle.mjs" "$RSA_SRC/scripts/lib/"
 cp "$REPO_ROOT/infra/governance/release-workflow.json" "$RSA_SRC/infra/governance/"
 printf 'export const Button = 1\n' > "$RSA_SRC/packages/design-system/src/components/Button/button.tsx"
 printf '# rules\n' > "$RSA_SRC/governance/rules.md"
@@ -875,8 +877,9 @@ const green = mode === 'green'
 const record = collectSelfAudit({
   // 版號讀回也換成合成的(2026-11-28 R100 加的 version-bump 必備來源):fixture 不碰網路,版號一律「還沒發布過」
   readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
-  // 合併前全新專案那一關(2026-12-04 BL-220 加的 fresh-consumer 必備來源):同樣合成,跟著 green / failed
-  readFreshConsumerCheck: ({ headSha }) => [{ id: 1, name: FRESH_CONSUMER_CHECK_NAME, headSha, status: 'completed', conclusion: green ? 'success' : 'failure', url: null }],
+  // 合併前全新專案那一關(2026-12-04 BL-220 加的 fresh-consumer 必備來源):一律合成成綠 —— 這組只驗 hook 接線,
+  // 「CI 紅」那一面只讓 pr-checks 未解(Test 90 斷言未解恰 1 項);fresh-consumer 自己的兩面在 scripts/test-release-self-audit.mjs
+  readFreshConsumerCheck: ({ headSha }) => [{ id: 1, name: FRESH_CONSUMER_CHECK_NAME, headSha, status: 'completed', conclusion: 'success', url: null }],
   readPullRequestChecks: ({ headSha }) => ({
     status: green ? 'complete' : 'failed',
     pullRequest: { number: 172, headRefOid: headSha, url: 'https://example.invalid/pull/172', mergeable: 'MERGEABLE' },
