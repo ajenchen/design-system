@@ -6,6 +6,7 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
+import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 
 // 2026-05-18 ship per user 拍板 #3A:Tooltip Provider 預設 delayDuration 對齊 motion token SSOT。
 // Radix 預設 700ms 偏保守(MUI 預設 100ms、Atlassian 300ms、Material Components Web 500ms),DS 統一用(來源:https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Tooltip/Tooltip.js#L247 https://cdn.jsdelivr.net/npm/@atlaskit/tooltip@24.4.3/dist/es2019/tooltip.js https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-tooltip/constants.ts#L42-L43)
@@ -276,6 +277,8 @@ const TooltipTrigger = React.forwardRef<
         onPointerMove?.(event)
         // 壓住不開的提示:滑過不排開啟計時器(不經 Provider、不派送 tooltip.open,見上方 TooltipSuppressedContext)
         if (suppressed) hideFromRadixOpen(event)
+        // 觸控也走滑過(BL-006):Radix 讀到觸控指標就不排開啟計時器,這裡讓它照滑鼠那條路走(lib/touch-hover.ts)
+        else treatTouchAsHover(event)
       }}
       onFocus={(event) => {
         onFocus?.(event)

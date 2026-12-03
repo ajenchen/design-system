@@ -11,6 +11,7 @@ import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tok
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
+import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 
 /**
  * HoverCard — hover 顯示可互動內容的浮層（行為 primitive）
@@ -52,12 +53,21 @@ const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY
   </OverlayAnchorScope>
 )
 
+// 觸控也走滑過(2026-12-04,BL-006):Radix 的觸發點與內容讀到觸控指標就不開 / 不關(excludeTouch),
+// 這兩處在 Radix 讀之前讓它照滑鼠那條路走(lib/touch-hover.ts;開啟 / 關閉延遲照舊)。consumer 自己的 handler 先跑、看到的是真的指標種類。
 const HoverCardTrigger = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Trigger>
->((props, ref) => {
+>(({ onPointerEnter, onPointerLeave, ...props }, ref) => {
   const composedRef = useRegisterOverlayNode("hover-card", "trigger", ref)
-  return <HoverCardPrimitive.Trigger ref={composedRef} {...props} />
+  return (
+    <HoverCardPrimitive.Trigger
+      ref={composedRef}
+      {...props}
+      onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
+      onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
+    />
+  )
 })
 HoverCardTrigger.displayName = HoverCardPrimitive.Trigger.displayName
 
@@ -72,7 +82,7 @@ interface HoverCardContentProps extends React.ComponentPropsWithoutRef<typeof Ho
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   HoverCardContentProps
->(({ className, style, maxHeight, align = "center", sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = 12, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, ...props }, ref) => {
+>(({ className, style, maxHeight, align = "center", sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = 12, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, ...props }, ref) => {
   // 登記進浮層疊(lib/overlay-nesting.ts):卡片是從觸發點開出來的一層 —— 觸發點住在另一層浮層裡時(清單旁的詳情裡的頭像),點卡片不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
@@ -117,6 +127,9 @@ const HoverCardContent = React.forwardRef<
       // 高度上限 = capHeight(可用高, maxHeight)(與 Popover / DropdownMenu / Dialog 同一條公式);consumer 的 style 最後展開,仍可蓋
       style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style }}
       {...props}
+      // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
+      onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
+      onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     />
   </HoverCardPrimitive.Portal>
   )

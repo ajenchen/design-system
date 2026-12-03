@@ -4806,8 +4806,9 @@ function DataTableInner<TData>(
             // 指標在本欄 ⌄ 欄位選單上時,排序區保留上一行的 hover 字色(排序箭頭繼承此字色,一起保留),⌄ 再亮自己那層。
             // ⌄ 是排序區的**同層兄弟**(排序區是 role=button,不能再包按鈕),指標在兄弟上時排序區不算 :hover。
             // 只認 `[data-col-menu]`,不寫泛用的 `~ *:hover`:欄寬把手也是後面的兄弟,指到它時排序區不該亮(2026-09-25 實測)。
-            // `:where()` 讓特異性維持 (0,1,0);`[@media(hover:hover)]` 對齊上一行 `hover:` 的媒體條件。值與 `hover:` 同一個,改一邊必須同步改另一邊。
-            canSort && '[@media(hover:hover)]:[&:where(:has(~[data-col-menu]:hover))]:text-foreground',
+            // `:where()` 讓特異性維持 (0,1,0);不加媒體條件,與上一行 `hover:` 同一條件(所有裝置都生效,styles/base.css `@custom-variant hover`,BL-006)。
+            // 值與 `hover:` 同一個,改一邊必須同步改另一邊。
+            canSort && '[&:where(:has(~[data-col-menu]:hover))]:text-foreground',
             // 2026-07-04:當時與 md 同值的 rounded-sm → rounded-md(一般元件 = md 4px,radius.spec.md「四檔」)
             // 2026-09-10:焦點框改回往外(= 不寫)。原本的內描邊是 2026-07-14 憑「對齊本檔其他站點」加的,沒有量過。
             // 實測(column-resize / AppShell 兩個 story、五個欄位):上 9 / 下 10 / 左 9–12 / 右 7(右邊那 7px 是排序箭頭),
@@ -4861,7 +4862,7 @@ function DataTableInner<TData>(
             選單沒有任何項目(`columnMenu` 是空的)→ 整個外層不畫:沒有 ⌄,滑過 / 聚焦時也不給下面那 8px(2026-11-27,workspace H42;修前一律畫,點開是空選單)。
             沒有滑過能力的裝置(觸控)不另外處理,跟桌機同一套 —— user 2026-09-26 對「手機上滑過才出現的按鈕」已決「先維持」、不客製
             (governance/planning/2026-09-25-interaction-and-hover-remediation.md 的 L11 那一列,含原話)。2026-11-12 AI 曾在這裡加過
-            「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。觸控上取消排序走排序面板。 */}
+            「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。2026-12-04 起(BL-006)觸控點一下表頭也露出 ⌄,跟桌機同一套。 */}
         {columnMenu.length > 0 && <ItemSuffix data-col-menu="" hoverReveal hoverGroup="column-header">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
