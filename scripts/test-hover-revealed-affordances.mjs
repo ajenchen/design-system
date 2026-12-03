@@ -102,6 +102,15 @@ const REGISTRY = [
     consumes: [/hoverReveal=\{[^}]+\}/, /hoverGroup="menu-item"/],
   },
   {
+    // 2026-12-04(BL-221 規格核對必修 2):SidebarMenuAction `showOnHover` 不包 ItemSuffix(要保留跟列鈕的 peer 關係),
+    // 改消費 item-anatomy.tsx 的 hoverRevealSelfClassName —— 同一份兩態與出現條件;修前它自己寫一份只切透明度的條件。
+    label: 'Sidebar SidebarMenuAction showOnHover(消費 hoverRevealSelfClassName)',
+    file: 'packages/design-system/src/components/Sidebar/sidebar.tsx',
+    anchor: 'const SidebarMenuAction = React.forwardRef',
+    scope: 'menu-item',
+    consumes: [/showOnHover && hoverRevealSelfClassName\("menu-item"\)/],
+  },
+  {
     label: 'Carousel arrow wrapper',
     file: 'packages/design-system/src/components/Carousel/carousel.tsx',
     anchor: 'const arrowWrapperClass',

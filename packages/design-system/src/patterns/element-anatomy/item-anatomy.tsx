@@ -899,6 +899,16 @@ function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined): React.CSSPro
 
 export type ItemSuffixHoverGroup = keyof typeof SUFFIX_HOVER_REVEAL_BY_GROUP
 
+/**
+ * @internal 自己就是那顆列尾後綴、不包 ItemSuffix 的滑過才出現鈕 —— 目前只有 SidebarMenuAction `showOnHover`(絕對定位、
+ * 要保留跟列鈕的 `peer` 關係,不能多包一層)。兩態與出現條件同 ItemSuffix hoverReveal(SUFFIX_HOVER_REVEAL_BY_GROUP 同一份);
+ * 選單開著看的是**自己**身上的 `aria-haspopup` + `aria-expanded`(ItemSuffix 看裡面那顆,所以那邊用 has-[…]),選擇器同 REVEAL_WHILE_POPUP_OPEN。
+ * 寬交給兩態:呼叫端要拿掉自己寫死的寬(ItemInlineActionButton 的 inline width 會蓋過 class)。
+ */
+export function hoverRevealSelfClassName(group: ItemSuffixHoverGroup): string {
+  return cn("hover-reveal-collapsed [&[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded", SUFFIX_HOVER_REVEAL_BY_GROUP[group])
+}
+
 export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
   /**
    * Hover-reveal:預設收起,父層 row 滑過 / 列裡有鍵盤焦點(focus-visible)/ 裡面的選單開著時才出現(瞬間,不淡入;tokens/motion/motion.spec.md)。

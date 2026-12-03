@@ -49,6 +49,7 @@ import {
   ItemInlineActionButton,
   type ItemInlineActionButtonProps,
   ItemSuffix,
+  hoverRevealSelfClassName,
   RowSizeProvider,
   getUniformPrefixSlotStyle,
   ROW_PADDING_BY_SIZE,
@@ -1965,19 +1966,17 @@ const SidebarMenuAction = React.forwardRef<
   <ItemInlineActionButton
     ref={ref}
     data-sidebar="menu-action"
-    // 滑過才出現:沒出現不佔位(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)—— 兩態同 ItemSuffix hoverReveal 的
-    // `hover-reveal-collapsed` / `hover-reveal-expanded`(styles/base.css),出現條件逐字同 SUFFIX_HOVER_REVEAL_BY_GROUP["menu-item"]
-    // (滑過這一列 / 列裡有鍵盤焦點)+ 它自己的選單開著;列鈕的右內距只在同一組條件下讓出(上方 cva 的 data-hover-reveal 那三條)。
-    // 寬交給這兩態(收起 0、出現 = 圖示寬):拿掉 primitive 寫在 style 的固定寬,inline style 會蓋過 class。修前只切透明度、列一直預留。
+    // 滑過才出現:沒出現不佔位(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)—— 兩態與出現條件(滑過這一列 /
+    // 列裡有鍵盤焦點 / 它自己的選單開著)只住 item-anatomy.tsx,這裡消費 hoverRevealSelfClassName("menu-item"),與 ItemSuffix hoverReveal 同一份
+    // (不包 ItemSuffix:要保留下面跟列鈕的 peer 關係)。列鈕的右內距只在同一組條件下讓出(上方 cva 的 data-hover-reveal 那三條)。
+    // 寬交給兩態(收起 0、出現 = 圖示寬):拿掉 primitive 寫在 style 的固定寬,inline style 會蓋過 class。修前只切透明度、列一直預留。
     data-hover-reveal={showOnHover ? "" : undefined}
     style={showOnHover ? { width: undefined, ...style } : style}
     className={cn(
       "absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2",
       "group-data-[collapsible=icon]:hidden",
-      showOnHover &&
-        "hover-reveal-collapsed group-hover/menu-item:hover-reveal-expanded group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:hover-reveal-expanded [&[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded peer-data-[active=true]/menu-button:text-foreground",
-      // 鍵盤那一條用 :focus-visible:not([data-pointer-focus]) 不用 focus-within(2026-10-21,r1b DT-06 同族):滑鼠點一下選單鈕 focus-within 就成立,
-      // 動作鈕會一直亮到焦點離開 —— 理由同 patterns/element-anatomy/item-anatomy.tsx SUFFIX_HOVER_REVEAL_BY_GROUP
+      showOnHover && hoverRevealSelfClassName("menu-item"),
+      showOnHover && "peer-data-[active=true]/menu-button:text-foreground",
       // 當前項旁的動作鈕:靜止已是 foreground(上一行),滑過 / 按下**釘住 foreground**,不讓 ItemInlineActionButton 的
       // `hover:/active:text-fg-secondary` (0,2,0) 把它降回一階(2026-09-25 合成情境量測:淺 #252525→#545454、深 #FFFFFF→#E1E1E1;目前 DS 內無 showOnHover 消費者)。
       // 依據:inline-action.spec.md「Icon 色彩」的階梯 root invariant `fg-muted → fg-secondary → foreground`,滑過只准往前一階;

@@ -782,6 +782,7 @@ export type {
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:TruncatedText
 //   - patterns/element-anatomy:TruncatedTextProps
+//   - patterns/element-anatomy:hoverRevealSelfClassName
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_NARROW_QUERY(subpath 仍有)
