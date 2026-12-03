@@ -6,7 +6,8 @@
 //   各有自己的 Default 範例)。
 // @story-trait-allow: missing-default missing-opensnapshot
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ExternalLink, Github, Calendar } from 'lucide-react'
+// 儲存庫圖示用 FolderGit2:lucide-react 1.x 移除了品牌圖示(Github;BL-195 升 1.x)
+import { ExternalLink, FolderGit2, Calendar } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
 import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
@@ -221,7 +222,7 @@ export const RepoCard: Story = {
               {/* @layout-space-magic-ok: 卡片標頭 大 prefix ↔ 文字欄 12px = item-anatomy.spec.md:319 card header 模式的規格寫法(layoutSpace.spec.md:272 micro) */}
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 shrink-0 rounded-md bg-primary-subtle grid place-content-center text-primary">
-                  <Github size={18} />
+                  <FolderGit2 size={18} />
                 </div>
                 <ItemContent
                   label="platform/monitoring"

@@ -7,7 +7,8 @@ import { Input } from '@/design-system/components/Input/input'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
-import { Paperclip, Camera, Figma } from 'lucide-react'
+// 設計稿按鈕用 PenTool:lucide-react 1.x 移除了所有品牌圖示(BL-195 升 1.x,原本用的品牌圖示已不存在)
+import { Paperclip, Camera, PenTool } from 'lucide-react'
 
 /**
  * FileViewer 展示——真實業務場景(工單附件 / 文件配圖 / 設計稿審閱 / 郵件附件 / 活動相集)。
@@ -168,7 +169,7 @@ export const NotionGallery: Story = {
     const [index, setIndex] = React.useState(0)
 
     // 入口用 FileItem 清單(縮圖 + 檔名 + 大小,點列用 FileViewer 開,file-item.spec.md「Row-click」),
-    // 不再手拼縮圖格(user 2026-10-21 09:25 對這一題回覆照建議 = 不定新長相,用既有元件當入口;之前是原生 <button> 包 <img> + 自訂 4:3 比例 / 圓角 / 框)
+    // 不再手拼縮圖格(user 2026-10-21 09:25 對這一題回覆照建議 = 不定新長相,用既有元件當入口;之前是原生 button 元素包 img + 自訂 4:3 比例 / 圓角 / 框)
     return (
       <>
         {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:268 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
@@ -231,7 +232,7 @@ export const FigmaDesignReview: Story = {
 
     return (
       <>
-        <Button variant="tertiary" startIcon={Figma} onClick={() => setOpen(true)}>
+        <Button variant="tertiary" startIcon={PenTool} onClick={() => setOpen(true)}>
           開啟 Dashboard v2 設計稿
         </Button>
         <FileViewer
