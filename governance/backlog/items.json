@@ -2340,7 +2340,8 @@
         "user 2026-11-29 晚(逐字)「我好奇的是基於我們現在 space layout 的結果和基於這個結果定出來的原則，是否有需要調整？我並沒有想要改變現在的排版結果，我只是在想到底原則怎麼定義最乾淨簡潔沒有衝突且合理有邏輯又可以套用在多種通用情境上」",
         "user 2026-11-29 晚(逐字)「我說不想改結果指的是我不想改變我預期的結果，目前的狀態應該不是我預期的結果吧？你應該知道我理想的結果是怎樣吧？我理想的結果也都合理吧？剛剛就只是想要你把這樣的結果的原則整理清晰清楚合乎邏輯有脈絡且乾淨且一翻兩瞪眼可以知道各種情境到底該怎麼做，且原則沒有漂移沒有衝突」—— 回覆 AI 二選一(整頁尺度表格帶分頁列:照新原則 12 / 維持 48 寫成例外):不開例外、照整理後的原則;協調者讀成 12,已在回覆寫明可更正",
         "user 同則問(逐字)「然後想問，內容裡面是 card collection 那種東西的話，整個 card collection 應該就是四周都是loose?」—— 照整理後的原則:卡片串 = 一串同樣的條目(筆距 loose)且每張有框(loose),兩條一致 → 四周 loose;同時補上 layoutSpace.spec.md 規則 2「最後一筆有框、後面沒有那一排的一串目前全 DS 沒有,遇到再定」那一格(= 筆距)",
-        "top 線全 DS 掃描(2026-11-29 深夜,1162 則):頁面上的卡片 / 示範框(Tabs 展示 6 則、AccountMenu 設計原則 composition-rule)第一個是沒框的控件、頂 16 —— user 2026-10-28「頁面上的卡片照你建議」(四邊 16,layoutSpace.spec.md:234)→ 整理原則時寫明:整頁尺度的主體(沒有頁首)邊 → 控件 = tight;貼內容的小容器(卡片、浮層)四邊照它自己的內距(同值),不套「邊 → 控件 = tight」"
+        "top 線全 DS 掃描(2026-11-29 深夜,1162 則):頁面上的卡片 / 示範框(Tabs 展示 6 則、AccountMenu 設計原則 composition-rule)第一個是沒框的控件、頂 16 —— user 2026-10-28「頁面上的卡片照你建議」(四邊 16,layoutSpace.spec.md:234)→ 整理原則時寫明:整頁尺度的主體(沒有頁首)邊 → 控件 = tight;貼內容的小容器(卡片、浮層)四邊照它自己的內距(同值),不套「邊 → 控件 = tight」",
+        "user 2026-12-04 對「整頁內容最後一塊是帶分頁列的表格時,下方留白照『控件列收尾 = 緊』改小(產品 48 → 12 / 寬鬆 16;DS 範例只有 AgentPanel『入口鈕』頁 16/24 → 12/16)」(product-ui-ux-decision)逐字:「分頁列下方=緊沒有什麼問題，但我完全看不懂你的題目，這題跟 agent panel 入口按鈕有什麼關係？有關係嗎？」→ 規則照做(不開整頁例外);入口鈕本身不變,只是該範例的背景頁是一張整頁訂單表,表下留白跟著變。協調者題目寫法讓 user 看不懂 = 題目沒先講『範例背景頁是整頁表格』,已在回覆說明"
       ],
       "valueGate": "③",
       "suggestion": "表達層改寫(結果不變,AUTO):總原則第二問改成一張表(上 / 下 / 左右共用:有框的一塊 loose、自帶內距清單 0、條目串筆距、控件列與一般元素 tight;貼內容小容器中間沒有標頭 / footer 的那一邊,有框控件算有框 = loose),第三條「收尾」= 唯一不對稱:讀得完的內容(表單、文字、混合段落)最後是一般元素、容器整頁尺度或後面接 footer → 48;表格區 / 清單 / 條目串 / 置中狀態不收尾。規則 2 / 4 表改成指向同一張表;layoutSpace.css 檔頭同步。整頁尺度的表格帶分頁列 = tight(user 2026-11-29 不開例外)。三格容器自判補齊會讓沒手動覆寫的產品畫面變成規格值 → 列進審核頁;排在 BL-081 合回之後",
@@ -3247,7 +3248,8 @@
       "valueGate": "②",
       "evidence": [
         "0.1.0-beta.157 發版(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):重跑 CI 改用 gh 自己的 OAuth(有 repo + workflow scope);main 上「Closed git inside the pinned Playwright container」撞 15 分被取消",
-        "0.1.0-beta.159 發版第二次發生(2026-12-02 13:13Z):main CI run 46884480200 兩個 job 在 setup:dependencies 遇 registry.npmjs.org EIDLETIMEOUT(測試未開始);發版 token 打 REST rerun-failed-jobs 回 403、gh run rerun 被分類器擋、gh auth token 在 deny 清單 → 停下,user 在 Actions 頁手動 Re-run failed jobs 後才續跑。兩次發版卡同一處 → 價值閘升 ②"
+        "0.1.0-beta.159 發版第二次發生(2026-12-02 13:13Z):main CI run 46884480200 兩個 job 在 setup:dependencies 遇 registry.npmjs.org EIDLETIMEOUT(測試未開始);發版 token 打 REST rerun-failed-jobs 回 403、gh run rerun 被分類器擋、gh auth token 在 deny 清單 → 停下,user 在 Actions 頁手動 Re-run failed jobs 後才續跑。兩次發版卡同一處 → 價值閘升 ②",
+        "user 2026-12-04 對「第二半要一把 fine-grained token(只 ajenchen/design-system、只 Actions: Read and write、90 天內到期,存 ~/.config/qijenchen-governance/github-actions-rerun-token)」(account-holder-platform-action)選「我現在建」;協調者只檢查檔存在且非空,不讀內容"
       ],
       "suggestion": "release:auto 偵測 main CI 失敗 / 取消的 job 只發生在安裝階段(setup:dependencies 網路錯誤、逾時取消)時,以最小權限憑證(只有 actions:write)自動重跑失敗的 job,上限一次;並讓 npm 安裝對 EIDLETIMEOUT / ECONNRESET 有限次重試(先查 GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT 只管 audit、不管 npm ci)。新憑證要 user 建立:動手前一次講清要授權的範圍(work-process.md「適用」);BL-046 拆分片仍可減少逾時那一半。"
     },
