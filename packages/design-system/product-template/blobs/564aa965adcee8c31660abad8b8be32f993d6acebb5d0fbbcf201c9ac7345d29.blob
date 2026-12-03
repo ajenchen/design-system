@@ -43,7 +43,16 @@ import {
   assertNoIntroducedAuditFindings,
   diffAuditFindings,
   runAuditFindingsJson,
+  runPolicyRegistrySignatureAudit,
+  runPolicyVulnerabilityAudit,
 } from './lib/governance-dependency-bootstrap.mjs'
+import {
+  CANONICAL_NPM_REGISTRY_POLICY,
+  describeNpmRegistryPolicy,
+  isRegistryTarballForPolicy,
+  readNpmRegistryPolicy,
+  resolveNpmRegistryCredential,
+} from './lib/npm-registry-mirror.mjs'
 import {
   assertVerifiedExactNpmRuntimeCapability,
   prepareVerifiedExactNpmRuntime,
@@ -92,7 +101,6 @@ const MATERIALIZATION_KEYS = Object.freeze(['exactPaths', 'pathPrefixes'])
 const SHA256 = /^[a-f0-9]{64}$/
 const GIT_OBJECT = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?(?:\+[0-9A-Za-z][0-9A-Za-z.-]*)?$/
-const NPM_REGISTRY = 'https://registry.npmjs.org/'
 
 const invariant = (condition, message) => { if (!condition) throw new Error(message) }
 const sha256 = value => createHash('sha256').update(value).digest('hex')
@@ -499,7 +507,13 @@ function readEvidence(evidenceDirectory) {
 
 // 這份環境不繼承任何變數;唯一的例外是代理路由(2026-11-26,同族全修 M10):只放回 resolveGovernanceProxyForwarding 判定
 // 不帶帳密的 HTTPS_PROXY / NO_PROXY,與 setup / 候選安裝的鎖定 npm 同一支判定(verified-exact-npm-runtime.mjs「代理轉送」)。
-export function isolatedNpmEnvironment(root, baseEnvironment = process.env) {
+// registryPolicy / registryCredential(BL-217):鏡像網址只來自 protected base 提交的 governance/npm-registry.json;
+// 要認證時只把那一行憑證寫進這份隔離的使用者 npmrc(0600、在重建用的暫存根底下、用完隨暫存根刪除)。
+export function isolatedNpmEnvironment(root, baseEnvironment = process.env, {
+  registryPolicy = CANONICAL_NPM_REGISTRY_POLICY,
+  registryCredential = null,
+} = {}) {
+  invariant(registryCredential === null || (registryPolicy.mirror && typeof registryCredential?.line === 'string' && !registryCredential.line.includes('\n')), 'npm registry credential is only valid for a configured mirror')
   const forwarding = resolveGovernanceProxyForwarding(baseEnvironment)
   reportGovernanceProxyNoticesOnce(forwarding)
   const configRoot = join(root, '.npm-config')
@@ -513,7 +527,7 @@ export function isolatedNpmEnvironment(root, baseEnvironment = process.env) {
   const user = join(configRoot, 'user.npmrc')
   const global = join(configRoot, 'global.npmrc')
   const config = [
-    `registry=${NPM_REGISTRY}`,
+    `registry=${registryPolicy.registry}`,
     'provenance=true',
     'ignore-scripts=true',
     'strict-ssl=true',
@@ -523,7 +537,7 @@ export function isolatedNpmEnvironment(root, baseEnvironment = process.env) {
     'progress=false',
     '',
   ].join('\n')
-  writeFileSync(user, config, { flag: 'wx', mode: 0o600 })
+  writeFileSync(user, registryCredential ? `${config}${registryCredential.line}\n` : config, { flag: 'wx', mode: 0o600 })
   writeFileSync(global, config, { flag: 'wx', mode: 0o600 })
   chmodSync(user, 0o600)
   chmodSync(global, 0o600)
@@ -544,7 +558,7 @@ export function isolatedNpmEnvironment(root, baseEnvironment = process.env) {
     NPM_CONFIG_FUND: 'false',
     NPM_CONFIG_USERCONFIG: user,
     NPM_CONFIG_GLOBALCONFIG: global,
-    NPM_CONFIG_REGISTRY: NPM_REGISTRY,
+    NPM_CONFIG_REGISTRY: registryPolicy.registry,
     NPM_CONFIG_IGNORE_SCRIPTS: 'true',
     NPM_CONFIG_PROGRESS: 'false',
     NPM_CONFIG_PROVENANCE: 'true',
@@ -582,13 +596,13 @@ function prepareSandboxFromProtectedBase(repository, sandbox, expectedBaseSha) {
   git(sandbox, ['reset', '--quiet', '--mixed', commit])
 }
 
-function exactInstalledUpgradePackages(repository, version, policy) {
+function exactInstalledUpgradePackages(repository, version, policy, registryPolicy = CANONICAL_NPM_REGISTRY_POLICY) {
   const lock = JSON.parse(readFileSync(regularFile(join(repository, 'package-lock.json'), 'reconstructed package lock'), 'utf8'))
   invariant(lock.lockfileVersion === 3 && lock.packages && typeof lock.packages === 'object' && !Array.isArray(lock.packages), 'reconstructed npm lock must use closed lockfileVersion 3')
   return policy.upgradePackages.map(name => {
     const entry = lock.packages[`node_modules/${name}`]
-    const expectedTarball = `${NPM_REGISTRY}${name}/-/${name.split('/').at(-1)}-${version}.tgz`
-    invariant(entry?.version === version && entry?.resolved === expectedTarball, `${name}: reconstructed lock is not the exact canonical npm artifact`)
+    // 官方網址,或設定的鏡像底下同名同版(npm 以鏡像為 registry 新增條目時寫鏡像網址,BL-217 實測);integrity 之後與 BOM 比。
+    invariant(entry?.version === version && isRegistryTarballForPolicy(registryPolicy, entry?.resolved, name, version), `${name}: reconstructed lock is not the exact canonical npm artifact`)
     invariant(typeof entry.integrity === 'string', `${name}: reconstructed lock lacks integrity`)
     return { name, version: entry.version, integrity: entry.integrity }
   })
@@ -613,7 +627,12 @@ export async function reconstructExpectedUpgrade({
   const repo = canonicalRepositoryRoot(repository)
   assertNoRootNpmShrinkwrap(repo, { errorPrefix: 'GOV-UPGRADE-LOCK-001' })
   assertProtectedBase(repo, expectedBaseSha)
-  const expectedNpmArtifact = resolveExactNpmRuntimeContract(repo)
+  // 下載來源只讀 protected base 提交的設定(不讀環境變數);憑證依設定指名的來源取。
+  const registryPolicy = readNpmRegistryPolicy(repo)
+  const registryCredential = resolveNpmRegistryCredential(registryPolicy)
+  if (registryPolicy.mirror) console.error(`ℹ️  升級重建的 npm 下載來源:${describeNpmRegistryPolicy(registryPolicy)}`)
+  const registry = registryPolicy.registry
+  const expectedNpmArtifact = resolveExactNpmRuntimeContract(repo, { registryPolicy })
   const trustPolicy = validateUpgradeTrustPolicy(JSON.parse(readFileSync(regularFile(join(repo, 'governance/lock.json'), 'protected-base governance lock'), 'utf8')).upgradeTrust)
   const temporaryRoot = realpathSync(mkdtempSync(join(tmpdir(), 'governance-upgrade-reconstruct-')))
   const sandbox = join(temporaryRoot, 'repository')
@@ -621,12 +640,13 @@ export async function reconstructExpectedUpgrade({
   try {
     prepareSandboxFromProtectedBase(repo, sandbox, expectedBaseSha)
     assertNoRootNpmShrinkwrap(sandbox, { errorPrefix: 'GOV-UPGRADE-LOCK-001' })
-    const npmEnv = isolatedNpmEnvironment(temporaryRoot)
+    const npmEnv = isolatedNpmEnvironment(temporaryRoot, process.env, { registryPolicy, registryCredential })
     invariant(typeof runtimeFactory === 'function', 'verified exact npm runtime factory must be a function')
     npmRuntime = await runtimeFactory({
       repositoryRoot: repo,
       parentDirectory: temporaryRoot,
       env: npmEnv,
+      ...(registryPolicy.mirror ? { registryPolicy, registryCredential } : {}),
     })
     try {
       assertVerifiedExactNpmRuntimeCapability(npmRuntime, expectedNpmArtifact)
@@ -638,7 +658,7 @@ export async function reconstructExpectedUpgrade({
     // checkout's ignored node_modules (including npm itself) is intentionally never an authority.
     run(process.execPath, verifiedNpmNodeArgv(cli, [
       'ci', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',
-      `--registry=${NPM_REGISTRY}`,
+      `--registry=${registry}`,
     ]), { cwd: sandbox, env: npmEnv, label: 'verified exact npm protected-base reconstruction' })
     // 差集式弱點稽核(2026-09-30):升級前的 protected base 與升級後各跑一次同樣的 \`npm audit --json\`(同一時刻、
     // 同一份 advisory 資料庫、同一個 verified npm),只擋「這次升級新帶進來的」。原本這裡對升級後的樹跑 exact-shape
@@ -646,10 +666,14 @@ export async function reconstructExpectedUpgrade({
     // 於是上游每發一則通報,連「帶著修補的那次升級」都裝不起來(beta.146 / 147 的 WM 同步連環 GOV-SUPPLY-005)。
     // 升級前就存在的弱點照樣印出來(owner 是 consumer 自己的安全更新,例如 Dependabot),不再擋住升級本身 ——
     // 對齊 GitHub dependency review「只擋 PR 新引入的」分工。完整性(lock 精確安裝 / 簽章 / overlay)照舊擋。
-    const baseVulnerabilityAudit = runAuditFindingsJson(cli, sandbox, {
-      environment: npmEnv,
-      label: 'protected-base',
-      prefix: 'GOV-UPGRADE-DEPENDENCY-001',
+    const baseVulnerabilityAudit = runPolicyVulnerabilityAudit({
+      registryPolicy,
+      run: (auditRegistry) => runAuditFindingsJson(cli, sandbox, {
+        environment: npmEnv,
+        label: 'protected-base',
+        prefix: 'GOV-UPGRADE-DEPENDENCY-001',
+        registry: auditRegistry,
+      }),
     })
     const previousCorpus = validateInstalledForkCorpus(sandbox)
     // 缺陷 1(2026-11-26):先把每個 workspace manifest 的受管相依改成目標版號、清掉舊版的巢狀 lock 條目,
@@ -661,21 +685,36 @@ export async function reconstructExpectedUpgrade({
       `@qijenchen/design-system@${expectedVersion}`,
       `@qijenchen/storybook-config@${expectedVersion}`,
       '--save-exact', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',
-      `--registry=${NPM_REGISTRY}`,
+      `--registry=${registry}`,
     ]), { cwd: sandbox, env: npmEnv, label: 'protected-base exact npm install in disposable reconstruction' })
     const installedOverlayReceipt = npmRuntime.applyInstalledSecurityOverlay(sandbox)
-    const signatureJson = run(process.execPath, verifiedNpmNodeArgv(cli, [
-      'audit', 'signatures', '--json', `--registry=${NPM_REGISTRY}`,
-    ]), { cwd: sandbox, env: npmEnv, label: 'protected-base npm signature audit' })
-    let auditReport
-    try { auditReport = JSON.parse(signatureJson) } catch { throw new Error('protected-base npm signature audit did not produce closed JSON') }
+    // 鏡像沒轉送公鑰端點時改以官方公鑰在本行程驗(governance-dependency-bootstrap.mjs「鏡像的唯讀端點」),結果同一個形狀。
+    const { result: auditReport } = await runPolicyRegistrySignatureAudit({
+      root: sandbox,
+      cli,
+      environment: npmEnv,
+      errorPrefix: 'GOV-UPGRADE-DEPENDENCY-001',
+      registryPolicy,
+      registryCredential,
+      baseEnvironment: process.env,
+      runSignatureAudit: (auditRegistry) => {
+        const signatureJson = run(process.execPath, verifiedNpmNodeArgv(cli, [
+          'audit', 'signatures', '--json', `--registry=${auditRegistry}`,
+        ]), { cwd: sandbox, env: npmEnv, label: 'protected-base npm signature audit' })
+        try { return JSON.parse(signatureJson) } catch { throw new Error('protected-base npm signature audit did not produce closed JSON') }
+      },
+    })
     invariant(installedOverlayReceipt?.status === 'verified', 'GOV-UPGRADE-DEPENDENCY-001:npm security overlay was not verified on the reconstructed tree')
     // lock 只剩一份:每個 workspace 宣告與 lock 條目都是目標版號,巢狀的舊版副本不存在。
     if (workspaceManifests.length) verifyExactWorkspaceDependencies(sandbox, expectedVersion)
-    const candidateVulnerabilityAudit = runAuditFindingsJson(cli, sandbox, {
-      environment: npmEnv,
-      label: 'candidate',
-      prefix: 'GOV-UPGRADE-DEPENDENCY-001',
+    const candidateVulnerabilityAudit = runPolicyVulnerabilityAudit({
+      registryPolicy,
+      run: (auditRegistry) => runAuditFindingsJson(cli, sandbox, {
+        environment: npmEnv,
+        label: 'candidate',
+        prefix: 'GOV-UPGRADE-DEPENDENCY-001',
+        registry: auditRegistry,
+      }),
     })
     // 2026-11-28(workspace 0.1.0-beta.151 → 152 被誤擋):npm 內附的 tar / brace-expansion 兩邊用同一個修補層口徑比
     //(governance-dependency-bootstrap.mjs「修補層口徑」):base 鎖檔記修補層版本、交易在原裝磁碟上重算的鎖檔記原裝版本,
@@ -687,12 +726,13 @@ export async function reconstructExpectedUpgrade({
       subject: `upgrade to ${expectedVersion}`,
       baseLabel: 'the consumer protected base',
     })
-    const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy)
+    const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy, registryPolicy)
     const provenance = await verifyUpgradeProvenance({
       auditReport,
       packages,
       version: expectedVersion,
       policy: trustPolicy,
+      ...(registryPolicy.mirror ? { registryPolicy, registryAuthorization: registryCredential?.header ?? null } : {}),
       // Consumer 升級走 ordinary 車道:tag→commit→tree + BOM + npm SLSA provenance;
       // GitHub-verified 簽章與 finalizer evidence 屬 opt-in 高保證 finalizer(RELEASE_HIGH_ASSURANCE)。
       ordinaryRelease: true,

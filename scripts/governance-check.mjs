@@ -33,6 +33,14 @@ import {
   materializeClosedHookToolProfile,
   runClosedGit,
 } from './lib/closed-tool-execution.mjs'
+// BL-217:下載來源唯一解析處(官方,或產品 repo 提交的 governance/npm-registry.json 鏡像);corpus 也出貨同一支
+//(consumer/lib/npm-registry-mirror.mjs),已安裝的 checker 與 repo 內的這支讀同一份判定。
+import {
+  CANONICAL_NPM_REGISTRY_POLICY,
+  NPM_REGISTRY_CONFIG_PATH,
+  isRegistryTarballForPolicy,
+  readNpmRegistryPolicy,
+} from './lib/npm-registry-mirror.mjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -470,6 +478,14 @@ const bomPath = join(repo, 'governance/lock.json')
 const pkg = readJson(pkgPath, 'GOV-PACKAGE-001')
 const packageLock = readJson(lockPath, 'GOV-PACKAGE-LOCK-001')
 const bom = readJson(bomPath, 'GOV-BOM-001')
+// lock 的 resolved 可以是官方網址,或設定的鏡像底下同名同版的 tarball(npm 以設定的 registry 產生 lock 時會這樣寫);
+// 完整性邊界不變 —— 下面照舊要求 sha512 integrity,而且它與 BOM / 發布紀錄比對。設定檔壞了一律 BLOCKER、改以官方判定。
+let npmRegistryPolicy = CANONICAL_NPM_REGISTRY_POLICY
+try {
+  npmRegistryPolicy = readNpmRegistryPolicy(repo)
+} catch (error) {
+  add('GOV-NPM-REGISTRY-001', 'BLOCKER', `${NPM_REGISTRY_CONFIG_PATH} is invalid:${String(error?.message || error).replace(/^GOV-NPM-REGISTRY-001:/, '')}`)
+}
 const bomManagedFileNames = Object.keys(bom?.payload?.managedFiles || {}).sort()
 const bomManagedPortableKeys = bomManagedFileNames.map(portablePathKey)
 if (
@@ -554,9 +570,7 @@ for (const [name, lockKey] of [['@qijenchen/design-system', 'designSystem'], ['@
   const lockEntry = packageLock?.packages?.[`node_modules/${name}`]
   const locked = lockEntry?.version
   if (declared && locked !== declared) add('GOV-PACKAGE-LOCK-002', 'BLOCKER', `${name} package-lock version ${locked || 'missing'} != ${declared}`)
-  const unscoped = name.split('/').at(-1)
-  const canonicalTarball = declared ? `https://registry.npmjs.org/${name}/-/${unscoped}-${declared}.tgz` : null
-  if (declared && lockEntry?.resolved !== canonicalTarball) add('GOV-SUPPLY-001', 'BLOCKER', `${name} resolved URL is not the canonical exact npm registry tarball`)
+  if (declared && !isRegistryTarballForPolicy(npmRegistryPolicy, lockEntry?.resolved, name, declared)) add('GOV-SUPPLY-001', 'BLOCKER', `${name} resolved URL is not the canonical exact npm registry tarball (or the ${NPM_REGISTRY_CONFIG_PATH} mirror tarball)`)
   if (!/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(lockEntry?.integrity || '')) add('GOV-SUPPLY-001', 'BLOCKER', `${name} package-lock entry lacks npm sha512 integrity`)
 }
 
@@ -1363,7 +1377,7 @@ if (executionRuntimeValid) {
     || lockedRoot?.engines?.node !== requiredNodeRange
     || lockedRoot?.devDependencies?.npm !== executionRuntime.exactNpmVersion
     || lockedNpm?.version !== executionRuntime.exactNpmVersion
-    || lockedNpm?.resolved !== `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`
+    || !isRegistryTarballForPolicy(npmRegistryPolicy, lockedNpm?.resolved, 'npm', executionRuntime.exactNpmVersion)
     || !/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(lockedNpm?.integrity || '')
   ) add('GOV-RUNTIME-001', 'BLOCKER', 'package engines and exact npm lock must equal the installed execution runtime contract')
 }
@@ -2561,8 +2575,9 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   }
   // content-debt-baseline.json:產品自有的內容欠債基準(2026-11-26),固定住處,形狀與 digest 由下方內容重播前驗證。
   // a11y-debt-baseline.json:產品自有的 a11y 欠債清單(2026-11-30,BL-101),形狀與 digest 由 audit-consumer-a11y.mjs 驗。
+  // npm-registry.json:產品自有、可省略的下載來源設定(BL-217),形狀由 scripts/lib/npm-registry-mirror.mjs 驗(上方 GOV-NPM-REGISTRY-001)。
   const fixedGovernanceEntryNames = new Set([
-    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'overlay.md',
+    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'npm-registry.json', 'overlay.md',
   ])
   const directGovernanceDataName = /^[a-z0-9][a-z0-9._-]*\.json$/
   const authenticatedManagedGovernanceEntries = []

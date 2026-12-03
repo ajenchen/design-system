@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "4cd4d54e612a68a49fb6d49fe1e280eaee7ad6e8d718f9bd5a0e567d241704a5",
+    "sha256": "f5ad481a3803f2f058e993d2088ac3c2278e3a53249b8ed2366d42336ece5914",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "c1d1f78cf527075473b993cec7b70f31e027339f038bf0dcb7ea48d52fb85d4f",
+    "sha256": "f200210e6bfbe51b40484c4cefb19feb831d9e9e76960b4e9d82a4cdb4cac088",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -456,6 +456,7 @@
         ".npmrc",
         "scripts/lib/verified-exact-npm-runtime.mjs",
         "scripts/lib/governance-dependency-bootstrap.mjs",
+        "scripts/lib/npm-registry-mirror.mjs",
         "scripts/lib/worktree-fingerprint.mjs",
         "scripts/lib/workspace-post-create.mjs",
         "infra/governance/providers/compatibility-matrix.json",

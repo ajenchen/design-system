@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "e8dd2547c4c263b424e6f0b53734e860db2119aabaca345dae8bfe256dd395d8",
+      "sha256": "98ad10c5e7e5c69a45644b28d9a60ec4f75cb474a10f26327dcc045e7b24db31",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -846,11 +846,27 @@
     },
     {
       "schemaVersion": 1,
+      "file": "consumer/lib/npm-registry-mirror.mjs",
+      "sha256": "79a9488373d35e0754aee5f764cf2c294c40d8b4a73d702863858c0629753686",
+      "source": "scripts/lib/npm-registry-mirror.mjs",
+      "classification": null,
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
       "file": "consumer/managed-files/0235cf6b3fd402a3717881dc205b5bf77aed7632e7d7d6f1811a40e3033bd816.blob",
       "sha256": "a464b3dcc8f3f94ca997f5771e14626cc400c101e4e7625ff416a89f2af37bbc",
       "source": "scripts/schemas/upgrade-evidence-receipt.schema.json",
       "classification": null,
       "destination": "scripts/schemas/upgrade-evidence-receipt.schema.json"
+    },
+    {
+      "schemaVersion": 1,
+      "file": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
+      "sha256": "79a9488373d35e0754aee5f764cf2c294c40d8b4a73d702863858c0629753686",
+      "source": "scripts/lib/npm-registry-mirror.mjs",
+      "classification": null,
+      "destination": "scripts/lib/npm-registry-mirror.mjs"
     },
     {
       "schemaVersion": 1,
@@ -887,7 +903,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/3625e02235cf166a50649a4d704cfb68fead69d0e168c481df013ebae9f6be25.blob",
-      "sha256": "9d10b5c959a1629b029d229baae98ba4ebf1bb3a8e919798eb111111c5698886",
+      "sha256": "4441d1147ce6e14db5f4213925254e86542e35c45bcf1d33ff81a43fba379a73",
       "source": "scripts/setup-provider-cli-toolchain.mjs",
       "classification": null,
       "destination": "scripts/setup-provider-cli-toolchain.mjs"
@@ -919,7 +935,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "b4500d1bd971a81e651c9a9536bf401d143773c3a32efa529aef01146e1499c8",
+      "sha256": "6f3a0903be1692996c8ee7436e915a8f04445ce5bb2547a7928ab46d5a1d056d",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -975,7 +991,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/63061e05969667005020166ea2ae7df3c96663f7a928e7dd3eebc1471022df56.blob",
-      "sha256": "8d2058e9b32307a80e3a564f18abac6ea093d09e79164f468af5e1893217283f",
+      "sha256": "2d7dc5dda8706edba51a7bedba3c5345c955ec606771320826c86d50feba7325",
       "source": "scripts/refresh-fork-launchers.mjs",
       "classification": null,
       "destination": "scripts/refresh-fork-launchers.mjs"
@@ -983,7 +999,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/65410b66e8799a560e07b71779c186fed2a0ef50575ac44745df7a0938a9c2b4.blob",
-      "sha256": "7fc069b6ba5f62907eed574d9ae53c5202463fd79b55aa41101b3e2587e99072",
+      "sha256": "7cdcd0d8d148c13f7ca82212d553c3a2a19659064e1ddc1e9f29b748a98598eb",
       "source": "scripts/product-template-scaffold-lock.mjs",
       "classification": null,
       "destination": "scripts/product-template-scaffold-lock.mjs"
@@ -1031,7 +1047,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/794bb911ba8ebef58ab0d44a55b9968a19d2c62bcfb310b1ee3a84166f087f21.blob",
-      "sha256": "1b9459f6b5a38d6d18c3bb57479cb640c0c668ad046ee38c619e890f6c2946d2",
+      "sha256": "860feac6b5c66f397399886dd2b884aa7dca4d7591ab3c4890b75366d6e30a9c",
       "source": "scripts/verify-upgrade-provenance.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-provenance.mjs"
@@ -1063,7 +1079,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "f93f5207a5efa9ee42b1f2a6e8075a4b4e5a082e283578f715a50ca32b51d3b0",
+      "sha256": "4781664c0618cad91a4edadfee64283060455cd4597a5983ae8db09269ab4438",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"
@@ -1119,7 +1135,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/9791c85388d2e2e2bd564e2550fadc3351c4c960a47ce838098afcba7544eb90.blob",
-      "sha256": "104bcb134fa13f8307c9d483fc36dbee1e7f6e711a323c9373e92bb661ee5c93",
+      "sha256": "564aa965adcee8c31660abad8b8be32f993d6acebb5d0fbbcf201c9ac7345d29",
       "source": "scripts/verify-upgrade-evidence.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-evidence.mjs"
@@ -1143,7 +1159,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/bc44cabad181f766611dab6a8f52d81100afadd50ac59799015e8ba7bf46d9eb.blob",
-      "sha256": "de508397b8f4c2d1f94a1642469cf27caeed3bf5fb58b1f5dd8cf8e3b4eadfcb",
+      "sha256": "b09b871bfaf4c1ef8daa6005035bd44a566311f4bb17d6ef22df296c29f7a37b",
       "source": "scripts/setup-governance.mjs",
       "classification": null,
       "destination": "scripts/setup-governance.mjs"
@@ -1551,7 +1567,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "1ddecc0d9bc733631618dcda4029cf10515d3cce77b3cf3422a85ae58a990806",
+      "sha256": "d0881d2e1f542075c5b6ed5cd44f8f3a5ff1415274cc24493230a1f9a8da9f56",
       "source": null,
       "classification": null,
       "destination": null

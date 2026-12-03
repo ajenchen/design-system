@@ -67,6 +67,7 @@ const SETUP_AUTHORITY_PATHS = Object.freeze([
   '.npmrc',
   'scripts/lib/governance-dependency-bootstrap.mjs',
   'scripts/lib/closed-tool-execution.mjs',
+  'scripts/lib/npm-registry-mirror.mjs',
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/worktree-fingerprint.mjs',
   'scripts/setup-governance.mjs',

@@ -30,6 +30,7 @@ import {
   validateAuthenticatedProviderLifecycle,
 } from './lib/provider-lifecycle.mjs'
 import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
+import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
 // Consumer upgrades run repository-owned code against attacker-editable working trees. Lexical
 // containment alone is insufficient: an in-repo parent symlink can redirect copy/rename/remove to
@@ -1215,7 +1216,8 @@ export function validateInstalledForkCorpus(projectDir) {
     || lockedRoot?.engines?.node !== requiredNodeRange
     || lockedRoot?.devDependencies?.npm !== manifest.consumer.executionRuntime.exactNpmVersion
     || lockedNpm?.version !== manifest.consumer.executionRuntime.exactNpmVersion
-    || lockedNpm?.resolved !== `https://registry.npmjs.org/npm/-/npm-${manifest.consumer.executionRuntime.exactNpmVersion}.tgz`
+    // 官方網址,或產品 repo 設定的鏡像底下同名同版(BL-217);integrity 照舊必須是 sha512,下載時與它比。
+    || !isRegistryTarballForPolicy(readNpmRegistryPolicy(projectDir), lockedNpm?.resolved, 'npm', manifest.consumer.executionRuntime.exactNpmVersion)
     || !/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(lockedNpm?.integrity || '')
   ) throw new Error('consumer package engines/npm lock differs from the installed execution runtime contract')
   if (!stableVersionAtLeast(process.versions.node, manifest.consumer.executionRuntime.minimumNodeVersion)) {

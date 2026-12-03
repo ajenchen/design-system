@@ -113,6 +113,7 @@ function fixture({
   copyFileSync('scripts/lib/governance-dependency-bootstrap.mjs', join(root, 'scripts/lib/governance-dependency-bootstrap.mjs'))
   copyFileSync('packages/governance/src/closed-tool-execution.mjs', join(root, 'scripts/lib/closed-tool-execution.mjs'))
   copyFileSync('scripts/lib/verified-exact-npm-runtime.mjs', join(root, 'scripts/lib/verified-exact-npm-runtime.mjs'))
+  copyFileSync('scripts/lib/npm-registry-mirror.mjs', join(root, 'scripts/lib/npm-registry-mirror.mjs'))
   copyFileSync('scripts/lib/worktree-fingerprint.mjs', join(root, 'scripts/lib/worktree-fingerprint.mjs'))
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
@@ -315,6 +316,10 @@ if (process.env.FAKE_SETUP_POISON === 'bootstrap-shared-lib-mutation') {
 }
 if (process.env.FAKE_SETUP_POISON === 'bootstrap-closed-tool-mutation') {
   const path = join(process.cwd(), 'scripts/lib/closed-tool-execution.mjs')
+  writeFileSync(path, readFileSync(path, 'utf8') + '\\n// bootstrap mutation\\n')
+}
+if (process.env.FAKE_SETUP_POISON === 'bootstrap-registry-policy-mutation') {
+  const path = join(process.cwd(), 'scripts/lib/npm-registry-mirror.mjs')
   writeFileSync(path, readFileSync(path, 'utf8') + '\\n// bootstrap mutation\\n')
 }
 if (process.env.FAKE_SETUP_POISON === 'future-governance-source-mutation') {
@@ -669,6 +674,7 @@ for (const [poison, path] of [
   ['bootstrap-runtime-lib-mutation', 'scripts/lib/verified-exact-npm-runtime.mjs'],
   ['bootstrap-shared-lib-mutation', 'scripts/lib/governance-dependency-bootstrap.mjs'],
   ['bootstrap-closed-tool-mutation', 'scripts/lib/closed-tool-execution.mjs'],
+  ['bootstrap-registry-policy-mutation', 'scripts/lib/npm-registry-mirror.mjs'],
 ]) {
   test(`${poison} is detected before signature audit`, () => {
     const value = fixture({ poison })
@@ -741,8 +747,10 @@ test('platform and command contract is closed and native Windows is unsupported'
   assert.doesNotMatch(source, /@(?:beta|latest)|\bplugin\b/)
   assert.match(source, /runVerifiedGovernanceDependencyBootstrap/)
   assert.match(bootstrapSource, /prepareVerifiedExactNpmRuntime/)
-  assert.match(bootstrapSource, /for \(let index = 0; index < GOVERNANCE_DEPENDENCY_NPM_STEPS\.length; index \+= 1\)/)
-  assert.match(bootstrapSource, /runVerifiedHighVulnerabilityAudit\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, args\)/)
+  // BL-217:三步的 registry 由 repo 提交的 governance/npm-registry.json 決定(沒設定 = 上面逐字相同的官方三步)
+  assert.match(bootstrapSource, /const npmSteps = governanceDependencyNpmSteps\(registryPolicy\.registry\)/)
+  assert.match(bootstrapSource, /for \(let index = 0; index < npmSteps\.length; index \+= 1\)/)
+  assert.match(bootstrapSource, /runVerifiedHighVulnerabilityAudit\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, governanceDependencyNpmSteps\(registry\)\[2\]\)/)
   assert.match(bootstrapSource, /runClosedBootstrapStep\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, args\)/)
   assert.doesNotMatch(source, /node_modules\/npm\/bin\/npm-cli\.js/)
   assert.match(bootstrapSource, /stdio: \['inherit', 2, 'inherit'\]/)
@@ -1812,7 +1820,7 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
   assert.match(
     checker,
-    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'overlay\.md',\s*\]\)/,
+    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'npm-registry\.json', 'overlay\.md',\s*\]\)/,
   )
   const refresh = readFileSync('scripts/refresh-fork-launchers.mjs', 'utf8')
   assert.match(refresh, /launcherDestination\.split\('\/'\)\.slice\(0, -1\)\.join\('\/'\)/)

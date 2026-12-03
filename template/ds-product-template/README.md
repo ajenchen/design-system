@@ -184,6 +184,45 @@ Successful `setup:all` output is intentionally scoped as `scope=local-bootstrap`
 complete on its own; per-surface certification and external activation are opt-in hardening lanes,
 not preconditions.
 
+### Company npm registry mirror (Artifactory, Nexus, Verdaccio)
+
+Without a configuration every install and governance step uses `https://registry.npmjs.org/`. A
+network that can reach only a company mirror commits one file, `governance/npm-registry.json`
+(product-owned: `sync-all` never writes it; delete the file to go back to the official registry):
+
+```json
+{
+  "schemaVersion": 1,
+  "registry": "https://artifactory.example.com/artifactory/api/npm/npm-remote/",
+  "auth": { "kind": "environment-variable", "name": "ARTIFACTORY_NPM_TOKEN" }
+}
+```
+
+- `registry` is the npm endpoint your mirror documents (Artifactory:
+  `https://<host>/artifactory/api/npm/<repo>/`; Nexus: `https://<host>/repository/<repo>/`). Only
+  `https://` is accepted, without user name, password, query, or fragment; the trailing slash is added.
+  The TLS certificate must chain to the Node.js bundle or the host system trust store (Node.js 22.15.0+
+  reads the system store).
+- `auth` is optional. `environment-variable` names the variable that holds the token (only the name is
+  committed; the value stays in your shell or CI secret). `{ "kind": "user-npmrc" }` instead takes the
+  one `//<host>/<path>/:_authToken=` (or `:_auth=`) line for that mirror from your `~/.npmrc`. Either way
+  only that single line is written into the temporary npm configuration of the locked steps; the token
+  never enters the repository, an environment variable of the locked steps, or the logs.
+- The mirror source is read only from this committed file. `NPM_CONFIG_*` / `npm_config_*` variables are
+  still stripped from every locked step, so the environment cannot redirect downloads.
+- Integrity does not depend on the URL: every package must still match the SHA-512 in
+  `package-lock.json`, and the design-system packages must match the release BOM. `package-lock.json`
+  may record either the official tarball URL or the same `<name>/-/<file>.tgz` path under the configured
+  mirror; any other host fails `governance:check` with `GOV-SUPPLY-001`.
+- Signatures, provenance, and the vulnerability audit read three small endpoints: `-/npm/v1/keys`,
+  `-/npm/v1/attestations/…`, and `-/npm/v1/security/advisories/bulk`. They are asked from the mirror
+  first; a mirror that does not forward one of them is answered by a direct read of that one endpoint
+  on `registry.npmjs.org`. When neither answers, setup stops and names the missing endpoint
+  (`GOV-NPM-REGISTRY-002`); no check is skipped.
+- Plain `npm` commands you run yourself (`npm install --package-lock-only`, `npm install` after
+  `create-app`) do not read this file: put the same `registry=` line (and the token line) in your
+  user `~/.npmrc`, or pass `--registry=<same URL>`. The project `.npmrc` stays managed.
+
 ## Exact, reviewed upgrades
 
 Dependencies are exact semvers, not ranges or dist-tags. Planning is syntax-only and read-only:

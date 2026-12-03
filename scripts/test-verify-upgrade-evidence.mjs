@@ -372,7 +372,9 @@ test('routes workflow-executed package script changes to recurring reviewed cont
 test('protected-base reconstruction uses the independent lock-digested npm runtime', () => {
   const source = readFileSync(join(import.meta.dirname, 'verify-upgrade-evidence.mjs'), 'utf8')
   assert.match(source, /runtimeFactory = prepareVerifiedExactNpmRuntime/)
-  assert.match(source, /resolveExactNpmRuntimeContract\(repo\)/)
+  assert.match(source, /resolveExactNpmRuntimeContract\(repo, \{ registryPolicy \}\)/)
+  // BL-217:下載來源只讀 protected base 提交的設定,不讀環境變數
+  assert.match(source, /const registryPolicy = readNpmRegistryPolicy\(repo\)/)
   assert.match(source, /assertVerifiedExactNpmRuntimeCapability\(npmRuntime, expectedNpmArtifact\)/)
   assert.match(source, /verifiedNpmNodeArgv\(cli, \[\n\s+'ci', '--legacy-peer-deps', '--ignore-scripts'/)
   assert.doesNotMatch(source, /process\.execPath, \[\s*cli\b/, 'every verified npm spawn must carry the system trust-store flag')
@@ -381,9 +383,9 @@ test('protected-base reconstruction uses the independent lock-digested npm runti
   const previousValidation = source.indexOf('const previousCorpus = validateInstalledForkCorpus(sandbox)')
   const targetInstall = source.indexOf("'install',", previousValidation)
   const overlayApply = source.indexOf('npmRuntime.applyInstalledSecurityOverlay(sandbox)', targetInstall)
-  const baseAudit = source.indexOf('const baseVulnerabilityAudit = runAuditFindingsJson(cli, sandbox', baseInstall)
+  const baseAudit = source.indexOf('const baseVulnerabilityAudit = runPolicyVulnerabilityAudit({', baseInstall)
   const signatureAudit = source.indexOf("'audit', 'signatures'", overlayApply)
-  const candidateAudit = source.indexOf('const candidateVulnerabilityAudit = runAuditFindingsJson(cli, sandbox', signatureAudit)
+  const candidateAudit = source.indexOf('const candidateVulnerabilityAudit = runPolicyVulnerabilityAudit({', signatureAudit)
   const differential = source.indexOf('assertNoIntroducedAuditFindings(diffAuditFindings(baseVulnerabilityAudit.findings, candidateVulnerabilityAudit.findings', candidateAudit)
   // 2026-09-30:升級交易的弱點裁決改為差集 —— base 稽核必須在 protected base 安裝後、目標版安裝前;
   // candidate 稽核在 overlay 與簽章稽核之後;裁決只擋 introduced(與 DS anchor 同一份 lib 實作)。

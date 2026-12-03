@@ -1075,7 +1075,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "dd9ddd29a5f3dba25ce7c27abbc051b8c97369dbb7530be380f6590a1120ec58",
+      "sha256": "4c12fa943304f6797ab3c86ba9db4603a3f33a834f2861a23f1ff0f40d8f83bf",
       "mode": "644"
     },
     {
@@ -1145,12 +1145,12 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "06dbf7ee802e9ad2b6056033e8a10ead04a23e6bad07fa091b008d6d1c928314",
+      "sha256": "5032ba629e0c354cd98e43ff3e7ddc055669144d92b1e97dee5a475bc1c54adb",
       "mode": "644"
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "5a0ae7e2ab249a40d8d6fa140f9812f0083f6d38990189434dc6824dc61c314b",
+      "sha256": "9be2e4442f6ead2ad6e3672c77264b4f133ff7dcfc93e72832b51dcf66edbdd8",
       "mode": "644"
     },
     {
@@ -1225,7 +1225,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "f544945ee7a53de4ed41a7fdcb73b5af79627bdfef358cddfcc1be490745f0c1",
+      "sha256": "bf46d5eb2f35db50228c5b62dfa8b58265b10be1c6653910e569d886e6ae2d3b",
       "mode": "644"
     },
     {
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "e8dd2547c4c263b424e6f0b53734e860db2119aabaca345dae8bfe256dd395d8",
+      "sha256": "98ad10c5e7e5c69a45644b28d9a60ec4f75cb474a10f26327dcc045e7b24db31",
       "mode": "755"
     },
     {
@@ -1360,12 +1360,17 @@
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "b4500d1bd971a81e651c9a9536bf401d143773c3a32efa529aef01146e1499c8",
+      "sha256": "6f3a0903be1692996c8ee7436e915a8f04445ce5bb2547a7928ab46d5a1d056d",
       "mode": "644"
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
       "sha256": "3656ff22ef06b3354e306047b00d1aa63c1e7cfb9bad9d38ab9e0dbc87dc1981",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/npm-registry-mirror.mjs",
+      "sha256": "79a9488373d35e0754aee5f764cf2c294c40d8b4a73d702863858c0629753686",
       "mode": "644"
     },
     {
@@ -1385,7 +1390,7 @@
     },
     {
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "sha256": "f93f5207a5efa9ee42b1f2a6e8075a4b4e5a082e283578f715a50ca32b51d3b0",
+      "sha256": "4781664c0618cad91a4edadfee64283060455cd4597a5983ae8db09269ab4438",
       "mode": "644"
     },
     {
@@ -1405,12 +1410,12 @@
     },
     {
       "path": "scripts/product-template-scaffold-lock.mjs",
-      "sha256": "7fc069b6ba5f62907eed574d9ae53c5202463fd79b55aa41101b3e2587e99072",
+      "sha256": "7cdcd0d8d148c13f7ca82212d553c3a2a19659064e1ddc1e9f29b748a98598eb",
       "mode": "644"
     },
     {
       "path": "scripts/refresh-fork-launchers.mjs",
-      "sha256": "8d2058e9b32307a80e3a564f18abac6ea093d09e79164f468af5e1893217283f",
+      "sha256": "2d7dc5dda8706edba51a7bedba3c5345c955ec606771320826c86d50feba7325",
       "mode": "644"
     },
     {
@@ -1435,7 +1440,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "de508397b8f4c2d1f94a1642469cf27caeed3bf5fb58b1f5dd8cf8e3b4eadfcb",
+      "sha256": "b09b871bfaf4c1ef8daa6005035bd44a566311f4bb17d6ef22df296c29f7a37b",
       "mode": "644"
     },
     {
@@ -1445,7 +1450,7 @@
     },
     {
       "path": "scripts/setup-provider-cli-toolchain.mjs",
-      "sha256": "9d10b5c959a1629b029d229baae98ba4ebf1bb3a8e919798eb111111c5698886",
+      "sha256": "4441d1147ce6e14db5f4213925254e86542e35c45bcf1d33ff81a43fba379a73",
       "mode": "644"
     },
     {
@@ -1470,12 +1475,12 @@
     },
     {
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "sha256": "104bcb134fa13f8307c9d483fc36dbee1e7f6e711a323c9373e92bb661ee5c93",
+      "sha256": "564aa965adcee8c31660abad8b8be32f993d6acebb5d0fbbcf201c9ac7345d29",
       "mode": "644"
     },
     {
       "path": "scripts/verify-upgrade-provenance.mjs",
-      "sha256": "1b9459f6b5a38d6d18c3bb57479cb640c0c668ad046ee38c619e890f6c2946d2",
+      "sha256": "860feac6b5c66f397399886dd2b884aa7dca4d7591ab3c4890b75366d6e30a9c",
       "mode": "644"
     },
     {

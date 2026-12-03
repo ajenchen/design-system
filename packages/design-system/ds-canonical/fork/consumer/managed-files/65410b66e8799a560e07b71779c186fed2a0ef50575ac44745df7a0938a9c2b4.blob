@@ -16,6 +16,7 @@ import {
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION } from './lib/governance-dependency-bootstrap.mjs'
+import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
 export const PRODUCT_TEMPLATE_SCAFFOLD_LOCK_ASSET = 'product-template-scaffold.lock.json'
 export const PRODUCT_TEMPLATE_SCAFFOLD_LOCK_SCHEMA_VERSION = 1
@@ -199,12 +200,12 @@ function validateGeneratedPackageLock({ root, lock, releaseBom }) {
   if (releaseBom) {
     invariant(releaseBom.releaseVersion === lock.releaseVersion, 'SCAFFOLD-GENERATED-002: release BOM version differs from scaffold lock')
     const packages = new Map(releaseBom.packages.map(item => [item.name, item]))
+    // 官方網址,或該 repo 提交的 governance/npm-registry.json 鏡像底下同名同版(BL-217);SRI 必須等於 release BOM(完整性邊界不變)。
+    const registryPolicy = readNpmRegistryPolicy(root)
     for (const name of ['@qijenchen/design-system', '@qijenchen/storybook-config']) {
       const expected = packages.get(name)
       const resolved = packageLock.packages[`node_modules/${name}`]
-      const packageBase = name.split('/').at(-1)
-      const expectedUrl = `https://registry.npmjs.org/${name}/-/${packageBase}-${expected?.version}.tgz`
-      invariant(expected && resolved?.version === expected.version && resolved?.integrity === expected.integrity && resolved?.resolved === expectedUrl, `SCAFFOLD-GENERATED-002: package-lock ${name} differs from release BOM version/SRI/canonical registry`)
+      invariant(expected && resolved?.version === expected.version && resolved?.integrity === expected.integrity && isRegistryTarballForPolicy(registryPolicy, resolved?.resolved, name, expected.version), `SCAFFOLD-GENERATED-002: package-lock ${name} differs from release BOM version/SRI/canonical registry`)
     }
   }
 }

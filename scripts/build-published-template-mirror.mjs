@@ -95,6 +95,7 @@ const ALLOWLIST = [
   'scripts/lib/provider-lifecycle.mjs',
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/governance-dependency-bootstrap.mjs',
+  'scripts/lib/npm-registry-mirror.mjs', // BL-217:bootstrap / npm runtime / governance-check 的下載來源解析
   'scripts/lib/worktree-fingerprint.mjs',
   'scripts/lib/workspace-post-create.mjs',
   'scripts/setup-governance.mjs',

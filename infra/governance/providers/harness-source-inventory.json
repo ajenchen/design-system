@@ -381,6 +381,7 @@
         "scripts/test-launch-browser.mjs",
         "scripts/test-native-custom-renderer-parity.mjs",
         "scripts/test-neutral-audit-evidence.mjs",
+        "scripts/test-npm-registry-mirror.mjs",
         "scripts/test-open-story.mjs",
         "scripts/test-plugin-alias-contract.mjs",
         "scripts/test-privileged-change-authorization.mjs",
