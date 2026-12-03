@@ -15,18 +15,22 @@
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { clipPathShape, straightMultiContour, maskClipGeometry, tokenizePathData } from './lib/clip-path-shape.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+// 載入:原始碼 → esbuild → 固定檔名(scripts/.gate-bundles/README.md:治理 harness 的來源審查只准 import('<字面字串>');每次執行先覆寫,不會測到舊的)
 const bundle = await build({
   entryPoints: [join(ROOT, 'packages/design-system/src/lib/overlay-mask-geometry.ts')],
   bundle: true, format: 'esm', platform: 'node', target: 'node22', write: false, logLevel: 'silent',
 })
 assert.equal(bundle.outputFiles.length, 1)
-const { keyholeClipPath, yieldStrips } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`)
+mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
+writeFileSync(join(ROOT, 'scripts/.gate-bundles/overlay-mask-geometry.mjs'), bundle.outputFiles[0].text)
+const { keyholeClipPath, yieldStrips } = await import('./.gate-bundles/overlay-mask-geometry.mjs')
 
 // ── 0.1.0-beta.159 的產生器(逐字留存,只當對照組;lib/overlay-coexistence.ts 2026-12-02 版 useKeepHolesClipPath 與宿主那段讓出)──
 function legacyHolesClipPath(W, H, holes) {
