@@ -397,11 +397,11 @@ const SPRINT_OPEN_ISSUES: SprintIssueRow[] = [
  * 「此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」——
  * 主區只有一塊內容,標頭已說明這頁是什麼,不再重複放標題與說明(app-shell.spec.md「Main 內塞什麼」);原標題改當表格的讀屏名稱(aria-label)。
  * 間距照 layoutSpace.spec.md「Page 情境」:標頭 → 有框的 DataTable = bounded region = loose(規則 2)、左右 loose(規則 1)、
- * 最後是有框的 DataTable → 底 loose(規則 4 第 2 列)—— 四邊同為 loose。閘 `scripts/header-first-gap-invariant.mjs` appshell-active-sprint。
+ * 最後是有框的 DataTable → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/header-first-gap-invariant.mjs` appshell-active-sprint。
  */
 export function ActiveSprintView() {
   return (
-    <div data-layout-body="fill" className="px-[var(--layout-space-loose)] pt-[var(--layout-space-loose)]">
+    <div data-layout-body="fill" className="px-[var(--layout-space-loose)]">
       <DataTable columns={SPRINT_OPEN_COLUMNS} data={SPRINT_OPEN_ISSUES} maxHeight="none" aria-label="Sprint 42 還沒完成的議題" />
     </div>
   )
