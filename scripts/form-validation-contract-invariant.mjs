@@ -295,7 +295,9 @@ const MUTANTS = [
     what: '可聚焦的停用不擋 click(忙碌中欄位裡按 Enter = 隱含送出、再按一次 → 表單照樣送出)',
     file: 'components/Button/button.tsx',
     expectRed: ['R9-busy'],
-    apply: (src) => replaceOnce(src, /\{\.\.\.\(focusableDisabled \? \{ onClick: blockActivation, onDoubleClick: blockActivation \} : null\)\}/, ''),
+    // 2026-12-04:BL-185(e0c702fbe)起擋觸發的條件是 `blocked`(= 可聚焦的停用 || 停用但說明原因),同一行 spread;
+    // 拿掉它 = 可聚焦的停用不再擋 click(說明原因那一半不在本閘的列裡,由 disabled-reason-invariant 量)
+    apply: (src) => replaceOnce(src, /\{\.\.\.\(blocked \? \{ onClick: blockActivation, onDoubleClick: blockActivation \} : null\)\}/, ''),
   },
   {
     id: 'toast-update-removed',
