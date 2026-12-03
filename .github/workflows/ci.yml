@@ -2430,9 +2430,16 @@ jobs:
     # p50 12.7 / p90 14.1 / 最大 14.3 分(上限 15,p90 佔 94%)。Storybook 層(docs 競態、Devmode addon)與虛擬游標搬到 verify-browser-cursor;
     # 本 job 留整頁示範三支(代理示範、資料工具列、浮層錨點)。逐支計時(289bce76 / 21e25346 / 38346602 / a91dfe7c)本 job 281–329 秒、
     # 另一半 327–391 秒,各約 8–9 分。
+    # 2026-12-03(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):最近四輪(pkg/b160 PR run 47133567850 /
+    # 47102166830 / 47094658424、main 46884480200)本 job 11.1–14.8 分 = 上限 74–98%,閘那一步 9.4–12.4 分(三支同一步,API 只量得到整步)。
+    # 依主題切:第 a 格代理整頁示範(S1–S13 + selftest,三支裡最重的一支)、第 b 格資料工具列五寬度 + 浮層錨點;逐格實測待下一輪 CI 讀回。
     name: Verify browser(agent demo + toolbar + detached anchor)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2459,9 +2466,12 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
-      - name: Agent demo, data toolbar and detached anchor gates (browser)
+      - name: Install Chromium
+        run: npx --no-install playwright install chromium
+
+      - name: Agent demo gate (browser)
+        if: matrix.part == 'a'
         run: |
-          npx --no-install playwright install chromium
           # 代理整頁示範(2026-09-09 合併原 modal-coexistence):S1–S9 —— DataTable 清單開有 URL 的 modal 與幾何、
           # header 垃圾桶 / footer 變體、四個 Field 存檔、新增、刪除確認框、背景位置模式、session 切換、
           # 關 agent 遮罩仍在(根因錨)、浮層態工具列可點 + Esc 分區(焦點在 agent 內按 Esc 不得跨區關掉舞台的 modal;浮層時關的是 agent 自己)、
@@ -2469,6 +2479,10 @@ jobs:
           # selftest = 對照組:洞 = 外框 / 洞停在過渡途中 / 兩個洞 / 選單消失 / 對話框關 / 浮層留在 (0,8) 都必須判紅。
           node scripts/agent-url-registry-demo-invariant.mjs --selftest
           npm run test:agent-url-registry-demo
+
+      - name: Data toolbar and detached anchor gates (browser)
+        if: matrix.part == 'b'
+        run: |
           # 資料工具列窄寬度(2026-09-16 user:「搜尋框在視窗小的情況會把新增任務按鈕往右推出去,導致按鈕右側無法與 table 右側對齊」):
           # 四支整頁示範 × 五個寬度(AppShell 那支改取 1024 / 1280 / 1600:Main 有最小寬 600 之後窄視窗是整個殼捲,工具列停在 Main 最小寬),
           # 列不溢出、最後一顆操作鈕右緣 = 內容右緣、搜尋框 ≥ 160px 下限;selftest 拿掉下限必紅。
@@ -2598,9 +2612,16 @@ jobs:
     # 這一支是一趟半再加重畫),自己一個 job、上限沿用掃描型的 25(1859b728 那一輪 sweeps 整個 job 20 分 21 秒,疊不進去)。本機(並行 4 個瀏覽器)主跑 216–300 秒
     # (同一台機器另有負載,A3 計入前後量級相同)+ --selftest 8 秒,CI 未實測;首跑若太久:先調 --concurrency(閘的參數,預設 4),再不夠才考慮 lg 那一趟不重開頁
     # (設計者提過、沒驗)。準備步驟與 verify-browser-sweeps 逐字相同(ci-workflow-scope 斷言)。
+    # 2026-12-03(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):最近四輪(pkg/b160 PR run
+    # 47133567850 / 47102166830 / 47094658424、main 46884480200)本 job 15.9–23.6 分 = 上限 64–94%;GitHub API 步驟時間:標題盤點 8.7–12.8 分、
+    # 圓角盤點 5.6–8.6 分、準備約 2 分 → 第 a 格標題盤點、第 b 格圓角盤點,每格最壞約 15 / 11 分。
     name: Verify browser(doc heading inventory sweep)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2627,20 +2648,24 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
+      - name: Install Chromium
+        run: npx --no-install playwright install chromium
+
       - name: Doc heading inventory sweep —— 說明頁標題區兩種密度判定相同、首次 = 重判、判定 → 距離(browser,全 story)
+        if: matrix.part == 'a'
         run: |
-          npx --no-install playwright install chromium
           # 量具與 section-gap 的標題列共用 scripts/lib/doc-heading-zones.mjs。--selftest:判定表 + Avatar 設計原則「使用指引」上三種破法
           # (α 標準密度 tight 改 8px → A1 + A2 lg 紅、並印「只比首次標記看不到」;β 首次量完才改 → A2 紅、A1 綠;γ 內容下推 4px → A3 每格正好多 4)
           # + channel 換空函式 / 不存在的 story / 假建置三種必須判成儀器失效(INSTRUMENT-FAIL、exit 2)。
           npm run test:doc-heading-inventory
 
       - name: Radius usage sweep —— 每一則 story 的每個有圓角的元素照 radius.spec.md「四檔」的用途(browser,全 story)
+        if: matrix.part == 'b'
         run: |
           # 2026-11-15(user:「本來在該使用什麼圓角的時候不就要動腦想看到底怎樣用才符合ds規範嗎？」):規則只讀 radius.spec.md「四檔」表的
           # 值 / 機器判定兩欄,量計算後的像素:2px 只給短邊 ≤ 10px、帶 --elevation-200 的浮層外殼 8px(含 role=tooltip 的外殼 4px)、
           # 8px 只給外殼與四角重合的裁切層、值不在刻度上一律紅;例外 / 還沒修的現況違規登記在 scripts/radius-usage-exceptions.json(過期也紅)。
-          # 同一份建置,Chromium 上一步已裝。本機(並行 4 個瀏覽器)全 1084 則約 2 分;--selftest:判定表 + 真建置三種破法(按鈕 8px / 浮層 4px / 40px 方塊 2px)。
+          # 同一份建置,Chromium 共用那一步已裝。本機(並行 4 個瀏覽器)全 1084 則約 2 分;--selftest:判定表 + 真建置三種破法(按鈕 8px / 浮層 4px / 40px 方塊 2px)。
           # 放在這個 job:同是全 story 掃描等級;CI 未實測,首跑若太久先調 --concurrency。
           npm run test:radius-usage
 
@@ -2662,7 +2687,9 @@ jobs:
       fail-fast: false
       matrix:
         # 2026-11-28 兩格 → 三格(拆平行、不調高上限):protected main 66c5139c 第 1 格 21.8 分 = 上限 87%,同族 escape-focus / layout / overlay 同日處理。
-        shard: ['0/3', '1/3', '2/3']
+        # 2026-12-03(BL-046)三格 → 四格(同一做法、不調高上限):最近四輪(pkg/b160 PR 47133567850 / 47102166830 / 47094658424、main 46884480200)
+        # 最慢的一格 16.4–21.4 分 = 上限 66–86%(47094658424 的 2/3 那格掃描一步 19.2 分);同一包拿掉了 (d) 每則 story 開頁那一趟量測(BL-093)。
+        shard: ['0/4', '1/4', '2/4', '3/4']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3024,9 +3051,17 @@ jobs:
   verify-browser-footer-gutter:
     # 2026-10-14 拆自 verify-browser-field-edges(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 15)。
     # 原 job 最近 15 次 CI p90 14.9 分 / 上限 15,一次撞上限被取消;本 job 只跑浮層 footer 內距全 story 掃描(判定 + 兩組對照),估約 8.8 分。
+    # 2026-12-03(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):最近四輪(pkg/b160 PR run 47133567850 /
+    # 47102166830 / 47094658424、main 46884480200)本 job 9.6–13.0 分 = 上限 64–87%(三輪 ≥ 82%),閘那一步 7.8–10.7 分。
+    # 那一步是五趟全 story 掃描(主跑、--selftest、三種 --break)加兩次小跑;package.json 把同一串拆成 -scan(主跑 + 兩種 selftest)
+    # 與 -breaks(三種 --break + --selftest-crash),本機 test:overlay-footer-gutter 仍是兩段接著跑。第 a 格 -scan、第 b 格 -breaks。
     name: Verify browser(overlay footer gutter)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3057,12 +3092,19 @@ jobs:
         run: npx --no-install playwright install chromium
 
       - name: Overlay footer gutter (browser)
+        if: matrix.part == 'a'
         run: |
           # 浮層底部那條 footer 的左右內距必須對齊「這個浮層的內容左邊界」
           #(選單→列、一般浮層→body/標題、日曆→第一格;欄位置中的挑選面板沒有可對齊對象,
           # 只檢查內距是既有 token)。量的是像素不是 class 字串;對照組把每個 footer 推 7px,這支必須紅。
           # 2026-10-14 從 verify-browser-field-edges 拆成自己的 job(待辦總帳 G10):本步 CI 實測 p50 377 / p90 390 秒。
-          npm run test:overlay-footer-gutter
+          npm run test:overlay-footer-gutter-scan
+
+      - name: Overlay footer gutter break control groups (browser)
+        if: matrix.part == 'b'
+        run: |
+          # 三種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左)+ 開不了的 story 判成沒量到(閘檔頭)。
+          npm run test:overlay-footer-gutter-breaks
 
   verify-browser-a11y:
     # 2026-11-26(地基修正 F4):axe 無障礙閘接進 PR。修前 PR 的 CI 沒有任何 axe 檢查 —— verify-static 的 test:a11y-corpus 只比 story 清單、
