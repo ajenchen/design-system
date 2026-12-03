@@ -97,7 +97,7 @@ jobs:
             instrument) kind="儀器失效:檢查本身沒跑完(不是通過)" ;;
             *) kind="沒有寫出結論:檢查在寫結論之前就失敗(看 run 的紀錄)" ;;
           esac
-          body="$(printf '版號:%s\n結論:%s\nrun:%s\n\n這是每日排程(.github/workflows/verify-published-consumer.yml)對 npm 上最新發布版跑的全新專案檢查。發版之間才出現的安全公告會讓這裡變紅。' "${VERSION:-(讀不到)}" "$kind" "$RUN_URL")"
+          body="$(printf '版號:%s\n結論:%s\nrun:%s\n\n這是每日排程(.github/workflows/verify-published-consumer.yml)對 npmjs.com 上最新發布的那一版跑的全新專案檢查。發版之間才出現的安全公告會讓這裡變紅。' "${VERSION:-(讀不到)}" "$kind" "$RUN_URL")"
           existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body"
