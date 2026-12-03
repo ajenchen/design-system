@@ -334,6 +334,9 @@ jobs:
           # (新增 / 增量 → 紅、減少 → 綠並提示 --prune、沒理由 / 手改 → 紅、掃描不完整 → INSTRUMENT-FAIL 且拒寫)。不起瀏覽器,約 1 秒;
           # 同一支不帶參數時另跑真瀏覽器的整段對照(要 Chromium,不在這裡跑)。
           node scripts/test-audit-consumer-a11y.mjs --decision-table
+          # tar 限期接受的每週上游檢查(2026-12-03,BL-193):判定表(上游新 7.x / 通報補列 7.x 修正 / npm 改 tar 範圍 / 到期前 7 天 → 紅;
+          # 讀不到上游 → 儀器失效紅)。不連網,約 0.1 秒;連網的真查在 packaging-canary.yml 每週一跑。
+          node scripts/check-tar-upstream.mjs --selftest
           # 寫了閘就要有人跑它。本 repo 反覆踩同一個病:spec 寫「由某支腳本機械強制」、腳本存在、
           # 甚至有包裝測試,但沒有任何 CI / npm script / hook 會呼叫它 —— 那條保護是假的且零訊號。
           # 2026-09-18 盤點:大量閘/測試腳本沒有任何執行面。棘輪鎖 baseline,新增孤兒立刻紅。

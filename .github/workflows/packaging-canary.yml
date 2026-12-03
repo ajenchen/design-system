@@ -57,3 +57,22 @@ jobs:
         run: |
           node scripts/check-dangling-infra-ref.mjs --check
           node scripts/check-skill-deadref.mjs --check
+
+  # tar 通報限期接受到 TAR_ADVISORY_DISPOSITIONS 的 expiresOn(BL-193):每週查上游有沒有可能的真修
+  # (tar 新 7.x / 通報補列 7.x 修正版 / npm 改宣告別的 tar 範圍)與是否進入到期前 7 天。紅 = 要處理或讀不到上游(儀器失效),
+  # 處理方法寫在 scripts/check-tar-upstream.mjs 檔頭。只讀公開的 registry 與 GitHub advisory API;token 只用來避開未驗證的速率限制。
+  tar-upstream:
+    name: Monitor tar upstream fixes(BL-193)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: tar upstream vs accepted-risk baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-tar-upstream.mjs

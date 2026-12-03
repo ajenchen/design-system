@@ -2,8 +2,9 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
-import { classifyConsentPrompt } from './lib/release-consent-language.mjs'
+import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-language.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
+import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -106,11 +107,22 @@ export const PRODUCT_VISIBLE = [
  * 內容變了 → 他沒看過 → 必須重新確認(2026-09-02 那次事故要保護的正是這個性質)。
  *
  * 用 blob sha 而不是逐檔讀內容:git 已經算好了,428 個檔約 30ms。
+ *
+ * **story 檔只算讀者看得到的部分**(BL-097,2026-12-03,algorithm `reader-visible-stories-v1`):
+ * 標 `tags: ['test-only']` 的量測範例不在預覽站側欄、也不進 Autodocs(packages/storybook-config/preview.tsx:51、
+ * addons/ds-devmode/manager.tsx:22),只給閘直接開網址量。改它不改變 user 看到的東西,不該讓同意失效
+ *(2026-11-30 PR #182 實例;user 逐字:「但是那個東西按照工作流程你本來就不會給我看吧？因為那個判斷不是要給我看的？」)。
+ * 檔裡有 test-only story 的,改算 scripts/lib/reader-visible-story.mjs 剝掉 test-only story 與只被它們用到的
+ * 場景函式 / import 之後的原始碼;沒有的照舊用 blob sha(逐位元與改前相同)。整檔都是 test-only(meta 標)→ 不算。
+ * `readerVisibleStories: false` = 改前的算法(blob-v1),只給改前落地、沒有 productDigestAlgorithm 的收據比對用。
  */
-export function productContentDigest(ref = 'HEAD') {
+export const PRODUCT_DIGEST_ALGORITHM = 'reader-visible-stories-v1'
+const STORY_FILE = /\.stories\.(tsx?|jsx?)$/
+
+export function productContentDigest(ref = 'HEAD', { readerVisibleStories = true } = {}) {
   const listed = run('git', ['ls-tree', '-r', ref], { allowFailure: true })
   if (!listed.ok || typeof listed.stdout !== 'string') return null
-  const rows = []
+  const entries = []
   for (const line of listed.stdout.split('\n')) {
     // `<mode> blob <sha>\t<path>`
     const tab = line.indexOf('\t')
@@ -119,12 +131,56 @@ export function productContentDigest(ref = 'HEAD') {
     if (!PRODUCT_VISIBLE.some((re) => re.test(path))) continue
     const sha = line.slice(0, tab).split(/\s+/)[2]
     if (!sha) continue
+    entries.push({ sha, path })
+  }
+  let stories = new Map()
+  if (readerVisibleStories) {
+    stories = readGitBlobs([...new Set(entries.filter(({ path }) => STORY_FILE.test(path)).map(({ sha }) => sha))])
+    if (!stories) return null
+    // 解析器載不到就算不出「讀者看得到的部分」—— 回 null(算不出指紋),不默默退回整檔 blob(兩台機器會算出不同指紋)。
+    if ([...stories.values()].some(mayContainTestOnlyStory) && !readerVisibleParserAvailable()) return null
+  }
+  const rows = []
+  for (const { sha, path } of entries) {
+    const text = stories.get(sha)
+    if (text !== undefined && mayContainTestOnlyStory(text)) {
+      const visible = readerVisibleStorySource(text, path)
+      if (visible?.hidden) continue
+      if (visible) {
+        rows.push(`${createHash('sha256').update(visible.source).digest('hex')} ${path}#reader-visible`)
+        continue
+      }
+    }
     rows.push(`${sha} ${path}`)
   }
   // 空集合不得當成有效指紋 —— 空字串的 sha256 在任何兩次比較都會「相符」,
   // 那是假性通過(2026-09-20 我第一版的 pathspec glob 沒命中,對照組因此兩邊都空而假性相符)。
   if (rows.length === 0) return null
   return createHash('sha256').update(rows.sort().join('\n')).digest('hex')
+}
+
+/** 一次讀多個 blob(`git cat-file --batch`);讀不到任何一個 → null。 */
+function readGitBlobs(shas) {
+  const blobs = new Map()
+  if (shas.length === 0) return blobs
+  const result = spawnSync('git', ['cat-file', '--batch'], {
+    cwd: ROOT, input: `${shas.join('\n')}\n`, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'],
+  })
+  if (result.error || result.status !== 0 || !Buffer.isBuffer(result.stdout)) return null
+  const out = result.stdout
+  let offset = 0
+  for (const sha of shas) {
+    const newline = out.indexOf(0x0a, offset)
+    if (newline < 0) return null
+    const [gotSha, type, size] = out.subarray(offset, newline).toString('utf8').split(' ')
+    if (gotSha !== sha || type !== 'blob' || !/^\d+$/.test(size || '')) return null
+    const start = newline + 1
+    const end = start + Number(size)
+    if (end > out.length) return null
+    blobs.set(sha, out.subarray(start, end).toString('utf8'))
+    offset = end + 1
+  }
+  return blobs
 }
 
 /** 兩個 commit 之間有沒有動到「預覽看得見」的檔。讀不到 git → true(保守:當成變了,要求重新同意)。 */
@@ -160,7 +216,9 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null } = {
       // 判定吃的是**遠端 PR head**,本機不一定有那顆物件(沒 fetch 過就 ls-tree 失敗)。
       // 退回本機 HEAD 是安全的:真的分叉時,merge 那一步的 exact-head CAS 會擋下來,
       // 不該在這裡用「本機沒這顆 commit」誤判成「user 的同意失效」而叫他再講一次。
-      const digest = productContentDigest(headSha) || productContentDigest('HEAD')
+      // 收據用哪一版算法算指紋,就用同一版重算(BL-097 之前落地的收據沒有 productDigestAlgorithm = 整檔 blob 算法)。
+      const options = { readerVisibleStories: receipt.productDigestAlgorithm === PRODUCT_DIGEST_ALGORITHM }
+      const digest = productContentDigest(headSha, options) || productContentDigest('HEAD', options)
       const verdict = consentCoversHead({ receipt, branch, headSha, currentProductDigest: digest })
       // **用過的授權不能再覆蓋新工作**(2026-09-21 稽核:磁碟上那份同意已經用於 beta.140,
       // 卻仍讓後續完全不同的工作直接合併,等於「一份同意一次發布」只擋 publish、不擋 merge)。
@@ -238,7 +296,8 @@ export function writeReleaseConsent({ headSha, branch, quote, source }) {
   // agent 手動落地必須套用**與 hook 完全相同**的判準。先前這條路一條檢查都沒有,而磁碟上
   // 14 筆收據有 10 筆走這條 —— 等於 canonical 那句「問句／否定不算同意」只在另一條路上存在,
   // agent 可以自我認證(2026-09-20 對抗性稽核 blocker)。
-  const verdict = classifyConsentPrompt(quote)
+  // BL-014:原話先剝掉代理 / 背景通知的框(與 hook 同一支 userVoiceOfPrompt);整段都是框 → 判 none,不落地。
+  const verdict = classifyConsentPrompt(userVoiceOfPrompt(quote))
   invariant(verdict.verdict === 'consent',
     `這段原話不構成發版同意(判為 ${verdict.verdict}:${verdict.reason})—— 判準 SSOT 在 infra/governance/release-workflow.json,hook 與手動落地共用同一份`)
   // branch 在 v3 只是**出處紀錄**,不參與判定 —— 硬性要求它非空是 v2 的殘留,
@@ -259,6 +318,7 @@ export function writeReleaseConsent({ headSha, branch, quote, source }) {
     schemaVersion: 3,
     // 綁定對象:使用者看過並認可的**產品內容**。branch / consentedHeadSha 只是出處紀錄,不參與判定。
     productDigest,
+    productDigestAlgorithm: PRODUCT_DIGEST_ALGORITHM,
     authorizationId,
     detachedHead: !branch || !String(branch).trim() || undefined,
     branch: branch && String(branch).trim() ? branch : null,

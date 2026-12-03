@@ -15,7 +15,10 @@
 #   2. GOVERNANCE_RELEASE_CONSENT_DIR 導向沙箱,並在最後**驗證真 repo 的收據沒被動過**
 set -u
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/record_release_consent.sh"
-REPO_ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+# tests → hooks → ds-canonical → design-system → packages → repo 根:五層。2026-12-03 前寫成四層(= packages/),
+# 第 12 格比的是不存在的 packages/.git/…,真 repo 收據被動到也照樣綠(對照組零證據;BL-014 實作時發現)。
+REPO_ROOT="$(cd "$(dirname "$0")/../../../../.." && pwd)"
+[ -d "$REPO_ROOT/.git" ] || [ -f "$REPO_ROOT/.git" ] || { echo "  FAIL  REPO_ROOT 不是 repo 根($REPO_ROOT)—— 第 12 格的隔離對照會變成空比對"; exit 1; }
 REAL_CONSENT="$REPO_ROOT/.git/governance-runtime/release-consent"
 PASS=0; FAIL=0
 
@@ -104,6 +107,69 @@ grep -qE "grep -qE '\(發版\|" "$HOOK"; [ $? -ne 0 ]; assert "11. hook 內不�
 # 11b. hook 落地的收據必須自報出處 —— 不得跟 agent 手動落地混為一談(2026-09-21)。
 # 兩條路的判準相同,但可信度不同:前者是 user 當場打進對話的字,後者是 agent **宣稱** user 說過。
 grep -q -- "--source hook-user-prompt" "$HOOK"; assert "11b. hook 落地自報出處(--source hook-user-prompt)" $?
+
+# 13. 輸出外殼(BL-014 / BL-130,2026-12-03):registrations.json 登記本 hook 為 outputMode governance-context,
+#     入口(scripts/run-provider-hook.mjs → interpretProviderHookChildResult)只收 {"governanceContext":{hookEventName,message}}。
+#     改前直接 echo 中文 → 入口判 PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0,提示沒送到、這次檢查記成沒做。
+#     每一種會出聲的判定都拿同一支判定函式驗;改前這幾格全紅(交件報告附改前輸出)。
+TRANSPORT="$REPO_ROOT/scripts/lib/provider-hook-output-transport.mjs"
+envelope_ok() { # stdin = hook stdout;回 0 = 入口會把它當 governance-context 送出
+  node --input-type=module -e '
+    import { readFileSync } from "node:fs"
+    const { interpretProviderHookChildResult } = await import(process.argv[1])
+    const stdout = readFileSync(0, "utf8")
+    const r = interpretProviderHookChildResult({ status: 0, outputMode: "governance-context", event: "UserPromptSubmit", stdout, stderr: "" })
+    if (r.kind !== "governance-context" || !r.message.includes(process.argv[2])) process.exit(1)
+  ' "$TRANSPORT" "$1" 2>/dev/null
+}
+rm -f "$FILE"
+run "要不要發版?" 2>/dev/null | envelope_ok "未記錄為同意"; assert "13a. 問句的提示是合格的 governanceContext 外殼" $?
+run "等我看完預覽再發版" 2>/dev/null | envelope_ok "條件或延後"; assert "13b. 條件句的提示是合格外殼" $?
+run "$MENTION" 2>/dev/null | envelope_ok "只是提到"; assert "13c. 只是提到的提示是合格外殼" $?
+run "發版" 2>/dev/null | envelope_ok "已記錄發版同意"; assert "13d. 落地成功的提示是合格外殼" $?
+run "先不要發版" 2>/dev/null | envelope_ok "已撤回發版同意"; assert "13e. 撤回的提示是合格外殼" $?
+run "今天天氣不錯" 2>/dev/null | wc -c | grep -qx ' *0'; assert "13f. 沒有發版字眼 → 完全安靜(入口判 clean)" $?
+
+# 14. 代理訊息 / 背景通知 / 跨 session 訊息不是 user 打的字(BL-014):不落地、不撤回,判成同意或撤回時說一聲。
+#     框內文字取自真實對話紀錄(全文與出處在 scripts/test-release-consent.mjs「BL-014」段);不剝框時判準給 consent / withdraw。
+CROSS='<cross-session-message from="bridge:session_FIXTURE" from-name="cloud" from-mode="prompting">
+發布後我會再傳一則訊息給你 —— user 原話:「你發完版本之後剩下沒做完的事情直接交接給 '"'"'calendar'"'"' session,讓他一併處理再一起發版」。
+</cross-session-message>'
+TASK_WITHDRAW='[SYSTEM NOTIFICATION - NOT USER INPUT]
+This is an automated background-task event, NOT a message from the user.
+
+<task-notification>
+<task-id>w8xwdhggv</task-id>
+<status>completed</status>
+<result>[{"item":"① 讀回檢查三段都在,沿用「讀回少一條就不發布」"}]</result>
+</task-notification>'
+rm -f "$FILE"
+run "$CROSS" >/dev/null; check "14a. 跨 session 訊息轉述「…再一起發版」→ 不落地" no "$FILE"
+run "$CROSS" 2>/dev/null | envelope_ok "不是 user 打的字"; assert "14b. 而且出聲(合格外殼)說這則不是 user 打的字" $?
+run "發版" >/dev/null; check "14c. 前置:user 打「發版」→ 落地(下一格才不是空跑)" yes "$FILE"
+run "$TASK_WITHDRAW" >/dev/null; check "14d. 子代理報告「…就不發布」→ 不撤回 user 的同意" yes "$FILE"
+run "$TASK_WITHDRAW
+先不要發版" >/dev/null; check "14e. 通知後面 user 自己打「先不要發版」→ 照常撤回" no "$FILE"
+run "$CROSS
+發版" >/dev/null; check "14f. 通知後面 user 自己打「發版」→ 照常落地" yes "$FILE"
+
+# 15. 經正式入口跑一次(scripts/run-provider-hook.mjs,UserPromptSubmit 那一群):問句提示要送到、不得降級。
+#     只用問句(不落地也不撤回 —— 改前改後都不會寫任何收據)。改前紅面:輸出含 record_release_consent.sh:…INTEGRITY_FAILURE:exit-0。
+U_GROUP=$(jq -r '.hooks.UserPromptSubmit | to_entries[] | select(any(.value.hooks[]; .hook == "record_release_consent.sh")) | .key' \
+  "$(dirname "$HOOK")/registrations.json" 2>/dev/null)
+U_TX="$(cd "$TMP" && pwd -P)/u-transcript.jsonl"
+printf '%s\n' '{"type":"user","message":{"role":"user","content":[{"type":"text","text":"要不要發版?"}]}}' > "$U_TX"
+if [ -n "$U_GROUP" ]; then
+  U_REPO="$(cd "$REPO_ROOT" && pwd -P)"
+  U_OUT=$(jq -cn --arg tx "$U_TX" --arg cwd "$U_REPO" \
+      '{hook_event_name:"UserPromptSubmit",prompt:"要不要發版?",transcript_path:$tx,session_id:"consent-runner-test",cwd:$cwd}' \
+    | (cd "$U_REPO" && env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
+        node scripts/run-provider-hook.mjs --provider claude --event UserPromptSubmit --group "$U_GROUP") 2>&1)
+  printf '%s' "$U_OUT" | grep -q "未記錄為同意" && ! printf '%s' "$U_OUT" | grep -q "record_release_consent.sh:PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE"
+  assert "15. 經正式入口:問句提示送到、沒有 INTEGRITY_FAILURE 降級" $?
+else
+  assert "15. 經正式入口:registrations.json 找不到本 hook 的 UserPromptSubmit 群組" 1
+fi
 
 # 12. **隔離對照**:整支測試跑完,真 repo 的同意收據必須完全沒被動過
 REAL_AFTER=$(real_fingerprint)

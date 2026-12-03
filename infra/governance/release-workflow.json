@@ -279,6 +279,17 @@
       "ok",
       "好",
       "好的"
+    ],
+    "nonUserFrames": [
+      "task-notification",
+      "cross-session-message",
+      "agent-message",
+      "teammate-message",
+      "system-reminder"
+    ],
+    "nonUserPreambles": [
+      "[SYSTEM NOTIFICATION",
+      "This session is being continued from a previous conversation"
     ]
   }
 }
