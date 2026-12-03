@@ -3,7 +3,7 @@
 // machine-readable design-edit authorization evidence. Denial and uncertainty always win.
 
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1778,15 +1778,26 @@ const SHELL_GOVERNED_EXTENSION = /\.(?:tsx|ts|css)$/u
 // 與 hook 的 GOVERNED_PATHS case 同三類受管範圍(套在「目錄 + /」上)
 const SHELL_GOVERNED_DIRECTORY = /\/(?:packages\/design-system\/src|apps|node_modules\/@qijenchen\/design-system)\//u
 const SHELL_MAX_WORKING_DIRECTORIES = 16
+// 安裝的 DS 套件(受管)與其他相依套件(不受管)。BL-222(2026-12-03):apps/<app>/node_modules 底下的 .d.ts / .ts
+// 是第三方相依,不是 app 程式碼;原本因為路徑裡有 apps/ 就算受管,整批複製 apps/template/node_modules 被擋。
+const DS_PACKAGE_PATH = /(?:^|\/)node_modules\/@qijenchen\/design-system(?:\/|$)/u
+const DEPENDENCY_PATH = /(?:^|\/)node_modules\//u
+
+function isGovernedDirectory(directory) {
+  const value = `${directory}/`
+  if (!SHELL_GOVERNED_DIRECTORY.test(value)) return false
+  return DS_PACKAGE_PATH.test(value) || !DEPENDENCY_PATH.test(value)
+}
 
 // 「這個路徑是不是核准閘要判的受管產品檔」—— 與 check_substantive_edit_approval_preflight.sh 的 GOVERNED_PATHS
-// case 同一套規則(bash 的 case `*` 也吃 `/`):三類範圍,扣掉 story / 測試 / scripts / stories-helpers。
+// case 同一套規則(bash 的 case `*` 也吃 `/`):三類範圍,扣掉 story / 測試 / scripts / stories-helpers,
+// 以及 DS 套件以外的相依套件(node_modules,BL-222)。
 // 給 scripts/run-provider-hook.mjs 在閘缺工具、自己跑不起來時判「這次呼叫在不在它的範圍內」(G4 複核二)。
 // hook 內那段 case 沒改成呼叫這裡,是為了不讓每一次 Edit 多一個 node 行程;兩者一致由 hook 測試 §18n 逐條比對。
 export function isGovernedApprovalTarget(path) {
   const value = String(path || '')
-  const scoped = /(?:^|\/)(?:packages\/design-system\/src|apps)\/.*\.(?:tsx|ts|css)$/u.test(value)
-    || /(?:^|\/)node_modules\/@qijenchen\/design-system\//u.test(value)
+  const scoped = DS_PACKAGE_PATH.test(value)
+    || (/(?:^|\/)(?:packages\/design-system\/src|apps)\/.*\.(?:tsx|ts|css)$/u.test(value) && !DEPENDENCY_PATH.test(value))
   if (!scoped) return false
   return !/(?:\.stories\.tsx$|\.test\.|\.spec\.ts$|\/scripts\/|\/stories-helpers\/)/u.test(value)
 }
@@ -1800,11 +1811,23 @@ function heredocOperators(line) {
   return [...line.matchAll(/(?<!<)<<(?!<)(-?)\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\2/gu)]
 }
 
+// BL-222(2026-12-03):提交訊息也是資料。`git commit -F - <<'EOF'`(訊息從 stdin 讀)與
+// `git commit -m "$(cat <<'EOF'`(cat 的輸出變成 -m 的參數)的主體只會寫進 .git,不會寫工作目錄;訊息裡提到的
+// .tsx 原本被當成寫入目標,`git add <src> && git commit -F - <<heredoc` 因此被擋(只要主體裡有 `>` 等字)。
+// 外層若是 shell / 直譯器(`bash -c "$(cat <<'EOF'`),主體會被執行 → 照舊掃。
+const GIT_MESSAGE_FROM_STDIN = /^git(?:\s+-C\s+\S+)?\s+(?:commit|tag)(?:\s.*)?\s(?:-F\s*-|--file(?:=|\s+)-)(?:\s|$)/u
+// 指令替換的外層不剝 bash -c / eval 之類的外殼:外層是它們時,展開後的主體會再被解析執行
+const GIT_MESSAGE_COMMAND = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*git(?:\s+-C\s+\S+)?\s+(?:commit|tag)\s/u
+
 function inertHeredocConsumer(before, after) {
   if (/(?:^|[^|])\|(?!\|)/u.test(after.replace(/\|\|/gu, ''))) return false
   const segment = before.split(/&&|\|\||;|\|/u).pop() || ''
-  const word = unwrapShellSegment(segment).split(/\s/u, 1)[0]
-  return word === 'cat' || word === 'tee'
+  const unwrapped = unwrapShellSegment(segment)
+  const word = unwrapped.split(/\s/u, 1)[0]
+  if (word === 'cat' || word === 'tee') return true
+  if (GIT_MESSAGE_FROM_STDIN.test(`${unwrapped} `)) return true
+  const substitution = /^(.*?)\$\(\s*cat\s*$/u.exec(segment.trimEnd())
+  return Boolean(substitution && GIT_MESSAGE_COMMAND.test(substitution[1]))
 }
 
 function withoutInertHeredocBodies(text) {
@@ -1980,15 +2003,33 @@ function isExistingDirectory(path) {
   }
 }
 
-function governedTargetsUnderDirectory(directory, isDirectory) {
-  if (SHELL_GOVERNED_DIRECTORY.test(`${directory}/`)) return [`${directory}/__bulk_target__.tsx`]
+// 來源路徑那一層是什麼:符號連結 / 不存在 / 其他(目錄、檔案,或讀不到 → 保守當成會寫)。
+function sourceEntryKind(path) {
+  try {
+    return lstatSync(path).isSymbolicLink() ? 'symlink' : 'other'
+  } catch (error) {
+    return error?.code === 'ENOENT' || error?.code === 'ENOTDIR' ? 'missing' : 'other'
+  }
+}
+
+// copySource(複製指令才有):{ path:這個寫入目錄對應的來源絕對路徑, followLinks:有沒有 -L / -H 之類跟隨連結的旗標 }。
+// BL-222(2026-12-03):`cp -c -R <別的副本>/node_modules ./` 寫出的 ./node_modules/@qijenchen/design-system,在來源
+// 裡是指向 ../../packages/design-system 的符號連結 —— cp -R / rsync -a 預設複製「連結本身」,不會寫進連結指向的
+// 受管目錄;原本只看目的地已有這個目錄就判成寫受管檔(第二次以後的複製必擋)。現在目的地那一層還要對照來源:
+// 來源那一層是符號連結(且沒有跟隨連結的旗標)或根本不存在 → 這次複製不會把檔案寫進那個受管根目錄。
+// 來源是真目錄(18p9)、讀不到、或有 -L / -H → 照舊算。
+function governedTargetsUnderDirectory(directory, isDirectory, copySource = null) {
+  if (isGovernedDirectory(directory)) return [`${directory}/__bulk_target__.tsx`]
   const targets = []
   for (const relative of [
     'packages/design-system/src', 'design-system/src', 'src', 'apps',
     'node_modules/@qijenchen/design-system', '@qijenchen/design-system', 'design-system',
   ]) {
     const root = resolvePath(directory, relative)
-    if (SHELL_GOVERNED_DIRECTORY.test(`${root}/`) && isDirectory(root)) targets.push(`${root}/__bulk_target__.tsx`)
+    if (!isGovernedDirectory(root) || !isDirectory(root)) continue
+    if (copySource?.path && !copySource.followLinks
+      && ['symlink', 'missing'].includes(sourceEntryKind(resolvePath(copySource.path, relative)))) continue
+    targets.push(`${root}/__bulk_target__.tsx`)
   }
   return targets
 }
@@ -2011,12 +2052,18 @@ function copyWrittenDirectories(segment, workingDirectories, isDirectory) {
     .filter(Boolean)
     .map((word) => word.replace(/^["']+|["']+$/gu, ''))
   const operands = []
+  let followLinks = false
   for (const word of words.slice(1)) {
     if (/^(?:-[A-Za-z]*[tT][A-Za-z]*|--target-directory(?:=.*)?|--no-target-directory)$/u.test(word)) return null
     // 第一個路徑之後又出現選項(`rsync -a ../int/ ./ --exclude node_modules`):帶值選項的值會被當成最後一個
     // 路徑、目的地就認錯了(F3 核對必修:那兩格改後放行、改前擋)。讀不懂哪個字是目的地 → 回 null 交回保守判法。
     if (word.startsWith('-')) {
       if (operands.length) return null
+      // 跟隨符號連結(cp -L / -H / --dereference;rsync -L / -k / --copy-links / --copy-dirlinks / --copy-unsafe-links)
+      // → 連結指向的內容會被當成真檔案寫出(BL-222 的「來源是連結就不算寫」不適用)
+      if (/^-[A-Za-z]*[LHk]/u.test(word) || /^--(?:dereference|copy-links|copy-dirlinks|copy-unsafe-links)$/u.test(word)) {
+        followLinks = true
+      }
       continue
     }
     operands.push(word)
@@ -2030,20 +2077,83 @@ function copyWrittenDirectories(segment, workingDirectories, isDirectory) {
     const intoDirectory = destination.endsWith('/') || isDirectory(target)
     for (const source of operands.slice(0, -1)) {
       const name = source.replace(/\/+$/u, '').split('/').pop() || ''
-      const contentsOnly = source.endsWith('/') || SHELL_UNRESOLVED_WORD.test(source) || !name || name === '.' || name === '..'
-      written.push(intoDirectory && !contentsOnly ? resolvePath(target, name) : target)
+      const unresolved = SHELL_UNRESOLVED_WORD.test(source)
+      const contentsOnly = source.endsWith('/') || unresolved || !name || name === '.' || name === '..'
+      // 寫入目錄對應的來源:「複製進目錄」= 來源本身對應 <目的地>/<來源名稱>;「複製內容 / 目的地不是既有目錄」
+      // = 來源本身對應目的地。來源有萬用字元 / 變數 → 對應不出來(null),照舊只看目的地。
+      written.push({
+        directory: intoDirectory && !contentsOnly ? resolvePath(target, name) : target,
+        source: unresolved ? null : { path: resolvePath(current, source), followLinks },
+      })
     }
   }
   return written
 }
 
+// BL-222(2026-12-03):不寫工作目錄的指令段。參數裡的 .tsx 是「要讀 / 要暫存 / 要提交」的對象,不是寫入目標 ——
+// `git add <src> && git commit …` 只寫 .git;原本整個指令只要別處有一個寫入動作(寫 $TMPDIR 的重導、heredoc 主體裡
+// 的 `>`),這一段的 .tsx 就一起被當成寫入目標擋下。這類指令段只算它自己的重導目的地(`git show … > src/x.tsx` 照擋)。
+// `--output` / `-o`(git diff / log / show 的寫檔選項)不在此列;結果餵給 xargs / while read / -exec 時整段照舊算。
+const SHELL_NON_WRITING_SEGMENT = /^(?:git(?:\s+-C\s+\S+)?\s+(?:add|commit|diff|log|show|status|blame|grep|rev-parse|cat-file|ls-tree|shortlog)|cat|head|tail|wc|grep|egrep|fgrep|rg|ls|stat|file|cmp|diff|shasum|sha1sum|sha256sum|md5|md5sum|echo|printf|test)(?:\s|$)/u
+
+// 指令替換 / 程序替換(`$(…)`、反引號、`<(…)`、`>(…)`)會在這一段裡執行任意指令 → 不算「不寫」。
+function nonWritingSegment(segment) {
+  return SHELL_NON_WRITING_SEGMENT.test(segment)
+    && !/(?:^|\s)(?:--output(?:=|\s|$)|-o\S*|--pre(?:=|\s|$))/u.test(segment)
+    && !/\$\(|`|[<>]\(/u.test(segment)
+}
+
+// 指令段裡重導寫出的檔案(`>` / `>>` / `>|` / `2>` / `&>`;`2>&1` 這類 fd 複製與 /dev/… 不算)。
+// 引號裡的 `<` `>` 先換掉(`-m "a > b"` 不是重導),引號本身留著、路徑取出後再剝。
+function redirectOperands(segment) {
+  const unquoted = segment.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/gu, (quoted) => quoted.replace(/[<>]/gu, ' '))
+  const operands = []
+  for (const match of unquoted.matchAll(/(?:^|[^=<>-])(?:[0-9]*|&)>>?\|?[ \t]*([^\s&;|<>()]+)/gu)) {
+    const operand = match[1].replace(/^["']+|["']+$/gu, '')
+    if (operand && !operand.startsWith('/dev/')) operands.push(operand)
+  }
+  return operands
+}
+
+// 開頭就 `cd <目錄> &&`、而且後面只有 && 與管線串接時,cd 失敗後面整串都不會執行 → 每一段都在那個目錄裡跑,
+// 原本的工作目錄不必再算(BL-222:副本的子代理每次都得 `cd <副本> && …`,原本連 session 專案的同名路徑也一起
+// 算進目標)。後面有 `;` / `||` / 換行 / 背景 `&`(cd 失敗仍會在原處執行)或目錄寫不定(變數、反引號)→ 回 null,照舊。
+function leadingChangeDirectory(text, cwd, home) {
+  const match = /^\s*(?:cd|pushd)\s+(["']?)([^\s"'`$;&|()<>]+)\1\s*&&/u.exec(text)
+  if (!match) return null
+  const rest = text.slice(match[0].length)
+  if (/;|\|\||\n|(?:^|[^&>])&(?![&>])/u.test(rest)) return null
+  const directory = match[2]
+  const resolved = directory === '~' || directory.startsWith('~/')
+    ? resolvePath(home, `.${directory.slice(1)}`)
+    : resolvePath(cwd, directory)
+  return { directory: resolved, rest }
+}
+
 export function bashCommandWriteTargets(command, cwd, { isDirectory = isExistingDirectory } = {}) {
-  const text = withoutInertHeredocBodies(String(command || ''))
+  let text = withoutInertHeredocBodies(String(command || ''))
   const home = process.env.HOME || '/'
   const workingDirectories = [typeof cwd === 'string' && cwd.startsWith('/') ? cwd : process.cwd()]
+  const leading = leadingChangeDirectory(text, workingDirectories[0], home)
+  if (leading) {
+    workingDirectories[0] = leading.directory
+    text = leading.rest
+  }
   const resultsFeedAnotherCommand = /xargs|while\s+read|-exec\b|-execdir\b|-ok\s|-okdir\b/u.test(text)
   const targets = new Set()
-  for (const rawSegment of text.split(/&&|\|\||;|\||\n/u)) {
+  // 切段時留下分隔符:同一條管線(`a | b | c`)只要有一段不是「不寫」的指令(`echo … | sh`),整條管線照舊逐字掃
+  const parts = text.split(/(&&|\|\||;|\||\n)/u)
+  const rawSegments = parts.filter((_, index) => index % 2 === 0)
+  const pipelineAllNonWriting = new Array(rawSegments.length).fill(false)
+  for (let start = 0; start < rawSegments.length;) {
+    let end = start
+    while (end < rawSegments.length - 1 && parts[end * 2 + 1] === '|') end += 1
+    const allNonWriting = rawSegments.slice(start, end + 1)
+      .every((raw) => nonWritingSegment(unwrapShellSegment(raw)))
+    for (let index = start; index <= end; index += 1) pipelineAllNonWriting[index] = allNonWriting
+    start = end + 1
+  }
+  for (const [segmentIndex, rawSegment] of rawSegments.entries()) {
     const segment = unwrapShellSegment(rawSegment)
     if (!segment) continue
     const changeDirectory = /^(?:cd|pushd)\s+(\S+)/u.exec(segment)
@@ -2054,6 +2164,13 @@ export function bashCommandWriteTargets(command, cwd, { isDirectory = isExisting
         return resolvePath(current, directory)
       })
       if (workingDirectories.length < SHELL_MAX_WORKING_DIRECTORIES) workingDirectories.push(...added)
+      continue
+    }
+    if (!resultsFeedAnotherCommand && pipelineAllNonWriting[segmentIndex]) {
+      for (const operand of redirectOperands(segment)) {
+        if (!SHELL_GOVERNED_EXTENSION.test(operand)) continue
+        for (const current of workingDirectories) targets.add(resolvePath(current, operand))
+      }
       continue
     }
     const segmentDirectories = [...workingDirectories]
@@ -2072,8 +2189,8 @@ export function bashCommandWriteTargets(command, cwd, { isDirectory = isExisting
     if (SHELL_COPY_WORDS.has(word) && !resultsFeedAnotherCommand) {
       const writtenDirectories = copyWrittenDirectories(segment, segmentDirectories, isDirectory)
       if (writtenDirectories) {
-        for (const directory of writtenDirectories) {
-          for (const target of governedTargetsUnderDirectory(directory, isDirectory)) targets.add(target)
+        for (const { directory, source } of writtenDirectories) {
+          for (const target of governedTargetsUnderDirectory(directory, isDirectory, source)) targets.add(target)
         }
         directoryArguments = false
       }
