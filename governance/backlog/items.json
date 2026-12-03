@@ -236,7 +236,9 @@
         "2026-12-01 重核(main c706cbf7):verifyCmd 重跑:grep -rqE '自動解凍|unfreeze' packages/design-system/src/components/DataTable → STILL-OPEN;對照組:同目錄 grep「凍結」有 7 個檔命中(data-table.spec.md 6、data-table.tsx 10…),查詢拿得到資料",
         "2026-12-01 重核(main c706cbf7):data-table.spec.md 的「凍結」段(:108、:111、:160)只講邊界線與寬度算法,沒有隨視窗寬度解凍 / 恢復的規則",
         "grep「自動解凍 / unfreeze」於 packages/design-system/src/components/DataTable/ 0 筆:凍結欄沒有隨寬度調整的行為",
-        "user 2026-12-04 對門檻(什麼算放不下)逐字:「你可以去試用notion 去推敲吧？基本上就是跟notion一樣,反正至少要留有合適的可捲動區否則解凍,你真的沒辦法看notion,真的沒辦法不是可以用我的chrome看notion嗎？反正這個值你研究完成之後就照你建議」→ 協調者用 user 的 Chrome 實測 Notion 後定值,照研究建議做"
+        "user 2026-12-04 對門檻(什麼算放不下)逐字:「你可以去試用notion 去推敲吧？基本上就是跟notion一樣,反正至少要留有合適的可捲動區否則解凍,你真的沒辦法看notion,真的沒辦法不是可以用我的chrome看notion嗎？反正這個值你研究完成之後就照你建議」→ 協調者用 user 的 Chrome 實測 Notion 後定值,照研究建議做",
+        "2026-12-04 協調者用 user 的 Chrome 實測 Notion(app.notion.com 表格檢視,私人臨時資料庫,量完移到垃圾桶):凍結到第 2 欄,以 .notion-frame 寬逐 1px 量。凍結寬 480(280+200):框寬(含 15px 垂直捲軸)≥580 兩欄凍、579 最右那欄解凍;凍結寬 280:≥380 凍、379 全解凍 → 兩點都在「框寬 − 凍結總寬 = 100」切換(clientWidth 算為 85),固定值非比例(比例無法同時符合兩點);由窄變寬恢復於同一門檻(無遲滯);解凍從最右的凍結欄逐欄;凍結設定不變、夠寬自動恢復(只影響顯示)。Notion 程式內函式名 getTableMaxFrozenColumnIndex / numberFrozenColumns 存在,判斷式未能讀出(工具過濾輸出),以實測為準",
+        "2026-12-04 依 user「這個值你研究完成之後就照你建議」定值交實作:可捲動區 = 捲動盒外框寬(含捲軸)− 左凍結區 − 右區 < 100px → 從最右的左凍結欄逐欄解凍、同門檻恢復;只自動解凍左側凍結(Notion 同類),右區(rowActions 常駐 data-table.spec.md:309 / pinnedRightColumns)不解凍但算進佔用 —— Notion 無右凍結,不外推(M8 跨類別外推子規則;AI 推導)"
       ],
       "verifyCmd": "grep -rqE '自動解凍|unfreeze' packages/design-system/src/components/DataTable && echo FIXED || echo STILL-OPEN",
       "fixedSignal": "FIXED",
