@@ -226,3 +226,10 @@ Use `npm run governance:check -- --hooks-off` before a PR. A local or cloud run 
 repository conformance on that host; it does not by itself prove external GitHub protection or
 provider-runtime certification. Those claims require current target-bound evidence and independent
 external readback.
+
+The check replays every shipped hook over every product source file. Replays run in parallel
+(`--replay-concurrency <1–64>`, default the smaller of 8 and the CPU count minus one) and results are
+read in file-then-hook order, so the report is byte-identical for every value. A build output nested
+below a protected root (for example `apps/<name>/<sub-project>/dist`, under one of the output names the
+checker lists) is not product source only when Git lists that whole directory as untracked and
+ignored; any tracked file in it is replayed, and discovery checks still walk into it.
