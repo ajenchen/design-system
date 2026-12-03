@@ -4007,7 +4007,12 @@ if (verifiedReplayCorpus) {
     verifiedReplayCorpus.cleanup()
   }
 }
-if (replayMemoDirectory) rmSync(replayMemoDirectory, { recursive: true, force: true })
+// 被殺的重播子行程(中途停下時)的孫行程可能還在寫這個資料夾;清不掉只留下私有暫存夾裡的殘檔,不影響判定,不讓收尾因此丟錯。
+if (replayMemoDirectory) {
+  try {
+    rmSync(replayMemoDirectory, { recursive: true, force: true, maxRetries: 3 })
+  } catch {}
+}
 const ok = !diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 // Content-address the complete compliance input, not merely the package version. Two products at
 // the same release therefore cannot share an attestation digest unless their source snapshot,

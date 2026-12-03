@@ -448,6 +448,15 @@ if [ "$EXIT" = "70" ]; then
 else
   echo "  FAIL  M4. 共用暫存夾權限開給別人 → 預期 exit 70,實際 $EXIT"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - M4"
 fi
+# M5. 紀錄以 app 為單位:同一個暫存夾先重播 beta(存量 9,寫入 9 個的紀錄),alpha(11)照擋 —— 紀錄不得跨 app 共用。
+chmod 700 "$MEMO_DIR"; rm -f "$MEMO_DIR"/*.json
+seed_app beta 9
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" \
+  run_hook "Write" "$TMP_DIR/apps/beta/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 暫時'
+expect_pass "M5a. beta 存量 9 < 額度 → 放行(寫入 beta 的紀錄)"
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" \
+  run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 暫時'
+expect_block "M5b. 同一個暫存夾,alpha 存量 11 照擋(不讀 beta 的紀錄)" "ESCAPE-MARKER-REPO-RATCHET"
 rm -rf "$TMP_DIR/apps" "$MEMO_DIR"; mkdir -p "$TMP_DIR/apps/template/src"
 # Q6. 空理由:-ok 家族(以前只認 -allow)與 JSX 註解收尾 `*/}` 都算空 → 擋;寫了理由 → 放行
 run_hook "Write" "$CONSUMER" "content" '<span>{/* @cat-solid-ok: */}</span>'

@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "158d4a2f46dbefa6b6170da47f89c42a2bbb8ef25ba4dbeff5edf2453f238900",
+      "sha256": "fbcce07908cc9f786c5e812eb6bf4bda121b5d813b52010d1bc3d57992f868d6",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null

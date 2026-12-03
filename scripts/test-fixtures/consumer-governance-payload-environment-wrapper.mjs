@@ -106,16 +106,21 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
     const child = nativeSpawn(command, args, options)
     runningReplayChildren += 1
     peakReplayChildren = Math.max(peakReplayChildren, runningReplayChildren)
-    const memoDirectory = options.env.GOVERNANCE_REPLAY_MEMO_DIR
+    // 只在計數模式量共用掃描暫存夾。checker 中途停下時,被殺的子行程可能在 checker 收尾刪掉暫存夾之後才結束
+    //(逾時注入那兩題):那時暫存夾已不在,不算數、也不得讓 wrapper 自己丟錯。
+    const memoDirectory = countReplayConcurrency ? options.env.GOVERNANCE_REPLAY_MEMO_DIR : undefined
     if (memoDirectory) memoDirectories.add(memoDirectory)
     child.on('close', () => {
       runningReplayChildren -= 1
-      if (memoDirectory) {
-        memoEntriesPeak = Math.max(
-          memoEntriesPeak,
-          readdirSync(memoDirectory).filter((name) => /^repo-markers-[0-9a-f]{64}\.json$/.test(name)).length,
-        )
+      if (!memoDirectory) return
+      let names
+      try {
+        names = readdirSync(memoDirectory)
+      } catch (error) {
+        if (error?.code === 'ENOENT') return
+        throw error
       }
+      memoEntriesPeak = Math.max(memoEntriesPeak, names.filter((name) => /^repo-markers-[0-9a-f]{64}\.json$/.test(name)).length)
     })
     if (!liveSwapInjected && liveSourceSwapAfterCapture) {
       // 原始碼已在啟動前擷取;這裡在輸入送進子行程的當下改掉檔案,收尾的 CAS 比對必須抓到。
