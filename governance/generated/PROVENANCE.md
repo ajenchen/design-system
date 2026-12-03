@@ -285,7 +285,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | product-template-onboarding-banner | `template/ds-product-template/.devcontainer/onboard-banner.sh` | `sha256:762c1fda165b0f8c9d2f6e13ac313f37da65d427334328638f4445d29da50a63` |
 | product-template-package-contract | `template/ds-product-template/package.json` | `sha256:a6732ef1a5963a7e23593fcd5be38aa92710531a2f8502fa8d05a0ee59e258cf` |
 | product-template-post-create | `template/ds-product-template/.devcontainer/post-create.mjs` | `sha256:6bc05d2597a54e8f6a5a087901e92ccc89acc3d5873d96ad20814f8f539a146b` |
-| product-template-readme | `template/ds-product-template/README.md` | `sha256:3ddd784d148dc51d7a01f464deef1b2fe809d1cb4b0fa29e12a4da00b02a297d` |
+| product-template-readme | `template/ds-product-template/README.md` | `sha256:ef11c1835c4ed36f5cec953e134da6d7a04fdb29be15b5f3b48cb56d631e0477` |
 | protected-root-classification-inventory | `infra/governance/protected-root-classification.json` | `sha256:38c35cd3bd715eaa54ad182f919294f3250c04db7159aec2fab0e6c4dd1e73c2` |
 | protected-root-classification-schema | `infra/governance/schemas/protected-root-classification.schema.json` | `sha256:0e09d9e285a781c2459cd24047e2ee590e8b6ec8d6fc3191a464ecc629874512` |
 | protected-root-classification-tests | `scripts/test-governance-protected-roots.mjs` | `sha256:6a76e573034c9149e27a27cf168a657e41e5fbf54332ab7bbf748847b74ca67f` |

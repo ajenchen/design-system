@@ -217,11 +217,11 @@ network that can reach only a company mirror commits one file, `governance/npm-r
 - Signatures, provenance, and the vulnerability audit read three small endpoints: `-/npm/v1/keys`,
   `-/npm/v1/attestations/…`, and `-/npm/v1/security/advisories/bulk`. They are asked from the mirror
   first; a mirror that does not forward one of them is answered by a direct read of that one endpoint
-  on `registry.npmjs.org`. When the mirror does not forward `-/npm/v1/keys`, setup verifies the same two
-  things `npm audit signatures` verifies: every registry signature against the official keys, and every
+  on `registry.npmjs.org`. When the mirror does not forward `-/npm/v1/keys`, setup still verifies both
+  things npm's own signature audit verifies: every registry signature against the official keys, and every
   package attestation (signed name and SHA-512 against the lock, publish keys, then the Sigstore
   signature, certificate, and transparency log through the sigstore bundled with the locked npm; its
-  trust root comes from `tuf-repo-cdn.sigstore.dev`, as for `npm audit signatures`). When an endpoint
+  trust root comes from `tuf-repo-cdn.sigstore.dev`, the same host npm's audit reads). When an endpoint
   answers from neither place, or a signature or attestation fails, setup stops and names it
   (`GOV-NPM-REGISTRY-002`); no check is skipped.
 - The GitHub-hosted workflows in this template (`Verify consumer` in `audit.yml`, the upgrade receiver
