@@ -250,19 +250,26 @@ export function createConsumerA11yFingerprints(violationsByApp) {
   return fingerprints
 }
 
-/** 判定表:新規則或節點數變多 → regressions(紅);變少或消失 → improved(綠 + 提示 --prune) */
-export function evaluateConsumerA11yDebt({ fingerprints, baseline }) {
+/**
+ * 判定表:新規則或節點數變多 → regressions(紅);變少或消失 → improved(綠 + 提示 --prune)。
+ * `unmeasured` = 這次量不到的 app(INSTRUMENT-FAIL):它們的登記**不得**算成「0 個 → 變少」—— 沒量到不是沒有(M37 第八種形狀;
+ * 2026-12-04 BL-107 第 1 項:修前把量不到的 app 的每一筆登記印成「N recorded → 0 now」並提示 --prune)。改列 notMeasured。
+ */
+export function evaluateConsumerA11yDebt({ fingerprints, baseline, unmeasured = [] }) {
+  const skip = new Set(unmeasured)
   const regressions = []
   const improved = []
+  const notMeasured = []
   for (const [key, now] of [...fingerprints.entries()].sort(([left], [right]) => compareText(left, right))) {
     const recorded = baseline.entries.get(key)?.nodes || 0
     if (now > recorded) regressions.push({ key, recorded, now })
   }
   for (const [key, { nodes }] of baseline.entries) {
+    if (skip.has(key.slice(0, key.indexOf('|')))) { notMeasured.push({ key, recorded: nodes }); continue }
     const now = fingerprints.get(key) || 0
     if (now < nodes) improved.push({ key, recorded: nodes, now })
   }
-  return { ok: regressions.length === 0, regressions, improved }
+  return { ok: regressions.length === 0, regressions, improved, notMeasured }
 }
 
 /**
@@ -482,7 +489,7 @@ export async function runConsumerA11yAudit({
 
   logger.log('')
   const fingerprints = createConsumerA11yFingerprints(violationsByApp)
-  const verdict = evaluateConsumerA11yDebt({ fingerprints, baseline })
+  const verdict = evaluateConsumerA11yDebt({ fingerprints, baseline, unmeasured: errors.filter((item) => item.auditError).map((item) => item.app) })
   // **「儀器失效」與「產品有問題」要分開報**(2026-09-21)。
   // 原本兩者共用 errors 陣列、共用同一句「N app(s) have a11y issues」——
   // 於是瀏覽器起不來會被報成「這個 app 有無障礙問題」,指控一個不存在的問題。
@@ -492,6 +499,10 @@ export async function runConsumerA11yAudit({
   if (infrastructure.length > 0) {
     logger.error(`❌ ${INSTRUMENT_FAIL_MARKER}:${infrastructure.length} app(s) 量不到(儀器失效,不是產品有問題;沒量到不等於 0 個違規):`)
     for (const item of infrastructure) logger.error(`   - ${item.app}:${String(item.auditError).split('\n')[0]}`)
+    if (verdict.notMeasured.length > 0) {
+      logger.error(`   ${verdict.notMeasured.length} recorded entr${verdict.notMeasured.length === 1 ? 'y was' : 'ies were'} not measured (their app failed above) — not compared, not prunable:`)
+      for (const { key, recorded } of verdict.notMeasured) logger.error(`   - ${key.replace('|', ' › ')}:${recorded} recorded, not measured`)
+    }
   }
   if (debt.mode === 'record' || debt.mode === 'prune') {
     if (infrastructure.length > 0) {
