@@ -9,12 +9,12 @@
   },
   "canonicalSources": [
     {
-      "hash": "sha256:c4c580d4dbbbc34e10978aa50c3672fdc5a6b4d6dcdbef70ba7c942fda79e539",
+      "hash": "sha256:ea9c7fced5b3a6e193fa492d0465cef700d595fe8f41ee016b83af9bd098c3a0",
       "id": "agent-bootstrap",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "AGENTS.md",
-      "size": 22738,
+      "size": 22675,
       "type": "file"
     },
     {
@@ -1623,7 +1623,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:fd179f314c5af1c5d7f0be3266851171c0a0a8e618baec839fb912fdab8cc4d7",
+      "hash": "sha256:499c11df95080ba724f10cf4116e3879b4f14a13228925ecb1a5ac4e10fa4bee",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 882,
-      "hash": "sha256:a994ce94d4d4ade2c818c6a980436b30fa069122a278656d940ce83a2d3337e3",
+      "hash": "sha256:32585fc6568a513f97f6853f7b18b6ff8cf15b258bf2c54e26d9b62484acdce3",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -206,7 +206,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    **「…做完了就發版」這一類判 consent,原因只是清單裡沒有它的字**(例:「現在該做的任務都做完了就發版」)。
   //    2026-11-17 自查(交接 logs/self-audit-2026-11-17.json)提議把它加進清單,不採
   //    (該次工作交接 OPEN-ITEMS B1、規劃 ND1),5e 鎖住。查得到的依據只有一句 user 原話,
-  //    governance/memory/feedback_solo_dev_workflow.md:12(同句在 scripts/release-orchestrator.mjs:102):
+  //    governance/memory/feedback_solo_dev_workflow.md:12(同句在 scripts/release-orchestrator.mjs:103):
   //    「你他媽我從頭到尾就這樣要求,也沒有新增任何設計需求?你他媽到底是要我說發版說到何時?」
   //    —— 那句是 2026-09-20 針對「同意綁 commit／分支、切一次工作就要重講」說的;
   //    拿來套到這一類(改判 deferred 會逼 user 再講一次「發版」)是 AI 推導。

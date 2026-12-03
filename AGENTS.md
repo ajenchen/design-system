@@ -104,7 +104,7 @@
 | 步驟 | AUTO 動作與完成條件 |
 |---|---|
 | 1 `pr-checks` | 編輯、生成、測試、commit、push、建立／更新唯一 PR(**draft**);自行修到 required CI green 且 conversations resolved;**回報 Netlify deploy preview 連結**(`deploy-preview-<PR>--<site>.netlify.app`)給 user 檢視 |
-| 1.5 **發版同意(ASK)** | **user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt(`.git/governance-runtime/release-consent/current.json`,schemaVersion 3);缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意。**同意綁「user 看過的產品內容」,不綁 commit、不綁分支**(commit 與分支是 agent 切工作的單位,不是 user 授權的單位):內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 必須重新確認**;明確否定 → 撤回。可見集合以 `scripts/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE` 與 `productContentDigest` 為準(標 test-only 的量測範例不算;散文不維護第二份清單)。**一份同意 = 一次 final release**(帳本在 receipt 的 `releases`;第二次需 incident 證據,否則 fail closed)。兩次修正的來龍去脈與 user 原話見 `governance/memory/feedback_solo_dev_workflow.md`。 |
+| 1.5 **發版同意(ASK)** | **user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt(`.git/governance-runtime/release-consent/current.json`,schemaVersion 3);缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意。**同意綁「user 看過的產品內容」,不綁 commit、不綁分支**(commit 與分支是 agent 切工作的單位,不是 user 授權的單位):內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 必須重新確認**;明確否定 → 撤回。可見集合以 `scripts/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE` 為準(散文不維護第二份清單)。**一份同意 = 一次 final release**(帳本在 receipt 的 `releases`;第二次需 incident 證據,否則 fail closed)。兩次修正的來龍去脈與 user 原話見 `governance/memory/feedback_solo_dev_workflow.md`。 |
 | 2 `merge` | 有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main |
 | 3 `publish` | 從 protected main 自動發布 immutable exact version;禁 mutable dependency tag |
 | 4 `readback` | 自動讀回 GitHub Release 與 npm 三包 exact version;未一致不得宣稱完成 |

@@ -3,6 +3,13 @@
  * 配對 meta-test:scripts/check-tar-upstream.mjs(BL-193)。不連網、不動 repo:上游狀態寫成暫存 JSON,
  * 走 checker 完整的 CLI(--observed / --today)看結束碼與點名 —— 基準狀態綠,注入每一種違規各自紅,還原再綠。
  *   0 = 上游與基準相同;1 = 上游變了 / 快到期(要處理);2 = 讀不到上游(儀器失效,不當成上游沒動)。
+ *
+ * @gate-contract
+ *   保證: 每週上游檢查(check-tar-upstream.mjs)對每一種它該抓的上游變化真的會紅、對基準狀態真的會綠 ——
+ *         排程只每週跑一次、平常沒人看,checker 若退化成永遠綠,要等 12-16 限期過了才會發現
+ *   紅: checker 的 selftest 失敗;基準狀態不是 0;注入「tar 出新的 7.x / 通報列出 7.x 修正版 / npm 宣告的 tar 範圍變了 /
+ *       離到期 7 天內」任一種卻沒結束碼 1 或沒點名該處;上游讀不到卻不是 2;還原基準後不是 0 —— 任一格不符即 exit 1 並指名
+ *   綠: 上面每一格都照預期;輸入全是寫死的暫存 JSON + 固定 --today,不連網、不看時鐘,重跑結果不變
  */
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'

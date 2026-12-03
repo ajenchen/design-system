@@ -12,8 +12,8 @@ name: Governance harnesses(nightly)
 # other registered harness command runs in one more job (part "non-meta"). The parts are defined only by
 # harnessExecutionParts() in infra/governance/lib/harness-runner.mjs; the matrix below must list exactly
 # those parts, and each job deadline must cover the part's outer deadlines (sum of its commands'
-# registry timeouts) plus a 15-minute setup reserve and stay <= 360. infra/governance/test/
-# harness-registry.test.mjs asserts all of that against the registry. Before this, every lane ran
+# registry timeouts) plus a 15-minute setup reserve and stay <= 360.
+# infra/governance/test/harness-registry.test.mjs asserts all of that against the registry. Before this, every lane ran
 # sequentially in one 355-minute job pinned against GitHub's 360-minute ceiling, so lanes could not
 # grow and six of seven ran out of budget (nightly 2026-11-30). A part run never mints the All-Harness
 # receipt (only a full in-process run may); the run is red when any part is red.
