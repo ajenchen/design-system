@@ -1,0 +1,52 @@
+// @internal — Calendar 月格陣的量測(欄寬 → 窄寬旗標、格高 → 每格放得下幾列 k;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
+// (scripts/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
+// 規格 calendar.spec.md「窄寬度」(斷點看欄寬、不看視窗寬)、「每格筆數與「+N」」(k 依格高;算式住 ./calendar-geometry.ts calendarRowsThatFit)。
+import * as React from 'react'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { calendarRowsThatFit } from './calendar-geometry'
+import type { CalendarView } from './calendar-toolbar-context'
+
+export interface CalendarMonthMeasure {
+  /** 掛在週列格陣上(./calendar-month-grid.tsx `weeksGridRef`) */
+  weeksGridRef: React.MutableRefObject<HTMLDivElement | null>
+  /** 量到的欄寬;還沒量到(SSR / 第一次 render 之前)= null */
+  columnWidth: number | null
+  /** 每格放得下幾列 k;還沒量到 = Infinity(不限,全部畫出來) */
+  maxRows: number
+}
+
+/**
+ * ── 量欄寬與格高(calendar.spec.md「窄寬度」:斷點看欄寬、不看視窗寬;「每格筆數與「+N」」:k 依格高)───────────────────
+ * ResizeObserver 掛在週列格陣上;量一個日期格的外框(各週等高、各欄等寬,量一格就夠):寬 = 欄寬(含它自己的右格線),高 = 格高(含自己的底線)。
+ * 欄是 minmax(0, 1fr)、列是 minmax(格最小高, 1fr):容器有高時兩者都只跟著容器走,不被內容撐 → 旗標與 k 不會來回跳。
+ * 欄的組成(隱藏週末、週數欄)或週數(4–6 週)變了,格陣本身不一定變大小、觀察者不會叫,所以隨 gridTemplateColumns / weekCount 重掛並當場量一次。
+ * useLayoutEffect:第一次量在畫面出來之前,窄容器不會先閃一下寬版的字、矮格子不會先畫出放不下的列。
+ * 量版面尺寸、不量畫面尺寸(calendar.spec.md「窄寬度」:斷點看欄寬;「每格筆數」:k 看格高):Dialog / Popover 開場縮放時
+ * getBoundingClientRect 會少算(欄寬 62 在 scale(0.95) 下量到 58.9 → 誤判成窄),縮放結束觀察者不再叫 —— 量法唯一住處 lib/layout-box.ts。
+ * k 與上一次相同時 setState 不重畫(React 對同值 bail out)—— 容器高度在兩個整數 k 之間變動時元件不重畫。
+ */
+export function useCalendarMonthMeasure(gridTemplateColumns: string, weekCount: number, view: CalendarView): CalendarMonthMeasure {
+  const weeksGridRef = React.useRef<HTMLDivElement | null>(null)
+  const [columnWidth, setColumnWidth] = React.useState<number | null>(null)
+  // 還沒量到(SSR / 第一次 render 之前)= 不限,全部畫出來
+  const [maxRows, setMaxRows] = React.useState<number>(Infinity)
+  React.useLayoutEffect(() => {
+    const grid = weeksGridRef.current
+    if (!grid) return
+    const measure = () => {
+      const cell = grid.querySelector<HTMLElement>('[role="gridcell"]')
+      if (!cell) return
+      const size = layoutBorderBox(cell)
+      setColumnWidth(size.width)
+      // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源
+      setMaxRows(calendarRowsThatFit(size.height))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(grid)
+    return () => observer.disconnect()
+    // view:切到週 / 日 / 議程時月格陣卸載(觀察的是舊元素),切回月檢視要對新掛上的格陣重新量、重新觀察(calendar-views.spec.md「工具列」檢視切換)
+  }, [gridTemplateColumns, weekCount, view])
+  return { weeksGridRef, columnWidth, maxRows }
+}

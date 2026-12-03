@@ -43,7 +43,6 @@ import {
   CALENDAR_DEFAULT_SCROLL_TIME,
   CALENDAR_GEOMETRY_STYLE,
   CALENDAR_NARROW_COLUMN_MAX_PX,
-  calendarRowsThatFit,
 } from './calendar-geometry'
 import {
   calendarEventColor,
@@ -60,7 +59,6 @@ import {
 } from './calendar-layout'
 import { CalendarEventDetailPopover } from './calendar-event-detail'
 import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/range-format'
-import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
 import { resolveEventColor, type EventPieceMode } from './calendar-event-piece'
@@ -68,6 +66,7 @@ import { shownDayNearToday } from './calendar-grid-helpers'
 import { formatRangeText, useCalendarFormatters } from './calendar-formatters'
 import { useCalendarMonthKeyboard } from './calendar-month-keyboard'
 import { useCalendarEventDetail } from './calendar-detail-state'
+import { useCalendarMonthMeasure } from './calendar-month-measure'
 import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
 import { AgendaView } from './calendar-agenda'
@@ -113,7 +112,7 @@ import { AgendaView } from './calendar-agenda'
  *
  * ── 檔案(BL-018,2026-12-03 拆檔;本檔 = Calendar 本體的狀態與接線)──
  * 參數與讀屏字串 ./calendar-props.tsx、一段事件 ./calendar-event-piece.tsx、月格陣 ./calendar-month-grid.tsx、月格鍵盤 ./calendar-month-keyboard.ts、
- * 詳情狀態 ./calendar-detail-state.ts、格式化器 ./calendar-formatters.ts、格陣小工具 ./calendar-grid-helpers.ts、週 / 日 ./calendar-time-grid.tsx、議程 ./calendar-agenda.tsx
+ * 月格量欄寬與格高 ./calendar-month-measure.ts、詳情狀態 ./calendar-detail-state.ts、格式化器 ./calendar-formatters.ts、格陣小工具 ./calendar-grid-helpers.ts、週 / 日 ./calendar-time-grid.tsx、議程 ./calendar-agenda.tsx
  * (都是 @internal;公開的型別由本檔轉出口)。
  *
  * ── 已實作範圍 ──
@@ -385,36 +384,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 星期列與週列是兩個格陣容器(星期列在捲動區外),兩邊讀同一個字串 → 欄寬一致;週數欄寬 = --calendar-week-number-w(calendar-geometry.ts)。
   const gridTemplateColumns = `${showWeekNumbers ? 'var(--calendar-week-number-w) ' : ''}repeat(${weekdays.length}, minmax(0, 1fr))`
 
-  // ── 量欄寬與格高(calendar.spec.md「窄寬度」:斷點看欄寬、不看視窗寬;「每格筆數與「+N」」:k 依格高)───────────────────
-  // ResizeObserver 掛在週列格陣上;量一個日期格的外框(各週等高、各欄等寬,量一格就夠):寬 = 欄寬(含它自己的右格線),高 = 格高(含自己的底線)。
-  // 欄是 minmax(0, 1fr)、列是 minmax(格最小高, 1fr):容器有高時兩者都只跟著容器走,不被內容撐 → 旗標與 k 不會來回跳。
-  // 欄的組成(隱藏週末、週數欄)或週數(4–6 週)變了,格陣本身不一定變大小、觀察者不會叫,所以隨 gridTemplateColumns / weekCount 重掛並當場量一次。
-  // useLayoutEffect:第一次量在畫面出來之前,窄容器不會先閃一下寬版的字、矮格子不會先畫出放不下的列。
-  // 量版面尺寸、不量畫面尺寸(calendar.spec.md「窄寬度」:斷點看欄寬;「每格筆數」:k 看格高):Dialog / Popover 開場縮放時
-  // getBoundingClientRect 會少算(欄寬 62 在 scale(0.95) 下量到 58.9 → 誤判成窄),縮放結束觀察者不再叫 —— 量法唯一住處 lib/layout-box.ts。
-  // k 與上一次相同時 setState 不重畫(React 對同值 bail out)—— 容器高度在兩個整數 k 之間變動時元件不重畫。
-  const weeksGridRef = React.useRef<HTMLDivElement | null>(null)
-  const [columnWidth, setColumnWidth] = React.useState<number | null>(null)
-  // 還沒量到(SSR / 第一次 render 之前)= 不限,全部畫出來
-  const [maxRows, setMaxRows] = React.useState<number>(Infinity)
-  React.useLayoutEffect(() => {
-    const grid = weeksGridRef.current
-    if (!grid) return
-    const measure = () => {
-      const cell = grid.querySelector<HTMLElement>('[role="gridcell"]')
-      if (!cell) return
-      const size = layoutBorderBox(cell)
-      setColumnWidth(size.width)
-      // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源
-      setMaxRows(calendarRowsThatFit(size.height))
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(grid)
-    return () => observer.disconnect()
-    // view:切到週 / 日 / 議程時月格陣卸載(觀察的是舊元素),切回月檢視要對新掛上的格陣重新量、重新觀察(calendar-views.spec.md「工具列」檢視切換)
-  }, [gridTemplateColumns, weekCount, view])
+  // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
+  const { weeksGridRef, columnWidth, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
   // 窄:星期縮一字、1 號只顯示「1」(有時段列拿掉時間在事件長相那一包接同一個旗標)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX
 

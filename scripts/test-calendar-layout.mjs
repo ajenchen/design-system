@@ -644,7 +644,7 @@ const indexSource = read(`${CALENDAR_DIR}/index.ts`)
 
 // ── M. k 是誰算的(M32 參數邊界;calendar.spec.md「每格筆數與「+N」」算式【AI 推導】)─────────────────────────────
 // layoutMonth 收的 maxRows 是參數:它算得對不對,取決於傳進來的值是誰算的。算式住在 calendar-geometry.ts calendarRowsThatFit
-//(與 CSS 讀同一批常數,M17);calendar.tsx 量到格高(layoutBorderBox 的 height,版面尺寸)後只經這一支設 maxRows,再原樣交給 layoutMonth。
+//(與 CSS 讀同一批常數,M17);Calendar 本體量到格高(layoutBorderBox 的 height,版面尺寸;量法住 calendar-month-measure.ts)後只經這一支設 maxRows,再原樣交給 layoutMonth。
 const GEOMETRY_PATH = `${CALENDAR_DIR}/calendar-geometry.ts`
 const CALENDAR_PATH = `${CALENDAR_DIR}/calendar.tsx`
 // 2026-12-03 BL-018:Calendar 本體拆檔 —— 狀態與接線留在 calendar.tsx,月格陣 / 週日時間格 / 議程 / 一段事件 / 格式化器逐字搬到同資料夾的 @internal 檔。
@@ -656,6 +656,7 @@ const CALENDAR_BODY_FILES = [
   `${CALENDAR_DIR}/calendar-time-grid.tsx`,
   `${CALENDAR_DIR}/calendar-agenda.tsx`,
   `${CALENDAR_DIR}/calendar-event-piece.tsx`,
+  `${CALENDAR_DIR}/calendar-month-measure.ts`, // 2026-12-04 BL-018 審查必修 8:量欄寬與格高的 ResizeObserver 由 calendar.tsx 拆成 hook
 ]
 const geometrySource = read(GEOMETRY_PATH)
 const calendarSource = CALENDAR_BODY_FILES.map(read).join('\n')

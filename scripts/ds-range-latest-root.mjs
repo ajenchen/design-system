@@ -1,5 +1,19 @@
 #!/usr/bin/env node
 /**
+ * @gate-contract
+ *   保證: 消費端照 DS `package.json` 的範圍(不用鎖檔)第一次安裝會拿到的依賴版本上,RANGE_LATEST_LANE 的每支瀏覽器閘都綠 ——
+ *        也就是「DS 測的版本 = 消費端拿到的版本」(BL-214 (C));lane 涵蓋每一支用 ds-source-harness 的閘(新閘沒歸類就紅),
+ *        而且每支真的量這棵樹(認 `--root=`),這棵樹過了 registry 簽章與高風險弱點稽核。
+ *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
+ *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;`npm install` /
+ *        `npm audit signatures` / `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
+ *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
+ *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
+ *        harness 閘 → 指名那一支。
+ *   綠: 修後原始碼 + 同一棵樹 → 14 支全綠(對照列全程綠);歸類齊全時 `--check` 綠。不是抽籤:每支閘各自的判定與對照組照它自己的
+ *        @gate-contract(重複跑結果恆等的那些照它們自己的綠);本檔只彙總結束碼,不自己算任何量測值。版本會隨上游發版移動 ——
+ *        那正是這條 lane 要量的(印出關鍵套件解析版本與鎖檔版本對照,寫進 --out/range-latest-versions.json,紅的時候對得出是哪一版)。
+ *
  * 造一棵「消費端會拿到的版本」的原始碼樹:DS 原始碼(複本)+ 照 `packages/design-system/package.json` 的**範圍**(不用鎖檔)解析出的
  * 範圍內最新依賴。給 ds-source-harness 的瀏覽器閘當 `--root=<這棵樹>` 量(2026-12-03 BL-214 (C);CI verify-browser-range-latest)。
  *

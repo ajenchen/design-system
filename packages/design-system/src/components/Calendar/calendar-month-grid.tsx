@@ -1,6 +1,6 @@
 // @internal — Calendar 內部的月格陣(星期列 + 週列;calendar.spec.md「Cell 規則」「間距」「A11y 預設」;BL-018 由 calendar.tsx 拆出,JSX 逐字搬移);不從 index 匯出
 // (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用。
-// 狀態(停靠點、量到的欄寬與 k、「+N」清單開在哪一天、詳情)都在 Calendar 本體(calendar.tsx 與 ./calendar-month-keyboard.ts / ./calendar-detail-state.ts),本檔只畫。
+// 狀態(停靠點、量到的欄寬與 k、「+N」清單開在哪一天、詳情)都在 Calendar 本體(calendar.tsx 與 ./calendar-month-keyboard.ts / ./calendar-month-measure.ts / ./calendar-detail-state.ts),本檔只畫。
 import * as React from 'react'
 import { format, isSameDay, isSameMonth } from 'date-fns'
 import { cn } from '@/lib/utils'
