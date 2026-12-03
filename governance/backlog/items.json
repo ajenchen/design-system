@@ -5484,6 +5484,11 @@
           "date": "2026-12-03",
           "quote": "要確保 npm package 也能正常建置等價環境",
           "ref": "DS 160 session 對話 2026-12-03(session_01S6d91MqdRu9u7ZVoM7gPVd;接在 BL-212 限期接受與「全新安裝能否正常建置」的問答之後)"
+        },
+        {
+          "date": "2026-12-04",
+          "quote": "此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋",
+          "ref": "本 chat 2026-12-04(user 連送兩次)"
         }
       ],
       "order": 31,
@@ -5496,7 +5501,8 @@
         "governance-harnesses.yml(夜間):只驗 DS 自己的 setup:dependencies / build:lib / harness",
         "範本 repo audit.yml:npm ci --ignore-scripts + governance:check,不跑依賴稽核(governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」(d))",
         "發版第 5 步範本 PR 在發布之後(infra/governance/release-workflow.json)",
-        "workspace 2026-12-03 雲端 setup:all 紅在 GHSA-xm6h / GHSA-9hmx(跨 session 訊息),DS PR CI 當時綠"
+        "workspace 2026-12-03 雲端 setup:all 紅在 GHSA-xm6h / GHSA-9hmx(跨 session 訊息),DS PR CI 當時綠",
+        "2026-12-04 依 user 新原話擴範圍(每次發版、自動、會擋):(a) 合併前 CI 用本 commit 打包的三個套件在空資料夾跑 init → 真 npm 安裝 → setup:all → build,必過才能合併(原 (a),required check);(c) 發布後 release-workflow.json readback 步驟加一個完成條件 = 從 npm registry 的 exact version 在空資料夾實跑同一段(GitHub Actions、有網路),不過 = readback 未完成、release:auto 停下照實回報,取代原 (b) 靠 workspace 手動;(d) 每天排程對 npm 上最新已發布版本跑同一段,紅了開 issue / 通知(抓發版之間才出現的安全公告擋住下游 setup:all,例 tar)。release-workflow.json 是正本,AGENTS.md「Git / release canonical」第 4 步那一格只跟著改一句,不重述。"
       ],
       "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。"
     },
