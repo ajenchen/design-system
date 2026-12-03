@@ -11,7 +11,7 @@ const engineReady = require('./engine_ready.cjs');
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const style = process.env.STYLE ? `&style=${encodeURIComponent(process.env.STYLE)}` : '';
-  await p.goto(`http://localhost:${process.env.PORT || 5190}/?comp=film&variant=${process.env.VARIANT || 2}&frame=0${style}`, { waitUntil: 'networkidle' });
+  await p.goto(`http://localhost:${process.env.PORT || 5190}/?comp=film&variant=${process.env.VARIANT || 2}&frame=0${style}${engineReady.storyParam()}`, { waitUntil: 'networkidle' });
   await engineReady(p);
   // warm fonts/images across the whole film
   const total = await p.evaluate(() => window.__totalFrames);
