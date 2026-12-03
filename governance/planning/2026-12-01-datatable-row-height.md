@@ -262,7 +262,7 @@ workspace 的提案(附錄 A 第五節,user 接受):「P1、P2 做完,用逐像�
 
 ### 5.1 第 0 項:逐像素基準對照做成閘
 
-- **為什麼排最前面**:第二步每一件都在動列高。第一步的指示把「既有畫面不變」寫成「I7 / I14 照舊綠」,而那兩條量不到 1px(見 5.2);第一步是驗證者另外寫工具才量出 0 差。工具已整理成 `scripts/data-table-baseline-compare.mjs`(第 7 節),但它現在只是工具,沒有任何執行面會跑它。
+- **為什麼排最前面**:第二步每一件都在動列高。第一步的指示把「既有畫面不變」寫成「I7 / I14 照舊綠」,而那兩條量不到 1px(見 5.2);第一步是驗證者另外寫工具才量出 0 差。工具已整理成 `scripts/data-table-baseline-compare.mjs`(第 7 節),但它現在只是工具,沒有任何執行面會跑它。**2026-12-04 已做成閘**:`scripts/data-table-baseline-invariant.mjs`(改名)+ `scripts/test-data-table-baseline-invariant.mjs`;執行面 = ci.yml `verify-browser-datatable-baseline`(四片 matrix、進 `verify` fan-in);宣告清單 `scripts/data-table-baseline-declared.json`(生效的 = 候選有、合併基底那一份沒有的筆數,合併後自動失效);判定住 `scripts/lib/data-table-baseline-judge.mjs`;兩件工程選擇與理由寫在閘的檔頭。
 - **要保證的性質(逐字)**:候選建置裡「畫面有變的範例集合」等於事先宣告的那個集合 —— 沒宣告的一則都不能變,宣告了的每一則都要真的變。
 - **做成閘 = 四件事**:① 名字與位置照閘的慣例,配一支 meta-test(至少四格:自己比自己 0 差、注入 +1px 必判出、沒宣告卻變了必紅、宣告了卻沒變必紅 —— 前兩格工具的 `--self-check` 已經有);② 一個會擋 PR 的執行面(CI 在同一台機器上建基準與候選兩份 Storybook 再比;只在動到表格相關檔案時跑也可以,但條件要寫在 workflow 裡,不能靠人記得);③ 宣告清單是 repo 裡的一個檔(預設空),第二步每一個會改畫面的 commit 連同理由一起改它;④ `scripts/gate-reachability-invariant.mjs` 與 meta-test 覆蓋率的棘輪認得它。
 - **量法與判準**:第 7 節。結束碼 0 才算過;「一則都沒比到」是儀器失效,不是通過。
@@ -439,7 +439,7 @@ user 的工作規則(1.4 逐字):表格任務的任何調整,先由驗證者評�
 
 ## 7. 逐像素基準對照工具
 
-檔案:`scripts/data-table-baseline-compare.mjs`(用法、參數、量法的邊界都寫在它的檔頭,這裡只記「怎麼用它回答問題」)。它現在是工具,不是閘 —— 沒有任何 CI 或 hook 會跑它;做成閘是第二步的第 0 項(5.1)。
+檔案:`scripts/data-table-baseline-invariant.mjs`(2026-12-04 前叫 `data-table-baseline-compare.mjs`;用法、參數、量法的邊界都寫在它的檔頭,這裡只記「怎麼用它回答問題」)。2026-12-04 起是閘(5.1)。
 
 **回答的問題**:「這次改動讓哪幾則範例的畫面變了?」每則比三樣:每個元素的位置與大小(到 0.01px)、class / style 屬性、整頁截圖逐像素。
 
@@ -447,10 +447,10 @@ user 的工作規則(1.4 逐字):表格任務的任何調整,先由驗證者評�
 
 1. 兩份建置要在同一台機器、用同一套指令各建一份:基準 commit 的乾淨副本上依序 `npm ci`、`npm run build:lib`、`npm run build-storybook`;候選就是工作樹的 `storybook-static`(同樣三步建出來的)。
 2. 先跑儀器對照組(每次換機器或改這支工具都要):
-   `node scripts/data-table-baseline-compare.mjs --a=<任一份建置> --self-check`
+   `node scripts/data-table-baseline-invariant.mjs --a=<任一份建置> --self-check`
    三項都成立才往下:自己比自己 0 則有變;注入「每列 +1px」每一則都有變;注入「內容下移 0.5px」每一則都有變。
 3. 正式比:
-   `node scripts/data-table-baseline-compare.mjs --a=<基準建置> --out=<輸出目錄>`
+   `node scripts/data-table-baseline-invariant.mjs --a=<基準建置> --out=<輸出目錄>`
    預設四組都比(畫出表格的範例、DataTable 自己的範例 × 寬鬆密度、夾具 52 組、進編輯 63 組)。結束碼 0 = 有變的集合與宣告相符;1 = 不符;2 = 儀器失效(沒比到不是通過)。
 4. 預期會變時:把 `<輸出目錄>/changed.json` 逐則看過、歸到原因,填上 `reason` 後當成 `--expect` 傳入。沒宣告卻變了、宣告了卻沒變,兩種都紅。
 5. 只有 class 換了寫法、畫面不變的改動(第一步把列高 class 換成讀變數的寫法就是),用 `--class-map` 宣告那一種替換,其餘 class 差異照樣算有變。第一步用的那一條:`[["h-\\[var\\(--table-standard-row,var\\(--table-row-(sm|md|lg)\\)\\)\\]", "h-table-row-$1"]]`。
