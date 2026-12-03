@@ -830,7 +830,7 @@ try {
   if (existsSync(debtBaselinePath) || withoutBaseline.report.evidence?.contentDebt?.baseline !== null) {
     throw new Error('a missing baseline must keep the previous all-blocking behavior')
   }
-  // 2026-12-04(BL-152):有上限的並行重播。同一份帶違規(三個檔、多支 hook)的 fixture,並行度 1(= 以前的串行)、4、
+  // 2026-12-04(BL-152):有上限的並行重播。同一份帶違規(兩個檔違反 GOV-CONTENT-001、每檔 17 支 hook)的 fixture,並行度 1(= 以前的串行)、4、
   // 與預設(依機器)三份報告整份逐位元相同;並行度真的生效:同時在跑的重播子行程 1 → 恰 1、4 → 2..4。印兩種牆鐘(量測)。
   {
     const serialStarted = Date.now()
