@@ -5713,6 +5713,20 @@
         "GitHub API workflows/governance-anchor.yml/runs?branch=pkg/b160:2026-12-03T11:18(43423d4a4,PR 建立)到 20:42(443535c54)共 11 輪全部 startup_failure;pkg/b159 2026-12-02 三輪 success、pkg/b158 34 輪 success。workflow 檔最後一次改在 c1df8a4e8(#179),兩支 actions 的 pin 與 ci.yml 相同(ci.yml 照常啟動)。不是合併必過的檢查(ruleset required 只有「Verify(tsc+tests+compile+build)」,governance/memory/reference_auto_mode_sandbox_boundaries.md:70),但它產出 App-pinned「Immutable consumer snapshot」那條 context 的權威結果,這一版等於沒有"
       ],
       "suggestion": "pull_request_target 取 base(main f7f55380a)的 workflow:先比 b159 最後一次 success 的 base 與 f7f55380a 之間 .github/ 與 repo 設定的差異;startup_failure 在 UI 有一行原因(API 拿不到),用有權限的讀法取 check-suite 或 run 的錯誤訊息;修好後讀回 PR #187 下一輪是 success"
+    },
+    {
+      "id": "BL-231",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "governance:check 不驗 infra/governance/providers/harness-registry.json 裡手改的摘要欄位:合回時整份取一邊丟掉手改兩處,本機 governance:check 仍 0(假綠),只有 test:governance-evidence-control-plane 會紅",
+      "rootCause": "harness-registry-hand-edited-digest-unchecked-by-governance-check",
+      "evidence": [
+        "0.1.0-beta.160 consumer-infra 合回(notes/b160/reports/merge-consumer-infra.md;合回者把 harness-registry.json 衝突整份取整合分支那一份、丟掉 BL-217 兩處手改 → governance:check 0、test:governance-evidence-control-plane 紅;三方合併補回後 5b9131aa1 兩支皆 0)。CI 有跑後者,不會漏進 main;影響只在本機 / 合回時的判斷"
+      ],
+      "suggestion": "讓 governance-build-graph --check(或 governance:check 串的其中一支)也比對 harness-registry 的手改摘要,或把該檔拆成純手改 + 純生成兩份"
     }
   ]
 }
