@@ -27,6 +27,8 @@ import {
   validateHarnessRegistry,
   validateHarnessSharedAuthorityClosures,
 } from '../lib/harness-registry.mjs'
+import { HARNESS_REST_PART, harnessExecutionParts } from '../lib/harness-runner.mjs'
+import { GATE_META_LANE_CLEANUP_RESERVE_MS } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
 
 const registry = readHarnessRegistry()
 const authorityContract = readHarnessAuthorityContracts()
@@ -866,18 +868,20 @@ test('gate meta-test lanes: one registered command per declared lane, outer dead
   }
   assert.equal(registered.has(key(['node', 'scripts/run-gate-meta-tests.mjs'])), false, 'the bare all-lane runner may not be registered as one Harness command')
 
-  // 夜間 job 的上限必須蓋得住「每個 meta lane 都用到外層上限」+ 45 分鐘(setup 與非 meta 套件;09-28 實測約 2 + 25 分),
-  // 否則 job 會比 runner 先砍,又回到零摘要(.github/workflows/governance-harnesses.yml 的註解寫明同一條式子)。
-  const NON_META_RESERVE_MINUTES = 45
+  // 夜間一段一個 job(2026-12-03,BL-055;原本整份一個 job ≥ lane 合計 + 45、≤ 360,lane 長不大,11-30 七條 lane 六條撞預算):
+  // matrix 必須恰好列出 harnessExecutionParts 的每一段,每段 job 上限 ≥ 段內外層上限的和 + setup 保留、≤ 360,
+  // 並且真的把段名交給 runner。判定與對照組在 judgeNightlyHarnessMatrix(下面那個 test)。
   const workflow = readFileSync(resolve(DEFAULT_REPO_ROOT, '.github/workflows/governance-harnesses.yml'), 'utf8')
-  const jobDeadlines = [...workflow.matchAll(/^\s+timeout-minutes:\s*(\d+)\s*$/gm)].map(match => Number(match[1]))
-  assert.equal(jobDeadlines.length, 1, 'the nightly All-Harness workflow must declare exactly one job deadline')
-  const laneMinutes = lanes.reduce((sum, lane) => sum + (lane.totalTimeoutMs + 60_000) / 60_000, 0)
-  assert.ok(
-    jobDeadlines[0] >= laneMinutes + NON_META_RESERVE_MINUTES,
-    `nightly job deadline ${jobDeadlines[0]} min < meta lanes ${laneMinutes} min + ${NON_META_RESERVE_MINUTES} min reserve —— rebalance lanes or raise the deadline (GitHub-hosted max 360)`,
-  )
-  assert.ok(jobDeadlines[0] <= 360, 'GitHub-hosted jobs cannot run longer than 360 minutes')
+  const parts = harnessExecutionParts(registry, { repoRoot: DEFAULT_REPO_ROOT })
+  assert.deepEqual(judgeNightlyHarnessMatrix(workflow, parts), [])
+  // declared lane 的預算 = 每支單支上限的和 + storybook 建置 + 清理保留:lane 本身永遠不是「沒跑到」的原因,只剩單支上限會擋
+  //(11-30 夜間 browser-1/2/4/5/6 各有 1–8 支沒跑到)。加成員就要一起加預算,否則這裡紅。
+  for (const lane of lanes.filter(item => item.membership === 'declared')) {
+    const budgets = new Map(lane.memberTimeoutOverrides.map(item => [item.path, item.timeoutMs]))
+    const need = lane.members.reduce((sum, member) => sum + (budgets.get(member) ?? lane.memberTimeoutMs), 0)
+      + (lane.storybookBuildTimeoutMs ?? 0) + GATE_META_LANE_CLEANUP_RESERVE_MS
+    assert.ok(lane.totalTimeoutMs >= need, `lane ${lane.id} totalTimeoutMs ${lane.totalTimeoutMs} < Σ member budgets + build + cleanup ${need}`)
+  }
 
   const remainder = lanes.find(lane => lane.membership === 'remainder')
   const bare = structuredClone(registry)
@@ -899,6 +903,62 @@ test('gate meta-test lanes: one registered command per declared lane, outer dead
   for (const entry of droppedLane.entries) entry.commands = entry.commands.filter(command => key(command) !== key(laneCommand(declared.id)))
   droppedLane.runner.timeoutOverrides = droppedLane.runner.timeoutOverrides.filter(override => key(override.command) !== key(laneCommand(declared.id)))
   assert.throws(() => validateHarnessRegistry(droppedLane), /lane is not registered|source-execution topology/)
+})
+
+// 夜間 workflow 的 matrix 對照段清單(BL-055)。回傳問題清單,空 = 綠。setup 保留 15 分:checkout + 安裝 + build:lib +
+// Playwright + provider CLI(09-28 實測 setup 約 2 分;build:lib 與瀏覽器安裝另計),不含在任何 harness 指令的外層上限裡。
+const NIGHTLY_SETUP_RESERVE_MINUTES = 15
+function judgeNightlyHarnessMatrix(workflow, parts) {
+  const problems = []
+  const rows = [...workflow.matchAll(/^\s+-\s*\{\s*part:\s*([a-z][a-z0-9-]*)\s*,\s*timeout:\s*(\d+)\s*\}\s*$/gm)]
+    .map(match => ({ part: match[1], timeout: Number(match[2]) }))
+  const want = new Map(parts.map(item => [item.part, item]))
+  const seen = new Set()
+  for (const row of rows) {
+    if (seen.has(row.part)) problems.push(`matrix lists part ${row.part} twice`)
+    seen.add(row.part)
+    const item = want.get(row.part)
+    if (!item) { problems.push(`matrix part ${row.part} is not a harness part`); continue }
+    const need = Math.ceil(item.timeoutMs / 60_000) + NIGHTLY_SETUP_RESERVE_MINUTES
+    if (row.timeout < need) problems.push(`part ${row.part} job deadline ${row.timeout} min < outer deadlines ${Math.ceil(item.timeoutMs / 60_000)} + setup ${NIGHTLY_SETUP_RESERVE_MINUTES} min`)
+    if (row.timeout > 360) problems.push(`part ${row.part} job deadline ${row.timeout} min > GitHub-hosted max 360`)
+  }
+  for (const part of want.keys()) if (!seen.has(part)) problems.push(`matrix is missing harness part ${part}`)
+  const deadlines = [...workflow.matchAll(/^\s+timeout-minutes:\s*(.+?)\s*$/gm)].map(match => match[1])
+  if (deadlines.length !== 1 || deadlines[0] !== '${{ matrix.timeout }}') problems.push(`the job deadline must be exactly \${{ matrix.timeout }} (got ${JSON.stringify(deadlines)})`)
+  if (!/^\s+HARNESS_PART:\s*\$\{\{\s*matrix\.part\s*\}\}\s*$/m.test(workflow)
+    || !/^\s+run:\s*npm run --silent test:governance-harnesses -- "--part=\$HARNESS_PART"\s*$/m.test(workflow)) {
+    problems.push('the run step must hand matrix.part to the runner (HARNESS_PART env + --part="$HARNESS_PART")')
+  }
+  if (!/^\s+fail-fast:\s*false\s*$/m.test(workflow)) problems.push('a red part must not cancel the other parts (fail-fast: false)')
+  return problems
+}
+
+test('nightly harness matrix judge: missing / extra / short / over-360 / unwired parts are red, the real workflow is green', () => {
+  const parts = harnessExecutionParts(registry, { repoRoot: DEFAULT_REPO_ROOT })
+  const workflow = readFileSync(resolve(DEFAULT_REPO_ROOT, '.github/workflows/governance-harnesses.yml'), 'utf8')
+  assert.ok(parts.length >= 3 && parts.at(-1).part === HARNESS_REST_PART, 'parts = every lane + the non-meta rest')
+  assert.deepEqual(parts.flatMap(item => item.commands).map(command => JSON.stringify(command)).sort(),
+    [...new Set(registry.entries.flatMap(entry => entry.commands).map(command => JSON.stringify(command)))].sort(),
+    'the parts must cover every registered command exactly once')
+  assert.deepEqual(judgeNightlyHarnessMatrix(workflow, parts), [])
+  const first = parts[0]
+  const firstRow = new RegExp(`^(\\s+-\\s*\\{\\s*part:\\s*${first.part}\\s*,\\s*timeout:\\s*)(\\d+)(\\s*\\}\\s*)$`, 'm')
+  assert.match(workflow, firstRow, 'fixture premise: the first part has a matrix row')
+  const cells = [
+    ['one part missing', workflow.replace(firstRow, ''), /missing harness part/],
+    ['extra part', workflow.replace(firstRow, (row) => `${row}\n          - { part: not-a-part, timeout: 60 }`), /not a harness part/],
+    ['deadline below the part outer deadlines + setup', workflow.replace(firstRow, (_, a, __, c) => `${a}${Math.ceil(first.timeoutMs / 60_000)}${c}`), /< outer deadlines/],
+    ['deadline over 360', workflow.replace(firstRow, (_, a, __, c) => `${a}361${c}`), /> GitHub-hosted max 360/],
+    ['job deadline not taken from the matrix', workflow.replace('timeout-minutes: ${{ matrix.timeout }}', 'timeout-minutes: 355'), /exactly/],
+    ['part not handed to the runner', workflow.replace(' -- "--part=$HARNESS_PART"', ''), /hand matrix\.part/],
+    ['fail-fast left on', workflow.replace('fail-fast: false', 'fail-fast: true'), /fail-fast/],
+  ]
+  for (const [label, mutated, expected] of cells) {
+    assert.notEqual(mutated, workflow, `${label}: the mutation must change the workflow`)
+    const problems = judgeNightlyHarnessMatrix(mutated, parts)
+    assert.ok(problems.some(problem => expected.test(problem)), `${label}: expected red ${expected}, got ${JSON.stringify(problems)}`)
+  }
 })
 
 test('product-template classification keeps every DS-author workflow out of the consumer skill role', () => {

@@ -433,7 +433,7 @@
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 6720000,
         "members": [
           "scripts/test-a11y-corpus-invariant.mjs",
           "scripts/test-agent-decision-card-clear-invariant.mjs",
@@ -467,11 +467,15 @@
             "timeoutMs": 360000
           },
           {
+            "path": "scripts/test-calendar-month-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
             "path": "scripts/test-overlay-list-as-region-invariant.mjs",
             "timeoutMs": 1980000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 8040000,
         "members": [
           "scripts/test-agent-fab-drag-click-invariant.mjs",
           "scripts/test-agent-url-registry-demo-invariant.mjs",
@@ -516,7 +520,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 8280000,
         "members": [
           "scripts/test-agent-fab-hit-area-invariant.mjs",
           "scripts/test-agent-message-overflow-invariant.mjs",
@@ -525,6 +529,8 @@
           "scripts/test-combobox-single-path-invariant.mjs",
           "scripts/test-data-table-header-scroll-sync.mjs",
           "scripts/test-field-view-typography-invariant.mjs",
+          "scripts/test-link-input-clear-invariant.mjs",
+          "scripts/test-link-input-error-text-invariant.mjs",
           "scripts/test-modifier-click-focus-invariant.mjs",
           "scripts/test-overlay-header-actions-invariant.mjs",
           "scripts/test-overlay-header-title-area-invariant.mjs",
@@ -565,7 +571,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 7440000,
         "members": [
           "scripts/test-action-bar-toolbar-invariant.mjs",
           "scripts/test-data-table-invariants.mjs",
@@ -616,7 +622,7 @@
             "timeoutMs": 780000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 7440000,
         "members": [
           "scripts/test-agent-decision-card-option-press-invariant.mjs",
           "scripts/test-color-scheme-invariant.mjs",
@@ -670,7 +676,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 8820000,
         "members": [
           "scripts/test-agent-decision-card-validation-invariant.mjs",
           "scripts/test-agent-logo-continuity-invariant.mjs",
@@ -714,7 +720,7 @@
           },
           {
             "path": "scripts/test-datepicker-range-active-underline-invariant.mjs",
-            "timeoutMs": 360000
+            "timeoutMs": 720000
           },
           {
             "path": "scripts/test-governance-build-graph.mjs",
@@ -725,11 +731,15 @@
             "timeoutMs": 300000
           },
           {
+            "path": "scripts/test-overlay-nested-dismiss-invariant.mjs",
+            "timeoutMs": 360000
+          },
+          {
             "path": "scripts/test-verify-deep-audit-coverage.mjs",
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 1980000,
+        "totalTimeoutMs": 3600000,
         "members": [
           "scripts/test-action-row-order-invariant.mjs",
           "scripts/test-agent-logo-brand-scale-invariant.mjs",
@@ -773,6 +783,7 @@
           "scripts/test-check-provider-neutral-ssot-residue.mjs",
           "scripts/test-check-skill-deadref.mjs",
           "scripts/test-check-story-linkto-targets.mjs",
+          "scripts/test-check-tar-upstream.mjs",
           "scripts/test-check-three-layer-stories.mjs",
           "scripts/test-checkbox-group-handcraft-invariant.mjs",
           "scripts/test-closed-git-foreign-owner-invariant.mjs",
@@ -819,8 +830,6 @@
           "scripts/test-item-content-leading-coherence.mjs",
           "scripts/test-layout-space-story-coherence.mjs",
           "scripts/test-layout-space-utility-invariant.mjs",
-          "scripts/test-link-input-clear-invariant.mjs",
-          "scripts/test-link-input-error-text-invariant.mjs",
           "scripts/test-link-input-url-display-invariant.mjs",
           "scripts/test-mirror-run-artifact-identity.mjs",
           "scripts/test-motion-ssot-invariant.mjs",

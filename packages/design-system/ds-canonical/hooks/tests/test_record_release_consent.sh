@@ -113,14 +113,17 @@ grep -q -- "--source hook-user-prompt" "$HOOK"; assert "11b. hook 落地自報�
 #     改前直接 echo 中文 → 入口判 PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0,提示沒送到、這次檢查記成沒做。
 #     每一種會出聲的判定都拿同一支判定函式驗;改前這幾格全紅(交件報告附改前輸出)。
 TRANSPORT="$REPO_ROOT/scripts/lib/provider-hook-output-transport.mjs"
+# 判定腳本寫成檔再跑:harness 規定 canonical shell 不得用 node -e / stdin 程式碼(harness-source-inventory.mjs hasForbiddenNodeShellCode)
+ENVELOPE_CHECK="$TMP/envelope-check.mjs"
+cat > "$ENVELOPE_CHECK" <<'MJS'
+import { readFileSync } from 'node:fs'
+const { interpretProviderHookChildResult } = await import(process.argv[2])
+const stdout = readFileSync(0, 'utf8')
+const r = interpretProviderHookChildResult({ status: 0, outputMode: 'governance-context', event: 'UserPromptSubmit', stdout, stderr: '' })
+if (r.kind !== 'governance-context' || !r.message.includes(process.argv[3])) process.exit(1)
+MJS
 envelope_ok() { # stdin = hook stdout;回 0 = 入口會把它當 governance-context 送出
-  node --input-type=module -e '
-    import { readFileSync } from "node:fs"
-    const { interpretProviderHookChildResult } = await import(process.argv[1])
-    const stdout = readFileSync(0, "utf8")
-    const r = interpretProviderHookChildResult({ status: 0, outputMode: "governance-context", event: "UserPromptSubmit", stdout, stderr: "" })
-    if (r.kind !== "governance-context" || !r.message.includes(process.argv[2])) process.exit(1)
-  ' "$TRANSPORT" "$1" 2>/dev/null
+  node "$ENVELOPE_CHECK" "$TRANSPORT" "$1" 2>/dev/null
 }
 rm -f "$FILE"
 run "要不要發版?" 2>/dev/null | envelope_ok "未記錄為同意"; assert "13a. 問句的提示是合格的 governanceContext 外殼" $?

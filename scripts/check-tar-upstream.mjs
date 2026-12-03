@@ -16,9 +16,12 @@
  *   node scripts/check-tar-upstream.mjs            查一次(要網路;GITHUB_TOKEN / GH_TOKEN 有給就帶,避開未驗證的速率限制)
  *   node scripts/check-tar-upstream.mjs --json     同上,印 JSON
  *   node scripts/check-tar-upstream.mjs --selftest 判定表(不連網;PR 的 CI 跑這個)
+ *   node scripts/check-tar-upstream.mjs --observed=<json> [--today=YYYY-MM-DD]
+ *                                                  不連網,拿一份記下來的上游狀態走完整的判定與結束碼(配對 meta-test 用)
  * 結束碼:0 = 綠;1 = 上游變了 / 快到期(要處理);2 = 儀器失效(讀不到或形狀不對)。
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from './lib/verified-exact-npm-runtime.mjs'
 import { TAR_ADVISORY_DISPOSITIONS } from './lib/governance-dependency-bootstrap.mjs'
 
@@ -194,11 +197,16 @@ function selftest() {
   console.log(`✓ check-tar-upstream --selftest:${cells.length} 格判定表全過(含讀不到 → 儀器失效三格)`)
 }
 
+const argValue = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null
+
 if (process.argv.includes('--selftest')) {
   selftest()
 } else {
-  const observed = await observeUpstream()
-  const today = new Date().toISOString().slice(0, 10)
+  const observedPath = argValue('observed')
+  const observed = observedPath
+    ? { errors: [], ...JSON.parse(readFileSync(observedPath, 'utf8')) }
+    : await observeUpstream()
+  const today = argValue('today') ?? new Date().toISOString().slice(0, 10)
   const result = judgeTarUpstream({ observed, today })
   if (observed.errors.length) result.findings.unshift(...observed.errors.map((detail) => ({ kind: 'instrument', detail })))
   if (process.argv.includes('--json')) console.log(JSON.stringify({ today, observed, ...result }, null, 2))
