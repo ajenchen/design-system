@@ -28,8 +28,10 @@ npm audit(治理版 npm 11.19.0,`audit --package-lock-only`,2026-12-02)對 DS / 
 | 1251116 | GHSA-7c32-79xj-j3jp | high | `<8.0.2` | 8.0.2 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
 | 1251117 | GHSA-72fp-85cc-g945 | high | `>=7.5.22 <8.0.0` | 8.0.0 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
 | 1251118 | GHSA-ph3c-p786-j4rp | high | `>=7.0.0 <7.5.24` | 7.5.24 | 7.5.19 / 7.5.22 經 pacote 丟檔、7.5.24 不丟(round4) | accepted-risk(到期 2026-12-16) |
+| 1251319 | GHSA-xm6h-2993-3ch9 | high | `<8.0.0` | 8.0.0 | 7.5.19 / 7.5.22 經 pacote OOM 崩潰、8.0.5 直解正常(round9) | accepted-risk(到期 2026-12-16) |
+| 1251320 | GHSA-9hmx-4f52-v64x | high | `<8.0.0` | 8.0.0 | 7.5.19 / 7.5.22 經 pacote OOM 崩潰、8.0.5 直解正常(round9) | accepted-risk(到期 2026-12-16) |
 
-處置的意思與判法:見 `TAR_ADVISORY_DISPOSITIONS` 上方說明。accepted-risk 的 user 原話(逐字):9 則「然後如果你確保這次發版下游依然可以正常安裝就照你建議」;ph3c「確保不影響下游安裝就照你建議」(2026-12-02 DS session)。兩則都是**有條件**的同意,條件的實證見「下游安裝實證」。
+處置的意思與判法:見 `TAR_ADVISORY_DISPOSITIONS` 上方說明。accepted-risk 的 user 原話(逐字):9 則「然後如果你確保這次發版下游依然可以正常安裝就照你建議」;ph3c「確保不影響下游安裝就照你建議」(2026-12-02 DS session);xm6h / 9hmx「可以正常建置不會因此被阻擋就照你建議」(2026-12-03 DS 160 session)。三句都是**有條件**的同意,條件的實證見「下游安裝實證」。
 
 ## GHSA-25mm
 方法:通報原文的重現程式(一個 hardlink 指向不存在目標的 512 位元組項目,經 `x({ sync: true })` 串流),對 tar 7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 各跑一次,另以「正常封存」當對照組。結果:四版都卡住、對照組每版都正常結束;7.5.21 與 7.5.22 的 62 支 `.js` 逐位元組相同。npm 11.19.0 內建樹沒有任何同步串流解開(tar 套件以外 grep `UnpackSync` / `sync: true` 0 處,同一條 grep 在 tar 自己的 extract.js 抓得到)。
@@ -72,6 +74,13 @@ npm 11.19.0 的四個呼叫點以 preload 導到 tar 8.0.5 實跑,全部失敗(7
 - (d) 範本 CI(`audit.yml`:`npm ci --ignore-scripts` + `governance:check`):consumer 的 `governance-check.mjs` 沒有任何弱點稽核呼叫(grep 0 處;它只 spawn hook 重播),不跑 tar 判定。
 - 前提:workspace 要先合併 PR #48(overrides 升 glob 14.0.6 / minimatch 11.0.9);範本 repo 由 158 的 mirror 帶上新 overrides。現行 workspace main 與範本 main(glob 14.0.3 / minimatch 11.0.4)不論新舊判定都擋在 glob(12-01 上游 GHSA-qxr8),與 tar 無關(round7)。
 
+## round9(2026-12-03 晚間兩則)
+上游 2026-12-02T18:28Z / 18:33Z 新發 GHSA-9hmx-4f52-v64x(source 1251320)、GHSA-xm6h-2993-3ch9(source 1251319),都是 tar `<8.0.0`、只在 8.0.0 修;159 的 CI 綠在公告之前,之後 main 排程與新 PR 的依賴檢查都擋在 not-in-allowlist(待辦 BL-212)。
+方法同 round3 / round4:每則一份最小封存,分兩條路解 —— tar 預設選項直接 `x({ file })`(對照組),與 npm 11.19.0 真正的 `pacote.extract`(以 preload 把 `require('tar')` 導到 7.5.19 原裝 / 7.5.22 修補層);heap 上限 512 MB,另加一份正常封存當對照組。輸入特徵:xm6h = 一般檔掛 PAX linkpath(30001 段,封存 303 位元組);9hmx = 40 萬個零長度項目(封存 2.5 MB)。
+結果:兩則在 7.5.19 與 7.5.22、直解與經 pacote 四種組合**全部 OOM 崩潰**(V8 heap limit,攔不到);正常封存四種組合全通過;反向對照 tar 8.0.5 直解兩份惡意封存都正常(xm6h 14 ms / 55 MB、9hmx 40 萬檔 190 MB)。→ 打得到 pacote,不能 exposure-0。
+沒有工程替代路:tar 8 與 npm 11.19.0 不相容(round5);npm 最新 12.2.3 / 11.21.3 與 pacote 22.0.2 仍依賴 tar 7(registry 讀回 2026-12-03)。影響:安裝到被竄改的封存時安裝程序崩潰(拒絕服務),不寫出解開目錄、不執行程式。處置:accepted-risk 到 2026-12-16(與其餘 10 則同一天,BL-193 每週查上游),user 原話見上。
+判定的兩面對照(`judge.mjs`):本機以鎖檔實跑 `audit --package-lock-only` 的形狀與正式檢查(裝好套件、套上修補層後稽核)不同,會先擋在經由 npm 內建子套件的連帶條目,不能拿來代替正式路徑 —— 正式路徑的結果以 160 PR 的 CI 讀回為準;50 個通報編號逐一比對,全部已在判定程式內(未認得 0)。單元層:`scripts/test-setup-governance.mjs` 夾具加這兩則,到期擋下 / 原話空白 / mirror 形狀三格的筆數改由常數推導(原本寫死 10 / 10 / 18,新增通報就假紅)。
+
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
 fa67163cb3e8f2324616ff58800714dbf57c1d51549d97cfc37291894e2c3f60  round3/poc.cjs
@@ -79,4 +88,7 @@ be348c9f66a8c2dd93ffb437d625fc31ee4f63840d95be3e1dfbb4a494403451  round4/parser-
 88abb69dfe1b54a93d82a531e1a15c00329883c5d2d03d3542ebec5ac29c5779  round5/compat805.cjs
 0175546e603431ebe3c00fe7a48f7818eb04d9ff01d64e705647bf609c1ca922  round6/contract-check.mjs
 1ab4645980f3136cb8a4df685496dfb8a1adff6ffafe4e541dfac1cd3b4fd26f  round8/diff156.mjs
+43ffc3603c58d472f2bd66081d222ed817c9c67f8f34dc8a15e4f373bdf50afa  round9/poc.cjs
+2b7244cd3116b4c1bd3cda2e2b8b0ec1604545f79634a9156be8525d4ab0e2c0  round9/preload.cjs
+76b5ed133cfa8437f1aef550a3408659ca8c504be90b18062223b84174677787  round9/judge.mjs
 ```

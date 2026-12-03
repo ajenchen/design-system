@@ -359,7 +359,8 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 // 一起遷移,158 的契約檢查對 workspace(7.5.22)回 GOV-NPM-RUNTIME-001(round6 實跑;待辦 BL-194 先做遷移再升)。ph3c 暫列 accepted-risk。
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
-// accepted-risk:user 2026-12-02 原話見 userQuote / quoteSource(有條件的同意);到期 2026-12-16 自動擋(待辦 BL-193)。
+// accepted-risk:user 2026-12-02(10 則)與 2026-12-03(xm6h / 9hmx,待辦 BL-212)的原話見各列 userQuote / quoteSource(都是有條件的同意);
+// 到期 2026-12-16 自動擋(待辦 BL-193)。
 const TAR_OVERLAY_ALIAS_NODE = `node_modules/${NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS}`
 const TAR_BUNDLED_NODE = 'node_modules/npm/node_modules/tar'
 const TAR_KNOWN_NODES = Object.freeze([TAR_OVERLAY_ALIAS_NODE, TAR_BUNDLED_NODE])
@@ -439,6 +440,14 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
     quoteSource: '2026-12-02 DS session,回覆協調者:ph3c 要不要也限期接受到 12/16;條件「不影響下游安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」',
     mechanism: 'PAX size=Infinity 讓後面的項目消失 / 重新打包時拋錯(修正在 7.5.24;本版修補層因下游遷移問題維持 7.5.22)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」與「為什麼本版不升 7.5.24」' }),
+  Object.freeze({ source: 1251319, url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '可以正常建置不會因此被阻擋就照你建議',
+    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」',
+    mechanism: 'linkpath 段數不受 maxDepth 限制,PathReservations.getDirs() 平方級展開 → 無法攔截的 OOM(PAX linkpath 掛一般檔即可經 pacote 進保留路徑)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' }),
+  Object.freeze({ source: 1251320, url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '可以正常建置不會因此被阻擋就照你建議',
+    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」',
+    mechanism: '比例上限內的解壓輸出無背壓緩衝、零長度項目無上限排隊 → 小封存吃光記憶體',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' }),
 ])
 const ADVISORY_SEVERITY_RANK = Object.freeze({ info: 0, low: 1, moderate: 2, high: 3, critical: 4 })
 const rangeCoversOrStrict = (range, version) => {

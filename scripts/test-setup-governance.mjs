@@ -880,6 +880,8 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           { source: 1251116, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', cwe: ['CWE-401', 'CWE-407', 'CWE-770'], cvss: { score: 0, vectorString: null }, range: '<8.0.2' },
           { source: 1251117, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', cwe: ['CWE-248', 'CWE-755'], cvss: { score: 0, vectorString: null }, range: '>=7.5.22 <8.0.0' },
           { source: 1251118, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', cwe: ['CWE-1284'], cvss: { score: 0, vectorString: null }, range: '>=7.0.0 <7.5.24' },
+          { source: 1251319, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1251320, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
         ],
         effects: ['npm'],
         range: '<=8.0.1',
@@ -1008,12 +1010,15 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-mhqm-9wj8-w7r4']); tar.range = '<8.0.0' })).remediatedFindings.includes('tar'), '只有 1 則必須放行')
     // 放行 (4) 12-01 之前的形狀(只有 r292、節點只有 npm 內建那份):r292 不含修補層版本 = 修補層已修
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m']); tar.range = '<=7.5.20'; tar.isDirect = false; tar.nodes = ['node_modules/npm/node_modules/tar'] })).remediatedFindings.includes('tar'), '只剩修補層已修的 r292 必須放行')
-    // 正式常數(user 2026-12-02 原話已填、到期日 2026-12-16):到期日當天放行、隔天 10 則全擋。日期由常數自己的 expiresOn 推,不寫死。
+    // 正式常數(user 2026-12-02 原話已填、到期日 2026-12-16):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
     const prodExpiry = TAR_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk').expiresOn
+    // 筆數由正式常數推導(不寫死):夾具 report 的 tar via 必須涵蓋每一則 accepted-risk,否則這格量不到新加的那幾則
+    const prodAcceptedCount = TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk').length
+    assert.ok(TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk').every((entry) => report.vulnerabilities.tar.via.some((via) => via.url === entry.url)), '夾具 tar via 必須涵蓋每一則 accepted-risk')
     assert.ok(evaluate(report, { tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, now: new Date(`${prodExpiry}T23:00:00Z`) }).remediatedFindings.includes('tar'), '正式常數到期日當天必須放行')
-    assert.throws(() => evaluate(report, { tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, now: new Date(new Date(`${prodExpiry}T00:00:00Z`).getTime() + 86_400_000 + 1_000) }), (error) => (error.message.match(/accepted-risk-expired:/g) || []).length === 10 && !/not-in-allowlist|drifted|awaiting/.test(error.message), '正式常數過期隔天必須擋下 10 則')
+    assert.throws(() => evaluate(report, { tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, now: new Date(new Date(`${prodExpiry}T00:00:00Z`).getTime() + 86_400_000 + 1_000) }), (error) => (error.message.match(/accepted-risk-expired:/g) || []).length === prodAcceptedCount && !/not-in-allowlist|drifted|awaiting/.test(error.message), `正式常數過期隔天必須擋下全部 ${prodAcceptedCount} 則 accepted-risk`)
     // 擋 (1) accepted-risk 的 user 原話空白 → 擋在待 user 決定
-    assert.throws(() => evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ userQuote: ' ' }) }), (error) => (error.message.match(/awaiting-user-decision:/g) || []).length === 10, 'accepted-risk 原話空白必擋')
+    assert.throws(() => evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ userQuote: ' ' }) }), (error) => (error.message.match(/awaiting-user-decision:/g) || []).length === prodAcceptedCount, 'accepted-risk 原話空白必擋')
     // 擋 (2) accepted-risk 到期(昨天;相對現在)
     assert.throws(() => evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ expiresOn: dayOffset(-1) }) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-98v3-7xjr-fg83\(expiresOn=/, 'accepted-risk 到期必擋')
     assert.ok(evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ expiresOn: dayOffset(0) }) }).remediatedFindings.includes('tar'), '到期日當天仍放行(today ≤ expiresOn)')
@@ -1032,7 +1037,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = [...tar.nodes, 'node_modules/tar'] })), notOnNodes, 'tar 多一個一般相依節點必擋')
     // 只有修補層那份:round8 範本 mirror 以 `npm@11.19.0 install --package-lock-only` 從零產生的鎖檔實跑形狀(沒記 npm 內建子套件)
     const mirrorShape = tarDrift((tar) => { keepVia(tar, tar.via.filter((entry) => !entry.url.endsWith('GHSA-r292-9mhp-454m')).map((entry) => entry.url.replace(ADV, ''))); tar.nodes = ['node_modules/npm-runtime-tar-patch']; tar.effects = []; tar.isDirect = true })
-    assert.equal(mirrorShape.vulnerabilities.tar.via.length, 18)
+    assert.equal(mirrorShape.vulnerabilities.tar.via.length, report.vulnerabilities.tar.via.length - 1, 'mirror 形狀 = 夾具全部 tar 通報減掉 r292')
     assert.ok(evaluate(mirrorShape).remediatedFindings.includes('tar'), '只有修補層那份(mirror 實跑形狀)必須放行')
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm-runtime-tar-patch', 'node_modules/npm-runtime-tar-patch'] })), notOnNodes, 'tar 節點重複必擋')
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm-runtime-tar-patch']; tar.isDirect = false })), notOnNodes, 'tar isDirect 與節點不一致必擋')
