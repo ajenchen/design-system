@@ -321,6 +321,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 - 防止表單重複送出、避免使用者因延遲而重複點擊
 - `disabled` 本身**不代表**正在載入；若需傳達載入中，應同時設定 `loading`。**握著焦點的那一刻被停用 → 不轉原生 `disabled`**(2026-10-01;確認頁 F9 ②『按鈕忙碌 / 被停用時焦點留在原處』;user 2026-10-21 回「照你建議，但是這裡我看不懂你在講什麼，但你之前丟給我的deploy preview，我認為看起來沒有大礙」):改 `aria-disabled` + `data-disabled-focusable`、擋掉觸發、長相與原生停用相同,焦點留在原鈕,焦點離開後才回原生 disabled(Tab 序與今天相同)。規則、根因(HTML focus fixup)、七家出處與機制住 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」,本檔只放指標
+- **停用但說明原因**(`disabledReason`,配 `disabled`;2026-12-04,BL-185):不轉原生 `disabled`,改 `aria-disabled` + 擋掉觸發,Tab 停得到;滑過或聚焦出 Tooltip 說原因(沒有字的鈕:名稱一行、原因一行),讀屏固定念原因(`aria-describedby`)。長相 = 下方「狀態疊加」表 `aria-disabled` 列。沒給原因照舊原生停用。規則與出處住 `ds-canonical/references/keyboard-model-canonical.md`「一串裡停用、但說明原因的項目」的「單獨的按鈕與 assist chip」,本檔只放指標;`asChild` 不適用
 - disabled 時互動色 / 狀態色完全移除，統一回到 neutral——避免「可用但弱化」的視覺誤導
 - danger 在 disabled 時同樣消失，呈現與非 danger 版本相同的外觀
 - `pressed` + disabled 並存:**disabled 視覺優先**——pressed 底色被 disabled token 取代(state > emphasis,同 M24 precedence;`aria-pressed` 語意仍保留)
@@ -366,7 +367,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 | 浮層觸發鈕開啟中(`data-state=open`) | 維持該按鈕自己的 hover:secondary / tertiary 字與框 `primary-hover`;text 底 `neutral-hover`;**primary 底 `primary-hover`;link 字 `primary-hover`**;danger 用自己的 `error-hover`(primary+danger 底、secondary+danger 字與框、text+danger 字)。2026-09-29(待辦總帳 C13)補 primary / link:「開啟中」這件事對每個 variant 意思都一樣(浮層是它打開的),DS 既已選「給」,就不為單一 variant 開例外,這兩個 variant 只是同一條規則的落地([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L79-L84)) |
 | pressed × hover / active | emphasis:底色與框**釘住**,只有字換 `primary-hover` / `-active`;neutral:底換 `neutral-selected-hover` / `-active`,字與框釘住 |
 | pressed × 開啟中 | = pressed × hover(Radix 把 `data-state` 改寫成 `open`,由 `aria-pressed` 分支承擔,不套 variant 的開啟樣式) |
-| `aria-disabled` | 靜止樣式 + `opacity-disabled`;hover / active **釘在靜止**(pressed 則釘在按下的靜止)。與原生 `disabled` 同樣不給回饋,差別只在保留指標事件讓 Tooltip 能出現。**例外**:忙碌 / 握著焦點時被停用的可聚焦停用(`data-disabled-focusable`)走原生停用的長相,不走這一列(見「loading」段) |
+| `aria-disabled` | 靜止樣式 + `opacity-disabled`;hover / active **釘在靜止**(pressed 則釘在按下的靜止)。與原生 `disabled` 同樣不給回饋,差別只在保留指標事件讓 Tooltip 能出現(`disabledReason` 的停用鈕就是這一列,見「disabled」段)。**例外**:忙碌 / 握著焦點時被停用的可聚焦停用(`data-disabled-focusable`)走原生停用的長相,不走這一列(見「loading」段) |
 
 ### Dismiss 視覺類(X close only)
 

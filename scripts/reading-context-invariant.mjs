@@ -921,9 +921,13 @@ async function tableEdit(column, tag) {
   if (!at) { instrumentFails.push({ cell: `G7 編輯:${column}`, detail: `${tag} 找不到這一欄` }); return null }
   const midY = (at.box.top + at.box.bottom) / 2
   if (at.pencil) {
-    // 網址欄:格裡鉛筆以外是連結(點了會開連結),編輯入口是滑過才出現的鉛筆 —— 先把指標移到鉛筆上讓它出現,再按
+    // 網址欄:格裡鉛筆以外是連結(點了會開連結),編輯入口是滑過才出現的鉛筆 —— 先把指標移進格子讓它出現,再按。
+    // 滑過才出現的後綴沒出現時寬 0(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
+    // 出現前量到的是收起的那一點,出現後鉛筆長回內容寬、位置變了 → 出現後重量一次再按(沿用出現前的值會點到連結或空處)
     await page.mouse.move(at.pencil.x, at.pencil.y); await settle()
-    await page.mouse.click(at.pencil.x, at.pencil.y)
+    const shown = (await page.evaluate(TABLE_PROBE, { column }))?.pencil ?? at.pencil
+    await page.mouse.move(shown.x, shown.y); await settle()
+    await page.mouse.click(shown.x, shown.y)
   } else {
     // 點格子內距那一條(靠右的欄點左邊、其他點右邊):不點在字 / 頭像 / Tag 上
     await page.mouse.click(at.alignRight ? at.box.left + 4 : at.box.right - 4, midY)

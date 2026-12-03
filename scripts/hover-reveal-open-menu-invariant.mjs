@@ -75,11 +75,10 @@ const CASES = [
   { name: '側欄', id: 'design-system-components-sidebar-展示--mixed-content', trigger: '#storybook-root button[aria-label="更多動作"][aria-haspopup="menu"]' },
   { name: '樹', id: 'design-system-components-treeview-展示--row-actions', trigger: '#storybook-root [role="gridcell"] button[aria-label="更多動作"][aria-haspopup="menu"]' },
 ]
-// ⋯ 所在的那一層 hoverReveal 後綴(帶 opacity-0 的最近祖先)的 computed opacity
+// ⋯ 所在的那一層 hoverReveal 後綴(ItemSuffix 標的 data-hover-reveal 最近祖先)的 computed opacity
+//(BL-221 起收起 = 寬 0 + 透明,class 從 opacity-0 換成 hover-reveal-collapsed;認屬性不認 class)
 const suffixOpacity = (sel) => pg.evaluate((s) => {
-  const btn = document.querySelector(s)
-  let el = btn
-  while (el && !(el.classList && el.classList.contains('opacity-0'))) el = el.parentElement
+  const el = document.querySelector(s)?.closest('[data-hover-reveal]')
   return el ? getComputedStyle(el).opacity : 'no-suffix'
 }, sel)
 const settle = () => pg.evaluate(() => { window.__hrSettle = { k: '', n: 0 } }).then(() => pg.waitForFunction((sel) => {
@@ -102,9 +101,13 @@ try {
     await pg.mouse.move(away.x, away.y)
     await frames()
     const closedAway = await suffixOpacity(c.trigger)
-    // 滑過那一列 → 點 ⋯(真滑鼠)
-    const box = await pg.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, c.trigger)
-    await pg.mouse.move(box.x - 60, box.y)
+    // 滑過那一列 → 點 ⋯(真滑鼠)。⋯ 的位置要在**滑過之後**量:BL-221 起收起時後綴寬 0、不佔位,
+    // 出現時內容讓位、⋯ 才移到它真正的位置(收起時量到的是被裁掉、疊在列尾外側的那一顆)—— 使用者也是先滑過、看到了才點
+    const boxOf = () => pg.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, c.trigger)
+    const collapsedBox = await boxOf()
+    await pg.mouse.move(collapsedBox.x - 60, collapsedBox.y)
+    await frames()
+    const box = await boxOf()
     await pg.mouse.move(box.x, box.y)
     await pg.mouse.down()
     await pg.mouse.up()

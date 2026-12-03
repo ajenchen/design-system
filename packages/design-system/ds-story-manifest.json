@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-03T13:08:00.462Z"
+    "generatedAt": "2026-12-03T17:07:57.522Z"
   },
   "components": {
     "accordion": {
@@ -66,6 +66,7 @@
           "design-system-components-agentpanel-展示--task-assistant",
           "design-system-components-agentpanel-展示--long-content-contract",
           "design-system-components-agentpanel-展示--attachments",
+          "design-system-components-agentpanel-展示--disabled-with-reason",
           "design-system-components-agentpanel-展示--multiple-replies",
           "design-system-components-agentpanel-展示--reply-prose",
           "design-system-components-agentpanel-展示--history-open",
@@ -1350,6 +1351,7 @@
         "展示": [
           "design-system-components-peoplepicker-展示--single",
           "design-system-components-peoplepicker-展示--with-error",
+          "design-system-components-peoplepicker-展示--disabled-person",
           "design-system-components-peoplepicker-展示--multi",
           "design-system-components-peoplepicker-展示--multi-inline-search",
           "design-system-components-peoplepicker-展示--hug-width-multi-stack",
@@ -1413,7 +1415,8 @@
     "profilecard": {
       "tiers": {
         "展示": [
-          "design-system-components-profilecard-展示--default"
+          "design-system-components-profilecard-展示--default",
+          "design-system-components-profilecard-展示--action-disabled-with-reason"
         ],
         "設計規格": [
           "design-system-components-profilecard-設計規格--overview",
@@ -1698,6 +1701,7 @@
           "design-system-components-sidebar-展示--icon-collapse",
           "design-system-components-sidebar-展示--action-hover-state",
           "design-system-components-sidebar-展示--group-action",
+          "design-system-components-sidebar-展示--nav-count-badge",
           "design-system-components-sidebar-展示--mixed-content",
           "design-system-components-sidebar-展示--offcanvas",
           "design-system-components-sidebar-展示--integration-sidebar",
@@ -2029,5 +2033,5 @@
     }
   },
   "totalComponents": 68,
-  "totalStories": 1152
+  "totalStories": 1156
 }

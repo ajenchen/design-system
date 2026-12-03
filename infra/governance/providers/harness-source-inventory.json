@@ -820,6 +820,7 @@
           "scripts/test-hook-test-fixture-guard-invariant.mjs",
           "scripts/test-hover-instant-invariant.mjs",
           "scripts/test-hover-own-pair-invariant.mjs",
+          "scripts/test-hover-reveal-no-reserve-invariant.mjs",
           "scripts/test-hover-reveal-open-menu-invariant.mjs",
           "scripts/test-i18n-en-us-labels-invariant.mjs",
           "scripts/test-i18n-hardcoded-cjk-invariant.mjs",

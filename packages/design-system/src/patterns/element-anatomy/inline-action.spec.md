@@ -84,7 +84,7 @@ Inline action icon 色彩規則 **依 host 是否有自帶色彩分兩支**。�
 那塊底色就是使用者看得到的形狀,看得到的每一點都要點得到。跨元件規則與唯一例外的 owner = `ds-canonical/references/hit-area-canonical.md`;
 本表只放本元件的值,不重述規則。**排版佔位不變,仍是 icon 尺寸**(16 / 20):多出來的 2px 靠溢出(absolute / negative margin)承擔,不吃版位 —— 見上方「視覺規則」3 與下方 Consumer wrapping rule。
 
-**Consumer wrapping rule**:當 consumer 包 `ItemInlineActionButton` 在 reserve slot(如 hover-reveal opacity wrapper),**reserve 寬度 = 排版佔位**(sm/md=16,lg=20),**禁止自訂為 24 / 28**(過大會在 cell 留 phantom space)。歷史:DataTable header reserve 24 → 16 修正(2026-04-29)。
+**Consumer wrapping rule**:`ItemInlineActionButton` 在列 / 格裡的排版寬 = 排版佔位(sm/md=16,lg=20),**禁止自訂為 24 / 28**(過大會在 cell 留 phantom space;歷史:DataTable header 24 → 16,2026-04-29)。**滑過才出現的不預留位置**:沒出現時寬 0、內容用滿整列 / 整格,出現時內容截斷讓位(2026-12-03 user,BL-221);規則與唯一實作 → `item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」(包 `ItemSuffix hoverReveal`,不要自包 opacity wrapper)。
 
 ### 多個 Inline Action 並排
 
@@ -92,7 +92,7 @@ Inline action icon 色彩規則 **依 host 是否有自帶色彩分兩支**。�
 
 - **間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致(Select 的 clear X 和 ChevronDown 就是 gap-2)
 - **對齊**:全部垂直置中在同一行(`flex items-center`)
-- **出現時機**:全部一起出現(TreeItem 的 hover-reveal 是同時出現所有 action,不逐個);**瞬間出現、不淡入**(owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 延伸到滑過才出現的按鈕;實作 = `item-anatomy.tsx` 的 `SUFFIX_HOVER_REVEAL_BY_GROUP`)
+- **出現時機**:全部一起出現(TreeItem 的 hover-reveal 是同時出現所有 action,不逐個);**瞬間出現、不淡入**(owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 延伸到滑過才出現的按鈕;實作 = `item-anatomy.tsx` 的 `SUFFIX_HOVER_REVEAL_BY_GROUP`);沒出現時整組不佔位(`item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)
 
 ### API 設計
 
@@ -298,7 +298,7 @@ DatePicker / Combobox / Select / TimePicker / LinkInput 沒有 `endAction` / `en
 - Slot 跟 config 互斥(slot 優先,config 被忽略)
 - `disabled / readonly` 模式 / Sidebar `collapsible=icon` 模式跟 config 一致(slot 也要被相同條件隱藏)
 - Reveal 模式(`actionsReveal="hover"`)、絕對定位 chrome 跟 config 共用,consumer 不需重做
-- Padding budget(Sidebar)slot mode 預設按 1 icon 寬度預留,多 icon 寬度需 consumer 自控 className
+- Padding budget(Sidebar)slot mode 量插槽實際寬度預留(2026-12-03 起;之前按 1 icon、多顆由 consumer 寫死 className,滑過才出現時收起也佔位),consumer 不再補
 - 視覺一致性 by consumer — 但 **app-code 不可直接 import L3 primitive**(`ItemInlineActionButton` / `ItemInlineAction` / `RowSizeProvider`),由 `check_canonical_propagation.sh` E.2(原 `check_l3_primitive_import`,已 folded,P0 BLOCK)攔截。需要視覺一致 inline-action button 時,(a) 用 host 自帶 slot(此 escape hatch)、(b) 用 `<Button iconOnly variant="text" />`、(c) 走 spec rationale 例外申請
 
 **現況清單**(2026-04-25 補完):

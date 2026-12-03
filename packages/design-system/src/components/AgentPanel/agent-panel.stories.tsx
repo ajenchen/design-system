@@ -259,6 +259,64 @@ export const Attachments: Story = {
   },
 }
 
+// 個別停用並說明原因(2026-12-04,BL-185;下游回報「讚 / 倒讚、AI 附件標籤、名片的 Chat / 通話 / View more 不能單獨停用或加提示」;
+// 規則 keyboard-model-canonical.md「單獨的按鈕與 assist chip」)。閘 scripts/disabled-reason-invariant.mjs BTN-* / CHIP-*。
+const RATING_OFF_REASON = '工作區管理員已關閉回覆評分'
+const FILE_DELETED_REASON = '檔案已被擁有者刪除,無法開啟'
+const CHURN_REPLY = 'Q3 營收報表已被刪除,我只比對了客戶名單:Q3 流失 18 家,其中 11 家在 7 月續約前一週提過客訴。'
+export const DisabledWithReason: Story = {
+  name: '停用評分與失效附件(說明原因)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '工作區管理員關閉了回覆評分:讚 / 倒讚照樣顯示但停用,鍵盤 Tab 停得到,滑過或聚焦時說明原因,按了不做事;複製照常可用。使用者附的營收報表已被擁有者刪除:那顆附件停用並說明原因,另一份照常能開。',
+      },
+    },
+  },
+  render: function DisabledWithReasonStory() {
+    const demo = useAgentDemo({ ...demoScene('c1', { messages: [] }) })
+    return (
+      <PanelFrame>
+        {({ close }) => (
+          <AgentPanel onClose={close}>
+            <AgentPanelHeader {...demo.header} onClose={close} />
+            <AgentConversation>
+              <AgentMessage
+                role="user"
+                attachments={[
+                  { id: 'q3-revenue', label: 'Q3-營收報表.xlsx', disabled: true, disabledReason: FILE_DELETED_REASON },
+                  { id: 'customers', label: '客戶名單.csv' },
+                ]}
+                onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
+              >
+                比對這兩份,找出 Q3 流失的客戶。
+              </AgentMessage>
+              <AgentMessage
+                role="agent"
+                toolbar={
+                  <AgentToolbar
+                    onCopy={() => toast({ title: '已複製回覆' })}
+                    onLike={() => toast({ title: '已送出評分' })}
+                    onDislike={() => toast({ title: '已送出評分' })}
+                    actionStates={{
+                      like: { disabled: true, disabledReason: RATING_OFF_REASON },
+                      dislike: { disabled: true, disabledReason: RATING_OFF_REASON },
+                    }}
+                  />
+                }
+              >
+                {CHURN_REPLY}
+              </AgentMessage>
+            </AgentConversation>
+            <AgentPromptInput {...demo.prompt} />
+          </AgentPanel>
+        )}
+      </PanelFrame>
+    )
+  },
+}
+
 const COMPLAINT_SUMMARY = '摘要草稿:8 月 12–18 日北倉出貨延遲客訴 214 件,佔全季物流客訴 62%;建議颱風週啟動備援出貨與主動通知。'
 
 // 底部 48 的出處(開發用,不進文件頁):--layout-space-bottom;user 2026-09-02 23:14 原話,見 agent-panel.spec.md「3. AgentConversation」(SH-pa8)

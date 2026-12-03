@@ -24,6 +24,9 @@
 //        dnd-kit 預設每按一次只移 25px,欄寬 100–240px → 移一格要按 11 次。
 //        第二條抓的是「說已移動但其實沒動」——受控 columnOrder 漏列某一欄時就會這樣。
 //
+//   (C2b) **拖進另一個資料夾要念那個資料夾**(2026-12-03,BL-184):TreeView 最外層的一項拖進展開的資料夾,
+//        放下句 =「已移動項目『Settings』到『Docs』,第 3 項,共 3 項」(DragOutcome.destination;tree-view.tsx treeDropDestination)。
+//
 // 為什麼用「播報有沒有出現」當拖曳啟動的證明,而不用 `aria-pressed`:
 // 那個屬性在拖曳結束後就被清掉,拿它做事後斷言會量到 null 而誤判(2026-09-07 踩過)。
 //
@@ -188,6 +191,29 @@ try {
       // 指標路徑走 dnd-kit 英文預設,而那份預設寫進的是 dnd-kit 自己的 region)
       ck('C2 TreeView 指標拖曳中有繁中播報', mid.some(x => /[\u4e00-\u9fff]/.test(x.t)), JSON.stringify(mid).slice(0,140))
       ck('C2 TreeView 放開後有結果播報', end.some(x => /已移動|未變更|已取消/.test(x.t)), JSON.stringify(end).slice(0,140))
+    }
+  }
+
+  // ── C2b:TreeView 指標拖進另一個資料夾 → 放下句念那個資料夾(2026-12-03,BL-184;lib/drag-announcements.ts DragOutcome.destination)──
+  // 「Settings」(最外層)拖到「Docs」(展開的資料夾)列的正中 = 放進去,接在 2 個子項之後:第 3 項,共 3 項
+  {
+    await open('design-system-components-treeview-展示--drag-and-drop', '[data-tree-row]')
+    const rowBox = (text) => pg.evaluate((text) => {
+      const row = [...document.querySelectorAll('[data-tree-row]')].find((r) => (r.textContent || '').trim() === text)
+      if (!row) return null
+      const b = row.getBoundingClientRect()
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+    }, text)
+    const from = await rowBox('Settings')
+    const to = await rowBox('Docs')
+    if (!from || !to) ck('C2b 找得到「Settings」與「Docs」兩列', false, JSON.stringify({ from, to }))
+    else {
+      await pg.mouse.move(from.x, from.y)
+      await pg.mouse.down()
+      for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x, from.y + (to.y - from.y) * f, { steps: 4 }); await pg.waitForTimeout(70) }
+      await pg.mouse.up(); await pg.waitForTimeout(300)
+      const end = await live()
+      ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
     }
   }
 } catch (e) {

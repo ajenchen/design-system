@@ -221,8 +221,21 @@ const cellIdAt = (r, colId) => page.evaluate(([r, colId]) => {
   return cell?.getAttribute('data-cell-id') ?? null
 }, [r, colId])
 
-/** 連結格的幾何:格、連結盒、畫出來的文字、鉛筆 */
-const linkCellGeo = (cellId) => page.evaluate((cellId) => {
+/** 連結格的幾何:格、連結盒、畫出來的文字、鉛筆。
+ *  **先滑過這一格(左內距那一點)再量**:BL-221(2026-12-03)起鉛筆收起時寬 0、不佔位,收起時量到的鉛筆是被裁掉、
+ *  疊在格右緣外側的那一顆;出現時網址讓位、鉛筆才在真正的位置 —— 使用者也是滑過、看到了才點(拿收起時的座標點 = 點空)。 */
+const linkCellGeo = async (cellId) => {
+  const at = await page.evaluate((cellId) => {
+    const cell = document.querySelector(`[data-cell-id="${CSS.escape(cellId)}"]`)
+    if (!cell) return null
+    cell.scrollIntoView({ block: 'nearest', inline: 'center' })
+    const b = cell.getBoundingClientRect()
+    return { x: b.x + 4, y: b.y + b.height / 2 }
+  }, cellId)
+  if (at) { await page.mouse.move(at.x, at.y); await settle() }
+  return linkCellGeoNow(cellId)
+}
+const linkCellGeoNow = (cellId) => page.evaluate((cellId) => {
   const cell = document.querySelector(`[data-cell-id="${CSS.escape(cellId)}"]`)
   if (!cell) return null
   cell.scrollIntoView({ block: 'nearest', inline: 'center' })
@@ -1151,6 +1164,9 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   const log1 = await openLog()
   check('L12', `${tag}c 點空白處 = 開這一筆(onRowOpen)、不進編輯`, log1 === appendLog(log0, 'OPS-118') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('c'))
   // 鉛筆位置重量一次:上一步開了一筆,量測頁頂端的紀錄多一行字、兩張表往下移(2026-11-29 第一次實跑用舊座標點空,誤紅 d)
+  // 重量前先滑過這一格(空白處):BL-221 起鉛筆收起時不佔位,收起時量到的位置是被裁掉的那一顆(同 linkCellGeo 的說明)
+  const gd0 = await titleCellReport('normal', 0, 'title')
+  if (gd0?.btn) { const q = blankPoint(gd0); await page.mouse.move(q.x, q.y); await settle() }
   const gd = await titleCellReport('normal', 0, 'title')
   if (!gd?.pencil) { instrument(`L12 ${tag}`, '重量時找不到鉛筆'); continue }
   await page.mouse.move(gd.pencil.x + gd.pencil.w / 2, gd.pencil.y + gd.pencil.h / 2); await settle()

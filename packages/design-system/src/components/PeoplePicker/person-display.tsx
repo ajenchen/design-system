@@ -6,7 +6,8 @@ import { useFieldEmptyDisplay } from '@/design-system/components/Field/field-con
 import { Tag } from '@/design-system/components/Tag/tag'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
 import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, AVATAR_DISMISS_OVERLAY_PX, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
-import { ProfileCard, ProfileCardDefaultActions } from '@/design-system/components/ProfileCard/profile-card'
+import { ProfileCard, ProfileCardDefaultActions, type ProfileCardDefaultAction } from '@/design-system/components/ProfileCard/profile-card'
+import type { ButtonProps } from '@/design-system/components/Button/button'
 import { useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -51,6 +52,15 @@ export interface PersonData {
   onChat?: () => void
   /** ProfileCard 預設 Audio call 按鈕 handler(按下直接撥出、不開選單,鈕上不畫下拉箭頭 —— BL-044) */
   onCall?: () => void
+  /** 這一位在 PeoplePicker 的選單裡不能選(例:休假中不可指派;2026-12-03,BL-059 user「人員要可以停用吧？」)。
+   *  只影響選單裡的那一列(轉成選項的 `disabled`,people-picker-helpers.ts personToSelectOption);已選值的顯示與名片不變。 */
+  disabled?: boolean
+  /** 停用的原因(配 `disabled`):帶原因的停用列方向鍵停得到、停到或滑過時原因出在列的右側(Tooltip)、讀屏固定念;
+   *  不寫進 `description`(行為同選單停用項,select-menu.spec.md「邊界案例」/ people-picker.spec.md「邊界案例」停用某一位)。 */
+  disabledReason?: string
+  /** 名片上個別停用某一顆動作(傳訊息 / 語音通話 / 查看更多;2026-12-04,BL-185)。欄位同 Button 的 `disabled` + `disabledReason`,
+   *  轉給 ProfileCardDefaultActions 的 `actionStates` 與 ProfileCard 的 `viewMoreState`。與上方 `disabled`(選單裡不能選這一位)是兩件事。 */
+  actionStates?: Partial<Record<ProfileCardDefaultAction | 'viewMore', Pick<ButtonProps, 'disabled' | 'disabledReason'>>>
 }
 
 export type PersonValue = string | PersonData
@@ -79,11 +89,12 @@ function buildPersonProfileCard(person: PersonData): React.ReactNode {
         employeeNumber: person.employeeNumber,
       }}
       fields={person.fields}
-      actions={<ProfileCardDefaultActions onChat={person.onChat} onCall={person.onCall} />}
+      actions={<ProfileCardDefaultActions onChat={person.onChat} onCall={person.onCall} actionStates={person.actionStates} />}
       // onViewMore hover context 必含(avatar.spec.md canonical)。consumer 傳
       // `onViewProfile` 則用真 handler,否則 noop placeholder(UI 仍渲染 View more
       // footer,避免 preview 變死路)。
       onViewMore={person.onViewProfile ?? (() => {})}
+      viewMoreState={person.actionStates?.viewMore}
     />
   )
 }

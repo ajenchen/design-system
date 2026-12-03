@@ -223,7 +223,7 @@ for (const f of files) {
     const full = workflow ? normalizeWorkflowLine(raw) : raw
     // 第三方網址裡的路徑(unpkg 的 react-stately@3.51.0/dist/….mjs 等 benchmark 一手原文)不是本 repo 的檔:先拿掉;
     // 指回本 repo 的網址(ajenchen/design-system)照掃 —— 那種網址真的會指到被刪掉的腳本。同一行單獨提到、且正好是
-    // 被拿掉網址最後檔名的字(「main.esm.mjs 第 37010 行」)也不算本 repo 的檔(2026-11-30 keyboard-model-canonical.md:440-443 假紅 5 筆)
+    // 被拿掉網址最後檔名的字(「main.esm.mjs 第 37010 行」)也不算本 repo 的檔(2026-11-30 keyboard-model-canonical.md:444-447 假紅 5 筆)
     const foreignUrls = [...full.matchAll(/https?:\/\/[^\s)）」>`]+/g)].map((m) => m[0]).filter((u) => !u.includes('ajenchen/design-system'))
     const foreignBasenames = new Set(foreignUrls.map((u) => u.split(/[?#]/)[0].split('/').pop()))
     const line = foreignUrls.reduce((s, u) => s.split(u).join(' '), full)

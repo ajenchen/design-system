@@ -729,6 +729,13 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       if (targetIndex < 0) return {}
       return { position: (dt.position === 'before' ? targetIndex : targetIndex + 1) + 1, count: order.length + 1 }
     }, [expandedIds, openSiblingIds, parentIdOf])
+    // 放下到另一個資料夾時念那個資料夾的名字(`DragOutcome.destination`,2026-12-03 BL-184;鍵盤重排的「移入『X』」同一件事):
+    // 新的父項 = inside 的那個資料夾 / before・after 那一項的父項;跟原本的父項相同(同一層裡重排)或是最外層(沒有名字)→ 不給
+    const treeDropDestination = React.useCallback((sourceId: string, dt: { id: string; position: TreeDropPosition }): string | undefined => {
+      const nextParent = dt.position === 'inside' ? dt.id : parentIdOf(dt.id)
+      if (nextParent === null || nextParent === parentIdOf(sourceId)) return undefined
+      return dragItemInfo(nextParent).name
+    }, [parentIdOf, dragItemInfo])
     // 指標拖曳的播報走 polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
     const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', describe: (item) => dragItemInfo(String(item.id)) })
 
@@ -739,7 +746,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const dt = dropTargetRef.current
       // descendant guard 同 handleDragOver(dt 已由 dragOver guard 保證為 null,此為 belt-and-braces)
       if (over && !isInSubtree(String(over.id), String(active.id)) && dt) {
-        dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, ...treeDropPlacement(String(active.id), dt) }
+        dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, destination: treeDropDestination(String(active.id), dt), ...treeDropPlacement(String(active.id), dt) }
         onDragEndProp?.({
           sourceId: String(active.id),
           targetId: String(over.id),
@@ -748,7 +755,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
       setDraggingId(null)
       setDropTarget(null)
-    }, [onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement])
+    }, [onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination])
 
     const handleDragCancel = React.useCallback(() => {
       if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
@@ -1904,7 +1911,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                 actionsReveal=false 常駐顯示的視覺暗示,必須 render 層 guard。 */}
             {/* 動作格的 hover-reveal 另加 `group-focus-visible/tree-item`:ItemSuffix 內建的
                 group-has-[:focus-visible] 只看**子孫**,列自己拿到鍵盤焦點時抓不到(總帳 B9:
-                滑過才出現的按鈕,焦點在這一列裡時必須看得到)。 */}
+                滑過才出現的按鈕,焦點在這一列裡時必須看得到)。掛的是 `hover-reveal-expanded`(出現 = 回到內容寬 + 不透明;
+                收起時寬 0、不佔位,BL-221),只掛 opacity-100 會是一顆寬 0 的透明鈕。 */}
             {hasActionCell && (
               <ItemSuffix
                 ref={actionsRef}
@@ -1914,7 +1922,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                 rowPaddingEnd={stepTree ? undefined : 'var(--tree-view-px)'}
                 hoverReveal={actionsReveal === 'hover'}
                 hoverGroup="tree-item"
-                className={actionsReveal === 'hover' ? 'group-focus-visible/tree-item:opacity-100' : undefined}
+                className={actionsReveal === 'hover' ? 'group-focus-visible/tree-item:hover-reveal-expanded' : undefined}
               >
                 {hasSlot
                   ? inlineActionsSlot

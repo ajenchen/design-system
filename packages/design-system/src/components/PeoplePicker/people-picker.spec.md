@@ -243,6 +243,9 @@ interface PersonData {
   employeeNumber?: string
   fields?: { label: string; value: string }[]
   onViewProfile?: () => void
+  disabled?: boolean        // 選單裡這一位不能選(見「邊界案例」停用某一位)
+  disabledReason?: string   // 停用的原因
+  actionStates?: { chat?, call?, viewMore?: { disabled?, disabledReason? } }  // 名片上個別停用某一顆動作(BL-185,見 profile-card.spec.md「View More」)
 }
 ```
 
@@ -299,6 +302,7 @@ PeoplePicker 是 **composite 元件**(內部 wrap `<Select>`(single)/ `<Combobox
 - **選單浮層的最小寬度(`minWidth`,2026-11-26,產品 canary 回報 C1)**:單選轉給 Select、多選轉給 Combobox,最後到 SelectMenu;只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),規則住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」。分組(`groups`)本元件不收:人員資料(`PersonData`)沒有 `group` 欄位,要分組得先定人員資料的分組欄位,不在本次範圍。
 - **放入表單(`useFormValidation`,2026-11-26,產品 canary 回報 C25)**:`<PeoplePicker {...form.getInputProps('reviewers')} />` 單選與多選都支援(`../Field/form-validation.spec.md`「v1 邊界」(a))。`name` 是明列的參數,只轉給編輯中的 Select / Combobox(掛在可聚焦的觸發欄位,規則 8 靠它定位);value / onChange / onBlur / onKeyDown / data-* 經其餘屬性轉下去,所以規則 2 / 4 / 8 走的是 Select / Combobox 那一條。檢視 / 唯讀 / 停用不掛 `name`(沒有可聚焦的欄位)。單選 / 多選由 `value` 的形狀決定(陣列 = 多選),而表單裡的值與 onChange 一律是陣列:單選要在展開之後蓋上 value:`<PeoplePicker {...form.getInputProps('owner')} value={form.values.owner[0] ?? null} />`(`people-picker.tsx` 的 `isMulti` 與 `handleSingleChange`)。閘:`scripts/escape-and-focus-contract-invariant.mjs` 的 B-popup(單選、多選打開彈出層不提早報錯)與 C-people-focus(送出失敗焦點落在第一個錯誤欄位),對照組 `people-picker-drops-name`。
 - **Disabled**:`disabled` → `resolvedMode='disabled'`(`useResolvedFieldMode`),走獨立 static-display 分支(`people-picker.tsx`「readonly / disabled」段)——渲染靜態 `<div>` 包 `MultiPersonDisplay` / `PersonDisplay` + `ItemSuffix` ChevronDown 類型身份 indicator(2026-06-26:disabled 保留 chevron、readonly 不顯示;naked variant 依 `showDisplayEndIcon`),**不** wrap Select / Combobox、無 dismiss X、無 inline-search input。token 走 M24 state precedence(`text-fg-disabled`,含 chevron)。
+- **停用某一位(`PersonData.disabled` + `disabledReason`,2026-12-03,BL-059)**:user 2026-11-29「人員要可以停用吧？記得這個要做不要漏掉，但不一定要這版上」。例:休假中不可指派。人員資料帶 `disabled`(與原因)→ 轉成選項的 `disabled` / `disabledReason`(`people-picker-helpers.ts` `personToSelectOption`;單選 Select、多選 Combobox 同一支),行為與長相照選單停用項同一套:帶原因的方向鍵停得到、不能選,停到或滑過時原因出在選項右側(Tooltip),讀屏固定念;沒原因的照舊跳過;原因不寫進 `description`(`../SelectMenu/select-menu.spec.md`「邊界案例」Disabled option,行為 owner `../Command/command.spec.md`「邊界案例」Disabled item)。只影響選單裡那一列:已選值的顯示不變。頭像照既有規則:不變暗(`../Menu/menu-item.spec.md` `startContent` 段「與 `avatar` 不變暗的分界」)、滑過照出名片(`../Avatar/avatar.spec.md`「Avatar HoverCard 原則」人員頭像一律觸發;頭像是名片的觸發點,不是選項本身)【AI 推導:兩條既有規則套到停用列】。範例 `people-picker.stories.tsx`「停用某位成員」。
 - **Loading(async people fetch)**:`optionsLoading`(2026-09-08 補轉發、09-09 改名,見「Loading」段):選單內僅空清單時載入列、觸發點不轉圈。**禁**再用 `people=[]` 假裝 loading(會顯示「沒有人員」,語意錯);`loading` 是值處理中(觸發點轉圈),不是名錄載入。
 - **Empty(no search results)**:`emptyText` 預設「沒有人員」(見「搜尋」段;渲成一列 `MenuItem message`,不用 `Empty`);只在真的沒有任何可選時 —— 遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」;無 creatable mode(人員不可建立)。
 - **Empty(no value selected)**:single mode → trigger 顯 placeholder「請選擇人員」;multi mode `value=[]` → trigger 同 placeholder(無 avatar stack 渲);詳「Trigger display SSOT canonical table」B-D 段。

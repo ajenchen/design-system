@@ -10,6 +10,10 @@
  *         P 分段控制的 Tooltip 在上方(不蓋相鄰選項)—— SC;E 第一下 Esc 只收提示(選單照開、焦點不動)—— SC / MENU;
  *         A 讀屏:瀏覽器算好的無障礙樹(CDP Accessibility)裡這一項 disabled、描述 = 原因,不靠 Tooltip 開著(提示關著時量)—— SC / CAL / MENU;
  *           CMD-A:產品自己也傳 aria-describedby 時,描述 = 產品那段 + 原因(合併,不互相蓋掉;BL-096 規格核對 N3)。
+ *         單顆控件(BL-185,keyboard-model-canonical.md「單獨的按鈕與 assist chip」;BTN = AgentToolbar 的讚 / 倒讚(Button disabledReason)、
+ *         CHIP = AgentMessage 的附件(Chip assist disabledReason)、PC = 名片的語音通話(PersonData.actionStates 轉到 Button)):
+ *         K Tab 停得到(BTN:複製 → Tab → 讚;CHIP:Shift+Tab 從下一顆回到它)、T 聚焦出 Tooltip(BTN 只有圖示 = 名稱 + 原因)、H 滑過出原因、
+ *         V Enter / 空白 / 點擊不呼叫 handler(範例的 handler 會跳 Toast:沒跳 = 沒呼叫)、A 讀屏 disabled + 描述 = 原因 —— BTN / CHIP / PC(PC 只量 A / H)。
  *   紅: --selftest 逐一造回壞掉的形狀:有原因的項目改回原生 disabled / 選單跳過它(方向鍵跳過)、拿掉 aria-describedby(讀屏念不到)、拿掉 aria-disabled
  *       (讀屏當成可用)、Tooltip 整個不出、Enter 時把值切走 / 選單選了就關(值或選單有變的儀器靈敏度對照)、Tooltip 出在下方、
  *       Esc 一次全關(提示與選單一起關)、產品的描述蓋掉原因 —— 每一個都必須讓它點名的那幾格紅。
@@ -31,13 +35,20 @@ const STORY_SEGMENTED = 'design-system-components-segmentedcontrol-展示--disab
 const STORY_CALENDAR = 'design-system-components-calendar-展示--views-coming-soon'
 const STORY_MENU = 'design-system-components-dropdownmenu-展示--switch-items'
 const STORY_COMMAND = 'design-system-internal-command-展示--disabled-reason-with-own-description'
+const STORY_AGENT = 'design-system-components-agentpanel-展示--disabled-with-reason'
+const STORY_PROFILE = 'design-system-components-profilecard-展示--action-disabled-with-reason'
+const RATING_OFF_REASON = '工作區管理員已關閉回覆評分'
+const FILE_DELETED_REASON = '檔案已被擁有者刪除,無法開啟'
+const CALL_OFF_REASON = '對方離線中,上線後才能撥打語音通話'
 const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
 
 /** 對照組:每一個把一條規則造壞,expect = 必須紅的格名前綴 */
 const MUTANTS = [
-  { name: '有原因的項目改回原生 disabled / 選單跳過它(方向鍵跳過、收不到滑過)', expect: ['SC-K', 'CAL-K', 'MENU-K'],
+  { name: '有原因的項目改回原生 disabled / 選單跳過它(方向鍵跳過、收不到滑過)', expect: ['SC-K', 'CAL-K', 'MENU-K', 'BTN-K', 'CHIP-K'],
     dom: () => {
       for (const el of document.querySelectorAll('[role="radio"][aria-disabled="true"]')) { el.removeAttribute('aria-disabled'); el.disabled = true }
+      // 單顆按鈕 / chip(沒有 role 的 button):改回原生 disabled = Tab 跳過
+      for (const el of document.querySelectorAll('button:not([role])[aria-disabled="true"]')) { el.removeAttribute('aria-disabled'); el.disabled = true }
       // 選單項是 Radix 的 roving focus,DOM 上關不掉它的 focusable:改成「焦點一落到它就搬到下一項」= 跳過
       document.addEventListener('focusin', (event) => {
         const el = event.target
@@ -47,13 +58,13 @@ const MUTANTS = [
         if (next && next !== el) next.focus()
       }, true)
     } },
-  { name: '拿掉 aria-describedby(讀屏念不到原因)', expect: ['SC-A', 'CAL-A', 'MENU-A', 'CMD-A'],
+  { name: '拿掉 aria-describedby(讀屏念不到原因)', expect: ['SC-A', 'CAL-A', 'MENU-A', 'CMD-A', 'BTN-A', 'CHIP-A', 'PC-A'],
     dom: () => { for (const el of document.querySelectorAll('[aria-disabled="true"][aria-describedby]')) el.removeAttribute('aria-describedby') } },
-  { name: '拿掉 aria-disabled(讀屏當成可用)', expect: ['SC-A', 'CAL-A', 'MENU-A'],
+  { name: '拿掉 aria-disabled(讀屏當成可用)', expect: ['SC-A', 'CAL-A', 'MENU-A', 'BTN-A', 'CHIP-A', 'PC-A'],
     dom: () => { for (const el of document.querySelectorAll('[aria-disabled="true"]')) el.removeAttribute('aria-disabled') } },
-  { name: 'Tooltip 整個不出', expect: ['SC-T', 'SC-H', 'CAL-T', 'MENU-T', 'MENU-H'],
+  { name: 'Tooltip 整個不出', expect: ['SC-T', 'SC-H', 'CAL-T', 'MENU-T', 'MENU-H', 'BTN-T', 'BTN-H', 'CHIP-T', 'PC-H'],
     css: '[role="tooltip"], [data-radix-popper-content-wrapper]:has([role="tooltip"]) { display: none !important; }' },
-  { name: 'Enter 時把值切走 / 選單選了就關(儀器靈敏度:值或選單有變一定要紅)', expect: ['SC-V', 'MENU-V'],
+  { name: 'Enter 時把值切走 / 選單選了就關 / 單顆控件的 handler 被呼叫(儀器靈敏度:值、選單或 Toast 有變一定要紅)', expect: ['SC-V', 'MENU-V', 'BTN-V', 'CHIP-V'],
     dom: () => {
       document.addEventListener('keydown', (event) => {
         const el = document.activeElement
@@ -64,6 +75,11 @@ const MUTANTS = [
         } else if (/^menuitem/.test(el.getAttribute('role') ?? '')) {
           // 停用項按了 Enter 卻把選單關掉(= 當成選了):用「按在選單外面」關(Radix 的 pointerdown-outside;合成的 Esc 不會被 DS 的 Esc 分層接受)
           setTimeout(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })), 0)
+        } else if (el.tagName === 'BUTTON' && !el.getAttribute('role')) {
+          // 單顆控件被按下卻照樣呼叫了 handler:範例的 handler 會跳 Toast —— 造出同一句 Toast 字(V 格看的就是它)
+          const fired = document.createElement('div')
+          fired.textContent = /^附件/.test(el.getAttribute('aria-label') ?? '') ? '開啟「Q3-營收報表.xlsx」' : '已送出評分'
+          document.body.append(fired)
         }
       }, true)
     } },
@@ -286,6 +302,57 @@ async function runOnce(page, mutant) {
       } finally { await cdp.detach() }
     })()
     check('CMD-A 讀屏:產品的說明與停用原因都在描述裡(合併)', cmdAx && cmdAx.disabled && cmdAx.description.includes('封存後成員只能檢視') && cmdAx.description.includes('只有專案擁有者可以封存'), JSON.stringify(cmdAx))
+
+    // ── 單顆控件(BL-185):AgentPanel「停用評分與失效附件」—— 讚 / 倒讚(Button disabledReason)、Q3 報表附件(Chip assist disabledReason)──
+    const bodyHas = (text) => page.evaluate((t) => document.body.innerText.includes(t), text)
+    await openStory(page, storyUrl(STORY_AGENT), {
+      waitFor: () => !!document.querySelector('button[aria-label="讚"]') && !!document.querySelector('button[aria-label^="附件:Q3"]'),
+      settleFrames: 5, notFound: server.notFound,
+    })
+    await applyMutant(page, mutant)
+    const btnAx = await axNode(page, '讚')
+    check('BTN-A 讀屏:讚 disabled、描述 = 原因', btnAx && btnAx.disabled && btnAx.description === RATING_OFF_REASON, JSON.stringify(btnAx))
+    const chipAx = await axNode(page, '附件:Q3-營收報表.xlsx')
+    check('CHIP-A 讀屏:Q3 報表附件 disabled、描述 = 原因', chipAx && chipAx.disabled && chipAx.description === FILE_DELETED_REASON, JSON.stringify(chipAx))
+    // K / T:從「複製」按 Tab → 停在讚、Tooltip = 名稱 + 原因
+    await page.locator('button[aria-label="複製"]').last().focus()
+    await press(page, 'Tab')
+    const btnFocus = await focusedName(page)
+    check('BTN-K Tab 停得到有原因的停用鈕(複製 → 讚)', btnFocus === '讚', `焦點 = ${btnFocus}`)
+    check('BTN-T 聚焦 → Tooltip = 名稱 + 原因', btnFocus === '讚' && await waitTooltip(page, ['讚', RATING_OFF_REASON], 800), await tooltipText(page))
+    // V:Enter / 空白 / 點擊都不呼叫 onLike(它會跳「已送出評分」的 Toast);負向斷言給 300ms 觀察窗
+    await page.keyboard.press('Enter')
+    await page.keyboard.press(' ')
+    // 點擊是刺激不是被量的東西:對照組把它改回原生 disabled 時 Playwright 點不到,點不到 = handler 本來就不會被呼叫,不讓它中斷整趟
+    await page.locator('button[aria-label="讚"]').click({ force: true, timeout: 2000 }).catch(() => {})
+    await page.waitForTimeout(300)
+    check('BTN-V Enter / 空白 / 點擊不呼叫 handler(沒跳 Toast)', !(await bodyHas('已送出評分')))
+    // CHIP:從下一顆附件 Shift+Tab 回到它
+    await page.locator('button[aria-label="附件:客戶名單.csv"]').focus()
+    await press(page, 'Shift+Tab')
+    const chipFocus = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')
+    check('CHIP-K Tab 停得到有原因的停用 chip(客戶名單 ← Q3 報表)', chipFocus === '附件:Q3-營收報表.xlsx', `焦點 = ${chipFocus}`)
+    check('CHIP-T 聚焦 → Tooltip = 原因', chipFocus === '附件:Q3-營收報表.xlsx' && await waitTooltip(page, [FILE_DELETED_REASON], 800), await tooltipText(page))
+    await page.keyboard.press('Enter')
+    await page.locator('button[aria-label="附件:Q3-營收報表.xlsx"]').click({ force: true, timeout: 2000 }).catch(() => {})
+    await page.waitForTimeout(300)
+    check('CHIP-V Enter / 點擊不呼叫 handler(沒跳「開啟」Toast)', !(await bodyHas('開啟「Q3-營收報表.xlsx」')))
+    // H:滑鼠滑過倒讚 → 出原因(先移到別處收掉前一顆的提示)
+    await page.mouse.move(0, 0)
+    await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 2000 }).catch(() => {})
+    await page.locator('button[aria-label="倒讚"]').hover({ force: true, timeout: 2000 }).catch(() => {})
+    check('BTN-H 滑過 → Tooltip = 名稱 + 原因', await waitTooltip(page, ['倒讚', RATING_OFF_REASON], 2500), await tooltipText(page))
+
+    // ── 名片(PersonData.actionStates → ProfileCardDefaultActions → Button):語音通話停用、有原因 ──
+    await openStory(page, storyUrl(STORY_PROFILE), {
+      waitFor: () => [...document.querySelectorAll('button')].some((b) => (b.textContent ?? '').includes('語音通話')),
+      settleFrames: 5, notFound: server.notFound,
+    })
+    await applyMutant(page, mutant)
+    const pcAx = await axNode(page, '語音通話')
+    check('PC-A 讀屏:語音通話 disabled、描述 = 原因', pcAx && pcAx.disabled && pcAx.description === CALL_OFF_REASON, JSON.stringify(pcAx))
+    await page.getByRole('button', { name: '語音通話' }).hover({ force: true, timeout: 2000 }).catch(() => {})
+    check('PC-H 滑過 → Tooltip = 原因', await waitTooltip(page, [CALL_OFF_REASON], 2500), await tooltipText(page))
   }
   return results
 }

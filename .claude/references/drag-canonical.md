@@ -136,7 +136,13 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    React Aria 中文字表 insertBefore「插入至「{itemText}」之前」/ insertAfter「…之後」,
    https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/intl/dnd/zh-TW.json#L26-L27 ),其他情境念「移到『X』的位置」【AI 推導】;
    修前一律「上方」,水平清單與往下拖都不對。
-   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後,突變對照組)。
+   **放下到另一個容器**(2026-12-03,BL-184 下游回報「Moved P9-4 to In progress」):`DragOutcome.destination` 給那個容器的名字(看板的欄、
+   TreeView 移進的資料夾;同一個容器裡重排、或容器沒有名字時不給),放下句念「已移動…『名』到『X』,第 n 項,共 m 項」/
+   「Moved row P9-4 to In progress, position n of m」;以落點容器為受詞同 React Aria dropOnItem「放置在「{itemText}」上」/「Drop on {itemText}」
+   (https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/zh-TW.json#L21 、
+   https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/en-US.json#L25 )【AI 推導】。
+   TreeView 指標放下:新的父項跟原本不同時給那個資料夾的 label(`tree-view.tsx` `treeDropDestination`)。
+   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後 / 目的地容器,突變對照組)。
 
 ## Collision canonical
 

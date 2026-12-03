@@ -60,7 +60,7 @@ import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 const StopFilled = createLucideIcon('StopFilled', [
   ['rect', { x: '6', y: '6', width: '12', height: '12', rx: '1.5', fill: 'currentColor', stroke: 'none', key: 'stop' }],
 ])
-import { Button } from '@/design-system/components/Button/button'
+import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -679,12 +679,13 @@ function HistoryRow({
         endContent={
           // 行內動作恆在 DOM;鍵盤用 → 進得去、不在 Tab 路上(B9,Command 的 routeCommandRowKeys 提供);
           // 懸停/focus-visible 瞬間出現(不淡入,待辦總帳 L9)=ItemSuffix hoverReveal SSOT,鍵盤反白這一列時也浮出(cursorByKeyboard)。
-          /* MenuItem 的 endContent slot 內再包 ItemSuffix 只為 hoverReveal(opacity 0→1,瞬間);兩層同盒
-             (h-[1lh] items-center ml-auto gap-2),不疊任何位移——非 drift(2026-09-02 覆核實測)。 */
+          /* endContent 只放這一顆 ItemSuffix hoverReveal → MenuItem 不再包自己的後綴容器,直接拿它當列的右端後綴(與字的距離由 MenuItem 補成本列右內距):
+             收起時寬 0、不佔位,字用滿整列;出現時字截斷讓位(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+             鍵盤反白這一列時另加的出現條件掛 `hover-reveal-expanded`(只掛 opacity-100 會是寬 0 的透明鈕)。 */
           <ItemSuffix
             hoverReveal
             hoverGroup="menu-item"
-            className={cursorByKeyboard ? 'group-data-[selected=true]/menu-item:opacity-100' : undefined}
+            className={cursorByKeyboard ? 'group-data-[selected=true]/menu-item:hover-reveal-expanded' : undefined}
           >
             {/* Enter/Space 在行內動作上 = 啟動該動作、不選列 —— 由 Command 根的 routeCommandRowKeys 統一處理
                 (2026-09-26 之前這裡另寫了一份 onKeyDown 做同一件事,兩份並存;待辦總帳〇節「按鍵規則合併」收回 command.tsx)。
@@ -1116,6 +1117,10 @@ AgentConversation.displayName = 'AgentConversation'
 export interface AgentAttachment {
   id: string
   label: string
+  /** 這個附件打不開(2026-12-04,BL-185;例:檔案已被刪除、沒有權限)。欄位同 Chip / Button 的 `disabled` + `disabledReason`。 */
+  disabled?: boolean
+  /** 打不開的原因:給了 = Tab 停得到、按了不做事、Tooltip 說原因、讀屏念原因;沒給照舊原生停用 */
+  disabledReason?: string
 }
 
 export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -1188,6 +1193,8 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
                   variant="assist"
                   aria-label={attachmentLabel(attachment.label)}
                   onClick={() => onAttachmentClick?.(attachment)}
+                  disabled={attachment.disabled}
+                  disabledReason={attachment.disabledReason}
                 >
                   {attachment.label}
                 </Chip>
@@ -1318,10 +1325,18 @@ export interface AgentToolbarProps extends React.HTMLAttributes<HTMLDivElement> 
   onCopy: () => void
   onLike: () => void
   onDislike: () => void
+  /**
+   * 個別停用某一顆(2026-12-04,BL-185;例:工作區關閉了評分、這則回覆已送出評分)。欄位同 Button 的 `disabled` + `disabledReason`:
+   * 給原因 = Tab 停得到、按了不做事、Tooltip 名稱一行 + 原因一行、讀屏念原因;沒給原因照舊原生停用(Tab 跳過)。
+   */
+  actionStates?: Partial<Record<AgentToolbarAction, Pick<ButtonProps, 'disabled' | 'disabledReason'>>>
 }
 
+/** AgentToolbar 固定的三顆動作(`actionStates` 的鍵) */
+export type AgentToolbarAction = 'copy' | 'like' | 'dislike'
+
 const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
-  ({ pinned: pinnedProp, onCopy, onLike, onDislike, className, children, ...props }, ref) => {
+  ({ pinned: pinnedProp, onCopy, onLike, onDislike, actionStates, className, children, ...props }, ref) => {
     const pinnedFromConversation = React.useContext(LastAgentMessageContext)
     const pinned = pinnedProp ?? pinnedFromConversation
     // 三顆鈕的名稱(= iconOnly 的提示)接 i18n opt-in(2026-11-26,產品 canary 回報 C19;lib/i18n/README.md「Fallback chain」):
@@ -1346,10 +1361,10 @@ const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
       )}
       {...props}
     >
-      <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={t('agent-panel', 'copy', '複製')} onClick={onCopy} />
+      <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={t('agent-panel', 'copy', '複製')} onClick={onCopy} {...actionStates?.copy} />
       <ButtonDivider />
-      <Button variant="text" size="xs" iconOnly startIcon={ThumbsUp} aria-label={t('agent-panel', 'like', '讚')} onClick={onLike} />
-      <Button variant="text" size="xs" iconOnly startIcon={ThumbsDown} aria-label={t('agent-panel', 'dislike', '倒讚')} onClick={onDislike} />
+      <Button variant="text" size="xs" iconOnly startIcon={ThumbsUp} aria-label={t('agent-panel', 'like', '讚')} onClick={onLike} {...actionStates?.like} />
+      <Button variant="text" size="xs" iconOnly startIcon={ThumbsDown} aria-label={t('agent-panel', 'dislike', '倒讚')} onClick={onDislike} {...actionStates?.dislike} />
       {children}
     </div>
     )
@@ -1416,7 +1431,7 @@ function PromptAttachmentRow({
     // 鍵盤停在 Tag / +N 時焦點框下緣被切掉(列底沒有內距)—— focus-canonical.md「框怎麼畫」:預設往外、四邊完整(SH-clip)。
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
-    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:282「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
+    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:283「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
     <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
       <OverflowTagList
         items={items}
@@ -1516,7 +1531,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             // @disabled-color-allow: 這個輸入盒沒有 disabled 狀態,placeholder 的 muted 不會跟 disabled 疊在一起(M24 管的是 disabled 元件內的字)——
             // textarea(本檔 :1454)不帶 disabled;props(:1330 AgentPromptInputProps 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
             // 外框寫死 fieldChromeVariants({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
-            // 規格 agent-panel.spec.md:276 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
+            // 規格 agent-panel.spec.md:277 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
             // 照同族 textarea.tsx:52 的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
             'placeholder:text-fg-muted',
             'field-sizing-content max-h-40',

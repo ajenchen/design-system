@@ -347,7 +347,7 @@ export interface I18nLabelCatalog {
     kindRow: string
     kindSort: string
     kindTab: string
-    moved: (args: { kind: string; name?: string; position?: number; count?: number }) => string
+    moved: (args: { kind: string; name?: string; destination?: string; position?: number; count?: number }) => string
     movedOver: (args: { name?: string; position?: number; placement?: 'after' | 'before' }) => string
     notOverTarget: string
     pickedUp: (args: { kind: string; name?: string }) => string
