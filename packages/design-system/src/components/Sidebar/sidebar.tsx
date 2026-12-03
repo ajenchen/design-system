@@ -1452,7 +1452,7 @@ const SidebarMenu = React.forwardRef<
   }, [])
 
   // 焦點用任何方式進到某一列(Tab 進來 / 方向鍵 / 滑鼠點 / 選單關閉後還焦點)→ 停靠點跟過去,
-  // 下次 Tab 回來就回到這裡(同 calendar.tsx 日期鈕的 onFocus 同步)。
+  // 下次 Tab 回來就回到這裡(同 Calendar calendar-month-grid.tsx 日期鈕的 onFocus 同步)。
   const handleFocus = (event: React.FocusEvent<HTMLUListElement>) => {
     onFocus?.(event)
     const menu = event.currentTarget

@@ -321,7 +321,7 @@ const MUTANTS = [
   {
     id: 'calendar-tile-no-layer',
     what: 'Calendar 事件方塊不宣告格內那一層',
-    file: 'components/Calendar/calendar.tsx',
+    file: 'components/Calendar/calendar-event-piece.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: ['E-calendar-tile'],
     apply: (src) => src.split('{...escapeLayerProps(true)}').join(''),
   },
@@ -329,7 +329,7 @@ const MUTANTS = [
     // 2026-11-25 前的寫法:出格回焦點所在那一格的停靠點 —— 跨日長條的 DOM 在起點那一天,從第 2 天進格、Esc 回到第 1 天
     id: 'calendar-tile-exit-dom-cell',
     what: 'Calendar 出格回長條 DOM 所在那一天(不記進格那一天)',
-    file: 'components/Calendar/calendar.tsx',
+    file: 'components/Calendar/calendar-month-keyboard.ts', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: ['E-calendar-tile'],
     apply: (src) => replaceOnce(src, /const exitTo = \(\) => \(day !== null \? dayStopByIso\(day\) : null\) \?\? dayStopOf\(cell\)/, 'const exitTo = () => dayStopOf(cell)'),
   },

@@ -54,7 +54,7 @@
  * S3 / S7 / S8 擴到同族(Dialog 家族註解、引號裡的「顯示欄位」、PersonData.fields)、S12(同檔同人一組編號)、S13(Coachmark 頁腳靠右的 owner)、
  * S14(人員名片只有一個建構器)、R13 對照改 break-words、R14(多字值只在空白處斷)、R15(深色溢出清單每人一列)、R16(Coachmark 頁腳靠右、primary 最右)。
  * 2026-11-29 S10「spec 說接了 I18nProvider」量性質不量代理(M37):文案物件被同資料夾另一支的文案物件繼承、由那一支呼叫 useI18n 再整份傳進來,也算接上
- *(Calendar 詳情:calendar-event-detail.tsx 的 CalendarEventDetailLabels ← calendar.tsx CalendarLabels extends);對照組 s10d 紅(繼承的那支也沒讀)/ 乾淨對照 s10e 不紅。
+ *(Calendar 詳情:calendar-event-detail.tsx 的 CalendarEventDetailLabels ← calendar-props.tsx CalendarLabels extends,2026-12-03 BL-018 前在 calendar.tsx);對照組 s10d 紅(繼承的那支也沒讀)/ 乾淨對照 s10e 不紅。
  * 2026-12-01 S10「讀 I18nProvider」認 useI18n() 與 useI18nLabels() 兩個 hook(BL-087:整份預設字物件交給 useI18nLabels 的 FileViewer / BulkActionBar /
  * horizontal-overflow 原本被量成「沒接」);乾淨對照 s10h 不紅、對照組 s10c(兩個都沒呼叫)仍紅。
  *
@@ -450,7 +450,7 @@ function runStatic(files, { quiet = false } = {}) {
       }
     }
     // 這支的文案物件被同資料夾另一支元件的文案物件繼承、由那一支讀 I18nProvider 再整份傳進來,也算接上(2026-11-29:Calendar 詳情的
-    // CalendarEventDetailLabels ← calendar.tsx `CalendarLabels extends CalendarEventDetailLabels`,Calendar 解析後把 labels 傳給詳情)——
+    // CalendarEventDetailLabels ← calendar-props.tsx `CalendarLabels extends CalendarEventDetailLabels`(2026-12-03 BL-018 前在 calendar.tsx),Calendar 解析後把 labels 傳給詳情)——
     // 量的是「文案到得了 I18nProvider」這個性質本身(M37),不是「這一支檔自己呼叫了 useI18n」這個代理
     const ownLabels = [...src.matchAll(/export interface ([A-Z][A-Za-z]*Labels)\b/g)].map((m) => m[1])
     // 讀 I18nProvider 的兩個 hook:單字 useI18n(),或整份預設字物件 useI18nLabels()(2026-12-01 BL-087:FileViewer / BulkActionBar /

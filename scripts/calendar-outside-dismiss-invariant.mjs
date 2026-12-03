@@ -65,7 +65,7 @@ const MUTANTS = [
   {
     id: 'tile-stop-propagation',
     what: '事件方塊的 onClick 擋冒泡(2026-12-03 前的寫法:不讓格子新增;可點的長條同一支 onClick)',
-    file: 'components/Calendar/calendar.tsx',
+    file: 'components/Calendar/calendar-event-piece.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: ['M-event', 'M-bar-day3', 'W-tile'],
     apply: (src) => replaceOnce(src, /(\n(\s*)\/\/ 不略過會在錯的日子新增[^\n]*\n)/, (m, line, indent) => `${line}${indent}e.stopPropagation()\n`),
   },
@@ -79,21 +79,21 @@ const MUTANTS = [
   {
     id: 'date-button-stop-propagation',
     what: '日期鈕的 onClick 擋冒泡(2026-12-03 前的寫法)',
-    file: 'components/Calendar/calendar.tsx',
+    file: 'components/Calendar/calendar-month-grid.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: ['M-date'],
     apply: (src) => replaceOnce(src, /(\n(\s*)\/\/ 格子略過落在日期鈕上的點擊[^\n]*\n)/, (m, line, indent) => `${line}${indent}e.stopPropagation()\n`),
   },
   {
     id: 'month-cell-no-skip',
     what: '月格不略過落在日期鈕 / 事件 / 「+N」上的點擊(拿掉擋冒泡、卻沒換成格子自己判 —— 點事件也新增、點日期鈕新增兩次)',
-    file: 'components/Calendar/calendar.tsx',
+    file: 'components/Calendar/calendar-month-grid.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: MONTH_STOPPERS,
     apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, CALENDAR_OWN_CLICK\)\) return/, 'if (!pressLandedInDom(e)) return'),
   },
   {
     id: 'week-cell-no-skip',
     what: '週檢視的格子不略過落在事件方塊 / 「+N」上的點擊',
-    file: 'components/Calendar/calendar.tsx',
+    file: 'components/Calendar/calendar-time-grid.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: ['W-tile', 'W-more'],
     apply: (src) => replaceOnce(src, /if \(!onDateActivate \|\| !pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, CALENDAR_OWN_CLICK\)\) return/, 'if (!onDateActivate || !pressLandedInDom(e)) return'),
   },

@@ -29,6 +29,11 @@ const GUARDED = [
   'packages/design-system/src/components/CircularProgress/circular-progress.tsx',
   'packages/design-system/src/components/Steps/steps.tsx',
   'packages/design-system/src/components/Calendar/calendar.tsx',
+  // 2026-12-03 BL-018:Calendar 本體拆檔,「今天」的填色(--info)與事件方塊逐字搬到下列檔 —— 一起守
+  'packages/design-system/src/components/Calendar/calendar-month-grid.tsx',
+  'packages/design-system/src/components/Calendar/calendar-time-grid.tsx',
+  'packages/design-system/src/components/Calendar/calendar-agenda.tsx',
+  'packages/design-system/src/components/Calendar/calendar-event-piece.tsx',
 ]
 
 // token 使用形式(非 JSX `variant="primary"` prop — 那是 Button 互動入口,合法)。

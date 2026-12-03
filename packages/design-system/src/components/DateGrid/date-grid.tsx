@@ -133,7 +133,7 @@ export const EMPHASIS_FOCUS_RING_CLASSNAME = '[&>button]:focus-visible:focus-rin
 
 // ── 讀屏名稱裡的日期 formatter(2026-07-05;2026-12-01 起跟 `locale` 走)──
 // 走 Intl.DateTimeFormat(對齊 TimePicker / Calendar 既有 canonical,不引第二套 date lib)。語系 = `locale`(date-fns 語系物件)的語系代碼,
-// 同 Calendar 讀屏日期跟 `locale`(calendar.tsx formatters.fullDate);沒傳 `locale` = DS 預設語系 zh-TW(與 2026-12-01 前寫死的 zh-TW 相同,
+// 同 Calendar 讀屏日期跟 `locale`(Calendar calendar-formatters.ts formatters.fullDate);沒傳 `locale` = DS 預設語系 zh-TW(與 2026-12-01 前寫死的 zh-TW 相同,
 // 中文畫面不變)。2026-12-01 前固定 zh-TW:產品傳英文語系,畫面是英文、讀屏仍念「2026年7月15日 星期三」(研究 158 第 5 節)。
 // 每個語系建一次、存起來 —— label fn 每個 day cell 都會呼叫,避免 per-call new formatter。
 type SrDateFormatters = { fullDate: Intl.DateTimeFormat; monthYear: Intl.DateTimeFormat; weekday: Intl.DateTimeFormat }

@@ -26,7 +26,7 @@
  * 另一個同族判準 `pressLandedInDom`(2026-11-26,workspace F 組 F1):容器的 click「只認 DOM 上真的落在容器裡的那一下」——
  * portal 浮層(頭像名片、「+N」浮出清單)上的點擊照元件樹冒上來,不算點容器。宿主:
  *   - DataTable 儲存格(`components/DataTable/data-table.tsx` `onEditableCellClick` / `onSpreadsheetCellClick`):點名片的按鈕不進編輯、不搬格游標
- *   - Calendar 月檢視日期格(`components/Calendar/calendar.tsx`):點「+N」清單不新增
+ *   - Calendar 月檢視日期格(`components/Calendar/calendar-month-grid.tsx`):點「+N」清單不新增
  *   - SelectMenu 觸發欄位的開關(`components/SelectMenu/select-menu.tsx` `handleTriggerClick`):點名片 / 「+N」卡片不開關選單
  */
 
@@ -56,7 +56,7 @@ export function pressLandedInDom(event: DomPressEvent): boolean {
  * (`@radix-ui/react-dismissable-layer` 1.2.1 `deferPointerDownOutside`:「wait for the interaction's click event before dispatching,
  * allowing third-party code to stop propagation of later events and cancel dismissal」)—— 子元素擋掉冒泡 = 叫別人開著的浮層不要關。
  * DS 擋冒泡原本只是不讓容器接到(例:點月曆事件不變成在這天新增),不是要留住別的浮層,所以改由容器自己判。
- * 宿主:Calendar 月格 / 時間格 / 全天列(`components/Calendar/calendar.tsx` `CALENDAR_OWN_CLICK`)。
+ * 宿主:Calendar 月格 / 時間格 / 全天列(`components/Calendar/calendar-grid-helpers.ts` `CALENDAR_OWN_CLICK`)。
  */
 export function pressLandedOnInner(event: DomPressEvent, selector: string): boolean {
   if (!(event.target instanceof Element)) return false

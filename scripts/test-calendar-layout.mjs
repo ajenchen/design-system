@@ -647,8 +647,18 @@ const indexSource = read(`${CALENDAR_DIR}/index.ts`)
 //(與 CSS 讀同一批常數,M17);calendar.tsx 量到格高(layoutBorderBox 的 height,版面尺寸)後只經這一支設 maxRows,再原樣交給 layoutMonth。
 const GEOMETRY_PATH = `${CALENDAR_DIR}/calendar-geometry.ts`
 const CALENDAR_PATH = `${CALENDAR_DIR}/calendar.tsx`
+// 2026-12-03 BL-018:Calendar 本體拆檔 —— 狀態與接線留在 calendar.tsx,月格陣 / 週日時間格 / 議程 / 一段事件 / 格式化器逐字搬到同資料夾的 @internal 檔。
+// 下列接線檢查與突變看的是「Calendar 本體」整體:把這幾個檔接起來當一份讀(每個錨點在整份裡仍須剛好一處,replaceOnce 照舊把關)。
+const CALENDAR_BODY_FILES = [
+  CALENDAR_PATH,
+  `${CALENDAR_DIR}/calendar-formatters.ts`,
+  `${CALENDAR_DIR}/calendar-month-grid.tsx`,
+  `${CALENDAR_DIR}/calendar-time-grid.tsx`,
+  `${CALENDAR_DIR}/calendar-agenda.tsx`,
+  `${CALENDAR_DIR}/calendar-event-piece.tsx`,
+]
 const geometrySource = read(GEOMETRY_PATH)
-const calendarSource = read(CALENDAR_PATH)
+const calendarSource = CALENDAR_BODY_FILES.map(read).join('\n')
 // 格高 → k。期望值照規格算式逐格手寫:k = max(1, ⌊(格高 − 格線 1 − 上內距 4 − 日期框 24 − 日期到第一列 4 − 下內距 4 + 列距 4) ÷ 28⌋),
 // 量到的格高是 LayoutUnit(1/64 px)取整的值:差一個 LayoutUnit 還算放得下(116.984375 → 3),差兩個就不算(116.96875 → 2)
 const K_TABLE = [[40, 1], [61, 1], [88, 1], [89, 2], [116.96875, 2], [116.984375, 3], [117, 3], [157, 4], [228, 6], [229, 7]]
@@ -683,7 +693,7 @@ function checkKWiring(src) {
 }
 /**
  * 時間格塞法的參數是誰算的(M37:直接量性質):一道最窄 = calendar-geometry.ts `CALENDAR_NARROW_COLUMN_MAX_PX`(值 60,user「…那事件最窄多寬可以照你建議」),
- * 欄寬 = 量到的那一欄(沒量到 = Infinity,全部並排);calendar.tsx 交給 layoutTimeDay 的就是這兩個,不另寫數字。
+ * 欄寬 = 量到的那一欄(沒量到 = Infinity,全部並排);calendar-time-grid.tsx(BL-018 由 calendar.tsx 拆出)交給 layoutTimeDay 的就是這兩個,不另寫數字。
  */
 // 常數名與值分開寫、比對式用組出來的:原始碼裡不出現「const 常數名 = 數字」的字形 —— 那會被 scripts/named-constant-drift-invariant.mjs
 // 當成同名常數的第二份(突變把值改成 50 時就是不同值),本檔不是這個常數的住處(住處 = calendar-geometry.ts)。
@@ -694,7 +704,7 @@ function checkTimeWiring(src, geo) {
   const bad = []
   const code = stripComments(src)
   const call = /layoutTimeDay\(\{([\s\S]*?)\}\)\)/.exec(code)
-  if (!call) bad.push('[W12] calendar.tsx 找不到 layoutTimeDay({ … }) 呼叫')
+  if (!call) bad.push('[W12] Calendar 本體(calendar-time-grid.tsx)找不到 layoutTimeDay({ … }) 呼叫')
   else {
     if (!/minLaneWidth:\s*CALENDAR_NARROW_COLUMN_MAX_PX\s*,/.test(call[1])) bad.push(`[W12] layoutTimeDay 收的一道最窄不是 CALENDAR_NARROW_COLUMN_MAX_PX:${/minLaneWidth:[^,]*/.exec(call[1])?.[0] ?? '沒有 minLaneWidth'}`)
     if (!/columnWidth:\s*column \? column\.inner : Infinity\s*,/.test(call[1])) bad.push(`[W12] layoutTimeDay 收的欄寬不是量到的那一欄(沒量到 = Infinity):${/columnWidth:[^,]*/.exec(call[1])?.[0] ?? '沒有 columnWidth'}`)

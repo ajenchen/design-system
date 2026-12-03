@@ -1,0 +1,132 @@
+// @internal — Calendar 事件詳情浮層的狀態(開的是哪一筆、錨在哪、焦點歸還、就地編輯的提交;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
+// (scripts/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
+// 外殼與欄位在 ./calendar-event-detail.tsx;規格 calendar.spec.md「事件詳情浮層」。
+import * as React from 'react'
+import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import {
+  detailRangeOf,
+  toggleAllDayPatch,
+  type CalendarRememberedTimes,
+  type NormalizedCalendarEvent,
+} from './calendar-layout'
+import {
+  createDetailAnchor,
+  type CalendarDetailAnchor,
+  type CalendarEventDetail,
+  type CalendarEventDetailEntry,
+  type CalendarEventPatch,
+} from './calendar-event-detail'
+import type { CalendarEvent } from './calendar-props'
+
+/**
+ * 詳情浮層的狀態與處理(Calendar 本體呼叫一次)。回傳的 `openDetail` 是 Calendar 本體 eventModeOf 交給可點事件的那一支
+ *(開不開內建詳情只問 calendar-layout.ts calendarEventOpensDetail,在本體判斷)。
+ */
+export function useCalendarEventDetail({
+  normalizedEvents,
+  eventDetail,
+  moreListDay,
+  monthLayout,
+  gridRef,
+  entryDayRef,
+  dayStopByIso,
+}: {
+  normalizedEvents: readonly NormalizedCalendarEvent<CalendarEvent>[]
+  eventDetail: CalendarEventDetail<CalendarEvent> | undefined
+  /** 「+N」清單開在哪一天(清單那一列換掉時跟過去) */
+  moreListDay: string | null
+  /** 事件版面(只當相依:週、量到的 k、語系變了,方塊重排或收進「+N」) */
+  monthLayout: unknown
+  gridRef: React.MutableRefObject<HTMLDivElement | null>
+  /** 進格那一天(./calendar-month-keyboard.ts):從格陣開時焦點的後備日 */
+  entryDayRef: React.MutableRefObject<string | null>
+  dayStopByIso: (iso: string) => HTMLElement | null
+}) {
+  // ── 事件詳情浮層(calendar.spec.md「事件詳情浮層」;外殼與欄位 ./calendar-event-detail.tsx)──────────────────────────────
+  // 只記「開的是哪一筆、錨在哪、從哪裡開」;事件本身一律依 id 從當下的 events 取最新那一筆(元件不存事件,calendar.spec.md「禁止事項」第 2 條)。
+  //   anchor = 交給 PopoverAnchor 的虛擬錨點(換錨點 = 換物件,Radix 才重算);opener = 打開它的那一段 / 那一列(焦點歸還、維持滑過色);
+  //   originIso = 打開時是哪一天(打開它的元素與事件新位置都不在時,焦點回這一天的停靠點);host = 從格陣或「+N」清單開的。
+  type DetailTarget = { eventId: string; anchor: CalendarDetailAnchor; opener: HTMLElement; originIso: string | null; host: 'grid' | 'list' }
+  const [detailTarget, setDetailTarget] = React.useState<DetailTarget | null>(null)
+  // 關閉的那一刻 detailTarget 已是 null,焦點歸還與卸載時的提交(InlineEdit 卸載仍在編輯 = 提交)讀這一份最後的目標
+  const lastDetailTargetRef = React.useRef<DetailTarget | null>(null)
+  if (detailTarget) lastDetailTargetRef.current = detailTarget
+  // 切成全天前記下的時間(UI 記憶,不是事件資料;期限 = Calendar 存活期間【AI 推導】;calendar-layout.ts CalendarRememberedTimes)
+  const rememberedTimesRef = React.useRef(new Map<string, CalendarRememberedTimes>())
+  // 「從最新那一筆算」:就地編輯的提交可能晚一拍(blur 的 rAF、點外面的 setTimeout、卸載),讀 ref 不讀 render 當下的閉包
+  const latestNormalizedRef = React.useRef(normalizedEvents)
+  latestNormalizedRef.current = normalizedEvents
+  const latestOfDetail = () => {
+    const target = lastDetailTargetRef.current
+    return target ? latestNormalizedRef.current.find((entry) => entry.event.id === target.eventId) ?? null : null
+  }
+
+  // 點事件(滑鼠點與格內導覽的 Enter / Space 同一條,MonthEventPieceShell 交出被點的元素):
+  //   本檔只給錨點,開向不在這裡算 —— 詳情一律照 DS 子選單擺法先開右側、放不下由碰撞翻左(calendar.spec.md「事件詳情浮層」位置
+  //   【DT-DIRECTION(定)】,calendar-event-detail.tsx;2026-11-26 前這裡依「那一天在星期的哪一半」朝格陣中央開,已撤);
+  //   格陣裡 = 錨在被點的那一段;originIso(焦點後備)= 進格那一天(滑鼠按下的那一天 / F2 進來的那一天),不在這一段裡取第一天;
+  //   清單裡 = 左右取清單外框、上下取那一列(水平貼著清單外緣、垂直對齊那一列),錨點元素 = 那一列(lib/overlay-nesting.ts 才認得「從清單開出來的」,清單不關)。
+  const openDetail = (event: CalendarEvent, { anchor }: { anchor: HTMLElement }) => {
+    const list = anchor.closest<HTMLElement>('[data-calendar-more-list]')
+    const covers = anchor.getAttribute('data-calendar-covers')?.split(' ') ?? []
+    const entry = entryDayRef.current
+    const iso = list ? list.getAttribute('data-calendar-more-list') : (entry !== null && covers.includes(entry) ? entry : covers[0] ?? null)
+    setDetailTarget({ eventId: event.id, anchor: createDetailAnchor(anchor, list), opener: anchor, originIso: iso, host: list ? 'list' : 'grid' })
+  }
+  const detailNormalized = detailTarget ? normalizedEvents.find((entry) => entry.event.id === detailTarget.eventId) ?? null : null
+  // 時間欄的值依 start / end 字面 memo:同一筆沒改就是同一個陣列(InlineEdit 以參照比對草稿有沒有變,每次新陣列會被當成改過)
+  const detailRangeKey = detailNormalized ? detailRangeOf(detailNormalized).join('|') : null
+  // 陣列只隨字面變(events 換了別筆、父層重畫都不換陣列;編輯中換陣列會讓沒改的草稿被當成改過)
+  const detailRange = React.useMemo(() => (detailRangeKey === null ? null : (detailRangeKey.split('|') as [string, string])), [detailRangeKey])
+  const detailEntry = React.useMemo<CalendarEventDetailEntry<CalendarEvent> | null>(
+    () => (detailNormalized && detailRange ? { event: detailNormalized.event, allDay: detailNormalized.allDay, range: detailRange } : null),
+    [detailNormalized, detailRange],
+  )
+  // 事件不在了(產品刪掉 / 換了 id)→ 關掉;打開它的那一段被換掉(改了日期、換週、清單那一列卸載)→ 新位置在畫面上就跟過去(換一個新錨點),
+  // 不在就留在原位(錨點回上一次量到的矩形,calendar-event-detail.tsx createDetailAnchor)
+  // 依賴 = 會讓那一段 / 那一列換掉或消失的每一個來源:目標本身、這一筆的最新資料(events 換了)、清單開在哪一天(清單那一列)、
+  // 事件版面(週、量到的 k、語系變了,方塊重排或收進「+N」)。其他重畫不會換掉 DOM,不必重查(2026-11-26 前無依賴 = 每次重畫都跑)。
+  React.useLayoutEffect(() => {
+    if (!detailTarget) return
+    if (!detailNormalized) { setDetailTarget(null); return }
+    if (detailTarget.opener.isConnected) return
+    const id = CSS.escape(detailTarget.eventId)
+    const inList = detailTarget.host === 'list' && moreListDay !== null
+      ? document.querySelector<HTMLElement>(`[data-calendar-more-list="${moreListDay}"] [data-calendar-event-id="${id}"]`)
+      : null
+    const next = inList ?? gridRef.current?.querySelector<HTMLElement>(`[data-calendar-tile][data-calendar-event-id="${id}"]`) ?? null
+    if (next) {
+      const list = next.closest<HTMLElement>('[data-calendar-more-list]')
+      setDetailTarget({ ...detailTarget, opener: next, anchor: createDetailAnchor(next, list), host: list ? 'list' : 'grid' })
+    }
+  }, [detailTarget, detailNormalized, moreListDay, monthLayout, gridRef])
+  const closeDetail = () => setDetailTarget(null)
+  // 焦點歸還(calendar.spec.md「事件詳情浮層」Esc / 點外面):回打開它的那一列 / 那一段;它不在了 → 事件新位置的方塊,再不在 → 原日期的停靠點。
+  // 指標在外面關的不搶焦點(returnFocusToOpener 的非 modal 規則)。
+  const handleDetailCloseAutoFocus = (e: Event) => {
+    const target = lastDetailTargetRef.current
+    if (!target) return
+    returnFocusToOpener(e, target.opener, {
+      noTrigger: true,
+      fallback: () =>
+        gridRef.current?.querySelector<HTMLElement>(`[data-calendar-tile][data-calendar-event-id="${CSS.escape(target.eventId)}"]`)
+        ?? (target.originIso ? dayStopByIso(target.originIso) : null),
+    })
+  }
+  const handleDetailChange = (patch: CalendarEventPatch) => {
+    const latest = latestOfDetail()
+    if (latest && eventDetail) eventDetail.onEventChange(latest.event, patch)
+  }
+  const handleToggleAllDay = (nextAllDay: boolean) => {
+    const latest = latestOfDetail()
+    if (!latest || !eventDetail || latest.allDay === nextAllDay) return
+    const id = latest.event.id
+    const { patch, remember } = toggleAllDayPatch(latest, nextAllDay, rememberedTimesRef.current.get(id))
+    if (remember) rememberedTimesRef.current.set(id, remember)
+    else if (!nextAllDay) rememberedTimesRef.current.delete(id)
+    eventDetail.onEventChange(latest.event, patch)
+  }
+  const detailOpenIn = (host: 'grid' | 'list', id: string) => detailTarget !== null && detailTarget.host === host && detailTarget.eventId === id
+
+  return { openDetail, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn }
+}
