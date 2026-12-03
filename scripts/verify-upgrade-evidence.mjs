@@ -54,6 +54,7 @@ import {
   resolveNpmRegistryCredential,
 } from './lib/npm-registry-mirror.mjs'
 import {
+  NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
   assertVerifiedExactNpmRuntimeCapability,
   prepareVerifiedExactNpmRuntime,
   reportGovernanceProxyNoticesOnce,
@@ -111,6 +112,93 @@ const exactKeys = (value, keys, label) => {
   invariant(actual.length === expected.length && actual.every((key, index) => key === expected[index]), `${label} has an open or incomplete shape`)
   return value
 }
+
+// ── 安全釘版遷移(BL-194,2026-12-03)──────────────────────────────────────────────────────────────────────
+// 範本 package.json 的 `overrides` 與 `npm-runtime-*-patch` 修補層釘版是設計系統維護的安全釘版,原本升級交易只改 DS 版號與
+// package.json#scripts,這兩類永遠停在 consumer 建立當時(workspace 2026-12-02:範本 158 已把 glob 釘到 14.0.6,
+// workspace main 仍是 14.0.3,要下游自己開 PR #48)。現在交易在重建時三方對照:
+//   B = protected base 已裝的那一版 DS 帶的範本(node_modules/@qijenchen/design-system/product-template,內容定址、逐檔驗雜湊)
+//   C = 目標版 DS 帶的範本(同上,安裝後讀;套件本身已由鎖檔完整性 + BOM SHA-512 + 出處驗過)
+//   X = consumer 現在的值
+// X 等於 C → 不動;X 等於 B(consumer 沒改過範本給的值)→ 改成 C;consumer 沒有、範本也從沒給過 → 補上 C;
+// 範本不再給、X 等於 B → 移除。其餘(consumer 自己改過、自己刪過、或 base 太舊沒有範本 payload 判不出)一律保留並印一行 INFO。
+// 修補層釘版另加一條:C 必須是 protected base 的 runtime 認證的那一份(NPM_RUNTIME_CERTIFIED_OVERLAY_PINS)才改 ——
+// 交易裡套修補層、驗修補層的是 base 的 runtime,它不認得的版本裝上去只會在下一步失敗;保留下游原值,由新版的 runtime 接受。
+// 改了任何一項就用候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核 —— 稽核的是遷移後真正會合進去的那棵樹。
+const PRODUCT_TEMPLATE_PAYLOAD = join('node_modules', '@qijenchen', 'design-system', 'product-template')
+const NPM_RUNTIME_PIN = /^npm-runtime-[a-z0-9-]+-patch$/
+const sameManifestValue = (left, right) => JSON.stringify(left) === JSON.stringify(right)
+
+export function readInstalledTemplatePackageManifest(root) {
+  const payload = join(root, PRODUCT_TEMPLATE_PAYLOAD)
+  const manifestPath = join(payload, 'manifest.json')
+  if (!existsSync(manifestPath)) return null
+  const manifest = JSON.parse(readFileSync(regularFile(manifestPath, 'product-template manifest'), 'utf8'))
+  invariant(manifest?.schemaVersion === 1 && Array.isArray(manifest.files), 'GOV-UPGRADE-PIN-001: product-template manifest schema is unsupported')
+  const entries = manifest.files.filter((file) => file?.path === 'package.json')
+  invariant(entries.length === 1 && SHA256.test(entries[0].sha256 || ''), 'GOV-UPGRADE-PIN-001: product-template manifest must list package.json exactly once')
+  const body = readFileSync(regularFile(join(payload, 'blobs', `${entries[0].sha256}.blob`), 'product-template package.json blob'))
+  invariant(sha256(body) === entries[0].sha256, 'GOV-UPGRADE-PIN-001: product-template package.json differs from its manifest digest')
+  const parsed = JSON.parse(body.toString('utf8'))
+  invariant(parsed && typeof parsed === 'object' && !Array.isArray(parsed), 'GOV-UPGRADE-PIN-001: product-template package.json is not an object')
+  return parsed
+}
+
+/** 純函式:回 { manifest(新物件), changes:[{field,key,from,to}], notes:[字串] }。判定表在 scripts/test-verify-upgrade-evidence.mjs。 */
+export function alignTemplateSecurityPins({ consumer, baseTemplate = null, candidateTemplate, certifiedRuntimePins = NPM_RUNTIME_CERTIFIED_OVERLAY_PINS }) {
+  const manifest = structuredClone(consumer)
+  const changes = []
+  const notes = []
+  if (!candidateTemplate) {
+    notes.push('security pins: the target release ships no product-template payload; package.json overrides / npm-runtime pins left as they are')
+    return Object.freeze({ manifest, changes, notes })
+  }
+  const fields = [
+    ['overrides', () => true, false],
+    ['devDependencies', (key) => NPM_RUNTIME_PIN.test(key), true],
+  ]
+  for (const [field, managed, runtimePin] of fields) {
+    const candidateValues = candidateTemplate[field] || {}
+    const baseValues = baseTemplate?.[field] || {}
+    const keys = [...new Set([...Object.keys(baseValues), ...Object.keys(candidateValues)])].filter(managed).sort()
+    for (const key of keys) {
+      const target = candidateValues[key]
+      const previous = baseTemplate ? baseValues[key] : undefined
+      const current = manifest[field]?.[key]
+      if (sameManifestValue(current, target)) continue
+      const label = `${field}.${key}`
+      if (target === undefined) {
+        if (!runtimePin && baseTemplate && previous !== undefined && sameManifestValue(current, previous)) {
+          delete manifest[field][key]
+          changes.push({ field, key, from: current, to: undefined })
+        } else if (current !== undefined) {
+          notes.push(`security pins: ${label} kept at ${JSON.stringify(current)} (the target template no longer sets it, and this value is not the one the previous template set)`)
+        }
+        continue
+      }
+      const adopt = current === undefined
+        ? (!baseTemplate || previous === undefined)
+        : (Boolean(baseTemplate) && previous !== undefined && sameManifestValue(current, previous))
+      if (!adopt) {
+        const reason = current === undefined
+          ? 'this repository removed it after the previous template set it'
+          : baseTemplate ? 'this repository changed it from the template value' : 'the installed release has no product-template payload to tell whether it is still the template value'
+        notes.push(`security pins: ${label} kept at ${JSON.stringify(current)} instead of the target template's ${JSON.stringify(target)} (${reason})`)
+        continue
+      }
+      if (runtimePin && certifiedRuntimePins[key] !== target) {
+        notes.push(`security pins: ${label} kept at ${JSON.stringify(current)}; the target template pins ${JSON.stringify(target)}, which the npm runtime on the protected base does not certify (the target release must accept the current pin)`)
+        continue
+      }
+      if (!manifest[field] || typeof manifest[field] !== 'object') manifest[field] = {}
+      manifest[field][key] = structuredClone(target)
+      changes.push({ field, key, from: current, to: target })
+    }
+  }
+  return Object.freeze({ manifest, changes, notes })
+}
+
+const packageManifestIndent = (text) => /^\{\r?\n([ \t]+)"/.exec(text)?.[1] ?? 2
 
 function regularFile(path, label) {
   const stat = lstatSync(path)
@@ -660,6 +748,17 @@ export async function reconstructExpectedUpgrade({
       'ci', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',
       `--registry=${registry}`,
     ]), { cwd: sandbox, env: npmEnv, label: 'verified exact npm protected-base reconstruction' })
+    // BL-197(2026-12-03):base 與候選的稽核用同一個口徑。npm audit 讀的是鎖檔(arborist loadVirtual),不是磁碟;
+    // `npm ci` 原樣沿用 consumer 提交的鎖檔,候選那邊的 `npm install` 卻由同一個 verified npm 依 package.json(含 overrides)
+    // 重算整份鎖檔。提交的鎖檔若沒跟上 package.json(例:改了 overrides 卻沒重算,npm ci 照收),同一棵 base 樹兩種口徑
+    // 稽核結果不同,繼承的弱點被判成「這次升級新引入」(workspace 2026-12-02 main 0fb0373:外掛 0.7.0 底下的 glob 在提交的
+    // 鎖檔裡是巢狀舊版,overrides 釘的 14.0.3 只在重算後生效 → 外掛與 react-vite 兩筆 package-not-vulnerable-in-base)。
+    // 所以 base 稽核前先跑候選同一條指令、不帶新版號:之後兩邊唯一的差別就是這次升級改的版號。這一步只影響差集的
+    // base 那一邊;候選的安裝、簽章、overlay 與完整性檢查一律照舊(兩面對照在 scripts/test-verify-upgrade-evidence.mjs)。
+    run(process.execPath, verifiedNpmNodeArgv(cli, [
+      'install', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',
+      `--registry=${registry}`,
+    ]), { cwd: sandbox, env: npmEnv, label: 'verified exact npm protected-base lock normalization (the candidate install command without new versions)' })
     // 差集式弱點稽核(2026-09-30):升級前的 protected base 與升級後各跑一次同樣的 \`npm audit --json\`(同一時刻、
     // 同一份 advisory 資料庫、同一個 verified npm),只擋「這次升級新帶進來的」。原本這裡對升級後的樹跑 exact-shape
     // 認列(enforce),而執行的是 consumer protected main 上**凍結**的腳本 —— 它不可能認得發版之後才登記的通報,
@@ -676,6 +775,8 @@ export async function reconstructExpectedUpgrade({
       }),
     })
     const previousCorpus = validateInstalledForkCorpus(sandbox)
+    // BL-194:目標版安裝會換掉 node_modules 裡的 DS,base 範本要在那之前讀。
+    const baseTemplateManifest = readInstalledTemplatePackageManifest(sandbox)
     // 缺陷 1(2026-11-26):先把每個 workspace manifest 的受管相依改成目標版號、清掉舊版的巢狀 lock 條目,
     // 再走同一次鎖定安裝重算 lockfile —— 否則 npm 只改根目錄,替還鎖舊版的每個 app 各裝一份舊版副本。
     const workspaceManifests = discoverWorkspaceManifestPaths(sandbox)
@@ -687,6 +788,23 @@ export async function reconstructExpectedUpgrade({
       '--save-exact', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',
       `--registry=${registry}`,
     ]), { cwd: sandbox, env: npmEnv, label: 'protected-base exact npm install in disposable reconstruction' })
+    // BL-194:範本管的安全釘版(overrides、npm-runtime-*-patch)三方對照後對齊目標版範本,改了就以同一條 install 指令重算鎖檔。
+    const sandboxManifestPath = regularFile(join(sandbox, 'package.json'), 'reconstructed package manifest')
+    const sandboxManifestText = readFileSync(sandboxManifestPath, 'utf8')
+    const securityPins = alignTemplateSecurityPins({
+      consumer: JSON.parse(sandboxManifestText),
+      baseTemplate: baseTemplateManifest,
+      candidateTemplate: readInstalledTemplatePackageManifest(sandbox),
+    })
+    for (const note of securityPins.notes) console.error(`INFO: ${note}`)
+    if (securityPins.changes.length) {
+      for (const change of securityPins.changes) console.error(`INFO: security pins: ${change.field}.${change.key} ${JSON.stringify(change.from)} → ${JSON.stringify(change.to)} (target template)`)
+      writeFileSync(sandboxManifestPath, `${JSON.stringify(securityPins.manifest, null, packageManifestIndent(sandboxManifestText))}\n`)
+      run(process.execPath, verifiedNpmNodeArgv(cli, [
+        'install', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',
+        `--registry=${registry}`,
+      ]), { cwd: sandbox, env: npmEnv, label: 'verified exact npm security pin migration (recompute the lock after aligning the template-managed pins)' })
+    }
     const installedOverlayReceipt = npmRuntime.applyInstalledSecurityOverlay(sandbox)
     // 鏡像沒轉送公鑰端點時改以官方公鑰在本行程驗(governance-dependency-bootstrap.mjs「鏡像的唯讀端點」),結果同一個形狀。
     const { result: auditReport } = await runPolicyRegistrySignatureAudit({

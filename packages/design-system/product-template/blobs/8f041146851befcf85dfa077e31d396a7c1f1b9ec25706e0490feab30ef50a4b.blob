@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "ed0f41ab1135b1de63257a34b5e10b74566c352a816433fd88d9ffb0de8adc2b",
+    "forkCorpusLockSha256": "b0789eb8b39f850c8e7e462d2a02ebd94420c4d973e36b6799f8d10fff8573a9",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "ff48d0fb7cf3076d9ea98e94d0dc485832edcf9f0ddfc6348933d6612decd51a",
@@ -95,7 +95,7 @@
       ".github/workflows/audit.yml": "b519879ec2c46aded62aafad98fa6ff54d2b246dc92edb3f90fbc4a21cc39595",
       ".github/workflows/sync-design-system.yml": "3b202a748c7390006432b2d9f5a02c48669921a05ca0206cb7bcc275c5a018df",
       ".npmrc": "2984e2fb8b6ba8fad758ad0e18c3bc49be706a1e1ed56e1fc2b45ec4dfdc7f07",
-      "governance/consumer-governance.md": "9fbbd00daecd0cb4dd627b4a18b986cb03598706dcde9399e7da6be8491cdeae",
+      "governance/consumer-governance.md": "1f18e9d8ef797f8fe40bb5cb7a43b41509cd99c18ab7661de4229f51883e6c35",
       "governance/provider-cli-toolchain.json": "5280bc83de46486d6fd13e29349eee849d347970ed5fdf32412d463629124170",
       "governance/provider-cli-toolchain.package-lock.json": "d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb",
       "governance/schemas/content-debt-baseline.schema.json": "e57421ff52ee68510bf070009f25941aa5ff45126c08e32d571c57fd76b59d3a",
@@ -115,13 +115,13 @@
       "scripts/lib/consumer-control-plane-policy.mjs": "1ba3db5800c08bd1c01487881d4b333935bef401637a7a1358cf4d4726f1d90a",
       "scripts/lib/consumer-output-roots.mjs": "440837081c3b8f714b099d91f0235b71ea5493ee8836697d559ef342f5cf7392",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
-      "scripts/lib/governance-dependency-bootstrap.mjs": "6f3a0903be1692996c8ee7436e915a8f04445ce5bb2547a7928ab46d5a1d056d",
+      "scripts/lib/governance-dependency-bootstrap.mjs": "1303a139d51a41922e1f43a2f5e239ffb6c6f1f811e65bd5fd092196c38ab6cd",
       "scripts/lib/launch-browser.mjs": "3656ff22ef06b3354e306047b00d1aa63c1e7cfb9bad9d38ab9e0dbc87dc1981",
       "scripts/lib/npm-registry-mirror.mjs": "79a9488373d35e0754aee5f764cf2c294c40d8b4a73d702863858c0629753686",
       "scripts/lib/provider-lifecycle.mjs": "9aabb2c98efc454b8555308a34830e6590b034b10a63f76f788fbd4cf37ce7e7",
       "scripts/lib/storybook-render-health.mjs": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
       "scripts/lib/storybook-static-snapshot.mjs": "a6ed23c4285d57ded8b4943d276cb2b71bc1a545ab867b80c06eda7d59ea48b9",
-      "scripts/lib/verified-exact-npm-runtime.mjs": "4781664c0618cad91a4edadfee64283060455cd4597a5983ae8db09269ab4438",
+      "scripts/lib/verified-exact-npm-runtime.mjs": "75cf3f2cc45a090c1ef07b982f03ad8f3f13696e5165501322055a21cd033830",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",
       "scripts/lint-ds-internal-imports.mjs": "9b046590c4664e58db920d5b54339ba57eeec563ce858602920cfcaffcdbc231",
@@ -137,7 +137,7 @@
       "scripts/sync-all.mjs": "3d0f4d9e7782b49b20aa5d0110cf8353d472190ee82b41d3475bcf4e3a6371d9",
       "scripts/sync-exact-workspace-dependencies.mjs": "29ce6aaab16fd7a939eff6e556e8548291fad28df88d578627153c9508bf6e31",
       "scripts/verify-consumer-css-entry.mjs": "a16545ea8d4f5224d8133f0bb0b68d5489d8e106fe7594488a78e0e5718b99cc",
-      "scripts/verify-upgrade-evidence.mjs": "564aa965adcee8c31660abad8b8be32f993d6acebb5d0fbbcf201c9ac7345d29",
+      "scripts/verify-upgrade-evidence.mjs": "daf3342ba5e270bb51a2300560a0a091cdd8a3b7a2fcae0aebf6ece04aa71907",
       "scripts/verify-upgrade-provenance.mjs": "00a73bdc4daaa6168361bde73eda518c9626b7a4bb7f5628f75f366585f065ac",
       "scripts/workflow-static-validation.mjs": "8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305"
     }

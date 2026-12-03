@@ -935,7 +935,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "6f3a0903be1692996c8ee7436e915a8f04445ce5bb2547a7928ab46d5a1d056d",
+      "sha256": "1303a139d51a41922e1f43a2f5e239ffb6c6f1f811e65bd5fd092196c38ab6cd",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1079,7 +1079,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
-      "sha256": "4781664c0618cad91a4edadfee64283060455cd4597a5983ae8db09269ab4438",
+      "sha256": "75cf3f2cc45a090c1ef07b982f03ad8f3f13696e5165501322055a21cd033830",
       "source": "scripts/lib/verified-exact-npm-runtime.mjs",
       "classification": null,
       "destination": "scripts/lib/verified-exact-npm-runtime.mjs"
@@ -1095,7 +1095,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "9fbbd00daecd0cb4dd627b4a18b986cb03598706dcde9399e7da6be8491cdeae",
+      "sha256": "1f18e9d8ef797f8fe40bb5cb7a43b41509cd99c18ab7661de4229f51883e6c35",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1135,7 +1135,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/9791c85388d2e2e2bd564e2550fadc3351c4c960a47ce838098afcba7544eb90.blob",
-      "sha256": "564aa965adcee8c31660abad8b8be32f993d6acebb5d0fbbcf201c9ac7345d29",
+      "sha256": "daf3342ba5e270bb51a2300560a0a091cdd8a3b7a2fcae0aebf6ece04aa71907",
       "source": "scripts/verify-upgrade-evidence.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-evidence.mjs"

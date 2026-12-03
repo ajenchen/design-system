@@ -376,8 +376,10 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 //                        「現在」判),兩者缺一 → 擋。原話只能由 user 給,AI 不得代填。
 //      不在白名單的新的一則一律擋:先照 round3 / round4 的方式逐則實跑,再決定放哪一類。
 //   4. finding.severity = via 裡最高的嚴重度(CDN 只回子集時跟著變)。
-// 修補層本版維持 7.5.22:升 7.5.24(真修 GHSA-ph3c)會讓既有下游裝不起來 —— sync-all 不會把下游 package.json / 鎖檔的修補層
-// 一起遷移,158 的契約檢查對 workspace(7.5.22)回 GOV-NPM-RUNTIME-001(round6 實跑;待辦 BL-194 先做遷移再升)。ph3c 暫列 accepted-risk。
+// 修補層本版維持 7.5.22:升 7.5.24(真修 GHSA-ph3c)會讓既有下游裝不起來 —— 158 的契約檢查對 workspace(7.5.22)回
+// GOV-NPM-RUNTIME-001(round6 實跑)。160 起升級交易會把範本管的安全釘版對齊目標版範本(BL-194,verify-upgrade-evidence.mjs
+// alignTemplateSecurityPins),但 consumer 升級跑的是它 protected main 上的程式,所以 159 → 160 還沒有遷移;161 升 7.5.24 時
+// 要同時接受 7.5.22 為歷史釘版(round10)。ph3c 暫列 accepted-risk。
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
 // accepted-risk:user 2026-12-02(10 則)與 2026-12-03(xm6h / 9hmx,待辦 BL-212)的原話見各列 userQuote / quoteSource(都是有條件的同意);

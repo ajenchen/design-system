@@ -4,7 +4,9 @@
  *   保證: consumer 升級交易(verify-upgrade-evidence.mjs)只擋這次升級真的新增的弱點,而且 npm 內附 tar / brace-expansion 兩邊用同一個修補層口徑比;
  *         另外,這一版出貨的每個受管檔與共用 launcher 位置,都落在現行 sync-all 與上一個已發布版 sync-all 的 TRANSACTION_PATHS 內
  *         (產品升級時跑的是上一版的交易程式,落在外面就整筆以 GOV-UPGRADE-008 中止)
+ *         base 稽核前以候選同一條 install 指令(不帶新版號)重算鎖檔,提交的鎖檔沒跟上 overrides 時不會把繼承的弱點判成新引入(BL-197)
  *   紅: 拿掉差集的 installedOverlayReceipt(或讓修補層口徑失效)→ 錨例(base 鎖檔記修補層版本)重現 workspace 回報的同兩筆 package-not-vulnerable-in-base 而紅;
+ *       拿掉 base 的重算步驟 → 原始碼順序斷言紅;以提交的鎖檔當 base → BL-197 錨例重現外掛 package-not-vulnerable-in-base 而紅;
  *       受管清單多一個根目錄檔(0.1.0-beta.153 候選 e39ac6ea 的 .node-version 錨例)→ 對現行與上一版兩份清單都指名它而紅
  *   綠: 錨例、兩邊都記原裝、反方向都不擋;一般相依新增、修補層沒修到的通報、修補層範圍外的節點、非現行 receipt 照擋 —— 純函式,重跑恆等;
  *       現行受管清單全在兩份 TRANSACTION_PATHS 內才綠,讀不到上一個發布 tag 或它的 sync-all 一律紅(儀器失效,不當通過)
@@ -12,16 +14,18 @@
 
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import {
+  alignTemplateSecurityPins,
   applyPreverifiedUpgradeEvidence,
   assertLiveProtectedMain,
   assertProtectedPackageScripts,
+  readInstalledTemplatePackageManifest,
   requiresReviewedBootstrap,
   stagedUpgradeOperations,
   stagedWorkspaceDependencyManifests,
@@ -380,8 +384,13 @@ test('protected-base reconstruction uses the independent lock-digested npm runti
   assert.doesNotMatch(source, /process\.execPath, \[\s*cli\b/, 'every verified npm spawn must carry the system trust-store flag')
   assert.doesNotMatch(source, /protectedNpmToolchain|node_modules\/npm\/bin\/npm-cli\.js/)
   const baseInstall = source.indexOf("'ci', '--legacy-peer-deps'")
+  // BL-197:base 稽核前先以候選同一條 install 指令(不帶新版號)重算鎖檔,兩邊才是同一個口徑。
+  const baseNormalization = source.indexOf("'install', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund',\n      `--registry=${registry}`,\n    ]), { cwd: sandbox, env: npmEnv, label: 'verified exact npm protected-base lock normalization", baseInstall)
   const previousValidation = source.indexOf('const previousCorpus = validateInstalledForkCorpus(sandbox)')
   const targetInstall = source.indexOf("'install',", previousValidation)
+  const baseTemplateRead = source.indexOf('const baseTemplateManifest = readInstalledTemplatePackageManifest(sandbox)', previousValidation)
+  const pinAlignment = source.indexOf('const securityPins = alignTemplateSecurityPins({', targetInstall)
+  const pinReinstall = source.indexOf("label: 'verified exact npm security pin migration", pinAlignment)
   const overlayApply = source.indexOf('npmRuntime.applyInstalledSecurityOverlay(sandbox)', targetInstall)
   const baseAudit = source.indexOf('const baseVulnerabilityAudit = runPolicyVulnerabilityAudit({', baseInstall)
   const signatureAudit = source.indexOf("'audit', 'signatures'", overlayApply)
@@ -391,10 +400,14 @@ test('protected-base reconstruction uses the independent lock-digested npm runti
   // candidate 稽核在 overlay 與簽章稽核之後;裁決只擋 introduced(與 DS anchor 同一份 lib 實作)。
   assert.ok(
     baseInstall > 0
-      && baseInstall < baseAudit
+      && baseInstall < baseNormalization
+      && baseNormalization < baseAudit
       && baseAudit < previousValidation
-      && previousValidation < targetInstall
-      && targetInstall < overlayApply
+      && previousValidation < baseTemplateRead
+      && baseTemplateRead < targetInstall
+      && targetInstall < pinAlignment
+      && pinAlignment < pinReinstall
+      && pinReinstall < overlayApply
       && overlayApply < signatureAudit
       && signatureAudit < candidateAudit
       && candidateAudit < differential,
@@ -422,6 +435,139 @@ test('upgrade transaction blocks only findings the upgrade introduces and report
   ]), 'candidate', 'GOV-UPGRADE-DEPENDENCY-001'))
   assert.throws(() => assertNoIntroducedAuditFindings(introduced, { prefix: 'GOV-UPGRADE-DEPENDENCY-001', subject: 'upgrade to 0.1.0-beta.148', report: () => {} }), /GOV-UPGRADE-DEPENDENCY-001:upgrade to 0\.1\.0-beta\.148 introduces 1 vulnerability finding\(s\)[\s\S]*fast-uri/)
   assert.throws(() => parseAuditFindings('not json', 'candidate', 'GOV-UPGRADE-DEPENDENCY-001'), /GOV-UPGRADE-DEPENDENCY-001:candidate npm audit did not produce JSON/, 'a broken audit is never read as "no findings"')
+})
+
+// BL-197(workspace 2026-12-02 main 0fb0373 → 0.1.0-beta.158 被擋):consumer 提交的鎖檔沒跟上 package.json 的 overrides
+//(外掛 0.7.0 底下還是巢狀 glob 13.x;overrides 釘的 glob 14.0.3 要等 npm 重算鎖檔才生效)。下面三份通報取自 2026-12-03 以
+// npm 11.19.0 對同一棵合成樹實跑的 npm audit --json(只留比對用得到的欄位):
+//   提交的鎖檔(npm ci 原樣) → glob + minimatch,沒有外掛;
+//   同一棵樹以候選同一條 install 指令重算 → 外掛(via glob)+ glob;候選(升級後重算)→ 同上。
+// 紅:base 用提交的鎖檔 → 外掛被判 package-not-vulnerable-in-base(workspace 回報的同一句);綠:base 也重算 → 外掛是繼承的,不擋。
+const DOCGEN_PLUGIN = '@joshwooding/vite-plugin-react-docgen-typescript'
+const GLOB_QXR8 = Object.freeze({ source: 1250818, name: 'glob', dependency: 'glob', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate', range: '>=13.0.5 <=14.0.5' })
+const GLOB_3G3M = Object.freeze({ source: 1250742, name: 'glob', dependency: 'glob', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate', range: '>=9.0.0 <13.0.7' })
+const MINIMATCH_NESTED = Object.freeze({
+  name: 'minimatch', severity: 'moderate', isDirect: false, range: '7.0.0 - 11.0.7', nodes: [`node_modules/${DOCGEN_PLUGIN}/node_modules/minimatch`], effects: ['glob'],
+  via: [
+    { source: 1244623, name: 'minimatch', dependency: 'minimatch', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate', range: '>=7.0.0 <11.0.1' },
+    { source: 1251034, name: 'minimatch', dependency: 'minimatch', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate', range: '>=7.4.0 <=11.0.7' },
+  ],
+})
+const committedLockBaseAudit = () => upgradeAudit('protected-base', [
+  { name: 'glob', severity: 'moderate', isDirect: true, range: '9.0.0 - 14.0.5', nodes: [`node_modules/${DOCGEN_PLUGIN}/node_modules/glob`, 'node_modules/glob'], effects: [], via: [GLOB_3G3M, GLOB_QXR8, 'minimatch'] },
+  MINIMATCH_NESTED,
+])
+const recomputedLockAudit = (label) => upgradeAudit(label, [
+  { name: DOCGEN_PLUGIN, severity: 'moderate', isDirect: true, range: '0.8.0 - 0.9.0', nodes: [`node_modules/${DOCGEN_PLUGIN}`], effects: [], via: ['glob'] },
+  { name: 'glob', severity: 'moderate', isDirect: true, range: '13.0.5 - 14.0.5', nodes: ['node_modules/glob'], effects: [DOCGEN_PLUGIN], via: [GLOB_QXR8] },
+])
+
+test('BL-197: base and candidate are audited on the same basis — a stale committed lock no longer turns an inherited finding into an introduced one', () => {
+  const lines = []
+  const verdictOf = (base) => {
+    try {
+      assertNoIntroducedAuditFindings(diffAuditFindings(base, recomputedLockAudit('candidate'), { installedOverlayReceipt }), {
+        prefix: 'GOV-UPGRADE-DEPENDENCY-001', subject: 'upgrade to 0.1.0-beta.158', baseLabel: 'the consumer protected base', report: (line) => lines.push(line),
+      })
+      return null
+    } catch (error) {
+      return String(error.message)
+    }
+  }
+  // 紅(修之前的口徑):提交的鎖檔當 base → 外掛被判新引入,與 workspace 原文同形
+  assert.match(verdictOf(committedLockBaseAudit()), /introduces 1 vulnerability finding\(s\) that the consumer protected base does not have:\n {2}@joshwooding\/vite-plugin-react-docgen-typescript moderate 0\.8\.0 - 0\.9\.0\(package-not-vulnerable-in-base\)← \(經由其他套件\)$/)
+  // 綠(同一口徑):base 也以同一條 install 指令重算 → 外掛是繼承的,照印不擋
+  lines.length = 0
+  assert.equal(verdictOf(recomputedLockAudit('protected-base')), null)
+  assert.ok(lines.some((line) => line.includes(`繼承自 the consumer protected base(不擋`) && line.includes(DOCGEN_PLUGIN)))
+  // 對照:重算後的 base 照樣擋真正新增的
+  const withNew = upgradeAudit('candidate', [
+    { name: DOCGEN_PLUGIN, severity: 'moderate', isDirect: true, range: '0.8.0 - 0.9.0', nodes: [`node_modules/${DOCGEN_PLUGIN}`], effects: [], via: ['glob'] },
+    { name: 'glob', severity: 'moderate', isDirect: true, range: '13.0.5 - 14.0.5', nodes: ['node_modules/glob'], effects: [DOCGEN_PLUGIN], via: [GLOB_QXR8] },
+    { name: 'fast-uri', severity: 'high', isDirect: false, range: '<3.1.1', nodes: ['node_modules/fast-uri'], effects: [], via: [{ source: 1240200, name: 'fast-uri', dependency: 'fast-uri', url: 'https://github.com/advisories/GHSA-hrr3-gc8f-f4qj', severity: 'high', range: '<3.1.1' }] },
+  ])
+  assert.throws(
+    () => assertNoIntroducedAuditFindings(diffAuditFindings(recomputedLockAudit('protected-base'), withNew, { installedOverlayReceipt }), { prefix: 'GOV-UPGRADE-DEPENDENCY-001', subject: 'upgrade to 0.1.0-beta.158', baseLabel: 'the consumer protected base', report: () => {} }),
+    /introduces 1 vulnerability finding\(s\)[^\n]*:\n {2}fast-uri high <3\.1\.1\(package-not-vulnerable-in-base\)/,
+  )
+})
+
+// BL-194:範本管的安全釘版三方對照(B = base 已裝 DS 的範本、C = 目標版範本、X = consumer)。錨例 = workspace 2026-12-02:
+// main 的 overrides glob 14.0.3 / minimatch 11.0.4 = 157 範本給的值,158 範本改成 14.0.6 / 11.0.9,原本的交易不動它們。
+const RUNTIME_PINS = Object.freeze({ 'npm-runtime-brace-expansion-patch': 'npm:brace-expansion@5.0.12', 'npm-runtime-tar-patch': 'npm:tar@7.5.22' })
+const templateManifest = (overrides, runtimePins = RUNTIME_PINS) => ({ name: 'ds-product-template', devDependencies: { vite: '6.4.5', ...runtimePins }, overrides })
+test('BL-194: template-managed security pins follow the target template unless this repository owns the value', () => {
+  const base = templateManifest({ glob: '14.0.3', minimatch: '11.0.4', postcss: '8.5.23' })
+  const candidate = templateManifest({ 'cross-spawn': '7.1.2', glob: '14.0.6', minimatch: '11.0.9' })
+  const consumer = { name: 'workspace', dependencies: { '@qijenchen/design-system': '0.1.0-beta.158' }, devDependencies: { vite: '6.4.4', ...RUNTIME_PINS }, overrides: { glob: '14.0.3', minimatch: '11.0.4', postcss: '8.5.23', react: '19.2.1' } }
+  const aligned = alignTemplateSecurityPins({ consumer, baseTemplate: base, candidateTemplate: candidate, certifiedRuntimePins: RUNTIME_PINS })
+  // 綠:沒改過範本值的全部跟上(改、補、移除);consumer 自己的 react 與非修補層的 devDependencies(vite)不碰
+  assert.deepEqual(aligned.manifest.overrides, { glob: '14.0.6', minimatch: '11.0.9', react: '19.2.1', 'cross-spawn': '7.1.2' })
+  assert.equal(aligned.manifest.devDependencies.vite, '6.4.4')
+  assert.deepEqual(aligned.changes.map(({ field, key, to }) => `${field}.${key}=${to}`), ['overrides.cross-spawn=7.1.2', 'overrides.glob=14.0.6', 'overrides.minimatch=11.0.9', 'overrides.postcss=undefined'])
+  assert.equal(consumer.overrides.glob, '14.0.3', 'the input manifest is never mutated')
+  // 紅(修之前的行為 = 不對齊):同一份輸入,交易後 glob 仍是 14.0.3 —— 用「沒有目標範本」的路徑重現
+  const untouched = alignTemplateSecurityPins({ consumer, baseTemplate: base, candidateTemplate: null })
+  assert.equal(untouched.manifest.overrides.glob, '14.0.3')
+  assert.equal(untouched.changes.length, 0)
+  assert.match(untouched.notes[0], /ships no product-template payload/)
+  // consumer 自己改過 / 自己刪過 / base 太舊判不出 → 保留並說明
+  const owned = alignTemplateSecurityPins({ consumer: { ...consumer, overrides: { glob: '14.0.7', postcss: '8.5.24' } }, baseTemplate: base, candidateTemplate: candidate, certifiedRuntimePins: RUNTIME_PINS })
+  assert.deepEqual(owned.manifest.overrides, { glob: '14.0.7', postcss: '8.5.24', 'cross-spawn': '7.1.2' })
+  assert.ok(owned.notes.some((note) => note.includes('overrides.glob kept at "14.0.7"') && note.includes('changed it from the template value')))
+  assert.ok(owned.notes.some((note) => note.includes('overrides.minimatch kept at undefined') && note.includes('removed it')))
+  assert.ok(owned.notes.some((note) => note.includes('overrides.postcss kept at "8.5.24"')))
+  const unknownBase = alignTemplateSecurityPins({ consumer, baseTemplate: null, candidateTemplate: candidate, certifiedRuntimePins: RUNTIME_PINS })
+  assert.equal(unknownBase.manifest.overrides.glob, '14.0.3')
+  assert.equal(unknownBase.manifest.overrides['cross-spawn'], '7.1.2', 'a pin no template ever gave this repository is added')
+  assert.ok(unknownBase.notes.some((note) => note.includes('no product-template payload to tell')))
+})
+
+test('BL-194: npm-runtime overlay pins move only to a spec the protected-base runtime certifies', () => {
+  const nextTar = { ...RUNTIME_PINS, 'npm-runtime-tar-patch': 'npm:tar@7.5.24' }
+  const consumer = { devDependencies: { ...RUNTIME_PINS }, overrides: {} }
+  // 目標範本升 7.5.24,但 base 的 runtime 只認 7.5.22 → 保留 7.5.22(交易裡套修補層的是 base 的 runtime)
+  const held = alignTemplateSecurityPins({ consumer, baseTemplate: templateManifest({}), candidateTemplate: templateManifest({}, nextTar), certifiedRuntimePins: RUNTIME_PINS })
+  assert.equal(held.manifest.devDependencies['npm-runtime-tar-patch'], 'npm:tar@7.5.22')
+  assert.equal(held.changes.length, 0)
+  assert.ok(held.notes.some((note) => note.includes('does not certify')))
+  // base 的 runtime 認得 7.5.24 → 跟上
+  const moved = alignTemplateSecurityPins({ consumer, baseTemplate: templateManifest({}), candidateTemplate: templateManifest({}, nextTar), certifiedRuntimePins: nextTar })
+  assert.equal(moved.manifest.devDependencies['npm-runtime-tar-patch'], 'npm:tar@7.5.24')
+  // 範本不再給的修補層釘版不會被移除(runtime 契約要它)
+  const retired = alignTemplateSecurityPins({ consumer, baseTemplate: templateManifest({}), candidateTemplate: templateManifest({}, { 'npm-runtime-brace-expansion-patch': 'npm:brace-expansion@5.0.12' }), certifiedRuntimePins: RUNTIME_PINS })
+  assert.equal(retired.manifest.devDependencies['npm-runtime-tar-patch'], 'npm:tar@7.5.22')
+})
+
+test('BL-194: the installed product-template package.json is read through its content digest', () => {
+  const root = mkdtempSync(join(tmpdir(), 'bl194-payload-'))
+  try {
+    const payload = join(root, 'node_modules/@qijenchen/design-system/product-template')
+    mkdirSync(join(payload, 'blobs'), { recursive: true })
+    assert.equal(readInstalledTemplatePackageManifest(root), null, 'no payload (release before 0.1.0-beta.157) → null, not an error')
+    const body = Buffer.from(`${JSON.stringify(templateManifest({ glob: '14.0.6' }), null, 2)}\n`)
+    const digest = sha256(body)
+    writeFileSync(join(payload, 'blobs', `${digest}.blob`), body)
+    writeFileSync(join(payload, 'manifest.json'), JSON.stringify({ schemaVersion: 1, designSystemVersion: '0.1.0-beta.160', generatedBy: 'test', files: [{ path: 'package.json', sha256: digest, mode: '644' }] }))
+    assert.equal(readInstalledTemplatePackageManifest(root).overrides.glob, '14.0.6')
+    writeFileSync(join(payload, 'blobs', `${digest}.blob`), Buffer.from(body.toString('utf8').replace('14.0.6', '14.0.3')))
+    assert.throws(() => readInstalledTemplatePackageManifest(root), /GOV-UPGRADE-PIN-001: product-template package\.json differs from its manifest digest/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  // 真 payload(這一版 repo 生成的那一份)讀得出範本的 overrides 與修補層釘版
+  const repoRoot = mkdtempSync(join(tmpdir(), 'bl194-real-'))
+  try {
+    const target = join(repoRoot, 'node_modules/@qijenchen/design-system')
+    mkdirSync(target, { recursive: true })
+    cpSync(join(import.meta.dirname, '../packages/design-system/product-template'), join(target, 'product-template'), { recursive: true })
+    const real = readInstalledTemplatePackageManifest(repoRoot)
+    const templateSource = JSON.parse(readFileSync(join(import.meta.dirname, '../template/ds-product-template/package.json'), 'utf8'))
+    assert.deepEqual(real.overrides, templateSource.overrides)
+    assert.equal(real.devDependencies['npm-runtime-tar-patch'], templateSource.devDependencies['npm-runtime-tar-patch'])
+  } finally {
+    rmSync(repoRoot, { recursive: true, force: true })
+  }
 })
 
 // 2026-11-28 workspace 0.1.0-beta.151 → 152 被擋(GOV-UPGRADE-DEPENDENCY-001 brace-expansion / tar package-not-vulnerable-in-base):

@@ -71,6 +71,12 @@ const NPM_RUNTIME_SECONDARY_OVERLAY_TARGET = 'node_modules/tar'
 // 一般安裝、發版安裝、consumer 同步一律只接受現行版本;下載白名單與 lock 完整性檢查照舊。
 const NPM_RUNTIME_OVERLAY_HISTORICAL_VERSIONS = Object.freeze(['5.0.9'])
 const overlaySpecFor = (version) => `npm:${NPM_RUNTIME_OVERLAY_PACKAGE}@${version}`
+// BL-194(2026-12-03):本版 runtime 認證的 package.json 修補層釘版(別名 → 規格)。升級交易把下游的釘版對齊新版範本時,
+// 只有新範本的釘版是這一份(現行 protected base 的 runtime 認得、裝得起來、驗得過)才改;不是就保留下游原值,由新版自己接受。
+export const NPM_RUNTIME_CERTIFIED_OVERLAY_PINS = Object.freeze({
+  [NPM_RUNTIME_OVERLAY_ALIAS]: NPM_RUNTIME_OVERLAY_SPEC,
+  [NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS]: NPM_RUNTIME_SECONDARY_OVERLAY_SPEC,
+})
 
 const invariant = (condition, message) => {
   if (!condition) throw new Error(`GOV-NPM-RUNTIME-001:${message}`)

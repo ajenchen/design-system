@@ -331,6 +331,10 @@ if (mode === 'install-failure') {
 }
 const ds = path.join(process.cwd(), 'node_modules/@qijenchen/design-system')
 const sb = path.join(process.cwd(), 'node_modules/@qijenchen/storybook-config')
+// Like npm: \`install <spec>…\` changes the named packages; a bare \`install\` (the protected-base lock normalization, BL-197,
+// and the security-pin re-install, BL-194) only recomputes the lock and keeps every installed version.
+const installSpecs = process.argv.slice(3).filter((arg) => !arg.startsWith('-'))
+if (process.argv[2] === 'install' && installSpecs.length === 0) process.exit(0)
 const isUpgradeInstall = process.argv[2] === 'install'
 const selectedDsPackage = isUpgradeInstall ? fixture.FAKE_DS_PACKAGE : fixture.FAKE_PREVIOUS_DS_PACKAGE
 const selectedDsCanonical = isUpgradeInstall ? fixture.FAKE_DS_CANONICAL : fixture.FAKE_PREVIOUS_DS_CANONICAL
