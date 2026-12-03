@@ -57,7 +57,7 @@ import { cellDrawsNavigateShell, cellHasOpenTarget, isNavigateValuedType, titleC
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ItemInlineActionButton, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemInlineActionButton, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
 import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
@@ -4754,7 +4754,7 @@ function DataTableInner<TData>(
         aria-sort={sortDir === 'asc' ? 'ascending' : sortDir === 'desc' ? 'descending' : 'none'}
         className={cn(
           // **Inline action canonical**(2026-05-05 v2):header 用 `flex items-center`,排序區 ↔ ⌄ 的 8px
-          // (inline-action.spec.md SSOT `gap-2`)由 ⌄ 外層揭示時自己帶(`ml-2`,見下方 ⌄ 註解;2026-10-28 前寫在這一層的 `gap-2`),
+          // (inline-action.spec.md SSOT `gap-2`)寫在這一層;⌄ 收起時由 ItemSuffix 自己抵掉(2026-12-03 BL-221,見下方 ⌄ 註解),
           // more action 為 inline shrink-0 sibling 而非
           // absolute → hover 顯時佔位 → label 自動讓出空間給 sort + more,**不再重疊**(對齊
           // user 圖示質疑 + Notion / Airtable header layout 共識)。
@@ -4765,7 +4765,7 @@ function DataTableInner<TData>(
           // (main 也如此,resize-handle.spec.md 寫的是「跨 boundary 抓得到」)。缺陷 E 的「hover ⌄ 選單撐大釘選面板 max-content」
           // 修正靠的是 columnSizeStyle 給的 inline width / minWidth / maxWidth 固定寬,不是裁切;下面的 `min-w-0` 只是保險
           // (inline minWidth 一定蓋過它)。label 截斷由 TruncatedText 自管。閘:pinned-resize R3。
-          'group relative flex items-center text-fg-secondary font-normal shrink-0 min-w-0 select-none',
+          'group group/column-header relative flex items-center gap-2 text-fg-secondary font-normal shrink-0 min-w-0 select-none',
           fieldDisplayTextClass(size),
           // **表頭一律靠左,不跟著欄位的 align 走**(2026-09-04 user 拍板:「header 的規格就是要一致,
           // 只有內容會置右」)。表頭是結構標籤,一整列標題對齊同一條左緣才掃得順;數值右對齊的目的是
@@ -4842,31 +4842,27 @@ function DataTableInner<TData>(
           {priorityDescription && <span id={priorityDescriptionId} hidden>{priorityDescription}</span>}
         </div>
         {/* 右區:⌄ menu(滑過整格 / 格裡有鍵盤焦點 / 選單開著才顯;**不顯示時不佔位**)
-            **Layout canonical**(2026-05-06 v3 user explicit rule):不顯示時不佔位,label 取得整個 header width;
-            顯示時佔位(寬同前;label 自然 truncate 讓位)。對齊 Notion(hover-row reveal action,inline action 不佔靜態 layout)/ Linear / Airtable。
-            **收起 = 寬 0 + 透明 + 裁掉,不是 display:none**(2026-10-28,待辦總帳 R1b-DT1):
-            - 鍵盤那一條用 `:focus-visible`(`group-has-[:focus-visible]`;排除 `[data-pointer-focus]`,3f G-16),不用 focus-within —— 滑鼠點過排序區後 focus-within 會一直成立,
-              ⌄ 留到焦點離開(r1b DT-06 同族;理由的住所 = `../../patterns/element-anatomy/item-anatomy.tsx` `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)。
-            - 2026-10-21 實測:display 揭示 + `:focus-visible`,Tab 從排序區移到 ⌄ 的那一下群組裡一時沒有 :focus-visible → ⌄ 變 display:none →
-              焦點掉到 <body>。收起改成「寬 0」:節點一直在版面裡、一直可聚焦,Tab 到它的那一刻群組就有 :focus-visible、立刻展開。
-            - 排序區 ↔ ⌄ 的 8px(inline-action.spec.md `gap-2`)只在展開時由這一層帶(`ml-2`),收起時 0 —— 同一段距離只由一層給,
-              不在外層留 gap(寬 0 的節點仍會吃到 flex gap)。
+            **Layout canonical**(2026-05-06 v3 user explicit rule):不顯示時不佔位,label 取得整個 header width;顯示時 label 截斷讓位。
+            2026-12-03 起整個 DS 的「滑過才出現的列尾後綴」同一條規則、同一份實作(BL-221):這裡改用 `ItemSuffix hoverReveal hoverGroup="column-header"`,
+            規則與一手對照在 `../../patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」。
+            對照:不佔 = MUI X 表頭選單鈕 `width: 0`、滑過 / 焦點 / 選單開著 `width: 'auto'`
+            (https://github.com/mui/mui-x/blob/5f6a93fde7954fe1105cb36598e5828d0d97056f/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L546-L557);
+            預留 = AG Grid 舊版表頭選單鈕只切透明度
+            (https://github.com/ag-grid/ag-grid/blob/873c67c04ac78c746e62696460a1e13816bb03e6/packages/ag-grid-community/src/theming/core/css/_header.css#L157-L165)、
+            Material(MDC Web)表頭排序鈕只切透明度
+            (https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-data-table/_data-table-header-cell-checkbox-sorting.scss#L82-L92)——
+            業界兩派都有,DS 照 user 規則選不佔。
+            **收起 = 寬 0 + 透明 + 裁掉,不是 display:none**(2026-10-28,待辦總帳 R1b-DT1):2026-10-21 實測 display 揭示 + `:focus-visible`,
+              Tab 從排序區移到 ⌄ 的那一下群組裡一時沒有 :focus-visible → ⌄ 變 display:none → 焦點掉到 <body>。寬 0 的節點一直可聚焦,Tab 到就展開。
+              鍵盤條件排除 `[data-pointer-focus]`(3f G-16),不用 focus-within(r1b DT-06;理由住 item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` JSDoc)。
+            排序區 ↔ ⌄ 的 8px = 本格的 `gap-2`,收起時 ItemSuffix 以負 margin 抵掉(寬 0 的節點仍會吃到 flex gap)。
             ItemInlineActionButton asChild-compatible,size="md" 因 header 不在 RowSizeProvider。 */}
         {/* `data-col-menu`:讓左側排序區用 `:has(~[data-col-menu]:hover)` 認出「指標在本欄 ⌄ 上」,保留自己的 hover 字色(巢狀 hover,見排序區 className 註解)。
-            選單沒有任何項目(`columnMenu` 是空的)→ 整個外層不畫:沒有 ⌄,滑過 / 聚焦時也不給下面那 8px(2026-11-27,workspace H42;修前一律畫,點開是空選單)。 */}
-        {/* @layout-space-magic-ok: 排序區 ↔ ⌄ 8px(inline-action.spec.md:93「**間距**:`gap-2`(8px)」;ml-2 = 同一個 8px,只在展開時給) */}
-        {columnMenu.length > 0 && <div data-col-menu className={cn(
-          'shrink-0 inline-flex w-0 overflow-hidden opacity-0',
-          // @layout-space-magic-ok: 排序區 ↔ ⌄ 8px(inline-action.spec.md:93「**間距**:`gap-2`(8px)」;ml-2 = 同一個 8px,只在展開時給)
-          'group-hover:w-auto group-hover:ml-2 group-hover:overflow-visible group-hover:opacity-100',
-          // @layout-space-magic-ok: 排序區 ↔ ⌄ 8px(inline-action.spec.md:93「**間距**:`gap-2`(8px)」;ml-2 = 同一個 8px,只在展開時給)
-          'group-has-[:focus-visible:not([data-pointer-focus])]:w-auto group-has-[:focus-visible:not([data-pointer-focus])]:ml-2 group-has-[:focus-visible:not([data-pointer-focus])]:overflow-visible group-has-[:focus-visible:not([data-pointer-focus])]:opacity-100',
-          // @layout-space-magic-ok: 排序區 ↔ ⌄ 8px(inline-action.spec.md:93「**間距**:`gap-2`(8px)」;ml-2 = 同一個 8px,只在展開時給)
-          'has-[[data-state=open]]:w-auto has-[[data-state=open]]:ml-2 has-[[data-state=open]]:overflow-visible has-[[data-state=open]]:opacity-100',
-          // 沒有滑過能力的裝置(觸控)不另外處理,跟桌機同一套 —— user 2026-09-26 對「手機上滑過才出現的按鈕」已決「先維持」、不客製
-          // (governance/planning/2026-09-25-interaction-and-hover-remediation.md 的 L11 那一列,含原話)。2026-11-12 AI 曾在這裡加過
-          // 「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。觸控上取消排序走排序面板。
-        )}>
+            選單沒有任何項目(`columnMenu` 是空的)→ 整個外層不畫:沒有 ⌄,滑過 / 聚焦時也不給下面那 8px(2026-11-27,workspace H42;修前一律畫,點開是空選單)。
+            沒有滑過能力的裝置(觸控)不另外處理,跟桌機同一套 —— user 2026-09-26 對「手機上滑過才出現的按鈕」已決「先維持」、不客製
+            (governance/planning/2026-09-25-interaction-and-hover-remediation.md 的 L11 那一列,含原話)。2026-11-12 AI 曾在這裡加過
+            「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。觸控上取消排序走排序面板。 */}
+        {columnMenu.length > 0 && <ItemSuffix data-col-menu="" hoverReveal hoverGroup="column-header">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <ItemInlineActionButton
@@ -4889,7 +4885,7 @@ function DataTableInner<TData>(
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>}
+        </ItemSuffix>}
         {/* Header divider + resize handle(2026-05-06 v11,**2026-05-10 H2+H3 重構**):
             - **2026-05-10 split**(per user 抓:pinned 欄位右邊分隔線無法 resize(轉述)):
               `showDivider` 只 gate **idle 的 1px line**(panel boundary col 的 idle 線由凍結邊界線

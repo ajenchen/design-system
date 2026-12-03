@@ -272,8 +272,8 @@ const noHoverMediaHits = (source, options) => codeHits(source, NO_HOVER_MEDIA, {
 /** 2026-11-12 c78b35e1 加在 data-table.tsx `[data-col-menu]` 的那一行原文(2026-11-14 1859b728 收回)—— 對照組的主角 */
 const C78B35E1_TOUCH_REVEAL_LINE = "          '[@media(hover:none)]:w-auto [@media(hover:none)]:ml-2 [@media(hover:none)]:overflow-visible [@media(hover:none)]:opacity-100',"
 const DATA_TABLE_SOURCE = 'packages/design-system/src/components/DataTable/data-table.tsx'
-/** data-table.tsx 裡 ⌄ 外層那一行的開頭(真檔對照把上面那一行塞在它後面) */
-const COLUMN_MENU_ANCHOR = '<div data-col-menu className={cn('
+/** data-table.tsx 裡 ⌄ 外層那一行的開頭(真檔對照把上面那一行塞在它後面;2026-12-03 BL-221 起外層是 ItemSuffix) */
+const COLUMN_MENU_ANCHOR = '<ItemSuffix data-col-menu'
 
 /** 儀器對照組:假原始碼字串餵同一支 noHoverMediaHits —— 該抓的要指名到行號與命中的字,不該抓的要 0 個;再用真檔驗一次 */
 function noHoverSelfCheck(readSource = (rel) => readFileSync(join(ROOT, rel), 'utf8')) {
