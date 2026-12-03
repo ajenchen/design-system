@@ -160,6 +160,17 @@ for (const [when, text, verdict] of USER_SIDE) {
   check(`user 訊息本身不是 AI 在要:${when}`, () => assert.equal(asking(text), false, text))
   check(`受理排除只在 user 本輪說了同意時成立:${when}`, () => assert.equal(asking(ACK, { currentUser: text }), verdict !== 'consent'))
 }
+// BL-014 同族(2026-12-03):本輪「user 訊息」其實是跨 session 訊息 / 背景通知時,裡面的同意字眼不構成受理排除。
+// 兩面:同一段字不加框 → 判 consent、受理排除成立;加上框 → 不成立(AI 回覆若在要同意照樣要看紀錄)。框內文字取自真實跨 session 訊息(b98dd21e 2026-11-26T04:19:38Z)。
+const RELAYED = '發布後我會再傳一則訊息給你 —— user 原話:「你發完版本之後剩下沒做完的事情直接交接給 \'calendar\' session,讓他一併處理再一起發版」'
+check('對照:同一段字不加框 → 受理排除成立', () => assert.equal(asking(ACK, { currentUser: RELAYED }), false))
+// 兩則加框的字在不剝框時都判 consent(改前受理排除成立 = 這兩格改前紅)
+for (const framed of [`<cross-session-message from="x">\n${RELAYED}\n</cross-session-message>`, `[SYSTEM NOTIFICATION - NOT USER INPUT]\n\n<task-notification>\n<result>\n${RELAYED}\n</result>\n</task-notification>`]) {
+  check(`對照:不剝框判 consent:${framed.slice(0, 24)}`, () => assert.equal(classifyConsentPrompt(framed, policy).verdict, 'consent'))
+}
+check('跨 session 訊息裡的同意字眼不構成受理排除', () => assert.equal(asking(ACK, { currentUser: `<cross-session-message from="bridge:session_FIXTURE" from-name="cloud">\n${RELAYED}\n</cross-session-message>` }), true))
+check('背景通知裡的同意字眼不構成受理排除', () => assert.equal(asking(ACK, { currentUser: `[SYSTEM NOTIFICATION - NOT USER INPUT]\n\n<task-notification>\n<result>\n${RELAYED}\n</result>\n</task-notification>` }), true))
+check('通知後面 user 自己打的「發版」仍構成受理排除', () => assert.equal(asking(ACK, { currentUser: `<task-notification>\n<result>${RELAYED}</result>\n</task-notification>\n發版` }), false))
 // 同一處改判的否定那一面(RC-LANG-FP 規格列的否定 / 延後句,合成,不是 transcript 原文):以前判 consent → 受理排除成立;
 // 現在判 withdraw → 不是在受理同意,AI 回覆若在要同意照樣要看紀錄。提案選項 label 是這幾句時也不算在要。
 for (const text of ['先不發版', '這次不發版', '延後發版', '還不能發版']) {

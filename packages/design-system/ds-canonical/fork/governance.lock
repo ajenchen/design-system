@@ -919,7 +919,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "b4500d1bd971a81e651c9a9536bf401d143773c3a32efa529aef01146e1499c8",
+      "sha256": "ddc58de4b6f9d79e60f8395f1f1c67b957022ec3cd1eb5a4996b3bd35b1faa55",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1455,7 +1455,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/approval-evidence.mjs",
-      "sha256": "c52486d4398df2b95381fc34dae9ba55b0756e1048a0abcdd96b3a9c8ae6c426",
+      "sha256": "1426d71203e9b8b864d8e426be89afe5d0e231edc8d6ac784e55ccfcdd66ef07",
       "source": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
       "classification": null,
       "destination": null

@@ -50,6 +50,8 @@ import {
   runVulnerabilityAuditUnderPolicy,
   GOVERNANCE_VULNERABILITY_POLICIES,
   isTransientAdvisoryEndpointFailure,
+  isTransientInstallFailure,
+  runClosedInstallStepWithTransientRetry,
   acceptsHistoricalNpmOverlay,
   runVerifiedHighVulnerabilityAudit,
 } from './lib/governance-dependency-bootstrap.mjs'
@@ -747,6 +749,58 @@ test('platform and command contract is closed and native Windows is unsupported'
   assert.doesNotMatch(source, /node_modules\/npm\/bin\/npm-cli\.js/)
   assert.match(bootstrapSource, /stdio: \['inherit', 2, 'inherit'\]/)
   assert.doesNotMatch(bootstrapSource, /stdio: 'inherit'/)
+})
+
+test('npm ci transient network failures retry, everything else fails closed on the first run (BL-121)', () => {
+  // 0.1.0-beta.157 / 159:main CI 在任何閘跑之前死在 npm ci 的 EIDLETIMEOUT。判定兩面 + 包裝兩面。
+  const idle = 'npm error code EIDLETIMEOUT\nnpm error Idle timeout reached for host `registry.npmjs.org:443`\n'
+  const lockMismatch = 'npm error code EUSAGE\nnpm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync.\n'
+  // 純判定
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: idle }), true)
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: 'npm error code ECONNRESET\nnpm error network aborted' }), true)
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: 'npm error code E503\nnpm error 503 Service Unavailable - GET https://registry.npmjs.org/x' }), true)
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: lockMismatch }), false, '鎖檔對不上不是網路錯誤')
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: 'npm error code EINTEGRITY\nnpm error sha512 mismatch (ECONNRESET in an unrelated line)' }), false, '完整性不符即使同時出現網路字樣也不重試')
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: 'npm error code E401' }), false)
+  assert.equal(isTransientInstallFailure({ status: 0, stderr: idle }), false)
+  assert.equal(isTransientInstallFailure({ error: new Error('spawnSync ETIMEDOUT'), status: null, stderr: idle }), false, 'spawn 錯誤(含逾時)不重試')
+  assert.equal(isTransientInstallFailure(null), false)
+  const scripted = (outcomes) => {
+    const calls = []; const sleeps = []; const lines = []; const forwarded = []
+    const runner = (command, args, options) => {
+      calls.push(options)
+      const outcome = outcomes[Math.min(calls.length - 1, outcomes.length - 1)]
+      return { status: outcome === 'ok' ? 0 : 1, stderr: outcome === 'ok' ? '' : outcome }
+    }
+    const run = () => runClosedInstallStepWithTransientRetry('npm-fixture', ['ci'], {
+      root: process.cwd(), environment: {}, errorPrefix: 'GOV-INSTALL-RETRY-TEST', runner,
+      sleep: (ms) => sleeps.push(ms), report: (line) => lines.push(line), forwardStderr: (text) => forwarded.push(text),
+    })
+    return { run, calls, sleeps, lines, forwarded }
+  }
+  // 該重試:第一次 EIDLETIMEOUT、第二次成功 → 只跑 2 次、退避 2s、警語一行、stderr 原樣轉印、stdout 仍走 fd 2
+  const flaky = scripted([idle, 'ok'])
+  assert.equal(flaky.run().status, 0)
+  assert.equal(flaky.calls.length, 2)
+  assert.deepEqual(flaky.sleeps, [2_000])
+  assert.equal(flaky.lines.length, 1)
+  assert.match(flaky.lines[0], /npm ci 暫時性網路錯誤 EIDLETIMEOUT\(第 1\/3 次\)/)
+  assert.deepEqual(flaky.forwarded, [idle])
+  assert.deepEqual(flaky.calls[0].stdio, ['inherit', 2, 'pipe'])
+  // 不該重試:鎖檔對不上 → 一次就紅、不睡、不警語
+  const mismatch = scripted([lockMismatch, 'ok'])
+  assert.throws(() => mismatch.run(), /failed with exit 1/)
+  assert.equal(mismatch.calls.length, 1)
+  assert.deepEqual(mismatch.sleeps, [])
+  // 用盡:三次都 EIDLETIMEOUT → fail closed、不跑第四次
+  const dead = scripted([idle, idle, idle, 'ok'])
+  assert.throws(() => dead.run(), /failed with exit 1/)
+  assert.equal(dead.calls.length, 3)
+  assert.deepEqual(dead.sleeps, [2_000, 4_000])
+  assert.match(dead.lines.at(-1), /重試 3 次仍失敗/)
+  // 安裝那一步真的走包裝(不是平行實作)
+  const bootstrapSource = readFileSync('scripts/lib/governance-dependency-bootstrap.mjs', 'utf8')
+  assert.match(bootstrapSource, /index === 0\) \{[\s\S]{0,200}runClosedInstallStepWithTransientRetry\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, args\)/)
 })
 
 test('bootstrap npm chatter never enters the parent machine-readable stdout', () => {

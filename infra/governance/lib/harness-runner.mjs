@@ -734,6 +734,39 @@ export function executeHarnessCommand(argv, {
   })
 }
 
+// 夜間 workflow 一段一個 job(2026-12-03,BL-055):每條 pairedMeta lane 是一段(段名 = lane id),
+// 其餘全部 harness 指令合成一段 HARNESS_REST_PART。原本整份在同一個 job 循序跑:7 條 meta lane 的外層上限合計
+// 加非 meta 保留 = 355 分,貼 GitHub 單一 job 上限 360,lane 裝不下(2026-11-30 夜間 6 條撞預算)。
+// 分段跑只回報那一段,**不發 All-Harness 收據** —— 收據只認同一個行程裡跑完整份的摘要(README「只有 runner 本身…
+// 實際返回完整 PASS 後」;clone / 事後拼起來的摘要都不准發行),所以各 job 的摘要不合併成收據;夜間 run 的結論
+// 由 GitHub 對整個 run 的判定給(任一段紅 = run 紅)。段的切法只住這裡,workflow 的 matrix 由
+// infra/governance/test/harness-registry.test.mjs 對照本函式逐段比(多 / 少 / 上限不夠都紅)。
+export const HARNESS_REST_PART = 'non-meta'
+
+function harnessPartOfItem(item, laneIdByKey) {
+  return laneIdByKey.get(commandKey(item.argv)) ?? HARNESS_REST_PART
+}
+
+function laneIdsByCommandKey(registry, root) {
+  const inventory = readHarnessSourceInventory(resolve(root, registry.sourceInventory.path))
+  const lanes = inventory.pairedMeta.lanes.map(lane => lane.id)
+  invariant(!lanes.includes(HARNESS_REST_PART), `pairedMeta lane id ${HARNESS_REST_PART} collides with the Harness rest part`)
+  return new Map(lanes.map(id => [commandKey(gateMetaLaneCommand(id)), id]))
+}
+
+/** 每一段:{ part, commands(argv 陣列,執行順序), timeoutMs(段內每支外層上限的和 = 這一段最久會跑多久) }。順序 = lane 宣告順序,最後是 rest。 */
+export function harnessExecutionParts(registry, { repoRoot } = {}) {
+  const root = repoRoot ?? DEFAULT_REPO_ROOT
+  const plan = buildHarnessExecutionPlan(registry, { repoRoot: root })
+  const laneIdByKey = laneIdsByCommandKey(registry, root)
+  const parts = new Map([...laneIdByKey.values()].map(id => [id, []]))
+  parts.set(HARNESS_REST_PART, [])
+  for (const item of plan) parts.get(harnessPartOfItem(item, laneIdByKey)).push(item)
+  return [...parts]
+    .filter(([, items]) => items.length > 0)
+    .map(([part, items]) => ({ part, commands: items.map(item => [...item.argv]), timeoutMs: items.reduce((sum, item) => sum + item.timeoutMs, 0) }))
+}
+
 function certificationOutcome(entry, localHarnessStatus) {
   if (entry.certificationClaim === 'not-certified') return 'not-certified'
   if (entry.certificationClaim === 'external-readback-required') return 'external-readback-required'
@@ -745,6 +778,7 @@ export async function runHarnessRegistry({
   repoRoot,
   execute = executeHarnessCommand,
   onCommandStart = () => {},
+  part = null,
 } = {}) {
   const executionStartedAt = new Date()
   invariant(typeof repoRoot === 'string' && repoRoot.length > 0, 'Harness runner requires an explicit repository root')
@@ -762,6 +796,12 @@ export async function runHarnessRegistry({
     harnessRegistryBytes: registryBytes,
   })
   const plan = buildHarnessExecutionPlan(registry, { repoRoot })
+  const laneIdByKey = laneIdsByCommandKey(registry, repoRoot)
+  const selected = part === null ? plan : plan.filter(item => harnessPartOfItem(item, laneIdByKey) === part)
+  invariant(
+    part === null || (typeof part === 'string' && selected.length > 0),
+    `Harness part ${JSON.stringify(part)} is not a registered part(${[...new Set(plan.map(item => harnessPartOfItem(item, laneIdByKey)))].join(', ')})`,
+  )
   const registeredSourcePaths = deriveAllHarnessLocalSourcePaths(plan)
   const localSourceProjection = captureLocalSourceProjection(repoRoot, registeredSourcePaths)
   const sourceIdentityByPath = new Map(registeredSourcePaths.map(path => [
@@ -770,9 +810,9 @@ export async function runHarnessRegistry({
   ]))
   const callerWorktree = captureGitVisibleWorktree(repoRoot)
   const commandResults = []
-  for (let index = 0; index < plan.length; index += 1) {
-    const item = plan[index]
-    onCommandStart({ index, total: plan.length, ...item })
+  for (let index = 0; index < selected.length; index += 1) {
+    const item = selected[index]
+    onCommandStart({ index, total: selected.length, ...item })
     assertRepoFileIdentity(repoRoot, registryIdentity, 'Harness registry')
     assertRepoFileIdentity(repoRoot, inventoryIdentity, 'Harness source inventory')
     assertRepoFileIdentity(repoRoot, item.entrypointIdentity, 'Harness command entrypoint')
@@ -815,8 +855,11 @@ export async function runHarnessRegistry({
     ...commandResults.filter(result => result.status === 'passed').flatMap(result => result.sourcePaths),
     ...HARNESS_STATIC_AUTHORITY_SOURCE_PATHS,
   ])].sort()
-  const entries = registry.entries.map(entry => {
-    const localHarnessStatus = entry.commands.every(argv => resultByArgv.get(commandKey(argv))?.status === 'passed')
+  // 分段跑:只列這一段有跑到指令的 entry,狀態只看這一段跑到的那幾支(摘要帶 part,不發收據)
+  const reportedEntries = part === null ? registry.entries : registry.entries.filter(entry => entry.commands.some(argv => resultByArgv.has(commandKey(argv))))
+  const entries = reportedEntries.map(entry => {
+    const localHarnessStatus = entry.commands.filter(argv => part === null || resultByArgv.has(commandKey(argv)))
+      .every(argv => resultByArgv.get(commandKey(argv))?.status === 'passed')
       ? 'passed'
       : 'failed'
     return {
@@ -836,7 +879,7 @@ export async function runHarnessRegistry({
     status: commandResults.every(result => result.status === 'passed') ? 'passed' : 'failed',
     registeredCommandCount: registry.entries.reduce((count, entry) => count + entry.commands.length, 0),
     executedCommandCount: commandResults.length,
-    deduplicatedCommandCount: registry.entries.reduce((count, entry) => count + entry.commands.length, 0) - commandResults.length,
+    deduplicatedCommandCount: registry.entries.reduce((count, entry) => count + entry.commands.length, 0) - plan.length,
     registeredLocalSourceCount: registeredSourcePaths.length,
     passedLocalSourceCount: passedSourcePaths.length,
     localSourceProjection,
@@ -847,8 +890,9 @@ export async function runHarnessRegistry({
     externalClaimsPreserved: true,
     commands: commandResults,
     entries,
+    ...(part === null ? {} : { part }),
   }
-  if (execute === executeHarnessCommand && summary.status === 'passed') {
+  if (part === null && execute === executeHarnessCommand && summary.status === 'passed') {
     assertGitVisibleWorktreeUnchanged(repoRoot, callerWorktree, { label: 'Harness receipt issuance' })
     const subject = harnessReceiptSubject(repoRoot)
     RECEIPT_ELIGIBLE_RUN_SUMMARIES.set(summary, {

@@ -19,7 +19,18 @@
 # ── 不得靜默 ───────────────────────────────────────────────────────────────
 # 偵測到發版意圖卻不受理時**必須印出來**。靜默丟棄比擋下來更糟:user 以為講過了,
 # agent 以為沒講,於是 user 再講一次、再一次 —— 那正是他連續兩天暴怒的原因。
+#
+# ── 輸出走 governanceContext 外殼(BL-014 / BL-130,2026-12-03)──────────────────────
+# 本 hook 在 registrations.json 是 outputMode governance-context:入口只收一個
+# {"governanceContext":{"hookEventName":"UserPromptSubmit","message":…}} 物件。原本直接 echo 中文提示,入口判
+# PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(提示沒送到、這次檢查記成沒做)—— 只在 prompt 有發版字眼時才會
+# 印東西,所以看起來是「間歇」發生(BL-130:跨 session 訊息提到發版時)。收據本身照常落地,壞的只有提示。
+#
+# ── 代理訊息 / 背景通知不算 user 說的(BL-014)──────────────────────────────────
+# 判準 CLI 先剝掉 release-workflow.json nonUserFrames / nonUserPreambles 列的框(task-notification、跨 session 訊息、
+# 代理訊息…),整則都是框 → `not-user`:不落地、不撤回;全文判成同意或撤回時說一聲,其餘安靜。
 set -u
+emit() { jq -cn --arg msg "$1" '{governanceContext:{hookEventName:"UserPromptSubmit",message:$msg}}'; }
 INPUT=$(cat 2>/dev/null || echo '{}')
 PROMPT=$(printf '%s' "$INPUT" | jq -r '.prompt // ""' 2>/dev/null || echo "")
 [ -z "$PROMPT" ] && exit 0
@@ -43,40 +54,46 @@ REASON=${VERDICT#*	}
 BRANCH=$(git -C "$ROOT" branch --show-current 2>/dev/null || echo "")
 
 case "$KIND" in
+  not-user)
+    case "$REASON" in
+      consent|withdraw)
+        emit "ℹ️ 這則是代理 / 背景通知 / 跨 session 訊息(不是 user 打的字),其中的發版字眼**不記錄為同意、也不撤回**。" ;;
+    esac
+    ;;
   withdraw)
     OUT=$(cd "$REPO_ROOT" && node "$ORCH" withdraw 2>/dev/null || echo "")
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_WITHDRAWN; then
-      echo "🛑 已撤回發版同意(${REASON});release:auto 會停在預覽階段。"
+      emit "🛑 已撤回發版同意(${REASON});release:auto 會停在預覽階段。"
     else
-      echo "🛑 偵測到「不要發版」但本來就沒有有效同意,無需撤回。"
+      emit "🛑 偵測到「不要發版」但本來就沒有有效同意,無需撤回。"
     fi
     ;;
   deferred)
     # 條件/延後的說法(等我看完再發版 / 確認完再發版)。不記錄也不撤回,但一定要出聲 ——
     # 這道閘存在的理由就是「user 看過預覽、確認過,才發」,把條件句當成現在就發等於自廢。
-    echo "⏸ 偵測到發版字眼,但判為**條件或延後**的說法(${REASON}),**未記錄為同意**。等你確認完再說一次「發版」即可。"
+    emit "⏸ 偵測到發版字眼,但判為**條件或延後**的說法(${REASON}),**未記錄為同意**。等你確認完再說一次「發版」即可。"
     ;;
   question)
     # 保守側:不記錄也不撤回。但一定要說出來,否則 user 會以為自己已經授權了。
-    echo "❓ 偵測到發版相關字眼,但判為問句(${REASON}),**未記錄為同意**。若這是要我發版,直接說「發版」即可。"
+    emit "❓ 偵測到發版相關字眼,但判為問句(${REASON}),**未記錄為同意**。若這是要我發版,直接說「發版」即可。"
     ;;
   mention)
     # 只是提到(上次發版後的異動 / 已發布的元件…)。不記錄也不撤回;同樣要出聲 ——
     # 判準刻意保守(「發版到 npm」也會落在這裡),靜默的話 user 會以為自己已經授權了(2026-11-21 RC-LANG-FP)。
-    echo "ℹ️ 偵測到發版字眼,但判為只是提到(${REASON}),**未記錄為同意**。若這是要我發版,直接說「發版」即可。"
+    emit "ℹ️ 偵測到發版字眼,但判為只是提到(${REASON}),**未記錄為同意**。若這是要我發版,直接說「發版」即可。"
     ;;
   consent)
     if [ "$BRANCH" = "main" ]; then
-      echo "⚠️ 目前在 main,發版同意只在工作分支上記錄;請先切到工作分支。"
+      emit "⚠️ 目前在 main,發版同意只在工作分支上記錄;請先切到工作分支。"
       exit 0
     fi
     # --source hook-user-prompt:這一句是 user 當場打進對話的,不是 agent 事後宣稱的。
     # 兩條路的判準相同,但可信度不同,收據要記得下這個差別(2026-09-21)。
     OUT=$(cd "$REPO_ROOT" && node "$ORCH" consent --quote "$PROMPT" --branch "$BRANCH" --source hook-user-prompt 2>&1 || echo "")
     if printf '%s' "$OUT" | grep -q RELEASE_CONSENT_RECORDED; then
-      echo "✅ 已記錄發版同意(綁「你看過的預覽內容」,不綁 commit 也不綁分支)。版號 bump、CI 修正、換分支都不需要再講一次;只有預覽看得見的內容變了才需要重新確認。"
+      emit "✅ 已記錄發版同意(綁「你看過的預覽內容」,不綁 commit 也不綁分支)。版號 bump、CI 修正、換分支都不需要再講一次;只有預覽看得見的內容變了才需要重新確認。"
     else
-      echo "⚠️ 判為同意但落地失敗,未記錄 —— 請看:$(printf '%s' "$OUT" | tail -1)"
+      emit "⚠️ 判為同意但落地失敗,未記錄 —— 請看:$(printf '%s' "$OUT" | tail -1)"
     fi
     ;;
 esac

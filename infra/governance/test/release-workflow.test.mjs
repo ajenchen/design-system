@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { inspect } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import {
   authorizeDeepAuditPublish,
@@ -69,6 +70,13 @@ import {
   prHeadMerged,
   readVersionBump,
   versionBumpMessage,
+  ACTIONS_RERUN_TOKEN_PATH,
+  MAIN_CI_FAN_IN_STEP,
+  MAIN_CI_INSTALL_STEP,
+  decideMainCiRerun,
+  mainCiJobLacksVerdict,
+  planProtectedMainCiRerun,
+  readActionsRerunToken,
 } from '../../../scripts/release-orchestrator.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/governance-build-graph.mjs'
 
@@ -446,6 +454,10 @@ test('R97 CI 時間餘裕(只講不擋):matrix 每格分開算、≥ 門檻才�
   assert.doesNotMatch(lines.join('\n'), /\(1\/2\):/, '40% 那一格不列')
   const quiet = formatCiTimeoutHeadroomLines({ ok: true, run: { id: 2 }, ...classifyCiTimeoutHeadroom({ runJobs: [{ name: 'Verify static(tsc + tests + build)', ...at(6) }], ciJobs }) })
   assert.match(quiet.join('\n'), /量了 1 個 job,沒有一個用到上限的 80% 以上/)
+  // R105 ①(BL-035):一個 job 都沒量到(全部 skipped)不得印成「沒有一個用到上限」
+  const none = formatCiTimeoutHeadroomLines({ ok: true, run: { id: 3 }, ...classifyCiTimeoutHeadroom({ runJobs: [{ name: 'Verify static(tsc + tests + build)', conclusion: 'skipped' }], ciJobs }) })
+  assert.match(none.join('\n'), /⚠️ run 3:量了 0 個 job\(全部略過或沒有起訖時間\)—— 沒量到不代表沒有 job 逼近上限/)
+  assert.doesNotMatch(none.join('\n'), /沒有一個用到上限/, '量了 0 個不得印成沒有問題')
   const unreadable = formatCiTimeoutHeadroomLines({ ok: false, reason: '讀不到 main 的 ci.yml run(HTTP 0)' })
   assert.match(unreadable.join('\n'), /⚠️ 讀不到:讀不到 main 的 ci\.yml run\(HTTP 0\) —— 讀不到不代表沒有 job 逼近上限/)
   assert.doesNotMatch(unreadable.join('\n'), /沒有一個用到上限/, '讀不到不得印成沒有問題')
@@ -2106,3 +2118,108 @@ test('consumer 鏈:少跳一版時先派手上那一版的下一版,不是目前
   assert.equal(nextConsumerVersion('0.1.0-beta.147', tags, '0.1.0-beta.147'), '0.1.0-beta.147', '已是最新 → 目前這一版')
 })
 
+
+test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated rerun token', () => {
+  // 憑證檔兩面:文字編輯器存檔的尾端換行要可用;空檔 / 只有空白 / 不存在 = 沒有憑證
+  const dir = mkdtempSync(join(tmpdir(), 'bl121-token-'))
+  try {
+    const withNewline = join(dir, 'with-newline'); writeFileSync(withNewline, 'github_pat_abc\n')
+    const empty = join(dir, 'empty'); writeFileSync(empty, '')
+    const blank = join(dir, 'blank'); writeFileSync(blank, ' \n\t\n')
+    assert.equal(readActionsRerunToken({ path: withNewline }), 'github_pat_abc', '尾端換行去掉後可用')
+    assert.equal(readActionsRerunToken({ path: empty }), null, '空檔不可用')
+    assert.equal(readActionsRerunToken({ path: blank }), null, '只有空白不可用')
+    assert.equal(readActionsRerunToken({ path: join(dir, 'missing') }), null, '不存在不可用')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+  assert.match(ACTIONS_RERUN_TOKEN_PATH, /\.config\/qijenchen-governance\/github-actions-rerun-token\.txt$/)
+
+  // 步驟名由 ci.yml 釘住:改名會讓判定永遠讀不到安裝步驟 / fan-in,這裡先紅
+  const ci = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8')
+  assert.ok(ci.includes(`- name: ${MAIN_CI_INSTALL_STEP}`))
+  assert.ok(ci.includes(`- name: ${MAIN_CI_FAN_IN_STEP}`))
+
+  const step = (name, conclusion = 'success') => ({ name, conclusion })
+  const setup = [step('Set up job'), step('Run actions/checkout@v4'), step('Run actions/setup-node@v4')]
+  const installDied = { name: 'Verify browser (agent) (a)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP, 'failure'), step('Build publishable libraries and declarations', 'skipped')] }
+  const gateRed = { name: 'Verify static', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('TypeScript project check', 'failure')] }
+  const cancelled = { name: 'Verify browser (footer gutter) (b)', conclusion: 'cancelled', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Overlay footer gutter (browser)', 'cancelled')] }
+  const fanIn = { name: 'Verify(tsc + tests + compile + build)', conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FAN_IN_STEP, 'failure')] }
+  const noInstallStep = { name: 'hooks-linux', conclusion: 'failure', steps: [step('Set up job'), step('Assert hook interpreters are present', 'failure')] }
+  const green = { name: 'Verify browser (cursor)', conclusion: 'success', steps: [] }
+  assert.equal(mainCiJobLacksVerdict(installDied), true)
+  assert.equal(mainCiJobLacksVerdict(cancelled), true)
+  assert.equal(mainCiJobLacksVerdict(gateRed), false, '安裝之後的閘紅了 = 有裁決')
+  assert.equal(mainCiJobLacksVerdict(noInstallStep), false, '找不到安裝步驟就證明不了沒有裁決')
+  const table = [
+    [{ runAttempt: 1, jobs: [installDied, fanIn, green], tokenAvailable: true }, true, 'rerun'],
+    [{ runAttempt: 1, jobs: [cancelled, fanIn, green], tokenAvailable: true }, true, 'rerun'],
+    [{ runAttempt: 1, jobs: [installDied, gateRed, fanIn], tokenAvailable: true }, false, 'has-verdict'],
+    [{ runAttempt: 1, jobs: [noInstallStep, fanIn], tokenAvailable: true }, false, 'has-verdict'],
+    [{ runAttempt: 1, jobs: [fanIn, green], tokenAvailable: true }, false, 'has-verdict'],
+    [{ runAttempt: 2, jobs: [installDied, fanIn], tokenAvailable: true }, false, 'already-rerun'],
+    [{ runAttempt: 1, jobs: [installDied, fanIn], tokenAvailable: false }, false, 'no-token'],
+    [{ runAttempt: 1, jobs: [green], tokenAvailable: true }, false, 'no-red-jobs'],
+  ]
+  for (const [input, rerun, reason] of table) {
+    const got = decideMainCiRerun(input)
+    assert.equal(got.rerun, rerun, reason)
+    assert.equal(got.reason, reason)
+  }
+
+  // 規劃端(假 GitHub):有憑證 → 只送一次 rerun-failed-jobs、帶的是重跑憑證;沒有憑證 → 不送、note 指名那個檔
+  const workflow = { automation: { ciWorkflow: { file: 'ci.yml' } } }
+  const fake = (jobs, runAttempt = 1) => {
+    const calls = []
+    const curl = (method, path, options = {}) => {
+      calls.push({ method, path, token: options.token ?? null })
+      if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ jobs }) }
+      if (method === 'POST') return { ok: true, code: 201, text: '' }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 77, path: '.github/workflows/ci.yml', conclusion: 'failure', run_attempt: runAttempt }, { id: 78, path: '.github/workflows/release.yml', conclusion: 'failure', run_attempt: 1 }] }) }
+    }
+    return { curl, calls }
+  }
+  const withToken = fake([installDied, fanIn])
+  const requested = new Set()
+  const first = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: withToken.curl, readToken: () => 'github_pat_abc', requested })
+  assert.equal(first.rerun, true)
+  const posts = withToken.calls.filter(call => call.method === 'POST')
+  assert.deepEqual(posts, [{ method: 'POST', path: 'repos/ajenchen/design-system/actions/runs/77/rerun-failed-jobs', token: 'github_pat_abc' }])
+  const again = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: withToken.curl, readToken: () => 'github_pat_abc', requested })
+  assert.equal(again.rerun, true)
+  assert.equal(withToken.calls.filter(call => call.method === 'POST').length, 1, 'API 還顯示舊的那一次時不重送')
+  const noToken = fake([installDied, fanIn])
+  const stop = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: noToken.curl, readToken: () => null, requested: new Set() })
+  assert.equal(stop.rerun, false)
+  assert.match(stop.note, /github-actions-rerun-token/)
+  assert.equal(noToken.calls.filter(call => call.method === 'POST').length, 0)
+  const realRed = fake([gateRed, fanIn])
+  assert.deepEqual(planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: realRed.curl, readToken: () => 'github_pat_abc', requested: new Set() }), { rerun: false, note: null })
+  assert.equal(realRed.calls.filter(call => call.method === 'POST').length, 0)
+
+  // 憑證值不出現在任何輸出 / 錯誤訊息:被拒(403)的 note、送不出去(curl 例外帶 spawnargs)的例外,兩面
+  const secret = 'github_pat_SECRET_VALUE_123'
+  const rejected = fake([installDied, fanIn])
+  const rejectingCurl = (method, path, options) => (method === 'POST' ? { ok: false, code: 403, text: '{"message":"Resource not accessible"}' } : rejected.curl(method, path, options))
+  const denied = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: rejectingCurl, readToken: () => secret, requested: new Set() })
+  assert.equal(denied.rerun, false)
+  assert.match(denied.note, /HTTP 403/)
+  assert.ok(!denied.note.includes(secret), 'note 不含憑證值')
+  const throwingCurl = (method, path, options) => {
+    if (method !== 'POST') return rejected.curl(method, path, options)
+    const error = new Error(`spawnSync curl ETIMEDOUT Authorization: Bearer ${options.token}`)
+    error.code = 'ETIMEDOUT'; error.spawnargs = ['-H', `Authorization: Bearer ${options.token}`]
+    throw error
+  }
+  let thrown = null
+  try { planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: throwingCurl, readToken: () => secret, requested: new Set() }) } catch (error) { thrown = error }
+  assert.ok(thrown, '送不出去要丟錯')
+  assert.match(thrown.message, /ETIMEDOUT/)
+  assert.ok(!JSON.stringify({ message: thrown.message, ...thrown, cause: String(thrown.cause ?? '') }).includes(secret), '例外的訊息與屬性都不含憑證值')
+  assert.ok(!inspect(thrown).includes(secret), 'console.error 印出來也不含')
+
+  // 呼叫端真的在兩道「停下」之前先問重跑(不是平行實作)
+  const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
+  const planAt = src.indexOf('const rerunPlan = planProtectedMainCiRerun(workflow, observation.repository, observation.protectedMainSha)')
+  const abortedAt = src.indexOf('const allAborted = redRows.length > 0')
+  assert.ok(planAt > 0 && abortedAt > planAt)
+})

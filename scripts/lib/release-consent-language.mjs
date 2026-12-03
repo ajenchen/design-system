@@ -56,13 +56,46 @@ const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
 export function loadConsentPolicy(path = WORKFLOW_PATH) {
   const policy = JSON.parse(readFileSync(path, 'utf8')).releaseConsent
   if (!policy) throw new Error('release-workflow.json 缺 releaseConsent 判準')
-  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'courtesyTails']) {
+  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
     if (!Array.isArray(policy[key]) || policy[key].length === 0) {
       throw new Error(`releaseConsent.${key} 必須是非空陣列 —— 判準缺一項就等於那一面沒有防線`)
     }
   }
   return policy
 }
+
+/**
+ * 這則輸入裡「user 自己打的字」(BL-014,2026-12-03)。UserPromptSubmit 的 prompt 不一定是 user 打的:
+ * 背景任務通知(`[SYSTEM NOTIFICATION …` + `<task-notification>`)、跨 session 訊息(`<cross-session-message from=…>`)、
+ * 代理訊息(`<agent-message …>` / `<teammate-message …>`)都以 user turn 送進來,裡面常有「發版」字眼 ——
+ * 實例(都在對話紀錄裡發生過,`scripts/test-release-consent.mjs`「BL-014」段當 fixture):跨 session 訊息轉述
+ * 「…讓他一併處理再一起發版」判成同意、子代理報告「…後說『發版』」判成同意、子代理報告「…讀回少一條就不發布」判成撤回。
+ * 判同意 / 撤回只看 user 自己的字:
+ *   - nonUserPreambles 任一個出現處起,到它後面第一個 nonUserFrames 框收尾為止整段拿掉(後面沒有框收尾 → 拿到結尾);
+ *   - nonUserFrames 列的框(`<名稱 …>…</名稱>`)整段拿掉;沒收尾的框從開頭標籤拿到結尾(寧可少判,不可多判);
+ *   - 剩下的(user 在通知前後自己打的字)照常判。
+ * 清單住 release-workflow.json(與其他判準同一份);hook 與 agent 手動落地(writeReleaseConsent)都先過這一關。
+ */
+export function userVoiceOfPrompt(text, policy = loadConsentPolicy()) {
+  let value = String(text ?? '')
+  const names = policy.nonUserFrames.map(escapeFrameName).filter(Boolean)
+  const closing = new RegExp(`</(?:${names.join('|')})\\s*>`, 'u')
+  for (const prefix of policy.nonUserPreambles) {
+    for (let index = value.indexOf(prefix); index !== -1; index = value.indexOf(prefix)) {
+      const after = value.slice(index)
+      const close = closing.exec(after)
+      value = `${value.slice(0, index)} ${close ? after.slice(close.index + close[0].length) : ''}`
+    }
+  }
+  for (const name of names) {
+    value = value.replace(new RegExp(`<${name}(?:\\s[^>]*)?>[\\s\\S]*?</${name}\\s*>`, 'gu'), ' ')
+  }
+  const open = new RegExp(`<(?:${names.join('|')})(?:[\\s>]|$)`, 'u').exec(value)
+  if (open) value = value.slice(0, open.index)
+  return value.trim()
+}
+
+const escapeFrameName = (name) => String(name).replace(/[^a-z0-9-]/gu, '')
 
 const hasAny = (text, list) => list.some((item) => new RegExp(item, 'iu').test(text))
 const hasLiteral = (text, list) => list.some((item) => text.includes(item))
@@ -173,7 +206,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    **「…做完了就發版」這一類判 consent,原因只是清單裡沒有它的字**(例:「現在該做的任務都做完了就發版」)。
   //    2026-11-17 自查(交接 logs/self-audit-2026-11-17.json)提議把它加進清單,不採
   //    (該次工作交接 OPEN-ITEMS B1、規劃 ND1),5e 鎖住。查得到的依據只有一句 user 原話,
-  //    governance/memory/feedback_solo_dev_workflow.md:12(同句在 scripts/release-orchestrator.mjs:102):
+  //    governance/memory/feedback_solo_dev_workflow.md:12(同句在 scripts/release-orchestrator.mjs:105):
   //    「你他媽我從頭到尾就這樣要求,也沒有新增任何設計需求?你他媽到底是要我說發版說到何時?」
   //    —— 那句是 2026-09-20 針對「同意綁 commit／分支、切一次工作就要重講」說的;
   //    拿來套到這一類(改判 deferred 會逼 user 再講一次「發版」)是 AI 推導。
@@ -259,7 +292,7 @@ export function isReleaseRequestPhrase(text, policy = loadConsentPolicy()) {
 
 // 直接執行時當成小 CLI:從 stdin 讀整段原話,印出判定。
 // hook(bash)靠它消費同一份判準 —— 不讓 bash 再自己寫一套 regex(那正是三方漂移的來源)。
-//   (無參數)   → `<verdict>\t<reason>`(record_release_consent.sh)
+//   (無參數)   → `<verdict>\t<reason>`(record_release_consent.sh;只判 user 自己打的字,整則不是 → `not-user\t<全文判定>`)
 //   --question → `question` 或 `statement`(check_propose_without_benchmark.sh 的「先回一句」)
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const chunks = []
@@ -270,7 +303,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.stdout.write(`${isQuestionText(text) ? 'question' : 'statement'}\n`)
       return
     }
-    const { verdict, reason } = classifyConsentPrompt(text)
+    // BL-014:先取 user 自己打的字。整則都是代理 / 背景通知 → `not-user\t<全文的判定>`(hook 不落地、不撤回;
+    // 全文判成同意或撤回時說一聲「這則不是你打的,未記錄」,其餘安靜)。
+    const voice = userVoiceOfPrompt(text)
+    if (!voice && text.trim()) {
+      process.stdout.write(`not-user\t${classifyConsentPrompt(text).verdict}\n`)
+      return
+    }
+    const { verdict, reason } = classifyConsentPrompt(voice)
     process.stdout.write(`${verdict}\t${reason}\n`)
   })
 }

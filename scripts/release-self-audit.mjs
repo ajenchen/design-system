@@ -67,7 +67,7 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { classifyConsentPrompt, isReleaseRequestPhrase, loadConsentPolicy } from './lib/release-consent-language.mjs'
+import { classifyConsentPrompt, isReleaseRequestPhrase, loadConsentPolicy, userVoiceOfPrompt } from './lib/release-consent-language.mjs'
 import {
   PRODUCT_VISIBLE, buildFiveStepStatus, classifyVersionBump, collectLiveObservation, loadReleaseWorkflow, packageVersion,
   productContentDigest, readVersionBump, versionBumpMessage,
@@ -256,8 +256,10 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
  * @returns {{asking: boolean, acknowledged?: boolean, matches: Array<{channel: string, sentence: string, phrase: string}>}}
  */
 export function detectConsentRequest({ reply = '', delivered = [], options = [], currentUser = '' } = {}, policy = loadConsentPolicy()) {
+  // 受理排除只看 user 自己打的字(BL-014 同族):本輪「user 訊息」其實是背景通知 / 跨 session / 代理訊息時,裡面的「發版」
+  // 不是 user 剛說的同意,AI 回覆若在要同意照樣要看紀錄。
   if (typeof currentUser === 'string' && currentUser.trim()
-    && classifyConsentPrompt(currentUser, policy).verdict === 'consent') {
+    && classifyConsentPrompt(userVoiceOfPrompt(currentUser, policy), policy).verdict === 'consent') {
     return { asking: false, acknowledged: true, matches: [] }
   }
   const matches = []

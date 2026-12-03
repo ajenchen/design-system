@@ -57,6 +57,13 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # 算不出目標而放行 —— 先把補丁寫到不受管的暫存檔再套用,就繞過本閘。現在讀補丁的 diff 標頭算目標(讀不到就保守擋
 # 受管根目錄);`git apply --check / --stat` 不寫檔,不算。heredoc 主體若只是給 cat / tee 寫進筆記的資料,裡面提到的
 # .tsx 不再算寫入目標(N47 ④ 同族);給 shell / 直譯器 / 套補丁的 heredoc 照舊掃。§18o。
+# BL-222(2026-12-03):目標只算「真的會寫到的路徑」—— `git add <src> && git commit -F - <<heredoc`、寫 $TMPDIR 的
+# heredoc 與 `git add <src>` 同一行、整批複製 node_modules(來源裡 @qijenchen/design-system 是符號連結;
+# apps/template/node_modules 是相依套件)都不寫受管檔,原本被當成寫入擋下。修法在 approval-evidence.mjs:不寫工作目錄
+# 的指令段(git add / commit / diff / log / show、cat、grep …,整條管線都是這類才算)只算它自己的重導目的地;提交訊息的
+# heredoc(`git commit -F -`、`-m "$(cat <<EOF"`)是資料;複製時目的地那一層要對照來源(連結 / 不存在不算寫);開頭
+# `cd <目錄> &&` 且後面只有 && 串接時只在該目錄解析。下方 GOVERNED_PATHS 另把 DS 套件以外的 node_modules 排除。
+# 真的寫入(重導 / sed -i / tee / cp 檔進 src / git checkout|restore / 套補丁)判法不變,§18q 兩面釘住。
 # 刻意不涵蓋:刪除(rm / git rm / find -delete)—— Edit / Write 工具無法刪檔,擋下就沒有任何授權途徑可走,
 # 屬於另一個政策問題,見 historical-bugs.md「N47 ① 複核」那一列。
 # N20(裸子字串誤擋純讀)2026-09-29 已修,見下方 bash_cmd_writes;§18f 改為放行期望。
@@ -155,6 +162,12 @@ while IFS= read -r candidate; do
       # stories-helpers/ 是 story 專用的示範零件(只被 *.stories.tsx import、不進 barrel、不進產品 API),
       # 與 stories 同一類;2026-09-16 user 對示範工具列說「新增任務按鈕和搜尋框至少要間隔 loose space token」,
       # 落地在 stories-helpers/scene/data-toolbar.tsx 卻被當成產品 SSOT 改動擋下 —— 分類錯位,不是授權缺口。
+      # BL-222(2026-12-03):apps/<app>/node_modules 等相依套件裡的 .ts / .d.ts 不是 app 程式碼(整批複製
+      # apps/template/node_modules 曾因路徑含 apps/ 被擋);安裝的 DS 套件本身(node_modules/@qijenchen/design-system)照舊受管。
+      case "$candidate" in
+        node_modules/@qijenchen/design-system/*|*/node_modules/@qijenchen/design-system/*) ;;
+        node_modules/*|*/node_modules/*) continue ;;
+      esac
       case "$candidate" in
         *.stories.tsx|*.test.*|*.spec.ts|*/scripts/*|*/stories-helpers/*) ;;
         *) GOVERNED_PATHS="${GOVERNED_PATHS}${GOVERNED_PATHS:+

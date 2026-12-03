@@ -91,7 +91,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-11-28 兩格 → 三格(同一做法,不調高上限):protected main 66c5139c 第 1 格 21.8 分 = 上限 87%,同族 verify-browser-layout 在 PR #178 撞滿 25 分被取消。
   {
     const raw = loadYaml(source).jobs['verify-browser-layout-edges']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
+    // 2026-12-03(BL-046)三格 → 四格:最近四輪最慢的一格到上限 86%(數字記在 ci.yml 該 job)
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/4', '1/4', '2/4', '3/4'] } })
     const run = raw.steps.map((s) => s.run ?? '').join('\n')
     assert.match(run, /node scripts\/layout-body-edges-invariant\.mjs --shard="\$SHARD"/)
     assert.match(run, /node scripts\/layout-body-edges-invariant\.mjs --selftest --shard="\$SHARD"/)
@@ -206,8 +207,23 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const searchable = splitJob('verify-browser-searchable-fields')
     for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
+    // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格(實測與切法記在 ci.yml 各 job 檔頭)
+    const agent = splitJob('verify-browser-agent')
+    agent.onlyIn(/^node scripts\/agent-url-registry-demo-invariant\.mjs --selftest$/, 'a')
+    agent.onlyIn(/^npm run test:agent-url-registry-demo$/, 'a')
+    for (const alias of ['action-bar-toolbar', 'overlay-detached-anchor']) agent.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    const docHeadings = splitJob('verify-browser-doc-headings')
+    docHeadings.onlyIn(/^npm run test:doc-heading-inventory$/, 'a')
+    docHeadings.onlyIn(/^npm run test:radius-usage$/, 'b')
+    // verify-browser-footer-gutter(最近四輪 64–87%):package.json 的 test:overlay-footer-gutter 拆成 -scan / -breaks 兩段,兩格各跑一段
+    const footerGutter = splitJob('verify-browser-footer-gutter')
+    footerGutter.onlyIn(/^npm run test:overlay-footer-gutter-scan$/, 'a')
+    footerGutter.onlyIn(/^npm run test:overlay-footer-gutter-breaks$/, 'b')
+    const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
+    assert.equal(pkgScripts['test:overlay-footer-gutter'], 'npm run test:overlay-footer-gutter-scan && npm run test:overlay-footer-gutter-breaks',
+      '本機的 test:overlay-footer-gutter 必須仍是兩段都跑(CI 兩格各跑一段)')
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
-    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields']) {
+    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter']) {
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
       assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', 'npx --no-install playwright install chromium'], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }

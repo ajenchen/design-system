@@ -9,7 +9,7 @@ set -uo pipefail
 #   • BLOCKERS —— 訊息以 🚨 BLOCKER / REQUIRED_FIRST_ACTION 開頭。SessionStart hook 擋不了 session,
 #     靠這個前綴讓模型把它當成「必須先處理」。
 #   • PRUNE_TRIGGERS —— 不擋,但要求 AI 自動跑 /knowledge-prune。
-#   • FIRST_REPLY —— 不擋、也不是 prune;要 AI 在第一則回覆就轉告 user 的事(目前只有 Check 13 主資料夾落後)。
+#   • FIRST_REPLY —— 不擋、也不是 prune;要 AI 在第一則回覆就轉告 user 的事(Check 13 主資料夾落後、Check 14 略過寫入的檔不在硬碟上)。
 #   三條都空 → 不輸出任何東西。
 #
 # Checks + thresholds(只列真的會輸出的;數值以下方各 Check 的判斷式為準,本檔即 SSOT):
@@ -27,6 +27,8 @@ set -uo pipefail
 #   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:要 AI 在第一則
 #       回覆告訴 user 在自己終端機打的那一行;量不到(網路不通、逾時、origin 讀不到或沒有 main)→ FIRST_REPLY 印「量不到」,不當成已同步;
 #       沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
+#   14. 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔 → FIRST_REPLY:點名缺的資料夾,附 user 在自己終端機打的那一行
+#       (只補寫缺的檔);sparse checkout(缺是刻意的)不適用;git ls-files 量不到不輸出。
 #   單檔行數上限(AGENTS.md、CLAUDE.md、SKILL、spec、memory 各檔)不在本檔:SSOT 是 check_file_size_budget.sh
 #   的 case 表(寫入當下判:寫完超過 transition cap 而且這次變長就擋,其餘只提醒)。
 
@@ -266,6 +268,31 @@ if git -C "$PROJECT_DIR" remote get-url origin >/dev/null 2>&1; then
     fi
     FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾沒有包含 GitHub 最新的 main(本機 HEAD ${LOCAL_HEAD:0:8},遠端 main ${REMOTE_MAIN:0:8},${BEHIND_TEXT})。新的 hook 與規則要等主資料夾同步才生效。\n  在你的第一則回覆就告訴 user:請在自己的終端機打這一行(AI 不替 user 跑;有未提交改動時 switch 會拒絕,先跟 user 確認怎麼處理,不要丟棄):\n    cd \"${PROJECT_DIR}\" && git fetch origin && git switch main && git pull --ff-only"
   fi
+fi
+
+# Check 14: 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔(2026-12-03,BL-206)
+# 平台沙箱鎖住主資料夾的 .claude/skills(不在自家設定裡,governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節),
+# 切分支時新技能寫不進去、只能標 skip-worktree;git status 對這種檔不報刪除 → 0.1.0-beta.157 / 158 新增的兩個技能資料夾
+# 缺了兩版沒人發現(user 2026-12-02「為何npm 目前安裝最新版的地方找不到做影片的skill?」)。
+# 直接量那個性質(M37):index 標 skip-worktree 的每一個檔,硬碟上在不在 —— 不是數資料夾、也不是只看 .claude/skills。
+# sparse checkout 的 skip-worktree 是刻意不放 → 不適用。AI 不解平台鎖、不換路繞 → FIRST_REPLY 給 user 自己終端機打的那一行:
+# checkout-index 不帶 -f,只寫回缺的檔,已在硬碟上的(含有改動的)一律略過。git ls-files 量不到 → 不輸出(這一格不是同步判斷)。
+SPARSE_14=$(git -C "$PROJECT_DIR" config --bool core.sparseCheckout 2>/dev/null || true)
+if [ "$SPARSE_14" != "true" ] && SKIP_MISSING_14=$(git -C "$PROJECT_DIR" ls-files -v -z 2>/dev/null \
+  | while IFS= read -r -d '' entry; do
+      { [ "${entry:0:2}" = "S " ] || [ "${entry:0:2}" = "s " ]; } || continue
+      path_14="${entry:2}"
+      [ -e "$PROJECT_DIR/$path_14" ] || [ -L "$PROJECT_DIR/$path_14" ] || printf '%s\n' "$path_14"
+    done) && [ -n "$SKIP_MISSING_14" ]; then
+  MISSING_COUNT_14=$(printf '%s\n' "$SKIP_MISSING_14" | wc -l | tr -d ' ')
+  # 依前三層路徑分組(.claude/skills/<名稱>;較淺的檔照原路徑),每組附缺幾個檔
+  GROUPS_14=$(printf '%s\n' "$SKIP_MISSING_14" \
+    | awk -F/ '{ n = (NF > 3 ? 3 : NF); out = $1; for (i = 2; i <= n; i++) out = out "/" $i; print out }' \
+    | sort | uniq -c | awk '{ c = $1; $1 = ""; sub(/^ /, ""); printf "    %s(缺 %d 檔)\n", $0, c }')
+  GROUP_ARGS_14=$(printf '%s\n' "$SKIP_MISSING_14" \
+    | awk -F/ '{ n = (NF > 3 ? 3 : NF); out = $1; for (i = 2; i <= n; i++) out = out "/" $i; print out }' \
+    | sort -u | awk '{ gsub(/"/, "\\\""); printf " \"%s\"", $0 }')
+  FIRST_REPLY="${FIRST_REPLY}\n- 有 ${MISSING_COUNT_14} 個檔在 git 裡、標了略過寫入(skip-worktree),硬碟上卻沒有 —— git status 不會報,在這個資料夾開的 session 看不到它們(例:技能):\n${GROUPS_14}\n  原因是平台沙箱鎖住這些路徑,AI 寫不進去(不解鎖、不換路繞)。在你的第一則回覆就告訴 user:請在自己的終端機打這一行(只補寫缺的檔,已在硬碟上的不動):\n    cd \"${PROJECT_DIR}\" && git ls-files -z --${GROUP_ARGS_14} | xargs -0 git checkout-index -q --ignore-skip-worktree-bits --"
 fi
 
 # Check 11: Cross-repo env smoke(2026-05-30 — NON-BLOCKING:只進 PRUNE_TRIGGERS soft channel,
