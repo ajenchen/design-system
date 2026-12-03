@@ -5462,20 +5462,42 @@
     {
       "id": "BL-221",
       "oldIds": [],
-      "title": "滑過才出現的橫向動作鈕不顯示時仍佔位:共用 ItemSuffix hoverReveal 只切透明度,下游 Tasks 標題格的鉛筆透明時仍佔 24px + gap、標題提早截斷留空白;同一概念 DataTable 表頭 ⌄ 另寫一套「不顯示不佔位」(user 2026-05-06 規則只在程式註解),inline-action.spec.md:87 還寫著預留寬度 —— 規則進 SSOT、實作收成一份(逐表面先查世界級,再交 user 確認)",
+      "title": "滑過才出現的橫向動作鈕不顯示時仍佔位:共用 ItemSuffix hoverReveal 只切透明度,同一概念 DataTable 表頭 ⌄ 另寫一套「不顯示不佔位」(user 2026-05-06 規則只在程式註解),inline-action.spec.md:87 還以預留為前提 —— 側欄 / 樹狀 / 選單項列尾 user 已定改不佔位(2026-12-03);表格格內鉛筆(下游 Tasks 標題格)待 Notion / ClickUp 實測後再交 user;規則進 SSOT、實作收成一份",
       "kind": "consumer-report",
       "valueGate": "①",
       "rootCause": "hover-reveal-suffix-two-implementations-reserve-width",
-      "status": "open",
+      "status": "in-progress",
       "verifiedAt": "f7f55380",
       "evidence": [
         "workspace 2026-12-03 回報原文與查證:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-hover-reveal-reserve.md(交接資料夾,不進 repo)",
         "packages/design-system/src/components/DataTable/data-table.tsx:4844-4845 表頭 ⌄「不顯示時不佔位」「2026-05-06 v3 user explicit rule」—— 只在程式註解,規格沒有",
-        "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:854-860 SUFFIX_HOVER_REVEAL_BY_GROUP 各組只切 opacity → 永遠佔位;用到 hoverReveal 的:item-anatomy、Sidebar、TreeView、LinkInput、Notice、FileItem、AgentPanel、DataTable cell-registry",
+        "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:854-860 SUFFIX_HOVER_REVEAL_BY_GROUP 各組只切 opacity → 永遠佔位;用到 hoverReveal 的:item-anatomy、Sidebar、TreeView、LinkInput、AgentPanel、DataTable cell-registry(Notice notice.tsx:160 / FileItem file-item.tsx:264 只在註解提到,沒有使用 —— 2026-12-03 更正首版登記與 workspace 回報)",
         "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:87 Consumer wrapping rule 以「預留 slot」為前提,引的歷史(表頭 reserve 24 → 16,2026-04-29)早於 05-06「不佔位」",
-        "owner 經 workspace 轉述(2026-12-03,不是 DS 對話裡的核准):「確保符合我們一致的設計語言且SSOT且不違背世界級的設計就可以」"
+        "owner 經 workspace 轉述(2026-12-03,不是 DS 對話裡的核准):「確保符合我們一致的設計語言且SSOT且不違背世界級的設計就可以」",
+        "逐表面一手 benchmark(16 家原始碼 / 官方文件,釘 commit + 行號):tmp/wip-2026-11-25-backup/notes/b160/reports/bl221-research.md —— 表頭選單鈕兩派都有(MUI X 不佔,與 05-06 規則同);側欄列尾 Atlassian / VS Code 不佔、Polaris 疊上、只有 shadcn 預留;樹狀列尾會隱藏的 VS Code / Fluent 都不佔;選單項 VS Code / Chromium 不佔;格內編輯鈕查過的 4 家沒有「收起寬 0、出現時擠字」(SLDS / Carbon for IBM Products 預留、EUI 畫在格外、Atlassian 不放鉛筆),原始碼都沒寫預留的理由;Notion / ClickUp / Airtable 閉源、無一手證據",
+        "data-table.tsx:4844 註解寫「對齊 Notion / Linear / Airtable」沒有一手證據 → 落地時改引 MUI X(報告 A 段)",
+        "sidebar.tsx:1788-1795 按鈕右內距 = 2×loose + 後綴寬(2026-11-29 user「列的右端後綴與內容的最小距離」)—— 側欄的預留在這裡,只改 ItemSuffix 不生效",
+        "user 2026-12-03 DS 對話(問題逐字「BL-221:側邊欄列尾的 ⋯ / +、樹狀清單列尾、選單項列尾這三處「滑過才出現」的按鈕,要不要改成跟表格表頭 ⌄ 一樣「沒出現時不佔位,文字用滿整列;出現時文字截斷讓位」?…」)選「改成不佔位 (Recommended)」= 這三處的 exact target + choice 核准",
+        "user 2026-12-03 對格內鉛筆的回覆逐字:「是嗎？ClickUp, notion 等產品呢？確定真的沒有人這樣做？不這樣做具體合理原因為何？」= 未決;Notion / ClickUp 公開頁 DOM 實測進行中(tmp/wip-2026-11-25-backup/notes/b160/reports/bl221-notion-clickup.md)"
       ],
-      "suggestion": "(1) 逐表面(表頭選單鈕 / 格內編輯鈕 / 側邊欄列尾 ⋯ + / 樹狀列尾 / 檔案列 / Notice / 選單項)查 ≥3 家一手來源(M8 子規則:跨類別外推要重新 benchmark),研究報告 tmp/wip-2026-11-25-backup/notes/b160/reports/bl221-research.md。(2) 逐表面證據表交 user 在 DS 對話確認(product-ui-ux-decision);世界級多數預留或另有理由的表面先不改、證據回 workspace。(3) 確認的表面:規則寫進 item-anatomy / inline-action 規格、刪 :87 的預留前提;實作只住 ItemSuffix hoverReveal(收起 = 寬 0 + 透明 + 裁切,維持可聚焦;展開才給 gap;保留 REVEAL_WHILE_POPUP_OPEN);DataTable 表頭 ⌄ 改吃同一份;縱向 / 訊息流工具列不在此列。(4) 像素閘:收起時文字可用寬 = 整格、展開時文字截斷讓位,兩面對照。目標 0.1.0-beta.160(small-ui 包,與 BL-067 同區)。"
+      "suggestion": "(1) 側欄 ⋯ / +、樹狀列尾、選單項列尾(user 2026-12-03 已定):收起 = 寬 0 + 透明 + 裁切(維持可聚焦)、展開才給 gap、保留 REVEAL_WHILE_POPUP_OPEN;實作只住 ItemSuffix hoverReveal,DataTable 表頭 ⌄ 改吃同一份;側欄另改 sidebar.tsx:1788-1795 右內距(收起時只留 loose,展開時才加後綴寬),與 2026-11-29「後綴與內容的最小距離」並存。(2) 規則寫進 item-anatomy.spec.md / inline-action.spec.md,:87 改成依表面(格內另議),表頭註解改引 MUI X。(3) 格內鉛筆:Notion / ClickUp 實測後把選項(維持預留 / 疊在字尾不擠字 / 照表頭擠字)交 user(product-ui-ux-decision),定案前不改;證據同步回 workspace。(4) 像素閘兩面:收起時文字可用寬 = 整列、展開時截斷讓位;鍵盤聚焦可達。縱向 / 訊息流工具列不在此列。目標 0.1.0-beta.160(small-ui 包)。"
+    },
+    {
+      "id": "BL-222",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "核准閘的「shell 寫 DS 原始碼」判定誤擋不寫原始碼的指令(cp -R 相依、heredoc 寫 $TMPDIR + git add src 後 commit),而副本裡 Edit / Write 的核准檢查又整個延後 —— 同一份改動,用 Edit 改不檢查、用 git commit 收卻被擋,子代理只能拆指令,看起來像繞過",
+      "rootCause": "approval-gate-shell-write-heuristic-false-positive-sibling-asymmetry",
+      "evidence": [
+        "2026-12-03 DS 160 協調者:`cp -c -R node_modules` 複製相依三次被判寫受管路徑(經 @qijenchen/design-system 符號連結與 apps/template/node_modules),改 npm ci",
+        "2026-12-03 overlay 子代理報告 tmp/wip-2026-11-25-backup/notes/b160/reports/overlay-impl.md「(4) 被授權閘擋下」:heredoc 寫 $TMPDIR/msg1.txt + git add <src> + commit 被擋(UNKNOWN_POTENTIAL_UI_UX_DECISION);拆成單獨 git add + git commit -F 就過;BL-219 的 commit 被擋(EXACT_UI_UX_TARGET_BINDING_MISSING)、改動未 commit",
+        "scripts/run-provider-hook.mjs:2156-2175 副本裡要讀對話紀錄的閘(核准閘、ds-anchor)延後不執行 —— 設計如此(子代理授權證據帶不進副本);但同一閘對 Bash 的判定照跑,兩條路不對稱",
+        "協調者判定(2026-12-03):wp/overlay 0b8adcdc7 的內容有授權(BL-215 依既有規格修看得到的錯;BL-218 有 user 2026-12-03 對 exact target 的決定),被擋的是指令形狀的誤判、不是內容的授權判定 → 不算繞過內容授權;但「拆指令讓閘不認得」這個動作本身要靠修閘消除,不能變成慣例"
+      ],
+      "suggestion": "(1) shell 寫入判定只看真正的寫入目標(重新導向 / cp / mv / tee 的目的地落在 packages/design-system/src),git add / git commit / 寫 $TMPDIR 不算;cp 經符號連結的來源不算寫。(2) 副本裡 Bash 與 Edit 同一規則:Edit 延後的閘,Bash 的同一判定也延後並記同一筆 SIBLING_CHECKOUT 紀錄,授權改由協調者合回時判(work-process 規格核對)。(3) 兩面對照組:修前三個誤擋指令紅、修後綠;真的 shell 寫 src(echo > src/x.tsx)修前修後都擋。gov-local 包。"
     }
   ]
 }
