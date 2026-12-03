@@ -79,6 +79,9 @@ export function personToSelectOption(person: PersonValue): SelectOption {
     label: p.name,
     avatar: { src: p.avatarUrl, alt: p.name, hoverCard: buildPersonProfileCard(p) },
     description: p.description,
+    // 停用某一位(BL-059):照選單停用項同一套(select-menu.spec.md「邊界案例」Disabled option;原因不寫進 description)
+    disabled: p.disabled,
+    disabledReason: p.disabledReason,
   }
 }
 

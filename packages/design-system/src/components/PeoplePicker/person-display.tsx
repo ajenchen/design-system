@@ -51,6 +51,12 @@ export interface PersonData {
   onChat?: () => void
   /** ProfileCard 預設 Audio call 按鈕 handler(按下直接撥出、不開選單,鈕上不畫下拉箭頭 —— BL-044) */
   onCall?: () => void
+  /** 這一位在 PeoplePicker 的選單裡不能選(例:休假中不可指派;2026-12-03,BL-059 user「人員要可以停用吧？」)。
+   *  只影響選單裡的那一列(轉成選項的 `disabled`,people-picker-helpers.ts personToSelectOption);已選值的顯示與名片不變。 */
+  disabled?: boolean
+  /** 停用的原因(配 `disabled`):帶原因的停用列方向鍵停得到、停到或滑過時原因出在列的右側(Tooltip)、讀屏固定念;
+   *  不寫進 `description`(行為同選單停用項,select-menu.spec.md「邊界案例」/ people-picker.spec.md「邊界案例」停用某一位)。 */
+  disabledReason?: string
 }
 
 export type PersonValue = string | PersonData

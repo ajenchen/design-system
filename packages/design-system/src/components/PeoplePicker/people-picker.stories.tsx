@@ -111,6 +111,34 @@ export const WithError: Story = {
   render: () => <PeoplePickerErrorExample />,
 }
 
+/* ── 停用某位成員(BL-059)──
+ * 休假中的 Eric Tsai 不能被指派:人員資料帶 disabled + disabledReason,選單裡那一列不能選,
+ * 方向鍵停到或滑過時原因出在列的右側、讀屏固定念;原因不寫進職稱那一行(people-picker.spec.md「邊界案例」停用某一位)。 */
+const assignablePeople = samplePeople.map((p) =>
+  p.name === 'Eric Tsai' ? { ...p, disabled: true, disabledReason: '休假中,下週二回來前不能指派' } : p,
+)
+
+function DisabledPersonExample() {
+  const [owner, setOwner] = React.useState<PersonValue | null>(null)
+  const [reviewers, setReviewers] = React.useState<PersonValue[]>(assignablePeople.slice(1, 3))
+  return (
+    <ExampleStack className="max-w-xs">
+      <ExampleSection title="單人:任務負責人">
+        <PeoplePicker value={owner} people={assignablePeople} onChange={(v) => setOwner(v[0] ?? null)} aria-label="任務負責人" />
+      </ExampleSection>
+      <ExampleSection title="多人:程式碼審查者">
+        <PeoplePicker value={reviewers} people={assignablePeople} onChange={setReviewers} aria-label="程式碼審查者" />
+      </ExampleSection>
+    </ExampleStack>
+  )
+}
+
+export const DisabledPerson: Story = {
+  name: '停用某位成員',
+  parameters: { docs: { description: { story: '休假中的成員不能被指派:人員資料帶 `disabled` 與 `disabledReason`,選單裡那一列變灰、不能選;方向鍵停得到,停到或滑過時原因出在列的右側,讀屏固定念原因。原因不寫進職稱那一行。單人與多人兩種都一樣。' } } },
+  render: () => <DisabledPersonExample />,
+}
+
 /* ── 多人（互動） ── */
 const MultiPicker = () => {
   const [val, setVal] = React.useState<PersonValue[]>(samplePeople.slice(0, 4))
