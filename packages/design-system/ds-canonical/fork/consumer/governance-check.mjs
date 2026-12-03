@@ -6,7 +6,7 @@
 // this check binds all provider views to the same immutable release BOM and npm payload.
 
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import {
   chmodSync,
   closeSync,
@@ -25,6 +25,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { dirname, resolve, join, relative, isAbsolute, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { TextDecoder } from 'node:util'
@@ -78,13 +79,25 @@ const contentDebtText = (value, max) => typeof value === 'string'
   && value.length <= max
   && value === value.normalize('NFC')
   && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)
+// 2026-12-04(BL-152):重播改成有上限的並行。下游量到產品 repo 一次 governance:check 約 5 分鐘,範本規模
+// (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
+//(預設 min(8, 可用核心數 − 1);--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
+// 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
+// 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
+const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
+const replayConcurrency = replayConcurrencyArgument === null
+  ? Math.max(1, Math.min(8, availableParallelism() - 1))
+  : /^[1-9][0-9]?$/.test(replayConcurrencyArgument) && Number(replayConcurrencyArgument) <= 64
+    ? Number(replayConcurrencyArgument)
+    : null
 if (
-  (contentDebtProposalMode !== undefined && !['list', 'record', 'prune'].includes(contentDebtProposalMode))
+  replayConcurrency === null
+  || (contentDebtProposalMode !== undefined && !['list', 'record', 'prune'].includes(contentDebtProposalMode))
   || (contentDebtProposalMode === 'record' && (!contentDebtText(contentDebtRegistrant, 200) || !contentDebtText(contentDebtReason, 2000)))
   || (contentDebtProposalMode !== 'record' && (args.includes('--by') || args.includes('--reason')))
   || (contentDebtProposalMode !== undefined && !asJson)
 ) {
-  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why>)]]')
+  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why>)]]')
   process.exit(64)
 }
 const canonicalOutputRoots = new Set()
@@ -3176,6 +3189,75 @@ if (replayHooks.length && !missingTools.length && !replaySkippedForPreexistingBl
     add('GOV-CONTENT-002', 'BLOCKER', 'verified immutable CI replay corpus cannot be materialized or loaded', error.message)
   }
 }
+// spawnSync 同形的非同步子行程(error / status / signal / stdout / stderr),供有上限的並行重播用(BL-152):
+// 逾時 → killSignal + error.code ETIMEDOUT;stdout 或 stderr 任一超過 maxBuffer → killSignal + ENOBUFS(截在 maxBuffer);
+// 起不來 → error(例 ENOENT)、status / signal 皆 null。判定與以前串行時的 spawnSync 逐項相同。
+// 被殺之後若孫行程還握著輸出管線,1 秒後照 exit 結果結算,不無限等。
+const startReplayChild = (command, commandArgs, options) => {
+  let child = null
+  let error = null
+  let settled = false
+  let timer = null
+  let resolveResult
+  const result = new Promise((resolvePromise) => { resolveResult = resolvePromise })
+  const output = { stdout: [], stderr: [] }
+  const outputBytes = { stdout: 0, stderr: 0 }
+  const settle = (status, signal) => {
+    if (settled) return
+    settled = true
+    clearTimeout(timer)
+    resolveResult({
+      error,
+      status,
+      signal,
+      stdout: Buffer.concat(output.stdout),
+      stderr: Buffer.concat(output.stderr),
+    })
+  }
+  const terminate = (code) => {
+    if (!error) error = Object.assign(new Error(`${command} ${code}`), { code })
+    try { child?.kill(options.killSignal) } catch {}
+  }
+  try {
+    child = spawn(command, commandArgs, { cwd: options.cwd, env: options.env, stdio: ['pipe', 'pipe', 'pipe'] })
+  } catch (spawnError) {
+    error = spawnError
+    settle(null, null)
+    return { result, kill: () => {} }
+  }
+  timer = setTimeout(() => terminate('ETIMEDOUT'), options.timeout)
+  for (const stream of ['stdout', 'stderr']) {
+    child[stream].on('data', (chunk) => {
+      const room = options.maxBuffer - outputBytes[stream]
+      if (room <= 0) return
+      if (chunk.length > room) {
+        output[stream].push(chunk.subarray(0, room))
+        outputBytes[stream] = options.maxBuffer
+        terminate('ENOBUFS')
+        return
+      }
+      output[stream].push(chunk)
+      outputBytes[stream] += chunk.length
+    })
+  }
+  child.on('error', (spawnError) => {
+    if (!error) error = spawnError
+    if (child.pid === undefined) settle(null, null)
+  })
+  child.on('exit', (status, signal) => {
+    if (error) setTimeout(() => settle(status, signal), 1000)
+  })
+  child.on('close', (status, signal) => settle(status, signal))
+  child.stdin.on('error', () => {})
+  child.stdin.end(options.input)
+  return {
+    result,
+    kill: () => {
+      if (settled) return
+      try { child.kill('SIGKILL') } catch {}
+    },
+  }
+}
 if (
   replayHooks.length
   && !missingTools.length
@@ -3183,64 +3265,42 @@ if (
   && verifiedReplayCorpus
   && typeof interpretProviderHookChildResult === 'function'
 ) {
-  outer: for (const file of sourceFiles) {
-    let body
-    try {
-      const captured = captureStableRegularFile(file, maxReplaySourceBytes, `replay source ${relative(repo, file)}`)
-      replaySourceCaptures.set(file, captured)
-      body = strictUtf8.decode(captured.bytes)
-    } catch (error) {
-      add('GOV-CONTENT-002', 'BLOCKER', `${relative(repo, file)} cannot be replayed as bounded strict UTF-8`, error.message)
-      continue
+  // 子行程的輸入與環境:與串行時逐字相同(只是搬進函式,讓排程端可以提前啟動)。
+  const replayInvocation = (file, body, hook, plan) => {
+    // The shared hook corpus has a provider-neutral canonical payload contract. Native adapters
+    // translate provider tool names to this contract; CI deliberately replays the canonical form.
+    const absoluteFile = resolve(file)
+    const repositoryFile = relative(repo, file).replaceAll('\\', '/')
+    const proposedState = hook.inputContract === 'proposed-text-v1'
+      ? { schemaVersion: 1, path: repositoryFile, kind: 'text', content: body }
+      : null
+    const materializedFile = {
+      file_path: absoluteFile,
+      path: absoluteFile,
+      content: body,
+      new_string: body,
+      ...(proposedState ? { governance_write_state: proposedState } : {}),
     }
-    for (const hook of replayHooks) {
-      const hookPath = join(verifiedReplayCorpus.forkRoot, hook.file || '')
-      const replayTool = replayToolByHook.get(hook)
-      if (!replayTool) {
-        add('GOV-CONTENT-002', 'BLOCKER', `CI replay hook has no validated write contract: ${hook.file || 'unnamed'}`)
-        break outer
-      }
-      if (!verifiedReplayCorpus.has(hook.file || '')) {
-        add('GOV-CONTENT-002', 'BLOCKER', `CI replay hook missing or unsafe: ${hook.file || 'unnamed'}`)
-        break outer
-      }
-      // The shared hook corpus has a provider-neutral canonical payload contract. Native adapters
-      // translate provider tool names to this contract; CI deliberately replays the canonical form.
-      const absoluteFile = resolve(file)
-      const repositoryFile = relative(repo, file).replaceAll('\\', '/')
-      const proposedState = hook.inputContract === 'proposed-text-v1'
-        ? { schemaVersion: 1, path: repositoryFile, kind: 'text', content: body }
-        : null
-      const materializedFile = {
-        file_path: absoluteFile,
-        path: absoluteFile,
-        content: body,
-        new_string: body,
-        ...(proposedState ? { governance_write_state: proposedState } : {}),
-      }
-      const payload = JSON.stringify({
-        hook_event_name: hook.event,
-        event: hook.event,
-        tool_name: replayTool,
-        tool: 'write_file',
-        operation: 'write',
-        tool_input: {
-          ...materializedFile,
-          edits: [materializedFile],
-          changed_paths: [absoluteFile],
-        },
-        ...(proposedState ? { governance_write_state: proposedState } : {}),
+    const payload = JSON.stringify({
+      hook_event_name: hook.event,
+      event: hook.event,
+      tool_name: plan.replayTool,
+      tool: 'write_file',
+      operation: 'write',
+      tool_input: {
+        ...materializedFile,
+        edits: [materializedFile],
         changed_paths: [absoluteFile],
-      })
-      const replayRuntime = closedToolProfile?.executables?.[hook.interpreter]
-      if (!replayRuntime) {
-        add('GOV-CONTENT-002', 'BLOCKER', `CI replay runtime is unavailable:${hook.interpreter}`)
-        break outer
-      }
-      const replayOptions = {
+      },
+      ...(proposedState ? { governance_write_state: proposedState } : {}),
+      changed_paths: [absoluteFile],
+    })
+    return {
+      command: plan.replayRuntime,
+      args: [plan.hookPath],
+      options: {
         cwd: repo,
         input: Buffer.from(payload),
-        encoding: null,
         timeout: replayChildTimeoutMs,
         maxBuffer: maxReplayChildOutputBytes,
         killSignal: 'SIGKILL',
@@ -3263,18 +3323,113 @@ if (
           GOVERNANCE_TRANSCRIPT_TRUST: 'unavailable',
           GOVERNANCE_WRITE_STATE_TRUST: proposedState ? 'runner-v1' : 'unavailable',
         },
+      },
+    }
+  }
+  // 每支 hook 與檔案無關的前提(寫入合約、corpus 快照、直譯器):順序與訊息同串行時逐 (檔, hook) 檢查的那三條。
+  const replayHookPlans = replayHooks.map((hook) => {
+    const replayTool = replayToolByHook.get(hook)
+    if (!replayTool) return { failure: `CI replay hook has no validated write contract: ${hook.file || 'unnamed'}` }
+    if (!verifiedReplayCorpus.has(hook.file || '')) return { failure: `CI replay hook missing or unsafe: ${hook.file || 'unnamed'}` }
+    const replayRuntime = closedToolProfile?.executables?.[hook.interpreter]
+    if (!replayRuntime) return { failure: `CI replay runtime is unavailable:${hook.interpreter}` }
+    return { failure: null, replayTool, replayRuntime, hookPath: join(verifiedReplayCorpus.forkRoot, hook.file || '') }
+  })
+  const replayHookCount = replayHooks.length
+  const firstReplayPlanFailure = replayHookPlans.findIndex((plan) => plan.failure)
+  // 原始碼擷取:每個檔一次,排程端與處理端共用;寫進 replaySourceCaptures(收尾 CAS 比對的清單)只由處理端照順序做。
+  const replaySourceRecords = new Map()
+  const readReplaySource = (file) => {
+    if (replaySourceRecords.has(file)) return replaySourceRecords.get(file)
+    const record = { captured: null, body: null, error: null }
+    try {
+      record.captured = captureStableRegularFile(file, maxReplaySourceBytes, `replay source ${relative(repo, file)}`)
+      record.body = strictUtf8.decode(record.captured.bytes)
+    } catch (error) {
+      record.error = error
+    }
+    replaySourceRecords.set(file, record)
+    return record
+  }
+  const replayJobs = new Map()
+  let nextReplayLaunch = 0
+  let replayHead = 0
+  let runningReplayChildren = 0
+  let replayLaunchesStopped = false
+  let replayLaunchFailure = null
+  const launchReplay = (invocation) => {
+    closedToolProfile.verify()
+    runningReplayChildren += 1
+    const child = startReplayChild(invocation.command, invocation.args, invocation.options)
+    child.result.then(() => {
+      runningReplayChildren -= 1
+      pumpReplayLaunches()
+    })
+    return { ...child, invocation }
+  }
+  // 排程:照 (檔, hook) 順序啟動;同時在跑的 ≤ replayConcurrency,已啟動未處理的 ≤ 2 × replayConcurrency(輸出暫存有上限)。
+  const pumpReplayLaunches = () => {
+    try {
+      while (
+        !replayLaunchesStopped
+        && replayLaunchFailure === null
+        && nextReplayLaunch < sourceFiles.length * replayHookCount
+        && runningReplayChildren < replayConcurrency
+        && nextReplayLaunch - replayHead < replayConcurrency * 2
+      ) {
+        const index = nextReplayLaunch
+        nextReplayLaunch += 1
+        const hookIndex = index % replayHookCount
+        // 處理端會在第一支前提不成立的 hook 停下,那支與之後的 hook 不啟動。
+        if (firstReplayPlanFailure !== -1 && hookIndex >= firstReplayPlanFailure) continue
+        const file = sourceFiles[Math.floor(index / replayHookCount)]
+        const record = readReplaySource(file)
+        if (record.error) continue
+        replayJobs.set(index, launchReplay(replayInvocation(file, record.body, replayHooks[hookIndex], replayHookPlans[hookIndex])))
       }
-      let replay
-      let replayAttempt = 0
-      do {
-        replayAttempt += 1
-        closedToolProfile.verify()
-        replay = spawnSync(replayRuntime, [hookPath], replayOptions)
-        closedToolProfile.verify()
-      } while (
+    } catch (error) {
+      replayLaunchFailure = error
+    }
+  }
+  const stopReplayLaunches = () => {
+    replayLaunchesStopped = true
+    for (const child of replayJobs.values()) child.kill()
+    replayJobs.clear()
+  }
+  outer: for (let fileIndex = 0; fileIndex < sourceFiles.length; fileIndex += 1) {
+    const file = sourceFiles[fileIndex]
+    const repositoryFile = relative(repo, file).replaceAll('\\', '/')
+    const record = readReplaySource(file)
+    if (record.captured) replaySourceCaptures.set(file, record.captured)
+    if (record.error) {
+      add('GOV-CONTENT-002', 'BLOCKER', `${relative(repo, file)} cannot be replayed as bounded strict UTF-8`, record.error.message)
+      continue
+    }
+    for (let hookIndex = 0; hookIndex < replayHookCount; hookIndex += 1) {
+      const hook = replayHooks[hookIndex]
+      const plan = replayHookPlans[hookIndex]
+      if (plan.failure) {
+        add('GOV-CONTENT-002', 'BLOCKER', plan.failure)
+        break outer
+      }
+      const index = fileIndex * replayHookCount + hookIndex
+      replayHead = index
+      pumpReplayLaunches()
+      if (replayLaunchFailure) throw replayLaunchFailure
+      const job = replayJobs.get(index)
+      if (!job) throw new Error(`CI replay scheduler did not launch ${repositoryFile} × ${hook.sourceHook || hook.file}`)
+      replayJobs.delete(index)
+      let replay = await job.result
+      closedToolProfile.verify()
+      let replayAttempt = 1
+      while (
         replay.error?.code === 'ETIMEDOUT'
         && replayAttempt < replayChildMaxAttempts
-      )
+      ) {
+        replayAttempt += 1
+        replay = await launchReplay(job.invocation).result
+        closedToolProfile.verify()
+      }
       replayExecutionCount += 1
       if (replay.error || replay.status === null || replay.signal) {
         const cause = [
@@ -3353,6 +3508,7 @@ if (
       }
     }
   }
+  stopReplayLaunches()
 }
 if (verifiedReplayCorpus) {
   try {
