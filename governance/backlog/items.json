@@ -4730,7 +4730,7 @@
       "kind": "user-directed",
       "rootCause": "tar-advisories-accepted-risk-until-2026-12-16",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "f7f55380",
       "source": [
         {
           "date": "2026-12-02",
@@ -4745,8 +4745,9 @@
       ],
       "suggestion": "每週查 registry 的 tar 7.x 版本清單與 npm 最新版宣告的 tar 範圍;有修正版就照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑後換掉 TAR_ADVISORY_DISPOSITIONS 的 accepted-risk 列。",
       "evidence": [
-        "scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS(10 列 accepted-risk,expiresOn 2026-12-16)",
-        "governance/planning/2026-12-02-tar-advisories-evidence.md"
+        "scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS(12 列 accepted-risk,expiresOn 2026-12-16;2026-12-03 加 xm6h / 9hmx 兩列,BL-212)",
+        "governance/planning/2026-12-02-tar-advisories-evidence.md",
+        "registry 讀回 2026-12-03:npm latest 12.2.3 / next-11 11.21.3 的 dependencies.tar 都是 ^7.5.22、pacote 22.0.2 是 ^7.4.3 —— 上游還沒換 tar 8"
       ],
       "order": 25,
       "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證);到期日前必須處理,否則閘自動擋"
@@ -5114,9 +5115,9 @@
       "id": "BL-212",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "verifiedAt": "f7f55380",
-      "title": "上游 2026-12-02 18:28–18:33Z 新發 tar 兩則 high(GHSA-9hmx-4f52-v64x、GHSA-xm6h-2993-3ch9;tar < 8.0.0,只在 8.0.0 修)不在 TAR_ADVISORY_DISPOSITIONS → DS 的依賴檢查 fail closed:159 之後 main 排程與每個新 PR 的 CI 都會停在 setup:dependencies(160 開工第一件)",
+      "title": "tar 12-02 晚間兩則(GHSA-xm6h、GHSA-9hmx)已逐則實跑並照 user 原話限期接受到 2026-12-16(PR #187 commit 43423d4a4);只剩:CI 讀回 setup:dependencies 綠,與 user 條件「可以正常建置不會因此被阻擋」的下游實證(workspace 升 160 後 setup:all 原文 + BL-220 全新專案實跑)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "②",
       "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
@@ -5125,7 +5126,9 @@
         "GitHub advisory API 讀回(2026-12-03):GHSA-9hmx-4f52-v64x published 2026-12-02T18:28:28Z、GHSA-xm6h-2993-3ch9 published 2026-12-02T18:33:13Z,都是 tar < 8.0.0 → 8.0.0;159 PR #186 在 12:46Z 合併、CI 綠在公告發布之前",
         "本機 npm audit --json --package-lock-only(159 鎖檔,2026-12-03):24 筆(19 moderate / 5 high:brace-expansion、ip-address、npm、tar、undici)。依賴檢查只報第一個不認得的,tar 處理完要再跑一次才知道其餘是否全在認列名單",
         "scripts/lib/governance-dependency-bootstrap.mjs:377 TAR_ADVISORY_DISPOSITIONS 逐則列(exposure-0 / accepted-risk);package.json npm-runtime-tar-patch = npm:tar@7.5.22(修補層)",
-        "下游:ajenchen/workspace Audit run 47000691871(2026-12-03 00:07Z,公告之後)success —— 下游 PR 的稽核取 base / 候選差集(install-candidate-dependencies.mjs,只擋新增的發現),既有的 tar 發現不擋;擋到的是 DS 自家 setup:dependencies 的全量檢查。消費端本機 setup:all 是否也走全量、會不會紅【待查】"
+        "下游:ajenchen/workspace Audit run 47000691871(2026-12-03 00:07Z,公告之後)success —— 下游 PR 的稽核取 base / 候選差集(install-candidate-dependencies.mjs,只擋新增的發現),既有的 tar 發現不擋;擋到的是 DS 自家 setup:dependencies 的全量檢查。消費端本機 setup:all 是否也走全量、會不會紅【待查】",
+        "2026-12-03 round9 實跑(governance/planning/2026-12-02-tar-advisories-evidence.md「round9」):經 npm 11.19.0 真 pacote,tar 7.5.19 / 7.5.22 兩則都 OOM 崩潰、正常封存全過、tar 8.0.5 直解正常;npm 最新 12.2.3 / 11.21.3 仍綁 tar 7 → 沒有工程替代路",
+        "user 2026-12-03 原話(本 chat,回覆限期接受提案,scope legal-account-organization-business-decision):「可以正常建置不會因此被阻擋就照你建議」→ scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS source 1251319 / 1251320 兩列"
       ]
     },
     {
@@ -5429,6 +5432,32 @@
         "test-only 範例在建置裡仍可用網址直接開(2026-12-03 查 159 storybook-static/index.json):1285 筆中 115 筆標 test-only、都在 index 裡;例 design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay 標 test-only,就是 workspace 認出 owner 07:39 在 github.io 上看的那一則",
         "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「第十七則」"
       ]
+    },
+    {
+      "id": "BL-220",
+      "oldIds": [],
+      "title": "發布前沒有任何一道真的「從打包好的 npm 套件建全新專案 → 真 npm 安裝 → setup:all(含依賴安全檢查)→ build」:tar 新公告擋下游 setup:all、DS 的 CI 卻全綠就是缺這段 —— 160 補成 CI 必過的一步,與 BL-217 的本機假鏡像同批",
+      "kind": "user-directed",
+      "source": [
+        {
+          "date": "2026-12-03",
+          "quote": "要確保 npm package 也能正常建置等價環境",
+          "ref": "DS 160 session 對話 2026-12-03(session_01S6d91MqdRu9u7ZVoM7gPVd;接在 BL-212 限期接受與「全新安裝能否正常建置」的問答之後)"
+        }
+      ],
+      "order": 31,
+      "orderReason": "user 2026-12-03 在本 chat 交代;之後同一 chat 定 160 範圍「下版要把所有該做的待辦都做完，不包括那些我還沒說要開始的」",
+      "rootCause": "no-prepublish-fresh-consumer-e2e",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "evidence": [
+        "scripts/test-product-template-init.mjs(ci.yml 約 621 行):打包 + 跑 qijenchen-ds-init + 比對檔案 + 盤點治理 corpus,但 git / npm 都是記錄呼叫的替身(PATH 只有替身、不連網)—— 沒有真安裝、沒跑依賴安全檢查、沒 build",
+        "governance-harnesses.yml(夜間):只驗 DS 自己的 setup:dependencies / build:lib / harness",
+        "範本 repo audit.yml:npm ci --ignore-scripts + governance:check,不跑依賴稽核(governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」(d))",
+        "發版第 5 步範本 PR 在發布之後(infra/governance/release-workflow.json)",
+        "workspace 2026-12-03 雲端 setup:all 紅在 GHSA-xm6h / GHSA-9hmx(跨 session 訊息),DS PR CI 當時綠"
+      ],
+      "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。"
     }
   ]
 }
