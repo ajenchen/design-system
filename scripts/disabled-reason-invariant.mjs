@@ -323,7 +323,8 @@ async function runOnce(page, mutant) {
     // V:Enter / 空白 / 點擊都不呼叫 onLike(它會跳「已送出評分」的 Toast);負向斷言給 300ms 觀察窗
     await page.keyboard.press('Enter')
     await page.keyboard.press(' ')
-    await page.locator('button[aria-label="讚"]').click({ force: true })
+    // 點擊是刺激不是被量的東西:對照組把它改回原生 disabled 時 Playwright 點不到,點不到 = handler 本來就不會被呼叫,不讓它中斷整趟
+    await page.locator('button[aria-label="讚"]').click({ force: true, timeout: 2000 }).catch(() => {})
     await page.waitForTimeout(300)
     check('BTN-V Enter / 空白 / 點擊不呼叫 handler(沒跳 Toast)', !(await bodyHas('已送出評分')))
     // CHIP:從下一顆附件 Shift+Tab 回到它
@@ -333,13 +334,13 @@ async function runOnce(page, mutant) {
     check('CHIP-K Tab 停得到有原因的停用 chip(客戶名單 ← Q3 報表)', chipFocus === '附件:Q3-營收報表.xlsx', `焦點 = ${chipFocus}`)
     check('CHIP-T 聚焦 → Tooltip = 原因', chipFocus === '附件:Q3-營收報表.xlsx' && await waitTooltip(page, [FILE_DELETED_REASON], 800), await tooltipText(page))
     await page.keyboard.press('Enter')
-    await page.locator('button[aria-label="附件:Q3-營收報表.xlsx"]').click({ force: true })
+    await page.locator('button[aria-label="附件:Q3-營收報表.xlsx"]').click({ force: true, timeout: 2000 }).catch(() => {})
     await page.waitForTimeout(300)
     check('CHIP-V Enter / 點擊不呼叫 handler(沒跳「開啟」Toast)', !(await bodyHas('開啟「Q3-營收報表.xlsx」')))
     // H:滑鼠滑過倒讚 → 出原因(先移到別處收掉前一顆的提示)
     await page.mouse.move(0, 0)
     await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 2000 }).catch(() => {})
-    await page.locator('button[aria-label="倒讚"]').hover()
+    await page.locator('button[aria-label="倒讚"]').hover({ force: true, timeout: 2000 }).catch(() => {})
     check('BTN-H 滑過 → Tooltip = 名稱 + 原因', await waitTooltip(page, ['倒讚', RATING_OFF_REASON], 2500), await tooltipText(page))
 
     // ── 名片(PersonData.actionStates → ProfileCardDefaultActions → Button):語音通話停用、有原因 ──
@@ -350,7 +351,7 @@ async function runOnce(page, mutant) {
     await applyMutant(page, mutant)
     const pcAx = await axNode(page, '語音通話')
     check('PC-A 讀屏:語音通話 disabled、描述 = 原因', pcAx && pcAx.disabled && pcAx.description === CALL_OFF_REASON, JSON.stringify(pcAx))
-    await page.getByRole('button', { name: '語音通話' }).hover()
+    await page.getByRole('button', { name: '語音通話' }).hover({ force: true, timeout: 2000 }).catch(() => {})
     check('PC-H 滑過 → Tooltip = 原因', await waitTooltip(page, [CALL_OFF_REASON], 2500), await tooltipText(page))
   }
   return results
