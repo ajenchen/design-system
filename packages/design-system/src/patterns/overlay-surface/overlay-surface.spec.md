@@ -506,6 +506,7 @@ overlay-surface 是 **layout pattern**(`SurfaceHeader` / `SurfaceBody` / `Surfac
 - `motion.spec.md`
 - `overlay-chrome-sizing.spec.md`
 - `popover.spec.md`
+- `select-menu.spec.md`
 - `sheet.spec.md`
 - `time-picker.spec.md`
 - `uiSize.spec.md`
