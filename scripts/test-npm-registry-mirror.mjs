@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // BL-217:可設定的 npm registry 鏡像 —— 解析、比對、憑證、隔離環境、簽章 / 稽核 / 來源證明的退路,逐項兩面對照。
 // 不連網:鏡像與官方都以注入的假函式或本機假鏡像(scripts/lib/fake-npm-mirror.mjs,http 只在這裡用)代替。
-// 連網的端到端(setup:all + 治理檢查經 TLS 假鏡像)在 CI 的 scripts/test-fresh-project-from-packed-release.mjs。
+// 連網的端到端(全新專案經 TLS 假鏡像 npm 安裝 + setup:all + build + 四個對照組)在 CI 的
+// scripts/verify-fresh-consumer-from-packed-release.mjs(.github/workflows/ci.yml verify-fresh-consumer job)。
 
 import assert from 'node:assert/strict'
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto'

@@ -76,6 +76,8 @@ export async function startFakeNpmMirror({
   const forward = { keys: true, attestations: true, advisories: true, ...endpoints }
   const tamperSet = new Set(tamper)
   const requests = []
+  // 上游 tarball 不可變(同名同版同位元組),轉送過一次就留在記憶體,同一個鏡像行程重跑安裝時不再向上游拿。
+  const upstreamTarballs = new Map()
   const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
   const spkiDer = publicKey.export({ type: 'spki', format: 'der' })
   const mirrorKey = Object.freeze({
@@ -191,9 +193,14 @@ export async function startFakeNpmMirror({
           if (!bytes) { record.status = 404; send(response, 404, { error: 'no such local tarball' }); return }
         } else {
           if (!upstream) { record.status = 404; send(response, 404, { error: 'offline mirror' }); return }
-          const result = await upstreamRequest(`${target.name}/-/${target.file.split('/').at(-1)}`)
-          if (!result.ok) { record.status = result.status; send(response, result.status, { error: `upstream ${result.status}` }); return }
-          bytes = Buffer.from(await result.arrayBuffer())
+          const upstreamPath = `${target.name}/-/${target.file.split('/').at(-1)}`
+          bytes = upstreamTarballs.get(upstreamPath) ?? null
+          if (!bytes) {
+            const result = await upstreamRequest(upstreamPath)
+            if (!result.ok) { record.status = result.status; send(response, result.status, { error: `upstream ${result.status}` }); return }
+            bytes = Buffer.from(await result.arrayBuffer())
+            upstreamTarballs.set(upstreamPath, bytes)
+          }
         }
         if (tamperSet.has(target.name)) {
           bytes = Buffer.from(bytes)
@@ -249,8 +256,8 @@ export async function startFakeNpmMirror({
 /**
  * 另開行程跑鏡像(鎖定安裝鏈用 spawnSync,同一個行程裡的伺服器會被卡死):
  *   node scripts/lib/fake-npm-mirror.mjs --config <json>
- * config:{ tls?: { keyPath, certPath }, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?,
- *          readyFile, requestLog? }。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
+ * config:{ tls?: { keyPath, certPath }, port?, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?,
+ *          readyFile, requestLog? }。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
  * 上游請求在本行程用內建 fetch;要經代理就以 NODE_USE_ENV_PROXY=1 啟動本行程(CI 直連,不需要)。
  */
 export async function serveFakeNpmMirrorFromConfig(configPath) {
@@ -259,6 +266,7 @@ export async function serveFakeNpmMirrorFromConfig(configPath) {
   const mirror = await startFakeNpmMirror({
     tls: config.tls ? { key: readFileSync(config.tls.keyPath), cert: readFileSync(config.tls.certPath) } : null,
     host: config.host ?? '127.0.0.1',
+    port: config.port ?? 0,
     pathPrefix: config.pathPrefix ?? '/',
     localPackages: (config.localTarballs ?? []).map((path) => ({ bytes: readFileSync(path) })),
     upstream: config.upstream === undefined ? UPSTREAM_DEFAULT : config.upstream,
