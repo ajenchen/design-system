@@ -633,7 +633,7 @@ const tabsTriggerVariants = cva(
     // 巢狀 hover(2026-09-25,user 選了 AI 列的選項『卡片保留、按鈕再亮一層 (Recommended)』;SSOT = tabs.spec.md `inlineAction` 條「指標在 inlineAction 上時」):
     // 指標在這個 tab 的 inlineAction 上時,tab 保留上一行的 hover 字色,action 再亮自己那層。
     // action 依 ARIA required-children 被 portal 到 tablist 外(見 TabsTrigger 的 portal 註解),指標在它上面時 trigger 不算 :hover,
-    // CSS 也寫不出「哪顆 action 對應哪個 trigger」→ 由 portal 外層 span 的 pointerenter/leave 在 trigger 上標 `data-action-hover`。
+    // CSS 也寫不出「哪顆 action 對應哪個 trigger」→ 由 portal 外層 span 的原生 mouseenter/leave(與 `:hover` 同進同出,BL-006)在 trigger 上標 `data-action-hover`。
     // 值與上一行 `hover:` 同一個;改那一行必須同步改這一行。
     'data-[action-hover]:text-foreground',
     // selected

@@ -4862,7 +4862,7 @@ function DataTableInner<TData>(
             選單沒有任何項目(`columnMenu` 是空的)→ 整個外層不畫:沒有 ⌄,滑過 / 聚焦時也不給下面那 8px(2026-11-27,workspace H42;修前一律畫,點開是空選單)。
             沒有滑過能力的裝置(觸控)不另外處理,跟桌機同一套 —— user 2026-09-26 對「手機上滑過才出現的按鈕」已決「先維持」、不客製
             (governance/planning/2026-09-25-interaction-and-hover-remediation.md 的 L11 那一列,含原話)。2026-11-12 AI 曾在這裡加過
-            「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。觸控上取消排序走排序面板。 */}
+            「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。2026-12-04 起(BL-006)觸控點一下表頭也露出 ⌄,跟桌機同一套。 */}
         {columnMenu.length > 0 && <ItemSuffix data-col-menu="" hoverReveal hoverGroup="column-header">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
