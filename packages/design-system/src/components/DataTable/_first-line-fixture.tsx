@@ -70,6 +70,8 @@ export interface FirstLineFixtureConfig {
   emptyNote?: boolean
   errors?: boolean
   width?: number
+  /** 每一欄都鎖成這個寬(px;寬 / 最小 / 最大同值,不被分配撐開)。量窄欄單行省略號(I54,BL-203)、凍結欄解凍門檻(I55,BL-005) */
+  colWidth?: number
   /** 標準列高(px;DataTable `standardRowHeight`,BL-159) */
   standardRowHeight?: number
   /** 垂直對齊(DataTable `verticalAlign`,BL-159) */
@@ -295,8 +297,12 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   // 依賴只列欄定義用到的欄位(不是整個 cfg):__tblPatch 改別的欄位時欄定義不換身分,量的才是那個輸入本身、不是順帶換了欄
   const columns = React.useMemo<Col[]>(() => {
     const editableSet = cfg.editableCols ? new Set(cfg.editableCols) : null
-    return (cfg.cols ?? []).map((k) => buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true))
-  }, [cfg.cols, cfg.editableCols, cfg.editable])
+    const w = cfg.colWidth
+    return (cfg.cols ?? []).map((k) => {
+      const col = buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true)
+      return w == null ? col : { ...col, meta: { ...col.meta, width: w, minWidth: w, maxWidth: w } }
+    })
+  }, [cfg.cols, cfg.editableCols, cfg.editable, cfg.colWidth])
   const [data, setData] = React.useState<FixtureRow[]>(() => makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0

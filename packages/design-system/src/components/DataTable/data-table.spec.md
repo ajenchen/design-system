@@ -346,7 +346,7 @@ DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的�
 
 ### 十一、Cell 單行截斷原則
 
-固定行高下 cell 單行,空間不足:純文字 `text-overflow: ellipsis`;Tag 文字內部 truncate(Tag bg 跟縮);multiSelect 動態 `+N`;Person avatar 不縮 name truncate;Link truncate。每個 view 態元件自管 truncation,Cell `overflow-hidden` 僅 safety net。截斷必顯 `...`(禁硬裁無 ellipsis)。截斷 hover 顯 tooltip。自動行高(`rowHeight="hug"`)的 wrap 欄不適用(可換行撐 row 高)。**使用端自訂 cell**:回傳 JSX 又沒設 `meta.type` 的欄,DataTable 不替它截斷(上一節「bypass」;回傳 JSX = 使用端自己排版),要截斷就三選一 —— 設 `meta.type`(交給該型別的 view 態元件)、用 root 匯出的 `useTruncated` hook 自組截斷 + 提示,或經子路徑 `@qijenchen/design-system/patterns/element-anatomy` 匯入 `TruncatedText`(internal,包裝並自行確認後使用,`../../../ds-canonical/rules/ui-development.md`「Internal primitive」)。
+固定行高下 cell 單行,空間不足:純文字 `text-overflow: ellipsis`;Tag 文字內部 truncate(Tag bg 跟縮);multiSelect 動態 `+N`;Person avatar 不縮 name truncate;Link truncate。每個 view 態元件自管 truncation,Cell `overflow-hidden` 僅 safety net。截斷必顯 `...`(禁硬裁無 ellipsis;閘 `scripts/data-table-invariants.mjs` I54:12 種內建格鎖在最窄欄寬 `MIN_COLUMN_WIDTH`,逐格量單行、省略號、不硬裁不溢出,2026-12-04 BL-203)。截斷 hover 顯 tooltip。自動行高(`rowHeight="hug"`)的 wrap 欄不適用(可換行撐 row 高)。**使用端自訂 cell**:回傳 JSX 又沒設 `meta.type` 的欄,DataTable 不替它截斷(上一節「bypass」;回傳 JSX = 使用端自己排版),要截斷就三選一 —— 設 `meta.type`(交給該型別的 view 態元件)、用 root 匯出的 `useTruncated` hook 自組截斷 + 提示,或經子路徑 `@qijenchen/design-system/patterns/element-anatomy` 匯入 `TruncatedText`(internal,包裝並自行確認後使用,`../../../ds-canonical/rules/ui-development.md`「Internal primitive」)。
 
 ### 十二、可推導值用 `calc()` 表達(不硬寫結果)— 上游動,下游自動跟著算
 

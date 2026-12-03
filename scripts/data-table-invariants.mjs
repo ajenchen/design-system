@@ -1806,6 +1806,155 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   ]) record('I53', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 
+// ── I54(2026-12-04,BL-203):內建欄型在窄欄 —— 單行 + 省略號、不硬裁、不溢出 ──
+// 規則出處:data-table.spec.md「四、行高模式」固定行高「文字一律截斷不換行」;自動行高只有 `wrap: true` 的欄可換行(其餘同固定)。
+// user 2026-12-02:「另外你有確保表格內的單行內容在空間不足時會變'...'嗎?」(待辦 BL-203)。
+// 量法(M32:量像素,不看 class):第一行夾具,cell-registry 12 型 14 種畫法(不含 wrap 那兩種)全部欄寬鎖成 I54_COL_WIDTH
+//   (= 使用者拖得到的最窄寬 MIN_COLUMN_WIDTH),md 的固定 / 自動行高 × 唯讀 / 可編輯,另加 lg 固定可編輯、sm 自動唯讀。每一格:
+//   ① 每段字(文字節點的 Range 外框)只佔一行;
+//   ② 字超出看得到的範圍時,最近的裁切層(overflow ≠ visible)必須是 text-overflow: ellipsis、而且那一層自己沒被外層裁到
+//      (否則省略號畫在看不到的地方 = 硬裁);沒有任何裁切層 = 溢出;
+//   ③ 圖形(svg / img / 勾選框 / 開關)不得被切一半(完全看得到或完全看不到),也不得畫到格子外;
+//   ④ 字看得到的部分不得畫進格子左右內距(進了內距 = 省略號層比格子內容盒寬,字貼著格線)。
+// 儀器(不成立 = 儀器失效,紅但不指控產品):格寬真的 ≤ I54_COL_WIDTH + 1;每一種畫法至少量到一格;整輪至少有一段字被截(窄得夠);
+//   字型偏移與此無關(不量中線)。
+// 對照組(同一輪):注入 `text-overflow: clip`(拿掉省略號)→ ② 必紅;注入 `white-space: normal`(允許換行)→ ① 或 ② 必紅;
+//   格內各層 `overflow: visible`(省略號層不裁、只剩格子本身裁)→ ② 必紅。
+// 欄寬 = 使用者拖得到的最窄寬(DataTable 原始碼的 `MIN_COLUMN_WIDTH`,讀原始碼、不抄數字):比它更窄的欄只有產品自己寫 minWidth 才會出現
+const I54_COL_WIDTH = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
+if (!(I54_COL_WIDTH > 0)) { console.error('✗ I54 儀器失效:讀不到 DataTable 原始碼的 MIN_COLUMN_WIDTH(改名或搬家了?)'); process.exit(1) }
+const I54_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url', 't_title']
+const measureNarrowCells = (cols, wrapCols = []) => page.evaluate(({ cols, wrapCols }) => {
+  const root = document.querySelector('[data-first-line-fixture] [data-data-table-outer]')
+  if (!root) return { err: '找不到夾具表格' }
+  // 行內元素(display: inline)的 overflow / text-overflow 不作用(CSS Overflow 3:overflow 只套在區塊容器等),計算值寫 hidden 也不裁 —— 不算裁切層
+  const clips = (cs) => !/^(inline|contents)$/.test(cs.display) && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || /paint|strict|content/.test(cs.contain))
+  const isHidden = (el) => { for (let a = el; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return true; if (a.matches('[data-data-table-outer]')) break } return false }
+  const srOnly = (el) => { for (let a = el; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.position === 'absolute' && a.getBoundingClientRect().width <= 1) return true; if (a.matches('[role="cell"], [role="gridcell"]')) break } return false }
+  const out = { cells: [], widths: {} }
+  for (const col of cols) {
+    const cells = [...root.querySelectorAll(`:is([role="cell"], [role="gridcell"])[data-column-id="${col}"]`)]
+    out.widths[col] = cells.map((c) => Math.round(c.getBoundingClientRect().width * 100) / 100)
+    for (const cell of cells) {
+      const cb = cell.getBoundingClientRect()
+      // 格子的內容盒(扣左右框與內距):字看得到的部分不得畫進內距 —— 進了內距就是貼著格線、跟表頭字不同一條線
+      const ccs0 = getComputedStyle(cell)
+      const contentL = cb.left + parseFloat(ccs0.borderLeftWidth) + parseFloat(ccs0.paddingLeft)
+      const contentR = cb.right - parseFloat(ccs0.borderRightWidth) - parseFloat(ccs0.paddingRight)
+      // el 往上到 cell(含)每一層裁切的交集
+      const clipBox = (el) => {
+        let box = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity }
+        for (let a = el; a; a = a.parentElement) {
+          if (clips(getComputedStyle(a))) { const r = a.getBoundingClientRect(); box = { l: Math.max(box.l, r.left), t: Math.max(box.t, r.top), r: Math.min(box.r, r.right), b: Math.min(box.b, r.bottom) } }
+          if (a === cell) break
+        }
+        return box
+      }
+      const issues = []
+      let texts = 0; let truncated = 0
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (!t.textContent.trim()) continue
+        const p = t.parentElement
+        if (!p || isHidden(p) || srOnly(p)) continue
+        const range = document.createRange(); range.selectNodeContents(t)
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+        if (!rects.length) continue
+        texts += 1
+        const text = t.textContent.trim().slice(0, 24)
+        const full = { l: Math.min(...rects.map((r) => r.left)), r: Math.max(...rects.map((r) => r.right)), t: Math.min(...rects.map((r) => r.top)), b: Math.max(...rects.map((r) => r.bottom)) }
+        const lines = new Set(rects.map((r) => Math.round(r.top))).size
+        if (lines > 1 && !wrapCols.includes(col)) issues.push(`「${text}」換成 ${lines} 行`)
+        const clip = clipBox(p)
+        const cut = full.r > clip.r + 0.5 || full.l < clip.l - 0.5
+        const visL = Math.max(full.l, clip.l); const visR = Math.min(full.r, clip.r)
+        if (visR > contentR + 0.5 || visL < contentL - 0.5) issues.push(`「${text}」看得到的部分畫進格子內距(字 ${visL.toFixed(1)}–${visR.toFixed(1)},內容盒 ${contentL.toFixed(1)}–${contentR.toFixed(1)})`)
+        if (!cut) {
+          if (full.r > cb.right + 0.5 || full.l < cb.left - 0.5) issues.push(`「${text}」畫到格子外(字 ${full.l.toFixed(1)}–${full.r.toFixed(1)},格 ${cb.left.toFixed(1)}–${cb.right.toFixed(1)})`)
+          continue
+        }
+        // 最近的裁切層
+        let c = null
+        for (let a = p; a; a = a.parentElement) { if (clips(getComputedStyle(a))) { c = a; break } if (a === cell) break }
+        if (!c) { issues.push(`「${text}」超出看得到的範圍,沒有任何裁切層(溢出)`); continue }
+        const ccs = getComputedStyle(c)
+        const ws = getComputedStyle(p).whiteSpace
+        const name = c === cell ? '格子本身' : `${c.tagName.toLowerCase()}.${[...c.classList].slice(0, 3).join('.')}`
+        if (ccs.textOverflow !== 'ellipsis') { issues.push(`「${text}」被 ${name} 硬裁(text-overflow: ${ccs.textOverflow})`); continue }
+        const cr = c.getBoundingClientRect()
+        const outer = c === cell ? { r: Infinity, l: -Infinity } : clipBox(c.parentElement)
+        if (cr.right > outer.r + 0.5) { issues.push(`「${text}」的省略號層 ${name} 自己被外層裁掉 ${(cr.right - outer.r).toFixed(1)}px(省略號看不到)`); continue }
+        if (!/nowrap|pre/.test(ws)) { issues.push(`「${text}」white-space: ${ws}(省略號只在不換行時出現)`); continue }
+        truncated += 1
+      }
+      for (const g of cell.querySelectorAll('svg, img, [role="checkbox"], [role="switch"]')) {
+        if (isHidden(g) || srOnly(g)) continue
+        if (g.parentElement?.closest('svg')) continue
+        const r = g.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue
+        const clip = clipBox(g.parentElement)
+        const visL = Math.max(r.left, clip.l); const visR = Math.min(r.right, clip.r)
+        if (visR <= visL) continue // 完全看不到(被收進「+N」之類)
+        const label = g.getAttribute('role') ?? g.tagName.toLowerCase()
+        if (r.left < clip.l - 0.5 || r.right > clip.r + 0.5) issues.push(`${label} 被切一半(${r.left.toFixed(1)}–${r.right.toFixed(1)},看得到 ${visL.toFixed(1)}–${visR.toFixed(1)})`)
+        else if (visR > cb.right + 0.5 || visL < cb.left - 0.5) issues.push(`${label} 畫到格子外`)
+      }
+      out.cells.push({ col, row: cell.closest('[role="row"]')?.getAttribute('data-row-index'), width: Math.round(cb.width * 100) / 100, texts, truncated, issues })
+    }
+  }
+  return out
+}, { cols, wrapCols })
+// 哪幾欄是換行欄(可以多行,只查不硬裁不溢出):跟表格自己判斷「有沒有換行欄」同一支 —— lib/vertical-align.ts middleAlignBlockedBy(真的那支,
+// 單欄丟進去回 'wrap' 就是換行欄);title 有沒有開啟目標用 I52 同一個照規格手寫的替身。夾具欄的 meta 照 _first-line-fixture.tsx buildColumn
+// (只取判斷用得到的 type / 開啟目標;editable 不給,免得判成 'editable')。BL-168 改成逐欄 wrap 之後,這裡跟著那支走、不用改。
+const I54_META = { t_string: { type: 'string' }, t_number: { type: 'number' }, t_currency: { type: 'currency' }, t_date: { type: 'date' }, t_time: { type: 'time' },
+  t_select: { type: 'select' }, t_selecttag: { type: 'select' }, t_multi: { type: 'multiSelect' }, t_person: { type: 'person' }, t_multiperson: { type: 'multiPerson' },
+  t_bool: { type: 'boolean' }, t_switch: { type: 'boolean' }, t_url: { type: 'url' }, t_title: { type: 'title', onRowOpen: () => {} } }
+const i54WrapCols = (autoRowHeight) => I54_COLS.filter((c) => middleAlignBlockedBy([{ meta: I54_META[c] }], { autoRowHeight, spreadsheetMode: false, hasCellErrors: false,
+  titleColumnHasOpenTarget: (meta) => typeof meta?.onRowOpen === 'function' || typeof meta?.getRowHref === 'function' }) === 'wrap')
+const I54_CONFIGS = [
+  ['固定行高、唯讀', { size: 'md', hug: false, editable: false }],
+  ['固定行高、可編輯', { size: 'md', hug: false, editable: true }],
+  ['自動行高、唯讀', { size: 'md', hug: true, editable: false }],
+  ['自動行高、可編輯', { size: 'md', hug: true, editable: true }],
+  // 字級跟尺寸走(sm / md 14px、lg 16px):兩端各補一組
+  ['lg 固定行高、可編輯', { size: 'lg', hug: false, editable: true }],
+  ['sm 自動行高、唯讀', { size: 'sm', hug: true, editable: false }],
+]
+for (const [label, base] of I54_CONFIGS) {
+  const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }
+  await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
+  const wrapCols = i54WrapCols(base.hug === true)
+  const m = await measureNarrowCells(I54_COLS, wrapCols)
+  if (m.err) { record('I54', `${label}:儀器`, false, `儀器失效:${m.err}`); continue }
+  const wide = Object.entries(m.widths).filter(([, ws]) => !ws.length || ws.some((w) => w > I54_COL_WIDTH + 1))
+  const totalTruncated = m.cells.reduce((s, c) => s + c.truncated, 0)
+  if (wide.length || totalTruncated === 0) {
+    record('I54', `${label}:儀器(格寬 ≤ ${I54_COL_WIDTH + 1}、每種畫法都量到、至少一段字被截)`, false,
+      `儀器失效:${wide.length ? `欄寬不窄或沒量到 ${wide.map(([c, ws]) => `${c}=${ws.join('/') || '0 格'}`).join('、')}` : ''}${totalTruncated === 0 ? ' 沒有任何一段字被截(窄得不夠)' : ''}`)
+    continue
+  }
+  for (const col of I54_COLS) {
+    const mine = m.cells.filter((c) => c.col === col)
+    const bad = mine.filter((c) => c.issues.length)
+    record('I54', `${label} ${col}:窄欄 ${I54_COL_WIDTH}px ${wrapCols.includes(col) ? '換行欄(可多行)' : '單行'}、被截的字有省略號、不硬裁不溢出(${mine.length} 格,被截 ${mine.reduce((s, c) => s + c.truncated, 0)} 段)`,
+      bad.length === 0, bad.slice(0, 2).map((c) => `列 ${c.row}:${c.issues.slice(0, 3).join(';')}`).join(' | '))
+  }
+}
+// 對照組:同一張表注入兩種破法,各自必須量到問題(量不到 = 這支量具抓不到它要抓的那件事)
+{
+  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
+  for (const [name, css] of [['拿掉省略號(text-overflow: clip)', '[data-first-line-fixture] *{text-overflow:clip!important}'], ['允許換行(white-space: normal)', '[data-first-line-fixture] *{white-space:normal!important}'],
+    ['格內各層不裁切(overflow: visible;只剩格子本身裁 = 硬裁)', '[data-first-line-fixture] [role="cell"] *{overflow:visible!important}']]) {
+    const tag = await page.addStyleTag({ content: css })
+    await settleAfterInteraction(page)
+    const m = await measureNarrowCells(I54_COLS)
+    const flagged = (m.cells ?? []).filter((c) => c.issues.length).length
+    record('I54', `對照組|${name}:量到有問題的格 > 0(實得 ${flagged})`, flagged > 0, m.err ?? '')
+    await tag.evaluate((el) => el.remove())
+    await settleAfterInteraction(page)
+  }
+}
+
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
 // 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。
