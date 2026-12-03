@@ -17,18 +17,24 @@
  *           「切完立刻讀版面」:表身捲到 900 → 切密度 → 頂端那一列的列號相同、列內位置 = 原露出比例 × 新列高(差 ≤ 2px)、相鄰列不重疊。
  *           這幾趟沒有「捲動總高 = 列數 × 列高」那條(只對固定列高成立)。修前(f4ad3f4c)S-rah 標準 → 寬鬆 18 → 24、S-pin 19 → 23 / 16 → 17。
  *         **外層由 React 改密度**(2026-12-04,BL-181;【AI 推導,工程修正】):夾具外層的 data-density 由 __tblPatch({ density }) 改(與表格的列同一次
- *           React 重畫)× S-hug / S-pin / S-fix(固定列高)× 兩個方向,斷言同上。修前(BL-180,錨點在觀察者收到屬性那一刻才算)必紅;
- *           直接 setAttribute 的八趟照綠。
- *         原始碼規則式:密度觀察者在切密度那一刻記錨點(位置在最後一次 scroll 事件之後被動過 → 用 scroll 事件當下記的那一份;center body 的
- *         scroll 事件每次都記);「列高估計值變了」那個 effect 只用同一次訊號的錨點、scrollToOffset 之後緊接著補發 scroll 事件。
+ *           React 重畫)× S-hug / S-pin / S-fix(固定列高)× 兩個方向,斷言同上。實跑:修前建置(b70c5f2d5,BL-180 錨點在觀察者收到屬性那一刻才算)
+ *           只有 S-fix 兩趟紅(列內 44 應 24、36 應 30);S-hug / S-pin 四趟修前也綠 —— 驗證者 2026-12-02 在較早建置量到的偏移,在修前建置上不重現
+ *           (驗證者原探針 probe10 重跑 ≤ 0.4px),這四趟是回歸防線、沒有修前紅的對照。直接 setAttribute 的八趟照綠。
+ *         **同一個任務裡先程式捲動、再 setAttribute 切整頁密度**(2026-12-04,BL-181 規格核對 M2):表身捲到 900、等靜止(最後一次 scroll 事件在 900)
+ *           → 同一個 evaluate 裡把表身程式捲 +300、當場讀(切之前的讀數)、緊接著切整頁密度 × S-fix / S-hug × 兩個方向;斷言同上(對的是程式捲到的那一列)。
+ *           實跑:修前建置(b70c5f2d5)綠、e765cb7fd(只要位置在 scroll 事件之後被動過就用事件當下的錨點)四趟紅(回到程式捲動之前那一列)、修後綠。
+ *         原始碼規則式:密度觀察者在切密度那一刻記錨點(最後一次 scroll 事件之後虛擬化器**補償過**捲動位置 → 用 scroll 事件當下記的那一份;
+ *         補償 = useVirtualizer 的 scrollToFn 收到數字的 adjustments,scroll 事件把旗標歸零;center body 的 scroll 事件每次都記錨點);
+ *         「列高估計值變了」那個 effect 只用同一次訊號的錨點、scrollToOffset 之後緊接著補發 scroll 事件。
  *   紅: 任一格總高與「列數 × 畫出來的列高」差 > 1px → 指名哪一格 / 量到多少 / 應該多少 / 推回去的估計值並 exit 1。
  *       `--selftest`:(a) 判定表(純函式 judge,主跑用的同一支)每一格各有該紅、該綠、量不到;(b) 真建置上先量一趟現況(五格必綠),
  *       再用載入前的 init script 讓「訂了密度屬性的 MutationObserver」收不到某一類變動 ——
  *       X 收不到 data-ui-size → 五格的狀態必須正好是「C 紅、M / D / E / S 綠」;Y 收不到 html 以外元素的 data-density → 正好「D 紅、M / C / E / S 綠」
  *       (修前 = c78b35e1 之前只盯最近一個帶 data-density 的祖先,X + Y 合起來就是它);破法讀回「標記到 0 個觀察器 / 該紅的那一趟丟掉 0 筆」
  *       = 產品換了機制、對照組不成立 → 自測失敗;破法 Z 攔掉產品換算之後補發的那次 scroll 事件(isTrusted 為 false 的那一筆)→
- *       只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、十四趟結果照印,不斷言紅(只攔這一筆的紅不穩定,理由見 blockSyntheticScrollInPage);
- *       判定表另含跟內容長那幾趟每一種紅 / 綠 / 量不到,與原始碼規則式四個突變(拿掉補發、錨點改回在 effect 裡當場算、觀察者不用 scroll 事件當下的錨點、scroll 事件不記錨點)都必須不成立;
+ *       只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、十八趟結果照印,不斷言紅(只攔這一筆的紅不穩定,理由見 blockSyntheticScrollInPage);
+ *       判定表另含跟內容長那幾趟每一種紅 / 綠 / 量不到,與原始碼規則式七個突變(拿掉補發、錨點改回在 effect 裡當場算、觀察者不用 scroll 事件當下的錨點、
+ *       scroll 事件不記錨點、觀察者改回「位置有沒有被動過」、scroll 事件不歸零補償旗標、scrollToFn 不記補償)都必須不成立;
  *       (a2) 機制層對照(tanstackStaleOffsetCheck,不開瀏覽器):拿 @tanstack/virtual-core 的 Virtualizer + 假捲動元素重演「補償幾波 → 換算 → 再一次列高變動」,
  *       不補發必須被蓋掉、補發必須留在換算的位置 —— 補發必要的穩定對照,守的是套件的捲動補償機制,升級套件時告訴我們洞還在不在;(c) 拿一份只有「無預覽」頁的假建置把主跑跑一次(**經符號連結叫**,同時證明
  *       「是不是被直接執行」比真實路徑 —— lib/direct-run.mjs),必須以儀器失效的標記與 exit 2 結束。
@@ -114,7 +120,7 @@ const SABOTAGES = {
 // 要保證的性質(逐字,data-table.spec.md「二、高度模式」「捲到中段才換密度」):掛載後切密度時,視窗頂端的那一列仍在頂端,而且露出的比例不變 ——
 //   固定列高、跟內容長、有沒有釘選欄都一樣。【AI 推導,工程修正;user 沒有逐字談過做法】
 //   **成立的範圍**:密度屬性直接改在 DOM 上(本閘每一趟都是 document.documentElement.setAttribute,density.spec.md「動態切換」的寫法)。
-//   外層密度屬性由 React 重畫時跟表格的列一起改的那條路不在保證內、本閘不量(驗證者 2026-12-02 實量會偏 6–22px 或差一列,之前就有;BL-181)。
+//   外層密度屬性由 React 重畫時跟表格的列一起改的那條路 2026-12-04 BL-181 起也成立、由「外層由 React 改密度」那幾趟量(見檔頭)。
 // 根因(驗證者 2026-12-02 逐步追蹤):TanStack Virtual 的列高補償以「上一次 scroll 事件時的位置 + 累計量」為準,產品換算捲動位置之後、
 //   瀏覽器的 scroll 事件到之前,任何一次補償都把換算蓋掉;錨點又是在幾波補償之後才當場算。產品修法 = 錨點在偵測到密度改變那一刻記 +
 //   換算之後立刻在表身補發一次 scroll 事件(data-table.tsx 密度觀察者與「列高估計值變了」那個 effect)。
@@ -143,7 +149,7 @@ const HUG_TABLES = {
   'S-hug': { what: '第一行夾具:自動行高、長短混排、60 列、表身上限 300(沒有釘選)', story: FIXTURE_STORY, cfg: HUG_FIXTURE },
   'S-pin': { what: '第一行夾具:同上 + 釘選左欄 + 列尾操作', story: FIXTURE_STORY, cfg: PIN_FIXTURE },
   'S-rah': { what: '展示「自動行高」頁上第一張虛擬捲動的表(第 4 張;釘選 + 自動行高)', story: RAH_STORY, cfg: null },
-  'S-fix': { what: '第一行夾具:固定列高、60 列、表身上限 300(沒有釘選;只跑外層由 React 改密度那兩趟)', story: FIXTURE_STORY, cfg: FIX_FIXTURE, fixed: true },
+  'S-fix': { what: '第一行夾具:固定列高、60 列、表身上限 300(沒有釘選;只跑外層由 React 改密度、同任務程式捲動再切密度那四趟)', story: FIXTURE_STORY, cfg: FIX_FIXTURE, fixed: true },
 }
 const DIRECTIONS = [['md', 'lg', '標準 → 寬鬆'], ['lg', 'md', '寬鬆 → 標準']]
 const HUG_TRIPS = [
@@ -154,7 +160,12 @@ const HUG_TRIPS = [
   // 同一次重畫裡列先被重量、捲動位置先被補償,錨點記到的是被推過的位置(驗證者第六輪實量:釘選 + 自動行高列內偏 15.4px 或差一列、
   // 沒有釘選差一列或偏 13.4px、固定列高偏 20–22px)。
   ...['S-hug', 'S-pin', 'S-fix'].flatMap((cell) => DIRECTIONS.map(([from, to, dir]) => ({ id: `${cell} ${dir}(外層由 React 改密度)`, cell, from, to, readNow: false, react: true }))),
+  // 同一個任務裡先程式捲動、再 setAttribute 切整頁密度(2026-12-04 BL-181 規格核對 M2):程式捲動不是虛擬化器的補償,切完要停在程式捲到的那一列
+  // (e765cb7fd 只看「位置在 scroll 事件之後有沒有被動過」,跳回程式捲動之前那一列;修前建置與修後都對)。固定列高 / 自動行高 × 兩個方向
+  ...['S-fix', 'S-hug'].flatMap((cell) => DIRECTIONS.map(([from, to, dir]) => ({ id: `${cell} ${dir}(同任務程式捲動再切密度)`, cell, from, to, readNow: false, progScroll: true }))),
 ]
+/** 同任務程式捲動那幾趟:最後一次 scroll 事件之後、同一個任務裡把表身再程式捲多少(px;要讓頂端那一列換人,才分得出切完回到哪一列) */
+const HUG_PROG_SCROLL_PX = 300
 const HUG_IDS = HUG_TRIPS.map((t) => t.id)
 
 // ── 判定(純函式;主跑與 --selftest 共用)──────────────────────────────────────────────────────────────────
@@ -303,8 +314,13 @@ export function judgeHug(trips) {
     const instrument = (why) => { findings.push({ kind: 'instrument', id: spec.id, text: `${who}:${why}` }); status[spec.id] = 'instrument' }
     const matches = (trips ?? []).filter((t) => t?.id === spec.id)
     if (matches.length !== 1) { instrument(`這一趟應該剛好量一次,實得 ${matches.length} 次`); continue }
-    const { err, pre, post } = matches[0]
+    const { err, pre, post, event } = matches[0]
     if (err) { instrument(err); continue }
+    if (spec.progScroll && !hugReadingProblem(pre)) {
+      // 程式捲到的位置上要真的掛著列(列頂不在視窗頂下方),而且頂端那一列跟 scroll 事件當下不同 —— 否則分不出切完回到哪一列
+      if (!(pre.top.hidden >= -0.5)) { instrument(`程式捲動之後視窗頂端沒有掛著列(找到的第一列列頂在視窗頂下方 ${-pre.top.hidden}px)`); continue }
+      if (!event?.top || event.top.i === pre.top.i) { instrument(`程式捲動之後頂端那一列沒換(scroll 事件當下列 ${event?.top?.i}、程式捲動後列 ${pre.top.i})—— 分不出切完回到哪一列`); continue }
+    }
     // 外層由 React 改密度的那幾趟看夾具外層的 data-density(html 不動);其餘看 html
     const where = spec.react ? '夾具外層' : 'html'
     const densityOf = (r) => (spec.react ? r.regionDensity : r.htmlDensity)
@@ -342,11 +358,16 @@ export function sourceRuleProblem(source) {
   const moEnd = mo >= 0 ? code.indexOf('setDensityEpoch((n) => n + 1)', mo) : -1
   if (mo < 0 || moEnd < 0) return '找不到密度觀察者(MutationObserver 回呼裡的 setDensityEpoch((n) => n + 1))'
   if (!/densityAnchorRef\.current = \{ epoch, index: item\.index, shown: /.test(code.slice(mo, moEnd))) return '密度觀察者的回呼沒有在 setDensityEpoch 之前記錨點(densityAnchorRef.current = { epoch, index, shown })'
-  // BL-181:位置在最後一次 scroll 事件之後被動過(同一次 React 重畫裡被補償推過)→ 用 scroll 事件當下記的錨點;scroll 事件每次都記
-  if (!/atEvent && atEvent\.top !== body\.scrollTop \? atEvent : readTopAnchor\(/.test(code.slice(mo, moEnd))) return '密度觀察者沒有在「位置被動過」時改用最後一次 scroll 事件當下記的錨點(BL-181)'
+  // BL-181:最後一次 scroll 事件之後虛擬化器補償過捲動位置(同一次 React 重畫裡被補償推過)→ 用 scroll 事件當下記的錨點;
+  // 只看「位置有沒有被動過」不行 —— 程式捲動也會動,切完會跳回程式捲動之前那一列(規格核對 M2)
+  if (!/atEvent && compensatedSinceScrollRef\.current \? atEvent : readTopAnchor\(/.test(code.slice(mo, moEnd))) return '密度觀察者沒有只在「scroll 事件之後虛擬化器補償過」時改用最後一次 scroll 事件當下記的錨點(BL-181)'
+  const vz = code.indexOf('const virtualizer = useVirtualizer({')
+  const vzEnd = vz >= 0 ? code.indexOf('\n  })', vz) : -1
+  if (vz < 0 || vzEnd < 0 || !/scrollToFn: \(offset, options, instance\) => \{\s*if \(options\.adjustments !== undefined\) compensatedSinceScrollRef\.current = true\s*elementScroll\(offset, options, instance\)/.test(code.slice(vz, vzEnd))) return 'useVirtualizer 的 scrollToFn 沒有在補償(adjustments 有值)時記旗標、再照預設 elementScroll 寫(BL-181)'
   const onScroll = code.indexOf('const onCenterBodyScroll = React.useCallback(() => {')
   const onScrollEnd = onScroll >= 0 ? code.indexOf('}, [', onScroll) : -1
   if (onScroll < 0 || onScrollEnd < 0 || !/scrollAnchorRef\.current = readTopAnchor\(virtualizerRef\.current, cb\)/.test(code.slice(onScroll, onScrollEnd))) return 'center body 的 scroll 事件沒有記視窗頂端錨點(scrollAnchorRef.current = readTopAnchor(…);BL-181)'
+  if (!/compensatedSinceScrollRef\.current = false/.test(code.slice(onScroll, onScrollEnd))) return 'center body 的 scroll 事件沒有把補償旗標歸零(compensatedSinceScrollRef.current = false;BL-181)'
   const fx = code.indexOf('const lastEstimateRef = React.useRef(resolvedEstimate)')
   const fxEnd = fx >= 0 ? code.indexOf('}, [resolvedEstimate, useVirtual, virtualizer])', fx) : -1
   if (fx < 0 || fxEnd < 0) return '找不到「列高估計值變了」那個 effect'
@@ -419,8 +440,11 @@ export async function tanstackStaleOffsetCheck(loadCore = () => import('@tanstac
 const SOURCE_MUTANTS = [
   ['拿掉補發的 scroll 事件', (s) => s.replace("\n    el?.dispatchEvent(new Event('scroll'))", '')],
   ['錨點改回在 effect 裡當場算(不用切密度那一刻記的)', (s) => s.replace('const own = signalled && signalled.epoch === densityEpochRef.current ? signalled : null', 'const own: typeof signalled = null')],
-  ['觀察者不用 scroll 事件當下記的錨點(改回 BL-180 一律當場算)', (s) => s.replace('atEvent && atEvent.top !== body.scrollTop ? atEvent : readTopAnchor(', 'false ? atEvent : readTopAnchor(')],
+  ['觀察者不用 scroll 事件當下記的錨點(改回 BL-180 一律當場算)', (s) => s.replace('atEvent && compensatedSinceScrollRef.current ? atEvent : readTopAnchor(', 'false ? atEvent : readTopAnchor(')],
   ['scroll 事件不記錨點', (s) => s.replace('scrollAnchorRef.current = readTopAnchor(virtualizerRef.current, cb)', 'void readTopAnchor')],
+  ['觀察者改回「位置有沒有被動過」(e765cb7fd;程式捲動也被當成補償)', (s) => s.replace('atEvent && compensatedSinceScrollRef.current ? atEvent', 'atEvent && atEvent.top !== body.scrollTop ? atEvent')],
+  ['scroll 事件不歸零補償旗標', (s) => s.replace('compensatedSinceScrollRef.current = false\n', '')],
+  ['scrollToFn 不記補償', (s) => s.replace('if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true', 'void options.adjustments')],
 ]
 
 // ── 頁面函式(以 page.evaluate / waitForFunction / addInitScript 序列化傳入,不得引用外部變數)──────────────
@@ -594,6 +618,24 @@ const switchDensityInPage = ({ to, readNow }) => {
   return document.documentElement.getAttribute('data-density')
 }
 
+/**
+ * 同任務程式捲動再切密度(BL-181 規格核對 M2):同一個任務裡先讀一次(= 最後一次 scroll 事件當下)、把表身程式捲 by px、當場再讀一次
+ * (切之前的讀數)、緊接著 setAttribute 切整頁密度。讀數函式 = 載入後裝在 window.__hugProbe 的 hugProbeInPage 原文(同一支,不另寫)。
+ * 回 { event, pre, wrote } 或 { err }。
+ */
+const progScrollThenSwitchInPage = ({ by, to }) => {
+  const probe = window.__hugProbe
+  if (typeof probe !== 'function') return { err: '頁上沒有讀數函式(window.__hugProbe 沒裝上)' }
+  const t = [...document.querySelectorAll('[data-data-table-outer]')].find((o) => !o.parentElement?.closest('[data-data-table-outer]') && o.querySelector('[role="row"][data-index]'))
+  const c = t?.querySelector('[data-datatable-panel="center"]')
+  if (!c) return { err: '找不到表身中央區([data-datatable-panel="center"])' }
+  const event = probe()
+  c.scrollTop = c.scrollTop + by
+  const pre = probe()
+  document.documentElement.setAttribute('data-density', to)
+  return { event, pre, wrote: document.documentElement.getAttribute('data-density') }
+}
+
 /** 外層由 React 改密度:經第一行夾具的 __tblPatch 改外層 data-density(與表格的列同一次 React 重畫)。回 false = 夾具沒有 __tblPatch */
 const patchDensityInPage = (to) => {
   if (typeof window.__tblPatch !== 'function') return false
@@ -679,7 +721,15 @@ async function measureHugTrip(page, origin, spec, notFound) {
     if (!s1.ok) { trip.err = `捲動之後版面等不到連續 ${HUG_SETTLE_FRAMES} 格靜止`; return trip }
     trip.pre = await page.evaluate(hugProbeInPage)
     if (hugReadingProblem(trip.pre)) return trip // 原因由 judgeHug 用同一支判定說
-    if (spec.react) {
+    if (spec.progScroll) {
+      await page.evaluate(`window.__hugProbe = ${hugProbeInPage.toString()}`)
+      const r = await page.evaluate(progScrollThenSwitchInPage, { by: HUG_PROG_SCROLL_PX, to: spec.to })
+      if (r.err) { trip.err = r.err; return trip }
+      trip.event = r.event
+      trip.pre = r.pre
+      if (hugReadingProblem(trip.pre)) return trip
+      if (r.wrote !== spec.to) { trip.err = `在 html 寫 data-density="${spec.to}" 之後讀回 ${JSON.stringify(r.wrote)}`; return trip }
+    } else if (spec.react) {
       if (!(await page.evaluate(patchDensityInPage, spec.to))) { trip.err = '夾具沒有 __tblPatch(外層由 React 改密度那條路量不到)'; return trip }
       try { await page.waitForFunction((to) => document.querySelector('[data-first-line-fixture]')?.getAttribute('data-density') === to, spec.to, { timeout: ROW_ESTIMATE_WAIT_CAP_MS }) } catch (error) {
         if (!isTimeout(error)) throw error
@@ -880,6 +930,7 @@ function selftestTable() {
     id: spec.id, cell: spec.cell,
     pre: hugRead({ htmlDensity: spec.from, regionDensity: spec.react ? spec.from : null, top: { i: 15, hidden: 45, h: 91 }, heights: { 15: 91 }, x: spec.from === 'md' ? 40 : 48 }),
     post: hugRead({ htmlDensity: spec.react ? spec.from : spec.to, regionDensity: spec.react ? spec.to : null, top: { i: 15, hidden: Math.round((45 / 91) * 83 * 100) / 100, h: 83 }, heights: { 15: 83 }, x: spec.to === 'md' ? 40 : 48 }),
+    ...(spec.progScroll ? { event: hugRead({ htmlDensity: spec.from, top: { i: 9, hidden: 10, h: 91 } }) } : {}),
     ...over,
   })
   const hugTrips = (overById = {}) => HUG_TRIPS.map((spec) => hugTrip(spec, overById[spec.id]))
@@ -915,6 +966,11 @@ function selftestTable() {
     ['密度沒有真的變(頂端列沒掛著、標準列高相同)', postOf({ heights: {}, x: 40 })],
   ]) hugCheck(`量不到:${name}`, hugTrips({ [first.id]: over }), hugInstrument, (v) => !v.findings.some((f) => f.kind === 'red'))
   hugCheck('頂端列切完沒掛著、標準列高變了 → 照判(跳到別的列 = 紅)', hugTrips({ [first.id]: postOf({ heights: {}, top: { i: 24, hidden: 0, h: 91 } }) }), { ...HUG_GREEN, [first.id]: 'red' }, onlyHug('red'))
+  const prog = HUG_TRIPS.find((s) => s.progScroll)
+  const progOnly = (v) => v.findings.length === 1 && v.findings[0].kind === 'instrument' && v.findings[0].id === prog.id
+  hugCheck('量不到:程式捲動之後頂端列沒換', hugTrips({ [prog.id]: { event: hugRead({ htmlDensity: prog.from, top: { i: 15, hidden: 0, h: 91 } }) } }), { ...HUG_GREEN, [prog.id]: 'instrument' }, progOnly)
+  hugCheck('量不到:程式捲到的位置上沒有掛著列', hugTrips({ [prog.id]: { pre: hugRead({ htmlDensity: prog.from, top: { i: 15, hidden: -40, h: 91 }, heights: { 15: 91 } }) } }), { ...HUG_GREEN, [prog.id]: 'instrument' }, progOnly)
+  hugCheck('程式捲動那一趟回到 scroll 事件當下那一列(e765cb7fd 的形狀)= 紅', hugTrips({ [prog.id]: { post: hugRead({ htmlDensity: prog.to, top: { i: 9, hidden: 10, h: 83 }, heights: { 15: 83 }, x: prog.to === 'md' ? 40 : 48 }) } }), { ...HUG_GREEN, [prog.id]: 'red' }, (v) => v.findings.length === 1 && v.findings[0].kind === 'red' && v.findings[0].id === prog.id)
   hugCheck('一趟都沒有', [], Object.fromEntries(HUG_IDS.map((id) => [id, 'instrument'])), (v) => !v.findings.some((f) => f.kind === 'red'))
   hugCheck('同一趟量了兩次', [...hugTrips(), hugTrip(first)], hugInstrument, (v) => !v.findings.some((f) => f.kind === 'red'))
 
@@ -1002,9 +1058,9 @@ async function selftest() {
   if (floor) return instrumentExit([floor])
   if (!staticArg) requireFreshStorybookBuild(STATIC, SOURCES)
 
-  // (b) 真建置:現況必綠(固定列高五格 + 跟內容長十四趟),再各裝一種破法
+  // (b) 真建置:現況必綠(固定列高五格 + 跟內容長十八趟),再各裝一種破法
   //   x / y 只動「訂了密度屬性的觀察器」,跟內容長那幾趟走整頁 html 的 data-density,不受影響 → 只量固定列高五格;
-  //   z 只量跟內容長十四趟:不斷言紅綠(理由見 blockSyntheticScrollInPage),只斷言沒有量不到、每一趟都攔到 ≥ 1 筆補發,十四趟結果照印。
+  //   z 只量跟內容長十八趟:不斷言紅綠(理由見 blockSyntheticScrollInPage),只斷言沒有量不到、每一趟都攔到 ≥ 1 筆補發,十八趟結果照印。
   const GREEN = { M: 'green', C: 'green', D: 'green', E: 'green', S: 'green' }
   const HUG_GREEN = Object.fromEntries(HUG_IDS.map((id) => [id, 'green']))
   const runs = [
@@ -1024,7 +1080,7 @@ async function selftest() {
     const cellsOk = !want || sameStatus(verdict.status, want)
     const hugOk = !wantHug || wantHug === 'any' || sameHugStatus(hugVerdict.status, wantHug)
     if (!cellsOk || !hugOk) {
-      failures.push(`${name}:${cellsOk ? '' : `固定列高五格應 ${showStatus(want)},實得 ${showStatus(verdict.status)};`}${hugOk ? '' : `跟內容長十四趟應 ${showHugStatus(wantHug)},實得 ${showHugStatus(hugVerdict.status)}`}${reds.length ? `\n    ${reds.join('\n    ')}` : ''}${mode ? '' : '\n    基準不乾淨,對照組沒有意義'}`)
+      failures.push(`${name}:${cellsOk ? '' : `固定列高五格應 ${showStatus(want)},實得 ${showStatus(verdict.status)};`}${hugOk ? '' : `跟內容長十八趟應 ${showHugStatus(wantHug)},實得 ${showHugStatus(hugVerdict.status)}`}${reds.length ? `\n    ${reds.join('\n    ')}` : ''}${mode ? '' : '\n    基準不乾淨,對照組沒有意義'}`)
     } else if (hit) failures.push(`${name}:${hit}`)
     else {
       const how = mode === 'z' ? `;每一趟攔到補發的 scroll 事件:${hugTrips.map((t) => `${t.id} ${t.sab.blocked} 筆`).join('、')}`
@@ -1043,7 +1099,7 @@ async function selftest() {
     console.error('❌ data-table-row-estimate-density selftest FAIL')
     return 1
   }
-  say('✅ data-table-row-estimate-density selftest PASS(判定表 + 原始碼規則式四個突變 + 機制層對照(不補發被蓋掉、補發留住)+ 現況五格與跟內容長十四趟綠 + 破法 X 只紅 C、Y 只紅 D、破法 Z 每一趟都攔到補發 + 假建置走儀器失效出口)')
+  say('✅ data-table-row-estimate-density selftest PASS(判定表 + 原始碼規則式七個突變 + 機制層對照(不補發被蓋掉、補發留住)+ 現況五格與跟內容長十八趟綠 + 破法 X 只紅 C、Y 只紅 D、破法 Z 每一趟都攔到補發 + 假建置走儀器失效出口)')
   return 0
 }
 

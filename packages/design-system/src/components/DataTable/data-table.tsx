@@ -38,7 +38,7 @@ import {
   type TableOptions,
   type Column,
 } from '@tanstack/react-table'
-import { useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
+import { elementScroll, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { TableScrollProvider, useFieldContext } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
@@ -2425,10 +2425,14 @@ function DataTableInner<TData>(
   // 列先被重量(列的 ref 量測)、虛擬化器先補償一波捲動位置,觀察者(微任務)收到屬性時位置已被推過 —— 在那一刻才算的錨點偏了
   // (驗證者 2026-12-02 第六輪實量:釘選 + 自動行高列內偏 15.4px 或差一列、沒有釘選差一列或偏 13.4px、固定列高偏 20–22px)。
   // 所以 center body 每次 scroll 事件(`onCenterBodyScroll`)都記一次「頂端那一列 + 露出比例 + 當時的 scrollTop」;觀察者收到密度改變時,
-  // **位置在最後一次 scroll 事件之後被動過、事件還沒到**(= 同一個任務裡被補償推過)才用這一份,否則照 BL-180 當場算
-  // (直接 setAttribute 的路:觀察者先到、位置沒動,兩者相同;當場算的還涵蓋「沒捲動、資料變了」那種頂端列換人的情況)。
-  // 不在保證內:同一個任務裡產品先用程式捲動、再用 React 改密度(位置被動過但不是補償 —— 會回到程式捲動之前的那一列)。
+  // **最後一次 scroll 事件之後虛擬化器補償過捲動位置**(`compensatedSinceScrollRef`,見 useVirtualizer 的 scrollToFn)才用這一份,否則照 BL-180 當場算
+  // (直接 setAttribute 的路:觀察者先到、還沒補償 → 當場算;程式捲動 `scrollTop = …` / `scrollToOffset` 不是補償,也當場算 —— 修前只看「位置有沒有被動過」,
+  // 同一個任務裡先程式捲動、再 setAttribute 切密度會跳回程式捲動之前那一列,2026-12-04 規格核對實量 4/4)。
+  // 不在保證內:同一個任務裡產品先用程式捲動、再用 React 改密度(補償與程式捲動都在事件之前 —— 會回到程式捲動之前的那一列)。
   const scrollAnchorRef = React.useRef<{ top: number; index: number; shown: number } | null>(null)
+  // 最後一次 scroll 事件之後,虛擬化器有沒有因列高變動補償過捲動位置(virtual-core 3.13.23 `resizeItem` 補償時 `_scrollToOffset` 帶數字的
+  // `adjustments`(`src/index.ts:1051-1052`),程式捲動 `scrollToOffset` 帶 undefined(:1197));每次 scroll 事件歸零(`onCenterBodyScroll`)
+  const compensatedSinceScrollRef = React.useRef(false)
   const densitySignalSeqRef = React.useRef(0)
   const densityEpochRef = React.useRef(densityEpoch)
   densityEpochRef.current = densityEpoch
@@ -2444,7 +2448,7 @@ function DataTableInner<TData>(
         densityAnchorRef.current = null
         const body = centerBodyRef.current
         const atEvent = scrollAnchorRef.current
-        const item = body && atEvent && atEvent.top !== body.scrollTop ? atEvent : readTopAnchor(virtualizerRef.current, body)
+        const item = body && atEvent && compensatedSinceScrollRef.current ? atEvent : readTopAnchor(virtualizerRef.current, body)
         if (item) densityAnchorRef.current = { epoch, index: item.index, shown: item.shown }
       }
       setDensityEpoch((n) => n + 1)
@@ -2880,6 +2884,11 @@ function DataTableInner<TData>(
     getScrollElement: () => centerBodyRef.current,
     estimateSize: () => resolvedEstimate,
     overscan: shellOverscan, enabled: useVirtual, rangeExtractor: shellRangeExtractor,
+    // 預設寫法(react-virtual 的 elementScroll)不變,只多記一件事:這一筆是不是列高補償(帶數字的 adjustments)—— 密度觀察者用(BL-181,見 compensatedSinceScrollRef)
+    scrollToFn: (offset, options, instance) => {
+      if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
+      elementScroll(offset, options, instance)
+    },
     // 2026-05-14 P3 perf tune(per codex+Layer A 共識,user 拍板「全部做完」+
     // CPU-throttle-reproducible verify infra):150ms → 250ms 減少 scroll
     // start/end flip 次數 → TableScrollContext 重 cascade visible rich cell
@@ -3232,7 +3241,8 @@ function DataTableInner<TData>(
   const onCenterBodyScroll = React.useCallback(() => {
     const cb = centerBodyRef.current
     if (!cb) return
-    // 每次 scroll 事件記一次視窗頂端錨點(密度觀察者用;BL-181,見 scrollAnchorRef)。垂直位置沒變就不重算(橫捲不影響頂端那一列)
+    // 每次 scroll 事件記一次視窗頂端錨點、補償旗標歸零(密度觀察者用;BL-181,見 scrollAnchorRef)。垂直位置沒變就不重算(橫捲不影響頂端那一列)
+    compensatedSinceScrollRef.current = false
     if (cb.scrollTop !== scrollAnchorRef.current?.top) scrollAnchorRef.current = readTopAnchor(virtualizerRef.current, cb)
     writeScroll(centerHeaderRef.current, 'x', cb.scrollLeft)
     writeScroll(leftBodyRef.current, 'y', cb.scrollTop)
