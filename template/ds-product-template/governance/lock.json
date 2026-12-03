@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "f7aa84b7bf34aef9678dd62d3825985c17adaa41cc40384968a8289c76cb996a",
+    "forkCorpusLockSha256": "d1cd585cbe5762bf1f412b3524318a54bc6da1fd13eebfaae735fbae89531b88",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "ff48d0fb7cf3076d9ea98e94d0dc485832edcf9f0ddfc6348933d6612decd51a",
@@ -72,7 +72,7 @@
     "mergeSurfaceDigests": {
       "claude": "b17888945b06f3433e8cbeb0b659d63e41dbd391906461b6453500d8ec8ecec1"
     },
-    "governanceCheckSha256": "98ad10c5e7e5c69a45644b28d9a60ec4f75cb474a10f26327dcc045e7b24db31",
+    "governanceCheckSha256": "c376617b4b23975ca4004116668858f08476cdd6aa5c7c30f45d9b01c7ca86bd",
     "utilityRegistrySha256": "97a7b295374972a50958d3a5af50fd8ea6c3a80e82a4a8d8096024f012452471",
     "sharedSkillsSha256": "27e09370144b3e9a117ef2a63ea8117b167a8cae19f94bfe69fbb68ddfb38d65",
     "sharedSkillCount": 12,
@@ -108,12 +108,12 @@
       "scripts/audit-consumer-a11y.mjs": "0873faa4d2ad1501a39c0380f8d3c17fa9ac4303c5c3592610b4c1259ae19214",
       "scripts/check-plugin-installed.mjs": "f2a673cc011743fe51f87746b9aebbd3332378cd2732088eda621e16a3c74386",
       "scripts/cloud-setup.sh": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
-      "scripts/consumer-source-harness.mjs": "98ad59797d13bca7be2b39005a89b4dc27dbc51344ad12ffde14d5f49f0b93f2",
+      "scripts/consumer-source-harness.mjs": "f4c6a350c40fbc4a3651a7166526d50c2f43b19a663e1d396aabe590b898ab9a",
       "scripts/lib/a11y-static-server.mjs": "c22322959d2898bc8ebb6c95077bd4c97499f49a690e1fe00f2220e8f809f4ef",
       "scripts/lib/canonical-path-containment.mjs": "0244e31dc3be5015bed3efd65a5a77086a2e4676e9ac79cd0801c8cde6a74fcd",
       "scripts/lib/closed-tool-execution.mjs": "642b3e788646545918fd47900841bb2f13b19252995a4235e1f9b6c039688cda",
       "scripts/lib/consumer-control-plane-policy.mjs": "1ba3db5800c08bd1c01487881d4b333935bef401637a7a1358cf4d4726f1d90a",
-      "scripts/lib/consumer-output-roots.mjs": "440837081c3b8f714b099d91f0235b71ea5493ee8836697d559ef342f5cf7392",
+      "scripts/lib/consumer-output-roots.mjs": "11db69d1383dd2b86838648a38978a019a341d14f56e4c958632664f8fac4709",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/governance-dependency-bootstrap.mjs": "fa1c2fd7422f2539ff9aa2d22303a9e32d849817572cc7e5ad7982a337922c43",
       "scripts/lib/launch-browser.mjs": "3656ff22ef06b3354e306047b00d1aa63c1e7cfb9bad9d38ab9e0dbc87dc1981",
@@ -124,7 +124,7 @@
       "scripts/lib/verified-exact-npm-runtime.mjs": "75cf3f2cc45a090c1ef07b982f03ad8f3f13696e5165501322055a21cd033830",
       "scripts/lib/workspace-post-create.mjs": "f3ddc6db740d5c4d48b1c6e16c55222325e4d1c16fe6644a455e7b7e5bea0a0d",
       "scripts/lib/worktree-fingerprint.mjs": "a2fe922b3be6ff1b782ffc7e76b0ebb61b3691ba9b46768c0d0349913228ce4a",
-      "scripts/lint-ds-internal-imports.mjs": "9b046590c4664e58db920d5b54339ba57eeec563ce858602920cfcaffcdbc231",
+      "scripts/lint-ds-internal-imports.mjs": "f95b58a6977a6cf3ab19a70d27068e3b291e378a31db5967074cc1e6424a38f7",
       "scripts/product-template-scaffold-lock.mjs": "7cdcd0d8d148c13f7ca82212d553c3a2a19659064e1ddc1e9f29b748a98598eb",
       "scripts/refresh-fork-launchers.mjs": "ea52c91f3f823fe6687cd83585754c3e9c537560fbc53a124fc9a2782ca58182",
       "scripts/release-bom-contract.mjs": "75d736f86c7f695dc88a1982d547998d510e8050c4847abe387227b6662b87c2",

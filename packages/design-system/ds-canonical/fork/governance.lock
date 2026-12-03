@@ -823,7 +823,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "98ad10c5e7e5c69a45644b28d9a60ec4f75cb474a10f26327dcc045e7b24db31",
+      "sha256": "c376617b4b23975ca4004116668858f08476cdd6aa5c7c30f45d9b01c7ca86bd",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -927,7 +927,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/423729840acdd43c812f17c245b871716c6b60f76e4d3e94864d0e34a815bf8d.blob",
-      "sha256": "98ad59797d13bca7be2b39005a89b4dc27dbc51344ad12ffde14d5f49f0b93f2",
+      "sha256": "f4c6a350c40fbc4a3651a7166526d50c2f43b19a663e1d396aabe590b898ab9a",
       "source": "scripts/consumer-source-harness.mjs",
       "classification": null,
       "destination": "scripts/consumer-source-harness.mjs"
@@ -951,7 +951,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/566d16c80543409d12c49b0979eb0c882106a4840b948820268b221dd85801ac.blob",
-      "sha256": "440837081c3b8f714b099d91f0235b71ea5493ee8836697d559ef342f5cf7392",
+      "sha256": "11db69d1383dd2b86838648a38978a019a341d14f56e4c958632664f8fac4709",
       "source": "scripts/lib/consumer-output-roots.mjs",
       "classification": null,
       "destination": "scripts/lib/consumer-output-roots.mjs"
@@ -1039,7 +1039,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "9b046590c4664e58db920d5b54339ba57eeec563ce858602920cfcaffcdbc231",
+      "sha256": "f95b58a6977a6cf3ab19a70d27068e3b291e378a31db5967074cc1e6424a38f7",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1447,7 +1447,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "30237f14a2fe86718d6c1a62ec931ad15afc523341a1773fd20c5f47427ebb9e",
+      "sha256": "7f8bba3e33bad2119d759c8af0c68286a4368d601d7f99a317d94f0865ee5072",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null

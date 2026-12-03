@@ -18,7 +18,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
-import { CONSUMER_OUTPUT_DIRECTORY_NAMES } from './lib/consumer-output-roots.mjs'
+import { CONSUMER_OUTPUT_DIRECTORY_NAMES, readUntrackedIgnoredOutputDirectories } from './lib/consumer-output-roots.mjs'
 
 // Product architecture is part of the protected template contract. Letting a candidate choose
 // different workspace roots would also let it choose which source the base-trusted compiler sees.
@@ -172,9 +172,10 @@ function realDirectory(path, label) {
   return path
 }
 
-function sourceFiles(root) {
+function sourceFiles(root, nestedOutputs = new Set()) {
   realDirectory(root, 'consumer source root')
-  // 規範位置的建置輸出(root 的直接子資料夾)清單只住 lib/consumer-output-roots.mjs(2026-11-27 上游判定 B4)
+  // 規範位置的建置輸出(root 的直接子資料夾)清單只住 lib/consumer-output-roots.mjs(2026-11-27 上游判定 B4);
+  // 巢狀子專案的輸出只在 git 證明整個資料夾未追蹤且被忽略時略過(BL-138,nestedOutputs 由呼叫端讀一次)
   const ignoredDirectories = new Set(CONSUMER_OUTPUT_DIRECTORY_NAMES)
   const files = []
   const visit = directory => {
@@ -183,6 +184,7 @@ function sourceFiles(root) {
       const stat = lstatSync(path)
       invariant(!stat.isSymbolicLink(), `consumer source contains symlink: ${path}`)
       if (stat.isDirectory() && directory === root && ignoredDirectories.has(entry.name)) continue
+      if (stat.isDirectory() && nestedOutputs.has(resolve(path))) continue
       if (stat.isDirectory()) visit(path)
       else if (/\.(?:ts|tsx|js|jsx)$/.test(entry.name) && !/\.d\.ts$/.test(entry.name)) {
         invariant(stat.isFile(), `consumer source contains a special executable entry: ${path}`)
@@ -255,6 +257,7 @@ export function validateConsumerSource({ repo, typescriptModule = null, build = 
   invariant(workspaces.length > 0, 'consumer build harness found zero configured app workspaces')
   const files = []
   let productSourceFiles = 0
+  const nestedOutputs = readUntrackedIgnoredOutputDirectories(repo)
   for (const workspace of workspaces) {
     const manifest = readJson(join(workspace, 'package.json'))
     const label = `workspace ${relative(repo, workspace)}`
@@ -265,7 +268,7 @@ export function validateConsumerSource({ repo, typescriptModule = null, build = 
     const sourceRoot = join(workspace, 'src')
     invariant(existsSync(sourceRoot), `${label} has no src directory`)
     realDirectory(sourceRoot, `${label} src`)
-    const workspaceSources = sourceFiles(workspace)
+    const workspaceSources = sourceFiles(workspace, nestedOutputs)
     const sourcePrefix = `${resolve(sourceRoot)}${process.platform === 'win32' ? '\\' : '/'}`
     const productSources = workspaceSources.filter(path => resolve(path).startsWith(sourcePrefix))
     invariant(productSources.length > 0, `${label} has no executable source files`)

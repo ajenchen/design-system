@@ -540,6 +540,27 @@ for (const scanRoot of canonicalScanRoots) {
   }
 }
 for (const path of canonicalOutputRoots) canonicalReplayExcludedRoots.add(path)
+// BL-138(2026-12-03):巢狀子專案的建置輸出(apps/mnp/<名稱>/dist)。規範位置以外只在兩個條件都由機器證明時略過:
+// 名字在 generatedOutputNames 裡,而且 git 把整個資料夾列為未追蹤且被忽略(判定與理由見 scripts/lib/consumer-output-roots.mjs
+// untrackedIgnoredOutputDirectories;本檔以單一檔出貨,同一段判定寫在這裡,參數逐字相同由 scripts/test-setup-governance.mjs 守)。
+// 追蹤中的檔一律照掃,未追蹤但沒被忽略的新檔照掃,CI 乾淨 checkout 結果不變;git 不是本 repo 頂層 / 讀不到 → 不略過。
+// 只影響原始碼重播:provider 控制面探索(discoveryTraversalExcludedRoots)照舊走進這些資料夾。
+if (closedRepositoryGitReady) {
+  const nestedOutputs = runClosedGit(['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory'], {
+    cwd: repo,
+    maxOutputBytes: 32 * 1024 * 1024,
+    output: 'buffer',
+    timeoutMs: 5000,
+  })
+  if (nestedOutputs?.status === 0) {
+    for (const entry of nestedOutputs.stdout.toString('utf8').split('\0')) {
+      if (!entry.endsWith('/')) continue
+      const parts = entry.slice(0, -1).split('/')
+      if (parts.some((part) => part === '' || part === '.' || part === '..')) continue
+      if (generatedOutputNames.includes(parts.at(-1))) canonicalReplayExcludedRoots.add(resolve(repo, ...parts))
+    }
+  }
+}
 // Provider control surfaces are excluded only after their signed manifest records have been
 // closed-shape validated below.  Keeping a fixed provider-name list here would silently scan a
 // future adapter as product source (or silently trust an unregistered adapter root).

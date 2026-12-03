@@ -2570,3 +2570,53 @@ test('consumer output roots: one canonical list, and lint skips build output onl
   assert.deepEqual(findDsInternalImportViolations(repo).map((v) => v.file), ['apps/x/src/dist/source.ts'], 'source under a dist-named folder outside the canonical root is still scanned')
 })
 
+test('consumer output roots (BL-138): nested project output is skipped only when git proves the whole folder untracked and ignored', async () => {
+  const { UNTRACKED_IGNORED_GIT_ARGS, readUntrackedIgnoredOutputDirectories, untrackedIgnoredOutputDirectories } = await import('./lib/consumer-output-roots.mjs')
+  // 三處跑同一組 git 參數(governance-check 單一檔出貨寫字面值、hook 端 python 寫字面值)
+  const quoted = (source, pattern, label) => {
+    const match = source.match(pattern)
+    assert.ok(match, `${label}: untracked-ignored git argument literal not found`)
+    return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1])
+  }
+  assert.deepEqual(quoted(readFileSync('scripts/governance-check.mjs', 'utf8'), /const nestedOutputs = runClosedGit\(\[([^\]]*)\]/, 'governance-check.mjs'), [...UNTRACKED_IGNORED_GIT_ARGS])
+  assert.deepEqual(quoted(readFileSync('packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh', 'utf8'), /untracked_ignored_git_args = \(([^)]*)\)/, '_micro_geometry.sh'), [...UNTRACKED_IGNORED_GIT_ARGS])
+
+  // 純函式:只收「整個資料夾」(結尾 /)、名字在清單裡;單檔、別的名字、怪路徑都不收
+  assert.deepEqual(
+    [...untrackedIgnoredOutputDirectories('/r', 'apps/m/x/dist/\0apps/t/\0apps/y/dist/one.js\0apps/m/x/out/\0../dist/\0apps//dist/\0node_modules/\0')],
+    ['/r/apps/m/x/dist', '/r/node_modules'],
+  )
+
+  const { findDsInternalImportViolations } = await import('./lint-ds-internal-imports.mjs')
+  const repo = realpathSync(mkdtempSync(join(tmpdir(), 'output-roots-git-')))
+  temporary.push(repo)
+  const git = (...args) => {
+    const run = spawnSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: repo, encoding: 'utf8' })
+    assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`)
+  }
+  const bad = "import x from '@qijenchen/design-system/src/components/Button/button'\n"
+  const put = (path) => { mkdirSync(join(repo, dirname(path)), { recursive: true }); writeFileSync(join(repo, path), bad) }
+  put('apps/mnp/nested/dist/built.js')
+  put('apps/mnp/nested/build/built.js')
+  put('apps/mnp/src/dist/source.ts')
+  put('apps/mnp/nested/out/built.js')
+  const files = () => findDsInternalImportViolations(repo).map((v) => v.file).sort()
+  // 對照組 0:不是 git repo → 一個巢狀資料夾都不略過(照舊全掃)
+  assert.deepEqual(files(), ['apps/mnp/nested/build/built.js', 'apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  git('init', '-q')
+  writeFileSync(join(repo, '.gitignore'), 'dist/\nbuild/\n')
+  git('add', '-f', 'apps/mnp/src/dist/source.ts')
+  // 綠:巢狀 dist / build 未追蹤且被忽略 → 不報;追蹤中的 src/dist 照報;未追蹤沒被忽略的 out/ 照報
+  assert.deepEqual(files(), ['apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(repo)].sort(), [join(repo, 'apps/mnp/nested/build'), join(repo, 'apps/mnp/nested/dist')])
+  // 紅:同一個巢狀 dist 改成追蹤中 → 照報
+  git('add', '-f', 'apps/mnp/nested/dist/built.js')
+  assert.deepEqual(files(), ['apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  // 紅:資料夾裡有一個追蹤中的檔 → git 不列整個資料夾,同資料夾未追蹤的檔也照報
+  put('apps/mnp/nested/dist/extra.js')
+  assert.ok(files().includes('apps/mnp/nested/dist/extra.js'), 'an untracked file beside a tracked one in dist/ is still scanned')
+  // 對照組:外層 repo 的子資料夾不是 git 頂層 → 不略過
+  const inner = join(repo, 'apps/mnp')
+  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(inner)], [], 'a folder inside an outer repository is not that repository top level')
+})
+
