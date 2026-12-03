@@ -262,7 +262,7 @@ workspace 的提案(附錄 A 第五節,user 接受):「P1、P2 做完,用逐像�
 
 ### 5.1 第 0 項:逐像素基準對照做成閘
 
-- **為什麼排最前面**:第二步每一件都在動列高。第一步的指示把「既有畫面不變」寫成「I7 / I14 照舊綠」,而那兩條量不到 1px(見 5.2);第一步是驗證者另外寫工具才量出 0 差。工具已整理成 `scripts/data-table-baseline-compare.mjs`(第 7 節),但它現在只是工具,沒有任何執行面會跑它。**2026-12-04 已做成閘**:`scripts/data-table-baseline-invariant.mjs`(改名)+ `scripts/test-data-table-baseline-invariant.mjs`;執行面 = ci.yml `verify-browser-datatable-baseline`(四片 matrix、進 `verify` fan-in);宣告清單 `scripts/data-table-baseline-declared.json`(生效的 = 候選有、合併基底那一份沒有的筆數,合併後自動失效);判定住 `scripts/lib/data-table-baseline-judge.mjs`;兩件工程選擇與理由寫在閘的檔頭。
+- **為什麼排最前面**:第二步每一件都在動列高。第一步的指示把「既有畫面不變」寫成「I7 / I14 照舊綠」,而那兩條量不到 1px(見 5.2);第一步是驗證者另外寫工具才量出 0 差。工具已整理成 `scripts/data-table-baseline-compare.mjs`(第 7 節),但它現在只是工具,沒有任何執行面會跑它。**2026-12-04 已做成閘**:`scripts/data-table-baseline-invariant.mjs`(改名)+ `scripts/test-data-table-baseline-invariant.mjs`;執行面 = ci.yml `verify-browser-datatable-baseline`(六片 matrix、進 `verify` fan-in;夜間 gate-meta 在 lane-build lane 跑它的 meta-test,候選就是合併基底時只判生效的宣告是空的);宣告清單 `scripts/data-table-baseline-declared.json`(生效的 = 候選有、合併基底那一份沒有的筆數,合併後自動失效);判定住 `scripts/lib/data-table-baseline-judge.mjs`;兩件工程選擇與理由寫在閘的檔頭。
 - **要保證的性質(逐字)**:候選建置裡「畫面有變的範例集合」等於事先宣告的那個集合 —— 沒宣告的一則都不能變,宣告了的每一則都要真的變。
 - **做成閘 = 四件事**:① 名字與位置照閘的慣例,配一支 meta-test(至少四格:自己比自己 0 差、注入 +1px 必判出、沒宣告卻變了必紅、宣告了卻沒變必紅 —— 前兩格工具的 `--self-check` 已經有);② 一個會擋 PR 的執行面(CI 在同一台機器上建基準與候選兩份 Storybook 再比;只在動到表格相關檔案時跑也可以,但條件要寫在 workflow 裡,不能靠人記得);③ 宣告清單是 repo 裡的一個檔(預設空),第二步每一個會改畫面的 commit 連同理由一起改它;④ `scripts/gate-reachability-invariant.mjs` 與 meta-test 覆蓋率的棘輪認得它。
 - **量法與判準**:第 7 節。結束碼 0 才算過;「一則都沒比到」是儀器失效,不是通過。

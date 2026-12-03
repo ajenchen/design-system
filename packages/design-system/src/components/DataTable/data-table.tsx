@@ -2433,7 +2433,7 @@ function DataTableInner<TData>(
   // 不在保證內:同一個任務裡產品先用程式捲動、再用 React 改密度(補償與程式捲動都在事件之前 —— 會回到程式捲動之前的那一列)。
   const scrollAnchorRef = React.useRef<{ top: number; index: number; shown: number } | null>(null)
   // 最後一次 scroll 事件之後,虛擬化器有沒有因列高變動補償過捲動位置(virtual-core 3.13.23 `resizeItem` 補償時 `_scrollToOffset` 帶數字的
-  // `adjustments`(該套件原始碼 index.ts 第 1051–1052 行),程式捲動 `scrollToOffset` 帶 undefined(第 1197 行));每次 scroll 事件歸零(`onCenterBodyScroll`)
+  // `adjustments`(`@tanstack/virtual-core/src/index.ts:1051-1052`),程式捲動 `scrollToOffset` 帶 undefined(同檔第 1197 行));每次 scroll 事件歸零(`onCenterBodyScroll`)
   const compensatedSinceScrollRef = React.useRef(false)
   const densitySignalSeqRef = React.useRef(0)
   const densityEpochRef = React.useRef(densityEpoch)

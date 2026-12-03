@@ -28,6 +28,8 @@
  *   --a / --b    兩份 `npm run build-storybook` 的輸出目錄。基準預設 tmp/ref-storybook = 合併基底(`git merge-base HEAD origin/main`)
  *                的乾淨副本上,同一台機器、同一套指令建的那一份(CI 的參考建置步驟,與另兩個 DataTable job 逐字相同;不同機器的字型光柵不同,
  *                逐像素比沒有意義)。預設路徑時先讀它的 build-info.json:commit 不是合併基底 = INSTRUMENT-FAIL。--b 預設工作樹的 storybook-static(有新鮮度守衛:原始碼比建置新 = STALE-BUILD,缺前置)。
+ *                預設路徑沒有參考建置、而且候選建自合併基底 + HEAD 就是合併基底 + 建置輸入沒有未提交的改動(夜間 gate-meta 的 lane-build lane 在 main 上)
+ *                → 候選就是基準,只判「這一次生效的宣告是空的」(lib/data-table-baseline-judge.mjs resolveBaseBuild);其餘沒有參考建置 = MISSING-BUILD。
  *                基準為什麼是合併基底、不是 main 的最新一筆:PR 落後 main 時,main 後來的改動會被算成「這支 PR 改的」。
  *   --set        要比哪幾組(預設四組都比):
  *                  stories     兩份建置都有、而且畫得出表格的範例(標準密度)。候選 = 範例檔原文提到表格的 + apps/ 底下的;
@@ -73,7 +75,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory, prepareStableScreenshot, requireFreshStorybookBuild, settleAfterInteraction } from './lib/launch-browser.mjs'
 import { installShiftedDate } from './lib/shifted-date.mjs'
-import { activeDeclarations, activeRewrites, judgeBaselineRun, parseDeclarations, parseRewrites } from './lib/data-table-baseline-judge.mjs'
+import { activeDeclarations, activeRewrites, judgeBaselineRun, parseDeclarations, parseRewrites, resolveBaseBuild } from './lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from './lib/gate-selftest-meta.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -188,22 +190,58 @@ if (SELFTEST) {
     ['全範圍不分片、替換有套到 → 綠', { planned: ['s|a'], results: [R('s|a', 'same')], declared: new Set(), fullScope: true, rewrites: [{ id: 'w', hits: 3 }] }, 0],
     ['分片跑、這一片沒套到 → 不判(可能在別片)→ 綠', { planned: ['s|a'], results: [R('s|a', 'same')], declared: new Set(), fullScope: true, sharded: true, rewrites: [{ id: 'w', hits: 0 }] }, 0],
   ]
+  // 基準從哪來(resolveBaseBuild;規格核對必修 M1):只有「候選建自合併基底 + HEAD 就是合併基底 + 建置輸入乾淨」才拿候選當基準
+  const MB = 'a'.repeat(40); const OTHER = 'b'.repeat(40)
+  const baseCases = [
+    ['參考建置在 → 用它', { refPresent: true, candidateCommit: OTHER, head: OTHER, mergeBase: MB, inputsClean: false }, 'ref'],
+    ['沒有參考建置、候選建自合併基底、HEAD = 合併基底、乾淨 → 候選就是基準', { refPresent: false, candidateCommit: MB, head: MB, mergeBase: MB, inputsClean: true }, 'candidate-is-base'],
+    ['沒有參考建置、HEAD 有合併基底之後的提交(PR / 分支)→ 缺前置', { refPresent: false, candidateCommit: MB, head: OTHER, mergeBase: MB, inputsClean: true }, 'missing'],
+    ['沒有參考建置、候選建自別的 commit → 缺前置', { refPresent: false, candidateCommit: OTHER, head: MB, mergeBase: MB, inputsClean: true }, 'missing'],
+    ['沒有參考建置、候選讀不到 commit → 缺前置', { refPresent: false, candidateCommit: null, head: MB, mergeBase: MB, inputsClean: true }, 'missing'],
+    ['沒有參考建置、建置輸入有未提交的改動 → 缺前置', { refPresent: false, candidateCommit: MB, head: MB, mergeBase: MB, inputsClean: false }, 'missing'],
+  ]
+  for (const [name, input, kind] of baseCases) {
+    const got = resolveBaseBuild(input).kind
+    if (got !== kind) { bad += 1; console.error(`✗ 基準從哪來「${name}」:期望 ${kind},得到 ${got}`) }
+  }
   for (const [name, input, code] of rewriteCases) {
     const got = judgeBaselineRun(input)
     if (got.code !== code) { bad += 1; console.error(`✗ 寫法替換「${name}」:期望 ${code},得到 ${got.code}(${got.reason})`) }
   }
   for (const [name, ok] of declCases) if (!ok) { bad += 1; console.error(`✗ 宣告清單「${name}」不成立`) }
   if (bad) { console.error(`✗ 判定表 ${bad} 格不成立 —— 這支閘的結束碼不能當證據`); process.exit(1) }
-  printSelftestLine(`✓ 判定表 ${cases.length} 格 + 宣告清單 ${declCases.length} 格 + 寫法替換 ${rewriteCases.length} 格成立`)
+  printSelftestLine(`✓ 判定表 ${cases.length} 格 + 宣告清單 ${declCases.length} 格 + 寫法替換 ${rewriteCases.length} 格 + 基準從哪來 ${baseCases.length} 格成立`)
 }
 
-if (!SELF_CHECK) {
-  if (!existsSync(join(A, 'index.json'))) fail(2, `✗ ${MISSING_BUILD_MARKER}:基準建置 ${A} 不存在 —— 在合併基底的乾淨副本上 npm ci && npm run build:lib && npm run build-storybook,輸出放這裡(或 --a=)。缺前置,不是產品裁決`)
-}
 if (B_DEFAULT) requireFreshStorybookBuild(B, ['packages/design-system/src', 'apps'])
+// 基準從哪來(lib/data-table-baseline-judge.mjs resolveBaseBuild;2026-12-04 規格核對必修 M1):預設路徑沒有參考建置時,
+// 只有「候選建自合併基底、HEAD 就是合併基底、建置輸入沒有未提交的改動」才把候選當基準(夜間 gate-meta lane 在 main 上只建一份);
+// 其餘一律 MISSING-BUILD(PR / 分支上沒有參考建置 = 缺前置)。--b 是別的目錄時不適用(新鮮度守衛只看預設的 storybook-static)。
+const buildInputsDirty = () => {
+  try { return git('status', '--porcelain', '--untracked-files=all', '--', 'packages', 'apps', '.storybook').split('\n').filter(Boolean) } catch (error) { return [`(git status 失敗:${String(error?.message ?? error).slice(0, 120)})`] }
+}
+let BASE_IS_CANDIDATE = false
+if (!SELF_CHECK && !arg('a') && !existsSync(join(A, 'index.json'))) {
+  let candidateCommit = null
+  try { candidateCommit = JSON.parse(readFileSync(join(B, 'build-info.json'), 'utf8')).commit ?? null } catch { candidateCommit = null }
+  const dirty = B_DEFAULT ? buildInputsDirty() : ['(--b 不是預設的 storybook-static,沒有新鮮度守衛)']
+  const base = resolveBaseBuild({ refPresent: false, candidateCommit, head: git('rev-parse', 'HEAD'), mergeBase: mergeBase(), inputsClean: dirty.length === 0 })
+  if (base.kind !== 'candidate-is-base') fail(2, `✗ ${MISSING_BUILD_MARKER}:基準建置 ${A} 不存在(${base.reason}${dirty.length ? `;未提交:${dirty.slice(0, 3).join(' / ')}` : ''})—— 在合併基底的乾淨副本上 npm ci && npm run build:lib && npm run build-storybook,輸出放這裡(或 --a=)。缺前置,不是產品裁決`)
+  BASE_IS_CANDIDATE = true
+  console.log(`基準 = 候選這一份建置:${base.reason}`)
+}
+if (!SELF_CHECK && arg('a') && !existsSync(join(A, 'index.json'))) fail(2, `✗ ${MISSING_BUILD_MARKER}:基準建置 ${A} 不存在 —— 在合併基底的乾淨副本上 npm ci && npm run build:lib && npm run build-storybook,輸出放這裡(或 --a=)。缺前置,不是產品裁決`)
 for (const [name, dir] of [['--a', A], ['--b', B]]) {
-  if (SELF_CHECK && name === '--a') continue
+  if ((SELF_CHECK || BASE_IS_CANDIDATE) && name === '--a') continue
   if (!existsSync(join(dir, 'index.json')) || !existsSync(join(dir, 'iframe.html'))) fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:${name} ${dir} 不是一份完整的 Storybook 建置(缺 index.json / iframe.html)`)
+}
+// 候選就是基準:畫面有變的集合依定義是空的 —— 唯一要判的是「這一次生效的宣告也是空的」(宣告了卻沒變 = 清單過期)。
+// 同一份建置自己比 770 則不增加證據;儀器量不量得到差別由 --selftest 的對照組判。
+if (BASE_IS_CANDIDATE) {
+  const { declared: d0, rewrites: w0 } = loadDeclared()
+  if (d0.size || w0.length) fail(1, `✗ 候選就是合併基底,畫面不可能有變,但這一次生效的宣告有 ${d0.size} 則、寫法替換 ${w0.length} 條(清單過期):\n   ${[...(d0 instanceof Map ? d0.keys() : d0)].slice(0, 10).join('\n   ')}`)
+  console.log('✅ 候選就是合併基底:沒有改動可比,這一次生效的宣告 0 則、寫法替換 0 條')
+  process.exit(0)
 }
 // 預設基準(CI 的參考建置)必須真的是合併基底建的:讀它的 build-info.json(建置時寫下的 commit)直接比,不拿「目錄名叫 ref」代替(M37)。
 // CI 的 pull_request 簽出是合併提交,參考建置那一步建 origin/main = 合併提交的第一個父 = 合併基底;push 到 main 時兩者同一個 commit。

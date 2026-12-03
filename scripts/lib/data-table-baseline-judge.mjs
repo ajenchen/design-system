@@ -132,3 +132,24 @@ export function judgeBaselineRun({ planned, universe = planned, results, declare
   }
   return { ...base, code: 0, reason: `有變的 ${changed.length} 則與宣告相符` }
 }
+
+/**
+ * 基準建置從哪來(2026-12-04,datatable3 規格核對必修 M1)—— 純函式。
+ * 性質(逐字,同閘檔頭):基準 = **合併基底的那一份建置**。預設路徑 tmp/ref-storybook 由 CI 的參考建置那一步建;
+ * 夜間 gate-meta 的 lane(scripts/run-gate-meta-tests.mjs,storybook: "lane-build")只建候選一份,沒有參考建置。
+ * 那裡候選本身就是合併基底建的(在 main 上跑:HEAD = origin/main = 合併基底):候選的 build-info.json commit = 合併基底,
+ * 而且建置輸入沒有未提交的改動 —— 兩件**直接量**「這份建置的內容 = 合併基底的內容」,不拿「在哪個 lane / 叫什麼名字」代替(M37)。
+ * 這時基準與候選是同一份位元組:「畫面有變的集合」依定義是空的,唯一要判的是「這一次生效的宣告也是空的」;
+ * 儀器還量不量得到差別由 --selftest 的對照組判(自己比自己 0、每列 +1px / 內容下移 0.5px 必判出),不必把同一份建置自己比 770 則。
+ * @param {{ refPresent: boolean, candidateCommit: string | null, head: string, mergeBase: string, inputsClean: boolean }} input
+ *   candidateCommit = 候選建置 build-info.json 的 commit;head = 現在的 HEAD;inputsClean = 建置輸入(套件、apps、.storybook)沒有未提交的改動
+ * @returns {{ kind: 'ref' | 'candidate-is-base' | 'missing', reason: string }}
+ */
+export function resolveBaseBuild({ refPresent, candidateCommit, head, mergeBase, inputsClean }) {
+  if (refPresent) return { kind: 'ref', reason: '參考建置在(它的 build-info.json commit 另外核對是不是合併基底)' }
+  if (!candidateCommit) return { kind: 'missing', reason: '沒有參考建置,候選的 build-info.json 也讀不到 commit' }
+  if (head !== mergeBase) return { kind: 'missing', reason: `沒有參考建置,而且 HEAD ${String(head).slice(0, 9)} 有合併基底 ${mergeBase.slice(0, 9)} 之後的提交` }
+  if (candidateCommit !== mergeBase) return { kind: 'missing', reason: `沒有參考建置,候選建自 ${candidateCommit.slice(0, 9)}、不是合併基底 ${mergeBase.slice(0, 9)}` }
+  if (!inputsClean) return { kind: 'missing', reason: '沒有參考建置;候選建自合併基底,但建置輸入有未提交的改動(建置內容不等於合併基底)' }
+  return { kind: 'candidate-is-base', reason: `候選就是合併基底 ${mergeBase.slice(0, 9)} 建的(建置輸入沒有未提交的改動)` }
+}
