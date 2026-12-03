@@ -66,6 +66,7 @@ import { resolveColumnName } from './lib/column-meta'
 import { sortingFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, resolveVerticalAlign } from './lib/vertical-align'
 import { TOUCH_FLING_SAMPLE_MS, touchFlingStep, touchFlingVelocity } from './lib/touch-fling'
+import { fitPinnedLeft } from './lib/pinned-fit'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
@@ -2062,12 +2063,20 @@ function DataTableInner<TData>(
   }, [dsProcessedColumns, enabled])
 
   // pinned-left 自動加 __select__(__select__ 永遠最左)
-  const effectivePinnedLeft = React.useMemo(() => {
+  const requestedPinnedLeft = React.useMemo(() => {
     const list = pinnedLeftColumns ?? []
     const out = [...list]
     if (enabled && !out.includes(SELECT_COL_ID)) out.unshift(SELECT_COL_ID)
     return out
   }, [pinnedLeftColumns, enabled])
+  // **凍結欄 RWD**(2026-12-04 BL-005;規則與出處 data-table.spec.md「Left / Right 區」、純函式 `lib/pinned-fit.ts`):表格框寬扣掉左凍結區與右區後
+  // 可捲動區不到門檻 → 從最右邊的左凍結欄逐欄解凍,夠寬恢復。這一刻留幾欄由下方(右區寬算出來之後)的 layout effect 算,null = 全留。
+  // 產品傳的 pinnedLeftColumns 不變;選取欄永遠留著。
+  const [pinnedLeftKept, setPinnedLeftKept] = React.useState<number | null>(null)
+  const effectivePinnedLeft = React.useMemo(
+    () => (pinnedLeftKept == null || pinnedLeftKept >= requestedPinnedLeft.length ? requestedPinnedLeft : requestedPinnedLeft.slice(0, pinnedLeftKept)),
+    [requestedPinnedLeft, pinnedLeftKept],
+  )
 
   // columnOrder 自動加 __select__ 在最前:consumer 傳的 columnOrder 通常只列 data
   // columns,TanStack 會把不在 order 的 column 推到末位 → 同步幫他補上
@@ -3655,6 +3664,32 @@ function DataTableInner<TData>(
     return () => obs.disconnect()
   }, [hasRowActions, rightCols, rows.length, actionsPlaceholderIdxKey])
   const rightWidth = hasRowActions ? measuredRightWidth : rightColsWidth
+  // 凍結欄 RWD(BL-005;見上方 requestedPinnedLeft):表格框寬 = 根元素內容寬(左區 + 中間捲動區含垂直捲軸 + 右區,= Notion 量的「表格框」),
+  // ResizeObserver 量;左凍結欄寬 = 算出來的欄寬(`getSize()`,不變條件 (9)「算出來的不是量出來的」),藏起的欄算 0;右區寬 = 上一行。
+  // 三個輸入都不隨「留幾欄」改變(框寬是容器給的、欄寬是欄定義的),所以收斂只要一次重畫、不會來回跳。
+  // 只有產品真的傳了左凍結欄才量(多數表格沒有,不多掛觀察者)。
+  const [frameWidth, setFrameWidth] = React.useState(0)
+  const hasRequestedLeftPins = (pinnedLeftColumns?.length ?? 0) > 0
+  React.useLayoutEffect(() => {
+    const el = tableRef.current
+    if (!el || !hasRequestedLeftPins) { setFrameWidth(0); return }
+    const measure = () => { const w = el.clientWidth; setFrameWidth((prev) => (prev === w ? prev : w)) }
+    measure()
+    const obs = new ResizeObserver(measure)
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [hasRequestedLeftPins])
+  React.useLayoutEffect(() => {
+    // 不用 table.getColumn:產品傳了不存在的欄 id 時它在開發模式印錯誤;不存在 / 藏起的欄算 0
+    const byId = new Map(table.getAllLeafColumns().map((c) => [c.id, c]))
+    const widthOf = (id: string) => {
+      const col = byId.get(id)
+      return col && col.getIsVisible() ? Math.round(col.getSize()) : 0
+    }
+    const fitted = fitPinnedLeft(requestedPinnedLeft, { frameWidth, rightWidth, widthOf, keep: (id) => id === SELECT_COL_ID })
+    const next = fitted.length === requestedPinnedLeft.length ? null : fitted.length
+    setPinnedLeftKept((prev) => (prev === next ? prev : next))
+  }, [table, requestedPinnedLeft, frameWidth, rightWidth, columnSizingState, columnVisibility, columnsWithSelection])
   // 空表會不會橫向捲動(欄寬總和 L + C + R 比可見寬寬):決定空表的捲動區要不要給 tab stop(見中間區 tabIndex)
   const emptyScrollsX = isEmpty && emptyVisibleWidth > 0 && leftWidth + centerColsWidth + rightWidth > emptyVisibleWidth
 

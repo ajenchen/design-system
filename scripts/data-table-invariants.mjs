@@ -1955,6 +1955,55 @@ for (const [label, base] of I54_CONFIGS) {
   }
 }
 
+// ── I55(2026-12-04,BL-005):凍結欄 RWD —— 可捲動區不到門檻,從最右的左凍結欄逐欄解凍;夠寬在同一門檻恢復 ──
+// 規則:data-table.spec.md「Left / Right 區」的「凍結欄 RWD」句。門檻讀**規格**那一句的數字(user 定的值住規格;
+// 原始碼常數 lib/pinned-fit.ts 被改掉而規格沒改 → 這裡紅),閘不另抄一份數字。
+// 量法(量版面,不看 state):第一行夾具,欄寬鎖成 I55_COL_W(colWidth),左凍結兩欄;用 __tblPatch 改外框寬(不重新掛載),
+// 每一步讀表格框寬(根元素 clientWidth)、左表頭面板裡的欄 id 與面板寬、右表頭面板寬。
+// 三組:無右區 / 有列操作(右區寬量出來,算進佔用)/ 選取欄 + 右凍結欄(選取欄永遠留、右凍結欄不解凍)。
+// 每組:由寬變窄過兩欄各自的「門檻 / 門檻 − 1」邊界 → 由窄變寬過同樣邊界(恢復同門檻、無遲滯)→ 窄到全解後直接回最寬(全部恢復)。
+// 儀器(不成立 = 儀器失效,紅但不指控產品):框寬真的是要的值;最寬時兩欄都凍結、左面板寬 = 選取欄寬 + 兩欄寬。
+// 對照組(實跑,2026-12-04):原始碼門檻改 101 且拿掉恢復的突變建置 → 「變窄」邊界紅(門檻)、「窄到全解後回最寬」紅(恢復);修前建置(沒有解凍)→ 變窄邊界紅。
+const I55_MIN = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.spec.md'), 'utf8').match(/凍結欄 RWD[^\n]*?< \*\*(\d+)px\*\*/)?.[1])
+if (!(I55_MIN > 0)) { console.error('✗ I55 儀器失效:讀不到 data-table.spec.md「凍結欄 RWD」句的門檻(< **Npx**)'); process.exit(1) }
+const I55_COL_W = 150
+const I55_PINS = ['t_string', 't_number']
+const I55_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select']
+const i55Read = () => page.evaluate(() => {
+  const root = document.querySelector('[data-first-line-fixture] [data-data-table-outer]')
+  if (!root) return { err: '找不到表格根節點' }
+  const left = root.querySelector('[data-datatable-header-panel="left"]')
+  const right = root.querySelector('[data-datatable-header-panel="right"]')
+  const ids = left ? [...new Set([...left.querySelectorAll('[data-column-id]')].map((e) => e.getAttribute('data-column-id')))].filter((id) => id !== '__select__') : []
+  return { frame: root.clientWidth, ids, leftW: left ? left.offsetWidth : 0, rightW: right ? right.offsetWidth : 0 }
+})
+for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }], ['選取欄 + 右凍結欄', { selectable: 'multi', pinRight: ['t_select'] }]]) {
+  const WIDE = 1100
+  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I55_COLS, rows: 'single', rowCount: 3, colWidth: I55_COL_W, width: WIDE, pinLeft: I55_PINS, ...extra }),
+    '[data-first-line-fixture] [data-datatable-header-panel="left"]')
+  const r0 = await i55Read()
+  const base = r0.leftW - I55_PINS.length * I55_COL_W // 選取欄寬(沒有選取欄 = 0)
+  const instrOk = !r0.err && r0.ids.join() === I55_PINS.join() && base >= 0 && (extra.selectable ? base > 0 : base === 0) && (extra.actions || extra.pinRight ? r0.rightW > 0 : r0.rightW === 0)
+  if (!instrOk) { record('I55', `${label}:儀器(最寬時兩欄都凍結、左面板寬 = 選取欄 + 兩欄)`, false, `儀器失效:${r0.err ?? JSON.stringify(r0)}`); continue }
+  const delta = WIDE - r0.frame // 夾具外框寬 − 表格框寬(內距 + 邊框)
+  const R = r0.rightW
+  const fullAt = base + 2 * I55_COL_W + R + I55_MIN // 兩欄都留的最小框寬
+  const oneAt = base + I55_COL_W + R + I55_MIN // 只留第一欄的最小框寬
+  const step = async (frame, want, phase) => {
+    await page.evaluate((w) => window.__tblPatch({ width: w }), frame + delta)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const r = await i55Read()
+    const name = `${label} ${phase}:框寬 ${frame}(可捲動區 ${frame - base - R - want.length * I55_COL_W}px)→ 凍結 [${want.join(', ') || '無'}]`
+    if (r.err || r.frame !== frame) { record('I55', name, false, `儀器失效:框寬 ${r.frame ?? r.err}(要 ${frame})`); return }
+    const ok = r.ids.join() === want.join() && r.leftW === (want.length || base ? base + want.length * I55_COL_W : 0) && r.rightW === R
+    record('I55', name, ok, `實得凍結 [${r.ids.join(', ') || '無'}]、左面板 ${r.leftW}、右面板 ${r.rightW}`)
+  }
+  const both = I55_PINS, one = I55_PINS.slice(0, 1), none = []
+  await step(fullAt, both, '變窄'); await step(fullAt - 1, one, '變窄'); await step(oneAt, one, '變窄'); await step(oneAt - 1, none, '變窄')
+  await step(oneAt, one, '變寬恢復'); await step(fullAt - 1, one, '變寬恢復'); await step(fullAt, both, '變寬恢復')
+  await step(oneAt - 40, none, '窄到全解'); await step(WIDE - delta, both, '窄到全解後回最寬')
+}
+
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
 // 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。
