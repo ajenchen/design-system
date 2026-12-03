@@ -3354,6 +3354,9 @@ function DataTableInner<TData>(
           const before = cb.scrollLeft
           cb.scrollLeft = before + step.dx
           wrote = cb.scrollLeft
+          // 同一幀校準表頭(做的事與表身的 scroll 事件相同,值沒變是 no-op):慣性在 rAF 裡寫表身,表身的 scroll 事件
+          // 要到下一幀才送到 —— 不當場校準,這一幀畫出來的表頭落後表身一步(header-scroll-sync A3 實量表身 200 / 表頭 194)
+          onCenterBodyScroll()
           v = step.v
           // 撞到邊(被夾住、實際沒動)或速度低於門檻 → 停
           if (step.done || wrote === before) { fling = null; return }
@@ -3374,7 +3377,8 @@ function DataTableInner<TData>(
         el.removeEventListener('touchcancel', onTouchEnd)
       })
     },
-    [],
+    // onCenterBodyScroll 身分穩定(依賴只有 writeScroll,它沒有依賴)→ 三個 ref callback 照舊只建立一次
+    [onCenterBodyScroll],
   )
   // 三個 ref callback 各自只建立一次 —— 否則每次 render React 都會「舊的傳 null、新的傳元素」,
   // 等於每一幀解綁再重綁。
