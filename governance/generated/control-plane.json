@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:81f57d344b2ab5b59c696983fae0d909f701d265ae18e22bbf13f4377025536f",
+      "hash": "sha256:d37ca7983eac69512d9a2665dad40128f2e64e3f7469bdff3b02281e79c1e3d2",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:c90d23cf297f5e03b59fa4bcc061c3b29595b4ef95a571c66b2b6c789e1f35be",
+      "hash": "sha256:9d994af19af66ca9a8f00771b3e1aac0ad9002e3ec87048ce7119afdbbd5bf60",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -864,12 +864,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c49f98d8127694a41a9d5c7915b9c14782b9c8bbeb7537624fccfa1cf64531cf",
+      "hash": "sha256:c6ace3e8b3ea4dfac366697667aeb498d63e456b193a224589b3b6a80df5d437",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 52916,
+      "size": 68542,
       "type": "file"
     },
     {
@@ -2926,12 +2926,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:919896df4f15d2082d565360d12d73b2615049798d6652bc384aba81f5fcd7b9",
+      "hash": "sha256:1a3aad1f0844188b60993dcd61ed8df1a443362a4fdbf48097a3563b9dfc1773",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 37587,
+      "size": 39783,
       "type": "file"
     },
     {
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 882,
-      "hash": "sha256:79ef3926b23137b123b7312e9aa7b1275a84ad54492c6335dad05db6b53f5083",
+      "hash": "sha256:9f700a886fbf41ac758376f1fd0e3f8c988d94a6d2862b23830782b139940f4e",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

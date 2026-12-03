@@ -53,7 +53,7 @@ import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibi
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { cellDrawsNavigateShell, cellHasOpenTarget, isNavigateValuedType, titleColumnHasOpenTarget } from './lib/navigate-valued'
+import { cellDrawsNavigateShell, cellHasOpenTarget, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -1856,11 +1856,11 @@ function DataTableInner<TData>(
   const autoRowHeight = rowHeightProp === 'hug'
   // 整列置中(`verticalAlign`,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):只給內容高度可以預期的表。不寫 = 自動(可以置中就置中)。
   // 三種表不置中、照第一行規則靠上:有可編輯欄(看 meta.editable,不是 inlineEdit 那個視覺參數;試算表模式也算)、
-  // 有換行欄(meta.wrap,或自動行高下的文字欄 / 沒給開啟目標的可開啟文字欄畫成會換行的 Textarea,cell-registry.tsx StringCell)、
+  // 有換行欄(meta.wrap;換不換行逐欄決定,2026-12-04 BL-168 (2))、
   // 傳了 cellErrors(錯誤訊息會讓那一列往下長,置中的多行列裡錯誤訊息的位置不可預期)。明寫 "middle" 被擋才開發時警告。
   // 固定列高的表本來就整列置中,這個參數不影響它。
-  // 擋因、三態決議、警告字句只住 lib/vertical-align.ts(純函式;「title 欄有沒有給開啟目標」只問 lib/navigate-valued.ts;判定表 = scripts/data-table-invariants.mjs I52)
-  const middleBlockedBy = middleAlignBlockedBy(columns, { autoRowHeight, spreadsheetMode, hasCellErrors: cellErrors !== undefined, titleColumnHasOpenTarget })
+  // 擋因、三態決議、警告字句只住 lib/vertical-align.ts(純函式;判定表 = scripts/data-table-invariants.mjs I52)
+  const middleBlockedBy = middleAlignBlockedBy(columns, { spreadsheetMode, hasCellErrors: cellErrors !== undefined })
   const verticalAlignResolved = resolveVerticalAlign(verticalAlign, middleBlockedBy)
   const middleAligned = autoRowHeight && verticalAlignResolved.middle
   React.useEffect(() => {
@@ -6143,17 +6143,22 @@ function DataTableInner<TData>(
               return
             }
           }
+          // 跟內容長的列(BL-168 (6) / BL-054,2026-12-04):浮層編輯器照就地編輯那一格的同一套結構 —— 外層帶 `group/cell` 與這一列的
+          // `data-row-mode`(Field 的 row-mode 規則靠它把編輯框的第一行對到第一行盒)、內層同格子的對齊包裝,`autoRowHeight` 照表格傳
+          // (換行欄才是多行輸入)。修前寫死單行、整列置中:多行列偏 31.5–37px、單行列的日期 / 時間 / 下拉 −1px。量法 = data-table-invariants I1-4 浮層組。
+          const rowAuto = autoRowHeight || rowHasCellError(row)
           return (
             // 2026-07-05 D4 fix:key={cellId} 強制 per-cell remount — 相鄰同型欄位 Tab 過去時
             // uncontrolled Input / NumberCell localValue 原封不動(上一格的字跑到下一格)。
             // 對齊 cell-registry「mode-keyed remount canonical」(per-cell edit session 是不同 mount cycle)。
-            <div key={cellId} onKeyDownCapture={handleEditTab} style={{ width: '100%', height: '100%' }}>
+            <div key={cellId} onKeyDownCapture={handleEditTab} className="group/cell flex" data-row-mode={rowAuto ? 'auto' : 'fixed'} style={{ width: '100%', height: '100%' }}>
+              <span className={cn('flex-1 min-w-0 flex self-stretch', rowAuto && !middleAligned ? 'items-start' : 'items-center')}>
               <Cell
                 value={value}
                 meta={meta}
                 mode="edit"
                 size={size}
-                autoRowHeight={false}  // portal MVP 單行;auto-row defer 到 Phase 5
+                autoRowHeight={autoRowHeight}
                 isEditable={cellEditable}
                 onCommit={(next) => commitCell(rowId, colId, next)}
                 onCommitLive={(next) => onCellCommit?.(rowId, colId, next)}
@@ -6162,6 +6167,7 @@ function DataTableInner<TData>(
                 ariaLabel={colDef ? cellAccessibleName(colDef, row.original) : colId}  // 浮層編輯器同一個名字(meta.ariaLabel > 欄標題;2026-10-13 Q3d J、2026-11-29 H9,兩條路同源)
                 row={row.original}  // select 欄依列可選項(meta.getRowOptions),與 MemoCellSlot 那條路同源
               />
+              </span>
             </div>
           )
         } : undefined}

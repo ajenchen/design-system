@@ -35,22 +35,6 @@ export function cellHasOpenTarget(
 }
 
 /**
- * 可開啟的文字欄(`title`)這一**欄**有沒有給開啟目標(`meta.onRowOpen` 或 `meta.getRowHref`)—— 欄層級的問題,不看哪一列。
- * 有 → 有字的格畫成單行截斷的連結 / 按鈕(cell-registry.tsx TitleCell);兩個都沒給 → 每一格都是文字格(StringCell,自動行高下是會換行的 Textarea)。
- * 用處:整列置中能不能生效(lib/vertical-align.ts `middleAlignBlockedBy`,換行欄擋置中;2026-12-01 BL-159)。
- * 逐格的「此刻有沒有可開的目標」是上面的 `cellHasOpenTarget`(還看這一格有沒有字、這一列的網址畫不畫得成連結)。
- * 【AI 推導】邊角:只給 `getRowHref` 的欄,某幾列回不出網址(又沒給 `onRowOpen`)時,那幾格照文字格畫、自動行高下會換行 ——
- * 這支照樣回 true(欄層級,不逐列呼叫 getRowHref;理由同 `meta.editable` 是函式時不逐列呼叫)。這種表寫 `verticalAlign="top"`,或補 `onRowOpen`
- * (data-table.spec.md「四、行高模式」垂直對齊段)。
- */
-export function titleColumnHasOpenTarget(
-  // any-allow: column meta free-form bag(同 CellComponentProps.meta;data-table.spec.md「Navigate-valued cell 通用類別」)
-  meta: Record<string, any> | undefined,
-): boolean {
-  return typeof meta?.onRowOpen === 'function' || typeof meta?.getRowHref === 'function'
-}
-
-/**
  * title 格這一列的網址(`meta.getRowHref(row)`;2026-11-29 user「為何不能另開新分頁？我覺得要可以吧？」):
  * 只收 LinkInput 畫得成連結的值(https / 看起來像網址 / 站內路徑,`isLinkInputValueLinkable`,同網址欄);其餘(空、`javascript:`…)= 沒有網址。
  */

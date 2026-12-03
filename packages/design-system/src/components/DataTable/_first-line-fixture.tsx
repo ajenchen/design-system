@@ -150,6 +150,8 @@ function buildColumn(key: string, editable: boolean): Col {
     // ── 註冊的欄型(cell-registry 12 型、14 種畫法;title 2026-11-29 加)──
     case 't_string': return { id: key, accessorKey: 'name', header: 'T string', meta: { type: 'string', editable: e, width: W } }
     case 't_wrap': return { id: key, accessorKey: 'note', header: 'T wrap', meta: { type: 'string', editable: e, wrap: true, width: 260 } }
+    // 同一份長字、同寬,只差沒標 wrap(BL-168 (2) 逐欄換行:跟內容長的表裡也單行截斷;data-table-invariants I56)
+    case 't_nowrap': return { id: key, accessorKey: 'note', header: 'T no wrap', meta: { type: 'string', editable: e, width: 260 } }
     case 't_number': return { id: key, accessorKey: 'qty', header: 'T number', meta: { type: 'number', editable: e, width: 110 } }
     case 't_currency': return { id: key, accessorKey: 'price', header: 'T currency', meta: { type: 'currency', prefix: '$', editable: e, width: 120 } }
     case 't_date': return { id: key, accessorKey: 'date', header: 'T date', meta: { type: 'date', editable: e, width: 140 } }

@@ -26,7 +26,7 @@
  *         選擇器權重與宣告順序跨檔也不算),舊版沒宣告過的情境裡新長出的值不比。
  *   紅: 偵測到的差異在那一節沒有對應條目(漏寫,印出可貼上的條目骨架)/ removed、renamed、required、narrowed、default 條目
  *       對不到任何偵測到的差異(寫了卻沒發生)/ renamed 的 to 在新介面不存在 / 任何一節的 spec 不是工作樹的出貨檔或檔裡沒有那個段名
- *       (舊節的段名後來改了 → 在新節寫 errata 更正)/ fix.op 不是 rename-prop、rename-export、rename-token /
+ *       (舊節的段名後來改了 → 在新節寫 errata 更正)/ fix.op 不是 rename-prop、rename-export、rename-token、add-column-meta /
  *       帳本形狀錯(id 重複、欄位缺、do 不是一到三句)/ 上一個發布 tag 的帳本已有的節(≤ 那一版)跟現在不逐位元相同 /
  *       有比「下一版」更新的節 / 帳本沒有隨 npm 出貨(package.json files 與 exports "./ds-changes.json")/
  *       同名換義:登記已移除或改名的名字又出現在公開介面,卻沒有之後一節同 target 的 behavior 條目 → 指名並 exit 1。

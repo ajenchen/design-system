@@ -68,7 +68,7 @@ declare module '@tanstack/react-table' {
     type?: ColumnType
     /** Override default alignment from column type */
     align?: 'left' | 'right' | 'center'
-    /** Allow text wrapping (only effective when the table has rowHeight="hug") */
+    /** 這一欄換行、撐高那一列(只在 rowHeight="hug" 的表生效;換不換行逐欄決定,沒標的文字欄單行截斷 —— data-table.spec.md「四、行高模式」) */
     wrap?: boolean
     /**
      * Max visible lines before ellipsis(2026-05-14 I9 per codex verdict + user 拍板)。

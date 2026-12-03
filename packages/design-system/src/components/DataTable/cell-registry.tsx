@@ -163,13 +163,15 @@ function StringCell({ value, meta, mode, size, autoRowHeight, onCommit, onCancel
   // 已 auto-grow to content,natural match clamp。
   // 2026-05-16 Round 5 audit Dim 27 fix:narrow type 取代 `as any` cast。
   const maxLines: number | undefined = (meta as { maxLines?: number } | undefined)?.maxLines
-  const clampClass = autoRowHeight ? lineClampClass(maxLines) : undefined
+  // 換不換行逐欄決定(2026-12-04 BL-168 (2)):跟內容長的表(rowHeight="hug")裡、欄定義寫了 `meta.wrap: true` 的那一欄才換行;
+  // 其餘一律單行截斷(同 MultiSelectCell 與 data-table.tsx renderCellContent 的 `wrap`)。規則 → data-table.spec.md「四、行高模式」。
+  const wrap = autoRowHeight && meta?.wrap === true
+  const clampClass = wrap ? lineClampClass(maxLines) : undefined
   // string type canonical(2026-05-05 v2 user 校正:input space ≥ display space):
-  //   - autoRowHeight: Textarea(view + edit)— view wrap text 撐高 row,edit textarea
+  //   - 換行欄(wrap): Textarea(view + edit)— view wrap text 撐高 row,edit textarea
   //     多行輸入、`!h-full` 填 cell。對齊 Notion long-text cell canonical。
-  //   - fixed: Input(view + edit)— 單行 truncate view,單行 input edit;Field naked intrinsic
+  //   - 不換行欄: Input(view + edit)— 單行 truncate view,單行 input edit;Field naked intrinsic
   //     高 = cell 高 = h-field-md,文字位置 view↔edit 完全一致。對齊 AG Grid / Material X-Grid。
-  //   - autoRowHeight 是 table 框架決定(consumer 不需 per-column 設 meta.wrap)。
   //   - 互動(Textarea):Esc cancel / Cmd|Ctrl+Enter commit / blur commit;Enter 保留換行
   //   - 互動(Input):Esc cancel / Enter commit / blur commit
   const v = value != null ? String(value) : ''
@@ -177,11 +179,11 @@ function StringCell({ value, meta, mode, size, autoRowHeight, onCommit, onCancel
     // size 必傳:DataTable cell 字級隨 size 變(sm/md text-body / lg text-body-lg),
     // 對齊 Field family size→font SSOT(field-wrapper.tsx#fieldWrapperStyles)。漏傳 → fallback md → lg 表格
     // 字卡 14px 跟 Select/Date 等有傳 size 的 cell 不一致(2026-06-08 user 抓 frozen string 欄字偏小)。
-    return autoRowHeight
+    return wrap
       ? <Textarea variant="naked" mode="view" value={v} size={size} className={clampClass} aria-label={ariaLabel} />
       : <Input variant="naked" mode="view" value={v} size={size} aria-label={ariaLabel} />
   }
-  if (autoRowHeight) {
+  if (wrap) {
     // 2026-05-14 I8 fix(per codex verdict + user 抓:edit cell shrink(轉述)):
     // 原 `wrapRows = value.length / 40` 字元估算不準(對應實際 column width 不同
     // → cell 進 edit shrink)。改 CSS `field-sizing: content`(Chrome 123+ / FF 122+ /

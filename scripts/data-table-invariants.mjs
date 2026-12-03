@@ -1574,44 +1574,40 @@ for (const [label, cfg] of [
 {
   const C = (meta) => ({ meta })
   const ROWS = (fn) => fn // 只當標記:editable 可以是「依列判斷」的函式
-  // title 欄有沒有給開啟目標:規格(data-table.spec.md「可開啟的文字欄」)= 有 meta.onRowOpen 或 meta.getRowHref 函式。真的那支在 lib/navigate-valued.ts
-  // (它 import TSX 元件,Node 載不進來)—— 這裡用照規格手寫的替身,真的那支由下方原始碼規則式與 I51 成員表那組的 t_title 欄(瀏覽器)守
-  const titleOpens = (meta) => typeof meta?.onRowOpen === 'function' || typeof meta?.getRowHref === 'function'
-  const noop = () => {}
-  // [名稱, 欄, autoRowHeight, spreadsheetMode, hasCellErrors, 期望]
+  // 換不換行逐欄決定(2026-12-04 BL-168 (2)):只有欄定義寫了 meta.wrap: true 的欄算換行欄;沒標的文字欄 / 可開啟文字欄單行截斷
+  // [名稱, 欄, spreadsheetMode, hasCellErrors, 期望]
   const CASES = [
-    ['自訂格 + 數字 + 人員,沒有可編輯 / 換行 / 錯誤 → 可以置中', [C(undefined), C({ type: 'number' }), C({ type: 'person' })], true, false, false, null],
-    ['meta.editable: true → editable', [C({ type: 'number', editable: true })], true, false, false, 'editable'],
-    ['meta.editable 是依列判斷的函式 → editable(不逐列呼叫)', [C({ type: 'number', editable: ROWS(() => false) })], true, false, false, 'editable'],
-    ['meta.editable: false → 不算可編輯', [C({ type: 'number', editable: false })], true, false, false, null],
-    ['試算表模式 → editable(就算沒有可編輯欄)', [C({ type: 'number' })], true, true, false, 'editable'],
-    ['meta.wrap: true → wrap', [C({ type: 'multiSelect', wrap: true })], true, false, false, 'wrap'],
-    ['自動行高下的文字欄 → wrap(StringCell 畫成會換行的 Textarea)', [C({ type: 'string' })], true, false, false, 'wrap'],
-    ['自動行高下、沒給開啟目標的可開啟文字欄 → wrap(畫成文字格)', [C({ type: 'title' })], true, false, false, 'wrap'],
-    ['可開啟文字欄給了 onRowOpen → 不算換行(單行截斷的按鈕)', [C({ type: 'title', onRowOpen: noop })], true, false, false, null],
-    ['可開啟文字欄只給 getRowHref → 不算換行(單行截斷的連結)', [C({ type: 'title', getRowHref: noop })], true, false, false, null],
-    ['固定列高的文字欄 → 不算換行(固定列高不換行)', [C({ type: 'string' })], false, false, false, null],
-    ['傳了 cellErrors(就算此刻沒有錯誤)→ cellErrors', [C({ type: 'number' })], true, false, true, 'cellErrors'],
-    ['可編輯 + 換行 + 錯誤 → 先報 editable', [C({ type: 'string', editable: true })], true, false, true, 'editable'],
-    ['換行 + 錯誤 → 先報 wrap', [C({ type: 'number', wrap: true })], true, false, true, 'wrap'],
+    ['自訂格 + 數字 + 人員,沒有可編輯 / 換行 / 錯誤 → 可以置中', [C(undefined), C({ type: 'number' }), C({ type: 'person' })], false, false, null],
+    ['meta.editable: true → editable', [C({ type: 'number', editable: true })], false, false, 'editable'],
+    ['meta.editable 是依列判斷的函式 → editable(不逐列呼叫)', [C({ type: 'number', editable: ROWS(() => false) })], false, false, 'editable'],
+    ['meta.editable: false → 不算可編輯', [C({ type: 'number', editable: false })], false, false, null],
+    ['試算表模式 → editable(就算沒有可編輯欄)', [C({ type: 'number' })], true, false, 'editable'],
+    ['meta.wrap: true → wrap', [C({ type: 'multiSelect', wrap: true })], false, false, 'wrap'],
+    ['文字欄標了 wrap: true → wrap', [C({ type: 'string', wrap: true })], false, false, 'wrap'],
+    ['文字欄沒標 wrap → 不算換行(單行截斷)', [C({ type: 'string' })], false, false, null],
+    ['沒給開啟目標的可開啟文字欄、沒標 wrap → 不算換行(單行截斷)', [C({ type: 'title' })], false, false, null],
+    ['meta.wrap: false → 不算換行', [C({ type: 'string', wrap: false })], false, false, null],
+    ['傳了 cellErrors(就算此刻沒有錯誤)→ cellErrors', [C({ type: 'number' })], false, true, 'cellErrors'],
+    ['可編輯 + 換行 + 錯誤 → 先報 editable', [C({ type: 'string', editable: true, wrap: true })], false, true, 'editable'],
+    ['換行 + 錯誤 → 先報 wrap', [C({ type: 'number', wrap: true })], false, true, 'wrap'],
   ]
-  const judge = (impl, [, cols, autoRowHeight, spreadsheetMode, hasCellErrors, want]) => {
+  const judge = (impl, [, cols, spreadsheetMode, hasCellErrors, want]) => {
     let got
-    try { got = impl(cols, { autoRowHeight, spreadsheetMode, hasCellErrors, titleColumnHasOpenTarget: titleOpens }) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } }
+    try { got = impl(cols, { spreadsheetMode, hasCellErrors }) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } }
     return { ok: got === want, got: String(got) }
   }
-  for (const c of CASES) { const v = judge(middleAlignBlockedBy, c); record('I52', `判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${c[5]}`) }
+  for (const c of CASES) { const v = judge(middleAlignBlockedBy, c); record('I52', `判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${c[4]}`) }
   // 判定表多一欄:警告字句(lib/vertical-align.ts middleAlignWarning)寫出原因與退回的規則 —— 期望的關鍵字是手寫的,不是抄輸出
   const WARN = [
     ['editable', ['verticalAlign="middle" 不適用', '可編輯欄', 'meta.editable', 'spreadsheetMode', '第一行規則']],
-    ['wrap', ['verticalAlign="middle" 不適用', '換行欄', 'meta.wrap', '文字欄', 'onRowOpen', 'getRowHref', '第一行規則']],
+    ['wrap', ['verticalAlign="middle" 不適用', '換行欄', 'meta.wrap', '第一行規則']],
     ['cellErrors', ['verticalAlign="middle" 不適用', 'cellErrors', '第一行規則']],
   ]
   const judgeWarn = (impl, [block, words]) => { const t = impl(block); return { ok: typeof t === 'string' && t.startsWith('[DataTable]') && words.every((w) => t.includes(w)), got: t } }
   for (const w of WARN) { const v = judgeWarn(middleAlignWarning, w); record('I52', `判定表|警告字句(${w[0]})寫出原因與退回的規則`, v.ok, `得「${v.got}」`) }
   const WARN_MUTANTS = [
     ['警告不寫原因', () => '[DataTable] verticalAlign="middle" 不適用,照第一行規則靠上畫'],
-    ['換行欄的原因漏寫可開啟文字欄', (b) => middleAlignWarning(b).replace(/ \/ 沒給[^)]*/, '')],
+    ['換行欄的原因漏寫 meta.wrap', (b) => middleAlignWarning(b).replace('(meta.wrap)', '')],
   ]
   for (const [name, impl] of WARN_MUTANTS) {
     const caught = WARN.filter((w) => !judgeWarn(impl, w).ok).length
@@ -1620,9 +1616,10 @@ for (const [label, cfg] of [
   const MUTANTS = [
     ['看 inlineEdit 不看 meta.editable(可編輯欄放行)', (cols, o) => middleAlignBlockedBy(cols.map((c) => ({ meta: { ...c.meta, editable: undefined } })), o)],
     ['試算表模式放行', (cols, o) => middleAlignBlockedBy(cols, { ...o, spreadsheetMode: false })],
-    ['只看 meta.wrap(自動行高的文字欄放行)', (cols, o) => middleAlignBlockedBy(cols, { ...o, autoRowHeight: false })],
+    ['換行欄放行(不看 meta.wrap)', (cols, o) => middleAlignBlockedBy(cols.map((c) => ({ meta: { ...c.meta, wrap: undefined } })), o)],
+    ['文字欄一律算換行(舊規則:跟內容長的表不看 meta.wrap)', (cols, o) => middleAlignBlockedBy(cols.map((c) => (['string', 'title'].includes(c.meta?.type) ? { meta: { ...c.meta, wrap: true } } : c)), o)],
+    ['wrap 只要有寫就算(wrap: false 也擋)', (cols, o) => middleAlignBlockedBy(cols.map((c) => (c.meta && 'wrap' in c.meta ? { meta: { ...c.meta, wrap: true } } : c)), o)],
     ['cellErrors 放行', (cols, o) => middleAlignBlockedBy(cols, { ...o, hasCellErrors: false })],
-    ['title 欄一律算換行(不看開啟目標)', (cols, o) => middleAlignBlockedBy(cols, { ...o, titleColumnHasOpenTarget: () => false })],
   ]
   for (const [name, impl] of MUTANTS) {
     const caught = CASES.filter((c) => !judge(impl, c).ok).length
@@ -1652,13 +1649,12 @@ for (const [label, cfg] of [
   }
   // 呼叫端:data-table.tsx 真的拿這支決定 middleAligned(傳 autoRowHeight / spreadsheetMode / cellErrors 有沒有傳),而且不另寫一份判斷
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /middleAlignBlockedBy\(columns, \{ autoRowHeight, spreadsheetMode, hasCellErrors: cellErrors !== undefined, titleColumnHasOpenTarget \}\)/.test(t)
-    && /import \{[^}]*\btitleColumnHasOpenTarget\b[^}]*\} from '\.\/lib\/navigate-valued'/.test(t)
+  const holds = (t) => /middleAlignBlockedBy\(columns, \{ spreadsheetMode, hasCellErrors: cellErrors !== undefined \}\)/.test(t)
     && /const verticalAlignResolved = resolveVerticalAlign\(verticalAlign, middleBlockedBy\)/.test(t)
     && /const middleAligned = autoRowHeight && verticalAlignResolved\.middle/.test(t)
     && /const warnMiddleBlocked = autoRowHeight && verticalAlignResolved\.warn/.test(t)
     && /if \(process\.env\.NODE_ENV === 'production' \|\| !warnMiddleBlocked \|\| middleBlockedBy === null\) return\s*console\.warn\(middleAlignWarning\(middleBlockedBy\)\)/.test(t)
-  record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { …, titleColumnHasOpenTarget }) + resolveVerticalAlign 決定 middleAligned 與警不警告(只在 warn 為真時印)、警告用 middleAlignWarning', holds(src))
+  record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { spreadsheetMode, hasCellErrors }) + resolveVerticalAlign 決定 middleAligned 與警不警告(只在 warn 為真時印)、警告用 middleAlignWarning', holds(src))
   const broken3 = src.replace('resolveVerticalAlign(verticalAlign, middleBlockedBy)', "resolveVerticalAlign(verticalAlign ?? 'top', middleBlockedBy)")
   record('I52', '呼叫端對照組|預設改回靠上(不寫當 top)後規則式必須不成立', broken3 !== src && !holds(broken3), broken3 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   // 開發時警告在正式建置被編譯掉、瀏覽器量不到(上方檔頭);「自動被擋不警告」由三態判定表的警告欄 + 這條守:警告只在 warnMiddleBlocked 為真時印
@@ -1668,11 +1664,6 @@ for (const [label, cfg] of [
   record('I52', '呼叫端對照組|改成不看 cellErrors 後規則式必須不成立', broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const broken2 = src.replace('console.warn(middleAlignWarning(middleBlockedBy))', "console.warn('[DataTable] verticalAlign 不適用')")
   record('I52', '呼叫端對照組|警告改成自己寫字句後規則式必須不成立', broken2 !== src && !holds(broken2), broken2 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
-  const nv = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/lib/navigate-valued.ts'), 'utf8')
-  const nvHolds = (t) => /export function titleColumnHasOpenTarget\([\s\S]*?\): boolean \{\s*return typeof meta\?\.onRowOpen === 'function' \|\| typeof meta\?\.getRowHref === 'function'\s*\}/.test(t)
-  record('I52', '呼叫端|lib/navigate-valued.ts titleColumnHasOpenTarget = 有 meta.onRowOpen 或 meta.getRowHref(規格「可開啟的文字欄」)', nvHolds(nv))
-  const nvBroken = nv.replace(" || typeof meta?.getRowHref === 'function'", '')
-  record('I52', '呼叫端對照組|拿掉 getRowHref 後規則式必須不成立', nvBroken !== nv && !nvHolds(nvBroken), nvBroken === nv ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 
 // ── I53(2026-12-01,BL-172):虛擬捲動 + 自動行高,清尺寸快取之後已掛上的列不重疊 ──
@@ -1956,13 +1947,12 @@ const measureNarrowCells = (cols, wrapCols = []) => page.evaluate(({ cols, wrapC
   return out
 }, { cols, wrapCols })
 // 哪幾欄是換行欄(可以多行,只查不硬裁不溢出):跟表格自己判斷「有沒有換行欄」同一支 —— lib/vertical-align.ts middleAlignBlockedBy(真的那支,
-// 單欄丟進去回 'wrap' 就是換行欄);title 有沒有開啟目標用 I52 同一個照規格手寫的替身。夾具欄的 meta 照 _first-line-fixture.tsx buildColumn
-// (只取判斷用得到的 type / 開啟目標;editable 不給,免得判成 'editable')。BL-168 改成逐欄 wrap 之後,這裡跟著那支走、不用改。
+// 單欄丟進去回 'wrap' 就是換行欄;換行只在跟內容長的表生效)。夾具欄的 meta 照 _first-line-fixture.tsx buildColumn
+// (只取判斷用得到的 type / wrap;editable 不給,免得判成 'editable')。2026-12-04 BL-168 (2) 起逐欄換行:這裡跟著那支走。
 const I54_META = { t_string: { type: 'string' }, t_number: { type: 'number' }, t_currency: { type: 'currency' }, t_date: { type: 'date' }, t_time: { type: 'time' },
   t_select: { type: 'select' }, t_selecttag: { type: 'select' }, t_multi: { type: 'multiSelect' }, t_person: { type: 'person' }, t_multiperson: { type: 'multiPerson' },
   t_bool: { type: 'boolean' }, t_switch: { type: 'boolean' }, t_url: { type: 'url' }, t_title: { type: 'title', onRowOpen: () => {} } }
-const i54WrapCols = (autoRowHeight) => I54_COLS.filter((c) => middleAlignBlockedBy([{ meta: I54_META[c] }], { autoRowHeight, spreadsheetMode: false, hasCellErrors: false,
-  titleColumnHasOpenTarget: (meta) => typeof meta?.onRowOpen === 'function' || typeof meta?.getRowHref === 'function' }) === 'wrap')
+const i54WrapCols = (autoRowHeight) => (autoRowHeight ? I54_COLS.filter((c) => middleAlignBlockedBy([{ meta: I54_META[c] }], { spreadsheetMode: false, hasCellErrors: false }) === 'wrap') : [])
 const I54_CONFIGS = [
   ['固定行高、唯讀', { size: 'md', hug: false, editable: false }],
   ['固定行高、可編輯', { size: 'md', hug: false, editable: true }],
@@ -2129,6 +2119,112 @@ for (const size of ['sm', 'md', 'lg']) {
       record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
       record('I1-4', `${label} 進編輯列高不變`, Math.abs(e.rowH - v.rowH) <= 0.5, `列高 ${v.rowH} → ${e.rowH}`)
     }
+  }
+}
+// ── I1-4 浮層組(2026-12-04 BL-168 (6) / BL-054):開 experimentalSpreadsheetOverlay + experimentalActiveEditorController(夾具 overlay)時,
+// 編輯框畫在浮層(`[data-active-editor-host]`)、格子留在檢視。量法同上:檢視的第一行中線 vs 浮層編輯框的第一行中線(都對這一列的列頂)、列高不變。
+// 跟內容長的表(單行列 / 多行列)+ 固定列高的表(單行列,修前就對,守它不退)× 三尺寸。修前(浮層寫死單行、整列置中)多行列偏 31.5–37px。
+const overlayEditorProbe = (row) => page.evaluate((row) => {
+  const rowEl = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"]`)
+  const host = document.querySelector('[data-active-editor-host]')
+  if (!rowEl || !host) return null
+  const rr = rowEl.getBoundingClientRect()
+  let input = null
+  const inp = host.querySelector('input:not([type="hidden"]):not([aria-hidden="true"]), textarea')
+  if (inp && inp.getBoundingClientRect().width > 4) {
+    const ir = inp.getBoundingClientRect(); const cs = getComputedStyle(inp)
+    const bt = parseFloat(cs.borderTopWidth), pt = parseFloat(cs.paddingTop), bb = parseFloat(cs.borderBottomWidth), pb = parseFloat(cs.paddingBottom)
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2
+    input = ir.top - rr.top + bt + pt + (inp.tagName === 'TEXTAREA' ? lh / 2 : (ir.height - bt - bb - pt - pb) / 2)
+  }
+  let ctl = null
+  for (const el of host.querySelectorAll('[data-tag-root], [data-avatar-size]')) { const r = el.getBoundingClientRect(); if (r.width && r.height) { ctl = (r.top + r.bottom) / 2 - rr.top; break } }
+  return { rowH: rr.height, input, ctl }
+}, row)
+const OVERLAY_COLS = EDIT_COLS.filter((c) => c !== 't_url' && c !== 't_title') // 鉛筆入口的兩種格另由 data-table-link-cell-invariant 量
+for (const size of ['sm', 'md', 'lg']) {
+  for (const [mode, cfg, rowsToProbe] of [['自動行高', { hug: true, rows: 'mixed' }, [1, 0]], ['固定列高', { hug: false, rows: 'single' }, [1]]]) {
+    await loadStory(firstLineUrl({ size, ...cfg, cols: OVERLAY_COLS, rowCount: 3, width: 2100, editable: true, inlineEdit: true, overlay: true }), '[data-first-line-fixture] [role="row"][data-row-index]')
+    for (const row of rowsToProbe) {
+      for (const colId of OVERLAY_COLS) {
+        const label = `浮層 ${size} ${mode} ${colId} ${row === 1 ? '單行列' : '多行列'}`
+        const v = await firstLineEditProbe(row, colId)
+        if (!v) { record('I1-4', `${label} 進編輯第一行不位移`, false, 'cell not found(真測路徑未進入)'); continue }
+        await page.mouse.click(v.x + v.w - 6, v.y + Math.min(v.h - 4, 14))
+        await settleAfterInteraction(page, { frames: 10 })
+        await page.mouse.move(5, 790)
+        await settleAfterInteraction(page, { frames: 4 })
+        const e = await overlayEditorProbe(row)
+        await page.keyboard.press('Escape')
+        await settleAfterInteraction(page, { frames: 6 })
+        await page.mouse.click(5, 5)
+        await settleAfterInteraction(page, { frames: 4 })
+        if (!e) { record('I1-4', `${label} 進編輯第一行不位移`, false, '浮層沒有編輯框(真測路徑未進入)'); continue }
+        const tagLike = /selecttag|t_multi$|multiperson/.test(colId)
+        const vm = tagLike ? (v.ctl ?? v.text) : (v.text ?? v.ctl)
+        const em = tagLike ? (e.ctl ?? e.input) : (e.input ?? e.ctl)
+        const dMid = vm != null && em != null ? em - vm : null
+        record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
+        record('I1-4', `${label} 進編輯列高不變`, Math.abs(e.rowH - v.rowH) <= 0.5, `列高 ${v.rowH} → ${e.rowH}`)
+      }
+    }
+  }
+}
+// ── I1-4 Enter(2026-12-04 BL-168 (2b)):跟內容長的表裡,換行欄(t_wrap,meta.wrap: true)的編輯器是多行輸入、Enter 換行不提交;
+// 不換行的文字欄(t_string)是單行輸入、Enter 提交(夾具 onCellCommit 寫回資料,量格裡的字)。規格 data-table.spec.md「Inline edit」例外那句。
+// 兩欄各量:編輯器是哪一種元素、按 Enter 之後還在不在編輯、字有沒有寫回。真測路徑沒進入(沒進編輯 / 找不到編輯器)= 紅,不跳過。
+{
+  await loadStory(firstLineUrl({ size: 'md', hug: true, cols: ['t_string', 't_wrap'], rows: 'mixed', rowCount: 3, editable: true, inlineEdit: true }), '[data-first-line-fixture] [role="row"][data-row-index]')
+  const cellState = (colId) => page.evaluate((colId) => {
+    const cell = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="1"] [data-column-id="${colId}"]`)
+    if (!cell) return null
+    const editor = cell.querySelector('textarea:not([readonly]), input:not([type="hidden"]):not([readonly])')
+    return { editor: editor && document.activeElement === editor ? editor.tagName : null, value: editor?.value ?? null, text: cell.textContent }
+  }, colId)
+  for (const [colId, want] of [['t_string', { editor: 'INPUT', staysEditing: false }], ['t_wrap', { editor: 'TEXTAREA', staysEditing: true }]]) {
+    const label = `md 自動行高 ${colId}(${want.staysEditing ? '換行欄' : '不換行欄'})`
+    const box = await page.evaluate((colId) => { const r = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="1"] [data-column-id="${colId}"]`)?.getBoundingClientRect(); return r ? { x: r.left + r.width - 6, y: r.top + 14 } : null }, colId)
+    if (!box) { record('I1-4', `${label} Enter`, false, 'cell not found(真測路徑未進入)'); continue }
+    await page.mouse.click(box.x, box.y)
+    await settleAfterInteraction(page, { frames: 10 })
+    const before = await cellState(colId)
+    if (!before?.editor) { record('I1-4', `${label} Enter`, false, `沒進入編輯(真測路徑未進入):${JSON.stringify(before)}`); continue }
+    record('I1-4', `${label} 編輯器 = ${want.editor === 'INPUT' ? '單行輸入' : '多行輸入'}`, before.editor === want.editor, `得 ${before.editor}`)
+    await page.keyboard.press('End')
+    await page.keyboard.type('Z')
+    await page.keyboard.press('Enter')
+    await settleAfterInteraction(page, { frames: 10 })
+    const after = await cellState(colId)
+    if (want.staysEditing) {
+      record('I1-4', `${label} Enter 換行、不提交(還在編輯)`, after?.editor === want.editor && /Z\n$/.test(after.value ?? ''), JSON.stringify(after))
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
+      await settleAfterInteraction(page, { frames: 10 })
+      const committed = await cellState(colId)
+      record('I1-4', `${label} Cmd/Ctrl+Enter 提交`, committed && !committed.editor && committed.text.includes('Z'), JSON.stringify(committed))
+    } else {
+      record('I1-4', `${label} Enter 提交(離開編輯、字寫回)`, after && !after.editor && after.text.trimEnd().endsWith('Z'), JSON.stringify(after))
+    }
+    await page.mouse.click(5, 5)
+    await settleAfterInteraction(page, { frames: 4 })
+  }
+}
+// ── I56(2026-12-04,BL-168 (2)):換不換行逐欄決定 —— 跟內容長的表,同一份長字、同寬的兩欄:沒標 wrap(t_nowrap)每一列 = x、字單行截斷;
+// 標了 wrap: true(t_wrap)長字那一列 > x、字多行。規格 data-table.spec.md「四、行高模式」自動行高那條。三尺寸各一張;長字的列 = 第 0 列(rows: 'mixed')。
+for (const [size, x] of [['sm', 32], ['md', 40], ['lg', 48]]) {
+  for (const [colId, wraps] of [['t_nowrap', false], ['t_wrap', true]]) {
+    await loadStory(firstLineUrl({ size, hug: true, cols: ['c_span', colId], rows: 'mixed', rowCount: 3 }), '[data-first-line-fixture] [role="row"][data-row-index]')
+    const m = await page.evaluate((colId) => [...document.querySelectorAll('[data-first-line-fixture] [data-datatable-panel="center"] [role="row"][data-row-index]')].map((row) => {
+      const cell = row.querySelector(`[data-column-id="${colId}"]`)
+      if (!cell) return null
+      const range = document.createRange(); range.selectNodeContents(cell)
+      const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map((r) => Math.round(r.top)))
+      const clip = [...cell.querySelectorAll('*')].some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible')
+      return { h: row.getBoundingClientRect().height, lines: lines.size, clip }
+    }), colId)
+    const label = `${size} ${colId}(${wraps ? '標了 wrap' : '沒標 wrap'})`
+    if (!m.length || m.some((r) => !r)) { record('I56', `${label}`, false, `量不到(真測路徑未進入):${JSON.stringify(m)}`); continue }
+    if (wraps) record('I56', `${label} 長字那一列 > x、字多行`, m[0].h > x + 0.5 && m[0].lines > 1, `列高 ${m.map((r) => r.h).join(' / ')},第 0 列 ${m[0].lines} 行`)
+    else record('I56', `${label} 每一列 = x、字單行截斷`, m.every((r) => Math.abs(r.h - x) <= 0.5 && r.lines === 1) && m[0].clip, `列高 ${m.map((r) => r.h).join(' / ')},行數 ${m.map((r) => r.lines).join(' / ')},長字被截斷 ${m[0].clip}`)
   }
 }
 

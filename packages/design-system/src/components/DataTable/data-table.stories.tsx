@@ -289,8 +289,8 @@ const columnsWithPrice = [
 ]
 
 const columnsWithNote = [
-  col.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 100 } }),
-  col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
+  col.accessor('sku', { header: 'SKU', meta: { type: 'string', wrap: true, width: 100 } }),
+  col.accessor('name', { header: 'Product', meta: { type: 'string', wrap: true, width: 200 } }),
   col.accessor('note', {
     header: 'Note', meta: { type: 'string', wrap: true, width: 300 } }),
   col.accessor('category', { header: 'Category', meta: { type: 'select', width: 120 } }),
@@ -427,15 +427,15 @@ export const RowAutoHeightInlineEdit: Story = {
       }))
     )
     const cols: DataTableColumnDef<Product & { note: string }>[] = [
-      { accessorKey: 'sku', header: 'SKU', meta: { type: 'string', width: 100 } },
-      { accessorKey: 'name', header: 'Product', meta: { type: 'string', editable: true, width: 240 } },
+      { accessorKey: 'sku', header: 'SKU', meta: { type: 'string', wrap: true, width: 100 } },
+      { accessorKey: 'name', header: 'Product', meta: { type: 'string', wrap: true, editable: true, width: 240 } },
       { accessorKey: 'category', header: 'Category', meta: { type: 'select', editable: true, width: 160, options: [
         { value: 'Electronics', label: 'Electronics' },
         { value: 'Furniture', label: 'Furniture' },
         { value: 'Food', label: 'Food' },
         { value: 'Lifestyle', label: 'Lifestyle' },
       ] } },
-      { accessorKey: 'note', header: 'Note (wrap text)', meta: { type: 'string', editable: true, width: 360 } },
+      { accessorKey: 'note', header: 'Note (wrap text)', meta: { type: 'string', wrap: true, editable: true, width: 360 } },
       { accessorKey: 'price', header: 'Price', meta: { type: 'currency', editable: true, width: 100 } },
     ]
     return (
@@ -484,8 +484,8 @@ export const RowAutoHeightCustomCells: Story = {
   },
   render: () => {
     const cols: DataTableColumnDef<Issue>[] = [
-      { accessorKey: 'key', header: 'Key', meta: { type: 'string', width: 110 } },
-      { accessorKey: 'title', header: '標題', meta: { type: 'string', width: 320 } },
+      { accessorKey: 'key', header: 'Key', meta: { type: 'string', wrap: true, width: 110 } },
+      { accessorKey: 'title', header: '標題', meta: { type: 'string', wrap: true, width: 320 } },
       { id: 'assignee', header: '指派人', meta: { width: 260 }, cell: ({ row }) => (
         <DataTableCellContent>
           <ItemPrefix><Avatar size={24} src={row.original.assignee.avatarUrl} alt={row.original.assignee.name} /></ItemPrefix>
@@ -1431,8 +1431,8 @@ export const CellErrors: Story = {
     const editCol = createColumnHelper<EditableProduct>()
     const editableColumns = React.useMemo(
       () => [
-        editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 110 } }),
-        editCol.accessor('name', { header: 'Product', meta: { type: 'string', editable: true, width: 240 } }),
+        editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', wrap: true, width: 110 } }),
+        editCol.accessor('name', { header: 'Product', meta: { type: 'string', wrap: true, editable: true, width: 240 } }),
         editCol.accessor('qty', { header: 'Qty', meta: { type: 'number', editable: true, width: 110 } }),
         editCol.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, editable: true, width: 160 } }),
       ],

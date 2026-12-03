@@ -105,7 +105,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**:
    - 改名 / 移除參數、元件、root 出口、token、預設行為時**不留舊名**:不標 `@deprecated`、不在內部把舊名轉成新名、不為「既有 consumer 不會壞」留任何墊片。
    - **同一版**把 DS 自己的程式、範例、規格、模板、閘夾具全部改成新寫法。
-   - **登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec,能機械改寫就附 `fix`(rename-prop / rename-export / rename-token);token 退場另在分類表 `retired` 登記 user 原話(`../../src/tokens/orphan-tokens.spec.md`「退場流程」)。節的鍵 = 含這些變更的版本號;已發布的節不改,寫錯在新節加 `errata`。
+   - **登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec,能機械改寫就附 `fix`(rename-prop / rename-export / rename-token / add-column-meta〔某參數是某值的元件,欄定義補 meta 鍵;例 rowHeight="hug" 的 DataTable 文字欄補 wrap: true〕);token 退場另在分類表 `retired` 登記 user 原話(`../../src/tokens/orphan-tokens.spec.md`「退場流程」)。節的鍵 = 含這些變更的版本號;已發布的節不改,寫錯在新節加 `errata`。
    - 規格只留「改名紀錄 / 升版對照」,不寫「保留一個版本」;理由欄不得用「向後相容 / 不影響既有 consumer」當理由 —— 預設值要寫它的設計理由,寫不出來就列成待 user 決定的預設值問題。
 2. **1.0 以後的正式版**:改名留舊名一個版本(`@deprecated` + 內部轉新名,同時傳時新名勝),下一版才刪。【AI 推導 2026-11-15】沿用 2026-11-15 前第 5 條的寫法;user 還沒有對 1.0 之後的政策說過話,升 1.0 時要再確認。
 3. **不在這條政策裡的**:token「要不要退場」仍由 user 逐字決定(改的是對外的 token 組,屬產品 / UI SSOT;那是授權,不是相容)—— 這條政策只拿掉「先保留一版、下一版才刪」的程序。擋舊名寫回的守衛(禁用清單、型別 `Omit`)不是相容,保留。外部套件的名字(Radix / TanStack 型別透傳)不是 DS 的舊名。

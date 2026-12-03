@@ -14,14 +14,8 @@
  * 三種擋因(回傳原因),依序判:
  *   - `'editable'`:有任一可編輯欄(`meta.editable` 為真值 —— 布林 true 或「依列判斷」的函式,函式不逐列呼叫:這一欄可能有可編輯的格就算),
  *     或試算表模式(試算表模式是為編輯而開的)。看的是 `meta.editable`,不是 `inlineEdit`(那只是視覺模式,能不能編輯不看它)。
- *   - `'wrap'`:有任一換行欄 —— `meta.wrap === true`,或自動行高下的文字欄(`type: 'string'`),或自動行高下**沒給開啟目標**的可開啟文字欄
- *     (`type: 'title'`,`titleColumnHasOpenTarget(meta)` 為假)。兩者都畫成會換行的 Textarea(cell-registry.tsx StringCell;
- *     TitleCell 沒有可開的目標時畫 StringCell),不看 meta.wrap。有給開啟目標的 title 格是單行截斷的連結 / 按鈕,不算。
- *     「這一欄有沒有給開啟目標」只問 lib/navigate-valued.ts(data-table.spec.md「Navigate-valued cell 通用類別」:這類判斷只問那一支),
- *     由呼叫端傳進來 —— 這支保持零相依,量測閘才能在 Node 直接跑真的這支。
- *     【AI 推導】邊角:只給 `getRowHref`、某幾列回不出網址(又沒給 `onRowOpen`)時,那幾格照文字格畫、自動行高下會換行(2026-12-01 驗證實量:
- *     那一列 62、其他列 41),表格卻被當成可以置中。判斷維持欄層級、不逐列呼叫(理由同 `meta.editable` 是函式時不逐列呼叫:
- *     整張表的對齊不跟著資料變、也不必每列呼叫一次);這種表寫 `verticalAlign="top"`,或補 `onRowOpen`。
+ *   - `'wrap'`:有任一換行欄 = 欄定義寫了 `meta.wrap: true`。換不換行逐欄決定(2026-12-04 BL-168 (2)):沒標的文字欄 / 可開啟文字欄
+ *     一律單行截斷(cell-registry.tsx StringCell),不再因為表格跟內容長就換行。這支保持零相依,量測閘才能在 Node 直接跑真的這支。
  *   - `'cellErrors'`:傳了 `cellErrors`(不論此刻有沒有錯誤:錯誤隨時會出現,出現時那一列往下長、置中的多行列裡錯誤訊息位置不可預期)。
  * 都不是 → `null`(可以置中)。
  *
@@ -30,7 +24,7 @@
 export type MiddleAlignBlock = 'editable' | 'wrap' | 'cellErrors'
 
 /** 欄定義裡這支會讀的部分(DataTableColumnDef 的 meta;只讀) */
-// any-allow: column meta free-form bag(同 lib/navigate-valued.ts 的 meta 參數;data-table.spec.md「Navigate-valued cell 通用類別」)
+// any-allow: column meta free-form bag(同 CellComponentProps.meta)
 type ColumnMeta = Record<string, any>
 
 interface ColumnLike {
@@ -40,17 +34,12 @@ interface ColumnLike {
 export function middleAlignBlockedBy(
   columns: readonly ColumnLike[],
   opts: {
-    autoRowHeight: boolean
     spreadsheetMode: boolean
     hasCellErrors: boolean
-    /** lib/navigate-valued.ts `titleColumnHasOpenTarget`(呼叫端傳真的那支) */
-    titleColumnHasOpenTarget: (meta: ColumnMeta | undefined) => boolean
   },
 ): MiddleAlignBlock | null {
   if (opts.spreadsheetMode || columns.some((c) => !!c.meta?.editable)) return 'editable'
-  const wraps = (meta: ColumnMeta | undefined) => meta?.wrap === true
-    || (opts.autoRowHeight && (meta?.type === 'string' || (meta?.type === 'title' && !opts.titleColumnHasOpenTarget(meta))))
-  if (columns.some((c) => wraps(c.meta))) return 'wrap'
+  if (columns.some((c) => c.meta?.wrap === true)) return 'wrap'
   if (opts.hasCellErrors) return 'cellErrors'
   return null
 }
@@ -75,7 +64,7 @@ export function middleAlignWarning(block: MiddleAlignBlock): string {
   const why = block === 'editable'
     ? '有可編輯欄(meta.editable,或 spreadsheetMode)' // i18n-dev-only: 原因字串只進開發模式 console.warn(data-table.tsx middleAlignWarning 呼叫端),不上畫面
     : block === 'wrap'
-      ? '有換行欄(meta.wrap,或自動行高下的文字欄 / 沒給 onRowOpen、getRowHref 的可開啟文字欄)' // i18n-dev-only: 同上(只給寫程式的人看)
+      ? '有換行欄(meta.wrap)' // i18n-dev-only: 同上(只給寫程式的人看)
       : '傳了 cellErrors' // i18n-dev-only: 同上(只給寫程式的人看)
   return `[DataTable] verticalAlign="middle" 不適用:${why},照第一行規則靠上畫(data-table.spec.md「四、行高模式」)。` // i18n-dev-only: 開發時警告全文,只進 console.warn
 }
