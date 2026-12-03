@@ -23,6 +23,7 @@ import {
 import { Skeleton } from "@/design-system/components/Skeleton/skeleton"
 import { ChromeHeader } from "@/design-system/patterns/header-canonical/chrome-header"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
+import { layoutBorderBox } from "@/design-system/lib/layout-box"
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -1514,17 +1515,30 @@ const SidebarMenu = React.forwardRef<
 })
 SidebarMenu.displayName = "SidebarMenu"
 
+/**
+ * @internal 列尾徽章回報自己的寬(SidebarMenuBadge → 所在的 SidebarMenuItem)。徽章絕對定位在列尾、寬度隨數字變,
+ * 列鈕要讓出 `loose + 徽章寬 + loose`(item-anatomy.spec.md「列的右端後綴與內容的最小距離」;2026-12-03 BL-067)——
+ * 徽章是列鈕的同層兄弟,列鈕量不到它,所以由徽章量自己、寫到列(li)的 `--sidebar-menu-badge-w`,列鈕的 cva 讀它。
+ */
+const SidebarMenuBadgeWidthContext = React.createContext<((width: number | null) => void) | null>(null)
+
 const SidebarMenuItem = React.forwardRef<
   HTMLLIElement,
   React.ComponentProps<"li">
->(({ className, ...props }, ref) => (
-  <li
-    ref={ref}
-    data-sidebar="menu-item"
-    className={cn("group/menu-item relative", className)}
-    {...props}
-  />
-))
+>(({ className, style, ...props }, ref) => {
+  const [badgeWidth, setBadgeWidth] = React.useState<number | null>(null)
+  return (
+    <SidebarMenuBadgeWidthContext.Provider value={setBadgeWidth}>
+      <li
+        ref={ref}
+        data-sidebar="menu-item"
+        className={cn("group/menu-item relative", className)}
+        style={badgeWidth === null ? style : { ["--sidebar-menu-badge-w" as string]: `${badgeWidth}px`, ...style }}
+        {...props}
+      />
+    </SidebarMenuBadgeWidthContext.Provider>
+  )
+})
 SidebarMenuItem.displayName = "SidebarMenuItem"
 
 /**
@@ -1601,6 +1615,9 @@ const sidebarMenuButtonVariants = cva(
     // 2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。值由 SidebarMenuButton 依 size 寫在 --sidebar-menu-action-reserve。
     // 修前是 shadcn 帶進來的 pr-8(32):md 標準 = 16 + 16 圖示 + 0,字可以貼到動作;寬鬆 loose 24 → 32 − 24 − 16 = −8,字跑到動作底下。
     "group-has-[[data-sidebar=menu-action]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+    // 列裡放了 SidebarMenuBadge(同樣絕對定位在列尾)→ 同一條讓出:loose + 徽章寬 + loose(2026-12-03 BL-067;徽章寬由徽章自己量、寫在列上,
+    // 見 SidebarMenuBadgeWidthContext;量到之前 0 —— 徽章掛上時就量,畫面更新前定案)。修前不讓,徽章壓在長標籤上。
+    "group-has-[[data-sidebar=menu-badge]]/menu-item:pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))]",
     // 2026-05-21 v5 restore label 硬隱藏(user 回報收合後 label 沒有消失;原話查無,轉述):
     // C* outer overflow-x:hidden 理論 clip,但 label.x=40 在 sidebar-width-icon=48 內 → 首字
     // 部分可見。instant 切換非 main animation,跟 C* 「不用 display:none 做主
@@ -1958,21 +1975,45 @@ SidebarMenuAction.displayName = "SidebarMenuAction"
 
 // SidebarMenuBadge — 重用專案的 Badge 元件,絕對定位在 menu item 右側
 // Consumer 傳入 Badge 的所有 props(count / variant / max 等)
+// 列鈕替它讓出 `loose + 徽章寬 + loose`(同 SidebarMenuAction;2026-12-03 BL-067):徽章量自己的版面寬(lib/layout-box.ts,
+// 祖先縮放 / 抽屜滑入時也是不縮放的寬),經 SidebarMenuBadgeWidthContext 寫到列上;數字變寬(9 → 99+)時 ResizeObserver 重量。
+// 細列時徽章 display:none(量不到寬)→ 不回報、留著上一次的寬;那時列鈕右內距由 cva 的 `!pr-0` 歸零,用不到它。
 const SidebarMenuBadge = React.forwardRef<
   React.ElementRef<typeof Badge>,
   React.ComponentProps<typeof Badge>
->(({ className, ...props }, ref) => (
-  <Badge
-    ref={ref}
-    data-sidebar="menu-badge"
-    className={cn(
-      "pointer-events-none absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2",
-      "group-data-[collapsible=icon]:hidden",
-      className
-    )}
-    {...props}
-  />
-))
+>(({ className, ...props }, ref) => {
+  const reportWidth = React.useContext(SidebarMenuBadgeWidthContext)
+  const observer = React.useRef<ResizeObserver | null>(null)
+  // 掛上 / 拿掉都經 ref(不用 effect):Badge 沒有內容時不畫(例:count 0),之後才出現的徽章也要量得到
+  const setRef = React.useCallback((el: HTMLSpanElement | null) => {
+    observer.current?.disconnect()
+    observer.current = null
+    if (typeof ref === "function") ref(el)
+    else if (ref) ref.current = el
+    if (!reportWidth) return
+    if (!el) { reportWidth(null); return }
+    const measure = () => {
+      const width = layoutBorderBox(el).width
+      if (width > 0) reportWidth(width)
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    observer.current = new ResizeObserver(measure)
+    observer.current.observe(el)
+  }, [ref, reportWidth])
+  return (
+    <Badge
+      ref={setRef}
+      data-sidebar="menu-badge"
+      className={cn(
+        "pointer-events-none absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2",
+        "group-data-[collapsible=icon]:hidden",
+        className
+      )}
+      {...props}
+    />
+  )
+})
 SidebarMenuBadge.displayName = "SidebarMenuBadge"
 
 // SidebarMenuSkeleton — 對齊 SidebarMenuButton 的 item-layout 公式,支援 sm/md/lg

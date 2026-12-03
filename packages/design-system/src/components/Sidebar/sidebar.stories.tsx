@@ -21,6 +21,7 @@ import {
   SidebarGroupContent,
   SidebarMenu,
   SidebarMenuAction,
+  SidebarMenuBadge,
   SidebarMenuItem,
   SidebarMenuButton,
 } from './sidebar'
@@ -458,6 +459,77 @@ export const GroupAction: Story = {
         </Sidebar>
         <PageContent title={projects.find((p) => p.id === activeId)?.label ?? navLabel(activeId)}>
           {currentProject ? <ProjectIssuesView project={currentProject.label} /> : <PendingIssuesView />}
+        </PageContent>
+      </SidebarProvider>
+    )
+  },
+}
+
+// ── 1c. 導覽計數徽章(SidebarMenuBadge)──────────────────────────────────
+// 列尾的計數徽章:Inbox 未讀、Notifications、各專案的待處理議題數(2026-12-03 BL-067;下游 workspace 已用)。
+// 徽章絕對定位在列尾,列鈕替它讓出 loose + 徽章寬 + loose(item-anatomy.spec.md「列的右端後綴與內容的最小距離」)——
+// 長專案名在徽章前截斷、不跑到徽章底下;數字變寬(3 → 99+)讓出的寬跟著變。level 照 badge.spec.md「選 level 的流程」:
+// 未讀 / 通知 = 有感影響的待辦 → high;專案的議題數 = 次級計數 → medium。徽章是列鈕的同層兄弟、不在按鈕裡,
+// 所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」:由父層整合主內容 + 計數,不念兩次)。
+const NAV_UNREAD: Partial<Record<string, number>> = { inbox: 12, notifications: 128 }
+const PROJECT_OPEN_ISSUES = [
+  { id: 'checkout', label: '結帳流程改版:第四季付款頁與退款流程整合', open: 8 },
+  { id: 'reconcile', label: '對帳批次', open: 23 },
+  { id: 'notify', label: '支付失敗通知', open: 3 },
+]
+const badgeCount = (n: number) => (n > 99 ? '99+' : String(n))
+export const NavCountBadge: Story = {
+  name: '導覽計數徽章',
+  parameters: { docs: { description: { story: '列尾的計數徽章(`SidebarMenuBadge`,放在 `SidebarMenuButton` 之後):Inbox 的未讀、Notifications 的新通知、每個專案的待處理議題數。列鈕替徽章讓出「列右內距 + 徽章寬 + 列右內距」,長的專案名在徽章前截斷,不會跑到徽章底下;超過 99 顯示「99+」,讓出的寬跟著數字變。徽章不在按鈕裡,數字併進按鈕的讀屏名稱(「Inbox, 12 unread」),徽章本身不再念一次。側欄收成 icon 模式時徽章隱藏。' } } },
+  render: function NavCountBadgeStory() {
+    const [activeId, setActiveId] = React.useState<string>('inbox')
+    const project = PROJECT_OPEN_ISSUES.find((p) => p.id === activeId)
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <Sidebar collapsible="icon">
+          <SidebarHeader>
+            <WorkspaceBrand />
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {MAIN_NAV.map((item) => {
+                    const unread = NAV_UNREAD[item.id]
+                    return (
+                      <SidebarMenuItem key={item.id}>
+                        <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={unread ? `${item.label}, ${badgeCount(unread)} unread` : undefined}>
+                          {item.label}
+                        </SidebarMenuButton>
+                        {unread ? <SidebarMenuBadge count={unread} max={99} variant="high" aria-hidden /> : null}
+                      </SidebarMenuItem>
+                    )
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+            <SidebarGroup>
+              <SidebarGroupLabel>所有專案</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {PROJECT_OPEN_ISSUES.map((p) => (
+                    <SidebarMenuItem key={p.id}>
+                      <SidebarMenuButton id={p.id} startIcon={Folder} tooltip={p.label} aria-label={`${p.label},${p.open} 個待處理議題`}>
+                        {p.label}
+                      </SidebarMenuButton>
+                      <SidebarMenuBadge count={p.open} variant="medium" aria-hidden />
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter>
+            <UserFooter />
+          </SidebarFooter>
+        </Sidebar>
+        <PageContent title={project?.label ?? navLabel(activeId)}>
+          {project ? <ProjectIssuesView project={project.label} /> : <PendingIssuesView />}
         </PageContent>
       </SidebarProvider>
     )
