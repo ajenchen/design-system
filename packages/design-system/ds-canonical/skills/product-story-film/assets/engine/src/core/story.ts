@@ -48,9 +48,15 @@ export type Chapter = { label: string; icon: string } // icon: a lucide-react ic
 
 // Sound, read by scripts/score.py (cues.cjs writes it next to the cue list as sound.json):
 //   sfx    mark or cue name → sound effect name (scripts/audio_cut2.py build_sfx, scripts/score.py EXTRA)
-//   music  key (transposes the whole score), and the sections in order, each starting at a cue ('start' = 0 s)
+//   music  key (transposes the whole score), and the sections in order, each starting at a cue ('start' = 0 s);
+//          beats: only for a cut locked to a 120 BPM beat (scripts/audio_cut2.py): the beat map, in beats; keys left
+//          out keep audio_cut2's defaults
 export type MusicSection = { type: string; from?: string; to?: string; heavyFrom?: string; at?: string }
-export type Sound = { sfx: Record<string, string>; music: { key: string; sections: MusicSection[] } }
+export type BeatMap = {
+  dur?: number; drop?: number; groove?: [number, number][]; stops?: number[]; build?: [number, number]
+  montage?: [number, number]; swell?: number; logo?: number
+}
+export type Sound = { sfx: Record<string, string>; music: { key: string; sections: MusicSection[]; beats?: BeatMap } }
 
 export type Story = {
   brand: Brand

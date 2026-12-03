@@ -13,14 +13,17 @@
 
 ### 產品檔案（放在 `notes/product.md`，盡量精簡，每一點附上依據的檔案路徑）
 
+**產品檔案寫完才選故事**：任何產品（一個 app、一組相連的產品、一個工具或一項能力）都先做這一步；第一關的提案用一句話指向它。
+
 | 項目 | 從哪裡找 |
 |---|---|
 | 有哪些產品、各自的主要功能 | `apps/`、路由、導覽列，實際把產品跑起來點過一遍 |
-| 產品之間怎麼串（例：聊天裡的一句話 → 任務 → 行事曆） | 程式裡跨產品的連結、AI agent 的工具清單 |
+| 功能之間（多個產品時，產品之間）怎麼串（例：聊天裡的一句話 → 任務 → 行事曆；一份草稿 → 審閱 → 發布） | 程式裡跨功能、跨產品的連結，AI agent 的工具清單 |
 | 互動方式（hover 卡片、右鍵選單、快捷鍵、拖曳、AI 流程） | 元件規格（`*.spec.md`）、stories、docs |
 | 只有這個產品做得到的事（賣點的候選） | 跟同類產品比，哪一步別人要切換三個工具才做得到 |
 | 誰在用、在什麼情境下用 | README、docs、產品文件、demo 資料裡的角色 |
-| 簡報之前，一定要在實機確認的事 | 例如：在目標的 1920 寬度下，面板是並排還是浮層；你打算用的互動確實存在，而且長得跟預期一樣；示範資料裡有你要的東西。這些都會決定能不能一個鏡頭拍完。來不及確認的，在簡報裡標「待實機確認」 |
+| 畫面上看得到的錯 | 把產品跑起來點過一遍時就記下：功能錯、跑版、爆版（文字溢出或被截、元件重疊、被容器或取景裁切、空白或破圖、主控台錯誤）。怎麼處理見 capture.md「產品的錯」 |
+| 簡報之前，一定要在實機確認的事 | 例如：在目標的輸出尺寸下（16:9 的 1920 寬，或 9:16 直式），面板是並排還是浮層；你打算用的互動確實存在，而且長得跟預期一樣；示範資料裡有你要的東西。這些都會決定能不能一個鏡頭拍完。來不及確認的，在簡報裡標「待實機確認」 |
 | 現有的 demo 資料講的是什麼情境 | 只當參考。依據的檔案寫在 `docs/film/product-facts.md`「示範內容的依據」：它通常是所有 app 示範內容的唯一依據，為了讓每個 app 都用得到而寫，不是為了影片而寫 |
 
 ### 候選故事和評分
@@ -38,9 +41,9 @@
 | 60 秒看得懂 | ×2 | 不需要背景知識，第一次看就懂嗎？ |
 | 普遍性 | ×1 | 觀眾裡，多數人都經歷過嗎？會不會太冷門、太專業？ |
 | 賣點 | ×1 | 轉折是不是只有這個產品做得到的那一步？ |
-| 產品串成同一件事 | ×1 | 故事用到的產品，是不是同一件事的不同階段？**只用故事需要的產品**（通常 3–4 個），不是把 repo 裡所有的產品都塞進來，塞滿就會變成「硬要」 |
+| 故事用到的部分串成同一件事 | ×1 | 故事用到的功能（多個產品時，是各個產品），是不是同一件事的不同階段？**只用故事需要的部分**，不是把產品做得到的事都塞進來，塞滿就會變成「硬要」。單一產品的片：同一個任務從頭做到尾的幾步；多個產品的片：同一件事經過的幾個產品（通常 3–4 個） |
 | 拍得出來 | ×1 | 5：產品現在就做得到。3：要在副本裡照原本的設計補接線。1：要發明產品沒有的功能，或者要違反負責人刻意的決定（見 capture.md「產品還沒接上的線」） |
-| 情緒弧線 | ×1 | 有沒有「緊 → 鬆」的轉變，可以搭配暗轉亮和配樂？ |
+| 情緒弧線 | ×1 | 有沒有從「緊」到「鬆」的轉變，讓畫面和配樂可以跟著轉（例：暗轉亮、小調轉大調、雜亂轉整齊；用哪一種由第 6 節的風格決定）？ |
 | 跟既有成片不重複 | ×1 | 跟已經認可的片子同骨架，給 1 分 |
 
 - 痛點強度和看得懂各乘 2，因為這是負責人排在第一位的要求。
@@ -72,9 +75,30 @@
 
 ## 2. 結構
 
-預設用「痛點 → 代價 → 轉折 → 解脫」：一位主角，一個情境，全部的產品串成同一件事。
+**目的**：觀眾在開頭幾秒認出自己的處境；看到只有這個產品做得到的那一步；最後**在畫面上看到開頭的問題被解決**。一支片只講一件事。
 
-| 段落 | 目的 | 範例（引擎內建的範例故事：虛構的 Acme 團隊上線前的一句承諾；只當格式參考） |
+依據（各家自己的文件，逐字引文）：
+- 開頭就抓住注意力、產品從頭就出場：Google 的 ABCD "Hook and sustain attention with an immersive story." / "Introduce your brand or product from the start and maintain that presence."（https://business.google.com/us/resources/articles/abcds-of-effective-video-ads/ ）；Google Play 的預覽影片 "Show the actual in-app or in-game experience, focusing on the core features and content as early as possible within the first 10 seconds of the video."（https://support.google.com/googleplay/android-developer/answer/9866151 ）。
+- 一支只講一件事：Google Ads "Avoid doing too much in your ad. Keep messaging and language focused and simple."（https://support.google.com/google-ads/answer/14783551?hl=en ）。
+- 一個連貫、帶人走過產品的故事：Apple 的 App Store 預覽影片 "Tell a cohesive story that takes people through your app"（https://developer.apple.com/app-store/app-previews/ ；原文接著講一組預覽之間的分工：第一支總覽，後面幾支各講一個內容或功能）。
+- 問題 → 怎麼解 → 收尾：Wistia 的說明影片 "identify who the core customer is and the problem your product can solve for them" → "Walk through how your product solves the problem step-by-step" → "bring your explainer video home with a clear and straightforward ending"（https://wistia.com/blog/explainer-videos ）。
+- 收尾畫出問題解決之後的樣子（這兩家講的是簡報和一般故事，不是影片；套到影片的收尾是本技能的延伸，影片類的直接依據是上一條 Wistia 的 "clear and straightforward ending"）：Duarte "The end of your talk needs to end with a "new bliss,"" / "This is your picture of the world with your idea adopted."（https://www.duarte.com/blog/move-presentation-audience-with-story-techniques-in-presentations/ ）；Story Spine 的最後一句 "ever since then"（創作者 Kenn Adams 的訪問，https://www.wunc.org/2026-06-23/meet-the-creator-of-the-story-spine-an-8-sentence-tool-to-create-and-analyze-stories ）。
+
+預設用「痛點 → 代價 → 轉折 → 解脫」：一位主角，一個情境，故事用到的部分串成同一件事。它是上面目的的一種寫法，不是唯一的寫法。
+
+同一個目的，換一種產品就有不同的樣子（下表是各家發表新產品時官方的敘事，只當例子，不是影片的剪法）：
+
+| 產品類型 | 主角是什麼 | 例子 |
+|---|---|---|
+| 單一產品、一個任務 | 一個人把一件事從頭做到尾，轉折是產品替他做掉的那一步 | GitHub Copilot：寫程式的當下 "suggesting whole lines or entire functions"（https://blog.github.com/news-insights/product-news/introducing-github-copilot-ai-pair-programmer/ ） |
+| 平台、多個相連的產品 | 同一件事經過的幾個產品 | Microsoft 365 Copilot：先各 app 一個動作（Outlook "clear your inbox in minutes, not hours"），再用一條跨 app 的主線串起來 "Business Chat works across the LLM, the Microsoft 365 apps, and your data"（https://blogs.microsoft.com/blog/2023/03/16/introducing-microsoft-365-copilot-your-copilot-for-work/ ）；引擎內建的範例故事也是這一型 |
+| 創作工具 | 同一個作品的之前與之後 | Adobe Photoshop 的生成式填色 "add, extend, or remove content from your images non-destructively"（https://blog.adobe.com/en/publish/2023/05/23/future-of-photoshop-powered-by-adobe-firefly ） |
+| 能力或規模 | 一個具體、量得到的大素材 | Gemini 1.5 "when given the 402-page transcripts from Apollo 11's mission to the moon"（https://blog.google/technology/ai/google-gemini-next-generation-model-february-2024/ ） |
+| 擴增實境（AR）app：開場先交代觀眾需要先知道的事 | 開頭幾秒先讓觀眾分得出什麼是虛擬、什麼是真的 | Apple 給 AR app 的預覽 "To help people distinguish what's virtual from what's real, particularly when a virtual object is designed to look real, use the first few seconds of your app preview to show the object being placed into a user's surrounding or being manipulated."（https://developer.apple.com/app-store/app-previews/ ） |
+
+範例故事的每一段（引擎內建：虛構的 Acme 團隊上線前的一句承諾；平台型，只當格式參考）：
+
+| 段落 | 目的 | 範例 |
 |---|---|---|
 | 鉤子（約 2 秒） | 一句話讓人進入情境 | 「上線倒數 21 天」大字 |
 | 痛點 | 讓觀眾認出自己 | 每天上百則訊息湧入 |
@@ -82,7 +106,7 @@
 | 承諾被淹沒 | 痛點的高潮 | 你回「我來跟資安確認審查日期」，這句話隨即被上百則通知蓋過 |
 | 轉折（賣點） | 只有這個產品做得到的那一步 | 畫面轉亮，你問 AI「還有什麼在等我？」，AI 把那句承諾找回來 |
 | 解脫 | 一個動作就解決 | 一個選擇就變成任務、設好期限，任務自動排進行事曆 |
-| 收尾 | 四個產品是同一條流程，接 Logo | Chat → AI → Tasks → Calendar；「Acme，一件都不漏。」／ "Nothing slips." |
+| 收尾 | 畫面上看到開頭的痛點被解決，接 Logo | 被淹沒的那句承諾成了行事曆上的一格；Chat → AI → Tasks → Calendar 是同一條流程；「Acme，一件都不漏。」／ "Nothing slips." |
 
 其他結構（「一天之中」、「之前／之後」）也可以用，但只有在它比預設結構更能打中痛點時才換，而且要在簡報裡說明為什麼換。
 
@@ -120,7 +144,7 @@
 **預計**：<什麼時候給你看剪好的定格，什麼時候交片。>
 
 ## 拍之前要先補的地方
-<只在有需要時才寫：在副本裡補接的線，各一句。賣點靠它的話，要明說正式產品還沒有。>
+<只在有需要時才寫：在副本裡補接的線、在副本照規格修好的產品錯（跑版、爆版、破圖…），各一句。賣點靠補接的線的話，要明說正式產品還沒有。>
 ```
 
 **寫法**：
@@ -134,10 +158,23 @@
 
 **自己用的完整段落表**（放在 `notes/beats.md`，不交給負責人）：
 
-| # | 秒數 | 畫面（真實介面的哪個狀態） | 旁白 | 這段和痛點的關係 |
-|---|---|---|---|---|
+| # | 秒數 | 觀眾這段要懂什麼 | 什麼畫面最能表達（真實介面的哪個狀態，或補畫） | 旁白 | 這段和痛點的關係 |
+|---|---|---|---|---|---|
 
 每一列的最後一欄都必須填得出來。填不出來的那一列，就是會被說「硬要」的段落，刪掉。
+
+### 補畫素材的評估（每一段都過一次，結果放 `notes/beats.md` 段落表下方）
+
+**真實介面優先，但不是唯一。** 先寫「觀眾這段要懂什麼」，再問什麼畫面最能表達它：
+- 真實介面拍得出來、看得懂 → 用真實介面（可以布景，見 capture.md）。
+- 真實介面說不清楚的（看不見的過程、跨很長時間的累積、抽象的規模、產品之外的處境）→ 考慮補畫。
+- 列出**補畫了哪幾段**、**考慮過但不補的**，各附一句理由；這張表也放進第二關的素材審查表旁邊。
+
+補畫的界線：
+- **主體是真實畫面，補畫只說明真實畫面說不清楚的部分。** Apple 的 App Store 預覽影片 "previews may only use video screen captures of the app itself… You can add narration and video or textual overlays to help explain anything that isn't clear from the video alone"（https://developer.apple.com/app-store/review/guidelines/ ）；Google Play 的預覽影片 "Aim for at least 80% of the video to be representative of the user experience." / "Limit title screens, logos, cutscenes, or other pre-rendered or promotional content."（https://support.google.com/googleplay/android-developer/answer/9866151 ）；Microsoft Store 的預告片 "Trailers are short videos that give customers a way to see your product in action"（https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images ）。
+- **不暗示產品沒有的功能，不冒充真的示範。** Apple "Ensure that any transitions between scenes don't imply functionality that your app doesn't include."（https://developer.apple.com/app-store/app-previews/ ）；美國 FTC 談產品示範畫面 "the visual must be a truthful representation of what it can do."（https://www.ftc.gov/news-events/blogs/business-blog/2014/01/less-meets-eye ）。所以補畫不冒充真實的品牌、裝置或人，也不畫成像是產品真的畫面。
+- **有目的，不裝飾。** Atlassian 的插畫原則 "Illustrations help convey complex ideas in a simple way." / "Visuals in product should always support the goal and context for the user, rather than being purely decorative."（https://atlassian.design/foundations/illustrations ）。跟故事無關的氣氛圖不放。
+- **同一套視覺語言**：補畫用這支片選定的風格（第 6 節）和產品自己的設計語言。這一條沒有找到一手來源逐字這樣寫，最接近的是 Atlassian "Always follow the brand guidance for product illustrations"（https://atlassian.design/foundations/illustrations ），屬於本技能自己的規定（原則 6「現代、克制」）。
 
 ## 4. 旁白
 
@@ -190,9 +227,9 @@
 2. **每個方向寫成一個風格檔**：`video/src/style/<方向>.ts`，欄位見 edit.md「風格」。值依那個方向重新決定；氛圍的名稱每個方向都一樣（例：轉折前、轉折後各一個），鏡頭才能直接換風格比較。
 3. **用同一組畫面比**：
    - 拍一小段推薦故事轉折那一刻的產品畫面（幾秒就夠），用 `c.rect()` 記下要放上字卡的元件。
-   - 在引擎裡先放一段只用來比風格的短故事：開場大字、一張章節字卡展開成那個畫面、畫面裡浮起一個元件、片尾；轉折前、後各用一種氛圍。
-4. **每個方向出同一組秒數的定格**：`STYLE=<方向> PORT=5190 node scripts/stills.cjs stills/<方向> <秒數…>`（不必改 `FILM_STYLE`），每個方向排成一列放進提案（第 3 節）。
-5. **定案**：負責人選定（他沒說要換，就用你建議的）之後，`Film.tsx` 的 `FILM_STYLE` 改成那個方向，細節寫在 `notes/style.md`；`BRAND` 照 edit.md 換成產品的。
+   - 寫一個只用來比風格的短故事檔 `video/src/story/<片名>-style.story.ts`：開場大字、一張章節字卡展開成那個畫面、畫面裡浮起一個元件、片尾；轉折前、後各用一種氛圍（故事檔的寫法見 edit.md）。
+4. **每個方向出同一組秒數的定格**：`STORY=<片名>-style STYLE=<方向> PORT=5190 node scripts/stills.cjs stills/<方向> <秒數…>`（不必改故事檔的 `style`），每個方向排成一列放進提案（第 3 節）。
+5. **定案**：負責人選定（他沒說要換，就用你建議的）之後，這支片故事檔的 `style` 改成那個方向，細節寫在 `notes/style.md`；`brand` 照 edit.md 換成產品的。
 6. 第二關用剪好的實際畫面，確認選定的風格套在整支片上的樣子。
 
 **節奏**：負責人第一次選了「節奏快剪」，後來發現「太快、看不懂」，最後認可的是「節奏緊湊、鏡頭連續」。所以不管是什麼風格：
@@ -204,9 +241,9 @@
 0. 這個故事是從候選裡選出來的，還是直接照抄 repo 的 demo？有沒有跟已經認可的成片重複？
 1. 只看段落表的「旁白」那一欄，故事讀得通嗎？
 2. 只看「畫面」那一欄，看得出主角遇到什麼事、最後怎麼解決嗎？
-3. 每個產品都是同一件事的一部分嗎？還是在逐一介紹產品？
+3. 故事用到的每個部分（多個產品時，每個產品）都是同一件事的一部分嗎？還是在逐一介紹功能？
 4. 賣點是只有這個產品做得到的事嗎？
-5. tagline 呼應開頭的痛點了嗎？
+5. tagline 呼應開頭的痛點了嗎？收尾的畫面上，看得到開頭的問題被解決了嗎？
 6. 有沒有哪一段，是因為「這個功能很酷」才放進來的？
 7. 產品名稱、人名、數字，在每一處都寫得一致嗎？
 8. 有沒有可能被聽錯的字？

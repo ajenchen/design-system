@@ -201,6 +201,12 @@ def main():
     check(rc == 2 and 'NOT CHECKED' in out, 'a take captured before the check: exit 2 (not seen is not fine)', out)
     rc, out = run('layout', failed)
     check(rc == 2 and 'NOT CHECKED at end@90' in out, 'a moment the check could not run: exit 2', out)
+    off = take('off', {'checks': [], 'failed': [], 'findings': [], 'off': True})
+    rc, out = run('layout', off)
+    check(rc == 2 and 'CAPTURE_LAYOUT=0' in out, 'a take captured with the check off: exit 2, not a pass', out)
+    none_ran = take('none_ran', {'checks': [], 'failed': [], 'findings': []})
+    rc, out = run('layout', none_ran)
+    check(rc == 2 and 'no check ran' in out, 'a take where no check ran: exit 2, not a pass', out)
     rc, out = run('layout', lay_root)
     check(rc == 1 and all(n in out for n in ('clean:', 'broken:', 'old:', 'failed:')), 'a folder of takes: every take listed, the error wins (exit 1)', out)
 

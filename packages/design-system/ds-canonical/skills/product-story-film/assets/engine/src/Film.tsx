@@ -20,15 +20,18 @@ export { FPS }
 export type { TakeMeta }
 
 // Which story plays: ?story=<name> (stills.cjs / render.cjs / cues.cjs / lint.cjs: STORY=<name>); otherwise the film's
-// own story, the one *.story.ts in src/story/ whose name does not start with "example"; with none, the example.
+// own story, the one *.story.ts in src/story/ whose name does not start with "example"; with none, the example. With
+// more than one of its own (the film and its style-comparison story) nothing plays until one is named: never the
+// example by accident.
 const STORIES = import.meta.glob<Story>('./story/*.story.ts', { eager: true, import: 'default' })
 const storyName = (path: string) => path.slice('./story/'.length, -'.story.ts'.length)
 const OWN_STORIES = Object.keys(STORIES).map(storyName).filter((n) => !n.startsWith('example'))
-export const STORY_NAME = new URLSearchParams(location.search).get('story') || (OWN_STORIES.length === 1 ? OWN_STORIES[0] : 'example')
+export const STORY_NAME = new URLSearchParams(location.search).get('story') || (OWN_STORIES.length === 1 ? OWN_STORIES[0] : OWN_STORIES.length ? '' : 'example')
 const STORY_OR_NONE: Story | undefined = STORIES[`./story/${STORY_NAME}.story.ts`]
 export function storyProblems(): string[] {
   if (STORY_OR_NONE) return []
   const all = Object.keys(STORIES).map(storyName)
+  if (!STORY_NAME) return [`這支片的故事不只一個（${OWN_STORIES.join('、')}），用 ?story=<名稱>（工具用 STORY=<名稱>）指定要播哪一個。`]
   return [`找不到故事「${STORY_NAME}」：src/story/ 裡有 ${all.join('、') || '（沒有任何故事）'}。` + (OWN_STORIES.length > 1 ? `這支片的故事不只一個（${OWN_STORIES.join('、')}），用 ?story=<名稱>（工具用 STORY=<名稱>）指定。` : '')]
 }
 // main.tsx refuses to boot on storyProblems(); until then the module still has to load, so it falls back to any story

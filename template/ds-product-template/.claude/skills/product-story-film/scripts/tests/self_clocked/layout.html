@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>layout check</title>
+<!-- capture.cjs's layout check on a real page (take_layout.cjs). At the mark "clean" only the designed cases are on
+     screen and the check must not call any of them an error: a screen-reader label, an ellipsis, rows below the fold of
+     a scrolling list, the next slide of a carousel, a badge escaping a static box that clips, transparent text, a menu
+     over the page, a tight line-height, a fixed toast. Then the take adds body.broken: each .bad element is one defect
+     the check must name (by its id) as an error. -->
+<style>
+  html, body { margin: 0; background: #fff; font: 16px/20px sans-serif; color: #222; }
+  body:not(.broken) .bad { display: none; }
+  .row { position: absolute; left: 40px; }
+  #sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  #ell { width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #list { width: 200px; height: 80px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+  #carousel { width: 200px; overflow: hidden; white-space: nowrap; }
+  .slide { display: inline-block; width: 200px; }
+  .card { position: relative; width: 300px; height: 60px; }
+  .card .body { width: 100px; height: 40px; overflow: hidden; }
+  .badge { position: absolute; left: 96px; top: 0; white-space: nowrap; }
+  #ghost { opacity: 0; margin-top: -20px; }
+  #menu { position: absolute; left: 40px; top: 0; width: 160px; background: #fff; box-shadow: 0 2px 8px #0003; }
+  #tight { width: 150px; line-height: 1; }
+  .main { width: 100px; height: 40px; overflow: hidden; }
+  #toast { position: fixed; right: 40px; bottom: 40px; white-space: nowrap; }
+  #spill { width: 100px; white-space: nowrap; }
+  #cut { width: 100px; white-space: nowrap; overflow: hidden; }
+  #clipcard { width: 100px; overflow: hidden; }
+  #clipped { width: 260px; white-space: nowrap; }
+  #ov-a, #ov-b { line-height: 20px; }
+  #ov-b { margin-top: -20px; padding-left: 10px; }
+</style>
+</head>
+<body>
+<div class="row" style="top: 20px"><h1 style="margin: 0; font-size: 20px">Sprint 42 board</h1><span id="sr">Close dialog</span></div>
+<div class="row" style="top: 60px"><div id="ell">Quarterly revenue report for the design team</div></div>
+<div class="row" style="top: 100px"><ul id="list"><li>Row 1</li><li>Row 2</li><li>Row 3</li><li>Row 4</li><li>Row 5</li><li>Row 6</li><li>Row 7</li><li>Row 8</li></ul></div>
+<div class="row" style="top: 200px"><div id="carousel"><div class="slide">Slide one</div> <div class="slide">Slide two</div></div></div>
+<div class="row" style="top: 240px"><div class="card"><div class="body">Card body<span class="badge" id="badge">12 new</span></div></div></div>
+<div class="row" style="top: 320px"><div>Kim Lee owns this task</div><div id="ghost">Hidden twin label</div></div>
+<div class="row" style="top: 360px; width: 300px"><p style="margin: 0">Release notes are due on Friday</p><div id="menu">Rename</div></div>
+<div class="row" style="top: 400px"><p id="tight" style="margin: 0">Ship the <b>release</b> before Friday's review meeting</p></div>
+<div class="row" style="top: 480px"><div class="main">Main<div id="toast">Saved</div></div></div>
+
+<div class="row bad" style="left: 600px; top: 20px"><div id="spill">Quarterly revenue report</div></div>
+<div class="row bad" style="left: 600px; top: 60px"><div id="cut">Quarterly revenue report</div></div>
+<div class="row bad" style="left: 600px; top: 100px"><div id="clipcard"><div id="clipped">Due Friday 4 December 2026</div></div></div>
+<div class="row bad" style="left: 600px; top: 140px"><div id="ov-a">Kim Lee</div><div id="ov-b">Dec 4 review</div></div>
+<div class="row bad" style="left: 600px; top: 180px"><img id="broken-img" src="missing.png" width="48" height="48" alt=""></div>
+</body>
+</html>

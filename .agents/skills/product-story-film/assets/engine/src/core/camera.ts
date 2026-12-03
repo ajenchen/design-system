@@ -2,11 +2,24 @@
 // Moved verbatim out of Film.tsx so the same code both renders and is checked.
 import { clamp, ease, lerp } from '../lib/anim.ts'
 
-export const FPS = 60
-export const W = 1920
-export const H = 1080
-export const VIEW = { w: 1440, h: 810 } // capture viewport in CSS px (takes are captured at 3x)
-export const KB = W / VIEW.w
+// The output size, frame rate and capture viewport come from the story (core/story.ts `output`, `capture`): Film.tsx
+// calls setOutput() once, before anything is laid out. The defaults are the 1080p / 60 fps / 1440×810 the example
+// story declares. These are live bindings: every module reads the current value.
+export let FPS = 60
+export let W = 1920
+export let H = 1080
+export let VIEW = { w: 1440, h: 810 } // capture viewport in CSS px (takes are captured at 3x)
+// output px per capture CSS px at zoom 1: the capture viewport covers the frame. For a 16:9 frame over a 16:9 capture
+// both ratios are the same number (1920 / 1440 = 1080 / 810), so this is the old W / VIEW.w exactly; for 9:16 the
+// height decides, and zoom 1 shows a full-height column of the product
+export let KB = W / VIEW.w
+export function setOutput(output: { w: number; h: number; fps: number }, capture: { w: number; h: number }) {
+  W = output.w
+  H = output.h
+  FPS = output.fps
+  VIEW = { w: capture.w, h: capture.h }
+  KB = Math.max(W / VIEW.w, H / VIEW.h)
+}
 
 export type Cam = [number, number, number] // centre x, centre y (CSS px of the capture), zoom
 export type Rect = [number, number, number, number]

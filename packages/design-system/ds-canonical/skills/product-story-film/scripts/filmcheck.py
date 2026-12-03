@@ -863,8 +863,10 @@ def cmd_layout(a):
         meta = json.load(open(os.path.join(take, 'meta.json')))
         name = meta.get('name') or os.path.basename(take)
         lay = meta.get('layout')
-        if lay is None:
-            print(f'{name}: NOT CHECKED (captured before capture.cjs had the layout check: re-shoot it)')
+        if lay is None or lay.get('off') or not (lay['checks'] or lay['failed']):
+            why = ('captured before capture.cjs had the layout check: re-shoot it' if lay is None else
+                   'captured with CAPTURE_LAYOUT=0: re-shoot it without' if lay.get('off') else 'no check ran in this take')
+            print(f'{name}: NOT CHECKED ({why})')
             unchecked += 1
             report[name] = {'checked': False}
             continue

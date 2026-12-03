@@ -173,6 +173,43 @@ def main():
     check('t01.png: identical' in out and 't02.png: changed in [0, 0, 960, 60]' in out, 'identical still passes, header change located', out)
     check(os.path.exists(os.path.join(d, 'sheets', 't02_before_after_diff.jpg')), 'before | after | diff sheet written', out)
 
+    print('layout (capture.cjs layout check, meta.json `layout`)')
+    lay_root = os.path.join(d, 'layout_takes')
+
+    def take(name, layout):
+        os.makedirs(os.path.join(lay_root, name), exist_ok=True)
+        meta = {'name': name, 'frames': []}
+        if layout is not None:
+            meta['layout'] = layout
+        json.dump(meta, open(os.path.join(lay_root, name, 'meta.json'), 'w'))
+        return os.path.join(lay_root, name)
+
+    checks = [{'at': 'start', 'frame': 0, 'texts': 40, 'images': 2}, {'at': 'end', 'frame': 90, 'texts': 41, 'images': 2}]
+    clean = take('clean', {'checks': checks, 'failed': [], 'findings': [
+        {'at': 'start', 'frame': 0, 'level': 'note', 'kind': 'ellipsis', 'what': 'div.title "Quarterly revenue report"', 'r': [10, 11, 168, 18], 'detail': 'truncated with an ellipsis'}]})
+    spill = {'level': 'error', 'kind': 'spill', 'what': 'div#due "Due Friday 4 Dec"', 'r': [90, 13, 60, 18], 'detail': 'runs out of its box: 22.0 px past its box'}
+    broken = take('broken', {'checks': checks, 'failed': [], 'findings': [dict(spill, at='start', frame=0), dict(spill, at='end', frame=90)]})
+    old = take('old', None)
+    failed = take('failed', {'checks': checks[:1], 'failed': [{'at': 'end', 'frame': 90, 'why': 'Execution context was destroyed'}], 'findings': []})
+    rc, out = run('layout', clean)
+    check(rc == 0 and 'PASS' in out and 'ellipsis' in out, 'clean take: exit 0, the ellipsis listed as a note', out)
+    rc, out = run('layout', broken, '--json', os.path.join(d, 'layout.json'))
+    rows = json.load(open(os.path.join(d, 'layout.json')))['broken']['rows']
+    check(rc == 1 and 'ERROR spill' in out and 'div#due' in out and 'start@0, end@90' in out and len(rows) == 1,
+          'overflowing text: exit 1, one row naming the element and both marks', out)
+    rc, out = run('layout', old)
+    check(rc == 2 and 'NOT CHECKED' in out, 'a take captured before the check: exit 2 (not seen is not fine)', out)
+    rc, out = run('layout', failed)
+    check(rc == 2 and 'NOT CHECKED at end@90' in out, 'a moment the check could not run: exit 2', out)
+    off = take('off', {'checks': [], 'failed': [], 'findings': [], 'off': True})
+    rc, out = run('layout', off)
+    check(rc == 2 and 'CAPTURE_LAYOUT=0' in out, 'a take captured with the check off: exit 2, not a pass', out)
+    none_ran = take('none_ran', {'checks': [], 'failed': [], 'findings': []})
+    rc, out = run('layout', none_ran)
+    check(rc == 2 and 'no check ran' in out, 'a take where no check ran: exit 2, not a pass', out)
+    rc, out = run('layout', lay_root)
+    check(rc == 1 and all(n in out for n in ('clean:', 'broken:', 'old:', 'failed:')), 'a folder of takes: every take listed, the error wins (exit 1)', out)
+
     print('\nALL OK' if ok else '\nSOME CHECKS FAILED')
     sys.exit(0 if ok else 1)
 

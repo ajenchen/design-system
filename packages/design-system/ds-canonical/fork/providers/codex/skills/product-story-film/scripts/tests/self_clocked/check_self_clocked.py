@@ -8,6 +8,8 @@
   limits-control/take_limits  SELF_CLOCK_FIX=0: the data: GIF must go unreported (the page scan is what finds it)
   mutant/take_mutant          a copy of capture.cjs without the rAF lock (make_mutant.cjs raf): the rule the fixed take
                               is held to must turn red on the rAF marker, with page.clock's double step as the reason
+  layout/take_layout          the layout check every mark runs (filmcheck layout): at mark "clean" no error on any of
+                              the designed cases of layout.html; at "broken" an error naming each defect the take added
 
 Direct measurements (CSS px, frames):
   caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
@@ -240,6 +242,40 @@ def mutant(take):
     report('ok' if caught else 'FAIL', f'mutant without the rAF lock is red on the rAF rule, for the page.clock double step: {desc}')
 
 
+LAYOUT_DEFECTS = [('spill', ['#spill']), ('cut', ['#cut']), ('clipped', ['#clipped']), ('overlap', ['#ov-a', '#ov-b']),
+                  ('image', ['#broken-img']), ('exception', ['layout fixture: an uncaught error'])]
+LAYOUT_DESIGNED = ['#sr', '#ell', '#list', 'Slide two', '#badge', '#ghost', '#menu', '#tight', '#toast', 'Card body']
+
+
+def layout(out):
+    take = os.path.join(out, 'layout', 'take_layout')
+    if not os.path.exists(os.path.join(take, 'meta.json')):
+        report('FAIL', f'layout: no capture at {take}')
+        return
+    rep_path = os.path.join(out, 'layout.report.json')
+    r = subprocess.run([sys.executable, '-I', FC, 'layout', take, '--json', rep_path], capture_output=True, text=True)
+    print('\n'.join('    ' + ln for ln in r.stdout.strip().splitlines()))
+    rep = json.load(open(rep_path)).get('take_layout', {})
+    rows = rep.get('rows', [])
+    errs = [x for x in rows if x['level'] == 'error']
+    report('ok' if rep.get('checked') and not rep.get('failed') and {c['at'] for c in rep.get('checks', [])} >= {'clean', 'broken', 'end'} else 'FAIL',
+           f'layout: the check ran at clean, broken and the end ({", ".join(c["at"] for c in rep.get("checks", []))}; failed: {rep.get("failed")})')
+    at_clean = [x for x in errs if any(a.startswith('clean@') for a in x['at'])]
+    report('ok' if not at_clean else 'FAIL', f'layout: no error while only the designed cases are on screen ({len(at_clean)}: {[x["what"] for x in at_clean]})')
+    for kind, names in LAYOUT_DEFECTS:
+        hit = [x for x in errs if x['kind'] == kind and all(n in x['what'] for n in names) and any(a.startswith(('broken@', 'end@')) for a in x['at'])]
+        report('ok' if hit else 'FAIL', f'layout: {kind} named on {" and ".join(names)} after the page broke')
+    wrong = [x for x in errs if any(n in x['what'] for n in LAYOUT_DESIGNED)]
+    report('ok' if not wrong else 'FAIL', f'layout: none of the designed cases is an error ({[x["what"] for x in wrong]})')
+    report('ok' if r.returncode == 1 else 'FAIL', f'layout: filmcheck layout exits 1 on the broken page (got {r.returncode})')
+    notes = [x['kind'] for x in rows if x['level'] == 'note']
+    report('info', f'layout: notes {notes} (the #ell ellipsis is listed here when the browser reports the text past its box)')
+    # calibration data: the same check on the other real pages of this gate (not judged)
+    for name in (os.path.join('fixed', 'take_self_clocked'), os.path.join('limits', 'take_limits')):
+        q = subprocess.run([sys.executable, '-I', FC, 'layout', os.path.join(out, name)], capture_output=True, text=True)
+        report('info', f'layout on {name}: exit {q.returncode}, {q.stdout.strip().splitlines()[-1] if q.stdout.strip() else q.stderr.strip()[-200:]}')
+
+
 def main():
     if sys.argv[1] == '--mutant':
         mutant(sys.argv[2])
@@ -251,6 +287,8 @@ def main():
     limits(os.path.join(out, 'limits', 'take_limits'), os.path.join(out, 'limits.log'), os.path.join(out, 'limits-control', 'take_limits'))
     print('mutant (capture.cjs without the rAF lock)')
     mutant(os.path.join(out, 'mutant', 'take_mutant'))
+    print('layout (the layout check, on a page made to overflow)')
+    layout(out)
     fails, notrun = results.count('FAIL'), results.count('NOT RUN')
     print(f'\n{"FAIL" if fails else "PASS"}: {fails} failed, {notrun} not run, {results.count("ok")} ok, {results.count("info")} info')
     sys.exit(1 if fails else 3 if notrun else 0)

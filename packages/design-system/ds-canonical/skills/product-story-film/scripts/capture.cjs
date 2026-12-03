@@ -24,7 +24,9 @@
 // and shadow-root locks off (the pre-2026-12 capture): only for the control run of scripts/tests/self_clocked.sh.
 // Every mark and the end of the take also run a read-only layout check (layoutFacts / judgeLayout below): text running
 // out of its box or cut off, texts on top of each other, broken images, an empty screen, the page's own errors, into
-// meta.json `layout`; list it with `filmcheck.py layout` (references/capture.md, "產品的錯").
+// meta.json `layout`; list it with `filmcheck.py layout` (references/capture.md, "產品的錯"). CAPTURE_LAYOUT=0 skips
+// it (meta.layout.off; filmcheck layout then exits 2, not checked): only to prove the check does not change a frame
+// (capture the same take with and without it, compare the frames).
 // The pure helpers (animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls,
 // animatedImage) are exported for scripts/tests/test_capture_selfclock.cjs, judgeLayout for
 // scripts/tests/test_layout_check.cjs; requiring this file does not capture.
@@ -34,6 +36,7 @@ const path = require('path');
 const FPS = 60;
 const DPR = process.env.PROBE ? 1 : 3;
 const FIX = process.env.SELF_CLOCK_FIX !== '0';
+const LAYOUT = process.env.CAPTURE_LAYOUT !== '0';
 // Chromium's caret: visible for one interval, hidden for the next, restarted on every selection change.
 // third_party/blink/renderer/core/layout/layout_theme.h `caret_blink_interval_ = base::Milliseconds(500)`;
 // editing/frame_caret.cc StartBlinkCaret / CaretBlinkTimerFired; editing/frame_selection.cc StopCaretBlinkTimer
@@ -762,7 +765,7 @@ async function main() {
   let frame = 0;
   let mouse = { x: VIEW.width * 0.92, y: VIEW.height * 0.95, down: false, visible: false };
   const meta = { name, fps: FPS, dpr: DPR, view: VIEW, config: cfg, capture: { selfClockFix: FIX }, frames: [], t: [], live: [], selfClocked: [], marks: {}, rects: {},
-    layout: { checks: [], findings: [], failed: [] } };
+    layout: { checks: [], findings: [], failed: [], ...(LAYOUT ? {} : { off: true }) } };
   let carry = 0;
 
   // the layout check (layoutFacts / judgeLayout above): started at once, so it sees the page as it is at the mark even
@@ -770,6 +773,7 @@ async function main() {
   const layoutRuns = [];
   let errsSeen = 0, consoleSeen = 0;
   function checkLayout(at) {
+    if (!LAYOUT) return Promise.resolve();
     const f = frame;
     const pageErrors = errs.slice(errsSeen), consoleErrors = consoleErrs.slice(consoleSeen);
     errsSeen = errs.length; consoleSeen = consoleErrs.length;

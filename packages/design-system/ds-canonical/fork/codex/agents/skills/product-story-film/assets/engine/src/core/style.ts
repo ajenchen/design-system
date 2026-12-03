@@ -1,7 +1,7 @@
 // Film style: the look of everything drawn around the real UI (backgrounds, chapter cards, titles, lifts, recap).
 // The engine has no look of its own and no fallback value: a film declares its style in src/style/<name>.ts,
 // chosen with the owner from 2–3 directions with stills before editing starts (references/story.md, "風格"), and
-// names it in Film.tsx (FILM_STYLE). Without one the engine stops at boot, and lint.cjs / stills.cjs / cues.cjs /
+// names it in the film's story file (story.style, video/src/story/<name>.story.ts). Without one the engine stops at boot, and lint.cjs / stills.cjs / cues.cjs /
 // render.cjs print why and exit 1. The quality floor (references/quality-bar.md) is not part of a style: it holds
 // for every style. Colours written 'r,g,b' are used with a changing alpha.
 
@@ -36,14 +36,14 @@ export const defineStyle = (s: FilmStyle): FilmStyle => s
 
 const DECIDE_FIRST =
   '先定風格再開始：照 references/story.md 第 6 節提 2–3 個差異大的風格方向、各附定格，負責人選定後寫成 ' +
-  'video/src/style/<名稱>.ts，再把 Film.tsx 的 FILM_STYLE 改成那個名稱。引擎不帶任何預設的外觀。'
+  'video/src/style/<名稱>.ts，再把故事檔（video/src/story/<片名>.story.ts）的 style 改成那個名稱。引擎不帶任何預設的外觀。'
 
 // Everything wrong with the film's style, as messages for the filmmaker; empty when the film can render.
-//   name   the style the film names (FILM_STYLE, or ?style=<name> for a direction's stills)
+//   name   the style the film names (story.style, or ?style=<name> for a direction's stills)
 //   moods  every mood the film's shots play in
 //   takes  the film's takes
 export function checkStyle(style: FilmStyle | undefined, name: string, moods: readonly string[], takes: readonly string[]): string[] {
-  if (!name) return ['這支片還沒指定風格（Film.tsx 的 FILM_STYLE 是空的）。', DECIDE_FIRST]
+  if (!name) return ['這支片還沒指定風格（故事檔的 style 是空的）。', DECIDE_FIRST]
   if (!style) return [`找不到風格「${name}」（video/src/style/${name}.ts）。`, DECIDE_FIRST]
   const out: string[] = []
   const text = (v: unknown, at: string) => {

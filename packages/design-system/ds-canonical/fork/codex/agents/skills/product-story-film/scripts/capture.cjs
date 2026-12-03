@@ -22,14 +22,21 @@
 // A take may export `config` = { base, locale, timezone, time, view }; env BASE_URL / LOCALE / TZ_ID override it.
 // PROBE=1 captures at 1x for a quick look. SELF_CLOCK_FIX=0 turns the rAF, caret, smooth-scroll, media, iframe
 // and shadow-root locks off (the pre-2026-12 capture): only for the control run of scripts/tests/self_clocked.sh.
+// Every mark and the end of the take also run a read-only layout check (layoutFacts / judgeLayout below): text running
+// out of its box or cut off, texts on top of each other, broken images, an empty screen, the page's own errors, into
+// meta.json `layout`; list it with `filmcheck.py layout` (references/capture.md, "產品的錯"). CAPTURE_LAYOUT=0 skips
+// it (meta.layout.off; filmcheck layout then exits 2, not checked): only to prove the check does not change a frame
+// (capture the same take with and without it, compare the frames).
 // The pure helpers (animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls,
-// animatedImage) are exported for scripts/tests/test_capture_selfclock.cjs; requiring this file does not capture.
+// animatedImage) are exported for scripts/tests/test_capture_selfclock.cjs, judgeLayout for
+// scripts/tests/test_layout_check.cjs; requiring this file does not capture.
 const fs = require('fs');
 const path = require('path');
 
 const FPS = 60;
 const DPR = process.env.PROBE ? 1 : 3;
 const FIX = process.env.SELF_CLOCK_FIX !== '0';
+const LAYOUT = process.env.CAPTURE_LAYOUT !== '0';
 // Chromium's caret: visible for one interval, hidden for the next, restarted on every selection change.
 // third_party/blink/renderer/core/layout/layout_theme.h `caret_blink_interval_ = base::Milliseconds(500)`;
 // editing/frame_caret.cc StartBlinkCaret / CaretBlinkTimerFired; editing/frame_selection.cc StopCaretBlinkTimer
@@ -525,6 +532,199 @@ function pageSide({ fix, blinkMs }, lib) {
   };
 }
 
+// ── Layout check (references/capture.md, "產品的錯"): what a viewer would see as broken in the product, read from the
+//    DOM at every mark and at the end of the take, written to meta.json `layout`; `filmcheck.py layout` lists it.
+//    Read only: it reads styles and rectangles (no DOM write, no clock step), so the frames are the same with or
+//    without it. Two parts, so the judgement can be tested without a browser (scripts/tests/test_layout_check.cjs):
+//      layoutFacts   runs in the page: every visible text run and image in the viewport, with the elements above them
+//      judgeLayout   pure: turns the facts into findings (error / note)
+//    The criteria are the design system's own gauges (they cannot be imported: this file is copied into the film's
+//    workdir, outside the repo):
+//      - text must not reach past the nearest ancestor that clips it, 0.5 px tolerance; a hidden overflow is as broken
+//        as a visible one (the viewer cannot read it either) — scripts/overflow-indicator-containment.mjs
+//      - an image that finished loading with no pixels (naturalWidth 0, not SVG) is broken —
+//        scripts/lib/launch-browser.mjs waitForImages
+//    Not looked at: text inside iframes and closed shadow roots, CSS background images, text drawn on a canvas.
+const LAYOUT_TOLERANCE_PX = 0.5; // overflow-indicator-containment.mjs
+const LAYOUT_MAX_TEXTS = 4000;
+
+function layoutFacts(maxTexts) {
+  const vw = innerWidth, vh = innerHeight;
+  const els = [], ids = new Map(), texts = [], images = [];
+  const R = (r) => [Math.round(r.left * 10) / 10, Math.round(r.top * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10];
+  const inView = (r) => r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh;
+  const parentOf = (el) => {
+    if (el.parentElement) return el.parentElement;
+    const root = el.getRootNode();
+    return root && root.host ? root.host : null;
+  };
+  const name = (el) => {
+    let s = el.tagName.toLowerCase();
+    if (el.id) return `${s}#${el.id}`;
+    const tid = el.getAttribute('data-testid');
+    if (tid) return `${s}[data-testid="${tid}"]`;
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/)[0] : '';
+    return cls ? `${s}.${cls}` : s;
+  };
+  const id = (el) => {
+    if (ids.has(el)) return ids.get(el);
+    const p = parentOf(el);
+    const pid = p ? id(p) : -1;
+    const s = getComputedStyle(el);
+    const inline = s.display === 'inline' || s.display === 'contents';
+    const r = el.getBoundingClientRect();
+    const left = r.left + el.clientLeft, top = r.top + el.clientTop;
+    const e = {
+      n: name(el), p: pid, d: s.display, pos: s.position,
+      tf: s.transform !== 'none' || s.perspective !== 'none' || s.filter !== 'none' || /transform|filter/.test(s.willChange) || /paint|strict|content/.test(s.contain),
+      ox: inline ? 'visible' : s.overflowX, oy: inline ? 'visible' : s.overflowY,
+      to: s.textOverflow, lc: s.webkitLineClamp || 'none', a: +s.opacity, v: s.visibility,
+      cl: (s.clip && s.clip !== 'auto') || (s.clipPath && s.clipPath !== 'none'),
+      r: R(r), b: inline ? R(r) : [Math.round(left * 10) / 10, Math.round(top * 10) / 10, el.clientWidth, el.clientHeight],
+    };
+    ids.set(el, els.length);
+    els.push(e);
+    return els.length - 1;
+  };
+  const roots = [document];
+  for (let i = 0; i < roots.length; i++) for (const el of roots[i].querySelectorAll('*')) if (el.shadowRoot) roots.push(el.shadowRoot);
+  let capped = false, media = 0;
+  const range = document.createRange();
+  for (const root of roots) {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      if (!t.data.trim()) continue;
+      const parent = t.parentElement;
+      if (!parent || parent.closest('script,style,noscript,template,textarea,select,option,svg,title')) continue;
+      range.selectNodeContents(t);
+      const b = range.getBoundingClientRect();
+      if (!inView(b)) continue;
+      if (texts.length >= maxTexts) { capped = true; break; }
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map(R);
+      texts.push({ e: id(parent), s: t.data.trim().replace(/\s+/g, ' ').slice(0, 40), b: R(b), lines });
+    }
+    for (const img of root.querySelectorAll('img')) {
+      const r = img.getBoundingClientRect();
+      if (!inView(r)) continue;
+      images.push({ e: id(img), src: (img.currentSrc || img.src || '').slice(0, 160), complete: img.complete, nw: img.naturalWidth, r: R(r) });
+    }
+    for (const m of root.querySelectorAll('svg,canvas,video')) if (inView(m.getBoundingClientRect())) media++;
+  }
+  range.detach();
+  return { vw, vh, els, texts, images, media, capped };
+}
+
+function judgeLayout(facts, { pageErrors = [], consoleErrors = [] } = {}) {
+  const TOL = LAYOUT_TOLERANCE_PX;
+  const { els } = facts;
+  const out = [];
+  const alpha = new Map();
+  const opacity = (i) => {
+    if (i < 0) return 1;
+    if (!alpha.has(i)) alpha.set(i, (els[i].d === 'none' ? 0 : els[i].a) * opacity(els[i].p));
+    return alpha.get(i);
+  };
+  const visible = (i) => els[i].v === 'visible' && opacity(i) >= 0.05;
+  const containerOf = (i) => { while (i >= 0 && (els[i].d === 'inline' || els[i].d === 'contents')) i = els[i].p; return i; };
+  const scrolls = (o) => o === 'auto' || o === 'scroll';
+  const clips = (o) => o !== 'visible';
+  const right = (r) => r[0] + r[2], bottom = (r) => r[1] + r[3];
+  // how far a rectangle reaches past a box, per side; and how much of each line stays inside the box vertically
+  const pastX = (r, box) => Math.max(right(r) - right(box), box[0] - r[0]);
+  const insideX = (r, box) => Math.min(right(r), right(box)) - Math.max(r[0], box[0]);
+  const lineIn = (l, box) => Math.max(0, Math.min(bottom(l), bottom(box)) - Math.max(l[1], box[1])) / l[3];
+  // a line counts as cut when less than 60 % of its height is inside: a tight line-height (1.0 under a font whose
+  // ascent + descent is ~1.45 em) leaves ~69 % of the glyph box inside and is not a cut
+  const LINE_IN = 0.6;
+  const what = (t, i) => `${els[i].n} "${t.s}"`;
+  const add = (level, kind, w, r, detail) => out.push({ level, kind, what: w, r, ...(detail ? { detail } : {}) });
+
+  const shown = [];
+  for (const t of facts.texts) {
+    const c = containerOf(t.e);
+    if (c < 0 || !visible(t.e) || !visible(c)) continue;
+    shown.push({ t, c });
+    const box = els[c].b;
+    if (box[2] <= 2 || box[3] <= 2) continue; // visually hidden (a screen-reader label in a 1 px box)
+    let hidden = false;
+    for (let a = c; a >= 0 && !hidden; a = els[a].p) if (els[a].cl) hidden = true;
+    if (hidden) continue; // clip / clip-path: the product cuts it on purpose
+    // 1. its own box
+    const own = [];
+    if (pastX(t.b, box) > TOL) own.push(['x', els[c].ox, `${pastX(t.b, box).toFixed(1)} px past its box`]);
+    const outLines = t.lines.filter((l) => lineIn(l, box) < LINE_IN).length;
+    if (outLines) own.push(['y', els[c].oy, `${outLines} of ${t.lines.length} line(s) outside its box`]);
+    let reported = false;
+    for (const [axis, o, detail] of own) {
+      if (scrolls(o)) continue;
+      const ellipsis = axis === 'x' ? clips(o) && els[c].to === 'ellipsis' : clips(o) && els[c].lc !== 'none';
+      if (ellipsis) add('note', 'ellipsis', what(t, c), t.b, `truncated with an ellipsis (${detail})`);
+      else if (clips(o)) add('error', 'cut', what(t, c), t.b, `cut off by its own box, no ellipsis: ${detail}`);
+      else add('error', 'spill', what(t, c), t.b, `runs out of its box: ${detail}`);
+      reported = true;
+      break;
+    }
+    if (reported || own.some(([, o]) => scrolls(o))) continue;
+    // 2. the ancestors that clip it. An absolutely positioned box escapes the overflow of the static ancestors below
+    //    its containing block; a fixed one escapes them all (unless an ancestor is transformed); content of a
+    //    scrolling ancestor is meant to be scrolled to.
+    if (els[c].pos === 'fixed') continue;
+    let needCB = els[c].pos === 'absolute';
+    for (let a = els[c].p; a >= 0; a = els[a].p) {
+      const e = els[a];
+      const positioned = e.pos !== 'static' || e.tf;
+      if (needCB && !positioned) continue;
+      if (scrolls(e.ox) || scrolls(e.oy)) break;
+      if (clips(e.ox) || clips(e.oy)) {
+        const vis = t.lines.reduce((s, l) => s + lineIn(l, e.b), 0);
+        const inX = insideX(t.b, e.b);
+        if (vis > 0 && inX > 0) { // partly inside: cut. Wholly outside: hidden on purpose (an off-screen slide)
+          const cutX = clips(e.ox) && pastX(t.b, e.b) > TOL;
+          const cutY = clips(e.oy) && t.lines.some((l) => lineIn(l, e.b) < LINE_IN);
+          if (cutX || cutY) {
+            add('error', 'clipped', what(t, c), t.b, `cut off by ${e.n}${cutX ? `: ${pastX(t.b, e.b).toFixed(1)} px past it` : ': a line outside it'}`);
+            break;
+          }
+        } else break;
+      }
+      if (e.pos === 'fixed' && !e.tf) break;
+      needCB = e.pos === 'absolute' ? true : positioned ? false : needCB;
+    }
+  }
+
+  // 3. texts on top of each other, within the same layer (a popover, a menu, a sticky header or a badge is its own
+  //    layer: lying over the page is what it is for)
+  const layerOf = (i) => { for (let a = i; a >= 0; a = els[a].p) if (['absolute', 'fixed', 'sticky'].includes(els[a].pos)) return a; return -1; };
+  const items = shown.map(({ t, c }) => ({ t, c, layer: layerOf(c) })).sort((x, y) => x.t.b[1] - y.t.b[1]);
+  for (let i = 0; i < items.length; i++) {
+    const A = items[i];
+    for (let j = i + 1; j < items.length && items[j].t.b[1] < bottom(A.t.b); j++) {
+      const B = items[j];
+      if (A.layer !== B.layer) continue;
+      const hit = A.t.lines.some((la) => B.t.lines.some((lb) => {
+        const ix = Math.min(right(la), right(lb)) - Math.max(la[0], lb[0]);
+        const iy = Math.min(bottom(la), bottom(lb)) - Math.max(la[1], lb[1]);
+        return ix > 4 && iy > 0.5 * Math.min(la[3], lb[3]) && ix * iy > 0.3 * Math.min(la[2] * la[3], lb[2] * lb[3]);
+      }));
+      if (hit) add('error', 'overlap', `${what(A.t, A.c)} × ${what(B.t, B.c)}`, A.t.b, 'texts on top of each other');
+    }
+  }
+
+  // 4. images; 5. an empty screen; 6. the page's own errors
+  let pics = 0;
+  for (const im of facts.images) {
+    if (!visible(im.e)) continue;
+    pics++;
+    const svg = /^data:image\/svg|\.svg([?#]|$)/i.test(im.src);
+    if (im.complete && im.nw === 0 && !svg && im.src) add('error', 'image', `${els[im.e].n} ${im.src}`, im.r, 'broken image: finished loading with no pixels');
+    else if (!im.complete) add('note', 'loading', `${els[im.e].n} ${im.src}`, im.r, 'image still loading');
+  }
+  if (!shown.length && !pics && !facts.media) add('error', 'blank', 'the page', [0, 0, facts.vw, facts.vh], 'nothing on screen: no text, image or graphic in view');
+  for (const m of [...new Set(pageErrors)]) add('error', 'exception', m.slice(0, 200), null, 'uncaught error in the page');
+  for (const m of [...new Set(consoleErrors)].slice(0, 5)) add('note', 'console', m.slice(0, 200), null, 'console error');
+  return out;
+}
+
 async function main() {
   const { chromium } = require('playwright');
   const [takeArg, outRoot] = process.argv.slice(2);
@@ -545,8 +745,9 @@ async function main() {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, timezoneId: cfg.timezone, locale: cfg.locale });
   const page = await context.newPage();
-  const errs = [];
+  const errs = [], consoleErrs = [];
   page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrs.push(m.text()); });
   if (FIX && !(await page.evaluate(() => !!(window.CSS && CSS.supports('caret-animation', 'manual'))))) {
     // without it the caret keeps the browser's own real-time blink and flickers at random in the film
     console.error(`ERROR: this Chromium (${browser.version()}) does not support CSS caret-animation (Chrome 140+); the caret cannot be put on virtual time. Update Playwright's Chromium.`);
@@ -563,8 +764,26 @@ async function main() {
 
   let frame = 0;
   let mouse = { x: VIEW.width * 0.92, y: VIEW.height * 0.95, down: false, visible: false };
-  const meta = { name, fps: FPS, dpr: DPR, view: VIEW, config: cfg, capture: { selfClockFix: FIX }, frames: [], t: [], live: [], selfClocked: [], marks: {}, rects: {} };
+  const meta = { name, fps: FPS, dpr: DPR, view: VIEW, config: cfg, capture: { selfClockFix: FIX }, frames: [], t: [], live: [], selfClocked: [], marks: {}, rects: {},
+    layout: { checks: [], findings: [], failed: [], ...(LAYOUT ? {} : { off: true }) } };
   let carry = 0;
+
+  // the layout check (layoutFacts / judgeLayout above): started at once, so it sees the page as it is at the mark even
+  // when the take does not await it; a check that cannot run is recorded as failed (not seen ≠ fine)
+  const layoutRuns = [];
+  let errsSeen = 0, consoleSeen = 0;
+  function checkLayout(at) {
+    if (!LAYOUT) return Promise.resolve();
+    const f = frame;
+    const pageErrors = errs.slice(errsSeen), consoleErrors = consoleErrs.slice(consoleSeen);
+    errsSeen = errs.length; consoleSeen = consoleErrs.length;
+    const run = page.evaluate(layoutFacts, LAYOUT_MAX_TEXTS).then((facts) => {
+      meta.layout.checks.push({ at, frame: f, texts: facts.texts.length, images: facts.images.length, ...(facts.capped ? { capped: LAYOUT_MAX_TEXTS } : {}) });
+      for (const x of judgeLayout(facts, { pageErrors, consoleErrors })) meta.layout.findings.push({ at, frame: f, ...x });
+    }, (e) => { meta.layout.failed.push({ at, frame: f, why: String((e && e.message) || e).split('\n')[0].slice(0, 200) }); });
+    layoutRuns.push(run);
+    return run;
+  }
 
   // things that run on real time and cannot be locked: printed once, kept in meta.json
   const seen = new Map();
@@ -652,7 +871,8 @@ async function main() {
       await page.evaluate(() => document.fonts.ready);
     },
     async settle(ms) { for (let i = 0; i < ms / 50; i++) { await page.clock.runFor(50); await syncAll(); } },
-    mark(k) { meta.marks[k] = frame; },
+    // a mark also runs the layout check (await it to be sure it has finished; it is read only either way)
+    mark(k) { meta.marks[k] = frame; return checkLayout(k); },
     async hold(n) { for (let i = 0; i < n; i++) await shoot(); },
     showCursor(v = true) { mouse.visible = v; },
     async place(x, y) { mouse.x = x; mouse.y = y; await page.mouse.move(x, y); },
@@ -715,6 +935,10 @@ async function main() {
   };
 
   await take.run(ctx);
+  await checkLayout('end');
+  await Promise.all(layoutRuns);
+  const byFrame = (a, b) => a.frame - b.frame;
+  meta.layout.checks.sort(byFrame); meta.layout.findings.sort(byFrame); meta.layout.failed.sort(byFrame);
   await Promise.all(imageChecks);
   for (const f of page.frames()) { // data: / blob: images the page found but had not judged yet
     const found = await f.evaluate(() => (window.__flushImageChecks ? window.__flushImageChecks() : [])).catch(() => []);
@@ -724,9 +948,12 @@ async function main() {
   meta.live.sort((a, b) => a.a - b.a || a.b - b.b);
   meta.selfClocked = [...seen].map(([what, at]) => ({ what, frame: at }));
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta));
+  const lay = meta.layout, layErr = lay.findings.filter((x) => x.level === 'error').length;
   console.log(`${name}: ${frame} frames`, errs.length ? `errors: ${[...new Set(errs)].slice(0, 3).join(' | ')}` : '',
+    `\n${name}: layout check at ${lay.checks.length} moment(s): ${layErr} error(s), ${lay.findings.length - layErr} note(s)` +
+      `${lay.failed.length ? `, ${lay.failed.length} could not run` : ''} — filmcheck.py layout lists them`,
     seen.size ? `\n${name}: ${seen.size} SELF-CLOCKED item(s) not on virtual time (meta.json selfClocked) — run filmcheck.py cadence on this take` : '');
   await browser.close();
 }
-module.exports = { animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage };
+module.exports = { animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage, layoutFacts, judgeLayout, LAYOUT_TOLERANCE_PX };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
