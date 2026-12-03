@@ -253,13 +253,13 @@
         "L11",
         "todo-組20(手機滑過那半)"
       ],
-      "title": "手機上的 hover:全面讓手機 / 觸控也有 hover 事件,行為跟桌機一樣、不客製(InfoTooltip 觸控點不開併在這)",
+      "title": "手機上的 hover:全面讓手機 / 觸控也有 hover 事件,行為跟桌機一樣、不客製 —— 已實作,待 user 用手機看預覽(R94 三題)",
       "kind": "user-directed",
       "source": [
         {
-          "date": "2026-09-25",
+          "date": "2026-09-26",
           "quote": "先維持，很多都是手機不會出現的功能，且如果真的要解也完全不想動desktop web 的所有元件，反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。",
-          "ref": "governance/planning/2026-09-25-interaction-and-hover-remediation.md:186(L11)"
+          "ref": "governance/planning/2026-09-25-interaction-and-hover-remediation.md:188(L11)"
         },
         {
           "date": "2026-11-14",
@@ -290,13 +290,17 @@
       ],
       "suggestion": "以 R94 根因方案為起點通盤研究:兩個源頭各在共用層改一次(base.css 的 hover custom-variant + DS 三個 Radix 包裝處),不逐元件,約 7 處;做完放預覽給 user 真機看",
       "rootCause": "hover-gated-to-hover-capable-devices",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "in-progress",
+      "verifiedAt": "f7f55380",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/styles/base.css 只有 :107 `@custom-variant disabled`,沒有 `@custom-variant hover (&:hover)`(根因方案 ① 未做)",
         "2026-12-01 重核(main c706cbf7):手寫同條件仍在(行號已漂移):Sidebar/sidebar.tsx:1552-1555 `[@media(hover:hover)]`、DataTable/data-table.tsx:4587-4588 `[@media(hover:hover)]`、Tabs/tabs.tsx:712-718 `if (e.pointerType !== 'touch')` 才標 data-action-hover",
         "2026-12-01 重核(main c706cbf7):Tooltip / HoverCard / Button 三個 Radix 包裝處沒有改觸控行為(tooltip.tsx、HoverCard、button.tsx grep pointerType 0 筆,仍吃 Radix 的觸控略過)",
-        "DS 的 hover 樣式走 Tailwind 4 `hover:`(只在 `@media (hover:hover)` 生效):packages/design-system/src/components/Tabs/tabs.tsx:618、Sidebar/sidebar.tsx:1538-1541、DataTable/data-table.tsx:4463 都照這個條件寫,觸控裝置沒有 hover"
+        "DS 的 hover 樣式走 Tailwind 4 `hover:`(只在 `@media (hover:hover)` 生效):packages/design-system/src/components/Tabs/tabs.tsx:618、Sidebar/sidebar.tsx:1538-1541、DataTable/data-table.tsx:4463 都照這個條件寫,觸控裝置沒有 hover",
+        "2026-12-04 hover 包(wp/hover f4ff43bdb / 066d17081 / 59920026f / 8de5d94dc / 89652b630):① styles/base.css `@custom-variant hover (&:hover);`(Tailwind upgrade guide「Hover styles on mobile」),經 styles/tokens 也作用到產品自己寫的 hover:;Sidebar 列 / DataTable 表頭手寫 `[@media(hover:hover)]` 拿掉;Tabs data-action-hover 改 mouseenter/mouseleave 跟 :hover 同進同出 ② lib/touch-hover.ts treatTouchAsHover:Tooltip 觸發點 pointermove、HoverCard 觸發點 / 內容 pointerenter/leave 讓觸控走滑鼠那條路(Radix 延遲與收起照舊);Button 已用 DS Tooltip 不另改",
+        "規格照實改寫(8de5d94dc):data-table / steps / tabs / date-grid / people-picker 的「觸控沒有滑過」舊說法;DateGrid 縫與角只算滑鼠 = 留(理由仍成立);PeoplePicker 多人觸控降階 = user 08-05 定的畫面不動、理由句標「BL-006 後待重看」;InfoTooltip 點一下不出說明 = info-tooltip.spec.md:22 / :71 / :32 既有立場,不另問",
+        "兩面驗(Playwright hasTouch+isMobile,修前 a182ff186 建置 / 修後):觸控點一下按鈕滑過色 修前無 / 修後有;Tooltip 按住 900ms 修前不開 / 修後開(250ms 都不開);頭像名片按住 1100ms 修前不開 / 修後開;Tabs 標記 修前不標 / 修後點一下標、點別處撤;樹狀列尾按鈕點一下列 修前寬 0 / 修後 16;表頭 ⌄ 點一下表頭 修前寬 0 / 修後 16(規格核對者量);桌機滑鼠修前修後同值",
+        "桌機 CSS 不變:修前 24 個 @media(hover:hover) 拆包裝後與修後 2166 條規則逐條相同,只有 3 條手寫巢狀 hover 換名前移、夾在中間的同屬性規則權重都較高(規格核對者在 9eea126fc 自建修前獨立重驗,同數字)"
       ],
       "order": 5,
       "orderReason": "你說「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;起點是 R94 根因方案:兩個源頭各在共用層改一次、不逐元件、約 7 處"
@@ -1828,14 +1832,15 @@
         }
       ],
       "rootCause": "peoplepicker-no-per-person-disabled",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/PeoplePicker/person-display.tsx:26-53 PersonData 仍沒有停用 / 停用原因欄位;:115 / :128 的 disabled 是整個欄位停用",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/PeoplePicker/people-picker-helpers.ts:75-83 personToSelectOption 只轉 value / label / avatar / description,沒有 disabled / disabledReason",
         "2026-12-01 重核(main c706cbf7):要對齊的那一套已在:packages/design-system/src/components/SelectMenu/select-menu.tsx:62-63 選項 disabled + disabledReason(:754 傳給列)—— 只差 PeoplePicker 的資料形狀與轉換",
         "packages/design-system/src/components/PeoplePicker/person-display.tsx:26-54 PersonData 沒有停用欄位;同檔 :115 / :128 的 disabled 是整個欄位停用,不是單一人員",
-        "packages/design-system/src/components/SelectMenu/select-menu.spec.md:51 選人一律用 PeoplePicker;154 的停用原因範例因此改用非人員內容"
+        "packages/design-system/src/components/SelectMenu/select-menu.spec.md:51 選人一律用 PeoplePicker;154 的停用原因範例因此改用非人員內容",
+        "2026-12-04 small-ui 包(wp/small-ui 94a178b5a):PersonData.disabled / disabledReason → personToSelectOption 轉選項 disabled / disabledReason(單選 Select、多選 Combobox 同一支),行為照 select-menu.spec.md「邊界案例」Disabled option;people-picker.spec.md「邊界案例」停用某一位;範例 DisabledPerson;實量 miss158-12 原因 Tooltip 與名片重疊 0 px²(1280 / 420 寬、單人 / 多人)"
       ],
       "order": 11,
       "orderReason": "user 說不一定要 154;排在既有 user 交代項之後",
@@ -1845,7 +1850,8 @@
           "text": "BL-059 人員選單停用某人時要實測一次:滑過停用列的頭像會出名片(700ms、方向沒指定),滑過整列會出停用原因提示(500ms、右側),兩個浮層可能互相遮擋 —— 研究寫「實作時在瀏覽器量一次」,沒進 BL-059",
           "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/HoverCard/hover-card.tsx:75 只設 align=\"center\"(沒指定 side)"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-060",
@@ -2013,17 +2019,19 @@
       "title": "SidebarMenuBadge 沒有讓出右內距的機制(絕對定位在列尾、徽章寬度不定、連 gap 都沒有),所以沒套用 0.1.0-beta.154 的「右端後綴與內容最小距離 = 列右內距」",
       "kind": "engineering",
       "rootCause": "sidebar-menu-badge-no-reserve",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "evidence": [
         "2026-12-01 下游回報(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 15 條):workspace 已用 SidebarMenuBadge,本項「有產品用到再做」的觸發條件成立 → 價值閘 ③",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:995 仍判「不套用(例外)…要用時先補讓出機制」",
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/Sidebar/sidebar.tsx:1911 SidebarMenuBadge 仍 `absolute right-[var(--layout-space-loose)]`;packages/design-system/src/ grep `<SidebarMenuBadge` 0 筆(仍沒有實際渲染處)",
         "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:995(逐處判定表:不套用、例外)",
-        "repo 內沒有實際渲染處(只在 sidebar.anatomy.stories.tsx API 表與 sidebar.spec.md 結構圖)"
+        "repo 內沒有實際渲染處(只在 sidebar.anatomy.stories.tsx API 表與 sidebar.spec.md 結構圖)",
+        "2026-12-04 small-ui 包(wp/small-ui 6b71feb47):徽章量自己的版面寬經 SidebarMenuBadgeWidthContext 寫到列的 --sidebar-menu-badge-w,列鈕讓出 loose + 徽章寬 + loose;item-anatomy.spec.md 逐處判定表 SidebarMenuBadge 改「套用」;新範例 sidebar.stories.tsx NavCountBadge「導覽計數徽章」;價值閘 ③ = workspace 已用(2026-12-01-workspace-06 第 15 條)"
       ],
       "valueGate": "③",
-      "suggestion": "有產品要用徽章時再做:列鈕替徽章讓出寬度(量徽章或改成流式後綴),再套 rowEndSuffixStyle;同時補一則實際渲染的範例"
+      "suggestion": "有產品要用徽章時再做:列鈕替徽章讓出寬度(量徽章或改成流式後綴),再套 rowEndSuffixStyle;同時補一則實際渲染的範例",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-068",
@@ -4600,45 +4608,52 @@
       "oldIds": [],
       "kind": "consumer-report",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "f7f55380",
       "title": "標題列(標題可截斷 + 業務按鈕)要「按鈕先收成只剩圖示、還不夠才截斷標題」,沒有「…」選單:useOverflowCollapse 量自己的容器溢出,旁邊文字是 flex-shrink 時容器不溢出,iconOnlyFallback 不會先觸發(BL-144 只涵蓋工具列末端溢出)",
       "rootCause": "title-row-collapse-labels-before-truncating-title",
       "valueGate": "③",
       "suggestion": "先查 header-canonical / action-bar 規格有沒有「標題列」這一型的收合順序;世界級對照(Spectrum ActionGroup collapse、Fluent / Atlassian 頁首)後決定:擴 useOverflowCollapse 量「可讓出的兄弟文字寬」或給標題列一個收合原語;目標 0.1.0-beta.159 後排程",
       "evidence": [
         "workspace:Tasks use-collapse-labels-when-tight.ts 用在頁首〔專案名 h1(截斷)〕〔Import〕〔Statistics〕〔Create〕與任務詳情標題下〔類型 Select〕〔狀態 Select〕〔Add attachment〕;owner 要的順序 = 按鈕先收圖示、再截斷文字、沒有選單",
-        "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)"
+        "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)",
+        "2026-12-04 hover 包:M26 一手出處 7 家(Spectrum ActionGroup.tsx L211-212 先收字再收選單、不碰標題;Atlassian page-header 13.3.5 按鈕不縮、標題讓位且建議別截;Polaris Header.tsx 選單 + 主操作只剩圖示、標題不准截斷;Carbon 選單 + 標題截斷;Fluent 只收選單;Primer 不自動;Android ifRoom 選單)—— 沒有一家是「先收字、再截標題、沒有選單」",
+        "DS 立場:「標題列」這一型沒有(action-bar.spec.md:109 / :366 / :368、overlay-surface.spec.md:47、header-canonical.spec.md);最近的同目的規則 = action-bar.spec.md:370-382 搜尋框(搜尋框先縮到下限、操作群 shrink-0;縮到下限是 user 2026-09-16 定的,再窄交給消費端是 AI 對 user 2026-11-26 C30 問句的判讀、協調者同意),照字面搬到標題列 = 標題先截、按鈕一直有字,方向與下游要的相反 → 待 user 拍板「DS 要不要把下游要的順序寫成標題列規則(甲)/ 交給消費端(丁)」,另有乙(維持)、丙(收進「…」);決策題在 notes/b160/reports/hover-impl.md (3) 第 2 題",
+        "2026-12-04 實測(scratchpad/hover/probe183/run.mjs,直接打包 DS useOverflowCollapse,容器 720→200→720 每 20px,自製按鈕 + Arial 14px):標題放在收合容器外、容器 flex-1 + 最小寬 = 能收的全收成圖示時的寬(本測 193px)→ 580px 起 Import、540px 起 Statistics 只剩圖示,480px 起才截標題,按鈕從不消失,兩方向 27 格 0 格不同 = 下游要的順序用既有 hook 就做得到、不需新公開設定;主按鈕放容器外時最小寬只跟圖示鈕有關(92px)同結果。會壞的組法:標題放進收合容器(flex-1 → 720px 全放得下也只剩圖示、360px 起按鈕整顆消失沒有選單;space-between → 440–580px 共 8 格結果看縮放方向);按鈕區寬由內容決定 → 720px 起卡在只剩圖示;容器最小寬 0 或填小 30px → 480px 起按鈕整顆消失(最小寬 0 時 380px 起三顆全不見)。hook 說明 use-overflow-items.ts:452「依內容寬的容器…永遠「放得下」」在 iconOnlyFallback 時不成立"
       ]
     },
     {
       "id": "BL-184",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "title": "拖曳讀屏播報沒有「目的地容器」:看板跨欄移動要念「移到哪一欄」(例「Moved P9-4 to In progress」),158 的 DragOutcome / moved 只有名稱與位置",
       "rootCause": "drag-announcement-missing-destination-container",
       "valueGate": "③",
       "suggestion": "lib/drag-announcements.ts 的 outcome 加選填目的地容器名(看板欄、TreeView 移進資料夾同一需求),moved 句型帶「到『X』」;I18nProvider 新鍵 + 英文字表;BL-085 已解(不能再掛)",
       "evidence": [
         "workspace:Tasks board-drag.tsx 的 @ds-workaround 原掛 BL-085(158 已解),需要新編號",
-        "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)"
-      ]
+        "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)",
+        "2026-12-04 small-ui 包(wp/small-ui 83551cf8b):DragOutcome.destination(選填)+ moved 句型帶目的地(繁中預設 / EN_US_LABELS);TreeView 滑鼠放進別的資料夾自動帶資料夾名(treeDropDestination);drag-canonical.md invariant 9「放下到另一個容器」;閘 drag-announcement-invariant DESTINATION 格 + 突變、drag-runtime-contract C2b 真滑鼠實跑綠"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-185",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "title": "「看得到但暫時不能用 + 說明原因」(BL-096)沒涵蓋:AgentMessage 工具列讚 / 倒讚、AI 附件標籤(Chip)、ProfileCard 的傳訊息 / 通話 / View more —— 158 只有選單、SegmentedControl、Command、Calendar 檢視有 disabled / disabledReason",
       "rootCause": "disabled-reason-not-in-agent-toolbar-chip-profilecard",
       "valueGate": "③",
       "suggestion": "照 keyboard-model-canonical「有原因的停用項」同一套(停得到、按了不做事、出原因、讀屏念原因)擴到這三處;先盤點 DS 其餘帶動作的元件同族(M10)",
       "evidence": [
         "workspace:12-01 06 對照第 7 條;158 src grep disabledReason 只在選單 / SegmentedControl / Command / Calendar 檢視",
-        "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)"
-      ]
+        "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)",
+        "2026-12-04 small-ui 包(wp/small-ui e0c702fbe / 9caf45f57):Button.disabledReason(aria-disabled + 擋觸發 + Tooltip + aria-describedby)、ChipAssistProps.disabledReason、AgentToolbarProps.actionStates + AgentAttachment.disabled / disabledReason、ProfileCardDefaultActions.actionStates / ProfileCardProps.viewMoreState / PersonData.actionStates;keyboard-model-canonical.md「單獨的按鈕與 assist chip」;範例 AgentPanel DisabledWithReason、ProfileCard ActionDisabledWithReason;閘 disabled-reason-invariant 加 BTN / CHIP / PC 11 格,selftest 8 對照組全被抓到"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-186",
@@ -4748,8 +4763,8 @@
       "id": "BL-195",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
-      "verifiedAt": "a17339b1",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "title": "DS 鎖 lucide-react ^0.577.0(0.x 的 ^ 只到 <0.578),產品要的 message-circle-text、person-arms-spread、square-dimensions 只有 lucide 1.x 才有;產品不能自己升(圖示由 DS 的相依決定)—— DS 升到 lucide-react 1.x",
       "rootCause": "lucide-react-pinned-0x-missing-1x-icons",
       "source": [
@@ -4764,8 +4779,11 @@
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 改排 0.1.0-beta.160;已通知 workspace",
         "2026-12-02 協調者查證:packages/design-system/package.json dependencies「lucide-react\": \"^0.577.0」、根 package.json 同;DS src 166 個檔 import lucide-react;registry lucide-react dist-tags latest 1.85.0(2026-12-01)、1.x 自 1.0.0-rc.0(2026-03-20)起共 89 版",
-        "user 2026-12-04 對「lucide-react 升 1.x 若有圖示被官方改稿,外觀跟著官方新版,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「圖示套件升 1.x 的圖示外觀」"
-      ]
+        "user 2026-12-04 對「lucide-react 升 1.x 若有圖示被官方改稿,外觀跟著官方新版,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「圖示套件升 1.x 的圖示外觀」",
+        "2026-12-04 small-ui 包(wp/small-ui 9ee5da6df):lucide-react ^0.577.0 → ^1.87.0(根與 DS package.json;鎖檔只換 lucide 一筆,合回時以 npm@11.19.0 重生);盤點 DS import 的 156 個名字只缺品牌圖示 Figma / Github(兩則範例改 PenTool / FolderGit2),7 個變別名照用,52 顆線條改稿;MessageCircleText / PersonArmsSpread / SquareDimensions 已有",
+        "product-story-film 引擎(ds-canonical/skills/product-story-film/assets/engine/package.json)仍鎖 0.577.0 —— 另一份資產,不隨 DS 相依"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-193",
@@ -5549,7 +5567,7 @@
       "kind": "consumer-report",
       "valueGate": "①",
       "rootCause": "hover-reveal-suffix-two-implementations-reserve-width",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "f7f55380",
       "evidence": [
         "workspace 2026-12-03 回報原文與查證:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-hover-reveal-reserve.md(交接資料夾,不進 repo)",
@@ -5566,9 +5584,12 @@
         "規範原文:沒找到「滑過不得造成版面位移」的設計規範;Layout Instability 規格只說滑過不算使用者輸入(不豁免);WCAG 1.4.13 沒談版面位移(報告同檔)",
         "首版說「世界級沒有一家用擠字」過滿 → 已向 user 更正(ClickUp 公開清單即擠字)",
         "user 2026-12-03 DS 對話(問題逐字「BL-221 格子裡「滑過才出現」的編輯鉛筆(Tasks 標題格、網址格),實測後三種做法都有世界級先例:…要用哪一種?」)選「跟列尾一樣出現時擠字 (Recommended)」= 格內鉛筆的 exact target + choice 核准",
-        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(滑過才出現的按鈕不佔位)"
+        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(滑過才出現的按鈕不佔位)",
+        "2026-12-04 small-ui 包(wp/small-ui 7f4b6893b / c0098c911 / 99e1f0e14 / 3fe9a4b6d / c132c3913 / 2fb0c8116 / 5e4d0ac29):styles/base.css hover-reveal-collapsed / hover-reveal-expanded 兩態;ItemSuffix hoverReveal 一份實作(item-anatomy.tsx SUFFIX_HOVER_REVEAL_BASE / hoverRevealSuffixStyle,新增 column-header 群組);DataTable 表頭 ⌄ 改消費 ItemSuffix;Sidebar revealReserve + 插槽量子元素版面外寬;MenuItem 單顆 hoverReveal 後綴不包容器;規格 item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位(2026-12-03)」;閘 scripts/hover-reveal-no-reserve-invariant.mjs(ci.yml verify-browser-focus-inputs 1905–1907)現況 6/6 綠、--control 6/6 紅",
+        "2026-12-04 small-ui 規格核對必修修正(wp/small-ui d918df7d4 / 25ce61793 / 4171ec459):SidebarMenuAction showOnHover 也收進同一份 —— 消費 item-anatomy.tsx 的 @internal hoverRevealSelfClassName(\"menu-item\")(兩態與出現條件同 ItemSuffix hoverReveal)、拿掉 shadcn 帶進來的 md:opacity-0(窄視窗 < 768px 先前一直顯示)、列鈕只在滑過 / 列裡有鍵盤焦點 / 選單開著時讓出;閘 hover-reveal-no-reserve 加第 7 個表面(test-only ActionHoverState 第二列),現況 7/7 綠、--control 7/7 紅;item-anatomy.spec.md「實作(一份)」原本寫成待決的步驟導覽樹結果格,改指 tree-view.spec.md「步驟結果(步驟導覽樹)」已定的「並排」"
       ],
-      "suggestion": "(1) 一條規則、一份實作(user 2026-12-03 定,表頭 / 格內編輯鈕 / 側欄 ⋯ + / 樹狀列尾 / 選單項列尾):收起 = 寬 0 + 透明 + 裁切(維持可聚焦,沿用表頭 R1b-DT1 / DT-06 理由)、展開才給 gap、保留 REVEAL_WHILE_POPUP_OPEN;只住 ItemSuffix hoverReveal(各 hoverGroup 同一份),DataTable 表頭 ⌄ 與 LinkInput viewEditAction 改吃同一份;側欄另改 sidebar.tsx:1788-1795 右內距(收起時只留 loose,展開時才加後綴寬),與 2026-11-29「後綴與內容的最小距離」並存。(2) 規則寫進 item-anatomy.spec.md(owner)+ inline-action.spec.md 指向它,:87 的預留前提改掉;表頭註解改引 MUI X;data-table / sidebar spec 只留指向、不增行(兩份已超 800 行)。(3) 像素閘兩面:收起時文字可用寬 = 整列 / 整格、展開時截斷讓位、鍵盤聚焦可達且展開;對照組 = 改回只切透明度時閘要紅。(4) 縱向 / 訊息流工具列(AgentPanel 訊息工具列)不在此列。下游不用改,升級後 Tasks 標題格自動跟著變。目標 0.1.0-beta.160(small-ui 包)。"
+      "suggestion": "(1) 一條規則、一份實作(user 2026-12-03 定,表頭 / 格內編輯鈕 / 側欄 ⋯ + / 樹狀列尾 / 選單項列尾):收起 = 寬 0 + 透明 + 裁切(維持可聚焦,沿用表頭 R1b-DT1 / DT-06 理由)、展開才給 gap、保留 REVEAL_WHILE_POPUP_OPEN;只住 ItemSuffix hoverReveal(各 hoverGroup 同一份),DataTable 表頭 ⌄ 與 LinkInput viewEditAction 改吃同一份;側欄另改 sidebar.tsx:1788-1795 右內距(收起時只留 loose,展開時才加後綴寬),與 2026-11-29「後綴與內容的最小距離」並存。(2) 規則寫進 item-anatomy.spec.md(owner)+ inline-action.spec.md 指向它,:87 的預留前提改掉;表頭註解改引 MUI X;data-table / sidebar spec 只留指向、不增行(兩份已超 800 行)。(3) 像素閘兩面:收起時文字可用寬 = 整列 / 整格、展開時截斷讓位、鍵盤聚焦可達且展開;對照組 = 改回只切透明度時閘要紅。(4) 縱向 / 訊息流工具列(AgentPanel 訊息工具列)不在此列。下游不用改,升級後 Tasks 標題格自動跟著變。目標 0.1.0-beta.160(small-ui 包)。",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-222",
