@@ -1895,7 +1895,10 @@ export function formatCiTimeoutHeadroomLines(readout) {
   }
   const run = readout.run?.headSha ? `run ${readout.run.id}(${String(readout.run.headSha).slice(0, 8)})` : `run ${readout.run?.id}`
   const lines = [head]
-  if (!readout.near.length) {
+  if (!readout.near.length && !(readout.measured > 0)) {
+    // 2026-12-03(BL-035 舊編號 R105 ①,M37 第八種形狀):一個 job 都沒量到(全部 skipped / 沒有起訖時間)≠ 沒有 job 逼近上限
+    lines.push(`   ⚠️ ${run}:量了 0 個 job(全部略過或沒有起訖時間)—— 沒量到不代表沒有 job 逼近上限`)
+  } else if (!readout.near.length) {
     lines.push(`   ⓘ ${run}:量了 ${readout.measured} 個 job,沒有一個用到上限的 ${percent(threshold)} 以上`)
   } else {
     lines.push(`   ⚠️ ${run}:${readout.near.length} 個 job 逼近上限 —— 處理:${CI_HEADROOM_REMEDY}`)

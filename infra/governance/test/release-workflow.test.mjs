@@ -446,6 +446,10 @@ test('R97 CI 時間餘裕(只講不擋):matrix 每格分開算、≥ 門檻才�
   assert.doesNotMatch(lines.join('\n'), /\(1\/2\):/, '40% 那一格不列')
   const quiet = formatCiTimeoutHeadroomLines({ ok: true, run: { id: 2 }, ...classifyCiTimeoutHeadroom({ runJobs: [{ name: 'Verify static(tsc + tests + build)', ...at(6) }], ciJobs }) })
   assert.match(quiet.join('\n'), /量了 1 個 job,沒有一個用到上限的 80% 以上/)
+  // R105 ①(BL-035):一個 job 都沒量到(全部 skipped)不得印成「沒有一個用到上限」
+  const none = formatCiTimeoutHeadroomLines({ ok: true, run: { id: 3 }, ...classifyCiTimeoutHeadroom({ runJobs: [{ name: 'Verify static(tsc + tests + build)', conclusion: 'skipped' }], ciJobs }) })
+  assert.match(none.join('\n'), /⚠️ run 3:量了 0 個 job\(全部略過或沒有起訖時間\)—— 沒量到不代表沒有 job 逼近上限/)
+  assert.doesNotMatch(none.join('\n'), /沒有一個用到上限/, '量了 0 個不得印成沒有問題')
   const unreadable = formatCiTimeoutHeadroomLines({ ok: false, reason: '讀不到 main 的 ci.yml run(HTTP 0)' })
   assert.match(unreadable.join('\n'), /⚠️ 讀不到:讀不到 main 的 ci\.yml run\(HTTP 0\) —— 讀不到不代表沒有 job 逼近上限/)
   assert.doesNotMatch(unreadable.join('\n'), /沒有一個用到上限/, '讀不到不得印成沒有問題')
