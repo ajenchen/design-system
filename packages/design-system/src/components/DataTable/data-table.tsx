@@ -65,7 +65,6 @@ import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { resolveColumnName } from './lib/column-meta'
 import { sortingFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, resolveVerticalAlign } from './lib/vertical-align'
-import { TOUCH_FLING_SAMPLE_MS, touchFlingStep, touchFlingVelocity } from './lib/touch-fling'
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
@@ -3309,20 +3308,14 @@ function DataTableInner<TData>(
       }
       // 觸控橫滑(表頭中間區):hidden 的盒子不接受觸控捲動,改成把橫向位移轉給 center body;第一次移動判軸向,
       // 判成直向就整段放手(頁面照常捲)。起點在 touch-action: none 的控件上(欄寬把手)不接 —— 那是它自己的拖曳。
-      // **放手後的慣性**(2026-12-04 BL-107 第 3 項;【AI 推導,工程修正】):修前放手就停,表身(原生捲動)放手會繼續滑,同一張表兩種手感。
-      // 放手前 `TOUCH_FLING_SAMPLE_MS` 內的位移 ÷ 時間 = 初速,之後每一幀照 `touchFlingStep` 遞減到停;撞到邊、新的一次觸控、
-      // 或表身被別人捲動(scrollLeft 不是這裡上一幀寫的值)就停。
-      let touch: { x: number; y: number; axis: 'x' | 'y' | null; samples: { t: number; x: number }[] } | null = null
-      let fling: { raf: number } | null = null
-      const stopFling = () => { if (fling) { cancelAnimationFrame(fling.raf); fling = null } }
+      let touch: { x: number; y: number; axis: 'x' | 'y' | null } | null = null
       const onTouchStart = (e: TouchEvent) => {
-        stopFling()
         touch = null
         if (e.touches.length !== 1) return
         for (let n = e.target instanceof Element ? e.target : null; n && n !== el; n = n.parentElement) {
           if (getComputedStyle(n).touchAction === 'none') return
         }
-        touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null, samples: [{ t: e.timeStamp, x: e.touches[0].clientX }] }
+        touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null }
       }
       const onTouchMove = (e: TouchEvent) => {
         const cb = centerBodyRef.current
@@ -3334,42 +3327,13 @@ function DataTableInner<TData>(
         cb.scrollLeft += touch.x - x
         touch.x = x
         touch.y = y
-        touch.samples.push({ t: e.timeStamp, x })
-        while (touch.samples.length > 2 && e.timeStamp - touch.samples[0].t > TOUCH_FLING_SAMPLE_MS) touch.samples.shift()
       }
-      const onTouchEnd = (e: TouchEvent) => {
-        const ended = touch
-        touch = null
-        const cb = centerBodyRef.current
-        if (!ended || ended.axis !== 'x' || !cb) return
-        let v = touchFlingVelocity(ended.samples, e.timeStamp)
-        if (v === 0) return
-        let last = performance.now()
-        let wrote = cb.scrollLeft
-        const frame = (now: number) => {
-          // 別人捲過表身(使用者在表身上滑、程式捲動)→ 讓位,不搶
-          if (cb.scrollLeft !== wrote) { fling = null; return }
-          const step = touchFlingStep(v, now - last)
-          last = now
-          const before = cb.scrollLeft
-          cb.scrollLeft = before + step.dx
-          wrote = cb.scrollLeft
-          // 同一幀校準表頭(做的事與表身的 scroll 事件相同,值沒變是 no-op):慣性在 rAF 裡寫表身,表身的 scroll 事件
-          // 要到下一幀才送到 —— 不當場校準,這一幀畫出來的表頭落後表身一步(header-scroll-sync A3 實量表身 200 / 表頭 194)
-          onCenterBodyScroll()
-          v = step.v
-          // 撞到邊(被夾住、實際沒動)或速度低於門檻 → 停
-          if (step.done || wrote === before) { fling = null; return }
-          fling = { raf: requestAnimationFrame(frame) }
-        }
-        fling = { raf: requestAnimationFrame(frame) }
-      }
+      const onTouchEnd = () => { touch = null }
       el.addEventListener('touchstart', onTouchStart, { passive: true })
       el.addEventListener('touchmove', onTouchMove, { passive: false })
       el.addEventListener('touchend', onTouchEnd)
       el.addEventListener('touchcancel', onTouchEnd)
       wheelCleanupRef.current.set(el, () => {
-        stopFling()
         el.removeEventListener('wheel', onWheel)
         el.removeEventListener('touchstart', onTouchStart)
         el.removeEventListener('touchmove', onTouchMove)
@@ -3377,8 +3341,7 @@ function DataTableInner<TData>(
         el.removeEventListener('touchcancel', onTouchEnd)
       })
     },
-    // onCenterBodyScroll 身分穩定(依賴只有 writeScroll,它沒有依賴)→ 三個 ref callback 照舊只建立一次
-    [onCenterBodyScroll],
+    [],
   )
   // 三個 ref callback 各自只建立一次 —— 否則每次 render React 都會「舊的傳 null、新的傳元素」,
   // 等於每一幀解綁再重綁。
