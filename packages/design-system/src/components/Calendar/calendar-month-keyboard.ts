@@ -22,6 +22,7 @@ export function useCalendarMonthKeyboard({
   isShown,
   resolvedWeekStartsOn,
   datesInteractive,
+  weeksInteractive,
 }: {
   /** 畫出來的格陣日子(含上 / 下月溢出的那幾格) */
   days: readonly Date[]
@@ -33,6 +34,11 @@ export function useCalendarMonthKeyboard({
   resolvedWeekStartsOn: WeekStartsOn
   /** 日期格可點(沒有 readOnlyDates):Enter 是「啟用這一天」;唯讀時 Enter 也是進格 */
   datesInteractive: boolean
+  /**
+   * 週數欄是按鈕(有週數欄、而且開了週檢視;calendar.spec.md「Cell 規則」週數欄):週數是格陣裡的一欄 ——
+   * 一週第一個看得見的日子按 ← 到週數,Home / End 仍只在日子之間(user 2026-12-04 選「方向鍵走得到」,BL-004)
+   */
+  weeksInteractive: boolean
 }) {
   // ── Grid 鍵盤(APG Data Grid;2026-09-24 補實作)───────────────────────────
   // 本元件宣告 role="grid" 就必須真的實作那套鍵盤 —— 只寫角色不接方向鍵 = 對輔助科技的空頭承諾
@@ -45,8 +51,16 @@ export function useCalendarMonthKeyboard({
   // link, button, ...」;參考實作 APG Date Picker Dialog 的 setFocusDay() 也是 dayNode.tabIndex = -1 /
   // 命中日 = 0(https://www.w3.org/WAI/content-assets/wai-aria-practices/patterns/dialog-modal/examples/js/datepicker-dialog.js)。
   const gridRef = React.useRef<HTMLDivElement | null>(null)
-  const pendingFocusIso = React.useRef<string | null>(null)
-  const [focusedDateState, setFocusedDateState] = React.useState<Date | null>(null)
+  /** 換月後要補焦點的那顆(選擇器:日期停靠點 data-calendar-day 或週數鈕 data-calendar-week) */
+  const pendingFocus = React.useRef<string | null>(null)
+  const [focusedDateState, setFocusedDateStateRaw] = React.useState<Date | null>(null)
+  // 週數鈕當停靠點(值 = 那一週第一個看得見的日子 yyyy-MM-dd,同週數鈕的 data-calendar-week)。焦點落到任何一天就清掉 ——
+  // 停靠點只有一個:不是某一天就是某一週的週數
+  const [focusedWeekState, setFocusedWeekState] = React.useState<string | null>(null)
+  const setFocusedDateState = React.useCallback((date: Date | null) => {
+    setFocusedDateStateRaw(date)
+    setFocusedWeekState(null)
+  }, [])
 
   // Tab 進來時停在哪一天:今天在這個月就是今天,否則這個月 1 號
   //(APG Date Picker Dialog 範例:「If no date has been selected, places focus on the current date.」,
@@ -77,13 +91,20 @@ export function useCalendarMonthKeyboard({
   // 停靠點恆為「畫得出來的那一天」:換月後掉出格陣的舊值、或剛被藏起來的日子(開了 hideWeekends)自動回落 anchor,
   // 保證任何一刻**剛好一顆**日期鈕 tabIndex=0(不會 0 顆,也不會 2 顆)。
   const focusedDate = focusedDateState !== null && isRendered(focusedDateState) && isShown(focusedDateState) ? focusedDateState : anchorDate
+  // 某一天所在那一週(格陣的一列)第一個看得見的日子 = 那一列週數鈕的 data-calendar-week
+  const rowFirstShown = React.useCallback(
+    (date: Date) => nearestShownDay(startOfWeek(date, { weekStartsOn: resolvedWeekStartsOn }), 1, isShown),
+    [resolvedWeekStartsOn, isShown],
+  )
+  // 週數鈕當停靠點:週數欄可操作、而且那一週還畫在格陣裡(換月後掉出去 / 週數欄關了 → 回到日子的停靠點,仍只有一個)
+  const focusedWeek = weeksInteractive && focusedWeekState !== null && isRendered(parseEventDate(focusedWeekState)) ? focusedWeekState : null
 
   // 換月那一步的目標鈕是下一次 render 才存在,所以焦點在 render 後、paint 前補上。
   React.useLayoutEffect(() => {
-    const iso = pendingFocusIso.current
-    if (iso === null) return
-    pendingFocusIso.current = null
-    gridRef.current?.querySelector<HTMLElement>(`[data-calendar-day="${iso}"]`)?.focus()
+    const selector = pendingFocus.current
+    if (selector === null) return
+    pendingFocus.current = null
+    gridRef.current?.querySelector<HTMLElement>(selector)?.focus()
   })
 
   const moveFocusToDay = React.useCallback(
@@ -93,10 +114,20 @@ export function useCalendarMonthKeyboard({
       // 落在已畫出來的格(含 outside day)→ 月份不動;掉出格陣才換月,
       // 換完月它必定被畫出來 → 「跨月移動時焦點落到正確的那一天」恆成立。
       if (!isRendered(target)) setRefDate(target)
-      pendingFocusIso.current = format(target, 'yyyy-MM-dd')
+      pendingFocus.current = `[data-calendar-day="${format(target, 'yyyy-MM-dd')}"]`
     },
-    [isRendered, setRefDate],
+    [isRendered, setRefDate, setFocusedDateState],
   )
+  // 移到某一週的週數鈕(`date` = 那一週任一天):日子的停靠點同時記成那一週第一個看得見的日子(→ 從週數按 → 回到它);
+  // 掉出格陣才換月,同 moveFocusToDay
+  const moveFocusToWeek = (date: Date) => {
+    const first = startOfDay(rowFirstShown(date))
+    const iso = format(first, 'yyyy-MM-dd')
+    setFocusedDateStateRaw(first)
+    setFocusedWeekState(iso)
+    if (!isRendered(first)) setRefDate(first)
+    pendingFocus.current = `[data-calendar-week="${iso}"]`
+  }
 
   // 一格的「日期停靠點」:日期格可點時是格內的日期數字鈕,唯讀時是格子本身(見 ./calendar-month-grid.tsx gridcell 的註解)。
   // 兩種都掛 `data-calendar-day`;querySelector 不含自己,所以先看格子本身。
@@ -128,6 +159,39 @@ export function useCalendarMonthKeyboard({
 
   const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null
+    // ── 週數鈕(週數欄是格陣裡的一欄;user 2026-12-04 選「方向鍵走得到」,calendar.spec.md「A11y 預設」按鍵表)──
+    // → / Home = 這一週第一個看得見的日子、End = 最後一個(Home / End 仍只落在日子上);↑ ↓ = 上 / 下一週的週數;
+    // PageUp / PageDown = 上 / 下個月同一個位置的那一週(同日子);← 不動(已是這一列最左)。Enter / Space 是按鈕本身的點擊(切週檢視)。
+    const weekValue = target?.getAttribute('data-calendar-week') ?? null
+    if (weekValue !== null) {
+      const first = parseEventDate(weekValue)
+      switch (event.key) {
+        case 'ArrowRight':
+        case 'Home':
+          moveFocusToDay(first)
+          break
+        case 'End':
+          moveFocusToDay(nearestShownDay(endOfWeek(first, { weekStartsOn: resolvedWeekStartsOn }), -1, isShown))
+          break
+        case 'ArrowUp':
+          moveFocusToWeek(addDays(first, -7))
+          break
+        case 'ArrowDown':
+          moveFocusToWeek(addDays(first, 7))
+          break
+        case 'PageUp':
+        case 'PageDown':
+          moveFocusToWeek(addMonths(first, (event.key === 'PageUp' ? -1 : 1) * (event.shiftKey ? 12 : 1)))
+          break
+        case 'ArrowLeft':
+          break
+        default:
+          return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     const cell = target?.closest<HTMLElement>('[role="gridcell"]')
     if (!target || !cell) return
     // 格內 widget = 可點的事件方塊或「+N」(「+N」的那一天就是 data-calendar-more 的值)
@@ -202,12 +266,15 @@ export function useCalendarMonthKeyboard({
     const current = parseEventDate(dayValue)
     // 隱藏週末時,落點是被藏的日子就往移動方向找最近一個看得見的(nearestShownDay;沒藏時每一天都看得見,原樣回傳)【AI 推導】
     let next: Date
+    // 週數欄可操作時,一週第一個看得見的日子按 ← 到這一週的週數(週數是這一列最左一欄)
+    let toWeek = false
     switch (event.key) {
       case 'ArrowRight':
         next = nearestShownDay(addDays(current, 1), 1, isShown)
         break
       case 'ArrowLeft':
-        next = nearestShownDay(addDays(current, -1), -1, isShown)
+        toWeek = weeksInteractive && startOfDay(current).getTime() === startOfDay(rowFirstShown(current)).getTime()
+        next = toWeek ? current : nearestShownDay(addDays(current, -1), -1, isShown)
         break
       case 'ArrowDown':
         next = nearestShownDay(addDays(current, 7), 1, isShown)
@@ -239,7 +306,8 @@ export function useCalendarMonthKeyboard({
     }
     event.preventDefault()
     event.stopPropagation()
-    moveFocusToDay(next)
+    if (toWeek) moveFocusToWeek(next)
+    else moveFocusToDay(next)
   }
 
   // ── 滑鼠進格那一天(calendar.spec.md「跨日長條」滑過 / 點擊 / 焦點條、「A11y 預設」格內那段)─────────────────────
@@ -254,5 +322,5 @@ export function useCalendarMonthKeyboard({
     entryDayRef.current = at ? dayStopOf(at)?.getAttribute('data-calendar-day') ?? null : null
   }
 
-  return { gridRef, focusedDate, setFocusedDateState, dayStopOf, dayStopByIso, entryDayRef, handleGridKeyDown, handleGridPointerDown }
+  return { gridRef, focusedDate, focusedWeek, setFocusedDateState, setFocusedWeekState, dayStopOf, dayStopByIso, entryDayRef, handleGridKeyDown, handleGridPointerDown }
 }

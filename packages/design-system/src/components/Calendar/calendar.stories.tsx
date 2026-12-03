@@ -424,7 +424,7 @@ export const ManufacturingWeekNumbers: Story = {
     docs: {
       description: {
         story:
-          '`showWeekNumbers`:左側一欄週數,與日期格同一套 —— 週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 格子內距 4 + 24 + 4 + 格線 1;週數怎麼算跟語系(zh-TW 週日起、含 1 月 1 日那一週是第 1 週;en-GB 照 ISO,年底那一週是第 53 週)。週數格不是按鈕、不進 Tab 順序,欄頭「週」可經 `labels.weekNumberHeader` 換字。',
+          '`showWeekNumbers`:左側一欄週數,與日期格同一套 —— 週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 格子內距 4 + 24 + 4 + 格線 1;週數怎麼算跟語系(zh-TW 週日起、含 1 月 1 日那一週是第 1 週;en-GB 照 ISO,年底那一週是第 53 週)。這份排程只有月檢視,週數格不是按鈕、不進 Tab 順序;產品也開了週檢視時,週數是按鈕,點了切到那一週。欄頭「週」可經 `labels.weekNumberHeader` 換字。',
       },
     },
   },
@@ -1522,6 +1522,7 @@ const ENGLISH_LABELS: CalendarLabels = {
   allDay: 'All day',
   allDayCell: (fullDate, count) => `${fullDate}, all day, ${count} ${count === 1 ? 'event' : 'events'}`,
   goToDay: (fullDate) => `${fullDate}, open day view`,
+  goToWeek: (week) => `Week ${week}, open week view`,
   agendaEmpty: 'No events',
 }
 const ENGLISH_EVENTS: CalendarEvent[] = [

@@ -79,6 +79,9 @@
  *           WN5 週數格與日期格同一套【WEEKNUM-BOX(定)】(標準 / 寬鬆密度 × zh-TW 展示 / en-US Inspector 各一格,WN5-{md|lg}-{zh-TW|en-US}):
  *           同一週的兩位數週數框與兩位數日期框比 —— 框寬、框高、框離格左、框離格頂都相同(±0.5)、週數字在框內左右差 ≤ 0.5、
  *           欄寬 = 2 × 4 + 日期框寬 + 格線 1(±0.5)、格線實量 1;兩位數週數 / 日期離格線的值只印不判(日期是比例字寬、週數是等寬數字,差多少看字型)。
+ *           WN6 開了週檢視(Inspector views 月 + 週;BL-004、user 2026-12-04 選「方向鍵走得到」):WN6-btn 5 顆週數鈕、名稱「第 27 週,切到週檢視」、
+ *           停靠點仍只有一個且是日子;WN6-kb 17 步鍵盤路線(← 到週數、← 不動、↑ ↓ 換週含換到 6 月、→ / Home / End 回日子、非第一天 ← 仍到前一天),
+ *           每一步焦點 = 唯一停靠點;WN6-enter 週數鈕 Enter = 7/12–7/18 週檢視;WN6-cell 點週數格空白處 = 7/19–7/25 週檢視。
  *         LD 載入中(展示「切換月份時載入」):LD1 格陣 aria-busy=true;LD2 每格事件區剛好一條高 24、aria-hidden 的骨架、沒有事件列;
  *           LD3 日期名稱不念筆數;LD4 點格內空白仍會開「新增事件」(onDateClick)。
  *         NW 窄寬度(展示「窄視窗(分割畫面)」:行事曆頁在 440 寬的模擬瀏覽器裡、貼邊不加框):NW1 欄寬 ≤ 60 時星期一字、1 號「1」、讀屏名稱照舊;NW2 掃 20 個欄寬(51–70),
@@ -149,7 +152,8 @@
  *       日期名稱改回舊念法(yyyy-MM-dd)、拿掉 aria-current、aria-current 掛在每一天、唯讀格的 aria-label 放回去、唯讀格看得見的日期數字沒有 aria-hidden、唯讀格念不到橫跨過來的長條、
  *       labels 覆寫沒生效(名稱是寫死的預設中文)、跳過被藏日子的邏輯不見(焦點落空)、1 號被藏時沒有停靠點、週末寫死週六日(en-IL 照 en-US 藏)、
  *       星期列的週數欄沒讀同一個欄寬、週數格可聚焦、週數字加粗主色、週數第一週天數寫死 1(en-GB 年底變第 1 週)、
- *       週數欄寬改回 2ch 公式(2026-11-26 前)、週數不放框(直接內距,框縮成字寬)、格陣沒帶 aria-busy、骨架拿掉 aria-hidden、
+ *       週數欄寬改回 2ch 公式(2026-11-26 前)、週數不放框(直接內距,框縮成字寬)、← 到不了週數鈕、週數鈕全部進 Tab 序列、
+ *       週數格只認週數鈕(整格不是目標)、點週數 / 按 Enter 沒切週檢視、格陣沒帶 aria-busy、骨架拿掉 aria-hidden、
  *       載入中照念筆數、載入中格子點不到、窄寬沒接上、門檻改看內容寬(內容回授到量測 → 門檻附近每幀來回跳)、
  *       量欄寬改量畫面寬(祖先縮放時讀到縮小後的寬 → 卡在窄版)、
  *       k 不隨格高變(ResizeObserver 換成不做事的版本再重新掛載;最小高與掃格高各一次)、長條改回逐日方塊、事件列 / 長條沒阻止冒泡(點擊冒到它所在的格子)、
@@ -1450,6 +1454,62 @@ const BLOCKS = {
     }
     const usLg = await open(STORY.inspector, { label: 'Inspector en-US 週數欄 寬鬆密度', args: 'locale:en-US;showWeekNumbers:!true', mutate, density: 'lg' })
     if (usLg) judgeWeekBox('WN5-lg-en-US', await page.evaluate(WEEK_BOX_PROBE))
+    // ── WN6 開了週檢視:週數是按鈕、格陣的一站(calendar.spec.md「Cell 規則」週數欄第二段【Q10b(定)】、「A11y 預設」按鍵表「週數鈕」列;
+    // user 2026-12-04 選「方向鍵走得到」:一週第一個看得見的日子按 ← 到週數、Enter 切週檢視、Home / End 只在日子之間,BL-004)。
+    // Inspector 開在 2026 年 7 月、zh-TW 週日起:各列第一天 6/28、7/5、7/12、7/19、7/26 = 第 27–31 週
+    const WN6_ARGS = 'showWeekNumbers:!true;views[0]:month;views[1]:week'
+    const stopState = () => page.evaluate(() => {
+      const g = document.querySelector('[role="grid"]')
+      const tag = (el) => (el?.hasAttribute('data-calendar-week') ? `W${el.getAttribute('data-calendar-week')}` : el?.getAttribute('data-calendar-day') ?? null)
+      return { stops: g ? [...g.querySelectorAll('[tabindex="0"]')].map(tag) : [], active: tag(document.activeElement), buttons: g?.querySelectorAll('[role="rowheader"] button[data-calendar-week]').length ?? 0 }
+    })
+    if (await open(STORY.inspector, { label: 'Inspector 週數欄 + 週檢視(鍵盤)', args: WN6_ARGS, mutate })) {
+      const s0 = await stopState()
+      const name0 = await axNameOf(`document.querySelector('[role="grid"] [role="rowheader"] button')`)
+      check('WN6-btn', s0.buttons === 5 && name0 === '第 27 週,切到週檢視' && s0.stops.length === 1 && !String(s0.stops[0]).startsWith('W'),
+        `週數鈕 ${s0.buttons} 顆、第一顆名稱「${name0}」、格陣 Tab 停靠點 ${s0.stops.join(' ') || '0 個'}(規格:5 顆、「第 27 週,切到週檢視」、停靠點仍只有一個且是日子)`)
+      // [按鍵, 預期焦點(W = 週數鈕)];每一步也驗「Tab 停靠點剛好一個 = 焦點所在」(roving 不分裂)
+      const route = [['ArrowLeft', 'W2026-07-12'], ['ArrowLeft', 'W2026-07-12'], ['ArrowDown', 'W2026-07-19'], ['ArrowUp', 'W2026-07-12'], ['ArrowRight', '2026-07-12'],
+        ['ArrowLeft', 'W2026-07-12'], ['End', '2026-07-18'], ['Home', '2026-07-12'], ['ArrowRight', '2026-07-13'], ['ArrowLeft', '2026-07-12'], ['ArrowLeft', 'W2026-07-12'],
+        ['Home', '2026-07-12'], ['ArrowLeft', 'W2026-07-12'], ['ArrowUp', 'W2026-07-05'], ['ArrowUp', 'W2026-06-28'], ['ArrowUp', 'W2026-06-21'], ['ArrowDown', 'W2026-06-28']]
+      await page.locator('[role="grid"] [data-calendar-day="2026-07-12"]').focus()
+      const bad = []
+      for (const [key, want] of route) {
+        await page.keyboard.press(key)
+        await frames(3)
+        const s = await stopState()
+        if (s.active !== want || s.stops.length !== 1 || s.stops[0] !== want) bad.push(`${key} → 焦點 ${s.active}、停靠點 ${s.stops.join(' ') || '0 個'}(應 ${want})`)
+      }
+      check('WN6-kb', bad.length === 0, `週數鈕鍵盤 ${route.length} 步(含 6/28 那列往上換到 6 月):${bad.slice(0, 3).join(';') || '全對'}`)
+    }
+    // Enter 在週數鈕上 / 點週數整格 = 切到那一週的週檢視(週檢視欄頭讀屏名稱 = 完整日期)
+    // 週檢視星期列每欄的 aria-label = 完整日期(月格的星期列是星期名,不含「年月日」)
+    const weekShown = () => page.evaluate(() => ({
+      heads: [...document.querySelectorAll('[role="grid"] [role="columnheader"][aria-label]')].map((el) => el.getAttribute('aria-label')).filter((t) => /\d+年\d+月\d+日/u.test(t)),
+    }))
+    const sameWeek = (heads, from, to) => heads.length === 7 && heads[0].includes(from) && heads[6].includes(to)
+    if (await open(STORY.inspector, { label: 'Inspector 週數欄 + 週檢視(Enter)', args: WN6_ARGS, mutate })) {
+      await page.locator('[role="grid"] [data-calendar-day="2026-07-12"]').focus()
+      await page.keyboard.press('ArrowLeft'); await frames(3)
+      await page.keyboard.press('Enter'); await frames(6)
+      const w = await weekShown()
+      check('WN6-enter', sameWeek(w.heads, '2026年7月12日', '2026年7月18日'), `週數鈕按 Enter:欄頭 ${w.heads[0] ?? '無'} … ${w.heads[w.heads.length - 1] ?? '無'}(${w.heads.length} 欄;規格:切到 7/12–7/18 的週檢視)`)
+    }
+    if (await open(STORY.inspector, { label: 'Inspector 週數欄 + 週檢視(點整格)', args: WN6_ARGS, mutate })) {
+      // 點週數格的空白處(格子下緣往上 6,在週數鈕之外):目標是整格,同日期格「命中區」
+      const at = await page.evaluate(() => {
+        // 第 4 列(7/19 那一週)的週數格;依列序找、不靠週數鈕的屬性(突變拿掉屬性時量具仍找得到格子)
+        const rh = document.querySelectorAll('[role="grid"] [role="rowheader"]')[3]
+        const r = rh?.getBoundingClientRect(), b = rh?.firstElementChild?.getBoundingClientRect()
+        return r && b ? { x: r.left + r.width / 2, y: r.bottom - 6, outside: r.bottom - 6 > b.bottom } : null
+      })
+      if (!at?.outside) instrumentFails.push({ cell: 'WN6-cell', detail: `週數格下緣不在週數鈕之外(${JSON.stringify(at)})` })
+      else {
+        await page.mouse.click(at.x, at.y); await frames(6)
+        const w = await weekShown()
+        check('WN6-cell', sameWeek(w.heads, '2026年7月19日', '2026年7月25日'), `點週數格空白處:欄頭 ${w.heads[0] ?? '無'} … ${w.heads[w.heads.length - 1] ?? '無'}(規格:切到 7/19–7/25 的週檢視)`)
+      }
+    }
   },
   // ── 載入中(calendar.spec.md「狀態與邊界案例」載入中【Q11(定);一條 / 仍可操作 / 名稱不念筆數 = AI 推導】)──
   async loading(mutate) {
@@ -3234,6 +3294,15 @@ const MUTANTS = [
   { name: '週數不放框(直接內距)', block: 'weekNumbers', expect: ['WN5-lg-zh-TW', 'WN5-md-zh-TW', 'WN5-md-en-US', 'WN5-lg-en-US'],
     css: '[role="rowheader"] > * { min-width: 0 !important; }' },
   { name: '週數格可聚焦(進了 Tab 序列)', block: 'weekNumbers', expect: ['WN2'], dom: () => document.querySelectorAll('[role="rowheader"]').forEach((r) => r.setAttribute('tabindex', '0')) },
+  // WN6(開了週檢視,週數是按鈕;BL-004):2026-12-04 前的鍵盤 = ← 從一週第一天走到前一天,到不了週數 → 鍵盤路線與 Enter 那一格都紅
+  { name: '← 到不了週數鈕(一週第一天按 ← 被吞)', block: 'weekNumbers', expect: ['WN6-kb', 'WN6-enter'], dom: () => document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' && document.activeElement?.hasAttribute('data-calendar-day')) { e.preventDefault(); e.stopImmediatePropagation() }
+  }, true) },
+  { name: '週數鈕全部進 Tab 序列(roving 分裂)', block: 'weekNumbers', expect: ['WN6-btn', 'WN6-kb'], dom: () => document.querySelectorAll('[role="rowheader"] button').forEach((b) => b.setAttribute('tabindex', '0')) },
+  { name: '週數格只認週數鈕(整格不是目標)', block: 'weekNumbers', expect: ['WN6-cell'], css: '[role="rowheader"] { pointer-events: none !important; } [role="rowheader"] button { pointer-events: auto !important; }' },
+  { name: '點週數 / 按 Enter 沒切週檢視', block: 'weekNumbers', expect: ['WN6-enter', 'WN6-cell'], dom: () => document.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('[role="rowheader"]')) e.stopPropagation()
+  }, true) },
   { name: '週數字加粗、主色', block: 'weekNumbers', expect: ['WN3'], css: '[role="rowheader"] { font-weight: 500 !important; color: var(--color-foreground, #000) !important; }' },
   // firstWeekContainsDate 寫死 1:en-GB 年底那一列(含 1/1)變成第 1 週(模擬元件算錯時畫出來的數字)
   { name: '週數第一週天數寫死 1(en-GB 年底那列變第 1 週)', block: 'weekNumbers', expect: ['WN4-en-GB'], after: () => {

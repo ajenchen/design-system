@@ -61,6 +61,11 @@ interface CalendarMonthGridProps {
   /** 目前的鍵盤停靠點(roving tabindex);焦點用任何方式落到某一天都同步過去 */
   focusedDate: Date
   onDayFocus: (date: Date) => void
+  /** 停靠點在某一週的週數鈕上(那一週第一個看得見的日子 yyyy-MM-dd);null = 停靠點是 focusedDate 那一天 */
+  focusedWeek: string | null
+  onWeekFocus: (week: string) => void
+  /** 點週數(整格或週數鈕)= 切到那一週的週檢視;null = 週數不是按鈕(沒開週檢視,calendar.spec.md「Cell 規則」週數欄) */
+  onGoToWeek: ((date: Date) => void) | null
   /** 點格內空白 / 日期鈕 = 在這天新增;null = readOnlyDates(格子不接點擊、停靠點改成格子本身) */
   onDateClick: ((date: Date, details: { allDay: boolean }) => void) | null
   dayStopOf: (cell: HTMLElement) => HTMLElement | null
@@ -84,7 +89,7 @@ interface CalendarMonthGridProps {
 export function CalendarMonthGrid({
   gridRef, weeksGridRef, framed, loading, monthTitle, labels, onGridKeyDown: handleGridKeyDown, onGridPointerDown: handleGridPointerDown,
   gridTemplateColumns, showWeekNumbers, weekdays, narrow, weeks, weekCount, monthLayout, refDate, today: resolvedToday, dayLabel, formatters,
-  focusedDate, onDayFocus: setFocusedDateState, onDateClick, dayStopOf, dayStopByIso, eventText, eventModeOf, eventColorOf, barOf, renderEventTile,
+  focusedDate, onDayFocus: setFocusedDateState, focusedWeek, onWeekFocus, onGoToWeek, onDateClick, dayStopOf, dayStopByIso, eventText, eventModeOf, eventColorOf, barOf, renderEventTile,
   detailOpenIn, moreListDay, setMoreListDay, moreLabel, columnWidth, moreListMaxHeight, normalizedEvents, locale,
 }: CalendarMonthGridProps) {
   // 可點與否只看明示的 readOnlyDates(Calendar 本體傳 null);M23(f)
@@ -157,17 +162,41 @@ export function CalendarMonthGrid({
                   // 週數放在與日期框同一個盒裡(DATE_BOX_LAYOUT:24 × 24 起、置中)、盒在格子左上 → 盒離格左 4、離格頂 4,與日期框相同;
                   // 欄寬 = 4 + 24 + 4 + 格線(--calendar-week-number-w)→ 盒剛好填滿內容框,週數在欄裡置中,離格線與日期數字同一套算法(內距 4 + 在 24 的框裡置中)。
                   // 字樣照【Q10b(定)】:一般字重、fg-secondary;等寬數字(1–53 每一個兩位數同寬)。格線跟日期格同一套(右 / 下各一條,最後一週不畫下線)【AI 推導】。
-                  // rowheader【AI 推導】:不是操作目標 —— 沒有 tabIndex、不進 roving 停靠點,第一段不可點;名稱 labels.weekNumber(「第 27 週」)。
+                  // rowheader【AI 推導】:名稱 labels.weekNumber(「第 27 週」)。沒開週檢視 = 不是操作目標(沒有 tabIndex、不進 roving 停靠點)。
+                  // 開了週檢視(onGoToWeek)= 第二段【Q10b(定)】點了切到那一週的週檢視,寫法同日期格【AI 推導,同「命中區」】:目標是整格(手形游標、
+                  // 整格 onClick,落在週數鈕上的由鈕自己做 —— CALENDAR_OWN_CLICK,不擋冒泡),週數鈕 = 鍵盤入口 + 焦點框幾何、沒有滑過樣式;
+                  // 週數鈕是格陣 roving 的一站(data-calendar-week;按鍵在 ./calendar-month-keyboard.ts,user 2026-12-04 選「方向鍵走得到」)。
                   <div
                     role="rowheader"
                     aria-label={labels.weekNumber(week.number)}
+                    {...(onGoToWeek && {
+                      onClick: (e: React.MouseEvent<HTMLDivElement>) => {
+                        if (!pressLandedInDom(e) || pressLandedOnInner(e, CALENDAR_OWN_CLICK)) return
+                        onGoToWeek(week.visibleDays[0])
+                      },
+                    })}
                     className={cn(
                       'flex items-start justify-start p-[var(--calendar-gap)] text-body font-normal text-fg-secondary tabular-nums',
                       'border-r border-b border-divider',
                       framed && rowIdx === weekCount - 1 && 'border-b-0',
+                      onGoToWeek && 'cursor-pointer',
                     )}
                   >
-                    <span className={DATE_BOX_LAYOUT}>{week.number}</span>
+                    {onGoToWeek ? (
+                      <button
+                        type="button"
+                        data-calendar-week={format(week.visibleDays[0], 'yyyy-MM-dd')}
+                        tabIndex={focusedWeek === format(week.visibleDays[0], 'yyyy-MM-dd') ? 0 : -1}
+                        aria-label={labels.goToWeek(week.number)}
+                        onFocus={() => onWeekFocus(format(week.visibleDays[0], 'yyyy-MM-dd'))}
+                        onClick={() => onGoToWeek(week.visibleDays[0])}
+                        className={cn(DATE_BOX_LAYOUT, 'rounded-full cursor-pointer')}
+                      >
+                        {week.number}
+                      </button>
+                    ) : (
+                      <span className={DATE_BOX_LAYOUT}>{week.number}</span>
+                    )}
                   </div>
                 )}
                 {week.visibleDays.map((date, colIdx) => {
@@ -205,7 +234,7 @@ export function CalendarMonthGrid({
                     // APG Date Picker Dialog 逐字:「only one button in the calendar grid is in the Tab sequence」
                     //(https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)。
                     'data-calendar-day': iso,
-                    tabIndex: isSameDay(date, focusedDate) ? 0 : -1,
+                    tabIndex: focusedWeek === null && isSameDay(date, focusedDate) ? 0 : -1,
                     // 焦點用任何方式落到某一天(Tab 進來 / 滑鼠點 / 程式化)都把停靠點同步過去,
                     // 免得下次 Tab 回來停在別天。
                     onFocus: () => setFocusedDateState(date),

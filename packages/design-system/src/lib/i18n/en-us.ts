@@ -142,6 +142,7 @@ export const EN_US_LABELS = {
     detailTitle: 'Title',
     event: (title, when, allDay) => `${title}, ${when}${allDay ? ', all day' : ''}`,
     goToDay: (fullDate) => `${fullDate}, go to day view`,
+    goToWeek: (week) => `Week ${n(week)}, go to week view`,
     grid: (monthTitle) => `Month calendar, ${monthTitle}`,
     more: (fullDate, count) => `${fullDate}, ${n(count)} more ${count === 1 ? 'event' : 'events'}`,
     moreListClose: 'Close',

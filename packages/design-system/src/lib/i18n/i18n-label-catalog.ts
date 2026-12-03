@@ -114,6 +114,7 @@ export interface I18nLabelCatalog {
     detailTitle: string
     event: (title: string, when: string, allDay: boolean) => string
     goToDay: (fullDate: string) => string
+    goToWeek: (week: number) => string
     grid: (monthTitle: string) => string
     more: (fullDate: string, count: number) => string
     moreListClose: string

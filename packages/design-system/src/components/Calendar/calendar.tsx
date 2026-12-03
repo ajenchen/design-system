@@ -426,8 +426,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // ── Grid 鍵盤(roving tabindex、格導覽、格內導覽、進格那一天;住 ./calendar-month-keyboard.ts)──
   // 今天 00:00 的毫秒數(primitive;理由見該檔 anchorDate 的相依)—— 週 / 日 / 議程的「今天」也讀這一個
   const todayDayMs = startOfDay(resolvedToday).getTime()
-  const { gridRef, focusedDate, setFocusedDateState, dayStopOf, dayStopByIso, entryDayRef, handleGridKeyDown, handleGridPointerDown } = useCalendarMonthKeyboard({
-    days, refDate, setRefDate, todayDayMs, isShown, resolvedWeekStartsOn, datesInteractive,
+  // 月檢視週數欄的週數是按鈕:有週數欄、而且開了週檢視(沒停用)才是 —— 點了切到那一週的週檢視【Q10b(定)】,同週檢視日期鈕看有沒有開日檢視(D19)
+  const weeksInteractive = showWeekNumbers && view === 'month' && enabledViews.includes('week')
+  const { gridRef, focusedDate, focusedWeek, setFocusedDateState, setFocusedWeekState, dayStopOf, dayStopByIso, entryDayRef, handleGridKeyDown, handleGridPointerDown } = useCalendarMonthKeyboard({
+    days, refDate, setRefDate, todayDayMs, isShown, resolvedWeekStartsOn, datesInteractive, weeksInteractive,
   })
 
   // ── 「+N」清單開在哪一天(calendar.spec.md「「+N」清單浮層」)──────────────────────────────────────────────
@@ -490,6 +492,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const goToDay = view === 'week' && enabledViews.includes('day')
     ? (date: Date) => { setRefDate(startOfDay(date)); setView('day') }
     : null
+  // 月檢視的週數鈕(weeksInteractive 才有):切到那一週(date = 那一週第一個看得見的日子)的週檢視
+  const goToWeek = weeksInteractive ? (date: Date) => { setRefDate(startOfDay(date)); setView('week') } : null
   // 現在時間線的時刻(calendar-views.spec.md「現在時間線」):釘了 today 就用它(範例與閘可重現),否則每分鐘重取
   const [clockMs, setClockMs] = React.useState(() => Date.now())
   const timeView = view === 'week' || view === 'day'
@@ -594,6 +598,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           formatters={formatters}
           focusedDate={focusedDate}
           onDayFocus={setFocusedDateState}
+          focusedWeek={focusedWeek}
+          onWeekFocus={setFocusedWeekState}
+          onGoToWeek={goToWeek}
           onDateClick={datesInteractive ? onDateClick : null}
           dayStopOf={dayStopOf}
           dayStopByIso={dayStopByIso}

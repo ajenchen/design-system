@@ -251,6 +251,8 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   allDayCell: (fullDate: string, eventCount: number) => string
   /** 週檢視星期列的日期鈕(點了切到那一天的日檢視)的讀屏名稱 */
   goToDay: (fullDate: string) => string
+  /** 月檢視週數鈕(有開週檢視時;點了切到那一週的週檢視,calendar.spec.md「Cell 規則」週數欄)的讀屏名稱 */
+  goToWeek: (week: number) => string
   /** 議程整段沒有事件時的字【Q11(定)】 */
   agendaEmpty: string
 }
@@ -303,6 +305,7 @@ const DEFAULT_LABELS: CalendarLabels = {
   allDay: '全天',
   allDayCell: (fullDate, eventCount) => `${fullDate},全天,${eventCount} 個事件`,
   goToDay: (fullDate) => `${fullDate},切到日檢視`,
+  goToWeek: (week) => `第 ${week} 週,切到週檢視`,
   agendaEmpty: '沒有事件',
 }
 
@@ -362,7 +365,9 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 左側週數欄(預設關;calendar.spec.md「Cell 規則」週數欄【Q10(定)、Q10b(定)】)。週數 = 該週第一天的 date-fns `getWeek`,
    * 週起始日 = 本元件解析後的那一個、第一週至少幾天跟語系(`lib/date-locale.ts` `resolveFirstWeekMinDays`,CLDR `minDays`)——
-   * 年底那一週 en-GB 是第 53 週、en-US 是第 1 週。週數格與欄頭不是操作目標(不進格陣的 Tab 停靠點,第一段不可點);字串在 `labels`。
+   * 年底那一週 en-GB 是第 53 週、en-US 是第 1 週。欄頭不是操作目標;週數格在沒開週檢視時也不是,
+   * 開了週檢視(`views` 含 `week`)時週數是按鈕(名稱 `labels.goToWeek`):點整格或按 Enter 切到那一週的週檢視,一週第一個看得見的日子按 ← 走得到它
+   * (calendar.spec.md「A11y 預設」週數鈕列;user 2026-12-04 選「方向鍵走得到」)。字串在 `labels`。
    */
   showWeekNumbers?: boolean
 

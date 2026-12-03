@@ -8,7 +8,7 @@
 
 ## 實作狀態
 
-0.1.0-beta.154 第一批:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換。**第二批(未做,BL-004)**:拖選新增(拖選中的樣子已定,見「選取與拖拉」)、時間格跨天拖(開工前補一手研究,研究第五節)、顯示用時區 `timeZone`(D14)、月檢視週數點了切週檢視【Q10b(定)】。
+0.1.0-beta.154 第一批:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換。**第二批(未做,BL-004)**:拖選新增(拖選中的樣子已定,見「選取與拖拉」)、時間格跨天拖(開工前補一手研究,研究第五節)、顯示用時區 `timeZone`(D14);月檢視週數點了切週檢視【Q10b(定)】0.1.0-beta.160 已做(`calendar.spec.md`「Cell 規則」週數欄、「A11y 預設」週數鈕列)。
 
 ## API(第二段新增)
 
@@ -35,7 +35,7 @@
   | `scrollTime` | 本元件 `eventTimeFormat` 的 `*Time` 寫法 | FullCalendar `scrollTime`(<https://fullcalendar.io/docs/scrollTime>)、Mantine `startScrollTime`(<https://mantine.dev/schedule/week-view/>) | 無 |
   | `agendaDayCount` | DS「數量」參數用 `*Count`(`Skeleton` `count` 這類) | MUI X `viewConfig.agenda.dayCount`(<https://mui.com/x/react-scheduler/event-calendar/preferences/>);Syncfusion `agendaDaysCount`(<https://unpkg.com/@syncfusion/ej2-schedule@35.1.46/src/schedule/base/schedule-model.d.ts>) | 無 |
 
-- `labels` 新增的鍵(預設繁中,逐鍵可覆寫):檢視名 `viewMonth` / `viewWeek` / `viewDay` / `viewAgenda`(「月 / 週 / 日 / 議程」,`../SegmentedControl/segmented-control.spec.md:47`)、切換鈕組名 `viewSwitch`、各檢視 ‹ › 的名稱(`weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `agendaPrev` / `agendaNext`;月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`)、導覽區名稱 `viewNav`、格陣 / 清單名稱 `weekGrid` / `dayGrid` / `agenda`、時段 `slot`、全天列 `allDay` / `allDayCell`、欄頭日期鈕 `goToDay`、議程空白 `agendaEmpty`(「沒有事件」【Q11(定)】)。時間格的「+N」讀屏名稱沿用 `more`(日期段多帶時間範圍)。
+- `labels` 新增的鍵(預設繁中,逐鍵可覆寫):檢視名 `viewMonth` / `viewWeek` / `viewDay` / `viewAgenda`(「月 / 週 / 日 / 議程」,`../SegmentedControl/segmented-control.spec.md:47`)、切換鈕組名 `viewSwitch`、各檢視 ‹ › 的名稱(`weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `agendaPrev` / `agendaNext`;月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`)、導覽區名稱 `viewNav`、格陣 / 清單名稱 `weekGrid` / `dayGrid` / `agenda`、時段 `slot`、全天列 `allDay` / `allDayCell`、欄頭日期鈕 `goToDay`、月檢視週數鈕 `goToWeek`(0.1.0-beta.160)、議程空白 `agendaEmpty`(「沒有事件」【Q11(定)】)。時間格的「+N」讀屏名稱沿用 `more`(日期段多帶時間範圍)。
 
 ## 工具列(各檢視)【AI 推導,除非另標】
 

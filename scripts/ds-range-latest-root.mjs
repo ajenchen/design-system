@@ -10,7 +10,7 @@
  *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
  *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
  *        harness 閘 → 指名那一支。
- *   綠: 修後原始碼 + 同一棵樹 → 14 支全綠(對照列全程綠);歸類齊全時 `--check` 綠。不是抽籤:每支閘各自的判定與對照組照它自己的
+ *   綠: 修後原始碼 + 同一棵樹 → lane 每一支全綠(支數以 RANGE_LATEST_LANE 為準、執行時印出,檔頭不寫死;對照列全程綠);歸類齊全時 `--check` 綠。不是抽籤:每支閘各自的判定與對照組照它自己的
  *        @gate-contract(重複跑結果恆等的那些照它們自己的綠);本檔只彙總結束碼,不自己算任何量測值。版本會隨上游發版移動 ——
  *        那正是這條 lane 要量的(印出關鍵套件解析版本與鎖檔版本對照,寫進 --out/range-latest-versions.json,紅的時候對得出是哪一版)。
  *

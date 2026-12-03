@@ -438,7 +438,7 @@ const ALLOWED_STOPS = {
   'lib/focusable-disabled.ts': { n: 1, why: '同上(blockActivation,可聚焦的停用控件)' },
   'patterns/resize-handle/resize-handle.tsx': { n: 2, why: 'pointerdown 隔離只在 consumer 開 isolatePointerDown(DataTable 欄寬:不讓 dnd-kit 欄位拖曳搶到;拖把手不是點擊)+ 鍵盤(←/→ 不冒泡到排序 / 欄位拖曳)' },
   'components/Calendar/calendar-event-piece.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
-  'components/Calendar/calendar-month-keyboard.ts': { n: 3, why: '鍵盤(月格方向鍵 / Enter):不是 click' },
+  'components/Calendar/calendar-month-keyboard.ts': { n: 4, why: '鍵盤(月格方向鍵 / Enter / F2、週數鈕的方向鍵 BL-004):不是 click' },
   'components/Calendar/calendar-time-grid.tsx': { n: 4, why: '鍵盤(時間格方向鍵 / Enter):不是 click' },
   'components/Coachmark/coachmark.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
   'components/DataTable/data-table.tsx': { n: 1, why: '鍵盤(編輯中的 Tab,handleEditTab):不是 click' },
