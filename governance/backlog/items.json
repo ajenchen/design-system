@@ -432,10 +432,11 @@
         "quote": "先不決定,之後再說",
         "ref": "tmp/wip-2026-11-25-backup/notes/decisions/round5-answers.md:8(第五輪 C5)"
       },
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "f7f55380",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):仍卡在 user(「先不決定,之後再說」,不主動問):git grep IconBox 於 packages/design-system/src → 0 筆",
-        "packages/design-system/src 沒有 IconBox(git grep 0 筆)"
+        "packages/design-system/src 沒有 IconBox(git grep 0 筆)",
+        "0.1.0-beta.160 37d9823f7(backlog --check 時機保留閘 timingHoldWithoutUserHold):本項 userHold(user 2026-11-26「先不決定,之後再說」)是閘的真實正本對照之一 —— 全部拿掉 userHold 時只命中 BL-010 / BL-011;本項狀態不變、仍 blocked"
       ],
       "order": 9,
       "orderReason": "你說「先不決定,之後再說」;放在最後、不主動問"
