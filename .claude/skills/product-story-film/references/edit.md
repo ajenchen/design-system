@@ -230,10 +230,10 @@ bash scripts/tests/golden_prepare.sh <舊引擎資料夾> <新引擎資料夾> <
 bash scripts/tests/golden_engine.sh <out>/old <out>/new             # 定格、cue 都要完全相同；其他故事照自己的尺寸出定格
 ```
 
-舊引擎資料夾可以從 git 取：`git archive <改之前的 commit> -- <skill>/assets/engine | tar -x -C <dir>`。刻意改畫面的引擎修改，用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格和理由（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。不開瀏覽器的部分（總格數、cue 清單、camlint 報告、原地淡入淡出清單）由 `node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`（在 repo 根目錄跑）對照 `assets/engine/test/example-story.golden.json`，設計系統 repo 的 CI 每個 PR 都跑。
+舊引擎資料夾可以從 git 取：`git archive <改之前的 commit> -- <skill>/assets/engine | tar -x -C <dir>`。在設計系統 repo 裡可以一行做完，不另裝套件：`bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/golden_check.sh <空資料夾> [改之前的 commit]`（在 repo 根目錄跑，要先 `npm ci`；預設基準是引擎和故事分開之前的 f7f55380a）。它讓兩邊都用 repo 根的 node_modules（`golden_prepare.sh` 的 `GOLDEN_DEPS`；字型的 `@import` 兩邊一樣拿掉），比完再跑一次對照組：引擎整個畫面移 1px，必須被判成定格不同。兩邊用的是同一套相依（repo 的 React 18、沒有 `@fontsource`），所以它證明的是「引擎的修改沒改到畫面」，不是片子用引擎自己的鎖檔時的長相；設計系統 repo 的 CI 每個 PR 都跑。刻意改畫面的引擎修改，用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格和理由（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。不開瀏覽器的部分（總格數、cue 清單、camlint 報告、原地淡入淡出清單）由 `node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`（在 repo 根目錄跑）對照 `assets/engine/test/example-story.golden.json`，設計系統 repo 的 CI 每個 PR 都跑。
 
 1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
-2. **已完成（2026-12-04）**：故事、鏡頭清單、矩形、`TAKES`、`CUTOUTS`、回顧的影格搬進 `story/example.story.ts`；開場大字、湧入、回顧、片尾寫死的內容改成故事給的參數；「被淹沒」搬到 `story/custom/bury.tsx`。驗證：範例故事 3676 格逐格比對（不開瀏覽器，React 伺服器端算出的畫面結構加上每一個 canvas 繪圖指令）跟分開之前完全相同；對照組：回顧的一格移 1px，312 格被抓到不同。真瀏覽器的逐像素 golden test 要在能開 Chromium 的環境跑（上面三行指令）。
+2. **已完成（2026-12-04）**：故事、鏡頭清單、矩形、`TAKES`、`CUTOUTS`、回顧的影格搬進 `story/example.story.ts`；開場大字、湧入、回顧、片尾寫死的內容改成故事給的參數；「被淹沒」搬到 `story/custom/bury.tsx`。驗證：範例故事 3676 格逐格比對（不開瀏覽器，React 伺服器端算出的畫面結構加上每一個 canvas 繪圖指令）跟分開之前完全相同；對照組：回顧的一格移 1px，312 格被抓到不同。真瀏覽器的逐像素 golden test 由設計系統 repo 的 CI 每個 PR 跑（`golden_check.sh`，基準是分開之前的引擎）；要在別的地方跑，用上面的指令。
 3. **已完成（2026-12-04）**：`cutCues` 只看故事（`core/cues.ts`）；被排除的 mark、打字的範圍都寫在故事的 `cues`。各個 mark 配什麼音效交給 `sound.sfx`，配樂讀 `sound.music`（sound.md）。驗證：範例故事的總格數、112 個 cue、camlint 報告、4 個原地淡入淡出，跟分開之前逐字相同；配樂與音效重算，WAV 跟分開之前逐位元組相同。
 4. 用一個新情境（另一種類型的產品），只做到風格定格和素材審查表為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿。還沒做：等第一支用這個引擎的新片實跑。
 

@@ -7,9 +7,16 @@ its rAF timestamp, as in self_clocked/index.html):
   locked   one rAF per output frame at its own timestamp (what capture.cjs records): 10 px every frame -> the judge must
            refuse to call it caught (exit 1); otherwise "caught" would be a judgement that is never anything else
 
-保證: self_clocked.sh 的突變對照組(拿掉 rAF 鎖)真的會被判紅,而且只有在 page.clock 的雙步出現時才算抓到
-紅: 雙步那一份沒被判成抓到,或鎖住的那一份被判成抓到 → FAIL、exit 1
-綠: 兩份都判對 → ALL OK、exit 0
+and the read-only judgement of the layout check (check_self_clocked.py --readonly, BL-216 (7c)) on four synthetic takes
+(on, on2, off, write) per case: the proof passes only when on = on2 = off file for file, the check ran inside the take,
+the off take ran none, and the writing copy differs from the first check on and never before; each way it can be wrong
+(the check writes, the capture does not repeat itself, no check ran, the off take still checked, the writing copy not
+caught or differing before any check, no frames, a frame missing) must be red.
+
+保證: self_clocked.sh 的突變對照組(拿掉 rAF 鎖)真的會被判紅,而且只有在 page.clock 的雙步出現時才算抓到;
+      「版面體檢只讀不寫」的判定只在開 = 開 = 關逐檔相同、而寫畫面的突變從第一次體檢起才不同時判過,其餘每一種壞法都判紅
+紅: 雙步那一份沒被判成抓到,或鎖住的那一份被判成抓到;只讀判定把任一種壞法判成通過,或把好的判成不通過 → FAIL、exit 1
+綠: 每一份都判對 → ALL OK、exit 0
 
 Needs numpy and Pillow.     python3 -I scripts/tests/test_self_clocked_judge.py <empty scratch dir>
 """
@@ -43,6 +50,57 @@ def write_take(d, positions):
     return take
 
 
+RO_FRAMES, RO_CHECKS = 30, [10, 20]
+
+
+def ro_frame(i, dot):
+    im = Image.new('RGB', (96, 54), (255, 255, 255))
+    dr = ImageDraw.Draw(im)
+    dr.rectangle([(i * 3) % 90, 20, (i * 3) % 90 + 4, 34], fill=(0, 0, 0))  # something moving, as on index.html
+    if dot:
+        dr.rectangle([0, 0, 3, 3], fill=(255, 0, 0))
+    return im
+
+
+def ro_take(d, dots=(), n=RO_FRAMES, checks=RO_CHECKS, off=False):
+    take = os.path.join(d, 'take_layout_readonly')
+    os.makedirs(take, exist_ok=True)
+    for i in range(n):
+        ro_frame(i, i in dots).save(os.path.join(take, f'f{i:05d}.jpg'), quality=90)
+    lay = {'checks': [], 'findings': [], 'failed': [], 'off': True} if off else \
+        {'checks': [{'at': f'm{f}', 'frame': f} for f in checks] + [{'at': 'end', 'frame': n}], 'findings': [], 'failed': []}
+    json.dump({'name': 'take_layout_readonly', 'fps': 60, 'dpr': 1, 'layout': lay}, open(os.path.join(take, 'meta.json'), 'w'))
+    return take
+
+
+def readonly_cases(out):
+    after = range(RO_CHECKS[0], RO_FRAMES)
+    good = {'on': {}, 'on2': {}, 'off': {'off': True}, 'write': {'dots': after}}
+    cases = {  # name: (overrides of the four takes, exit wanted)
+        'proven': ({}, 0),
+        'the check writes': ({'off': {'dots': [12]}}, 1),
+        'the capture does not repeat itself': ({'on2': {'dots': [3]}}, 1),
+        'no check ran': ({'on': {'checks': []}}, 1),
+        'the off take still checked': ({'off': {'off': False}}, 1),
+        'the writing copy is not caught': ({'write': {'dots': ()}}, 1),
+        'the writing copy differs before any check': ({'write': {'dots': range(5, RO_FRAMES)}}, 1),
+        'no frames': ({'on': {'n': 0}, 'on2': {'n': 0}, 'off': {'n': 0}, 'write': {'n': 0}}, 1),
+        'a frame missing': ({'off': {'n': RO_FRAMES - 1}}, 1),
+    }
+    bad = 0
+    for name, (over, want) in cases.items():
+        base = os.path.join(out, 'readonly', name.replace(' ', '-'))
+        dirs = [ro_take(os.path.join(base, k), **{**good[k], **over.get(k, {})}) for k in ('on', 'on2', 'off', 'write')]
+        r = subprocess.run([sys.executable, '-I', JUDGE, '--readonly', *dirs], capture_output=True, text=True)
+        fails = [ln.strip() for ln in r.stdout.splitlines() if ln.strip().startswith('FAIL')]
+        ok = r.returncode == want
+        bad += not ok
+        print(f'  {"ok" if ok else "FAIL":4} read only, {name}: exit {r.returncode} (want {want})' + (f'  {fails[0][:150]}' if fails else ''))
+        if r.stderr.strip():
+            print('       ' + r.stderr.strip().splitlines()[-1])
+    return bad
+
+
 def main():
     out = sys.argv[1]
     t0 = 1000.0  # virtual ms of the first frame
@@ -63,6 +121,7 @@ def main():
         print(f'  {"ok" if ok else "FAIL":4} {name}: exit {r.returncode} (want {want})  {line}')
         if r.stderr.strip():
             print('       ' + r.stderr.strip().splitlines()[-1])
+    bad += readonly_cases(out)
     print('ALL OK' if not bad else f'{bad} FAILED')
     sys.exit(1 if bad else 0)
 

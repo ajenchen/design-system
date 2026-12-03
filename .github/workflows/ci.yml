@@ -2539,7 +2539,9 @@ jobs:
     # 放進 verify-static 會把 apt 安裝與 3 倍解析度實拍(約 1600 張 4320×2430 影格)疊進一個 15 分上限、已經很滿的 job。
     # 相依:ffmpeg、python3-numpy、python3-pil 從 Ubuntu 簽章過的套件庫裝(同 container-closed-git 的 apt 做法;不從 PyPI 裝,
     # 沒有新的未鎖版本來源)。牆鐘(估,首次 CI 讀回後改成實測):準備約 3 分(簽出 / Node / 安裝 / apt / Chromium)、
-    # 不開瀏覽器的自測約 1.5 分(本機 55 秒)、實拍四段 + 突變一段約 1600 張 3 倍影格 + 判定,約 6–12 分 → 合計約 11–17 分,上限 25。
+    # 不開瀏覽器的自測約 1.5 分(本機 67 秒)、實拍四段 + 突變一段約 1600 張 3 倍影格 + 判定,約 6–12 分、
+    # 版面體檢只讀的四段 1 倍實拍(各 80 格)約 1 分、引擎 golden(兩次準備 + 新舊各 30 張定格 + 直式 4 張 + 對照組 2×3 張)約 3–5 分
+    # → 合計約 15–23 分,上限 25(讀回若逼近上限,golden 那一步整步搬成自己的 job,照 verify-browser-sweeps 拆 job 的先例)。
     name: Verify browser(product film skill real capture + media self-tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2599,11 +2601,24 @@ jobs:
       #   突變 mutant(capture.cjs 的複本拿掉 rAF 那一道鎖,self_clocked/make_mutant.cjs)= 「故意讓一個自己有時鐘的動畫不鎖」:
       #   fixed 那一條規則必須在它身上紅,而且紅的原因是 page.clock 每 24 格的雙步(由虛擬時間決定,與機器快慢無關);
       #   版面體檢 layout(BL-216 (7c),self_clocked/layout.html):只有刻意設計的畫面時 0 個 error,頁面故意做壞後溢出 / 截斷 / 裁切 /
-      #   重疊 / 破圖 / 未攔截錯誤逐一被點名(filmcheck layout exit 1)。
+      #   重疊 / 破圖 / 未攔截錯誤逐一被點名(filmcheck layout exit 1);
+      #   版面體檢只讀不寫(BL-216 (7c),self_clocked/take_layout_readonly):同一個 take 體檢開兩次、關一次(CAPTURE_LAYOUT=0),
+      #   每張 f*.jpg 逐位元組相同(開兩次不同 = 量具失效,也是紅);體檢會寫畫面的突變版(make_mutant layout-write)必須從第一個 mark 起不同。
+      - name: Install Chromium for the film lanes
+        run: npx --no-install playwright install chromium
+
       - name: Product film skill real capture (browser)
         run: |
-          npx --no-install playwright install chromium
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/self_clocked.sh "$RUNNER_TEMP/self-clocked"
+
+      # 剪輯引擎的 golden(BL-216 驗收「golden 逐像素相同」):基準 commit(引擎與故事分開之前,f7f55380a = 0.1.0-beta.159)的引擎
+      # 對這個 checkout 的引擎,兩邊都用 repo 根的 node_modules(不另裝引擎鎖檔的套件:兩邊同一套 React 18 / Vite / Tailwind,
+      # 字型 @import 兩邊一樣拿掉),範例故事 30 張定格逐像素相同、cue 清單逐位元組相同、9:16 範例照自己的尺寸畫得出來;
+      # 對照組 = 這個引擎整個畫面移 1px,必須被判成定格不同(比對本身會紅的證明)。golden_check 包了準備、比對與對照組。
+      - name: Product film engine golden (pixel for pixel, on the repo's node_modules)
+        if: success() || failure()
+        run: |
+          bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/golden_check.sh "$RUNNER_TEMP/film-golden"
 
       - name: Preserve the film capture logs and judgements
         if: always()
@@ -2615,6 +2630,10 @@ jobs:
             ${{ runner.temp }}/self-clocked/*/*/meta.json
             ${{ runner.temp }}/self-clocked/*/*.cadence.json
             ${{ runner.temp }}/self-clocked/*.report.json
+            ${{ runner.temp }}/film-golden/*.log
+            ${{ runner.temp }}/film-golden/*/*/golden-*.txt
+            ${{ runner.temp }}/film-golden/*/*/golden-*/stills.log
+            ${{ runner.temp }}/film-golden/*/*/golden-diff/**
           if-no-files-found: ignore
           retention-days: 14
 

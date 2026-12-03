@@ -167,7 +167,7 @@ python3 scripts/filmcheck.py events cap/out/<take>
 python3 scripts/filmcheck.py layout cap/out            # 全部的 take；也可以給單一個 take 資料夾
 ```
 
-`capture.cjs` 在每個 `c.mark()` 和每段結尾，用 DOM 唯讀檢查一次畫面（只讀樣式和位置，不改畫面，所以影格跟沒檢查時一樣），寫進 take 的 `meta.json`（`layout`）。`layout` 子命令把它列出來，每一列寫出元素、文字、在哪幾個 mark 看到：
+`capture.cjs` 在每個 `c.mark()` 和每段結尾，用 DOM 唯讀檢查一次畫面（只讀樣式和位置，不改畫面，所以影格跟沒檢查時一樣；設計系統 repo 的 CI 每個 PR 用 `scripts/tests/self_clocked.sh` 證明：同一個 take 體檢開、關各拍一次，每張影格逐位元組相同），寫進 take 的 `meta.json`（`layout`）。`layout` 子命令把它列出來，每一列寫出元素、文字、在哪幾個 mark 看到：
 
 | 等級 | 種類 |
 |---|---|

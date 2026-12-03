@@ -10,6 +10,11 @@
                               is held to must turn red on the rAF marker, with page.clock's double step as the reason
   layout/take_layout          the layout check every mark runs (filmcheck layout): at mark "clean" no error on any of
                               the designed cases of layout.html; at "broken" an error naming each defect the take added
+  readonly-*/take_layout_readonly   the layout check is read only (BL-216 (7c)), f*.jpg compared byte for byte:
+                              readonly-on = readonly-on2 (the capture repeats itself, else "same frames" proves nothing:
+                              red as a broken instrument), readonly-off (CAPTURE_LAYOUT=0) = readonly-on, and
+                              readonly-write (make_mutant.cjs layout-write) differs from readonly-off from the first mark
+                              on and not before
 
 Direct measurements (CSS px, frames):
   caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
@@ -29,6 +34,9 @@ usage: python3 -I check_self_clocked.py <out dir of self_clocked.sh>     exit 0 
        python3 -I check_self_clocked.py --mutant <take dir>               only the mutant judgement (exit 0 = caught, 1 = not);
                                                                           scripts/tests/test_self_clocked_judge.py runs it on
                                                                           synthetic takes, both ways, without a browser
+       python3 -I check_self_clocked.py --readonly <on> <on2> <off> <write>   only the read-only judgement on four take dirs
+                                                                          (exit 0 = proven, 1 = not); the same self-test runs
+                                                                          it on synthetic takes, every way it can fail
 """
 import glob
 import json
@@ -276,10 +284,64 @@ def layout(out):
         report('info', f'layout on {name}: exit {q.returncode}, {q.stdout.strip().splitlines()[-1] if q.stdout.strip() else q.stderr.strip()[-200:]}')
 
 
+def frame_files(take):
+    return sorted(glob.glob(os.path.join(take, 'f*.jpg')))
+
+
+def differing(a, b):
+    """Indices of the frames whose files are not byte for byte the same (cmp), and the two frame counts."""
+    fa, fb = frame_files(a), frame_files(b)
+    diff = [i for i, (x, y) in enumerate(zip(fa, fb)) if os.path.basename(x) != os.path.basename(y) or open(x, 'rb').read() != open(y, 'rb').read()]
+    return diff, len(fa), len(fb)
+
+
+def readonly(on, on2, off, write):
+    """BL-216 (7c): the layout check only reads. The same take with the check on and off (CAPTURE_LAYOUT=0) must give
+    the same f*.jpg byte for byte. That proves something only if (a) two captures with the check on agree byte for byte
+    (else a difference could be the capture, not the check: red as a broken instrument, not as a finding), (b) the check
+    really ran at marks inside the take, and (c) a check that writes (make_mutant.cjs layout-write) is caught, for its
+    own reason: its frames differ from the first check on, never before."""
+    takes = {'on': on, 'on2': on2, 'off': off, 'write': write}
+    metas = {}
+    for k, t in takes.items():
+        mp = os.path.join(t, 'meta.json')
+        if not os.path.exists(mp) or not frame_files(t):
+            report('FAIL', f'read only: no capture at {t} ({k}; nothing to compare is not a proof)')
+            return
+        metas[k] = json.load(open(mp))
+    n = len(frame_files(on))
+    lay = metas['on'].get('layout', {})
+    at = sorted({c['frame'] for c in lay.get('checks', [])})
+    inside = [f for f in at if 0 < f < n]
+    report('ok' if inside and not lay.get('failed') and not lay.get('off') else 'FAIL',
+           f'read only: the check ran inside the take, at frames {at} of {n} (could not run: {len(lay.get("failed", []))})')
+    off_lay = metas['off'].get('layout', {})
+    report('ok' if off_lay.get('off') and not off_lay.get('checks') else 'FAIL',
+           f'read only: the CAPTURE_LAYOUT=0 capture ran no check (off: {bool(off_lay.get("off"))}, checks: {len(off_lay.get("checks", []))})')
+    d, a, b = differing(on, on2)
+    report('ok' if not d and a == b else 'FAIL',
+           f'read only: two captures with the check on are the same file for file ({a} and {b} frames, {len(d)} differ'
+           + (f': {d[:10]}; the capture does not repeat itself, so identical frames cannot prove the check reads only' if d else '') + ')')
+    d, a, b = differing(on, off)
+    report('ok' if not d and a == b else 'FAIL',
+           f'read only: the check changes no frame, on and off the same file for file ({a} and {b} frames, {len(d)} differ'
+           + (f': {d[:10]}, the first check at frame {at[0] if at else None}' if d else '') + ')')
+    w_at = sorted({c['frame'] for c in metas['write'].get('layout', {}).get('checks', [])})
+    d, a, b = differing(write, off)
+    first = w_at[0] if w_at else None
+    caught = bool(d) and a == b and first is not None and min(d) >= first
+    report('ok' if caught else 'FAIL',
+           f'read only: a check that writes is caught from its first run on and not before ({len(d)} of {a} frames differ from'
+           f' the capture without the check, first {min(d) if d else None}; its first check at frame {first})')
+
+
 def main():
     if sys.argv[1] == '--mutant':
         mutant(sys.argv[2])
         sys.exit(0 if results == ['ok'] else 1)
+    if sys.argv[1] == '--readonly':
+        readonly(*sys.argv[2:6])
+        sys.exit(0 if results and all(r == 'ok' for r in results) else 1)
     out = sys.argv[1]
     judge('fixed', os.path.join(out, 'fixed', 'take_self_clocked'), True)
     judge('control (SELF_CLOCK_FIX=0)', os.path.join(out, 'control', 'take_self_clocked'), False)
@@ -289,6 +351,9 @@ def main():
     mutant(os.path.join(out, 'mutant', 'take_mutant'))
     print('layout (the layout check, on a page made to overflow)')
     layout(out)
+    print('read only (the layout check changes no frame)')
+    ro = [os.path.join(out, d, 'take_layout_readonly') for d in ('readonly-on', 'readonly-on2', 'readonly-off', 'readonly-write')]
+    readonly(*ro)
     fails, notrun = results.count('FAIL'), results.count('NOT RUN')
     print(f'\n{"FAIL" if fails else "PASS"}: {fails} failed, {notrun} not run, {results.count("ok")} ok, {results.count("info")} info')
     sys.exit(1 if fails else 3 if notrun else 0)

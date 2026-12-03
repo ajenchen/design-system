@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Golden test for engine refactors: render the same timestamps and the cue list with two engine folders that read
-# the same takes, then require identical stills and identical cues.
+# the same takes, then require identical stills (pixel for pixel: any pixel that differs makes the still changed;
+# filmcheck regress still writes its diff images and report for a person to look at) and identical cues.
 #
 # Then every other story of the new engine (src/story/*.story.ts besides example: the 9:16 example-vertical, a film's
 # own story) renders stills at STORY_TIMES with no page error, each PNG exactly that story's output size.
@@ -13,7 +14,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TOOLS="$(cd "$HERE/.." && pwd)"
-OLD="$(cd "$1" && pwd)"; NEW="$(cd "$2" && pwd)"; shift 2
+# the physical path, the one golden_prepare.sh wrote into vite.config (macOS /tmp and /var are links into /private)
+OLD="$(cd "$1" && pwd -P)"; NEW="$(cd "$2" && pwd -P)"; shift 2
 TIMES=("$@")
 [ ${#TIMES[@]} -gt 0 ] || TIMES=(0.5 1.5 3 4.6 6.5 9 12 15 18 21 24 26 27.5 28.5 30.5 32 34 36 38 40 42 44 46 48 50 52 54 56 58 59.5)
 
@@ -29,7 +31,9 @@ serve() { # <workdir> <port>
   node -e "fetch('http://localhost:$2/@fs$1/video/src/main.tsx').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" \
     || { echo "port $2 is not serving $1"; kill $PID; exit 1; }
 }
-unserve() { kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true; }
+unserve() { [ -n "$PID" ] || return 0; kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true; PID=; }
+# a step that fails (e.g. Chromium does not start) must not leave the engine server holding its port
+trap unserve EXIT
 
 render() { # <workdir> <label> <port>
   local wd="$1" out="$1/golden-$2" port="$3"
@@ -48,7 +52,27 @@ if cmp -s "$OLD/golden-old/cues.json" "$NEW/golden-new/cues.json"; then echo "cu
 if grep -q 'ERRORS' "$NEW/golden-new/stills.log"; then echo "page errors in the new engine"; exit 1; fi
 n_stills=$(grep -cE '^[[:space:]]+[^[:space:]]+\.(png|jpg): ' "$NEW/golden-report.txt" || true)
 [ "$n_stills" -eq "${#TIMES[@]}" ] || { echo "GOLDEN: compared $n_stills stills, expected ${#TIMES[@]} (a still is missing)"; exit 1; }
-changed=$(grep -E '^[[:space:]]+[^[:space:]]+\.(png|jpg): (changed|size)' "$NEW/golden-report.txt" | sed -E 's/^[[:space:]]+([^:]+):.*/\1/' || true)
+# pixel for pixel: every still whose pixels are not all the same (regress above only flags a 60 px cell whose mean
+# difference is over 2.0, so a 1 px shift of a thin line can pass it)
+python3 -I - "$OLD/golden-old" "$NEW/golden-new" > "$NEW/golden-exact.txt" <<'PY'
+import glob, os, sys
+import numpy as np
+from PIL import Image
+a, b = sys.argv[1:3]
+for p in sorted(glob.glob(os.path.join(a, '*.png'))):
+    n = os.path.basename(p)
+    q = os.path.join(b, n)
+    if not os.path.exists(q):
+        print(n, 'missing in the new engine'); continue
+    x = np.asarray(Image.open(p).convert('RGBA'), np.int16); y = np.asarray(Image.open(q).convert('RGBA'), np.int16)
+    if x.shape != y.shape:
+        print(n, f'size {x.shape[1]}x{x.shape[0]} -> {y.shape[1]}x{y.shape[0]}'); continue
+    d = np.abs(x - y).max(axis=2)
+    if d.any():
+        print(n, f'{int((d > 0).sum())} px differ, at most {int(d.max())} levels')
+PY
+cat "$NEW/golden-exact.txt"
+changed=$( { grep -E '^[[:space:]]+[^[:space:]]+\.(png|jpg): (changed|size)' "$NEW/golden-report.txt" | sed -E 's/^[[:space:]]+([^:]+):.*/\1/'; cut -d' ' -f1 "$NEW/golden-exact.txt"; } | sort -u || true)
 bad=0
 for nm in $changed; do
   why=""
@@ -56,7 +80,7 @@ for nm in $changed; do
   if [ -n "$why" ]; then echo "accepted: $nm ($why)"; else echo "CHANGED: $nm"; bad=1; fi
 done
 [ "$bad" = 0 ] || { echo "GOLDEN: stills differ (see $NEW/golden-diff)"; exit 1; }
-echo "GOLDEN: identical${changed:+ apart from the accepted stills}"
+echo "GOLDEN: identical pixel for pixel${changed:+ apart from the accepted stills}"
 
 # the new engine's other stories: each at its own output size, no page error
 STORY_TIMES=(${STORY_TIMES:-1 3.5 5.5 9.5})
