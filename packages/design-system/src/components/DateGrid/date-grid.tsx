@@ -5,7 +5,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // M22 retrofit DONE 2026-05-03 v11(real source URLs added inline at lines 38 + 111)
 import * as React from 'react'
-import { DayPicker, defaultLocale } from 'react-day-picker'
+import { DayPicker } from 'react-day-picker'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import 'react-day-picker/style.css'
 
@@ -58,7 +58,19 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
  * 省垂直空間,使用者視線不需上下跳。世界級(Google Calendar / Apple / iOS 日期輸入)皆此佈局。
  */
 
-export type DateGridProps = React.ComponentProps<typeof DayPicker>
+type DayPickerProps = React.ComponentProps<typeof DayPicker>
+// DayPicker 的參數是依 mode 分支的聯集;逐支拿掉 `locale` 再補回,mode 對 selected / onSelect 的型別約束不被 Omit 壓平
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+/** react-day-picker 的語系物件(date-fns 語系) */
+export type DateGridDateFnsLocale = NonNullable<DayPickerProps['locale']>
+export type DateGridProps = DistributiveOmit<DayPickerProps, 'locale'> & {
+  /**
+   * 語系:BCP 47 字串(同 DatePicker / Calendar / TimePicker 的 `locale`,例 `'zh-TW'`、`'en-US'`),或 react-day-picker 原生收的
+   * date-fns 語系物件。沒傳 = DS 日期元件共用的預設 `DEFAULT_DATE_LOCALE`(zh-TW;date-picker.spec.md「預設語系 zh-TW」)。
+   * 月份標題與星期列的字、讀屏名稱裡的日期、週起始日都跟這個語系(date-grid.spec.md「Locale」「週起始日」)。
+   */
+  locale?: string | DateGridDateFnsLocale
+}
 
 // ── Range 視覺的唯一住所(2026-09-23)──
 // 已選區間的灰色 track(td `::before`)與停留預覽的藍色框(td `::after`)兩組 class 只宣告在這裡。
@@ -148,6 +160,34 @@ function srDateFormattersFor(code: string): SrDateFormatters {
     }
     srDateFormatterCache.set(code, formatters)
   }
+  return formatters
+}
+
+// ── 看得見的字(月份標題、星期列、月份下拉)跟語系字串(2026-12-04,BL-182 前置)──
+// react-day-picker 只認 date-fns 語系物件:沒收到物件時它用內建預設 enUS 排字。DatePicker / Calendar 的 `locale` 是語系字串,
+// 2026-12-04 前 DatePicker 沒把它交下來 → 選單裡的日曆一律「August 2026 / Su Mo Tu」,與 date-picker.spec.md「預設語系 zh-TW」不符。
+// 沒收到物件時改由 Intl 照語系字串寫(月份標題的選項 = react-day-picker 自己對年在前的語系用的同一組 `{ month: 'long', year: 'numeric' }`,
+// node_modules/react-day-picker/dist/esm/classes/DateLib.js formatMonthYear):zh-TW「2026年8月」、星期「日 一 二」(narrow;= 傳 date-fns zhTW 物件時的同一組字)。
+// 英文(語言碼 en)不覆寫:react-day-picker 的內建預設就是英文(標題「August 2026」、星期兩字母「Su Mo」),畫面與 2026-12-04 前相同。
+// 年份下拉不覆寫(Intl 的 zh-TW 會寫成「2026年」,下拉照舊只寫數字)。
+type GridTextFormatters = NonNullable<DayPickerProps['formatters']>
+const gridTextFormatterCache = new Map<string, GridTextFormatters | undefined>()
+function gridTextFormattersFor(code: string): GridTextFormatters | undefined {
+  if (gridTextFormatterCache.has(code)) return gridTextFormatterCache.get(code)
+  let language = ''
+  try { language = new Intl.Locale(code).language } catch { language = '' }
+  let formatters: GridTextFormatters | undefined
+  if (language && language !== 'en') {
+    const caption = new Intl.DateTimeFormat(code, { month: 'long', year: 'numeric' })
+    const weekday = new Intl.DateTimeFormat(code, { weekday: 'narrow' })
+    const month = new Intl.DateTimeFormat(code, { month: 'long' })
+    formatters = {
+      formatCaption: (date) => caption.format(date),
+      formatWeekdayName: (date) => weekday.format(date),
+      formatMonthDropdown: (date) => month.format(date),
+    }
+  }
+  gridTextFormatterCache.set(code, formatters)
   return formatters
 }
 
@@ -432,13 +472,18 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       gapConfirmTarget(grid)?.click()
     })
   // ── 週起始日(2026-11-24,user 決策「跟語系的 CLDR (Recommended)」;規格 date-grid.spec.md「週起始日」)──
-  // 有傳 weekStartsOn 就用;沒傳時拿 date-fns 語系物件的**語系代碼**問 CLDR(lib/date-locale.ts),**不讀物件裡寫的 weekStartsOn**:
+  // 有傳 weekStartsOn 就用;沒傳時拿**語系代碼**問 CLDR(lib/date-locale.ts),**不讀 date-fns 語系物件裡寫的 weekStartsOn**:
   // date-fns 的 zhTW 寫週一、CLDR 的 TW 是週日,全 DS 以 CLDR 為準(決策總帳更正 #2,AI 判定,後由 WS(定) user 選「跟語系的 CLDR (Recommended)」確認)。
-  // 沒傳 locale 時 react-day-picker 用它的預設語系(defaultLocale = en-US)排字,週起始日跟著同一個語系。停留預覽每一步都會重畫,所以記住結果、不每次重問 Intl。
-  const localeCode = locale?.code ?? defaultLocale.code
+  // 語系代碼 = 語系字串本身 / date-fns 物件的 `code`;都沒有 = DS 日期元件共用的預設 DEFAULT_DATE_LOCALE(zh-TW,CLDR 週日起,
+  // 與 2026-12-04 前「跟 react-day-picker 預設 en-US」的週日相同)。停留預覽每一步都會重畫,所以記住結果、不每次重問 Intl。
+  const dateFnsLocale = typeof locale === 'object' ? locale : undefined
+  const localeCode = (typeof locale === 'string' ? locale : locale?.code) ?? DEFAULT_DATE_LOCALE
   const resolvedWeekStartsOn = React.useMemo(() => resolveWeekStartsOn(localeCode, weekStartsOn), [localeCode, weekStartsOn])
-  // 讀屏名稱裡的日期:跟 `locale` 的語系代碼;沒傳 = DS 預設語系 zh-TW(見上方 srDateFormattersFor)
-  const srDates = srDateFormattersFor(locale?.code ?? DEFAULT_DATE_LOCALE)
+  // 讀屏名稱裡的日期:跟語系代碼(見上方 srDateFormattersFor)
+  const srDates = srDateFormattersFor(localeCode)
+  // 看得見的字:收到 date-fns 物件就照 react-day-picker 用它排;否則照語系字串由 Intl 寫(見上方 gridTextFormattersFor)。consumer 傳的 formatters 逐鍵勝過
+  const textFormatters = dateFnsLocale ? undefined : gridTextFormattersFor(localeCode)
+  const formatters = textFormatters || props.formatters ? { ...textFormatters, ...props.formatters } : undefined
   // 讀屏名稱裡 DS 自己的字:I18nProvider `date-grid.<鍵>` → 預設中文(見上方 DEFAULT_DATE_GRID_TEXT)
   const srText = useI18nLabels('date-grid', DEFAULT_DATE_GRID_TEXT)
 
@@ -457,8 +502,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
     {/* 下方 <DayPicker> 刻意不隨這層 Provider 往內縮排:整塊兩百多行只為了多包一層 context 而全部位移,
         會讓 diff 看起來像整檔重寫。Provider 本身沒有任何視覺或結構作用,只把格陣的指標事件(見 GridPointerHandlers)遞給 AnchoredMonthGrid。 */}
     <DayPicker
-      // 週起始日:見上方 resolvedWeekStartsOn
-      locale={locale}
+      // 語系物件只在 consumer 傳 date-fns 物件時交給 react-day-picker;語系字串走 formatters(見上方 textFormatters)。週起始日:見上方 resolvedWeekStartsOn
+      locale={dateFnsLocale}
       weekStartsOn={resolvedWeekStartsOn}
       // 兩月以上**不渲染鄰月日子**(2026-09-23 user 拍板):同一天會在相鄰兩張月曆各出現一次,區間 track / 端點藍圓 /
       // 預覽框就被畫兩次(user 圖一:4/26 在四月與五月面板各一顆藍圓)。MUI X(calendars > 1 時 filler 格 opacity 0,
@@ -687,6 +732,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         ),
       }}
       {...props}
+      // 放在 {...props} 之後:語系字串寫的字與 consumer 的 formatters 已在上方合併(consumer 逐鍵勝過),不被整支蓋掉
+      formatters={formatters}
       // 放在 {...props} 之後:本元件對 enter/leave/focus 的記錄與過濾是格陣幾何的不變條件,不可被 consumer 的同名 prop 蓋掉
       //(consumer 的 handler 本來就由這三支包住後轉發,語意沒有被吃掉;focus 只多記一個「鍵盤在滑鼠之後」,不改焦點行為)。
       onDayMouseEnter={handleDayMouseEnter}

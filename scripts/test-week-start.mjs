@@ -392,6 +392,11 @@ function checkConsumers(files) {
   // DatePicker:單日與區間各一份解析、每一個 <DateGrid 都帶
   if (count(code.datePicker, 'resolveWeekStartsOn(locale, weekStartsOn)') !== 2) bad.push(`DatePicker 的 resolveWeekStartsOn(locale, weekStartsOn) 應有 2 處(單日 / 區間),實得 ${count(code.datePicker, 'resolveWeekStartsOn(locale, weekStartsOn)')}`)
   if (count(code.datePicker, '<DateGrid') !== count(code.datePicker, 'weekStartsOn={resolvedWeekStartsOn}')) bad.push('DatePicker 有 <DateGrid 沒帶 weekStartsOn={resolvedWeekStartsOn}')
+  // DatePicker 的每一個 <DateGrid 都帶本元件的語系字串(2026-12-04 BL-182 前置;date-picker.spec.md「預設語系 zh-TW」):
+  // 修前沒帶 → 選單裡的日曆月份標題與星期列一律 react-day-picker 內建英文(畫出來的字另由 date-segment-format-invariant GRID-TEXT-* 量)
+  const gridTags = [...code.datePicker.matchAll(/<DateGrid\b/g)]
+  const gridNoLocale = gridTags.filter((m) => !/^\s*<DateGrid\b[^>]*?\blocale=\{locale\}/.test(code.datePicker.slice(m.index, m.index + 400)))
+  if (gridTags.length === 0 || gridNoLocale.length) bad.push(`DatePicker 有 ${gridNoLocale.length} 個 <DateGrid 沒帶 locale={locale}(共 ${gridTags.length} 個)`)
   // 預設語系:三個元件都讀 DEFAULT_DATE_LOCALE,不再寫死 'en-US'
   for (const key of ['datePicker', 'timePicker', 'calendar']) {
     if (!code[key].includes('DEFAULT_DATE_LOCALE')) bad.push(`${CONSUMER_FILES[key]} 的預設語系沒有讀 DEFAULT_DATE_LOCALE`)
@@ -528,6 +533,7 @@ const MUTANTS = [
 const FILTER_MUTANT = replaceOnce(filterTreeSource, 'const week = { weekStartsOn }', 'const week = { weekStartsOn: 1 as const }', '篩選寫死週一')
 const CONSUMER_MUTANTS = [
   ['DateGrid 改回讀 date-fns 物件', 'dateGrid', (s) => replaceOnce(s, 'weekStartsOn={resolvedWeekStartsOn}', 'weekStartsOn={locale?.options?.weekStartsOn}', 'DateGrid 讀物件'), /DateGrid/],
+  ['DatePicker 區間的 <DateGrid 沒帶語系(2026-12-04 前的形狀)', 'datePicker', (s) => replaceOnce(s, '                  locale={locale}\n                  weekStartsOn', '                  weekStartsOn', 'Range 不帶語系'), /<DateGrid 沒帶 locale/],
   ['DatePicker 區間的 <DateGrid 沒帶週起始日', 'datePicker', (s) => replaceOnce(s, '                  weekStartsOn={resolvedWeekStartsOn}\n', '', 'Range 不帶'), /<DateGrid 沒帶/],
   ['TimePicker 預設語系改回 en-US', 'timePicker', (s) => replaceOnce(s, 'locale = DEFAULT_DATE_LOCALE,', "locale = 'en-US',", 'TimePicker en-US'), /time-picker\.tsx 還有寫死的 'en-US'/],
   ['Calendar 預設語系改回 en-US', 'calendar', (s) => replaceOnce(s, 'locale = DEFAULT_DATE_LOCALE,', "locale = 'en-US',", 'Calendar en-US'), /Calendar 本體 \d+ 檔 還有寫死的 'en-US'/],

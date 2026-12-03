@@ -164,7 +164,7 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
   disabled
   clearable                             // 一次清空兩端點
   formatOptions                         // Intl.DateTimeFormatOptions,與 single 共用
-  locale                                // 預設 'zh-TW';也決定日曆面週首日(見「週起始日」)
+  locale                                // 預設 'zh-TW';也決定日曆面週首日(見「週起始日」)與月份標題、星期列的字(交給 DateGrid,見 date-grid.spec.md「語系」)
   format                                // 選填,(date: Date) => string:日期段寫法函式,與 single 共用(見「格式化」日期段寫法)
   weekStartsOn={prefs.weekStartsOn}     // 選填,0 = 週日 … 6 = 週六;沒傳由 locale 推,與 single 共用(app 層同一個值)
   showTime                              // 啟用時間欄位 → value 變 [datetime, datetime]
@@ -392,7 +392,7 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
 
 View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文字同一條格式化路徑,兩者一致;唯一例外是 `DatePicker.Range` 開了 `formatRange` 的 view(兩端寫成一段;合併不了而退回兩段時每一端也用同一套寫法;判定表見「區間檢視合併(formatRange)」)。
 
-**預設語系 zh-TW(2026-11-24)**:user 選「全 DS 日期元件一起改 zh-TW (Recommended)」(選項為 AI 擬;Calendar / DatePicker / TimePicker 同一個預設)。之前是 `'en-US'`:只傳 `formatOptions` 沒傳 `locale` 的欄位,文字從英文變中文(例 `{ year: 'numeric', month: 'long', day: 'numeric' }`:「April 2, 2026」→「2026年4月2日」);什麼格式參數都沒傳的欄位畫面不變。
+**預設語系 zh-TW(2026-11-24)**:user 選「全 DS 日期元件一起改 zh-TW (Recommended)」(選項為 AI 擬;Calendar / DatePicker / TimePicker 同一個預設)。之前是 `'en-US'`:只傳 `formatOptions` 沒傳 `locale` 的欄位,文字從英文變中文(例 `{ year: 'numeric', month: 'long', day: 'numeric' }`:「April 2, 2026」→「2026年4月2日」);什麼格式參數都沒傳的欄位畫面不變。選單裡的日曆(月份標題、星期列)跟同一個語系:2026-12-04 前 DatePicker 沒把 `locale` 交給 DateGrid,不論語系一律英文(「August 2026」「Su Mo」),之後預設是「2026年8月」「日 一」(修成本條;規則見 `../DateGrid/date-grid.spec.md`「語系」)。
 
 ## 不可選日期(`disabledDate`,2026-11-26)
 

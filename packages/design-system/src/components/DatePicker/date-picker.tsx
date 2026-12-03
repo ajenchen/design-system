@@ -251,7 +251,7 @@ function addDays(date: Date, n: number): Date {
 //
 // ── Caption row alignment canonical(永遠跟 calendar 年月對齊)──
 // 結構必須符合 DateGrid month_caption 同樣的 pt-3 + h-field-xs + mb-3 規格,讓 title
-// 跟 calendar 「April 2026」字 baseline 在同一 Y 座標(垂直對齊)。
+// 跟 calendar 月份標題(如「2026年4月」)字 baseline 在同一 Y 座標(垂直對齊)。
 // Y 座標推導:
 //   - panel root 的上內距**讀跟 DateGrid 根一樣的運算式**,所以「對齊」是綁定的、不是靠人記得同步
 //   - h-field-xs = 24px header,title 純 flex items-center justify-center → 真正水平+垂直置中
@@ -983,6 +983,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 calendar={
                   <DateGrid
                     mode="single"
+                    // 月份標題與星期列的字跟本元件的語系(沒傳 = DateGrid 的預設 DEFAULT_DATE_LOCALE zh-TW;spec「預設語系 zh-TW」)
+                    locale={locale}
                     weekStartsOn={resolvedWeekStartsOn}
                     selected={displayDate}
                     // 不可選日期(C33):轉給 DateGrid 的 disabled(react-day-picker matcher;date-grid.spec.md「Disabled day」)
@@ -1593,6 +1595,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               panelFormat={timePanelFormat}
               calendar={
                 <DateGrid
+                  // 月份標題與星期列的字跟本元件的語系(同單日那一支)
+                  locale={locale}
                   weekStartsOn={resolvedWeekStartsOn}
                   // mode='single' + manual modifiers(canonical 2026-05-02 v3):
                   // 不用 RDP 內建 mode='range'(它的 click 配對邏輯跟我們的 activeEnd 衝突,
