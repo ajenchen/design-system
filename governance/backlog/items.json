@@ -555,7 +555,7 @@
       "id": "BL-014",
       "kind": "engineering",
       "status": "done",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "oldIds": [
         "T1",
         "todo-組6"
@@ -1250,7 +1250,7 @@
       "id": "BL-035",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "oldIds": [
         "R97",
         "R105",
@@ -1576,7 +1576,7 @@
       "id": "BL-046",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "oldIds": [],
       "title": "CI job 逼近時間上限:160 已拆 agent demo、doc headings、footer gutter(各兩格)與 layout body edges(三格 → 四格);待新一輪 CI 重判,另 DataTable pixel gates(83% 一次)與 TreeView 鍵盤(80% 一次)一併重判",
       "rootCause": "ci-job-timeout-headroom",
@@ -1741,7 +1741,7 @@
       "id": "BL-055",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "oldIds": [
         "T17"
       ],
@@ -2328,7 +2328,7 @@
       "kind": "engineering",
       "rootCause": "layout-space-edge-rules-split-top-bottom-and-missing-control-row",
       "status": "in-progress",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):只剩 —— (1) 表達層合表:layoutSpace.spec.md 仍是總原則 ④ 頂(:49-52)/ ⑤ 底(:54-57)兩段、規則 2 表(:156-158)與規則 4 表(:229-232)各一張,「收尾」未獨立成一條;lsr 線 e0f1276a 做過第 1、2 項但只存在 notes/bundles-155/l155-lsr.bundle、未核對、未合回(main 上 `git cat-file -t e0f1276a` = Not a valid object)。(2) 整頁尺度(後面沒有 footer)表格帶分頁列 = tight 未做:layoutSpace.spec.md:229 與 data-table.spec.md:664 仍寫「後面沒有 footer(整頁尺度)目前仍照一般元素(bottom 48)…改值由 BL-082 落地」。(3) 容器自判三格未做:layoutSpace.css:66-67、:160 仍寫「未做,照舊給 tight、由 consumer 覆寫」。(4) 併入 BL-091 兩格:AgentPanel FAB 整頁範例外層手寫 p-loose(agent-panel.stories.tsx:709)改宣告 data-layout-body;fill 容器條目串閘格(先修設定開關列誤判)。已做部分:「區塊自己的控件列」類別只落地了「後面接 footer」那一格(BL-081,0.1.0-beta.155,邊緣標記 control-row)",
         "2026-12-01 重核(main c706cbf7):git cat-file -t e0f1276a → fatal: Not a valid object name(lsr 線未進 main);notes/S155-status.md「lsr 收工 e0f1276a(→156;bundle l155-lsr.bundle;未核對)」;156 squash 98e17402 與 157 squash c706cbf7 訊息都沒有 BL-082",
@@ -2597,7 +2597,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "155 規格核對 recordOnly 小差異彙總(行為正確,只差依據 / 理由寫法)",
       "rootCause": "review-record-only-wording",
       "evidence": [
@@ -2619,7 +2619,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "done",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "拿掉 layout-body-edges 的全 DS 通用判定 (d)「沒有頁首的內容區自己寫了上內距」(已判定拿掉;行事曆專用閘 V12P 保留)",
       "rootCause": "over-scoped-gate-for-rare-product-scenario",
       "evidence": [
@@ -2710,7 +2710,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "done",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "發版同意的產品指紋把 test-only 量測範例也算成「預覽看得見」:改只給閘量的範例就讓 user 的發版同意失效、要再說一次",
       "rootCause": "release-fingerprint-counts-test-only-stories",
       "evidence": [
@@ -3252,7 +3252,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "發版 token 沒有 actions:write:兩半已上線(160)—— npm ci 暫時性網路錯誤重試;main CI 沒有裁決時用專用憑證重跑一次。待第一次真的沒有裁決時讀回",
       "rootCause": "release-token-cannot-rerun-ci",
       "valueGate": "②",
@@ -3459,7 +3459,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "發版同意 hook 間歇完整性失敗:根因已修(160);剩結案讀回 —— 而讀回被「hook 在 main 上照設計拒收」擋住,要等 BL-228 定案",
       "rootCause": "release-consent-hook-integrity-failure-off-main",
       "valueGate": "②",
@@ -4769,7 +4769,7 @@
       "kind": "user-directed",
       "rootCause": "tar-advisories-accepted-risk-until-2026-12-16",
       "status": "in-progress",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "source": [
         {
           "date": "2026-12-02",
@@ -5016,7 +5016,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "done",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "DS 主資料夾硬碟上缺兩個技能資料夾(.claude/skills/product-story-film、consumer-feedback-triage):git 有、但被標成略過寫入(skip-worktree),在這個資料夾開的 Claude Code 看不到它們 —— user 2026-12-02 問「為何npm 目前安裝最新版的地方找不到做影片的skill?」",
       "rootCause": "main-folder-claude-skills-sandbox-locked-skip-worktree",
       "valueGate": "①",
@@ -5561,7 +5561,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "done",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "核准閘的「shell 寫 DS 原始碼」判定誤擋不寫原始碼的指令(cp -R 相依、heredoc 寫 $TMPDIR + git add src 後 commit),而副本裡 Edit / Write 的核准檢查又整個延後 —— 同一份改動,用 Edit 改不檢查、用 git commit 收卻被擋,子代理只能拆指令,看起來像繞過",
       "rootCause": "approval-gate-shell-write-heuristic-false-positive-sibling-asymmetry",
       "evidence": [
@@ -5585,7 +5585,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "open",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "stop_self_audit Mechanism 10 兩個漏擋句型(交辦字樣與指令被半形標點切開;行內 `! git …` 省略主詞)",
       "rootCause": "mechanism10-handoff-clause-split",
       "evidence": [
@@ -5601,7 +5601,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "open",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "版號檢查的「只改治理」用預覽看得見的檔判,漏了出貨檔(ds-canonical / spec / ds-changes / tools)",
       "rootCause": "version-gate-uses-preview-visible-not-shipped-files",
       "evidence": [
@@ -5617,7 +5617,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "open",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "鎖定 npm 的環境變數剝除對 npm_config_ 混寫大小寫無效(HOSTILE_NAME 沒有 /i)",
       "rootCause": "npm-config-env-case-insensitive-strip",
       "evidence": [
@@ -5633,7 +5633,7 @@
       "kind": "engineering",
       "valueGate": "recordOnly",
       "status": "open",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "子代理沒有 Stop 層 hook(registrations.json 沒有 SubagentStop)",
       "rootCause": "no-subagent-stop-hook",
       "evidence": [
@@ -5647,7 +5647,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "open",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "夜間 Governance harnesses 紅在 setup:dependencies(Install locked dependencies once),與 BL-055 拆格無關",
       "rootCause": "nightly-harness-setup-dependencies-red",
       "evidence": [
@@ -5661,7 +5661,7 @@
       "kind": "engineering",
       "valueGate": "②",
       "status": "open",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "發版同意 hook 在主資料夾停在 main 時照設計拒收,user 在 main 上說「發版」只能 release:consent —— 擋住 BL-130 的結案條件",
       "rootCause": "consent-hook-on-main-branch",
       "evidence": [
@@ -5677,7 +5677,7 @@
       "kind": "engineering",
       "valueGate": "recordOnly",
       "status": "open",
-      "verifiedAt": "524c4b96",
+      "verifiedAt": "f7f55380",
       "title": "核准閘 shell 端修前就漏擋的寫入句型:>&、1<>、=>、2>、&>>、git diff --output=、從根目錄寫引號帶空白的路徑、find -delete / -fprint / -ok 單獨出現",
       "rootCause": "approval-gate-bash-redirect-shapes",
       "evidence": [
