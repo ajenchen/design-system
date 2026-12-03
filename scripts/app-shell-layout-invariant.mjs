@@ -834,7 +834,7 @@ function retainedResults(snaps) {
     }
     if (extra.overlay) {
       const o = extra.overlay
-      out.push({ code, key: 'scrim', name: '浮層底下有遮罩:蓋住整個殼、底色 = --overlay、z-30、留白處命中的是遮罩本身', ok: o.scrim && o.covers && o.bg === o.overlayBg && o.z === '30' && o.stripHitsScrim, detail: JSON.stringify(o) })
+      out.push({ code, key: 'scrim', name: '浮層底下有遮罩:蓋住整個殼、底色 = --overlay、z-[42](層級表「AI agent 浮層遮罩」,BL-218)、留白處命中的是遮罩本身', ok: o.scrim && o.covers && o.bg === o.overlayBg && o.z === '42' && o.stripHitsScrim, detail: JSON.stringify(o) })
       out.push({ code, key: 'inert', name: '浮層時宿主不可操作(v14 條 B):面板以外沒有可聚焦的控件', ok: o.hostTotal > 0 && o.hostFocusable === 0, detail: `宿主可聚焦 ${o.hostFocusable}/${o.hostTotal}${o.sample.length ? ':' + o.sample.join(', ') : ''}` })
     }
     if (extra.handle) {

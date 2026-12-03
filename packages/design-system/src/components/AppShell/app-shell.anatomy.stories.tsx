@@ -174,7 +174,7 @@ const DISPLAY_LABEL: Record<PanelDisplay, string> = {
 }
 
 /**
- * Main 的頁面動作「結束 Sprint 42」→ 確認框(一般 modal,層級表第 6 列 `z-50`)。示範「浮層可以同時存在多個」(「版面規則」§9):
+ * Main 的頁面動作「結束 Sprint 42」→ 確認框(一般 modal,層級表第 7 列 `z-50`)。示範「浮層可以同時存在多個」(「版面規則」§9):
  * AI agent 並排時打開確認框、再把視窗縮窄讓 AI agent 變浮層 —— 確認框畫在浮層上面,照樣可以按。
  */
 function CompleteSprintAction() {
