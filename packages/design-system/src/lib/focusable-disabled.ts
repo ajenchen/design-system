@@ -1,5 +1,5 @@
 /**
- * @internal — DS 內部共用(Button、FieldLabelAction),不從 root 出口轉出(gen-design-system-barrel 模組層 @internal 排除)。
+ * @internal — DS 內部共用(Button、FieldLabelAction;Chip assist 的「停用但說明原因」借用擋觸發的兩支),不從 root 出口轉出(gen-design-system-barrel 模組層 @internal 排除)。
  */
 
 // ═══════════════════════════════════════════════════════════════════════════

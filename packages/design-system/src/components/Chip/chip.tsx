@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
+import { blockActivation, stripActivationHandlers } from '@/design-system/lib/focusable-disabled'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -123,6 +124,13 @@ export interface ChipAssistProps
     ChipSlotProps {
   /** assist:M3 assist chip — 按鈕語意、無 toggle、無 selected 態;可獨立使用。 */
   variant: 'assist'
+  /**
+   * 停用的原因(配 `disabled`;2026-12-04,BL-185;參數名同 Button / DropdownMenuItem)。給了原因的停用 chip 不轉原生 `disabled`:
+   * Tab 停得到、按了不做事、滑過或聚焦出 Tooltip 說原因(標籤被截斷時:完整標籤一行、原因一行)、讀屏固定念原因(`aria-describedby`)。
+   * 長相與原生停用相同(`data-disabled-focusable`,`styles/base.css` 的 `disabled:` 變體)。沒給原因照舊原生 `disabled`。
+   * 規則:`ds-canonical/references/keyboard-model-canonical.md`「停用但說明原因」。
+   */
+  disabledReason?: string
 }
 
 export type ChipProps = ChipFilterProps | ChipAssistProps
@@ -134,6 +142,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     // 量測點 = 標籤 span、觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)—— 同 Tag(tag.tsx:觸發≠量測元素時直接消費 useTruncated,
     // 不走 TruncatedText;patterns/element-anatomy/truncated-text.tsx 檔頭)。沒截斷時 open={false},畫面與行為不變。
     const { ref: labelRef, isTruncated } = useTruncated<HTMLSpanElement>()
+    const reasonId = React.useId()
     const inner = (
       <>
         {StartIcon && <StartIcon size={16} aria-hidden className="shrink-0" />}
@@ -156,12 +165,47 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
       </Tooltip>
     )
     if (variant === 'assist') {
+      const { disabled, disabledReason, ...buttonProps } = props as Omit<ChipAssistProps, 'variant'>
+      const explained = Boolean(disabled && disabledReason)
+      if (explained) {
+        // 停用但說明原因:Tooltip 恆可開、內容 = 原因(截斷時先補完整標籤);擋觸發同 Button(lib/focusable-disabled.ts)
+        return (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                ref={ref}
+                type="button"
+                className={cn(chipVariants(), className)}
+                {...stripActivationHandlers(buttonProps)}
+                aria-disabled
+                data-disabled-focusable=""
+                aria-describedby={[buttonProps['aria-describedby'], reasonId].filter(Boolean).join(' ')}
+                onClick={blockActivation}
+                onDoubleClick={blockActivation}
+              >
+                {inner}
+                {/* 讀屏用的原因(hidden = display:none,不佔版面、不算進名稱;同 Button / SegmentedControl) */}
+                <span id={reasonId} hidden>{disabledReason}</span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {isTruncated ? (
+                <>
+                  <span className="block">{children}</span>
+                  <span className="block">{disabledReason}</span>
+                </>
+              ) : disabledReason}
+            </TooltipContent>
+          </Tooltip>
+        )
+      }
       return withTruncationTooltip(
         <button
           ref={ref}
           type="button"
           className={cn(chipVariants(), className)}
-          {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+          disabled={disabled}
+          {...buttonProps}
         >
           {inner}
         </button>

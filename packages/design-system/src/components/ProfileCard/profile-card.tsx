@@ -10,7 +10,7 @@ import * as React from 'react'
 import { MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
-import { Button } from '@/design-system/components/Button/button'
+import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -51,15 +51,24 @@ const DEFAULT_ACTION_LABELS = {
   audioCall: '語音通話',
 } satisfies ProfileCardDefaultActionsLabels
 
+/** ProfileCardDefaultActions 的兩顆預設動作(`actionStates` 的鍵) */
+export type ProfileCardDefaultAction = 'chat' | 'call'
+
 export const ProfileCardDefaultActions = ({
   onChat,
   onCall,
+  actionStates,
   labels: labelsOverride,
 }: {
   /** 傳訊息按鈕 handler(2026-07-06 user 拍板:預設鈕必可接線,未傳 = dev-warn;PersonData.onChat 自動 forward) */
   onChat?: () => void
   /** 語音通話按鈕 handler(按下直接撥出;不開選單,所以不畫下拉箭頭 —— BL-044) */
   onCall?: () => void
+  /**
+   * 個別停用某一顆(2026-12-04,BL-185;例:對方離線不能通話、外部來賓不能傳訊息)。欄位同 Button 的 `disabled` + `disabledReason`:
+   * 給原因 = Tab 停得到、按了不做事、Tooltip 說原因、讀屏念原因;沒給原因照舊原生停用。PersonData.actionStates 自動 forward。
+   */
+  actionStates?: Partial<Record<ProfileCardDefaultAction, Pick<ButtonProps, 'disabled' | 'disabledReason'>>>
   /** 文案覆寫(傳訊息 / 語音通話) */
   labels?: Partial<ProfileCardDefaultActionsLabels>
 }) => {
@@ -79,9 +88,9 @@ export const ProfileCardDefaultActions = ({
   }
   return (
     <>
-      <Button variant="tertiary" size="sm" startIcon={MessageCircle} onClick={onChat}>{labels.chat}</Button>
+      <Button variant="tertiary" size="sm" startIcon={MessageCircle} onClick={onChat} {...actionStates?.chat}>{labels.chat}</Button>
       {/* 不畫下拉箭頭:按下直接撥出、不開選單(button.spec.md「endIcon 指示按鈕會開啟下一層」;待辦 BL-044,0.1.0-beta.154 拿掉) */}
-      <Button variant="tertiary" size="sm" startIcon={Phone} onClick={onCall}>{labels.audioCall}</Button>
+      <Button variant="tertiary" size="sm" startIcon={Phone} onClick={onCall} {...actionStates?.call}>{labels.audioCall}</Button>
     </>
   )
 }
@@ -188,6 +197,11 @@ export interface ProfileCardProps extends React.HTMLAttributes<HTMLDivElement> {
   onViewMore?: () => void
   /** 「查看更多」鍵的文字(預設「查看更多」) */
   viewMoreLabel?: string
+  /**
+   * 停用「查看更多」(2026-12-04,BL-185;例:沒有權限看完整個人頁)。欄位同 Button 的 `disabled` + `disabledReason`:
+   * 給原因 = Tab 停得到、按了不做事、Tooltip 說原因、讀屏念原因;沒給原因照舊原生停用。
+   */
+  viewMoreState?: Pick<ButtonProps, 'disabled' | 'disabledReason'>
   /** 文案覆寫(狀態 / 狀態訊息 / ID / 員工編號);Partial,與 DS 預設合併。`status` 可只給部分狀態 */
   labels?: Partial<Omit<ProfileCardLabels, 'status'>> & { status?: Partial<ProfileCardLabels['status']> }
 }
@@ -206,6 +220,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
       defaultFieldValues,
       onViewMore,
       viewMoreLabel: viewMoreLabelProp,
+      viewMoreState,
       labels: labelsOverride,
       className,
       style,
@@ -378,7 +393,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
         {/* ── FOOTER(固定): View more,py-3 canonical(12px,比一般 link 按鈕多呼吸) ── */}
         {onViewMore && (
           <div className="shrink-0 border-t border-divider px-4 py-3">
-            <Button variant="link" size="sm" onClick={onViewMore} className="w-full">{viewMoreLabel}</Button>
+            <Button variant="link" size="sm" onClick={onViewMore} className="w-full" {...viewMoreState}>{viewMoreLabel}</Button>
           </div>
         )}
       </div>

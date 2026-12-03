@@ -245,6 +245,7 @@ interface PersonData {
   onViewProfile?: () => void
   disabled?: boolean        // 選單裡這一位不能選(見「邊界案例」停用某一位)
   disabledReason?: string   // 停用的原因
+  actionStates?: { chat?, call?, viewMore?: { disabled?, disabledReason? } }  // 名片上個別停用某一顆動作(BL-185,見 profile-card.spec.md「View More」)
 }
 ```
 

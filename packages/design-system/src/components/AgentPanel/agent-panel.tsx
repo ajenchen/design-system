@@ -60,7 +60,7 @@ import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 const StopFilled = createLucideIcon('StopFilled', [
   ['rect', { x: '6', y: '6', width: '12', height: '12', rx: '1.5', fill: 'currentColor', stroke: 'none', key: 'stop' }],
 ])
-import { Button } from '@/design-system/components/Button/button'
+import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -1117,6 +1117,10 @@ AgentConversation.displayName = 'AgentConversation'
 export interface AgentAttachment {
   id: string
   label: string
+  /** 這個附件打不開(2026-12-04,BL-185;例:檔案已被刪除、沒有權限)。欄位同 Chip / Button 的 `disabled` + `disabledReason`。 */
+  disabled?: boolean
+  /** 打不開的原因:給了 = Tab 停得到、按了不做事、Tooltip 說原因、讀屏念原因;沒給照舊原生停用 */
+  disabledReason?: string
 }
 
 export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -1189,6 +1193,8 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
                   variant="assist"
                   aria-label={attachmentLabel(attachment.label)}
                   onClick={() => onAttachmentClick?.(attachment)}
+                  disabled={attachment.disabled}
+                  disabledReason={attachment.disabledReason}
                 >
                   {attachment.label}
                 </Chip>
@@ -1319,10 +1325,18 @@ export interface AgentToolbarProps extends React.HTMLAttributes<HTMLDivElement> 
   onCopy: () => void
   onLike: () => void
   onDislike: () => void
+  /**
+   * 個別停用某一顆(2026-12-04,BL-185;例:工作區關閉了評分、這則回覆已送出評分)。欄位同 Button 的 `disabled` + `disabledReason`:
+   * 給原因 = Tab 停得到、按了不做事、Tooltip 名稱一行 + 原因一行、讀屏念原因;沒給原因照舊原生停用(Tab 跳過)。
+   */
+  actionStates?: Partial<Record<AgentToolbarAction, Pick<ButtonProps, 'disabled' | 'disabledReason'>>>
 }
 
+/** AgentToolbar 固定的三顆動作(`actionStates` 的鍵) */
+export type AgentToolbarAction = 'copy' | 'like' | 'dislike'
+
 const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
-  ({ pinned: pinnedProp, onCopy, onLike, onDislike, className, children, ...props }, ref) => {
+  ({ pinned: pinnedProp, onCopy, onLike, onDislike, actionStates, className, children, ...props }, ref) => {
     const pinnedFromConversation = React.useContext(LastAgentMessageContext)
     const pinned = pinnedProp ?? pinnedFromConversation
     // 三顆鈕的名稱(= iconOnly 的提示)接 i18n opt-in(2026-11-26,產品 canary 回報 C19;lib/i18n/README.md「Fallback chain」):
@@ -1347,10 +1361,10 @@ const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
       )}
       {...props}
     >
-      <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={t('agent-panel', 'copy', '複製')} onClick={onCopy} />
+      <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={t('agent-panel', 'copy', '複製')} onClick={onCopy} {...actionStates?.copy} />
       <ButtonDivider />
-      <Button variant="text" size="xs" iconOnly startIcon={ThumbsUp} aria-label={t('agent-panel', 'like', '讚')} onClick={onLike} />
-      <Button variant="text" size="xs" iconOnly startIcon={ThumbsDown} aria-label={t('agent-panel', 'dislike', '倒讚')} onClick={onDislike} />
+      <Button variant="text" size="xs" iconOnly startIcon={ThumbsUp} aria-label={t('agent-panel', 'like', '讚')} onClick={onLike} {...actionStates?.like} />
+      <Button variant="text" size="xs" iconOnly startIcon={ThumbsDown} aria-label={t('agent-panel', 'dislike', '倒讚')} onClick={onDislike} {...actionStates?.dislike} />
       {children}
     </div>
     )

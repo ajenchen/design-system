@@ -62,6 +62,7 @@ export type {
   AgentPromptInputProps,
   AgentThinkingLabels,
   AgentThinkingProps,
+  AgentToolbarAction,
   AgentToolbarProps,
 } from './components/AgentPanel/index'
 export {
@@ -470,6 +471,7 @@ export {
   ProfileCardDefaultActions,
 } from './components/ProfileCard/index'
 export type {
+  ProfileCardDefaultAction,
   ProfileCardDefaultActionsLabels,
   ProfileCardLabels,
   ProfileCardProps,
