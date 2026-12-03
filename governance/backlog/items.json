@@ -5471,7 +5471,7 @@
     {
       "id": "BL-221",
       "oldIds": [],
-      "title": "滑過才出現的橫向動作鈕不顯示時仍佔位:共用 ItemSuffix hoverReveal 只切透明度,同一概念 DataTable 表頭 ⌄ 另寫一套「不顯示不佔位」(user 2026-05-06 規則只在程式註解),inline-action.spec.md:87 還以預留為前提 —— 側欄 / 樹狀 / 選單項列尾 user 已定改不佔位(2026-12-03);表格格內鉛筆(下游 Tasks 標題格)待 Notion / ClickUp 實測後再交 user;規則進 SSOT、實作收成一份",
+      "title": "滑過才出現的橫向動作鈕不顯示時仍佔位:共用 ItemSuffix hoverReveal 只切透明度,同一概念 DataTable 表頭 ⌄ 另寫一套「不顯示不佔位」(user 2026-05-06 規則只在程式註解),inline-action.spec.md:87 還以預留為前提 —— user 2026-12-03 定:表頭、格內編輯鈕、側欄 / 樹狀 / 選單項列尾一律「沒出現不佔位、出現時文字截斷讓位」;規則進 SSOT、實作收成一份",
       "kind": "consumer-report",
       "valueGate": "①",
       "rootCause": "hover-reveal-suffix-two-implementations-reserve-width",
@@ -5490,9 +5490,10 @@
         "user 2026-12-03 對格內鉛筆的回覆逐字:「是嗎？ClickUp, notion 等產品呢？確定真的沒有人這樣做？不這樣做具體合理原因為何？」",
         "Notion / ClickUp 公開頁 DOM 實測(2026-12-03,tmp/wip-2026-11-25-backup/notes/b160/reports/bl221-notion-clickup.md + bl221-shots/):Notion 標題格 OPEN = 疊在文字上(sticky 容器 right:4px、白底蓋字,截斷框寬 196.3→196.3、234→234 不變;234 那組是瀏覽器端改長文字的對照組);ClickUp 公開唯讀清單 = 出現時擠字(滑過時標籤群右側多 28px「加標籤」預留,文字 317.9→289.9,layout-shift 有記錄),列首拖曳把手 / 勾選框 = 一直預留;ClickUp 登入後動作鈕未實測,CSS 同時有擠字(預設清單)與疊上 + 40px 漸層淡出(table-cell 版)兩種",
         "規範原文:沒找到「滑過不得造成版面位移」的設計規範;Layout Instability 規格只說滑過不算使用者輸入(不豁免);WCAG 1.4.13 沒談版面位移(報告同檔)",
-        "首版說「世界級沒有一家用擠字」過滿 → 已向 user 更正(ClickUp 公開清單即擠字)"
+        "首版說「世界級沒有一家用擠字」過滿 → 已向 user 更正(ClickUp 公開清單即擠字)",
+        "user 2026-12-03 DS 對話(問題逐字「BL-221 格子裡「滑過才出現」的編輯鉛筆(Tasks 標題格、網址格),實測後三種做法都有世界級先例:…要用哪一種?」)選「跟列尾一樣出現時擠字 (Recommended)」= 格內鉛筆的 exact target + choice 核准"
       ],
-      "suggestion": "(1) 側欄 ⋯ / +、樹狀列尾、選單項列尾(user 2026-12-03 已定):收起 = 寬 0 + 透明 + 裁切(維持可聚焦)、展開才給 gap、保留 REVEAL_WHILE_POPUP_OPEN;實作只住 ItemSuffix hoverReveal,DataTable 表頭 ⌄ 改吃同一份;側欄另改 sidebar.tsx:1788-1795 右內距(收起時只留 loose,展開時才加後綴寬),與 2026-11-29「後綴與內容的最小距離」並存。(2) 規則寫進 item-anatomy.spec.md / inline-action.spec.md,:87 改成依表面(格內另議),表頭註解改引 MUI X。(3) 格內鉛筆:Notion / ClickUp 實測後把選項(維持預留 / 疊在字尾不擠字 / 照表頭擠字)交 user(product-ui-ux-decision),定案前不改;證據同步回 workspace。(4) 像素閘兩面:收起時文字可用寬 = 整列、展開時截斷讓位;鍵盤聚焦可達。縱向 / 訊息流工具列不在此列。目標 0.1.0-beta.160(small-ui 包)。"
+      "suggestion": "(1) 一條規則、一份實作(user 2026-12-03 定,表頭 / 格內編輯鈕 / 側欄 ⋯ + / 樹狀列尾 / 選單項列尾):收起 = 寬 0 + 透明 + 裁切(維持可聚焦,沿用表頭 R1b-DT1 / DT-06 理由)、展開才給 gap、保留 REVEAL_WHILE_POPUP_OPEN;只住 ItemSuffix hoverReveal(各 hoverGroup 同一份),DataTable 表頭 ⌄ 與 LinkInput viewEditAction 改吃同一份;側欄另改 sidebar.tsx:1788-1795 右內距(收起時只留 loose,展開時才加後綴寬),與 2026-11-29「後綴與內容的最小距離」並存。(2) 規則寫進 item-anatomy.spec.md(owner)+ inline-action.spec.md 指向它,:87 的預留前提改掉;表頭註解改引 MUI X;data-table / sidebar spec 只留指向、不增行(兩份已超 800 行)。(3) 像素閘兩面:收起時文字可用寬 = 整列 / 整格、展開時截斷讓位、鍵盤聚焦可達且展開;對照組 = 改回只切透明度時閘要紅。(4) 縱向 / 訊息流工具列(AgentPanel 訊息工具列)不在此列。下游不用改,升級後 Tasks 標題格自動跟著變。目標 0.1.0-beta.160(small-ui 包)。"
     },
     {
       "id": "BL-222",
