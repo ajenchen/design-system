@@ -128,6 +128,7 @@ HoverCard 是**純行為 primitive**(只提供 hover 觸發邏輯 + 定位 + 動
 ## 邊界案例 / 空值
 
 - **重複快速 hover**:open / close delay 自然 debounce——滑過不停留不開卡(open delay),短暫滑出再滑回不閃爍(close delay 緩衝)
+- **觸控**(2026-12-04,BL-006;真機手感待 user 看預覽):手指進出觸發點與卡片走跟滑鼠同一條路、同一組延遲(`../../lib/touch-hover.ts`;user 2026-09-26 原話「反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」,11-28 列待辦通盤解決)—— 按住超過 open delay 才開,手指抬起 = 指標離開,照 close delay 收;點一下時觸發點拿到焦點的瀏覽器照「A11y 預設」的聚焦開卡
 - **Content 為空**:純行為 primitive 不驗證 content,傳空仍渲染空浮層;consumer(如 Avatar `hoverCard`)應在無資料時不掛 hoverCard prop
 - **浮層超出 viewport**:Radix collision 自動 flip / shift(`collisionPadding=12` 保證視覺 ≥ 8px 邊距);高度上限 = 觸發點那一側的可用高,`maxHeight`(數字 px 或字串,2026-11-24 起)只能再往更矮調(公式與常數的唯一住處 `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)+ flex chain 壓縮 scroll(M25)
 - **Disabled / loading**:純行為 primitive 無此 state;fetch 中的內容(如 ProfileCard loading)由 consumer 自行渲 skeleton

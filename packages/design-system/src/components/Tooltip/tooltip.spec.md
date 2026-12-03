@@ -39,6 +39,8 @@ Tooltip 的判斷標準是：**畫面上的資訊是否已經足夠讓使用者�
 2. Tooltip 出現後，使用者移到下一個觸發器 → 在掃描窗口期內，tooltip 即時切換，不再等待（toolbar 逐一掃描場景）
 3. 使用者離開所有觸發器超過掃描窗口期 → 系統冷卻，下次 hover 重新等待初始延遲
 
+**觸控(2026-12-04,BL-006;真機手感待 user 看預覽)**:手機 / 觸控走跟滑鼠同一條路、同一組時間參數,不另寫觸控規則(user 2026-09-26 原話「反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」,11-28「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;實作 `../../lib/touch-hover.ts`)。手指按住觸發點超過初始延遲 = 停在上面 → 出現;點一下 = 桌機的「滑上去馬上按下去」→ 按下 / 點擊照樣收起,不出現。
+
 這是一個行為的兩個階段,不是兩種不同的延遲。所有 tooltip(包括 Button icon-only 自動產生的)共享同一組參數——初始延遲由 DS shared constant `MOTION_DELAY_PLAIN_MS`(Tooltip Root wrapper 預設 `delayDuration`;Radix Root prop 優先於 Provider 同名設定)統一,warm-up 掃描窗口(`skipDelayDuration`)由全域 `TooltipProvider` 控制,預設值 = DS shared constant `MOTION_DELAY_SKIP_MS`(300,與 Radix 預設同值;和 `MOTION_DELAY_PLAIN_MS` 同住 `../../tokens/motion/motion.ts`,2026-12-01 BL-148 起由 DS 給,產品的 `<TooltipProvider>` 不必帶任何數字)。
 
 ## 何時不用
