@@ -204,7 +204,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:359a7796f09ba1851a7497730151890948c2c1be6137f9f374b76558fd5742dc` |
 | governance-control-plane-libraries | `infra/governance/lib/` | `sha256:3a3557632f81403571db6b58ce2393670d7c367de06f8f04ceb629cc2e9701eb` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:ece7ca621c080eb6e68e025ce4ddec0ad870e1cf76946fbd206994ba8dcde57c` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:e16f129b1c947b3cbd0192c14d582446a5cf0e17d83259049dd49bf4be92e370` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:2c75b37a739105547fd3411d89de5a24c1526078275bce472303e6db5f96fdf5` |
 | governance-counter-metadata | `generated/governance/governance-counters.json` | `sha256:2ccf2644842c341ebe756527425c8786f9721d1d350be064318853937476859d` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:d6b5e3709d1906eabc1912b1fe849f15576d68d24b229de421f2bfb5bb525fa4` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:a1d095d29e654c479abbb915ecc643f0f118cb0aa1c83c3d3a8b3263786e4c7a` |
