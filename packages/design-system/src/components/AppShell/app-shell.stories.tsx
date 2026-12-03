@@ -131,7 +131,7 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
           />
         }
       >
-        {/* Filter:tertiary iconOnly + Popover wrap real DataTableFilterPanel + pressed prop active state */}
+        {/* Filter:text iconOnly(工具列脈絡,action-bar.spec.md「可配置資料操作」)+ Popover wrap real DataTableFilterPanel + pressed prop active state */}
         <Popover open={filterOpen} onOpenChange={setFilterOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -152,7 +152,7 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
             />
           </PopoverContent>
         </Popover>
-        {/* Sort:tertiary iconOnly + Popover wrap real DataTableSortManager + pressed active state */}
+        {/* Sort:text iconOnly(同上)+ Popover wrap real DataTableSortManager + pressed active state */}
         <Popover open={sortOpen} onOpenChange={setSortOpen}>
           <PopoverTrigger asChild>
             <Button
