@@ -1030,7 +1030,7 @@
     },
     {
       "path": ".github/workflows/sync-design-system.yml",
-      "sha256": "69cb1b5a7891abab0d8f43ec7449eec4f4912a08b05ef083c979dc8744b66d23",
+      "sha256": "3b202a748c7390006432b2d9f5a02c48669921a05ca0206cb7bcc275c5a018df",
       "mode": "644"
     },
     {
@@ -1075,7 +1075,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "4c12fa943304f6797ab3c86ba9db4603a3f33a834f2861a23f1ff0f40d8f83bf",
+      "sha256": "478f8eabaf9186d1f3c616f40260a016e64069ad4eeb95a7ffed5b1b6a0fc84c",
       "mode": "644"
     },
     {
@@ -1145,7 +1145,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "5032ba629e0c354cd98e43ff3e7ddc055669144d92b1e97dee5a475bc1c54adb",
+      "sha256": "b2bd68942d38dcb7520d271fdfa83f202aac00e8b42aa3479ad21c9548f2235e",
       "mode": "644"
     },
     {
@@ -1225,7 +1225,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "bf46d5eb2f35db50228c5b62dfa8b58265b10be1c6653910e569d886e6ae2d3b",
+      "sha256": "a645a02c0a34eec4b2f5c843fe67a85a4ac123ceb4e997ee564f90a46a794b36",
       "mode": "644"
     },
     {
@@ -1345,7 +1345,7 @@
     },
     {
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "sha256": "51aba211bb2f755eff7fa48bb060f9835356a62d2643ab5049147a9896c7bb72",
+      "sha256": "1ba3db5800c08bd1c01487881d4b333935bef401637a7a1358cf4d4726f1d90a",
       "mode": "644"
     },
     {
@@ -1415,7 +1415,7 @@
     },
     {
       "path": "scripts/refresh-fork-launchers.mjs",
-      "sha256": "2d7dc5dda8706edba51a7bedba3c5345c955ec606771320826c86d50feba7325",
+      "sha256": "ea52c91f3f823fe6687cd83585754c3e9c537560fbc53a124fc9a2782ca58182",
       "mode": "644"
     },
     {
@@ -1460,7 +1460,7 @@
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "0c948666421047abd708c9f677b0f6679481ba8005cc6cc6b455840582d9ba62",
+      "sha256": "3d0f4d9e7782b49b20aa5d0110cf8353d472190ee82b41d3475bcf4e3a6371d9",
       "mode": "644"
     },
     {
@@ -1480,7 +1480,7 @@
     },
     {
       "path": "scripts/verify-upgrade-provenance.mjs",
-      "sha256": "860feac6b5c66f397399886dd2b884aa7dca4d7591ab3c4890b75366d6e30a9c",
+      "sha256": "00a73bdc4daaa6168361bde73eda518c9626b7a4bb7f5628f75f366585f065ac",
       "mode": "644"
     },
     {

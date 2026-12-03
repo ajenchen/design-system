@@ -156,6 +156,12 @@ Review all generated changes, run product CI, then open a PR. Mutable values suc
 
 A release may also change protected control-plane paths (`.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`) or `package.json#scripts`. That no longer stops the ordinary flow: `GOV-UPGRADE-BOOTSTRAP-001/002` were retired on 2026-08-12 and now only print an `INFO` line. During the transaction only the scripts already on your protected `main` execute (the provider module loads from the protected-base sandbox); the incoming `scripts/**` and package scripts enter the PR diff as data, are reviewed with it, and run only in runs after the merge. The two IDs stay as stable compatibility names; they do not mean an established v2 consumer should repeat the one-time legacy bootstrap.
 
+### One release at a time
+
+Upgrade to the release right after the one you have, merge that PR, then take the next one. Each release records the provider snapshot of the release before it, and the transaction checks that record against the snapshot installed on your protected `main`, so `--to` must name the next published release. Skipping a release (for example `0.1.0-beta.157` straight to `0.1.0-beta.159`) stops before any change with `GOV-UPGRADE-007` and a `GOV-UPGRADE-SKIPPED-RELEASE:` message that names the version the target expects, the version you have, and the release to apply first (read from the design-system release list; if that list cannot be read, it says "the release right after <yours>" instead of guessing). The design-system release step uses the same rule when it opens upgrade PRs: a repository that is behind receives the next release in order, not the newest one.
+
+`sync-all` does not chain several releases in one run: the scripts that run during an upgrade are the ones on your protected `main`, and the next release can only be checked against a snapshot that has been merged there. Each step is a separate reviewed PR.
+
 ## Where to run an upgrade
 
 This section answers the question「一般使用 ds template 的消費者也是用一樣的方式可以建置等價的雲端環境？」(asked by the design-system owner, 2026-11-26).

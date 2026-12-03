@@ -39,9 +39,16 @@ import {
   pathEntryExists,
   validateInstalledForkCorpus,
 } from './refresh-fork-launchers.mjs'
-import { validateUpgradeTrustPolicy } from './verify-upgrade-provenance.mjs'
+import { TRUSTED_UPGRADE_POLICY, validateUpgradeTrustPolicy } from './verify-upgrade-provenance.mjs'
 import { reconstructExpectedUpgrade } from './verify-upgrade-evidence.mjs'
-import { REVIEWED_CONTROL_PLANE_UPDATE_ROUTE } from './lib/consumer-control-plane-policy.mjs'
+import {
+  REVIEWED_CONTROL_PLANE_UPDATE_ROUTE,
+  SKIPPED_RELEASE_RULE,
+  compareReleaseVersions,
+  nextConsumerVersion,
+  skippedReleaseUpgradeMessage,
+} from './lib/consumer-control-plane-policy.mjs'
+import { governanceRoutedFetch } from './lib/verified-exact-npm-runtime.mjs'
 import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
 import {
   assertClosedGitLocalConfiguration,
@@ -1704,6 +1711,8 @@ const emit = () => {
 
 const transactionFailureRule = (error) => {
   const message = String(error?.message || error || '')
+  // 跳版(BL-209):與原本落到的 GOV-UPGRADE-007 相同代號,訊息改由 skippedReleaseFailureMessage 補下一版。
+  if (error?.skippedRelease || message.includes(`${SKIPPED_RELEASE_RULE}:`)) return 'GOV-UPGRADE-007'
   if (
     error?.code === 'GOV-PROVIDER-CLI-CONTROL-PLANE-UPDATE-REQUIRED'
     || message.includes('GOV-PROVIDER-CLI-CONTROL-PLANE-UPDATE-REQUIRED')
@@ -1721,6 +1730,36 @@ const transactionFailureRule = (error) => {
   if (/corpus|provider lifecycle|materiali[sz]ation|mutation authority|governance lock|managed path|launcher destination/i.test(message)) return 'GOV-UPGRADE-008'
   return 'GOV-UPGRADE-007'
 }
+// 跳版時指名下一版(BL-209):讀設計系統 repo 已發布的版號清單,用 DS 發版第 5 步同一支 nextConsumerVersion 算。
+// 只在這個失敗路徑讀、最多三頁、10 秒;讀不到就只說「<installed> 之後的那一版」,不猜版號,也不改變失敗本身。
+const listPublishedDesignSystemVersions = async () => {
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN
+  const versions = []
+  for (let page = 1; page <= 3; page += 1) {
+    const response = await governanceRoutedFetch(`https://api.github.com/repos/${TRUSTED_UPGRADE_POLICY.repository}/releases?per_page=100&page=${page}`, {
+      headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (!response?.ok) throw new Error(`release list HTTP ${response?.status}`)
+    const releases = await response.json()
+    if (!Array.isArray(releases)) throw new Error('release list is not an array')
+    for (const release of releases) if (release && release.draft === false && typeof release.tag_name === 'string') versions.push(release.tag_name)
+    if (releases.length < 100) break
+  }
+  return versions.sort((left, right) => compareReleaseVersions(right, left))
+}
+const skippedReleaseFailureMessage = async (error) => {
+  const skipped = error?.skippedRelease
+  if (!skipped) return null
+  let next = null
+  try {
+    next = nextConsumerVersion(skipped.installed, await listPublishedDesignSystemVersions(), null)
+  } catch {
+    next = null
+  }
+  return `${SKIPPED_RELEASE_RULE}:${skippedReleaseUpgradeMessage({ ...skipped, next })}`
+}
+
 const transactionFailureMessage = (error) => {
   const message = String(error?.message || error || '')
   const ruleId = transactionFailureRule(error)
@@ -2702,7 +2741,7 @@ try {
   report.diagnostics.push({
     ruleId: transactionFailureRule(error),
     severity: 'BLOCKER',
-    message: `transaction exception:${transactionFailureMessage(error)}`,
+    message: `transaction exception:${await skippedReleaseFailureMessage(error) ?? transactionFailureMessage(error)}`,
   })
   try {
     rollbackTransaction('unexpected transaction exception')

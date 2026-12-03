@@ -51,3 +51,64 @@ export function packageScriptsAreIdentical(previous, incoming, {
   const after = canonicalPackageScripts(incoming, incomingLabel)
   return JSON.stringify(before) === JSON.stringify(after)
 }
+
+// ── 逐版升級(BL-209,2026-12-02 workspace 157 → 159 手動跳版)───────────────────────────────────────
+// 每一版的 provider lifecycle 都綁「它的前一版」(refresh-fork-launchers.mjs:immutableHead / previousSnapshotSha256),
+// 所以升級只能一版一版走 —— 這是安全不變量,不放寬。跳版時要說的是人話:這一版接在哪一版之上、你現在在哪一版、
+// 下一步升哪一版。「下一版」與 DS 發版第 5 步派給 consumer 的版號是同一支純函式(release-orchestrator.mjs 匯入本檔的
+// nextConsumerVersion),不另算一份;判定表在 infra/governance/test/release-workflow.test.mjs。
+export const SKIPPED_RELEASE_RULE = 'GOV-UPGRADE-SKIPPED-RELEASE'
+
+/**
+ * installed 在 tag 順序上的下一個(releaseTagsDesc = 版號由新到舊)。installed 讀不到、不在鏈上、
+ * 或已是清單最後一個 → 回 currentVersion(不多做假設)。
+ */
+export function nextConsumerVersion(installed, releaseTagsDesc, currentVersion) {
+  if (!installed || !Array.isArray(releaseTagsDesc)) return currentVersion
+  const ascending = [...releaseTagsDesc].reverse().map((tag) => String(tag).replace(/^v/, ''))
+  const index = ascending.indexOf(installed)
+  if (index < 0) return currentVersion
+  return ascending[index + 1] || currentVersion
+}
+
+const RELEASE_VERSION = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/
+// SemVer 2.0.0 §11 的先後(https://semver.org/#spec-item-11):主次修補數字比大小;有 prerelease 的排在同號正式版之前;
+// prerelease 逐段比,純數字段以數值比、數字段排在文字段之前、段數少的在前。不認得的字串排到最後。
+export function compareReleaseVersions(left, right) {
+  const a = RELEASE_VERSION.exec(String(left))
+  const b = RELEASE_VERSION.exec(String(right))
+  if (!a || !b) return a ? -1 : b ? 1 : 0
+  for (let index = 1; index <= 3; index += 1) {
+    const delta = Number(a[index]) - Number(b[index])
+    if (delta) return Math.sign(delta)
+  }
+  if (!a[4] || !b[4]) return a[4] ? -1 : b[4] ? 1 : 0
+  const left4 = a[4].split('.')
+  const right4 = b[4].split('.')
+  for (let index = 0; index < Math.max(left4.length, right4.length); index += 1) {
+    if (left4[index] === undefined) return -1
+    if (right4[index] === undefined) return 1
+    const leftNumeric = /^\d+$/.test(left4[index])
+    const rightNumeric = /^\d+$/.test(right4[index])
+    if (leftNumeric && rightNumeric) {
+      const delta = Number(left4[index]) - Number(right4[index])
+      if (delta) return Math.sign(delta)
+    } else if (leftNumeric !== rightNumeric) {
+      return leftNumeric ? -1 : 1
+    } else if (left4[index] !== right4[index]) {
+      return left4[index] < right4[index] ? -1 : 1
+    }
+  }
+  return 0
+}
+
+/** 跳版時的訊息。next 不知道(讀不到 tag 清單)時只說「<installed> 之後的那一版」,不猜版號。 */
+export function skippedReleaseUpgradeMessage({ target, installed, boundPrevious, next = null }) {
+  const nextText = next && next !== target ? next : null
+  return `${target} can only be applied on top of ${boundPrevious}, but this repository is on ${installed}.`
+    + ' Design-system upgrades go one release at a time: each release is verified against the provider snapshot of the release right before it.'
+    + (nextText
+      ? ` Upgrade to ${nextText} first (npm run sync-all -- --apply --to ${nextText}), merge it, then repeat until ${target}.`
+      : ` Upgrade to the release right after ${installed} first (npm run sync-all -- --apply --to <that version>), merge it, then repeat until ${target}.`)
+    + ' See docs/04-ds-upgrade.md, "One release at a time".'
+}

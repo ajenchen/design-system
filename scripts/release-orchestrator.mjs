@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt } from './lib/release-consent-language.mjs'
+import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
@@ -1997,14 +1998,10 @@ function withRequiredChecks(repository, pullRequest) {
  * 現在直接量要保證的性質(M37):要派的是「installed 在 tag 順序上的下一個」,不是「線上最新」。
  * installed 讀不到、不在鏈上、或已是清單最後一個 → 退回目前這一版(維持舊行為,不多做假設)。
  * 純函式,判定表在 infra/governance/test/release-workflow.test.mjs。
+ * 2026-12-03(BL-209):本體搬到隨套件出貨的 scripts/lib/consumer-control-plane-policy.mjs,consumer 的 sync-all 跳版時
+ * 用同一支指名下一版;這裡只轉出口,呼叫端與判定表不變。
  */
-export function nextConsumerVersion(installed, releaseTagsDesc, currentVersion) {
-  if (!installed || !Array.isArray(releaseTagsDesc)) return currentVersion
-  const ascending = [...releaseTagsDesc].reverse().map((tag) => String(tag).replace(/^v/, ''))
-  const index = ascending.indexOf(installed)
-  if (index < 0) return currentVersion
-  return ascending[index + 1] || currentVersion
-}
+export { nextConsumerVersion }
 
 export function consumerStepAction({ delivery, branchExists, dispatched = false, pullRequestOpened = false } = {}) {
   if (branchExists) return pullRequestOpened ? 'wait' : 'create-pr'

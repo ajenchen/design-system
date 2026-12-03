@@ -6,7 +6,7 @@
 // upgrade at GOV-SUPPLY-002 (2026-08-05, WM beta.110 hop).
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { verifiedProvenanceStatement, PROVENANCE_TYPE } from './verify-upgrade-provenance.mjs'
+import { githubReadAccessHint, verifiedProvenanceStatement, PROVENANCE_TYPE } from './verify-upgrade-provenance.mjs'
 
 const expected = { name: '@qijenchen/design-system', version: '0.1.0-beta.110' }
 const provenancePayload = Buffer.from(JSON.stringify({
@@ -73,4 +73,39 @@ test('failure sets, foreign registry, empty and duplicated attestations all fail
     () => verifiedProvenanceStatement(cleanAudit, expected, readback([bundles[0]])),
     /exactly one verified SLSA provenance statement/,
   )
+})
+
+// BL-210(2026-12-02 workspace run 46901419247):限流的 403 不再被說成「雲端 session 代理」。判定看回應的限流標頭。
+test('GitHub read hint: rate-limited 403/429 names the rate limit, other 401/403 keep the cloud-proxy hint', () => {
+  const release = 'https://api.github.com/repos/ajenchen/design-system/releases/tags/v0.1.0-beta.159'
+  const headers = (entries) => new Headers(entries)
+  const saved = { GITHUB_TOKEN: process.env.GITHUB_TOKEN, GH_TOKEN: process.env.GH_TOKEN }
+  delete process.env.GITHUB_TOKEN
+  delete process.env.GH_TOKEN
+  try {
+    const limited = githubReadAccessHint(release, 403, headers({ 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1796300000' }))
+    assert.match(limited, /rate limit exhausted/)
+    assert.match(limited, /anonymous/)
+    assert.match(limited, /2026-12-03T/)
+    assert.doesNotMatch(limited, /Claude Code cloud session/)
+    assert.match(githubReadAccessHint(release, 429, headers({ 'x-ratelimit-remaining': '0' })), /rate limit exhausted/)
+    // 對照組:同一個 403 但限流還有餘額 → 照舊是雲端代理的提示;401 同樣。
+    for (const [status, entries] of [[403, { 'x-ratelimit-remaining': '57' }], [403, {}], [401, { 'x-ratelimit-remaining': '0' }]]) {
+      const hint = githubReadAccessHint(release, status, headers(entries))
+      assert.match(hint, /Claude Code cloud session/, `${status} ${JSON.stringify(entries)}`)
+      assert.doesNotMatch(hint, /rate limit/)
+    }
+    assert.equal(githubReadAccessHint(release, 429, headers({})), '')
+    assert.equal(githubReadAccessHint('https://registry.npmjs.org/-/npm/v1/attestations/x@1.0.0', 403, headers({ 'x-ratelimit-remaining': '0' })), '')
+    assert.equal(githubReadAccessHint(release, 404, headers({ 'x-ratelimit-remaining': '0' })), '')
+    process.env.GITHUB_TOKEN = 'test-token-value'
+    const authenticated = githubReadAccessHint(release, 403, headers({ 'x-ratelimit-remaining': '0' }))
+    assert.match(authenticated, /was authenticated/)
+    assert.doesNotMatch(authenticated, /test-token-value/)
+  } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  }
 })

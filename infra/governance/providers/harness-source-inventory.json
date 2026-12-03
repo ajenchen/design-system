@@ -396,6 +396,7 @@
         "scripts/test-rewrite-declaration-path-aliases.mjs",
         "scripts/test-roving-list-keyboard.mjs",
         "scripts/test-run-gate-meta-tests-isolation.mjs",
+        "scripts/test-skipped-release-upgrade.mjs",
         "scripts/test-standard-five-step-ci-evidence.mjs",
         "scripts/test-storybook-static-snapshot.mjs",
         "scripts/test-storybook-test-only-semantics.mjs",

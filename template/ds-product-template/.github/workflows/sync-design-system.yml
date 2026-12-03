@@ -88,10 +88,15 @@ jobs:
       # sync-all verifies the immutable release, Release BOM, npm provenance and signatures, and only
       # blocks vulnerabilities this upgrade newly introduces. It executes only this repository's
       # current scripts; incoming scripts/** arrive as data in the branch diff.
+      # GITHUB_TOKEN: the GitHub Release / tag reads are authenticated, so a busy runner IP's shared
+      # anonymous rate limit no longer fails the upgrade with HTTP 403 (2026-12-02). It is this job's
+      # token (no extra permission); only this repository's reviewed scripts see it, and the locked npm
+      # steps strip every *_TOKEN variable before npm runs.
       - name: Apply the exact upgrade transaction
         shell: bash
         env:
           BRANCH: ${{ steps.payload.outputs.branch }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git switch --create "$BRANCH"
