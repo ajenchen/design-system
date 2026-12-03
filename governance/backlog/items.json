@@ -235,7 +235,8 @@
       "evidence": [
         "2026-12-01 重核(main c706cbf7):verifyCmd 重跑:grep -rqE '自動解凍|unfreeze' packages/design-system/src/components/DataTable → STILL-OPEN;對照組:同目錄 grep「凍結」有 7 個檔命中(data-table.spec.md 6、data-table.tsx 10…),查詢拿得到資料",
         "2026-12-01 重核(main c706cbf7):data-table.spec.md 的「凍結」段(:108、:111、:160)只講邊界線與寬度算法,沒有隨視窗寬度解凍 / 恢復的規則",
-        "grep「自動解凍 / unfreeze」於 packages/design-system/src/components/DataTable/ 0 筆:凍結欄沒有隨寬度調整的行為"
+        "grep「自動解凍 / unfreeze」於 packages/design-system/src/components/DataTable/ 0 筆:凍結欄沒有隨寬度調整的行為",
+        "user 2026-12-04 對門檻(什麼算放不下)逐字:「你可以去試用notion 去推敲吧？基本上就是跟notion一樣,反正至少要留有合適的可捲動區否則解凍,你真的沒辦法看notion,真的沒辦法不是可以用我的chrome看notion嗎？反正這個值你研究完成之後就照你建議」→ 協調者用 user 的 Chrome 實測 Notion 後定值,照研究建議做"
       ],
       "verifyCmd": "grep -rqE '自動解凍|unfreeze' packages/design-system/src/components/DataTable && echo FIXED || echo STILL-OPEN",
       "fixedSignal": "FIXED",
@@ -476,7 +477,7 @@
         }
       ],
       "rootCause": "datatable-upgrade-all-at-once",
-      "status": "open",
+      "status": "blocked",
       "verifiedAt": "c706cbf7",
       "evidence": [
         "2026-12-01 BL-159 第一步(標準列高 standardRowHeight、整列置中 verticalAlign)已在 0.1.0-beta.158 做完;列高第二步(原 parts「BL-159-step2」)同日搬成獨立一項 BL-168(目標 0.1.0-beta.159,不等本項;排程理由與 user 原話在 BL-168)",
@@ -484,7 +485,8 @@
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.spec.md:102 表頭仍在捲動容器外、center 區以 JS 同步 scrollLeft(Q2b 結構未改)",
         "2026-12-01 重核(main c706cbf7):時機照 user 定(其他任務都做完之後),目前未開工",
         "packages/design-system/package.json:105-106 `@tanstack/react-table` ^8.21.3、`@tanstack/react-virtual` ^3.13.23;:83 `@dnd-kit/core` ^6.3.1 —— 還沒做升級評估",
-        "packages/design-system/src/components/DataTable/data-table.spec.md:102 表頭仍在捲動容器外、用 JS 同步 scrollLeft(舊 Q2b 要改的結構)"
+        "packages/design-system/src/components/DataTable/data-table.spec.md:102 表頭仍在捲動容器外、用 JS 同步 scrollLeft(舊 Q2b 要改的結構)",
+        "0.1.0-beta.160 誤收後已做的部分(保留,不進 160):TanStack Table 8.21.3 → 9.3.1、react-virtual 3.13.23 → 3.14.31 + v9 遷移(2ef204f17);單一捲動盒(表頭黏頂、釘選區 sticky、代理捲軸、scrollMargin,20c64174e)。未完成:釘選欄快速捲動 checkerboard 是 main 的 2.6×(上限 1.5×),修法方向未驗證;消費端 v9 遷移 codemod 未做;規格核對未做。保存:tmp/wip-2026-11-25-backup/notes/b160/bl011-wip-20c64174e.bundle(git bundle,b70c5f2d5..20c64174e)+ 報告 notes/b160/reports/datatable-impl.md。user 開始時從這份接"
       ],
       "parts": [
         {
@@ -493,7 +495,13 @@
         }
       ],
       "order": 10,
-      "orderReason": "你定的時機:其他任務都做完之後(11-17「等你把所有該做的任務都做完再說吧？」)"
+      "orderReason": "你定的時機:其他任務都做完之後(11-17「等你把所有該做的任務都做完再說吧？」)",
+      "userHold": {
+        "date": "2026-12-04",
+        "quote": "是同一個，你到底做到什麼地步？快做完了？距離做完還要多久？如果還要很久就暫緩",
+        "ref": "本 chat 2026-12-04(160 範圍誤收 BL-011 的更正);先前原話見 source 2026-09-05「等到目前的問題都修正完成之後才會開始考慮升級方案的進行」、2026-11-17「現在還不是時機吧？等你把所有該做的任務都做完再說吧？」"
+      },
+      "blockedReason": "user 說開始才開始(source 2026-09-05 / 2026-11-17 原話;2026-12-04 確認同一件事後「如果還要很久就暫緩」)。0.1.0-beta.160 誤收:範圍篩選只看 userHold 欄位,本項的「等 user 說開始」只寫在 source 原話與 evidence,沒有 userHold → 被當成可做(M37 以欄位代替性質)。已做的部分保留當日後起點,不刪"
     },
     {
       "id": "BL-012",
@@ -4364,7 +4372,8 @@
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-01 排程:user 逐字「「表格整套升級」可能會是很久很久之後」;協調者回 user:列高第二步單獨做成 0.1.0-beta.159、158 發版後接著做,不等 BL-011(BL-011 架構升級時程未定)。【AI 推導】第二步不改 BL-011 的捲動結構(表頭與表身兩個捲動盒子那件,BL-011 parts Q2b),單獨做不會讓表格畫面被改兩次",
         "2026-12-01 由 BL-011 parts「BL-159-step2」整段搬來(該件原本是 BL-159 第一步做完時併進 BL-011 的);現況與過渡期寫在 packages/design-system/src/components/DataTable/data-table.spec.md「四、行高模式」的「過渡期」段與「已知殘差」段,帳本 0.1.0-beta.158 的 DataTableProps.standardRowHeight / 153 rowHeight-choice 勘誤也指到本項",
-        "2026-12-01 定義文件與基準對照工具進 repo:governance/planning/2026-12-01-datatable-row-height.md(第 5 節 = 每一件「做到」的定義)、scripts/data-table-baseline-compare.mjs(第 0 項要做成閘的那支工具)"
+        "2026-12-01 定義文件與基準對照工具進 repo:governance/planning/2026-12-01-datatable-row-height.md(第 5 節 = 每一件「做到」的定義)、scripts/data-table-baseline-compare.mjs(第 0 項要做成閘的那支工具)",
+        "user 2026-12-04 對「DS 範例裡自動行高的表每列最多矮 1px(整張表矮列數−1 px)、換行照舊(codemod 保持)、只有量測夾具會變 —— 基準圖可以直接重拍嗎」(product-ui-ux-decision)逐字:「確保是這樣的話就照你建議」→ 實際差異與上述一致才直接重拍;不一致(超過 1px、換行變了、非夾具的範例有其他變化)停下待 user"
       ],
       "parts": [
         {
@@ -4396,7 +4405,8 @@
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-01 驗證者實量(governance/planning/2026-12-01-datatable-row-height.md 第 4.3 節第 5 點):自動行高、沒傳 x 的表,sm 影子 41、被拖那列 33;lg 影子 41、被拖那列 49;影子裡 --table-first-line = 0px。user 拖曳當下看得到",
-        "原因:packages/design-system/src/components/DataTable/data-table.tsx 的 DragOverlay 外殼只在 standardRowHeight != null 時帶 data-table-size;packages/design-system/src/components/DataTable/data-table.css 的 --table-cell-py 只在 :root 給 md 的預設、--table-first-line 只掛在 [data-table-size] 底下的格子"
+        "原因:packages/design-system/src/components/DataTable/data-table.tsx 的 DragOverlay 外殼只在 standardRowHeight != null 時帶 data-table-size;packages/design-system/src/components/DataTable/data-table.css 的 --table-cell-py 只在 :root 給 md 的預設、--table-first-line 只掛在 [data-table-size] 底下的格子",
+        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(表格拖曳影子列高跟著 sm / lg)"
       ]
     },
     {
@@ -4556,7 +4566,8 @@
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 user 定:Q2 有事件的日子不標(「不用」);Q3 放在 Calendar 產品自己的左側欄(不進全域 App 導覽 Sidebar,不改 sidebar.spec)。Q1 user 問「是否是取決於檢視？」—— 協調者回:研究乙 = 標主行事曆正在看的那段(Outlook / Cron / Fluent 一手),週 / 議程整段灰條、日檢視一天、月檢視不畫底【這三個細節 AI 推導】;待 user 回覆是否採用",
         "2026-12-02 研究完成(0.1.0-beta.158 發版前,約 12 萬 token):governance/planning/2026-12-02-mini-calendar-research.md —— 小月曆 = DatePicker 選單的 DateGrid(Fluent / MUI / Ant / Atlassian 皆同一元件或同一底層面板);點日 → 主檢視跳到含那天的期間、檢視不變(Google / Outlook / Cron 官方說明);建議薄零件包 DateGrid、referenceDate / view 由產品持有;待 user 拍板 3 題(標一天或整段、有事件的日子是否標、可否進全域 Sidebar);實作前工程事:檢視 → 期間算法抽成 calendar-layout 純函式、DateGrid md 寬 244 對 Sidebar 240 要實量",
-        "2026-12-02 user 定 Q1 = 甲(只標一天:不論主行事曆在哪種檢視,小月曆只把 referenceDate 那天畫成藍底白字圓 = DateGrid 選中日;不畫整段灰條)。協調者先以真 DateGrid 渲染甲 / 乙四種檢視對照圖給 user 看(scratch,未進 repo)。三題全定(Q2 不標、Q3 放 Calendar 產品自己的左側欄),可依 governance/planning/2026-12-02-mini-calendar-research.md 第五節實作;研究文件 Q1 建議乙、Google 一手未查到 —— 「跟 google calendar 一樣」是 user 對該產品的觀察"
+        "2026-12-02 user 定 Q1 = 甲(只標一天:不論主行事曆在哪種檢視,小月曆只把 referenceDate 那天畫成藍底白字圓 = DateGrid 選中日;不畫整段灰條)。協調者先以真 DateGrid 渲染甲 / 乙四種檢視對照圖給 user 看(scratch,未進 repo)。三題全定(Q2 不標、Q3 放 Calendar 產品自己的左側欄),可依 governance/planning/2026-12-02-mini-calendar-research.md 第五節實作;研究文件 Q1 建議乙、Google 一手未查到 —— 「跟 google calendar 一樣」是 user 對該產品的觀察",
+        "user 2026-12-04 對「日期選單日曆改中文(August 2026 / Su Mo → 2026年8月 / 日 一,修成 date-picker.spec.md:395 預設繁中),視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「日期選單日曆改中文」(小月曆的前置:DateGrid / DatePicker 語系)"
       ],
       "order": 24,
       "orderReason": "你說「反正下一個版本要跟列高第二步一起發佈」→ 與 BL-168 同一版(原排 0.1.0-beta.159;2026-12-02 159 範圍由 user 縮成緊急三項,兩項一起改排 0.1.0-beta.160);研究在 0.1.0-beta.158 發版前的空檔先派(額度內)"
@@ -4729,7 +4740,8 @@
       "suggestion": "目標 0.1.0-beta.160(2026-12-02 由 159 改排)(與列高第二步、Mini Calendar 同版):lucide-react 升 1.x(registry latest 1.85.0,peer react ^16.5.1–^19 相容);先盤 DS 166 個 import lucide-react 的檔有沒有用到 1.x 改名 / 移除的圖示(官方 migration 對照),同族全改;stories 與範例照用;圖示外觀若有變,視覺基準照 rebake 流程交 user「可以改」;帳本記 changes 與消費端要不要改程式。若盤點發現改名量大到影響 159 的額度,定案時改排 160 並回報 workspace。",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 改排 0.1.0-beta.160;已通知 workspace",
-        "2026-12-02 協調者查證:packages/design-system/package.json dependencies「lucide-react\": \"^0.577.0」、根 package.json 同;DS src 166 個檔 import lucide-react;registry lucide-react dist-tags latest 1.85.0(2026-12-01)、1.x 自 1.0.0-rc.0(2026-03-20)起共 89 版"
+        "2026-12-02 協調者查證:packages/design-system/package.json dependencies「lucide-react\": \"^0.577.0」、根 package.json 同;DS src 166 個檔 import lucide-react;registry lucide-react dist-tags latest 1.85.0(2026-12-01)、1.x 自 1.0.0-rc.0(2026-03-20)起共 89 版",
+        "user 2026-12-04 對「lucide-react 升 1.x 若有圖示被官方改稿,外觀跟著官方新版,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「圖示套件升 1.x 的圖示外觀」"
       ]
     },
     {
@@ -5163,7 +5175,8 @@
         "calendar.stories.tsx:910–947「來源」= Popover + Command + CommandItem(checkbox + checkboxColor)+ PopoverFooter 按鈕,手工拼出 SelectMenu 的樣子",
         "全 DS 帶清單的 Popover 逐一判過(2026-12-03):欄位顯示(data-table-column-visibility-panel.tsx 有搜尋、拖曳)、標籤選擇(dialog.stories.tsx:375 暫存 → 套用)、篩選(popover.principles.stories.tsx 清除 / 套用)、AI 對話歷史(agent-panel.tsx 搜尋框)本來就該是面板;只有來源要改",
         "一手出處(2026-12-02 WebFetch):WAI-ARIA 1.2 menu 的 Required Owned Elements 只有 menuitem / menuitemcheckbox / menuitemradio / group(https://www.w3.org/TR/wai-aria-1.2/#menu);Primer ActionMenu「the menu shouldn't include additional form elements like `button`, `input`, or `checkbox`」(https://primer.style/product/components/action-menu/guidelines/);Primer SelectPanel 非 modal「saves the user's selections automatically」「the footer can include a link or button for additional actions」、modal「includes Save and Cancel buttons」(https://primer.style/product/components/select-panel/guidelines/)",
-        "user 2026-12-04 對「「來源」清單改用 SelectMenu 後列左右留白 16 → 12、要接受嗎」(product-ui-ux-decision)選「接受 12 (Recommended)」:所有選單型清單同一條內距線(item-anatomy.spec.md:715 --item-px = --field-px),不加參數;title 原寫「畫面不變」由此更正(select-calendar 包 9a1677785,報告 select-calendar-impl.md「3. 待 user」甲)"
+        "user 2026-12-04 對「「來源」清單改用 SelectMenu 後列左右留白 16 → 12、要接受嗎」(product-ui-ux-decision)選「接受 12 (Recommended)」:所有選單型清單同一條內距線(item-anatomy.spec.md:715 --item-px = --field-px),不加參數;title 原寫「畫面不變」由此更正(select-calendar 包 9a1677785,報告 select-calendar-impl.md「3. 待 user」甲)",
+        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(「來源」清單留白 12)"
       ],
       "source": [
         {
@@ -5510,7 +5523,8 @@
         "Notion / ClickUp 公開頁 DOM 實測(2026-12-03,tmp/wip-2026-11-25-backup/notes/b160/reports/bl221-notion-clickup.md + bl221-shots/):Notion 標題格 OPEN = 疊在文字上(sticky 容器 right:4px、白底蓋字,截斷框寬 196.3→196.3、234→234 不變;234 那組是瀏覽器端改長文字的對照組);ClickUp 公開唯讀清單 = 出現時擠字(滑過時標籤群右側多 28px「加標籤」預留,文字 317.9→289.9,layout-shift 有記錄),列首拖曳把手 / 勾選框 = 一直預留;ClickUp 登入後動作鈕未實測,CSS 同時有擠字(預設清單)與疊上 + 40px 漸層淡出(table-cell 版)兩種",
         "規範原文:沒找到「滑過不得造成版面位移」的設計規範;Layout Instability 規格只說滑過不算使用者輸入(不豁免);WCAG 1.4.13 沒談版面位移(報告同檔)",
         "首版說「世界級沒有一家用擠字」過滿 → 已向 user 更正(ClickUp 公開清單即擠字)",
-        "user 2026-12-03 DS 對話(問題逐字「BL-221 格子裡「滑過才出現」的編輯鉛筆(Tasks 標題格、網址格),實測後三種做法都有世界級先例:…要用哪一種?」)選「跟列尾一樣出現時擠字 (Recommended)」= 格內鉛筆的 exact target + choice 核准"
+        "user 2026-12-03 DS 對話(問題逐字「BL-221 格子裡「滑過才出現」的編輯鉛筆(Tasks 標題格、網址格),實測後三種做法都有世界級先例:…要用哪一種?」)選「跟列尾一樣出現時擠字 (Recommended)」= 格內鉛筆的 exact target + choice 核准",
+        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(滑過才出現的按鈕不佔位)"
       ],
       "suggestion": "(1) 一條規則、一份實作(user 2026-12-03 定,表頭 / 格內編輯鈕 / 側欄 ⋯ + / 樹狀列尾 / 選單項列尾):收起 = 寬 0 + 透明 + 裁切(維持可聚焦,沿用表頭 R1b-DT1 / DT-06 理由)、展開才給 gap、保留 REVEAL_WHILE_POPUP_OPEN;只住 ItemSuffix hoverReveal(各 hoverGroup 同一份),DataTable 表頭 ⌄ 與 LinkInput viewEditAction 改吃同一份;側欄另改 sidebar.tsx:1788-1795 右內距(收起時只留 loose,展開時才加後綴寬),與 2026-11-29「後綴與內容的最小距離」並存。(2) 規則寫進 item-anatomy.spec.md(owner)+ inline-action.spec.md 指向它,:87 的預留前提改掉;表頭註解改引 MUI X;data-table / sidebar spec 只留指向、不增行(兩份已超 800 行)。(3) 像素閘兩面:收起時文字可用寬 = 整列 / 整格、展開時截斷讓位、鍵盤聚焦可達且展開;對照組 = 改回只切透明度時閘要紅。(4) 縱向 / 訊息流工具列(AgentPanel 訊息工具列)不在此列。下游不用改,升級後 Tasks 標題格自動跟著變。目標 0.1.0-beta.160(small-ui 包)。"
     },
