@@ -431,11 +431,14 @@ jobs:
       #   capture.cjs 的 Web Animation 虛擬時鐘:reverse() / 改速度 / seek / pause() / animation-play-state 都從那一刻接著走或停在原處;
       #     對照組 = 修正前的兩種規則(SELF_CLOCK_FIX=0、3d2abe10)在同一組情境上必須對不上;另驗 data: / blob: 動態圖的網址與判定。
       #   init_project.sh 在 Linux 能跑(npm 換成 stub,路徑含空白、#、中文);macOS 那一面的舊寫法會紅(sed -i 無備份副檔名)。
-      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。三支合計約 2 秒。
+      #   capture.cjs 的版面體檢判定(2026-12-04,BL-216 (7c)):文字溢出 / 被截 / 被裁切、重疊、破圖、空白、未攔截錯誤判 error,
+      #     刻意的設計(刪節號、捲動區、輪播下一張、逃出的絕對定位徽章、浮層、緊密行距…)不判 error;真瀏覽器那一面在 self_clocked.sh。
+      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。四支合計約 2 秒。
       - name: Product film skill self-tests (no browser)
         run: |
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_layout_check.cjs
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh "$RUNNER_TEMP"
 
       # 2026-11-20(knowledge-prune WP-21):下面這些閘原本只有夜間 governance-harnesses.yml 經各自的配對 meta-test 在跑 ——
@@ -2575,7 +2578,9 @@ jobs:
       #   filmcheck(成片驗收:突跳 / 閃爍 / 黑畫面 / 響度 / 字幕軌)、jumps(原地淡入淡出的長度級距)、motioncheck(動→停→再動)、
       #   srt(字幕跟旁白同一組時間點、重疊才切、缺句停下)、cadence(自己會動的東西動得不規律;含編成 H.264 的成片檢查,
       #   沒有 ffmpeg 時那一段印 NOT RUN、exit 3 —— 這裡有 ffmpeg,exit 3 也是紅);
-      #   self_clocked 判定的紅面(check_self_clocked.py --mutant 在合成影格上兩面:拿掉 rAF 鎖的必判紅、鎖住的不得判紅)。
+      #   self_clocked 判定的紅面(check_self_clocked.py --mutant 在合成影格上兩面:拿掉 rAF 鎖的必判紅、鎖住的不得判紅);
+      #   引擎與故事分開(test_story_engine.mjs,BL-216):範例故事的總格數 / cue 清單 / camlint 報告 / 淡入淡出清單與分開前逐字相同,
+      #   9:16 範例故事照自己的尺寸排得出來(合成 take 要 Pillow,所以在這個 job)。
       - name: Product film skill media self-tests (numpy, Pillow, ffmpeg)
         run: |
           T="$RUNNER_TEMP/film-selftests"
@@ -2583,6 +2588,8 @@ jobs:
             mkdir -p "$T/$t"
             python3 -I "packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/$t.py" "$T/$t"
           done
+          mkdir -p "$T/test_story_engine"
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs "$T/test_story_engine"
 
       # 真 Chromium 實拍(capture.md 第 4 節):self_clocked/index.html 的游標、CSS 與 SMIL 轉圈、rAF、平滑捲動、影片、iframe、
       # closed shadow root、產品自己 reverse / 改速度 / 暫停的動畫,3 倍解析度逐格量:
@@ -2590,7 +2597,9 @@ jobs:
       #   對照組 control(SELF_CLOCK_FIX=0 = 2026-12 之前的 capture)必須量得出游標 / 影片 / rAF / 平滑捲動壞掉;
       #   limits(動態 GIF 三種來源、無值 progress)必須印 SELF-CLOCKED,cadence 看得到;
       #   突變 mutant(capture.cjs 的複本拿掉 rAF 那一道鎖,self_clocked/make_mutant.cjs)= 「故意讓一個自己有時鐘的動畫不鎖」:
-      #   fixed 那一條規則必須在它身上紅,而且紅的原因是 page.clock 每 24 格的雙步(由虛擬時間決定,與機器快慢無關)。
+      #   fixed 那一條規則必須在它身上紅,而且紅的原因是 page.clock 每 24 格的雙步(由虛擬時間決定,與機器快慢無關);
+      #   版面體檢 layout(BL-216 (7c),self_clocked/layout.html):只有刻意設計的畫面時 0 個 error,頁面故意做壞後溢出 / 截斷 / 裁切 /
+      #   重疊 / 破圖 / 未攔截錯誤逐一被點名(filmcheck layout exit 1)。
       - name: Product film skill real capture (browser)
         run: |
           npx --no-install playwright install chromium
@@ -2605,6 +2614,7 @@ jobs:
             ${{ runner.temp }}/self-clocked/*.log
             ${{ runner.temp }}/self-clocked/*/*/meta.json
             ${{ runner.temp }}/self-clocked/*/*.cadence.json
+            ${{ runner.temp }}/self-clocked/*.report.json
           if-no-files-found: ignore
           retention-days: 14
 
