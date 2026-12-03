@@ -564,7 +564,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    *   框只圍格子區,工具列在框外(同 DataTable 工具列在表格框外)、兩端對齊框的兩緣;元件不帶外距,四周距離由容器照 layoutSpace.spec.md 給
    *  (左右規則 1、頂規則 2、底規則 4;會給上下內距的容器 `data-layout-body` 看邊緣標記自己判)。
    * - `true`(貼邊):格子區左、右、下貼齊容器的邊、不畫框,標 `data-layout-region="unbounded"`(沒有框的 region、格子自帶內距 → 容器那一側給 0,
-   *   layoutSpace.spec.md「六條怎麼一起用」第 2 題【AI 推導 2026-11-29】),格線保留、最後一週 / 最後一格 / 議程最後一天畫底線收尾
+   *   layoutSpace.spec.md「五條怎麼一起用」第 2 題【AI 推導 2026-11-29】),格線保留、最後一週 / 最後一格 / 議程最後一天畫底線收尾
    *  (同 DataTable「不加框時，最後一行保留底線自然收尾」);工具列自己帶左右內距 `--layout-space-loose`,字對齊內容的左右邊距。
    *   容器那三邊不給內距(DS 既有「子元件貼齊有內距容器邊」的做法:容器撤內距、子元件自己帶 —— overlay-surface.spec.md「List-as-region in overlay body」)。
    * 0.1.0-beta.153 的 `bordered` 已移除(框跟著貼邊走,不再分開設;0.x 相容政策不留舊名)。
@@ -1897,7 +1897,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           框跟著貼邊走:不貼邊一定有框、貼邊(flush)框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md:225「元件根部宣告自己的邊緣」——
           有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css 容器自判穿過沒有標記的包層,層數上限住產生器 scripts/gen-layout-space-edge-selectors.mjs):放進 DialogBody / SheetBody 這類
           會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 標 unbounded(沒有框的 region、格子自帶內距:容器底自動 = 0,
-          = 貼邊「左右下都是邊距0」;layoutSpace.spec.md「六條怎麼一起用」第 2 題 region 沒有視覺邊界 → unbounded【AI 推導 2026-11-29】)。
+          = 貼邊「左右下都是邊距0」;layoutSpace.spec.md 總原則 ③ 表「自帶上下內距的清單」= unbounded,region 沒有視覺邊界【AI 推導 2026-11-29】)。
           星期列 2026-11-25 前在格陣外、沒有任何角色(稽核 D14);依 calendar.spec.md「A11y 預設」它是格陣的第一個 row、每格 columnheader。
           sticky 表頭不採用:星期列不畫底色(2026-11-29 起【WEEKDAY-HEAD-PLAIN(定)】;之前的灰底 --muted 也是半透明,semantic.css),
           捲過去的內容會從字底下透出來 —— 所以星期列放在捲動區外。

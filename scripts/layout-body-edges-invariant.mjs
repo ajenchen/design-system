@@ -91,7 +91,8 @@
  *           → 標記 bounded、底 = loose、綠(月曆根節點沒有標記時這一格就紅);對照組拿掉標記 → 底 48、紅「應 loose…缺標記」;
  *         υ 容器自判的穿層上限(2026-11-29 BL-037):test-only「容器自判:分頁裡的表格(穿三層包層)」底 = loose、多包一層(四層)仍綠;
  *           包到五層(超過產生器 WRAPPER_DEPTH)→ 底 48、紅;把底 bounded 規則換回修前兩層版本 → 原樣本底 48、紅;
- *         φ 有框區塊自己的控件列(2026-11-29 BL-081,user 定甲):test-only「對話框 / 浮層裡帶分頁的表格 + footer」(fill / hug 各一)→ 分頁列標 control-row、
+ *         φ 有框區塊自己的控件列(2026-11-29 BL-081,user 定甲;2026-12-03 BL-082 加整頁尺度沒有 footer 一則 = AgentPanel「入口鈕」主內容區):
+ *           test-only「對話框 / 浮層裡帶分頁的表格 + footer」(fill / hug 各一)→ 分頁列標 control-row、
  *           底 = tight;刪掉 layoutSpace.css 的 control-row 規則 → 底 48、紅「應 tight」;連標記也拿掉(修前整包)→ 底 48(閘認 control-row 只看標記);
  *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅。
  *   分片(--shard=i/n,i 從 0 起;CI 兩格 0/2、1/2):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
@@ -131,7 +132,7 @@ const MAIN_REF = process.env.LAYOUT_BODY_EDGES_MAIN_REF ?? 'origin/main'
 export const EXCEPTIONS_PATH = 'scripts/layout-body-edges-exceptions.json'
 const TOL = 0.5
 const DENSITIES = ['md', 'lg']
-/** control-row(2026-11-29 BL-081):有框區塊自己的控件列(DataTable 分頁列),只認邊緣標記、不從 DOM 推;後面接 footer → tight,其餘照 element */
+/** control-row(2026-11-29 BL-081;2026-12-03 BL-082):有框區塊自己的控件列(DataTable 分頁列),只認邊緣標記、不從 DOM 推;是最後一塊 → tight(接不接 footer 都一樣) */
 const ROLES = ['bounded', 'unbounded', 'control-row', 'element']
 const VIEWPORT = { width: 1280, height: 900 }
 /** 一則 story 最多點幾個觸發點(2026-11-17 全站實量:最多的一則用到 11 個)。超過 → 儀器失效(不默默只量前面幾個)。 */
@@ -270,10 +271,12 @@ const RANGE_SHARED_STORY = 'design-system-components-datepicker-展示--range-po
 const CALENDAR_FRAME_STORY = 'design-system-components-calendar-展示--launch-week'
 /** --selftest υ:容器自判的穿層上限(BL-037):對話框主體 → TabsContent → 分頁根 → 區段包層(div)→ DataTable */
 const EDGE_DEPTH_STORY = 'design-system-tokens-layoutspace--container-edge-through-tabs-probe'
-/** --selftest φ:帶分頁列的表格是主體最後一塊、後面接 footer(BL-081):對話框(fill)與浮層(hug)各一則 */
+/** --selftest φ:帶分頁列的表格是主體最後一塊:後面接 footer(BL-081)的對話框(fill)與浮層(hug)各一則;
+ *  整頁尺度沒有 footer(BL-082)一則 = AgentPanel「入口鈕」的整頁主內容區(宣告 fill、表格帶分頁列)。第三欄 = 要不要有 footer */
 const CONTROL_ROW_STORIES = [
-  ['fill', 'design-system-tokens-layoutspace--paginated-table-dialog-probe'],
-  ['hug', 'design-system-tokens-layoutspace--paginated-table-popover-probe'],
+  ['fill', 'design-system-tokens-layoutspace--paginated-table-dialog-probe', true],
+  ['hug', 'design-system-tokens-layoutspace--paginated-table-popover-probe', true],
+  ['fill', 'design-system-components-agentpanel-展示--fab', false],
 ]
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1488,11 +1491,12 @@ function selftestTable() {
       expect(red(row({ ...base, bottom: good })).length === 0, `${tag} 底 ${good} 應綠,實得 ${JSON.stringify(red(row({ ...base, bottom: good })))}`)
       expect(red(row({ ...base, bottom: bad })).some((s) => s.includes(`應 ${good}`) && s.includes(ruleWord)), `${tag} 底 ${bad} 應紅「應 ${good}…${ruleWord}」`)
     }
-    // 2026-11-29 BL-081(user 定甲):有框區塊自己的控件列(邊緣標記 control-row)× 後面接 footer → tight(撐滿、貼內容都一樣);沒有 footer 照一般元素
+    // 有框區塊自己的控件列(邊緣標記 control-row)是最後一塊 → tight,撐滿、貼內容、接不接 footer 都一樣
+    //(2026-11-29 BL-081 user 定甲 = 接 footer 兩格;2026-12-03 BL-082 = 沒有 footer 兩格,修前撐滿那格要 48)
     const ft = { footer: '<div data-slot=surface-footer>' }
     const cells3 = [
       ['fill', ft, t.tight, t.bottomToken, 'control-row'], ['hug', ft, t.tight, t.bottomToken, 'control-row'],
-      ['fill', {}, t.bottomToken, t.tight, '撐滿'], ['hug', {}, t.tight, t.bottomToken, '與頂部同值'],
+      ['fill', {}, t.tight, t.bottomToken, '不開例外'], ['hug', {}, t.tight, t.bottomToken, '不開例外'],
     ]
     for (const [box, extra, good, bad, ruleWord] of cells3) {
       const base = { density: d, ...T[d], ...BOX[box], lastF: F.element, regionMark: 'control-row', top: t.tight, ...extra }
@@ -1887,9 +1891,9 @@ async function selftestBrowser(browser, server, ex) {
       for (const s of document.styleSheets) { try { if (walk(s)) return true } catch { /* 跨來源樣式表讀不到 cssRules,略過 */ } }
       return false
     }).then((done) => { if (!done) throw new Error('φ:找不到 layoutSpace.css 的 control-row 規則(儀器失效)') })
-    for (const [declared, story] of CONTROL_ROW_STORIES) {
+    for (const [declared, story, withFooter] of CONTROL_ROW_STORIES) {
       for (const density of DENSITIES) {
-        const pick = (got) => got.rows.filter((r) => r.declared === declared && r.footer)
+        const pick = (got) => got.rows.filter((r) => r.declared === declared && Boolean(r.footer) === withFooter)
         const run = (beforeMeasure) => measureStory(page, server.origin, server.notFound, story, density, { exSel, triggers: false, explore: false, beforeMeasure })
         const now = pick(await run(undefined))
         const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
@@ -1900,8 +1904,8 @@ async function selftestBrowser(browser, server, ex) {
         const ok = now.length === 1 && now[0].regionMark === 'control-row' && Math.abs(now[0].bottom - want) <= TOL && !nowRed.length
           && noRule.length === 1 && Math.abs(noRule[0].bottom - noRule[0].bottomToken) <= TOL && nRed.some((s) => s.includes(`應 ${want}`))
           && bare.length === 1 && Math.abs(bare[0].bottom - bare[0].bottomToken) <= TOL
-        if (!ok) problems.push(`φ ${declared} @${density}:帶分頁列的表格 + footer 應標記 control-row、底 tight ${want}、綠;刪掉 control-row 規則應底 48、紅「應 ${want}」;連標記拿掉(修前)應底 48;實得 ${JSON.stringify(now.map((r) => ({ bottom: r.bottom, mark: r.regionMark, footer: r.footer, last: r.lastDesc })))} ${JSON.stringify(nowRed)} / 刪規則 ${JSON.stringify(noRule.map((r) => ({ bottom: r.bottom, mark: r.regionMark })))} ${JSON.stringify(nRed)} / 修前 ${JSON.stringify(bare.map((r) => r.bottom))}`)
-        else out(`  ✓ φ ${declared} @${density}:帶分頁列的表格 + footer → 標記 control-row、底 ${now[0].bottom} = tight;刪掉 control-row 規則 → 底 ${noRule[0].bottom}、紅「應 ${want}」;連標記拿掉(修前)→ 底 ${bare[0].bottom}`)
+        if (!ok) problems.push(`φ ${declared} @${density}:帶分頁列的表格${withFooter ? " + footer" : "(整頁、沒有 footer)"} 應標記 control-row、底 tight ${want}、綠;刪掉 control-row 規則應底 48、紅「應 ${want}」;連標記拿掉(修前)應底 48;實得 ${JSON.stringify(now.map((r) => ({ bottom: r.bottom, mark: r.regionMark, footer: r.footer, last: r.lastDesc })))} ${JSON.stringify(nowRed)} / 刪規則 ${JSON.stringify(noRule.map((r) => ({ bottom: r.bottom, mark: r.regionMark })))} ${JSON.stringify(nRed)} / 修前 ${JSON.stringify(bare.map((r) => r.bottom))}`)
+        else out(`  ✓ φ ${declared} @${density}:帶分頁列的表格${withFooter ? " + footer" : "(整頁、沒有 footer)"} → 標記 control-row、底 ${now[0].bottom} = tight;刪掉 control-row 規則 → 底 ${noRule[0].bottom}、紅「應 ${want}」;連標記拿掉(修前)→ 底 ${bare[0].bottom}`)
       }
     }
     // λ(2026-11-27,產品 canary 回報 H4):頂部也由容器自己判 —— Dialog「長內容:開啟狀態」(成員列表)主體第一個是標 unbounded 的清單、沒寫 !pt-0

@@ -738,7 +738,10 @@ export const Fab: Story = {
     return (
       <FabThinkingContext.Provider value={agentState === 'think'}>
         <div className="relative flex h-dvh bg-canvas">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col p-[var(--layout-space-loose)]">
+          {/* 整頁主內容區沒有頁首 = 本身就是 body(layoutSpace.spec.md 規則 2「沒有頁首的內容區本身就是 body」):宣告 data-layout-body、
+              底由容器自判 —— 最後是帶分頁列的表格(分頁列標 control-row)→ tight(規則 4 表第 1 列,BL-082);
+              頂:第一個是有框的表格 → loose(規則 2 表第 1 列),容器自判未做,這裡覆寫上內距 */}
+          <div data-layout-body="fill" className="flex min-h-0 min-w-0 flex-1 flex-col px-[var(--layout-space-loose)] pt-[var(--layout-space-loose)]">
             <DataTable
               columns={orderColumns}
               data={ORDER_ROWS}

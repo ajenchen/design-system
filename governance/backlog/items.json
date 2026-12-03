@@ -554,21 +554,23 @@
     {
       "id": "BL-014",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "524c4b96",
       "oldIds": [
         "T1",
         "todo-組6"
       ],
-      "title": "發版同意 hook 的提示沒包外殼,代理訊息也可能被判成同意",
+      "title": "發版同意 hook 的提示沒包外殼,代理訊息也可能被判成同意(T1 範圍;R102 另開)",
       "rootCause": "consent-hook-prompt-unwrapped",
       "valueGate": "②",
       "suggestion": "T1 列內修法:提示改走 governanceContext 外殼 +「代理訊息 / task-notification 必不落收據」兩面對照組(todo-consolidated 組 6;R102 Mechanism 10 兩個漏擋句型未在本次查證,查到再併入)",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/ds-canonical/hooks/record_release_consent.sh 仍直接 echo 提示,沒有 governanceContext 外殼::49、:51、:57、:61、:66、:70、:77、:79(檔案最後一次改是 2e5c1b0c,2026-11-23)",
         "2026-12-01 重核(main c706cbf7):代理訊息 / task-notification 不落收據的判別仍沒有:record_release_consent.sh 與 scripts/lib/release-consent-language.mjs grep -i 'task-notification|subagent|代理' → 0 筆;:23-24 只取 .prompt 就判",
-        "packages/design-system/ds-canonical/hooks/record_release_consent.sh:49-52 仍直接 `echo` 提示(沒有 governanceContext 外殼)"
-      ]
+        "packages/design-system/ds-canonical/hooks/record_release_consent.sh:49-52 仍直接 `echo` 提示(沒有 governanceContext 外殼)",
+        "0.1.0-beta.160 gov-local a035d1480:record_release_consent.sh 輸出走 governanceContext 外殼;release-workflow.json nonUserFrames / nonUserPreambles + release-consent-language.mjs#userVoiceOfPrompt:task-notification / 代理訊息不落收據;test_record_release_consent.sh 45/0(553dda85d)"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-015",
@@ -1247,8 +1249,8 @@
     {
       "id": "BL-035",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "in-progress",
+      "verifiedAt": "524c4b96",
       "oldIds": [
         "R97",
         "R105",
@@ -1259,11 +1261,8 @@
         "R47",
         "R19",
         "F-f",
-        "H10(後半)",
         "E7",
-        "R102",
         "R77",
-        "R103",
         "T12",
         "R91",
         "Q3c",
@@ -1277,7 +1276,6 @@
         "R76",
         "R78(同族掃描)",
         "R92",
-        "T3",
         "T8",
         "T10",
         "R20",
@@ -1311,7 +1309,7 @@
         "OB3",
         "N41"
       ],
-      "title": "2026-11-28 搬遷時本機查不到現況的舊編號(要讀 CI / 排程 / 瀏覽器 / 外部才能確認):逐條查證後收進正本或結案",
+      "title": "2026-11-28 搬遷時本機查不到的舊編號:160 已逐條查證(gov-local 報告 BL-035 表),剩下要 CI / 瀏覽器 / 外部讀回的照表",
       "rootCause": "舊清單項的現況只能從 CI / 排程 / 瀏覽器 / 外部讀回確認,搬遷時本機查證不到",
       "valueGate": "②",
       "suggestion": "逐條讀 CI run / 排程紀錄 / 瀏覽器重現 / workspace 回覆查證:仍成立的照根因收進正本(併進既有項或另開),已解或前提不在的在本項 parts 記一行結案證據;先做 T17(main 排程 Governance harnesses nightly 連紅 = ②)與組 4 的核准閘誤擋(R81)",
@@ -1320,7 +1318,9 @@
         "2026-12-01 重核(main c706cbf7):governance/planning/2026-11-28-work-process-evidence-v7.md:38 仍是這批舊編號的清單;除 T17 已移 BL-055(BL-055 status open)外,其餘 63 個舊編號在 154–157 發版訊息(a40acfca、50cb44a4、98e17402、c706cbf7)逐一比對 0 個被處理(D1 / D2 / D3 / C6 命中的是同名的閘格代號,不是本項舊編號)",
         "2026-12-01 重核(main c706cbf7):本項本質是「本機查不到、要 CI / 排程 / 瀏覽器 / 外部讀回」,本次核對同樣在本機,無法逐條代查",
         "governance/planning/2026-11-28-work-process-evidence-v7.md 第 3 節「本機查不到現況」那一條逐條列全這批與所屬組別;在 a3330afe 本機只有程式與規格,讀不到 CI run、排程結果、瀏覽器重現與外部回覆",
-        "T17 已查證(2026-11-28 GOV154,GitHub API 讀回排程紀錄):仍成立,收進 BL-055,舊編號移過去"
+        "T17 已查證(2026-11-28 GOV154,GitHub API 讀回排程紀錄):仍成立,收進 BL-055,舊編號移過去",
+        "0.1.0-beta.160 gov-local:逐條查證表見 notes/b160/reports/gov-local-impl.md「BL-035」;R105 ① 修(1f91ef4bf);建議結案 R105、R44、T12、R99、T8、T10、R20、F-h、F-i、R69、R1b-DT2、G1、G2、G9、OB3、N41;併入 BL-046(R97)、BL-222(R59、R81、F-f、R47、R19)、BL-055(T17、E7)、BL-018(R92);另開 R102、R103、T3、H10 後半(BL-223–BL-226)",
+        "0.1.0-beta.160 合回點:舊編號 R102 → BL-223、R103 → BL-224、T3 → BL-225、H10(後半)→ BL-226 搬出成獨立項(同一件事只能一項,README)"
       ]
     },
     {
@@ -1576,9 +1576,9 @@
       "id": "BL-046",
       "kind": "engineering",
       "status": "in-progress",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "524c4b96",
       "oldIds": [],
-      "title": "CI job 逼近時間上限(≥ 80%):158 已拆 field edges、a11y axe(2 片)、escape and focus(4 片)、virtual cursor + form validation / searchable field keys / component + interaction(各 2 格);只剩 pkg/b158 最近四輪各出現過一次 ≥ 80% 的 layout body edges(0/3 82%、2/3 87%)、doc heading inventory(86%)、agent demo + toolbar(83%,上限 15),拆完後要用新一輪 CI 重判",
+      "title": "CI job 逼近時間上限:160 已拆 agent demo、doc headings、footer gutter(各兩格)與 layout body edges(三格 → 四格);待新一輪 CI 重判,另 DataTable pixel gates(83% 一次)與 TreeView 鍵盤(80% 一次)一併重判",
       "rootCause": "ci-job-timeout-headroom",
       "valueGate": "③",
       "suggestion": "0.1.0-beta.155:照既有做法拆 matrix 分片(CIFIX2「DS-wide story sweeps」那一套,每格各自 timeout-minutes;ci-workflow-scope.test.mjs 釘結構),不調高 timeout。先拆交接點名的兩個 job(DataTable handles + dpr1、field / dialog / steps gates + changed-component visual audit);同族其餘四個以 a40acfca 那輪讀回的耗時重判,仍 ≥ 80% 的一起拆",
@@ -1596,7 +1596,8 @@
         "0.1.0-beta.154 main a40acfca 那輪(交接 NEXT-SESSION-155.md 第 1 節):「DataTable handles + dpr1」23.4 / 25 分 = 94%、「field, dialog and steps gates + changed-component visual audit」21.8 / 25 分 = 87%",
         "user 2026-11-29 交辦 155「先做第 1 節待辦正本核對,再做第 2 節 1–9 項」—— 第 9 項即本項 → 價值閘改 ③",
         "0.1.0-beta.155 發版後 main 那輪 CI(50cb44a4,run 46314386195)又有 3 個 job ≥ 80% 上限:Verify browser(field edges + combobox single path + field open border)14.2 / 15 分(94%)、searchable field keys + tag overflow room 21.0 / 25(84%)、escape and focus contract control group (0/3) 20.4 / 25(81%);155 已拆的兩個這輪沒再上榜",
-        "0.1.0-beta.157 收尾(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):main run 46425106414「Verify browser(field edges + combobox single path + field open border)」14.7 / 15 分;「Closed git inside the pinned Playwright container」在 main 上撞 15 分被取消(PR 上都過)"
+        "0.1.0-beta.157 收尾(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):main run 46425106414「Verify browser(field edges + combobox single path + field open border)」14.7 / 15 分;「Closed git inside the pinned Playwright container」在 main 上撞 15 分被取消(PR 上都過)",
+        "0.1.0-beta.160 gov-local 56cb2cd2b:GitHub API 四輪(47133567850 / 47102166830 / 47094658424 / 46884480200)agent 74–98%、footer gutter 64–87%、doc headings 64–94%、layout edges 最慢一格 66–86%;拆格不調高上限、ci-workflow-scope.test.mjs 釘結構(突變紅、還原綠)"
       ]
     },
     {
@@ -1739,12 +1740,12 @@
     {
       "id": "BL-055",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "f7f55380",
+      "status": "in-progress",
+      "verifiedAt": "524c4b96",
       "oldIds": [
         "T17"
       ],
-      "title": "main 排程「Governance harnesses(nightly)」連續紅:根因 = 夜間單一 job 裝不下 gate meta-test(7 條 meta lane 裡 6 條撞預算或單支逾時;另兩支 link-input meta-test 宣告在不建 storybook 的 core lane)—— 要改成每條 lane 一個 job",
+      "title": "夜間 Governance harnesses 一段一個 job 已上線(160);待讀回下一次夜間(三支加倍的 member 預算是估計),且夜間另紅在 setup:dependencies(BL-227)",
       "rootCause": "nightly-all-harness-red-since-2026-08-11",
       "valueGate": "②",
       "suggestion": "根因修法(純工程,不需 user 決定):.github/workflows/governance-harnesses.yml 改成 matrix,每條 pairedMeta lane(infra/governance/providers/harness-source-inventory.json)與非 meta 套件各一個 job、各自 timeout-minutes = 該 lane 外層上限 + 準備;同步改三處契約 —— infra/governance/bin/run-harnesses.mjs 收「只跑第 k 支 registry 指令」的參數(現在只收零參數、整份一次跑)、infra/governance/lib/harness-runner.mjs 的 All-Harness 收據改成各 job 的摘要合起來才寫(現在整份全過才寫)、infra/governance/test/harness-registry.test.mjs:871-880「只准一個 job 上限、≥ lane 合計 + 45、≤ 360」改成每個 job 各自的不等式;再把 test-link-input-clear-invariant / test-link-input-error-text-invariant 宣告到 storybook: lane-build 的 lane。修完讀回下一次排程綠才結案。",
@@ -1758,7 +1759,8 @@
         "2026-12-01 重核(main c706cbf7):最後一次 success 仍是 run 31455822075(2026-08-11T03:34Z,head c9c731e8);155–157 沒有任何 commit 提到修這支(git log --grep BL-055 只有 a40acfca 登記)",
         "2026-11-28 GitHub API 讀回 actions/workflows/governance-harnesses.yml/runs(兩頁共 116 筆,全是 schedule):最後三次綠在 2026-08-09 / 08-10 / 08-11 03:34Z;之後 108 次全是 failure(最新一次完成 = run 45993756514,2026-11-27 11:50Z,head eb985952;另有 2026-11-28 那次執行中)",
         "run 45993756514 的 jobs:唯一 job「All-Harness(full governance suite)」(id 140487854337)failure,第 8 步「Run the full governance harness suite」(npm run --silent test:governance-harnesses)failure;check-runs/140487854337/annotations 只有「Process completed with exit code 1」與 Node.js 20 棄用警告,沒有指名哪支 harness",
-        "2026-12-03 讀回:最近一輪夜間 2026-12-01 20:33Z(c706cbf7)紅在依賴檢查(@eslint/config-array,158 已修),158 / 159 合併後還沒有夜間輪;下一輪會先撞 BL-212 的 tar 公告,修完才看得到本項的預算問題是否還在"
+        "2026-12-03 讀回:最近一輪夜間 2026-12-01 20:33Z(c706cbf7)紅在依賴檢查(@eslint/config-array,158 已修),158 / 159 合併後還沒有夜間輪;下一輪會先撞 BL-212 的 tar 公告,修完才看得到本項的預算問題是否還在",
+        "0.1.0-beta.160 gov-local 553dda85d:governance-harnesses.yml matrix 八格(browser-1…6 / core / non-meta);harnessExecutionParts + run-harnesses.mjs --part;分段跑不發 All-Harness 收據;harness-registry.test.mjs judgeNightlyHarnessMatrix 7 格突變對照"
       ]
     },
     {
@@ -2322,11 +2324,11 @@
       "oldIds": [
         "BL-091"
       ],
-      "title": "layoutSpace 總原則整理還沒落地:頂 / 底兩張表合成一張 + 「收尾」一條、整頁尺度表格帶分頁列改 tight、容器自判三格補齊(lsr 線成品只在 bundle、從未合回)",
+      "title": "layoutSpace 總原則整理:剩容器自判三格(頂第一塊是有框表格 / 卡片 → loose 有現成做法;看得見框的控件 → loose 要先定標記)與 fill 容器條目串閘格(先修設定開關列誤判);表達層合表 +「收尾」、整頁尺度帶分頁列 = tight 已在 160",
       "kind": "engineering",
       "rootCause": "layout-space-edge-rules-split-top-bottom-and-missing-control-row",
       "status": "in-progress",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "524c4b96",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):只剩 —— (1) 表達層合表:layoutSpace.spec.md 仍是總原則 ④ 頂(:49-52)/ ⑤ 底(:54-57)兩段、規則 2 表(:156-158)與規則 4 表(:229-232)各一張,「收尾」未獨立成一條;lsr 線 e0f1276a 做過第 1、2 項但只存在 notes/bundles-155/l155-lsr.bundle、未核對、未合回(main 上 `git cat-file -t e0f1276a` = Not a valid object)。(2) 整頁尺度(後面沒有 footer)表格帶分頁列 = tight 未做:layoutSpace.spec.md:229 與 data-table.spec.md:664 仍寫「後面沒有 footer(整頁尺度)目前仍照一般元素(bottom 48)…改值由 BL-082 落地」。(3) 容器自判三格未做:layoutSpace.css:66-67、:160 仍寫「未做,照舊給 tight、由 consumer 覆寫」。(4) 併入 BL-091 兩格:AgentPanel FAB 整頁範例外層手寫 p-loose(agent-panel.stories.tsx:709)改宣告 data-layout-body;fill 容器條目串閘格(先修設定開關列誤判)。已做部分:「區塊自己的控件列」類別只落地了「後面接 footer」那一格(BL-081,0.1.0-beta.155,邊緣標記 control-row)",
         "2026-12-01 重核(main c706cbf7):git cat-file -t e0f1276a → fatal: Not a valid object name(lsr 線未進 main);notes/S155-status.md「lsr 收工 e0f1276a(→156;bundle l155-lsr.bundle;未核對)」;156 squash 98e17402 與 157 squash c706cbf7 訊息都沒有 BL-082",
@@ -2341,7 +2343,10 @@
         "user 2026-11-29 晚(逐字)「我說不想改結果指的是我不想改變我預期的結果，目前的狀態應該不是我預期的結果吧？你應該知道我理想的結果是怎樣吧？我理想的結果也都合理吧？剛剛就只是想要你把這樣的結果的原則整理清晰清楚合乎邏輯有脈絡且乾淨且一翻兩瞪眼可以知道各種情境到底該怎麼做，且原則沒有漂移沒有衝突」—— 回覆 AI 二選一(整頁尺度表格帶分頁列:照新原則 12 / 維持 48 寫成例外):不開例外、照整理後的原則;協調者讀成 12,已在回覆寫明可更正",
         "user 同則問(逐字)「然後想問，內容裡面是 card collection 那種東西的話，整個 card collection 應該就是四周都是loose?」—— 照整理後的原則:卡片串 = 一串同樣的條目(筆距 loose)且每張有框(loose),兩條一致 → 四周 loose;同時補上 layoutSpace.spec.md 規則 2「最後一筆有框、後面沒有那一排的一串目前全 DS 沒有,遇到再定」那一格(= 筆距)",
         "top 線全 DS 掃描(2026-11-29 深夜,1162 則):頁面上的卡片 / 示範框(Tabs 展示 6 則、AccountMenu 設計原則 composition-rule)第一個是沒框的控件、頂 16 —— user 2026-10-28「頁面上的卡片照你建議」(四邊 16,layoutSpace.spec.md:234)→ 整理原則時寫明:整頁尺度的主體(沒有頁首)邊 → 控件 = tight;貼內容的小容器(卡片、浮層)四邊照它自己的內距(同值),不套「邊 → 控件 = tight」",
-        "user 2026-12-04 對「整頁內容最後一塊是帶分頁列的表格時,下方留白照『控件列收尾 = 緊』改小(產品 48 → 12 / 寬鬆 16;DS 範例只有 AgentPanel『入口鈕』頁 16/24 → 12/16)」(product-ui-ux-decision)逐字:「分頁列下方=緊沒有什麼問題，但我完全看不懂你的題目，這題跟 agent panel 入口按鈕有什麼關係？有關係嗎？」→ 規則照做(不開整頁例外);入口鈕本身不變,只是該範例的背景頁是一張整頁訂單表,表下留白跟著變。協調者題目寫法讓 user 看不懂 = 題目沒先講『範例背景頁是整頁表格』,已在回覆說明"
+        "user 2026-12-04 對「整頁內容最後一塊是帶分頁列的表格時,下方留白照『控件列收尾 = 緊』改小(產品 48 → 12 / 寬鬆 16;DS 範例只有 AgentPanel『入口鈕』頁 16/24 → 12/16)」(product-ui-ux-decision)逐字:「分頁列下方=緊沒有什麼問題，但我完全看不懂你的題目，這題跟 agent panel 入口按鈕有什麼關係？有關係嗎？」→ 規則照做(不開整頁例外);入口鈕本身不變,只是該範例的背景頁是一張整頁訂單表,表下留白跟著變。協調者題目寫法讓 user 看不懂 = 題目沒先講『範例背景頁是整頁表格』,已在回覆說明",
+        "0.1.0-beta.160 gov-local(工作樹 11 檔,commit 被核准閘 EXACT_UI_UX_TARGET_BINDING_MISSING 擋下、協調者合回時處理):① 合回 lsr 線 e0f1276a 的表達層改寫(總原則五條:③「貼邊的是什麼」一張表 + ④「收尾」;規則 2 / 4 表改「列號對照」、行數持平),calendar.spec.md:190 / :342 / :344、calendar.tsx:567 / :1900 舊引用跟著改;② 控件列是最後一塊 → tight 不看 footer(layoutSpace.css、gen-layout-space-edge-selectors、bottomWant、layout-body-edges φ 第三則 = AgentPanel 入口鈕);agent-panel.stories.tsx 入口鈕整頁主內容區宣告 data-layout-body(原 BL-091 第一格)。全 story 掃描 1213 則綠(1957 秒)、--selftest 綠;data-table.tsx:5592、:6474-6475 兩處註解改成「分頁列是最後一塊 → tight,不論後面接不接 footer」(規格核對必修 4,只改註解、行數不變)",
+        "0.1.0-beta.160 gov-local:容器自判 C1(頂第一塊 bounded → loose)開工第一步被核准閘擋下(舊版 hook 把提到 layoutSpace.css 路徑的指令當成寫入),做法與受影響範例見 notes/b160/reports/gov-local-impl.md「BL-082 ②」;lsr 線盤點 C1 DS 只有 3 則 test-only 會變、C2 / C3 = 0",
+        "0.1.0-beta.160 合回點:協調者以 Edit 工具把工作樹 11 檔落地(與 gov-local 工作樹逐位元組相同,cmp);規格核對 N6 順手補出處 —— data-table.spec.md「分頁列(bar)規則」、layoutSpace.spec.md ④ 細則加 user 2026-12-04 確認(逐字節錄)「分頁列下方=緊沒有什麼問題」;data-table.tsx 分頁列註解日期對齊規格(12-03)"
       ],
       "valueGate": "③",
       "suggestion": "表達層改寫(結果不變,AUTO):總原則第二問改成一張表(上 / 下 / 左右共用:有框的一塊 loose、自帶內距清單 0、條目串筆距、控件列與一般元素 tight;貼內容小容器中間沒有標頭 / footer 的那一邊,有框控件算有框 = loose),第三條「收尾」= 唯一不對稱:讀得完的內容(表單、文字、混合段落)最後是一般元素、容器整頁尺度或後面接 footer → 48;表格區 / 清單 / 條目串 / 置中狀態不收尾。規則 2 / 4 表改成指向同一張表;layoutSpace.css 檔頭同步。整頁尺度的表格帶分頁列 = tight(user 2026-11-29 不開例外)。三格容器自判補齊會讓沒手動覆寫的產品畫面變成規格值 → 列進審核頁;排在 BL-081 合回之後",
@@ -2349,7 +2354,7 @@
         {
           "oldId": "BL-091",
           "text": "BL-082 第 2 項(整頁表格帶分頁列 tight)後續兩格:AgentPanel FAB 整頁範例外層手寫 p-loose 沒宣告 data-layout-body(照新規則底應 tight);fill 容器裡的條目串閘仍當一般元素要 48",
-          "evidence": "2026-12-01 重核(main c706cbf7):標題即「BL-082 第 2 項(整頁表格帶分頁列 tight)後續兩格」,兩格都要 BL-082 的整頁尺度規則先落地才能做:第一格照現行 main 規則宣告 data-layout-body 會變成 bottom 48(layoutSpace.spec.md:229「後面沒有 footer 的整頁尺度未定,照本列」),照 BL-082 新規則才是 tight —— 同一根因(版面留白原則整頁尺度這一格未定),依 README 規則 2 併入 BL-082 的 parts"
+          "evidence": "2026-12-01 重核(main c706cbf7):標題即「BL-082 第 2 項(整頁表格帶分頁列 tight)後續兩格」,兩格都要 BL-082 的整頁尺度規則先落地才能做:第一格照現行 main 規則宣告 data-layout-body 會變成 bottom 48(layoutSpace.spec.md:229「後面沒有 footer 的整頁尺度未定,照本列」),照 BL-082 新規則才是 tight —— 同一根因(版面留白原則整頁尺度這一格未定),依 README 規則 2 併入 BL-082 的 parts;0.1.0-beta.160:第一格已做(agent-panel.stories.tsx 入口鈕整頁主內容區宣告 data-layout-body=\"fill\"),剩第二格(fill 容器條目串閘格)"
         }
       ]
     },
@@ -2592,7 +2597,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "c706cbf7",
+      "verifiedAt": "524c4b96",
       "title": "155 規格核對 recordOnly 小差異彙總(行為正確,只差依據 / 理由寫法)",
       "rootCause": "review-record-only-wording",
       "evidence": [
@@ -2603,7 +2608,8 @@
         "top 線:calendar.tsx 外框註解與 calendar.spec.md:195 把貼邊格子區判 unbounded 時引「六條怎麼一起用」第 2 題,但第 2 題把上下分隔線也算視覺邊界、貼邊最後一週畫了底線 → 字面反而判 bounded;行為與 user FRAME-FLUSH 原話「左右下都是邊距0」一致,依據應改引那句",
         "top 線:account-menu.principles.stories.tsx:90 是虛線示範框(舞台),不改的理由應寫「舞台」,不是 layoutSpace.spec.md:234 的頁面卡片決定",
         "dt 線:data-table.spec.md 命名表引 account-menu.tsx:66 是註解行,參數在 :67",
-        "fix 線:control-row / overflowsAfterCollapse 的命名說明沒在 JSDoc / 規格當處標【AI 推導】(只寫在 commit 說明)"
+        "fix 線:control-row / overflowsAfterCollapse 的命名說明沒在 JSDoc / 規格當處標【AI 推導】(只寫在 commit 說明)",
+        "0.1.0-beta.160 合回點重核(規格核對 N10):(1) calendar.tsx 外框註解(現 :1900)已改引 layoutSpace.spec.md 總原則 ③ 表「自帶上下內距的清單」= unbounded、同句保留 FRAME-FLUSH 原話「左右下都是邊距0」;calendar.tsx:567 與 calendar.spec.md:190 改引「五條怎麼一起用」第 2 題 —— 新的第 2 題不再寫「上下分隔線算視覺邊界」,原先「字面反而判 bounded」的矛盾已不成立;是否再改引 FRAME-FLUSH 原話仍屬本項 (1) 的寫法差異"
       ],
       "valueGate": "recordOnly",
       "suggestion": "下次動到這幾個檔時順手改;不單獨開工"
@@ -2612,8 +2618,8 @@
       "id": "BL-093",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "524c4b96",
       "title": "拿掉 layout-body-edges 的全 DS 通用判定 (d)「沒有頁首的內容區自己寫了上內距」(已判定拿掉;行事曆專用閘 V12P 保留)",
       "rootCause": "over-scoped-gate-for-rare-product-scenario",
       "evidence": [
@@ -2621,10 +2627,12 @@
         "2026-12-01 重核(main c706cbf7):157 squash c706cbf7 與 156 squash 98e17402 訊息皆無 BL-093;notes/NEXT-SESSION-158.md:36 仍列待做",
         "user 2026-11-30 逐字:「‘新加的檢查「沒有頁首的內容區自己寫了上內距」’加這個檢查是合理的？這個情境是下游產品的客製化的結果，有需要特別檢查這種情況？」;同情境 user 2026-11-29 晚:「這個不用範例吧？這個東西很少見就是給產品自己決定就好」",
         "(d) 是 155 top 線(BL-073)加的;全 DS 1162 / 1173 則掃描真正命中只有行事曆範例那一批,已由 scripts/calendar-month-invariant.mjs V12P 16 格守;2026-11-30 合回點 (d) 誤判 AppShell 左側平台 App Bar 的 <nav> 圖示欄 4 筆紅(155 以「跳過導覽地標」止血)",
-        "AGENTS.md「分診與預算」:小修不新寫閘"
+        "AGENTS.md「分診與預算」:小修不新寫閘",
+        "0.1.0-beta.160 gov-local a035d1480:layout-body-edges-invariant.mjs 拿掉 (d) 與 selftest (d) / ψ;layoutSpace.spec.md:152、calendar.spec.md:194 改指 V12P;真建置 --selftest exit 0(157 秒)"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.156:刪 scripts/layout-body-edges-invariant.mjs 的 discoverHandwritten / judgeHandwritten、--selftest (d) 判定表與 ψ 段、檔頭 (d) 說明;layoutSpace.spec.md 規則 2 與 calendar.spec.md「外殼」提到 (d) / ψ 的句子改成只指 V12P;保留 classifyBox 的 viewportTall(規則 4 原句,與 (d) 無關);拿掉後跑全 story 掃描 + --selftest"
+      "suggestion": "0.1.0-beta.156:刪 scripts/layout-body-edges-invariant.mjs 的 discoverHandwritten / judgeHandwritten、--selftest (d) 判定表與 ψ 段、檔頭 (d) 說明;layoutSpace.spec.md 規則 2 與 calendar.spec.md「外殼」提到 (d) / ψ 的句子改成只指 V12P;保留 classifyBox 的 viewportTall(規則 4 原句,與 (d) 無關);拿掉後跑全 story 掃描 + --selftest",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-094",
@@ -2701,18 +2709,20 @@
       "id": "BL-097",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "524c4b96",
       "title": "發版同意的產品指紋把 test-only 量測範例也算成「預覽看得見」:改只給閘量的範例就讓 user 的發版同意失效、要再說一次",
       "rootCause": "release-fingerprint-counts-test-only-stories",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):scripts/release-orchestrator.mjs:84-92 PRODUCT_VISIBLE 仍是路徑正規式(packages/*/src 底下全部 tsx/ts/js/css/mdx、.storybook、apps stories、storybook-config);:93-140 沒有任何依 story test-only 標記排除的邏輯(grep test-only / tags / index.json / exclude 0 筆)",
         "scripts/release-orchestrator.mjs:84 PRODUCT_VISIBLE = packages/*/src 底下全部 tsx / ts / js / css / mdx,不分 story 有沒有標 test-only(story-rules.md:test-only = 只服務自動量測、不做成給讀者看的範例)",
         "2026-11-30 PR #182:為了過教學頁閘把 test-only「容器自判:分頁裡的表格」的 <section> 改 <div role=\"group\">,user 的「發版」同意因指紋變了失效;user 逐字:「但是那個東西按照工作流程你本來就不會給我看吧？因為那個判斷不是要給我看的？」",
-        "meta-patterns M37:拿「檔案位置」代替「user 看得到的內容有沒有變」= 代理"
+        "meta-patterns M37:拿「檔案位置」代替「user 看得到的內容有沒有變」= 代理",
+        "0.1.0-beta.160 gov-local a035d1480:productContentDigest 改 reader-visible-stories-v1(scripts/lib/reader-visible-story.mjs,test-only 的 export 不算),收據帶 productDigestAlgorithm、舊收據照舊算法比對;兩面突變紅、還原綠。注意:算法換版後發版前自我稽核紀錄要重記一次"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.156:指紋改量「讀者看得到的東西」—— story 檔以 export 為單位,標 test-only 的 story(與只被它們用到的場景函式)不進指紋;實作照既有 story 清單(ds-story-manifest / index.json 的 tags)機械判定,不手列;閘加判定表:只改 test-only story → 指紋不變、改一般 story / 元件 → 指紋變(對照組);同步 AGENTS.md「Git / release canonical」1.5 那句的出處"
+      "suggestion": "0.1.0-beta.156:指紋改量「讀者看得到的東西」—— story 檔以 export 為單位,標 test-only 的 story(與只被它們用到的場景函式)不進指紋;實作照既有 story 清單(ds-story-manifest / index.json 的 tags)機械判定,不手列;閘加判定表:只改 test-only story → 指紋不變、改一般 story / 元件 → 指紋變(對照組);同步 AGENTS.md「Git / release canonical」1.5 那句的出處",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-098",
@@ -3241,16 +3251,17 @@
       "id": "BL-121",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "f7f55380",
-      "title": "發版用的 token 沒有 actions:write:main CI 某個 job 因暫時性網路錯誤或逾時沒過時,release:auto 不能自己重跑,要 user 手動按 Re-run(0.1.0-beta.157、159 兩次)",
+      "status": "in-progress",
+      "verifiedAt": "524c4b96",
+      "title": "發版 token 沒有 actions:write:兩半已上線(160)—— npm ci 暫時性網路錯誤重試;main CI 沒有裁決時用專用憑證重跑一次。待第一次真的沒有裁決時讀回",
       "rootCause": "release-token-cannot-rerun-ci",
       "valueGate": "②",
       "evidence": [
         "0.1.0-beta.157 發版(交接 tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-158.md 第 1 節):重跑 CI 改用 gh 自己的 OAuth(有 repo + workflow scope);main 上「Closed git inside the pinned Playwright container」撞 15 分被取消",
         "0.1.0-beta.159 發版第二次發生(2026-12-02 13:13Z):main CI run 46884480200 兩個 job 在 setup:dependencies 遇 registry.npmjs.org EIDLETIMEOUT(測試未開始);發版 token 打 REST rerun-failed-jobs 回 403、gh run rerun 被分類器擋、gh auth token 在 deny 清單 → 停下,user 在 Actions 頁手動 Re-run failed jobs 後才續跑。兩次發版卡同一處 → 價值閘升 ②",
         "user 2026-12-04 對「第二半要一把 fine-grained token(只 ajenchen/design-system、只 Actions: Read and write、90 天內到期,存 ~/.config/qijenchen-governance/github-actions-rerun-token)」(account-holder-platform-action)選「我現在建」;協調者只檢查檔存在且非空,不讀內容",
-        "2026-12-04 憑證檔已由 user 建好:實際檔名 ~/.config/qijenchen-governance/github-actions-rerun-token.txt(文字編輯存檔帶 .txt;協調者沙箱寫不進 ~/.config、改名被擋 Operation not permitted → 正本檔名改用帶 .txt 的實際檔名,不另設第二路徑);協調者只量大小 93 bytes、權限 644,未讀內容。另:user 先把 token 貼進對話,協調者建議撤銷重建,user 逐字「你就直接用」→ 沿用該把(user 的帳號風險決定);協調者未使用、未寫入任何檔"
+        "2026-12-04 憑證檔已由 user 建好:實際檔名 ~/.config/qijenchen-governance/github-actions-rerun-token.txt(文字編輯存檔帶 .txt;協調者沙箱寫不進 ~/.config、改名被擋 Operation not permitted → 正本檔名改用帶 .txt 的實際檔名,不另設第二路徑);協調者只量大小 93 bytes、權限 644,未讀內容。另:user 先把 token 貼進對話,協調者建議撤銷重建,user 逐字「你就直接用」→ 沿用該把(user 的帳號風險決定);協調者未使用、未寫入任何檔",
+        "0.1.0-beta.160 gov-local ac9d7ada8:governance-dependency-bootstrap.mjs isTransientInstallFailure / runClosedInstallStepWithTransientRetry(只包 npm ci,上限 3、退避 2s / 4s,鎖檔 / 簽章類一次就紅);release-orchestrator.mjs readActionsRerunToken(只認 ~/.config/qijenchen-governance/github-actions-rerun-token.txt,去頭尾空白、空 / 不存在 = 沒有憑證照舊停)/ decideMainCiRerun / planProtectedMainCiRerun(只對 protected main 的 ci.yml、失敗全在安裝步驟(含)之前或被取消 / 逾時、run_attempt = 1、同一 run 只送一次;憑證值不進 note / log / 錯誤訊息)。test-setup-governance 55/55、release-workflow.test 47/47;突變 2 + 5 個全紅、還原綠"
       ],
       "suggestion": "release:auto 偵測 main CI 失敗 / 取消的 job 只發生在安裝階段(setup:dependencies 網路錯誤、逾時取消)時,以最小權限憑證(只有 actions:write)自動重跑失敗的 job,上限一次;並讓 npm 安裝對 EIDLETIMEOUT / ECONNRESET 有限次重試(先查 GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT 只管 audit、不管 npm ci)。新憑證要 user 建立:動手前一次講清要授權的範圍(work-process.md「適用」);BL-046 拆分片仍可減少逾時那一半。"
     },
@@ -3447,9 +3458,9 @@
       "id": "BL-130",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "f7f55380",
-      "title": "發版同意 hook(record_release_consent.sh)間歇回報 PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(這次檢查等於沒做),發版同意只能手動 release:consent;2026-12-02 主資料夾在工作分支時每則都發生,回 main 後少了但沒消失(2026-12-03 在 main f7f55380 上又一次)—— 「切回 main 就好」不成立,根因未明",
+      "status": "in-progress",
+      "verifiedAt": "524c4b96",
+      "title": "發版同意 hook 間歇完整性失敗:根因已修(160);剩結案讀回 —— 而讀回被「hook 在 main 上照設計拒收」擋住,要等 BL-228 定案",
       "rootCause": "release-consent-hook-integrity-failure-off-main",
       "valueGate": "②",
       "suggestion": "160 user 說「發版」時(主資料夾保持在 main、工作在暫存複本)看 receipt 是否由 hook 自動落地:是 → done;否 → 查 run-provider-hook.mjs 的 child integrity 判定在比對哪一份 digest(候選:主資料夾 137 個 skip-worktree 的 .claude 檔與 HEAD 不同,BL-206;2026-12-03 在 main 上也發生,「只在工作分支」那半已排除)。順帶比對:發生的那幾則是 user 打字還是跨 session 訊息觸發的 UserPromptSubmit。發版步驟只需讀回 main,主資料夾不再切到工作分支。",
@@ -3465,7 +3476,9 @@
         "同族:2026-12-02 08:32Z chrome_header_dispatcher.sh 在 PreToolUse:Edit 回報 INTEGRITY_FAILURE:exit-70 四次(同一分鐘),之後沒再出現",
         "git -C <主資料夾> rev-parse --abbrev-ref HEAD → main、log -1 → f7f55380(2026-12-03)",
         "2026-12-03 本 session 又發生一次:主資料夾在 main f7f55380(rev-parse 讀回),一則由 workspace 跨 session 訊息(第十六則)觸發的 UserPromptSubmit,系統回報「record_release_consent.sh:PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0」→ 推翻上兩條推出的「回 main 後 0 次 = 已好」",
-        "2026-12-03 本 session 再一次:主資料夾在 main f7f55380(rev-parse 讀回),由 workspace 跨 session 訊息(第二十六則)觸發的 UserPromptSubmit,系統回報「record_release_consent.sh:PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0」;到此本 session 在 main 上觀察到的兩次都由跨 session 訊息觸發"
+        "2026-12-03 本 session 再一次:主資料夾在 main f7f55380(rev-parse 讀回),由 workspace 跨 session 訊息(第二十六則)觸發的 UserPromptSubmit,系統回報「record_release_consent.sh:PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0」;到此本 session 在 main 上觀察到的兩次都由跨 session 訊息觸發",
+        "0.1.0-beta.160 gov-local a035d1480 + 553dda85d:根因 = hook 直接 echo、runner 的 governance-context 模式要求外殼 → 判完整性失敗;改走外殼後 test_record_release_consent.sh 13/14/15 三格綠;test_stop_self_audit.sh 464/0",
+        "0.1.0-beta.160 gov-local 規格核對(必修 2):結案條件「主資料夾保持在 main、user 說『發版』時 receipt 由 hook 自動落地」在現行設計下不可能成立 —— record_release_consent.sh:86-87 在 main 上照設計拒收(修前 :69-70 就有);卡在 BL-228(發版同意 hook 在主資料夾停在 main 時照設計拒收)"
       ]
     },
     {
@@ -4752,11 +4765,11 @@
     {
       "id": "BL-193",
       "oldIds": [],
-      "title": "tar 限期接受到 2026-12-16:到期前每週查上游(npm 是否改用 tar 8、tar 是否出 7.x 回補);有修正就換成真修並刪掉 accepted-risk;到期仍無 → 閘自動擋(accepted-risk-expired),屆時重新評估",
+      "title": "tar 每週上游檢查已上線(160):待第一次排程讀回;12-16 到期前上游沒動 → 閘照設計擋",
       "kind": "user-directed",
       "rootCause": "tar-advisories-accepted-risk-until-2026-12-16",
-      "status": "open",
-      "verifiedAt": "f7f55380",
+      "status": "in-progress",
+      "verifiedAt": "524c4b96",
       "source": [
         {
           "date": "2026-12-02",
@@ -4773,7 +4786,8 @@
       "evidence": [
         "scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS(12 列 accepted-risk,expiresOn 2026-12-16;2026-12-03 加 xm6h / 9hmx 兩列,BL-212)",
         "governance/planning/2026-12-02-tar-advisories-evidence.md",
-        "registry 讀回 2026-12-03:npm latest 12.2.3 / next-11 11.21.3 的 dependencies.tar 都是 ^7.5.22、pacote 22.0.2 是 ^7.4.3 —— 上游還沒換 tar 8"
+        "registry 讀回 2026-12-03:npm latest 12.2.3 / next-11 11.21.3 的 dependencies.tar 都是 ^7.5.22、pacote 22.0.2 是 ^7.4.3 —— 上游還沒換 tar 8",
+        "0.1.0-beta.160 gov-local a035d1480 + 553dda85d:scripts/check-tar-upstream.mjs + packaging-canary.yml tar-upstream job(每週一 06:17 UTC);配對 meta-test scripts/test-check-tar-upstream.mjs 接 ci.yml,@gate-contract 宣告補在收尾 commit(gate-control-group 閘)"
       ],
       "order": 25,
       "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證);到期日前必須處理,否則閘自動擋"
@@ -5001,8 +5015,8 @@
       "id": "BL-206",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "f7f55380",
+      "status": "done",
+      "verifiedAt": "524c4b96",
       "title": "DS 主資料夾硬碟上缺兩個技能資料夾(.claude/skills/product-story-film、consumer-feedback-triage):git 有、但被標成略過寫入(skip-worktree),在這個資料夾開的 Claude Code 看不到它們 —— user 2026-12-02 問「為何npm 目前安裝最新版的地方找不到做影片的skill?」",
       "rootCause": "main-folder-claude-skills-sandbox-locked-skip-worktree",
       "valueGate": "①",
@@ -5010,8 +5024,10 @@
       "evidence": [
         "2026-12-02 主資料夾(pkg/b159 @1da0a9d8a):ls .claude/skills = 26 個資料夾,git ls-files .claude/skills = 28 個;缺 product-story-film(67 檔,全標 S)與 consumer-feedback-triage;本 session 的技能清單也沒有這兩個(hook 指示用 /consumer-feedback-triage 時同樣找不到)",
         "2026-12-02 對照(都有):npm 0.1.0-beta.158 套件 ds-canonical/fork/providers/claude/skills/product-story-film/(67 檔);產品範本 manifest .claude/skills/product-story-film/SKILL.md 與 .agents/skills/…;ajenchen/workspace main(DS 0.1.0-beta.157)的 .claude/skills 與 .agents/skills 都有 product-story-film;scripts/fork-governance-classification.json 歸 SHIP_AS_IS",
-        "2026-12-03:主資料夾在 main f7f55380,.claude/skills/product-story-film 與 consumer-feedback-triage 仍不在硬碟上;git ls-files -v 標 S 的檔 137 個(含整個 .claude/skills 與 .claude/settings.json)"
-      ]
+        "2026-12-03:主資料夾在 main f7f55380,.claude/skills/product-story-film 與 consumer-feedback-triage 仍不在硬碟上;git ls-files -v 標 S 的檔 137 個(含整個 .claude/skills 與 .claude/settings.json)",
+        "0.1.0-beta.160 gov-local 64b827149:session_start Check 14(標 skip-worktree、硬碟上沒有 → FIRST_REPLY 分組點名 + user 終端機一行指令);test_session_start_governance_check.sh 19/0,Test 20 突變紅;主資料夾唯讀探針 68 檔(product-story-film 67、consumer-feedback-triage 1)"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-207",
@@ -5544,8 +5560,8 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "②",
-      "status": "open",
-      "verifiedAt": "f7f55380",
+      "status": "done",
+      "verifiedAt": "524c4b96",
       "title": "核准閘的「shell 寫 DS 原始碼」判定誤擋不寫原始碼的指令(cp -R 相依、heredoc 寫 $TMPDIR + git add src 後 commit),而副本裡 Edit / Write 的核准檢查又整個延後 —— 同一份改動,用 Edit 改不檢查、用 git commit 收卻被擋,子代理只能拆指令,看起來像繞過",
       "rootCause": "approval-gate-shell-write-heuristic-false-positive-sibling-asymmetry",
       "evidence": [
@@ -5554,9 +5570,120 @@
         "scripts/run-provider-hook.mjs:2156-2175 副本裡要讀對話紀錄的閘(核准閘、ds-anchor)延後不執行 —— 設計如此(子代理授權證據帶不進副本);但同一閘對 Bash 的判定照跑,兩條路不對稱",
         "協調者判定(2026-12-03):wp/overlay 0b8adcdc7 的內容有授權(BL-215 依既有規格修看得到的錯;BL-218 有 user 2026-12-03 對 exact target 的決定),被擋的是指令形狀的誤判、不是內容的授權判定 → 不算繞過內容授權;但「拆指令讓閘不認得」這個動作本身要靠修閘消除,不能變成慣例",
         "2026-12-03 協調者:user 兩次以選項題對 AgentPanel 探針範例 exact target 點頭後,`git add <src> && git commit -F - <<heredoc` 仍被擋(EXACT_UI_UX_TARGET_BINDING_MISSING、之後 UNKNOWN_POTENTIAL_UI_UX_DECISION);check_substantive_edit_approval_preflight.sh:43-47 寫明 Bash 事件沒有內容、shell 寫入受管檔沒有任何 transcript 能放行 —— 所以要修的是「git add / git commit 被當成寫入」這個誤判,不是放寬授權",
-        "2026-12-03 協調者再犯一例:只寫帳本與待辦的 python heredoc,因資料字串裡含產品檔路徑(帳本 paths 欄)被判成 shell 寫入受管檔(TARGET_BOUND_UI_UX_CHOICE_MISSING);同一段程式改存成 scratchpad 檔再執行 —— 寫入對象不變、沒有寫產品檔。誤判形狀:以指令文字出現路徑代替實際寫入對象(M37)"
+        "2026-12-03 協調者再犯一例:只寫帳本與待辦的 python heredoc,因資料字串裡含產品檔路徑(帳本 paths 欄)被判成 shell 寫入受管檔(TARGET_BOUND_UI_UX_CHOICE_MISSING);同一段程式改存成 scratchpad 檔再執行 —— 寫入對象不變、沒有寫產品檔。誤判形狀:以指令文字出現路徑代替實際寫入對象(M37)",
+        "0.1.0-beta.160 gov-local a02530098(+生成物 e348e3442):approval-evidence.mjs#bashCommandWriteTargets 只看真的寫入目標(git add / commit、heredoc 提交訊息、cp 符號連結來源、cd 前綴、相依 node_modules 不算寫);run-provider-hook.mjs 對副本的 Bash 也照 Edit 延後核准閘。hook 測試 §18q 22 格 / §18r 8 格 / §18n +3:改前 285/297、改後 297/297",
+        "0.1.0-beta.160 gov-local 規格核對必修 1 修正(fd3fbc2cd):a02530098 放行的 13 種真寫入(未加引號 heredoc 主體的 $()、跳脫引號與引號裡的目的地、副本延後沒展開 ~ / $HOME / $OLDPWD / cd - / ~- / popd)改回擋 —— 判不出寫到哪的一律不延後(bashCommandWriteAnalysis.uncertain);同族 cat heredoc $()(修前就漏)、引號裡的分隔符切穿段落、裸 cd、cd $X 一起修;唯讀 find(核對 N1)放行。hook 測試 +27 格(§18q23–q36、§18r9–r21):a02530098 302/324(22 紅)、修後 324/324"
       ],
-      "suggestion": "(1) shell 寫入判定只看真正的寫入目標(重新導向 / cp / mv / tee 的目的地落在 packages/design-system/src),git add / git commit / 寫 $TMPDIR 不算;cp 經符號連結的來源不算寫。(2) 副本裡 Bash 與 Edit 同一規則:Edit 延後的閘,Bash 的同一判定也延後並記同一筆 SIBLING_CHECKOUT 紀錄,授權改由協調者合回時判(work-process 規格核對)。(3) 兩面對照組:修前三個誤擋指令紅、修後綠;真的 shell 寫 src(echo > src/x.tsx)修前修後都擋。gov-local 包。"
+      "suggestion": "(1) shell 寫入判定只看真正的寫入目標(重新導向 / cp / mv / tee 的目的地落在 packages/design-system/src),git add / git commit / 寫 $TMPDIR 不算;cp 經符號連結的來源不算寫。(2) 副本裡 Bash 與 Edit 同一規則:Edit 延後的閘,Bash 的同一判定也延後並記同一筆 SIBLING_CHECKOUT 紀錄,授權改由協調者合回時判(work-process 規格核對)。(3) 兩面對照組:修前三個誤擋指令紅、修後綠;真的 shell 寫 src(echo > src/x.tsx)修前修後都擋。gov-local 包。",
+      "doneRef": "0.1.0-beta.160"
+    },
+    {
+      "id": "BL-223",
+      "oldIds": [
+        "R102"
+      ],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "524c4b96",
+      "title": "stop_self_audit Mechanism 10 兩個漏擋句型(交辦字樣與指令被半形標點切開;行內 `! git …` 省略主詞)",
+      "rootCause": "mechanism10-handoff-clause-split",
+      "evidence": [
+        "0.1.0-beta.160 gov-local 報告 notes/b160/reports/gov-local-impl.md 第 2 段建議新開(TRACKER R102)"
+      ],
+      "suggestion": "TRACKER R102 補法:有終端機交辦子句時同一則的行內反引號指令也收進來;行內 `! 指令` 且子句沒有第一人稱過去式才算交辦;探針兩面"
+    },
+    {
+      "id": "BL-224",
+      "oldIds": [
+        "R103"
+      ],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "524c4b96",
+      "title": "版號檢查的「只改治理」用預覽看得見的檔判,漏了出貨檔(ds-canonical / spec / ds-changes / tools)",
+      "rootCause": "version-gate-uses-preview-visible-not-shipped-files",
+      "evidence": [
+        "0.1.0-beta.160 gov-local 報告 notes/b160/reports/gov-local-impl.md 第 2 段建議新開(TRACKER R103)"
+      ],
+      "suggestion": "改用 packages/design-system/package.json files 的出貨檔集合指紋(M37);兩面:只改 spec 沒升版 → 紅"
+    },
+    {
+      "id": "BL-225",
+      "oldIds": [
+        "T3"
+      ],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "524c4b96",
+      "title": "鎖定 npm 的環境變數剝除對 npm_config_ 混寫大小寫無效(HOSTILE_NAME 沒有 /i)",
+      "rootCause": "npm-config-env-case-insensitive-strip",
+      "evidence": [
+        "0.1.0-beta.160 gov-local 報告 notes/b160/reports/gov-local-impl.md 第 2 段建議新開(TRACKER T3)"
+      ],
+      "suggestion": "governance-dependency-bootstrap.mjs HOSTILE_NAME 對 npm_config_ 前綴不分大小寫;測試 Npm_Config_Https_Proxy / npm_Config_proxy / Npm_Config_Cafile 三格"
+    },
+    {
+      "id": "BL-226",
+      "oldIds": [
+        "H10(後半)"
+      ],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "524c4b96",
+      "title": "子代理沒有 Stop 層 hook(registrations.json 沒有 SubagentStop)",
+      "rootCause": "no-subagent-stop-hook",
+      "evidence": [
+        "0.1.0-beta.160 gov-local 報告 notes/b160/reports/gov-local-impl.md 第 2 段建議新開(TRACKER H10(後半))"
+      ],
+      "suggestion": "先判哪些 Stop 機制對子代理有意義(自我稽核 / 交辦判定),再決定是否登記 SubagentStop"
+    },
+    {
+      "id": "BL-227",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "524c4b96",
+      "title": "夜間 Governance harnesses 紅在 setup:dependencies(Install locked dependencies once),與 BL-055 拆格無關",
+      "rootCause": "nightly-harness-setup-dependencies-red",
+      "evidence": [
+        "0.1.0-beta.160 gov-local 報告 notes/b160/reports/gov-local-impl.md 第 2 段建議新開"
+      ],
+      "suggestion": "讀 run 47013981764 的 job log 找根因;若是 npm ci 暫時性網路錯誤,BL-121 第一半(160 ac9d7ada8,npm ci 有限次重試)已涵蓋,讀下一次夜間確認後併入 BL-121"
+    },
+    {
+      "id": "BL-228",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "524c4b96",
+      "title": "發版同意 hook 在主資料夾停在 main 時照設計拒收,user 在 main 上說「發版」只能 release:consent —— 擋住 BL-130 的結案條件",
+      "rootCause": "consent-hook-on-main-branch",
+      "evidence": [
+        "packages/design-system/ds-canonical/hooks/record_release_consent.sh:86-87(0.1.0-beta.160 gov-local 版;修前 :69-70):在 main 上印「目前在 main,發版同意只在工作分支上記錄」並不落收據",
+        "擋住 BL-130 結案:BL-130 的結案條件是「主資料夾保持在 main、user 說『發版』時 receipt 由 hook 自動落地」,照現行設計讀回不可能是「是」(0.1.0-beta.160 gov-local 規格核對必修 2)",
+        "AGENTS.md「Git / release canonical」1.5:同意綁 user 看過的內容、不綁分支 —— main 上拒收讓 1.5 的自動落地在「主資料夾保持 main」流程下走不到"
+      ],
+      "suggestion": "判要不要讓 hook 在 main 上記「待綁定」、切到工作分支 / 讀到唯一 PR 後才綁(綁的仍是內容指紋);定案後回頭讀 BL-130 的結案條件"
+    },
+    {
+      "id": "BL-229",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "524c4b96",
+      "title": "核准閘 shell 端修前就漏擋的寫入句型:>&、1<>、=>、2>、&>>、git diff --output=、從根目錄寫引號帶空白的路徑、find -delete / -fprint / -ok 單獨出現",
+      "rootCause": "approval-gate-bash-redirect-shapes",
+      "evidence": [
+        "0.1.0-beta.160 gov-local 規格核對 N3(notes/b160/reports/gov-local-review.md:66,B12–B15、B17、A11、A17):修前就有,不是本包造成;再驗段補 find -delete / -fprint / -ok 沒有 > 時第一道就放行(修前也一樣)"
+      ],
+      "suggestion": "bash_cmd_writes 與 approval-evidence.mjs#bashCommandWriteAnalysis 補這幾種句型,每種一格兩面探針。價值閘 recordOnly:hook 是寫入當下的加速器、不是信任邊界(CLAUDE.md「Hooks」),最終判定在 CI 與受保護分支"
     }
   ]
 }
