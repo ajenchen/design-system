@@ -602,9 +602,9 @@ const gitHubApiUrl = path => (/^https?:/.test(path) ? path : `https://api.github
 const gitHubBaseHeaders = token => ['-H', `Authorization: Bearer ${token}`,
   '-H', 'Accept: application/vnd.github+json', '-H', 'User-Agent: release-orchestrator']
 
-function curlGitHub(method, path, { headers = [], body = null } = {}) {
+function curlGitHub(method, path, { headers = [], body = null, token = null } = {}) {
   const url = gitHubApiUrl(path)
-  const args = ['-sS', '-X', method, ...gitHubBaseHeaders(governanceGitHubToken()),
+  const args = ['-sS', '-X', method, ...gitHubBaseHeaders(token || governanceGitHubToken()),
     '-w', '\n__HTTP_STATUS__:%{http_code}']
   for (const header of headers) args.push('-H', header)
   if (body !== null) args.push('-H', 'Content-Type: application/json', '-d', body)
@@ -972,6 +972,120 @@ function protectedMainCiRows(workflow, repository, sha) {
   const guarding = guardingCiRuns(runs, ciWorkflowFile)
   if (guarding.length === 0) return null
   return guarding.map(run => shimRowFromStatus(run.status, run.conclusion, run.name || run.path || '(unnamed)', run.path || ''))
+}
+
+/**
+ * BL-121(2026-12-04):protected main 那一輪 CI **沒有裁決**時自動重跑一次。
+ *
+ * 起因:0.1.0-beta.157、159 兩次,main CI 某個 job 在任何閘跑之前就死在「Install locked dependencies once」
+ *(npm ci 連線閒置逾時)或被取消;發版用的 token 沒有 actions:write,release:auto 只能停下等 user 手動按 Re-run。
+ * 做法(user 2026-12-04 選「我現在建」最小權限憑證,經協調者轉達):只讀一個專用的 credential reference ——
+ * `~/.config/qijenchen-governance/github-actions-rerun-token.txt`(fine-grained、只開這個 repo 的 Actions: Read and write;
+ * user 建檔時就是這個檔名,只認這一個、不設第二個候選路徑)。
+ * 讀檔去掉頭尾空白(文字編輯器存檔常多一個換行);檔不存在或去空白後是空的 = 沒有憑證 → 照原本的做法停下回報、不重跑。
+ * 發版用的 github-token 一律不拿來重跑(它本來就沒有這個權限,也不該為了這件事把它放大)。
+ * 憑證值不得出現在任何輸出、log、錯誤訊息:note 只帶 HTTP 狀態碼與檔案路徑;送出失敗的例外改丟一個不含原例外
+ *(spawnSync 的例外帶 spawnargs = 含 Authorization 標頭)的新 Error。
+ *
+ * 只在**每個紅的 job 都沒有裁決**時重跑:被取消 / 逾時,或失敗的步驟全落在安裝那一步(含)之前;任何閘步驟紅 →
+ * 那是真的紅,照舊停。同一輪 run_attempt > 1(已重跑過,不論誰按的)→ 不再重跑。判定只吃 GitHub 回的 jobs,抽成純函式。
+ */
+export const ACTIONS_RERUN_TOKEN_PATH = join(homedir(), '.config', 'qijenchen-governance', 'github-actions-rerun-token.txt')
+export const MAIN_CI_INSTALL_STEP = 'Install locked dependencies once'
+// fan-in job(required check「Verify」)只檢查上游的結果:上游沒有裁決時它跟著紅,本身不是裁決;
+// rerun-failed-jobs 會連它一起重跑。兩個步驟名都由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅。
+export const MAIN_CI_FAN_IN_STEP = 'Every verify job must have succeeded'
+const REQUESTED_MAIN_CI_RERUNS = new Set()
+
+export function readActionsRerunToken({ path = ACTIONS_RERUN_TOKEN_PATH, readFile = readFileSync } = {}) {
+  let raw
+  try { raw = readFile(path, 'utf8') } catch { return null }
+  const token = String(raw ?? '').trim()
+  return token || null
+}
+
+/** 這個紅的 job 有沒有裁決:被取消 / 逾時 = 沒有;失敗而且每個失敗的步驟都在安裝那一步(含)之前 = 沒有;其餘 = 有。 */
+export function mainCiJobLacksVerdict(job = {}) {
+  const conclusion = `${job.conclusion || ''}`.toLowerCase()
+  if (['cancelled', 'timed_out'].includes(conclusion)) return true
+  if (conclusion !== 'failure') return false
+  const steps = Array.isArray(job.steps) ? job.steps : []
+  const installIndex = steps.findIndex(step => step?.name === MAIN_CI_INSTALL_STEP)
+  if (installIndex < 0) return false
+  const failed = steps.map((step, index) => ({ step, index }))
+    .filter(({ step }) => ['failure', 'timed_out'].includes(`${step?.conclusion || ''}`.toLowerCase()))
+  return failed.length > 0 && failed.every(({ index }) => index <= installIndex)
+}
+
+/**
+ * 回 `{ rerun, reason, redJobs }`。reason:
+ *   'rerun'         每個紅的 job 都沒有裁決、第一輪、有憑證 → 重跑失敗的 job
+ *   'has-verdict'   至少一個紅的 job 是閘真的紅了 → 照舊停(先修 main)
+ *   'already-rerun' 這一輪已經重跑過(run_attempt > 1)→ 停
+ *   'no-token'      沒有裁決但沒有重跑憑證 → 照舊停,回報要的是哪個檔
+ *   'no-red-jobs'   讀到的 jobs 裡沒有紅的(rollup 與 jobs 對不上)→ 停,不猜
+ */
+export function mainCiJobIsFanIn(job = {}) {
+  if (`${job.conclusion || ''}`.toLowerCase() !== 'failure') return false
+  const failed = (Array.isArray(job.steps) ? job.steps : [])
+    .filter(step => ['failure', 'timed_out'].includes(`${step?.conclusion || ''}`.toLowerCase()))
+  return failed.length > 0 && failed.every(step => step?.name === MAIN_CI_FAN_IN_STEP)
+}
+
+export function decideMainCiRerun({ runAttempt = 1, jobs = [], tokenAvailable = false } = {}) {
+  const redJobs = jobs.filter(job => ['failure', 'cancelled', 'timed_out'].includes(`${job?.conclusion || ''}`.toLowerCase()))
+  if (redJobs.length === 0) return { rerun: false, reason: 'no-red-jobs', redJobs }
+  const upstream = redJobs.filter(job => !mainCiJobIsFanIn(job))
+  // 只有 fan-in 紅、上游沒有一個紅 → 解釋不了,當成有裁決照舊停
+  if (upstream.length === 0 || !upstream.every(mainCiJobLacksVerdict)) return { rerun: false, reason: 'has-verdict', redJobs }
+  if (Number(runAttempt) > 1) return { rerun: false, reason: 'already-rerun', redJobs }
+  if (!tokenAvailable) return { rerun: false, reason: 'no-token', redJobs }
+  return { rerun: true, reason: 'rerun', redJobs }
+}
+
+/**
+ * 讀 protected main 那一輪 CI 的 jobs、照 decideMainCiRerun 決定,要重跑就用專用憑證送 rerun-failed-jobs。
+ * 回 `{ rerun: boolean, note: string|null }`;note 給呼叫端在照舊停下之前印出來。curl / readToken 可注入(測試用)。
+ */
+export function planProtectedMainCiRerun(workflow, repository, sha, { curl = curlGitHub, readToken = readActionsRerunToken, requested = REQUESTED_MAIN_CI_RERUNS } = {}) {
+  const short = String(sha).slice(0, 12)
+  const runsResponse = curl('GET', `repos/${repository}/actions/runs?head_sha=${sha}&per_page=50`)
+  if (!runsResponse.ok) return { rerun: false, note: `讀不到 protected main(${short})的 CI 執行紀錄,不自動重跑` }
+  let runs
+  try { runs = JSON.parse(runsResponse.text).workflow_runs || [] } catch { return { rerun: false, note: `protected main(${short})的 CI 執行紀錄不是 JSON,不自動重跑` } }
+  const red = guardingCiRuns(runs, workflow.automation.ciWorkflow.file)
+    .filter(run => ['failure', 'cancelled', 'timed_out'].includes(`${run.conclusion || ''}`.toLowerCase()))
+  if (red.length !== 1) return { rerun: false, note: `protected main(${short})紅的 CI 執行有 ${red.length} 輪,認不出唯一的一輪,不自動重跑` }
+  const [run] = red
+  // 剛送出的重跑在 API 上可能還顯示舊的那一次(run_attempt 仍是 1)→ 不重送第二次,回頭等它開始
+  if (requested.has(run.id)) return { rerun: true, note: `CI 執行 ${run.id} 的重跑已送出,等它開始` }
+  const jobsResponse = curl('GET', `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+  if (!jobsResponse.ok) return { rerun: false, note: `讀不到 CI 執行 ${run.id} 的 jobs,不自動重跑` }
+  let jobs
+  try { jobs = JSON.parse(jobsResponse.text).jobs || [] } catch { return { rerun: false, note: `CI 執行 ${run.id} 的 jobs 不是 JSON,不自動重跑` } }
+  const token = readToken()
+  const decision = decideMainCiRerun({ runAttempt: run.run_attempt, jobs, tokenAvailable: Boolean(token) })
+  const names = decision.redJobs.filter(job => !mainCiJobIsFanIn(job)).map(job => job.name).filter(Boolean).join(' / ') || '(讀不出名稱)'
+  if (decision.reason === 'no-token') {
+    return { rerun: false, note: `這一輪沒有裁決(${names}:安裝階段失敗或被取消 / 逾時),但沒有重跑憑證 —— 找不到或是空的:${ACTIONS_RERUN_TOKEN_PATH}(只開 Actions: Read and write 的 fine-grained token),不自動重跑` }
+  }
+  if (decision.reason === 'already-rerun') {
+    return { rerun: false, note: `這一輪已經重跑過(第 ${run.run_attempt} 次)仍沒有裁決(${names}),不再自動重跑` }
+  }
+  if (!decision.rerun) return { rerun: false, note: null }
+  let response
+  try {
+    response = curl('POST', `repos/${repository}/actions/runs/${run.id}/rerun-failed-jobs`, { token })
+  } catch (error) {
+    // 不帶原例外(cause / spawnargs 會連 Authorization 標頭一起印出);只留錯誤碼,再保險遮掉憑證值
+    const code = String(error?.code || 'unknown').split(token).join('[redacted]')
+    throw new Error(`重跑請求送不出去(${code}),CI 執行 ${run.id} 沒有重跑`)
+  }
+  if (!response.ok) {
+    return { rerun: false, note: `重跑請求被拒(HTTP ${response.code}):${ACTIONS_RERUN_TOKEN_PATH} 這把憑證要能對 ${repository} 開 Actions: Read and write` }
+  }
+  requested.add(run.id)
+  return { rerun: true, note: `protected main(${short})那一輪沒有裁決(${names}),已用重跑憑證重跑失敗的 job 一次(CI 執行 ${run.id})` }
 }
 
 /**
@@ -2920,6 +3034,17 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       //(沒有通過的證據不等於通過),但**講錯原因會把人送去修一個不存在的問題** ——
       // 2026-09-21 實測:main 的 CI 有一個瀏覽器 job 跑 15.2 分撞到 15 分預算被取消,
       // 13 個 job 全綠,而閘印的是「CI 是紅的…先修 main 再發」。
+      if (mainRollup === 'failed') {
+        // BL-121:沒有裁決(安裝階段失敗 / 被取消 / 逾時)且有專用重跑憑證 → 重跑失敗的 job 一次、回頭等 CI;
+        // 其餘照下面兩道停下(note 先講清楚為什麼沒重跑)。
+        const rerunPlan = planProtectedMainCiRerun(workflow, observation.repository, observation.protectedMainSha)
+        if (rerunPlan.note) console.log(`   ${rerunPlan.rerun ? '🔁' : 'ℹ️ '} ${rerunPlan.note}`)
+        if (rerunPlan.rerun) {
+          if (noWait) return report
+          sleep(15_000)
+          continue
+        }
+      }
       const redRows = mainRows.filter(rollupRowIsRed)
       const allAborted = redRows.length > 0 && redRows.every(rollupRowIsAborted)
       const names = redRows.map(row => row.name).filter(Boolean).join(' / ') || '(讀不出名稱)'

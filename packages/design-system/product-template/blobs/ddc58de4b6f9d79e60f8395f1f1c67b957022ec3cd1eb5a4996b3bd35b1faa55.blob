@@ -276,9 +276,12 @@ export function runClosedBootstrapStep(command, args, {
   runner = spawnSync,
   errorPrefix,
   timeoutMs = 15 * 60 * 1_000,
+  captureStderr = false,
+  forwardStderr = (text) => process.stderr.write(text),
+  onResult = () => {},
 } = {}) {
   invariant(Number.isInteger(timeoutMs) && timeoutMs >= 1_000, 'bootstrap step timeout must be at least 1000ms', errorPrefix)
-  const result = runner(command, args, {
+  const options = {
     cwd: root,
     env: environment,
     shell: false,
@@ -291,7 +294,13 @@ export function runClosedBootstrapStep(command, args, {
     stdio: ['inherit', 2, 'inherit'],
     timeout: timeoutMs,
     windowsHide: true,
-  })
+  }
+  // BL-121(2026-12-04):npm ci 的暫時性網路錯誤只寫在 stderr,要接住才分得出來 —— 只有
+  // runClosedInstallStepWithTransientRetry 會要求;接住的 stderr 原樣轉印到 stderr(stdout 照舊走 fd 2)。
+  if (captureStderr) Object.assign(options, { stdio: ['inherit', 2, 'pipe'], encoding: 'utf8' })
+  const result = runner(command, args, options)
+  if (captureStderr && typeof result?.stderr === 'string' && result.stderr) forwardStderr(result.stderr)
+  onResult(result)
   if (result?.error) throw result.error
   invariant(Number.isInteger(result?.status), `${command} did not return an exit status`, errorPrefix)
   invariant(result.status === 0, `${command} ${args.join(' ')} failed with exit ${result.status}`, errorPrefix)
@@ -1049,6 +1058,47 @@ export function isTransientAdvisoryEndpointFailure(error) {
 }
 const sleepSync = (ms) => { if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) }
 
+// BL-121(2026-12-04):main CI 兩次(0.1.0-beta.157、159)在任何閘跑之前就死在「Install locked dependencies once」
+// 的 npm ci(registry 連線閒置逾時 EIDLETIMEOUT),那一輪沒有裁決、release:auto 又不能重跑。npm ci 開頭會整個清掉
+// node_modules 再裝,重跑一次與第一次等價,所以只對「npm ci 自己回報的暫時性網路錯誤」重試(上限同 audit 3 次、
+// 退避 2s / 4s);鎖檔與 package.json 對不上、完整性不符、權限 / 找不到套件這些**不是網路**的錯一律不重試,
+// spawn 錯誤(含 15 分鐘逾時)也不重試 —— 用盡仍 fail closed。判定只看 npm 印在 stderr 的錯誤碼,抽成純函式
+// `isTransientInstallFailure`,測試兩面對照(該重試的一筆、不該重試的一筆)。
+export const GOVERNANCE_INSTALL_TRANSIENT_RETRY_LIMIT = GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT
+const TRANSIENT_INSTALL_REASON = /\bE(?:IDLETIMEOUT|CONNRESET|CONNREFUSED|TIMEDOUT|AI_AGAIN|PIPE|50[234])\b|socket hang up|network timeout|\b50[234] (?:Bad Gateway|Service Unavailable|Gateway Time-?out)\b/i
+const NON_TRANSIENT_INSTALL_REASON = /\bE(?:INTEGRITY|USAGE|LOCKVERIFY|40[134]|NOTARGET|BADPLATFORM|ENOENT)\b|can only install packages when your package\.json and package-lock\.json/i
+export function isTransientInstallFailure(result) {
+  if (!result || result.error || !Number.isInteger(result.status) || result.status === 0) return false
+  const text = String(result.stderr || '')
+  return TRANSIENT_INSTALL_REASON.test(text) && !NON_TRANSIENT_INSTALL_REASON.test(text)
+}
+
+export function runClosedInstallStepWithTransientRetry(command, args, {
+  label = 'npm ci',
+  retryLimit = GOVERNANCE_INSTALL_TRANSIENT_RETRY_LIMIT,
+  backoffMs = GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS,
+  sleep = sleepSync,
+  report = (line) => process.stderr.write(`${line}\n`),
+  ...options
+} = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    let last = null
+    try {
+      return runClosedBootstrapStep(command, args, { ...options, captureStderr: true, onResult: (result) => { last = result } })
+    } catch (error) {
+      const transient = isTransientInstallFailure(last)
+      if (!transient || attempt >= retryLimit) {
+        if (transient) report(`❌ ${options.errorPrefix}:${label} 的暫時性網路錯誤重試 ${attempt} 次仍失敗,停下(fail closed)`)
+        throw error
+      }
+      const wait = backoffMs * attempt
+      const code = String(last.stderr).match(TRANSIENT_INSTALL_REASON)?.[0] || 'transient'
+      report(`⚠️  ${options.errorPrefix}:${label} 暫時性網路錯誤 ${code}(第 ${attempt}/${retryLimit} 次),${wait}ms 後重試`)
+      sleep(wait)
+    }
+  }
+}
+
 export function runVerifiedHighVulnerabilityAudit(command, args, {
   root,
   environment,
@@ -1165,9 +1215,12 @@ export async function runVerifiedGovernanceDependencyBootstrap({
           installedOverlayReceipt,
           errorPrefix,
         }), { errorPrefix })
+      } else if (index === 0) {
+        // npm ci:暫時性網路錯誤重試(BL-121;判法見 isTransientInstallFailure)
+        runClosedInstallStepWithTransientRetry(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix })
+        installedOverlayReceipt = npmRuntime.applyInstalledSecurityOverlay(root)
       } else {
         runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix })
-        if (index === 0) installedOverlayReceipt = npmRuntime.applyInstalledSecurityOverlay(root)
       }
       assertBootstrapAuthorityUnchanged(root, snapshot, { errorPrefix })
       assertClosedProjectNpmConfig(root, expectedNpmrcLines, { errorPrefix })
