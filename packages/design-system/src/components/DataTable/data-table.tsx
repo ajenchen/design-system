@@ -625,7 +625,7 @@ const FIRST_LINE_SLOT = 'flex items-center h-[var(--table-first-line)]'
 // 不在 :root 宣告、不登記;先例 Sidebar `--sidebar-rail-icon-slot`,sidebar.css:16-18)。**每張表的根元素都宣告自己的值**:
 // data-table.css `[data-table-size]` 三條給預設 `var(--table-row-{size})`,傳了才由根元素行內樣式蓋 —— 放在另一張表格子裡的表格
 // (data-table.spec.md「焦點離開格線區時格游標框收起」那條寫到的「裝著本表的外層表格」)因此不會繼承外層的 x。
-// 在根元素外的拖曳影子另外帶同一個值(下方 DragOverlay)。
+// 在根元素外的拖曳影子外殼一律帶 data-table-size、傳了 x 時另外帶同一個值(下方 DragOverlay;BL-170)。
 /** 標準密度下三檔的值(px)= data-table.css `:root` 的 `--table-row-sm/md/lg`:拿不到 DOM 時的估計值,也是標準列高的下限(sm) */
 const TABLE_ROW_STANDARD_PX: Record<TableSize, number> = { sm: 32, md: 40, lg: 48 }
 /**
@@ -3711,8 +3711,8 @@ function DataTableInner<TData>(
   //   列文字對不齊。改用 literal map(對齊 field-wrapper cva 的 `h-field-md` literal 慣例),Tailwind
   //   永遠掃得到、不再依賴脆弱的 spec.md literal → 永不再漂移。
   // 2026-12-01 BL-159:高 = 這張表生效的標準列高 `--table-standard-row`(每張表的根元素都宣告:沒傳 = 該檔 token,值與改前的
-  // h-table-row-{size} 相同;傳了 = 行內樣式的 x)。退回值給根元素外、沒帶這個變數的複製品用:沒傳 x 時的拖曳影子照舊讀該檔 token;
-  // 傳了 x 的表,影子外殼自己帶同一個值與 data-table-size(下方 DragOverlay)。
+  // h-table-row-{size} 相同;傳了 = 行內樣式的 x)。退回值給根元素外、沒帶這個變數的複製品用;拖曳影子外殼一律帶 data-table-size
+  // (宣告該檔 token),傳了 x 的表另帶同一個值(下方 DragOverlay;2026-12-04 BL-170 起沒傳 x 的也帶)。
   const rowHeight = {
     sm: 'h-[var(--table-standard-row,var(--table-row-sm))]',
     md: 'h-[var(--table-standard-row,var(--table-row-md))]',
@@ -6561,10 +6561,12 @@ function DataTableInner<TData>(
               // 與未來任何 ghost,不會有人新增一種 ghost 時忘了 strip。
               // 拖曳的口語回饋由 `lib/drag-announcements.ts` 的 live region 負責,不靠這份複製品。
               aria-hidden="true"
-              // 標準列高(BL-159):影子在表格根元素外,讀不到根元素上的 `--table-standard-row`。傳了 x 的表,外殼帶同一個值與
-              // data-table-size(內距式子 data-table.css `[data-table-size]`、第一行盒 `--table-first-line` 都掛在這個屬性上)→ 影子列高 = 被拖那一列。
-              // 沒傳 x 的表照舊不帶(畫面與改前相同)。
-              data-table-size={standardRowHeight != null ? size : undefined}
+              // 標準列高(BL-159):影子在表格根元素外,讀不到根元素上的 `--table-standard-row`。外殼**一律**帶 data-table-size
+              // (內距式子 data-table.css `[data-table-size]`、第一行盒 `--table-first-line` 都掛在這個屬性上)→ 影子列高 = 被拖那一列;
+              // 傳了 x 的表另帶同一個值(行內樣式),沒傳 = 該檔 token(`[data-table-size]` 規則自己宣告)。
+              // 2026-12-04 BL-170:修前只有傳了 x 的表帶,沒傳 x 的自動行高表影子吃 `:root` 的 md 內距、第一行盒 0px
+              // (sm 影子 41 對被拖那列 33、lg 41 對 49;驗證者 2026-12-01 實量)。
+              data-table-size={size}
               style={{
                 width: dragOverlayWidth ?? undefined,
                 ...(standardRowHeight != null ? { '--table-standard-row': dataTableStandardRowHeight(size, standardRowHeight) } as React.CSSProperties : {}),

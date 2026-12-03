@@ -75,8 +75,8 @@
    只在主人自己的元素上設值、只有主人自己讀,不是 token、不登記)。**每張表的根元素都宣告自己的值**:預設 = 該檔 token(值與改前相同),
    DataTable 傳了 standardRowHeight 才由根元素行內樣式蓋(算式在 data-table.tsx `dataTableStandardRowHeight`)。不只在有傳時才寫
    的理由:自訂屬性會繼承,表格格子裡的表格若不自己宣告,會吃到外層表格的 x(2026-12-01 驗證:外層 56、內層沒傳 → 內層列 56)。
-   `:root` 只給內距式子的預設(md),不宣告 `--table-standard-row` —— 根元素外沒帶 data-table-size 的複製品(沒傳 x 時的拖曳影子)
-   照舊退回各自的 token,畫面與改前相同。 */
+   `:root` 只給內距式子的預設(md),不宣告 `--table-standard-row`。根元素外的拖曳影子外殼一律帶 data-table-size(2026-12-04 BL-170;
+   修前沒傳 x 的不帶 → 吃這裡 `:root` 的 md 內距、第一行盒 0px,sm / lg 自動行高表影子高度不等於被拖那一列)。 */
 [data-table-size="sm"] {
   --table-standard-row: var(--table-row-sm);
   --table-cell-py: calc((var(--table-standard-row, var(--table-row-sm)) - 1lh) / 2 - var(--field-border-width));

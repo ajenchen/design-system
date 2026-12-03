@@ -1371,9 +1371,13 @@ for (const [label, cfg, outerX, innerX] of [
   record('I50', `${label}:內層內距 = (${innerX} − 一行字高 ${m.inner.lineH}) ÷ 2 − 框寬`, m.inner.padTop != null && Math.abs(m.inner.padTop - wantPad) <= 0.5, `內層內距 ${m.inner.padTop},應 ${wantPad}`)
 }
 // I50 拖曳影子:傳了 x 的表,拖曳影子(在根元素外的 DragOverlay)列高 = 被拖那一列(2026-12-01 驗證實量 x=56 固定 56 → 影子 40、自動 57 → 41)
+// 2026-12-04 BL-170 加 sm / lg 沒傳 x 的自動行高表各一組:影子外殼一律帶 data-table-size(修前只有傳了 x 的帶 → sm 影子 41 對 33、lg 41 對 49;
+// md 剛好相同,所以只加 sm / lg)。
 for (const [label, cfg] of [
   ['拖曳影子(固定列高 x=56)', { size: 'md', hug: false, drag: true, standardRowHeight: 56, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
   ['拖曳影子(自動行高 x=56)', { size: 'md', hug: true, drag: true, standardRowHeight: 56, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
+  ['拖曳影子(自動行高 sm、沒傳 x)', { size: 'sm', hug: true, drag: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
+  ['拖曳影子(自動行高 lg、沒傳 x)', { size: 'lg', hug: true, drag: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
 ]) {
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   let g = null
