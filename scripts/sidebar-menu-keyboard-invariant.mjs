@@ -299,6 +299,15 @@ export async function runSidebarKeyboardChecks(page, story) {
 
     // S9(指標):兩顆動作鈕之間的空隙歸列 —— 滑過時列亮著,點下去就要導覽(待辦總帳 N53 ①,2026-09-26;
     // sidebar.spec.md「Inline actions」、hit-area-canonical.md「看到亮起來卻點不到」)。對照點:空隙旁 1px 進到按鈕的懸停底色裡 = 按鈕自己。
+    // 先滑過那一列再量:BL-221(2026-12-03)起滑過才出現的動作收起時寬 0、不佔位,收起時量到的是被裁掉的位置;出現後才在真正的位置
+    const rowCenter = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('[data-sidebar="menu-button"]')].find((b) => b.textContent?.trim() === '結帳流程改版')?.getBoundingClientRect()
+      return r ? { x: r.left + 40, y: r.top + r.height / 2 } : null
+    })
+    if (rowCenter) {
+      await page.mouse.move(rowCenter.x, rowCenter.y)
+      await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))))
+    }
     const gap = await page.evaluate(() => {
       const btn = [...document.querySelectorAll('[data-sidebar="menu-button"]')].find((b) => b.textContent?.trim() === '結帳流程改版')
       const li = btn?.closest('li')
