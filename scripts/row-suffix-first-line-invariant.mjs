@@ -489,7 +489,11 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
         // 打回修前:右端後綴補的內距歸零(與內容只剩列的 gap 8);絕對定位的列尾動作,列鈕讓出的量扣回 gap 8;欄位箭頭多推 4px
         if (o.field) o.S.style.setProperty('padding-inline-start', '4px', 'important')
         else if (o.btn) o.btn.style.setProperty('padding-right', `${px(o.btn, 'paddingRight') - (A - 8)}px`, 'important')
-        else o.S.style.setProperty('padding-inline-start', '0px', 'important')
+        else {
+          o.S.style.setProperty('padding-inline-start', '0px', 'important')
+          // 滑過才出現的後綴(BL-221 起)把補的那段寫在 margin-inline-start(收起時盒子才真的寬 0;item-anatomy hoverRevealSuffixStyle):一起歸零
+          if (o.S.hasAttribute('data-hover-reveal')) o.S.style.setProperty('margin-inline-start', '0px', 'important')
+        }
         void o.S.offsetWidth
       }
       const B = r2(contentBox(o.S).left - o.contentRight())
