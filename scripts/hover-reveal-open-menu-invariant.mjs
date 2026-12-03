@@ -101,9 +101,13 @@ try {
     await pg.mouse.move(away.x, away.y)
     await frames()
     const closedAway = await suffixOpacity(c.trigger)
-    // 滑過那一列 → 點 ⋯(真滑鼠)
-    const box = await pg.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, c.trigger)
-    await pg.mouse.move(box.x - 60, box.y)
+    // 滑過那一列 → 點 ⋯(真滑鼠)。⋯ 的位置要在**滑過之後**量:BL-221 起收起時後綴寬 0、不佔位,
+    // 出現時內容讓位、⋯ 才移到它真正的位置(收起時量到的是被裁掉、疊在列尾外側的那一顆)—— 使用者也是先滑過、看到了才點
+    const boxOf = () => pg.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, c.trigger)
+    const collapsedBox = await boxOf()
+    await pg.mouse.move(collapsedBox.x - 60, collapsedBox.y)
+    await frames()
+    const box = await boxOf()
     await pg.mouse.move(box.x, box.y)
     await pg.mouse.down()
     await pg.mouse.up()
