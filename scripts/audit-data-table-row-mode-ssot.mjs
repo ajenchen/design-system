@@ -135,7 +135,9 @@ for (const file of FILES) {
           || /^\s*getRowHasExtraContent,\s*$/.test(line)
           || /^\s*columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, /.test(line)
           || (inHelper(i) && /^\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*$/.test(line))
-        if (!isSignalOk && /\bgetRowHasExtraContent\b/.test(line)) flag(i, '產品宣告的額外內容只決定對齊(rowVerticalAlign 的輸入);拿去做別的(例:切列高)= 第二種行高模式')
+          // 三區等高的重量鍵(Fable 核對必修 2):只把「此刻宣告的列 id」串成字串,給全量重量當依賴 —— 只觸發重量、不切列高
+          || /^\s*const extraContentKey = React\.useMemo\(\(\) => \(getRowHasExtraContent \? rows\.filter\(\(r\) => getRowHasExtraContent\(r\.original\) === true\)\.map\(\(r\) => r\.id\)\.join\('\\u0000'\) : ''\), \[rows, getRowHasExtraContent\]\)\s*$/.test(line)
+        if (!isSignalOk && /\bgetRowHasExtraContent\b/.test(line)) flag(i, '產品宣告的額外內容只決定對齊(rowVerticalAlign 的輸入)與觸發三區重量(extraContentKey);拿去做別的(例:切列高)= 第二種行高模式')
       })
     }
   }

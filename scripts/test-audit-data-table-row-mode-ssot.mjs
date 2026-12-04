@@ -10,13 +10,15 @@
 //   (f) 拿產品宣告的額外內容去切列高(插一行 `const rowGrows = getRowHasExtraContent?.(row.original)`)→ 必紅(訊號只決定對齊)
 //   (g) 列的對齊不問產品訊號(`extraContent: getRowHasExtraContent?.(…) === true` → `extraContent: false`)→ 必紅(無視訊號;BL-168 (9))
 //   (h) 浮層編輯器另寫一份 resolveRowVerticalAlign(…) → 必紅(逐列對齊只有一份推導)
+//   (i) 三區重量鍵 extraContentKey 那一行改成帶列高(`r.id` → `${r.id}=72px`)→ 必紅(訊號只准觸發重量,不准帶高度;Fable 核對必修 2)
+//       基準(現況必綠)= 那一行原樣放行
 //
 // 2026-11-20 起由 ci.yml verify-static 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑。
 //
 // @gate-contract
-//   保證: audit-data-table-row-mode-ssot.mjs 在該紅的時候會紅((a)(b)(d)(e)(f)(g)(h) 各自 exit 非 0)、只在註解裡提到時不紅((c) exit 0);
+//   保證: audit-data-table-row-mode-ssot.mjs 在該紅的時候會紅((a)(b)(d)(e)(f)(g)(h)(i) 各自 exit 非 0)、只在註解裡提到時不紅((c) exit 0);
 //         注入前與還原後閘都必須 exit 0
-//   紅: 現況就紅、注入錨點找不到(要更新本測試)、(a)(b)(d)(e)(f)(g)(h) 注入後閘仍 exit 0(偵測失效)、(c) 注入後閘紅(去註解失效)、或還原後不綠
+//   紅: 現況就紅、注入錨點找不到(要更新本測試)、(a)(b)(d)(e)(f)(g)(h)(i) 注入後閘仍 exit 0(偵測失效)、(c) 注入後閘紅(去註解失效)、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 都照預期時 exit 0;被注入的檔在 finally 寫回原文,只讀寫這兩個檔,不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
@@ -89,6 +91,13 @@ const CASES = [
     file: 'data-table.tsx',
     needle: /rowVerticalAlign\(row\) === 'middle' \? 'items-center' : 'items-start'/,
     inject: (src, m) => src.replace(m[0], "resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', { cellError: false, extraContent: false }) === 'middle' ? 'items-center' : 'items-start'"),
+    expectRed: true,
+  },
+  {
+    name: '(i) 三區重量鍵那一行改成帶列高',
+    file: 'data-table.tsx',
+    needle: /rows\.filter\(\(r\) => getRowHasExtraContent\(r\.original\) === true\)\.map\(\(r\) => r\.id\)/,
+    inject: (src, m) => src.replace(m[0], 'rows.filter((r) => getRowHasExtraContent(r.original) === true).map((r) => `${r.id}=72px`)'),
     expectRed: true,
   },
 ]

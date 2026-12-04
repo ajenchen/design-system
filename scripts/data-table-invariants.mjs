@@ -2480,16 +2480,16 @@ const loadRah = (d, switching = false) => loadStory(`${BASE}/iframe.html?id=${en
   }
   // 原始碼:三區等高全量重量的依賴含密度訊號(與同族四項 + 分配後欄寬),而且密度訊號只有一支觀察者、不在估計值那個會 early return 的 effect 裡
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /React\.useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
+  const holds = (t) => /React\.useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
     && (t.match(/attributeFilter: \['data-density', 'data-ui-size'\]/g) ?? []).length === 1
     && /setDensityEpoch\(\(n\) => n \+ 1\)/.test(t)
     && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch\]\)/.test(t)
-  record('I15', '原始碼|三區等高全量重量依賴密度訊號(+ standardRowHeight / cellErrors / 欄顯示 / 釘選 / 分配後欄寬),密度只有一支觀察者', holds(src))
+  record('I15', '原始碼|三區等高全量重量依賴密度訊號(+ standardRowHeight / cellErrors / 產品宣告的額外內容 / 欄顯示 / 釘選 / 分配後欄寬),密度只有一支觀察者', holds(src))
   // 全量重量的依賴每拿掉一個鍵 = 一個對照組(同族判定表實測過的五種輸入 + 密度訊號;2026-12-02 協調者:一次性量測頁之外要有閘守)
-  const FULL_DEPS = 'syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey'
+  const FULL_DEPS = 'syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey'
   const withoutDep = (dep) => src.replace(`[${FULL_DEPS}]`, `[${FULL_DEPS.split(', ').filter((d) => d !== dep).join(', ')}]`)
   for (const [name, broken] of [
-    ...['densityEpoch', 'standardRowHeight', 'cellErrorsKey', 'columnVisibilityKey', 'columnPinningKey', 'resolvedWidthsKey'].map((dep) => [`全量重量拿掉 ${dep}`, withoutDep(dep)]),
+    ...['densityEpoch', 'standardRowHeight', 'cellErrorsKey', 'extraContentKey', 'columnVisibilityKey', 'columnPinningKey', 'resolvedWidthsKey'].map((dep) => [`全量重量拿掉 ${dep}`, withoutDep(dep)]),
     ['估計值重讀拿掉密度訊號', src.replace('}, [estimateRowHeight, size, standardRowHeight, densityEpoch])', '}, [estimateRowHeight, size, standardRowHeight])')],
   ]) record('I15', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
@@ -2519,7 +2519,8 @@ const measureSharedInvariant = () => page.evaluate(() => {
     if (spread > 0.5) bad.push(`r${i} 三區 ${e.h.map(r2).join('/')}`)
     else if (Math.abs(h - nat) > 0.5) bad.push(`r${i} 高 ${r2(h)} ≠ 自然高度最大值 ${r2(nat)}`)
   }
-  return { regions, rows: byIdx.size, bad }
+  const tallest = Math.max(0, ...[...byIdx.values()].map((e) => Math.max(...e.nat)))
+  return { regions, rows: byIdx.size, bad, tallest }
 })
 {
   const BASE_CFG = { size: 'md', hug: true, cols: ['c_span', 't_wrap', 't_number'], rows: 'mixed', rowCount: 6, pinLeft: ['c_span'], actions: 1, maxHeight: 260, hide: [], errorMap: { 'PRD-002:t_number': '此欄位必填' } }
@@ -2539,6 +2540,33 @@ const measureSharedInvariant = () => page.evaluate(() => {
     const ok = await landed()
     const m = await measureSharedInvariant()
     const instrument = before.bad.length ? `改之前就不成立(${before.bad.slice(0, 2).join(';')})` : m.regions < 3 ? `只量到 ${m.regions} 個區` : !ok ? '改動沒有到畫面' : ''
+    record('I15', `執行期改輸入|${label}:三區等高且 = 自然高度最大值(${m.rows} 列)`, !instrument && m.bad.length === 0, instrument ? `儀器失效:${instrument}` : m.bad.slice(0, 4).join(';'))
+  }
+  // 產品宣告的額外內容(getRowHasExtraContent,BL-168 (9);2026-12-04 Fable 核對必修 2):產品換函式、資料不變(rows 不換身分)時也要全量重量。
+  // 兩個方向各一格,取修前會紅的那一邊(2026-12-04 實量,修前建置 fba9bf7e2):
+  //   消失 —— 容器可長(出現時面板變高、觀察者會響,列被量成 55.59)→ 內容收起後列要縮回自然高度;修前停在 55.59、自然 40。
+  //   出現 —— 容器固定高(表身上限 260、12 列:面板尺寸不變、觀察者不響)→ 三區要等高;修前 55.59 / 40 / 40。
+  // 夾具 = I52 逐列那一組(c_span 左釘選 + 列尾操作 = 三區、沒有擋因 = 置中),__tblPatch 只改 extraRows(資料是夾具的 state,不換身分)。
+  // 儀器:提示真的出現 / 收起(data-extra-hint 數)、那一列真的長高過(自然高度最大值 > 標準列高)、量得到三區。
+  // 對照組:同一支閘 `--build=` 指向修前的建置(全量重量的依賴沒有 extraContentKey),這兩格必紅、指名;原始碼層的對照組在上方(拿掉 extraContentKey)。
+  const XCFG = { size: 'md', hug: true, cols: ['c_span', 't_currency'], rows: 'single', rowCount: 4, pinLeft: ['c_span'], actions: 1 }
+  const hintsNow = () => countIn('[data-first-line-fixture] [data-extra-hint]')
+  for (const [label, cfg, steps, wantHints] of [
+    ['產品額外內容消失(容器可長):列縮回', XCFG, [{ extraRows: ['PRD-002'] }, { extraRows: [] }], [1, 0]],
+    ['產品額外內容出現(容器固定高、12 列)', { ...XCFG, maxHeight: 260, rowCount: 12 }, [{ extraRows: ['PRD-002'] }], [1]],
+  ]) {
+    await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [data-datatable-panel="left"] [data-row-auto]')
+    const before = await measureSharedInvariant()
+    if (!(await page.evaluate(() => typeof window.__tblPatch === 'function'))) { record('I15', `執行期改輸入|${label}`, false, '儀器失效:夾具沒有 __tblPatch'); continue }
+    const std = await probeStd()
+    let grew = false; let hintsOk = true
+    for (const [k, s] of steps.entries()) {
+      await patch(s)
+      if ((await hintsNow()) !== wantHints[k]) hintsOk = false
+      if (k === 0) grew = (await measureSharedInvariant()).tallest > std + 0.5
+    }
+    const m = await measureSharedInvariant()
+    const instrument = before.bad.length ? `改之前就不成立(${before.bad.slice(0, 2).join(';')})` : m.regions < 3 ? `只量到 ${m.regions} 個區` : !hintsOk ? '提示沒有照步驟出現 / 收起' : !grew ? `那一列沒有長高(自然高度最大值 ≤ 標準列高 ${std})` : ''
     record('I15', `執行期改輸入|${label}:三區等高且 = 自然高度最大值(${m.rows} 列)`, !instrument && m.bad.length === 0, instrument ? `儀器失效:${instrument}` : m.bad.slice(0, 4).join(';'))
   }
 }

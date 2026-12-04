@@ -275,7 +275,7 @@ export interface DataTableProps<TData>
    * 這一列此刻有沒有額外內容(產品自己在格子裡、只在某些條件或時間才出現的第二行起的內容,例:「邀請已寄出,等待接受」)。
    * 回 true → 置中的表裡只有這一列照第一行規則靠上、多的往下長,其他列不動(與 `cellErrors` 同一條規則);靠上的表沒有作用。
    * 只看你宣告的值,表格不量內容:長出內容卻沒宣告,那一列照置中長高、同列其他格往下漂。結果要能從這一列的資料算出;
-   * 依外部狀態(例:時間)時,狀態變了請換一個新的函式,列才會重畫。規則住 data-table.spec.md「四、行高模式」的「垂直對齊」段。
+   * 依外部狀態(例:時間)時,狀態變了請換一個新的函式,列才會重畫、重量高度。規則住 data-table.spec.md「四、行高模式」的「垂直對齊」段。
    */
   getRowHasExtraContent?: (row: TData) => boolean
   /**
@@ -673,7 +673,7 @@ export function dataTableStandardRowHeight(size: TableSize = 'md', standardRowHe
  * 自訂儲存格的公開「第一行」寫法(data-table.spec.md「十一之一、Cell 垂直對齊」):內容自帶跟 Field 檢視載體一樣的
  * 上下透明框(一條 `--field-border-width`),所以第一行字的中線落在格子的第一行線上,換成兩行時第一行不動、多的往下長。
  * 比一行字高的東西(24px 頭像 / Tag / xs 鈕)放進 `ItemPrefix`(`h-[1lh]` 槽)—— 佔一行字的高、置中、不把列撐高。
- * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。整列置中的表整塊置中、靠上的表對第一行(單行時兩者相同)。
+ * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。整列置中的列整塊置中、靠上的列對第一行(單行時兩者相同)。
  */
 export const DataTableCellContent = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
   function DataTableCellContent({ className, ...props }, ref) {
@@ -3763,7 +3763,10 @@ function DataTableInner<TData>(
   // 解析後的欄寬(非拖拉模式由 centerBodyWidth 分配,見 resolvedWidths):釘選 / 取消釘選後中段寬由 ResizeObserver 量到、下一次 render 才分配,
   // 三區的 ResizeObserver 在那之前就量了(拿到舊欄寬下的高),分配完欄寬面板尺寸不再變 → 修前取消釘選後停在 104(自然 83)。
   const resolvedWidthsKey = [...resolvedWidths].map(([id, w]) => `${id}:${w}`).join(',')
-  React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
+  // 產品宣告的額外內容(BL-168 (9),2026-12-04 Fable 核對必修 2):依外部狀態(例:時間)時產品換函式、資料不變 → rows 不換身分,
+  // 修前不重量:內容消失後列停在長高後的高(55.59 對自然 40)、固定高的表出現時三區錯開(55.59 / 40 / 40)。用「此刻宣告的列 id」當鍵,不拿函式身分(同 cellErrorsKey)。
+  const extraContentKey = React.useMemo(() => (getRowHasExtraContent ? rows.filter((r) => getRowHasExtraContent(r.original) === true).map((r) => r.id).join('\u0000') : ''), [rows, getRowHasExtraContent])
+  React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
   React.useEffect(() => {
     if (!rowsMayGrow || !multiRegion) return
     // 換行取決於欄寬,欄寬取決於容器寬 —— 容器寬變了就要重算(視窗、面板拖曳、字型載入)。
