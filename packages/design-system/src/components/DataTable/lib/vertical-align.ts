@@ -24,7 +24,7 @@
 export type MiddleAlignBlock = 'editable' | 'wrap' | 'cellErrors'
 
 /** 欄定義裡這支會讀的部分(DataTableColumnDef 的 meta;只讀) */
-// any-allow: column meta free-form bag(同 CellComponentProps.meta)
+// any-allow: column meta free-form bag(同 CellComponentProps.meta;公開的 meta 型別在 column-types.ts)
 type ColumnMeta = Record<string, any>
 
 interface ColumnLike {
