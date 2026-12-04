@@ -32,7 +32,9 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 把手接線（useSortable → 位移 / 來源半透 → `forwardDragActivatorAttributes` + listeners）住
 `packages/design-system/src/lib/drag-sortable-list.ts`（`useSortableListSensors` / `useSortableListItem`，root 出口）；
 兩個表格面板與 Tabs 展示「專案檢視分頁」⌄ 面板的範例同一份（2026-11-29，第三份出現時收成一份，invariant 7）。
-播報與 `Esc` 層照舊由呼叫端直接呼叫 `useDragAccessibility`（`scripts/drag-announcement-invariant.mjs` 認得的寫法）。
+**0.1.0-beta.160 起清單本身也收成公開元件 `SortableList` / `SortableListItem`**（`components/SortableList/sortable-list.spec.md`，待辦 BL-078）：
+`DndContext` + `SortableContext` + `useDragAccessibility`（播報與 `Esc` 層）都在元件裡，三處改成消費它；選單列樣式的列用 `SortableListItem`，
+排序面板那種「欄位下拉 + 方向下拉 + 刪除」的自訂列照樣用 `useSortableListItem` 接把手、放在 `SortableList` 裡。產品不再自己組 dnd-kit。
 **分頁列直接拖曳排序**(TabsList `enableReorder`,2026-12-01 BL-061;`components/Tabs/tabs-reorder.tsx`)是這一類的水平版:同一組指標感測器與每一項的接線,
 `horizontalListSortingStrategy`;**鍵盤不用抓取模式**(`useSortableListSensors({ keyboard: false })`):分頁的 Enter / 空白鍵是啟用鍵,改走下方 invariant 7
 「情境 → 鍵位」表的「分頁列」列(Ctrl+Shift+Page Up / Page Down 每按即移)。被拖的是分頁本身(沒有把手),只取指標 listener 與操作說明、
@@ -44,7 +46,7 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 |---|---|---|---|
 | `useSortableListSensors` | 本檔既有說法「小型內部 sortable list」；DS 內本來就叫 dnd-kit 的 `useSensors`（tree-view.tsx、兩個表格面板的 `dndSensors`） | sortable：dnd-kit `export function useSortable({`（[useSortable.ts](https://github.com/clauderic/dnd-kit/blob/master/packages/sortable/src/hooks/useSortable.ts)）、SortableJS「Sortable is a JavaScript library for reorderable drag-and-drop lists.」（[README](https://github.com/SortableJS/Sortable/blob/master/README.md)）；sensor：dnd-kit `useSensors`、Atlassian react-beautiful-dnd「A `sensor` is a [React hook]」（[sensor-api.md](https://github.com/atlassian/react-beautiful-dnd/blob/master/docs/sensors/sensor-api.md)） | 全 DS grep `SortableList` / `useSortableList` 只有本模組與它的三個呼叫端 |
 | `useSortableListItem` | 同上；`Item` = item-anatomy 的「列」 | 同上（sortable）；「list item」= 一列 | 同上 |
-| `UseSortableListItemResult`（回傳型別；2026-11-29 第一版叫 `SortableListItem`，上 npm 前改名） | DS 既有 hook 回傳型別一律 `Use<Hook>Result`：`UseScrollEdgesResult` / `UseOverflowIndicesResult` / `UseOverflowCollapseResult`（hooks/use-overflow-items.ts，root 出口） | TanStack Query `export type UseQueryResult<`（[types.ts](https://github.com/TanStack/query/blob/main/packages/react-query/src/types.ts)）、MUI `export interface UseAutocompleteReturnValue<`（[useAutocomplete.d.ts](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/useAutocomplete/useAutocomplete.d.ts)）—— 都是「hook 名 + 回傳」 | `SortableListItem` 讀起來像一個「列」元件（同 `ItemIcon` / `MenuItem` 的構詞），會跟 DS 的元件名混淆 → 不過第 (3) 題，所以改名 |
+| `UseSortableListItemResult`（回傳型別；2026-11-29 第一版叫 `SortableListItem`，上 npm 前改名） | DS 既有 hook 回傳型別一律 `Use<Hook>Result`：`UseScrollEdgesResult` / `UseOverflowIndicesResult` / `UseOverflowCollapseResult`（hooks/use-overflow-items.ts，root 出口） | TanStack Query `export type UseQueryResult<`（[types.ts](https://github.com/TanStack/query/blob/main/packages/react-query/src/types.ts)）、MUI `export interface UseAutocompleteReturnValue<`（[useAutocomplete.d.ts](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/useAutocomplete/useAutocomplete.d.ts)）—— 都是「hook 名 + 回傳」 | `SortableListItem` 讀起來像一個「列」元件（同 `ItemIcon` / `MenuItem` 的構詞），會跟 DS 的元件名混淆 → 不過第 (3) 題，所以改名；0.1.0-beta.160 這個名字給了真正的列元件（`components/SortableList/sortable-list.spec.md`「命名」） |
 
 ## 共同 invariant
 
@@ -123,6 +125,10 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    每個 `DndContext`(2026-12-01 起含 Tabs 分頁列)一律 spread `lib/drag-announcements.ts` `useDragAccessibility().escapeLayer` 到裝著可拖項目的容器:拖曳中掛上
    `data-escape-layer` 讓浮層守門留住這一下,並在捕獲階段把它標成**獨占**(`lib/overlay-escape.ts` `claimEscape`),容器與其他控件的
    `isEscapeForControl` 都讀到 false。閘:`scripts/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table。
+   **範圍 = 焦點在拖曳中可能停的地方全部**:浮層守門從焦點往上找這一層,指標拖曳時焦點可能還在面板裡清單外的控件上(搜尋框、「加排序」;
+   Safari / macOS Firefox 點按鈕不移焦點),所以清單放在面板裡時掛在**面板根**,不是清單上(`SortableList` 的 `escapeLayerElement`;
+   2026-12-04 BL-078 一度縮到清單、規格核對抓到後改回)。閘:同一支的 E-drag-pointer(焦點留在清單外的「加排序」、點按鈕不移焦點時指標拖曳;
+   突變「Esc 層只掛在清單根」必紅)。
 
 9. **讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**(2026-12-01,BL-085;研究 158 D2 甲,user 2026-12-01 決策頁
    「決策頁其他的部分照你建議」(協調者轉述),取代 BL-085 原建議「沒給才退回 id」)。四個 `DndContext` 經 `lib/drag-announcements.ts`

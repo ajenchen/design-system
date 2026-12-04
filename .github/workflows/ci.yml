@@ -87,6 +87,10 @@ jobs:
           node scripts/focus-geometry-invariant.mjs --selftest
           npm run test:interaction-ladder
           npm run test:drag-announcements
+          # 面板裡的可排序清單只有 SortableList 一份(BL-078,0.1.0-beta.160):別處自己組 dnd-kit 清單 / 已收編的消費者退回手組 /
+          # 把手寫 grabbing 各自必紅;--selftest 在記憶體裡造錯形狀與白名單對照。純靜態,約 1 秒。
+          node scripts/sortable-list-invariant.mjs
+          node scripts/sortable-list-invariant.mjs --selftest
           # 已定案條款不得被重新寫成「待拍板」。2026-09-08 我把 agent 原則 v14 已定案的
           # 「有 URL 的內容與 agent 並存」重新交回去問 user,而 memory 早有明文禁止 ——
           # 那條規則當時只是一句給人看的話,沒有機械防線。這支就是那道防線。

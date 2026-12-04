@@ -572,6 +572,15 @@ export type {
   SliderProps,
 } from './components/Slider/index'
 export {
+  SortableList,
+  SortableListItem,
+} from './components/SortableList/index'
+export type {
+  SortableListItemProps,
+  SortableListMove,
+  SortableListProps,
+} from './components/SortableList/index'
+export {
   StepContent,
   StepDescription,
   StepItem,
