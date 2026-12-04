@@ -80,8 +80,7 @@ const { limit: LIMIT, tag: TAG, verbose: VERBOSE, gate: GATE, writeBaseline: WRI
 //   但一律 fail closed；掃描失敗絕不能被基線吸收或當成 WCAG PASS。
 // This gate baseline is governance authority, not a Claude-local convenience file.
 // Keeping it under the privileged infra closure means any relaxation is digest-bound
-// and is checked by the protected-base verifier job (ci.yml verify-authority-candidate) plus
-// required CI before merge.
+// and is checked by ci.yml verify-authority-candidate (protected-base verifiers) before merge.
 const BASELINE_FILE = path.join(ROOT, 'infra/governance/baseline/a11y-baseline.json')
 // axe 開跑前要求版面連續靜止幾個影格(進場 / 淡入動畫跑完才量顏色與重疊;量寬 → 收合成「+N」這類一格一格推進的
 // 版面也要等完,否則同一則 story 的違規節點數會隨機器快慢變,基線指紋 storyId|ruleId → nodeCount 就不穩)
