@@ -1560,6 +1560,21 @@
       "key": "stories-lg|design-system-components-datatable-展示--row-drag-with-virtualization",
       "change": "0.1.0-beta.160 BL-084 自動 ⋯ 欄",
       "reason": "【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):多一個右側釘選區(寬 48)放 ⋯ 欄,中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 700 → 930、幾何 537、class 429、style 222、像素 1499"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--sort-panel-states",
+      "change": "0.1.0-beta.160 BL-078 SortableList",
+      "reason": "【BL-078】排序面板的清單改用 SortableList(068832d4b 併進 wp/dtint 的 246aedd61):清單外框與列的 DOM 層次變了(元素 336 → 339),畫面 0 像素差,元素位置 / class / style 因層次與索引位移而不同。實量(1bb2e4079 建置 → c1 建置,同一台機器;c1 全跑時量到、sortlist 包當時用自己的量測工具沒經過本閘,c1 補宣告):元素 336 → 339、幾何 217、class 162、style 32、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
+      "change": "0.1.0-beta.160 BL-078 SortableList",
+      "reason": "【BL-078】欄位顯示面板的清單改用 SortableList(068832d4b 併進 wp/dtint 的 246aedd61):清單外框與列的 DOM 層次變了(元素 521 → 593),畫面 0 像素差,元素位置 / class / style 因層次與索引位移而不同。實量(1bb2e4079 建置 → c1 建置,同一台機器;c1 全跑時量到、sortlist 包當時用自己的量測工具沒經過本閘,c1 補宣告):元素 521 → 593、幾何 395、class 322、style 169、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
+      "change": "0.1.0-beta.160 BL-078 SortableList",
+      "reason": "【BL-078】表頭動作夾具裡的排序面板的清單改用 SortableList(068832d4b 併進 wp/dtint 的 246aedd61):清單外框與列的 DOM 層次變了(元素 353 → 355),畫面 0 像素差,元素位置 / class / style 因層次與索引位移而不同。實量(1bb2e4079 建置 → c1 建置,同一台機器;c1 全跑時量到、sortlist 包當時用自己的量測工具沒經過本閘,c1 補宣告):元素 353 → 355、幾何 224、class 189、style 22、像素 0"
     }
   ],
   "rewrites": [
