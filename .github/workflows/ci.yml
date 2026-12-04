@@ -3346,7 +3346,7 @@ jobs:
       - name: Overlay footer gutter break control groups (browser)
         if: matrix.part == 'b'
         run: |
-          # 三種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左)+ 開不了的 story 判成沒量到(閘檔頭)。
+          # 四種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243)+ 開不了的 story 判成沒量到(閘檔頭)。
           npm run test:overlay-footer-gutter-breaks
 
   verify-browser-a11y:
