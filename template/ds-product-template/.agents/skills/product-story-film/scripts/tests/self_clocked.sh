@@ -45,7 +45,9 @@ mkdir -p "$PAGE"
 cp "$HERE/self_clocked/index.html" "$HERE/self_clocked/frame.html" "$HERE/self_clocked/limits.html" "$HERE/self_clocked/layout.html" "$PAGE/"
 python3 -I "$HERE/self_clocked/make_assets.py" "$PAGE"
 
-python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$PAGE" > "$OUT/server.log" 2>&1 &
+# a server that answers range requests: capture.cjs locks the video by seeking it, and Chromium seeks only what the
+# server serves in ranges (python3 -m http.server does not: every seek landed on 0, the video never moved; serve.py)
+python3 -I "$HERE/self_clocked/serve.py" "$PORT" "$PAGE" > "$OUT/server.log" 2>&1 &
 SERVER=$!
 trap 'kill "$SERVER" 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do

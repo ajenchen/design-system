@@ -11,7 +11,9 @@
 //     500 ms on / 500 ms off Web Animation that restarts on focus, typing and selection changes, like Chromium's
 //   - smooth scrolling (scroll-behavior: smooth, scrollTo/scrollBy/scrollIntoView with behavior 'smooth'):
 //     replayed on virtual time with Chromium's programmatic curve
-//   - playing <video>/<audio>: held at playbackRate 0 and seeked to the virtual time every frame
+//   - playing <video>/<audio>: held at playbackRate 0 and seeked to the virtual time every frame, from where it
+//     started playing (seeking needs a server that answers range requests; most dev servers do, `python3 -m
+//     http.server` does not, and there the video stays on one frame)
 // What still runs on real time (animated GIF/APNG/WebP/AVIF, SVG in <img>/CSS, indeterminate <progress>) is printed
 // as SELF-CLOCKED and listed in meta.json `selfClocked`; check those takes with `filmcheck.py cadence`. Images are
 // found from network responses and, for data: / blob: URLs (Playwright sends no response event for them), from the
@@ -219,10 +221,26 @@ function pageSide({ fix, blinkMs }, lib) {
   const svgStart = new WeakMap();
   const notes = new Set();
   let roots = [];
+  // where each <video>/<audio> last stood while paused = where it starts playing from. Read while paused, so exact:
+  // at the 'play' event an autoplaying video has already moved on real time (HeadlessChrome 147, 2026-12-04: 0.000000
+  // at loadedmetadata … canplaythrough, 0.000094-0.000312 at play). Media events do not bubble or leave a shadow root:
+  // listened for in the capture phase of the document and of every shadow root; play() itself is hooked because a
+  // seek right before it has not fired 'seeked' yet.
+  const pausedAt = new WeakMap();
+  const onMedia = (e) => { const v = e.target; if (v instanceof HTMLMediaElement && v.paused) pausedAt.set(v, v.currentTime); };
+  const MEDIA_EVENTS = ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'seeked', 'pause', 'emptied'];
   if (fix) {
+    for (const k of MEDIA_EVENTS) document.addEventListener(k, onMedia, true);
+    const mediaPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { if (this.paused) pausedAt.set(this, this.currentTime); return mediaPlay.apply(this, arguments); };
     // document.getAnimations() does not reach into shadow trees: keep every shadow root, open or closed
     const attach = Element.prototype.attachShadow;
-    Element.prototype.attachShadow = function (init) { const r = attach.call(this, init); roots.push(r); return r; };
+    Element.prototype.attachShadow = function (init) {
+      const r = attach.call(this, init);
+      roots.push(r);
+      for (const k of MEDIA_EVENTS) r.addEventListener(k, onMedia, true);
+      return r;
+    };
   }
   const visibleRect = (el) => {
     if (!el || !el.isConnected) return null;
@@ -430,7 +448,11 @@ function pageSide({ fix, blinkMs }, lib) {
           if (s && (v.paused || v.ended)) { v.playbackRate = s.rate; media.delete(v); continue; } // the product paused it
           if (!s) {
             if (v.paused || v.ended || v.readyState < 1 || !v.playbackRate) continue;
-            s = { t0: t, m0: v.currentTime, rate: v.playbackRate };
+            // on from where it started playing, at the first frame it is seen playing: what it played on real time
+            // before that (an autoplay during page load and networkidle) is no virtual time and differs run to run
+            // (2026-12-04: currentTime here was ~0.5 s, so two captures of one take flipped the video a frame apart)
+            const from = pausedAt.get(v);
+            s = { t0: t, m0: from === undefined ? v.currentTime : from, rate: v.playbackRate };
             media.set(v, s);
             v.playbackRate = 0;
           } else if (v.playbackRate !== 0) { // the product changed the speed: go on from here at the new one

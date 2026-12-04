@@ -250,7 +250,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "7e3208c1f7856526969556489da4502577e2d19bb7948b6a388f738e7bbf01d3",
+      "sha256": "986c74a794499df70f903b3542cda9092581def027d4e704e80e7388ba4bfc72",
       "mode": "644"
     },
     {
@@ -350,12 +350,12 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked.sh",
-      "sha256": "b0f954f4c3192f084969d90b45f14f2b155acbba192ea7ff1bb062bcc48d8911",
+      "sha256": "7e3d460dbc2833750fdba26ec268f5b0a2d07a84bac50dffe48abef380933547",
       "mode": "755"
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "9d8b367338270703ecc4b47f5e95e5b66b7d41a18b841b4affc3e4316583c3dd",
+      "sha256": "19010a20c5e13a9e651afb31aa0b11aa731f42c4e5755fdaec144cc073863fd7",
       "mode": "644"
     },
     {
@@ -386,6 +386,11 @@
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/make_mutant.cjs",
       "sha256": "3080b662fabda652c3caeeaab739339ca32a28e81c5660560acebc194588dfe2",
+      "mode": "644"
+    },
+    {
+      "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/serve.py",
+      "sha256": "77faf295d7355ed8b9bb0e7c14a5eccfb02e81cd7dcd63e3f34887c6fd1a8bfe",
       "mode": "644"
     },
     {
@@ -825,7 +830,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "7e3208c1f7856526969556489da4502577e2d19bb7948b6a388f738e7bbf01d3",
+      "sha256": "986c74a794499df70f903b3542cda9092581def027d4e704e80e7388ba4bfc72",
       "mode": "644"
     },
     {
@@ -925,12 +930,12 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked.sh",
-      "sha256": "b0f954f4c3192f084969d90b45f14f2b155acbba192ea7ff1bb062bcc48d8911",
+      "sha256": "7e3d460dbc2833750fdba26ec268f5b0a2d07a84bac50dffe48abef380933547",
       "mode": "755"
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "9d8b367338270703ecc4b47f5e95e5b66b7d41a18b841b4affc3e4316583c3dd",
+      "sha256": "19010a20c5e13a9e651afb31aa0b11aa731f42c4e5755fdaec144cc073863fd7",
       "mode": "644"
     },
     {
@@ -961,6 +966,11 @@
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/make_mutant.cjs",
       "sha256": "3080b662fabda652c3caeeaab739339ca32a28e81c5660560acebc194588dfe2",
+      "mode": "644"
+    },
+    {
+      "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/serve.py",
+      "sha256": "77faf295d7355ed8b9bb0e7c14a5eccfb02e81cd7dcd63e3f34887c6fd1a8bfe",
       "mode": "644"
     },
     {
@@ -1395,7 +1405,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "ff8d6db81809492b64ddb237eb7336f7eb843028c3faee839f6dc08cfe535d37",
+      "sha256": "f8dcbb68ac6b52124e905f317d8a1320c7d954b753e9542d248e09db9e8e383d",
       "mode": "644"
     },
     {
