@@ -534,13 +534,15 @@ export function removedNamesProjection(ledger) {
       const m = /^([A-Z][A-Za-z0-9]*?)(?:OwnProps|Props)?\.([A-Za-z_$][\w$]*)$/.exec(entry.target)
       const components = entry.fix?.op === 'rename-prop' ? entry.fix.components : m && !/Labels$/.test(m[1]) ? [m[1]] : []
       const prop = entry.fix?.op === 'rename-prop' ? entry.fix.from : m?.[2]
-      if (entry.fix?.op === 'rename-prop' && entry.fix.from === entry.fix.to) continue
+      // 同名的 rename-prop 只是值對照(參數還在,例 RatingProps.size xs → sm)不收;change = removed 的(值對到 null 只是帶 codemod,
+      // 例 0.1.0-beta.160 DataTableProps.rowHeight)參數已不存在,照收
+      if (entry.change !== 'removed' && entry.fix?.op === 'rename-prop' && entry.fix.from === entry.fix.to) continue
       for (const component of components) {
         const key = `prop:${component}.${prop}`
         if (!prop || seen.has(key)) continue
         seen.add(key)
         // 參數的新名字寫成元件上要寫的那個參數名(`DialogContentProps.width` → width)
-        const to = entry.fix?.op === 'rename-prop' ? entry.fix.to : entry.to ? entry.to.slice(entry.to.lastIndexOf('.') + 1) : null
+        const to = entry.change === 'removed' ? null : entry.fix?.op === 'rename-prop' ? entry.fix.to : entry.to ? entry.to.slice(entry.to.lastIndexOf('.') + 1) : null
         names.push({ kind: 'prop', name: prop, component, ...base, to })
       }
       continue
