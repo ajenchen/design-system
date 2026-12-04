@@ -1349,13 +1349,32 @@ jobs:
           # 截止 = 本步開始 + 15 分 ≈ job 第 17.2 分;之後 bursts + wheel ≈ 82 秒、快速捲動對照組兩支 CI 實測合計 188 秒、上傳 artifact
           # ≈ job 第 21.8 分,留 ≈ 3 分餘裕。ca46a310 那一輪在 20:39:12 判 INSTRUMENT-FAIL,估 30 + 5 × 41 + 15 = 250 秒,放得進。
           export DT_PERCEPTION_DEADLINE_EPOCH=$(( $(date +%s) + 15 * 60 ))
+          # 紅的時候說出是哪一條、量到什麼(2026-12-04 ci3):run 47314015528 這一步紅，讀得到的只有 annotation,看不出是哪一條、
+          # 是儀器紅(送幀缺口 / INSTRUMENT-FAIL)還是表格紅。每條指令的輸出另 tee 一份、記下正在跑哪一條;結束碼非 0 時把那一條的
+          # ✗ / FAIL / 診斷行(≤5),加上它寫出的 attempts.json 各次與最後一次的量測值(只列數值、不重判;把手閘是 verdict.json)
+          # 送成 ::error(每步上限 10;% 照 workflow command 規則跳脫)。只讀、不改結束碼(pipefail 下照傳;trap 先存 $?)。
+          DPR2_DIR="$RUNNER_TEMP/dpr2-logs"; mkdir -p "$DPR2_DIR"
+          dpr2_run() { name=$1; out=$2; shift 2; printf '%s %s\n' "$name" "$out" > "$DPR2_DIR/current"; "$@" 2>&1 | tee "$DPR2_DIR/$name.log"; }
+          dpr2_notes() {
+            { read -r name out < "$DPR2_DIR/current"; } 2>/dev/null || { echo "::error title=dpr2 判定::沒有任何一條開始(紀錄目錄空的)"; return 0; }
+            grep -E '^(✗|FAIL|  診斷)' "$DPR2_DIR/$name.log" | tail -n 5 | cut -c1-1500 | sed -e 's/%/%25/g' -e "s|^|::error title=dpr2 $name::|"
+            [ -f "$out/attempts.json" ] || [ -f "$out/verdict.json" ] || { echo "::error title=dpr2 $name::$out 裡沒有 attempts.json / verdict.json(這一條沒寫出量測)"; return 0; }
+            node -e '
+              const fs = require("fs"), path = require("path"), out = process.argv[1], read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(out, f), "utf8")); } catch { return null; } };
+              const a = read("attempts.json"), s = read("summary.json"), v = read("verdict.json");
+              if (a) console.log("各次:" + a.attempts.map((x) => x.attempt === "diag" ? `診斷趟(不計分)最長送幀缺口 ${Math.round(x.maxActiveGapMs ?? NaN)}ms` : x.summary ? `#${x.attempt} ${x.summary}` : `#${x.attempt} exit ${x.exit} 停頓 ${x.stalled} 最大單步 ${x.maxScrollEventJumpPx}px 擷取有效 ${x.captureCoverageValid} 最長送幀缺口 ${Math.round(x.maxActiveGapMs ?? NaN)}ms`).join(" ; "));
+              if (a && s) console.log(`最後一次量到:殼 ${s.pixelShellFrames} 幀 / 殼面積 ${s.shellAreaCssPxMs} / 掃過未補齊 ${s.unresolved?.length} 列 / 滿列留白 ${s.pixelBlankFullFrames} 幀 / 滿列樣本 ${s.pixelFullContentSamples} / 解出列 ${s.pixelRows} / 擷取 ${s.castFrames} 幀 有效 ${s.captureCoverageValid}(${(s.captureCoverage?.reasons ?? []).join("、")}) / 捲到 ${s.finalY} 要 ${s.inputDistance} / 頁面錯誤 ${s.errors?.length} / 靜止後未補齊 ${s.settled?.incompleteRows}`);
+              if (v) console.log("verdict:" + JSON.stringify({ pass: v.pass, validRun: v.validRun, inputComplete: v.inputComplete, expectedDistance: v.expectedDistance, actualDistance: v.actualDistance, covered: v.covered, ghostFrames: v.ghostFrames, framesAfterScroll: v.framesAfterScroll }));
+            ' "$out" | cut -c1-1500 | sed -e 's/%/%25/g' -e "s|^|::error title=dpr2 $name 數值::|"
+          }
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; dpr2_notes ) || true; fi; exit "$rc"' EXIT
           npx --no-install playwright install chromium
-          node scripts/data-table-handle-position.mjs --dpr=2 --out=tmp/datatable-handle-2
+          dpr2_run handle tmp/datatable-handle-2 node scripts/data-table-handle-position.mjs --dpr=2 --out=tmp/datatable-handle-2
           for peak in 1500 3000 4500; do
-            node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=$peak --assert=on --latency-assert=off --out=tmp/datatable-content-2-$peak
+            dpr2_run "perception-$peak" "tmp/datatable-content-2-$peak" node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=$peak --assert=on --latency-assert=off --out=tmp/datatable-content-2-$peak
           done
-          node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --assert=on --latency-assert=off --out=tmp/datatable-content-bursts-2
-          node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --input=wheel --assert=on --latency-assert=off --out=tmp/datatable-content-wheel-2
+          dpr2_run bursts tmp/datatable-content-bursts-2 node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --assert=on --latency-assert=off --out=tmp/datatable-content-bursts-2
+          dpr2_run wheel tmp/datatable-content-wheel-2 node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --input=wheel --assert=on --latency-assert=off --out=tmp/datatable-content-wheel-2
 
       - name: DataTable fast-scroll detector controls (browser)
         # 2026-11-16 從 verify-browser-datatable 搬來(A28):那個 job 的三個比值步驟多了 A/A 第三份建置與追蹤趟,時間預算讓給它們。
