@@ -19,10 +19,10 @@
  *         md / lg 兩種密度各量一次。對照組:--selftest 判定表 cells2 / T4 上半三格;真建置 ν(三段範例 hug + footer 現況 48 綠、容器不看 footer 紅)、
  *         ξ(hug 容器頭尾是有框的按鈕、沒有標頭與 footer → 照舊 tight 頂底都紅;覆寫 loose → 綠)。
  *   量畫面判清單 / 一串同樣的條目(2026-11-28 A1;user「所以一定要透過標記才能判斷出來？用看的判斷不出來…」「你確保你真的能夠正確判斷出來就好」):
- *         判法先後照規格 —— 清單 → 0、一串條目 → 韻律(頂 = 筆距 = 底,只管不撐滿的容器),之後才輪到上面那幾列(48 / loose / 與頂部同值);
+ *         判法先後照規格 —— 清單 → 0、一串條目 → 韻律(頂 = 筆距 = 底;撐滿 / 擋住頁面的容器也一樣,BL-082 ③ 2026-12-04 前只管不撐滿的),之後才輪到上面那幾列(48 / loose / 與頂部同值);
  *         沒有邊緣標記、沒有例外登記的容器,從畫面量最後一塊(probeContainer 的 tailRun → visualRole):列貼列 + 每列自帶上下內距 + 貼齊容器左右 = 清單;
  *         同結構同高、等距、筆距 = tight / loose、每筆有框或帶只放圖示的動作鈕(尾端「加一筆」同筆距算最後一筆)= 一串條目;列裡有看得見的 label
- *         (表單欄位 / 設定列 / 勾選群組的選項)不算。量到「像清單 / 條目卻沒走那條規則」→ 紅(沒標記的清單另點名缺標記)。
+ *         (表單欄位 / 設定列 / 勾選群組的選項;列本身是 <label> 也算)不算,開關 / 勾選 / 單選鈕不算「只放圖示的動作鈕」(BL-082 ③)。量到「像清單 / 條目卻沒走那條規則」→ 紅(沒標記的清單另點名缺標記)。
  *         守門列 GUARDS:已定義的情境(DataTable 篩選面板、欄位顯示面板、+N 清單、AI 面板決策卡、Coachmark、Popover 設計原則「進階篩選」「欄位顯示」(2026-11-29 起只剩 Popover 版)、
  *         Popover 設計規格「元件總覽」「元件檢閱器」的依狀態篩選;每列的出處分清楚哪一句是 user 原話、哪一句是規格 / 協調者判)
  *         頂 / 底的值固定,值一變就紅、範例換了對不到也紅。--compare=<json>:同一次量測裡新舊判法(judgeRow legacy)一起算、寫出判得不同的每一筆。
@@ -60,10 +60,10 @@
  *         除非那一筆帶**新的** userQuote(user 逐字)+ quoteDate —— AI 不能自己加或放寬例外。基準都沒有這個檔 = 第一次登記,不限。
  *   紅: (exit 1)任一容器 × 密度底距與期望值差 > 0.5px;標記與 DOM 對不上;宣告的容器種類與量到的不符;例外過期;新例外沒有 user 原話;
  *         頂(2026-11-27 H4,layoutSpace.spec.md 規則 2 開頭「頂部也由容器自己判」;只看宣告了 data-layout-body、上內距沒被 consumer 覆寫的容器):
- *         第一個東西標 unbounded → 清單外框離容器內緣 > 0.5px 紅;第一個是一般元素 → 容器上內距 ≠ tight 紅(有框的那一格頂部自判未做、沒標記的清單,都不判)。
- *         對照 --selftest λ:Dialog「長內容:開啟狀態」釘回修前的頂(tight)必紅「應 0」。
+ *         第一個東西標 unbounded → 清單外框離容器內緣 > 0.5px 紅;第一個標 bounded → 容器上內距 ≠ loose 紅(BL-082 C1,2026-12-04);第一個是一般元素 → 容器上內距 ≠ tight 紅(沒標記的清單不判)。
+ *         對照 --selftest λ:Dialog「長內容:開啟狀態」釘回修前的頂(tight)必紅「應 0」;ψ:AgentPanel「入口鈕」主內容區(第一個是有框的表格)現況頂 loose 綠、釘回 tight 紅「應 loose」。
  *         貼內容(hug)的底「與頂部同值」比的是容器給一般元素的頂(tight):第一個是 unbounded 清單時量到的頂是 0、不拿它當期望值(規格核對 D);
- *         對照 --selftest μ:SurfaceBody 夾具第一個插 unbounded 清單、最後是一般元素 → 底 tight 綠;底改回讀頂部變數 → 底 0、紅。
+ *         對照 --selftest μ:SurfaceBody 夾具第一個插 unbounded 清單、最後是一般元素 → 底 tight 綠;底改回讀頂部變數 → 底 0、紅。第一個是 bounded 時同理(頂 loose 不當期望值)。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL;不是產品裁決,也不算通過): 建置沒有 story、任一則開不起來、觸發點點了沒有出現 role=dialog 又沒登記、
  *         一般按鈕 / 選單項目重開之後點不到或點了頁面不見了、選單觸發點點了沒出現 role=menu(都沒登記時)、一則的按鈕 + 選單觸發點超過 CLICK_CAP、
  *         量不到底 / 頂 / token / 容器種類、第一個內容沒捲在最上面、兩種密度在頁面根讀到同一個 loose、完整跑時一個容器都沒量到、
@@ -94,6 +94,10 @@
  *         φ 有框區塊自己的控件列(2026-11-29 BL-081,user 定甲;2026-12-03 BL-082 加整頁尺度沒有 footer 一則 = AgentPanel「入口鈕」主內容區):
  *           test-only「對話框 / 浮層裡帶分頁的表格 + footer」(fill / hug 各一)→ 分頁列標 control-row、
  *           底 = tight;刪掉 layoutSpace.css 的 control-row 規則 → 底 48、紅「應 tight」;連標記也拿掉(修前整包)→ 底 48(閘認 control-row 只看標記);
+ *         ψ 頂第一塊是有框的一塊(BL-082 C1):AgentPanel「入口鈕」主內容區(fill、第一個是有框的表格、不寫上內距)→ 頂 loose、綠;--layout-body-start 釘回 tight(修前)→ 紅「應 loose」;
+ *         ω 撐滿容器裡的一串條目(BL-082 ③):Dialog「主體放清單」的「通知設定」(三列設定開關、筆距 loose)→ 不認成條目串、照一般元素 48、綠;
+ *           同一份量測改用修前判法(開關算動作鈕、列本身的 <label> 不算)→ 認成條目串、紅「應 loose」;撐滿的對話框主體換成三筆「檔名 + 移除鈕」→ 紅「一串同樣的條目…應 tight」,
+ *           修前判法(撐滿的不管條目串)→ 綠;底改成筆距 → 綠;
  *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅。
  *   分片(--shard=i/n,i 從 0 起;CI 兩格 0/2、1/2):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
  *         例外帳「只准變少」與 --selftest 只在第 0 片做(--selftest 帶非 0 片直接略過、印出來);過期:整筆對到的 story 都在這一片的由這一片判,
@@ -278,6 +282,11 @@ const CONTROL_ROW_STORIES = [
   ['hug', 'design-system-tokens-layoutspace--paginated-table-popover-probe', true],
   ['fill', 'design-system-components-agentpanel-展示--fab', false],
 ]
+/** --selftest ψ:頂第一塊是有框的一塊(BL-082 C1)= 同一則入口鈕整頁主內容區(第一個是帶分頁列的表格、範例不寫上內距) */
+const TOP_BOUNDED_STORY = 'design-system-components-agentpanel-展示--fab'
+/** --selftest ω(1):撐滿的容器最後是一串設定開關列(Dialog「主體放清單」的「通知設定」;規格「不算這一列:設定開關列」) */
+const SWITCH_ROWS_STORY = 'design-system-components-dialog-展示--list-body'
+const SWITCH_ROWS_TRIGGER = '通知設定'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 頁面端(被 toString 送進頁面,不得引用外層變數;量具一律用 window.__layoutKit = header-first-gap 的 pageKit)
@@ -572,8 +581,15 @@ export const probeContainer = ({ k, followStep, exSel }) => {
     const br = body.getBoundingClientRect()
     const innerL = br.left + num(body, 'borderLeftWidth'), innerR = br.right - num(body, 'borderRightWidth')
     const topEdge = h ? headBottom : br.top + num(body, 'borderTopWidth')
-    const iconOnly = (row) => [...row.querySelectorAll('button, [role=button]')].some((b) => K.vis(b) && !(b.textContent ?? '').trim() && b.querySelector('svg'))
-    const formy = (row) => [...row.querySelectorAll('label, [data-slot="field-label"]')].some((l) => K.vis(l) && (l.textContent ?? '').trim())
+    // 只放圖示的「動作鈕」(移除 / 取消)。開關 / 勾選 / 單選是值的控件、不是動作鈕:Switch 是 <button role=switch>、沒有字、裡面畫一個值圖示(svg),
+    // 修前被當成動作鈕 → 設定開關列被認成一串條目(BL-082 ③,2026-12-04;規格「不算這一列:設定開關列」)
+    const VALUE_CONTROL = '[role=switch], [role=checkbox], [role=radio], [role=menuitemcheckbox], [role=menuitemradio]'
+    const iconOnly = (row) => [...row.querySelectorAll('button, [role=button]')].some((b) => K.vis(b) && !b.matches(VALUE_CONTROL) && !(b.textContent ?? '').trim() && b.querySelector('svg'))
+    // 列裡有看得見的 label —— 列本身就是 <label>(Switch / Checkbox 帶 label 時整列是一個 <label>)也算(querySelectorAll 不含自己;BL-082 ③)
+    const formy = (row) => [row, ...row.querySelectorAll('label, [data-slot="field-label"]')].some((l) => l.matches('label, [data-slot="field-label"]') && K.vis(l) && (l.textContent ?? '').trim())
+    // 修前的兩個判法(只給 --selftest ω 對照組:同一份 DOM 用修前判法算 → 設定開關列被認成條目串)
+    const iconOnlyPre = (row) => [...row.querySelectorAll('button, [role=button]')].some((b) => K.vis(b) && !(b.textContent ?? '').trim() && b.querySelector('svg'))
+    const formyPre = (row) => [...row.querySelectorAll('label, [data-slot="field-label"]')].some((l) => K.vis(l) && (l.textContent ?? '').trim())
     let node = body, outer = null
     for (let depth = 0; depth < 10 && node; depth++) {
       if (node !== body && stopAt(node)) return null
@@ -603,7 +619,7 @@ export const probeContainer = ({ k, followStep, exSel }) => {
             padTop: round(Math.min(...pads.map((p) => p[0]))), padBottom: round(Math.min(...pads.map((p) => p[1]))),
             bleed: round(Math.max(...rr.map((r) => Math.max(r.left - innerL, innerR - r.right)))),
             framedAll: rows.every((row) => { const f = K.feat(row); return f.framed && !f.control && !f.fieldControl }),
-            actionAll: rows.every(iconOnly), formAny: rows.some(formy),
+            actionAll: rows.every(iconOnly), formAny: rows.some(formy), actionAllPre: rows.every(iconOnlyPre), formAnyPre: rows.some(formyPre),
             startsBody: rows[0].contains(first.el) || first.el.contains(rows[0]),
             firstTop: round(rr[0].top - topEdge), endGap: round(e - lastB),
             listTop: round((box ?? rows[0]).getBoundingClientRect().top - topEdge), listGap: round(e - (box ?? lastEl).getBoundingClientRect().bottom),
@@ -700,8 +716,9 @@ export function visualRole(v, t) {
 /**
  * 一格量測 → 期望值與判定。回 { failures: [], instrument: [], matched: [key], skipped: bool, pending: bool, role, want, measured }。
  * legacy: true = 2026-11-28 前的判法(只看標記與最後一個東西的 DOM 特徵,不量畫面判清單 / 一串條目)—— 只給 --compare(新舊判法同一次全量一起算)與 --selftest 對照組。
+ * fillSeries: false = 2026-12-04 前(BL-082 ③)撐滿的容器不管一串條目 —— 只給 --selftest 對照組。
  */
-export function judgeRow(r, ex, { legacy = false } = {}) {
+export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
   const out = { failures: [], instrument: [], matched: [], skipped: false }
   const where = `${r.id} @${r.density}${r.via && r.via !== 'initial' ? `〔點「${r.trigger ?? r.via}」開〕` : ''} ${r.containerDesc ?? ''}`
   if (r.err) { out.instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} ${r.err}`); return out }
@@ -727,12 +744,15 @@ export function judgeRow(r, ex, { legacy = false } = {}) {
   }
   // ③ 頂(layoutSpace.spec.md 規則 2 開頭「頂部也由容器自己判」,2026-11-27 產品 canary 回報 H4):容器宣告了 data-layout-body、上內距是容器自己給的
   //   (padding-top = 它自判出的 --layout-body-start,consumer 沒覆寫)時 —— 第一個東西標 unbounded → 清單外框貼容器內緣(頂 0);
-  //   其餘(一般元素)→ 容器的上內距 = tight。有框的(bounded)在最前面那一格的頂部自判未做、不判;沒標記的清單不判(DOM 看是清單卻沒標記,底部那一段會指出缺標記)。
+  //   第一個東西標 bounded(有完整外框的一塊)→ 容器的上內距 = loose(總原則 ③ 表第 1 列;BL-082 C1,2026-12-04 起容器自判,修前 consumer 覆寫、閘不判);
+  //   其餘(一般元素)→ 容器的上內距 = tight。沒標記的清單不判(DOM 看是清單卻沒標記,底部那一段會指出缺標記)。
   if (r.declared && Number.isFinite(r.startVar) && Number.isFinite(r.padTop) && Math.abs(r.padTop - r.startVar) <= TOL) {
     const firstRole = r.firstMark ?? classifyFirst(r.firstF ?? {})
     if (r.firstMark === 'unbounded') {
       if (!Number.isFinite(r.topIn)) out.instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} 第一個東西標 unbounded,但沒量到它的頂`)
       else if (Math.abs(r.topIn) > TOL) out.failures.push(`${where} 頂 = ${r.topIn}px,應 0(規則 2 開頭「頂部也由容器自己判」:第一個東西標 unbounded = 自帶上內距的清單 → 容器頂 0;第一個 = ${r.firstDesc ?? '?'}、容器上內距 ${r.padTop})`)
+    } else if (r.firstMark === 'bounded') {
+      if (Math.abs(r.padTop - r.loose) > TOL) out.failures.push(`${where} 容器上內距 = ${r.padTop}px,應 loose ${r.loose}(總原則 ③ 表第 1 列:第一個是有完整外框的一塊(邊緣標記 bounded)→ 頂 loose,容器自判(layoutSpace.css top-bounded,BL-082 C1);第一個 = ${r.firstDesc ?? '?'})`)
     } else if (firstRole === 'element' && r.firstFramed && r.topFrom === 'container' && box !== 'fill') {
       // 2026-11-27 user 定 T4(上半):貼內容的小容器沒有標頭、第一個是看得見框的欄位 / 按鈕 → 頂 = loose(那一側是容器自己的框,框離四邊等距)
       if (Math.abs(r.padTop - r.loose) > TOL) out.failures.push(`${where} 容器上內距 = ${r.padTop}px,應 loose ${r.loose}(規則 4 T4:貼內容的小容器沒有標頭、第一個是看得見框的欄位 / 按鈕 → 頂 loose;容器自判未做,consumer 覆寫;第一個 = ${r.firstDesc ?? '?'})`)
@@ -743,7 +763,8 @@ export function judgeRow(r, ex, { legacy = false } = {}) {
   const t = { loose: r.loose, tight: r.tight, bottom: r.bottomToken }
   // 「與頂部同值」(規則 4 第 4 列)比的是容器給一般元素的頂(tight)。第一個是 unbounded 清單時頂由清單自己的上內距給、容器頂 0(規則 2 開頭),
   // 量到的 top = 0 不是「容器的頂部值」—— 拿它當期望值,最後一個一般元素貼底也會被判綠(2026-11-27 規格核對 D:hug 的底讀了頂部自判的變數,底從 12 變 0)
-  const hugTop = r.firstMark === 'unbounded' ? r.tight : r.top
+  // 第一個是 bounded 時同理(BL-082 C1):頂 = loose 是有框那一塊的值,不是容器給一般元素的頂;CSS 的 hug 底也恆讀 tight、不讀 --layout-body-start
+  const hugTop = r.firstMark === 'unbounded' || r.firstMark === 'bounded' ? r.tight : r.top
   let { want, rule } = bottomWant({ last: role, box, top: hugTop, footer: Boolean(r.footer), framedControl: Boolean(r.framedControl) }, t)
   const exc = entry('exceptions')
   if (exc) { out.matched.push(exc.key); want = typeof exc.want === 'number' ? exc.want : t[exc.want]; rule = `例外 ${exc.key}:${exc.reason}` }
@@ -762,8 +783,9 @@ export function judgeRow(r, ex, { legacy = false } = {}) {
   if (vr === 'list') {
     seen = 'list'; role = 'unbounded'; measured = r.tailRun.listGap; want = 0
     rule = `量畫面判:清單(${r.tailRun.n} 列貼列、每列自帶上下內距 ${r.tailRun.padTop} / ${r.tailRun.padBottom}、貼齊容器左右;列 = ${r.tailRun.rowDesc})→ 規則 4 unbounded region → 容器底 0${r.declared ? ';這一串沒有 data-layout-region="unbounded" 邊緣標記 —— 缺標記,容器自判不到(清單元件根部要帶標記)' : ''}`
-  } else if (vr === 'series' && box !== 'fill') {
-    // 規則 2 表下「一串同樣的東西單獨放在一個貼著內容的面板裡時,上下等距(頂 = 筆與筆之間 = 底)」:只管不擋頁面、不撐滿的容器
+  } else if (vr === 'series' && (fillSeries || box !== 'fill')) {
+    // 總原則 ③ 表第 3 列「一串同樣的條目 上 / 下 = 筆與筆之間」+ ④「收尾」(條目串不收尾):撐滿 / 擋住頁面的容器也一樣(BL-082 ③,2026-12-04;
+    // 修前只管不擋頁面、不撐滿的容器 —— 那時設定開關列會被誤認成條目串,撐滿的對話框「通知設定」就會被要求筆距,見 --selftest ω)
     seen = 'series'; role = 'series'; measured = r.tailRun.endGap; want = r.tailRun.gapMin
     rule = `量畫面判:一串同樣的條目(${r.tailRun.n} 筆同結構同高、筆距 ${r.tailRun.gapMin}${r.tailRun.trailing !== null ? '、尾端「加一筆」那一排同筆距算最後一筆' : ''};列 = ${r.tailRun.rowDesc})→ 規則 2「一串同樣的條目」韻律:底 = 筆與筆之間`
     if (r.tailRun.startsBody && Math.abs(r.tailRun.firstTop - want) > TOL) out.failures.push(`${where} 頂 = ${r.tailRun.firstTop}px,應 ${want}(${rule.replace('底 = 筆與筆之間', '頂 = 筆與筆之間')})`)
@@ -1509,6 +1531,17 @@ function selftestTable() {
     expect(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.loose })).length === 0, `T4 上半 @${d} 頂 loose 應綠,實得 ${JSON.stringify(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.loose })))}`)
     expect(red(topRow({ padTop: t.tight, startVar: t.tight })).some((s) => s.includes(`應 loose ${t.loose}`) && s.includes('T4')), `T4 上半 @${d} 頂 tight 應紅「應 loose」`)
     expect(red(topRow({ padTop: t.tight, startVar: t.tight, topFrom: 'header-box' })).length === 0, `T4 上半 @${d} 有標頭時頂 tight 應綠`)
+    // BL-082 C1:第一個標 bounded(有框的表格 / 卡片)→ 容器上內距 loose(撐滿、貼內容一樣;consumer 覆寫時不判);
+    // hug 最後是一般元素、沒有 footer → 底仍 = 容器給一般元素的頂(tight),不是第一塊的 loose
+    for (const box of ['fill', 'hug']) {
+      const bTop = (over) => row({ density: d, ...T[d], ...BOX[box], declared: box, lastF: F.bounded, regionMark: 'bounded', firstMark: 'bounded', firstF: F.bounded, top: t.loose, bottom: t.loose, ...over })
+      expect(red(bTop({ padTop: t.loose, startVar: t.loose })).length === 0, `頂 bounded × ${box} @${d} 上內距 loose 應綠,實得 ${JSON.stringify(red(bTop({ padTop: t.loose, startVar: t.loose })))}`)
+      expect(red(bTop({ padTop: t.tight, startVar: t.tight, top: t.tight })).some((s) => s.includes(`應 loose ${t.loose}`) && s.includes('bounded')), `頂 bounded × ${box} @${d} 上內距 tight(修前)應紅「應 loose」`)
+      expect(red(bTop({ padTop: t.tight, startVar: t.loose, top: t.tight })).length === 0, `頂 bounded × ${box} @${d} consumer 覆寫上內距 → 不判`)
+    }
+    const hugBounded = (bottom) => row({ density: d, ...T[d], ...BOX.hug, declared: 'hug', lastF: F.element, firstMark: 'bounded', firstF: F.bounded, padTop: t.loose, startVar: t.loose, top: t.loose, bottom })
+    expect(red(hugBounded(t.tight)).length === 0, `hug 第一個 bounded、最後一般元素 @${d} 底 tight 應綠(與頂部同值比的是 tight),實得 ${JSON.stringify(red(hugBounded(t.tight)))}`)
+    expect(red(hugBounded(t.loose)).some((s) => s.includes(`應 ${t.tight}`)), `hug 第一個 bounded、最後一般元素 @${d} 底 loose 應紅「應 ${t.tight}」(頂 loose 不當期望值)`)
   }
   // A18 形狀:對話框(modal)最後是有框表格、底 48 → 紅、指名規則 4 第 2 列;容器宣告 fill、沒有標記 → 訊息點名「缺標記」
   const a18 = red(row({ declared: 'fill', lastF: F.bounded, bottom: 48 }))
@@ -1622,7 +1655,11 @@ function selftestTable() {
   expect(judgeRow(serRow, EMPTY_EX, { legacy: true }).failures.length === 0, '舊判法對同一格綠(對照:修前看不到一串條目)')
   expect(red(row({ ...serRow, bottom: 12, tailRun: run({ ...serRun, endGap: 12 }) })).length === 0, '一串條目頂 = 筆距 = 底 → 綠')
   expect(red(row({ ...serRow, bottom: 12, tailRun: run({ ...serRun, endGap: 12, firstTop: 16 }) })).some((s) => s.includes('頂 = 16') && s.includes('應 12')), '一串條目頂 ≠ 筆距 → 紅')
-  expect(red(row({ ...BOX.fill, declared: 'fill', bottom: 48, tailRun: run({ ...serRun, endGap: 48 }) })).length === 0, '撐滿的容器不套韻律(規格只管貼內容的面板)→ 照舊判 48、綠')
+  // BL-082 ③(2026-12-04):撐滿 / 擋住頁面的容器最後是一串條目 → 照 ③ 表第 3 列 + ④(條目串不收尾)= 筆距;修前(fillSeries: false)不管、照一般元素 48
+  const fillSer = row({ ...BOX.fill, declared: 'fill', bottom: 48, tailRun: run({ ...serRun, endGap: 48 }) })
+  expect(red(fillSer).some((s) => s.includes('一串同樣的條目') && s.includes('應 12')), `撐滿的容器最後是一串條目、底 48 應紅「一串同樣的條目…應 12」,實得 ${JSON.stringify(red(fillSer))}`)
+  expect(judgeRow(fillSer, EMPTY_EX, { fillSeries: false }).failures.length === 0, '修前判法(撐滿的不管條目串)對同一格綠(對照)')
+  expect(red(row({ ...fillSer, bottom: 12, tailRun: run({ ...serRun, endGap: 12 }) })).length === 0, '撐滿的容器最後是一串條目、底 = 筆距 → 綠')
   const excRow = row({ ...serRow, hits: ['log48'], id: 's' })
   expect(judgeRow(excRow, { ...EMPTY_EX, exceptions: [{ key: 'log48', stories: ['s'], container: '.x', want: 'bottom', reason: '規格例外,底 48' }] }).failures.length === 0, '有例外登記 → 照例外(不再量畫面判)')
   // 守門列:值對綠、值變紅、對不到紅、這一趟沒掃到那一則不判(分片)
@@ -2045,6 +2082,48 @@ async function selftestBrowser(browser, server, ex) {
         && guide.length === 1 && guide[0].tailRun?.n >= 2 && gJ[0].nu.seen === null && !gJ[0].nu.failures.length
       if (!okR) problems.push(`ρ @${density}:三個表單欄位 + footer 應照一般元素 48、不認成清單 / 條目、綠;勾選群組應不認成清單、綠;實得 表單 ${JSON.stringify(form.map((r) => ({ bottom: r.bottom, run: r.tailRun })))} ${JSON.stringify(formJ.map((j) => [j.nu.seen, j.nu.role, j.nu.failures]))} / 勾選群組 ${JSON.stringify(guide.map((r) => r.tailRun))} ${JSON.stringify(gJ.map((j) => [j.nu.seen, j.nu.failures]))}`)
       else out(`  ✓ ρ @${density}:三個表單欄位 + footer → 一般元素、底 ${form[0].bottom}、綠(不誤判);勾選群組 ${guide[0].tailRun.n} 列貼列但離容器左右 ${guide[0].tailRun.bleed} → 不是清單、綠`)
+    }
+    // ψ(BL-082 C1,2026-12-04):頂第一塊是有框的一塊 → 容器自判頂 loose。AgentPanel「入口鈕」整頁主內容區(fill、第一個是有框的表格、範例不寫上內距):
+    // 現況頂 loose、綠;--layout-body-start 釘回 tight(= 修前 CSS 沒有 top-bounded 那一組)→ 紅「應 loose」
+    for (const density of DENSITIES) {
+      const pick = (got) => got.rows.filter((r) => r.declared === 'fill' && r.firstMark === 'bounded')
+      const run = (beforeMeasure) => measureStory(page, server.origin, server.notFound, TOP_BOUNDED_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure })
+      const now = pick(await run(undefined))
+      const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const pinned = pick(await run((p) => p.addStyleTag({ content: '[data-layout-body]{--layout-body-start:var(--layout-space-tight)!important}' })))
+      const pRed = pinned.flatMap((r) => judgeRow(r, ex).failures)
+      const loose = T[density].loose
+      const ok = now.length === 1 && Math.abs(now[0].padTop - loose) <= TOL && Math.abs(now[0].startVar - loose) <= TOL && !nowRed.length
+        && pinned.length === 1 && Math.abs(pinned[0].padTop - T[density].tight) <= TOL && pRed.some((s) => s.includes(`應 loose ${loose}`) && s.includes('bounded'))
+      if (!ok) problems.push(`ψ @${density}:入口鈕主內容區第一個是有框的表格 → 應頂 loose ${loose}、綠;釘回 tight 應紅「應 loose」;實得 ${JSON.stringify(now.map((r) => ({ padTop: r.padTop, startVar: r.startVar, first: r.firstDesc })))} ${JSON.stringify(nowRed)} / ${JSON.stringify(pinned.map((r) => ({ padTop: r.padTop, startVar: r.startVar })))} ${JSON.stringify(pRed)}`)
+      else out(`  ✓ ψ @${density}:入口鈕主內容區第一個是有框的表格(範例不寫上內距)→ 容器頂 ${now[0].padTop} = loose、綠;釘回 tight → 頂 ${pinned[0].padTop}、紅「應 loose」`)
+    }
+    // ω(BL-082 ③,2026-12-04):撐滿的容器最後是一串條目也照韻律(③ 表第 3 列 + ④ 條目串不收尾);先修「設定開關列被認成條目串」的誤判。
+    // (1) Dialog「主體放清單」點「通知設定」(DialogBody fill、最後是三列 Switch 設定列、筆距 loose)→ 新判法不認成條目串、照一般元素 48、綠;
+    //     同一份量測改用修前判法(開關鈕算「只放圖示的動作鈕」、列本身的 <label> 不算)→ 認成條目串、紅「應 loose」(拿掉「撐滿不管」之後會誤紅的那一格)
+    // (2) 撐滿的對話框主體換成三筆「檔名 + 移除鈕」(筆距 tight)→ 紅「一串同樣的條目…應 tight」;修前判法(fillSeries: false)綠;底改成筆距 → 綠
+    for (const density of DENSITIES) {
+      const loose = T[density].loose, tight = T[density].tight
+      const sw = (await measureStory(page, server.origin, server.notFound, SWITCH_ROWS_STORY, density, { exSel, explore: false }))
+        .rows.filter((r) => r.via !== 'initial' && (r.trigger ?? '').includes(SWITCH_ROWS_TRIGGER) && r.declared === 'fill')
+      const swJ = sw.map((r) => judgeRow(r, ex))
+      const pre = sw.map((r) => judgeRow({ ...r, tailRun: r.tailRun && { ...r.tailRun, actionAll: r.tailRun.actionAllPre, formAny: r.tailRun.formAnyPre } }, ex))
+      const ok1 = sw.length === 1 && sw[0].tailRun?.n === 3 && swJ[0].seen === null && Math.abs(sw[0].bottom - T[density].bottomToken) <= TOL && !swJ[0].failures.length
+        && pre[0].seen === 'series' && pre[0].failures.some((s) => s.includes('一串同樣的條目') && s.includes(`應 ${loose}`))
+      if (!ok1) problems.push(`ω(1) @${density}:「${SWITCH_ROWS_TRIGGER}」三列設定開關(撐滿)應不認成條目串、底 48、綠;修前判法應認成條目串、紅「應 ${loose}」;實得 ${JSON.stringify(sw.map((r) => ({ bottom: r.bottom, run: r.tailRun })))} 新 ${JSON.stringify(swJ.map((j) => [j.seen, j.failures]))} 修前 ${JSON.stringify(pre.map((j) => [j.seen, j.failures]))}`)
+      else out(`  ✓ ω(1) @${density}:「${SWITCH_ROWS_TRIGGER}」三列設定開關(撐滿,筆距 ${sw[0].tailRun.gapMin})→ 不是條目串、底 ${sw[0].bottom}、綠;修前判法(開關算動作鈕)→ 認成條目串、紅「應 ${loose}」`)
+      const intoDialog = (extraCss) => async (p) => {
+        if (extraCss) await p.addStyleTag({ content: extraCss })
+        await p.evaluate((html) => { for (const b of document.querySelectorAll('[role=dialog] [data-layout-body="fill"]')) b.innerHTML = html }, SERIES)
+      }
+      const pickF = (got) => got.rows.filter((r) => r.via !== 'initial' && r.declared === 'fill' && (r.trigger ?? '').includes(CONTROL_TRIGGER))
+      const ser = pickF(await measureStory(page, server.origin, server.notFound, CONTROL_STORY, density, { exSel, explore: false, beforeMeasure: intoDialog(null) }))
+      const serFix = pickF(await measureStory(page, server.origin, server.notFound, CONTROL_STORY, density, { exSel, explore: false, beforeMeasure: intoDialog('[role=dialog] [data-layout-body="fill"]{--layout-body-end:var(--layout-space-tight)!important}') }))
+      const serJ = ser.map((r) => judgeRow(r, ex)), serPre = ser.map((r) => judgeRow(r, ex, { fillSeries: false })), fixJ = serFix.map((r) => judgeRow(r, ex))
+      const ok2 = ser.length === 1 && Math.abs(ser[0].bottom - T[density].bottomToken) <= TOL && serJ[0].seen === 'series' && serJ[0].failures.some((s) => s.includes('一串同樣的條目') && s.includes(`應 ${tight}`))
+        && !serPre[0].failures.length && serFix.length === 1 && fixJ[0].seen === 'series' && !fixJ[0].failures.length
+      if (!ok2) problems.push(`ω(2) @${density}:撐滿的對話框主體換成三筆「檔名 + 移除鈕」應紅「一串同樣的條目…應 ${tight}」、修前判法綠;底改筆距應綠;實得 ${JSON.stringify(ser.map((r) => ({ bottom: r.bottom, run: r.tailRun })))} 新 ${JSON.stringify(serJ.map((j) => [j.seen, j.failures]))} 修前 ${JSON.stringify(serPre.map((j) => j.failures))} / 改筆距 ${JSON.stringify(serFix.map((r) => r.bottom))} ${JSON.stringify(fixJ.map((j) => [j.seen, j.failures]))}`)
+      else out(`  ✓ ω(2) @${density}:撐滿的對話框主體換成三筆「檔名 + 移除鈕」→ 底 ${ser[0].bottom}、紅「一串同樣的條目…應 ${tight}」;修前判法(撐滿不管)綠;底改成筆距 → 綠`)
     }
     // 標記造假:Sidebar 群組改標 bounded、表格外框改標 unbounded → 標記檢查紅
     const fake = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', {
