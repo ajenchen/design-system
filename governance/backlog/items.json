@@ -1267,7 +1267,6 @@
         "R19",
         "F-f",
         "E7",
-        "R77",
         "T12",
         "R91",
         "Q3c",
@@ -1325,7 +1324,25 @@
         "governance/planning/2026-11-28-work-process-evidence-v7.md 第 3 節「本機查不到現況」那一條逐條列全這批與所屬組別;在 a3330afe 本機只有程式與規格,讀不到 CI run、排程結果、瀏覽器重現與外部回覆",
         "T17 已查證(2026-11-28 GOV154,GitHub API 讀回排程紀錄):仍成立,收進 BL-055,舊編號移過去",
         "0.1.0-beta.160 gov-local:逐條查證表見 notes/b160/reports/gov-local-impl.md「BL-035」;R105 ① 修(1f91ef4bf);建議結案 R105、R44、T12、R99、T8、T10、R20、F-h、F-i、R69、R1b-DT2、G1、G2、G9、OB3、N41;併入 BL-046(R97)、BL-222(R59、R81、F-f、R47、R19)、BL-055(T17、E7)、BL-018(R92);另開 R102、R103、T3、H10 後半(BL-223–BL-226)",
-        "0.1.0-beta.160 合回點:舊編號 R102 → BL-223、R103 → BL-224、T3 → BL-225、H10(後半)→ BL-226 搬出成獨立項(同一件事只能一項,README)"
+        "0.1.0-beta.160 合回點:舊編號 R102 → BL-223、R103 → BL-224、T3 → BL-225、H10(後半)→ BL-226 搬出成獨立項(同一件事只能一項,README)",
+        "0.1.0-beta.160 gov2:R86 / R43 / Q5 結案(見 parts);R16 仍留(workspace #60 本文的 159 setup:all exit 0 是本機重跑,W2 要的是雲端 Setup script 那一份,仍沒回報;W3–W6 排在 W2 之後);T20 (2) workspace PR 搜 NODE_EXTRA_CA_CERTS 0 筆(同查詢 setup:all 7 筆)= 仍等 workspace;T7 (c) 夜間 Governance harnesses 11-25 → 12-03 八輪全 failure,讀不到那兩支測試的夜間結果;R77 三項仍成立 → 新項 BL-232;D1–D3 說明頁 read_artifact 回 not found(不在這個組織),沒讀到"
+      ],
+      "parts": [
+        {
+          "oldId": "R86",
+          "text": "結案:calendar-month 閘在 CI 沒有再紅",
+          "evidence": "0.1.0-beta.160 gov2:ci.yml 2026-12-02 01:51 → 12-03 20:44 非取消的 16 輪 jobs API:Verify browser(calendar month skeleton gate)三片 14 輪全 success;46799592809、46802533419 三片紅在「Install locked dependencies once」(安裝階段,閘沒開始)"
+        },
+        {
+          "oldId": "R43",
+          "text": "結案:workspace 的 DS 升級 PR 有 Netlify 預覽",
+          "evidence": "0.1.0-beta.160 gov2:workspace #8 / #38 / #46 / #59(automation/design-system-0.1.0-beta.150 / 154 / 157 / 158)都有 netlify[bot] 在開 PR 後 6–11 秒留「Deploy Preview for *ilovetw* ready!」"
+        },
+        {
+          "oldId": "Q5",
+          "text": "結案:user 2026-10-14 的版面規則已收進規格",
+          "evidence": "packages/design-system/src/components/AppShell/app-shell.spec.md:216-217(本節唯一住所 + U:n / D:n 逐字出處 governance/planning/2026-10-14-app-shell-layout-user-spec.md)"
+        }
       ]
     },
     {
@@ -2333,7 +2350,7 @@
       "oldIds": [
         "BL-091"
       ],
-      "title": "layoutSpace 總原則整理:剩容器自判三格(頂第一塊是有框表格 / 卡片 → loose 有現成做法;看得見框的控件 → loose 要先定標記)與 fill 容器條目串閘格(先修設定開關列誤判);表達層合表 +「收尾」、整頁尺度帶分頁列 = tight 已在 160",
+      "title": "layoutSpace 容器自判剩 C2 / C3:貼內容的小容器沒有標頭 / footer 的那一邊是看得見框的欄位 / 按鈕 → loose(要先定哪些元件根部帶標記);頂第一塊有框 → loose(C1)與撐滿容器的條目串閘格已在 160",
       "kind": "engineering",
       "rootCause": "layout-space-edge-rules-split-top-bottom-and-missing-control-row",
       "status": "in-progress",
@@ -2355,15 +2372,16 @@
         "user 2026-12-04 對「整頁內容最後一塊是帶分頁列的表格時,下方留白照『控件列收尾 = 緊』改小(產品 48 → 12 / 寬鬆 16;DS 範例只有 AgentPanel『入口鈕』頁 16/24 → 12/16)」(product-ui-ux-decision)逐字:「分頁列下方=緊沒有什麼問題，但我完全看不懂你的題目，這題跟 agent panel 入口按鈕有什麼關係？有關係嗎？」→ 規則照做(不開整頁例外);入口鈕本身不變,只是該範例的背景頁是一張整頁訂單表,表下留白跟著變。協調者題目寫法讓 user 看不懂 = 題目沒先講『範例背景頁是整頁表格』,已在回覆說明",
         "0.1.0-beta.160 gov-local(工作樹 11 檔,commit 被核准閘 EXACT_UI_UX_TARGET_BINDING_MISSING 擋下、協調者合回時處理):① 合回 lsr 線 e0f1276a 的表達層改寫(總原則五條:③「貼邊的是什麼」一張表 + ④「收尾」;規則 2 / 4 表改「列號對照」、行數持平),calendar.spec.md:190 / :342 / :344、calendar.tsx:567 / :1900 舊引用跟著改;② 控件列是最後一塊 → tight 不看 footer(layoutSpace.css、gen-layout-space-edge-selectors、bottomWant、layout-body-edges φ 第三則 = AgentPanel 入口鈕);agent-panel.stories.tsx 入口鈕整頁主內容區宣告 data-layout-body(原 BL-091 第一格)。全 story 掃描 1213 則綠(1957 秒)、--selftest 綠;data-table.tsx:5592、:6474-6475 兩處註解改成「分頁列是最後一塊 → tight,不論後面接不接 footer」(規格核對必修 4,只改註解、行數不變)",
         "0.1.0-beta.160 gov-local:容器自判 C1(頂第一塊 bounded → loose)開工第一步被核准閘擋下(舊版 hook 把提到 layoutSpace.css 路徑的指令當成寫入),做法與受影響範例見 notes/b160/reports/gov-local-impl.md「BL-082 ②」;lsr 線盤點 C1 DS 只有 3 則 test-only 會變、C2 / C3 = 0",
-        "0.1.0-beta.160 合回點:協調者以 Edit 工具把工作樹 11 檔落地(與 gov-local 工作樹逐位元組相同,cmp);規格核對 N6 順手補出處 —— data-table.spec.md「分頁列(bar)規則」、layoutSpace.spec.md ④ 細則加 user 2026-12-04 確認(逐字節錄)「分頁列下方=緊沒有什麼問題」;data-table.tsx 分頁列註解日期對齊規格(12-03)"
+        "0.1.0-beta.160 合回點:協調者以 Edit 工具把工作樹 11 檔落地(與 gov-local 工作樹逐位元組相同,cmp);規格核對 N6 順手補出處 —— data-table.spec.md「分頁列(bar)規則」、layoutSpace.spec.md ④ 細則加 user 2026-12-04 確認(逐字節錄)「分頁列下方=緊沒有什麼問題」;data-table.tsx 分頁列註解日期對齊規格(12-03)",
+        "0.1.0-beta.160 gov2(e89f7779d):C1 落地 —— scripts/gen-layout-space-edge-selectors.mjs:43-53 GROUPS top-bounded + selftest :120-123;layoutSpace.css:183-203 產生區段;layoutSpace.spec.md:152、:225、:234 改成已自判;入口鈕 / AppShell ActiveSprintView / Sidebar MainTable 拿掉手寫 pt(值不變);layout-body-edges 頂 bounded 一格(:754-756)+ hugTop(:767)+ 真建置 ψ。③ 落地 —— 量畫面判排除值控件(:586-590,設定開關列不再是條目串)+ 拿掉 box !== 'fill'(:786);真建置 ω(1)(2) 兩面。新閘在 a96e995d9 建置全掃:C1 只 3 則 test-only 會變、③ 0 則;e89f7779d 建置全掃抓到開拖曳的 DataTable 在最前面時判不到(浮層宿主排在外框之前)→ f09fb143d 頂部略過 [data-dt-overlay-host](gen-layout-space-edge-selectors.mjs:37-39,同 [cmdk-label] 前例)。C2 / C3 未做:layoutSpace.css:66-67 仍寫「容器自判未做…照舊給 tight、由 consumer 覆寫」"
       ],
       "valueGate": "③",
-      "suggestion": "表達層改寫(結果不變,AUTO):總原則第二問改成一張表(上 / 下 / 左右共用:有框的一塊 loose、自帶內距清單 0、條目串筆距、控件列與一般元素 tight;貼內容小容器中間沒有標頭 / footer 的那一邊,有框控件算有框 = loose),第三條「收尾」= 唯一不對稱:讀得完的內容(表單、文字、混合段落)最後是一般元素、容器整頁尺度或後面接 footer → 48;表格區 / 清單 / 條目串 / 置中狀態不收尾。規則 2 / 4 表改成指向同一張表;layoutSpace.css 檔頭同步。整頁尺度的表格帶分頁列 = tight(user 2026-11-29 不開例外)。三格容器自判補齊會讓沒手動覆寫的產品畫面變成規格值 → 列進審核頁;排在 BL-081 合回之後",
+      "suggestion": "先定哪些元件根部帶「看得見框的控件」邊緣標記(Button ghost / link 沒有框,不帶),再照 C1 的做法在 gen-layout-space-edge-selectors.mjs 加頂 / 底兩組 + selftest,layout-body-edges 的 T4 / ξ 由「容器自判未做、consumer 覆寫」改成容器自判;DS 範例 0 則會變(lsr 盤點),下游沒覆寫的畫面列審核頁",
       "parts": [
         {
           "oldId": "BL-091",
           "text": "BL-082 第 2 項(整頁表格帶分頁列 tight)後續兩格:AgentPanel FAB 整頁範例外層手寫 p-loose 沒宣告 data-layout-body(照新規則底應 tight);fill 容器裡的條目串閘仍當一般元素要 48",
-          "evidence": "2026-12-01 重核(main c706cbf7):標題即「BL-082 第 2 項(整頁表格帶分頁列 tight)後續兩格」,兩格都要 BL-082 的整頁尺度規則先落地才能做:第一格照現行 main 規則宣告 data-layout-body 會變成 bottom 48(layoutSpace.spec.md:229「後面沒有 footer 的整頁尺度未定,照本列」),照 BL-082 新規則才是 tight —— 同一根因(版面留白原則整頁尺度這一格未定),依 README 規則 2 併入 BL-082 的 parts;0.1.0-beta.160:第一格已做(agent-panel.stories.tsx 入口鈕整頁主內容區宣告 data-layout-body=\"fill\"),剩第二格(fill 容器條目串閘格)"
+          "evidence": "2026-12-01 重核(main c706cbf7):標題即「BL-082 第 2 項(整頁表格帶分頁列 tight)後續兩格」,兩格都要 BL-082 的整頁尺度規則先落地才能做:第一格照現行 main 規則宣告 data-layout-body 會變成 bottom 48(layoutSpace.spec.md:229「後面沒有 footer 的整頁尺度未定,照本列」),照 BL-082 新規則才是 tight —— 同一根因(版面留白原則整頁尺度這一格未定),依 README 規則 2 併入 BL-082 的 parts;0.1.0-beta.160:第一格已做(agent-panel.stories.tsx 入口鈕整頁主內容區宣告 data-layout-body=\"fill\"),剩第二格(fill 容器條目串閘格);第二格(fill 容器條目串閘格)0.1.0-beta.160 gov2 e89f7779d 已做(先修設定開關列誤判,再拿掉 box !== 'fill')"
         }
       ]
     },
@@ -5728,12 +5746,15 @@
       "valueGate": "②",
       "status": "open",
       "verifiedAt": "f7f55380",
-      "title": "「Authority governance anchor」(pull_request_target)在 0.1.0-beta.160 的 PR #187 每一輪都 startup_failure,沒有任何 job 啟動;b157–b159 的 PR 全綠",
+      "title": "「Authority governance anchor」(pull_request_target)從 2026-12-03 起每輪 startup_failure:GitHub 2026-12-02 起對公開 repo 強制預設事件政策、擋 pull_request_target;已定不放寬這個預設、不建 repo 政策,由下一個治理包把 anchor 四步併進 ci.yml(pull_request)或整支退役",
       "rootCause": "governance-anchor-pr-target-startup-failure",
       "evidence": [
-        "GitHub API workflows/governance-anchor.yml/runs?branch=pkg/b160:2026-12-03T11:18(43423d4a4,PR 建立)到 20:42(443535c54)共 11 輪全部 startup_failure;pkg/b159 2026-12-02 三輪 success、pkg/b158 34 輪 success。workflow 檔最後一次改在 c1df8a4e8(#179),兩支 actions 的 pin 與 ci.yml 相同(ci.yml 照常啟動)。不是合併必過的檢查(ruleset required 只有「Verify(tsc+tests+compile+build)」,governance/memory/reference_auto_mode_sandbox_boundaries.md:70),但它產出 App-pinned「Immutable consumer snapshot」那條 context 的權威結果,這一版等於沒有"
+        "GitHub API workflows/governance-anchor.yml/runs?branch=pkg/b160:2026-12-03T11:18(43423d4a4,PR 建立)到 20:42(443535c54)共 11 輪全部 startup_failure;pkg/b159 2026-12-02 三輪 success、pkg/b158 34 輪 success。workflow 檔最後一次改在 c1df8a4e8(#179),兩支 actions 的 pin 與 ci.yml 相同(ci.yml 照常啟動)。不是合併必過的檢查(ruleset required 只有「Verify(tsc+tests+compile+build)」,governance/memory/reference_auto_mode_sandbox_boundaries.md:70),但它產出 App-pinned「Immutable consumer snapshot」那條 context 的權威結果,這一版等於沒有",
+        "0.1.0-beta.160 gov2:失敗 run 頁(https://github.com/ajenchen/design-system/actions/runs/47094658391)Annotations 逐字「GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy. Learn more: https://gh.io/securely-using-pull_request_target#default-policy-for-pull_request_target」;最後一輪成功 run 46884470324(pkg/b159,2026-12-02 12:46 UTC)頁面沒有這句",
+        "0.1.0-beta.160 gov2:docs.github.com/en/actions/reference/security/securely-using-pull_request_target「Default policy for pull_request_target」逐字節錄「For public repositories that do not already have an applicable Actions event policy, GitHub adds a default policy that blocks workflows triggered by pull_request_target.」「On December 2, 2026, GitHub will enforce the default policy…」;API:pkg/b160 12 輪(43423d4a4 → a96e995d9)全 startup_failure、jobs 0、check suite latest_check_runs_count 0;actions/permissions = enabled / allowed_actions all;workflow 檔最後改在 c1df8a4e8(#179),b159 base 到 f7f55380a 之間 .github/ 只改 ci.yml",
+        "0.1.0-beta.160 gov2 規格核對:canonical 憑證 GET repos/ajenchen/design-system/actions/policies = 200、total_count 0(不帶憑證 401;文件 Create a repository Actions policy 要 Administration repository write)= AI 有權限,不是 owner-only;最後一輪 success 的 3f8ae07fb check-runs 只有「Verify authority candidate without credentials」,沒有「Immutable consumer snapshot」(infra/governance/README.md:314 已稱它退役);ruleset 必過只有 Verify、scripts/release-orchestrator.mjs:826-828 只看必過項 → anchor 的裁決沒有消費者,本項第 1 條 evidence「它產出…Immutable consumer snapshot…權威結果」不成立"
       ],
-      "suggestion": "pull_request_target 取 base(main f7f55380a)的 workflow:先比 b159 最後一次 success 的 base 與 f7f55380a 之間 .github/ 與 repo 設定的差異;startup_failure 在 UI 有一行原因(API 拿不到),用有權限的讀法取 check-suite 或 run 的錯誤訊息;修好後讀回 PR #187 下一輪是 success"
+      "suggestion": "協調者工程決定(0.1.0-beta.160 合回點,2026-12-04):不放寬 GitHub 對 pull_request_target 的預設、不建 repo 政策;改由下一個治理包把 anchor 四步併進 ci.yml(pull_request),或整支退役。照 work-process.md「適用」走不跨監督邊界的路:把 governance-anchor.yml:61-80 四步併進 ci.yml 的 pull_request(驗證程式仍從 base.sha checkout),或連同 manifest.json:1490-1505、governance-build-graph.json、harness 三檔、package.json:281、packaging-canary.yml:41 一起退役(governance-anchor.yml:3-4 仍說它產出「Immutable consumer snapshot」的註解一起改,gov2 規格核對 N9)。讀回:下一輪 PR 不再 startup_failure(或該 workflow 已退役、Verify 綠)"
     },
     {
       "id": "BL-231",
@@ -5748,6 +5769,22 @@
         "0.1.0-beta.160 consumer-infra 合回(notes/b160/reports/merge-consumer-infra.md;合回者把 harness-registry.json 衝突整份取整合分支那一份、丟掉 BL-217 兩處手改 → governance:check 0、test:governance-evidence-control-plane 紅;三方合併補回後 5b9131aa1 兩支皆 0)。CI 有跑後者,不會漏進 main;影響只在本機 / 合回時的判斷"
       ],
       "suggestion": "讓 governance-build-graph --check(或 governance:check 串的其中一支)也比對 harness-registry 的手改摘要,或把該檔拆成純手改 + 純生成兩份"
+    },
+    {
+      "id": "BL-232",
+      "oldIds": [
+        "R77"
+      ],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "check_story_invariants.sh R1 三個比對缺口:整份檔重判(既有內容也擋)、A.2 / A.5 不遮註解(註解裡寫 <table> / <button> 也算違規)、B 的有字關閉鈕比對遇 `=>` 停(onClick={() => …} 那種漏抓)",
+      "rootCause": "story-invariants-r1-text-matching-gaps",
+      "evidence": [
+        "packages/design-system/ds-canonical/hooks/check_story_invariants.sh(f7f55380 與 a96e995d9 相同):(1) proposed-text-v1 下 NEW_CONTENT = 整份檔寫入後內容(:134-160、:853),沒有與寫入前比對;(2) 註解遮罩只給 B 的頁腳深度(:230-232、:290「其他規則照舊用 lines」),A.2 raw_table :257、A.5 raw_control :265 用未遮的行 —— `// 不用 <table>`、`// 這裡不要用 <button>`、`{/* <input> … */}` 都命中(真控件對照命中);(3) dismiss_button :266-268 的 `[^>]*` 在 `<Button onClick={() => setOpen(false)}>關閉</Button>` 不命中(沒有箭頭的對照命中)。正規式逐字抄出跑 python3 兩面對照,0.1.0-beta.160 gov2"
+      ],
+      "suggestion": "每項先在 hooks/tests/test_check_story_invariants.sh 加兩面夾具:(2) A.x 改用共用遮罩(lib/_comment_mask.sh 已產生的 masked_bytes)切出的行;(3) 按鈕開頭標籤的結尾改成跳過 {…} 內的 >;(1) proposed-text-v1 有寫入前內容 → 只判新增 / 改到的行"
     }
   ]
 }
