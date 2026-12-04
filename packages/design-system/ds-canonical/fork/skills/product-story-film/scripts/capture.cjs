@@ -91,10 +91,13 @@ function hookAnimations(proto, clock, now) {
     clock.reanchor(this, t, { held: false, js: true, ...seek(this, before) });
     return r;
   };
+  // The new speed is minus the speed the clock runs it at, not playbackRate read back after the call: Chromium keeps
+  // reverse()'s rate pending (Web Animations "pending playback rate"; the getter returns the old rate until the next
+  // frame, HeadlessChrome 147 checked 2026-12-04), so reading it back kept a reversed marker going forward.
   proto.reverse = function () {
-    touch(this);
-    const t = now(), before = ctOf(this), r = O.reverse.call(this);
-    clock.reanchor(this, t, { held: false, js: true, rate: O.pr.get.call(this), ...seek(this, before) });
+    const s = touch(this);
+    const t = now(), before = ctOf(this), rate = -s.rate, r = O.reverse.call(this);
+    clock.reanchor(this, t, { held: false, js: true, rate, ...seek(this, before) });
     return r;
   };
   if (O.updatePlaybackRate) {
@@ -470,8 +473,11 @@ function pageSide({ fix, blinkMs }, lib) {
     if (!svg.querySelector('animate, animateTransform, animateMotion, set')) return;
     let s = svgStart.get(svg);
     if (s === undefined) {
+      // anchored at 0 where first seen, like a Web Animation (syncAnimationTime: ct 0 at first sight). Not the svg's
+      // own getCurrentTime(): that is wall-clock time since its timeline began, so two captures of the same take started
+      // the spinner at different angles (2026-12-04: readonly-on / readonly-on2 differed in the SMIL spinner)
       try { svg.pauseAnimations(); } catch (e) {}
-      s = t - (svg.getCurrentTime ? svg.getCurrentTime() * 1000 : 0);
+      s = t;
       svgStart.set(svg, s);
     }
     try { svg.setCurrentTime((t - s) / 1000); } catch (e) {}
@@ -744,6 +750,15 @@ async function main() {
   fs.mkdirSync(dir, { recursive: true });
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, timezoneId: cfg.timezone, locale: cfg.locale });
+  const t0 = new Date(take.time || cfg.time);
+  // freeze: from the first document on, time only moves when we advance it (no wall-clock leakage). Paused before any
+  // page exists, with no install() first: Playwright replays its clock log into every new document and adds the real
+  // milliseconds between install() and pauseAt() to performance.now() (clockSource.js: an unpaused stretch of the log
+  // advances ticks by its wall-clock length), so two captures of the same take gave rAF timestamps a few ms apart
+  // (2026-12-04: readonly-on / -on2 rAF marker 1.5 px apart in every frame); and with a page open, a pauseAt() more than
+  // 50 ms after install() threw "Cannot fast-forward to the past" on a loaded machine. Date starts at t0 + 50 as before;
+  // performance.timeOrigin is now t0 + 50 (was t0), so timeOrigin + performance.now() equals Date.now().
+  await context.clock.pauseAt(new Date(t0.getTime() + 50));
   const page = await context.newPage();
   const errs = [], consoleErrs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -754,10 +769,6 @@ async function main() {
     await browser.close();
     process.exit(1);
   }
-  const t0 = new Date(take.time || cfg.time);
-  await page.clock.install({ time: t0 });
-  // freeze: from here on, time only moves when we advance it (no wall-clock leakage)
-  await page.clock.pauseAt(new Date(t0.getTime() + 50));
   const lib = `{ ${[animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage].map((f) => `${f.name}: ${f}`).join(', ')} }`;
   await page.addInitScript({ content: `(${pageSide})(${JSON.stringify({ fix: FIX, blinkMs: CARET_BLINK_MS })}, ${lib});` });
   const cdp = await context.newCDPSession(page);

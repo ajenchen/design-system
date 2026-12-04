@@ -2739,7 +2739,15 @@ jobs:
           }
           ( set +e +o pipefail; film_probe ) &
           FILM_PROBE_PID=$!
-          trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; exit "$rc"' EXIT
+          # 判定結果也送成 annotation(2026-12-04 ci3):run 47314015528 這一步 exit 1,讀得到的只有 annotation、看不到是哪一條判定不過。
+          # 判定輸出已 tee 到 check.log(self_clocked.sh);步驟非 0 時把 FAIL / NOT RUN 那幾行原樣送出(最多 9 行 + 1 行總結,
+          # 每步 error annotation 上限 10;% 照 workflow command 規則跳脫)。沒有 check.log = 判定沒跑到,也照實說。只讀、不改結束碼。
+          film_judge_notes() {
+            if [ ! -f "$FILM_OUT/check.log" ]; then echo "::error title=film 判定::沒有 check.log(判定沒跑到:拍攝那幾段先停了)"; return 0; fi
+            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | head -n 9 | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
+            tail -n 1 "$FILM_OUT/check.log" | sed -e 's/%/%25/g' -e 's/^/::error title=film 判定 總結::/'
+          }
+          trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; film_judge_notes ) || true; fi; exit "$rc"' EXIT
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/self_clocked.sh "$RUNNER_TEMP/self-clocked"
 
       # 剪輯引擎的 golden(BL-216 驗收「golden 逐像素相同」):基準 commit(引擎與故事分開之前,f7f55380a = 0.1.0-beta.159)的引擎

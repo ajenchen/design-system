@@ -5,6 +5,9 @@ typing, a sliding toast and a smoothly scrolling list.
   caret and spinner on a real-time-like clock at 3x capture speed -> the caret as BLINK, the spinner as MOTION
   the same at 1x PROBE speed -> the spinner as MOTION (the caret there is a known blind spot, see EXPECT)
   a spinner that stops for 4 frames -> STALL
+plus, in process (no take), one cell flipping on a given rhythm: a steady flip that is not half on, half off (the edge
+of a locked spinner's arc, 15 / 45 frames) and a caret on its 500 ms clock -> no BLINK; the same flips with their
+stretches drifting -> BLINK (2026-12-04: the 15 / 45 flip was judged uneven against the median of both kinds).
 
 Run after any change to the cadence check:
     python3 -I scripts/tests/test_cadence.py <empty scratch dir>
@@ -29,6 +32,36 @@ EXPECT = {
     'cad_realtime_fast': [('motion', 'SPINNER')],
     'cad_stall': [('stall', 'SPINNER')],
 }
+
+
+# (name, intervals between flips in frames, BLINK wanted). The drifting ones drift inside each kind (on and off apart),
+# the way a real-time clock captured at an uneven pace does.
+FLIP_CASES = (
+    ('a steady flip that is not half on, half off (15 dark / 45 light: a locked spinner arc passing a cell)', [15, 45] * 6, False),
+    ('a caret on its 500 ms clock (30 / 30)', [30] * 12, False),
+    ('the 15 / 45 flip with its stretches drifting', [15, 45, 22, 38, 15, 45, 9, 51, 18, 42, 12, 48], True),
+    ('a caret on real time', [28, 34, 22, 31, 36, 25, 30, 21, 33, 27, 24, 35], True),
+)
+
+
+def flip_findings(intervals):
+    """filmcheck's cadence() on a white analysis-size stream where one 10 px cell turns dark / light at the given intervals."""
+    import importlib.util
+    import numpy as np
+    spec = importlib.util.spec_from_file_location('filmcheck', FC)
+    fc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fc)
+    flips = set(np.cumsum([10] + list(intervals)).tolist())
+
+    def frames():
+        dark = False
+        for i in range(10 + sum(intervals) + 20):
+            dark = dark != (i in flips)
+            f = np.full((fc.AH, fc.AW), 255, np.float32)
+            if dark:
+                f[200:210, 400:410] = 20
+            yield f
+    return fc.cadence(frames())
 
 
 def overlaps(box, r, k=1.0):
@@ -70,6 +103,11 @@ def main():
     for name in EXPECT:
         rc, out, rep = run_cadence(os.path.join(d, name), os.path.join(d, name + '.json'))
         judge(name, rc, out, rep)
+
+    print('blink rhythm, one cell, in process')
+    for name, intervals, want in FLIP_CASES:
+        got = [f for f in flip_findings(intervals) if f['kind'] == 'blink']
+        check(bool(got) == want, f'{name}: {"BLINK" if want else "no BLINK"}', str([(f["why"], f.get("intervals")) for f in got]))
 
     video_ran = bool(shutil.which('ffmpeg') and shutil.which('ffprobe'))
     if video_ran:

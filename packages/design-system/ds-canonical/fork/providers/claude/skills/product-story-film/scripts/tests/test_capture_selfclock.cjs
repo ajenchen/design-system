@@ -14,6 +14,11 @@
  *   node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs
  * Animations are a fake with the WAAPI behaviour the helpers rely on: setting playbackRate keeps the current time;
  * play() rewinds a finished animation; reverse() negates the rate and plays; finish() jumps to the end.
+ * reverse() and updatePlaybackRate() leave the new rate pending, as Chromium does (Web Animations "pending playback
+ * rate": the playbackRate getter returns the old rate until the pending task runs; HeadlessChrome 147, 2026-12-04:
+ * 1 right after reverse() and after pause(), -1 two frames later). The fake applies it at the next pause(), which the
+ * capture calls on every frame. Before 2026-12-04 the fake negated the rate at once, so a capture that read the rate
+ * back after reverse() passed here and kept the reversed marker going forward in Chromium.
  */
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -40,13 +45,15 @@ function makeFake() {
     get currentTime() { return this._ct; }
     set currentTime(v) { this._ct = v; }
     get playbackRate() { return this._rate; }
-    set playbackRate(v) { this._rate = v; }
-    _rewind() { if (this._rate > 0 && this._ct >= this._end) this._ct = 0; else if (this._rate < 0 && this._ct <= 0) this._ct = this._end; }
-    pause() {}
+    set playbackRate(v) { this._rate = v; this._pending = undefined; }
+    _eff() { return this._pending === undefined ? this._rate : this._pending; }
+    _apply() { if (this._pending !== undefined) { this._rate = this._pending; this._pending = undefined; } }
+    _rewind() { const r = this._eff(); if (r > 0 && this._ct >= this._end) this._ct = 0; else if (r < 0 && this._ct <= 0) this._ct = this._end; }
+    pause() { this._apply(); }
     play() { this._rewind(); }
-    reverse() { this._rate = -this._rate; this._rewind(); }
-    updatePlaybackRate(r) { this._rate = r; }
-    finish() { this._ct = this._rate > 0 ? this._end : 0; }
+    reverse() { this._pending = -this._eff(); this._rewind(); }
+    updatePlaybackRate(r) { this._pending = r; }
+    finish() { this._apply(); this._ct = this._rate > 0 ? this._end : 0; }
     cancel() {}
   };
 }
