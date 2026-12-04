@@ -132,6 +132,11 @@ try {
     + 'document.head.appendChild(wfs)}'
     + 'else{dj.verticalAlign="top";dq.set("tblcfg",JSON.stringify(dj));history.replaceState(history.state,"",location.pathname+"?"+dq.toString()+location.hash)}'
     + '}}catch(e){}}'
+    // ㉗(2026-12-04,BL-168 (3);規劃檔 5.6 對照組「把某一格的內容截斷(放回超出隱藏)→ 逐列對模型值必紅」):只打「自訂字 / 圖示 + 字」那一組
+    //   (欄序 c_prim … t_wrap 只有它),每一列釘回標準列高、超出隱藏 = 合成前固定列的樣子 → I14「每一列框高 = 取大者(x, 內容 + 2 × 內距)」sm / md / lg 必紅。
+    //   min-height 一併蓋掉:三區等高寫在列上的行內 min-height 會撐開被釘住的高。
+    + 'if(/first-line-matrix/.test(rhq)&&/"cols":\\["c_prim","c_span","c_flex","c_itemprefix","c_num","t_wrap"\\]/.test(rhq)){var ck27=document.createElement("style");'
+    + 'ck27.textContent="[data-first-line-fixture] [role=row][data-row-index]{min-height:0!important;height:var(--table-standard-row)!important;overflow:hidden!important}";document.head.appendChild(ck27)}'
     // 第十四、十七、十八個違規(I50;依網址只打第一行夾具裡傳了 x 的組合,互不遮蔽):
     //   ⑭ 一般組合:表格根元素的 --table-standard-row 被 !important 蓋成無效值 = standardRowHeight 沒生效 →「生效標準列高 = 56」「虛擬捲動估計值 = x」必紅;
     //   ⑰ 格子裡的表格(c_inner):內層根元素不自己宣告、改成繼承 = 修前內層吃到外層 x 的樣子 →「內層列高 = 40」必紅(⑭ 會把外層也蓋掉、遮住這條,所以分開);
@@ -231,6 +236,7 @@ try {
   else if (!/✗ I50 \| 虛擬捲動估計值 = x/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「虛擬捲動估計值」那條沒有紅 —— 不能證明估計值跟著 x 會被量到\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 格子裡的表格\(外層 x=56、內層沒傳\):內層列高 = 40/.test(text)) { console.error('✗ 內層表格改成繼承外層後 I50「內層列高 = 40」那條沒有紅 —— 不能證明巢狀表格吃到外層 x 會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 拖曳影子\(合成前的固定表 x=56\):影子列高 = 被拖那一列/.test(text)) { console.error('✗ 影子外殼拿不到 x 後 I50「影子列高 = 被拖那一列」那條沒有紅 —— 不能證明影子不跟 x 會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!['sm', 'md', 'lg'].every((g) => text.split('\n').some((l) => l.startsWith(`✗ I14 | ${g} 自訂字 / 圖示 + 字:每一列框高`) && !l.includes('儀器失效')))) { console.error('✗ ㉗ 每一列釘回標準列高、超出隱藏後 I14「每一列框高 = 取大者(x, 內容 + 2 × 內距)」sm / md / lg 沒有都紅 —— 不能證明內容被截斷會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I51 \| 置中對靠上逐列等高\|只有自訂文字格 md\b(?! x=56)/.test(text)) { console.error('✗ 只拿掉置中盒的最小高後 I51「置中對靠上逐列等高|只有自訂文字格 md」那條沒有紅 —— 不能證明置中改列高會被抓\n' + text.slice(-1500)); ok = false }
   else if (!['sm', 'lg', 'md x=56'].every((g) => text.includes(`✗ I51 | 置中對靠上逐列等高|只有自訂文字格 ${g} |`))) { console.error('✗ 只拿掉置中盒的最小高後 I51「只有自訂文字格」sm / lg / md x=56 三組沒有全紅 —— 驗證者實量這三組都該變矮(33 → 31、49 → 47、57 → 55)\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I53 \| 寬鬆密度載入展示「自動行高」虛擬捲動表 1:已掛上的列不重疊/.test(text)) { console.error('✗ 量回仍掛著的列那段拿掉後 I53「寬鬆密度載入」那條沒有紅 —— 不能證明只清不量會被抓\n' + text.slice(-1500)); ok = false }

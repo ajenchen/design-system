@@ -1184,10 +1184,16 @@ const measureFirstLines = async () => { await page.evaluate(installLineBoxProbe)
   for (const rowEl of root.querySelectorAll('[role="row"][data-row-index]')) {
     const idx = Number(rowEl.getAttribute('data-row-index'))
     const rr = rowEl.getBoundingClientRect()
-    if (!rows.has(idx)) rows.set(idx, { idx, bb: parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0, heights: [], marks: [] })
+    if (!rows.has(idx)) rows.set(idx, { idx, bb: parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0, heights: [], marks: [], need: 0 })
     const e = rows.get(idx); e.heights.push(r2(rr.height))
     for (const cell of rowEl.children) {
       if (!/^(cell|gridcell)$/.test(cell.getAttribute('role') ?? '')) continue
+      // 模型值(BL-168 (3),規劃檔 5.9 第 1 條):這一格要的列高 = 格裡排版中的子元素(不含絕對定位)自己的高 + 2 × 上內距。
+      // 量子元素自己的框,不量格高:列被釘高、超出隱藏時格子跟著被壓,子元素照樣是內容的高 → 模型值 > 列高 → 紅(對照組見 test-data-table-invariants ㉗)。
+      // 刻意溢出的東西(第一行槽裡的 24px 鈕上下各溢出 1px)不在子元素的框裡,不會被算進來。
+      { const pt = parseFloat(getComputedStyle(cell).paddingTop) || 0; let kid = 0
+        for (const k of cell.children) { const kcs = getComputedStyle(k); if (/^(absolute|fixed)$/.test(kcs.position) || kcs.display === 'none') continue; kid = Math.max(kid, k.getBoundingClientRect().height) }
+        e.need = Math.max(e.need, r2(kid + 2 * pt)) }
       const col = cell.getAttribute('data-column-id') ?? '列操作'
       const t = firstText(cell); const c = firstCtl(cell)
       const textInCtl = t && c && c.el.contains(t.node)
@@ -1218,6 +1224,9 @@ for (const size of ['sm', 'md', 'lg']) {
       probeBad || (marks === 0 ? '一處都沒量到(夾具沒渲染或選擇器失效,不是通過)' : `偏離:${off.slice(0, 12).join(' | ')}${off.length > 12 ? ` …共 ${off.length} 處` : ''}`))
     const spreads = m.rows.filter((row) => Math.max(...row.heights) - Math.min(...row.heights) > 0.5).map((row) => `r${row.idx} ${row.heights.join('/')}`)
     record('I14', `${size} ${label}:同一列各區等高`, spreads.length === 0, spreads.join(' | '))
+    // 列高只有一套(BL-168 (3);規劃檔 5.9 第 1 條):每一列框高 = 取大者(x, 內容 + 2 × 內距)±0.5,單行到多行同一條(夾具的 hug 鍵已不影響畫面)
+    const offModel = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - Math.max(m.tokenPx, row.need)) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(應 ${Math.max(m.tokenPx, row.need)})`)
+    record('I14', `${size} ${label}:每一列框高 = 取大者(${m.tokenPx}, 內容 + 2 × 內距)(±0.5;量到 ${m.rows.length} 列)`, m.rows.length > 0 && offModel.length === 0, m.rows.length ? offModel.join(' | ') : '沒有列')
     if (opts.single) {
       // BL-168 (1) 起分隔線含在列高裡:單行列高 = x,有沒有分隔線都一樣(修前算式是「列高 − 分隔線 = x」)
       const wrong = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - m.tokenPx) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)

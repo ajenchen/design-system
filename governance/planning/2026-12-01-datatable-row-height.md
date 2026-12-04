@@ -193,6 +193,8 @@
 
 ## 4. 第一步落地的樣子(BL-159,0.1.0-beta.158)
 
+> 2026-12-04 註記(5.9 第 6 條):0.1.0-beta.160 BL-168 (3)(7) 合成一套、`rowHeight` 移除後,本節與規格裡的「過渡期」(兩種模式並存)不再成立;現行規則以 `packages/design-system/src/components/DataTable/data-table.spec.md`「四、行高模式」為準。
+
 ### 4.1 公開的名字與程式怎麼接
 
 | 名字 | 是什麼 | 住處 |
