@@ -81,4 +81,7 @@ node "$HERE/self_clocked/make_mutant.cjs" "$SCRIPTS/capture.cjs" "$OUT/readonly-
 PROBE=1 NODE_PATH="$PW_MODULES" node "$OUT/readonly-write/capture.cjs" "$RO" "$OUT/readonly-write" 2>&1 | tee "$OUT/readonly-write.log"
 
 echo "== check"
-python3 -I "$HERE/self_clocked/check_self_clocked.py" "$OUT"
+# into check.log as well: the judgement is kept with the capture logs (CI uploads *.log), and ci.yml's memory probe, which
+# names the part running by the newest *.log, says "check" here instead of the last capture (2026-12-04: the judge's
+# memory showed up under "readonly-write"). Under pipefail the exit is still the judge's.
+python3 -I "$HERE/self_clocked/check_self_clocked.py" "$OUT" 2>&1 | tee "$OUT/check.log"

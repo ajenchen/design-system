@@ -59,18 +59,45 @@ def report(status, msg):
     print(f'  {status:7} {msg}')
 
 
+# what the judgement reads from each element, one number per frame (judge / mutant; limits reads only meta):
+#   x     where the marker is (marker_x); IFRAME / SHADOW in their top TOP_ROWS CSS px only (below is their other animation)
+#   mean  mean grey (the video's brightness)
+#   dark  pixels darker than 100 grey, 6 px in from every side (the caret)
+#   step  mean |grey change| from this frame to the next (one fewer than the frames)
+READS = {'FIELD': 'dark', 'VIDEO': 'mean', 'LIST': 'step', 'CSS_SPIN': 'step', 'SMIL_SPIN': 'step',
+         'RAF_TRACK': 'x', 'IFRAME': 'x', 'SHADOW': 'x', 'WAAPI_TRACK': 'x', 'CSS_TRACK': 'x'}
+TOP_ROWS = {'IFRAME': 50, 'SHADOW': 60}
+
+
 def load(take):
+    """The take's meta and, per element of READS the take has (meta rects), its READS number for every frame.
+    The frames are read one at a time and only these numbers are kept, not the crops: as float32 RGB the crops of every
+    element in every frame are 40 MiB a frame at 3x, 23 GiB for the 581-frame take, and the 16 GB CI runner ran out of
+    memory in this judge (exit 143; measured 2026-12-04: 47 MB more per frame read, linear). Each number is computed on the
+    same float32 crop with the same expression as when every crop was kept."""
     meta = json.load(open(os.path.join(take, 'meta.json')))
     files = sorted(glob.glob(os.path.join(take, 'f*.jpg')))
     k = meta['dpr']
-    boxes = {n: tuple(int(round(v * k)) for v in (r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])) for n, r in meta['rects'].items()}
-    crops = {n: [] for n in boxes}
+    boxes = {n: tuple(int(round(v * k)) for v in (r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])) for n, r in meta['rects'].items() if n in READS}
+    ft = {n: [] for n in boxes}
+    prev = {}
     for f in files:
         with Image.open(f) as im:
             rgb = im.convert('RGB')
             for n, b in boxes.items():
-                crops[n].append(np.asarray(rgb.crop(b), np.float32))
-    return meta, crops
+                g = grey(np.asarray(rgb.crop(b), np.float32))
+                what = READS[n]
+                if what == 'x':
+                    ft[n].append(marker_x_grey(g[: TOP_ROWS[n] * k] if n in TOP_ROWS else g, k))
+                elif what == 'mean':
+                    ft[n].append(float(g.mean()))
+                elif what == 'dark':
+                    ft[n].append(float((g[6 * k:-6 * k, 6 * k:-6 * k] < 100).sum()))
+                else:
+                    if n in prev:
+                        ft[n].append(float(np.abs(g - prev[n]).mean()))
+                    prev[n] = g
+    return meta, ft
 
 
 def grey(c):
@@ -78,7 +105,11 @@ def grey(c):
 
 
 def marker_x(c, k):
-    cols = np.nonzero(grey(c).mean(0) < 100)[0]
+    return marker_x_grey(grey(c), k)
+
+
+def marker_x_grey(g, k):
+    cols = np.nonzero(g.mean(0) < 100)[0]
     return float(cols.mean()) / k if len(cols) else None
 
 
@@ -102,13 +133,14 @@ def phases_ok(iv, first_free=True):
     return len(body) >= 2 and all(abs(x - 30) <= 1 for x in body)
 
 
-def moving_frames(c, a, b):
-    d = [float(np.abs(grey(c[i + 1]) - grey(c[i])).mean()) for i in range(a, min(b, len(c) - 1))]
+def moving_frames(steps, a, b):
+    """Frames a..b on which the element moves: steps = load()'s 'step' numbers (frame i to i + 1)."""
+    d = [steps[i] for i in range(a, min(b, len(steps)))]
     return int(sum(x > 0.3 for x in d))
 
 
-def raf_steps(c, k):
-    return steps_of([marker_x(x, k) for x in c['RAF_TRACK']], 1196)
+def raf_steps(ft):
+    return steps_of(ft['RAF_TRACK'], 1196)
 
 
 def raf_locked(st):
@@ -133,20 +165,20 @@ def over(findings, rect):
 
 
 def judge(label, take, fixed):
-    meta, c = load(take)
+    meta, ft = load(take)
     k, m = meta['dpr'], meta['marks']
     strict = fixed or k >= 3
     must = (lambda cond, msg: report('ok' if cond else 'FAIL', msg)) if strict else (lambda cond, msg: report('info', msg + (' (yes)' if cond else ' (no)')))
-    print(f'{label}: {len(c["FIELD"])} frames at {k}x')
+    print(f'{label}: {len(ft["FIELD"])} frames at {k}x')
 
-    dark = [float((grey(x)[6 * k:-6 * k, 6 * k:-6 * k] < 100).sum()) for x in c['FIELD']]
+    dark = ft['FIELD']
     for name, a, b in (('after the click', m['focus'] + 1, m['blinkA_end']), ('after typing', m['typed'], m['blinkB_end'])):
         _, iv = flips(dark, a, b)
         good = phases_ok(iv)
         (report('ok' if good else 'FAIL', f'caret {name}: phases {iv} frames (30 +/- 1)') if fixed
          else must(not good, f'caret {name} is off its 500 ms clock in the control: phases {iv}'))
 
-    vid = [float(grey(x).mean()) for x in c['VIDEO']]
+    vid = ft['VIDEO']
     if max(vid) - min(vid) < 40:
         report('NOT RUN', 'video: it never played (blink.webm missing: ffmpeg without libvpx?)')
     else:
@@ -155,7 +187,7 @@ def judge(label, take, fixed):
         (report('ok' if good else 'FAIL', f'video: phases {iv[:12]}... frames (30 +/- 1)') if fixed
          else must(not good, f'video is off its clock in the control: phases {iv[:12]}...'))
 
-    st = raf_steps(c, k)
+    st = raf_steps(ft)
     if fixed:
         report('ok' if raf_locked(st) else 'FAIL',
                f'rAF marker: steps {st.min():.2f}-{st.max():.2f} px (10 +/- 1.5)' if len(st) else 'rAF marker: not found')
@@ -163,8 +195,7 @@ def judge(label, take, fixed):
         must(raf_clock_grid(st), f'rAF marker double steps in the control (page.clock 16 ms grid): max {st.max():.2f}, median {np.median(st):.2f}' if len(st) else 'rAF marker: not found')
 
     for name in ('IFRAME', 'SHADOW'):
-        sub = [x[: (50 if name == 'IFRAME' else 60) * k] for x in c[name]]
-        st = steps_of([marker_x(x, k) for x in sub], 296)
+        st = steps_of(ft[name], 296)  # the marker in its TOP_ROWS (load)
         even = len(st) > 10 and np.all(np.abs(st - np.median(st)) <= max(0.15 * np.median(st), 1.01 / k))  # 1 device px rounding
         if fixed:
             report('ok' if even else 'FAIL', f'{name.lower()} marker: steps {np.round(st[:8], 2).tolist()}... even within 15 %')
@@ -173,8 +204,8 @@ def judge(label, take, fixed):
 
     # the product steering its own animations (2.48 px a frame at 1x): reverse() then 2x on a WAAPI marker, a CSS
     # animation-play-state pause and release. Each stretch must move at its own speed, without a jump at the change.
-    wa = [marker_x(x, k) for x in c['WAAPI_TRACK']]
-    cs = [marker_x(x, k) for x in c['CSS_TRACK']]
+    wa = ft['WAAPI_TRACK']
+    cs = ft['CSS_TRACK']
     tol = lambda want: max(0.15 * abs(want), 1.01 / k)  # noqa: E731
     # (name, positions, first frame, end frame, step wanted, the product changed something here). The step into the
     # first frame after a JS call is included (it must not jump); a CSS play-state change shows one frame later.
@@ -193,12 +224,12 @@ def judge(label, take, fixed):
             must(not good, f'{name} is off in the control: steps {np.round(st[:6], 2).tolist()}...')
 
     for name in ('CSS_SPIN', 'SMIL_SPIN'):
-        d = np.array([float(np.abs(grey(b) - grey(a)).mean()) for a, b in zip(c[name], c[name][1:])])
+        d = np.array(ft[name])
         cv = float(d.std() / d.mean()) if d.mean() else 9.9
         report('ok' if cv < 0.2 else 'FAIL', f'{name.lower()}: per-frame change varies {cv:.0%} of its mean (< 20 %; locked before 2026-12 as well)')
 
     for name, a in (('scrollTo (CSS smooth)', m['scroll1']), ("scrollIntoView({behavior:'smooth'})", m['scroll2'])):
-        n = moving_frames(c['LIST'], a, a + 60)
+        n = moving_frames(ft['LIST'], a, a + 60)
         (report('ok' if 12 <= n <= 40 else 'FAIL', f'{name}: the list moves on {n} frames (12-40; Chromium: sqrt(600 px)/60 s = 24.5)') if fixed
          else must(n <= 6, f'{name} in the control: the list moves on {n} frames (real time: a few)'))
 
@@ -219,7 +250,7 @@ def judge(label, take, fixed):
 
 
 def limits(take, log, control_take):
-    meta, c = load(take)
+    meta = json.load(open(os.path.join(take, 'meta.json')))  # only meta is read here: decoding the frames would be work for nothing
     text = open(log).read() if os.path.exists(log) else ''
     whats = ' | '.join(s['what'] for s in meta.get('selfClocked', []))
     report('ok' if 'animated GIF' in text and 'animated GIF image http' in whats else 'FAIL', f'animated GIF from the server reported as SELF-CLOCKED (meta: {whats or "none"})')
@@ -242,8 +273,8 @@ def mutant(take):
     if not os.path.exists(os.path.join(take, 'meta.json')):
         report('FAIL', f'mutant: no capture at {take} (the red side of this gate never ran)')
         return
-    meta, c = load(take)
-    st = raf_steps(c, meta['dpr'])
+    meta, ft = load(take)
+    st = raf_steps(ft)
     caught = len(st) > 0 and not raf_locked(st) and raf_clock_grid(st)
     desc = (f'steps {st.min():.2f}-{st.max():.2f} px, median {np.median(st):.2f}, {int((st >= 1.6 * np.median(st)).sum())} double step(s) in {len(st)}'
             if len(st) else 'rAF marker not found')
