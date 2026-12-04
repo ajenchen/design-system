@@ -63,6 +63,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);需要 CSS 單位或關鍵字時另收字串(例:`'100%'`、`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
 | 子部位的寬 | `<部位>Width`(同一個值只有一個名字) | 數字(px)\|CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
+| 子部位的下限 | `<部位>MinWidth` | 數字(px)。第 8 條照樣適用:有效下限 = max(子部位自己保護用的下限, 傳入值);不傳 = 元件給的預設值。可壓縮的標題沒有保護用的下限(任何寬都畫得出來、只是截斷),所以傳入值就是有效下限、可以比預設小(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列:越小越好、各處可以不同;2026-12-04 D13) | `<Calendar titleMinWidth={120}>`(預設 160) |
 | 使用者可拖寬的面板 | `widthRange` / `defaultWidth` / `width`(受控) | 數字(px) | Sidebar / AppShellAside / AgentPanel(既有,不動) |
 
 **規則**:
