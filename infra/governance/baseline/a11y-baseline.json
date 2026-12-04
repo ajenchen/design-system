@@ -1,7 +1,7 @@
 {
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
-    "generatedAt": "2026-12-04T16:44:27.358Z",
+    "generatedAt": "2026-12-04T19:00:32.164Z",
     "stories": 1224,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
