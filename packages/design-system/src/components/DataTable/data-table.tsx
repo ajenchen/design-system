@@ -4394,7 +4394,10 @@ function DataTableInner<TData>(
               {cellErrorMessages!.length === 1 ? (
                 cellErrorMessages![0]
               ) : (
-                <ul className="list-disc list-inside flex flex-col gap-1">
+                // 多則錯誤 = DS 清單既有值:圓點在外、左縮排 20、項目之間 4,換行接在文字底下(不回到圓點底下)。
+                // 出處 ../AgentPanel/agent-panel.spec.md「代理回覆的內文」清單列 + ../../stories-helpers/examples/tutorial-page.tsx `TutorialList`
+                // (`list-disc pl-5 space-y-1`);Field 的 FieldError 一個欄位只畫一行,沒有更近的多則清單。0.1.0-beta.160 前是 `list-inside`。
+                <ul className="list-disc ps-5 space-y-1">
                   {cellErrorMessages!.map((m, i) => <li key={i}>{m}</li>)}
                 </ul>
               )}
