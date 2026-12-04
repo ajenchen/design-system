@@ -7,6 +7,13 @@
 // 2. fork manifest 的 ciReplay[].pathSuffixes = 真 hook 原始碼解析出來的(manifest 是產生物,這裡再對一次)。
 // 3. 每支出貨的重播 hook 對宣告外的副檔名真的不出聲:以重播的環境跑一次,exit 0、stdout / stderr 全空。
 //    對照組:宣告前就輸出的假 hook,同一支量具要紅(證明量具看得到「提早結束條件之前就有動作」)。
+// @gate-contract
+//   保證: governance:check 預篩掉的 (檔, hook) 那支 hook 自己本來就不看 —— 每支出貨重播 hook 的副檔名宣告逐字等於它下一行的
+//       提早結束條件、fork manifest 照抄同一份,而且 hook 對宣告外的副檔名真的 exit 0、不出聲
+//   紅: 任一支出貨 hook 拿掉宣告 / 宣告少一個或多一個副檔名(條件不動)/ 兩行宣告 / 縮排 / python 沒用常數 → 解析器丟錯,本測試指名該檔紅;
+//       manifest 的 pathSuffixes 與原始碼不同 → 紅;任一支 hook 對宣告外的副檔名 exit 非 0 或有輸出 → 指名該 hook 紅;
+//       量具對照組:宣告前就輸出的假 hook 必須被量具判紅,否則本測試紅
+//   綠: 現行 16 支出貨重播 hook 全過;對照組拿掉那一行輸出後量具轉綠(量具不是一律紅);純本機子行程、只寫隔離暫存目錄,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -114,7 +121,8 @@ try {
   writeFileSync(target, '// @ds-misuse-allow:\nvar(--x-*)\n')
   const git = spawnSync('git', ['init', '-q', project], { encoding: 'utf8' })
   expect(git.status === 0, `probe project git init (${git.stderr})`)
-  const runHook = (interpreter, hookPath, event) => {
+  // function 宣告(不是 const 箭頭函式):harness 的入口審查把 const 初始值整段當成「可能外流」,箭頭函式體內的 options 會被判成不可審查
+  function runHook(interpreter, hookPath, event) {
     const materialized = { file_path: target, path: target, content: readFileSync(target, 'utf8'), new_string: readFileSync(target, 'utf8') }
     const payload = JSON.stringify({
       hook_event_name: event,
@@ -125,7 +133,7 @@ try {
       tool_input: { ...materialized, edits: [materialized], changed_paths: [target] },
       changed_paths: [target],
     })
-    return spawnSync(interpreter, [hookPath], {
+    const options = {
       cwd: project,
       input: payload,
       encoding: 'utf8',
@@ -147,7 +155,14 @@ try {
         GOVERNANCE_TRANSCRIPT_TRUST: 'unavailable',
         GOVERNANCE_WRITE_STATE_TRUST: 'unavailable',
       },
-    })
+    }
+    // 直譯器只有這兩種(第 1 段已逐支斷言);寫成兩個字面值,讓 harness 的執行檔白名單看得到
+    if (interpreter !== 'python3' && interpreter !== 'bash') throw new Error(`unsupported replay hook interpreter:${interpreter}`)
+    const args = ['--', hookPath]
+    const result = interpreter === 'python3'
+      ? spawnSync('python3', args, options)
+      : spawnSync('bash', args, options)
+    return result
   }
   const silent = (result) => result.status === 0 && result.signal === null && !result.error && result.stdout === '' && result.stderr === ''
   for (const hook of replayHooks) {
