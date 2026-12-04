@@ -53,7 +53,9 @@
  *            (CSS 依宣告給 element 的值,宣告錯了值就錯)。容器在捲動區(ScrollArea viewport)裡時,種類量捲動區那一層(看得見的那一塊)。
  *         ③ 設定列 / 選項列(<label> 裡有勾選 / 開關 / 單選)量列的外框:列的上下內距是元件自己的(switch.tsx fieldRowPaddingY),
  *            跟按鈕量外框同一個道理(header-content-sides 的 asBox)。修前全站掃描把它量成空白(Dialog「通知設定」底 53.5 / 應 48)。
- *   例外:scripts/layout-body-edges-exceptions.json(只准變少;整筆比,見 judgeLedgerGrowth)。structural = 不套規則 4 的結構分區 / 置中狀態;exceptions = 有規格依據、改用別的值;
+ *   例外:scripts/layout-body-edges-exceptions.json(只准變少;整筆比,見 judgeLedgerGrowth)。structural = 不套規則 4 的結構分區 / 置中狀態
+ *         (對到的容器不比底;對到的邊緣標記區不驗 ① 的標記實不實 —— 2026-12-04 BL-182:貼邊行事曆的時間格 / 議程是標 unbounded 的結構分區,
+ *         不是自帶上下內距的清單,user 定案維持現狀;只有 structural 會蓋 ①,exceptions / pending 不會);exceptions = 有規格依據、改用別的值;
  *         pending = 量到的現況違規、照規則修畫面會變、等 user 看過(寫 measured / want / visualChange);triggers = 點了不開 role=dialog 的觸發點。
  *         每一筆對不到任何容器(完整跑)= 過期 → 紅。**只准變少**:對照 main 的分岔點(git merge-base)與 HEAD,**每一個**有這個檔的基準都要過 ——
  *         新出現的 key、或同一個 key 整筆有任何改寫(放寬 stories / container / trigger、換種類…;只把 stories 縮成子集不算)一律紅,
@@ -337,8 +339,8 @@ export const discoverContainers = () => {
   return out
 }
 
-/** 每一個看得見的邊緣標記:DOM 特徵、裡面第一 / 最後一列離它上 / 下緣多遠(Node 端判標記實不實)。 */
-export const auditRegions = () => {
+/** 每一個看得見的邊緣標記:DOM 特徵、裡面第一 / 最後一列離它上 / 下緣多遠(Node 端判標記實不實)。exSel = 例外登記的選擇器(hits:這一區對到哪幾筆,同 probeContainer)。 */
+export const auditRegions = (exSel = []) => {
   const K = window.__layoutKit
   const ITEMS = '[role=option], [role^=menuitem], [role=treeitem], [role=listitem], li, a[href], button, [data-sidebar="menu-button"]'
   const out = []
@@ -359,6 +361,7 @@ export const auditRegions = () => {
     out.push({
       mark: el.getAttribute('data-layout-region'), f: K.feat(el),
       desc: `<${el.tagName.toLowerCase()}${el.getAttribute('data-sidebar') ? ` data-sidebar=${el.getAttribute('data-sidebar')}` : ''}${el.hasAttribute('data-data-table-outer') ? ' data-data-table-outer' : ''}${cls ? ` class="${cls}…"` : ''}>`,
+      hits: (exSel ?? []).filter((e) => { try { return el.matches(e.sel) } catch { return false } }).map((e) => e.key),
       items: items.length,
       firstOffset: items.length ? Math.round((Math.min(...tops) - r.top) * 10) / 10 : null,
       lastOffset: items.length ? Math.round((r.bottom - Math.max(...bots)) * 10) / 10 : null,
@@ -873,11 +876,17 @@ export function judgeGuards(rows, scanned, guards = GUARDS) {
   return failures
 }
 
-/** ① 邊緣標記實不實(閘不信任標記本身)。rows = auditRegions 的結果(帶 id / density) */
-export function judgeRegions(rows) {
+/**
+ * ① 邊緣標記實不實(閘不信任標記本身)。rows = auditRegions 的結果(帶 id / density / hits)。
+ * ex.structural 有一筆對到這一區(hits 有它的 key、stories 對到這一則)→ 結構分區,不驗標記;key 記進 matched(過期判定用)。
+ * 只看 structural:exceptions / pending 是「底改用別的值」,與標記實不實無關,對到也照驗。
+ */
+export function judgeRegions(rows, ex = null, matched = null) {
   const failures = []
   for (const r of rows) {
     const where = `${r.id} @${r.density} ${r.desc}`
+    const structural = (ex?.structural ?? []).find((x) => (r.hits ?? []).includes(x.key) && storyMatches(x.stories, r.id))
+    if (structural) { matched?.add(structural.key); continue }
     const dom = classifyFirst(r.f ?? {})
     if (!['bounded', 'unbounded', 'control-row'].includes(r.mark)) { failures.push(`${where} data-layout-region="${r.mark}":只能是 bounded / unbounded / control-row(element 不標)`); continue }
     // control-row(BL-081):有框區塊自己的控件列 —— 自己沒有框(有框就是另一塊有框的東西),裡面要有可操作的控件
@@ -996,7 +1005,7 @@ export function judgeAll({ rows, regions, triggerMisses, ex, bases, full, staleK
     if (!r.err && !r.wrapper && !j.skipped) { measured++; if (r.via !== 'initial') viaTrigger++ }
   }
   for (const r of triggerMisses) { const j = judgeTriggerMiss(r, ex); instrument.push(...j.instrument); j.matched.forEach((k) => matched.add(k)) }
-  failures.push(...judgeRegions(regions))
+  failures.push(...judgeRegions(regions, ex, matched))
   instrument.push(...judgeDensity(rows.filter((r) => !r.err)))
   failures.push(...judgeLedgerGrowth(ex, bases))
   extraMatched.forEach((k) => matched.add(k))
@@ -1054,7 +1063,7 @@ async function measureRound(page, extra, exSel) {
     try { r = await page.evaluate(probeContainer, { k: c.k, followStep: FOLLOW_STEP, exSel }) } catch (e) { r = { err: String(e.message).split('\n')[0].slice(0, 200) } }
     rows.push({ ...extra, src: c.src, ...r })
   }
-  const regions = (await page.evaluate(auditRegions)).map((x) => ({ ...extra, ...x }))
+  const regions = (await page.evaluate(auditRegions, exSel)).map((x) => ({ ...extra, ...x }))
   return { rows, regions }
 }
 
@@ -1564,6 +1573,19 @@ function selftestTable() {
   expect(judgeRegions([reg({ mark: 'element', f: { tag: 'div' } })]).some((s) => s.includes('只能是 bounded / unbounded')), '標記值不合法應紅')
   expect(judgeRegions([reg({ mark: 'control-row', f: { tag: 'div' }, items: 4 })]).length === 0, '無框、裡面有控件標 control-row 應綠')
   expect(judgeRegions([reg({ mark: 'control-row', f: { ...F.bounded }, items: 4 })]).some((s) => s.includes('它自己有框')), '有框卻標 control-row 應紅')
+  // structural 蓋 ①(2026-12-04 BL-182 貼邊行事曆的時間格 / 議程):對到(hits + stories)→ 不驗、記進 matched;stories 沒對到 / 只有 exceptions 對到 / 沒有登記 → 照驗、紅
+  {
+    const grid = (over) => reg({ mark: 'unbounded', f: { tag: 'div' }, items: 0, firstOffset: null, lastOffset: null, hits: ['grid'], ...over })
+    const stEx = { ...EMPTY_EX, structural: [{ key: 'grid', stories: ['s'], container: '[data-x]', reason: '結構分區,不是清單' }] }
+    const m = new Set()
+    expect(judgeRegions([grid()], stEx, m).length === 0 && m.has('grid'), 'structural 對到的邊緣標記區應不驗、key 記進 matched')
+    expect(judgeRegions([grid({ id: 'other' })], stEx, new Set()).some((s) => s.includes('找不到清單項目')), 'structural 的 stories 沒對到這一則 → 照驗、紅')
+    expect(judgeRegions([grid({ hits: [] })], stEx, new Set()).some((s) => s.includes('找不到清單項目')), '這一區沒對到 structural 的選擇器 → 照驗、紅')
+    expect(judgeRegions([grid()], { ...EMPTY_EX, exceptions: [{ ...stEx.structural[0], want: 0 }] }, new Set()).some((s) => s.includes('找不到清單項目')), '只有 exceptions 對到 → 不蓋 ①、照驗、紅')
+    expect(judgeRegions([grid()]).some((s) => s.includes('找不到清單項目')), '沒給例外帳 → 照驗、紅')
+    const all = judgeAll({ rows: [], regions: [grid({ firstOffset: 0, lastOffset: 300, items: 5 })], triggerMisses: [], ex: stEx, bases: [], full: true, scanned: new Set(), guards: [] })
+    expect(!all.failures.some((s) => s.includes('grid')), `judgeAll:structural 只靠邊緣標記區對到也不算過期、不驗標記,實得 ${JSON.stringify(all.failures)}`)
+  }
   expect(judgeRegions([reg({ mark: 'control-row', f: { tag: 'div' }, items: 0 })]).some((s) => s.includes('找不到可操作的控件')), '標 control-row 但裡面沒有控件應紅')
   // 例外 / structural / pending / 觸發點
   const ex = {
