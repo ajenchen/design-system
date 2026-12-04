@@ -38,7 +38,8 @@
  *           (a) 所有 [data-layout-body](容器自判的正門:tokens/layoutSpace/layoutSpace.css);
  *           (b) DS 的 body 標記(SurfaceBody / DialogBody / SheetBody 外殼 / role=log)裡沒有 (a) 的;
  *           (c) chrome 標頭(<header> / SurfaceHeader)的下一塊(header-first-gap 的 pageKit.findBody)—— consumer 自己寫內距的容器;
- *               下一塊本身是字(p / span / 標題 …)、裡面還有別的標頭(版面外層)、或它之後同層還有 (a)(b) 的容器(那一塊是搜尋列之類的 chrome)不算。
+ *               下一塊本身是字(p / span / 標題 …)、本身也是標頭(疊著的另一列 chrome,2026-12-04 BL-183)、裡面還有別的標頭(版面外層)、
+ *               或它之後同層還有 (a)(b) 的容器(那一塊是搜尋列之類的 chrome)不算。
  *         容器裡又有容器 = 版面外層,不判(判裡面那個)。
  *   觸發點按它「自己的表面」(lib/launch-browser.mjs ownSurfacePosition),不按正中央 —— 正中央可能是欄位裡的 Tag 移除鈕(A103)。
  *   判法(全部從既有的閘 import,判法只有一個住所 —— M17):頁面量具 = header-first-gap-invariant.mjs 的 pageKit(只多兩條:絕對定位的
@@ -271,6 +272,8 @@ const DECISION_HEADER = '公告要用哪種語氣'
 const COEXIST_STORY = 'design-system-components-appshell-展示--coexisting-dialog-open'
 /** --selftest τ (2):同一個頁面、一開頁沒有開對話框(「篩選」照常點得到) */
 const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
+/** --selftest α:同一層疊著兩列 chrome 標頭(action-bar「溢出機制」的「標題列空間不足」:同一寬度上下兩列標題列,BL-183) */
+const STACKED_HEADER_STORY = 'design-system-patterns-action-bar--overflow'
 /** --selftest χ:區間日期浮層一開頁就開著(作用端 = 開始日期);點「結束日期」只換作用端、不開新的 role=dialog */
 const RANGE_SHARED_STORY = 'design-system-components-datepicker-展示--range-popover-open'
 /** --selftest κ:Calendar 根節點的邊緣標記(calendar.spec.md「外殼」)。用「產品上線週」:外層 div 裡最後一個元素就是月曆根節點 */
@@ -328,6 +331,9 @@ export const discoverContainers = () => {
     if (!cand || touches(cand)) continue
     if (cand.hasAttribute('data-layout-region') || cand.hasAttribute('data-data-table-outer')) continue
     if (TEXT_LEAF.test(cand.tagName.toLowerCase()) || !cand.firstElementChild) continue
+    // 下一塊本身也是標頭 = 疊著的另一列 chrome,不是 body(action-bar「標題列空間不足」同一寬度上下兩列標題列,2026-12-04 BL-183:
+    // 修前把下面那一列當成上面那一列的 body 量規則 4、底 -1 紅)。它自己的下一塊由它自己那一輪找;selftest α 兩面
+    if (cand.matches(HEAD)) continue
     // 之後同層還有容器 → 這一塊是那個容器之前的 chrome 列(例:欄位顯示面板的搜尋列),不是 body
     let later = false
     for (let s = cand.nextElementSibling; s; s = s.nextElementSibling) if (touches(s)) { later = true; break }
@@ -2228,6 +2234,30 @@ async function selftestBrowser(browser, server, ex) {
         && !shared(c).length && red(c).some((s) => s.includes(INSTRUMENT_FAIL_MARKER))
       if (!ok) problems.push(`χ:(1) Range 另一端應記成共用浮層、不紅;(2) 不是兄弟的觸發點應仍 ${INSTRUMENT_FAIL_MARKER};(3) 沒換到作用端應仍 ${INSTRUMENT_FAIL_MARKER};實得 (1) 共用 ${JSON.stringify(shared(a))} 紅 ${JSON.stringify(red(a))} / (2) 共用 ${shared(b).length} 紅 ${red(b).length} / (3) 共用 ${shared(c).length} 紅 ${red(c).length}`)
       else out(`  ✓ χ:(1)「${shared(a)[0].trigger}」跟已展開的「${shared(a)[0].with}」共用浮層 → 只換作用端、不紅;(2) 包一層 span(不是兄弟)→ 仍 ${INSTRUMENT_FAIL_MARKER};(3) 按下被吞掉、沒換到作用端 → 仍 ${INSTRUMENT_FAIL_MARKER}`)
+    }
+    // α(2026-12-04,BL-183):標頭的下一塊本身也是標頭 = 疊著的另一列 chrome,不是 body。兩面:
+    // (1) 現況:同一寬度上下兩列標題列 → 沒有任何一列拿 <header> 當容器、這一則不紅(修前把下面那一列當上面那一列的 body,底 -1 紅);
+    // (2) 對照組:在第一列標題列後面插一塊真的 body(一個按鈕、下內距 7px)→ 仍當標頭之後的容器量到、紅「與頂部同值」
+    //     —— 這一刀只跳過「本身是標頭」的下一塊,標頭之後真的 body 照判;(1) 量到 0 個容器不算證據,(2) 在同一則同一密度量得到才算(M37:沒看到 ≠ 沒發生)
+    for (const density of DENSITIES) {
+      const now = await measureStory(page, server.origin, server.notFound, STACKED_HEADER_STORY, density, { exSel, triggers: false, explore: false })
+      const asHeader = now.rows.filter((r) => /^<header/.test(r.containerDesc ?? ''))
+      const nowRed = now.rows.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const BODY_TEXT = '插入的 body'
+      const ins = await measureStory(page, server.origin, server.notFound, STACKED_HEADER_STORY, density, {
+        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate((text) => {
+          const h = document.querySelector('[data-title-row]')
+          const d = document.createElement('div')
+          d.style.paddingBottom = '7px'
+          d.innerHTML = `<button type="button">${text}</button>`
+          h.after(d)
+        }, BODY_TEXT),
+      })
+      const body = ins.rows.filter((r) => r.src === 'header-block' && (r.containerDesc ?? '').includes(BODY_TEXT))
+      const bodyRed = body.flatMap((r) => judgeRow(r, ex).failures)
+      const ok = !asHeader.length && !nowRed.length && body.length === 1 && bodyRed.some((s) => s.includes('與頂部同值'))
+      if (!ok) problems.push(`α @${density}:疊著的兩列標題列應沒有拿 <header> 當容器的列、不紅;第一列後面插一塊 body 應量到、紅「與頂部同值」;實得 ${now.rows.length} 列、拿標頭當容器 ${JSON.stringify(asHeader.map((r) => ({ c: r.containerDesc, bottom: r.bottom })))} 紅 ${JSON.stringify(nowRed)} / 插 body ${JSON.stringify(body.map((r) => ({ c: r.containerDesc, top: r.top, bottom: r.bottom })))} ${JSON.stringify(bodyRed)}`)
+      else out(`  ✓ α @${density}:同一寬度上下兩列標題列 → 量到 ${now.rows.length} 個容器、沒有一個是 <header>、不紅;第一列後面插一塊 body → 量到(頂 ${body[0].top} / 底 ${body[0].bottom})、紅「與頂部同值」`)
     }
   } finally { await page.close().catch(() => {}) }
   return problems
