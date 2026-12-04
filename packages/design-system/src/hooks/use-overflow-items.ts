@@ -437,7 +437,7 @@ function orderCollapseSteps(steps: CollapseStep[]): CollapseStep[] {
  *   (捲動容器裡「此刻看不到的」收進選單是另一回事,用上方 `useOverflowIndices`。)
  *
  * ── 量法(與 OverflowTagList 同一套,決定是同一支 `decideCollapsedCount`)──
- *   ① **攤開**:每一項都顯示、觸發鈕轉成量尺(絕對定位、看不見、不佔位)、分隔線都顯示 —— 量到的寬與上一次決定無關。
+ *   ① **攤開**:每一項都顯示、觸發鈕轉成量尺(絕對定位、看不見、不佔位)、分隔線都顯示、沒註冊的可壓縮子項(標題)不撐開 —— 量到的寬與上一次決定無關。
  *   ② **量**(一次讀版面):容器內容寬;同一排每個子項連外距的寬 + 欄距(全部攤開時的總寬);每一項、每顆觸發鈕、每條分隔線各自的寬。
  *      一律量**版面盒**(`lib/layout-box.ts`),不量畫面上的大小:Dialog / Popover 開場 `zoom-in-95` 時祖先正在縮放,
  *      量畫面會多收、縮放結束 ResizeObserver 不再叫(2026-11-29 BL-040;修前門檻上方 0–6px 內多收 1–2 顆)。
@@ -449,7 +449,11 @@ function orderCollapseSteps(steps: CollapseStep[]): CollapseStep[] {
  *
  * ── 前提 ──
  *   - 項目、觸發鈕、分隔線都是容器的**直接子項**,同一排 flex、間距用 `gap`(`ButtonGroup` 就是)。中間不得夾 `display: contents` 的包裝。
- *   - 容器的寬**不由內容決定**(`flex-1 min-w-0`、`w-full`…);依內容寬的容器攤開就變寬,永遠「放得下」。
+ *   - 容器的寬**不由內容決定**(`flex-1 min-w-0`、`w-full`…);依內容寬的容器量不出放不放得下:攤開就變寬,永遠「放得下」;
+ *     有 `iconOnlyFallback` 時反過來 —— 收成圖示後容器跟著變窄,量到的一直是放不下,放寬也變不回有字(2026-12-04 BL-183 實測)。
+ *   - 容器裡可以另有一個**不註冊、可壓縮**的子項:標題列的標題(action-bar.spec.md 七「搜尋框 / 標題」:列裡唯一可壓縮的項目)。
+ *     它的外層寫 `flex-1` + 明確下限(`min-w-*`),hook 量的時候不讓它撐開、以下限計 —— 收到哪一階只看容器寬,與它的內容長短無關;
+ *     平常它照 `flex-1` 拿剩下的全部寬、碰到按鈕才截斷。與按鈕的間距由它自己的 `margin-inline-end` 補足(量的時候連外距一起算)。
  *   - 項目與觸發鈕一律渲染、不要自己條件渲染;hook 會把它們設成不可壓縮(`flex-shrink: 0`,第七節「操作群不可壓縮」),
  *     看不看得見寫在 `hidden` 上(`display: none`:不佔位、不在 Tab 路上、讀屏略過)。收起的項目由呼叫端放進觸發鈕的選單。
  *
@@ -590,6 +594,16 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       el.style.visibility = 'hidden'
     }
     for (const [, el] of dividers.current) el.hidden = false
+    // 沒註冊、會撐開的子項(標題列的標題:外層 flex-1 + 明確下限,action-bar.spec.md 七「搜尋框 / 標題」)量的時候不撐開、以下限計 ——
+    // 撐開的那一段是剩下的空間,算進去的話:收成圖示省下的寬被它吃掉,量到的永遠「放不下」,放寬也變不回有字
+    //(2026-12-04 BL-183 實測:沒有低頻項、第一步就是只剩圖示的頁首,修前從 900px 寬起就一直只剩圖示;閘 action-bar-toolbar-invariant「標題列」對照組)
+    const registered = new Set<Element>([...records.map(([, r]) => r.el), ...triggers.current.values(), ...dividers.current.values()])
+    const grown = new Map<HTMLElement, string>()
+    for (const child of Array.from(container.children)) {
+      if (registered.has(child) || !(child instanceof HTMLElement) || !(parseFloat(getComputedStyle(child).flexGrow) > 0)) continue
+      grown.set(child, child.style.flexGrow)
+      child.style.flexGrow = '0'
+    }
     // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
     const contentW = layoutContentInlineSize(container)
     const cs = getComputedStyle(container)
@@ -652,6 +666,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     const dividerW = new Map<string, number>()
     for (const [g, el] of dividers.current) dividerW.set(g, footprint(el))
     for (const [el, [position, visibility]] of saved) { el.style.position = position; el.style.visibility = visibility }
+    for (const [el, flexGrow] of grown) el.style.flexGrow = flexGrow
     if (contentW <= 0) { apply(new Set(decisionRef.current.indices)); return null }
     // 另一種樣子還沒量過 → 照上一次的收合、把那幾顆換成另一種樣子畫一次(畫面更新前完成),量到了再決定。
     // 只試一次:畫了仍量不到(呼叫端沒照 iconOnlyIndices 畫)就照現在的寬決定,不無限重畫
