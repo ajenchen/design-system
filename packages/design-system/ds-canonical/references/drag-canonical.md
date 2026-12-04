@@ -124,7 +124,8 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    `isEscapeForControl` 都讀到 false。閘:`scripts/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table。
    **範圍 = 焦點在拖曳中可能停的地方全部**:浮層守門從焦點往上找這一層,指標拖曳時焦點可能還在面板裡清單外的控件上(搜尋框、「加排序」;
    Safari / macOS Firefox 點按鈕不移焦點),所以清單放在面板裡時掛在**面板根**,不是清單上(`SortableList` 的 `escapeLayerElement`;
-   2026-12-04 BL-078 一度縮到清單、規格核對抓到後改回)。
+   2026-12-04 BL-078 一度縮到清單、規格核對抓到後改回)。閘:同一支的 E-drag-pointer(焦點留在清單外的「加排序」、點按鈕不移焦點時指標拖曳;
+   突變「Esc 層只掛在清單根」必紅)。
 
 9. **讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**(2026-12-01,BL-085;研究 158 D2 甲,user 2026-12-01 決策頁
    「決策頁其他的部分照你建議」(協調者轉述),取代 BL-085 原建議「沒給才退回 id」)。四個 `DndContext` 經 `lib/drag-announcements.ts`
