@@ -532,7 +532,6 @@
       ],
       "sources": [
         ".devcontainer/",
-        ".github/workflows/governance-anchor.yml",
         ".github/workflows/mirror-to-published-template.yml",
         ".github/workflows/release.yml",
         "AGENTS.md",
@@ -619,7 +618,6 @@
         "scripts/deep-audit-deterministic-plan.json",
         "scripts/ensure-playwright-browsers.mjs",
         "scripts/gen-codex-adapter.mjs",
-        "scripts/governance-anchor-preflight.mjs",
         "scripts/import-waived-self-review.mjs",
         "scripts/install-candidate-dependencies.mjs",
         "scripts/lib/component-dependency-source-inventory.mjs",
@@ -663,7 +661,6 @@
         "scripts/test-authority-decision-evidence.mjs",
         "scripts/test-check-provider-neutral-ssot-residue.mjs",
         "scripts/test-deep-audit-evidence-schema-parity.mjs",
-        "scripts/test-governance-anchor-preflight.mjs",
         "scripts/test-hook-evidence-plan.mjs",
         "scripts/test-import-waived-self-review.mjs",
         "scripts/test-produce-hook-enforced-evidence.mjs",

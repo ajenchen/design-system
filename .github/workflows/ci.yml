@@ -606,6 +606,11 @@ jobs:
       - name: Focused governance and release SSOT checks
         run: |
           node --test infra/governance/test/ci-workflow-scope.test.mjs
+          # workflow 信任邊界(2026-12-04,BL-230):以前 PR 上只有 anchor 拿 **main 那份**程式稽核候選;anchor 退役、搬進下面的
+          # verify-authority-candidate(提示性)之後,候選**自己這份**規則也在必過的這裡跑 —— 刪掉那個 job 或改壞它的形狀(WF-BASE-VERIFIER)、
+          # 重新加回 pull_request_target(GitHub 對公開 repo 預設擋,只會 startup_failure)在這裡就紅。兩支合計不到 1 秒,純靜態。
+          npm run --silent audit:workflow-security
+          npm run --silent test:workflow-security
           # Node 版本唯一出處(2026-11-28,R96;workspace 回報範本 CI 24.14.0 / dev container 22 / Netlify "22" 各寫各的):
           # 兩邊 workflow 的 setup-node 只准 node-version-file 讀 .node-version(稀疏簽出要含它)、範本副本逐位元組相同、
           # dev container 映像是量過 Node = 正本的 digest、netlify.toml 不寫 NODE_VERSION、engines 涵蓋正本、雲端 Setup script 讀 .node-version。
@@ -3634,3 +3639,76 @@ jobs:
           node scripts/visual-rebake-request.mjs --selftest
           node scripts/visual-baseline-review-package.mjs --selftest
           node scripts/test-apply-approved-baselines.mjs
+
+  verify-authority-candidate:
+    # 2026-12-04(BL-230):原本住在 governance-anchor.yml(pull_request_target)。GitHub 2026-12-02 起對公開 repo 預設擋
+    # pull_request_target(docs.github.com「Default policy for pull_request_target」),PR #187 每輪 startup_failure;
+    # 協調者定:不放寬這個預設、不建 repo 政策,改走文件列的第一條路 —— 換成 pull_request,anchor 整支退役。
+    # 保住的性質:四步執行的**程式**仍是 PR base(protected main)那一份(簽出到 trusted/,依賴照 base 的鎖檔裝),
+    # 候選(PR head)只當資料簽出到 candidate/;整個 job 不帶任何憑證(persist-credentials: false、不讀 secrets / token)。
+    # 失去的性質(照實寫):pull_request 的 workflow 定義來自候選本身,候選改得到、也刪得掉這個 job(pull_request_target 時
+    # job 定義來自 base,候選改不到)。補位:verify-static 跑候選自己的 audit:workflow-security,其 WF-BASE-VERIFIER 規則要求本 job
+    # 照這個形狀存在 —— 要刪本 job 就得在同一個 diff 裡改掉那條規則,看得見;base 那份 audit 也會在下一步對候選檢查同一條規則。
+    # 不進 `verify` fan-in(跟 anchor 一樣是提示性,不是 required check):base 的驗證程式不認得候選之後才登記的形狀,
+    # 放進必過會把修它的 PR 也鎖死(2026-09-29 OE6 的同一種自鎖,見下方安裝步驟的政策名)。
+    name: Verify authority candidate without credentials
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout protected base verifier
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Checkout candidate as untrusted data
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: trusted/.node-version
+
+      - name: Install protected-base verifier dependencies without lifecycle execution
+        working-directory: trusted
+        env:
+          # 兩個 config 不可同指一檔:npm(Node 24 bundled)對同一路徑雙載直接 error「double-loading config」(2026-07-28 anchor 首航錨例)。
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc-user-empty
+          NPM_CONFIG_GLOBALCONFIG: ${{ runner.temp }}/npmrc-global-empty
+        run: |
+          : > "$RUNNER_TEMP/npmrc-user-empty"
+          : > "$RUNNER_TEMP/npmrc-global-empty"
+          # 這裡裝的是 protected main 的依賴樹,只為了執行下面的驗證程式(2026-09-29 待辦總帳 OE6,從 anchor 原樣搬來):
+          # 完整性(lock 精確安裝 / 簽章 / attestation)照舊擋;弱點稽核在這棵樹只報告、進 receipt、不擋 —— 否則上游對 base 樹發新通報那天,
+          # 連「把新形狀認列進 bootstrap」的修復 PR 也過不了(base 不可能認得之後才登記的形狀,自鎖 M36(b))。
+          # 候選相對 main **新增**的弱點由下一步之後的 install-candidate-dependencies.mjs 對兩棵樹各跑 npm audit --json 取差集來擋。
+          npm run --silent setup:dependencies -- --vulnerability-policy=report-protected-base-verifier
+
+      - name: Verify all other privileged closure changes structurally
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          node trusted/scripts/verify-privileged-change.mjs
+          --trusted trusted
+          --candidate candidate
+          --repository "$GITHUB_REPOSITORY"
+          --base-sha "$BASE_SHA"
+          --candidate-head-sha "$HEAD_SHA"
+
+      - name: Install and audit candidate with the protected-base lock-bound npm runtime
+        run: node trusted/scripts/install-candidate-dependencies.mjs --candidate candidate
+
+      - name: Execute protected-base governance policy against candidate data
+        run: |
+          node trusted/infra/governance/lib/governance-anchor-version-projection.mjs \
+            --trusted-root trusted \
+            --candidate-root candidate
+          node trusted/scripts/audit-workflow-security.mjs --root candidate

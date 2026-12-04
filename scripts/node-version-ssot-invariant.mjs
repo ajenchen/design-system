@@ -271,7 +271,7 @@ function selftest() {
       f.set(path, f.get(path).replace('            .node-version\n', ''))
     }],
     ['N3', '指向不存在的簽出路徑', (f) => {
-      const path = firstWith('.github/workflows/governance-anchor.yml', 'node-version-file: trusted/.node-version')
+      const path = firstWith('.github/workflows/ci.yml', 'node-version-file: trusted/.node-version')
       f.set(path, f.get(path).replace('node-version-file: trusted/.node-version', 'node-version-file: elsewhere/.node-version'))
     }],
     ['N4', 'dev container 換回 Node 22 映像', (f) => {

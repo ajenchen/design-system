@@ -1943,7 +1943,6 @@
         "exact-safe-filesystem-library",
         "exact-fork-governance-builder",
         "governance-runtime-dependency-closure-library",
-        "governance-anchor-workflow",
         "agent-bootstrap",
         "canonical-hook-approval-evidence-helper",
         "authority-decision-evidence-library",
@@ -1963,10 +1962,6 @@
         {
           "kind": "test-path",
           "path": "scripts/test-visual-baseline-review.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/test-governance-anchor-preflight.mjs"
         },
         {
           "kind": "test-path",
@@ -2199,12 +2194,12 @@
           "kind": "does-not-prove",
           "text": "A transient workflow artifact, writer receipt, local fixture or open pull request proves neither protected-main merge nor live external activation/certification; durable authority still requires protected Git and merged-ledger readback.",
           "sourceIds": [
-            "governance-anchor-workflow"
+            "consumer-managed-repos-inventory"
           ],
           "executionOwners": [
             {
               "kind": "test-path",
-              "path": "scripts/test-governance-anchor-preflight.mjs"
+              "path": "infra/governance/test/reconcile-github.test.mjs"
             }
           ]
         }

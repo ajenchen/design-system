@@ -38,23 +38,37 @@ const base = {
   'template/ds-product-template/.github/workflows/audit.yml': 'on:\n  pull_request:\n    branches: [main]\njobs:\n  audit:\n    name: Verify consumer\n    runs-on: ubuntu-24.04\n    steps:\n      - run: npm ci --ignore-scripts\n      - run: npm run typecheck\n      - run: npm run lint:imports\n      - run: npm run build\n',
 }
 
-base['.github/workflows/governance-anchor.yml'] = `on:
-  pull_request_target:
-permissions:
-  contents: read
-jobs:
-  verify-candidate:
+// BL-230:protected-base 四步驗證從 pull_request_target anchor 搬進 ci.yml 的 verify-authority-candidate(pull_request)。
+// 夾具只放規則要的最小形狀;真檔另有一題讀 .github/workflows/ci.yml 驗同一條規則。
+const authorityCandidateJob = `  verify-authority-candidate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@cccccccccccccccccccccccccccccccccccccccc
+      - name: Checkout protected base verifier
+        uses: actions/checkout@cccccccccccccccccccccccccccccccccccccccc
         with:
+          ref: \${{ github.event.pull_request.base.sha }}
+          path: trusted
           persist-credentials: false
+      - name: Checkout candidate as untrusted data
+        uses: actions/checkout@cccccccccccccccccccccccccccccccccccccccc
+        with:
           ref: \${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@dddddddddddddddddddddddddddddddddddddddd
+        with:
+          node-version-file: trusted/.node-version
+      - name: Install trusted dependencies
+        working-directory: trusted
+        run: npm run --silent setup:dependencies -- --vulnerability-policy=report-protected-base-verifier
       - run: node trusted/scripts/verify-privileged-change.mjs
       - run: node trusted/scripts/install-candidate-dependencies.mjs --candidate candidate
       - run: |
           node trusted/infra/governance/lib/governance-anchor-version-projection.mjs --trusted-root trusted --candidate-root candidate
           node trusted/scripts/audit-workflow-security.mjs --root candidate
 `
+base['.github/workflows/ci.yml'] += authorityCandidateJob
 base['.github/workflows/deploy-storybook.yml'] = `on:
   workflow_run:
     workflows: [CI]
@@ -257,9 +271,21 @@ test('governance package version remains provenance-only in protected verifier s
   }
 })
 
-test('actual DS anchor installs and audits protected-base dependencies before executing protected verifier code', () => {
-  const workflow = readFileSync('.github/workflows/governance-anchor.yml', 'utf8')
+// ci.yml 真檔裡 verify-authority-candidate 那一段(到下一個 job 或檔尾)。
+function realAuthorityCandidateJob() {
+  const source = readFileSync('.github/workflows/ci.yml', 'utf8')
+  const start = source.indexOf('\n  verify-authority-candidate:\n')
+  assert.ok(start >= 0, 'ci.yml 找不到 verify-authority-candidate(BL-230:anchor 的四步驗證搬到這裡)')
+  const rest = source.slice(start + 1)
+  const next = rest.slice(1).search(/\n  [a-z0-9-]+:\n/)
+  return { source, job: next < 0 ? rest : rest.slice(0, next + 1) }
+}
+
+test('actual ci.yml base verifier installs protected-base dependencies before executing protected verifier code', () => {
+  const { job: workflow } = realAuthorityCandidateJob()
   const markers = [
+    'path: trusted',
+    'path: candidate',
     'working-directory: trusted',
     'npm run --silent setup:dependencies',
     'node trusted/scripts/verify-privileged-change.mjs',
@@ -267,16 +293,56 @@ test('actual DS anchor installs and audits protected-base dependencies before ex
     'node trusted/infra/governance/lib/governance-anchor-version-projection.mjs',
     'node trusted/scripts/audit-workflow-security.mjs --root candidate',
   ].map((marker) => workflow.indexOf(marker))
-  assert.ok(markers.every((index) => index >= 0), 'DS anchor is missing the protected-base exact dependency bootstrap closure')
-  assert.deepEqual(markers, [...markers].sort((left, right) => left - right), 'DS anchor executes protected verifier code before its trusted dependencies are installed and audited')
-  assert.doesNotMatch(workflow, /node trusted\/packages\/governance\/bin\/governance\.mjs check/, 'DS anchor bypasses target-version provenance projection')
+  assert.ok(markers.every((index) => index >= 0), 'base verifier is missing the protected-base exact dependency bootstrap closure')
+  assert.deepEqual(markers, [...markers].sort((left, right) => left - right), 'base verifier executes protected verifier code before its trusted dependencies are installed and audited')
+  assert.doesNotMatch(workflow, /node trusted\/packages\/governance\/bin\/governance\.mjs check/, 'base verifier bypasses target-version provenance projection')
   assert.doesNotMatch(
     workflow,
     /issues: read|bootstrap-comments|--pull-request|DS-GOVERNANCE-BOOTSTRAP-V1/,
-    'DS anchor retained the removed OWNER-comment/per-change authorization ceremony',
+    'base verifier retained the removed OWNER-comment/per-change authorization ceremony',
   )
   assert.match(workflow, /Verify all other privileged closure changes structurally/)
 })
+
+test('actual ci.yml passes WF-BASE-VERIFIER and no workflow in this repository uses pull_request_target', () => {
+  const { source } = realAuthorityCandidateJob()
+  const findings = audit({ ...base, '.github/workflows/ci.yml': source })
+  assert.deepEqual(findings.filter(finding => ['WF-BASE-VERIFIER', 'WF-PR-TARGET-BLOCKED'].includes(finding.rule)), [])
+  assert.equal(existsSync('.github/workflows/governance-anchor.yml'), false, 'BL-230:retired authority anchor must stay deleted')
+  for (const name of readdirSync('.github/workflows')) {
+    assert.doesNotMatch(readFileSync(join('.github/workflows', name), 'utf8'), /^\s*pull_request_target:/m, `${name} uses pull_request_target`)
+  }
+})
+
+// 兩面:真檔每一種改壞都必須以 WF-BASE-VERIFIER 指名 ci.yml(突變沒改到真檔 = 題目本身壞了,先紅)。
+for (const [label, mutate] of [
+  ['job removed', (job) => ''],
+  ['runs on every event instead of only pull_request', (job) => job.replace("    if: github.event_name == 'pull_request'\n", '')],
+  ['trusted checkout pinned to the PR head', (job) => job.replace('ref: ${{ github.event.pull_request.base.sha }}', 'ref: ${{ github.event.pull_request.head.sha }}')],
+  ['trusted checkout persists credentials', (job) => job.replace('          path: trusted\n          persist-credentials: false\n', '          path: trusted\n')],
+  ['candidate checkout persists credentials', (job) => job.replace('          fetch-depth: 2\n          persist-credentials: false\n', '          fetch-depth: 2\n')],
+  ['Node read from the candidate', (job) => job.replace('node-version-file: trusted/.node-version', 'node-version-file: candidate/.node-version')],
+  ['trusted dependencies installed under another vulnerability policy', (job) => job.replace('--vulnerability-policy=report-protected-base-verifier', '--vulnerability-policy=enforce')],
+  ['candidate program executed', (job) => job.replace('node trusted/scripts/install-candidate-dependencies.mjs --candidate candidate', 'node candidate/scripts/install-candidate-dependencies.mjs --candidate candidate')],
+  ['npm run inside the candidate', (job) => job.replace('        run: node trusted/scripts/install-candidate-dependencies.mjs --candidate candidate', '        run: |\n          npm --prefix candidate run test\n          node trusted/scripts/install-candidate-dependencies.mjs --candidate candidate')],
+  ['secret exposed', (job) => job.replace('          BASE_SHA: ${{ github.event.pull_request.base.sha }}', '          BASE_SHA: ${{ github.event.pull_request.base.sha }}\n          TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}')],
+  ['workflow token exposed', (job) => job.replace('          BASE_SHA: ${{ github.event.pull_request.base.sha }}', '          BASE_SHA: ${{ github.event.pull_request.base.sha }}\n          GH_TOKEN: ${{ github.token }}')],
+  ['workflow audit before version projection', (job) => job.replace('          node trusted/scripts/audit-workflow-security.mjs --root candidate', '').replace('      - name: Install and audit candidate', '      - run: node trusted/scripts/audit-workflow-security.mjs --root candidate\n      - name: Install and audit candidate')],
+  ['direct governance check bypassing version projection', (job) => job.replace('node trusted/infra/governance/lib/governance-anchor-version-projection.mjs \\\n            --trusted-root trusted \\\n            --candidate-root candidate', 'node trusted/packages/governance/bin/governance.mjs check --repo candidate --role ds-author --hooks-off')],
+  ['projection bound to another candidate root', (job) => job.replace('--candidate-root candidate', '--candidate-root unbound')],
+  ['privileged change verifier dropped', (job) => job.replace(/      - name: Verify all other privileged closure changes structurally\n[\s\S]*?--candidate-head-sha "\$HEAD_SHA"\n/, '')],
+]) {
+  test(`WF-BASE-VERIFIER rejects real ci.yml mutation: ${label}`, () => {
+    const { source, job } = realAuthorityCandidateJob()
+    const mutated = source.replace(job, () => mutate(job))
+    assert.notEqual(mutated, source, `${label}: poison did not mutate ci.yml`)
+    const findings = audit({ ...base, '.github/workflows/ci.yml': mutated })
+    assert.ok(
+      findings.some(finding => finding.file === '.github/workflows/ci.yml' && finding.rule === 'WF-BASE-VERIFIER'),
+      `${label}: expected WF-BASE-VERIFIER; got ${JSON.stringify(findings)}`,
+    )
+  })
+}
 
 test('consumer template keeps only the native Verify consumer workflow', () => {
   assert.equal(existsSync('template/ds-product-template/.github/workflows/governance-anchor.yml'), false)
@@ -487,13 +553,51 @@ for (const [label, mutate, expectedRule] of [
   })
 }
 
-test('rejects workflow_dispatch for the authority protected-base verifier', () => {
-  const rootSources = {
-    ...base,
-    '.github/workflows/governance-anchor.yml': base['.github/workflows/governance-anchor.yml']
-      .replace('  pull_request_target:', '  workflow_dispatch:'),
-  }
-  assert.ok(audit(rootSources).some((finding) => finding.rule === 'WF-ANCHOR'))
+// 退役前的 anchor 形狀(BL-230 之前 .github/workflows/governance-anchor.yml 的骨架),拿來驗「放回來」與 pull_request_target 通用規則。
+const retiredAnchorFixture = `on:
+  pull_request_target:
+permissions:
+  contents: read
+jobs:
+  verify-candidate:
+    steps:
+      - uses: actions/checkout@cccccccccccccccccccccccccccccccccccccccc
+        with:
+          persist-credentials: false
+          ref: \${{ github.event.pull_request.head.sha }}
+      - name: Verify all other privileged closure changes structurally
+        env:
+          HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+        run: node trusted/scripts/verify-privileged-change.mjs --candidate-head-sha "$HEAD_SHA"
+`
+
+test('rejects reintroduction of the retired pull_request_target authority anchor (BL-230)', () => {
+  const path = '.github/workflows/governance-anchor.yml'
+  const findings = audit({ ...base, [path]: retiredAnchorFixture }).filter(finding => finding.file === path).map(finding => finding.rule)
+  assert.ok(findings.includes('WF-RETIRED-AUTHORITY-ANCHOR'), `expected WF-RETIRED-AUTHORITY-ANCHOR; got ${findings}`)
+  assert.ok(findings.includes('WF-PR-TARGET-BLOCKED'), `expected WF-PR-TARGET-BLOCKED; got ${findings}`)
+  // 檔名本身就退役:就算改成 pull_request 也不准用這個名字放回來(不然又是兩份 base 驗證)
+  const renamed = audit({ ...base, [path]: retiredAnchorFixture.replace('  pull_request_target:', '  pull_request:') })
+  assert.ok(renamed.some(finding => finding.file === path && finding.rule === 'WF-RETIRED-AUTHORITY-ANCHOR'))
+})
+
+for (const [label, source, expected] of [
+  ['block-form trigger', 'on:\n  pull_request_target:\n    types: [opened]\njobs: {}\n', true],
+  ['inline list trigger', 'on: [push, pull_request_target]\njobs: {}\n', true],
+  ['inline scalar trigger', 'on: pull_request_target\njobs: {}\n', true],
+  ['ordinary pull_request trigger', 'on:\n  pull_request:\njobs: {}\n', false],
+]) {
+  test(`WF-PR-TARGET-BLOCKED on a root workflow: ${label}`, () => {
+    const path = '.github/workflows/pull-request-target-fixture.yml'
+    const flagged = audit({ ...base, [path]: source }).some(finding => finding.file === path && finding.rule === 'WF-PR-TARGET-BLOCKED')
+    assert.equal(flagged, expected)
+  })
+}
+
+test('WF-PR-TARGET-BLOCKED is scoped to this public repository, not the consumer template', () => {
+  const path = 'template/ds-product-template/.github/workflows/pull-request-target-fixture.yml'
+  const findings = audit({ ...base, [path]: 'on:\n  pull_request_target:\njobs: {}\n' })
+  assert.equal(findings.some(finding => finding.rule === 'WF-PR-TARGET-BLOCKED'), false)
 })
 
 for (const [label, mutate] of [
@@ -516,22 +620,22 @@ for (const [label, mutate] of [
     ),
   ],
 ]) {
-  test(`rejects root anchor ${label}`, () => {
-    const path = '.github/workflows/governance-anchor.yml'
+  test(`rejects fixture base verifier ${label}`, () => {
+    const path = '.github/workflows/ci.yml'
     const source = mutate(base[path])
     assert.notEqual(source, base[path], `${label}: poison did not mutate fixture`)
     assert.ok(
-      audit({ ...base, [path]: source }).some(finding => finding.file === path && finding.rule === 'WF-ANCHOR'),
-      `${label}: expected WF-ANCHOR`,
+      audit({ ...base, [path]: source }).some(finding => finding.file === path && finding.rule === 'WF-BASE-VERIFIER'),
+      `${label}: expected WF-BASE-VERIFIER`,
     )
   })
 }
 
 test('rejects pull_request_target secret in candidate verification job', () => {
-  const path = '.github/workflows/governance-anchor.yml'
+  const path = '.github/workflows/pull-request-target-fixture.yml'
   const sources = {
     ...base,
-    [path]: base[path].replace(
+    [path]: retiredAnchorFixture.replace(
       '    steps:\n',
       '    steps:\n      - run: echo ${{ secrets.PRIVATE_KEY }}\n',
     ),
@@ -540,8 +644,8 @@ test('rejects pull_request_target secret in candidate verification job', () => {
 })
 
 test('rejects hostile pull_request_target event field interpolated directly into a shell run', () => {
-  const path = '.github/workflows/governance-anchor.yml'
-  const safe = readFileSync(path, 'utf8')
+  const path = '.github/workflows/pull-request-target-fixture.yml'
+  const safe = retiredAnchorFixture
   assert.equal(
     audit({ ...base, [path]: safe }).some(finding => finding.rule === 'WF-PR-TARGET-SHELL-INTERPOLATION'),
     false,
