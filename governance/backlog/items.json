@@ -4646,9 +4646,9 @@
       "id": "BL-183",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380",
-      "title": "標題列(標題可截斷 + 業務按鈕)要「按鈕先收成只剩圖示、還不夠才截斷標題」,沒有「…」選單:useOverflowCollapse 量自己的容器溢出,旁邊文字是 flex-shrink 時容器不溢出,iconOnlyFallback 不會先觸發(BL-144 只涵蓋工具列末端溢出)",
+      "title": "標題列空間不足:標題先讓到下限(160px,user 定)、按鈕在第幾階只看列寬(規格 / hook / 範例 / 閘 + 同族套用)",
       "rootCause": "title-row-collapse-labels-before-truncating-title",
       "valueGate": "③",
       "suggestion": "先查 header-canonical / action-bar 規格有沒有「標題列」這一型的收合順序;世界級對照(Spectrum ActionGroup collapse、Fluent / Atlassian 頁首)後決定:擴 useOverflowCollapse 量「可讓出的兄弟文字寬」或給標題列一個收合原語;目標 0.1.0-beta.159 後排程",
@@ -4657,8 +4657,17 @@
         "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)",
         "2026-12-04 hover 包:M26 一手出處 7 家(Spectrum ActionGroup.tsx L211-212 先收字再收選單、不碰標題;Atlassian page-header 13.3.5 按鈕不縮、標題讓位且建議別截;Polaris Header.tsx 選單 + 主操作只剩圖示、標題不准截斷;Carbon 選單 + 標題截斷;Fluent 只收選單;Primer 不自動;Android ifRoom 選單)—— 沒有一家是「先收字、再截標題、沒有選單」",
         "DS 立場:「標題列」這一型沒有(action-bar.spec.md:109 / :366 / :368、overlay-surface.spec.md:47、header-canonical.spec.md);最近的同目的規則 = action-bar.spec.md:370-382 搜尋框(搜尋框先縮到下限、操作群 shrink-0;縮到下限是 user 2026-09-16 定的,再窄交給消費端是 AI 對 user 2026-11-26 C30 問句的判讀、協調者同意),照字面搬到標題列 = 標題先截、按鈕一直有字,方向與下游要的相反 → 待 user 拍板「DS 要不要把下游要的順序寫成標題列規則(甲)/ 交給消費端(丁)」,另有乙(維持)、丙(收進「…」);決策題在 notes/b160/reports/hover-impl.md (3) 第 2 題",
-        "2026-12-04 實測(scratchpad/hover/probe183/run.mjs,直接打包 DS useOverflowCollapse,容器 720→200→720 每 20px,自製按鈕 + Arial 14px):標題放在收合容器外、容器 flex-1 + 最小寬 = 能收的全收成圖示時的寬(本測 193px)→ 580px 起 Import、540px 起 Statistics 只剩圖示,480px 起才截標題,按鈕從不消失,兩方向 27 格 0 格不同 = 下游要的順序用既有 hook 就做得到、不需新公開設定;主按鈕放容器外時最小寬只跟圖示鈕有關(92px)同結果。會壞的組法:標題放進收合容器(flex-1 → 720px 全放得下也只剩圖示、360px 起按鈕整顆消失沒有選單;space-between → 440–580px 共 8 格結果看縮放方向);按鈕區寬由內容決定 → 720px 起卡在只剩圖示;容器最小寬 0 或填小 30px → 480px 起按鈕整顆消失(最小寬 0 時 380px 起三顆全不見)。hook 說明 use-overflow-items.ts:452「依內容寬的容器…永遠「放得下」」在 iconOnlyFallback 時不成立"
-      ]
+        "2026-12-04 實測(scratchpad/hover/probe183/run.mjs,直接打包 DS useOverflowCollapse,容器 720→200→720 每 20px,自製按鈕 + Arial 14px):標題放在收合容器外、容器 flex-1 + 最小寬 = 能收的全收成圖示時的寬(本測 193px)→ 580px 起 Import、540px 起 Statistics 只剩圖示,480px 起才截標題,按鈕從不消失,兩方向 27 格 0 格不同 = 下游要的順序用既有 hook 就做得到、不需新公開設定;主按鈕放容器外時最小寬只跟圖示鈕有關(92px)同結果。會壞的組法:標題放進收合容器(flex-1 → 720px 全放得下也只剩圖示、360px 起按鈕整顆消失沒有選單;space-between → 440–580px 共 8 格結果看縮放方向);按鈕區寬由內容決定 → 720px 起卡在只剩圖示;容器最小寬 0 或填小 30px → 480px 起按鈕整顆消失(最小寬 0 時 380px 起三顆全不見)。hook 說明 use-overflow-items.ts:452「依內容寬的容器…永遠「放得下」」在 iconOnlyFallback 時不成立",
+        "0.1.0-beta.160 wp/bl183(2026-12-04):規格 action-bar.spec.md 七「搜尋框」泛化成「搜尋框 / 標題」(標題 flex-1 + 明確下限、沒有上限、截斷才顯示全文;操作群 shrink-0、按鈕在第幾階只看列寬;user 戊原話與起因原話逐字;Atlassian / Primer / Android 一手出處,Carbon 640 列反例),檔案行數不變 505",
+        "useOverflowCollapse 量的時候不讓沒註冊的標題撐開(use-overflow-items.ts decide ①):實測修前在沒有低頻項的頁首(匯入 / 統計 / 建立任務)900px 起就一直只剩圖示,修後 500px 全部有字、480px 起才只剩圖示;不新增公開 API",
+        "範例 action-bar.stories.tsx「溢出機制」加標題列(PROJ-1388 / PROJ-1423 同寬四組);test-only「收合量測:標題列」兩組按鈕 × 短 / 長標題",
+        "閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段 T1–T8:兩組按鈕 × 短 / 長標題,900→200→900 逐 1px 共 1401 格全綠;--selftest 四組對照組(Carbon 型 → T1、拿掉下限 → T2、拿掉 shrink-0 → T5、修前 hook → T6)各自紅",
+        "標題下限 160px:user 2026-12-04 原話「標題可以照你建議」(候選 120 / 160 / 240 與實量 AI 擬、協調者建議 160);值住 stories-helpers/scene/title-row.ts 一處",
+        "標題下限隨視窗斷點變(D8,user 2026-12-04「…確認消費者技術上做得到即可」;規格不寫建議):test-only「收合量測:標題下限隨斷點」(min-w-30 md:min-w-40)實測修前跨過斷點停在舊的那一階(標題列寬不變時:跨到下限大的一側列溢出、小的一側多收),hook 改成視窗尺寸變了就比對標題下限、變了才重量;閘「標題列」斷點案 606 格常駐,--selftest 修前 hook 對照組紅",
+        "同族套用(協調者判定):Header Anatomy 三則 chrome 標頭、AppShell 範例頁面標頭(標題改 TruncatedText);不套:浮層標題列 SurfaceHeader(跨類別)、AgentPanel 標頭(已一致)、FileViewer(只有圖示工具)、Calendar 工具列(協調者另開待辦查世界級窄寬做法)",
+        "0.1.0-beta.160 bl183 規格核對(bl183-review.md):派工單 5 層 + D6 / D8 全做到、無漏做無做多;必修 1 條(內容不實:AppShell 範例頁首 actions 的 JSDoc 叫呼叫端接 useOverflowCollapse,但 actions 包在 shrink-0、寬由內容決定的 ButtonGroup 裡,不合 hook 前提)在 95c86a0ec 改成照實寫,再驗修好。逐像素 29 則 × 1280 / 420 / 300:只有 300px「單列」有差(另記 BL-235)"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-184",
@@ -5870,6 +5879,50 @@
         "同族(以指令字面代替實際寫入對象,M37):BL-063(.tsx 路徑字面 + 寫入符號,open recordOnly)、BL-222(160 已修一部分)、BL-229(漏擋句型);gov2 報告「被授權閘擋下」1–3b:node 讀下載的文件頁被判成寫 apps/__bulk_target__.tsx、ci-steps-for-changes --files= 參數裡的路徑被當寫入目標、引號裡含 > 的唯讀 grep、heredoc 內文提到的路徑(notes/b160/reports/gov2-impl.md「被授權閘擋下」;gov2 規格核對第 4 節判屬實)"
       ],
       "suggestion": "價值閘 recordOnly:只記一行、不修 —— hook 是寫入當下的加速器、不是信任邊界(CLAUDE.md「Hooks」),拆成兩條命令即可,不算繞過。日後動 approval-evidence.mjs 時:整批寫入的目錄參數只認真的寫入動詞那一段,git fetch / merge 的參數與重導到 $TMPDIR 不算;hook 測試補兩面(這句不擋、cp -R 進另一份複本 src 仍擋)"
+    },
+    {
+      "id": "BL-235",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "Header Anatomy「單列」範例在視窗窄於約 343px 時整頁橫向捲動:標題守住下限 160px 後,右側只有圖示的工具與 × 沒有可收的階,× 與分隔線被推到卡片外",
+      "rootCause": "header-anatomy-single-row-overflows-below-title-floor",
+      "evidence": [
+        "0.1.0-beta.160 bl183 規格核對(bl183-review.md 3.3 / 3.4、非必修 N1):改前 / 改後 29 則 × 1280 / 420 / 300 逐像素比對,只有 300px 的 header-canonical.stories.tsx「單列」(SingleRow,:149;標頭 :99-113)有差 —— 改後標頭 clientWidth 266、scrollWidth 309,× 在 x 298–326(卡片右緣 283),整頁 300 → 326px 寬、要橫向捲動;要不溢出,視窗至少約 343px(實作報告寫約 330 偏低)。改前 300px 時標題被壓到 109px(在新的標題下限規則下不合規),× 還在卡片內。截圖 tmp/wip-2026-11-25-backup/notes/b160/shots-bl183/review-before-300-header-single-row.png、review-after-300-header-single-row.png",
+        "規格把這一格交給消費端:action-bar.spec.md:384「空間連下限都放不下」那一列 —— 標題列按鈕照「操作群」列收,收完仍放不下時 hook 回 overflowsAfterCollapse,再窄怎麼辦由消費端定;「單列」右側只有放大 / 下載(只有圖示的工具,照 :353 末端溢出第 2 條不收)與 ×。1280 / 420 逐像素 0 差;CI 的 curated 視覺基準不是單列、也不是 300 寬"
+      ],
+      "suggestion": "價值閘 recordOnly(只記):不是預設寬度看得到的畫面、CI 不紅、user 沒要求,而且是 user 定的標題下限(D6)的預定後果、規格明文交給消費端。之後若要處理,兩個方向都會改 DS 範例畫面、屬產品 / UI 取捨,動手前要 user 拍板:(甲)範例卡片給最小寬;(乙)這一型標頭的圖示工具也接上收合 —— 乙是跨類別外推的新設計主張,要先重新 benchmark(meta-patterns M8 子規則)"
+    },
+    {
+      "id": "BL-236",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "AppShell 範例頁首(PageHeader)的 JSDoc 把「單一按鈕的群組不需要溢出」標成「末端溢出」:原文在 action-bar.spec.md「群組溢出的操作列」第 3 條",
+      "rootCause": "pageheader-jsdoc-overflow-section-mislabel",
+      "evidence": [
+        "packages/design-system/src/components/AppShell/_demo-helpers.tsx:366 寫「末端溢出:單一按鈕的群組不需要溢出」;這句原文是 action-bar.spec.md:365(「群組溢出的操作列」:360 起的第 3 條),不在「末端溢出的操作列」(:351-359)底下 —— 引的字對、節名標錯。c407ac509 寫入,規格核對必修修正 95c86a0ec 照搬;第一輪核對漏看,再驗時發現(bl183-review.md 第 6 節 N8)"
+      ],
+      "suggestion": "價值閘 recordOnly(只記):不是 user 看得到的錯、CI 不紅、user 沒要求,且 work-process 第 4 點規定再驗之後只有過價值閘才再修。之後動到這段註解時,順手把「末端溢出」改成「群組溢出第 3 條」(只動註解,畫面不變)"
+    },
+    {
+      "id": "BL-237",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "scripts/ci-steps-for-changes.mjs 不把腳本裡的 glob 當成掃描範圍:改任何 *.spec.md 都不列 test:reciprocal-pointers(ci.yml:167),本機照它跑會漏、推上去才紅",
+      "rootCause": "ci-steps-for-changes-misses-glob-scanned-inputs",
+      "evidence": [
+        "scripts/add-reciprocal-pointers.mjs:39 用 globSync('packages/design-system/src/**/*.spec.md') 找 spec;ci.yml:167 在「Focus and drag invariants」步驟跑 npm run test:reciprocal-pointers。0.1.0-beta.160 合回點 3 實跑 node scripts/ci-steps-for-changes.mjs --files=packages/design-system/src/patterns/action-bar/action-bar.spec.md --json:輸出提到 add-reciprocal-pointers(列進 scripts)但沒有 test:reciprocal-pointers 這一行指令;同一份輸出有 audit-content-quality(對照組:查詢拿得到資料)",
+        "實際漏過一次:0.1.0-beta.160 bl183 的 a590faa36 起 test:reciprocal-pointers 紅(7a6fd4996 改寫的間距列落進產生器的「SSOT 語境」),第一輪本機照 ci-steps 的清單沒跑到,第二輪才抓到並在 7b09107f1 修(bl183-impl.md 0.4 / 0.5;規格核對 bl183-review.md N6 同樣重現)。同族:BL-052(本機只跑自判的檢查、漏掉 CI 實際會跑的閘,已做完)"
+      ],
+      "suggestion": "價值閘 ②(本機照 work-process「本機檢查」用這支工具列檢查,漏列 = 推上去才紅、多一輪 CI):讓 ci-steps-for-changes 認得腳本裡 globSync / glob 的字面樣式,改到的檔符合樣式就選出呼叫該腳本的指令行;先加兩面夾具(spec 改動 → 要列出 test:reciprocal-pointers;樣式外的檔 → 不列),再同族掃其他用 glob 找輸入的閘"
     }
   ]
 }
