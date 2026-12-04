@@ -1008,7 +1008,7 @@
       "spec": "patterns/element-anatomy/item-anatomy.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "why": "清單列前綴槽寬(ItemPrefix 讀,沒設 = auto):跨元件的設定點 —— item-anatomy 的公開 helper getUniformPrefixSlotStyle 寫(頭像槽 20 / 24 / 24)、Sidebar 混排圖示與頭像時用 :has() 寫、DataTable 欄位顯示面板寫 16px(拖曳把手 / 鎖頭的寬)。拿掉 item-anatomy 就沒有意義 → item-anatomy 的值。2026-11-15 前沒有登記:每個讀寫的資料夾自己也有宣告,閘 C1 看不到跨資料夾傳值(稽核 P14 / P23 第 4 個盲點,C1 同日補上)。產品不直接寫名字,要設定就呼叫公開 helper(user 2026-11-10 token 第 4 題選甲;甲案的意思轉述為「產品要設定元件的值走元件參數、不覆寫 token」—— 這是 AI 寫在選項文件裡的寫法,不是 user 原話,見 token-system.spec.md「誰可以讀」第一條;【AI 推導 2026-11-15】product 填 no、把 helper 當參數)"
+      "why": "清單列前綴槽寬(ItemPrefix 讀,沒設 = auto):跨元件的設定點 —— item-anatomy 的公開 helper getUniformPrefixSlotStyle 寫(頭像槽 20 / 24 / 24)、Sidebar 混排圖示與頭像時用 :has() 寫(DataTable 欄位顯示面板原本寫 16px = 拖曳把手 / 鎖頭的寬,0.1.0-beta.160 起改用 SortableListItem、槽 auto 即 16,不再寫)。拿掉 item-anatomy 就沒有意義 → item-anatomy 的值。2026-11-15 前沒有登記:每個讀寫的資料夾自己也有宣告,閘 C1 看不到跨資料夾傳值(稽核 P14 / P23 第 4 個盲點,C1 同日補上)。產品不直接寫名字,要設定就呼叫公開 helper(user 2026-11-10 token 第 4 題選甲;甲案的意思轉述為「產品要設定元件的值走元件參數、不覆寫 token」—— 這是 AI 寫在選項文件裡的寫法,不是 user 原話,見 token-system.spec.md「誰可以讀」第一條;【AI 推導 2026-11-15】product 填 no、把 helper 當參數)"
     },
     {
       "match": "--surface-chrome-slot-h",
