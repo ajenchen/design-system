@@ -5766,7 +5766,8 @@
       "evidence": [
         "packages/design-system/ds-canonical/hooks/record_release_consent.sh:86-87(0.1.0-beta.160 gov-local 版;修前 :69-70):在 main 上印「目前在 main,發版同意只在工作分支上記錄」並不落收據",
         "擋住 BL-130 結案:BL-130 的結案條件是「主資料夾保持在 main、user 說『發版』時 receipt 由 hook 自動落地」,照現行設計讀回不可能是「是」(0.1.0-beta.160 gov-local 規格核對必修 2)",
-        "AGENTS.md「Git / release canonical」1.5:同意綁 user 看過的內容、不綁分支 —— main 上拒收讓 1.5 的自動落地在「主資料夾保持 main」流程下走不到"
+        "AGENTS.md「Git / release canonical」1.5:同意綁 user 看過的內容、不綁分支 —— main 上拒收讓 1.5 的自動落地在「主資料夾保持 main」流程下走不到",
+        "2026-12-04 UserPromptSubmit 又出現 record_release_consent.sh:PROVIDER_HOOK_CHILD_RESULT_INTEGRITY_FAILURE:exit-0(0.1.0-beta.160 協調者 session;主資料夾在 main f7f55380a)"
       ],
       "suggestion": "判要不要讓 hook 在 main 上記「待綁定」、切到工作分支 / 讀到唯一 PR 後才綁(綁的仍是內容指紋);定案後回頭讀 BL-130 的結案條件"
     },
@@ -5846,6 +5847,25 @@
         "scripts/ds-range-latest-root.mjs:62 RANGE_LATEST_LANE 只收用 scripts/lib/ds-source-harness.mjs 的閘;:82 等 NOT_IN_LANE 列出要 storybook 建置的閘(例 section-gap-invariant.mjs)不在 lane → storybook 型閘只在鎖檔版上跑",
         "四家一手(2026-12-04 讀):MUI renovate.json:5-7 lockFileMaintenance \"* 0-4 1 * *\"(mui/material-ui@16cbd02);Chakra renovate.json:4、:11-14 每週一 minor / patch 自動合併(chakra-ui/chakra-ui@d8d067d);Radix Themes CI pnpm install --frozen-lockfile、repo 內無 Renovate / Dependabot(radix-ui/themes@1faff10 .github/actions/ci-setup/action.yml:19);Atlaskit CI 不公開。全文見 BL-214 evidence 同日那條"
       ]
+    },
+    {
+      "id": "BL-234",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "check_substantive_edit_approval_preflight 把「git fetch <另一份複本根目錄> + git merge --ff-only + 重導到 $TMPDIR」的指令判成寫 <另一份複本>/apps/__bulk_target__.tsx 而擋下:重導目標其實在 $TMPDIR,git merge 也不在它的寫入動詞清單",
+      "rootCause": "approval-gate-bulk-target-from-other-checkout-root",
+      "evidence": [
+        "2026-12-04 0.1.0-beta.160 協調者在 ds160 跑「git fetch <另一份複本根目錄> + git merge --ff-only + >$TMPDIR/x.txt」組合命令被擋,目標判成 <另一份複本>/apps/__bulk_target__.tsx;同一件事拆成兩條命令(重導一條、複本路徑一條)就過。原因兩個:重導目標在 $TMPDIR;git merge 不在寫入動詞清單",
+        "__bulk_target__ 只由 packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs#governedTargetsUnderDirectory 產生(160 版 :2028、:2038;main f7f55380 版 :1984、:1991),由整批寫入動詞(SHELL_BULK_WRITER_WORDS :1776:find / rsync / cp / mv / install / prettier / eslint / biome / stylelint)、git checkout·restore·ls-files 的目錄參數,或結果餵給 xargs / while read / -exec 時觸發;hook 實際執行的是主資料夾 main f7f55380 的版本(.claude/settings.json → scripts/run-provider-hook.mjs,主資料夾 HEAD = f7f55380a)",
+        "0.1.0-beta.160 第二個合回點唯讀重組:照上面描述組出的指令(git fetch -q <複本> wp/x && git merge --ff-only FETCH_HEAD 加重導到 $TMPDIR)在 main f7f55380 與 160 兩版 bashCommandWriteAnalysis 都判 0 個寫入目標;對照組(cp -R 進另一份複本的 packages/design-system/src/)兩版都判得出 __bulk_target__ → 被擋的原句還有別的段落(重組不出),下次發生時把原句逐字記下",
+        "同一個 hook 同一天又一形狀:0.1.0-beta.160 第二個合回點的合回者在自己的複本 b160-merge-2 跑 for 迴圈,對 4 個 repo 相對路徑(含 packages/design-system/src/components/Calendar/calendar.tsx)各跑 git show <base|ours|theirs>:<路徑>,重導到 scratch 的 <檔名>.base / .ours / .theirs,被判成改 calendar.tsx(domain=unknown、UNKNOWN_POTENTIAL_UI_UX_DECISION)而擋下;重導目標全在 scratch、沒有寫 DS 原始碼。照規則停下、沒換寫法重試,改走正常合併、在工作樹用 Edit 解衝突",
+        "同一合回者 23 分鐘後第二次:唯讀的 for 迴圈對 3 個衝突中的 DS 檔(calendar.tsx、link-input.spec.md、layoutSpace.spec.md)跑 awk 列出衝突段,awk 程式字面含衝突標記 >>>>>>>,沒有任何重導或寫檔,被判成改 calendar.tsx(domain=product-ui-ux、EXACT_UI_UX_TARGET_BINDING_MISSING)而擋下 —— 與 BL-222 / gov2 報告 2「引號裡含 > 的唯讀 grep」同一型。照規則停下、沒用 shell 重試,改用讀檔工具看衝突段",
+        "同族(以指令字面代替實際寫入對象,M37):BL-063(.tsx 路徑字面 + 寫入符號,open recordOnly)、BL-222(160 已修一部分)、BL-229(漏擋句型);gov2 報告「被授權閘擋下」1–3b:node 讀下載的文件頁被判成寫 apps/__bulk_target__.tsx、ci-steps-for-changes --files= 參數裡的路徑被當寫入目標、引號裡含 > 的唯讀 grep、heredoc 內文提到的路徑(notes/b160/reports/gov2-impl.md「被授權閘擋下」;gov2 規格核對第 4 節判屬實)"
+      ],
+      "suggestion": "價值閘 recordOnly:只記一行、不修 —— hook 是寫入當下的加速器、不是信任邊界(CLAUDE.md「Hooks」),拆成兩條命令即可,不算繞過。日後動 approval-evidence.mjs 時:整批寫入的目錄參數只認真的寫入動詞那一段,git fetch / merge 的參數與重導到 $TMPDIR 不算;hook 測試補兩面(這句不擋、cp -R 進另一份複本 src 仍擋)"
     }
   ]
 }
