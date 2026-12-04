@@ -2540,7 +2540,7 @@ jobs:
     # 相依:ffmpeg、python3-numpy、python3-pil 從 Ubuntu 簽章過的套件庫裝(同 container-closed-git 的 apt 做法;不從 PyPI 裝,
     # 沒有新的未鎖版本來源)。牆鐘(估,首次 CI 讀回後改成實測):準備約 3 分(簽出 / Node / 安裝 / apt / Chromium)、
     # 不開瀏覽器的自測約 1.5 分(本機 67 秒)、實拍四段 + 突變一段約 1600 張 3 倍影格 + 判定,約 6–12 分、
-    # 版面體檢只讀的四段 1 倍實拍(各 80 格)約 1 分、引擎 golden(兩次準備 + 新舊各 30 張定格 + 直式 4 張 + 對照組 2×3 張)約 3–5 分
+    # 版面體檢只讀的四段 1 倍實拍(各 88 格)約 1 分、引擎 golden(兩次準備 + 新舊各 30 張定格 + 直式 4 張 + 對照組 2×3 張)約 3–5 分
     # → 合計約 15–23 分,上限 25(讀回若逼近上限,golden 那一步整步搬成自己的 job,照 verify-browser-sweeps 拆 job 的先例)。
     name: Verify browser(product film skill real capture + media self-tests)
     runs-on: ubuntu-24.04

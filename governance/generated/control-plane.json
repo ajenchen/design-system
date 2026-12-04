@@ -1623,7 +1623,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:b2ac41d2008b69396e7c614bb9e61489a6e2a4d8d31eabbce1f2d29e83a927c3",
+      "hash": "sha256:2eb05d67ffe26ed2d10197924172a2c1d7a7931b3ebcc7fd560baaacc008208c",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
