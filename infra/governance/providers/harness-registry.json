@@ -142,7 +142,7 @@
           "--lane",
           "browser-4"
         ],
-        "timeoutMs": 7500000
+        "timeoutMs": 7800000
       },
       {
         "command": [

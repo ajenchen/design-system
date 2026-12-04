@@ -177,8 +177,8 @@ const runOn = async (browser, breakName, only) => {
         return { id: row.dataset.treeRow, n: menus.length, name: menus[0]?.getAttribute('aria-label') ?? null, tab: menus[0]?.tabIndex ?? null }
       })
     }, DRAG.tree)
-    ck('A-auto', 'A-auto 沒有自己動作的列(「拖曳排序」每一列)各有一顆 DS 補的 ⋯,讀屏名「更多動作」、不在 Tab 路上',
-      auto.length === 8 && auto.every((r) => r.n === 1 && r.name === '更多動作' && r.tab === -1), JSON.stringify(auto))
+    ck('A-auto', 'A-auto 沒有自己動作的列(「拖曳排序」每一列)各有一顆 DS 補的 ⋯,讀屏名「更多操作」、不在 Tab 路上',
+      auto.length === 8 && auto.every((r) => r.n === 1 && r.name === '更多操作' && r.tab === -1), JSON.stringify(auto))
     await open(WIKI, 'meeting-notes')
     const own = await page.evaluate((treeSel) => {
       const tree = document.querySelector(treeSel)

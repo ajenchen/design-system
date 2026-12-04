@@ -140,7 +140,8 @@ const DEFAULT_MOVE_ACTIONS: readonly TreeMoveAction[] = ['up', 'down', 'inside',
 const NO_MOVE_ACTIONS: readonly TreeMoveAction[] = []
 const MOVE_ACTION_KEY: Record<TreeMoveAction, RovingReorderKey> = { up: 'ArrowUp', down: 'ArrowDown', inside: 'ArrowRight', out: 'ArrowLeft' }
 // 搬移項與 ⋯ 鈕的字:I18nProvider `tree-view.<鍵>` 可換(鍵要寫成字面值,目錄 lib/i18n/i18n-label-catalog.ts 由原始碼的 t() 機械讀出)。
-// 四項的字 = user 2026-12-04 定案乙那張選項表的字(tree-view.spec.md「點得到的替代路徑」);⋯ 的讀屏名同本元件範例「列上的動作」的「更多動作」。
+// 四項的字 = user 2026-12-04 定案乙那張選項表的字(tree-view.spec.md「點得到的替代路徑」);⋯ 的讀屏名同本元件範例「列上的動作」的「更多操作」
+// (= 全 DS 的 ⋯ 預設讀屏名:Calendar `toolbarMore`、DataTable `rowMoreActions`;英文同為 More actions)。
 function useMoveMenuText(): { items: Record<TreeMoveAction, string>; more: string } {
   const { t } = useI18n()
   return React.useMemo(() => ({
@@ -150,7 +151,7 @@ function useMoveMenuText(): { items: Record<TreeMoveAction, string>; more: strin
       inside: t('tree-view', 'moveInside', '移入上一個資料夾'), // i18n-allow: DS 預設選單字
       out: t('tree-view', 'moveOut', '移出到上一層'), // i18n-allow: DS 預設選單字
     },
-    more: t('tree-view', 'moreActions', '更多動作'), // i18n-allow: DS 預設讀屏名 / Tooltip
+    more: t('tree-view', 'moreActions', '更多操作'), // i18n-allow: DS 預設讀屏名 / Tooltip
   }), [t])
 }
 
@@ -2071,7 +2072,7 @@ TreeItem.displayName = 'TreeItem'
  * ```tsx
  * <TreeItem id={doc.id} label={doc.title} inlineActionsSlot={
  *   <DropdownMenu>
- *     <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" overlayTrigger /></DropdownMenuTrigger>
+ *     <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger /></DropdownMenuTrigger>
  *     <DropdownMenuContent align="end">
  *       <DropdownMenuItem onSelect={() => copyLink(doc)}>複製連結</DropdownMenuItem>
  *       <TreeItemMoveItems />

@@ -437,7 +437,7 @@ function StepFixtureTree({ name, label, initial, stepNavigation = true, expandOn
   )
 }
 
-const fixtureMore = { icon: MoreVertical, label: '更多動作', onClick: () => {} }
+const fixtureMore = { icon: MoreVertical, label: '更多操作', onClick: () => {} }
 
 export const StepNavigationContract: Story = {
   name: '步驟導覽契約夾具',
@@ -636,14 +636,14 @@ export const WithCheckboxKeyboardContract: Story = {
 }
 
 // ── Row actions + keyboard route(2026-09-25 總帳 B9)──────────────────
-// 列上的「更多動作」「新增頁面」:平常隱藏、滑過或鍵盤焦點在這一列時出現;
+// 列上的「更多操作」「新增頁面」:平常隱藏、滑過或鍵盤焦點在這一列時出現;
 // 鍵盤走法 = ↑↓ 換列、→ 進這一列的按鈕、← 回列、Tab 一下離開整棵樹(SSOT:tree-view.spec.md「鍵盤導覽」)。
 
 /** 鍵盤路線夾具用的樹:按鈕執行後把動作寫在下方讀數,play 用它驗證「Enter 執行按鈕自己的動作、焦點留在按鈕」。只在 test-only 那一則用 */
 const RowActionsContractTree = () => {
   const [lastAction, setLastAction] = React.useState<string | null>(null)
   // 資料夾:⋯ + ＋;檔案:⋯(tree-view.spec.md「Uniform 規則」:⋯ 全部都有、＋ 同類型統一)
-  const more = (name: string) => ({ icon: MoreVertical, label: '更多動作', onClick: () => setLastAction(`更多動作 —「${name}」`) })
+  const more = (name: string) => ({ icon: MoreVertical, label: '更多操作', onClick: () => setLastAction(`更多操作 —「${name}」`) })
   const add = (name: string) => ({ icon: Plus, label: '新增頁面', onClick: () => setLastAction(`新增頁面 —「${name}」`) })
   return (
     // 樹 ↔ 它下方的動作讀數 = tight(控件 → 它的讀數,layoutSpace.spec.md 規則 3);前後兩顆 sr-only 鈕絕對定位、不佔版位
@@ -670,7 +670,7 @@ const RowActionsContractTree = () => {
   )
 }
 
-// 列上動作的鍵盤路線(test-only;讀者看的「列上的動作」不帶 play、不留鍵盤焦點,「更多動作」是真的選單 —— 稽核 M033)
+// 列上動作的鍵盤路線(test-only;讀者看的「列上的動作」不帶 play、不留鍵盤焦點,「更多操作」是真的選單 —— 稽核 M033)
 export const RowActionsKeyboardContract: Story = {
   name: '列上的動作 — 鍵盤路線',
   tags: ['test-only'],
@@ -681,7 +681,7 @@ export const RowActionsKeyboardContract: Story = {
     docs: {
       description: {
         story:
-          '每一列的「更多動作」「新增頁面」平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
+          '每一列的「更多操作」「新增頁面」平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
           '鍵盤:Tab 進到樹(落在選中的那一列)→ ↑↓ 換列 → → 進這一列的按鈕,→ / ← 在按鈕之間走,第一顆再按 ← 回到列;' +
           '收著的資料夾按 → 先展開,已展開的資料夾再按 → 才進按鈕。不論停在列上或按鈕上,Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上。',
       },
@@ -724,7 +724,7 @@ export const RowActionsKeyboardContract: Story = {
     await userEvent.keyboard('{ArrowRight}')
     await expect(prdMore).toHaveFocus()
     await userEvent.keyboard('{Enter}')
-    await expect(canvas.getByText('最近一次動作:更多動作 —「付款流程改版 PRD」')).toBeInTheDocument()
+    await expect(canvas.getByText('最近一次動作:更多操作 —「付款流程改版 PRD」')).toBeInTheDocument()
     await expect(prdMore).toHaveFocus()
     await userEvent.tab()
     await expect(after).toHaveFocus()
@@ -761,9 +761,9 @@ export const RowActionsKeyboardContract: Story = {
 }
 
 // ── 列上的動作(讀者看的版本)────────────────────────────────────────────
-// 知識庫的文件樹:每一列的「更多動作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁並展開。
+// 知識庫的文件樹:每一列的「更多操作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁並展開。
 // 平常隱藏、滑過或鍵盤焦點在這一列時出現;鍵盤路線見 docs 說明,自動驗證在 test-only「列上的動作 — 鍵盤路線」。
-// 「更多動作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton + overlayTrigger,
+// 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton + overlayTrigger,
 // 同 Breadcrumb 折疊 ⋯ / DataTable 欄位選單),圖示、尺寸、滑過底色與 inlineActions 那顆同一個 primitive。
 interface DocNode { id: string; label: string; children?: DocNode[] }
 const DOC_TREE_SEED: DocNode[] = [
@@ -797,10 +797,10 @@ function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDupl
         <Tooltip>
           <DropdownMenuTrigger asChild>
             <TooltipTrigger asChild>
-              <ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" overlayTrigger />
+              <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
             </TooltipTrigger>
           </DropdownMenuTrigger>
-          <TooltipContent>更多動作</TooltipContent>
+          <TooltipContent>更多操作</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end">
           <DropdownMenuItem startIcon={Link2} onClick={copyLink}>複製連結</DropdownMenuItem>
@@ -855,7 +855,7 @@ export const RowActions: Story = {
     docs: {
       description: {
         story:
-          '每一列的「更多動作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁。兩顆平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
+          '每一列的「更多操作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁。兩顆平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
           '鍵盤:Tab 進到樹(落在選中的那一列)→ ↑↓ 換列 → → 進這一列的按鈕,→ / ← 在按鈕之間走,第一顆再按 ← 回到列;' +
           '收著的資料夾按 → 先展開,已展開的資料夾再按 → 才進按鈕。不論停在列上或按鈕上,Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上。',
       },
@@ -1115,10 +1115,10 @@ function WikiPageMenu({ page, onDuplicate, defaultOpen }: { page: WikiPage; onDu
       <Tooltip>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>
-            <ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" overlayTrigger />
+            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
           </TooltipTrigger>
         </DropdownMenuTrigger>
-        <TooltipContent>更多動作</TooltipContent>
+        <TooltipContent>更多操作</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
         <DropdownMenuItem startIcon={Link2} onClick={copyLink}>複製連結</DropdownMenuItem>
