@@ -518,7 +518,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       // - 單月 navLayout="after":年月標題靠左、‹ › 包在同一個容器裡排在標題之後、一起靠右 —— 鍵盤 Tab 順序 = 看到的順序(標題 → ‹ → ›)。
       //   react-day-picker v9.14.0 原文「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」
       //   (src/types/props.ts L228-241)。2026-12-04 前單月用 "around"(‹ 在左、› 在右、年月置中)。
-      // - 多月並排 navLayout="around":‹ 在第一張左上、› 在最後一張右上、每張年月置中 —— 多月不跟單月改(停下點,AI 查證後維持現狀,
+      // - 多月並排 navLayout="around":‹ 在第一張左上、› 在最後一張右上、每張年月置中 —— 多月不跟單月改(2026-12-04 user 定案,
       //   依據見 spec 同節);"after" 在多月只把兩顆放在最後一張後面,第一張就沒有 ‹。
       navLayout={singleMonth ? 'after' : 'around'}
       // 根**不帶內距**:內距搬到每一張月曆自己身上(見下方 `month`)。
