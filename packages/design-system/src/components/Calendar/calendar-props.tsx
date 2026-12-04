@@ -229,8 +229,17 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   viewWeek: string
   viewDay: string
   viewAgenda: string
-  /** 檢視切換鈕組(SegmentedControl)的讀屏名稱 */
+  /** 檢視切換鈕組(SegmentedControl)的讀屏名稱;窄時換成下拉鈕,選單的名稱也是它 */
   viewSwitch: string
+  /**
+   * 檢視切換窄時換成的下拉鈕的讀屏名稱,收到目前的檢視名(2026-12-04 D14)。「目前值, 控件名」的順序照 Primer SegmentedControl 下拉版
+   * `aria-label={ariaLabel && \`${getChildText(selectedChild)}, ${ariaLabel}\`}`
+   * (https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/SegmentedControl/SegmentedControl.tsx#L167-L172):
+   * 按鈕上看得到的字在名稱開頭(WCAG 2.5.3 Label in Name)
+   */
+  viewSwitchMenu: (viewName: string) => string
+  /** 工具列末端「…」的讀屏名稱(窄到「新事件」收進去時才出現;2026-12-04) */
+  toolbarMore: string
   /** 週 / 日 / 議程工具列 ‹ › 的讀屏名稱(月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`) */
   weekPrev: string
   weekNext: string
@@ -291,6 +300,9 @@ const DEFAULT_LABELS: CalendarLabels = {
   viewDay: '日',
   viewAgenda: '議程',
   viewSwitch: '檢視',
+  // 2026-12-04 加(窄寬:檢視切換換成下拉鈕、「新事件」收進「…」)【字串 AI 推導;「更多操作」同 action-bar.stories.tsx 標題列的「…」】
+  viewSwitchMenu: (viewName) => `${viewName},檢視`,
+  toolbarMore: '更多操作',
   weekPrev: '上一週',
   weekNext: '下一週',
   dayPrev: '前一天',
@@ -408,6 +420,18 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    * 命名:子部位前綴 `title` + 本 DS 既有的「換語意標籤」寫法 `as`(InlineEdit `as`,`inline-edit.tsx#InlineEditProps`)。
    */
   titleAs?: 'h1' | 'h2' | 'h3'
+
+  /**
+   * 工具列期間標題的下限(px;預設 `160`,calendar.spec.md「工具列」標題條)。標題是工具列裡唯一可壓縮的項目:空間不夠時它先縮到這個寬、
+   * 縮到了按鈕才開始收(檢視切換換成下拉鈕 → 「新事件」收進「…」);比這個寬長的標題截斷、出完整文字提示。
+   * 下限的原則(user 2026-12-04 D13,逐字見 action-bar.spec.md 第七節「搜尋框 / 標題」下限列):越小越好,取「這個寬顯示出來的內容在這個情境還能接受」;
+   * 內容越可控、越短,下限可以越小 —— 行事曆的標題可預測(最長是跨年週「2026年12月至2027年1月」),產品依自己的語系與檢視調。
+   * 標題本身沒有保護用的下限(任何寬都畫得出來,只是截斷),所以這個值就是有效下限,可以比預設小(props-naming.md 尺寸表「子部位的下限」)。
+   * 命名:子部位前綴 `title`(同 `titleAs`)+ DS 上下限的名字 `minWidth`(props-naming.md「尺寸參數」);
+   * Ant Design Table 欄位 `minWidth`「Min width of this column」(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/index.en-US.md#L226)、
+   * Adobe React Spectrum style props `minWidth`(https://react-spectrum.adobe.com/react-spectrum/styling.html)。
+   */
+  titleMinWidth?: number
 
   /**
    * 自訂事件方塊的內容。每一段呼叫一次:跨日長條換週切開、被「+N」切開時,同一筆事件會收到好幾次,第二個參數 `segment` 說明這一段的

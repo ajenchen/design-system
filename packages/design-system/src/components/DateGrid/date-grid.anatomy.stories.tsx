@@ -412,7 +412,7 @@ export const SizeMatrix = {
               <Td mono>月份 caption</Td>
               <Td mono>h 24px</Td>
               <Td mono>h-field-xs</Td>
-              <Td>單行置中,nav 按鈕從兩側 absolute 貼齊</Td>
+              <Td>單行。單月:年月靠左、‹ › 兩顆相鄰一起靠右;多月並排:年月置中、‹ 在第一張左、› 在最後一張右(date-grid.spec.md「Nav button canonical」)</Td>
             </tr>
             <tr>
               <Td mono>Nav 按鈕</Td>

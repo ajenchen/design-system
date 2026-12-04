@@ -157,6 +157,9 @@ export const EN_US_LABELS = {
     viewMonth: 'Month',
     viewNav: (viewName) => `${viewName} calendar navigation`,
     viewSwitch: 'View',
+    // 窄寬的檢視下拉鈕:照 Primer SegmentedControl dropdown 的 `${selected}, ${ariaLabel}`【AI 推導】
+    viewSwitchMenu: (viewName) => `${viewName}, View`,
+    toolbarMore: 'More actions',
     viewWeek: 'Week',
     weekGrid: (title) => `Week calendar, ${title}`,
     weekNext: 'Next week',

@@ -479,7 +479,10 @@ export const LoadingWhileSwitchingMonth: Story = {
 const CALENDAR_PAGE_MAIN_MIN_WIDTH = 360
 // `headerActions` = 頁面標頭右邊的頁面操作(例:整個產品共用的「建立」;PageHeader `actions`)。
 // `flush` = 主區裡的月曆貼邊(預設,與傳給 Calendar 的 flush 一致);false = 不貼邊、有框,主區左右下給 loose(calendar.spec.md「外殼」四周距離)。
-function CalendarPage({ frameWidth, headerActions, flush = true, children }: { frameWidth?: number; headerActions?: React.ReactNode; flush?: boolean; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
+// `columns` = 主區裡是「行事曆頁自己的左欄 + 行事曆」並排(貼邊):主區上方不給 tight,由各欄自己給 —— 左欄的分隔線是版面切分的線,
+// 要從頁首底線開始(action-bar.spec.md「分隔線幾何」:版面切分的 divider 兩側零 gap、貼齊版面);右邊行事曆照舊上 tight,
+// 左欄上方對齊工具列中線(calendar-parts.spec.md「導覽小月曆」頂部對齊)。2026-12-04 前左欄也在主區的 tight 裡,直線離頁首底線 12 / 16。
+function CalendarPage({ frameWidth, headerActions, flush = true, columns = false, children }: { frameWidth?: number; headerActions?: React.ReactNode; flush?: boolean; columns?: boolean; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
   const [activeId, setActiveId] = React.useState<string>('calendar')
   const [canvas, setCanvas] = React.useState<HTMLDivElement | null>(null)
   const shell = (
@@ -496,7 +499,7 @@ function CalendarPage({ frameWidth, headerActions, flush = true, children }: { f
             不貼邊:月曆有框(bounded),主區左右下給 loose(同檔「四周距離」:元件不帶外距,由容器給)。
             上方兩種都 = tight:頁面標頭(ChromeHeader)底下第一個東西是月曆工具列的按鈕 = layoutSpace.spec.md 規則 2 表 element 那一列 → tight
             (格子區的框在工具列下面,不套第 1 列的 loose)。2026-11-29 前是 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px)。 */}
-        <div className={flush ? 'h-full pt-[var(--layout-space-tight)]' : 'h-full pt-[var(--layout-space-tight)] px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
+        <div className={columns ? 'h-full' : flush ? 'h-full pt-[var(--layout-space-tight)]' : 'h-full pt-[var(--layout-space-tight)] px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
       </AppShell>
     </SidebarProvider>
   )
@@ -678,7 +681,8 @@ function ProjectTasksCalendar() {
           {/* 可配置的資料操作:text + pressed(套用了就維持按下的樣子;action-bar.spec.md「可配置資料操作」),同 DataTable 工具列的篩選鈕 */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={mineOnly} />
+              {/* shrink-0:產品自己加的按鈕也是工具列的直屬子項,同樣不得被擠(標題是唯一可壓縮的項目,action-bar.spec.md 第七節) */}
+              <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={mineOnly} className="shrink-0" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuCheckboxItem checked={mineOnly} onCheckedChange={(checked) => setMineOnly(checked === true)}>
@@ -690,7 +694,7 @@ function ProjectTasksCalendar() {
           {/* 全域溢出放在最右(action-bar.spec.md「溢出選單」末端溢出) */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={MoreHorizontal} aria-label="更多" />
+              <Button variant="text" size="sm" iconOnly startIcon={MoreHorizontal} aria-label="更多" className="shrink-0" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem startIcon={Download} onSelect={() => toast({ variant: 'success', title: '已匯出 Orion 專案.ics' })}>匯出成 .ics</DropdownMenuItem>
@@ -977,13 +981,20 @@ export const WorkspaceEventSources: Story = {
  * 左欄寫法照 sidebar.spec.md「路徑 A」的程式給法(寬至少 Sidebar 預設寬、由小月曆撐開;不是子頁選單,外層是一般容器、不套 nav;與內容之間的線由這一欄畫;Provider 只給分組標題要的 context)。
  * 小月曆與主行事曆讀寫同一份基準日:點小月曆某天 → 主行事曆換到含那天的期間;主行事曆按 ‹ › / 今天 → 小月曆跟著換月。
  */
+// 左欄上方內距 = 工具列中線 − 小月曆年月列中線(calendar-parts.spec.md「導覽小月曆」頂部對齊;D15 乙,user 2026-12-04「其他題目沒問題」):
+// 工具列中線 = 頁首底下 tight + sm 控件高 / 2(calendar.spec.md「外殼」四周距離、「工具列」一列 sm);
+// 年月列中線 = 小月曆內距(DateGrid 每張月曆的 `--item-px`,沒設時 `--field-px`)+ 年月列高 h-field-xs / 2。
+// 標準密度 12 + 14 − 12 − 12 = 2、寬鬆密度 16 + 16 − 12 − 12 = 8;全用 token 寫,密度切換自動跟、不寫死數字。
+const SIDE_COLUMN_TOP_INSET = 'pt-[calc(var(--layout-space-tight)_+_var(--field-height-sm)_/_2_-_var(--item-px,var(--field-px))_-_var(--field-height-xs)_/_2)]'
+
 function SidebarNavigatorCalendar() {
   const [referenceDate, setReferenceDate] = React.useState(now)
   const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
   return (
     <div className="flex h-full min-h-0">
-      {/* 欄寬至少 Sidebar 寬、由小月曆撐開(自然寬標準 244 / 寬鬆 272,格子固定不縮;calendar-parts.spec.md「導覽小月曆」放哪、多寬) */}
-      <div className="flex min-w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider">
+      {/* 欄寬至少 Sidebar 寬、由小月曆撐開(自然寬標準 244 / 寬鬆 272,格子固定不縮;calendar-parts.spec.md「導覽小月曆」放哪、多寬)。
+          分隔線從頁首底線開始(主區上方不給內距,見 CalendarPage `columns`);上方內距讓小月曆的年月列與右邊工具列同一條中線 */}
+      <div data-calendar-side-column="" className={`flex min-w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider ${SIDE_COLUMN_TOP_INSET}`}>
         {/* 語系、今天與主行事曆傳同一份(calendar-parts.spec.md「導覽小月曆」語系那列) */}
         <CalendarDateNavigator referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} today={now} locale={LOCALE} />
         {/* 來源清單不撐寬左欄(w-0 min-w-full:不算進欄的內容寬、再撐滿欄寬),名稱過長照列的規則截斷 */}
@@ -1004,7 +1015,8 @@ function SidebarNavigatorCalendar() {
           </SidebarGroup>
         </SidebarProvider>
       </div>
-      <div className="min-w-0 flex-1">
+      {/* 右邊行事曆:頁首底下第一個東西是工具列的按鈕 → 上方 tight(calendar.spec.md「外殼」四周距離;原本由主區給,這一則改由這一欄自己給) */}
+      <div className="min-w-0 flex-1 pt-[var(--layout-space-tight)]">
         <CalendarDemo
           flush
           referenceDate={referenceDate}
@@ -1037,7 +1049,7 @@ export const SidebarDateNavigatorAndSources: Story = {
     },
   },
   render: () => (
-    <CalendarPage>
+    <CalendarPage columns>
       {() => <SidebarNavigatorCalendar />}
     </CalendarPage>
   ),

@@ -169,6 +169,8 @@
     "test:dropdown-menu-keyboard": "node scripts/test-dropdown-menu-keyboard-invariant.mjs && node scripts/dropdown-menu-keyboard-invariant.mjs && node scripts/dropdown-menu-keyboard-invariant.mjs --selftest",
     "test:disabled-reason": "node scripts/disabled-reason-invariant.mjs && node scripts/disabled-reason-invariant.mjs --selftest",
     "test:calendar-toolbar-parts": "node scripts/calendar-toolbar-parts-invariant.mjs && node scripts/calendar-toolbar-parts-invariant.mjs --selftest",
+    "test:date-grid-header": "node scripts/date-grid-header-invariant.mjs && node scripts/date-grid-header-invariant.mjs --selftest",
+    "test:calendar-side-column-align": "node scripts/calendar-side-column-align-invariant.mjs && node scripts/calendar-side-column-align-invariant.mjs --selftest",
     "test:header-tabs-slot-invariants": "node scripts/header-tabs-slot-invariants.mjs",
     "test:menu-message-row": "node scripts/menu-message-row-invariant.mjs",
     "test:data-table-pinned-resize": "node scripts/data-table-pinned-resize-invariant.mjs --selftest && node scripts/data-table-pinned-resize-invariant.mjs",

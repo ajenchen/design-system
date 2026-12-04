@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 43 個 componentKey、430 個鍵(其中 68 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 43 個 componentKey、432 個鍵(其中 69 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -96,7 +96,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `boolean-value` | `false` · `true` |
 | `breadcrumb` | `navigation` · `showCollapsed` |
 | `bulk-action-bar` | `ariaLabel` · `clear` · `count()` · `hiddenSuffix()` |
-| `calendar` | `addEventSource` · `agenda()` · `agendaEmpty` · `agendaNext()` · `agendaPrev()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailLocation` · `detailLocationPlaceholder` · `detailTime` · `detailTitle` · `event()` · `goToDay()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
+| `calendar` | `addEventSource` · `agenda()` · `agendaEmpty` · `agendaNext()` · `agendaPrev()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailLocation` · `detailLocationPlaceholder` · `detailTime` · `detailTitle` · `event()` · `goToDay()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `toolbarMore` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewSwitchMenu()` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
 | `carousel` | `dotsLabel` · `goToSlide()` · `next` · `previous` · `regionLabel` · `slideLabel()` |
 | `chip` | `overflowMenu()` · `scrollLeft` · `scrollRight` |
 | `coachmark` | `ariaLabel` · `doneLabel` · `finish` · `kindNewFeatures` · `kindTips` · `next` · `previous` · `skip` · `step()` |

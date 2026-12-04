@@ -57,6 +57,7 @@ SegmentedControl 是**互斥多選一的 compact control**——從 2–5 個選
 | 切換的是 container 結構（整塊 view 有自己的 header / toolbar / filters）| `Tabs` | 見下「與 Tabs 的分界」 |
 | 選項需要描述文字 / 複雜排版 | `RadioGroup` | compact control 不支援多行內容 |
 | 頁碼導覽（大量資料翻頁） | `Pagination` | 位置導覽非互斥選值——頁數動態、可摺疊、數字無語意（見 `../Pagination/pagination.spec.md` 近親分界） |
+| 工具列變窄、分段放不下(寬的時候仍是分段) | 寫著目前值的選單鈕:`Button tertiary` + `ChevronDown`,點開 `DropdownMenu` 單選(RadioItem);寬回來變回分段 | 分段不捲動、不收進「…」(下方「規模限制」);即時生效的設定用 DropdownMenu 單選、不用表單的 `Select`(`../DropdownMenu/dropdown-menu.spec.md` RadioItem)。工具列裡怎麼量、第幾階換 → `../../patterns/action-bar/action-bar.spec.md` 第七節「列裡有單選分段時」(2026-12-04 D14,現行使用者 Calendar 工具列) |
 
 ---
 
@@ -172,7 +173,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 ### 常見誤解
 
 **誤解**：「label 長度差異大時不該撐滿，會視覺失衡」。
-**事實**：撐滿永遠等分空間，各 item 視覺上等寬，不存在「短 label 周圍空白失衡」的問題。唯一需要留意的是：若 label 太長導致在狹小容器內被截斷，那是 **content overflow**（應該換 Select / 減少選項），不是撐不撐滿的問題。
+**事實**：撐滿永遠等分空間，各 item 視覺上等寬，不存在「短 label 周圍空白失衡」的問題。唯一需要留意的是：若 label 太長導致在狹小容器內被截斷，那是 **content overflow**（應該換 Select / 減少選項），不是撐不撐滿的問題。工具列裡「寬的時候放得下、變窄才放不下」不是選錯元件 —— 窄時換成寫著目前值的選單鈕(上方「何時不用」工具列變窄那列)。
 
 ---
 

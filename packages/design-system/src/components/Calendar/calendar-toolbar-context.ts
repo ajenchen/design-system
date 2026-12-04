@@ -6,6 +6,14 @@ import * as React from 'react'
 export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
 
 /**
+ * 工具列的操作零件(導覽區、檢視切換 / 下拉鈕、新事件、末端「…」)各自不縮(2026-12-04 user 抓到「新事件」被擠扁:Button sm 的 `min-w-14`
+ * 取代了內容寬的自動下限,沒有 shrink-0 就會被擠到 56、字跑出按鈕)。規則 = action-bar.spec.md 第七節「搜尋框 / 標題」:標題是列裡唯一可壓縮的項目、
+ * 操作群 `shrink-0`;行事曆的零件是工具列容器的直屬子項(收合 hook 要求),沒有包一層操作群,所以每一顆各自 `shrink-0`。
+ * 閘 scripts/calendar-toolbar-parts-invariant.mjs NW10(每顆零件寬 = 不受擠時的寬、內容不超出)。
+ */
+export const TOOLBAR_ITEM_NO_SHRINK = 'shrink-0'
+
+/**
  * `views` 的一項:檢視名,或帶停用與原因的寫法(BL-096,2026-12-01)。停用的項目照畫在檢視切換裡、不能切過去;
  * 給了 `disabledReason` 的方向鍵停得到、滑過與聚焦出原因、讀屏念得到(規則 segmented-control.spec.md「狀態 › disabled」)。
  * 參數名沿用 SegmentedControlItem / DropdownMenuItem 的 `disabled` + `disabledReason`。
@@ -47,6 +55,18 @@ export interface CalendarToolbarContextValue {
   viewNames: Record<CalendarView, string>
   viewSwitchName: string
   onViewChange: (view: CalendarView) => void
+  /**
+   * 工具列收合(calendar.spec.md「工具列」窄寬那條;action-bar.spec.md 第七節):工具列容器是 `useOverflowCollapse` 的容器,
+   * 檢視切換與「新事件」把自己註冊給它(標題不註冊:它是列裡唯一可壓縮的項目,hook 以它的下限計)。
+   */
+  registerViewSwitch: (el: HTMLElement | null) => void
+  registerCreate: (el: HTMLElement | null) => void
+  /** 檢視切換此刻畫成下拉鈕(hook 的 `menuIndices`;寬回來就變回分段) */
+  viewSwitchAsMenu: boolean
+  /** 下拉鈕的讀屏名稱 = `labels.viewSwitchMenu(目前檢視名)`(按鈕上看得到的字在名稱的開頭) */
+  viewSwitchMenuName: string
+  /** 標題下限(px;Calendar 的 `titleMinWidth`) */
+  titleMinWidth: number
 }
 
 const CalendarToolbarContext = React.createContext<CalendarToolbarContextValue | null>(null)
