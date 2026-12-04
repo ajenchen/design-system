@@ -10,8 +10,8 @@
  *       (b) http:// → GOV-NPM-REGISTRY-001;(c) 網址帶帳密 → GOV-NPM-REGISTRY-001 且不印密碼;(d) 鏡像送竄改過的 tarball → SHA-512 擋。
  *       任一對照組沒紅 = 本閘紅(exit 1);要改的列不在消費端副本、打包不是恰好一個 tgz = 儀器失效(exit 2),不讀成通過。
  *       --published=<版號>(發布後;--latest-published = npm 上最新發布的那一版(latest / beta 通道較新者)):同一段改從 npm registry 的 exact 版號建,
- *       對照組 (e) 網址改 http:// → GOV-NPM-REGISTRY-001、(f) 拿掉那一版消費端副本裡還沒到期的 accepted-risk 列 → 依賴檢查擋、
- *       指名的 not-in-allowlist 全在拿掉的列裡;任一沒紅 = exit 1。npm 上一直讀不到那一版(複寫傳播)= exit 3,與「裝了但壞」分開。
+ *       對照組 (e) 網址改 http:// → GOV-NPM-REGISTRY-001、(f) 拿掉那一版消費端副本裡現在放行的豁免列(exposure-0 與還沒到期的
+ *       accepted-risk)→ 依賴檢查擋、指名的 not-in-allowlist 全在拿掉的列裡;任一沒紅 = exit 1。npm 上一直讀不到那一版(複寫傳播)= exit 3,與「裝了但壞」分開。
  *   綠: 沒弄壞時主流程全過、四個對照組照預期紅、worktree 回到乾淨;鎖檔與打包位元組固定,重跑結果相同
  *       (上游 registry 暫時缺套件時 npm 原文照印、紅在安裝那一步,不會被讀成通過)。
  *       --published:三個套件那一版在 npm 讀得到(有上限的重試等傳播)、鎖檔兩個 @qijenchen 套件的 integrity = registry 公布的值、
@@ -351,12 +351,23 @@ export function newestFromDistTags(json) {
 }
 
 /**
- * 對照組 (f) 要拿掉的列:那一版消費端副本裡還沒到期的 accepted-risk。拿掉之後依賴檢查必須擋,而且擋下時指名的
+ * 對照組 (f) 要拿掉的列:那一版消費端副本裡**現在放行**的豁免列 = exposure-0,以及有 user 原話、還沒到期的 accepted-risk
+ * (判定與 governance-dependency-bootstrap.mjs judgeTarAdvisory 放行的那兩種相同)。拿掉之後依賴檢查必須擋,而且擋下時指名的
  * not-in-allowlist 都在這些列裡(只拿掉、不加:不會擋到別的地方)。一列都沒有 = 對照組做不出來 = 儀器失效,不讀成通過。
+ * 2026-12-04(0.1.0-beta.160 規格核對第二輪 N13):以前只拿還沒到期的 accepted-risk。那幾列到期後改判 exposure-0、或修補層升版後
+ * 移出,副本就一列 accepted-risk 都沒有 → 對照組做不出來 → readback 永遠 failed、每日排程永遠紅,擋住的是發版本身而不是壞掉的套件
+ *(user 2026-12-04:「…且不會壞掉不會被阻擋」)。exposure-0 列也是放行列,拿掉同樣必擋,所以一併算進來。
  */
 export function selectAdvisoryControlRows(rows, today) {
   return (Array.isArray(rows) ? rows : [])
-    .filter((row) => row?.disposition === 'accepted-risk' && typeof row.url === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.expiresOn || '') && row.expiresOn >= today)
+    .filter((row) => typeof row?.url === 'string' && Number.isInteger(row.source) && (
+      row.disposition === 'exposure-0'
+      || (
+        row.disposition === 'accepted-risk'
+        && typeof row.userQuote === 'string' && row.userQuote.trim() !== ''
+        && /^\d{4}-\d{2}-\d{2}$/.test(row.expiresOn || '') && row.expiresOn >= today
+      )
+    ))
 }
 
 /** 從消費端 TAR_ADVISORY_DISPOSITIONS 的原始碼拿掉指定的列(只拿掉、不加);找不到那一列的寫法 = 儀器失效。打包模式 (a) 與發布後模式 (f) 共用。 */
@@ -500,15 +511,15 @@ async function mainPublished(options) {
     if (!Array.isArray(module.TAR_ADVISORY_DISPOSITIONS)) instrument(`${BOOTSTRAP_LIB} 沒有匯出 TAR_ADVISORY_DISPOSITIONS`)
     const today = new Date().toISOString().slice(0, 10)
     const controlRows = selectAdvisoryControlRows(module.TAR_ADVISORY_DISPOSITIONS, today)
-    if (controlRows.length === 0) instrument(`對照組 (f) 做不出來:${version} 的消費端副本沒有還沒到期的 accepted-risk 列 —— 換一個會讓依賴檢查擋的對照組再跑`)
+    if (controlRows.length === 0) instrument(`對照組 (f) 做不出來:${version} 的消費端副本沒有任何放行中的豁免列(exposure-0 / 還沒到期的 accepted-risk)—— 換一個會讓依賴檢查擋的對照組再跑`)
     writeFileSync(bootstrapPath, withoutDispositionRows(bootstrapBytes.toString('utf8'), controlRows))
     const advisoryControl = dependenciesOnly('control-f-without-accepted-risk')
     writeFileSync(bootstrapPath, bootstrapBytes)
     const removedUrls = new Set(controlRows.map((row) => row.url))
     const named = [...advisoryControl.output.matchAll(/not-in-allowlist:(https:\/\/github\.com\/advisories\/GHSA-[0-9a-z-]+)/g)].map((match) => match[1])
-    if (advisoryControl.status === 0) fail(`對照組 (f) 拿掉 ${controlRows.length} 列 accepted-risk 應該紅卻綠了`)
+    if (advisoryControl.status === 0) fail(`對照組 (f) 拿掉 ${controlRows.length} 列放行中的豁免 應該紅卻綠了`)
     else if (named.length === 0 || named.some((url) => !removedUrls.has(url))) fail(`對照組 (f) 紅了,但指名的 not-in-allowlist 不是拿掉的那幾列(指名 ${named.length} 則):\n${tail(advisoryControl.output, 30)}`)
-    else console.log(`✓ 對照組 (f) 拿掉 ${controlRows.length} 列還沒到期的 accepted-risk:照預期紅,指名 ${new Set(named).size} 則 not-in-allowlist,全在拿掉的列裡`)
+    else console.log(`✓ 對照組 (f) 拿掉 ${controlRows.length} 列放行中的豁免(exposure-0 / 還沒到期的 accepted-risk):照預期紅,指名 ${new Set(named).size} 則 not-in-allowlist,全在拿掉的列裡`)
     if (sha256(readFileSync(bootstrapPath)) !== sha256(bootstrapBytes)) fail('對照組 (f) 還原後位元組不同')
     assertCleanWorktree(consumer, '對照組還原')
   } finally {

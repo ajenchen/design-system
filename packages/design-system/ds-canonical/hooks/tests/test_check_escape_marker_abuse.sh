@@ -413,7 +413,51 @@ GOVERNANCE_STATIC_REPLAY=1 run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "c
 expect_block "Q5a. CI 重播 app 超過額度 + 理由太短 → 擋" "ESCAPE-MARKER-REPO-RATCHET"
 GOVERNANCE_STATIC_REPLAY=1 run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 這一列是唯讀摘要,刻意不用可互動的 MenuItem'
 expect_pass "Q5b. CI 重播 app 超過額度 + 理由夠具體 → 放行"
-rm -rf "$TMP_DIR/apps"; mkdir -p "$TMP_DIR/apps/template/src"
+# ── M-series:CI 重播共用整個 app 的計數(BL-152 第 2 步;hooks/lib/_micro_geometry.sh repo-markers + GOVERNANCE_REPLAY_MEMO_DIR)──
+# app alpha 實際存量 11 > 10(同 Q5)。M1 預放一筆「0 個」的紀錄 → 理由太短也放行:證明 hook 真的讀紀錄、沒有重掃。
+# M2 拿掉紀錄 → 照擋(= Q5a),並寫回實際的 11 個。M3 / M4 暫存夾用錯地方或權限開給別人 → 儀器失效 exit 70,不靜默重掃。
+MEMO_DIR="$TMP_DIR/replay-memo"
+mkdir -m 700 "$MEMO_DIR"
+ALPHA_REAL=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$TMP_DIR/apps/alpha")
+MEMO_FILE="$MEMO_DIR/repo-markers-$(python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())' "$ALPHA_REAL").json"
+( umask 077; jq -n --arg root "$ALPHA_REAL" '{schemaVersion: 1, mode: "repo-markers", root: $root, markers: []}' > "$MEMO_FILE" )
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" \
+  run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 暫時'
+expect_pass "M1. CI 重播讀共用紀錄(預放 0 個)→ 照紀錄放行"
+rm -f "$MEMO_FILE"
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" \
+  run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 暫時'
+expect_block "M2a. 沒有紀錄 → 重掃,app 超過額度 + 理由太短 → 擋" "ESCAPE-MARKER-REPO-RATCHET"
+if [ "$(jq -r --arg root "$ALPHA_REAL" 'select(.root == $root and .mode == "repo-markers") | .markers | length' "$MEMO_FILE" 2>/dev/null)" = "11" ]; then
+  echo "  PASS  M2b. 重掃後寫回紀錄(11 個)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  M2b. 重掃後沒有寫回 11 個的紀錄"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - M2b"
+fi
+GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" \
+  run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 暫時'
+if [ "$EXIT" = "70" ]; then
+  echo "  PASS  M3. 非 CI 重播帶共用暫存夾 → exit 70"; PASS=$((PASS+1))
+else
+  echo "  FAIL  M3. 非 CI 重播帶共用暫存夾 → 預期 exit 70,實際 $EXIT"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - M3"
+fi
+chmod 755 "$MEMO_DIR"
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" \
+  run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 暫時'
+if [ "$EXIT" = "70" ]; then
+  echo "  PASS  M4. 共用暫存夾權限開給別人 → exit 70"; PASS=$((PASS+1))
+else
+  echo "  FAIL  M4. 共用暫存夾權限開給別人 → 預期 exit 70,實際 $EXIT"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - M4"
+fi
+# M5. 紀錄以 app 為單位:同一個暫存夾先重播 beta(存量 9,寫入 9 個的紀錄),alpha(11)照擋 —— 紀錄不得跨 app 共用。
+chmod 700 "$MEMO_DIR"; rm -f "$MEMO_DIR"/*.json
+seed_app beta 9
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" \
+  run_hook "Write" "$TMP_DIR/apps/beta/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 暫時'
+expect_pass "M5a. beta 存量 9 < 額度 → 放行(寫入 beta 的紀錄)"
+GOVERNANCE_STATIC_REPLAY=1 GOVERNANCE_REPLAY_MEMO_DIR="$MEMO_DIR" \
+  run_hook "Write" "$TMP_DIR/apps/alpha/src/new.tsx" "content" '<div /> // @ds-misuse-allow: 暫時'
+expect_block "M5b. 同一個暫存夾,alpha 存量 11 照擋(不讀 beta 的紀錄)" "ESCAPE-MARKER-REPO-RATCHET"
+rm -rf "$TMP_DIR/apps" "$MEMO_DIR"; mkdir -p "$TMP_DIR/apps/template/src"
 # Q6. 空理由:-ok 家族(以前只認 -allow)與 JSX 註解收尾 `*/}` 都算空 → 擋;寫了理由 → 放行
 run_hook "Write" "$CONSUMER" "content" '<span>{/* @cat-solid-ok: */}</span>'
 expect_block "Q6a. {/* @cat-solid-ok: */} 空理由 → 擋" "ESCAPE-MARKER-NO-RATIONALE"

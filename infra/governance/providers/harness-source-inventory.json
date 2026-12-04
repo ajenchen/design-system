@@ -393,6 +393,7 @@
         "scripts/test-range-preview.mjs",
         "scripts/test-release-bom.mjs",
         "scripts/test-release-consent.mjs",
+        "scripts/test-replay-path-scope.mjs",
         "scripts/test-review-capability-selection.mjs",
         "scripts/test-rewrite-declaration-path-aliases.mjs",
         "scripts/test-roving-list-keyboard.mjs",

@@ -338,6 +338,10 @@ jobs:
           #(上游新 7.x / 通報補列 7.x 修正 / npm 改 tar 範圍 / 到期前 7 天 → 紅;讀不到上游 → 儀器失效紅)。不連網,約 1 秒;
           # 連網的真查在 packaging-canary.yml 每週一跑。
           node scripts/test-check-tar-upstream.mjs
+          # npm registry 鏡像(2026-12-04,BL-217 / BL-220):「沒設定鏡像 = 官方、步驟逐位元不變」與「設了鏡像 = 改從鏡像、退路 / 失敗照擋」
+          # 兩面的判定都在這支(14 題)。以前只登記在夜間 harness,PR 上沒有任何東西跑它,改壞鏡像或官方那條都要隔天才紅。
+          # 不連網(注入的假函式 + 本機假鏡像),約 1 秒;連網的端到端在 verify-fresh-consumer job。
+          node --test scripts/test-npm-registry-mirror.mjs
           # 寫了閘就要有人跑它。本 repo 反覆踩同一個病:spec 寫「由某支腳本機械強制」、腳本存在、
           # 甚至有包裝測試,但沒有任何 CI / npm script / hook 會呼叫它 —— 那條保護是假的且零訊號。
           # 2026-09-18 盤點:大量閘/測試腳本沒有任何執行面。棘輪鎖 baseline,新增孤兒立刻紅。
@@ -646,6 +650,11 @@ jobs:
           # 完整路徑或帶簽出前綴(`$GITHUB_WORKSPACE/`、`trusted/`)而檔案在 → 綠;宣告要掃的目錄 0 份收進來 → 儀器失效。
           node scripts/check-dangling-infra-ref.mjs --check
           node scripts/test-check-dangling-infra-ref.mjs
+          # governance:check 重播的副檔名預篩(2026-12-04,BL-152 第 3 步):每支出貨重播 hook 的宣告 = 下一行的提早結束條件(少一個 /
+          # 多一個 / 沒宣告 / 兩行宣告 → 必紅,突變表直接套在每支真 hook 上)、fork manifest 的 pathSuffixes = 原始碼宣告、
+          # 每支 hook 以重播環境跑宣告外的副檔名必須 exit 0 且不出聲(對照組:宣告前就輸出的假 hook 必紅)。
+          # 預篩與不預篩的整份診斷比對在 scripts/test-consumer-governance.mjs(夜間 harness)。本機約 2 秒。
+          node scripts/test-replay-path-scope.mjs
 
       - name: Build React 19 consumer template
         working-directory: apps/template

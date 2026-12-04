@@ -47,8 +47,9 @@ esac
 FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' 2>/dev/null) \
   || governance_hook_integrity_fail 'layout-space path extraction failed'
 
-# Only check .tsx / .ts in app code
-if ! governance_hook_grep_q 'layout-space scope matcher failed' "$FILE" -qE '\.(tsx|ts)$'; then exit 0; fi
+# Only check .tsx / .ts in app code(也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
+# @replay-path-suffixes: .tsx .ts
+case "$FILE" in *.tsx|*.ts) ;; *) exit 0 ;; esac
 # Skip DS source (DS components have their own spacing logic via cva)
 if governance_hook_grep_q 'layout-space exclusion matcher failed' "$FILE" -qE 'packages/design-system/src/|node_modules/'; then exit 0; fi
 

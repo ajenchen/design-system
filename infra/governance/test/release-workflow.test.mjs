@@ -404,18 +404,30 @@ test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未
   assert.equal(verifier.newestFromDistTags('{"latest":"1.0.0","beta":"1.0.0-beta.3"}'), '1.0.0')
   assert.equal(verifier.newestFromDistTags('{"latest":"^1"}'), null)
   assert.equal(verifier.newestFromDistTags('not json'), null)
-  // 對照組 (f):只拿還沒到期的 accepted-risk 列;拿掉之後原始碼少的正好是那幾列
+  // 對照組 (f):拿現在放行的豁免列(exposure-0、有原話且還沒到期的 accepted-risk);到期 / 沒原話的本來就擋,不算;
+  // 拿掉之後原始碼少的正好是那幾列
   const today = '2026-12-04'
+  const quote = '確保不影響下游安裝就照你建議'
   const rows = verifier.selectAdvisoryControlRows([
-    { source: 1, url: 'https://github.com/advisories/GHSA-aaaa', disposition: 'accepted-risk', expiresOn: '2026-12-16' },
-    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: '2026-12-01' },
+    { source: 1, url: 'https://github.com/advisories/GHSA-aaaa', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: quote },
+    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: '2026-12-01', userQuote: quote },
     { source: 3, url: 'https://github.com/advisories/GHSA-cccc', disposition: 'exposure-0' },
+    { source: 4, url: 'https://github.com/advisories/GHSA-dddd', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '' },
+    { source: 5, url: 'https://github.com/advisories/GHSA-eeee', disposition: 'unknown' },
   ], today)
-  assert.deepEqual(rows.map(row => row.source), [1])
+  assert.deepEqual(rows.map(row => row.source), [1, 3])
+  // 0.1.0-beta.160 規格核對第二輪 N13:accepted-risk 全部到期改判 exposure-0(或修補層升版後移出)那天,副本一列 accepted-risk 都沒有。
+  // 以前對照組 (f) 就做不出來 → 儀器失效 → readback 永遠 failed、每日排程永遠紅(擋住的是發版,不是壞掉的套件)。
+  const afterExpiry = verifier.selectAdvisoryControlRows([
+    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: quote },
+    { source: 3, url: 'https://github.com/advisories/GHSA-cccc', disposition: 'exposure-0' },
+  ], '2026-12-17')
+  assert.deepEqual(afterExpiry.map(row => row.source), [3], 'accepted-risk 全部到期、只剩 exposure-0 時,對照組 (f) 仍做得出來')
+  assert.deepEqual(verifier.selectAdvisoryControlRows([], today), [], '一列豁免都沒有 = 做不出來(呼叫端以儀器失效報)')
   const libText = readFileSync(resolve(ROOT, 'scripts/lib/governance-dependency-bootstrap.mjs'), 'utf8')
   const lib = await import('../../../scripts/lib/governance-dependency-bootstrap.mjs')
   const live = verifier.selectAdvisoryControlRows(lib.TAR_ADVISORY_DISPOSITIONS, today)
-  assert.ok(live.length > 0, '本 commit 的消費端副本有還沒到期的 accepted-risk 列(沒有就做不出對照組 (f),腳本以儀器失效報)')
+  assert.ok(live.length > 0, '本 commit 的消費端副本有放行中的豁免列(沒有就做不出對照組 (f),腳本以儀器失效報)')
   const stripped = verifier.withoutDispositionRows(libText, live)
   for (const row of live) assert.ok(libText.includes(`url: '${row.url}'`) && !stripped.includes(`url: '${row.url}'`), row.url)
   assert.equal(libText.split('Object.freeze({ source: ').length - stripped.split('Object.freeze({ source: ').length, live.length, '只拿掉那幾列,不動別的')

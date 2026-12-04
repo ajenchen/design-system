@@ -62,6 +62,7 @@ import {
   repositoryPathsOverlap,
 } from './lib/provider-lifecycle.mjs'
 import { assertRuntimeDependencyClosureEntries } from './lib/runtime-dependency-closure.mjs'
+import { parseReplayPathScope } from './lib/replay-path-scope.mjs'
 import {
   CLAUDE_PERMISSION_POLICY_SOURCE,
   materializeClaudeGovernanceSettings,
@@ -1216,6 +1217,12 @@ export function buildCorpus({
       // Static CI replays every enforceable shared hook directly. Soft context injectors/replacements
       // stay native-feedback only and cannot make the hard checker slow or environment-dependent.
       if (bucket !== 'REPLACE' && sourceHook !== 'inject_deploy_url_after_push.sh') {
+        // BL-152 第 3 步:hook 自己宣告看哪些副檔名(宣告的下一行就是照宣告產生的提早結束條件),checker 只對相符的檔啟動。
+        // 讀不到 / 宣告與提早結束條件不一致 → 丟錯(build 失敗),不退回「全部都看」。格式與檢查住 scripts/lib/replay-path-scope.mjs。
+        if (runtime !== 'bash' && runtime !== 'python3') {
+          throw new Error(`CI replay hook ${sourceHook} uses ${runtime}; replay path scope parsing supports bash / python3 only`)
+        }
+        const { suffixes: pathSuffixes } = parseReplayPathScope(content, { file: `hooks/${outName}`, kind: runtime === 'python3' ? 'python' : 'bash' })
         manifest.ciReplay.push({
           event,
           file: `hooks/${outName}`,
@@ -1225,6 +1232,7 @@ export function buildCorpus({
           outputMode,
           inputContract,
           transcriptRequirement,
+          pathSuffixes,
         })
       }
     }

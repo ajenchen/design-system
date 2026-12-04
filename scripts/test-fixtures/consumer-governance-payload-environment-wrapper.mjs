@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 import childProcess from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { syncBuiltinESMExports } from 'node:module'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { PassThrough, Writable } from 'node:stream'
 
 process.env.GOVERNANCE_TOOL_INPUT = 'n'.repeat(4 * 1024 * 1024)
@@ -29,9 +29,13 @@ const replayTimeoutInjectionLimit = transientReplayTimeout ? 1 : persistentRepla
 let replayTimeoutInjectionCount = 0
 let liveSwapInjected = false
 let firstReplayHook = null
+let firstReplayEnvironment = null
 let runningReplayChildren = 0
 let peakReplayChildren = 0
 let replayChildren = 0
+// BL-152 第 2 步:重播子行程拿到的共用掃描暫存夾(checker 每次執行一個),與子行程結束時暫存夾裡最多有幾筆紀錄。
+const memoDirectories = new Set()
+let memoEntriesPeak = 0
 
 // 2026-12-04(BL-152):重播子行程改由 child_process.spawn 非同步啟動(有上限的並行),注入點跟著從 spawnSync 移到 spawn。
 // 認得重播子行程:只有一個參數、是 corpus 快照裡的 hook、環境帶 GOVERNANCE_PROVIDER=ci-replay(checker 自己設,不是外面帶進來的)。
@@ -65,7 +69,10 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
   childProcess.spawn = (command, args, options) => {
     if (!isReplayChild(args, options)) return nativeSpawn(command, args, options)
     replayChildren += 1
-    if (firstReplayHook === null) firstReplayHook = String(args[0])
+    if (firstReplayHook === null) {
+      firstReplayHook = String(args[0])
+      firstReplayEnvironment = options.env
+    }
     if (!liveSwapInjected && liveHookSwapAfterSnapshot) {
       const suffix = String(args[0]).split(/[/\\]fork[/\\]/).at(-1)
       const liveHook = resolve(
@@ -82,9 +89,10 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
       )
       liveSwapInjected = true
     }
-    // 逾時只注入在第一個重播子行程(第一個檔 × 第一支 hook)與它的重試:同一支 hook 的下一次啟動。
-    // 測試以 --replay-concurrency 2 跑,已啟動未處理的最多 4 個 < hook 數,第二個檔的第一支 hook 不可能比重試先啟動。
-    if (replayTimeoutInjectionCount < replayTimeoutInjectionLimit && String(args[0]) === firstReplayHook) {
+    // 逾時只注入在第一個重播子行程(第一個要啟動的 (檔, hook))與它的重試。認法 = 同一個環境物件:checker 每個 (檔, hook)
+    // 各建一份環境(replayInvocation),重試沿用同一份(launchReplay(job.invocation))—— 2026-12-04(BL-152 第 3 步)以前認
+    // 「同一支 hook 的下一次啟動」,副檔名預篩後下一個檔的同一支 hook 可能比重試先啟動(第一個檔只有一支 hook 要跑時),就會注入錯對象。
+    if (replayTimeoutInjectionCount < replayTimeoutInjectionLimit && options.env === firstReplayEnvironment) {
       replayTimeoutInjectionCount += 1
       if (replayTimeoutInjectionCount === replayTimeoutInjectionLimit) {
         process.stderr.write(
@@ -98,7 +106,22 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
     const child = nativeSpawn(command, args, options)
     runningReplayChildren += 1
     peakReplayChildren = Math.max(peakReplayChildren, runningReplayChildren)
-    child.on('close', () => { runningReplayChildren -= 1 })
+    // 只在計數模式量共用掃描暫存夾。checker 中途停下時,被殺的子行程可能在 checker 收尾刪掉暫存夾之後才結束
+    //(逾時注入那兩題):那時暫存夾已不在,不算數、也不得讓 wrapper 自己丟錯。
+    const memoDirectory = countReplayConcurrency ? options.env.GOVERNANCE_REPLAY_MEMO_DIR : undefined
+    if (memoDirectory) memoDirectories.add(memoDirectory)
+    child.on('close', () => {
+      runningReplayChildren -= 1
+      if (!memoDirectory) return
+      let names
+      try {
+        names = readdirSync(memoDirectory)
+      } catch (error) {
+        if (error?.code === 'ENOENT') return
+        throw error
+      }
+      memoEntriesPeak = Math.max(memoEntriesPeak, names.filter((name) => /^repo-markers-[0-9a-f]{64}\.json$/.test(name)).length)
+    })
     if (!liveSwapInjected && liveSourceSwapAfterCapture) {
       // 原始碼已在啟動前擷取;這裡在輸入送進子行程的當下改掉檔案,收尾的 CAS 比對必須抓到。
       liveSwapInjected = true
@@ -122,7 +145,12 @@ if (replayTimeoutInjectionLimit > 0 || liveHookSwapAfterSnapshot || liveSourceSw
   syncBuiltinESMExports()
   if (countReplayConcurrency) {
     process.on('exit', () => {
-      writeFileSync(process.env.TEST_REPLAY_CONCURRENCY_RECORD, JSON.stringify({ peak: peakReplayChildren, children: replayChildren }))
+      writeFileSync(process.env.TEST_REPLAY_CONCURRENCY_RECORD, JSON.stringify({
+        peak: peakReplayChildren,
+        children: replayChildren,
+        memoDirectories: memoDirectories.size,
+        memoEntriesPeak,
+      }))
     })
   }
 }

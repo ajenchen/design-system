@@ -229,7 +229,13 @@ external readback.
 
 The check replays every shipped hook over every product source file. Replays run in parallel
 (`--replay-concurrency <1–64>`, default the smaller of 8 and the CPU count minus one) and results are
-read in file-then-hook order, so the report is byte-identical for every value. A build output nested
+read in file-then-hook order, so the report is byte-identical for every value. Each replayed hook
+declares the file extensions it reads (`# @replay-path-suffixes:`, followed on the next line by the
+hook's own early exit for every other extension), and the check starts a hook only for files with a
+declared extension; `evidence.staticReplay.prefilteredPairs` counts the skipped pairs. Within one run
+the per-app escape-marker count is computed once and shared by the replays (a private directory that
+the check creates and removes). `--replay-reference` turns both off and replays every file with every
+hook, as before 2026-12-04; the diagnostics are the same either way. A build output nested
 below a protected root (for example `apps/<name>/<sub-project>/dist`, under one of the output names the
 checker lists) is not product source only when Git lists that whole directory as untracked and
 ignored; any tracked file in it is replayed, and discovery checks still walk into it.

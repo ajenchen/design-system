@@ -48,6 +48,9 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 [ "$EVENT" != "PreToolUse" ] && exit 0
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
 
+# 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面三種範圍都只看 .tsx
+# @replay-path-suffixes: .tsx
+case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 # Scope:DS production code + consumer fork-user app code(不含 stories / spec / test)
 case "$FILE_PATH" in
   */node_modules/@qijenchen/design-system/src/*.tsx) ;;

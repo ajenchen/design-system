@@ -50,6 +50,7 @@ const runCheck = ({
   allowExpectedFixtureMutation = false,
   replayConcurrency = null,
   countReplayConcurrency = false,
+  replayReference = false,
 } = {}) => {
   const before = snapshot(mirror)
   const useWrapper = (
@@ -82,6 +83,7 @@ const runCheck = ({
     ...(injectLiveSourceSwapAfterCapture ? ['--test-live-source-swap-after-capture'] : []),
     ...(countReplayConcurrency ? ['--test-count-replay-concurrency'] : []),
     ...(replayConcurrency === null ? [] : ['--replay-concurrency', String(replayConcurrency)]),
+    ...(replayReference ? ['--replay-reference'] : []),
   ], {
     cwd: useWrapper ? mirror : root,
     encoding: 'utf8',
@@ -830,7 +832,7 @@ try {
   if (existsSync(debtBaselinePath) || withoutBaseline.report.evidence?.contentDebt?.baseline !== null) {
     throw new Error('a missing baseline must keep the previous all-blocking behavior')
   }
-  // 2026-12-04(BL-152):有上限的並行重播。同一份帶違規(兩個檔違反 GOV-CONTENT-001、每檔 17 支 hook)的 fixture,並行度 1(= 以前的串行)、4、
+  // 2026-12-04(BL-152):有上限的並行重播。同一份帶違規(兩個檔違反 GOV-CONTENT-001)的 fixture,並行度 1(= 以前的串行)、4、
   // 與預設(依機器)三份報告整份逐位元相同;並行度真的生效:同時在跑的重播子行程 1 → 恰 1、4 → 2..4。印兩種牆鐘(量測)。
   {
     const serialStarted = Date.now()
@@ -870,6 +872,70 @@ try {
     if (badConcurrency.status !== 64 || !badConcurrency.stderr.includes('--replay-concurrency <1-64>')) {
       throw new Error(`--replay-concurrency 0 must be refused as usage:${badConcurrency.status} ${badConcurrency.stderr}`)
     }
+  }
+  // 2026-12-04(BL-152 第 2、3 步):副檔名預篩 + 同一個 app 的 escape 標記計數只掃一次。同一份帶違規的 fixture
+  //(上面兩個 GOV-CONTENT-001 檔 + 這裡加的 11 個帶標記的檔,app 存量 > 每個 app 10 個的額度,其中一檔理由太短 → escape 計數擋),
+  // 預設(兩件都做)與 --replay-reference(兩件都不做 = 2026-12-04 以前的重播)兩份報告:診斷逐筆相同、ok / status 相同,
+  // evidence 只有 staticReplay 的計數與開關不同,且預設的 hookExecutions + prefilteredPairs = 參照的 hookExecutions。
+  // 共用掃描真的生效:預設那次子行程都拿到同一個私有暫存夾、裡面只出現 1 筆紀錄(只有 apps/template 一個 app);參照那次沒有暫存夾。
+  {
+    const markerFiles = []
+    for (let index = 1; index <= 11; index += 1) {
+      const file = join(mirror, 'apps/template/src', `ReplayMemoSeed${index}.tsx`)
+      writeFileSync(file, index === 11
+        ? `// @ds-misuse-allow: 暫時\nexport const ReplayMemoSeed${index} = () => <div>Seed ${index}</div>\n`
+        : `// @ds-misuse-allow: 這一列是唯讀摘要,刻意不用可互動的 MenuItem(第 ${index} 列)\nexport const ReplayMemoSeed${index} = () => <div>Seed ${index}</div>\n`)
+      markerFiles.push(file)
+    }
+    const optimizedRun = runCheck({ countReplayConcurrency: true })
+    const referenceRun = runCheck({ countReplayConcurrency: true, replayReference: true })
+    for (const file of markerFiles) rmSync(file)
+    const withoutReplayCounters = (report) => JSON.stringify({
+      ...report,
+      attestationDigest: null,
+      evidence: {
+        ...report.evidence,
+        staticReplay: { ...report.evidence.staticReplay, hookExecutions: null, prefilteredPairs: null, pathPrefilter: null, scanMemo: null },
+      },
+    })
+    const optimized = optimizedRun.report.evidence.staticReplay
+    const reference = referenceRun.report.evidence.staticReplay
+    const ratchetBlocked = (run) => run.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-001'
+      && d.message.includes('ReplayMemoSeed11.tsx')
+      && d.message.includes('check_escape_marker_abuse.sh'))
+    if (
+      optimizedRun.status === 0
+      || optimizedRun.status !== referenceRun.status
+      || !ratchetBlocked(optimizedRun)
+      || JSON.stringify(optimizedRun.report.diagnostics) !== JSON.stringify(referenceRun.report.diagnostics)
+      || withoutReplayCounters(optimizedRun.report) !== withoutReplayCounters(referenceRun.report)
+      || optimized.pathPrefilter !== true || optimized.scanMemo !== true
+      || reference.pathPrefilter !== false || reference.scanMemo !== false
+      || reference.prefilteredPairs !== 0
+      || !(optimized.prefilteredPairs > 0)
+      || optimized.hookExecutions + optimized.prefilteredPairs !== reference.hookExecutions
+      || optimizedRun.concurrency?.children !== optimized.hookExecutions
+      || referenceRun.concurrency?.children !== reference.hookExecutions
+    ) {
+      throw new Error(`replay path prefilter / scan memo changed the report:${JSON.stringify({
+        status: [optimizedRun.status, referenceRun.status],
+        ratchetBlocked: [ratchetBlocked(optimizedRun), ratchetBlocked(referenceRun)],
+        optimized,
+        reference,
+        children: [optimizedRun.concurrency?.children, referenceRun.concurrency?.children],
+        optimizedDiagnostics: optimizedRun.report.diagnostics,
+        referenceDiagnostics: referenceRun.report.diagnostics,
+      })}`)
+    }
+    if (
+      optimizedRun.concurrency?.memoDirectories !== 1
+      || optimizedRun.concurrency?.memoEntriesPeak !== 1
+      || referenceRun.concurrency?.memoDirectories !== 0
+      || referenceRun.concurrency?.memoEntriesPeak !== 0
+    ) {
+      throw new Error(`replay scan memo was not engaged as designed:${JSON.stringify({ optimized: optimizedRun.concurrency, reference: referenceRun.concurrency })}`)
+    }
+    console.log(`✅ positive: replay path prefilter + scan memo keep every diagnostic(hook 執行 ${optimized.hookExecutions} 次 + 預篩跳過 ${optimized.prefilteredPairs} 格 = 參照 ${reference.hookExecutions} 次;escape 計數紀錄 ${optimizedRun.concurrency.memoEntriesPeak} 筆)`)
   }
   const usage = runDebt('--record')
   if (usage.status !== 64 || existsSync(debtBaselinePath)) throw new Error(`--record without --by/--reason must be refused:${usage.stdout}${usage.stderr}`)

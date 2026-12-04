@@ -715,6 +715,12 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
 // registry 讀取(下載 tarball、讀 keys / attestations / packument 的 JSON)共用的一支:路由照 resolveGovernanceProxyRoute
 //(主機在 NO_PROXY → 直連;否則經不帶帳密的代理 CONNECT),TLS 以 verifiedRegistryTrustAnchors(內建 bundle + 主機系統憑證庫)驗,
 // 不跟重導向、不收壓縮、位元組有上限。鏡像的埠照網址(官方固定 443)。Authorization 只在呼叫端給、而且只送往網址本身的主機。
+// 直連一律一請求一連線(agent: false,2026-12-04,BL-220 合併前那一層第一次全程跑就紅):Node 19 起全域 agent 預設 keep-alive,
+// 而鎖定安裝鏈的請求之間夾著 spawnSync(npm ci 動輒數十秒)—— 那段時間事件迴圈停住,伺服器關掉閒置連線(Node 預設 5 秒、
+// 常見鏡像也有自己的閒置上限)的通知收不到,下一個請求拿到池裡已死的 socket → ECONNRESET / socket hang up。
+// 實測:鏡像下載 npm → npm ci → 讀鏡像 /-/npm/v1/keys 必定 socket hang up,鏡像公鑰因此讀不到。「池裡有 socket」不等於「連線還活著」,
+// 所以不靠池;這些請求一次安裝只有幾個到幾十個,每次重新握手的成本可忽略。代理那條本來就每次新開 tunnel(createConnection),不受影響。
+// 兩面對照:scripts/test-verified-exact-npm-runtime.mjs「registry reads survive a blocked event loop」。
 export async function verifiedRegistryRequest(url, {
   label = 'registry',
   method = 'GET',
@@ -751,7 +757,7 @@ export async function verifiedRegistryRequest(url, {
     const requestHandle = request(target, {
       method,
       ...(ca ? { ca } : {}),
-      ...(tunnel ? { createConnection: () => tunnel } : {}),
+      ...(tunnel ? { createConnection: () => tunnel } : { agent: false }),
       headers: {
         Accept: accept,
         'Accept-Encoding': 'identity',

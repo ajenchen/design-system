@@ -104,10 +104,9 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
-case "$FILE_PATH" in
-  *.tsx) ;;
-  *) exit 0 ;;
-esac
+# 重播預篩宣告(BL-152;格式與檢查住 scripts/lib/replay-path-scope.mjs)
+# @replay-path-suffixes: .tsx
+case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 
 NEW_CONTENT=$(echo "$INPUT" | jq -r '
   (.tool_input.content // "") + "\n" +
