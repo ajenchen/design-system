@@ -19,9 +19,13 @@
  *             差在門檻 ±1.5px 內不判 —— 標題縮到下限才進下一階、進了就該進;
  *         NW8 下拉鈕:名稱以按鈕上看得到的字開頭(Label in Name);點開的單選選單 = views 的順序、目前那一項 aria-checked;
  *         NW9 「…」點開有「新事件」。
+ *         NW11 鍵盤焦點來回(2026-12-04 cal2 核對必修 F):焦點在分段選中的那一項 → 縮到下拉鈕(焦點跟到下拉鈕)→ 放回寬變回分段,
+ *             焦點落在選中的那一項(role=radio、aria-checked)、有焦點框(:focus-visible + outline)、方向鍵會換到別的項目 ——
+ *             不是停在 role=group 的外框(看不到框、方向鍵沒反應、Tab 整組跳過)。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):改一處預設排法(新事件搬到檢視切換前面)、子項間距改 12、標題不再撐開、
  *       標題下限被壓成 40、檢視切換多出 40 的左外距(hook 量不到)、下拉選單少一項、「…」選單空了;
- *       另以判定表(純函式 judgeNarrow,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 會紅。
+ *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅。
+ *       NW11 修前(use-overflow-items.ts 只在焦點「不在」新元素裡才接力)的建置上實跑是紅的(2026-12-04,cal2 報告 (12))。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與格陣出現);開不起來、
  *       縮放範圍沒走到全部四階、零件寬量不到 = 儀器失效(exit 2)。
  *
@@ -36,7 +40,8 @@ const SELFTEST = process.argv.includes('--selftest')
 
 const STORY_DEFAULT = 'design-system-components-calendar-展示--team-week-view'
 const STORY_COMPOSED = 'design-system-components-calendar-展示--toolbar-parts-default-composition'
-/** 產品自己組的工具列(篩選 + 新事件 + 產品自己的「更多」;沒有檢視切換):只判 NW1 / NW2 / NW10 */
+/** 產品自己組的工具列(篩選 + 產品自己的「更多」,新增放在「更多」裡、不畫 DS 的「新事件」;沒有檢視切換):只判 NW1 / NW2 / NW10。
+ *  2026-12-04 前這一則也放了 DS 的「新事件」,窄時會跟產品的「更多」同時出現兩顆溢出鈕(cal2 核對 N2;calendar.spec.md「工具列」窄寬條「限制」) */
 const STORY_PRODUCT = 'design-system-components-calendar-展示--product-composed-toolbar'
 
 /** 拆零件前(842eb114 calendar.tsx 工具列 JSX)的直屬子項形狀:週檢視、四種檢視全開、有「新事件」;最後一項 = 2026-12-04 起的末端「…」(平常 hidden) */
@@ -95,6 +100,21 @@ export function requiredWidths(samples, { floor, loose, gap }) {
   if (![nav, seg, menu, create, more].every((v) => v > 0)) return null
   const head = nav + gap + floor + loose
   return [head + seg + gap + create, head + menu + gap + create, head + menu + gap + more]
+}
+
+/**
+ * NW11(純函式):m = { before, mid, after, afterArrow },每一個都是當下 document.activeElement 的描述
+ * { role, checked, name, inGroup, onMenuButton, focusVisible, outlineStyle, outlineWidth }。
+ * 依序:寬時焦點在分段選中的那一項 → 縮到下拉鈕時焦點在下拉鈕 → 放回寬時焦點在選中的那一項且有焦點框 → 方向鍵換到別的項目。
+ */
+export function judgeFocusRoundtrip(m) {
+  const onChecked = (d) => Boolean(d) && d.role === 'radio' && d.checked === 'true' && d.inGroup
+  const ring = (d) => Boolean(d) && d.focusVisible && d.outlineStyle !== 'none' && parseFloat(d.outlineWidth) >= 1
+  const say = (d) => (d ? `${d.role ?? d.tag}${d.checked ? `[aria-checked=${d.checked}]` : ''}「${d.name}」${d.focusVisible ? ' focus-visible' : ''} outline ${d.outlineStyle} ${d.outlineWidth}` : '(無)')
+  const ok = onChecked(m?.before) && Boolean(m?.mid?.onMenuButton) && onChecked(m?.after) && ring(m?.after)
+    && Boolean(m?.afterArrow) && m.afterArrow.role === 'radio' && m.afterArrow.inGroup && m.afterArrow.name !== m.after.name
+  return { id: 'NW11-focus-roundtrip 分段 → 下拉 → 分段後焦點在選中項、有焦點框、方向鍵會動', ok: Boolean(ok),
+    detail: m ? `寬 ${say(m.before)} → 窄 ${say(m.mid)} → 放回 ${say(m.after)} → 按 → ${say(m.afterArrow)}` : '量不到' }
 }
 
 /**
@@ -292,7 +312,9 @@ async function main() {
     if (!got) throw new StoryRenderInstrumentError({ storyId: STORY_DEFAULT, kind: 'probe', reason: `量不到工具列(${density}/${title}/${dir})` })
     const reached = stagesReached(got.samples)
     if (kind === 'product') {
-      if (!got.samples.some((s) => !s.createVisible && s.moreVisible)) throw new StoryRenderInstrumentError({ storyId: STORY_PRODUCT, kind: 'probe', reason: `縮放 ${from}→${to} 沒走到「新事件」收進「…」那一階` })
+      // 這一則沒有會收的零件:要走到「標題縮到下限仍放不下 → data-overflowing」那一態,NW1 / NW2 / NW10 才量得到最擠的時候。
+      // 對照組不判這一條(同下方預設那一趟的 `&& !mutant`):「拿掉 shrink-0」時按鈕被擠、縮到最窄(SWEEP_NARROW)都不溢出(2026-12-05 實跑)—— 那正是要 NW10 點名的,不是儀器失效
+      if (!mutant && !got.samples.some((s) => s.overflowing)) throw new StoryRenderInstrumentError({ storyId: STORY_PRODUCT, kind: 'probe', reason: `縮放 ${from}→${to} 沒走到 data-overflowing 那一態` })
       return { density, title, dir, kind, ...got }
     }
     if (![0, 1, 2, 3].every((k) => reached.has(k)) && !mutant) {
@@ -334,6 +356,38 @@ async function main() {
     return results
   }
 
+  /** NW11:鍵盤焦點來回。等「條件成立」而不是固定睡(M32 第四問):每一步最多等 3 秒,等不到就照當下的焦點判 */
+  async function measureFocusRoundtrip(page, req) {
+    const describe = () => {
+      const a = document.activeElement
+      if (!a || a === document.body) return { tag: 'BODY', role: null, checked: null, name: '', inGroup: false, onMenuButton: false, focusVisible: false, outlineStyle: 'none', outlineWidth: '0px' }
+      const cs = getComputedStyle(a)
+      return {
+        tag: a.tagName, role: a.getAttribute('role'), checked: a.getAttribute('aria-checked'), name: a.textContent?.trim() ?? '',
+        inGroup: Boolean(a.closest('[data-calendar-toolbar] > [role="group"]')) && a.getAttribute('role') !== 'group',
+        onMenuButton: Boolean(a.closest('[data-calendar-toolbar] > [data-calendar-view-menu]')),
+        focusVisible: a.matches(':focus-visible'), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth,
+      }
+    }
+    const waitFor = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 3000 }).catch(() => null)
+    await open(page, STORY_DEFAULT)
+    await page.evaluate(setWidthInPage, SWEEP_WIDE)
+    await page.getByRole('button', { name: '下一週' }).focus()
+    await page.keyboard.press('Tab')
+    await waitFor(() => document.activeElement?.getAttribute('role') === 'radio')
+    const before = await page.evaluate(describe)
+    await page.evaluate(setWidthInPage, Math.floor((req[0] + req[1]) / 2))
+    await waitFor(() => Boolean(document.activeElement?.closest('[data-calendar-view-menu]')))
+    const mid = await page.evaluate(describe)
+    await page.evaluate(setWidthInPage, SWEEP_WIDE)
+    await waitFor(() => document.activeElement?.getAttribute('role') === 'radio')
+    const after = await page.evaluate(describe)
+    await page.keyboard.press('ArrowRight')
+    await waitFor((name) => document.activeElement?.getAttribute('role') === 'radio' && document.activeElement.textContent?.trim() !== name, after.name)
+    const afterArrow = await page.evaluate(describe)
+    return { before, mid, after, afterArrow }
+  }
+
   async function runOnce(page, mutant) {
     const results = []
     const check = (id, ok, detail = '') => results.push({ id, ok: Boolean(ok), detail })
@@ -373,6 +427,10 @@ async function main() {
       const req = base && requiredWidths(base.samples, { floor: FLOOR, loose: base.loose, gap: base.gap })
       if (!req) throw new StoryRenderInstrumentError({ storyId: STORY_DEFAULT, kind: 'probe', reason: '量不到各階零件寬,無法選下拉 / 「…」的檢查寬' })
       results.push(...await checkMenus(page, req, mutant))
+      if (!mutant) {
+        runOnce.focusRoundtrip = await measureFocusRoundtrip(page, req)
+        results.push(judgeFocusRoundtrip(runOnce.focusRoundtrip))
+      }
     }
     if (!mutant) runOnce.baseSweep = sweeps.find((s) => s.kind !== 'product' && s.density === 'md' && s.title === 'same' && s.dir === 'shrink')
     return { results, sweeps }
@@ -398,10 +456,19 @@ async function main() {
       const x = at(grow, 2); Object.assign(x, { createVisible: true, moreVisible: false })
       rows.push({ name: '判定表:放寬回來同寬時停在不同階', sweeps: [shrink, grow], expect: 'NW5' })
     }
-    return rows.map((row) => {
+    const judged = rows.map((row) => {
       const red = judgeNarrow(row.sweeps, { floor: FLOOR }).filter((r) => !r.ok).map((r) => r.id)
       return { name: row.name, expect: [row.expect], caught: red.some((id) => id.startsWith(row.expect)), red }
     })
+    {
+      // 修前的實況(cal2 核對探針 B2):放回寬時焦點停在 role=group 的外框、沒有焦點框、方向鍵沒反應
+      const m = clone(runOnce.focusRoundtrip)
+      m.after = { ...m.after, role: 'group', checked: null, name: m.before.name, inGroup: false, focusVisible: false, outlineStyle: 'none', outlineWidth: '0px' }
+      m.afterArrow = { ...m.after }
+      const r = judgeFocusRoundtrip(m)
+      judged.push({ name: '判定表:換回分段後焦點停在外框', expect: ['NW11'], caught: !r.ok, red: r.ok ? [] : [r.id] })
+    }
+    return judged
   }
 
   let instrumentFailure = null
@@ -426,7 +493,7 @@ async function main() {
             console.log(`${caught ? '✓' : '✗'} 對照組「${mutant.name}」${caught ? `點名 ${mutant.expect.join(' / ')}` : `沒有全部點名(應紅 ${mutant.expect.join(' / ')},實紅 ${red.join(' / ') || '無'})`}`)
             if (!caught) missed++
           }
-          for (const row of judgeTable(sweeps)) {
+          for (const row of (runOnce.tableRows = judgeTable(sweeps))) {
             console.log(`${row.caught ? '✓' : '✗'} 對照組「${row.name}」${row.caught ? `點名 ${row.expect.join(' / ')}` : `沒有點名(實紅 ${row.red.join(' / ') || '無'})`}`)
             if (!row.caught) missed++
           }
@@ -449,7 +516,7 @@ async function main() {
   }
   if (SELFTEST) {
     if (fail || missed) { console.log(`\n✗ selftest:${fail ? '現行原始碼有紅格' : `${missed} 個對照組沒被抓到`}`); process.exit(1) }
-    console.log(`\n✓ selftest:${MUTANTS.length + 3} 個對照組都被指定的格抓到`)
+    console.log(`\n✓ selftest:${MUTANTS.length + (runOnce.tableRows?.length ?? 0)} 個對照組都被指定的格抓到`)
     process.exit(0)
   }
   console.log(fail ? `\n✗ ${fail} 格未通過` : '\n✓ 全部通過')

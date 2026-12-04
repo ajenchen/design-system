@@ -84,9 +84,8 @@ export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
 
 /**
  * 工具列期間標題的下限預設值(`titleMinWidth` 不傳時;calendar.spec.md「工具列」標題條、action-bar.spec.md 第七節「搜尋框 / 標題」下限列)。
- * 160 = user 2026-12-04 D13「預設可以 160,要改都可以改」(逐字見決策紀錄;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚」)。
- * **行事曆自己的值還沒定**(停下點,候選與實量在 cal2 報告):月「2026年7月」約 80、跨月週「2026年7月至2026年8月」約 178(text-body-lg 實量),
- * 照 D13 原則(越小越好、內容越可控越短就越小)可能比 160 小;定案前先用預設 160,只住這一個常數。
+ * 160 = user 2026-12-04 D13 原話(問句)「…但預設可以 160,要改都可以改？應該是這樣？」(逐字見決策紀錄;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚」)。
+ * 行事曆自己的值也是 160(2026-12-04 AI 推導、協調者判定;理由與標題字寬實量住 calendar.spec.md「工具列」標題條,這裡不重述),只住這一個常數。
  */
 export const CALENDAR_TITLE_MIN_WIDTH_PX = 160
 

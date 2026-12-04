@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { pickRovingTabStop } from '@/design-system/lib/roving-list-keyboard'
 
 /**
  * 水平溢出追蹤 hooks — 給 Tabs / ChipGroup 等「一排水平 items 塞不下父容器」的元件共用。
@@ -442,6 +443,20 @@ function floorsChanged(floors: Map<HTMLElement, string>): boolean {
 }
 
 /**
+ * 換樣子重掛的那一顆若是複合元件(分段、單選群組、分頁列),它由 roving tabindex 管的項目:ARIA 項目角色,
+ * 或 Radix collection 的項目標記(ToggleGroup 多選的按鈕沒有項目角色)。只有帶 tabindex 的才算(roving 管的)。
+ */
+const ROVING_COMPOSITE_ITEM_SELECTOR =
+  '[role="radio"], [role="tab"], [role="option"], [role="menuitemradio"], [role="menuitemcheckbox"], [data-radix-collection-item]'
+
+/** 選中的那一項:`aria-checked` / `aria-selected` = true,或 Radix 的 `data-state` = on / checked / active */
+function isSelectedRovingItem(item: HTMLElement): boolean {
+  if (item.getAttribute('aria-checked') === 'true' || item.getAttribute('aria-selected') === 'true') return true
+  const state = item.getAttribute('data-state')
+  return state === 'on' || state === 'checked' || state === 'active'
+}
+
+/**
  * 不捲動的工具列:量容器寬與每一項的寬,**依呼叫端給的優先順序**把放不下的收進觸發鈕;**全部放得下時不扣觸發鈕寬、不出觸發鈕**。
  * 規則 `patterns/action-bar/action-bar.spec.md` 第六節(末端溢出 / 群組溢出)與第七節(空間不足時的降級);2026-11-27 workspace H31。
  *
@@ -566,8 +581,23 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
         if (refocus.current.get(index) === el) refocus.current.delete(index)
         const hadFocus = refocus.current.has(index)
         if (refocus.current.delete(index) && el.isConnected && !el.hidden) el.focus({ preventScroll: true })
-        // 新的那一顆本身不能聚焦(下拉鈕換回分段:分段的外框是 role="group" 的 div)→ 交給它裡面目前的停靠點(roving tabindex 的 tabindex="0")
-        if (hadFocus && el.isConnected && !el.contains(document.activeElement)) el.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true })
+        // 新的那一顆是複合元件(下拉鈕換回分段:分段的外框是 role="group"、本身 tabindex="0" 的 div)→ 焦點不能停在外框
+        //(看不到焦點框、方向鍵沒反應、Tab 整組跳過;2026-12-04 cal2 核對必修 F),交給裡面的項目:
+        // 焦點停在外框本身、或根本不在新元素裡,都接力。重掛當下群組的項目還沒登記(停靠點全是 -1、外框自己的「聚焦就轉給選中項」
+        // 不會發生),所以由這裡直接找:這裡只找「新元素裡由 roving tabindex 管的項目」與每一項的狀態,
+        // 落點順序不另寫 = `lib/roving-list-keyboard.ts` 的 `pickRovingTabStop`(上次停的 tabindex="0" → 選中 → 第一個可用項;
+        // keyboard-model-canonical.md「列上有小按鈕的一串」X1)。停用:原生 disabled 拿不到焦點;aria-disabled(給了原因的停用項,
+        // 同檔「停得到」那一節)可以是上次停的,不當選中 / 第一項。新元素本身是按鈕(分段換成下拉鈕那一向)→ 沒有項目、不動焦點。
+        if (hadFocus && el.isConnected && (document.activeElement === el || !el.contains(document.activeElement))) {
+          const rovingItems = Array.from(el.querySelectorAll<HTMLElement>(ROVING_COMPOSITE_ITEM_SELECTOR)).filter((item) => item.hasAttribute('tabindex'))
+          const target = pickRovingTabStop(rovingItems, {
+            remembered: rovingItems.find((item) => item.getAttribute('tabindex') === '0') ?? null,
+            isCurrent: isSelectedRovingItem,
+            isNavigable: (item) => !item.hasAttribute('disabled') && item.getAttribute('aria-disabled') !== 'true',
+            canHoldFocus: (item) => !item.hasAttribute('disabled'),
+          })
+          target?.focus({ preventScroll: true })
+        }
       } else if (prev && prev.priority === priority && prev.group === group && prev.iconOnlyFallback === iconOnlyFallback && prev.menuFallback === menuFallback) {
         // React 先叫舊的 ref(null) 才移除節點:此刻焦點還在它身上
         if (prev.el.contains(document.activeElement)) refocus.current.set(index, prev.el)
