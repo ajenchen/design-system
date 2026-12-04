@@ -484,7 +484,7 @@
     {
       "key": "stories|design-system-components-combobox-設計原則--wrap-rule",
       "change": "BL-168 (3)",
-      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 297、幾何 16、class 6、style 0、像素 462"
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動);這一則「表格儲存格:用單行 + +N」的說明文字跟著 rowHeight 移除改寫(6f643d373),像素含那段字。實量(之前 → 之後):元素 297、幾何 16、class 6、style 0、像素 462(說明文字改寫後 13595)"
     },
     {
       "key": "stories|design-system-components-combobox-展示--in-data-table",
@@ -809,12 +809,12 @@
     {
       "key": "stories|design-system-components-skeleton-展示--task-list-loading",
       "change": "BL-168 (3)",
-      "reason": "列高合成一套(BL-168 (3)):之前固定列高、骨架的 24px 圓(h-6)直接放在自訂格、沒放進第一行槽 → 那幾列變高 40 → 41 ×5(規劃檔 5.8 乙)。實量(之前 → 之後):元素 227、幾何 74、class 25、style 0、像素 18942"
+      "reason": "列高合成一套(BL-168 (3)):狀態 / 負責人兩欄的 24px 圓形骨架改放進 DataTableCellContent + ItemPrefix(公開第一行寫法,6f643d373;不改的話合成後那些列 40 → 41,規劃檔 5.8 乙),列高 40 → 40 ×5、像素 0;只有 DOM / class 變(合成一套拿掉列上的固定高度 class、格子多一層第一行包裝)。實量(之前 → 之後):元素 227 → 247、幾何 78、class 76、style 34、像素 0"
     },
     {
       "key": "stories|design-system-components-skeleton-展示--table-row-loading",
       "change": "BL-168 (3)",
-      "reason": "列高合成一套(BL-168 (3)):之前固定列高、骨架的 24px 圓(h-6)直接放在自訂格、沒放進第一行槽 → 那幾列變高 40 → 41 ×4(規劃檔 5.8 乙)。實量(之前 → 之後):元素 222、幾何 69、class 20、style 0、像素 14348"
+      "reason": "列高合成一套(BL-168 (3)):客戶欄的 24px 頭像骨架改放進 DataTableCellContent + ItemPrefix、名稱骨架同一格整塊置中(6f643d373;不改的話合成後那些列 40 → 41,規劃檔 5.8 乙),列高 40 → 40 ×4、像素 0;只有 DOM / class 變(合成一套拿掉列上的固定高度 class、格子多一層第一行包裝)。實量(之前 → 之後):元素 222 → 226、幾何 63、class 59、style 25、像素 0"
     },
     {
       "key": "stories|design-system-tokens-layoutspace--title-block-probe",

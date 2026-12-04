@@ -91,8 +91,9 @@ const loadingColumns: DataTableColumnDef<LoadingRow>[] = [
     header: '客戶',
     meta: { width: 200 },
     cell: () => (
-      // 頭像骨架(24px)放進 `ItemPrefix`、名稱骨架跟在後面(`DataTableCellContent` 自帶 gap-2,data-table.spec.md「十一之一」)
-      <DataTableCellContent>
+      // 頭像骨架(24px)放進 `ItemPrefix`、名稱骨架跟在後面(`DataTableCellContent` 自帶 gap-2,data-table.spec.md「十一之一」)。
+      // 名稱骨架是 16px 的塊、不是一行字(字靠行高落在第一行中線,塊不會)→ 這一格只有一行,整塊置中讓它對齊頭像與第一行中線
+      <DataTableCellContent className="items-center">
         <ItemPrefix><Skeleton className="h-6 w-6 rounded-full" /></ItemPrefix>
         <Skeleton className="h-4 w-24" />
       </DataTableCellContent>
