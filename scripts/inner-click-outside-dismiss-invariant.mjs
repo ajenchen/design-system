@@ -149,7 +149,8 @@ const MUTANTS = [
   { id: 'tree-chevron-stop', what: 'TreeView 展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-chevron'],
     apply: (src) => replaceOnce(src, /\(\) => \{\n(\s*)if \(disabled\) return\n(\s*)\/\/ 箭頭每點一下就開合一次/, (m, i1, i2) => `(e) => {\n${i1}e.stopPropagation()\n${i1}if (disabled) return\n${i2}// 箭頭每點一下就開合一次`) },
   { id: 'tree-row-stop', what: 'TreeView 列擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-row'],
-    apply: stopAfter(/onClick\?\.\(e\)\n\s*if \(e\.defaultPrevented \|\| disabled\) return/) },
+    // 錨點 = handleRowClick 的守衛那一行(2026-12-05 TreeView 列 ⋯ 搬移選單加了 `!pressLandedInDom(e)` 與兩行註解,錨點跟著改)
+    apply: stopAfter(/onClick\?\.\(e\)\n(?:\s*\/\/[^\n]*\n)*\s*if \(e\.defaultPrevented \|\| disabled \|\| !pressLandedInDom\(e\)\) return/) },
   { id: 'tree-row-no-skip', what: 'TreeView 列不略過落在展開箭頭上的點擊', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-chevron'],
     apply: (src) => replaceOnce(src, /\n\s*if \(pressLandedOnInner\(e, '\[data-tree-chevron\]'\)\) return/, '') },
   { id: 'dt-checkbox-stop', what: 'DataTable 列勾選框擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-check'],
