@@ -15,10 +15,10 @@
         blink   a cell that flips back and forth at least 4 times, each flip within 1.5 s of the last (brightness
                 changes of about the same size, at least 75 % of them alternating up and down: a caret, a blinking
                 dot, a two-frame GIF; typing only ever adds ink and never counts), whose intervals are uneven or
-                shorter than 6 frames. Uneven = 2 or more intervals, and at least 30 % of them, off the median of
-                their own kind (every other interval: the on and the off stretches apart, so a steady flip that is
-                not half on, half off, such as a spinner's arc passing a cell, is even) by more than max(1.5 frames,
-                15 %). Basis: a Chromium caret flips every 30 frames exactly (500 ms,
+                shorter than 6 frames. Uneven = 2 or more intervals, and at least 30 % of them, off the median by
+                more than max(1.5 frames, 15 %), unless every interval is within 1.5 frames of the one two before
+                it (a steady flip that is not half on, half off, such as a spinner's arc passing a cell: dark 15,
+                light 45, every turn). Basis: a Chromium caret flips every 30 frames exactly (500 ms,
                 layout_theme.h); one restart (a keystroke, a click) changes one interval only, so one outlier is
                 allowed; a flip every < 6 frames (> 5 a second) reads as a flicker and no product blinks that fast.
         motion  a group of neighbouring cells changing on every frame for 0.5 s or more (a spinner, a shimmer, a
@@ -362,6 +362,29 @@ MOTION_MIN, MOTION_JUMP, MOTION_N, MOTION_REL, MOTION_CELL = 30, 1.5, 6, 0.20, 8
 STALL_RUN, STALL_GAP = 15, 6
 
 
+def blink_why(iv):
+    """Why the intervals (frames) between one cell's flips are not an even blink, or None when they are."""
+    iv = [float(x) for x in iv]
+    sorted_iv = sorted(iv)
+    k = len(iv) // 2
+    med = sorted_iv[k] if len(iv) % 2 else (sorted_iv[k - 1] + sorted_iv[k]) / 2
+    if med < BLINK_FAST:
+        return f'flips every {med:g} frames (median; faster than every {BLINK_FAST} reads as a flicker)'
+    tol = max(BLINK_TOL, BLINK_TOL_REL * med)
+    dev = sum(abs(x - med) > tol for x in iv)
+    if dev < BLINK_DEV or dev < BLINK_DEV_REL * len(iv):
+        return None
+    # Off the median only because the on and the off stretches differ: a flip that keeps its period, each interval
+    # the same as the one two before it give or take frame rounding, is even. The edge of a locked spinner's arc
+    # passing a cell is dark 15 frames, light 45, every turn (2026-12-04, the iframe spinner of
+    # self_clocked/frame.html at 1x: [45, 15, 45, 15 …], judged uneven against the median 30 of both). Only these
+    # are let off: everything else is judged as before, so a caret off its clock is caught as often as it was. (Each
+    # kind against its own median instead lost that: with half the samples a median takes in its own outliers.)
+    if all(abs(iv[i] - iv[i - 2]) <= BLINK_TOL for i in range(2, len(iv))):
+        return None
+    return f'uneven intervals: median {med:g} frames, {dev} of {len(iv)} off by more than {tol:g}'
+
+
 def cadence_source(path, t0=None, t1=None, fps=None):
     """fps, first frame index, kind, (kx, ky) reported units per analysis px, unit name, and an iterator of grey
     float32 AH x AW frames (streamed: a film never sits in memory at this size)."""
@@ -470,22 +493,8 @@ def cadence(frames):
         if np.mean(np.sign(dv[1:]) != np.sign(dv[:-1])) < 0.75 or np.mean((mag >= 0.5 * np.median(mag)) & (mag <= 2 * np.median(mag))) < 0.75:
             return
         iv = np.diff(ev)
-        med = float(np.median(iv))
-        # each interval against the median of its own kind (every other one: the flips alternate up and down, so these
-        # are the "on" and the "off" stretches). A flip that keeps its period but is not half on, half off is even: the
-        # edge of a locked spinner's arc passing a cell is dark 15 frames, light 45, every turn (2026-12-04, the iframe
-        # spinner of self_clocked/frame.html at 1x and 3x: [15, 45, 15, 45 …], judged uneven against the median 30 of
-        # both). A caret is 30 / 30, so for it this is the same test as before.
-        kinds = [iv[0::2], iv[1::2]]
-        meds = [float(np.median(x)) for x in kinds]
-        tols = [max(BLINK_TOL, BLINK_TOL_REL * m) for m in meds]
-        dev = sum(int((np.abs(x - m) > t).sum()) for x, m, t in zip(kinds, meds, tols))
-        if med < BLINK_FAST:
-            why = f'flips every {med:g} frames (median; faster than every {BLINK_FAST} reads as a flicker)'
-        elif dev >= BLINK_DEV and dev >= BLINK_DEV_REL * len(iv):
-            why = (f'uneven intervals: every other one {meds[0]:g} / {meds[1]:g} frames (median), {dev} of {len(iv)} off their own'
-                   f' by more than {tols[0]:g} / {tols[1]:g}')
-        else:
+        why = blink_why(iv)
+        if why is None:
             return
         found.append({'kind': 'blink', 'a': int(ev[0]) + 1, 'b': int(ev[-1]) + 1, 'cells': {(int(cy), int(cx))}, 'why': why,
                       'intervals': iv.tolist()})

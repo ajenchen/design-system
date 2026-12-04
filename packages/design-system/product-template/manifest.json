@@ -275,7 +275,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/filmcheck.py",
-      "sha256": "15795e27a41a3b1b57e4ace73c522a3a3ff92150b575109f9e9136243bfeb61c",
+      "sha256": "340fd1ad211afe9770aac83384c206a0bf60a3ac922a19a0c7c632a25665680c",
       "mode": "644"
     },
     {
@@ -415,7 +415,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/test_cadence.py",
-      "sha256": "f64877c6905959c0a1fe11a806606b86017b47a7bea703cfce441b297e01b6f9",
+      "sha256": "91d3b5ee0c42c12c45e7476f53e3e348dddb42731a5d33db256939edb166990e",
       "mode": "644"
     },
     {
@@ -850,7 +850,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/filmcheck.py",
-      "sha256": "15795e27a41a3b1b57e4ace73c522a3a3ff92150b575109f9e9136243bfeb61c",
+      "sha256": "340fd1ad211afe9770aac83384c206a0bf60a3ac922a19a0c7c632a25665680c",
       "mode": "644"
     },
     {
@@ -990,7 +990,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/test_cadence.py",
-      "sha256": "f64877c6905959c0a1fe11a806606b86017b47a7bea703cfce441b297e01b6f9",
+      "sha256": "91d3b5ee0c42c12c45e7476f53e3e348dddb42731a5d33db256939edb166990e",
       "mode": "644"
     },
     {
@@ -1395,7 +1395,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d9fce2e08b1f1e2e0f7db0194daaa3f43f6aaba630d0f30a8f855d45a38b3f76",
+      "sha256": "ff8d6db81809492b64ddb237eb7336f7eb843028c3faee839f6dc08cfe535d37",
       "mode": "644"
     },
     {
