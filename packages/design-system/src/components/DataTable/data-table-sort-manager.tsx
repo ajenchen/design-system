@@ -201,6 +201,8 @@ function DataTableSortManagerInner<TData>({
         {sorting.length > 0 && (
           // 條件列之間 = tight(與下方「加排序」那一排同一個 gap:SortableList 自己是 SurfaceBody 的一個子項,列在它裡面照樣隔 tight)
           <SortableList
+            // 自訂列(欄位 + 方向 + 刪除)自己排:不要 List-as-region 的上下內距與列內距
+            gutter="none"
             className="flex flex-col gap-[var(--layout-space-tight)]"
             items={sorting.map((s) => s.id)}
             onReorder={handleReorder}

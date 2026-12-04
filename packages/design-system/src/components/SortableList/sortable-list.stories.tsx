@@ -53,8 +53,6 @@ function ProjectViewsPanel() {
         </PopoverHeader>
         <PopoverBody className="!px-0 !py-0">
           <SortableList
-            data-layout-region="unbounded"
-            className="flex flex-col py-2"
             items={views.map((v) => v.id)}
             onReorder={(next) => setViews(next.flatMap((id) => views.filter((v) => v.id === id)))}
             getItemName={(id) => views.find((v) => v.id === id)?.name}
@@ -117,8 +115,6 @@ function BoardColumnsPanel() {
         </PopoverHeader>
         <PopoverBody className="!px-0 !py-0">
           <SortableList
-            data-layout-region="unbounded"
-            className="flex flex-col py-2"
             items={columns.filter((c) => c.id !== LOCKED_BOARD_COLUMN).map((c) => c.id)}
             // 鎖定欄不在 items 裡:搬完的順序接在它後面
             onReorder={(next) =>
@@ -172,8 +168,6 @@ function DashboardWidgetsPanel() {
         </PopoverHeader>
         <PopoverBody className="!px-0 !py-0">
           <SortableList
-            data-layout-region="unbounded"
-            className="flex flex-col py-2"
             items={widgets.map((w) => w.id)}
             onReorder={(next) => setWidgets(next.flatMap((id) => widgets.filter((w) => w.id === id)))}
             getItemName={(id) => widgets.find((w) => w.id === id)?.name}

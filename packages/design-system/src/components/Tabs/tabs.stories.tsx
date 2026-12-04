@@ -315,12 +315,9 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
       <PopoverHeader>
         <PopoverTitle>檢視</PopoverTitle>
       </PopoverHeader>
-      {/* List-as-region:body 撤內距、清單外框 py-2 並標 unbounded(同欄位顯示面板) */}
+      {/* List-as-region:body 撤內距;清單外框的上下內距與 unbounded 標記由 SortableList 預設的 gutter="surface" 給(同欄位顯示面板) */}
       <PopoverBody className="!px-0 !py-0">
-        {/* @layout-space-magic-ok: 清單自帶的上下 8 = DS 選單清單的固定內距(MenuGroup / DropdownMenuContent py-2、欄位顯示面板同一個值),不是區塊間距 token */}
         <SortableList
-          data-layout-region="unbounded"
-          className="flex flex-col py-2"
           items={items.map((item) => item.value)}
           onReorder={(next) => onReorder(next)}
           getItemName={(id) => views.find((v) => v.id === id)?.name}

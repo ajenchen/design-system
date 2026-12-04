@@ -360,10 +360,9 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
           「…他不應該變吧？那種浮層內選項的layout 我們不是有定義過了嗎？」—— AI 查證:上兩條就是那個定義。只是標記,畫面不變。 */}
       <PopoverBody className="!px-0 !py-0">
         {/* 可拖曳排序的欄位列 = 公開的 SortableList + SortableListItem(2026-12-04,BL-078;之前是本檔私有的 VisibilityRow,長相與行為不變)。
+            清單外框的 py-2 + data-layout-region="unbounded" + 列的 px-loose 由 SortableList 預設的 gutter="surface" 給(List-as-region)。
             念欄名與它在完整順序裡第幾欄(announceOrder = 完整順序,含面板沒列的選取欄)。 */}
         <SortableList
-          data-layout-region="unbounded"
-          className="py-2 flex flex-col"
           items={filteredEntries.map((e) => e.id).filter((id) => !lockedSet.has(id))}
           onReorder={handleReorder}
           getItemName={(id) => columns.find((c) => c.id === id)?.label}

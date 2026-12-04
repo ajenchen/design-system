@@ -47,7 +47,7 @@ benchmark:
 | `SortableListItem` | `Item` = item-anatomy 的「列」(`MenuItem` / `ItemIcon` 同一個構詞) | 同上 | drag-canonical.md 2026-11-29 把 hook 回傳型別從 `SortableListItem` 改成 `UseSortableListItemResult`,理由正是「讀起來像一個列元件」—— 現在它就是那個列元件,名字回到它該在的地方 |
 | `onReorder` | `TabsList onReorder`(`../Tabs/tabs.spec.md`「拖曳排序」)同一個名字、同一個意思(收到新順序) | React Aria "Handler that is called when items are reordered within the collection."([React Aria dnd](https://react-aria.adobe.com/dnd)) | DS 內 `onReorder` 都是「收到新順序」;DataTable 的列重排是 `onRowReorder`(不同簽名,另一個名字) |
 
-`SortableListMove`(`onReorder` 第二個參數:搬了哪一列、越過哪一列、從第幾個到第幾個)、`itemKind`(讀屏種類字,值同 `useDragAccessibility` 的 `kind`)、`getItemName`(讀屏念的名稱)、`dragHandleLabel` / `selectLabel`(兩顆控件的讀屏名稱)都是本元件自己的參數名,DS 內沒有同字不同義的用法(2026-12-04 全 DS grep)。
+`SortableListMove`(`onReorder` 第二個參數:搬了哪一列、越過哪一列、從第幾個到第幾個)、`itemKind`(讀屏種類字,值同 `useDragAccessibility` 的 `kind`)、`getItemName`(讀屏念的名稱)、`dragHandleLabel` / `selectLabel`(兩顆控件的讀屏名稱)都是本元件自己的參數名,DS 內沒有同字不同義的用法(2026-12-04 全 DS grep)。`gutter` 沿用 Command 的既有參數名與 `'surface'` 值(同義:清單放在有標題列的浮層內文裡);沒取 `layout`,因為 ChipGroup / AppShell 的 `layout` 是別的意思(第 (3) 題)。
 
 ## 何時用
 
@@ -74,7 +74,7 @@ benchmark:
 ## 結構
 
 ```
-SortableList(div;className 決定版面)
+SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版面交給 className)
 ├─ 讀屏 polite 區域(sr-only,不佔版面)
 └─ 列 × N
    ├─ SortableListItem:[鍵盤控件(只在可點的列,看不見)][把手 | 鎖頭][圖示?][名稱][後綴?]
@@ -82,7 +82,7 @@ SortableList(div;className 決定版面)
 ```
 
 - **列的長相全部來自 `MenuItem` md**:列高、上下內距、字級、滑過與選中底色、後綴與名稱的最小距離(= 本列右內距,`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」)。本元件不另寫任何列的樣式。
-- **左右內距** = `--layout-space-loose`:`SortableList` 在自己身上設 `--item-px`(MenuItem 的客製點,「在清單容器設一次」),前緣對齊面板標題(List-as-region)。
+- **清單外框**(`gutter="surface"`,預設)= List-as-region(`../../patterns/overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」判定條件:清單外框自帶 `py-2`、標 `data-layout-region="unbounded"`、列自帶 `px-loose`):上下 8px 是 DS 選單清單的固定內距(MenuGroup / DropdownMenuContent 同值);左右內距 = `--layout-space-loose`,`SortableList` 在自己身上設 `--item-px`(MenuItem 的客製點,「在清單容器設一次」),前緣對齊面板標題。這一塊原本由產品在清單外自己包(Dialog / Sheet 的註解寫法),三處同形狀後收進元件,產品不再寫死間距。`gutter="none"` 不給任何版面,給自訂列用(排序面板)。
 - **把手** = `ItemInlineActionButton` md + `GripVertical`,游標只有 grab(`../../lib/drag-visual.ts` `dragHandleCursorClass`;該檔記為 2026-05-07 v15.7 user directive「只 cursor-grab,不變 grabbing」,原話不在 repo,以該檔記載為準)。
 - **圖示**(`startIcon`)代表內容 → 與名稱同色;把手是操作 → `fg-muted`(item-anatomy.spec.md「Icon 色彩原則」)。
 - **鎖定的列**(`locked`):把手位換成 16px 鎖頭圖示(`fg-muted`)、名稱停用色、不能拖、別列排不到它的位置;它不放進 `items`。後綴照常畫,停用與否由後綴自己決定(例:欄位顯示面板鎖定欄的眼睛是停用的)。
@@ -98,7 +98,8 @@ SortableList(div;className 決定版面)
 | `getItemName(id)` | ✓ | 讀屏念的名稱;回 `undefined` 只念種類與位置。永不念內部 id(drag-canonical.md invariant 9)。 |
 | `itemKind` | ✓ | 讀屏念的種類字:`'column'` / `'sort'` / `'item'` …,或產品自己的 `{ text: '檢視' }`(原樣念)。 |
 | `announceOrder` | | 讀屏念「第 n 項,共 m 項」用的順序,預設 = `items`。清單只列出完整順序的一部分時傳完整的那一份。 |
-| `className` / 其他 div 屬性 | | 清單的版面由產品決定:浮層裡的選單列清單用 `py-2 flex flex-col` 並標 `data-layout-region="unbounded"`(同欄位顯示面板);欄位列用 `flex flex-col gap-[var(--layout-space-tight)]`(同排序面板)。 |
+| `gutter` | | `'surface'`(預設)= 浮層內文裡的選單列清單(List-as-region,見「結構」);`'none'` = 不給版面,自訂列由 `className` 排(排序面板:`flex flex-col gap-[var(--layout-space-tight)]`)。同 Command `gutter` 的 `'surface'` 一詞(`../Command/command.tsx`:清單放在有標題列的 Dialog / Popover 內文裡)。 |
+| `className` / 其他 div 屬性 | | 照常傳到根節點。 |
 
 ### `SortableListItem`
 

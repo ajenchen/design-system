@@ -31,6 +31,7 @@
  */
 import * as React from 'react'
 import { GripVertical, Lock, type LucideIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -75,17 +76,24 @@ export interface SortableListProps extends Omit<React.HTMLAttributes<HTMLDivElem
    * (例:欄位顯示面板念的是欄在整張表裡第幾欄,含面板沒列的選取欄、鎖定欄)。
    */
   announceOrder?: readonly string[]
+  /**
+   * 清單的版面(同 Command `gutter` 的 `'surface'`:清單放在有標題列的浮層內文裡):
+   * - 不傳 / `'surface'` = List-as-region 選單列清單(overlay-surface.spec.md「List-as-region in overlay body」):
+   *   上下 8px、標 `data-layout-region="unbounded"`、列的左右內距 = `--layout-space-loose`(經 `--item-px` 交給 MenuItem),
+   *   前緣對齊浮層標題。`SortableListItem` 的清單用這個。
+   * - `'none'` = 不給任何版面:自訂列(例:排序面板的「欄位 + 方向 + 刪除」列)由 `className` 自己排。
+   */
+  gutter?: 'surface' | 'none'
   /** 列(`SortableListItem` 或用 `useSortableListItem` 接把手的自訂列) */
   children: React.ReactNode
 }
 
 /**
- * 清單本身。根節點是一個 `div`(版面由產品的 className 決定:例 List-as-region 的 `py-2 flex flex-col`、欄位列的 `gap`),
- * 內含拖曳接線、讀屏 polite 區域(sr-only,不佔版面)與拖曳中的 `Esc` 層。
- * 列的左右內距 = `--layout-space-loose`(經 `--item-px` 交給 `SortableListItem` 的 MenuItem;List-as-region,overlay-surface.spec.md)。
+ * 清單本身。根節點是一個 `div`,內含拖曳接線、讀屏 polite 區域(sr-only,不佔版面)與拖曳中的 `Esc` 層;版面見 `gutter`。
  */
 export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
-  ({ items, onReorder, getItemName, itemKind, announceOrder, children, className, style, ...props }, ref) => {
+  ({ items, onReorder, getItemName, itemKind, announceOrder, gutter = 'surface', children, className, style, ...props }, ref) => {
+    const surface = gutter === 'surface'
     const sensors = useSortableListSensors()
     const order = announceOrder ?? items
     // 播報「有沒有真的搬」:onDragEnd 開頭清空、真的搬了才設(lib/drag-announcements.ts 契約)
@@ -116,8 +124,11 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
       // 鍵盤搬列(空白鍵提起、方向鍵移、Esc 取消)時按 Esc 只取消拖曳、外層 Popover 不關(drag-canonical.md invariant 8):escapeLayer 拖曳中才有屬性
       <div
         ref={ref}
-        className={className}
-        style={{ '--item-px': 'var(--layout-space-loose)', ...style } as React.CSSProperties}
+        // List-as-region:清單外框自帶上下內距、標 unbounded(沒有框的 region,上下留白由自己給;layoutSpace.spec.md 規則 4)
+        data-layout-region={surface ? 'unbounded' : undefined}
+        // @layout-space-magic-ok: 清單自帶的上下 8 = DS 選單清單的固定內距(MenuGroup / DropdownMenuContent 的 py-2;overlay-surface.spec.md「List-as-region」判定條件原文寫 py-2),不是區塊間距 token
+        className={surface ? cn('flex flex-col py-2', className) : className}
+        style={surface ? ({ '--item-px': 'var(--layout-space-loose)', ...style } as React.CSSProperties) : style}
         {...props}
         {...drag.escapeLayer}
       >
