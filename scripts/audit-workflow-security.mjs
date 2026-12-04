@@ -465,33 +465,67 @@ export function auditWorkflowSources(sources, {
     add(retiredConsumerAnchor, 'WF-RETIRED-CONSUMER-ANCHOR', 'consumer repositories use only audit.yml / Verify consumer; the retired App verdict workflow must not return')
   }
 
-  const anchorFile = '.github/workflows/governance-anchor.yml'
-  const anchor = sources[anchorFile] || ''
-  const anchorJobs = workflowJobBlocks(anchor)
-  const anchorVerify = anchorJobs.get('verify-candidate') || ''
-  const rootPrivilegedVerifyAt = anchorVerify.search(/^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node\s+trusted\/scripts\/verify-privileged-change\.mjs\b/m)
-  const rootCandidateInstallAt = anchorVerify.search(/^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node\s+trusted\/scripts\/install-candidate-dependencies\.mjs\s+--candidate\s+candidate[ \t]*$/m)
-  const rootVersionProjectionAt = anchorVerify.search(/^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node\s+trusted\/infra\/governance\/lib\/governance-anchor-version-projection\.mjs\b/m)
-  const rootWorkflowAuditAt = anchorVerify.search(/^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node\s+trusted\/scripts\/audit-workflow-security\.mjs\s+--root\s+candidate[ \t]*$/m)
-  const rootVersionProjectionCommands = anchorVerify.match(
-    /^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node\s+trusted\/infra\/governance\/lib\/governance-anchor-version-projection\.mjs\b/gm,
-  ) || []
-  const rootVersionProjectionClosed = rootPrivilegedVerifyAt >= 0
-    && rootCandidateInstallAt > rootPrivilegedVerifyAt
-    && rootVersionProjectionAt > rootCandidateInstallAt
-    && rootWorkflowAuditAt > rootVersionProjectionAt
-    && rootVersionProjectionCommands.length === 1
-    && /^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node[ \t]+trusted\/infra\/governance\/lib\/governance-anchor-version-projection\.mjs(?:[ \t]+\\[ \t]*\n[ \t]*|[ \t]+)--trusted-root[ \t]+trusted(?:[ \t]+\\[ \t]*\n[ \t]*|[ \t]+)--candidate-root[ \t]+candidate[ \t]*$/m.test(anchorVerify)
-    && !/node\s+trusted\/packages\/governance\/bin\/governance\.mjs\s+check\b/.test(anchorVerify)
-  if (
-    !/^\s{2}pull_request_target:\s*$/m.test(anchor)
-    || /^\s{2}workflow_dispatch:\s*$/m.test(anchor)
-    || !/^\s{2}verify-candidate:\s*$/m.test(anchor)
-    || /^\s{2}publish-app-verdict:/m.test(anchor)
-    || /\bsecrets\.|actions\/create-github-app-token@/.test(anchorVerify)
-    || !/trusted\/scripts\/verify-privileged-change\.mjs/.test(anchorVerify)
-    || !rootVersionProjectionClosed
-  ) add(anchorFile, 'WF-ANCHOR', 'authority protected-base credential-free verifier is incomplete')
+  // BL-230(2026-12-04):DS repo 的 pull_request_target anchor 退役。GitHub 2026-12-02 起對公開 repo 預設擋 pull_request_target
+  // (docs.github.com「Default policy for pull_request_target」),本 repo 定案不建放寬政策 —— 這裡的 pull_request_target workflow
+  // 只會 startup_failure、零輸出(PR #187 連 13 輪)。四步驗證搬到 ci.yml 的 verify-authority-candidate(pull_request)。
+  const retiredAuthorityAnchor = '.github/workflows/governance-anchor.yml'
+  if (sources[retiredAuthorityAnchor] !== undefined) {
+    add(retiredAuthorityAnchor, 'WF-RETIRED-AUTHORITY-ANCHOR', 'the pull_request_target authority anchor was retired (BL-230); its protected-base verifiers run in ci.yml verify-authority-candidate')
+  }
+  for (const [file, source] of Object.entries(sources)) {
+    if (!file.startsWith('.github/workflows/')) continue
+    const preJobs = source.split(/^jobs:\s*$/m)[0]
+    if (
+      workflowEventNames(preJobs).includes('pull_request_target')
+      || /^on:\s*(?:\[[^\]\n]*\bpull_request_target\b|pull_request_target\b)/m.test(preJobs)
+    ) add(file, 'WF-PR-TARGET-BLOCKED', 'GitHub blocks pull_request_target on this public repository by default and the repository keeps that default (BL-230); such a workflow only ends in startup_failure, so use pull_request')
+  }
+
+  const baseVerifierFile = '.github/workflows/ci.yml'
+  const baseVerifier = workflowJobBlocks(sources[baseVerifierFile] || '').get('verify-authority-candidate') || ''
+  const baseVerifierSteps = workflowStepBlocks(baseVerifier)
+  const baseVerifierExecutable = executableSource(baseVerifier)
+  const checkoutAt = (path, ref) => baseVerifierSteps.findIndex(step => /^      - (?:name:[^\n]*\n\s+)?uses:\s*actions\/checkout@[a-f0-9]{40}\b/m.test(step)
+    && new RegExp(`^\\s+path:\\s*${path}\\s*(?:#.*)?$`, 'm').test(step)
+    && new RegExp(`^\\s+ref:\\s*\\$\\{\\{\\s*github\\.event\\.pull_request\\.${ref}\\.sha\\s*\\}\\}\\s*$`, 'm').test(step)
+    && /^\s+persist-credentials:\s*false\s*(?:#.*)?$/m.test(step))
+  const trustedCheckoutAt = checkoutAt('trusted', 'base')
+  const candidateCheckoutAt = checkoutAt('candidate', 'head')
+  const trustedInstallAt = baseVerifierSteps.findIndex(step => /^\s+working-directory:\s*trusted\s*$/m.test(step)
+    && /^\s*npm run --silent setup:dependencies -- --vulnerability-policy=report-protected-base-verifier\s*$/m.test(stepRunSource(step) || ''))
+  const commandAt = (pattern) => baseVerifierExecutable.search(pattern)
+  const privilegedVerifyAt = commandAt(/^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+(?:>-[ \t]*\n[ \t]*)?)?node\s+trusted\/scripts\/verify-privileged-change\.mjs\b/m)
+  const candidateInstallAt = commandAt(/^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node\s+trusted\/scripts\/install-candidate-dependencies\.mjs\s+--candidate\s+candidate[ \t]*$/m)
+  const versionProjectionAt = commandAt(/^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node\s+trusted\/infra\/governance\/lib\/governance-anchor-version-projection\.mjs\b/m)
+  const workflowAuditAt = commandAt(/^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?node\s+trusted\/scripts\/audit-workflow-security\.mjs\s+--root\s+candidate[ \t]*$/m)
+  const firstVerifierStepAt = baseVerifierSteps.findIndex(step => /\bnode\s+trusted\//.test(stepRunSource(step) || ''))
+  // 只准執行 base 那份程式:每一個 node 指令都要指 trusted/ 底下;npm 只准在 trusted/ 跑(候選目錄裡跑 npm = 執行候選的 scripts)。
+  const untrustedExecution = baseVerifierSteps.some((step) => {
+    const run = executableSource(stepRunSource(step) || '').replace(/\\\r?\n/g, ' ')
+    const nodeTargets = [...run.matchAll(/(?:^|[\s;&|(])node[ \t]+(?:--[A-Za-z0-9-]+(?:=\S+)?[ \t]+)*(\S+)/gm)].map(match => match[1])
+    if (nodeTargets.some(target => !target.startsWith('trusted/'))) return true
+    return /(?:^|[\s;&|(])(?:npm|npx)\b/m.test(run) && !/^\s+working-directory:\s*trusted\s*$/m.test(step)
+  })
+  const baseVerifierFailures = [
+    !baseVerifier && 'job is missing',
+    baseVerifier && !/^    if:\s*github\.event_name == 'pull_request'\s*$/m.test(baseVerifier) && "it must run only when github.event_name == 'pull_request'",
+    baseVerifier && trustedCheckoutAt < 0 && 'the PR base SHA must be checked out to trusted/ with persist-credentials: false',
+    baseVerifier && candidateCheckoutAt < 0 && 'the PR head SHA must be checked out to candidate/ with persist-credentials: false',
+    baseVerifier && !/^\s+node-version-file:\s*trusted\/\.node-version\s*$/m.test(baseVerifier) && 'Node must come from trusted/.node-version',
+    baseVerifier && (trustedInstallAt < 0 || firstVerifierStepAt < 0 || trustedInstallAt > firstVerifierStepAt) && 'trusted/ dependencies must be installed with report-protected-base-verifier before any verifier runs',
+    baseVerifier && !(privilegedVerifyAt >= 0
+      && candidateInstallAt > privilegedVerifyAt
+      && versionProjectionAt > candidateInstallAt
+      && workflowAuditAt > versionProjectionAt) && 'the four protected-base verifiers must run in order: verify-privileged-change → install-candidate-dependencies → governance-anchor-version-projection → audit-workflow-security --root candidate',
+    baseVerifier && (baseVerifierExecutable.match(/node\s+trusted\/infra\/governance\/lib\/governance-anchor-version-projection\.mjs\b/g) || []).length !== 1 && 'the version projection must run exactly once',
+    baseVerifier && !/^[ \t]*node[ \t]+trusted\/infra\/governance\/lib\/governance-anchor-version-projection\.mjs(?:[ \t]+\\[ \t]*\n[ \t]*|[ \t]+)--trusted-root[ \t]+trusted(?:[ \t]+\\[ \t]*\n[ \t]*|[ \t]+)--candidate-root[ \t]+candidate[ \t]*$/m.test(baseVerifierExecutable) && 'the version projection must bind --trusted-root trusted --candidate-root candidate',
+    baseVerifier && /node\s+trusted\/packages\/governance\/bin\/governance\.mjs\s+check\b/.test(baseVerifierExecutable) && 'a direct governance check bypasses the version projection',
+    baseVerifier && /\bsecrets(?:\.|\[)|\bgithub\.token\b|\bGITHUB_TOKEN\b|actions\/create-github-app-token@|^\s+[a-z0-9_-]+:\s*write\s*$/mi.test(baseVerifierExecutable) && 'the job must stay credential-free',
+    baseVerifier && untrustedExecution && 'only trusted/ programs may execute (every node target under trusted/, npm only in working-directory trusted)',
+  ].filter(Boolean)
+  if (baseVerifierFailures.length > 0) {
+    add(baseVerifierFile, 'WF-BASE-VERIFIER', `verify-authority-candidate (protected-base verifiers on pull_request) is incomplete: ${baseVerifierFailures.join('; ')}`)
+  }
 
   const composition = sources['.github/workflows/composition-fidelity.yml'] || ''
   if (!/--require-mappings\b/.test(composition)) add('.github/workflows/composition-fidelity.yml', 'WF-NONVACUOUS', 'composition required check must reject zero executable mappings')

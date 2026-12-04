@@ -45,6 +45,10 @@ import { DataTable, type DataTableProps } from '@/design-system/components/DataT
 import { formatDate } from '@/design-system/components/DatePicker/date-picker'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import { cn } from '@/lib/utils'
 // 帳號選單內容(AccountMenuItems)在本檔以 DropdownMenu primitives 直接組,
 // 供 header AccountMenu demo wrapper 與 footer UserFooter 共用(M17 單一 SSOT)。
 import {
@@ -357,14 +361,21 @@ export function PageHeader({
   /**
    * 標題右邊的頁面操作(2026-11-29 加;例:頁面主按鈕「建立」)。照 header-canonical.spec.md「右側操作區」A 家族:
    * 標題 flex-1 推開、操作靠右、按鈕一律 size="sm"(同 header-canonical.stories.tsx SingleRow)。
+   * 空間不足時照 action-bar.spec.md 七「搜尋框 / 標題」:標題先縮到下限,操作群不被擠(shrink-0)。這個範例頁首不接收合:
+   * `actions` 包在 shrink-0 的 ButtonGroup 裡、寬由內容決定,不合 useOverflowCollapse 的前提(use-overflow-items.ts「前提」:容器的寬不由內容決定);
+   * 現有呼叫端(Calendar 範例頁的 CalendarPage)只放一顆「建立」,末端溢出:單一按鈕的群組不需要溢出。要收好幾顆有字按鈕 → 不走 `actions`,照 action-bar.stories.tsx TitleRow 拿頁首本身當容器。
    */
   actions?: React.ReactNode
 }) {
   return (
     <ChromeHeader className="bg-surface" tabsSlot={tabsSlot}>
       {includeSidebarTrigger && <SidebarTrigger />}
-      <h1 className="text-body-lg font-medium flex-1 truncate">{title}</h1>
-      {actions}
+      {/* 標題是這一列唯一可壓縮的項目:flex-1 + 明確下限、沒有上限,截斷才出全文(TruncatedText;tooltip.spec.md 截斷文字 → tooltip);
+          後面有操作時與操作群 = loose(補外距),沒有操作時右邊是標頭自己的內距、不補(值住 stories-helpers/scene/title-row.ts) */}
+      <h1 className={cn('flex-1 text-body-lg font-medium', TITLE_ROW_TITLE_MIN, actions ? TITLE_ROW_TITLE_GAP : undefined)}>
+        <TruncatedText display="block">{title}</TruncatedText>
+      </h1>
+      {actions ? <ButtonGroup className="shrink-0">{actions}</ButtonGroup> : null}
     </ChromeHeader>
   )
 }

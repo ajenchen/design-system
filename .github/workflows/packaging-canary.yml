@@ -38,7 +38,6 @@ jobs:
         run: |
           npm run --silent audit:workflow-security
           npm run --silent test:workflow-security
-          npm run --silent test:governance-anchor
 
       # Dim 86 — plugin manifest + symlink-vs-source 一致
       - name: plugin structure validate

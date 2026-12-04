@@ -97,7 +97,7 @@ benchmark:
 
 ### 5. Title typography
 
-- `text-body-lg font-medium` 或 `text-h6`(細節由 family spec 自決)
+- `text-body-lg font-medium` 或 `text-h6`(細節由 family spec 自決)。B 家族標題列(標題 + 右側操作)空間不足時標題怎麼縮、怎麼截斷、按鈕怎麼收、兩者間距多少 → 只住 `../action-bar/action-bar.spec.md`「搜尋框 / 標題」(2026-12-04 BL-183),本 spec 不重述;A 家族浮層標題列照 `../overlay-surface/overlay-surface.spec.md`
 
 ### 6. Background ownership(2026-05-20 codify per user directive,SSOT)
 

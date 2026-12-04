@@ -56,7 +56,7 @@ export const GOVERNANCE_DEPENDENCY_NPM_STEPS = governanceDependencyNpmSteps()
 // 每個只報告政策都要說出**為什麼這棵樹可以不擋**,receipt 與 log 印的是那個理由,不得借用別的政策名(2026-09-29 OE6:anchor
 // 借 render-only 的名字,receipt 就會寫「歷史參考樹、渲染容器」,而它裝的其實是 protected main 的樹)。預設仍是 enforce。
 //   report-render-only-reference:歷史參考樹,無憑證、用完即丟的渲染容器(視覺回歸重拍,workflow 明文指定)。
-//   report-protected-base-verifier:governance-anchor 裝 protected main 的相依樹只為執行驗證程式;這棵樹的弱點 base 自己的
+//   report-protected-base-verifier:ci.yml verify-authority-candidate(2026-12-04 前是 governance-anchor,BL-230 退役)裝 protected main 的相依樹只為執行驗證程式;這棵樹的弱點 base 自己的
 //     required CI 已擋過,而候選**新增**的弱點由 install-candidate-dependencies.mjs 對 base / 候選各跑 npm audit 取差集
 //     (GOV-CANDIDATE-DEPS-002)來擋 —— 在這裡 enforce 只會讓「認列新 advisory 形狀」的修復 PR 自己過不了(自鎖,M36(b))。
 const REPORT_ONLY_VULNERABILITY_POLICIES = Object.freeze({

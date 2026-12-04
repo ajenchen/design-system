@@ -488,7 +488,6 @@ assert.deepEqual(ids('.claude-plugin/marketplace.json'), ['control-plane', 'rele
 assert.deepEqual(ids('governance/memory/MEMORY.md'), ['control-plane'])
 assert.deepEqual(ids('scripts/new-future-governance-provider.mjs'), ['control-plane', 'fork-template', 'product-template-payload'])
 assert.deepEqual(ids('.github/CODEOWNERS'), ['control-plane'])
-assert.deepEqual(ids('.github/workflows/governance-anchor.yml'), ['control-plane'])
 assert.deepEqual(ids('.github/workflows/visual-regression.yml'), ['control-plane'])
 assert.deepEqual(ids('.changeset/config.json'), ['control-plane'])
 assert.deepEqual(ids('.npmrc'), ['control-plane'])

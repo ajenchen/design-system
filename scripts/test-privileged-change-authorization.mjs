@@ -44,7 +44,7 @@ const canonicalClaudeRequiredFixtureChecks = JSON.parse(readFileSync(
 const protectedFiles = [
   'AGENTS.md',
   'CLAUDE.md',
-  '.github/workflows/governance-anchor.yml',
+  '.github/workflows/ci.yml',
   '.github/workflows/release.yml',
   '.github/workflows/release-finalize.yml',
   '.github/workflows/changeset-version.yml',
