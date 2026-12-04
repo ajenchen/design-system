@@ -565,6 +565,13 @@ export const EN_US_LABELS = {
     collapse: 'Collapse',
     expand: 'Expand',
     instructions: 'Press Cmd (Ctrl)+Shift+Arrow keys to reorder items',
+    // 列的 ⋯ 搬移選單(2026-12-04,tree-view.spec.md「點得到的替代路徑」):Move up / Move down / More actions 同 DataTable 列選單的英文;
+    // 移入 / 移出兩項照中文字面譯【AI 推導,研究 158 之後新增的鍵】
+    moreActions: 'More actions',
+    moveDown: 'Move down',
+    moveInside: 'Move into folder above',
+    moveOut: 'Move out one level',
+    moveUp: 'Move up',
     moved: ({ label, targetLabel, position, index, count }) =>
       `Moved ${label || 'item'} ${position} ${targetLabel || 'item'}, item ${n(index)} of ${n(count)}`,
     movedInside: ({ label, folderLabel, index, count }) =>

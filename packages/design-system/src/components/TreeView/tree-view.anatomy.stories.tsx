@@ -77,6 +77,7 @@ export const Overview: Story = {
                 ['  expandOnSelect', 'boolean', 'false', '點 label 會改變選取就 select + 只展開,不會改變才開合(預設 chevron 是展開唯一控件)'],
                 ['  stepNavigation', 'boolean', 'false', '步驟導覽樹(只用在單選):包含 expandOnSelect,另開灰底代顯、列尾結果與 aria-current="step"'],
                 ['  draggable / onDragEnd', 'boolean / handler', 'false', '拖曳重排'],
+                ['  moveActions', "('up' | 'down' | 'inside' | 'out')[]", "全部四項", '列 ⋯ 選單裡的搬移項與順序(拖曳的點得到的替代路徑);[] = 不放、也不補 ⋯。有自己 ⋯ 的列在選單裡放 <TreeItemMoveItems />'],
                 ['  size', "'sm' | 'md' | 'lg'", "'md'", '尺寸 tier(node 高度 / icon 大小 / indent 寬度連動)'],
                 ['  context', "'sidebar' | 'menu'", "'sidebar'", '使用脈絡,決定水平 padding(sidebar=--layout-space-loose / menu=12px 對齊 MenuItem)'],
                 ['TreeItem', '', '', ''],

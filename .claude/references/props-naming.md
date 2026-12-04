@@ -92,6 +92,16 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 **2026-11-15 同日第二批(A19)新增**(預設全部不變):表格三個工具面板 `DataTableSortManager` / `DataTableFilterPanel` / `DataTableColumnVisibilityPanel` 收 `width` / `minWidth` / `maxWidth`(px;下限保護列、只能拉高,視窗夾限恆在 —— `../../src/components/DataTable/data-table.spec.md`「工具面板的寬度」);`PopoverContent` 收 `width`(數字 | `'hug'`,數字夾在視窗內);`SheetContent` 收 `width`(數字,左右側板,不超過 75%)。依據:工具面板 = 本節開頭 user 2026-11-11 那句(逐字);Popover / Sheet = 決策頁 r9「照既有原則直接做」的「Sheet、Popover 加寬度參數」(預選、user 未逐字選)。視窗夾限一份:`../../src/tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`。同批的「清單列的左右內距改成元件參數」不是尺寸軸,住 `Command` 的 `gutter`(`'field' | 'surface'`,`../../src/patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」客製方式)。
 **待辦(不在 2026-11-15 這兩批)**:~~Dialog `maxWidth` 實為寬度(另案 A18 對話框寬度檔位)~~ —— 2026-11-15 A18 結案:改名 `width`(檔名 sm / md / lg / xl 或數字),見上方舊名清單與 `../../src/components/Dialog/dialog.spec.md`「寬度檔位」;~~DropdownMenu / SelectMenu 的 `minWidth` 是「取代預設下限」,表格工具面板的是「只能拉高」~~ —— 2026-11-17 A95 結案:全部「只能往上拉」,見上方規則第 8 條。
 
+## 拖曳的替代路徑:搬移項(2026-12-04)
+
+列的 ⋯ 選單裡「上移 / 下移…」那一組(WCAG 2.2 2.5.7 的單指標替代)。規則住各元件 spec(TreeView `../../src/components/TreeView/tree-view.spec.md`「點得到的替代路徑」;DataTable `../../src/components/DataTable/data-table.spec.md`「Row drag」),這裡只記名字。
+
+| 名字 | (1) 對齊 DS 既有詞彙 | (2) 世界級 | (3) 同字在 DS 別處不同義? |
+|---|---|---|---|
+| `TreeItemMoveItems`(元件) | 「元件 + 單位 + `MoveItems`」同 `DataTableRowMoveItems`(單位:表格是 Row、樹是 TreeItem) | 元件名不對外比(DS 子元件命名慣例) | 否 |
+| `moveActions`(TreeView 參數)| `actions` 在 TreeView 已指列上的動作(`inlineActions`);這組項目就放在列的 ⋯ 動作選單裡 | Atlassian Pragmatic DnD 設計準則的段名「Action menus for move actions」、句子「put the move actions inside of the menu」(https://github.com/atlassian/pragmatic-drag-and-drop/blob/d5913ed39fcfddf52c3d6f5a7c61acd0900a9d82/packages/documentation/constellation/08-design-guidelines/index.mdx );Chrome 開發者指引同一件事寫「movement controls or an actions menu」(https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/drag-and-drop )—— 逐字用「move actions」的一手只有 Atlassian 一家,第二家是近義寫法,照實記 | 否(全 DS 沒有別的 `moveActions`) |
+| 值 `'up' \| 'down' \| 'inside' \| 'out'`(`TreeMoveAction`) | `up` / `down` = DataTable 搬移項的鍵;`inside` = `TreeDropPosition` 同一個字同一個意思(成為子 node);`out` = 播報鍵 `movedOut` 的字 | 不比(DS 內部值) | 否;不用 `indent` / `outdent`,因為 TreeView 的 `indent` 已指視覺縮排(spec「Indent」、`--tree-indent-*`) |
+
 ## 相容政策(改名 / 移除;2026-11-15,唯一住處)
 
 **依據**(user 2026-11-15 原話,逐字):

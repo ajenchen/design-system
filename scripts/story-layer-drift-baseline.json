@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 289
+    "layout-space-magic-ok": 290
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -157,7 +157,7 @@
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
-          "c1462ede41b9"
+          "c37acd685ca4"
         ]
       }
     },
@@ -500,13 +500,14 @@
     },
     "packages/design-system/src/components/TreeView/tree-view.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 6,
+        "count": 7,
         "hits": [
           "6d07a9d845b6",
           "7324d363bce3",
           "7324d363bce3",
           "c7c24caa9823",
           "d6b46713a6c6",
+          "fb0a24fc5c28",
           "fb0a24fc5c28"
         ]
       }

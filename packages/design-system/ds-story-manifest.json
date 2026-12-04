@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-04T01:29:11.295Z"
+    "generatedAt": "2026-12-04T14:58:33.944Z"
   },
   "components": {
     "accordion": {
@@ -2014,7 +2014,9 @@
           "design-system-components-treeview-展示--row-actions",
           "design-system-components-treeview-展示--delete-handoff",
           "design-system-components-treeview-展示--long-label",
-          "design-system-components-treeview-展示--drag-and-drop"
+          "design-system-components-treeview-展示--drag-and-drop",
+          "design-system-components-treeview-展示--move-from-row-menu",
+          "design-system-components-treeview-展示--move-from-row-menu-open"
         ],
         "設計規格": [
           "design-system-components-treeview-設計規格--overview",
@@ -2032,10 +2034,12 @@
           "design-system-components-treeview-設計原則--indent-rule"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-treeview-展示--move-from-row-menu-open"
+      ],
       "exception": null
     }
   },
   "totalComponents": 68,
-  "totalStories": 1159
+  "totalStories": 1161
 }

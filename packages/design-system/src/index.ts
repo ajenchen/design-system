@@ -663,6 +663,7 @@ export {
 } from './components/Tooltip/index'
 export {
   TreeItem,
+  TreeItemMoveItems,
   TreeView,
   treeItemVariants,
 } from './components/TreeView/index'
@@ -670,6 +671,7 @@ export type {
   TreeDragEndEvent,
   TreeDropPosition,
   TreeItemProps,
+  TreeMoveAction,
   TreeReorderAnnouncements,
   TreeViewProps,
 } from './components/TreeView/index'
