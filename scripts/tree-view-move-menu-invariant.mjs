@@ -54,12 +54,13 @@ const BLOCKED = [
   { action: 'out', row: 'pages', key: 'Control+Shift+ArrowLeft' },
 ]
 
-// ── 對照組:六種壞法(addInitScript,每次導覽重新套用)──
+// ── 對照組:八種壞法(addInitScript,每次導覽重新套用)──
 const BREAKS = {
   // 那一項「點了沒反應」:在 document 捕獲階段吞掉落在它上面的按下 / 放開 / 點擊 / Enter / 空白鍵(React 的監聽在根節點,收不到)
   ...Object.fromEntries(ITEMS.map((it) => [`block-${it.action}`, { expectRed: [it.id], expectGreen: ITEMS.filter((o) => o !== it).map((o) => o.id) }])),
   'strip-reason': { expectRed: ['D-reason'], expectGreen: ITEMS.map((o) => o.id) },
-  'no-auto-menu': { expectRed: ['A-auto'], expectGreen: ['A-own', 'D-reason'] },
+  // D-reason 的停用項量在 DS 補的 ⋯ 上:⋯ 被拿掉時它也要紅(量不到原因 ≠ 有原因,不得讀成通過)
+  'no-auto-menu': { expectRed: ['A-auto', 'D-reason'], expectGreen: ['A-own'] },
   'steal-focus-to-row': { expectRed: ['F-focus'], expectGreen: [] },
   'portal-press-to-row': { expectRed: ['P-drag'], expectGreen: [] },
 }
@@ -109,7 +110,7 @@ const BREAK_SCRIPT = (which) => {
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 
-// 每一輪(基準 + 六種壞法)各開一次瀏覽器、一個 page 走完:launchBrowser 是 --single-process,
+// 每一輪(基準 + 八種壞法)各開一次瀏覽器、一個 page 走完:launchBrowser 是 --single-process,
 // 同一個瀏覽器開第二個 page / context 不穩(lib/launch-browser.mjs 檔頭);init script 也無法從 page 上拿掉。
 const runAll = async (breakName) => {
   const browser = await launchBrowser()
@@ -357,7 +358,7 @@ if (SELFTEST) {
     if (red.length) problems.push(`${name}:${red.join(', ')} 沒紅`)
     if (green.length) problems.push(`${name}:${green.join(', ')} 沒維持綠(指名不準)`)
   }
-  if (problems.length === 0) { console.log(`\n✓ selftest:${Object.keys(BREAKS).length} 種壞法各自紅了該紅的那一條、其他維持綠;基準全綠`); process.exit(0) }
+  if (problems.length === 0) { console.log(`\n✓ selftest:${Object.keys(BREAKS).length} 種壞法各自紅了該紅的那一條、其他維持綠(基準不在這一趟:由不帶 --selftest 的那一趟判)`); process.exit(0) }
   console.log(`\n✗ selftest:\n  ${problems.join('\n  ')}`)
   process.exit(1)
 }
