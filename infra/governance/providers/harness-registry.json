@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "e839c0d922f789e5708308431b9129ccd2be961f621c20eb44495bc4f47323cf",
+    "sha256": "2270eb635d05534e01b199bc52ce51d518a873c415a772d441ad4b24aa26a458",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -801,7 +801,6 @@
         "scripts/test-governance-runtime-evidence.mjs",
         "scripts/test-deep-audit-evidence-schema-parity.mjs",
         "scripts/test-visual-baseline-review.mjs",
-        "scripts/test-governance-anchor-preflight.mjs",
         "infra/governance/test/external-surface-evidence.test.mjs",
         "infra/governance/test/model-validation.test.mjs",
         "infra/governance/test/provider-runtime-conformance.test.mjs",
@@ -841,7 +840,6 @@
         "packages/design-system/tools/shared/safe-filesystem.mjs",
         "scripts/build-fork-governance.mjs",
         "scripts/lib/runtime-dependency-closure.mjs",
-        ".github/workflows/governance-anchor.yml",
         "AGENTS.md",
         "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
         "packages/governance/src/authority-decision-evidence.mjs",

@@ -280,7 +280,7 @@ Passing checks alone cannot authorize certification or release. `trust/issuers.j
 
 ### External evidence 邊界(2026-08-04 後)
 
-外部 runtime surface receipt 仍是 Ed25519 簽署、content-addressed 的 CAS artifact(`infra/governance/evidence/external-runtime/<sha256>.json`,lib = `infra/governance/lib/external-surface-evidence.mjs`);runtime certification 的唯一 promotion 入口是 `promote-runtime-evidence.mjs`,簽章、freshness、target binding 全 fail-closed。原 external-operator 儀式 CLI(import/propose/check/handoff、prepare/assemble/check-activation、external-ledger dispatch/writer workflow 與 `governance-external-ledger` environment)已隨 activation cluster 退役;`governance-anchor.yml` 不再有 writer-branch routing,所有 PR 一律走 privileged-closure structural verifier。
+外部 runtime surface receipt 仍是 Ed25519 簽署、content-addressed 的 CAS artifact(`infra/governance/evidence/external-runtime/<sha256>.json`,lib = `infra/governance/lib/external-surface-evidence.mjs`);runtime certification 的唯一 promotion 入口是 `promote-runtime-evidence.mjs`,簽章、freshness、target binding 全 fail-closed。原 external-operator 儀式 CLI(import/propose/check/handoff、prepare/assemble/check-activation、external-ledger dispatch/writer workflow 與 `governance-external-ledger` environment)已隨 activation cluster 退役;受保護 base 的驗證(2026-12-04 起是 `ci.yml` 的 `verify-authority-candidate`,`pull_request` 觸發、提示性;`governance-anchor.yml` 因 GitHub 預設擋 `pull_request_target` 已退役,BL-230)沒有 writer-branch routing,所有 PR 一律走 privileged-closure structural verifier。
 
 ## Managed-host assurance boundary
 

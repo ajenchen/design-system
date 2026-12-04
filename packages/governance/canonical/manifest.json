@@ -1487,24 +1487,6 @@
       "required": true
     },
     {
-      "id": "governance-anchor-workflow",
-      "ownerRepo": "design-system",
-      "path": ".github/workflows/governance-anchor.yml",
-      "required": true
-    },
-    {
-      "id": "governance-anchor-preflight",
-      "ownerRepo": "design-system",
-      "path": "scripts/governance-anchor-preflight.mjs",
-      "required": true
-    },
-    {
-      "id": "governance-anchor-preflight-tests",
-      "ownerRepo": "design-system",
-      "path": "scripts/test-governance-anchor-preflight.mjs",
-      "required": true
-    },
-    {
       "id": "signed-release-tag-verifier",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/signed-release-tag.mjs",
