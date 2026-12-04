@@ -230,6 +230,14 @@ function buildColumn(key: string, editable: boolean): Col {
         <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-muted">{row.original.email}</span></span>
       </DataTableCellContent>
     ) }
+    // 頭像 + 兩行字的公開寫法(BL-168 (10)):頭像大小由整張表的對齊決定(I57 量 sm / md / lg;f_assignee 是使用端手寫 24 的那一種,當對照組);
+    // f_person1 = 同一個寫法只有一行字(沒有 description):不受影響、恆為 inline
+    case 'f_person': return { id: key, header: 'F person', meta: { width: 240 }, cell: ({ row }) => (
+      <DataTableCellContent avatar={{ src: row.original.owner.avatarUrl, alt: row.original.owner.name }} description={row.original.email}>{row.original.owner.name}</DataTableCellContent>
+    ) }
+    case 'f_person1': return { id: key, header: 'F person 1', meta: { width: 170 }, cell: ({ row }) => (
+      <DataTableCellContent avatar={{ src: row.original.owner.avatarUrl, alt: row.original.owner.name }}>{row.original.owner.name}</DataTableCellContent>
+    ) }
     case 'f_avatar': return { id: key, header: 'F avatar', meta: { width: 170 }, cell: ({ row }) => (
       <DataTableCellContent>
         <ItemPrefix><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /></ItemPrefix>

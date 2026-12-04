@@ -1,6 +1,6 @@
 # DataTable 兩容器架構的捲軸稽核與已知缺陷登記(獨立 SSOT)
 
-> **本 spec 是 DataTable 缺陷登記的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「六之二之零、2026-09-05 捲軸專項稽核」與「六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)」兩節,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭、檔尾指標,與回指 `data-table.spec.md` 節名的路徑)。三區域架構 / 六之二 Column 寬度 API + 不變條件 (1)–(9) / 捲軸 canonical 仍住 `./data-table.spec.md`;捲動效能住 `./data-table-scroll-performance.spec.md`。**缺陷表是登記,不是規格**:每列「狀態」欄是唯一 truth,「已修 / 不修 / 登記待補」一律改這裡,不在 `data-table.spec.md` 重述。本檔內凡寫「本規格第六節」「第七節」「不變條件 (n)」「上一段 I11b / I12」者,都指 `./data-table.spec.md` 的對應段(六之二「Column 寬度 API + 不變條件」與緊接其後的 I11 / I11b / I12 機械閘段、七「Column Type」、三「三區域架構」)。
+> **本 spec 是 DataTable 缺陷登記的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「六之二之零、2026-09-05 捲軸專項稽核」與「六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)」兩節,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭、檔尾指標,與回指 `data-table.spec.md` 節名的路徑;2026-12-04 同理再搬「列重排的鍵盤與單指標路徑」一段)。三區域架構 / 六之二 Column 寬度 API + 不變條件 (1)–(9) / 捲軸 canonical 仍住 `./data-table.spec.md`;捲動效能住 `./data-table-scroll-performance.spec.md`。**缺陷表是登記,不是規格**:每列「狀態」欄是唯一 truth,「已修 / 不修 / 登記待補」一律改這裡,不在 `data-table.spec.md` 重述。本檔內凡寫「本規格第六節」「第七節」「不變條件 (n)」「上一段 I11b / I12」者,都指 `./data-table.spec.md` 的對應段(六之二「Column 寬度 API + 不變條件」與緊接其後的 I11 / I11b / I12 機械閘段、七「Column Type」、三「三區域架構」)。
 >
 > **Layout Family**:同 `data-table.spec.md`(composite / multi-section);本檔不另立 family(sub-spec,Dim 16 豁免)。
 
@@ -65,6 +65,30 @@ header 與 body 是**兩個容器、各自跑一次 CSS flex 分配**(見不變�
 (Chromium 對區塊容器 inline-end padding 不算進 scrollable overflow)。實測相反:
 header `scrollWidth` 915 = body 900 + padding 15,兩邊捲動範圍都是 397,捲到最右端 header 與 body
 `scrollLeft` 同為 397、每欄位移 0。**(2026-10-13 限定範圍)**:那次是在捲軸佔版面、表也有垂直捲軸時量的(header 尾端有 15px 讓位帶);「兩邊捲動範圍相等」在**沒有讓位帶**時不成立 —— 欄寬把手凸出 3px,表頭多能捲 3px,見上表 V。
+
+### 列重排的鍵盤與單指標路徑(2026-09-06 登記缺口;2026-12-04 從 `./data-table.spec.md`「無障礙」搬來,內容零改動)
+
+下列四條是 `./data-table.spec.md`「無障礙」原有的一段,「上方」「本檔」「命名表」都指那一份規格:
+- **列**的鍵盤拖曳已於 2026-09-06 拆除 —— 實測 Space 會啟動、按方向鍵後落點線消失、放下順序不變,
+  屬「看似支援實則不能完成」。根因:`DndContext` 單一 sensors 由欄／列共用,而 dnd-kit 鍵盤座標
+  自 activator 矩形起算;列的 activator 是貼表格左緣的 fixed 把手,不在任何列矩形內,
+  `pointerWithin + rectIntersection` 因此永遠解不出 `over`。把手不再 spread `onKeyDown` 且 `tabIndex=-1`。
+- **欄位**的鍵盤重排**可用且保留**(同手法實測:Category 由第 3 欄移至第 5 欄);
+  其 activator 是 header cell,落在其他 header 矩形內,故 `over` 解得出。**`KeyboardSensor` 不得移除。**
+- **待補(backlog)**:(a) [WCAG 2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+  要求拖曳功能須有「單指標、不需拖曳」的替代路徑,規範自身舉的例子即清單重排的「上移／下移」控制項;
+  DataTable 與 TreeView 目前皆無此路徑。落地形式已定(該列 `rowActions` overflow 選單多兩個項目,
+  樣式沿用既有 menu,無新 token),僅 API 歸屬(DS 於 `enableRowDrag` 時自動注入 vs consumer 自加)待定(BL-029)。
+  (b) 是否採用 TreeView 的 `Cmd/Ctrl+Shift+方向鍵`(`tree-view.spec.md:453-456`)作為加速器,研究中。
+- **拖曳播報(已有,不是待補)**:列與欄位拖曳的螢幕閱讀器播報走全 DS 共用的 `../../lib/drag-announcements.ts` `useDragAccessibility`
+  (`role="status"` + `aria-live="polite"` 的 sr-only 區域;`data-table.tsx` 渲染 `drag.liveRegion`,TreeView 同一支,
+  句型沿用 TreeView 的 `DEFAULT_REORDER_ANNOUNCEMENTS`),dnd-kit 自己那份英文 assertive 區域永遠是空字串。
+  **念名稱 + 位置,永不念內部 id**(2026-12-01,BL-085;規則住 `../../../ds-canonical/references/drag-canonical.md` invariant 9):
+  欄 = 欄名(上方「欄的名字」那一支,但**沒有** `headerName` 也不是字串標題時不退回欄 id,只念位置)、位置 = 看得見的資料欄裡第幾欄;
+  列 = `type: 'title'` 欄這一列的值【AI 推導 2026-12-01:可開啟的文字欄就是這一列的名字,見命名表 `type: 'title'`】,表格沒有 title 欄就只念位置、
+  位置 = 同一層第幾列。字經 I18nProvider `drag-announcements` 換(`kindRow` / `kindColumn`、`pickedUp` / `moved` … 句子是函式鍵)。
+  2026-10-21 前這裡的待補清單還把「列拖曳的播報」列成缺口(c),說它用的是 dnd-kit 預設的英文 —— 表格接上共用播報之後就不成立(main 也已渲染這個區域),
+  而且同一句引的 TreeView 行號早已指到別處(r1b DT-04)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

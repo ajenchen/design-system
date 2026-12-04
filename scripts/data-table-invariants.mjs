@@ -1800,6 +1800,184 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   record('I52', '呼叫端對照組|警告改成自己寫字句後規則式必須不成立', broken2 !== src && !holds(broken2), broken2 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 
+// ── I57(2026-12-04,BL-168 (10)):「頭像 + 兩行字」的頭像大小跟整張表的對齊(data-table.spec.md「十一之一」)──
+// 規則(user 2026-12-04「甲可以，確保所有這次範疇的表格修正一氣呵成且ssot且在設計上合理有邏輯沒有衝突且沒有漂移」,甲 = 協調者提的這條):
+//   整張表置中 → AVATAR_SIZE.block[尺寸]、頭像中線 = 兩行字整塊中線,置中的列再 = 列中線;整張表靠上 → AVATAR_SIZE.inline[尺寸]、頭像中線 = 第一行中線;
+//   逐列靠上(格子錯誤 / 產品宣告額外內容)的列不換大小;只有一行字 → inline。容差:尺寸 ±0.5、中線 ±1。
+// 三層:(a) 判定表(純函式,瀏覽器那層用同一支)(b) 原始碼:DS 裡每個「頭像 + 兩行字」的 DataTable 格都用公開寫法(DataTableCellContent avatar + description),
+//   所在範例都登記在 I57_STORIES(瀏覽器只量登記的)(c) 瀏覽器:登記的範例 + 第一行夾具 sm / md / lg × 置中(含逐列靠上兩列)/ 靠上;
+//   對照組 = 置中的表裡使用端手寫 24 的那一格(夾具 f_assignee)必被判錯、指名大小與中線。
+// 範圍的實測(2026-12-04,datatable4):有 DataTable 又提到頭像的範例檔裡 68 則非 test-only 範例逐則開過,畫出「頭像 + 兩行字」格子的
+//   只有登記的三則(費時 90 秒,不放進每支 PR;新範例由 (b) 逼著登記)。(b) 的界線:只認 DataTableCellContent 裡的寫法,
+//   不包 DataTableCellContent 的手寫兩行(夾具 c_twoline 那種量測探針)不在範圍。
+const I57_AVATAR = (() => {
+  const m = readFileSync(join(ROOT, 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx'), 'utf8')
+    .match(/inline:\s*\{\s*sm:\s*(\d+),\s*md:\s*(\d+),\s*lg:\s*(\d+)\s*\},\s*block:\s*\{\s*sm:\s*(\d+),\s*md:\s*(\d+),\s*lg:\s*(\d+)\s*\}/)
+  return m ? { inline: { sm: +m[1], md: +m[2], lg: +m[3] }, block: { sm: +m[4], md: +m[5], lg: +m[6] } } : null
+})()
+/** c = { table: 'middle'|'top', rowTop, size, lines, avatarPx, avatarMid, textMid, firstMid, rowMid } → { mode, errs }(量不到的值是 NaN → 判錯) */
+const avatarCellVerdict = (c) => {
+  const mode = c.lines >= 2 && c.table === 'middle' ? 'block' : 'inline'
+  const want = I57_AVATAR?.[mode]?.[c.size]
+  const errs = []
+  if (!(Math.abs(c.avatarPx - want) <= 0.5)) errs.push(`頭像 ${c.avatarPx} ≠ ${mode} ${want}`)
+  if (mode === 'block') {
+    if (!(Math.abs(c.avatarMid - c.textMid) <= 1)) errs.push(`頭像中線 ${c.avatarMid} ≠ 兩行字整塊中線 ${c.textMid}`)
+    if (!c.rowTop && !(Math.abs(c.textMid - c.rowMid) <= 1)) errs.push(`兩行字整塊中線 ${c.textMid} ≠ 列中線 ${c.rowMid}`)
+  } else if (!(Math.abs(c.avatarMid - c.firstMid) <= 1)) errs.push(`頭像中線 ${c.avatarMid} ≠ 第一行中線 ${c.firstMid}`)
+  return { mode, errs }
+}
+{
+  record('I57', '儀器|讀得到 item-anatomy.tsx 的 AVATAR_SIZE 兩組', I57_AVATAR != null, '正規式對不上 AVATAR_SIZE 的寫法(要更新本閘)')
+  const md = { size: 'md', lines: 2, textMid: 27.8, firstMid: 20, rowMid: 27.8, rowTop: false }
+  const TABLE = [
+    ['置中 × 兩行 × 32 對齊兩行字整塊 = 列中線', { ...md, table: 'middle', avatarPx: 32, avatarMid: 27.8 }, 0],
+    ['置中 × 兩行 × 手寫 24 對第一行(大小、中線兩處錯)', { ...md, table: 'middle', avatarPx: 24, avatarMid: 20 }, 2],
+    ['置中 × 兩行 × 32 卻對第一行', { ...md, table: 'middle', avatarPx: 32, avatarMid: 20 }, 1],
+    ['置中 × 逐列靠上的列 × 32 對齊兩行字(不比列中線)', { ...md, table: 'middle', rowTop: true, rowMid: 40.3, avatarPx: 32, avatarMid: 27.8 }, 0],
+    ['置中 × 逐列靠上的列 × 換成 24(逐列靠上不換大小)', { ...md, table: 'middle', rowTop: true, rowMid: 40.3, avatarPx: 24, avatarMid: 20 }, 2],
+    ['置中 × 兩行字整塊不在列中線', { ...md, table: 'middle', avatarPx: 32, avatarMid: 20, textMid: 20 }, 1],
+    ['靠上 × 兩行 × 24 對第一行', { ...md, table: 'top', avatarPx: 24, avatarMid: 20 }, 0],
+    ['靠上 × 兩行 × 32 對齊兩行字', { ...md, table: 'top', avatarPx: 32, avatarMid: 27.8 }, 2],
+    ['置中 × 一行 × 24 對第一行(一行字不受影響)', { ...md, table: 'middle', lines: 1, avatarPx: 24, avatarMid: 27.8, firstMid: 27.8, textMid: 27.8 }, 0],
+    ['置中 × 一行 × 32', { ...md, table: 'middle', lines: 1, avatarPx: 32, avatarMid: 27.8, firstMid: 27.8, textMid: 27.8 }, 1],
+    ['lg 置中 × 兩行 × 40', { ...md, size: 'lg', table: 'middle', avatarPx: 40, avatarMid: 31.8, textMid: 31.8, rowMid: 31.8 }, 0],
+    ['sm 靠上 × 兩行 × 手寫 24(sm 是 20)', { ...md, size: 'sm', table: 'top', avatarPx: 24, avatarMid: 16, firstMid: 16 }, 1],
+    ['量不到(NaN)', { ...md, table: 'middle', avatarPx: NaN, avatarMid: NaN }, 2],
+  ]
+  for (const [name, c, n] of TABLE) {
+    const v = avatarCellVerdict(c)
+    record('I57', `判定表|${name}:${n} 處錯`, v.errs.length === n, `實得 ${v.errs.length}:${v.errs.join(';') || '無'}`)
+  }
+}
+// (b) 原始碼:登記的範例(story id 由 exportName 推得的那一則;table = 整張表的對齊,topRows = 逐列靠上的列序,依範例資料)
+const I57_STORIES = [
+  { exportName: 'RowAutoHeightCustomCells', id: 'design-system-components-datatable-展示--row-auto-height-custom-cells', table: 'top', topRows: [] }, // 有換行欄(Key / 標題)
+  { exportName: 'RowHeightMiddleMembers', id: 'design-system-components-datatable-展示--row-height-middle-members', table: 'middle', topRows: [] }, // 不寫 verticalAlign、沒有擋因
+  // 第 3 / 4 行有格子錯誤(IMPORT_PREVIEW_ERRORS)、第 5 行宣告額外內容(currentRole)→ 列序 1 / 2 / 3 逐列靠上
+  { exportName: 'CellErrorsImportPreview', id: 'design-system-components-datatable-展示--cell-errors-import-preview', table: 'middle', topRows: [1, 2, 3] },
+]
+/** 純函式:[{ rel, text }] → { apiUses, handWritten }(各 { rel, line, owner = 所屬 export, fixtureCol = 夾具的欄 key });下方對照組用合成原文跑同一支 */
+const scanAvatarCellSources = (sources) => {
+  const apiUses = []; const handWritten = []
+  for (const { rel, text: t } of sources) {
+    for (const m of t.matchAll(/<DataTableCellContent\b/g)) {
+      // 一個元素 = 到它的結束標籤為止;結束標籤在下一個開頭之後(自我結束的寫法)就只看到下一個開頭(不跨進別的格)
+      const close = t.indexOf('</DataTableCellContent>', m.index)
+      const next = t.indexOf('<DataTableCellContent', m.index + 1)
+      const end = close >= 0 && (next < 0 || close < next) ? close : next < 0 ? m.index + 400 : next
+      const seg = t.slice(m.index, end)
+      const before = t.slice(0, m.index)
+      const where = { rel, line: before.split('\n').length, owner: [...before.matchAll(/^export const (\w+)/gm)].pop()?.[1] ?? null, fixtureCol: [...before.matchAll(/case '(\w+)'/g)].pop()?.[1] ?? null }
+      if (/\bavatar=\{/.test(seg) && /\bdescription=/.test(seg)) apiUses.push(where)
+      else if (/<(Item)?Avatar\b/.test(seg) && /text-caption/.test(seg)) handWritten.push(where)
+    }
+  }
+  return { apiUses, handWritten }
+}
+const isI57Fixture = (w) => /_first-line-fixture\.tsx$/.test(w.rel)
+/** 判定:{ unregistered, stale, badHand, controlKept }(登記表 = I57_STORIES) */
+const judgeAvatarCellSources = ({ apiUses, handWritten }, stories) => ({
+  unregistered: apiUses.filter((w) => !isI57Fixture(w) && !stories.some((s) => s.exportName === w.owner)),
+  stale: stories.filter((s) => !apiUses.some((w) => w.owner === s.exportName)),
+  badHand: handWritten.filter((w) => !(isI57Fixture(w) && w.fixtureCol === 'f_assignee')),
+  controlKept: handWritten.some((w) => isI57Fixture(w) && w.fixtureCol === 'f_assignee'),
+})
+{
+  // 對照組(合成原文,不寫檔):範例改回手寫 24 + 兩行字 → badHand 指名;沒登記的範例用公開寫法 → unregistered 指名;登記的範例沒了公開寫法 → stale
+  const S = 'a.stories.tsx'
+  const api = '<DataTableCellContent avatar={{ alt: n }} description={e}>{n}</DataTableCellContent>'
+  const hand = '<DataTableCellContent><ItemPrefix><Avatar size={24} alt={n} /></ItemPrefix><span className="flex flex-col"><span>{n}</span><span className="text-caption">{e}</span></span></DataTableCellContent>'
+  const reg = [{ exportName: 'Members' }]
+  const cases = [
+    ['登記的範例用公開寫法', [{ rel: S, text: `export const Members = () => ${api}` }], (j) => !j.unregistered.length && !j.stale.length && !j.badHand.length],
+    ['登記的範例改回手寫 24 + 兩行字', [{ rel: S, text: `export const Members = () => ${hand}` }], (j) => j.badHand.length === 1 && j.badHand[0].owner === 'Members' && j.stale.length === 1],
+    ['沒登記的範例用公開寫法', [{ rel: S, text: `export const Members = () => ${api}\nexport const Other = () => ${api}` }], (j) => j.unregistered.length === 1 && j.unregistered[0].owner === 'Other'],
+    ['一行字(沒有 description)不算', [{ rel: S, text: `export const Members = () => ${api}\nexport const One = () => <DataTableCellContent avatar={{ alt: n }}>{n}</DataTableCellContent>` }], (j) => !j.unregistered.length],
+    ['夾具 f_assignee 的手寫是對照組、別的欄手寫要紅', [{ rel: 'x/_first-line-fixture.tsx', text: `case 'f_assignee': ${hand}\ncase 'f_other': ${hand}` }], (j) => j.controlKept && j.badHand.length === 1 && j.badHand[0].fixtureCol === 'f_other'],
+  ]
+  for (const [name, src, ok] of cases) {
+    const j = judgeAvatarCellSources(scanAvatarCellSources(src), reg)
+    record('I57', `原始碼判定表|${name}`, ok(j), JSON.stringify(j))
+  }
+  const SRC_DIR = join(ROOT, 'packages/design-system/src')
+  const sources = []
+  const walk = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.tsx') && e.name !== 'data-table.tsx') { const text = readFileSync(p, 'utf8'); if (text.includes('<DataTableCellContent')) sources.push({ rel: p.slice(ROOT.length + 1), text }) } } }
+  walk(SRC_DIR)
+  const scan = scanAvatarCellSources(sources)
+  const j = judgeAvatarCellSources(scan, I57_STORIES)
+  record('I57', `原始碼|儀器:掃到用 DataTableCellContent 的 ${sources.length} 個檔、找得到公開寫法(${scan.apiUses.length} 處)`, scan.apiUses.length >= I57_STORIES.length, `只找到 ${scan.apiUses.length} 處`)
+  record('I57', '原始碼|每個「頭像 + 兩行字」公開寫法所在的範例都登記在 I57_STORIES(瀏覽器那層才量得到)', j.unregistered.length === 0,
+    j.unregistered.map((w) => `${w.rel}:${w.line}(${w.owner ?? '找不到所屬範例'})`).join(' | '))
+  record('I57', '原始碼|登記的範例每一則都還有公開寫法(登記沒過期)', j.stale.length === 0, j.stale.map((s) => s.exportName).join(' / '))
+  record('I57', '原始碼|DataTableCellContent 裡沒有手寫的頭像 + 兩行字(要用 avatar + description;夾具 f_assignee 是對照組)', j.badHand.length === 0,
+    j.badHand.map((w) => `${w.rel}:${w.line}`).join(' | '))
+  record('I57', '原始碼|對照組還在(夾具 f_assignee 手寫 24 + 兩行字)', j.controlKept, '夾具的對照組不見了 —— (c) 的對照組會空轉')
+}
+// (c) 瀏覽器:量每一列裡每個頭像 + 它旁邊那塊字(往上找第一個有字、不是頭像的兄弟元素);字塊裡有字的葉節點分幾行 = lines
+const measureAvatarCells = () => page.evaluate(() => {
+  const r2 = (n) => Math.round(n * 100) / 100
+  const out = []
+  for (const rowEl of document.querySelectorAll('[role="row"][data-row-index]')) {
+    const host = rowEl.closest('[data-table-size]'); const rr = rowEl.getBoundingClientRect()
+    for (const av of rowEl.querySelectorAll('[data-avatar-size]')) {
+      const cell = av.closest('[data-column-id]'); if (!cell) continue
+      let p = av; let text = null
+      while (p && p !== cell) {
+        const sib = p.nextElementSibling
+        if (sib && sib.textContent.trim() && !sib.matches('[data-avatar-size]') && !sib.querySelector('[data-avatar-size]')) { text = sib; break }
+        p = p.parentElement
+      }
+      if (!text) continue
+      const leaves = [...text.querySelectorAll('*'), text].filter((el) => el.children.length === 0 && el.textContent.trim() && el.getBoundingClientRect().height > 0)
+        .sort((x, y) => x.getBoundingClientRect().top - y.getBoundingClientRect().top)
+      if (!leaves.length) continue
+      const a = av.getBoundingClientRect(); const t = text.getBoundingClientRect(); const f = leaves[0].getBoundingClientRect()
+      out.push({
+        row: Number(rowEl.getAttribute('data-row-index')), col: cell.getAttribute('data-column-id'), size: host?.getAttribute('data-table-size'),
+        lines: new Set(leaves.map((el) => Math.round(el.getBoundingClientRect().top))).size,
+        avatarPx: r2(a.height), avatarMid: r2((a.top + a.bottom) / 2 - rr.top), textMid: r2((t.top + t.bottom) / 2 - rr.top),
+        firstMid: r2((f.top + f.bottom) / 2 - rr.top), rowMid: r2(rr.height / 2),
+      })
+    }
+  }
+  return out
+})
+const judgeAvatarCells = (cells, table, topRows) => cells.map((c) => ({ c, v: avatarCellVerdict({ ...c, table, rowTop: topRows.includes(c.row) }) }))
+for (const s of I57_STORIES) {
+  await loadStory(`${BASE}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`, '[role="row"][data-row-index] [data-avatar-size]')
+  const cells = (await measureAvatarCells()).filter((c) => c.lines >= 2)
+  const bad = judgeAvatarCells(cells, s.table, s.topRows).filter((j) => j.v.errs.length)
+  record('I57', `範例 ${s.exportName}(整張表${s.table === 'middle' ? '置中' : '靠上'}):${cells.length} 格頭像 + 兩行字照規則`, cells.length > 0 && bad.length === 0,
+    cells.length === 0 ? '一格都沒量到(儀器失效)' : bad.map((j) => `r${j.c.row} ${j.c.col} ${j.v.errs.join('、')}`).join(' | '))
+}
+for (const size of ['sm', 'md', 'lg']) {
+  // 置中:不寫 verticalAlign(沒有擋因 = 置中);PRD-002 / PRD-003 的 c_span 出錯(一則 / 兩則)→ 列序 1 / 2 逐列靠上。
+  // 不用產品宣告的額外內容當這裡的成因:夾具的提示只多一行 caption,那一列的高 = 兩行字塊、看不出逐列靠上(2026-12-04 實量:列序 2 字塊中線 = 列中線);
+  // 兩種成因走同一支 rowVerticalAlign(I52 判定表),頭像大小只讀整張表的對齊(audit-data-table-row-mode-ssot 守那一行)
+  const mid = { size, hug: true, cols: ['f_person', 'f_assignee', 'f_person1', 'c_span'], rows: 'single', rowCount: 3, errorMap: { 'PRD-002:c_span': '負責人必填', 'PRD-003:c_span': ['格式不正確', '長度需小於 20 個字'] } }
+  for (const [label, cfg, table, topRows] of [[`${size} 整張表置中(列序 1 / 2 出錯)`, mid, 'middle', [1, 2]], [`${size} 整張表靠上`, { ...mid, verticalAlign: 'top', errorMap: undefined }, 'top', []]]) {
+    await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index] [data-avatar-size]')
+    const cells = await measureAvatarCells()
+    const judged = judgeAvatarCells(cells.filter((c) => c.col === 'f_person' || c.col === 'f_person1'), table, topRows)
+    const bad = judged.filter((j) => j.v.errs.length)
+    const two = judged.filter((j) => j.c.col === 'f_person' && j.c.lines >= 2).length
+    const one = judged.filter((j) => j.c.col === 'f_person1' && j.c.lines === 1).length
+    record('I57', `夾具 ${label}:公開寫法 兩行 ${two} 格 / 一行 ${one} 格照規則`, two === 3 && one === 3 && bad.length === 0,
+      `${two === 3 && one === 3 ? '' : `兩行 / 一行應各 3 格,實得 ${two} / ${one};`}${bad.map((j) => `r${j.c.row} ${j.c.col} ${j.v.errs.join('、')}`).join(' | ')}`)
+    if (table === 'middle') {
+      // 逐列靠上真的發生(那兩列比字塊高、字塊不在列中線),「逐列靠上不換大小」才不是空話
+      const grown = topRows.every((r) => cells.some((c) => c.row === r && c.col === 'f_person' && c.rowMid - c.textMid > 1))
+      record('I57', `夾具 ${label}:儀器|列序 ${topRows.join(' / ')} 真的逐列靠上(列比字塊高)`, grown, JSON.stringify(cells.filter((c) => c.col === 'f_person').map((c) => [c.row, c.textMid, c.rowMid])))
+      // 對照組:同一張置中的表裡手寫 24 的 f_assignee 每一格都必被判錯,而且指名「頭像 24 ≠ block」與中線
+      const ctl = judgeAvatarCells(cells.filter((c) => c.col === 'f_assignee'), table, topRows)
+      const named = ctl.length === 3 && ctl.every((j) => j.v.errs.some((e) => /^頭像 24 ≠ block/.test(e)) && j.v.errs.some((e) => /頭像中線/.test(e)))
+      record('I57', `夾具 ${label}:對照組|手寫 24 的頭像 + 兩行字(f_assignee)每一格都被判錯、指名大小與中線`, named,
+        ctl.map((j) => `r${j.c.row} ${j.v.errs.join('、') || '沒被判錯'}`).join(' | ') || '一格都沒量到')
+    }
+  }
+}
+
 // ── I53(2026-12-01,BL-172):虛擬捲動 + 自動行高,清尺寸快取之後已掛上的列不重疊 ──
 // 根因:TanStack Virtual 的 measure() 只清尺寸快取、不重量已掛上的列 —— 沒重畫、尺寸也沒變的列停在估計值,比估計值高的列壓到下一列。
 // 產品只准經 data-table.tsx measureKeepingMountedRows 清快取(清完把仍掛著的列量回真實高度)。

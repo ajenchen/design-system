@@ -14,7 +14,8 @@
 //   二、每一格讀自己那一列的對齊(data-table.tsx;BL-168 (8)(9)):
 //       - 逐列對齊只有一份推導:`resolveRowVerticalAlign(` 只准在 `const rowVerticalAlign = (row…) => resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', {`
 //         那一行呼叫,而且它的輸入要同時有 `cellError:`(整列的 cellErrors)與 `extraContent: getRowHasExtraContent?.(row.original) === true`(缺一 = 那個訊號被無視);
-//       - 整張表的對齊 `middleAligned` 只准出現在宣告、列快取依賴(單獨一行)、rowVerticalAlign 那一行;其他地方直接讀它 = 格子 / 列畫的是整張表 → 紅;
+//       - 整張表的對齊 `middleAligned` 只准出現在宣告、列快取依賴(單獨一行)、rowVerticalAlign 那一行,以及交給 DataTableCellContent 的
+//         `const cellLayout = …` 那一行(BL-168 (10):頭像 + 兩行字的頭像大小跟整張表的對齊,逐字比對);其他地方直接讀它 = 格子 / 列畫的是整張表 → 紅;
 //       - 產品訊號 `getRowHasExtraContent` 只准出現在參數型別、參數解構、列快取依賴、rowVerticalAlign 的 `extraContent:` 那一行 —— 拿去切列高就是第二種行高模式;
 //       - 錨點:恰好一行 `const rowVerticalAlign = …` 與一行 `const rowMiddle = rowVerticalAlign(row) === 'middle'`;沒有 = 結構變了,本閘要跟著改。
 //   註解裡提到這些名字是歷史說明,不算(去註解後才比對)。
@@ -129,7 +130,9 @@ for (const file of FILES) {
       code.forEach((line, i) => {
         // 唯一的推導:resolveRowVerticalAlign 只准在 rowVerticalAlign 宣告那一行呼叫
         if (/\bresolveRowVerticalAlign\(/.test(line) && i !== d) flag(i, '第二份逐列對齊推導:resolveRowVerticalAlign 只准在 rowVerticalAlign 裡呼叫一次,其他地方讀 rowVerticalAlign(row)')
+        // 例外只有一行:DataTableCellContent 的情境(BL-168 (10))—— 「頭像 + 兩行字」的頭像大小跟整張表的對齊,不是拿來排版這一列
         const isMiddleOk = /\bconst middleAligned = /.test(line) || /^\s*middleAligned,\s*$/.test(line) || i === d
+          || /^\s*const cellLayout = React\.useMemo<DataTableCellLayout>\(\(\) => \(\{ size, tableAlign: middleAligned \? 'middle' : 'top' \}\), \[size, middleAligned\]\)\s*$/.test(line)
         if (!isMiddleOk && /\bmiddleAligned\b/.test(line)) flag(i, '直接讀整張表的對齊(middleAligned):格子 / 列要讀這一列的對齊(rowMiddle / rowVerticalAlign(row))')
         const isSignalOk = /^\s*getRowHasExtraContent\?: \(row: TData\) => boolean\s*$/.test(line)
           || /^\s*getRowHasExtraContent,\s*$/.test(line)

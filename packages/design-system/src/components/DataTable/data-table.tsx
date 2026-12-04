@@ -57,7 +57,8 @@ import { cellDrawsNavigateShell, cellHasOpenTarget, isNavigateValuedType } from 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ItemInlineActionButton, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemAvatar, ItemInlineActionButton, ItemPrefix, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import type { AvatarData } from '@/design-system/components/Avatar/avatar'
 import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
 import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
@@ -674,16 +675,47 @@ export function dataTableStandardRowHeight(size: TableSize = 'md', standardRowHe
  * 上下透明框(一條 `--field-border-width`),所以第一行字的中線落在格子的第一行線上,換成兩行時第一行不動、多的往下長。
  * 比一行字高的東西(24px 頭像 / Tag / xs 鈕)放進 `ItemPrefix`(`h-[1lh]` 槽)—— 佔一行字的高、置中、不把列撐高。
  * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。整列置中的列整塊置中、靠上的列對第一行(單行時兩者相同)。
+ * 裡面的 `ItemAvatar` / `ItemIcon` 照這張表的尺寸查表(`RowSizeProvider`,item-anatomy.spec.md「Helper 程式化封裝」)。
+ * 「頭像 + 兩行字」用 `avatar` + `description`:頭像大小由整張表的對齊決定(spec「十一之一」,BL-168 (10))。
  */
-export const DataTableCellContent = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
-  function DataTableCellContent({ className, ...props }, ref) {
-    return (
+export interface DataTableCellContentProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /**
+   * 頭像(同 MenuItem 的 `AvatarData`)。給了由格子畫成 `ItemAvatar`、`children` 是它右邊的第一行字。尺寸照這張表的尺寸查 `AVATAR_SIZE`;
+   * 有 `description`(頭像 + 兩行字)時跟著整張表的對齊:置中的表 = `block`、對齊兩行字整塊的中心(= 列中線),靠上的表 = `inline`、對齊第一行;
+   * 出錯 / 產品宣告額外內容而逐列靠上的列不換大小。沒有 `description` = `inline`。規則住 data-table.spec.md「十一之一」。
+   */
+  avatar?: AvatarData
+  /** 第二行(例:email),接在 `children`(第一行)下面:caption 字級、次要字色、單行截斷。 */
+  description?: React.ReactNode
+}
+/** 整張表交給 `DataTableCellContent` 的情境:尺寸 + 整張表的對齊(`resolveVerticalAlign`,只看宣告;逐列靠上不算 —— 逐列靠上的列不換頭像大小,spec「十一之一」) */
+interface DataTableCellLayout { size: TableSize; tableAlign: 'top' | 'middle' }
+const DataTableCellLayoutContext = React.createContext<DataTableCellLayout | null>(null)
+export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableCellContentProps>(
+  function DataTableCellContent({ className, avatar, description, children, ...props }, ref) {
+    const layout = React.useContext(DataTableCellLayoutContext)
+    // 表格外(沒有情境)= 靠上、尺寸照外層的列(useRowSize 的預設):跟加這兩個參數之前一樣
+    const blockAvatar = avatar != null && description != null && layout?.tableAlign === 'middle'
+    const composed = avatar != null || description != null
+    const body = (
       <span
         ref={ref}
-        className={cn('flex min-w-0 items-start gap-2 border-y-[length:var(--field-border-width)] border-transparent', className)}
+        // block 頭像對齊兩行字整塊的中心:前綴槽(h-[1lh])與文字塊在這一層互相置中,頭像大於一行字的部分上下等量溢出,不把列撐高
+        className={cn('flex min-w-0 items-start gap-2 border-y-[length:var(--field-border-width)] border-transparent', blockAvatar && 'items-center', className)}
         {...props}
-      />
+      >
+        {composed ? (
+          <>
+            {avatar != null && <ItemAvatar mode={blockAvatar ? 'block' : 'inline'} src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} />}
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate">{children}</span>
+              {description != null && <span className="truncate text-caption text-fg-muted">{description}</span>}
+            </span>
+          </>
+        ) : children}
+      </span>
     )
+    return layout ? <RowSizeProvider value={layout.size}>{body}</RowSizeProvider> : body
   },
 )
 // 穩定的空陣列:`?? []` 每次 render 新身分會讓 TanStack 的 pinning / columns memo 失效(Codex R6 2026-09-08)
@@ -1860,6 +1892,8 @@ function DataTableInner<TData>(
   const middleBlockedBy = middleAlignBlockedBy(columns, { spreadsheetMode })
   const verticalAlignResolved = resolveVerticalAlign(verticalAlign, middleBlockedBy)
   const middleAligned = verticalAlignResolved.middle
+  // 交給 DataTableCellContent 的情境(BL-168 (10),user 2026-12-04「甲可以…」):「頭像 + 兩行字」的頭像大小跟整張表的對齊(不是這一列的),尺寸查表跟表格尺寸
+  const cellLayout = React.useMemo<DataTableCellLayout>(() => ({ size, tableAlign: middleAligned ? 'middle' : 'top' }), [size, middleAligned])
   React.useEffect(() => {
     if (process.env.NODE_ENV === 'production') return
     if (standardRowHeight != null && !(standardRowHeight >= TABLE_ROW_STANDARD_PX.sm)) {
@@ -6575,7 +6609,11 @@ function DataTableInner<TData>(
 
   const wrapWithDnd = (content: React.ReactNode): React.ReactNode => {
     // 格子裡的字(切換、編輯{欄名})經 context 交給格子(cell-registry.tsx DataTableCellLabels;BL-087)
-    const node = <DataTableCellLabelsContext.Provider value={tableLabels}>{content}</DataTableCellLabelsContext.Provider>
+    const node = (
+      <DataTableCellLayoutContext.Provider value={cellLayout}>
+        <DataTableCellLabelsContext.Provider value={tableLabels}>{content}</DataTableCellLabelsContext.Provider>
+      </DataTableCellLayoutContext.Provider>
+    )
     if (!enableRowDrag && !enableColumnReorder) return node
     return (
       <DndContext

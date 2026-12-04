@@ -1330,6 +1330,26 @@
       "key": "edit|lg|fixed|t_multiperson",
       "change": "BL-168 (3)",
       "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23 → 23.5 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 312、幾何 52、class 21、style 0、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "BL-168 (10)",
+      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32(AVATAR_SIZE.block.md)、對齊名字 + email 整塊的中心(= 列中線),格內包裝多 items-center、寬 210.09 → 218.09;列高不變(55.59)。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 343、幾何 32、class 4、style 4、像素 11432"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--cell-errors-import-preview",
+      "change": "BL-168 (10)",
+      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32、對齊名字 + email 整塊的中心;出錯 / 有產品提示而逐列齊頂的列頭像同樣 32(逐列靠上不換大小),列高不變。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 287、幾何 40、class 5、style 5、像素 14838"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "BL-168 (10)",
+      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32(AVATAR_SIZE.block.md)、對齊名字 + email 整塊的中心(= 列中線),格內包裝多 items-center、寬 210.09 → 218.09;列高不變(寬鬆密度)。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 343、幾何 32、class 4、style 4、像素 11432"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--cell-errors-import-preview",
+      "change": "BL-168 (10)",
+      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32、對齊名字 + email 整塊的中心;出錯 / 有產品提示而逐列齊頂的列頭像同樣 32(逐列靠上不換大小),列高不變。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 287、幾何 40、class 5、style 5、像素 14836"
     }
   ],
   "rewrites": [

@@ -342,7 +342,7 @@ DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的�
 
 ### 十一之一、Cell 垂直對齊 + icon canonical
 
-格子都把一行字高以內的內容放在第一行(整列置中的列 = 置中;靠上的列 = 第一行盒,第四節;0.1.0-beta.160 前分固定 / 自動兩種模式),所以字、圖示 + 字、勾選框這類 consumer render 直接 inline-flex + gap-2。**比一行字高的東西(24px 頭像 / Tag / xs 鈕)或上下兩行的內容(頭像 + 名字 + email)用公開寫法 `DataTableCellContent`**(2026-11-28 BL-045):內容自帶跟 Field 檢視載體一樣的上下透明框(一條 `--field-border-width`),第一行字落在格子的第一行線上、換成兩行時第一行(含圖片)不動、多的往下長;比一行字高的東西放進 `ItemPrefix`(`h-[1lh]` 槽,`../../patterns/element-anatomy/item-anatomy.spec.md`「Prefix 垂直對齊」)—— 佔一行字的高、置中、不把列撐高;排版同 item-anatomy 的列(`flex items-start gap-2`)。不包它直接放 24px 的東西:md 列被撐高 1px、第一行偏 0.5px(格子只保證不比這更差)。命名(三重測試):DS 既有 `DataTable*` 出口前綴與表格內部 `renderCellContent` 同義;外部「cell content」= 格子的內容包裝:Ant Design 底層 rc-table `${cellPrefixCls}-content`(https://github.com/react-component/table/blob/master/src/Cell/index.tsx )、MUI X `longTextCellContent`(https://github.com/mui/mui-x/blob/v9.18.0/packages/x-data-grid/src/constants/gridClasses.ts );DS 內沒有同字不同義。Icon size:sm/md→16 / lg→20(對齊 Field family,禁 14/18/24 自由挑)。`renderCellContent` 對 `React.isValidElement(content)` true / `isKnownCompound`(select/multiSelect/person/multiPerson/url/date/time/boolean)bypass `TruncatedText`(`../../patterns/element-anatomy/truncated-text.tsx`;2026-07-19 前是檔內的 TruncateCell,已移除);primitive 才走 truncate + hover tooltip。❌ consumer wrapper 加 `leading-none` / `h-full` / `align-middle` 治標 — 根因常在 TruncatedText 包覆。
+格子都把一行字高以內的內容放在第一行(整列置中的列 = 置中;靠上的列 = 第一行盒,第四節;0.1.0-beta.160 前分固定 / 自動兩種模式),所以字、圖示 + 字、勾選框這類 consumer render 直接 inline-flex + gap-2。**比一行字高的東西(24px 頭像 / Tag / xs 鈕)或上下兩行的內容(頭像 + 名字 + email)用公開寫法 `DataTableCellContent`**(2026-11-28 BL-045):內容自帶跟 Field 檢視載體一樣的上下透明框(一條 `--field-border-width`),第一行字落在格子的第一行線上、換成兩行時第一行(含圖片)不動、多的往下長;比一行字高的東西放進 `ItemPrefix`(`h-[1lh]` 槽,`../../patterns/element-anatomy/item-anatomy.spec.md`「Prefix 垂直對齊」)—— 佔一行字的高、置中、不把列撐高;排版同 item-anatomy 的列(`flex items-start gap-2`)。不包它直接放 24px 的東西:md 列被撐高 1px、第一行偏 0.5px(格子只保證不比這更差)。**頭像 + 兩行字(名字 + email)用 `avatar`(`AvatarData`)+ `description`,頭像大小跟整張表的對齊**(0.1.0-beta.160;【AI 提案「甲」、user 採納】user 2026-12-04 原話,協調者轉交:「甲可以，確保所有這次範疇的表格修正一氣呵成且ssot且在設計上合理有邏輯沒有衝突且沒有漂移」):整列置中的表 = `AVATAR_SIZE.block`、對齊兩行字整塊的中心(= 列中線);靠上的表 = `AVATAR_SIZE.inline`、對齊第一行;出錯 / 宣告額外內容而逐列靠上的列不換大小;只有一行字恆為 inline。兩組尺寸與 24px 門檻住 `../../patterns/element-anatomy/item-anatomy.spec.md`「24px 閾值對齊規則」「Avatar 尺寸選擇」;格裡的 `ItemAvatar` / `ItemIcon` 照這張表的尺寸查表。列高不變(兩則置中範例逐列前後實量相同,一般列 55.59)。閘 `scripts/data-table-invariants.mjs` I57(DS 裡用這個寫法的範例必須登記、手寫的頭像 + 兩行字擋下)。這兩個名字(三重測試):同 DS 的 `../Menu/menu-item.tsx` `avatar?: AvatarData` / `description` 與 item-anatomy 的 label + description;Ant Design List.Item.Meta `avatar?: ReactNode;` `description?: ReactNode;`(https://github.com/ant-design/ant-design/blob/5.22.0/components/list/Item.tsx#L29-L32 )、Atlassian AvatarItem `avatar`「Slot to place an avatar element.」(https://unpkg.com/@atlaskit/avatar@25.0.0/dist/types/avatar-item.d.ts )、React Aria ListBox「Use the `"label"` and `"description"` slots to separate primary and secondary content」(https://react-aria.adobe.com/ListBox );DS 內沒有同字不同義。`DataTableCellContent` 的命名(三重測試):DS 既有 `DataTable*` 出口前綴與表格內部 `renderCellContent` 同義;外部「cell content」= 格子的內容包裝:Ant Design 底層 rc-table `${cellPrefixCls}-content`(https://github.com/react-component/table/blob/master/src/Cell/index.tsx )、MUI X `longTextCellContent`(https://github.com/mui/mui-x/blob/v9.18.0/packages/x-data-grid/src/constants/gridClasses.ts );DS 內沒有同字不同義。Icon size:sm/md→16 / lg→20(對齊 Field family,禁 14/18/24 自由挑)。`renderCellContent` 對 `React.isValidElement(content)` true / `isKnownCompound`(select/multiSelect/person/multiPerson/url/date/time/boolean)bypass `TruncatedText`(`../../patterns/element-anatomy/truncated-text.tsx`;2026-07-19 前是檔內的 TruncateCell,已移除);primitive 才走 truncate + hover tooltip。❌ consumer wrapper 加 `leading-none` / `h-full` / `align-middle` 治標 — 根因常在 TruncatedText 包覆。
 
 ### 十一、Cell 單行截斷原則
 
@@ -751,27 +751,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - Selection state(若啟用 selection mode):視覺**僅由 `__select__` 欄的 selection control(`multi`→Checkbox / `single`→Radio)呈現,不套 selected-row 底色**;control 自帶 `aria-checked` 傳達狀態(row 本身目前**未**套 `aria-selected`,`grid` root 亦未套 `aria-multiselectable` — 留待 `role="grid"` future tier)
 - 字 cell hover overlay action:overlay 為 absolute/fixed paint layer(`DataTableInteractionLayer`),trigger 目前**未**套 `aria-haspopup` / `aria-controls`(留待 future tier)
 
-**列重排的鍵盤與單指標路徑(2026-09-06 登記缺口)**:
-- **列**的鍵盤拖曳已於 2026-09-06 拆除 —— 實測 Space 會啟動、按方向鍵後落點線消失、放下順序不變,
-  屬「看似支援實則不能完成」。根因:`DndContext` 單一 sensors 由欄／列共用,而 dnd-kit 鍵盤座標
-  自 activator 矩形起算;列的 activator 是貼表格左緣的 fixed 把手,不在任何列矩形內,
-  `pointerWithin + rectIntersection` 因此永遠解不出 `over`。把手不再 spread `onKeyDown` 且 `tabIndex=-1`。
-- **欄位**的鍵盤重排**可用且保留**(同手法實測:Category 由第 3 欄移至第 5 欄);
-  其 activator 是 header cell,落在其他 header 矩形內,故 `over` 解得出。**`KeyboardSensor` 不得移除。**
-- **待補(backlog)**:(a) [WCAG 2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
-  要求拖曳功能須有「單指標、不需拖曳」的替代路徑,規範自身舉的例子即清單重排的「上移／下移」控制項;
-  DataTable 與 TreeView 目前皆無此路徑。落地形式已定(該列 `rowActions` overflow 選單多兩個項目,
-  樣式沿用既有 menu,無新 token),僅 API 歸屬(DS 於 `enableRowDrag` 時自動注入 vs consumer 自加)待定(BL-029)。
-  (b) 是否採用 TreeView 的 `Cmd/Ctrl+Shift+方向鍵`(`tree-view.spec.md:453-456`)作為加速器,研究中。
-- **拖曳播報(已有,不是待補)**:列與欄位拖曳的螢幕閱讀器播報走全 DS 共用的 `../../lib/drag-announcements.ts` `useDragAccessibility`
-  (`role="status"` + `aria-live="polite"` 的 sr-only 區域;`data-table.tsx` 渲染 `drag.liveRegion`,TreeView 同一支,
-  句型沿用 TreeView 的 `DEFAULT_REORDER_ANNOUNCEMENTS`),dnd-kit 自己那份英文 assertive 區域永遠是空字串。
-  **念名稱 + 位置,永不念內部 id**(2026-12-01,BL-085;規則住 `../../../ds-canonical/references/drag-canonical.md` invariant 9):
-  欄 = 欄名(上方「欄的名字」那一支,但**沒有** `headerName` 也不是字串標題時不退回欄 id,只念位置)、位置 = 看得見的資料欄裡第幾欄;
-  列 = `type: 'title'` 欄這一列的值【AI 推導 2026-12-01:可開啟的文字欄就是這一列的名字,見命名表 `type: 'title'`】,表格沒有 title 欄就只念位置、
-  位置 = 同一層第幾列。字經 I18nProvider `drag-announcements` 換(`kindRow` / `kindColumn`、`pickedUp` / `moved` … 句子是函式鍵)。
-  2026-10-21 前這裡的待補清單還把「列拖曳的播報」列成缺口(c),說它用的是 dnd-kit 預設的英文 —— 表格接上共用播報之後就不成立(main 也已渲染這個區域),
-  而且同一句引的 TreeView 行號早已指到別處(r1b DT-04)。
+**列重排的鍵盤與單指標路徑(2026-09-06 登記缺口)**:列的鍵盤拖曳已拆除、欄位的鍵盤重排保留(`KeyboardSensor` 不得移除)、WCAG 2.5.7 單指標替代路徑待補(BL-029)、拖曳播報已有 —— 全文住 `./data-table-known-defects.spec.md`「列重排的鍵盤與單指標路徑」(2026-12-04 本檔超過 800 行,原文逐字搬去)。
 
 **Keyboard 行為**(目前實作 — `tableKeyboardHandler`):
 - ↑↓←→:cell-to-cell navigation **僅 `spreadsheetMode` opt-in 時生效**;selection 尚未建立時按方向鍵自動選取第一個 visible cell(鍵盤可直接進入 spreadsheet 導覽,無需滑鼠 click —— 不然鍵盤使用者進了表格卻沒有任何一格可以出發,2026-07-05 D4 補);預設模式方向鍵無作用

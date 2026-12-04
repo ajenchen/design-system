@@ -263,6 +263,7 @@ export {
 export type {
   Conjunction,
   DataTableApi,
+  DataTableCellContentProps,
   DataTableColumnDef,
   DataTableColumnVisibilityPanelLabels,
   DataTableColumnVisibilityPanelProps,
