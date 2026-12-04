@@ -91,6 +91,14 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 **2026-11-15 同日第二批(A19)新增**(預設全部不變):表格三個工具面板 `DataTableSortManager` / `DataTableFilterPanel` / `DataTableColumnVisibilityPanel` 收 `width` / `minWidth` / `maxWidth`(px;下限保護列、只能拉高,視窗夾限恆在 —— `../../src/components/DataTable/data-table.spec.md`「工具面板的寬度」);`PopoverContent` 收 `width`(數字 | `'hug'`,數字夾在視窗內);`SheetContent` 收 `width`(數字,左右側板,不超過 75%)。依據:工具面板 = 本節開頭 user 2026-11-11 那句(逐字);Popover / Sheet = 決策頁 r9「照既有原則直接做」的「Sheet、Popover 加寬度參數」(預選、user 未逐字選)。視窗夾限一份:`../../src/tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`。同批的「清單列的左右內距改成元件參數」不是尺寸軸,住 `Command` 的 `gutter`(`'field' | 'surface'`,`../../src/patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」客製方式)。
 **待辦(不在 2026-11-15 這兩批)**:~~Dialog `maxWidth` 實為寬度(另案 A18 對話框寬度檔位)~~ —— 2026-11-15 A18 結案:改名 `width`(檔名 sm / md / lg / xl 或數字),見上方舊名清單與 `../../src/components/Dialog/dialog.spec.md`「寬度檔位」;~~DropdownMenu / SelectMenu 的 `minWidth` 是「取代預設下限」,表格工具面板的是「只能拉高」~~ —— 2026-11-17 A95 結案:全部「只能往上拉」,見上方規則第 8 條。
 
+## 逐列函式(表格依列取值的參數;2026-12-04 登記)
+
+DataTable 依列取值的參數一律 `get` + `Row` + 取的東西,收 `row: TData`(原始資料):表格參數 `getRowId` / `getRowAriaLabel`、欄定義 `meta.getRowOptions(row)` / `meta.getRowHref(row)`(三重 test 見 `../../src/components/DataTable/data-table.spec.md`「H7 / H9 / H12 / BL-150 新公開名的命名三重 test」)。回布林的照同一型寫成 `getRow` + 動詞片語;`isRowSelectable` 是更早的既有名,不擴張。
+
+| 名字 | (1) DS 既有詞彙 | (2) 世界級 | (3) DS 別處 | 結論 |
+|---|---|---|---|---|
+| `getRowHasExtraContent`(0.1.0-beta.160,BL-168 (9);這一列此刻有沒有產品自己的額外內容 → 只決定對齊,`data-table.spec.md`「垂直對齊」) | 同上 `getRow*`;「額外內容」= 第一行以外、會讓這一列比一行高的內容(同段的格子錯誤是 DS 自己的那一種) | TanStack Table `getRowCanExpand?: (row: Row<TData>) => boolean`「If provided, allows you to override the default behavior of determining whether a row can be expanded.」、`getIsRowExpanded`「…whether a row is currently expanded.」(https://tanstack.com/table/v8/docs/api/features/expanding );MUI X 依列取列的幾何「return `"auto"` on the function passed to the `getRowHeight` prop」(https://mui.com/x/react-data-grid/row-height/ ) | DS 別處沒有 `ExtraContent` | 新增 |
+
 ## 相容政策(改名 / 移除;2026-11-15,唯一住處)
 
 **依據**(user 2026-11-15 原話,逐字):
