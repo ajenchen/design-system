@@ -62,6 +62,8 @@ startIcon 用於輔助使用者理解「這個 input 是做什麼的」，不是
 
 startIcon 不隨 value 變化——它描述的是 input 的用途，不是 value 的狀態。
 
+**`startContent`(自訂前置節點,0.1.0-beta.160)**:LucideIcon 表達不了、或描述「這一筆是什麼」的前置節點(例:表格標題格裡工作項的類型圖示,`../DataTable/data-table.spec.md`「可開啟的文字欄」的「前置節點」)。畫在與 `startIcon` 同一格(`ItemPrefix`:跟第一行字置中、不縮、與值之間 8),在外框裡、輸入處前面,**檢視與編輯同一個位置**。名字與語意同 MenuItem / SelectMenuOption / DropdownMenu / CommandItem 的 `startContent`(`../Menu/menu-item.spec.md`「startIcon vs avatar vs startContent」);節點自帶顏色與尺寸(尺寸對齊 `ICON_SIZE[size]`),停用時外層帶 `text-fg-disabled` 給沒自帶顏色的部分繼承(同 Select 的值前綴);它代表內容時照「icon 代表內容 → 與字同色」(`../Field/field-controls.spec.md`「Icon 色彩原則」)。與 `startIcon` 二選一,兩個都傳時畫 `startIcon`。
+
 ---
 
 ## endAction 的常見模式

@@ -4,11 +4,11 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy } from 'lucide-react'
+import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck } from 'lucide-react'
 import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { PerfDebugOverlay } from './perf-debug-overlay'
@@ -1254,6 +1254,93 @@ export const OpenableTitleProbe: Story = {
   name: '可開啟的文字欄:量測頁',
   tags: ['test-only'],
   render: () => <OpenableTitleProbeTables />,
+}
+
+// ── 標題欄字前的前置節點(meta.getRowStartContent;0.1.0-beta.160 BL-201;data-table.spec.md「可開啟的文字欄」的「前置節點」)──
+// 產品待辦清單:每一筆的類型圖示在標題字前、同一格(Jira / Linear 的工作項清單、Notion 資料庫標題欄字前的頁面圖示同類)。
+// 前置節點畫在欄位的前置槽:進編輯時留在原位、輸入處接在後面;點它跟點標題字一樣開詳情。
+// 前置節點裡放什麼(類型方塊的規格)另見待辦 BL-010,這裡用線性圖示示意。scripts/data-table-link-cell-invariant.mjs L13 量「量測頁」那一則。
+interface BacklogItem { id: string; kind: 'bug' | 'story' | 'task'; title: string; status: string; summary: string }
+const BACKLOG_KIND: Record<BacklogItem['kind'], { icon: typeof Bug; label: string }> = {
+  bug: { icon: Bug, label: '缺陷' },
+  story: { icon: BookOpen, label: '需求' },
+  task: { icon: SquareCheck, label: '任務' },
+}
+const BACKLOG_ROWS: BacklogItem[] = [
+  { id: 'SHOP-311', kind: 'bug', title: '結帳頁在 Safari 17 送出訂單後沒有導向付款完成頁', status: 'doing', summary: '使用者回報重複付款;已確認是付款完成頁的重新導向被 Safari 擋下。' },
+  { id: 'SHOP-312', kind: 'story', title: '訂單列表可以匯出 CSV', status: 'todo', summary: '財務每月要對帳,目前只能一頁一頁複製。' },
+  { id: 'SHOP-315', kind: 'task', title: '更新隱私權政策連結', status: 'done', summary: '頁尾的隱私權政策連到舊版網址,已改成新版。' },
+  { id: 'SHOP-318', kind: 'story', title: '商品頁加上「到貨通知我」', status: 'todo', summary: '缺貨商品讓使用者留 email,到貨時寄信通知。' },
+]
+const backlogCol = createColumnHelper<BacklogItem>()
+/** 類型圖示:尺寸對齊表格的圖示尺寸(ICON_SIZE[size],這張表是 md);類型有意義,給讀屏替代文字 */
+const backlogKindIcon = (row: BacklogItem) => {
+  const { icon: KindIcon, label } = BACKLOG_KIND[row.kind]
+  return <KindIcon size={ICON_SIZE.md} role="img" aria-label={label} />
+}
+const backlogColumns = (onRowOpen?: (row: BacklogItem) => void) => [
+  backlogCol.accessor('title', { header: '標題', meta: { type: 'title', onRowOpen, getRowStartContent: backlogKindIcon, editable: true, width: 360 } }),
+  backlogCol.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, editable: true, width: 140 } }),
+  backlogCol.accessor('id', { header: '編號', meta: { type: 'string', width: 120 } }),
+]
+
+function TitleStartContentDemo() {
+  const [data, setData] = React.useState(BACKLOG_ROWS)
+  const [openId, setOpenId] = React.useState<string | null>(null)
+  const columns = React.useMemo(() => backlogColumns((row) => setOpenId(row.id)), [])
+  const item = data.find((row) => row.id === openId)
+  return (
+    <>
+      <DataTable columns={columns} data={data} maxHeight="none" inlineEdit getRowId={(row) => row.id} onCellCommit={(rowId, colId, value) => setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, [colId]: value } : row)))} />
+      <Dialog open={item != null} onOpenChange={(open) => { if (!open) setOpenId(null) }}>
+        <DialogContent width="sm">
+          <DialogHeader>
+            <DialogTitle>{item?.title}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-body text-foreground">{item?.summary}</p>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+export const TitleStartContent: Story = {
+  name: '標題欄:字前的類型圖示',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`type: \'title\'` 的欄再給 `meta.getRowStartContent(row)`:回傳的節點(這裡是工作項類型圖示)畫在這一列標題字的前面、同一格。' +
+          '按鉛筆進編輯時它留在原位,輸入處接在它後面(編輯框照舊是整格);點它跟點標題字一樣開詳情。' +
+          '節點自帶顏色與尺寸(尺寸對齊表格的圖示尺寸);類型有意義時給讀屏替代文字。',
+      },
+    },
+  },
+  render: () => <TitleStartContentDemo />,
+}
+
+/** 量測頁:有可開目標的標題欄 + 沒有目標的標題欄(點格進編輯),兩欄都有前置節點;開了哪一筆寫在 data-title-open-log */
+function TitleStartContentProbeTable() {
+  const [data, setData] = React.useState(BACKLOG_ROWS)
+  const [log, setLog] = React.useState<string[]>([])
+  const columns = React.useMemo(() => [
+    ...backlogColumns((row) => setLog((prev) => [...prev, row.id])).slice(0, 1),
+    backlogCol.accessor('title', { id: 'titleNoOpen', header: '標題(不開詳情)', meta: { type: 'title', getRowStartContent: backlogKindIcon, editable: true, width: 300 } }),
+  ], [])
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <output data-title-open-log={log.join(',')}>{log.join(',')}</output>
+      <DataTable columns={columns} data={data} maxHeight="none" inlineEdit getRowId={(row) => row.id} onCellCommit={(rowId, colId, value) => setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, [colId === 'titleNoOpen' ? 'title' : colId]: value } : row)))} />
+    </div>
+  )
+}
+
+export const TitleStartContentProbe: Story = {
+  name: '標題欄:字前的類型圖示:量測頁',
+  tags: ['test-only'],
+  render: () => <TitleStartContentProbeTable />,
 }
 
 // ── 程式指定焦點格(apiRef.focusCell;2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──

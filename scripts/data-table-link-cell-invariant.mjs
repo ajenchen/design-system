@@ -14,6 +14,10 @@
  *        點空白處呼叫 onRowOpen 不進編輯、鉛筆進編輯、格不是 Tab 停靠點(按鈕是)、沒有 onRowOpen / 空標題 = 文字格、試算表第一下只選格、Enter 進按鈕(L12)
  *        2026-11-29 深夜起(user「為何不能另開新分頁？我覺得要可以吧？」):有 meta.getRowHref = 真連結(href 正確、同一分頁),一般左鍵呼叫 onRowOpen、
  *        中鍵 / Cmd·Ctrl+點不呼叫 onRowOpen、瀏覽器開新分頁;只有回呼 = 按鈕(L12 j / k / l / m / o)
+ *        0.1.0-beta.160 起(BL-201):標題欄字前的前置節點(meta.getRowStartContent)在字左邊、間距 8、跟第一行字置中;點它 = 點字(有目標開、沒目標進編輯);
+ *        進編輯時前置節點與字的起點逐像素不動、輸入處在它右邊、格高不變(L13)
+ *   紅(L13): --selftest L13move(只在編輯中把前置節點推右 6px)只紅 c / d;L13stretch(拿掉延伸區)只紅 b;其餘當對照列必綠。
+ *       35ab987a8 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
  *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
  *       L12plain(一般左鍵沒交給 onRowOpen)只紅 k;L12intercept(攔下所有點擊的預設 = 不能另開分頁)只紅 l / m;其餘當對照列必綠
  *   紅(L11): --selftest 六種破法(圖示搬到連結外面 / 圖示改色 / 間距改 4 / 截斷時圖示會縮 / 連結撐滿 / 空值與打字狀態塞圖示)各只紅自己那幾項,其餘當對照列必綠;
@@ -149,6 +153,9 @@ async function injectBreaks(kind) {
   if (kind === 'L11shrink') await page.addStyleTag({ content: '[data-link-value-icon]{flex-shrink:1!important;min-width:0!important;overflow:hidden!important}' })
   if (kind === 'L11box') await page.addStyleTag({ content: 'a[href]:has([data-link-value-icon]){display:flex!important;width:100%!important}' })
   // L12(可開啟的文字欄):字靜止就是連結色(= 照抄網址格的字色)/ 拿掉延伸區(= 只有標題字點得開)
+  // L13(標題欄的前置節點):L13move 只在編輯中把前置節點推右 6px(= 進編輯會跳);L13stretch 拿掉延伸區(= 點前置節點不會開)
+  if (kind === 'L13move') await page.addStyleTag({ content: '[data-cell-id]:has(input) [data-field-start-content]{transform:translateX(6px)!important}' })
+  if (kind === 'L13stretch') await page.addStyleTag({ content: '[data-link-stretch]::before{display:none!important}' })
   if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]{color:var(--primary)!important}' })
   if (kind === 'L12stretch') await page.addStyleTag({ content: 'button[data-link-stretch]::before{display:none!important}' })
   // L12href:有網址的標題格拿掉 href(= 修前:只能是按鈕、不能另開分頁);L12plain:一般左鍵在捕獲階段吞掉(= 沒交給 onRowOpen);
@@ -1230,6 +1237,72 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
 }
 currentBreak = null
 
+// ── L13:標題欄字前的前置節點(meta.getRowStartContent;0.1.0-beta.160 BL-201;data-table.spec.md「可開啟的文字欄」的「前置節點」)──
+// 量測頁一張表(一般模式):欄 title 有 onRowOpen、titleNoOpen 沒有,兩欄都有前置節點([data-field-start-content]);開了哪一筆寫在 [data-title-open-log]。
+//   a 有目標的格:前置節點在字的左邊、間距 8、跟第一行字置中  b 點前置節點 = 開這一筆(onRowOpen)、不進編輯
+//   c 鉛筆進編輯:前置節點 x / y 不動(≤ 0.5px)、輸入處在它右邊、字的起點不動、格高不變
+//   d 沒有目標的格:點前置節點 = 進編輯、不開;進編輯前後前置節點 x / y 不動、字的起點不動、格高不變
+// --selftest:L13move 只在編輯時把前置節點推右 6px → c d 紅;L13stretch 拿掉延伸區 → b 紅;其餘當對照列必綠。
+const L13_PROBE = DT('title-start-content-probe')
+const L13_TARGETS = { L13move: 'cd', L13stretch: 'b' }
+const startContentReport = (r, col) => page.evaluate(([r, col]) => {
+  const cell = document.querySelector(`[role="row"][data-row-index="${r}"] [data-column-id="${col}"][data-cell-id]`)
+  if (!cell) return null
+  cell.scrollIntoView({ block: 'nearest' })
+  const rect = (el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, cy: b.y + b.height / 2 } }
+  const prefix = cell.querySelector('[data-field-start-content]')
+  const input = cell.querySelector('input')
+  let text = null
+  if (input) {
+    const cs = getComputedStyle(input); const b = input.getBoundingClientRect()
+    text = { x: b.x + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), cy: b.y + b.height / 2 }
+  } else {
+    const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() && !n.parentElement.closest('[data-field-start-content]') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) })
+    const node = walk.nextNode()
+    if (node) { const range = document.createRange(); range.selectNodeContents(node); const b = range.getClientRects()[0]; if (b) text = { x: b.x, cy: b.y + b.height / 2 } }
+  }
+  const pencil = cell.querySelector('[data-link-edit-entry] button')
+  return { id: cell.getAttribute('data-cell-id'), cell: rect(cell), prefix: prefix ? rect(prefix) : null, text, editing: !!input, pencil: pencil ? rect(pencil) : null, btn: !!cell.querySelector('[data-link-stretch]') }
+}, [r, col])
+for (const brk of SELFTEST ? Object.keys(L13_TARGETS) : [null]) {
+  currentBreak = brk
+  const tag = brk ? `[${brk}] ` : ''
+  const ctl = (letter) => ({ control: brk != null && !L13_TARGETS[brk].includes(letter) })
+  if (!(await open(L13_PROBE, '[data-column-id="title"] [data-field-start-content]'))) continue
+  await page.mouse.move(0, 0); await settle()
+  const v = await startContentReport(0, 'title')
+  if (!v?.prefix || !v.text || !v.btn) { instrument(`L13 ${tag}`, `有目標的格量不到前置節點 / 字 / 開詳情按鈕:${JSON.stringify(v)}`); continue }
+  const gapA = v.text.x - v.prefix.r
+  check('L13', `${tag}a 有目標的格:前置節點在字左邊、間距 8、跟第一行字置中`, near(gapA, 8) && near(v.prefix.cy, v.text.cy, 1), `間距 ${gapA.toFixed(2)}、前置中線 ${v.prefix.cy.toFixed(2)} / 字中線 ${v.text.cy.toFixed(2)}`, ctl('a'))
+  const log0 = await openLog()
+  await page.mouse.click(v.prefix.x + v.prefix.w / 2, v.prefix.cy); await settle()
+  const log1 = await openLog()
+  check('L13', `${tag}b 點前置節點 = 開這一筆、不進編輯`, log1 === appendLog(log0, 'SHOP-311') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('b'))
+  // 上一步若開了一筆,量測頁頂端的紀錄多一行字、表往下移:進編輯前重量一次檢視態
+  await page.mouse.move(0, 0); await settle()
+  const v2 = await startContentReport(0, 'title')
+  await page.mouse.move(v2.cell.x + v2.cell.w / 2, v2.cell.cy); await settle()
+  const vp = await startContentReport(0, 'title')
+  if (!vp?.pencil) { instrument(`L13 ${tag}`, `滑過有目標的格量不到鉛筆:${JSON.stringify(vp)}`); continue }
+  await page.mouse.click(vp.pencil.x + vp.pencil.w / 2, vp.pencil.cy); await settle()
+  const e = await startContentReport(0, 'title')
+  if (!e?.prefix || !e.editing) { instrument(`L13 ${tag}`, `按鉛筆後量不到編輯中的前置節點 / 輸入框:${JSON.stringify(e)}`); continue }
+  check('L13', `${tag}c 進編輯:前置節點不動、輸入處在它右邊、字的起點不動、格高不變`,
+    near(e.prefix.x, v2.prefix.x) && near(e.prefix.y, v2.prefix.y) && e.text.x > e.prefix.r && near(e.text.x, v2.text.x) && near(e.cell.h, v2.cell.h),
+    `前置 x ${v2.prefix.x.toFixed(2)}→${e.prefix.x.toFixed(2)}、y ${v2.prefix.y.toFixed(2)}→${e.prefix.y.toFixed(2)};字 ${v2.text.x.toFixed(2)}→${e.text.x.toFixed(2)}(前置右緣 ${e.prefix.r.toFixed(2)});格高 ${v2.cell.h}→${e.cell.h}`, ctl('c'))
+  await escapeEdit()
+  const n = await startContentReport(0, 'titleNoOpen')
+  if (!n?.prefix || !n.text || n.btn) { instrument(`L13 ${tag}`, `沒有目標的格量不到前置節點 / 字(或多了開詳情按鈕):${JSON.stringify(n)}`); continue }
+  const logD = await openLog()
+  await page.mouse.click(n.prefix.x + n.prefix.w / 2, n.prefix.cy); await settle()
+  const ne = await startContentReport(0, 'titleNoOpen')
+  check('L13', `${tag}d 沒有目標的格:點前置節點 = 進編輯、不開;前置節點與字的起點不動、格高不變`,
+    !!ne?.editing && (await openLog()) === logD && near(ne.prefix?.x ?? NaN, n.prefix.x) && near(ne.prefix?.y ?? NaN, n.prefix.y) && near(ne.text?.x ?? NaN, n.text.x) && near(ne.cell.h, n.cell.h),
+    `編輯中 ${!!ne?.editing}、log ${logD} → ${await openLog()};前置 x ${n.prefix.x.toFixed(2)}→${ne?.prefix?.x?.toFixed(2)}、y ${n.prefix.y.toFixed(2)}→${ne?.prefix?.y?.toFixed(2)};字 ${n.text.x.toFixed(2)}→${ne?.text?.x?.toFixed(2)};格高 ${n.cell.h}→${ne?.cell.h}`, ctl('d'))
+  await escapeEdit()
+}
+currentBreak = null
+
 await browser.close()
 if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', '))
 await server.stop()
@@ -1237,5 +1310,5 @@ if (instrumentFail) {
   console.error(`\n✗ data-table-link-cell:${INSTRUMENT_FAIL_MARKER} —— 有量測沒有真的量到${SELFTEST ? '(對照組沒有真的跑,不得讀成「如預期紅」)' : ''}`)
   process.exit(2)
 }
-console.log(failCount ? `\n✗ ${failCount} 項未通過` : `\n✓ ${SELFTEST ? '對照組:各組破法注入後 L1–L11 如預期變紅(儀器有效;含 L12)' : '網址欄點擊範圍、表格連結格四區 × 兩模式、能編輯才出淺框、格內鍵盤、編輯結束焦點、編輯器名字、鉛筆、不合法網址顯示、焦點框四邊、格內只有一個指示、值的前綴圖示、可開啟的文字欄,全通過'}`)
+console.log(failCount ? `\n✗ ${failCount} 項未通過` : `\n✓ ${SELFTEST ? '對照組:各組破法注入後 L1–L11 如預期變紅(儀器有效;含 L12、L13)' : '網址欄點擊範圍、表格連結格四區 × 兩模式、能編輯才出淺框、格內鍵盤、編輯結束焦點、編輯器名字、鉛筆、不合法網址顯示、焦點框四邊、格內只有一個指示、值的前綴圖示、可開啟的文字欄、標題欄的前置節點,全通過'}`)
 process.exit(failCount ? 1 : 0)

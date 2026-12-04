@@ -7,7 +7,10 @@
  * 三支各答一題:這一欄是不是這一類(`isNavigateValuedType`)/ 這一格此刻有沒有可開的目標(`cellHasOpenTarget`)/
  * 這一格畫的是不是「值 + 鉛筆」那一套外殼(`cellDrawsNavigateShell`)。第三題與第二題不同:網址格沒有連結時照樣是外殼(鉛筆還在),
  * 可開啟的文字欄沒有可開的目標時就是文字格(0.1.0-beta.155 規格核對:原本表格裡用 `colType === 'url' || …` 答第三題)。
+ * 另有第四支 `cellStartContent`(標題欄字前的前置節點,0.1.0-beta.160 BL-201):不是「這一類」的判斷,放這裡是因為同樣只有 title 讀、
+ * 表格同樣不寫 `colType === 'title'`。
  */
+import type React from 'react'
 import { isLinkInputValueLinkable } from '@/design-system/components/LinkInput/link-input'
 import type { ColumnType } from '../column-types'
 
@@ -64,6 +67,22 @@ export function cellDrawsNavigateShell(
 ): boolean {
   if (type === 'url') return true
   return isNavigateValuedType(type) && cellHasOpenTarget(type, value, meta, row)
+}
+
+/**
+ * 這一格字前的前置節點(只有 title 欄:`meta.getRowStartContent(row)`;0.1.0-beta.160 BL-201):null / undefined / false = 沒有。
+ * TitleCell 畫不畫、data-table.tsx renderCellContent 包不包文字截斷 / 換行層同一支(有前置節點的格一律單行,前置槽在欄位外框裡);
+ * 表格不寫 `colType === 'title'`(本檔檔頭)。
+ */
+export function cellStartContent(
+  type: ColumnType | undefined,
+  // any-allow: column meta free-form bag(同 CellComponentProps.meta;data-table.spec.md「Navigate-valued cell 通用類別」)
+  meta: Record<string, any> | undefined,
+  row: unknown,
+): React.ReactNode {
+  if (type !== 'title') return null
+  const node: React.ReactNode = typeof meta?.getRowStartContent === 'function' ? meta.getRowStartContent(row) : null
+  return node == null || node === false ? null : node
 }
 
 /** title 格顯示的字(null / undefined = 空;其他轉字串)—— TitleCell 與 cellHasOpenTarget 共用 */

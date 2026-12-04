@@ -213,6 +213,16 @@ declare module '@tanstack/react-table' {
      */
     getRowHref?: (row: TData) => string | undefined
     /**
+     * Title(`type: 'title'`):這一列標題字前面的前置節點(0.1.0-beta.160,BL-201;例:工作項的類型圖示)。回傳 null / undefined = 這一列沒有。
+     * - 位置:在格裡、字的前面,前置槽 = 檢視與編輯同一個(Input / LinkInput 的 `startContent` → `ItemPrefix`:跟第一行字置中、不縮,與字之間 8);
+     *   進編輯時它留在原位、輸入處接在它後面,編輯框照舊是整格(其他可編輯格一樣)。
+     * - 點擊範圍與鉛筆照 title 欄:有可開的目標時點它 = 點字(開詳情),鉛筆照舊在格尾;沒有目標時照文字格(可編輯時點格進編輯)。
+     * - 節點自帶顏色與尺寸(對齊 `ICON_SIZE[size]`,同 MenuItem `startContent`);不進連結的讀屏名字 —— 類型有意義時節點自己給替代文字。
+     * - 有前置節點的格一律單行(同有可開目標的 title 格;`meta.wrap` 不作用)。只有 `type: 'title'` 讀這個欄位。
+     * 規則 → data-table.spec.md「可開啟的文字欄」的「前置節點」。
+     */
+    getRowStartContent?: (row: TData) => React.ReactNode
+    /**
      * 這一欄的名字(字串;2026-12-01,BL-150)。欄標題 `header` 是函式或元素(圖示、徽章、自訂排版)時,DS 拿不到字可念,就讀這裡。
      * 讀它的地方:表頭 ⌄ 欄位選單的讀屏名(「{欄名} 欄位選單」)、欄寬把手的讀屏名(「調整 {欄名} 欄寬」)、排序播報、
      * 格內控件沒給 `ariaLabel` 時的名字,以及篩選面板 / 排序面板列出的欄名。
