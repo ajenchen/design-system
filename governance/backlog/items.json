@@ -3110,8 +3110,8 @@
       "oldIds": [],
       "kind": "user-directed",
       "status": "in-progress",
-      "verifiedAt": "c706cbf7",
-      "title": "影片技能:產品裡本來就會閃 / 轉 / 動的東西(輸入游標閃爍、轉圈等)在影片裡要照平常的速度連續播放,不能看起來像壞掉",
+      "verifiedAt": "f7f55380",
+      "title": "影片技能:產品裡本來就會閃、會轉的東西(輸入游標、轉圈)在影片裡照平常速度播放 —— 自動檢查已接進每個 PR;只剩第一次跑完確認全綠,並把預估時間改成實測",
       "source": [
         {
           "date": "2026-12-01",
@@ -3139,7 +3139,11 @@
         "同技能 references/capture.md:88-90 自己寫「工具管不到的,是自己有時鐘的動畫…拍完要抽查」—— 靠人眼抽查,沒有自動檢查",
         "瀏覽器原生輸入游標的閃爍由瀏覽器內部計時器控制、不受 page.clock 影響【AI 推論,待實測】",
         "等待中的轉圈本身不是問題(user 原話),只修它的速度與連續性,不改它出不出現",
-        "2026-12-02(159 分支 f275a3125,user 問「之前做的建立產品宣傳影片的skill到底做完了沒？確認一下」)本機實跑技能 8 支自測全綠:CI 已跑的 3 支 + 從沒進 CI 的 5 支(test_filmcheck / test_jumps / test_motioncheck / test_srt / test_cadence;需要 numpy、Pillow、ffmpeg、ffprobe,test_cadence 含成片檢查)。scripts/tests/self_clocked.sh 照原樣跑 exit 1:capture.cjs:545 chromium.launch() 在本機沙箱起不來;替它加 --single-process --no-sandbox 的轉接被 auto mode 分類器擋下,停在這裡、不換寫法。→ 真 Chromium 實拍只能在 CI 跑"
+        "2026-12-02(159 分支 f275a3125,user 問「之前做的建立產品宣傳影片的skill到底做完了沒？確認一下」)本機實跑技能 8 支自測全綠:CI 已跑的 3 支 + 從沒進 CI 的 5 支(test_filmcheck / test_jumps / test_motioncheck / test_srt / test_cadence;需要 numpy、Pillow、ffmpeg、ffprobe,test_cadence 含成片檢查)。scripts/tests/self_clocked.sh 照原樣跑 exit 1:capture.cjs:545 chromium.launch() 在本機沙箱起不來;替它加 --single-process --no-sandbox 的轉接被 auto mode 分類器擋下,停在這裡、不換寫法。→ 真 Chromium 實拍只能在 CI 跑",
+        "f83455669:.github/workflows/ci.yml 新 job verify-browser-film(進 verify fan-in;apt 簽章套件庫裝 ffmpeg / numpy / Pillow 並斷言;GOVERNANCE_BROWSER_REQUIRED=1;timeout 25)、self_clocked/make_mutant.cjs + take_mutant.cjs + check_self_clocked.py --mutant(拿掉 rAF 鎖的突變版必須在 fixed 規則上紅)、test_self_clocked_judge.py(合成影格兩面)、ci-workflow-scope.test.mjs 31→32",
+        "801911c1e:verify-static 加 test_layout_check.cjs;verify-browser-film 加 test_story_engine.mjs 與 self-clocked/*.report.json 上傳",
+        "本機(32d025eba):verify-browser-film 的不開瀏覽器自測 7 支(test_filmcheck / jumps / motioncheck / srt / cadence / self_clocked_judge / test_story_engine)全 ALL OK,67 秒;test_layout_check 27 項 ALL OK;ci-workflow-scope.test.mjs 與 audit-workflow-security 綠;self_clocked.sh 本機起不了 Chromium(先前替 capture.cjs 加 --single-process --no-sandbox 被分類器擋下,沒有換寫法)→ 真瀏覽器第一次執行在 CI",
+        "ade64bcf3:verify-browser-film 的 Chromium 安裝拆成自己一步;新增「Product film engine golden」一步(scripts/tests/golden_check.sh,if: success() || failure());self_clocked.sh 多拍四段 1 倍的體檢只讀證明;上傳 golden 報告;牆鐘估值改成約 15–23 分(上限 25;讀回逼近上限時 golden 整步搬成自己的 job);81930ac72 ci-workflow-scope.test.mjs 的估值註解改成不重述數字(1dcddbd25 重算治理摘要)。本機 ci-workflow-scope.test.mjs 10/10、audit-workflow-security 17 個 workflow PASS"
       ]
     },
     {
@@ -5412,11 +5416,11 @@
         "ws-1203-film"
       ],
       "kind": "user-directed",
-      "status": "open",
+      "status": "in-progress",
       "verifiedAt": "f7f55380",
       "order": 28,
       "orderReason": "user 2026-12-03 在本 chat 交代:影片技能改通用時,主動找出產品的錯並在副本修好的品質保障要維持甚至精益求精,而且仍要先自己讀懂產品;owner 經 workspace 轉達的通用化是同一項。160 與 BL-114 同批(同一個技能、同一套 golden test)",
-      "title": "影片技能(product-story-film)改成通用、品質保障不降反升:除了內容,鏡頭種類與引擎混寫、配樂結構、畫面尺寸、規則寫法都綁在第一支片上,也沒有一關評估要不要補畫素材;同時要保住並加強「先讀懂產品」與「主動找出產品的錯、跑版、爆版,在副本修到每個畫面都正常」",
+      "title": "影片技能改成通用的七項都做完了;只剩驗收三件:第一次自動檢查跑完,確認拍攝時的版面檢查不改畫面、新舊剪輯引擎畫出來一模一樣;已認可的成片用新工具重拍比對(workspace);拿 workspace 的 MNP 片實際走到風格定格與素材審查表",
       "rootCause": "product-story-film-story-structure-baked-into-engine",
       "source": [
         {
@@ -5450,7 +5454,15 @@
         "已是通用的(不用改):capture.cjs 沒有產品字串;filmcheck.py 沒有鏡頭名;core/camera.ts 純函數;風格引擎不帶預設(BL-115);BRAND 參數化;tts.py 聲音是參數",
         "先讀懂產品現況:SKILL.md:99-107 第 1 步產品研究(每個產品和功能、產品之間怎麼串、互動方式、只有它做得到的事、誰在用);story.md:5-23 第 0 節產品檔案(notes/product.md,每點附依據檔案路徑,實際把產品跑起來點過一遍)—— 已是必做第一步",
         "找錯與處理現況(2026-12-03 查):找錯只靠人看 —— qc.md:44-52 每個鏡頭三張定格逐張看(半截文字或元件、被裁掉的標題或聚焦外框、設計系統的 bug…);程式沒有版面檢查(capture.cjs / filmcheck.py 沒有 overflow / 裁切 / 重疊檢測,filmcheck 只抓瞬變、捲動跳動、閃爍與自己會動的東西的節奏)。處理只寫避開 —— capture.md:41-42「改變產品的外觀或行為,讓畫面看起來比真的好」不可以、「讓已知的設計系統 bug 入鏡。要換一個狀態、換一個取景來避開;沒辦法避開時,交付時說一聲」;quality-bar.md:72 同義。技能沒有一句寫「在副本修好」—— user 說的「原本會主動在副本修正」是第一支片實際的做法,還沒寫成技能的步驟",
-        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-product-story-film-generality.md「分流紀錄」ws-1203-film"
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-product-story-film-generality.md「分流紀錄」ws-1203-film",
+        "e03ab2db5:引擎與故事分開(story/example.story.ts、core/story.ts、core/cues.ts、story/custom/bury.tsx)、score.py / audio_cut2.py 讀 sound.json、story.output 決定尺寸、9:16 範例 story/example-vertical.story.ts",
+        "801911c1e:capture.cjs 每個 mark 的唯讀版面體檢(判準重用 overflow-indicator-containment.mjs 0.5px 與 launch-browser.mjs 破圖判定)、filmcheck.py layout、test_layout_check.cjs 27 項兩面、self_clocked layout.html 真瀏覽器對照組(CI)、golden_prepare.sh / golden_engine.sh 其他故事照各自尺寸",
+        "279067c36:story.md 第 2 節「目的 + 一手出處 + 五種產品類型例子」、補畫素材評估關卡(Apple / Google Play / Microsoft Store / FTC / Atlassian 原文與網址)、capture.md「產品的錯:找出來,在副本修好」(:41 不變)、SKILL.md 原則 1/2 與步驟 1–8、edit.md / sound.md / qc.md 改成實際做法;CAPTURE_LAYOUT=0 與 filmcheck layout 對關閉的 take 回 exit 2(對照組:舊版回 0)",
+        "32d025eba:sound.md 補上 2026-12-04 之前的舊片重算配樂的做法(照抄範例故事的 sound 成 JSON、sfx 改成該片 mark,--sound);技能文件與 ci.yml 註解的測試路徑改成 check-dangling-infra-ref 認得的寫法(Bucket B 7 → 0)",
+        "成品不變:範例故事 3676 格 SSR+canvas 指令雜湊與分開前逐格相同(HEAD 引擎重跑;對照組回顧移 1px → 312 格不同);cue 清單 112 條 / camlint 報告 / 4 個淡入淡出逐字相同(test_story_engine + golden.json,對照組 +0.1 s 被抓);score.py 與 audio_cut2.py WAV 逐位元組相同(9d999eee… / 8d5379bd…;對照組 key E → c0a64cff…)",
+        "品質底線未動:quality-bar.md 自 f7f55380a 0 改動;camlint LIMITS、filmcheck / motioncheck 門檻、regress 未改",
+        "ade64bcf3 (7c) 體檢只讀不寫由 CI 證明:self_clocked.sh 用 take_layout_readonly(index.html 全部在動、7 個 mark(另加結尾一次體檢))體檢開兩次、關一次、會寫畫面的突變版(make_mutant.cjs layout-write)各拍一次,check_self_clocked.py --readonly 逐檔比 f*.jpg(開 = 開才算量具可用;開 = 關;突變版從第一個 mark 起不同而之前相同);test_self_clocked_judge.py 9 種合成情境(1 綠 8 紅)本機 ALL OK,判定的兩種突變都被抓到",
+        "ade64bcf3 golden 不跨監督邊界接進 CI:golden_check.sh 讓基準 f7f55380a 與這個 checkout 的引擎都用 repo 根的 node_modules(golden_prepare.sh GOLDEN_DEPS;@fontsource 的 @import 兩邊一樣拿掉),golden_engine.sh 改成逐像素比,再跑對照組(畫面移 1px 必須被判成不同)。本機證明根相依撐得起兩邊:原樣 build 因 @fontsource 解析不到而 rc 1;拿掉後 vite build 兩邊 rc 0(React 18.3.1、CSS 相同);vite dev 兩邊 20 / 25 個模組全 200;React 18 SSR 每 10 格 368 格 0 個 console 錯誤、新舊標記相同(對照組 1px → 21 格不同)。真定格要 Chromium,在 CI"
       ]
     },
     {
