@@ -12,10 +12,16 @@
 //            覆蓋率由 footer 那組的全掃負責(主跑本來就量這一格),這一組只證偵測力:注入 flex-shrink: 1 之後必須只紅這一格並指名那顆。
 //            2026-12-04 實測:修後建置注入後抓到「關閉」「寄出邀請」2 筆;修前建置(button.tsx 沒有 shrink-0)不注入主跑就紅同樣 2 筆。
 import { spawnSync } from 'node:child_process'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
 const GATE = 'scripts/overlay-footer-gutter-invariant.mjs'
+// 子行程跑本檔:腳本路徑寫成字面常數(相對 repo 根,與 GATE 同一個前提)—— harness 來源清單要能靜態審查 node 的 script operand,
+// 寫成 fileURLToPath(import.meta.url) 會被判「unreviewable Node pre-script argv」(2026-12-04 governance-control-plane 套件抓到;
+// 先例 test-story-layer-drift-invariant.mjs)。下一行把它綁回本檔,兩者不得分岔。
+const SELF = 'scripts/test-overlay-footer-gutter-invariant.mjs'
+if (resolve(SELF) !== fileURLToPath(import.meta.url)) { console.error(`✗ SELF(${SELF})不是本檔 —— 要在 repo 根執行`); process.exit(1) }
 const SQUEEZE_STORY = 'design-system-internal-patterns-overlay-surface--three-part-structure'
 const GROUPS = {
   footer: {},
@@ -32,7 +38,7 @@ if (group) {
   let ok = true
   for (const name of Object.keys(GROUPS)) {
     console.log(`── ${name} ──`)
-    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, OVERLAY_FOOTER_GUTTER_META_GROUP: name } })
+    const r = spawnSync(process.execPath, [SELF], { stdio: 'inherit', env: { ...process.env, OVERLAY_FOOTER_GUTTER_META_GROUP: name } })
     if (r.status !== 0) ok = false
   }
   process.exit(ok ? 0 : 1)
