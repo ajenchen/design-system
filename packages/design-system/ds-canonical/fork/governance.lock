@@ -311,7 +311,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/references/capture.md",
-      "sha256": "cd0b502bf308ffad8c3e8d9908f9ed0db565394a89d3852074ffcb376b86bd60",
+      "sha256": "237ff5b83fc15f6d25244d445814fd5f78043157a09e7322109be992275be103",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -415,7 +415,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "986c74a794499df70f903b3542cda9092581def027d4e704e80e7388ba4bfc72",
+      "sha256": "ba3ccee19ac9924785ac467917a01b5d7001bdfd72c832eafa92e2311a00f561",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -2023,7 +2023,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/references/capture.md",
-      "sha256": "cd0b502bf308ffad8c3e8d9908f9ed0db565394a89d3852074ffcb376b86bd60",
+      "sha256": "237ff5b83fc15f6d25244d445814fd5f78043157a09e7322109be992275be103",
       "source": "skills/product-story-film/references/capture.md",
       "classification": null,
       "destination": null
@@ -2127,7 +2127,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "986c74a794499df70f903b3542cda9092581def027d4e704e80e7388ba4bfc72",
+      "sha256": "ba3ccee19ac9924785ac467917a01b5d7001bdfd72c832eafa92e2311a00f561",
       "source": "skills/product-story-film/scripts/capture.cjs",
       "classification": null,
       "destination": null
@@ -2951,7 +2951,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/references/capture.md",
-      "sha256": "cd0b502bf308ffad8c3e8d9908f9ed0db565394a89d3852074ffcb376b86bd60",
+      "sha256": "237ff5b83fc15f6d25244d445814fd5f78043157a09e7322109be992275be103",
       "source": "skills/product-story-film/references/capture.md",
       "classification": null,
       "destination": null
@@ -3055,7 +3055,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/scripts/capture.cjs",
-      "sha256": "986c74a794499df70f903b3542cda9092581def027d4e704e80e7388ba4bfc72",
+      "sha256": "ba3ccee19ac9924785ac467917a01b5d7001bdfd72c832eafa92e2311a00f561",
       "source": "skills/product-story-film/scripts/capture.cjs",
       "classification": null,
       "destination": null
@@ -3927,7 +3927,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/references/capture.md",
-      "sha256": "cd0b502bf308ffad8c3e8d9908f9ed0db565394a89d3852074ffcb376b86bd60",
+      "sha256": "237ff5b83fc15f6d25244d445814fd5f78043157a09e7322109be992275be103",
       "source": null,
       "classification": null,
       "destination": null
@@ -4031,7 +4031,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/scripts/capture.cjs",
-      "sha256": "986c74a794499df70f903b3542cda9092581def027d4e704e80e7388ba4bfc72",
+      "sha256": "ba3ccee19ac9924785ac467917a01b5d7001bdfd72c832eafa92e2311a00f561",
       "source": null,
       "classification": null,
       "destination": null

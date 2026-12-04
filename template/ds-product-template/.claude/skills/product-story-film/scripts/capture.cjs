@@ -225,14 +225,17 @@ function pageSide({ fix, blinkMs }, lib) {
   // at the 'play' event an autoplaying video has already moved on real time (HeadlessChrome 147, 2026-12-04: 0.000000
   // at loadedmetadata … canplaythrough, 0.000094-0.000312 at play). Media events do not bubble or leave a shadow root:
   // listened for in the capture phase of the document and of every shadow root; play() itself is hooked because a
-  // seek right before it has not fired 'seeked' yet.
+  // seek right before it has not fired 'seeked' yet. play() on an ended medium first seeks to its earliest possible
+  // position (HTML, the play() steps: "If the playback has ended and the direction of playback is forwards, seek to
+  // the media element's earliest possible position"), so a replay starts there, not at the end it stands on.
   const pausedAt = new WeakMap();
   const onMedia = (e) => { const v = e.target; if (v instanceof HTMLMediaElement && v.paused) pausedAt.set(v, v.currentTime); };
   const MEDIA_EVENTS = ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'seeked', 'pause', 'emptied'];
+  const playsFrom = (v) => (v.ended ? (v.seekable.length ? v.seekable.start(0) : 0) : v.currentTime); // ended = forwards
   if (fix) {
     for (const k of MEDIA_EVENTS) document.addEventListener(k, onMedia, true);
     const mediaPlay = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () { if (this.paused) pausedAt.set(this, this.currentTime); return mediaPlay.apply(this, arguments); };
+    HTMLMediaElement.prototype.play = function () { if (this.paused) pausedAt.set(this, playsFrom(this)); return mediaPlay.apply(this, arguments); };
     // document.getAnimations() does not reach into shadow trees: keep every shadow root, open or closed
     const attach = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init) {

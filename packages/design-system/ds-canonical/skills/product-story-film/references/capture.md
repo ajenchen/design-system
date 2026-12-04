@@ -110,7 +110,7 @@ module.exports = {
 | `requestAnimationFrame`（canvas、Lottie、用 JS 推的動畫） | 每個輸出格剛好跑一次，時間戳就是那一格的時間 | Playwright 的 page.clock 以 16 ms 為一格，每 24 格會多跳一格 |
 | 文字游標 | 關掉瀏覽器自己的閃爍（CSS `caret-animation: manual`），改用 Web Animation 照 Chromium 的節奏重播：亮 500 ms、暗 500 ms；聚焦、打字、選取改變時，從「亮」重新開始。打字時一直是亮的 | Chromium `layout_theme.h` 的 `caret_blink_interval_` 是 500 ms；`frame_selection.cc` 每次選取改變都先 `StopCaretBlinkTimer()` 再重新開始。`caret-animation` 要 Chrome 140 以上（[MDN](https://developer.mozilla.org/docs/Web/CSS/caret-animation)、[Chrome 140](https://developer.chrome.com/release-notes/140)）；Chromium 太舊時，capture 直接報錯停下，不會默默錄出亂閃的游標 |
 | 平滑捲動：`scroll-behavior: smooth`、`scrollTo`／`scrollBy`／`scrollIntoView` 帶 `behavior: 'smooth'`、對 smooth 容器設 `scrollTop` | 先瞬間捲到終點量出位置，放回原處，再照 Chromium 程式捲動的曲線在虛擬時間上重播 | `cc/animation/scroll_offset_animation_curve.cc`：長度是 √(捲動距離 px) / 60 秒，最長 1.5 秒（`cc/base/features.cc`），曲線 cubic-bezier(0.4, 0, 0, 1) |
-| 播放中的 `<video>`、`<audio>` | playbackRate 設成 0（產品看到的仍然是「播放中」），每格 seek 到虛擬時間，等 seek 完成才截圖 | 媒體照真實時間播 |
+| 播放中的 `<video>`、`<audio>` | playbackRate 設成 0（產品看到的仍然是「播放中」），從開始播的位置起，每格 seek 到虛擬時間，等 seek 完成才截圖。開始播的位置 = 最後一次停著時的位置；播完再 `play()` 從頭（HTML 規格：播完時 `play()` 先 seek 回最早的位置） | 媒體照真實時間播。seek 要伺服器回應 range 請求：不回應的（例如 `python3 -m http.server`）影片的可 seek 範圍只有 `[0, 0]`，每次 seek 都落回 0，影片停在第一格，capture 不會報（2026-12-04，`scripts/tests/self_clocked/serve.py`） |
 
 等待中的轉圈出不出現，照產品原本的行為，不要為了影片去改它；要顧的只是它的速度和連續性（負責人 2026-12-01：「還在等的轉圈我覺得完全沒問題沒毛病，那就是一個自然現象」）。
 
