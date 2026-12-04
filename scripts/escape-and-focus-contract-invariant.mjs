@@ -115,6 +115,9 @@
  *   F-open-landing     Dialog / Sheet / Popover 的 body 第一個欄位是 DS 下拉(Select;表單最前面有 type=hidden、Select 內有表單鏡像輸入框):鍵盤開啟 →
  *                      焦點在下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 = 欄位標籤)→ Tab 到下一個欄位
  *                      (dialog.spec.md「A11y 預設」開啟落點;2026-12-04 b160 審查 N9:修前落在鏡像輸入框,讀屏念不到、Enter 打不開、Tab 跳過那一格)
+ *   F-open-landing-roving Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;選中的不是第一項):
+ *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
+ *                      還沒聚焦過的 Radix 群組每一項都是 -1 → 整組跳過,只有分段按鈕的對話框落到頁尾「取消」;更早的選擇器落第一項)
  *   F-select-pick-in-dialog Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤與滑鼠選定後焦點回欄位的觸發區(同日同一份審查查到:
  *                      欄位內搜尋框隨收起卸載、modal 的 FocusScope 把焦點停到外框,歸還判斷把外框當成「被接走」—— 修前停在外框)
  *   F-popover-anchor   錨點型 Popover(PopoverAnchor 定位、普通按鈕開,沒有 PopoverTrigger):鍵盤開 → Esc → 焦點回開啟鈕;滑鼠開 → 點選項選完收起 → 焦點回開啟鈕
@@ -659,14 +662,30 @@ const MUTANTS = [
     id: 'open-focus-no-tabbable-filter',
     what: '開啟落點不看「此刻在不在 Tab 路上」(type=hidden / tabindex=-1 / 隱藏也收;修前的選擇器只排除 disabled)',
     file: 'lib/focus-after-trigger.ts',
-    expectRed: ['F-open-landing'],
+    // 不看 Tab 路 → roving 群組的第一項(tabindex=-1、沒選中)直接被選 → F-open-landing-roving 連帶紅
+    expectRed: ['F-open-landing', 'F-open-landing-roving'],
     apply: (src) => replaceOnce(src, /if \(isTabbableElement\(el\)\) return el/, 'return el'),
+  },
+  {
+    id: 'open-focus-roving-skipped',
+    what: '開啟落點不認 roving 複合元件(RadioGroup / SegmentedControl / Tabs 每一項 tabindex=-1 → 整組跳過;4bb42b4c1 的寫法,b160 misc 規格核對 M1)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-roving'],
+    apply: (src) => replaceOnce(src, /if \(rovingStop\) return rovingStop/, 'void rovingStop'),
+  },
+  {
+    id: 'open-focus-roving-first-item',
+    what: '開啟落點認得 roving 群組,但落第一項、不看選中的那一項(4bb42b4c1 前自寫選擇器的落點)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-roving'],
+    apply: (src) => replaceOnce(src, /isCurrent: isSelectedRovingItem, /, ''),
   },
   {
     id: 'dialog-open-landing-own-selector',
     what: 'DialogContent 開啟落點退回自寫選擇器、不經 firstOpenFocusTarget(2026-12-04 前的寫法)',
     file: 'components/Dialog/dialog.tsx',
-    expectRed: ['F-open-landing'],
+    // 自寫選擇器落 body 第一顆 button = roving 群組的第一項(沒選中)→ F-open-landing-roving 連帶紅(那一格只放在 Dialog)
+    expectRed: ['F-open-landing', 'F-open-landing-roving'],
     apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, '\[data-dialog-body\]'\)/,
       `content.querySelector('[data-dialog-body] input:not([disabled]),[data-dialog-body] textarea:not([disabled]),[data-dialog-body] select:not([disabled]),[data-dialog-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
   },
@@ -779,6 +798,9 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 
 window.__calls = {}
 const count = (k) => { window.__calls[k] = (window.__calls[k] ?? 0) + 1 }
@@ -1315,6 +1337,55 @@ function OpenLandingScene({ kind }) {
   )
 }
 
+// F-open-landing-roving(2026-12-05,b160 misc 規格核對 M1;dialog.spec.md「A11y 預設」開啟落點):Dialog body 第一個控件是 roving 複合元件
+// (RadioGroup / SegmentedControl / Tabs —— Radix roving focus:還沒聚焦過的群組裡每一項都是 tabindex=-1,Tab 路上那一站是群組本身)。
+// 選中的那一項刻意不是第一項:4bb42b4c1 前的選擇器落第一項、4bb42b4c1 整組跳過(落到下一欄,只有群組時落頁尾「取消」),兩種錯都量得出來。
+// 三種形狀:單選後面接文字欄(匯出報表)、只有分段按鈕(排程報表的週期 = segmented-control.principles.stories.tsx ReportPeriodDialog 的形狀)、
+// 分頁(專案設定,選中分頁的內容裡有輸入框)。
+function RovingLandingScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const title = kind === 'radio' ? '匯出 2026 Q4 營收報表' : kind === 'segmented' ? '排程寄送週報' : '「官網改版」專案設定'
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>{title}</button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent id="scene-dialog" height="hug" width={480}>
+          <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+          <DialogBody>
+            {kind === 'radio' && (
+              <>
+                <Field data-landing="group"><FieldLabel>匯出格式</FieldLabel>
+                  <RadioGroup defaultValue="xlsx"><RadioGroupItem value="csv" label="CSV" /><RadioGroupItem value="xlsx" label="Excel" /><RadioGroupItem value="pdf" label="PDF" /></RadioGroup>
+                </Field>
+                <Field data-landing="next"><FieldLabel>檔名</FieldLabel><Input defaultValue="2026Q4-營收" /></Field>
+              </>
+            )}
+            {kind === 'segmented' && (
+              <div data-landing="group">
+                <SegmentedControl defaultValue="week" width="fill" aria-label="報表週期">
+                  <SegmentedControlItem value="day">日</SegmentedControlItem><SegmentedControlItem value="week">週</SegmentedControlItem><SegmentedControlItem value="month">月</SegmentedControlItem>
+                </SegmentedControl>
+              </div>
+            )}
+            {kind === 'tabs' && (
+              <Tabs defaultValue="members">
+                <div data-landing="group">
+                  <TabsList><TabsTrigger value="general">一般</TabsTrigger><TabsTrigger value="members">成員</TabsTrigger><TabsTrigger value="notify">通知</TabsTrigger></TabsList>
+                </div>
+                <TabsContent value="general">專案名稱、說明與封面</TabsContent>
+                <TabsContent value="members"><Field data-landing="next"><FieldLabel>邀請成員</FieldLabel><Input placeholder="輸入 email" /></Field></TabsContent>
+                <TabsContent value="notify">議題指派與到期提醒</TabsContent>
+              </Tabs>
+            )}
+          </DialogBody>
+          <DialogFooter><Button variant="secondary" onClick={() => setOpen(false)}>取消</Button><Button>確定</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
 // F-inline-disabled(2026-11-26,產品 canary 回報 C20;inline-action.spec.md「互動狀態」的「自身停用」列):群組標題列的行內動作鈕
 // (SidebarGroupAction → ItemInlineActionButton)停用 vs 同頁可用的一顆(對照:滑過真的會變,證明量具看得到回饋)。
 // 「所有專案」已達方案上限 → 建立專案停用;「我的收藏」的新增可用。text-fg-disabled 的探針給「停用字色」的期望值(不寫死顏色)。
@@ -1534,6 +1605,9 @@ const SCENES = {
   landingDialog: () => <OpenLandingScene kind="dialog" />,
   landingSheet: () => <OpenLandingScene kind="sheet" />,
   landingPopover: () => <OpenLandingScene kind="popover" />,
+  rovingRadio: () => <RovingLandingScene kind="radio" />,
+  rovingSegmented: () => <RovingLandingScene kind="segmented" />,
+  rovingTabs: () => <RovingLandingScene kind="tabs" />,
   anchorPopover: () => <AnchorPopoverScene />,
   cmdb: () => <CmdBScene />,
   inlineDisabled: () => <InlineDisabledScene />,
@@ -2426,6 +2500,48 @@ async function runChecks(page) {
     await closeOverlay()
   }
 
+  // ── F-open-landing-roving(Dialog body 第一個控件是 roving 複合元件 → 開啟落點是它的停靠項 = 選中的那一項;dialog.spec.md「A11y 預設」開啟落點)──
+  // 量具前提(needs):群組真的是 Radix roving 的樣子 —— 除了此刻握著焦點的那一項,每一項 tabindex=-1(還沒聚焦過的群組全是 -1,
+  // 焦點一進去 Radix 才把那一項改成 0)、群組本身 tabindex=0(Tab 路上那一站),選中的那一項不是第一項 —— 不在場就量不到「整組跳過」與「落第一項」。
+  // 對照組:突變 open-focus-roving-skipped(4bb42b4c1 的寫法)/ open-focus-roving-first-item(不看選中)/ 既有 open-focus-no-tabbable-filter、dialog-open-landing-own-selector。
+  const rovingState = () => page.evaluate(() => {
+    const a = document.activeElement
+    const group = document.querySelector('#scene-dialog [data-landing="group"]')
+    const items = group ? Array.from(group.querySelectorAll('[role="radio"],[role="tab"]')) : []
+    const root = items[0]?.parentElement?.closest('[role="radiogroup"],[role="tablist"],[role="group"]') ?? null
+    // 名字:DS 單選鈕的字在外面的 <label for>(按鈕本身沒有字),分段 / 分頁的字在按鈕裡
+    const nameOf = (el) => {
+      const labelled = el?.getAttribute('aria-labelledby')?.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim()
+      return el?.getAttribute('aria-label')?.trim() || labelled || Array.from(el?.labels ?? []).map((l) => l.textContent?.trim() ?? '').join(' ').trim() || el?.textContent?.trim() || ''
+    }
+    return {
+      role: a?.getAttribute('role') ?? null, text: nameOf(a),
+      selected: a?.getAttribute('aria-checked') === 'true' || a?.getAttribute('aria-selected') === 'true',
+      inGroup: !!a?.closest('[data-landing="group"]'), field: a?.closest('[data-landing]')?.getAttribute('data-landing') ?? null,
+      trap: {
+        items: items.length, othersMinusOne: items.every((i) => i === a || i.tabIndex === -1), rootTabIndex: root ? root.tabIndex : null,
+        // 「選中的不是第一項」看第一項的名字(≠ 該落的那一項):分頁聚焦即選中(Radix automatic activation),落錯到第一個分頁時「選中」跟著變,不能拿此刻的選中判前提
+        firstName: nameOf(items[0]),
+        selectedIndex: items.findIndex((i) => i.getAttribute('aria-checked') === 'true' || i.getAttribute('aria-selected') === 'true'),
+      },
+    }
+  })
+  const rovingRows = []
+  for (const [kind, expect] of [['radio', { role: 'radio', text: 'Excel' }], ['segmented', { role: 'radio', text: '週' }], ['tabs', { role: 'tab', text: '成員' }]]) {
+    await scene(`roving${kind[0].toUpperCase()}${kind.slice(1)}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${DIALOG}[data-state="open"]`, `${kind} 沒開`)
+    await d.settle()
+    const opened = await rovingState()
+    needs(opened.trap.items >= 3 && opened.trap.othersMinusOne && opened.trap.rootTabIndex === 0 && opened.trap.firstName !== '' && opened.trap.firstName !== expect.text,
+      `${kind}:群組不是「其餘項 tabindex=-1、群組本身 tabindex=0、選中的不是第一項」,量不到整組跳過 / 落第一項`, opened.trap)
+    await d.press('Tab')
+    const afterTab = await rovingState()
+    rovingRows.push({ kind, expect, opened, afterTab: { role: afterTab.role, text: afterTab.text, inGroup: afterTab.inGroup, field: afterTab.field } })
+    await closeOverlay()
+  }
+
   // ── F-select-pick-in-dialog(Dialog / Sheet 裡的可搜尋 Select 選定後,焦點回那個欄位;select-menu.spec.md「A11y 預設」Focus 段)──
   // 這一列要真的 DS 樣式(收起動畫):沒有動畫時清單當下卸載,錯不會出現(2026-12-04 探針:不加樣式時修前也綠、加了樣式修前紅)。
   // 修前:欄位內搜尋框隨收起卸載 → 焦點掉到 body → modal 的 FocusScope 把它停到對話框外框 → 歸還判斷把外框當成「被接走」(鍵盤、滑鼠都不還),
@@ -2501,6 +2617,9 @@ async function runChecks(page) {
   check('F-open-landing', 'contract', '浮層 body 第一個欄位是 DS 下拉(Dialog / Sheet / Popover;表單最前面有 type=hidden、Select 內有鏡像輸入框),用鍵盤開啟 → 焦點在那個下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 =「專案」);按 Tab 到下一個欄位「狀態」(修前落在鏡像輸入框 / hidden:讀屏念不到、Enter 打不開、Tab 跳過「專案」)',
     landingRows.length === 3 && landingRows.every((r) => r.opened.role === 'combobox' && r.opened.tabIndex >= 0 && !r.opened.inAriaHidden && r.opened.name === '專案'
       && r.opened.field === 'project' && r.afterTab.field === 'status' && r.afterTab.role === 'combobox'), landingRows)
+  check('F-open-landing-roving', 'contract', 'Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;群組裡每一項 tabindex=-1、群組本身在 Tab 路上、選中的不是第一項),用鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項(Excel / 週 / 成員);按一次 Tab 就離開群組(單選那一格到檔名欄)(4bb42b4c1 整組跳過:落到檔名欄 / 頁尾「取消」;更早的選擇器落第一項)',
+    rovingRows.length === 3 && rovingRows.every((r) => r.opened.inGroup && r.opened.role === r.expect.role && r.opened.selected && r.opened.text === r.expect.text
+      && !r.afterTab.inGroup && (r.kind !== 'radio' || r.afterTab.field === 'next')), rovingRows)
   check('F-select-pick-in-dialog', 'contract', 'Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤(Enter 開、打字、Enter 選)與滑鼠(點欄位、點選項)選定後,焦點都回到那個欄位的觸發區(修前停在對話框 / 側板外框,頁面上的同一個 Select 本來就對)',
     pickRows.length === 2 && pickRows.every((r) => [r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
 
