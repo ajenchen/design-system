@@ -156,7 +156,8 @@ const sizeForInput = (size: CellSize): CellSize => size
 
 // ── Cell Components ──────────────────────────────────────────────────────────
 
-// `startContent`:只有 TitleCell 傳(title 欄的前置節點,BL-201)—— 前置槽在 Input 外框裡、檢視與編輯同一個位置;有前置節點一律單行(Textarea 沒有前置槽)
+// `startContent`:只有 TitleCell 傳(title 欄的前置節點,BL-201)—— 只在檢視畫(Input / Textarea 外框裡的前置槽;換行照 `meta.wrap`、對第一行);
+// 編輯 = 打字狀態不畫,所以編輯器不傳(link-input.spec.md「值的前綴圖示」打字狀態;data-table.spec.md「可開啟的文字欄」的「前置節點」)
 function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, ariaLabel, startContent }: CellComponentProps & { startContent?: React.ReactNode }) {
   // 2026-05-14 I9 fix(per codex+Layer A 共識):meta.maxLines opt-in line-clamp。
   // view autoRow 用 Tailwind arbitrary line-clamp 支援 N rows;edit textarea field-sizing
@@ -165,7 +166,7 @@ function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
   const maxLines: number | undefined = (meta as { maxLines?: number } | undefined)?.maxLines
   // 換不換行逐欄決定(2026-12-04 BL-168 (2)(3)):欄定義寫了 `meta.wrap: true` 的那一欄才換行、撐高那一列;
   // 其餘一律單行截斷(同 MultiSelectCell 與 data-table.tsx renderCellContent 的 `wrap`)。規則 → data-table.spec.md「四、行高模式」。
-  const wrap = meta?.wrap === true && startContent == null
+  const wrap = meta?.wrap === true
   const clampClass = wrap ? lineClampClass(maxLines) : undefined
   // string type canonical(2026-05-05 v2 user 校正:input space ≥ display space):
   //   - 換行欄(wrap): Textarea(view + edit)— view wrap text 撐高 row,edit textarea
@@ -180,7 +181,7 @@ function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
     // 對齊 Field family size→font SSOT(field-wrapper.tsx#fieldWrapperStyles)。漏傳 → fallback md → lg 表格
     // 字卡 14px 跟 Select/Date 等有傳 size 的 cell 不一致(2026-06-08 user 抓 frozen string 欄字偏小)。
     return wrap
-      ? <Textarea variant="naked" mode="view" value={v} size={size} className={clampClass} aria-label={ariaLabel} />
+      ? <Textarea variant="naked" mode="view" value={v} size={size} className={clampClass} aria-label={ariaLabel} startContent={startContent} />
       : <Input variant="naked" mode="view" value={v} size={size} aria-label={ariaLabel} startContent={startContent} />
   }
   if (wrap) {
@@ -218,7 +219,6 @@ function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
       aria-label={ariaLabel}
       size={sizeForInput(size)}
       defaultValue={v}
-      startContent={startContent}
       onChange={(e) => onDraft?.(e.target.value)}
       onBlur={(e) => onCommit?.(e.target.value)}
       {...makeKeyHandler(onCommit, onCancel)}
@@ -601,7 +601,8 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
 function TitleCell(props: CellComponentProps) {
   const { value, meta, mode, size, row, isEditable, onRequestEdit, ariaLabel } = props
   const cellLabels = React.useContext(DataTableCellLabelsContext)
-  // 字前的前置節點(`meta.getRowStartContent`,BL-201):三條路徑(開詳情的外殼 / 文字格檢視 / 編輯)都畫在同一個前置槽,進編輯不動
+  // 字前的前置節點(`meta.getRowStartContent`,BL-201):檢視才畫 —— 開詳情時在連結 / 按鈕裡(點得到、跟著連結色),不能開時在文字格的前置槽;
+  // 編輯 = 打字狀態不畫(StringCell 的編輯器不收它)。換行照 `meta.wrap`(兩條檢視路徑都吃),節點對第一行
   const startContent = cellStartContent('title', meta, row)
   if (mode !== 'view' || !cellHasOpenTarget('title', value, meta, row)) return <StringCell {...props} startContent={startContent} />
   const onRowOpen = typeof meta.onRowOpen === 'function' ? meta.onRowOpen as (row: unknown) => void : undefined
@@ -614,7 +615,7 @@ function TitleCell(props: CellComponentProps) {
       size={size}
       showDisplayEndIcon={isEditable === true}
       viewEditAction={isEditable ? { onClick: () => onRequestEdit?.(), revealGroup: 'cell', ariaLabel: cellLabels.editCell(ariaLabel ?? '') } : undefined} // 鉛筆名 =「編輯」+ 這一格的名字(DataTableCellLabels.editCell)
-      viewOpenAction={{ onClick: onRowOpen ? () => onRowOpen(row) : undefined, href, startContent }}
+      viewOpenAction={{ onClick: onRowOpen ? () => onRowOpen(row) : undefined, href, startContent, wrap: meta?.wrap === true, maxLines: (meta as { maxLines?: number }).maxLines }}
       linkHitAreaFromHost
     />
   )

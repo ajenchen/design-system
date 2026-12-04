@@ -178,7 +178,8 @@ cancel 的 DataTable canvas drag。
 DataTable nested row 的 cross-parent / inside reparent 已於 2026-12-04 啟動(0.1.0-beta.160,BL-084):新 API
 `onRowMove(sourceId, targetId, 'before' | 'after' | 'inside')` + `canDropRow` + `enableSubRowDrag`,descendant
 cycle prevention 與位置換算住 `data-table` 的 `lib/row-move.ts`,inside 視覺消費 `dropIndicatorInside`,鍵盤 / 單指標路徑 =
-列 ⋯ 選單;`onRowReorder(sourceId, targetId, 'before' | 'after')` 型別不變、樹狀模式不呼叫它,仍不得被文件誤寫成支援 `inside`。
+列 ⋯ 選單;virtualized cases(虛擬捲動中段放進去、指標停在左 / 右釘選欄的格上放開 = 同一列)由 `scripts/data-table-invariants.mjs` T9 量
+(對照組 `scripts/test-data-table-invariants.mjs` ㉘ (i)(j));`onRowReorder(sourceId, targetId, 'before' | 'after')` 型別不變、樹狀模式不呼叫它,仍不得被文件誤寫成支援 `inside`。
 TreeView 與 DataTable 的分段比例相同,但仍各自一份判斷(TreeView 另有 X 軸縮排層級),依上一條暫不抽。
 
 ## Historical closure

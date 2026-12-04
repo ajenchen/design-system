@@ -226,6 +226,11 @@ try {
   //   (g) T7:第一個子任務的「上移」拿掉停用與原因 = 不能移的項目可以按、也沒有原因。判定在下方「㉘ 的判定」。
   //   (h) 建置複本的 JS 裡,把手「被浮層擋住」的選擇器(data-table.tsx BLOCKED_TREE_SELECTOR)改回只認 `[inert]` = 修前的樣子
   //       → T8「移到…」(模態對話框,設的是 aria-hidden)開著時把手照畫,紅(不是儀器失效);T8 對照組照綠。打中 0 處 = meta-test 無效。
+  //   (i) T9virt(bl084 核對 M3):拖曳中 elementsFromPoint 改成拿「扣掉 transform 的列框」找列(= BL-177 之前 dnd-kit 量法的錯:虛擬捲動的列都疊在內容最頂)
+  //       → 捲到中段時指標底下找不到列,T9「虛擬捲動中段」紅在沒有落點(不是儀器失效)。
+  //   (j) T9pin / T9pinR:拖曳中 elementsFromPoint 略過左右釘選區 = 釘選區的列不當落點 → T9「指標停在左側釘選欄」「指標停在右側釘選欄」各紅;T9 虛擬捲動那條照綠。
+  //   (k) T10kb(BL-029 part miss158-14):focusin / focusout 在 document 捕獲階段就攔下 = 表格收不到焦點進出(= 修前「聚焦不顯示把手」)
+  //       → T10 Tab 進列、Tab 換列兩條紅(不是儀器失效:焦點與 :focus-visible 照量得到);T10 對照組(指標落焦點不出現)照綠。
   const SUBTREE_RE = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\.parentOf\.get\(\1\)\}return!1\}/g
   let subtreeHits = 0
   for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
@@ -257,6 +262,13 @@ try {
     + 'if(!o.length||lb.querySelector("[data-t28-option]")||o[0].textContent.trim().indexOf("沒有上層")!==0)return;var c=o[0].cloneNode(false);c.setAttribute("data-t28-option","");c.textContent="設計付款方式選單";o[0].parentNode.appendChild(c)})}).observe(document.documentElement,{childList:true,subtree:true});'
     + 'if(/bl084=T7(&|$)/.test(q))new MutationObserver(function(){document.querySelectorAll("[role=\\"menu\\"] [data-row-move-item=\\"up\\"][aria-disabled=\\"true\\"]").forEach(function(el){el.removeAttribute("aria-disabled");el.removeAttribute("data-disabled");el.removeAttribute("aria-describedby")})})'
     + '.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-disabled"]})'
+    + ';if(/bl084=T9(virt|pin|pinR)(&|$)/.test(q)){var efp28=Document.prototype.elementsFromPoint;var pin28=/bl084=T9pinR?(&|$)/.test(q);'
+    + 'Document.prototype.elementsFromPoint=function(x,y){var all=efp28.apply(this,arguments);if(!ghost())return all;'
+    + 'if(pin28)return all.filter(function(el){return !(el.closest&&el.closest("[data-datatable-panel=\\"left\\"],[data-datatable-panel=\\"right\\"]"))});'
+    + 'var c=document.querySelector("[data-data-table-outer] [data-datatable-panel=\\"center\\"]");var hit=null;'
+    + 'if(c)[].forEach.call(c.querySelectorAll("[role=\\"row\\"][data-index]"),function(r){var m=/translateY\\(([-0-9.]+)px\\)/.exec(r.style.transform||"");var ty=m?parseFloat(m[1]):0;var b=r.getBoundingClientRect();if(!hit&&y>=b.top-ty&&y<b.bottom-ty)hit=r});'
+    + 'var rest=all.filter(function(el){return !(el.closest&&el.closest("[data-data-table-outer]"))});return hit?[hit].concat(rest):rest}}'
+    + ';if(/bl084=T10kb(&|$)/.test(q)){["focusin","focusout"].forEach(function(t){document.addEventListener(t,function(e){e.stopImmediatePropagation()},true)})}'
     + '})()</script>'
   writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_28))
   resignBuildManifest(copy)
@@ -361,16 +373,21 @@ try {
       ['T6 | 「上層」下拉(subtask-move-unrestricted / SHOP-101)', '(a) 子孫判斷只認自己'],
       ['T7 | 「上移 / 下移」', '(g) 停用與原因被拿掉'],
       ['T8 | 「移到…」對話框開著', '(h) 把手只認 inert'],
+      ['T9 | 虛擬捲動中段', '(i) 落點改用扣掉 transform 的列框'],
+      ['T9 | 指標停在左側釘選欄', '(j) 釘選區的列不當落點'],
+      ['T9 | 指標停在右側釘選欄', '(j) 釘選區的列不當落點'],
+      ['T10 | 鍵盤 Tab 進到列裡', '(k) 表格收不到焦點進出'],
+      ['T10 | 再按 Tab 到下一列', '(k) 表格收不到焦點進出'],
     ]) {
       const r = red(p)
       if (r.length !== 1) miss.push(`「${p}…」${why}後沒有紅(找到 ${r.length} 行)`)
       else if (r[0].includes('儀器失效')) miss.push(`「${p}…」${why}後紅在儀器失效,不能算被抓`)
     }
-    for (const p of ['T0 | ', 'TP | ', 'T2 | 對照組', 'T3 | ', 'T4 | 對照組', 'T5 | 對照組', 'T7 | DS 自動補的 ⋯', 'T8 | 對照組']) {
+    for (const p of ['T0 | ', 'TP | ', 'T2 | 對照組', 'T3 | ', 'T4 | 對照組', 'T5 | 對照組', 'T7 | DS 自動補的 ⋯', 'T8 | 對照組', 'T10 | 對照組']) {
       if (red(p).length || !lines.some((l) => l.startsWith(`✓ ${p}`))) miss.push(`「${p}…」不是全綠(注入只打指定的那一趟,這幾條不該受影響)`)
     }
     if (miss.length) { console.error('✗ ㉘ 樹狀搬移與替代路徑:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
-    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 的對照組、T7 自動 ⋯ 照綠')
+    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 把手聚焦都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 的對照組、T7 自動 ⋯ 照綠')
   }
   // ㉙ 的判定(獨立一段):影子列當作沒帶 data-row-hug-divider 後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
   {

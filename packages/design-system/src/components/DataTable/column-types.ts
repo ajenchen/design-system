@@ -214,11 +214,12 @@ declare module '@tanstack/react-table' {
     getRowHref?: (row: TData) => string | undefined
     /**
      * Title(`type: 'title'`):這一列標題字前面的前置節點(0.1.0-beta.160,BL-201;例:工作項的類型圖示)。回傳 null / undefined = 這一列沒有。
-     * - 位置:在格裡、字的前面,前置槽 = 檢視與編輯同一個(Input / LinkInput 的 `startContent` → `ItemPrefix`:跟第一行字置中、不縮,與字之間 8);
-     *   進編輯時它留在原位、輸入處接在它後面,編輯框照舊是整格(其他可編輯格一樣)。
+     * - 位置:在格裡、字的前面(`ItemPrefix`:跟第一行字置中、不縮,與字之間 8);有可開的目標時畫在連結 / 按鈕**裡面**。
+     *   只在檢視畫:編輯(打字狀態)不畫,框裡是正在改的完整標題(同 LinkInput「值的前綴圖示」打字狀態),編輯框照舊是整格。
      * - 點擊範圍與鉛筆照 title 欄:有可開的目標時點它 = 點字(開詳情),鉛筆照舊在格尾;沒有目標時照文字格(可編輯時點格進編輯)。
-     * - 節點自帶顏色與尺寸(對齊 `ICON_SIZE[size]`,同 MenuItem `startContent`);不進連結的讀屏名字 —— 類型有意義時節點自己給替代文字。
-     * - 有前置節點的格一律單行(同有可開目標的 title 格;`meta.wrap` 不作用)。只有 `type: 'title'` 讀這個欄位。
+     * - 顏色:currentColor 的單色圖示跟著字 / 連結色(滑過一起變),自帶顏色的圖 / 徽章照原樣;尺寸對齊 `ICON_SIZE[size]`(同 MenuItem `startContent`)。
+     * - 讀屏:有可開的目標時,連結名字 = 看得到的標題 + 節點的替代文字(標題在前,同 LinkInput「新分頁預告」)—— 類型有意義時節點自帶 `role="img"` + `aria-label`(念成「標題 缺陷」),純裝飾的 `aria-hidden`(只念標題)。
+     * - 換不換行照 `meta.wrap`(預設單行;換行時節點對第一行)。只有 `type: 'title'` 讀這個欄位。
      * 規則 → data-table.spec.md「可開啟的文字欄」的「前置節點」。
      */
     getRowStartContent?: (row: TData) => React.ReactNode

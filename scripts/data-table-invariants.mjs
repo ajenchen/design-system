@@ -5423,7 +5423,7 @@ for (const [label, r, c, kind] of [
   console.log('\n--- G1–G7 列拖曳的落點 ---')
   console.log([...passes, ...failures].filter((l) => / G\d? \| /.test(l)).join('\n'))
 }
-/* ── T0–T8:樹狀搬移與點得到的替代路徑(2026-12-04,0.1.0-beta.160,BL-084 + BL-029)──────────────────────────────────────
+/* ── T0–T10:樹狀搬移、點得到的替代路徑與把手聚焦(2026-12-04,0.1.0-beta.160,BL-084 + BL-029)──────────────────────────────────────
  * 要保證的性質(data-table.spec.md Row drag「樹狀搬移」「點得到的替代路徑」):
  *   T0 DS 範例開了列拖曳又有自己的 ⋯(rowActions)→ 那個 ⋯ 裡有 DataTableRowMoveItems(沒有 = 沒有替代路徑)
  *   TP 位置分段 / 子孫 / 原位 / 「上層 + 第幾個」換算的純函式判定表(./lib/row-move.ts;拖曳與選單共用的那一份,被測的就是產品呼叫的那支)
@@ -5432,11 +5432,15 @@ for (const [label, r, c, kind] of [
  *   T3 判斷回呼不允許的位置沒有落點、放下不搬;同一個手勢在沒有產品規則的量測頁上有落點(對照組:擋下它的是判斷回呼)
  *   T4 不能放進自己的子孫(DS 自己擋;量測頁沒有判斷回呼);非子孫照常放進去(對照組)
  *   T5 只用選單「移到…」把子任務移到另一個任務底下;同一流程按「取消」不動(對照組)
- *   T6 「上層」下拉只列允許放進去的列、排除自己與子孫(兩張表、兩個來源,整串逐項比)
+ *   T6 「上層」下拉只列判斷回呼允許放在它底下任一位置(含放進去)的列、排除自己與子孫(兩張表、兩個來源,整串逐項比)
  *   T7 「上移 / 下移」:在最前 / 最後那一項停用、帶原因,另一項真的換位置並播報;DS 自動補的 ⋯ 只出現在能搬的列
  *   T8 「移到…」(模態對話框)開著、列的滑過狀態留著時,那一列的把手收起(data-table.spec.md「層級與並存」:被浮層擋住的樹 = inert 或 aria-hidden);
  *      關掉對話框後同一顆把手畫回來(對照組)
- * story:展示「任務與子任務 × 搬移」(兩層規則)/ test-only「任務與子任務 × 搬移:不限層級(量測頁)」/ 既有「巢狀列 × 拖曳重排」(沒開 enableSubRowDrag)。
+ *   T9 樹狀搬移在虛擬捲動 + 左右釘選欄的表上(bl084 核對 M3;下游要件「虛擬捲動與左右釘選欄」):捲到中段把子任務放進另一個任務;
+ *      指標停在左側 / 右側釘選欄那一格放開 = 同一列(各一條)。兩面對照在 test-data-table-invariants.mjs ㉘ (i)(j)
+ *   T10 鍵盤焦點在一列裡 = 那一列的把手出現(BL-029 part miss158-14;判準同表頭 ⌄ 與全域外描邊 :focus-visible:not([data-pointer-focus])):Tab 進列出現、Tab 到下一列換列;
+ *      同一列的按鈕改由指標按下聚焦不出現(對照組)。弄壞的那一面在 ㉘ (k)
+ * story:展示「任務與子任務 × 搬移」(兩層規則)/ test-only「任務與子任務 × 搬移:不限層級(量測頁)」「…:虛擬捲動 + 釘選欄(量測頁)」/ 既有「巢狀列 × 拖曳重排」(沒開 enableSubRowDrag)。
  * 順序一律讀 data-sortable-row-id;層級讀標題字的左緣(縮排 = 使用者看得到的層級)。等元素一律 waitForSelector / settleAfterInteraction,不用固定睡眠。 */
 {
   // ── T0:靜態 —— DS 範例的 <DataTable> 開了 enableRowDrag 又傳 rowActions,rowActions 裡必有 DataTableRowMoveItems ──
@@ -5682,6 +5686,9 @@ for (const [label, r, c, kind] of [
     const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
     await btn.hover(); await btn.click()
     await page.waitForSelector('[role="menu"] [data-row-move-item]', { state: 'visible', timeout: 5000 })
+    // 看得到 ≠ 開好了:項目一出現就按 Esc,選單偶爾還沒接上 Esc(探針 2026-12-05:這樣按 6 / 20 沒關、合回點建置 7 / 20;
+    // 等影格穩定後再按 0 / 20)。等穩態(影格計,與機器快慢無關),不睡固定時間
+    await settleAfterInteraction(page)
   }
   const tMenuItems = () => page.evaluate(() => [...document.querySelectorAll('[role="menu"] [data-row-move-item]')].map((el) => ({
     kind: el.getAttribute('data-row-move-item'), text: el.textContent.trim(),
@@ -5825,8 +5832,147 @@ for (const [label, r, c, kind] of [
     return { ok: shown && !s.blocked, detail: `把手 opacity ${s.opacity ?? '(沒有把手)'};列滑過 ${s.hovered}、在被擋住的樹裡 ${s.blocked}` }
   })
 
-  console.log('\n--- T0–T8 樹狀搬移與點得到的替代路徑 ---')
-  console.log([...passes, ...failures].filter((l) => / T[0-8P] \| /.test(l)).join('\n'))
+  // T9(2026-12-04,bl084 規格核對 M3;下游要件「虛擬捲動與左右釘選欄」,data-table.spec.md「樹狀搬移」那一句):
+  // 量測頁 subtask-move-virtual-pinned = 60 列全部展開、表格高度上限(虛擬捲動,列靠 transform 定位)、編號欄釘在左邊、狀態欄釘在右邊。
+  // 落點 = 指標底下看得到的那一列(BL-177),這裡量樹狀模式在這種表上也成立:捲到中段放進去、指標停在釘選欄的格上放開。
+  const T9_STORY = 'subtask-move-virtual-pinned'
+  // 捲到第 29 列的位置(功能「首頁推薦排序」SHOP-300 那一組在上方,下一組「結帳頁地址自動完成」SHOP-310 也在畫面上)
+  const t9Ready = async (tag) => {
+    await tLoad(T9_STORY, tag)
+    const h = await page.evaluate(() => document.querySelector('[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-row-index="0"]')?.getBoundingClientRect().height ?? 0)
+    if (!h) return '量不到第 0 列的高'
+    await page.evaluate((y) => { document.querySelector('[data-data-table-outer] [data-datatable-panel="center"]').scrollTop = y }, Math.round(h * 29))
+    await settleAfterInteraction(page)
+    const env = await page.evaluate(() => {
+      const t = document.querySelector('[data-data-table-outer]')
+      const c = t?.querySelector('[data-datatable-panel="center"]')
+      const body = c?.getBoundingClientRect()
+      const full = (id) => { const r = c?.querySelector(`[role="row"][data-sortable-row-id="${id}"]`)?.getBoundingClientRect(); return !!r && !!body && r.top >= body.top && r.bottom <= body.bottom }
+      const pinned = (side) => !!t?.querySelector(`[data-datatable-panel="${side}"] [role="row"][data-sortable-row-id="SHOP-310"] [data-column-id="${side === 'left' ? 'id' : 'status'}"]`)
+      return { virtual: !!c?.querySelector('[role="row"][data-index]'), scrollTop: c?.scrollTop ?? 0, left: pinned('left'), right: pinned('right'), src: full('SHOP-301'), dst: full('SHOP-310') }
+    })
+    if (!env.virtual || env.scrollTop < h * 20) return `不是虛擬捲動中段(虛擬 ${env.virtual}、scrollTop ${env.scrollTop})`
+    if (!env.left || !env.right) return `釘選區量不到 SHOP-310 那一列的釘選格(左側編號 ${env.left}、右側狀態 ${env.right})`
+    if (!env.src || !env.dst) return `捲到中段後 SHOP-301 / SHOP-310 不是整列在畫面上(${env.src} / ${env.dst})`
+    return ''
+  }
+  // 放下後:SHOP-301 成為 SHOP-310 的最後一個子任務(排在 SHOP-312 後面、縮排同 SHOP-311)、播報換了上層
+  const t9Placed = (after) => {
+    const ids = after.rows.map((r) => r.id)
+    return ids.indexOf('SHOP-312') >= 0 && ids.indexOf('SHOP-301') === ids.indexOf('SHOP-312') + 1 && near(tRow(after, 'SHOP-301')?.textLeft, tRow(after, 'SHOP-311')?.textLeft) && /『結帳頁地址自動完成』底下/.test(after.live)
+  }
+  await tRun('T9', '虛擬捲動中段(60 列全部展開、捲到第 29 列):子任務「首頁推薦排序:規格與設計稿」拖到任務「結帳頁地址自動完成」中段 → 整列落點底色;放下後是它最後一個子任務、播報換了上層', async () => {
+    const env = await t9Ready('T9virt')
+    if (env) return { instrument: env }
+    const { during, after, instrument } = await tDragTo('SHOP-301', 'SHOP-310', 0.5)
+    return { instrument, ok: tMarks(during).join() === 'SHOP-310:inside' && t9Placed(after),
+      detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)};字左緣 SHOP-301 ${tRow(after, 'SHOP-301')?.textLeft} / SHOP-311 ${tRow(after, 'SHOP-311')?.textLeft};播報「${after.live}」` }
+  })
+  // 左 / 右兩側各一條,同一個手勢:指標停在 SHOP-310 那一列的釘選格(左 = 編號、右 = 狀態)中段放開;網址標記 T9pin / T9pinR(㉘ (j) 兩條都弄壞)
+  for (const [side, tag, label, col] of [['left', 'T9pin', '左側', '編號'], ['right', 'T9pinR', '右側', '狀態']]) {
+    await tRun('T9', `指標停在${label}釘選欄(${col}欄)那一格放開:落點是同一列 —— 同一個手勢,指標在 SHOP-310 的${col}格中段 → 放進去、寫回`, async () => {
+      const env = await t9Ready(tag)
+      if (env) return { instrument: env }
+      const p = await tGrab('SHOP-301')
+      const cellSel = `[data-data-table-outer] [data-datatable-panel="${side}"] [role="row"][data-sortable-row-id="SHOP-310"] [data-column-id="${side === 'left' ? 'id' : 'status'}"]`
+      const cellBox = await page.evaluate((sel) => document.querySelector(sel)?.getBoundingClientRect().toJSON() ?? null, cellSel)
+      if (!cellBox) return { instrument: `拖起後量不到${label}釘選區 SHOP-310 的${col}格` }
+      const ptr = { x: cellBox.left + Math.min(40, cellBox.width / 2), y: cellBox.top + cellBox.height / 2 }
+      for (let k = 1; k <= 8; k++) await page.mouse.move(p.x + (ptr.x - 1 - p.x) * k / 8, p.y + (ptr.y - 1 - p.y) * k / 8)
+      await page.mouse.move(ptr.x, ptr.y); await settleAfterInteraction(page)
+      // 「指標在釘選區 SHOP-310 那一格上」用幾何判(放開前一刻重量):指標正下方最上層是拖影(DragOverlay:position fixed、在表格外、
+      // 跟著指標),elementFromPoint 只會拿到它;elementsFromPoint 又是對照組 ㉘ (j) 弄壞的對象(注入後整頁都讀到被改過的版本),不能拿來當儀器
+      const where = await page.evaluate(([x, y, s, sel]) => {
+        const inside = (q) => { const b = document.querySelector(q)?.getBoundingClientRect(); return !!b && x >= b.left && x < b.right && y >= b.top && y < b.bottom }
+        return inside(`[data-data-table-outer] [data-datatable-panel="${s}"]`) && inside(sel)
+      }, [ptr.x, ptr.y, side, cellSel])
+      const during = await tState()
+      await page.mouse.up(); await settleAfterInteraction(page)
+      const after = await tState()
+      if (!during.ghost) return { instrument: '拖曳中沒有拖影(拖不起來)' }
+      if (!where) return { instrument: `指標不在${label}釘選區上(量不到「在釘選欄上放開」這個情境)` }
+      return { ok: tMarks(during).join() === 'SHOP-310:inside' && t9Placed(after),
+        detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)};播報「${after.live}」` }
+    })
+  }
+
+  // T10(2026-12-04,BL-029 part miss158-14;data-table.spec.md「Row drag」Handle 條):鍵盤焦點在一列裡 = 那一列的把手跟滑過一樣出現
+  // (DS「滑過才出現,聚焦也要出現」;判準同表頭 ⌄ 的 group-has-[:focus-visible:not([data-pointer-focus])] 與全域外描邊,不是 item-anatomy 只問 :focus-visible 的後綴);指標落下的焦點不算。
+  // 指標全程停在表外(視窗右下角),量的是焦點本身、不是滑過。兩面:Tab 進列 → 出現;Tab 到下一列 → 換列;同一列的按鈕改由指標按下聚焦 → 不出現。
+  const t10Focus = () => page.evaluate(() => {
+    const a = document.activeElement
+    const r = a?.closest?.('[data-data-table-outer] [role="row"][data-row-index]')
+    if (!r) return null
+    const b = r.getBoundingClientRect()
+    return { idx: Number(r.dataset.rowIndex), fv: a.matches(':focus-visible'), cy: b.top + b.height / 2, what: `${a.tagName.toLowerCase()}「${(a.getAttribute('aria-label') ?? a.textContent ?? '').trim().slice(0, 16)}」` }
+  })
+  const t10Handle = (idx) => page.evaluate((i) => {
+    const h = document.querySelector(`[data-hover-row-index="${i}"]`)
+    if (!h) return { op: 0, cy: null }
+    const b = h.getBoundingClientRect()
+    return { op: Number(getComputedStyle(h).opacity), cy: b.top + b.height / 2 }
+  }, idx)
+  // 等把手的 opacity 穩定在目標值(淡入淡出 150ms);等不到就讀當下值,由判定說話
+  const t10Wait = (idx, shown) => page.waitForFunction(([i, s]) => {
+    const h = document.querySelector(`[data-hover-row-index="${i}"]`)
+    const op = h ? Number(getComputedStyle(h).opacity) : 0
+    return s ? op === 1 : op === 0
+  }, [idx, shown], { timeout: 3000 }).then(() => true, () => false)
+  const t10Park = async () => { const vp = page.viewportSize(); await page.mouse.move(vp.width - 1, vp.height - 1) }
+  let t10First = null
+  await tRun('T10', '鍵盤 Tab 進到列裡(指標停在表外):那一列的把手出現、在列中心', async () => {
+    await t10Park()
+    await tLoad('subtask-move', 'T10kb')
+    await t10Park()
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    let f = null
+    for (let k = 0; k < 25 && !f; k++) { await page.keyboard.press('Tab'); f = await t10Focus() }
+    if (!f) return { instrument: '按 25 次 Tab 焦點沒進到任何一列' }
+    if (!f.fv) return { instrument: `焦點進了第 ${f.idx} 列(${f.what})但不是 :focus-visible —— 量不到「鍵盤聚焦」` }
+    const hovered = await page.evaluate(() => document.querySelectorAll('[data-data-table-outer] [data-hovered]').length)
+    if (hovered) return { instrument: `指標在表外,卻有 ${hovered} 列算滑過 —— 分不出是焦點還是滑過讓把手出現` }
+    t10First = f
+    await t10Wait(f.idx, true)
+    const h = await t10Handle(f.idx)
+    return { ok: h.op === 1 && h.cy != null && Math.abs(h.cy - f.cy) < 1, detail: `焦點在第 ${f.idx} 列 ${f.what};把手 opacity ${h.op}、中心 ${h.cy?.toFixed(1) ?? '(沒有把手)'} / 列中心 ${f.cy.toFixed(1)}` }
+  })
+  await tRun('T10', '再按 Tab 到下一列:新的那一列出現把手、原本那一列收起', async () => {
+    if (!t10First) return { instrument: '上一條沒把焦點放進列裡' }
+    let f = null
+    for (let k = 0; k < 10; k++) { await page.keyboard.press('Tab'); f = await t10Focus(); if (!f || f.idx !== t10First.idx) break }
+    if (!f) return { instrument: '再按 Tab 焦點離開了表格(量不到「換到下一列」)' }
+    if (f.idx === t10First.idx) return { instrument: `按 10 次 Tab 焦點還在第 ${f.idx} 列` }
+    await t10Wait(f.idx, true); await t10Wait(t10First.idx, false)
+    const now = await t10Handle(f.idx), prev = await t10Handle(t10First.idx)
+    return { ok: now.op === 1 && prev.op === 0, detail: `第 ${f.idx} 列(${f.what})把手 opacity ${now.op};第 ${t10First.idx} 列 ${prev.op}` }
+  })
+  // 對照組的焦點要真的由指標給:Chromium 只有「滑鼠把焦點放到元素上」才清掉鍵盤狀態,點表外的空白處不清,
+  // 之後的程式聚焦照樣 :focus-visible(`lib/pointer-focus-guard.ts` 檔頭引的 element.cc;第一版「點表外 + focus()」就是這樣量不到)。
+  // 做法:在那一列的按鈕上按下(瀏覽器在按下時聚焦)、按著移到表外再放開 —— 按下與放開不在同一個元素上,不觸發那顆按鈕的點擊。
+  await tRun('T10', '對照組|同一列的按鈕改用指標按下聚焦(在按鈕上按下、移到表外放開,不觸發點擊;:focus-visible 不成立):把手不出現', async () => {
+    if (!t10First) return { instrument: '第一條沒把焦點放進列裡,對照組沒有起點' }
+    const at = await page.evaluate((i) => {
+      const el = document.querySelector(`[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-row-index="${i}"] button`)
+      if (!(el instanceof HTMLElement)) return null
+      const b = el.getBoundingClientRect()
+      return b.width > 0 && b.height > 0 ? { x: b.x + b.width / 2, y: b.y + b.height / 2, what: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 16) } : null
+    }, t10First.idx)
+    if (!at) return { instrument: `第 ${t10First.idx} 列裡找不到看得到的按鈕` }
+    await page.mouse.move(at.x, at.y); await page.mouse.down()
+    await t10Park(); await page.mouse.up(); await settleAfterInteraction(page)
+    const st = await page.evaluate((i) => {
+      const a = document.activeElement
+      return { inRow: a?.closest?.('[role="row"][data-row-index]')?.getAttribute('data-row-index') === String(i), fv: !!a?.matches?.(':focus-visible'), pf: !!a?.hasAttribute?.('data-pointer-focus') }
+    }, t10First.idx)
+    if (!st.inRow) return { instrument: `在第 ${t10First.idx} 列的按鈕「${at.what}」上按下後,焦點不在那一列 —— 量不到「指標落的焦點」` }
+    if (st.fv && !st.pf) return { instrument: `指標按下聚焦後「${at.what}」仍是 :focus-visible、也沒有 data-pointer-focus —— 量不到「指標落的焦點」` }
+    await t10Wait(t10First.idx, false)
+    const h = await t10Handle(t10First.idx)
+    return { ok: h.op === 0, detail: `焦點在第 ${t10First.idx} 列「${at.what}」(指標給的:focus-visible ${st.fv}、data-pointer-focus ${st.pf});把手 opacity ${h.op}` }
+  })
+
+  console.log('\n--- T0–T10 樹狀搬移、點得到的替代路徑、把手聚焦 ---')
+  console.log([...passes, ...failures].filter((l) => / T(10|[0-9P]) \| /.test(l)).join('\n'))
 }
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
 console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')

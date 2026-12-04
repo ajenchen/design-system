@@ -9,6 +9,7 @@ import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColum
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ICON_SIZE, ItemContent, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { CAT_SOLID } from '@/design-system/tokens/categorical-color'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { PerfDebugOverlay } from './perf-debug-overlay'
@@ -1255,7 +1256,7 @@ export const OpenableTitleProbe: Story = {
 
 // ── 標題欄字前的前置節點(meta.getRowStartContent;0.1.0-beta.160 BL-201;data-table.spec.md「可開啟的文字欄」的「前置節點」)──
 // 產品待辦清單:每一筆的類型圖示在標題字前、同一格(Jira / Linear 的工作項清單、Notion 資料庫標題欄字前的頁面圖示同類)。
-// 前置節點畫在欄位的前置槽:進編輯時留在原位、輸入處接在後面;點它跟點標題字一樣開詳情。
+// 前置節點在開詳情的連結裡(點它 = 開、單色圖示跟著連結色);打字狀態不畫(link-input.spec.md「值的前綴圖示」);換不換行照 meta.wrap。
 // 前置節點裡放什麼(類型方塊的規格)另見待辦 BL-010,這裡用線性圖示示意。scripts/data-table-link-cell-invariant.mjs L13 量「量測頁」那一則。
 interface BacklogItem { id: string; kind: 'bug' | 'story' | 'task'; title: string; status: string; summary: string }
 const BACKLOG_KIND: Record<BacklogItem['kind'], { icon: typeof Bug; label: string }> = {
@@ -1310,26 +1311,42 @@ export const TitleStartContent: Story = {
       description: {
         story:
           '`type: \'title\'` 的欄再給 `meta.getRowStartContent(row)`:回傳的節點(這裡是工作項類型圖示)畫在這一列標題字的前面、同一格。' +
-          '按鉛筆進編輯時它留在原位,輸入處接在它後面(編輯框照舊是整格);點它跟點標題字一樣開詳情。' +
-          '節點自帶顏色與尺寸(尺寸對齊表格的圖示尺寸);類型有意義時給讀屏替代文字。',
+          '它在開詳情的連結裡:點它跟點標題字一樣開詳情,單色圖示跟著字色(滑過一起變連結色),自帶顏色的類型方塊照原樣。' +
+          '按鉛筆進編輯時不畫它 —— 框裡是正在改的完整標題。尺寸對齊表格的圖示尺寸;類型有意義時給讀屏替代文字(會進連結的名字)。' +
+          '標題欄預設一行截斷,欄定義寫 `meta.wrap: true` 才換行,換行時圖示對第一行。',
       },
     },
   },
   render: () => <TitleStartContentDemo />,
 }
 
-/** 量測頁:有可開目標的標題欄 + 沒有目標的標題欄(點格進編輯),兩欄都有前置節點;開了哪一筆寫在 data-title-open-log */
+/**
+ * 量測頁(data-table-link-cell-invariant L13):有可開目標的標題欄 + 沒有目標的標題欄(點格進編輯),再各一欄標 `meta.wrap`(換行);
+ * 第 0 列前置節點 = 單色線性圖示(currentColor),第 1 列 = 自帶顏色的類型方塊(CAT_SOLID,`data-probe-swatch`),兩種都是有意義的類型(`role="img"` + `aria-label`,
+ * 連結名字念成「標題 類型」,L13 n 量),其餘同展示;開了哪一筆寫在 data-title-open-log
+ */
+const probeStartContent = (row: BacklogItem) => row.id !== 'SHOP-312' ? backlogKindIcon(row) : (
+  <span data-probe-swatch="" role="img" aria-label={BACKLOG_KIND[row.kind].label} className={`inline-flex size-4 shrink-0 items-center justify-center rounded-md ${CAT_SOLID.green}`}>
+    <BookOpen className="size-3" strokeWidth={2.5} aria-hidden />
+  </span>
+)
 function TitleStartContentProbeTable() {
   const [data, setData] = React.useState(BACKLOG_ROWS)
   const [log, setLog] = React.useState<string[]>([])
-  const columns = React.useMemo(() => [
-    ...backlogColumns((row) => setLog((prev) => [...prev, row.id])).slice(0, 1),
-    backlogCol.accessor('title', { id: 'titleNoOpen', header: '標題(不開詳情)', meta: { type: 'title', getRowStartContent: backlogKindIcon, editable: true, width: 300 } }),
-  ], [])
+  const columns = React.useMemo(() => {
+    const onRowOpen = (row: BacklogItem) => setLog((prev) => [...prev, row.id])
+    return [
+      backlogCol.accessor('title', { id: 'title', header: '標題', meta: { type: 'title', onRowOpen, getRowStartContent: probeStartContent, editable: true, width: 300 } }),
+      backlogCol.accessor('title', { id: 'titleNoOpen', header: '標題(不開詳情)', meta: { type: 'title', getRowStartContent: probeStartContent, editable: true, width: 260 } }),
+      backlogCol.accessor('title', { id: 'titleWrap', header: '標題(換行)', meta: { type: 'title', onRowOpen, getRowStartContent: probeStartContent, editable: true, wrap: true, width: 220 } }),
+      backlogCol.accessor('title', { id: 'titleWrapNoOpen', header: '標題(換行、不開詳情)', meta: { type: 'title', getRowStartContent: probeStartContent, editable: true, wrap: true, width: 220 } }),
+    ]
+  }, [])
+  // 外層限寬:量測視窗很寬(2300),欄寬會分到多出來的寬度,換行那兩欄就放得下整句、量不到「換成兩行」
   return (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]" style={{ maxWidth: 1040 }}>
       <output data-title-open-log={log.join(',')}>{log.join(',')}</output>
-      <DataTable columns={columns} data={data} maxHeight="none" inlineEdit getRowId={(row) => row.id} onCellCommit={(rowId, colId, value) => setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, [colId === 'titleNoOpen' ? 'title' : colId]: value } : row)))} />
+      <DataTable columns={columns} data={data} maxHeight="none" inlineEdit getRowId={(row) => row.id} onCellCommit={(rowId, _colId, value) => setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, title: String(value) } : row)))} />
     </div>
   )
 }
@@ -1887,10 +1904,29 @@ function moveSprintTask(tasks: SprintTask[], sourceId: string, targetId: string,
   return place(rest)
 }
 
-/** `twoLevels` = 這個團隊的「子任務底下不能再有子任務」規則(傳給 canDropRow);量測頁關掉它,只剩 DS 自己擋的結構(自己 / 子孫 / 原位) */
-function SprintTaskMoveDemo({ twoLevels = true }: { twoLevels?: boolean }) {
-  const [tasks, setTasks] = React.useState<SprintTask[]>(SPRINT_TASKS)
-  const [expanded, setExpanded] = React.useState<ExpandedState>({ 'SHOP-101': true })
+/** 長清單(量測頁「虛擬捲動 + 釘選欄」):一季的 20 個功能,各有「規格與設計稿」「前端實作」兩個子任務,全部展開 = 60 列 */
+const SPRINT_FEATURES = ['商品搜尋加上篩選', '購物車保留 30 天', '訂單追蹤頁', '退貨申請流程', '會員點數折抵', '發票載具綁定', '商品評價審核', '優惠券到期提醒', '多倉庫存同步', '客服對話紀錄匯出',
+  '首頁推薦排序', '結帳頁地址自動完成', '行動版商品圖放大', '願望清單分享', '缺貨商品到貨通知', '訂閱制定期配送', '門市自取時段', '禮品卡餘額查詢', '後台報表排程寄送', '供應商對帳單']
+const SPRINT_PEOPLE = ['林怡君', '陳柏宇', '王思涵', '張家豪']
+const SPRINT_TASKS_LONG: SprintTask[] = SPRINT_FEATURES.map((title, i) => {
+  const n = 200 + i * 10
+  return {
+    id: `SHOP-${n}`, title, assignee: SPRINT_PEOPLE[i % 4], status: 'todo',
+    children: [
+      { id: `SHOP-${n + 1}`, title: `${title}:規格與設計稿`, assignee: SPRINT_PEOPLE[(i + 1) % 4], status: 'todo' },
+      { id: `SHOP-${n + 2}`, title: `${title}:前端實作`, assignee: SPRINT_PEOPLE[(i + 2) % 4], status: 'todo' },
+    ],
+  }
+})
+const SPRINT_TASK_COLUMNS_PINNED = [sprintTaskColumn.accessor('id', { header: '編號', meta: { type: 'string', width: 110 } }), ...SPRINT_TASK_COLUMNS]
+
+/**
+ * `twoLevels` = 這個團隊的「子任務底下不能再有子任務」規則(傳給 canDropRow);量測頁關掉它,只剩 DS 自己擋的結構(自己 / 子孫 / 原位)。
+ * `long` = 長清單、表格有高度上限(虛擬捲動)、編號欄釘在左邊、狀態欄釘在右邊(量測頁)
+ */
+function SprintTaskMoveDemo({ twoLevels = true, long = false }: { twoLevels?: boolean; long?: boolean }) {
+  const [tasks, setTasks] = React.useState<SprintTask[]>(long ? SPRINT_TASKS_LONG : SPRINT_TASKS)
+  const [expanded, setExpanded] = React.useState<ExpandedState>(long ? true : { 'SHOP-101': true })
   const index = React.useMemo(() => indexSprintTasks(tasks), [tasks])
   // 子任務底下不能再有子任務:落點會讓來源變成子任務時(放進去 / 放在子任務前後),目標要是最上層的任務、來源自己不能有子任務
   const canDropRow = React.useCallback((sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
@@ -1908,9 +1944,11 @@ function SprintTaskMoveDemo({ twoLevels = true }: { twoLevels?: boolean }) {
   return (
     <div className="max-w-3xl">
       <DataTable
-        columns={SPRINT_TASK_COLUMNS}
+        columns={long ? SPRINT_TASK_COLUMNS_PINNED : SPRINT_TASK_COLUMNS}
         data={tasks}
-        maxHeight="none"
+        maxHeight={long ? 400 : 'none'}
+        pinnedLeftColumns={long ? ['id'] : undefined}
+        pinnedRightColumns={long ? ['status'] : undefined}
         getRowId={(row) => row.id}
         enableRowDrag
         enableSubRowDrag
@@ -1964,6 +2002,14 @@ export const SubtaskMoveDialogOpen: Story = {
     await userEvent.click(await body.findByRole('menuitem', { name: '移到…' }))
     await body.findByRole('dialog')
   },
+}
+
+// 量測頁(data-table-invariants T9):樹狀搬移在虛擬捲動 + 釘選欄的表上 —— 下游把「虛擬捲動與左右釘選欄」列為要件
+// (consumer-feedback 2026-11-29 workspace 巢狀列拖曳);60 列全部展開、表格高度上限 400(虛擬捲動)、編號欄釘在左邊、狀態欄釘在右邊
+export const SubtaskMoveVirtualPinned: Story = {
+  name: '任務與子任務 × 搬移:虛擬捲動 + 釘選欄(量測頁)',
+  tags: ['test-only'],
+  render: () => <SprintTaskMoveDemo long />,
 }
 
 /* ── 虛擬捲動（大量資料）── */

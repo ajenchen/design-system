@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-04T05:07:54.891Z"
+    "generatedAt": "2026-12-04T13:45:21.012Z"
   },
   "components": {
     "accordion": {
@@ -671,6 +671,10 @@
           "design-system-components-datatable-展示--nested-rows",
           "design-system-components-datatable-展示--nested-rows-expander-hover-state",
           "design-system-components-datatable-展示--nested-rows-with-drag",
+          "design-system-components-datatable-展示--subtask-move",
+          "design-system-components-datatable-展示--subtask-move-unrestricted",
+          "design-system-components-datatable-展示--subtask-move-dialog-open",
+          "design-system-components-datatable-展示--subtask-move-virtual-pinned",
           "design-system-components-datatable-展示--virtual-scroll",
           "design-system-components-datatable-展示--with-bulk-actions",
           "design-system-components-datatable-展示--selection-keyboard-and-shift",
@@ -716,7 +720,8 @@
       },
       "openSnapshotIds": [
         "design-system-components-datatable-展示--openable-title",
-        "design-system-components-datatable-展示--openable-title-probe"
+        "design-system-components-datatable-展示--openable-title-probe",
+        "design-system-components-datatable-展示--subtask-move-dialog-open"
       ],
       "exception": null
     },
@@ -2051,5 +2056,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1162
+  "totalStories": 1166
 }

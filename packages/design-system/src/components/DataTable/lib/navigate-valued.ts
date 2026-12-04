@@ -71,7 +71,7 @@ export function cellDrawsNavigateShell(
 
 /**
  * 這一格字前的前置節點(只有 title 欄:`meta.getRowStartContent(row)`;0.1.0-beta.160 BL-201):null / undefined / false = 沒有。
- * TitleCell 畫不畫、data-table.tsx renderCellContent 包不包文字截斷 / 換行層同一支(有前置節點的格一律單行,前置槽在欄位外框裡);
+ * TitleCell 畫不畫、data-table.tsx renderCellContent 包不包文字截斷同一支(前置槽在欄位外框裡;換不換行照 `meta.wrap`);
  * 表格不寫 `colType === 'title'`(本檔檔頭)。
  */
 export function cellStartContent(

@@ -9,6 +9,7 @@ import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/comp
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldError } from '@/design-system/components/Field/field'
+import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * Textarea — 多行文字輸入
@@ -180,6 +181,13 @@ export interface TextareaProps
    *   只在有輸入元素的框作用(純顯示 `mode="view"` 照內容高、表格格不作用)。規則住 `textarea.spec.md`「Rows / 高度控制」(2026-12-01 BL-154 甲)。
    */
   height?: 'fill'
+  /**
+   * @internal — 值前面的前置節點(只有 DataTable 標題欄換行時傳:`meta.getRowStartContent` + `meta.wrap`,`../DataTable/data-table.spec.md`「可開啟的文字欄」的「前置節點」)。
+   * 只畫在純顯示那一層(`mode="view"`):`ItemPrefix` 跟第一行字置中、不縮、與字之間 8,字換行在它右邊;編輯(打字狀態)不畫
+   * (`../LinkInput/link-input.spec.md`「值的前綴圖示」打字狀態那一句)。有它時 `className` 套在字那一層(`line-clamp` 要在字那一層才作用)。
+   * 不是 Input 的 `startIcon`(欄位用途提示),Textarea 照舊不放那種圖示。
+   */
+  startContent?: React.ReactNode
 }
 
 // code-quality-allow: long-function — Textarea forwardRef body 含 mode×size×variant×error 4 軸 prop + autoFocus + aria 完整覆蓋,拆 sub-fn 會把 useFieldContext / fieldWrapperStyles 跨檔 drilling
@@ -198,6 +206,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       showCount = false,
       allowOverLimit = false,
       height: heightProp,
+      startContent,
       maxLength,
       value,
       defaultValue,
@@ -300,6 +309,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     if (showDisplaySpan) {
       const spanMode = isView ? 'view' : 'readonly'
+      // 前置節點(@internal startContent):一列 = 節點 + 字,字換行在節點右邊;截斷行數(className)改套在字那一層
+      const lead = startContent != null && startContent !== false
+      const text = displayValue ?? emptyDisplay
       return (
         <div
           id={inputId}
@@ -307,12 +319,17 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={ariaDescribedBy}
           className={cn(
             textareaVariants({ mode: spanMode, variant: variant, size }),
-            'whitespace-pre-wrap break-words',
+            lead ? 'flex items-start gap-2' : 'whitespace-pre-wrap break-words',
             displayValue == null && fieldEmptyColorClass(resolvedMode),
-            className,
+            !lead && className,
           )}
         >
-          {displayValue ?? emptyDisplay}
+          {lead ? (
+            <>
+              <ItemPrefix data-field-start-content="">{startContent}</ItemPrefix>
+              <span className={cn('min-w-0 flex-1 whitespace-pre-wrap break-words', className)}>{text}</span>
+            </>
+          ) : text}
         </div>
       )
     }

@@ -153,7 +153,7 @@ function allowedSlots(tree: RowTree, sourceId: string, parentId: string, canDrop
   return slots
 }
 
-/** 可以放的上層(判斷回呼允許「放進去」;排除自己與子孫);最上層 = 最上層最後那個位置允許 */
+/** 可以放的上層(判斷回呼允許放在它底下任一位置:某個子列之前,或放進去 = 最後;排除自己與子孫);最上層 = 最上層任一位置允許 */
 export function rowMoveParentCandidates(tree: RowTree, orderedIds: readonly string[], sourceId: string, canDrop: RowMoveDialogProps['canDrop']): string[] {
   const out: string[] = []
   if (allowedSlots(tree, sourceId, ROW_TREE_ROOT, canDrop).length > 0) out.push(ROW_TREE_ROOT)
