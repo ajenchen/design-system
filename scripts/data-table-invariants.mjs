@@ -1658,12 +1658,12 @@ for (const [label, cfg] of [
     const caught = rvCases.filter((c) => !judgeRV(impl, c).ok).length
     record('I52', `三態判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
   }
-  // 呼叫端:data-table.tsx 真的拿這支決定 middleAligned(傳 autoRowHeight / spreadsheetMode / cellErrors 有沒有傳),而且不另寫一份判斷
+  // 呼叫端:data-table.tsx 真的拿這支決定 middleAligned(傳 spreadsheetMode / cellErrors 有沒有傳;0.1.0-beta.160 列高合成一套後每一張表都適用,不再看整表模式),而且不另寫一份判斷
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const holds = (t) => /middleAlignBlockedBy\(columns, \{ spreadsheetMode, hasCellErrors: cellErrors !== undefined \}\)/.test(t)
     && /const verticalAlignResolved = resolveVerticalAlign\(verticalAlign, middleBlockedBy\)/.test(t)
-    && /const middleAligned = autoRowHeight && verticalAlignResolved\.middle/.test(t)
-    && /const warnMiddleBlocked = autoRowHeight && verticalAlignResolved\.warn/.test(t)
+    && /const middleAligned = verticalAlignResolved\.middle\b/.test(t)
+    && /const warnMiddleBlocked = verticalAlignResolved\.warn\b/.test(t)
     && /if \(process\.env\.NODE_ENV === 'production' \|\| !warnMiddleBlocked \|\| middleBlockedBy === null\) return\s*console\.warn\(middleAlignWarning\(middleBlockedBy\)\)/.test(t)
   record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { spreadsheetMode, hasCellErrors }) + resolveVerticalAlign 決定 middleAligned 與警不警告(只在 warn 為真時印)、警告用 middleAlignWarning', holds(src))
   const broken3 = src.replace('resolveVerticalAlign(verticalAlign, middleBlockedBy)', "resolveVerticalAlign(verticalAlign ?? 'top', middleBlockedBy)")

@@ -6110,11 +6110,13 @@ function DataTableInner<TData>(
           // 跟內容長的列(BL-168 (6) / BL-054,2026-12-04):浮層編輯器照就地編輯那一格的同一套結構 —— 外層帶 `group/cell` 與這一列的
           // `data-row-mode`(Field 的 row-mode 規則靠它把編輯框的第一行對到第一行盒)、內層同格子的對齊包裝(換行欄才是多行輸入)。
           // 修前寫死單行、整列置中:多行列偏 31.5–37px、單行列的日期 / 時間 / 下拉 −1px。量法 = data-table-invariants I1-4 浮層組。
+          // 外層也帶格子的字級(fieldDisplayTextClass):第一行盒的高 --table-first-line 在這一層用這個字級算(data-table.css),2026-12-04 量到修前浮層不是格子、
+          // 讀到初始值 0 → 標籤類編輯框(多選 / 標籤下拉 / 多人)的標籤上移 11.5–13px、畫到列頂外面。
           return (
             // 2026-07-05 D4 fix:key={cellId} 強制 per-cell remount — 相鄰同型欄位 Tab 過去時
             // uncontrolled Input / NumberCell localValue 原封不動(上一格的字跑到下一格)。
             // 對齊 cell-registry「mode-keyed remount canonical」(per-cell edit session 是不同 mount cycle)。
-            <div key={cellId} onKeyDownCapture={handleEditTab} className="group/cell flex" data-row-mode="auto" style={{ width: '100%', height: '100%' }}>
+            <div key={cellId} onKeyDownCapture={handleEditTab} className={cn('group/cell flex', fieldDisplayTextClass(size))} data-row-mode="auto" style={{ width: '100%', height: '100%' }}>
               <span className={cn('flex-1 min-w-0 flex self-stretch', middleAligned ? 'items-center' : 'items-start')}>
               <Cell
                 value={value}
