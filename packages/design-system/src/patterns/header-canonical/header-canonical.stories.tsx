@@ -32,6 +32,8 @@ import {
   TabsContent,
 } from '@/design-system/components/Tabs/tabs'
 import { TutorialPage, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
+import { cn } from '@/lib/utils'
 
 const meta: Meta = {
   title: 'Design System/Patterns/Header Anatomy',
@@ -95,16 +97,19 @@ function SingleRowDemo() {
         {(close) => (
           <Panel>
             <ChromeHeader>
-              {/* 圖示 ↔ 檔名 = 同一個行內標記的間距(span 行內群:utility-registry canonical_micro_geometry 認得;ChromeHeader 自身 children 也是 gap 8px) */}
-              <span className="flex min-w-0 flex-1 items-center gap-2">
+              {/* 圖示 ↔ 檔名 = 同一個行內標記的間距(span 行內群:utility-registry canonical_micro_geometry 認得;ChromeHeader 自身 children 也是 gap 8px)。
+                  標題群是這一列唯一可壓縮的項目:flex-1 + 明確下限、沒有上限,截斷才出全文;與右側動作 = loose(補外距)——
+                  規則只住 action-bar.spec.md 七「搜尋框 / 標題」,值住 stories-helpers/scene/title-row.ts */}
+              <span className={cn('flex flex-1 items-center gap-2', TITLE_ROW_TITLE_MIN, TITLE_ROW_TITLE_GAP)}>
                 <FileText size={16} className="shrink-0 text-foreground" aria-hidden />
                 <TruncatedText display="block" className="text-body-lg text-foreground">2026 Q1 財務報告.pdf</TruncatedText>
               </span>
               {/* 右側按鈕 = children + flex(title flex-1 推開);排列遵循 action-bar:
                   動作群(放大/下載)── 群組分隔線 ── dismiss(關閉),buttons 全 size="sm"(chrome header canonical)。
                   分隔線唯一實作 = ButtonDivider,而且要住在自動高度的 ButtonGroup 裡(action-bar.spec.md「分隔線幾何」:
-                  直接放在固定高度的 chrome header 會退化成容器高;禁用 Separator 畫 action region 群組線) */}
-              <ButtonGroup>
+                  直接放在固定高度的 chrome header 會退化成容器高;禁用 Separator 畫 action region 群組線)。
+                  動作群不靠被擠(shrink-0);放大 / 下載是只有圖示的工具,不收進「…」(action-bar.spec.md 末端溢出第 2 條) */}
+              <ButtonGroup className="shrink-0">
                 <Button
                   iconOnly
                   variant="text"
@@ -162,10 +167,11 @@ export const WithTabs = () => (
               </TabsList>
             }
           >
-            <h2 className="min-w-0 flex-1 text-body-lg font-medium text-foreground">
+            {/* 標題列(標題 + 關閉):同 SingleRow —— 標題 flex-1 + 下限、與關閉鈕 = loose,關閉鈕 shrink-0(action-bar.spec.md 七「搜尋框 / 標題」) */}
+            <h2 className={cn('flex-1 text-body-lg font-medium text-foreground', TITLE_ROW_TITLE_MIN, TITLE_ROW_TITLE_GAP)}>
               <TruncatedText display="block">Acme 品牌改版專案</TruncatedText>
             </h2>
-            <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" onClick={close} />
+            <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" onClick={close} className="shrink-0" />
           </ChromeHeader>
           {/* TabsContent 內建 mt-tight 已擁有 header → content(tabs.spec.md「TabsContent 與 TabsList 間距」);內層只補水平 loose + 底部與頂部同值 tight(有框面板不擋頁面、高度貼內容 → 上下對稱,layoutSpace.spec.md 規則 4 第 4 列) */}
           <TabsContent value="overview">
@@ -236,10 +242,11 @@ function ProjectSettingsHeader({ overflow }: { overflow: 'scroll' | 'menu' }) {
                   </TabsList>
                 }
               >
-                <h2 className="min-w-0 flex-1 text-body-lg font-medium text-foreground">
+                {/* 標題列(標題 + 關閉):同「含分頁列」 */}
+                <h2 className={cn('flex-1 text-body-lg font-medium text-foreground', TITLE_ROW_TITLE_MIN, TITLE_ROW_TITLE_GAP)}>
                   <TruncatedText display="block">CRM 平台 — 專案設定</TruncatedText>
                 </h2>
-                <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" onClick={close} />
+                <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" onClick={close} className="shrink-0" />
               </ChromeHeader>
               {projectSettingsTabs.map((t) => (
                 <TabsContent key={t.value} value={t.value}>
@@ -286,6 +293,8 @@ export const Overview = () => (
           // overlay-surface.stories.tsx 的 Shell —— 2026-06-08 這裡手刻成 rounded-md + border-divider,稽核 M094)
           <div className="overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)]">
             <SurfaceHeader>
+              {/* 浮層標題照 overlay-surface.spec.md 的浮層標題列,不套 action-bar.spec.md「搜尋框 / 標題」:浮層右側只有圖示工具與 ×、
+                  沒有要收的有字按鈕,套過去是跨類別外推(BL-183 盤點判定,AI / 協調者) */}
               <h2 className="min-w-0 flex-1 text-body-lg font-medium text-foreground">
                 <TruncatedText display="block">編輯專案設定</TruncatedText>
               </h2>
