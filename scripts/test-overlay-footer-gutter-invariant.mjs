@@ -8,7 +8,8 @@
 // 2026-12-04(BL-243):同一支閘多了「hug 按鈕不被擠」那一格(閘檔頭「順帶擋第二件事」),它的對照組是 --break=squeeze。
 // 共用實作一次只跑一組「現況 + 對照組」並以 process.exit 收尾,所以兩組各開一個子行程:
 //   footer:現況全掃 + --selftest(footer 左內距推 7px)—— 原本那一組,不變;
-//   squeeze:現況與對照組都只開「三段結構」那一則(有可見 footer —— 閘的「一個 footer 都沒量到」地板不看 --story —— 也有 3 顆在橫排裡的 hug 按鈕);
+//   squeeze:現況與對照組都只開「三段結構」那一則(有可見 footer,也有 3 顆在橫排裡的 hug 按鈕;閘的「一個 footer 都沒量到」地板在 --story 時
+//            只要量到 hug 按鈕就不擋,這一則兩樣都有,不靠那個放寬);
 //            覆蓋率由 footer 那組的全掃負責(主跑本來就量這一格),這一組只證偵測力:注入 flex-shrink: 1 之後必須只紅這一格並指名那顆。
 //            2026-12-04 實測:修後建置注入後抓到「關閉」「寄出邀請」2 筆;修前建置(button.tsx 沒有 shrink-0)不注入主跑就紅同樣 2 筆。
 import { spawnSync } from 'node:child_process'
