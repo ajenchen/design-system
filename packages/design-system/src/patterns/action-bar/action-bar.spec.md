@@ -504,6 +504,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - `horizontal-overflow.spec.md`
 - `overlay-surface.spec.md`
 - `popover.spec.md`
+- `segmented-control.spec.md`
 - `separator.spec.md`
 - `steps.spec.md`
 - `toast.spec.md`

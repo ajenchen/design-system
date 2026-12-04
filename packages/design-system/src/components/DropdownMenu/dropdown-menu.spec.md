@@ -280,6 +280,7 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 - `file-viewer.spec.md`
 - `menu-item.spec.md`
 - `popover.spec.md`
+- `segmented-control.spec.md`
 - `select-menu.spec.md`
 - `sheet.spec.md`
 - `sidebar.spec.md`
