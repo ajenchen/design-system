@@ -305,7 +305,8 @@
         "2026-12-04 hover 包(wp/hover f4ff43bdb / 066d17081 / 59920026f / 8de5d94dc / 89652b630):① styles/base.css `@custom-variant hover (&:hover);`(Tailwind upgrade guide「Hover styles on mobile」),經 styles/tokens 也作用到產品自己寫的 hover:;Sidebar 列 / DataTable 表頭手寫 `[@media(hover:hover)]` 拿掉;Tabs data-action-hover 改 mouseenter/mouseleave 跟 :hover 同進同出 ② lib/touch-hover.ts treatTouchAsHover:Tooltip 觸發點 pointermove、HoverCard 觸發點 / 內容 pointerenter/leave 讓觸控走滑鼠那條路(Radix 延遲與收起照舊);Button 已用 DS Tooltip 不另改",
         "規格照實改寫(8de5d94dc):data-table / steps / tabs / date-grid / people-picker 的「觸控沒有滑過」舊說法;DateGrid 縫與角只算滑鼠 = 留(理由仍成立);PeoplePicker 多人觸控降階 = user 08-05 定的畫面不動、理由句標「BL-006 後待重看」;InfoTooltip 點一下不出說明 = info-tooltip.spec.md:22 / :71 / :32 既有立場,不另問",
         "兩面驗(Playwright hasTouch+isMobile,修前 a182ff186 建置 / 修後):觸控點一下按鈕滑過色 修前無 / 修後有;Tooltip 按住 900ms 修前不開 / 修後開(250ms 都不開);頭像名片按住 1100ms 修前不開 / 修後開;Tabs 標記 修前不標 / 修後點一下標、點別處撤;樹狀列尾按鈕點一下列 修前寬 0 / 修後 16;表頭 ⌄ 點一下表頭 修前寬 0 / 修後 16(規格核對者量);桌機滑鼠修前修後同值",
-        "桌機 CSS 不變:修前 24 個 @media(hover:hover) 拆包裝後與修後 2166 條規則逐條相同,只有 3 條手寫巢狀 hover 換名前移、夾在中間的同屬性規則權重都較高(規格核對者在 9eea126fc 自建修前獨立重驗,同數字)"
+        "桌機 CSS 不變:修前 24 個 @media(hover:hover) 拆包裝後與修後 2166 條規則逐條相同,只有 3 條手寫巢狀 hover 換名前移、夾在中間的同屬性規則權重都較高(規格核對者在 9eea126fc 自建修前獨立重驗,同數字)",
+        "2026-12-05 0.1.0-beta.160 misc 規格核對 T-N3(notes/b160/reports/misc-review.md 第 10.4 段;價值閘:不修、記追蹤):TreeView 開了拖曳時 DS 補的 ⋯(packages/design-system/src/components/TreeView/tree-view.tsx:1600 autoMoveMenu、:2135 TreeAutoMoveMenu)沿用 tree-view.spec.md:412「Hover-only Inline Actions」(滑過或鍵盤走到該列才出現),觸控上要先點到列才看得到 —— 與本項「行為跟桌機一樣、不客製」同一件事,不另開項(觸控不另客製:BL-125 userHold 原話)"
       ],
       "order": 5,
       "orderReason": "你說「你把這題先記著列為待辦到時候再仔細通盤研究解決 root cause並達到預期目標就好」;起點是 R94 根因方案:兩個源頭各在共用層改一次、不逐元件、約 7 處"
@@ -927,7 +928,8 @@
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.spec.md:740-743「待補(backlog)…僅 API 歸屬(DS 於 enableRowDrag 時自動注入 vs consumer 自加)待定(BL-029)」(行號從 :732 漂移)",
         "2026-12-01 重核(main c706cbf7):data-table.tsx:1162 替代路徑仍只登記、未實作(行號從 :1107 漂移)",
-        "packages/design-system/src/components/DataTable/data-table.spec.md:732「僅 API 歸屬(DS 於 enableRowDrag 時自動注入 vs consumer 自加)待定」;data-table.tsx:1107 替代路徑仍只登記、未實作"
+        "packages/design-system/src/components/DataTable/data-table.spec.md:732「僅 API 歸屬(DS 於 enableRowDrag 時自動注入 vs consumer 自加)待定」;data-table.tsx:1107 替代路徑仍只登記、未實作",
+        "2026-12-04 misc 包第 5 項(wp/misc `6ee88bf69` + `3b917b17f`):TreeView 一半做完 —— user 定案乙(notes/b160/decisions-morning.md:151):列 ⋯ 選單上移 / 下移 / 移入上一個資料夾 / 移出到上一層,與鍵盤重排同一支判斷(tree-view.tsx planReorder);沒有自己動作的列 DS 補 ⋯、TreeItemMoveItems、moveActions 可調;規格 tree-view.spec.md「點得到的替代路徑」;閘 scripts/tree-view-move-menu-invariant.mjs"
       ],
       "parts": [
         {
@@ -5882,7 +5884,10 @@
         "0.1.0-beta.160 第二個合回點唯讀重組:照上面描述組出的指令(git fetch -q <複本> wp/x && git merge --ff-only FETCH_HEAD 加重導到 $TMPDIR)在 main f7f55380 與 160 兩版 bashCommandWriteAnalysis 都判 0 個寫入目標;對照組(cp -R 進另一份複本的 packages/design-system/src/)兩版都判得出 __bulk_target__ → 被擋的原句還有別的段落(重組不出),下次發生時把原句逐字記下",
         "同一個 hook 同一天又一形狀:0.1.0-beta.160 第二個合回點的合回者在自己的複本 b160-merge-2 跑 for 迴圈,對 4 個 repo 相對路徑(含 packages/design-system/src/components/Calendar/calendar.tsx)各跑 git show <base|ours|theirs>:<路徑>,重導到 scratch 的 <檔名>.base / .ours / .theirs,被判成改 calendar.tsx(domain=unknown、UNKNOWN_POTENTIAL_UI_UX_DECISION)而擋下;重導目標全在 scratch、沒有寫 DS 原始碼。照規則停下、沒換寫法重試,改走正常合併、在工作樹用 Edit 解衝突",
         "同一合回者 23 分鐘後第二次:唯讀的 for 迴圈對 3 個衝突中的 DS 檔(calendar.tsx、link-input.spec.md、layoutSpace.spec.md)跑 awk 列出衝突段,awk 程式字面含衝突標記 >>>>>>>,沒有任何重導或寫檔,被判成改 calendar.tsx(domain=product-ui-ux、EXACT_UI_UX_TARGET_BINDING_MISSING)而擋下 —— 與 BL-222 / gov2 報告 2「引號裡含 > 的唯讀 grep」同一型。照規則停下、沒用 shell 重試,改用讀檔工具看衝突段",
-        "同族(以指令字面代替實際寫入對象,M37):BL-063(.tsx 路徑字面 + 寫入符號,open recordOnly)、BL-222(160 已修一部分)、BL-229(漏擋句型);gov2 報告「被授權閘擋下」1–3b:node 讀下載的文件頁被判成寫 apps/__bulk_target__.tsx、ci-steps-for-changes --files= 參數裡的路徑被當寫入目標、引號裡含 > 的唯讀 grep、heredoc 內文提到的路徑(notes/b160/reports/gov2-impl.md「被授權閘擋下」;gov2 規格核對第 4 節判屬實)"
+        "同族(以指令字面代替實際寫入對象,M37):BL-063(.tsx 路徑字面 + 寫入符號,open recordOnly)、BL-222(160 已修一部分)、BL-229(漏擋句型);gov2 報告「被授權閘擋下」1–3b:node 讀下載的文件頁被判成寫 apps/__bulk_target__.tsx、ci-steps-for-changes --files= 參數裡的路徑被當寫入目標、引號裡含 > 的唯讀 grep、heredoc 內文提到的路徑(notes/b160/reports/gov2-impl.md「被授權閘擋下」;gov2 規格核對第 4 節判屬實)",
+        "2026-12-05 0.1.0-beta.160 回報:同一支 hook 擋下 cal2 包「複合元件找 Tab 停靠點」共用判斷的兩次提交(整條沒執行)—— 第一版(分支 wp/focus-helper,新檔 packages/design-system/src/lib/composite-tab-stop.ts)目標判成 packages/design-system/src/index.ts,index.ts 只多一行自動產生的 @internal「內部模組排除」註解(domain=product-ui-ux、EXACT_UI_UX_TARGET_BINDING_MISSING);第二版(分支 wp/focus-helper2,packages/design-system/src/lib/roving-list-keyboard.ts 第(二)節新增純函式、判定表併進 scripts/test-roving-list-keyboard.mjs)目標 roving-list-keyboard.ts(domain=product-ui-ux、TARGET_BOUND_UI_UX_CHOICE_MISSING)。出處 notes/b160/reports/cal2-impl.md 被擋表 #8 / #11;補丁 notes/b160/focus-helper.patch",
+        "2026-12-05 0.1.0-beta.160 回報:同一支 hook 擋下三包規格核對必修的提交(都是 EXACT_UI_UX_TARGET_BINDING_MISSING,整條沒執行)—— bl201b 包的 bl084 核對必修 commit(notes/b160/reports/bl201b-impl.md 第 4 段第 1 點);cal2 核對必修 A–F 的 commit,目標 packages/design-system/src/hooks/use-overflow-items.ts(cal2-impl.md 被擋表 #13);button 核對必修的 commit,目標 packages/design-system/src/components/Button/button.tsx(button-impl.md 被擋表第 3 列;工作樹 6 檔、button.tsx 只改一行註解,notes/b160/schedule.md 01:5x)",
+        "2026-12-05 0.1.0-beta.160 回報:bl201b 規格核對者把唯讀 diff(git diff 246aedd61,排除 ds-story-manifest.json)以 git apply 套到核對用的 clone,目標判成 apps/__bulk_target__.tsx(EXACT_UI_UX_TARGET_BINDING_MISSING),整條沒執行(notes/b160/reports/bl201b-review.md 第 7 段)"
       ],
       "suggestion": "價值閘 recordOnly:只記一行、不修 —— hook 是寫入當下的加速器、不是信任邊界(CLAUDE.md「Hooks」),拆成兩條命令即可,不算繞過。日後動 approval-evidence.mjs 時:整批寫入的目錄參數只認真的寫入動詞那一段,git fetch / merge 的參數與重導到 $TMPDIR 不算;hook 測試補兩面(這句不擋、cp -R 進另一份複本 src 仍擋)"
     },
@@ -5929,6 +5934,74 @@
         "實際漏過一次:0.1.0-beta.160 bl183 的 a590faa36 起 test:reciprocal-pointers 紅(7a6fd4996 改寫的間距列落進產生器的「SSOT 語境」),第一輪本機照 ci-steps 的清單沒跑到,第二輪才抓到並在 7b09107f1 修(bl183-impl.md 0.4 / 0.5;規格核對 bl183-review.md N6 同樣重現)。同族:BL-052(本機只跑自判的檢查、漏掉 CI 實際會跑的閘,已做完)"
       ],
       "suggestion": "價值閘 ②(本機照 work-process「本機檢查」用這支工具列檢查,漏列 = 推上去才紅、多一輪 CI):讓 ci-steps-for-changes 認得腳本裡 globSync / glob 的字面樣式,改到的檔符合樣式就選出呼叫該腳本的指令行;先加兩面夾具(spec 改動 → 要列出 test:reciprocal-pointers;樣式外的檔 → 不列),再同族掃其他用 glob 找輸入的閘"
+    },
+    {
+      "id": "BL-245",
+      "kind": "engineering",
+      "status": "blocked",
+      "blockedReason": "user 暫緩(甲列進暫緩的待辦)",
+      "verifiedAt": "f7f55380",
+      "oldIds": [],
+      "title": "TreeView 搬移改用「移到…」對話框(甲):列 ⋯ 放「移到…」開對話框選上層與位置,同 DataTable 樹狀模式",
+      "rootCause": "tree-view-move-to-dialog",
+      "valueGate": "recordOnly",
+      "suggestion": "user 說開始才做。做法:TreeView 收整棵樹的資料(現在只認得已掛載的列,tree-view.tsx registry),或等 dtint 合回後把 DataTable 的 data-table-row-move-dialog.tsx / lib/row-move.ts 抽成共用;選單從四項改成含「移到…」要另發說明",
+      "userHold": {
+        "date": "2026-12-04",
+        "quote": "可以，樹選乙但甲可列進暫緩的待辦且不強制消費端的選單一定要完美支援無障礙讓消費者可以調整預設的選項",
+        "ref": "tmp/wip-2026-11-25-backup/notes/b160/decisions-morning.md:151(「2026-12-04 晚(六)」)"
+      },
+      "evidence": [
+        "甲的內容 = misc-impl.md 第 3.2 段選項表「甲」:跟表格同一套,列 ⋯ 放「上移 / 下移 / 移到…」,「移到…」開對話框選父層與位置",
+        "Atlassian 設計準則對樹:「However, for tree items, you add a \"move\" item to the more menu dropdown, and that \"move\" item should trigger a Modal.」(pragmatic-drag-and-drop@d5913ed packages/documentation/constellation/08-design-guidelines/index.mdx)",
+        "乙已在 0.1.0-beta.160 出貨(tree-view.spec.md「點得到的替代路徑」);甲是否取代或加在四項之外,屆時由 user 定"
+      ]
+    },
+    {
+      "id": "BL-246",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "複合元件(roving 群組)找停靠點的判斷有兩份內嵌(misc lib/focus-after-trigger.ts M1、cal2 hooks/use-overflow-items.ts F,cal2 合回後才有第二份),統一進 lib/roving-list-keyboard.ts;補丁 notes/b160/focus-helper.patch;兩次提交被 check_substantive_edit_approval_preflight 擋下(2026-12-05)",
+      "rootCause": "roving-group-tab-stop-finder-duplicated",
+      "evidence": [
+        "第一份(0.1.0-beta.160 合回點 4 合併後):packages/design-system/src/lib/focus-after-trigger.ts:129 ROVING_ITEM、:130 ROVING_ROOT、:145 rovingTabStopOf —— 對話框 / 側板 / 浮層開啟落點認得 RadioGroup / SegmentedControl / Tabs,找最近的群組根、收同組項目,落點順序呼叫既有 lib/roving-list-keyboard.ts:251 pickRovingTabStop(misc 869a1b773,規格核對必修 M1)",
+        "第二份(還在 cal2 工作樹、未提交):hooks/use-overflow-items.ts 核對必修 F(下拉換回分段時接力焦點),在這支 hook 裡找 roving tabindex 管的項目,落點順序同樣呼叫 pickRovingTabStop(notes/b160/reports/cal2-impl.md:137)",
+        "共用判斷兩次提交被擋(2026-12-05;第一版新檔 lib/composite-tab-stop.ts、第二版 roving-list-keyboard.ts 第(二)節;事實與檔名記在 BL-234)。第二版補丁 notes/b160/focus-helper.patch(3 檔:lib/README.md、lib/roving-list-keyboard.ts、scripts/test-roving-list-keyboard.mjs)"
+      ],
+      "suggestion": "價值閘 recordOnly(兩份都已內嵌、各自的落點順序都呼叫同一支 pickRovingTabStop;不是 user 看得到的錯、CI 不紅、user 沒要求):cal2 合回後,以 notes/b160/focus-helper.patch 為起點把兩處的「找根」換成 roving-list-keyboard.ts 第(二)節同一支,判定表併進 scripts/test-roving-list-keyboard.mjs;escape-and-focus F-open-landing-roving 與 cal2 F 那一格照舊要綠"
+    },
+    {
+      "id": "BL-247",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "escape-and-focus 閘的開啟落點有兩步沒守到:Popover 有 PopoverBody 時的 body 那一步、Dialog / Sheet 退回頁尾按鈕那一步 —— 退回自寫選擇器不會有任何一列紅",
+      "rootCause": "open-landing-gate-misses-popover-body-and-footer-steps",
+      "evidence": [
+        "0.1.0-beta.160 misc 規格核對 N1(notes/b160/reports/misc-review.md 第 5 段):F-open-landing 的 Popover 格只走「沒有 PopoverBody」那一步;Dialog / Sheet 的頁尾那一步(kind: 'button')沒有突變",
+        "合回點 4 合併後:scripts/escape-and-focus-contract-invariant.mjs:1306 OpenLandingScene 的 Popover 格是 PopoverContent 直接放欄位、沒有 PopoverBody;突變 popover-open-landing-own-selector(:701)只換 packages/design-system/src/components/Popover/popover.tsx:177 的 firstOpenFocusTarget(content, null),:176 的 '[data-popover-body]' 那一步、:178 / Dialog/dialog.tsx:287 / Sheet/sheet.tsx:143 的頁尾 'button' 那一步都沒有突變"
+      ],
+      "suggestion": "價值閘 recordOnly(三支浮層都呼叫同一個 lib/focus-after-trigger.ts firstOpenFocusTarget,函式本身有突變守;不是 user 看得到的錯、CI 不紅、user 沒要求):日後動這支閘時,Popover 場景加一格有 PopoverBody 的,並給 body 那一步與頁尾那一步各一個突變(兩面:現行綠、突變只紅那一格)"
+    },
+    {
+      "id": "BL-248",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "PeoplePicker 頭像移除鈕在中性灰底(--surface-strong)上用 text-on-emphasis,而 --on-emphasis 定義給「白字對比不低於綠色」的飽和色底:token 語意與用途不完全對",
+      "rootCause": "avatar-dismiss-on-emphasis-on-neutral-surface",
+      "evidence": [
+        "0.1.0-beta.160 misc 規格核對 N4(notes/b160/reports/misc-review.md 第 5 段)",
+        "合回點 4 合併後:packages/design-system/src/components/PeoplePicker/person-display.tsx:442 'bg-surface-strong text-on-emphasis hover:bg-surface-strong-hover';packages/design-system/src/tokens/color/semantic.css:214「--on-emphasis = 白字,用於白字對比「不低於綠色」的飽和色底」;person-display.tsx:408 的註解 2026-12-04 已拿掉「確保飽和色底對比」(misc 第 2 項只改註解、不改值)"
+      ],
+      "suggestion": "價值閘 recordOnly(user 看不出差別、CI 不紅、user 沒要求;misc 第 2 項派工限定只改註解不改值):日後動頭像移除鈕或前景 token 時,照 color.spec.md 的前景配對判斷要不要換成中性底的前景;畫面會變就先給 user 看"
     }
   ]
 }
