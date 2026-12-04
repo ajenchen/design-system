@@ -22,7 +22,9 @@
  * ── 消費的 SSOT ──
  * - components: [MenuItem(列:列高 / 內距 / 字級 / 滑過與選中底色 / 後綴與內容的最小距離)]
  * - patterns: [item-anatomy(ItemInlineActionButton 當把手;「整列可點時,誰當那顆控件」:列不是按鈕、鍵盤由列內一顆看不見的原生按鈕承接,
- *              焦點框畫在列上 —— 同 FileItem;「選中 × 互動疊加」由 MenuItem 實作),overlay-surface(List-as-region:列自帶左右內距)]
+ *              焦點框畫在列上 —— 同 FileItem;「選中 × 互動疊加」由 MenuItem 實作),
+ *              overlay-surface(List-as-region:清單外框 py-2 + data-layout-region="unbounded"、列自帶左右內距 = `gutter="surface"`;
+ *              參數名與值沿用 Command 的 `gutter` / `'surface'`)]
  * - tokens: [--layout-space-loose(列的左右內距,經 `--item-px` 交給 MenuItem;欄位顯示面板 / Tabs 範例原本就是這個值),
  *            --opacity-disabled(拖曳中來源半透,經 dragSourceStyle)]
  * - lib: [drag-sortable-list(感測器:指標 8px 才算拖、鍵盤抓取模式;每一列的把手接線),drag-announcements(播報 + polite 區域 + Esc 層),

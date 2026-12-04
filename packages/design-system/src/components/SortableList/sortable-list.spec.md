@@ -151,7 +151,7 @@ Tab 停靠點是每一列各自的控件(不是「一串一站 + 方向鍵」):`
 本元件只是清單;面板的殼用 Popover 的零件(`../Popover/popover.spec.md`、`../../patterns/overlay-surface/overlay-surface.spec.md`):
 
 - 標題列 → `PopoverHeader` + `PopoverTitle`。
-- 清單 → `PopoverBody className="!px-0 !py-0"`(List-as-region:body 撤內距,列自帶左右內距)裡放 `SortableList`;放不下時只有它捲動。
+- 清單 → `PopoverBody className="!px-0 !py-0"`(List-as-region:body 撤內距)裡放 `SortableList`;清單外框的上下內距、unbounded 標記與列的左右內距由 `SortableList` 預設的 `gutter="surface"` 給,產品不另寫;放不下時只有它捲動。
 - **底部的「新增」**(例:「新增檢視」)→ `PopoverFooter` 放 `Button variant="tertiary" size="sm" startIcon={Plus}`,固定在底部、不跟著捲。形狀依據是 Tabs「⌄ 面板內容」已定的檢視面板(標題列 + 清單(只有它捲動)+ 固定在底部的「新增檢視」,`../Tabs/tabs.spec.md`);按鈕用 `tertiary` 照 DS 面板「加一筆」的寫法(篩選面板「加篩選」、排序面板「加排序」,`../DataTable/data-table.spec.md`「CTA 位置」)。本元件不提供「清單最後一列就是建立列」(選單列樣式的建立列)。Tabs 展示「專案檢視分頁」照這個組。
 
 ## 空值
@@ -166,6 +166,7 @@ Tab 停靠點是每一列各自的控件(不是「一串一站 + 方向鍵」):`
 - ❌ 拿內部 id 當 `getItemName` 的回傳(讀屏會念 id)。
 - ❌ 在把手上加 `active:cursor-grabbing`(把手只有 grab 游標,drag-visual.ts)。
 - ❌ 不能點的列標 `selected`(型別層擋;選中是「點了換到這一列」的結果)。
+- ❌ 用 `SortableListItem` 的清單在外面自己包 `py-2` / 標 `data-layout-region` / 設 `--item-px` —— 預設 `gutter="surface"` 已給;自己的版面只在 `gutter="none"`(自訂列)時寫。
 
 ## 相關
 
