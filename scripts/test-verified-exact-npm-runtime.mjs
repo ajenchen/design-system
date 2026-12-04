@@ -701,6 +701,14 @@ test('registry reads survive a blocked event loop (one connection per request; t
   const url = `${mirror.registry}-/npm/v1/keys`
   const blockEventLoop = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, keepAliveTimeoutMs * 1.75)
   const settle = (promise) => promise.then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }))
+  const keyReads = () => mirror.requests().filter((record) => record.path === '/-/npm/v1/keys').length
+  // 鏡像在回應結束(close)之後才追加那一行紀錄:用戶端拿到回應時它可能還沒寫進去(機器忙時實測少數到 1)。
+  // 等數到為止(上限 5 秒),不憑一次快照判定;到上限還不夠就照實數下去,讓斷言指名差多少。
+  const settledKeyReads = async (atLeast) => {
+    const deadline = Date.now() + 5_000
+    while (keyReads() < atLeast && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25))
+    return keyReads()
+  }
   try {
     // 量具對照組:共用 keep-alive 池(= Node 19 起全域 agent 的預設、修前的行為)。第二個請求必須壞;沒壞 = 這個場景重現不出問題,綠燈不算數。
     const pool = new https.Agent({ keepAlive: true })
@@ -721,15 +729,15 @@ test('registry reads survive a blocked event loop (one connection per request; t
 
     // 被測物:同一個順序,verifiedRegistryRequest 兩次都要讀到。
     const read = () => verifiedRegistryRequest(url, { label: 'mirror keys', allowStatuses: [404], trustAnchors: () => [ca], environment: {} })
-    const keyReads = () => mirror.requests().filter((record) => record.path === '/-/npm/v1/keys').length
-    const before = keyReads()
+    // 對照臂成功的那一次先落帳(壞掉的那次寫在已關的連線上,鏡像收不到)。
+    const before = await settledKeyReads(1)
     assert.equal((await read()).status, 404)
     blockEventLoop()
     const afterBlock = await settle(read())
     assert.equal(afterBlock.ok, true, `verifiedRegistryRequest must not reuse a stale socket after a blocked event loop: ${afterBlock.error?.message}`)
     assert.equal(afterBlock.value.status, 404)
     // 兩次都真的打到鏡像(沒被快取或短路)。
-    assert.equal(keyReads() - before, 2)
+    assert.equal(await settledKeyReads(before + 2) - before, 2)
   } finally {
     await mirror.stop()
     rmSync(workDir, { recursive: true, force: true })
