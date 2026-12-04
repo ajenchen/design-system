@@ -1,3 +1,4 @@
+// @story-baseline: patterns/header-canonical/header-canonical.stories.tsx#SingleRow — 標題列(ChromeHeader + TruncatedText 標題 text-body-lg font-medium + 右側 sm 按鈕)
 import { createContext, Fragment, useContext, useState, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
@@ -6,8 +7,9 @@ import {
   ArrowUpDown, Layers, HelpCircle, X as XIcon, Share2, Edit,
   Bold, Italic, Underline, ChevronDown, CheckSquare,
   ImageIcon, AtSign, Smile, Link2, Undo2, Redo2,
-  Strikethrough, Code, List, ListOrdered, Quote, Archive, type LucideIcon,
+  Strikethrough, Code, List, ListOrdered, Quote, Archive, UserPlus, BarChart3, type LucideIcon,
 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup, ButtonDivider } from '@/design-system/components/Button/button-group'
 import { Alert } from '@/design-system/components/Alert/alert'
@@ -20,9 +22,11 @@ import {
 } from '@/design-system/components/Popover/popover'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { done, DemoToggle as Toggle, DemoMenu, ConfirmDelete } from '@/design-system/stories-helpers/examples/demo-actions'
+import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
 const meta: Meta = {
   title: 'Design System/Patterns/Action Bar',
@@ -448,6 +452,77 @@ export const Dividers: Story = {
   ),
 }
 
+/* ── 標題列:議題頁頁首(2026-12-04 BL-183)── 標題 + 業務按鈕,規則 action-bar.spec.md 七「搜尋框 / 標題」+「末端溢出的操作列」:
+   ① 標題是列裡唯一可壓縮的項目:外層 flex-1 + 明確下限(TITLE_ROW_TITLE_MIN,與 TITLE_ROW_TITLE_GAP 同住 stories-helpers/scene/title-row.ts)、沒有上限 —— 拿剩下的全部寬,碰到按鈕(差一個 loose)才截斷,
+      截斷才出全文(TruncatedText,同 header-canonical.stories.tsx SingleRow 與浮層標題);與按鈕的間距 = loose:ChromeHeader 的欄距 gap-2 + 標題自己補的外距。
+   ② 按鈕不靠被擠(hook 設 flex-shrink: 0);頁首本身就是 useOverflowCollapse 的容器,標題不註冊 —— hook 量的時候標題以下限計,
+      所以按鈕在第幾階只看頁首寬,與標題長短無關;「下限 + loose + 這一階的按鈕」放不下才往下一階。
+   ③ 降級照末端溢出:封存(低頻,priority 最低、不給 iconOnlyFallback)最先收進「…」;編輯 / 分享(圖示本身認得出 = 第四節脈絡無關那一類
+      【AI 推導:示範】)依 priority 先只剩圖示,兩顆都只剩圖示仍放不下才收進「…」;主按鈕「指派」priority 最高、不給 → 一直留著字,最後才收。
+   誰先收、誰能只剩圖示由產品決定;這裡的值是示範【AI 推導】。結果該出現在畫面上的(編輯、指派、匯入、統計、建立任務)不接(同檔頭 F-S2 說明)。
+   閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段:test-only「收合量測:標題列」兩組按鈕 × 短 / 長標題,同寬逐格量。 */
+interface TitleRowAction { id: string; label: string; icon: LucideIcon; priority: number; variant: 'primary' | 'tertiary'; iconOnlyFallback?: boolean; done?: (subject: string) => string; doneVariant?: Parameters<typeof done>[1] }
+/** 議題頁頁首:有低頻項(封存)—— 第一步是把它收進「…」 */
+const ISSUE_TITLE_ROW_ACTIONS: TitleRowAction[] = [
+  { id: 'edit', label: '編輯', icon: Edit, priority: 2, variant: 'tertiary', iconOnlyFallback: true },
+  { id: 'share', label: '分享', icon: Share2, priority: 1, variant: 'tertiary', iconOnlyFallback: true, done: (key) => `已複製 ${key} 的連結`, doneVariant: 'neutral' },
+  { id: 'archive', label: '封存', icon: Archive, priority: 0, variant: 'tertiary', done: (key) => `已封存 ${key}` },
+  { id: 'assign', label: '指派', icon: UserPlus, priority: 5, variant: 'primary' },
+]
+/** 專案頁首:沒有低頻項 —— 第一步就是只剩圖示(下游回報的頁首:專案名 + 匯入 / 統計 / 建立,BL-183)。只給量測用 */
+const PROJECT_TITLE_ROW_ACTIONS: TitleRowAction[] = [
+  { id: 'import', label: '匯入', icon: Upload, priority: 1, variant: 'tertiary', iconOnlyFallback: true },
+  { id: 'stats', label: '統計', icon: BarChart3, priority: 2, variant: 'tertiary', iconOnlyFallback: true },
+  { id: 'create', label: '建立任務', icon: Plus, priority: 5, variant: 'primary' },
+]
+/** 一列標題列的內容:標題全文 + 按鈕結果訊息裡指稱它的字(議題編號 / 專案名) */
+interface TitleRowSubject { title: string; subject: string }
+const TITLE_ROW_SHORT: TitleRowSubject = { title: 'PROJ-1388 登入頁錯字', subject: 'PROJ-1388' }
+const TITLE_ROW_LONG: TitleRowSubject = { title: 'PROJ-1423 結帳頁在 Safari 無法送出訂單', subject: 'PROJ-1423' }
+/** 教學頁的四個寬度(同一寬度上下兩列 = 短 / 長標題)。標題下限 160 時實量(2026-12-04):640 全部有字、長標題截斷;520「封存」收進「⋯」;
+ *  440「分享」「編輯」只剩圖示;360 只剩主按鈕與「⋯」—— 下限換值後各寬度落在哪一階會跟著變,說明只寫寬度 */
+const TITLE_ROW_WIDTHS = [
+  { width: 'w-[640px]', caption: '寬 640px' },
+  { width: 'w-[520px]', caption: '寬 520px' },
+  { width: 'w-[440px]', caption: '寬 440px' },
+  { width: 'w-[360px]', caption: '寬 360px' },
+]
+
+// @overlay-open-skip: 標題列的「…」只在有收起時出現,選單打開的樣子由 dropdown-menu.stories.tsx 負責;預設打開會 portal 蓋住被量的頁首。
+function TitleRow({ title, subject, actions, titleMin = TITLE_ROW_TITLE_MIN }: TitleRowSubject & { actions: TitleRowAction[]; titleMin?: string }) {
+  const { containerRef, registerItem, registerTrigger, overflowIndices, iconOnlyIndices, overflowsAfterCollapse } = useOverflowCollapse<HTMLElement>()
+  return (
+    <ChromeHeader ref={containerRef} data-title-row="" data-title-row-overflowing={overflowsAfterCollapse ? '' : undefined}>
+      {/* 與按鈕的間距 = loose:ChromeHeader 欄距 gap-2(按鈕之間,第五節「水平間距」)+ 這裡補 loose − gap-2 */}
+      <h2 data-title-row-title="" className={cn('flex-1 text-body-lg font-medium text-foreground', titleMin, TITLE_ROW_TITLE_GAP)}>
+        <TruncatedText display="block">{title}</TruncatedText>
+      </h2>
+      {actions.map((a, i) => {
+        const iconOnly = iconOnlyIndices.includes(i)
+        return (
+          <Button key={a.id} ref={registerItem(i, { priority: a.priority, iconOnlyFallback: a.iconOnlyFallback })}
+            variant={a.variant} size="sm" startIcon={a.icon} iconOnly={iconOnly} aria-label={iconOnly ? a.label : undefined}
+            onClick={a.done ? done(a.done(subject), a.doneVariant) : undefined}
+            data-title-row-item={i} data-title-row-priority={a.priority} data-title-row-fallback={a.iconOnlyFallback ? '' : undefined} data-title-row-text={a.label}>
+            {iconOnly ? null : a.label}
+          </Button>
+        )
+      })}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button ref={registerTrigger()} variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" data-title-row-trigger="" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {overflowIndices.map((i) => {
+            const a = actions[i]
+            return <DropdownMenuItem key={a.id} onSelect={a.done ? done(a.done(subject), a.doneVariant) : undefined}>{a.label}</DropdownMenuItem>
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </ChromeHeader>
+  )
+}
+
 export const Overflow: Story = {
   name: '溢出機制',
   render: () => (
@@ -505,6 +580,21 @@ export const Overflow: Story = {
           </ButtonGroup>
         </ToolbarFrame>
         <ExampleCaption>格式群組有溢出；插入群組全部攤開；歷史群組無溢出。各群組依自身低頻操作決定是否需要溢出。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="標題列空間不足 — 標題先讓到下限，按鈕才依序收"
+        note="標題是這一列唯一會縮的：它拿按鈕以外剩下的全部寬度，碰到按鈕才截斷，滑過看得到全文。按鈕收到哪一步只看頁首有多寬，跟標題長短無關 —— 同一個寬度下，短標題和長標題那兩列的按鈕完全相同。標題縮到下限還放不下時，按鈕照末端溢出的順序收：低頻的「封存」先收進「⋯」，分享、編輯再只剩圖示，最後才收進「⋯」；主按鈕「指派」不會只剩圖示，是最後一個收進「⋯」的"
+      >
+        {TITLE_ROW_WIDTHS.map(({ width, caption }) => (
+          <Fragment key={width}>
+            <div className={cn('flex flex-col', width)}>
+              <TitleRow {...TITLE_ROW_SHORT} actions={ISSUE_TITLE_ROW_ACTIONS} />
+              <TitleRow {...TITLE_ROW_LONG} actions={ISSUE_TITLE_ROW_ACTIONS} />
+            </div>
+            <ExampleCaption>{caption}</ExampleCaption>
+          </Fragment>
+        ))}
       </TutorialRule>
     </TutorialPage>
   ),
@@ -841,6 +931,51 @@ export const LabelCollapseMeasureContract: Story = {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <div data-label-frame="" className="w-full"><LabelCollapsingIssueToolbar /></div>
       <div className="w-[360px]"><LabelCollapsingIssueToolbar /></div>
+    </div>
+  ),
+}
+
+/* ── 收合量測:標題列(test-only,2026-12-04 BL-183)── 同一個 TitleRow(上方「溢出機制」的標題列),兩組按鈕各一對短 / 長標題框:
+   議題頁(有低頻項,第一步是收進「…」)與專案頁首(沒有低頻項,第一步就是只剩圖示 —— 下游回報的那一型;量的時候標題若照樣撐開,
+   只有這一型會卡在只剩圖示、放寬變不回有字)。閘 scripts/action-bar-toolbar-invariant.mjs「標題列」段把框改成同一個寬、逐格量:
+   每組兩列按鈕在同一階、標題不比下限窄、標題右緣 = 第一顆看得見的按鈕左緣 − loose、列不溢出、按鈕不被擠、退回最後一步就放不下(縮與放兩個方向)。 */
+const TITLE_ROW_MEASURE_SETS = [
+  { set: 'issue', actions: ISSUE_TITLE_ROW_ACTIONS, short: TITLE_ROW_SHORT, long: TITLE_ROW_LONG },
+  {
+    set: 'project', actions: PROJECT_TITLE_ROW_ACTIONS,
+    short: { title: '官網改版', subject: '官網改版' }, long: { title: '2027 年度官網全面改版與多語系上線', subject: '2027 年度官網全面改版與多語系上線' },
+  },
+]
+export const TitleRowMeasureContract: Story = {
+  name: '收合量測:標題列',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      {TITLE_ROW_MEASURE_SETS.map(({ set, actions, short, long }) => (
+        <Fragment key={set}>
+          <div data-title-set={set} data-title-frame="short" className="w-full"><TitleRow {...short} actions={actions} /></div>
+          <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} /></div>
+        </Fragment>
+      ))}
+    </div>
+  ),
+}
+
+/* ── 收合量測:標題下限隨斷點(test-only,2026-12-04 BL-183)── 同上一則,只把標題下限換成隨視窗斷點變的寫法:確認消費端技術上做得到
+   (user 2026-12-04 原話「不要這樣建議不建議，我覺得消費端有很多情境的可能，反正就先不管，確認消費者技術上做得到即可」;值只為了量測,不是建議)。
+   閘「標題列」段的斷點案:框寬由閘固定,視窗在斷點兩側來回 —— 標題列寬不變、下限變了,收合也要照當下的下限。 */
+const TITLE_ROW_BREAKPOINT_MIN = 'min-w-30 md:min-w-40'
+export const TitleRowBreakpointMeasureContract: Story = {
+  name: '收合量測:標題下限隨斷點',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      {TITLE_ROW_MEASURE_SETS.map(({ set, actions, short, long }) => (
+        <Fragment key={set}>
+          <div data-title-set={set} data-title-frame="short" className="w-full"><TitleRow {...short} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} /></div>
+          <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} /></div>
+        </Fragment>
+      ))}
     </div>
   ),
 }
