@@ -26,6 +26,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { done, DemoToggle as Toggle, DemoMenu, ConfirmDelete } from '@/design-system/stories-helpers/examples/demo-actions'
+import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
 const meta: Meta = {
   title: 'Design System/Patterns/Action Bar',
@@ -452,7 +453,7 @@ export const Dividers: Story = {
 }
 
 /* ── 標題列:議題頁頁首(2026-12-04 BL-183)── 標題 + 業務按鈕,規則 action-bar.spec.md 七「搜尋框 / 標題」+「末端溢出的操作列」:
-   ① 標題是列裡唯一可壓縮的項目:外層 flex-1 + 明確下限(TITLE_ROW_TITLE_MIN)、沒有上限 —— 拿剩下的全部寬,碰到按鈕(差一個 loose)才截斷,
+   ① 標題是列裡唯一可壓縮的項目:外層 flex-1 + 明確下限(TITLE_ROW_TITLE_MIN,與 TITLE_ROW_TITLE_GAP 同住 stories-helpers/scene/title-row.ts)、沒有上限 —— 拿剩下的全部寬,碰到按鈕(差一個 loose)才截斷,
       截斷才出全文(TruncatedText,同 header-canonical.stories.tsx SingleRow 與浮層標題);與按鈕的間距 = loose:ChromeHeader 的欄距 gap-2 + 標題自己補的外距。
    ② 按鈕不靠被擠(hook 設 flex-shrink: 0);頁首本身就是 useOverflowCollapse 的容器,標題不註冊 —— hook 量的時候標題以下限計,
       所以按鈕在第幾階只看頁首寬,與標題長短無關;「下限 + loose + 這一階的按鈕」放不下才往下一階。
@@ -486,8 +487,6 @@ const TITLE_ROW_WIDTHS = [
   { width: 'w-[440px]', caption: '寬 440px' },
   { width: 'w-[360px]', caption: '寬 360px' },
 ]
-/** 標題下限:唯一一處(換值只改這裡)。由內容推出、取 Tailwind 刻度(同搜尋框下限的推法,action-bar.spec.md 七);值待 user 定(BL-183 報告附候選與實量) */
-const TITLE_ROW_TITLE_MIN = 'min-w-40'
 
 // @overlay-open-skip: 標題列的「…」只在有收起時出現,選單打開的樣子由 dropdown-menu.stories.tsx 負責;預設打開會 portal 蓋住被量的頁首。
 function TitleRow({ title, subject, actions }: TitleRowSubject & { actions: TitleRowAction[] }) {
@@ -495,7 +494,7 @@ function TitleRow({ title, subject, actions }: TitleRowSubject & { actions: Titl
   return (
     <ChromeHeader ref={containerRef} data-title-row="" data-title-row-overflowing={overflowsAfterCollapse ? '' : undefined}>
       {/* 與按鈕的間距 = loose:ChromeHeader 欄距 gap-2(按鈕之間,第五節「水平間距」)+ 這裡補 loose − gap-2 */}
-      <h2 data-title-row-title="" className={cn('flex-1 me-[calc(var(--layout-space-loose)_-_var(--spacing)_*_2)] text-body-lg font-medium text-foreground', TITLE_ROW_TITLE_MIN)}>
+      <h2 data-title-row-title="" className={cn('flex-1 text-body-lg font-medium text-foreground', TITLE_ROW_TITLE_MIN, TITLE_ROW_TITLE_GAP)}>
         <TruncatedText display="block">{title}</TruncatedText>
       </h2>
       {actions.map((a, i) => {
