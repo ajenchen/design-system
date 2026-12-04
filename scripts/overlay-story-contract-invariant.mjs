@@ -32,6 +32,10 @@
  *         浮層裡勾選清單的讀屏狀態(2026-12-01,R27,BL-162;command.spec.md「A11y 預設」勾選列):Popover「依狀態篩選」、SelectMenu 多選、
  *         行事曆「來源」浮層各點一列切換後讀無障礙樹,每一列的 checked = 勾選框畫的狀態(cmdk 的 aria-selected 跟游標,不算)。
  *         為什麼擴這支:三格都是浮層範例、R26 已在這裡讀無障礙樹,小修不另開閘(AGENTS.md「分診與預算」)。
+ *         按鈕彈出的清單(2026-12-03,S15,BL-213;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」):DS 原始碼裡每個 PopoverContent,
+ *         內容是一份清單(CommandItem / MenuItem / CommandList)時至少要有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕),
+ *         否則就是勾了就生效、只有選單項的清單 → 該用 DropdownMenu 或 SelectMenu。對照:修前的樹(本包基底 b70c5f2d)只紅行事曆「來源」那一個,
+ *         其餘帶清單的 Popover(AI 面板對話歷史、Popover 原則頁欄位顯示、StatusFilterPopover)綠;SelectMenu 本尊(select-menu.tsx)不在範圍。
  *   紅:任一列不符 → 逐列點名 exit 1。`--selftest`:靜態每列注入一個修前形狀(2026-10-20 前的原始碼片段)必須紅在那一列;
  *       真建置每列在頁面上拆掉修法(拿掉字色 / 陰影、移一則說明、把觸發點設成不可聚焦、換掉 CTA 的事件、拿掉欄的主題、
  *       寫回懸空的 aria-describedby、把卡片移開、把標題改回舊名、把地標名稱改回英文、把按鈕字改回英文、把兩個欄位值對調、拿掉欄位值的 break-words、
@@ -50,7 +54,7 @@
  * S3 / S7 / S8 擴到同族(Dialog 家族註解、引號裡的「顯示欄位」、PersonData.fields)、S12(同檔同人一組編號)、S13(Coachmark 頁腳靠右的 owner)、
  * S14(人員名片只有一個建構器)、R13 對照改 break-words、R14(多字值只在空白處斷)、R15(深色溢出清單每人一列)、R16(Coachmark 頁腳靠右、primary 最右)。
  * 2026-11-29 S10「spec 說接了 I18nProvider」量性質不量代理(M37):文案物件被同資料夾另一支的文案物件繼承、由那一支呼叫 useI18n 再整份傳進來,也算接上
- *(Calendar 詳情:calendar-event-detail.tsx 的 CalendarEventDetailLabels ← calendar.tsx CalendarLabels extends);對照組 s10d 紅(繼承的那支也沒讀)/ 乾淨對照 s10e 不紅。
+ *(Calendar 詳情:calendar-event-detail.tsx 的 CalendarEventDetailLabels ← calendar-props.tsx CalendarLabels extends,2026-12-03 BL-018 前在 calendar.tsx);對照組 s10d 紅(繼承的那支也沒讀)/ 乾淨對照 s10e 不紅。
  * 2026-12-01 S10「讀 I18nProvider」認 useI18n() 與 useI18nLabels() 兩個 hook(BL-087:整份預設字物件交給 useI18nLabels 的 FileViewer / BulkActionBar /
  * horizontal-overflow 原本被量成「沒接」);乾淨對照 s10h 不紅、對照組 s10c(兩個都沒呼叫)仍紅。
  *
@@ -195,7 +199,7 @@ function runStatic(files, { quiet = false } = {}) {
   const pcDefaults = pcSrc.match(/const DEFAULT_LABELS\b[\s\S]*?\n\}/)?.[0] ?? ''
   const currentDefaultLabels = ['id', 'employeeNumber'].map((k) => pcDefaults.match(new RegExp(`\\b${k}:\\s*'([^']+)'`))?.[1]).filter(Boolean)
   const defaultFieldLabels = new Set([...DEFAULT_FIELD_LABEL_ALIASES, ...currentDefaultLabels])
-  let themeBoundaries = 0, hoverContents = 0, buttons = 0, profileCardFields = 0, labelledComponents = 0
+  let themeBoundaries = 0, hoverContents = 0, buttons = 0, profileCardFields = 0, labelledComponents = 0, s15Popovers = 0
   for (const [rel, src] of files) {
     if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/')) continue
     const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -359,6 +363,50 @@ function runStatic(files, { quiet = false } = {}) {
     if (/components\/ProfileCard\/profile-card\.tsx$|components\/PeoplePicker\/person-display\.tsx$/.test(rel)) continue
     src.split('\n').forEach((l, i) => { if (/<ProfileCard\b/.test(l) && !/^\s*(?:\*|\/\/)/.test(l)) add('S14', `${rel}:${i + 1} 自己組 <ProfileCard> —— 人員名片走 buildPersonProfileCard(PeoplePicker/person-display.tsx,M17 / M23(d))`) })
   }
+  // S15 按鈕彈出的清單(2026-12-03 BL-213;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」):PopoverContent 裡是一份清單
+  // (CommandItem / MenuItem / CommandList)、卻沒有任何「做不成選單項」的東西 —— 套用類提交鈕(primary Button)、輸入框(CommandInput / Input /
+  // SearchInput / Textarea / input / textarea)、拖曳(DndContext / SortableContext / draggable)、列內按鈕(CommandItem / MenuItem 裡的 Button)——
+  // 就是勾了就生效、只有選單項的清單:該用 DropdownMenu 或 SelectMenu,不是 Popover 面板。「＋ 新增…」這類附加動作鈕不算(那可以是選單項,
+  // 或 SelectMenu 的 footer)。SelectMenu 自己(select-menu.tsx)就是「SelectMenu 型清單」的本尊,不在範圍;test-only 夾具不在範圍。
+  // 只看 PopoverContent 自己這一層的 JSX(內容交給另一支元件的,例:DataTable 欄位顯示面板,清單與拖曳都在那支元件裡,不在這裡判)。
+  const S15_LIST = new Set(['CommandItem', 'MenuItem', 'CommandList'])
+  const S15_INPUT = new Set(['CommandInput', 'Input', 'SearchInput', 'Textarea', 'input', 'textarea', 'DndContext', 'SortableContext'])
+  const S15_EXEMPT = /components\/SelectMenu\/select-menu\.tsx$/
+  for (const [rel, src] of files) {
+    if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/') || S15_EXEMPT.test(rel) || !src.includes('PopoverContent')) continue
+    const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const opening = (n) => (ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null)
+    const visitS15 = (n) => {
+      if (ts.isJsxElement(n) && n.openingElement.tagName.getText() === 'PopoverContent' && !inTestOnlyStory(n)) {
+        let hasList = false, nonMenu = null
+        const inner = (m, inRow) => {
+          const o = opening(m)
+          let row = inRow
+          if (o) {
+            const tag = o.tagName.getText()
+            const attrs = jsxAttrs(o)
+            if (S15_LIST.has(tag)) hasList = true
+            if (tag === 'CommandItem' || tag === 'MenuItem') row = true
+            if (!nonMenu && S15_INPUT.has(tag)) nonMenu = `<${tag}>`
+            if (!nonMenu && attrs.has('draggable')) nonMenu = '拖曳(draggable)'
+            if (!nonMenu && tag === 'Button' && /['"]primary['"]/.test(attrText(attrs.get('variant')) ?? '')) nonMenu = '提交鈕(primary Button)'
+            if (!nonMenu && inRow && (tag === 'Button' || tag === 'IconButton')) nonMenu = '列內按鈕'
+          }
+          ts.forEachChild(m, (c) => inner(c, row))
+        }
+        ts.forEachChild(n, (c) => inner(c, false))
+        if (hasList) {
+          s15Popovers += 1
+          if (!nonMenu) {
+            const { line } = sf.getLineAndCharacterOfPosition(n.getStart())
+            add('S15', `${rel}:${line + 1} Popover 裡是一份清單、卻沒有任何做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕)—— 勾了就生效的按鈕彈出清單用 DropdownMenu 或 SelectMenu(popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」)`)
+          }
+        }
+      }
+      ts.forEachChild(n, visitS15)
+    }
+    visitS15(sf)
+  }
   // S5 退役名稱只以歷史出現
   for (const [rel, src] of files) {
     if (!rel.startsWith('packages/design-system/src/')) continue
@@ -402,7 +450,7 @@ function runStatic(files, { quiet = false } = {}) {
       }
     }
     // 這支的文案物件被同資料夾另一支元件的文案物件繼承、由那一支讀 I18nProvider 再整份傳進來,也算接上(2026-11-29:Calendar 詳情的
-    // CalendarEventDetailLabels ← calendar.tsx `CalendarLabels extends CalendarEventDetailLabels`,Calendar 解析後把 labels 傳給詳情)——
+    // CalendarEventDetailLabels ← calendar-props.tsx `CalendarLabels extends CalendarEventDetailLabels`(2026-12-03 BL-018 前在 calendar.tsx),Calendar 解析後把 labels 傳給詳情)——
     // 量的是「文案到得了 I18nProvider」這個性質本身(M37),不是「這一支檔自己呼叫了 useI18n」這個代理
     const ownLabels = [...src.matchAll(/export interface ([A-Z][A-Za-z]*Labels)\b/g)].map((m) => m[1])
     // 讀 I18nProvider 的兩個 hook:單字 useI18n(),或整份預設字物件 useI18nLabels()(2026-12-01 BL-087:FileViewer / BulkActionBar /
@@ -441,7 +489,7 @@ function runStatic(files, { quiet = false } = {}) {
     visit(sf)
   }
   if (currentDefaultLabels.length !== 2 && !quiet) add('INSTRUMENT', `S8 從 ${PROFILE_CARD_SRC} 讀不到 DEFAULT_LABELS 的 id / employeeNumber —— 量具對不上元件`)
-  const counts = { themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size }
+  const counts = { themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
   if (!quiet) for (const [k, v] of Object.entries(counts)) if (v === 0) add('INSTRUMENT', `靜態掃描 ${k} = 0 —— 什麼都沒掃到`)
   return { red, counts }
 }
@@ -462,6 +510,7 @@ const ROWS = {
   S12: '同一支 story 檔裡,同一個人只有一組 ID / 員工編號(範例資料自洽;覆核 2026-10-21,HoverCard Ada Chen 同族)',
   S13: 'Coachmark 頁腳靠右的理由指向真正的 owner(overlay-surface.spec.md);不把「計數 / 步數」說成 action-bar「對齊方向的決定」的條件(覆核 2026-10-21 題 3)',
   S14: '人員名片只有一個建構器 buildPersonProfileCard(story 共用 helper 不另組 <ProfileCard>;覆核 2026-10-21)',
+  S15: 'Popover 裡是一份清單時,至少有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕);否則該用 DropdownMenu 或 SelectMenu(popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」,BL-213)',
   S11: 'story 裡 Button 的 variant 不用三元式隨狀態切換(目前 / 選中不是 variant;覆核 2026-10-21,Coachmark 錨點同族)',
   R1: '深色溢出清單(OverflowIndicator / HoverCard 深色殼)的文字在淺 / 深兩種頁面對比 ≥ 4.5:1(OV-02)',
   R2: '亮色 HoverCard 卡有 elevation-200 陰影(OV-V03)',
@@ -862,7 +911,7 @@ async function runRuntime({ mutateRow = null } = {}) {
       const OPTION = '[cmdk-item][role="option"]'
       const CHECK_CASES = [
         ['design-system-components-popover-展示--open-snapshot', null, 'Popover 展示「開啟狀態」(依狀態篩選)'],
-        ['design-system-internal-selectmenu-展示--multi-select', '#storybook-root [role="combobox"]', 'SelectMenu 展示「多選」'],
+        ['design-system-components-selectmenu-展示--multi-select', '#storybook-root [role="combobox"]', 'SelectMenu 展示「多選」'],
         ['design-system-components-calendar-展示--workspace-event-sources', null, 'Calendar 展示「多個來源」的「來源」浮層'],
       ]
       const drawn = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((o) => ({
@@ -1463,12 +1512,19 @@ const STATIC_MUTANTS = [
   ['S13', 'packages/design-system/src/__selftest__/coachmark-footer-before.spec.md', '**順序的 owner 不在本檔**:`action-bar.spec.md`「對齊方向的決定」(有標題 / 計數在左時按鈕靠右,沒有時靠左)'],
   // S14:2026-10-20 第二輪的 stories-helpers/scene/person-card.tsx —— 自己組 ProfileCard
   ['S14', 'packages/design-system/src/__selftest__/person-card-before.tsx', 'export const card = () => (\n  <ProfileCard name="Ada Chen" defaultFieldValues={{ id: \'YHANAX\', employeeNumber: \'EMP-1001\' }} />\n)'],
+  // S15:行事曆「來源」2026-12-03 前的形狀 —— Popover + Command 勾選列 + 底部一顆「新增來源」(附加動作,不是提交)
+  ['S15', 'packages/design-system/src/__selftest__/sources-popover-before.tsx', 'const a = (\n  <PopoverContent align="end" aria-label="來源">\n    <PopoverBody><Command><CommandList><CommandGroup><CommandItem checkbox checked>團隊會議</CommandItem></CommandGroup></CommandList></Command></PopoverBody>\n    <PopoverFooter><Button variant="tertiary" size="sm">新增來源</Button></PopoverFooter>\n  </PopoverContent>\n)'],
   // S11:Coachmark 展示頁 2026-10-21 前的錨點 —— 目前那一步換成 primary
   ['S11', 'packages/design-system/src/__selftest__/coachmark-before.stories.tsx', "const a = <Button variant={isCurrent ? 'primary' : 'tertiary'} size=\"sm\">匯出報表</Button>"],
 ]
 
 /** 乾淨對照:本來就正確的寫法,注入後不得讓任何一列紅(S5:be2f1324 的兩句歷史句 —— 2026-10-20 曾因量具只認「同一行寫出接班者」被改寫) */
 const STATIC_CLEAN = [
+  // S15 乾淨對照:要草稿的面板(清除 + 套用 = primary 提交鈕,StatusFilterPopover 的形狀)、有搜尋框的清單(AI 面板對話歷史的形狀)、
+  // 列內有按鈕的清單 → 都做不成選單,是面板,不紅
+  ['packages/design-system/src/__selftest__/clean-filter-panel.tsx', 'const a = (\n  <PopoverContent><PopoverBody><Command><CommandList><CommandItem checkbox>進行中</CommandItem></CommandList></Command></PopoverBody>\n    <PopoverFooter><Button variant="tertiary" size="sm">清除</Button><Button variant="primary" size="sm">套用</Button></PopoverFooter></PopoverContent>\n)'],
+  ['packages/design-system/src/__selftest__/clean-history-popover.tsx', 'const a = (\n  <PopoverContent><Command><CommandInput placeholder="搜尋對話" /><CommandList><MenuItem>上週的週報</MenuItem></CommandList></Command></PopoverContent>\n)'],
+  ['packages/design-system/src/__selftest__/clean-row-action-popover.tsx', 'const a = (\n  <PopoverContent><Command><CommandList><CommandItem>上週的週報<Button variant="tertiary" size="sm">改名</Button></CommandItem></CommandList></Command></PopoverContent>\n)'],
   // S12:同名、不同 id 的**不是人**的資料(分頁檢視;tabs.stories.tsx 分頁拖曳範例的形狀)→ 不紅
   ['packages/design-system/src/__selftest__/clean-views.stories.tsx', "const a = [{ id: 'list', name: '清單', type: 'list' }]\nconst b = [{ id: 'view-list', name: '清單' }]"],
   ['packages/design-system/src/__selftest__/clean-ime.ts', '// 2026-10-01 上午曾在這裡放 `withImeSafeEscape`(浮層的 `onEscapeKeyDown`:組字中的 Esc 不關那一層)。同日下午「這一下 Esc 由誰處理」'],
@@ -1509,7 +1565,7 @@ const report = (title, res) => {
 const staticRes = (fs) => {
   const { red, counts } = runStatic(fs)
   const m = new Map()
-  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
+  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
   for (const msg of red.INSTRUMENT ?? []) instrument.push(msg)
   return { m, counts }
 }
@@ -1517,7 +1573,7 @@ const staticRes = (fs) => {
 if (!SELFTEST) {
   const { m, counts } = staticRes(files)
   for (const [k, v] of m) mark(k, v.ok, v.detail)
-  console.log(`靜態:掃到換主題的元素 ${counts.themeBoundaries} 個、HoverCardContent ${counts.hoverContents} 個、Button ${counts.buttons} 個、帶 fields 的 ProfileCard ${counts.profileCardFields} 個、有文案物件的元件 ${counts.labelledComponents} 支(其中設計規格有 Props 表的 ${counts.labelledPropsTables} 支)`)
+  console.log(`靜態:掃到換主題的元素 ${counts.themeBoundaries} 個、HoverCardContent ${counts.hoverContents} 個、Button ${counts.buttons} 個、帶 fields 的 ProfileCard ${counts.profileCardFields} 個、帶清單的 Popover ${counts.listPopovers} 個、有文案物件的元件 ${counts.labelledComponents} 支(其中設計規格有 Props 表的 ${counts.labelledPropsTables} 支)`)
   if (!STATIC_ONLY) {
     const rt = await runRuntime()
     for (const [k, v] of rt) mark(k, v.ok, v.detail)

@@ -402,18 +402,17 @@ export function keepFieldFocusBeforeUnmount(leaving: Element | null | undefined,
 export type FieldClearFocusOwner = (button: HTMLElement) => HTMLElement | null | undefined
 
 /**
- * 一鍵清空的「按下」:視需要擋冒泡 → 焦點在這顆按鈕上就先交給 owner(`keepFieldFocusBeforeUnmount`)→ 清。
+ * 一鍵清空的「按下」:焦點在這顆按鈕上就先交給 owner(`keepFieldFocusBeforeUnmount`)→ 清。
  * 順序有意義:先交焦點、再清 —— 清完按鈕就卸載,焦點若還在它身上會掉到 body。
  * 2026-11-21(LINK-CLEAR)由 5 處各寫一份收成這一支:Field 家族的 ×(`field-clear-button.tsx` FieldClearButton —— Select / Combobox /
  * DatePicker / 日期區間 / TimePicker / LinkInput)與 AgentPanel 決策卡「清除選取」(文字鈕,只共用按下這一段)。
+ * 2026-12-04 起不擋冒泡(BL-214 同族;原本的 `stopPropagation` 選項拿掉):觸發欄位改由自己略過落在 × 上的點擊(lib/pointer-press.ts `FIELD_TRIGGER_OWN_CLICK`)。
  */
 export function pressFieldClear(
   event: ReactMouseEvent<HTMLElement> | undefined,
   focusOwner: FieldClearFocusOwner,
   onClear: () => void,
-  { stopPropagation = false }: { stopPropagation?: boolean } = {},
 ): void {
-  if (stopPropagation) event?.stopPropagation()
   if (event) keepFieldFocusBeforeUnmount(event.currentTarget, focusOwner(event.currentTarget))
   onClear()
 }

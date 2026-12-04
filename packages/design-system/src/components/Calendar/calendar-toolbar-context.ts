@@ -1,5 +1,5 @@
-// @internal — Calendar 工具列零件讀的那一份(BL-137;calendar-parts.spec.md「工具列」)與 `views` 的展開。只給 calendar.tsx 與
-// ./calendar-toolbar.tsx 用,不從 index 匯出(公開的型別 CalendarView / CalendarViewOption 由 calendar.tsx 轉出口)。
+// @internal — Calendar 工具列零件讀的那一份(BL-137;calendar-parts.spec.md「工具列」)與 `views` 的展開。只給 calendar.tsx、
+// ./calendar-toolbar.tsx 與 ./calendar-props.tsx(型別)用,不從 index 匯出(公開的型別 CalendarView / CalendarViewOption 由 calendar.tsx 轉出口)。
 import * as React from 'react'
 
 /** 四種檢視(calendar.spec.md「四種檢視」【C5】) */

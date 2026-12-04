@@ -48,6 +48,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
+import { FIELD_TRIGGER_OWN_CLICK, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { resolveI18nLabels, useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── Format ──────────────────────────────────────────────────────────────────
@@ -251,7 +252,7 @@ function addDays(date: Date, n: number): Date {
 //
 // ── Caption row alignment canonical(永遠跟 calendar 年月對齊)──
 // 結構必須符合 DateGrid month_caption 同樣的 pt-3 + h-field-xs + mb-3 規格,讓 title
-// 跟 calendar 「April 2026」字 baseline 在同一 Y 座標(垂直對齊)。
+// 跟 calendar 月份標題(如「2026年4月」)字 baseline 在同一 Y 座標(垂直對齊)。
 // Y 座標推導:
 //   - panel root 的上內距**讀跟 DateGrid 根一樣的運算式**,所以「對齊」是綁定的、不是靠人記得同步
 //   - h-field-xs = 24px header,title 純 flex items-center justify-center → 真正水平+垂直置中
@@ -801,7 +802,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
             data-state 在 TooltipTrigger 內以 triggerProps 後 spread 勝出;反序會被 tooltip 的 data-state 蓋掉。
             (外框「開著 = 聚焦的框」不靠 data-state,認欄位自己的 `data-field-open`,見下方外框上的 fieldOpenProps。) */}
         <Tooltip open={triggerTooltipActive ? undefined : false}>
-          <PopoverTrigger asChild type={undefined} ref={fieldTriggerRef} {...fieldFocus.trigger}>
+          {/* 按在一鍵清空 × 上不開關浮層:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關 */}
+          <PopoverTrigger asChild type={undefined} ref={fieldTriggerRef} {...fieldFocus.trigger}
+            onClick={(e) => { if (pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) e.preventDefault() }}>
             <TooltipTrigger asChild>
               <div
                 ref={ref}
@@ -932,7 +935,6 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   <FieldClearButton
                     size={size ?? 'md'}
                     label={labels.clear}
-                    stopPropagation
                     // 按鈕隨清空卸載:焦點在它身上先交回欄位(可打字 → 輸入框;否則觸發欄位),不掉到 body
                     //(Field 共用的 × ../Field/field-clear-button.tsx,交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount)
                     focusOwner={(button) => typedInputRef.current ?? button.closest<HTMLElement>('[role="combobox"]')}
@@ -983,6 +985,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 calendar={
                   <DateGrid
                     mode="single"
+                    // 月份標題與星期列的字跟本元件的語系(沒傳 = DateGrid 的預設 DEFAULT_DATE_LOCALE zh-TW;spec「預設語系 zh-TW」)
+                    locale={locale}
                     weekStartsOn={resolvedWeekStartsOn}
                     selected={displayDate}
                     // 不可選日期(C33):轉給 DateGrid 的 disabled(react-day-picker matcher;date-grid.spec.md「Disabled day」)
@@ -1563,7 +1567,6 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               <FieldClearButton
                 size={size ?? 'md'}
                 label={labels.clearRange}
-                stopPropagation
                 focusOwner={() => startBtnRef.current}
                 onClear={handleClearRange}
               />
@@ -1593,6 +1596,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               panelFormat={timePanelFormat}
               calendar={
                 <DateGrid
+                  // 月份標題與星期列的字跟本元件的語系(同單日那一支)
+                  locale={locale}
                   weekStartsOn={resolvedWeekStartsOn}
                   // mode='single' + manual modifiers(canonical 2026-05-02 v3):
                   // 不用 RDP 內建 mode='range'(它的 click 配對邏輯跟我們的 activeEnd 衝突,

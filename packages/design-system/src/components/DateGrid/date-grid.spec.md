@@ -43,7 +43,7 @@ DateGrid 是 **DatePicker 內部的 date-grid primitive**(月份格網 + 前後�
 
 DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker` 取得;以下為 DS 內部組合或進階 inline 場景:
 
-- **Inline 月曆顯示**:dashboard / 行事曆小卡 / 日期 filter bar
+- **Inline 月曆顯示**:dashboard / 行事曆小卡 / 日期 filter bar;行事曆頁側欄的導覽小月曆 = `CalendarDateNavigator`(內部就是本元件,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)
 - **DatePicker 浮層內嵌**:DatePicker 消費本元件作為選日 popup(見 `../DatePicker/date-picker.spec.md`)
 - **範圍選擇**:`mode="range"` 適用「from → to」場景(訂單日期範圍、查詢時段)
 - **多日選擇**:`mode="multiple"` 適用「勾選多個不連續日期」(event sign-up)
@@ -377,7 +377,7 @@ Prev/Next chevron 用 `<Button variant="text" size="xs" iconOnly>`(DS primitive 
 
 ## Weekday header canonical(2026-05-03 v9)
 
-`text-foreground text-body font-medium`(neutral-9 + 500 weight + body size)。對齊 caption「April 2026」同視覺權重(都屬 calendar header 區),不弱化。撤銷 v3 用 `fg-secondary font-normal` 的 mistake(M23)。
+`text-foreground text-body font-medium`(neutral-9 + 500 weight + body size)。對齊 caption(如「2026年4月」)同視覺權重(都屬 calendar header 區),不弱化。撤銷 v3 用 `fg-secondary font-normal` 的 mistake(M23)。
 
 ## Range track canonical(2026-05-03 v8)
 
@@ -391,7 +391,7 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 
 ## 週起始日(2026-11-24)
 
-**規則**:有傳 `weekStartsOn`(0 = 週日 … 6 = 週六)就用;沒傳時拿 `locale` 的語系代碼(date-fns 語系物件的 `code`)問 CLDR —— 先 `Intl.Locale` 的 `getWeekInfo()`(舊版瀏覽器是 `weekInfo` 屬性),執行環境沒有週資料就查 DS 內建的同一份 CLDR 表;語系代碼帶 `-u-fw-mon` 這類擴充也認。沒傳 `locale` 時跟著 react-day-picker 的預設語系 en-US(週日)。唯一實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`;DatePicker(`../DatePicker/date-picker.spec.md`「週起始日」)與 DataTable「本週 / 上週 / 下週」篩選(`../DataTable/filter-operators.spec.md`「8. 邊界案例」)讀同一支,本段是這條規則的規格住處。
+**規則**:有傳 `weekStartsOn`(0 = 週日 … 6 = 週六)就用;沒傳時拿 `locale` 的語系代碼(語系字串本身,或 date-fns 語系物件的 `code`)問 CLDR —— 先 `Intl.Locale` 的 `getWeekInfo()`(舊版瀏覽器是 `weekInfo` 屬性),執行環境沒有週資料就查 DS 內建的同一份 CLDR 表;語系代碼帶 `-u-fw-mon` 這類擴充也認。沒傳 `locale` 時用 DS 日期元件共用的預設語系 zh-TW(`DEFAULT_DATE_LOCALE`,CLDR 週日;見下方「語系」。2026-12-04 前跟 react-day-picker 的預設 en-US,同為週日)。唯一實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`;DatePicker(`../DatePicker/date-picker.spec.md`「週起始日」)與 DataTable「本週 / 上週 / 下週」篩選(`../DataTable/filter-operators.spec.md`「8. 邊界案例」)讀同一支,本段是這條規則的規格住處。
 
 **不讀 date-fns 語系物件裡的 `weekStartsOn`**:date-fns 4.1.0 的 zh-TW 語系物件寫的是週一(`weekStartsOn: 1`,https://unpkg.com/date-fns@4.1.0/locale/zh-TW.js),CLDR 的台灣是週日(Node 24.14.0 / ICU 78.2 / CLDR 48.0 實測 `new Intl.Locale('zh-TW').getWeekInfo().firstDay` = 7)。同一個語系有兩個來源、答案相反,全 DS 以 CLDR 為準。2026-11-24 前 DateGrid 照 react-day-picker 預設讀物件裡的值,傳 `locale={zhTW}` 沒傳週起始日的月曆是週一起,之後是週日起。
 
@@ -402,6 +402,18 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 **例**(判定表在 `scripts/test-week-start.mjs`,原生 / 舊屬性 / 內建表三條路同結果):zh-TW、zh-Hant-TW、zh-HK、zh-SG、en-US = 週日;zh-CN、zh-Hans-CN、en-GB、de-DE = 週一;zh-TW-u-fw-mon = 週一。
 
 **這條規則不管的**:`-u-rg-`(地區覆寫)只有原生那條路認,內建表照語系本身的地區查(ICU 對 `-u-rg-` 的接受規則實測不規則,後備不猜,細節在 `date-locale.ts` 檔頭)。週末是哪幾天、第一週怎麼算(週數)不在這條規則裡。
+
+## 語系(2026-12-04)
+
+`locale` 收 BCP 47 語系字串(同 DatePicker / Calendar / TimePicker 的 `locale`)或 react-day-picker 原生的 date-fns 語系物件;沒傳 = `DEFAULT_DATE_LOCALE`(zh-TW,`../DatePicker/date-picker.spec.md`「預設語系 zh-TW」:Calendar / DatePicker / TimePicker 同一個預設)。月份標題、星期列、讀屏名稱裡的日期、週起始日都跟同一個語系代碼。
+
+| 收到 | 月份標題 / 星期列 / 月份下拉 |
+|---|---|
+| date-fns 語系物件 | 交給 react-day-picker 照物件排(現況不變) |
+| 語系字串(或沒傳),語言不是英文 | `Intl.DateTimeFormat` 照語系寫:標題 `{ month: 'long', year: 'numeric' }`(react-day-picker 自己對年在前語系用的同一組選項,`node_modules/react-day-picker/dist/esm/classes/DateLib.js` `formatMonthYear`)、星期 `{ weekday: 'narrow' }`、月份下拉 `{ month: 'long' }`。zh-TW =「2026年8月」「日 一 二 三 四 五 六」(與傳 date-fns zhTW 物件畫出來的星期列同一組字) |
+| 語系字串,語言是英文(en-US / en-GB …) | 照 react-day-picker 內建英文(「August 2026」「Su Mo …」),與 2026-12-04 前相同 |
+
+年份下拉照舊只寫數字。consumer 傳的 `formatters` 逐鍵勝過上表。**為什麼改**:DatePicker 的 `locale` 是語系字串,2026-12-04 前沒交給 DateGrid,選單裡的日曆不論語系一律英文,與預設 zh-TW 不符(BL-182 前置)。唯一實作 `date-grid.tsx` `gridTextFormattersFor`;閘 `scripts/date-segment-format-invariant.mjs` GRID-TEXT-*(畫出來的字)+ `scripts/test-week-start.mjs`(DatePicker 每個 `<DateGrid` 都帶 `locale`)。
 
 ---
 
@@ -421,7 +433,7 @@ react-day-picker v9 自動處理:
 - **鍵盤**：ArrowLeft/Right 切日,ArrowUp/Down 切週,Shift+ArrowLeft/Right 切月、Shift+ArrowUp/Down 切年,PageUp/Down 切月、Shift+PageUp/Down 切年,Home/End 切週首尾
 - **ARIA**：`role="grid"` + 日格 `role="gridcell" aria-selected`
 - **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)
-- **Locale**：`locale` prop(date-fns 語系物件)控制月份與星期標頭語言;週首日見上方「週起始日」(由語系代碼經 CLDR 推,不讀物件裡寫的值)
+- **Locale**：`locale` prop(語系字串或 date-fns 語系物件)控制月份與星期標頭語言,見上方「語系」;週首日見上方「週起始日」(由語系代碼經 CLDR 推,不讀物件裡寫的值)
 
 **DS 自訂部分**:day button 的焦點框由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式。2026-09-23 前本句寫的 `focus-visible:ring-2 ring-ring` 是 2026-09-07 焦點幾何收斂前的舊寫法);SR 文案經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中,對齊 2026-07-04 全庫 SR label 中文 canonical),consumer 傳 `labels` 可逐鍵覆寫(i18n),不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道);DS 自己的字(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`,0.1.0-beta.158 起;預設字與先前寫死的相同),`labels` 的整支函式照舊勝過它。讀屏名稱裡的**日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」,與 2026-12-01 前寫死的相同);2026-12-01 前固定 zh-TW,傳英文語系時畫面英文、讀屏仍念中文日期(閘 `scripts/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)。其餘 consumer 無需額外處理,保留 react-day-picker API 即可。
 
@@ -461,7 +473,9 @@ DateGrid 本元件是**對 `react-day-picker` 的 `<DayPicker>` 元件薄包裝*
 
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `calendar-parts.spec.md`
 - `calendar.spec.md`
 - `data-table.spec.md`
 - `date-picker.spec.md`
 - `filter-operators.spec.md`
+- `sidebar.spec.md`

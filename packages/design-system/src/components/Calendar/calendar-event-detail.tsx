@@ -1,5 +1,5 @@
 // @internal — Calendar 內部的事件詳情浮層(calendar.spec.md「事件詳情浮層」);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
+// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用(calendar.tsx、詳情狀態 ./calendar-detail-state.ts、參數 ./calendar-props.tsx)。
 import * as React from 'react'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
@@ -71,7 +71,7 @@ export interface CalendarEventDetail<E = unknown> {
   categories?: readonly CalendarCategory[]
 }
 
-/** 詳情的字串(Calendar `labels` 的詳情那幾個鍵,calendar.tsx `CalendarLabels` 繼承這一份;預設繁中,calendar.tsx DEFAULT_LABELS) */
+/** 詳情的字串(Calendar `labels` 的詳情那幾個鍵,./calendar-props.tsx `CalendarLabels` 繼承這一份;預設繁中,./calendar-props.tsx DEFAULT_LABELS) */
 export interface CalendarEventDetailLabels {
   /** 事件詳情浮層右上角 × 的讀屏名稱(calendar.spec.md「A11y 預設」字串可覆寫「清單 / 詳情的關閉」;經 PopoverHeader `closeAriaLabel`) */
   detailClose: string

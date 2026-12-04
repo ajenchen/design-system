@@ -18,7 +18,7 @@ import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta = {
-  title: 'Design System/Internal/SelectMenu/設計規格',
+  title: 'Design System/Components/SelectMenu/設計規格',
   parameters: { layout: 'padded' },
 }
 export default meta

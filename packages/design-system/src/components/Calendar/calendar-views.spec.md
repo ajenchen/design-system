@@ -8,7 +8,7 @@
 
 ## 實作狀態
 
-0.1.0-beta.154 第一批:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換。**第二批(未做,BL-004)**:拖選新增(拖選中的樣子已定,見「選取與拖拉」)、時間格跨天拖(開工前補一手研究,研究第五節)、顯示用時區 `timeZone`(D14)、月檢視週數點了切週檢視【Q10b(定)】。
+0.1.0-beta.154 第一批:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換。**第二批(未做,BL-004)**:拖選新增(拖選中的樣子已定,見「選取與拖拉」)、時間格跨天拖(開工前補一手研究,研究第五節)、顯示用時區 `timeZone`(D14);月檢視週數點了切週檢視【Q10b(定)】0.1.0-beta.160 已做(`calendar.spec.md`「Cell 規則」週數欄、「A11y 預設」週數鈕列)。
 
 ## API(第二段新增)
 
@@ -35,7 +35,7 @@
   | `scrollTime` | 本元件 `eventTimeFormat` 的 `*Time` 寫法 | FullCalendar `scrollTime`(<https://fullcalendar.io/docs/scrollTime>)、Mantine `startScrollTime`(<https://mantine.dev/schedule/week-view/>) | 無 |
   | `agendaDayCount` | DS「數量」參數用 `*Count`(`Skeleton` `count` 這類) | MUI X `viewConfig.agenda.dayCount`(<https://mui.com/x/react-scheduler/event-calendar/preferences/>);Syncfusion `agendaDaysCount`(<https://unpkg.com/@syncfusion/ej2-schedule@35.1.46/src/schedule/base/schedule-model.d.ts>) | 無 |
 
-- `labels` 新增的鍵(預設繁中,逐鍵可覆寫):檢視名 `viewMonth` / `viewWeek` / `viewDay` / `viewAgenda`(「月 / 週 / 日 / 議程」,`../SegmentedControl/segmented-control.spec.md:47`)、切換鈕組名 `viewSwitch`、各檢視 ‹ › 的名稱(`weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `agendaPrev` / `agendaNext`;月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`)、導覽區名稱 `viewNav`、格陣 / 清單名稱 `weekGrid` / `dayGrid` / `agenda`、時段 `slot`、全天列 `allDay` / `allDayCell`、欄頭日期鈕 `goToDay`、議程空白 `agendaEmpty`(「沒有事件」【Q11(定)】)。時間格的「+N」讀屏名稱沿用 `more`(日期段多帶時間範圍)。
+- `labels` 新增的鍵(預設繁中,逐鍵可覆寫):檢視名 `viewMonth` / `viewWeek` / `viewDay` / `viewAgenda`(「月 / 週 / 日 / 議程」,`../SegmentedControl/segmented-control.spec.md:47`)、切換鈕組名 `viewSwitch`、各檢視 ‹ › 的名稱(`weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `agendaPrev` / `agendaNext`;月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`)、導覽區名稱 `viewNav`、格陣 / 清單名稱 `weekGrid` / `dayGrid` / `agenda`、時段 `slot`、全天列 `allDay` / `allDayCell`、欄頭日期鈕 `goToDay`、月檢視週數鈕 `goToWeek`(0.1.0-beta.160)、議程空白 `agendaEmpty`(「沒有事件」【Q11(定)】)。時間格的「+N」讀屏名稱沿用 `more`(日期段多帶時間範圍)。
 
 ## 工具列(各檢視)【AI 推導,除非另標】
 
@@ -62,7 +62,7 @@
 - **全天列**(D6):同月格全天 / 跨日長條(`calendar.spec.md`「事件的兩種長相」左欄、「跨日長條」、「格內排序」),一列放幾條照月格車道;**上限 3 列,放不下時第 3 列換「+N」、點了開同一種清單浮層**(研究 Q5 甲;BL-004「全天列塞不下 = 月格 +N 清單」AI 直接定)【AI 推導】,清單列出那一天的全天事件【AI 推導】。沒有全天事件時仍留一列高(點了在那天新增全天事件)【AI 推導】。時間欄那一格寫「全天」(`labels.allDay`)。
 - **時間欄**【TIMECOL-INSET(定)】:字左右各 8 = 格子內距 4 + 字的內距 4(同月格事件文字的兩層內距,`calendar.spec.md`「間距」),欄寬 = 8 + 最寬的刻度字 + 8 + 格線 1(標準密度 zh-TW 最寬「上午10時」→ 74);星期列左上角那格、全天列、時間格三個格陣容器各放一份同一個不可見的最寬字、欄寬用 `max-content`,三處一起改、欄線對齊;字樣同週數(`text-body` 一般字重 `text-fg-secondary`)、靠右、在整點線下 4、放在 24 高的框裡置中、不截斷【AI 推導】。2026-11-29 前寫「照週數欄同一套」(user 追問「佔位邏輯是否應該跟週數類似」→ 研究 8.2)、左右各 4(欄寬 66):視覺上不成立 —— 週數字在 24 框裡置中,離格線約 7.3,靠右的時間字只離 4。世界級(字到欄邊):MUI X `paddingInline: theme.spacing(1),` `textAlign: 'end',`(= 8,<https://github.com/mui/mui-x/blob/0a1818ddb6c8615bc9bc2acf0f9f065a5b01ddb6/packages/x-scheduler/src/internals/components/day-time-grid/DayTimeGrid.tsx#L314-L315>);FullCalendar `.fc-timegrid-slot-label-cushion{padding:0 4px}`(<https://cdn.jsdelivr.net/npm/@fullcalendar/timegrid@6.1.22/internal.js>);React Big Calendar `.rbc-label {` `padding: 0 5px;`(<https://cdn.jsdelivr.net/npm/react-big-calendar@1.20.0/lib/css/react-big-calendar.css>);Toast UI `.toastui-calendar-timegrid-time {` … `right: 5px;`(<https://cdn.jsdelivr.net/npm/@toast-ui/calendar@2.1.3/dist/toastui-calendar.css>)。刻度只寫整點,寫法 `Intl` `{ hour: 'numeric' }`(zh-TW「上午9時」),`eventTimeFormat` 若指定 `hour12` / `hourCycle` 一起套用(D8)【AI 推導】。
 - **時間格**:一格 = 半小時、高 29 = 上縫 2 + 事件列 24 + 下縫 2 + 格線 1(一小時 58)【SLOT-29(定)】—— 由事件推出:半小時事件方塊 = 月格事件列 24(2026-11-29 前直接等於列高單位 24、一小時 48(研究 D22),半小時方塊只剩 21);整點線 = `border-divider` 實線,半點線 = 同色虛線(研究 Q6 乙;BL-004「整點線 + 半點淡虛線」先照建議做)【AI 推導】;欄與欄之間一條格線,最後一欄不畫右線、最後一格不畫底線(外框當那一條,同月格)。上班時段不上色(D20)。一開始捲到 `scrollTime`(預設 07:00,D21)。
-- **空白時段**:滑過不變色、只有手形(研究 Q7 甲;BL-004 AI 直接定,同月格【CELL-HOVER(定)】)【AI 推導】;點了 `onDateClick(那一格的開始時刻, { allDay: false })`,也把鍵盤停靠點帶過來(同月格「點格內空白處也把鍵盤位置帶過來」)。事件、「+N」阻止冒泡。
+- **空白時段**:滑過不變色、只有手形(研究 Q7 甲;BL-004 AI 直接定,同月格【CELL-HOVER(定)】)【AI 推導】;點了 `onDateClick(那一格的開始時刻, { allDay: false })`,也把鍵盤停靠點帶過來(同月格「點格內空白處也把鍵盤位置帶過來」)。點到事件、「+N」不新增(格子略過,同月格「命中區」;不擋冒泡)。
 
 ### 事件方塊【WEEK-LOOK(定)】
 

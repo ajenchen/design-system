@@ -55,7 +55,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - **用途**:一格裡放不下、點「+N」展開那一格的全部內容 —— 浮層是那一格的放大版,所以以**那一格**(不是「+N」那顆鈕)為錨點、中心對齊。錨點用 `<PopoverAnchor virtualRef>` 給(例:月曆的那一格);「+N」可以是 `PopoverTrigger`(焦點歸還、`aria-expanded` 照舊)。
 - **不套的兩條**:「觸發距離 canonical」(與觸發點隔 8)與「Align 對齊 canonical」(align 跟著觸發點位置)—— 浮層在錨點上,沒有「哪一側」與「隔多遠」;開著時 `side` / `align` / `sideOffset` / `alignOffset` / `avoidCollisions` / `collisionPadding` 不作用。
 - **動畫**:沒有「從哪一側滑進來」,從自己的中心縮放淡入(其餘同一般 Popover,`overlayMotion`)。
-- **錨點不在畫面上**(沒有版面 / 整個捲出視窗):照一般浮層藏起來(`hideWhenDetached`),不推回畫面上一個看不到錨點的地方。
+- **錨點不在畫面上**(沒有版面 / 整個捲出視窗 / 整個被捲動區等裁切祖先裁掉):藏起來(看不到、點不到),不推回畫面上一個看不到錨點的地方。**判的是錨點本身**,不是浮層算好的位置:錨點還看得到、浮層上緣高過捲動區頂端(月曆第一週的格子)照畫。由 DS 判(`overlay-geometry.ts` `coverAnchorHidden`,純函式;判法同 Floating UI `hide` 的 `referenceHidden`:任一軸整個在裁切範圍外,<https://floating-ui.com/docs/hide>),蓋上時不交給 Radix 的 `hideWhenDetached` —— 它拿到的是下一條「實作」的虛擬矩形,不是錨點;`@radix-ui/react-popper` 1.4.0 起 hide 對裁切祖先判,拿虛擬矩形判會把第一週的「+N」清單藏掉(2026-12-03 下游回報,BL-214;DS 鎖的 1.2.8 只比視窗,測不到)。機械閘 `scripts/overlay-cover-anchor-invariant.mjs` V / D 列,CI 另在範圍內最新依賴上跑一次(`scripts/ds-range-latest-root.mjs`)。
 - **實作**:Radix 只會把浮層貼在錨點某一側(`side` + `align`,`@radix-ui/react-popper` 1.2.8 `dist/index.mjs` 的 floating-ui `offset` / `shift` / `flip` 中介層),沒有置中蓋上的擺法 —— `PopoverAnchor` 交給 Radix 一個虛擬錨點,floating-ui 每次定位都問它的矩形,它回「浮層中心 = 錨點中心、碰邊推回」算好的左上角(`../../tokens/elevation/overlay-geometry.ts` `coverAnchorPosition`,純函式),`PopoverContent` 同時改成 bottom / start / 間距 0 / 不由 Radix 推回(`popover.tsx` `useCoverAwareAnchor`)。開啟、捲動、縮放視窗、浮層自己長高時 floating-ui 都會重算位置(`autoUpdate` 有觀察浮層尺寸);只有**換參考元素**要等 `virtualRef.current` 換了物件 —— Radix 才通知「錨點變了」、floating-ui 才換參考元素並重算(`@radix-ui/react-popper` 1.2.8 `dist/index.mjs:43-48`),所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個 —— 浮層開著(含收起動畫中又被打開)時換錨點,浮層跟到新錨點,開不開 `coverAnchor` 都一樣。虛擬錨點的作法:Floating UI「Virtual elements」(<https://floating-ui.com/docs/virtual-elements>)。實作前 POC:6 種錨點位置 × 3 種內容高,中心與推回量誤差 0px(18 / 18),改回 Radix 預設的對照組 0 / 18;機械閘 `scripts/overlay-cover-anchor-invariant.mjs`(換錨點 = 其中的 M 列,不減少動態下量)。
 - **世界級**(總帳研究;只列核對過的):Google Calendar 點「N more」開當天總覽,疊在該格上、水平置中、寬大於格(實測公開 embed:<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&src=en.usa%23holiday%40group.v.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>);Toast UI「See more」水平置中、頂端對齊格子(<https://github.com/nhn/tui.calendar/blob/main/apps/calendar/src/components/dayGridMonth/gridCell.tsx>);MUI X Scheduler「More Events」蓋在格上、對齊按鈕左上(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/internals/components/more-events-popover/MoreEventsPopover.tsx>);FullCalendar 頂端對齊週列、左緣對齊日格(<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/themes/classic/index.tsx>)。各家對位不一,「水平 + 垂直都置中」是 user 量過 Google 截圖後選的。
 - **來源**:總帳 Q2(定) user 選「蓋在那一格上，定位依據是格子 (Recommended)」;Q2b(定) user 先問「還是其實應該是以格子為中心長？我不太確定到底是怎樣比較好」,量 Google 兩張截圖後選「以格子為中心(水平 + 垂直) (Recommended)」(選項與建議是 AI 擬的)。可用高「視窗高 − 上下各 8」、動畫從中心縮放、錨點不在畫面上時藏起來【AI 推導 2026-11-24】。
@@ -126,19 +126,28 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - **DropdownMenu**：有預設 item 結構（MenuItem list），語意是「從清單中選一個動作」— click 單一 item 即觸發 action,無 save CTA
 - **Popover**：內容自由（任意 React 元素），可放按鈕、輸入框、圖表、form;支援「暫存選中狀態 + 明確 save CTA」
 
-選單類(click 單項即動作,無 save)用 DropdownMenu;自由組合 UI 面板(多欄表單、filter 控制群、「選完按套用」的多選工作流)用 Popover。
+一顆按鈕彈出一份清單時用哪一種,照下一段兩步決定。
 
-### 合法但少見:Popover 內含可選 item 列 + footer save CTA
+### 按鈕彈出的清單:選單、選單型清單、面板(2026-12-03 BL-213)
 
-Popover 可以在 body 放可選 item 列,**但必在 footer 有 CTA 按鈕(套用 / 儲存 / 完成)觸發狀態提交**。這個 pattern 跟 DropdownMenu 的差別是:**DropdownMenu 一 click 即觸發動作,Popover 這類是「暫存選擇 → 按 CTA 才 commit」**。
+本段是唯一住處;`../DropdownMenu/dropdown-menu.spec.md`、`../SelectMenu/select-menu.spec.md`、`../../patterns/overlay-surface/overlay-surface.spec.md` 只放指標。**兩步決定完就定了,沒有第三步**(user 2026-12-02「前面兩點決定好之後不就一翻兩瞪眼了？」)。欄位觸發的選值(`Select` / `Combobox` / `PeoplePicker`)不在本段。
 
-**body 是一份可選清單時,列走選單列**(`patterns/overlay-surface/overlay-surface.spec.md`「預設:浮層的 body 是一份可選清單 → 走選單列」):body 撤 chrome padding、`Command`(cmdk)包住提供鍵盤與 listbox 結構、item 自帶 `px-loose` 對齊 header 標題。**不要用 `CheckboxGroup` + 裸 `Checkbox` 自組** —— 那是表單欄位的組合方式,不是選項清單。典型情境:
+**第 1 步 業務要不要草稿**:勾了 / 點了就生效,還是按「套用」才生效?要草稿 = 這一批改動在按下套用前**不能**生效(例:篩選條件組好才重查;標籤一起存)。
 
-- **多選 filter panel**:勾選列 + 底部 `清除 / 套用`(canonical = `FilterPanel` story;內容住 `../../stories-helpers/scene/status-filter-popover.tsx` `StatusFilterPopover`,範例要拿篩選浮層當示意時一律用這一份)
-- **Bulk edit**:選多個 options + 底部 `儲存變更`
-- **Custom toolbar 設定**:可選 toggle 列 + 底部 `套用偏好`
+**第 2 步**:
 
-canonical 判斷:「使用者 click 單項是否立即改變系統狀態?」是 → DropdownMenu;否(要按 footer CTA 才 commit)→ Popover。
+| 第 1 步 | 清單需要的東西 | 用 | 定義 | 正例 | 反例 |
+|---|---|---|---|---|---|
+| 勾了就生效 | 只有選單項 | `DropdownMenu` | 每一列是一個動作或一個開關(`DropdownMenuItem` / `CheckboxItem` / `RadioItem`);「＋ 新增…」「管理…」也是選單項:放最後、分隔線隔開;**選單裡不放 `Button`、輸入框** | 行事曆「新增 ▾」選活動或任務(`../Calendar/calendar.stories.tsx`「多個來源」);卡片「⋯」 | 選單底部擺一顆 `Button` |
+| 勾了就生效 | 從一組值裡挑,另外要搜尋框或底部按鈕 | SelectMenu 型清單(`<SelectMenu>` 由按鈕觸發) | 勾了就生效;底部只放附加動作(`footer`,例「新增來源」開對話框),**不放套用**;何時用、API 見 `../SelectMenu/select-menu.spec.md`「何時用」 | 行事曆「來源」:每列勾 = 顯示那個來源的事件,底部「新增來源」 | 用 Popover + Command 自己拼(2026-12-03 前的「來源」);勾了就生效還擺「套用」 |
+| 勾了就生效 | SelectMenu 也放不下的東西(拖曳排序、列內按鈕、搜尋以外的輸入框) | 面板(`Popover`) | 同下一列的面板,只是沒有套用【AI 推導 2026-12-03:SelectMenu 的列與底部裝不下這些,所以只剩面板;與 2026-12-03 逐一判過的四個面板一致】 | DataTable「欄位顯示」(搜尋 + 拖曳,`../DataTable/data-table-column-visibility-panel.tsx`);AI 面板「對話歷史」(搜尋 + 列內改名 / 刪除,`../AgentPanel/agent-panel.tsx`) | 為了放拖曳把手把選單項改成自製列塞進 `DropdownMenu` |
+| 要草稿 | — | 面板(`Popover`):清單 + 底部「取消 / 套用」(或「清除 / 套用」);內容多改 `Dialog` / `Sheet`(本檔「禁止事項」第 3 條) | 面板裡的可勾清單走清單列、不用表單勾選框(`../../patterns/overlay-surface/overlay-surface.spec.md`「預設:浮層的 body 是一份可選清單 → 走選單列」:`Command` 包住、body 撤左右內距;**不要用 `CheckboxGroup` + 裸 `Checkbox` 自組**);footer 左右順序照同檔「選取類浮層的 footer 內容順序」 | 依狀態篩選:清除 + 套用(`../../stories-helpers/scene/status-filter-popover.tsx` `StatusFilterPopover`,範例要拿篩選浮層當示意時一律用這一份);選擇標籤:暫存 → 套用(`../Dialog/dialog.stories.tsx`「選擇標籤」,在對話框裡) | 要草稿卻做成勾了就生效的選單 |
+
+**文意可見(獨立一條,不參與上面的選型)**:彈出內容在做什麼要直接看得到 —— 觸發鈕上的字,或彈出層頂端的標題(選單用群組標題、面板用標題列)。觸發鈕只有圖示、又不是「⋯」這類通用圖示時,彈出層**必須**有標題:tooltip 不能當唯一載體(`../Tooltip/tooltip.spec.md`「❌ 不要把 tooltip 當作必要資訊的唯一載體」)。群組標題只在**兩組以上**、或觸發鈕的字說不清楚清單是什麼時才加。正例:「來源」鈕的字已說清楚、只有一組 → 不加群組標題;反例:只有圖層圖示的鈕打開同一份來源清單、沒有標題,要滑到鈕上等 tooltip 才知道這是什麼。
+
+**出處(2026-12-03 WebFetch 逐字核對)**:選單只裝選單項 —— WAI-ARIA 1.2 `menu` 的 Required Owned Elements 只有 `menuitem` / `menuitemcheckbox` / `menuitemradio`(可包在 `group` 裡)(<https://www.w3.org/TR/wai-aria-1.2/#menu>);Primer ActionMenu「the menu shouldn't include additional form elements like `button`, `input`, or `checkbox`」、「Don't add FormControls like a filterable input, use SelectPanel instead.」(<https://primer.style/product/components/action-menu/guidelines/>)。選單型清單 —— Primer SelectPanel 非 modal「saves the user's selections automatically」、footer「can include a link or button for additional actions」,modal「includes Save and Cancel buttons」(<https://primer.style/product/components/select-panel/guidelines/>);Atlassian PopupSelect `footer`「The footer content shown at the bottom of the popup, underneath the select options.」(<https://atlassian.design/components/select/popup-select/code>)。群組標題 —— Atlassian Dropdown menu「When using multiple dropdown item groups, provide a title for each group to help the user understand the menu's structure.」(<https://atlassian.design/components/dropdown-menu/usage>),單組的預設範例沒有標題(<https://atlassian.design/components/dropdown-menu/examples>);Primer SelectPanel「Each group can have a title」(同上 Primer SelectPanel 網址)。Material(M3 menus)指引頁是 JS 渲染、取不到正文(<https://m3.material.io/components/menus/guidelines>),MUI Menu 沒有 footer 參數(<https://mui.com/material-ui/react-menu/>)—— 不據以立規則。
+
+**來源**:user 2026-12-02 提問(按鈕彈出的選單何時用 popover、何時用 select menu / dropdown menu)與四次追問(原話全文在待辦 BL-213 的 source);兩步判準與文意可見是 AI 擬的建議,user 2026-12-03「…判準一翻兩瞪眼就照你建議」採納。「SelectMenu 也放不下的東西 → 面板」那一列是 AI 推導(見表內)。機械:`scripts/overlay-story-contract-invariant.mjs` S15(Popover 裡是一份清單、卻沒有任何做不成選單項的東西 → 紅)。2026-12-03 前本段的判準只有一問「使用者 click 單項是否立即改變系統狀態?」—— 沒有 SelectMenu 型清單這一格,也沒有文意可見。
 
 ---
 

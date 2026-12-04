@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { Button } from "@/design-system/components/Button/button"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, capHeight, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, capHeight, coverAnchorHidden, coverAnchorPosition, type OverlayClipEdges } from "@/design-system/tokens/elevation/overlay-geometry"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
@@ -66,8 +66,10 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 //   - 這一組的內容沒開 coverAnchor → 原樣回錨點的矩形(畫面與改前相同);
 //   - 開了 → 用「錨點當下的矩形 + 內容當下的尺寸 + 視窗」算出浮層左上角(`coverAnchorPosition`),回一個高 0 的矩形,
 //     PopoverContent 同時改成 side=bottom / align=start / 間距 0 / 不由 Radix 推回 —— 浮層左上角就落在算好的位置。
-//   - 錨點沒有版面(0×0)或整個在視窗外 → 回原矩形,讓 hideWhenDetached 照常藏起來,不把浮層推回畫面上一個看不到錨點的地方
-//     (同 overlay-geometry.ts OVERLAY_HIDE_WHEN_DETACHED:沒有版面時量到的數字不代表任何事)。
+//   - 錨點看不到(沒有版面 / 整個在視窗外 / 整個被捲動區等裁切祖先裁掉;`coverAnchorHidden`)→ 浮層藏起來(內容掛 `data-cover-anchor-hidden`),
+//     不把浮層推回畫面上一個看不到錨點的地方(同 overlay-geometry.ts OVERLAY_HIDE_WHEN_DETACHED:沒有版面時量到的數字不代表任何事)。
+//     **由 DS 對真的錨點判,不交給 Radix 的 hideWhenDetached**(2026-12-03 BL-214,下游回報 ws-1203-1):交給 Radix 的是上面那個高 0 的虛擬矩形,
+//     `@radix-ui/react-popper` 1.4.0 起 hide 改對裁切祖先判定(1.2.8 只比視窗)→ 浮層上緣高過捲動區頂端就被當成錨點看不到 —— 月曆第一週「+N」清單開了卻 visibility:hidden。
 // contextElement = 錨點真正的元素:floating-ui 用它找捲動祖先、裁切範圍(Floating UI「virtual elements」https://floating-ui.com/docs/virtual-elements )。
 //
 // **換錨點 = 換一個包裝物件**(2026-11-24 審查必修):Radix 只在 virtualRef.current 換了物件時才通知「錨點變了」、floating-ui 才換參考元素
@@ -79,6 +81,29 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 type CoverAwareAnchor = { getBoundingClientRect: () => DOMRect; readonly contextElement: Element | undefined }
 type MeasurableSource = { getBoundingClientRect?: () => DOMRect }
 
+/**
+ * 錨點的裁切祖先在各軸的可見範圍(給 `coverAnchorHidden`;同 floating-ui 找裁切祖先的走法,簡化成三條):
+ * 那一軸 overflow 不是 visible 才算裁那一軸;絕對定位元素只被它的包含區塊(定位過的祖先)以上裁,中間的靜態祖先不算;
+ * 固定定位之後不再往上(包含區塊是視窗,視窗另外判)。`body` / `html` 不算(它們的 overflow 交給視窗)。
+ */
+function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
+  const view = anchor.ownerDocument.defaultView
+  if (!view) return []
+  const edges: OverlayClipEdges[] = []
+  let position = view.getComputedStyle(anchor).position
+  for (let el = anchor.parentElement; el && position !== "fixed" && el !== el.ownerDocument.body && el !== el.ownerDocument.documentElement; el = el.parentElement) {
+    const style = view.getComputedStyle(el)
+    if (position === "absolute" && style.position === "static") continue
+    position = style.position
+    const clipX = style.overflowX !== "visible"
+    const clipY = style.overflowY !== "visible"
+    if (!clipX && !clipY) continue
+    const r = el.getBoundingClientRect()
+    edges.push({ ...(clipX ? { left: r.left, right: r.right } : null), ...(clipY ? { top: r.top, bottom: r.bottom } : null) })
+  }
+  return edges
+}
+
 function coverAwareAnchorOf(source: MeasurableSource, coverContent: () => HTMLElement | null | undefined): CoverAwareAnchor {
   return {
     get contextElement() { return elementOfVirtual(source) ?? undefined },
@@ -88,7 +113,10 @@ function coverAwareAnchorOf(source: MeasurableSource, coverContent: () => HTMLEl
       if (!content?.isConnected) return rect
       const root = content.ownerDocument.documentElement
       const viewport = { width: root.clientWidth, height: root.clientHeight }
-      const detached = (rect.width === 0 && rect.height === 0) || rect.bottom <= 0 || rect.right <= 0 || rect.top >= viewport.height || rect.left >= viewport.width
+      // 錨點本身看不看得到(不是虛擬矩形;見上方「蓋在錨點上」)。每次定位都重判:捲動、縮放視窗時 floating-ui 會再問一次
+      const element = elementOfVirtual(source)
+      const detached = coverAnchorHidden(rect, viewport, element ? clipEdgesOf(element) : [])
+      content.toggleAttribute("data-cover-anchor-hidden", detached)
       if (detached) return rect
       const { x, y } = coverAnchorPosition(rect, { width: content.offsetWidth, height: content.offsetHeight }, viewport)
       return new DOMRect(x, y, rect.width, 0)
@@ -201,8 +229,11 @@ interface PopoverContentProps extends React.ComponentPropsWithoutRef<typeof Popo
   coverAnchor?: boolean
 }
 
-/** coverAnchor 時交給 Radix 的擺法:浮層左上角 = 虛擬錨點的左下角(= 算好的位置),推回由我們算(見 PopoverAnchor 上方「蓋在錨點上」) */
-const COVER_PLACEMENT = { side: "bottom", align: "start", sideOffset: 0, alignOffset: 0, avoidCollisions: false, collisionPadding: 0 } as const
+/**
+ * coverAnchor 時交給 Radix 的擺法:浮層左上角 = 虛擬錨點的左下角(= 算好的位置),推回由我們算(見 PopoverAnchor 上方「蓋在錨點上」)。
+ * `hideWhenDetached: false`:Radix 拿到的是虛擬矩形、不是錨點,不讓它判「錨點看不到」;改由 DS 對真的錨點判(`coverAnchorHidden`,內容掛 `data-cover-anchor-hidden`)。
+ */
+const COVER_PLACEMENT = { side: "bottom", align: "start", sideOffset: 0, alignOffset: 0, avoidCollisions: false, collisionPadding: 0, hideWhenDetached: false } as const
 
 /**
  * Popover 外殼的 class —— PopoverContent 與 PopoverSurface 消費同一份(2026-12-01 抽出,BL-120;畫面不變)。
@@ -267,6 +298,10 @@ const PopoverContent = React.forwardRef<
       console.warn('[PopoverContent] coverAnchor 要用 <PopoverAnchor virtualRef> 指定錨點;目前沒有,浮層照一般擺法貼在觸發點旁。')
     }
   }, [coverAnchor, anchorRegistry])
+  // 關掉 coverAnchor 之後,上一次蓋上時 DS 判的「錨點看不到」記號不能留著(之後由 Radix 的 hideWhenDetached 判)
+  React.useEffect(() => {
+    if (!coverAnchor) contentRef.current?.removeAttribute("data-cover-anchor-hidden")
+  }, [coverAnchor])
   // 觸發點那一區的兩軸檔位(lib/overlay-density.tsx;內容根元素掛上去才讀、關著不讀);版面間距那一軸下面再鎖回 md
   const { attrs: regionDensity, ref: composedRef } = useTriggerRegionDensity("popover", innerRef)
   // Provider 必須包在 Portal **外面**(2026-10-13,待辦總帳 T11):Radix PopoverPortal 自己有一層 Presence
@@ -296,7 +331,7 @@ const PopoverContent = React.forwardRef<
           // 與 Radix 同一個判準記「互動過外面」:consumer 沒擋 = 記(Radix 自己的那一份不外露)
           // 從這一層開出來的那一層(錨點在這一層裡、比這一層晚開;lib/overlay-nesting.ts)不算外面 —— 同 Radix 對元件樹裡的子孫,不轉呼叫 consumer
           onInteractOutside={(e) => {
-            if (isInChildLayer(contentRef.current, e.detail.originalEvent.target)) { e.preventDefault(); return }
+            if (isInChildLayer(contentRef.current, e.detail.originalEvent)) { e.preventDefault(); return }
             onInteractOutside?.(e)
             if (!e.defaultPrevented) interactedOutsideRef.current = true
           }}
@@ -306,9 +341,9 @@ const PopoverContent = React.forwardRef<
           className={cn(
             // 外殼(底色 / 邊框 / 圓角 / 陰影 / 層級 / 版面鏈 / 進出場動畫)與 PopoverSurface 同一份(上方 POPOVER_SURFACE_CLASS)
             POPOVER_SURFACE_CLASS,
-            // 蓋在錨點上:沒有「從哪一側滑進來」,從自己的中心(= 錨點中心)縮放展開
+            // 蓋在錨點上:沒有「從哪一側滑進來」,從自己的中心(= 錨點中心)縮放展開;錨點看不到時藏起來、點不到(同 Radix 對 referenceHidden 的 visibility:hidden + pointer-events:none)
             coverAnchor
-              ? "origin-center"
+              ? "origin-center data-[cover-anchor-hidden]:invisible data-[cover-anchor-hidden]:pointer-events-none"
               : ["data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
                 "origin-[var(--radix-popover-content-transform-origin)]"],
             // width="hug":排在預設 w-72 之後、consumer className 之前(tailwind-merge 取後者;consumer 自己的 w-* 仍可蓋)

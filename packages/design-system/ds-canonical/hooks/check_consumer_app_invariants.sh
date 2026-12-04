@@ -571,12 +571,28 @@ if [ -n "$DH_WIN" ] && grep -qE 'startIcon=\{X\}' <<<"$DH_WIN" && ! grep -q 'act
    ! grep -q '@dialog-chrome-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - DialogHeader 內手放 X 關閉鈕(DialogHeader 已自帶 Close = 雙 X)→ header 操作走 actions slot(自動 ButtonDivider 分隔,action-bar.spec.md「五、分隔線規則」誤觸保護)。特例 → @dialog-chrome-ok: <rationale>\n"
 fi
-# C7 SelectMenu internal 直用(select-menu.spec.md:53 明文禁 consumer 直用 — 它是 Select/
-# Combobox 的內部選單面,consumer 用 <Select>/<Combobox>;此為「internal 且 spec 明文禁直用」
-# 特例,非一般 internal 包裝即可)。
-if grep -qE '<SelectMenu\b' <<<"$CONTENT" && \
-   ! grep -q '@selectmenu-direct-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - <SelectMenu> 直用(internal 選單面,select-menu.spec.md:53 明文禁)→ 用 <Select> / <Combobox>(自帶 trigger + 選單接線)。極特例 → @selectmenu-direct-ok: <rationale>\n"
+# C7 SelectMenu 直用:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>;觸發點是按鈕 → 可直接用
+# (2026-12-03 BL-213 起公開;select-menu.spec.md「何時用」,判準 popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」)。
+# 之前是 internal、一律擋。判法:每個 <SelectMenu …>…</SelectMenu> 區塊在 </SelectMenu> 前的最後一個元素(= children = 觸發點)
+# 必須是 Button / IconButton;自閉合(沒有觸發點)或觸發點是別的(Input 等欄位)→ 擋。
+C7_BAD=$(printf '%s' "$CONTENT" | awk '
+  { buf = buf $0 "\n" }
+  END {
+    bad = 0
+    while (match(buf, /<(DS\.)?SelectMenu[ \t\n>]/)) {
+      rest = substr(buf, RSTART)
+      close_at = index(rest, "</SelectMenu>")
+      if (close_at == 0) close_at = index(rest, "</DS.SelectMenu>")
+      if (close_at == 0) { bad++; break }
+      block = substr(rest, 1, close_at - 1)
+      sub(/[ \t\n]+$/, "", block)
+      if (block !~ /<\/(DS\.)?(Button|IconButton)>$/ && block !~ /<(DS\.)?(Button|IconButton)[^<]*\/>$/) bad++
+      buf = substr(rest, close_at + 13)
+    }
+    print bad
+  }')
+if [ "${C7_BAD:-0}" -gt 0 ] && ! grep -q '@selectmenu-direct-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - <SelectMenu> 直用但觸發點不是按鈕(select-menu.spec.md「何時用」:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>,欄位的標籤、錯誤、清除鈕都在它們身上;按鈕觸發才直接用,children = <Button>)。極特例 → @selectmenu-direct-ok: <rationale>\n"
 fi
 # C13 手刻可收合 section header(2026-07-10 收官:R3-7 拍板 SectionHeader 留產品客製、但 layout
 # 全消費 canonical — 組合鐵律 codify 於 item-anatomy.spec.md「可收合 section header」;簽名 =

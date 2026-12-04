@@ -317,7 +317,7 @@ Source(AI 讀此看官方範例): src/components/SegmentedControl/
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/Select/
 
-## SelectMenu
+## SelectMenu(family composite)
 
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/SelectMenu/

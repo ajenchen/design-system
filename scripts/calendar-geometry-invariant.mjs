@@ -17,7 +17,7 @@
  *         (4) 有時段事件的色條(calendar.spec.md「事件的兩種長相」「間距」有時段的色條列;2026-11-25 事件長相那一包):
  *             色條寬常數 `CALENDAR_ACCENT_WIDTH_PX` = 2、色條離方塊左 / 上 / 下 `CALENDAR_ACCENT_INSET_PX` = 2(BAR-2PX(定),user 2026-12-02;
  *             離左 + 寬 = Tag 的「Tag px」4),而且「離左 + 色條寬 + 間隔(空隙)= 文字內距」(字左緣與全天長條同一條線);
- *             calendar.tsx 有元素的寬讀 `w-[var(--calendar-accent-w)]`(色條寬只從常數來);
+ *             Calendar 資料夾有元素的寬讀 `w-[var(--calendar-accent-w)]`(2026-12-03 BL-018 拆檔後在 calendar-event-piece.tsx)(色條寬只從常數來);
  *             類別色表(tokens/categorical-color.ts 的 `CAT_ACCENT` 12 色相 + `CAT_EVENT_NEUTRAL.accent`)只給顏色 —— 每個 class 都是
  *             `bg-[var(--color-…)]`,不得含寬度、邊框或任何尺寸(2026-11-25 前是 `border-l-[3px] border-[var(--color-X-6)]`)。
  *   紅: --selftest(與配對測試 scripts/test-calendar-geometry-invariant.mjs 的實檔突變)逐一注入 `p-1.5`、`gap-0.5`、`min-h-28`、
@@ -328,10 +328,17 @@ export function applyMutant(inputs, [label, target, fn]) {
     const categorical = fn(inputs.categorical)
     return categorical === inputs.categorical ? null : { ...inputs, categorical }
   }
+  // 2026-12-03 BL-018:Calendar 本體拆成 calendar.tsx + 同資料夾的 @internal 檔(月格陣、一段事件、週 / 日時間格…,逐字搬移)——
+  // 突變套在第一個「套得上」的元件檔:先 calendar.tsx,其餘照檔名排序(拆檔前單一檔裡的先後:月格陣在時間格之前,檔名排序同序)
   const main = `${CALENDAR_DIR}/calendar.tsx`
-  const next = fn(inputs.components[main] ?? '')
-  if (next === inputs.components[main]) return null
-  return { ...inputs, components: { ...inputs.components, [main]: next }, label }
+  const order = [main, ...Object.keys(inputs.components).filter((file) => file !== main).sort()]
+  for (const file of order) {
+    const before = inputs.components[file]
+    if (before === undefined) continue
+    const next = fn(before)
+    if (next !== before) return { ...inputs, components: { ...inputs.components, [file]: next }, label }
+  }
+  return null
 }
 
 const isMain = path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)

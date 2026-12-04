@@ -809,7 +809,7 @@ export const CalendarTokens = {
                   <tr>
                     <Td>月份 caption</Td>
                     <Td mono>text-body · font-medium</Td>
-                    <Td>如「May 2026」,視覺上與 SelectMenu 標題同一層級</Td>
+                    <Td>如「2026年5月」(跟 locale,見 date-grid.spec.md「語系」),視覺上與 SelectMenu 標題同一層級</Td>
                   </tr>
                   <tr>
                     <Td>Nav 按鈕(prev / next)</Td>
@@ -819,7 +819,7 @@ export const CalendarTokens = {
                   <tr>
                     <Td>星期標頭</Td>
                     <Td mono>h-7 · text-body · text-foreground · font-medium · align-middle · text-center</Td>
-                    <Td>Mon / Tue...與 caption「May 2026」同視覺權重(都屬 calendar header 區),不弱化</Td>
+                    <Td>日 / 一 / 二…與 caption「2026年5月」同視覺權重(都屬 calendar header 區),不弱化</Td>
                   </tr>
                   <tr>
                     <Td>日格</Td>

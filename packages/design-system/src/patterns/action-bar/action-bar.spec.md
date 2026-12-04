@@ -129,7 +129,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 
 | 狀態 | Variant | Label |
 |------|---------|-------|
-| 未配置 | `text`（預設，在 Toolbar 脈絡下）／`tertiary`（脈絡不明確時，見下方 affordance 原則） | 通常 icon-only；脈絡不明確時補 label |
+| 未配置 | `text`（預設，在 Toolbar 脈絡下）／`tertiary`（脈絡不明確時，見下方 affordance 原則；帶字、且同一排已有帶框的帶字鈕時見「三之一」推論「同一排的帶字鈕不混框」） | 通常 icon-only；脈絡不明確時補 label |
 | 已配置 / 啟用 | 維持 variant 不變 + `pressed={true}`（產生 `data-state=on`） | icon-only |
 
 篩選、排序、分組三個圖示（Filter、ArrowUpDown、Layers）在資料表格脈絡下意義唯一，Toolbar 場景通常全程 icon-only。
@@ -197,19 +197,21 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 | Toolbar 的 Filter / Sort / View icons | **text** | Toolbar 是明確的操作區，脈絡已暗示可點 |
 | Table row 的 Edit / Delete | **text** | Row hover + 末端位置已是強線索 |
 | Empty state 的次要 CTA | **tertiary** | 按鈕漂浮在空白中，無脈絡線索 |
-| Dropdown trigger（Sort by ↓）在 Toolbar 內 | **text** | 借用 Toolbar 脈絡 |
+| Dropdown trigger（Sort by ↓）在 Toolbar 內,同一排的帶字鈕都無框 | **text** | 借用 Toolbar 脈絡 |
+| 帶字的 Dropdown trigger 在 Toolbar 內,同一排已有帶框的帶字鈕(行事曆「今天」) | **tertiary**(不帶 `pressed`) | 見下方推論「同一排的帶字鈕不混框」 |
 | Dropdown trigger 獨立出現在 page header | **tertiary** | 沒有 Toolbar 脈絡包覆，需自帶框 |
-| 可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 | **text** | 借用 Toolbar 脈絡 |
+| 可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態(純圖示,或同一排的帶字鈕都無框) | **text** | 借用 Toolbar 脈絡 |
 
 ### 推論
 
 - **同一顆按鈕搬家可能換 variant**：從 empty state 搬進 toolbar → tertiary 變 text。判斷依據不是按鈕本身，是它所處的脈絡
 - **成對出現不等於按鈕群**：Dialog 的 Cancel + Confirm 是兩顆，但 footer 區沒有脈絡暗示，兩顆都需要自帶 affordance——Cancel 仍是 tertiary、Confirm 仍是 primary，不會因為「成對」就變成 text 群組
-- **Toolbar 的工具按鈕群全程 text**：即使其中某顆被提升為 `tertiary` 想要加強可操作性，也要謹慎——它會在一排 text 按鈕中變得突兀。通常寧可全員 text + hover 狀態強化，也不要混合
+- **Toolbar 的工具按鈕群全程 text**(純圖示的工具鈕;帶字鈕在已有帶框帶字鈕的一排見下一條)：即使其中某顆被提升為 `tertiary` 想要加強可操作性，也要謹慎——它會在一排 text 按鈕中變得突兀。通常寧可全員 text + hover 狀態強化，也不要混合
+- **同一排的帶字鈕不混框**(2026-12-03,待辦 BL-191):同一排工具列**已經有**帶框的帶字鈕時(行事曆「今天」= `tertiary`,`../../components/Calendar/calendar-parts.spec.md`「工具列零件」),後加的帶字鈕 —— 包括開下拉選單的「來源 ▾」—— 跟著帶框(`tertiary`);純圖示的工具鈕(‹ ›、篩選圖示)維持 `text`。理由是上一條「不要混合」落在帶字的鈕上:同一排帶字的鈕有的有框、有的沒有,沒框的那顆會被讀成標籤(本節「判斷標準」:`text` 按鈕「會被當成純文字標籤看不見」)。只在同一排**已有**帶框帶字鈕時適用;整排帶字鈕都無框時照「常見應用」表 `text`。開下拉選單的鈕不是切換鈕,不帶 `pressed`(行事曆「來源」,BL-198)。外部對照只到「同一排一致」:Fluent 2「When there are many available minor actions, use the outline, subtle, or transparent appearances on all buttons to avoid a busy layout.」(<https://fluent2.microsoft.design/components/web/react/core/button/usage>);「帶字帶框、圖示無框」這個分法沒有查到外部一手出處,是本 DS 由上一條推出。來源:AI 建議、user 2026-12-02 採納(「按鈕問題照你建議」,條件「規格要改的話要確保與現行的所有按鈕排列規則都沒有衝突才改」);逐條核對(23 列)見 `governance/planning/2026-12-04-bl191-toolbar-button-crosscheck.md`(待辦 BL-191)
 
 ### 反例
 
-❌ **Toolbar 內用 tertiary 加強「可操作性」**
+❌ **Toolbar 內的純圖示工具鈕用 tertiary 加強「可操作性」**(帶字鈕在已有帶框帶字鈕的一排見上方推論「同一排的帶字鈕不混框」)
 ```
 [🔽 tertiary] [👁 tertiary]  [+ New (primary)]  [⋯]
 ```

@@ -26,6 +26,9 @@
  *        (任何 popper / listbox / dialog = 本 edit 開的浮層 —— 連裝著它的 Dialog 也算);並存對話框的守衛 (3) 也是(自己以外的任何一個 dialog)。
  *        判準收成一支:`lib/composite-field-focus.ts` `useOwnTreeEvents` —— 以**元件樹**認(這一下事件有沒有經過這個元件,含 portal 出去的零件;
  *        同 Radix DismissableLayer 判斷「按在這一層裡」)。同日第一版是「按在不裝著這個欄位的那一層上」,另一個欄位的「+N」卡被算成自己的(獨立審查實測,K-foreign-card)。
+ *   2026-12-03(BL-214):消費端裝到範圍內最新的 Radix(popover 1.3.1 把點外關閉延到 click 才判)時 N-third-layer / N-detail-menu 紅 ——
+ *        到 click 時第三層選單已經選完關掉,「按在哪一層」照當下認就認不到。改成照按下那一刻認(`lib/overlay-nesting.ts` `pressChains`);
+ *        突變 nesting-judged-at-click 只在延後判的樹上紅(`--root=` 指到 `scripts/ds-range-latest-root.mjs` 建的樹;CI verify-browser-range-latest)。
  *
  * ── 判定表(列名 = <種類>-<宿主>-<欄位>-<動作>)──
  *   D-<宿主>-<欄位>-blank  開欄位的彈出層 → 點宿主空白處(標題列文字)→ 彈出層關、宿主不關
@@ -64,6 +67,8 @@
  *   node scripts/overlay-nested-dismiss-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;基準與覆蓋率靜態驗只在第 0 片)
  *   node scripts/overlay-nested-dismiss-invariant.mjs --selftest --lanes=<n>       突變分 n 條 lane 並行(每條一個瀏覽器;預設 2)
  *   node scripts/overlay-nested-dismiss-invariant.mjs --selftest --only=<id>[,<id>]  除錯:只跑這幾個突變(不算 selftest 通過)
+ *   node scripts/overlay-nested-dismiss-invariant.mjs --selftest --version-dependent --root=<樹>  基準 + 只跑「該紅哪幾列取決於這棵樹的 Radix 版本」的突變
+ *        (versionDependent;CI verify-browser-range-latest 在範圍內最新依賴的樹上跑:鎖檔樹上它們一列都不紅,完整 selftest 證不到它們會紅)
  *   node scripts/overlay-nested-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
 import {
@@ -81,6 +86,7 @@ import {
   makeDriver,
   mountHarness,
   mutantFor,
+  radixOverlayVersions,
   replaceOnce,
   resolveSourceRoot,
 } from './lib/ds-source-harness.mjs'
@@ -89,10 +95,15 @@ const SELFTEST = process.argv.includes('--selftest')
 /** 「應該關掉」的列最多等多久(關了就提早往下;見 runChecks 的 closedWithin) */
 const CLOSE_GRACE_MS = 3000
 const SOURCE_ROOT = resolveSourceRoot()
+/** 這棵樹的 Radix 浮層版本與 Popover 是否延到 click 才判點外(決定 nesting-judged-at-click 該紅哪幾列;解析不到 = 儀器失效,見主流程) */
+const RADIX = radixOverlayVersions(SOURCE_ROOT)
 /** `--lanes=<n>`(selftest):突變分 n 條 lane 並行,每條一個瀏覽器(同 escape-and-focus-contract-invariant.mjs)。判定只跑一趟,不受影響。 */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 2) || 2)
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
+/** `--version-dependent`(selftest):基準 + 只跑 versionDependent 的突變(該紅哪幾列由這棵樹量到的 Radix 行為決定)。覆蓋率由完整 selftest 驗,這一趟不驗 */
+const VERSION_DEPENDENT = process.argv.includes('--version-dependent')
+if (VERSION_DEPENDENT && (ONLY || process.argv.some((a) => a.startsWith('--shard=')))) { console.error('✗ --version-dependent 不與 --only / --shard 併用'); process.exit(2) }
 /**
  * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === k 的那一片。CI 把對照組拆成 n 片平行跑
  * (ci.yml verify-browser-nested-dismiss 的 matrix;同 escape-and-focus-contract-invariant.mjs):各片各自驗「每個突變剛好紅它的 expectRed」;
@@ -180,7 +191,7 @@ const MUTANTS = [
     what: 'PopoverContent 不認「從這一層開出來的那一層」(2026-11-24 前:產品畫在清單元件樹外的詳情,打開就關清單、點詳情也關清單)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['N-detail-focus', 'N-detail-click', 'N-third-layer', 'N-detail-menu', 'N-esc', 'N-list-blank'],
-    apply: (src) => replaceOnce(src, /if \(isInChildLayer\(contentRef\.current, e\.detail\.originalEvent\.target\)\) \{ e\.preventDefault\(\); return \}/, ''),
+    apply: (src) => replaceOnce(src, /if \(isInChildLayer\(contentRef\.current, e\.detail\.originalEvent\)\) \{ e\.preventDefault\(\); return \}/, ''),
   },
   {
     id: 'nesting-any-layer',
@@ -193,14 +204,14 @@ const MUTANTS = [
       'P-sort-blank', 'P-sort-next', 'P-filter-blank', 'P-filter-next', 'K-foreign-card',
       'N-foreign-later', 'N-list-blank', 'N-reanchored-earlier',
     ],
-    apply: (src) => replaceOnce(src, /while \(layer && layer !== own && !seen\.has\(layer\)\) \{/, 'if (layer && layer !== own) return true\n  while (false) {'),
+    apply: (src) => replaceOnce(src, /if \(record === own\) return false\n {4}if \(record\.order <= own\.order\) return false/, 'return record !== own'),
   },
   {
     id: 'nesting-no-order',
     what: '只看錨點、不看先後(先開著、後來被改錨到清單某一列上的浮層被當成清單的子層)',
     file: 'lib/overlay-nesting.ts',
     expectRed: ['N-reanchored-earlier'],
-    apply: (src) => replaceOnce(src, /if \(layer\.order <= own\.order\) return false/, ''),
+    apply: (src) => replaceOnce(src, /if \(record\.order <= own\.order\) return false/, ''),
   },
   {
     id: 'nesting-no-anchor',
@@ -216,6 +227,16 @@ const MUTANTS = [
     file: 'lib/overlay-nesting.ts',
     expectRed: ['N-third-layer', 'N-detail-menu'],
     apply: (src) => replaceOnce(src, /layer = layerContaining\(anchor\)\n/, 'layer = null\n'),
+  },
+  {
+    id: 'nesting-judged-at-click',
+    what: '「按在哪一層」照判的那一刻認、不照按下那一刻(Radix popover 1.3 起點外關閉延到 click 才判:第三層選單選完一項已經關掉,目標不在任何一層 → 清單被關)',
+    file: 'lib/overlay-nesting.ts',
+    // 只有延到 click 才判的 Radix 分得出兩者:鎖檔的 popover 1.1.15 在 pointerdown 當下判,同一個突變在那棵樹上一列都不紅;
+    // 範圍內最新版那棵樹(scripts/ds-range-latest-root.mjs)上紅這兩列(2026-12-03 BL-214 實測,報告 select-calendar-impl.md)
+    versionDependent: true,
+    expectRed: RADIX.deferOutside ? ['N-third-layer', 'N-detail-menu'] : [],
+    apply: (src) => replaceOnce(src, /pressChains\.get\(event\) \?\? chainOf\(event\.target\)/, 'chainOf(event.target)'),
   },
   {
     id: 'nesting-dropdown-unregistered',
@@ -986,7 +1007,8 @@ try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })
   const page = await context.newPage()
-  const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
+  if (RADIX.deferOutside == null) throw new InstrumentError(`這棵樹解析不到 @radix-ui/react-popover 的發行檔(${RADIX.popover ?? '沒有'}),判不出點外關閉何時判`)
+  const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${RADIX.popover} / react-dismissable-layer ${RADIX.layer};點外關閉${RADIX.deferOutside ? '延到 click 才判' : '按下當下判'})`
   if (!SELFTEST) {
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
     report(result)
@@ -1012,7 +1034,7 @@ try {
       contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     } else console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
-    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
+    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS)
       .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
@@ -1059,7 +1081,7 @@ try {
       if (phantom.length) problems.push(`突變的 expectRed 寫了不是契約列的 ${phantom.join(' / ')}(列名改了沒跟上,或把對照列當契約)`)
     }
     if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
-    else if (!SHARD) {
+    else if (!SHARD && !VERSION_DEPENDENT) {
       const uncovered = contractIds.filter((id) => !covered.has(id))
       if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     }
@@ -1068,7 +1090,9 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(SHARD
+      console.log(VERSION_DEPENDENT
+        ? `\n✓ selftest(版本相依):基準全綠,${RUN.map((m) => `${m.id} 紅 [${m.expectRed.join(', ') || '無'}]`).join(';')}(這棵樹 popover ${RADIX.popover}、${RADIX.deferOutside ? '延到 click 才判點外' : '按下當下判點外'});其餘突變由完整 selftest 驗`
+        : SHARD
         ? `\n✓ selftest 第 ${SHARD.k + 1} / ${SHARD.n} 片:${RUN.length} 個根因突變各自剛好紅了該紅的列,對照列全程綠(${contractIds ? `全部 ${MUTANTS.length} 個突變的 expectRed 涵蓋契約 ${contractIds.length} 條` : '基準與契約覆蓋在第 0 片驗'};其餘片在 CI 同一個 matrix 的另一格跑)`
         : `\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
     }

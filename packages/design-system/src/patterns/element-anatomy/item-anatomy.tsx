@@ -24,8 +24,8 @@ export interface InlineActionConfig {
   /** aria-label,同時作為 tooltip 來源 */
   label: string
   /**
-   * 點擊 handler。可選接收 React 事件物件——有需要時可呼叫 `stopPropagation()` 避免
-   * 事件冒泡到父層(例如 Select 清除按鈕在 popover trigger 內,不想觸發 popover open)。
+   * 點擊 handler。可選接收 React 事件物件。**不要呼叫 `stopPropagation()`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層
+   * 「點外面關閉」會失效);父層不想接到這一下,由父層自己略過(`lib/pointer-press.ts` `pressLandedOnInner`,例:`FIELD_TRIGGER_OWN_CLICK`)。
    */
   onClick: (e?: React.MouseEvent<HTMLButtonElement>) => void
 }

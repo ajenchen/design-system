@@ -163,7 +163,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 |---|---|---|
 | 位置 | 產品動作在前、移除鈕在列的最尾端;都是 FileItem `actions` 插槽的直接子元素(多顆用 Fragment 並列,不另包一層),間距 `gap-2` | `../FileItem/file-item.tsx` `actions` 那一層(`inline-flex items-center gap-2`);`../../patterns/element-anatomy/inline-action.spec.md`「多個 Inline Action 並排」間距 |
 | 尺寸與類別 | 每一顆 `Button iconOnly variant="text" size="xs"`(24),與移除鈕同一類 | `../FileItem/file-item.spec.md`「Actions」表(兩 mode 都是 Button xs);inline-action.spec.md「Row action 絕對值 cap」≤ 24、「Same-row consistency rule」同一列不混用 |
-| 點了不搶整列 | FileItem 的 `actions` 那一層自己擋(`stopPropagation`),產品不必自己擋 | `../FileItem/file-item.tsx` `actions` 那一層的註解(2026-09-24) |
+| 點了不搶整列 | FileItem 整列略過落在 `actions` 那一層上的點擊(2026-12-04 前是那一層擋冒泡;擋冒泡會讓別的浮層「點外面關閉」失效,BL-214),產品不必自己擋 | `../FileItem/file-item.tsx` `FILE_ITEM_OWN_CLICK` 與 `actions` 那一層的註解(2026-09-24) |
 | 讀屏名稱 | `aria-label` 帶檔名(「下載 report.pdf」),多列才分得出是哪一個檔 | `../FileItem/file-item.spec.md`「A11y 預設」Action button labels |
 | 鍵盤 | 有任何一列有產品動作,清單就是一個 Tab 停靠點(與有 `onRemove` 時相同);`→` 依序走這一列的產品動作、再到移除鈕 | 本檔「A11y 預設 › 檔案清單鍵盤」 |
 | 沒有動作的列 | 回傳 `null`(例:上傳中的檔還不能下載);只要還有一列有動作,清單仍是一個停靠點 | — |

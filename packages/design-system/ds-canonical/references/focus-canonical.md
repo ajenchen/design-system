@@ -414,7 +414,7 @@ RANGE-END(定)2026-11-27,user 原話(逐字,問句;⏎ = 原文換行):「那為
 
 ### C 類為什麼是「從自己往上」而不是「往上」
 
-同一次對照又撞到第二面牆:`combobox.tsx:684`、`time-picker.tsx:420` 這兩行,
+同一次對照又撞到第二面牆:`combobox.tsx:684`、`time-picker.tsx:423` 這兩行,
 **元素本身就是那圈欄位外框**(`fieldWrapperStyles` + `focus-within:!border-primary`)。
 `:focus-within` 在元素自己取得焦點時也會命中,所以它們其實**有畫**,只是用邊框轉色而不是外框。
 寫成「往上找祖先」會把這種情況判成無承擔者 —— 但它是全 Field 家族觸發器的標準寫法。

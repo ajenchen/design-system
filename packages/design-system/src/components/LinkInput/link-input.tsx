@@ -250,7 +250,7 @@ export const LINK_INPUT_EDIT_ENTRY_ATTR = 'data-link-edit-entry'
  * 依據 `patterns/element-anatomy/inline-action.spec.md` 實例表「DataTable body cell internal — 檢視態滑過才出現的動作」。
  */
 export interface LinkInputViewEditAction {
-  /** 按下「編輯連結」:宿主決定怎麼進編輯(DataTable 連結格 = `onRequestEdit`)。鈕自己 stopPropagation,不讓宿主的點擊規則再處理一次 */
+  /** 按下「編輯連結」:宿主決定怎麼進編輯(DataTable 連結格 = `onRequestEdit`)。鈕帶 `data-link-edit`、不擋冒泡(BL-214);宿主的點擊規則認它略過、不再處理一次 */
   onClick: () => void
   /** 只在這個群組滑過 / 鍵盤焦點時出現(宿主元素要帶 `group/<名>`;瞬間出現不淡入)。不給 = 一直顯示 */
   revealGroup?: ItemSuffixHoverGroup
@@ -520,7 +520,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
                 iconOnly
                 startIcon={Pencil}
                 aria-label={viewEditAction.ariaLabel ?? t('link-input', 'editLink', '編輯連結')} // i18n-allow: DS default inline-action label(同編輯態那顆鉛筆,同一個鍵)
-                onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}
+                data-link-edit="" onClick={() => viewEditAction.onClick()} // 不擋冒泡(BL-214):外層要略過的自己認 data-link-edit(DataTable 格 CELL_OWN_CLICK)
               />
             </ItemSuffix>
           )}

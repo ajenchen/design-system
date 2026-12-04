@@ -418,7 +418,8 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
   return (
     <button
       type="button"
-      onClick={(e) => { e.stopPropagation(); onRemove() }}
+      // 不擋冒泡(BL-214,同 Tag ×):宿主自己略過(觸發欄位 lib/pointer-press.ts FIELD_TRIGGER_OWN_CLICK 認 data-collection-remove)
+      onClick={() => onRemove()}
       data-collection-remove
       // 讀屏名稱:I18nProvider `people-picker.remove` → DS 預設(只換字的來源;× 的出現條件照 people-picker.spec.md §D)
       aria-label={t('people-picker', 'remove', (name: string) => `移除 ${name}`)(label)}

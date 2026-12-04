@@ -20,7 +20,7 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 | `CalendarCreateButton` | `Button primary sm` + Plus「新事件」 | 按了呼叫 `onCreateEvent`;明示 `hideCreate` 時不畫 |
 
 - **預設排法 = 拆零件前的長相,不另訂排法**:不傳 `toolbar` 時 Calendar 畫 左〔‹〕〔今天〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕(`../../patterns/action-bar/action-bar.spec.md:109` 標題在左、按鈕靠右;同檔 `:121` primary 在業務層最右)。
-- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose,見「工具列」「外殼」)—— 產品只決定放哪些零件、加哪些自己的按鈕(篩選、⋮、來源…)、拿掉哪些;加進來的按鈕照 `../../patterns/action-bar/action-bar.spec.md` 選 variant 與排序(可配置資料操作的 variant 見該檔「可配置資料操作」表、「脈絡暗示可點」表與「Variant 選擇 narrow scope」表;範例裡只有圖示的篩選 = `text` + `pressed`;帶字的「來源 ▾」(開下拉選單的鈕)= `tertiary`(Button 預設)、不帶 `pressed` —— AI 建議、user 2026-12-02 採納,逐字「按鈕問題照你建議」(BL-191;經過見 BL-198);工具列帶字下拉鈕的通用規則(該檔「常見應用」表與「Variant 選擇 narrow scope」表互斥)待 BL-191,改之前先查與現行所有按鈕排列規則都不衝突;全域溢出放最右)。範例 `calendar.stories.tsx`「工具列由產品自己組:任務篩選與更多」(下游 BL-094 的工具列插槽需求)。
+- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose,見「工具列」「外殼」)—— 產品只決定放哪些零件、加哪些自己的按鈕(篩選、⋮、來源…)、拿掉哪些;加進來的按鈕照 `../../patterns/action-bar/action-bar.spec.md` 選 variant 與排序(可配置資料操作的 variant 見該檔「可配置資料操作」表、「脈絡暗示可點」表與「Variant 選擇 narrow scope」表;範例裡只有圖示的篩選 = `text` + `pressed`;帶字的「來源 ▾」(開下拉選單的鈕)= `tertiary`(Button 預設)、不帶 `pressed` —— AI 建議、user 2026-12-02 採納,逐字「按鈕問題照你建議」(BL-191;經過見 BL-198);通用規則 = 該檔「三之一」推論「同一排的帶字鈕不混框」(同一排已有帶框的「今天」→ 帶字鈕跟著帶框,純圖示鈕維持 `text`;2026-12-03 BL-191);全域溢出放最右)。範例 `calendar.stories.tsx`「工具列由產品自己組:任務篩選與更多」(下游 BL-094 的工具列插槽需求)。
 - **「新事件」照舊二擇一**:`onCreateEvent` 或 `hideCreate`(「日期格與事件方塊:可點或唯讀」【維持 U1】)。產品要「新增 ▾」選單(先選活動 / 任務)時明示 `hideCreate`、在自己組的工具列放開選單的按鈕;DS 給的是最通用的單一入口 —— user 2026-12-01(逐字,BL-127):「其實我覺得兩種情況應該都有可能發生，取決於產品，但這個其實也跟上面提出此類工具列要能夠客製化是息息相關的，若可以客製化，我們就是提供一個一組最通用的工具按鈕 然後消費者可以自行增刪改」。範例「多個來源:會議、任務與公司活動」。
 - **零件只能放在 `<Calendar toolbar>` 裡**(讀的是那一個行事曆的期間、檢視與字串),放在外面開發期直接報錯。
 - 世界級:FullCalendar 工具列由產品排「An object can be supplied with properties `start/center/end` or `left/center/right`.」,內建按鈕名 title / prev / next / today / 檢視名(<https://fullcalendar.io/docs/headerToolbar>);React Big Calendar 整條工具列可換成產品的元件 `toolbar: MyToolbar,`,工具列收 `view` / `views` / `label` / `onNavigate` / `onView`(<https://github.com/jquense/react-big-calendar/blob/master/src/Calendar.js>、<https://github.com/jquense/react-big-calendar/blob/master/src/Toolbar.js>);表格那一邊 MUI X Data Grid「You can use the Toolbar and various other Data Grid components when you need to customize the toolbar.」(<https://mui.com/x/react-data-grid/components/toolbar/>)。
@@ -74,8 +74,32 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 - `defaultView` 預設 = **第一個沒停用的**(2026-12-01 前 = `views[0]`);`view` / `defaultView` 指到停用的項目 → 開發期警告、畫第一個沒停用的(停用項不得是目前的值,同 SegmentedControl 契約)。週檢視星期列的日期鈕只在日檢視沒停用時才是按鈕。
 - 範例「檢視先開一種:週 / 日即將推出」;機械 `scripts/disabled-reason-invariant.mjs` CAL-*。
 
+## 導覽小月曆(BL-182)
+
+行事曆頁側欄的小月曆 `CalendarDateNavigator`:點某一天 → 主行事曆換到含那天的期間、檢視種類不變;‹ › 只翻小月曆自己。user 2026-12-02 三題(逐字收在 `governance/backlog/items.json` BL-182 `source`):Q1 甲 只標一天、Q2 不標有事件的日子、Q3 放產品自己的左欄;user 2026-12-02「mini calendar如何跟 date picker的選單 SSOT」。研究正本 `governance/planning/2026-12-02-mini-calendar-research.md`。
+
+| 部位 | 規則 |
+|---|---|
+| 格子 | = `DateGrid` `mode="single"`,DatePicker 選單同一張(`../DateGrid/date-grid.spec.md`):格子長相、今天、鄰月日子、鍵盤(方向鍵移焦點、Enter / 空白鍵 = 點那天)、讀屏、月份標題與星期列的語系全照它,零件不另寫字串、間距或顏色 |
+| 標哪一天 | 只標 `referenceDate`(DateGrid 的選中長相);不標整段期間、不標有事件的日子 |
+| 點一天 | 呼叫 `onReferenceDateChange(那天)`(必填,M23(f));產品交給 `<Calendar referenceDate>`。再點已選的那天照樣交出去(同 DatePicker 單日「再選已選日」BL-041) |
+| 顯示哪個月 | 零件自己的狀態:‹ › 只翻它;`referenceDate` 換到別的月時跟著換(主行事曆按了 ‹ › / 今天、或在小月曆點了鄰月的日子) |
+| 語系 / 週起始日 / 今天 | `locale` / `weekStartsOn` / `today` 與 `<Calendar>` 同名同義,產品傳同一份;讀屏名稱 `aria-label`,不傳 = I18nProvider `calendar.dateNavigator` →「日期導覽」 |
+| 放哪、多寬 | 放 Calendar 產品自己的左欄(user 2026-12-02 Q3),範例「側欄:導覽小月曆與來源」(左欄小月曆在上、來源清單在下)。**欄寬至少 `--sidebar-width`(240),由小月曆撐開**:零件的自然寬 = DateGrid 單月 inline 的寬,實量標準密度 244、寬鬆密度 272,欄 = 這個寬 + 右側分隔線 1(245 / 273),格子維持 28×28 / 32×32 正圓、欄與小月曆都沒有橫向溢出(2026-12-04 兩種密度實量)。依據:`../DateGrid/date-grid.spec.md:355`「day cell 固定」、`:462`「容器(Popover / parent)以內容寬呈現」,與 BL-182 研究 `governance/planning/2026-12-02-mini-calendar-research.md:72`「在不縮格子的前提下解」;欄寫死 240 時每格被擠成 27.28 寬(圓變橢圓),寬鬆密度就算拿掉內距也要 248,只改內距收不了。欄裡的來源清單寫 `w-0 min-w-full`(不撐寬欄、再撐滿欄寬),長名稱照列的規則截斷。左欄的寫法照 `../Sidebar/sidebar.spec.md` 路徑 A 的程式給法(`SidebarProvider` + 選單零件、不放 `<Sidebar>` 外框),但這一欄不是頁內子頁選單,外層是一般容器 `<div>`、不套 `<nav>`;`:730`「子元件應完全自適應 Sidebar 寬度」管的是 `<Sidebar>` 的子元件,這一欄不是 `<Sidebar>` |
+
+- 世界級:Google 日曆「Use the small calendar in the top left corner to select a date.」(<https://support.google.com/calendar/answer/6110849?hl=en&co=GENIE.Platform%3DDesktop>);MUI X Scheduler MiniCalendar 點日 `store.goToDate`、只標主檢視那一天、‹ › 只翻自己(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/mini-calendar/MiniCalendar.tsx>);Outlook 網頁版「Use the calendar in the folder pane on the left to go from one date to another.」(<https://support.microsoft.com/en-us/outlook/calendar-in-outlook-web-app>)。
+- 不是 `<Calendar mini>` 參數(Calendar 是自建事件格,小月曆是 DayPicker 格,一個參數切兩套 DOM,過不了 M21 第 1 題),也不公開 DateGrid 讓產品自己組(DateGrid 是 internal,`../DateGrid/date-grid.spec.md`「定位」)【AI 推導,研究 4-3】。
+- 命名三重測試【AI 推導】:
+
+  | 名字 | ① 既有 DS 詞彙 | ② 世界級 | ③ 同字別義 |
+  |---|---|---|---|
+  | `CalendarDateNavigator` | Calendar 子零件 = 元件名 + 部位(`CalendarTitle`、`CalendarEventSourceItem`);`CalendarNavigation`(‹ 今天 ›)同樣是「把主行事曆帶到別的日期」,同義 | Outlook「Date Navigator」(<https://support.microsoft.com/en-US/outlook/calendar/turn-on-or-off-week-numbers-in-month-view-and-the-date-navigator-for-outlook>);Cron「mini month navigator」(<https://www.cron.com/changelog>) | 不用 `Mini*`:DS 原始碼裡 `Mini*` 只在 Sidebar 指收合細列 |
+  | `referenceDate` / `onReferenceDateChange` / `locale` / `weekStartsOn` / `today` | `<Calendar>` 同名參數(同一份值傳兩處) | — (DS 內部參數名,② 以既有 Calendar 參數為準) | 無 |
+
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `calendar.spec.md`
 - `checkbox.spec.md`
+- `sidebar.spec.md`

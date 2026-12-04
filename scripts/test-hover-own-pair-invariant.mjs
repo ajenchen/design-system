@@ -21,7 +21,8 @@ import { fileURLToPath } from 'node:url'
 import { CALENDAR_BEFORE_026D5788, evaluateTree, loadTable, scanSource, selftest, verdictOf } from './hover-own-pair-invariant.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const CAL_REL = 'packages/design-system/src/components/Calendar/calendar.tsx'
+// 2026-12-03 BL-018:MonthEventPiece(有時段列那一組透明底配對)由 calendar.tsx 逐字拆到 calendar-event-piece.tsx;下列「calendar.tsx」的說法指的是這一段
+const CAL_REL = 'packages/design-system/src/components/Calendar/calendar-event-piece.tsx'
 const table = loadTable()
 let passed = 0
 const check = (label, fn) => { fn(); passed++; console.log(`✓ ${label}`) }

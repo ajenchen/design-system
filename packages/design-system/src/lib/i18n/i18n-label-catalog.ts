@@ -97,6 +97,7 @@ export interface I18nLabelCatalog {
     allDay: string
     allDayCell: (fullDate: string, eventCount: number) => string
     create: string
+    dateNavigator: string
     day: (fullDate: string, eventCount: number) => string
     dayGrid: (title: string) => string
     dayNext: string
@@ -113,6 +114,7 @@ export interface I18nLabelCatalog {
     detailTitle: string
     event: (title: string, when: string, allDay: boolean) => string
     goToDay: (fullDate: string) => string
+    goToWeek: (week: number) => string
     grid: (monthTitle: string) => string
     more: (fullDate: string, count: number) => string
     moreListClose: string

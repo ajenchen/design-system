@@ -1,6 +1,7 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
+import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
@@ -1642,9 +1643,10 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 不包 useCallback:每次 render 都要讀最新的選取 / 展開 / 子步驟結構(activate 讀的是同一輪的值),
     // 它只掛在這一列的一個 DOM 節點上(同 TreeView 的 handleKeyDownCapture)。
     const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+      // 展開箭頭自己開合(handleChevronClick),列略過它 —— 2026-12-04 前箭頭與列都擋冒泡,擋了頁面上別的非 modal 浮層「點外面關閉」會失效(BL-214)
+      if (pressLandedOnInner(e, '[data-tree-chevron]')) return
       onClick?.(e)
       if (e.defaultPrevented || disabled) return
-      e.stopPropagation()
       // 焦點:點在列上 → 列拿到焦點(roving tabindex 的停靠點跟著搬);
       // 點在列上的按鈕(或對它按 Enter 合成的 click)→ 焦點留在那顆按鈕上,不搶(總帳 B9)。
       const fromActionCell = (e.target as HTMLElement).closest('[data-tree-actions]')
@@ -1668,8 +1670,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     }
 
     const handleChevronClick = React.useCallback(
-      (e: React.MouseEvent) => {
-        e.stopPropagation()
+      () => {
         if (disabled) return
         // 箭頭每點一下就開合一次(spec「Chevron 的特殊性」);也讓緊接著點文字不被當成同一列的連點
         noteChevronClick()
@@ -1720,6 +1721,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
             tabIndex={-1}
             aria-label={isExpanded ? t('tree-view', 'collapse', '收合') : t('tree-view', 'expand', '展開')} // i18n-allow: DS 預設(I18nProvider tree-view 可換)
             aria-expanded={isExpanded}
+            data-tree-chevron=""
             onClick={handleChevronClick}
             // 展開 / 收合的旋轉是狀態切換的動畫,不是滑過回饋 → 保留(motion.spec.md「hover 回饋不做過渡」只管滑過;
             // 滑過底色與圖示色由 ItemInlineActionButton 瞬間切換)。時長與曲線跟子項的高度動畫同一份(disclosureIndicatorMotion,
