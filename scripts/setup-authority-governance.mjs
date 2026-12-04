@@ -25,16 +25,23 @@ export const AUTHORITY_DEPENDENCY_SETUP_COMMAND = 'node scripts/setup-authority-
 export const AUTHORITY_RUNTIME_VERIFY_COMMAND = 'node scripts/setup-authority-governance.mjs --verify-runtime'
 export const AUTHORITY_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const DEPENDENCY_AUTHORITY_PATHS = Object.freeze([
+// 安裝不得改到的兩類檔,住處不同:安裝輸入屬於「被安裝的那棵樹」,安裝程式屬於「正在跑的這份治理程式」。
+// 平常兩者是同一棵樹;`--root=<參考樹>` 時不是 —— 程式是 HEAD 的,參考樹可以是任何舊 commit,
+// 舊樹裡沒有之後才加的程式檔(2026-12-04 PR #187:BL-217 加了 npm-registry-mirror.mjs,參考建置對 main 樹抓它 → ENOENT,
+// 「Build the reference (main) Storybook」0 分鐘紅)。參考樹整棵 git 可見工作樹另由 afterStage 的指紋守。
+export const DEPENDENCY_INSTALL_INPUT_PATHS = Object.freeze([
   'package.json',
   'package-lock.json',
   '.npmrc',
+])
+export const DEPENDENCY_PROGRAM_PATHS = Object.freeze([
   'scripts/setup-authority-governance.mjs',
   'scripts/lib/governance-dependency-bootstrap.mjs',
   'scripts/lib/npm-registry-mirror.mjs',
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/worktree-fingerprint.mjs',
 ])
+const DEPENDENCY_AUTHORITY_PATHS = Object.freeze([...DEPENDENCY_INSTALL_INPUT_PATHS, ...DEPENDENCY_PROGRAM_PATHS])
 const AUTHORITY_PATHS = Object.freeze([
   ...DEPENDENCY_AUTHORITY_PATHS,
   'scripts/ensure-playwright-browsers.mjs',
@@ -143,9 +150,15 @@ export async function runAuthorityDependencySetup({
   runner = spawnSync,
   runtimeFactory,
   vulnerabilityPolicy = 'enforce',
+  programRoot: requestedProgramRoot = ROOT,
 } = {}) {
   const root = realpathSync(resolve(requestedRoot))
+  const programRoot = realpathSync(resolve(requestedProgramRoot))
   const callerWorktree = captureGitVisibleWorktree(root)
+  // 裝自己這棵樹:輸入與程式同處,整份清單交給 bootstrap(與修前逐位元相同)。
+  // 裝別棵樹(--root):bootstrap 只守那棵樹的安裝輸入,程式檔在它真正所在的 programRoot 守。
+  const foreignTree = root !== programRoot
+  const programSnapshot = foreignTree ? authoritySnapshot(programRoot, DEPENDENCY_PROGRAM_PATHS) : null
   return runVerifiedGovernanceDependencyBootstrap({
     root,
     platform,
@@ -154,7 +167,7 @@ export async function runAuthorityDependencySetup({
     runner,
     vulnerabilityPolicy,
     ...(runtimeFactory ? { runtimeFactory } : {}),
-    authorityPaths: DEPENDENCY_AUTHORITY_PATHS,
+    authorityPaths: foreignTree ? DEPENDENCY_INSTALL_INPUT_PATHS : DEPENDENCY_AUTHORITY_PATHS,
     expectedNpmrcLines: GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
     errorPrefix: 'GOV-AUTHORITY-SETUP-001',
     validateRoleRepository(authorityRoot) {
@@ -167,6 +180,7 @@ export async function runAuthorityDependencySetup({
     },
     afterStage({ index }) {
       assertGitVisibleWorktreeUnchanged(root, callerWorktree, { label: `authority dependency stage ${index + 1}` })
+      if (programSnapshot) assertAuthoritySnapshot(programRoot, programSnapshot)
     },
   })
 }

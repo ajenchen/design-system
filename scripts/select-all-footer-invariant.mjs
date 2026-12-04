@@ -43,6 +43,13 @@
  * 不排除的話這支會誤判:按下全選後勾選數 1→5、選項數 6,`已全選` 恆 false,於是判成
  *「全選狀態沒變標籤卻變了」—— 實測過(不限 story 未修版當場紅)。
  *
+ * **停用的選項也不算選項**(2026-12-04):停用選項點不到、全選也不勾它(select-menu.spec.md「邊界案例」Disabled option
+ * 「Enter / click 不觸發 onChange」;select-menu.tsx `selectableOptions` = 選項去掉 `disabled`,全選與標籤都只看它)。
+ * 判準用 cmdk 掛在選項上的 `aria-disabled="true"`(帶 `disabledReason` 的停用選項方向鍵停得到,一樣掛),
+ * 同 Command 自己的「可選選項」判準(command.tsx `SELECTABLE_OPTION_SELECTOR`)。不排除的話:PeoplePicker「停用某位成員」
+ *(BL-059,多人那格 6 位裡 1 位停用)按全選後勾選數 2→5、選項數 6,同樣誤判成「全選狀態沒變標籤卻變了」——
+ * PR #187 CI run 47259545977「multi-select footer」紅的就是這一格(本機同一份建置重現;修後同一格綠)。
+ *
  * 對照組(兩組,都必須紅才算這支的綠燈有意義):
  *   `--selftest`              把按鈕的字釘死不讓它跟著狀態變 → 標籤/狀態那條必須紅。
  *   `--selftest-unrestricted` 把「不限」列的記號拔掉(等同回到沒排除的舊版)→ 排除那條必須紅。
@@ -123,7 +130,8 @@ const PROBE = () => {
     const rows = [...root.querySelectorAll('[role="option"]')]
     if (!rows.length) continue
     // 「不限」那列表達「不設限」,不是可被全選涵蓋的選項 → 踢出分母(檔頭「不限那列不算選項」)
-    const options = rows.filter((o) => !o.hasAttribute('data-unrestricted'))
+    // 停用的選項(含帶原因的)全選也勾不到 → 一樣踢出分母(檔頭「停用的選項不算選項」)
+    const options = rows.filter((o) => !o.hasAttribute('data-unrestricted') && o.getAttribute('aria-disabled') !== 'true')
     if (!options.length) continue
     const checked = options.filter((o) => o.querySelector('[data-state="checked"]')).length
     // 幾何:按鈕左緣必須貼齊列的前緣。列的前緣 = 外層 border-box 左 + border + padding + 內層 padding
@@ -146,7 +154,8 @@ const PROBE = () => {
       已全選: checked === options.length,
       勾選數: checked,
       選項數: options.length,
-      不限列: rows.length - options.length,
+      不限列: rows.filter((o) => o.hasAttribute('data-unrestricted')).length,
+      停用列: rows.filter((o) => !o.hasAttribute('data-unrestricted') && o.getAttribute('aria-disabled') === 'true').length,
       是真按鈕: button.tagName.toLowerCase() === 'button',
       在Tab序: button.tabIndex >= 0 && !button.disabled,
       有aria_pressed: button.hasAttribute('aria-pressed'),
