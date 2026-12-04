@@ -71,6 +71,9 @@ export async function startFakeNpmMirror({
   endpoints = {},
   rewriteTarballs = true,
   onRequest = null,
+  // 伺服器關閉閒置 keep-alive 連線的毫秒數(Node 預設 5000)。測試把它調短,用來重現「事件迴圈被 spawnSync 卡住時,
+  // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/test-verified-exact-npm-runtime.mjs)。
+  keepAliveTimeoutMs = null,
 } = {}) {
   if (!pathPrefix.startsWith('/') || !pathPrefix.endsWith('/')) throw new Error('fake npm mirror: pathPrefix must start and end with /')
   const forward = { keys: true, attestations: true, advisories: true, ...endpoints }
@@ -234,6 +237,7 @@ export async function startFakeNpmMirror({
   }
 
   const server = tls ? createHttpsServer({ key: tls.key, cert: tls.cert }, handler) : createHttpServer(handler)
+  if (keepAliveTimeoutMs !== null) server.keepAliveTimeout = keepAliveTimeoutMs
   await new Promise((resolvePromise, rejectPromise) => {
     server.once('error', rejectPromise)
     server.listen(port, host, resolvePromise)
@@ -256,7 +260,7 @@ export async function startFakeNpmMirror({
 /**
  * 另開行程跑鏡像(鎖定安裝鏈用 spawnSync,同一個行程裡的伺服器會被卡死):
  *   node scripts/lib/fake-npm-mirror.mjs --config <json>
- * config:{ tls?: { keyPath, certPath }, port?, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?,
+ * config:{ tls?: { keyPath, certPath }, port?, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?, keepAliveTimeoutMs?,
  *          readyFile, requestLog? }。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
  * 上游請求在本行程用內建 fetch;要經代理就以 NODE_USE_ENV_PROXY=1 啟動本行程(CI 直連,不需要)。
  */
@@ -274,6 +278,7 @@ export async function serveFakeNpmMirrorFromConfig(configPath) {
     requireToken: config.requireToken ?? null,
     endpoints: config.endpoints ?? {},
     onRequest: config.requestLog ? (record) => appendFileSync(config.requestLog, `${JSON.stringify(record)}\n`) : null,
+    keepAliveTimeoutMs: config.keepAliveTimeoutMs ?? null,
   })
   writeFileSync(`${config.readyFile}.tmp`, JSON.stringify({ origin: mirror.origin, registry: mirror.registry, signingKey: mirror.signingKey }))
   renameSync(`${config.readyFile}.tmp`, config.readyFile)

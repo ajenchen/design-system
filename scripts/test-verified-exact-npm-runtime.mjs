@@ -45,8 +45,10 @@ import {
   readSystemTrustAnchorsWithoutEnvironment,
   VERIFIED_NODE_TLS_TRUST_ARGS,
   verifiedNpmNodeArgv,
+  verifiedRegistryRequest,
   verifiedRegistryTrustAnchors,
 } from './lib/verified-exact-npm-runtime.mjs'
+import { spawnFakeNpmMirror } from './lib/fake-npm-mirror.mjs'
 import {
   createIsolatedGovernanceNpmEnvironment,
   sanitizeGovernanceBootstrapEnvironment,
@@ -673,6 +675,64 @@ test('stripped environment + probe CA only in the system trust store: bundled-on
     }
   } finally {
     server.close()
+  }
+})
+
+// ── 事件迴圈被卡住後的 registry 讀取(2026-12-04,BL-220 合併前那一層第一次全程跑就紅)──────────────────────────
+// 鎖定安裝鏈:本行程從鏡像下載 npm → spawnSync 跑 npm ci(事件迴圈停住數十秒)→ 本行程讀鏡像 /-/npm/v1/keys。
+// 伺服器在那段時間關掉閒置連線,用戶端收不到通知;共用 keep-alive 池的請求拿到已死的 socket → ECONNRESET / socket hang up,
+// 鏡像公鑰讀不到。鏡像必須是另一支行程(同一支行程裡的伺服器也會被卡住、關不了連線,就重現不出來)。
+// 憑證沿用 CI「Cloud portability gates」那一步產生的探針憑證(本測試不執行 openssl);ca 由測試明確傳入,與系統庫信不信任無關。
+test('registry reads survive a blocked event loop (one connection per request; the pooled control arm must break)', async (t) => {
+  if (!SYSTEM_TRUST_PROBE_DIRECTORY) {
+    t.skip('儀器無法執行:要 CI 產生的探針憑證(GOVERNANCE_SYSTEM_TRUST_STORE_PROBE);本機不算通過')
+    return
+  }
+  const ca = readFileSync(join(SYSTEM_TRUST_PROBE_DIRECTORY, 'ca.pem'), 'utf8')
+  const workDir = realpathSync(mkdtempSync(join(tmpdir(), 'registry-keepalive-')))
+  // 2 秒:伺服器在回應標頭宣告 Keep-Alive: timeout=2,Node 的 agent 才會把連線留在池裡(太短它直接不留,重現不出來);卡 1.75 倍確定已過期。
+  const keepAliveTimeoutMs = 2000
+  const mirror = await spawnFakeNpmMirror({
+    tls: { keyPath: join(SYSTEM_TRUST_PROBE_DIRECTORY, 'leaf.key'), certPath: join(SYSTEM_TRUST_PROBE_DIRECTORY, 'leaf.pem') },
+    upstream: null,
+    keepAliveTimeoutMs,
+  }, { workDir })
+  // 沒有上游 → /-/npm/v1/keys 固定 404:只看連線,不碰網路。
+  const url = `${mirror.registry}-/npm/v1/keys`
+  const blockEventLoop = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, keepAliveTimeoutMs * 1.75)
+  const settle = (promise) => promise.then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }))
+  try {
+    // 量具對照組:共用 keep-alive 池(= Node 19 起全域 agent 的預設、修前的行為)。第二個請求必須壞;沒壞 = 這個場景重現不出問題,綠燈不算數。
+    const pool = new https.Agent({ keepAlive: true })
+    const pooledGet = () => new Promise((resolvePromise, rejectPromise) => {
+      const handle = https.request(url, { agent: pool, ca }, (response) => {
+        response.resume()
+        response.on('end', () => resolvePromise(response.statusCode))
+      })
+      handle.on('error', rejectPromise)
+      handle.end()
+    })
+    assert.equal(await pooledGet(), 404)
+    blockEventLoop()
+    const pooledAfterBlock = await settle(pooledGet())
+    pool.destroy()
+    assert.equal(pooledAfterBlock.ok, false, 'control arm: a pooled keep-alive socket must break after the event loop was blocked past the server idle timeout')
+    assert.match(String(pooledAfterBlock.error?.code || pooledAfterBlock.error?.message), /ECONNRESET|socket hang up|EPIPE/)
+
+    // 被測物:同一個順序,verifiedRegistryRequest 兩次都要讀到。
+    const read = () => verifiedRegistryRequest(url, { label: 'mirror keys', allowStatuses: [404], trustAnchors: () => [ca], environment: {} })
+    const keyReads = () => mirror.requests().filter((record) => record.path === '/-/npm/v1/keys').length
+    const before = keyReads()
+    assert.equal((await read()).status, 404)
+    blockEventLoop()
+    const afterBlock = await settle(read())
+    assert.equal(afterBlock.ok, true, `verifiedRegistryRequest must not reuse a stale socket after a blocked event loop: ${afterBlock.error?.message}`)
+    assert.equal(afterBlock.value.status, 404)
+    // 兩次都真的打到鏡像(沒被快取或短路)。
+    assert.equal(keyReads() - before, 2)
+  } finally {
+    await mirror.stop()
+    rmSync(workDir, { recursive: true, force: true })
   }
 })
 

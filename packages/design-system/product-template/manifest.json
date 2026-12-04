@@ -1225,7 +1225,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "3e9e8fd0adec9a8425d68865e343b13cbd83c4ace423c3df1ca24175a9e44929",
+      "sha256": "59b077e71638669478b08baef1da3913e8f294b11a8908551a947dca5188c16c",
       "mode": "644"
     },
     {
@@ -1390,7 +1390,7 @@
     },
     {
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "sha256": "75cf3f2cc45a090c1ef07b982f03ad8f3f13696e5165501322055a21cd033830",
+      "sha256": "ada042532fa2cc552a441486107e6ad8a8e156076d0cef033151b0ce9de539b1",
       "mode": "644"
     },
     {

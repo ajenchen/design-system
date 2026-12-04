@@ -1485,12 +1485,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:75cf3f2cc45a090c1ef07b982f03ad8f3f13696e5165501322055a21cd033830",
+      "hash": "sha256:ada042532fa2cc552a441486107e6ad8a8e156076d0cef033151b0ce9de539b1",
       "id": "exact-verified-npm-runtime-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "size": 84676,
+      "size": 85613,
       "type": "file"
     },
     {
@@ -3112,7 +3112,7 @@
         "scripts/generated/"
       ],
       "files": 889,
-      "hash": "sha256:f6514923cd2a43c3de7283e1b9dc90ed6e9d0cb06d8a9e53821d69f4defcc665",
+      "hash": "sha256:dc8fe30c63521c0ea2f2882eae30a64290ea2fb1ecf8784f1003ca16adf6e59b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
