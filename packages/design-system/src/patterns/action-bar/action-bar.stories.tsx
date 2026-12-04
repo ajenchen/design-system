@@ -489,12 +489,12 @@ const TITLE_ROW_WIDTHS = [
 ]
 
 // @overlay-open-skip: 標題列的「…」只在有收起時出現,選單打開的樣子由 dropdown-menu.stories.tsx 負責;預設打開會 portal 蓋住被量的頁首。
-function TitleRow({ title, subject, actions }: TitleRowSubject & { actions: TitleRowAction[] }) {
+function TitleRow({ title, subject, actions, titleMin = TITLE_ROW_TITLE_MIN }: TitleRowSubject & { actions: TitleRowAction[]; titleMin?: string }) {
   const { containerRef, registerItem, registerTrigger, overflowIndices, iconOnlyIndices, overflowsAfterCollapse } = useOverflowCollapse<HTMLElement>()
   return (
     <ChromeHeader ref={containerRef} data-title-row="" data-title-row-overflowing={overflowsAfterCollapse ? '' : undefined}>
       {/* 與按鈕的間距 = loose:ChromeHeader 欄距 gap-2(按鈕之間,第五節「水平間距」)+ 這裡補 loose − gap-2 */}
-      <h2 data-title-row-title="" className={cn('flex-1 text-body-lg font-medium text-foreground', TITLE_ROW_TITLE_MIN, TITLE_ROW_TITLE_GAP)}>
+      <h2 data-title-row-title="" className={cn('flex-1 text-body-lg font-medium text-foreground', titleMin, TITLE_ROW_TITLE_GAP)}>
         <TruncatedText display="block">{title}</TruncatedText>
       </h2>
       {actions.map((a, i) => {
@@ -955,6 +955,25 @@ export const TitleRowMeasureContract: Story = {
         <Fragment key={set}>
           <div data-title-set={set} data-title-frame="short" className="w-full"><TitleRow {...short} actions={actions} /></div>
           <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} /></div>
+        </Fragment>
+      ))}
+    </div>
+  ),
+}
+
+/* ── 收合量測:標題下限隨斷點(test-only,2026-12-04 BL-183)── 同上一則,只把標題下限換成隨視窗斷點變的寫法:確認消費端技術上做得到
+   (user 2026-12-04 原話「不要這樣建議不建議，我覺得消費端有很多情境的可能，反正就先不管，確認消費者技術上做得到即可」;值只為了量測,不是建議)。
+   閘「標題列」段的斷點案:框寬由閘固定,視窗在斷點兩側來回 —— 標題列寬不變、下限變了,收合也要照當下的下限。 */
+const TITLE_ROW_BREAKPOINT_MIN = 'min-w-30 md:min-w-40'
+export const TitleRowBreakpointMeasureContract: Story = {
+  name: '收合量測:標題下限隨斷點',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      {TITLE_ROW_MEASURE_SETS.map(({ set, actions, short, long }) => (
+        <Fragment key={set}>
+          <div data-title-set={set} data-title-frame="short" className="w-full"><TitleRow {...short} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} /></div>
+          <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} /></div>
         </Fragment>
       ))}
     </div>
