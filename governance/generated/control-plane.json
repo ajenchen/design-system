@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 17,
-      "hash": "sha256:da18dd7509427016cfc62759ec1d3820f009384f720bb68be9c4f1d01c06f88e",
+      "hash": "sha256:6239dbe9555bf988910568085a5204de06366db66748635dc9c875fea1c570b9",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1676,21 +1676,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8a39247d09a40d582f318ed60082245b49b1072463c7d7a1435dbd734f14d80b",
+      "hash": "sha256:4ad5f5869553bf857ea2a5c674cc1e3e3dbc5d9594be810e14c4f39aedf355ef",
       "id": "governance-authority-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/setup-authority-governance.mjs",
-      "size": 13104,
+      "size": 14442,
       "type": "file"
     },
     {
-      "hash": "sha256:381f42152c323227963a68f71632839a0ef7689a3841eae2dda38ecfa8bd36cf",
+      "hash": "sha256:84d11c45bb16100433800e5efd5a48bf5d77c76f38fbf1a5bcd742e17154c1c4",
       "id": "governance-authority-setup-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/authority-setup.test.mjs",
-      "size": 11305,
+      "size": 15640,
       "type": "file"
     },
     {
@@ -1777,7 +1777,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:ecc26d8152bb4b9fc97df6654c35e977df415ec1265c215f8a66095d6697c050",
+      "hash": "sha256:b596f0bbed36b0d1a3c177f25f4f098a2c654122c1ca7193557a47b287468893",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3112,7 +3112,7 @@
         "scripts/generated/"
       ],
       "files": 896,
-      "hash": "sha256:65875a5b4e08c10d92a2910b0b4092847d5e80314fd16d1cc9627c3a40be39a1",
+      "hash": "sha256:2527bcac8d282950b3e42a22a6dcbfdaa48e71cc481334133947c7ba6cb7e22a",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
