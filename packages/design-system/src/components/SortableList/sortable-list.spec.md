@@ -81,8 +81,9 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
    └─ 或自訂列:用 `useSortableListItem(id)` 接把手(例:排序面板的「欄位下拉 + 方向下拉 + 刪除」欄位列)
 ```
 
-- **列的長相全部來自 `MenuItem` md**:列高、上下內距、字級、滑過與選中底色、後綴與名稱的最小距離(= 本列右內距,`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」)。本元件不另寫任何列的樣式。
+- **列的長相全部來自 `MenuItem` md**:列高、上下內距、字級、滑過與選中底色、後綴與名稱的最小距離(= 本列右內距,`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」)。本元件不另寫列的樣式,只有名稱的截斷方式不同(見下「名稱」)。
 - **清單外框**(`gutter="surface"`,預設)= List-as-region(`../../patterns/overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」判定條件:清單外框自帶 `py-2`、標 `data-layout-region="unbounded"`、列自帶 `px-loose`):上下 8px 是 DS 選單清單的固定內距(MenuGroup / DropdownMenuContent 同值);左右內距 = `--layout-space-loose`,`SortableList` 在自己身上設 `--item-px`(MenuItem 的客製點,「在清單容器設一次」),前緣對齊面板標題。這一塊原本由產品在清單外自己包(Dialog / Sheet 的註解寫法),三處同形狀後收進元件,產品不再寫死間距。`gutter="none"` 不給任何版面,給自訂列用(排序面板)。
+- **名稱**單行截斷:不換行,放不下時尾端「…」,截斷了才在滑過時顯示全文(`../../patterns/element-anatomy/truncated-text.spec.md`「單行文字可能溢出 → 溢出時 `text-ellipsis` 截斷」;名稱用 `ItemLabel`,同改用前的欄位顯示面板)。不用 MenuItem 預設的 `line-clamp-1`:它遇到中間沒有斷點的名稱(例:`customer_acquisition_cost` 這種欄位 id)會硬裁、沒有「…」。
 - **把手** = `ItemInlineActionButton` md + `GripVertical`,游標只有 grab(`../../lib/drag-visual.ts` `dragHandleCursorClass`;該檔記為 2026-05-07 v15.7 user directive「只 cursor-grab,不變 grabbing」,原話不在 repo,以該檔記載為準)。
 - **圖示**(`startIcon`)代表內容 → 與名稱同色;把手是操作 → `fg-muted`(item-anatomy.spec.md「Icon 色彩原則」)。
 - **鎖定的列**(`locked`):把手位換成 16px 鎖頭圖示(`fg-muted`)、名稱停用色、不能拖、別列排不到它的位置;它不放進 `items`。後綴照常畫,停用與否由後綴自己決定(例:欄位顯示面板鎖定欄的眼睛是停用的)。
@@ -99,6 +100,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | `itemKind` | ✓ | 讀屏念的種類字:`'column'` / `'sort'` / `'item'` …,或產品自己的 `{ text: '檢視' }`(原樣念)。 |
 | `announceOrder` | | 讀屏念「第 n 項,共 m 項」用的順序,預設 = `items`。清單只列出完整順序的一部分時傳完整的那一份。 |
 | `gutter` | | `'surface'`(預設)= 浮層內文裡的選單列清單(List-as-region,見「結構」);`'none'` = 不給版面,自訂列由 `className` 排(排序面板:`flex flex-col gap-[var(--layout-space-tight)]`)。同 Command `gutter` 的 `'surface'` 一詞(`../Command/command.tsx`:清單放在有標題列的 Dialog / Popover 內文裡)。 |
+| `escapeLayerElement` | | 拖曳中按 `Esc` 只取消拖曳的範圍(不傳 = 清單本身)。清單放在還有別的可聚焦控件的面板裡(搜尋框、「加排序」、底部「新增」)時傳面板根元素(呼叫端用 state 接 ref,同 `useDragAccessibility` 的 `container`);理由見「鍵盤」表 `Esc` 列。 |
 | `className` / 其他 div 屬性 | | 照常傳到根節點。 |
 
 ### `SortableListItem`
@@ -140,7 +142,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | `Tab` / `Shift+Tab` | — | 每一列依序:鍵盤控件(可點的列)→ 把手 → 後綴按鈕 |
 | `Enter` / 空白鍵 | 鍵盤控件 | `onSelect` |
 | 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 移 → 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |
-| `Esc` | 拖曳中 | 只取消拖曳,外層 Popover / Dialog 不關(drag-canonical.md invariant 8;`SortableList` 拖曳中在自己身上掛 `Esc` 層) |
+| `Esc` | 拖曳中(鍵盤或指標) | 只取消拖曳,外層 Popover / Dialog 不關(drag-canonical.md invariant 8)。`SortableList` 拖曳中掛 `Esc` 層:預設掛在清單上;傳 `escapeLayerElement` 就掛在那個元素(面板根)上。浮層守門是從**焦點**往上找這一層(`lib/overlay-escape.ts`),而指標拖曳時焦點可能還在面板裡清單外的控件上(Safari / macOS Firefox 點按鈕不移焦點),所以面板還有別的可聚焦控件時一律傳面板根(DataTable 兩個面板、Tabs 範例都這樣) |
 
 Tab 停靠點是每一列各自的控件(不是「一串一站 + 方向鍵」):`keyboard-model-canonical.md`「列上有小按鈕的一串」的適用範圍只列了側欄、樹、FileUpload 檔案清單等,並明文「其他元件都不在本條」;要套到本元件是新的設計主張,不在本元件決定。
 
@@ -151,6 +153,7 @@ Tab 停靠點是每一列各自的控件(不是「一串一站 + 方向鍵」):`
 本元件只是清單;面板的殼用 Popover 的零件(`../Popover/popover.spec.md`、`../../patterns/overlay-surface/overlay-surface.spec.md`):
 
 - 標題列 → `PopoverHeader` + `PopoverTitle`。
+- 面板根 → 傳給 `SortableList` 的 `escapeLayerElement`(呼叫端用 state 接 ref):拖曳中焦點可能還在標題列 ×、搜尋框或底部「新增」上,`Esc` 只取消拖曳的範圍要蓋住整個面板(見「鍵盤」表 `Esc` 列)。
 - 清單 → `PopoverBody className="!px-0 !py-0"`(List-as-region:body 撤內距)裡放 `SortableList`;清單外框的上下內距、unbounded 標記與列的左右內距由 `SortableList` 預設的 `gutter="surface"` 給,產品不另寫;放不下時只有它捲動。
 - **底部的「新增」**(例:「新增檢視」)→ `PopoverFooter` 放 `Button variant="tertiary" size="sm" startIcon={Plus}`,固定在底部、不跟著捲。形狀依據是 Tabs「⌄ 面板內容」已定的檢視面板(標題列 + 清單(只有它捲動)+ 固定在底部的「新增檢視」,`../Tabs/tabs.spec.md`);按鈕用 `tertiary` 照 DS 面板「加一筆」的寫法(篩選面板「加篩選」、排序面板「加排序」,`../DataTable/data-table.spec.md`「CTA 位置」)。本元件不提供「清單最後一列就是建立列」(選單列樣式的建立列)。Tabs 展示「專案檢視分頁」照這個組。
 

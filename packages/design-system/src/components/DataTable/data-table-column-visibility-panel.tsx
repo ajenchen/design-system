@@ -250,6 +250,13 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   // 「恢復預設」按下後:焦點交給標題列的 ×、polite 播報結果(lib/panel-bulk-action.tsx,三個面板共用)。
   // 焦點順位照 lib 既有的「加條件鈕 → ×」:這個面板沒有加條件鈕,所以直接給 ×(PopoverHeader 內建、恆渲染)。【AI 推導 2026-11-15】
   const headerRef = React.useRef<HTMLDivElement>(null)
+  // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
+  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
+  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+    setPanelElement(el)
+    if (typeof ref === 'function') ref(el)
+    else if (ref) ref.current = el
+  }, [ref])
   const bulk = usePanelBulkAction<PanelResetState>({
     value: current,
     isEqual: (a, b) => isPanelResetStateEqual(columnIds, a, b),
@@ -316,9 +323,10 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
     //   DataTable state-panel 收斂成同一形狀,body 隨視窗高度自適應(高螢幕多欄不再硬卡 288px)。
     //   預設寬仍由 consumer 的 `<PopoverContent w-72>` 提供(panel root w-full 撐滿,畫面不變);產品要指定寬走 `width`
     //   (外層 PopoverContent 改 `width="hug"`,同排序 / 篩選面板)+ `minWidth` / `maxWidth`,下限 15.5rem、視窗夾限恆在(lib/panel-width.ts;2026-11-15)。
-    // 鍵盤搬欄位(Space 提起、方向鍵移、Esc 取消)時按 Esc 只取消拖曳、面板不關(2026-10-01;2026-12-04 起由 SortableList 掛在清單上)
+    // 拖曳中(鍵盤或指標)按 Esc 只取消拖曳、面板不關(2026-10-01):範圍是整個面板 —— 指標拖曳時焦點可能還在搜尋框(Safari / macOS Firefox
+    // 點按鈕不移焦點),所以 Esc 層掛在面板根,不是清單上(2026-12-04 起由 SortableList 經 escapeLayerElement 掛)
     <div
-      ref={ref}
+      ref={panelRef}
       className={cn('flex flex-col h-full min-h-0 w-full', className)}
       style={{ ...panelWidthStyle({ width, minWidth, maxWidth }, VISIBILITY_PANEL_FLOOR), ...style }}
       {...props}
@@ -368,6 +376,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
           getItemName={(id) => columns.find((c) => c.id === id)?.label}
           itemKind="column"
           announceOrder={fullOrder}
+          escapeLayerElement={panelElement}
         >
           {filteredEntries.map(({ id, label }) => {
             const locked = lockedSet.has(id)

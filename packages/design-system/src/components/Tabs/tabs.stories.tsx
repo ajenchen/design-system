@@ -309,9 +309,11 @@ function AddViewButton({ onClick }: { onClick: () => void }) {
  * 每一列 [拖曳把手][類型圖示][名稱],點整列(鍵盤:Tab 到那一列按 Enter)= 切到這個檢視並關面板;目前的檢視 = 選中;把手只拖曳、不切。
  */
 function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAdd }: TabsOverflowMenuRenderProps & { views: ProjectView[]; onReorder: (ids: string[]) => void; onAdd: () => void }) {
+  // 拖曳中 Esc 的範圍 = 整個面板(焦點可能還在底部「新增檢視」):面板根交給 SortableList escapeLayerElement
+  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
   return (
-    // 寬取 Popover 預設 18rem(PopoverContent width="hug",寬由面板決定);鍵盤搬檢視時按 Esc 只取消拖曳、面板不關(SortableList 內建)
-    <div className="flex h-full min-h-0 w-72 flex-col">
+    // 寬取 Popover 預設 18rem(PopoverContent width="hug",寬由面板決定);拖曳中按 Esc 只取消拖曳、面板不關
+    <div ref={setPanelElement} className="flex h-full min-h-0 w-72 flex-col">
       <PopoverHeader>
         <PopoverTitle>檢視</PopoverTitle>
       </PopoverHeader>
@@ -323,6 +325,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
           getItemName={(id) => views.find((v) => v.id === id)?.name}
           // 種類字是產品自己的(`{ text }` 原樣念)
           itemKind={{ text: '檢視' }}
+          escapeLayerElement={panelElement}
         >
           {items.map((item) => {
             const view = views.find((v) => v.id === item.value)

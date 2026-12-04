@@ -129,6 +129,13 @@ function DataTableSortManagerInner<TData>({
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加排序」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
   const dismissRef = React.useRef<HTMLButtonElement>(null)
+  // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
+  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
+  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+    setPanelElement(el)
+    if (typeof ref === 'function') ref(el)
+    else if (ref) ref.current = el
+  }, [ref])
   const bulk = usePanelBulkAction({
     value: sorting,
     isEqual: isSortingEqual,
@@ -174,12 +181,13 @@ function DataTableSortManagerInner<TData>({
   // (2026-11-15 前沒有視窗夾限:375px 寬時面板 480、右緣到 490,標題列的 × 跑出畫面 —— research-r5 實測)。
   return (
     <div
-      ref={ref}
+      ref={panelRef}
       className={cn('flex flex-col h-full min-h-0 w-[30rem]', className)}
       style={{ ...panelWidthStyle({ width, minWidth, maxWidth }, SORT_PANEL_FLOOR), ...style }}
       {...props}
-      // 鍵盤搬排序條件(Space 提起、方向鍵移、Esc 取消)時按 Esc 只取消拖曳、面板不關(2026-10-01;修前一下少兩層,實測):
-      // 拖曳中宣告 Esc 層 + 把這一下標成拖曳獨占(drag-canonical.md invariant 8)—— 2026-12-04 起由 SortableList 掛在清單上
+      // 拖曳中(鍵盤或指標)按 Esc 只取消拖曳、面板不關(2026-10-01;修前一下少兩層,實測):拖曳中宣告 Esc 層 + 把這一下標成拖曳獨占
+      // (drag-canonical.md invariant 8)。範圍是整個面板 —— 指標拖曳時焦點可能還在「加排序」鈕(Safari / macOS Firefox 點按鈕不移焦點),
+      // 所以層掛在面板根、不是清單上(2026-12-04 起由 SortableList 經 escapeLayerElement 掛)
     >
       {/* Popover 派輕量 chrome — slot 走 COMPACT_HEADER_SLOT(=21,衍生自 PopoverTitle text-body line-box),header 自然 ~45px */}
       {/* 右側「恢復預設 │ ×」走 SurfaceHeader 的右側按鈕位(分隔線由 SurfaceHeader 放,overlay-surface.spec.md「SurfaceHeader」右側按鈕位)。
@@ -208,6 +216,7 @@ function DataTableSortManagerInner<TData>({
             onReorder={handleReorder}
             getItemName={(id) => sortableColumns.find((c) => c.id === id)?.name}
             itemKind="sort"
+            escapeLayerElement={panelElement}
           >
             {sorting.map((sort, index) => {
               const usedByOthers = new Set(sorting.filter((_, i) => i !== index).map((s) => s.id))

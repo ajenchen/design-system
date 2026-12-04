@@ -39,6 +39,7 @@ export const Overview: Story = {
               <tr><Td mono>SortableList</Td><Td mono>onReorder(next, move)</Td><Td mono>必填</Td><Td>放下且順序變了才呼叫;move = 搬了哪一列、越過哪一列、從第幾個到第幾個</Td></tr>
               <tr><Td mono>SortableList</Td><Td mono>getItemName / itemKind</Td><Td mono>必填</Td><Td>讀屏念的名稱與種類字(不念內部 id)</Td></tr>
               <tr><Td mono>SortableList</Td><Td mono>gutter</Td><Td mono>'surface'</Td><Td>'surface' = 浮層內文裡的選單列清單(上下 8px、列左右 loose、標 unbounded);'none' = 不給版面,自訂列自己排</Td></tr>
+              <tr><Td mono>SortableList</Td><Td mono>escapeLayerElement</Td><Td mono>清單本身</Td><Td>拖曳中按 Esc 只取消拖曳的範圍;面板裡還有別的可聚焦控件(搜尋框、×、底部「新增」)時傳面板根</Td></tr>
               <tr><Td mono>SortableList</Td><Td mono>announceOrder</Td><Td mono>items</Td><Td>念「第 n 項,共 m 項」用的完整順序(清單只列出其中一部分時傳)</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>dragHandleLabel</Td><Td mono>必填</Td><Td>把手的讀屏名稱</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>startIcon / endContent</Td><Td mono>—</Td><Td>名稱前的圖示 / 右端後綴(不傳就沒有,眼睛不是必帶的)</Td></tr>

@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
-import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemInlineActionButton, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
@@ -86,6 +86,13 @@ export interface SortableListProps extends Omit<React.HTMLAttributes<HTMLDivElem
    * - `'none'` = 不給任何版面:自訂列(例:排序面板的「欄位 + 方向 + 刪除」列)由 `className` 自己排。
    */
   gutter?: 'surface' | 'none'
+  /**
+   * 拖曳中按 `Esc` 只取消拖曳的範圍(drag-canonical.md invariant 8;不傳 = 清單本身)。
+   * 清單放在面板裡、面板還有別的可聚焦控件(搜尋框、「加排序」鈕)時傳**面板根**:指標拖曳中焦點可能還留在那些控件上
+   * (Safari / macOS Firefox 點按鈕不移焦點),浮層守門是從焦點往上找 `Esc` 層(`lib/overlay-escape.ts`),層只蓋到清單就找不到,
+   * 整個浮層會被關掉。傳元素本身(呼叫端用 state 接 ref),同 `useDragAccessibility` 的 `container`。
+   */
+  escapeLayerElement?: HTMLElement | null
   /** 列(`SortableListItem` 或用 `useSortableListItem` 接把手的自訂列) */
   children: React.ReactNode
 }
@@ -94,7 +101,7 @@ export interface SortableListProps extends Omit<React.HTMLAttributes<HTMLDivElem
  * 清單本身。根節點是一個 `div`,內含拖曳接線、讀屏 polite 區域(sr-only,不佔版面)與拖曳中的 `Esc` 層;版面見 `gutter`。
  */
 export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
-  ({ items, onReorder, getItemName, itemKind, announceOrder, gutter = 'surface', children, className, style, ...props }, ref) => {
+  ({ items, onReorder, getItemName, itemKind, announceOrder, gutter = 'surface', escapeLayerElement, children, className, style, ...props }, ref) => {
     const surface = gutter === 'surface'
     const sensors = useSortableListSensors()
     const order = announceOrder ?? items
@@ -122,8 +129,29 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
       outcomeRef.current = { kind: itemKind, name: getItemName(id), position: position >= 0 ? position + 1 : undefined, count: order.length }
       onReorder(arrayMove([...items], from, to), { id, overId, from, to })
     }
+    // 拖曳中的 Esc 層只有一份定義:`drag.escapeLayer`(lib/drag-announcements.ts;標記 + 捕獲階段獨占這一下,拖曳外是空物件)。
+    // 沒給 escapeLayerElement → spread 在清單根;給了(面板根)→ 把同一份掛到那個元素上,清單根就不掛。
+    // 這裡不另寫判斷,只搬運 —— escape-and-focus 契約的突變「拖曳中不宣告 Esc 層」改的是 lib 那一份,兩條路都會跟著紅。
+    const { escapeLayer } = drag
+    React.useEffect(() => {
+      if (!escapeLayerElement) return
+      const { onKeyDownCapture, ...attributes } = escapeLayer
+      const entries = Object.entries(attributes)
+      const previous = entries.map(([name]) => [name, escapeLayerElement.getAttribute(name)] as const)
+      for (const [name, value] of entries) escapeLayerElement.setAttribute(name, String(value))
+      // 原生捕獲監聽轉給同一支 handler:它只讀 key 與 nativeEvent(claimEscape 標的是原生事件)
+      const onKeyDown = (event: KeyboardEvent) => onKeyDownCapture?.({ key: event.key, nativeEvent: event } as React.KeyboardEvent)
+      if (onKeyDownCapture) escapeLayerElement.addEventListener('keydown', onKeyDown, true)
+      return () => {
+        if (onKeyDownCapture) escapeLayerElement.removeEventListener('keydown', onKeyDown, true)
+        for (const [name, value] of previous) {
+          if (value === null) escapeLayerElement.removeAttribute(name)
+          else escapeLayerElement.setAttribute(name, value)
+        }
+      }
+    }, [escapeLayerElement, escapeLayer])
     return (
-      // 鍵盤搬列(空白鍵提起、方向鍵移、Esc 取消)時按 Esc 只取消拖曳、外層 Popover 不關(drag-canonical.md invariant 8):escapeLayer 拖曳中才有屬性
+      // 拖曳中按 Esc 只取消拖曳、外層 Popover 不關(drag-canonical.md invariant 8):escapeLayer 拖曳中才有屬性;給了 escapeLayerElement 就掛在那裡、這裡不掛
       <div
         ref={ref}
         // List-as-region:清單外框自帶上下內距、標 unbounded(沒有框的 region,上下留白由自己給;layoutSpace.spec.md 規則 4)
@@ -132,7 +160,7 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
         className={surface ? cn('flex flex-col py-2', className) : className}
         style={surface ? ({ '--item-px': 'var(--layout-space-loose)', ...style } as React.CSSProperties) : style}
         {...props}
-        {...drag.escapeLayer}
+        {...(escapeLayerElement ? {} : drag.escapeLayer)}
       >
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
           {drag.liveRegion}
@@ -189,11 +217,13 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
   ({ id, children, startIcon: StartIcon, endContent, locked = false, dragHandleLabel, onSelect, selectLabel, selected }, forwardedRef) => {
     // Conditional hooks 不行 —— 永遠呼 useSortable(經 lib/drag-sortable-list.ts),鎖定列 disabled(listeners no-op)
     const sortable = useSortableListItem(id, { disabled: locked })
+    // ref callback 只依賴 setNodeRef(dnd-kit 給的穩定函式)與 forwardedRef —— 先解構,依賴才寫得出來(react-hooks/exhaustive-deps)
+    const { setNodeRef } = sortable
     const ref = React.useCallback((el: HTMLDivElement | null) => {
-      sortable.setNodeRef(el)
+      setNodeRef(el)
       if (typeof forwardedRef === 'function') forwardedRef(el)
       else if (forwardedRef) forwardedRef.current = el
-    }, [sortable.setNodeRef, forwardedRef])
+    }, [setNodeRef, forwardedRef])
     const selectable = onSelect !== undefined
     return (
       <MenuItem
@@ -235,8 +265,12 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
           </span>
         }
         endContent={endContent}
+        // 名稱單行截斷、尾端「…」、截斷才顯示全文(truncated-text.spec.md:15;同改用前欄位顯示面板的 ItemLabel)。
+        // MenuItem 預設的 line-clamp-1 遇到中間沒有斷點的名稱(snake_case 欄位 id)會硬裁、沒有「…」,所以這裡不讓它 clamp,
+        // 名稱交給 ItemLabel(block:在 MenuItem 的名稱欄裡佔滿寬度,truncate 才量得到寬)
+        labelMaxLines="none"
       >
-        {locked ? <span className="text-fg-disabled">{children}</span> : children}
+        <ItemLabel className={cn('block', locked && 'text-fg-disabled')}>{children}</ItemLabel>
       </MenuItem>
     )
   },
