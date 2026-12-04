@@ -42,11 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-<<<<<<<< HEAD:packages/design-system/product-template/blobs/50ed49e2ddec0f43242bda8c659b48ea0383e54d5edd2be7c057799447357d04.blob
-    "forkCorpusLockSha256": "c41ec5c6436b806b50a6074e50113cad216b44650db34c5f786713112e268cab",
-========
-    "forkCorpusLockSha256": "5c97d6618dc586d893e707c992e1df64737619b2330f3c3016c8e0cfb7e052cf",
->>>>>>>> refs/pkg/select-calendar:packages/design-system/product-template/blobs/70d17b24d91fe26cda433661c88d2ef86867e65dcea2b409c0fbf1dfe1ba1d4d.blob
+    "forkCorpusLockSha256": "aa1fb574102c6de70697aeb59d0dab32c497ac9173eecedc3bdc97a8779f09d6",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "ff48d0fb7cf3076d9ea98e94d0dc485832edcf9f0ddfc6348933d6612decd51a",

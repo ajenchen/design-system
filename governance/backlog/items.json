@@ -168,8 +168,8 @@
         }
       ],
       "rootCause": "calendar-phase-2-not-built",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "in-progress",
+      "verifiedAt": "f7f55380",
       "evidence": [
         "2026-12-01 重核(user 抓到本項沒回寫):packages/design-system/src/components/Calendar/calendar-views.spec.md:11「0.1.0-beta.154 第一批:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換。**第二批(未做,BL-004)**:拖選新增…、時間格跨天拖…、顯示用時區 `timeZone`(D14)、月檢視週數點了切週檢視【Q10b(定)】」;calendar.tsx:439 `CalendarView = 'month' | 'week' | 'day' | 'agenda'`、:580-582 view / defaultView / onViewChange 已有",
         "下面 parts 的 Q12 / Q13 / Q13b / Q14b 已在 2026-11-28 答完並在 154 落地(拖選中的樣子已定:calendar-views.spec.md:148),只作歷史",
@@ -178,7 +178,11 @@
         "2026-11-28 開工前研究(45 分,一手來源逐字;notes/decisions/research-calendar-views-2026-11-28.md):27 項由既有規格 / 世界級一致推得(D1–D27,含現在時間線用 --info、議程不列空日子、上班時段不上色、開啟捲到 7 點)。依 DS 同目的既有做法(M23)AI 直接定:全天列塞不下 = 月格 +N 清單;空白時段滑過 = 同月格不變色只有手形(8 家 5 家同);拖選中 = DataTable 區間格淡藍反白(不撞今天實心底 C8)。先照建議做、做出圖給 user 看:議程一次 7 天、時間格整點線 + 半點淡虛線。問 user 4 題(決策頁 https://claude.ai/artifact/4bHAv9PWbbVxNGwUiDCUEf,product-ui-ux-decision):1 議程長相(建議丙)、2 週 / 日事件方塊(建議甲 淡底 + 左色條)、3 重疊(建議甲 並排等寬)、4 週 / 日鍵盤(建議甲 方向鍵走到每個時段)。開工前補查:時間格跨天拖(各只一家)。",
         "2026-11-28 user 回決策頁:第 4 題 週 / 日鍵盤 定案甲(方向鍵走得到每個時段、Enter 在該時段新增、F2 進格);第 1 題問丙的間距要畫給他看;第 2 題傾向甲(淺色、跟月一致)但先問時間欄佔位 / dark mode 不透格線 / 色條間距 / 實色是否 solid Tag;第 3 題問句傾向並排、問並排上限與溢出 +N。研究者做新頁回答(scratchpad/cal-page2)。",
         "2026-11-28 定案:議程 = 丙(日期左欄、同一天寫一次)+ 間距全部 layoutSpace loose(16 / 24)、拿掉日期與事件之間的直線、日期左右等距(日期框左右 8 對稱);週 / 日事件 = 丙 淡底(= 月格全天長條 CAT_EVENT)、沒有色條,深色墊不透明底;重疊 = 乙,塞法照 FullCalendar eventMaxStack(每天各自算、排序同月格 :306、放最左空道、只相接不算重疊、到上限整筆收、收起的依重疊連鎖併組一個 +N、+N 貼欄右緣、點開清單只列該組)、上限依欄寬算。待定:重疊時 +N 與窄事件的實際樣式(user:圖不切實際)→ 照真實比例重做(第四頁)。鍵盤甲已定。",
-        "user 2026-12-04 對「月檢視週數改成可點後,鍵盤怎麼到它」(product-ui-ux-decision)選「方向鍵走得到 (Recommended)」:週數欄是格陣裡的一欄,一週第一個看得見的日子按 ← 到週數、Enter 切週檢視,Home / End 仍只在日子之間;與 calendar-views.spec.md:104 VIEW-KB 同一條"
+        "user 2026-12-04 對「月檢視週數改成可點後,鍵盤怎麼到它」(product-ui-ux-decision)選「方向鍵走得到 (Recommended)」:週數欄是格陣裡的一欄,一週第一個看得見的日子按 ← 到週數、Enter 切週檢視,Home / End 仍只在日子之間;與 calendar-views.spec.md:104 VIEW-KB 同一條",
+        "2026-12-03 select-calendar 包:月檢視點週數切週檢視 —— 行為已定(calendar.spec.md:239 / :414 Q10b),鍵盤怎麼到週數規格沒寫(現為 rowheader、不進 roving,calendar-month-grid.tsx:160-163),列入報告「待 user」丙;拖選新增 / 時間格跨天拖 / 顯示用時區沒開工(交棒段)",
+        "2026-12-04 select-calendar 續做 efde52360:月檢視週數點了切週檢視做完(user 2026-12-04「方向鍵走得到」;開了週檢視才是按鈕、← 到週數、Enter / 點整格切週檢視、Home / End 只在日子之間);閘 calendar-month WN6 四格 + 4 突變",
+        "剩:拖選新增、時間格跨天拖、顯示用時區 timeZone(交棒,見 reports/select-calendar-impl-2.md 第五節)",
+        "2026-12-04 e51caaaec:lib/i18n README 鍵清單補 calendar.goToWeek()(i18n-label-catalog 0)"
       ],
       "parts": [
         {
@@ -662,8 +666,8 @@
     {
       "id": "BL-018",
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "c706cbf7",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "oldIds": [
         "R60",
         "E21",
@@ -680,8 +684,11 @@
         "packages/design-system/src/components/Calendar/calendar.stories.tsx:469 renderEventTile 唯一範例是鍵盤測試用 `<Tag>`",
         "packages/design-system/src/components/Calendar/calendar.tsx:2 `code-quality-allow: file-size`(本體一個函式約 940 行)",
         "2026-12-01 已做(0.1.0-beta.158,包 C):給讀者看的 renderEventTile 真實情境範例 packages/design-system/src/components/Calendar/calendar.stories.tsx:900「自訂事件方塊:工單編號與優先度」(工單編號 + 優先度、鋪滿外層、可點時畫滑過、只佔一列)",
-        "2026-12-01 未做:calendar.tsx 拆 hooks —— 0.1.0-beta.158 同時有另一包(內建文字改走 t())在改 calendar.tsx 的字串,這一版拆檔會大衝突,由協調者排在那一包合回之後;calendar.tsx:2 的 code-quality-allow 照留"
-      ]
+        "2026-12-01 未做:calendar.tsx 拆 hooks —— 0.1.0-beta.158 同時有另一包(內建文字改走 t())在改 calendar.tsx 的字串,這一版拆檔會大衝突,由協調者排在那一包合回之後;calendar.tsx:2 的 code-quality-allow 照留",
+        "2026-12-03 select-calendar 包 81cddad51:calendar.tsx 3046 → 739 行、拿掉 code-quality-allow;逐字搬到 9 個 @internal 檔(calendar-props / event-piece / month-grid / month-keyboard / detail-state / formatters / grid-helpers / time-grid / agenda);逐行對照 45 行差異逐一核過;public-surface 0 差異;閘只換錨點所在檔、錨點字串不變(calendar-render-contract 加 m6)",
+        "2026-12-04 select-calendar 續做 c6c8c1f89:規格核對必修 1(test-week-start 讀本體多檔,selftest 2 → 0)、必修 8(ResizeObserver 拆成 @internal calendar-month-measure.ts)"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-019",
@@ -4588,11 +4595,11 @@
     {
       "id": "BL-182",
       "oldIds": [],
-      "title": "研究行事曆產品左側欄的 Mini Calendar:怎麼實作、怎麼與 Calendar 互動,確保符合 DS 一致的設計語言、不違背世界級做法,以及與 DatePicker 選單日曆的 SSOT —— 目標 0.1.0-beta.160(與列高第二步 BL-168 一起發佈)",
+      "title": "研究已補齊、三題已定;只剩實作 —— 先修 DateGrid / DatePicker 選單日曆的月份與星期字不跟語系字串(date-picker.spec.md:395 預設 zh-TW),再做 Calendar 家族薄零件(暫名 CalendarDateNavigator,內部 = DateGrid mode=single)",
       "kind": "user-directed",
       "rootCause": "calendar-mini-calendar-missing",
-      "status": "open",
-      "verifiedAt": "a17339b1",
+      "status": "in-progress",
+      "verifiedAt": "f7f55380",
       "source": [
         {
           "date": "2026-12-02",
@@ -4616,7 +4623,13 @@
         "2026-12-02 user 定:Q2 有事件的日子不標(「不用」);Q3 放在 Calendar 產品自己的左側欄(不進全域 App 導覽 Sidebar,不改 sidebar.spec)。Q1 user 問「是否是取決於檢視？」—— 協調者回:研究乙 = 標主行事曆正在看的那段(Outlook / Cron / Fluent 一手),週 / 議程整段灰條、日檢視一天、月檢視不畫底【這三個細節 AI 推導】;待 user 回覆是否採用",
         "2026-12-02 研究完成(0.1.0-beta.158 發版前,約 12 萬 token):governance/planning/2026-12-02-mini-calendar-research.md —— 小月曆 = DatePicker 選單的 DateGrid(Fluent / MUI / Ant / Atlassian 皆同一元件或同一底層面板);點日 → 主檢視跳到含那天的期間、檢視不變(Google / Outlook / Cron 官方說明);建議薄零件包 DateGrid、referenceDate / view 由產品持有;待 user 拍板 3 題(標一天或整段、有事件的日子是否標、可否進全域 Sidebar);實作前工程事:檢視 → 期間算法抽成 calendar-layout 純函式、DateGrid md 寬 244 對 Sidebar 240 要實量",
         "2026-12-02 user 定 Q1 = 甲(只標一天:不論主行事曆在哪種檢視,小月曆只把 referenceDate 那天畫成藍底白字圓 = DateGrid 選中日;不畫整段灰條)。協調者先以真 DateGrid 渲染甲 / 乙四種檢視對照圖給 user 看(scratch,未進 repo)。三題全定(Q2 不標、Q3 放 Calendar 產品自己的左側欄),可依 governance/planning/2026-12-02-mini-calendar-research.md 第五節實作;研究文件 Q1 建議乙、Google 一手未查到 —— 「跟 google calendar 一樣」是 user 對該產品的觀察",
-        "user 2026-12-04 對「日期選單日曆改中文(August 2026 / Su Mo → 2026年8月 / 日 一,修成 date-picker.spec.md:395 預設繁中),視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「日期選單日曆改中文」(小月曆的前置:DateGrid / DatePicker 語系)"
+        "user 2026-12-04 對「日期選單日曆改中文(August 2026 / Su Mo → 2026年8月 / 日 一,修成 date-picker.spec.md:395 預設繁中),視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「日期選單日曆改中文」(小月曆的前置:DateGrid / DatePicker 語系)",
+        "2026-12-03 select-calendar 包 WebFetch 一手重讀:Google 6110849「Use the small calendar in the top left corner to select a date.」;MUI DateCalendar「lets users select a date without any input or popper / modal」;MUI X MiniCalendar.tsx(c491e013)isActive = day.plainDate.equals(visiblePlainDate)(只標一天 = Q1 甲)、goToDate、setDisplayedMonth 只翻自己、主行事曆換期間時同步;Ant Calendar 卡片「Nested inside a container element for rendering in limited space」、onSelect info.source 與 onPanelChange 分開",
+        "2026-12-03 實測(storybook 81cddad51):DatePicker 選單日曆 design-system-components-datepicker-展示--need-confirm-date-only-open 標題「August 2026」、星期「Su Mo Tu」(DateGrid 只認 date-fns 語系物件,DatePicker 只傳 weekStartsOn,date-picker.tsx:984-986);與 date-picker.spec.md:395 預設 zh-TW 不符 —— 小月曆照 SSOT 消費同一張 DateGrid 會在中文行事曆旁顯示英文,所以先修語系",
+        "2026-12-04 select-calendar 續做 620472ac8(DateGrid / DatePicker 語系)+ 60941b70b(CalendarDateNavigator、範例「側欄:導覽小月曆與來源」)+ 8bd1e9c84(撤回 184690e3e 的撐寬);兩面實量:點日 / 再點已選 / 鄰月 / ‹ › / 外部換月 / 鍵盤全對,拿掉 triggerDate 與換月同步兩個對照組都分得開",
+        "2026-12-04 fa950312c:左欄寬照既有規則定(第二輪核對 B1,協調者撤掉原本要問 user 的題)—— 欄至少 --sidebar-width 240、由小月曆撐開,依 date-grid.spec.md:355「day cell 固定」、:462「容器以內容寬呈現」與研究 governance/planning/2026-12-02-mini-calendar-research.md:72「在不縮格子的前提下解」;sidebar.spec.md:730 管 <Sidebar> 的子元件,這一欄不是;規格 calendar-parts.spec.md「導覽小月曆」放哪、多寬,sidebar.spec.md 路徑 A 補「至少」。兩面實量:標準 欄 245 / 格 28×28、寬鬆 欄 273 / 格 32×32,橫向溢出 0;欄寫死 240 的對照組兩種密度格寬都是 27.28",
+        "研究 §5 第 4 條前半(檢視 → 期間算法抽成純函式)不做:user 2026-12-02 Q1 選甲(只標 referenceDate 那一天),零件用不到期間算法",
+        "2026-12-04 e51caaaec:lib/i18n README 鍵清單補 calendar.dateNavigator(i18n-label-catalog 0)"
       ],
       "order": 24,
       "orderReason": "你說「反正下一個版本要跟列高第二步一起發佈」→ 與 BL-168 同一版(原排 0.1.0-beta.159;2026-12-02 159 範圍由 user 縮成緊急三項,兩項一起改排 0.1.0-beta.160);研究在 0.1.0-beta.158 發版前的空檔先派(額度內)"
@@ -4736,8 +4749,8 @@
       "id": "BL-191",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
-      "verifiedAt": "a17339b1",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "title": "工具列裡「帶字的下拉選單觸發鈕」(例:行事曆「來源 ▾」)用 tertiary 還是 text:行事曆那一例 user 已定 tertiary(不帶 pressed);action-bar.spec.md 的通用規則要補,改之前先查與現行所有按鈕排列規則都不衝突 —— 目標 0.1.0-beta.160",
       "rootCause": "action-bar-spec-labeled-filter-in-toolbar-conflict",
       "suggestion": "行事曆「來源 ▾」= tertiary、不帶 pressed(AI 建議 A、user 2026-12-02 採納「按鈕問題照你建議」,0.1.0-beta.159 預覽即此樣子)。待做(0.1.0-beta.160):在 action-bar.spec.md 補 AI 建議的那一句「同一排已經有帶框的文字鈕(例:行事曆「今天」)時,帶字的下拉鈕跟著帶框;純圖示的工具鈕維持無框」,讓「常見應用」表「Dropdown trigger 在 Toolbar 內 → text」、「推論」段全員 text、反例「❌ Toolbar 內用 tertiary」與「Variant 選擇 narrow scope」表不再互斥。user 條件:改之前先逐條列出現行所有按鈕排列規則(action-bar.spec.md 各表與推論 / 反例、button.spec.md variant 規則、calendar-parts.spec.md 工具列、DS 內每一條工具列的實際用法如 DataTable 工具列的排序 / 篩選 / 分組觸發鈕、scripts/button-variant-invariant.mjs R5)逐一判定,都不衝突才改;有真衝突 → 列給 user(product-ui-ux-decision)。",
@@ -4746,7 +4759,9 @@
         "2026-12-02(159 分支)行事曆「來源」鈕不帶 pressed(BL-198;user 2026-12-02「來源按鈕不要有 checked 狀態吧？checked的顯示對使用者根本沒意義」),那一例不再是衝突的實例;兩表互斥仍在:packages/design-system/src/patterns/action-bar/action-bar.spec.md「Variant 選擇 narrow scope」Standalone / labeled 列、「三之一、tertiary vs text 的選擇」的「常見應用」表「可配置資料操作（filter/sort/group）在 Toolbar 的預設狀態 → text」、反例「❌ Toolbar 內用 tertiary 加強「可操作性」」",
         "2026-12-02 0.1.0-beta.158 晨間檢查:packages/design-system/src/patterns/action-bar/action-bar.spec.md:146 / :200 / :202 / :212;行事曆範例的「來源」鈕為 tertiary(calendar-parts.spec.md:23 要求產品自加的鈕照 action-bar.spec.md 選 variant)",
         "2026-12-02 user 更正題目:「來源」是開下拉選單的鈕、不是切換開關的鈕 → 本項改問「工具列裡帶字的下拉選單觸發鈕」;協調者以 159 storybook 實拍同一條工具列 tertiary / text × 淺 / 深色對照圖給 user,並附外部參考(Google Calendar 網頁版「今天」與檢視下拉為細灰框;Fluent 2 / SAP Fiori 次要動作多時用透明 —— 搜尋摘要層級,未開原文)。原「帶字、會變狀態的篩選鈕」DS 內目前沒有實例,不另問",
-        "協調者 2026-12-04:實作者列的「單獨一顆帶字觸發鈕用哪種外框」不問 user —— action-bar.spec.md「同一排的帶字鈕不混框」末句已寫「只在同一排已有帶框帶字鈕時適用;整排帶字鈕都無框時照『常見應用』表 text」,一排只有它一顆帶字鈕 = 沒有帶框的帶字鈕 = text(feedback_propose_discipline.md Sub-rule 8:子代理待決題先 grep DS 既有立場,立場內不問)"
+        "協調者 2026-12-04:實作者列的「單獨一顆帶字觸發鈕用哪種外框」不問 user —— action-bar.spec.md「同一排的帶字鈕不混框」末句已寫「只在同一排已有帶框帶字鈕時適用;整排帶字鈕都無框時照『常見應用』表 text」,一排只有它一顆帶字鈕 = 沒有帶框的帶字鈕 = text(feedback_propose_discipline.md Sub-rule 8:子代理待決題先 grep DS 既有立場,立場內不問)",
+        "2026-12-03 select-calendar 包 9a1677785:action-bar.spec.md:210「同一排的帶字鈕不混框」+ :132 / :201 / :214 限定;calendar-parts.spec.md 改指向它;button.spec.md:188 單顆帶字觸發鈕的說法待 user(報告「待 user」乙)",
+        "2026-12-04 select-calendar 續做 c6c8c1f89:action-bar.spec.md:209「全程 text」限定純圖示工具鈕;逐條核對現行按鈕排列規則與 DS 內工具列實際用法(23 列)→ 新規則無新衝突;清單住 governance/planning/2026-12-04-bl191-toolbar-button-crosscheck.md(fa950312c,registry.json 已登記;action-bar.spec.md:210 那句指向它);DataTable「分組」觸發鈕的實際用法沒有逐處列出,規則面由 action-bar.spec.md:149 涵蓋;button.spec.md:188「工具列輔助操作…幾乎都用 tertiary」與 action-bar 工具列 → text 是既有表達層張力,建議補指向 action-bar「三之一」;單獨一顆帶字觸發鈕 = text 由協調者 2026-12-04 依 :210 末句判定(既有立場)"
       ],
       "source": [
         {
@@ -4761,7 +4776,8 @@
         }
       ],
       "order": 26,
-      "orderReason": "user 2026-12-02「這個規格比較 minor 列為下一版待辦也可以」→ 0.1.0-beta.160;按鈕樣式本身 159 已是採納的樣子"
+      "orderReason": "user 2026-12-02「這個規格比較 minor 列為下一版待辦也可以」→ 0.1.0-beta.160;按鈕樣式本身 159 已是採納的樣子",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-192",
@@ -5044,15 +5060,18 @@
       "id": "BL-205",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "verifiedAt": "a17339b1",
+      "status": "done",
+      "verifiedAt": "f7f55380",
       "title": "行事曆「多個來源」範例的「新增來源」對話框只有點了才看得到:沒有開著的範例或 play,CI 的 a11y 與視覺掃描都看不到它(M15)—— 目標 0.1.0-beta.160",
       "rootCause": "calendar-add-source-dialog-not-audit-coverable",
       "valueGate": "③",
       "suggestion": "加一則 test-only 的開啟狀態範例(對話框第一步開著),story 清單與 a11y 基線照 work-process「本機檢查」重生;視覺基準要不要拍照 rebake 流程。",
       "evidence": [
-        "2026-12-02 159 規格核對(沒參與實作的審查者,work-process「每一包」第 2 點;不是 independent review)非必修:packages/design-system/src/components/Calendar/calendar.stories.tsx AddEventSourceDialog 只由「新增來源」點開;本機瀏覽器讀回(三種、加入後出現在選單、網址空白送出出錯)已過,但 CI 的 verify-browser-a11y 與視覺稽核掃不到開著的對話框"
-      ]
+        "2026-12-02 159 規格核對(沒參與實作的審查者,work-process「每一包」第 2 點;不是 independent review)非必修:packages/design-system/src/components/Calendar/calendar.stories.tsx AddEventSourceDialog 只由「新增來源」點開;本機瀏覽器讀回(三種、加入後出現在選單、網址空白送出出錯)已過,但 CI 的 verify-browser-a11y 與視覺稽核掃不到開著的對話框",
+        "2026-12-03 select-calendar 包 9a1677785:calendar.stories.tsx「新增來源」對話框開著的 test-only 量測夾具 + play",
+        "2026-12-04 重拍判定:BL-205 夾具是 test-only、不在 curated;「來源」12px 不在任何 curated 圖;語系 620472ac8 要重拍 datepicker-*-popover-open 3 張 + datepicker-range-preview-* 3 張(user 2026-12-04 同意)"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-206",
@@ -5232,7 +5251,7 @@
       "id": "BL-213",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380",
       "title": "按鈕彈出的清單用哪一種(DropdownMenu / SelectMenu 型清單 / 面板)的判準寫進 popover.spec.md;SelectMenu 開放由按鈕觸發、底部可放產品自己的按鈕;行事曆「來源」改直接用它(畫面不變)—— 目標 0.1.0-beta.160",
       "rootCause": "button-triggered-list-overlay-choice-rule",
@@ -5244,7 +5263,9 @@
         "全 DS 帶清單的 Popover 逐一判過(2026-12-03):欄位顯示(data-table-column-visibility-panel.tsx 有搜尋、拖曳)、標籤選擇(dialog.stories.tsx:375 暫存 → 套用)、篩選(popover.principles.stories.tsx 清除 / 套用)、AI 對話歷史(agent-panel.tsx 搜尋框)本來就該是面板;只有來源要改",
         "一手出處(2026-12-02 WebFetch):WAI-ARIA 1.2 menu 的 Required Owned Elements 只有 menuitem / menuitemcheckbox / menuitemradio / group(https://www.w3.org/TR/wai-aria-1.2/#menu);Primer ActionMenu「the menu shouldn't include additional form elements like `button`, `input`, or `checkbox`」(https://primer.style/product/components/action-menu/guidelines/);Primer SelectPanel 非 modal「saves the user's selections automatically」「the footer can include a link or button for additional actions」、modal「includes Save and Cancel buttons」(https://primer.style/product/components/select-panel/guidelines/)",
         "user 2026-12-04 對「「來源」清單改用 SelectMenu 後列左右留白 16 → 12、要接受嗎」(product-ui-ux-decision)選「接受 12 (Recommended)」:所有選單型清單同一條內距線(item-anatomy.spec.md:715 --item-px = --field-px),不加參數;title 原寫「畫面不變」由此更正(select-calendar 包 9a1677785,報告 select-calendar-impl.md「3. 待 user」甲)",
-        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(「來源」清單留白 12)"
+        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(「來源」清單留白 12)",
+        "2026-12-03 select-calendar 包 9a1677785:popover.spec.md:131「按鈕彈出的清單:選單、選單型清單、面板」;SelectMenu 公開(前門多 SelectMenu / toSelectMenuOption / SelectMenuOption / SelectMenuGroupConfig / SelectMenuProps,0 breaking)+ footer / showSelectAll / checkboxColor;行事曆「來源」改用 SelectMenu;overlay-story-contract S15;consumer hook C7",
+        "2026-12-04 user 接受「來源」清單列左右留白 12(原 16);9a1677785 訊息「畫面不變」不實,c6c8c1f89 訊息更正;合回 squash / PR / 發版說明照 ds-changes updated 那條寫"
       ],
       "source": [
         {
@@ -5279,7 +5300,8 @@
         }
       ],
       "order": 27,
-      "orderReason": "你 2026-12-03 交代下次做(「好，這個納入下次待辦…就照你建議」);跟 BL-191、BL-205 同在行事曆「來源」,同批做最省重工"
+      "orderReason": "你 2026-12-03 交代下次做(「好，這個納入下次待辦…就照你建議」);跟 BL-191、BL-205 同在行事曆「來源」,同批做最省重工",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-214",
@@ -5288,7 +5310,7 @@
         "ws-1203-2"
       ],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380",
       "title": "DS 的依賴宣告是 ^ 範圍(42 個裡 38 個,Radix 19 個全是),消費端裝到比 DS 鎖檔新的 Radix、新版行為變了 → 下游看到 DS 自己的 CI 測不到的兩個錯:(A) 月曆「+N」清單開了卻 visibility:hidden;(B) 浮層開著時點月曆的事件 / 「+N」,原本那個浮層不關",
       "rootCause": "consumer-resolves-newer-radix-than-ds-tests",
@@ -5314,8 +5336,14 @@
         "(B)DS 159 建置實測(鎖 1.1.15):多個來源範例 1280×480「來源」開著點「+N」→ 來源關、清單開;點事件 → 來源關;launch-week 事件詳情開著點「+N」→ 詳情關 —— DS 鎖的版本不觸發",
         "workspace 2026-12-03 回覆(轉述,原文在分流紀錄檔「回覆」段):他們 157 時的鎖檔就已經是 popover 1.3.1 / popper 1.4.0 / dismissable-layer 1.2.1 —— 消費端拿到的版本早已跟 DS 測的不同,不是這次升級造成(workspace 待辦 UP-37 / UP-38,PR #61)",
         "下游暫時修正(workspace 2026-12-03 第三則訊息,後來 owner 要先止血;都標 @ds-workaround,PR #61 已合併 = workspace main 6a3e136)—— 160 修好後逐處告訴它可以拿掉:(1)「+N」:CSS `[data-radix-popper-content-wrapper]:has(> [data-calendar-more-list]) { visibility: visible !important }`(Calendar、Tasks 月曆);DS 159 建置實測只蓋 visibility 時清單看得到但點不到(popper 1.4.0 同時設 pointer-events: none,dist/index.mjs:228-231;四組對照:不藏 / 藏 / 只蓋 visibility / 再加 pointer-events: auto),已回覆它補 `pointer-events: auto !important`。(2) 浮層不關:它自己的 Popover(Calendar Sources、Tasks 篩選)加 document capture pointerdown,外面按下就關(子浮層與觸發鈕除外)",
-        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「分流紀錄」ws-1203-1、ws-1203-2"
-      ]
+        "分流紀錄:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-03-workspace-windows-calendar-coexistence.md「分流紀錄」ws-1203-1、ws-1203-2",
+        "2026-12-03 select-calendar 包 9a1677785:(A) overlay-geometry.ts:194 coverAnchorHidden;(B) overlay-nesting.ts pressChains / isInChildLayer、pointer-press.ts:61 pressLandedOnInner、新閘 calendar-outside-dismiss;(C) ci.yml:1749-1787 verify-browser-range-latest + scripts/ds-range-latest-root.mjs;相依未改",
+        "2026-12-04 select-calendar 續做 4136f7b19:同族全修(M10)—— 審查列的 20 處擋冒泡逐點改成宿主略過(lib/pointer-press.ts pressLandedOnInner),照留的鍵盤 / 長按拖曳 / 停用鈕 / 把手寫進閘 ALLOWED_STOPS;新閘 scripts/inner-click-outside-dismiss-invariant.mjs(25 列、26 突變、stopPropagation 逐檔盤點)接 ci.yml:1736 與範圍內最新 lane;兩面:鎖檔樹與範圍內最新樹都綠、突變各紅在宣告的格",
+        "2026-12-04 鎖檔決定:本包不升鎖檔(npm / Yarn 官方:發布套件的鎖檔不被消費端讀;Renovate lockFileMaintenance = 定期維護),範圍內最新 lane 只涵蓋 15 支非 storybook 閘,storybook 型閘仍測鎖檔版 → 鎖檔定期維護另開 BL-233(未結)",
+        "2026-12-04 四家設計系統一手(依賴宣告與 CI 做法):MUI @mui/material(mui/material-ui@16cbd02 packages/mui-material/package.json)依賴寫 ^(\"@popperjs/core\": \"^2.11.8\"、\"clsx\": \"^2.1.1\"),renovate.json:5-7 lockFileMaintenance 每月 1 號(\"* 0-4 1 * *\"),.circleci/config.yml:657-672(react ^17)、:708-720(^18)、:724-745(next)nightly-cron 另以 react ^17 / ^18 / next 跑測試(測的是 peer 範圍,不是一般依賴);Radix Themes @radix-ui/themes 3.3.0(radix-ui/themes@1faff10 packages/radix-ui-themes/package.json)\"radix-ui\": \"^1.1.3\",CI .github/actions/ci-setup/action.yml:19 pnpm install --frozen-lockfile、repo 裡沒有 Renovate / Dependabot 設定;Chakra @chakra-ui/react 3.38.0(chakra-ui/chakra-ui@d8d067d packages/react/package.json)自家原語層釘精確版 \"@ark-ui/react\": \"5.40.0\"、其餘 ^,renovate.json:4 每週一(schedule:earlyMondays)、:11-14 minor / patch 併一包自動合併,CI .github/composite-actions/install/action.yml:25 pnpm install;Atlaskit @atlaskit/button 25.8.6(npm registry latest)依賴全是 ^(\"@atlaskit/tokens\": \"^20.15.0\" 等),Atlassian 的 monorepo 與 CI 不公開、CI 做法讀不到一手。結論:四家都發 ^ 範圍;有公開設定的三家裡兩家定期把鎖檔往前推(MUI 每月、Chakra 每週),沒有一家有「不用鎖檔、照範圍解析」的 lane —— DS 的範圍內最新 lane 比四家多一層,但缺定期鎖檔維護(→ BL-233)",
+        "2026-12-04 e51caaaec:新閘補配對 meta-test scripts/test-inner-click-outside-dismiss-invariant.mjs(audit-gate-meta-test-coverage zero debt 0、control-plane 0),nightly core lane 單支預算 600000"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-215",
@@ -5785,6 +5813,22 @@
         "packages/design-system/ds-canonical/hooks/check_story_invariants.sh(f7f55380 與 a96e995d9 相同):(1) proposed-text-v1 下 NEW_CONTENT = 整份檔寫入後內容(:134-160、:853),沒有與寫入前比對;(2) 註解遮罩只給 B 的頁腳深度(:230-232、:290「其他規則照舊用 lines」),A.2 raw_table :257、A.5 raw_control :265 用未遮的行 —— `// 不用 <table>`、`// 這裡不要用 <button>`、`{/* <input> … */}` 都命中(真控件對照命中);(3) dismiss_button :266-268 的 `[^>]*` 在 `<Button onClick={() => setOpen(false)}>關閉</Button>` 不命中(沒有箭頭的對照命中)。正規式逐字抄出跑 python3 兩面對照,0.1.0-beta.160 gov2"
       ],
       "suggestion": "每項先在 hooks/tests/test_check_story_invariants.sh 加兩面夾具:(2) A.x 改用共用遮罩(lib/_comment_mask.sh 已產生的 masked_bytes)切出的行;(3) 按鈕開頭標籤的結尾改成跳過 {…} 內的 >;(1) proposed-text-v1 有寫入前內容 → 只判新增 / 改到的行"
+    },
+    {
+      "id": "BL-233",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "f7f55380",
+      "title": "DS 鎖檔沒有定期維護:storybook 型的瀏覽器閘一直測鎖檔裡的依賴版本(例:@radix-ui/react-popover 1.1.15),消費端照 ^ 範圍裝到的是更新版(1.3.1);範圍內最新 lane 只涵蓋 15 支不用 storybook 的閘",
+      "rootCause": "ds-lockfile-no-scheduled-maintenance",
+      "valueGate": "①",
+      "suggestion": "照 MUI / Chakra 的做法定期把鎖檔往前推:每月(MUI renovate lockFileMaintenance 每月 1 號)或每次發版前刪鎖檔照範圍重解,跑全套 CI(含 storybook 型瀏覽器閘)與供應鏈閘,開一個 PR;第一次排在 0.1.0-beta.160 合回之後。範圍內最新 lane 照留(四家都沒有,是 DS 多一層)。另一條路是精確版本:Chakra 只把它包的原語層 Ark UI 釘精確版(\"@ark-ui/react\": \"5.40.0\"),其餘 ^;DS 若比照只釘 Radix,要與 BL-195(產品不能自己升)一起判。",
+      "evidence": [
+        "BL-214 evidence 版本對照:workspace main 鎖檔 @radix-ui/react-popover 1.3.1、react-dismissable-layer 1.2.1;DS 鎖檔(f7f55380)1.1.15 / 1.1.11;packages/design-system/package.json:94 \"@radix-ui/react-popover\": \"^1.1.15\"。BL-214 (A)(B) 兩個下游看得到的錯就是這個落差放過的",
+        "scripts/ds-range-latest-root.mjs:62 RANGE_LATEST_LANE 只收用 scripts/lib/ds-source-harness.mjs 的閘;:82 等 NOT_IN_LANE 列出要 storybook 建置的閘(例 section-gap-invariant.mjs)不在 lane → storybook 型閘只在鎖檔版上跑",
+        "四家一手(2026-12-04 讀):MUI renovate.json:5-7 lockFileMaintenance \"* 0-4 1 * *\"(mui/material-ui@16cbd02);Chakra renovate.json:4、:11-14 每週一 minor / patch 自動合併(chakra-ui/chakra-ui@d8d067d);Radix Themes CI pnpm install --frozen-lockfile、repo 內無 Renovate / Dependabot(radix-ui/themes@1faff10 .github/actions/ci-setup/action.yml:19);Atlaskit CI 不公開。全文見 BL-214 evidence 同日那條"
+      ]
     }
   ]
 }
