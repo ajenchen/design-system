@@ -8,9 +8,10 @@
  *            而且自己不再有 `<DndContext`(退回手組 = 三份各自漂移,BL-078 的起因);
  *         R3 元件的把手游標只消費 `dragHandleCursorClass`,資料夾裡不寫 `cursor-grabbing`(drag-visual.ts「只 cursor-grab」)。
  *   紅: 任一條不符 → 指名 檔:行 exit 1。
- *       `--selftest`:在記憶體裡造六個形狀 —— 別的元件自己 import SortableContext / 自己 import verticalListSortingStrategy /
- *       消費者退回手組(沒有 <SortableList)/ 消費者自己包 <DndContext / 元件把手寫 active:cursor-grabbing → 各自必紅,
- *       而「元件本身與分頁列 import SortableContext」這一格必綠(白名單對照組)。
+ *       `--selftest`:在記憶體裡造 7 個形狀 —— 別的元件自己 import SortableContext / 自己 import verticalListSortingStrategy(多行 import)/
+ *       消費者退回手組(沒有 <SortableList)/ 消費者自己包 <DndContext / 元件把手寫 active:cursor-grabbing → 這 5 格各自必紅;
+ *       「元件本身與分頁列 import SortableContext」(白名單對照組)與「只 import useSortable」(每一列的接線,lib/drag-sortable-list.ts
+ *       的寫法,不是組清單)這 2 格必綠。
  *   綠: 現行原始碼 0 筆。被掃的檔數為 0、元件檔或任一消費者不存在 = 儀器失效(INSTRUMENT-FAIL,exit 2),不讀成通過。
  *   註: 純靜態,不需要瀏覽器也不需要 storybook。畫面與鍵盤 / 拖曳行為由 drag-runtime-contract.mjs 與 drag-announcement-invariant.mjs 量。
  */
