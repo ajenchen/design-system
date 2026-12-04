@@ -1,5 +1,12 @@
 #!/usr/bin/env node
 /**
+ * @gate-contract
+ *   保證: dpr2 感知那一步非 0 結束時，annotation 指名是哪一條指令，並原文帶出它自己印的 ✗ / FAIL / 診斷行與它寫出的量測值;
+ *         它不是閘、不判定(判準只在 data-table-scroll-perception.mjs / data-table-handle-position.mjs),結束碼恆為 0。
+ *   紅: 本身不會紅(那一步的結束碼由 ci.yml 的 EXIT trap 保住、照傳);讀不到紀錄或量測檔時照實印「讀不到 / 沒寫出量測」,
+ *       不會把沒量到的那一條印得像有結果。本機以 ci.yml 原文 + 重播真實紀錄的替身驗過：送幀缺口 / INSTRUMENT-FAIL / 把手儀器失效各自指名、rc 照傳。
+ *   綠: 那一步全過時 EXIT trap 不呼叫它(0 則 annotation);同一組輸入重跑印出逐字相同(只讀檔、不取樣、不看時間)。
+ *
  * DataTable dpr2 感知那一步紅的時候，把「哪一條、量到什麼」印成 GitHub `::error` annotation(2026-12-04 ci3)。
  *
  * 為什麼有這支:CI run 47314015528 的「DataTable dpr2 perception gates」紅，讀得到的只有 annotation(exit 1),
