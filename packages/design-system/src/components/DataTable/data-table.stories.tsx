@@ -509,8 +509,8 @@ export const RowAutoHeightCustomCells: Story = {
 }
 
 // 整列置中(verticalAlign 不寫 = 自動,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):專案設定的成員表 —— 每一列都是
-// 頭像 + 名字 + email 兩行、角色是有框的下拉(這張表以閱讀為主、不能就地編輯,角色選單是產品自己放的控件),沒有可編輯欄、換行欄、
-// cellErrors → 列高可以預期,不寫 verticalAlign 就整列置中:成員、角色、加入日期、勾選框與列尾的移除鈕都對在列的中線。
+// 頭像 + 名字 + email 兩行、角色是有框的下拉(這張表以閱讀為主、不能就地編輯,角色選單是產品自己放的控件),沒有可編輯欄、換行欄
+// → 列高可以預期,不寫 verticalAlign 就整列置中:成員、角色、加入日期、勾選框與列尾的移除鈕都對在列的中線。
 interface ProjectMember { id: string; person: PersonData; email: string; role: string; joinedAt: string }
 const MEMBER_ROLE_OPTIONS = [
   { value: 'owner', label: '擁有者' },
@@ -527,7 +527,7 @@ const PROJECT_MEMBERS: ProjectMember[] = [
 export const RowHeightMiddleMembers: Story = {
   name: '自動行高 × 整列置中:專案成員',
   parameters: {
-    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄、不顯示錯誤訊息)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。有可編輯欄、換行欄或傳了 `cellErrors` 的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
+    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。有可編輯欄或換行欄的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
   },
   render: function ProjectMembersStory() {
     const [roles, setRoles] = React.useState<Record<string, string>>(() => Object.fromEntries(PROJECT_MEMBERS.map((m) => [m.id, m.role])))
@@ -561,6 +561,54 @@ export const RowHeightMiddleMembers: Story = {
   },
 }
 
+// 格子錯誤逐列(BL-168 (8);data-table.spec.md「四、行高模式」垂直對齊的「格子錯誤逐列」、L4「Cell errors」):匯入成員名單前的預覽 ——
+// CSV 逐列檢查,有問題的格子顯示紅字。這張表不能就地編輯、沒有換行欄,不寫 verticalAlign 就整列置中;
+// 出錯的那一列照第一行規則齊頂(紅字往下長),其他列照樣置中、不跟著動。
+interface ImportPreviewRow { line: number; person: PersonData; email: string; department: string; role: string }
+const IMPORT_PREVIEW_ROWS: ImportPreviewRow[] = [
+  { line: 2, person: SELLERS[0], email: 'alice.wang@sonic.example.com', department: '產品設計部', role: '成員' },
+  { line: 3, person: SELLERS[1], email: 'bob.chen@sonic', department: '業務部', role: '成員' },
+  { line: 4, person: SELLERS[2], email: 'carol.liu@sonic.example.com', department: '行銷二部', role: '管理員' },
+  { line: 5, person: SELLERS[4], email: 'david.wu@sonic.example.com', department: '工程部', role: '檢視者' },
+]
+const IMPORT_PREVIEW_ERRORS: Record<string, string | string[]> = {
+  '3:member': 'Email 格式不正確(缺少網域)',
+  '4:department': ['找不到部門「行銷二部」', '請改成組織裡已有的部門,或先建立這個部門'],
+}
+export const CellErrorsImportPreview: Story = {
+  name: '欄位錯誤訊息 × 整列置中:匯入名單預覽',
+  parameters: {
+    docs: { description: { story: '內容高度可以預期、不能就地編輯的表照樣整列置中;此刻有錯誤訊息的那一列照第一行規則齊頂(紅字往下長),其他列不動。錯誤由產品逐列檢查後用 `cellErrors` 傳進來(鍵 = `列 id:欄 id`)。' } },
+  },
+  render: () => {
+    const cols: DataTableColumnDef<ImportPreviewRow>[] = [
+      { accessorKey: 'line', header: 'CSV 行號', meta: { type: 'number', width: 100 } },
+      { id: 'member', header: '成員', meta: { width: 300 }, cell: ({ row }) => (
+        <DataTableCellContent>
+          <ItemPrefix><Avatar size={24} src={row.original.person.avatarUrl} alt={row.original.person.name} /></ItemPrefix>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{row.original.person.name}</span>
+            <span className="truncate text-caption text-fg-muted">{row.original.email}</span>
+          </span>
+        </DataTableCellContent>
+      ) },
+      { accessorKey: 'department', header: '部門', meta: { width: 200 } },
+      { accessorKey: 'role', header: '角色', meta: { width: 120 } },
+    ]
+    return (
+      <div className="max-w-4xl">
+        <DataTable
+          columns={cols}
+          data={IMPORT_PREVIEW_ROWS}
+          getRowId={(r) => String(r.line)}
+          maxHeight="none"
+          cellErrors={IMPORT_PREVIEW_ERRORS}
+        />
+      </div>
+    )
+  },
+}
+
 // 自訂標準列高(standardRowHeight,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):3C 零售品牌的商品影片庫 —— 縮圖比一行字高很多,
 // 縮圖很高、每一列內容從同一條線開始比較好讀,所以寫 verticalAlign="top"(這張表沒有擋因,不寫會整列置中);標準列高調成 56(寬鬆密度 64),
 // 一行的列、內距與第一行的位置都照 56 重算,
@@ -577,7 +625,7 @@ const VIDEO_ASSETS: VideoAsset[] = [
 export const RowHeightStandardThumbnails: Story = {
   name: '自動行高 × 自訂標準列高:影片素材庫',
   parameters: {
-    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):內距、第一行的位置、表頭都照它重算,內容多的列照樣往下長。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄、錯誤訊息,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
+    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):內距、第一行的位置、表頭都照它重算,內容多的列照樣往下長。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<VideoAsset>[] = [

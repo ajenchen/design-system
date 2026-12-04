@@ -64,7 +64,7 @@ import { columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { resolveColumnName } from './lib/column-meta'
 import { sortingFnForColumnType } from './lib/column-sorting'
-import { middleAlignBlockedBy, middleAlignWarning, resolveVerticalAlign } from './lib/vertical-align'
+import { middleAlignBlockedBy, middleAlignWarning, resolveRowVerticalAlign, resolveVerticalAlign } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
@@ -264,9 +264,10 @@ export interface DataTableProps<TData>
   standardRowHeight?: number
   /**
    * 列裡內容的垂直對齊。不寫 = 自動:內容高度可以預期的表整列置中(內容格、選取勾選框 / 單選鈕、
-   * 列尾操作、展開箭頭一起置中);三種表靠上(第一行規則:每一格的第一行在列頂 + 標準列高 ÷ 2、多的往下長)、不警告 ——
-   * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap: true`;換不換行逐欄決定,沒標的文字欄單行截斷)、
-   * 或傳了 `cellErrors`。`"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 置中,遇到上面三種表退回靠上並在開發時警告。
+   * 列尾操作、展開箭頭一起置中);兩種表靠上(第一行規則:每一格的第一行在列頂 + 標準列高 ÷ 2、多的往下長)、不警告 ——
+   * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap: true`;換不換行逐欄決定,沒標的文字欄單行截斷)。
+   * `"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 置中,遇到上面兩種表退回靠上並在開發時警告。
+   * 置中的表裡,此刻有 `cellErrors` 的那一列照第一行規則靠上,其他列不動。
    * 列高跟對齊無關(同一張表三種寫法每一列一樣高)。規則住 data-table.spec.md「四、行高模式」。
    */
   verticalAlign?: 'top' | 'middle'
@@ -1844,11 +1845,11 @@ function DataTableInner<TData>(
   // 每一格照第一行規則;0.1.0-beta.160 前的「固定、超出截斷」模式(不寫 rowHeight)與「固定表的錯誤列切成自動列」特例都已退場。
   // scripts/audit-data-table-row-mode-ssot.mjs 守「原始碼沒有第二種列模式」。
   // 整列置中(`verticalAlign`,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):只給內容高度可以預期的表。不寫 = 自動(可以置中就置中)。
-  // 三種表不置中、照第一行規則靠上:有可編輯欄(看 meta.editable,不是 inlineEdit 那個視覺參數;試算表模式也算)、
-  // 有換行欄(meta.wrap;換不換行逐欄決定,2026-12-04 BL-168 (2))、
-  // 傳了 cellErrors(錯誤訊息會讓那一列往下長,置中的多行列裡錯誤訊息的位置不可預期)。明寫 "middle" 被擋才開發時警告。
-  // 擋因、三態決議、警告字句只住 lib/vertical-align.ts(純函式;判定表 = scripts/data-table-invariants.mjs I52)
-  const middleBlockedBy = middleAlignBlockedBy(columns, { spreadsheetMode, hasCellErrors: cellErrors !== undefined })
+  // 兩種表不置中、照第一行規則靠上:有可編輯欄(看 meta.editable,不是 inlineEdit 那個視覺參數;試算表模式也算)、
+  // 有換行欄(meta.wrap;換不換行逐欄決定,2026-12-04 BL-168 (2))。明寫 "middle" 被擋才開發時警告。
+  // 格子錯誤逐列(BL-168 (8)):此刻有錯的那一列照第一行規則,其他列照整張表 —— 每一列 / 每一格只讀 resolveRowVerticalAlign(rowAlign 那一行)。
+  // 擋因、三態決議、警告字句、逐列決議只住 lib/vertical-align.ts(純函式;判定表 = scripts/data-table-invariants.mjs I52)
+  const middleBlockedBy = middleAlignBlockedBy(columns, { spreadsheetMode })
   const verticalAlignResolved = resolveVerticalAlign(verticalAlign, middleBlockedBy)
   const middleAligned = verticalAlignResolved.middle
   React.useEffect(() => {
@@ -3969,9 +3970,15 @@ function DataTableInner<TData>(
   // 是只查了表頭那側的 ResizeHandle;列這側可重現,現撤回)。改成由 JS 判準寫 attribute,
   // CSS 只認 attribute(`.dtCellGrid[data-dt-last-col]::after`),DOM 位置再也影響不到它。
   // 比第一行盒高 / 矮的控件放進第一行槽(選取格、列操作格;第一行規則)。
-  // 2026-12-04 BL-168 (7):原本另有「這一列有沒有錯誤訊息」的判斷(rowHasCellError),固定表的錯誤列靠它切成自動列;列高合成一套後每一列都是同一套,特例退場。
+  // 這一列此刻有沒有格子錯誤(BL-168 (8) 逐列對齊的輸入;讀整列每一欄,三區同一列同一個答案;有訊息的判法同 cellEl 的 cellErrorMessages)。
+  // 只決定對齊(resolveRowVerticalAlign),不決定列高 —— 列高只有一種(BL-168 (3)(7))。
+  const rowHasCellError = (row: typeof rows[number]): boolean => cellErrors != null && row.getVisibleCells().some((c) => {
+    const e = cellErrors[`${row.id}:${c.column.id}`]
+    return e != null && (!Array.isArray(e) || e.length > 0)
+  })
   const inFirstLineSlot = (node: React.ReactNode) => <span className={FIRST_LINE_SLOT}>{node}</span>
-  const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean) => {
+  // rowMiddle = 這一列實際置不置中(呼叫端 renderRowFresh 由 resolveRowVerticalAlign 算一次傳進來;格子不另推導)
+  const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean, rowMiddle: boolean) => {
     // L2 selection:__select__ 欄自訂 render
     // multi 模式 → Checkbox(可多選)
     // single 模式 → Radio(單選 visual,對齊 Material DataGrid / Polaris IndexTable canonical)
@@ -4040,7 +4047,7 @@ function DataTableInner<TData>(
           data-dt-last-col={isLastInRegionCell ? '' : undefined}
           // 勾選框 / 單選鈕放在第一行(第一行規則,data-table.spec.md 第四節);整列置中生效時對到列中線。
           // 補字級 = 資料格同一份(fieldDisplayTextClass),盒高 --table-first-line 才取得到同一個「一行字」。
-          className={cn('flex justify-center shrink-0 self-stretch', middleAligned ? 'items-center' : 'items-start', fieldDisplayTextClass(size), inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
+          className={cn('flex justify-center shrink-0 self-stretch', rowMiddle ? 'items-center' : 'items-start', fieldDisplayTextClass(size), inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
           style={{ ...columnSizeStyle(cell.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(cell.column.id), resolvedWidth: resolvedWidths.get(cell.column.id) }), ...cellPadding }}
           onClick={onCellClick}
         >
@@ -4214,15 +4221,15 @@ function DataTableInner<TData>(
     })()
     const hasCellError = cellErrorMessages != null && cellErrorMessages.length > 0
     const cellErrorId = hasCellError ? `cell-err-${cellRowId}-${cellColId}` : undefined
-    // 對齊:照第一行規則靠上;整列置中生效時(middleAligned:`verticalAlign` 不寫或寫 "middle"、而且沒有擋因;BL-159)整列置中。
+    // 對齊:照第一行規則靠上;這一列置中時(rowMiddle:整張表置中、而且這一列此刻沒有格子錯誤;BL-159 / BL-168 (8))整列置中。
     // 置中只換對齊,不換盒:第一行盒照樣套(列高 = 取大者(x, 內容 + 內距)跟對齊無關),盒從靠上(self-start)改成對到列中線(self-center)。
     // 列高只有一種(2026-12-04 BL-168 (3)(7)):原本固定表的列整格置中、錯誤列另切自動列(H1,2026-05-10),兩條都退場。
-    const cellTopAligned = !middleAligned
+    const cellTopAligned = !rowMiddle
     // 沒在編輯的格:內層包裝給「第一行盒」(data-table.spec.md「四、行高模式」第一行規則;盒高 = --table-first-line,data-table.css)。
     // 不撐滿整列(多出來的高度留在下面)、最小高 = 一行字 + 上下各一條框寬、比它矮的內容置中 → 每一種內容的第一行都落在「列頂 + 標準列高 ÷ 2」。
     // 編輯中不套:編輯框要填滿整格(`!h-full`),它自己的第一行就是同一個盒。
     const firstLineBox = !isEditingThisCell
-    const firstLineBoxClass = middleAligned ? FIRST_LINE_BOX_MIDDLE : FIRST_LINE_BOX
+    const firstLineBoxClass = rowMiddle ? FIRST_LINE_BOX_MIDDLE : FIRST_LINE_BOX
     // ── L4 巢狀列的展開箭頭(2026-09-04 從手刻改為消費 primitive)──
     // 原本是一段手刻 `<button className="w-4 h-4 mr-2">` + `<ChevronDown style={rotate(-90deg)}>`,
     // 而且在 cell-error 與非 error 兩個分支各複製一份。三個可量的後果:
@@ -5300,9 +5307,11 @@ function DataTableInner<TData>(
 
       // 列高只有一種(2026-12-04 BL-168 (3)(7)):每一列 = 取大者(x, 內容 + 內距),不釘高、不裁切;錯誤訊息照樣撐高那一列。
       // 原本「固定列高」與「固定表的錯誤列切成自動列」(H1,2026-05-10,effectiveAutoRow)兩條路已退場。
-      // 第一行規則(靠上)只在沒有整列置中時套;整列置中生效時(middleAligned,BL-159)列照樣跟內容長,內容整列置中。
+      // 第一行規則(靠上)只在這一列不置中時套;置中的列(BL-159)照樣跟內容長,內容整列置中。
+      // 這一列置不置中只問 resolveRowVerticalAlign(整張表的對齊 × 這一列此刻有沒有格子錯誤;BL-168 (8)),格子與列尾操作都吃這一個值。
       // 列尾操作的第一行槽與補字級每一列都套,不跟對齊 —— 列高跟對齊無關。
-      const rowTopAligned = !middleAligned
+      const rowMiddle = resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', rowHasCellError(row)) === 'middle'
+      const rowTopAligned = !rowMiddle
 
       // L4 row drag:handle absolute 貼齊 row 左 border(Jira canonical),不佔 column 空間。
       // 只在 primary region + depth===0 render — primary 永遠 = center(v15.4 撤銷「left 優先」,
@@ -5400,7 +5409,7 @@ function DataTableInner<TData>(
           {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'before' && (
             <div className={dropIndicatorRow.before} aria-hidden />
           )}
-          {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight)))}
+          {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight), rowMiddle))}
           {isRight && hasRowActions && (
             // 操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);靠上 / 置中跟著整列。
             // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。
@@ -6117,7 +6126,7 @@ function DataTableInner<TData>(
             // uncontrolled Input / NumberCell localValue 原封不動(上一格的字跑到下一格)。
             // 對齊 cell-registry「mode-keyed remount canonical」(per-cell edit session 是不同 mount cycle)。
             <div key={cellId} onKeyDownCapture={handleEditTab} className={cn('group/cell flex', fieldDisplayTextClass(size))} data-row-mode="auto" style={{ width: '100%', height: '100%' }}>
-              <span className={cn('flex-1 min-w-0 flex self-stretch', middleAligned ? 'items-center' : 'items-start')}>
+              <span className={cn('flex-1 min-w-0 flex self-stretch', resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', rowHasCellError(row)) === 'middle' ? 'items-center' : 'items-start')}>
               <Cell
                 value={value}
                 meta={meta}
