@@ -188,8 +188,8 @@
   --surface:              var(--color-white);
   --surface-raised:       var(--color-white);
   /* --surface-strong:強 emphasis 中性 surface(2026-05-07 v15.15 user 拍板 final)。
-     Material 3 `surface-container-high` / Atlassian `color.background.neutral.bold` 對應。
-     用途:avatar overlay dismiss button bg / overflow indicator badge / 強調中性 surface。
+     用途只有一個:PeoplePicker 頭像移除鈕的底(components/PeoplePicker/person-display.tsx#AvatarDismissOverlay;color.spec.md「現有配對一覽」同列)。+N 徽章是 bg-secondary(OverflowIndicator),AppShell 說明圖 2026-12-04 改用 bg-muted,都不用這顆。
+     2026-12-04 拿掉原寫的外部「對應」(Material 3 surface-container-high / Atlassian color.background.neutral.bold),查一手來源對不上 —— Material 3 那顆是容器底,淺色 tone 92、深色 tone 17,配 onSurface 字(https://github.com/material-foundation/material-color-utilities/blob/fac5217ed82f8e9674d4b23e590afd33862fcd2b/typescript/dynamiccolor/color_spec_2021.ts#L222-L231 、https://github.com/androidx/androidx/blob/c4f182711f8ade992cdd0711d1943d20d5f75f6a/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt#L106-L108 );Atlassian 那顆淺色 #292A2E 滑過變淺、深色 #CECFD2 滑過變深,用途寫「such as announcement banners」(https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-light.js 、https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-dark.js );本 token 淺色 #BFBFBF 滑過變深、深色 #737373 滑過變亮、上面是白色 ×,明度、滑過方向、用途都不同。(這兩行刻意不拆:拆行會讓別檔引用本檔的行號全部位移。)
      hover 兩 mode 都走 neutral-7-opaque(step-7 在 dark mode 自動 lighter 公式 →
      對稱「engaged」感:light hover 變深 / dark hover 變亮)。
      **用 -opaque variant**(對齊 `--surface-raised` 既有 opaque convention):surface 是
@@ -483,7 +483,7 @@
   --canvas:               var(--color-neutral-1-opaque);
   --surface:              var(--white-a08);
   --surface-raised:       var(--color-neutral-3-opaque);
-  /* --surface-strong:dark mode 跟 light 同 step(neutral-7-opaque),step-7 dark 公式自動 lighter → engaged */
+  /* --surface-strong:dark mode 跟 light 同 step —— 靜止 neutral-6-opaque、滑過 neutral-7-opaque(深色 #737373 → #A6A6A6 變亮;2026-12-04 更正:原寫「同 step(neutral-7-opaque)」把滑過那階寫成靜止) */
   --surface-strong:       var(--color-neutral-6-opaque);
   --surface-strong-hover: var(--color-neutral-7-opaque);
   --overlay:              var(--black-a65);

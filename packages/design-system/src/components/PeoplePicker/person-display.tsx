@@ -399,12 +399,13 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 // **Visual canonical**(對齊 DS new token `--surface-strong`):
 //   - **12×12 圓**(固定,不隨 field size 變)
 //   - **bg `--surface-strong`**(neutral-6-opaque),hover → `--surface-strong-hover`(自己的配對 = 下一階,
-//     color.spec.md「Hover 換色配對總則」)。兩個主題都是 neutral-7-opaque:淺 #BFBFBF→#8C8C8C 變深、
-//     深 #737373→#A6A6A6 變亮(semantic.css Surface 段)。2026-09-25 更正:原註解寫「light=neutral-5」與實值不符。
+//     color.spec.md「Hover 換色配對總則」)。兩個主題都是靜止 neutral-6-opaque、滑過 neutral-7-opaque:淺 #BFBFBF→#8C8C8C 變深、
+//     深 #737373→#A6A6A6 變亮(semantic.css Surface 段)。2026-09-25 更正:原註解寫「light=neutral-5」與實值不符;
+//     2026-12-04 再更正:原句寫「兩個主題都是 neutral-7-opaque」把滑過那階寫成靜止。
 //   - **X icon size=12 strokeWidth=3**(icon 跟底色一樣大,對齊 checkbox checkmark
 //     sm/md stroke 規格;2026-06-12 同步 checkbox 2026-05-18 簡化 3.5→3,SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
-//   - **text-on-emphasis**(白 X,確保飽和色底對比)
+//   - **text-on-emphasis**(白 X;2026-12-04 拿掉原寫的「確保飽和色底對比」—— 底是中性灰 --surface-strong,不是飽和色)
 //   - **位置 `absolute -top-px -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
 //     v15.15 user-confirmed asymmetric canonical,rationale 見下方 className 內註解)
 //
