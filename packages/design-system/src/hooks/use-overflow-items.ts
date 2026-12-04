@@ -529,8 +529,10 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
   const formWidths = React.useRef(new Map<number, { full?: number; compact?: number }>())
   /** 剛送出一次「先畫另一種樣子給 hook 量」(probe):下一次 layout effect 一定要重量,不看 version */
   const pendingProbe = React.useRef(false)
-  /** 換樣子時 Button 會重掛(只剩圖示多包一層 Tooltip):原本握著焦點的那一顆,重掛後把焦點還給它 */
-  const refocus = React.useRef(new Set<number>())
+  /** 換樣子時 Button 會重掛(只剩圖示多包一層 Tooltip):原本握著焦點的那一顆,重掛後把焦點還給它。
+   *  記的是卸下的那個元素:React 也會對**同一個元素**先叫 ref(null) 再叫 ref(el)(元件把 ref 跟每次重繪都換新的 callback 合併時,
+   *  例 Radix 的單選群組),那不是重掛、焦點也沒掉,不能動它 —— 2026-12-04 cal2:分段註冊進來後,方向鍵每換一格就被拉回外框、再被外框送回原處 */
+  const refocus = React.useRef(new Map<number, HTMLElement>())
   const [decision, setDecision] = React.useState<CollapseDecision>(EMPTY_COLLAPSE)
   const decisionRef = React.useRef<CollapseDecision>(EMPTY_COLLAPSE)
 
@@ -560,13 +562,15 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
         items.current.set(index, { el, priority, group, iconOnlyFallback, menuFallback })
         track(el)
         // 換樣子重掛前握著焦點 → 還給新的那一顆(鍵盤使用者縮放視窗時焦點不掉到 body)
+        // 只有「換成另一個元素」才是重掛;同一個元素重新接上 = 焦點沒離開過,只清掉紀錄、不動焦點
+        if (refocus.current.get(index) === el) refocus.current.delete(index)
         const hadFocus = refocus.current.has(index)
         if (refocus.current.delete(index) && el.isConnected && !el.hidden) el.focus({ preventScroll: true })
         // 新的那一顆本身不能聚焦(下拉鈕換回分段:分段的外框是 role="group" 的 div)→ 交給它裡面目前的停靠點(roving tabindex 的 tabindex="0")
         if (hadFocus && el.isConnected && !el.contains(document.activeElement)) el.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true })
       } else if (prev && prev.priority === priority && prev.group === group && prev.iconOnlyFallback === iconOnlyFallback && prev.menuFallback === menuFallback) {
         // React 先叫舊的 ref(null) 才移除節點:此刻焦點還在它身上
-        if (prev.el.contains(document.activeElement)) refocus.current.add(index)
+        if (prev.el.contains(document.activeElement)) refocus.current.set(index, prev.el)
         items.current.delete(index)
         untrack(prev.el)
       }
