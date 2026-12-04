@@ -19,7 +19,7 @@
 //                            1.4x, sit inside a scrollFx region (drawn from two fixed frames), or blink with phases that
 //                            are not 30 frames long; a dissolve over it or a chapter card holding it still is a warning
 // Run it on the story: node src/core/camlint.ts <takes.json> [--jumps jumps.json]   (or window.__lint() in the engine page)
-import { FPS, KB, clampCam, frameCam, planOf, type Cam, type Key, type LiveSpan, type Plan, type Rect } from './camera.ts'
+import { FPS, KB, W, H, clampCam, frameCam, planOf, type Cam, type Key, type LiveSpan, type Plan, type Rect } from './camera.ts'
 
 export type Win = { from: number; to?: number }
 export type ScrollFxLite = { at: number; dur: number; dy: number; split?: number; chrome?: Rect; region?: Rect; before?: number; after?: number }
@@ -56,7 +56,8 @@ const BLINK_FRAMES = 30 // Chromium caret: layout_theme.h caret_blink_interval_ 
 export type Finding = { level: 'error' | 'warn'; shot: string; t0: number; t1: number; rule: string; value: number; limit: number }
 export type Stats = { shot: string; pan: number; zoom: number; pop: number; speedActing: number; speed: number }
 
-const HALF_DIAG = Math.hypot(1920, 1080) / 2 // a zoom moves the frame edge this far per unit of ln(zoom)
+// a zoom moves the frame edge this far per unit of ln(zoom): half the output's diagonal (1920×1080 and 1080×1920 alike)
+const halfDiag = () => Math.hypot(W, H) / 2
 
 function winAmt(w: Win, t: number) {
   return t >= w.from && (w.to === undefined || t <= w.to)
@@ -96,7 +97,7 @@ export function lintShot(s: LintShot, lim: Limits = LIMITS): { findings: Finding
     const k = KB * Math.sqrt(a[2] * b[2])
     const pan = Math.hypot(b[0] - a[0], b[1] - a[1]) * k * FPS
     const zoom = Math.abs(Math.log(b[2] / a[2])) * FPS
-    const v = pan + zoom * HALF_DIAG // how fast the picture appears to move at the frame edge
+    const v = pan + zoom * halfDiag() // how fast the picture appears to move at the frame edge
     const pop = f > 0 ? Math.abs(v - prevV) : 0
     prevV = v
     stats.pan = Math.max(stats.pan, pan)
@@ -114,7 +115,7 @@ export function lintShot(s: LintShot, lim: Limits = LIMITS): { findings: Finding
   for (let f = 0; f < n; f++) {
     const a = eff[f], b = eff[f + 1]
     const k = KB * Math.sqrt(a[2] * b[2])
-    const vx = -(b[0] - a[0]) * k * FPS, vy = -(b[1] - a[1]) * k * FPS, vz = Math.log(b[2] / a[2]) * FPS * HALF_DIAG
+    const vx = -(b[0] - a[0]) * k * FPS, vy = -(b[1] - a[1]) * k * FPS, vz = Math.log(b[2] / a[2]) * FPS * halfDiag()
     camV.push([vx, vy, vz])
     regionV.push(vy + (scrollOff[f + 1] - scrollOff[f]) * k * FPS)
   }

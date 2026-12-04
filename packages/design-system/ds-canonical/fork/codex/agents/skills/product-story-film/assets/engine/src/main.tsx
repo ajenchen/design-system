@@ -11,9 +11,9 @@ const ROOT = F.ROOT
 const params = new URLSearchParams(location.search)
 let setFrameExternal: (n: number) => void = () => {}
 
-// The engine has no look of its own: until the film declares its style (core/style.ts), nothing renders. The reason
-// goes on screen, to the console and to window.__fatal, which lint.cjs / stills.cjs / cues.cjs / render.cjs print
-// before exiting 1.
+// The engine has no look of its own: until the film names a story that exists, declares its style (core/style.ts) and
+// has every custom view its story names, nothing renders. The reason goes on screen, to the console and to
+// window.__fatal, which lint.cjs / stills.cjs / cues.cjs / render.cjs print before exiting 1.
 function StyleMissing({ problems }: { problems: string[] }) {
   return (
     <div style={{ position: 'absolute', inset: 0, padding: 96, background: '#ffffff', color: '#7f1d1d', whiteSpace: 'pre-wrap', /* @token-registry-ok: 影片引擎沒定風格時的錯誤頁，字要大到一開頁就讀得到 */ fontSize: 34, lineHeight: 1.5 }}>
@@ -24,13 +24,21 @@ function StyleMissing({ problems }: { problems: string[] }) {
 
 async function boot() {
   const w = window as unknown as Record<string, unknown>
-  const problems = F.styleProblems()
+  const problems = F.storyProblems()
+  if (!problems.length) problems.push(...F.styleProblems(), ...F.customProblems())
   if (problems.length) {
     w.__fatal = `STYLE MISSING\n${problems.join('\n')}`
     console.error(w.__fatal)
     createRoot(document.getElementById('root')!).render(<StyleMissing problems={problems} />)
     return
   }
+  // the frame is the story's output size (styles.css holds the 1920×1080 default); the tools size the page to
+  // window.__output (engine_ready.cjs)
+  const rootEl = document.getElementById('root')!
+  rootEl.style.width = `${F.OUTPUT.w}px`
+  rootEl.style.height = `${F.OUTPUT.h}px`
+  w.__output = F.OUTPUT
+  w.__story = F.STORY_NAME
   const metas: Record<string, F.TakeMeta> = {}
   for (const t of F.TAKES) metas[t] = await (await fetch(`${ROOT}/${t}/meta.json`)).json()
   await F.preloadCutouts()
@@ -49,12 +57,10 @@ async function boot() {
   }
   w.__totalFrames = F.TOTAL_FRAMES
   w.__cues = F.cutCues(metas)
+  w.__sound = F.SOUND
   // camera / time-remap lint over every take shot, from the same functions that render them; `live` and `time` come
   // from capture.cjs (where a spinner, video or blinking caret is on screen, and the virtual ms of every frame)
-  const lintShots = F.SHOTS.flatMap((s, i) => (s.kind === 'take' ? [{
-    name: s.card?.text ?? `take${i}`, take: s.take, dur: s.dur, keys: s.keys, cursor: s.cursor, scrollFx: s.scrollFx,
-    live: metas[s.take].live, time: metas[s.take].t, card: s.card ? { hero: s.card.hero, hold: s.card.hold, unfold: s.card.unfold } : undefined,
-  }] : []))
+  const lintShots = F.lintShots(metas)
   w.__lint = () => report(lintAll(lintShots))
   w.__jumps = () => jumpList(lintShots)
   await Promise.all([...document.images].map((i) => i.decode().catch(() => {})))

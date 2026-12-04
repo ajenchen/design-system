@@ -15,7 +15,7 @@ async function worker(id, from, to, outDir) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  await page.goto(`http://localhost:${process.env.PORT || 5190}/?comp=film&variant=${process.env.VARIANT || 2}&frame=0`, { waitUntil: 'networkidle' });
+  await page.goto(`http://localhost:${process.env.PORT || 5190}/?comp=film&variant=${process.env.VARIANT || 2}&frame=0${engineReady.storyParam()}`, { waitUntil: 'networkidle' });
   await engineReady(page);
   for (let f = 0; f < (await page.evaluate(() => window.__totalFrames)); f += 100000) await page.evaluate((n) => window.__setFrame(n), f);
   await page.evaluate(() => document.fonts.ready);
@@ -46,7 +46,7 @@ async function worker(id, from, to, outDir) {
   if (!total && !e0) {
     const b = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
     const p = await b.newPage();
-    await p.goto(`http://localhost:${process.env.PORT || 5190}/?frame=0`, { waitUntil: 'networkidle' });
+    await p.goto(`http://localhost:${process.env.PORT || 5190}/?frame=0${engineReady.storyParam()}`, { waitUntil: 'networkidle' });
     await engineReady(p);
     total = await p.evaluate(() => window.__totalFrames);
     await b.close();

@@ -23,7 +23,7 @@ repo 的內容跟這裡不一樣時，以這裡為準。
 | 項目 | 決定 | 出處 |
 |---|---|---|
 | 產品名稱（預設，可換） | 影片的旁白、字幕和畫面上用的名稱。repo 的程式或瀏覽器標題用的是內部代號時，在這裡寫明「不要用哪個寫法」 | |
-| logo（預設，可換） | 產品 logo 圖檔的位置（例：`docs/film/brand/logo.svg`）。拍片時放到 `cap/out/brand/`，設定引擎的 `BRAND.logo`，顏色一起調 `BRAND.accent`（logo 下的光暈、tagline 的強調色） | |
+| logo（預設，可換） | 產品 logo 圖檔的位置（例：`docs/film/brand/logo.svg`）。拍片時放到 `cap/out/brand/`，設定這支片故事檔的 `brand.logo`，顏色一起調 `brand.accent`（logo 下的光暈、tagline 的強調色） | |
 | tagline（預設，可換） | 旁白和畫面上的收尾句。換故事時，收尾要呼應這支片的痛點（story.md 第 5 節） | |
 | 觀眾 | 例：公司內部同仁，只在內部觀看；或對外公開 | |
 | 旁白 | 例：免費的 edge-tts；或付費服務（要寫是誰決定的） | |

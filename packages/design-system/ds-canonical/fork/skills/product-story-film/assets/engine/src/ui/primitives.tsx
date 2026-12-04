@@ -3,8 +3,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 
 /** Placeholder mark of the built-in example story (the fictional "Acme"): a rounded-square ring in the example's
- *  accent gradient. It is not any product's logo; a product film sets BRAND.logo to the product's own logo file
- *  (cap/out/brand/…, references/edit.md) and its colours to BRAND.accent. */
+ *  accent gradient. It is not any product's logo; a product film sets its story's brand.logo to the product's own logo file
+ *  (cap/out/brand/…, references/edit.md) and its colours to brand.accent. */
 export function Logo({ size = 28, id = 'lg' }: { size?: number; id?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" style={{ display: 'block' }}>
@@ -23,7 +23,7 @@ export function Logo({ size = 28, id = 'lg' }: { size?: number; id?: string }) {
   )
 }
 
-// colours always come from the caller (the film's style or BRAND): the engine has no look of its own
+// colours always come from the caller (the film's style or its story's brand): the engine has no look of its own
 export function GradientText({ children, from, to, style }: { children: ReactNode; from: string; to: string; style?: CSSProperties }) {
   return (
     <span

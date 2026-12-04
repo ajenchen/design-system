@@ -435,11 +435,14 @@ jobs:
       #   capture.cjs 的 Web Animation 虛擬時鐘:reverse() / 改速度 / seek / pause() / animation-play-state 都從那一刻接著走或停在原處;
       #     對照組 = 修正前的兩種規則(SELF_CLOCK_FIX=0、3d2abe10)在同一組情境上必須對不上;另驗 data: / blob: 動態圖的網址與判定。
       #   init_project.sh 在 Linux 能跑(npm 換成 stub,路徑含空白、#、中文);macOS 那一面的舊寫法會紅(sed -i 無備份副檔名)。
-      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。三支合計約 2 秒。
+      #   capture.cjs 的版面體檢判定(2026-12-04,BL-216 (7c)):文字溢出 / 被截 / 被裁切、重疊、破圖、空白、未攔截錯誤判 error,
+      #     刻意的設計(刪節號、捲動區、輪播下一張、逃出的絕對定位徽章、浮層、緊密行距…)不判 error;真瀏覽器那一面在 self_clocked.sh。
+      # 需要 Chromium 的實拍對照在 scripts/tests/self_clocked.sh,不在這裡。四支合計約 2 秒。
       - name: Product film skill self-tests (no browser)
         run: |
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs
           node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_layout_check.cjs
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_init_project.sh "$RUNNER_TEMP"
 
       # 2026-11-20(knowledge-prune WP-21):下面這些閘原本只有夜間 governance-harnesses.yml 經各自的配對 meta-test 在跑 ——
@@ -2596,6 +2599,113 @@ jobs:
           # 從沒有 workflow 跑過。本機實跑全綠才接上(不是把紅燈接進 CI)。
           npm run devmode:test
 
+  verify-browser-film:
+    # 產品宣傳影片技能(packages/design-system/ds-canonical/skills/product-story-film)的常駐閘(2026-12-04,BL-114 / BL-216)。
+    # 修前:真 Chromium 實拍驗證 scripts/tests/self_clocked.sh 本機與 CI 都沒跑過(本機 macOS 沙箱起不了 Chromium),
+    # 五支要 numpy / Pillow / ffmpeg / ffprobe 的自測(test_filmcheck / test_jumps / test_motioncheck / test_srt / test_cadence)從沒進 CI ——
+    # 技能文件寫著「自測」,PR 上沒有任何東西會因為它們變紅。
+    # 為什麼自己一個 job:要多裝 ffmpeg 與 Python 套件、要 Chromium,但不要 build:lib / Storybook(不讀 DS 建置);
+    # 放進 verify-static 會把 apt 安裝與 3 倍解析度實拍(約 1600 張 4320×2430 影格)疊進一個 15 分上限、已經很滿的 job。
+    # 相依:ffmpeg、python3-numpy、python3-pil 從 Ubuntu 簽章過的套件庫裝(同 container-closed-git 的 apt 做法;不從 PyPI 裝,
+    # 沒有新的未鎖版本來源)。牆鐘(估,首次 CI 讀回後改成實測):準備約 3 分(簽出 / Node / 安裝 / apt / Chromium)、
+    # 不開瀏覽器的自測約 1.5 分(本機 67 秒)、實拍四段 + 突變一段約 1600 張 3 倍影格 + 判定,約 6–12 分、
+    # 版面體檢只讀的四段 1 倍實拍(各 88 格)約 1 分、引擎 golden(兩次準備 + 新舊各 30 張定格 + 直式 4 張 + 對照組 2×3 張)約 3–5 分
+    # → 合計約 15–23 分,上限 25(讀回若逼近上限,golden 那一步整步搬成自己的 job,照 verify-browser-sweeps 拆 job 的先例)。
+    name: Verify browser(product film skill real capture + media self-tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # 必需瀏覽器的 lane:起不了 Chromium = 紅(capture.cjs 起不了瀏覽器直接 exit 1,不會印成略過)
+    env:
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # governance-build-graph --check verifies history-bound transitions.
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      # 從 Ubuntu 簽章過的套件庫補齊,再逐一斷言存在(斷言而不是假設;libvpx 由 Ubuntu 的 ffmpeg 內建,self_clocked 的測試影片要它)。
+      - name: Provide ffmpeg, numpy and Pillow from Ubuntu's signed archive
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg python3-numpy python3-pil
+          for tool in ffmpeg ffprobe python3; do
+            command -v "$tool" >/dev/null || { echo "missing film tool: $tool" >&2; exit 1; }
+          done
+          python3 -I -c 'import numpy, PIL; print("numpy", numpy.__version__, "Pillow", PIL.__version__)'
+          ffmpeg -hide_banner -encoders | grep -q libvpx || { echo "ffmpeg without libvpx: the self_clocked video cannot be made" >&2; exit 1; }
+
+      # 不開瀏覽器、但要 numpy / Pillow / ffmpeg 的自測(每支都用合成影格或合成影片造已知的問題,證明該紅的會紅、乾淨的會綠):
+      #   filmcheck(成片驗收:突跳 / 閃爍 / 黑畫面 / 響度 / 字幕軌)、jumps(原地淡入淡出的長度級距)、motioncheck(動→停→再動)、
+      #   srt(字幕跟旁白同一組時間點、重疊才切、缺句停下)、cadence(自己會動的東西動得不規律;含編成 H.264 的成片檢查,
+      #   沒有 ffmpeg 時那一段印 NOT RUN、exit 3 —— 這裡有 ffmpeg,exit 3 也是紅);
+      #   self_clocked 判定的紅面(test_self_clocked_judge:self_clocked/ 那支判定腳本的 --mutant 判法在合成影格上兩面:拿掉 rAF 鎖的必判紅、鎖住的不得判紅);
+      #   引擎與故事分開(test_story_engine,BL-216):範例故事的總格數 / cue 清單 / camlint 報告 / 淡入淡出清單與分開前逐字相同,
+      #   9:16 範例故事照自己的尺寸排得出來(合成 take 要 Pillow,所以在這個 job)。
+      - name: Product film skill media self-tests (numpy, Pillow, ffmpeg)
+        run: |
+          T="$RUNNER_TEMP/film-selftests"
+          for t in test_filmcheck test_jumps test_motioncheck test_srt test_cadence test_self_clocked_judge; do
+            mkdir -p "$T/$t"
+            python3 -I "packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/$t.py" "$T/$t"
+          done
+          mkdir -p "$T/test_story_engine"
+          node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs "$T/test_story_engine"
+
+      # 真 Chromium 實拍(capture.md 第 4 節):self_clocked/index.html 的游標、CSS 與 SMIL 轉圈、rAF、平滑捲動、影片、iframe、
+      # closed shadow root、產品自己 reverse / 改速度 / 暫停的動畫,3 倍解析度逐格量:
+      #   fixed(照出貨的 capture.cjs)每一種都照自己的時鐘走;
+      #   對照組 control(SELF_CLOCK_FIX=0 = 2026-12 之前的 capture)必須量得出游標 / 影片 / rAF / 平滑捲動壞掉;
+      #   limits(動態 GIF 三種來源、無值 progress)必須印 SELF-CLOCKED,cadence 看得到;
+      #   突變 mutant(capture.cjs 的複本拿掉 rAF 那一道鎖,self_clocked/make_mutant.cjs)= 「故意讓一個自己有時鐘的動畫不鎖」:
+      #   fixed 那一條規則必須在它身上紅,而且紅的原因是 page.clock 每 24 格的雙步(由虛擬時間決定,與機器快慢無關);
+      #   版面體檢 layout(BL-216 (7c),self_clocked/layout.html):只有刻意設計的畫面時 0 個 error,頁面故意做壞後溢出 / 截斷 / 裁切 /
+      #   重疊 / 破圖 / 未攔截錯誤逐一被點名(filmcheck layout exit 1);
+      #   版面體檢只讀不寫(BL-216 (7c),self_clocked/take_layout_readonly):同一個 take 體檢開兩次、關一次(CAPTURE_LAYOUT=0),
+      #   每張 f*.jpg 逐位元組相同(開兩次不同 = 量具失效,也是紅);體檢會寫畫面的突變版(make_mutant layout-write)必須從第一個 mark 起不同。
+      - name: Install Chromium for the film lanes
+        run: npx --no-install playwright install chromium
+
+      - name: Product film skill real capture (browser)
+        run: |
+          bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/self_clocked.sh "$RUNNER_TEMP/self-clocked"
+
+      # 剪輯引擎的 golden(BL-216 驗收「golden 逐像素相同」):基準 commit(引擎與故事分開之前,f7f55380a = 0.1.0-beta.159)的引擎
+      # 對這個 checkout 的引擎,兩邊都用 repo 根的 node_modules(不另裝引擎鎖檔的套件:兩邊同一套 React 18 / Vite / Tailwind,
+      # 字型 @import 兩邊一樣拿掉),範例故事 30 張定格逐像素相同、cue 清單逐位元組相同、9:16 範例照自己的尺寸畫得出來;
+      # 對照組 = 這個引擎整個畫面移 1px,必須被判成定格不同(比對本身會紅的證明)。golden_check 包了準備、比對與對照組。
+      - name: Product film engine golden (pixel for pixel, on the repo's node_modules)
+        if: success() || failure()
+        run: |
+          bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/golden_check.sh "$RUNNER_TEMP/film-golden"
+
+      - name: Preserve the film capture logs and judgements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: film-self-clocked
+          path: |
+            ${{ runner.temp }}/self-clocked/*.log
+            ${{ runner.temp }}/self-clocked/*/*/meta.json
+            ${{ runner.temp }}/self-clocked/*/*.cadence.json
+            ${{ runner.temp }}/self-clocked/*.report.json
+            ${{ runner.temp }}/film-golden/*.log
+            ${{ runner.temp }}/film-golden/*/*/golden-*.txt
+            ${{ runner.temp }}/film-golden/*/*/golden-*/stills.log
+            ${{ runner.temp }}/film-golden/*/*/golden-diff/**
+          if-no-files-found: ignore
+          retention-days: 14
+
   verify-browser-sweeps:
     # 2026-09-17 拆出來的第七個 job。這兩支是「全 1034 支 story 掃一遍」等級的閘(各約 5–6 分鐘),
     # 先前掛在 dpr2 job(上限 25 分)上,兩支疊上原有的 DataTable 工作後在 04:43 撞上限被取消。
@@ -3238,7 +3348,7 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, hooks-linux, governance-control-plane, container-closed-git, verify-fresh-consumer]
+    needs: [verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay,verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-overlay-rows-control, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-film, hooks-linux, governance-control-plane, container-closed-git, verify-fresh-consumer]
     if: always()
     steps:
       - name: Every verify job must have succeeded
@@ -3276,13 +3386,14 @@ jobs:
           BROWSER_HORIZONTAL_OVERFLOW: ${{ needs.verify-browser-horizontal-overflow.result }}
           BROWSER_DATEPICKER_RANGE_UNDERLINE: ${{ needs.verify-browser-datepicker-range-underline.result }}
           BROWSER_CALENDAR_MONTH: ${{ needs.verify-browser-calendar-month.result }}
+          BROWSER_FILM: ${{ needs.verify-browser-film.result }}
           HOOKS_LINUX: ${{ needs.hooks-linux.result }}
           GOV_CONTROL_PLANE: ${{ needs.governance-control-plane.result }}
           CONTAINER_CLOSED_GIT: ${{ needs.container-closed-git.result }}
           FRESH_CONSUMER: ${{ needs.verify-fresh-consumer.result }}
         run: |
-          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH hooks-linux=$HOOKS_LINUX governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER"
-          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ]
+          echo "verify-static=$STATIC verify-browser-datatable=$BROWSER_DT verify-browser-datatable-pinned=$BROWSER_DT_PINNED verify-browser-datatable-perception=$BROWSER_DT3 verify-browser-datatable-dpr2=$BROWSER_DT2 verify-browser-searchable-fields=$BROWSER_SEARCH_FIELDS verify-browser-tree-navigation=$BROWSER_TREE_NAV verify-browser-interaction=$BROWSER_UI verify-browser-focus-inputs=$BROWSER_FOCUS_INPUTSverify-browser-overlay=$BROWSER_OVERLAY verify-browser-agent=$BROWSER_AGENT verify-browser-sweeps=$BROWSER_SWEEPS verify-browser-doc-headings=$BROWSER_DOC_HEADINGS verify-browser-layout-edges=$BROWSER_LAYOUT_EDGES verify-browser-select-all=$BROWSER_SELECT_ALL verify-browser-field-edges=$BROWSER_FIELD_EDGES verify-browser-overlay-rows=$BROWSER_OVERLAY_ROWS verify-browser-overlay-rows-control=$BROWSER_OVERLAY_ROWS_CONTROL verify-browser-datatable-handles=$BROWSER_DT_HANDLES verify-browser-control-groups=$BROWSER_CONTROL_GROUPS verify-browser-searchable-menu-focus=$BROWSER_SEARCH_MENU_FOCUS verify-browser-field-dialog-steps=$BROWSER_FIELD_DIALOG_STEPS verify-browser-cursor=$BROWSER_CURSOR verify-browser-escape-focus-control=$BROWSER_ESCAPE_FOCUS_CONTROL verify-browser-footer-gutter=$BROWSER_FOOTER_GUTTER verify-browser-a11y=$BROWSER_A11Y verify-browser-nested-dismiss=$BROWSER_NESTED_DISMISS verify-browser-range-latest=$BROWSER_RANGE_LATEST verify-browser-sidebar-keyboard=$BROWSER_SIDEBAR_KEYBOARD verify-browser-layout=$BROWSER_LAYOUT verify-browser-horizontal-overflow=$BROWSER_HORIZONTAL_OVERFLOW verify-browser-datepicker-range-underline=$BROWSER_DATEPICKER_RANGE_UNDERLINEverify-browser-calendar-month=$BROWSER_CALENDAR_MONTH verify-browser-film=$BROWSER_FILM hooks-linux=$HOOKS_LINUX governance-control-plane=$GOV_CONTROL_PLANE container-closed-git=$CONTAINER_CLOSED_GIT verify-fresh-consumer=$FRESH_CONSUMER"
+          [ "$STATIC" = success ] && [ "$BROWSER_DT" = success ] && [ "$BROWSER_DT_PINNED" = success ] && [ "$BROWSER_DT3" = success ] && [ "$BROWSER_DT2" = success ] && [ "$BROWSER_SEARCH_FIELDS" = success ] && [ "$BROWSER_TREE_NAV" = success ] && [ "$BROWSER_UI" = success ] && [ "$BROWSER_FOCUS_INPUTS" = success ] &&[ "$BROWSER_OVERLAY" = success ] && [ "$BROWSER_AGENT" = success ] && [ "$BROWSER_SWEEPS" = success ] && [ "$BROWSER_DOC_HEADINGS" = success ] && [ "$BROWSER_LAYOUT_EDGES" = success ] && [ "$BROWSER_SELECT_ALL" = success ] && [ "$BROWSER_FIELD_EDGES" = success ] && [ "$BROWSER_OVERLAY_ROWS" = success ] && [ "$BROWSER_OVERLAY_ROWS_CONTROL" = success ] && [ "$BROWSER_DT_HANDLES" = success ] && [ "$BROWSER_CONTROL_GROUPS" = success ] && [ "$BROWSER_SEARCH_MENU_FOCUS" = success ] && [ "$BROWSER_FIELD_DIALOG_STEPS" = success ] && [ "$BROWSER_CURSOR" = success ] && [ "$BROWSER_ESCAPE_FOCUS_CONTROL" = success ] && [ "$BROWSER_FOOTER_GUTTER" = success ] && [ "$BROWSER_A11Y" = success ] && [ "$BROWSER_NESTED_DISMISS" = success ] && [ "$BROWSER_RANGE_LATEST" = success ] && [ "$BROWSER_SIDEBAR_KEYBOARD" = success ] && [ "$BROWSER_LAYOUT" = success ] && [ "$BROWSER_HORIZONTAL_OVERFLOW" = success ] && [ "$BROWSER_DATEPICKER_RANGE_UNDERLINE" = success ] &&[ "$BROWSER_CALENDAR_MONTH" = success ] && [ "$BROWSER_FILM" = success ] && [ "$HOOKS_LINUX" = success ] && [ "$GOV_CONTROL_PLANE" = success ] && [ "$CONTAINER_CLOSED_GIT" = success ] && [ "$FRESH_CONSUMER" = success ]
 
   verify-fresh-consumer:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」;
