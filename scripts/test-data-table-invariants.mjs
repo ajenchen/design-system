@@ -109,10 +109,10 @@ try {
     // 第十五、十六個違規(2026-12-01,I51 / I52;BL-159 整列置中):只打第一行對齊夾具裡寫了 verticalAlign="middle" 的組合(依網址 tblcfg 分),
     //   ⑮ 成員表那組(欄裡有 t_title 的只有它)把格子改回靠上 = 置中沒生效 → I51「各格內容 … 中線 = 列中線」必紅;明寫 top 的對照組不受影響。
     //      只打 t_title 那組:⑳ 要用「只有自訂格(兩行 + 32 下拉)」那組的明寫 middle 當真的置中來比,⑮ 打到它就互相遮蔽;
-    //   ⑯ 該擋下的三種表(可編輯欄 / 換行欄 / cellErrors)反而整格置中 = 沒退回第一行規則 → I52「退回第一行規則」必紅。
+    //   ⑯ 該擋下的兩種表(可編輯欄 / 換行欄;cellErrors 從 BL-168 (8) 起不是表層擋因)反而整格置中 = 沒退回第一行規則 → I52「退回第一行規則」必紅。
     + 'var rhq=decodeURIComponent(location.search);'
     + 'if(/first-line-matrix/.test(rhq)&&/"verticalAlign":"middle"/.test(rhq)){var rhs=document.createElement("style");'
-    + 'rhs.textContent=/"editable":true|t_wrap|"errors":true/.test(rhq)'
+    + 'rhs.textContent=/"editable":true|t_wrap/.test(rhq)'
     + '?"[data-cell-id]{align-items:center!important}[data-cell-id]>span:last-child{align-self:stretch!important;align-items:center!important}"'
     + ':(/t_title/.test(rhq)?"[data-cell-id]{align-items:flex-start!important}[data-cell-id]>span:last-child{align-self:flex-start!important}":"")'
     // ⑲(2026-12-01 驗證必修,I51「置中對靠上逐列等高」):只拿掉置中那個第一行盒(FIRST_LINE_BOX_MIDDLE:self-center + 最小高)的最小高
@@ -125,7 +125,7 @@ try {
     + 'var dq=new URLSearchParams(location.search),dc=dq.get("tblcfg");'
     + 'if(/first-line-matrix/.test(dq.get("id")||"")&&dc){try{var dj=JSON.parse(dc);'
     + 'if(dj.hug===true&&!("verticalAlign" in dj)){'
-    // ㉑(2026-12-01,I52「擋下的三種表 + 不寫 = 明寫 top」):換行欄那組(欄 = c_span + t_wrap)不寫 verticalAlign 時反而整格置中
+    // ㉑(2026-12-01,I52「擋下的表 + 不寫 = 明寫 top」):換行欄那組(欄 = c_span + t_wrap)不寫 verticalAlign 時反而整格置中
     //   = 自動被擋卻照樣置中 → I52「有換行欄 + 不寫 verticalAlign:= 明寫 top」必紅(只打這一組;I14 等其他擋下的表不動)
     + 'if(JSON.stringify(dj.cols)===\'["c_span","t_wrap"]\'){var wfs=document.createElement("style");'
     + 'wfs.textContent="[data-cell-id]{align-items:center!important}[data-cell-id]>span:last-child{align-self:stretch!important;align-items:center!important}";'

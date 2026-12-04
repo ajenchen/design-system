@@ -1627,7 +1627,9 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     return { instrument, m0, m1, m2 }
   }
   for (const size of ['sm', 'md', 'lg']) {
-    for (const [kind, cols] of [['單行表', ['c_span', 't_currency']], ['多行表(兩行自訂格)', ['c_span', 't_currency', 'c_twoline']]]) {
+    // 多行表用公開第一行寫法的兩行格(f_assignee = DataTableCellContent + ItemPrefix):第一行規則只保證公開寫法的第一行在 x ÷ 2;
+    // 沒包 DataTableCellContent 的自訂兩行塊(c_twoline)在靠上的列本來就從第一行盒頂開始(md 19 / 20,任何靠上的表都一樣),不拿它驗 ①
+    for (const [kind, cols] of [['單行表', ['c_span', 't_currency']], ['多行表(公開寫法的兩行格)', ['c_span', 't_currency', 'f_assignee']]]) {
       const cfg = { size, hug: true, cols, rows: 'single', rowCount: 4, pinLeft: ['c_span'], actions: 1 }
       const r = await run(cfg)
       const bad = r.instrument ? [] : perRowErrorVerdict(r.m0, r.m1, r.m2)
