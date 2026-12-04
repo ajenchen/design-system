@@ -85,7 +85,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 43 個 componentKey、430 個鍵(其中 68 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 43 個 componentKey、435 個鍵(其中 68 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -131,7 +131,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `tag` | `remove()` |
 | `time-picker` | `clear` · `confirm` · `hour` · `minute` · `now` · `panelLabel` · `period` · `second` |
 | `toast` | `announcementSeparator` · `containerAriaLabel` |
-| `tree-view` | `blocked()` · `collapse` · `expand` · `instructions` · `moved()` · `movedInside()` · `movedOut()` · `stepProxyCompleted` · `stepProxyError` |
+| `tree-view` | `blocked()` · `collapse` · `expand` · `instructions` · `moreActions` · `moved()` · `movedInside()` · `movedOut()` · `moveDown` · `moveInside` · `moveOut` · `moveUp` · `stepProxyCompleted` · `stepProxyError` |
 
 <!-- i18n-label-catalog:end -->
 

@@ -416,7 +416,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 **出現是瞬間的、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」;2026-09-26 前是 0.15 秒淡入)。出現規則只住 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」。
 
 **Uniform 規則**:同類型 node 的 hover action 必須完全一致,否則 discovery 失敗。
-- **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)
+- **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)。開了拖曳時 ⋯ 裡另有搬移項,沒有自己動作的列由 DS 補 ⋯(見「點得到的替代路徑」)
 - **1 個 shortcut**(如 ＋ add child):只支援的 type 有,但同 type 統一(所有 folder 都有 ＋)
 - **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 全塞 ⋯ menu
 - **狀態 toggle**(visibility eye / lock):永遠可見(顯示當前 state 不是 action;hover 才看到失去意義),不放 `actions` slot
@@ -461,6 +461,28 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 - **視覺**:每按即 commit,節點真實移動即回饋——**不用** dropIndicator / DragOverlay(那是「預覽中」的視覺語言,用在已 commit 的操作上會說謊);保留 keyboard focus ring 跟隨 —— 移動後焦點還給被移動的那一列(React 搬動或重掛該列時瀏覽器會把焦點丟到 body,`tree-view.tsx` 在下一個影格把焦點放回去;2026-09-25 前靠 `aria-activedescendant` 自動跟上)+ 移動後 `scrollIntoView`。
 - **互斥**:pointer 拖曳進行中忽略鍵盤重排;`draggable` 未啟用時整組鍵位 no-op(不落入導覽)。
 - **SR 播報**:TreeView 自有 sr-only `role="status"` polite live region(消費 `../Command/command.tsx` `CommandEmptyStatus` 先例 —— SelectMenu 原本那一份已收進 Command 根,2026-10-21 更正指標;單一節點覆寫式更新,快速連按只播最新)。文案 zh-TW 預設(「已將『X』移到『Y』之後,第 n 項,共 m 項」/「已將『X』移入『Y』」/「已在最上方」等),`reorderAnnouncements` prop per-key 覆寫,沒給的鍵看 I18nProvider `tree-view.<鍵>`(2026-12-01 起,BL-087),含 `instructions` sr-only 操作說明(tree 容器 `aria-describedby` 指向,僅 `draggable` 渲染)。那一列沒有任何字時不念 id、改念「項目」(研究 158 D2 甲「永不念 id」【AI 推導 2026-12-01】)。播報為 optimistic(事件發出即播,假設 consumer 依約 reorder);移入原本收合的 folder 時序數不可知,播報省略序數。
+
+### 點得到的替代路徑(列的 ⋯ 選單;2026-12-04,0.1.0-beta.160)
+
+**為什麼**:WCAG 2.2 2.5.7 要拖曳有單指標、不需拖曳的替代;鍵盤重排**不算**(Understanding 原文「achieving keyboard equivalence for a dragging operation does not automatically meet this success criterion」,https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html )。
+
+**長相**:開了 `draggable` 且有 `onDragEnd` 時,列的 ⋯ 選單有四個搬移項,**與上表鍵盤重排四個鍵是同一支判斷**(`tree-view.tsx` `planReorder`;選單項與按鍵共用,沒有第二份實作):
+
+| 選單項(`moveActions` 的值)| 等於 | 停用時的原因(= 鍵盤按同一個鍵時念的那一句,`reorderAnnouncements.blocked`) |
+|---|---|---|
+| 上移(`up`) | `Cmd/Ctrl+Shift+↑` | 已在最上方 |
+| 下移(`down`) | `Cmd/Ctrl+Shift+↓` | 已在最下方 |
+| 移入上一個資料夾(`inside`) | `Cmd/Ctrl+Shift+→` | 「無法移入:『X』不是資料夾」;上面沒有可用的項時「無法移入」 |
+| 移出到上一層(`out`) | `Cmd/Ctrl+Shift+←` | 已在最外層 |
+
+- 選了 = 發同一個 `onDragEnd`、播同一句;停用項照 `../DropdownMenu/dropdown-menu.spec.md` 的 `disabledReason`(方向鍵停得到、滑過出原因、讀屏念),一律帶原因。選單打開時判斷每一項(讀當下畫出來的樹),選定那一刻再判斷一次才搬。
+- **搬完焦點**回到被移動那一列的 ⋯(鍵盤重排則回到被移動的列 —— 各回到自己的觸發點)。同層搬 = 原本那顆(選單關閉照常還觸發鈕);移入 / 移出換了上層、列連同 ⋯ 重掛 → 還給搬過去之後那一列的 ⋯(`lib/overlay-focus-return.ts` `replaceRemovedOpener`)。依據 Atlassian 拖放無障礙準則「focus should move to the original trigger element whenever possible」、觸發鈕重掛時「If the element no longer exists after the operation, choose a new element using your best judgement」(https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/ )。
+- 選單畫在 body(portal),它的點擊與按下照元件樹冒到列上 —— 列只認 DOM 上落在列裡的那一下(`../../lib/pointer-press.ts` `pressLandedInDom`):點選單項不選列、不搶焦點,在選單項上按住拖動不拖起列(2026-12-04 前兩件都會發生,產品自己 ⋯ 裡的任何選單項同樣受影響)。
+- **誰放 ⋯**:沒有自己動作(`inlineActions` / `inlineActionsSlot`)的列,DS 補一顆只放搬移項的 ⋯(觸發鈕同本元件範例「列上的動作」:`ItemInlineActionButton` `MoreVertical` + `overlayTrigger` + Tooltip,讀屏名「更多操作」,與 Calendar 工具列、DataTable 列操作的 ⋯ 同一個字;出現時機同上「Hover-only Inline Actions」;停用列不畫)。有自己 ⋯ 的列,產品在自己的 `DropdownMenuContent` 放 `<TreeItemMoveItems />`(它自己知道是哪一列)。宣告式 `inlineActions` 只放得了圖示鈕、放不了選單 —— 要搬移項就把 ⋯ 改走 `inlineActionsSlot`。與 DataTable 同一套(沒有列操作時 DS 補 ⋯、有就由產品放搬移項,`../DataTable/data-table.spec.md`「Row drag」)。
+- **Uniform**:同一棵樹全部列走同一種(都沒有自己的動作 → 全由 DS 補;都有自己的 ⋯ → 全由產品放),才符合上面「⋯ 所有 node 統一有」;只給部分列 `inlineActions` 本來就違反 Uniform,這時 DS 補的 ⋯ 只出現在沒給的那些列。
+- **消費端調整預設**(user 2026-12-04 原話:「可以，樹選乙但甲可列進暫緩的待辦且不強制消費端的選單一定要完美支援無障礙讓消費者可以調整預設的選項」):TreeView `moveActions` 決定放哪幾項、什麼順序(預設 `['up', 'down', 'inside', 'out']`;`[]` = 不放、DS 也不補 ⋯;只管選單,鍵盤重排與指標拖曳照舊);換成自己的選單項 = 自己的 ⋯ 裡放或不放 `TreeItemMoveItems`。**DS 不強制**:不以型別必填、執行期警告或閘要求消費端的選單含搬移項;拿掉了,這棵樹的點得到的替代路徑由產品自己負責。命名三重測試 → `../../../ds-canonical/references/props-naming.md`「拖曳的替代路徑:搬移項」。
+- **為什麼不是「Move → 對話框」**:Atlassian 的拖放設計準則對樹寫的是 ⋯ 裡放一個 Move、開對話框選位置(「However, for tree items, you add a `"move"` item to the more menu dropdown, and that `"move"` item should trigger a Modal.」,https://github.com/atlassian/pragmatic-drag-and-drop/blob/d5913ed39fcfddf52c3d6f5a7c61acd0900a9d82/packages/documentation/constellation/08-design-guidelines/index.mdx );Primer 的拖放無障礙準則也建議以對話框完成搬移(「Suggested ways include keyboard-specific dragging, click-and-drag, and dialogs to complete moving item(s).」,https://primer.style/accessibility/patterns/drag-and-drop )。四項 = 上一點 user 原話的「樹選乙」;「移到…」對話框是甲,原話「甲可列進暫緩的待辦」。理由:TreeView 只認得畫出來的列(收起的子樹不掛載,`tree-view.tsx` registry),對話框要列出整棵樹的上層候選得先新增資料 API;四項與鍵盤重排一一對應,現有資料就做得到。代價照實記:跨很多層搬要點很多下。
+- 閘 `scripts/tree-view-move-menu-invariant.mjs`(四項各自與鍵盤同一個鍵的結果比對、停用帶原因、DS 補的 ⋯ 只在沒有自己動作的列;`--selftest` 逐項弄壞必紅)。
 
 ---
 
@@ -507,7 +529,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 | `selectable` | `boolean`(預設 `true`)| `false` = 這一列不能被選。步驟導覽樹的**沒有自己頁面的大步驟**(見「步驟導覽樹」);只用在有子步驟的列 |
 | `status` | `'completed' \| 'error'` | 步驟導覽樹:這一列**自己那一頁**的結果;不給 = 還沒有結果(不畫)。只給有自己頁面的列(見「步驟結果」)。與 FileItem `status` 同一組字(`ds-canonical/references/props-naming.md`「lifecycle」那一族)|
 
-**情境消費範例**(Sidebar nav / File browser / Stepper)由 stories.tsx 承載,不在本 spec 重複貼 code。
+**情境消費範例**(Sidebar nav / File browser / Stepper)由 stories.tsx 承載,不在本 spec 重複貼 code。列的 ⋯ 搬移項(TreeView `moveActions`、`TreeItemMoveItems`)→「點得到的替代路徑」。
 
 **Drag preview 寬度**:`truncate max-w-[200px]` — 拖長檔名時防 preview 遮 drop target。200px 為 TreeView 專用 layout 常數(非跨元件 token);跟 Tag 的 max-w-40 相關但不同,tree label 通常比 tag 長需稍寬。
 

@@ -251,15 +251,22 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   const byPointer = last.kind === 'pointer'
   const pointerInside = byPointer && last.target instanceof Node && (!!surface?.contains(last.target) || target.contains(last.target))
   // (a) 焦點已被別的東西接走 → 不搶(沒有觸發點時還要擋掉 Radix / FocusScope 的預設,它會把焦點拉去別處)。
+  //     「接走」用本檔唯一的 isFocusLost 判(2026-12-04,b160 審查 N9 一併查到):握著焦點的節點先卸載、modal 的 FocusScope 把焦點停到
+  //     **包著開啟者的外殼**(對話框外框)上,那是焦點掉了、不是被接走 —— 修前只認 body,Dialog 裡的可搜尋 Select 選定後
+  //     (欄位內搜尋框隨收起卸載)焦點停在對話框外框、不回欄位;頁面上同一個 Select 掉到 body 就照常還(M37:「不在 body」是「沒掉」的代理)。
   // (a′)(2026-10-07)焦點本來就在開啟者**裡面**(Combobox 欄位內搜尋框:觸發欄位的零件,收起後仍在),而且是指標按在開啟者 / 浮層上收起的 →
   //     焦點已經「在開啟者上」,也擋掉 Radix 那一步 —— 否則它把焦點從搜尋框搬到開啟者外框(select-menu.spec.md「A11y 預設」Focus 段
   //     「收起後焦點回觸發點的長相」括號那一格)。修前這一格靠 Radix 把「按在觸發欄位」記成按在外面才碰巧守住;SelectMenu 不再這樣記之後
   //     (select-menu-keyboard.ts isPointerOnTrigger)由這裡明說。鍵盤收起不在這一條:照 Radix 還給開啟者本身。
-  if (active && active !== doc.body && !surface?.contains(active)) {
+  const lost = isFocusLost(active, target)
+  if (active && !lost && !surface?.contains(active)) {
     if (noTrigger || (pointerInside && target.contains(active))) event.preventDefault()
     return
   }
-  if (!noTrigger && !pointerInside) return // Radix 有觸發點:鍵盤收起 / 按在外面收起照 Radix 原樣
+  // 焦點停在包著開啟者的外殼上(上面 (a) 第二段)時不交給 Radix 預設:外殼在浮層外面,停上去的那一下被 Radix 當成「互動過外面」,
+  // 它的預設就不還焦點(Popover 非 modal 的 onInteractOutside)—— 修前鍵盤選定後焦點因此留在對話框外框。指標按在外面收起照舊不搶(下面那一行)。
+  const parkedOnShell = lost && !!active && active !== doc.body && active.isConnected
+  if (!noTrigger && !pointerInside && !parkedOnShell) return // Radix 有觸發點:鍵盤收起 / 按在外面收起照 Radix 原樣
   event.preventDefault()
   if (byPointer && !pointerInside && !modal) return // 非 modal、按在外面收起:不搶
   // focusVisible 還不在本 repo 的 TypeScript DOM 型別裡(HTML 標準已有,見檔頭出處)

@@ -1560,6 +1560,9 @@ jobs:
           # TreeView 整棵樹一個 Tab 停靠點 + 列上按鈕用 → / ← 走到、Tab 一下離開(2026-09-25 待辦總帳 B9 路線乙;
           # 改動前「工程團隊樹」從 Engineering 出發要按 5 下 Tab)。真按鍵、兩個主題;--selftest 注入舊路線,S1 / T1 / R1 / V1 必紅。
           npm run test:tree-view-keyboard-route
+          # TreeView 拖曳的點得到的替代路徑(user 2026-12-04 定案乙;tree-view.spec.md「點得到的替代路徑」):列 ⋯ 四個搬移項用指標點選 = 鍵盤同一個鍵的結果
+          # (樹 + 播報)、停用帶原因(= 鍵盤念的那一句)、DS 補 ⋯ 只在沒有自己動作的列、鍵盤從選單搬完焦點回到那一列的 ⋯;--selftest 八種壞法各紅在指定那幾條。
+          npm run test:tree-view-move-menu
           # TreeView 步驟導覽樹(2026-10-07 待辦總帳 T1–T5):真滑鼠 / 觸控 / 鍵盤量 A2(含捲動框裡捲到看得到)、D、連點保護(雙擊、三擊、觸控快點、
           # 兩下都回報第 1 下、隔得久的兩下;焦點與單擊相同)、灰底代顯與 Tab 停靠點、列尾結果與讀屏說明;--selftest 9 個改壞版注入真建置必紅。
           npm run test:tree-view-step-navigation

@@ -574,7 +574,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 7440000,
+        "totalTimeoutMs": 7740000,
         "members": [
           "scripts/test-action-bar-toolbar-invariant.mjs",
           "scripts/test-data-table-invariants.mjs",
@@ -589,6 +589,7 @@
           "scripts/test-sidebar-standalone-collapse-invariant.mjs",
           "scripts/test-tabs-reorder-invariant.mjs",
           "scripts/test-tree-view-keyboard-route-invariant.mjs",
+          "scripts/test-tree-view-move-menu-invariant.mjs",
           "scripts/test-unrestricted-option-invariant.mjs",
           "scripts/test-virtual-cursor-modality-invariant.mjs"
         ]

@@ -28,6 +28,7 @@
  *   - DataTable 儲存格(`components/DataTable/data-table.tsx` `onEditableCellClick` / `onSpreadsheetCellClick`):點名片的按鈕不進編輯、不搬格游標
  *   - Calendar 月檢視日期格(`components/Calendar/calendar-month-grid.tsx`):點「+N」清單不新增
  *   - SelectMenu 觸發欄位的開關(`components/SelectMenu/select-menu.tsx` `handleTriggerClick`):點名片 / 「+N」卡片不開關選單
+ *   - TreeView 列(`components/TreeView/tree-view.tsx` `handleRowClick` + 拖曳的按下,2026-12-04):列上 ⋯ 選單裡的點擊不選列、不搶焦點、不起拖曳
  */
 
 /** click 事件裡 `pressLandedInDom` 用得到的部分(React 合成事件符合;原生事件的 `currentTarget` 型別是 `EventTarget | null`,不符合)。 */

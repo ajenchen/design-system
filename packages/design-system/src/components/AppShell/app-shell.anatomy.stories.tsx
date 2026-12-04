@@ -99,14 +99,20 @@ export const LayoutModeDiagram: Story = {
         <section className="flex flex-col gap-[var(--layout-space-tight)]">
           <h3 className="text-h5">primary-sidebar(header 是當前頁的 local toolbar)</h3>
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <div className="flex gap-px bg-divider border border-divider rounded overflow-hidden text-caption">
-              <div className="w-32 bg-surface-strong px-2 py-8 text-center">Menu<br/>頂天立地</div>
-              <div className="flex-1 flex flex-col">
-                <div className="bg-surface-strong px-2 py-1">Header(在 main col 內,當前頁 toolbar)</div>
+            {/* 示意方塊的底 = bg-muted(2026-12-04 由 bg-surface-strong 改 —— 那顆是 PeoplePicker 頭像移除鈕專用的填色;
+                user 2026-12-04 原話「可以」,核准的是協調者提的「說明圖改用一般中性灰、不借移除鈕的色」,提案文字不是 user 原話):
+                color.spec.md「Static Subtle Background」核心問句「這個元素是『還沒準備好 / 不可操作 / placeholder』嗎?」—— 示意圖的區塊
+                不可操作、只佔位 → bg-muted;同目的前例:FileViewer 設計規格頁示意圖的縮圖佔位、AspectRatio 原則頁「bg-muted — 簡單 placeholder 色」。
+                --muted 是半透明色,所以分隔線改畫在方塊自己的邊框(border-divider),不再讓容器的 bg-divider 從 gap-px 透出來 ——
+                否則方塊會疊在分隔線色上、變成比 --muted 深的另一個灰。 */}
+            <div className="flex border border-divider rounded overflow-hidden text-caption">
+              <div className="w-32 bg-muted px-2 py-8 text-center">Menu<br/>頂天立地</div>
+              <div className="flex-1 flex flex-col border-l border-divider">
+                <div className="bg-muted px-2 py-1">Header(在 main col 內,當前頁 toolbar)</div>
                 <div className="bg-canvas flex-1 px-2 py-6 text-fg-muted">Main content</div>
               </div>
-              <div className="w-24 bg-surface-strong px-2 py-8 text-center text-fg-muted">Right panel<br/>頂天</div>
-              <div className="w-24 bg-surface-strong px-2 py-8 text-center text-fg-muted">AI agent<br/>頂天</div>
+              <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted border-l border-divider">Right panel<br/>頂天</div>
+              <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted border-l border-divider">AI agent<br/>頂天</div>
             </div>
             <p className="text-fg-muted">Header scope = <strong>local toolbar</strong>(當前頁 actions / breadcrumb / page-level filter)。Workspace 多寡無關,Notion / Linear 多 workspace 也用 primary-sidebar。</p>
           </div>
@@ -114,13 +120,14 @@ export const LayoutModeDiagram: Story = {
         <section className="flex flex-col gap-[var(--layout-space-tight)]">
           <h3 className="text-h5">primary-header(多一條跨頁的 global header)</h3>
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <div className="flex flex-col gap-px bg-divider border border-divider rounded overflow-hidden text-caption">
-              <div className="bg-surface-strong px-2 py-1 text-center">Header(global bar,橫跨整 viewport)</div>
-              <div className="flex">
-                <div className="w-32 bg-surface-strong px-2 py-8 text-center">Menu<br/>(在 header 下)</div>
+            {/* 底色與分隔線的畫法同上一張圖 */}
+            <div className="flex flex-col border border-divider rounded overflow-hidden text-caption">
+              <div className="bg-muted px-2 py-1 text-center">Header(global bar,橫跨整 viewport)</div>
+              <div className="flex border-t border-divider">
+                <div className="w-32 bg-muted px-2 py-8 text-center">Menu<br/>(在 header 下)</div>
                 <div className="flex-1 bg-canvas px-2 py-6 text-fg-muted">Main content</div>
-                <div className="w-24 bg-surface-strong px-2 py-8 text-center text-fg-muted">Right panel</div>
-                <div className="w-24 bg-surface-strong px-2 py-8 text-center text-fg-muted">AI agent</div>
+                <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted">Right panel</div>
+                <div className="w-24 bg-muted px-2 py-8 text-center text-fg-muted">AI agent</div>
               </div>
             </div>
             <p className="text-fg-muted">
