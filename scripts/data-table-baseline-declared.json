@@ -1334,192 +1334,192 @@
     {
       "key": "stories|design-system-components-datatable-展示--row-height-middle-members",
       "change": "BL-168 (10) + 0.1.0-beta.160 格內說明字",
-      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32(AVATAR_SIZE.block.md)、對齊名字 + email 整塊的中心(= 列中線),格內包裝多 items-center、寬 210.09 → 218.09;列高不變(55.59)。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 343、幾何 32、class 4、style 4、像素 11432 【格內說明字】格裡兩行字的說明行改用 item-anatomy ItemContent 閱讀模式:fg-muted → fg-secondary、字級 12 → 14px、與第一行間距 --item-gap-label-desc-reading[-lg];兩行字撐高的列跟著變高(表身 296.38 → 326),格內包裝多 flex-1;上面 BL-168 (10) 與本條合計的量。實量(86661138f 建置 → 小修建置):元素 343、幾何 161、class 12、style 16、像素 34552"
+      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32(AVATAR_SIZE.block.md)、對齊名字 + email 整塊的中心(= 列中線),格內包裝多 items-center、寬 210.09 → 218.09;列高不變(55.59)。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 343、幾何 32、class 4、style 4、像素 11432 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 343、幾何 0、class 4、style 0、像素 3503(只含本條:BL-168 (10) 已在 1bb2e4079)"
     },
     {
       "key": "stories|design-system-components-datatable-展示--cell-errors-import-preview",
       "change": "BL-168 (10) + 0.1.0-beta.160 格內說明字",
-      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32、對齊名字 + email 整塊的中心;出錯 / 有產品提示而逐列齊頂的列頭像同樣 32(逐列靠上不換大小),列高不變。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 287、幾何 40、class 5、style 5、像素 14838 【格內說明字】格裡兩行字的說明行改用 item-anatomy ItemContent 閱讀模式:fg-muted → fg-secondary、字級 12 → 14px、與第一行間距 --item-gap-label-desc-reading[-lg];兩行字撐高的列跟著變高(表身 432.38 → 483),格內包裝多 flex-1;上面 BL-168 (10) 與本條合計的量。實量(86661138f 建置 → 小修建置):元素 287、幾何 134、class 21、style 5、像素 50009"
+      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32、對齊名字 + email 整塊的中心;出錯 / 有產品提示而逐列齊頂的列頭像同樣 32(逐列靠上不換大小),列高不變。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 287、幾何 40、class 5、style 5、像素 14838 【格內說明字】格裡兩行字的說明行(成員格 description 與角色格會換行的產品提示)fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 287、幾何 0、class 6、style 0、像素 5499(只含本條:BL-168 (10) 已在 1bb2e4079)"
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-height-middle-members",
       "change": "BL-168 (10) + 0.1.0-beta.160 格內說明字",
-      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32(AVATAR_SIZE.block.md)、對齊名字 + email 整塊的中心(= 列中線),格內包裝多 items-center、寬 210.09 → 218.09;列高不變(寬鬆密度)。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 343、幾何 32、class 4、style 4、像素 11432 【格內說明字】格裡兩行字的說明行改用 item-anatomy ItemContent 閱讀模式:fg-muted → fg-secondary、字級 12 → 14px、與第一行間距 --item-gap-label-desc-reading[-lg];兩行字撐高的列跟著變高(表身 336.38 → 366),格內包裝多 flex-1;上面 BL-168 (10) 與本條合計的量。實量(86661138f 建置 → 小修建置):元素 343、幾何 161、class 12、style 16、像素 34702"
+      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32(AVATAR_SIZE.block.md)、對齊名字 + email 整塊的中心(= 列中線),格內包裝多 items-center、寬 210.09 → 218.09;列高不變(寬鬆密度)。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 343、幾何 32、class 4、style 4、像素 11432 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 343、幾何 0、class 4、style 0、像素 3503(只含本條:BL-168 (10) 已在 1bb2e4079)"
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--cell-errors-import-preview",
       "change": "BL-168 (10) + 0.1.0-beta.160 格內說明字",
-      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32、對齊名字 + email 整塊的中心;出錯 / 有產品提示而逐列齊頂的列頭像同樣 32(逐列靠上不換大小),列高不變。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 287、幾何 40、class 5、style 5、像素 14836 【格內說明字】格裡兩行字的說明行改用 item-anatomy ItemContent 閱讀模式:fg-muted → fg-secondary、字級 12 → 14px、與第一行間距 --item-gap-label-desc-reading[-lg];兩行字撐高的列跟著變高(表身 480.38 → 531),格內包裝多 flex-1;上面 BL-168 (10) 與本條合計的量。實量(86661138f 建置 → 小修建置):元素 287、幾何 134、class 21、style 5、像素 50062"
+      "reason": "【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32、對齊名字 + email 整塊的中心;出錯 / 有產品提示而逐列齊頂的列頭像同樣 32(逐列靠上不換大小),列高不變。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 287、幾何 40、class 5、style 5、像素 14836 【格內說明字】格裡兩行字的說明行(成員格 description 與角色格會換行的產品提示)fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 287、幾何 0、class 6、style 0、像素 5499(只含本條:BL-168 (10) 已在 1bb2e4079)"
     },
     {
       "key": "stories|design-system-components-datatable-展示--row-auto-height-custom-cells",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】格裡兩行字的說明行改用 item-anatomy ItemContent 閱讀模式:fg-muted → fg-secondary、字級 12 → 14px、與第一行間距 --item-gap-label-desc-reading[-lg];兩行字撐高的列跟著變高(表身 307.19 → 326),格內包裝多 flex-1。實量(86661138f 建置 → 小修建置):元素 284、幾何 104、class 8、style 0、像素 38528"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 284、幾何 0、class 4、style 0、像素 3503"
     },
     {
       "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】格裡兩行字的說明行改用 item-anatomy ItemContent 閱讀模式:fg-muted → fg-secondary、字級 12 → 14px、與第一行間距 --item-gap-label-desc-reading[-lg];兩行字撐高的列跟著變高(兩行字塊 38.59 → 46),格內包裝多 flex-1。實量(86661138f 建置 → 小修建置):元素 276、幾何 20、class 8、style 0、像素 13187"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 276、幾何 0、class 4、style 0、像素 7151"
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-custom-cells",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】格裡兩行字的說明行改用 item-anatomy ItemContent 閱讀模式:fg-muted → fg-secondary、字級 12 → 14px、與第一行間距 --item-gap-label-desc-reading[-lg];兩行字撐高的列跟著變高(表身 347.19 → 366),格內包裝多 flex-1。實量(86661138f 建置 → 小修建置):元素 284、幾何 104、class 8、style 0、像素 38706"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 284、幾何 0、class 4、style 0、像素 3503"
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】格裡兩行字的說明行改用 item-anatomy ItemContent 閱讀模式:fg-muted → fg-secondary、字級 12 → 14px、與第一行間距 --item-gap-label-desc-reading[-lg];兩行字撐高的列跟著變高(兩行字塊 38.59 → 46),格內包裝多 flex-1。實量(86661138f 建置 → 小修建置):元素 276、幾何 20、class 8、style 0、像素 13187"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 276、幾何 0、class 4、style 0、像素 7151"
     },
     {
       "key": "matrix|sm|fixed|md|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|sm|fixed|md|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|sm|fixed|lg|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|sm|fixed|lg|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|sm|hug|md|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|sm|hug|md|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|sm|hug|lg|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|sm|hug|lg|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|fixed|md|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|fixed|md|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|fixed|lg|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|fixed|lg|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|hug|md|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|hug|md|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|hug|lg|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|hug|lg|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|lg|fixed|md|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|lg|fixed|md|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|lg|fixed|lg|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|lg|fixed|lg|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|lg|hug|md|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|lg|hug|md|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|lg|hug|lg|custom",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 931、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|lg|hug|lg|public",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 529、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|fixed|nested+select",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 509、幾何 0、class 8、style 0、像素 5865"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 509、幾何 0、class 8、style 0、像素 5865"
     },
     {
       "key": "matrix|md|fixed|pinned",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 459、幾何 0、class 4、style 0、像素 2297"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 459、幾何 0、class 4、style 0、像素 2297"
     },
     {
       "key": "matrix|md|fixed|single-select+multi-rows",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 473、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 473、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "matrix|md|hug|nested+select",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 509、幾何 0、class 8、style 0、像素 5865"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 509、幾何 0、class 8、style 0、像素 5865"
     },
     {
       "key": "matrix|md|hug|pinned",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 459、幾何 0、class 4、style 0、像素 2297"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 459、幾何 0、class 4、style 0、像素 2297"
     },
     {
       "key": "matrix|md|hug|single-select+multi-rows",
       "change": "0.1.0-beta.160 格內說明字",
-      "reason": "【格內說明字】夾具(_first-line-fixture.tsx)手寫的兩行字說明行 text-fg-muted → text-fg-secondary(同族全修,M10;字級與位置不變,幾何 0)。實量(86661138f 建置 → 小修建置):元素 473、幾何 0、class 4、style 0、像素 2915"
+      "reason": "【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 473、幾何 0、class 4、style 0、像素 2915"
     },
     {
       "key": "stories|design-system-components-datatable-展示--nested-rows-with-drag",
