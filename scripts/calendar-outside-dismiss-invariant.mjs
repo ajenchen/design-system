@@ -88,7 +88,9 @@ const MUTANTS = [
     what: '月格不略過落在日期鈕 / 事件 / 「+N」上的點擊(拿掉擋冒泡、卻沒換成格子自己判 —— 點事件也新增、點日期鈕新增兩次)',
     file: 'components/Calendar/calendar-month-grid.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: MONTH_STOPPERS,
-    apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, CALENDAR_OWN_CLICK\)\) return/, 'if (!pressLandedInDom(e)) return'),
+    // 錨點帶下一行 `dayStopOf(e.currentTarget)`:只認日期格那一支。2026-12-04 BL-004(efde52360)週數格的整格 onClick 用了逐字相同的
+    // 略過判斷,只比那一行會命中 2 次 → replaceOnce 照設計停下(PR #187 CI 第 0 片紅的就是這裡);週數格不在這支閘的契約列裡。
+    apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, CALENDAR_OWN_CLICK\)\) return(\n\s*dayStopOf\(e\.currentTarget\))/, 'if (!pressLandedInDom(e)) return$1'),
   },
   {
     id: 'week-cell-no-skip',
