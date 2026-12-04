@@ -333,15 +333,15 @@ for (const c of lgFonts.cells) {
 // 值的住處:components/DataTable/data-table.css 的 :root 段(2026-11-11 從 uiSize.css 搬來;不寫行號,行號會漂)。
 // 2026-12-04(BL-168 (4),governance/planning/2026-12-01-datatable-row-height.md 5.2):量**每一列**(不只第 0 列)、容差 ±1 → ±0.5。
 // 收緊前:每列 +1px 的建置複本上 I7 照樣綠(第 0 列 41 對 40,差 1 ≤ 1)—— 量不到 1px;收緊後同一份複本必紅(對照組紀錄在 BL-168 evidence)。
-// 固定列的框高 = x:1px 下分隔線含在 x 裡面,最後一列沒有分隔線也是 x。表裡跟內容長的列(有錯誤訊息的列,data-row-auto)不歸本條(I14 / I50)。
+// 單行列的框高 = x:1px 下分隔線含在 x 裡面,最後一列沒有分隔線也是 x。0.1.0-beta.160 列高合成一套(BL-168 (3))後每一列都跟內容長(data-row-auto),
+// Inspector 的列都是單行 → 每一列照量,不再濾掉 data-row-auto(濾了會一列都不剩,下面「只量到 0 列」紅)。
 const ROW_TOKEN = { sm: 32, md: 40, lg: 48 }  // 預設密度 --table-row-{size}(data-table.css :root 段)
 for (const [size, expectPx] of Object.entries(ROW_TOKEN)) {
   await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-設計規格--inspector&viewMode=story&args=size:${size};pinnedLeft:false`, '[role="row"][data-row-index="0"]')
   const rows = await page.evaluate(() => [...document.querySelectorAll('[role="row"][data-row-index]')]
-    .filter((row) => !row.hasAttribute('data-row-auto'))
     .map((row) => ({ idx: row.getAttribute('data-row-index'), h: row.getBoundingClientRect().height })))
   const wrong = rows.filter((r) => Math.abs(r.h - expectPx) > 0.5)
-  record('I7', `fixed row 高 @${size}:每一列 == --table-row-${size}(${expectPx}px ±0.5;量到 ${rows.length} 列)`, rows.length >= 2 && wrong.length === 0,
+  record('I7', `單行列高 @${size}:每一列 == --table-row-${size}(${expectPx}px ±0.5;量到 ${rows.length} 列)`, rows.length >= 2 && wrong.length === 0,
     rows.length < 2 ? `只量到 ${rows.length} 列(儀器:Inspector 應有多列)` : `${wrong.map((r) => `r${r.idx} ${r.h.toFixed(2)}`).join(' | ')}(應 ${expectPx};防 row 塌陷 / 多 1px regression)`)
 }
 
@@ -1303,12 +1303,12 @@ const measureStandardRows = async () => { await page.evaluate(installLineBoxProb
 }) }
 // I50:標準列高
 const STD_CASES = [
-  ['md 固定列高 x=56', { size: 'md', hug: false, cols: ['t_string', 'c_span', 't_select'], rows: 'single', rowCount: 3, standardRowHeight: 56 }, 56, null],
+  ['md x=56(合成前的固定表)', { size: 'md', hug: false, cols: ['t_string', 'c_span', 't_select'], rows: 'single', rowCount: 3, standardRowHeight: 56 }, 56, null],
   ['md 自動行高 x=56', { size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_avatar', 't_select', 't_bool'], rows: 'single', rowCount: 3, standardRowHeight: 56, selectable: 'multi', actions: 1 }, 56, null],
   ['sm 自動行高 x=48(size 不影響 x)', { size: 'sm', hug: true, cols: ['t_string', 'c_span', 't_currency'], rows: 'single', rowCount: 3, standardRowHeight: 48 }, 48, null],
   ['md 自動行高 x=56 寬鬆密度(+8)', { size: 'md', hug: true, cols: ['t_string', 'c_span', 't_select'], rows: 'single', rowCount: 3, standardRowHeight: 56, density: 'lg', selectable: 'multi' }, 56, 'lg'],
   ['md 自動行高 x=20(夾到下限 32)', { size: 'md', hug: true, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 3, standardRowHeight: 20 }, 20, null],
-  ['lg 固定列高 x=20 寬鬆密度(夾到下限 40)', { size: 'lg', hug: false, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 3, standardRowHeight: 20, density: 'lg' }, 20, 'lg'],
+  ['lg x=20 寬鬆密度(夾到下限 40;合成前的固定表)', { size: 'lg', hug: false, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 3, standardRowHeight: 20, density: 'lg' }, 20, 'lg'],
 ]
 for (const [label, cfg, x, density] of STD_CASES) {
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
@@ -1329,12 +1329,14 @@ for (const [label, cfg, x, density] of STD_CASES) {
   //   再疊上字面盒在 CI 字型下偏上 0.5(installLineBoxProbe)就變 −1.0。容差維持 ±0.5,不放寬:本機有分隔線的列由 −0.5 變 0,判定變嚴。
   // 紅例 / 綠例(驗證者 fable-r7/i50fix.mjs 實跑,同一份建置只注入字型):Arial / Georgia 下舊量法「md 固定列高 x=56」6 / 9、「lg 固定列高 x=20 寬鬆」4 / 6 處 −1.00
   //   (與 CI 逐格相同),新量法六組全部 0 差;每一格內容往下推 1px → 新量法六組全紅,舊量法在那種字型下六組 0 處偏離(漏報)。對照組 = test-data-table-invariants.mjs ㉖。
-  const targetOf = (row) => (cfg.hug ? want / 2 : (want - row.bb) / 2)
+  // 0.1.0-beta.160 列高合成一套(BL-168 (3),規劃檔 5.6 (3b′)):沒有「固定列高」了,每一列都照第一行規則 → 中線 = x ÷ 2,不扣分隔線
+  //(合成前的固定表有分隔線的列在 (x − 1) ÷ 2,往下 0.5px = 規劃檔 5.8 庚)。夾具的 hug 鍵不再影響畫面,兩組期望值相同。
+  const targetOf = () => want / 2
   const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - targetOf(row)) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - targetOf(row)).toFixed(2)}`))
   const marks = m.rows.reduce((n, row) => n + row.first.length, 0)
   const probeBad = lineProbeProblem(m)
   const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - targetOf(row)))))
-  record('I50', `${label}:每一格第一行中線 = ${cfg.hug ? `${want} ÷ 2` : `(${want} − 該列分隔線) ÷ 2`}(±0.5;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
+  record('I50', `${label}:每一格第一行中線 = ${want} ÷ 2(±0.5;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
     probeBad || (marks === 0 ? '一處都沒量到' : off.slice(0, 10).join(' | ')))
 }
 // I50 估計值:60 列 × x=56、表身上限 300(> 30 列 → 虛擬捲動,只掛上一部分列)。估計值錯了,還沒量過的列照估計值排 → 捲動總高 ≠ 60 × 56
@@ -1366,7 +1368,7 @@ for (const c of [
     const rows = [...root.querySelectorAll('[role="row"][data-row-index]')].map((r) => Math.round(r.getBoundingClientRect().height * 100) / 100)
     return { composed, rows }
   })
-  const label = `${c.size} ${c.hug ? '自動行高' : '固定列高'}${c.standardRowHeight ? ` x=${c.standardRowHeight}` : ''}${c.density === 'lg' ? ' 寬鬆密度' : ''}`
+  const label = `${c.size}${c.hug ? '' : '(合成前的固定表)'}${c.standardRowHeight ? ` x=${c.standardRowHeight}` : ''}${c.density === 'lg' ? ' 寬鬆密度' : ''}`
   const wrong = m.composed == null ? [] : m.rows.filter((h) => Math.abs(h - m.composed) > 0.5)
   record('I50', `${label}:產品自組的列(dataTableStandardRowHeight)= 每一列資料列(差 0,分隔線含在裡面;量到 ${m.rows.length} 列)`,
     m.composed != null && m.rows.length > 0 && wrong.length === 0,
@@ -1425,7 +1427,7 @@ for (const [label, cfg, outerX, innerX] of [
 // 2026-12-04 BL-170 加 sm / lg 沒傳 x 的自動行高表各一組:影子外殼一律帶 data-table-size(修前只有傳了 x 的帶 → sm 影子 41 對 33、lg 41 對 49;
 // md 剛好相同,所以只加 sm / lg)。
 for (const [label, cfg] of [
-  ['拖曳影子(固定列高 x=56)', { size: 'md', hug: false, drag: true, standardRowHeight: 56, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
+  ['拖曳影子(合成前的固定表 x=56)', { size: 'md', hug: false, drag: true, standardRowHeight: 56, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
   ['拖曳影子(自動行高 x=56)', { size: 'md', hug: true, drag: true, standardRowHeight: 56, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
   ['拖曳影子(自動行高 sm、沒傳 x)', { size: 'sm', hug: true, drag: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
   ['拖曳影子(自動行高 lg、沒傳 x)', { size: 'lg', hug: true, drag: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
@@ -1850,7 +1852,7 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
 }
 
 // ── I54(2026-12-04,BL-203):內建欄型在窄欄 —— 單行 + 省略號、不硬裁、不溢出 ──
-// 規則出處:data-table.spec.md「四、行高模式」固定行高「文字一律截斷不換行」;自動行高只有 `wrap: true` 的欄可換行(其餘同固定)。
+// 規則出處:data-table.spec.md「四、行高模式」:只有 `wrap: true` 的欄可換行,其餘單行截斷(0.1.0-beta.160 列高合成一套後每一張表都是這條)。
 // user 2026-12-02:「另外你有確保表格內的單行內容在空間不足時會變'...'嗎？」(待辦 BL-203)。
 // 量法(M32:量像素,不看 class):第一行夾具,cell-registry 12 型 14 種畫法(不含 wrap 那兩種)全部欄寬鎖成 I54_COL_WIDTH
 //   (= 使用者拖得到的最窄寬 MIN_COLUMN_WIDTH),md 的固定 / 自動行高 × 唯讀 / 可編輯,另加 lg 固定可編輯、sm 自動唯讀。每一格:
@@ -1952,20 +1954,19 @@ const measureNarrowCells = (cols, wrapCols = []) => page.evaluate(({ cols, wrapC
 const I54_META = { t_string: { type: 'string' }, t_number: { type: 'number' }, t_currency: { type: 'currency' }, t_date: { type: 'date' }, t_time: { type: 'time' },
   t_select: { type: 'select' }, t_selecttag: { type: 'select' }, t_multi: { type: 'multiSelect' }, t_person: { type: 'person' }, t_multiperson: { type: 'multiPerson' },
   t_bool: { type: 'boolean' }, t_switch: { type: 'boolean' }, t_url: { type: 'url' }, t_title: { type: 'title', onRowOpen: () => {} } }
-const i54WrapCols = (autoRowHeight) => (autoRowHeight ? I54_COLS.filter((c) => middleAlignBlockedBy([{ meta: I54_META[c] }], { spreadsheetMode: false, hasCellErrors: false }) === 'wrap') : [])
+const i54WrapCols = () => I54_COLS.filter((c) => middleAlignBlockedBy([{ meta: I54_META[c] }], { spreadsheetMode: false, hasCellErrors: false }) === 'wrap')
+// 0.1.0-beta.160 列高合成一套(BL-168 (3)):原本「固定 / 自動行高」各一組,夾具的 hug 鍵不再影響畫面 → 合成兩兩相同的組
 const I54_CONFIGS = [
-  ['固定行高、唯讀', { size: 'md', hug: false, editable: false }],
-  ['固定行高、可編輯', { size: 'md', hug: false, editable: true }],
-  ['自動行高、唯讀', { size: 'md', hug: true, editable: false }],
-  ['自動行高、可編輯', { size: 'md', hug: true, editable: true }],
+  ['md 唯讀', { size: 'md', editable: false }],
+  ['md 可編輯', { size: 'md', editable: true }],
   // 字級跟尺寸走(sm / md 14px、lg 16px):兩端各補一組
-  ['lg 固定行高、可編輯', { size: 'lg', hug: false, editable: true }],
-  ['sm 自動行高、唯讀', { size: 'sm', hug: true, editable: false }],
+  ['lg 可編輯', { size: 'lg', editable: true }],
+  ['sm 唯讀', { size: 'sm', editable: false }],
 ]
 for (const [label, base] of I54_CONFIGS) {
   const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
-  const wrapCols = i54WrapCols(base.hug === true)
+  const wrapCols = i54WrapCols()
   const m = await measureNarrowCells(I54_COLS, wrapCols)
   if (m.err) { record('I54', `${label}:儀器`, false, `儀器失效:${m.err}`); continue }
   const wide = Object.entries(m.widths).filter(([, ws]) => !ws.length || ws.some((w) => w > I54_COL_WIDTH + 1))
@@ -2129,6 +2130,19 @@ const overlayEditorProbe = (row) => page.evaluate((row) => {
   const host = document.querySelector('[data-active-editor-host]')
   if (!rowEl || !host) return null
   const rr = rowEl.getBoundingClientRect()
+  // 三種量法同就地編輯那一支(firstLineEditProbe):字形、輸入框、標籤 / 頭像盒;只是根節點換成浮層的編輯框宿主
+  let text = null
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let n
+  while ((n = walker.nextNode())) {
+    if (!n.textContent.trim()) continue
+    const p = n.parentElement; const cs = getComputedStyle(p)
+    if (cs.visibility === 'hidden' || cs.display === 'none' || p.closest('.sr-only, [data-tag-root], [data-avatar-size]')) continue
+    const range = document.createRange(); range.selectNodeContents(n)
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+    if (!rects.length) continue
+    const f = rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0])
+    text = (f.top + f.bottom) / 2 - rr.top; break
+  }
   let input = null
   const inp = host.querySelector('input:not([type="hidden"]):not([aria-hidden="true"]), textarea')
   if (inp && inp.getBoundingClientRect().width > 4) {
@@ -2139,11 +2153,11 @@ const overlayEditorProbe = (row) => page.evaluate((row) => {
   }
   let ctl = null
   for (const el of host.querySelectorAll('[data-tag-root], [data-avatar-size]')) { const r = el.getBoundingClientRect(); if (r.width && r.height) { ctl = (r.top + r.bottom) / 2 - rr.top; break } }
-  return { rowH: rr.height, input, ctl }
+  return { rowH: rr.height, text, input, ctl }
 }, row)
 const OVERLAY_COLS = EDIT_COLS.filter((c) => c !== 't_url' && c !== 't_title') // 鉛筆入口的兩種格另由 data-table-link-cell-invariant 量
 for (const size of ['sm', 'md', 'lg']) {
-  for (const [mode, cfg, rowsToProbe] of [['自動行高', { hug: true, rows: 'mixed' }, [1, 0]], ['固定列高', { hug: false, rows: 'single' }, [1]]]) {
+  for (const [mode, cfg, rowsToProbe] of [['多行列混排', { hug: true, rows: 'mixed' }, [1, 0]], ['全單行(合成前的固定表)', { hug: false, rows: 'single' }, [1]]]) {
     await loadStory(firstLineUrl({ size, ...cfg, cols: OVERLAY_COLS, rowCount: 3, width: 2100, editable: true, inlineEdit: true, overlay: true }), '[data-first-line-fixture] [role="row"][data-row-index]')
     for (const row of rowsToProbe) {
       for (const colId of OVERLAY_COLS) {
@@ -2162,7 +2176,7 @@ for (const size of ['sm', 'md', 'lg']) {
         if (!e) { record('I1-4', `${label} 進編輯第一行不位移`, false, '浮層沒有編輯框(真測路徑未進入)'); continue }
         const tagLike = /selecttag|t_multi$|multiperson/.test(colId)
         const vm = tagLike ? (v.ctl ?? v.text) : (v.text ?? v.ctl)
-        const em = tagLike ? (e.ctl ?? e.input) : (e.input ?? e.ctl)
+        const em = tagLike ? (e.ctl ?? e.input ?? e.text) : (e.input ?? e.text ?? e.ctl)
         const dMid = vm != null && em != null ? em - vm : null
         record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
         record('I1-4', `${label} 進編輯列高不變`, Math.abs(e.rowH - v.rowH) <= 0.5, `列高 ${v.rowH} → ${e.rowH}`)
@@ -2216,8 +2230,14 @@ for (const [size, x] of [['sm', 32], ['md', 40], ['lg', 48]]) {
     const m = await page.evaluate((colId) => [...document.querySelectorAll('[data-first-line-fixture] [data-datatable-panel="center"] [role="row"][data-row-index]')].map((row) => {
       const cell = row.querySelector(`[data-column-id="${colId}"]`)
       if (!cell) return null
-      const range = document.createRange(); range.selectNodeContents(cell)
-      const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map((r) => Math.round(r.top)))
+      // 行數只數字形(文字節點)的行框:元素盒(輸入框外殼、包裝)頂端不同,不能拿來數行
+      const lines = new Set()
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); let n
+      while ((n = walker.nextNode())) {
+        if (!n.textContent.trim() || n.parentElement.closest('.sr-only')) continue
+        const range = document.createRange(); range.selectNodeContents(n)
+        for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) lines.add(Math.round(r.top))
+      }
       const clip = [...cell.querySelectorAll('*')].some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible')
       return { h: row.getBoundingClientRect().height, lines: lines.size, clip }
     }), colId)

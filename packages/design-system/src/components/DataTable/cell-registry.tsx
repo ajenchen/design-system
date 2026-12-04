@@ -103,7 +103,6 @@ export interface CellComponentProps {
   /** 這一格所在列的原始資料(TanStack `row.original`)。select 欄編輯器用它呼叫 `meta.getRowOptions(row)` 取這一列的選項
    *  (data-table.spec.md「七、Column Type」的「依列可選項」段);兩條畫格子的路(MemoCellSlot 與試算表浮層編輯器 activeEditorRender)都傳。 */
   row?: unknown
-  autoRowHeight: boolean
   /** 該 cell 是否可編。replaces 舊 `meta._editable` 私有 flag(Phase C M1 hack 移除)。 */
   isEditable?: boolean
   /** Cell 進 edit mode → 提交新值(blur / Enter / option select 都觸發)— 提交後**自動 exit edit**。
@@ -157,15 +156,15 @@ const sizeForInput = (size: CellSize): CellSize => size
 
 // ── Cell Components ──────────────────────────────────────────────────────────
 
-function StringCell({ value, meta, mode, size, autoRowHeight, onCommit, onCancel, onDraft, ariaLabel }: CellComponentProps) {
+function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, ariaLabel }: CellComponentProps) {
   // 2026-05-14 I9 fix(per codex+Layer A 共識):meta.maxLines opt-in line-clamp。
   // view autoRow 用 Tailwind arbitrary line-clamp 支援 N rows;edit textarea field-sizing
   // 已 auto-grow to content,natural match clamp。
   // 2026-05-16 Round 5 audit Dim 27 fix:narrow type 取代 `as any` cast。
   const maxLines: number | undefined = (meta as { maxLines?: number } | undefined)?.maxLines
-  // 換不換行逐欄決定(2026-12-04 BL-168 (2)):跟內容長的表(rowHeight="hug")裡、欄定義寫了 `meta.wrap: true` 的那一欄才換行;
+  // 換不換行逐欄決定(2026-12-04 BL-168 (2)(3)):欄定義寫了 `meta.wrap: true` 的那一欄才換行、撐高那一列;
   // 其餘一律單行截斷(同 MultiSelectCell 與 data-table.tsx renderCellContent 的 `wrap`)。規則 → data-table.spec.md「四、行高模式」。
-  const wrap = autoRowHeight && meta?.wrap === true
+  const wrap = meta?.wrap === true
   const clampClass = wrap ? lineClampClass(maxLines) : undefined
   // string type canonical(2026-05-05 v2 user 校正:input space ≥ display space):
   //   - 換行欄(wrap): Textarea(view + edit)— view wrap text 撐高 row,edit textarea
@@ -408,8 +407,8 @@ function SelectCell({ value, meta, mode, size, row, onCommit, onCancel, ariaLabe
   )
 }
 
-function MultiSelectCell({ value, meta, mode, size, autoRowHeight, onCommitLive, onCancel, ariaLabel }: CellComponentProps) {
-  const wrap = autoRowHeight && meta?.wrap === true
+function MultiSelectCell({ value, meta, mode, size, onCommitLive, onCancel, ariaLabel }: CellComponentProps) {
+  const wrap = meta?.wrap === true
   if (mode === 'view') {
     return (
       <Combobox

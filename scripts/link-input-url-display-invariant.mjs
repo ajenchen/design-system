@@ -166,8 +166,8 @@ const el = (mode: string, value: string, icon?: typeof Paperclip) => {
     case 'readonly': return <LinkInput mode="readonly" value={value} icon={icon} />
     case 'disabled': return <LinkInput mode="disabled" value={value} icon={icon} />
     case 'edit': return <LinkInput value={value} onChange={() => {}} icon={icon} />
-    case 'cellEditable': return <UrlCell value={value} meta={{ linkIcon: icon }} mode="view" size="md" autoRowHeight={false} isEditable onRequestEdit={() => {}} />
-    default: return <UrlCell value={value} meta={{ linkIcon: icon }} mode="view" size="md" autoRowHeight={false} isEditable={false} />
+    case 'cellEditable': return <UrlCell value={value} meta={{ linkIcon: icon }} mode="view" size="md" isEditable onRequestEdit={() => {}} />
+    default: return <UrlCell value={value} meta={{ linkIcon: icon }} mode="view" size="md" isEditable={false} />
   }
 }
 const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'")

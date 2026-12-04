@@ -451,7 +451,7 @@ jobs:
           node scripts/test-check-field-cascade-resolve.mjs
           # 以下 17 支同一批接上(2026-11-20 逐支在 HEAD 上跑過,主判定與紅面都 exit 0;本機主判定逐支 0–1 秒、紅面逐支 0–2 秒)。
           # 會暫時改 repo 檔的紅面都在 finally 寫回;最慢的兩支(audit-orphan-tokens 與它的紅面)在平行的 governance-control-plane job。
-          # DataTable 格子對齊讀「這一列」的高度模式 effectiveAutoRowForCell,不讀整張表的 autoRowHeight(2026-09-21 修過一次:範圍塌成 1 行還報綠)。
+          # DataTable 列高只有一套(0.1.0-beta.160 BL-168 (3)(7)):程式裡不得再出現第二種行高模式的記號(autoRowHeight / effectiveAutoRow / rowHeight 參數 / 'hug');配對測試注入必紅、只寫在註解裡不紅。
           node scripts/audit-data-table-row-mode-ssot.mjs
           node scripts/test-audit-data-table-row-mode-ssot.mjs
           # 每一類病根都有防線 / 具體計畫 / 稽核維度兜底(ds-canonical/references/failure-class-registry.json,deep-audit dim 91)。

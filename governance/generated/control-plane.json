@@ -164,7 +164,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
-      "hash": "sha256:d37ca7983eac69512d9a2665dad40128f2e64e3f7469bdff3b02281e79c1e3d2",
+      "hash": "sha256:90abad0b9f07778ad4f45a28f226a3104266b7a1a9aee78fbf3b3cb96f2be055",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -500,12 +500,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3ea2930c4f9fb2a94c5cc9b75b449113fbffe28cd404bf04b0a508456628fb9d",
+      "hash": "sha256:1fb471dec6c67c676887166bb54f745ceb417c02e85940d257ae0a9735da4127",
       "id": "deep-audit-deterministic-plan",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/deep-audit-deterministic-plan.json",
-      "size": 22701,
+      "size": 22770,
       "type": "file"
     },
     {
@@ -1623,7 +1623,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:96dc6587a947cd7f38c249933cce992ce0eb6b47530bc07eac61b3a0d7250265",
+      "hash": "sha256:18da73e2c0549e6f279f36c6a2aabf82d6bea59f644f2f968cbaf98ade634ca2",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3103,7 +3103,7 @@
         "scripts/generated/"
       ],
       "files": 882,
-      "hash": "sha256:9f700a886fbf41ac758376f1fd0e3f8c988d94a6d2862b23830782b139940f4e",
+      "hash": "sha256:73fbc255cf9ff93444813727b817be1061905a4ab82406ff08db6e7dbcb09ab1",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

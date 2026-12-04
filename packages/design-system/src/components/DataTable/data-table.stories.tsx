@@ -409,11 +409,11 @@ export const ColumnReorder: Story = {
   },
 }
 
-/* ── 行高模式 — rowHeight="hug"(每 row 內容驅動高度) ── */
+/* ── 行高 — 每一列 = 取大者(標準列高, 內容 + 內距);0.1.0-beta.160 起只有這一種(BL-168 (3),rowHeight 參數已移除) ── */
 export const RowAutoHeightInlineEdit: Story = {
   name: '自動行高 × 就地編輯',
   parameters: {
-    docs: { description: { story: '開了自動行高,備註欄的長文字會把那一列撐高,同一列其他單行的格子靠上對齊。點任一格進編輯時,文字位置不跳動,編輯框填滿整格。' } },
+    docs: { description: { story: '備註欄標了換行(meta.wrap),長文字會把那一列撐高,同一列其他單行的格子靠上對齊。點任一格進編輯時,文字位置不跳動,編輯框填滿整格。' } },
   },
   render: () => {
     // 2026-05-14 I7 fix(per codex verdict):note 初始化進 state 一次,commit 寫同一 state。
@@ -441,7 +441,7 @@ export const RowAutoHeightInlineEdit: Story = {
     return (
       <div className="max-w-5xl">
         <DataTable
-          columns={cols} data={list} maxHeight="none" rowHeight="hug" inlineEdit
+          columns={cols} data={list} maxHeight="none" inlineEdit
           onCellCommit={(rowId, col, val) => {
             setList((prev) => prev.map((r) => r.sku === rowId ? { ...r, [col]: val as never } : r))
           }}
@@ -452,17 +452,17 @@ export const RowAutoHeightInlineEdit: Story = {
   },
 }
 
-// 讀者看的「自動行高」只留固定行高 vs 自動行高兩格;「× 釘選欄 × Row Actions」「× 虛擬捲動」兩格是給閘量三區等高的夾具,
-// 搬到下面的 test-only(之前四格都在讀者頁;story-rules.md「Technical probe visibility」:只服務 automation 的標 test-only)。
+// 讀者看的「自動行高」只留兩格:全部一行的表 vs 有換行欄的表(0.1.0-beta.160 前是「固定行高 vs rowHeight="hug"」兩種模式,已合成一套);
+// 「× 釘選欄 × Row Actions」「× 虛擬捲動」兩格是給閘量三區等高的夾具,在下面的 test-only(story-rules.md「Technical probe visibility」)。
 export const RowAutoHeightModes: Story = {
   name: '自動行高',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="固定行高（預設）" description="所有內容垂直置中，文字截斷">
+      <ExampleSection title="每一格都是一行" description="列高 = 標準列高，內容整列置中，放不下截斷">
         <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
       </ExampleSection>
-      <ExampleSection title={'自動行高（rowHeight="hug"）'} description="內容頂部對齊，wrap 欄位可撐高 row">
-        <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" rowHeight="hug" />
+      <ExampleSection title="有換行欄（meta.wrap）" description="換行欄撐高那一列，其他格的第一行對齊列頂">
+        <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" />
       </ExampleSection>
     </ExampleStack>
   ),
@@ -502,7 +502,7 @@ export const RowAutoHeightCustomCells: Story = {
     ]
     return (
       <div className="max-w-5xl">
-        <DataTable columns={cols} data={ISSUES} maxHeight="none" rowHeight="hug" getRowId={(r) => r.key} />
+        <DataTable columns={cols} data={ISSUES} maxHeight="none" getRowId={(r) => r.key} />
       </div>
     )
   },
@@ -553,7 +553,6 @@ export const RowHeightMiddleMembers: Story = {
           data={PROJECT_MEMBERS}
           getRowId={(m) => m.id}
           maxHeight="none"
-          rowHeight="hug"
           selectable
           rowActions={(m) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={`移除 ${m.person.name}`} />}
         />
@@ -606,7 +605,7 @@ export const RowHeightStandardThumbnails: Story = {
     ]
     return (
       <div className="max-w-5xl">
-        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" rowHeight="hug" standardRowHeight={56} verticalAlign="top" />
+        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" standardRowHeight={56} verticalAlign="top" />
       </div>
     )
   },
@@ -630,11 +629,11 @@ export const RowAutoHeight: Story = {
     })), [])
     return (
     <ExampleStack>
-      <ExampleSection title="固定行高（預設）" description="所有內容垂直置中，文字截斷">
+      <ExampleSection title="每一格都是一行" description="列高 = 標準列高，內容整列置中，放不下截斷">
         <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
       </ExampleSection>
-      <ExampleSection title={'自動行高（rowHeight="hug"）'} description="內容頂部對齊，wrap 欄位可撐高 row">
-        <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" rowHeight="hug" />
+      <ExampleSection title="有換行欄（meta.wrap）" description="換行欄撐高那一列，其他格的第一行對齊列頂">
+        <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" />
       </ExampleSection>
       {/* 缺陷 F 的覆蓋案例(2026-09-04):撐高的 Note 欄在 center，釘選的 SKU 與 Row Actions 各自在
           另外兩個容器 —— 這是「同一列在三區各算各的高度」唯一會現形的組合，先前沒有任何 story 命中
@@ -646,7 +645,6 @@ export const RowAutoHeight: Story = {
           columns={columnsWithNote}
           data={dataWithNotes}
           maxHeight="none"
-          rowHeight="hug"
           pinnedLeftColumns={['sku']}
           rowActions={() => (
             <>
@@ -665,7 +663,6 @@ export const RowAutoHeight: Story = {
           columns={columnsWithNote}
           data={virtualNotes}
           maxHeight={360}
-          rowHeight="hug"
           pinnedLeftColumns={['sku']}
           rowActions={() => (
             <>
@@ -1459,14 +1456,13 @@ export const CellErrors: Story = {
           欄位驗證錯誤直接顯示在內容下方,不蓋住資料。一格多個錯誤分行條列。點進該格編輯時暫時隱藏錯誤,
           交給使用者修正;改完確認後由 app 端決定是否還要顯示。
         </p>
-        {/* 2026-05-10 fix(user 第二次糾正):restore 全表自動行高(今 `rowHeight="hug"`)— 原本 story 用全表
-            auto-row 是正確 baseline,error row 自然撐高 + 其他 row 仍 auto(內容驅動)。 */}
+        {/* 2026-05-10 fix(user 第二次糾正):restore 全表自動行高 — error row 自然撐高 + 其他 row 跟內容長。
+            0.1.0-beta.160 起列高只有這一種(BL-168 (3)),不必再寫 rowHeight="hug"。 */}
         <DataTable
           columns={editableColumns}
           data={data}
           maxHeight="none"
           inlineEdit
-          rowHeight="hug"
           getRowId={(row) => row.sku}
           tableOptions={{ getRowId: (row) => row.sku }}
           onCellCommit={handleCommit}
@@ -1477,13 +1473,13 @@ export const CellErrors: Story = {
   },
 }
 
-// (開發備忘,用一般註解:不進 Autodocs 的說明;2026-10-28 前寫成 JSDoc,讀者在 docs 頁看到的是這段開發備忘)
-// 固定行高表格遇到欄位錯誤時的特殊行為(2026-05-10 per user 確認 ask):
-// 整個 table 預設 fixed 行高,但**任一格出現錯誤訊息的那一 row 會自動撐高**(改成 auto)讓
-// 訊息完整顯示。其他沒錯誤的 row 維持 fixed 高度不受影響。錯誤被修掉之後該 row 自動回 fixed。
-// 這是 per-row 行為,不是整表切換 mode。
+// (開發備忘,用一般註解:不進 Autodocs 的說明)
+// 原本是「固定行高表格遇到欄位錯誤時的特殊行為」(2026-05-10 per user 確認 ask):整表固定行高、出錯的那一列切成自動。
+// 0.1.0-beta.160 列高合成一套(BL-168 (3)(7);規劃檔 5.6 (7)「範例改寫」):每一列本來就跟內容長,這個特例退場;
+// 這一則改成示範「每一格都一行的表,只有出錯的那幾列變高」—— 畫面與行為照舊(錯誤那一列往下長、第一行對齊、進編輯就清掉)。
+// 匯出名(CellErrorsFixedRowOverride)不改:範例 id 是視覺基準與 a11y 基線的鍵。
 export const CellErrorsFixedRowOverride: Story = {
-  name: '欄位錯誤訊息（固定行高 + 逐列撐高）',
+  name: '欄位錯誤訊息（只有出錯的列變高）',
   render: () => {
     // 這一則只有 PRD-001 / PRD-003 報錯:只把 PRD-001 的名稱改成空白(PRD-002 維持原數量,不報錯也不該錯)
     const [data, setData] = React.useState(() => editableSampleData.map((p) => (p.sku === 'PRD-001' ? { ...p, name: '' } : p)))
@@ -1512,9 +1508,8 @@ export const CellErrorsFixedRowOverride: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          表格本身是固定行高(沒寫 rowHeight="hug"),但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩 row
-          自動撐高顯示訊息;PRD-002、PRD-004 沒錯誤,維持原本的固定行高,內容垂直置中。
-          觀察 row 之間高度差,以及同一 row 內所有 cell 對齊一致(撐高 row 全頂對齊,固定 row 全置中)。
+          每一格都只有一行,但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩列往下長顯示訊息;PRD-002、PRD-004 沒錯誤,
+          列高 = 標準列高。觀察列之間的高度差,以及同一列每一格的第一行對在同一條線上。
         </p>
         <DataTable
           columns={editableColumns}
@@ -2661,8 +2656,8 @@ export const RowDragInteractive: Story = {
 
 // 列拖曳把手在 DS Dialog 裡(test-only,2026-11-26,workspace F 組 F3):給 `scripts/data-table-handle-clip-invariant.mjs` P5 量
 // 「把手中心 = 表格外框左緣、列中心」。Dialog 置中靠 `-translate-x/y-1/2`(獨立的 translate 屬性)→ fixed 把手的定位基準換成 Dialog,
-// 修前把手偏出 Dialog 的原點。設定照 workspace 回報的那一組(enableRowDrag、size="sm"、rowHeight="hug")。
-// SKU / 商品名換行(BL-168 (2) 逐欄換行):columnsWithPrice 也給固定列高的表用,照 codemod 的指示另開一份、只在這張表標 wrap: true。
+// 修前把手偏出 Dialog 的原點。設定照 workspace 回報的那一組(enableRowDrag、size="sm"、當時的 rowHeight="hug";0.1.0-beta.160 起列高只有這一種、參數已移除)。
+// SKU / 商品名換行(BL-168 (2) 逐欄換行):columnsWithPrice 也給其他表用,照 codemod 的指示另開一份、只在這張表標 wrap: true。
 const columnsWithPriceWrapped = [
   col.accessor('sku', { header: 'SKU', meta: { type: 'string', wrap: true, width: 100, minWidth: 80 } }),
   col.accessor('name', { header: 'Product', meta: { type: 'string', wrap: true, width: 280, minWidth: 120 } }),
@@ -2694,7 +2689,6 @@ export const RowDragInDialog: Story = {
               columns={columnsWithPriceWrapped}
               data={list}
               size="sm"
-              rowHeight="hug"
               maxHeight="none"
               getRowId={(row) => row.sku}
               enableRowDrag

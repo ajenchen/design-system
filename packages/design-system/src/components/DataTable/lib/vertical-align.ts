@@ -1,5 +1,5 @@
 /**
- * vertical-align — 跟內容長的表(`rowHeight="hug"`)整列置中還是靠上、要不要開發時警告(純函式;2026-12-01 BL-159)。
+ * vertical-align — 表格整列置中還是靠上、要不要開發時警告(純函式;2026-12-01 BL-159;0.1.0-beta.160 列高合成一套後每一張表都套)。
  *
  * **Scope:Internal-only — DataTable 自用,非 public API**(同 `row-select-options.ts`:lib/ 資料夾 = internal helper,不進 root barrel)。
  * 對外的 API 是 DataTable 的 `verticalAlign`;規則 → data-table.spec.md「四、行高模式」的「垂直對齊 `verticalAlign`」段。
@@ -45,7 +45,7 @@ export function middleAlignBlockedBy(
 }
 
 /**
- * 三態決議:要求值 × 擋因 → 置不置中、警不警告(只管 `rowHeight="hug"` 的表;不寫 `rowHeight` 的表本來就整列置中,呼叫端不套這支)。
+ * 三態決議:要求值 × 擋因 → 置不置中、警不警告(每一張表;0.1.0-beta.160 前只管 `rowHeight="hug"` 的表)。
  *   不寫(自動)  :沒有擋因 → 置中;有擋因 → 靠上。都不警告。
  *   `'top'`       :一律靠上,不警告。
  *   `'middle'`    :沒有擋因 → 置中;有擋因 → 退回靠上並警告(產品明寫要置中卻做不到,要讓它知道)。

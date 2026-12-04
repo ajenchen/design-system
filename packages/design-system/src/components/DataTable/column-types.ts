@@ -68,11 +68,11 @@ declare module '@tanstack/react-table' {
     type?: ColumnType
     /** Override default alignment from column type */
     align?: 'left' | 'right' | 'center'
-    /** 這一欄換行、撐高那一列(只在 rowHeight="hug" 的表生效;換不換行逐欄決定,沒標的文字欄單行截斷 —— data-table.spec.md「四、行高模式」) */
+    /** 這一欄換行、撐高那一列(換不換行逐欄決定,沒標的文字欄單行截斷 —— data-table.spec.md「四、行高模式」) */
     wrap?: boolean
     /**
      * Max visible lines before ellipsis(2026-05-14 I9 per codex verdict + user 拍板)。
-     * Only effective when `rowHeight="hug"` + `wrap=true`。view 用 `line-clamp-N`,edit textarea
+     * Only effective when `wrap=true`。view 用 `line-clamp-N`,edit textarea
      * 高度 match clamp。對齊 Notion 「Truncate」row toggle / AG Grid `cellClassRules` 上限 row height。
      * Default = undefined(無 clamp,完整 wrap)。
      */

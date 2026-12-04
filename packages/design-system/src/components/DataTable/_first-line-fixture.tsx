@@ -50,6 +50,8 @@ interface FixtureRow {
 
 export interface FirstLineFixtureConfig {
   size?: 'sm' | 'md' | 'lg'
+  /** 0.1.0-beta.160 列高合成一套(BL-168 (3))後不再影響畫面(表格沒有 rowHeight 參數了);留著是讓基準對照的鍵(matrix / edit 的 hug | fixed)
+   *  對得到合成前那兩組 —— 合成後兩組畫同一張表,「固定」那一組 = 合成前的固定表變成什麼樣子。 */
   hug?: boolean
   density?: 'md' | 'lg' | null
   cols?: string[]
@@ -327,7 +329,6 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         data={data}
         size={size}
         maxHeight={cfg.maxHeight ?? 'none'}
-        rowHeight={cfg.hug ? 'hug' : undefined}
         standardRowHeight={cfg.standardRowHeight}
         verticalAlign={cfg.verticalAlign}
         inlineEdit={cfg.inlineEdit}

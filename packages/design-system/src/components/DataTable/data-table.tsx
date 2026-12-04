@@ -254,29 +254,20 @@ export interface DataTableProps<TData>
   data: TData[]
   size?: TableSize
   /**
-   * 列高怎麼長:`"hug"` = 每一列跟著內容長高(文字換行、`meta.wrap` 欄、錯誤訊息撐高;對齊見 `verticalAlign`);
-   * 不寫 = 固定列高(= 標準列高:傳了 `standardRowHeight` 就是它,沒傳由 `size` 決定;內容垂直置中、文字截斷)。規則住 data-table.spec.md「四、行高模式」。
-   * 寫法跟 `width="hug"` 同一套(props-naming.md「尺寸參數」:高度同理)。2026-11-17 前叫 `autoRowHeight`(布林),
-   * 舊名已移除、不留舊名(0.x 相容政策;帳本 0.1.0-beta.149 `DataTableProps.autoRowHeight`)。
-   */
-  rowHeight?: 'hug'
-  /**
    * 標準列高(px,標準密度下的值):一行內容的列有多高 —— 內距 =(標準列高 − 一行字高)÷ 2 − 框寬、第一行中線 = 列頂 + 標準列高 ÷ 2,
-   * 表頭、虛擬捲動估計值一起跟著它算。不寫 = `size` 那一檔(`--table-row-{size}`)。`rowHeight="hug"` 的表內容多時照樣往下長
-   *(列高 = 取大者(標準列高, 內容 + 內距))。寬鬆密度 +8(同三檔);小於該密度下最矮的一檔(`--table-row-sm`,標準 32 / 寬鬆 40)
-   * 會夾到它並在開發時警告。規則住 data-table.spec.md「四、行高模式」。
-   * **過渡期**(第二步 BL-168 合成一套之前):不寫 `rowHeight` 的表列高 = 它、超出截斷;合成一套後會改成跟內容長,
-   * 不要拿它當固定的多行列高。
+   * 表頭、虛擬捲動估計值一起跟著它算。不寫 = `size` 那一檔(`--table-row-{size}`)。列高只有一種算法:取大者(標準列高, 內容 + 內距)——
+   * 內容比一行高的列(`meta.wrap` 欄、自訂格、錯誤訊息)照樣往下長,不截斷。寬鬆密度 +8(同三檔);小於該密度下最矮的一檔
+   *(`--table-row-sm`,標準 32 / 寬鬆 40)會夾到它並在開發時警告。規則住 data-table.spec.md「四、行高模式」。
+   * 0.1.0-beta.160 前另有 `rowHeight="hug"`(跟內容長)與不寫(固定、超出截斷)兩種模式,已合成這一種、參數移除(帳本 `DataTableProps.rowHeight`)。
    * 產品自組、要跟資料列同高的列(「+ 新增」列)用 `dataTableStandardRowHeight(size, standardRowHeight)` 取同一個值。
    */
   standardRowHeight?: number
   /**
-   * 列裡內容的垂直對齊(`rowHeight="hug"` 的表)。不寫 = 自動:內容高度可以預期的表整列置中(內容格、選取勾選框 / 單選鈕、
+   * 列裡內容的垂直對齊。不寫 = 自動:內容高度可以預期的表整列置中(內容格、選取勾選框 / 單選鈕、
    * 列尾操作、展開箭頭一起置中);三種表靠上(第一行規則:每一格的第一行在列頂 + 標準列高 ÷ 2、多的往下長)、不警告 ——
    * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap: true`;換不換行逐欄決定,沒標的文字欄單行截斷)、
    * 或傳了 `cellErrors`。`"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 置中,遇到上面三種表退回靠上並在開發時警告。
-   * 列高跟對齊無關(同一張表三種寫法每一列一樣高)。不寫 `rowHeight` 的表內容本來就整列置中,這個參數不影響它。
-   * 規則住 data-table.spec.md「四、行高模式」。
+   * 列高跟對齊無關(同一張表三種寫法每一列一樣高)。規則住 data-table.spec.md「四、行高模式」。
    */
   verticalAlign?: 'top' | 'middle'
   /**
@@ -307,7 +298,7 @@ export interface DataTableProps<TData>
    * 下方渲 `text-body text-error` 訊息,gap-1 spacing。Multi-error 用 array → ul / li 分行渲。
    *
    * **使用建議**:
-   *   - 有錯誤訊息的那一列自動拉高吸收(per-row,固定列高的表也一樣);整張表都要跟內容長高時用 `rowHeight="hug"`。
+   *   - 有錯誤訊息的那一列往下長(跟其他比一行高的內容同一套列高算法,不另設特例;第一行照第一行規則)。
    *   - Edit cell 自動 clear 自己的 error(展開 portal Field 時消失,新值 commit 由 consumer
    *     onCellCommit 驗證後決定 set / clear)。
    *   - aria-describedby:cell wrapper 接 error message id,AT 讀 cell 內容後讀 error。
@@ -827,7 +818,7 @@ function measureNaturalWidth(els: HTMLElement[], host: HTMLElement, cap: number)
       clone.style.width = 'max-content'
       clone.style.minWidth = '0'
       // **上限 = 可視寬,不是 `none`**(2026-09-04 稽核抓到):`max-content` 對
-      // `white-space: pre-wrap` 的內容(`meta.wrap` 欄、autoRowHeight 的備註欄、Textarea 的 view 態)
+      // `white-space: pre-wrap` 的內容(`meta.wrap` 欄、Textarea 的 view 態)
       // 等於「最長那一行完全不折」,一段長備註會量成數千 px 並直接寫進 columnSizing。
       // 夾在可視寬:不換行的內容照樣拿到自然寬(它本來就比可視窄),會換行的內容最多撐到看得見的範圍。
       clone.style.maxWidth = `${Math.max(0, Math.round(cap))}px`
@@ -1774,7 +1765,6 @@ interface MemoCellSlotProps {
   meta: Record<string, any>
   mode: 'view' | 'edit'
   size: 'sm' | 'md' | 'lg'
-  autoRowHeight: boolean
   isEditable: boolean
   onCommitCell: (rowId: string, colId: string, next: unknown) => void
   onCancelCell: (rowId: string, colId: string) => void
@@ -1787,7 +1777,7 @@ interface MemoCellSlotProps {
 }
 
 const MemoCellSlot = React.memo(function MemoCellSlot({
-  Cell, rowId, colId, value, meta, mode, size, autoRowHeight,
+  Cell, rowId, colId, value, meta, mode, size,
   isEditable, onCommitCell, onCancelCell, onCellCommitLive, onEnterEdit, ariaLabel, row,
 }: MemoCellSlotProps) {
   const onCommit = React.useCallback((next: unknown) => onCommitCell(rowId, colId, next), [onCommitCell, rowId, colId])
@@ -1800,7 +1790,6 @@ const MemoCellSlot = React.memo(function MemoCellSlot({
       meta={meta}
       mode={mode}
       size={size}
-      autoRowHeight={autoRowHeight}
       isEditable={isEditable}
       onCommit={onCommit}
       onCommitLive={onCommitLive}
@@ -1815,7 +1804,7 @@ const MemoCellSlot = React.memo(function MemoCellSlot({
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData>(
   {
-    columns, data, size = 'md', rowHeight: rowHeightProp, standardRowHeight, verticalAlign, maxHeight: maxHeightProp,
+    columns, data, size = 'md', standardRowHeight, verticalAlign, maxHeight: maxHeightProp,
     overscan = 5, emptyState, enableHover = true, bordered,
     estimateRowHeight, tableOptions, rowActions, cellErrors,
     pinnedLeftColumns, pinnedRightColumns, inlineEdit = false,
@@ -1851,25 +1840,24 @@ function DataTableInner<TData>(
   // 主體的字:prop → I18nProvider `data-table` → DS 預設(lib/i18n/README.md「Fallback chain」;DataTableLabels 註解;函式鍵同一條路,BL-086)
   const { t } = useI18n()
   const tableLabels = React.useMemo<DataTableLabels>(() => resolveDataTableLabels(labelsProp, t), [labelsProp, t])
-  // 對外參數 `rowHeight="hug"`(2026-11-17 前叫 `autoRowHeight`);內部一整串判斷(列殼、儲存格、per-row 錯誤撐高、
-  // scripts/audit-data-table-row-mode-ssot.mjs 盯的 cell-render 範圍)沿用這個布林名,意思 = 「整張表跟內容長高」。
-  const autoRowHeight = rowHeightProp === 'hug'
+  // 列高只有一種算法(2026-12-04 BL-168 (3)(7);data-table.spec.md「四、行高模式」):每一列 = 取大者(標準列高, 內容 + 內距),
+  // 每一格照第一行規則;0.1.0-beta.160 前的「固定、超出截斷」模式(不寫 rowHeight)與「固定表的錯誤列切成自動列」特例都已退場。
+  // scripts/audit-data-table-row-mode-ssot.mjs 守「原始碼沒有第二種列模式」。
   // 整列置中(`verticalAlign`,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):只給內容高度可以預期的表。不寫 = 自動(可以置中就置中)。
   // 三種表不置中、照第一行規則靠上:有可編輯欄(看 meta.editable,不是 inlineEdit 那個視覺參數;試算表模式也算)、
   // 有換行欄(meta.wrap;換不換行逐欄決定,2026-12-04 BL-168 (2))、
   // 傳了 cellErrors(錯誤訊息會讓那一列往下長,置中的多行列裡錯誤訊息的位置不可預期)。明寫 "middle" 被擋才開發時警告。
-  // 固定列高的表本來就整列置中,這個參數不影響它。
   // 擋因、三態決議、警告字句只住 lib/vertical-align.ts(純函式;判定表 = scripts/data-table-invariants.mjs I52)
   const middleBlockedBy = middleAlignBlockedBy(columns, { spreadsheetMode, hasCellErrors: cellErrors !== undefined })
   const verticalAlignResolved = resolveVerticalAlign(verticalAlign, middleBlockedBy)
-  const middleAligned = autoRowHeight && verticalAlignResolved.middle
+  const middleAligned = verticalAlignResolved.middle
   React.useEffect(() => {
     if (process.env.NODE_ENV === 'production') return
     if (standardRowHeight != null && !(standardRowHeight >= TABLE_ROW_STANDARD_PX.sm)) {
       console.warn(`[DataTable] standardRowHeight ${standardRowHeight} 小於該密度下最矮的一檔(--table-row-sm;標準密度 ${TABLE_ROW_STANDARD_PX.sm}px),照 --table-row-sm 畫(data-table.spec.md「四、行高模式」)。`)
     }
   }, [standardRowHeight])
-  const warnMiddleBlocked = autoRowHeight && verticalAlignResolved.warn
+  const warnMiddleBlocked = verticalAlignResolved.warn
   React.useEffect(() => {
     if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked || middleBlockedBy === null) return
     console.warn(middleAlignWarning(middleBlockedBy))
@@ -3673,9 +3661,8 @@ function DataTableInner<TData>(
   const emptyScrollsX = isEmpty && emptyVisibleWidth > 0 && leftWidth + centerColsWidth + rightWidth > emptyVisibleWidth
 
   /* ── 缺陷 F:列高單一真相來源(2026-09-04)────────────────────────────────────────
-   * 兩容器架構下,同一列在 left / center / right 是**三個各自獨立的 DOM row**。固定行高時它們
-   * 吃同一個 token 所以自然同高;但 auto-height(`autoRowHeight` / `meta.wrap` / per-row cell error)
-   * 時每一區只看得到自己那幾欄,於是各算各的高度 —— 內容換行落在哪一區,哪一區就變高,其餘兩區
+   * 兩容器架構下,同一列在 left / center / right 是**三個各自獨立的 DOM row**。全部一行的列三區都 = x
+   * 所以自然同高;但列比一行高時(`meta.wrap` 欄、自訂格、錯誤訊息)每一區只看得到自己那幾欄,於是各算各的高度 —— 內容換行落在哪一區,哪一區就變高,其餘兩區
    * 維持原高,同一列在三區錯開。虛擬捲動更糟:`vr.start` 全由 center 的量測推出,pinned 區比 center
    * 高的那幾列會直接壓到下一列的位置。
    *
@@ -3692,8 +3679,12 @@ function DataTableInner<TData>(
    *
    * **只在需要時跑**:單一區的表(沒有釘選欄也沒有 rowActions)本來就不可能錯位,直接跳過整個
    * 量測 —— 強制 reflow 的成本只落在真的會出這個缺陷的組合上。
+   * 列高合成一套之後(2026-12-04 BL-168 (3),規劃檔 3f「全部單行的表不多出跨區量高的成本」):會讓列比 x 高的只有三種內容 ——
+   * 換行欄(`meta.wrap: true`)、自訂格(沒有 `meta.type`,高度由產品決定)、錯誤訊息;內建欄型不換行時只佔第一行盒,三區自然同高 = x。
+   * 沒有這三種內容的表跳過量測(合成前「固定列高的表」不量,這條讓它們照舊不量)。
    */
-  const anyAutoRow = autoRowHeight || (cellErrors != null && Object.keys(cellErrors).length > 0)
+  const rowsMayGrow = (cellErrors != null && Object.keys(cellErrors).length > 0)
+    || columns.some((c) => c.meta?.wrap === true || !c.meta?.type)
   const multiRegion = hasLeft || hasRight
   const [sharedRowHeights, setSharedRowHeights] = React.useState<Map<number, number>>(() => new Map())
   const sharedRowHeightsRef = React.useRef(sharedRowHeights)
@@ -3701,7 +3692,7 @@ function DataTableInner<TData>(
 
   const syncSharedRowHeights = React.useCallback((full = true) => {
     const prev = sharedRowHeightsRef.current
-    if (!anyAutoRow || !multiRegion) {
+    if (!rowsMayGrow || !multiRegion) {
       if (prev.size) setSharedRowHeights(new Map())
       return
     }
@@ -3738,7 +3729,7 @@ function DataTableInner<TData>(
     els.forEach((el, i) => { el.style.minHeight = saved[i] })
     if (next.size === prev.size && [...next].every(([k, v]) => Math.abs((prev.get(k) ?? -1) - v) < 0.5)) return
     setSharedRowHeights(next)
-  }, [anyAutoRow, multiRegion])
+  }, [rowsMayGrow, multiRegion])
 
   // 2026-09-08:只在虛擬視窗換列、列數、欄寬、尺寸變動時跑,而且捲動那條走增量。
   // 原本 `useLayoutEffect(() => sync())` 無依賴 = 每次 render 全量重量,是變慢的另一半元兇。
@@ -3765,7 +3756,7 @@ function DataTableInner<TData>(
   const resolvedWidthsKey = [...resolvedWidths].map(([id, w]) => `${id}:${w}`).join(',')
   React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
   React.useEffect(() => {
-    if (!anyAutoRow || !multiRegion) return
+    if (!rowsMayGrow || !multiRegion) return
     // 換行取決於欄寬,欄寬取決於容器寬 —— 容器寬變了就要重算(視窗、面板拖曳、字型載入)。
     const targets = [leftBodyRef.current, centerBodyRef.current, rightBodyRef.current].filter(Boolean) as HTMLElement[]
     if (targets.length < 2) return
@@ -3777,7 +3768,7 @@ function DataTableInner<TData>(
     let alive = true
     void document.fonts?.ready.then(() => { if (alive) syncSharedRowHeights() })
     return () => { alive = false; ro.disconnect() }
-  }, [anyAutoRow, multiRegion, syncSharedRowHeights])
+  }, [rowsMayGrow, multiRegion, syncSharedRowHeights])
 
   // 2026-07-09 root-cause fix(user 以 GitHub Pages 對比抓出 regression):
   //   舊 `h-table-row-${size}` 模板字串 Tailwind **靜態掃描看不到** → `.h-table-row-{sm,md,lg}` 規則
@@ -3856,7 +3847,7 @@ function DataTableInner<TData>(
   const renderCellContent = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number]) => {
     const meta = cell.column.columnDef.meta
     const colType = meta?.type as ColumnType | undefined
-    const wrap = autoRowHeight && meta?.wrap === true
+    const wrap = meta?.wrap === true
     // 已知 compound 欄位(Tag / PersonDisplay / LinkInput 等自帶 layout)直接 bypass TruncatedText,
     // 因為 `truncate` 的 inline baseline context 會破壞自訂 layout 的垂直對齊。
     // 2026-05-09 D-path:date / time 加入(showDisplayEndIcon → Field naked-view 需 full width 才能
@@ -3899,7 +3890,6 @@ function DataTableInner<TData>(
           meta={meta ?? EMPTY_META}
           mode={cellMode}
           size={size}
-          autoRowHeight={autoRowHeight}
           isEditable={editable}
           onCommitCell={commitCell}
           onCancelCell={cancelCellEdit}
@@ -3978,13 +3968,9 @@ function DataTableInner<TData>(
   // 線就冒出來,而表頭同一欄沒線(2026-09-04 ledger 寫「拖曳中最後一格突然畫線」查無此事,
   // 是只查了表頭那側的 ResizeHandle;列這側可重現,現撤回)。改成由 JS 判準寫 attribute,
   // CSS 只認 attribute(`.dtCellGrid[data-dt-last-col]::after`),DOM 位置再也影響不到它。
-  // 這一列有沒有任何一格帶錯誤訊息(H1:有 → 這一列走自動行高)。列、資料格、選取格三處共用這一份判斷。
-  const rowHasCellError = (row: typeof rows[number]) => !!cellErrors && row.getVisibleCells().some((c) => {
-    const v = cellErrors[`${row.id}:${c.column.id}`]
-    return v != null && (Array.isArray(v) ? v.length > 0 : true)
-  })
-  // 自動行高的列:把比第一行盒高 / 矮的控件放進第一行槽(選取格、列操作格);固定行高原樣回傳(DOM 不變)。
-  const inFirstLineSlot = (auto: boolean, node: React.ReactNode) => (auto ? <span className={FIRST_LINE_SLOT}>{node}</span> : node)
+  // 比第一行盒高 / 矮的控件放進第一行槽(選取格、列操作格;第一行規則)。
+  // 2026-12-04 BL-168 (7):原本另有「這一列有沒有錯誤訊息」的判斷(rowHasCellError),固定表的錯誤列靠它切成自動列;列高合成一套後每一列都是同一套,特例退場。
+  const inFirstLineSlot = (node: React.ReactNode) => <span className={FIRST_LINE_SLOT}>{node}</span>
   const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean) => {
     // L2 selection:__select__ 欄自訂 render
     // multi 模式 → Checkbox(可多選)
@@ -3993,8 +3979,7 @@ function DataTableInner<TData>(
       const rowId = cell.row.id
       const rowOriginal = cell.row.original
       const isDisabled = isRowSelectable ? !isRowSelectable(rowOriginal) : false
-      // 自動列:勾選框放第一行槽(高 = 第一行盒,列高跟對齊無關);靠上 / 置中只換對齊(整列置中生效時槽對到列中線,BL-159)
-      const selectRowAuto = autoRowHeight || rowHasCellError(cell.row)
+      // 勾選框放第一行槽(高 = 第一行盒,列高跟對齊無關);靠上 / 置中只換對齊(整列置中生效時槽對到列中線,BL-159)
       const ariaLabel = getRowAriaLabel?.(rowOriginal) ?? tableLabels.selectRow
       const checkboxSize = size === 'lg' ? 'lg' : 'md'
       // Cell 整格可點:click cell padding 也觸發 toggle/select。
@@ -4053,13 +4038,13 @@ function DataTableInner<TData>(
           // 於是勾選框跟第一個資料欄在視覺上併成同一個盒。這是「規則說由某某接手,
           // 而某某根本碰不到它」那一族(M37)。
           data-dt-last-col={isLastInRegionCell ? '' : undefined}
-          // 自動行高:勾選框 / 單選鈕放在第一行(第一行規則,data-table.spec.md 第四節),不再對整列置中;
-          // 補字級 = 資料格同一份(fieldDisplayTextClass),盒高 --table-first-line 才取得到同一個「一行字」。固定行高照舊整格置中。
-          className={cn('flex justify-center shrink-0 self-stretch', selectRowAuto ? cn(middleAligned ? 'items-center' : 'items-start', fieldDisplayTextClass(size)) : 'items-center', inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
+          // 勾選框 / 單選鈕放在第一行(第一行規則,data-table.spec.md 第四節);整列置中生效時對到列中線。
+          // 補字級 = 資料格同一份(fieldDisplayTextClass),盒高 --table-first-line 才取得到同一個「一行字」。
+          className={cn('flex justify-center shrink-0 self-stretch', middleAligned ? 'items-center' : 'items-start', fieldDisplayTextClass(size), inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
           style={{ ...columnSizeStyle(cell.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(cell.column.id), resolvedWidth: resolvedWidths.get(cell.column.id) }), ...cellPadding }}
           onClick={onCellClick}
         >
-          {inFirstLineSlot(selectRowAuto, mode === 'single' ? (
+          {inFirstLineSlot(mode === 'single' ? (
             <RadioGroupItem
               size={checkboxSize}
               value={rowId}
@@ -4229,19 +4214,14 @@ function DataTableInner<TData>(
     })()
     const hasCellError = cellErrorMessages != null && cellErrorMessages.length > 0
     const cellErrorId = hasCellError ? `cell-err-${cellRowId}-${cellColId}` : undefined
-    // H1 fix(2026-05-10):per-row autoRowHeight when this row has any cell error。
-    // cell-level recompute(O(1) per cell map lookup)— cell-row coupling 透過 row.getVisibleCells()。
-    // Field naked items-X 等 group-data-[row-mode=...] CSS propagation 跟著走。
-    const rowHasAnyError = rowHasCellError(cell.row)
-    const effectiveAutoRowForCell = autoRowHeight || rowHasAnyError
-    // 對齊:自動列照第一行規則靠上;整列置中生效時(middleAligned:`verticalAlign` 不寫或寫 "middle"、而且沒有擋因;BL-159)整列置中。
+    // 對齊:照第一行規則靠上;整列置中生效時(middleAligned:`verticalAlign` 不寫或寫 "middle"、而且沒有擋因;BL-159)整列置中。
     // 置中只換對齊,不換盒:第一行盒照樣套(列高 = 取大者(x, 內容 + 內距)跟對齊無關),盒從靠上(self-start)改成對到列中線(self-center)。
-    // `data-row-mode` 仍跟 effectiveAutoRowForCell(格裡的欄位維持「只佔第一行的高」,field-wrapper.tsx 的 row-mode 規則不變)。
-    const cellTopAligned = effectiveAutoRowForCell && !middleAligned
-    // 自動行高、沒在編輯的格:內層包裝給「第一行盒」(data-table.spec.md「四、行高模式」第一行規則;盒高 = --table-first-line,data-table.css)。
+    // 列高只有一種(2026-12-04 BL-168 (3)(7)):原本固定表的列整格置中、錯誤列另切自動列(H1,2026-05-10),兩條都退場。
+    const cellTopAligned = !middleAligned
+    // 沒在編輯的格:內層包裝給「第一行盒」(data-table.spec.md「四、行高模式」第一行規則;盒高 = --table-first-line,data-table.css)。
     // 不撐滿整列(多出來的高度留在下面)、最小高 = 一行字 + 上下各一條框寬、比它矮的內容置中 → 每一種內容的第一行都落在「列頂 + 標準列高 ÷ 2」。
     // 編輯中不套:編輯框要填滿整格(`!h-full`),它自己的第一行就是同一個盒。
-    const firstLineBox = effectiveAutoRowForCell && !isEditingThisCell
+    const firstLineBox = !isEditingThisCell
     const firstLineBoxClass = middleAligned ? FIRST_LINE_BOX_MIDDLE : FIRST_LINE_BOX
     // ── L4 巢狀列的展開箭頭(2026-09-04 從手刻改為消費 primitive)──
     // 原本是一段手刻 `<button className="w-4 h-4 mr-2">` + `<ChevronDown style={rotate(-90deg)}>`,
@@ -4283,11 +4263,10 @@ function DataTableInner<TData>(
         key={cell.id}
         // grid 的子代必須是 gridcell(role 跟著根節點走)
         role={spreadsheetMode ? 'gridcell' : 'cell'}
-        // group/cell + data-row-mode:讓 Field naked 用 `group-data-[row-mode=...]/cell:items-X`
-        // 從 cell 取 alignment(autoRowHeight=auto 頂對齊 / fixed=fixed 置中)。CSS propagation,
-        // Field API 不變;每個 mode 內 view↔edit 同 alignment(同 Field, 同 group → 同 items)。
-        // H1(2026-05-10):per-row error → effectiveAutoRowForCell 同 row.tsx effectiveAutoRow
-        data-row-mode={effectiveAutoRowForCell ? 'auto' : 'fixed'}
+        // group/cell + data-row-mode:讓 Field naked 用 `group-data-[row-mode=auto]/cell:` 從 cell 取對齊與第一行盒(field-wrapper.tsx;
+        // CSS propagation,Field API 不變;view↔edit 同 alignment)。列高合成一套後(BL-168 (3))每一格都是 auto —— 值留著是 Field 那邊認的標記,
+        // 表格外的欄位沒有它、不受影響。
+        data-row-mode="auto"
         data-column-id={cell.column.id}
         // Slice D Step 1B(2026-05-10):composite cell-id `${rowId}:${colId}` 給 Interaction Layer
         // getCellRect 用,per RFC §Overlay Geometry。
@@ -4325,11 +4304,9 @@ function DataTableInner<TData>(
           // typed cell 各自的 Field 控件已自帶 size→font(cell-registry 傳 size)。
           'group/cell flex text-foreground font-normal shrink-0 relative self-stretch',
           fieldDisplayTextClass(size),
-          // Issue 9(2026-05-10):有 cell error → unset overflow-hidden 讓 error message
-          // wrap 撐 row 高。**H1(2026-05-10)升級**:overflow-visible 條件改 `rowHasAnyError` —
-          // row 內任一 cell 有 error 整 row 全 cells 都 overflow-visible(error 訊息可能多行
-          // 撐高 row,row 高同步 effectiveAutoRow auto)。
-          rowHasAnyError ? 'overflow-visible' : 'overflow-hidden',
+          // 格子一律 overflow-hidden:列跟內容長(列高合成一套,BL-168 (3)),多行內容與錯誤訊息撐的是列高、不是溢出格子。
+          // 原本錯誤列整列改 overflow-visible(Issue 9 / H1,2026-05-10)是固定列高時代讓訊息撐高列的特例,隨 (7) 退場。
+          'overflow-hidden',
           cellTopAligned ? 'items-start' : 'items-center',
           align === 'right' && 'justify-end text-right',
           align === 'center' && 'justify-center text-center',
@@ -4387,10 +4364,7 @@ function DataTableInner<TData>(
               {nestedPrefix}
               <span className={cn(
                 'flex-1 min-w-0 flex',
-                // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓漏)— error-cell branch 也用 per-row state
-                // (`effectiveAutoRowForCell`)非 global `autoRowHeight`,跟 line 1559 non-error wrapper 同 SSOT。
-                // 前 Round 4 漏修此 branch → error 那格 row 內視覺仍走 global mode mismatch。
-                // 錯誤列一律是自動列、這一格不在編輯(編輯時錯誤訊息清掉,走下面那支)→ 第一行盒。
+                // 有錯誤訊息的格不在編輯(編輯時錯誤訊息清掉,走下面那支)→ 第一行盒,跟其他格同一份判斷。
                 firstLineBox ? firstLineBoxClass : cellTopAligned ? 'items-start' : 'items-center',
                 align === 'right' && 'justify-end',
               )}>
@@ -4412,11 +4386,8 @@ function DataTableInner<TData>(
             {nestedPrefix}
             <span className={cn(
               'flex-1 min-w-0 flex',
-              // 2026-05-12 fix root invariant(M32 b):用 `effectiveAutoRowForCell` 而非 global
-              // `autoRowHeight` — per-row error 時 row 是 auto-height,該 row 內所有 cell 都該
-              // top-align(非僅 error cell)。前 v1 用 global autoRowHeight → 非 error cells in
-              // error row 走 items-center → 視覺垂直置中於 tall row(user 抓 image 3 bug)。
-              // 自動且沒在編輯 → 第一行盒(上方 firstLineBox);其餘撐滿整格(固定 = 置中;編輯中 = 編輯框填滿)。
+              // 沒在編輯 → 第一行盒(上方 firstLineBox);編輯中撐滿整格(編輯框填滿)。
+              // (2026-05-12 user 抓過「錯誤列裡沒有錯誤的格置中在變高的列」—— 列高合成一套後每一列同一套對齊,那一族不再有第二條路。)
               firstLineBox ? firstLineBoxClass : cn('self-stretch', cellTopAligned ? 'items-start' : 'items-center'),
               align === 'right' && 'justify-end',
             )}>
@@ -5175,7 +5146,7 @@ function DataTableInner<TData>(
     // 都必須在這裡、或在該閘的「已證明穩定/已由 rowEl deps 覆蓋」白名單,否則閘紅(2026-09-08 I2 漏 resolvedWidths 的教訓)。
     // Codex R7(2026-09-08)補:tableStateForEpoch.sorting(consumer 可經 tableOptions.state 覆蓋本地 sorting)、tableOptions(enableSorting /
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
-    rows, cellErrors, selection, onCellCommit, rowActions, editingCellId, editingDraft, selectedCellId, rangeAnchor, rangeFocus, columnSizingState, isResizingColumn, spreadsheetMode, size, bordered, autoRowHeight, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.rowSelection, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, tableStateForEpoch.grouping, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, rangeCellIdSet, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, isSelectedId, toggleRow, getRowAriaLabel, isRowSelectable, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptions, setSelection, enableMultiSort,
+    rows, cellErrors, selection, onCellCommit, rowActions, editingCellId, editingDraft, selectedCellId, rangeAnchor, rangeFocus, columnSizingState, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.rowSelection, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, tableStateForEpoch.grouping, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, rangeCellIdSet, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, isSelectedId, toggleRow, getRowAriaLabel, isRowSelectable, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptions, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
@@ -5327,15 +5298,11 @@ function DataTableInner<TData>(
       const isThisRowDragging = enableRowDrag && activeDragId === row.id
       const dragRowWrap = enableRowDrag
 
-      // H1 fix(2026-05-10,per user 確認):per-row autoRowHeight when any cell in this row has
-      // error。Fixed-height row 模式下,該 row 的任一 cell 有 error msg → THAT row 自動 auto-height
-      // 撐 message;error 全清 → 回 fixed。Other rows 不受影響(整張表的 `rowHeight` 不變)。
-      // Per Material X-DataGrid `getRowHeight` per-row dynamic + AG Grid `rowHeight: 'auto'`
-      // per-row idiom。Compute by scanning row's visible cells for cellErrors map hit。
-      const effectiveAutoRow = autoRowHeight || rowHasCellError(row)
-      // 第一行規則(靠上)只在自動列、而且沒有整列置中時套;整列置中生效時(middleAligned,BL-159)列照樣跟內容長,內容整列置中。
-      // 列尾操作的第一行槽與補字級跟著「自動列」(effectiveAutoRow),不跟對齊 —— 列高跟對齊無關。
-      const rowTopAligned = effectiveAutoRow && !middleAligned
+      // 列高只有一種(2026-12-04 BL-168 (3)(7)):每一列 = 取大者(x, 內容 + 內距),不釘高、不裁切;錯誤訊息照樣撐高那一列。
+      // 原本「固定列高」與「固定表的錯誤列切成自動列」(H1,2026-05-10,effectiveAutoRow)兩條路已退場。
+      // 第一行規則(靠上)只在沒有整列置中時套;整列置中生效時(middleAligned,BL-159)列照樣跟內容長,內容整列置中。
+      // 列尾操作的第一行槽與補字級每一列都套,不跟對齊 —— 列高跟對齊無關。
+      const rowTopAligned = !middleAligned
 
       // L4 row drag:handle absolute 貼齊 row 左 border(Jira canonical),不佔 column 空間。
       // 只在 primary region + depth===0 render — primary 永遠 = center(v15.4 撤銷「left 優先」,
@@ -5396,11 +5363,8 @@ function DataTableInner<TData>(
           aria-rowindex={(paginationEnabled ? (currentPage - 1) * pageSizeState : 0) + idx + 2}
           className={cn(
             'group/row flex relative',
-            // H1 fix(2026-05-10):effectiveAutoRow 覆 global autoRowHeight,per-row 若有 cell error
-            // 自動 auto-height(撐 message)。Error 清 → 回 fixed。Other rows 不受影響。
+            // 列不釘高、不裁切(列高合成一套,BL-168 (3)):最矮 = x 由格子的第一行盒 + 內距撐出,內容多就往下長。
             rowTopAligned ? 'items-start' : 'items-center',
-            !effectiveAutoRow && rowHeight,
-            !effectiveAutoRow && 'overflow-hidden',
             opts?.virtual && 'absolute w-full',
             showBorder && 'border-b border-divider',
             // v15.3 hover bg canonical:hover class 永遠生效,但 onMouseOver delegate
@@ -5413,11 +5377,10 @@ function DataTableInner<TData>(
             // 整列可拖的 affordance 由可見的 RowDragHandle Button 提供,不靠 cursor 暗示。
             // 之前 cursor-grab → drag 中 user 看到 cursor 變化反而干擾 indicator+ghost 的視覺焦點。
           )}
-          // 缺陷 F 的量測標記:只有 auto-height 的列需要跨區對齊,固定高的列本來就同高。
-          data-row-auto={effectiveAutoRow ? '' : undefined}
-          // 跟內容長、有下分隔線的列:格子下內距少 1px,分隔線含在列高裡(單行列 = x,跟固定列一樣;data-table.css --table-cell-pb)。
-          // 只看整張表的 rowHeight="hug",不看 effectiveAutoRow:固定表裡有錯誤訊息的列留到合成一套時一起處理(BL-168 (3) / (7))。
-          data-row-hug-divider={autoRowHeight && showBorder ? '' : undefined}
+          // 缺陷 F 的量測標記(跨區對齊量的就是這些列;合成一套後每一列都帶,要不要量由上方 rowsMayGrow 決定)。
+          data-row-auto=""
+          // 有下分隔線的列:格子下內距少 1px,分隔線含在列高裡(單行列 = x;data-table.css --table-cell-pb)。
+          data-row-hug-divider={showBorder ? '' : undefined}
           style={{
             ...(opts?.virtual ? { transform: `translateY(${opts.start}px)` } : {}),
             // 缺陷 F:列高單一真相來源 —— 三區同一列一律吃 `sharedRowHeights` 算出的同一個數字。
@@ -5425,7 +5388,7 @@ function DataTableInner<TData>(
             // 用 `minHeight` 而不是 `height`:兩者對齊結果相同(共用值 = 三區自然高度的 max,
             // 所以沒有任何一區會超過它),但 `minHeight` 在內容意外變高時讓列自己長出來而不是被裁掉 /
             // 溢出 —— 「修錯方向」的代價從「看不到內容」降成「暫時錯位一幀」。
-            ...(effectiveAutoRow && sharedRowHeights.has(idx) ? { minHeight: sharedRowHeights.get(idx) } : {}),
+            ...(sharedRowHeights.has(idx) ? { minHeight: sharedRowHeights.get(idx) } : {}),
             ...(extra?.style ?? {}),
           }}
           {...hoverProps(idx)}
@@ -5439,10 +5402,10 @@ function DataTableInner<TData>(
           )}
           {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight)))}
           {isRight && hasRowActions && (
-            // 自動行高:靠上、操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);
-            // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。固定行高 DOM 不變。
-            <div data-row-actions="" role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', effectiveAutoRow ? cn(rowTopAligned ? 'items-start' : 'items-center', fieldDisplayTextClass(size)) : 'items-center')} style={cellPadding}>
-              {effectiveAutoRow ? <span className={cn(FIRST_LINE_SLOT, 'gap-2')}>{rowActions!(row.original)}</span> : rowActions!(row.original)}
+            // 操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);靠上 / 置中跟著整列。
+            // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。
+            <div data-row-actions="" role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', rowTopAligned ? 'items-start' : 'items-center', fieldDisplayTextClass(size))} style={cellPadding}>
+              <span className={cn(FIRST_LINE_SLOT, 'gap-2')}>{rowActions!(row.original)}</span>
             </div>
           )}
           {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'after' && (
@@ -6075,8 +6038,9 @@ function DataTableInner<TData>(
           const cellEditable = isCellEditable(meta, row.original)
           // Phase 7 virtualizer unmount preserve draft:portal Field value 從 lifted editingDraft 取
           // (若 user 編輯中字 → draft 持有);未編輯時 fallback row.value(全新 edit session 顯示原值)
-          // 2026-05-16 Round 5 audit Dim 27 fix:narrow type 取代 `as any`
-          const rowValue = (row.original as Record<string, unknown>)[colId]
+          // 原值照欄定義取(`row.getValue`,與就地編輯那條路的 `cell.getValue()` 同源):2026-12-04 量到修前拿欄 id 當資料鍵
+          //(`row.original[colId]`),欄 id 跟 accessorKey 不同的欄(夾具 t_date → accessorKey 'date')浮層編輯器一打開是空值(BL-168 (6) 驗證時發現)。
+          const rowValue = row.getValue(colId)
           const value = editingDraft !== undefined ? editingDraft : rowValue
           // Per codex Q6.2 invariant test:nested popovers register inside editor;
           // outside-click excludes them(future ActiveEditorController 接管 lifecycle scope)。
@@ -6144,21 +6108,19 @@ function DataTableInner<TData>(
             }
           }
           // 跟內容長的列(BL-168 (6) / BL-054,2026-12-04):浮層編輯器照就地編輯那一格的同一套結構 —— 外層帶 `group/cell` 與這一列的
-          // `data-row-mode`(Field 的 row-mode 規則靠它把編輯框的第一行對到第一行盒)、內層同格子的對齊包裝,`autoRowHeight` 照表格傳
-          // (換行欄才是多行輸入)。修前寫死單行、整列置中:多行列偏 31.5–37px、單行列的日期 / 時間 / 下拉 −1px。量法 = data-table-invariants I1-4 浮層組。
-          const rowAuto = autoRowHeight || rowHasCellError(row)
+          // `data-row-mode`(Field 的 row-mode 規則靠它把編輯框的第一行對到第一行盒)、內層同格子的對齊包裝(換行欄才是多行輸入)。
+          // 修前寫死單行、整列置中:多行列偏 31.5–37px、單行列的日期 / 時間 / 下拉 −1px。量法 = data-table-invariants I1-4 浮層組。
           return (
             // 2026-07-05 D4 fix:key={cellId} 強制 per-cell remount — 相鄰同型欄位 Tab 過去時
             // uncontrolled Input / NumberCell localValue 原封不動(上一格的字跑到下一格)。
             // 對齊 cell-registry「mode-keyed remount canonical」(per-cell edit session 是不同 mount cycle)。
-            <div key={cellId} onKeyDownCapture={handleEditTab} className="group/cell flex" data-row-mode={rowAuto ? 'auto' : 'fixed'} style={{ width: '100%', height: '100%' }}>
-              <span className={cn('flex-1 min-w-0 flex self-stretch', rowAuto && !middleAligned ? 'items-start' : 'items-center')}>
+            <div key={cellId} onKeyDownCapture={handleEditTab} className="group/cell flex" data-row-mode="auto" style={{ width: '100%', height: '100%' }}>
+              <span className={cn('flex-1 min-w-0 flex self-stretch', middleAligned ? 'items-center' : 'items-start')}>
               <Cell
                 value={value}
                 meta={meta}
                 mode="edit"
                 size={size}
-                autoRowHeight={autoRowHeight}
                 isEditable={cellEditable}
                 onCommit={(next) => commitCell(rowId, colId, next)}
                 onCommitLive={(next) => onCellCommit?.(rowId, colId, next)}

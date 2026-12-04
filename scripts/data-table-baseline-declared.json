@@ -710,6 +710,16 @@
       "key": "edit|lg|hug|t_wrap",
       "change": "BL-168 (2)",
       "reason": "夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 187 → 193、幾何 33、class 30、style 13、像素 0)"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "BL-168 (2)",
+      "reason": "範例的 SKU / 商品名兩欄照 codemod 指示另開一份欄定義標 wrap: true(columnsWithPriceWrapped;原欄定義也給其他表用,codemod 列為人工處理)。只有 class 變(truncate → break-words,12 處),內容放得下、不換行:幾何 0 差、像素 0 差(對 (2) 前的建置)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "BL-168 (2)",
+      "reason": "範例的 SKU / 商品名兩欄照 codemod 指示另開一份欄定義標 wrap: true(columnsWithPriceWrapped;原欄定義也給其他表用,codemod 列為人工處理)。只有 class 變(truncate → break-words,12 處),內容放得下、不換行:幾何 0 差、像素 0 差(對 (2) 前的建置)"
     }
   ],
   "rewrites": [

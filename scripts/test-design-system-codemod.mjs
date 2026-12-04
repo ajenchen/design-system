@@ -544,6 +544,50 @@ export const A = () => <ButtonGroup orientation="vertical"><Button>取消</Butto
   assert.deepEqual(typecheck(root).filter((m) => !/fullWidth/.test(m)), [])
 })
 
+// 0.1.0-beta.160 DataTableProps.rowHeight 移除(BL-168 (3)):參數整個拿掉的寫法 = 同名 rename-prop、每個值對到 null。
+// 跟上一節 autoRowHeight → rowHeight 改名(0.1.0-beta.149 的實際帳本條目)串起來:從更早的版本升上來的 autoRowHeight 也一起拿掉。
+test('參數移除(同名 rename-prop、值對到 null):rowHeight="hug" 與串接前的 autoRowHeight 都拿掉;動態值列出不猜;typecheck 紅 → 綠,第二次跑零改動', () => {
+  const root = fixture({
+    ...installedPackage(`export declare function DataTable(props: { data?: unknown[]; maxHeight?: number | 'none' }): JSX.Element
+`, {
+      '9.9.1': { changes: [entry('9.9.1', 'autoRowHeight', { surface: 'prop', target: 'DataTableProps.autoRowHeight', change: 'renamed', to: 'DataTableProps.rowHeight', fix: { op: 'rename-prop', components: ['DataTable'], from: 'autoRowHeight', to: 'rowHeight', values: { true: 'hug', false: null } } })] },
+      '9.9.2': { changes: [entry('9.9.2', 'rowHeight', { surface: 'prop', target: 'DataTableProps.rowHeight', change: 'removed', fix: { op: 'rename-prop', components: ['DataTable'], from: 'rowHeight', to: 'rowHeight', values: { hug: null } } })] },
+    }),
+    'src/app.tsx': `import { DataTable } from '@qijenchen/design-system'
+export const A = () => <DataTable data={[]} rowHeight="hug" maxHeight="none" />
+export const B = () => <DataTable rowHeight={'hug'} />
+export const C = () => <DataTable autoRowHeight data={[]} />
+export const D = () => <DataTable autoRowHeight={false} />
+export const E = () => (
+  <DataTable
+    data={[]}
+    rowHeight="hug"
+  />
+)
+`,
+    'src/dynamic.tsx': `import { DataTable } from '@qijenchen/design-system'\nexport const F = ({ mode }: { mode: 'hug' | undefined }) => <DataTable rowHeight={mode} />\n`,
+  })
+  assert.ok(typecheck(root).length >= 6, `改寫前必紅:${typecheck(root).join(' | ')}`)
+  const { proposal } = run(root)
+  // 同名規則遇到動態值 = 列成要人工確認的地方(sites),不擋其他檔、不猜(index.mjs applyPropRule 的 from === to 分支)
+  assert.equal(proposal.blockers.length, 0)
+  assert.deepEqual(proposal.sites.filter((s) => /動態值/.test(s.note)).map((s) => s.path), ['src/dynamic.tsx'], '動態值列出、不猜')
+  assert.equal(readFileSync(join(root, 'src/app.tsx'), 'utf8'), `import { DataTable } from '@qijenchen/design-system'
+export const A = () => <DataTable data={[]} maxHeight="none" />
+export const B = () => <DataTable />
+export const C = () => <DataTable data={[]} />
+export const D = () => <DataTable />
+export const E = () => (
+  <DataTable
+    data={[]}
+  />
+)
+`)
+  assert.deepEqual(typecheck(root).filter((m) => !/rowHeight/.test(m)), [], '改寫後只剩擋下那一檔的動態值')
+  const second = run(root)
+  assert.equal(second.proposal.files.length, 0, '第二次跑零改動(冪等)')
+})
+
 test('報告列出範圍內每一條的狀態:已改 N 處 / 0 處 / 可能經由 spread 帶入 / 要人工處理 / 只能人工查', () => {
   const root = fixture({
     ...installedPackage(`export declare function Button(props: { width?: 'fill' | 'hug' }): JSX.Element

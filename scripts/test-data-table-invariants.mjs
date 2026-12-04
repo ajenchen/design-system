@@ -136,8 +136,8 @@ try {
     //   ⑭ 一般組合:表格根元素的 --table-standard-row 被 !important 蓋成無效值 = standardRowHeight 沒生效 →「生效標準列高 = 56」「虛擬捲動估計值 = x」必紅;
     //   ⑰ 格子裡的表格(c_inner):內層根元素不自己宣告、改成繼承 = 修前內層吃到外層 x 的樣子 →「內層列高 = 40」必紅(⑭ 會把外層也蓋掉、遮住這條,所以分開);
     //   ⑱ 拖曳(drag):根元素外的影子外殼拿不到 x = 修前影子 40 的樣子 →「影子列高 = 被拖那一列」必紅。
-    //   ⑭ 只打「md 固定列高 x=56」那一組與有表身上限的組(虛擬捲動估計值、Dialog;2026-12-02 起收窄):其餘五組 I50 標準列高留給 ㉖ 量「往下推 1px」,
-    //      不被 ⑭ 的「x 沒生效」遮住(「md 固定列高 x=56」那組兩個注入都打到,㉖ 的判定對它只要求紅、不是儀器失效)。
+    //   ⑭ 只打「md x=56(合成前的固定表)」那一組與有表身上限的組(虛擬捲動估計值、Dialog;2026-12-02 起收窄):其餘五組 I50 標準列高留給 ㉖ 量「往下推 1px」,
+    //      不被 ⑭ 的「x 沒生效」遮住(「md x=56(合成前的固定表)」那組兩個注入都打到,㉖ 的判定對它只要求紅、不是儀器失效)。
     + 'if(/first-line-matrix/.test(rhq)&&/"standardRowHeight"/.test(rhq)){var sxs=document.createElement("style");'
     + 'var sx14=/"maxHeight"/.test(rhq)||(/"hug":false/.test(rhq)&&/"standardRowHeight":56/.test(rhq)&&/"rowCount":3/.test(rhq));'
     + 'sxs.textContent=/c_inner/.test(rhq)?"[data-first-line-inner] [data-table-size]{--table-standard-row:unset!important}"'
@@ -227,10 +227,10 @@ try {
   else if (!/✗ I45 \| 試算表:格游標 = PRD-0420:price/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「格游標 + 焦點在表格裡」那條沒有紅 —— 不能證明 focusCell 沒放焦點會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 試算表:之後按 ↓ 從那一格走/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「之後按 ↓ 從那一格走」那條沒有紅 —— 不能證明方向鍵接不上會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 一般模式:捲進畫面、焦點落在那一格/.test(text)) { console.error('✗ 表格程式捲動被吞後 I45「一般模式:捲進畫面」那條沒有紅 —— 不能證明 focusCell 沒捲過去會被抓\n' + text.slice(-1500)); ok = false }
-  else if (!/✗ I50 \| md 固定列高 x=56:生效標準列高 = 56/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「生效標準列高」那條沒有紅 —— 不能證明 standardRowHeight 沒生效會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I50 \| md x=56\(合成前的固定表\):生效標準列高 = 56/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「生效標準列高」那條沒有紅 —— 不能證明 standardRowHeight 沒生效會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 虛擬捲動估計值 = x/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「虛擬捲動估計值」那條沒有紅 —— 不能證明估計值跟著 x 會被量到\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 格子裡的表格\(外層 x=56、內層沒傳\):內層列高 = 40/.test(text)) { console.error('✗ 內層表格改成繼承外層後 I50「內層列高 = 40」那條沒有紅 —— 不能證明巢狀表格吃到外層 x 會被抓\n' + text.slice(-1500)); ok = false }
-  else if (!/✗ I50 \| 拖曳影子\(固定列高 x=56\):影子列高 = 被拖那一列/.test(text)) { console.error('✗ 影子外殼拿不到 x 後 I50「影子列高 = 被拖那一列」那條沒有紅 —— 不能證明影子不跟 x 會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I50 \| 拖曳影子\(合成前的固定表 x=56\):影子列高 = 被拖那一列/.test(text)) { console.error('✗ 影子外殼拿不到 x 後 I50「影子列高 = 被拖那一列」那條沒有紅 —— 不能證明影子不跟 x 會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I51 \| 置中對靠上逐列等高\|只有自訂文字格 md\b(?! x=56)/.test(text)) { console.error('✗ 只拿掉置中盒的最小高後 I51「置中對靠上逐列等高|只有自訂文字格 md」那條沒有紅 —— 不能證明置中改列高會被抓\n' + text.slice(-1500)); ok = false }
   else if (!['sm', 'lg', 'md x=56'].every((g) => text.includes(`✗ I51 | 置中對靠上逐列等高|只有自訂文字格 ${g} |`))) { console.error('✗ 只拿掉置中盒的最小高後 I51「只有自訂文字格」sm / lg / md x=56 三組沒有全紅 —— 驗證者實量這三組都該變矮(33 → 31、49 → 47、57 → 55)\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I53 \| 寬鬆密度載入展示「自動行高」虛擬捲動表 1:已掛上的列不重疊/.test(text)) { console.error('✗ 量回仍掛著的列那段拿掉後 I53「寬鬆密度載入」那條沒有紅 —— 不能證明只清不量會被抓\n' + text.slice(-1500)); ok = false }
@@ -270,18 +270,18 @@ try {
     else console.log('✓ ㉕ 拖曳中 elementsFromPoint 回空 → G1 / G2 / G6 / G7 與 I53 拖曳中往下 / 往上捲的落點那兩條紅在沒有落點,G3–G5 與原始碼規則式照綠,I53 重疊那兩條沒有變成儀器失效')
   }
   // ㉖ 的判定(獨立一段):I50 六組「每一格第一行中線」都紅、不是儀器失效;⑭ 沒打到的五組,偏離的值要正好是往下推的那 1px
-  // (「md 固定列高 x=56」那組 ⑭ 也打到 —— x 沒生效時中線本來就偏 —— 對它只要求紅、不是儀器失效)
+  // (「md x=56(合成前的固定表)」那組 ⑭ 也打到 —— x 沒生效時中線本來就偏 —— 對它只要求紅、不是儀器失效)
   {
     const miss = []
     const lines = text.split('\n')
     // 完整標籤(data-table-invariants.mjs STD_CASES),後面接「:」—— 只寫前綴會讓「md 自動行高 x=56」同時配到「… x=56 寬鬆密度(+8)」
-    const groups = ['md 固定列高 x=56', 'md 自動行高 x=56', 'sm 自動行高 x=48(size 不影響 x)', 'md 自動行高 x=56 寬鬆密度(+8)', 'md 自動行高 x=20(夾到下限 32)', 'lg 固定列高 x=20 寬鬆密度(夾到下限 40)']
+    const groups = ['md x=56(合成前的固定表)', 'md 自動行高 x=56', 'sm 自動行高 x=48(size 不影響 x)', 'md 自動行高 x=56 寬鬆密度(+8)', 'md 自動行高 x=20(夾到下限 32)', 'lg x=20 寬鬆密度(夾到下限 40;合成前的固定表)']
     for (const g of groups) {
       // 同一條失敗在輸出裡會印不只一次(失敗清單、「I50 / I52 每一格第一行中線」那一段、FAILURES),先去重
       const hit = [...new Set(lines.filter((l) => l.startsWith(`✗ I50 | ${g}:每一格第一行中線`)))]
       if (hit.length !== 1) { miss.push(`「${g}」每一格第一行中線沒有紅(找到 ${hit.length} 行)`); continue }
       if (hit[0].includes('儀器失效')) { miss.push(`「${g}」紅在儀器失效,不能算被抓`); continue }
-      if (g !== 'md 固定列高 x=56') {
+      if (g !== 'md x=56(合成前的固定表)') {
         const offs = [...hit[0].split(' | ').slice(2).join(' | ').matchAll(/ (-?\d+\.\d\d)(?= \||$)/g)].map((x) => Number(x[1]))
         if (!offs.length || !offs.every((v) => Math.abs(v - 1) <= 0.01)) miss.push(`「${g}」偏離的值不是 +1.00(${offs.join(' / ') || '讀不到'})`)
       }
