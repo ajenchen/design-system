@@ -390,8 +390,8 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
       {/* 寬 = 預設 md(搜尋列 + 清單疊成一欄;dialog.spec.md「寬度檔位」)。2026-11-15 前吃舊預設 512 */}
       <DialogContent className="overflow-hidden p-0 shadow-[var(--elevation-200)]" height="hug">
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        {/* data-dialog-body:讓 DialogContent 的 onOpenAutoFocus 把焦點放進搜尋列(它只認 [data-dialog-body] 內的
-            第一個 input)。2026-09-09 實測:沒有這個標記時焦點停在 dialog 殼上 —— 方向鍵到不了 cmdk(開了就是鍵盤死路,
+        {/* data-dialog-body:讓 DialogContent 的 onOpenAutoFocus 把焦點放進搜尋列(它只找 [data-dialog-body] 內
+            第一個在 Tab 路上的控件,`lib/focus-after-trigger.ts` firstOpenFocusTarget)。2026-09-09 實測:沒有這個標記時焦點停在 dialog 殼上 —— 方向鍵到不了 cmdk(開了就是鍵盤死路,
             WCAG 2.1.1),而且殼在鍵盤模態下會被全域 :focus-visible 外描邊畫一圈(浮層殼不該畫框,focus-canonical E 類)。 */}
         <Command label={label} data-dialog-body>
           {children}

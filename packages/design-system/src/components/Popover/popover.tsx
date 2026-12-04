@@ -11,6 +11,7 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
@@ -167,19 +168,14 @@ const PopoverClose = PopoverPrimitive.Close
 // 第一 match,header 內互動元素(非 data-dismiss)會搶走 body 首元素焦點,且 bare 段漏 select。
 // 改為:先 body-scoped 查詢,查無才退 bare 全域清單(保留 naked popover — consumer 不用
 // PopoverBody 自管結構 — 的 fallback 意圖),最後 footer → content 容器。
-// 選擇器排除 `aria-disabled="true"`(2026-10-01):忙碌 / 握著焦點時被停用的 Button 不轉原生 disabled(button.tsx 可聚焦的停用),不該成為開啟時的落點。
+// 比對只住 lib/focus-after-trigger.ts `firstOpenFocusTarget`(Dialog / Sheet 同一支):排除停用(含 `aria-disabled="true"`,2026-10-01:忙碌 / 握著焦點時
+// 被停用的 Button 不轉原生 disabled)與不在 Tab 路上的(2026-12-04 前自寫選擇器,Select 的表單鏡像輸入框 aria-hidden + tabindex=-1 會被選中,b160 審查 N9)。
 const handlePopoverOpenAutoFocus = (e: Event) => {
   e.preventDefault()
   const content = e.currentTarget as HTMLElement
-  const firstBodyTarget = content.querySelector<HTMLElement>(
-    '[data-popover-body] input:not([disabled]),[data-popover-body] textarea:not([disabled]),[data-popover-body] select:not([disabled]),[data-popover-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])'
-  )
-  const firstBareTarget = content.querySelector<HTMLElement>(
-    'input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])'
-  )
-  const firstFooterButton = content.querySelector<HTMLElement>(
-    '[data-popover-footer] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])'
-  )
+  const firstBodyTarget = firstOpenFocusTarget(content, '[data-popover-body]')
+  const firstBareTarget = firstOpenFocusTarget(content, null)
+  const firstFooterButton = firstOpenFocusTarget(content, '[data-popover-footer]', 'button')
   ;(firstBodyTarget ?? firstBareTarget ?? firstFooterButton ?? content).focus({ preventScroll: true })
 }
 

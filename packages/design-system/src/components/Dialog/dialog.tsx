@@ -15,6 +15,7 @@ import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motio
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
 
@@ -268,7 +269,7 @@ const DialogContent = React.forwardRef<
 
   // 開啟落點(順序與理由住 dialog.spec.md「A11y 預設」開啟落點;2026-11-27 H18 寫進規格)—
   // 預設 Radix 會 focus first tabbable = 標題列的 × → Button iconOnly 的 focus-triggered tooltip 會立即顯示「關閉」,
-  // 所以這裡攔下:(1) body 第一個可用的 input / textarea / select / button(排除 data-dismiss 與停用)→
+  // 所以這裡攔下:(1) body 第一個可用、在 Tab 路上的輸入框 / 文字框 / 下拉(含 DS 下拉的 role="combobox" 觸發欄位)/ 按鈕(排除 data-dismiss 與停用)→
   // (2) body 沒有 → 頁尾第一顆可用的按鈕 → (3) 都沒有 → 外框本身(不 focus ×)。兩邊都不可逆的決策框(核准 / 拒絕)
   // 由 consumer 的 onOpenAutoFocus 先 preventDefault 再自己 focus;2026-11-27 前本段漏寫第 (2) 步(程式一直有)。
   // 2026-10-01:consumer 的 onOpenAutoFocus 不再被 `{...props}` 整支蓋掉 —— 先記開啟者、再跑 consumer 的、consumer 沒擋預設才走 DS 預設落點。
@@ -279,12 +280,11 @@ const DialogContent = React.forwardRef<
     if (e.defaultPrevented) return
     e.preventDefault()
     const content = e.currentTarget as HTMLElement
-    const firstBodyTarget = content.querySelector<HTMLElement>(
-      '[data-dialog-body] input:not([disabled]),[data-dialog-body] textarea:not([disabled]),[data-dialog-body] select:not([disabled]),[data-dialog-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])'
-    )
-    const firstFooterButton = content.querySelector<HTMLElement>(
-      '[data-dialog-footer] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])'
-    )
+    // 比對只住 lib/focus-after-trigger.ts `firstOpenFocusTarget`(Sheet / Popover 同一支;只認此刻在 Tab 路上的控件,
+    // 含 DS 下拉的 role="combobox" 觸發欄位)。2026-12-04 前這裡自寫選擇器:Select 的表單鏡像輸入框(aria-hidden + tabindex=-1)
+    // 排在觸發欄位前面就被選中,讀屏念不到名字、Enter 打不開清單、Tab 跳過那一格(b160 審查 N9)
+    const firstBodyTarget = firstOpenFocusTarget(content, '[data-dialog-body]')
+    const firstFooterButton = firstOpenFocusTarget(content, '[data-dialog-footer]', 'button')
     ;(firstBodyTarget ?? firstFooterButton ?? content).focus({ preventScroll: true })
   }
   // consumer 的先跑、擋了預設就不接(AgentPanel 改名 / 刪除對話框自己的接線勝出);沒擋 → DS 預設還給開啟者

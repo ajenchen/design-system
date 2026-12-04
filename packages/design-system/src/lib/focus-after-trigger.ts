@@ -113,6 +113,28 @@ export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, excl
 }
 
 /**
+ * 浮層開啟落點認的控件:輸入框 / 文字框 / 原生下拉 / 按鈕 / DS 下拉的觸發欄位(Select / Combobox / DatePicker / TimePicker 是 `role="combobox"` 的 div,
+ * 2026-12-04 前漏認 —— `select` 只比得到原生 `<select>`)。
+ */
+const OPEN_FOCUS_CONTROLS = ['input', 'textarea', 'select', 'button', '[role="combobox"]']
+
+/**
+ * Dialog / Sheet / Popover 開啟落點的唯一比對(2026-12-04 由三份選擇器合一;順序與理由住 `components/Dialog/dialog.spec.md`「A11y 預設」開啟落點,
+ * Sheet / Popover 同一套):`scope` 裡(給了 `region` 就只看那一區)按文件順序第一個**此刻在 Tab 路上**的控件;`kind: 'button'` 只認按鈕(頁尾那一步)。
+ * 不算:停用(`:disabled` / `aria-disabled="true"`)、標題列的 ×(`data-dismiss`)、不在 Tab 路上(`isTabbableElement`:tabindex=-1、type=hidden、
+ * 隱藏、inert)、在 `aria-hidden` 子樹裡。修前各寫一份 `input:not([disabled])…`:Select 給表單提交用的鏡像輸入框(aria-hidden + tabindex=-1)
+ * 排在觸發欄位前面就被選中 —— 讀屏念不到名字、Enter / 方向鍵打不開清單、Tab 跳過那一格(b160 審查 N9 探針實測)。
+ */
+export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, kind: 'control' | 'button' = 'control'): HTMLElement | null {
+  const selector = (kind === 'button' ? ['button'] : OPEN_FOCUS_CONTROLS).map((k) => (region ? `${region} ${k}` : k)).join(',')
+  for (const el of Array.from(scope.querySelectorAll<HTMLElement>(selector))) {
+    if (el.matches('[aria-disabled="true"],[data-dismiss]') || el.closest('[aria-hidden="true"]')) continue
+    if (isTabbableElement(el)) return el
+  }
+  return null
+}
+
+/**
  * 呼叫端**先把彈出框同步關掉**(flushSync:modal 的 FocusScope 焦點鎖要先解除,可打字的輸入框要先換回顯示值),
  * 再呼叫這一支:焦點落到觸發點的下一站 / 上一站;頁面上已經沒有下一站 → 留在觸發點(X20)。
  * 呼叫端負責 preventDefault(瀏覽器預設的 Tab 會從彈出框的位置 —— 頁尾 —— 往下走)。
