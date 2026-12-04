@@ -428,6 +428,10 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
+            "path": "scripts/test-calendar-toolbar-parts-invariant.mjs",
+            "timeoutMs": 900000
+          },
+          {
             "path": "scripts/test-escape-and-focus-contract-invariant.mjs",
             "timeoutMs": 1980000
           },
@@ -436,13 +440,17 @@
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 6720000,
+        "totalTimeoutMs": 8520000,
         "members": [
           "scripts/test-a11y-corpus-invariant.mjs",
           "scripts/test-agent-decision-card-clear-invariant.mjs",
           "scripts/test-app-shell-layout-invariant.mjs",
+          "scripts/test-calendar-outside-dismiss-invariant.mjs",
+          "scripts/test-calendar-side-column-align-invariant.mjs",
+          "scripts/test-calendar-toolbar-parts-invariant.mjs",
           "scripts/test-data-table-handle-clip-invariant.mjs",
           "scripts/test-data-table-overscan-adaptive-invariant.mjs",
+          "scripts/test-date-grid-header-invariant.mjs",
           "scripts/test-escape-and-focus-contract-invariant.mjs",
           "scripts/test-form-gap-token-invariant.mjs",
           "scripts/test-global-body-font-invariant.mjs",
@@ -775,9 +783,7 @@
           "scripts/test-button-variant-invariant.mjs",
           "scripts/test-calc-self-audit-baseline.mjs",
           "scripts/test-calendar-geometry-invariant.mjs",
-          "scripts/test-calendar-outside-dismiss-invariant.mjs",
           "scripts/test-calendar-render-contract-invariant.mjs",
-          "scripts/test-calendar-toolbar-parts-invariant.mjs",
           "scripts/test-categorical-color-invariants.mjs",
           "scripts/test-category-classification-invariant.mjs",
           "scripts/test-check-agents-bootstrap.mjs",

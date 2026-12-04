@@ -1537,6 +1537,8 @@ const ENGLISH_LABELS: CalendarLabels = {
   goToDay: (fullDate) => `${fullDate}, open day view`,
   goToWeek: (week) => `Week ${week}, open week view`,
   agendaEmpty: 'No events',
+  viewSwitchMenu: (viewName) => `${viewName}, View`,
+  toolbarMore: 'More actions',
 }
 const ENGLISH_EVENTS: CalendarEvent[] = [
   { id: 'en1', title: 'Design review', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
