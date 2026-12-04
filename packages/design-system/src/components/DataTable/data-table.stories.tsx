@@ -22,7 +22,7 @@ import {
   type DataTableFilterPanelLabels,
   type FilterTree,
 } from './data-table-filter-panel'
-import { getFilteredRowModel, type SortingState } from '@tanstack/react-table'
+import { getFilteredRowModel, type ExpandedState, type SortingState } from '@tanstack/react-table'
 import { Button } from '@/design-system/components/Button/button'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Input } from '@/design-system/components/Input/input'
@@ -32,6 +32,7 @@ import { Alert } from '@/design-system/components/Alert/alert'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DataTableRowMoveItems } from './data-table-row-move'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
@@ -1822,6 +1823,149 @@ export const NestedRowsWithDrag: Story = {
   },
 }
 
+/* ── 任務與子任務 × 搬移(樹狀拖曳 + 列選單「上移 / 下移 / 移到…」;2026-12-04 BL-084 + BL-029,data-table.spec.md「樹狀搬移」「點得到的替代路徑」)──
+   Sprint 待辦兩層:任務 / 子任務。子任務底下不能再有子任務(產品規則,寫在 canDropRow);其餘位置都能放。 */
+interface SprintTask {
+  id: string
+  title: string
+  assignee: string
+  status: string
+  children?: SprintTask[]
+}
+const SPRINT_TASKS: SprintTask[] = [
+  {
+    id: 'SHOP-101', title: '結帳頁改版', assignee: '林怡君', status: 'doing',
+    children: [
+      { id: 'SHOP-102', title: '設計付款方式選單', assignee: '陳柏宇', status: 'done' },
+      { id: 'SHOP-103', title: '串接新版金流 API', assignee: '王思涵', status: 'doing' },
+      { id: 'SHOP-104', title: '撰寫結帳流程端對端測試', assignee: '張家豪', status: 'todo' },
+    ],
+  },
+  {
+    id: 'SHOP-110', title: '會員登入改用單一登入', assignee: '王思涵', status: 'todo',
+    children: [
+      { id: 'SHOP-111', title: '串接 Google 登入', assignee: '王思涵', status: 'todo' },
+      { id: 'SHOP-112', title: '舊帳號資料搬移', assignee: '陳柏宇', status: 'todo' },
+    ],
+  },
+  { id: 'SHOP-120', title: '修正行動版購物車跑版', assignee: '張家豪', status: 'doing' },
+  { id: 'SHOP-121', title: '訂單匯出 CSV', assignee: '林怡君', status: 'todo' },
+]
+const sprintTaskColumn = createColumnHelper<SprintTask>()
+const SPRINT_TASK_COLUMNS = [
+  sprintTaskColumn.accessor('title', { header: '任務', meta: { type: 'title', width: 320 } }),
+  sprintTaskColumn.accessor('assignee', { header: '負責人', meta: { type: 'string', width: 140 } }),
+  // 狀態值與字沿用同檔「待辦」那組(未開始 / 進行中 / 已完成)
+  sprintTaskColumn.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, width: 140 } }),
+]
+/** 每個任務的層級與有沒有子任務(判斷回呼要讀) */
+function indexSprintTasks(tasks: SprintTask[], depth = 0, out = new Map<string, { depth: number; hasChildren: boolean }>()) {
+  for (const t of tasks) {
+    out.set(t.id, { depth, hasChildren: Boolean(t.children?.length) })
+    if (t.children) indexSprintTasks(t.children, depth + 1, out)
+  }
+  return out
+}
+/** 搬完的結果:拿掉來源,放到目標的前 / 後,或目標子任務的最後 */
+function moveSprintTask(tasks: SprintTask[], sourceId: string, targetId: string, position: 'before' | 'after' | 'inside'): SprintTask[] {
+  let moved: SprintTask | undefined
+  const strip = (items: SprintTask[]): SprintTask[] => items.flatMap((t) => {
+    if (t.id === sourceId) { moved = t; return [] }
+    return [t.children ? { ...t, children: strip(t.children) } : t]
+  })
+  const rest = strip(tasks)
+  if (!moved) return tasks
+  const source = moved
+  const place = (items: SprintTask[]): SprintTask[] => items.flatMap((t) => {
+    if (t.id === targetId) {
+      if (position === 'before') return [source, t]
+      if (position === 'after') return [t, source]
+      return [{ ...t, children: [...(t.children ?? []), source] }]
+    }
+    return [t.children ? { ...t, children: place(t.children) } : t]
+  })
+  return place(rest)
+}
+
+/** `twoLevels` = 這個團隊的「子任務底下不能再有子任務」規則(傳給 canDropRow);量測頁關掉它,只剩 DS 自己擋的結構(自己 / 子孫 / 原位) */
+function SprintTaskMoveDemo({ twoLevels = true }: { twoLevels?: boolean }) {
+  const [tasks, setTasks] = React.useState<SprintTask[]>(SPRINT_TASKS)
+  const [expanded, setExpanded] = React.useState<ExpandedState>({ 'SHOP-101': true })
+  const index = React.useMemo(() => indexSprintTasks(tasks), [tasks])
+  // 子任務底下不能再有子任務:落點會讓來源變成子任務時(放進去 / 放在子任務前後),目標要是最上層的任務、來源自己不能有子任務
+  const canDropRow = React.useCallback((sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    const target = index.get(targetId)
+    if (!target) return false
+    if (position !== 'inside' && target.depth === 0) return true
+    if (position === 'inside' && target.depth > 0) return false
+    return !index.get(sourceId)?.hasChildren
+  }, [index])
+  const handleRowMove = (sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    setTasks((prev) => moveSprintTask(prev, sourceId, targetId, position))
+    // 放進收合著的任務:展開它,看得到搬過去的子任務
+    if (position === 'inside') setExpanded((prev) => (prev === true ? prev : { ...prev, [targetId]: true }))
+  }
+  return (
+    <div className="max-w-3xl">
+      <DataTable
+        columns={SPRINT_TASK_COLUMNS}
+        data={tasks}
+        maxHeight="none"
+        getRowId={(row) => row.id}
+        enableRowDrag
+        enableSubRowDrag
+        canDropRow={twoLevels ? canDropRow : undefined}
+        onRowMove={handleRowMove}
+        tableOptions={{
+          getSubRows: (row: SprintTask) => row.children,
+          getRowCanExpand: (row) => Boolean(row.original.children?.length),
+          state: { expanded },
+          onExpandedChange: setExpanded,
+        }}
+      />
+    </div>
+  )
+}
+
+export const SubtaskMove: Story = {
+  name: '任務與子任務 × 搬移',
+  parameters: {
+    docs: {
+      description: {
+        story: 'Sprint 待辦的任務和子任務都能拖:拖到一列的上緣 / 下緣 = 放在它前 / 後,中段 = 放進那個任務底下(整列染上落點底色)。'
+          + '這個團隊的規則是「子任務底下不能再有子任務」,不能放的位置不畫落點。'
+          + '不想拖的人用每一列的 ⋯:「上移 / 下移」在同一層換位置,「移到…」選上層與位置;不能用的項目滑過會說明原因。',
+      },
+    },
+  },
+  render: () => <SprintTaskMoveDemo />,
+}
+
+// 量測頁(data-table-invariants T4 / T6):沒有產品規則,只剩 DS 自己擋的結構 —— 量「不能放進自己的子孫」不會被產品規則先擋掉
+export const SubtaskMoveUnrestricted: Story = {
+  name: '任務與子任務 × 搬移:不限層級(量測頁)',
+  tags: ['test-only'],
+  render: () => <SprintTaskMoveDemo twoLevels={false} />,
+}
+
+// 「移到…」對話框開著的畫面(截圖 / a11y 閘用;M15):點「串接新版金流 API」的 ⋯ → 移到…
+export const SubtaskMoveDialogOpen: Story = {
+  name: '任務與子任務 × 搬移:「移到…」開啟狀態',
+  tags: ['test-only'],
+  render: () => <SprintTaskMoveDemo />,
+  play: async ({ canvasElement }) => {
+    const menu = await waitFor(() => {
+      const el = canvasElement.querySelector<HTMLElement>('[role="row"][data-sortable-row-id="SHOP-103"] [data-row-move-menu]')
+      expect(el).not.toBeNull()
+      return el!
+    })
+    await userEvent.click(menu)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('menuitem', { name: '移到…' }))
+    await body.findByRole('dialog')
+  },
+}
+
 /* ── 虛擬捲動（大量資料）── */
 export const VirtualScroll: Story = {
   name: '大量資料',
@@ -3393,6 +3537,8 @@ export const RoadmapAllInOne: Story = {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
+                  {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
+                  <DataTableRowMoveItems />
                   <DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

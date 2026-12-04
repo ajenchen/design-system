@@ -270,11 +270,16 @@ export function reconstructFullRowGhost(
     return { html: clone.outerHTML, width: sourceEl.offsetWidth }
   }
 
-  // Multi-region:抽 cells 串接。Primary region(`data-row-drag-source="true"`)的
-  // className + role 給 outer wrapper,確保 hover bg / border / row-height token 一致。
+  // Multi-region:抽 cells 串接。外殼 = Primary region(`data-row-drag-source="true"`)那一列的**淺拷貝**
+  // (class / inline style / role 全留),跟單區那條走同一支 sanitizeGhostClone,再改成 flex 容納三區的格。
+  // 2026-12-04(BL-084):舊寫法另起一個 div、只抄 className,列的屬性全丟 —— 其中 `data-row-hug-divider`(data-table.css:有下分隔線的列
+  // 格子下內距少 1px,分隔線含在列高裡)一丟,格子多 1px,影子比被拖那一列高 1px。有列操作欄(含 DS 自動補的 ⋯)的表都走這一條。
+  // 歸因(探針逐一拿掉影子列的屬性量高度):只有拿掉 data-row-hug-divider 會變高;拿掉 inline style(min-height)不變。
+  // 規則跟單區那條一樣:影子 = 來源列本身(屬性 / class / style 全留),只重設定位相關的 inline style。
+  // 閘:scripts/data-table-invariants.mjs I50「拖曳影子:影子列高 = 被拖那一列」;對照組 test-data-table-invariants.mjs ㉙。
   const primaryRow =
     allRows.find((r) => r.dataset.rowDragSource === 'true') ?? allRows[0]
-  const cellsHtml: string[] = []
+  const wrap = primaryRow.cloneNode(false) as HTMLElement
   let totalWidth = 0
   for (const regionRow of allRows) {
     totalWidth += regionRow.offsetWidth
@@ -282,17 +287,14 @@ export function reconstructFullRowGhost(
       regionRow.querySelectorAll<HTMLElement>('[role="cell"],[role="gridcell"]'),
     )) {
       const cellClone = cell.cloneNode(true) as HTMLElement
-      // Strip drag handle portal(只在 primary region)+ inline transform 殘餘
-      cellClone.querySelectorAll('[data-drag-handle-portal]').forEach((n) => n.remove())
+      // inline transform 殘餘(把手 portal 由下面 sanitizeGhostClone 一起拔)
       cellClone.style.transform = 'none'
-      cellsHtml.push(cellClone.outerHTML)
+      wrap.appendChild(cellClone)
     }
   }
-  // 套 primary row 的 class(cn 結果含 hover/border/sizing token)+ display:flex 顯式
-  // 容納 cells,inline style override transform/position/opacity 避免 stale 殘餘
-  const inlineStyle = `display:flex; width:${totalWidth}px; transform:none; position:static; opacity:1; transition:none;`
-  const html = `<div role="row" class="${primaryRow.className}" style="${inlineStyle}">${cellsHtml.join('')}</div>`
-  return { html, width: totalWidth }
+  sanitizeGhostClone(wrap, totalWidth)
+  wrap.style.display = 'flex'
+  return { html: wrap.outerHTML, width: totalWidth }
 }
 
 /**

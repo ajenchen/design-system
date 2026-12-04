@@ -17,13 +17,13 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 
 | 能力 | TreeView | DataTable row | DataTable column |
 |---|---|---|---|
-| Drag source | 整列；pointer activation 5px | top-level row handle；8px | header handle；8px |
-| Position | before / after / inside | before / after | before / after |
-| Target scope | 合法 tree node；排除 self/descendant/disabled | same-parent sibling；目前 UI 只開 top-level source | visible、non-system、non-locked column |
-| Collision | dnd-kit rect intersection + component position logic | 指標底下、畫面上看得到的那一列(`elementsFromPoint` 略過拖影,不讀 dnd-kit 矩形;無指標座標才 rectIntersection)【AI 推導,工程修正,2026-12-02】 | pointerWithin → rectIntersection fallback |
-| No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
-| Keyboard | tree virtual-focus 的自建 modifier+arrow reorder | **無**(2026-09-06 拆除,見下) | dnd-kit KeyboardSensor(實測可用)|
-| Indicator | row line + inside highlight | row line | column pseudo line |
+| Drag source | 整列；pointer activation 5px | row handle：最上層的列;`enableSubRowDrag` 開了子列也有(2026-12-04 BL-084);8px | header handle；8px |
+| Position | before / after / inside | before / after;樹狀模式(傳 `onRowMove`)另有 inside(上 25% / 中 50% / 下 25%,不能放進去時上下各半;展開且有子列的目標沒有 after) | before / after |
+| Target scope | 合法 tree node；排除 self/descendant/disabled | 只傳 `onRowReorder`:same-parent sibling;樹狀模式:排除 self / descendant / 原位,其餘問產品的 `canDropRow` | visible、non-system、non-locked column |
+| Collision | dnd-kit rect intersection + component position logic | 指標底下、畫面上看得到的那一列(`elementsFromPoint` 略過拖影,不讀 dnd-kit 矩形;無指標座標才 rectIntersection)【AI 推導,工程修正,2026-12-02】;樹狀模式的段落量那一列自己的框 | pointerWithin → rectIntersection fallback |
+| No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent(只傳 `onRowReorder`)、判斷回呼不允許、自己的子孫、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
+| Keyboard | tree virtual-focus 的自建 modifier+arrow reorder | 無鍵盤拖曳(2026-09-06 拆除,見下);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」(2026-12-04 BL-084 + BL-029) | dnd-kit KeyboardSensor(實測可用)|
+| Indicator | row line + inside highlight | row line;樹狀模式 inside = 整列 `dropIndicatorInside` | column pseudo line |
 | Overlay | node ghost | reconstructed full-row ghost | header ghost |
 
 補充：DataTable 的 column visibility panel、sort manager 等小型內部 sortable list 仍可使用
@@ -64,6 +64,9 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    「DataTable droppable 使用 `MeasuringStrategy.Always`」與程式不符 —— `Always` 2026-09-08 已撤回(`data-table.tsx`
    DndContext 量測策略註解:沒拖曳時每捲一步重量全部 droppable,而且它只改多常量、不改怎麼量)。仍禁止
    document-wide、只看 Y 軸的 target 搜尋(落點只認這張表自己的列)。
+> **DataTable 列重排與下方 invariant 6:2026-12-04 起以列 ⋯ 選單滿足**(BL-084 + BL-029;`data-table.spec.md`
+> Row drag「點得到的替代路徑」):「上移 / 下移」、樹狀模式另有「移到…」,鍵盤與單指標都完成得了合法操作。
+> 下方是 2026-09-06 的登記原文(拆除鍵盤拖曳的經過),modifier+arrow 加速器仍未做、條件照舊:
 > **⚠️ DataTable 列重排目前違反下方 invariant 6(2026-09-06 登記)**:列的鍵盤拖曳曾掛 dnd-kit
 > `KeyboardSensor`,但實測是假路徑 —— Space 會啟動、按方向鍵後落點線消失、放下順序不變。根因是
 > dnd-kit 鍵盤座標自 activator 矩形起算,而列的 activator 是貼表格左緣的 fixed 把手浮層,不在任何
@@ -157,19 +160,20 @@ cancel 的 DataTable canvas drag。
 **例外:目標的位置靠 transform(虛擬捲動)時不適用 `pointerWithin` 優先**【AI 推導,工程修正,2026-12-02,BL-177】:
 `pointerWithin` / `rectIntersection` 比的是 dnd-kit 量到的矩形,而那份矩形扣掉了元素自己的 transform(見 invariant 5),
 虛擬捲動的列全疊在最頂那一列 —— 捲回最頂時每一列都「中」、表頭上與表格外放開也會中。DataTable 列因此改看畫面:
-`data-table.tsx` `sameParentCollisionDetection` 有指標座標時只用 `elementsFromPoint`(略過拖影)找落點,
-仍在被拖的那一列 / 不同層 / 不是這張表的列 → 沒有落點;沒有指標座標才退回同一層的 `rectIntersection`。
+`data-table.tsx` `rowDropCollisionDetection`(2026-12-04 前叫 `sameParentCollisionDetection`)有指標座標時只用 `elementsFromPoint`(略過拖影)找落點,
+仍在被拖的那一列 / 不同層(樹狀模式改問判斷回呼、擋自己的子孫)/ 不是這張表的列 → 沒有落點;沒有指標座標才退回同一層的 `rectIntersection`。
 閘:`scripts/data-table-invariants.mjs` G1–G7。欄位重排(表頭格沒有 transform)照上面的寫法。
 
 ## Future-reserved（保留，不是現行承諾）
 
-- DataTable nested row 的 cross-parent/inside reparent。
 - 把 position/collision 抽成跨元件 helper；只有出現第三個同語意 consumer 且完整 predicate 相同時才抽。
 - 更換 drag library。
 
-若啟動 nested reparent，必先更新 DataTable spec/API，補 descendant cycle prevention、inside target
-visual、pointer/keyboard parity、virtualized cases 與 consumer migration；目前
-`onRowReorder(sourceId, targetId, 'before' | 'after')` 不得被文件誤寫成支援 `inside`。
+DataTable nested row 的 cross-parent / inside reparent 已於 2026-12-04 啟動(0.1.0-beta.160,BL-084):新 API
+`onRowMove(sourceId, targetId, 'before' | 'after' | 'inside')` + `canDropRow` + `enableSubRowDrag`,descendant
+cycle prevention 與位置換算住 `data-table` 的 `lib/row-move.ts`,inside 視覺消費 `dropIndicatorInside`,鍵盤 / 單指標路徑 =
+列 ⋯ 選單;`onRowReorder(sourceId, targetId, 'before' | 'after')` 型別不變、樹狀模式不呼叫它,仍不得被文件誤寫成支援 `inside`。
+TreeView 與 DataTable 的分段比例相同,但仍各自一份判斷(TreeView 另有 X 軸縮排層級),依上一條暫不抽。
 
 ## Historical closure
 

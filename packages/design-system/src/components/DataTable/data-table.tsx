@@ -44,14 +44,14 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 // **v15.0 Path B**(對齊 user:source 留原位 / indicator 為 drop preview / 不 auto-shift(轉述)directive):
 // 砍 useSortable + SortableContext 用 useDraggable + useDroppable 分離 hooks(對齊 DS 內 TreeView SSOT)。
-import { DndContext, DragOverlay, useDraggable, useDroppable, pointerWithin, rectIntersection, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent, type CollisionDetection } from '@dnd-kit/core'
+import { DndContext, DragOverlay, useDraggable, useDroppable, pointerWithin, rectIntersection, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent, type DragMoveEvent, type CollisionDetection } from '@dnd-kit/core'
 import { cn } from '@/lib/utils'
 import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter } from '@/design-system/lib/drag-visual'
+import { dragSourceStyle, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { nakedCellEditableDisplayHover, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
@@ -70,6 +70,10 @@ import { fitPinnedLeft } from './lib/pinned-fit'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
+import { ROW_TREE_ROOT, buildRowTree, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
+import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveItemState } from './data-table-row-move-dialog'
+
+export type { DataTableRowMovePosition } from './lib/row-move'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
@@ -200,6 +204,31 @@ export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabel
   emptyState: string
   /** 唯讀模式可捲動時,中間捲動區(`role="rowgroup"`)的讀屏名 */
   scrollRegion: string
+  /** DS 自動補的列 ⋯ 鈕的讀屏名(開了列拖曳又沒傳 `rowActions` 時;2026-12-04 BL-029) */
+  rowMoreActions: string
+  /** 列選單的搬移項(`DataTableRowMoveItems`;2026-12-04 BL-084 + BL-029):上移 / 下移 / 移到…(樹狀模式) */
+  moveRowUp: string
+  moveRowDown: string
+  moveRowTo: string
+  /** 搬移項停用的原因:已在最前 / 最後、排序中、判斷回呼不允許、沒有可放的上層 */
+  moveRowAtFirst: string
+  moveRowAtLast: string
+  moveRowSorted: string
+  moveRowNotAllowed: string
+  moveRowNoTarget: string
+  /** 「移到…」對話框:標題(列名沒有就是 undefined)、上層欄位、「沒有上層」選項、上層選項的說明行(它自己的上層)、位置欄位與選項、按鈕 */
+  moveRowDialogTitle: (name?: string) => string
+  moveRowParentLabel: string
+  moveRowNoParent: string
+  moveRowParentDescription: (parent: string) => string
+  moveRowPositionLabel: string
+  /** 位置選項「在某一列之前」(那一列沒有名字時念第幾個;position 1 起算) */
+  moveRowPositionBefore: (name: string | undefined, position: number) => string
+  moveRowPositionLast: string
+  moveRowCancel: string
+  moveRowSubmit: string
+  /** 沒有名字的列(表格沒有 `type: 'title'` 欄)在「上層」選單裡的字(position = 依資料順序第幾列,1 起算) */
+  moveRowUnnamed: (position: number) => string
 }
 
 export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
@@ -219,6 +248,25 @@ export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   collapseRow: '收合', // i18n-allow: DS 預設
   emptyState: '沒有資料', // i18n-allow: DS 預設
   scrollRegion: '表格內容,可捲動', // i18n-allow: DS 預設
+  rowMoreActions: '更多操作', // i18n-allow: DS 預設(= 「九、Row Actions」範例的 ⋯ 讀屏名)
+  moveRowUp: '上移', // i18n-allow: DS 預設
+  moveRowDown: '下移', // i18n-allow: DS 預設
+  moveRowTo: '移到…', // i18n-allow: DS 預設
+  moveRowAtFirst: '已經在最前面', // i18n-allow: DS 預設
+  moveRowAtLast: '已經在最後面', // i18n-allow: DS 預設
+  moveRowSorted: '排序中無法移動,清除排序後可移動', // i18n-allow: DS 預設(同 rowDragDisabledTooltip 的句型)
+  moveRowNotAllowed: '不能移到這個位置', // i18n-allow: DS 預設
+  moveRowNoTarget: '沒有可以放的上層', // i18n-allow: DS 預設
+  moveRowDialogTitle: (name) => (name ? `移動「${name}」` : '移動列'), // i18n-allow: DS 預設
+  moveRowParentLabel: '上層', // i18n-allow: DS 預設
+  moveRowNoParent: '沒有上層', // i18n-allow: DS 預設
+  moveRowParentDescription: (parent) => `在「${parent}」底下`, // i18n-allow: DS 預設
+  moveRowPositionLabel: '位置', // i18n-allow: DS 預設
+  moveRowPositionBefore: (name, position) => (name ? `「${name}」之前` : `第 ${position} 個`), // i18n-allow: DS 預設
+  moveRowPositionLast: '最後', // i18n-allow: DS 預設
+  moveRowCancel: '取消', // i18n-allow: DS 預設
+  moveRowSubmit: '移動', // i18n-allow: DS 預設
+  moveRowUnnamed: (position) => `第 ${position} 列`, // i18n-allow: DS 預設
 }
 
 /**
@@ -432,18 +480,40 @@ export interface DataTableProps<TData>
    * - Virtualizer × transform:被拖 row 略過 `measureElement`(透過 SortableRowCtx 廣播 active id),避免 transform 干擾測量;
    *   其他列拖曳中照常量(2026-12-02 BL-175:v2 的「drag 期整個略過」防的是 useSortable 套在列上的 transform,v10 / v15 起已沒有)
    * - 3-panel mirror sync:primary region 呼叫 `useDraggable` + `useDroppable`;mirror region 只 `useDroppable`(v15.4 split),isDragging 由 `useDndContext` active.id 同步 → 三 region 視覺一致
-   * - Cross-parent drop:nested 全 row 各自 `useDroppable`,自訂 collisionDetection 過濾出「同 parent siblings」;cross-parent over → 不觸發,handle cursor `not-allowed`
+   * - Cross-parent drop:nested 全 row 各自 `useDroppable`,只傳 `onRowReorder` 時落點過濾出「同 parent siblings」;要跨上層傳 `onRowMove`
    *
-   * 詳 `data-table.spec.md`「Row drag(Jira canonical,v3 已 ship)」段。
+   * 每一列的 ⋯ 選單有「上移 / 下移」(樹狀模式另有「移到…」)= 拖曳的單指標替代路徑:沒傳 `rowActions` 時 DS 自動補一顆 ⋯;
+   * 傳了 `rowActions` 就在自己的 ⋯ 選單裡放 `DataTableRowMoveItems`。
+   *
+   * 詳 `data-table.spec.md`「Row drag」段(「樹狀搬移」「點得到的替代路徑」)。
    */
   enableRowDrag?: boolean
   /**
-   * Row reorder callback。User 拖曳完成觸發。
+   * Row reorder callback。User 拖曳完成觸發(同一層重排;傳了 `onRowMove` 時改呼叫那一支,這一支不再被呼叫)。
    * @param sourceId 拖曳的 row id
    * @param targetId 放下的目標 row id
    * @param position 'before' | 'after' — 放在 target 前 OR 後
    */
   onRowReorder?: (sourceId: string, targetId: string, position: 'before' | 'after') => void
+  /**
+   * 子列(巢狀資料 `row.depth > 0`)也顯示拖曳把手(預設 false:只有最上層的列有把手)。只決定把手與選單的搬移項;
+   * 子列能放到哪裡由 `onRowReorder`(同一層)/ `onRowMove` + `canDropRow`(樹狀)決定。2026-12-04 BL-084。
+   */
+  enableSubRowDrag?: boolean
+  /**
+   * 判斷回呼:把 `sourceId` 放到 `targetId` 的 `position` 可不可以(產品規則,例:子任務只能在任務底下)。
+   * 指標拖曳(不行的位置沒有落點)、選單的「上移 / 下移」(不行就停用帶原因)、「移到…」(只列可以的上層與位置)都問它;
+   * 不傳 = 結構合法就可以。自己或自己的子孫、搬完位置不變由 DS 擋,不會問到這裡。只在樹狀模式(`onRowMove`)用。2026-12-04 BL-084。
+   */
+  canDropRow?: (sourceId: string, targetId: string, position: DataTableRowMovePosition) => boolean
+  /**
+   * 寫回回呼(樹狀搬移):傳了 = 樹狀模式,可以跨上層、可以放進某一列底下(`'inside'` = 成為它的最後一個子列)。
+   * 指標拖曳與列選單的搬移都只呼叫這一支(`onRowReorder` 不再被呼叫)。DS 不持有順序與上下層,產品寫回資料。2026-12-04 BL-084。
+   * @param sourceId 被搬的列 id
+   * @param targetId 目標列 id
+   * @param position 'before' | 'after'(同一層,放在目標前 / 後)| 'inside'(放進目標底下,最後一個)
+   */
+  onRowMove?: (sourceId: string, targetId: string, position: DataTableRowMovePosition) => void
   /**
    * DataTable 主體的字(Partial,與 `DATA_TABLE_DEFAULT_LABELS` 合併;沒給的字串鍵再看 I18nProvider 的 `data-table` 那一組,函式鍵只經這裡):
    * 列拖曳把手的讀屏名與排序中的停用提示(2026-11-26 起,workspace F 組 F3)、表頭 ⌄ 欄位選單的項目與讀屏名、排序的順位描述與播報句
@@ -1006,7 +1076,7 @@ const unmountedSkeletonStyle = (
 // ── L4 Row Drag: SortableRowContext(v15 Path B;2026-07-14 JSDoc 對齊實作)──────
 // 每 region(left / center / right)各 mount 一次 SortableRowProvider,依 role 分流(v15.4 split):
 //   primary → SourceRowProvider(useDraggable + useDroppable)= 唯一 drag source;
-//   mirror  → MirrorRowProvider(useDroppable only),isDragging 走 useDndContext active.id 同步。
+//   mirror  → MirrorRowProvider(不掛 dnd-kit hook;2026-12-04 起連 useDroppable 也拿掉,理由見該元件),isDragging 由父層傳。
 // 無 SortableContext / useSortable(v15.0 Path B 已砍,見檔頭 import 註解)。listeners 全走
 // RowDragHandle Button(v15.6 button-only;row 本身不接 listeners)。primary = left region 若存在否則 center。
 interface SortableRowCtxValue {
@@ -1043,7 +1113,7 @@ const DataTableOverlayHostCtx = React.createContext<HTMLElement | null>(null)
 /** Per-region per-row drag wrapper(v15.4 architectural split)。
  *  同 row.id 在 left/center/right 三 region 各 mount 一次,但 hook mount tree 完全分離:
  *  primary → SourceRowProvider(useDraggable + useDroppable);mirror → MirrorRowProvider
- *  (useDroppable only,isDragging 由 useDndContext 同步)。activator / listeners 只給
+ *  (不掛 dnd-kit hook,isDragging 由父層傳)。activator / listeners 只給
  *  primary 的 RowDragHandle Button(v15.6 button-only);mirror 不提供避免雙觸發。 */
 function SortableRowProvider(props: {
   id: string
@@ -1056,7 +1126,8 @@ function SortableRowProvider(props: {
   // **v15.4 final architectural split**:multi-instance same-id 是 dnd-kit anti-pattern。
   // 必須完全分離 component 讓 hook mount tree 不衝突:
   //   - primary 走 SourceRowProvider(useDraggable + useDroppable)— 唯一 source
-  //   - mirror 走 MirrorRowProvider(useDroppable only)— 接受 drop target 但不參與 drag source
+  //   - mirror 走 MirrorRowProvider(不掛 dnd-kit hook)— 不當 drag source,也不註冊 droppable
+  //     (落點照指標底下的列找 id、拿 center 那份 droppable;同 id 的 droppable 註冊兩份會讓自動捲動找錯容器,2026-12-04)
   // 之前 v15.2/15.3 同 component 内 conditional setNodeRef/disabled 仍讓 mirror instance 進入
   // dnd-kit context store,導致 last-mount-wins 把 activator 取成 mirror region row → ghost
   // 起點偏離 cursor。Split 後 dnd-kit 只看到 primary instance,問題消滅。
@@ -1125,9 +1196,10 @@ function SourceRowProvider({
   return <SortableRowCtx.Provider value={ctxValue}>{content}</SortableRowCtx.Provider>
 }
 
+// mirror 列不向 dnd-kit 註冊任何節點,ref 收不收都一樣;模組層一份、身分穩定(ctxValue 的 memo 不因它失效)
+const mirrorRowNodeRef = () => {}
+
 function MirrorRowProvider({
-  id,
-  disabled,
   role,
   isDragging = false,
   children,
@@ -1138,22 +1210,25 @@ function MirrorRowProvider({
   isDragging?: boolean
   children: (ctx: SortableRowCtxValue) => React.ReactNode
 }) {
-  // Mirror region(left / right pinned)只 mount useDroppable — 接受 drop target,
-  // 但不參與 drag source(避免 multi-instance same-id 衝突)。
+  // Mirror region(left / right pinned)**不掛任何 dnd-kit hook**:不當拖曳來源,也不註冊成 droppable。
+  // 2026-12-04(BL-084):原本 mirror 掛 `useDroppable`(同一個 id)。dnd-kit 的 droppable 表以 id 為鍵、後掛的蓋掉先掛的,
+  // 於是「指標底下那一列」的節點變成釘選區那一份;dnd-kit 拿 over 節點的可捲動祖先決定自動捲動誰,釘選面板 overflow hidden →
+  // 拖曳中停在表身頂邊不會往上捲(實測「列拖曳 × 虛擬捲動」補上自動 ⋯ 欄後:捲到 2000 拖起一列、指標停在頂邊 3 秒,scrollTop 一直 2028;
+  // 同一則範例在沒有釘選區的修前 build 1.5 秒捲到 0)。
+  // 這跟 v15.4 拆 Source / Mirror 的理由同一條(同 id 多份實例是 dnd-kit 反模式),那次只拆了 draggable。
+  // 落點不需要 mirror 的 droppable:rowDropCollisionDetection 用 elementsFromPoint 找指標底下的列(釘選區的列也算)、
+  // 再用列的 id 去 droppable 表拿 center 那一份。閘:scripts/data-table-invariants.mjs G2(列拖曳 × 虛擬捲動 story 有自動 ⋯ 欄 = 右側釘選區)。
   // RowDragHandle Button 只在 primary region 渲染(per `showDragHandle = ... && isPrimaryRegion`),
   // mirror ctx 不需要 handle listeners / activator,相關 field 為 undefined。
   // **v15.8 Bug 3 fix**(對齊 user:source 沒一整條都有 disabled opacity(轉述)):
   //   mirror region drag 期間需跟 primary 同步顯 opacity-disabled,讓 source row 跨三 region
-  //   視覺一致(SKU 釘選欄 + center + Updated 釘選欄整列半透明)。透過 useDndContext active
-  //   判斷:any drag activated with active.id === own row id → mirror 也 isDragging。
-  const droppable = useDroppable({ id, disabled, data: { type: 'row' } })
-  
+  //   視覺一致(SKU 釘選欄 + center + Updated 釘選欄整列半透明)。isDragging 由父層傳(見下)。
   // 2026-09-08(Codex R6):原本 `useDndContext().active?.id === id` 讓每一列 mirror 訂閱整個 PublicContext ——
   // 虛擬捲動每步都有列掛卸 → droppable 集合變動 → context 換身分 → 69 個 mirror 列全部重繪。改由父層傳 boolean。
   // 2026-07-05 D3 perf fix:ctxValue useMemo(同 SourceRowProvider — 消掉 RowDragHandle
   // effect 的每 render observer/listener churn;mirror 雖不渲 handle,identity 穩定仍省下游 diff)
   const ctxValue: SortableRowCtxValue = React.useMemo(() => ({
-    setNodeRef: droppable.setNodeRef,
+    setNodeRef: mirrorRowNodeRef,
     role,
     style: { ...dragSourceStyle(isDragging) },
     attributes: {},
@@ -1163,7 +1238,7 @@ function MirrorRowProvider({
     handleSetActivatorNodeRef: undefined,
     handleListeners: undefined,
     handleAttributes: {},
-  }), [droppable.setNodeRef, role, isDragging])
+  }), [role, isDragging])
   // 2026-09-08(捲動卡頓根因,fiber 歸因實測;Codex R7 校正鏈的歸屬):useDraggable / useDroppable 整個消費
   // dnd-kit 的 InternalContext(無 selector),InternalContext 的 memo deps 含 activators;activators 隨 sensors
   // 換身分(見 `dndSensorOptions` 的註解)→ 27 個舊列的 Provider 全部重繪;render-prop `children(ctxValue)` 每次
@@ -1294,8 +1369,8 @@ function DraggableHeaderCell({
  * 欄位的 activator 是 header cell、落在其他 header 矩形內故解得出 `over`(**實測欄位鍵盤重排可用,
  * 因此 sensor 不能移除**),列的 activator 是貼表格左緣的 fixed 浮層把手、不在任何列矩形內。
  * 所以只拆列這條假路徑:不 spread 鍵盤啟動用的 `onKeyDown`。
- * 替代路徑(WCAG 2.5.7 的「上移／下移」控制項、以及是否採用 modifier+方向鍵)登記在
- * `data-table.spec.md`「列重排的鍵盤與單指標路徑」段。
+ * 單指標替代路徑 = 列 ⋯ 選單的「上移 / 下移 / 移到…」(2026-12-04 BL-084 + BL-029,`data-table.spec.md`
+ * Row drag「點得到的替代路徑」);不做鍵盤拾起與縮排快捷鍵(同段理由)。
  */
 function stripKeyboardActivator(listeners: Record<string, unknown> | undefined) {
   if (!listeners) return {}
@@ -1419,6 +1494,10 @@ const rowDragScrollLatch = {
   },
 }
 
+// 「這一列在被浮層擋住的樹裡」:並存浮層的原生 inert,或模態對話框 / 無 inert 退路的 aria-hidden(理由見 RowDragHandle 的 hostBlocked)。
+// test-data-table-invariants.mjs ㉘ (h) 在建置複本裡把它改回只認 inert,證明閘 T8 會紅。
+const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'
+
 // `hoverRowIndex` = 所屬列的 `data-row-index` 值,寫到把手的專用屬性 `data-hover-row-index` 上,
 // 讓表格層的 hover 代理把「指標在把手上」算成「指標還在這一列」(巢狀 hover;理由見 enterLeaveHandlers 的 findRowIndex 註解)。
 // 由父層直接傳,不在 render 裡讀 `rowEl.dataset.rowIndex`:render 時 DOM 還是上一輪的值,列換索引(排序 / 虛擬捲動)會差一拍。
@@ -1436,17 +1515,21 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   // Portal 逃逸 row DOM → cursor 移到 button 上時 row mouseleave → button hide → cycle flicker(2026-05-05)。
   // Fix:button 自帶 hover state,visibility = rowHovered || buttonHovered || isDragging。
   const [buttonHovered, setButtonHovered] = React.useState(false)
-  // 表格被 inert 時收起(BL-099,2026-12-01):並存對話框 / AI agent 浮層打開時,宿主以外的樹設 inert(lib/overlay-coexistence.ts inertOutside)。
-  // 觸控點列之後沒有 pointerleave,列的滑過狀態留著;把手若照舊畫出來,就是一顆點不到的按鈕。只在把手可能畫出來時才觀察
-  // (inert 是設在祖先上的屬性,列本身收不到事件 → 觀察整頁的 inert 屬性變化,問的是「這一列在不在 inert 的樹裡」本身)。
-  const [hostInert, setHostInert] = React.useState(false)
+  // 表格被浮層擋住時收起(BL-099,2026-12-01;2026-12-04 BL-084 補上模態對話框):觸控點列之後沒有 pointerleave,列的滑過狀態留著;
+  // 把手若照舊畫出來,就是一顆點不到的按鈕。頁面擋住表格所在的樹有兩種寫法、同一個目的(lib/overlay-coexistence.ts 檔頭):
+  //   - 並存對話框 / AI agent 浮層:宿主以外的樹設原生 `inert`(inertOutside);
+  //   - 一般模態對話框(Radix modal 的 hideOthers)與不支援 inert 的瀏覽器退路:設 `aria-hidden="true"`。
+  // 修前只認 inert(M37:拿其中一種寫法代替「被擋住」本身)→ 觸控點列後開模態對話框,把手畫在遮罩下面、點不到
+  // (BL-084 實測:hasTouch 點列 → 程式開「移到…」,列在 aria-hidden 的樹裡、不在 inert 的樹裡,把手 opacity 1;閘 T8)。
+  // 只在把手可能畫出來時才觀察(屬性設在祖先上,列本身收不到事件 → 觀察整頁這兩個屬性的變化,問的是「這一列在不在被擋住的樹裡」本身)。
+  const [hostBlocked, setHostBlocked] = React.useState(false)
   const mayShow = pos != null && (pos.rowHovered || buttonHovered)
   React.useEffect(() => {
-    if (!rowEl || !mayShow) { setHostInert(false); return }
-    const check = () => setHostInert(rowEl.closest('[inert]') != null)
+    if (!rowEl || !mayShow) { setHostBlocked(false); return }
+    const check = () => setHostBlocked(rowEl.closest(BLOCKED_TREE_SELECTOR) != null)
     check()
     const observer = new MutationObserver(check)
-    observer.observe(document.body, { attributes: true, attributeFilter: ['inert'], subtree: true })
+    observer.observe(document.body, { attributes: true, attributeFilter: ['inert', 'aria-hidden'], subtree: true })
     return () => observer.disconnect()
   }, [rowEl, mayShow])
   const handleRef = React.useRef<HTMLButtonElement | null>(null)
@@ -1630,8 +1713,8 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   //                  其他 row 的 button 隱藏(由 anyDragActive guard)
   //   - 捲動閂鎖(2026-09-10):捲動後、指標未真的移動前一律隱藏;放不進 body 可視帶(fits=false)也不顯示
   const latched = rowDragScrollLatch.active
-  //   - 表格在 inert 的樹裡(並存浮層打開):不顯示(BL-099,見上方 hostInert)
-  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostInert && (pos.rowHovered || buttonHovered))
+  //   - 表格在被浮層擋住的樹裡(inert 或 aria-hidden:並存浮層 / 模態對話框打開):不顯示(BL-099 / BL-084,見上方 hostBlocked)
+  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostBlocked && (pos.rowHovered || buttonHovered))
   // 寫進 style 的座標 = 視窗座標換算到 fixed 定位基準(與 syncHandlePosition 同一份換算;沒有會產生基準的祖先時逐字等於視窗座標)
   const styleAt = toLocal(originRef.current, positionRef.current?.left ?? pos.left, positionRef.current?.top ?? pos.top)
 
@@ -1851,12 +1934,45 @@ const MemoCellSlot = React.memo(function MemoCellSlot({
   )
 })
 
+/** DS 自動補的列 ⋯(開了列拖曳、有寫回回呼、沒傳 rowActions 時當 rowActions 用;模組層一份,身分穩定) */
+const autoRowMoveActions = (): React.ReactNode => <DataTableAutoRowMoveMenu />
+
+/** 樹狀搬移的落點要讀的最新值(列拖曳的落點回呼身分穩定,經 ref 讀) */
+interface TreeDropContext {
+  treeMove: boolean
+  rowTree: RowTree
+  judgeRowMove: (sourceId: string, targetId: string, position: DataTableRowMovePosition) => boolean
+  /** 目標列展開著、底下有看得到的子列 */
+  expandedWithChildren: (id: string) => boolean
+}
+
+/**
+ * 樹狀搬移(2026-12-04 BL-084):指標在目標列的哪一段 → 位置(./lib/row-move.ts rowDropZone);循環 / 判斷回呼不允許 / 原位 → null(沒有落點)。
+ * 目標列已由「列拖曳的落點」選定(elementsFromPoint:指標底下看得到的那一列);這裡只量那一列自己的上下緣算指標在第幾成,不拿矩形找列
+ * (同 TreeView handleDragOver 量 `[data-tree-row]` 自己的框)。
+ */
+function rowDropOnRow(rowEl: HTMLElement, pointerY: number, sourceId: string, targetId: string, ctx: TreeDropContext): DataTableRowMovePosition | null {
+  if (!isRowMoveStructurallyValid(ctx.rowTree, sourceId, targetId)) return null
+  const box = rowEl.getBoundingClientRect()
+  const ratio = box.height > 0 ? (pointerY - box.top) / box.height : Number.NaN
+  const position = rowDropZone(ratio, ctx.judgeRowMove(sourceId, targetId, 'inside'), ctx.expandedWithChildren(targetId))
+  if (!position || (position !== 'inside' && !ctx.judgeRowMove(sourceId, targetId, position))) return null
+  return isRowMoveNoop(ctx.rowTree, sourceId, targetId, position) ? null : position
+}
+
+/** 落點判定算好、跟著 collision 帶出來的位置(樹狀搬移才有) */
+function treeDropFromCollisions(collisions: ReadonlyArray<{ id: string | number; data?: Record<string, unknown> }> | null | undefined): { id: string; position: DataTableRowMovePosition } | null {
+  const hit = collisions?.[0]
+  const position = hit?.data?.position as DataTableRowMovePosition | undefined
+  return hit && position ? { id: String(hit.id), position } : null
+}
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData>(
   {
     columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
     overscan = 5, emptyState, enableHover = true, bordered,
-    estimateRowHeight, tableOptions, rowActions, cellErrors,
+    estimateRowHeight, tableOptions, rowActions: rowActionsProp, cellErrors,
     pinnedLeftColumns, pinnedRightColumns, inlineEdit = false,
     selection: selectionProp, defaultSelection, onSelectionChange,
     selectable = false, isRowSelectable, getRowId, getRowAriaLabel,
@@ -1868,6 +1984,9 @@ function DataTableInner<TData>(
     onCellCommit,
     enableRowDrag = false,
     onRowReorder,
+    enableSubRowDrag = false,
+    canDropRow,
+    onRowMove,
     labels: labelsProp,
     enableColumnResize = false,
     onColumnResize,
@@ -1887,6 +2006,11 @@ function DataTableInner<TData>(
   // 未分頁 = 既有 '400px' 預設不變。顯式傳一律尊重(prop docblock 有完整規則)。
   // 下面的 `height` 是內部的 CSS 上限字串('auto' = 沒有上限),下游一整串判斷都吃它;對外參數叫 `maxHeight`(「尺寸:甲」)。
   const height = maxHeightToCss(maxHeightProp) ?? (pagination ? 'auto' : '400px')
+  // 列的搬移(2026-12-04 BL-084 + BL-029;data-table.spec.md「點得到的替代路徑」):開了列拖曳、有寫回回呼 = 每一列的 ⋯ 選單有搬移項。
+  // 沒傳 rowActions → DS 自動補一顆只有搬移項的 ⋯(模組層常數,身分穩定:rowActions 輸出快取以函式身分判斷);傳了 → 產品在自己的 ⋯ 裡放 DataTableRowMoveItems
+  const treeMove = enableRowDrag && !!onRowMove
+  const rowMoveEnabled = enableRowDrag && (!!onRowReorder || !!onRowMove)
+  const rowActions = rowActionsProp ?? (rowMoveEnabled ? autoRowMoveActions : undefined)
   // 主體的字:prop → I18nProvider `data-table` → DS 預設(lib/i18n/README.md「Fallback chain」;DataTableLabels 註解;函式鍵同一條路,BL-086)
   const { t } = useI18n()
   const tableLabels = React.useMemo<DataTableLabels>(() => resolveDataTableLabels(labelsProp, t), [labelsProp, t])
@@ -3656,7 +3780,7 @@ function DataTableInner<TData>(
       const hit = cache.map.get(row.id)
       const entry = hit && hit.original === row.original
         ? hit
-        : { original: row.original, el: <div key={row.id} className="flex items-center justify-end gap-2 [grid-area:1/1]">{rowActions!(row.original)}</div> }
+        : { original: row.original, el: <div key={row.id} className="flex items-center justify-end gap-2 [grid-area:1/1]"><DataTableRowIdContext.Provider value={row.id}>{rowActions!(row.original)}</DataTableRowIdContext.Provider></div> }
       next.set(row.id, entry)
       out.push(entry.el)
     }
@@ -4006,6 +4130,79 @@ function DataTableInner<TData>(
     rows.forEach(r => { if ((r.depth ?? 0) === 0) walk(r, '') })
     return { allRowIds: ids, parentMap: pmap }
   }, [rows])
+
+  // ── 樹狀搬移 + 點得到的替代路徑(2026-12-04,0.1.0-beta.160,BL-084 + BL-029;data-table.spec.md「樹狀搬移」「點得到的替代路徑」)──
+  // 指標拖曳(列的落點)與列選單(上移 / 下移 / 移到…)共用:樹、判斷、寫回、播報。純判斷住 ./lib/row-move.ts。
+  const rowTree = React.useMemo<RowTree>(() => buildRowTree(allRowIds, parentMap), [allRowIds, parentMap])
+  // 列名 = type: 'title' 欄這一列的值(同拖曳播報 describeDragItem,BL-085);表格沒有 title 欄 = 沒有名字
+  const rowNameOf = React.useCallback((id: string): string | undefined => {
+    const titleColumn = table.getAllLeafColumns().find((c) => (c.columnDef.meta as { type?: string } | undefined)?.type === 'title')
+    const title = titleColumn ? table.getCoreRowModel().rowsById[id]?.getValue(titleColumn.id) : undefined
+    return typeof title === 'string' && title !== '' ? title : undefined
+  }, [table])
+  // 判斷:結構(不是自己 / 子孫)由 DS 擋,其餘問產品的 canDropRow(不傳 = 可以)
+  const judgeRowMove = React.useCallback(
+    (sourceId: string, targetId: string, position: DataTableRowMovePosition) =>
+      isRowMoveStructurallyValid(rowTree, sourceId, targetId) && (canDropRow?.(sourceId, targetId, position) ?? true),
+    [rowTree, canDropRow],
+  )
+  // 搬完要念的那一句:新上層底下第幾項、共幾項;換了上層才帶上層(drag-announcements.ts DragOutcome.parent)
+  const rowMoveOutcome = React.useCallback((sourceId: string, targetId: string, position: DataTableRowMovePosition): DragOutcome | null => {
+    const landing = rowMoveLanding(rowTree, sourceId, targetId, position)
+    if (!landing) return null
+    const count = (rowTree.childrenOf.get(landing.parentId) ?? []).filter((id) => id !== sourceId).length + 1
+    const moved = landing.parentId !== rowTree.parentOf.get(sourceId)
+    return {
+      kind: 'row', name: rowNameOf(sourceId), position: landing.index + 1, count,
+      ...(moved ? { parent: landing.parentId === ROW_TREE_ROOT ? null : { name: rowNameOf(landing.parentId) } } : {}),
+    }
+  }, [rowTree, rowNameOf])
+  // 寫回:樹狀模式只呼叫 onRowMove;否則 onRowReorder(只有 before / after)
+  const writeRowMove = React.useCallback((sourceId: string, targetId: string, position: DataTableRowMovePosition) => {
+    if (onRowMove) onRowMove(sourceId, targetId, position)
+    else if (position !== 'inside') onRowReorder?.(sourceId, targetId, position)
+  }, [onRowMove, onRowReorder])
+  // 「移到…」對話框開著的那一列(null = 關著)
+  const [moveDialogRowId, setMoveDialogRowId] = React.useState<string | null>(null)
+  const announceMoved = drag.announceMoved
+  const rowMoveController = React.useMemo<RowMoveController | null>(() => {
+    if (!rowMoveEnabled) return null
+    const noop = () => {}
+    const off = (reason: string): RowMoveItemState => ({ disabled: true, disabledReason: reason, run: noop })
+    const commit = (sourceId: string, targetId: string, position: DataTableRowMovePosition) => {
+      const outcome = rowMoveOutcome(sourceId, targetId, position)
+      writeRowMove(sourceId, targetId, position)
+      if (outcome) announceMoved(outcome)
+    }
+    // 上移 / 下移 = 同一層前一列之前 / 後一列之後;排序中、已在最前 / 最後、判斷回呼不允許 → 停用帶原因
+    const step = (id: string, direction: 'up' | 'down'): RowMoveItemState => {
+      if (dragDisabled) return off(tableLabels.moveRowSorted)
+      const target = rowSiblingStep(rowTree, id, direction)
+      if (!target) return off(direction === 'up' ? tableLabels.moveRowAtFirst : tableLabels.moveRowAtLast)
+      if (treeMove && !judgeRowMove(id, target.targetId, target.position)) return off(tableLabels.moveRowNotAllowed)
+      return { disabled: false, run: () => commit(id, target.targetId, target.position) }
+    }
+    // 能搬的列 = 有把手的列:最上層,或開了 enableSubRowDrag 的子列
+    const canMove = (id: string) => {
+      const parentId = rowTree.parentOf.get(id)
+      return parentId !== undefined && (parentId === ROW_TREE_ROOT || enableSubRowDrag)
+    }
+    return {
+      canMove,
+      labels: { rowMoreActions: tableLabels.rowMoreActions, moveRowUp: tableLabels.moveRowUp, moveRowDown: tableLabels.moveRowDown, moveRowTo: tableLabels.moveRowTo },
+      itemsFor: (id) => {
+        if (!canMove(id)) return null
+        const items = { up: step(id, 'up'), down: step(id, 'down') }
+        if (!treeMove) return items
+        const moveTo = dragDisabled
+          ? off(tableLabels.moveRowSorted)
+          : rowMoveParentCandidates(rowTree, allRowIds, id, judgeRowMove).length === 0
+            ? off(tableLabels.moveRowNoTarget)
+            : { disabled: false, run: () => setMoveDialogRowId(id) }
+        return { ...items, moveTo }
+      },
+    }
+  }, [rowMoveEnabled, treeMove, enableSubRowDrag, dragDisabled, rowTree, allRowIds, judgeRowMove, rowMoveOutcome, writeRowMove, announceMoved, tableLabels])
 
   // active drag state(state for invalid signal re-render;ref for fast lookup in collisionDetection)
 
@@ -5104,13 +5301,14 @@ function DataTableInner<TData>(
 
   // 2026-05-06 v14.4 Notion blue line drop indicator(column reorder visual canonical)
   // 必須宣告在 renderHeaderRow 之前(closure 引用,避 minified bundler TDZ false-positive)
-  const [dropIndicator, setDropIndicator] = React.useState<{ id: string; side: 'before' | 'after'; type: 'row' | 'column' } | null>(null)
+  // side 'inside' 只在樹狀搬移(onRowMove)出現:放進那一列底下(2026-12-04 BL-084)
+  const [dropIndicator, setDropIndicator] = React.useState<{ id: string; side: DataTableRowMovePosition; type: 'row' | 'column' } | null>(null)
   // 2026-07-05 D3 perf fix:shallow-compare setter — drag 中每次 over 變更 handleDragOver 都
   // set 全新 object,即使 id/side/type 沒變也觸發整個 DataTableInner 重渲(全 visible rows +
   // cells + header)。值相同 → 回傳 prev reference 讓 React bail out(對齊檔內 invalidRef guard
   // pattern;`setDropIndicator(null)` 自帶 Object.is bail out 不需經此)。
   const setDropIndicatorIfChanged = React.useCallback(
-    (next: { id: string; side: 'before' | 'after'; type: 'row' | 'column' }) => {
+    (next: { id: string; side: DataTableRowMovePosition; type: 'row' | 'column' }) => {
       setDropIndicator((prev) =>
         prev && prev.id === next.id && prev.side === next.side && prev.type === next.type ? prev : next,
       )
@@ -5168,7 +5366,7 @@ function DataTableInner<TData>(
           // as long as headers count consistent;column reorder/hide 整 row reflow 自然觸發 React reconcile)。
           // disabled=true 時仍 call hook 不啟動 listeners。
           const isDraggable = enableColumnReorder && !isLocked && !isSystem
-          const indicatorSide = dropIndicator?.type === 'column' && dropIndicator.id === colId ? dropIndicator.side : null
+          const indicatorSide = dropIndicator?.type === 'column' && dropIndicator.id === colId && dropIndicator.side !== 'inside' ? dropIndicator.side : null
           return (
             <DraggableHeaderCell
               key={h.id}
@@ -5224,6 +5422,8 @@ function DataTableInner<TData>(
     middleAligned,
     // 2026-12-04 BL-168 (9):逐列對齊的產品訊號(rowVerticalAlign 讀它;函式換了 = 宣告可能變了,列要重畫)
     getRowHasExtraContent,
+    // 2026-12-04 BL-084:子列有沒有把手(showDragHandle 讀它)
+    enableSubRowDrag,
   ]
   // 診斷(閘設 window.__dtRowRenderStats 才計):記 epoch 是被哪一個依賴換掉的
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
@@ -5366,8 +5566,8 @@ function DataTableInner<TData>(
     }
     const renderRowFresh = (row: typeof rows[number], idx: number, opts?: { virtual?: boolean; start?: number; isLast?: boolean }) => {
       const showBorder = bordered !== false ? !opts?.isLast : true
-      // L4 row drag v2:nested rows 也可拖(配合 cross-parent collisionDetection 過濾)
-      // sub-rows: depth>0 也各自掛 useDraggable/useDroppable,但 collisionDetection 只接受 same-parent over
+      // 子列也各自掛 useDraggable/useDroppable;把手只看 showDragHandle(子列要 enableSubRowDrag),
+      // 落點由 rowDropCollisionDetection 判:沒有 onRowMove = 只接受同一層,有 = 判斷回呼 + 結構(自己 / 子孫 / 原位)
       const isThisRowDragging = enableRowDrag && activeDragId === row.id
       const dragRowWrap = enableRowDrag
 
@@ -5380,10 +5580,10 @@ function DataTableInner<TData>(
       const rowTopAligned = !rowMiddle
 
       // L4 row drag:handle absolute 貼齊 row 左 border(Jira canonical),不佔 column 空間。
-      // 只在 primary region + depth===0 render — primary 永遠 = center(v15.4 撤銷「left 優先」,
+      // 只在 primary region render — primary 永遠 = center(v15.4 撤銷「left 優先」,
       // 見上方 isPrimaryRegion 註解);RowDragHandle 內部再用 ctx.role === 'primary' 守門避免
-      // mirror region 重複 render。
-      const showDragHandle = enableRowDrag && (row.depth ?? 0) === 0 && isPrimaryRegion
+      // mirror region 重複 render。子列(depth > 0)只有開了 enableSubRowDrag 才有把手(2026-12-04 BL-084;之前恆為只有最上層)。
+      const showDragHandle = enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion
       // v15.2 SSOT 對齊 TreeView:drag 期間 suppress 全表 hover state
       // (user directive:drag 時 row 不應 hover / drag button 不應出現(轉述))
       const anyDragActive = activeDragId != null
@@ -5448,6 +5648,8 @@ function DataTableInner<TData>(
             // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
             'data-[hovered]:bg-neutral-hover',
             extra?.isDragging && 'bg-neutral-hover',
+            // 樹狀搬移「放進去」的落點(2026-12-04 BL-084):整列 drop-target 底色,TreeView 同一支(lib/drag-visual.ts dropIndicatorInside;排在其他底色之後)
+            dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'inside' && dropIndicatorInside,
             // **v15.3.1**:不變 cursor(對齊 Material / Carbon / Polaris / Notion canonical)。
             // 整列可拖的 affordance 由可見的 RowDragHandle Button 提供,不靠 cursor 暗示。
             // 之前 cursor-grab → drag 中 user 看到 cursor 變化反而干擾 indicator+ghost 的視覺焦點。
@@ -5480,7 +5682,8 @@ function DataTableInner<TData>(
             // 操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);靠上 / 置中跟著整列。
             // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。
             <div data-row-actions="" role={spreadsheetMode ? 'gridcell' : 'cell'} className={cn('flex justify-end shrink-0 gap-2 flex-1', rowTopAligned ? 'items-start' : 'items-center', fieldDisplayTextClass(size))} style={cellPadding}>
-              <span className={cn(FIRST_LINE_SLOT, 'gap-2')}>{rowActions!(row.original)}</span>
+              {/* 列 id 交給 rowActions 裡的 DataTableRowMoveItems / DS 自動補的 ⋯(rowActions 只收 row.original) */}
+              <span className={cn(FIRST_LINE_SLOT, 'gap-2')}><DataTableRowIdContext.Provider value={row.id}>{rowActions!(row.original)}</DataTableRowIdContext.Provider></span>
             </div>
           )}
           {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'after' && (
@@ -5494,8 +5697,8 @@ function DataTableInner<TData>(
         return (
           <SortableRowProvider key={row.id} id={row.id} disabled={dragDisabled} role={regionRole} isDragging={isThisRowDragging}>
             {(ctx) => baseRowDiv({
-              // primary 掛 useDraggable+useDroppable 合成 ref;mirror 只掛 useDroppable ref
-              // (v15.4 split — mirror 不進 drag source store,isDragging 走 useDndContext 同步)
+              // primary 掛 useDraggable+useDroppable 合成 ref;mirror 的 ref 是空函式
+              // (v15.4 split + 2026-12-04 — mirror 不進 dnd-kit 任何 store,isDragging 由父層傳)
               ref: ctx.setNodeRef,
               style: ctx.style,
               isDragging: ctx.isDragging,
@@ -6315,7 +6518,18 @@ function DataTableInner<TData>(
   // 閘:scripts/data-table-invariants.mjs G1–G7。詳 packages/design-system/ds-canonical/references/drag-canonical.md「Collision canonical」。
   // 拖影的複製品(DragOverlay 裡那一層);落點判定靠它認出 dnd-kit 包在外面的定位層
   const dragGhostRef = React.useRef<HTMLDivElement | null>(null)
-  const sameParentCollisionDetection: CollisionDetection = React.useCallback((args) => {
+  // 樹狀搬移(onRowMove;2026-12-04 BL-084):落點列照上面同一套找,只把「同一層」那道過濾換成「指標在那一列的哪一段 + 判斷回呼」
+  // (rowDropOnRow;判斷 / 子孫 / 原位都在 ./lib/row-move.ts),算好的位置放進 collision 的 data.position,拖曳中與放下時讀它。
+  // 這支回呼身分要穩定(DndContext 的 collisionDetection),最新的樹 / 判斷 / 展開狀態經 ref 讀(同 drag-announcements.ts argsRef)。
+  const treeDropRef = React.useRef<TreeDropContext>({ treeMove: false, rowTree, judgeRowMove, expandedWithChildren: () => false })
+  treeDropRef.current = {
+    treeMove, rowTree, judgeRowMove,
+    expandedWithChildren: (id) => {
+      const r = table.getRowModel().rowsById[id]
+      return !!r && r.getIsExpanded() && r.subRows.length > 0
+    },
+  }
+  const rowDropCollisionDetection: CollisionDetection = React.useCallback((args) => {
     const activeId = args.active?.id != null ? String(args.active.id) : null
     if (!activeId) {
       const pointer = pointerWithin(args)
@@ -6346,12 +6560,18 @@ function DataTableInner<TData>(
       row = row.parentElement?.closest<HTMLElement>('[role="row"][data-sortable-row-id]') ?? null
     }
     const rowId = row?.dataset.sortableRowId
-    if (!rowId || rowId === activeId) return [] // 被拖的那一列(還在原位)→ 不重排
-    const rowParent = parentMap.get(rowId)
-    if (rowParent === undefined || rowParent !== activeParent) return [] // 不同層不能放
+    if (!row || !rowId || rowId === activeId) return [] // 被拖的那一列(還在原位)→ 不重排
     // 還沒註冊成 droppable(剛掛上的列、被停用的列)→ 這一格先當沒有落點
     const cont = args.droppableContainers.find((c) => String(c.id) === rowId)
-    return cont ? [{ id: cont.id, data: { droppableContainer: cont, value: 0 } }] : []
+    if (!cont) return []
+    const tree = treeDropRef.current
+    if (tree.treeMove) {
+      const position = rowDropOnRow(row, cursor.y, activeId, rowId, tree)
+      return position ? [{ id: cont.id, data: { droppableContainer: cont, value: 0, position } }] : []
+    }
+    const rowParent = parentMap.get(rowId)
+    if (rowParent === undefined || rowParent !== activeParent) return [] // 不同層不能放
+    return [{ id: cont.id, data: { droppableContainer: cont, value: 0 } }]
   }, [parentMap])
 
   // 2026-05-06 v10 DragOverlay canonical:drag start 時 snapshot source row outerHTML(strip
@@ -6419,7 +6639,22 @@ function DataTableInner<TData>(
   // SSOT helpers `isReorderNoop` + `reconstructFullRowGhost` 已搬到 `lib/drag-visual.ts`
   // —— TreeView / DataTable row / DataTable column drag 三處 consumer 共享同一 invariant。
 
-  const handleDragOver = React.useCallback((e: { active: { id: string | number; data?: { current?: { type?: 'row' | 'column' } } }; over: { id: string | number } | null }) => {
+  // 樹狀搬移(onRowMove;2026-12-04 BL-084)的落點 → { 目標列, 位置 }(拖曳中畫線與放下共用一份):
+  // 指標拖曳 = 落點判定算好、跟著 collision 帶來的位置(rowDropCollisionDetection);鍵盤拖曳沒有指標座標,落點判定只留同一層的列 →
+  // 同一層的前 / 後(同下方只能同一層重排的算法),照樣問判斷回呼。
+  const resolveTreeRowDrop = React.useCallback((sourceId: string, targetId: string, collisions: Parameters<typeof treeDropFromCollisions>[0]): { id: string; position: DataTableRowMovePosition } | null => {
+    const fromPointer = treeDropFromCollisions(collisions)
+    if (fromPointer) return fromPointer.id === targetId ? fromPointer : null
+    const siblings = rowTree.childrenOf.get(rowTree.parentOf.get(sourceId) ?? ROW_TREE_ROOT) ?? []
+    const from = siblings.indexOf(sourceId)
+    const to = siblings.indexOf(targetId)
+    if (from === -1 || to === -1) return null
+    const position: 'before' | 'after' = from < to ? 'after' : 'before'
+    if (isReorderNoop(from, to, position) || !judgeRowMove(sourceId, targetId, position)) return null
+    return { id: targetId, position }
+  }, [rowTree, judgeRowMove])
+
+  const handleDragOver = React.useCallback((e: { active: { id: string | number; data?: { current?: { type?: 'row' | 'column' } } }; over: { id: string | number } | null; collisions?: Parameters<typeof treeDropFromCollisions>[0] }) => {
     const { active, over } = e
     if (!active) return
     if (!over) {
@@ -6442,6 +6677,10 @@ function DataTableInner<TData>(
       // **v15.3 noop suppress**:drop position 等同原位 → 不顯 indicator(對齊 handleDragEnd noop guard)
       if (isReorderNoop(activeIdx, overIdx, side)) { setDropIndicator(null); return }
       setDropIndicatorIfChanged({ id: String(over.id), side, type: 'column' })
+    } else if (treeMove) {
+      const drop = resolveTreeRowDrop(String(active.id), String(over.id), e.collisions)
+      if (!drop) { setDropIndicator(null); return }
+      setDropIndicatorIfChanged({ id: drop.id, side: drop.position, type: 'row' })
     } else {
       // Row drag — 用 allRowIds 算位置(只 same-parent siblings,跨 parent collisionDetection 已過濾)
       const activeIdx = allRowIds.indexOf(String(active.id))
@@ -6451,7 +6690,14 @@ function DataTableInner<TData>(
       if (isReorderNoop(activeIdx, overIdx, side)) { setDropIndicator(null); return }
       setDropIndicatorIfChanged({ id: String(over.id), side, type: 'row' })
     }
-  }, [allRowIds, setDropIndicatorIfChanged])
+  }, [allRowIds, setDropIndicatorIfChanged, treeMove, resolveTreeRowDrop])
+
+  // 樹狀搬移:指標在同一列裡換段(上 / 中 / 下)時 over 不變、onDragOver 不會再觸發 → 每次移動都照落點判定重畫
+  // (值沒變時 setDropIndicatorIfChanged 回傳原物件,不重畫)。只能同一層重排的表不掛這支。
+  const handleDragMove = React.useCallback((e: DragMoveEvent) => {
+    if ((e.active.data?.current as { type?: 'row' | 'column' } | undefined)?.type === 'column') return
+    handleDragOver(e)
+  }, [handleDragOver])
 
   const handleDragCancel = React.useCallback(() => {
     setActiveDragId(null)
@@ -6547,6 +6793,15 @@ function DataTableInner<TData>(
       return
     }
 
+    // 樹狀搬移(onRowMove):位置同拖曳中畫的那一條(resolveTreeRowDrop),播報帶新上層(rowMoveOutcome)
+    if (treeMove) {
+      const drop = resolveTreeRowDrop(sourceId, targetId, e.collisions)
+      if (!drop) return
+      reorderOutcomeRef.current = rowMoveOutcome(sourceId, drop.id, drop.position)
+      onRowMove?.(sourceId, drop.id, drop.position)
+      return
+    }
+
     // Row reorder(原邏輯)
     if (parentMap.get(sourceId) !== parentMap.get(targetId)) return
     const parentId = parentMap.get(sourceId)
@@ -6559,10 +6814,10 @@ function DataTableInner<TData>(
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
     reorderOutcomeRef.current = { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length }
     onRowReorder?.(sourceId, targetId, position)
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem])
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
-  // 只保留 column id(避免 over 觸發 row);drag row 走 sameParent canonical。
+  // 只保留 column id(避免 over 觸發 row);drag row 走 rowDropCollisionDetection。
   // v14.8:換 pointerWithin + rectIntersection composite(對齊 dnd-kit official canonical)
   // 解 user 報:ghost 出來但 indicator 沒 / 不能 reorder(轉述)snap-back 同類問題。
   const dndCollisionDetection: CollisionDetection = React.useCallback((args) => {
@@ -6576,8 +6831,8 @@ function DataTableInner<TData>(
       const pointer = pointerWithin(filteredArgs)
       return pointer.length > 0 ? pointer : rectIntersection(filteredArgs)
     }
-    return sameParentCollisionDetection(args)
-  }, [sameParentCollisionDetection])
+    return rowDropCollisionDetection(args)
+  }, [rowDropCollisionDetection])
 
   // ── L5 分頁列(2026-07-06,詳 data-table.spec.md「L5:分頁」段)────────────────
   // 間距 tight = layoutSpace spec 規則 3「跨範疇 functional 交互」;頁碼靠右(shadcn justify-end /
@@ -6624,9 +6879,12 @@ function DataTableInner<TData>(
 
   const wrapWithDnd = (content: React.ReactNode): React.ReactNode => {
     // 格子裡的字(切換、編輯{欄名})經 context 交給格子(cell-registry.tsx DataTableCellLabels;BL-087)
+    // 列的搬移項(rowActions 裡的 DataTableRowMoveItems / DS 自動補的 ⋯)經 context 讀這張表的判斷與寫回(BL-084 + BL-029)
     const node = (
       <DataTableCellLayoutContext.Provider value={cellLayout}>
-        <DataTableCellLabelsContext.Provider value={tableLabels}>{content}</DataTableCellLabelsContext.Provider>
+        <DataTableRowMoveControllerContext.Provider value={rowMoveController}>
+          <DataTableCellLabelsContext.Provider value={tableLabels}>{content}</DataTableCellLabelsContext.Provider>
+        </DataTableRowMoveControllerContext.Provider>
       </DataTableCellLayoutContext.Provider>
     )
     if (!enableRowDrag && !enableColumnReorder) return node
@@ -6639,7 +6897,7 @@ function DataTableInner<TData>(
         // v15.8 想用它解「虛擬列的矩形不對」,但 `Always` 只改**多常量**,不改**怎麼量**:dnd-kit 預設量法扣掉列自己的
         // transform(`getTransformAgnosticClientRect`,@dnd-kit/core 6.3.1 core.esm.js:646-650),虛擬列的位置正是 transform,
         // 量幾次都疊在內容最頂那一列。所以列的落點根本不讀 dnd-kit 的矩形,改問瀏覽器指標底下是哪一列
-        // (`sameParentCollisionDetection` 註解,2026-12-02 BL-177),量測策略與列的落點無關;
+        // (`rowDropCollisionDetection` 註解,2026-12-02 BL-177),量測策略與列的落點無關;
         // 量法(`measuring`)也維持預設,不換成不扣 transform 的量法(見同一段註解)。閘:`scripts/data-table-scroll-cost.mjs`。
         collisionDetection={dndCollisionDetection}
         // **v15.11 Ghost-cursor SSOT 復活**:
@@ -6647,13 +6905,14 @@ function DataTableInner<TData>(
         //   保證「ghost 跟 cursor 維持初始 mousedown 時的相對位置」(M17 SSOT idea)。
         //   v15.7 → v15.8 撤回原因是 `rectIntersection` collision 用 transform 後的
         //   active.rect 找不到 over → 拖不動。列的落點現在只問瀏覽器指標底下是哪一列
-        //   (`sameParentCollisionDetection`,不讀 active.rect),modifier 偏移 transform 不影響
+        //   (`rowDropCollisionDetection`,不讀 active.rect),modifier 偏移 transform 不影響
         //   列的落點,可安全再用。
         // - 三 drag scenario(row / column / TreeView)現在都 ghost-跟-cursor 對齊,
         //   user directive:ghost-cursor SSOT(轉述)一致。
         modifiers={[snapToCursorModifier]}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
+        onDragMove={treeMove ? handleDragMove : undefined}
         onDragCancel={handleDragCancel}
         onDragEnd={handleDragEnd}
         // 繁中播報 + 誠實回報結果(C1/B2 修,2026-09-07)。
@@ -6670,6 +6929,24 @@ function DataTableInner<TData>(
         <DataTableOverlayHostCtx.Provider value={overlayHost}>{node}</DataTableOverlayHostCtx.Provider>
         {/* 拖曳播報的 polite 區域(sr-only;lib/drag-announcements.ts useDragAccessibility)—— 沒渲染 = 整趟拖曳無聲 */}
         {drag.liveRegion}
+        {/* 列選單「移到…」的對話框(樹狀模式;portal 出去,不佔版面) */}
+        {treeMove && (
+          <DataTableRowMoveDialog
+            sourceId={moveDialogRowId}
+            onClose={() => setMoveDialogRowId(null)}
+            tree={rowTree}
+            orderedIds={allRowIds}
+            nameOf={rowNameOf}
+            unnamed={(id) => tableLabels.moveRowUnnamed(allRowIds.indexOf(id) + 1)}
+            canDrop={judgeRowMove}
+            onMove={(sourceId, targetId, position) => {
+              const outcome = rowMoveOutcome(sourceId, targetId, position)
+              writeRowMove(sourceId, targetId, position)
+              if (outcome) drag.announceMoved(outcome)
+            }}
+            labels={tableLabels}
+          />
+        )}
         {/* DragOverlay 就地渲染(dnd-kit 的 `<DragOverlay>` 不是 portal:@dnd-kit/core `const DragOverlay` 沒有 createPortal)—— row 跟 column
             都用同一個 overlay state(dragOverlayHtml / dragOverlayWidth),onDragStart 依 type 截不同 source DOM 寫入 state。
             拖曳影像 `999`(= dnd-kit 預設,寫明;與 TreeView 同一列):全 DS 層級表的「拖曳影像」列。表格的祖先都不形成疊放脈絡時才跟整頁比、
@@ -6678,7 +6955,7 @@ function DataTableInner<TData>(
         <DragOverlay dropAnimation={null} zIndex={999}>
           {dragOverlayHtml ? (
             <div
-              // 列的落點判定(sameParentCollisionDetection)靠這個節點認出拖影、略過它;不加任何屬性或樣式,長相不變
+              // 列的落點判定(rowDropCollisionDetection)靠這個節點認出拖影、略過它;不加任何屬性或樣式,長相不變
               ref={dragGhostRef}
               // 2026-09-07 C5:overlay 是**純視覺** ghost,內容是 source 的 outerHTML 完整複製 ——
               // 連 `role="row"` / `role="columnheader"` / `aria-*` / id 一起複製。不藏起來的話,

@@ -77,8 +77,12 @@ header `scrollWidth` 915 = body 900 + padding 15,兩邊捲動範圍都是 397,�
   其 activator 是 header cell,落在其他 header 矩形內,故 `over` 解得出。**`KeyboardSensor` 不得移除。**
 - **待補(backlog)**:(a) [WCAG 2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
   要求拖曳功能須有「單指標、不需拖曳」的替代路徑,規範自身舉的例子即清單重排的「上移／下移」控制項;
-  DataTable 與 TreeView 目前皆無此路徑。落地形式已定(該列 `rowActions` overflow 選單多兩個項目,
-  樣式沿用既有 menu,無新 token),僅 API 歸屬(DS 於 `enableRowDrag` 時自動注入 vs consumer 自加)待定(BL-029)。
+  DataTable 與 TreeView 原本皆無此路徑。落地形式(該列 `rowActions` overflow 選單多兩個項目,
+  樣式沿用既有 menu,無新 token)與 API 歸屬(BL-029)2026-12-04 定案,見下一句。
+  **狀態(2026-12-04,0.1.0-beta.160,BL-084 + BL-029):DataTable 已修、TreeView 仍缺。** DataTable 兩種都有:
+  有 `rowActions` 時產品在自己的 ⋯ 放公開元件 `DataTableRowMoveItems`,沒有時 DS 自動補一顆只有搬移項的 ⋯;
+  項目「上移 / 下移」,樹狀模式(`onRowMove`)另有「移到…」,停用一律帶原因 —— 規格住 `./data-table.spec.md` Row drag
+  「點得到的替代路徑」。TreeView 的單指標路徑未做(TreeView 沒有列選單,形式另議),本條 (a) 只剩 TreeView 那一半。
   (b) 是否採用 TreeView 的 `Cmd/Ctrl+Shift+方向鍵`(`tree-view.spec.md:453-456`)作為加速器,研究中。
 - **拖曳播報(已有,不是待補)**:列與欄位拖曳的螢幕閱讀器播報走全 DS 共用的 `../../lib/drag-announcements.ts` `useDragAccessibility`
   (`role="status"` + `aria-live="polite"` 的 sr-only 區域;`data-table.tsx` 渲染 `drag.liveRegion`,TreeView 同一支,

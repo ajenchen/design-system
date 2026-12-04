@@ -146,13 +146,21 @@ try {
     + 'if(/first-line-matrix/.test(rhq)&&/"standardRowHeight"/.test(rhq)){var sxs=document.createElement("style");'
     + 'var sx14=/"maxHeight"/.test(rhq)||(/"hug":false/.test(rhq)&&/"standardRowHeight":56/.test(rhq)&&/"rowCount":3/.test(rhq));'
     + 'sxs.textContent=/c_inner/.test(rhq)?"[data-first-line-inner] [data-table-size]{--table-standard-row:unset!important}"'
-    + ':/"drag":true/.test(rhq)?"[data-table-size]:not([data-data-table-outer]){--table-standard-row:initial!important}"'
+    // ⑱ 從 2026-12-04(BL-084)起要連影子列自己的行內 min-height 一起拿掉:影子多區分支改成淺拷貝主區那一列後,列上的 min-height(三區等高寫在列上的那個)
+    //   跟著進影子,只拿掉外殼的 x 時格子縮成 39、列仍被 min-height 撐在 56,量不出來(探針實測:只拿掉 x → 影子 56;x + min-height 都拿掉 → 40)。
+    + ':/"drag":true/.test(rhq)?"[data-table-size]:not([data-data-table-outer]){--table-standard-row:initial!important}[data-table-size]:not([data-data-table-outer]) [role=row]{min-height:0!important}"'
     + ':sx14?"[data-data-table-outer]{--table-standard-row:initial!important}":"";'
     // ㉖(2026-12-02,I50「每一格第一行中線」;fable-r7/framing-i50.md 第 4 節):第一行夾具裡傳了 x 的組合,每一格的直接子元素往下推 1px
     //   (translate,不動版面、不改定位方式)= 第一行往下掉 1px → I50 六組「每一格第一行中線」必紅、不是儀器失效(判定在下方「㉖ 的判定」)。
     //   舊量法(字面盒、期望值不扣分隔線)在字面盒不對稱的字型(CI)下會漏報這 1px:固定列 −1 + 1 = 0、跟內容長 −0.5 + 1 = +0.5 踩線過。
     + 'sxs.textContent+="[data-first-line-fixture] :is([role=cell],[role=gridcell])>*{translate:0 1px!important}";'
     + 'document.head.appendChild(sxs)}'
+    // ㉙(2026-12-04,I50「拖曳影子:影子列高 = 被拖那一列」;BL-084):只打第一行夾具裡開了拖曳、沒傳 x 的組合(sm / lg;⑱ 打的是傳了 x 的組),
+    //   影子裡的列當作沒帶 data-row-hug-divider(格子下內距不少那 1px)= BL-084 前影子多區分支的樣子(外殼另起一個 div、只抄 className,
+    //   列的屬性全丟;有了 DS 自動補的 ⋯ 欄後每一張可拖的表都走這條)→ sm / lg 兩組必紅在「影子 33 / 49」、不是儀器失效。
+    //   修前 build(build-storybook#4)實跑同一組就是 32 / 33、48 / 49;歸因探針:影子列逐一拿掉屬性,只有拿掉 data-row-hug-divider 會變高。
+    + 'if(/first-line-matrix/.test(rhq)&&/"drag":true/.test(rhq)&&!/"standardRowHeight"/.test(rhq)){var dhd=document.createElement("style");'
+    + 'dhd.textContent="[data-table-size]:not([data-data-table-outer]) [data-row-hug-divider]{--table-cell-pb:var(--table-cell-py)!important}";document.head.appendChild(dhd)}'
     + '</script>'
   const iframeHtml = join(copy, 'iframe.html')
   const html = readFileSync(iframeHtml, 'utf8')
@@ -208,6 +216,49 @@ try {
     + 'Document.prototype.elementsFromPoint=function(){var g=[].some.call(document.querySelectorAll("[aria-hidden=\\"true\\"]"),function(el){return el.querySelector(":scope > [role=\\"row\\"]")&&!el.closest("[data-data-table-outer]")});'
     + 'return g?[]:efp25.apply(this,arguments)}}</script>'
   writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_25))
+  // ㉘(2026-12-04,T1–T8;BL-084 樹狀搬移 + BL-029 點得到的替代路徑,派工單「每條都要有兩面對照組(弄壞會紅且指名,還原會綠)」):
+  //   (a) 建置複本的 JS 裡,isRowInSubtree(lib/row-move.ts)往上走的那一步(`X=Y.parentOf.get(X)}return!1}`)改成直接停 = 子孫判斷只認自己
+  //       → T4「拖到自己的子任務」有落點、T6「量測頁 SHOP-101 的上層下拉」多出三個子任務,都紅(不是儀器失效)。打中 0 處 = meta-test 無效。
+  //   其餘依網址的 bl084=<趟名> 只打那一趟(閘每一趟網址帶自己的標記;同一則範例的對照組不受影響):
+  //   (b) T1on:把手一律藏起來 = 開了子列把手、子任務沒有把手;(c) T1off:滑過子任務時冒出一顆它的把手 = 沒開開關、子任務卻有把手;
+  //   (d) T2in:拖曳中的放開被吞、改送 Esc = 放進去沒有寫回;(e) T5move:按「移動」改成按「取消」= 選單路徑沒有寫回;
+  //   (f) T6judge:「上層」下拉多塞一個子任務 = 判斷回呼擋下的上層出現在清單(同 ⑤ 的塞選項寫法);
+  //   (g) T7:第一個子任務的「上移」拿掉停用與原因 = 不能移的項目可以按、也沒有原因。判定在下方「㉘ 的判定」。
+  //   (h) 建置複本的 JS 裡,把手「被浮層擋住」的選擇器(data-table.tsx BLOCKED_TREE_SELECTOR)改回只認 `[inert]` = 修前的樣子
+  //       → T8「移到…」(模態對話框,設的是 aria-hidden)開著時把手照畫,紅(不是儀器失效);T8 對照組照綠。打中 0 處 = meta-test 無效。
+  const SUBTREE_RE = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\.parentOf\.get\(\1\)\}return!1\}/g
+  let subtreeHits = 0
+  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
+    const p = join(copy, 'assets', f)
+    const text = readFileSync(p, 'utf8')
+    const hits = text.match(SUBTREE_RE)?.length ?? 0
+    if (hits) { writeFileSync(p, text.replace(SUBTREE_RE, '$1=void 0}return!1}')); subtreeHits += hits }
+  }
+  if (subtreeHits === 0) { console.error('✗ 建置裡找不到 isRowInSubtree 往上走的那一步(壓縮後的寫法變了?)—— ㉘ (a) 打不到,meta-test 無效'); process.exit(1) }
+  const BLOCKED_RE = /(['"`])\[inert\],\[aria-hidden=\\?"true\\?"\]\1/g
+  let blockedHits = 0
+  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
+    const p = join(copy, 'assets', f)
+    const text = readFileSync(p, 'utf8')
+    const hits = text.match(BLOCKED_RE)?.length ?? 0
+    if (hits) { writeFileSync(p, text.replace(BLOCKED_RE, '$1[inert]$1')); blockedHits += hits }
+  }
+  if (blockedHits === 0) { console.error('✗ 建置裡找不到把手「被浮層擋住」的選擇器 [inert],[aria-hidden="true"](改名或改寫法了?)—— ㉘ (h) 打不到,meta-test 無效'); process.exit(1) }
+  const INJECT_28 = '<script>(function(){var q=decodeURIComponent(location.search);'
+    + 'var ghost=function(){return[].some.call(document.querySelectorAll("[aria-hidden=\\"true\\"]"),function(el){return el.querySelector(":scope > [role=\\"row\\"]")&&!el.closest("[data-data-table-outer]")})};'
+    + 'if(/bl084=T1on(&|$)/.test(q)){var s=document.createElement("style");s.textContent="[data-hover-row-index]{display:none!important}";document.head.appendChild(s)}'
+    + 'if(/bl084=T1off(&|$)/.test(q))document.addEventListener("pointermove",function(e){var r=e.target&&e.target.closest&&e.target.closest("[role=\\"row\\"][data-sortable-row-id=\\"task-1-1\\"]");if(!r||document.querySelector("[data-t28-handle]"))return;'
+    + 'var d=document.createElement("div");d.setAttribute("data-hover-row-index",r.getAttribute("data-row-index"));d.setAttribute("data-t28-handle","");d.style.cssText="position:fixed;left:0;top:0;width:12px;height:12px";document.body.appendChild(d)},true);'
+    + 'if(/bl084=T2in(&|$)/.test(q))["pointerup","mouseup"].forEach(function(n){window.addEventListener(n,function(e){if(!ghost())return;e.stopImmediatePropagation();'
+    + 'if(n==="pointerup")document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",code:"Escape",bubbles:true}))},true)});'
+    + 'if(/bl084=T5move(&|$)/.test(q))window.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest("[data-row-move-submit]");if(!b)return;e.stopImmediatePropagation();e.preventDefault();'
+    + 'var d=b.closest("[data-row-move-dialog]");var c=d&&[].slice.call(d.querySelectorAll("button")).filter(function(x){return x.textContent.trim()==="取消"})[0];if(c)c.click()},true);'
+    + 'if(/bl084=T6judge(&|$)/.test(q))new MutationObserver(function(){document.querySelectorAll("[role=\\"listbox\\"]").forEach(function(lb){var o=[].slice.call(lb.querySelectorAll("[role=\\"option\\"]"));'
+    + 'if(!o.length||lb.querySelector("[data-t28-option]")||o[0].textContent.trim().indexOf("沒有上層")!==0)return;var c=o[0].cloneNode(false);c.setAttribute("data-t28-option","");c.textContent="設計付款方式選單";o[0].parentNode.appendChild(c)})}).observe(document.documentElement,{childList:true,subtree:true});'
+    + 'if(/bl084=T7(&|$)/.test(q))new MutationObserver(function(){document.querySelectorAll("[role=\\"menu\\"] [data-row-move-item=\\"up\\"][aria-disabled=\\"true\\"]").forEach(function(el){el.removeAttribute("aria-disabled");el.removeAttribute("data-disabled");el.removeAttribute("aria-describedby")})})'
+    + '.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-disabled"]})'
+    + '})()</script>'
+  writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_28))
   resignBuildManifest(copy)
   const { status: code, text } = runGate([`--build=${copy}`])
   if (code === 0) { console.error('✗ 注入違規後 gate 未 FAIL(I6 font detection 失效)'); ok = false }
@@ -235,7 +286,7 @@ try {
   else if (!/✗ I50 \| md x=56\(合成前的固定表\):生效標準列高 = 56/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「生效標準列高」那條沒有紅 —— 不能證明 standardRowHeight 沒生效會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 虛擬捲動估計值 = x/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「虛擬捲動估計值」那條沒有紅 —— 不能證明估計值跟著 x 會被量到\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 格子裡的表格\(外層 x=56、內層沒傳\):內層列高 = 40/.test(text)) { console.error('✗ 內層表格改成繼承外層後 I50「內層列高 = 40」那條沒有紅 —— 不能證明巢狀表格吃到外層 x 會被抓\n' + text.slice(-1500)); ok = false }
-  else if (!/✗ I50 \| 拖曳影子\(合成前的固定表 x=56\):影子列高 = 被拖那一列/.test(text)) { console.error('✗ 影子外殼拿不到 x 後 I50「影子列高 = 被拖那一列」那條沒有紅 —— 不能證明影子不跟 x 會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I50 \| 拖曳影子\(合成前的固定表 x=56\):影子列高 = 被拖那一列/.test(text)) { console.error('✗ 影子外殼拿不到 x(影子列也沒有自己的行內 min-height)後 I50「影子列高 = 被拖那一列」那條沒有紅 —— 不能證明影子不跟 x 會被抓\n' + text.slice(-1500)); ok = false }
   else if (!['sm', 'md', 'lg'].every((g) => text.split('\n').some((l) => l.startsWith(`✗ I14 | ${g} 自訂字 / 圖示 + 字:每一列框高`) && !l.includes('儀器失效')))) { console.error('✗ ㉗ 每一列釘回標準列高、超出隱藏後 I14「每一列框高 = 取大者(x, 內容 + 2 × 內距)」sm / md / lg 沒有都紅 —— 不能證明內容被截斷會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I51 \| 置中對靠上逐列等高\|只有自訂文字格 md\b(?! x=56)/.test(text)) { console.error('✗ 只拿掉置中盒的最小高後 I51「置中對靠上逐列等高|只有自訂文字格 md」那條沒有紅 —— 不能證明置中改列高會被抓\n' + text.slice(-1500)); ok = false }
   else if (!['sm', 'lg', 'md x=56'].every((g) => text.includes(`✗ I51 | 置中對靠上逐列等高|只有自訂文字格 ${g} |`))) { console.error('✗ 只拿掉置中盒的最小高後 I51「只有自訂文字格」sm / lg / md x=56 三組沒有全紅 —— 驗證者實量這三組都該變矮(33 → 31、49 → 47、57 → 55)\n' + text.slice(-1500)); ok = false }
@@ -251,7 +302,7 @@ try {
   else if (/✗ I51 \| 同一張表明寫 top/.test(text)) { console.error('✗ 只打 middle 組合的注入卻讓 I51 對照組也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I52 \| 有可編輯欄 \+ verticalAlign="middle":退回第一行規則/.test(text)) { console.error('✗ 該擋下的表整格置中後 I52「退回第一行規則」那條沒有紅 —— 不能證明沒擋下會被抓\n' + text.slice(-1500)); ok = false }
   else if (/✗ I45 \| 試算表:找不到的 SKU/.test(text) || /✗ I45 \| 試算表:不進編輯/.test(text)) { console.error('✗ 只動焦點的注入卻讓 I45「找不到的 SKU」或「不進編輯」對照列也紅 —— 注入打到別的東西,對照組不成立\n' + text.slice(-1500)); ok = false }
-  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去 + I50 標準列高沒生效 / 估計值沒跟上 / 格子裡的表格吃到外層 x / 拖曳影子不跟 x + I51 置中沒生效 / 置中改了列高(只有自訂文字格)/ 預設改回靠上 + I52 該擋下的表沒退回 / 不寫時被擋卻置中 + I53 清快取不量回掛著的列 / 拖曳中不量新列 + I15 切密度沒重量,exit ' + code + ')')
+  else console.log('✓ 注入違規被抓(I6 @lg 字級崩 + I34 勾選格空白處點不到 + I35 Shift+方向鍵被吞 + I36 編輯中 F2 被吞 + I40 選單多一項不允許的值 / 觸發欄位只剩原始值 / 篩選值少一項 + I44 開關不接點擊 + I33 / I44 布林格延伸區拿掉 / 試算表第一下就切換 / 選取欄搬走格游標 + I45 focusCell 沒放焦點 / 沒捲過去 + I50 標準列高沒生效 / 估計值沒跟上 / 格子裡的表格吃到外層 x / 拖曳影子不跟 x(連列的行內 min-height)+ I51 置中沒生效 / 置中改了列高(只有自訂文字格)/ 預設改回靠上 + I52 該擋下的表沒退回 / 不寫時被擋卻置中 + I53 清快取不量回掛著的列 / 拖曳中不量新列 + I15 切密度沒重量,exit ' + code + ')')
   // ㉕ 的判定(獨立一段:上面那串只要有一條沒抓到就停在那裡,這段不受它影響、各自判)
   {
     const miss = []
@@ -294,6 +345,45 @@ try {
     }
     if (miss.length) { console.error('✗ ㉖ 第一行夾具每一格內容往下推 1px:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
     else console.log('✓ ㉖ 第一行夾具每一格內容往下推 1px → I50 六組「每一格第一行中線」都紅(不是儀器失效;⑭ 沒打到的五組偏離正好 +1.00)')
+  }
+  // ㉘ 的判定(獨立一段):弄壞的那幾趟各自紅、不是儀器失效;沒被打到的趟(各條的對照組、靜態掃描、判定表)照綠
+  {
+    const lines = text.split('\n')
+    const red = (p) => [...new Set(lines.filter((l) => l.startsWith(`✗ ${p}`)))]
+    const miss = []
+    for (const [p, why] of [
+      ['T1 | 開了子列把手', '(b) 把手藏起來'],
+      ['T1 | 沒開子列把手', '(c) 子任務冒出把手'],
+      ['T2 | 「串接新版金流 API」拖到', '(d) 放開被吞、改送 Esc'],
+      ['T4 | 量測頁(沒有判斷回呼)', '(a) 子孫判斷只認自己'],
+      ['T5 | 只用選單', '(e) 「移動」改按「取消」'],
+      ['T6 | 「上層」下拉(subtask-move / SHOP-103)', '(f) 下拉多一個子任務'],
+      ['T6 | 「上層」下拉(subtask-move-unrestricted / SHOP-101)', '(a) 子孫判斷只認自己'],
+      ['T7 | 「上移 / 下移」', '(g) 停用與原因被拿掉'],
+      ['T8 | 「移到…」對話框開著', '(h) 把手只認 inert'],
+    ]) {
+      const r = red(p)
+      if (r.length !== 1) miss.push(`「${p}…」${why}後沒有紅(找到 ${r.length} 行)`)
+      else if (r[0].includes('儀器失效')) miss.push(`「${p}…」${why}後紅在儀器失效,不能算被抓`)
+    }
+    for (const p of ['T0 | ', 'TP | ', 'T2 | 對照組', 'T3 | ', 'T4 | 對照組', 'T5 | 對照組', 'T7 | DS 自動補的 ⋯', 'T8 | 對照組']) {
+      if (red(p).length || !lines.some((l) => l.startsWith(`✓ ${p}`))) miss.push(`「${p}…」不是全綠(注入只打指定的那一趟,這幾條不該受影響)`)
+    }
+    if (miss.length) { console.error('✗ ㉘ 樹狀搬移與替代路徑:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
+    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 的對照組、T7 自動 ⋯ 照綠')
+  }
+  // ㉙ 的判定(獨立一段):影子列當作沒帶 data-row-hug-divider 後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
+  {
+    const lines = text.split('\n')
+    const miss = []
+    for (const [g, src] of [['sm', 32], ['lg', 48]]) {
+      const r = [...new Set(lines.filter((l) => l.startsWith(`✗ I50 | 拖曳影子(自動行高 ${g}、沒傳 x):影子列高 = 被拖那一列`)))]
+      if (r.length !== 1) miss.push(`${g} 那組沒有紅(找到 ${r.length} 行)`)
+      else if (r[0].includes('儀器失效')) miss.push(`${g} 那組紅在儀器失效,不能算被抓`)
+      else if (!r[0].includes(`被拖那列 ${src}、影子 ${src + 1}`)) miss.push(`${g} 那組紅了但不是多 1px(${r[0].slice(-40)})`)
+    }
+    if (miss.length) { console.error('✗ ㉙ 影子列沒帶 data-row-hug-divider:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
+    else console.log('✓ ㉙ 影子列沒帶 data-row-hug-divider(BL-084 前多區分支的樣子)→ I50 拖曳影子 sm / lg 兩組紅在多 1px(32 / 33、48 / 49),不是儀器失效')
   }
 } finally {
   rmSync(copyRoot, { recursive: true, force: true })

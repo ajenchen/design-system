@@ -80,6 +80,11 @@ export interface DragOutcome {
   position?: number
   /** 同一層的總數(與 `position` 一起給) */
   count?: number
+  /**
+   * 換了上層才給(樹狀搬移,2026-12-04 BL-084):`{ name }` = 放到那一列底下(`name` 是產品給的名字,沒有就不給)、
+   * `null` = 放到最上層;不給 = 上層沒變(只念位置)。`position` / `count` 是新上層底下的位置與總數。
+   */
+  parent?: { name?: string } | null
 }
 
 /** 被拖的東西 / 拖到的落點的可讀資訊(`describe` 回傳;任一欄位沒有就不給,播報就不念它)。 */
@@ -130,6 +135,11 @@ export interface DragAnnouncementLabels {
   unchanged: string
   /** 放下、已重排 */
   moved: (args: { kind: string; name?: string; position?: number; count?: number }) => string
+  /**
+   * 放下、換了上層(樹狀搬移:DataTable `onRowMove`,2026-12-04 BL-084)。`parent` = 新上層的名字(沒有名字就是 undefined)、
+   * `topLevel` = 放到最上層;`position` / `count` = 新上層底下第幾項、共幾項。
+   */
+  movedToParent: (args: { kind: string; name?: string; parent?: string; topLevel: boolean; position?: number; count?: number }) => string
   /** 取消(Esc) */
   canceled: (args: { kind: string; name?: string }) => string
   /** 每顆把手 `aria-describedby` 指到的操作說明(抓取模式:dnd-kit KeyboardSensor,`keyboard: 'grab'`) */
@@ -157,6 +167,9 @@ export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
   unchanged: '未變更順序', // i18n-allow: DS 預設
   moved: ({ kind, name, position, count }) =>
     `已移動${kind}${name ? `『${name}』` : ''}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
+  // 換了上層才念上層:放到某一列底下念它的名字(沒有名字念「另一列底下」)、放到最上層念「最上層」【AI 推導 2026-12-04,BL-084】
+  movedToParent: ({ kind, name, parent, topLevel, position, count }) =>
+    `已移動${kind}${name ? `『${name}』` : ''}到${topLevel ? '最上層' : parent ? `『${parent}』底下` : '另一列底下'}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
   canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''},回到原位`, // i18n-allow: DS 預設
   instructions: '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。', // i18n-allow: DS 預設
   tabListInstructions: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。', // i18n-allow: DS 預設
@@ -234,7 +247,9 @@ function movedText(outcome: DragOutcome, labels: DragAnnouncementLabels): string
   const position = ordinal(outcome.position)
   const count = ordinal(outcome.count)
   const placed = position !== undefined && count !== undefined && position <= count
-  return labels.moved({ kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined })
+  const base = { kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined }
+  if (outcome.parent !== undefined) return labels.movedToParent({ ...base, parent: outcome.parent ? nameOf(outcome.parent) : undefined, topLevel: outcome.parent === null })
+  return labels.moved(base)
 }
 
 export function createDragAnnouncements({ getOutcome, kind, describe, sortable = false, keyboard = 'grab', labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {
