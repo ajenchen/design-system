@@ -11,12 +11,12 @@
 // (8) 起兩件都守:
 //   一、第二種行高模式的記號(去註解後):`autoRowHeight` / `effectiveAutoRow*` / `anyAutoRow`(合成前整表模式與逐列行高特例的內部名稱)、
 //       `rowHeight?:` / `rowHeight:`(參數宣告)/ `rowHeight ===`(比對模式值)、程式碼裡的 `'hug'` / `"hug"` 字串。
-//   二、每一格讀自己那一列的對齊(data-table.tsx):
-//       - 整張表的對齊 `middleAligned` 只准出現在三處:宣告、列快取依賴(單獨一行 `middleAligned,`)、`resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', rowHasCellError(…))` 的第一個引數;
-//         其他地方直接讀它(例 `middleAligned ? 'items-center' : …`)= 格子 / 列畫的是整張表、不是這一列 → 紅。
-//       - 每一次呼叫 `resolveRowVerticalAlign(` 的第二個引數都要是 `rowHasCellError(`(這一列有沒有錯誤);
-//         `rowHasCellError(` 也只准出現在那裡(與宣告)—— 錯誤只決定對齊,拿去切列高就是第二種行高模式。
-//       - 錨點:恰好一行 `const rowMiddle = resolveRowVerticalAlign(`(列與格子共用的那個值);沒有 = 結構變了,本閘要跟著改。
+//   二、每一格讀自己那一列的對齊(data-table.tsx;BL-168 (8)(9)):
+//       - 逐列對齊只有一份推導:`resolveRowVerticalAlign(` 只准在 `const rowVerticalAlign = (row…) => resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', {`
+//         那一行呼叫,而且它的輸入要同時有 `cellError:`(整列的 cellErrors)與 `extraContent: getRowHasExtraContent?.(row.original) === true`(缺一 = 那個訊號被無視);
+//       - 整張表的對齊 `middleAligned` 只准出現在宣告、列快取依賴(單獨一行)、rowVerticalAlign 那一行;其他地方直接讀它 = 格子 / 列畫的是整張表 → 紅;
+//       - 產品訊號 `getRowHasExtraContent` 只准出現在參數型別、參數解構、列快取依賴、rowVerticalAlign 的 `extraContent:` 那一行 —— 拿去切列高就是第二種行高模式;
+//       - 錨點:恰好一行 `const rowVerticalAlign = …` 與一行 `const rowMiddle = rowVerticalAlign(row) === 'middle'`;沒有 = 結構變了,本閘要跟著改。
 //   註解裡提到這些名字是歷史說明,不算(去註解後才比對)。
 //
 // Run: `node scripts/audit-data-table-row-mode-ssot.mjs`
@@ -25,7 +25,7 @@
 //   保證: data-table.tsx 與 cell-registry.tsx 的程式碼(註解已去掉)沒有第二種行高模式的記號,且 data-table.tsx 每一處對齊都讀這一列的值(上列二);
 //         同一行或上一行有 `@row-mode-global-allow: <理由>` 的除外
 //   紅: 出現任一記號或違規讀取 → 印出 檔名:行號 與該行並 exit 1;任一檔讀不到、去註解後程式碼少於 MIN_CODE_LINES 行、
-//       找不到 `standardRowHeight` 參數或 `const rowMiddle = resolveRowVerticalAlign(` 錨點(語料塌掉時的「無違規」是零證據)→ 同樣 exit 1;
+//       找不到 `standardRowHeight` 參數或 rowVerticalAlign / rowMiddle 錨點(語料塌掉時的「無違規」是零證據)→ 同樣 exit 1;
 //       配對測試(test-audit-data-table-row-mode-ssot.mjs)把記號 / 違規讀取注入程式碼,本閘必須紅;注入在註解裡,本閘必須綠
 //   綠: 現行兩檔 0 筆時 exit 0;只讀這兩個檔,不讀時間、不開瀏覽器,重複跑結果相同
 
@@ -110,23 +110,34 @@ for (const file of FILES) {
     for (const m of MARKERS) if (m.re.test(line)) flag(i, m.why)
   })
   if (file === 'data-table.tsx') {
-    const anchors = code.filter((l) => /\bconst rowMiddle = resolveRowVerticalAlign\(/.test(l)).length
-    if (anchors !== 1) {
-      console.error(`✗ data-table.tsx 的 \`const rowMiddle = resolveRowVerticalAlign(\` 有 ${anchors} 行(錨點要恰好 1 行):列對齊的結構變了,請更新本閘`)
+    // 錨點:唯一的逐列對齊 helper(rowVerticalAlign)與列共用的值(rowMiddle);各恰好一行,沒有 = 結構變了,本閘要跟著改
+    const declRe = /\bconst rowVerticalAlign = \(row\b[^)]*\)[^=]*=> resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', \{\s*$/
+    const decls = code.flatMap((l, i) => (declRe.test(l) ? [i] : []))
+    const rowMiddles = code.filter((l) => /\bconst rowMiddle = rowVerticalAlign\(row\) === 'middle'\s*$/.test(l)).length
+    if (decls.length !== 1 || rowMiddles !== 1) {
+      console.error(`✗ data-table.tsx 的逐列對齊錨點:\`const rowVerticalAlign = (row…) => resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', {\` 有 ${decls.length} 行、\`const rowMiddle = rowVerticalAlign(row) === 'middle'\` 有 ${rowMiddles} 行(都要恰好 1 行):列對齊的結構變了,請更新本閘`)
       instrumentFail = true
+    } else {
+      const d = decls[0]
+      let e = d + 1
+      while (e < code.length && !/^\s*\}\)\s*$/.test(code[e])) e += 1
+      const body = code.slice(d + 1, e)
+      // 兩個逐列訊號都要進同一支函式(BL-168 (8)(9)):缺一 = 那個訊號被無視
+      if (!body.some((l) => /^\s*cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(/.test(l))) flag(d, '逐列對齊沒有問這一列有沒有格子錯誤(rowVerticalAlign 的 cellError 要讀整列的 cellErrors)')
+      if (!body.some((l) => /^\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*$/.test(l))) flag(d, '逐列對齊沒有問產品宣告的額外內容(rowVerticalAlign 的 extraContent 要是 getRowHasExtraContent?.(row.original) === true)')
+      const inHelper = (i) => i >= d && i <= e
+      code.forEach((line, i) => {
+        // 唯一的推導:resolveRowVerticalAlign 只准在 rowVerticalAlign 宣告那一行呼叫
+        if (/\bresolveRowVerticalAlign\(/.test(line) && i !== d) flag(i, '第二份逐列對齊推導:resolveRowVerticalAlign 只准在 rowVerticalAlign 裡呼叫一次,其他地方讀 rowVerticalAlign(row)')
+        const isMiddleOk = /\bconst middleAligned = /.test(line) || /^\s*middleAligned,\s*$/.test(line) || i === d
+        if (!isMiddleOk && /\bmiddleAligned\b/.test(line)) flag(i, '直接讀整張表的對齊(middleAligned):格子 / 列要讀這一列的對齊(rowMiddle / rowVerticalAlign(row))')
+        const isSignalOk = /^\s*getRowHasExtraContent\?: \(row: TData\) => boolean\s*$/.test(line)
+          || /^\s*getRowHasExtraContent,\s*$/.test(line)
+          || /^\s*columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, /.test(line)
+          || (inHelper(i) && /^\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*$/.test(line))
+        if (!isSignalOk && /\bgetRowHasExtraContent\b/.test(line)) flag(i, '產品宣告的額外內容只決定對齊(rowVerticalAlign 的輸入);拿去做別的(例:切列高)= 第二種行高模式')
+      })
     }
-    // 合法的讀法:resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', rowHasCellError(…)) —— 先拿掉它,剩下的 middleAligned / rowHasCellError 都是違規讀取
-    const ROW_CALL = /resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', rowHasCellError\(/g
-    code.forEach((line, i) => {
-      const rest = line.replace(ROW_CALL, '')
-      for (const call of line.matchAll(/resolveRowVerticalAlign\(/g)) {
-        if (!line.slice(call.index).match(/^resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', rowHasCellError\(/)) flag(i, '逐列對齊沒有問這一列有沒有錯誤(resolveRowVerticalAlign 的引數要是整張表的對齊 + rowHasCellError(這一列))')
-      }
-      const isDecl = /\bconst middleAligned = /.test(line) || /\bconst rowHasCellError = /.test(line)
-      const isDepsEntry = /^\s*middleAligned,\s*$/.test(line)
-      if (!isDecl && !isDepsEntry && /\bmiddleAligned\b/.test(rest)) flag(i, '直接讀整張表的對齊(middleAligned):格子 / 列要讀這一列的對齊(rowMiddle,由 resolveRowVerticalAlign 決定)')
-      if (!isDecl && /\browHasCellError\b/.test(rest)) flag(i, '「這一列有沒有錯誤」只決定對齊(resolveRowVerticalAlign 的引數);拿去做別的(例:切列高)= 第二種行高模式')
-    })
   }
 }
 
@@ -142,6 +153,6 @@ for (const v of violations) {
   console.log(`    > ${v.line}`)
 }
 console.log('\n  修法:列高一律 = 取大者(標準列高, 內容 + 2 × 內距);要長高的內容標 meta.wrap,錯誤訊息照同一套往下長;')
-console.log('        對齊一律讀 rowMiddle(= resolveRowVerticalAlign(整張表的對齊, rowHasCellError(這一列)))。')
+console.log('        對齊一律讀 rowMiddle / rowVerticalAlign(row)(= resolveRowVerticalAlign(整張表的對齊, { 這一列的格子錯誤, 產品宣告的額外內容 }))。')
 console.log('  真有理由的例外:同一行或上一行加 `// @row-mode-global-allow: <理由>`。')
 process.exit(1)

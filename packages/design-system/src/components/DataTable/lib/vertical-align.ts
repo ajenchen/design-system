@@ -10,8 +10,9 @@
  *     驗證者評估後落地:「可以置中的表沒指定時預設置中」)。不寫 = 自動:沒有擋因 → 置中、有擋因 → 靠上,都不警告(自動被擋是設計好的退路);
  *     明寫 `'top'` → 靠上、不警告;明寫 `'middle'` → 沒有擋因置中、有擋因退回靠上並警告。
  *   - `middleAlignWarning`:明寫 `'middle'` 被擋時的警告字句。
- *   - `resolveRowVerticalAlign`:整張表的對齊 × 這一列此刻有沒有格子錯誤 → 這一列實際的對齊(2026-12-04 BL-168 (8),user 原話
- *     「錯誤訊息的對齊要回到逐列」):有錯的列照第一行規則靠上,其他列照整張表。選取格、內容格、列尾操作、展開箭頭、浮層編輯器都只讀它。
+ *   - `resolveRowVerticalAlign`:整張表的對齊 × 這一列此刻有沒有格子錯誤或產品宣告的額外內容 → 這一列實際的對齊(2026-12-04 BL-168 (8)(9),
+ *     user 原話「錯誤訊息的對齊要回到逐列」、消費端逐列開關「1. 要」):會長高的列照第一行規則靠上,其他列照整張表。
+ *     data-table.tsx 只在 `rowVerticalAlign` 一處呼叫它;選取格、內容格、列尾操作、展開箭頭、浮層編輯器都只讀那一個值。
  *
  * 兩種擋因(回傳原因),依序判:
  *   - `'editable'`:有任一可編輯欄(`meta.editable` 為真值 —— 布林 true 或「依列判斷」的函式,函式不逐列呼叫:這一欄可能有可編輯的格就算),
@@ -67,9 +68,10 @@ export function middleAlignWarning(block: MiddleAlignBlock): string {
 }
 
 /**
- * 這一列實際的對齊(逐列;BL-168 (8)):整張表置中、而這一列此刻有格子錯誤 → 這一列照第一行規則靠上(內容齊頂、多的往下長);
- * 其他情況照整張表。靠上的表,錯誤不改任何事。輸入是「這一列有沒有錯誤」,不是整張表有沒有傳 `cellErrors`。
+ * 這一列實際的對齊(逐列;BL-168 (8)(9)):整張表置中、而這一列此刻會比一行高 —— 有格子錯誤(`cellError`),或產品用
+ * `getRowHasExtraContent` 宣告此刻有額外內容(`extraContent`)—— → 這一列照第一行規則靠上(內容齊頂、多的往下長);其他情況照整張表。
+ * 靠上的表,兩個訊號都不改任何事。輸入只有這兩個逐列宣告的訊號,不量內容(「會長高的範圍決定對齊的單位」,規格「垂直對齊」段)。
  */
-export function resolveRowVerticalAlign(tableAlign: 'top' | 'middle', rowHasCellError: boolean): 'top' | 'middle' {
-  return tableAlign === 'middle' && !rowHasCellError ? 'middle' : 'top'
+export function resolveRowVerticalAlign(tableAlign: 'top' | 'middle', row: { cellError: boolean; extraContent: boolean }): 'top' | 'middle' {
+  return tableAlign === 'middle' && !row.cellError && !row.extraContent ? 'middle' : 'top'
 }

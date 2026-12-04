@@ -267,10 +267,17 @@ export interface DataTableProps<TData>
    * 列尾操作、展開箭頭一起置中);兩種表靠上(第一行規則:每一格的第一行在列頂 + 標準列高 ÷ 2、多的往下長)、不警告 ——
    * 有任一可編輯欄(`meta.editable` 或 `spreadsheetMode`)、任一換行欄(`meta.wrap: true`;換不換行逐欄決定,沒標的文字欄單行截斷)。
    * `"top"` = 一律靠上(例:縮圖很高的表)。`"middle"` = 置中,遇到上面兩種表退回靠上並在開發時警告。
-   * 置中的表裡,此刻有 `cellErrors` 的那一列照第一行規則靠上,其他列不動。
+   * 置中的表裡,此刻有 `cellErrors`、或 `getRowHasExtraContent` 回 true 的那一列照第一行規則靠上,其他列不動。
    * 列高跟對齊無關(同一張表三種寫法每一列一樣高)。規則住 data-table.spec.md「四、行高模式」。
    */
   verticalAlign?: 'top' | 'middle'
+  /**
+   * 這一列此刻有沒有額外內容(產品自己在格子裡、只在某些條件或時間才出現的第二行起的內容,例:「邀請已寄出,等待接受」)。
+   * 回 true → 置中的表裡只有這一列照第一行規則靠上、多的往下長,其他列不動(與 `cellErrors` 同一條規則);靠上的表沒有作用。
+   * 只看你宣告的值,表格不量內容:長出內容卻沒宣告,那一列照置中長高、同列其他格往下漂。結果要能從這一列的資料算出;
+   * 依外部狀態(例:時間)時,狀態變了請換一個新的函式,列才會重畫。規則住 data-table.spec.md「四、行高模式」的「垂直對齊」段。
+   */
+  getRowHasExtraContent?: (row: TData) => boolean
   /**
    * 高度上限。表格**永遠跟著資料長高**(資料少 = 內容高度),超過上限才在表身內捲動(表頭固定、資料多時啟用虛擬捲動)。
    * - 數字 = px(`maxHeight={400}`);也收 CSS 長度字串(`"30rem"`)。固定長度管的是**表身**(資料列捲動區)的上限,表頭另計
@@ -1805,7 +1812,7 @@ const MemoCellSlot = React.memo(function MemoCellSlot({
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData>(
   {
-    columns, data, size = 'md', standardRowHeight, verticalAlign, maxHeight: maxHeightProp,
+    columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
     overscan = 5, emptyState, enableHover = true, bordered,
     estimateRowHeight, tableOptions, rowActions, cellErrors,
     pinnedLeftColumns, pinnedRightColumns, inlineEdit = false,
@@ -1847,7 +1854,8 @@ function DataTableInner<TData>(
   // 整列置中(`verticalAlign`,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):只給內容高度可以預期的表。不寫 = 自動(可以置中就置中)。
   // 兩種表不置中、照第一行規則靠上:有可編輯欄(看 meta.editable,不是 inlineEdit 那個視覺參數;試算表模式也算)、
   // 有換行欄(meta.wrap;換不換行逐欄決定,2026-12-04 BL-168 (2))。明寫 "middle" 被擋才開發時警告。
-  // 格子錯誤逐列(BL-168 (8)):此刻有錯的那一列照第一行規則,其他列照整張表 —— 每一列 / 每一格只讀 resolveRowVerticalAlign(rowAlign 那一行)。
+  // 逐列(BL-168 (8)(9)):此刻有格子錯誤、或產品宣告有額外內容(getRowHasExtraContent)的那一列照第一行規則,其他列照整張表 ——
+  // 每一列 / 每一格只讀 rowVerticalAlign(唯一呼叫 resolveRowVerticalAlign 的地方)。
   // 擋因、三態決議、警告字句、逐列決議只住 lib/vertical-align.ts(純函式;判定表 = scripts/data-table-invariants.mjs I52)
   const middleBlockedBy = middleAlignBlockedBy(columns, { spreadsheetMode })
   const verticalAlignResolved = resolveVerticalAlign(verticalAlign, middleBlockedBy)
@@ -3970,14 +3978,18 @@ function DataTableInner<TData>(
   // 是只查了表頭那側的 ResizeHandle;列這側可重現,現撤回)。改成由 JS 判準寫 attribute,
   // CSS 只認 attribute(`.dtCellGrid[data-dt-last-col]::after`),DOM 位置再也影響不到它。
   // 比第一行盒高 / 矮的控件放進第一行槽(選取格、列操作格;第一行規則)。
-  // 這一列此刻有沒有格子錯誤(BL-168 (8) 逐列對齊的輸入;讀整列每一欄,三區同一列同一個答案;有訊息的判法同 cellEl 的 cellErrorMessages)。
-  // 只決定對齊(resolveRowVerticalAlign),不決定列高 —— 列高只有一種(BL-168 (3)(7))。
-  const rowHasCellError = (row: typeof rows[number]): boolean => cellErrors != null && row.getVisibleCells().some((c) => {
-    const e = cellErrors[`${row.id}:${c.column.id}`]
-    return e != null && (!Array.isArray(e) || e.length > 0)
+  // 這一列實際的對齊(BL-168 (8)(9) 逐列):data-table.tsx 唯一呼叫 resolveRowVerticalAlign 的地方,輸入只有兩個逐列宣告的訊號 ——
+  // 此刻有沒有格子錯誤(讀整列每一欄,三區同一列同一個答案;有訊息的判法同 cellEl 的 cellErrorMessages)、
+  // 產品有沒有宣告此刻有額外內容(getRowHasExtraContent;不量內容)。只決定對齊,不決定列高 —— 列高只有一種(BL-168 (3)(7))。
+  const rowVerticalAlign = (row: typeof rows[number]): 'top' | 'middle' => resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', {
+    cellError: cellErrors != null && row.getVisibleCells().some((c) => {
+      const e = cellErrors[`${row.id}:${c.column.id}`]
+      return e != null && (!Array.isArray(e) || e.length > 0)
+    }),
+    extraContent: getRowHasExtraContent?.(row.original) === true,
   })
   const inFirstLineSlot = (node: React.ReactNode) => <span className={FIRST_LINE_SLOT}>{node}</span>
-  // rowMiddle = 這一列實際置不置中(呼叫端 renderRowFresh 由 resolveRowVerticalAlign 算一次傳進來;格子不另推導)
+  // rowMiddle = 這一列實際置不置中(呼叫端 renderRowFresh 由 rowVerticalAlign 算一次傳進來;格子不另推導)
   const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean, rowMiddle: boolean) => {
     // L2 selection:__select__ 欄自訂 render
     // multi 模式 → Checkbox(可多選)
@@ -4221,7 +4233,7 @@ function DataTableInner<TData>(
     })()
     const hasCellError = cellErrorMessages != null && cellErrorMessages.length > 0
     const cellErrorId = hasCellError ? `cell-err-${cellRowId}-${cellColId}` : undefined
-    // 對齊:照第一行規則靠上;這一列置中時(rowMiddle:整張表置中、而且這一列此刻沒有格子錯誤;BL-159 / BL-168 (8))整列置中。
+    // 對齊:照第一行規則靠上;這一列置中時(rowMiddle:整張表置中、而且這一列此刻沒有格子錯誤或宣告的額外內容;BL-159 / BL-168 (8)(9))整列置中。
     // 置中只換對齊,不換盒:第一行盒照樣套(列高 = 取大者(x, 內容 + 內距)跟對齊無關),盒從靠上(self-start)改成對到列中線(self-center)。
     // 列高只有一種(2026-12-04 BL-168 (3)(7)):原本固定表的列整格置中、錯誤列另切自動列(H1,2026-05-10),兩條都退場。
     const cellTopAligned = !rowMiddle
@@ -5158,6 +5170,8 @@ function DataTableInner<TData>(
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
     middleAligned,
+    // 2026-12-04 BL-168 (9):逐列對齊的產品訊號(rowVerticalAlign 讀它;函式換了 = 宣告可能變了,列要重畫)
+    getRowHasExtraContent,
   ]
   // 診斷(閘設 window.__dtRowRenderStats 才計):記 epoch 是被哪一個依賴換掉的
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
@@ -5308,9 +5322,9 @@ function DataTableInner<TData>(
       // 列高只有一種(2026-12-04 BL-168 (3)(7)):每一列 = 取大者(x, 內容 + 內距),不釘高、不裁切;錯誤訊息照樣撐高那一列。
       // 原本「固定列高」與「固定表的錯誤列切成自動列」(H1,2026-05-10,effectiveAutoRow)兩條路已退場。
       // 第一行規則(靠上)只在這一列不置中時套;置中的列(BL-159)照樣跟內容長,內容整列置中。
-      // 這一列置不置中只問 resolveRowVerticalAlign(整張表的對齊 × 這一列此刻有沒有格子錯誤;BL-168 (8)),格子與列尾操作都吃這一個值。
+      // 這一列置不置中只問 rowVerticalAlign(整張表的對齊 × 這一列此刻有沒有格子錯誤或宣告的額外內容;BL-168 (8)(9)),格子與列尾操作都吃這一個值。
       // 列尾操作的第一行槽與補字級每一列都套,不跟對齊 —— 列高跟對齊無關。
-      const rowMiddle = resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', rowHasCellError(row)) === 'middle'
+      const rowMiddle = rowVerticalAlign(row) === 'middle'
       const rowTopAligned = !rowMiddle
 
       // L4 row drag:handle absolute 貼齊 row 左 border(Jira canonical),不佔 column 空間。
@@ -6126,7 +6140,7 @@ function DataTableInner<TData>(
             // uncontrolled Input / NumberCell localValue 原封不動(上一格的字跑到下一格)。
             // 對齊 cell-registry「mode-keyed remount canonical」(per-cell edit session 是不同 mount cycle)。
             <div key={cellId} onKeyDownCapture={handleEditTab} className={cn('group/cell flex', fieldDisplayTextClass(size))} data-row-mode="auto" style={{ width: '100%', height: '100%' }}>
-              <span className={cn('flex-1 min-w-0 flex self-stretch', resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', rowHasCellError(row)) === 'middle' ? 'items-center' : 'items-start')}>
+              <span className={cn('flex-1 min-w-0 flex self-stretch', rowVerticalAlign(row) === 'middle' ? 'items-center' : 'items-start')}>
               <Cell
                 value={value}
                 meta={meta}

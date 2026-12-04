@@ -88,6 +88,25 @@ export interface FirstLineFixtureConfig {
   errorMap?: Record<string, string>
   /** 表格下面放一列產品自組的「+ 新增」列(高 = dataTableStandardRowHeight(size, standardRowHeight);量它與資料列等高,BL-168 (1)) */
   composedRow?: boolean
+  /** 產品條件內容(BL-168 (9)):這些列 id 的 c_span 格多一行產品自己的提示(DataTableCellContent 第二行)。執行期用 __tblPatch 改 */
+  extraRows?: string[]
+  /** 有 extraRows 時是否用 getRowHasExtraContent 宣告(不寫 = 宣告;false = 長出內容卻沒宣告,規格「垂直對齊」邊角 ④ / 閘的對照組) */
+  extraDeclared?: boolean
+}
+
+/** extraRows 的列 id(c_span 格讀它;用 context 傳,改它時欄定義不換身分,量的才是那個輸入本身) */
+const ExtraRowsContext = React.createContext<ReadonlySet<string> | null>(null)
+function SpanCell({ row }: { row: FixtureRow }) {
+  const extra = React.useContext(ExtraRowsContext)
+  if (!extra?.has(row.id)) return <span>{row.name}</span>
+  return (
+    <DataTableCellContent>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate">{row.name}</span>
+        <span data-extra-hint="" className="text-caption text-fg-muted">邀請已寄出,等待接受</span>
+      </span>
+    </DataTableCellContent>
+  )
 }
 
 const PEOPLE: PersonData[] = [
@@ -171,7 +190,7 @@ function buildColumn(key: string, editable: boolean): Col {
     // ── 自訂格(沒有 meta.type):今天消費端直接放的寫法 ──
     case 'c_prim': return { id: key, accessorKey: 'name', header: 'C prim', meta: { width: W } }
     case 'c_primnum': return { id: key, accessorKey: 'qty', header: 'C primnum', meta: { width: 100, align: 'right' } }
-    case 'c_span': return { id: key, header: 'C span', meta: { width: W }, cell: ({ row }) => <span>{row.original.name}</span> }
+    case 'c_span': return { id: key, header: 'C span', meta: { width: W }, cell: ({ row }) => <SpanCell row={row.original} /> }
     case 'c_flex': return { id: key, header: 'C flex', meta: { width: W }, cell: ({ row }) => (
       <span className="inline-flex items-center gap-2 min-w-0"><CircleDashed size={16} className="shrink-0" /><span className="truncate">{row.original.name}</span></span>
     ) }
@@ -322,8 +341,14 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   const cols = cfg.cols ?? []
   const cellErrors = cfg.errorMap ?? (cfg.errors ? { [`PRD-002:${cols[0]}`]: '此欄位必填', [`PRD-003:${cols[1] ?? cols[0]}`]: ['格式不正確', '長度需小於 20 個字'] } : undefined)
   const columnVisibility = cfg.hide ? Object.fromEntries(cfg.hide.map((k) => [k, false])) : undefined
+  const extraKey = (cfg.extraRows ?? []).join('|')
+  const extraSet = React.useMemo(() => (extraKey ? new Set(extraKey.split('|')) : null), [extraKey])
+  const getRowHasExtraContent = React.useMemo(
+    () => (extraSet && cfg.extraDeclared !== false ? (r: FixtureRow) => extraSet.has(r.id) : undefined),
+    [extraSet, cfg.extraDeclared],
+  )
   return (
-    <>
+    <ExtraRowsContext.Provider value={extraSet}>
       <DataTable<FixtureRow>
         columns={columns}
         data={data}
@@ -342,6 +367,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         pinnedRightColumns={cfg.pinRight}
         rowActions={rowActions}
         cellErrors={cellErrors}
+        getRowHasExtraContent={getRowHasExtraContent}
         columnVisibility={columnVisibility}
         getRowId={(r) => r.id}
         tableOptions={cfg.nested
@@ -359,6 +385,6 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         // 量測腳本以 data-first-line-composed-row 找它(data-table-invariants.mjs I50「自組列」;BL-168 (1) 性質 ⑤)
         <div data-first-line-composed-row="" aria-hidden style={{ height: dataTableStandardRowHeight(size, cfg.standardRowHeight) }} />
       )}
-    </>
+    </ExtraRowsContext.Provider>
   )
 }

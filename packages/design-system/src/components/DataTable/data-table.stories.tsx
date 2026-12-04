@@ -561,24 +561,25 @@ export const RowHeightMiddleMembers: Story = {
   },
 }
 
-// 格子錯誤逐列(BL-168 (8);data-table.spec.md「四、行高模式」垂直對齊的「格子錯誤逐列」、L4「Cell errors」):匯入成員名單前的預覽 ——
-// CSV 逐列檢查,有問題的格子顯示紅字。這張表不能就地編輯、沒有換行欄,不寫 verticalAlign 就整列置中;
-// 出錯的那一列照第一行規則齊頂(紅字往下長),其他列照樣置中、不跟著動。
-interface ImportPreviewRow { line: number; person: PersonData; email: string; department: string; role: string }
+// 逐列齊頂(BL-168 (8)(9);data-table.spec.md「四、行高模式」垂直對齊的「會長高的範圍決定對齊的單位」、L4「Cell errors」):匯入成員名單前的預覽 ——
+// CSV 逐列檢查,有問題的格子顯示紅字(cellErrors);已經是成員的那一列,角色格多一行產品自己的提示,並用 getRowHasExtraContent 宣告。
+// 這張表不能就地編輯、沒有換行欄,不寫 verticalAlign 就整列置中;會長高的那幾列照第一行規則齊頂,其他列照樣置中、不跟著動。
+interface ImportPreviewRow { line: number; person: PersonData; email: string; department: string; role: string; currentRole?: string }
 const IMPORT_PREVIEW_ROWS: ImportPreviewRow[] = [
   { line: 2, person: SELLERS[0], email: 'alice.wang@sonic.example.com', department: '產品設計部', role: '成員' },
   { line: 3, person: SELLERS[1], email: 'bob.chen@sonic', department: '業務部', role: '成員' },
   { line: 4, person: SELLERS[2], email: 'carol.liu@sonic.example.com', department: '行銷二部', role: '管理員' },
-  { line: 5, person: SELLERS[4], email: 'david.wu@sonic.example.com', department: '工程部', role: '檢視者' },
+  { line: 5, person: SELLERS[4], email: 'david.wu@sonic.example.com', department: '工程部', role: '管理員', currentRole: '檢視者' },
+  { line: 6, person: SELLERS[5], email: 'elizabeth.johnson@sonic.example.com', department: '產品設計部', role: '成員' },
 ]
 const IMPORT_PREVIEW_ERRORS: Record<string, string | string[]> = {
   '3:member': 'Email 格式不正確(缺少網域)',
   '4:department': ['找不到部門「行銷二部」', '請改成組織裡已有的部門,或先建立這個部門'],
 }
 export const CellErrorsImportPreview: Story = {
-  name: '欄位錯誤訊息 × 整列置中:匯入名單預覽',
+  name: '逐列齊頂 × 整列置中:匯入名單預覽',
   parameters: {
-    docs: { description: { story: '內容高度可以預期、不能就地編輯的表照樣整列置中;此刻有錯誤訊息的那一列照第一行規則齊頂(紅字往下長),其他列不動。錯誤由產品逐列檢查後用 `cellErrors` 傳進來(鍵 = `列 id:欄 id`)。' } },
+    docs: { description: { story: '內容高度可以預期、不能就地編輯的表照樣整列置中;此刻會比一行高的那幾列照第一行規則齊頂(多的往下長),其他列不動。錯誤由產品逐列檢查後用 `cellErrors` 傳進來(鍵 = `列 id:欄 id`,DS 畫紅字);產品自己的提示(第 5 行「目前是…」)由產品畫,並用 `getRowHasExtraContent` 宣告那一列此刻有額外內容 —— 表格不量內容,沒宣告的話那一列會照置中長高。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<ImportPreviewRow>[] = [
@@ -593,7 +594,14 @@ export const CellErrorsImportPreview: Story = {
         </DataTableCellContent>
       ) },
       { accessorKey: 'department', header: '部門', meta: { width: 200 } },
-      { accessorKey: 'role', header: '角色', meta: { width: 120 } },
+      { id: 'role', header: '角色', meta: { width: 200 }, cell: ({ row }) => (
+        <DataTableCellContent>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{row.original.role}</span>
+            {row.original.currentRole && <span className="text-caption text-fg-muted">目前是「{row.original.currentRole}」,匯入後會更新</span>}
+          </span>
+        </DataTableCellContent>
+      ) },
     ]
     return (
       <div className="max-w-4xl">
@@ -603,6 +611,7 @@ export const CellErrorsImportPreview: Story = {
           getRowId={(r) => String(r.line)}
           maxHeight="none"
           cellErrors={IMPORT_PREVIEW_ERRORS}
+          getRowHasExtraContent={(r) => r.currentRole != null}
         />
       </div>
     )

@@ -6,15 +6,17 @@
 //   (b) 在 cell-registry.tsx 的 StringCell 換行判斷插回 `autoRowHeight &&` → 必紅(整表模式布林回流)
 //   (c) 在 data-table.tsx 插一行只含註解的 `// effectiveAutoRow rowHeight="hug"` → 必綠(註解是歷史說明,不算)
 //   (d) 選取格的對齊改讀整張表(`rowMiddle ?` → `middleAligned ?`)→ 必紅(格子畫的是整張表、不是這一列;BL-168 (8))
-//   (e) 列的對齊不問這一列有沒有錯誤(`rowHasCellError(row)) === 'middle'` → `false) === 'middle'`)→ 必紅(無視列錯誤)
-//   (f) 拿「這一列有沒有錯誤」去切列高(插一行 `const rowGrows = rowHasCellError(row)`)→ 必紅(錯誤只決定對齊)
+//   (e) 列的對齊不問這一列有沒有格子錯誤(`cellError: cellErrors != null && …` → `cellError: false && …`)→ 必紅(無視列錯誤)
+//   (f) 拿產品宣告的額外內容去切列高(插一行 `const rowGrows = getRowHasExtraContent?.(row.original)`)→ 必紅(訊號只決定對齊)
+//   (g) 列的對齊不問產品訊號(`extraContent: getRowHasExtraContent?.(…) === true` → `extraContent: false`)→ 必紅(無視訊號;BL-168 (9))
+//   (h) 浮層編輯器另寫一份 resolveRowVerticalAlign(…) → 必紅(逐列對齊只有一份推導)
 //
 // 2026-11-20 起由 ci.yml verify-static 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑。
 //
 // @gate-contract
-//   保證: audit-data-table-row-mode-ssot.mjs 在該紅的時候會紅((a)(b)(d)(e)(f) 各自 exit 非 0)、只在註解裡提到時不紅((c) exit 0);
+//   保證: audit-data-table-row-mode-ssot.mjs 在該紅的時候會紅((a)(b)(d)(e)(f)(g)(h) 各自 exit 非 0)、只在註解裡提到時不紅((c) exit 0);
 //         注入前與還原後閘都必須 exit 0
-//   紅: 現況就紅、注入錨點找不到(要更新本測試)、(a)(b)(d)(e)(f) 注入後閘仍 exit 0(偵測失效)、(c) 注入後閘紅(去註解失效)、或還原後不綠
+//   紅: 現況就紅、注入錨點找不到(要更新本測試)、(a)(b)(d)(e)(f)(g)(h) 注入後閘仍 exit 0(偵測失效)、(c) 注入後閘紅(去註解失效)、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 都照預期時 exit 0;被注入的檔在 finally 寫回原文,只讀寫這兩個檔,不讀時間,重複跑結果相同
 import { spawnSync } from 'node:child_process'
@@ -62,17 +64,31 @@ const CASES = [
     expectRed: true,
   },
   {
-    name: '(e) 列的對齊無視這一列的錯誤',
+    name: '(e) 列的對齊無視這一列的格子錯誤',
     file: 'data-table.tsx',
-    needle: /const rowMiddle = resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', rowHasCellError\(row\)\) === 'middle'/,
-    inject: (src, m) => src.replace(m[0], "const rowMiddle = resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', false) === 'middle'"),
+    needle: /cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(/,
+    inject: (src, m) => src.replace(m[0], 'cellError: false && row.getVisibleCells().some('),
     expectRed: true,
   },
   {
-    name: '(f) 拿列錯誤去切列高',
+    name: '(f) 拿產品訊號去切列高',
     file: 'data-table.tsx',
     needle: /^(\s*)const rowTopAligned = !rowMiddle$/m,
-    inject: (src, m) => src.replace(m[0], `${m[1]}const rowGrows = rowHasCellError(row)\n${m[0]}`),
+    inject: (src, m) => src.replace(m[0], `${m[1]}const rowGrows = getRowHasExtraContent?.(row.original)\n${m[0]}`),
+    expectRed: true,
+  },
+  {
+    name: '(g) 列的對齊無視產品宣告的額外內容',
+    file: 'data-table.tsx',
+    needle: /extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,/,
+    inject: (src, m) => src.replace(m[0], 'extraContent: false,'),
+    expectRed: true,
+  },
+  {
+    name: '(h) 浮層編輯器另寫一份逐列對齊推導',
+    file: 'data-table.tsx',
+    needle: /rowVerticalAlign\(row\) === 'middle' \? 'items-center' : 'items-start'/,
+    inject: (src, m) => src.replace(m[0], "resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', { cellError: false, extraContent: false }) === 'middle' ? 'items-center' : 'items-start'"),
     expectRed: true,
   },
 ]
