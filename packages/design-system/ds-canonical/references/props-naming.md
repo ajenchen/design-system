@@ -99,6 +99,17 @@ DataTable 依列取值的參數一律 `get` + `Row` + 取的東西,收 `row: TDa
 |---|---|---|---|---|
 | `getRowHasExtraContent`(0.1.0-beta.160,BL-168 (9);這一列此刻有沒有產品自己的額外內容 → 只決定對齊,`data-table.spec.md`「垂直對齊」) | 同上 `getRow*`;「額外內容」= 第一行以外、會讓這一列比一行高的內容(同段的格子錯誤是 DS 自己的那一種) | TanStack Table `getRowCanExpand?: (row: Row<TData>) => boolean`「If provided, allows you to override the default behavior of determining whether a row can be expanded.」、`getIsRowExpanded`「…whether a row is currently expanded.」(https://tanstack.com/table/v8/docs/api/features/expanding );MUI X 依列取列的幾何「return `"auto"` on the function passed to the `getRowHeight` prop」(https://mui.com/x/react-data-grid/row-height/ ) | DS 別處沒有 `ExtraContent` | 新增 |
 
+## 傳元素的參數(2026-12-04 登記)
+
+公開參數要一個 DOM 元素時,值是**元素本身**(`HTMLElement | null`;呼叫端用 state 接 ref,元素掛上後才有、換了會重跑),名字照它被拿去做什麼分兩種(DS 現況,2026-12-04 全 DS grep):
+
+- **東西渲染進去的宿主** → `container` / `<用途>Container`:`useDragAccessibility` 的 `container`(dnd-kit 讀屏節點掛的位置)、Dialog / AppShell / FileViewer 的 `portalContainer` / `maskContainer`。
+- **被標記或特別對待的元素** → `<用途>Element(s)`:Dialog / AppShell 的 `persistentElements`(回傳元素的函式)、SortableList 的 `escapeLayerElement`。
+
+| 名字 | (1) DS 既有詞彙 | (2) 世界級 | (3) DS 別處 | 結論 |
+|---|---|---|---|---|
+| `escapeLayerElement`(0.1.0-beta.160,BL-078;拖曳中 `Esc` 只取消拖曳的範圍,`../../src/components/SortableList/sortable-list.spec.md`「參數」「鍵盤」) | `escapeLayer`(`useDragAccessibility().escapeLayer`、`escapeLayerProps`)+ 上面第二種的 `Element` 結尾 | 見該規格「命名」表(Ariakit `portalElement`、focus-trap-react `containerElements`,各附原文與來源) | 沒取 `escapeLayerContainer`:沒有東西渲染進去,同字不同義 | 採用。0.x 新元件同一版的新參數,登記在變更帳本 0.1.0-beta.160 SortableList 那條 `added`(下方「相容政策」發版說明第 1 條「新的選填參數」),沒有舊名、不留墊片 |
+
 ## 相容政策(改名 / 移除;2026-11-15,唯一住處)
 
 **依據**(user 2026-11-15 原話,逐字):
