@@ -59,7 +59,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { diffSurfaces, measureSurface, SurfaceInstrumentError, surfaceHas } from './lib/public-surface.mjs'
 import {
-  compareVersions, entriesBetween, LEDGER_DETECTED_CHANGES, LEDGER_REPO_PATH, LedgerError, ledgerSections, ledgerShapeProblems, parseSpecRef,
+  compareVersions, entriesBetween, LEDGER_DETECTED_CHANGES, LEDGER_FIX_OPS, LEDGER_REPO_PATH, LedgerError, ledgerSections, ledgerShapeProblems, parseSpecRef,
 } from '../packages/design-system/tools/changes/ledger.mjs'
 import { releaseCreateArgs, releaseLedgerNotes, releaseNotesMissing } from './release-github-release.mjs'
 
@@ -433,7 +433,7 @@ function selftest() {
     expect(run([{ ...base, change: 'behavior' }, entry({ surface: 'behavior', target: 'Button.onClick', change: 'behavior' }, { id: `${V}/b` })]).filter((p) => p.startsWith('漏寫')).length === 1,
       '帳本紅:removed 寫成 behavior 不算登記(漏寫);behavior 條目本身不要求偵測到')
     const shape = (label, ledger, needle) => { const p = ledgerShapeProblems(ledger); expect(p.some((x) => x.includes(needle)), `形狀紅(${label}):應有「${needle}」,實得 ${JSON.stringify(p)}`) }
-    shape('fix op', { releases: { [V]: { changes: [{ ...base, fix: { op: 'rewrite-everything', from: 'a', to: 'b' } }] } } }, '不在三種內')
+    shape('fix op', { releases: { [V]: { changes: [{ ...base, fix: { op: 'rewrite-everything', from: 'a', to: 'b' } }] } } }, `不在 ${LEDGER_FIX_OPS.length} 種內`)
     shape('id 重複', { releases: { [V]: { changes: [base, base] } } }, '重複')
     shape('renamed 沒 to', { releases: { [V]: { changes: [{ ...base, change: 'renamed' }] } } }, '一定要寫 to')
     shape('do 超過三句', { releases: { [V]: { changes: [{ ...base, do: '一。二。三。四。' }] } } }, '一到三句')
