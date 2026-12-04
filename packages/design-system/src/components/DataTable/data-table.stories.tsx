@@ -8,7 +8,7 @@ import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, Arro
 import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { ICON_SIZE, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, ItemContent, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { PerfDebugOverlay } from './perf-debug-overlay'
@@ -583,10 +583,11 @@ export const CellErrorsImportPreview: Story = {
       { accessorKey: 'department', header: '部門', meta: { width: 200 } },
       { id: 'role', header: '角色', meta: { width: 200 }, cell: ({ row }) => (
         <DataTableCellContent>
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate">{row.original.role}</span>
-            {row.original.currentRole && <span className="text-caption text-fg-muted">目前是「{row.original.currentRole}」,匯入後會更新</span>}
-          </span>
+          {/* 第二行是產品提示、會換行(不截斷):直接用 item-anatomy 的 ItemContent(說明行字色與間距同 DataTableCellContent 的 description) */}
+          <ItemContent
+            label={row.original.role}
+            description={row.original.currentRole ? `目前是「${row.original.currentRole}」,匯入後會更新` : undefined}
+          />
         </DataTableCellContent>
       ) },
     ]
@@ -634,12 +635,7 @@ export const RowHeightStandardThumbnails: Story = {
         </div>
       ) },
       { id: 'video', header: '影片', meta: { width: 360 }, cell: ({ row }) => (
-        <DataTableCellContent>
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate">{row.original.title}</span>
-            <span className="truncate text-caption text-fg-muted">{row.original.summary}</span>
-          </span>
-        </DataTableCellContent>
+        <DataTableCellContent description={row.original.summary}>{row.original.title}</DataTableCellContent>
       ) },
       { id: 'status', header: '狀態', meta: { width: 120 }, cell: ({ row }) => (
         <DataTableCellContent><ItemPrefix><Tag color={row.original.status.color}>{row.original.status.text}</Tag></ItemPrefix></DataTableCellContent>

@@ -103,7 +103,7 @@ function SpanCell({ row }: { row: FixtureRow }) {
     <DataTableCellContent>
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{row.name}</span>
-        <span data-extra-hint="" className="text-caption text-fg-muted">邀請已寄出,等待接受</span>
+        <span data-extra-hint="" className="text-caption text-fg-secondary">邀請已寄出,等待接受</span>
       </span>
     </DataTableCellContent>
   )
@@ -210,7 +210,7 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'c_twoline': return { id: key, header: 'C two-line', meta: { width: 220 }, cell: ({ row }) => (
       <span className="flex items-center gap-2 min-w-0">
         <Avatar size={32} src={row.original.owner.avatarUrl} alt={row.original.owner.name} />
-        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-muted">{row.original.email}</span></span>
+        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </span>
     ) }
     case 'c_link': return { id: key, header: 'C link', meta: { width: W }, cell: ({ row }) => <a href={row.original.url} className="text-primary hover:text-primary-hover truncate">{row.original.id}</a> }
@@ -227,7 +227,7 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'f_assignee': return { id: key, header: 'F assignee', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent>
         <ItemPrefix><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /></ItemPrefix>
-        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-muted">{row.original.email}</span></span>
+        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </DataTableCellContent>
     ) }
     // 頭像 + 兩行字的公開寫法(BL-168 (10)):頭像大小由整張表的對齊決定(I57 量 sm / md / lg;f_assignee 是使用端手寫 24 的那一種,當對照組);

@@ -57,7 +57,7 @@ import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigate
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ItemAvatar, ItemInlineActionButton, ItemPrefix, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemAvatar, ItemContent, ItemInlineActionButton, ItemPrefix, RowSizeProvider, useRowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import type { AvatarData } from '@/design-system/components/Avatar/avatar'
 import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
@@ -685,7 +685,11 @@ export interface DataTableCellContentProps extends React.HTMLAttributes<HTMLSpan
    * 出錯 / 產品宣告額外內容而逐列靠上的列不換大小。沒有 `description` = `inline`。規則住 data-table.spec.md「十一之一」。
    */
   avatar?: AvatarData
-  /** 第二行(例:email),接在 `children`(第一行)下面:caption 字級、次要字色、單行截斷。 */
+  /**
+   * 第二行(例:email),接在 `children`(第一行)下面。兩行字消費 item-anatomy 的 `ItemContent`(閱讀模式:表格是頁面裡停留閱讀的列,
+   * 第一行行高 1.5 = 閱讀模式的 label 行高;item-anatomy.spec.md「兩種閱讀模式」):說明行 `fg-secondary`、最小 14px、與第一行間距
+   * `--item-gap-label-desc-reading[-lg]`、單行截斷(截斷時滑過看全文)。2026-12-04 前寫死 caption 12px + `fg-muted`(BL-168 (10) 新加時)。
+   */
   description?: React.ReactNode
 }
 /** 整張表交給 `DataTableCellContent` 的情境:尺寸 + 整張表的對齊(`resolveVerticalAlign`,只看宣告;逐列靠上不算 —— 逐列靠上的列不換頭像大小,spec「十一之一」) */
@@ -694,6 +698,7 @@ const DataTableCellLayoutContext = React.createContext<DataTableCellLayout | nul
 export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableCellContentProps>(
   function DataTableCellContent({ className, avatar, description, children, ...props }, ref) {
     const layout = React.useContext(DataTableCellLayoutContext)
+    const outerRowSize = useRowSize()
     // 表格外(沒有情境)= 靠上、尺寸照外層的列(useRowSize 的預設):跟加這兩個參數之前一樣
     const blockAvatar = avatar != null && description != null && layout?.tableAlign === 'middle'
     const composed = avatar != null || description != null
@@ -707,10 +712,15 @@ export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableC
         {composed ? (
           <>
             {avatar != null && <ItemAvatar mode={blockAvatar ? 'block' : 'inline'} src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} />}
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate">{children}</span>
-              {description != null && <span className="truncate text-caption text-fg-muted">{description}</span>}
-            </span>
+            {/* 兩行字 = item-anatomy 的 label + description(閱讀模式,size 跟表格:lg 表的第一行是 16px,說明行 14px);字色、字級、間距都住 ItemContent,這裡不另寫 */}
+            <ItemContent
+              data-table-cell-text=""
+              label={children}
+              description={description ?? undefined}
+              mode="reading"
+              size={(layout?.size ?? outerRowSize) === 'lg' ? 'lg' : 'md'}
+              descriptionWrap={false}
+            />
           </>
         ) : children}
       </span>
