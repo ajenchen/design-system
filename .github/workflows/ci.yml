@@ -2692,6 +2692,49 @@ jobs:
 
       - name: Product film skill real capture (browser)
         run: |
+          # 背景量具(2026-12-04 ci3;只量、不改拍攝):PR #187 run 47259545977 這一步 5.3 分 exit 143,之後連 if: always() 的上傳與 Post 步驟都 skipped、
+          # 只留 annotation —— 紀錄與 artifact 都讀不到。所以每 25 秒取一次樣(RUNNER_TEMP 所在磁碟可用 MB、free -m 的 available、正在拍哪一段與已寫幾張影格),
+          # 每兩次樣本合成一筆 ::notice(annotation 在 runner 掛掉後仍讀得到;每步 notice 有上限,週期的最多 8 筆 ≈ 6.7 分,另留 1 筆收尾);
+          # 收尾那筆寫明是「步驟結束」(這一步的 EXIT trap 送 USR1)還是「外部 SIGTERM」(runner 送的),並附整段期間的最低可用量。
+          # 量具在自己的子 shell 裡關掉 -e / pipefail(取樣失敗印「?」,不讓量具自己死掉)。不改這一步的結束碼:EXIT trap 先存 $?、每條都 || true、最後 exit "$rc"
+          # (-e 在 trap 裡照樣生效,`wait` 回非 0 會讓 trap 半途以那個值結束 —— 本機對照：沒有守護時 exit 1 / true 都變成 143)。
+          FILM_OUT="$RUNNER_TEMP/self-clocked"
+          film_probe() {
+            every="${FILM_PROBE_EVERY:-25}"; per="${FILM_PROBE_PER_NOTICE:-2}"; cap="${FILM_PROBE_MAX_NOTICES:-8}"
+            start=$(date +%s); n=0; sent=0; buf=""; line=""; mindisk=""; minmem=""; sleeper=""
+            sample() {
+              disk=$(df -Pm "$RUNNER_TEMP" 2>/dev/null | awk 'NR==2{print $4}')
+              mem=$(free -m 2>/dev/null | awk '/^Mem:/{print $7}')
+              seg=$(ls -t "$FILM_OUT"/*.log 2>/dev/null | grep -v '/server\.log$' | head -n 1)
+              seg=$(basename "${seg:-none.log}" .log)
+              frames=0; [ -d "$FILM_OUT/$seg" ] && frames=$(find "$FILM_OUT/$seg" -name '*.jpg' 2>/dev/null | wc -l | tr -d ' ')
+              line="t=+$(( $(date +%s) - start ))s 段=$seg 影格=$frames 磁碟可用=${disk:-?}MB 記憶體可用=${mem:-?}MB"
+              case "$disk" in ''|*[!0-9]*) ;; *) if [ -z "$mindisk" ] || [ "$disk" -lt "$mindisk" ]; then mindisk=$disk; fi ;; esac
+              case "$mem" in ''|*[!0-9]*) ;; *) if [ -z "$minmem" ] || [ "$mem" -lt "$minmem" ]; then minmem=$mem; fi ;; esac
+              echo "film-probe $line"
+            }
+            finish() {
+              [ -n "$sleeper" ] && kill "$sleeper" 2>/dev/null
+              sample
+              echo "::notice title=film 量具 收尾 $1::$line ;; 整段最低 磁碟可用=${mindisk:-?}MB 記憶體可用=${minmem:-?}MB ;; 週期 notice 已送 $sent/$cap"
+              exit 0
+            }
+            trap 'finish 步驟結束' USR1
+            trap 'finish 外部SIGTERM' TERM
+            while :; do
+              sample
+              n=$((n + 1))
+              if [ "$sent" -lt "$cap" ]; then
+                buf="${buf:+$buf ;; }$line"
+                if [ $((n % per)) -eq 0 ]; then sent=$((sent + 1)); echo "::notice title=film 量具 $sent/$cap::$buf"; buf=""; fi
+              fi
+              sleep "$every" & sleeper=$!
+              wait "$sleeper"
+            done
+          }
+          ( set +e +o pipefail; film_probe ) &
+          FILM_PROBE_PID=$!
+          trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; exit "$rc"' EXIT
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/self_clocked.sh "$RUNNER_TEMP/self-clocked"
 
       # 剪輯引擎的 golden(BL-216 驗收「golden 逐像素相同」):基準 commit(引擎與故事分開之前,f7f55380a = 0.1.0-beta.159)的引擎
