@@ -594,7 +594,7 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
  *   一般左鍵呼叫 `meta.onRowOpen(row)`(有傳時)、中鍵 / Cmd·Ctrl+點照瀏覽器開新分頁;只有 `onRowOpen` = 按鈕。
  *   字靜止主文字色、滑過才換連結色。沒有可開的目標(兩個都沒傳、或這一格沒有字)= 跟一般文字格一模一樣(StringCell),
  *   判斷與 data-table.tsx 分「點格即編輯」同一支(lib/navigate-valued.ts `cellHasOpenTarget`)。
- *   編輯器 = 文字格的編輯器(StringCell edit:Input;自動行高時 Textarea)。
+ *   編輯器 = 文字格的編輯器(StringCell edit:Input;欄標了 `wrap: true` 時 Textarea)。
  */
 function TitleCell(props: CellComponentProps) {
   const { value, meta, mode, size, row, isEditable, onRequestEdit, ariaLabel } = props

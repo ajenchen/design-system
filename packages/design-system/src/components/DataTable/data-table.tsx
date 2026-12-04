@@ -599,7 +599,7 @@ function applySelectIds(
 // 下內距讀 --table-cell-pb(平常 = --table-cell-py;跟內容長、有下分隔線的列少 1px,分隔線才含在列高裡 —— data-table.css 同名段,
 // data-table.spec.md「四、行高模式」分隔線含在列高裡;2026-12-04 BL-168 (1))。上內距不動,第一行的位置不變。
 const cellPadding: React.CSSProperties = { paddingTop: 'var(--table-cell-py)', paddingBottom: 'var(--table-cell-pb)', paddingInline: 'var(--table-cell-px)' }
-// ── 第一行規則(自動行高;data-table.spec.md「四、行高模式」)──
+// ── 第一行規則(靠上的列;data-table.spec.md「四、行高模式」)──
 // 同一列每一格的第一行,中線都在「列頂 + 標準列高 ÷ 2」,多出來的高度往下長;由格子保證、不由內容保證。
 // 盒高 `--table-first-line` = 一行字 + 上下各一條框寬 = 編輯框的第一行(data-table.css 註冊成長度、在每一格算好)。
 // 第一行盒:不撐滿整列、最小高 = 盒高、比盒矮的內容置中(勾選框 / 裸文字 / 圖示 + 字);比盒高的多行內容從盒頂開始。
@@ -665,7 +665,7 @@ export function dataTableStandardRowHeight(size: TableSize = 'md', standardRowHe
  * 自訂儲存格的公開「第一行」寫法(data-table.spec.md「十一之一、Cell 垂直對齊」):內容自帶跟 Field 檢視載體一樣的
  * 上下透明框(一條 `--field-border-width`),所以第一行字的中線落在格子的第一行線上,換成兩行時第一行不動、多的往下長。
  * 比一行字高的東西(24px 頭像 / Tag / xs 鈕)放進 `ItemPrefix`(`h-[1lh]` 槽)—— 佔一行字的高、置中、不把列撐高。
- * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。兩種行高模式都能用(固定行高下整塊置中,結果相同)。
+ * 排版同 item-anatomy 的列(`flex items-start gap-2`):前綴對第一行、文字欄往下長。整列置中的表整塊置中、靠上的表對第一行(單行時兩者相同)。
  */
 export const DataTableCellContent = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
   function DataTableCellContent({ className, ...props }, ref) {
