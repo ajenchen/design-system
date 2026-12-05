@@ -2019,6 +2019,64 @@ export const SubtaskMoveVirtualPinned: Story = {
   render: () => <SprintTaskMoveDemo long />,
 }
 
+// ── 樹狀表 + 可開啟的標題欄(BL-258;下游 workspace 2026-12-05 回報「連結鋪滿整格的點擊區可能疊在展開箭頭上」)──
+// 第一欄同時有展開箭頭(Nested rows)與開詳情的延伸點擊範圍(data-table.spec.md「格的主要動作:整格是點擊範圍」):點箭頭只展開 / 收合、不開詳情,
+// 點標題與格裡其他空白照樣開詳情。scripts/data-table-link-cell-invariant.mjs L14 量這一則。
+/** 這一筆詳情的站內網址(示意路徑,同上方「可開啟的文字欄」量測頁):有網址 = 標題是真連結 */
+const sprintTaskHref = (row: SprintTask) => `/ops/tasks/${row.id}`
+function TreeTitleProbeTable({ probe, onRowOpen, withHref = false, spreadsheet = false }: { probe: string; onRowOpen: (row: SprintTask) => void; withHref?: boolean; spreadsheet?: boolean }) {
+  const [tasks, setTasks] = React.useState(SPRINT_TASKS)
+  const [expanded, setExpanded] = React.useState<ExpandedState>({})
+  const columns = React.useMemo(() => [
+    sprintTaskColumn.accessor('title', { header: '任務', meta: { type: 'title', onRowOpen, getRowHref: withHref ? sprintTaskHref : undefined, editable: true, width: 320 } }),
+    sprintTaskColumn.accessor('assignee', { header: '負責人', meta: { type: 'string', width: 140 } }),
+  ], [onRowOpen, withHref])
+  const commit = (rowId: string, colId: string, value: unknown) => {
+    const patch = (items: SprintTask[]): SprintTask[] => items.map((t) => (t.id === rowId ? { ...t, [colId]: value } : t.children ? { ...t, children: patch(t.children) } : t))
+    setTasks((prev) => patch(prev))
+  }
+  return (
+    <div data-probe={probe}>
+      <DataTable
+        columns={columns}
+        data={tasks}
+        maxHeight="none"
+        inlineEdit
+        experimentalSpreadsheetOverlay={spreadsheet || undefined}
+        spreadsheetMode={spreadsheet || undefined}
+        experimentalActiveEditorController={spreadsheet || undefined}
+        getRowId={(row) => row.id}
+        onCellCommit={commit}
+        tableOptions={{
+          getSubRows: (row: SprintTask) => row.children,
+          getRowCanExpand: (row) => Boolean(row.original.children?.length),
+          state: { expanded },
+          onExpandedChange: setExpanded,
+        }}
+      />
+    </div>
+  )
+}
+/** 三張:一般模式標題是按鈕(只給 onRowOpen)、一般模式標題是真連結(再給網址)、試算表模式;開了哪一筆寫在 data-title-open-log */
+function TreeTitleProbeTables() {
+  const [log, setLog] = React.useState<string[]>([])
+  const onRowOpen = React.useCallback((row: SprintTask) => setLog((prev) => [...prev, row.id]), [])
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]" style={{ maxWidth: 720 }}>
+      <output data-title-open-log={log.join(',')}>{log.join(',')}</output>
+      <TreeTitleProbeTable probe="button" onRowOpen={onRowOpen} />
+      <TreeTitleProbeTable probe="link" onRowOpen={onRowOpen} withHref />
+      <TreeTitleProbeTable probe="sheet" onRowOpen={onRowOpen} withHref spreadsheet />
+    </div>
+  )
+}
+
+export const TreeOpenableTitleProbe: Story = {
+  name: '樹狀表 + 可開啟的標題欄:量測頁',
+  tags: ['test-only'],
+  render: () => <TreeTitleProbeTables />,
+}
+
 /* ── 虛擬捲動（大量資料）── */
 export const VirtualScroll: Story = {
   name: '大量資料',

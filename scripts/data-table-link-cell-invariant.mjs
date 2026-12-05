@@ -18,6 +18,9 @@
  *        BL-201 續(user D11 乙、D12、「為何編輯時還會有前置圖示？？？？？」):有目標時在開詳情的連結 / 按鈕裡、單色圖示跟字一起變連結色、自帶顏色的不變;
  *        打字狀態不畫、字從原本前置節點的位置開始、格高不變;meta.wrap 的標題欄(可開 / 不可開)換行、前置節點與鉛筆對第一行、編輯 = Textarea;連結名字 = 看得到的標題 + 類型(標題在前,核對必修 4)(L13 a–h、n、p)
  *        —— 「打字狀態不畫」的全家族 DOM 判定在 scripts/link-input-url-display-invariant.mjs judgeTypingPrefix(一支閘),本檔量真瀏覽器的幾何與顏色
+ *        0.1.0-beta.160 起(BL-258,workspace 回報「連結鋪滿整格的點擊區可能疊在展開箭頭上」):樹狀表第一欄是可開的標題欄時,展開箭頭中心命中箭頭本身、
+ *        點了只展開不開詳情;標題字與格裡其他空白照樣開(一般模式按鈕 / 真連結、試算表選中的格三張表)(L14 a–d)
+ *   紅(L14): --selftest L14(拿掉箭頭的 z-index = 修前)只紅 a / b,c / d 當對照列必綠;修前建置(479a36c2 + 這則量測頁、沒修)三張表 a / b 都紅
  *   紅(L13): --selftest L13shift 只紅 c / d / f;L13stretch 只紅 g;L13click 只紅 b / g / h;L13first 只紅 e;L13center 只紅 p;L13paint 只紅 g;L13swatch 只紅 h;L13name 只紅 n;其餘當對照列必綠。
  *       35ab987a8 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
  *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
@@ -169,6 +172,8 @@ async function injectBreaks(kind) {
   if (kind === 'L13swatch') await page.addStyleTag({ content: '[data-link-stretch]:hover [data-probe-swatch]{background-color:currentColor!important}' })
   // L13name 開詳情的連結 / 按鈕拿掉 aria-labelledby(= 修前「名字由內容算」:節點在字前,名字念成「類型 標題」)
   if (kind === 'L13name') await page.evaluate(() => { const strip = () => { for (const el of document.querySelectorAll('[data-link-stretch][aria-labelledby]')) el.removeAttribute('aria-labelledby') }; strip(); new MutationObserver(strip).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-labelledby'] }) })
+  // L14(樹狀表的展開箭頭):拿掉箭頭的 z-index(= 修前:箭頭排在延伸區之前,照樹的順序被延伸區的 ::before 蓋住)
+  if (kind === 'L14') await page.addStyleTag({ content: '[data-dt-expander]{z-index:auto!important}' })
   if (kind === 'L12underline') await page.addStyleTag({ content: 'button[data-link-stretch]:hover, button[data-link-stretch]:hover *{text-decoration:underline!important}' })
   if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]{color:var(--primary)!important}' })
   if (kind === 'L12stretch') await page.addStyleTag({ content: 'button[data-link-stretch]::before{display:none!important}' })
@@ -1420,6 +1425,87 @@ for (const brk of SELFTEST ? Object.keys(L13_TARGETS) : [null]) {
 }
 currentBreak = null
 
+// ── L14:樹狀表 + 可開啟的標題欄(BL-258;workspace 2026-12-05 回報「連結鋪滿整格的點擊區可能疊在展開箭頭上,點箭頭變成打開詳情」)──
+// 量測頁三張表(DataTable 展示「樹狀表 + 可開啟的標題欄:量測頁」):data-probe=button(標題是按鈕,只給 onRowOpen)/ link(再給 getRowHref,真連結)/
+// sheet(試算表模式);第一欄同一格裡有展開箭頭與開詳情的延伸點擊範圍(data-table.spec.md「格的主要動作:整格是點擊範圍」)。
+// 第 0 列「結帳頁改版」(SHOP-101)有子任務、一開始收合;開了哪一筆寫在 [data-title-open-log]。
+//   a 箭頭中心點命中的是箭頭本身(elementFromPoint 落在 [data-dt-expander] 裡,不是延伸區)
+//   b 真滑鼠點箭頭中心 = 展開(aria-expanded true、子列出現)、不開詳情(紀錄不變)、不進編輯
+//   c(對照)點標題字 = 開這一筆   d(對照)點標題右邊的空白處 = 開這一筆(延伸區仍鋪滿格裡其他地方:修法只把箭頭疊上來,不縮延伸區)
+//   試算表:先點空白處選格(沒選中的格延伸區收著,第一下只選格),選中後延伸區鋪開,再量 a / b;c / d 試算表的點法 L12 已量,不重量
+// --selftest L14:箭頭的 z-index 拿掉(= 修前:箭頭排在延伸區之前,照樹的順序被延伸區蓋住)→ a / b 紅;c / d 當對照列必綠。
+// 修前建置(479a36c2 加這則量測頁、沒修)跑本段:三張表 a / b 都紅(2026-12-05 實跑)。
+const TREE_TITLE_PROBE = DT('tree-openable-title-probe')
+const L14_TARGETS = { L14: 'ab' }
+const treeTitleReport = (probe) => page.evaluate((probe) => {
+  const scope = document.querySelector(`[data-probe="${probe}"]`)
+  const cell = scope?.querySelector('[role="row"][data-row-index="0"] [data-column-id="title"][data-cell-id]')
+  if (!cell) return null
+  cell.scrollIntoView({ block: 'nearest' })
+  const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right } }
+  const exp = cell.querySelector('[data-dt-expander]')
+  const btn = cell.querySelector('[data-link-stretch]')
+  const pencil = cell.querySelector('[data-link-edit-entry] button')
+  return {
+    id: cell.getAttribute('data-cell-id'), cell: rect(cell), exp: rect(exp), expanded: exp?.getAttribute('aria-expanded') ?? null,
+    btn: rect(btn), btnTag: btn?.tagName ?? null, pencil: rect(pencil), rows: scope.querySelectorAll('[role="row"][data-row-index]').length,
+  }
+}, probe)
+/** 整頁每一張表的編輯器數(editorCount 只看第一張表的根節點;這一頁三張表) */
+const editorCountAll = () => page.evaluate(() => document.querySelectorAll('[data-data-table-outer] [data-field-mode="edit"], [data-active-editor-host] input, [data-active-editor-host] [data-field-mode="edit"]').length)
+const hitTree = (x, y) => page.evaluate(({ x, y }) => {
+  const h = document.elementFromPoint(x, y)
+  return { onExpander: !!h?.closest('[data-dt-expander]'), onStretch: !!h?.closest('[data-link-stretch]'), hit: h ? `${h.tagName.toLowerCase()}${h.getAttribute('data-link-stretch') != null ? '[data-link-stretch]' : ''}${h.closest('[data-dt-expander]') ? '(箭頭)' : ''}` : null }
+}, { x, y })
+for (const brk of SELFTEST ? Object.keys(L14_TARGETS) : [null]) {
+  currentBreak = brk
+  const tag = brk ? `[${brk}] ` : ''
+  const ctl = (letter) => ({ control: brk != null && !L14_TARGETS[brk].includes(letter) })
+  if (!(await open(TREE_TITLE_PROBE, '[data-probe="sheet"] [data-dt-expander]'))) continue
+  for (const probe of ['button', 'link', 'sheet']) {
+    await page.mouse.move(0, 0); await settle()
+    let g = await treeTitleReport(probe)
+    if (!g?.exp || !g.btn) { instrument(`L14 ${tag}${probe}`, `第 0 列標題格量不到展開箭頭或開詳情的${probe === 'button' ? '按鈕' : '連結'}:${JSON.stringify(g)}`); continue }
+    if (g.expanded !== 'false') { instrument(`L14 ${tag}${probe}`, `第 0 列一開始應收合,aria-expanded = ${g.expanded}`); continue }
+    if (probe === 'sheet') {
+      // 選格:點標題右邊的空白處(沒選中 → 第一下只選格);選中後延伸區鋪開,箭頭才有被蓋住的可能
+      const sp = blankPoint(g)
+      await page.mouse.click(sp.x, sp.y); await settle()
+      const cur = await cursorOf()
+      if (cur !== g.id) { instrument(`L14 ${tag}${probe}`, `點空白處沒有選到這一格:格游標 ${cur}(要 ${g.id})`); continue }
+      const stretched = await page.evaluate((id) => { const b = document.querySelector(`[data-cell-id="${CSS.escape(id)}"] [data-link-stretch]`); return !!b && getComputedStyle(b, '::before').display !== 'none' }, g.id)
+      if (!stretched) { instrument(`L14 ${tag}${probe}`, '選中之後延伸區沒有鋪開 —— 量不到「延伸區疊在箭頭上」那一刻'); continue }
+      await page.mouse.move(0, 0); await settle()
+      g = await treeTitleReport(probe)
+    }
+    const c = { x: g.exp.x + g.exp.w / 2, y: g.exp.y + g.exp.h / 2 }
+    const hit = await hitTree(c.x, c.y)
+    check('L14', `${tag}${probe} a 箭頭中心點命中箭頭本身(不是延伸區)`, hit.onExpander && !hit.onStretch, `命中 ${hit.hit}`, ctl('a'))
+    const log0 = await openLog()
+    await page.mouse.click(c.x, c.y); await settle()
+    const after = await treeTitleReport(probe)
+    const log1 = await openLog()
+    const edits = await editorCountAll()
+    check('L14', `${tag}${probe} b 點箭頭中心 = 展開(子列出現)、不開詳情、不進編輯`, after?.expanded === 'true' && after.rows > g.rows && log1 === log0 && edits === 0,
+      `aria-expanded ${g.expanded} → ${after?.expanded}、列數 ${g.rows} → ${after?.rows}、log ${log0} → ${log1}、編輯器 ${edits}`, ctl('b'))
+    if (probe === 'sheet') continue
+    await page.mouse.move(0, 0); await settle()
+    const g2 = await treeTitleReport(probe)
+    const logC0 = await openLog()
+    await page.mouse.click(g2.btn.x + Math.min(8, g2.btn.w / 2), g2.btn.y + g2.btn.h / 2); await settle()
+    const logC1 = await openLog()
+    check('L14', `${tag}${probe} c 點標題字 = 開這一筆`, logC1 === appendLog(logC0, 'SHOP-101'), `log ${logC0} → ${logC1}`, ctl('c'))
+    await page.mouse.move(0, 0); await settle()
+    const g3 = await treeTitleReport(probe)
+    const dp = blankPoint(g3)
+    if (!(dp.x > g3.btn.r + 4)) { instrument(`L14 ${tag}${probe}`, `挑不到標題右邊的空白處:${probe === 'button' ? '按鈕' : '連結'}右緣 ${g3.btn.r}、點 ${dp.x}`); continue }
+    await page.mouse.click(dp.x, dp.y); await settle()
+    const logD1 = await openLog()
+    check('L14', `${tag}${probe} d 點標題右邊的空白處 = 開這一筆(延伸區仍鋪滿格裡其他地方)`, logD1 === appendLog(logC1, 'SHOP-101') && (await editorCountAll()) === 0, `log ${logC1} → ${logD1}`, ctl('d'))
+  }
+}
+currentBreak = null
+
 await browser.close()
 if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', '))
 await server.stop()
@@ -1427,5 +1513,5 @@ if (instrumentFail) {
   console.error(`\n✗ data-table-link-cell:${INSTRUMENT_FAIL_MARKER} —— 有量測沒有真的量到${SELFTEST ? '(對照組沒有真的跑,不得讀成「如預期紅」)' : ''}`)
   process.exit(2)
 }
-console.log(failCount ? `\n✗ ${failCount} 項未通過` : `\n✓ ${SELFTEST ? '對照組:各組破法注入後 L1–L11 如預期變紅(儀器有效;含 L12、L13)' : '網址欄點擊範圍、表格連結格四區 × 兩模式、能編輯才出淺框、格內鍵盤、編輯結束焦點、編輯器名字、鉛筆、不合法網址顯示、焦點框四邊、格內只有一個指示、值的前綴圖示、可開啟的文字欄、標題欄的前置節點,全通過'}`)
+console.log(failCount ? `\n✗ ${failCount} 項未通過` : `\n✓ ${SELFTEST ? '對照組:各組破法注入後 L1–L11 如預期變紅(儀器有效;含 L12、L13、L14)' : '網址欄點擊範圍、表格連結格四區 × 兩模式、能編輯才出淺框、格內鍵盤、編輯結束焦點、編輯器名字、鉛筆、不合法網址顯示、焦點框四邊、格內只有一個指示、值的前綴圖示、可開啟的文字欄、標題欄的前置節點、樹狀表的展開箭頭不被延伸區蓋住,全通過'}`)
 process.exit(failCount ? 1 : 0)

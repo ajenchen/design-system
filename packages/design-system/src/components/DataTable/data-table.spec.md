@@ -633,6 +633,7 @@ tableOptions={{ getSubRows, getRowCanExpand, state: { expanded }, onExpandedChan
 - Indent:`depth × var(--tree-indent-{sm,md,lg})` token SSOT(`tokens/uiSize/uiSize.css`,跨 TreeView)
 - Chevron:注入 first non-`__select__` content cell,rotate-90 展/收;旋轉吃原地展開那一檔 `disclosureIndicatorMotion`(`--motion-duration-disclosure` 200ms、`ease-out`,與 TreeView 箭頭同一份;2026-10-13 起,原本 150ms;owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`)
 - Click 分權:點 chevron 只展開 / 收合,所在的格(點格即編輯 / 試算表格游標)略過它(`data-table.tsx` `CELL_OWN_CLICK`);2026-12-04 前是 chevron 擋冒泡,擋了別的浮層「點外面關閉」會失效(BL-214)
+- chevron 疊在同一格的延伸點擊範圍之上(0.1.0-beta.160 BL-258;workspace 2026-12-05 回報):第一欄是可開的格(標題欄 `onRowOpen` / `getRowHref`、網址格、布林格)時,開詳情的連結 / 按鈕用 `::before` 鋪滿整格(下方「格的主要動作:整格是點擊範圍」)。chevron 排在它之前,兩者都是定位元素、沒有層級時照樹的順序畫,延伸區會畫在 chevron 上 —— 修前點 chevron 中心開的是詳情、不展開(三張表實量)。chevron 帶 `z-[1]`(`../../tokens/elevation/elevation.spec.md`「疊放順序」第 1 列),**只把 chevron 疊上來、不縮延伸區**:縮排空白、字、字右邊的空白照樣開詳情(「框裡不是按鈕的地方點了都開」);試算表模式選中的格同樣。閘 `scripts/data-table-link-cell-invariant.mjs` L14(對照組拿掉 chevron 的層級 → 命中與點擊兩項紅,點字 / 點空白兩項照綠);範例 DataTable 展示「樹狀表 + 可開啟的標題欄:量測頁」(test-only)
 - Leaf placeholder:同層 sibling 有 expandable 時 leaf 也佔位
 - a11y:`aria-expanded` 套在展開 chevron `<button>`(非 row);`aria-level` 尚未實作(row depth 目前僅以 `--tree-indent-*` 縮排視覺呈現)
 - Visual interaction regression:`NestedRowsExpanderHoverState` 的 play 標記實際 chevron button；`visual-assertions.json` interaction 再由 Playwright 真 pointer hover 並 fail-closed 驗證唯一 target / trusted pointer hit，禁止只 dispatch synthetic hover event 假綠。

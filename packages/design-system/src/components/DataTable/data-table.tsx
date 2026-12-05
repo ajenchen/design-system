@@ -4505,6 +4505,11 @@ function DataTableInner<TData>(
               iconClassName={cn(disclosureIndicatorMotion, isExpanded && 'rotate-90')}
               // 不擋冒泡(BL-214):所在的格(點格即編輯 / 試算表格游標)自己略過落在它上面的點擊(CELL_OWN_CLICK)
               data-dt-expander=""
+              // 疊在延伸點擊範圍之上(BL-258,workspace 2026-12-05 回報):第一欄是可開的標題 / 網址 / 勾選格時,開詳情的連結 / 按鈕用
+              // ::before 鋪滿整格(data-table.spec.md「格的主要動作:整格是點擊範圍」)。箭頭排在連結之前,兩者都是定位元素、z-index 都是 auto
+              // 時照樹的順序畫 —— 延伸區畫在箭頭上面,點箭頭中心變成開詳情。只把箭頭疊上來(elevation.spec.md「疊放順序」第 1 列 z-[1]),
+              // 不縮延伸區:縮排空白與字右邊的空白照樣開詳情。scripts/data-table-link-cell-invariant.mjs L14
+              className="z-[1]"
               onClick={() => toggleExpand?.()}
             />
           ) : null}
