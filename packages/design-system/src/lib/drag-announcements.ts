@@ -120,7 +120,7 @@ export interface DragAnnouncementLabels {
   /** 提起(抓取模式 `keyboard: 'grab'`:指標或鍵盤都可能,句子教鍵盤的移動 / 放下鍵) */
   pickedUp: (args: { kind: string; name?: string }) => string
   /**
-   * 提起(`keyboard: 'tab-list'`:只有指標拖曳,鍵盤另走每按即移的鍵)—— 只念放開放下、Esc 取消,不教抓取模式的鍵
+   * 提起(`keyboard: 'tab-list'` / `'none'`:只有指標拖曳,鍵盤另走別的路)—— 只念放開放下、Esc 取消,不教抓取模式的鍵
    *(2026-12-01 規格核對:分頁列沒有 dnd-kit 鍵盤抓取模式,念「用方向鍵移動,按空白鍵或 Enter 放下」= 內容不實)
    */
   pickedUpPointer: (args: { kind: string; name?: string }) => string
@@ -141,6 +141,11 @@ export interface DragAnnouncementLabels {
   instructions: string
   /** 分頁列的操作說明(`keyboard: 'tab-list'`:Ctrl+Shift+Page Up / Page Down 每按一下移一格;drag-canonical.md「情境 → 鍵位」) */
   tabListInstructions: string
+  /**
+   * 只有指標拖曳的操作說明(`keyboard: 'none'`:鍵盤沒有拖曳操作,改走產品自己的另一條路,例:看板卡片「⋯」選單裡的「移到…」;
+   * drag-canonical.md「情境 → 鍵位」)—— 只說指標怎麼拖,不教任何鍵(2026-12-05,下游回報:看板只能用指標拖,前兩種說明都不對)
+   */
+  pointerInstructions: string
 }
 
 /** 預設字(繁中)。2026-12-01 前寫死在 `createDragAnnouncements` 裡、念內部 id;句子結構改成「名稱 + 位置」【AI 推導 2026-12-01,依 D2 甲】。 */
@@ -167,7 +172,22 @@ export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
   canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''},回到原位`, // i18n-allow: DS 預設
   instructions: '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。', // i18n-allow: DS 預設
   tabListInstructions: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。', // i18n-allow: DS 預設
+  // 句型照 pickedUpPointer「拖到要放的位置後放開」;不念 Esc —— 取消在提起句裡念,那一刻才用得到【AI 推導 2026-12-05】
+  pointerInstructions: '按住拖到要放的位置後放開。', // i18n-allow: DS 預設
 }
+
+/** 操作說明念哪一組鍵(`DragAnnouncementArgs.keyboard`;每種情境的鍵位 → drag-canonical.md「情境 → 鍵位」) */
+type DragKeyboardMode = 'grab' | 'tab-list' | 'none'
+
+/**
+ * 每一種 `keyboard` 念哪一句提起句、哪一段操作說明(唯一對照;`createDragAnnouncements` 與 `useDragAccessibility` 都查這張表)。
+ * 只有抓取模式(`'grab'`)的提起句教鍵盤的移動 / 放下鍵;其餘兩種都只有指標拖曳,提起句只念放開放下、Esc 取消。
+ */
+const KEYBOARD_WORDING = {
+  grab: { pickedUp: 'pickedUp', instructions: 'instructions' },
+  'tab-list': { pickedUp: 'pickedUpPointer', instructions: 'tabListInstructions' },
+  none: { pickedUp: 'pickedUpPointer', instructions: 'pointerInstructions' },
+} as const satisfies Record<DragKeyboardMode, { pickedUp: keyof DragAnnouncementLabels; instructions: keyof DragAnnouncementLabels }>
 
 /** 種類 → 已解析的種類字 */
 function kindText(kind: DragItemKind, labels: DragAnnouncementLabels): string {
@@ -215,9 +235,11 @@ export interface DragAnnouncementArgs {
   sortable?: boolean
   /**
    * 操作說明念哪一組鍵(`drag-canonical.md`「情境 → 鍵位」):`'grab'`(預設)= dnd-kit KeyboardSensor 抓取模式(`instructions`);
-   * `'tab-list'` = 分頁列,Ctrl+Shift+Page Up / Page Down 每按一下移一格(`tabListInstructions`;TabsList `enableReorder`)。
+   * `'tab-list'` = 分頁列,Ctrl+Shift+Page Up / Page Down 每按一下移一格(`tabListInstructions`;TabsList `enableReorder`);
+   * `'none'` = 鍵盤沒有拖曳操作、只能用指標拖(`pointerInstructions`;例:看板卡片,鍵盤走卡片選單的「移到…」,感測器只掛指標)。
+   * 後兩種的提起句都念 `pickedUpPointer`(只念放開放下、Esc 取消)。
    */
-  keyboard?: 'grab' | 'tab-list'
+  keyboard?: DragKeyboardMode
 }
 
 /** 位置 / 總數只收正整數(其他 = 算不出來,不念) */
@@ -248,8 +270,8 @@ function movedText(outcome: DragOutcome, labels: DragAnnouncementLabels): string
 export function createDragAnnouncements({ getOutcome, kind, describe, sortable = false, keyboard = 'grab', labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {
   const kindOf = (active: DragItemRef) => kindText(typeof kind === 'function' ? kind(active) : kind, labels)
   const info = (item: DragItemRef) => describe?.(item)
-  // 提起句照實際能用的操作念:分頁列(`'tab-list'`)只有指標拖曳 → 不教抓取模式的方向鍵 / 空白鍵 / Enter
-  const pickedUp = keyboard === 'tab-list' ? labels.pickedUpPointer : labels.pickedUp
+  // 提起句照實際能用的操作念:分頁列(`'tab-list'`)與只有指標(`'none'`)沒有抓取模式 → 不教方向鍵 / 空白鍵 / Enter
+  const pickedUp = labels[KEYBOARD_WORDING[keyboard].pickedUp]
   return {
     onDragStart: ({ active }: { active: DragItemRef }) =>
       pickedUp({ kind: kindOf(active), name: nameOf(info(active)) }),
@@ -349,7 +371,7 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
   }, [])
   // container 是掛上後才有的元素(呼叫端用 state 傳進來);操作說明跟著字表 —— 兩者變時才換一份物件,announcements 照舊只建一份
   const container = args.container ?? undefined
-  const instructions = args.keyboard === 'tab-list' ? labels.tabListInstructions : labels.instructions
+  const instructions = labels[KEYBOARD_WORDING[args.keyboard ?? 'grab'].instructions]
   const accessibility = React.useMemo(
     () => ({ announcements, screenReaderInstructions: { draggable: instructions }, ...(container ? { container } : {}) }),
     [announcements, instructions, container],

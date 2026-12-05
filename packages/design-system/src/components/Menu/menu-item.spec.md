@@ -172,7 +172,7 @@ Menu 的設計目的是「**快速掃視多個選項挑一個**」。垂直空�
 
 單選和 DropdownMenu RadioItem 統一用 `bg-neutral-selected`。不用 ✓ 勾號——勾號在 prefix 會影響群組內對齊。
 
-多選的勾選框**同時是顏色圖例**時(浮層裡的行事曆來源清單:勾 = 顯示這個來源的事件)傳 `checkboxColor`(12 色相之一,0.1.0-beta.158),原樣交給 Checkbox 的類別色 `color`,長相與對比規則住 `../Checkbox/checkbox.spec.md`「類別色」;一般多選不染色。CommandItem 原樣轉傳。用法 `../Calendar/calendar-parts.spec.md`「來源」。
+多選的勾選框**同時是顏色圖例**時(浮層裡的行事曆來源清單:勾 = 顯示這個來源的事件)傳 `checkboxColor`(12 色相之一,0.1.0-beta.158),原樣交給 Checkbox 的類別色 `color`,長相與對比規則住 `../Checkbox/checkbox.spec.md`「類別色」;一般多選不染色。CommandItem 與 DropdownMenuCheckboxItem(勾選外觀;收進工具列「⋯」的子選單,2026-12-05)原樣轉傳。用法 `../Calendar/calendar-parts.spec.md`「來源」。
 
 disabled 時：文字（label / description）與 `startIcon` 套 `fg-disabled`；`checkbox` 套用自身 `disabled` 樣式（非 `fg-disabled`）；`tag` / `endContent` / `startContent` 容器套 `opacity-disabled`（自訂節點自帶配色、不能硬換字色,降透明是唯一通用機制;MUI 佐證:disabled MenuItem 整列 root 直接套 `opacity: disabledOpacity` 連 avatar 都 dim(https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/MenuItem/MenuItem.js#L118-L120) — 我們比它細粒度）；`avatar` 在 MenuItem 內不變暗（Avatar 僅在 disabled Field wrapper context 內自 dim，MenuItem 非 Field wrapper）。
 

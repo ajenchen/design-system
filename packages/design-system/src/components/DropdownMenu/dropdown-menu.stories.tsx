@@ -1,7 +1,7 @@
 // @story-history: isOverlay OpenSnapshot / hasInteractiveStates Disabled 由 anatomy.stories.tsx StateBehavior + Inspector auto-compile owns(2026-05-15 F-migration);showcase 展示真實多選 / 角色切換 / Checkbox 整合情境。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Trash2, Copy, Pencil, ExternalLink, ChevronDown, FileText, FileSpreadsheet, CalendarClock, MessageSquare, ListCollapse, Rows3, RotateCcw, FolderInput, Link, Share2, UserPlus, Eye, Hash, MoveHorizontal, Languages } from 'lucide-react'
+import { Trash2, Copy, Pencil, ExternalLink, ChevronDown, FileText, FileSpreadsheet, CalendarClock, MessageSquare, ListCollapse, Rows3, RotateCcw, FolderInput, Link, Share2, UserPlus, Eye, Hash, MoveHorizontal, Languages, MoreVertical, Download, Settings, Layers } from 'lucide-react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import {
@@ -298,6 +298,80 @@ export const SwitchItems: StoryObj = {
     await userEvent.click(canvas.getByRole('button', { name: /行動 App 改版/ }))
     const row = await body.findByRole('menuitemcheckbox', { name: /全寬顯示/ })
     await expect(row).toHaveAttribute('aria-checked', 'false')
+  },
+}
+
+// ── 勾選框當顏色圖例:行事曆工具列收進「⋯」的「來源」子選單(2026-12-05;dropdown-menu.spec.md「Item 類型」勾選框染色)──
+// 情境同 Calendar 展示「多個來源」的工具列:寬度不夠時「來源」整顆收進末端「⋯」(CalendarToolbarItem 的 menuItem = DropdownMenuSub),
+// 子選單放與工具列上同一份選項,勾選框照樣染成來源色 —— 顏色同時是月曆上事件的圖例(calendar-parts.spec.md「工具列」窄寬那條)。
+// 「⋯」照 CalendarOverflowMenu 的觸發鈕(text sm iconOnly + MoreVertical、讀屏名「更多操作」),常駐的匯出 / 行事曆設定在前、收起的項目接在後面。
+const CALENDAR_SOURCES = [
+  { id: 'meetings', name: '團隊會議', color: 'blue' },
+  { id: 'tasks', name: 'Orion 專案任務', color: 'green' },
+  { id: 'company', name: '公司活動', color: 'purple' },
+] as const
+
+const SourceLegendDemo = () => {
+  // 公司活動先隱藏:看得出「沒勾」的那一列也還是來源色的框
+  const [visible, setVisible] = useState<Record<string, boolean>>({ meetings: true, tasks: true, company: false })
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuGroup>
+            <DropdownMenuItem startIcon={Download} onSelect={() => toast({ variant: 'success', title: '已匯出 Orion 專案.ics' })}>匯出成 .ics</DropdownMenuItem>
+            <DropdownMenuItem startIcon={Settings} onSelect={() => toast({ title: '已開啟行事曆設定' })}>行事曆設定</DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuGroup>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger startIcon={Layers}>來源</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {CALENDAR_SOURCES.map((source) => (
+                  <DropdownMenuCheckboxItem
+                    key={source.id}
+                    checkboxColor={source.color}
+                    checked={visible[source.id]}
+                    onCheckedChange={(checked) => setVisible((prev) => ({ ...prev, [source.id]: checked === true }))}
+                  >
+                    {source.name}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Toaster />
+    </>
+  )
+}
+
+export const ColoredCheckboxItems: StoryObj = {
+  name: '勾選框當顏色圖例:行事曆來源收進更多操作',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '行事曆工具列放不下時,「來源」收進末端「⋯」,子選單裡放與工具列上同一份選項。每一列的勾選框染成來源色(`checkboxColor`,與 CommandItem、SelectMenu 選項同一個欄位),' +
+          '顏色同時是月曆上事件的圖例,收進選單也不能掉色;勾 = 顯示這個來源的事件,點了立刻生效、選單不關。' +
+          '一般的「挑幾個」(上方「勾選項」)不染色。',
+      },
+    },
+  },
+  render: () => <SourceLegendDemo />,
+  // 打開「⋯」與「來源」子選單給截圖與讀者看到染色的勾選框;勾選狀態照 aria-checked 讀
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(canvas.getByRole('button', { name: '更多操作' }))
+    await userEvent.click(await body.findByRole('menuitem', { name: /來源/ }))
+    const meetings = await body.findByRole('menuitemcheckbox', { name: /團隊會議/ })
+    await expect(meetings).toHaveAttribute('aria-checked', 'true')
+    await expect(body.getByRole('menuitemcheckbox', { name: /公司活動/ })).toHaveAttribute('aria-checked', 'false')
   },
 }
 

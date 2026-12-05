@@ -694,6 +694,7 @@ export {
   ItemPrefix,
   ItemSuffix,
   ROW_PADDING_BY_SIZE,
+  TruncatedText,
   getUniformPrefixSlotStyle,
   itemPrefixAlignVariants,
   useRowSize,
@@ -706,6 +707,7 @@ export type {
   ItemSuffixHoverGroup,
   ItemSuffixProps,
   RowSize,
+  TruncatedTextProps,
 } from './patterns/element-anatomy/index'
 export {
   ChromeHeader,
@@ -804,8 +806,6 @@ export type {
 //   - patterns/element-anatomy:ItemInlineActionProps
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:RowSizeProvider
-//   - patterns/element-anatomy:TruncatedText
-//   - patterns/element-anatomy:TruncatedTextProps
 //   - patterns/element-anatomy:hoverRevealSelfClassName
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)

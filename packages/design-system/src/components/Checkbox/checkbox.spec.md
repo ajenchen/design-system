@@ -242,7 +242,7 @@ Checkbox / Radio 在 form 內承載的常常是:
 
 ### 類別色
 
-`color`(0.1.0-beta.158,BL-127)。**只給「勾選框同時是顏色圖例」用**:行事曆的來源清單 —— 勾 = 顯示這個來源的事件,勾選框的顏色 = 那個來源的事件顏色(`../Calendar/calendar-parts.spec.md`「來源」;常駐側欄的 `CalendarEventSourceItem` 內部傳 `color`,浮層清單的選單列經 MenuItem / CommandItem 的 `checkboxColor` 傳進同一顆勾選框)。一般表單的勾選不染色(類別色是分類用的裝飾色,不是狀態色 —— `../../tokens/categorical-color.ts` 檔頭「categorical 與 semantic 分離」)。user 2026-12-01(逐字,BL-127):「這題應該是選甲，但還是要確保元件可以設計得ssot且符合我們一致的設計語言且不違背世界級的設計」(甲 = 勾選框染成來源色)。它是「從一組裡挑幾個、點了立刻生效」,與上方「選單裡」(b) 同一題 → 勾選外觀。
+`color`(0.1.0-beta.158,BL-127)。**只給「勾選框同時是顏色圖例」用**:行事曆的來源清單 —— 勾 = 顯示這個來源的事件,勾選框的顏色 = 那個來源的事件顏色(`../Calendar/calendar-parts.spec.md`「來源」;常駐側欄的 `CalendarEventSourceItem` 內部傳 `color`,浮層清單的選單列經 MenuItem / CommandItem 的 `checkboxColor` 傳進同一顆勾選框,收進工具列「⋯」的子選單經 DropdownMenuCheckboxItem 的同一個欄位)。一般表單的勾選不染色(類別色是分類用的裝飾色,不是狀態色 —— `../../tokens/categorical-color.ts` 檔頭「categorical 與 semantic 分離」)。user 2026-12-01(逐字,BL-127):「這題應該是選甲，但還是要確保元件可以設計得ssot且符合我們一致的設計語言且不違背世界級的設計」(甲 = 勾選框染成來源色)。它是「從一組裡挑幾個、點了立刻生效」,與上方「選單裡」(b) 同一題 → 勾選外觀。
 
 | 狀態 | 邊框 | 底色 | 指示器 |
 |------|------|------|--------|

@@ -465,6 +465,11 @@ Source(AI 讀此看官方範例): src/components/TreeView/
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/patterns/resize-handle/
 
+## TruncatedText(family non-family)
+
+Storybook: https://ajenchen-design-system.netlify.app
+Source(AI 讀此看官方範例): src/patterns/element-anatomy/
+
 ## action-bar
 
 Storybook: https://ajenchen-design-system.netlify.app

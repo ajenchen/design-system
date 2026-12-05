@@ -408,6 +408,8 @@ export const EN_US_LABELS = {
     pickedUp: ({ kind, name }) => `Picked up ${kind}${name ? ` ${name}` : ''}. Use the arrow keys to move, press Space or Enter to drop, or press Escape to cancel.`,
     pickedUpPointer: ({ kind, name }) => `Picked up ${kind}${name ? ` ${name}` : ''}. Release to drop, or press Escape to cancel.`,
     tabListInstructions: 'Press Ctrl+Shift+Page Up to move the tab left, or Ctrl+Shift+Page Down to move it right.',
+    // keyboard: 'none'(只有指標拖曳):句型同 pickedUpPointer「Release to drop」,不教任何鍵
+    pointerInstructions: 'Drag to where you want it, then release to drop.',
     unchanged: 'Order unchanged',
   },
   field: {
