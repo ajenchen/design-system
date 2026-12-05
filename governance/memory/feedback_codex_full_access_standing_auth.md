@@ -30,7 +30,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 - **三層缺一違反**:Layer A(Claude own)+ B(codex own)+ C(比稿 synthesize);禁 pass-through / single-track /「codex 已查所以我不查」。錨:Issue 8 pass-through ship vs Issue 11 cite battle。
 - **Phase-A-first**(2026-05-29):啟 codex 前必先完成自己的完整 Phase A(跑 deterministic script ≠ Phase A)。
 - **Brief 三 invariant**(hook `check_codex_brief_invariants.sh`):全盤閱讀禁憑記憶 / per-finding triple-verify / NO-SAMPLE。
-- **Codex-first for root-cause-elusive bug**:自查窮盡仍無根因(CSS quirk/browser/async)→ 立刻丟 codex,不苦撐。錨:scrollbar-color Chrome 121+。
+- **Root-cause-elusive bug → 建議 second opinion**:自查窮盡仍無根因(CSS quirk/browser/async)→ 回報裡建議 user 要求 second opinion,不苦撐;不自行啟動(AGENTS.md「Independent second opinion」:明確要求才啟動)。錨:scrollbar-color Chrome 121+。
 - **Triple-verify before bothering user**(user:「到底是不是真的問題還是只是無病呻吟」):照 `propose-options` SKILL Q0(M18)。錨:2026-05-18 三題全誤報。
 - **Auto-mode 禁為 non-SSOT ASK**:governance/sync/命名/test 策略/跑不跑 prune → 自己 pick best execute 禁列 A/B/C;deep-audit 收尾 /knowledge-prune 必 AUTO-RUN 禁問。錨:2026-05-29 + 2026-06-11 兩度被怒糾。
 - **「trust 自己」= 完整 adversarial dual-track**(適用於 dual-track 已啟動時),永不可解讀為 skip codex(180° 相反)。
