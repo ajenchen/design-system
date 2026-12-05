@@ -480,6 +480,10 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
     quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」',
     mechanism: '比例上限內的解壓輸出無背壓緩衝、零長度項目無上限排隊 → 小封存吃光記憶體',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' }),
+  Object.freeze({ source: 1251643, url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '同意',
+    quoteSource: '2026-12-05 DS 160 session;回覆提案「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round11」',
+    mechanism: 'zstd / brotli 解壓在比例守門之前就把整段輸出配置進記憶體(tar 7.x 以魔術字自動辨識 zstd)→ 小封存吃到宣告大小的記憶體',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round11(2026-12-05,GHSA-9239:打得到 pacote,user 同意限期接受)」' }),
 ])
 const ADVISORY_SEVERITY_RANK = Object.freeze({ info: 0, low: 1, moderate: 2, high: 3, critical: 4 })
 const rangeCoversOrStrict = (range, version) => {
@@ -835,8 +839,11 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     return
   }
   if (name === 'minimatch') {
-    // 2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.9);
+    // 2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.10);
     // 根樹再出現 minimatch 節點(overrides 被拿掉、某個相依改釘)= 專案自己的相依又受影響 → 必紅。
+    // 2026-12-05:上游 2026-12-04T21:52Z 發 GHSA-3924-r96c-gp9w(low,>=11.0.6 <=11.0.9,修正 11.0.10,registry source 1251593,
+    // `__proto__` 選項污染 minimatch 共用快取)打到根樹的 11.0.9 → 這筆多出根樹節點、本分支擋下(這道閘當場抓到,不認列):
+    // 根與範本 overrides 真升 11.0.10(glob 14.0.6 要 ^11.0.5)。內建 10.2.5 不在範圍,via 照舊兩則。
     // 2026-12-02:上游 2026-12-01T18:06Z 發 GHSA-c859-jr93-m5j4(minimatch,moderate,>=7.4.0 <=11.0.7,修正 11.0.8):
     // `minimatch.escape()` 的輸出比對到的比字面多或少(開頭 ! / #、跳脫的反斜線遇到大括號展開、windowsPathsNoEscape + magicalBraces)。
     // 根樹 minimatch 已是 11.0.9(package-lock.json `node_modules/minimatch`,≥ 修正版)→ 不認列;只剩 npm 11.19.0 內建的 10.2.5。
@@ -863,14 +870,24 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     // 2026-11-05:同上;npm 內建的 glob 13.0.6 自己有通報,另外經內建 minimatch 受影響(via 多一個名字)。
     // 2026-12-01:自己的通報 = GHSA-3g3m 改版後含 13.0.6 的那一段 + 新發的 GHSA-qxr8(見常數上方說明),順序 = npm audit 回傳順序。
     // 根樹再出現 glob 節點(overrides 被拿掉、14.0.6 以下)= 專案自己的相依受影響 → nodes 不符,必紅。
+    // 2026-12-05(DS 0.1.0-beta.160 pkg/b160 c3ed2c36d 的 CI 65 個 job 全停在 setup:dependencies):上游 2026-12-04T21:47Z 新發
+    // GHSA-c6wh-w8c3-cv3g(glob,moderate,<=14.0.5,只修在 14.0.6,registry source 1251594):`root` / `cwd` 路徑含大括號時,
+    // **絕對路徑**的 ignore 樣式被大括號展開、比對不到真路徑而被略過。根樹 glob 已是 14.0.6(不受影響);npm 11.19.0 內建的 13.0.6
+    // 沒有修正版(13 線沒有,npm 最新 11.21.3 / 12.2.3 仍宣告 glob ^13.0.6,registry 讀回 2026-12-05),只能照舊逐字認列。
+    // 曝險 = 0:npm 內建樹裡 import glob 的 5 支檔(npm lib 的 help / help-search、cacache util/glob、@npmcli/package-json normalize、
+    // @npmcli/map-workspaces)只有 map-workspaces 帶 ignore,內容是 `**/node_modules/**` 加 workspaces 裡的否定樣式(我們的 workspaces
+    // 是 packages/* / apps/*,範本是 apps/*,沒有否定樣式)—— 沒有任何絕對路徑的 ignore 樣式,通報的條件不成立;而且這份 ignore 只是
+    // 省走訪,不是排除機密的安全邊界。形狀照 2026-12-05 以治理版 npm 11.19.0、全新快取對本 commit 鎖檔實跑(與正式檢查同 argv):
+    // 三則 + 經 minimatch,range 由 `9.0.0 - 14.0.5` 變 `<=14.0.5`(c6wh 沒有下限),順序 = npm audit 回傳順序。
     invariant(
       finding.severity === 'moderate'
         && finding.isDirect === false
         && exactArray(finding.nodes, ['node_modules/npm/node_modules/glob'])
-        && finding.range === '9.0.0 - 14.0.5'
+        && finding.range === '<=14.0.5'
         && matchesAdvisoriesAndNameVia(finding, 'glob', [
           { source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' },
           { source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' },
+          { source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' },
         ], ['minimatch'])
         && Object.hasOwn(findings, 'minimatch')
         && effectsStayInsideBundledGlobClosure(finding),

@@ -542,9 +542,10 @@ test('canonical product template keeps both exact runtime-overlay aliases and fo
     // 修正只在新大版;與根 package.json 同一組 overrides(根樹實測 eslint / typescript-eslint / storybook 建置照常)。
     // 2026-12-01:GHSA-qxr8-q827-836c(glob >=13.0.5 <=14.0.5,修在 14.0.6)打到 14.0.3 → glob 14.0.6、minimatch 11.0.9(glob 14.0.6 要 ^11.0.5)。
     // 2026-12-01:GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0,修在 7.1.0)打到 eslint 帶進來的 7.0.6 → cross-spawn 7.1.2(7.x 最新;相依與維護者同 7.0.6)。
+    // 2026-12-05:GHSA-3924-r96c-gp9w(minimatch low,>=11.0.6 <=11.0.9,修在 11.0.10)打到 11.0.9 → minimatch 11.0.10(glob 14.0.6 要 ^11.0.5)。
     'cross-spawn': '7.1.2',
     glob: '14.0.6',
-    minimatch: '11.0.9',
+    minimatch: '11.0.10',
     postcss: '8.5.23',
   })
 })
@@ -944,6 +945,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           { source: 1251118, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', cwe: ['CWE-1284'], cvss: { score: 0, vectorString: null }, range: '>=7.0.0 <7.5.24' },
           { source: 1251319, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           { source: 1251320, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1251643, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', cwe: ['CWE-770'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
         ],
         effects: ['npm'],
         range: '<=8.0.1',
@@ -1249,9 +1251,12 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       ['sigstore', '1.6.0 - 4.1.1', ['@sigstore/tuf'], ['libnpmpublish', 'pacote']],
       ['tuf-js', '1.1.2 - 6.0.2', ['@tufjs/models'], ['@sigstore/tuf']],
     ]
+    // 2026-12-05:上游 12-04T21:47Z 加發 GHSA-c6wh-w8c3-cv3g(<=14.0.5,只修在 14.0.6),內建 glob 那筆變三則、range `<=14.0.5`
+    //(治理版 npm 11.19.0、全新快取、正式 argv 對本 commit 鎖檔實跑逐字;其餘內建套件的表格與 12-01 相同)。
     const globAdvisories = [
       { source: 1250742, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate', range: '>=9.0.0 <13.0.7' },
       { source: 1250818, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate', range: '>=13.0.5 <=14.0.5' },
+      { source: 1251594, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate', range: '<=14.0.5' },
     ]
     const minimatchAdvisory = { source: 1244623, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate', range: '>=7.0.0 <11.0.1' }
     // 2026-12-02:上游 12-01T18:06Z 加發 GHSA-c859-jr93-m5j4(escape() 的輸出比對到的比字面多或少),npm 內建 10.2.5 落在範圍裡
@@ -1267,7 +1272,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     const withGlobClosure = structuredClone(report)
     withGlobClosure.vulnerabilities.glob = {
       name: 'glob', severity: 'moderate', isDirect: false, via: [...structuredClone(globAdvisories), 'minimatch'],
-      effects: ['npm'], range: '9.0.0 - 14.0.5',
+      effects: ['npm'], range: '<=14.0.5',
       nodes: ['node_modules/npm/node_modules/glob'], fixAvailable: { name: 'npm', version: '9.6.2', isSemVerMajor: true },
     }
     withGlobClosure.vulnerabilities.minimatch = {
@@ -1288,7 +1293,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.deepEqual(
       [...evaluate(withGlobClosure).remediatedFindings].sort(),
       [...new Set(expectedNames)].sort(),
-      '12-01 真實形狀(根樹已升版,只剩 npm 內建樹)必須放行',
+      '12-05 真實形狀(根樹已升版,只剩 npm 內建樹)必須放行',
     )
     const closureMessage = (name) => new RegExp(`npm audit ${name.replace(/[/@.-]/g, '\\$&')} finding differs from the acknowledged bundled minimatch/glob closure`)
     const mutate = (fn) => { const value = structuredClone(withGlobClosure); fn(value.vulnerabilities); return recount(value) }
@@ -1327,6 +1332,20 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.range = '9.0.0 - 14.0.6'
     })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob finding range 改變必紅')
+    // (e) 12-01 到 12-04T21:47Z 之間認列的兩則形狀(range 9.0.0 - 14.0.5)現在必須判漂移;c6wh 單獨少掉(range 不變)也必紅。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via = [...structuredClone(globAdvisories.slice(0, 2)), 'minimatch']
+      v.glob.range = '9.0.0 - 14.0.5'
+    })), /npm audit glob finding differs from the acknowledged bundled preimage\(severity=moderate range=9\.0\.0 - 14\.0\.5 /, 'glob 12-01 的兩則舊形狀必須被判成漂移')
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via = [...structuredClone(globAdvisories.slice(0, 2)), 'minimatch']
+    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 少了 GHSA-c6wh(range 不變)必紅')
+    // 修前的 minimatch(c3ed2c36d 鎖檔,根樹 11.0.9 被 GHSA-3924-r96c-gp9w 打到;12-05 實跑逐字):根樹 + 內建兩個節點、三則 → 必紅,只能真升版。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.minimatch.nodes = ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch']
+      v.minimatch.via = [...v.minimatch.via, { source: 1251593, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3924-r96c-gp9w', severity: 'low', range: '>=11.0.6 <=11.0.9' }]
+      v.minimatch.range = '7.0.0 - 11.0.9'
+    })), /npm audit minimatch finding differs from the acknowledged bundled preimage\(severity=moderate range=7\.0\.0 - 11\.0\.9 nodes=node_modules\/minimatch\|node_modules\/npm\/node_modules\/minimatch /, 'minimatch 12-05 修前形狀(根樹 11.0.9 帶 GHSA-3924)必紅')
 
     // 根樹那筆(CI 2a051b59 逐字):專案自己的相依不可認列 —— 必紅並指名。
     assert.throws(() => evaluate(mutate((v) => {

@@ -384,9 +384,10 @@ test('actual clean-room mirror closes every generated provider/fork scaffold fil
     // 修正只在新大版;與根 package.json 同一組 overrides(根樹實測 eslint / typescript-eslint / storybook 建置照常)。
     // 2026-12-01:GHSA-qxr8-q827-836c(glob >=13.0.5 <=14.0.5,修在 14.0.6)→ glob 14.0.6、minimatch 11.0.9。
     // 2026-12-01:GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0)→ cross-spawn 7.1.2。
+    // 2026-12-05:GHSA-3924-r96c-gp9w(minimatch low,>=11.0.6 <=11.0.9,修在 11.0.10)→ minimatch 11.0.10。
     'cross-spawn': '7.1.2',
     glob: '14.0.6',
-    minimatch: '11.0.9',
+    minimatch: '11.0.10',
     postcss: '8.5.23',
   })
   assert.deepEqual(
