@@ -109,9 +109,12 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    | 分頁列(項目自己的 Enter / 空白鍵 = 啟用分頁) | `Ctrl+Shift+Page Up` / `Page Down` | 每按即 commit 往左 / 往右一格,反向鍵即 undo;兩種 `activationMode` 同一組鍵 | Tabs(TabsList `enableReorder`;`../../src/components/Tabs/tabs.spec.md`「拖曳排序」) | Chrome / Firefox / VS Code 一手原文三家一致(cite 住 tabs.spec.md「鍵盤鍵位的世界級對照」) |
    | 小型可排序清單的把手(把手只有拖曳這一件事) | 空白鍵 / Enter 提起、方向鍵移、空白鍵 / Enter 放下、Esc 取消 | 抓取模式(dnd-kit `KeyboardSensor`,`useSortableListSensors()` 預設) | DataTable 欄位顯示面板 / 排序面板、產品同類清單 | dnd-kit KeyboardSensor 預設鍵(invariant 9 的 `defaultKeyboardCodes`) |
    | 表格 / 試算表類 | (未定,`Cmd/Ctrl+Shift+方向鍵` 在這類是擴選,不得直接沿用) | — | DataTable 列(見上方 ⚠️ 段) | Excel / Smartsheet / Airtable(本段上文) |
+   | 只有指標拖曳(鍵盤不拖,同一個結果走項目自己的另一條路,例:看板卡片「⋯」選單裡的「移到…」) | 無拖曳鍵(感測器只掛指標) | 鍵盤 / 讀屏使用者經那條路完成同一個結果;拖曳本身只給指標 | 產品看板(`useDragAccessibility({ keyboard: 'none' })`,2026-12-05 下游回報) | Atlassian Pragmatic drag and drop「Draggable entities should have a button that can be used to trigger an inline menu containing outcomes.」(<https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines>) |
 
    操作說明與提起句的字跟著情境走:`useDragAccessibility({ keyboard })`(`'grab'` 預設 = 抓取模式的 `instructions` / `pickedUp`;
-   `'tab-list'` = `tabListInstructions` / `pickedUpPointer`:只有指標拖曳,提起句只念放開放下、Esc 取消,不教抓取模式的鍵)。
+   `'tab-list'` = `tabListInstructions` / `pickedUpPointer`:只有指標拖曳,提起句只念放開放下、Esc 取消,不教抓取模式的鍵;
+   `'none'` = `pointerInstructions` / `pickedUpPointer`:只說指標怎麼拖、操作說明不教任何鍵,提起句同 `'tab-list'`)。
+   三者的對照只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`;閘 `scripts/drag-announcement-invariant.mjs` 格 `TAB-LIST-*` / `POINTER-ONLY-*` / `GRAB-UNCHANGED`。
 
 6. **Pointer 與鍵盤都要可完成合法操作**：TreeView 使用自建鍵盤分支(Cmd/Ctrl+Shift+方向鍵,每按即 commit)——
    dnd-kit `KeyboardSensor` 是「按住 → 方向鍵搬 → 放開」的抓取模式,啟動鍵 Enter / 空白鍵正是樹的「選取目前列」

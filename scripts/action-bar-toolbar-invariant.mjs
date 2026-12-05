@@ -67,7 +67,7 @@
  *   對照組(--selftest,攔 story 的程式各改一處):拿掉 iconOnlyFallback(= 修前,直接收進「…」)→ L2 紅;收進「…」不等全部收成圖示 → L2 紅;
  *   換樣子後不還焦點 → F1 紅;改到 0 處 = 儀器失效。
  *
- * 「標題列」段(2026-12-04 BL-183;SSOT:action-bar.spec.md 七「搜尋框 / 標題」= 標題是列裡唯一可壓縮的項目 + 末端溢出的降級):
+ * 「標題列」段(2026-12-04 BL-183;SSOT:action-bar.spec.md 七「搜尋框 / 標題」= 標題是列裡會撐開的可壓縮項目(先縮到下限、按鈕才收)+ 末端溢出的降級):
  *   test-only story「收合量測:標題列」兩組按鈕(data-title-set),各一對短 / 長標題框:issue = 議題頁頁首(編輯 / 分享能只剩圖示、
  *   封存是低頻項、主按鈕指派,第一步是收進「…」);project = 專案頁首(匯入 / 統計能只剩圖示、主按鈕建立任務,沒有低頻項 → 第一步就是只剩圖示,
  *   下游回報的那一型)。全部框改成同一個寬,從 TITLE_SWEEP.from 每 1px 縮到 .to、再每 1px 放回去,每一格每一組量:
@@ -84,7 +84,14 @@
  *   覆蓋:全部有字 / 長標題截斷而按鈕全有字 / 短標題沒截斷而按鈕已收 / 只收了低頻項 / 第一步就是只剩圖示 / 一部分只剩圖示 / 全部只剩圖示 /
  *   收進「…」/ 標題縮在下限 / 收完仍放不下 / 每一組放寬回到全部有字,少一種 = 儀器失效;框不成對或中途不見 = 儀器失效。
  *   對照組(--selftest,TITLE_SABOTAGES):標題自帶寬、不先讓(Carbon 型 flex: 0 0 auto + 上限 640)→ T1 紅;拿掉標題下限 → T2 紅;
- *   拿掉按鈕的 shrink-0 → T5 紅;改寫 hook「量之前把沒註冊的子項 flexGrow 設 0」(= 修前:標題照樣撐開)→ T6 紅;改到 0 處 = 儀器失效。
+ *   拿掉按鈕的 shrink-0 → T5 紅;改寫 hook「量之前把沒註冊的可壓縮子項 flexGrow 設 0、基準寬設 0」(= 修前:標題照樣撐開)→ T6 紅;改到 0 處 = 儀器失效。
+ *   (S)會縮的子項(2026-12-05 BL-183 延伸;action-bar.spec.md 七「搜尋框 / 標題」第一列「可壓縮的項目」):test-only「收合量測:會縮的下拉」=
+ *   任務詳情那一排(兩個 Select 各包在會縮、不撐開、宣告了下限的 div + 撐開的空白 + 兩顆能只剩圖示的按鈕 +「…」),短 / 長值兩個框同寬、
+ *   框寬 SHRINK_SWEEP 縮再放逐 1px。判定與標題列同一份 judgeTitleFrame(兩個下拉合起來當可壓縮項目、空白以下限 0 計):T1 同階、T2、T4–T8;
+ *   T3 不適用;另加 S1 每個下拉不比自己的下限窄、S2 沒有子項帶 data-overflow-floor-missing(hook 標的「下限是 0 卻有內容」)。
+ *   覆蓋:長值下拉比下限寬而按鈕全有字 / 下拉在下限且按鈕已收 / 只剩圖示 / 收進「…」/ 兩個框放寬都回到全部有字,少一種 = 儀器失效。
+ *   對照組(--selftest,SHRINK_SABOTAGES):改寫 hook「可壓縮子項基準寬設 0」(= 修前:會縮不撐開的照此刻的寬算)→ T1 / T6 紅;
+ *   注入 min-width: 0(= 下游的 min-w-0)→ S2 紅。
  *   (TB)斷點案(2026-12-04 BL-183;user 原話「…確認消費者技術上做得到即可」):test-only「收合量測:標題下限隨斷點」= 同一個 TitleRow,
  *   標題下限寫成隨視窗斷點變。兩個視窗寬(TITLE_BP.below / .above)開 story 時各讀一次下限,讀到一樣 = 沒跨到斷點 = 儀器失效;
  *   框寬由閘固定,每個框寬「寬變了到 → 跨到另一側 → 跨回來」三次各量,每一格照當下那一側的下限判 T1–T8(跨過來的格子框寬不變、只有下限變 ——
@@ -701,8 +708,8 @@ const TITLE_SABOTAGES = [
   { name: '拿掉標題下限', css: '[data-title-row-title]{min-width:0!important}', red: (c) => anyFrame(c, 'floorHeld'), expect: 'T2' },
   { name: '拿掉按鈕的 shrink-0', css: '[data-title-row-item],[data-title-row-trigger]{flex-shrink:1!important}', red: (c) => anyFrame(c, 'notSquished'), expect: 'T5' },
   // 修前的 hook:量的時候標題照樣撐開(撐開的那一段吃掉收成圖示省下的寬 → 只剩圖示、還沒收起任何一顆時,放寬變不回有字)
-  { name: '量的時候標題照樣撐開(修前 hook)', where: 'useOverflowCollapse 量之前把沒註冊的子項 flexGrow 設 0', red: (c) => anyFrame(c, 'minimal'), expect: 'T6',
-    patch: { re: /([A-Za-z_$][\w$]*)\.set\(([A-Za-z_$][\w$]*),\2\.style\.flexGrow\),\2\.style\.flexGrow="0"/g, replace: (_, map, el) => `${map}.set(${el},${el}.style.flexGrow),${el}.style.flexGrow=""` } },
+  { name: '量的時候標題照樣撐開(修前 hook)', where: 'useOverflowCollapse 量之前把沒註冊的可壓縮子項 flexGrow 設 0、基準寬設 0', red: (c) => anyFrame(c, 'minimal'), expect: 'T6',
+    patch: { re: /([A-Za-z_$][\w$]*)\.style\.flexGrow="0",\1\.style\.flexBasis="0px"/g, replace: (_, el) => `${el}.style.flexGrow="",${el}.style.flexBasis=""` } },
 ]
 /** 量「標題列」一輪(sabotage = null 是現況);縮(TITLE_SWEEP.from → .to)再放(.to → .from)逐 1px;回 { cells, floor } 或 { instrument } */
 async function measureTitleRow(sabotage) {
@@ -867,6 +874,145 @@ function titleBreakpointCoverage(cells) {
   return missing
 }
 
+// 「會縮的子項」段(檔頭 S;2026-12-05 BL-183 延伸):test-only「收合量測:會縮的下拉」= 任務詳情那一排 —— 兩個 Select 各包在會縮、不撐開、
+// 宣告了下限的 div + 撐開的空白 + 兩顆能只剩圖示的按鈕 +「…」。短 / 長值兩個框同寬、逐格縮再放。判定與「標題列」同一份 judgeTitleFrame:
+// 兩個下拉合起來當「可壓縮的項目」(寬 = 外寬和、下限 = 下限和);撐開的空白以它的下限(0)計(hook 量的時候同樣以下限計);
+// T3(標題右緣貼按鈕)不適用(中間是撐開的空白)。另加 S1 每個下拉不比自己的下限窄、S2 沒有子項帶 data-overflow-floor-missing。
+const SHRINK_ID = Object.values(index.entries).find((e) => e.type === 'story' && /patterns-action-bar--shrink-row-measure-contract$/u.test(e.id))?.id
+const SHRINK_SWEEP = { from: 640, to: 200 }
+const SHRINK_READY = () => { const frames = document.querySelectorAll('[data-shrink-frame]'); return frames.length === 2 && Array.from(frames).every((f) => f.querySelector('[data-title-row-item]') && Array.from(f.querySelectorAll('[data-shrink-row-select]')).filter((s) => s.firstElementChild).length === 2) }
+const SET_SHRINK_FRAMES_WIDTH = async (w) => {
+  for (const f of document.querySelectorAll('[data-shrink-frame]')) f.style.width = `${w}px`
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
+// 頁面端:兩個框各量一次(以原始碼序列化傳入,不得引用外部變數)
+const PROBE_SHRINK = () => {
+  const frames = {}
+  for (const frame of document.querySelectorAll('[data-shrink-frame]')) {
+    const row = frame.querySelector('[data-shrink-row]')
+    const key = frame.dataset.shrinkFrame
+    const selects = row ? Array.from(row.querySelectorAll(':scope > [data-shrink-row-select]')) : []
+    if (!row || selects.length !== 2) return { missing: `${key} 框裡的 data-shrink-row / 兩個 data-shrink-row-select` }
+    const cs = getComputedStyle(row)
+    const gap = parseFloat(cs.columnGap) || 0
+    const outer = (el) => { const s = getComputedStyle(el); return el.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0) }
+    const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).position !== 'absolute'
+    const natural = (el) => {
+      const c = el.cloneNode(true); c.hidden = false; c.style.position = 'absolute'; c.style.visibility = 'hidden'
+      row.appendChild(c); const w = outer(c); c.remove(); return w
+    }
+    const contentW = row.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
+      - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
+    const kids = Array.from(row.children).filter(shown)
+    // 撐開的空白(沒註冊、flex-grow > 0、不是下拉)以它的下限計,不拿它此刻拿到的剩餘空間
+    const spacer = (el) => !el.hasAttribute('data-shrink-row-select') && !el.hasAttribute('data-title-row-item') && !el.hasAttribute('data-title-row-trigger') && parseFloat(getComputedStyle(el).flexGrow) > 0
+    const used = kids.reduce((s, el) => s + (spacer(el) ? parseFloat(getComputedStyle(el).minWidth) || 0 : outer(el)), 0) + gap * Math.max(0, kids.length - 1)
+    const squished = []
+    const items = Array.from(row.querySelectorAll('[data-title-row-item]')).map((el) => {
+      const vis = shown(el)
+      const label = (el.textContent || '').trim()
+      const w = vis ? outer(el) : null
+      const nat = vis ? natural(el) : null
+      if (vis && w < nat - 0.5) squished.push(`${el.dataset.titleRowText} ${w.toFixed(1)} < ${nat.toFixed(1)}`)
+      return {
+        i: Number(el.dataset.titleRowItem), priority: Number(el.dataset.titleRowPriority), fallback: el.hasAttribute('data-title-row-fallback'), label: el.dataset.titleRowText,
+        state: !vis ? 'hidden' : label === '' ? 'icon' : 'full', w, nat, text: label, ariaLabel: el.getAttribute('aria-label'), tooltip: el.hasAttribute('data-state'),
+      }
+    })
+    const trig = row.querySelector('[data-title-row-trigger]')
+    const trigShown = Boolean(trig) && shown(trig)
+    if (trigShown) { const w = outer(trig), nat = natural(trig); if (w < nat - 0.5) squished.push(`「…」${w.toFixed(1)} < ${nat.toFixed(1)}`) }
+    const selW = selects.map((el) => el.getBoundingClientRect().width)
+    frames[key] = {
+      contentW, used, gap, items, squished, flag: row.hasAttribute('data-shrink-row-overflowing'),
+      trigger: { exists: Boolean(trig), shown: trigShown, w: trigShown ? outer(trig) : 0 },
+      title: { w: selW.reduce((s, w) => s + w, 0), right: 0, outer: selects.reduce((s, el) => s + outer(el), 0), margins: 0, truncated: false },
+      firstLeft: null, selW, floorMissing: Array.from(row.children).filter((el) => el.hasAttribute('data-overflow-floor-missing')).length,
+    }
+  }
+  return frames
+}
+/** 一格(短 / 長值兩個框同寬)→ 兩框各自 T2 / T4–T8 + S1 / S2,T1 兩框同階 */
+function judgeShrinkPair(short, long, steps, fullW, iconW, floors, eps = COLLAPSE_EPS) {
+  const floorSum = floors.reduce((s, f) => s + f, 0)
+  const one = (f) => ({ ...judgeTitleFrame(f, steps, fullW, iconW, floorSum, eps),
+    selectFloorHeld: f.selW.every((w, i) => Number.isFinite(floors[i]) && floors[i] > 0 && w >= floors[i] - eps), noFloorMissing: f.floorMissing === 0,
+    atSelectFloor: f.selW.every((w, i) => Math.abs(w - floors[i]) <= eps), selDetail: ` / 下拉 ${f.selW.map((w) => w.toFixed(1)).join('、')}(下限 ${floors.join('、')})${f.floorMissing ? ` / ${f.floorMissing} 個子項下限是 0` : ''}` })
+  const s = one(short), l = one(long)
+  return { set: 'shrink', short: s, long: l, sameStage: s.states === l.states && s.trigger === l.trigger }
+}
+const SHRINK_CHECKS = [...TITLE_CHECKS.filter(([key]) => key !== 'edgeOk'), ['selectFloorHeld', 'S1 下拉比自己的下限窄'], ['noFloorMissing', 'S2 有子項下限是 0 卻有內容(data-overflow-floor-missing)']]
+const shrinkProblems = (c) => c.pairs.flatMap((p) => [
+  ...(p.sameStage ? [] : [`T1 同寬下短 / 長值的按鈕不在同一階(短 [${p.short.states}]${p.short.trigger ? '+…' : ''} vs 長 [${p.long.states}]${p.long.trigger ? '+…' : ''})`]),
+  ...['short', 'long'].flatMap((fr) => SHRINK_CHECKS.filter(([key]) => !p[fr][key]).map(([, msg]) => `${fr === 'short' ? '短' : '長'}值 ${msg.replace('標題', '下拉(合計)')}`)),
+])
+const shrinkDetail = (c) => c.pairs.map((p) => `\n      短:${p.short.detail}${p.short.selDetail}\n      長:${p.long.detail}${p.long.selDetail}`).join('')
+// 對照組(--selftest):修前 hook(會縮、不撐開的子項照此刻的寬算)→ 長值放寬變不回有字、與短值不同階;拿掉下拉的下限(下游的 min-w-0)→ S2 紅
+const SHRINK_SABOTAGES = [
+  { name: '會縮的子項照此刻的寬算(修前 hook)', where: 'useOverflowCollapse 量之前把可壓縮子項的基準寬設 0', expect: 'T1 / T6',
+    red: (c) => c.pairs.some((p) => !p.sameStage || !p.short.minimal || !p.long.minimal),
+    patch: { re: /([A-Za-z_$][\w$]*)\.style\.flexBasis="0px"/g, replace: (_, el) => `${el}.style.flexBasis=""` } },
+  { name: '拿掉下拉的下限(下游的 min-w-0)', css: '[data-shrink-row-select]{min-width:0!important}', expect: 'S2', red: (c) => c.pairs.some((p) => !p.short.noFloorMissing || !p.long.noFloorMissing) },
+]
+/** 量「會縮的子項」一輪(sabotage = null 是現況);縮再放逐 1px;回 { cells, floors } 或 { instrument } */
+async function measureShrinkRow(sabotage) {
+  if (!SHRINK_ID) return { instrument: '建置裡找不到「收合量測:會縮的下拉」story(patterns-action-bar--shrink-row-measure-contract)' }
+  collapsePatched = 0
+  if (sabotage?.patch) await page.route(ASSET_JS, collapsePatchRoute(sabotage.patch))
+  try {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    let floors = []
+    try {
+      await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(SHRINK_ID)}&viewMode=story`, {
+        waitFor: SHRINK_READY, settleFrames: 10, notFound: server.notFound,
+        // 下限在注入之前讀(對照組拿掉下限後 computed min-width 是 0)
+        beforeSettle: async (p) => {
+          floors = await p.evaluate(() => Array.from(document.querySelectorAll('[data-shrink-frame="short"] [data-shrink-row-select]')).map((el) => parseFloat(getComputedStyle(el).minWidth)))
+          if (sabotage?.css) await p.addStyleTag({ content: sabotage.css })
+        },
+      })
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      return { instrument: `會縮的子項 story 開不起來:${error.message}` }
+    }
+    if (sabotage?.patch && collapsePatched === 0) return { instrument: `送到瀏覽器的程式裡找不到 ${sabotage.where}(改到 0 處)` }
+    const raw = []
+    const at = async (w, dir) => {
+      await page.evaluate(SET_SHRINK_FRAMES_WIDTH, w)
+      const m = await page.evaluate(PROBE_SHRINK)
+      if (m.missing) return `框寬 ${w}px:${m.missing} 不見了`
+      if (!m.short || !m.long) return `框寬 ${w}px:短 / 長值的框不成對`
+      raw.push({ w, dir, m })
+      return null
+    }
+    for (let w = SHRINK_SWEEP.from; w >= SHRINK_SWEEP.to; w--) { const miss = await at(w, '縮'); if (miss) return { instrument: miss } }
+    for (let w = SHRINK_SWEEP.to + 1; w <= SHRINK_SWEEP.from; w++) { const miss = await at(w, '放'); if (miss) return { instrument: miss } }
+    const fullW = new Map(), iconW = new Map()
+    for (const { m } of raw) for (const fr of [m.short, m.long]) for (const o of fr.items) {
+      if (o.state === 'full' && !fullW.has(o.i)) fullW.set(o.i, o.nat)
+      if (o.state === 'icon' && !iconW.has(o.i)) iconW.set(o.i, o.nat)
+    }
+    const steps = labelSteps(raw[0].m.short.items)
+    return { floors, cells: raw.map(({ w, dir, m }) => ({ w, dir, pairs: [judgeShrinkPair(m.short, m.long, steps, fullW, iconW, floors)] })) }
+  } finally {
+    if (sabotage?.patch) await page.unroute(ASSET_JS).catch(() => {})
+  }
+}
+/** 覆蓋:每一種狀態都要量到(沒量到 ≠ 沒問題) */
+function shrinkCoverage(cells) {
+  const missing = []
+  const frames = cells.flatMap((c) => c.pairs.flatMap((p) => [{ ...p.short, dir: c.dir, fr: 'short' }, { ...p.long, dir: c.dir, fr: 'long' }]))
+  if (!frames.some((f) => f.fr === 'long' && f.k === 0 && !f.atSelectFloor)) missing.push('長值的下拉比下限寬、按鈕全有字(先縮)')
+  if (!frames.some((f) => f.atSelectFloor && f.k >= 1)) missing.push('下拉縮在下限、按鈕已經收了(縮到下限再收)')
+  if (!frames.some((f) => f.fbIcon >= 1)) missing.push('按鈕只剩圖示')
+  if (!frames.some((f) => f.fbHidden >= 1)) missing.push('按鈕收進「…」')
+  for (const fr of ['short', 'long']) {
+    const mine = frames.filter((f) => f.fr === fr && f.dir === '放')
+    if (!mine.some((f) => f.k >= 1) || !mine.some((f) => f.k === 0)) missing.push(`${fr === 'short' ? '短' : '長'}值 放寬方向從收合回到全部有字`)
+  }
+  return missing
+}
+
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 768, height: 900 } })
 let failed = 0
 /** 沒量到的格子(story 開不起來 / 等不到工具列):儀器失效,不是產品裁決,也絕不算通過 */
@@ -1005,6 +1151,22 @@ if (SELFTEST) {
       console.log(`  改寫 ${collapsePatched} 處;${sab.cells.length} 格裡 ${bpReds} 格 ${TITLE_BP_PATCH.expect} 紅`)
     }
   }
+  // 「會縮的子項」段的對照組(SHRINK_SABOTAGES):修前 hook + 拿掉下拉的下限 → 各自必有格子在它要證明的那一條紅
+  const shrinkReds = []
+  for (const s of SHRINK_SABOTAGES) {
+    console.log(`— 對照組「${s.name}」:${s.patch ? `改寫 story 程式的 ${s.where}` : `注入 ${s.css}`} → 預期 ${s.expect} 紅`)
+    const sab = await measureShrinkRow(s)
+    let n = 0
+    if (sab.instrument) instrumentFails.push({ cell: `[對照組:${s.name}] 掃描`, detail: sab.instrument })
+    else {
+      for (const c of sab.cells) if (s.red(c)) {
+        n++
+        if (n <= 3) console.log(`  · ${c.dir} 框寬 ${c.w}px:紅(對照組預期)| ${shrinkProblems(c).join(';')}${shrinkDetail(c)}`)
+      }
+      console.log(`  ${s.patch ? `改寫 ${collapsePatched} 處;` : ''}${sab.cells.length} 格裡 ${n} 格 ${s.expect} 紅`)
+    }
+    shrinkReds.push(n)
+  }
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
   const base = await measureCollapse(null)
@@ -1044,7 +1206,10 @@ if (SELFTEST) {
     console.log(titleReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${titleReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
   console.log(bpReds >= 1 ? `✓ selftest:對照組「${TITLE_BP_PATCH.name}」讓 ${bpReds} 格 ${TITLE_BP_PATCH.expect} 紅,量具會紅` : `✗ selftest:對照組「${TITLE_BP_PATCH.name}」沒有任何一格 ${TITLE_BP_PATCH.expect} 紅 —— 量具無效`)
-  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && scaleReds >= 1 && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && bpReds >= 1 && instrumentFails.length === 0 ? 0 : 1)
+  for (const [n, s] of SHRINK_SABOTAGES.entries()) {
+    console.log(shrinkReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${shrinkReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
+  }
+  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && scaleReds >= 1 && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && bpReds >= 1 && shrinkReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)
@@ -1056,6 +1221,8 @@ const label = await measureLabel(null)
 const titleRow = await measureTitleRow(null)
 // 「標題列」段的斷點案(檔頭 TB)
 const titleBp = await measureTitleBreakpoint(null)
+// 「會縮的子項」段(檔頭 S)
+const shrinkRow = await measureShrinkRow(null)
 await browser.close()
 await server.stop()
 // 「收合」段(檔頭 C1–C5):逐格判,只印失敗的格子與總結(掃描 600 多格)
@@ -1120,6 +1287,17 @@ else {
   if (missing.length) instrumentFails.push({ cell: '標題列 斷點案 覆蓋', detail: `掃描沒看到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
   rec(bad === 0, `標題列 斷點案:${titleBp.cells.length} 格(視窗 ${TITLE_BP.below} / ${TITLE_BP.above}px 讀到下限 ${titleBp.floor.below} / ${titleBp.floor.above}px;框寬 ${TITLE_BP.from}→${TITLE_BP.to}→${TITLE_BP.from}px 每 ${TITLE_BP.step}px,每個寬:寬變了到 → 跨斷點 → 跨回來)每一格照當下那一側的下限 T1–T8 全過(跨過來的 ${titleBp.cells.filter((c) => c.how === '跨').length} 格 —— 框寬不變、只有下限變)${bad ? `(${bad} 格失敗)` : ''}`)
 }
+if (shrinkRow.instrument) instrumentFails.push({ cell: '會縮的子項 掃描', detail: shrinkRow.instrument })
+else {
+  let bad = 0
+  for (const c of shrinkRow.cells) {
+    const problems = shrinkProblems(c)
+    if (problems.length) { bad++; if (bad <= 10) rec(false, `會縮的子項 ${c.dir} 框寬 ${c.w}px:${problems.join(';')}${shrinkDetail(c)}`); else failed++ }
+  }
+  const missing = shrinkCoverage(shrinkRow.cells)
+  if (missing.length) instrumentFails.push({ cell: '會縮的子項 覆蓋', detail: `掃描沒看到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
+  rec(bad === 0, `會縮的子項:${shrinkRow.cells.length} 格(框寬 ${SHRINK_SWEEP.from}→${SHRINK_SWEEP.to}→${SHRINK_SWEEP.from}px,兩個下拉〔下限 ${shrinkRow.floors.join(' / ')}px〕+ 撐開的空白 + 兩顆能只剩圖示的按鈕,短 / 長值同寬)兩列按鈕同一階、下拉先縮到下限按鈕才收(以下限計放得下就不收、退回一步就放不下,縮放兩向)、下拉不比下限窄、沒有子項下限是 0、列不溢出、按鈕不被擠、只剩圖示的讀屏名與 Tooltip 對、旗標與量到的一致(長值下拉在縮而按鈕全有字 ${shrinkRow.cells.filter((c) => c.pairs.some((p) => p.long.k === 0 && !p.long.atSelectFloor)).length} 格、下拉在下限且按鈕已收 ${shrinkRow.cells.filter((c) => c.pairs.some((p) => p.long.k >= 1 && p.long.atSelectFloor)).length} 格)${bad ? `(${bad} 格失敗)` : ''}`)
+}
 let tight = 0, roomy = 0
 for (const c of cells) {
   if (!c.floorDefined) { rec(false, `${c.label}:搜尋框沒有明確下限(computed min-width = auto)—— 這正是修前的病 | ${c.detail}`); continue }
@@ -1146,5 +1324,5 @@ rec(cells.length + instrumentFails.length === CELLS, `取樣:${cells.length} 格
 // (5) 至少量到一格:沒有任何一格放得下上限時,「撐到上限」這一半從沒被驗過 —— 沒量到 ≠ 沒問題(M37)
 rec(roomy >= 1, `空間放得下上限 ${CAP}px 的格子量到 ${roomy} 格(至少要 1 格,(5)「撐到上限」才算驗過)`)
 if (tight) console.log(`  · ${tight} 格是空間連下限都放不下的極窄組合(只驗下限守住、不超過上限;action-bar.spec.md 七:本輪不收合搜尋框)`)
-console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框 / 標題」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格;收文字 ${label.cells?.length ?? 0} 格;標題列 ${titleRow.cells?.length ?? 0} 格;標題列斷點案 ${titleBp.cells?.length ?? 0} 格)`)
+console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框 / 標題」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格;收文字 ${label.cells?.length ?? 0} 格;標題列 ${titleRow.cells?.length ?? 0} 格;標題列斷點案 ${titleBp.cells?.length ?? 0} 格;會縮的子項 ${shrinkRow.cells?.length ?? 0} 格)`)
 process.exit(failed || instrumentFails.length ? 1 : 0)

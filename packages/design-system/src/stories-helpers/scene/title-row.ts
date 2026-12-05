@@ -1,7 +1,7 @@
 /**
  * 標題列的標題 —— 示範用的版面值(2026-12-04 BL-183)。
  *
- * SSOT:`patterns/action-bar/action-bar.spec.md` 七「搜尋框 / 標題」:標題是列裡唯一可壓縮的項目(外層 `flex-1` + 明確下限、沒有上限,
+ * SSOT:`patterns/action-bar/action-bar.spec.md` 七「搜尋框 / 標題」:標題是列裡會撐開的可壓縮項目(外層 `flex-1` + 明確下限、沒有上限,
  * 單行、截斷才顯示全文 = `TruncatedText`),操作群 `shrink-0`,標題 ↔ 操作群 = `--layout-space-loose`。
  * 值只在這裡定一次,DS 示範的標題列都消費它(ActionBar「溢出機制」的 TitleRow、Header Anatomy 的 chrome 標頭、AppShell 範例的頁面標頭)。
  * **不建 token**:同搜尋框下限(`stories-helpers/scene/data-toolbar.tsx`),只有範例用到 = `tokens/token-system.spec.md`「判斷流程」第 0 題不成立;

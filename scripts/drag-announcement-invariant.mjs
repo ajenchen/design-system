@@ -10,7 +10,9 @@
  *         NAME-POS:不包 provider、`describe` 給名字 → 四句念名字,放下句帶「第 n 項,共 m 項」,不念 id;
  *         NO-NAME:`describe` 只給位置 → 只念種類與位置,不念 id;
  *         HONEST:沒有真的重排(outcome = null)→「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」;
- *         DESTINATION:放下結果帶目的地容器(`DragOutcome.destination`,看板的欄 / TreeView 移進的資料夾;BL-184)→ 放下句念「到『X』」,
+ *         KEYBOARD:`keyboard` 三種 —— 'tab-list'(分頁列)與 'none'(只有指標,例:看板卡片;2026-12-05)的提起句只念放開放下、Esc 取消,
+         操作說明各念自己那一段('none' 不教任何鍵);'grab'(預設)明寫與不傳同一套、加新值後舊值不變;
+         DESTINATION:放下結果帶目的地容器(`DragOutcome.destination`,看板的欄 / TreeView 移進的資料夾;BL-184)→ 放下句念「到『X』」,
  *         繁中預設、測試字表、DS 出貨的英文字表(`EN_US_LABELS`)三份都念。
  *   紅: 任一 DndContext 少接線、少 describe、或拿 `String(active.id)` 當名字 → 指名檔:行 exit 1;任一執行格不符 → 逐格點名 exit 1。
  *       `--selftest`:靜態合成違規逐一必須被抓到;執行面每個根因突變(修前寫法:提起 / 取消念 active.id、移過念 over.id、不讀 I18nProvider、
@@ -162,6 +164,7 @@ const EN_SRC = `{
   instructions: 'Press Space or Enter to pick up. Use the arrow keys to move, then press Space or Enter again to drop. Press Escape to cancel.',
   tabListInstructions: 'Press Ctrl+Shift+Page Up to move the tab left, or Ctrl+Shift+Page Down to move it right.',
   pickedUpPointer: ({ kind, name }: { kind: string; name?: string }) => 'Picked up ' + kind + (name ? ' ' + name : '') + '. Release to drop, or press Escape to cancel.',
+  pointerInstructions: 'Drag to where you want it, then release to drop.',
 }`
 /** 分頁列的操作說明(keyboard: 'tab-list'):英文 = 上面這份字表、繁中 = DS 預設 */
 const TAB_LIST_EXPECT = {
@@ -173,6 +176,13 @@ const TAB_LIST_PICKUP_EXPECT = {
   en: 'Picked up row Acme Corp. Release to drop, or press Escape to cancel.',
   zh: '已提起列『Acme Corp』,拖到要放的位置後放開,按 Esc 取消',
 }
+/** 只有指標拖曳(keyboard: 'none',例:看板卡片;2026-12-05 下游回報)的操作說明:英文 = 上面這份字表、繁中 = DS 預設;不教任何鍵 */
+const POINTER_EXPECT = {
+  en: 'Drag to where you want it, then release to drop.',
+  zh: '按住拖到要放的位置後放開。',
+}
+/** 抓取模式(keyboard: 'grab',預設)的繁中操作說明 —— 加了 'none' 之後舊值不得變(DS 預設) */
+const GRAB_INSTRUCTIONS_ZH = '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。'
 const EN_EXPECT = {
   start: 'Picked up row Acme Corp. Use the arrow keys to move, press Space or Enter to drop, or press Escape to cancel.',
   over: 'Moved over Globex',
@@ -218,7 +228,7 @@ type Step = 'start' | 'over' | 'over-before' | 'start-self' | 'end' | 'cancel' |
 
 // 每個場景只在第一次渲染時觸發一次鈎子(鈎子在渲染中 setState = render-phase update,React 立刻用新狀態重畫這個元件)
 const fired = new Set<string>()
-function Probe({ id, step, named, sortable, keyboard, destination }: { id: string; step: Step; named: boolean; sortable?: boolean; keyboard?: 'grab' | 'tab-list'; destination?: string }) {
+function Probe({ id, step, named, sortable, keyboard, destination }: { id: string; step: Step; named: boolean; sortable?: boolean; keyboard?: 'grab' | 'tab-list' | 'none'; destination?: string }) {
   const outcome: DragOutcome | null = step === 'unchanged' ? null : { kind: 'row', name: named ? NAMES['${ACTIVE_ID}'] : undefined, destination, ...${JSON.stringify(LANDED)} }
   const drag = useDragAccessibility({
     getOutcome: () => outcome,
@@ -262,6 +272,9 @@ scene('zh-sortable-after', <Probe id="zh-sortable-after" step="over" named sorta
 scene('zh-sortable-before', <Probe id="zh-sortable-before" step="over-before" named sortable />)
 scene('en-tab-list', <I18nProvider labels={EN}><Probe id="en-tab-list" step="start" named keyboard="tab-list" /></I18nProvider>)
 scene('zh-tab-list', <Probe id="zh-tab-list" step="start" named keyboard="tab-list" />)
+scene('en-none', <I18nProvider labels={EN}><Probe id="en-none" step="start" named keyboard="none" /></I18nProvider>)
+scene('zh-none', <Probe id="zh-none" step="start" named keyboard="none" />)
+scene('zh-grab', <Probe id="zh-grab" step="start" named keyboard="grab" />)
 scene('zh-dest-end', <Probe id="zh-dest-end" step="end" named destination="${DESTINATION}" />)
 scene('en-dest-end', <I18nProvider labels={EN}><Probe id="en-dest-end" step="end" named destination="${DESTINATION}" /></I18nProvider>)
 scene('enus-dest-end', <I18nProvider labels={EN_US_LABELS}><Probe id="enus-dest-end" step="end" named destination="${DESTINATION}" /></I18nProvider>)
@@ -312,13 +325,19 @@ const ROWS = [
     (o) => o['en-tab-list'].instructions === TAB_LIST_EXPECT.en && o['zh-tab-list'].instructions === TAB_LIST_EXPECT.zh],
   ['TAB-LIST-PICKUP', "keyboard: 'tab-list' → 提起句只念放開放下、Esc 取消(不教抓取模式的方向鍵 / 空白鍵 / Enter;分頁列只有指標拖曳),經 I18nProvider 換英文",
     (o) => o['zh-tab-list'].live === TAB_LIST_PICKUP_EXPECT.zh && o['en-tab-list'].live === TAB_LIST_PICKUP_EXPECT.en],
+  ['POINTER-ONLY-INSTRUCTIONS', "keyboard: 'none'(只有指標拖曳,鍵盤走別的路)→ 操作說明只說指標怎麼拖、不教任何鍵,經 I18nProvider 換英文",
+    (o) => o['en-none'].instructions === POINTER_EXPECT.en && o['zh-none'].instructions === POINTER_EXPECT.zh],
+  ['POINTER-ONLY-PICKUP', "keyboard: 'none' → 提起句只念放開放下、Esc 取消(與分頁列同一句),經 I18nProvider 換英文",
+    (o) => o['zh-none'].live === TAB_LIST_PICKUP_EXPECT.zh && o['en-none'].live === TAB_LIST_PICKUP_EXPECT.en],
+  ['GRAB-UNCHANGED', "keyboard: 'grab' 明寫與不傳同一套(加了 'none' 之後舊值不變):提起句教方向鍵 / 空白鍵 / Enter、操作說明是抓取模式那一段",
+    (o) => o['zh-grab'].live === ZH_NAMED.start && o['zh-grab'].instructions === GRAB_INSTRUCTIONS_ZH && o['zh-named-start'].instructions === GRAB_INSTRUCTIONS_ZH],
 ]
 const ROW_IDS = ROWS.map(([id]) => id)
 
 /** 根因突變(錨點命中必須剛好一次,否則儀器失效) */
 const MUTANTS = [
   { id: 'start-cancel-read-active-id', what: '提起 / 取消念 dnd-kit 的 active.id(= 2026-12-01 前)', file: DRAG,
-    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME', 'SELF-SILENT', 'TAB-LIST-PICKUP'],
+    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME', 'SELF-SILENT', 'TAB-LIST-PICKUP', 'POINTER-ONLY-PICKUP', 'GRAB-UNCHANGED'],
     apply: (src) => replaceOnce(replaceOnce(src,
       / pickedUp\(\{ kind: kindOf\(active\), name: nameOf\(info\(active\)\) \}\)/, ' pickedUp({ kind: kindOf(active), name: String(active.id) })'),
       /labels\.canceled\(\{ kind: kindOf\(active\), name: nameOf\(info\(active\)\) \}\)/, 'labels.canceled({ kind: kindOf(active), name: String(active.id) })') },
@@ -332,16 +351,28 @@ const MUTANTS = [
     expectRed: ['SORTABLE-PLACEMENT'],
     apply: (src) => replaceOnce(src, /const here = sortable \? ordinal\(info\(active\)\?\.position\) : undefined/, 'const here = undefined as number | undefined') },
   { id: 'tab-list-pickup-keyboard-sentence', what: "分頁列(keyboard: 'tab-list')提起時照念抓取模式的鍵(= 61b5989c:「用方向鍵移動,按空白鍵或 Enter 放下」)", file: DRAG,
-    expectRed: ['TAB-LIST-PICKUP'],
-    apply: (src) => replaceOnce(src, /const pickedUp = keyboard === 'tab-list' \? labels\.pickedUpPointer : labels\.pickedUp/, 'const pickedUp = labels.pickedUp') },
-  { id: 'instructions-ignore-keyboard', what: "操作說明不看 keyboard: 'tab-list'(分頁列念抓取模式的空白鍵 / Enter)", file: DRAG,
-    expectRed: ['TAB-LIST-INSTRUCTIONS'],
-    apply: (src) => replaceOnce(src, /args\.keyboard === 'tab-list' \? labels\.tabListInstructions : labels\.instructions/, 'labels.instructions') },
+    expectRed: ['TAB-LIST-PICKUP', 'POINTER-ONLY-PICKUP'],
+    apply: (src) => replaceOnce(src, /const pickedUp = labels\[KEYBOARD_WORDING\[keyboard\]\.pickedUp\]/, 'const pickedUp = labels.pickedUp') },
+  { id: 'instructions-ignore-keyboard', what: "操作說明不看 keyboard(分頁列 / 只有指標都念抓取模式的空白鍵 / Enter)", file: DRAG,
+    expectRed: ['TAB-LIST-INSTRUCTIONS', 'POINTER-ONLY-INSTRUCTIONS'],
+    apply: (src) => replaceOnce(src, /labels\[KEYBOARD_WORDING\[args\.keyboard \?\? 'grab'\]\.instructions\]/, 'labels.instructions') },
+  { id: 'pointer-only-pickup-keyboard-sentence', what: "只有指標(keyboard: 'none')提起時照念抓取模式的鍵(= 2026-12-05 前:看板只能傳 'grab',念「用方向鍵移動,按空白鍵或 Enter 放下」)", file: DRAG,
+    expectRed: ['POINTER-ONLY-PICKUP'],
+    apply: (src) => replaceOnce(src, /none: \{ pickedUp: 'pickedUpPointer'/, "none: { pickedUp: 'pickedUp'") },
+  { id: 'pointer-only-instructions-teach-grab', what: "只有指標(keyboard: 'none')的操作說明照念抓取模式的空白鍵 / Enter / 方向鍵(= 2026-12-05 前下游只能覆寫成空字串的那一段)", file: DRAG,
+    expectRed: ['POINTER-ONLY-INSTRUCTIONS'],
+    apply: (src) => replaceOnce(src, /instructions: 'pointerInstructions'/, "instructions: 'instructions'") },
+  { id: 'grab-pickup-pointer-sentence', what: "加 'none' 時把抓取模式(keyboard: 'grab' / 不傳)的提起句也改成只有指標那一句(舊值被改壞)", file: DRAG,
+    expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME', 'SELF-SILENT', 'GRAB-UNCHANGED'],
+    apply: (src) => replaceOnce(src, /grab: \{ pickedUp: 'pickedUp'/, "grab: { pickedUp: 'pickedUpPointer'") },
+  { id: 'grab-instructions-pointer', what: "加 'none' 時把抓取模式(keyboard: 'grab' / 不傳)的操作說明也改成只有指標那一段(舊值被改壞)", file: DRAG,
+    expectRed: ['EN-instructions', 'GRAB-UNCHANGED'],
+    apply: (src) => replaceOnce(src, /instructions: 'instructions' \}/, "instructions: 'pointerInstructions' }") },
   { id: 'hook-ignores-i18n', what: 'useDragAccessibility 不讀 I18nProvider(= 2026-12-01 前:寫死繁中)', file: DRAG,
-    expectRed: ['EN-sentences', 'EN-instructions', 'TAB-LIST-INSTRUCTIONS', 'TAB-LIST-PICKUP', 'DESTINATION'],
+    expectRed: ['EN-sentences', 'EN-instructions', 'TAB-LIST-INSTRUCTIONS', 'TAB-LIST-PICKUP', 'POINTER-ONLY-INSTRUCTIONS', 'POINTER-ONLY-PICKUP', 'DESTINATION'],
     apply: (src) => replaceOnce(src, /useI18nLabels\('drag-announcements', DRAG_ANNOUNCEMENT_DEFAULT_LABELS\)/, 'DRAG_ANNOUNCEMENT_DEFAULT_LABELS') },
   { id: 'instructions-default-only', what: '交給 dnd-kit 的操作說明不讀字表(永遠是預設繁中)', file: DRAG,
-    expectRed: ['EN-instructions', 'TAB-LIST-INSTRUCTIONS'],
+    expectRed: ['EN-instructions', 'TAB-LIST-INSTRUCTIONS', 'POINTER-ONLY-INSTRUCTIONS'],
     apply: (src) => replaceOnce(src, /screenReaderInstructions: \{ draggable: instructions \}/, 'screenReaderInstructions: { draggable: DRAG_SCREEN_READER_INSTRUCTIONS.draggable }') },
   { id: 'end-drops-position', what: '放下句丟掉位置與總數(= 2026-12-01 前:只念名字)', file: DRAG,
     expectRed: ['EN-sentences', 'NAME-POS', 'NO-NAME', 'DESTINATION'],
@@ -353,7 +384,7 @@ const MUTANTS = [
     expectRed: ['HONEST'],
     apply: (src) => replaceOnce(src, /if \(!outcome\) return labels\.unchanged/, "if (!outcome) return labels.moved({ kind: '' })") },
   { id: 'kind-word-hardcoded', what: '種類字寫死中文、不經字表', file: DRAG,
-    expectRed: ['EN-sentences', 'TAB-LIST-PICKUP', 'DESTINATION'],
+    expectRed: ['EN-sentences', 'TAB-LIST-PICKUP', 'POINTER-ONLY-PICKUP', 'DESTINATION'],
     apply: (src) => replaceOnce(src, /case 'row': return labels\.kindRow/, "case 'row': return '列'") },
 ]
 

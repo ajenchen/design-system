@@ -376,6 +376,7 @@ export interface I18nLabelCatalog {
     notOverTarget: string
     pickedUp: (args: { kind: string; name?: string }) => string
     pickedUpPointer: (args: { kind: string; name?: string }) => string
+    pointerInstructions: string
     tabListInstructions: string
     unchanged: string
   }

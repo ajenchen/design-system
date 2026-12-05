@@ -70,7 +70,8 @@ export interface CalendarEventSourceItemProps {
 /**
  * 來源清單的一列:〔勾選框(染成來源色)〕〔名稱〕……〔操作位〕。勾 = 顯示這個來源的事件,點名稱也會切換(`<label for>`)。
  * 列自己帶左右 loose 與 md 掃描列的上下內距(容器那一層不再給左右內距 —— 同 DataTable 欄位顯示面板的列)。
- * **只放非浮層的清單**(常駐側欄、設定頁);浮層裡走 `<CommandItem checkbox checkboxColor checked>`(calendar-parts.spec.md「來源」)。
+ * **只放非浮層的清單**(常駐側欄、設定頁);浮層裡走 `<CommandItem checkbox checkboxColor checked>`(calendar-parts.spec.md「來源」),
+ * 收進工具列「⋯」的子選單走 `<DropdownMenuCheckboxItem checkboxColor checked>`。
  * 一組來源用 `role="group"` + 名稱包起來(例「我的行事曆」),分組與標題由產品放。
  */
 export const CalendarEventSourceItem = React.forwardRef<HTMLDivElement, CalendarEventSourceItemProps>(

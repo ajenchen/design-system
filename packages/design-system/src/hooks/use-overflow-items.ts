@@ -322,6 +322,11 @@ export function decideCollapsedCount(input: {
 /** 不給 `group` 的項目、不帶參數的 `registerTrigger()` 用的群組 */
 const DEFAULT_OVERFLOW_GROUP = ''
 
+/** 沒註冊、可壓縮、下限是 0 卻有內容的子項帶這個屬性(會先被擠到看不見;action-bar.spec.md 七「搜尋框 / 標題」可壓縮項目要宣告下限) */
+const FLOOR_MISSING_ATTR = 'data-overflow-floor-missing'
+/** 已經警告過的(開發期警告每個元素只出一次) */
+const warnedFloorMissing = new WeakSet<Element>()
+
 export interface OverflowCollapseItemOptions {
   /**
    * 收起的先後:**數字越大越晚收**(與 Fluent UI `OverflowItem` 的 `priority` 同義:「A higher priority means the item overflows later.」,
@@ -436,7 +441,7 @@ function orderCollapseSteps(steps: CollapseStep[]): CollapseStep[] {
   return [...steps].sort((a, b) => a.key - b.key || rank(a) - rank(b) || a.priority - b.priority || b.i - a.i)
 }
 
-/** 沒註冊、會撐開的子項(標題)現在的下限(computed `min-inline-size`)與上一次決定時記下的,有一個不同就是變了(已卸載的不算) */
+/** 沒註冊、以下限計的子項(標題、搜尋框、並排的下拉)現在的下限(computed `min-inline-size`)與上一次決定時記下的,有一個不同就是變了(已卸載的不算) */
 function floorsChanged(floors: Map<HTMLElement, string>): boolean {
   for (const [el, was] of floors) if (el.isConnected && getComputedStyle(el).minInlineSize !== was) return true
   return false
@@ -478,7 +483,7 @@ function isSelectedRovingItem(item: HTMLElement): boolean {
  *   (捲動容器裡「此刻看不到的」收進選單是另一回事,用上方 `useOverflowIndices`。)
  *
  * ── 量法(與 OverflowTagList 同一套,決定是同一支 `decideCollapsedCount`)──
- *   ① **攤開**:每一項都顯示、觸發鈕轉成量尺(絕對定位、看不見、不佔位)、分隔線都顯示、沒註冊的可壓縮子項(標題)不撐開 —— 量到的寬與上一次決定無關。
+ *   ① **攤開**:每一項都顯示、觸發鈕轉成量尺(絕對定位、看不見、不佔位)、分隔線都顯示、沒註冊的可壓縮子項(標題、並排的下拉)不撐開、以下限計 —— 量到的寬與上一次決定無關。
  *   ② **量**(一次讀版面):容器內容寬;同一排每個子項連外距的寬 + 欄距(全部攤開時的總寬);每一項、每顆觸發鈕、每條分隔線各自的寬。
  *      一律量**版面盒**(`lib/layout-box.ts`),不量畫面上的大小:Dialog / Popover 開場 `zoom-in-95` 時祖先正在縮放,
  *      量畫面會多收、縮放結束 ResizeObserver 不再叫(2026-11-29 BL-040;修前門檻上方 0–6px 內多收 1–2 顆)。
@@ -492,9 +497,10 @@ function isSelectedRovingItem(item: HTMLElement): boolean {
  *   - 項目、觸發鈕、分隔線都是容器的**直接子項**,同一排 flex、間距用 `gap`(`ButtonGroup` 就是)。中間不得夾 `display: contents` 的包裝。
  *   - 容器的寬**不由內容決定**(`flex-1 min-w-0`、`w-full`…);依內容寬的容器量不出放不放得下:攤開就變寬,永遠「放得下」;
  *     有 `iconOnlyFallback` 時反過來 —— 收成圖示後容器跟著變窄,量到的一直是放不下,放寬也變不回有字(2026-12-04 BL-183 實測)。
- *   - 容器裡可以另有一個**不註冊、可壓縮**的子項:標題列的標題(action-bar.spec.md 七「搜尋框 / 標題」:列裡唯一可壓縮的項目)。
- *     它的外層寫 `flex-1` + 明確下限(`min-w-*`),hook 量的時候不讓它撐開、以下限計 —— 收到哪一階只看容器寬,與它的內容長短無關;
- *     平常它照 `flex-1` 拿剩下的全部寬、碰到按鈕才截斷。與按鈕的間距由它自己的 `margin-inline-end` 補足(量的時候連外距一起算)。
+ *   - 容器裡可以另有**不註冊、可壓縮**的子項(action-bar.spec.md 七「搜尋框 / 標題」的可壓縮項目):會撐開的標題 / 搜尋框(`flex-1`)、
+ *     會縮但不撐開的並排下拉。每一個都要寫明確下限(`min-w-*`,不得是 0),hook 量的時候不讓它撐開、以下限計 —— 先縮到下限、按鈕才收,
+ *     收到哪一階只看容器寬,與它的內容(標題、下拉的值)長短無關;下限是 0 卻有內容的帶 `data-overflow-floor-missing`。
+ *     平常標題照 `flex-1` 拿剩下的全部寬、碰到按鈕才截斷。與按鈕的間距由它自己的 `margin-inline-end` 補足(量的時候連外距一起算)。
  *     下限可以隨視窗斷點變(`min-w-30 md:min-w-40` 這種寫法):視窗尺寸變了就比對下限,變了照新的下限重收,標題列寬沒變也一樣;
  *     視窗沒變、容器與項目寬也沒變時下限因別的原因變了(切 class、容器查詢),要等下一次寬度變化才重收。
  *   - 項目與觸發鈕一律渲染、不要自己條件渲染;hook 會把它們設成不可壓縮(`flex-shrink: 0`,第七節「操作群不可壓縮」),
@@ -534,7 +540,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
   const dividers = React.useRef(new Map<string, HTMLElement>())
   const refCache = React.useRef(new Map<string, (el: HTMLElement | null) => void>())
   const observer = React.useRef<ResizeObserver | null>(null)
-  /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)與沒註冊的標題各自的下限(視窗尺寸變了拿來比:`floorsChanged`) */
+  /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)與沒註冊、以下限計的子項各自的下限(視窗尺寸變了拿來比:`floorsChanged`) */
   const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string> } | null>(null)
   /** 註冊有變(新項目、換優先順序、換群組、卸載)就加一:layout effect 只在它變了時重量 */
   const version = React.useRef(0)
@@ -662,20 +668,27 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       el.style.visibility = 'hidden'
     }
     for (const [, el] of dividers.current) el.hidden = false
-    // 沒註冊、會撐開的子項(標題列的標題:外層 flex-1 + 明確下限,action-bar.spec.md 七「搜尋框 / 標題」)量的時候不撐開、以下限計 ——
-    // 撐開的那一段是剩下的空間,算進去的話:收成圖示省下的寬被它吃掉,量到的永遠「放不下」,放寬也變不回有字
-    //(2026-12-04 BL-183 實測:沒有低頻項、第一步就是只剩圖示的頁首,修前從 900px 寬起就一直只剩圖示;閘 action-bar-toolbar-invariant「標題列」對照組)
+    // 沒註冊、可壓縮的子項一律以下限計(action-bar.spec.md 七「搜尋框 / 標題」可壓縮的項目:先縮到下限,按鈕才收;按鈕收不收不因值的長短而變)——
+    //   · 會撐開的(標題列的標題、搜尋框:外層 flex-1):撐開的那一段是剩下的空間,算進去的話收成圖示省下的寬被它吃掉,量到的永遠「放不下」、
+    //     放寬也變不回有字(2026-12-04 BL-183 實測:修前從 900px 寬起就一直只剩圖示);
+    //   · 會縮、不撐開、宣告了下限的(並排的下拉:`min-w-*`):照它此刻的寬算,放寬時值越長越晚變回有字,值是 `min-w-0` 時永遠「放得下」、
+    //     按鈕永遠不收(2026-12-05 BL-183 下游回報:任務詳情那一排的類型 / 狀態下拉)。
+    // 同一條路:量的那一刻不撐開、基準寬歸零 → 排出來的寬 = 它的下限。下限沒宣告(`min-width: auto` 又不裁切)= 不會縮到內容以下,照常量。
+    // 下限是 0 卻有內容(`min-w-0`、或 `truncate` 沒寫下限)= 會先被擠到看不見 → 標 `data-overflow-floor-missing`(閘 action-bar-toolbar-invariant「會縮的子項」)。
     const registered = new Set<Element>([...records.map(([, r]) => r.el), ...triggers.current.values(), ...dividers.current.values()])
-    const grown = new Map<HTMLElement, string>()
+    const atFloor = new Map<HTMLElement, [string, string]>()
     const floors = new Map<HTMLElement, string>()
     for (const child of Array.from(container.children)) {
       if (registered.has(child) || !(child instanceof HTMLElement)) continue
       const style = getComputedStyle(child)
-      if (!(parseFloat(style.flexGrow) > 0)) continue
+      const grows = parseFloat(style.flexGrow) > 0
+      const declaredFloor = style.minInlineSize !== 'auto' || style.overflowX !== 'visible'
+      if (!grows && !(parseFloat(style.flexShrink) > 0 && declaredFloor)) continue
       // 這次以哪個下限計:記下來,下限隨視窗斷點變時拿來比(下方「視窗尺寸變了」)
       floors.set(child, style.minInlineSize)
-      grown.set(child, child.style.flexGrow)
+      atFloor.set(child, [child.style.flexGrow, child.style.flexBasis])
       child.style.flexGrow = '0'
+      child.style.flexBasis = '0px'
     }
     // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
     const contentW = layoutContentInlineSize(container)
@@ -691,6 +704,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       flowCount++
     }
     natural += gap * Math.max(0, flowCount - 1)
+    // 以下限計的子項:下限是 0 卻有內容 = 沒宣告下限(寫回在下方還原那一步,不在讀版面中途寫)
+    const floorMissing = new Map<HTMLElement, boolean>()
+    for (const [child] of atFloor) floorMissing.set(child, layoutOuterInlineSize(child) < 0.5 && child.scrollWidth > 0.5)
     const widths = new Map<Element, number>()
     const footprint = (el: HTMLElement) => {
       const w = layoutOuterInlineSize(el)
@@ -740,7 +756,17 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     const dividerW = new Map<string, number>()
     for (const [g, el] of dividers.current) dividerW.set(g, footprint(el))
     for (const [el, [position, visibility]] of saved) { el.style.position = position; el.style.visibility = visibility }
-    for (const [el, flexGrow] of grown) el.style.flexGrow = flexGrow
+    for (const [el, [flexGrow, flexBasis]] of atFloor) {
+      el.style.flexGrow = flexGrow
+      el.style.flexBasis = flexBasis
+      const missing = floorMissing.get(el) === true
+      el.toggleAttribute(FLOOR_MISSING_ATTR, missing)
+      // 開發期警告(慣例同 select-menu.tsx):同一個元素只警告一次
+      if (missing && process.env.NODE_ENV !== 'production' && !warnedFloorMissing.has(el)) {
+        warnedFloorMissing.add(el)
+        console.warn('[useOverflowCollapse] 容器裡沒註冊、可壓縮的子項下限是 0(`min-w-0`,或 `truncate` 沒寫下限):它會先被擠到看不見,按鈕永遠不收。請寫明確下限 `min-w-*`(action-bar.spec.md 七「搜尋框 / 標題」第一列)。', el)
+      }
+    }
     if (contentW <= 0) { apply(new Set(decisionRef.current.indices)); return null }
     // 另一種樣子還沒量過 → 照上一次的收合、把那幾顆換成另一種樣子畫一次(畫面更新前完成),量到了再決定。
     // 只試一次:畫了仍量不到(呼叫端沒照 iconOnlyIndices 畫)就照現在的寬決定,不無限重畫

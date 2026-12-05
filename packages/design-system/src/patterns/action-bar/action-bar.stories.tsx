@@ -7,7 +7,7 @@ import {
   ArrowUpDown, Layers, HelpCircle, X as XIcon, Share2, Edit,
   Bold, Italic, Underline, ChevronDown, CheckSquare,
   ImageIcon, AtSign, Smile, Link2, Undo2, Redo2,
-  Strikethrough, Code, List, ListOrdered, Quote, Archive, UserPlus, BarChart3, type LucideIcon,
+  Strikethrough, Code, List, ListOrdered, Quote, Archive, UserPlus, BarChart3, Paperclip, type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
@@ -17,6 +17,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
+import { Select } from '@/design-system/components/Select/select'
 import {
   Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody,
 } from '@/design-system/components/Popover/popover'
@@ -976,6 +977,64 @@ export const TitleRowBreakpointMeasureContract: Story = {
           <div data-title-set={set} data-title-frame="long" className="w-full"><TitleRow {...long} actions={actions} titleMin={TITLE_ROW_BREAKPOINT_MIN} /></div>
         </Fragment>
       ))}
+    </div>
+  ),
+}
+
+/* ── 收合量測:會縮的下拉(test-only,2026-12-05 BL-183 延伸)── 任務詳情標題下那一排(下游回報的那一排):「類型」「狀態」兩個 Select
+   各包在一層會縮、不撐開、宣告了下限的 div + 撐開的空白 + 業務按鈕。規則 action-bar.spec.md 七「搜尋框 / 標題」第一列:可壓縮的項目先縮到下限,
+   按鈕才收;按鈕在第幾階只看列寬,與下拉的值長短無關。兩個框同寬、值一短一長;閘 scripts/action-bar-toolbar-invariant.mjs「會縮的子項」段逐格量。
+   下限值只為量測【AI 推導】;產品端照規格「越小越好、因地制宜」自訂。 */
+const SHRINK_ROW_SELECT_MIN = 'min-w-24'
+const SHRINK_ROW_ACTIONS: TitleRowAction[] = [
+  { id: 'attach', label: '新增附件', icon: Paperclip, priority: 1, variant: 'tertiary', iconOnlyFallback: true },
+  { id: 'link', label: '連結議題', icon: Link2, priority: 2, variant: 'tertiary', iconOnlyFallback: true },
+]
+const SHRINK_ROW_TYPES = [{ value: 'bug', label: '錯誤' }, { value: 'story', label: '使用者故事' }]
+const SHRINK_ROW_STATUSES = [{ value: 'todo', label: '待辦' }, { value: 'review', label: '等待外部安全審查' }]
+// @overlay-open-skip: 這一排的「…」只在有收起時出現、Select 的選單由 select.stories.tsx 負責;預設打開會 portal 蓋住被量的那一排(同上方 TitleRow)。
+function ShrinkingSelectRow({ subject, type, status }: { subject: string; type: string; status: string }) {
+  const [typeValue, setTypeValue] = useState(type)
+  const [statusValue, setStatusValue] = useState(status)
+  const { containerRef, registerItem, registerTrigger, overflowIndices, iconOnlyIndices, overflowsAfterCollapse } = useOverflowCollapse<HTMLDivElement>()
+  return (
+    <div ref={containerRef} data-shrink-row="" data-shrink-row-overflowing={overflowsAfterCollapse ? '' : undefined} className="flex w-full min-w-0 items-center gap-2">
+      <div data-shrink-row-select="" className={SHRINK_ROW_SELECT_MIN}>
+        <Select size="sm" options={SHRINK_ROW_TYPES} value={typeValue} onChange={setTypeValue} aria-label="類型" />
+      </div>
+      <div data-shrink-row-select="" className={SHRINK_ROW_SELECT_MIN}>
+        <Select size="sm" options={SHRINK_ROW_STATUSES} value={statusValue} onChange={setStatusValue} aria-label="狀態" />
+      </div>
+      <span aria-hidden="true" className="flex-1" />
+      {SHRINK_ROW_ACTIONS.map((a, i) => {
+        const iconOnly = iconOnlyIndices.includes(i)
+        return (
+          <Button key={a.id} ref={registerItem(i, { priority: a.priority, iconOnlyFallback: a.iconOnlyFallback })}
+            variant={a.variant} size="sm" startIcon={a.icon} iconOnly={iconOnly} aria-label={iconOnly ? a.label : undefined}
+            onClick={done(`${subject}:${a.label}`)}
+            data-title-row-item={i} data-title-row-priority={a.priority} data-title-row-fallback={a.iconOnlyFallback ? '' : undefined} data-title-row-text={a.label}>
+            {iconOnly ? null : a.label}
+          </Button>
+        )
+      })}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button ref={registerTrigger()} variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多操作" data-title-row-trigger="" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {overflowIndices.map((i) => <DropdownMenuItem key={SHRINK_ROW_ACTIONS[i].id} onSelect={done(`${subject}:${SHRINK_ROW_ACTIONS[i].label}`)}>{SHRINK_ROW_ACTIONS[i].label}</DropdownMenuItem>)}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+export const ShrinkRowMeasureContract: Story = {
+  name: '收合量測:會縮的下拉',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <div data-shrink-frame="short" className="w-full"><ShrinkingSelectRow subject="PROJ-1388" type="bug" status="todo" /></div>
+      <div data-shrink-frame="long" className="w-full"><ShrinkingSelectRow subject="PROJ-1423" type="story" status="review" /></div>
     </div>
   ),
 }

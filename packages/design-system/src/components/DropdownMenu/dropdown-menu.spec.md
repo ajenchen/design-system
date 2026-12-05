@@ -110,6 +110,8 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 
 CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。
 
+**勾選框染色(`checkboxColor`,2026-12-05)**:勾選外觀的 CheckboxItem 收 `checkboxColor`(12 色相之一),型別與畫法取自 MenuItem 的同名欄位(`dropdown-menu.tsx` 以 `Pick<MenuItemProps, 'checkboxColor'>` 取得,與 CommandItem、SelectMenu 選項同一個欄位;`../Menu/menu-item.spec.md`「選中指示器」),原樣交給勾選框的類別色。**只給「勾選框同時是顏色圖例」用**:行事曆來源收進工具列「⋯」後,子選單裡放與工具列上同一份選項,每一列的勾選框照樣是來源色(`../Calendar/calendar-parts.spec.md`「工具列」窄寬那條「子選單裡放同一份選項」);一般多選不染色(`../Checkbox/checkbox.spec.md`「類別色」)。開關外觀(`indicator="switch"`)沒有勾選框可染,型別不收。範例「勾選框當顏色圖例:行事曆來源收進更多操作」。
+
 ---
 
 ## Item 佈局
