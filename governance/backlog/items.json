@@ -6273,11 +6273,12 @@
       "verifiedAt": "f7f55380a",
       "rootCause": "hover-reveal-suffix-reflows-wrapped-cell",
       "title": "換行的標題格滑過時鉛筆出現、字重新換行、整列長高 —— user 不要乙(預留寬度);方向 = 丙:滑過才出現的鈕浮在字上、不佔位,被蓋住的字用淡出遮罩(同 Tabs 溢出的 mask)—— 目標 0.1.0-beta.161",
-      "suggestion": "161 先做世界級對照(M26:≥3 家一手來源,看「滑過才出現的格內按鈕」是浮在字上 + 淡出,還是讓位)再定範圍:只限換行格,或改 BL-221 全部「出現時內容截斷讓位」為「浮在上面 + 淡出」;淡出沿用 Tabs 的 mask-image(tabs.spec.md:166「Mask 不用 gradient overlay」),不另造。定了再改 item-anatomy.spec.md「滑過才出現的列尾後綴」、LinkInput 外殼與閘 hover-reveal-no-reserve / data-table-link-cell。160 維持甲(只在消費端開 meta.wrap 的標題欄發生),本項即已知問題紀錄。",
+      "suggestion": "研究範圍(user 2026-12-05 指定):(1) 一格可有多顆滑過才出現的按鈕(例:最多兩顆)時浮在字上的排法;(2) 所有滑過才出現按鈕的格(網址格鉛筆、標題格鉛筆 / 開啟鈕、之後新增的)共用一條規則(SSOT),不各寫一套;(3) 被蓋住的字淡出沿用 Tabs 的 mask-image(tabs.spec.md:166)。先做世界級對照(M26:≥3 家一手來源)再定是否擴到 BL-221 全部列尾後綴;定了再改 item-anatomy.spec.md「滑過才出現的列尾後綴」、LinkInput 外殼與閘 hover-reveal-no-reserve / data-table-link-cell。160 維持現況(只在消費端開 meta.wrap 的標題欄發生),本項即已知問題紀錄。",
       "evidence": [
         "2026-12-05 合回點 6 實量(scratchpad merge-6/wrap-hover-probe.mjs,合回後建置,DataTable 展示「標題欄:字前的類型圖示:量測頁」第 0 列,欄寬 230):靜止 列高 61、「標題(換行)」2 行;指標滑到那一格 → 鉛筆出現、3 行、列高 82;滑到同列其他格列高不變。dtint 自己的建置(鉛筆一直佔位)同一列靜止就是 81",
         "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1013「滑過才出現的列尾後綴:沒出現不佔位」:「沒出現時不佔位,內容用滿整列 / 整格;出現時內容截斷讓位」;packages/design-system/src/components/DataTable/data-table.spec.md:622「換不換行由使用端決定 … 欄定義寫 meta.wrap: true 才換行」",
-        "user 2026-12-05 原話(逐字,DS 160 session,回覆甲 / 乙題):「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」"
+        "user 2026-12-05 原話(逐字,DS 160 session,回覆甲 / 乙題):「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」",
+        "user 2026-12-05 原話(逐字,DS 160 session):「「換行標題格的丙」這個要做成足夠通用吧？例如可以再多一個按鈕，最多兩個按鈕之類的，以及所有hover可以出現按鈕的cell 也都應該ssot,這是這個待辦要研究的吧」"
       ]
     },
     {
@@ -6435,6 +6436,21 @@
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md「規則補充建議」(workspace 擁有者理由為轉述,不作核准)"
       ],
       "askUser": true
+    },
+    {
+      "id": "BL-261",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "ci-first-full-run-after-tar-unblock",
+      "title": "0.1.0-beta.160 發版前 CI 紅 17 個 job(第一次跑過依賴安裝才露出):DataTable 基準閘六片、overlay nested dismiss 三片、layout spacing (b)、layout body edges (1/4)、overlay story contract、TreeView keyboard、range-latest、Focus and drag invariants (static)、authority candidate without credentials、product film real capture",
+      "suggestion": "逐 job 在本機照 .github/workflows/ci.yml / focus-deep-gates.yml 的步驟指令重跑找根因(job log 下載曾被分類器擋,不重試),修在根因層,閘不放寬;基準閘先查最終合回新變化(看板 / 缺口 / BL-243)的宣告。已修:Focus and drag deep gates 的捲軸閘(3d1d3ddc4)。未審查的半成品補丁(Focus and drag invariants (static) 相關,改 _board-card.tsx 與 focus-suppression-registry.mjs)在 ds160 stash@{0} 與交接夾 static-fix-partial-UNREVIEWED.patch,需重新審查再用。",
+      "evidence": [
+        "CI run 47499131235(655c235cc):17 failure / 50 success;76c690f4a 同一批(run 47496013765)",
+        "清單與 job id:tmp/wip-2026-11-25-backup/notes/b160/ci-76c690f4a-failures.md"
+      ]
     }
   ]
 }
