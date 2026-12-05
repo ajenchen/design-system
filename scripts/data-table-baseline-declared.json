@@ -1400,6 +1400,11 @@
       "key": "stories|design-system-components-empty-展示--no-tasks",
       "change": "0.1.0-beta.160 BL-195 lucide 1.x + BL-221 + BL-243",
       "reason": "【BL-195 + BL-221 + BL-243】ds160 單邊:像素 5 個全在 Inbox 圖示上緣兩角(295,164 / 312,164–165,灰階差 1–6)—— lucide-react 0.577 → 1.87 的 inbox 外框 path 結尾少了 z(9ee5da6df);結構另有表頭欄名 DIV → SPAN(99e1f0e14)與「建立任務」Button 多 shrink-0(15820f90b),後兩者像素 0。實量(main f7f55380a → 合回後):元素 159 幾何 10 class 7 style 2 像素 5。核准:user 2026-12-04 授權基準重拍「lucide 1.x」(notes/b160/schedule.md:67;BL-195 升 lucide-react 1.x);核准:user 2026-12-04 授權基準重拍「其他已定小變化(170 / 213 / 221)」(notes/b160/schedule.md:67);BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221);BL-243 的對照同本檔 BL-243 各筆"
+    },
+    {
+      "key": "stories|design-system-tokens-uisize--product-alignment",
+      "change": "0.1.0-beta.160 BL-082 C2 / C3 有框控件標記",
+      "reason": "【BL-082 C2 / C3】ds160 單邊(339ae032):這則範例的 4 個 Field 控件 class 多一個 framed-control(貼內容的小容器判斷「碰到看得見框的控件」用的標記,本身沒有樣式)。實量(main f7f55380a → 4688b329,CI run 47570298403 第 5 片):元素 306 幾何 0 class 4 style 0 像素 0;本機兩份建置比完整 class 只差這一個字。核准【AI 判定】:幾何與像素 0 差,沒有畫面要重拍;BL-082 的畫面變化(撐滿容器的條目間距)列在「0.1.0-beta.160 發版前檢視(第二份)」的「要你看」第 7 組,等 user 看"
     }
   ],
   "rewrites": [
