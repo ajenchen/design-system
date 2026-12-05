@@ -194,7 +194,7 @@ export function CalendarEventDetailPopover<E>({
                 標題列右側 = eventDetail.actions(沒有「儲存」鈕、沒有 footer —— 每一欄自己提交)。
                 客製(calendar.spec.md「事件詳情浮層」標題列):不畫底線(border-b-0,先例 calendar-more-list.tsx「+N」清單、agent-panel.tsx 決策卡);
                 標題 16px = text-body-lg(同 Dialog / Sheet 標題,user 2026-11-27「1. 照你建議」);右側按鈕佔位 = 標題那一行的高 24
-                (overlay-chrome-sizing.spec.md:191「slot = 標題那一行的高」;= Dialog 標題列 slot,overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的預設
+                (overlay-chrome-sizing.spec.md:186「slot = 標題那一行的高」;= Dialog 標題列 slot,overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的預設
                 calc(--font-body-lg-size × 1.5))→ ⋮ / × 中線 = 標題中線。標題字底 → 第一欄標籤頂 = loose,只由標題列的下內距給(內文頂 0;
                 同「+N」清單「只由標題列的下內距給」的寫法)。 */}
             {/* @layout-space-magic-ok: 標題列下內距 loose(通則 tight)= 事件詳情客製,user 2026-11-27「詳情感覺可以照你建議」(標題 → 第一欄 = loose,calendar.spec.md「事件詳情浮層」標題列) */}

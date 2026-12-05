@@ -142,7 +142,7 @@ Narrative 必含:
 
 **Input**: shortlist(2-3 items)+ Phase 3.0 產出的 Object Map
 
-**Phase 3.0a — SSOT 5-step pre-check**:寫任何 candidate code 前必過 shared governance「SSOT 消費 canonical」+ `node_modules/@qijenchen/design-system/ds-canonical/references/ssot-consultation.md`「5-step pre-check」(本 skill 不重複)。the installed immutable governance checker R1 anatomy(原 check_story_anatomy.sh folded 折入)PreToolUse 是最後安全網,但 5-step 是事前 discipline。
+**Phase 3.0a — SSOT 消費 pre-check**:寫任何 candidate code 前必過 shared governance「SSOT 消費 canonical」+ `node_modules/@qijenchen/design-system/ds-canonical/references/ssot-consultation.md`「視覺決策 → 必查清單(完整)」+「強制 Checklist — 新 tsx 檔 top-of-file 註解」(本 skill 不重複)。the installed immutable governance checker R1 anatomy(原 check_story_anatomy.sh folded 折入)PreToolUse 是最後安全網,但 5-step 是事前 discipline。
 
 **Process**: 每個 candidate 建一個 exploration story,**各 candidate 共享 Object Map 但差異在 UI shape + CTAs 順序**。see `references/proposal-template.md` for structure。
 
@@ -150,9 +150,9 @@ Narrative 必含:
 ```
 src/explorations/{topic-slug}/
 ├── notes.md                              # 本 topic 概述 + Phase 2 評估摘要 + 3 候選簡介
-├── {CandidateA}.stories.tsx              # 候選 A 原型(Storybook)
-├── {CandidateB}.stories.tsx              # 候選 B 原型
-└── {CandidateC}.stories.tsx              # 候選 C 原型
+├── {CandidateA}.v1.stories.tsx           # 候選 A 原型(Storybook)
+├── {CandidateB}.v1.stories.tsx           # 候選 B 原型
+└── {CandidateC}.v1.stories.tsx           # 候選 C 原型
 ```
 
 Storybook title 慣例(不與 Components/ 衝突):
@@ -167,7 +167,7 @@ Storybook title 慣例(不與 Components/ 衝突):
 **DS 一致性鐵律**:
 - 優先用既有 `node_modules/@qijenchen/design-system/src/components/` 元件
 - 若需新元件 / primitive,**notes.md 明文標示**(不偷偷 add 到 components/)
-- 所有 token / layout primitive 按 shared governance「既有 layout primitives 清單」消費
+- 所有 token / layout primitive 按 `node_modules/@qijenchen/design-system/ds-canonical/references/build-ui-canonicals.md`「Layout primitive 特別子集」 消費
 
 ### ⚠️ Checkpoint 3 — 新元件 / primitive 需求(conditional P2H)
 
@@ -186,7 +186,7 @@ Storybook title 慣例(不與 Components/ 衝突):
 
 **6 維 + 執行順序 + Gate 規則完整詳細** → `references/audit-checks.md`(SSOT;本 skill 不重複)。重點:
 - D1-D5 chain `/product-ui-audit` / `/performance-audit` / `/ux-audit` / `/visual-audit`
-- D6 chain `principle-audit-protocol.md`(設計原則自檢 4 子維)
+- D6 chain `principle-audit-protocol.md`(設計原則自檢 5 子維)
 - 前置:M15 Flow snapshot coverage(無 OpenSnapshot story = block audit)
 - Gate 規則:P0 必修 / 高 impact 必修 / D6 finding 依 shared authority classifier
   路由；P2E 以 evidence 自主收斂，只有仍存在真產品／UI／UX outcomes 取捨才 P2H
@@ -243,4 +243,4 @@ User / stakeholder 決定採用某 candidate 後:
 - `ooux-template.md` ORCA / Object Map / NOM / CTA(Sophia V. Prater)
 - `evaluation-matrix.md` 4 軸評分 + 決策規則
 - `proposal-template.md` explorations/ + Storybook 結構
-- `checkpoints.md` 5 MUST ASK 範本 + 歷史 failure mode
+- `checkpoints.md` 6 個 checkpoint 範本(Checkpoint 0–5;只在真正產品／UI／UX SSOT 取捨時 ASK;Checkpoint 1 / 5 是 receipt、非 human gate)+ 歷史 failure mode

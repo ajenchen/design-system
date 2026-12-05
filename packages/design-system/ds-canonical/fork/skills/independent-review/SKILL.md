@@ -1,6 +1,6 @@
 ---
 name: independent-review
-description: Obtain a provider-adaptive, read-only second opinion on product-repository changes; use before accepting a material product, design-system-consumption, exact-package-upgrade, or canary conclusion that needs review by a distinct provider.
+description: Obtain a provider-adaptive, read-only second opinion on product-repository changes from a distinct provider. Use only when the task or deliverable explicitly requests independent review of a product, design-system-consumption, exact-package-upgrade, or canary conclusion; materiality alone does not trigger it.
 ---
 
 # Independent product review

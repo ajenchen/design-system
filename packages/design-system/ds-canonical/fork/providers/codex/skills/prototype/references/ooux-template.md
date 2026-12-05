@@ -159,12 +159,12 @@ benchmark scan 時,每個 reference 後加 mini object map:
 |--------|------|------|--------|--------|
 | Task | MenuItem(sidebar quick) / DataTable row(board) | FileItem-style card 若有 attachment preview / 普通 Card | Page 全螢幕 + Tabs 切換 | Tag(labels)/ Chip(status) |
 | Sprint | MenuItem | Summary Card | Dialog + Tabs | Badge(active dot) |
-| User | Avatar + name(inline)/ MenuItem(picker) | NameCard(hover) | Profile Page | Avatar(chip) |
+| User | Avatar + name(inline)/ MenuItem(picker) | ProfileCard(hover) | Profile Page | Avatar(chip) |
 | Comment | Message item(chat style) | — | — | Thread inline |
 | Attachment | FileItem compact | FileItem rich | — | Link(inline mention) |
 ```
 
-此表直接對齊 DS 既有元件(MenuItem / DataTable / Card / Avatar / NameCard / FileItem / Tag / Chip 等)。若某 cell 找不到對應 DS 元件 → Phase 3 可能需要新 primitive(走 Checkpoint 3)。
+此表直接對齊 DS 既有元件(MenuItem / DataTable / Avatar / ProfileCard / FileItem / Tag / Chip 等;表內「Card」字樣是描述性稱呼,DS 沒有 Card 元件)。若某 cell 找不到對應 DS 元件 → Phase 3 可能需要新 primitive(走 Checkpoint 3)。
 
 ---
 

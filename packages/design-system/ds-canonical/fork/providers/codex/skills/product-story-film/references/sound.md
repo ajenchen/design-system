@@ -25,7 +25,7 @@ TTS、字幕和混音都讀這一份。要改一句話，只改這裡，然後�
 | ElevenLabs | 最自然，情緒最好 | 可以 | ElevenLabs 金鑰 |
 
 - **目前的決定：用免費的 edge-tts**（repo 擁有者 2026-11-30：「旁白先用免費的就好」，並說明影片都只在內部觀看）。交付時不必特別註明。要換成付費服務，由他另外決定。各產品 repo 的觀眾和旁白若另有決定，寫在 `docs/film/product-facts.md`，以它為準。
-- 金鑰只能透過環境的 credential 設定提供（`request_credential`），絕不請他把金鑰貼在對話裡。他在這個 session 拒絕過，就不要再要。
+- 金鑰怎麼拿：見 `environment.md` 表格「需要金鑰」那一列（規則只寫在那裡）。
 
 **錄音**：
 ```
@@ -90,6 +90,7 @@ bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt
 ## 混音
 
 ```
+node -e "const fs=require('fs');fs.writeFileSync('out/cues_novo.json',JSON.stringify(JSON.parse(fs.readFileSync('out/cues.json','utf8')).filter(c=>c.k!=='vo'),null,1))"   # 從 cues.json 濾掉 vo cue
 python3 scripts/score.py out/cues_novo.json <秒數> out/bed.wav       # 配樂讀的是不含 vo cue 的 cue 清單
 python3 scripts/mix_vo.py out/cues.json out/bed.wav vo out/mix.wav
 ```

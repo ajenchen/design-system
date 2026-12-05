@@ -499,7 +499,7 @@
         "border-input"
       ],
       "rationale": "shadcn compat alias 不聯動 DS dark mode。改用 direct token(--surface-raised / --fg-muted / --error 等)",
-      "rationale_path": "CLAUDE.md `# 失敗記憶索引` shadcn compat alias 回流"
+      "rationale_path": "AGENTS.md `# 失敗記憶索引`「shadcn compat alias 回流」列"
     }
   },
   "primitive_color_as_utility": {

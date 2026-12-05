@@ -2,11 +2,11 @@
   "note": "豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。",
   "generatedBy": "scripts/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
-  "recordedAt": "2026-11-21",
-  "count": 409,
+  "recordedAt": "2026-12-06",
+  "count": 395,
   "byKind": {
-    "unanchored": 381,
-    "expired": 28
+    "unanchored": 368,
+    "expired": 27
   },
   "entries": [
     {
@@ -344,22 +344,6 @@
       "marker": "@anatomy-exempt",
       "kind": "unanchored",
       "hint": "// @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx|@anatomy-rationale|007af379a97e",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx",
-      "marker": "@anatomy-rationale",
-      "kind": "unanchored",
-      "hint": "// @anatomy-rationale: // SizeMatrix N/A — Calendar 是單一 month canvas，沒有 size variant。 // StateBehavi"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Calendar/calendar.principles.stories.tsx|@principles-rationale|81785648e739",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Calendar/calendar.principles.stories.tsx",
-      "marker": "@principles-rationale",
-      "kind": "expired",
-      "hint": "// @principles-rationale: Merged WhenToUse + WhenNotToUse + VsDatePicker into a single // `UsageGuid"
     },
     {
       "key": "escape|packages/design-system/src/components/Carousel/carousel.principles.stories.tsx|@principles-rationale|1e01cc278624",
@@ -1122,30 +1106,6 @@
       "hint": "// @anatomy-rationale: // Inspector N/A — 設計規格頁不放開得起來的對話框(登記簿 A32「dialog 的設計規格的範例給我拿掉」);可調的 props 列在"
     },
     {
-      "key": "escape|packages/design-system/src/components/Dialog/dialog.stories.tsx|@tabs-content-gap-ok|6c8e26d978ea",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Dialog/dialog.stories.tsx",
-      "marker": "@tabs-content-gap-ok",
-      "kind": "unanchored",
-      "hint": "<DialogBody className=\"!px-0 !pt-0 !pb-0\">{/* @tabs-content-gap-ok: list-as-region canonical(body 撤 "
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Dialog/dialog.stories.tsx|@tabs-content-gap-ok|6c8e26d978ea#2",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Dialog/dialog.stories.tsx",
-      "marker": "@tabs-content-gap-ok",
-      "kind": "unanchored",
-      "hint": "<DialogBody className=\"!px-0 !pt-0 !pb-0\">{/* @tabs-content-gap-ok: list-as-region canonical(body 撤 "
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Dialog/dialog.stories.tsx|@tabs-content-gap-ok|6c8e26d978ea#3",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Dialog/dialog.stories.tsx",
-      "marker": "@tabs-content-gap-ok",
-      "kind": "unanchored",
-      "hint": "<DialogBody className=\"!px-0 !pt-0 !pb-0\">{/* @tabs-content-gap-ok: list-as-region canonical(body 撤 "
-    },
-    {
       "key": "escape|packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx|@overlay-open-skip|d2e2591a4d43",
       "family": "escape",
       "file": "packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx",
@@ -1304,14 +1264,6 @@
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: dead-export — public API surface — consumer-exposed for future use"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/FileViewer/file-viewer.tsx|@theme-boundary-ok|7d76b947ef95",
-      "family": "escape",
-      "file": "packages/design-system/src/components/FileViewer/file-viewer.tsx",
-      "marker": "@theme-boundary-ok",
-      "kind": "unanchored",
-      "hint": "{/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色 */}"
     },
     {
       "key": "escape|packages/design-system/src/components/FileViewer/file-viewer.tsx|@theme-boundary-ok|89346294e7df",
@@ -1498,14 +1450,6 @@
       "hint": "// @anatomy-rationale: // StateBehavior covered by Overview「互動流程」段(7 種觸發 → 效果對照) // + ColorMatrix「ed"
     },
     {
-      "key": "escape|packages/design-system/src/components/LinkInput/link-input.stories.tsx|@story-trait-rationale|09820de28cfd",
-      "family": "escape",
-      "file": "packages/design-system/src/components/LinkInput/link-input.stories.tsx",
-      "marker": "@story-trait-rationale",
-      "kind": "unanchored",
-      "hint": "// @story-trait-rationale: isInputLike -> Validation — Validation 已示範 malformed URL 的錯誤邊框與修正流程；另開 er"
-    },
-    {
       "key": "cq|packages/design-system/src/components/LinkInput/link-input.tsx|code-quality-allow|32ef3df4e312",
       "family": "cq",
       "file": "packages/design-system/src/components/LinkInput/link-input.tsx",
@@ -1528,14 +1472,6 @@
       "marker": "code-quality-allow",
       "kind": "unanchored",
       "hint": "// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state "
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Menu/menu-item.tsx|@row-slot-handcraft-allow|f60eb6cdbd9e",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Menu/menu-item.tsx",
-      "marker": "@row-slot-handcraft-allow",
-      "kind": "unanchored",
-      "hint": "// @row-slot-handcraft-allow: MenuItem 自身即 row primitive（item-anatomy Family 1 owner），此 tag/endConte"
     },
     {
       "key": "escape|packages/design-system/src/components/Notice/notice.anatomy.stories.tsx|@anatomy-rationale|d8c890de9829",
@@ -1672,22 +1608,6 @@
       "marker": "@anatomy-exempt-next",
       "kind": "unanchored",
       "hint": "{/* @anatomy-exempt-next: Props 速查表為純文件對照(prop/type/default),非元件資料展示;DataTable 過重 */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Popover/popover.anatomy.stories.tsx|@overlay-open-skip|7900c9b35fb2",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Popover/popover.anatomy.stories.tsx",
-      "marker": "@overlay-open-skip",
-      "kind": "unanchored",
-      "hint": "{/* @overlay-open-skip:12-cell 定位矩陣示範 side×align 落點,全部 defaultOpen 會讓 12 個浮層互相重疊;點擊逐格開啟即可觀察定位,開啟態視覺覆"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Popover/popover.principles.stories.tsx|@overlay-open-skip|af45316f922b",
-      "family": "escape",
-      "file": "packages/design-system/src/components/Popover/popover.principles.stories.tsx",
-      "marker": "@overlay-open-skip",
-      "kind": "unanchored",
-      "hint": "{/* @overlay-open-skip:視覺語言比較卡片——同一「欄位顯示」內容分別以 Popover / Dialog 呈現,證明 chrome 視覺完全一致;trigger 刻意關閉並排(見"
     },
     {
       "key": "escape|packages/design-system/src/components/ProfileCard/profile-card.anatomy.stories.tsx|@anatomy-exempt|36517af9b649",
@@ -3122,14 +3042,6 @@
       "hint": "500ms 對齊 Material 3 / Apple HIG / shadcn 主流共識(三家集中在 500ms),避 MUI/Ant 100ms(form input fast-tier 不適通用"
     },
     {
-      "key": "escape|packages/design-system/src/tokens/opacity/opacity.spec.md|@benchmark-unverified|67b836b24db9",
-      "family": "escape",
-      "file": "packages/design-system/src/tokens/opacity/opacity.spec.md",
-      "marker": "@benchmark-unverified",
-      "kind": "unanchored",
-      "hint": "選 0.45 的位置: <!-- @benchmark-unverified -->"
-    },
-    {
       "key": "escape|packages/design-system/src/tokens/opacity/opacity.spec.md|@benchmark-unverified|3cd1d0e70439",
       "family": "escape",
       "file": "packages/design-system/src/tokens/opacity/opacity.spec.md",
@@ -3146,28 +3058,12 @@
       "hint": "**(2) Single tier 0.45 而非 Tailwind multi-tier opacity scale — 對齊 Polaris / Apple 單值哲學** <!-- @benchm"
     },
     {
-      "key": "escape|packages/design-system/src/tokens/typography/typography.spec.md|@benchmark-unverified|a01bd291c063",
-      "family": "escape",
-      "file": "packages/design-system/src/tokens/typography/typography.spec.md",
-      "marker": "@benchmark-unverified",
-      "kind": "unanchored",
-      "hint": "**(1) Body base = 14px(對齊 Material / Carbon / Ant 三家共識)** <!-- @benchmark-unverified -->"
-    },
-    {
       "key": "escape|packages/design-system/src/tokens/typography/typography.spec.md|@benchmark-unverified|6fdd6cffe066",
       "family": "escape",
       "file": "packages/design-system/src/tokens/typography/typography.spec.md",
       "marker": "@benchmark-unverified",
       "kind": "unanchored",
       "hint": "**(2) 二元 line-height(1.5 / 1.3)— 對齊 Carbon「productive vs supplementary」哲學** <!-- @benchmark-unverifi"
-    },
-    {
-      "key": "escape|packages/design-system/src/tokens/typography/typography.spec.md|@benchmark-unverified|45dc03590a8a",
-      "family": "escape",
-      "file": "packages/design-system/src/tokens/typography/typography.spec.md",
-      "marker": "@benchmark-unverified",
-      "kind": "unanchored",
-      "hint": "**(3) h5/h6 與 body-lg/body 同 size(16/14)— 靠 lh + weight 區分,不開新 size tier** <!-- @benchmark-unverifie"
     },
     {
       "key": "escape|packages/design-system/src/tokens/typography/typography.spec.md|@benchmark-unverified|846f843fd17a",
@@ -3248,14 +3144,6 @@
       "marker": "ALLOWLIST.LOOKBACK",
       "kind": "unanchored",
       "hint": "LOOKBACK: '兩支不相干腳本各自的回看視窗(focus-suppression 8 / hover-instant 3),語意不同',"
-    },
-    {
-      "key": "eslint|scripts/visual-audit.mjs|eslint-disable-next-line|94679cee723e",
-      "family": "eslint",
-      "file": "scripts/visual-audit.mjs",
-      "marker": "eslint-disable-next-line",
-      "kind": "unanchored",
-      "hint": "// eslint-disable-next-line no-global-assign"
     },
     {
       "key": "registry|scripts/gate-meta-test-exclusions.json|check-src-republish|10897f0fbe64",

@@ -219,7 +219,7 @@ User 不同用語表達「現在不做」,語意差別明顯,處理方式不同�
 | User phrasing | 語意 | 處理 |
 |--------------|-----|------|
 | 「先不管」/「這個先跳過」/「不要追蹤」/「算了」 | **完全忽略,不進任何 tracking** | 不寫進 memory、不加進 失敗索引、不在下次 audit 提及。就當沒這件事。 |
-| 「之後再處理」/「先記下來」/「下次做」 | **Park 為 tech debt** | 寫進 `memory/project_audit_progress.md` 「仍待未來處理」區,下次 audit 會 surface |
+| 「之後再處理」/「先記下來」/「下次做」 | **Park 為 tech debt** | 寫進 `governance/backlog/`(待辦唯一住處;原 `memory/project_audit_progress.md` 已刪),下次 audit 會 surface |
 | 「做完」/「繼續」/「執行」/「馬不停蹄」 | **立刻處理** | 進 TaskList,執行完 mark completed |
 
 ### 判斷法

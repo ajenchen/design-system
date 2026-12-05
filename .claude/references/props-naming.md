@@ -4,7 +4,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 
 ## 關閉 / 移除類 callback canonical(按語意分層,不合併)
 
-四個名稱各有語意,不可替換:
+六個名稱各有語意,不可替換:
 
 | Callback | 語意 | 典型元件 | 世界級對照 |
 |----------|------|---------|-----------|
@@ -88,7 +88,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 - Mantine Popover:`width?: PopoverWidth`,「Dropdown width, or `'target'` to make dropdown width the same as target element @default 'max-content'」([Popover.tsx](https://raw.githubusercontent.com/mantinedev/mantine/master/packages/@mantine/core/src/components/Popover/Popover.tsx) L85-L86)—— 模式詞與長度共用一個 `width`。
 - 反方(不採,理由見決策頁乙案):MUI / Polaris 撐滿用布林 `fullWidth`、長度另取名字 —— 要另外發明「數字寬」的名字,AgentPanel 既有的 `width` 也得改名。
 
-**機械閘**:`scripts/sizing-props-invariant.mjs`(`npm run test:sizing-props`,CI 必跑;`--selftest` 對照組):R1 公開元件 props 不得有撐滿 / 跟內容的同義名、也不得把已移除的舊名加回來(0.x 標了 `@deprecated` 也紅,政策讀 `scripts/lib/compat-policy.mjs`);R2 DS 自己的 JSX 不得用已移除的舊名(含 `<DialogContent maxWidth>`,閘夾具也不例外);R3 `size` 只能是檔位(例外清單 = 上面第 4 條);R4 欄位家族型別不得漏出原生 `width` / `height`;R5 DS 自己的 `<DialogContent width>` 只寫檔名、不寫數字(閘夾具除外;`dialog.spec.md`「寬度檔位」)。
+**機械閘**:`scripts/sizing-props-invariant.mjs`(`npm run test:sizing-props`,CI 必跑;`--selftest` 對照組):R1 公開元件 props 不得有撐滿 / 跟內容的同義名、也不得把已移除的舊名加回來(0.x 標了 `@deprecated` 也紅,政策讀 `scripts/lib/compat-policy.mjs`);R2 DS 自己的 JSX 不得用已移除的舊名(含 `<DialogContent maxWidth>`,閘夾具也不例外);R3 `size` 只能是檔位(例外清單 = 上面第 4 條);R4 欄位家族型別不得漏出原生 `width` / `height`;R5 DS 自己的 `<DialogContent width>` 只寫檔名、不寫數字(閘夾具除外;`dialog.spec.md`「寬度檔位」);R6「一行的列有多高」只叫 `standardRowHeight`、只收數字(px)。
 **2026-11-15 同日第二批(A19)新增**(預設全部不變):表格三個工具面板 `DataTableSortManager` / `DataTableFilterPanel` / `DataTableColumnVisibilityPanel` 收 `width` / `minWidth` / `maxWidth`(px;下限保護列、只能拉高,視窗夾限恆在 —— `../../src/components/DataTable/data-table.spec.md`「工具面板的寬度」);`PopoverContent` 收 `width`(數字 | `'hug'`,數字夾在視窗內);`SheetContent` 收 `width`(數字,左右側板,不超過 75%)。依據:工具面板 = 本節開頭 user 2026-11-11 那句(逐字);Popover / Sheet = 決策頁 r9「照既有原則直接做」的「Sheet、Popover 加寬度參數」(預選、user 未逐字選)。視窗夾限一份:`../../src/tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`。同批的「清單列的左右內距改成元件參數」不是尺寸軸,住 `Command` 的 `gutter`(`'field' | 'surface'`,`../../src/patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」客製方式)。
 **待辦(不在 2026-11-15 這兩批)**:~~Dialog `maxWidth` 實為寬度(另案 A18 對話框寬度檔位)~~ —— 2026-11-15 A18 結案:改名 `width`(檔名 sm / md / lg / xl 或數字),見上方舊名清單與 `../../src/components/Dialog/dialog.spec.md`「寬度檔位」;~~DropdownMenu / SelectMenu 的 `minWidth` 是「取代預設下限」,表格工具面板的是「只能拉高」~~ —— 2026-11-17 A95 結案:全部「只能往上拉」,見上方規則第 8 條。
 

@@ -63,7 +63,7 @@ Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/Breadcrumb/
 
 ### Sizes
-- **sm**: Dialog / panel / drawer 內;text-body(14)+ icon 16,建議配 text-h4(20)title。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx:128-140)
+- **sm**: Dialog / panel / drawer 內;text-body(14)+ icon 16,建議配 text-h4(20)title。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx)
 - **md**: 預設 — 一般頁面 header;text-body(14)+ icon 16,建議配 text-h3(24)title
 - **lg**: Detail page hero / landing;text-body-lg(16)+ icon 20,建議配 text-h2(32)title
 
@@ -118,7 +118,7 @@ Source(AI 讀此看官方範例): src/components/Checkbox/
 ### Sizes
 - **sm**: form field-height 28 / compact chrome / dialog / panel context
 - **md**: default general UI
-- **lg**: touch / prominent CTA / stakeholder-facing surface
+- **lg**: prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## Chip(family 3)
 
@@ -244,7 +244,7 @@ Source(AI 讀此看官方範例): src/components/Input/
 ### Sizes
 - **sm**: field-height 28、icon 16、text-body
 - **md**: default 一般表單(field-height 32、icon 16)
-- **lg**: touch / 大字級(field-height 36、icon 20、text-body-lg)
+- **lg**: 大字級(field-height 36、icon 20、text-body-lg);不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## LinkInput(family 4)
 
@@ -289,7 +289,7 @@ Source(AI 讀此看官方範例): src/components/RadioGroup/
 ### Sizes
 - **sm**: form field-height 28 / compact chrome / dialog / panel context
 - **md**: default general UI
-- **lg**: touch / prominent CTA / stakeholder-facing surface
+- **lg**: prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## Rating(family self-contained)
 
@@ -310,7 +310,7 @@ Source(AI 讀此看官方範例): src/components/SegmentedControl/
 - **xs**: row-embedded inline action(DataTable row inline action / Toolbar 內塞 segmented filter);text-caption
 - **sm**: form field-height 28 / compact chrome bar(Filter bar / dense Toolbar)
 - **md**: 預設 — 跟 Button / Input / 所有 field-height 系列一致;通用 form 內 toggle
-- **lg**: touch / prominent 切換(landing 主視覺切 chart 維度、marketing form);text-body-lg
+- **lg**: prominent 切換(landing 主視覺切 chart 維度、marketing form);text-body-lg;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## Select(family 4)
 
@@ -359,7 +359,7 @@ Source(AI 讀此看官方範例): src/components/Slider/
 ### Sizes
 - **sm**: Toolbar / inline 編輯;對齊 field-height-sm(md density)
 - **md**: 預設 — Form + 設定面板 + DataTable cell inline edit;對齊 field-height-md(md density)
-- **lg**: Marketing hero 互動 / 高 touch 區;對齊 field-height-lg(md density)
+- **lg**: Marketing hero 互動;對齊 field-height-lg(md density);不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## SortableList(family 1)
 
@@ -384,7 +384,7 @@ Source(AI 讀此看官方範例): src/components/Switch/
 ### Sizes
 - **sm**: form field-height 28 / compact chrome / dialog / panel context
 - **md**: default general UI
-- **lg**: touch / prominent CTA / stakeholder-facing surface
+- **lg**: prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## Tabs(family composite)
 
@@ -419,7 +419,7 @@ Source(AI 讀此看官方範例): src/components/Tag/
 ### Sizes
 - **sm**: form field-height 28 / compact chrome / dialog / panel context
 - **md**: default general UI
-- **lg**: touch / prominent CTA / stakeholder-facing surface
+- **lg**: prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## Textarea(family 4)
 

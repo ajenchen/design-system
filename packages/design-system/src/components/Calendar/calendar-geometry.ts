@@ -8,7 +8,7 @@
  * - tokens: [--tag-height-md(CSS 側的同一個列高;它與 TAG_HEIGHT_PX 相等由 scripts/token-twin-invariant.mjs 鎖)]
  * - utilities: [border-b(格線 = Tailwind `border` 預設寬 1px,算進格最小高)]
  * - spec refs: calendar.spec.md「間距」表、tag.spec.md「尺寸」(:196-200 Tag px / Text px 4)、
- *   item-anatomy.spec.md:467(有底色 + 圓角 + 內縮的 standalone pill,清單 gap ≥ 4)、
+ *   item-anatomy.spec.md:465(有底色 + 圓角 + 內縮的 standalone pill,清單 gap ≥ 4)、
  *   calendar.spec.md「Cell 規則」週數欄寬【WEEKNUM-BOX(定)】、「窄寬度」門檻【Q8(定);值為 AI 推導】
  *
  * ── 為什麼是元件自己的值、不開 token ──
@@ -34,7 +34,7 @@ export const CALENDAR_ROW_HEIGHT_PX = 24
 
 /**
  * 格內所有空隙(4):列距、格子四邊內距、日期框到第一列、事件文字兩層內距的每一層。
- * 依據:tag.spec.md:196-200 Tag md 的「Tag px」4、「Text px」4;item-anatomy.spec.md:467 standalone pill 清單 gap ≥ 4;
+ * 依據:tag.spec.md:196-200 Tag md 的「Tag px」4、「Text px」4;item-anatomy.spec.md:465 standalone pill 清單 gap ≥ 4;
  * 也等於 Tag 與 Tag 之間 4(tag.spec.md「圓角與間距」)。格子內距與列距同值 → 格邊到事件列 = 事件列到事件列(四邊等距)。
  */
 export const CALENDAR_GAP_PX = 4

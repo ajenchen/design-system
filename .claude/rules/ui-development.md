@@ -46,7 +46,7 @@ paths:
 
 必重用既有 `components/` / 必用 design tokens(屬於既有刻度的色 / 字 / 間距 / 圓角禁硬寫;該不該開新 token 照 `packages/design-system/src/tokens/token-system.spec.md` 判斷流程第 0 題 —— 不開的值寫在元件自己的檔裡,不是常識值就加一行註解寫為什麼【AI 推導 2026-11-16:原句只寫「禁硬寫色/字/間距/圓角」,跟第 0 題(三個都不是就不開 token)矛盾,改成一致;來源是 2026-11-11 決策頁「照既有原則直接做」清單裡把互相矛盾的規則改成一致那一項 —— 那一項是 AI 寫的,user 沒有回應,不算 user 決定】)/ 建新 UI 前查 pattern / 用 `cn()`(`@/lib/utils`)合併 Tailwind class。
 
-深度規則 → `packages/design-system/ds-canonical/references/ui-dev-rules.md`(slot 幾何 / Padding source / Icon size 3 層)。
+深度規則 → `packages/design-system/ds-canonical/references/ui-dev-rules.md`(slot 幾何 / Padding source / Icon size / 小尺寸 stroke 補償等,以該檔 `##` 段為準)。
 
 **一句話 pointer**:
 - 新 row 元件 → `patterns/element-anatomy/item-anatomy.spec.md`「自我檢查」
@@ -78,8 +78,8 @@ paths:
 - slot 是行為 → callback(`onDismiss`,元件渲染互動 + 樣式)
 - ❌ 禁 `prefix` / `suffix` / `left` / `right` 當**內容插槽** prop(位置名不傳達本質)→ 用 `startIcon`/`endContent`。**例外**:值格式 affix 字串(`NumberInput.prefix='$'`)+ 結構 anatomy 詞彙合法,判準見 `packages/design-system/ds-canonical/references/props-naming.md`「prefix/suffix canonical」
 
-**4 名關閉 / 移除 callback**(詳 `packages/design-system/ds-canonical/references/props-naming.md`):
-`onClose` / `onDismiss` / `onRemove` / `onClear` 各有語意不合併。
+**關閉 / 移除類 callback**(完整名單與語意 → `packages/design-system/ds-canonical/references/props-naming.md`「關閉 / 移除類 callback canonical」,以該表為準):
+`onClose` / `onDismiss` / `onCancel` / `onRemove` / `onClear` 等各有語意不合併。
 
 **尺寸參數**(2026-11-15 user「尺寸:甲」):寬怎麼長一律 `width`(`'fill'` 撐滿 / `'hug'` 跟內容 / 數字 px),高同理;上下限 `minWidth` / `maxWidth` / `minHeight` / `maxHeight`;`size` 只當檔位。禁 `fullWidth` / `block` / `autoWidth` 這類同義名。詳 `packages/design-system/ds-canonical/references/props-naming.md`「尺寸參數」(唯一住處),閘 `scripts/sizing-props-invariant.mjs`。
 

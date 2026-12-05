@@ -1,6 +1,10 @@
 # 命名與語言一致性 — 詳表
 
-AGENTS.md `# 命名與語言一致性` 詳細展開。主章留 meta rule + 三重 test,本檔放完整對照表 + 禁止清單。
+命名三重 test 的唯一住處(`skills/design-system-audit/references/rule-placement.md`「命名三重 test」列),另放完整對照表 + 禁止清單;AGENTS.md `# 命名與語言一致性` 只指向本檔「三重 test(全過才採納)」段並留語言一致性摘要。
+
+## 三重 test(全過才採納)
+
+(1) 對齊既有 DS 詞彙(`compact/rich / sm/md/lg / action/indicator / scanning/reading`)?(2) ≥ 2 家 world-class DS 用此詞?(3) 同字串在其他元件已有不同語義?
 
 ## 檔案 / 資料夾
 
@@ -38,7 +42,7 @@ AGENTS.md `# 命名與語言一致性` 詳細展開。主章留 meta rule + 三�
 | Spec 章節標題 | 繁體中文(約定俗成英文術語例外) | 「何時用」、「禁止事項」;例外:Props / API / Token / CSS |
 | Spec H1 標題 | `# {元件名} 設計原則` | `# Button 設計原則` |
 | Story 標題 path | `Design System/Components/{ComponentName}/{中文子頁}` | `Design System/Components/Button/設計原則` |
-| Story 變數名 | `{Concept}Rule`(principles)/ 簡短名詞(showcase) | `VariantRule`、`Modes` |
+| Story 變數名 | principles 預設一份完整 `UsageGuidance`(`rules/story-rules.md`「Principles canonical」),拆分式才用 `{Concept}Rule` / 簡短名詞(showcase) | `UsageGuidance`、`VariantRule`、`Modes` |
 
 ## 語言一致性
 

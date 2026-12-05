@@ -126,7 +126,7 @@ function MemberRow({ member, index }: { member: (typeof MEMBERS)[number]; index:
     // (item-anatomy.spec.md「選中 × 互動疊加」表;overlay-surface.spec.md「不適用」那條:成員名單這種展示列,走 Family 2 手組)
     <div
       role="listitem"
-      // @layout-space-magic-ok: 頭像 ↔ 姓名 12px = 大頭像列表的 prefix ↔ content(item-anatomy.spec.md:1056);列上下 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
+      // @layout-space-magic-ok: 頭像 ↔ 姓名 12px = 大頭像列表的 prefix ↔ content(item-anatomy.spec.md:1046);列上下 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
       className="flex items-center gap-3 py-2 px-[var(--layout-space-loose)]"
     >
       {/* 名片走全 DS 同一支建構器(buildPersonProfileCard,經 stories-helpers/scene/person-card.tsx):副標 = 列上的「職稱｜ID｜員工編號」,
@@ -313,7 +313,7 @@ function LongMemberListDialog({ initiallyOpen = false }: { initiallyOpen?: boole
             成員列不可點,沒有 hover 底色(overlay-surface.spec.md:底色有無不是 List-as-region 的判定條件)。
             26 筆(MEMBERS 全名冊)超出 viewport → 驗證預設高度(填滿)+ body 區捲動。 */}
         <DialogBody className="!px-0">
-          {/* List-as-region 清單外框上下 8px 由清單自己帶(overlay-surface.spec.md:98「list outer wrapper 自帶 `py-2`」;規格登記的寫法 overlay-list-region,間距分類器認得,不需豁免) */}
+          {/* List-as-region 清單外框上下 8px 由清單自己帶(overlay-surface.spec.md「List-as-region in overlay body」判定條件「list outer wrapper 自帶 `py-2`」;規格登記的寫法 overlay-list-region,間距分類器認得,不需豁免) */}
           <div role="list" data-layout-region="unbounded" className="flex flex-col py-2">
             {MEMBERS.map((m, i) => (
               <MemberRow key={m.empNum} member={m} index={i} />
@@ -448,7 +448,7 @@ function ListBodyDialogs({ membersOpen = false }: { membersOpen?: boolean }) {
           </DialogHeader>
           {/* 清單外框標 data-layout-region="unbounded":body 頂與底由容器自己判成 0(layoutSpace.css),只撤左右(列自帶 px-loose) */}
           <DialogBody className="!px-0">
-            {/* List-as-region 清單外框上下 8px 由清單自己帶(overlay-surface.spec.md:98「list outer wrapper 自帶 `py-2`」;規格登記的寫法 overlay-list-region,間距分類器認得,不需豁免) */}
+            {/* List-as-region 清單外框上下 8px 由清單自己帶(overlay-surface.spec.md「List-as-region in overlay body」判定條件「list outer wrapper 自帶 `py-2`」;規格登記的寫法 overlay-list-region,間距分類器認得,不需豁免) */}
             <div role="list" data-layout-region="unbounded" className="flex flex-col py-2">
               {MEMBERS.slice(0, 6).map((m, i) => (
                 <MemberRow key={m.empNum} member={m} index={i} />

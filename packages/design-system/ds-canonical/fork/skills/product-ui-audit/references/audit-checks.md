@@ -10,7 +10,8 @@
 ### Check 1.1: shadcn compat alias
 
 ```
-grep -nE '\b(bg-popover|text-popover-foreground|text-muted-foreground|bg-accent|text-accent-foreground|bg-destructive|bg-background|bg-card|text-card-foreground|border-input|text-primary-foreground)\b' {target}
+grep -nE '\b(bg-popover|text-popover-foreground|text-muted-foreground|bg-accent|text-accent-foreground|bg-destructive|bg-background|text-background|bg-card|text-card-foreground|border-input|text-primary-foreground)\b' {target}
+# 清單 SSOT = node_modules/@qijenchen/design-system/src/tokens/utility-registry.json 的 shadcn_alias.block.color_alias;兩邊不一致以 registry 為準
 ```
 
 **Severity**: P0。**Fix**: 對映見 token 防線 the installed immutable governance checker + the installed immutable governance checker。
@@ -37,7 +38,7 @@ grep -nE '\[--[a-z][a-z0-9-]*\]' {target} | grep -v '\[&'
 grep -nE '#[0-9a-fA-F]{3,8}\b|rgb\(|rgba\(|hsl\(|hsla\(' {target}
 ```
 
-**Severity**: P0。**Exception**: `#fff` 在 Avatar / Tag 白字變體是 documented cva exception(object map 非 cva,per shared governance `cva 適用範圍`);anatomy inspector chrome 顏色 highlight(`bg: 'rgba(...)'` in `.anatomy.stories.tsx`)。**Fix**: 改 semantic token(`var(--primary)` / `bg-primary` 等)。
+**Severity**: P0。**Exception**:anatomy inspector chrome 顏色 highlight(`bg: 'rgba(...)'` in `.anatomy.stories.tsx`)。**Fix**: 改 semantic token(`var(--primary)` / `bg-primary` 等)。
 
 ### Check 1.5: 硬寫 px 當應用 token
 
@@ -108,7 +109,7 @@ grep -nE '\baspect-(video|square|\[[\d/]+\])' {target}
 ### Check 2.6: Field wrapper 缺失
 
 ```
-grep -nE '<input(?![^>]*ref=)' {target}
+grep -nE '<input([[:space:]]|>|/)' {target} | grep -v 'ref='   # ERE 不支援 lookahead,改兩段
 ```
 
 裸 `<input>` 未包 Field / fieldWrapperStyles → flag。
@@ -163,7 +164,7 @@ grep -nE '<(Accordion|Tabs|Carousel)' {target}
 
 ## Dim 4 — Mindset adherence
 
-### Check 4.1: placeholder 文案(M4 違反)
+### Check 4.1: placeholder 文案(mindset #4 違反)
 
 ```
 grep -nE '(Option [A-E]|按鈕[一二三四五]|Rule [A-E]|Variant [A-E]|Placeholder|Lorem ipsum|Foo|Bar|Test value)' {target}
@@ -171,7 +172,7 @@ grep -nE '(Option [A-E]|按鈕[一二三四五]|Rule [A-E]|Variant [A-E]|Placeho
 
 **Severity**: P1(違反 Mindset #4 「真實業務場景」)。**Fix**: 改真實 SaaS 場景(Jira / Stripe / Notion / Linear / Figma)。
 
-### Check 4.2: TODO-未確認留白(M5 違反)
+### Check 4.2: TODO-未確認留白(mindset #5 違反)
 
 ```
 grep -nE '(TODO:\s*待確認|TODO:\s*decide|FIXME|XXX)' {target}
@@ -182,7 +183,7 @@ repo evidence 唯一推導的留白 = P2E，自主修復／移除並驗證；只
 產品／UI／UX SSOT 選擇，且 evidence 收斂後仍有取捨，才是 P2H 並 surface exact target。
 不得把所有 TODO/FIXME/XXX 一律當 user decision。
 
-### Check 4.3: cva defaultVariants 三方漂移(M3)
+### Check 4.3: cva defaultVariants 三方漂移(mindset #3)
 
 **適用情境**: 若 consumer 在 app 層 override cva 的 defaultVariants(罕見但發生過),檢查是否同步 spec / docblock / anatomy。
 
@@ -242,9 +243,9 @@ grep -nE '<(div|span)[^>]*onClick='
 
 以下 hit 不是 bug,由既有 spec / shared governance 記錄為合理例外:
 
-- **Avatar 白字**(`text: '#fff'`): cva 適用範圍例外(style prop 驅動用 object map 而非 cva),per `cva 適用範圍` 章節。
+- **Avatar color variants 用 object map**(非 cva): cva 適用範圍例外(inline style prop 驅動),per `node_modules/@qijenchen/design-system/ds-canonical/references/cva-patterns.md`「當前系統 documented 例外」。值本身已是 token(`var(--inverse-fg)` 等),不再有 `#fff` 例外。
 - **Anatomy inspector chrome**(`bg: 'rgba(...)'` in `.anatomy.stories.tsx`): dev-tool highlight 非 consumer UI token。
-- **Rating yellow stars**(`bg-warning` 黃星): 世界級 convention(Amazon / Google / Yelp 皆黃),spec line 73 明文 documented exception。
-- **uiSize icon-only button**(`aspect-square w-X`): 幾何性 square,非 media container,per uiSize.spec.md「calc 不用 aspect-square」主體邏輯。
+- **Rating yellow stars**(`bg-warning` 黃星): 世界級 convention(Amazon / Google / Yelp 皆黃),`rating.spec.md`「為什麼用 `--warning`（黃色）而不用 `--primary`」明文 documented exception。
+- **uiSize icon-only button**(`aspect-square w-X`): 幾何性 square,非 media container,per `uiSize.spec.md`「Icon-only 元件的 padding canonical(2026-04-25 重訂)」idiom `aspect-square + p-0`(padding-formula / calc 派是禁用反例)。
 
 遇到 hit 時檢查是否屬上述 documented exception,若是則不 flag,否則 flag。

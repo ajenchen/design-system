@@ -1,3 +1,4 @@
+> **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 # Inventory Checklist — 元件 / token / a11y grep pattern
 
 Phase 1 inventory 生成的具體 grep + 統計方法。
@@ -9,10 +10,15 @@ Phase 1 inventory 生成的具體 grep + 統計方法。
 ### 步驟 1: grep 所有 import
 
 ```bash
-grep -rhnE "^import.*@/design-system/components/" {target} | \
-  sed -E 's/.*components\/([A-Z][a-zA-Z]+)\/.*/\1/' | \
+# 產品端從套件入口匯入(`from '@qijenchen/design-system'`);`@/design-system/components/` 只是 DS 自己內部的別名,產品裡是 0 筆
+# -U:多行 import 也抓得到
+rg -U --no-filename -o "import \{[^}]+\} from '@qijenchen/design-system'" {target} | tr '\n' ' ' | \
+  sed -E "s/import \{/\n/g" | sed -E "s/\} from .*//" | tr ',' '\n' | \
+  sed -E 's/^ +| +$//g; s/^type //; s/ as .*//' | grep -v '^$' | \
   sort | uniq -c | sort -rn
 ```
+
+元件母集與 story 對照以 `inspect the installed package public exports and shipped stories` 的 manifest 為準(SKILL.md「Deterministic 源優先」)。
 
 輸出:每個 DS 元件被 import 幾次。
 
@@ -50,7 +56,8 @@ done
 ### CSS variable usage
 
 ```bash
-grep -rohnE 'var\(--[a-z-]+\)' {target} | \
+# 字元類必含 0-9(SKILL.md「Deterministic 源優先」:DS token 名近半含數字,如 `--chart-1`)
+rg -o -- '--[a-z][a-z0-9-]*' {target} | \
   sort | uniq -c | sort -rn
 ```
 

@@ -6,7 +6,7 @@ Stop and request a decision only when a proposed change creates a genuine unreso
 
 ## Standing-delegated engineering decisions
 
-Architecture, canonical governance policy implementation, ownership wiring, release trust, security boundaries, provider capabilities, adapters, CI/CD, migration, release, rollout, rollback, and failure remediation are engineering decisions. Resolve them autonomously under the canonical Standing Authorization using evidence, independent review, hard gates, least privilege, readback, and recovery. Examples also include implementation drift back to an existing contract, broken pointers, deterministic generated-view regeneration, tests that enforce an unchanged rule, dead code, typos, or behavior-preserving refactors. Verification remains mandatory.
+Engineering decisions are every category the shared bootstrap's Autonomy Default table marks AUTO (that table is the exhaustive list; examples: architecture, canonical governance policy implementation, ownership wiring, security boundaries, provider capabilities, adapters, dependencies and supply chain, CI/CD and GitHub configuration, testing, migration, release, rollout, rollback, and failure remediation). Resolve them autonomously under the canonical Standing Authorization using evidence, hard gates, least privilege, readback, and recovery; add independent review only when the task or deliverable explicitly requests it. Examples also include implementation drift back to an existing contract, broken pointers, deterministic generated-view regeneration, tests that enforce an unchanged rule, dead code, typos, or behavior-preserving refactors. Verification remains mandatory.
 
 ## Finding materiality
 

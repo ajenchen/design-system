@@ -164,7 +164,7 @@ flowchart TD
 
 ## 集成 Storybook
 
-Storybook 8+ 支援 MDX,可直接寫 mermaid code block:
+Storybook 8+ 支援 MDX,但**不原生渲染 mermaid code block**(本 repo 也沒裝 mermaid / remark 渲染套件);下面這種寫法要另裝渲染套件才會畫成圖,否則只顯示原文:
 
 ````mdx
 # Checkout Flow
@@ -177,4 +177,4 @@ flowchart TD
 
 純 tsx story 可用 `<pre>{mermaidSource}</pre>` + 外部 render tool,或用 `mermaid.js` npm lib runtime render。
 
-一般推薦 MDX 方式,Storybook 原生支援。
+MDX 方式同樣需要先裝渲染套件;交付文件要註明用的是哪一種。

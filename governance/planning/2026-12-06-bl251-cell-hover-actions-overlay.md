@@ -1,3 +1,4 @@
+<!-- Authority/status: governance/planning/registry.json -->
 # BL-251 研究:格子裡滑過才出現的鈕,遇到換行或很長的字怎麼排
 
 - 日期:2026-12-06(0.1.0-beta.160 收尾)。研究者:DS 160 子代理。待辦正本:`governance/backlog/items.json` BL-251。

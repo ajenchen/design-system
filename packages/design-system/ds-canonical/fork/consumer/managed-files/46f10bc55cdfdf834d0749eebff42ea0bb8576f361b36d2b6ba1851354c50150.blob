@@ -97,7 +97,14 @@ export function runVulnerabilityAuditUnderPolicy(policy, run, {
 }
 
 const CREDENTIAL_NAME = /(?:^|_)(?:TOKEN|SECRET|PASSWORD|PRIVATE_KEY|CLIENT_SECRET|API_KEY|ACCESS_KEY(?:_ID)?|AUTH_TOKEN)$/i
-const HOSTILE_NAME = /^(?:ALL_PROXY|BASH_ENV|CURL_HOME|DYLD_|ENV$|GIT_|GH_|HTTPS?_PROXY|LD_|NETRC$|NODE_AUTH_TOKEN$|NODE_EXTRA_CA_CERTS$|NODE_OPTIONS$|NODE_PATH$|NODE_TLS_REJECT_UNAUTHORIZED$|NO_PROXY$|NPM_CONFIG_|npm_config_|NPM_TOKEN$|OPENAI_API_KEY$|ANTHROPIC_API_KEY$|PERL5OPT$|PLAYWRIGHT_|PYTHONHOME$|PYTHONPATH$|RUBYOPT$|SSH_|SSL_CERT_DIR$|SSL_CERT_FILE$|all_proxy$|https?_proxy$|no_proxy$)/
+const HOSTILE_NAME = /^(?:ALL_PROXY|BASH_ENV|CURL_HOME|DYLD_|ENV$|GIT_|GH_|HTTPS?_PROXY|LD_|NETRC$|NODE_AUTH_TOKEN$|NODE_EXTRA_CA_CERTS$|NODE_OPTIONS$|NODE_PATH$|NODE_TLS_REJECT_UNAUTHORIZED$|NO_PROXY$|NPM_TOKEN$|OPENAI_API_KEY$|ANTHROPIC_API_KEY$|PERL5OPT$|PLAYWRIGHT_|PYTHONHOME$|PYTHONPATH$|RUBYOPT$|SSH_|SSL_CERT_DIR$|SSL_CERT_FILE$|all_proxy$|https?_proxy$|no_proxy$)/
+
+// npm_config_* 整族(BL-225,2026-12-05):npm 讀環境變數時前綴**不分大小寫**(npm 11.19.0 內建 @npmcli/config 10.12.0
+// lib/index.js:346 `if (!/^npm_config_/i.test(envKey) …)`,取前綴之後的鍵再轉小寫),所以 `Npm_Config_Https_Proxy` /
+// `npm_Config_proxy` / `Npm_Config_Cafile` 一樣會被 npm 讀成 https-proxy / proxy / cafile。剝除必須用 npm 自己的比對式;
+// 原本寫在上面那條區分大小寫的 HOSTILE_NAME 裡(只認 NPM_CONFIG_ 與 npm_config_ 兩種寫法),混寫大小寫的直接進 npm 子行程。
+// 對照組直接拿 npm 內建的 @npmcli/config 讀剝除前後的環境(scripts/test-verified-exact-npm-runtime.mjs)。
+const NPM_CONFIG_NAME = /^npm_config_/i
 
 function invariant(condition, message, prefix = 'GOV-DEPENDENCY-BOOTSTRAP-001') {
   if (!condition) throw new Error(`${prefix}:${message}`)
@@ -166,7 +173,7 @@ export function sanitizeGovernanceBootstrapEnvironment(baseEnvironment = process
   report(forwarding)
   return {
     ...Object.fromEntries(Object.entries(baseEnvironment).filter(([name, value]) => (
-      value !== undefined && !CREDENTIAL_NAME.test(name) && !HOSTILE_NAME.test(name) && !isGovernanceProxyFamilyName(name)
+      value !== undefined && !CREDENTIAL_NAME.test(name) && !HOSTILE_NAME.test(name) && !NPM_CONFIG_NAME.test(name) && !isGovernanceProxyFamilyName(name)
     ))),
     ...forwarding.forwarded,
   }

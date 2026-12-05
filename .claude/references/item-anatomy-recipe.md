@@ -32,34 +32,32 @@ function MyMenuProvider({ size = "md", children }: { size?: RowSize, children: R
 
 ### Step 2 — Item cva 用 item-layout 公式
 
-不要自己發明 padding / typography 公式,複製 MenuItem / SidebarMenuButton 的 cva 結構:
+不要自己發明 padding / typography 公式;size 直接消費 `ROW_PADDING_BY_SIZE`(MenuItem / SidebarMenuButton 的 cva 都這樣寫):
 
 ```tsx
 import { cva } from "class-variance-authority"
+import { ROW_PADDING_BY_SIZE } from "@/design-system/patterns/element-anatomy/item-anatomy"
 
 const myItemVariants = cva(
   [
     "flex w-full items-start gap-2 text-left",
-    "px-[var(--layout-space-loose)]",  // ← 跨 row primitive 共用 padding
-    "cursor-pointer select-none outline-none",
+    "px-[var(--layout-space-loose)]",  // ← sidebar 脈絡的值;水平內距依 consumer 脈絡決定(item-anatomy.spec.md「Row primitives 必須共用的規格」)
+    "cursor-pointer select-none",
     // 不寫 transition-colors:hover 回饋一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」)
-    "hover:bg-neutral-hover focus-visible:bg-neutral-hover",
+    // 鍵盤游標一律畫框、不上底色(focus-canonical.md「規則二:游標長什麼樣 —— 一律畫框,不上底色」)
+    "hover:bg-neutral-hover focus-visible:focus-ring-inset",
     "data-[active=true]:bg-neutral-selected",
   ],
   {
     variants: {
-      size: {
-        sm: "text-body leading-compact py-[calc((var(--field-height-sm)-1lh)/2)]",
-        md: "text-body leading-compact py-[calc((var(--field-height-md)-1lh)/2)]",
-        lg: "text-body-lg leading-compact py-[calc((var(--field-height-lg)-1lh)/2)]",
-      },
+      size: ROW_PADDING_BY_SIZE,  // padding + typography SSOT(item-anatomy.tsx)
     },
     defaultVariants: { size: "md" },
   }
 )
 ```
 
-**公式**:`py = (field-height - 1lh) / 2`,行高與 field-height 自動同步,density 切換無需手動調。
+**公式**:`py = (field-height - 1lh) / 2`,行高與 field-height 自動同步,density 切換無需手動調。式子只住 `components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`,`ROW_PADDING_BY_SIZE` 由它組成 —— 消費它,不要再寫一份。
 
 ### Step 3 — Prefix 用 helper(不手刻)
 
@@ -193,10 +191,10 @@ const isActive = variant === "meta" ? false : (... 同上)
 
 新人(或新 AI session)能不能在不問問題的情況下做完一個新的 row primitive?測試方式:
 
-- 看 `item-layout.tsx` 的 export → 找到 `ICON_SIZE` / `AVATAR_SIZE` / `ItemPrefix` / `ItemLabel` / `ItemIcon` / `ItemAvatar` / `ItemInlineAction` / `ItemInlineActionButton` / `ItemSuffix` / `RowSizeProvider` / `useRowSize` / `getUniformPrefixSlotStyle` / `INLINE_ACTION_HOVER_BG_SIZE` ✓
+- 看 `patterns/element-anatomy/item-anatomy.tsx` 的 export → 找到 `ICON_SIZE` / `AVATAR_SIZE` / `ItemPrefix` / `ItemLabel` / `ItemIcon` / `ItemAvatar` / `ItemInlineAction` / `ItemInlineActionButton` / `ItemSuffix` / `RowSizeProvider` / `useRowSize` / `getUniformPrefixSlotStyle` / `INLINE_ACTION_HOVER_BG_SIZE` ✓
 - 看本 spec 的 Recipe → 7 步 copy-paste ✓
 - 看 `MenuItem` / `SidebarMenuButton` / `TreeItem` 三個現成 row primitive → canonical 實作參考 ✓
-- 跨檔案 grep 規則 → `patterns/element-anatomy/item-anatomy.spec.md`「Row primitives item-layout 公式」節列出禁止事項 ✓
+- 跨檔案 grep 規則 → `patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的結構規格（跨 Family 1 + 2 共用）」節列出禁止事項 ✓
 
 如果以上四條任何一條斷掉,就是 spec / code drift,該補。
 
@@ -218,10 +216,6 @@ rg "group/action.*relative grid place-content-center" packages/design-system/src
 
 任何一條結果非空就是 drift，要修。
 
-### SidebarMenuButton 獨立實作風險
+### SidebarMenuButton 與 MenuItem 的同步
 
-SidebarMenuButton 不繼承 MenuItem，而是直接 import item-layout helpers 自己用 cva 實作。兩者共享同一套 item-layout 公式但實作獨立。
-
-**風險**：如果 MenuItem 的視覺公式（padding、typography、hover 色彩）有改動，SidebarMenuButton 需要手動跟進。
-
-**檢查法**：改動 MenuItem 的 menuItemVariants 後，grep `sidebarMenuButtonVariants` 確認對應值是否需要同步。
+兩者的 size 都消費 `ROW_PADDING_BY_SIZE`(`sidebar.tsx` `sidebarMenuButtonVariants`、`menu-item.tsx` `menuItemVariants`),padding / typography 改一處全同步;原「獨立實作需手動跟進」的風險已隨這份 SSOT 消除(`menu-item.tsx` 註解)。hover 色彩等其餘 class 仍各自寫,改動時兩邊一起看。

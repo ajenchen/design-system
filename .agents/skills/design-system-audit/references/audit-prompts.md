@@ -15,12 +15,12 @@ Working directory: <verified-repository-root>
 
 **sub-agent 最常見失誤:不讀 scope defaults + rationale 就判 violation,造成 ~60% false positive**。每個 prompt 執行前**強制**先讀:
 
-1. `packages/design-system/ds-canonical/rules/meta-patterns.md`(**M1-M9** meta-principles,含 M8 Benchmark-First / M9 Predicate Self-Test 2026-04-22)
+1. `packages/design-system/ds-canonical/rules/meta-patterns.md`(全部 active M-rules,清單以該檔 cluster 表為準;含 M8 Benchmark-First / M9 Predicate Self-Test 2026-04-22)
 2. `packages/design-system/ds-canonical/references/ssot-consultation.md`(做 X 前必查 Y 對照表)
-3. `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md` 的 Audit-vs-execute 分權(flag 是提議,不是 auto-fix)
-4. `packages/design-system/ds-canonical/rules/spec-rules.md` 的「Scope 預設」節(Field 家族 / pure wrapper / semantic token 自動 scope 豁免)
+3. 共同 bootstrap「# 稽核 canonical」的 Audit-vs-execute 分權(落地照 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 2 — Triage + authority classification」:P0/P1/P2E 自主修,只有 P2H 才批次給 user)
+4. `packages/design-system/ds-canonical/references/spec-rules.md` 的「邊界案例覆蓋(Scope 預設 — 減少重複)」節(Field 家族 / pure wrapper / semantic token 自動 scope 豁免)
 5. 每個 Consistency 類 dim:flag violation 前**必先 grep 元件 spec.md 整個檔案**找 rationale;有任何一段明文(`##`/`###`/「為什麼」/「rationale」/「對照」)觸及 deviation 原因 → 不是 violation 是 `deviation ✓`
-6. **Consistency 類 dim(含 D6b/D6c/D6e)必走 Phase 0 全掃再判**(`SKILL.md` canonical audit taxonomy + `principle-audit-protocol.md` D6 scan)— 單元件看無法檢出系統性 drift / 跨 item 矛盾 / predicate membership drift
+6. **Consistency 類 dim(含 D6b/D6c/D6e)必走 Phase 0 全掃再判**(共同 bootstrap「# 稽核 canonical」的「Consistency 類稽核必 Phase 0 全掃再判」+ `principle-audit-protocol.md` D6 scan)— 單元件看無法檢出系統性 drift / 跨 item 矛盾 / predicate membership drift
 
 ### 常見 false positive(記憶)
 
@@ -31,9 +31,9 @@ Working directory: <verified-repository-root>
 - **「anatomy 缺 Inspector / SizeMatrix」** → applicable-where-meaningful policy(見 `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md`);AspectRatio 沒 Inspector / Badge 沒 SizeMatrix 都可能是 N/A + 有 rationale。**先 grep spec 是否有「無 X story,因為...」段**
 - **「ARIA / tabIndex 不對」** → Radix primitives 內建 roving-tabindex / focus management。flag 前驗證該元件是否 wrap Radix;wrap 就豁免
 - **「decorative indicator 被誤列入 action predicate」(D6e,2026-04-22)** → `pointer-events-none` + `aria-hidden` 的 icon 不該出現在 action example 表。Calendar / status dot / CircularProgress 等被誤收 = P0 flag。對照 canonical `meta-patterns.md` M9 predicate 自測
-- **「Row action 尺寸 > 24」(D6e cap 違反,2026-04-22)** → row primitive 內 inline action 絕對值 cap = 24,row tier 放大不該讓 action 同步放大。違反 = P0 flag。對照 `patterns/element-anatomy/item-anatomy.spec.md`「Inline Action 設計規格」Row ≤ 24 cap
+- **「Row action 尺寸 > 24」(D6e cap 違反,2026-04-22)** → row primitive 內 inline action 絕對值 cap = 24,row tier 放大不該讓 action 同步放大。違反 = P0 flag。對照 `patterns/element-anatomy/inline-action.spec.md`「Row dedicated action 永遠 ≤ 24px」
 
-## Dimension Type Taxonomy (`design-system-audit/SKILL.md` canonical「Consistency 類稽核」)
+## Dimension Type Taxonomy (共同 bootstrap「# 稽核 canonical」「Consistency 類稽核」)
 
 Every dimension below is tagged **Absolute** or **Consistency** so sub-agents apply the right formula:
 
@@ -127,13 +127,13 @@ End: `N pointers checked, M heading-dead, K path-dead, L self-placement drift.` 
 ## 3. SSOT reciprocal
 
 **Type**: Absolute
-**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` → "reciprocal 必須存在,不可單向"
+**Canonical source**: `packages/design-system/ds-canonical/references/spec-rules.md`「SSOT 結構規則」→ "reciprocal 必須存在,不可單向"
 **Rationale home**: N/A — single-direction SSOT is a bug
 
 ```
 Your job: verify every cross-spec SSOT pointer has a reciprocal pointer back.
 
-Canonical `rules/spec-rules.md`:"Own 方寫深度 section；被指方寫一行 pointer (reciprocal 必須存在，不可單向)".
+Canonical `references/spec-rules.md`「SSOT 結構規則」:"Own 方寫深度 section；被指方寫一行 pointer (reciprocal 必須存在，不可單向)".
 
 For each pointer A → B「section」 found:
 1. Open B.spec.md
@@ -146,12 +146,12 @@ Common patterns of reverse pointer:
 
 Report: `A.spec.md → B.spec.md:N — B 未指回 A`
 
-Focus on current SSOT anchors (`packages/design-system/ds-canonical/rules/spec-rules.md` lists them):
+Focus on current SSOT anchors (`packages/design-system/ds-canonical/references/spec-rules.md`「SSOT 結構規則」lists them):
 - tabs ↔ segmented-control
 - select ↔ radio-group
 - checkbox ↔ switch
 - hover-card ↔ tooltip
-- item-layout ↔ row primitive consumers (MenuItem / TreeItem / SidebarMenuButton / Steps)
+- item-anatomy ↔ row primitive consumers (MenuItem / TreeItem / SidebarMenuButton / Steps)
 - field-controls ↔ Field family consumers
 
 End: `N pointers checked, M non-reciprocal.` Under 400 words. Don't fix.
@@ -352,23 +352,18 @@ End: `N files checked, M a11y gaps, top offenders: [list]`. Under 500 words. Don
 ## 11. Story 三層齊全
 
 **Type**: Consistency
-**Canonical source**: `packages/design-system/ds-canonical/rules/story-rules.md` 三層定位 (Components: 展示 + anatomy + principles;Internal: 展示 + anatomy)
-**Rationale home**: Storybook title classification (`Internal/` → principles optional by design). Components missing a layer without Internal classification = violation
+**Canonical source**: `packages/design-system/src/story-governance/category-matrix.json` 的 `requiredStories`(SKILL.md Dim 11;2026-06-05 RFC P2 起不再寫死「Components 三層 / Internal 展示 + anatomy」)
+**Rationale home**: 同一份 category-matrix.json(改規矩只改那裡)
 
 ```
-Your job: verify every public Components/ folder has all 3 stories:
-- {name}.stories.tsx (showcase)
-- {name}.anatomy.stories.tsx (spec)
-- {name}.principles.stories.tsx (usage principles)
+Your job: for every DS unit, resolve its category with category-matrix.json `_decisionTree`, then verify the story layers that category's `requiredStories` demands (e.g. Component → 展示 / 設計規格 / 設計原則;Pattern → guidance / composed-example;Internal → reference —— the JSON is authoritative, not this example).
 
-For Internal/ folder, only .stories.tsx + .anatomy.stories.tsx required (principles optional).
-
-Scan packages/design-system/src/components/ — for each component folder:
+Scan packages/design-system/src/components/ + packages/design-system/src/patterns/ — for each unit:
 1. List files
-2. Classify: public (Components/) or internal based on Storybook title in .stories.tsx
-3. Report missing layer per classification
+2. Resolve category per category-matrix.json
+3. Report missing layer per category
 
-Report: `ComponentName (classification) — missing: [stories type]`
+Report: `UnitName (category) — missing: [stories type]`
 
 End: `N component folders checked, M missing layers.` Under 400 words. Don't fix.
 ```
@@ -380,7 +375,7 @@ End: `N component folders checked, M missing layers.` Under 400 words. Don't fix
 **Rationale home**: N/A — Lorem ipsum / Option A/B / Variant X / ASCII art have no legitimate use
 
 ```
-Your job: audit all .stories.tsx + .principles.stories.tsx for placeholder / abstract text per `packages/design-system/ds-canonical/rules/story-rules.md` → 範例選擇原則 → 明確禁止.
+Your job: audit all .stories.tsx + .principles.stories.tsx for placeholder / abstract text per `packages/design-system/ds-canonical/skills/story-writing/references/example-selection.md`「明確禁止」.
 
 Flag:
 - Placeholder: `Option A/B/C`, `Lorem ipsum`, `foo/bar`, `Item 1/2/3`
@@ -401,8 +396,8 @@ End: `N files checked, V violations.` Under 600 words. Don't fix.
 ## 13. Anatomy Figma-inspect 完整度 + Canonical `export const` 命名 + 中文 `name:` 覆寫
 
 **Type**: Consistency
-**Canonical source**: `/story-writing` anatomy-standard.md → 6 件套 (`Overview / Inspector / ColorMatrix / SizeMatrix / StateBehavior / Accessibility`) + 強制中文 `name:` 覆寫(含編號前綴)
-**Rationale home**: element .spec.md — replacing/omitting a 6-canonical section requires a rationale paragraph explaining why (e.g., "Badge 無互動狀態,不需 StateBehavior"). Renaming identifier is never allowed. **`*.anatomy.stories.tsx` 檔頭 `// @anatomy-rationale:` 註解列出 N/A sections + 一行原因 → legitimately N/A,不報為 violation**(對齊 hook `check_story_invariants.sh` R1 同源處理;原 check_story_anatomy.sh 已 folded)。
+**Canonical source**: `/story-writing` anatomy-standard.md → 6 件套 (`Overview / Inspector / ColorMatrix / SizeMatrix / StateBehavior / Accessibility`) + 強制中文 `name:` 覆寫(不加序號)
+**Rationale home**: element .spec.md — replacing/omitting a 6-canonical section requires a rationale paragraph explaining why (e.g., "Badge 無互動狀態,不需 StateBehavior"). Renaming identifier is never allowed. **`*.anatomy.stories.tsx` 檔頭 `// @anatomy-rationale:` 註解列出 N/A sections + 一行原因 → legitimately N/A,不報為 violation**(對齊 hook `check_story_invariants.sh` R3 的 anatomy trait credit;R1 整檔跳過 anatomy)。
 
 ```
 Your job: audit .anatomy.stories.tsx against canonical `/story-writing` anatomy-standard.md on THREE layers, enforcing the canonical「Consistency 類稽核」protocol.
@@ -435,7 +430,7 @@ Missing 6-canonical → requires rationale paragraph in .spec.md OR `// @anatomy
 **For each `packages/design-system/src/components/*/*.anatomy.stories.tsx`**:
 1. Grep `^export const ([A-Za-z]+)` — Layer 1 identifier list
 2. For each export, grep its `name:` field value — Layer 2 中文覆寫
-3. Check 6-canonical presence + rationale in .spec.md OR `// @anatomy-rationale:` 檔頭註解 for any missing(若 .anatomy.stories.tsx 檔頭有 `// @anatomy-rationale:` 註解,列出 N/A sections 和理由 — 視為 legitimate 偏離,不報為 violation。Hook `check_story_invariants.sh`(R1 anatomy,原 check_story_anatomy.sh folded 已合入)同源處理。)
+3. Check 6-canonical presence + rationale in .spec.md OR `// @anatomy-rationale:` 檔頭註解 for any missing(若 .anatomy.stories.tsx 檔頭有 `// @anatomy-rationale:` 註解,列出 N/A sections 和理由 — 視為 legitimate 偏離,不報為 violation。Hook `check_story_invariants.sh` R3 讀同一個 `@anatomy-rationale:` 標記(R1 整檔跳過 anatomy)。)
 
 Report format:
 - `ComponentName L1: missing [Inspector, ColorMatrix] — no rationale in spec.md`
@@ -445,7 +440,7 @@ Report format:
 - `ComponentName L2: 素顏型無編號 '元件總覽'`
 - `ComponentName L2: extra story 6 name='6. Orientation(horizontal)' 含英文 context`
 - `ComponentName L3: density dual values in SizeMatrix column`
-- `ComponentName: 6-canonical + name 覆寫完整 + extras [StandardRatios='7. 標準比例'] — OK`
+- `ComponentName: 6-canonical + name 覆寫完整 + extras [StandardRatios='標準比例'] — OK`
 - `ComponentName: missing StateBehavior — rationale found at badge.spec.md:<行> ✓`
 
 End: `N checked, L1 V1 violations, L2 V2 violations, L3 V3 content issues. Top 5 worst: [list]`. Under 900 words. Don't fix.
@@ -467,7 +462,7 @@ Your job: audit the codebase against `packages/design-system/ds-canonical/refere
 Checks:
 1. Component folder = PascalCase (e.g., `DatePicker/`)
 2. Component file = kebab-case (e.g., `date-picker.tsx`)
-3. Pattern folder + file = kebab-case (e.g., `item-layout/item-anatomy.spec.md`)
+3. Pattern folder + file = kebab-case (e.g., `element-anatomy/item-anatomy.spec.md`)
 4. Hook file = kebab-case (e.g., `use-is-mobile.ts`)
 5. Token folder: single word lowercase / multi camelCase (`color/` / `uiSize/`)
 6. Spec H1 = `# {元件名} 設計原則` pattern
@@ -575,7 +570,7 @@ Report components missing the declaration:
 - `ComponentName: no Layout Family declaration` (should be added)
 
 Don't flag:
-- Pattern specs (item-layout is the SSOT itself, not a consumer)
+- Pattern specs (item-anatomy is the SSOT itself, not a consumer)
 - Internal primitives with documented reason for no Family
 
 End: `N component specs checked, M missing Family declaration, top 5: [list]`. Under 300 words. Don't fix.
@@ -608,13 +603,13 @@ End: `N cva/prop definitions scanned, M genuine collisions found. Historical: te
 ## 18. shadcn compat alias 回流檢查
 
 **Type**: Absolute
-**Canonical source**: `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwind 5 條核心」 → 「shadcn compat aliases — 不給我們元件用」
-**Rationale home**: N/A — aliases are migration safety net only; human-edited / new code must use direct tokens
+**Canonical source**: `packages/design-system/ds-canonical/references/tailwind-gotchas.md`「shadcn compat aliases — 不給我們元件用」
+**Rationale home**: N/A — the aliases were removed from `semantic.css` on 2026-04-18 (no safety net remains); deny-list SSOT = `packages/design-system/src/tokens/utility-registry.json` `shadcn_alias.block.color_alias`; all code must use direct tokens
 
 ```
 Your job: grep component .tsx files for shadcn compat aliases that should have been migrated to our direct tokens. This is a **recurring check** — future `npx shadcn add X` may introduce these and we must catch them early.
 
-Per canonical `rules/ui-development.md`「shadcn compat aliases — 不給我們元件用」:
+Per canonical `references/tailwind-gotchas.md`「shadcn compat aliases — 不給我們元件用」:
 
 Forbidden in our code (these SHOULD be migrated to direct tokens):
 - `bg-popover` → `bg-surface-raised`
@@ -669,7 +664,7 @@ For each folder `F`:
 Flag mismatches: `folder/ declared scope = X, name implies Y, suggest rename to Z`.
 
 Also flag "layout" word collisions:
-- `patterns/*layout*/` at element-level scope MUST use「anatomy」not「layout」(`references/naming-conventions.md` 命名鐵律;「layout」保留 page-level)
+- `patterns/*layout*/` at element-level scope MUST use「anatomy」not「layout」(`packages/design-system/src/patterns/README.md`「命名鐵律:element-level「anatomy」 vs page-level「layout」」;「layout」保留 page-level)
 - Exception: primitive file name matching folder name (e.g., `item-anatomy/item-anatomy.tsx` exporting slot components `<ItemIcon>` / `<ItemAvatar>` / etc. following Material/Polaris/Radix compound-component idiom) — allowed and encouraged
 
 Report: `F: scope "..." vs name "..." — rename candidate: Z`
@@ -700,7 +695,7 @@ Report per hit: `spec.md:line — hardcoded [value] — should live in [componen
 
 Don't flag:
 - `tokens/*.spec.md` (token specs legitimately declare values)
-- `patterns/element-anatomy/item-anatomy.spec.md`「Inline Action 設計規格」(documents why 16/20/24 size tiers — pattern rationale, belongs here)
+- `patterns/element-anatomy/inline-action.spec.md`(documents why 16/20/24 size tiers — pattern rationale, belongs here)
 - Historical bug anchors(「曾發生 padding 8px 錯位」is narrative, not instruction)
 
 End: `N specs checked, M hardcoded violations, top 5: [list]`. Under 400 words. Don't fix.
@@ -711,13 +706,13 @@ End: `N specs checked, M hardcoded violations, top 5: [list]`. Under 400 words. 
 ## L1. Stories / consumer code 手刻繞 DS canonical(視覺對齊盲點的可機械化前哨)(legacy cross-ref — 不在 SKILL.md dim table;原佔 dim 21 slot,renumber 避免與現行 dim 21「連續 item list wrapper gap」撞號)
 
 **Type**: Absolute
-**Canonical source**: `packages/design-system/ds-canonical/rules/ui-development.md`「Story / consumer code 禁止手刻既有 DS 元件已支援的 pattern」+ 元件 spec.md(提供的 API)
+**Canonical source**: 共同 bootstrap mindset #2「優先消費既有」+ `rules/meta-patterns.md` M23 + 元件 spec.md(提供的 API)
 **Rationale home**: N/A — hand-craft 繞 DS canonical 是 absolute bug,不容 rationale 例外
 
 **背景**:pixel-level 視覺對齊無法 grep(需 visual regression 工具,長期基建 tech debt)。但「stories 自刻 `absolute + translate-y-1/2` 繞過 DS 元件的 loading / overlay / search 等 pattern」是**強信號**——這類 hand-craft 在不同 size / density 下視覺對齊跑掉,是視覺 bug 的上游。本 dim 抓 hand-craft 反 canonical 路徑,預防視覺 bug 進 production。
 
 ```
-Your job: grep stories (.stories.tsx / .anatomy.stories.tsx / .principles.stories.tsx) and non-DS consumer code for hand-crafted patterns that bypass existing DS component APIs. Per canonical `rules/ui-development.md`「Story / consumer code 禁止手刻既有 DS 元件已支援的 pattern」.
+Your job: grep stories (.stories.tsx / .anatomy.stories.tsx / .principles.stories.tsx) and non-DS consumer code for hand-crafted patterns that bypass existing DS component APIs. Per canonical mindset #2「優先消費既有」+ meta-patterns M23.
 
 Hand-craft 反 canonical 的強信號 pattern(每個違反 → VIOLATION):
 
@@ -730,17 +725,17 @@ Hand-craft 反 canonical 的強信號 pattern(每個違反 → VIOLATION):
 - grep: NumberInput / Combobox / Select / DatePicker 鄰近 `CircularProgress` / `Loader2` 非 consumer 導出
 - 正確做法: 元件 `loading` prop(若元件沒支援 → 回元件 spec 討論擴 API,不自刻)
 
-**C. 自刻全頁 loading overlay(繞過 `<Empty icon={<CircularProgress/>}/>` compose)**:
+**C. 自刻全頁 loading overlay(繞過 `<Skeleton>` / `role="status"` 包 `<CircularProgress>`)**:
 - grep: `absolute\s+inset-0[\s\S]*?flex[\s\S]*?items-center[\s\S]*?justify-center[\s\S]*?(CircularProgress|Loader2)`
-- 正確做法: `<Empty icon={<CircularProgress size={48}/>} title="..." description="..."/>`
+- 正確做法: `<Skeleton>`,或具 accessible name 的 `role="status"` wrapper 包 `<CircularProgress>`(`components/Empty/empty.spec.md`「禁止事項」:Empty 不當 spinner-only loading host)
 
 **D. 自刻 search field(繞過 `<Input startIcon={Search}/>`)**:
 - grep: `<input[\s\S]*?type=["']?(text\|search)` + `Search.*size=\{16\}` + 在同一個 JSX tree 非 DS 元件消費 context
 - 正確做法: `<Input startIcon={Search} placeholder="..."/>`
 
-**E. 自刻 table loading row/cell(繞過 DataTable loading 能力)**:
+**E. 自刻 table loading row/cell(繞過 DataTable 的 loading 處理分工)**:
 - grep: `<table` 手刻 + CircularProgress / Loader2 在內
-- 正確做法: `<DataTable loading/>` 或 DataTable empty state slot `<Empty icon={<CircularProgress/>}/>`
+- 正確做法: 照 `data-table.spec.md`「十三、狀態處理職責邊界」—— 無資料 → 外層 `Skeleton × N rows`;有資料 refresh → 容器疊 `<CircularProgress/>` + table `opacity-disabled`(DataTable 沒有 loading prop,禁 Empty 套 loading)
 
 **Exemption(唯一合法自刻場景)**:
 - `.principles.stories.tsx` 的 ❌ Don't 範例(示範錯誤 pattern 給 reader 看的反例)— 必須明確標 ❌ 或 `Don't` label
@@ -753,7 +748,7 @@ For each violation:
 
 Report format:
 - `path/to/story.stories.tsx:L42 [signal A] — 手刻 Input + absolute CircularProgress,改用 <Input loading/>`
-- `path/to/explorations/x.tsx:L88 [signal C] — 手刻全頁 overlay,改用 <Empty icon={<CircularProgress/>}/>`
+- `path/to/explorations/x.tsx:L88 [signal C] — 手刻全頁 overlay,改用 <Skeleton> 或 role="status" 包 <CircularProgress>`
 
 End: `N files checked, V violations by signal: A=?, B=?, C=?, D=?, E=?. Top 5 worst: [list]`. Under 700 words. Don't fix.
 ```
@@ -773,7 +768,7 @@ End: `N files checked, V violations by signal: A=?, B=?, C=?, D=?, E=?. Top 5 wo
 **Rationale home**: spec.md — 若某 example 故意違反 predicate(教學反例),必在旁邊明示「反例」/「故意違反 X cap」;cap 值本身更動需在 spec 留 rationale + benchmark
 
 ```
-Your job: audit spec.md 內「含 decision tree + example 表 + cap / predicate 定義」的 spec(典型:item-anatomy「Inline Action 設計規格」/ button「Dismiss canonical」/ action-bar predicate 等),走 D6e 4 題 coherence check 防 predicate drift。
+Your job: audit spec.md 內「含 decision tree + example 表 + cap / predicate 定義」的 spec(典型:inline-action.spec.md / button「Dismiss canonical」/ action-bar predicate 等),走 D6e 4 題 coherence check 防 predicate drift。
 
 **Phase 0(必跑)**:grep 專案所有 `patterns/**/*.spec.md` + `components/**/*.spec.md` 找 predicate / decision tree / example 表位置,列清單。
 
@@ -804,7 +799,7 @@ Q4. **Empty category** — predicate 有 category 但 example 表沒 real case?
 End: `N predicate specs scanned, V1/V2/V3/V4 violations by Q. Top offenders: [list]`. Under 600 words. Don't fix.
 ```
 
-## L3. Benchmark-First discipline(對齊 canonical Meta-Pattern M8)(legacy cross-ref — 不在 SKILL.md dim table;原佔 dim 23 slot,renumber 避免與現行 dim 23「Controlled / Uncontrolled dual-mode」撞號)
+## L3. Benchmark-First discipline(對齊 canonical Meta-Pattern M8)(legacy cross-ref — 不在 SKILL.md dim table;原佔 dim 23 slot,renumber 避免與現行 dim 23「Story canonical-drift + Migration coverage」撞號)
 
 **Type**: Consistency
 **Canonical source**: `packages/design-system/ds-canonical/rules/meta-patterns.md` M8(訂 canonical 前必 benchmark 至少 3 家 world-class);principle-audit-protocol.md D6e Q3
@@ -901,7 +896,7 @@ End: `N containers scanned, M violations, top 3: [list]`. Under 300 words. Don't
 
 # Group I — Form & State integrity(2026-04-24 新增,補 24-checklist #3+#12 gap)
 
-## 23. Controlled / Uncontrolled dual-mode coherence
+## Dim 26 詳版(原誤標「23.」;現行 dim 23 = Story canonical-drift,DETERMINISTIC)— Controlled / Uncontrolled dual-mode coherence
 
 **Type**: Absolute
 **Canonical source**: React docs + `components/Field/field-controls.spec.md` + 每元件自己 spec 的「controlled / uncontrolled」節(若適用)
@@ -1064,7 +1059,7 @@ Per-component grep `*.stories.tsx`(非 anatomy/principles)反 pattern:
 
 ## 31. Overlay body 無 stripped-padding boolean variant
 
-**Type**: Absolute / **Canonical**: `overlay-surface.spec.md`「List-as-region in overlay body」+ memory `feedback_layout_v6_canonical.md` / **Home**: 同一行或上一行 `// overlay-body-stripped-variant-allow: <理由>`(逐行;2026-11-18 D4-02 前是檔頭整檔放行;必含 ≥ 3 家世界級對照 + multi-row hold)
+**Type**: Absolute / **Canonical**: `overlay-surface.spec.md`「List-as-region in overlay body」+ `tokens/layoutSpace/layoutSpace.spec.md`(v6;原 memory `feedback_layout_v6_canonical.md` 已退役)/ **Home**: 同一行或上一行 `// overlay-body-stripped-variant-allow: <理由>`(逐行;2026-11-18 D4-02 前是檔頭整檔放行;必含 ≥ 3 家世界級對照 + multi-row hold)
 
 Per-overlay grep `components/(Dialog|Sheet|Popover)/*.tsx`(非 stories)反 pattern:`(flush|naked|bare|stripped|unpadded|noPadding|paddingless)\?:\s*boolean` 在 body component。對齊 Material/Atlassian/Mantine/shadcn 主流。違反 = list-as-region 該 consumer override(`!px-0 !pt-0`)+ 自管 list outer wrapper。Hook `lib/_overlay_handcraft.sh` Check 6 同源(`post_edit_dispatcher.sh` 消費;原 check_overlay_handcraft.sh 2026-05-13 fold)。
 
@@ -1074,16 +1069,17 @@ Per-overlay grep `components/(Dialog|Sheet|Popover)/*.tsx`(非 stories)反 patte
 
 Per-consumer grep:反 pattern(a)hardcode op 字串 array 不 import `OPERATOR_REGISTRY`;(b)inline switch on op derive ValueShape(該走 `getValueShape`)。對齊 ClickUp/Airtable/Notion filter API + M17 SSOT。
 
-## 33. Component classification + abstraction discipline(5 子維)
+## 33. Component classification + abstraction discipline(6 子維)
 
-**Type**: Consistency / **Canonical**: M21 + M22 + M23 / **Home**: spec.md「abstraction rationale」/「benchmark cite」
+**Type**: Consistency / **Canonical**: M18(含原 M21)+ M22 + M23 / **Home**: spec.md「abstraction rationale」/「benchmark cite」
 
 Per-component verify:
 - (a) Internal vs Components 一致性(對齊 Dim 44)
-- (b) Premature abstraction:`<Existing>+suffix` 需 3-test 過(prop variant 不行嗎 / ≥ 3 家 world-class 分離 / value 結構真不同),否則退 prop(M21)
+- (b) Premature abstraction:`<Existing>+suffix` 需 3-test 過(prop variant 不行嗎 / ≥ 3 家 world-class 分離 / value 結構真不同),否則退 prop(M18 子規則,原 M21)
 - (c) Sub-component 5-file 結構過度
 - (d) Benchmark claim 缺 source(M22 inline cite)
 - (e) DS internal canonical 優先(M23):visual decision 未先 grep DS token / variant / pattern 命中 → flag
+- (f) Component benchmark evidence debt 必為零:`rg '@benchmark-unverified|@benchmark-citation-allow' packages/design-system/src/components -g '*.spec.md'` 任一命中即 fail(SKILL.md Dim 33(f))
 
 Sub-agent 對每 benchmark cite 反查 DS 內既有 codified canonical;有 → cite 應為輔證非主導。違反 = M23 自開新 tier。
 
@@ -1113,7 +1109,7 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 ## 38. Inline-action gap canonical
 
-**Type**: Absolute / **Canonical**: `inline-action.spec.md:81` / **Home**: spec.md
+**Type**: Absolute / **Canonical**: `inline-action.spec.md`「多個 Inline Action 並排」 / **Home**: spec.md
 
 `<ItemInlineAction>` sibling gap = `gap-2`(8px)。Hook `check_pattern_invariants.sh`(C.2 inline-action canonical gap,原 check_inline_action_canonical_gap.sh folded 已合入)同源,本 dim batch verify consumer。
 
@@ -1127,19 +1123,19 @@ Overlay primitive → SurfaceBody 中間 wrapper 必 `flex flex-col h-full`,斷�
 
 **Type**: Absolute / **Canonical**: `packages/design-system/ds-canonical/rules/story-rules.md`「Title 命名」 / **Home**: 無 escape
 
-Per-story regex check:`Design System/{Tokens|Patterns|Components|Internal}/{PascalCase Name}/{中文 subpage}` 結構;第一層英 / 子頁中文 / 子頁前**不**加元件名(❌ `MenuItem 展示` → ✓ `展示`)。Tokens/Patterns single-file 3-part exempt(per story-rules canonical)。
+**MUST chain `node scripts/audit-story-quality.mjs --check`**(SKILL.md Dim 40;判準以該 script 為準,禁 sub-agent 自判或抽樣取代)。Per-story regex check:`Design System/{Tokens|Patterns|Components|Internal}/{PascalCase Name}/{中文 subpage}` 結構;第一層英 / 子頁中文 / 子頁前**不**加元件名(❌ `MenuItem 展示` → ✓ `展示`)。Tokens/Patterns single-file 3-part exempt(per story-rules canonical)。
 
 ## 41. Story name jargon(spec 內部代號)
 
 **Type**: Absolute / **Canonical**: story-rules.md「禁 spec 內部代號」 / **Home**: 無 escape
 
-Grep story `name:` field 含 `L1-L7 | canonical | spec X | phase Y | stream [A-Z]` 等。Hook `check_story_invariants.sh` R5(post-write)同源。本 dim DS-wide batch verify。
+**MUST chain `node scripts/audit-story-quality.mjs --check`**(SKILL.md Dim 41;jargon 清單以該 script 為準,禁 sub-agent 抽樣)。Grep story `name:` field 含 spec 內部代號(例:`L1-L9 | canonical | spec X | Stream Y | W1-W6 | Phase N | Dim N | M-rule`)。Hook `check_story_invariants.sh` R5(post-write)同源。本 dim DS-wide batch verify。
 
 ## 42. 範例佔位符 / 抽象代號
 
 **Type**: Absolute / **Canonical**: story-rules.md「禁佔位符」 / **Home**: 無 escape(用真實業務情境替代)
 
-Grep `.stories.tsx` body 含 `Option A/B/C` / `按鈕一` / `Foo/Bar/Baz` / `Lorem ipsum` / `Hello World` / `Test 1/2` 等。對齊 Polaris/Carbon 共識用 Jira/Stripe/Notion 真情境。
+**MUST chain `node scripts/audit-story-quality.mjs --check`**(SKILL.md Dim 42;禁 sub-agent 抽樣)。Grep `.stories.tsx` body 含 `Option A/B/C` / `按鈕一` / `Foo/Bar/Baz` / `Lorem ipsum` / `Hello World` / `Test 1/2` 等。對齊 Polaris/Carbon 共識用 Jira/Stripe/Notion 真情境。
 
 ## 43. Reader-facing guidance + technical-probe classification
 
@@ -1157,11 +1153,11 @@ Grep `.stories.tsx` body 含 `Option A/B/C` / `按鈕一` / `Foo/Bar/Baz` / `Lor
 `test-storybook-test-only-semantics.mjs` 驗 shared sidebar/Autodocs filter + known probe inventory。
 兩者 PASS 不得取代上述逐段語意與分類判讀。
 
-## 44. Internal vs Components 分類三 test
+## 44. Public vs Internal 分類(intent-based)
 
-**Type**: Consistency / **Canonical**: story-rules.md L25 / **Home**: spec.md「compound-component API」段(豁免 source)
+**Type**: Consistency / **Canonical**: `packages/design-system/ds-canonical/rules/ui-development.md`「Public component vs Internal primitive canonical」 / **Home**: spec.md「compound-component API」段(豁免 source)
 
-Per-element folder verify 三 test:(a) 有預設視覺?(b) 直接 `<X>` 有視覺?(c) 所有 consumer 包 wrapper?三題傾向 Internal → 該住 `packages/design-system/src/components/Internal/`。**例外:compound-component public API**(`Dialog.Root/Trigger/Content` / `Field + FieldLabel + FieldError` 等)豁免。Sub-agent 必先檢 component 是否 export ≥ 2 sub-component + spec.md 有「composition pattern / compound API」 cite → 豁免。
+Per-element folder verify(判準同 SKILL.md Dim 44,intent-based):DS 是否想讓 consumer 直接 import 用它(看 benchmark / 何時用 / export 給 consumer)?YES(即使需 compose / wire)= public;只被 DS 內部元件用、consumer 用 wrapper 不碰它 = internal → 該住 `packages/design-system/src/components/Internal/`。**禁用已退役的「空 `<X/>` render」三 test**(會把 composition primitive 誤判成 internal)。**例外:compound-component public API**(`Dialog.Root/Trigger/Content` / `Field + FieldLabel + FieldError` 等)豁免。Sub-agent 必先檢 component 是否 export ≥ 2 sub-component + spec.md 有「composition pattern / compound API」 cite → 豁免。
 
 ## 45. Mechanical output structural validation
 
@@ -1197,7 +1193,7 @@ Per-file grep `packages/design-system/src/**/*.{tsx,css}` + consumer code,對 `u
 
 **Type**: Absolute / **Canonical**: `tokens/**/*.spec.md`「消費者」段 cross-verify / **Home**: spec.md「消費者」段
 
-對每個 token 定義(`--<token-name>` in `tokens/*.css`)grep `packages/design-system/src/**/*.{tsx,css}` consumer。0 consumer = retire 候選。同時驗 spec.md「消費者」段宣稱真有用。對齊 Polaris quarterly token audit + Material `theme-cleanup`。
+跑 `node scripts/audit-orphan-tokens.mjs --check`(SKILL.md Dim 48 SSOT;**不用 raw grep `var()`** —— 會漏 Tailwind `@theme inline` bridge / `@utility` body / class-name match / JS literal mirror 等合法消費路徑而誤報)。script 判 0 consumer 且不落 structural-keep 類別 = retire 候選。同時驗 spec.md「消費者」段宣稱真有用。對齊 Polaris quarterly token audit + Material `theme-cleanup`。
 
 ## 49. a11y axe-core 自動跑 + WCAG contrast ratio(2026-05-17 新增,codex Q5 verdict)
 
@@ -1219,7 +1215,7 @@ Deep mode 每 core story 跑現有 `theme-density` 4-cell(light/dark × density-
 
 ## 52. Header canonical cross-family invariants(2026-05-17 新增,W1-W6 per M31 codex 共識)
 
-**Type**: Absolute / **Canonical**: `patterns/chrome-header/*.spec.md` + `patterns/overlay-surface/*.spec.md` + tokens `--tab-height-lg` / `--chrome-header-height` / `--layout-space-loose` / **Home**: spec.md「header tabs invariant」段
+**Type**: Absolute / **Canonical**: `patterns/header-canonical/header-canonical.spec.md` + `patterns/overlay-surface/*.spec.md` + tokens `--tab-height-lg` / `--chrome-header-height` / `--layout-space-loose` / **Home**: spec.md「header tabs invariant」段
 
 對齊 GitHub Primer header + Ant Design Layout.Header + Material v1 AppBar 共識。Per chrome / overlay header tsx 跑 6 invariants:
 
@@ -1233,7 +1229,7 @@ Deep mode 每 core story 跑現有 `theme-density` 4-cell(light/dark × density-
 ```
 Your job: audit Header W1-W6 canonical invariants DS-wide.
 
-Coverage requirement(NO-SAMPLE STRICT):全 `packages/design-system/src/components/*/<X>.tsx` + `packages/design-system/src/patterns/chrome-header/**` + overlay surface header usage。
+Coverage requirement(NO-SAMPLE STRICT):全 `packages/design-system/src/components/*/<X>.tsx` + `packages/design-system/src/patterns/header-canonical/**` + overlay surface header usage。
 
 For each header tsx:
 1. **W1** — grep `<Tabs` / `<TabsList` inside header children — 若有 → 改用 header 的 `tabsSlot`。手寫 `border-b-0` / `border-b-transparent` 同步 flag
@@ -1287,8 +1283,8 @@ End: `N components checked, M reverse drift gaps.` Under 400 words. Don't fix.
 **Type**: Absolute / **Canonical**: `packages/design-system/src/tokens/color/semantic.css` 12-hue interaction mapping / **Home**: color.spec.md
 
 ```
-Your job(NO-SAMPLE):讀 semantic.css 的 12-hue interaction token mapping(約 L246-273),逐 hue 驗 semantic
-→primitive step 正確一致(eg. primary→-6 / info→-5 / error→-7 / success→-1 / warning→-7 + hover/active step)。
+Your job(NO-SAMPLE):讀 semantic.css 的 12-hue interaction token mapping,逐 hue 驗 interaction token 指向**同名** primitive、
+禁跨 hue 混(SKILL.md Dim 55 判準;status semantic 如 `--error-hover` 直指 primitive,不經 hue layer)。
 Enumerate 全 12 hue。Report 任何 mapping 不一致 / 缺 hue / step 錯 with semantic.css:line。End:`12 hue checked, M mapping gaps`。Don't fix.
 ```
 
@@ -1298,7 +1294,7 @@ Enumerate 全 12 hue。Report 任何 mapping 不一致 / 缺 hue / step 錯 with
 
 ```
 Your job(NO-SAMPLE):驗 fork user 從 published template 起手到首次部署的 onboarding 全鏈完整且正確。
-Enumerate + Read(全部,非 sample):template/ds-product-template/ 全 27 file 中的 netlify.toml / manager-head.html /
+Enumerate + Read(全部,非 sample):template/ds-product-template/ 全部檔案(動態列舉,不寫死數量)中的 netlify.toml / manager-head.html /
 registry-declared generated product instruction delivery view / package.json deploy scripts / setup-netlify-access.mjs。對每環節驗:
 1. netlify.toml build/publish/headers 正確(consumer 直接能 deploy)
 2. Edge Function Basic Auth / access-control 機制有 plain-Chinese 引導，且 request-level 證據證明：env 未設／格式錯誤回 503 fail closed、設定有效但帳密缺失／錯誤回 401 + WWW-Authenticate、只有正確帳密才放行

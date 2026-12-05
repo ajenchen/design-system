@@ -99,7 +99,7 @@ scan 目標 feature 的 code,自動 inventory:
 
 ### Phase 2 — UI flow 圖生成
 
-用 **Mermaid** 產 flow(Storybook 支援 render,也可 export PDF)。
+用 **Mermaid** 產 flow(Storybook 需另裝渲染套件才會 render,本 repo 未裝,見 `references/flow-diagram.md`「集成 Storybook」;也可 export PDF)。
 
 範本:
 
@@ -128,8 +128,8 @@ AI 根據 code(route / onClick / navigation)auto-generate，並以 source/readba
 ```markdown
 ## Screen: Checkout Review
 
-**Storybook**: `Features/Checkout/Review`
-**File**: `src/app/features/checkout/Review.tsx`
+**Storybook**: `Apps/{app-kebab-name}/Checkout Review`
+**File**: `apps/{app}/src/features/checkout/Review.tsx`
 
 ### 用途
 使用者進入結帳後,第一屏預覽購物車 + 小計 + 折扣碼輸入。
@@ -165,15 +165,15 @@ AI 根據 code(route / onClick / navigation)auto-generate，並以 source/readba
 
 ### Phase 4 — Handoff Storybook page
 
-在 Storybook 建立 `Features/{Feature}/Handoff` page,內含:
+在 Storybook 建立 `Apps/{app-kebab-name}/{Feature} Handoff` page(consumer story title 照 `rules/story-rules.md`「Title 命名」),內含:
 
 - **Overview**: feature 一句話重述
-- **UI Flow**: Mermaid diagram(Storybook 支援 render)
+- **UI Flow**: Mermaid diagram(需渲染套件,見 Phase 2)
 - **Inventory**: 元件 / token / a11y 報告
 - **Screens**: 每個 screen 可點進去的 story link + inline preview
 - **Spec table**: per-screen spec 嵌入
 
-Storybook title: `Features/{FeatureName}/Handoff`
+Storybook title: `Apps/{app-kebab-name}/{FeatureName} Handoff`
 
 此 page 就是「Figma-like 的 inspectable 交付」— stakeholder 打開就看到全景。
 
@@ -187,7 +187,7 @@ Phase 4 產出後記錄並驗證:
 Scope: {feature}
 Audience: {engineering / PM / designer / cross-team}
 Package:
-- Storybook page: Features/{Feature}/Handoff
+- Storybook page: Apps/{app-kebab-name}/{Feature} Handoff
 - Inventory: {N components / M tokens}
 - UI Flow: Mermaid diagram ({N nodes})
 - Spec sheets: {N screens}

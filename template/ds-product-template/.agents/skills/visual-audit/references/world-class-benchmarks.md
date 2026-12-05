@@ -95,9 +95,9 @@
 | **Polaris TextField** | 32px(slim)/ 36px(medium) |
 | **Atlassian TextField** | 32px(default) |
 | **Apple HIG macOS** | 22pt(small)/ 28pt(regular)/ 36pt(large) |
-| **本 DS** | 28 / 36 / 44px(sm / md / lg) |
+| **本 DS** | sm / md / lg = 28 / 32 / 36px(md density)、32 / 36 / 40px(lg density);`tokens/uiSize/uiSize.spec.md`「Field Height」 |
 
-**世界級 idiom**:**同 row field 用同一 size token**,混 size 是 bug(除非 spec 明文)。本 DS 的 36px md 對齊 Material dense(40dp)和 Polaris medium(36px),是 mainstream 值。
+**世界級 idiom**:**同 row field 用同一 size token**,混 size 是 bug(除非 spec 明文)。本 DS 的實際值隨 density 切換,以 `uiSize.spec.md`「Field Height」表為準。
 
 ---
 
@@ -133,7 +133,7 @@
 - **圖片 / 設計工具的滾輪 zoom 介於 1.1×–1.25×**
 - **跳大步(1.5× / 2×)只適合 tile-based 地圖**,不適合 image viewer
 - **跳太小(1.02×)user 要滑很久**
-- 本 DS 的 ImageViewer / FileViewer 應落在 1.1×–1.2×
+- 本 DS:元件 spec 有定 step 的以 spec 為準 —— FileViewer 滾輪見 `components/FileViewer/file-viewer.spec.md`「Wheel step canonical 為 `0.03`」(加法線性、每 tick ~3%,原 0.1 嫌跳幅過大);spec 沒定的才用上列區間
 
 ---
 

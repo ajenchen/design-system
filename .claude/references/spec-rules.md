@@ -29,6 +29,9 @@ Canonical `packages/design-system/ds-canonical/rules/spec-rules.md` 的詳表。
   - Select vs RadioGroup → `select.spec.md`「與 RadioGroup 的分界」
   - Checkbox vs Switch → `checkbox.spec.md`「與 Switch 的分界」
   - HoverCard vs Tooltip → `hover-card.spec.md`「與 Tooltip 的分界」
+  - ProgressBar vs CircularProgress → `progress-bar.spec.md`「與 CircularProgress 的分界(SSOT)」
+  - Carousel vs Tabs → `carousel.spec.md`「與 Tabs 的分界(SSOT)」
+  - (新增分界 SSOT 時同步本清單;機械查法 = grep `*.spec.md` 標題含「的分界」)
   - Row primitives 共用 → `patterns/element-anatomy/item-anatomy.spec.md`
   - Field Controls 共用 → `components/Field/field-controls.spec.md`
 
@@ -43,7 +46,7 @@ Canonical `packages/design-system/ds-canonical/rules/spec-rules.md` 的詳表。
 適用狀態必須有明確說明 — disabled / loading / empty、dark mode / density、icon-only。不適用則明文「本元件無 X 狀態」,不沉默省略。
 
 **Scope 預設**:
-- **Field 家族**(Input / NumberInput / DatePicker / Select / Combobox / LinkInput / Textarea / Switch / Slider / SegmentedControl / Checkbox / RadioGroup)→ 直接寫「Mode / disabled / readonly 詳 `field-controls.spec.md`」
+- **Field 家族**(完整名單 SSOT = `field-controls.spec.md`「哪些元件吃 `<Field disabled>` cascade（一致判斷標準）」的「承載欄位值的互動控件」列)→ 直接寫「Mode / disabled / readonly 詳 `field-controls.spec.md`」
 - **Dark mode**:元件靠 semantic token 切換(無自訂 palette)→ 「Dark mode 由 semantic token 自動處理(見 `color.spec.md`)」
 - **Density**:元件用 `--field-height-*` / `--layout-space-*` → 「Density 由 token 自動切換」
 - **純 wrapper**(無互動狀態,如 Separator / Skeleton / CircularProgress / ProgressBar)→ 「本元件無互動狀態」一行帶過

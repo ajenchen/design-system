@@ -14,7 +14,7 @@
 - icon-only 無 aria-label
 - Dialog / Modal 無 DialogTitle
 - 非 button 綁 onClick(a11y 破壞)
-- `node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列互動 slot 幾何鐵律」違反
+- `node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」違反
 
 **處理**: AI 可直接修(surgical fix)，由 protected PR、hard gates 與 external readback
 完成 engineering review；不另建立 user engineering-decision gate。
@@ -60,7 +60,7 @@ scope / 設計決策 / 業務判斷:
 
 **Scope**: `src/app/features/checkout/` (23 files)
 **Date**: 2026-04-19
-**Dimensions audited**: 6 (Token / Layout primitive / Component / Mindset / Geometry / A11y)
+**Dimensions audited**: 7 (Token / Layout primitive / Component / Mindset / Geometry / A11y / D6 原則自檢)
 
 ## Summary
 
@@ -72,6 +72,7 @@ scope / 設計決策 / 業務判斷:
 | 4 Mindset | 4 | 0 | 3 | 1 |
 | 5 Geometry | 1 | 1 | 0 | 0 |
 | 6 A11y | 2 | 2 | 0 | 0 |
+| 7 D6 原則自檢 | 0 | 0 | 0 | 0 |
 | **Total** | **17** | **6** | **9** | **2** |
 
 ## Findings Detail
@@ -156,8 +157,8 @@ UI／UX SSOT。
 
 | File:Line | Pattern | 例外理由 |
 |-----------|---------|---------|
-| Avatar.tsx:46 | `text: '#fff'` | cva 適用範圍例外(style prop 驅動 object map),per shared governance `cva 適用範圍` |
-| Rating.spec.md:73 | `bg-warning` 黃星 | 世界級 convention(Amazon / Yelp / Google),documented |
+| avatar.tsx `COLOR_MAP` | color variants 用 object map 而非 cva | cva 適用範圍例外(inline style prop 驅動),per `node_modules/@qijenchen/design-system/ds-canonical/references/cva-patterns.md`「當前系統 documented 例外」 |
+| rating.spec.md「為什麼用 `--warning`（黃色）而不用 `--primary`」 | `bg-warning` 黃星 | 世界級 convention(Amazon / Yelp / Google),documented |
 ```
 
 讓 user 知道 AI 有注意到但判斷為合法 — 防被誤解為遺漏。
