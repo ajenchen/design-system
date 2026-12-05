@@ -83,6 +83,7 @@ export const BoardCard = forwardRef(function BoardCard(
           data-card-title
           onClick={() => onOpen?.(item.id)}
           className={cn(
+            // @focus-suppress C — 標題鈕自己的外描邊關掉,框改畫在撐滿整張卡的 ::after(下方第 3 行,圓角同卡;幾何 = 全域預設 2px --ring 往外 --stack-gap);承擔者:_board-card.tsx:90
             'order-2 line-clamp-2 cursor-pointer text-left font-medium text-foreground focus-visible:outline-none',
             BOARD_CARD_LAYOUT.title,
             "after:absolute after:inset-0 after:rounded-md after:content-['']",
