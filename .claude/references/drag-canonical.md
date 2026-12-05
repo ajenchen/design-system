@@ -151,6 +151,10 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    (https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/zh-TW.json#L21 、
    https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/en-US.json#L25 )【AI 推導】。
    TreeView 指標放下:新的父項跟原本不同時給那個資料夾的 label(`tree-view.tsx` `treeDropDestination`)。
+   **樹狀表格換了上層**(2026-12-04,BL-084):同一個欄位的另一種寫法 `destination: { parent }` —— `parent: { name }` = 放到那一列底下、
+   `parent: null` = 放到最上層(DataTable `onRowMove`,`data-table.tsx` `rowMoveOutcome`);放下句改念 `movedToParent`
+   「已移動列『名』到『X』底下 / 到最上層,第 n 項,共 m 項」(句型住 `../../src/components/DataTable/data-table.spec.md` Row drag)。
+   一個欄位兩種寫法、沒有第二個欄位(2026-12-05 合回點 6 收斂:兩包各自加了一套,改成同一個 `destination`;讀屏聽到的字兩邊都沒變)。
    閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後 / 目的地容器,突變對照組)。
 
 ## Collision canonical

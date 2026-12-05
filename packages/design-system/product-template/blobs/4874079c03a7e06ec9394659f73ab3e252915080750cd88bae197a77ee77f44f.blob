@@ -42,11 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-<<<<<<<< HEAD:packages/design-system/product-template/blobs/5133101dabb08194871c0c85889eb8718fe6b38b3bed5b60b4a0bba1d4e06c1d.blob
-    "forkCorpusLockSha256": "3b8fd1ac34eca5df18762267447a225b3eff18cb261db281c78dec45e99b9a71",
-========
-    "forkCorpusLockSha256": "f72b52a4cf3d956058cf1cc282c52737f4d6a3c7473725f0cdc57eb8f8a40a4e",
->>>>>>>> dtint/wp/dtint:packages/design-system/product-template/blobs/5f7965f277f1d3efb16538fb534d11b91946bf9e3d26572395dda7d3ed449be0.blob
+    "forkCorpusLockSha256": "ca1c85d9556038768a3ebbd042283f1614a436359ce5f8ca284609e23528ae3c",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "ff48d0fb7cf3076d9ea98e94d0dc485832edcf9f0ddfc6348933d6612decd51a",
