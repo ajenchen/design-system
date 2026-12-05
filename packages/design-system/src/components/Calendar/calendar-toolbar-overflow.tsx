@@ -1,39 +1,96 @@
 /**
- * @internal — Calendar 工具列末端的「…」(2026-12-04 BL-183 延伸到行事曆;calendar.spec.md「工具列」窄寬那條)。不從 index 匯出。
+ * @internal — Calendar 工具列末端的「…」(2026-12-04 BL-183 延伸到行事曆;calendar.spec.md「工具列」窄寬那條)。不從 index 匯出;
+ * 公開的是 ./calendar-toolbar.tsx 的 `CalendarOverflowMenu`(產品放的那一顆)—— 兩者畫同一份(這裡的 `CalendarToolbarOverflowMenu`)。
  *
- * 工具列容器是 `useOverflowCollapse` 的容器(calendar.tsx);這一顆是它的末端溢出觸發鈕(action-bar.spec.md 第六節「末端溢出」、
- * 第七節「末端溢出的操作列」):**一律渲染**,看不看得見由 hook 寫在 `hidden` 上 —— 只有「新事件」真的收進來時才出現、才佔位。
- * 預設排法與產品自己組的 `toolbar` 都在最後接這一顆(同一個工具列容器;產品組的工具列只要放了 `CalendarCreateButton` 就一樣會收)。
- * 選單裡只有收進來的項目:目前只有「新事件」(檢視切換換成下拉鈕、不收進來 —— segmented-control.spec.md「規模限制」)。
+ * 工具列容器是 `useOverflowCollapse` 的容器(calendar.tsx;接線 ./calendar-toolbar-context.ts `useCalendarToolbarCollapse`);
+ * 這一顆是它的末端溢出觸發鈕(action-bar.spec.md 第六節「末端溢出」:一個溢出按鈕,在操作列絕對末端;第七節「末端溢出的操作列」)。
+ * **一列只有一顆**(2026-12-05 第 12 項,BL-244):
+ *   - 產品放了 `CalendarOverflowMenu`(owner = product)就是那一顆;有固定項目(children)= **常駐**
+ *    (= hook `registerTrigger(group, { pinned: true })`,action-bar.spec.md:368「永久的群組溢出」),選單 = 固定項目 → 分隔線 → 收起的項目;
+ *     沒有固定項目 = 同下一條,只有收了東西才出現。
+ *   - 沒放 = Calendar 自己接上(owner = fallback):看不看得見由 hook 寫在 `hidden` 上 —— 只有真的收了東西才出現、才佔位;
+ *     一開始就帶 `hidden`,產品那一顆剛掛上、這一顆還沒拿掉的那一刻也不會被量進去。
+ * 收起的項目照它們在工具列上的先後列:「新事件」(保留字,startIcon Plus)與產品 `CalendarToolbarItem` 的 `menuItem`;
+ * 檢視切換換成下拉鈕、不收進來(segmented-control.spec.md「規模限制」)。
+ * 固定項目與收起的項目之間一條分隔線(action-bar.spec.md 第六節「選單內用 section divider 表達功能分群」;同 action-bar.stories.tsx 段落群常駐選單:
+ * 常駐項目在前、分隔線、收起的項目接在後面)【AI 推導】。
  *
  * ── 消費的 SSOT ──
- * - components: [Button(text sm iconOnly + MoreVertical;ui-development.md「Icon canonical」Overflow = MoreVertical), DropdownMenu(Item + startIcon)]
- * - patterns: [action-bar(第六節末端溢出:溢出鈕 text 無框、在所屬層末端)]
+ * - components: [Button(text sm iconOnly + MoreVertical;ui-development.md「Icon canonical」Overflow = MoreVertical), DropdownMenu(Item + startIcon、Separator)]
+ * - patterns: [action-bar(第六節末端溢出:溢出鈕 text 無框、在所屬層末端;選單內 section divider 分群)]
+ * - hooks: [useOverflowCollapse(registerTrigger / pinned;經 ./calendar-toolbar-context.ts)]
  * - 字串:讀屏名稱 `labels.toolbarMore`(預設「更多操作」,同 action-bar.stories.tsx 標題列「…」)、「新事件」= `createLabel`,都由 calendar.tsx 給
  */
+import * as React from 'react'
 import { MoreVertical, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { TOOLBAR_ITEM_NO_SHRINK } from './calendar-toolbar-context'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { TOOLBAR_CREATE_INDEX, TOOLBAR_ITEM_NO_SHRINK, useCalendarToolbar, type CalendarToolbarItemEntry } from './calendar-toolbar-context'
 
-export interface CalendarToolbarOverflowProps {
-  /** hook 的 `registerTrigger()` */
-  triggerRef: (el: HTMLElement | null) => void
-  /** 「…」的讀屏名稱 */
-  label: string
-  /** 「新事件」收進來了(hook 的 `overflowIndices` 含它)才列;頁面明示 `hideCreate` 時不會收進來 */
-  create: { label: string; onClick: () => void } | null
+export interface CalendarToolbarOverflowMenuProps {
+  /** `product` = 產品放的 `CalendarOverflowMenu`;`fallback` = Calendar 在產品沒放時自己接上的 */
+  owner: 'product' | 'fallback'
+  /** 固定放在選單裡的項目(只有產品那一顆有) */
+  children?: React.ReactNode
 }
 
-export function CalendarToolbarOverflow({ triggerRef, label, create }: CalendarToolbarOverflowProps) {
+export function CalendarToolbarOverflowMenu({ owner, children }: CalendarToolbarOverflowMenuProps) {
+  const { moreLabel, overflowTriggerRef, claimOverflow } = useCalendarToolbar('CalendarOverflowMenu')
+  const pinned = owner === 'product' && React.Children.toArray(children).length > 0
+  // 產品那一顆掛著時 Calendar 不接自己的(畫面更新前就拿掉,不會同時看到兩顆)
+  React.useLayoutEffect(() => (owner === 'product' ? claimOverflow() : undefined), [owner, claimOverflow])
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button ref={triggerRef} variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label={label} data-calendar-toolbar-more="" className={TOOLBAR_ITEM_NO_SHRINK} />
+        <Button
+          ref={overflowTriggerRef(owner, pinned)}
+          hidden={pinned ? undefined : true}
+          variant="text"
+          size="sm"
+          iconOnly
+          startIcon={MoreVertical}
+          aria-label={moreLabel}
+          data-calendar-toolbar-more=""
+          className={TOOLBAR_ITEM_NO_SHRINK}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {create && <DropdownMenuItem startIcon={Plus} onSelect={create.onClick}>{create.label}</DropdownMenuItem>}
+        <OverflowMenuBody fixed={children} />
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** 工具列上的先後(DOM 順序);量不到元素的排最後 */
+function byToolbarOrder(a: { entry: CalendarToolbarItemEntry }, b: { entry: CalendarToolbarItemEntry }) {
+  if (!a.entry.el || !b.entry.el) return a.entry.el ? -1 : b.entry.el ? 1 : 0
+  return a.entry.el.compareDocumentPosition(b.entry.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+}
+
+/** 選單內容:固定項目 → 分隔線 → 收起的項目(開著時產品項目重畫就跟著重畫,menuItem 的狀態才會跟上) */
+function OverflowMenuBody({ fixed }: { fixed: React.ReactNode }) {
+  const { collapsedIndices, toolbarItems, create, createLabel } = useCalendarToolbar('CalendarOverflowMenu')
+  const [, rerender] = React.useReducer((n: number) => n + 1, 0)
+  React.useLayoutEffect(() => {
+    toolbarItems.listeners.add(rerender)
+    return () => { toolbarItems.listeners.delete(rerender) }
+  }, [toolbarItems])
+  const collapsed = collapsedIndices
+    .flatMap((index) => {
+      const entry = toolbarItems.entries.get(index)
+      return entry ? [{ index, entry }] : []
+    })
+    .sort(byToolbarOrder)
+  const hasFixed = React.Children.toArray(fixed).length > 0
+  return (
+    <>
+      {fixed}
+      {hasFixed && collapsed.length > 0 && <DropdownMenuSeparator />}
+      {collapsed.map(({ index, entry }) =>
+        index === TOOLBAR_CREATE_INDEX
+          ? create !== 'hidden' && <DropdownMenuItem key={index} startIcon={Plus} onSelect={create.onClick}>{createLabel}</DropdownMenuItem>
+          : <React.Fragment key={index}>{entry.menuItem}</React.Fragment>,
+      )}
+    </>
   )
 }

@@ -4,7 +4,7 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { CalendarDays, CalendarPlus, ChevronDown, Download, Filter, Layers, Link2, ListTodo, MoreVertical, Plus, Settings } from 'lucide-react'
+import { CalendarDays, CalendarPlus, ChevronDown, Download, Filter, Layers, Link2, ListTodo, Plus, Settings } from 'lucide-react'
 import {
   Calendar,
   CalendarAddEventSourceButton,
@@ -13,16 +13,18 @@ import {
   CalendarEventSourceItem,
   CalendarNavigation,
   CalendarNextButton,
+  CalendarOverflowMenu,
   CalendarPrevButton,
   CalendarTitle,
   CalendarTodayButton,
+  CalendarToolbarItem,
   CalendarViewSwitch,
   type CalendarEvent,
   type CalendarEventSource,
   type CalendarLabels,
 } from './calendar'
 import { cn } from '@/lib/utils'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { Command, CommandGroup, CommandItem, CommandList } from '@/design-system/components/Command/command'
 import { CalendarDemo } from './_calendar-demo'
@@ -670,14 +672,22 @@ const projectTaskEvents: CalendarEvent[] = [
 ]
 
 /**
- * 專案任務的行事曆分頁(module 層元件,story-rules.md「元件一律定義在 module 層」):篩選是產品自己的資料操作,放在工具列右邊。
- * 產品有自己的「更多」,所以照 calendar.spec.md「工具列」窄寬條的「限制」:明示 `hideCreate`、把新增放進自己的「更多」,
- * 不放 DS 的「新事件」—— 否則窄到「新事件」收起時,DS 末端的「…」與產品的「更多」會同時出現兩顆(2026-12-04 cal2 核對 N2 前就是這樣)。
+ * 專案任務的行事曆分頁(module 層元件,story-rules.md「元件一律定義在 module 層」):篩選是產品自己的資料操作,放在標題右邊。
+ * 窄寬時誰先收由產品定(2026-12-05 第 12 項;calendar-parts.spec.md「工具列」收合那條):
+ * - 篩選包 `CalendarToolbarItem`,`priority` 給得比「新增任務」(`CalendarCreateButton` 預設 1)小 → 先收;收起後在「…」裡是同一份選項的子選單。
+ * - 「…」用 `CalendarOverflowMenu`:匯出、行事曆設定固定放在裡面(常駐),收起的篩選與「新增任務」接在後面 —— 一列只有一顆「…」
+ *  (2026-12-05 前產品得自己畫「更多」、明示 hideCreate 把新增放進去,否則窄寬時兩顆;BL-244)。
+ * `filterPriority`:只給 test-only「改 priority 的量測頁」換順序用(閘 scripts/calendar-toolbar-parts-invariant.mjs PR1),讀者看的那一則用預設 0。
  */
-function ProjectTasksCalendar() {
+function ProjectTasksCalendar({ filterPriority = 0 }: { filterPriority?: number }) {
   const [mineOnly, setMineOnly] = React.useState(false)
-  const createRef = React.useRef<(() => void) | null>(null)
   const events = mineOnly ? projectTaskEvents.filter((event) => event.metadata?.assignee === '我') : projectTaskEvents
+  // 工具列上的篩選選單與收進「…」後的子選單放同一份選項
+  const mineOnlyOption = (
+    <DropdownMenuCheckboxItem checked={mineOnly} onCheckedChange={(checked) => setMineOnly(checked === true)}>
+      只看指派給我的
+    </DropdownMenuCheckboxItem>
+  )
   return (
     <CalendarDemo
       defaultReferenceDate={now}
@@ -685,8 +695,8 @@ function ProjectTasksCalendar() {
       events={events}
       locale={LOCALE}
       noun="任務"
-      hideCreate
-      createRef={createRef}
+      createLabel="新增任務"
+      views={['month', 'week']}
       toolbar={
         <>
           <CalendarNavigation>
@@ -696,29 +706,29 @@ function ProjectTasksCalendar() {
           </CalendarNavigation>
           <CalendarTitle />
           {/* 可配置的資料操作:text + pressed(套用了就維持按下的樣子;action-bar.spec.md「可配置資料操作」),同 DataTable 工具列的篩選鈕 */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={mineOnly} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuCheckboxItem checked={mineOnly} onCheckedChange={(checked) => setMineOnly(checked === true)}>
-                只看指派給我的
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {/* 全域溢出放在最右(action-bar.spec.md「溢出選單」末端溢出;圖示照 ui-development.md「Icon canonical」Overflow = MoreVertical)。
-              新增放在這裡的第一項(工具列不畫 DS 的「新事件」,見上方元件註解) */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="更多" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem startIcon={Plus} onSelect={() => createRef.current?.()}>新增任務</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem startIcon={Download} onSelect={() => toast({ variant: 'success', title: '已匯出 Orion 專案.ics' })}>匯出成 .ics</DropdownMenuItem>
-              <DropdownMenuItem startIcon={Settings} onSelect={() => toast({ title: '已開啟行事曆設定' })}>行事曆設定</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <CalendarToolbarItem
+            priority={filterPriority}
+            menuItem={
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger startIcon={Filter}>篩選</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>{mineOnlyOption}</DropdownMenuSubContent>
+              </DropdownMenuSub>
+            }
+          >
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={mineOnly} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">{mineOnlyOption}</DropdownMenuContent>
+            </DropdownMenu>
+          </CalendarToolbarItem>
+          <CalendarViewSwitch />
+          <CalendarCreateButton />
+          {/* 末端溢出放在最右(action-bar.spec.md 第六節「末端溢出」;圖示與讀屏名稱由行事曆給) */}
+          <CalendarOverflowMenu>
+            <DropdownMenuItem startIcon={Download} onSelect={() => toast({ variant: 'success', title: '已匯出 Orion 專案.ics' })}>匯出成 .ics</DropdownMenuItem>
+            <DropdownMenuItem startIcon={Settings} onSelect={() => toast({ title: '已開啟行事曆設定' })}>行事曆設定</DropdownMenuItem>
+          </CalendarOverflowMenu>
         </>
       }
     />
@@ -734,7 +744,7 @@ export const ProductComposedToolbar: Story = {
     docs: {
       description: {
         story:
-          '專案的任務行事曆分頁,工具列跟表格一樣由產品自己組:左邊照預設放上一段、今天、下一段與期間標題,右邊多了產品自己的「篩選」(只看指派給我的;套用了按鈕維持按下的樣子)與最右邊的「更多」(新增任務、匯出、行事曆設定)。產品有自己的「更多」,新增就放進它的第一項、工具列不另畫「新事件」—— 否則視窗窄到「新事件」收起時,會同時出現兩顆「更多」。點日子新增照舊。容器、按鈕間距、對齊格子區兩緣照舊由行事曆給,產品只決定放哪些零件。產品沒有自己組工具列時,就是其他範例的預設排法。',
+          '專案的任務行事曆分頁,工具列跟表格一樣由產品自己組:左邊照預設放上一段、今天、下一段與期間標題,右邊是產品自己的「篩選」(只看指派給我的;套用了按鈕維持按下的樣子)、月 / 週切換、「新增任務」,最右邊的「…」固定放著匯出與行事曆設定。視窗變窄時照產品定的先後收:標題先縮,月 / 週切換換成下拉鈕,再來篩選收進「…」(在「…」裡變成同一份選項的子選單),最後才收「新增任務」(收進「…」仍寫著字)。一列只有一顆「…」,收起的項目接在固定項目後面。點日子新增照舊。容器、按鈕間距、對齊格子區兩緣照舊由行事曆給,產品只決定放哪些零件、誰先收。產品沒有自己組工具列時,就是其他範例的預設排法。',
       },
     },
   },
@@ -743,14 +753,27 @@ export const ProductComposedToolbar: Story = {
       <ProjectTasksCalendar />
     </div>
   ),
-  // 先開「篩選」再開「更多」(M15 浮層要截得到):截圖停在「更多」打開 —— 看得到新增住在產品自己的「更多」第一項(2026-12-04 N2 起)
+  // 先開「篩選」再開「…」(M15 浮層要截得到):截圖停在「…」打開 —— 看得到產品固定放在裡面的匯出與行事曆設定
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '篩選' }))
     await expect(await within(document.body).findByRole('menuitemcheckbox', { name: '只看指派給我的' })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
-    await userEvent.click(within(canvasElement).getByRole('button', { name: '更多' }))
-    await expect(await within(document.body).findByRole('menuitem', { name: '新增任務' })).toBeInTheDocument()
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '更多操作' }))
+    await expect(await within(document.body).findByRole('menuitem', { name: '匯出成 .ics' })).toBeInTheDocument()
   },
+}
+
+// ── 量測夾具(test-only,不進文件頁):同一則工具列,篩選的 priority 換成 2(比「新增任務」的 1 大)──
+// 窄寬時「新增任務」先收、篩選後收:收的先後跟著產品給的數字變(scripts/calendar-toolbar-parts-invariant.mjs PR1 對照上面那一則);
+// 只服務量測(story-rules.md「Technical probe visibility」)。
+export const ProductComposedToolbarPriorityProbe: Story = {
+  name: '量測夾具:工具列由產品自己組(篩選比新增晚收)',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <ProjectTasksCalendar filterPriority={2} />
+    </div>
+  ),
 }
 
 // 工作區的行事曆 app:會議、專案任務、公司活動三個來源匯在一起(Google 日曆 / Notion Calendar 類)

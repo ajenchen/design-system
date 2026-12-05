@@ -22,9 +22,17 @@
  *         NW11 鍵盤焦點來回(2026-12-04 cal2 核對必修 F):焦點在分段選中的那一項 → 縮到下拉鈕(焦點跟到下拉鈕)→ 放回寬變回分段,
  *             焦點落在選中的那一項(role=radio、aria-checked)、有焦點框(:focus-visible + outline)、方向鍵會換到別的項目 ——
  *             不是停在 role=group 的外框(看不到框、方向鍵沒反應、Tab 整組跳過)。
+ *         產品自己組又決定誰先收(2026-12-05 第 12 項;calendar-parts.spec.md「工具列」收合那條;範例「工具列由產品自己組」= 篩選 CalendarToolbarItem
+ *             priority 0、月 / 週切換、「新增任務」CalendarCreateButton 預設 1、CalendarOverflowMenu 固定放匯出與行事曆設定):
+ *         PO1-order 逐 1px 縮:收的先後 = 檢視切換換成下拉鈕 → 篩選離開列(量的是列上還畫不畫得出來,不是 hidden 屬性)→「新增任務」收,
+ *             收了就不再回到列上;PO1-single 每一格工具列裡只有一顆「…」(BL-244);PO1-menu 篩選收起、新增還在時「…」選單 =
+ *             匯出成 .ics / 行事曆設定 / 分隔線 / 篩選(子選單裡有「只看指派給我的」),新增也收起時 = 同上再接「新增任務」(照列上的先後)。
+ *         PR1 同一則把篩選的 priority 換成 2(test-only 量測頁):收的先後跟著變成 檢視切換 → 「新增任務」→ 篩選,且與上面那一則不同。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):改一處預設排法(新事件搬到檢視切換前面)、子項間距改 12、標題不再撐開、
  *       標題下限被壓成 40、檢視切換多出 40 的左外距(hook 量不到)、下拉選單少一項、「…」選單空了;
- *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅。
+ *       收起的產品項仍留在列上(外框 hidden 被行內樣式蓋掉)、「…」選單裡少了收起的篩選;
+ *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip / judgeProductCollapse,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅,
+ *       以及「改了 priority 收的順序沒跟著變」(PR1)、「篩選比新增晚收」(PO1-order)、「同時兩顆「…」」(PO1-single)會紅。
  *       NW11 修前(use-overflow-items.ts 只在焦點「不在」新元素裡才接力)的建置上實跑是紅的(2026-12-04,cal2 報告 (12))。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與格陣出現);開不起來、
  *       縮放範圍沒走到全部四階、零件寬量不到 = 儀器失效(exit 2)。
@@ -43,6 +51,18 @@ const STORY_COMPOSED = 'design-system-components-calendar-展示--toolbar-parts-
 /** 產品自己組的工具列(篩選 + 產品自己的「更多」,新增放在「更多」裡、不畫 DS 的「新事件」;沒有檢視切換):只判 NW1 / NW2 / NW10。
  *  2026-12-04 前這一則也放了 DS 的「新事件」,窄時會跟產品的「更多」同時出現兩顆溢出鈕(cal2 核對 N2;calendar.spec.md「工具列」窄寬條「限制」) */
 const STORY_PRODUCT = 'design-system-components-calendar-展示--product-composed-toolbar'
+/** 同一則、篩選 priority 換成 2(test-only 量測頁;PR1) */
+const STORY_PRODUCT_PRIORITY = 'design-system-components-calendar-展示--product-composed-toolbar-priority-probe'
+/** 兩則產品工具列的設定(寫死在本閘、不從元件讀:範例裡寫的 priority 推得出的先後):view = 檢視切換換成下拉鈕、item = 篩選離開列、create = 新增收起 */
+const PRODUCT_KINDS = {
+  product: { story: STORY_PRODUCT, order: ['view', 'item', 'create'] },
+  priority: { story: STORY_PRODUCT_PRIORITY, order: ['view', 'create', 'item'] },
+}
+const PRODUCT_CREATE = '新增任務'
+/** 範例的「…」:固定項目 → 分隔線 → 收起的項目(照列上的先後) */
+const PRODUCT_FIXED = ['匯出成 .ics', '行事曆設定']
+const PRODUCT_ITEM = '篩選'
+const PRODUCT_ITEM_OPTION = '只看指派給我的'
 
 /** 拆零件前(842eb114 calendar.tsx 工具列 JSX)的直屬子項形狀:週檢視、四種檢視全開、有「新事件」;最後一項 = 2026-12-04 起的末端「…」(平常 hidden) */
 const EXPECTED_SIGNATURE = [
@@ -80,6 +100,12 @@ const MUTANTS = [
     menuDom: () => { document.querySelector('[role="menu"] [role="menuitemradio"]')?.remove() } },
   { name: '「…」選單空了', expect: ['NW9'], menus: true,
     moreDom: () => { for (const el of document.querySelectorAll('[role="menu"] [role="menuitem"]')) el.remove() } },
+  // 用行內樣式:Tailwind 的 [hidden] 在 @layer base 裡是 !important,分層的 !important 勝過後注入的未分層 !important,
+  // 用 addStyleTag 注入的那條蓋不掉、對照組等於沒弄壞(2026-12-05 第一次 --selftest 實紅「無」,同日實量:注入後仍 display none、行內後 display flex)
+  { name: '收起的產品項仍留在列上(外框的 hidden 被行內樣式蓋掉)', expect: ['PO1-order'], product: true,
+    dom: () => { for (const el of document.querySelectorAll('[data-calendar-toolbar-item]')) el.style.setProperty('display', 'flex', 'important') } },
+  { name: '「…」裡少了收起的篩選', expect: ['PO1-menu'], productMenu: true,
+    moreDom: (name) => { for (const el of document.querySelectorAll('[role="menu"] [role="menuitem"]')) if (el.textContent?.trim() === name) el.remove() } },
 ]
 
 // ── 判定(純函式;--selftest 的判定表直接餵它)────────────────────────────────────────────────
@@ -125,9 +151,9 @@ export function judgeFocusRoundtrip(m) {
 export function judgeNarrow(sweeps, { floor }) {
   const results = []
   const check = (id, ok, detail = '') => results.push({ id, ok: Boolean(ok), detail })
-  const byKey = new Map(sweeps.filter((s) => s.kind !== 'product').map((s) => [`${s.density}/${s.title}/${s.dir}`, s]))
+  const byKey = new Map(sweeps.filter((s) => !s.kind).map((s) => [`${s.density}/${s.title}/${s.dir}`, s]))
   for (const sweep of sweeps) {
-    const tag = `${sweep.kind === 'product' ? 'product/' : ''}${sweep.density}/${sweep.title}/${sweep.dir}`
+    const tag = `${sweep.kind ? `${sweep.kind}/` : ''}${sweep.density}/${sweep.title}/${sweep.dir}`
     const bad = (pred) => sweep.samples.filter(pred).map((s) => s.w)
     const show = (ws) => (ws.length ? `寬 ${ws.slice(0, 6).join(', ')}${ws.length > 6 ? ` …共 ${ws.length} 格` : ''}` : '')
     const floorBad = bad((s) => s.titleWidth < floor - 0.5)
@@ -142,7 +168,7 @@ export function judgeNarrow(sweeps, { floor }) {
     const squeezed = []
     for (const s of sweep.samples) for (const b of s.buttons ?? []) if (b.width < natural.get(b.key) - 0.5 || b.sw > b.cw + 0.5) squeezed.push(`${s.w}:${b.key} ${b.width.toFixed(1)}/${natural.get(b.key).toFixed(1)}${b.sw > b.cw + 0.5 ? ` 內容 ${b.sw}>${b.cw}` : ''}`)
     check(`NW10-no-squeeze@${tag}`, squeezed.length === 0 && natural.size > 0, squeezed.length ? `被擠窄:${squeezed.slice(0, 4).join(';')}${squeezed.length > 4 ? ` …共 ${squeezed.length} 次` : ''}` : `${natural.size} 顆按鈕`)
-    if (sweep.kind === 'product') continue
+    if (sweep.kind) continue
     const orderBad = bad((s) => stageOf(s) === 'invalid')
     check(`NW3-order@${tag}`, orderBad.length === 0, orderBad.length ? `階梯順序錯(例:分段還在、新事件先收):${show(orderBad)}` : '')
     const req = requiredWidths(sweep.samples, { floor, loose: sweep.loose, gap: sweep.gap })
@@ -173,6 +199,52 @@ export function judgeNarrow(sweeps, { floor }) {
 
 /** 一趟縮放走到的階(儀器:四階都要走到,否則範圍不對 / 量不到) */
 export const stagesReached = (samples) => new Set(samples.map(stageOf))
+
+/**
+ * 一趟由寬到窄的縮放裡,三樣東西各自第一次「收」的那一格(view = 檢視切換換成下拉鈕、item = 產品項離開列、create = 新增收起),
+ * 依先後排出順序;收了之後又回到列上的(同一趟只縮不放)記在 flips。
+ */
+export function collapseOrder(samples) {
+  const keys = { view: (s) => s.menu, item: (s) => !s.itemVisible, create: (s) => !s.createVisible }
+  const first = {}
+  const flips = []
+  for (const [key, collapsed] of Object.entries(keys)) {
+    const at = samples.findIndex(collapsed)
+    if (at === -1) continue
+    first[key] = at
+    const back = samples.slice(at).filter((s) => !collapsed(s)).map((s) => s.w)
+    if (back.length) flips.push(`${key} 收了又回來:寬 ${back.slice(0, 4).join(', ')}`)
+  }
+  const order = Object.keys(first).sort((a, b) => first[a] - first[b] || a.localeCompare(b))
+  const ties = order.filter((k, i) => i > 0 && first[k] === first[order[i - 1]])
+  return { order, flips, ties, widthAt: Object.fromEntries(Object.entries(first).map(([k, i]) => [k, samples[i].w])) }
+}
+
+/**
+ * 產品自己組的兩則(PO1 / PR1;純函式):sweeps 裡 kind = 'product'(範例)與 'priority'(篩選 priority 換成 2)各一趟由寬到窄。
+ * 期望的先後寫死在 PRODUCT_KINDS(由範例寫的 priority 推得),不從元件讀。
+ */
+export function judgeProductCollapse(sweeps) {
+  const results = []
+  const check = (id, ok, detail = '') => results.push({ id, ok: Boolean(ok), detail })
+  const got = {}
+  for (const [kind, { order: expected }] of Object.entries(PRODUCT_KINDS)) {
+    const sweep = sweeps.find((s) => s.kind === kind && s.dir === 'shrink')
+    if (!sweep) continue
+    const o = collapseOrder(sweep.samples)
+    got[kind] = o
+    const ok = JSON.stringify(o.order) === JSON.stringify(expected) && o.flips.length === 0 && o.ties.length === 0
+    const detail = `收的先後 ${o.order.join(' → ') || '(沒有收)'}(應為 ${expected.join(' → ')};各自開始收的寬 ${Object.entries(o.widthAt).map(([k, w]) => `${k} ${w}`).join(' / ')})${o.flips.length ? `;${o.flips.join(';')}` : ''}${o.ties.length ? `;同一格同時收:${o.ties.join(', ')}` : ''}`
+    check(kind === 'product' ? 'PO1-order 篩選比新增先收、收了不回到列上' : 'PR1-priority 篩選 priority 換成 2 → 新增先收、篩選後收', ok, detail)
+    const moreBad = sweep.samples.filter((s) => s.moreCount !== 1 || !s.moreVisible).map((s) => `${s.w}:${s.moreCount}${s.moreVisible ? '' : '(看不見)'}`)
+    check(`PO1-single 工具列只有一顆「…」且常駐@${kind}`, moreBad.length === 0, moreBad.length ? `寬:顆數 ${moreBad.slice(0, 6).join(', ')}${moreBad.length > 6 ? ` …共 ${moreBad.length} 格` : ''}` : `${sweep.samples.length} 格`)
+  }
+  if (got.product && got.priority) {
+    const same = JSON.stringify(got.product.order) === JSON.stringify(got.priority.order)
+    check('PR1-changed 換了 priority 收的先後跟著變', !same, `範例 ${got.product.order.join(' → ')} / 量測頁 ${got.priority.order.join(' → ')}`)
+  }
+  return results
+}
 
 // ── 瀏覽器 ────────────────────────────────────────────────────────────────────────────────
 
@@ -209,12 +281,14 @@ const readToolbar = () => {
 }
 
 /** 在頁面裡逐 1px 縮放行事曆根節點寬、每一格等到工具列靜止再量(整趟在一次 evaluate 裡,不來回) */
-const sweepInPage = async ({ from, to }) => {
+const sweepInPage = async ({ from, to, createText }) => {
   const bar = document.querySelector('[data-calendar-toolbar]')
   const root = bar?.parentElement
   if (!bar || !root) return null
   const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-  const createBtn = () => [...bar.children].find((el) => el.tagName === 'BUTTON' && el.textContent?.trim() === '新事件')
+  const createBtn = () => [...bar.children].find((el) => el.tagName === 'BUTTON' && el.textContent?.trim() === createText)
+  // 產品項在不在列上:量畫不畫得出來(display 與盒子),不看 hidden 屬性 —— 屬性在、樣式把它蓋掉時仍在列上(M37;對照組「收起的產品項仍留在列上」)
+  const onRow = (el) => Boolean(el) && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0
   const read = () => {
     const cs = getComputedStyle(bar)
     const box = bar.getBoundingClientRect()
@@ -238,6 +312,8 @@ const sweepInPage = async ({ from, to }) => {
       titleGap: title && next ? next.getBoundingClientRect().left - title.getBoundingClientRect().right : null,
       lastRight: Math.max(...visible.map((el) => el.getBoundingClientRect().right)),
       segmented: shown(seg), menu: shown(menu), createVisible: shown(create), moreVisible: shown(more),
+      itemVisible: onRow(bar.querySelector(':scope > [data-calendar-toolbar-item]')),
+      moreCount: bar.querySelectorAll('[data-calendar-toolbar-more]').length,
       overflowing: bar.hasAttribute('data-overflowing'),
       navW: w(nav), segW: w(seg), menuW: w(menu), createW: w(create), moreW: w(more),
       // NW10:每一顆看得見的按鈕(標題除外;導覽區與分段裡的也算)寬與內容是否超出 —— 整排有沒有溢出是代理(按鈕能被擠時整排永不溢出,M37)
@@ -245,7 +321,7 @@ const sweepInPage = async ({ from, to }) => {
         .map((b) => ({ key: `${b.getAttribute('aria-label') ?? b.textContent?.trim()}${b.hasAttribute('data-calendar-view-menu') ? '#menu' : ''}`, width: b.getBoundingClientRect().width, sw: b.scrollWidth, cw: b.clientWidth })),
     }
   }
-  const sig = (s) => [s.segmented, s.menu, s.createVisible, s.moreVisible, s.overflowing, s.titleWidth.toFixed(1), s.lastRight.toFixed(1)].join('|')
+  const sig = (s) => [s.segmented, s.menu, s.createVisible, s.moreVisible, s.itemVisible, s.moreCount, s.overflowing, s.titleWidth.toFixed(1), s.lastRight.toFixed(1)].join('|')
   const out = []
   const step = from > to ? -1 : 1
   root.style.flex = 'none'
@@ -282,7 +358,7 @@ async function main() {
 
   async function open(page, id, { density = 'md', mutant = null } = {}) {
     await openStory(page, storyUrl(id), {
-      waitFor: id === STORY_PRODUCT
+      waitFor: Object.values(PRODUCT_KINDS).some((k) => k.story === id)
         ? () => !!document.querySelector('[data-calendar-toolbar] [data-calendar-title]') && !!document.querySelector('[role="grid"]')
         : () => !!document.querySelector('[data-calendar-toolbar] [role="group"]') && !!document.querySelector('[role="grid"]'),
       settleFrames: 5, notFound: server.notFound,
@@ -305,16 +381,20 @@ async function main() {
   }
 
   async function sweep(page, { density, title, dir, mutant = null, kind = 'default' }) {
-    await open(page, kind === 'product' ? STORY_PRODUCT : STORY_DEFAULT, { density, mutant })
+    const product = PRODUCT_KINDS[kind]
+    await open(page, product ? product.story : STORY_DEFAULT, { density, mutant })
     if (title === 'cross') await toCrossMonth(page)
     const [from, to] = dir === 'shrink' ? [SWEEP_WIDE, SWEEP_NARROW] : [SWEEP_NARROW, SWEEP_WIDE]
-    const got = await page.evaluate(sweepInPage, { from, to })
+    const got = await page.evaluate(sweepInPage, { from, to, createText: product ? PRODUCT_CREATE : '新事件' })
     if (!got) throw new StoryRenderInstrumentError({ storyId: STORY_DEFAULT, kind: 'probe', reason: `量不到工具列(${density}/${title}/${dir})` })
     const reached = stagesReached(got.samples)
-    if (kind === 'product') {
-      // 這一則沒有會收的零件:要走到「標題縮到下限仍放不下 → data-overflowing」那一態,NW1 / NW2 / NW10 才量得到最擠的時候。
+    if (product) {
+      // 要走到「能收的都收了仍放不下 → data-overflowing」那一態,NW1 / NW2 / NW10 才量得到最擠的時候、PO1 / PR1 才看得到三樣都收。
       // 對照組不判這一條(同下方預設那一趟的 `&& !mutant`):「拿掉 shrink-0」時按鈕被擠、縮到最窄(SWEEP_NARROW)都不溢出(2026-12-05 實跑)—— 那正是要 NW10 點名的,不是儀器失效
-      if (!mutant && !got.samples.some((s) => s.overflowing)) throw new StoryRenderInstrumentError({ storyId: STORY_PRODUCT, kind: 'probe', reason: `縮放 ${from}→${to} 沒走到 data-overflowing 那一態` })
+      if (!mutant && !got.samples.some((s) => s.overflowing)) throw new StoryRenderInstrumentError({ storyId: product.story, kind: 'probe', reason: `縮放 ${from}→${to} 沒走到 data-overflowing 那一態` })
+      // 產品項與新增在最寬那一格都量得到(量不到 = 範例沒畫出來 / 選擇器錯,不是「已收」)
+      const widest = got.samples[dir === 'shrink' ? 0 : got.samples.length - 1]
+      if (!widest?.itemVisible || !widest?.createVisible) throw new StoryRenderInstrumentError({ storyId: product.story, kind: 'probe', reason: `最寬那一格量不到產品項或「${PRODUCT_CREATE}」(產品項 ${widest?.itemVisible}、新增 ${widest?.createVisible})` })
       return { density, title, dir, kind, ...got }
     }
     if (![0, 1, 2, 3].every((k) => reached.has(k)) && !mutant) {
@@ -356,6 +436,48 @@ async function main() {
     return results
   }
 
+  /**
+   * PO1-menu:由範例那一趟實量的寬挑兩個寬 —— 篩選收起、新增還在(兩者開始收的寬中間)與兩者都收起(新增開始收的寬再窄 20、但不到最窄),
+   * 點開「…」讀選單(項目字與分隔線,照畫面順序);第一個寬另開篩選的子選單,看得到同一份選項。
+   */
+  async function checkProductMenu(page, productSweep, mutant) {
+    const results = []
+    const check = (id, ok, detail = '') => results.push({ id, ok: Boolean(ok), detail })
+    const { widthAt } = collapseOrder(productSweep.samples)
+    if (!(widthAt.item > 0 && widthAt.create > 0)) { check('PO1-menu 量得到篩選與新增各自收起的寬', false, JSON.stringify(widthAt)); return results }
+    const readMenu = () => [...document.querySelectorAll('[role="menu"]')].at(0)
+      ? [...document.querySelector('[role="menu"]').querySelectorAll('[role="menuitem"], [role="separator"]')].map((el) => (el.getAttribute('role') === 'separator' ? '—' : el.textContent?.trim() ?? ''))
+      : null
+    const cases = [
+      { w: Math.floor((widthAt.item + widthAt.create) / 2), expect: [...PRODUCT_FIXED, '—', PRODUCT_ITEM], sub: true },
+      { w: Math.max(SWEEP_NARROW, widthAt.create - 20), expect: [...PRODUCT_FIXED, '—', PRODUCT_ITEM, PRODUCT_CREATE], sub: false },
+    ]
+    for (const c of cases) {
+      await open(page, STORY_PRODUCT)
+      await page.evaluate(setWidthInPage, c.w)
+      const more = page.locator('[data-calendar-toolbar] [data-calendar-toolbar-more]')
+      await more.click()
+      await page.waitForSelector('[role="menu"] [role="menuitem"]', { timeout: 5000 })
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      if (mutant?.moreDom) await page.evaluate(mutant.moreDom, PRODUCT_ITEM)
+      const items = await page.evaluate(readMenu)
+      let subDetail = ''
+      let subOk = true
+      if (c.sub && items?.includes(PRODUCT_ITEM)) {
+        await page.getByRole('menuitem', { name: PRODUCT_ITEM }).focus()
+        await page.keyboard.press('ArrowRight')
+        subOk = Boolean(await page.waitForFunction((name) => [...document.querySelectorAll('[role="menuitemcheckbox"]')].some((el) => el.textContent?.trim() === name), PRODUCT_ITEM_OPTION, { timeout: 3000 }).catch(() => null))
+        subDetail = `;子選單${subOk ? `有「${PRODUCT_ITEM_OPTION}」` : `沒有「${PRODUCT_ITEM_OPTION}」`}`
+        await page.keyboard.press('Escape')
+      }
+      await page.keyboard.press('Escape')
+      check(`PO1-menu 寬 ${c.w}「…」= 固定項目 → 分隔線 → 收起的項目(照列上的先後)`,
+        JSON.stringify(items) === JSON.stringify(c.expect) && subOk,
+        `實得 ${items ? items.join(' / ') : '(選單沒開)'};應為 ${c.expect.join(' / ')}${subDetail}`)
+    }
+    return results
+  }
+
   /** NW11:鍵盤焦點來回。等「條件成立」而不是固定睡(M32 第四問):每一步最多等 3 秒,等不到就照當下的焦點判 */
   async function measureFocusRoundtrip(page, req) {
     const describe = () => {
@@ -392,7 +514,7 @@ async function main() {
     const results = []
     const check = (id, ok, detail = '') => results.push({ id, ok: Boolean(ok), detail })
     let sweeps = []
-    if (!mutant || (!mutant.narrow && !mutant.menus)) {
+    if (!mutant || (!mutant.narrow && !mutant.menus && !mutant.product && !mutant.productMenu)) {
       const def = await measure(page, STORY_DEFAULT, mutant)
       const composed = await measure(page, STORY_COMPOSED, null)
       if (!def || !composed) throw new StoryRenderInstrumentError({ storyId: def ? STORY_COMPOSED : STORY_DEFAULT, kind: 'probe', reason: `量不到工具列或格子區(預設 ${Boolean(def)}、零件組 ${Boolean(composed)})` })
@@ -417,13 +539,22 @@ async function main() {
       }
       sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'grow' }))
       sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', kind: 'product' }))
+      sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', kind: 'priority' }))
+    } else if (mutant.product) {
+      for (const kind of Object.keys(PRODUCT_KINDS)) sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', mutant, kind }))
     } else if (mutant.narrow) {
       sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', mutant }))
       if (mutant.expect.includes('NW10')) sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', mutant, kind: 'product' }))
     }
     results.push(...judgeNarrow(sweeps, { floor: FLOOR }))
+    if (!mutant || mutant.product) results.push(...judgeProductCollapse(sweeps))
+    if (!mutant || mutant.productMenu) {
+      const productSweep = sweeps.find((s) => s.kind === 'product') ?? runOnce.baseProductSweep
+      if (!productSweep) throw new StoryRenderInstrumentError({ storyId: STORY_PRODUCT, kind: 'probe', reason: '沒有產品那一趟的量測,選不出「…」的檢查寬' })
+      results.push(...await checkProductMenu(page, productSweep, mutant))
+    }
     if (!mutant || mutant.menus) {
-      const base = sweeps.find((s) => s.kind !== 'product' && s.density === 'md' && s.title === 'same' && s.dir === 'shrink') ?? runOnce.baseSweep
+      const base = sweeps.find((s) => !s.kind && s.density === 'md' && s.title === 'same' && s.dir === 'shrink') ?? runOnce.baseSweep
       const req = base && requiredWidths(base.samples, { floor: FLOOR, loose: base.loose, gap: base.gap })
       if (!req) throw new StoryRenderInstrumentError({ storyId: STORY_DEFAULT, kind: 'probe', reason: '量不到各階零件寬,無法選下拉 / 「…」的檢查寬' })
       results.push(...await checkMenus(page, req, mutant))
@@ -432,14 +563,15 @@ async function main() {
         results.push(judgeFocusRoundtrip(runOnce.focusRoundtrip))
       }
     }
-    if (!mutant) runOnce.baseSweep = sweeps.find((s) => s.kind !== 'product' && s.density === 'md' && s.title === 'same' && s.dir === 'shrink')
+    if (!mutant) runOnce.baseSweep = sweeps.find((s) => !s.kind && s.density === 'md' && s.title === 'same' && s.dir === 'shrink')
+    if (!mutant) runOnce.baseProductSweep = sweeps.find((s) => s.kind === 'product')
     return { results, sweeps }
   }
 
   /** 判定表:拿正式量到的資料改一格,證明 NW3 / NW4 / NW5 會紅(純函式,不開瀏覽器) */
   function judgeTable(sweeps) {
     const clone = (x) => JSON.parse(JSON.stringify(x))
-    const base = sweeps.find((s) => s.kind !== 'product' && s.density === 'md' && s.title === 'same' && s.dir === 'shrink')
+    const base = sweeps.find((s) => !s.kind && s.density === 'md' && s.title === 'same' && s.dir === 'shrink')
     const at = (sweep, stage) => sweep.samples.find((s) => stageOf(s) === stage)
     const rows = []
     {
@@ -456,8 +588,24 @@ async function main() {
       const x = at(grow, 2); Object.assign(x, { createVisible: true, moreVisible: false })
       rows.push({ name: '判定表:放寬回來同寬時停在不同階', sweeps: [shrink, grow], expect: 'NW5' })
     }
+    // 產品自己組(PO1 / PR1):拿兩則實量的那一趟改
+    const product = sweeps.find((s) => s.kind === 'product')
+    const priority = sweeps.find((s) => s.kind === 'priority')
+    {
+      const p = clone(product); const q = clone(product); q.kind = 'priority'
+      rows.push({ name: '判定表:改了 priority 收的順序沒跟著變', sweeps: [p, q], expect: 'PR1', judge: judgeProductCollapse })
+    }
+    {
+      const p = clone(priority); p.kind = 'product'; const q = clone(priority)
+      rows.push({ name: '判定表:篩選比新增晚收(範例的先後反了)', sweeps: [p, q], expect: 'PO1-order', judge: judgeProductCollapse })
+    }
+    {
+      const p = clone(product); const q = clone(priority)
+      const x = p.samples.find((s) => !s.createVisible); x.moreCount = 2
+      rows.push({ name: '判定表:新增收起時同時兩顆「…」', sweeps: [p, q], expect: 'PO1-single', judge: judgeProductCollapse })
+    }
     const judged = rows.map((row) => {
-      const red = judgeNarrow(row.sweeps, { floor: FLOOR }).filter((r) => !r.ok).map((r) => r.id)
+      const red = (row.judge ? row.judge(row.sweeps) : judgeNarrow(row.sweeps, { floor: FLOOR })).filter((r) => !r.ok).map((r) => r.id)
       return { name: row.name, expect: [row.expect], caught: red.some((id) => id.startsWith(row.expect)), red }
     })
     {

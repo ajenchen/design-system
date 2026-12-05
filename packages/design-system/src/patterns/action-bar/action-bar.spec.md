@@ -495,6 +495,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - `alert.spec.md`
 - `bulk-action-bar.spec.md`
 - `button.spec.md`
+- `calendar-parts.spec.md`
 - `calendar.spec.md`
 - `coachmark.spec.md`
 - `data-table.spec.md`

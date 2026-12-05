@@ -16,6 +16,9 @@
  *   CalendarCreateButton 新事件(primary sm + Plus;按了呼叫 Calendar 的 onCreateEvent;頁面明示 hideCreate 時不畫;最窄時收進工具列末端的「…」)
  * 窄寬(2026-12-04 D14 / BL-183 延伸;calendar.spec.md「工具列」窄寬那條):工具列容器是 useOverflowCollapse 的容器(calendar.tsx),
  * 標題縮到下限 → 檢視切換換成下拉鈕 → 「新事件」收進末端「…」(calendar-toolbar-overflow.tsx,@internal)→ 仍放不下 = 工具列帶 data-overflowing、交給產品。
+ * 誰先收由產品定(2026-12-05 第 12 項;calendar-parts.spec.md「工具列」「窄寬時誰先收」):
+ *   CalendarViewSwitch / CalendarCreateButton 的 priority(預設 0 / 1)、CalendarToolbarItem 包住產品自己的按鈕一起收(priority 必填、收起時在「…」顯示 menuItem)、
+ *   CalendarOverflowMenu 末端「…」(產品固定項目 + 收起的項目;放了它 Calendar 不接自己的,一列只有一顆)。
  * 預設排法(不傳 `toolbar`)= calendar.tsx 的 `CalendarDefaultToolbarContent`(不匯出):左〔‹〕〔今天〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
  * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)—— 與拆零件前同一份 DOM(閘 scripts/calendar-toolbar-parts-invariant.mjs)。
  * 產品傳 `toolbar` 就整列換成產品組的內容(放在同一個工具列容器裡:一列 sm、子項 gap-2、貼邊時左右 loose —— 容器與間距照舊由 Calendar 給,不另訂排法)。
@@ -43,7 +46,15 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 
 // 零件讀的那一份(期間、檢視、字串、「新事件」)與 `views` 的展開住 ./calendar-toolbar-context.ts(@internal,不從 index 匯出)
-import { TOOLBAR_ITEM_NO_SHRINK, useCalendarToolbar, type CalendarView } from './calendar-toolbar-context'
+import {
+  DEFAULT_CREATE_PRIORITY,
+  DEFAULT_VIEW_SWITCH_PRIORITY,
+  TOOLBAR_ITEM_NO_SHRINK,
+  useCalendarToolbar,
+  type CalendarView,
+} from './calendar-toolbar-context'
+// 末端「…」的實作(產品放的與 Calendar 自己接上的同一份;@internal)
+import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
 
 /**
  * 導覽區:把上一段 / 今天 / 下一段包成 `<nav aria-label>`(calendar.spec.md「A11y 預設」第一條)。名稱跟著檢視換
@@ -118,8 +129,17 @@ export function CalendarTitle() {
  * https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/SegmentedControl/SegmentedControl.tsx#L159-L172);Spectrum「the selected item is displayed inside the menu button when collapsed」
  * (https://react-spectrum.adobe.com/react-spectrum/ActionGroup.html)。讀屏名稱照 Primer 的「目前值, 控件名」順序(`labels.viewSwitchMenu`)。
  */
-export function CalendarViewSwitch() {
-  const { view, viewOptions, viewNames, viewSwitchName, viewSwitchMenuName, onViewChange, registerViewSwitch, viewSwitchAsMenu } = useCalendarToolbar('CalendarViewSwitch')
+export interface CalendarViewSwitchProps {
+  /**
+   * 窄寬時換成下拉鈕的先後:數字越大越晚換(同 `useOverflowCollapse` 的 `priority`;與「新事件」、`CalendarToolbarItem` 排在同一列)。
+   * 不傳 = 0(= 2026-12-05 前的寫死值,畫面不變)。只決定先後 —— 這一顆只會換成下拉鈕,**永遠不進「…」**(action-bar.spec.md 第七節「列裡有單選分段時」)。
+   */
+  priority?: number
+}
+
+export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: CalendarViewSwitchProps = {}) {
+  const { view, viewOptions, viewNames, viewSwitchName, viewSwitchMenuName, onViewChange, registerViewSwitch: register, viewSwitchAsMenu } = useCalendarToolbar('CalendarViewSwitch')
+  const registerViewSwitch = register(priority)
   if (viewOptions.length <= 1) return null
   if (viewSwitchAsMenu) {
     return (
@@ -165,8 +185,18 @@ export function CalendarViewSwitch() {
  * 產品要「新增 ▾」選單(先選種類:活動 / 任務…)就明示 `hideCreate`、在自己組的工具列裡放開選單的按鈕
  * (BL-127:user 2026-12-01「若可以客製化，我們就是提供一個一組最通用的工具按鈕 然後消費者可以自行增刪改」)。
  */
-export function CalendarCreateButton() {
-  const { createLabel, create, registerCreate } = useCalendarToolbar('CalendarCreateButton')
+export interface CalendarCreateButtonProps {
+  /**
+   * 窄寬時收進「…」的先後:數字越大越晚收(同 `useOverflowCollapse` 的 `priority`)。不傳 = 1(= 2026-12-05 前的寫死值,畫面不變)。
+   * 它是工具列的主按鈕:預設值高於其他零件的預設(檢視切換 0),所以預設排法裡它最晚收 =「主按鈕最後保留 label」
+   *(action-bar.spec.md 第七節「末端溢出的操作列」第 3 條)。數字直接比、不另設硬規則:誰先收由消費端決定(同檔「量法」段「誰先收、誰當群組代表由消費端決定」)。
+   */
+  priority?: number
+}
+
+export function CalendarCreateButton({ priority = DEFAULT_CREATE_PRIORITY }: CalendarCreateButtonProps = {}) {
+  const { createLabel, create, registerCreate: register } = useCalendarToolbar('CalendarCreateButton')
+  const registerCreate = register(priority)
   if (create === 'hidden') {
     if (process.env.NODE_ENV !== 'production') {
       console.warn('[Calendar] 傳了 hideCreate(新增入口由頁面提供)又在 toolbar 裡放 <CalendarCreateButton>:這一顆不畫。')
@@ -174,10 +204,77 @@ export function CalendarCreateButton() {
     return null
   }
   // 窄寬(action-bar.spec.md 第七節第 3 條「主按鈕最後保留 label」):它是工具列的主按鈕 —— 保留字、不收成圖示,
-  // 檢視切換換成下拉鈕之後仍放不下才收進工具列末端的「…」(calendar.tsx 註冊:priority 最高、不給 iconOnlyFallback)
+  // 檢視切換換成下拉鈕之後仍放不下才收進工具列末端的「…」(不給 iconOnlyFallback;預設 priority 1 = 預設排法裡最晚收的)
   return (
     <Button ref={registerCreate} variant="primary" size="sm" startIcon={Plus} onClick={create.onClick} className={TOOLBAR_ITEM_NO_SHRINK}>
       {createLabel}
     </Button>
   )
+}
+
+export interface CalendarToolbarItemProps {
+  /**
+   * 窄寬時收進「…」的先後:數字越大越晚收(同 `useOverflowCollapse` 的 `priority`;與檢視切換 0、「新事件」1 排在同一列)。
+   * 必填:不給的話會跟內建的值並列,誰先收說不清。要讓主按鈕「新事件」最後收(action-bar.spec.md 第七節「末端溢出的操作列」第 3 條
+   * 「主按鈕最後保留 label」),給得比它小(它預設 1);產品要改順序就自己給數字(同檔「量法」段:誰先收由消費端決定)。
+   */
+  priority: number
+  /**
+   * 收起時在工具列末端「…」裡顯示的東西,照它在工具列上的位置排在固定項目之後。一般按鈕給 `DropdownMenuItem`(帶同一個圖示與字);
+   * 會開選單的按鈕(例:篩選)給 `DropdownMenuSub`(子選單裡放同一份選項)。
+   */
+  menuItem: React.ReactNode
+  /** 工具列上的那一顆(產品自己的按鈕,或包著它的 `DropdownMenu`) */
+  children: React.ReactNode
+}
+
+/**
+ * 產品自己的項目參與工具列收合(2026-12-05 第 12 項;calendar-parts.spec.md「工具列」):包起來的那一顆放不下時整顆收起、改在末端「…」裡顯示 `menuItem`;
+ * **沒包的產品按鈕永遠不收**(與 2026-12-05 前一樣)。收的先後照 `priority`,與檢視切換、「新事件」同一列排(useOverflowCollapse)。
+ * 外面多一層 `<div>`:hook 要量得到寬、收起時寫 `hidden` 的元素(包著 `DropdownMenu` 的按鈕時,DropdownMenu 本身不畫 DOM、拿不到 ref)【AI 推導】;
+ * 只有收合用,不加間距(間距照舊由工具列 gap-2 給)、不縮(hook 也會寫 flex-shrink 0)。
+ * 世界級:Fluent UI `OverflowItem` 的 `priority`「A higher priority means the item overflows later.」
+ * (https://raw.githubusercontent.com/microsoft/fluentui/aab8a8e024f5737d9de74b96777f6b5f7d0213bb/packages/react-components/react-overflow/library/src/components/OverflowItem/OverflowItem.types.ts);
+ * Carbon `PageHeaderContentPageActionItem` 每一項同時給按鈕 `body` 與選單項 `menuItem`
+ * (https://raw.githubusercontent.com/carbon-design-system/carbon/86071e15ded0f81d21bb26d59de13da1e663098c/packages/react/src/components/PageHeader/PageHeaderContentPageActions.tsx)。
+ */
+export function CalendarToolbarItem({ priority, menuItem, children }: CalendarToolbarItemProps) {
+  const { allocateToolbarItemIndex, registerToolbarItem, toolbarItems } = useCalendarToolbar('CalendarToolbarItem')
+  const [index] = React.useState(allocateToolbarItemIndex)
+  const register = registerToolbarItem(index, priority)
+  const elRef = React.useRef<HTMLDivElement | null>(null)
+  const ref = React.useCallback((el: HTMLDivElement | null) => {
+    elRef.current = el
+    register(el)
+  }, [register])
+  // 每次畫完把最新的 menuItem 交給「…」(選單開著時通知它重畫:例 篩選打勾,子選單裡的勾跟著變);卸下時拿掉
+  React.useLayoutEffect(() => {
+    toolbarItems.entries.set(index, { el: elRef.current, menuItem })
+    for (const notify of toolbarItems.listeners) notify()
+    return () => { toolbarItems.entries.delete(index) }
+  })
+  return (
+    <div ref={ref} data-calendar-toolbar-item="" className={`flex ${TOOLBAR_ITEM_NO_SHRINK}`}>
+      {children}
+    </div>
+  )
+}
+
+export interface CalendarOverflowMenuProps {
+  /**
+   * 產品固定放在「…」裡的項目(`DropdownMenuItem` / `DropdownMenuSub`…,例:匯出、行事曆設定)。給了 = 「…」**常駐**,
+   * 收起的項目(「新事件」、`CalendarToolbarItem`)接在後面、中間一條分隔線;不給 = 只有收了東西才出現(同沒放這一顆時 Calendar 自己接上的)。
+   */
+  children?: React.ReactNode
+}
+
+/**
+ * 工具列末端的「…」(2026-12-05 第 12 項;action-bar.spec.md 第六節「末端溢出」:一個溢出按鈕,在操作列絕對末端)。放在 `toolbar` 的最後。
+ * 一列只有一顆:放了這一顆,Calendar 就不接自己的那一顆 —— 產品不必再畫自己的「更多」,窄寬也不會出現兩顆(BL-244)。
+ * 有固定項目時常駐 = hook `registerTrigger(group, { pinned: true })`(action-bar.spec.md:368「永久的」溢出)。
+ * 圖示 `MoreVertical`、讀屏名稱 `labels.toolbarMore`,由 Calendar 給(ui-development.md「Icon canonical」Overflow)。
+ * 命名:同 Tabs 的 `TabsOverflowMenu`(tabs.tsx)。
+ */
+export function CalendarOverflowMenu({ children }: CalendarOverflowMenuProps) {
+  return <CalendarToolbarOverflowMenu owner="product">{children}</CalendarToolbarOverflowMenu>
 }

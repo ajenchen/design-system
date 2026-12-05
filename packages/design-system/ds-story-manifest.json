@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-04T01:29:11.295Z"
+    "generatedAt": "2026-12-05T01:17:17.946Z"
   },
   "components": {
     "accordion": {
@@ -355,6 +355,7 @@
           "design-system-components-calendar-展示--create-from-page-header",
           "design-system-components-calendar-展示--tasks-and-meetings-mixed-detail",
           "design-system-components-calendar-展示--product-composed-toolbar",
+          "design-system-components-calendar-展示--product-composed-toolbar-priority-probe",
           "design-system-components-calendar-展示--workspace-event-sources",
           "design-system-components-calendar-展示--sidebar-date-navigator-and-sources",
           "design-system-components-calendar-展示--add-event-source-dialog-open-probe",
@@ -2037,5 +2038,5 @@
     }
   },
   "totalComponents": 68,
-  "totalStories": 1159
+  "totalStories": 1160
 }
