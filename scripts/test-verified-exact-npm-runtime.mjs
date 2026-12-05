@@ -16,7 +16,7 @@ import {
 } from 'node:fs'
 import https, { createServer as createHttpsServer } from 'node:https'
 import tls from 'node:tls'
-import { createRequire, syncBuiltinESMExports } from 'node:module'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -859,13 +859,15 @@ test('npm reads the forwarded proxy only from the environment, including the TUF
   assert.equal(existsSync(join(npmRoot, 'node_modules/make-fetch-happen/node_modules/@npmcli/agent')), false, 'make-fetch-happen must use the hoisted @npmcli/agent')
 })
 
-test('npm_config_* is stripped case-insensitively, exactly as the bundled @npmcli/config reads it (BL-225)', () => {
+test('npm_config_* is stripped case-insensitively, exactly as the bundled @npmcli/config reads it (BL-225)', async () => {
   // 對照組直接用 npm 11.19.0 內建的 @npmcli/config 讀「環境變數那一層」:先證明混寫大小寫的名字 npm 真的會讀(威脅是真的),
   // 再證明剝除之後 npm 一個設定都讀不到;也證明剝除沒有多吃 npm 不讀的名字。
-  const npmRequire = createRequire(join(REPOSITORY_ROOT, 'node_modules/npm/package.json'))
-  assert.equal(npmRequire('@npmcli/config/package.json').version, '10.12.0', '@npmcli/config moved — re-read lib/index.js loadEnv before trusting this mirror')
-  const NpmConfig = npmRequire('@npmcli/config')
-  const { definitions, shorthands, flatten } = npmRequire('@npmcli/config/lib/definitions')
+  // 載入用靜態路徑的 import():harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName),
+  // 而 npm 內建的 @npmcli/config 沒有被提升到根 node_modules,只能直接指到 npm 自己的 node_modules。
+  const npmConfigRoot = join(REPOSITORY_ROOT, 'node_modules/npm/node_modules/@npmcli/config')
+  assert.equal(JSON.parse(readFileSync(join(npmConfigRoot, 'package.json'), 'utf8')).version, '10.12.0', '@npmcli/config moved — re-read lib/index.js loadEnv before trusting this mirror')
+  const { default: NpmConfig } = await import('../node_modules/npm/node_modules/@npmcli/config/lib/index.js')
+  const { default: { definitions, shorthands, flatten } } = await import('../node_modules/npm/node_modules/@npmcli/config/lib/definitions/index.js')
   const npmEnvironmentLayer = (env) => {
     const config = new NpmConfig({ definitions, shorthands, flatten, npmPath: join(REPOSITORY_ROOT, 'node_modules/npm'), env, argv: [], cwd: REPOSITORY_ROOT, platform: process.platform, execPath: process.execPath })
     config.loadEnv()

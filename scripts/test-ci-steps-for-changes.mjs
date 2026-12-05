@@ -16,13 +16,13 @@
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
+import yaml from 'yaml'
 import { ciSteps, footprint, footprintHit, globLiteralRegExp, plan } from './ci-steps-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const yaml = createRequire(join(ROOT, 'package.json'))('yaml')
 let passed = 0
 const check = (label, fn) => {
   try {

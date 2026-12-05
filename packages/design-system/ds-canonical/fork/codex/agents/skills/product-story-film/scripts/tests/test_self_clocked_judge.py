@@ -11,7 +11,9 @@ and the read-only judgement of the layout check (check_self_clocked.py --readonl
 (on, on2, off, write) per case: the proof passes only when on = on2 = off file for file, the check ran inside the take,
 the off take ran none, and the writing copy differs from the first check on and never before; each way it can be wrong
 (the check writes, the capture does not repeat itself, no check ran, the off take still checked, the writing copy not
-caught or differing before any check, no frames, a frame missing) must be red.
+caught or differing before any check, no frames, a frame missing) must be red. The one excuse, the video one frame off
+(its seek lock is +/- 1 frame), passes only as exactly that: inside the recorded video box, showing a neighbour frame;
+a picture of no neighbour frame, no box recorded, or a write elsewhere in the same take stay red.
 
 保證: self_clocked.sh 的突變對照組(拿掉 rAF 鎖)真的會被判紅,而且只有在 page.clock 的雙步出現時才算抓到;
       「版面體檢只讀不寫」的判定只在開 = 開 = 關逐檔相同、而寫畫面的突變從第一次體檢起才不同時判過,其餘每一種壞法都判紅
@@ -51,25 +53,34 @@ def write_take(d, positions):
 
 
 RO_FRAMES, RO_CHECKS = 30, [10, 20]
+RO_VIDEO = (60, 38, 32, 16)  # x, y, w, h CSS px at dpr 1: a video whose picture flips every 6 frames (index.html #video)
 
 
-def ro_frame(i, dot):
+def ro_frame(i, dot, video):
     im = Image.new('RGB', (96, 54), (255, 255, 255))
     dr = ImageDraw.Draw(im)
     dr.rectangle([(i * 3) % 90, 20, (i * 3) % 90 + 4, 34], fill=(0, 0, 0))  # something moving, as on index.html
+    vx, vy, vw, vh = RO_VIDEO
+    # video: {frame: -1 / +1} shows that neighbour frame's picture (the seek lock one frame off); {frame: 'grey'} a picture it never has
+    v = video.get(i, 0)
+    g = 120 if v == 'grey' else (40 if ((i + v) // 6) % 2 == 0 else 200)
+    dr.rectangle([vx, vy, vx + vw - 1, vy + vh - 1], fill=(g, g, g))
     if dot:
         dr.rectangle([0, 0, 3, 3], fill=(255, 0, 0))
     return im
 
 
-def ro_take(d, dots=(), n=RO_FRAMES, checks=RO_CHECKS, off=False):
+def ro_take(d, dots=(), n=RO_FRAMES, checks=RO_CHECKS, off=False, video=None, rect=True):
     take = os.path.join(d, 'take_layout_readonly')
     os.makedirs(take, exist_ok=True)
     for i in range(n):
-        ro_frame(i, i in dots).save(os.path.join(take, f'f{i:05d}.jpg'), quality=90)
+        ro_frame(i, i in dots, video or {}).save(os.path.join(take, f'f{i:05d}.jpg'), quality=90)
     lay = {'checks': [], 'findings': [], 'failed': [], 'off': True} if off else \
         {'checks': [{'at': f'm{f}', 'frame': f} for f in checks] + [{'at': 'end', 'frame': n}], 'findings': [], 'failed': []}
-    json.dump({'name': 'take_layout_readonly', 'fps': 60, 'dpr': 1, 'layout': lay}, open(os.path.join(take, 'meta.json'), 'w'))
+    vx, vy, vw, vh = RO_VIDEO
+    rects = {'VIDEO': {'frame': 0, 'x': vx, 'y': vy, 'w': vw, 'h': vh}} if rect else {}
+    json.dump({'name': 'take_layout_readonly', 'fps': 60, 'dpr': 1, 'layout': lay, 'rects': rects},
+              open(os.path.join(take, 'meta.json'), 'w'))
     return take
 
 
@@ -86,6 +97,13 @@ def readonly_cases(out):
         'the writing copy differs before any check': ({'write': {'dots': range(5, RO_FRAMES)}}, 1),
         'no frames': ({'on': {'n': 0}, 'on2': {'n': 0}, 'off': {'n': 0}, 'write': {'n': 0}}, 1),
         'a frame missing': ({'off': {'n': RO_FRAMES - 1}}, 1),
+        # the video one frame off (CI run 47570298403, frame 76): excused only as exactly that, and only with its box recorded
+        'the video one frame off in on2': ({'on2': {'video': {6: -1}}}, 0),
+        'the video one frame off in off': ({'off': {'video': {12: -1}}}, 0),
+        'the video box shows a picture of no neighbour frame': ({'on2': {'video': {3: 'grey'}}}, 1),
+        'the video one frame off with no box recorded': ({k: {'rect': False} for k in ('on', 'on2', 'off', 'write')}
+                                                         | {'on2': {'rect': False, 'video': {6: -1}}}, 1),
+        'the video one frame off and the check writes': ({'off': {'video': {12: -1}, 'dots': [14]}}, 1),
     }
     bad = 0
     for name, (over, want) in cases.items():

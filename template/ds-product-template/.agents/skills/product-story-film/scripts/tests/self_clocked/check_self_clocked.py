@@ -325,11 +325,57 @@ def frame_files(take):
     return sorted(glob.glob(os.path.join(take, 'f*.jpg')))
 
 
-def differing(a, b):
-    """Indices of the frames whose files are not byte for byte the same (cmp), and the two frame counts."""
+# a change inside a box moves the JPEG blocks it touches: up to one 4:2:0 MCU (16 device px) outside the box
+JPEG_MCU = 16
+# "the other take's neighbour frame": the video's mean grey within this many levels (its two pictures are 40+ apart)
+VIDEO_SAME_GREY = 3
+
+
+def video_boxes(meta):
+    """The video's rectangle in device px as the take recorded it (c.rect('VIDEO', ...)): exact, and with one JPEG MCU
+    around it. None when the take recorded none: then nothing is excused."""
+    r = meta.get('rects', {}).get('VIDEO')
+    if not r:
+        return None
+    k = meta['dpr']
+    exact = tuple(int(round(v * k)) for v in (r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h']))
+    return exact, (exact[0] - JPEG_MCU, exact[1] - JPEG_MCU, exact[2] + JPEG_MCU, exact[3] + JPEG_MCU)
+
+
+def video_grey(path, exact):
+    with Image.open(path) as im:
+        return float(grey(np.asarray(im.convert('RGB').crop(exact), np.float32)).mean())
+
+
+def video_frame_off(fa, fb, i, boxes):
+    """True only when frames i of the two takes differ inside the video's box and nowhere else, and each one's video
+    shows the other take's frame i - 1 or i + 1: the video one frame off. capture.cjs locks the video by seeking it and
+    that lock is good to +/- 1 frame (the fixed take's own judgement allows 30 +/- 1, and showed 29 / 31 in CI run
+    47570298403); a byte-for-byte proof over a page with the video on it is red on that alone, without the check doing
+    anything. Any other difference, or one inside the box that is not a neighbour frame, stays a difference."""
+    exact, loose = boxes
+    with Image.open(fa[i]) as a, Image.open(fb[i]) as b:
+        if a.size != b.size:
+            return False
+        d = np.nonzero(np.abs(np.asarray(a.convert('RGB'), np.int16) - np.asarray(b.convert('RGB'), np.int16)).max(2))
+    ys, xs = d
+    if not len(xs) or xs.min() < loose[0] or ys.min() < loose[1] or xs.max() >= loose[2] or ys.max() >= loose[3]:
+        return False
+    for this, other in ((fa, fb), (fb, fa)):
+        g = video_grey(this[i], exact)
+        near = [video_grey(other[j], exact) for j in (i - 1, i + 1) if 0 <= j < len(other)]
+        if not any(abs(g - n) <= VIDEO_SAME_GREY for n in near):
+            return False
+    return True
+
+
+def differing(a, b, boxes=None):
+    """Indices of the frames whose files are not byte for byte the same (cmp) and are not the video one frame off
+    (video_frame_off, only when the take recorded the video's box), those that are, and the two frame counts."""
     fa, fb = frame_files(a), frame_files(b)
     diff = [i for i, (x, y) in enumerate(zip(fa, fb)) if os.path.basename(x) != os.path.basename(y) or open(x, 'rb').read() != open(y, 'rb').read()]
-    return diff, len(fa), len(fb)
+    off = [i for i in diff if boxes and video_frame_off(fa, fb, i, boxes)]
+    return [i for i in diff if i not in off], off, len(fa), len(fb)
 
 
 def readonly(on, on2, off, write):
@@ -355,16 +401,21 @@ def readonly(on, on2, off, write):
     off_lay = metas['off'].get('layout', {})
     report('ok' if off_lay.get('off') and not off_lay.get('checks') else 'FAIL',
            f'read only: the CAPTURE_LAYOUT=0 capture ran no check (off: {bool(off_lay.get("off"))}, checks: {len(off_lay.get("checks", []))})')
-    d, a, b = differing(on, on2)
+    boxes = video_boxes(metas['on'])
+    d, v, a, b = differing(on, on2, boxes)
     report('ok' if not d and a == b else 'FAIL',
            f'read only: two captures with the check on are the same file for file ({a} and {b} frames, {len(d)} differ'
            + (f': {d[:10]}; the capture does not repeat itself, so identical frames cannot prove the check reads only' if d else '') + ')')
-    d, a, b = differing(on, off)
+    if v:
+        report('info', f'read only: on and on2 differ only by the video one frame off at {v[:10]} (the video lock is +/- 1 frame)')
+    d, v, a, b = differing(on, off, boxes)
     report('ok' if not d and a == b else 'FAIL',
            f'read only: the check changes no frame, on and off the same file for file ({a} and {b} frames, {len(d)} differ'
            + (f': {d[:10]}, the first check at frame {at[0] if at else None}' if d else '') + ')')
+    if v:
+        report('info', f'read only: on and off differ only by the video one frame off at {v[:10]} (the video lock is +/- 1 frame)')
     w_at = sorted({c['frame'] for c in metas['write'].get('layout', {}).get('checks', [])})
-    d, a, b = differing(write, off)
+    d, _, a, b = differing(write, off, boxes)
     first = w_at[0] if w_at else None
     caught = bool(d) and a == b and first is not None and min(d) >= first
     report('ok' if caught else 'FAIL',
@@ -378,7 +429,7 @@ def main():
         sys.exit(0 if results == ['ok'] else 1)
     if sys.argv[1] == '--readonly':
         readonly(*sys.argv[2:6])
-        sys.exit(0 if results and all(r == 'ok' for r in results) else 1)
+        sys.exit(0 if 'ok' in results and all(r in ('ok', 'info') for r in results) else 1)
     out = sys.argv[1]
     judge('fixed', os.path.join(out, 'fixed', 'take_self_clocked'), True)
     judge('control (SELF_CLOCK_FIX=0)', os.path.join(out, 'control', 'take_self_clocked'), False)

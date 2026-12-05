@@ -16,13 +16,16 @@
 #   readonly-on / readonly-on2   twice as shipped (1x) -> every f*.jpg byte for byte the same (the capture repeats itself,
 #                                                          so "same frames" can prove anything here at all)
 #   readonly-off                 CAPTURE_LAYOUT=0      -> every f*.jpg byte for byte the same as readonly-on
+#   (a frame where only the video is one frame off is excused: inside the box the take records, showing the other
+#   capture's neighbour frame; the seek lock is +/- 1 frame, check_self_clocked.py video_frame_off)
 #   readonly-write               a capture.cjs copy whose check writes (make_mutant.cjs layout-write) -> its frames
 #                                differ from readonly-off from the first mark on and not before (the proof can fail)
 # self_clocked/check_self_clocked.py measures all of it from the frames.
 #
 # 保證: capture.cjs 把產品自己會動的東西(游標、轉圈、rAF、平滑捲動、影片、iframe、shadow root)鎖在虛擬時間上,鎖不住的報 SELF-CLOCKED;
 #       每個 mark 的版面體檢在真瀏覽器裡把故意做壞的溢出 / 截斷 / 裁切 / 重疊 / 破圖 / 未攔截錯誤判成 error,刻意的設計不判 error;
-#       版面體檢只讀不寫:同一個 take 體檢開、關各拍一次,每張 f*.jpg 逐位元組相同
+#       版面體檢只讀不寫:同一個 take 體檢開、關各拍一次,每張 f*.jpg 逐位元組相同(唯一例外:只有影片差一格 —— 差異全在影片框內、
+#       且畫面正是另一次的前一格或後一格;影片靠 seek 鎖時間,精度 ±1 格,fixed 判定同樣容許)
 # 紅: 任一種在 fixed 拍攝裡不規律,或關掉鎖定的對照組 / 拿掉一道鎖的突變版量不出問題(= 量具失效) → FAIL、exit 1;
 #     體檢開、關的影格有一張不同,或同樣開著拍兩次就不同(量具失效),或會寫畫面的體檢突變沒被抓到 → FAIL、exit 1
 # 綠: fixed 全部規律、對照組與突變版都量得出問題、體檢開關影格逐位元組相同而寫畫面的突變從第一個 mark 起不同 → PASS、exit 0;

@@ -65,6 +65,14 @@
         ]
       },
       {
+        "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
+        "sha256": "13d95ff2fb89ea9d36806d9002c3c046db736d2713e575b95bb963a82c568158",
+        "consumers": [
+          "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh"
+        ]
+      },
+      {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
         "sha256": "e1b26967fad39d9b7dbd4aac8eb2a568eca910cd6857e6fd1ffd4b1b99f0157b",
         "consumers": [

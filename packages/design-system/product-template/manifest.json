@@ -350,12 +350,12 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked.sh",
-      "sha256": "7e3d460dbc2833750fdba26ec268f5b0a2d07a84bac50dffe48abef380933547",
+      "sha256": "c2d01796315f89eef3bb65acd20c8eac3a2deb96e40ffc5760344f73aec0166f",
       "mode": "755"
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "19010a20c5e13a9e651afb31aa0b11aa731f42c4e5755fdaec144cc073863fd7",
+      "sha256": "ac3a6c15d2c2c048d9883a04f33628a5c492f3eed89dcd6b75d98728802a6765",
       "mode": "644"
     },
     {
@@ -400,7 +400,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/take_layout_readonly.cjs",
-      "sha256": "a907c378ac30d0da4c47b8df0597daefda789c3ece5bd3bf7c62207b8daf7b93",
+      "sha256": "2ac7da3b7aed0fb2f09a26787ca8fad45fcb7c3d26f657b6a9629e300a4d9751",
       "mode": "644"
     },
     {
@@ -460,7 +460,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "0d9331b60a37666a9a44e6e8659be85c2cc210aef304081e6e9627dc6b09901c",
+      "sha256": "dd69374fcd4ab354b95eb09d44203d4db31bcacc45d6c55d47292a17f2313528",
       "mode": "644"
     },
     {
@@ -930,12 +930,12 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked.sh",
-      "sha256": "7e3d460dbc2833750fdba26ec268f5b0a2d07a84bac50dffe48abef380933547",
+      "sha256": "c2d01796315f89eef3bb65acd20c8eac3a2deb96e40ffc5760344f73aec0166f",
       "mode": "755"
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "19010a20c5e13a9e651afb31aa0b11aa731f42c4e5755fdaec144cc073863fd7",
+      "sha256": "ac3a6c15d2c2c048d9883a04f33628a5c492f3eed89dcd6b75d98728802a6765",
       "mode": "644"
     },
     {
@@ -980,7 +980,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/take_layout_readonly.cjs",
-      "sha256": "a907c378ac30d0da4c47b8df0597daefda789c3ece5bd3bf7c62207b8daf7b93",
+      "sha256": "2ac7da3b7aed0fb2f09a26787ca8fad45fcb7c3d26f657b6a9629e300a4d9751",
       "mode": "644"
     },
     {
@@ -1040,7 +1040,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "0d9331b60a37666a9a44e6e8659be85c2cc210aef304081e6e9627dc6b09901c",
+      "sha256": "dd69374fcd4ab354b95eb09d44203d4db31bcacc45d6c55d47292a17f2313528",
       "mode": "644"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "b22e1bd7de67e8ecf6950e2840621902be0403c669a673f1084bfcd68c06142e",
+      "sha256": "ab8ed7b50f21414f349503aa631778391f716e4cceccbb9813422f900b3ddd9b",
       "mode": "644"
     },
     {
