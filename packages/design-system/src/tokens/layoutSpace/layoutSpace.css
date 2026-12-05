@@ -51,12 +51,12 @@
 }
 
 /* ═══ 容器自己給上下內距 —— 規則 4(底)依最後一個東西的邊緣自判(2026-11-17,A102)═══
-   規則住 layoutSpace.spec.md 總原則 ③「貼邊的是什麼」表 + ④「收尾」(規則 2 / 4 指向它;本段只是實作,值仍只住上面的 token)。
+   規則住 layoutSpace.spec.md 總原則 ③「貼邊的是什麼」+ ④「收尾」(規則 2 / 4 指向它;本段只是實作,值仍只住上面的 token)。
    起因:Dialog / Sheet body 的底寫死 48、不看最後一個是什麼 —— A18 的「對話框裡放表格」最後是有框的表格(bounded region),
    照規則 4 第 2 列應該 loose,畫面卻是 48;清單制的閘又沒登記那則範例,所以沒有人知道(user 2026-11-17:「到底要怎樣才能根本解？」)。
    【AI 推導 2026-11-17】把規則做進容器本身:
    · 容器宣告 data-layout-body="fill"(擋住頁面或高度撐滿 = 規則 4 第 1 / 2 / 3 列)或 "hug"(不擋頁面、高度貼內容 = 第 4 列);
-   · 元件根部宣告自己的邊緣 data-layout-region="bounded"(有完整外框:表格 / 卡片 / 面板)或 "unbounded"(無框、清單自帶上下內距);
+   · 元件根部宣告自己的邊緣 data-layout-region="bounded"(一整塊:有完整外框的表格 / 卡片 / 面板,或同一種有框格子橫著並排的格子 —— ③ 第 2 條)或 "unbounded"(無框、清單自帶上下內距);
      另有 "control-row"(有框區塊自己的控件列,DataTable 分頁列;是最後一塊 → tight,不論後面接不接 footer —— 2026-11-29 BL-081 接 footer、2026-12-03 BL-082 整頁尺度)。
      沒有標記 = element(預設)。標記只描述元件的邊緣,不是元件級固定分類(spec「元件角色」:角色由該層判;容器只看最後一個東西的邊緣)。
    · 容器看最後一個佔版面的子孫(略過 sr-only / hidden / script / style / template,最多穿過四層沒有標記、也不是巢狀容器的包層;
@@ -158,7 +158,7 @@
      多略過 cmdk 的讀屏標籤([cmdk-label]:cmdk 一律畫在 Command 根的第一個、行內 sr-only 樣式,不佔版面 —— 否則 Command 放在主體最前面時頂部判不到清單)
      與 DataTable 開拖曳時排在表格外框之前的浮層宿主([data-dt-overlay-host]:零尺寸、絕對定位 —— 否則開拖曳的表格放在最前面時判不到 bounded)。
      修前頂部寫死 tight,清單放在最前面要靠 consumer 寫 !pt-0,而 tabs 檢查 Check 3(a) 見 !pt-0 就擋 → 照規格寫必被擋。
-     有框的表格 / 卡片(bounded)在最前面 → 頂 loose(總原則 ③ 表第 1 列;下方 top-bounded 段,2026-12-04 BL-082;修前照舊 tight、由 consumer 覆寫)。 */
+     有框的表格 / 卡片(bounded)在最前面 → 頂 loose(總原則 ③ 第 2 條;下方 top-bounded 段,2026-12-04 BL-082;修前照舊 tight、由 consumer 覆寫)。 */
   /* @generated-begin edge-selectors:top-unbounded —— node scripts/gen-layout-space-edge-selectors.mjs 產生,不要手改 */
   [data-layout-body]:has(
     > [data-layout-region="unbounded"]:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),

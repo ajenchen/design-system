@@ -211,6 +211,15 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['field-text-left-edge', 'combobox-single-path']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['field-open-border', 'reading-context']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldEdges.onlyIn(/^node scripts\/reading-context-invariant\.mjs --selftest$/, 'b')
+    // 2026-12-05:verify-browser-datatable 同一做法拆兩格(PR #187 ab585208 那一輪 25.5 分撞上限被取消;逐段時間戳與切法記在 ci.yml 該 job 檔頭)。
+    // 表格閘在第 a 格、快速捲動比值閘與它要的參考建置在第 b 格(參考建置只在 b 建,a 不付那 3 分多);證據 artifact 跟著比值閘走。
+    {
+      const dt = splitJob('verify-browser-datatable')
+      for (const pattern of [/^node scripts\/test-distribute-column-widths\.mjs$/, /^node scripts\/test-fast-scroll-gate-policy\.mjs$/, /^node scripts\/data-table-invariants\.mjs$/, /^npm run test:datatable-column-divider$/, /^node scripts\/data-table-scrollbar-visibility\.mjs --quick$/, /^node scripts\/data-table-scroll-cost\.mjs$/]) dt.onlyIn(pattern, 'a')
+      for (const pattern of [/^node scripts\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/data-table-fast-scroll\.mjs --mode=gesture --runs=2 /, /^node scripts\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /, /^node scripts\/data-table-row-cache-deps-invariant\.mjs$/]) dt.onlyIn(pattern, 'b')
+      assert.equal(dt.raw.steps.find((s) => /^Build the reference \(main\) Storybook/.test(s.name ?? ''))?.if, "matrix.part == 'b'", 'verify-browser-datatable:參考建置只在第 b 格(快速捲動比值閘那一格)')
+      assert.deepEqual(dt.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]), [["always() && matrix.part == 'b'", 'datatable-fast-scroll']], 'verify-browser-datatable:快速捲動證據只從第 b 格上傳')
+    }
     // 2026-12-01(BL-046 第二輪):pkg/b158 最近四輪仍 ≥ 80% 的三個 job 同一做法拆兩格(逐支 / 逐步實測與切法記在 ci.yml 各 job 檔頭)。
     // 對照:任一支放錯格(切法跟實測對不上)或兩格都跑(一次 CI 跑兩次),onlyIn 指名那一支紅。
     const interaction = splitJob('verify-browser-interaction')

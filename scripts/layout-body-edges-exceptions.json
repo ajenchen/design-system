@@ -152,21 +152,6 @@
       "quoteDate": "2026-11-27"
     }
   ],
-  "pending": [
-    {
-      "key": "board-swimlanes-scroll-end-loose",
-      "stories": [
-        "design-system-components-appshell-展示--board-view-swimlanes"
-      ],
-      "container": "main",
-      "measured": { "md": 16, "lg": 24 },
-      "want": { "md": 12, "lg": 16 },
-      "visualChange": "依 Task group 分泳道的看板捲到底時,最後一條泳道(含尾端「Create」那一排)下方的留白由 16 / 24 縮成 12 / 16(= 泳道與泳道之間的距離);依狀態分欄那一則不變",
-      "reason": "看板範例照抄 workspace Tasks 的 board view:捲動內容底部 pb-loose(_board-view.tsx 泳道分組那一段「底部 loose 接在最後一個泳道後面」)。layoutSpace.spec.md 規則 2「一串同樣的條目」要底 = 筆與筆之間,照規則修畫面會跟照抄的原樣不同 —— 規則落地改到 user 指定照抄的畫面,照 rules/work-process.md 第 1 點停下、列進 0.1.0-beta.160 檢視頁等 user 決定【AI 推導:user 沒看過這個底距的取捨】",
-      "source": "user 2026-12-05 對看板範例的指示(交接資料夾 notes/b160/decisions-morning.md 第 193 行,逐字);CI run 47501827662 layout body edges 1/4 量到 md 16 / lg 24、規則值 12 / 16",
-      "userQuote": "我覺得可以先照抄，但其中的board card確實是針對task客製化，但還是可以照抄",
-      "quoteDate": "2026-12-05"
-    }
-  ],
+  "pending": [],
   "triggers": []
 }

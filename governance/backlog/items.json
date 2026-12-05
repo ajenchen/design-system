@@ -4859,7 +4859,8 @@
       "valueGate": "recordOnly",
       "suggestion": "只記:下次 /knowledge-prune 處理 —— 先找重複敘述、已搬到決策帳本或 historical-bugs 的經過,搬出或改成指向;不得刪規則本身。不是 user 看得到的錯、CI 不紅。",
       "evidence": [
-        "2026-12-02 stop_self_audit 每 turn 提示「packages/design-system/src/components/DataTable/data-table.spec.md 807/800 cap」「packages/design-system/src/components/Sidebar/sidebar.spec.md 802/800 cap」"
+        "2026-12-02 stop_self_audit 每 turn 提示「packages/design-system/src/components/DataTable/data-table.spec.md 807/800 cap」「packages/design-system/src/components/Sidebar/sidebar.spec.md 802/800 cap」",
+        "2026-12-05 排程(AI 建議、user「照你建議」):0.1.0-beta.160 發版後,下一個對話第一件跑 /knowledge-prune(連同 BL-017),排在 BL-011 表格升級之前 —— BL-011 會讓 data-table.spec.md 再變長,過了上限的檔再變長會被 check_file_size_budget.sh 擋;不搭 beta.160(prune 不動畫面,混進來要多跑整輪 CI、拖延發版)"
       ]
     },
     {
@@ -6457,6 +6458,20 @@
         "清單與 job id:tmp/wip-2026-11-25-backup/notes/b160/ci-76c690f4a-failures.md",
         "2026-12-05 逐 job 根因(CI run 47501827662 on c8c6ea3b1;本機照 ci.yml 指令重跑):DataTable 基準閘六片 = build-info 的 commit 與 GITHUB_SHA 對不上(d83471e0);Focus and drag invariants (static) = 4 道:看板卡片標題鈕的焦點標註、泳道箭頭沒登記動態消費者、發版說明段名、i18n 鍵清單(40fb0cbe);Interaction (b) 逾時 = test:calendar-toolbar-parts 在同一 job 跑兩次(245 秒),搬到 calendar-month 第 0/3 片、只跑 --selftest;overlay nested dismiss 0–2/5 = data-table-panel-reset-clear 突變錨點沒跟上欄位拖曳搬進 SortableList;overlay story contract = DataTableLabels 重複宣告列搬移的鍵,改 extends RowMoveMenuLabels / RowMoveDialogLabels;layout spacing (b) = 篩選群組韻律量具把透明的直排包層當成一筆;TreeView keyboard(layer-order)= 看板範例的 z 值沒登記在 elevation.spec.md;layout body edges 1/4 = 看板泳道照抄 workspace 的底部 loose 與規則 2 不同 → 登記 pending、列進 160 檢視頁等 user 決定;range-latest = Radix dismissable-layer 1.2.2 在同一下點擊掛上蓋全頁的層時弄丟延後的點外關閉(本機插記錄點實證)→ PopoverContent 補回那一下,版本相依突變 popover-dropped-press-unguarded 兩面對照(1.3.2 紅 A-rename / A-delete、1.1.15 不紅);authority candidate without credentials = 合併前恆紅(advisory、不在 fan-in);product film = 前一輪偶發,最新一輪綠",
         "2026-12-05 結案(0.1.0-beta.160):根因修正在 PR #187 的 d83471e0、40fb0cbe、ed27c3b7;本機重跑 storybook 閘(工具列零件 --selftest 17 組、篩選間距 + --selftest、overlay story contract --selftest、layer-order、看板 body edges)全綠,range-latest 整道 15/15 綠;結案以 PR #187 必過檢查全綠為準(合併本身要求它)。未審查的半成品補丁(stash@{0} / static-fix-partial-UNREVIEWED.patch)沒有用,40fb0cbe 另寫。"
+      ]
+    },
+    {
+      "id": "BL-262",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "ab5852082",
+      "title": "layout-body-edges 的 --dump 裡 FileViewer 開檢視器那幾列的 top / free 每跑一次都不同(同一份建置兩次差最多 88px),拿兩份 dump 比「值有沒有變」時會誤報",
+      "rootCause": "fileviewer-stage-top-measured-before-media-settles",
+      "valueGate": "recordOnly",
+      "suggestion": "只記:不是 user 看得到的錯、閘照樣綠(判的是底,底兩次都一樣)。下次要再用 dump 前後對照時,先查 top 是不是在圖片 / 縮放穩定前量的(M32 量具要先等穩態);修之前對照 dump 時把 FileViewer 的 top 排除並寫明。",
+      "evidence": [
+        "2026-12-05 同一份 storybook-static 只量 FileViewer 18 則兩次(--only):50 列裡 top 不同 15 列(例:設計規格 inspector -26.8 / -114.7),bottom / padTop / role 0 列不同;全 DS 前後對照(改動沒碰 FileViewer)同樣只有這幾列 top 不同"
       ]
     }
   ]

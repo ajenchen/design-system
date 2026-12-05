@@ -296,8 +296,11 @@ export function BoardView({
             </div>
           ))}
         </div>
-        {/* 泳道與泳道 tight:比泳道標題 → 自己的格子的 8 大,看得出標題屬於下面那一排 */}
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        {/* 泳道與泳道 tight:比泳道標題 → 自己的格子的 8 大,看得出標題屬於下面那一排。
+            data-layout-region="bounded":整個看板是一整塊格子(同一種灰底格子橫著並排,幾排都算、泳道收合也算 ——
+            layoutSpace.spec.md 總原則 ③ 第 2 條 (a))→ 底 = 上一層那段 loose,不照「一串」的縫。標在這一層、不標在給底部內距的上一層
+            (標在那一層會把內距算進一整塊裡,量不到它離邊多遠)。主區沒有宣告 data-layout-body,這個標記只給閘認、不改值 */}
+        <div data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)]">
           {lanes.map((lane) => {
             const collapsed = prefs.collapsedLanes.includes(lane.id)
             const title = laneTitle(lane)

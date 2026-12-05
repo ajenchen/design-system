@@ -179,7 +179,7 @@ export const NOT_COVERED = [
   ['AgentDecisionCard 標題列無分隔線、body 上下無內距(agent-decision-card.spec.md「8. AgentDecisionCard(決策卡)」第二條,繼承 Popover surface 那一條)', '量法與本閘不同:標題列的分隔線被元件規格拿掉 → 這一段只由標頭的下內距給、body 頂部歸零,要從「標頭內容的底」(標頭裡最低的那個內容的外框底)量到第一張選項卡頂 = tight(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(2)【AI 推導 2026-11-13】);本閘量的是標頭外框底 → 內容(這裡恆 0)。由 agent-decision-card-validation-invariant.mjs 的 G 系列守'],
   ['Calendar「+N」清單 標題列無分隔線、body 頂部 0(calendar.spec.md「「+N」清單浮層」標題列與內距【Q4(定)、總帳更正 #1】,比照決策卡)', '量法同上一格:標題列的分隔線被元件規格拿掉 → 這一段只由標頭的下內距給、body 頂部 0,要從「標頭內容的底」量到第一列頂 = tight(標準 / 寬鬆密度;浮層鎖標準密度的版面間距);本閘量的是標頭外框底 → 內容(這裡恆 0)。由 calendar-month-invariant.mjs ML 區塊(ML-head)自己量,對照組 = 恢復分隔線 / body 上內距'],
   ['Coachmark 標頭 → 媒體區 0','結構分區:媒體區與標頭 / body / footer 並列、貼齊外殼,不是 body 裡的內容,不套規則 2 的表(同上 (1);coachmark.spec.md「Media 區規則」位置那一條)。由 overlay-story-contract-invariant.mjs R17(上緣)/ R18(左右)守'],
-  ['DataTable 巢狀篩選面板 標題列 → 第一個灰底群組', '標題列底下是一串群組 = layoutSpace.spec.md 規則 2 表「一串同樣的條目」→ 頂 = 筆與筆之間的距離 = 群組 ↔ 群組 = tight(data-table.spec.md「巢狀群組的間距」;user 2026-11-14 下午在對話裡說篩選條件第一個距頂應對齊條件之間的距離(問句,AI 評估同意))。第一個東西是整串、不是第一個群組框,所以本檔 classifyFirst 把群組框「單看」判成 bounded 的那一格不決定這裡的頂。【更正 2026-11-14】A70 照留言 ① 把群組框當 bounded → loose,A72 改回 tight。平鋪那一格本檔 datatable-filter-panel 守;巢狀那則(標題列 → 群組 tight、三個面板 —— 巢狀 / 平鋪 / 排序 —— 每一筆上下一樣長的韻律 K、群組清光只剩按鈕列 tight、收尾與頂部同值 —— 規則 4 第 4 列,借姊妹閘的 probeSides 量)與群組框內的固定 8 由 data-table-filter-group-spacing-invariant.mjs 守 —— 群組框左邊還有 Where / Or 標籤,不另登記進 CASES(姊妹閘的 SIDES 要一一對應,量左右那一套不必為這一格重做)'],
+  ['DataTable 巢狀篩選面板 標題列 → 第一個灰底群組', '標題列底下是一串群組 = layoutSpace.spec.md 總原則 ③ 第 3 條「一串」→ 頂 = 預設 tight、不比縫窄 = 群組 ↔ 群組 = tight(data-table.spec.md「巢狀群組的間距」;user 2026-11-14 下午在對話裡說篩選條件第一個距頂應對齊條件之間的距離(問句,AI 評估同意))。第一個東西是整串、不是第一個群組框,所以本檔 classifyFirst 把群組框「單看」判成 bounded 的那一格不決定這裡的頂。【更正 2026-11-14】A70 照留言 ① 把群組框當 bounded → loose,A72 改回 tight。平鋪那一格本檔 datatable-filter-panel 守;巢狀那則(標題列 → 群組 tight、三個面板 —— 巢狀 / 平鋪 / 排序 —— 每一筆上下一樣長的韻律 K、群組清光只剩按鈕列 tight、收尾與頂部同值 —— 規則 4 第 4 列,借姊妹閘的 probeSides 量)與群組框內的固定 8 由 data-table-filter-group-spacing-invariant.mjs 守 —— 群組框左邊還有 Where / Or 標籤,不另登記進 CASES(姊妹閘的 SIDES 要一一對應,量左右那一套不必為這一格重做)'],
   ['FileViewer 工具列 → Viewport(檢視區)', '結構分區(Viewport 貼齊外殼、圖置中),不是標頭底下的內容,不套規則 2 的表(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(1))'],
   ['Alert placement="fixed"', 'alert.spec.md:152「頂部全域警告,無圓角無邊框,橫跨頁面寬度」= 頁首橫條,不是內容'],
   ['Sidebar 標頭 → nav', 'unbounded = 0 成立(SidebarContent 頂 = 標頭底),但清單的 py 在 SidebarGroup 包層(p-2)上、不在清單元素上,DOM 判法分不出;Sidebar 規格自管'],
@@ -405,7 +405,7 @@ function selftest() {
   const base = { dataTable: false, border: 0, ownBg: false, shadow: false, role: null, tag: 'div', fieldControl: false, control: false, selfPad: false }
   const cls = [
     // 2026-11-14(A70):有完整外框就是 bounded,不看寬 —— 寬最多 85% 的我方氣泡、DataTable 巢狀篩選的灰底群組框「單看」(左邊還有 Where 標籤)都是(留言 ①)。
-    // 但巢狀篩選面板的頂不看這個分類:標題列底下是一串群組 → 規則 2 表「一串同樣的條目」= 筆距 tight(A72,見 NOT_COVERED 那一格;【更正 2026-11-14】A70 曾拿這一列定頂距)。
+    // 但巢狀篩選面板的頂不看這個分類:標題列底下是一串群組 → 總原則 ③ 第 3 條「一串」= 預設 tight(縫也是 tight)(A72,見 NOT_COVERED 那一格;【更正 2026-11-14】A70 曾拿這一列定頂距)。
     // 【更正 2026-11-14】2026-11-13(A5)這裡判成 element(看「撐不撐滿寬」),那一支拿掉;多帶一個 fillsWidth: false 的舊欄位也不改判
     [{ ...base, ownBg: true }, 'bounded', '有底色、寬最多 85% 的我方訊息氣泡(外框完整)'],
     [{ ...base, ownBg: true, fillsWidth: false }, 'bounded', '帶著 A5 舊欄位 fillsWidth: false 的氣泡(欄位已不看)'],
@@ -562,12 +562,28 @@ export const pageKit = () => {
   }
   // 看得見框的欄位 / 按鈕(規則 4 T4「直接碰到貼內容小容器自己的框、最後是看得見框的欄位 / 按鈕 → loose」;user 2026-11-27):
   // 輸入框外框,或有框 / 有底色的按鈕 / 下拉觸發點 / 連結鈕;勾選框 / 單選 / 開關(勾選列)不算,維持與頂同值
-  // 「一串同樣的條目」的最後一筆不算這一格(規則 2:跟在後面的「加一筆」那一排算最後一筆,底照韻律 = 筆與筆之間;
+  // 「一串」的最後一筆不算這一格(總原則 ③ 第 3 條:跟在後面的「加一筆」那一排算一筆,底照一串 = 預設、不比縫窄;
   // 草案 5.2「篩選 / 排序…屬於一串同樣的條目,照韻律,不套這一格」)—— el 在 data-panel-add-row(DataTable 篩選 / 排序面板的「加一筆」那一排)裡就不算
   const framedControl = (f, el = null) => !!f && !/^(checkbox|radio|switch)$/.test(f.role ?? '')
     && !el?.closest?.('[data-panel-add-row]')
     && (f.fieldControl || (f.framed && (/^(button|a)$/.test(f.tag) || /^(button|combobox)$/.test(f.role ?? ''))))
-  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl }
+  // 格子(layoutSpace.spec.md 總原則 ③ 第 2 條 (a)「同一種有框的格子橫著並排兩格以上」):回傳 el 裡同一橫排、同寬同高、左右不重疊的
+  // 有框格子最多幾格(按鈕 / 欄位這類控件不算;看不見的不算)。看板的灰底格子靠這個認 —— 標 bounded 的那一層自己沒有外框時,
+  // layout-body-edges 用它驗標記實不實、也用它把格子排在「一串」前面判(③ 第 4 條判的順序)【AI 推導 2026-12-05】
+  const gridOf = (el) => {
+    const cells = [...el.querySelectorAll('*')].filter(vis).map((n) => ({ f: feat(n), r: n.getBoundingClientRect() }))
+      .filter((c) => c.f.framed && !c.f.control && !c.f.fieldControl)
+    let best = 0
+    for (const c of cells) {
+      const lefts = cells.filter((o) => Math.abs(o.r.top - c.r.top) <= 1 && Math.abs(o.r.width - c.r.width) <= 1 && Math.abs(o.r.height - c.r.height) <= 1)
+        .map((o) => o.r.left).sort((a, b) => a - b)
+      let n = 0, edge = -Infinity
+      for (const l of lefts) if (l >= edge - 0.5) { n++; edge = l + c.r.width }
+      best = Math.max(best, n)
+    }
+    return best
+  }
+  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, gridOf }
 }
 
 /** 把 pageKit 裝進目前頁面(window.__layoutKit);每次換頁後、量之前呼叫。 */

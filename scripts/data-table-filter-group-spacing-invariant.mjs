@@ -3,7 +3,7 @@
  * @gate-contract
  *   保證: DataTable 篩選面板(與同一族的排序面板)的「標題列 → 第一個東西」、一串條目的韻律與巢狀群組的間距照 data-table.spec.md「L4 › 四、UI canonical」的「巢狀群組的間距」:
  *           T  巢狀面板(`mode="nested"`)標題列底 → 第一個灰底群組頂 = 面板 body 讀到的 --layout-space-tight
- *              (群組是一串同樣的條目 → 頂 = 筆與筆之間的距離 = 群組 ↔ 群組 = tight;layoutSpace.spec.md 規則 2 表「一串同樣的條目」;
+ *              (群組是一串 → 頂 = 預設 tight、不比縫窄,縫 = 群組 ↔ 群組 = tight;layoutSpace.spec.md 總原則 ③ 第 3 條「一串」;
  *              依據 = user 2026-11-14 下午在對話裡的視覺意見(逐字見本段檔頭最後的「出處」;句尾問號,在問 AI 是否同意,AI 評估同意),
  *              推廣成規則 2 那一列是【AI 推導 2026-11-14】)。
  *              【更正 2026-11-14】A70(同日)照留言 ① 把群組框當 bounded region、本段期望值改成 loose;A72 改回 tight(= A70 之前的畫面)。
@@ -137,8 +137,8 @@ export function judgeEnd(where, what, end) {
  * 純函式(K,韻律):一個面板的一串段落 → 訊息清單。m = { err? } 或 probeRhythm 量到的
  *   { items: 筆數, tight, segments: [{ kind: 'top' | 'gap' | 'last' | 'end', name, v }] }
  *   (top = 標題列底 → 第一筆、gap = 筆 ↔ 筆、last = 最後一筆 →「加一筆」那一排、end = 那一排 → 面板底)。
- * 要求:全部兩兩相差 ≤ 0.5px(性質本身:每一筆上下的空間一樣),而且 = tight(SurfaceBody 的塊距;layoutSpace 規則 2 表「一串同樣的條目」:
- * 頂 = 筆與筆之間的距離;底照規則 4 第 4 列與頂同值)。少於 2 筆(沒有筆距)/ 任一段量不到 = 儀器失效。
+ * 要求:全部兩兩相差 ≤ 0.5px(性質本身:每一筆上下的空間一樣),而且 = tight(SurfaceBody 的塊距;layoutSpace 總原則 ③ 第 3 條「一串」:
+ * 頂 = 預設 tight、不比縫窄,縫也是 tight → 全部等長;底與頂同值)。少於 2 筆(沒有筆距)/ 任一段量不到 = 儀器失效。
  */
 export function judgeRhythm(where, what, m) {
   if (!m) return [`${INSTRUMENT_FAIL_MARKER}:${where} ${what}沒有量韻律(K 不准默默跳過)`]
@@ -152,7 +152,7 @@ export function judgeRhythm(where, what, m) {
   const list = segs.map((s) => `${s.name} ${s.v}`).join(' / ')
   const spread = round1(Math.max(...segs.map((s) => s.v)) - Math.min(...segs.map((s) => s.v)))
   const off = segs.filter((s) => !near(s.v, m.tight))
-  const why = `layoutSpace.spec.md 規則 2 表「一串同樣的條目」:頂 = 筆與筆之間的距離;底照規則 4 第 4 列與頂同值;筆距 = SurfaceBody 的塊距 tight ${m.tight}`
+  const why = `layoutSpace.spec.md 總原則 ③ 第 3 條「一串」:頂 = 預設 tight、不比縫窄;底與頂同值;縫 = SurfaceBody 的塊距 tight ${m.tight}`
   if (spread > TOL) return [`[K] ${where} ${what}每一段不一樣長(${list} px;最長 − 最短 = ${spread} > ${TOL})—— 一串同樣的條目每一筆上下的空間要一樣(${why});不是 ${m.tight} 的:${off.map((s) => s.name).join('、')}`]
   if (off.length) return [`[K] ${where} ${what}每一段都是 ${segs[0].v}px(韻律成立),但應 ${m.tight}(${why})`]
   return []
@@ -180,8 +180,8 @@ export function judge(rows) {
       failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 有一段沒量到(巢狀標題列 → 群組 ${r.headerToGroup}、平鋪標題列 → 條件列 ${r.flatHeaderToRow}、清光後標題列 → 按鈕列 ${r.clearedHeaderToRow}、群組間 ${JSON.stringify(r.groupGaps)}、群組 ${JSON.stringify(r.groups)})`)
       continue
     }
-    if (!near(r.headerToGroup, r.tight)) failures.push(`[T] ${where} 巢狀面板標題列底 → 第一個群組頂 = ${r.headerToGroup}px,應 ${r.tight}(群組是一串同樣的條目 → 頂 = 筆與筆之間的距離 = tight;layoutSpace 規則 2 表「一串同樣的條目」、data-table.spec.md「巢狀群組的間距」;user 2026-11-14 下午)`)
-    if (!near(r.flatHeaderToRow, r.flatTight)) failures.push(`[F] ${where} 平鋪面板標題列底 → 第一列條件頂 = ${r.flatHeaderToRow}px,應 ${r.flatTight}(條件列是一串同樣的條目 → 頂 = 筆距 = tight;layoutSpace 規則 2 表「一串同樣的條目」)`)
+    if (!near(r.headerToGroup, r.tight)) failures.push(`[T] ${where} 巢狀面板標題列底 → 第一個群組頂 = ${r.headerToGroup}px,應 ${r.tight}(群組是一串 → 頂 = 預設 tight、不比縫窄 = tight;layoutSpace 總原則 ③ 第 3 條「一串」、data-table.spec.md「巢狀群組的間距」;user 2026-11-14 下午)`)
+    if (!near(r.flatHeaderToRow, r.flatTight)) failures.push(`[F] ${where} 平鋪面板標題列底 → 第一列條件頂 = ${r.flatHeaderToRow}px,應 ${r.flatTight}(條件列是一串同樣的條目 → 頂 = 筆距 = tight;layoutSpace 總原則 ③ 第 3 條「一串」)`)
     if (!near(r.clearedHeaderToRow, r.tight)) failures.push(`[E] ${where} 巢狀面板群組清光後,標題列底 → ${r.clearedFirst ?? '第一個東西'}頂 = ${r.clearedHeaderToRow}px,應 ${r.tight}(只剩「加入篩選器」那一排按鈕 = element → tight,跟群組在前同值;巢狀模式不另給 loose)`)
     // B:收尾 = 與頂部同值(規則 4 表第 4 列)—— 群組在前與清光後各一次
     failures.push(...judgeEnd(where, '巢狀面板(群組在前)', r.nestedEnd), ...judgeEnd(where, '巢狀面板群組清光後', r.clearedEnd))

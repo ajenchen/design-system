@@ -47,7 +47,7 @@ export const GROUPS = {
   // BL-082(2026-12-03)起不論接不接 footer、撐滿或貼內容都一樣(整頁尺度沒有 footer:user 2026-11-29 晚選不開例外,layoutSpace.spec.md 規則 4 表第 1 列)
   'bottom-control-row': { pos: LAST, region: 'control-row', decl: '--layout-body-end: var(--layout-space-tight);' },
   'top-unbounded': { pos: FIRST, region: 'unbounded', decl: '--layout-body-start: 0px;' },
-  // 有完整外框的一塊(表格 / 卡片)在最前面 → 頂 loose(layoutSpace.spec.md 總原則 ③ 表第 1 列「上 / 下 loose」;BL-082 C1,2026-12-04:
+  // 有完整外框的一塊(表格 / 卡片)在最前面 → 頂 loose(layoutSpace.spec.md 總原則 ③ 第 2 條「一整塊 上下 loose」;BL-082 C1,2026-12-04:
   // 修前容器照舊給 tight、由 consumer 覆寫)。與 top-unbounded 互斥(第一個只會是其中一種)
   'top-bounded': { pos: FIRST, region: 'bounded', decl: '--layout-body-start: var(--layout-space-loose);' },
 }

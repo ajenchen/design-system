@@ -688,7 +688,16 @@ jobs:
     # 15 → 25(2026-09-11):這個 job 在 06:13 那跑被 15 分鐘上限砍掉(15.4 分),
     # 原因是同一天把快速捲動閘的 --runs 2→3、感知閘重跑上限 3→5 —— 是我自己加的工作量,不是機器變慢。
     # 逾時本身不構成品質訊號,砍掉的那次其實每一項判定都是綠的。
+    # 2026-12-05 拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):PR #187 ab585208(run 47528992749)
+    # 跑滿 25 分被取消 —— 每一步都比前兩輪慢約三成(準備 5 分 38 秒 / 前兩輪 3 分 04 秒、4 分 18 秒;表格閘那段 10 分 04 秒 / 7 分 02 秒、8 分 44 秒),
+    # 沒有加量重跑(log 無「整個 job 加量已用」),是分到慢機器;正常時 18.7 分(f7f55380)/ 21.4 分(cee2eb5a)= 上限 75–86%,慢三成就撞上限。
+    # 切法照那一輪的時間戳:第 a 格表格閘(單測 + data-table-invariants + 欄間線 + 捲軸可見 + 捲動成本,10–12 分;不需要參考建置)、
+    # 第 b 格參考建置(main,3 分 21 秒)+ 快速捲動比值閘三步 + 列快取相依(9 分以上,被砍時還沒跑完)。估每格(含準備)慢機器 16–19 分。
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -715,12 +724,16 @@ jobs:
       - name: Build the Storybook the browser gates load
         run: npm run build-storybook
 
+      - name: Install Chromium
+        run: npx --no-install playwright install chromium
+
       # 參考建置(main)——空白那條斷言唯一不受 runner 漂移影響的形式就是「同 job 交錯比 main」。
       # 為什麼一定要:**同一份元件邏輯**(git diff 去掉註解後零差異)在 CI 上量到空白中位
       # 162 / 325 / 485 / 471 / 687ms,4 倍散佈 —— 絕對門檻只是在量那台機器。
       # 試過用「每個 scroll 忙等 120ms」的固定工作量對照當分母,不行:它會飽和
       #(同期對照只從 737 走到 1198ms=1.6×,被判定那跑卻從 162 走到 687ms=4.2×),拿它當分母會把真實差距壓掉。
       - name: Build the reference (main) Storybook the blank ratio compares against
+        if: matrix.part == 'b'
         run: |
           set -euo pipefail
           REF_SHA="$(git rev-parse origin/main)"
@@ -753,8 +766,8 @@ jobs:
           git worktree remove --force tmp/ref-src
 
       - name: DataTable pixel invariants (browser)
+        if: matrix.part == 'a'
         run: |
-          npx --no-install playwright install chromium
           # 純函式單測必須跟著跑:`distributeColumnWidths` 的「撞上限凍結 → 重分配」分支在任何 story
           # 都走不到(餵進去的 maxes 是 columnDef.maxSize,TanStack 預設填 MAX_SAFE_INTEGER),
           # 只靠下面的瀏覽器斷言等於零證據。2026-09-04 抓到:它被串在 `npm run test:datatable-invariants`
@@ -772,6 +785,10 @@ jobs:
           npm run test:datatable-column-divider
           node scripts/data-table-scrollbar-visibility.mjs --quick
           node scripts/data-table-scroll-cost.mjs
+
+      - name: DataTable fast-scroll ratio gates (browser)
+        if: matrix.part == 'b'
+        run: |
           # 快速捲動「中央整片白」(2026-09-09):量合成器真正送出的每一幀(CDP screencast + 合成手勢),不是 DOM、不是預估。
           # 先跑對照組(靜態頁 0 空白 / 忙等必紅)證明儀器在該紅時會紅,再當閘:6,000px/s 手勢下中央區最長連續空白 ≤ 400ms、
           # 停手後列殼 ≤ 1000ms 補齊。門檻是本機校準的回歸線(修前 main 684–1055ms、修後 18–34ms,留 10 倍以上機器差),不是業界標準。
@@ -865,7 +882,7 @@ jobs:
       - name: Preserve DataTable fast-scroll evidence
         # 2026-11-16(A25 / A28):比值紅的當下要看得到每趟數字、A/A 欄與各執行緒成本 —— 這個 job 原本一個 artifact 都沒有,
         # 11-06 擋下 Q2b 的那一跑只剩 log。
-        if: always()
+        if: always() && matrix.part == 'b'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: datatable-fast-scroll
