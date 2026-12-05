@@ -185,7 +185,9 @@ export function renderUserView(doc) {
   const held = doc.items.filter(item => item.userHold && OPEN_STATUSES.has(item.status))
   const userItems = doc.items.filter(item => USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status) && !item.userHold)
     .sort((left, right) => left.order - right.order)
-  const engineeringOpen = doc.items.filter(item => !USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status))
+  // 一項只進一類(README 第 8 條):userHold 的只進最後一行,不算「AI 處理中」、也不算「卡在只有你能做的動作」
+  // (2026-12-05 合回點 6:BL-245 engineering + blocked + userHold 曾被三處同時算到)
+  const engineeringOpen = doc.items.filter(item => !USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status) && !item.userHold)
   const askUser = engineeringOpen.filter(item => item.askUser).length
   const humanOnly = engineeringOpen.filter(item => item.status === 'blocked').length
   const done = doc.items.filter(item => item.status === 'done').length
@@ -211,6 +213,26 @@ export function renderUserView(doc) {
     ...(held.length ? ['', `你說先不用管的 ${held.length} 項(不列、不問,你提起時才拿出來):${held.map(item => item.id).join('、')}。`] : []),
     '',
   ].join('\n')
+}
+
+/**
+ * 視圖最後兩行的歸類(selftest 用;給同一份正本改前 / 改後各算一次):`after` 比 `before` 多一項 userHold(原本是未結的 engineering)時,
+ * 「AI 自己處理中」要少一項、「卡在只有你能做的動作」不變、編號列在「先不用管」那一行。回傳問題清單(空 = 符合)。
+ */
+export function userViewOneBucketProblems(before, after, heldId, render = renderUserView) {
+  const counts = (doc) => {
+    const view = render(doc)
+    const m = view.match(/AI 自己處理中 (\d+) 項[^\n]*?;(\d+) 項卡在只有你能做的動作/)
+    const heldLine = view.split('\n').find(line => line.startsWith('你說先不用管的')) ?? ''
+    return m ? { engineering: Number(m[1]), humanOnly: Number(m[2]), held: heldLine.includes(heldId) } : null
+  }
+  const a = counts(before), b = counts(after)
+  if (!a || !b) return ['視圖最後一行的格式讀不到(量具壞了)']
+  const problems = []
+  if (b.engineering !== a.engineering - 1) problems.push(`AI 自己處理中 ${a.engineering} → ${b.engineering}(該少 1)`)
+  if (b.humanOnly !== a.humanOnly) problems.push(`卡在只有你能做的動作 ${a.humanOnly} → ${b.humanOnly}(該不變)`)
+  if (!b.held) problems.push(`${heldId} 沒列在「先不用管」那一行`)
+  return problems
 }
 
 function trackedFiles(root) {
@@ -362,6 +384,13 @@ function selftest(root = ROOT) {
     // 下面三格是「該綠」的回歸格:拿掉 renderUserView / decisionCandidates 裡的 userHold / status 過濾,它們就會紅
     expect('對照:userHold 的項不在視圖表格(只在最後一行列編號)', renderUserView(held).includes(`| ${heldId} |`) ? ['出現在表格'] : [], false)
     expect('對照:userHold 的項不進決策題', decisionCandidates(held).some(item => item.id === heldId) ? ['出現在決策題'] : [], false)
+  }
+  {
+    // 一項只進一類(README 第 8 條;2026-12-05 BL-245):engineering 的項改成 userHold(blocked)→ 只進最後一行「先不用管」,
+    // 「AI 自己處理中」少一項、「卡在只有你能做的動作」不變(修前兩個數字都把它算進去)
+    const held = clone(); const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open')
+    Object.assign(held.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩' })
+    expect('對照:engineering 的 userHold 項只進「先不用管」,不算 AI 處理中、不算卡在你能做的動作', userViewOneBucketProblems(doc, held, held.items[index].id), false)
   }
   {
     // user 說過不用管 / 已定案的根因(userHold,含 dropped)換一個編號重開 → 紅;只有那一項自己(dropped)→ 綠
