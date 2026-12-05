@@ -17,7 +17,6 @@
 //   @internal 拆檔非 M21 迴轉:非 public 抽象,file-size hard cap 驅動,consumer 仍只見 panel)。
 import * as React from 'react'
 import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
-import { POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
 import { createPortal } from 'react-dom'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
@@ -1493,18 +1492,6 @@ const rowDragScrollLatch = {
 // 「這一列在被浮層擋住的樹裡」:並存浮層的原生 inert,或模態對話框 / 無 inert 退路的 aria-hidden(理由見 RowDragHandle 的 hostBlocked)。
 // test-data-table-invariants.mjs ㉘ (h) 在建置複本裡把它改回只認 inert,證明閘 T8 會紅。
 const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'
-/**
- * 這一列(任一面板裡同一個 `data-row-index` 的列)裡有沒有鍵盤焦點 —— 把手「滑過才出現,聚焦也要出現」(BL-029 part miss158-14,2026-12-04)。
- * 判準同本檔表頭欄位選單 ⌄ 那段(`group-has-[:focus-visible:not([data-pointer-focus])]`,3f G-16)與全域外描邊 `:focus-visible:not([data-pointer-focus])`
- * (`../../lib/pointer-focus-guard.ts` 檔頭:依 `:focus-visible` 判斷的選擇器要一起排除);item-anatomy 滑過才出現的後綴只問 `:focus-visible`、不排除。
- * 把手 portal 在列外、吃不到 group class,所以在 JS 問同一題 —— 焦點元素 `:focus-visible`、不帶 `[data-pointer-focus]`、在這張表的同一列裡。
- */
-function rowHasFocusVisible(rowEl: HTMLElement, tableEl: HTMLElement): boolean {
-  const active = rowEl.ownerDocument.activeElement
-  if (!(active instanceof HTMLElement) || !tableEl.contains(active) || !active.matches(':focus-visible') || active.hasAttribute(POINTER_FOCUS_ATTR)) return false
-  const row = active.closest('[data-row-index]')
-  return row != null && row.getAttribute('data-row-index') === rowEl.getAttribute('data-row-index')
-}
 
 // `hoverRowIndex` = 所屬列的 `data-row-index` 值,寫到把手的專用屬性 `data-hover-row-index` 上,
 // 讓表格層的 hover 代理把「指標在把手上」算成「指標還在這一列」(巢狀 hover;理由見 enterLeaveHandlers 的 findRowIndex 註解)。
@@ -1523,10 +1510,6 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   // Portal 逃逸 row DOM → cursor 移到 button 上時 row mouseleave → button hide → cycle flicker(2026-05-05)。
   // Fix:button 自帶 hover state,visibility = rowHovered || buttonHovered || isDragging。
   const [buttonHovered, setButtonHovered] = React.useState(false)
-  // 鍵盤焦點在這一列 = 跟滑過一樣出現(rowHasFocusVisible;下方 focusin / focusout 訂閱)。ref 給捲動與閂鎖的回呼讀當下值
-  const [rowFocusVisible, setRowFocusVisible] = React.useState(false)
-  const rowFocusVisibleRef = React.useRef(false)
-  rowFocusVisibleRef.current = rowFocusVisible
   // 表格被浮層擋住時收起(BL-099,2026-12-01;2026-12-04 BL-084 補上模態對話框):觸控點列之後沒有 pointerleave,列的滑過狀態留著;
   // 把手若照舊畫出來,就是一顆點不到的按鈕。頁面擋住表格所在的樹有兩種寫法、同一個目的(lib/overlay-coexistence.ts 檔頭):
   //   - 並存對話框 / AI agent 浮層:宿主以外的樹設原生 `inert`(inertOutside);
@@ -1535,7 +1518,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   // (BL-084 實測:hasTouch 點列 → 程式開「移到…」,列在 aria-hidden 的樹裡、不在 inert 的樹裡,把手 opacity 1;閘 T8)。
   // 只在把手可能畫出來時才觀察(屬性設在祖先上,列本身收不到事件 → 觀察整頁這兩個屬性的變化,問的是「這一列在不在被擋住的樹裡」本身)。
   const [hostBlocked, setHostBlocked] = React.useState(false)
-  const mayShow = pos != null && (pos.rowHovered || buttonHovered || rowFocusVisible)
+  const mayShow = pos != null && (pos.rowHovered || buttonHovered)
   React.useEffect(() => {
     if (!rowEl || !mayShow) { setHostBlocked(false); return }
     const check = () => setHostBlocked(rowEl.closest(BLOCKED_TREE_SELECTOR) != null)
@@ -1595,19 +1578,6 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   // 所以掛載時也只在「可能可見」才量,其餘交給 data-hovered 的 MutationObserver 與拖曳狀態。
   const ctxRole = ctx?.role
   const ctxDragging = ctx?.isDragging ?? false
-  // 焦點進出表格時重問一次(焦點只會在一個元素上,每顆把手只比自己那一列;微任務 = 等同一個事件裡別的處理器設好 data-pointer-focus 再讀)
-  React.useEffect(() => {
-    const tableEl = rowEl?.closest<HTMLElement>('[data-data-table-outer]')
-    if (!rowEl || !tableEl || ctxRole !== 'primary') return
-    const check = () => queueMicrotask(() => setRowFocusVisible(rowHasFocusVisible(rowEl, tableEl)))
-    check()
-    tableEl.addEventListener('focusin', check)
-    tableEl.addEventListener('focusout', check)
-    return () => {
-      tableEl.removeEventListener('focusin', check)
-      tableEl.removeEventListener('focusout', check)
-    }
-  }, [rowEl, ctxRole])
   React.useLayoutEffect(() => {
     if (!rowEl || ctxRole !== 'primary') return
 
@@ -1643,7 +1613,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
       // 定位基準跟著這一次一起量(探針已掛上時;第一次掛上由下方 hasPos 的 layout effect 校正)
       measureHandleOrigin()
       positionRef.current = { top, left, fits }
-      if (fits && (rowHovered || buttonHovered || ctxDragging || rowFocusVisibleRef.current)) trackingPositionRef.current = true
+      if (fits && (rowHovered || buttonHovered || ctxDragging)) trackingPositionRef.current = true
       // Position belongs to the scroll event, not to a later React render/rAF.
       // React still owns reveal/fade state and the original Button styling.
       syncHandlePosition()
@@ -1651,7 +1621,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
     }
     updateRef.current = update
 
-    if (rowEl.hasAttribute('data-hovered') || buttonHovered || ctxDragging || rowFocusVisible) update()
+    if (rowEl.hasAttribute('data-hovered') || buttonHovered || ctxDragging) update()
 
     // Observe row data-hovered changes(cross-region hover delegation 設置 dataset.hovered)
     const observer = new MutationObserver(update)
@@ -1664,8 +1634,6 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
       // this primary row. Ignore those and unrelated tables before any rect read.
       if (event.target instanceof Element && !event.target.contains(rowEl)) return
       const hovered = rowEl.hasAttribute('data-hovered') || buttonHovered || ctxDragging
-      // 只因鍵盤焦點而畫的把手:跟著列重量位置、不閂(閂鎖要指標真的動了才放開,只用鍵盤的人不會動滑鼠)
-      if (!hovered && rowFocusVisibleRef.current) { update(); return }
       if (!hovered) {
         if (!trackingPositionRef.current) return
         const handle = handleRef.current
@@ -1690,7 +1658,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
       rowDragScrollLatch.deferred.delete(update)
       updateRef.current = null
     }
-  }, [rowEl, ctxRole, ctxDragging, buttonHovered, rowFocusVisible, syncHandlePosition, measureHandleOrigin, overlayHost])
+  }, [rowEl, ctxRole, ctxDragging, buttonHovered, syncHandlePosition, measureHandleOrigin, overlayHost])
 
   // 閂鎖訂閱:只有渲染過把手的實例(pos 非 null)訂閱。閂上 → 直接把 DOM 藏掉(不等 React commit、不淡出);
   // 鬆開 → 這列若仍被 hover 就重量位置(列在捲動期間移動過)再顯示;React 的 visible 也讀同一個閂鎖,兩邊一致。
@@ -1712,7 +1680,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
         handle.style.pointerEvents = 'none'
         trackingPositionRef.current = false
       }
-      if (!engaged && (rowEl?.hasAttribute('data-hovered') || rowFocusVisibleRef.current)) updateRef.current?.()
+      if (!engaged && rowEl?.hasAttribute('data-hovered')) updateRef.current?.()
       forceRender()
     })
   }, [hasPos, rowEl])
@@ -1741,8 +1709,9 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
   //   - 捲動閂鎖(2026-09-10):捲動後、指標未真的移動前一律隱藏;放不進 body 可視帶(fits=false)也不顯示
   const latched = rowDragScrollLatch.active
   //   - 表格在被浮層擋住的樹裡(inert 或 aria-hidden:並存浮層 / 模態對話框打開):不顯示(BL-099 / BL-084,見上方 hostBlocked)
-  //   - 鍵盤焦點在這一列 = 跟滑過一樣(BL-029 part miss158-14,見 rowHasFocusVisible)
-  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostBlocked && (pos.rowHovered || buttonHovered || rowFocusVisible))
+  //   - 鍵盤焦點**不**帶出把手(2026-12-05 定案 = 回到原本版本,依 user 授權;原話與出處見 data-table.spec.md「Row drag」Handle 條):把手不在 Tab 順序、不能用鍵盤操作,
+  //     鍵盤搬列走列尾 ⋯「上移 / 下移」;滑過 + 鍵盤焦點在第一格控件時,把手蓋住那個焦點框左緣 3px(user 接受)
+  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostBlocked && (pos.rowHovered || buttonHovered))
   // 寫進 style 的座標 = 視窗座標換算到 fixed 定位基準(與 syncHandlePosition 同一份換算;沒有會產生基準的祖先時逐字等於視窗座標)
   const styleAt = toLocal(originRef.current, positionRef.current?.left ?? pos.left, positionRef.current?.top ?? pos.top)
 
@@ -1805,7 +1774,7 @@ function RowDragHandle({ disabled, anyDragActive, hoverRowIndex, labels }: { dis
         //
         // **鍵盤拖曳不需要例外**(user 反駁,實測證實):把手本身不進 tab 順序、鍵盤啟動已拆(stripKeyboardActivator),
         // 沒有鍵盤拖曳;「拖曳中隱藏會害鍵盤使用者失去聚焦位置」的前提不成立。
-        // 鍵盤焦點在列裡時把手照滑過一樣出現(2026-12-04 BL-029 part miss158-14,rowHasFocusVisible)—— 那是可發現性,拖曳中照樣隱藏。
+        // 鍵盤焦點也不帶出把手(2026-12-05 定案,見上方 `visible` 註解;12-04 加的「聚焦時出現」已撤)。
         //
         // priority order:invisible 0 → **拖曳中 0**(本次)→ canDrag=false(sort active)0.45 → idle 1。
         opacity: visible

@@ -5422,7 +5422,7 @@ for (const [label, r, c, kind] of [
   console.log('\n--- G1–G7 列拖曳的落點 ---')
   console.log([...passes, ...failures].filter((l) => / G\d? \| /.test(l)).join('\n'))
 }
-/* ── T0–T10:樹狀搬移、點得到的替代路徑與把手聚焦(2026-12-04,0.1.0-beta.160,BL-084 + BL-029)──────────────────────────────────────
+/* ── T0–T10:樹狀搬移、點得到的替代路徑與把手只在滑過時出現(2026-12-04,0.1.0-beta.160,BL-084 + BL-029;T10 2026-12-05 改寫)──────────────────────────────────────
  * 要保證的性質(data-table.spec.md Row drag「樹狀搬移」「點得到的替代路徑」):
  *   T0 DS 範例開了列拖曳又有自己的 ⋯(rowActions)→ 那個 ⋯ 裡有 DataTableRowMoveItems(沒有 = 沒有替代路徑)
  *   TP 位置分段 / 子孫 / 原位 / 「上層 + 第幾個」換算的純函式判定表(./lib/row-move.ts;拖曳與選單共用的那一份,被測的就是產品呼叫的那支)
@@ -5437,8 +5437,8 @@ for (const [label, r, c, kind] of [
  *      關掉對話框後同一顆把手畫回來(對照組)
  *   T9 樹狀搬移在虛擬捲動 + 左右釘選欄的表上(bl084 核對 M3;下游要件「虛擬捲動與左右釘選欄」):捲到中段把子任務放進另一個任務;
  *      指標停在左側 / 右側釘選欄那一格放開 = 同一列(各一條)。兩面對照在 test-data-table-invariants.mjs ㉘ (i)(j)
- *   T10 鍵盤焦點在一列裡 = 那一列的把手出現(BL-029 part miss158-14;判準同表頭 ⌄ 與全域外描邊 :focus-visible:not([data-pointer-focus])):Tab 進列出現、Tab 到下一列換列;
- *      同一列的按鈕改由指標按下聚焦不出現(對照組)。弄壞的那一面在 ㉘ (k)
+ *   T10 鍵盤焦點不帶出把手、只有滑過才出現(2026-12-05 定案 = 回到原本版本,依 user 授權;撤回 12-04 BL-029 part miss158-14 的「聚焦也出現」):指標在表外 Tab 進列 → 不出現;
+ *      同一列滑過 → 出現(對照組);指標離開、焦點仍在列裡 → 收起。弄壞的那一面在 ㉘ (k)
  * story:展示「任務與子任務 × 搬移」(兩層規則)/ test-only「任務與子任務 × 搬移:不限層級(量測頁)」「…:虛擬捲動 + 釘選欄(量測頁)」/ 既有「巢狀列 × 拖曳重排」(沒開 enableSubRowDrag)。
  * 順序一律讀 data-sortable-row-id;層級讀標題字的左緣(縮排 = 使用者看得到的層級)。等元素一律 waitForSelector / settleAfterInteraction,不用固定睡眠。 */
 {
@@ -5895,9 +5895,12 @@ for (const [label, r, c, kind] of [
     })
   }
 
-  // T10(2026-12-04,BL-029 part miss158-14;data-table.spec.md「Row drag」Handle 條):鍵盤焦點在一列裡 = 那一列的把手跟滑過一樣出現
-  // (DS「滑過才出現,聚焦也要出現」;判準同表頭 ⌄ 的 group-has-[:focus-visible:not([data-pointer-focus])] 與全域外描邊,不是 item-anatomy 只問 :focus-visible 的後綴);指標落下的焦點不算。
-  // 指標全程停在表外(視窗右下角),量的是焦點本身、不是滑過。兩面:Tab 進列 → 出現;Tab 到下一列 → 換列;同一列的按鈕改由指標按下聚焦 → 不出現。
+  // T10(2026-12-05 改寫;data-table.spec.md「Row drag」Handle 條「只在滑過時出現,鍵盤焦點不帶出」;2026-12-05 定案 = 回到原本版本,依 user 授權,原話在該條):
+  // 把手不在 Tab 順序、不能用鍵盤操作 → 鍵盤焦點不帶出把手,只有指標滑過才出現。2026-12-04(BL-029 part miss158-14)曾改成「聚焦也出現」,已撤回。
+  // 三條,同一個焦點全程留在同一列:(1) 指標停在表外、Tab 進列 → 把手不出現;(2) 對照組:同一列滑過 → 把手出現、在列中心
+  // (證明這一列有把手、量具看得到它,(1) 的「沒出現」不是量不到);(3) 指標離開、焦點仍在列裡 → 把手收起。
+  // 「沒出現」要給它出現的機會才算數:(1) 等到把手的目標 opacity(inline style,React commit 當下就寫)或算出的 opacity 變成非 0,
+  // 等不到才判不出現;弄壞的那一面在 test-data-table-invariants.mjs ㉘ (k)(鍵盤焦點帶出把手 → (1)(3) 紅且指名)。
   const t10Focus = () => page.evaluate(() => {
     const a = document.activeElement
     const r = a?.closest?.('[data-data-table-outer] [role="row"][data-row-index]')
@@ -5907,9 +5910,9 @@ for (const [label, r, c, kind] of [
   })
   const t10Handle = (idx) => page.evaluate((i) => {
     const h = document.querySelector(`[data-hover-row-index="${i}"]`)
-    if (!h) return { op: 0, cy: null }
+    if (!h) return { op: 0, target: null, cy: null }
     const b = h.getBoundingClientRect()
-    return { op: Number(getComputedStyle(h).opacity), cy: b.top + b.height / 2 }
+    return { op: Number(getComputedStyle(h).opacity), target: h.style.opacity, cy: b.top + b.height / 2 }
   }, idx)
   // 等把手的 opacity 穩定在目標值(淡入淡出 150ms);等不到就讀當下值,由判定說話
   const t10Wait = (idx, shown) => page.waitForFunction(([i, s]) => {
@@ -5917,9 +5920,20 @@ for (const [label, r, c, kind] of [
     const op = h ? Number(getComputedStyle(h).opacity) : 0
     return s ? op === 1 : op === 0
   }, [idx, shown], { timeout: 3000 }).then(() => true, () => false)
+  // 等把手「開始出現」(目標 opacity 或算出的 opacity 非 0):出現 = true;1500ms 內都沒有 = false
+  const t10Appears = (idx) => page.waitForFunction((i) => {
+    const h = document.querySelector(`[data-hover-row-index="${i}"]`)
+    return !!h && (Number(h.style.opacity || 0) > 0 || Number(getComputedStyle(h).opacity) > 0)
+  }, idx, { timeout: 1500 }).then(() => true, () => false)
   const t10Park = async () => { const vp = page.viewportSize(); await page.mouse.move(vp.width - 1, vp.height - 1) }
+  // 指標真的在表外嗎:問瀏覽器停放點底下是什麼(不讀 data-hovered —— 焦點把列標成滑過,正是要抓的那種錯)
+  const t10PointerOutside = () => page.evaluate(([x, y]) => {
+    const el = document.elementFromPoint(x, y)
+    return !el?.closest?.('[data-data-table-outer]') && !el?.closest?.('[data-row-drag-handle]')
+  }, [page.viewportSize().width - 1, page.viewportSize().height - 1])
+  const t10Hovered = () => page.evaluate(() => document.querySelectorAll('[data-data-table-outer] [data-hovered]').length)
   let t10First = null
-  await tRun('T10', '鍵盤 Tab 進到列裡(指標停在表外):那一列的把手出現、在列中心', async () => {
+  await tRun('T10', '鍵盤 Tab 進到列裡(指標停在表外):那一列的把手不出現', async () => {
     await t10Park()
     await tLoad('subtask-move', 'T10kb')
     await t10Park()
@@ -5928,49 +5942,46 @@ for (const [label, r, c, kind] of [
     for (let k = 0; k < 25 && !f; k++) { await page.keyboard.press('Tab'); f = await t10Focus() }
     if (!f) return { instrument: '按 25 次 Tab 焦點沒進到任何一列' }
     if (!f.fv) return { instrument: `焦點進了第 ${f.idx} 列(${f.what})但不是 :focus-visible —— 量不到「鍵盤聚焦」` }
-    const hovered = await page.evaluate(() => document.querySelectorAll('[data-data-table-outer] [data-hovered]').length)
-    if (hovered) return { instrument: `指標在表外,卻有 ${hovered} 列算滑過 —— 分不出是焦點還是滑過讓把手出現` }
+    if (!(await t10PointerOutside())) return { instrument: '指標停放點底下是表格或把手 —— 分不出是焦點還是滑過' }
     t10First = f
-    await t10Wait(f.idx, true)
+    await settleAfterInteraction(page)
+    const appeared = await t10Appears(f.idx)
     const h = await t10Handle(f.idx)
-    return { ok: h.op === 1 && h.cy != null && Math.abs(h.cy - f.cy) < 1, detail: `焦點在第 ${f.idx} 列 ${f.what};把手 opacity ${h.op}、中心 ${h.cy?.toFixed(1) ?? '(沒有把手)'} / 列中心 ${f.cy.toFixed(1)}` }
+    const hovered = await t10Hovered()
+    return { ok: !appeared && h.op === 0, detail: appeared || h.op !== 0
+      ? `鍵盤焦點帶出了把手:焦點在第 ${f.idx} 列 ${f.what}、指標在表外,把手 opacity ${h.op}(目標 ${h.target || '-'})、中心 ${h.cy?.toFixed(1) ?? '-'};算滑過的列 ${hovered}`
+      : `焦點在第 ${f.idx} 列 ${f.what}、指標在表外,1.5 秒內把手沒有出現(opacity ${h.op})` }
   })
-  await tRun('T10', '再按 Tab 到下一列:新的那一列出現把手、原本那一列收起', async () => {
-    if (!t10First) return { instrument: '上一條沒把焦點放進列裡' }
-    let f = null
-    for (let k = 0; k < 10; k++) { await page.keyboard.press('Tab'); f = await t10Focus(); if (!f || f.idx !== t10First.idx) break }
-    if (!f) return { instrument: '再按 Tab 焦點離開了表格(量不到「換到下一列」)' }
-    if (f.idx === t10First.idx) return { instrument: `按 10 次 Tab 焦點還在第 ${f.idx} 列` }
-    await t10Wait(f.idx, true); await t10Wait(t10First.idx, false)
-    const now = await t10Handle(f.idx), prev = await t10Handle(t10First.idx)
-    return { ok: now.op === 1 && prev.op === 0, detail: `第 ${f.idx} 列(${f.what})把手 opacity ${now.op};第 ${t10First.idx} 列 ${prev.op}` }
-  })
-  // 對照組的焦點要真的由指標給:Chromium 只有「滑鼠把焦點放到元素上」才清掉鍵盤狀態,點表外的空白處不清,
-  // 之後的程式聚焦照樣 :focus-visible(`lib/pointer-focus-guard.ts` 檔頭引的 element.cc;第一版「點表外 + focus()」就是這樣量不到)。
-  // 做法:在那一列的按鈕上按下(瀏覽器在按下時聚焦)、按著移到表外再放開 —— 按下與放開不在同一個元素上,不觸發那顆按鈕的點擊。
-  await tRun('T10', '對照組|同一列的按鈕改用指標按下聚焦(在按鈕上按下、移到表外放開,不觸發點擊;:focus-visible 不成立):把手不出現', async () => {
+  await tRun('T10', '對照組|同一列滑過(焦點仍在列裡):把手出現、在列中心', async () => {
     if (!t10First) return { instrument: '第一條沒把焦點放進列裡,對照組沒有起點' }
     const at = await page.evaluate((i) => {
-      const el = document.querySelector(`[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-row-index="${i}"] button`)
-      if (!(el instanceof HTMLElement)) return null
-      const b = el.getBoundingClientRect()
-      return b.width > 0 && b.height > 0 ? { x: b.x + b.width / 2, y: b.y + b.height / 2, what: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 16) } : null
+      const r = document.querySelector(`[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-row-index="${i}"]`)
+      if (!r) return null
+      const b = r.getBoundingClientRect()
+      return { x: b.left + b.width * 0.6, y: b.top + b.height / 2 }
     }, t10First.idx)
-    if (!at) return { instrument: `第 ${t10First.idx} 列裡找不到看得到的按鈕` }
-    await page.mouse.move(at.x, at.y); await page.mouse.down()
-    await t10Park(); await page.mouse.up(); await settleAfterInteraction(page)
-    const st = await page.evaluate((i) => {
-      const a = document.activeElement
-      return { inRow: a?.closest?.('[role="row"][data-row-index]')?.getAttribute('data-row-index') === String(i), fv: !!a?.matches?.(':focus-visible'), pf: !!a?.hasAttribute?.('data-pointer-focus') }
-    }, t10First.idx)
-    if (!st.inRow) return { instrument: `在第 ${t10First.idx} 列的按鈕「${at.what}」上按下後,焦點不在那一列 —— 量不到「指標落的焦點」` }
-    if (st.fv && !st.pf) return { instrument: `指標按下聚焦後「${at.what}」仍是 :focus-visible、也沒有 data-pointer-focus —— 量不到「指標落的焦點」` }
-    await t10Wait(t10First.idx, false)
+    if (!at) return { instrument: `找不到第 ${t10First.idx} 列` }
+    await page.mouse.move(at.x, at.y)
+    await t10Wait(t10First.idx, true)
+    const f = await t10Focus()
+    if (!f || f.idx !== t10First.idx || !f.fv) return { instrument: `滑過之後焦點不在第 ${t10First.idx} 列(或不是 :focus-visible)` }
     const h = await t10Handle(t10First.idx)
-    return { ok: h.op === 0, detail: `焦點在第 ${t10First.idx} 列「${at.what}」(指標給的:focus-visible ${st.fv}、data-pointer-focus ${st.pf});把手 opacity ${h.op}` }
+    return { ok: h.op === 1 && h.cy != null && Math.abs(h.cy - f.cy) < 1, detail: `滑過第 ${f.idx} 列:把手 opacity ${h.op}、中心 ${h.cy?.toFixed(1) ?? '(沒有把手)'} / 列中心 ${f.cy.toFixed(1)}` }
+  })
+  await tRun('T10', '指標離開表格、焦點仍在那一列:把手收起', async () => {
+    if (!t10First) return { instrument: '第一條沒把焦點放進列裡' }
+    const before = await t10Handle(t10First.idx)
+    if (before.op !== 1) return { instrument: `滑過時把手沒有出現(opacity ${before.op}),量不到「離開後收起」` }
+    await t10Park()
+    if (!(await t10PointerOutside())) return { instrument: '指標停放點底下是表格或把手' }
+    await t10Wait(t10First.idx, false)
+    const f = await t10Focus()
+    if (!f || f.idx !== t10First.idx || !f.fv) return { instrument: `指標離開後焦點不在第 ${t10First.idx} 列(或不是 :focus-visible)` }
+    const h = await t10Handle(t10First.idx)
+    return { ok: h.op === 0, detail: h.op === 0 ? `焦點仍在第 ${f.idx} 列 ${f.what};指標離開後把手 opacity 0` : `鍵盤焦點留住了把手:焦點仍在第 ${f.idx} 列 ${f.what}、指標在表外,把手 opacity ${h.op}` }
   })
 
-  console.log('\n--- T0–T10 樹狀搬移、點得到的替代路徑、把手聚焦 ---')
+  console.log('\n--- T0–T10 樹狀搬移、點得到的替代路徑、把手只在滑過時出現 ---')
   console.log([...passes, ...failures].filter((l) => / T(10|[0-9P]) \| /.test(l)).join('\n'))
 }
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)

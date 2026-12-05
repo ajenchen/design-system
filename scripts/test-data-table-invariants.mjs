@@ -229,8 +229,9 @@ try {
   //   (i) T9virt(bl084 核對 M3):拖曳中 elementsFromPoint 改成拿「扣掉 transform 的列框」找列(= BL-177 之前 dnd-kit 量法的錯:虛擬捲動的列都疊在內容最頂)
   //       → 捲到中段時指標底下找不到列,T9「虛擬捲動中段」紅在沒有落點(不是儀器失效)。
   //   (j) T9pin / T9pinR:拖曳中 elementsFromPoint 略過左右釘選區 = 釘選區的列不當落點 → T9「指標停在左側釘選欄」「指標停在右側釘選欄」各紅;T9 虛擬捲動那條照綠。
-  //   (k) T10kb(BL-029 part miss158-14):focusin / focusout 在 document 捕獲階段就攔下 = 表格收不到焦點進出(= 修前「聚焦不顯示把手」)
-  //       → T10 Tab 進列、Tab 換列兩條紅(不是儀器失效:焦點與 :focus-visible 照量得到);T10 對照組(指標落焦點不出現)照綠。
+  //   (k) T10kb(2026-12-05 改寫;data-table.spec.md Handle 條「只在滑過時出現,鍵盤焦點不帶出」):鍵盤焦點(:focus-visible、不帶 data-pointer-focus)
+  //       進到哪一列,就把那一列(各面板)標成滑過、被拿掉就補回 = 「鍵盤焦點帶出把手、焦點留著就不收」(12-04 BL-029 part miss158-14 那版的行為)
+  //       → T10「Tab 進到列裡」紅在「鍵盤焦點帶出了把手」、「指標離開…焦點仍在那一列」紅在「鍵盤焦點留住了把手」(不是儀器失效);T10 對照組(滑過出現)照綠。
   const SUBTREE_RE = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\.parentOf\.get\(\1\)\}return!1\}/g
   let subtreeHits = 0
   for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
@@ -268,7 +269,11 @@ try {
     + 'var c=document.querySelector("[data-data-table-outer] [data-datatable-panel=\\"center\\"]");var hit=null;'
     + 'if(c)[].forEach.call(c.querySelectorAll("[role=\\"row\\"][data-index]"),function(r){var m=/translateY\\(([-0-9.]+)px\\)/.exec(r.style.transform||"");var ty=m?parseFloat(m[1]):0;var b=r.getBoundingClientRect();if(!hit&&y>=b.top-ty&&y<b.bottom-ty)hit=r});'
     + 'var rest=all.filter(function(el){return !(el.closest&&el.closest("[data-data-table-outer]"))});return hit?[hit].concat(rest):rest}}'
-    + ';if(/bl084=T10kb(&|$)/.test(q)){["focusin","focusout"].forEach(function(t){document.addEventListener(t,function(e){e.stopImmediatePropagation()},true)})}'
+    + ';if(/bl084=T10kb(&|$)/.test(q)){var kb10=function(){var a=document.activeElement;if(!a||!a.matches||!a.matches(":focus-visible")||a.hasAttribute("data-pointer-focus"))return;'
+    + 'var r=a.closest("[data-data-table-outer] [role=\\"row\\"][data-row-index]");if(!r)return;var t=r.closest("[data-data-table-outer]");'
+    + '[].forEach.call(t.querySelectorAll("[role=\\"row\\"][data-row-index=\\""+r.getAttribute("data-row-index")+"\\"]"),function(n){if(!n.hasAttribute("data-hovered"))n.setAttribute("data-hovered","")})};'
+    + 'document.addEventListener("focusin",function(){setTimeout(kb10,0)},true);'
+    + 'new MutationObserver(kb10).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["data-hovered"]})}'
     + '})()</script>'
   writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_28))
   resignBuildManifest(copy)
@@ -376,8 +381,8 @@ try {
       ['T9 | 虛擬捲動中段', '(i) 落點改用扣掉 transform 的列框'],
       ['T9 | 指標停在左側釘選欄', '(j) 釘選區的列不當落點'],
       ['T9 | 指標停在右側釘選欄', '(j) 釘選區的列不當落點'],
-      ['T10 | 鍵盤 Tab 進到列裡', '(k) 表格收不到焦點進出'],
-      ['T10 | 再按 Tab 到下一列', '(k) 表格收不到焦點進出'],
+      ['T10 | 鍵盤 Tab 進到列裡', '(k) 鍵盤焦點帶出把手'],
+      ['T10 | 指標離開表格、焦點仍在那一列', '(k) 鍵盤焦點帶出把手'],
     ]) {
       const r = red(p)
       if (r.length !== 1) miss.push(`「${p}…」${why}後沒有紅(找到 ${r.length} 行)`)
@@ -386,8 +391,13 @@ try {
     for (const p of ['T0 | ', 'TP | ', 'T2 | 對照組', 'T3 | ', 'T4 | 對照組', 'T5 | 對照組', 'T7 | DS 自動補的 ⋯', 'T8 | 對照組', 'T10 | 對照組']) {
       if (red(p).length || !lines.some((l) => l.startsWith(`✓ ${p}`))) miss.push(`「${p}…」不是全綠(注入只打指定的那一趟,這幾條不該受影響)`)
     }
+    // T10 的紅要指名是鍵盤焦點(帶出 / 留住把手),不是別的原因讓把手出現
+    for (const [p, name] of [['T10 | 鍵盤 Tab 進到列裡', '鍵盤焦點帶出了把手'], ['T10 | 指標離開表格、焦點仍在那一列', '鍵盤焦點留住了把手']]) {
+      const r = red(p)
+      if (r.length === 1 && !r[0].includes(name)) miss.push(`「${p}…」紅了但沒有指名「${name}」`)
+    }
     if (miss.length) { console.error('✗ ㉘ 樹狀搬移與替代路徑:' + miss.join(';') + '\n' + text.slice(-1500)); ok = false }
-    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 把手聚焦都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 的對照組、T7 自動 ⋯ 照綠')
+    else console.log('✓ ㉘ 樹狀搬移與替代路徑 → T1 兩面 / T2 放進去 / T4 子孫 / T5 選單移動 / T6 兩張下拉 / T7 停用原因 / T8 對話框下的把手 / T9 虛擬捲動中段與左右釘選欄 / T10 鍵盤焦點帶出把手都紅(不是儀器失效),T0 / TP / T3 與 T2 / T4 / T5 / T8 / T10 的對照組、T7 自動 ⋯ 照綠')
   }
   // ㉙ 的判定(獨立一段):影子列當作沒帶 data-row-hug-divider 後,I50 拖曳影子 sm / lg(沒傳 x)兩組紅在「影子比被拖那一列高 1px」、不是儀器失效
   {
