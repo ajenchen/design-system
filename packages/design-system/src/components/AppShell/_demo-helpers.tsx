@@ -191,6 +191,7 @@ export function AcmeSidebar({
   widthRange = ACME_MENU_WIDTH,
   collapsible = 'icon',
   includeProjects = false,
+  projects,
   backgroundColor,
 }: {
   includeWorkspaceBrand?: boolean
@@ -204,9 +205,27 @@ export function AcmeSidebar({
    * (sidebar.spec.md「同一份內容、畫兩份」):在浮層裡展開、收回、放寬回並排,群組仍是展開的。
    */
   includeProjects?: boolean
+  /**
+   * 換一份「專案」群組(給了就不看 `includeProjects`;一直展開、不可收合,同 sidebar.stories.tsx「所有專案」)。
+   * 看板檢視頁用:頁面是某一個專案,側欄要有那個專案可以選中(sidebar.spec.md「選中項的字 = 那一頁標頭的字」)。
+   */
+  projects?: { label: string; items: ReadonlyArray<{ id: string; label: string }> }
   /** 版面上那一份 Menu 的底色(Sidebar `backgroundColor`;省略 = `--surface`)。「版面規則」示範頁用它量 Menu 浮層不吃這個值(sidebar.spec.md「底色(`backgroundColor`)」)。 */
   backgroundColor?: string
 } = {}) {
+  const projectItems = (items: ReadonlyArray<{ id: string; label: string }>) => (
+    <SidebarGroupContent>
+      <SidebarMenu>
+        {items.map((project) => (
+          <SidebarMenuItem key={project.id}>
+            <SidebarMenuButton id={project.id} startIcon={FolderKanban} tooltip={project.label}>
+              {project.label}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </SidebarGroupContent>
+  )
   return (
     <Sidebar collapsible={collapsible} widthRange={widthRange} backgroundColor={backgroundColor}>
       <AcmeSidebarHeader includeWorkspaceBrand={includeWorkspaceBrand} />
@@ -228,21 +247,16 @@ export function AcmeSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        {includeProjects && (
-          // 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組)
+        {/* 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組) */}
+        {projects ? (
+          <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
+            {projectItems(projects.items)}
+          </SidebarGroup>
+        ) : includeProjects && (
           <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
             <SidebarGroupLabel>專案</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {ACME_PROJECTS.map((project) => (
-                  <SidebarMenuItem key={project.id}>
-                    <SidebarMenuButton id={project.id} startIcon={FolderKanban} tooltip={project.label}>
-                      {project.label}
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
+            {projectItems(ACME_PROJECTS)}
           </SidebarGroup>
         )}
       </SidebarContent>

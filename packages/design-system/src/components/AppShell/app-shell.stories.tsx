@@ -385,8 +385,25 @@ const BOARD_PAGE_VIEWS: { value: string; label: string; icon: LucideIcon }[] = [
   { value: 'board', label: 'Board', icon: SquareKanban },
 ]
 
+// 側欄「Projects」群組:頁面是某一個專案 → 側欄選中那個專案、標頭 = 專案名(sidebar.spec.md「選中項的字 = 那一頁標頭的字」;
+// 寫法同 ../Sidebar/sidebar.stories.tsx「所有專案」:標頭 = 選中的專案 ?? navLabel)。看板資料是 Mobile App v2 的,另外兩個專案只放一句說明。
+const BOARD_PROJECTS = [
+  { id: 'proj-mobile-v2', label: 'Mobile App v2' },
+  { id: 'proj-web-checkout', label: 'Web Checkout' },
+  { id: 'proj-payments-api', label: 'Payments API' },
+] as const
+const BOARD_PROJECT = BOARD_PROJECTS[0]
+
+/** 範例沒有內容可放的頁:一句說明(同下方「另外兩個分頁」的寫法) */
+const BoardPageNote = ({ icon, children }: { icon: LucideIcon; children: string }) => (
+  <div className="py-[calc(var(--layout-space-bottom)*2)]">
+    <Empty icon={icon} description={children} />
+  </div>
+)
+
 function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<typeof BoardView>['initialPrefs'] }) {
-  const [activeId, setActiveId] = React.useState<string>('inbox')
+  const [activeId, setActiveId] = React.useState<string>(BOARD_PROJECT.id)
+  const project = BOARD_PROJECTS.find((p) => p.id === activeId)
   return (
     <I18nProvider labels={EN_US_LABELS}>
       <Tabs defaultValue="board">
@@ -394,37 +411,41 @@ function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<t
           <AppShell
             layout="primary-sidebar"
             mainMinWidth={MAIN_MIN_WIDTH}
-            sidebar={<AcmeSidebar />}
+            sidebar={<AcmeSidebar projects={{ label: 'Projects', items: BOARD_PROJECTS }} />}
             header={
               <PageHeader
-                title="Mobile App v2"
+                title={project?.label ?? navLabel(activeId)}
                 tabsSlot={
-                  <TabsList size="sm">
-                    {BOARD_PAGE_VIEWS.map((v) => (
-                      <TabsTrigger key={v.value} value={v.value} startIcon={v.icon}>
-                        {v.label}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
+                  project && (
+                    <TabsList size="sm">
+                      {BOARD_PAGE_VIEWS.map((v) => (
+                        <TabsTrigger key={v.value} value={v.value} startIcon={v.icon}>
+                          {v.label}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  )
                 }
               />
             }
           >
-            {BOARD_PAGE_VIEWS.map((v) => (
+            {!project ? (
+              <BoardPageNote icon={SquareKanban}>{`This example only includes the project board. In the product, this opens ${navLabel(activeId)}.`}</BoardPageNote>
+            ) : BOARD_PAGE_VIEWS.map((v) => (
               <TabsContent key={v.value} value={v.value} className="mt-0 flex-1 min-h-0 flex flex-col focus-visible:focus-ring-inset">
-                {v.value === 'board' ? (
+                {v.value !== 'board' ? (
+                  <BoardPageNote icon={v.icon}>{`This example only includes the board view. In the product, this tab opens the ${v.label.toLowerCase()} view.`}</BoardPageNote>
+                ) : project.id !== BOARD_PROJECT.id ? (
+                  <BoardPageNote icon={SquareKanban}>{`This example only includes the ${BOARD_PROJECT.label} board. In the product, this tab opens the ${project.label} board.`}</BoardPageNote>
+                ) : (
                   <BoardView
-                    projectName="Mobile App v2"
+                    projectName={BOARD_PROJECT.label}
                     initialPrefs={initialPrefs}
                     onOpenItem={(item) => toast({ title: `${item.index} ${item.title}`, description: 'Opens the work item details in the product' })}
                     onCreateItem={({ category, laneTitle }) =>
                       toast({ title: `Create work item in ${category}${laneTitle ? `, ${laneTitle}` : ''}`, description: 'Opens the create dialog in the product' })
                     }
                   />
-                ) : (
-                  <div className="py-[calc(var(--layout-space-bottom)*2)]">
-                    <Empty icon={v.icon} description={`This example only includes the board view. In the product, this tab opens the ${v.label.toLowerCase()} view.`} />
-                  </div>
                 )}
               </TabsContent>
             ))}
