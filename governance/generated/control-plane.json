@@ -2699,7 +2699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 22,
-      "hash": "sha256:225d0e238811dd36e0b50560c38619178763fac362a9732e82ac32cef61e46c2",
+      "hash": "sha256:995dea93ae43b8b065d0f97a8b84954da294d6b0b2eb55e0697872008a1b3c42",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",

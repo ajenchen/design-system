@@ -27,6 +27,10 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
   之後每個 substantive turn 都檢查。沒呼叫過 → 維持 nonblocking(不對沒有這個 tool 的 runtime 誤報)。
   對照組:`tests/test_stop_self_audit_push_gate.sh` 新增兩案(環境變數缺席 + 稍早呼叫過 → 必擋;
   環境變數缺席 + 從沒呼叫過 → 必靜),舊寫法在第一案實測靜音。
+- **同一段回覆不准送兩次(2026-12-05,user:「你為何現在都要同樣的回覆傳給我兩次？root cause?」)**:
+  根因 = 先寫完整段回覆 → 呼叫 PushNotification → 工具回來後把同一段當「最後回覆」再寫一次;工具呼叫前寫的字 user 一樣看得到。
+  另一條同族:Stop hook(例:ASK-ROUTE)擋下時把整段重送,而不是只補改掉的那一句。
+  做法:推播在寫正文**之前**呼叫,正文只寫一次;工具回來後不重述。被 hook 擋時只送更正的那一句(問句形式的小標題會被 ASK-ROUTE 當成請 user 決定,小標題一律寫成直述)。
 - 無 capability／不可證 availability = 不 call、不 warn、不 block，receipt 記 `notification: unobserved-capability`
 - User 之後若說「太擾」/「別推這個」 → 該 retract 本 rule
 
