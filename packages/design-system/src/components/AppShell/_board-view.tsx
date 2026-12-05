@@ -176,13 +176,13 @@ export function BoardView({
     reorderWorkItems,
     onOpenItem: openItem,
   })
-  // 讀屏播報(DS):放下念「Moved work item MA-3 to In progress」;只有指標拖曳 → keyboard: 'tab-list' 的提起句(只念放開放下、Esc 取消)
+  // 讀屏播報(DS):放下念「Moved work item MA-3 to In progress」;只有指標拖曳 → keyboard: 'none'(提起句只念放開放下、Esc 取消;鍵盤改走卡片 Enter 開詳情)
   const dragA11y = useDragAccessibility({
     getOutcome: () => drag.outcomeRef.current,
     kind: { text: 'work item' },
     describe: drag.describe,
     sortable: true,
-    keyboard: 'tab-list',
+    keyboard: 'none',
   })
 
   const clearFilters = () => {

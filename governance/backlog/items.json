@@ -4027,7 +4027,8 @@
         "建議:B3 已有外部量測,照 BL-035 suggestion 移出另開一項(title「產品 repo 的 governance:check 一次約 5 分鐘:17 支 hook × 每個檔串行重播」;rootCause governance-check-serial-replay;valueGate ③;做法照 B3 fixPlan:先在範本 / workspace 規模 fixture 量牆鐘與 spawn 次數 → 有上限的並行重播(診斷固定順序彙整)→ escape 計數重播只算一次 → 最後才做副檔名預篩 + 涵蓋不變式,每步附前後診斷逐筆相同的對照組)",
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 1 條",
         "0.1.0-beta.160 09b0de965(+4c2d550e7 測試註解、ee2ee98b6 出貨規格「Verification boundary」):重播改有上限的並行(預設 min(8, 核心數 − 1),--replay-concurrency 1–64),結果照 (檔, hook) 固定順序處理 → 報告與串行逐位元相同;test-consumer-governance 實測 1326 次 hook 執行並行度 1 98.3 秒 → 4 48.0 秒,三份報告相同、同時在跑 1 / 4;突變 M1(假並行)/ M2(照完成順序處理)皆紅且指名。",
-        "0.1.0-beta.160 be1ea97f7(+e7188c509、c53af4e66):第 3 步副檔名預篩 —— 16 支出貨重播 hook 各一行 `# @replay-path-suffixes:`,下一行就是照宣告產生的提早結束條件(scripts/lib/replay-path-scope.mjs 解析,不一致 build 失敗),fork manifest ciReplay[].pathSuffixes,checker 只啟動副檔名相符的 (檔, hook)、跳過的照記已重播;第 2 步 escape 計數 —— checker 每次執行一個私有暫存夾(GOVERNANCE_REPLAY_MEMO_DIR),同一個 app 只掃一次,只在 CI 重播用;--replay-reference 兩件都不做。兩面:test-consumer-governance 預設 vs 參照診斷逐筆相同(hook 執行 408 + 預篩 1105 = 參照 1513,含 escape 計數擋那一檔)、並行度 1 / 4 / 預設逐位元相同;test-replay-path-scope.mjs(CI Focused governance)突變表 + 宣告外不出聲 + 量具對照組;hook 測試 M1–M5;突變:memo 只寫一筆 → M2b 紅、tailwind 宣告與條件一起拿掉 .md → P1/P4/P6 紅。同題對照(兩次機器負載不同，牆鐘只看量級):帶違規 fixture 那題 hook 執行 1326 → 232 次，並行度 1 98.3 → 56.1 秒、並行度 4 48.0 → 20.8 秒(前者出自 consumer-infra 報告，後者 tcg-e7188c509.log:39);正向全量重播 1292 → 200 次，並行度 1 94 秒(measure-serial-report.json hookExecutions;秒數是當時指令輸出 secs=94)→ 預設並行度 17.2 秒 / 19.7 秒(tcg-be1ea97f7.log:1、tcg-e7188c509.log:1)。"
+        "0.1.0-beta.160 be1ea97f7(+e7188c509、c53af4e66):第 3 步副檔名預篩 —— 16 支出貨重播 hook 各一行 `# @replay-path-suffixes:`,下一行就是照宣告產生的提早結束條件(scripts/lib/replay-path-scope.mjs 解析,不一致 build 失敗),fork manifest ciReplay[].pathSuffixes,checker 只啟動副檔名相符的 (檔, hook)、跳過的照記已重播;第 2 步 escape 計數 —— checker 每次執行一個私有暫存夾(GOVERNANCE_REPLAY_MEMO_DIR),同一個 app 只掃一次,只在 CI 重播用;--replay-reference 兩件都不做。兩面:test-consumer-governance 預設 vs 參照診斷逐筆相同(hook 執行 408 + 預篩 1105 = 參照 1513,含 escape 計數擋那一檔)、並行度 1 / 4 / 預設逐位元相同;test-replay-path-scope.mjs(CI Focused governance)突變表 + 宣告外不出聲 + 量具對照組;hook 測試 M1–M5;突變:memo 只寫一筆 → M2b 紅、tailwind 宣告與條件一起拿掉 .md → P1/P4/P6 紅。同題對照(兩次機器負載不同，牆鐘只看量級):帶違規 fixture 那題 hook 執行 1326 → 232 次，並行度 1 98.3 → 56.1 秒、並行度 4 48.0 → 20.8 秒(前者出自 consumer-infra 報告，後者 tcg-e7188c509.log:39);正向全量重播 1292 → 200 次，並行度 1 94 秒(measure-serial-report.json hookExecutions;秒數是當時指令輸出 secs=94)→ 預設並行度 17.2 秒 / 19.7 秒(tcg-be1ea97f7.log:1、tcg-e7188c509.log:1)。",
+        "0.1.0-beta.160 b75aae40c:replay 並行度下限 2(私有 repo 的 CI 也能並行,不用改受管檔;下游 2026-12-05 回報「缺:並行度下限 2」);帳本補句三處(BL-152 / BL-210 / BL-183),來源 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 第 33–34 行"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -4714,7 +4715,8 @@
         "標題下限 160px:user 2026-12-04 原話「標題可以照你建議」(候選 120 / 160 / 240 與實量 AI 擬、協調者建議 160);值住 stories-helpers/scene/title-row.ts 一處",
         "標題下限隨視窗斷點變(D8,user 2026-12-04「…確認消費者技術上做得到即可」;規格不寫建議):test-only「收合量測:標題下限隨斷點」(min-w-30 md:min-w-40)實測修前跨過斷點停在舊的那一階(標題列寬不變時:跨到下限大的一側列溢出、小的一側多收),hook 改成視窗尺寸變了就比對標題下限、變了才重量;閘「標題列」斷點案 606 格常駐,--selftest 修前 hook 對照組紅",
         "同族套用(協調者判定):Header Anatomy 三則 chrome 標頭、AppShell 範例頁面標頭(標題改 TruncatedText);不套:浮層標題列 SurfaceHeader(跨類別)、AgentPanel 標頭(已一致)、FileViewer(只有圖示工具)、Calendar 工具列(協調者另開待辦查世界級窄寬做法)",
-        "0.1.0-beta.160 bl183 規格核對(bl183-review.md):派工單 5 層 + D6 / D8 全做到、無漏做無做多;必修 1 條(內容不實:AppShell 範例頁首 actions 的 JSDoc 叫呼叫端接 useOverflowCollapse,但 actions 包在 shrink-0、寬由內容決定的 ButtonGroup 裡,不合 hook 前提)在 95c86a0ec 改成照實寫,再驗修好。逐像素 29 則 × 1280 / 420 / 300:只有 300px「單列」有差(另記 BL-235)"
+        "0.1.0-beta.160 bl183 規格核對(bl183-review.md):派工單 5 層 + D6 / D8 全做到、無漏做無做多;必修 1 條(內容不實:AppShell 範例頁首 actions 的 JSDoc 叫呼叫端接 useOverflowCollapse,但 actions 包在 shrink-0、寬由內容決定的 ButtonGroup 裡,不合 hook 前提)在 95c86a0ec 改成照實寫,再驗修好。逐像素 29 則 × 1280 / 420 / 300:只有 300px「單列」有差(另記 BL-235)",
+        "0.1.0-beta.160 gaps a6d04f7ea:useOverflowCollapse 對「沒註冊、會縮並宣告下限」的子項(並排的下拉)也以下限計,要求明確下限(min-w-0 / 下限 0 的子項帶 data-overflow-floor-missing、開發期 console 警告);規格 action-bar.spec.md 第七節第一列;閘 action-bar-toolbar-invariant「會縮的子項」段(兩面對照)。依據:user 2026-12-05 有條件同意(夠通用、SSOT 不漂移)。未做的見 BL-255(M8 對照,recordOnly);下游 UP-23 把下拉外層的 min-w-0 換成明確下限由消費端自己改(升到 160 後開發期會出警告)"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -4731,7 +4733,8 @@
       "evidence": [
         "workspace:Tasks board-drag.tsx 的 @ds-workaround 原掛 BL-085(158 已解),需要新編號",
         "tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-02-workspace-158-prep-questions.md(workspace 2026-12-02 回報,逐字存檔)",
-        "2026-12-04 small-ui 包(wp/small-ui 83551cf8b):DragOutcome.destination(選填)+ moved 句型帶目的地(繁中預設 / EN_US_LABELS);TreeView 滑鼠放進別的資料夾自動帶資料夾名(treeDropDestination);drag-canonical.md invariant 9「放下到另一個容器」;閘 drag-announcement-invariant DESTINATION 格 + 突變、drag-runtime-contract C2b 真滑鼠實跑綠"
+        "2026-12-04 small-ui 包(wp/small-ui 83551cf8b):DragOutcome.destination(選填)+ moved 句型帶目的地(繁中預設 / EN_US_LABELS);TreeView 滑鼠放進別的資料夾自動帶資料夾名(treeDropDestination);drag-canonical.md invariant 9「放下到另一個容器」;閘 drag-announcement-invariant DESTINATION 格 + 突變、drag-runtime-contract C2b 真滑鼠實跑綠",
+        "0.1.0-beta.160 gaps 85c846334:拖曳播報加「只有指標」模式 keyboard: 'none'(提起句只念放開放下、Esc 取消;操作說明 pointerInstructions 不教任何鍵);看板範例(BL-252)傳 'none';閘 drag-announcement-invariant POINTER-ONLY 格 + 4 個新突變"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -4910,7 +4913,8 @@
         "scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS(12 列 accepted-risk,expiresOn 2026-12-16;2026-12-03 加 xm6h / 9hmx 兩列,BL-212)",
         "governance/planning/2026-12-02-tar-advisories-evidence.md",
         "registry 讀回 2026-12-03:npm latest 12.2.3 / next-11 11.21.3 的 dependencies.tar 都是 ^7.5.22、pacote 22.0.2 是 ^7.4.3 —— 上游還沒換 tar 8",
-        "0.1.0-beta.160 gov-local a035d1480 + 553dda85d:scripts/check-tar-upstream.mjs + packaging-canary.yml tar-upstream job(每週一 06:17 UTC);配對 meta-test scripts/test-check-tar-upstream.mjs 接 ci.yml,@gate-contract 宣告補在收尾 commit(gate-control-group 閘)"
+        "0.1.0-beta.160 gov-local a035d1480 + 553dda85d:scripts/check-tar-upstream.mjs + packaging-canary.yml tar-upstream job(每週一 06:17 UTC);配對 meta-test scripts/test-check-tar-upstream.mjs 接 ci.yml,@gate-contract 宣告補在收尾 commit(gate-control-group 閘)",
+        "2026-12-05 wp/deps fd85a49e2:TAR_ADVISORY_DISPOSITIONS 再加 GHSA-9239(source 1251643)一列 accepted-risk,到期同為 2026-12-16(共 13 列;user 同日原話「同意」見 BL-212);每週上游檢查照舊,到期前上游沒動 → 閘照設計擋"
       ],
       "order": 25,
       "orderReason": "你 2026-12-02 同意限期接受到 2026-12-16(條件:下游照樣能裝,已實證);到期日前必須處理,否則閘自動擋"
@@ -5304,7 +5308,7 @@
       "kind": "engineering",
       "status": "in-progress",
       "verifiedAt": "f7f55380",
-      "title": "tar 12-02 晚間兩則(GHSA-xm6h、GHSA-9hmx)已逐則實跑並照 user 原話限期接受到 2026-12-16(PR #187 commit 43423d4a4);只剩:CI 讀回 setup:dependencies 綠,與 user 條件「可以正常建置不會因此被阻擋」的下游實證(workspace 升 160 後 setup:all 原文 + BL-220 全新專案實跑)",
+      "title": "tar 上游新通報:12-02 晚 GHSA-xm6h / 9hmx 與 12-05 GHSA-9239 都已逐則實跑、照 user 原話限期接受到 2026-12-16(43423d4a4、fd85a49e2);只剩:CI 讀回 setup:dependencies 綠,與 user 條件「可以正常建置不會因此被阻擋」的下游實證(workspace 升 160 後 setup:all 原文 + BL-220 全新專案實跑)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "②",
       "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
@@ -5315,7 +5319,11 @@
         "scripts/lib/governance-dependency-bootstrap.mjs:377 TAR_ADVISORY_DISPOSITIONS 逐則列(exposure-0 / accepted-risk);package.json npm-runtime-tar-patch = npm:tar@7.5.22(修補層)",
         "下游:ajenchen/workspace Audit run 47000691871(2026-12-03 00:07Z,公告之後)success —— 下游 PR 的稽核取 base / 候選差集(install-candidate-dependencies.mjs,只擋新增的發現),既有的 tar 發現不擋;擋到的是 DS 自家 setup:dependencies 的全量檢查。消費端本機 setup:all 是否也走全量、會不會紅【待查】",
         "2026-12-03 round9 實跑(governance/planning/2026-12-02-tar-advisories-evidence.md「round9」):經 npm 11.19.0 真 pacote,tar 7.5.19 / 7.5.22 兩則都 OOM 崩潰、正常封存全過、tar 8.0.5 直解正常;npm 最新 12.2.3 / 11.21.3 仍綁 tar 7 → 沒有工程替代路",
-        "user 2026-12-03 原話(本 chat,回覆限期接受提案,scope legal-account-organization-business-decision):「可以正常建置不會因此被阻擋就照你建議」→ scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS source 1251319 / 1251320 兩列"
+        "user 2026-12-03 原話(本 chat,回覆限期接受提案,scope legal-account-organization-business-decision):「可以正常建置不會因此被阻擋就照你建議」→ scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS source 1251319 / 1251320 兩列",
+        "2026-12-05 pkg/b160 c3ed2c36d CI 65 個 job 停在 setup:dependencies;治理版 npm 11.19.0 以全新快取稽核 c3ed2c36d 鎖檔 24 筆(19 moderate / 5 high),第一個擋在 glob(GHSA-c6wh-w8c3-cv3g)。wp/deps 6145638a0:glob c6wh 認列(exposure 0)、minimatch overrides 升 11.0.10(GHSA-3924-r96c-gp9w),之後只剩 not-in-allowlist:https://github.com/advisories/GHSA-9239-v992-p74f(high <8.0.0)",
+        "governance/planning/2026-12-02-tar-advisories-evidence.md「round11」:經 npm 11.19.0 的 pacote,tar 7.5.19 / 7.5.22 解宣告 256 MiB 的 zstd 封存峰值 349 / 345 MiB、宣告 1 GiB(32,848 B)峰值 1,153 MiB;tar 8.1.3 直解 69 MiB,但 pacote 改用 8.1.3 連正常封存都失敗;registry 讀回 2026-12-05:tar 7.x 最新 7.5.24、npm 12.2.3 / 11.21.3 仍宣告 tar ^7.5.22",
+        "user 2026-12-05 原話(逐字):「同意」,回覆的提案:「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」→ wp/deps fd85a49e2:scripts/lib/governance-dependency-bootstrap.mjs TAR_ADVISORY_DISPOSITIONS 加 source 1251643 accepted-risk 列(到期 2026-12-16)+ scripts/test-setup-governance.mjs 夾具;原話出處 notes/b160/decisions-morning.md「2026-12-05 tar GHSA-9239」",
+        "範本鏡像(template/ds-product-template/package.json 全新產生鎖檔,治理版 npm 全新快取稽核)只剩 tar 一筆,正式判定同樣只擋 GHSA-9239;加入該列後放行"
       ]
     },
     {
@@ -6215,7 +6223,8 @@
         "calendar.spec.md:209、calendar-parts.spec.md:25「末端「…」不是零件」",
         "calendar.stories.tsx「工具列由產品自己組:任務篩選與更多」(N2 後照限制第二種;閘 calendar-toolbar-parts-invariant.mjs 產品那一趟改成走到 data-overflowing)",
         "cal3 第二段:calendar.tsx 只在產品沒放 CalendarOverflowMenu 時接自己的「…」(calendar-toolbar-context.ts useCalendarToolbarCollapse:同時只讓一顆註冊給 hook);calendar.spec.md 窄寬條的「限制」取消",
-        "scripts/calendar-toolbar-parts-invariant.mjs PO1-single(範例與量測頁各 491 格,每格工具列只有一顆「…」且常駐)、PO1-menu(「…」= 匯出成 .ics / 行事曆設定 / 分隔線 / 篩選 / 新增任務);--selftest 判定表「新增收起時同時兩顆「…」」→ PO1-single 紅"
+        "scripts/calendar-toolbar-parts-invariant.mjs PO1-single(範例與量測頁各 491 格,每格工具列只有一顆「…」且常駐)、PO1-menu(「…」= 匯出成 .ics / 行事曆設定 / 分隔線 / 篩選 / 新增任務);--selftest 判定表「新增收起時同時兩顆「…」」→ PO1-single 紅",
+        "0.1.0-beta.160 gaps:DropdownMenuCheckboxItem 加 checkboxColor(取自 MenuItem 同一個欄位,M30),CalendarToolbarItem 收起彩色勾選清單(例:來源)時,子選單可放同一份選項、勾選框照樣是來源色;範例在 DropdownMenu「勾選框當顏色圖例:行事曆來源收進更多操作」(Calendar 自己沒加範例,不改 user 已定的 Calendar 畫面)"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -6267,6 +6276,78 @@
       "evidence": [
         "2026-12-05 合回點 6 實量(scratchpad merge-6/wrap-hover-probe.mjs,合回後建置,DataTable 展示「標題欄:字前的類型圖示:量測頁」第 0 列,欄寬 230):靜止 列高 61、「標題(換行)」2 行;指標滑到那一格 → 鉛筆出現、3 行、列高 82;滑到同列其他格列高不變。dtint 自己的建置(鉛筆一直佔位)同一列靜止就是 81",
         "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1013「滑過才出現的列尾後綴:沒出現不佔位」:「沒出現時不佔位,內容用滿整列 / 整格;出現時內容截斷讓位」;packages/design-system/src/components/DataTable/data-table.spec.md:622「換不換行由使用端決定 … 欄定義寫 meta.wrap: true 才換行」"
+      ]
+    },
+    {
+      "id": "BL-252",
+      "oldIds": [],
+      "title": "看板檢視頁範例(消費者照抄用;不是元件):AppShell 展示「看板檢視頁」與「看板檢視頁:依任務群組分泳道」兩則,照抄下游 Tasks 的看板",
+      "kind": "user-directed",
+      "source": [
+        {
+          "date": "2026-12-05",
+          "quote": "我覺得可以先照抄，但其中的board card確實是針對task客製化，但還是可以照抄",
+          "ref": "notes/b160/decisions-morning.md「2026-12-05 登機前」(user 原話;範例 ≠ 元件,BL-060 的決定不變)"
+        },
+        {
+          "date": "2026-12-05",
+          "quote": "就只是要一個範例讓其他用 npm package 的消費者有一個這樣的 board view的範例可以參考並依樣畫葫蘆或是直接使用",
+          "ref": "notes/b160/decisions-morning.md「2026-12-05 登機前」"
+        }
+      ],
+      "rootCause": "board-view-example-for-consumers",
+      "status": "done",
+      "evidence": [
+        "notes/b160/reports/board-impl.md 第二段(新增 _board-*.tsx 八個檔 + app-shell.stories.tsx;偏離 Tasks 原樣的地方給 user 的頁)",
+        "wp/board e44433aff + 3162e0e93(頁首檢視分頁);合回點 keyboard 換成 'none'(BL-184 的「只有指標」值)"
+      ],
+      "doneRef": "0.1.0-beta.160",
+      "order": 44,
+      "orderReason": "你 2026-12-05 登機前交代的範例,0.1.0-beta.160 已做完;範例不是元件,BL-060 你 2026-11-29 的決定不變"
+    },
+    {
+      "id": "BL-253",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "valueGate": "③",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "chrome-header-tabs-slot-first-row-no-ref",
+      "title": "ChromeHeader 帶 tabsSlot 時第一列拿不到 ref:產品沒辦法把 useOverflowCollapse 接在那一列上,只能在 children 裡自己再包一層 flex-1 min-w-0 的容器(目標 0.1.0-beta.161)",
+      "suggestion": "下游建議:跟 CalendarToolbarItem 一樣由 ChromeHeader 自己負責收合,產品只給 priority / menuItem;至少把第一列的 ref 開出來。做法先對照 CalendarToolbarItem(calendar-toolbar-context.ts useCalendarToolbarCollapse)與 ChromeHeader 規格,再決定開 ref 或自己收合",
+      "evidence": [
+        "packages/design-system/src/patterns/header-canonical/chrome-header.tsx:106-121:tabsSlot != null 時 ref 綁在外層直向 <header>,第一列是內部沒有 ref 的 div(下游回報寫 :107-121,現行檔 :106-121)",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 第 39 行(缺 (a):Tasks 頁首用 ChromeHeader + tabsSlot)與第 136–137 行(建議)"
+      ]
+    },
+    {
+      "id": "BL-254",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "③",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "release-notes-no-managed-workflow-change-marker",
+      "title": "發版說明自動標出「這一版改到受管 workflow 檔」:160 靠手寫補句(.github/workflows/sync-design-system.yml 的變更 GITHUB_TOKEN 推不上去,消費端自動升級會停下);改成由機械偵測(目標 0.1.0-beta.161)",
+      "suggestion": "發版說明產生器比對該版相對上一版的受管 workflow 檔雜湊(範本 lock 的 hash 變了就標),自動附「這版會改 workflow 檔、要怎麼推」;加兩面對照組(改了受管檔 → 有標;沒改 → 沒標)。receiver 停下時錯誤訊息已帶版本專屬指示,不在此範圍",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 第 73–77 行(160 改了受管檔 sync-design-system.yml,lock hash 69cb1b5… → 3b202a7…,GITHUB_TOKEN 不准推 workflow 檔;建議「160 的 ledger / 升級說明最好明寫」)",
+        "0.1.0-beta.160 帳本 b75aae40c 以手寫補句處理(BL-210 / BL-152 / BL-183 三條既有條目);M10 同族:下一次改到受管檔還會再犯"
+      ]
+    },
+    {
+      "id": "BL-255",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "floor-rule-extrapolated-to-dropdowns-without-benchmark",
+      "title": "「可壓縮項目先縮到下限、按鈕才收」套到會縮不撐開的下拉,只靠 user 2026-12-05 有條件同意落地,沒有另做三家世界級對照(M8 跨類別外推要重新對照)",
+      "suggestion": "只記一行:若要把這條寫成 DS 對外的設計主張,先補 ≥ 3 家世界級對照(Spectrum / Atlassian / Polaris / Fluent 等)再寫進 action-bar.spec.md;現況規格只引 user 原話、沒寫任何外部對照主張。價值閘:不修(不是 user 看得到的錯、不是 CI 紅、user 沒要求)",
+      "evidence": [
+        "packages/design-system/src/patterns/action-bar/action-bar.spec.md 第七節「搜尋框 / 標題」第一列:套到下拉的依據是 user 2026-12-05 原話(有條件同意:夠通用、SSOT 不漂移)",
+        "notes/b160/reports/gaps-impl.md「待辦草稿」(b) 與「偏離」第 6 點"
       ]
     }
   ]

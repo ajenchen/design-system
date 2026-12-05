@@ -25,7 +25,7 @@ benchmark:
 `TruncatedText` / `TruncatedTextProps` 是**公開**的組合 primitive,從 root 匯入:`import { TruncatedText } from '@qijenchen/design-system'`(子路徑 `@qijenchen/design-system/patterns/element-anatomy` 照舊可用)。2026-12-05 前標 `@internal`、只有子路徑,但 DS 規則已要消費端用它 —— `../../components/DataTable/data-table.spec.md`「十一、Cell 單行截斷原則」(自訂 cell 要截斷)與 `../action-bar/action-bar.spec.md`「搜尋框 / 標題」(產品自己的標題列,標題 = `TruncatedText`)—— 一邊說內部、一邊叫下游用,下游只能各自重寫一份「截斷才出提示」(2026-12-05 下游回報),所以改成公開。判準照 `../../../ds-canonical/rules/ui-development.md`「Public component vs Internal primitive」(b) 組合 primitive:有 standalone 的產品用法、consumer 把自己的字塞進去。
 
 ```tsx
-// 產品自己的標題列:標題是列裡唯一可壓縮的項目(外層 flex-1 + 明確下限,下限值見 action-bar.spec.md 七「下限」列),截斷才出全文
+// 產品自己的標題列:標題是會撐開的可壓縮項目(外層 flex-1 + 明確下限,下限值見 action-bar.spec.md 七「下限」列),截斷才出全文
 <div className="flex-1 min-w-40">
   <TruncatedText display="block">{issue.title}</TruncatedText>
 </div>
