@@ -414,7 +414,8 @@ const PROBE = () => {
   const probeH = (css) => { const el = document.createElement('div'); el.style.cssText = `position:absolute;visibility:hidden;${css}`; shell.append(el); const h = el.getBoundingClientRect().height; el.remove(); return h }
   const gcs = getComputedStyle(grid), scs = getComputedStyle(shell)
   const g = r(grid), sh = r(shell), cont = shell.parentElement ? r(shell.parentElement) : null
-  const controls = toolbar ? [...toolbar.querySelectorAll('button')] : []
+  // 只算畫出來的鈕(2026-12-04 cal2:工具列末端多了窄寬才出現的「…」,寬的時候 hidden、量到的右緣 = 0;同 :1142 的濾法)
+  const controls = toolbar ? [...toolbar.querySelectorAll('button')].filter((b) => r(b).width > 0) : []
   const tb = toolbar ? r(toolbar) : null
   const shellBox = {
     tight: probeH('height: var(--layout-space-tight)'), loose: probeH('height: var(--layout-space-loose)'), sm: probeH('height: var(--field-height-sm)'),

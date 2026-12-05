@@ -88,7 +88,10 @@ const lineOf = (sf, node) => sf.getLineAndCharacterOfPosition(node.getStart(sf))
 /** 字串字面值落在哪個 JSX 元素的 className 上(不是 className 的字串回 null) */
 function classNameHost(node) {
   let n = node.parent
-  while (n && (ts.isJsxExpression(n) || ts.isParenthesizedExpression(n))) n = n.parent
+  // template 的靜態片段(`className={`flex gap-2 ${X}`}`)也落在那個元素上:Head 的上一層是 TemplateExpression,Middle / Tail 多隔一層 TemplateSpan
+  //(2026-12-04 cal2:工具列 <nav> 改成 template 接 TOOLBAR_ITEM_NO_SHRINK 之後,以前這裡回 null、把 <nav> 上放行的 gap-2 判成違規)
+  if (n && ts.isTemplateSpan(n)) n = n.parent
+  while (n && (ts.isJsxExpression(n) || ts.isParenthesizedExpression(n) || ts.isTemplateExpression(n))) n = n.parent
   if (!n || !ts.isJsxAttribute(n) || n.name.getText() !== 'className') return null
   const opening = n.parent?.parent
   if (!opening || !(ts.isJsxOpeningElement(opening) || ts.isJsxSelfClosingElement(opening))) return null
@@ -305,6 +308,8 @@ export const MUTANTS = [
   ['列高常數改成 20', 'geometry', (s) => s.replace('CALENDAR_ROW_HEIGHT_PX = 24', 'CALENDAR_ROW_HEIGHT_PX = 20')],
   ['格最小高沒算格線', 'geometry', (s) => s.replace(' + CALENDAR_GAP_PX + CALENDAR_GRID_LINE_PX', ' + CALENDAR_GAP_PX')],
   ['gap-2 搬到非 <nav> 的元素', 'components', (s) => s.replace('className="grid gap-y-[var(--calendar-gap)] shrink-0"', 'className="grid gap-2 shrink-0"')],
+  // 同一格的 template 版(2026-12-04 cal2):template 的 className 認得出宿主之後,宿主換成不是 <nav> 的元素照樣要紅
+  ['template className 的 gap-2 宿主換成 div', 'components', (s) => (s.includes('<nav className={`flex items-center gap-2') ? s.replace('<nav className={`flex items-center gap-2', '<div className={`flex items-center gap-2').replace('</nav>', '</div>') : s)],
   // 工具列那一列只放行微距那幾個(gap-1 / gap-2),其他數字照擋(2026-11-27 那一列加進放行時的對照組)
   ['工具列那一列子項間距寫成 gap-3', 'components', (s) => s.replace('className="flex items-center gap-2 shrink-0 min-w-0', 'className="flex items-center gap-3 shrink-0 min-w-0')],
   ['class 讀一個沒設值的 --calendar-*', 'components', (s) => s.replace('px-[var(--calendar-text-inset)]', 'px-[var(--calendar-txt-inset)]')],

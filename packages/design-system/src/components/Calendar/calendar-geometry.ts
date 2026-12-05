@@ -83,6 +83,14 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
 export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
 
 /**
+ * 工具列期間標題的下限預設值(`titleMinWidth` 不傳時;calendar.spec.md「工具列」標題條、action-bar.spec.md 第七節「搜尋框 / 標題」下限列)。
+ * 160 是一般標題列的預設(action-bar.spec.md 同列);行事曆的標題短而且可預測,不共用那個值 —— user 2026-12-04 D13 原話(問句)
+ * 「像這種月曆的標題都短短吧,且完全可以預測最長會是多寬，不可能共用常數吧？」(逐字見決策紀錄;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚」)。
+ * 行事曆自己的值 = 128(2026-12-05 AI 推導、user 採納,出處見 calendar.spec.md 同條;理由與標題字寬實量住 calendar.spec.md「工具列」標題條,這裡不重述),只住這一個常數。
+ */
+export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
+
+/**
  * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」外殼「寬先用 Popover 預設,不夠才傳 `width` 數字,不新增寬度檔位」)【AI 推導的算式;user 2026-11-26 第三輪決策卡 detail-width 選 A「可以,改成 416」】。
  * 唯一目的:時間欄進編輯的 `DatePicker.Range showTime` 兩端的字不被裁。平常的檢視(一段合併文字)在 288 就放得下,
  * 但浮層寬不隨編輯 / 全天切換變,所以一律用這個寬。量法(兩端平分多出來的寬):每端分到 = 91 + (寬 − 288) ÷ 2。

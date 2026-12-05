@@ -20,6 +20,7 @@ import {
   CalendarToolbarProvider,
   resolveCalendarViewOptions,
   useCalendarToolbar,
+  useCalendarToolbarCollapse,
   type CalendarToolbarContextValue,
   type CalendarView,
   type CalendarViewOption,
@@ -28,9 +29,11 @@ import {
   CalendarCreateButton,
   CalendarNavigation,
   CalendarNextButton,
+  CalendarOverflowMenu,
   CalendarPrevButton,
   CalendarTitle,
   CalendarTodayButton,
+  CalendarToolbarItem,
   CalendarViewSwitch,
 } from './calendar-toolbar'
 import {
@@ -43,7 +46,9 @@ import {
   CALENDAR_DEFAULT_SCROLL_TIME,
   CALENDAR_GEOMETRY_STYLE,
   CALENDAR_NARROW_COLUMN_MAX_PX,
+  CALENDAR_TITLE_MIN_WIDTH_PX,
 } from './calendar-geometry'
+import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
 import {
   calendarEventColor,
   calendarEventIsReadOnly,
@@ -149,12 +154,16 @@ export {
   CalendarTitle,
   CalendarViewSwitch,
   CalendarCreateButton,
+  // 窄寬時誰先收由產品定(2026-12-05,第 12 項;calendar-parts.spec.md「工具列」收合那條):產品自己的項目包一層參與收合、常駐的「…」
+  CalendarToolbarItem,
+  CalendarOverflowMenu,
 }
 
 /**
  * 預設排法(不傳 `toolbar` 時畫的那一份)= 拆零件前的長相、同一份 DOM:左〔‹〕〔今天〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
  * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)。閘 scripts/calendar-toolbar-parts-invariant.mjs TP1 / TP2。
  * 「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f))。不匯出。
+ * 末端「…」不在這裡:產品沒放 `CalendarOverflowMenu` 時,Calendar 在工具列容器裡、內容之後接上(預設排法同一顆,calendar-toolbar-overflow.tsx)。
  */
 function CalendarDefaultToolbarContent() {
   const { create } = useCalendarToolbar('CalendarDefaultToolbarContent')
@@ -220,6 +229,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   loading = false,
   flush = false,
   titleAs: TitleTag = 'h2',
+  titleMinWidth = CALENDAR_TITLE_MIN_WIDTH_PX,
   renderEventTile,
   className,
   locale = DEFAULT_DATE_LOCALE,
@@ -468,6 +478,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const navName = view === 'month' ? navAriaLabel : labels.viewNav(viewName[view])
   const prevName = view === 'month' ? prevAriaLabel : view === 'week' ? labels.weekPrev : view === 'day' ? labels.dayPrev : labels.agendaPrev(agendaDays)
   const nextName = view === 'month' ? nextAriaLabel : view === 'week' ? labels.weekNext : view === 'day' ? labels.dayNext : labels.agendaNext(agendaDays)
+  // 工具列窄寬(calendar.spec.md「工具列」窄寬那條;action-bar.spec.md 第七節,2026-12-04 D14 / BL-183 延伸):工具列容器 = 收合 hook 的容器。
+  // 標題不註冊(列裡唯一可壓縮,hook 以下限計);檢視切換 priority 預設 0 + menuFallback(第一階換成下拉鈕、永遠不進「…」);
+  // 「新事件」= 主按鈕:priority 預設 1、不給 iconOnlyFallback(保留字),收進末端「…」;產品包了 CalendarToolbarItem 的項目照它給的 priority 一起排
+  //(2026-12-05 第 12 項;零件的 priority prop,數字越大越晚收)。‹ 今天 › 與沒包的產品按鈕不註冊(不收)。註冊與末端「…」的接線住 ./calendar-toolbar-context.ts。
+  const toolbarCollapse = useCalendarToolbarCollapse()
   // 工具列零件讀的那一份(./calendar-toolbar.tsx;預設排法與產品自己組的 `toolbar` 讀同一份)
   const toolbarContext: CalendarToolbarContextValue = {
     navName,
@@ -487,6 +502,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     viewNames: viewName,
     viewSwitchName: labels.viewSwitch,
     onViewChange: setView,
+    ...toolbarCollapse.value,
+    viewSwitchAsMenu: toolbarCollapse.viewSwitchAsMenu,
+    viewSwitchMenuName: labels.viewSwitchMenu(viewName[view]),
+    titleMinWidth,
+    moreLabel: labels.toolbarMore,
   }
   // 週檢視星期列的日期鈕:有開日檢視(而且沒停用,BL-096)才是按鈕,點了切到那一天的日檢視(D19)
   const goToDay = view === 'week' && enabledViews.includes('day')
@@ -550,7 +570,15 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           的工具列與 <nav> 上放行,所以 className 寫成一個字串、貼邊的內距用 data-flush 開,不經 cn)。
           元素用 div、不用 <header>:它不是 chrome 標頭了(header-canonical.spec.md B 家族已拿掉 Calendar 工具列),與 DataTable 上方的工具列同一種;
           <header> 會被版面閘當成 chrome 標頭、把下一塊(格子區)當成要給內距的容器(layout-body-edges (c))。 */}
-      <div data-calendar-toolbar="" data-flush={flush || undefined} className="flex items-center gap-2 shrink-0 min-w-0 data-[flush]:px-[var(--layout-space-loose)]">
+      {/* 窄寬(2026-12-04):這個容器也是工具列收合 hook 的容器(寬由 Calendar 根節點給、不由內容決定);能收的都收了仍放不下 → data-overflowing
+          (hook 的 overflowsAfterCollapse;再窄怎麼辦由產品定,action-bar.spec.md 七「空間連下限都放不下」C30)。末端「…」一律接在內容後面,只有收了東西才看得見。 */}
+      <div
+        ref={toolbarCollapse.containerRef}
+        data-calendar-toolbar=""
+        data-flush={flush || undefined}
+        data-overflowing={toolbarCollapse.overflowsAfterCollapse || undefined}
+        className="flex items-center gap-2 shrink-0 min-w-0 data-[flush]:px-[var(--layout-space-loose)]"
+      >
         {/* 工具列的內容(BL-137,2026-12-01;calendar.spec.md「工具列」):產品傳 `toolbar` 就用產品組的,不傳 = 預設排法
             (./calendar-toolbar.tsx CalendarDefaultToolbarContent = 拆零件前的長相、同一份 DOM:左〔‹〕〔今天〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕;
             action-bar.spec.md:109 標題在左、按鈕靠右,:121 primary 在業務層最右)。零件(nav landmark、‹ › 今天、標題、檢視切換、新事件)
@@ -559,6 +587,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
             唯讀月曆就沒這顆鈕 —— 已撤回,user 2026-09-29 原話見 CalendarCreateProps.onCreateEvent;hideCreate = user 2026-11-29 選「乙」,決策總帳 U1)。 */}
         <CalendarToolbarProvider value={toolbarContext}>
           {toolbar ?? <CalendarDefaultToolbarContent />}
+          {/* 末端「…」只有一顆(action-bar.spec.md 第六節「末端溢出」):產品放了 CalendarOverflowMenu 就用它,沒放才由這裡接上
+              (只有收了東西才出現;預設排法與沒放的產品工具列同一顆)。2026-12-05 前這裡一律接上,產品另有自己的「…」時窄寬會出現兩顆(BL-244) */}
+          {!toolbarCollapse.productOverflow && <CalendarToolbarOverflowMenu owner="fallback" />}
         </CalendarToolbarProvider>
       </div>
 

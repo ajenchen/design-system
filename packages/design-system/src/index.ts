@@ -149,14 +149,17 @@ export {
   CalendarEventSourceItem,
   CalendarNavigation,
   CalendarNextButton,
+  CalendarOverflowMenu,
   CalendarPrevButton,
   CalendarTitle,
   CalendarTodayButton,
+  CalendarToolbarItem,
   CalendarViewSwitch,
 } from './components/Calendar/index'
 export type {
   CalendarAddEventSourceButtonProps,
   CalendarCategory,
+  CalendarCreateButtonProps,
   CalendarDateNavigatorProps,
   CalendarEvent,
   CalendarEventDetail,
@@ -165,9 +168,12 @@ export type {
   CalendarEventSource,
   CalendarEventSourceItemProps,
   CalendarLabels,
+  CalendarOverflowMenuProps,
   CalendarProps,
+  CalendarToolbarItemProps,
   CalendarView,
   CalendarViewOption,
+  CalendarViewSwitchProps,
 } from './components/Calendar/index'
 export {
   Carousel,

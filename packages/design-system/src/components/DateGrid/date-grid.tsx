@@ -5,7 +5,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // M22 retrofit DONE 2026-05-03 v11(real source URLs added inline at lines 38 + 111)
 import * as React from 'react'
-import { DayPicker } from 'react-day-picker'
+import { DayPicker, Nav } from 'react-day-picker'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import 'react-day-picker/style.css'
 
@@ -22,7 +22,7 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
  * | 區塊 | 規格 |
  * |------|------|
  * | Outer padding | `p-3`(12px 四邊對稱) |
- * | Nav + Month caption row | h-field-xs(24px)單行,chevron(xs)分居左右 / 月份置中垂直對齊 |
+ * | Nav + Month caption row | h-field-xs(24px)單行。單月:年月標題靠左、‹ › 兩顆相鄰一起靠右(gap-2;2026-12-04 D16);多月並排:‹ 在第一張左、› 在最後一張右、年月置中(date-grid.spec.md「Nav button canonical」) |
  * | Nav → Weekday gap | 12px(month_caption mb-3) |
  * | Weekday | text-body(14px)text-foreground font-medium(neutral-9,同 caption 權重;撤銷 v3 fg-secondary) |
  * | Cell gap(水平 + 垂直)| 4px(table-native border-separate border-spacing-1;非 gap — grid 會 break,見下方 v7 註) |
@@ -307,6 +307,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   },
   _ref,
 ) {
+  // 單月 / 多月並排:標頭排法(navLayout)、‹ › 的定位、年月對齊都看這一個旗標(見下方 DayPicker 的 navLayout 註解)
+  const singleMonth = (numberOfMonths ?? 1) <= 1
   // ── 停留日只在指標真的離開整張格陣時才清(2026-09-24;2026-09-26 把「角」也算進來)──────────────
   //
   // react-day-picker 只把 mouseenter / mouseleave 掛在 day button 上,而格與格之間的 4px
@@ -512,36 +514,44 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       // 一條原則(2026-09-24 user 拍板):鄰月日子只在「同一天不會被畫兩次」時顯示;八家對照 → date-grid.spec.md「鄰月日子:一條原則」。
       showOutsideDays={(numberOfMonths ?? 1) > 1 ? false : showOutsideDays}
       numberOfMonths={numberOfMonths}
-      // navLayout="around" = prev 渲染在首月(displayIndex===0)caption 左、next 渲染在末月(displayIndex===numberOfMonths-1)caption 右;單月時兩鍵同 caption 兩側
-      // 取代先前 absolute 定位覆蓋整個 months 容器導致箭頭垂直置中於中段的 bug
-      navLayout="around"
+      // 標頭排法(date-grid.spec.md「Nav button canonical」;2026-12-04 D16):
+      // - 單月 navLayout="after":年月標題靠左、‹ › 包在同一個容器裡排在標題之後、一起靠右 —— 鍵盤 Tab 順序 = 看到的順序(標題 → ‹ → ›)。
+      //   react-day-picker v9.14.0 原文「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」
+      //   (src/types/props.ts L228-241)。2026-12-04 前單月用 "around"(‹ 在左、› 在右、年月置中)。
+      // - 多月並排 navLayout="around":‹ 在第一張左上、› 在最後一張右上、每張年月置中 —— 多月不跟單月改(2026-12-04 user 定案,
+      //   依據見 spec 同節);"after" 在多月只把兩顆放在最後一張後面,第一張就沒有 ‹。
+      navLayout={singleMonth ? 'after' : 'around'}
       // 根**不帶內距**:內距搬到每一張月曆自己身上(見下方 `month`)。
       // 2026-09-18 user 裁示,原話:「我覺得真的要做的話,邏輯就是這樣,而不是另外加一個 token,
       // 反而造成漂移,因為視覺就是要在各種情況營造對稱感吧?」
       className={cn(className)}
       classNames={{
         // **兩張月曆之間不設 gap**(2026-09-18 user 裁示)。
-        // 每張月曆自己四周留 `--item-px`,所以彼此之間自然就是**兩份內距**(md 12+12 = 24),
+        // 每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`),所以彼此之間自然就是**兩份內距**(md 12+12 = 24),
         // 而且「單張」與「並排」看起來完全一樣 —— 對稱是結構保證的,不是靠一個要人維護的數字。
         // 這也是為什麼**不需要**月間距 token:少一個可以漂的東西。
         // 世界級同款:Ant Design 就是這個作法(兩張各自帶左右內距、中間不設 gap),
         // 且 v4(內距 12 → 間距 24)與 v5(18 → 36)跨大版本維持 1:2,是刻意的比例。
         months: 'flex flex-col sm:flex-row',
-        // Month:relative 讓 prev/next 按鈕 absolute 定位到 month 右上/左上(navLayout="around")。
-        // **內距住在這裡**(2026-09-18 搬家):每張月曆自己四周留 `--item-px`,
-        // 於是「面板邊 → 第一格」與「月曆 → 月曆」用的是同一顆東西,後者自然是前者的兩份。
-        month: 'flex flex-col relative p-[var(--item-px,var(--field-px))]',
-        // Month caption:單行置中 h-field-xs,prev/next 按鈕 absolute 從兩側貼齊
-        month_caption: 'flex items-center justify-center h-field-xs mb-3',
+        // Month:relative 讓 ‹ › absolute 定位到 month 右上(單月,包在 nav 裡一起)/ 左上與右上(多月,各自一顆)。
+        // **內距住在這裡**(2026-09-18 搬家):每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`,沒人換時都 12),「面板邊 → 第一格」與「月曆 → 月曆」同一顆東西。
+        // 左右可由容器換成 loose(導覽小月曆在行事曆左欄),上下不動 → 左欄年月列中線仍 = 工具列中線(calendar-parts.spec.md 頂部對齊)【AI 推導;user 2026-12-05 採納,出處見 calendar-parts.spec.md「導覽小月曆」放哪、多寬】
+        month: 'flex flex-col relative px-[var(--item-px,var(--field-px))] py-[var(--field-px)]',
+        // Month caption:單行 h-field-xs。單月年月靠左(左緣 = 第一欄日期格左緣,同讀 `--item-px`);多月置中、‹ › 從兩側貼齊
+        month_caption: cn('flex items-center h-field-xs mb-3', singleMonth ? 'justify-start' : 'justify-center'),
+        // 單月的 ‹ › 容器(navLayout="after" 才渲染):貼 month 右上,與標題同一列(top 同讀上下內距 `--field-px`、right 同讀左右內距 `--item-px`、高 = 按鈕高 = h-field-xs);
+        // 兩顆之間 gap-2 = 按鈕群 8px(utility-registry canonical_micro_geometry;同 Calendar 工具列 <nav>、ItemSuffix「後綴之間的 gap-2」)【AI 推導】
+        nav: 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1] flex items-center gap-2',
         caption_label: 'text-body font-medium',
         // ── Prev/Next button(canonical 2026-05-03 v6,user audit fix)──
         // RDP 把這 className apply 到 <Button> 本身(不是 wrapper),所以用 className 直接套
         // 定位類(absolute top/left/right-0)。muted 色透過 Button override 內部加,不用 [&>button] 黑魔法。
         // nav 的 absolute 定位是相對 month 的 **padding box**(= 盒子最外緣),
         // 內距搬到 month 之後不補這個偏移,chevron 會貼到月曆盒最外緣、比日期格往外 12px(2026-09-18 實測確認)。
-        // 讀同一顆 `--item-px`,所以它跟日期格永遠在同一條線上。
-        button_previous: 'absolute top-[var(--item-px,var(--field-px))] left-[var(--item-px,var(--field-px))] z-[1]',
-        button_next: 'absolute top-[var(--item-px,var(--field-px))] right-[var(--item-px,var(--field-px))] z-[1]',
+        // 上下讀同一顆 `--field-px`、左右讀同一顆 `--item-px`,所以它跟日期格永遠在同一條線上。
+        // 單月兩顆住在上面的 nav 容器裡(由容器定位),按鈕本身不再 absolute。
+        button_previous: singleMonth ? '' : 'absolute top-[var(--field-px)] left-[var(--item-px,var(--field-px))] z-[1]',
+        button_next: singleMonth ? '' : 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1]',
         // ── Grid layout(canonical 2026-05-03 v7,純 table-native)──
         // RDP v9 month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
         // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
@@ -730,6 +740,11 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
           <Button variant="text" size="xs" iconOnly startIcon={ChevronRight}
             className={className} {...props} />
         ),
+        // 單月的 ‹ › 容器(navLayout="after"):沿用 react-day-picker 的 Nav(到頭到尾不能翻時的停用、點擊轉發都在它裡面),
+        // 但**不當 landmark**:2026-12-04 前兩顆按鈕直接放在月曆裡、沒有 nav 地標;日期選單 / 導覽小月曆裡多一個名叫
+        // 「Navigation bar」(react-day-picker 預設英文名)的地標,讀屏地標清單會多一筆、而且中英夾雜。
+        // role="none" + 拿掉 aria-label:<nav> 允許 role="none"(ARIA in HTML),而帶著 aria-label 的 role="none" 會被瀏覽器還原成地標,所以名稱一起拿掉。
+        Nav: ({ 'aria-label': _ariaLabel, ...props }) => <Nav {...props} role="none" />,
       }}
       {...props}
       // 放在 {...props} 之後:語系字串寫的字與 consumer 的 formatters 已在上方合併(consumer 逐鍵勝過),不被整支蓋掉

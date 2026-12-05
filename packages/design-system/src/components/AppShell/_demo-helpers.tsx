@@ -359,7 +359,7 @@ export function PageHeader({
    */
   includeSidebarTrigger?: boolean
   /**
-   * 標題右邊的頁面操作(2026-11-29 加;例:頁面主按鈕「建立」)。照 header-canonical.spec.md「右側操作區」A 家族:
+   * 標題右邊的頁面操作(2026-11-29 加;例:頁面主按鈕「建立」)。照 header-canonical.spec.md「右側操作區」B 家族(ChromeHeader):
    * 標題 flex-1 推開、操作靠右、按鈕一律 size="sm"(同 header-canonical.stories.tsx SingleRow)。
    * 空間不足時照 action-bar.spec.md 七「搜尋框 / 標題」:標題先縮到下限,操作群不被擠(shrink-0)。這個範例頁首不接收合:
    * `actions` 包在 shrink-0 的 ButtonGroup 裡、寬由內容決定,不合 useOverflowCollapse 的前提(use-overflow-items.ts「前提」:容器的寬不由內容決定);

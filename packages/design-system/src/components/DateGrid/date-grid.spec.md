@@ -322,7 +322,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 - **內距住在每一張月曆身上,不在根**(2026-09-18 user 裁示,原話:「我覺得真的要做的話,邏輯就是這樣,
   而不是另外加一個 token,反而造成漂移,因為視覺就是要在各種情況營造對稱感吧?」)。
-  `month` 帶 `p-[var(--item-px,var(--field-px))]`(md 12),**根不帶內距**。
+  `month` 帶 `px-[var(--item-px,var(--field-px))] py-[var(--field-px)]`(md 四邊都 12),**根不帶內距**;左右讀列的水平內距 `--item-px`、上下讀 `--field-px`(2026-12-05 拆開【AI 推導;user 採納,出處見 `../Calendar/calendar-parts.spec.md`「導覽小月曆」放哪、多寬】):容器把 `--item-px` 換成 `loose` 時只動左右(唯一的例子:`../Calendar/calendar-parts.spec.md`「導覽小月曆」放在行事曆左欄),上下與 Caption row 的頂不動;沒有容器換它時四邊仍同值。
   為什麼是 `--item-px`:這個浮層掛在欄位上,內容要跟 trigger 的文字落在同一條線 ——
   那正是 `--item-px` 預設取自 `--field-px` 的理由(`../../patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」)。
   `DatePicker` 的 footer 與右側時間欄的上內距讀**同一個運算式**,所以整個面板的邊是同一個來源。
@@ -332,9 +332,9 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
   - **對稱是結構保證的**:單張與並排長得完全一樣,不靠任何人記得維護某個值。
   - 世界級同款:**Ant Design 就是這個作法**(兩張各自帶左右內距、中間不設 gap)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/panel.ts#L421-L423)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/index.ts#L472-L474)),
     且 v4(內距 12 → 間距 24)與 v5(18 → 36)跨大版本維持 1:2,是刻意的比例。
-  - ⚠️ **nav 必須跟著內距走**:`button_previous/next` 相對 `month` 的 **padding box** 做 absolute 定位
+  - ⚠️ **nav 必須跟著內距走**:單月的 ‹ › 容器(`nav`)、多月的 `button_previous/next` 相對 `month` 的 **padding box** 做 absolute 定位
     (= 盒子最外緣)。內距搬到 `month` 之後不補偏移,chevron 會比日期格往外 12px(2026-09-18 實測確認)。
-    兩顆 nav 因此讀同一顆 `--item-px`。
+    它們因此左右讀同一顆 `--item-px`、頂讀同一顆 `--field-px`(排法見「Nav button canonical」)。
 - **最外圈的 border-spacing 必須抵銷**(`month_grid` 帶 `-m-1`)。
   `border-spacing` 的語意是「格與格之間 4px」,但 CSS **連最外圈也各給 4px** ——
   不抵銷的話日期格會落在 12 + 4 = 16,而 chevron 貼著 12,四邊對稱就破了。
@@ -364,7 +364,16 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 ## Nav button canonical(2026-05-03 v9)
 
-Prev/Next chevron 用 `<Button variant="text" size="xs" iconOnly>`(DS primitive 消費,不 hand-coded inline-flex)。透過 RDP v9 `components.PreviousMonthButton / NextMonthButton` override(本元件 `navLayout="around"` 下按鈕由 `DayPicker.js` 於首/末月 caption 兩側直渲;無 navLayout 時才走 `Nav.js` — 兩路徑皆消費此 override,`node_modules/react-day-picker/dist/esm/` 證實)。
+Prev/Next chevron 用 `<Button variant="text" size="xs" iconOnly>`(DS primitive 消費,不 hand-coded inline-flex)。透過 RDP v9 `components.PreviousMonthButton / NextMonthButton` override(單月 `navLayout="after"` 由 `Nav.js` 渲染兩顆、多月 `navLayout="around"` 由 `DayPicker.js` 於首/末月 caption 兩側直渲 — 兩路徑皆消費此 override,`node_modules/react-day-picker/dist/esm/` 證實)。
+
+**標頭排法(2026-12-04 D16;user「d16 照你建議ssot」)**:
+
+| 情況 | 排法 | 依據 |
+|---|---|---|
+| **單月**(DatePicker 單日 / 單月區間 / 有時間的區間、Calendar 的導覽小月曆) | 年月標題**靠左**(左緣 = 第一欄日期格左緣);‹ › **兩顆相鄰一起靠右**(右緣 = 最後一欄日期格右緣),兩顆之間 `gap-2`(8)。Tab 順序 = 看到的順序(標題 → ‹ → ›)。`navLayout="after"`;兩顆包在 RDP 的 `Nav` 容器裡,容器 `role="none"`、不帶名稱(不新增地標;2026-12-04 前沒有地標) | MUI X 標題容器 `marginRight: 'auto'`、後接 `PickersArrowSwitcher`(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers/src/PickersCalendarHeader/PickersCalendarHeader.tsx#L57-L70>、<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers/src/PickersCalendarHeader/PickersCalendarHeader.tsx#L245-L255>);Fluent v9 年月鈕 `flexGrow: 1`、`textAlign: 'left'`,後接 `CalendarDayNavigationButtons`(<https://github.com/microsoft/fluentui/blob/f46aa451a1c809eb3fd22a23437500d23c96abd7/packages/react-components/react-calendar-compat/library/src/components/CalendarDay/useCalendarDayStyles.styles.ts#L47-L63>、<https://github.com/microsoft/fluentui/blob/f46aa451a1c809eb3fd22a23437500d23c96abd7/packages/react-components/react-calendar-compat/library/src/components/CalendarDay/CalendarDay.tsx#L63-L77>);react-day-picker v9.14.0「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」(<https://github.com/gpbl/react-day-picker/blob/v9.14.0/src/types/props.ts#L228-L241>)。兩顆之間 8 是 DS 自己的按鈕群微距(Calendar 工具列 `<nav>` 同值)【AI 推導】 |
+| **多月並排**(DatePicker 區間的兩張月曆) | **兩端各一顆(2026-12-04 定案;user「如果確認mui也是照妳建議的那樣，那就照你建議」,協調者查證條件成立:MUI X 區間標頭 `isPreviousHidden={monthIndex !== 0}`、`isNextHidden={monthIndex !== calendars - 1}`,<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L72-L84>)**:‹ 在第一張左上、› 在最後一張右上、每張年月置中(`navLayout="around"`)。單月的排法不外推到多月(M8:跨類別外推是新主張),查證結果多月三家都是「兩端各一顆、年月置中」,沒有一家把兩顆收在最後一張右邊 | MUI X 多月標頭 `justifyContent: 'space-between'`、第一張只留 ‹、最後一張只留 ›(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L18-L25>、<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L72-L84>);Polaris 標頭 `justify-content: space-between`、年月 `alignment="center"`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DatePicker/DatePicker.module.css#L140-L146>、<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DatePicker/components/Month/Month.tsx#L161-L167>);rc-picker(Ant Design 的底層)第一張 `hideNext`、第二張 `hidePrev`(<https://github.com/react-component/picker/blob/b92dd5b71bfd2735d22950933b37ffce76bc8478/src/PickerInput/Popup/PopupPanel.tsx#L80-L101>),Ant Design 面板 `textAlign: 'center'`(<https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/panel.ts#L195-L201>) |
+
+閘:`scripts/date-grid-header-invariant.mjs`(兩種密度量單月標題左緣 = 第一欄格左緣、‹ › 相鄰且右緣 = 最後一欄格右緣、Tab 順序 = 看到的順序;多月 ‹ 在第一張、› 在最後一張)。
 
 **Icon 顏色 = Button 預設 `text-foreground`(neutral-9 實色;2026-12-01 起不透明,BL-141,`../../tokens/color/color.spec.md`「文字 / Icon 層級」)**,**對齊 DS 一致設計語言**(M23):
 - Icon-only Button 預設 = neutral-9(本 DS 既有 canonical)

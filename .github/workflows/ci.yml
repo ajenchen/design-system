@@ -1921,7 +1921,14 @@ jobs:
           # 聚焦 / 滑過出原因、讀屏(無障礙樹)念得到;--selftest 6 個對照組(改回原生 disabled、拿掉描述 / aria-disabled、Tooltip 不出、值被切走、Tooltip 在下方)。
           npm run test:disabled-reason
           # 行事曆工具列拆成零件(2026-12-01 BL-137):不傳 toolbar 的預設排法 = 拆之前的形狀、用零件組的預設排法逐字同 DOM;--selftest 改一處排法必紅。
+          # 2026-12-04 加窄寬段(D14 乙 + BL-183 延伸):逐 1px 縮放兩種密度 × 同月 / 跨月 + 放寬回來 + 產品組的工具列,標題 ≥ 下限、按鈕不被擠、
+          # 階梯順序與「最早放得下的那一階」、同寬同階,鍵盤焦點分段 → 下拉 → 分段來回後落在選中項(NW11);
+          # --selftest 12 個對照組(含拿掉 shrink-0、下拉選單少一項、判定表四格)。
           npm run test:calendar-toolbar-parts
+          # 月曆標頭排法(2026-12-04 D16):單月標題靠左、‹ › 相鄰靠右、Tab 順序 = 看到的順序;多月維持兩端各一顆。兩種密度;--selftest 5 個對照組。
+          npm run test:date-grid-header
+          # 行事曆頁左欄小月曆對齊工具列中線、左欄直線接上頁首(2026-12-04 D15 乙)。兩種密度;--selftest 2 個對照組。
+          npm run test:calendar-side-column-align
           # Pagination 窄容器階梯 P1–P5:本機沙箱起不了 Chromium 只會 SKIPPED-ENV,commit 寫「紅綠由 CI 補」,
           # 但 CI 從來沒有呼叫它(2026-09-05 稽核抓到)—— 跟上面 distribute-column-widths 同一種
           # 「宣稱有閘、其實沒人跑」;和 DataTable 一樣,pixel 閘只能在有瀏覽器的這一步跑。
@@ -3349,7 +3356,7 @@ jobs:
       - name: Overlay footer gutter break control groups (browser)
         if: matrix.part == 'b'
         run: |
-          # 三種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左)+ 開不了的 story 判成沒量到(閘檔頭)。
+          # 四種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243)+ 開不了的 story 判成沒量到(閘檔頭)。
           npm run test:overlay-footer-gutter-breaks
 
   verify-browser-a11y:

@@ -445,6 +445,16 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 
 **寬度參數**(2026-11-15,user 2026-11-11 決策頁「尺寸:甲」):Button 的寬度模式叫 `width`,`'hug'`(預設,跟內容)/ `'fill'`(撐滿父容器);直排的 `<ButtonGroup>` 裡沒傳時自動 `'fill'`。2026-11-15 前叫布林 `fullWidth`(`fullWidth` = `width="fill"`),已移除、不留舊名(0.x 相容政策,`ds-canonical/references/props-naming.md`「相容政策」)。Button 不收數字寬 —— 按鈕寬度交給內容或版面【AI 推導 2026-11-15:哪個元件收哪些值是 AI 依「每個元件能填的值不完全一樣」這條代價決定的,user 原話沒有點名 Button】(全 DS 規則 `ds-canonical/references/props-naming.md`「尺寸參數」)。
 
+### 橫排裡不被擠(2026-12-04,BL-243)
+
+**`width="hug"`(預設)的 Button 放進橫排的 flex 列,不會被擠得比自己的內容窄**:hug 時元件自帶 `shrink-0`(`button.tsx` 的 `sharedClassName`),寬 = 內容(字、圖示、角標、下拉箭頭)與該尺寸最小寬兩者取大。只有圖示的鈕(`iconOnly` / `dismiss`)同樣適用。`asChild` 走同一組 class,一樣不被擠。
+
+- **為什麼放在 Button 本身**:sm / md / lg 的最小寬(`min-w-14` / `min-w-16` / `min-w-20`)是明寫的 `min-width`,它取代了瀏覽器給 flex 項目的「不小於自己內容」自動下限(<https://www.w3.org/TR/css-flexbox-1/#min-size-auto>);沒有 `shrink-0` 時列一擠,按鈕就縮到最小寬、字跑出按鈕外(只有圖示的鈕是 `min-w-0`,能被擠到 0)。2026-12-04 行事曆工具列的「新事件」就是這樣被擠到 56px —— 起因是 user 的問句「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」;修在 Button 是 AI 對既有缺陷的根層判定(BL-243):各列各自補 `shrink-0` 是表層修,下一個新列還會再犯。
+- **世界級都把「不被擠」放在按鈕本身**:shadcn/ui button 基底 class 開頭是 `inline-flex shrink-0 items-center justify-center`,圖示尺寸(`size-9` 等)共用同一個基底(<https://github.com/shadcn-ui/ui/blob/9c96bbc1bbcc076aa14f7cf55af1da479220f8bf/apps/v4/registry/new-york-v4/ui/button.tsx#L7>);Radix Themes 所有按鈕共用的 `.rt-BaseButton` 寫 `flex-shrink: 0;`(<https://github.com/radix-ui/themes/blob/1faff10ac26ae17f09944d418c6949b93fc6b566/packages/radix-ui-themes/src/components/_internal/base-button.css#L5>);Primer `.ButtonBase` 寫 `min-width: max-content;`(L4),只有圖示的 `&:where(.IconButton)` 改 `min-width: unset;` 並另寫 `flex-shrink: 0;`(L118、L122)(<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L4>、<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L115-L122>)。對照:Ant Design 按鈕基底只寫 `whiteSpace: 'nowrap'`,整個樣式檔沒有 `flexShrink`(<https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/style/index.ts#L37>)—— 本 DS 跟前三家。
+- **`width="fill"` 不加**:fill = `w-full`,在橫排裡靠收縮跟鄰居分寬(兩顆 fill 各一半);加了 `shrink-0` 每顆都要 100%,整列爆出去。Primer 的撐滿 `&:where([data-block='block'])` 也只寫 `width: 100%;`,不碰 flex(<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L224-L225>)。
+- **空間不夠時按鈕怎麼讓位**:不靠被擠 —— 照 `../../patterns/action-bar/action-bar.spec.md`「末端溢出」先收成只剩圖示、再收進「…」;列裡唯一可壓縮的是搜尋框 / 標題(同檔「搜尋框 / 標題」)。consumer 在 `className` 明寫 `shrink` / `flex-1` / `flex-auto` 仍會蓋過(元件自己的 class 排在 consumer 之前:tailwind-merge 裡 `shrink` 與 `shrink-0` 同一組、後者勝;`flex-1` / `flex-auto` 是另一組,但與 shrink 那組衝突,寫在後面一樣拿掉 `shrink-0`),等於自己接手「被擠時字怎麼辦」;DS 的元件與範例沒有這種寫法。
+- **閘**:`scripts/overlay-footer-gutter-invariant.mjs`「hug 按鈕不被擠」格(全 story 掃描:每一顆看得見的 hug Button 內容不超出按鈕;放在橫排 flex 列裡的,把列壓成 1px 寬後寬度仍不變;判準與對照組見該檔檔頭)。
+
 ---
 
 ## 禁止事項
@@ -492,6 +502,7 @@ N/A(action trigger,無資料層)。
 - `alert.spec.md`
 - `badge.spec.md`
 - `bulk-action-bar.spec.md`
+- `calendar.spec.md`
 - `chip.spec.md`
 - `data-table.spec.md`
 - `dropdown-menu.spec.md`

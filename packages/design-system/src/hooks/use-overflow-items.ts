@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { pickRovingTabStop } from '@/design-system/lib/roving-list-keyboard'
 
 /**
  * 水平溢出追蹤 hooks — 給 Tabs / ChipGroup 等「一排水平 items 塞不下父容器」的元件共用。
@@ -352,6 +353,18 @@ export interface OverflowCollapseItemOptions {
    * 依 ScalingPolicy 由大到小縮,最後才收成下拉(https://learn.microsoft.com/en-us/windows/win32/windowsribbon/windowsribbon-templates)。
    */
   iconOnlyFallback?: boolean
+  /**
+   * 放不下時**換成一顆下拉選單鈕(按鈕上寫目前選的那一項)、不收進觸發鈕**(2026-12-04 D14;action-bar.spec.md 第七節「列裡有單選分段時」):
+   * 給列裡的單選分段(`SegmentedControl`,例:行事曆的「日 / 週 / 月」)。分段控制自己的規則是放不下就換元件、不得收進溢出或捲動
+   *(segmented-control.spec.md「何時不用」「規模限制」),所以它只有兩種樣子:分段(寬)與下拉鈕(窄),**永遠不進「…」**;
+   * 換成下拉鈕之後仍放不下,照常往下收別的項目,能收的都收了仍放不下 → `overflowsAfterCollapse`。
+   * 換的先後照 `priority`,與 `iconOnlyFallback` 的「收成圖示」同一列排(小的先);呼叫端照回傳的 `menuIndices` 畫下拉鈕的那一種。
+   * 兩種樣子的寬同 `iconOnlyFallback`:各自在畫出來時量、記住,另一種沒量過時先讓它畫一次(畫面更新前完成)。與 `iconOnlyFallback` 二擇一,兩個都給時以這個為準。
+   * 命名:`menu` = Primer SegmentedControl 窄寬「replace the control with an ActionMenu」(https://primer.style/product/components/segmented-control/guidelines/)
+   * 與 Spectrum「ActionGroup collapses all items into a menu together when space is limited」「the selected item is displayed inside the menu button when collapsed」
+   *(https://react-spectrum.adobe.com/react-spectrum/ActionGroup.html);本 DS 的元件名也是 `DropdownMenu`。`Fallback` 同 `iconOnlyFallback`。
+   */
+  menuFallback?: boolean
 }
 
 export interface OverflowCollapseTriggerOptions {
@@ -390,6 +403,11 @@ export interface UseOverflowCollapseResult<C extends HTMLElement> {
    * hook 量「只剩圖示」的寬時會先讓它畫一次(畫面更新前完成、看不到),所以呼叫端**一定要照這份畫**。
    */
   iconOnlyIndices: number[]
+  /**
+   * 此刻要畫成下拉選單鈕的項目索引(由小到大;只會出現 `menuFallback: true` 的項目)。量法同 `iconOnlyIndices`:
+   * hook 量另一種樣子時會先讓它畫一次,呼叫端**一定要照這份畫**。
+   */
+  menuIndices: number[]
   /** 某一組收起的項目索引(由小到大;不帶參數 = 預設群組)—— 觸發鈕的選單列這些 */
   overflowIndicesOf: (group?: string) => number[]
   /**
@@ -400,21 +418,21 @@ export interface UseOverflowCollapseResult<C extends HTMLElement> {
   overflowsAfterCollapse: boolean
 }
 
-interface CollapseItemRecord { el: HTMLElement; priority: number; group: string; iconOnlyFallback: boolean }
-interface CollapseDecision { indices: number[]; groupOf: Map<number, string>; iconOnly: number[]; overflowsAfterCollapse: boolean }
-/** 一步收合:`label` = 這一顆收成只剩圖示;`collapse` = 這一顆收進觸發鈕 */
-interface CollapseStep { kind: 'label' | 'collapse'; i: number; group: string; priority: number; key: number; reduce: number }
+interface CollapseItemRecord { el: HTMLElement; priority: number; group: string; iconOnlyFallback: boolean; menuFallback: boolean }
+interface CollapseDecision { indices: number[]; groupOf: Map<number, string>; iconOnly: number[]; menu: number[]; overflowsAfterCollapse: boolean }
+/** 一步收合:`label` = 這一顆收成只剩圖示;`menu` = 這一顆換成下拉選單鈕;`collapse` = 這一顆收進觸發鈕 */
+interface CollapseStep { kind: 'label' | 'menu' | 'collapse'; i: number; group: string; priority: number; key: number; reduce: number }
 
-const EMPTY_COLLAPSE: CollapseDecision = { indices: [], groupOf: new Map(), iconOnly: [], overflowsAfterCollapse: false }
+const EMPTY_COLLAPSE: CollapseDecision = { indices: [], groupOf: new Map(), iconOnly: [], menu: [], overflowsAfterCollapse: false }
 
 /**
  * 收合的先後(規則的文字版在 action-bar.spec.md 第七節「量法」):
- * 收成圖示(`label`)排在該顆的 priority;收進觸發鈕(`collapse`)排在該顆的 priority —— 但能收成圖示的那幾顆,
+ * 收成圖示(`label`)/ 換成下拉鈕(`menu`)排在該顆的 priority;收進觸發鈕(`collapse`)排在該顆的 priority —— 但能收成圖示的那幾顆,
  * 收進觸發鈕要等每一顆能收成圖示的都收成圖示之後(呼叫端把 `key` 設成 max(priority, 能收成圖示的最高 priority))。
- * 同一個位置:收成圖示先於收進觸發鈕;再依真正的 priority 小的先、索引大的先(沒有能收成圖示的項目時 = 原本的順序)。
+ * 同一個位置:換樣子(收成圖示 / 換成下拉鈕)先於收進觸發鈕;再依真正的 priority 小的先、索引大的先(沒有能換樣子的項目時 = 原本的順序)。
  */
 function orderCollapseSteps(steps: CollapseStep[]): CollapseStep[] {
-  const rank = (s: CollapseStep) => (s.kind === 'label' ? 0 : 1)
+  const rank = (s: CollapseStep) => (s.kind === 'collapse' ? 1 : 0)
   return [...steps].sort((a, b) => a.key - b.key || rank(a) - rank(b) || a.priority - b.priority || b.i - a.i)
 }
 
@@ -422,6 +440,20 @@ function orderCollapseSteps(steps: CollapseStep[]): CollapseStep[] {
 function floorsChanged(floors: Map<HTMLElement, string>): boolean {
   for (const [el, was] of floors) if (el.isConnected && getComputedStyle(el).minInlineSize !== was) return true
   return false
+}
+
+/**
+ * 換樣子重掛的那一顆若是複合元件(分段、單選群組、分頁列),它由 roving tabindex 管的項目:ARIA 項目角色,
+ * 或 Radix collection 的項目標記(ToggleGroup 多選的按鈕沒有項目角色)。只有帶 tabindex 的才算(roving 管的)。
+ */
+const ROVING_COMPOSITE_ITEM_SELECTOR =
+  '[role="radio"], [role="tab"], [role="option"], [role="menuitemradio"], [role="menuitemcheckbox"], [data-radix-collection-item]'
+
+/** 選中的那一項:`aria-checked` / `aria-selected` = true,或 Radix 的 `data-state` = on / checked / active */
+function isSelectedRovingItem(item: HTMLElement): boolean {
+  if (item.getAttribute('aria-checked') === 'true' || item.getAttribute('aria-selected') === 'true') return true
+  const state = item.getAttribute('data-state')
+  return state === 'on' || state === 'checked' || state === 'active'
 }
 
 /**
@@ -439,6 +471,9 @@ function floorsChanged(floors: Map<HTMLElement, string>): boolean {
  *     放不下時先收成只剩圖示(低 priority 先、主按鈕最後),每一顆能收成圖示的都收成圖示了仍放不下,才依 priority 收進觸發鈕;
  *     呼叫端照回傳的 `iconOnlyIndices` 把那幾顆畫成 `<Button iconOnly aria-label>`(自動 Tooltip)。不給 = 照舊直接收進觸發鈕(畫面不變)。
  *     「只剩圖示」的寬要畫出來才量得到:第一次(或換了項目)會先照上一次的收合把那幾顆換樣子畫一次,量完再決定,都在畫面更新前完成。
+ *   - **單選分段換成下拉鈕**(選填,2026-12-04 D14;第七節「列裡有單選分段時」):分段控制給 `menuFallback: true`,放不下時依 priority
+ *     換成一顆寫著目前值的下拉選單鈕、**永遠不收進觸發鈕**;呼叫端照回傳的 `menuIndices` 畫那一種。量法同上(兩種樣子都畫過才決定)。
+ *     範例:Calendar 工具列的檢視切換(`components/Calendar/calendar-toolbar.tsx` `CalendarViewSwitch`)。
  *   能收的都收了仍放不下 → `overflowsAfterCollapse` = true,窄寬怎麼辦由消費端決定(改捲動等;見該欄位)。
  *   (捲動容器裡「此刻看不到的」收進選單是另一回事,用上方 `useOverflowIndices`。)
  *
@@ -504,12 +539,15 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
   /** 註冊有變(新項目、換優先順序、換群組、卸載)就加一:layout effect 只在它變了時重量 */
   const version = React.useRef(0)
   const decidedVersion = React.useRef(-1)
-  /** 能收成圖示的項目兩種樣子各自的寬(連外距,不含欄距):量到哪一種就記哪一種;另一種還沒量過時先讓它畫一次再決定 */
-  const formWidths = React.useRef(new Map<number, { full?: number; icon?: number }>())
+  /** 能換樣子的項目(只剩圖示 / 下拉鈕)兩種樣子各自的寬(連外距,不含欄距):`full` = 原本的樣子、`compact` = 精簡的那一種;
+   *  量到哪一種就記哪一種;另一種還沒量過時先讓它畫一次再決定 */
+  const formWidths = React.useRef(new Map<number, { full?: number; compact?: number }>())
   /** 剛送出一次「先畫另一種樣子給 hook 量」(probe):下一次 layout effect 一定要重量,不看 version */
   const pendingProbe = React.useRef(false)
-  /** 換樣子時 Button 會重掛(只剩圖示多包一層 Tooltip):原本握著焦點的那一顆,重掛後把焦點還給它 */
-  const refocus = React.useRef(new Set<number>())
+  /** 換樣子時 Button 會重掛(只剩圖示多包一層 Tooltip):原本握著焦點的那一顆,重掛後把焦點還給它。
+   *  記的是卸下的那個元素:React 也會對**同一個元素**先叫 ref(null) 再叫 ref(el)(元件把 ref 跟每次重繪都換新的 callback 合併時,
+   *  例 Radix 的單選群組),那不是重掛、焦點也沒掉,不能動它 —— 2026-12-04 cal2:分段註冊進來後,方向鍵每換一格就被拉回外框、再被外框送回原處 */
+  const refocus = React.useRef(new Map<number, HTMLElement>())
   const [decision, setDecision] = React.useState<CollapseDecision>(EMPTY_COLLAPSE)
   const decisionRef = React.useRef<CollapseDecision>(EMPTY_COLLAPSE)
 
@@ -528,19 +566,41 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
   const registerItem = (index: number, options: OverflowCollapseItemOptions = {}) => {
     const priority = options.priority ?? 0
     const group = options.group ?? DEFAULT_OVERFLOW_GROUP
-    const iconOnlyFallback = options.iconOnlyFallback ?? false
-    return cached(`item\u0000${index}\u0000${priority}\u0000${group}\u0000${iconOnlyFallback}`, () => (el) => {
+    // 兩個都給時以 menuFallback 為準(見 OverflowCollapseItemOptions)
+    const menuFallback = options.menuFallback ?? false
+    const iconOnlyFallback = !menuFallback && (options.iconOnlyFallback ?? false)
+    return cached(`item\u0000${index}\u0000${priority}\u0000${group}\u0000${iconOnlyFallback}\u0000${menuFallback}`, () => (el) => {
       version.current++
       const prev = items.current.get(index)
       if (el) {
         if (prev && prev.el !== el) untrack(prev.el)
-        items.current.set(index, { el, priority, group, iconOnlyFallback })
+        items.current.set(index, { el, priority, group, iconOnlyFallback, menuFallback })
         track(el)
         // 換樣子重掛前握著焦點 → 還給新的那一顆(鍵盤使用者縮放視窗時焦點不掉到 body)
+        // 只有「換成另一個元素」才是重掛;同一個元素重新接上 = 焦點沒離開過,只清掉紀錄、不動焦點
+        if (refocus.current.get(index) === el) refocus.current.delete(index)
+        const hadFocus = refocus.current.has(index)
         if (refocus.current.delete(index) && el.isConnected && !el.hidden) el.focus({ preventScroll: true })
-      } else if (prev && prev.priority === priority && prev.group === group && prev.iconOnlyFallback === iconOnlyFallback) {
+        // 新的那一顆是複合元件(下拉鈕換回分段:分段的外框是 role="group"、本身 tabindex="0" 的 div)→ 焦點不能停在外框
+        //(看不到焦點框、方向鍵沒反應、Tab 整組跳過;2026-12-04 cal2 核對必修 F),交給裡面的項目:
+        // 焦點停在外框本身、或根本不在新元素裡,都接力。重掛當下群組的項目還沒登記(停靠點全是 -1、外框自己的「聚焦就轉給選中項」
+        // 不會發生),所以由這裡直接找:這裡只找「新元素裡由 roving tabindex 管的項目」與每一項的狀態,
+        // 落點順序不另寫 = `lib/roving-list-keyboard.ts` 的 `pickRovingTabStop`(上次停的 tabindex="0" → 選中 → 第一個可用項;
+        // keyboard-model-canonical.md「列上有小按鈕的一串」X1)。停用:原生 disabled 拿不到焦點;aria-disabled(給了原因的停用項,
+        // 同檔「停得到」那一節)可以是上次停的,不當選中 / 第一項。新元素本身是按鈕(分段換成下拉鈕那一向)→ 沒有項目、不動焦點。
+        if (hadFocus && el.isConnected && (document.activeElement === el || !el.contains(document.activeElement))) {
+          const rovingItems = Array.from(el.querySelectorAll<HTMLElement>(ROVING_COMPOSITE_ITEM_SELECTOR)).filter((item) => item.hasAttribute('tabindex'))
+          const target = pickRovingTabStop(rovingItems, {
+            remembered: rovingItems.find((item) => item.getAttribute('tabindex') === '0') ?? null,
+            isCurrent: isSelectedRovingItem,
+            isNavigable: (item) => !item.hasAttribute('disabled') && item.getAttribute('aria-disabled') !== 'true',
+            canHoldFocus: (item) => !item.hasAttribute('disabled'),
+          })
+          target?.focus({ preventScroll: true })
+        }
+      } else if (prev && prev.priority === priority && prev.group === group && prev.iconOnlyFallback === iconOnlyFallback && prev.menuFallback === menuFallback) {
         // React 先叫舊的 ref(null) 才移除節點:此刻焦點還在它身上
-        if (prev.el.contains(document.activeElement)) refocus.current.add(index)
+        if (prev.el.contains(document.activeElement)) refocus.current.set(index, prev.el)
         items.current.delete(index)
         untrack(prev.el)
       }
@@ -637,19 +697,19 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       widths.set(el, layoutBorderBox(el).width)
       return w + gap
     }
-    // 能收成圖示的項目:此刻畫的是哪一種(上一次的決定),量到的寬記進那一種;另一種沒量過 → 記下來,待會先讓它畫一次(probe)
-    const shownIconOnly = new Set(decisionRef.current.iconOnly)
+    // 能換樣子的項目(只剩圖示 / 下拉鈕):此刻畫的是哪一種(上一次的決定),量到的寬記進那一種;另一種沒量過 → 記下來,待會先讓它畫一次(probe)
+    const shownCompact = new Set([...decisionRef.current.iconOnly, ...decisionRef.current.menu])
     const missing: number[] = []
-    const formOf = new Map<number, { full: number; icon: number }>()
+    const formOf = new Map<number, { full: number; compact: number }>()
     for (const [i, r] of records) {
-      if (!r.iconOnlyFallback) continue
+      if (!r.iconOnlyFallback && !r.menuFallback) continue
       const now = layoutOuterInlineSize(r.el)
       const known = formWidths.current.get(i) ?? {}
-      const next = shownIconOnly.has(i) ? { ...known, icon: now } : { ...known, full: now }
+      const next = shownCompact.has(i) ? { ...known, compact: now } : { ...known, full: now }
       formWidths.current.set(i, next)
-      if (next.full === undefined || next.icon === undefined) missing.push(i)
-      // 沒量到的那一種先當作與現在同寬(只在 probe 之後仍量不到時才用得到:等於這一顆不收成圖示、也不算省到寬)
-      formOf.set(i, { full: next.full ?? now, icon: next.icon ?? now })
+      if (next.full === undefined || next.compact === undefined) missing.push(i)
+      // 沒量到的那一種先當作與現在同寬(只在 probe 之後仍量不到時才用得到:等於這一顆不換樣子、也不算省到寬)
+      formOf.set(i, { full: next.full ?? now, compact: next.compact ?? now })
     }
     // 群組代表(第七節第 2 條「保留最高頻的按鈕作為群組代表」):有觸發鈕的具名群組裡 priority 最高的那一顆(同值取索引小的 = 最晚收的),
     // 永遠不收 —— 不會收到只剩觸發鈕夾在兩條分隔線之間(第五節「孤立檢查」)。沒有觸發鈕的群組(單一按鈕)與末端溢出(預設群組)沒有代表
@@ -659,19 +719,20 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       const best = representativeOf.get(r.group)
       if (!best || r.priority > best.priority || (r.priority === best.priority && i < best.i)) representativeOf.set(r.group, { i, priority: r.priority })
     }
-    // 全部攤開、而且都是有字的樣子時的總寬:此刻只剩圖示的那幾顆換回有字的寬
-    for (const [i] of records) if (shownIconOnly.has(i) && formOf.has(i)) natural += formOf.get(i)!.full - formOf.get(i)!.icon
-    // 收合的每一步(orderCollapseSteps):能收成圖示的先收成圖示;收進觸發鈕照 priority(群組代表不收進觸發鈕,但可以收成圖示)
+    // 全部攤開、而且都是原本樣子時的總寬:此刻是精簡樣子(只剩圖示 / 下拉鈕)的那幾顆換回原本的寬
+    for (const [i] of records) if (shownCompact.has(i) && formOf.has(i)) natural += formOf.get(i)!.full - formOf.get(i)!.compact
+    // 收合的每一步(orderCollapseSteps):能收成圖示的先收成圖示、能換成下拉鈕的換成下拉鈕;收進觸發鈕照 priority
+    //(群組代表不收進觸發鈕,但可以收成圖示;換成下拉鈕的永遠不收進觸發鈕 —— 分段控制不進溢出,segmented-control.spec.md「規模限制」)
     const labelPriorities = records.filter(([, r]) => r.iconOnlyFallback).map(([, r]) => r.priority)
     const labelMax = labelPriorities.length ? Math.max(...labelPriorities) : -Infinity
     const entries = records.map(([i, r]) => ({ i, r, w: footprint(r.el), form: formOf.get(i), groupRepresentative: representativeOf.get(r.group)?.i === i }))
     const rawSteps: CollapseStep[] = []
     for (const o of entries) {
-      if (o.form) rawSteps.push({ kind: 'label', i: o.i, group: o.r.group, priority: o.r.priority, key: o.r.priority, reduce: o.form.full - o.form.icon })
+      if (o.form) rawSteps.push({ kind: o.r.menuFallback ? 'menu' : 'label', i: o.i, group: o.r.group, priority: o.r.priority, key: o.r.priority, reduce: o.form.full - o.form.compact })
     }
-    for (const o of entries.filter((e) => !e.groupRepresentative)) {
+    for (const o of entries.filter((e) => !e.groupRepresentative && !e.r.menuFallback)) {
       // 能收成圖示的那一顆收進觸發鈕時省下的是「只剩圖示」那個寬
-      rawSteps.push({ kind: 'collapse', i: o.i, group: o.r.group, priority: o.r.priority, key: o.form ? Math.max(o.r.priority, labelMax) : o.r.priority, reduce: o.form ? o.form.icon + gap : o.w })
+      rawSteps.push({ kind: 'collapse', i: o.i, group: o.r.group, priority: o.r.priority, key: o.form ? Math.max(o.r.priority, labelMax) : o.r.priority, reduce: o.form ? o.form.compact + gap : o.w })
     }
     const order = orderCollapseSteps(rawSteps)
     const triggerW = new Map<string, number>()
@@ -686,9 +747,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     if (missing.length && !pendingProbe.current) {
       apply(new Set(decisionRef.current.indices))
       pendingProbe.current = true
-      const probe = new Set(shownIconOnly)
+      const probe = new Set(shownCompact)
       for (const i of missing) { if (probe.has(i)) probe.delete(i); else probe.add(i) }
-      return { ...decisionRef.current, iconOnly: [...probe].sort((a, b) => a - b) }
+      const menuItems = new Set(records.filter(([, r]) => r.menuFallback).map(([i]) => i))
+      const sorted = [...probe].sort((a, b) => a - b)
+      return { ...decisionRef.current, iconOnly: sorted.filter((i) => !menuItems.has(i)), menu: sorted.filter((i) => menuItems.has(i)) }
     }
     pendingProbe.current = false
     // ③ 決定:預先算好「做完前 k 步」時的內容寬與觸發鈕寬(k = 0…n)
@@ -698,8 +761,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     const triggerAt = [0]
     const collapsedIn = new Map<string, number>()
     for (const o of order) {
-      if (o.kind === 'label') {
-        // 收成只剩圖示:少掉「有字 − 只剩圖示」的寬,不出觸發鈕
+      if (o.kind !== 'collapse') {
+        // 收成只剩圖示 / 換成下拉鈕:少掉「原本 − 精簡」的寬,不出觸發鈕
         contentAt.push(contentAt[contentAt.length - 1] - o.reduce)
         triggerAt.push(triggerAt[triggerAt.length - 1])
         continue
@@ -721,17 +784,18 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       contentWidth: (n) => contentAt[n],
       triggerWidth: (n) => triggerAt[n],
     })
-    // ④ 寫回(收進觸發鈕的直接寫 hidden;只剩圖示的由呼叫端照 iconOnlyIndices 畫)
+    // ④ 寫回(收進觸發鈕的直接寫 hidden;只剩圖示 / 下拉鈕的由呼叫端照 iconOnlyIndices / menuIndices 畫)
     const done = order.slice(0, k)
     const collapsed = new Set(done.filter((o) => o.kind === 'collapse').map((o) => o.i))
     const iconOnly = done.filter((o) => o.kind === 'label' && !collapsed.has(o.i)).map((o) => o.i).sort((a, b) => a - b)
+    const menu = done.filter((o) => o.kind === 'menu').map((o) => o.i).sort((a, b) => a - b)
     apply(collapsed)
     used.current = { contentW, widths, floors }
     const groupOf = new Map<number, string>()
     for (const o of done) if (o.kind === 'collapse') groupOf.set(o.i, o.group)
     // 收完仍放不下:做完 k 步之後(k 可能已是全部)工具列仍比容器寬
     const overflowsAfterCollapse = contentAt[k] + triggerAt[k] > contentW + FIT_EPSILON_PX
-    return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, overflowsAfterCollapse }
+    return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
   }, [apply])
 
   const commit = React.useCallback((next: CollapseDecision | null, sync: boolean) => {
@@ -742,6 +806,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       && prev.indices.every((v, i) => v === next.indices[i] && prev.groupOf.get(v) === next.groupOf.get(v))
       && prev.iconOnly.length === next.iconOnly.length
       && prev.iconOnly.every((v, i) => v === next.iconOnly[i])
+      && prev.menu.length === next.menu.length
+      && prev.menu.every((v, i) => v === next.menu[i])
     if (same) return
     decisionRef.current = next
     if (sync) flushSync(() => setDecision(next))
@@ -806,6 +872,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     overflowIndices: decision.indices,
     hasOverflow: decision.indices.length > 0,
     iconOnlyIndices: decision.iconOnly,
+    menuIndices: decision.menu,
     overflowIndicesOf,
     overflowsAfterCollapse: decision.overflowsAfterCollapse,
   }

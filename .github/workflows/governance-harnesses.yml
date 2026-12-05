@@ -38,7 +38,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: browser-1, timeout: 128 }
+          - { part: browser-1, timeout: 158 }
           - { part: browser-2, timeout: 150 }
           - { part: browser-3, timeout: 154 }
           - { part: browser-4, timeout: 140 }

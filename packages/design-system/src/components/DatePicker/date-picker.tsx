@@ -260,8 +260,8 @@ function addDays(date: Date, n: number): Date {
 //   → title text center Y = 12 + 12 = 24px(from CalendarTimeContainer top)
 //   → calendar caption text center Y = 12(p-3 top)+ 12(caption row half)= 24px ✓ 同一 Y
 // 2026-09-18:原本兩邊各寫死 `p-3` / `pt-3`(都是字面 12),靠這行 ⚠️ 註解提醒人「改一邊要記得改另一邊」。
-// DateGrid 的根已改讀 `var(--item-px,var(--field-px))`,這裡跟著讀同一個運算式 ——
-// **任何容器覆寫 `--item-px`,兩邊會一起動**,不再有「其中一邊忘了跟」的空間(先前那種靠註解的雙鎖是紙老虎)。
+// DateGrid 每張月曆的**上下**內距讀 `var(--field-px)`(左右才讀 `--item-px`,2026-12-05 拆開),這裡跟著讀同一個運算式 ——
+// 兩邊綁在同一個來源,不再有「其中一邊忘了跟」的空間(先前那種靠註解的雙鎖是紙老虎)。
 // 下方 `mb-3`(caption → 星期列的 12px)兩邊仍是字面值,但它不受根內距影響,維持原樣。
 //
 // ── Header divider canonical(無 border-b)──
@@ -306,7 +306,7 @@ function TimePickerSidePanel({
     : (showSeconds ? '--:--:--' : '--:--')
 
   return (
-    <div className={cn('flex flex-col h-full pt-[var(--item-px,var(--field-px))]', className)}>
+    <div className={cn('flex flex-col h-full pt-[var(--field-px)]', className)}>
       {/* Header 純結構:h-field-xs (24px) + flex 水平+垂直置中 + mb-3 (12px gap) */}
       <div className="h-field-xs flex items-center justify-center mb-3">
         <span className="text-body font-medium tabular-nums">{headerText}</span>

@@ -164,7 +164,11 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 27,
+<<<<<<< HEAD
       "hash": "sha256:505eacaeee24de386d3fa4cdb66d45b36c64775d91f1afdbe4f4e19d36d03a4a",
+=======
+      "hash": "sha256:281c2bc59173780bbfbb3ab947779d1898d58212af07cbf73a7b17ab007b881e",
+>>>>>>> cal2/wp-cal2
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1632,7 +1636,15 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
+<<<<<<< HEAD
       "hash": "sha256:37103a6446a9df779ef9ea17f39dcda34813b9d44795e0727bded3497e50c57e",
+=======
+<<<<<<< HEAD
+      "hash": "sha256:3c3110c151dce60c186d6e55b6e4c0325e4e6ddb979a1239fb295a7edd78dd3b",
+=======
+      "hash": "sha256:d71e6714b853540d21b3819272eb70f78b32899e4c9d1526828648d047e11a54",
+>>>>>>> b5a9caaffeffa84ae74cff2a191c608629e091ec
+>>>>>>> cal2/wp-cal2
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1825,7 +1837,11 @@
       "type": "file"
     },
     {
+<<<<<<< HEAD
       "hash": "sha256:3ca12e89ec508cdc8a718ea6a338269ef7ccb0b8506fdb3c46dce4cfcbb494e3",
+=======
+      "hash": "sha256:f649bf5e29212053f2fbe894db2825dcd6080f897d267dc6c7307cd9a4946538",
+>>>>>>> cal2/wp-cal2
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1888,12 +1904,20 @@
       "type": "file"
     },
     {
+<<<<<<< HEAD
       "hash": "sha256:9e4fa33855e0ed98b8d707abda0dbacf8ef29dfcab4a7ddaaa9c4864aa8b277c",
+=======
+      "hash": "sha256:0a629a2317b4acec3b592d9f99835ee9dff7d43c2fce7647eea3bb36df5fb087",
+>>>>>>> cal2/wp-cal2
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
+<<<<<<< HEAD
       "size": 44460,
+=======
+      "size": 44654,
+>>>>>>> cal2/wp-cal2
       "type": "file"
     },
     {
@@ -2047,12 +2071,28 @@
       "type": "file"
     },
     {
+<<<<<<< HEAD
       "hash": "sha256:d4c3ae46306f723e6f5338744ebb4338c4c66dec6b195e2cfb78b4833eacd1b9",
+=======
+<<<<<<< HEAD
+      "hash": "sha256:0e4716618ac544c6efbe4d89b6a0d36c8b91ba160c6bb55985406070180637bc",
+=======
+      "hash": "sha256:110e06697ee8e459940485c982e742dca4434d7b96ffa2308dc166cd94375a3b",
+>>>>>>> b5a9caaffeffa84ae74cff2a191c608629e091ec
+>>>>>>> cal2/wp-cal2
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
+<<<<<<< HEAD
       "size": 38529,
+=======
+<<<<<<< HEAD
+      "size": 38684,
+=======
+      "size": 38465,
+>>>>>>> b5a9caaffeffa84ae74cff2a191c608629e091ec
+>>>>>>> cal2/wp-cal2
       "type": "file"
     },
     {
@@ -2577,7 +2617,11 @@
       "type": "file"
     },
     {
+<<<<<<< HEAD
       "hash": "sha256:787341716b379c5d3bbe2fdb256bd02d17303c49f43ed5b7aab24a86dd7ba721",
+=======
+      "hash": "sha256:e2f436751566d03a7d29bddba6f53d8cba5e993ff23751000d3c3df695c52be2",
+>>>>>>> cal2/wp-cal2
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3084,8 +3128,18 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
+<<<<<<< HEAD
       "files": 897,
       "hash": "sha256:3e825a76ed832b6f32e6c35997ed1cbc786ba68da366c326ef557575d23944ed",
+=======
+<<<<<<< HEAD
+      "files": 898,
+      "hash": "sha256:c6465e15f3e5032435abd0c1b492beaf1d0baa9049a422ea761a2e15a43575cf",
+=======
+      "files": 895,
+      "hash": "sha256:6c2df7718d1b8e7f673e5853be626f847c58fe508ed85e21f06371e5de85fc53",
+>>>>>>> b5a9caaffeffa84ae74cff2a191c608629e091ec
+>>>>>>> cal2/wp-cal2
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

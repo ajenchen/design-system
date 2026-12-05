@@ -124,11 +124,13 @@ export interface I18nLabelCatalog {
     slot: (fullDate: string, time: string) => string
     today: string
     todayPrefix: string
+    toolbarMore: string
     viewAgenda: string
     viewDay: string
     viewMonth: string
     viewNav: (viewName: string) => string
     viewSwitch: string
+    viewSwitchMenu: (viewName: string) => string
     viewWeek: string
     weekGrid: (title: string) => string
     weekNext: string

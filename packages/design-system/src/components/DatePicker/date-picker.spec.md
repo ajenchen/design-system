@@ -341,8 +341,8 @@ DateGrid cell 有 5 種語意視覺,每種用不同形狀/色彩語言避免混�
   `../DateGrid/date-grid.spec.md`「Spacing canonical」(**那裡是 owner,本處不重述**)。
   **不是**「canonical 所以 px-loose」—— 那句話會讓人照抄到沒有 header 的下拉選單裡,
   2026-09-17 就這樣差出 4px(33 vs 29)。
-  ✅ **2026-09-18 起兩邊是綁定的,不再是巧合**:footer、`DateGrid` 根、右側時間欄的上內距
-  三處讀**同一個運算式** `var(--item-px,var(--field-px))`;任何容器覆寫 `--item-px`,三者一起動。
+  ✅ **2026-09-18 起兩邊是綁定的,不再是巧合**:footer 與 `DateGrid` 每張月曆的左右讀**同一個運算式** `var(--item-px,var(--field-px))`;
+  右側時間欄的上內距跟月曆的上下讀 `var(--field-px)`(2026-12-05 把左右與上下拆開【AI 推導;user 採納,出處見 `../Calendar/calendar-parts.spec.md`「導覽小月曆」放哪、多寬】);任何容器覆寫 `--item-px`,只動左右。
   (原文寫「兩個不相干的字面值剛好相等、改一邊另一邊不會跟」,那是 `p-3` 還是字面值時的狀況,已過期。)
   機械防線仍在:`scripts/overlay-footer-gutter-invariant.mjs` 量像素、不看寫法,那支閘不得退役
 - Footer 排版(對齊 Ant `marginInlineStart: auto` on OK):左「此刻」(`mr-auto` push)、右「確定」(needConfirm)或「關閉」
