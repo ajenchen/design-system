@@ -6358,15 +6358,17 @@
       "oldIds": [],
       "kind": "consumer-report",
       "valueGate": "②",
-      "status": "open",
-      "verifiedAt": "f7f55380a",
+      "status": "done",
+      "verifiedAt": "76c690f4a",
       "rootCause": "sortable-list-item-no-hover-group-for-suffix",
       "title": "SortableListItem 不收 className、列不是 hover 群組:列尾 ItemSuffix hoverReveal 找不到群組,滑過不出現、寬度一直是 0(BL-078 後續;目標 0.1.0-beta.161)",
       "suggestion": "讓列自帶群組(同其他列),或開 className;先對照 item-anatomy.spec.md「滑過才出現的列尾後綴」與 Menu / List 列怎麼宣告群組,再決定。下游另有兩件要它們擁有者決定的看得到的變化(把手改 ItemInlineActionButton、鍵盤 Alt+↑/↓ 改抓取模式),不是 DS 的缺,不在本項",
       "evidence": [
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 最後一節「workspace → DS:表格那批」 第 1 項(sortable-list.tsx:205-218 不收 className、menu-item.tsx:298 沒有 group/menu-item;下游行號,現行檔未逐行重驗)",
-        "packages/design-system/src/components/SortableList/sortable-list.tsx:112 SortableList 收 className,但 SortableListItem 的列(:246 一帶)沒有 className / 群組宣告 —— 尚待實作時重驗"
-      ]
+        "packages/design-system/src/components/SortableList/sortable-list.tsx:112 SortableList 收 className,但 SortableListItem 的列(:246 一帶)沒有 className / 群組宣告 —— 尚待實作時重驗",
+        "2026-12-05 完成(0.1.0-beta.160):SortableListItem 的 MenuItem 加 className group/menu-item(同 Sidebar 列 / AgentPanel 列的做法,ItemSuffix 預設群組 menu-item),sortable-list.spec.md endContent 一句"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-257",
@@ -6402,14 +6404,15 @@
       "id": "BL-259",
       "oldIds": [],
       "kind": "user-decision",
-      "status": "open",
-      "verifiedAt": "f7f55380a",
+      "status": "done",
+      "verifiedAt": "76c690f4a",
       "rootCause": "openable-title-hover-underline-ai-derived",
       "title": "可開啟的標題欄滑過時不加底線、只變連結色(網址欄照舊加底線,兩者視覺區分)—— data-table.spec.md:622「滑過的底線與手形同網址連結」是 AI 推導 —— 目標 0.1.0-beta.161",
       "suggestion": "user 原話是問句(M36:問句 ≠ 同意),161 決策頁附前後圖請 user 回「可以」再改:link-input.tsx 開詳情的連結滑過不畫底線、data-table.spec.md:622 改寫、閘 data-table-link-cell L12 加一格。workspace 擁有者在 workspace 也說「叫ds不要加底線」(轉述,不作核准)。",
       "evidence": [
         "user 2026-12-05 原話(逐字,DS 160 session):「標題滑過時不加底線，這種欄位主要用在內部連結，所以會跟link input在視覺上有所區分吧？」",
-        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md「表格那批」第 3 項 (b)"
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md「表格那批」第 3 項 (b)",
+        "2026-12-05 完成(0.1.0-beta.160;user 2026-12-05 逐字「1. 可以」,回覆協調者對「對,會有區分」的確認請求):LinkInput renderOpenValue 拿掉滑過底線;data-table.spec.md:622 改寫;閘 data-table-link-cell-invariant.mjs L12 q + L12underline 對照組"
       ],
       "source": [
         {
@@ -6418,6 +6421,7 @@
           "ref": "DS 160 session(協調者回覆「對,會有區分」;原話是問句,161 決策頁再請 user 回「可以」)"
         }
       ],
+      "doneRef": "0.1.0-beta.160",
       "order": 45,
       "orderReason": "你 2026-12-05 問標題滑過不加底線;0.1.0-beta.161 附前後圖請你回「可以」再改",
       "scope": "product-ui-ux-decision"
