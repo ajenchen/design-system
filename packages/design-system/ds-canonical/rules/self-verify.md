@@ -52,7 +52,7 @@ paths:
 - ❌ pass-through Explore / codex propose 沒 own-version 比稿
 - ❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描 → 等 user 問「真的做完?」才補掃出 loose end(M7 BLOCKER;anchor:CF model 改完漏 3 ref / iceberg)
 - ❌ **宣告「已全盤稽核 / 邏輯都對過」但只驗了單句層級** → 假檢查(三維度見 meta-patterns M10;錨例 historical-bugs.md「M10」)
-- (溝通紀律——**問句必正面回答**、**禁自己虛構矛盾再自己否掉**——owner 在 `governance/memory/feedback_propose_discipline.md` Sub-rule 3,本檔不複述)
+- (溝通紀律——**問句必正面回答**、**禁自己虛構矛盾再自己否掉**——owner 在 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「問句必正面回答,禁虛構矛盾(原 Sub-rule 3)」(原話與錨例在 `governance/memory/feedback_propose_discipline.md` Sub-rule 3),本檔不複述)
 - ❌ **重大 / SSOT / 模型改動只靠自 grep 就宣告完成** → 漏 fragility / 沒貫徹到 consumer。必跑 target-specific deterministic tests、required CI 與 applicable live readback(independent review 何時 required → AGENTS.md「Independent second opinion」)
 
 對應 AGENTS.md `# 自主執行 canonical` + meta-patterns M10/M11/M20/M32。
