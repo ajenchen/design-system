@@ -540,10 +540,10 @@ if grep -qE '(^|[^A-Za-z0-9_-])text-(white|black)([^A-Za-z0-9_-]|$)' <<<"$CONTEN
   VIOLATIONS="${VIOLATIONS}  - 類別色實心底(--color-<hue>-6)配寫死的 text-white / text-black → 消費 CAT_SOLID / CAT_SOLID_TOKENS pair(字色由 tokens/categorical-color.ts「實心底字色原則」決定,白字對比不低於綠色才是白字)。特例 → @cat-solid-ok: <rationale>\n"
 fi
 # C18 計數串接:element children 出現 {label} ({count/length/total})。attr(aria-label)字串層合法
-# — regex 錨 children 的 > 前綴,attribute 不中(item-anatomy.spec.md:187 禁括號串接)。
+# — regex 錨 children 的 > 前綴,attribute 不中(item-anatomy.spec.md「Row primitives 必須共用的規格」的「Row header 計數 suffix」條禁括號串接)。
 if grep -qE '>[^<]*\{[a-zA-Z0-9_.]+\} *\(\{[a-zA-Z0-9_.]*(count|Count|length|total)[a-zA-Z0-9_.]*\}\)' <<<"$CONTENT" && \
    ! grep -q '@count-in-label-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 計數括號串接 {label} ({count}) → row header 用「標題左、純數字右 space-between + tabular-nums」(item-anatomy.spec.md:187);互動元素(tab/chip/button)用 badge slot。aria/純文字匯出層 → @count-in-label-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 計數括號串接 {label} ({count}) → row header 用「標題左、純數字右 space-between + tabular-nums」(item-anatomy.spec.md「Row header 計數 suffix」條);互動元素(tab/chip/button)用 badge slot。aria/純文字匯出層 → @count-in-label-ok: <rationale>\n"
 fi
 # C17 分隔線幾何:vertical Separator 無 mx- = 黏按鈕。2026-08-07 起 action region 群組線的
 # 唯一實作是 <ButtonDivider/>(長度由「該列最高元件 − inset」自動算,mx 內建);Separator 只剩

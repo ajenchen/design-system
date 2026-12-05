@@ -137,16 +137,7 @@ const config = {
   - 帶 = `--neutral-hover`,跟資料表格列滑過同一色。它是半透明的,疊在圖表所在的底(頁面或卡片)上,底色本身不換 —— 跟 `../../tokens/color/color.spec.md`「Hover 換色配對總則」對「底」的做法(疊一層 `--neutral-hover`)同一件事。
   - 線 = `--border`,比網格線 `--divider` 高一階,才看得出「這條是滑過指示、不是網格」。
   - 只換 Recharts 的預設值(選擇器看屬性值 `#ccc`),跟同檔網格、參考線的覆寫同一種寫法。
-- **實測**(2026-09-26,建置後逐點取色;對照組:改前兩個主題都是 `#CCCCCC`,DOM 屬性改後仍是 `#ccc`,證明是樣式蓋掉的):
-
-  | | 淺色 | 深色 |
-  |---|---|---|
-  | 長條圖的帶,頁面底上 | `#FFFFFF` → `#FAFAFA` | `#0A0A0A` → `#141414` |
-  | 長條圖的帶,卡片(`--surface`)上 | `#FFFFFF` → `#FAFAFA` | `#1D1D1D` → `#262626` |
-  | 同一個建置的資料表格列滑過(對照) | `#FFFFFF` → `#FAFAFA` | `#1D1D1D` → `#262626` |
-  | 折線圖的線 | `#D9D9D9` | `#474747` |
-
-  帶跟表格列逐像素相同;散佈與雷達圖的線也換成 `--border`(用只存在於驗證環境的範例量,DS 範例沒有這兩種圖)。
+- **實測**(2026-09-26 建置後逐點取色:長條圖的帶在頁面底與卡片上都與資料表格列滑過逐像素相同、折線圖的線兩個主題的色值、散佈與雷達圖的線,以及改前 `#CCCCCC` 的對照組)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - **比別家淡**:MUI X Charts 的帶是淺色灰 10%、深色白 10%([`ChartsAxisHighlightPath.ts#L10-L22`](https://github.com/mui/mui-x/blob/6503fbca0b62a298eebe6cf1af619a014a0f16b7/packages/x-charts/src/ChartsAxisHighlight/ChartsAxisHighlightPath.ts#L10-L22)),shadcn 用 `fill-muted`([`chart.tsx#L67`](https://github.com/shadcn-ui/ui/blob/98a1fe67/apps/v4/registry/new-york-v4/ui/chart.tsx#L67))。本 DS 選跟表格列同一色,是為了全 DS 同一種滑過語言(2026-09-26 user:「圖表灰帶確保符合我們一致的設計語言且視覺上合理就可以」);不用 `--muted` 是因為它在本 DS 的意思是「靜態、不可操作的面」(`color.spec.md`「Static Subtle Background」),不是滑過。淺色整體偏淡是 `--neutral-hover` 本身的取值(待辦總帳 N5,目前暫緩),要改就改那一個值,表格列與圖表一起變。
 
 ---

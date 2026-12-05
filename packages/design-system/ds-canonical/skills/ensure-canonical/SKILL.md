@@ -74,7 +74,7 @@ Output:1 句結構化 rule。
 | **1 ds-canonical rule / spec.md** | Canonical SSOT,文字規則 | 在 `packages/design-system/ds-canonical/rules/` 或 owning spec 加段、加 row,定義 rule + rationale |
 | **2 Hook** | Write-time mechanical block | exit 2 + 訊息 + allowlist |
 | **3 Hook test** | Regression 防護 | 8+ scenario test_*.sh |
-| **4 Skill workflow** | invoke 時 phase gate | /story-writing Phase 0 mapping |
+| **4 Skill workflow** | invoke 時 phase gate | /story-writing Phase 0.5 mapping |
 | **5 Audit dim** | Periodic mechanical batch verify | /design-system-audit Group X |
 | **6 Memory / verify** | Cross-session state + 每次 verify | tsc / build / visual / hook test |
 

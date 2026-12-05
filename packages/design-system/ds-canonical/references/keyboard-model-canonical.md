@@ -261,7 +261,7 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 - 樹狀表格的 `→`:"If focus is on a collapsed row, expands the row. If focus is on an expanded row or is on a row that does not have child rows, moves focus to the first cell in the row."
   (<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/treegrid/treegrid-pattern.html#L66-L69>)——
   也就是**在已展開的資料夾上按 `→`,走進這一列的小按鈕,不再跳到第一個子項**(第一個子項照樣用 `↓` 到得了)。
-  這一點改掉 `components/TreeView/tree-view.spec.md` 現行的「→ 到第一個子節點」,由 TreeView 的 owner 落地。
+  這一點已由 TreeView 的 owner 落地:`components/TreeView/tree-view.spec.md` 鍵盤表 `→` 列(原「→ 到第一個子節點」已改)。
 - 鐵律照舊(下方「宣告了 composite 角色,就必須真的實作那套鍵盤」):寫上 `treegrid` 就要實作樹狀表格的鍵盤,
   `scripts/composite-role-keyboard-invariant.mjs` 把關。讀螢幕軟體會念成「樹狀表格」—— 未用讀屏實測。
 
@@ -393,7 +393,7 @@ Primer TreeView 的原始碼就是照這條寫的:同一個 treeitem 上
 同一條規則原本分寫在 `combobox.spec.md`「Tag 操作 › 個別移除」、`file-upload.spec.md`「移除焦點」、`tree-view.spec.md`「列被刪掉時焦點接力」(2026-09-29,待辦總帳 N46),
 實作 2026-10-01 收成 `src/lib/collection-removal-focus.ts`(待辦總帳 OE30)。2026-11-29 起這支由 root 出口,產品自組的清單用同一份。
 起因是下游工作區 11-27 的兩則回報(逐字):H15「collection-removal-focus 沒有公開 export,產品端只好照規則自己寫一份(MNP removeFocus.ts)。」;
-H19「sidebar.spec.md 沒有規定「刪掉一列之後焦點去哪」,SidebarMenu 也沒實作;TreeView 已經有(tree-view.spec.md:302 N46)。」
+H19「sidebar.spec.md 沒有規定「刪掉一列之後焦點去哪」,SidebarMenu 也沒實作;TreeView 已經有(848c45ea tree-view.spec.md:302 N46)。」(引文照錄;`848c45ea` 是 DS 補上的回報當時版本 = beta.150,原文沒有,釘版本免得行號被當成現況追)
 工作區 2026-11-29 回覆他們那一份用在哪(交接資料夾,不在 repo;摘要):三處都是「列尾 × 直接移除一筆」—— 專案成員清單(`ul` + item-anatomy 零件,`ItemSuffix` 放 xs iconOnly ×,owner = 上方新增欄位)、
 兩個收件人表格(DataTable `rowActions` 的 ×,owner = 上方搜尋 / 新增欄位);行為與下表相同,DS 公開後換掉自己那一份。
 

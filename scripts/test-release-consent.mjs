@@ -6,6 +6,8 @@
  *   紅: 同意刪掉 / 換成別份產品內容 / 拿問句或否定去手動落地 → 必須被拒絕
  *   綠: 同一份產品內容的同意,在不同分支、不同 commit 上都必須成立;
  *       且本檔全程寫在沙箱,跑完要驗**真 repo 的同意收據一個位元都沒動**
+ *   另驗(第 10 段,BL-224):版號檢查的出貨內容指紋 —— 只改 spec / ds-canonical / ds-changes / tools / governance 包 → 版號已發布沒升必紅
+ *       (同一格改前的指紋判放行 = 對照組),只改 repo 治理 / scripts / files 排除的檔 → 綠;發版同意的產品指紋在出貨檔那幾格不變
  *
  * 2026-09-20 兩次改版:綁 commit → 綁分支 → 綁 **user 看過並認可的預覽內容**。
  * 前兩者都是 agent 切工作的單位,不是 user 授權的單位;改綁分支之後開一條新分支又要重講,
@@ -37,6 +39,7 @@ const {
   buildFiveStepStatus, consentCoversHead, loadReleaseWorkflow, previewUrls, PRODUCT_DIGEST_ALGORITHM,
   productContentDigest, productVisibleFilesChanged, readReleaseConsent,
   consentReleaseLedger, recordConsentRelease, withdrawReleaseConsent, writeReleaseConsent,
+  npmShippedPathMatcher, readVersionBump, releaseContentDigest,
 } = await import('./release-orchestrator.mjs')
 const { classifyConsentPrompt, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('./lib/release-consent-language.mjs')
 const { readerVisibleStorySource } = await import('./lib/reader-visible-story.mjs')
@@ -669,6 +672,86 @@ export const PaidStampProbe: Story = {
       parsed += 1
     }
     assert.ok(parsed > 0, 'BL-097:repo 裡找得到有 test-only story 的檔(這格不是空跑)')
+  }
+
+  // 10. BL-224(2026-12-05):版號檢查的指紋 = 出貨內容(npm 三包會收到的檔 ∪ 預覽看得見的檔),不是預覽看得見的檔。
+  // 判定表:在 HEAD 的樹上逐格改一處,同時比兩個指紋 —— 發版同意的單位(productContentDigest)不因出貨檔變動而失效,
+  // 版號檢查的單位(releaseContentDigest)要變;再把同一棵樹餵進 readVersionBump(合成「這個版號已發布、tag = 基準樹」),
+  // 對照組用改前的指紋(digest = productContentDigest)跑同一格:只改 spec 沒升版,改前判 product-unchanged 放行、改後判 not-bumped。
+  // 樹只寫進暫存物件庫(真 repo 的物件庫只讀;index / refs / 工作樹不動)。
+  {
+    assert.match(releaseContentDigest('HEAD') || '', /^[0-9a-f]{64}$/, 'BL-224:出貨內容指紋在真 repo 算得出來(量具拿得到資料)')
+    const commonDir = resolve(ROOT, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim())
+    const scratch = mkdtempSync(join(tmpdir(), 'bl224-objects-'))
+    const saved = { GIT_OBJECT_DIRECTORY: process.env.GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES: process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_INDEX_FILE: process.env.GIT_INDEX_FILE }
+    process.env.GIT_OBJECT_DIRECTORY = join(scratch, 'objects')
+    process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES = join(commonDir, 'objects')
+    process.env.GIT_INDEX_FILE = join(scratch, 'index')
+    mkdirSync(process.env.GIT_OBJECT_DIRECTORY, { recursive: true })
+    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input }).trim()
+    try {
+      const treeWith = (files) => {
+        git(['read-tree', 'HEAD'])
+        for (const [path, text] of Object.entries(files)) {
+          git(['update-index', '--add', '--cacheinfo', `100644,${git(['hash-object', '-w', '--stdin'], text)},${path}`])
+        }
+        return git(['write-tree'])
+      }
+      const edited = (path) => ({ [path]: `${git(['show', `HEAD:${path}`])}\n<!-- bl224 fixture -->\n` })
+      const baseTree = treeWith({})
+      const baseProduct = productContentDigest(baseTree)
+      const baseRelease = releaseContentDigest(baseTree)
+      assert.match(baseRelease || '', /^[0-9a-f]{64}$/, 'BL-224:夾具樹算得出出貨內容指紋')
+      const TABLE = [
+        // [格, 改了什麼, 出貨內容指紋該變?, 產品指紋(發版同意)該變?]
+        ['只改 DS 的 spec.md(隨 npm 出貨、預覽看不見)', edited('packages/design-system/src/components/Button/button.spec.md'), true, false],
+        ['只改 ds-canonical 的規則檔', edited('packages/design-system/ds-canonical/rules/work-process.md'), true, false],
+        ['只改變更帳本 ds-changes.json', { 'packages/design-system/ds-changes.json': `${git(['show', 'HEAD:packages/design-system/ds-changes.json'])}\n\n` }, true, false],
+        ['只改 tools/(codemod / 帳本工具)', { 'packages/design-system/tools/changes/ledger.mjs': `${git(['show', 'HEAD:packages/design-system/tools/changes/ledger.mjs'])}\n// bl224 fixture\n` }, true, false],
+        ['只改 @qijenchen/governance 的 src', { 'packages/governance/src/canonical-order.mjs': `${git(['show', 'HEAD:packages/governance/src/canonical-order.mjs'])}\n// bl224 fixture\n` }, true, false],
+        ['新增 src 子資料夾的 README(npm 一律打包)', { 'packages/design-system/src/components/Button/README.md': '# Button\n' }, true, false],
+        ['改預覽看得見、不出貨的 .storybook(不比改前寬鬆)', { '.storybook/preview.tsx': `${git(['show', 'HEAD:.storybook/preview.tsx'])}\n// bl224 fixture\n` }, true, true],
+        ['改元件本身', { 'packages/design-system/src/components/Button/button.tsx': `${git(['show', 'HEAD:packages/design-system/src/components/Button/button.tsx'])}\n// bl224 fixture\n` }, true, true],
+        ['只改 repo 治理檔(AGENTS.md)', edited('AGENTS.md'), false, false],
+        ['只改 scripts/', { 'scripts/__bl224_fixture__.mjs': 'export {}\n' }, false, false],
+        ['新增 DS src 的 .test.ts(files 用 ! 排除,但在 PRODUCT_VISIBLE 裡 → 照改前要升)', { 'packages/design-system/src/lib/__bl224__.test.ts': 'export {}\n' }, true, true],
+        ['新增 ds-canonical 底下的 .pyc(files 用 ! 排除)', { 'packages/design-system/ds-canonical/skills/__bl224__/m.pyc': 'x\n' }, false, false],
+        ['新增 ds-canonical/.claude 底下的檔(files 用 ! 排除)', { 'packages/design-system/ds-canonical/.claude/__bl224__.md': 'x\n' }, false, false],
+        ['新增 __pycache__ 底下的檔(files 用 ! 排除)', { 'packages/design-system/ds-canonical/skills/__bl224__/__pycache__/a.pyc': 'x\n' }, false, false],
+      ]
+      const published = { readPublishedState: () => true, readTagCommit: () => baseTree }
+      for (const [cell, files, releaseChanges, productChanges] of TABLE) {
+        const tree = treeWith(files)
+        assert.notEqual(tree, baseTree, `BL-224 ${cell}:夾具真的改了樹(不是空跑)`)
+        assert.equal(releaseContentDigest(tree) !== baseRelease, releaseChanges, `BL-224 ${cell}:出貨內容指紋${releaseChanges ? '要變' : '不變'}`)
+        assert.equal(productContentDigest(tree) !== baseProduct, productChanges, `BL-224 ${cell}:發版同意的產品指紋${productChanges ? '要變' : '不變'}`)
+        const verdict = readVersionBump({ version: '0.1.0-beta.999', headSha: tree, ...published })
+        assert.equal(verdict.reason, releaseChanges ? 'not-bumped' : 'product-unchanged', `BL-224 ${cell}:版號已發布、沒升 → ${releaseChanges ? '紅(not-bumped)' : '綠(只改治理)'}`)
+        // 對照組:改前的指紋(預覽看得見的檔)—— 出貨檔那幾格它判「只改治理」放行,正是 BL-224 的破口
+        const before = readVersionBump({ version: '0.1.0-beta.999', headSha: tree, ...published, digest: (ref) => productContentDigest(ref) })
+        assert.equal(before.reason, productChanges ? 'not-bumped' : 'product-unchanged', `BL-224 對照 ${cell}:改前的判法`)
+      }
+      const specOnly = treeWith(edited('packages/design-system/src/components/Button/button.spec.md'))
+      assert.equal(readVersionBump({ version: '0.1.0-beta.999', headSha: specOnly, readPublishedState: () => false, readTagCommit: () => null }).status, 'ok',
+        'BL-224:版號升了(還沒發布)→ 只改 spec 照樣綠')
+      // 判讀不了的 files 寫法 → 算不出指紋(digest-unavailable),不默默當成「沒出貨」
+      assert.equal(npmShippedPathMatcher(['src/[ab].ts']), null)
+      assert.equal(npmShippedPathMatcher(['src/{a,*}.ts']), null)
+      assert.equal(releaseContentDigest(baseTree, { packageNames: ['@qijenchen/design-system', '@qijenchen/not-in-tree'] }), null, 'BL-224:清單上的包在樹上找不到 → null')
+      const ships = npmShippedPathMatcher(['dist', 'src/**/*.{tsx,ts,css}', '!src/**/*.test.ts', 'ds-canonical', '!ds-canonical/.claude', '!**/__pycache__'])
+      for (const [path, want] of [
+        ['package.json', true], ['README.md', true], ['src/components/README.md', true], ['dist/index.js', true],
+        ['src/a/b.tsx', true], ['src/a.ts', true], ['src/a/b.test.ts', false], ['src/a/b.spec.md', false],
+        ['ds-canonical/.gitkeep', true], ['ds-canonical/x/.gitkeep', true], ['ds-canonical/.claude/rules.md', false],
+        ['ds-canonical/s/__pycache__/m.pyc', false], ['scripts/x.mjs', false], ['distx/a.js', false],
+      ]) assert.equal(ships(path), want, `BL-224 files 判讀:${path}`)
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+      rmSync(scratch, { recursive: true, force: true })
+    }
   }
 
   const urls = previewUrls(workflow, base)

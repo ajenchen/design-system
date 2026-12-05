@@ -168,7 +168,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,但**語意與視覺�
 ### 指示點的命中區(「點」的例外,2026-09-24 逐案裁定)
 
 本 DS 的預設是**命中區恆等於懸停回饋的形狀**,唯一的例外是「可視形狀先天當不了目標的線與點」——
-跨元件契約與那條例外的四個條件在 `../../ds-canonical/references/hit-area-canonical.md`,本節不重述條文,只逐案交代這一顆點。
+跨元件契約與那條例外的四個條件在 `../../../ds-canonical/references/hit-area-canonical.md`,本節不重述條文,只逐案交代這一顆點。
 
 **為什麼吃得到例外**:指示點的可視形狀是 **6×6 的圓**(`carousel.tsx#CarouselDots` `h-1.5` + 未選中 `w-1.5`)。
 6px 不是「有點難點」,是幾乎不可能瞄準;堅持相等等於宣告它不可用。這正是例外要接的那一類。
@@ -201,15 +201,7 @@ dots 條貼在 `bottom-3`(12px,`carousel.tsx#CarouselDots`),所以往下 9 仍�
 slick 走**把盒做大**,Swiper 走**把點做大**([pagination.css](https://github.com/nolimits4web/swiper/blob/master/src/modules/pagination/pagination.css) 點預設 8px、`button` 版本 `padding: 0`,沒有外擴)。本元件選 Bootstrap 那派的理由是視覺:dots 疊在照片上,
 把點或盒做大會壓到畫面(本檔「視覺規格」段的 photo overlay 慣例);外擴則完全不動基準圖。
 
-**實測(2026-09-24,`page.mouse.click` 真點擊 + `elementFromPoint` 逐點掃描,storybook 展示--首頁主視覺輪播 / 商品圖庫)**:
-
-| 量的東西 | 結果 |
-|---|---|
-| 可視 / 命中 | 未選中 6×6 → **12×24**;現張 24×6 → **30×24** |
-| 相鄰兩點命中盒的水平間隙 | **0.00px**(相切零重疊);點在兩點正中線 → 只有右邊那顆收到 click |
-| 命中盒下緣 vs carousel 根下緣 | 根之內 **3px**(未越出宿主) |
-| 帶所覆蓋的區域底下原本是誰 | `div.relative.h-[360px]`(carousel 視窗,**不是可點目標**);上/下一張箭頭在 y≈208、x=28/932,與帶(x 462–529、y 376–401)不相交 |
-| 對照組 | 用 CSS 關掉 `::before` 後命中收回 **6×6**,證明這組數字量得到「有沒有帶」的差別 |
+**實測**(2026-09-24 兩個範例真點擊 + 逐點掃描:可視 / 命中尺寸、相鄰命中盒零重疊、命中盒在根之內 3px、帶底下沒有可點目標,以及關掉 `::before` 命中收回 6×6 的對照組)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ### 視覺規格(photo overlay convention)
 

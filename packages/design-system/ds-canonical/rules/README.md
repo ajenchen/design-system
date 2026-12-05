@@ -19,10 +19,10 @@ paths:
 |------|-------|-------|
 | [meta-patterns.md](meta-patterns.md) | always(fundamental)| 31 active M-rules(M1-M32 + M36 + M37,M16/M21/M27/M33/M34/M35 retired)|
 | [work-process.md](work-process.md) | always | 多包 / 多步工作流程唯一住處 |
-| [spec-rules.md](spec-rules.md) | `**/*.spec.md` + `packages/design-system/src/**` | Spec 撰寫紀律 + SSOT / 邊界案例 / 職責分離 |
+| [spec-rules.md](spec-rules.md) | `**/*.spec.md` + `packages/design-system/**` | Spec 撰寫紀律 + SSOT / 邊界案例 / 職責分離 |
 | [ui-development.md](ui-development.md) | `**/*.tsx` + `**/*.ts` | 建 UI 前必讀 / Tailwind 5 條 / Token 4 條 / Props 命名 / shadcn |
 | [story-rules.md](story-rules.md) | `**/*.stories.tsx` | 三層 stories canonical + Title / 範例 / 撰寫紀律 |
-| [self-verify.md](self-verify.md) | `src/**` + canonical governance paths + `*.spec.md` + `*.tsx` + `*.css` | 4 階段(Pre/Mid/Post/Pre-commit)自主驗證 routine(2026-05-17 codify M10/M11/M20/M32 散在 meta-patterns 之 SSOT)|
+| [self-verify.md](self-verify.md) | `**/*`(開始處理任一 repo 檔案即載入) | 4 階段(Pre/Mid/Post/Pre-commit)自主驗證 routine(2026-05-17 codify M10/M11/M20/M32 散在 meta-patterns 之 SSOT)|
 
 ## 跟 provider bootstrap 分工
 

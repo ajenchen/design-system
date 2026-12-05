@@ -70,7 +70,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 3. **Z-index 提升** for active control(避免被鄰接 border 蓋)
    - default `z-index: 2`
    - hover `z-index: 3`(default 2 / hover 3 與 Ant 同值)([來源](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L46))
-   - focus / focus-within `z-index: 4` —— 比滑過高一層(2026-11-13 起;改前與滑過同在 3)。只把聚焦那一格抬到最高是 Bootstrap 的做法(聚焦 `z-index: 5`、滑過不抬)([來源](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L49-L53));誰在上、為什麼、來源見「States」的「聚焦 / 開著壓過滑過」
+   - focus / focus-within `z-index: 4` —— 比滑過高一層(2026-11-13 起)。只把聚焦那一格抬到最高是 Bootstrap 的做法(聚焦 `z-index: 5`、滑過不抬)([來源](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L49-L53));誰在上、為什麼、來源見「States」的「聚焦 / 開著壓過滑過」
    - 成員自己的浮層開著(成員外框帶 `data-field-open`)`z-index: 4`(與聚焦同一層)—— 本 DS 自己的一條(2026-11-12 加;AI 推導,依據是本 DS 的欄位規則,不是引自上面兩家):浮層開著時焦點常已搬進浮層、`focus-within` 不成立,但那一格仍維持聚焦的框(規則住 `../Field/field.spec.md`「Field state machine SSOT」),不抬高就會被 `-ml-px` 疊上來的鄰居蓋掉一邊
    - disabled `z-index: 0`(只限成員本身帶原生 `[disabled]` 的;停用的 Select / NumberInput 不降,見「States」下方「選擇器覆蓋範圍」)
 4. **Border radius 規則**:
@@ -83,7 +83,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 ## Width 配置 canonical(W-A,對齊 Ant)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/space/demo/compact.tsx#L23-L24))
 
 **子 controls 自管 width**:
-- Fixed:`<Select width={140}>`(欄位自己的寬度軸收數字 = px,`../Field/field-controls.spec.md`「寬度軸(width: fill / hug)」;2026-11-15 前沒有這條管道,只能寫 `className="!w-[140px]"` 硬蓋)
+- Fixed:`<Select width={140}>`(欄位自己的寬度軸收數字 = px,`../Field/field-controls.spec.md`「寬度軸(width: fill / hug)」)
 - Flex:`<Input className="flex-1">`
 - 混合 OK(filter row 典型:fixed + fixed + flex)
 
@@ -112,7 +112,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 </FieldControlGroup>
 ```
 
-**進 Popover**:Popover 只把版面間距鎖 md,控制項大小跟觸發點那一區(`tokens/density/density.spec.md` 情境 1「浮層跟觸發點」)→ children 的高度跟觸發點同一檔,間距吃 md。(2026-11-11 前這句寫「density 鎖 md、children 吃 md」—— 2026-06-15 起就只鎖版面間距,寫下的當天已不成立,稽核 R7-05。)
+**進 Popover**:Popover 只把版面間距鎖 md,控制項大小跟觸發點那一區(`tokens/density/density.spec.md` 情境 1「浮層跟觸發點」)→ children 的高度跟觸發點同一檔,間距吃 md。
 
 ## A11y 預設
 
@@ -166,9 +166,9 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 
 **⚠️ 選擇器覆蓋範圍(2026-07-13 誠實標註 — code 現況,非 uniform)**:disabled state 的兩道視覺處理走**不同選擇器、覆蓋不同 child 類型**,並非對所有 disabled 子一致生效:
 - **z-index 降 0**:`[&>*[disabled]]:z-0` + `[&>*:has(:not(option)[disabled])]:z-0`(各配一條多帶 `:hover` 的)— 認**成員本身停用**:成員自己帶原生 `[disabled]`,或成員裡的控制項帶原生 `[disabled]`。實際降到 0 的停用成員:Button(原生 `<button disabled>`)、Input(wrapper 內含 `<input disabled>`)。
-  - **`<option disabled>` 不算**:觸控(`pointer: coarse`)上 Select 走原生 `<select>`,有 placeholder 就渲 `<option value="" disabled>`,停用的選項也渲 `<option disabled>`(`select.tsx` NativeSelect)—— 那是「這個選項不能選」,成員本身是啟用的。2026-11-18 前選擇器寫 `:has([disabled])`,把這種啟用的成員當成停用:story「datatable 展示 › 進階篩選 — 各種狀態」在觸控模擬(Playwright `hasTouch` + `isMobile`)下 21 個啟用的原生下拉全部命中,靜止與聚焦都是 0(上表該是 2 / 4),聚焦那一格的框被 DOM 順序較後的鄰居蓋掉一邊;同日先補的 `:has([disabled]):hover` 又把「聚焦又被滑過」也壓成 0(實量篩選列第一格「篩選欄位」聚焦又被滑過:38649f5a 的建置 z-index 4、與右鄰居共用那條線 `rgb(0,101,234)`;補了那一條的建置 0、`rgb(217,217,217)`,藍框被鄰居的灰邊蓋掉)。收窄後 21 個全部不命中;瀏覽器閘 `scripts/field-open-border-invariant.mjs` 的 T 段守這件事。本 DS 沒有用到 `<optgroup>`。
+  - **`<option disabled>` 不算**:觸控(`pointer: coarse`)上 Select 走原生 `<select>`,有 placeholder 就渲 `<option value="" disabled>`,停用的選項也渲 `<option disabled>`(`select.tsx` NativeSelect)—— 那是「這個選項不能選」,成員本身是啟用的。經過(2026-11-18 前選擇器寫 `:has([disabled])`,觸控上 21 個啟用的原生下拉被當成停用)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。瀏覽器閘 `scripts/field-open-border-invariant.mjs` 的 T 段守這件事。本 DS 沒有用到 `<optgroup>`。
 - **border-opaque override**:`[&>*[data-field-mode="disabled"]]` — 認 **Field 家族 wrapper 的 `data-field-mode="disabled"`**。覆蓋所有 Field controls(Select / Input / Combobox / DatePicker…)。
-- **覆蓋落差(已知)**:disabled **Select** 與 disabled **NumberInput** 停用時不渲原生控制項,改渲展示殼(Select 桌機與觸控都提早回傳 `ReadonlyDisplay`,`select.tsx` 兩處 `resolvedMode !== 'edit'`;NumberInput 改渲 `<span>`,`number-input.tsx`「view / readonly / disabled 都顯示格式化值」),裡面沒有原生 `[disabled]` → 得 border-opaque 但**不降 z-0**(2026-11-18 前本段把 NumberInput 列在「降 0」那一邊,與程式不符,已更正);disabled **Button**(無 `data-field-mode`)→ 降 z-0 但**不得 border-opaque**。要讓兩道處理對所有 disabled 子一致覆蓋需統一兩選擇器(視覺行為改動 → 走設計拍板,非本文件範圍)。
+- **覆蓋落差(已知)**:disabled **Select** 與 disabled **NumberInput** 停用時不渲原生控制項,改渲展示殼(Select 桌機與觸控都提早回傳 `ReadonlyDisplay`,`select.tsx` 兩處 `resolvedMode !== 'edit'`;NumberInput 改渲 `<span>`,`number-input.tsx`「view / readonly / disabled 都顯示格式化值」),裡面沒有原生 `[disabled]` → 得 border-opaque 但**不降 z-0**;disabled **Button**(無 `data-field-mode`)→ 降 z-0 但**不得 border-opaque**。要讓兩道處理對所有 disabled 子一致覆蓋需統一兩選擇器(視覺行為改動 → 走設計拍板,非本文件範圍)。
 
 **為什麼用 `--border-opaque` 而非 `--border`**:`--border`(neutral-5 = 15% alpha)會跟 cell bg compositing — 灰底上 composite 略深(物理對比結果)。**`--border-opaque`** semantic token(其 primitive 後盾為 `--color-neutral-5-opaque`,solid #D9D9D9)不分 bg 永遠同色,divider 在 white edit cell 跟 grey disabled cell 上視覺完全一致。
 

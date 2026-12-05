@@ -34,7 +34,7 @@ description: Create-phase workflow for building a new design-system component fr
 
 ### Phase 1 — 近親 spec 掃讀(不憑直覺發明)
 
-對齊 AGENTS.md mindset #2 + `# 遇不確定時的協議` Step 2 + `packages/design-system/ds-canonical/references/ssot-consultation.md`「5-step pre-check」(寫 tsx 前必含 repository instruction SSOT 清單 + tsx 開頭「── 消費的 SSOT ──」段)。
+對齊 AGENTS.md mindset #2 + `# 遇不確定時的協議` Step 2 + `packages/design-system/ds-canonical/references/ssot-consultation.md`「視覺決策 → 必查清單(完整)」+「強制 Checklist — 新 tsx 檔 top-of-file 註解」(寫 tsx 前必含 repository instruction SSOT 清單 + tsx 開頭「── 消費的 SSOT ──」段)。
 
 1. **識別 2-3 個近親元件**(同 family、同 pattern、同職責):
    - 視覺相似?(例:新 `StatusChip` → 近親 `Tag` / `Badge` / `Chip`)
@@ -142,7 +142,7 @@ traits:
 **Phase 5.1-5.3 — 三層 stories**:
 
 1. **`{name}.stories.tsx` 展示**:per Phase 5.0 declared traits → 對照 `category-templates.md` 衍生 required core stories(`hasVariants` → AllVariants / `hasSizes` → AllSizes / `isOverlay` → OpenSnapshot 等)。再加 1-2 真實業務 scenario(Jira / Stripe / Notion 過 earn-existence)。Hook `check_story_invariants.sh` R3 category(原 check_story_category.sh folded 折入)write-time 攔不符 trait core。
-2. **`{name}.anatomy.stories.tsx` 設計規格**:5-story 標準(Overview + SizeMatrix + ColorMatrix + StateBehavior + Inspector)或合理 subset + rationale。
+2. **`{name}.anatomy.stories.tsx` 設計規格**:6-canonical(Overview + Inspector + ColorMatrix + SizeMatrix + StateBehavior + Accessibility;`rules/story-rules.md`「三層定位」)或合理 subset + 檔頭 `@anatomy-rationale:` 理由。
 3. **`{name}.principles.stories.tsx` 設計原則**:預設單一完整 `UsageGuidance`(何時用 + 何時不用 + sibling boundary)即 sufficient。只有 distinct topic 通過 earn-existence 才加第二篇；若採 split style，至少涵蓋 2 個不同 decision dimensions(`WhenToUse` / `WhenNotToUse` / `Vs{Sibling}Rule` / `ContentGuidelines`)。Hook `check_canonical_propagation.sh` E.1 write-time 同規則。
 
 **兩個 test**:

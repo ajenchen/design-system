@@ -126,7 +126,7 @@ Alert 右側操作區(單一 suffix,對齊第一行靠右)可承載多個 action
 
 **世界級對照**:
 - **Material Banner**(關閉不是右上角的 X,而是一至兩顆文字動作鈕之一(primary / secondary action),放在訊息旁、手機版疊到訊息下方;banner 要使用者按動作才會消失,https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-banner/README.md#L25)
-- 原列的另外三家(右上 action group 同尺寸、分隔線隔開)沒有一手來源,2026-11-16 撤回;本節規則的依據是上面「規則」三條與 `patterns/action-bar/action-bar.spec.md` 第五節
+- 本節規則的依據是上面「規則」三條與 `patterns/action-bar/action-bar.spec.md` 第五節
 
 ### Multi corner action 場景
 
@@ -138,7 +138,7 @@ Alert 右側操作區(單一 suffix,對齊第一行靠右)可承載多個 action
 
 ### Subtle(預設)
 
-淺底色 + 四邊 1px border(邊框採 `--{hue}-text` = icon 同色,2026-06-15 user 拍板〔UD-J16〕;原借 `-hover` 狀態 token 是語意 smell 已改)。99% 場景用 subtle——視覺重量適中,使用者注意但可繼續主要任務。不設 `data-theme`,元素跟隨頁面 theme。
+淺底色 + 四邊 1px border(邊框採 `--{hue}-text` = icon 同色,2026-06-15 user 拍板〔UD-J16〕)。99% 場景用 subtle——視覺重量適中,使用者注意但可繼續主要任務。不設 `data-theme`,元素跟隨頁面 theme。
 
 ### Solid
 
@@ -185,6 +185,7 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 - `../Notice/notice.spec.md` — Alert 消費的 layout primitive（與 Toast 共用）
 - `../Toast/toast.spec.md` — 非阻斷短暫通知（同一套視覺策略）
 - `../Dialog/dialog.spec.md` — 需要阻斷背景的警告改用 Dialog
+- 本檔修訂沿革(2026-06-15 前的邊框 token、2026-11-16 撤回的三家對照)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

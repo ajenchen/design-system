@@ -22,7 +22,7 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 | Target scope | 合法 tree node；排除 self/descendant/disabled | 只傳 `onRowReorder`:same-parent sibling;樹狀模式:排除 self / descendant / 原位,其餘問產品的 `canDropRow` | visible、non-system、non-locked column |
 | Collision | dnd-kit rect intersection + component position logic | 指標底下、畫面上看得到的那一列(`elementsFromPoint` 略過拖影,不讀 dnd-kit 矩形;無指標座標才 rectIntersection)【AI 推導,工程修正,2026-12-02】;樹狀模式的段落量那一列自己的框 | pointerWithin → rectIntersection fallback |
 | No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent(只傳 `onRowReorder`)、判斷回呼不允許、自己的子孫、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
-| Keyboard | tree virtual-focus 的自建 modifier+arrow reorder | 無鍵盤拖曳(2026-09-06 拆除,見下);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」(2026-12-04 BL-084 + BL-029) | dnd-kit KeyboardSensor(實測可用)|
+| Keyboard | 列上真焦點(roving tabindex,2026-09-25 起)的自建 Cmd/Ctrl+Shift+方向鍵 reorder | 無鍵盤拖曳(2026-09-06 拆除,見下);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」(2026-12-04 BL-084 + BL-029) | dnd-kit KeyboardSensor(實測可用)|
 | Indicator | row line + inside highlight | row line;樹狀模式 inside = 整列 `dropIndicatorInside` | column pseudo line |
 | Overlay | node ghost | reconstructed full-row ghost | header ghost |
 
@@ -87,11 +87,11 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    **現況缺口**:`lib/drag-visual.ts` 只擁有**視覺**(來源半透 / 落點線 / inside 高亮 / 游標)
    與三個共用行為 helper(`snapToCursorModifier` / `isReorderNoop` / `reconstructFullRowGhost`);
    **鍵盤重排的行為契約不在 SSOT 內** —— TreeView 的實作是元件私有的
-   (`tree-view.tsx` 容器 `handleKeyDown` 分支 + `REORDER_ARROW_KEYS`)。
+   (`tree-view.tsx` `planReorder` 的 commit 與播報;鍵位判定已改由 `lib/roving-list-keyboard.ts` `resolveRovingKey` 的 reorder 分支提供)。
    因此 DataTable 若要同一能力,**先擴充 SSOT 再消費,不得各寫一份**。
    SSOT 該擁有:鍵位、每按即 commit 的語意(反向鍵即 undo)、結構化播報契約、
    以及「reorder 分支必排在不分 modifier 攔截 Arrow 的分支之前」這條守衛順序
-   (TreeView 已解,見 `tree-view.tsx` 該處註解)。
+   (已解:`lib/roving-list-keyboard.ts` `resolveRovingKey` 先判 reorder、再處理不帶修飾鍵的 Arrow)。
    消費端只供給:**目前是哪一個項目(游標)**、它的合法鄰居、commit callback。
    → 依此,DataTable 專屬的未解項只剩「列游標」一件;其餘全部來自 SSOT。
    **SSOT 自己也不得違背世界級設計**(2026-09-06 user:「這個 SSOT 本身也不能違背世界級的設計,對吧」)。

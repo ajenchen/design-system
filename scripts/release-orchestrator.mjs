@@ -186,6 +186,122 @@ function readGitBlobs(shas) {
   return blobs
 }
 
+/**
+ * **出貨內容**指紋(BL-224,2026-12-05)—— 版號檢查(readVersionBump / classifyVersionBump)專用,**不是**發版同意的單位。
+ *
+ * 版號檢查要保證的性質:「這次要發的內容,用的是一個還沒發布過的版號」。「要發的內容」= npm 三包會收到的檔
+ *(infra/governance/release-workflow.json automation.packages,各包 package.json 的 `files`)。原本拿 productContentDigest
+ *(預覽看得見的檔)代替它 —— 兩者在「只改出貨、預覽看不見的檔」時分開:spec.md、ds-canonical/**、ds-changes.json、tools/**、
+ * product-template/**、@qijenchen/governance 的 bin / canonical / src 都隨 npm 出貨,卻不在 PRODUCT_VISIBLE 裡,
+ * 於是只改它們、版號沒升 → 判「只改治理,不必升版號」放行合併,合併後 publish 才判 stale-version(M37:代理量)。
+ *
+ * 集合 = PRODUCT_VISIBLE ∪ 各包 `files` 選中的檔(git 樹上的;dist/ 是建置產物、不在樹上,它的輸入 —— DS 的 src、
+ * storybook-config 的原始碼 —— 已由上面兩者涵蓋)。保留 PRODUCT_VISIBLE 是為了**不比改前寬鬆**:預覽看得見的檔改了照樣要升版號;
+ * 也因此逐檔用 blob sha、不剝 test-only story(DS src 的 story 檔本來就隨 npm 出貨)。結果比改前的指紋細:這個指紋相同 ⇒ 改前的也相同。
+ * 各包的 `files` 從**同一個 ref** 讀:那一版的出貨清單描述那一版。任一包的 package.json 讀不到、`files` 寫法超出下面的判讀範圍 → null
+ *(算不出指紋 = digest-unavailable,不當成相同)。
+ */
+export const RELEASE_CONTENT_DIGEST_ALGORITHM = 'npm-files-or-preview-v1'
+const PACKAGE_MANIFEST_PATH = /^packages\/[^/]+\/package\.json$/
+// npm 不管 `files` 寫什麼都會放進去的檔(npm 11.19.0 內建 npm-packlist 10.0.4 lib/index.js:288-293 的 strict 規則:
+// package.json 在套件根;readme / copying / license / licence(`{,.*[^~$]}`)在每一個走得到的資料夾 —— 2026-12-05 與
+// `npm pack --dry-run` 逐檔對照,src/**/README.md 六份也在 tarball 裡)。巢狀的一律當出貨(寧可多算,不漏算)。
+const NPM_ALWAYS_SHIPPED_ROOT = /^package\.json$/
+const NPM_ALWAYS_SHIPPED_ANY_DEPTH = /(?:^|\/)(?:readme|copying|license|licence)(?:\.[^/]*[^~$/])?$/i
+
+/**
+ * `files` 的一項 → 錨在套件根的 RegExp(npm-packlist 的判讀:點檔也算、比到資料夾 = 底下全部)。
+ * 只認 `**` / `*` / `?` / `{a,b}`(這個 repo 的 `files` 用到的全部寫法);其他寫法(`[...]`、大括號裡再放萬用字元)回 null。
+ */
+export function npmFilesPatternRegExp(pattern) {
+  const literal = (text) => text.replace(/[.+^$|()\\]/g, '\\$&')
+  let source = ''
+  for (let index = 0; index < pattern.length; index += 1) {
+    const char = pattern[index]
+    if (char === '*') {
+      if (pattern[index + 1] === '*') {
+        if (pattern[index + 2] === '/') { source += '(?:.*/)?'; index += 2 } else { source += '.*'; index += 1 }
+      } else source += '[^/]*'
+    } else if (char === '?') {
+      source += '[^/]'
+    } else if (char === '{') {
+      const end = pattern.indexOf('}', index)
+      const inner = end < 0 ? '' : pattern.slice(index + 1, end)
+      if (!inner || /[*?{[\]]/.test(inner)) return null
+      source += `(?:${inner.split(',').map(literal).join('|')})`
+      index = end
+    } else if (char === '[' || char === ']' || char === '}') {
+      return null
+    } else {
+      source += literal(char)
+    }
+  }
+  return new RegExp(`^${source}(?:/.*)?$`)
+}
+
+/**
+ * 某包的出貨判定(純函式):`files` 依序判,後面的覆蓋前面的(`!` 開頭 = 排除);沒有 `files` = 整包都出貨。
+ * 回 (packageRelativePath) => boolean;`files` 有判讀不了的項目 → null。
+ */
+export function npmShippedPathMatcher(files) {
+  if (files === undefined) return () => true
+  if (!Array.isArray(files) || !files.every((item) => typeof item === 'string' && item.trim())) return null
+  const rules = []
+  for (const item of files) {
+    const negated = item.startsWith('!')
+    const body = (negated ? item.slice(1) : item).trim().replace(/^\.?\//, '').replace(/\/+$/, '')
+    const pattern = body ? npmFilesPatternRegExp(body) : null
+    if (!pattern) return null
+    rules.push({ negated, pattern })
+  }
+  return (path) => {
+    if (NPM_ALWAYS_SHIPPED_ROOT.test(path) || NPM_ALWAYS_SHIPPED_ANY_DEPTH.test(path)) return true
+    let shipped = false
+    for (const { negated, pattern } of rules) if (pattern.test(path)) shipped = !negated
+    return shipped
+  }
+}
+
+let releasePackageNamesCache = null
+function releasePackageNames() {
+  if (!releasePackageNamesCache) releasePackageNamesCache = Object.freeze([...(loadReleaseWorkflow().automation?.packages ?? [])])
+  return releasePackageNamesCache
+}
+
+export function releaseContentDigest(ref = 'HEAD', { packageNames = releasePackageNames() } = {}) {
+  if (!Array.isArray(packageNames) || packageNames.length === 0) return null
+  const listed = run('git', ['ls-tree', '-r', ref], { allowFailure: true })
+  if (!listed.ok || typeof listed.stdout !== 'string') return null
+  const entries = []
+  for (const line of listed.stdout.split('\n')) {
+    const tab = line.indexOf('\t')
+    if (tab < 0) continue
+    const [, type, sha] = line.slice(0, tab).split(/\s+/)
+    if (type === 'blob' && sha) entries.push({ sha, path: line.slice(tab + 1) })
+  }
+  const manifests = entries.filter(({ path }) => PACKAGE_MANIFEST_PATH.test(path))
+  const manifestBlobs = readGitBlobs([...new Set(manifests.map(({ sha }) => sha))])
+  if (!manifestBlobs) return null
+  const shippers = []
+  for (const { sha, path } of manifests) {
+    let manifest
+    try { manifest = JSON.parse(manifestBlobs.get(sha)) } catch { return null }
+    if (!packageNames.includes(manifest?.name)) continue
+    const ships = npmShippedPathMatcher(manifest.files)
+    if (!ships) return null
+    shippers.push({ prefix: `${dirname(path)}/`, ships })
+  }
+  // 每一包都要找得到(找不到 = 讀錯了樹或清單,不是「那包沒改」)
+  if (shippers.length !== new Set(packageNames).size) return null
+  const rows = []
+  for (const { sha, path } of entries) {
+    const shipped = shippers.some(({ prefix, ships }) => path.startsWith(prefix) && ships(path.slice(prefix.length)))
+    if (shipped || PRODUCT_VISIBLE.some((re) => re.test(path))) rows.push(`${sha} ${path}`)
+  }
+  if (rows.length === 0) return null
+  return createHash('sha256').update(`${RELEASE_CONTENT_DIGEST_ALGORITHM}\n${rows.sort().join('\n')}`).digest('hex')
+}
+
 /** 兩個 commit 之間有沒有動到「預覽看得見」的檔。讀不到 git → true(保守:當成變了,要求重新同意)。 */
 export function productVisibleFilesChanged(fromSha, toSha) {
   if (!fromSha || !toSha || fromSha === toSha) return false
@@ -1155,9 +1271,12 @@ export function releaseCountsAsPublished(repository, tag) {
  * 要保證的性質:「這次要發的內容,用的是一個還沒發布過的版號」。判法:
  *   這個版號**還沒有** release(明確 404)                    → ok(版號已升,或首發)
  *   讀不到 release(非 404 的失敗)                           → unresolved(儀器失效;讀不到 ≠ 沒發過,M37 第八種形狀)
- *   已經有 release,HEAD 與該 tag 的產品指紋相同(只改治理)   → ok
- *   已經有 release,產品指紋不同                              → unresolved(要先升版號)
- *   已經有 release,但讀不到 tag 的 commit 或任一邊的指紋     → unresolved(儀器失效;本機沒有那個 commit 就先 git fetch --tags)
+ *   已經有 release,HEAD 與該 tag 的出貨內容指紋相同(只改治理)   → ok
+ *   已經有 release,出貨內容指紋不同                              → unresolved(要先升版號)
+ *   已經有 release,但讀不到 tag 的 commit 或任一邊的指紋         → unresolved(儀器失效;本機沒有那個 commit 就先 git fetch --tags)
+ * 指紋 = releaseContentDigest(npm 三包會收到的檔 ∪ 預覽看得見的檔,BL-224);2026-12-05 之前用 productContentDigest(只有預覽看得見的檔),
+ * 只改 spec.md / ds-canonical / ds-changes.json / tools 這類出貨檔、版號沒升時誤判「只改治理」放行。
+ * reason 代碼 `product-unchanged` 沿用(證據與測試讀它),意思是「出貨內容沒變」。
  * 純函式;release-self-audit.mjs 的 version-bump 項目與 pr-checks 共用這一支,不另寫第二份判法。
  */
 export function classifyVersionBump({ version, publishedState, tagCommitSha = null, headDigest = null, tagDigest = null } = {}) {
@@ -1186,9 +1305,9 @@ export function versionBumpMessage(verdict = {}) {
   const tag = verdict.tag || '(讀不到版號)'
   switch (verdict.reason) {
     case 'version-unpublished': return `${tag} 還沒有發布過,版號已升`
-    case 'product-unchanged': return `${tag} 已發布,但 HEAD 與它的產品指紋相同(只改治理),不必升版號`
-    case 'not-bumped': return `${tag} 早就發布過,而 HEAD 的產品內容與它不同 —— 版號沒升。要先升版號:${VERSION_BUMP_HOWTO}`
-    case 'digest-unavailable': return `${tag} 已發布,但算不出它或 HEAD 的產品指紋(本機可能沒有那個 tag 的 commit:先 git fetch origin --tags)—— 讀不到不等於沒問題`
+    case 'product-unchanged': return `${tag} 已發布,但 HEAD 與它的出貨內容指紋相同(npm 三包會收到的檔與預覽看得見的檔都沒改,只改治理),不必升版號`
+    case 'not-bumped': return `${tag} 早就發布過,而 HEAD 的出貨內容(npm 三包會收到的檔或預覽看得見的檔)與它不同 —— 版號沒升。要先升版號:${VERSION_BUMP_HOWTO}`
+    case 'digest-unavailable': return `${tag} 已發布,但算不出它或 HEAD 的出貨內容指紋(本機可能沒有那個 tag 的 commit:先 git fetch origin --tags)—— 讀不到不等於沒問題`
     case 'release-unreadable': return `讀不到 ${tag} 有沒有發布過(GitHub 讀不到)—— 讀不到不等於沒發過`
     default: return '讀不到 packages/design-system/package.json 的版號'
   }
@@ -1216,7 +1335,7 @@ export function prHeadMerged({ pullRequest, headSha } = {}) {
 /** 讀回 + 判定;讀取方式可注入(測試用合成讀回)。 */
 export function readVersionBump({
   repository, version, headSha,
-  readPublishedState = releasePublishedState, readTagCommit = releaseTagCommit, digest = productContentDigest,
+  readPublishedState = releasePublishedState, readTagCommit = releaseTagCommit, digest = releaseContentDigest,
 } = {}) {
   const tag = `v${version}`
   const publishedState = version ? readPublishedState(repository, tag) : null

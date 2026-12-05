@@ -183,6 +183,8 @@ for (const text of ['先不發版', '這次不發版', '延後發版', '還不�
 // (二) 紀錄成不成立
 // ─────────────────────────────────────────────────────────────────────────────
 const DIGEST = 'a'.repeat(64)
+// 出貨內容指紋(BL-224):version-bump 證據的單位,刻意與產品指紋不同值 —— 驗證端若還拿產品指紋對證據,下面那一格會紅
+const RELEASE_DIGEST = '9'.repeat(64)
 const HEAD = 'b'.repeat(40)
 const BLOB = generatorBlobSha()
 // version-bump 的證據形狀 = classifyVersionBump 的輸出(驗證端照證據重判同一支)
@@ -190,7 +192,7 @@ const vbEvidence = (input) => {
   const { status: _status, ...rest } = classifyVersionBump(input)
   return rest
 }
-const VB_UNPUBLISHED = vbEvidence({ version: '0.1.0-beta.152', publishedState: false, headDigest: DIGEST })
+const VB_UNPUBLISHED = vbEvidence({ version: '0.1.0-beta.152', publishedState: false, headDigest: RELEASE_DIGEST })
 // fresh-consumer 的證據形狀 = readCommitCheckRuns 的輸出(驗證端照證據以 classifyFreshConsumerCheck 重判)
 const freshRun = (over = {}) => ({ id: 41, name: FRESH_CONSUMER_CHECK_NAME, headSha: HEAD, status: 'completed', conclusion: 'success', url: 'https://example.invalid/runs/41', ...over })
 function makeRecord(mutate = () => {}) {
@@ -199,6 +201,7 @@ function makeRecord(mutate = () => {}) {
     kind: SELF_AUDIT_KIND,
     name: SELF_AUDIT_NAME,
     productDigest: DIGEST,
+    releaseDigest: RELEASE_DIGEST,
     headSha: HEAD,
     branch: 'claude/feature',
     generatedAt: '2026-11-18T00:00:00.000Z',
@@ -341,9 +344,9 @@ check('fresh-consumer:收集端用注入的讀回(紅)→ 這一項 unresolved�
 // 判定只有一支(release-orchestrator.mjs classifyVersionBump,pr-checks 合併前那一格同一支);這裡驗紀錄層的兩面。
 const TAG_COMMIT = 'd'.repeat(40)
 const OTHER_DIGEST = 'f'.repeat(64)
-const VB_NOT_BUMPED = vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: DIGEST, tagDigest: OTHER_DIGEST })
-const VB_GOVERNANCE_ONLY = vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: DIGEST, tagDigest: DIGEST })
-const VB_UNREADABLE = vbEvidence({ version: '0.1.0-beta.151', publishedState: null, headDigest: DIGEST })
+const VB_NOT_BUMPED = vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: RELEASE_DIGEST, tagDigest: OTHER_DIGEST })
+const VB_GOVERNANCE_ONLY = vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: RELEASE_DIGEST, tagDigest: RELEASE_DIGEST })
+const VB_UNREADABLE = vbEvidence({ version: '0.1.0-beta.151', publishedState: null, headDigest: RELEASE_DIGEST })
 const setVersionItem = (status, evidence) => (r) => {
   const index = r.items.findIndex((item) => item.source === 'version-bump')
   r.items[index] = { source: 'version-bump', status, detail: versionBumpMessage(evidence), evidence: { headSha: HEAD, ...evidence } }
@@ -365,6 +368,13 @@ check('version-bump:讀不到也標 ok → item-evidence', () => assert.deepEqua
 check('version-bump:已發布、標 ok,但證據的 HEAD 指紋不是紀錄的 → item-evidence', () => assert.deepEqual(
   codes(makeRecord(setVersionItem('ok', vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: OTHER_DIGEST, tagDigest: OTHER_DIGEST })))),
   ['item-evidence']))
+// BL-224 對照組:改前的證據形狀 —— 兩邊用產品指紋(預覽看得見的檔)判「相同 = 只改治理」。只改 spec / ds-canonical 這類出貨檔時
+// 產品指紋相同、出貨內容不同,所以這種證據不得再成立;紀錄沒有 releaseDigest(改前產生的紀錄)同樣不成立。
+check('version-bump(BL-224):證據拿產品指紋判「只改治理」→ item-evidence(版號證據的單位是出貨內容指紋)', () => assert.deepEqual(
+  codes(makeRecord(setVersionItem('ok', vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: DIGEST, tagDigest: DIGEST })))),
+  ['item-evidence']))
+check('version-bump(BL-224):紀錄沒有 releaseDigest(改前產生的)→ 只改治理的證據不成立', () => assert.deepEqual(
+  codes(makeRecord((r) => { setVersionItem('ok', VB_GOVERNANCE_ONLY)(r); delete r.releaseDigest })), ['item-evidence']))
 // 對照組(拿掉新判定):beta.152 那次的紀錄形狀 —— 只有舊的三項、全過、沒有版號項。新判定之前它成立(所以照規則要了同意);
 // 現在少了 version-bump 這個必備來源就不成立。把 version-bump 從 REQUIRED_SOURCES 拿掉,這一格就會變回成立而紅。
 check('對照組:beta.152 那次的三項全過紀錄(沒有版號項)→ 現在不成立(item-missing)', () => assert.deepEqual(

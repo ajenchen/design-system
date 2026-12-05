@@ -2,7 +2,7 @@
 
 # Action Bar 設計原則
 
-> **Foundational SSOT rationale**(2026-04-25 approved;當時寫的「cap 800」只列在舊開場檔的例外清單,那份清單已不存在,`check_file_size_budget.sh` 的 case 表也從沒列過本檔 —— 行數上限以該表為準,本檔走一般 spec 那一檔):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > 跨 pattern operations / utilities 角色系統 SSOT。Toolbar / DataTable / FileViewer / Dialog 等 action region 皆消費本 spec 的 overflow mechanics / section divider rules / primary 位置 / danger placement。scope 本質 > 單一 pattern。
 
 ## 定位
@@ -155,7 +155,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 - Linear filter button = low weight + filter chips 顯示 conditions
 - Notion DB view settings = compact button + 不放大重量
 
-**舊 wording**(retired 2026-05-20):「filter/sort 狀態是 toolbar 重點資訊 → tertiary」過寬,導致 DataTable scope 誤用 tertiary;canonical 已 narrow 到 standalone-only。
+(2026-05-20 退役的過寬舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
 ### 工具操作
 
@@ -265,7 +265,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 | 3 | **誤觸保護** | 關閉 / 解除鈕的**左側緊鄰其他操作按鈕** | **必加** |
 | 4 | **功能域切換** | 兩側分屬不同功能域，且需要讓使用者看出這個切換 | **可加**（須具名理由） |
 
-**視覺差異不是禁令**（2026-08-06 修訂）：有框 ↔ 無框的對比只會讓**理由 2 不成立**（邊界本來就看得見），**不構成禁止**。若同一位置存在理由 1 / 3 / 4，照樣加線。舊版寫「有框結尾 → 工具層 text ＝ 不加」是把「充分條件」寫成了「排他條件」，與同表的「功能性分群可選」及「群組溢出無論右側視覺類型」自相矛盾，故移除。
+**視覺差異不是禁令**（2026-08-06 修訂）：有框 ↔ 無框的對比只會讓**理由 2 不成立**（邊界本來就看得見），**不構成禁止**。若同一位置存在理由 1 / 3 / 4，照樣加線（舊版把「充分條件」寫成「排他條件」的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段）。
 
 **理由 3 的三個邊界情況**（與實作一致）：
 
@@ -289,7 +289,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 
 **唯一實作 = `<ButtonDivider />`**(`components/Button/button-group.tsx`)。consumer 與 DS 元件都不得手寫高度,也不再用 `<Separator>` 畫 action region 群組線 —— 兩套機制是 2026-08-07 之前長度四散(13/16/24px)的根因。
 
-- **長度**(垂直軸唯一定義):**線長 = 所在那一列「最高元件」的高度 − 內縮 8px,不短於地板 16px,垂直置中**。基準是最高元件而非容器,故同列每條線必然等長(不參差),換尺寸階時自動跟著走:xs 24→16 / sm 28→20 / md 32→24 / lg 密度 36→28,比值 0.67–0.78。inset 8px 是我們尺寸階唯一可行值(世界級「撐滿再減」的兩家各減 16px,但最小控件 32px;套到我們 24px 的 xs 階只剩 8px,比 Button 圖示 16px 還矮一半)。min 16px 不是新常數,是**本公式在最小控件階的取值**(`--field-height-xs` 24px − 8px),故地板永不覆寫公式,只在「容器宣稱高度比自身內容還矮」時(如 `ItemSuffix` 的 `h-[1lh]`=21px 卻裝 24px 控件)修回誠實值;`--field-height-xs` 不隨 density 縮放,min 在任何密度成立。**數值只住 `components/Button/button-group.tsx`**:內縮寫在 ButtonDivider 內層的元件內變數 `--button-divider-inset`(2026-11-15 前叫 `--divider-inset`,像語意色 `--divider` 那一族;改成主人開頭,稽核 P20),地板寫成 `calc(var(--field-height-xs) - var(--button-divider-inset))`;只有這條線自己讀、不隨密度切換,所以不開全系統的 token(`tokens/token-system.spec.md` 判斷流程第 0 題;2026-11-11 user 拍板 token 第 3 題「3全收」從 `uiSize.css` 收回,算式不變)。閘:`scripts/test-action-divider-placement.mjs`(寫法與值)、`scripts/measure-action-dividers.mjs`(像素)。
+- **長度**(垂直軸唯一定義):**線長 = 所在那一列「最高元件」的高度 − 內縮 8px,不短於地板 16px,垂直置中**。基準是最高元件而非容器,故同列每條線必然等長(不參差),換尺寸階時自動跟著走:xs 24→16 / sm 28→20 / md 32→24 / lg 密度 36→28,比值 0.67–0.78。inset 8px 是我們尺寸階唯一可行值(世界級「撐滿再減」的兩家各減 16px,但最小控件 32px;套到我們 24px 的 xs 階只剩 8px,比 Button 圖示 16px 還矮一半)。min 16px 不是新常數,是**本公式在最小控件階的取值**(`--field-height-xs` 24px − 8px),故地板永不覆寫公式,只在「容器宣稱高度比自身內容還矮」時(如 `ItemSuffix` 的 `h-[1lh]`=21px 卻裝 24px 控件)修回誠實值;`--field-height-xs` 不隨 density 縮放,min 在任何密度成立。**數值只住 `components/Button/button-group.tsx`**:內縮寫在 ButtonDivider 內層的元件內變數 `--button-divider-inset`(主人開頭;改名經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),地板寫成 `calc(var(--field-height-xs) - var(--button-divider-inset))`;只有這條線自己讀、不隨密度切換,所以不開全系統的 token(`tokens/token-system.spec.md` 判斷流程第 0 題;2026-11-11 user 拍板 token 第 3 題「3全收」從 `uiSize.css` 收回,算式不變)。閘:`scripts/test-action-divider-placement.mjs`(寫法與值)、`scripts/measure-action-dividers.mjs`(像素)。
 - **前提**:必須住在**自動高度的 cluster** 內。直接置於固定高度容器(48/56px chrome header)時基準會退化成容器高 —— CSS 無法在容器有明確高度時看見「最高手足」。
 - **水平間距** = 自身兩端各 4px 於 `gap-2` 容器 → 兩側各 8+4 = 12px 對稱。
 - **世界級對照**(長度):做過真工具列的四家全部矮於控件,無一等高 —— VS Code 固定 16px(`height:16px`,同檔 `.codicon` 亦 16px,https://github.com/microsoft/vscode/blob/main/src/vs/base/browser/ui/actionbar/actionbar.css)/ Primer `ActionBar.VerticalDivider` 固定 20px + `margin-top: calc((控件高 − 20px)/2)` 置中(https://github.com/primer/react/blob/main/packages/react/src/ActionBar/ActionBar.module.css)/ Fluent `ToolbarDivider` 因 Toolbar `alignItems:center` 落在 `minHeight: 20px` 地板(https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-divider/library/src/components/Divider/useDividerStyles.styles.ts)/ JetBrains `ActionToolbarImpl` 以最高按鈕反推(maxButtonHeight − 5px)。等長於控件的先例(Ant `Space.Compact` / Chakra `Group attached` / SLDS button-group / Atlassian split button)全屬**控件內部接縫**——線就是控件自己的邊框,與群組分隔線是不同問題。語意依據:Fluent「block dividers → strict distinction;inset → imply closer relationships」+ Material「full width 分隔不相關大區塊,inset 分隔區塊內相關內容」;工具列的兩個 action 群是同列近親 → 屬 inset 定義域。

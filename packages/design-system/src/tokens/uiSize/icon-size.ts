@@ -58,7 +58,7 @@ export type { RowSize } from '@/design-system/patterns/element-anatomy/item-anat
  */
 export const DISCLOSURE_INDICATOR_SIZE = { xs: 10, sm: 10, md: 10, lg: 12 } as const satisfies Record<'xs' | 'sm' | 'md' | 'lg', number>
 /**
- * 下拉箭頭的線粗(實際像素)= 同尺寸主圖示的線粗(Lucide 預設 strokeWidth 2 × 主圖示 / 24):xs / sm / md 主圖示 16 → 4/3、lg 主圖示 20 → 5/3。
- * 盒縮到 10 / 12 線粗不變(決策頁 C「線粗維持 1.33px(跟主圖示同粗)」「只改箭頭盒大小與顏色」,lg 依此類推 = 跟 lg 主圖示同粗)。
+ * 下拉箭頭的線粗(實際像素)= Lucide 預設 strokeWidth 2 × 主圖示 / 24:xs / sm / md 主圖示 16 → 4/3、lg 主圖示 20 → 5/3(主圖示本身經 styles/base.css 覆寫實畫 1.17 / 1.46,箭頭略粗;BL-270 待 user 決定)。
+ * 盒縮到 10 / 12 線粗不變(決策頁 C「線粗維持 1.33px(跟主圖示同粗)」「只改箭頭盒大小與顏色」,lg 依此類推 5/3)。
  */
 export const DISCLOSURE_INDICATOR_STROKE_PX = { xs: 4 / 3, sm: 4 / 3, md: 4 / 3, lg: 5 / 3 } as const satisfies Record<'xs' | 'sm' | 'md' | 'lg', number>

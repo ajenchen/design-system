@@ -49,7 +49,7 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 - **背景非同步動作完成**：檔案上傳完成、資料同步完成、通知已寄出
 - **需要「復原」按鈕的操作**：刪除後 10 秒內可 Undo（sonner action 模式；含 `action` 的 toast 預設 `duration` = 10000ms，見「API」段）
 - **非關鍵資訊**：訊息即使使用者沒看到也不影響流程
-- **需要處理的通知(核准 / 回覆)的入口**:Toast 只當入口 —— 標題寫誰請你做什麼,唯一的 `action` 用「查看」帶到處理的地方(核准頁、對話串);待處理的項目本身由產品放在常駐位置(通知清單 + 鈴鐺數字,`../Badge/badge.spec.md:104`「通知中心 bell icon 的數字」那一列)。不在 Toast 上直接放「核准」「回覆」,也不把 `duration` 拉長讓它留著等人處理(理由見「禁止事項」下的「為什麼 Toast 不能是唯一的路」)。由來:user 2026-11-26 第六輪決策卡 C17 選「A:用現有 Toast 當入口,待處理項目放常駐位置(不改元件)」(選項文字由 AI 撰寫,user 沒有另附意見)。
+- **需要處理的通知(核准 / 回覆)的入口**:Toast 只當入口 —— 標題寫誰請你做什麼,唯一的 `action` 用「查看」帶到處理的地方(核准頁、對話串);待處理的項目本身由產品放在常駐位置(通知清單 + 鈴鐺數字,`../Badge/badge.spec.md`「具體場景對照（從 low 起跳順序）」表「通知中心 bell icon 的數字」那一列)。不在 Toast 上直接放「核准」「回覆」,也不把 `duration` 拉長讓它留著等人處理(理由見「禁止事項」下的「為什麼 Toast 不能是唯一的路」)。由來:user 2026-11-26 第六輪決策卡 C17 選「A:用現有 Toast 當入口,待處理項目放常駐位置(不改元件)」(選項文字由 AI 撰寫,user 沒有另附意見)。
 
 ## 何時不用
 
@@ -106,11 +106,11 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 - **DS 自帶完整 announcer**：consumer 只需在 app root 掛一次 `<Toaster />`，不必、也不應另建 live region。`Toaster` 就地渲染三個 DOM siblings：Sonner 視覺 `<section aria-live="polite">`、DS polite region、DS assertive region；後兩者不在 Sonner section 內。
 - **視覺 Toast 不是 live region**：Sonner 2.0.7 在 `dist/index.mjs` 寫死 viewport `<section aria-live="polite" aria-relevant="additions text" aria-atomic="false">`，`Toaster` props 沒有對應 override；每則 visual toast 則是 `tabIndex=0` 的 `<li data-sonner-toast>`，custom JSX 放在其內。DS 因此把 custom visual root 設為 `role="group" aria-live="off"`，將其從 Sonner 父層 polite 變更播報中切出，避免重複播報或 warning / error 被父層降成 polite。`aria-live` 是 inherited ARIA state，明確 `off` 是對父層的局部 override，且不會從 accessibility tree 隱藏內容。
 - **不用 `aria-hidden` 隱藏視覺 Toast**：Sonner `<li>` 仍可由 ⌥T / Alt+T hotkey 聚焦，group 內的標題、描述、action 和 dismiss 仍可被閱讀與操作。含互動子元素的 toast 不可包在 `aria-hidden` 中。
-- **標題與描述接成一句播報**:有描述時,朗讀區的字 = 標題 + 接字 + 描述;接字預設全形句號「。」,可經 I18nProvider `toast.announcementSeparator` 換(英文產品例:句點加空白;`<Toaster>` 要在 I18nProvider 裡)。2026-12-01 前寫死「。」,英文介面也接全形句號。
+- **標題與描述接成一句播報**:有描述時,朗讀區的字 = 標題 + 接字 + 描述;接字預設全形句號「。」,可經 I18nProvider `toast.announcementSeparator` 換(英文產品例:句點加空白;`<Toaster>` 要在 I18nProvider 裡)。
 - **連續相同訊息仍會播報**：`toast()` 每次呼叫都產生單調遞增 sequence，announcer 會 replace live region 的 text node；即使文案完全相同也有可觀察的 child-list mutation，不會因 React 相同 string 而被略過。
 - **SSR-safe**：module scope 只保留 listener / sequence，render 期間不讀 `window` / `document`；DOM text-node 更新只在 client `useEffect` 訂閱後執行。`Toaster` 尚未 mount 前呼叫 `toast()` 不會製造 server-side DOM side effect，app-level 合約仍是先在 root 安裝單一 `Toaster`。
 - **action 與關閉鈕之間的分隔線**（2026-08-06 補；原本未定義）：由 Notice 基座自動放，與 Alert 完全一致——兩者共用同一個 suffix 容器與同一顆 X（`notice.tsx`）。語意 SSOT → `patterns/action-bar/action-bar.spec.md` 第五節理由 3（誤觸保護）：有 `action` 時加，只有 X 時不加。**不因 action 的 variant（tertiary 有框 / text 無框）而改變**——結構相同就該行為相同
-- **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,DS 預設「通知」(sonner 在後面接跳進清單的快捷鍵,讀成「通知 alt+T」);DS 預設文案 = 中文(`../../lib/i18n/README.md`「Fallback chain」3),consumer 要別的語言就傳這個 prop,或經 I18nProvider `toast.containerAriaLabel`(0.1.0-beta.158 起;prop 勝過 I18nProvider)。2026-10-20 前沒傳,地標是 sonner 預設英文「Notifications alt+T」,同一則 Toast 的關閉鈕卻是「關閉通知」(獨立驗證 OV-V05)。
+- **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,DS 預設「通知」(sonner 在後面接跳進清單的快捷鍵,讀成「通知 alt+T」);DS 預設文案 = 中文(`../../lib/i18n/README.md`「Fallback chain」3),consumer 要別的語言就傳這個 prop,或經 I18nProvider `toast.containerAriaLabel`(0.1.0-beta.158 起;prop 勝過 I18nProvider)。(本條與上條的修前狀態 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **關閉按鈕**：畫面上可見的 X 關閉鈕由 Notice 渲染（`<Button dismiss aria-label="關閉通知">`，見 `../Notice/notice.tsx`），已自帶 `aria-label`，不是 sonner 內建 close 鈕（本 DS 用 `sonner.custom` + `unstyled`，未開 `closeButton`）。若 consumer 自訂 `action`，務必為自訂互動元素提供 `aria-label`。
 - **自動關閉計時器與鍵盤暫停路徑**（2026-07-05 D4）：sonner 計時器只在滑鼠 hover / pointer 按住 / 分頁切離時暫停——**Tab 鍵盤焦點進入 toast 不暫停倒數**（sonner 2.x 行為，`expanded / interacting` 只由 mouse / pointer 事件設定）。鍵盤替代路徑是 sonner 內建 hotkey **⌥T（Option+T / Alt+T）**：焦點跳入 toast 區域並展開 stack（`expanded=true`）→ 倒數暫停，焦點離開後恢復。為給鍵盤使用者足夠反應時間，含 `action` 的 toast 預設 `duration` 加長為 10000ms（見「API」段；WCAG 2.2.1 Timing Adjustable）。
 
@@ -155,7 +155,7 @@ toast({
 - `title`（必填）：主要訊息
 - `description`（選填）：補充說明，自然換行
 - `action`（選填）：tertiary xs 按鈕
-- `duration`（選填）：自動關閉時間；預設依 `action` 而定——有 `action` → **10000ms**（鍵盤焦點不暫停 sonner 倒數，10 秒給鍵盤使用者足夠時間按到「復原 / 重試」，見「A11y 預設」段；2026-07-05 D4 user 拍板，對齊 Polaris toast with action ≥10s(https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19、#L72-L76)/ Carbon actionable notification 預設 persistent(`ActionableNotification` 沒有 timeout,https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Notification/Notification.tsx#L929)），無 `action` → **4000ms**
+- `duration`（選填）：自動關閉時間；預設依 `action` 而定——有 `action` → **10000ms**（鍵盤焦點不暫停 sonner 倒數，10 秒給鍵盤使用者足夠時間按到「復原 / 重試」，見「A11y 預設」段；2026-07-05 deep-audit D4 拍板題記為定案、查無 user 原話 —— 2026-12-06 knowledge-prune 改標 AI 推導，對齊 Polaris toast with action ≥10s(https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19、#L72-L76)/ Carbon actionable notification 預設 persistent(`ActionableNotification` 沒有 timeout,https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Notification/Notification.tsx#L929)），無 `action` → **4000ms**
 
 ## 落點(以整個視窗為準,不避讓)
 
@@ -196,7 +196,7 @@ AI 查證後建議甲(「Toast 一律以整個視窗為準,不做任何避讓」
 
 ## 層級
 
-Toast 在所有 modal 與浮層(Dialog、Sheet、FileViewer、Popover、DropdownMenu、HoverCard,`z-50`)與 AI agent 浮層之上,在 Tooltip 之下;頁面層的拖曳影像(拖曳元件不在任何疊放脈絡裡時;dnd-kit 的影像就地渲染、不是 portal,放進 modal / 浮層裡就被那一層封頂、在 Toast 之下)也在它上面:`<Toaster>` 以 `!z-[60]` 蓋掉 sonner 內建的 `999999999`(sonner 的樣式不在 cascade layer 裡,要 important 才蓋得過)。層級表、逐對裁示(含「所有提示都蓋在 Toast 上面」,user 2026-10-13 採納)與世界級對照 → `../../tokens/elevation/elevation.spec.md`「疊放順序」。
+Toast 在所有 modal 與浮層(Dialog、Sheet、FileViewer、Popover、DropdownMenu、HoverCard,`z-50`)與 AI agent 浮層之上,在 Tooltip 之下;頁面層的拖曳影像(拖曳元件不在任何疊放脈絡裡時;dnd-kit 的影像就地渲染、不是 portal,放進 modal / 浮層裡就被那一層封頂、在 Toast 之下)也在它上面:`<Toaster>` 以 `!z-[60]` 蓋掉 sonner 內建的 `999999999`(sonner 的樣式不在 cascade layer 裡,要 important 才蓋得過)。層級表、逐對裁示(含「所有提示都蓋在 Toast 上面」= AI 建議、user 2026-10-13 採納,原話「確保符合世界級的設計且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」)與世界級對照 → `../../tokens/elevation/elevation.spec.md`「疊放順序」。
 
 層級只管「誰畫在上面」,不動落點:入口鈕在家時 Toast 照上方「落點」疊在入口鈕上(不避讓);入口鈕的提示「問我或推走我」(鍵盤聚焦入口鈕,或指標指到入口鈕露在 Toast 外的那一小塊時打開)與 Toast 重疊時,提示在上、整塊看得到。閘:`scripts/layer-order-invariant.mjs`(A 入口鈕的提示、B Dialog 裡的提示蓋在 Toast 上;C Toast 蓋在一般 Dialog 與 AI agent 浮層上)。
 
@@ -236,7 +236,7 @@ Toast 的 public API 是 `toast()` 函式(imperative 觸發)+ `<Toaster />` Prov
 - **Loading**:Sonner 提供 `toast.promise(promise, { loading, success, error })` API — loading 階段渲 spinner + `loadingText`,promise 成功 / 失敗自動切 success / error variant;本元件不需 wrap。
 - **Empty**:`toast()` 必傳 title(API contract);無 title-empty 場景。
 - **Icon-only**:`neutral`(預設)variant 不渲 status icon,layout 收斂為 `[title + description?]  [action?]  [dismiss X?]`。
-- **Dark mode / density**:走 Notice / Sonner 內部策略(見「Theme 策略」段),固定寬度 360px 跨 density 不變。
+- **Dark mode / density**:走 Notice / Sonner 內部策略(見「Variant × Theme 策略」段),固定寬度 360px 跨 density 不變。
 
 ---
 
@@ -258,6 +258,7 @@ Toast 的 public API 是 `toast()` 函式(imperative 觸發)+ `<Toaster />` Prov
 - `alert.spec.md`
 - `coachmark.spec.md`
 - `dialog.spec.md`
+- `elevation.spec.md`
 - `form-validation.spec.md`
 - `notice.spec.md`
 - `sheet.spec.md`

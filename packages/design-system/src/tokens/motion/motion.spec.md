@@ -16,7 +16,7 @@ benchmark:
 
 # Motion 設計原則
 
-> **Foundational SSOT rationale**(2026-05-18 ship per user 拍板 #3A):跨 5+ overlay 消費者
+> **Foundational SSOT rationale**(2026-05-18 ship;commit `666d23e0` 記為 user 拍板 #3A、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導):跨 5+ overlay 消費者
 > (Tooltip / HoverCard / ProfileCard / Avatar / OverflowIndicator)的 hover 開啟 / 關閉延遲統一。
 
 ## 定位
@@ -97,7 +97,7 @@ Hover delay token 是「hover 觸發 → 延遲 N ms → overlay 顯示」的延
 - `../../components/Tooltip/tooltip.spec.md`(consumer)
 - `../../components/HoverCard/hover-card.spec.md`(consumer)
 - `../../components/Avatar/avatar.spec.md`(consumer)
-## 進出場動畫 token(2026-07-11 加,user 拍板)
+## 進出場動畫 token(2026-07-11 加;記為 user 拍板、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)
 
 Overlay(Tooltip/Popover/HoverCard/DropdownMenu/Dialog/Sheet/FileViewer)的 fade/zoom/slide 進出場動畫,值統一 token 化(原各元件硬寫 zoom-95/slide-2/duration-300 = M17 假 SSOT)。由 tw-animate-css(Tailwind v4,= shadcn 官方機制)的 `--tw-duration`/`--tw-ease` 變數綁定;共用 SSOT = `overlay-motion.ts`(overlayMotion/surfaceMotion)([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/app/globals.css#L1-L2))。
 
@@ -116,7 +116,7 @@ Overlay(Tooltip/Popover/HoverCard/DropdownMenu/Dialog/Sheet/FileViewer)的 fade/
 
 **a11y**:`prefers-reduced-motion: reduce` 下全 7 浮層(含遮罩)與 3 個原地展開收合都**不播**開合動畫 —— 動畫本身只宣告在 `motion-safe:` 底下(見下方「開合動畫」段「何時播」)。
 
-> **更正(2026-10-07,待辦總帳 T7)**:這一行原本寫「`motion-reduce:animate-none` 全 7 浮層統一關進出場動畫(overlay-motion SSOT 保證,無漏)」,與事實不符 —— 那條守衛的權重是 (0,1,0),被守的 `data-[state=open]:animate-in` / `data-[state=closed]:animate-out` 是 (0,2,0)(屬性選擇器多一級),不論先後都是後者贏,所以減少動態對全部浮層、TreeView、Accordion、AgentPanel 思考塊**從來沒有生效**(修前實測:reduce 下 Dialog 照播 0.25s、TreeView / Accordion 照播 0.2s;`scripts/open-close-motion-invariant.mjs` 對修前建置 R1 全紅)。
+> 2026-10-07 更正(待辦總帳 T7:舊守衛 `motion-reduce:animate-none` 權重 (0,1,0) 輸給 `data-[state=…]:animate-*` 的 (0,2,0),減少動態從來沒生效)的原文與修前實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ## 開合動畫:何時播、怎麼收尾(2026-10-07,待辦總帳 T6 / T7 / T8)
 
@@ -125,14 +125,14 @@ Overlay(Tooltip/Popover/HoverCard/DropdownMenu/Dialog/Sheet/FileViewer)的 fade/
 | SSOT | 檔案 | 時長 token | 消費者 |
 |---|---|---|---|
 | `overlayMotion` | `overlay-motion.ts` | `--motion-duration-overlay` | Tooltip / Popover / HoverCard / DropdownMenu(含子選單) |
-| `surfaceMotion` | `overlay-motion.ts` | `--motion-duration-surface` | Dialog / Sheet / FileViewer,**各自的遮罩也吃同一份**(Sheet 遮罩 2026-10-07 前自己寫、吃 tw-animate 預設 150ms / ease,沒接 token —— 與 `components/Dialog/dialog.spec.md`「動畫」表「Overlay:同上」不符,已收回) |
+| `surfaceMotion` | `overlay-motion.ts` | `--motion-duration-surface` | Dialog / Sheet / FileViewer,**各自的遮罩也吃同一份**(Sheet 遮罩 2026-10-07 收回的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段) |
 | `disclosureMotion` | `disclosure-motion.ts` | `--motion-duration-disclosure` | TreeView 子項容器 / Accordion 內容 / AgentPanel 思考塊(Accordion.Content 內部就是 Collapsible.Content,同一節點也有 `--radix-collapsible-content-height`,共用 collapsible keyframe) |
 
 **`disclosure` 命名**(三重 test):(1)DS 既有詞 —— `patterns/element-anatomy/item-anatomy.spec.md` 的「Tree disclosure」箭頭;(2)世界級 —— W3C APG「Disclosure (Show/Hide) Pattern」:「A disclosure is a widget that enables content to be either collapsed (hidden) or expanded (visible).」(<https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/>,2026-10-07 開頁核對)、Apple HIG「Disclosure controls」(<https://developer.apple.com/design/human-interface-guidelines/disclosure-controls>,同日核對頁名);(3)DS 內沒有別的 `disclosure` token / prop。tier 依「什麼在動」命名,與 `overlay` / `surface` 同一套(不綁元件名)。
 
 不在此族:Sidebar 可收合群組(Collapsible 但沒有動畫,收起當下就隱藏)、Steps 內容與 DataTable 巢狀列(條件渲染)、AgentPanel 面板 / 訊息的進場(只有進場、沒有 data-state,`animate-in … motion-reduce:animate-none` 權重相同、後寫者勝,減少動態有效)、Skeleton 脈動、CircularProgress 旋轉(各自規格另有減少動態規則)。
 
-**何時播 —— 只在 `motion-safe:` 底下宣告動畫**。不再用「無條件宣告動畫 + `motion-reduce:animate-none` 守衛」:守衛與被守的東西分住兩處、還要靠權重比輸贏,而 `data-[state=…]` 變體天生多一級權重,守衛必輸(上方「更正」)。改成動畫只在使用者沒有要求減少動態時存在,就沒有輸贏可比;reduce 下 Radix Presence 讀到 `animation-name: none`,關閉當下就卸載,開與關照常完成。
+**何時播 —— 只在 `motion-safe:` 底下宣告動畫**。不再用「無條件宣告動畫 + `motion-reduce:animate-none` 守衛」:守衛與被守的東西分住兩處、還要靠權重比輸贏,而 `data-[state=…]` 變體天生多一級權重,守衛必輸(上方 2026-10-07 更正)。改成動畫只在使用者沒有要求減少動態時存在,就沒有輸贏可比;reduce 下 Radix Presence 讀到 `animation-name: none`,關閉當下就卸載,開與關照常完成。
 
 **怎麼收尾 —— 關閉後的樣子由 CSS 保持**(`closed-end-state.ts` 的 `holdClosedEndState` = `data-[state=closed]:fill-mode-forwards`,三份 SSOT 都帶)。
 Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animationend`,之後才由 React 重畫把內容卸載或加上 `hidden`;tw-animate-css 的動畫工具類填充模式是 `var(--tw-animation-fill-mode, none)`,動畫最後一格一結束元素就回到自然的樣子(收合內容回到原本高度、浮層回到不透明)。中間那一格不閃,原本**只**靠 Radix Presence 在 `animationend` 處理器裡臨時寫上 inline `animation-fill-mode: forwards`、再用 setTimeout 撤掉(`@radix-ui/react-presence` 1.1.5 `dist/index.mjs:76-91`,原始碼註解自己寫「creating a flash of visible content」)—— 補丁成立的前提是 JS 收尾跟得上 CSS 動畫時鐘;跟不上的環境就會整段長回來一格以上(待辦總帳 T6「收合時子項閃一下才消失」;那是總帳對 user 回報的描述,不是 user 原話)。關閉狀態宣告 forwards 之後,最後一格(高度 0 / 透明 / 滑出畫面)是 CSS 狀態,一直保持到卸載,與 JS 何時收尾無關。只掛在 closed:打開那一段若也 forwards,高度會被鎖在量到的像素,內容之後再變高就長不出來。
@@ -140,7 +140,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 **修前實測**(2026-10-07,68d7860d 建置;`scripts/open-close-motion-invariant.mjs` 讓 JS 收尾晚到 200ms):9 個有收起動畫的成員,動畫結束的當下全部看得見(TreeView 子項回到 224px 高、Accordion 58px、思考塊 54px、Dialog / Sheet / FileViewer / Tooltip / HoverCard / DropdownMenu 回到不透明),之後 12–13 格每一格都看得見;修後 0 格。本機 Chromium 在**不**延後收尾時 Radix 補丁撐得住,所以這個閃只在 JS 落後的環境出現 —— 量的是「終態是不是 CSS 狀態」這個性質,不是本機有沒有閃。
 
-**時長 —— 綁 token,不吃外掛預設**。三份 SSOT 都以 `[--tw-duration:var(--motion-duration-*)]` 綁 motion.css。DS 自己的 CSS 不得重宣告 tw-animate-css 已有的同名 keyframe / `animate-*` 工具類:2026-07-14 引入 tw-animate-css 之後,舊 `styles/base.css` 的 `animate-collapsible-*`(150ms)與同名外掛工具類併進同一條規則、後寫者勝,實際一直是 200ms,卻和 `agent-panel.spec.md` 的 200ms 各寫各的(待辦總帳 T8);2026-10-07 刪掉 base.css 那份,實際時長收成 `--motion-duration-disclosure`(值沿用現況 200ms,畫面不變)。
+**時長 —— 綁 token,不吃外掛預設**。三份 SSOT 都以 `[--tw-duration:var(--motion-duration-*)]` 綁 motion.css。DS 自己的 CSS 不得重宣告 tw-animate-css 已有的同名 keyframe / `animate-*` 工具類(同名會與外掛工具類併成同一條規則、後寫者勝;2026-10-07 刪掉舊 `styles/base.css` 那份的經過(待辦總帳 T8)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 **同族另見(2026-10-07 回報;2026-10-13 三項都已收掉)**:
 
@@ -169,22 +169,13 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 | 原地展開(內容在原處長出來 / 收起來) | `disclosureIndicatorMotion`(`disclosure-motion.ts`;與 `disclosureMotion` 共用 `DISCLOSURE_TIMING`) | `--motion-duration-disclosure` 200ms | `--motion-easing-standard`(兩頭緩,= 內容高度動畫的曲線;2026-12-01 BL-083 起,改前 CSS 關鍵字 `ease-out`,見「在畫面上變化:側欄收合、原地展開、輪播指示點」段) | TreeView 子項(`components/TreeView/tree-view.tsx#TreeItem`)、Accordion 標題(`components/Accordion/accordion.tsx#AccordionTrigger`)、AgentPanel 思考塊(`components/AgentPanel/agent-panel.tsx#AgentThinking`)、Sidebar 可收合群組(`components/Sidebar/sidebar.tsx#SidebarGroupLabel`)、DataTable 展開列(`components/DataTable/data-table.tsx#DataTableInner`)、看板範例的泳道收合鈕(`components/AppShell/_board-view.tsx#LaneToggleChevron`;0.1.0-beta.160 照抄 workspace 看板,泳道內容原地收起) |
 | 浮層(打開 Popover 的觸發點) | `overlayIndicatorMotion(open)`(`overlay-motion.ts`;常數 `OVERLAY_INDICATOR_OPEN` / `OVERLAY_INDICATOR_CLOSED`) | `--motion-duration-overlay` 150ms | 打開 `--motion-easing-enter`、收起 `--motion-easing-exit`(= `overlayMotion` 的進場 / 出場) | Select(`components/Select/select.tsx#CustomSelect`)、Combobox(`components/Combobox/combobox.tsx#CustomCombobox`)、AgentPanel 歷史(`components/AgentPanel/agent-panel.tsx#AgentPanelHeader`) |
 
-- 這張表是閘的登記簿(`motion-ssot-invariant` M6e 直接讀它):每處會轉的箭頭以 **`檔案#它所在的頂層宣告`**(元件 / 函式名)對應到一列,必須用該列的箭頭常數;同一檔有兩種箭頭(AgentPanel 歷史 vs 思考塊)靠宣告名分開。新增會轉的箭頭要先在這裡登記 `檔案#宣告名` 與它打開的是哪一類 —— 未登記、用了另一組、登記了卻找不到箭頭、**用行號登記**,閘都紅。**不用行號當身分**:行號一改檔就過期 —— 2026-10-20 前登記的 8 處有 7 處行號已過期,而閘當時「同一檔取最近的一行、不比距離」,過期了照樣綠(獨立驗證 OV-05;M37 用「這個檔有箭頭」代替「登記的那一行是箭頭」)。宣告改名會讓登記紅(未登記 + 登記過期),那是身分真的變了,改表即可。
+- 這張表是閘的登記簿(`motion-ssot-invariant` M6e 直接讀它):每處會轉的箭頭以 **`檔案#它所在的頂層宣告`**(元件 / 函式名)對應到一列,必須用該列的箭頭常數;同一檔有兩種箭頭(AgentPanel 歷史 vs 思考塊)靠宣告名分開。新增會轉的箭頭要先在這裡登記 `檔案#宣告名` 與它打開的是哪一類 —— 未登記、用了另一組、登記了卻找不到箭頭、**用行號登記**,閘都紅。**不用行號當身分**:行號一改檔就過期(2026-10-20 前的實例,獨立驗證 OV-05 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。宣告改名會讓登記紅(未登記 + 登記過期),那是身分真的變了,改表即可。
 - Sidebar 群組與 DataTable 展開列的內容沒有高度動畫(收起當下隱藏 / 條件渲染),箭頭照樣吃原地展開這一檔:它們同屬「原地展開」,一個 DS 裡原地展開的箭頭只有一種手感(選項原文「側欄群組、表格展開列會從 150 變 200」)。
 - 旋轉角度(`rotate-90` / `rotate-180`)是幾何,由 `patterns/element-anatomy/item-anatomy.spec.md`「Chevron 方向慣例」決定,不在此。旋轉寫在**會轉的那個圖示本身**(Accordion 原本從標題用 `[&[data-state=open]>svg]:rotate-180` 去轉子元素,改成箭頭自己寫 `[[data-state=open]>&]:rotate-180`,畫面相同)。角度看**自己那顆觸發鈕**的狀態(直接父層 `>&`、命名 group 或 JS 狀態),不寫 `[[data-state=open]_&]`(任一層祖先):Sidebar 群組箭頭原本這樣寫,窄螢幕側欄住在 `SheetContent`(`data-state="open"`)裡,收合的群組箭頭也被轉成朝上 —— 2026-10-13 同族掃描時一併改成 `>&`(`components/Sidebar/sidebar.tsx` `SidebarGroupLabel`),寬螢幕畫面不變。
 - 減少動態:箭頭的旋轉過渡只宣告在 `motion-safe:` 底下 —— 要求減少動態時箭頭直接換角度、不轉(與內容不播高度動畫、浮層不播進出場一致;原本是 `motion-reduce:duration-0`,看起來一樣)。
 - 世界級:shadcn Accordion 的箭頭 `transition-transform duration-200` 與內容 `animate-accordion-down`(tw-animate-css 預設 .2s)同時長(<https://github.com/shadcn-ui/ui/blob/968d8cb9dc42ae5d52e8fd356cf84596ec832a26/apps/v4/registry/new-york-v4/ui/accordion.tsx#L43-L57>,2026-10-13 開檔核對、2026-11-18 釘版重核),但曲線各吃各的預設(箭頭是 Tailwind 預設、內容是 ease-out);本 DS 連曲線一起收成同一份。
 
-**看得見的變化(2026-10-13)**:
-
-| 箭頭 | 改前 | 改後 |
-|---|---|---|
-| TreeView 子項 | 150ms、Tailwind 預設曲線 `cubic-bezier(0.4, 0, 0.2, 1)`(`node_modules/tailwindcss/theme.css:492-493`) | 200ms、`ease-out` |
-| AgentPanel 思考塊 | 150ms(`--motion-duration-overlay`)、Tailwind 預設曲線 | 200ms、`ease-out` |
-| Sidebar 可收合群組 | 150ms、Tailwind 預設曲線 | 200ms、`ease-out` |
-| DataTable 展開列 | 150ms(Tailwind 預設時長)、Tailwind 預設曲線 | 200ms、`ease-out` |
-| Accordion 標題 | 200ms、Tailwind 預設曲線 | 200ms、`ease-out`(只換曲線) |
-| Select / Combobox / AgentPanel 歷史 | 150ms、Tailwind 預設曲線 | 150ms;打開 `cubic-bezier(0, 0, 0, 1)`、收起 `cubic-bezier(0.3, 0, 1, 1)` |
+**看得見的變化(2026-10-13)**:改前 / 改後對照表(原地展開箭頭的「改後」曲線 2026-12-01 起已再換成 `--motion-easing-standard`)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 **機械強制**:`scripts/motion-ssot-invariant.mjs` M6(靜態:跟著開合狀態旋轉的箭頭必須消費箭頭常數、旁邊不得另寫字面的 transition / duration / ease、旋轉寫在會轉的元素本身、SSOT 裡箭頭常數與內容常數的時長 / 曲線逐項相等、每處箭頭用的是上表替它登記的那一組(M6e:原地展開的箭頭吃浮層常數會紅 —— 光看「有沒有消費箭頭常數」看不出來,瀏覽器那支的 C1 / C2 只量 4 個成員);1ef86547 的 8 處箭頭全紅)+ `scripts/open-close-motion-invariant.mjs` C1 / C2 / R2(瀏覽器:收起 / 打開動畫開始的那一刻,箭頭的 `transition-duration` / `transition-timing-function` 與內容的 `animation-duration` / `animation-timing-function` 相等;減少動態下箭頭換角度但沒有任何旋轉過渡)。
 
@@ -245,7 +236,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 **機械強制**:`scripts/motion-ssot-invariant.mjs` M7(靜態:原地展開 SSOT 內容與箭頭的曲線 = 這顆;DS 原始碼(story 除外)每處寬 / 高 / 內距過渡同一行吃這顆、過渡寫在 `motion-safe:` 底下;AgentPanel 入口鈕那一處登記為例外附理由;`--selftest` 注入改前的側欄、輪播與 `ease-out` 箭頭常數必紅)。原地展開內容與箭頭逐格同步仍由 `scripts/open-close-motion-invariant.mjs` C1 / C2 量。
 
-## hover 回饋不做過渡(2026-09-10 user 拍板;2026-09-26 延伸到字色、外框與滑過淡入)
+## hover 回饋不做過渡(2026-09-10 user 原話「第三題改成全部瞬間，確保有SSOT不要有漂移」;2026-09-26 延伸到字色、外框與滑過淡入)
 
 **規則**:凡是 hover 驅動的**顏色與顯隱**變化,一律**瞬間**切換 —— 包括:
 
@@ -279,7 +270,7 @@ Radix 關閉時先把 `data-state` 改成 `closed`、等收起動畫的 `animati
 
 **不在本規則(2026-09-26 同意範圍未涵蓋,維持現況)**:hover 造成的**形變與高度** —— 微放大(`hover:scale-*`)與陰影升級(`hover:shadow-*` / `hover:[box-shadow:…]`)。目前用到的只有 AI 浮動按鈕(`components/AgentPanel/agent-panel-fab.tsx`,微放大 + 陰影 150ms)與滑桿把手的陰影(`components/Slider/slider.tsx`,外框已瞬間、陰影 150ms)。要不要也改成瞬間是另一題,未經 user 決定前不動。
 
-**機械強制**:`scripts/hover-instant-invariant.mjs` —— 同一個 class 宣告單位(一個 `cn()` / `cva()` 呼叫、一個 `*className` 屬性、一個 class 值的 const 或物件屬性)裡,同時有「hover 驅動的底色 / 字色 / 外框 / ring / 顯隱」與「會過渡同一族屬性、作用在同一個目標(元素本身 vs `after:` 等偽元素 vs 子元素)的 transition」→ 紅。hover class 或 transition 寫在別的 const、經 import 或函式回傳再傳進來也算(例:Calendar 事件方塊的 `CAT_EVENT`、Textarea 的 `fieldDefaultChromeCompounds`)。`--selftest` 的正反例證明它該紅時會紅、該綠時不紅(個數不在此寫死 —— 2026-09-25 曾因這裡寫「六個」、補跨檔後沒跟上被抓到,待辦總帳 C12③)。**掃不到**:hover 由 JS 狀態驅動、class 裡看不到 hover 字樣的淡入(例 `opacity: visible ? 1 : 0`),這類由元件自己的規格負責,已知清單見待辦總帳。「底」的滑過疊層(`bg-interaction-hover`,background-image)本來就不會被 `transition-colors` 過渡,天然瞬間。
+**機械強制**:`scripts/hover-instant-invariant.mjs` —— 同一個 class 宣告單位(一個 `cn()` / `cva()` 呼叫、一個 `*className` 屬性、一個 class 值的 const 或物件屬性)裡,同時有「hover 驅動的底色 / 字色 / 外框 / ring / 顯隱」與「會過渡同一族屬性、作用在同一個目標(元素本身 vs `after:` 等偽元素 vs 子元素)的 transition」→ 紅。hover class 或 transition 寫在別的 const、經 import 或函式回傳再傳進來也算(例:Calendar 事件方塊的 `CAT_EVENT`、Textarea 的 `fieldDefaultChromeCompounds`)。`--selftest` 的正反例證明它該紅時會紅、該綠時不紅(個數不在此寫死;理由 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**掃不到**:hover 由 JS 狀態驅動、class 裡看不到 hover 字樣的淡入(例 `opacity: visible ? 1 : 0`),這類由元件自己的規格負責,已知清單見待辦總帳。「底」的滑過疊層(`bg-interaction-hover`,background-image)本來就不會被 `transition-colors` 過渡,天然瞬間。
 
 **落地範圍**:
 - 2026-09-10(底色,一次改完):MenuItem / DropdownMenu 四種項目 / TreeView 列與展開箭頭 / DataTable 列 / Sidebar 選單鈕與兩個動作鈕 / 行內動作鈕與其底色層 / TimePicker 欄 / Calendar 格 / DateGrid 日期 / Button / ScrollArea 捲軸 / InlineEdit / FileItem 兩種列 / Carousel 指示點 / 欄寬把手。箭頭旋轉(`transition-transform`)與指示點寬度(`transition-[width]`)不是顏色,保留。

@@ -36,7 +36,7 @@
 那三檔是重構時自己長出來的,沒有任何 user 決定背書(本檔其餘 user 決定都有 user 拍板 / user 確認標記,
 唯獨那張表沒有)。實際使用也證實它不帶資訊:全 repo 33 個 `<FieldGroup>` 只有 2 個傳過 `gap`
 (1 個 `compact` 沒寫理由、1 個傳的就是預設值),`loose` 一次都沒用過。
-對照 shadcn:`FieldGroup` 的間距由元件固定,沒有 per-instance 檔位(上段來源;原句另列的兩家沒附一手來源,2026-11-16 撤回)。
+對照 shadcn:`FieldGroup` 的間距由元件固定,沒有 per-instance 檔位(上段來源)。
 **影響**:md 下新舊值都是 16px(33 個用法裡 32 個視覺零變化),lg 下從凍結的 16px 變成 24px。
 
 ### FieldGroup `labelWidth` cascade(2026-04-20;2026-11-15 前叫 `horizontalLabelWidth`)

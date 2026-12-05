@@ -42,7 +42,7 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 | 複雜 sidebar 導航（深度 tree）| `TreeView` / `Sidebar` | Accordion 無 nested 結構 |
 | 收合整個浮層/側欄 | `Dialog` / `Sheet` / `Popover` | 那是浮層控制不是 inline 收合 |
 | 長列表只顯示 N 個 | 自組 「顯示更多」按鈕 | Accordion 不是「more / less」pattern |
-| 走完一條流程、要標出目前在哪一步 | `Steps`(`../Steps/steps.spec.md:49` 判斷準則) | Accordion 沒有「目前那一步」,開合不是進度 |
+| 走完一條流程、要標出目前在哪一步 | `Steps`(`../Steps/steps.spec.md`「何時用」段的「判斷準則」) | Accordion 沒有「目前那一步」,開合不是進度 |
 
 ---
 
@@ -70,10 +70,10 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 - **AccordionItem 底線**:相鄰 item 以底 divider 分隔(視覺界定每一段)
 - **Trigger 文字**:正常閱讀色 + medium 字重(可掃視的 section heading 等級)
 - **Trigger hover**:文字色 tint 弱化,**不用 underline**
-- **Chevron**:朝下 → data-state=open 旋轉 180° → 朝上;旋轉跟內容展開同一份時長與曲線(`disclosureIndicatorMotion`:`--motion-duration-disclosure` 200ms、`ease-out`),兩者一起開始、一起停;減少動態下直接換角度不轉(2026-10-13 起,原本 200ms 但曲線是 Tailwind 預設;owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`)
+- **Chevron**:朝下 → data-state=open 旋轉 180° → 朝上;旋轉跟內容展開同一份時長與曲線(`disclosureIndicatorMotion`:`--motion-duration-disclosure` 200ms、`ease-out`),兩者一起開始、一起停;減少動態下直接換角度不轉(owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`)
 - **Content 文字**:次要閱讀色—— 主資訊在 trigger,展開內容是補充
-- **焦點框**:鍵盤 focus 畫內描邊(`focus-visible:focus-ring-inset`,往內 2px)—— trigger 撐滿標題列高,往外 +2px 會壓到下方內容區;幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」(2026-09-24 訂正,原「用 ring token(非自訂 outline)」方向相反且指已退役的機制)
-- **焦點框不壓字(2026-11-27)**:trigger 左右各補一個焦點框的位置 = 框寬 2px + `--stack-gap` 2px = 4px,再以同寬的負外距借回(`accordion.tsx` `ACCORDION_TRIGGER_FOCUS_ROOM_CLASS`)。結果:框內緣離字與箭頭 **2px**;平常畫面字的左緣仍對齊項目底線左端、箭頭右緣仍對齊底線右端,**零位移**,只有鍵盤聚焦時框落在字外 2px、左右比底線各寬出 4px。原本標題只有 `py-4`、左右零內距,框壓在字與箭頭上 —— 與分頁同一類問題、同一批處理(`../Tabs/tabs.spec.md`「焦點框不壓字」)。框內緣至少離字 2px 的依據:WCAG 沒有這一條,依據是 user 2026-09-23 在日期格焦點框選 D 的理由「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`focus-canonical.md:673` 逐字),D 案每邊淨空 2px;2px 縫與全域往外框同一個 token `--stack-gap`。user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」(手風琴標題同一批照做寫在該選項說明裡);4px 的拆法與負外距借回是 AI 推導,做法同 `../Combobox/combobox.tsx` `tagRowFocusRoomClass`。閘:`scripts/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、字左緣 / 箭頭右緣 = 項目兩端;對照組 `--selftest-focus-room`)
+- **焦點框**:鍵盤 focus 畫內描邊(`focus-visible:focus-ring-inset`,往內 2px)—— trigger 撐滿標題列高,往外 +2px 會壓到下方內容區;幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」
+- **焦點框不壓字(2026-11-27)**:trigger 左右各補一個焦點框的位置 = 框寬 2px + `--stack-gap` 2px = 4px,再以同寬的負外距借回(`accordion.tsx` `ACCORDION_TRIGGER_FOCUS_ROOM_CLASS`)。結果:框內緣離字與箭頭 **2px**;平常畫面字的左緣仍對齊項目底線左端、箭頭右緣仍對齊底線右端,**零位移**,只有鍵盤聚焦時框落在字外 2px、左右比底線各寬出 4px。原本標題只有 `py-4`、左右零內距,框壓在字與箭頭上 —— 與分頁同一類問題、同一批處理(`../Tabs/tabs.spec.md`「焦點框不壓字」)。框內緣至少離字 2px 的依據:WCAG 沒有這一條,依據是 user 2026-09-23 在日期格焦點框選 D 的理由「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`focus-canonical.md`「這條規則的來源總帳(M36)」段逐字),D 案每邊淨空 2px;2px 縫與全域往外框同一個 token `--stack-gap`。user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」(手風琴標題同一批照做寫在該選項說明裡);4px 的拆法與負外距借回是 AI 推導,做法同 `../Combobox/combobox.tsx` `tagRowFocusRoomClass`。閘:`scripts/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、字左緣 / 箭頭右緣 = 項目兩端;對照組 `--selftest-focus-room`)
 
 **為什麼 hover 不用底線**:
 - shadcn 預設 trigger 帶 `hover:underline`(<https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/accordion.tsx#L37>),沿用 web 早期的文字連結慣例;trigger 是就地展開本頁區塊、不是跳轉,不借用連結的底線訊號
@@ -134,6 +134,7 @@ Empty state 由 consumer 處理(無 items 則不渲染);loading 狀態由 consum
 - `../Sheet/sheet.spec.md` — 側邊抽屜
 - `../TreeView/tree-view.spec.md` — 具層級結構的收合（Accordion 的巢狀延伸）
 - Radix Accordion primitive — `@radix-ui/react-accordion`
+- 本檔修訂沿革(2026-09-24 焦點框條訂正、2026-10-13 前的箭頭曲線)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

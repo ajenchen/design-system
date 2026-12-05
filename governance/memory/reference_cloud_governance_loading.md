@@ -39,20 +39,9 @@ metadata:
   「adapter 檔存在」「以前 fire 過」或「plugin 顯示 installed」都不能替代 protected CI、managed-host
   attestation 與 external readback。共識方案見 `governance/memory/project_provider_neutral_governance.md`。
 
-## Mid-session reload(2026-06-18 歷史行為筆記，使用前重驗)
+## Mid-session reload(2026-06-18 歷史行為筆記)
 
-當時 fork 中途完成 authenticated `sync-all` 後三軌行為不同；以下不可當成未來 provider 保證:
-- **Hook command scripts**:每次 fire 重 spawn + 重讀 disk → **即時**(dispatcher 讀 node_modules manifest 當下最新)。
-- **settings.json(hooks/permissions)**:**file watcher 自動 hot-reload**,有 `ConfigChange` hook event;**非必重啟**(docs verbatim: "Direct edits to hooks in settings files are normally picked up automatically by the file watcher")。
-- **preamble / CLAUDE.md(provider-specific generated adapter) / rules / skills**:SessionStart-only(`source` = startup/resume/**clear**/compact)→ `/clear` 或下個 session 才重讀;skills 在 session 開始前掃 → 同理需 `/clear`/新 session。
-- **結論**:只有「事前指引 preamble + skills」需 `/clear` 或新 session;機械 hook 即時、settings 自動 reload。`UserPromptSubmit` 可每 prompt 注 `additionalContext`(理論可做 in-session preamble re-inject,但 preamble 大→token 成本高→**不採用**,/clear 是乾淨慣例)。
-- **目前實作已不同**:full-text preamble 已退役；provider-neutral common instruction 是 committed managed
-  檔，SessionStart 相容 launcher 只做唯讀驗證並輸出短狀態。是否 hot-reload 仍是 provider host
-  能力，不作治理保證；升級 managed instruction/hook registration 後以完整重啟該 provider process
-  作為可攜式驗證方式，不能把上述 2026-06 `/clear` 行為外推成當前契約。
-- Fresh cloud checkout 的**目前契約**不是 SessionStart mutable install；必由 cloud setup lifecycle 跑
-  `npm run setup:all`。若該 target 沒有本次 snapshot 的 runtime evidence，狀態仍是
-  `not-certified`，即使歷史 session 曾成功。
+當時 hook / settings / preamble 三軌的 reload 行為只代表該版本,不是目前契約(目前契約見上方「目前架構契約」:fresh checkout 由 setup lifecycle 跑 `npm run setup:all`,缺本次 snapshot 的 runtime evidence 即 `not-certified`)。原文 → `packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`「核心規則與記憶搬出的經過原文」。
 
 ## C-prime committed-config milestone(歷史 release evidence)
 

@@ -63,7 +63,7 @@ ProfileCard 是**三層 chrome 結構**(2026-04-23 canonical):
 - **Body 可捲動**:Status section + Info fields。以 `<ScrollArea>` 包(cross-OS overlay 捲軸)
 - **Footer 固定**:傳入 `onViewMore` 時 View more 固定於底(條件渲染 `{onViewMore && …}`,未傳則不渲染 footer)——是 hover preview 到完整 profile 的 escape hatch(對齊本 spec「View More」段 + `profile-card.tsx` footer 條件渲染)
 
-**Status section v12 conditional rule(2026-05-14 user 拍板)**:`status` 在 production 一定會被設定(每個 user 都有 presence state)。如果 status undefined,**唯一可能性 = 資料還沒讀到(loading transient)**,**不**是「user 沒設定狀態」。所以 status undefined 期間 → **整 status block 隱藏**(等資料到才 render),**禁** render「Status not set」這種 placeholder 文字(語義錯,user presence 不會「沒設定」)。**此規則 ProfileCard-specific 不外推至 DS 其他元件**(FileItem / DescriptionList / DataTable cell 各自 placeholder 邏輯 unrelated)。
+**Status section v12 conditional rule(2026-05-14 記為 user 拍板,`profile-card.tsx` 註解的引文夾英文術語、是轉述,原始紀錄查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)**:`status` 在 production 一定會被設定(每個 user 都有 presence state)。如果 status undefined,**唯一可能性 = 資料還沒讀到(loading transient)**,**不**是「user 沒設定狀態」。所以 status undefined 期間 → **整 status block 隱藏**(等資料到才 render),**禁** render「Status not set」這種 placeholder 文字(語義錯,user presence 不會「沒設定」)。**此規則 ProfileCard-specific 不外推至 DS 其他元件**(FileItem / DescriptionList / DataTable cell 各自 placeholder 邏輯 unrelated)。
 
 **取消「精簡版」變體**:ProfileCard 只有**一種結構**,consumer 未傳的 section 不另開 minimal variant。理由:同一個人的卡片在不同畫面長得不一樣,使用者每次都得重新找資訊在哪;一種結構、缺的 section 不渲染就夠。
 
@@ -71,7 +71,7 @@ ProfileCard 是**三層 chrome 結構**(2026-04-23 canonical):
 
 Section 之間用 `border-t border-divider` 分隔(見 `separator.spec.md`「元件固定結構 → CSS border-t/b」)。詳細 class / padding token 見 `profile-card.tsx`。
 
-<!-- 2026-05-18 D2 fix:width SSOT 統一 320(對齊 tsx `w-[320px]`)。本檔之前殘留「280px」自相矛盾已撤,只保留「## 寬度」段 320 canonical。 -->
+<!-- 2026-05-18 寬度去重經過 → ds-canonical/skills/design-system-audit/references/historical-bugs.md「規格搬出的經過原文」段 -->
 
 **View more 按鈕 padding**:固定 `py-3`(12px),比 Body `py-3` 同位 — 讓 footer 有明顯呼吸空間,不跟 body section 邊界混淆。
 
@@ -108,7 +108,7 @@ ProfileCard 的 default actions **是「傳訊息 + 語音通話」**(chat app �
 
 ## Status 區
 
-非互動狀態標籤以 `bg-muted` 承載(不用 `bg-secondary`——Muted 視覺重量更低;同用 `bg-muted` 的是 Skeleton,登記在 `../../tokens/color/color.spec.md`「Static Subtle Background」段的 `bg-muted` 列)。2026-09-25 更正引用(待辦總帳 C2 / R12 W2):原寫「對齊 Badge / Skeleton family」,但 Badge 的 `low` 用的是 `bg-secondary`(`../Badge/badge.tsx` `badgeVariants` 的 `low`),不是本條的先例。狀態點顏色走 `--status-*` presence token(2026-04-20):`online` / `away` / `busy` / `offline`——跟 Avatar status 同源、獨立於 success/warning/error(presence 不是 validation state)。訊息必須包在 `<DescriptionList>` 內以 `<DescriptionItem>` 呈現(不可孤立 dt/dd),**完整顯示不截斷**——內容過長時由 Body 區 `<ScrollArea>` 在固定高度內捲動,不 clamp 行數。
+非互動狀態標籤以 `bg-muted` 承載(不用 `bg-secondary`——Muted 視覺重量更低;同用 `bg-muted` 的是 Skeleton,登記在 `../../tokens/color/color.spec.md`「Static Subtle Background」段的 `bg-muted` 列;2026-09-25 更正引用的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。狀態點顏色走 `--status-*` presence token(2026-04-20):`online` / `away` / `busy` / `offline`——跟 Avatar status 同源、獨立於 success/warning/error(presence 不是 validation state)。訊息必須包在 `<DescriptionList>` 內以 `<DescriptionItem>` 呈現(不可孤立 dt/dd),**完整顯示不截斷**——內容過長時由 Body 區 `<ScrollArea>` 在固定高度內捲動,不 clamp 行數。
 
 ## Info Fields
 
@@ -134,7 +134,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 | 兩個預設欄位 | ID / 員工編號(「ID」是通用縮寫,不翻;同上方「Info Fields」) | `labels={{ id, employeeNumber }}`;`profile-card.id` / `.employeeNumber` |
 | 查看更多 | 查看更多 | `viewMoreLabel`(既有 prop);`profile-card.viewMore` |
 
-實作沿革:2026-10-20 前以上全是寫死的英文(Chat / Audio call / Online / Status message / Employee number / View more),而且除了 `viewMoreLabel` 都沒有覆寫的管道 —— 中文頁面裡的人員卡兩種語言並排(獨立驗證 OV-10)。預設欄位的去重以「目前生效的欄名」比對 consumer `fields` 的 label(一 label 一 row;同名時 consumer 那一筆取代預設那一列,dev 模式警告 —— 預設欄位的值走 `defaultFieldValues`);用 `fields` 傳同名欄位的 story 已全部改走 `defaultFieldValues`。
+實作沿革(2026-10-20 前寫死英文、無覆寫管道)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。預設欄位的去重以「目前生效的欄名」比對 consumer `fields` 的 label(一 label 一 row;同名時 consumer 那一筆取代預設那一列,dev 模式警告 —— 預設欄位的值走 `defaultFieldValues`);用 `fields` 傳同名欄位的 story 已全部改走 `defaultFieldValues`。
 
 ## 設計決策
 
@@ -166,8 +166,6 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 ---
 
 ## A11y 預設
-
-> 命名對齊 DS canonical(2026-05-18,per `# 命名與語言一致性`)。本節原標題「無障礙」,改「A11y 預設」與其他 spec 一致。
 
 - **Trigger 整合**:Avatar 作為 HoverCard trigger 時,`onFocus` / `onBlur` 與 mouseenter/leave 同時觸發由 Radix HoverCard 管理——鍵盤使用者 Tab 到 avatar 可自動顯示 card,Escape 關閉
 - **Focus 順序**:Radix `HoverCard` 預設**不抓取 focus 進入浮層**——`HoverCardContent` 每次 render 用 TreeWalker 把浮層內所有 `tabIndex >= 0` 節點 set `tabindex="-1"`(`@radix-ui/react-hover-card` dist `index.js` 的 TreeWalker + `getTabbableNodes`;dist 行號隨安裝版本浮動,不 pin),刻意把 ProfileCard 的 action button / view more 移出 tab order。因此 hover-integrated 路徑下,鍵盤使用者 Tab 只停在 trigger(Avatar),**無法 Tab 逐一聚焦浮層內的 action / view more**(與 Popover 的 focus trap 截然不同,這是 HoverCard 作為「hover-only 預覽」的刻意設計)。需要鍵盤可達 action 的情境應改用 Popover / Dialog,不要用 HoverCard

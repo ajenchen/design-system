@@ -60,7 +60,7 @@ const COVERAGE = {
   9: { tier: 'PURE-JUDGMENT', mechanism: 'shadcn passthrough 完整度 — dispatch agent DS-wide 全掃 components/*.tsx 驗 forwardRef/displayName/asChild/...props/data-state 齊;無 write-time hook(2026-05-31 infra-audit 修:原誤標 HOOK-ENFORCED 且 cite 無關的 check_codex_collab_5step.sh(codex hook+soft-warn),實際是 audit-time grep)' },
   10: { tier: 'PURE-JUDGMENT', mechanism: 'a11y aria-label DS-wide AI judgment + scripts/audit-a11y.mjs(axe-core deterministic);dispatch 必 全 components grep aria-label coverage' },
   // Group D — Story layer
-  11: { tier: 'HOOK-ENFORCED', mechanism: 'check_story_invariants.sh R1 anatomy(原 check_story_anatomy.sh)+ 3-layer file existence DS-wide grep' },
+  11: { tier: 'HOOK-ENFORCED', mechanism: 'check_story_invariants.sh R1 anatomy(原 check_story_anatomy.sh)+ category-aware story 層 file existence DS-wide grep(各 category 要的層照 story-governance/category-matrix.json requiredStories)' },
   12: { tier: 'PURE-JUDGMENT', mechanism: 'Story 人話 AI judgment;dispatch 必 DS-wide 全 stories 過 placeholder/jargon test' },
   13: { tier: 'HOOK-ENFORCED', mechanism: 'check_story_invariants.sh R1 anatomy 5-section structural enforce(原 check_story_anatomy.sh)' },
   // Group E — System
@@ -91,7 +91,7 @@ const COVERAGE = {
   // Group M — Overlay body
   31: { tier: 'HOOK-ENFORCED', mechanism: 'post_edit_dispatcher.sh → lib/_overlay_handcraft.sh(2026-11-18 D4-02 起這次新增的行 exit 2;既有的只列 governanceContext)+ grep ban stripped-padding boolean variant audit-time' },
   32: { tier: 'PURE-JUDGMENT', mechanism: 'Filter operator registry SSOT consumption — dispatch 必 grep consumer hardcode op string DS-wide' },
-  33: { tier: 'PURE-JUDGMENT', mechanism: 'Component classification + abstraction discipline DS-wide AI judgment;5 sub-dims per-component 全掃' },
+  33: { tier: 'PURE-JUDGMENT', mechanism: 'Component classification + abstraction discipline DS-wide AI judgment;子維照 design-system-audit SKILL.md Dim 33,per-component 全掃' },
   // Group N — State + chain
   34: { tier: 'HOOK-ENFORCED', mechanism: 'check_field_family_invariants.sh A.4 disabled placeholder color(原 check_disabled_placeholder_color.sh;2026-11-21 WP-15b 由 P1 提醒升 P0 擋,只看這次寫入的內容)+ audit-time DS-wide grep 確認 residue' },
   35: { tier: 'HOOK-ENFORCED', mechanism: 'check_pattern_invariants.sh C.1 overlay panel scroll chain(原 check_overlay_panel_scroll_chain.sh;2026-11-21 WP-15b 由 P1 WARN 升 P0 擋,只看這次寫入的內容)+ audit-time DS-wide grep 確認 residue' },
@@ -104,7 +104,7 @@ const COVERAGE = {
   41: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(41) },
   42: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(42) },
   43: { tier: 'PURE-JUDGMENT', mechanism: 'Reader-facing guidance AI judgment;dispatch 必 DS-wide NO-SAMPLE 全讀所有 Autodocs component descriptions + principles.stories Rule notes，判用途/何時用/近親分界與 rationale 品質；audit-content-quality 只兜 existence/stub' },
-  44: { tier: 'PURE-JUDGMENT', mechanism: 'Internal vs Components 三 test DS-wide — dispatch 必 enumerate ALL Internal folder + components,3-test per row' },
+  44: { tier: 'PURE-JUDGMENT', mechanism: 'Internal vs Components intent 判準(ui-development.md「Public component vs Internal primitive canonical」)DS-wide — dispatch 必 enumerate ALL Internal folder + components,逐列判' },
   45: { tier: 'DETERMINISTIC', mechanism: deterministicMechanism(45) },
   46: { tier: 'PURE-JUDGMENT', mechanism: 'Manual vs Mechanical boundary — dispatch 必 grep DS-wide stories trait-derived hand-written exports' },
   // Group P — World-class tier

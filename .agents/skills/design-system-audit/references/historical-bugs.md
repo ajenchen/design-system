@@ -543,3 +543,47 @@ meta-patterns.md 每個 session 都讀;M23 / M32 / M36 / M37 第 2 欄裡有日�
 
 - **M37 代理例:「同一份內容重跑了幾次」拿 gate log 資料夾的名稱與序號來數**。第一波事後盤點:以資料夾名稱推估約 35 次是對同一份內容重跑,但無法以內容證實,其中至少 8 次確定**不是**重跑;以名稱推估的時間占比約 26%,單次 3–71 分鐘。要保證的性質是「同一份內容(`git write-tree` 的 TREE)、同一種模式、已經量過而且全綠」;拿來判斷的是「資料夾叫什麼、第幾號」;兩者在「修完再量」時分開 —— 新序號底下可能是新內容,也可能是同一份。修法:每次量測把 TREE 寫進紀錄,去重與「commit 之後內容沒變」都比 TREE(交接工具 gate 的 DEDUP-OF / tree-bound、wave-cost 的「同 TREE 同模式跑了不只一次」)。
 - **M32 第四題(「它在機器慢的時候還會綠嗎」)的估算版:拿單獨跑的耗時當多包同時跑時的預估**。單獨跑的基準(11-18 實測:治理套件測試 130 秒 / hook 測試 450 秒)不是那一步的常數,是「這台機器當下有多忙」的函數 —— 同一步 hook 測試在一次整串量測裡是 1082 秒(約 2.4 倍,占整串約 1400 秒的 77%)。預估要用同樣並行度下量到的數字;時限型的紅先看當下負載,高負載下的逾時先判儀器、低負載對同一份內容重跑仍紅才算產品紅(交接工具 gate 的 INSTRUMENT-SUSPECT)。同一天量具自己也犯了一次 M37:「滿載倍率」第一版被拿來當警示,量的是單次延遲而不是浪費 —— CPU 吃滿時每一步變慢是平均分攤、總完成量不變,真正的浪費是互搶到記憶體不夠、開始換頁,改看記憶體剩餘百分比(交接 `scripts/bin/wave-cost.py` 檔頭)。
+
+## 規格搬出的經過原文(2026-12-05 knowledge-prune,BL-192)
+
+`data-table.spec.md` 與 `sidebar.spec.md` 超過 foundational spec 的行數上限(`hooks/lib/_size_budget.sh`),兩支規格裡有日期的事件經過與量測對照組搬來這裡,下面是**逐字原文**(規則句、畫法與判準留在原處;原文的相對路徑改寫成從 repo 根起算、指向本檔的路徑改寫成段名,其餘未動)。
+
+### DataTable「五、Header vs Body 的視覺區隔」:選取欄漏線的「歷史怎麼走到這一步」
+
+本檔「M37 第十種形狀」段的「2026-09-24 一條 1px 的欄間線」條已收第一版 root cause 的更正與「我自己的三次」;規格多寫的是下面這一段。
+
+**歷史怎麼走到這一步**:選取欄原本有自己的 ad-hoc 規則
+(`[data-column-id="__select__"]:not(:last-child)` 加 border-right),2026-05-12 退役,
+註解寫的理由是「走 inlineEdit canonical」—— 但那句話從來沒有被驗證過:
+`dtCellGrid` 碰不到選取欄的 render 分支,`ResizeHandle` 也不會在系統欄渲染。
+**退役一條規則時說「改由某某接手」,卻沒有當場驗證某某真的作用得到那個對象** —— 同一族的判準見
+本檔「M37 第十種形狀」段的同一條。
+
+### Sidebar「行內動作的命中區 = 懸停底色」:兩次修正(2026-09-24)的量測與查證
+
+規格留規則句(命中區 = 懸停底色、外面沒有隱形帶;想放大命中區就放大可視形狀)、委派關係、API 破壞性變更與 user 核准;下面是規格裡「修正一」「修正二」兩小節的原文。
+
+**修正一:拿掉只在窄視窗生效的隱形外擴帶**
+
+先前這裡有一圈 `after:absolute after:-inset-2 after:md:hidden`,只在 `<md` 視窗生效、每邊 8px。2026-09-24 拿掉,理由是**量出來的**。對照組的作法是把那圈帶**原樣用 CSS 打回去**(`@media (max-width:767.98px)` + `::after{content:"";position:absolute;inset:-8px}`):
+
+實測環境:viewport **400px**(行動斷點,帶若還在就會生效),在頁面裡複製一份 `<li>` 造出相鄰第二列 ——實測兩列間距 **0.00px**(`SidebarMenu` 的 `<ul>` 沒有 `gap`),正是最擠的情況。
+
+| 量的東西 | 現況(帶已拿掉) | 對照組(帶原樣打回去) |
+|---|---|---|
+| `::after` 的 `content` | `none`(根本沒有這一層) | `""` |
+| 命中區 | 等於懸停底色 | **`36.5×32`** |
+| 鈕外緣 +4px,**上** | `menu-button`(自己這一列的列鈕) | **`menu-action` 自己的帶** |
+| 鈕外緣 +4px,**下** | `menu-button` | **第二列 `menu-action` 的帶** |
+| 鈕外緣 +4px,**左** | `menu-label`(列的文字) | **`menu-action` 自己的帶** |
+| 鈕外緣 +4px,**右** | `menu-button` | **`menu-action` 自己的帶** |
+| 第二列列鈕上緣 +2px 那一點打到誰 | `menu-button`(第二列的,正確) | **第二列 `menu-action` 的帶** |
+| 帶相對宿主 `<li>`(高 32,鈕置中) | — | 上、下各**越出 2px** |
+
+那圈帶同時踩了兩條:**越出宿主**、**蓋住別的可點目標** —— 它蓋掉的正是自己那一列的列鈕,以及緊貼在下方那一列的列鈕。同一個形狀在 `packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md`「遮擋與貼邊」段的「不外推」條(:42-43;2026-09-27 拆檔前為 `166e6614:packages/design-system/src/components/AgentPanel/agent-panel.spec.md:463-464`,「外推會生出隱形帶,搶走底下內容的點擊」)記過。拿掉之後兩個斷點的命中區才一致,不再「同一顆鈕在窄視窗偷偷變大」。
+
+**修正二:它們本來就不該是手刻的**
+
+查 git 才發現這兩顆是 **從 shadcn 改寫進來的手刻品**(shadcn 原版 `SidebarGroupAction` / `SidebarMenuAction` 就是 `aspect-square w-5` + `[&>svg]:size-4`:[sidebar.tsx#L429](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/sidebar.tsx#L429)、[#L564](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/sidebar.tsx#L564);2026-04-14 `4e53ff99`;`b7b34721` 只是搬進 npm workspace 的改名 —— 2026-10-27 更正原句「shadcn 原樣帶進來」),之後從未跟著本 DS 的行內動作 canonical 遷移。它們自己寫死 `aspect-square w-5` + `[&>svg]:size-4`,也就是 **16 圖示裝在 20 盒裡** —— 而 `inline-action.spec.md` 的尺寸表只有 16 圖示配 18 底色、20 圖示配 22 底色兩種組合,**20 兩種都不是**。更直接的證據是:**同一個檔案 `sidebar.tsx#SidebarGroupLabel` 的收合箭頭早就在消費 `ItemInlineActionButton`**,`SidebarMenuButton` 也早有 `inlineActions` / `inlineActionsSlot` 走 canonical —— 同一個元件裡兩套幾何並存。
+
+依 M23(DS 既有 canonical 優先於外部)與 M30(wrapper 必須繼承 primitive,不得平行宣告)改為委派。

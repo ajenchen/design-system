@@ -25,20 +25,20 @@ User 邏輯:
 
 **現存 P1 hooks 必審計**:
 - 既存 P1 WARN hooks 升 P0 + escape mechanism
-- 真不該機械強制(eg. taste / context-dependent design judgement) → 改 memory note 不寫 hook
+- 真不該機械強制(eg. taste / context-dependent design judgement) → 寫進 spec / rule / skill 的審查指引,不寫 hook(固定規則不放 memory:rule-placement.md Level 6)
 - 折衷:hook 偵測 → emit 警告但 exit 0 = 假裝 enforcement = 反 pattern
 
 ## Decision tree(寫 hook 前自問)
 
 1. **是 SSOT canonical 嗎?**(寫進 spec.md / 既定 token / structural rule)
    - YES → P0 BLOCKER + per-line escape comment 機制
-   - NO → 不該寫 hook,純 memory / spec.md 即可
+   - NO → 不該寫 hook,寫進 spec / rule / skill 即可
 2. **False positive 風險高嗎?**
    - YES → 設計更精準的 detection regex + per-line escape OR 改變 enforcement layer(eg. lint 不 hook)
    - NEVER → 改 P1 WARN(那等於宣告自己不重要)
 3. **Heuristic 不準?**
    - 換 deterministic detection(grep exact pattern / AST parse / generator output diff)
-   - 不能 deterministic → 改成 reviewer guidance memory,不上 hook
+   - 不能 deterministic → 改成 spec / rule / skill 的審查指引,不上 hook
 **例外(工具語意擋不了,2026-11-21)**:UserPromptSubmit 的 exit 2 擋的是 user 的輸入本身,所以這類 hook 不升 exit 2;要擋就放在 Stop 那一端(理由與例子見 `check_propose_without_benchmark.sh` 檔頭)。不算例外的兩種(理由各在該 hook 檔頭):PostToolUse 時檔已經寫入,exit 2 收不回這次寫入,但模型會把理由當錯誤讀到、接著要改 —— 仍照 P0 擋(`post_edit_dispatcher.sh`、`post_edit_contract_dispatcher.sh`);反膨脹預算 `check_file_size_budget.sh` 寫完超過硬上限而且變長就擋(另有檔案層級豁免),硬上限以下只提醒。
 
 ## Anchor(2026-05-27)

@@ -127,7 +127,7 @@ fi
 
 # ─ Validator A: NO-SAMPLE ─────────────────────────────────────────────────
 if grep -qE 'sample top [0-9]+|sampled top|subset|pick top [0-9]+|top hot|sampled components' "$FILE_PATH" 2>/dev/null; then
-  WARNINGS="${WARNINGS}\n  ❌ [A] NO-SAMPLE violation:report 含 sample subset keyword,違反 audit-full-sweep canonical(memory/feedback_audit_full_sweep_not_sample.md)"
+  WARNINGS="${WARNINGS}\n  ❌ [A] NO-SAMPLE violation:report 含 sample subset keyword,違反 audit-full-sweep canonical(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md「Sub-rule 1 — NO-SAMPLE 全盤掃」)"
 fi
 
 # ─ Validator B: dim coverage(2026-05-30 M2/M3 fix per laziness-hunt:原 regex `5[01]` 只到 dim 51,

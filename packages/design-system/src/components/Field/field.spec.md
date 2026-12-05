@@ -11,7 +11,7 @@ sizes: {}
 
 # Field 設計原則
 
-> **Foundational SSOT rationale**(2026-04-25 approved;當時寫的「cap 800」只列在舊開場檔的例外清單,那份清單已不存在,`check_file_size_budget.sh` 的 case 表也從沒列過本檔 —— 行數上限以該表為準,本檔走一般 spec 那一檔):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > 表單 layout container canonical。Input / NumberInput / Checkbox / RadioGroup / Switch / Select / Combobox / DatePicker 等 field controls 皆消費本 spec 的 `orientation` / `controlLayout` / context API(mode / disabled / required / invalid / id)/ 水平對齊公式。跨元件 pattern canonical,scope 本質 > 單一元件。
 
 ## 定位
@@ -67,7 +67,7 @@ Field 和 Field Controls（Input / NumberInput / DatePicker / Select / Combobox 
 Field 若需要次要 action（如「重設」「全選」「從範本帶入」），**唯一預留位置 = label 行最右端**（label 與 action 兩端對齊）：
 
 - 形式：超連結樣文字（link-like text），**字級與行高皆同 FieldLabel**（`text-body` 14px、同 label 的 leading）——同字級同行高即天然等高，這是「不增高」的機制核心（user 2026-08-05 確認）。
-- 硬約束：**不得增加 label 行高度**（避免 field 被撐高）。等高機制之外還需三個盒模型條件缺一不可：(1) **零垂直 padding、無固定高度盒**——禁用 DS `Button`（xs 也自帶 `h-field-xs` 固定盒 + 自身 leading，`button.tsx` xs variant），必須是純文字元素；(2) **單行 `whitespace-nowrap`**（換行即行盒 ×2）；(3) **不得用 padding 把盒子撐大**（padding 直接長高 label 行）；也**不得在文字外加一圈看不見的邊**——命中區恆等於可視／懸停回饋的形狀，超連結樣文字的目標就是那行文字本身（owner = `ds-canonical/references/hit-area-canonical.md`）。underline／focus ring 不佔佈局，無礙。**2026-09-24 更正**：原文寫「hit target 以 pseudo-element／負 margin 擴大，不得用 padding 滿足 a11y 觸控目標」——「滿足 a11y 觸控目標」這個依據已撤回（本 DS 以滑鼠指標的精度為前提，不拿觸控尺寸建議當依據），連帶那個外擴處方也不再成立；保留的只有「不得用 padding」這條不增高的機制。
+- 硬約束：**不得增加 label 行高度**（避免 field 被撐高）。等高機制之外還需三個盒模型條件缺一不可：(1) **零垂直 padding、無固定高度盒**——禁用 DS `Button`（xs 也自帶 `h-field-xs` 固定盒 + 自身 leading，`button.tsx` xs variant），必須是純文字元素；(2) **單行 `whitespace-nowrap`**（換行即行盒 ×2）；(3) **不得用 padding 把盒子撐大**（padding 直接長高 label 行）；也**不得在文字外加一圈看不見的邊**——命中區恆等於可視／懸停回饋的形狀，超連結樣文字的目標就是那行文字本身（owner = `ds-canonical/references/hit-area-canonical.md`）。underline／focus ring 不佔佈局，無礙。經過(2026-09-24 撤回原文的「a11y 觸控目標」依據與外擴處方)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - 此位置是 field 次要 action 的**專屬 slot**——禁止把次要 action 放在 control 下方、error 位置或 field 外圍（那些位置屬 description/error/表單層動作）。
 - 對齊世界級：Polaris TextField `labelAction`（https://polaris.shopify.com/components/selection-and-input/text-field 的「With label action」example；2026-08-05 WebFetch 驗證 prop 存在）。
 - 狀態：**2026-08-05 user 拍板記錄,0.1.0-beta.158 實作為 `<FieldLabelAction>`**(BL-016)。出處(M36):repo 裡沒有 08-05 的逐字原話,只有兩個 commit 的轉述 —— fa508776「Field spec 增補「Field 次要 action 的預留位置」canonical(user 2026-08-05 拍板,僅記錄不實作)」、2ec2f3fe「user 2026-08-05 確認:同字級+同行高即天然等高」;本段上面幾條就是那次記下的規則,實作照它們,不另加規則。仍然**不得**把次要 action 放到別的位置(anchor：PeoplePicker 多人 story 曾把 play() 測試用「重設協作者」按鈕誤植為 control 下方的產品 UI,2026-08-05 移除）。
@@ -91,7 +91,7 @@ Field 若需要次要 action（如「重設」「全選」「從範本帶入」�
 | 標籤行 | `[標籤(可換行)][動作(貼右端、不縮)]`,兩者 `items-start`、間距 `gap-x-3` | 兩端對齊;同「說明在左、計數在右端」那一行(`./field-controls.spec.md`「字數計數」,`field-count.tsx` `FieldDescriptionRow`)。長標籤換行時動作停在第一行右端,不另起一行(Polaris `LabelWrapper` 是 `flex-wrap: wrap`([Labelled.module.css](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Labelled/Labelled.module.css#L19-L23)),動作會掉到下一行 = 標籤行變高,違反上面的硬約束,不跟) |
 | 水平排 | 動作在標籤欄的右端(標籤欄 = 水平排的「label 行」);對齊公式(第一行中線對控件中線)照舊作用在整行上 | 「label 行最右端」逐字落地;`labelWidth` 不寫時標籤欄寬 = 標籤 + 12 + 動作 |
 | 不在 `<label>` 裡 | 有動作時 FieldLabel 拆成「外層 span + 內層 `<label>` 只包星號與文字」,動作是它的兄弟;點標籤行其他空白處照舊交給控件 | 同 `info` ⓘ 那一條(HTML 不准 `<label>` 含按鈕,`FieldLabel` 註解;2026-11-26 C8 (b)) |
-| 停用 | Field `disabled`(或 `mode="disabled"`)→ 動作跟著停用(停用色、不能按);也收自己的 `disabled`。**按了之後自己變停用**(「重設」把值改回預設)或握著焦點時 Field 被停用:焦點留在動作上(`aria-disabled` + 擋觸發,焦點離開後才換回原生停用;與 Button 同一份 `lib/focusable-disabled.ts`;2026-12-01 規格核對抓到修前掉到 `<body>`) | M24 停用優先;`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」 |
+| 停用 | Field `disabled`(或 `mode="disabled"`)→ 動作跟著停用(停用色、不能按);也收自己的 `disabled`。**按了之後自己變停用**(「重設」把值改回預設)或握著焦點時 Field 被停用:焦點留在動作上(`aria-disabled` + 擋觸發,焦點離開後才換回原生停用;與 Button 同一份 `lib/focusable-disabled.ts`) | M24 停用優先;`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」 |
 | 讀屏 | 名稱 = 按鈕上的字;`aria-describedby` 預設指向這個欄位的標籤,同一頁好幾個「重設」時聽得出是哪一欄 | WCAG 2.4.4「Link Purpose (In Context)」的「programmatically determined link context」 |
 | 沒有 FieldLabel | 不畫(開發模式 console 警告) | 沒有標籤行 = 沒有這個位置;Polaris `Labelled` 同樣只在有 `label` 時才畫 action:`const labelMarkup = label ? (`(`actionMarkup` 在它裡面,[來源](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Labelled/Labelled.tsx)) |
 | 唯讀 / 純顯示 | 照畫,不自動藏 —— 給不給由產品決定(它通常會改值,唯讀時通常不給) | Field 只管版面與狀態,不替產品決定要不要有動作(本檔「定位」) |
@@ -148,7 +148,7 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
 
 適用：寬螢幕 form、設定頁裡跟其他欄位並列的控件(一列一個開關的設定列不用 Field,用自帶標題的 Switch,見 `../Switch/switch.spec.md`「設定列 vs 水平 Field」)。
 
-Horizontal 模式下 label 的欄寬由 `labelWidth` prop 控制(數字 = px;也收任何 CSS length 字串,比例寬如 `"30%"` 只能用字串),預設 `auto` 由 label 內容撐開。值直接寫進 grid 的第一欄(2026-11-15 前經元件內變數 `--field-label-width` 轉一手:它只在 Field 自己的元素上設與讀,名字開頭卻跟共用刻度 `--field-*` 同一族,看起來像全系統的值 —— 稽核 P20,畫面不變)。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
+Horizontal 模式下 label 的欄寬由 `labelWidth` prop 控制(數字 = px;也收任何 CSS length 字串,比例寬如 `"30%"` 只能用字串),預設 `auto` 由 label 內容撐開。值直接寫進 grid 的第一欄。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
 
 **硬規則(2026-06-10 codify,user 確認)**:同一表單的多個 horizontal Field **必經 `FieldGroup labelWidth` 統一 label 寬**(單行 `labelWidth` 覆寫)——禁各自 `auto` 造成控件起點不對齊(錨例:field.principles 原違反自家 idiom,圖示控件參差)。機制詳 `./field-group.spec.md`「FieldGroup `labelWidth` cascade」段。
 
@@ -231,7 +231,7 @@ Field render 時迭代**全部** control child 的 `type.fieldLayout`,**任一**
 
 **第一行對齊責任**:Field 的 block control area **不加 paddingTop**(避免跟 RadioGroup 自帶 `py = calc((field-height - 1lh) / 2)` double)。需 label 對齊的 block primitive 自行保證第一行位置(RadioGroup/CheckboxGroup 自帶 ✓;FileDropzone/RichTextEditor 自管)。
 
-**已宣告 block**:`RadioGroup`、`CheckboxGroup`(checkbox-group.tsx:93)。新增 `FileDropzone` 等同模式加 `fieldLayout = 'block'`。
+**已宣告 block**:`RadioGroup`、`CheckboxGroup`(各自檔尾的 `fieldLayout = 'block'` 宣告)。新增 `FileDropzone` 等同模式加 `fieldLayout = 'block'`。
 
 ---
 
@@ -300,8 +300,8 @@ Field 未收到顯式 `size` 時，依序取 **顯式 prop → control 宣告的
 label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel info="說明文字">`。
 
 - **ⓘ = 公開元件 `InfoTooltip`**(`../InfoTooltip/info-tooltip.spec.md`,長相、游標、讀屏名稱、尺寸的規則與出處住那裡,本處不重述)。與 label 間距 `gap-1`(4px);標籤裡固定 16(`size="md"`:標籤字級固定 text-body,不隨欄位尺寸變)
-- **結構:ⓘ 不住在 `<label>` 裡**(2026-11-26,產品 canary 回報 C8 (b)):ⓘ 是 `<button>`,HTML 規定 `<label>` 不得含其他可被標籤的元素(WHATWG HTML「The label element」內容模型:https://html.spec.whatwg.org/multipage/forms.html#the-label-element);住在裡面時控件的讀屏名稱會把說明文字一起念進去。有 ⓘ 時外層改 `<span>` 帶同一組版面 class 與 `data-field-slot="label"`,`<label>`(id / for)只包星號 + 標籤文字,ⓘ 是它的兄弟(`field.tsx:500-512`、`field.tsx:531-551`)。外觀、間距、ⓘ 的滑過 / 聚焦行為不變;**點擊範圍也不變**:修前整個標籤列都是 `<label>`(直排時撐滿整列、橫排時是整個標籤欄),點文字右邊或文字與 ⓘ 之間的空白會交給控件 —— 拆開後外層把點在空白處的那一下轉成點 `<label>`,交給瀏覽器原生的 label 行為;點 `<label>` 本身照原生、點 ⓘ 是看說明,都不轉(`field.tsx:524-529`;範例 `field.stories.tsx`「標籤旁的說明圖示」的 play 逐一點 ⓘ / 空白 / 間隙 / 文字,量焦點與控件收到幾次 click —— 一下只交給控件一次,勾選類控件不會一下切兩次)。沒有 ⓘ 時仍是單一 `<label>`
-- **disabled 時整顆不渲染**(`field.tsx:507`)— info 是滑過／聚焦才浮出的補充說明,非類型身份 indicator,non-editable 隱藏
+- **結構:ⓘ 不住在 `<label>` 裡**(2026-11-26,產品 canary 回報 C8 (b)):ⓘ 是 `<button>`,HTML 規定 `<label>` 不得含其他可被標籤的元素(WHATWG HTML「The label element」內容模型:https://html.spec.whatwg.org/multipage/forms.html#the-label-element);住在裡面時控件的讀屏名稱會把說明文字一起念進去。有 ⓘ 時外層改 `<span>` 帶同一組版面 class 與 `data-field-slot="label"`,`<label>`(id / for)只包星號 + 標籤文字,ⓘ 是它的兄弟(`field.tsx` `FieldLabel` 的 `split` / `RootTag` / `TextTag` 與 `labelLine`)。外觀、間距、ⓘ 的滑過 / 聚焦行為不變;**點擊範圍也不變**:修前整個標籤列都是 `<label>`(直排時撐滿整列、橫排時是整個標籤欄),點文字右邊或文字與 ⓘ 之間的空白會交給控件 —— 拆開後外層把點在空白處的那一下轉成點 `<label>`,交給瀏覽器原生的 label 行為;點 `<label>` 本身照原生、點 ⓘ 是看說明,都不轉(`field.tsx` `FieldLabel` 的 `forwardBlankClick`;範例 `field.stories.tsx`「標籤旁的說明圖示」的 play 逐一點 ⓘ / 空白 / 間隙 / 文字,量焦點與控件收到幾次 click —— 一下只交給控件一次,勾選類控件不會一下切兩次)。沒有 ⓘ 時仍是單一 `<label>`
+- **disabled 時整顆不渲染**(`field.tsx` `FieldLabel` 的 `showInfo`)— info 是滑過／聚焦才浮出的補充說明,非類型身份 indicator,non-editable 隱藏
 - **FieldLabel 以外要放 ⓘ**(設定列標題、區塊標題旁):用 `InfoTooltip`。2026-11-27 前本條寫「不另做公開的說明圖示元件,在既有圖示槽位換成 info 圖示、掛 Tooltip」—— 公開零件做不出可聚焦又不上底色的 ⓘ,依 user 2026-11-27 決策頁第 8 題選「甲 公開說明圖示元件」改寫;設計定位與 C8 原話移到 `../InfoTooltip/info-tooltip.spec.md`「定位」。
 - 範例:`field.stories.tsx`「標籤旁的說明圖示」
 
@@ -318,9 +318,9 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 
 ### 產品自己寫的控件怎麼接 aria-*(2026-11-26)
 
-上面的「自動」只發生在 DS 控件身上:它們從 `field-context.ts` 讀 `useFieldContext()`,那支是 DS 內部用的,套件沒有匯出(`field.tsx:52-53`;`index.ts` 只匯出 `field` 與 `field-types`)。產品放進 Field 的自訂控件(自己畫的滑桿、評分條、色票格)要讀 Field 的狀態(四個 id、invalid / required / disabled / mode / size)時,用根出口公開的 `useFieldState()`,API 只住在上方「FieldContext」段(本檔 :211);不用 hook 時照下面手動接,不必讀 context:
+上面的「自動」只發生在 DS 控件身上:它們從 `field-context.ts` 讀 `useFieldContext()`,那支是 DS 內部用的,套件沒有匯出(`field.tsx` 檔頭註解「只 import 不 re-export」;`index.ts` 只匯出 `field` 與 `field-types`)。產品放進 Field 的自訂控件(自己畫的滑桿、評分條、色票格)要讀 Field 的狀態(四個 id、invalid / required / disabled / mode / size)時,用根出口公開的 `useFieldState()`,API 只住在上方「FieldContext」段;不用 hook 時照下面手動接,不必讀 context:
 
-1. **給 Field 一個 `id`**。Field 由它推出其餘三個 id,規則固定(`field.tsx:219-222`):標籤 `${id}-label`、說明 `${id}-description`、錯誤 `${id}-error`;`<FieldDescription>` / `<FieldError>` 沒傳 `id` 時就用這兩個(`field.tsx:648`、`:584`),傳了 `id` 則以傳入的為準。
+1. **給 Field 一個 `id`**。Field 由它推出其餘三個 id,規則固定(`field.tsx` `Field` 的 `labelId` / `descriptionId` / `errorId`):標籤 `${id}-label`、說明 `${id}-description`、錯誤 `${id}-error`;`<FieldDescription>` / `<FieldError>` 沒傳 `id` 時就用這兩個(兩者的 `id={idProp ?? ctx?.…Id}`),傳了 `id` 則以傳入的為準。
 2. **控件自己掛 aria-***:`id={id}`、`aria-labelledby="${id}-label"`(`<label for>` 只標得到原生可被標籤的元素,`role="slider"` 這類自訂元素要靠 `aria-labelledby`)、有說明時 `aria-describedby="${id}-description"`、有錯誤時 `aria-errormessage="${id}-error"` + `aria-invalid="true"`;`required` 時掛 `aria-required="true"`。沒有說明 / 錯誤時不要掛指向不存在元素的 id。
 3. **錯誤狀態跟同一個 `invalid` 走**:`<Field invalid>` 決定 FieldError 是否該出現,控件的 `aria-invalid` 用同一個值,兩者不會各說各話。
 
@@ -369,7 +369,7 @@ Button 的 height 與 `field-height` 共用同一組 token,放進 inline control
 | 是 | 否 |
 |---|---|
 | ✅ Upload(產生 file value) | ❌ 表單 submit / cancel(form action:跟在欄位後面,或放進浮層 / 面板的 footer) |
-| ✅ Picker opener(開對話框選 value) | ❌ 「重設此欄位」(欄位的次要 action:放到標籤行右端,見上方「Field 次要 action 的預留位置」;不是 control。2026-11-26 前這格寫「可放到 endAction 或 description 旁」,與該段「唯一預留位置 = label 行最右端」「禁止把次要 action 放在 control 下方」矛盾,已改;寫法 = `<FieldLabelAction>`(0.1.0-beta.158),見該段) |
+| ✅ Picker opener(開對話框選 value) | ❌ 「重設此欄位」(欄位的次要 action:放到標籤行右端,見上方「Field 次要 action 的預留位置」;不是 control。寫法 = `<FieldLabelAction>`(0.1.0-beta.158),見該段) |
 | ✅ Connect OAuth(產生 token value) | ❌ 頁面導覽、刪除整筆資料(page action) |
 
 **規則**:Button 是 control 時通常 inline(高度 = field-height);若是 block 類的「上傳區塊」(FileDropzone),則該元件本身宣告為 block primitive。
@@ -488,7 +488,7 @@ Field 內的資料輸入控件（Input / NumberInput / DatePicker / Select / Com
 - Tab — focus 移進內部 control(Input / Select / DatePicker 等)
 - Esc 取消編輯等行為由 control 本身或放置它的 host(如 DataTable cell)實作,**不在 Field**
 
-**Focus**:Field 家族的焦點指示 = **欄位邊框轉主色**(1px `focus-within:!border-primary`,error 態維持紅),**不畫**全域 2px 外描邊 —— 可打字時焦點在內部 input(插入點控件),關閉的觸發器是 wrapper 自己聚焦時亦同(`fieldWrapperStyles` 以 `focus-visible:outline-none` 抑制,@focus-suppress C);欄位自己的浮層開著時維持同一個指示,不看焦點在欄位還是浮層裡(上方「Field state machine SSOT」)。唯讀態長相同樣是 1px 邊框轉主色(唯讀的透明邊框轉成主色,不另畫外框),但**只在鍵盤聚焦時畫、滑鼠點不變**(2026-11-11 user「確認 polaris真的就是這樣的話那就照你建議」;落地與來源見 `field-controls.spec.md`「Focus 行為」readonly 段)。owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列。Field 不搶焦點,focus 由內部 control 自管。
+**Focus**:Field 家族的焦點指示 = **欄位邊框轉主色**(1px `focus-within:!border-primary`,error 態維持紅),**不畫**全域 2px 外描邊,編輯態**不分滑鼠鍵盤** —— 可打字時焦點在內部 input(插入點控件),關閉的觸發器是 wrapper 自己聚焦時亦同(`fieldWrapperStyles` 以 `focus-visible:outline-none` 抑制,@focus-suppress C);欄位自己的浮層開著時維持同一個指示,不看焦點在欄位還是浮層裡(上方「Field state machine SSOT」)。唯讀態長相同樣是 1px 邊框轉主色(唯讀的透明邊框轉成主色,不另畫外框),但**只在鍵盤聚焦時畫、滑鼠點不變**(2026-11-11 user「確認 polaris真的就是這樣的話那就照你建議」;落地與來源見 `field-controls.spec.md`「Focus 行為」readonly 段)。owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列。Field 不搶焦點,focus 由內部 control 自管。
 
 **SR 識別路徑**(由既有 aria 接線達成,見「FieldContext」與「驗證與 aria 屬性」段):focus 進 control 時 SR 可得完整資訊——label(`htmlFor`/`id` 連結)、required(control 的 `aria-required`)、invalid(`aria-invalid`)、description(`aria-describedby`)、error(`aria-errormessage`;`<FieldError role="alert">` 另在錯誤出現時即時播報)。required 星號本身 `aria-hidden`,SR 資訊來自 `aria-required` 非 `*` 字元。
 

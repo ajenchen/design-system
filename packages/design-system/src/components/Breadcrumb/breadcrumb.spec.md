@@ -4,7 +4,7 @@ family: composite
 variants: {}
 sizes:
   sm:
-    when: "Dialog / panel / drawer 內;text-body(14)+ icon 16,建議配 text-h4(20)title。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx:128-140)"
+    when: "Dialog / panel / drawer 內;text-body(14)+ icon 16,建議配 text-h4(20)title。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx)"
     world-class: ["Ant Design Breadcrumb"]
   md:
     when: "預設 — 一般頁面 header;text-body(14)+ icon 16,建議配 text-h3(24)title"
@@ -45,7 +45,7 @@ Breadcrumb 顯示「當前頁面在資訊階層中的位置」，同時提供快
 
 ## 何時不用
 
-下表是**預設建議**(沒有特別理由時這樣做),不是禁令;產品可依情境調整(user 2026-12-01)。
+下表是**預設建議**(沒有特別理由時這樣做),不是禁令;產品可依情境調整(user 2026-12-01 原話「然後認為不該限制的就不要禁止」,全文見待辦總帳 `governance/backlog/items.json` BL-160)。
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
@@ -193,7 +193,6 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 世界級對照:
 - **Material UI**:`maxItems=8` declarative auto-collapse(`maxItems = 8`,https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Breadcrumbs/Breadcrumbs.js#L90;no per-item width rule)
 - **Atlassian**:中段 ⋯ + dropdown(@atlaskit/breadcrumbs 17.8.6 新版在 `platform_dst_breadcrumbs-refresh` 旗標下,⋯ 用 `DropdownMenu`,https://cdn.jsdelivr.net/npm/@atlaskit/breadcrumbs@17.8.6/dist/es2019/components/internal/ellipsis-popup.js)
-- 原列的另外五家(點 ⋯ 展開 / 中段自動截斷)沒有一手來源,2026-11-16 撤回
 - Per-item width(flex-shrink hierarchy)無世界級 source 可考(**unverified**)— 本 DS 自有設計,依據詳上方「為何 flex-shrink hierarchy 不用 fixed max-width」
 
 ## Title-breadcrumb-end 同步 canonical(2026-05-10 新增)
@@ -246,6 +245,7 @@ ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節
 - `Tabs` — 切換平行 view 的導覽（不同層級的 problem，breadcrumb 是階層內，Tabs 是同層切換）
 - `Button variant="link"` — 一般文字連結按鈕
 - `Sidebar` — 主導覽（breadcrumb 用來補 sidebar 之外的「當前位置」資訊）
+- 本檔修訂沿革(2026-11-16 撤回的五家對照)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## A11y 預設
 

@@ -321,7 +321,7 @@ const MORE_DAY_ORDER = ['大會週', '場地布置(場館排定)', '來賓報到
 // roomWidth = 情境「月曆右邊留出空位」時 Calendar 根元素的寬 —— 1280 寬的視窗裡,最右一欄的事件右側留得下詳情(寬 = calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX;前提在量測時現算,不成立 = 儀器失效)
 const DETAIL_SIDE = { gap: 8, edge: 8, roomWidth: 720, eventId: 'd3' }
 
-// 規格值(calendar.spec.md「間距」與 header-canonical.spec.md:68);1 號的字是規格寫的 zh-TW 例子
+// 規格值(calendar.spec.md「間距」等,逐值出處見下列;原本的 toolbar 48 / 56 出自 header-canonical.spec.md「3. Vertical rhythm」B 家族,工具列不再是 ChromeHeader 後已拿掉);1 號的字是規格寫的 zh-TW 例子
 // 格最小高 61 = 上內距 4 + 日期框 24 + 4 + 一列 24 + 下內距 4 + 格線 1(格子 border-box,底線在格高裡;calendar.spec.md「每一週等高」)
 // moreListRows = 「+N」清單完整看得到幾列(半列原則的 N,calendar.spec.md「「+N」清單浮層」高度與捲動;刻意不 import 元件常數)
 // line = 格線 1(Tailwind `border` 預設寬;週數欄寬「4 + 框 + 4 + 格線」的格線,calendar.spec.md「間距」週數欄寬列)
@@ -2672,7 +2672,7 @@ const BLOCKS = {
         `標題列高 ${fmtPx(g.headerH)}(規格 上 ${g.tight} + 一行標題 ${g.titleLine} + 下 ${g.loose})、底線 ${g.headerLine}(規格 0)、標題字 ${g.titleFont}px(規格 16)、` +
         `詳情裡 loose ${g.loose}(版面間距大檔 24)、× 高 ${fmtPx(g.dismissH)}(頁面 sm 欄位高 ${g.smOut})`)
       // DT-center(2026-11-27 user「這個變大的標題會與右邊的操作項目垂直置中嗎？」→「1. 照你建議」):標題中線 = 標題列每一顆鈕(⋯ / ×)的中線
-      // (按鈕佔位 = 標題那一行的高 24,overlay-chrome-sizing.spec.md:191「slot = 標題那一行的高」)
+      // (按鈕佔位 = 標題那一行的高 24,overlay-chrome-sizing.spec.md「可編輯標題的標題列」「slot = 標題那一行的高」)
       const offMid = g.buttonMids.filter((m) => !near(m, g.titleMid))
       check(`DT-center${tag}`, g.buttonMids.length >= 1 && offMid.length === 0,
         `標題中線 ${fmtPx(g.titleMid)};標題列 ${g.buttonMids.length} 顆鈕中線 ${g.buttonMids.map(fmtPx).join(' / ')}(規格:全部 = 標題中線)`)

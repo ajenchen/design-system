@@ -1,6 +1,6 @@
 # AgentLogo 設計原則(AgentPanel 家族附屬資產;獨立 SSOT)
 
-> **本 spec 是 AgentPanel 家族標誌的獨立 SSOT**(2026-09-27 從 `agent-panel.spec.md`「AgentLogo(標誌;附屬資產)」節整段抽出,避免單一 spec 過長(674 行 > 500 硬上限,待辦總帳 N19);內容零改動,只加本檔頭與檔尾指標)。品牌色階常數 `AGENT_BRAND`、動畫的值(循環「起 / 收」兩條曲線 = `agent-panel-logo.tsx` 的 `SWELL` / `SETTLE`;2026-11-15 前叫 `--motion-easing-swell` / `--motion-easing-settle` 兩顆 token,已收回元件)與動畫總表仍住 `./agent-panel.spec.md`「動畫的值」;程式碼對應 `agent-panel-logo.tsx`,機械閘 `scripts/agent-logo-continuity-invariant.mjs` / `scripts/agent-logo-brand-scale-invariant.mjs`。
+> **本 spec 是 AgentPanel 家族標誌的獨立 SSOT**(2026-09-27 從 `agent-panel.spec.md`「AgentLogo(標誌;附屬資產)」節整段抽出,避免單一 spec 過長(674 行 > 500 硬上限,待辦總帳 N19);內容零改動,只加本檔頭與檔尾指標)。品牌色階常數 `AGENT_BRAND`、動畫的值(循環「起 / 收」兩條曲線 = `agent-panel-logo.tsx` 的 `SWELL` / `SETTLE`)與動畫總表仍住 `./agent-panel.spec.md`「動畫的值」;程式碼對應 `agent-panel-logo.tsx`,機械閘 `scripts/agent-logo-continuity-invariant.mjs` / `scripts/agent-logo-brand-scale-invariant.mjs`。
 >
 > **Layout Family**:同 `agent-panel.spec.md`(self-contained 容器家族);標誌是 SVG 資產,無 row / pill / field anatomy,本檔不另立 family。
 
@@ -8,8 +8,8 @@
 
 - 造型=user 提供黃金比例莫比烏斯 SVG 定稿(內橢圓長短軸比 φ、軸角 121.717°);
   產品用尺寸 16-48(展示 story 放大到 72 以便逐格檢視動畫,不是新的產品級距);**所有尺寸同一造型**(4 層:面 + 底面陰影 + 面 + 提亮;2026-09-02 user 拍板:
-  形狀規則、不設簡化檔;原「≤24 自動簡化」與 `detail` prop 已移除)。
-- 一息 3 秒家族(文字微光 2s 另計);緩動=swell(吸/起)/ settle(呼/收)/ exit(加速起步)token 值。
+  形狀規則、不設簡化檔)。
+- 一息 3 秒家族(文字微光 2s 另計);緩動=swell(吸/起)/ settle(呼/收)/ exit(加速起步);swell / settle 是本家族自己的值(見檔頭),exit 是共用 token `--motion-easing-exit`。
 - **呼吸包絡(招喚與思考共用)**:0 靜 → **35% 吸頂**(脹 1.07、白疊層 14%)→ **85% 回落到底** →
   **85–100% 靜止空拍**;呼出去的波 0–35% 貼邊聚亮 → 35% 離體 → **90% 散盡**(比本體多 0.15s 餘韻)。
   依據:靜息呼吸 12–20 次/分 → 一息 3–5s([NCBI StatPearls](https://www.ncbi.nlm.nih.gov/books/NBK537306/));
@@ -36,7 +36,7 @@
     → 等速 **720°/s(0.5s/圈 = 一息/6)**,linear,**持續到離開思考,一直思考就不停**;離開思考 →
     **減速段**:從當下角度以 exit 曲線的時間鏡像 (0,0,0.7,1) 續轉最小 ≥252° 且落回正位 0° 的角度
     (時長 Δ/(ω·0.7) ∈ 0.50–1.21s,交接速度連續、停定即正位),**停定即接靜止、不淡入**(見「轉場」)。
-    轉速依據(2026-09-04 修訂;取代 2026-09-02 版):比較對象一律取**出貨值**、逐檔讀第一手原始碼,
+    轉速依據:比較對象一律取**出貨值**、逐檔讀第一手原始碼,
     由快到慢 —— [Chakra v2 0.45s](https://github.com/chakra-ui/chakra-ui/blob/a1005f7f129f225058e7616c52e580b6cf8dcfdc/packages/components/src/spinner/spinner.tsx#L68)、
     [Carbon 690ms](https://github.com/carbon-design-system/carbon/blob/f577d3573ab87b97fb774a3482402ffed375aa1b/packages/styles/scss/components/loading/_animation.scss#L13)、
     [Bootstrap .75s](https://github.com/twbs/bootstrap/blob/349bdb50b8ab6782248c1b296443087cd7222ead/scss/_variables.scss#L1695)、
@@ -47,15 +47,12 @@
     [VS Code 1.5s](https://github.com/microsoft/vscode/blob/a8bc471020764fc8af333710c1435da768d9aa53/src/vs/base/browser/ui/codicons/codicon/codicon-modifiers.css#L23)、
     [Material 3 ≈1568ms](https://github.com/material-components/material-web/blob/c6e9a66360b1fdac82970dfa5e168a9817b89a93/progress/internal/_circular-progress.scss#L47)
     (單層等速旋轉的常數是 `$linear-rotate-duration: calc($arc-duration * 360 / 306)` = 1333 × 360 / 306 ≈ 1568ms;
-    `#L43` 的 `$arc-duration: 1333ms` 是弧長形變週期、不是轉速 —— 2026-09-05 更正,2026-09-02 版原本寫對,
-    Material 因此移到「由快到慢」最慢端)。
+    `#L43` 的 `$arc-duration: 1333ms` 是弧長形變週期、不是轉速)。
     取 **0.5s/圈**:落在最快檔 0.45–0.69s 之內,不是自創的更快值;唯一更快的出貨值 0.45s 只多 11% 速度,
     卻讓「一息 = N 圈」斷掉(3 ÷ 0.45 = 6.67),故不取。實心雙緞帶比細弧線更吃轉速,取最快檔而非中性帶。
     **閃爍**:造型無 C2 對稱(洞心繞轉軸轉 180° 不落回自身)→ 整圈才重複一次 = 2.0 Hz,低於
     [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) 的 3 次/秒;
     且 24px 全圖僅 576 px²,遠低於其面積門檻 341×256 = 87,296 px²。
-    (2026-09-02 版曾以「600ms = urgent/frantic」定上限,來源是一篇 Jetpack Compose 教學、無研究方法,
-    且被誤記為「實測」;2026-09-04 撤除該引用,改以出貨值定範圍。)
     加速未完即離開 → 等加速段結束再減速;<1 影格直接切。+**負空間形變耦合轉速**(起步 0.25s 洞
     橢圓→正圓、同 exit 曲線,轉到最快時洞正好圓;等速持圓;減速段正圓→橢圓、同 DECEL 曲線與時長,停定 0°
     時洞正好回定稿形。2026-09-02 user 問負空間形變「我認為這個很適合用在速度很快的時候,目前是這樣定義的嗎？」→ 由 6s 呼吸圓化改為速度耦合:形狀說速度、
@@ -79,6 +76,8 @@
   減速段的色場基底亦設為當下角度,否則起跑前一影格會閃回 0°。**減動作**:
   互動觸發必可停(WCAG 2.3.3);常駐 loop 全停(嚴於條文),一律回靜止、淡入亦停。
 - 多實例安全:漸層/遮罩 id 以 useId 唯一化。
+
+本檔修訂沿革(兩條緩動 2026-11-15 前的 token 名、移除的簡化檔、轉速依據 2026-09-02 → 09-05 的更正與撤除的引用)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

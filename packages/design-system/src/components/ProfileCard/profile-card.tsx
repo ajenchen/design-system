@@ -344,7 +344,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
         </div>
 
         {/* ── BODY(可捲動,v12 status-conditional 2026-05-14):status + fields ──
-            **v12 rule**(per user 拍板「不應該顯示『狀態沒有被設定』,production 每 user 一定有
+            **v12 rule**(記為 user 拍板的轉述,原話查無 = AI 推導「不應該顯示『狀態沒有被設定』,production 每 user 一定有
             presence state,undefined 頂多是 loading transient 還沒讀到」):status undefined →
             隱藏整 status badge + status message block(loading 期間 skip),禁 render「Status not
             set」這種 placeholder(語義錯,user presence 不會「沒設定」)。**ProfileCard-specific 不外推

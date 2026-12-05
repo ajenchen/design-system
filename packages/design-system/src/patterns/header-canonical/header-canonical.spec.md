@@ -30,7 +30,7 @@ benchmark:
 **何時不用(when NOT to use)— 最常見誤判**:
 - ❌ **chrome 與 overlay 搞混**:看 surface 本身是常駐 chrome 還是浮層,不看視覺像不像。**邊界案例**:Sidebar 內彈出的 flyout / popover header = **overlay → SurfaceHeader**,不因為它長在 sidebar 裡就當 chrome。
 - ❌ 純內容區小標題(section heading)→ 用 typography(`text-h6` 等),不是 header primitive
-- ❌ **Dialog / 浮層內 pane 的標題只是內容第一行**(如 detail dialog 右欄 metadata 欄的「General info」)→ 走 typography,不消費 header primitive。pane 的標題**分開判兩題**:**① 有沒有 ×** —— × 關的是它所在的那個容器;所在區域不能單獨關掉的標頭沒有 ×(理由與出處住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」的「沒有 ×」;可獨立收起的 pane 如 FileViewer InfoPanel 用 `<ChromeHeader>` 帶 ×;對話框裡能單獨關的並排面板用 `DialogPaneHeader closable`,右側操作與 × 之間的分隔線由 DS 畫)。**② 要不要標頭元件** —— 看內容:有作用於這一區的操作、或下面要分頁 → 可以用標頭(對話框兩欄的右欄用 `DialogPaneHeader`,沒有 ×,`../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」);只有標題(包括資料欄 / metadata 欄那種標題只是內容第一行的)→ 文字標題就夠,純 typography,間距跟著 layoutSpace 原則走(不 flush、無 border-b、隨內容捲動)—— 理由是這一區只有標題要放(資料欄的標題就是內容第一行),不是因為不能關【② 的判準:AI 推導,協調者 2026-11-27 整理】。舊判準「這個 pane 能不能自己被關掉」只回答 ①,2026-07 那版拿它回答 ②(不能關 → 不用標頭元件),是去脈絡【舊判準:AI 歸納;2026-07-08 WM 對齊題組「pane header」,原話未留存(2026-11-27 查證:workspace `docs/2026-07-08-ds-alignment-handoff.md:18` 只把「pane header」列為待拍板題、:42-48 落地清單沒有這題結論;本條 2026-07-14 9b7234bd 才寫進本檔,之前標的「2026-07-08 user 拍板 codify」查無原話,已撤)。兩題分開的理由(user 2026-11-27 問句逐字與對照)住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」的「沒有 ×」】。反例先例:DatePicker TimePickerSidePanel 同層級 caption 不消費 header primitive(date-picker.spec.md「TimePickerSidePanel header 下方無 divider」段)。外部對照:Carbon SidePanel(https://github.com/carbon-design-system/ibm-products/blob/main/packages/ibm-products-styles/src/components/SidePanel/_side-panel.scss)/ Material side sheet(https://github.com/material-components/material-components-android/blob/master/docs/components/SideSheet.md)皆「有 close affordance 才有正式 header + divider」(兩家講的是可關閉的側欄,對應 ①)。**本條管的範圍**:標題只是內容第一行的資料欄 / metadata 欄 —— 原情境是工作項詳情對話框右邊的屬性欄「General info」,標題就是內容第一行(`governance/planning/2026-07-10-dialog-split-body-proposal.md:83`)。設定對話框「左導覽 + 右內容」的右欄(帶動作或分頁時)本來就不在本條範圍:① 右欄不能單獨關掉 → 沒有 ×;② 可以用 `DialogPaneHeader`(與 DialogHeader 同一個 SurfaceHeader;放了就照本 spec;不放時照 `../overlay-surface/overlay-surface.spec.md`「左導覽 + 右內容」寫法 (b) 走文字)。依據:user 2026-11-27 回 H 批決策卡 H24a,逐字「確保左邊是 sidebar 右邊有按照 layout space 設計原則即可，若右邊有用到 header也是確保有維持header設計原則即可」【判讀:協調者 2026-11-27 依 H24a 字面:右欄用了標頭就照標頭原則 → 右欄可以用標頭】。
+- ❌ **Dialog / 浮層內 pane 的標題只是內容第一行**(如 detail dialog 右欄 metadata 欄的「General info」)→ 走 typography,不消費 header primitive。pane 的標題**分開判兩題**:**① 有沒有 ×** —— × 關的是它所在的那個容器;所在區域不能單獨關掉的標頭沒有 ×(理由與出處住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」的「沒有 ×」;可獨立收起的 pane 如 FileViewer InfoPanel 用 `<ChromeHeader>` 帶 ×;對話框裡能單獨關的並排面板用 `DialogPaneHeader closable`,右側操作與 × 之間的分隔線由 DS 畫)。**② 要不要標頭元件** —— 看內容:有作用於這一區的操作、或下面要分頁 → 可以用標頭(對話框兩欄的右欄用 `DialogPaneHeader`,沒有 ×,`../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」);只有標題(包括資料欄 / metadata 欄那種標題只是內容第一行的)→ 文字標題就夠,純 typography,間距跟著 layoutSpace 原則走(不 flush、無 border-b、隨內容捲動)—— 理由是這一區只有標題要放(資料欄的標題就是內容第一行),不是因為不能關【② 的判準:AI 推導,協調者 2026-11-27 整理】。舊判準只回答 ①,2026-07 那版拿它回答 ② 是去脈絡(舊判準原文與 2026-11-27 查證撤回紀錄 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)【兩題分開的理由(user 2026-11-27 問句逐字與對照)住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」的「沒有 ×」】。反例先例:DatePicker TimePickerSidePanel 同層級 caption 不消費 header primitive(date-picker.spec.md「TimePickerSidePanel header 下方無 divider」段)。外部對照:Carbon SidePanel(https://github.com/carbon-design-system/ibm-products/blob/main/packages/ibm-products-styles/src/components/SidePanel/_side-panel.scss)/ Material side sheet(https://github.com/material-components/material-components-android/blob/master/docs/components/SideSheet.md)皆「有 close affordance 才有正式 header + divider」(兩家講的是可關閉的側欄,對應 ①)。**本條管的範圍**:標題只是內容第一行的資料欄 / metadata 欄 —— 原情境是工作項詳情對話框右邊的屬性欄「General info」,標題就是內容第一行(`governance/planning/2026-07-10-dialog-split-body-proposal.md:83`)。設定對話框「左導覽 + 右內容」的右欄(帶動作或分頁時)本來就不在本條範圍:① 右欄不能單獨關掉 → 沒有 ×;② 可以用 `DialogPaneHeader`(與 DialogHeader 同一個 SurfaceHeader;放了就照本 spec;不放時照 `../overlay-surface/overlay-surface.spec.md`「左導覽 + 右內容」寫法 (b) 走文字)。依據:user 2026-11-27 回 H 批決策卡 H24a,逐字「確保左邊是 sidebar 右邊有按照 layout space 設計原則即可，若右邊有用到 header也是確保有維持header設計原則即可」【判讀:協調者 2026-11-27 依 H24a 字面:右欄用了標頭就照標頭原則 → 右欄可以用標頭】。
 - ❌ 列表 row / menu item → 走 `item-anatomy`,不是 header
 - ❌ **頁面內不可關閉的有框區塊**(設定卡、資訊區塊)的標題 → 不是 header primitive:標題由消費者用 typography(同上「內容區小標題」)+ token + item anatomy 自組,DS 不提供 Card 或區塊標頭元件(user 2026-11-26 原話:「這個由消費者自己定義了吧？反正我們都提供 token跟 item anatomy的設計原則了，應該就是依照那些去延伸就夠了吧？？？」;同一方向的先例見 `components/AppShell/app-shell.spec.md`「Main 內塞什麼」段 user 2026-11-06 原話)。手刻浮層標頭的閘(下方「機械防呆」)不擋這種標頭:直接寫在 `rounded-md` + `border` 區塊最上方、而且不在 Dialog / Sheet / Popover / HoverCard 等浮層裡;放進浮層裡就照擋(判法認得出的浮層限同一檔:直接寫在浮層底下,或寫成同檔的元件 / 變數再放進浮層;區塊元件在別的檔被放進浮層不在判法內)
 
@@ -43,9 +43,9 @@ benchmark:
 | Family | 實作 | Consumer | Spec home |
 |---|---|---|---|
 | **A. Padding-based**(overlay)| `py-[var(--layout-space-tight)]` + `data-unbounded` slot trick;高度由內容決定但對齊 `--chrome-header-height` | DialogHeader / SheetHeader / PopoverHeader / 未來 Drawer | `patterns/overlay-surface/overlay-surface.spec.md`(L1 SSOT)+ 本 spec(cross-family canonical) |
-| **B. Fixed-height**(chrome)| `h-[var(--chrome-header-height)]` + `items-center`,剛性高度 | SidebarHeader / FileViewer Toolbar / FileViewer InfoPanel / Page top bar(Calendar 工具列 2026-11-27 移到格子區的框外、改成一列 sm 控件,同表格上方的工具列,不再是這一家;`../../components/Calendar/calendar.spec.md`「外殼」「工具列」) | `tokens/uiSize/uiSize.spec.md` L242(`Fixed-height` 段)+ 本 spec(cross-family canonical) |
+| **B. Fixed-height**(chrome)| `h-[var(--chrome-header-height)]` + `items-center`,剛性高度 | SidebarHeader / FileViewer Toolbar / FileViewer InfoPanel / Page top bar(Calendar 工具列 2026-11-27 移到格子區的框外、改成一列 sm 控件,同表格上方的工具列,不再是這一家;`../../components/Calendar/calendar.spec.md`「外殼」「工具列」) | `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」的「2 種 pattern 對照」Fixed-height 列 + 本 spec(cross-family canonical) |
 
-**為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav)— 剛性高度給 layout 預測性。兩 pattern 並存(對齊 `tokens/uiSize/uiSize.spec.md` L240-260「Padding-based vs Fixed-h decision tree」)。
+**為什麼兩家族?** 因 overlay 標題區可能附小標 / 說明(Dialog / Sheet 標題 + 說明、決策卡小標 + 題目)— 剛性高度會切掉。Chrome 家族 永遠 single-row(toolbar / nav)— 剛性高度給 layout 預測性。兩 pattern 並存(對齊 `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」的「Decision tree(必走)」)。
 
 ---
 
@@ -53,7 +53,7 @@ benchmark:
 
 ### 1. Border-bottom
 
-- **Token**:`border-b border-divider`(1px / `--divider`,`semantic.css`;`--divider-color` 這個名字從不存在,2026-07-10 hunt 判 STALE、2026-09-29 改正)
+- **Token**:`border-b border-divider`(1px / `--divider`,`semantic.css`;舊稿誤寫的變數名與改正經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **Default**:有 border(分區效果)
 - **Auto-suppress when tabsSlot**:見下「tabsSlot 連動」段
 
@@ -85,7 +85,7 @@ benchmark:
 
 **程式表達**(local pattern token,對齊 `data-table.css` 既有 local-token 先例):
 - CSS:`--chrome-header-avatar-size: 1.5rem`(`header-canonical.css`)— 供 SidebarHeader 收合對齊公式消費
-- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADER_AVATAR_PX = 24`(`chrome-header-avatar.ts`,`@internal`、不經 pattern index 對外匯出;Avatar API `size: number | 'fill'` 不接 CSS var)。CSS 值與這個常數由 `scripts/token-twin-invariant.mjs` 機器鎖住相等(2026-11-15 起;之前 AccountMenu 與範例各寫字面值 24、只靠註解同步 —— 稽核 P03)。產品端(含 `apps/template`)仍寫字面值 `size={24}`:要給產品一個名字讀,是對外 API 命名,待定(BL-028)
+- JS 端:設計系統內部讀程式對照常數 `CHROME_HEADER_AVATAR_PX = 24`(`chrome-header-avatar.ts`,`@internal`、不經 pattern index 對外匯出;Avatar API `size: number | 'fill'` 不接 CSS var)。CSS 值與這個常數由 `scripts/token-twin-invariant.mjs` 機器鎖住相等(2026-11-15 起;之前的做法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。產品端(含 `apps/template`)仍寫字面值 `size={24}`:要給產品一個名字讀,是對外 API 命名,待定(BL-028)
 
 **Consumer rule**:
 - 在 chrome header 內放 avatar → **必用 raw `<Avatar size={24}>`**,**禁用 `<ItemAvatar>`**(會誤啟動 row anatomy lookup)
@@ -93,7 +93,7 @@ benchmark:
 - WorkspaceBrand demo 即此 pattern 的 reference implementation(`components/AppShell/_demo-helpers.tsx:WorkspaceBrand`)
 - **帳號入口(account entry)同規則**:primary-header globalHeader 右側的個人設定 avatar 也用 raw `<Avatar size={24}>`(reference:`components/AccountMenu/account-menu.tsx`,2026-07-30 F9 升 public 元件;demo wrapper 在 `_demo-helpers.tsx`)。放置 / 開帳號選單 / 邊距對稱 canonical 見 `../../components/AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」段。
 
-**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx` 兩處讀它;前兩者相等由 `scripts/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的字面值 `size={24}` + `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx:95`,L93 是 `export const AVATAR_SIZE = {` 宣告開頭)必同 24px 值。改 spec canonical 時 grep `--chrome-header-avatar-size` + `chrome header avatar canonical` keyword 找全 sync 點。
+**Sync invariant**:`--chrome-header-avatar-size` CSS 值 + `CHROME_HEADER_AVATAR_PX`(WorkspaceBrand `_demo-helpers.tsx` + AccountMenu `components/AccountMenu/account-menu.tsx` 兩處讀它;前兩者相等由 `scripts/token-twin-invariant.mjs` 擋)+ 產品範本 `apps/template` 的字面值 `size={24}` + `AVATAR_SIZE.inline.md = 24`(`item-anatomy.tsx` 的 `export const AVATAR_SIZE`)必同 24px 值。改 spec canonical 時 grep `--chrome-header-avatar-size` + `chrome header avatar canonical` keyword 找全 sync 點。
 
 ### 5. Title typography
 
@@ -111,10 +111,7 @@ benchmark:
 | **Nested chrome header**(parent 已是 chrome region:SidebarHeader / AsideHeader / FileViewer InfoPanel)| **transparent**(不傳 bg className,繼承 parent)| Sidebar / Aside 自身已 `bg-surface`,header 再畫 = 同色疊加(理論透明)但給 dark mode 半透明變體留 drift 風險 | `<ChromeHeader>`(無 bg className)|
 | **Overlay header**(Dialog / Sheet / Popover)| **transparent** | Overlay 自身 `bg-surface-raised`,header 透明繼承 | `<SurfaceHeader>`(SurfaceHeader 內無 bg) |
 
-**反 pattern 錨例**(2026-05-20 修正):
-- `app-shell.tsx`(2026-05-20 當時第 268 行)aside built-in header `bg-surface` 疊在 aside `bg-surface`(規則 6 nested case 違反)→ 撤回
-- `_demo-helpers.tsx`(當時第 131 行)PageHeader 自刻 `<header>` + `bg-surface` → migrate 消費 ChromeHeader + 保 `bg-surface`(top-level 合法)
-- `sidebar.stories.tsx`(當時第 113 行)Sidebar IconCollapse demo 自刻 header + `bg-surface` → 後續一併 migrate(同 PageHeader 路徑)
+**反 pattern 錨例**(2026-05-20 修正的三處:aside 內建 header 疊色、PageHeader / IconCollapse demo 自刻 header)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ### 7. Element contract(實作層,2026-05-20)
 
@@ -124,7 +121,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 
 ## tabsSlot 連動(本 SSOT 最核心契約)
 
-當 header 帶 Tabs 時,**6 條 lockstep 規則**。Tabs 進 header 只有一條路:`tabsSlot`(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader);把 `<Tabs>` / `<TabsList>` 寫進 header 的 children 由 hook `_header_with_tabs_border.sh` 擋。原本另有 `withTabs` 布林(只抑制 border-b、Tabs 由 consumer 自己排),它寫下的理由只有相容,DS 與 WM 都沒有單獨用它 —— 2026-11-16 移除(`../../../ds-canonical/references/props-naming.md`「相容政策」;登記在變更帳本 `../../../ds-changes.json`)。
+當 header 帶 Tabs 時,**6 條 lockstep 規則**。Tabs 進 header 只有一條路:`tabsSlot`(ChromeHeader / SurfaceHeader,以及繼承它們的 SidebarHeader / DialogHeader / SheetHeader);把 `<Tabs>` / `<TabsList>` 寫進 header 的 children 由 hook `_header_with_tabs_border.sh` 擋。舊的 `withTabs` 布林 2026-11-16 移除(`../../../ds-canonical/references/props-naming.md`「相容政策」;登記在變更帳本 `../../../ds-changes.json`;移除理由原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### Rule W1:Border ownership = semantic vs paint 拆分
 
@@ -132,7 +129,7 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 - 沒給 `tabsSlot` → header 自畫(`border-b border-divider`)
 - 給了 `tabsSlot` → header **auto-suppress 自己的 paint**,**TabsList 自身的 `border-b border-divider` 接管實際 paint**(視覺同一條線;`tabs.tsx#TABS_LIST_BASE` 用 `border-divider` neutral-4,同 Dialog/Sheet/Popover/Sidebar header)。scroll / menu 溢出模式由 Tabs 改在捲動遮罩外畫同色的一條(`tabs.tsx#TabsOverflowBaseline`,2026-11-17;遮罩會連 TabsList border 一起淡掉),paint owner 仍在 Tabs,理由見 `tabs.spec.md`「TabsList 容器寬度」
 
-**這不是 reject user 直覺**(「border 該由 header 自己畫」)— 而是把「誰負責這條線存在」和「誰實際 paint」拆開。User 直覺 = semantic ownership 正確;DS 實作 = 有 tabsSlot 時 delegate paint 給 TabsList,因為 tabs selected underline 是「從 1px gray border 長出 2px primary」設計 idiom(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」;2026-11-29 由行號改成段名 —— 行號會隨 tabs.spec.md 增修漂移),paint owner 不在 tabs 會讓 underline 失去 base line。
+**這不是 reject user 直覺**(「border 該由 header 自己畫」)— 而是把「誰負責這條線存在」和「誰實際 paint」拆開。User 直覺 = semantic ownership 正確;DS 實作 = 有 tabsSlot 時 delegate paint 給 TabsList,因為 tabs selected underline 是「從 1px gray border 長出 2px primary」設計 idiom(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」),paint owner 不在 tabs 會讓 underline 失去 base line。
 
 **世界級對照**:
 - GitHub Primer PageHeader verbatim:「`hasBorder` defaults true,**but border NOT rendered if Navigation child contains UnderlineNav**;UnderlineNav itself provides bottom border」(`primer.style/components/page-header/react`)
@@ -150,18 +147,11 @@ ChromeHeader 內部用 `<header>` element(非 `<div>`)。HTML5 spec 允許 secti
 ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自動 **column mode**:
 - Row 1:children(title + close X / actions)— 跟 single-row 模式同 padding,但 border-b 撤掉
 - Row 2:tabsSlot 包在 `<div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>`(= `[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]`,`chrome-header.tsx` 單一 SSOT const;wrapper 本身**不** inset,只用 CSS arbitrary variant 對契約元素注入內 padding)
-  - **選取契約 = `data-tabs-inset` attribute(v5,2026-11-29)**:Tabs 在「要吃容器內距」的那一層自標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`):**none 模式(沒有尾端插槽)= `role=tablist` 元素**(灰線是它的 border、要跨滿,內距只把分頁推進來);**scroll / menu 模式與有尾端插槽時 = 分頁列最外層**(灰線 `TabsOverflowBaseline` 那一層)—— 內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線 absolute 貼 padding box 照樣跨滿到 header 邊。wrapper 用 descendant selector,不依賴 DOM 深度(beta.86 overlay 包裹層教訓,見下 v1-v5 歷史)。`role=tablist` 元素仍自標 `data-slot="tabs-list"`(對齊 shadcn v4 tabs.tsx `data-slot` idiom,https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx;閘與量測讀它),只是不再當注入對象
+  - **選取契約 = `data-tabs-inset` attribute(v5,2026-11-29)**:Tabs 在「要吃容器內距」的那一層自標 `data-tabs-inset`(`tabs.tsx` `TABS_INSET_ATTR`):**none 模式(沒有尾端插槽)= `role=tablist` 元素**(灰線是它的 border、要跨滿,內距只把分頁推進來);**scroll / menu 模式與有尾端插槽時 = 分頁列最外層**(灰線 `TabsOverflowBaseline` 那一層)—— 內距落在捲動區、⌄、尾端插槽、左右箭頭**外面**,灰線 absolute 貼 padding box 照樣跨滿到 header 邊。wrapper 用 descendant selector,不依賴 DOM 深度(beta.86 overlay 包裹層教訓;v1–v5 歷史錨 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。`role=tablist` 元素仍自標 `data-slot="tabs-list"`(對齊 shadcn v4 tabs.tsx `data-slot` idiom,https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tabs.tsx;閘與量測讀它),只是不再當注入對象
   - **溢出模式的幾何 = 獨立使用的幾何**(v5)【AI 推導】:⌄ / 尾端插槽 / 右箭頭右緣離 header 邊一份 loose;捲動區停在內容邊(捲到底時分頁字不切在 header 邊上);最後一個分頁的字到 ⌄ = 一份 loose(`tabs.spec.md`「尾端插槽」幾何表);第一個分頁的字對齊 header content row(本條)。閘:`scripts/header-tabs-slot-invariants.mjs` W2-溢出(標準與寬鬆密度,對照組把內距搬回 tablist 必紅)
   - **TabsList 全 dialog 寬 = TabsList 自帶,wrapper 不注入寬度**:none 模式 `w-full`(tabs.tsx 自帶)→ 自身 `border-b border-divider` 延展全 dialog 寬 = W1 視覺一條線;scroll / menu 模式 `min-w-full`(border 列隨溢出內容成長;blanket `w-full` 會把 border 截在可視寬 → **禁**由 wrapper 注入寬度)—— 溢出模式這條 border 只留透明列,看得到的灰線是 Tabs 畫在捲動遮罩外、橫跨整列的那一條(2026-11-17,`tabs.spec.md`「TabsList 容器寬度」)
   - **padding-x = px-loose**(none 模式在 TabsList 內、溢出模式在分頁列外層)→ triggers 從 px-loose 內邊起,對齊 header content row(W2 alignment 達成;三種 overflow 模式同享)
   - Selected trigger 2px primary 真 overlay 1px gray 線(`tabs.spec.md`「Underline 與 TabsList border 的視覺關係」;溢出模式蓋在遮罩外那一條之上)
-
-**v1/v2/v3 反 pattern**(歷史錨):
-- v1(2026-05-18 initial):wrapper 加 `border-b border-divider` + TabsList 自身 `border-b border-border` 共存 → 雙線(色不同 + 1px box gap)
-- v2(2026-05-18 mid):wrapper px-loose + TabsList w-full inside → border 只跨 dialog - 2×px-loose(沒到 dialog 邊)
-- v3(2026-05-18):wrapper 不 inset,TabsList 自己 padding inset triggers + 全 dialog 寬 border ✓ — 但選取機制 = `[&>[role=tablist]]` direct-child **結構**選擇器,綁死 tablist 深度
-- v4(2026-07-30 regression fix):beta.86 Tabs inlineAction axe 正規修(fc2a3a5c)給 TabsList 包 `<div class="relative">` overlay 層 → v3 direct-child 選擇器全滅、px-loose 靜默消失(W2 regression);且 scroll / menu 模式 tablist 深度本就 >1,v3 從未命中。改 `data-slot="tabs-list"` attribute contract + descendant selector — 顯式契約免疫 DOM 重構,三種 overflow 模式齊套;寬度改由 TabsList 各模式自帶(w-full / min-w-full),wrapper 不再注入 ✓ —— 但溢出模式的 tablist 在捲動區**裡面**,內距跟著內容捲走、套不到 ⌄ / 尾端插槽(實量 420px 面板:⌄ 右緣 = header 右緣、捲動容器比 header 左緣還外面 4px、捲到底第一個字切在 header 邊上、最後一個字到 ⌄ 32)
-- v5(本,2026-11-29):注入對象改 `data-tabs-inset`,由 Tabs 標在「要吃內距的那一層」(none = tablist;溢出 / 尾端插槽 = 捲動區外的分頁列)✓。user 原話(問句):「這張圖看起來不太對吧？為何 tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？ssot是怎樣？是否有漂移？」
 
 **W2 spec 註**:原 W2「TabsList 不設左右 padding,繼承 parent header padding」描述假設 ChromeHeader single-row 模式;**column mode 下實作機制改為 CSS arbitrary variant 對 `[data-tabs-inset]` 注入 padding**(不是 by-inheritance 從 wrapper;none 模式落在 TabsList 內,溢出模式與有尾端插槽時落在捲動區外的分頁列,見上方「選取契約」)。Selected primary overlay full-width gray 共識(GitHub Primer UnderlineNav [UnderlineTabbedInterface.module.css#L12-L14](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L12-L14) / Ant Design line type [tabs/style/index.ts#L420-L430](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L420-L430) / Mantine default [Tabs.module.css#L160-L172](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/Tabs/Tabs.module.css#L160-L172))需要 TabsList 自畫 full-width border。
 
@@ -205,15 +195,13 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 
 **Token alignment 強連動**:`--tab-height-lg` md=48 / lg=56 與 `--chrome-header-height` md=48 / lg=56 **像素完全相等**(`--chrome-header-height` 是共用刻度,住 `tokens/uiSize/uiSize.css`;`--tab-height-lg` 是 Tabs 的值,2026-11-11 起住 `components/Tabs/tabs.css`;兩顆住處的唯一登記在 `tokens/token-registry.json`;`globals.css` 只是 aggregator,不定義此 token)— 這是「lg tabs 取代 chrome header」的 SSOT linkage 鐵證。
 
-**Enforcement = CSS alias,一個住處**(2026-11-15 改;稽核 P04 / B6;【AI 推導 2026-11-15】依 `tokens/token-system.spec.md` 規則 2「同一個值只有一個住處」做的工程修正,user 沒有逐字決定過這一改,值逐格不變):`components/Tabs/tabs.css`「衍生值」段寫一行 `--tab-height-lg: var(--chrome-header-height)`,宣告在 `:root` 與每個換密度的元素上(`[data-density]` / `[data-ui-size]` / `[data-layout-space]`),每一層用該處的標頭高重算 —— 改標頭高,lg 分頁自動跟著,不再有「只改一邊」這回事。**舊做法與它的理由**:2026-05-17 起是「保留兩份字面值 + hook assert 相等」,理由是「`--tab-height-*` 是 component-size scope、`--chrome-header-height` 是 app-chrome scope,alias 會把兩個不同 scope 綁死」;但兩顆的三段選擇器(`:root` / `[data-ui-size="lg"], [data-density="lg"]:not([data-ui-size])` / 對應的 md 鎖回段)**完全相同**,切換時機本來就一樣,這個理由跟程式對不上(稽核 B6);相等也只靠寫檔當下的 hook 守,CI 不檢查真實檔案。**機制**:`chrome_header_dispatcher.sh` → `lib/_tab_lg_chrome_header_equal.sh` 認得這一行 alias(相等由構造保證,只再驗標頭高三段完整);有人寫回字面值時照舊逐段比對、不等就擋;區塊換密度時的實際值由 `scripts/test-density-subtree-token-parity.mjs` 在瀏覽器實算。
+**Enforcement = CSS alias,一個住處**(2026-11-15 改;稽核 P04 / B6;【AI 推導 2026-11-15】依 `tokens/token-system.spec.md` 規則 2「同一個值只有一個住處」做的工程修正,user 沒有逐字決定過這一改,值逐格不變):`components/Tabs/tabs.css`「衍生值」段寫一行 `--tab-height-lg: var(--chrome-header-height)`,宣告在 `:root` 與每個換密度的元素上(`[data-density]` / `[data-ui-size]` / `[data-layout-space]`),每一層用該處的標頭高重算 —— 改標頭高,lg 分頁自動跟著,不再有「只改一邊」這回事(2026-05-17 起「兩份字面值 + hook assert」的舊做法與它為何不成立 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。**機制**:`chrome_header_dispatcher.sh` → `lib/_tab_lg_chrome_header_equal.sh` 認得這一行 alias(相等由構造保證,只再驗標頭高三段完整);有人寫回字面值時照舊逐段比對、不等就擋;區塊換密度時的實際值由 `scripts/test-density-subtree-token-parity.mjs` 在瀏覽器實算。
 
 ### Rule W4:Tabs row 與 header content row 為 flush stack(無 negative margin)
 
 **規則**:有 tabs 的 header,header content row(title + actions)在上 / tabs row 在下,中間 **gap = 0**,直接疊。
 
-**Rationale**:negative margin chain 會破 M25「Layered chain invariant 必整鏈 forward」— 任何 ancestor 改動 padding/height 都會讓 negative margin 視覺漂移。改用 flush stack(`<div className="flex flex-col">`)— 兩 row 各自管自己 vertical rhythm,zero coupling。
-
-**理由**:flush stack(無 negative margin)—— tabs 列直接接在標題區下方,底線由 tabs 列自己畫,兩者之間不用負邊距硬湊。
+**Rationale**:negative margin chain 會破 M25「Layered chain invariant 必整鏈 forward」— 任何 ancestor 改動 padding/height 都會讓 negative margin 視覺漂移。改用 flush stack(`<div className="flex flex-col">`)— tabs 列直接接在標題區下方、底線由 tabs 列自己畫,兩 row 各自管自己 vertical rhythm,zero coupling。
 
 ### Rule W5:md tabs size 為 future tier,目前無 use case
 
@@ -224,7 +212,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 - 獨立 chrome-replacement tabs → tabs lg(W3 已 cover)
 - 中間階梯(md=40)無清楚場景 — 多家世界級 DS(Material / MUI / Primer / Polaris)只有 1 個 default size(無 sm/md/lg 階梯)= sweet spot 只需 2 tier <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
 
-**保留 md(user 2026-11-17 決定)**:Tabs `size="md"` 與 `--tab-height-md` 都保留,spec 明寫 future tier。依據:user 2026-11-17 對決策頁 r10 第 6 題②的留言(逐字,貼在「乙 保留」那一列):「我認為要保留，md有可能會用在主內容區內吧？」—— user 決定保留;用途 user 提到可能用在主內容區(問句,未定),所以本檔不把「主內容區」寫成 md 的定案用途,新 consumer 要用 md 仍先諮詢 DS owner(上方「規則」)。2026-11-16 以前寫的理由「避免 breaking change 與 stories 維護成本」已撤:前半是相容,0.x 下不成立(`../../../ds-canonical/references/props-naming.md`「相容政策」),後半不是設計理由。
+**保留 md(user 2026-11-17 決定)**:Tabs `size="md"` 與 `--tab-height-md` 都保留,spec 明寫 future tier。依據:user 2026-11-17 對決策頁 r10 第 6 題②的留言(逐字,貼在「乙 保留」那一列):「我認為要保留，md有可能會用在主內容區內吧？」—— user 決定保留;用途 user 提到可能用在主內容區(問句,未定),所以本檔不把「主內容區」寫成 md 的定案用途,新 consumer 要用 md 仍先諮詢 DS owner(上方「規則」)。(2026-11-16 以前的保留理由與撤回原因 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
 ### Rule W6:Default tabs size 為 sm(已 land)
 
@@ -243,7 +231,7 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 兩家族連動 token 清單(各 token 標注實際消費者;非全部兩家族交集):
 - `--chrome-header-height`(`uiSize.css`:`:root` 預設、寬鬆密度覆寫、鎖回標準密度三段)— B 家族 tsx 直接消費(chrome-header.tsx);A 家族不直接消費,靠 padding 算式對齊(24 + 2×tight = 48;等式由 overlay-surface.tsx anatomy 註解 + `lib/_tab_lg_chrome_header_equal.sh` W3 assert 守)
 - `--layout-space-loose`(兩家族 px)/ `--layout-space-tight`(僅 A 家族 py;B 家族 fixed-height 無 py)
-- `--divider`(semantic.css:333;兩家族經 `border-divider` utility 消費)
+- `--divider`(semantic.css;兩家族經 `border-divider` utility 消費)
 - `--tab-height-sm`(`components/Tabs/tabs.css`:預設 + 寬鬆密度覆寫 + 鎖回標準密度三段)/ `--tab-height-lg`(同檔「衍生值」段 `var(--chrome-header-height)`,2026-11-15 起)
 - `--field-height-sm`(button sm 透過 button family 連動)
 
@@ -266,8 +254,8 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 ```tsx
 <ChromeHeader
   tabsSlot?: ReactNode            // Tabs row(column mode + W1-W6 lockstep,2026-05-18 ship);給了就撤自身 border-b、由 TabsList 畫線
-  // withTabs 已移除(2026-11-16):只抑制 border-b 的布林,理由只有相容(props-naming.md「相容政策」)
-  // lockDensity 已移除(2026-11-14,AI 建議;user 沒說過要拿掉)。理由:它只在標題列上設 data-density="lg",只鎖標題列會跟下面內容左緣不對齊(標準密度頁面差 8px,FileViewer 圖二教訓)→ 要鎖密度就鎖整塊(density.spec.md Anti-patterns「把 density/layout-space lock 設在 header primitive」)
+  // withTabs 已移除(2026-11-16):見上方「tabsSlot 連動」開頭
+  // lockDensity 已移除(2026-11-14,AI 建議;user 沒說過要拿掉):理由見下方「不開」段(標準密度頁面差 8px,FileViewer 圖二教訓)
   leadingRail?: ReactNode         // 2026-05-21 ship per AppShell primary-header globalHeader:固定 width=sidebar-width-icon 的左 rail,內 justify-center 排列(toggle/logo 跟 sidebar 收合 icon center x 對齊)。
 >
   {children}
@@ -321,8 +309,8 @@ ChromeHeader / SurfaceHeader 新增 `tabsSlot?: ReactNode` prop。提供時自�
 ## 跨元件參考
 
 - `patterns/overlay-surface/overlay-surface.spec.md` — A 家族 SurfaceHeader / SurfaceBody / SurfaceFooter SSOT
-- `tokens/uiSize/uiSize.spec.md` L160-289 — `--chrome-header-height` token canonical + Padding-based vs Fixed-h decision tree
-- `components/Tabs/tabs.spec.md` L122-138(size 階梯)+ L185-247(border 視覺契約)
+- `tokens/uiSize/uiSize.spec.md`「Chrome Header Height」段(含「Chrome header 選型 canonical」)— `--chrome-header-height` token canonical + Padding-based vs Fixed-h decision tree
+- `components/Tabs/tabs.spec.md`「Size」(size 階梯)+「Underline 與 TabsList border 的視覺關係」「出現在 Dialog / Sidebar / 任何 header」(border 視覺契約)
 - `components/Button/button.spec.md` — size="sm" close X / inline action canonical
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)

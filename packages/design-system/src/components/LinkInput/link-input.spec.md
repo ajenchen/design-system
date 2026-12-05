@@ -21,7 +21,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 
 ## Controlled-only rationale(Dim 26)
 
-本元件採 **controlled-only**:`value` + `onChange`,不支援 `defaultValue` uncontrolled fallback(value pair V1)。對齊 Field 家族 canonical(Combobox / DatePicker / TimePicker / SelectMenu 同,rationale 見各 spec 同名段);LinkInput 內部另有「連結顯示 ↔ 編輯中」狀態與 `value` 雙向 sync,dual-mode 會引入 race condition。未來要改 dual-mode 需 `useControllableState` helper,屬 major API 擴充。
+本元件採 **controlled-only**:`value` + `onChange`,不支援 `defaultValue` uncontrolled fallback(value pair V1)。對齊 Field 家族 canonical(Combobox / DatePicker / TimePicker / SelectMenu 同;家族共同理由只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」);LinkInput 內部另有「連結顯示 ↔ 編輯中」狀態與 `value` 雙向 sync,dual-mode 會引入 race condition。未來要改 dual-mode 需 `useControllableState` helper,屬 major API 擴充。
 
 **Layout Family**：本元件是 `components/Field/field-controls.spec.md` 所擁有的 **Family 4（Field control layout）** 消費者。結構繼承其 `fieldWrapperStyles + [startIcon?] [<editable>] [endAction?]` 規格,視覺對齊 Family 1（Menu item）讓 SelectMenu trigger + options 連續一致。
 
@@ -51,11 +51,11 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 
 有合法 URL 且未在編輯中時：
 - value 以 `text-primary` 藍色顯示，hover 加底線，點擊開啟連結
-- **連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行(所有模式;由連結自己保證,`link-input.tsx` `renderLinkAnchor` 的 `inline-block max-w-full align-top`,不靠外層排版;2026-10-13 前是 `block`,待辦總帳 Q3a)。**點擊範圍 = 框裡 Pencil 以外全部**(2026-11-06 原地改寫,依據 user 2026-11-06 原話「照①乙②b」,回覆決策頁 n8;user 10-29 原則原話「…框內非按鈕或是連結的地方到底點擊後該觸發什麼 我認為應該是最常被用的功能 然後link input類的東西應該是開啟連結」):
-  - **能不能編輯都一樣**:框裡不是按鈕的地方(網址文字、右側空白、內距)點了都開連結 —— 編輯模式的連結狀態(外殼含看得見的 1px 邊框)、readonly、view(有沒有 `viewEditAction` 都一樣;裸 view 是那一行)、DataTable 網址格(整格)。滑過整框就出網址底線 + 手形:**滑過有變化的範圍 = 點擊範圍**(`../../../ds-canonical/references/hit-area-canonical.md`「懸停回饋 ≡ 命中區」);編輯模式外框滑過變深是 Field 家族共用外觀,照留(變色的地方都點得開);DataTable 網址格同一條:**能編輯**的格滑過出淺框(`../Field/field.spec.md` L4,意思 = 這格可以編輯),**不能編輯**的不出(同 readonly)(2026-11-10 user「表格跟輸入框難道不應該是類似的邏輯嗎？…這樣不是跟輸入框一致？」;11-06 – 11-10 表格有連結的格一律不出)。做法 = 延伸連結:連結自己的 `::before` 鋪滿最近的定位祖先(`renderLinkAnchor` 的 `stretch` + `data-link-stretch`;框是 `relative`,表格由 `linkHitAreaFromHost` 交給格;用 ::before 讓文字那一層照樹的順序畫在上面,不另開 z 值),所以中鍵 / Ctrl+點 / 右鍵選單都是真的連結(Bootstrap `.stretched-link` 同一招,它用 ::after:https://github.com/twbs/bootstrap/blob/v5.3.3/scss/helpers/_stretched-link.scss#L1-L15)。表格試算表模式沒選中的格第一下仍只選格(`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」第 1 條)
+- **連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行(所有模式;由連結自己保證,`link-input.tsx` `renderLinkAnchor` 的 `inline-block max-w-full align-top`,不靠外層排版)。**點擊範圍 = 框裡 Pencil 以外全部**(2026-11-06 原地改寫,依據 user 2026-11-06 原話「照①乙②b」,回覆決策頁 n8;user 10-29 原則原話「…框內非按鈕或是連結的地方到底點擊後該觸發什麼 我認為應該是最常被用的功能 然後link input類的東西應該是開啟連結」):
+  - **能不能編輯都一樣**:框裡不是按鈕的地方(網址文字、右側空白、內距)點了都開連結 —— 編輯模式的連結狀態(外殼含看得見的 1px 邊框)、readonly、view(有沒有 `viewEditAction` 都一樣;裸 view 是那一行)、DataTable 網址格(整格)。滑過整框就出網址底線 + 手形:**滑過有變化的範圍 = 點擊範圍**(`../../../ds-canonical/references/hit-area-canonical.md`「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」);編輯模式外框滑過變深是 Field 家族共用外觀,照留(變色的地方都點得開);DataTable 網址格同一條:**能編輯**的格滑過出淺框(`../Field/field.spec.md` L4,意思 = 這格可以編輯),**不能編輯**的不出(同 readonly)(2026-11-10 user「表格跟輸入框難道不應該是類似的邏輯嗎？…這樣不是跟輸入框一致？」)。做法 = 延伸連結:連結自己的 `::before` 鋪滿最近的定位祖先(`renderLinkAnchor` 的 `stretch` + `data-link-stretch`;框是 `relative`,表格由 `linkHitAreaFromHost` 交給格;用 ::before 讓文字那一層照樹的順序畫在上面,不另開 z 值),所以中鍵 / Ctrl+點 / 右鍵選單都是真的連結(Bootstrap `.stretched-link` 同一招,它用 ::after:https://github.com/twbs/bootstrap/blob/v5.3.3/scss/helpers/_stretched-link.scss#L1-L15)。表格試算表模式沒選中的格第一下仍只選格(`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」第 1 條)
   - **能編輯的地方,Pencil = 滑鼠唯一的編輯入口**(下一條);鍵盤照「A11y 預設」段,不變
   - **沒有合法網址就沒有連結可開**:編輯模式空值 / 不合法 = 直接是輸入框(「Input 狀態」),點框 = 打字;DataTable 可編輯的網址格空值 / 不是網址 = 照其他可編輯格(滑過淺框、點格進編輯);readonly / view 的空值與一般文字沒有反應。同一條 user 原則推得:框裡沒有連結時,最常用的就是填網址【AI 推導】
-- 右側 Pencil inline action 觸發編輯模式,是能編輯的地方唯一的滑鼠編輯入口(畫在延伸區上面)。演進:2026-09-26 – 11-06 是「點外框裡其他地方 = 按 Pencil」(user 2026-09-26 要 AI 先研究世界級網址欄的做法、確認沒有分歧再照建議做 —— 原話逐字見 `governance/planning/2026-09-25-interaction-and-hover-remediation.md`「其餘建議」條;之後 AI 照研究做;那份研究的「一手來源沒有一家從空白處開連結」說得太滿,11-03 n8 研究更正),11-06 改成上一條
+- 右側 Pencil inline action 觸發編輯模式,是能編輯的地方唯一的滑鼠編輯入口(畫在延伸區上面)
 - 在框裡按下後拖動 = 拖連結(瀏覽器原生),不開連結、不進編輯
 - 點擊 value 是開啟連結，不是編輯——這是 LinkInput 與 Input 的核心互動差異;「value」= 框裡 Pencil 以外的地方
 
@@ -84,14 +84,14 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 
 1. **blur 時驗證**——使用者離開 field 時才檢查格式
 2. **開始打字時清除 error**——輸入任一字元即移除錯誤狀態(Escape 還原原值亦清除);單純重新 focus 不清除
-3. **Enter 提交**——結算草稿(等同離開 field 的驗證):合法 → 提交、切回連結狀態,焦點給鉛筆;網址無效 → 紅框、**焦點留在輸入框**;清空 → 清值、留在輸入框。2026-10-01 前 Enter 走 `blur()`,網址無效 / 清空時焦點掉到 `<body>`(實測);同日第一版在 keydown 當下同步聚焦鉛筆又沒 preventDefault,同一下 Enter 的 keypress 落到鉛筆上把編輯重開 —— 現改走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault),焦點在 commit 之後、只在真的掉了才搬
+3. **Enter 提交**——結算草稿(等同離開 field 的驗證):合法 → 提交、切回連結狀態,焦點給鉛筆;網址無效 → 紅框、**焦點留在輸入框**;清空 → 清值、留在輸入框。走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開),焦點在 commit 之後、只在真的掉了才搬
 4. **Escape 取消編輯**——回復原值，不觸發驗證;焦點給鉛筆(同 `../InlineEdit/inline-edit.spec.md`「退出 edit 態(focus 分流)」)。**正在編輯、或有打了還沒存的字,是焦點所在控件自己的一層**(2026-10-01;`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):放在 Dialog / Sheet 裡第一下 Esc 只取消、浮層不關,第二下才關;它是同一個 `<input>` 上比 consumer 自己接的 `onKeyDown` 更內層的一層 —— 先收它,consumer 的 Esc 下一下才輪到(表單引擎目前接不上 LinkInput,見下段)
 
 **不在 `useFormValidation` `getInputProps` 的 v1 支援清單**(`../Field/form-validation.spec.md` v1 邊界 (a),2026-10-01 實測):連結狀態不渲 `<input>`,`getInputProps` 帶的 `name` / 歸屬標記 / Esc 層 / handler 到不了 —— 連結狀態下改過的值按 Esc 不回復(表單那一層輪不到),規則 8 也找不到帶 name 的元素;從輸入狀態被表單回復成合法網址時輸入框卸載、焦點掉到對話框殼。要接上得先定它在連結狀態的欄位語意(待辦總帳 N85)。
 
 ### 錯誤說明
 
-2026-11-22 起(user 11-22 確認頁題 1 留言「第一題可以照你建議，看哪種最SSOT且完整」= AI 建議丙:元件自帶預設說明 + 使用端可換字 + 驗證結果回呼)。`../Field/form-validation.spec.md`「驗證分層」把 URL 格式驗證歸 Field 元件自身、錯誤以「紅框 + error message」呈現,「A11y 預設」要紅框之外必有文字(WCAG 1.4.1 / 3.3.1);修前 LinkInput 自己驗出不合法時只有紅框,使用端也拿不到不合法的草稿(只在合法時呼叫 `onChange`),想寫字也寫不了。
+2026-11-22 起(user 11-22 確認頁題 1 留言「第一題可以照你建議，看哪種最SSOT且完整」= AI 建議丙:元件自帶預設說明 + 使用端可換字 + 驗證結果回呼)。`../Field/form-validation.spec.md`「驗證分層」把 URL 格式驗證歸 Field 元件自身、錯誤以「紅框 + error message」呈現,「A11y 預設」要紅框之外必有文字(WCAG 1.4.1 / 3.3.1)。
 
 - **何時出現**:LinkInput 自己驗出不合法時(上方第 1、3 點:離開欄位 / Enter 結算出來的),框下一行;外面存進來、本身不是網址的值也一樣,沒離開過欄位就不驗、不出這行(第 1 點;`../Field/form-validation.spec.md`「驗證時機」規則 1–2)。開始打字、按清除 ×、Esc 還原原值時跟紅框一起消失(第 2 點)。只看 LinkInput 自己的驗證:使用端給的 `error` / `<Field invalid>` 不會讓這行出現(那是使用端的錯,字由使用端給,也由使用端清:打字與按清除 × 都送出 `input` 事件,接 `onInput` 當下清掉 —— `../Field/form-validation.spec.md` 規則 5;見「可清除」「按下」)。表格格(`naked`)不畫,格的錯誤由表格顯示(`../DataTable/data-table.spec.md` cellErrors)
 - **字**:預設「請輸入網址,例如 acme.com」(句型照 DS 既有的「請輸入…」;例子用沒寫 `https://` 的寫法,因為沒寫協定也收 —— 下方 URL 格式要求)。`errorText` 換字(全站換語言用 I18nProvider `link-input.errorText`;欄位用途比「網址」具體時,例「請貼上會議邀請裡的連結」);只能換、不能關,空字串 = 預設那句
@@ -107,7 +107,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 
 - **何時出現**:只在編輯模式的**打字狀態**(上方「Input 狀態」:正在編輯、無值、網址不合法)、**框裡有字**時,輸入框右側出現清除 ×;空白的框沒有。網址不合法、框裡有字時也有 —— 一鍵清掉重打。**連結狀態不變**:沒有 ×,右側照舊只有 Pencil;readonly / disabled / view 沒有
 - **長相**:Field 家族共用的那一顆(`../Field/field-clear-button.tsx` FieldClearButton = `ItemInlineAction` X,`../../patterns/element-anatomy/inline-action.spec.md`「Real case 表」clear X 列),名稱「清除網址」(「清除 + 清掉的是什麼」,同「清除日期」「清除時間」);右緣內距照 `../Field/field-controls.spec.md`「右側元素」
-- **按下**:清掉打的字(草稿)與紅框,**焦點留在輸入框**;**不**當場提交、不呼叫 `onChange`。**按下會送出 `input` 事件,跟原生輸入框清空一樣**(2026-11-22 起):按 × 是開始編輯,跟打字同一個事件 —— 使用端接的 `onInput` 收得到,自己給的錯(`<Field invalid>` + `<FieldError>`、表單層的錯)照 `../Field/form-validation.spec.md` 規則 5 當下清掉,不另開 prop(範例:展示頁「儲存時查出的錯」)。2026-11-22 前按 × 只清元件自己的草稿與紅框、不送事件,使用端給的錯一直留到結算
+- **按下**:清掉打的字(草稿)與紅框,**焦點留在輸入框**;**不**當場提交、不呼叫 `onChange`。**按下會送出 `input` 事件,跟原生輸入框清空一樣**(2026-11-22 起):按 × 是開始編輯,跟打字同一個事件 —— 使用端接的 `onInput` 收得到,自己給的錯(`<Field invalid>` + `<FieldError>`、表單層的錯)照 `../Field/form-validation.spec.md` 規則 5 當下清掉,不另開 prop(範例:展示頁「儲存時查出的錯」)
 - **之後照既有規則結算**(上方「驗證」):離開欄位或 Enter —— 空白 = 清值(`onChange('')`)、合法 = 提交、不合法 = 紅框;Esc = 還原原值(打字狀態的 Esc 層照舊,見「驗證」4)
 - **焦點**:
   - 滑鼠:輸入框握著焦點時按 ×,焦點不動(擋 mousedown 預設、click 照常;`../../lib/pointer-press.ts` `keepFocusOnPointerPress`,Select / Combobox 欄位內搜尋框同一支);焦點本來不在欄位裡時,按完放進輸入框 —— 草稿已經跟值不同,得有一次離開才會結算
@@ -137,7 +137,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 
 2026-11-27 起。依據 user 2026-11-27 DS 對話原話(逐字):「連結的那個問題就只是，值要可以在同樣的 layout（一般值加上 icon的那種 layout） 下加上前綴 icon,然後值包括icon都是可以被點擊的連結,所以 icon 也要一起變藍色，這個東西很合理吧？應該完全沒有任何違背 ds ssot的地方吧？」(協調者回答合理、不衝突)。
 
-- **它是值的一部分,不是欄位的提示**:跟 `../Field/field-controls.spec.md`「startIcon」(提示欄位用途、`fg-muted`、不屬於 value)不同,這裡是「代表 value 的 icon」(同檔「Icon 色彩原則」:與值同色)—— 所以不叫 `startIcon`。名字 `icon` 與 `label` 一對(值的顯示字 / 值的圖示),同 `../Select/select.tsx` `SelectOption` 的 `label` / `icon`;表格網址欄用 `meta.linkIcon`(同 `meta.linkLabel`,`../DataTable/column-types.ts`)。圖示由使用端依值傳入,**DS 不依網址自動判類型**(`../Field/field-controls.spec.md`「LinkInput 沒有類型身份 indicator」仍成立)
+- **它是值的一部分,不是欄位的提示**:跟 `../Field/field-controls.spec.md`「startIcon」(提示欄位用途、`fg-muted`、不屬於 value)不同,這裡是「代表 value 的 icon」(同檔「Icon 色彩原則」:與值同色)—— 所以不叫 `startIcon`。名字 `icon` 與 `label` 一對(值的顯示字 / 值的圖示),同 `../Select/select.tsx` `SelectOption` 的 `label` / `icon`;表格網址欄用 `meta.linkIcon`(同 `meta.linkLabel`,`../DataTable/column-types.ts`)。圖示由使用端依值傳入,**DS 不依網址自動判類型**(`../Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段「LinkInput 沒有類型身份 indicator」仍成立)
 - **排法**(user 定「同樣的 layout（一般值加上 icon的那種 layout）」):圖示 + 間距 8 + 字 —— `ItemPrefix` + 內容、`gap-2`(`../../patterns/element-anatomy/item-anatomy.spec.md`「消費元件預設」prefix ↔ content gap 8px),同 `../Select/select.spec.md` 圖示對照表「Value icon」在欄位上的排法;尺寸 = 欄位圖示尺寸(`ICON_SIZE`:sm / md 16、lg 20)
 - **在連結裡**(user 定「值包括icon都是可以被點擊的連結」「icon 也要一起變藍色」):圖示畫在 `<a>` 裡,顏色跟字一樣(`text-primary`,滑過一起變 `text-primary-hover`);滑過圖示 = 滑過連結,連結盒子 = 圖示 + 間距 + 字(上方「Link 狀態」的「連結盒子 = 網址文字本身」在有圖示時含圖示;點擊範圍照舊是框裡 Pencil 以外全部)。圖示旁另放、不在連結裡 = 滑過圖示沒有變化、顏色也不同,違反 `../../../ds-canonical/references/hit-area-canonical.md` 一-4「懸停回饋形狀 ≡ 命中區」。底線只畫在字上、不含圖示【AI 推導:user 原話沒提底線;有圖示時連結是 flex,瀏覽器只在字下畫底線、不畫在 svg 上;DS 前例 `../AgentPanel/agent-panel.stories.tsx:1318` 代理回覆裡那個帶外部連結圖示的客服單連結,同樣是圖示在連結裡、底線不含圖示】
 - **哪些地方畫**:值畫成連結的每一處 —— 編輯模式的連結狀態、readonly、view(裸 / 外殼)、DataTable 網址格;**停用**:跟字一起 `text-fg-disabled`(M24,同 Select「Value icon」停用時 fg-disabled 勝出);**值不是網址**(畫成一般文字的 readonly / view / 表格格):照畫,跟字同為一般文字色【AI 推導 2026-11-27:`../Field/field-controls.spec.md`「Icon 色彩原則」代表 value 的 icon「icon 本身就是 value 的一部分」—— 值還在,它的圖示就在】;**空值**:不畫【AI 推導:Select 沒有選值就沒有值的前綴】;**打字狀態**(按 Pencil 後、空值、網址不合法):不畫 —— 框裡是正在改的完整網址、不是值的顯示,進編輯時字往左移一個圖示 + 間距(user 在 152 決策頁第 14 題選「甲 打字狀態不畫圖示」,交接資料夾 `notes/decisions/decide152-db/answers/latest.json` 的 `q15`;理由【AI 推導:同 Select 可搜尋的欄位打開打字時只留 `startIcon`、不畫值的圖示(`../Select/select.tsx` `searchable && open` 那一支)】)。**同族都照這一句**:Input / Textarea 的 `startContent`、DataTable 標題欄的前置節點(`../DataTable/data-table.spec.md`「前置節點」)、Select 的值圖示與值節點 —— 打字狀態一律不畫;閘 `scripts/link-input-url-display-invariant.mjs` 打字狀態那一組(各元件 × 各模式逐格數前置節點)
@@ -151,7 +151,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 
 - **連結一律開新分頁**(`target="_blank"`,`rel="noopener noreferrer"`),**讀屏要先知道**:連結的名字 = 顯示的字 + 空格 +「(在新分頁開啟)」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)。GOV.UK Design System「Opening links in a new tab」:「If you need a link to open in a new tab, include the words ‘opens in new tab’ as part of the link.」(https://design-system.service.gov.uk/styles/links/;範圍:GOV.UK 預設把這幾個字放在看得到的連結文字裡,同一處列出很多連結時才建議改成只給讀屏的隱藏字 —— 本 DS 只給讀屏是 user 選甲,見上方依據);W3C G201:「The name or label that describes a control can include the warning about opening in a new window.」(https://www.w3.org/WAI/WCAG22/Techniques/general/G201)
 - **畫面不變**:不加外開圖示、不加看得到的字(甲;乙「讀屏預告 + 外開圖示」沒有選)
-- **換語言**:`I18nProvider` 的 `link-input.opensInNewTab`(`../../lib/i18n/README.md`「已 opt-in I18nProvider 的元件」);沒包時是 DS 預設「(在新分頁開啟)」
+- **換語言**:`I18nProvider` 的 `link-input.opensInNewTab`(`../../lib/i18n/README.md`「全部可換的鍵」);沒包時是 DS 預設「(在新分頁開啟)」
 - **哪些地方**:畫成連結的每一處 —— 編輯模式的連結狀態、readonly、view(裸 / 外殼)、DataTable 網址格(同一支 `link-input.tsx` `LinkAnchor`);不是連結的值(一般文字、停用)沒有預告
 - **閘**:`scripts/link-input-url-display-invariant.mjs`(每個連結的名字 = 顯示的字 + 預告;換語言後的字照用;靜態)
 
@@ -161,9 +161,9 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 
 與其他 Field 一致：
 - readonly：顯示藍色連結（可點擊），無 Pencil action
-- **readonly 的焦點**(2026-11-11):連結是這個欄位唯一的 tab stop —— 鍵盤聚焦 = 連結自己的全域 2px 外描邊(下方「Focus」),**欄位邊框不亮**(一個 tab stop 一個指示器;修前 `focus-within` 讓連結外描邊 + 欄位邊框兩個同時出現);滑鼠點連結兩者都不畫(唯讀欄位滑鼠點不變,規則 `../Field/field-controls.spec.md`「Focus 行為」readonly 段)
+- **readonly 的焦點**(2026-11-11):連結是這個欄位唯一的 tab stop —— 鍵盤聚焦 = 連結自己的全域 2px 外描邊(下方「Focus」),**欄位邊框不亮**(一個 tab stop 一個指示器;`focus-within` 會讓連結外描邊 + 欄位邊框兩個同時出現);滑鼠點連結兩者都不畫(唯讀欄位滑鼠點不變,規則 `../Field/field-controls.spec.md`「Focus 行為」readonly 段)
 - **值不是網址時(readonly / view,含 DataTable 連結格)畫成一般文字、不給連結**(2026-10-13,待辦總帳 Q3e;2026-10-21 F2 乙):判準與編輯模式同一支 `toWebUrl`(本檔「驗證」:http(s) 開頭,或看起來像網址就補 `https://` —— 例:`www.acme.com` 畫成連結、`href` = `https://www.acme.com`),`javascript:`、`data:`、`mailto:` 等別的協定與信箱永遠不會變成 `href`。**唯一另外放行的是站內路徑**(以 `/` 開頭、解析後仍在同一個網站,例:`/projects/8821/tasks/4821`):它解析後就是本站的 http(s),修前就畫成連結,`AgentPanel` 網址登記示範的任務標題欄靠它開對話框;`//host`、`/\host` 這類會被瀏覽器正規化成別的網站的寫法不算。編輯模式不收站內路徑(只收網頁網址;上方「不適用場景」站內路由請用 Input)。DataTable 存檔時的驗證仍由 consumer 做(`../DataTable/data-table.spec.md` cellErrors),表格不另加
-- disabled：連結灰化，不可點擊。**顯示的字與 readonly 同一份**(合法網址顯示主機名、其他值顯示原字串;停用只換顏色,有值不能畫成「-」—— M24):`link-input.tsx` `linkDisplayText` 一支給連結、一般文字、停用三處用(2026-10-21,r1b fields F2:修前停用另寫一份,`mailto:` / `tel:` / `javascript:` / `data:` 在停用時畫成「-」、`ftp:` 只剩主機名;閘 `scripts/link-input-url-display-invariant.mjs` 判定表「停用時字與唯讀不同」必紅)
+- disabled：連結灰化，不可點擊。**顯示的字與 readonly 同一份**(合法網址顯示主機名、其他值顯示原字串;停用只換顏色,有值不能畫成「-」—— M24):`link-input.tsx` `linkDisplayText` 一支給連結、一般文字、停用三處用(2026-10-21,r1b fields F2;閘 `scripts/link-input-url-display-invariant.mjs` 判定表「停用時字與唯讀不同」必紅)
 
 ---
 
@@ -194,6 +194,7 @@ LinkInput 是 **Field Controls family 成員**——互動狀態(focus / invalid
 - `../Input/input.spec.md` — 純文字 / slug / email 等非 URL 場景
 - `../Field/field-controls.spec.md` — Field Control 共用規則（mode / size / endAction / error）
 - `../Field/form-validation.spec.md` — blur 驗證標準
+- 本檔修訂沿革(連結盒子 `block`、Pencil 入口 09-26 – 11-06 的舊做法、Enter 結算兩版、錯誤說明與清除 × 的修前、唯讀焦點與停用字、連結焦點框被裁)逐字住 `../../../ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## A11y 預設
 
@@ -208,7 +209,7 @@ LinkInput 是 **Field Controls family 成員**——互動狀態(focus / invalid
 - Link 狀態:Tab 依序停在連結(Enter 開啟)與 Pencil(Enter / Space 進入編輯並聚焦輸入框)。外框本身不是 tab stop(滑鼠點框 = 開連結,鍵盤走連結本身);編輯走 Pencil
 - 打字狀態開了 `clearable`、框裡有字:Tab 依序停在輸入框與清除 ×(Enter / Space 清草稿、焦點回輸入框;Esc 同輸入框還原);兩者之間移動不結算(見「驗證」段「可清除(clearable)」)
 
-**Focus**:原生 input outline 已關閉;focus 視覺提示由 Field wrapper 的 `focus-within:!border-primary` 提供(滑鼠點入也亮藍框,對齊 Field wrapper canonical)。連結(link / readonly / view 狀態,含 DataTable 連結格)與 Pencil 鍵盤聚焦時畫 DS 焦點框(全域外描邊,往外 2px),**四邊都要畫得出來**:包著連結的外殼不得用 `overflow` 裁切 —— 上方「單行 truncate」由連結自己(`inline-block max-w-full truncate` + `TruncatedText`)做,外殼只給 `min-w-0`(`link-input.tsx` `LINK_HOST_CLASS`;`../../../ds-canonical/references/focus-canonical.md`「問題二」→「正當障礙」:截斷 wrapper 不是正當障礙,修 wrapper、不改內描邊)。2026-10-21 前三處外殼寫 `truncate`,框只剩右邊一條 2px(r1b DT-01;閘 `scripts/data-table-link-cell-invariant.mjs` L8)。
+**Focus**:原生 input outline 已關閉;focus 視覺提示由 Field wrapper 的 `focus-within:!border-primary` 提供(滑鼠點入也亮藍框,對齊 Field wrapper canonical)。連結(link / readonly / view 狀態,含 DataTable 連結格)與 Pencil 鍵盤聚焦時畫 DS 焦點框(全域外描邊,往外 2px),**四邊都要畫得出來**:包著連結的外殼不得用 `overflow` 裁切 —— 上方「單行 truncate」由連結自己(`inline-block max-w-full truncate` + `TruncatedText`)做,外殼只給 `min-w-0`(`link-input.tsx` `LINK_HOST_CLASS`;`../../../ds-canonical/references/focus-canonical.md`「問題二」→「正當障礙」:截斷 wrapper 不是正當障礙,修 wrapper、不改內描邊;閘 `scripts/data-table-link-cell-invariant.mjs` L8)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

@@ -347,7 +347,7 @@ let scanFail = 0
   }
 }
 
-// Scan 1: DS source residue prevention(per Test case M3)
+// Scan 1: DS source residue prevention(per Test case M2;編號照 scenario-definition.md「Mirror integrity」表)
 // .claude/skills|commands|agents 移出 blanket 封鎖 → 改下方 name-aware allowlist(2026-06-18 C-prime skill delivery):
 // fork-relevant 子集合法該 committed 進 mirror(use-template/fork session-1 可叫用 /prototype),非 fork 的仍擋。
 // rules/memory/planning 維持封鎖：product role 只載入 provider-neutral common instruction，
@@ -403,7 +403,7 @@ for (const cat of ['skills', 'commands', 'agents']) {
 }
 console.log(`  ✓ Scan DS source residue: ${dsSourceCheck.length} paths + provider-neutral launcher allowlist + skills/commands/agents name-allowlist checked,${scanFail} leaks`)
 
-// Scan 2: secret leak prevention(per Test case M2)
+// Scan 2: secret leak prevention(per Test case M3)
 const secretCheck = ['.env', '.env.local', '.npmrc.local', 'tmp/codex-stdout', '.claude/logs', '.claude/snapshots']
 let secretLeaks = 0
 for (const p of secretCheck) {
@@ -415,7 +415,7 @@ for (const p of secretCheck) {
 }
 console.log(`  ✓ Scan secret leak: ${secretCheck.length} paths checked,${secretLeaks} leaks`)
 
-// Scan 3: Storybook integrity(per Test case M5 / codex Gap 4)
+// Scan 3: Storybook integrity(per Test case M4 / codex Gap 4)
 const sbMain = join(OUT_DIR, '.storybook/main.ts')
 if (existsSync(sbMain)) {
   const sbContent = readFileSync(sbMain, 'utf8')
@@ -427,7 +427,7 @@ if (existsSync(sbMain)) {
   }
 }
 
-// Scan 4: Package dependency integrity(per Test case M4)
+// Scan 4: Package dependency integrity(per Test case M5)
 const finalRootPkg = JSON.parse(readFileSync(join(OUT_DIR, 'package.json'), 'utf8'))
 if (finalRootPkg.workspaces?.includes('packages/*')) {
   console.error(`  ❌ Mirror root package.json workspaces still has 'packages/*'`)

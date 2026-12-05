@@ -1,6 +1,6 @@
 # SelectMenu「不限」選項設計原則(多選清單最上面那一列;獨立 SSOT)
 
-> **本 spec 是 SelectMenu「不限」選項的獨立 SSOT**(2026-09-30 從 `select-menu.spec.md` 抽出「「不限」選項」整段,避免單一 spec 過長(544 行 > 500 硬上限,同待辦總帳 N19 的處理);抽出當下內容零改動,只加本檔頭與一處回指 `select-menu.spec.md` 的路徑;之後的增修見各段日期 —— 2026-10-07 `Backspace` 互斥第 3 條、「欄位顯示」段(待辦總帳 K1 / K4),2026-10-14 閘表的 CI job 名)。定位 / 架構 / 搜尋關鍵字 / Creatable / 分組 / 遠端搜尋 / Suggestions / Empty / Loading / A11y 仍住 `./select-menu.spec.md`。程式碼對應 `select-menu.tsx`(`showUnrestricted` / `handleSelect` 互斥 / 全選分母)。
+> **本 spec 是 SelectMenu「不限」選項的獨立 SSOT**(2026-09-30 從 `select-menu.spec.md` 抽出「「不限」選項」整段,避免單一 spec 過長;抽出經過與之後的增修紀錄 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。定位 / 架構 / 搜尋關鍵字 / Creatable / 分組 / 遠端搜尋 / Suggestions / Empty / Loading / A11y 仍住 `./select-menu.spec.md`。程式碼對應 `select-menu.tsx`(`showUnrestricted` / `handleSelect` 互斥 / 全選分母)。
 >
 > **Layout Family**:同 `select-menu.spec.md`(composite / multi-section);本檔不另立 family。
 
@@ -68,9 +68,7 @@ cmdk 的 `defaultFilter` 是公開匯出(`node_modules/cmdk` 的 `exports`),直�
 才渲染,所以「沒有選項」該出現時仍出得來。**兩邊都不需要 `forceMount`** ——
 那會讓它不計入筆數,反而造成「不限 + 沒有選項」同時出現。
 
-📌 **2026-09-18 修正紀錄**:原本這裡寫的是「沒在搜尋」(`isIdle`),搜尋框一有字就整列不渲染。
-那**不是 user 說的**,是 AI 自己放寬的;後果是打「不限」兩個字會得到「沒有選項」,而那一列
-上一秒還在第一行(實測),同時傳給它的 `keywords` 變成永遠到不了的死碼。
+📌 2026-09-18 修正紀錄(原本寫「沒在搜尋」才出現,AI 自己放寬、不是 user 說的)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 邊界案例:遠端搜尋時若伺服器回 0 筆、但查詢配對到「不限」,清單只列「不限」——
 這是「查詢確實命中了它」的誠實結果,不出「沒有選項」。
 
@@ -104,8 +102,7 @@ cmdk 的 `defaultFilter` 是公開匯出(`node_modules/cmdk` 的 `exports`),直�
 - 一般選項一律 Tag(只選一個也是)
 - **只選「不限」時不渲 Tag**,走**一般已填值**那條純文字路徑:與 placeholder 同一顆 span、
   同一個字級(`fieldDisplayTextClass`)、同一個位置,**唯一差別是不套 `fieldEmptyColorClass` 那層灰**
-  —— 與單選欄位的寫法完全相同(`../Select/select.tsx` `CustomSelectTriggerContent` 純文字那一支 `!value && 'text-fg-muted'`;
-  2026-10-07 前這裡引的 `:352-353` 早已漂到別的程式,改指符號名)
+  —— 與單選欄位的寫法完全相同(`../Select/select.tsx` `CustomSelectTriggerContent` 純文字那一支 `!value && 'text-fg-muted'`)
 - **欄位的左內距必須是標準的 `--field-px`,不是 tagPadding**。依據逐字在
   `../Field/field-controls.spec.md`「Select 顯示模式」:「tagPadding 只在有 Tag 時才套用。Placeholder/空值狀態
   使用 fieldWrapper 的標準 `--field-px`(`px-[var(--field-px)]`)padding」。
@@ -118,7 +115,7 @@ cmdk 的 `defaultFilter` 是公開匯出(`node_modules/cmdk` 的 `exports`),直�
   根因就是 readonly 路徑看 `hasTags`、可編輯路徑看 `value.length > 0`,新增「值非空但不渲 Tag」
   這第三種狀態時只改到渲染那一側。閘 `scripts/field-text-left-edge-invariant.mjs` 全庫機械強制
   (把判斷式改回舊寫法,它會指名這一格說「量到 4px,應為 13px」)。
-- 三條路徑都要一致:可編輯 / 唯讀 / 檢視(Combobox 的原生觸控路徑 2026-09-18 已移除,`../Combobox/combobox.spec.md`「單一路徑(不分裝置)」;2026-10-21 更正原寫的「四條路徑 … 原生」)
+- 三條路徑都要一致:可編輯 / 唯讀 / 檢視(Combobox 的原生觸控路徑 2026-09-18 已移除,`../Combobox/combobox.spec.md`「單一路徑(不分裝置)」)
 - 欄位上的文字與選單那一列**同一個來源**(`unrestrictedLabel`),不會兩邊各寫各的
 - 有一鍵清空的欄位,只選「不限」時照常有;清單開著按它,反白回第一列 —— 第一列就是「不限」本身,接著按 `Enter` 會選回「不限」
   (跟打開一個空欄位一致,照實記錄;要跳過它是一條新的產品規則,不在這裡訂。`./select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」)
@@ -131,7 +128,7 @@ cmdk 的 `defaultFilter` 是公開匯出(`node_modules/cmdk` 的 `exports`),直�
   (`../Combobox/combobox.tsx` 搜尋框那一格「讓位的值留下的寬」;與 PeoplePicker 多人 1 位的名字同一條,`../PeoplePicker/people-picker.spec.md` §C)。
   依據(DS 內部一致性,user 2026-10-06「應該是要確保我們DS自身有一致性才對」):欄位上**用文字畫的值**一碰到打字就讓位 —— Select 單選
   (`../Select/select.tsx` `showSelectedOverlay`)、PeoplePicker 單人與多人只選 1 位(`../PeoplePicker/people-picker.spec.md` §B、§C);
-  「不限」是純文字、沒有框,所以跟它們同一條;有框的 Tag / 頭像才留在原位、搜尋框接在後面。提示字公式 `people-picker.spec.md` §E :194
+  「不限」是純文字、沒有框,所以跟它們同一條;有框的 Tag / 頭像才留在原位、搜尋框接在後面。提示字公式 `people-picker.spec.md` §E「規則一句話」
   (看不到有框的值 → 顯示已選值的名字)。2026-10-01 起曾畫成「不限 fo」(值與關鍵字同字級同色、只隔 4px;`../Combobox/combobox.spec.md`
   「邊界案例」Empty 那一列的括號),查不到 user 看過或同意的紀錄,依上面的規則更正。user 2026-09-18 訂「不限」長相時的原話
   「反正其當下的樣式跟select的field control應該是一樣的」講的是當時(還不會與欄位內搜尋框同時出現);延伸到「打字時也跟 Select 一樣」是 AI 推導。

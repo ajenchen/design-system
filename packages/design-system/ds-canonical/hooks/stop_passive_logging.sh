@@ -6,7 +6,7 @@
 #     R1 tsc_sanity(原 lib/stop_tsc_sanity.sh)— 2026-10-07 退役,原因見下方 R1 段
 #     R2 harvest_corrections(原 lib/stop_harvest_corrections.sh) — user 糾正 keyword 偵測
 #     R3 capture_metrics(原 lib/stop_capture_metrics.sh) — 24h dedup metric snapshot
-#     R4 governance_drift(原 lib/stop_governance_drift_check.sh) — gov file edit + size check
+#     R4 governance_drift(原 lib/stop_governance_drift_check.sh)— 2026-12-05 退役,原因見下方 R4 段
 #     R5 infra_best_practice_score(原 stop_meta_self_audit.sh,2026-05-13 fold)
 #        — score-infra-best-practice.mjs regression / dim < 80 log
 #        rationale:silent log only(per stop_meta L66 comment),不 inject blocker,
@@ -25,7 +25,7 @@
 #     R2 user-corrections.jsonl:session_start_governance_check.sh Check 3(> 40 筆 BLOCKER)與 /codify-corrections 讀;
 #     R5 score-history.jsonl:inject_pending_self_audit.sh 下一回合注入(M20)讀。
 #   遙測(只給人事後看)—— governance_prepare_runtime_state_dir,要 GOVERNANCE_TELEMETRY_OPT_IN=1:
-#     R3 metric-snapshots.jsonl;R4 governance-drift.jsonl(全庫沒有讀者)與它自己的 .stop-drift-last-head。
+#     R3 metric-snapshots.jsonl(/governance-health 讀)。原本還有 R4 governance-drift.jsonl,2026-12-05 退役(見 R4 段)。
 #   兩個目錄都拿不到(READ_ONLY=1、沒有 adapter 又沒開遙測)才整支結束;只拿到一個就只跑那一類。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
@@ -33,11 +33,6 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY:PASSIVE_LOGGING_PROVIDER_RESOLVER_UNAVAILABLE\n' >&2
   exit 70
 }
-source "$(dirname "$0")/lib/_size_budget.sh" 2>/dev/null || {
-  printf 'GOVERNANCE_INTEGRITY:PASSIVE_LOGGING_SIZE_BUDGET_UNAVAILABLE\n' >&2
-  exit 70
-}
-
 set -uo pipefail
 
 INPUT=$(cat 2>/dev/null || echo "{}")
@@ -80,37 +75,6 @@ PROVIDER_SKILL_REL="$(governance_provider_string_field skillDirectory 2>/dev/nul
   printf 'GOVERNANCE_INTEGRITY:PASSIVE_LOGGING_SKILL_DIRECTORY_UNAVAILABLE\n' >&2
   exit 70
 }
-CANONICAL_MANAGED_ROOTS=()
-for key in hooks skills contextForkAgents commands rules references; do
-  root="$(governance_canonical_relative_root "$key" 2>/dev/null)" || {
-    printf 'GOVERNANCE_INTEGRITY:PASSIVE_LOGGING_CANONICAL_ROOT_UNAVAILABLE:%s\n' "$key" >&2
-    exit 70
-  }
-  CANONICAL_MANAGED_ROOTS+=("$root")
-done
-PROVIDER_MANAGED_ROOTS=()
-MANAGED_ROOTS="$(governance_provider_managed_roots 2>/dev/null)" || {
-  printf 'GOVERNANCE_INTEGRITY:PASSIVE_LOGGING_MANAGED_ROOTS_UNAVAILABLE\n' >&2
-  exit 70
-}
-while IFS= read -r root; do
-  [ -n "$root" ] && PROVIDER_MANAGED_ROOTS+=("$root")
-done <<< "$MANAGED_ROOTS"
-
-is_governance_change() {
-  local changed="${1#./}" root
-  case "$changed" in
-    "$INSTRUCTION_ENTRY"|"$SHARED_INSTRUCTION_ENTRY"|governance/memory/*.md|*.spec.md) return 0 ;;
-  esac
-  for root in "${CANONICAL_MANAGED_ROOTS[@]}"; do
-    governance_path_is_under "$changed" "$root" && return 0
-  done
-  for root in "${PROVIDER_MANAGED_ROOTS[@]}"; do
-    governance_path_is_under "$changed" "$root" && return 0
-  done
-  return 1
-}
-
 # ─────────────────────────────────────────────────────────────────────────────
 # R1 — tsc sanity:2026-10-07 退役(G2 / tsc 型別證明同族全掃)
 # 原本:turn 動過 .ts/.tsx 就跑 `timeout 60 npx tsc -b --noEmit`,把錯誤數寫進 tsc-errors.jsonl。退役理由:
@@ -256,69 +220,19 @@ rule_capture_metrics() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# R4 — governance drift check(原 lib/stop_governance_drift_check.sh)
+# R4 — governance drift:2026-12-05 退役(knowledge-prune 遙測全盲靜態判準第 2 條:輸出到不了模型,CI 也沒有重跑它)
+# 原本:開遙測時,這回合有 commit 或治理檔有改,就量兩份開場檔行數(> 500 / 600 / 800)與 spec 是否超過
+#   lib/_size_budget.sh 表上的上限,寫進 governance-drift.jsonl(連同自己的 .stop-drift-last-head)。退役理由:
+#  (1) 沒有讀者:governance-drift.jsonl 全庫 git grep 只有本段寫入端與它自己的測試,沒有任何 skill / script / 文件讀它;
+#      Stop 回合也不經 context 通道送給模型 —— 寫了沒人看。
+#  (2) 它量的事別處都已經量、而且模型看得到:spec 超過表上上限 = stop_self_audit.sh Mechanism 2(同一支
+#      governance_size_spec_overruns,下一回合注入;測試 test_stop_self_audit.sh 110–112);開場檔行數 = stop_self_audit.sh
+#      同一段(兩份開場檔合計 > 500 → 提醒跑 /knowledge-prune);單檔寫完超過上限而且變長 = check_file_size_budget.sh
+#      寫入當下擋;兩份開場檔合計 > 800 = session_start_governance_check.sh Check 1 BLOCKER。
+#  (3) 本支其餘段落不再需要 lib/_size_budget.sh 與治理路徑判定(is_governance_change),一併拿掉,少兩個 exit 70 的失效點。
+# 守門:tests/test_stop_governance_drift_check.sh 改成「開遙測、治理檔有改也不寫 governance-drift.jsonl /
+#   .stop-drift-last-head」(R4 回來就紅)。
 # ─────────────────────────────────────────────────────────────────────────────
-rule_governance_drift() {
-  local head_now head_prev_file head_prev commits_made gov_edited
-  head_now=$(git rev-parse HEAD 2>/dev/null || echo "")
-  head_prev_file="$(telemetry_file .stop-drift-last-head)" || return 0
-  head_prev=""
-  [ -f "$head_prev_file" ] && head_prev=$(cat "$head_prev_file" 2>/dev/null || echo "")
-
-  commits_made="false"
-  if [ -n "$head_now" ] && [ -n "$head_prev" ] && [ "$head_now" != "$head_prev" ]; then
-    commits_made="true"
-  fi
-
-  gov_edited="false"
-  while IFS= read -r changed; do
-    if is_governance_change "$changed"; then
-      gov_edited="true"
-      break
-    fi
-  done < <(git diff --name-only HEAD 2>/dev/null)
-
-  echo "$head_now" > "$head_prev_file" 2>/dev/null || true
-
-  if [ "$commits_made" = "false" ] && [ "$gov_edited" = "false" ]; then
-    return 0
-  fi
-
-  local warnings="" L entry seen=""
-  for entry in "$INSTRUCTION_ENTRY" "$SHARED_INSTRUCTION_ENTRY"; do
-    case "|$seen|" in *"|$entry|"*) continue ;; esac
-    seen="${seen:+$seen|}$entry"
-    [ -f "$entry" ] || continue
-    L=$(wc -l < "$entry" | tr -d ' ')
-    if [ "$L" -gt 800 ]; then
-      warnings="${warnings}\n  • $entry ${L} lines(over 800 cap → /knowledge-prune REQUIRED)"
-    elif [ "$L" -gt 600 ]; then
-      warnings="${warnings}\n  • $entry ${L} lines(over 600 strong-warn)"
-    elif [ "$L" -gt 500 ]; then
-      warnings="${warnings}\n  • $entry ${L} lines(approaching 600)"
-    fi
-  done
-
-  # spec 上限與量法只讀 lib/_size_budget.sh 的表(check_file_size_budget.sh 的 case 表);本檔不留 spec 清單也不留 spec 上限數字。
-  local overruns f measured cap label
-  overruns="$(governance_size_spec_overruns)"
-  while IFS=$'\t' read -r f measured cap label; do
-    [ -n "$f" ] || continue
-    warnings="${warnings}\n  • $f ${measured} lines(over ${cap} cap;${label})"
-  done <<< "$overruns"
-
-  # 原本這裡在「治理檔有改」時跑根目錄 `npx tsc -b --noEmit` 記「governance edit broke types」——
-  # 2026-10-07 與 R1 一起退役(同一個錯的量具:不檢查 DS 原始碼;治理檔是 md / json,不會讓型別壞掉)。
-
-  [ -z "$warnings" ] && return 0
-
-  local drift_log
-  drift_log="$(telemetry_file governance-drift.jsonl)" || return 0
-  printf '{"ts":"%s","warnings":%s}\n' \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    "$(printf '%b' "$warnings" | jq -Rs .)" \
-    >> "$drift_log" 2>/dev/null || true
-}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # R5 — infra best-practice score(原 stop_meta_self_audit.sh,2026-05-13 fold)
@@ -382,7 +296,6 @@ rule_infra_best_practice_score() {
 # ─── Run rules sequentially(all non-blocking,exit 0)── 功能段落看功能狀態目錄,遙測段落看遙測目錄(檔頭)。
 [ -n "$ENFORCEMENT_DIR" ] && rule_harvest_corrections
 [ -n "$TELEMETRY_DIR" ] && rule_capture_metrics
-[ -n "$TELEMETRY_DIR" ] && rule_governance_drift
 [ -n "$ENFORCEMENT_DIR" ] && rule_infra_best_practice_score
 
 exit 0

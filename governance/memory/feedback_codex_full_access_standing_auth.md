@@ -6,14 +6,14 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 ---
 # Codex collab canonical(2026-08-12 合併 dual_track_synthesizer + exec_transport,invariant 零損失)
 
-**程序 SSOT** = `codex-collab/SKILL.md` + meta-patterns M31 + AGENTS.md「自主執行 canonical」;本檔 = user 授權事實(verbatim)+ sharp invariants。
+**程序 SSOT** = AGENTS.md「Independent second opinion」(owner:`packages/governance/canonical/providers.json` + `resolveProviderReviewBinding` + `independent-review` / `deep-audit-cross-codex` SKILL)+ meta-patterns M31;`codex-collab` 只是 legacy discovery ID(見其 SKILL 開頭),不是入口;本檔 = user 授權事實(verbatim)+ sharp invariants。
 
 ## A. 常設授權(user 2026-08-08 verbatim)
 
 「我要授權codex永遠都可以做這種事啊,確保ssot不要再作繭自縛了,我授權該做的就自動做一做」
 → 研究/審查/比稿 ad-hoc codex 一律可用 `--sandbox danger-full-access` / `--dangerously-bypass-approvals-and-sandbox`,**不逐次請示**。
 **邊界不變**:brief 限 read-only 產出,禁 codex 寫/刪/改 source;受治理 provider broker lane 的 `forbiddenArguments` 禁令不因此放寬。
-**禁自鎖**(user:「你他媽不要又再作繭自縛為自己加鎖了」):授權內動作被自家 policy/schema/sandbox/hook 擋 → 解自己的鎖或用不放寬安全邊界的既有機制;禁丟回 user/要 user 付費/宣稱做不到。真人邊界僅 `AGENTS.md#canonical-decision-authority` 列的那幾類。同族 = M36(b)(b′)。
+**禁自鎖**(user:「你他媽不要又再作繭自縛為自己加鎖了」):照 M36(b)(b′)(本檔不重述)。
 
 ## B. Transport(地端)
 
@@ -31,7 +31,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 - **Phase-A-first**(2026-05-29):啟 codex 前必先完成自己的完整 Phase A(跑 deterministic script ≠ Phase A)。
 - **Brief 三 invariant**(hook `check_codex_brief_invariants.sh`):全盤閱讀禁憑記憶 / per-finding triple-verify / NO-SAMPLE。
 - **Codex-first for root-cause-elusive bug**:自查窮盡仍無根因(CSS quirk/browser/async)→ 立刻丟 codex,不苦撐。錨:scrollbar-color Chrome 121+。
-- **Triple-verify before bothering user**(user:「到底是不是真的問題還是只是無病呻吟」):propose/報 problem 前 (1)grep DS-wide (2)Read spec/tsx (3)對照 canonical exception;任一 NO → 撤回。錨:2026-05-18 三題全誤報。
+- **Triple-verify before bothering user**(user:「到底是不是真的問題還是只是無病呻吟」):照 `propose-options` SKILL Q0(M18)。錨:2026-05-18 三題全誤報。
 - **Auto-mode 禁為 non-SSOT ASK**:governance/sync/命名/test 策略/跑不跑 prune → 自己 pick best execute 禁列 A/B/C;deep-audit 收尾 /knowledge-prune 必 AUTO-RUN 禁問。錨:2026-05-29 + 2026-06-11 兩度被怒糾。
 - **「trust 自己」= 完整 adversarial dual-track**(適用於 dual-track 已啟動時),永不可解讀為 skip codex(180° 相反)。
 
@@ -40,4 +40,4 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
 ❌ pass-through / single-track / 省工跳 verify ❌ `which codex` 失敗即斷言 unreachable / `sudo npm i -g` ❌ Explore 替身 ❌ 大 brief + 任何降檔 ❌ 空輸出當 clean ❌ brief 缺三 invariant ❌ ASK non-SSOT ❌ bypass 下允許 codex 改 source
 
 **Mechanical**:`check_codex_collab_5step.sh` / `check_codex_brief_invariants.sh` / `check_audit_sample_escape.sh` / `stop_self_audit.sh`(Phase-A-first + codex trace)/ `codex-run-guarded.mjs`。
-**Trigger**:user 明確說「比稿 / 2nd opinion / dual-track / codex」→ codex-collab SKILL(明確要求才啟動,AGENTS.md「Independent second opinion」)。
+**Trigger**:user 明確說「比稿 / 2nd opinion / dual-track / codex」→ AGENTS.md「Independent second opinion」路由(`/independent-review`、`/deep-audit-cross-codex`;明確要求才啟動)。

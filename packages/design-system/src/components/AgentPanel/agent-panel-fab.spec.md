@@ -1,6 +1,6 @@
 # AgentFab / AgentFabDock 設計原則(AgentPanel 家族附屬資產;獨立 SSOT)
 
-> **本 spec 是 AgentPanel 家族入口鈕的獨立 SSOT**(2026-09-27 從 `agent-panel.spec.md`「AgentFab(浮動開關鈕;附屬資產)」節整段抽出,避免單一 spec 過長(674 行 > 500 硬上限,待辦總帳 N19);抽出當下內容零改動,只加本檔頭、檔尾指標,與 N23 / N36 兩處改寫(見該處標註);之後的增修見各段日期 —— 2026-10-13 / 10-14 入口鈕與 Toast 的「Toast 不為入口鈕讓位」「層級」兩段)。家族定位 / Token / 何時用 / 動畫總表 / 關閉語意 / 禁止事項仍住 `./agent-panel.spec.md`;程式碼對應 `agent-panel-fab.tsx`(`AgentFab` / `AgentFabDock`)與 `agent-panel.tsx`(`AgentPanelDock`)。
+> **本 spec 是 AgentPanel 家族入口鈕的獨立 SSOT**(2026-09-27 從 `agent-panel.spec.md`「AgentFab(浮動開關鈕;附屬資產)」節整段抽出,避免單一 spec 過長(674 行 > 500 硬上限,待辦總帳 N19);抽出當下內容零改動,只加本檔頭、檔尾指標,與 N23 / N36 兩處改寫(兩處的改寫經過與本檔其他修訂沿革逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);之後的增修見各段日期 —— 2026-10-13 / 10-14 入口鈕與 Toast 的「Toast 不為入口鈕讓位」「層級」兩段)。家族定位 / Token / 何時用 / 動畫總表 / 關閉語意 / 禁止事項仍住 `./agent-panel.spec.md`;程式碼對應 `agent-panel-fab.tsx`(`AgentFab` / `AgentFabDock`)與 `agent-panel.tsx`(`AgentPanelDock`)。
 >
 > **Layout Family**:同 `agent-panel.spec.md`(self-contained 容器家族);入口鈕是圓形 iconOnly 按鈕,本檔不另立 family。
 
@@ -43,20 +43,19 @@
     作法:語意 `<button>` 的尺寸與圓角**都等於可視形狀**(貼邊 28 + `rounded-l-full`、在家 40 + `rounded-full`);
     漸層環是這一層自己的 2px padding,內層 span 只負責面色,所以按鈕的 border box 邊緣就是使用者看到的邊緣。
     **DOM 盒 / 無障礙 target / 命中區 / Radix 錨點四者是同一個形狀。**
-    - **不外推**(2026-09-03 曾外推到 40×40,2026-09-04 撤回):外推會生出隱形帶,搶走底下內容的點擊,
+    - **不外推**:外推會生出隱形帶,搶走底下內容的點擊,
       並把 Radix 錨點推遠(tooltip 離可視形狀 20px 而不是 8px)。tooltip 與觸發點的距離恆為 8px(`OVERLAY_SIDE_OFFSET`),
       兩者不重疊 —— 所以「點 tooltip 觸發按鈕」不是需求,也不該發生。
-    - **「會出 tooltip 的範圍」指的是觸發範圍,不是「tooltip 保持開著的範圍」**(2026-09-05 更正敘述):Radix Tooltip
+    - **「會出 tooltip 的範圍」指的是觸發範圍,不是「tooltip 保持開著的範圍」**:Radix Tooltip
       未設 `disableHoverableContent` 時,游標離開鈕、穿過那 8px 空隙移向 tooltip 的期間 tooltip 不關
       ([Radix Tooltip `disableHoverableContent` / hoverable content](https://www.radix-ui.com/primitives/docs/components/tooltip)),
       這是**刻意保留**的 —— [WCAG 1.4.13 Content on Hover or Focus](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)
       要求懸停內容可被指標到達(hoverable)。空隙上的點擊落到底下內容是正確的,tooltip 開著不代表那裡屬於鈕。
       定位殼改 `w-fit`(2026-09-04)拿掉的是殼比鈕寬 12px 的**結構鬆弛**(殼一直是 `pointer-events-none`,從未參與命中);
-      它對「空隙上 tooltip 仍開著」沒有、也不可能有影響 —— 先前把「殼的帶讓 tooltip 開著」記為此症狀的根因是誤判,撤回。
+      它對「空隙上 tooltip 仍開著」沒有、也不可能有影響。
       命中區 ≡ 可視形狀仍是這顆鈕的唯一契約(它沒有另外的懸停回饋,所以 `ds-canonical/references/hit-area-canonical.md`「一-4 細則」的「懸停回饋形狀 ≡ 命中區」在它身上退化成可視形狀;那條通則只管控件,不延伸成全 DS「點得到的都要看得到」—— 整列、整張卡照該檔滑過原則一-2)。
     - **也不內縮**:先前寫成「按鈕保持矩形、圓角只畫內層,角落才點得到」,那是把**多**當成修正 ——
-      使用者要的是相等。(同時撤回一條誤判:2026-09-03 記錄「貼邊態 dy=±12 時最左 1–3px 點不到」並歸因於圓角命中;
-      複核幾何後,D 形在該高度的左緣本來就在 x≈6.8 而非 x=0,那幾點原本就在**視覺之外**,不是死區。)
+      使用者要的是相等。
     - **貼邊鈕壓在別人的捲軸上時,鈕贏**(2026-09-04 user 拍板原話:「按鈕可能已經蓋到了表格的捲軸,
       但點按鈕仍應該觸發按鈕的事件而不應該是捲動捲軸,因為按鈕是蓋在表格上,fab 通常也都是 z-index 最上面的東西」)。
       入口鈕是浮在內容之上的全域入口,不是內容的一部分;它蓋到什麼,那一塊就歸它。
@@ -64,22 +63,17 @@
       在重疊區點擊 → 面板開啟、`scrollTop` 不變。
       **注意**:`document.elementFromPoint` **看不到原生捲軸**(它不是 DOM 元素),所以這一條只能用真實指標事件驗,
       不能用命中圖 —— 先前的「每一點都命中」驗證對這個場景是盲的。
-      (本條取代 2026-09-03 的舊立場「捲軸露出的那幾 px 不屬於鈕,點在那裡捲動內容是正確行為」。)
     - **懸停微放大掛在按鈕上**(不是內層):命中盒與可視形狀一起放大,兩者永遠同步;掛在內層的話
       放大後可視會比命中盒大一圈。陰影升一級畫在內層(陰影屬於那個看得見的形狀)。值與獨立
       `AgentFab` 同一組(`scale-[1.04]` + `--elevation-200-hover`),沒有另訂。
     - **2026-09-04 對抗式稽核登記的兩條**:(a) **已修(2026-09-29,待辦總帳 N30)**:`AgentPanelDock` 開面板時整顆 `AgentFabDock` 被卸載,
-      關回來是全新掛載 → 首格 `size` 為 0,舊 `placementStyle` 在 `s.h === 0` 時放行未夾的 y、家的內距用 fallback 16
-      (改前實測:面板開著時視窗 800 → 400,關面板的第一次 commit 寫進 DOM 的 `top` 是未夾的 700、合法上界 300;
-      那一格沒被畫出來,靠的是 layout effect 內 setState 在 paint 前同步重繪)。現在靜止位置全由 CSS 對舞台錨定:
+      關回來是全新掛載 → 首格 `size` 為 0。現在靜止位置全由 CSS 對舞台錨定:
       貼邊 `top: clamp(50% − 14px, y, max(…, 100% − 2·loose − 68px))`、家 `top: calc(100% − loose − 40px)` + `right: var(--layout-space-loose)`,
       任何一格都不依賴量測;閘 `scripts/agent-panel-reopen-state.mjs` N30 段(殼重掛時 style 每一個被覆寫的舊值套到探針上量像素、
       rAF 逐格、回家過渡中途取樣)+ `scripts/test-agent-fab-drag-zones.mjs`(表達式與 JS 公式同一組常數)。
       (b) `resizable` 把手改用 `patterns/resize-handle` 後 pointerdown 多了 `preventDefault()`,
-      讓「拖欄寬時編輯中的 cell 自動結算」不再發生。**狀態的 owner 是 `../DataTable/data-table-known-defects.spec.md` 缺陷表 U 列**
-      (「不修,登記為既定行為」,隨 `a7b2be94`(#124)登記):編輯中拖欄寬不再自動結算退出編輯,cell 維持編輯態、
-      naked Field 隨欄寬即時變形,放開後仍在編輯。本段先前寫「未實測(本機沙箱起不了 Chromium),不寫成已知行為」,與 U 列
-      互相矛盾;2026-09-27(待辦總帳 N36)以缺陷表為 owner 對齊,這裡不再另記狀態 —— 是否曾實機驗證以 U 列的紀錄為準,本段不另作宣稱。
+      讓「拖欄寬時編輯中的 cell 自動結算」不再發生。**狀態的 owner 是 `../DataTable/data-table-known-defects.spec.md` 缺陷表 U 列**,這裡不另記狀態。
+      經過((a) 改前的 `placementStyle` 與實測數字;(b) 本段先前的寫法與 U 列矛盾、2026-09-27 以缺陷表為 owner 對齊)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
     - **機械閘**:`scripts/agent-fab-hit-area-invariant.mjs` 掃 `elementFromPoint().closest('button')` 的
       **真實命中測試**(不是 class 或 rect 的字面值),逐點分類「在可視形狀內/外」(圓角半徑直接讀
       computed style,所以任何形態都適用),斷言 **H1 可視形狀內每一點都點得到(0 個死點)/
@@ -87,12 +81,8 @@
       H2 不越舞台右下緣 / H3 舞台零溢出**;
       **注意此閘驗不到「鈕壓在原生捲軸上」那一條** —— `elementFromPoint` 看不到捲軸(它不是 DOM 元素),
       那條只能用真實指標事件驗;
-      併在 `npm run test:agent-panel-invariants`。**最小點擊尺寸不拿觸控裝置的準則來規範**(2026-09-27 依待辦總帳 N23 改寫;
-      user 2026-09-24 原話:「此外我們在做的是web component ，你他媽不要一直拿觸控裝置的設計原則來規範吧？滑鼠的指標是可以比手指頭精細很多的欸」;
-      owner `ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」):本 DS 以滑鼠指標的精度為前提。這裡先前列的
-      [Apple HIG 44pt](https://developer.apple.com/design/human-interface-guidelines/buttons) /
-      [WCAG 2.5.5 Target Size (Enhanced) 44 CSS px](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)
-      是**觸控尺寸建議、AI 自己找來的對照**,不是 user 要求,也從來不是『命中要大於視覺』的依據 —— 要把可點範圍做大,做大的是**可視形狀**,不是加隱形邊。
+      併在 `npm run test:agent-panel-invariants`。**最小點擊尺寸不拿觸控裝置的準則來規範**:本 DS 以滑鼠指標的精度為前提 ——
+      要把可點範圍做大,做大的是**可視形狀**,不是加隱形邊;規則、user 2026-09-24 原話與看過但不採納的外部觸控尺寸準則只住 `ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」。
   - **只有兩種合法位置**:「家」= 圓鈕 40,位置唯一在右下角(離右、下各 loose;[Android FAB 官方範例
     `layout_margin` 16dp](https://developer.android.com/develop/ui/views/components/floating-action-button)、Teambition 16,
     lg 密度 24)/「貼邊」= 收合鈕 `--field-height-sm` 28 貼右緣半圓(只留內側圓角、環只畫露出三邊、內置 16 標誌;
@@ -124,7 +114,7 @@
     DropdownMenu 依狀態只給一項(家:「縮小按鈕」`ArrowRightToLine` / 貼邊:「放大按鈕」`ArrowLeftFromLine` —— 線 = 右緣、
     箭頭方向 = 鍵盤 → / ← 等價路徑,[lucide 官方 tags collapse / expand 鏡像對](https://github.com/lucide-icons/lucide/blob/main/icons/arrow-right-to-line.json);
     Maximize2 家族在 DS = 全螢幕、Panel 家族 = 面板本身,故不用;2026-09-03 user 拍板「縮小按鈕與放大按鈕
-    + 前綴 icon」——「按鈕」點名對象,與 FileViewer 內容縮放的「放大 / 縮小」不混淆;選單 = DS `ContextMenu`(`../ContextMenu/context-menu.spec.md`,0.1.0-beta.158 BL-077 起:右鍵開在指標旁、右邊放不下翻到指標左側;Shift+F10 / 選單鍵開在鈕旁 —— 在家時下方放不下、在鈕上方,被推到離視窗右緣 8px;觸控長按也能開。之前自組受控 DropdownMenu + 蓋在鈕上的透明錨點,選單右緣對齊鈕、在家時在鈕上方);
+    + 前綴 icon」——「按鈕」點名對象,與 FileViewer 內容縮放的「放大 / 縮小」不混淆;選單 = DS `ContextMenu`(`../ContextMenu/context-menu.spec.md`,0.1.0-beta.158 BL-077 起:右鍵開在指標旁、右邊放不下翻到指標左側;Shift+F10 / 選單鍵開在鈕旁 —— 在家時下方放不下、在鈕上方,被推到離視窗右緣 8px;觸控長按也能開);
     拖曳中 Esc 取消回原位。Tooltip 兩態不同:家「問我或推走我」(2026-09-03 user 文案,邀請拖曳)/ 貼邊
     「開啟智慧代理」(2026-09-03 user 留言:小鈕只寫開啟;= aria-label);拖曳中不顯示。
   - **動作**(依 motion.spec.md;2026-09-03 對照四家後定):形態切換 `--motion-duration-overlay` 150ms

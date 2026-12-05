@@ -37,13 +37,13 @@ Purpose: Storybook 是公開文件,範例 = 設計系統品質。本 skill 把�
 
 ### Phase 0 — Baseline grep(legacy,2026-05-20 由 Phase 0.0 registry 取代)
 
-(per M35 升 registry-driven,Phase 0 內容由 Phase 0.0 自動 cover。保留段供 legacy reference。)
+(per M23(d)(原 M35)升 registry-driven,Phase 0 內容由 Phase 0.0 自動 cover。保留段供 legacy reference。)
 
 ### Phase 0.5 — 展示層拆分原則 mapping(展示 stories 必走)
 
-對 `{name}.stories.tsx`(展示)層,寫前必走 4 步(對齊 `packages/design-system/ds-canonical/references/ssot-consultation.md`「5-step pre-check」— 若寫 stories 時消費其他元件 tsx,該層也適用):
+對 `{name}.stories.tsx`(展示)層,寫前必走 4 步(對齊 `packages/design-system/ds-canonical/references/ssot-consultation.md`「視覺決策 → 必查清單(完整)」+「強制 Checklist — 新 tsx 檔 top-of-file 註解」— 若寫 stories 時消費其他元件 tsx,該層也適用):
 
-1. **對 category**(see `references/category-templates.md`)— 元件屬 A-G 哪 category,suggested core stories 是什麼?
+1. **對 category**(see `references/category-templates.md`)— 元件宣告哪些 traits(v2 trait-based,取代舊 A-G category),對應的 required core stories 是什麼?
 2. **讀 spec.md** 列該元件 distinct rules(每 variant / prop / state 一條)+ 對照 category core list 補缺
 3. **產 mapping table** rule → story(對齊 Polaris / Carbon / Storybook 官方,2026-04-26 verified):
    - 同 affordance 同 rule 的 prop variations → **1 story + Controls 切**(❌ `WithStartIcon`+`WithEndIcon` → ✓ `WithIcon` 對照 grid)
@@ -84,7 +84,7 @@ Hook `check_story_invariants.sh` R2 slot_split write-time block 同源反 patter
 
 **偏離 canonical 規則**(shared governance `# 稽核 canonical`「Consistency 類稽核必 Phase 0 全掃再判」;偏離需 rationale 由 design-system-audit Dim 13 enforce):
 - 追加第 7+ 個元件特有 story → OK,免 rationale
-- 取代 6-canonical 中某個 → **必須在元件 spec.md 寫 rationale**
+- 取代 / 略過 6-canonical 中某個 → **必須在 anatomy 檔頭 `@anatomy-rationale:` 逐段寫理由**(`references/anatomy-standard.md`「`@anatomy-rationale:` 檔頭註解」)
 - 同概念改名(如 `VisualTokens` 取代 `ColorMatrix`) → **禁止**
 
 `/design-system-audit` Dimension 13 會強制 grep 比對偏離 + rationale 追溯。
@@ -106,7 +106,7 @@ Checkpoint: 寫完後必驗:
 
 ### Phase 5 — 自我檢查 checklist
 
-**參考 `references/self-check.md`**——7 題 checklist 全部打勾才算完成:範例真實性 / 「人」test / 舉一反三 / 無極端案例 / 無代號 / Rule note 原則>結論 / 無中英夾雜。
+**參考 `references/self-check.md`**——checklist(撰寫 9 項 + 交付前 4 項)全部打勾才算完成,撰寫項包含:範例真實性 / 「人」test / 舉一反三 / 無極端案例 / 無代號 / Rule note 原則>結論 / 無中英夾雜。
 
 若 meta 使用 `tags: ['autodocs']`，另確認 `parameters.docs.description.component` 已用人話說清
 用途與何時用／近親分界；這是 Docs 首屏導讀，不是貼 component 名或 API 摘要。最後跑
@@ -121,13 +121,13 @@ Checkpoint: 寫完後必驗:
 
 ## References
 
-- `references/category-templates.md` — 7 category(A-G)suggested core stories(展示層 emergent typology)
+- `references/category-templates.md` — 展示層 trait-based typology v2(traits → required core stories;取代舊 A-G 7 category)
 - `references/example-selection.md` — 完整範例選擇原則(合法來源 / 禁止清單 / 2 test / 正確範例 / Rule note / 視覺品質)
 - `references/anatomy-standard.md` — anatomy 6-story 結構 + Inspect 面板 + 品質規則
-- `references/self-check.md` — 7 題自我檢查 checklist
+- `references/self-check.md` — 自我檢查 checklist(撰寫 9 項 + 交付前 4 項)
 
 ## 相關
 
 - `packages/design-system/ds-canonical/rules/story-rules.md`:三層定位 + title 命名(high-level signal)
-- shared governance `# 失敗記憶索引` → 三方漂移:SegmentedControl cva defaultVariants bug
-- M3 mindset #3「改一處看三處」:三方連動改靠 mindset(retired canonical `pre_edit_spec_check.sh`;`check_sync_update.sh` 亦 retired/未實作)
+- `design-system-audit/references/historical-bugs.md`「Three-way drift — cva vs spec vs anatomy」→ 三方漂移:SegmentedControl cva defaultVariants bug
+- shared governance mindset #3「改一處必看三處」:三方連動改靠 mindset(retired canonical `pre_edit_spec_check.sh`;`check_sync_update.sh` 亦 retired/未實作)

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// status-color-invariant.mjs — 守 color.spec.md L200/L208/L216-217 的「狀態色用 --info,絕不混入 --primary」鐵律。
+// status-color-invariant.mjs — 守 color.spec.md「語義色 › Status」段的「狀態色用 --info,絕不混入 --primary」鐵律。
 //
 // Why(2026-06-05 user「圖一 bg-primary 不是 bg-info?」抓出 + 拍板「改用 --info」):
 //   color.spec.md(token 字典 SSOT)明列 progress fill / in-progress / active 指示 / step indicator
@@ -62,7 +62,7 @@ console.log('\n=== Status-Color Invariant(progress/step/in-progress 必 --info,�
 console.log(`Scanned: ${scanned}/${GUARDED.length} files   FAIL: ${failures.length}\n`)
 if (failures.length) {
   console.log(failures.join('\n'))
-  console.error(`\n✗ ${failures.length} 處狀態填色誤用 --primary。color.spec.md L200/L208/L216-217:狀態色用 --info,絕不混入 --primary。`)
+  console.error(`\n✗ ${failures.length} 處狀態填色誤用 --primary。color.spec.md「語義色 › Status」段:狀態色用 --info,絕不混入 --primary。`)
   console.error(`  修:--primary→--info / --primary-hover→--info-hover / bg-primary→bg-info(同色 blue-6,零視覺差,語義正確)。`)
   console.error(`  若真為互動入口需 --primary → 加 per-line \`// status-color-allow: <理由>\`。`)
   process.exit(1)

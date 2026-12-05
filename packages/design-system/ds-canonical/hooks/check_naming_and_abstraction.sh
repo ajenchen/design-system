@@ -7,7 +7,7 @@
 #   D.3 primitive color var in tsx(原 check_primitive_color_var_in_tsx,P1 WARN stderr)
 #
 # Why merge:皆 命名 / 抽象 / token 消費紀律 invariant,共用 INPUT parsing 模式。
-# 散裝是 M17 + Anthropic ≤ 15 hook best-practice 偏離。
+# 散裝是 M17 違反(同一份 SSOT 散在多支 hook)。
 #
 # Per-rule scope 差異(必保留各自 narrow):
 #   D.1: Write only + components/X/X.tsx 或 spec.md 主檔 + 新檔
@@ -122,7 +122,7 @@ Sibling stories 不一致:
 ${INCONSISTENT}
 3 stories(展示 / anatomy / principles)title namespace 必全 Components/ 或全 Internal/。
 
-決策:跑 packages/design-system/ds-canonical/rules/story-rules.md「Internal vs Components 三 test」→ 把全 3 檔統一。
+決策:照 packages/design-system/ds-canonical/rules/story-rules.md「Internal vs Components 判準」→ 把全 3 檔統一。
 
 EOF
         record_worst 2

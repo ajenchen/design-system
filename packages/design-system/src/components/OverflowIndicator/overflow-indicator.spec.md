@@ -23,7 +23,7 @@ OverflowIndicator 是 **`+N` 溢出指示器 + HoverCard 顯示隱藏內容**—
 
 ## 何時用 / 何時不用
 
-**OverflowIndicator 是 internal primitive**——不進 root barrel front-door、不裸用；由需要處理「溢出 +N」的元件消費；consumer 需要時可經 per-component subpath 包裝並自行確認後使用（`.claude/rules/ui-development.md`「Root barrel front-door 排除」SSOT，internal ≠ 禁用）。
+**OverflowIndicator 是 internal primitive**——不進 root barrel front-door、不裸用；由需要處理「溢出 +N」的元件消費；consumer 需要時可經 per-component subpath 包裝並自行確認後使用（`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」SSOT，internal ≠ 禁用）。
 
 | 場景 | 正確做法 |
 |------|---------|
@@ -90,7 +90,7 @@ sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需
 - **極窄容器 / 貼 viewport 邊**:浮層定位與翻邊由 HoverCard(Radix collision)處理,見 `hover-card.spec.md`
 - **已展開時項目變動**:children 變動觸發浮層寬度重新量測(shrink-wrap re-measure)
 - **卡裡的項目帶自己的 Tooltip**(2026-11-24):可以,預設內容就是這樣 —— `./overflow-tag-list.tsx` 沒給 `renderHiddenTag` 時卡裡放 `<Tag>`,Tag 永遠包著自己的 Tooltip、名字被截斷才打開(`../Tag/tag.tsx`);2026-11-24 本機實測:卡裡的 Tag 名字截斷後滑過,Tooltip 疊在卡上、卡不關,沒截斷時不出現。跟卡裡其他互動一樣是滑鼠增強(上方「為什麼用 HoverCard 而非 Tooltip」的「注意」段)。浮層裡再開浮層的通則(少用、不寫死層數、內容多改用 `Dialog` / `Sheet`)住 `../Popover/popover.spec.md`「禁止事項」,本檔不重述。世界級對照:Carbon「Tooltips can be used on interactive elements within a popover, but consider their placement carefully.」(<https://carbondesignsystem.com/components/popover/usage/>);Floating UI 把「dialog 裡的 tooltip」當成預設情境,按 Esc 關 tooltip 時「you likely don’t want the dialog to dismiss as well until a second key press, which is the default behavior」(<https://floating-ui.com/docs/useDismiss>)。
-  - **來源**:2026-11-24 前「禁止事項」有一條「❌ 在 HoverCard 內再嵌 Tooltip——tooltip 是資訊終點，不可巢狀」—— 2026-04-18 `ca37bebb` AI 補規格時寫的,沒有 user 原話也沒有出處;「資訊終點」借自 `../Tooltip/tooltip.spec.md`「內容完整性」(:64「Tooltip 是資訊的終點——…不得再觸發 tooltip,也不應依賴截斷或省略」)與「禁止事項」(:106「不要在 tooltip 內截斷資訊——tooltip 是資訊終點」):那兩處要的是 **tooltip 裡面**不再開 tooltip、字不截斷,推不出「tooltip 不能放在別的浮層裡」—— 卡裡的 Tag 帶 Tooltip 時,Tooltip 本來就是最後一層,舊條目把方向弄反了;而且與本元件的預設內容矛盾,所以撤下。與 user 2026-11-24 選的「建議少用，不寫死層數 (Recommended)」同方向【AI 推導 2026-11-24:把這個決定套到「Tooltip 疊在 HoverCard 上」是 AI 的判定,user 沒有逐字講過這一種】。
+  - **來源**:2026-11-24 撤下舊「禁止事項」那條「在 HoverCard 內再嵌 Tooltip」禁令(AI 補寫、無 user 原話也無出處,且方向弄反)的經過逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。與 user 2026-11-24 選的「建議少用，不寫死層數 (Recommended)」同方向【AI 推導 2026-11-24:把這個決定套到「Tooltip 疊在 HoverCard 上」是 AI 的判定,user 沒有逐字講過這一種】。
 
 ---
 

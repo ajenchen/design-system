@@ -8,7 +8,7 @@ sizes:
   md:
     when: "default general UI"
   lg:
-    when: "touch / prominent CTA / stakeholder-facing surface"
+    when: "prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)"
 traits:
   - hasSizes
   - hasInteractiveStates
@@ -75,12 +75,8 @@ Track（pill 形，rounded-full）
 - ON 狀態 thumb 右滑 `translateX(trackHeight)`
 - **thumb 外圈恆等於 track —— 用幾何保證,不用「調成同色」保證(2026-09-11 root-layer 改寫)**:
   thumb 那圈 2px 的作用是讓白圓與 track 之間有實體邊界感,視覺上它**就是 track 本身**。
-  原本靠「把 border-color 調成跟 track 一樣」來達成,那是巧合不是不變式,實證兩次破法:
-  (1) 2026-07-06 給 track 加 hover 升階時漏了 thumb 邊框,實測 hover 下 track `oklch(0 0 0 / 0.25)`、
-  邊框仍 `oklch(0 0 0 / 0.15)` → 那圈邊當場現形(user 截圖回報「hover 時白色區塊的邊框跟底色不同」);
-  (2) **dark mode 一直是壞的**:邊框色 `oklch(1 0 0 / 0.25)` 是白色半透明,而 `background-clip` 預設 `border-box`
-  會把 thumb 自己的白底鋪到邊框底下 → 白疊白、整圈消失,像素實測白圓 light 15.5px vs **dark 19.5px**,
-  牴觸上方尺寸表要求的 16px。
+  靠「把 border-color 調成跟 track 一樣」是巧合不是不變式:hover 升階漏改邊框、dark mode 半透明邊框底下鋪到 thumb 自己的白底
+  (`background-clip` 預設 `border-box`),都會讓那圈邊現形或消失(兩次實測經過與 user 回報原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
   **現行做法**:`bg-clip-padding`(白底停在 padding box)+ `border-transparent`(那 2px 直接顯示 track)。
   於是「外圈 = track」在任何 theme、任何 hover 階、任何容器底色下都是幾何上必然,不需要人去維護兩處同步。
   **機械閘**:`scripts/switch-thumb-ring-invariant.mjs` 量真實像素,斷言「thumb 外圈的顏色 = 同列 track 裸露處的顏色」,
@@ -88,7 +84,6 @@ Track（pill 形，rounded-full）
   computed style 檢查對這兩次事故**都是綠的**(border-width 恆 2px、border-color 恆有值),所以必須量像素。
   **同一支閘另驗尺寸**(2026-09-12 補):上方尺寸表的「白色圓 sm/md = 16 / lg = 20」也由它量渲染出來的
   連續純白寬度來斷言(只在 unchecked + enabled 上量 —— checked 的勾選圖示會切斷白段、disabled 套 opacity 後不是純白)。
-  在這之前**沒有任何腳本在斷言這個直徑**,事故二當時是靠人眼加臨時探針抓到的。
   對照組把外圈塗白時,顏色與尺寸兩條會同時紅(外圈變白 → 白圓從 16 脹到 20)。
   另有 `scripts/hover-color-pair-invariant.mjs` 全 DS 掃「靜止時同色的 (父底色, 子邊框) 配對,hover 後必須仍同色」,
   含會紅的對照組。這是一整類 bug 的防線,不只 Switch。

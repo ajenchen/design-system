@@ -101,7 +101,7 @@ Radix idiom passthrough:`open`(受控)/ `defaultOpen`(非受控初始開啟)/ `o
 
 ## 觸發點是停用的控件(2026-11-26,只放指向)
 
-Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Button 的 `aria-disabled` 與原生 `disabled`「差別只在保留指標事件讓 Tooltip 能出現」(`../Button/button.spec.md`「狀態疊加」表;`../Button/button.tsx:70-72`「aria-disabled buttons 必保 pointer events」)。要說明「為什麼停用」時,做法住在各元件自己的規格:
+Tooltip 靠觸發點收到指標事件才出現;原生 `disabled` 的元素靠不住 —— Button 的 `aria-disabled` 與原生 `disabled`「差別只在保留指標事件讓 Tooltip 能出現」(`../Button/button.spec.md`「狀態疊加」表;`../Button/button.tsx` `buttonVariants` 基底 class 旁的註解「aria-disabled buttons 必保 pointer events」)。要說明「為什麼停用」時,做法住在各元件自己的規格:
 
 - **按鈕**:改用 `aria-disabled`,保留指標事件讓 Tooltip 能出現 → `../Button/button.spec.md`「狀態疊加」表的 `aria-disabled` 列
 - **欄位**:Tooltip 包住整個 Field(外層 `<div>` 不是停用元素)→ `../Field/field-controls.spec.md`「disabled 的停用原因」
@@ -135,7 +135,7 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 - `../HoverCard/hover-card.spec.md` — hover 觸發的可互動浮層（**Tooltip vs HoverCard 的分界 SSOT 在 HoverCard spec**「與 Tooltip 的分界」段落）
 - `../Button/button.spec.md` — `iconOnly` 模式自動產生 tooltip（由 aria-label 驅動）
-- `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」— Tooltip 離觸發點的間距見該節(唯一出過的實例:Sidebar 細列,已修);「疊放順序」— Tooltip `z-[70]`,蓋在 Toast(`z-[60]`)與所有 modal / 浮層之上;唯一可能在它上面的是頁面層的拖曳影像(拖曳元件放在 modal / 浮層裡時,影像被那一層封頂、在提示之下)(user 2026-10-13 採納;理由、世界級對照與閘都在該節)
+- `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」— Tooltip 離觸發點的間距見該節(唯一出過的實例:Sidebar 細列,已修);「疊放順序」— Tooltip `z-[70]`,蓋在 Toast(`z-[60]`)與所有 modal / 浮層之上;唯一可能在它上面的是頁面層的拖曳影像(拖曳元件放在 modal / 浮層裡時,影像被那一層封頂、在提示之下)(AI 建議、user 2026-10-13 採納,原話「確保符合世界級的設計且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」;理由、世界級對照與閘都在該節)
 
 ## A11y 預設
 
@@ -147,9 +147,9 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 - Tab — focus trigger 時顯示
 - Esc — 關閉
-- **程式搬來的焦點不顯示**(2026-11-26):聚焦時只有焦點是 `:focus-visible`(鍵盤 Tab、鍵盤 Esc 關浮層後還回來的焦點)才顯示;用滑鼠關掉浮層後由程式還給觸發點的焦點(`lib/overlay-focus-return.ts`)不是使用者聚焦到它,不帶出只給使用者看的提示 —— 否則截斷的事件方塊、圖示鈕會在關浮層的那一下跳出提示。滑過照常顯示。Radix 只擋「指標按下造成的聚焦」(`isPointerDownRef`),程式 `.focus()` 一律開,所以由 DS `TooltipTrigger` 統一擋(`tooltip.tsx`「程式搬來的焦點不開提示」;擋在 Radix 開啟之前,不經 Provider —— 被擋的那一下不得動到上方「時間參數」的初始延遲),全 DS 的提示(含截斷提示,`../../patterns/element-anatomy/truncated-text.spec.md`「A11y 預設」)同一條,元件不各自另寫。世界級:React Aria 聚焦時只在 `isFocusVisible()` 才顯示([useTooltipTrigger.ts#L118-L124](https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124))。機械閘:`scripts/calendar-month-invariant.mjs` DT-tip(用滑鼠開詳情、點外面關掉後,焦點回到截斷的事件方塊,提示不開)、DT-tip-delay(接著滑過工具列「下個月」,提示仍等初始延遲)。
+- **程式搬來的焦點不顯示**(2026-11-26):聚焦時只有焦點是 `:focus-visible`(鍵盤 Tab、鍵盤 Esc 關浮層後還回來的焦點)才顯示;用滑鼠關掉浮層後由程式還給觸發點的焦點(`lib/overlay-focus-return.ts`)不是使用者聚焦到它,不帶出只給使用者看的提示 —— 否則截斷的事件方塊、圖示鈕會在關浮層的那一下跳出提示。滑過照常顯示。Radix 只擋「指標按下造成的聚焦」(`isPointerDownRef`),程式 `.focus()` 一律開,所以由 DS `TooltipTrigger` 統一擋(`tooltip.tsx`「程式搬來的焦點不開提示」;擋在 Radix 開啟之前,不經 Provider —— 被擋的那一下不得動到上方「出現時機」的初始延遲),全 DS 的提示(含截斷提示,`../../patterns/element-anatomy/truncated-text.spec.md`「A11y 預設」)同一條,元件不各自另寫。世界級:React Aria 聚焦時只在 `isFocusVisible()` 才顯示([useTooltipTrigger.ts#L118-L124](https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124))。機械閘:`scripts/calendar-month-invariant.mjs` DT-tip(用滑鼠開詳情、點外面關掉後,焦點回到截斷的事件方塊,提示不開)、DT-tip-delay(接著滑過工具列「下個月」,提示仍等初始延遲)。
 
-**Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍 在 trigger,Esc 關閉。Visible focus ring 由 trigger 元件自身的 focus-visible 樣式提供(各 trigger 元件 canonical;Tooltip 本體不另加焦點框)。(2026-05-27 修正 codex M31 finding:Tooltip 非 modal,不該有 focus trap,原 wording 誤導)
+**Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍 在 trigger,Esc 關閉。Visible focus ring 由 trigger 元件自身的 focus-visible 樣式提供(各 trigger 元件 canonical;Tooltip 本體不另加焦點框)。(2026-05-27 修正前的舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

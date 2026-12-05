@@ -54,16 +54,14 @@
     "M8": {
       "name": "Cross-component canonical 必 world-class benchmark",
       "dims": [
-        23
+        33
       ],
-      "note": "Dim 23 benchmark cite"
+      "note": "Dim 33(d) benchmark cite(原掛 dim 23 = renumber 前的 L3 slot;現行 dim 23 是 Story canonical-drift)"
     },
     "M9": {
       "name": "Predicate 4 題自測",
-      "dims": [
-        22
-      ],
-      "note": "D6e predicate audit protocol"
+      "dims": [],
+      "note": "D6e predicate audit protocol(principle-audit-protocol.md,Phase 3.5d;無 dim 號 —— 原掛 dim 22 是 renumber 前的 L2 slot,現行 dim 22 是視覺容器 inner breathing)"
     },
     "M10": {
       "name": "Proactive exhaustive scan",
@@ -78,9 +76,9 @@
     "M12": {
       "name": "Binary strict rule benchmark + invariant test",
       "dims": [
-        23
+        33
       ],
-      "note": "Dim 23 benchmark + propose-options 4-Q"
+      "note": "Dim 33(d) benchmark + propose-options Q0–Q5(原掛 dim 23,理由同 M8)"
     },
     "M13": {
       "name": "User 第 2 次提 → 截圖 verify",
@@ -94,8 +92,10 @@
     },
     "M15": {
       "name": "Product UI flow visual-audit coverable",
-      "dims": [],
-      "note": "考慮加 dim 47:檢查 stakeholder-facing OpenSnapshot story 存在"
+      "dims": [
+        74
+      ],
+      "note": "Dim 74 Overlay open/focus/Escape probe(OpenSnapshot)"
     },
     "M17": {
       "name": "SSOT 可傳播 (token / primitive / utility)",
@@ -124,17 +124,17 @@
     "M22": {
       "name": "Benchmark claim 必 inline cite",
       "dims": [
-        23,
         33
       ],
-      "note": "Dim 23 + Dim 33(d) benchmark cite check"
+      "note": "Dim 33(d) benchmark cite check(原另掛 dim 23,理由同 M8)"
     },
     "M23": {
       "name": "DS-internal canonical 優先 external",
       "dims": [
-        33
+        33,
+        54
       ],
-      "note": "Dim 33(e) DS-first"
+      "note": "Dim 33(e) DS-first + Dim 54 M23(d)(原 M35)nearest same-purpose canonical"
     },
     "M24": {
       "name": "Disabled > muted state precedence",
@@ -152,8 +152,10 @@
     },
     "M26": {
       "name": "Behavior decision propose 前 WebFetch 3 source",
-      "dims": [],
-      "note": "runtime discipline;補強建議加 dim 48 cite freshness check"
+      "dims": [
+        60
+      ],
+      "note": "Dim 60 M26 propose-without-benchmark enforcement"
     },
     "M28": {
       "name": "Solo git ops grep canonical",
@@ -162,8 +164,10 @@
     },
     "M29": {
       "name": "DS anchor preflight grep spec.md",
-      "dims": [],
-      "note": "runtime discipline;codex-collab Step 0.1"
+      "dims": [
+        57
+      ],
+      "note": "Dim 57 M29 DS Anchor Preflight enforcement coverage"
     },
     "M30": {
       "name": "Wrapper schema extends primitive",
@@ -286,7 +290,7 @@
     },
     "benchmark_citation": {
       "dims": [
-        23
+        33
       ]
     },
     "canonical_propagation": {
@@ -302,8 +306,10 @@
       "note": "governance/runtime only,not visible audit"
     },
     "datatable_invariants": {
-      "dims": [],
-      "note": "考慮加 dim 51 DataTable canonical full-scan"
+      "dims": [
+        61
+      ],
+      "note": "Dim 61(b) DataTable framework prop conflict(M23(c))"
     },
     "field_controls_contracts": {
       "dims": [
@@ -334,8 +340,10 @@
     },
     "opacity_token_usage": {
       "dims": [
-        5
-      ]
+        5,
+        47
+      ],
+      "note": "dim 47 Tailwind utility registry compliance 也由本 hook 承擔(讀 utility-registry.json;原計畫 rename 的 check_tailwind_token_registry.sh 未實作,見 SKILL.md Dim 47)"
     },
     "pattern_invariants": {
       "dims": [
@@ -361,10 +369,6 @@
     "pixel_quantified_audit": {
       "dims": [],
       "note": "對 audit scripts 自身,not component;write-time 由 post_edit_contract_dispatcher.sh 的 lib/_pixel_quantified_audit.sh 擋(2026-11-21 起)"
-    },
-    "propose_plain_chinese": {
-      "dims": [],
-      "note": "governance-only"
     },
     "solo_workflow": {
       "dims": [],
@@ -394,13 +398,7 @@
     },
     "audit_post_report_validator": {
       "dims": [],
-      "note": "2026-05-17 ship;governance-only — validates `/design-system-audit` final report quality(NO-SAMPLE / 46-dim coverage / audit-prompts.md coverage / @benchmark-unverified-blanket debt drift),emit prune-chain-trigger signal。不屬 component scope"
-    },
-    "tailwind_token_registry": {
-      "dims": [
-        47
-      ],
-      "note": "2026-05-17 升級(原 opacity_token_usage 擴):讀 packages/design-system/src/tokens/utility-registry.json SSOT,擋 leading-N / tracking-* / gap-px|0.5|1.5 / w-fraction / text-(xs|sm|...) / font-(thin|light|...) / rounded-(xl|2xl|3xl) 等 untracked utility"
+      "note": "2026-05-17 ship;governance-only — validates `/design-system-audit` final report quality(NO-SAMPLE / 全 dim coverage(數字以 SKILL.md 表為準) / audit-prompts.md coverage / @benchmark-unverified-blanket debt drift),emit prune-chain-trigger signal。不屬 component scope"
     },
     "tab_lg_chrome_header_equal": {
       "dims": [
@@ -522,9 +520,12 @@
     },
     "sidebar_avatar_canonical": {
       "dims": [
+        65,
+        67,
+        68,
         71
       ],
-      "note": "2026-11-18 合併原 chrome_header_avatar_canonical(r1)+ sidebar_menu_button_implicit_wrap(r2)兩筆,dims 取聯集。r1:write-time P0 攔 chrome header 內 ItemAvatar 誤用(header-canonical 消費紀律);audit-time 由 dim 1 design-language + A.1b per-component cover,無獨立 dim。r2:write-time 攔隱式 wrap;audit-time dim 71 primitive misuse + A.1b composition cover"
+      "note": "2026-11-18 合併原 chrome_header_avatar_canonical(r1)+ sidebar_menu_button_implicit_wrap(r2)兩筆,dims 取聯集。r1:write-time P0 攔 chrome header 內 ItemAvatar 誤用(header-canonical 消費紀律);audit-time 由 dim 65(chrome header avatar)+ dim 68(stories-vs-spec)cover。r2:write-time 攔隱式 wrap;audit-time dim 67(SidebarMenuButton implicit-wrap)+ dim 71 primitive misuse cover"
     },
     "dynamic_tailwind_class": {
       "dims": [
@@ -539,49 +540,8 @@
       "note": "新 production tsx 必帶「── 消費的 SSOT ──」段(2026-07-07 hook;dim 5 SSOT 消費 cover;2026-07-16 補 entry)"
     },
     "story_determinism": {
-      "dims": [
-        46
-      ],
-      "note": "story 禁 Date.now/Math.random 非決定性(2026-07-09 hook;dim 46 cover;2026-07-16 補 entry)"
-    }
-  },
-  "newDims_2026_05_17": {
-    "_principle": "Codex M31 共識:World-class tier dims 47-51,對齊 Atlassian/Carbon/Ant/Polaris/Material UI/Material Web/Apple HIG",
-    "47": {
-      "name": "Tailwind utility registry compliance",
-      "ssot": "packages/design-system/src/tokens/utility-registry.json",
-      "hook": "tailwind_token_registry"
-    },
-    "48": {
-      "name": "Unused / orphan token detector",
-      "ssot": "tokens/**/*.spec.md 消費者 段 cross-verify",
-      "hook": "TBD"
-    },
-    "49": {
-      "name": "a11y axe-core 自動 + WCAG contrast ratio",
-      "ssot": "Storybook a11y addon + axe-core CI",
-      "hook": "TBD"
-    },
-    "50": {
-      "name": "Bundle size budget per component",
-      "ssot": "packages/design-system/bundle-budget.json(原始 byte totalKB/entriesKB + 含相依 gzip 的 sizeLimit 段;.size-limit.mjs 由 sizeLimit 段推導)",
-      "hook": "scripts/check-bundle-size.mjs --check(CI verify-static)"
-    },
-    "51": {
-      "name": "Theme / density visual matrix",
-      "ssot": "visual-audit Layer B + baseline snapshot",
-      "hook": "visual-audit Layer A chain"
-    },
-    "52": {
-      "name": "Header canonical cross-family invariants(W1-W6)",
-      "ssot": "patterns/header-canonical/header-canonical.spec.md",
-      "hook": "tab_lg_chrome_header_equal + header_with_tabs_border + chrome_header_handcraft"
-    },
-    "53": {
-      "name": "Code-to-spec reverse drift check",
-      "ssot": "packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md Group P",
-      "hook": "spec_class_drift",
-      "note": "新加(2026-05-17):反向 grep tsx hardcoded class → 對應 spec.md 是否仍寫舊值。Phase 1 漏抓 FileViewer h-14 spec drift 升 dim,對齊 Layer A own Phase 0 全掃 + codex 共識"
+      "dims": [],
+      "note": "story 禁 Date.now/Math.random 非決定性(2026-07-09 hook,write-time 擋;無對應 audit dim —— 原掛的 dim 46 是 manual vs mechanical boundary,與此無關)"
     }
   },
   "auditOnlyGaps": {
@@ -589,19 +549,15 @@
     "candidates": [
       {
         "id": "M3 Portal theme",
-        "proposedDim": "Dim 47 Portal subtree theme integrity DS-wide"
-      },
-      {
-        "id": "M15 OpenSnapshot",
-        "proposedDim": "Dim 48 Stakeholder flow OpenSnapshot coverage"
+        "proposedDim": "新 dim(編號待定)Portal subtree theme integrity DS-wide"
       },
       {
         "id": "M26 cite freshness",
-        "proposedDim": "Dim 49 Benchmark cite WebFetch freshness (release 級)"
+        "proposedDim": "新 dim(編號待定)Benchmark cite WebFetch freshness (release 級)"
       },
       {
         "id": "M30 wrapper extends",
-        "proposedDim": "Dim 50 Wrapper schema extends primitive DS-wide"
+        "proposedDim": "新 dim(編號待定)Wrapper schema extends primitive DS-wide"
       },
       {
         "id": "M32 audit pixel",
@@ -609,12 +565,9 @@
       },
       {
         "id": "trait:isStructural",
-        "proposedDim": "Dim 51 Structural element 規格"
-      },
-      {
-        "id": "hook:datatable_invariants",
-        "proposedDim": "Dim 52 DataTable canonical full-scan"
+        "proposedDim": "新 dim(編號待定)Structural element 規格"
       }
-    ]
+    ],
+    "_note": "2026-12-06 knowledge-prune:原提議編號 47–52 已被其他 dim 佔用,改為待定;M15 已由 dim 74、datatable_invariants 已由 dim 61 覆蓋,從候選移除"
   }
 }

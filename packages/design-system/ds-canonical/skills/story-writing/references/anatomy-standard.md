@@ -1,6 +1,6 @@
 # anatomy Story 標準(`{name}.anatomy.stories.tsx`)
 
-以 `Button/button.anatomy.stories.tsx` 為範本。每個元件的設計規格必須包含以下 5 個 story。
+以 `Button/button.anatomy.stories.tsx` 為範本。每個元件的設計規格必須包含以下 6 個 story(6 件套,見下表)。
 
 ## 為什麼有「設計規格」(anatomy.stories.tsx 的目的)
 
@@ -54,11 +54,11 @@ export const Overview = {
 - **ColorMatrix**:applicable 如元件有 variant / hue / severity / theme。N/A 僅當元件色彩完全繼承 context(例 HoverCard 繼承 page theme 無自己 palette)
 - **SizeMatrix**:applicable 如元件有 size prop(sm/md/lg)。固定尺寸才 N/A(Notice / Chip / Avatar 的特定固定場合)
 - **StateBehavior**:applicable 如元件有任何互動 state(hover / selected / disabled / loading / error / focus)。純靜態 indicator(Badge / Tag)才 N/A
-- **Accessibility**(2026-04-24 加,對齊 Material / Polaris / Atlassian 專章):applicable 如元件有任何鍵盤互動 / ARIA / focus 管理。內含:ARIA props 對照表 / Keyboard map(Tab/Enter/Esc/arrow)/ Focus order 圖 / WCAG AA 對比 snapshot。純視覺 indicator(Badge / Tag / Separator)才 N/A。**Migration strategy**:existing 元件**不 retroactively backfill**;新元件 / 重大修改時建;`/design-system-audit` 稽核發現缺 → flag + 補
+- **Accessibility**(2026-04-24 加,對齊 Material / Polaris / Atlassian 專章):applicable 如元件有任何鍵盤互動 / ARIA / focus 管理。內含:ARIA props 對照表 / Keyboard map(Tab/Enter/Esc/arrow)/ Focus order 圖 / WCAG AA 對比 snapshot。純視覺 indicator(Badge / Tag / Separator)才 N/A。**Migration strategy**(歷史):當時 existing 元件**不 retroactively backfill**;新元件 / 重大修改時建。現行 `scripts/audit-content-quality.mjs` Check 5a(CI `test:content-quality`)已對每個 anatomy 檔要求 Accessibility 或 `@anatomy-rationale` 理由
 
 **嚴格警告**:曾經被誤用「applicable-where-meaningful」放行大量元件跳 Inspector,造成 anatomy 紙本文件不如世界級。**2026-04-21 audit 重修:policy 改回「6-canonical 預設全建(含 Accessibility),N/A 要硬 rationale」**。N/A 不是省工通行證。
 
-### 允許的偏離(shared governance `# 稽核 canonical`「Consistency 類稽核」公式;design-system-audit Dim 13 enforce)
+### 允許的偏離(design-system-audit Dim 13 + `scripts/audit-content-quality.mjs` Check 5a enforce)
 
 #### `@anatomy-rationale:` 檔頭註解(scope-N/A 的 canonical escape)
 
@@ -76,28 +76,26 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 **何時不用**:section 只是還沒填完 — 補完內容,不要拿 escape 規避。
 **世界級對照**:對齊 ESLint `eslint-disable-next-line {rule}` 的 per-line allowlist idiom — 每個豁免必有具名 rule + 一行 rationale,不允許整檔默默繞過。
 
-`check_story_invariants.sh` R1 anatomy 識別 `@anatomy-rationale:` block:列出的 section 視為 legitimately N/A;未列出的 missing section 仍 violation。
+`scripts/audit-content-quality.mjs` Check 5a(與 `check_story_invariants.sh` R3 的 trait credit)識別 `@anatomy-rationale:` block(R1 整檔跳過 anatomy):列出的 section 視為 legitimately N/A;未列出的 missing section 仍 violation。
 
 #### 其他允許的偏離
 
-1. **追加第 6+ 個元件特有 story**:OK,不需 rationale。命名遵循以下格式:
+1. **追加第 7+ 個元件特有 story**:OK,不需 rationale。命名遵循以下格式:
    - `export const` 用 PascalCase 英文(如 `StandardRatios` / `LayoutMatrix` / `ColorBindingRule`)
-   - 中文 `name:` 必須用編號前綴 + 中文描述:`'6. 標準比例'` / `'6. 佈局矩陣'` / `'6. 色彩綁定規則'`
-   - ❌ 不准用素顏型 `'色彩綁定規則'`(破壞編號連續性)
-   - ❌ 不准帶括號 context `'6. Orientation(horizontal / vertical)'` — 括號寫在 story 標題本體,不影響 sidebar 文字
-2. **缺 6-canonical 某一項(N/A)**:**必須在元件 spec.md 寫一段 rationale**,格式:「本元件無 `{SectionName}` story,因為 {原因}」。典型原因:
+   - 中文 `name:` 用中文描述、**不加序號**(同上「為什麼強制 `name:` 覆寫(不加序號)」):`'標準比例'` / `'佈局矩陣'` / `'色彩綁定規則'`
+   - ❌ 不准帶括號 context `'Orientation(horizontal / vertical)'` — 括號寫在 story 標題本體,不影響 sidebar 文字
+2. **缺 6-canonical 某一項(N/A)**:**必須在 anatomy 檔頭 `@anatomy-rationale:` 逐段寫一行理由**(見上「`@anatomy-rationale:` 檔頭註解」;Check 5a 只認這裡)。典型原因:
    - Badge / Tag:純視覺 indicator,無互動狀態 → 不需 StateBehavior
    - Chart:色彩來自 ChartConfig 不來自元件 variant → 不需 ColorMatrix
    - Separator / Skeleton / CircularProgress / Avatar:無 size tier(自由 number)→ 不需 SizeMatrix(或 SizeMatrix 改為「範圍展示」)
    - Notice / Alert:固定單一 size(Material Banner / Polaris Banner 共識) → 不需 SizeMatrix
-3. **保留 canonical 編號**:若有 Overview(1) + ColorMatrix(3) + StateBehavior(5),**編號保持 3 和 5**,不重編為 2 和 3 — 這讓讀者在 sidebar 一眼看出「這個元件跳過了 2 和 4」而非誤以為 canonical 就只有 3 個 section(6-canonical 模型同理)
-4. **同概念改名**:不允許(如 `VisualTokens` 取代 `ColorMatrix` / `StyleMatrix` 取代 `ColorMatrix`)一律改回 canonical
+3. **同概念改名**:不允許(如 `VisualTokens` 取代 `ColorMatrix` / `StyleMatrix` 取代 `ColorMatrix`)一律改回 canonical
 
 **`/design-system-audit` Dimension 13 強制 grep 比對**:
 - `export const` 名稱 ≠ canonical → violation
 - 無 `name:` 覆寫(依賴 identifier) → violation
-- `name:` 值 ≠ canonical 中文(含編號前綴) → violation
-- 缺 6-canonical 某項且 spec.md 無 rationale → violation
+- `name:` 值 ≠ canonical 中文(不加序號) → violation
+- 缺 6-canonical 某項且檔頭 `@anatomy-rationale:` 無該段理由 → violation
 
 ## 元件總覽(Overview)
 
@@ -144,8 +142,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 
 **Migration**:
 - 新元件 / 元件重大修改時**強制**建
-- **既有元件不 retroactively backfill**(尊重 user 2026-04-24 指示)
-- `/design-system-audit` Dim 10(a11y 覆蓋)擴充:發現 interactive 元件缺 Accessibility story → flag
+- 歷史:當時**既有元件不 retroactively backfill**(尊重 user 2026-04-24 指示);現行由 `scripts/audit-content-quality.mjs` Check 5a 對每個 anatomy 檔要求 Accessibility 或 `@anatomy-rationale` 理由
+- `/design-system-audit` Dim 13 batch verify 缺 Accessibility story → flag
 - 新元件 checklist 加 `Accessibility story 建立`
 
 ## 三層 stories 互聯 cross-link(2026-04-24 新增)
@@ -161,7 +159,7 @@ See also:
 
 **為什麼需要**:展示 / 設計規格 / 設計原則 3 層職責不重複但視角不同(「看 → 查 → 判斷」)。沒有 cross-link 讀者容易 stuck 在一層,漏看其他角度的 canonical。
 
-**實作**:`compile-stories.mjs` 自動在每個 story 的 docs meta 注入此 section;consumer 不手寫。
+**實作現況**:`compile-stories.mjs` 只把這段印在它的 stdout 編譯輸出,不注入任何 story 檔;目前 `*.stories.tsx` 0 檔含此區塊,也沒有機械檢查。
 
 ## Story earn-existence philosophy(2026-04-24 新增 — audit Dim 24/25 對應)
 
@@ -172,11 +170,7 @@ See also:
 2. **Manual 補充模糊原則,讓抽象具象化** — spec 有模糊 rule 時,manual story 用具體 Jira/Stripe/Notion 劇情把原則釘下來。給「人」看得懂為主
 3. **禁止湊數 / 重複 / 秀肌肉**
 
-**每 manual story 必過 2 earn test**:
-- (a) **unique teaching** — 這個 story 教一條其他 story 沒教的原則?
-- (b) **grounding necessity** — 移除後,spec 某條抽象原則會 degrade 為難懂?
-
-兩題皆 NO → retire 候選(audit Dim 24/25 會抓)。兩題任一 YES → 合法保留。
+**每 manual story 必過 earn-existence 2 test**(題目 SSOT = `packages/design-system/ds-canonical/rules/story-rules.md`「範例最高準則」的「Earn-existence 2 test」,本檔不重列):兩題皆 NO → retire 候選(audit Dim 24/25 會抓);任一 YES → 合法保留。
 
 **範例(illustrative)**:
 - ✅ OK:`DialogWithForm` — 教 Dialog 內 form field-wrapper canonical(grounds 抽象「form gap」rule)
@@ -212,6 +206,6 @@ See also:
 |--------|---------|
 | `cva()` 裡的 `defaultVariants.size`(或 variant / state) | 1. 元件 `.spec.md` 的 prop 表 / 預設標記<br>2. 元件 `.tsx` 頂端 docblock 的 `★ 預設` 標記<br>3. `{name}.anatomy.stories.tsx` 的 SIZE_SPECS 表 / default marker<br>4. 若屬 field-height family → `tokens/uiSize/uiSize.spec.md` 的 family 清單 |
 
-**曾發生的 bug**:SegmentedControl 的 cva `defaultVariants.size` 是 `md`,spec.md + docblock + anatomy 都寫 `sm ★default`——三方不一致持續存在到 audit 才發現(2026-04-18 修正)。
+**曾發生的 bug**:SegmentedControl 三方不一致(2026-04-18 修正),經過 → `design-system-audit/references/historical-bugs.md`「Three-way drift — cva vs spec vs anatomy」。
 
 **預防法**:改 `defaultVariants` 前,grep 該元件所有檔案(`grep "★\|預設\|default" packages/design-system/src/components/{Name}/`),一次改完所有出現位置,不單改 code 就收工。

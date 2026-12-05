@@ -56,3 +56,16 @@ Canonical `packages/design-system/ds-canonical/rules/spec-rules.md` 的詳表。
 - 可程式化規則(具體 token class / pixel 值 / 條件邏輯)寫進 `.tsx`
 - 判斷標準:「這條規則能直接變成 code 嗎?」能 → .tsx;不能、需要人類判斷 → spec
 - 可推導的值用 `calc()` / 公式表達,不硬寫結果(例:divider 內縮 = `(行高 - 文字行高) / 2`)
+
+## Foundational SSOT rationale 與行數上限
+
+部分 spec 檔頭有 `> **Foundational SSOT rationale**(…)` 引言,說明該檔 scope 為何大於單一元件。引言**不決定行數上限**:各 spec 的上限只看 `check_file_size_budget.sh` 的 case 表(表住 `packages/design-system/ds-canonical/hooks/lib/_size_budget.sh` 的 `governance_size_budget`),本段不寫數值。
+
+下列六份的引言標「2026-04-25 approved」:當時寫的「cap 800」只列在舊開場檔的例外清單,那份清單已不存在,`check_file_size_budget.sh` 的 case 表也從沒列過這六檔 —— 行數上限以該表為準,六檔都走一般 spec 那一檔。六份各自的引言只留一行指向本段:
+
+- `packages/design-system/src/components/Button/button.spec.md`
+- `packages/design-system/src/components/Field/field-controls.spec.md`
+- `packages/design-system/src/components/Field/field.spec.md`
+- `packages/design-system/src/patterns/action-bar/action-bar.spec.md`
+- `packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md`
+- `packages/design-system/src/tokens/uiSize/uiSize.spec.md`

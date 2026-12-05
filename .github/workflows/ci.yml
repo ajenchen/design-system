@@ -669,6 +669,14 @@ jobs:
           # 每支 hook 以重播環境跑宣告外的副檔名必須 exit 0 且不出聲(對照組:宣告前就輸出的假 hook 必紅)。
           # 預篩與不預篩的整份診斷比對在 scripts/test-consumer-governance.mjs(夜間 harness)。本機約 2 秒。
           node scripts/test-replay-path-scope.mjs
+          # 本機檢查清單工具(work-process.md「本機檢查」照它跑)認得腳本裡的 glob 樣式(2026-12-05,BL-237):改任何 *.spec.md 要列出
+          # test:reciprocal-pointers(add-reciprocal-pointers.mjs 用 globSync 掃 spec;160 bl183 本機照清單漏跑、推上去才紅)。
+          # 樣式判讀表 + 真 ci.yml 兩面(spec → 列、樣式外 → 不列)+ 只拿路徑字面的修前對照。純讀 repo,本機約 1 秒。
+          node scripts/test-ci-steps-for-changes.mjs
+          # GitHub Release 說明自動標出「這一版改到受管 workflow 檔」(2026-12-05,BL-254;160 靠帳本手寫補句):與 fork manifest 宣告的前一版
+          # 比 consumer lock 的 .github/workflows/ 受管檔,改了才出段、讀回驗收看得到被拿掉、讀不到一律丟錯;真 tag 157–159 不出段。
+          # 本 job 是 fetch-depth: 0(讀得到 tag)。純本機,約 1 秒。
+          node scripts/test-release-github-release.mjs
 
       - name: Build React 19 consumer template
         working-directory: apps/template
@@ -3404,9 +3412,9 @@ jobs:
         if: matrix.part == 'a'
         run: |
           # Field control 的水平內距是標準 --field-px,除非欄位裡真的有 Tag ——
-          # 依據逐字在 field-controls.spec.md:298「tagPadding 只在有 Tag 時才套用。Placeholder/
+          # 依據逐字在 field-controls.spec.md「Select 顯示模式」段「tagPadding 只在有 Tag 時才套用。Placeholder/
           # 空值狀態使用 fieldWrapper 的標準 --field-px padding」。2026-09-18 user 抓到只選「不限」
-          # 時字掉到 4px:那一格不渲 Tag、渲純文字,按 :298 就該用標準內距,但當時「縮不縮內距」與
+          # 時字掉到 4px:那一格不渲 Tag、渲純文字,按該句就該用標準內距,但當時「縮不縮內距」與
           # 「渲不渲 Tag」是兩個各自寫的判斷式,只改到渲染那一側。
           # Tag 自己的幾何歸四邊等距公式管(tag-field-vertical-inset.mjs I4),這支不碰 Tag 裡的字。
           # 對照組把每個受管欄位的左內距推 6px,這支必須紅。

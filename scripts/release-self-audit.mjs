@@ -40,7 +40,9 @@
  *   pr-checks        release-orchestrator.mjs 的 collectLiveObservation + buildFiveStepStatus(= `release:status` 同一份讀回):
  *                    PR head 必須是這個 HEAD、必過檢查非空且全綠。讀不到(沒網路 / 沒憑證)= 未解,不是沒問題(M37)。
  *   version-bump     release-orchestrator.mjs 的 readVersionBump / classifyVersionBump(pr-checks 合併前判版號的同一支,2026-11-28 R100):
- *                    這個版號已經發布過、而 HEAD 的產品指紋與那個 tag 不同 = 版號沒升 = 未解;只改治理(指紋相同)不算;
+ *                    這個版號已經發布過、而 HEAD 的出貨內容指紋與那個 tag 不同 = 版號沒升 = 未解;只改治理(指紋相同)不算;
+ *                    出貨內容指紋 = releaseContentDigest(npm 三包會收到的檔 ∪ 預覽看得見的檔,BL-224),紀錄另存一份 releaseDigest
+ *                    給驗證端對證據(產品指紋 productDigest 只給 preview-binding,兩個單位不混用);
  *                    讀不到 release 或 tag 的 commit = 未解(儀器失效)。錨:beta.152 三項全過、照規則要了同意,
  *                    合併後 publish 才判 stale-version,多開 PR #178 升版號。
  *   fresh-consumer   這個 HEAD 上 ci.yml「Verify fresh consumer」那一關(本 commit 打包的三個套件 → 空資料夾 init → npm 安裝 →
@@ -74,7 +76,7 @@ import { fileURLToPath } from 'node:url'
 import { classifyConsentPrompt, isReleaseRequestPhrase, loadConsentPolicy, userVoiceOfPrompt } from './lib/release-consent-language.mjs'
 import {
   PRODUCT_VISIBLE, buildFiveStepStatus, classifyVersionBump, collectLiveObservation, loadReleaseWorkflow, packageVersion,
-  productContentDigest, readCommitCheckRuns, readVersionBump, versionBumpMessage,
+  productContentDigest, readCommitCheckRuns, readVersionBump, releaseContentDigest, versionBumpMessage,
 } from './release-orchestrator.mjs'
 
 const SELF_PATH = fileURLToPath(import.meta.url)
@@ -493,6 +495,9 @@ export function collectSelfAudit({
   if (!headSha) throw new Error('讀不到 HEAD')
   const productDigest = productContentDigest(headSha)
   if (!productDigest) throw new Error('算不出 HEAD 的產品指紋(預覽看得見的檔一個都沒有,或 git 失敗)—— 沒有它就無法把紀錄綁在 user 要看的那一份上')
+  // 出貨內容指紋(BL-224):version-bump 證據的單位。算不出 = null,不在這裡丟錯 —— 已發布版號那一格會因證據對不上而不成立,
+  // 還沒發布的版號(證據不帶指紋)不需要它。
+  const releaseDigest = releaseContentDigest(headSha)
   const items = []
 
   // git-worktree(量的是這個 HEAD 上的工作樹)
@@ -628,6 +633,7 @@ export function collectSelfAudit({
     kind: SELF_AUDIT_KIND,
     name: SELF_AUDIT_NAME,
     productDigest,
+    releaseDigest,
     headSha,
     branch: branch.ok && branch.stdout.trim() ? branch.stdout.trim() : null,
     generatedAt: now().toISOString(),
@@ -665,8 +671,9 @@ function okEvidenceProblem(item, record) {
     // 照證據重判一次(同一支 classifyVersionBump):手把 not-bumped 改成 ok、或拿別份指紋的證據都過不了
     const again = classifyVersionBump(evidence)
     if (again.status !== 'ok' || again.reason !== evidence.reason) return '標 ok 但照證據重判不是 ok(版號沒升,或讀不到)'
-    if (evidence.publishedState === true && evidence.headDigest !== record.productDigest) {
-      return '標 ok 但證據裡 HEAD 的產品指紋不是紀錄的產品指紋'
+    // 版號證據的指紋是出貨內容指紋(BL-224),對紀錄的 releaseDigest;拿產品指紋(預覽看得見的檔)當證據 = 改前的代理量,不成立
+    if (evidence.publishedState === true && (!record.releaseDigest || evidence.headDigest !== record.releaseDigest)) {
+      return '標 ok 但證據裡 HEAD 的出貨內容指紋不是紀錄的出貨內容指紋'
     }
     return null
   }

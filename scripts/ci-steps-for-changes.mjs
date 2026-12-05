@@ -6,7 +6,7 @@
  * 0.1.0-beta.158 一天內 PR CI 紅了五次都是本機沒跑到的步驟(gate-control-group / audit-gate-meta-test-coverage /
  * exemption-expiry / layout-body-edges ×2;量測與同任務對照見 governance/planning/2026-12-02-work-process-evidence-v9.md)。
  * 這支把「對應」換成機械讀法:讀 .github/workflows/ci.yml 每一步的指令,找出每一行指令實際執行的腳本
- *(npm run 別名照 package.json 展開)、腳本本身與它 import 到的本地模組、以及原始碼裡寫到的 repo 路徑(它掃的範圍),
+ *(npm run 別名照 package.json 展開)、腳本本身與它 import 到的本地模組、以及原始碼裡寫到的 repo 路徑與 glob 樣式(它掃的範圍),
  * 改到的檔落在其中任何一個 → 那一步列出來。
  *
  * 保守的地方(寧可多列,不漏列):
@@ -48,6 +48,68 @@ const GLOBAL = [/^package-lock\.json$/, /^\.node-version$/, /^scripts\/\.node-ve
 const STORYBOOK_INPUTS = [/^packages\/design-system\/src\//, /^packages\/storybook-config\//, /^apps\/template\/src\//, /^\.storybook\//]
 /** 原始碼裡被當成「它掃的範圍」的路徑字面(repo 相對;頂層資料夾或其下的路徑,或根目錄的檔) */
 const PATH_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|\.github|\.claude|\.agents|\.codex|generated|docs)(?:\/[^'"`\s$*{}()]*)?|[A-Za-z0-9_.-]+\.(?:md|json|ya?ml))['"`]/g
+/**
+ * 原始碼裡的 glob 樣式字面(BL-237,2026-12-05):`globSync('packages/design-system/src/**\/*.spec.md')` 這類 —— 上面的路徑字面
+ * 遇到 `*` / `{` 就整個比不到(字元類排除了它們),於是改任何 *.spec.md 都列不出 add-reciprocal-pointers(test:reciprocal-pointers)。
+ * 這裡收「頂層資料夾開頭、含萬用字元」的字面,改到的檔符合樣式(或在符合樣式的資料夾底下)就算它掃得到。
+ * 判讀照 glob 的慣例:`*` / `?` 不跨資料夾、`**` 跨、`{a,b}` 擇一、`[...]` 字元類;點檔也算(寧可多列)。
+ * 註解裡為了避開區塊註解結尾而寫成 `**\/` 的,反斜線拿掉再判。`${…}` 組出來的樣式不收(跟路徑字面一樣)。
+ */
+const GLOB_LITERAL = /['"`]((?:packages|scripts|infra|governance|apps|\.github|\.claude|\.agents|\.codex|generated|docs)\/[^'"`\s$()]*[*?{[][^'"`\s$()]*)['"`]/g
+
+/** glob 樣式 → 錨定的 RegExp(比到資料夾 = 底下全部);寫法不完整(大括號 / 中括號沒收尾)→ 退回萬用字元前的固定前綴(寧可多列) */
+export function globLiteralRegExp(glob) {
+  const escape = (text) => text.replace(/[.+^$|()\\]/g, '\\$&')
+  const convert = (text) => {
+    let out = ''
+    for (let i = 0; i < text.length; i += 1) {
+      const c = text[i]
+      if (c === '*') {
+        if (text[i + 1] === '*') {
+          if (text[i + 2] === '/') { out += '(?:.*/)?'; i += 2 } else { out += '.*'; i += 1 }
+        } else out += '[^/]*'
+      } else if (c === '?') {
+        out += '[^/]'
+      } else if (c === '{') {
+        let depth = 0
+        let end = -1
+        for (let j = i; j < text.length; j += 1) {
+          if (text[j] === '{') depth += 1
+          else if (text[j] === '}' && (depth -= 1) === 0) { end = j; break }
+        }
+        if (end < 0) return null
+        const parts = []
+        let level = 0
+        let start = i + 1
+        for (let j = i + 1; j < end; j += 1) {
+          if (text[j] === '{') level += 1
+          else if (text[j] === '}') level -= 1
+          else if (text[j] === ',' && level === 0) { parts.push(text.slice(start, j)); start = j + 1 }
+        }
+        parts.push(text.slice(start, end))
+        const converted = parts.map(convert)
+        if (converted.some((x) => x === null)) return null
+        out += `(?:${converted.join('|')})`
+        i = end
+      } else if (c === '[') {
+        const end = text.indexOf(']', i + 1)
+        if (end < 0) return null
+        out += `[${text.slice(i + 1, end).replace(/^!/, '^').replace(/\\/g, '\\\\')}]`
+        i = end
+      } else {
+        out += escape(c)
+      }
+    }
+    return out
+  }
+  const normalized = glob.replace(/\\\//g, '/')
+  const source = convert(normalized)
+  if (source !== null) {
+    try { return new RegExp(`^${source}(?:/.*)?$`) } catch { /* 退回前綴 */ }
+  }
+  const prefix = normalized.slice(0, normalized.search(/[*?{[]/)).replace(/[^/]*$/, '')
+  return new RegExp(`^${escape(prefix)}`)
+}
 
 const args = process.argv.slice(2)
 const argValue = (name) => args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) ?? null
@@ -181,12 +243,17 @@ export function footprint(files) {
   const closure = new Set()
   for (const f of files) importClosure(f, closure)
   const paths = new Set()
+  const globs = new Map()
   for (const f of closure) {
     if (!/\.(?:mjs|cjs|js|sh)$/.test(f)) continue
     const text = readFileSync(join(ROOT, f), 'utf8')
     for (const m of text.matchAll(PATH_LITERAL)) paths.add(m[1].replace(/\/+$/, ''))
+    for (const m of text.matchAll(GLOB_LITERAL)) {
+      const glob = m[1].replace(/\\\//g, '/')
+      if (!globs.has(glob)) globs.set(glob, globLiteralRegExp(glob))
+    }
   }
-  const out = { closure: [...closure], paths: [...paths] }
+  const out = { closure: [...closure], paths: [...paths], globs: [...globs].map(([glob, re]) => ({ glob, re })) }
   closureCache.set(key, out)
   return out
 }
@@ -198,9 +265,11 @@ function wholeRepoScripts(files) {
     return wholeRepoCache.get(f)
   })
 }
-const hits = (file, fp) => {
+/** 改到的檔落在 footprint 裡嗎:回理由(腳本本身 / 路徑字面 / glob 樣式),沒落在裡面回 null */
+export const footprintHit = (file, fp) => {
   if (fp.closure.includes(file)) return `腳本本身或它 import 的 ${file}`
   for (const p of fp.paths) if (file === p || file.startsWith(`${p}/`)) return `原始碼寫到的路徑 ${p}`
+  for (const { glob, re } of fp.globs ?? []) if (re.test(file)) return `原始碼寫到的樣式 ${glob}`
   return null
 }
 
@@ -248,7 +317,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
       const touchedAliases = r.aliases.filter((a) => self.changedAliases.has(a))
       if (touchedAliases.length) why.add(`package.json 的別名改了:${touchedAliases.join(', ')}`)
       const fp = footprint(new Set(r.files))
-      for (const f of files) { const w = hits(f, fp); if (w) why.add(w) }
+      for (const f of files) { const w = footprintHit(f, fp); if (w) why.add(w) }
       const whole = wholeRepoScripts(r.files)
       if (whole.length && files.length) why.add(`掃整個 repo(${whole.join(', ')} 呼叫 git ls-files 不帶路徑):任何新增 / 改名 / 刪除 / 內容改動都可能影響`)
       if (r.unresolved && !r.files.length) why.add('這一行找不到腳本(npx / sh / 變數),無法精確對應 —— 保守列出')

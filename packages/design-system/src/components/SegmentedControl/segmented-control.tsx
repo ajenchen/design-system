@@ -365,7 +365,7 @@ export const segmentedControlMeta = {
     xs: { fieldHeight: 24, typography: 'caption', iconSize: 16, purpose: 'row-embedded inline action / DataTable inline filter' },
     sm: { fieldHeight: 28, typography: 'body', iconSize: 16, purpose: 'compact chrome bar / dense toolbar' },
     md: { fieldHeight: 32, typography: 'body', iconSize: 16, purpose: '預設 — form field 對齊' },
-    lg: { fieldHeight: 36, typography: 'body-lg', iconSize: 20, purpose: 'touch / prominent CTA' },
+    lg: { fieldHeight: 36, typography: 'body-lg', iconSize: 20, purpose: 'prominent 切換(landing 主視覺 / marketing form);不以觸控當理由' },
   },
   // 2026-07-04 audit 對齊:cva 無 active(按下)專屬樣式,移除 'active'
   // 'selected' = data-[state=on](2026-07-07 meta 詞彙統一補列:持續選中一律 'selected';cva 無按壓 active 樣式)

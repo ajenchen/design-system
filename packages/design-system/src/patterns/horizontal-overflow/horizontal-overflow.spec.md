@@ -29,7 +29,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 - 左右 scroll arrow → text button,ChevronLeft / ChevronRight
 - Menu trigger → text button,ChevronDown
 - **禁止**用 item 自身的視覺語言(chip 形狀、tab 底線等)來渲染 overflow trigger——overflow affordance 是「工具層」,不是「業務層」,不該跟內容爭視覺重量(「工具層必須是視覺重量最低的一層」— 本 spec codify 此原則,owner SSOT 在此)。
-- **~~例外:Pagination 最後一階~~**(2026-09-10 撤銷,owner `pagination.spec.md`「為什麼不捲」):分頁列**不再走 overflow** —— 最後一階改成砍頭尾頁碼(需求寬度 220 → 156px,低於 DS 最窄容器 208px),整條 `overflow-x-auto` 拿掉。原本那條例外是 2026-09-04 依本模組類推來的,查證後 16 家世界級沒有一家讓數字頁碼列橫向捲(唯一命中是 MUI 表格頁尾工具列 `TablePagination.js:29`),主流解是收合頁碼。本模組的原則不變,只是分頁列不再是它的消費者([來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/TablePagination/TablePagination.js#L25-L30))。
+- 分頁列**不是**本模組的消費者、不走 overflow(owner `pagination.spec.md`「為什麼不捲」;2026-09-10 撤銷舊「Pagination 最後一階」例外的經過與查證來源 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 這條規則讓使用者看到向下 chevron 或向右 arrow 時,心智是一致的:「這是 overflow 的工具,不是可選內容」,不論這排 items 是什麼類型。
 
@@ -227,7 +227,7 @@ return (
 - 三個消費者的 scroll / menu 模式都呼叫 `useRevealSelected`(「選到就露出來」)
 
 **Non-consumers**(2026-05-10 retire from「未來」清單 — prior prediction stale,spec 已明文不消費):
-- ~~`components/Steps/steps.tsx`~~ — `steps.spec.md`「水平模式無 content」「水平空間不夠塞 content 區,強塞會破壞 stepper 的掃視節奏」+「Orientation」段「步驟 ≤ 5、重視「進度條」感、水平空間充足」→ 設計上不 overflow(指標用段名:原本的 `:347` / `L358` 已指到別處,r1b OTH-02 同族)
+- ~~`components/Steps/steps.tsx`~~ — `steps.spec.md`「水平模式無 content」「水平空間不夠塞 content 區,強塞會破壞 stepper 的掃視節奏」+「Orientation」段「步驟 ≤ 5、重視「進度條」感、水平空間充足」→ 設計上不 overflow
 - ~~`components/SegmentedControl/*`~~ — `segmented-control.spec.md`「規模限制與邊界案例」段「**不支援 overflow / scroll**——若選項可能超出容器寬度,代表選錯元件了」+「最多 5 個 item」→ 設計上拒絕 overflow
 
 新消費者必須加到這個清單,並且**只從本 module import** overflow 相關的 primitive,不允許自己複製。

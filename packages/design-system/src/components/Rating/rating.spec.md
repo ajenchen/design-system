@@ -132,7 +132,7 @@ const form = useFormValidation({
 
 ---
 
-## 整顆與精簡版 — 兩條規則(2026-09-26 user 拍板)
+## 整顆與精簡版 — 兩條規則(2026-09-26;規則 1 = AI 建議、user 採納,規則 2 = user 原話,兩條的原話見各條「來源」)
 
 1. **可以點的評分只有整顆。** 沒有半顆設定(`precision` prop 已移除):滑鼠點哪一顆就是那一顆的整數,鍵盤每按一下 ±1。`value` 若帶小數,畫面四捨五入到整顆(`Math.round`:2.5 → 3 顆、4.4 → 4 顆),不畫半顆、不照比例填色。
    來源:AI 建議「可以點的只給整顆」,user 以自訂回覆同意(原話見規則 2 的「其他照你建議」);user 更早的原話「所以我一開始才跟你說要不就是全部都是整數，要不就是全部都可以0.5，甚至直接提供整數也完全沒問題」。
@@ -176,7 +176,7 @@ const form = useFormValidation({
 
 ### 命中區 = 每顆星自己的盒,零外擴;縫裡點下去 = 確認正在預覽的值
 
-跨元件契約(`../../ds-canonical/references/hit-area-canonical.md`)要禁的是「在元素之外長出一圈吃指標的東西」。
+跨元件契約(`../../../ds-canonical/references/hit-area-canonical.md`)要禁的是「在元素之外長出一圈吃指標的東西」。
 **本元件沒有這種東西**:每顆星的命中目標就是包住 icon 的那個 `<span>`(`rating.tsx` `StarIcon`),
 它的盒**等於 icon 自己的盒**(sm 20×20、md / lg 24×24)。沒有 `-inset`、沒有透明 border、沒有 `hitSlop`。
 

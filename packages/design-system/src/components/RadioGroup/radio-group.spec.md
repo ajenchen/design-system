@@ -8,7 +8,7 @@ sizes:
   md:
     when: "default general UI"
   lg:
-    when: "touch / prominent CTA / stakeholder-facing surface"
+    when: "prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)"
 traits:
   - hasSizes
   - hasInteractiveStates

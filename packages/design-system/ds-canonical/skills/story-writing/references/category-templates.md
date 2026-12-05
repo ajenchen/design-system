@@ -30,7 +30,7 @@ v1 7 categories(A 視覺 variant / B field control / C selection / D structural 
 
 ### Conditional traits → required stories
 
-元件在 **spec.md frontmatter** 的 `traits: [...]` 宣告,`scripts/compile-stories.mjs` + hook 會驗證 required stories 齊全:
+元件在 **spec.md frontmatter** 的 `traits: [...]` 宣告,hook `check_story_invariants.sh` R3(write-time)+ `/design-system-audit` Dim 29(batch)會驗證 required stories 齊全(`scripts/compile-stories.mjs` 只比對 spec 與 tsx 的 sizes / variants,宣告 hasSizes / hasVariants 時兩邊不得為空):
 
 | Trait | 何時宣告 | Required stories(traits 觸發後必有) |
 |-------|---------|----------------------------------|
@@ -100,11 +100,11 @@ v1 7 categories(A 視覺 variant / B field control / C selection / D structural 
 ## Cross-link
 
 - `packages/design-system/ds-canonical/rules/story-rules.md`「拆分原則」— canonical 上游 one-liner
-- `/story-writing` SKILL.md Phase 0 — write-time mapping
+- `/story-writing` SKILL.md Phase 0.5 — write-time mapping
 - Hook `check_story_invariants.sh` R3 category — pre-write enforcement(攔不符 trait core)
 - `/design-system-audit` Dim 29 — periodic verify
 - `/new-component` Phase 5 — 新元件 trait-based scaffold
-- `scripts/compile-stories.mjs` — runtime trait → required stories check
+- `check_story_invariants.sh` R3 + `/design-system-audit` Dim 29 — trait → required stories check(`scripts/compile-stories.mjs` 只比對 spec 與 tsx 的 sizes / variants)
 
 # Principles canonical(設計原則層,2026-04-26 加)
 

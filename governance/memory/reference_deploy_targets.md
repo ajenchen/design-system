@@ -8,13 +8,13 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 ## ⚠️ 永久 runtime/transport self-awareness(2026-07-23 provider-neutral consolidation)
 
-**Task／deliverable 明確要求跨 provider independent review 時**，以 `packages/governance/canonical/providers.json`、`packages/governance/src/provider-review-binding.mjs` 的 `resolveProviderReviewBinding` 與 target-bound certification/readback 解析 current runtime、獨立 peer、transport 與隔離條件。不得從 provider 專屬環境變數、個人家目錄或工作區字串猜測地端／雲端；registry 未宣告、peer 不獨立、transport 不可用或證據不足時，只有 required-review claim 標 `REVIEW-BLOCKED`，不得阻擋一般工程、deep audit 或 standard release。
+跨 provider independent review 何時啟動、peer 怎麼解析、缺 peer 怎麼標 → AGENTS.md「Independent second opinion」(本檔不重述)。本檔只補一條:current runtime 是地端還是雲端,不得從 provider 專屬環境變數、個人家目錄或工作區字串猜。
 歷史 Codex CLI、GitHub mention 與 bypass 指令已移至 `governance/archive/memory-retired/`，只作 non-authority provenance，禁止當 current runbook。 **User 原話**(2026-05-15):「你應該每次在和 codex 協作前都會自己主動自動知道自己在地端還是雲端然後進而知道該以何種工作流程工作,對嗎」
 
 ## ⚠️ 永久 anti-pattern:檢查部署看 Netlify 不看 GitHub Pages
 
 **User 訊息含「Netlify / deploy 沒更新 / 沒部署」**:❌ 絕禁 `gh api …/deployments`(GitHub Pages 只看 main)、❌ 絕禁結論「沒 merge main 所以沒 deploy」;✅ 必檢查 Netlify per-branch preview(任何 branch push 都自動 deploy)。
-**歷史 user 原話（2026-05-15；只保留 Netlify-vs-Pages target 辨識教訓，git trigger 已由 2026-07-20 Standing Authorization supersede）**：「所有你做的編輯都會直接部署到 netlify,直到我驗證確認才會叫你 push 到 main(GitHub page)…你現在不應該去檢查 GitHub page 是否是最新,而是應該檢查 netlify 是否是最新才對吧?」現行 git authority 只讀 `feedback_solo_dev_workflow.md` 與 `AGENTS.md`「# Git / release canonical」。**2026-09-18 更正**:原文寫「不得從本引文恢復 user push／merge trigger」,該句已被 2026-09-02 裁示推翻 —— 合併前確實有一道發版同意閘(user 看過預覽後說「發版」才落 receipt),見本檔下方「Netlify preview 給 user 看 → user 說「發版」(receipt)→ protected merge」與 AGENTS.md 1.5。此處只是不得從 2026-05-15 那段舊引文**額外**推出別的 trigger。 犯錯 anchor:2026-05-15 連 3 次查 Pages SHA 下錯結論。
+**歷史 user 原話（2026-05-15；只保留 Netlify-vs-Pages target 辨識教訓，git trigger 已由 2026-07-20 Standing Authorization supersede）**：「所有你做的編輯都會直接部署到 netlify,直到我驗證確認才會叫你 push 到 main(GitHub page)…你現在不應該去檢查 GitHub page 是否是最新,而是應該檢查 netlify 是否是最新才對吧?」現行 git authority 只讀 `feedback_solo_dev_workflow.md` 與 `AGENTS.md`「# Git / release canonical」。**2026-09-18 更正**:原文寫「不得從本引文恢復 user push／merge trigger」,該句已被 2026-09-02 裁示推翻 —— 合併前確實有一道發版同意閘(user 看過預覽後說「發版」才落 receipt),見 AGENTS.md「# Git / release canonical」1.5。此處只是不得從 2026-05-15 那段舊引文**額外**推出別的 trigger。 犯錯 anchor:2026-05-15 連 3 次查 Pages SHA 下錯結論。
 
 ## Deploy URL 自動推導(hook `inject_deploy_url_after_push.sh` v4,2026-05-27 user verbatim「不管 repo 都自動推導」)
 
@@ -33,9 +33,8 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 ## 部署管道
 
-- **Netlify deploy preview**(PR → `deploy-preview-<n>--ajenchen-design-system.netlify.app`;branch → `<branch-slug>--ajenchen-design-system.netlify.app`,2026-09-02 實測兩者皆自動建、回 200)= **發版前 user 驗證的必經站**:agent push 分支 + draft PR → 回報 preview URL → user 看過說「發版」→ 才 merge/publish(`feedback_solo_dev_workflow.md` 5/5b;receipt gate);**Netlify production** = main(storybook)
+- **Netlify deploy preview**(PR → `deploy-preview-<n>--ajenchen-design-system.netlify.app`;branch → `<branch-slug>--ajenchen-design-system.netlify.app`,2026-09-02 實測兩者皆自動建、回 200)= **發版前 user 驗證的必經站**(流程與發版同意 → AGENTS.md「# Git / release canonical」,本檔不重述);**Netlify production** = main(storybook)
 - **GitHub Pages production** = main push → ci.yml deploy-storybook job(2026-05-08 補;netlify.toml command = build-storybook,publish storybook-static)
-- Solo-work 對齊:agent push working branch → draft PR → required CI + conversations resolved → **Netlify preview 給 user 看 → user 說「發版」(receipt)** → protected merge → publish → exact release readback → exact-version consumer propagation/readback;由 `npm run release:auto` 續跑,缺 receipt 停在 `AWAITING_USER_RELEASE_CONSENT`。canary／attestation／soak 仍是 non-blocking optional assurance。
 
 ## Anti-pattern(永久 ban,deploy URL)
 
@@ -78,7 +77,7 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 ## Rule 3 — Model 工作負載必 bounded、content-addressed、fail closed
 
-Task／deliverable 明確要求 independent review 時，跨 provider audit 由 canonical deep-audit/independent-review workflow 將完整 inventory 切成 content-addressed bounded shards，保留 author/peer/model/version/coverage/evidence，最後交給 closed reducer。provider adapter 只能依 registry 綁定 transport/model profile，不得把個人 CLI config、dangerous bypass flag 或退役 wrapper 當 SSOT。任一 shard 缺失、超時、quota/auth/error、模型身分不符或 reducer 證據不完整，都必須讓 required-review claim fail closed，禁止把空輸出當 0 findings。未要求或 exact run 已由 user waiver 時，primary 仍須完成同一 NO-SAMPLE scope、deterministic hard gates 與 receipt；缺 peer 不得阻擋一般工程、deep audit 或 standard release，也不得冒充已做 review。
+何時啟動、waiver、缺 peer 怎麼標 → AGENTS.md「Independent second opinion」(本檔不重述)。啟動後:canonical deep-audit/independent-review workflow 將完整 inventory 切成 content-addressed bounded shards，保留 author/peer/model/version/coverage/evidence，最後交給 closed reducer。provider adapter 只能依 registry 綁定 transport/model profile(`infra/governance/providers/model-invocation-profiles.json`)，不得把個人 CLI config、dangerous bypass flag 或退役 wrapper 當 SSOT。任一 shard 缺失、超時、quota/auth/error、模型身分不符或 reducer 證據不完整，都必須讓 required-review claim fail closed，禁止把空輸出當 0 findings。
 
 ## Rule 4 — 兩個 repo 都全雲端可操作 = clone-on-demand
 

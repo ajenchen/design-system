@@ -16,7 +16,7 @@ import {
 } from 'node:fs'
 import https, { createServer as createHttpsServer } from 'node:https'
 import tls from 'node:tls'
-import { syncBuiltinESMExports } from 'node:module'
+import { createRequire, syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -857,6 +857,37 @@ test('npm reads the forwarded proxy only from the environment, including the TUF
   assert.match(remote, /const agent = getAgent\(request\.url, \{ \.\.\.options, signal: undefined \}\)/)
   assert.equal(existsSync(join(npmRoot, 'node_modules/tuf-js/node_modules/make-fetch-happen')), false, 'tuf-js must use the hoisted make-fetch-happen → @npmcli/agent')
   assert.equal(existsSync(join(npmRoot, 'node_modules/make-fetch-happen/node_modules/@npmcli/agent')), false, 'make-fetch-happen must use the hoisted @npmcli/agent')
+})
+
+test('npm_config_* is stripped case-insensitively, exactly as the bundled @npmcli/config reads it (BL-225)', () => {
+  // 對照組直接用 npm 11.19.0 內建的 @npmcli/config 讀「環境變數那一層」:先證明混寫大小寫的名字 npm 真的會讀(威脅是真的),
+  // 再證明剝除之後 npm 一個設定都讀不到;也證明剝除沒有多吃 npm 不讀的名字。
+  const npmRequire = createRequire(join(REPOSITORY_ROOT, 'node_modules/npm/package.json'))
+  assert.equal(npmRequire('@npmcli/config/package.json').version, '10.12.0', '@npmcli/config moved — re-read lib/index.js loadEnv before trusting this mirror')
+  const NpmConfig = npmRequire('@npmcli/config')
+  const { definitions, shorthands, flatten } = npmRequire('@npmcli/config/lib/definitions')
+  const npmEnvironmentLayer = (env) => {
+    const config = new NpmConfig({ definitions, shorthands, flatten, npmPath: join(REPOSITORY_ROOT, 'node_modules/npm'), env, argv: [], cwd: REPOSITORY_ROOT, platform: process.platform, execPath: process.execPath })
+    config.loadEnv()
+    return { ...config.data.get('env').data }
+  }
+  const mixedCase = {
+    Npm_Config_Https_Proxy: 'http://mixed.internal:1',
+    npm_Config_proxy: 'http://bare.internal:1',
+    Npm_Config_Cafile: '/tmp/attacker-ca.pem',
+    NPM_CONFIG_REGISTRY: 'https://evil.example/',
+    npm_config_ignore_scripts: 'false',
+  }
+  const lookalikes = { MY_NPM_CONFIG_NOTE: 'kept', NPMCONFIG_X: 'kept', npm_configx: 'kept' }
+  const hostile = { PATH: '/usr/bin:/bin', HOME: '/home/runner', ...mixedCase, ...lookalikes }
+  // 威脅是真的:npm 自己把五個名字全讀成設定(含三個混寫大小寫的),長得像但不是 npm_config_ 前綴的一個都不讀
+  assert.deepEqual(Object.keys(npmEnvironmentLayer(hostile)).sort(), ['cafile', 'https-proxy', 'ignore-scripts', 'proxy', 'registry'])
+  assert.deepEqual(npmEnvironmentLayer({ PATH: '/usr/bin:/bin', ...lookalikes }), {})
+  // 剝除之後:npm 讀不到任何一個;只留下不是 npm 設定的名字
+  const sanitized = sanitizeGovernanceBootstrapEnvironment(hostile, { report: () => {} })
+  assert.deepEqual(npmEnvironmentLayer(sanitized), {}, 'npm still reads a config value from the sanitized environment')
+  assert.deepEqual(Object.keys(sanitized).sort(), ['HOME', 'MY_NPM_CONFIG_NOTE', 'NPMCONFIG_X', 'PATH', 'npm_configx'])
+  for (const name of Object.keys(mixedCase)) assert.equal(sanitized[name], undefined, `${name} survived the strip`)
 })
 
 test('every locked-chain environment builder consumes the shared proxy decision (sanitize, isolated npm env, upgrade reconstruction)', () => {

@@ -24,7 +24,7 @@ Typography 由三個獨立維度組成，分開疊加：
 **font-weight 等同 `<strong>` 的疊加邏輯：**
 - 不加 = 400，一般文字
 - `font-medium` = 500，行內中等強調
-- `font-bold` = 700，強調（等同 `<strong>`）。**以上三階是元件與產品範例的全部字重**;`font-semibold`(600)只用在文件外框的標題 —— 教學頁的段落標題與規則標題(`stories-helpers/examples/tutorial-page.tsx`):來源 user 2026-10-07「第一題照你建議」,採 AI 同日建議 ②「段落標題 text-h3 半粗體 + 淺分隔線、只用在教學頁」(`ds-canonical/skills/story-writing/references/category-templates.md`「教學框的間距與標題」);設計規格頁的小標(`stories-helpers/anatomy/anatomy-utils.tsx` `H3`;main `ec7466f5` 是 `font-bold`)與展示頁畫布上的分組小標(main 只有 4 處:Avatar 3、item-anatomy 1)改成 600,是本 PR `7ec9cb61`(2026-10-07 AI 全 DS 範例掃除)改的;user 2026-10-27 回「Q2照你建議」—— 採 AI 建議 ③ 維持 600(題目:設計規格頁小標與展示頁分組小標要不要跟教學頁一樣用 600),定案。元件、pattern、token 原始碼不得出現 `font-semibold`(閘 `scripts/owner-claims-invariant.mjs` C4;r1b OTH-06)
+- `font-bold` = 700，強調（等同 `<strong>`）。**以上三階是元件與產品範例的全部字重**;`font-semibold`(600)只用在文件外框的標題 —— 教學頁的段落標題與規則標題(`stories-helpers/examples/tutorial-page.tsx`):來源 user 2026-10-07「第一題照你建議」,採 AI 同日建議 ②「段落標題 text-h3 半粗體 + 淺分隔線、只用在教學頁」(`ds-canonical/skills/story-writing/references/category-templates.md`「教學框的間距與標題」);設計規格頁的小標(`stories-helpers/anatomy/anatomy-utils.tsx` `H3`;main `ec7466f5` 是 `font-bold`)與展示頁畫布上的分組小標(main 只有 4 處:Avatar 3、item-anatomy 1)改成 600,是 `7ec9cb61`(2026-10-07 AI 全 DS 範例掃除)改的;user 2026-10-27 回「Q2照你建議」—— 採 AI 建議 ③ 維持 600(題目:設計規格頁小標與展示頁分組小標要不要跟教學頁一樣用 600),定案。元件、pattern、token 原始碼不得出現 `font-semibold`(閘 `scripts/owner-claims-invariant.mjs` C4;r1b OTH-06)
 
 
 ## Token 表
@@ -46,7 +46,7 @@ Typography 由三個獨立維度組成，分開疊加：
 | `text-footnote`| 10px      | 1.3         | 法律文字、來源標注（極少用）|
 <!-- typography-allow-size:end -->
 
-> **10px a11y 用途限制**（2026-07-17）：`text-footnote` 僅限**非必要的附帶資訊**（法律細字、來源標注、storybook 註解）——目前全庫零正式元件消費，只用於 stories `<p>` 註解。**使用者需理解才能操作的資訊禁止只靠 10px**；任何 ≤12px 用途上線前須驗 200% 放大（WCAG 1.4.4）不裁切。視覺標題 ≠ 語義標題（一律用 `h1–h6`，WCAG 1.3.1）。
+> **10px a11y 用途限制**（2026-07-17）：`text-footnote` 僅限**非必要的附帶資訊**（法律細字、來源標注、storybook 註解）——正式元件目前只有 FileViewer 膠卷縮圖的副檔名字樣（`file-viewer.tsx`，2026-12-05 grep），其餘只用於 stories `<p>` 註解。**使用者需理解才能操作的資訊禁止只靠 10px**；任何 ≤12px 用途上線前須驗 200% 放大（WCAG 1.4.4）不裁切。視覺標題 ≠ 語義標題（一律用 `h1–h6`，WCAG 1.3.1）。
 
 **h5（16px）vs body-lg（16px）/ h6（14px）vs body（14px）**：同尺寸配對的統一判別法——line-height 區分角色（標題 1.3 / 段落 1.5），使用端再疊 font-weight / color 強化標題層級，需有意識地選擇（詳「同尺寸但不同角色的選法」）。
 
@@ -59,7 +59,7 @@ Typography 由三個獨立維度組成，分開疊加：
 - **自己設了 `text-*` 的文字不受影響**:字級 token 是 px(`typography.css` 的 `:root`),不跟著整頁預設、也不跟著瀏覽器的預設字級變。
 - **行高**:Tailwind preflight 在 `html` 也設了 `line-height: 1.5`(無單位,子元素依自己的字級重算),與這裡同值;`body` 照寫一次,讓整頁預設不依賴 preflight。
 - **產品要別的字級**:在那個元素上用元件參數或 `text-*` className(照上方 Token 表的用途選);不覆寫 `--font-body-size`(`../token-system.spec.md`「產品不寫任何 token」、「產品要『設定』元件的值,走元件參數,不覆寫 token」)。
-- **2026-11-24 前**:`body` 沒設字級,上面那些文字吃到瀏覽器預設(預設 16px)。2026-11-24 實測:Calendar 事件 Popover 內文 16px 比 14px 的 PopoverTitle 大;Dialog 內文沒帶 class 的段落 16px,跟 16px 的 DialogTitle 一樣大;把 `html` 字級暫時改成 20px(模擬使用者調大瀏覽器字級),這些文字跟著變 20px。
+- **2026-11-24 前**沒設整頁字級時的實測經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 - **依據**:user 2026-11-24 追問(逐字)「那是否直接改全域預設字體比較乾淨且符合世界級的設計？此外這個預設會是我們的字體token 嗎？然後，如果消費者要改寫就自己再去針對元件改？」,選 AI 擬的選項「照全域做 (Recommended)」,並說「確定是世界級的設計就照你建議」。行高照寫、浮層外殼不另設這兩點【AI 推導 2026-11-24】。
 - **閘**:`scripts/global-body-font-invariant.mjs`(`npm run test:global-body-font`,CI 必跑;`--selftest` 對照組):靜態比對 `base.css` 的 `body` 字級必須是 `var(--font-body-size)`、行高必須等於 `@utility text-body` 的行高;瀏覽器開 Popover / Dialog / Sheet 的浮層 story,經 Portal 掛出去、繼承整頁預設的內文必須是 14px,外殼與 Body 不另設字級(body 暫改 20px 做 A/B,跟著變的才是繼承來的)。
 
@@ -197,7 +197,7 @@ Typography 由三個獨立維度組成，分開疊加：
 四個關鍵決策,各自有世界級先例支撐:
 
 **(1) Body base = 14px(對齊 Material / Carbon / Ant 三家共識)**
-三家的預設內文都是 14px:Material 3 `$body-medium-size: 0.875rem`([來源](https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/latest/sass/_md-sys-typescale.scss));Carbon `body-01` 的字級是 `rem(scale02)`([來源](https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/type/src/styles.ts)),`export const scale02 = 14;`([來源](https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/type/src/scale.ts));Ant Design seed token `fontSize` 預設 14,其他字級由它派生([來源](https://raw.githubusercontent.com/ant-design/ant-design/master/components/theme/interface/seeds.ts))。base 14px 在程式裡就是 `text-body`,也是整頁預設(上方「整頁預設字級」;2026-11-24 前整頁沒設字級,沒帶 class 的文字吃瀏覽器的 16px,與這一條不一致)。
+三家的預設內文都是 14px:Material 3 `$body-medium-size: 0.875rem`([來源](https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/latest/sass/_md-sys-typescale.scss));Carbon `body-01` 的字級是 `rem(scale02)`([來源](https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/type/src/styles.ts)),`export const scale02 = 14;`([來源](https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/type/src/scale.ts));Ant Design seed token `fontSize` 預設 14,其他字級由它派生([來源](https://raw.githubusercontent.com/ant-design/ant-design/master/components/theme/interface/seeds.ts))。base 14px 在程式裡就是 `text-body`,也是整頁預設(上方「整頁預設字級」)。
 
 14px 適合 productivity 工具:一屏要放規格、表格、Dashboard 等密集資訊;16px 是 reading-first 的選擇(長文閱讀、行動裝置)。本 DS 場景是 dense workspace,14px 同時讓 information density 高、又仍是舒適的內文大小。捨棄 16 base 的代價是「行動裝置可讀性」,但 DS 主場景是 desktop。
 

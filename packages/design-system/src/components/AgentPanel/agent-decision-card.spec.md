@@ -67,8 +67,7 @@
   取代的是 user 同日回覆「跳過:甲」的後半。甲的原文(AI 建議、user 選甲):「拿掉下方的「跳過」，只留右上角 ×；× 的提示文字改成「跳過全部，用建議繼續」。第一題下方只剩「下一題」，第二題起是「上一題 / 下一題」。」
   —— 前半(拿掉下方的跳過、只留右上角 ×、footer 組成)不變;後半「× = 用建議繼續」的前提「Skip=全部用預設繼續(非取消)」是 2026-09-02 隨規格入庫的寫法,查無 user 原話。
   user 最早的提問(逐字;原始對話 2026-11-10T14:48:18Z 核過,開頭「再者，」是原文 —— 待辦總帳那一行少了這兩字):「再者，ai agent決策卡的部分，下方有「跳過」，其應該跟點擊x是一樣的意思？那是否文案要改成「取消」之類的？或是建議拿掉這個按鈕？」;
-  另在選填題那張圖留言(逐字,問句):「跳過要拿掉？」(AI 回答「要」)。2026-09-02 到 2026-11-10:第一題 footer 左鈕是「跳過」(與 × 同一行為),× 的名字也是「跳過」;
-  2026-11-11 到 11-15:× 的名字「跳過全部，用建議繼續」,按了把預選 / 已選的值當答案交出去(三題的卡停在第 1 題按 ×,連沒看到的第 2 題也算進去)。
+  另在選填題那張圖留言(逐字,問句):「跳過要拿掉？」(AI 回答「要」)。
   對照:[MCP 徵詢規格](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/client/elicitation.mdx)把回應分三種,
   `cancel` =「User dismissed without making an explicit choice」(例:「User closed the dialog, clicked outside, pressed Escape, etc.」)、`content` 通常省略 ——
   關掉不等於回答;它把「點外面」也列進去,本卡不採(見上方「無外點關閉」)。Claude Code 官方文件:問題卡「Questions stay open until you answer them」
@@ -85,7 +84,6 @@
   輸入格一登記就接手(`handOffFocusToComposer` / `claimPendingComposerFocus`)—— 只在那時焦點仍在 body 才接;使用者在輸入框出現前自己把焦點帶去別處(任何一次聚焦)就作廢,不搶。
   閘:`scripts/agent-decision-card-clear-invariant.mjs` O14f(鍵盤按「送出」)、O28f(滑鼠按標題列 ×)、O29f(鍵盤 Esc)—— 斷言卡收起之後焦點 = 輸入格、不是 body;
   O30(輸入框晚出現:卡片收起時輸入框不在、之後才登記)。`--selftest` ⑱ 卸載後 blur → O14f / O28f / O29f 紅;㉒ 拿掉「欠一次」的接手 → O30 紅。
-  2026-11-11 前送出 / × 兩條路線焦點都落在 body(r3 實測)。(本句原寫成 `scripts/story-demo-focus-invariant.mjs`,那支裡沒有決策卡的格子,2026-11-12 更正。)
 - 步進:**一題一步**,footer 右側:第一題只有「下一題」(只有一題的卡 =「送出」);第二題起「上一題」+「下一題」、末步「送出」(上一題:答案保留;
   [GOV.UK Back link](https://design-system.service.gov.uk/components/back-link/)「Make sure the link takes users to the previous page they were on, in the state they last saw it.」同款,
   2026-09-02 落地(原另列 Material 第 1 版(2014)Steppers 頁,2026-11-21 複查該頁沒有任何上一步 / Back 鈕的說法,談回頭的只有「Editable steps allow users to return later to edit a step.」,撐不起這句,拿掉;Material 3 的元件頁是單頁應用、讀不到內文,未比對);原記為 user 拍板,依據是 user 在 artifact 的留言討論,原話未留存 —— 來源不明);主鈕靠右、每一題同一個位置;header × 恆為取消(見「關閉」條)。
@@ -145,7 +143,6 @@
    反例 [GOV.UK do not pre-select](https://design-system.service.gov.uk/components/radios/) 的顧慮是漏答/交錯答,本卡取 NN/g 立場,理由【AI 推導 2026-11-15,待 user 看過】:
    預選的建議**只有使用者按「下一題 / 送出」才成為答案** —— 那是一個明確的動作,按的時候建議項旁邊寫著「(建議)」(畫面上的字,觸控與不滑過去的人都看得到);
    一題一步,按「下一題」時眼前就是這一題,不會替還沒翻到的題目作答;不想要建議也不想選,按 ×(或 Esc)取消,**什麼都不送**(「關閉」條)。
-   2026-11-11 到 11-15 的理由是「Skip(標題列 ×)明示用預設繼續」—— × 改成取消之後這個前提不在了,改寫成上一句。
    user 若覺得 × 改成取消之後不該再預選,屬於本條的產品決定,等 user 說)
 9. **排序**:推薦第一;其餘常見→少見或邏輯序(小→大、保守→激進),禁字母序;「其他」最後。
    ([GOV.UK most-to-least common](https://design-system.service.gov.uk/components/radios/))
@@ -153,7 +150,7 @@
     **不預選**、仍附「其他」。([SDK multiSelect](https://code.claude.com/docs/en/agent-sdk/user-input);
     [GOV.UK checkboxes 不預選](https://design-system.service.gov.uk/components/checkboxes/))
 11. ⚙ **× = 取消**(不送任何答案,預選的建議也不算;代理停下等使用者下一則訊息;不關對話):header × 與焦點在卡裡按 Esc 是取消的兩個入口
-    (名字「取消」,見「關閉」條;2026-11-11 到 11-15 是「Skip = 全部用預設繼續」、× 名字「跳過全部，用建議繼續」;2026-11-11 拿掉 footer 跳過鈕);
+    (名字「取消」,見「關閉」條);
     代理端:收到取消不得自行假設答案、不得照建議接著做(本檔末「接 AI 的產品端」);
     footer 右側最多兩鈕(第一題只有 下一題|送出,之後 上一題/下一題|送出),左側只有選填單選題的「清除選取」。
     ([Material 第 1 版(2014)≤2 actions、肯定右否定左](https://m1.material.io/components/dialogs.html)(同上,第 1 版;「Affirmative actions are placed on the right side and continue the process.」):「Dialogs should not include more than two actions. A third action, such as “Learn more,” navigates away from the dialog, potentially leaving the task unfinished.」—— 上限是一般規則,「Learn more」只是舉例;
@@ -183,6 +180,8 @@
 
 **為什麼是 DS 給訊號**【AI 推導 2026-11-15】:「取消 ≠ 用建議繼續」是本卡的行為定義,交回 AI 的字若讓每個產品各寫各的,只要有一家寫成「user skipped, use defaults」,
 畫面說取消、代理卻照建議繼續 —— 就是 2026-11-15 前的問題換個地方發生。固定一份,產品端只負責把它交出去。
+
+本檔修訂沿革(× 由「跳過」改「取消」前的舊行為與舊理由、2026-11-11 前收起後焦點的實測與一句引用的更正)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

@@ -301,7 +301,7 @@ costPerRow=2.1–4.6ms   fixed=10.0ms   budgetRows=4   slow=1   ahead=1
 | fail-* | 不乾淨 | 分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**;有一份沒判 fail → `aa-noisy`(不指控,照印兩個比值 / p / 每趟數字 / A/A;**是終判,不加量**) |
 | fail-* | A/A 那份一趟可用的都沒有,或兩份參考的捲動機制不同(見規則 G-P) | 照 R1d,並印「A/A 量不到」(沒量到不當乾淨,也不當放行理由) |
 
-**2026-11-16 覆核改了三處**(審查 MF1 / MF2 / MF4,反例原樣列進判定表):(1)第一版「不乾淨時 `ln(m(branch)/m(ref)) − a > ln 1.25` 才紅」取了絕對值 —— 「這一跑 ref 偏慢、ref~aa 偏快」時,分支比兩份參考都慢而且完全分開仍判 `aa-noisy`(分支 128–132、main 98–102、main~aa 78–82:對 main 1.30× 分得開、對 main~aa 1.63×),把同一組數字的 main 與 main~aa 標籤互換卻判紅;改成「兩份都紅才紅」後對標籤互換對稱(判定表另跑 3000 組隨機驗證,放寬那一類翻轉 0 組)。(2)第一版讓 A/A 把空白 1.57×、1.95× 也降成不紅,推翻了「空白不放寬」。(3)第一版讓 `aa-noisy` 能加量、加量輪三份都重跑:一趟 11 秒時一輪從 22 秒變 33 秒,共用的 60 秒預算從 2 輪變 1 輪,`aa-noisy` 還會先吃掉預算 —— 等於 A/A 改了 branch 對 ref 的終判。現在加量輪只量 branch 與 ref(`extraRoundPlan`;A/A 那份只用首輪),有沒有 A/A 加量輪數都一樣。
+**加量輪只量 branch 與 ref**(`extraRoundPlan`;A/A 那份只用首輪),有沒有 A/A 加量輪數都一樣。經過(2026-11-16 審查 MF1 / MF2 / MF4 改掉第一版三處:不乾淨時取絕對值會被標籤互換翻轉、A/A 把空白也降成不紅、`aa-noisy` 能加量而吃掉共用預算;反例原樣列進判定表)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 `½` 沿用 2026-10-07 g9 草稿的 `AA_NOISE_SHARE`。判定表與突變測試(拿掉 A/A、偏差改帶號、不取中位數、½ 改 1、只對 ref 比、不放寬那一項也放寬、`aa-noisy` 改回能加量、加量輪三份都重跑,每一個都讓判定表紅)在 `scripts/test-fast-scroll-gate-policy.mjs`。
 

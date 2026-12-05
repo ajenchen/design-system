@@ -880,7 +880,7 @@ rule_story_baseline_reference() {
       echo "   (eg. sidebar.stories IconCollapse / data-table.stories WithBulkActions)" >&2
       echo "   Read 其 helper(WorkspaceBrand / MAIN_NAV / PageContent / toolbar)當 baseline。" >&2
       echo "   詳 ${CANONICAL_RULE_REL}/story-rules.md 「Production-grade composition fidelity」 +" >&2
-      echo "   ${CANONICAL_SKILL_REL}/story-writing/SKILL.md Phase 0 +" >&2
+      echo "   ${CANONICAL_SKILL_REL}/story-writing/SKILL.md Phase 0.0 +" >&2
       echo "   ${CANONICAL_RULE_REL}/meta-patterns.md M23(d)" >&2
     fi
 

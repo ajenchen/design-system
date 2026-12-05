@@ -4,7 +4,7 @@
  *   保證: DS 原始碼(packages/design-system/src/**\/*.tsx,含 stories)裡沒有「手刻的行內動作鈕」——
  *         (A) 只放圖示的原生 `<button>`(inline-action.spec.md「Dismiss canonical — X close only」的「❌ 禁止」:「自刻 `<button><X /></button>`」);
  *         (B) 放在列 / 項目宿主(TreeItem / MenuItem / SidebarMenuButton / Tag / Chip / Breadcrumb …)子樹裡的
- *             icon-only `<Button>` 或原生 `<button>`(inline-action.spec.md:162-164、:218「Host 走宣告式 API … 不自刻 button JSX」)。
+ *             icon-only `<Button>` 或原生 `<button>`(inline-action.spec.md「Real case 表(所有 DS 用法一覽)」、「Inline action 共用元件」段「Host 走宣告式 API … 不自刻 button JSX」)。
  *         合法例外只准寫在 ALLOWLIST,每筆帶理由與 spec 出處;清單裡對不到任何命中的條目 = 過期豁免 → 紅。
  *   紅: --selftest 把合成的「TreeItem 裡的 <button><Trash2/></button>」「MenuItem 裡的 <Button iconOnly>」
  *       「Tag 裡 DropdownMenuTrigger asChild 包的 <Button iconOnly>」「抄 primitive 形狀(span 底色層 + 圖示)的原生鈕」
@@ -12,7 +12,7 @@
  *       過期的允許清單條目必須紅;primitive 自己那顆 <button>(item-anatomy.tsx)在解除排除後必須被抓到(證明偵測看得到它守護的形狀)。
  *   綠: 現行 DS 原始碼 0 筆違規;selftest 的合法寫法(`ItemInlineActionButton`、工具列裡的 `<Button iconOnly>`、
  *        `SidebarMenuButton asChild` 包的整列 <button>、帶文字的 <button>、`rowActions` / `inlineActionsSlot` 這種
- *        以屬性傳入的 Button(spec:297(b) 的逃生口)、DataTable rowActions)必須 0 筆;
+ *        以屬性傳入的 Button(spec「Escape hatch」段的逃生口)、DataTable rowActions)必須 0 筆;
  *        掃到 0 個檔或 0 顆按鈕 = 儀器失效(紅),不讀成通過;純靜態分析、不讀時間也不開瀏覽器,重複跑結果相同。
  */
 // ═══════════════════════════════════════════════════════════════════════════
@@ -20,10 +20,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // SSOT:`packages/design-system/src/patterns/element-anatomy/inline-action.spec.md`
-//   :217 「Host 走宣告式 API(inlineActions / endAction prop)— 不自刻 button JSX」
-//   :253 「❌ 自刻 `<button><X /></button>` — 繞過 ItemInlineAction / Button dismiss 的 a11y + 尺寸自動化」
-//   :157-179 Real case 表(哪些宿主是 Inline Action、哪些是 Button)/ :184-193 同列不得混用
-//   :297 (b) app-code 需要視覺一致的行內動作鈕時可用 `<Button iconOnly variant="text" />` **經宿主的 slot 傳入**(逃生口)
+//   「Inline action 共用元件」段「Host 走宣告式 API(inlineActions / endAction prop)— 不自刻 button JSX」
+//   「Dismiss canonical — X close only」›「❌ 禁止」「自刻 `<button><X /></button>` — 繞過 ItemInlineAction / Button dismiss 的 a11y + 尺寸自動化」
+//   「Real case 表(所有 DS 用法一覽)」(哪些宿主是 Inline Action、哪些是 Button)/「Same-row consistency rule(防混用)」同列不得混用
+//   「Escape hatch — config 表達不出時的 10% case」app-code 需要視覺一致的行內動作鈕時可用 `<Button iconOnly variant="text" />` **經宿主的 slot 傳入**(逃生口)
 // 尺寸 / 命中區的 owner:`ds-canonical/references/hit-area-canonical.md`(滑過底色的形狀 ≡ 命中區;TreeItem 列 18 / lg 22)。
 //
 // 為什麼需要(2026-09-24 → 09-27,待辦總帳 N22):TreeView 的展開箭頭 2026-09-26 之前是一顆手刻的 16×16 `<button>`
@@ -39,7 +39,7 @@
 //       實測 2026-09-27:全 DS 只有 2 顆命中,兩顆都有 spec 明文(ALLOWLIST)。
 //   (B) icon-only 的 `<Button>`(有 `iconOnly`,或沒有子節點但有 startIcon / endIcon)或 (A) 形狀的原生鈕,
 //       往上找祖先 JSX 元素碰到 ROW_HOSTS 之一 —— 這些宿主的行內動作在 spec 是宣告式 API 或內建 primitive。
-//       走到 JSX 屬性就停(以 prop 傳入的是 spec:297(b) 的逃生口,不算子樹);宿主 `asChild` 直接包的那顆不算(那是整列本身)。
+//       走到 JSX 屬性就停(以 prop 傳入的是 spec「Escape hatch」段的逃生口,不算子樹);宿主 `asChild` 直接包的那顆不算(那是整列本身)。
 //       為何零誤判:ROW_HOSTS 只放 spec Real case 表明寫「Inline Action」的宿主;DataTable rowActions / FileItem actions /
 //       對話框 header actions 這些 spec 明寫「Button」的位置**不在**清單裡。實測 2026-09-27:0 筆。
 //   (C) ALLOWLIST 每筆 `file#icon` 必須對得到至少一筆命中;對不到 = 豁免對象已經不存在 → 紅(過期豁免比沉默貴,M37)。
@@ -47,7 +47,7 @@
 //
 // 不判(超出本閘、由別的 owner 管):
 //   · 帶可見文字的 <button> 沒用 <Button>(不是行內動作;Button 家族的事);
-//   · 列上 icon-only <Button> 在 ROW_HOSTS 之外的手刻列(div 列):列高 ≥ 28 時 spec:130 決策樹本來就允許 Button xs,
+//   · 列上 icon-only <Button> 在 ROW_HOSTS 之外的手刻列(div 列):列高 ≥ 28 時 spec「決策樹(3 步)」本來就允許 Button xs,
 //     靜態掃描分不出列高,寧可不判也不誤判;
 //   · spec 之間的張力(data-table.spec.md「四、UI canonical」的 Trash text Button vs inline-action.spec.md「Same-row consistency rule(防混用)」)—— 那是 spec 的裁決,
 //     不是這支閘能定的;命中的那幾顆都在 ROW_HOSTS 之外,本閘不碰。
@@ -327,7 +327,7 @@ if (SELFTEST) {
   const { violations, stale, allowedHits } = evaluate(r.findings, ALLOWLIST)
   if (violations.length || stale.length) {
     if (violations.length) {
-      console.error(`✗ 手刻的行內動作鈕 ${violations.length} 筆(${SPEC}:217 / :253):`)
+      console.error(`✗ 手刻的行內動作鈕 ${violations.length} 筆(${SPEC}「Inline action 共用元件」「Dismiss canonical › ❌ 禁止」):`)
       for (const f of violations) console.error(`  · ${describe(f)}`)
       console.error('  修法:列 / 項目上的圖示鈕改用宿主的宣告式 API(inlineActions / endAction / onRemove)或 ItemInlineActionButton;')
       console.error('        spec 有明文的例外才寫進本檔 ALLOWLIST(key = 檔案#圖示,附理由與 spec 檔名:行)。')
