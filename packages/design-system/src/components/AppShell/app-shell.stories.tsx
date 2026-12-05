@@ -28,6 +28,9 @@ import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulate
 import { openOverlayDocsStory } from '@/design-system/stories-helpers/overlay/open-overlay-docs'
 import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
+import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
+import { BoardView } from './_board-view'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
@@ -370,7 +373,53 @@ export const PrimarySidebarWithTabs: Story = {
   },
 }
 
-// 
+// 看板檢視頁(照抄下游 Tasks 的 Board 檢視;DS 沒有看板元件,待辦 BL-060 dropped,卡片照 BL-156 用 token + item anatomy 自組)。
+// @usage-consumes: AppShell + PageHeader + _board-view.tsx(工具列 / 欄 / 泳道 / 卡片 / 拖曳)+ I18nProvider(EN_US_LABELS:下游 Tasks 是英文介面)
+// 打開詳情 / 新增 / 匯出 / 編輯與刪除檢視在產品裡是對話框,範例用 Toast 說明(資料與權限是範例內的示範 state,權限全開)。
+function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<typeof BoardView>['initialPrefs'] }) {
+  const [activeId, setActiveId] = React.useState<string>('inbox')
+  return (
+    <I18nProvider labels={EN_US_LABELS}>
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <AppShell layout="primary-sidebar" mainMinWidth={MAIN_MIN_WIDTH} sidebar={<AcmeSidebar />} header={<PageHeader title="Mobile App v2" />}>
+          <BoardView
+            projectName="Mobile App v2"
+            initialPrefs={initialPrefs}
+            onOpenItem={(item) => toast({ title: `${item.index} ${item.title}`, description: 'Opens the work item details in the product' })}
+            onCreateItem={({ category, laneTitle }) =>
+              toast({ title: `Create work item in ${category}${laneTitle ? `, ${laneTitle}` : ''}`, description: 'Opens the create dialog in the product' })
+            }
+          />
+        </AppShell>
+      </SidebarProvider>
+      <Toaster />
+    </I18nProvider>
+  )
+}
+
+export const BoardViewByStatus: Story = {
+  name: '看板檢視頁',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '專案的看板檢視:依狀態分欄(Unstarted / Started / Done),卡片拖到別欄就換狀態、在欄裡拖就調順序。' +
+          '這是下游 Tasks 看板的照抄範例,DS 沒有看板元件;拖曳的樣子(原位空出空位、沒有落點線)、欄頭數字緊跟名稱是產品的決定,跟 DS 列拖曳的規格不同。',
+      },
+    },
+  },
+  render: () => <BoardViewPage />,
+}
+
+export const BoardViewSwimlanes: Story = {
+  name: '看板檢視頁:依任務群組分泳道',
+  parameters: {
+    docs: { description: { story: '同一個看板打開「Group by task group」:每個任務群組一列泳道,欄頭固定在上面;卡片拖到別的泳道就換上層任務群組(子任務不能換)。' } },
+  },
+  render: () => <BoardViewPage initialPrefs={{ groupByTaskGroup: true }} />,
+}
+
+//
 // primary-header mode — global header 橫跨頂部 + local header 仍在 main col 頂。
 //
 // @usage-ref: app-shell.spec.md「primary-header = primary-sidebar + 一條 global header」段(2-layer model)
