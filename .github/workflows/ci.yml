@@ -744,7 +744,9 @@ jobs:
             echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
             node "$GITHUB_WORKSPACE/scripts/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
           fi
-          (cd tmp/ref-src && npm run build:lib && npm run build-storybook)
+          # build-info.json 的 commit 要是參考樹(REF_SHA),不是觸發這次 workflow 的合併提交:參考樹裡跑的是 main 那份 gen-build-info,
+          # 它先取 GITHUB_SHA(2026-12-05 BL-261 前的寫法;HEAD 版已改成先問樹的 git HEAD)→ 明確給 REF_SHA,新舊兩版都記對。
+          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
           mv tmp/ref-src/storybook-static tmp/ref-storybook
           # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
           [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
@@ -939,7 +941,9 @@ jobs:
             echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
             node "$GITHUB_WORKSPACE/scripts/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
           fi
-          (cd tmp/ref-src && npm run build:lib && npm run build-storybook)
+          # build-info.json 的 commit 要是參考樹(REF_SHA),不是觸發這次 workflow 的合併提交:參考樹裡跑的是 main 那份 gen-build-info,
+          # 它先取 GITHUB_SHA(2026-12-05 BL-261 前的寫法;HEAD 版已改成先問樹的 git HEAD)→ 明確給 REF_SHA,新舊兩版都記對。
+          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
           mv tmp/ref-src/storybook-static tmp/ref-storybook
           # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
           [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
@@ -1051,7 +1055,9 @@ jobs:
             echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
             node "$GITHUB_WORKSPACE/scripts/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
           fi
-          (cd tmp/ref-src && npm run build:lib && npm run build-storybook)
+          # build-info.json 的 commit 要是參考樹(REF_SHA),不是觸發這次 workflow 的合併提交:參考樹裡跑的是 main 那份 gen-build-info,
+          # 它先取 GITHUB_SHA(2026-12-05 BL-261 前的寫法;HEAD 版已改成先問樹的 git HEAD)→ 明確給 REF_SHA,新舊兩版都記對。
+          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
           mv tmp/ref-src/storybook-static tmp/ref-storybook
           # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
           [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
