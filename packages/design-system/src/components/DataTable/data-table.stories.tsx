@@ -1918,7 +1918,14 @@ const SPRINT_TASKS_LONG: SprintTask[] = SPRINT_FEATURES.map((title, i) => {
     ],
   }
 })
-const SPRINT_TASK_COLUMNS_PINNED = [sprintTaskColumn.accessor('id', { header: '編號', meta: { type: 'string', width: 110 } }), ...SPRINT_TASK_COLUMNS]
+// 中央區(任務 + 負責人)刻意比可視寬大很多:任務欄 420 + 負責人 140 = 560,在 max-w-3xl 底下中央區約 451–468,明確橫向溢出。
+// 這張量測頁要同時量到垂直與水平兩條捲軸;若中央區剛好只比可視寬多 9px(舊寬 320 + 140 = 460),Chromium 會判定「橫向溢出只是垂直捲軸占位造成的」
+// 而不畫水平捲軸(scrollWidth > clientWidth 卻沒有水平捲軸),捲軸量測閘就量到「有溢出但捲軸厚度 0」。溢出量要不是 0 就要遠大於捲軸厚度。
+const SPRINT_TASK_COLUMNS_PINNED = [
+  sprintTaskColumn.accessor('id', { header: '編號', meta: { type: 'string', width: 110 } }),
+  sprintTaskColumn.accessor('title', { header: '任務', meta: { type: 'title', width: 420 } }),
+  ...SPRINT_TASK_COLUMNS.slice(1),
+]
 
 /**
  * `twoLevels` = 這個團隊的「子任務底下不能再有子任務」規則(傳給 canDropRow);量測頁關掉它,只剩 DS 自己擋的結構(自己 / 子孫 / 原位)。
