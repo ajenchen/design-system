@@ -1962,6 +1962,11 @@ jobs:
     # 2026-12-01(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):pkg/b158 run 46661381967 本 job 20.5 分
     # (上限 82%;瀏覽器閘那一步 1124 秒)。同一輪逐支計時(job log 時間戳):AgentPanel 家族 566 / AppShell 191 / 選單鍵盤 121 / 停用說明原因 129 /
     # 行事曆工具列零件 44 / Pagination 65 / 入口鈕拖曳單測 8 秒 → 第 a 格 AgentPanel 家族 + 拖曳單測(574 秒)、第 b 格其餘五支(550 秒),每格約 11–12 分。
+    # 2026-12-05(BL-261):pkg/b160 第 b 格 22.0 分(run 47496013765)→ 25.3 分撞上限被取消(run 47501827662,沒有裁決)。逐支計時(job log 時間戳,
+    # 47496013765):AppShell 218 / 選單鍵盤 58 / 停用說明原因 139 / 行事曆工具列零件 706 / 月曆標頭 42 / 左欄對齊 10 / Pagination 32 秒 —— 工具列零件
+    # 12-04 加了逐 1px 窄寬段,44 → 706 秒,其中 245 秒是 npm 別名先跑一趟主判定、--selftest 又把同一趟當基準重跑。別名改成只跑 --selftest(基準 =
+    # 一趟完整判定,紅就是產品裁決,同 data-table-click-outside),並搬到同主題、最輕的 verify-browser-calendar-month 第 0/3 片(同兩輪該片
+    # 344 / 376 秒);本格剩約 500 秒。
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -2007,7 +2012,7 @@ jobs:
           # 手動合成指標紀錄(2026-09-05 稽核抓到)。
           node --test scripts/test-agent-fab-drag-zones.mjs
 
-      - name: AppShell, menu keyboard, disabled reason, calendar toolbar and pagination invariants (browser)
+      - name: AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)
         if: matrix.part == 'b'
         run: |
           # AppShell 四區版面真頁面(2026-10-14 user 規格;取代已 retired 的 agent-panel-breakpoint.mjs 的 960 / 容器 × 3/8):設計規格「狀態行為」在真實視窗寬度、
@@ -2026,11 +2031,7 @@ jobs:
           # 停用但說明原因(2026-12-01 BL-096 / BL-003 收尾):分段控制、行事曆檢視切換、選單 —— 有原因的停用項方向鍵停得到、不改值、
           # 聚焦 / 滑過出原因、讀屏(無障礙樹)念得到;--selftest 6 個對照組(改回原生 disabled、拿掉描述 / aria-disabled、Tooltip 不出、值被切走、Tooltip 在下方)。
           npm run test:disabled-reason
-          # 行事曆工具列拆成零件(2026-12-01 BL-137):不傳 toolbar 的預設排法 = 拆之前的形狀、用零件組的預設排法逐字同 DOM;--selftest 改一處排法必紅。
-          # 2026-12-04 加窄寬段(D14 乙 + BL-183 延伸):逐 1px 縮放兩種密度 × 同月 / 跨月 + 放寬回來 + 產品組的工具列,標題 ≥ 下限、按鈕不被擠、
-          # 階梯順序與「最早放得下的那一階」、同寬同階,鍵盤焦點分段 → 下拉 → 分段來回後落在選中項(NW11);
-          # --selftest 12 個對照組(含拿掉 shrink-0、下拉選單少一項、判定表四格)。
-          npm run test:calendar-toolbar-parts
+          # 行事曆工具列零件閘(test:calendar-toolbar-parts)2026-12-05 搬到 verify-browser-calendar-month 第 0/3 片(見本 job 檔頭)。
           # 月曆標頭排法(2026-12-04 D16):單月標題靠左、‹ › 相鄰靠右、Tab 順序 = 看到的順序;多月維持兩端各一顆。兩種密度;--selftest 5 個對照組。
           npm run test:date-grid-header
           # 行事曆頁左欄小月曆對齊工具列中線、左欄直線接上頁首(2026-12-04 D15 乙)。兩種密度;--selftest 2 個對照組。
@@ -2501,6 +2502,9 @@ jobs:
     # 分片表只住腳本(CALENDAR_MONTH_SHARDS),這裡只寫格數;聯集 = 全部區塊、n = 表的片數由腳本每一格啟動時驗(少一塊 → 每一格都紅),
     # 對照組在第 0 片的 --selftest(拿掉任一塊 / 重複 / 不存在的名字各自必被點名)。matrix 剛好 0/n … (n−1)/n 由 ci-workflow-scope 驗。
     # 每一格都過 needs.<job>.result 才是 success(fan-in 不變)。
+    # 2026-12-05(BL-261):行事曆工具列零件閘(test:calendar-toolbar-parts,只跑 --selftest,約 460 秒)自 verify-browser-interaction 第 b 格搬來,
+    # 只在第 0/3 片跑(pkg/b160 兩輪月檢視那一步:第 0 片 344 / 376、第 1 片 435 / 375、第 2 片 632 / 751 秒;第 0 片最輕)。
+    # 月檢視那一步紅了它照跑(always() + 片號),兩支各自的裁決都留得下。
     name: Verify browser(calendar month skeleton gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2559,6 +2563,16 @@ jobs:
           node scripts/calendar-month-invariant.mjs --selftest --shard="$SHARD"
         env:
           SHARD: ${{ matrix.shard }}
+
+      - name: Calendar toolbar parts invariant (browser)
+        if: always() && matrix.shard == '0/3'
+        run: |
+          # 行事曆工具列拆成零件(2026-12-01 BL-137):不傳 toolbar 的預設排法 = 拆之前的形狀、用零件組的預設排法逐字同 DOM;--selftest 改一處排法必紅。
+          # 2026-12-04 加窄寬段(D14 乙 + BL-183 延伸):逐 1px 縮放兩種密度 × 同月 / 跨月 + 放寬回來 + 產品組的工具列,標題 ≥ 下限、按鈕不被擠、
+          # 階梯順序與「最早放得下的那一階」、同寬同階,鍵盤焦點分段 → 下拉 → 分段來回後落在選中項(NW11);產品自己組又決定誰先收(PO1 / PR1)。
+          # npm 別名只跑 --selftest:它的基準就是一趟完整判定(紅 = 產品裁決),對照組清單以腳本 MUTANTS 與判定表為準(這裡不抄數字)。
+          # Chromium 由上一步第一行裝(每個 job 只裝一次,ci-workflow-scope 斷言);裝失敗時兩步都紅(起不了瀏覽器 = 紅,GOVERNANCE_BROWSER_REQUIRED)。
+          npm run test:calendar-toolbar-parts
 
   verify-browser-sidebar-keyboard:
     # 2026-11-05 拆自 verify-browser-field-dialog-steps(照主題拆平行 job、不調高上限,上限沿用原 job 的 25;同 2026-10-14 待辦總帳 G10 的拆法)。

@@ -38,6 +38,10 @@
  *   node scripts/inner-click-outside-dismiss-invariant.mjs                判定(現行原始碼)
  *   node scripts/inner-click-outside-dismiss-invariant.mjs --selftest     對照組(全部單一根因突變;基準 = 一趟完整判定)
  *   node scripts/inner-click-outside-dismiss-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:第 i 個突變在 i mod n = k 那一片;基準與宣告覆蓋只在第 0 片
+ *   node scripts/inner-click-outside-dismiss-invariant.mjs --selftest --version-dependent --root=<dir>   基準 + 只跑 versionDependent 的突變(該紅哪幾列由這棵樹
+ *        的 Radix 行為決定;CI verify-browser-range-latest 在範圍內最新依賴的樹上跑,同 overlay-nested-dismiss-invariant.mjs)。
+ *        2026-12-05(BL-261):突變 popover-dropped-press-unguarded 拿掉 PopoverContent 補回「新版 Radix 弄丟的點外關閉」那一段 ——
+ *        鎖檔的 popover 1.1.15 在按下那一刻就判完、沒有這個洞,一列都不紅;延到 click 才判的 1.3.x 上紅 A-rename / A-delete。
  *   node scripts/inner-click-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -54,7 +58,12 @@ const SHARD = (() => {
   if (!m || +m[1] >= +m[2]) { console.error(`✗ --shard=${raw} 格式錯(要 k/n、0 ≤ k < n)`); process.exit(1) }
   return { k: +m[1], n: +m[2] }
 })()
+/** `--version-dependent`(selftest):基準 + 只跑 versionDependent 的突變(該紅哪幾列由這棵樹量到的 Radix 行為決定)。宣告覆蓋照驗;動態覆蓋由完整 selftest 驗 */
+const VERSION_DEPENDENT = process.argv.includes('--version-dependent')
+if (VERSION_DEPENDENT && (!SELFTEST || SHARD)) { console.error('✗ --version-dependent 要搭 --selftest、不與 --shard 併用'); process.exit(1) }
 const SOURCE_ROOT = resolveSourceRoot()
+/** 這棵樹的 Radix 浮層版本與 Popover 是否延到 click 才判點外(決定 popover-dropped-press-unguarded 該紅哪幾列;解析不到 = 儀器失效,見主流程) */
+const versions = radixOverlayVersions(SOURCE_ROOT)
 const VIEWPORT = { width: 1280, height: 900 }
 
 // ── 列的判定(s = 頁面快照 window.__snap())──
@@ -175,6 +184,12 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /onClick: \(\) => onRename\(\),/, 'onClick: (e) => { e?.stopPropagation(); onRename() },'), /onClick: \(\) => onDelete\(\),/, 'onClick: (e) => { e?.stopPropagation(); onDelete() },') },
   { id: 'agent-row-no-skip', what: 'AgentPanel 歷史列選取不略過落在改名 / 刪除上的點擊', file: 'components/AgentPanel/agent-panel.tsx', expectRed: ['A-delete', 'A-rename'],
     apply: (src) => replaceOnce(src, /onSelect=\{\(\) => \{ if \(pressedRowActionRef\.current\) pressedRowActionRef\.current = false; else onSelect\(\) \}\}/, 'onSelect={onSelect}') },
+  { id: 'popover-dropped-press-unguarded', what: 'PopoverContent 不補新版 Radix 弄丟的點外關閉(同一下點擊掛上蓋全頁的對話框 → 「來源」不關)', file: 'components/Popover/popover.tsx',
+    // 只有延到 click 才判點外的 Radix 分得出來:鎖檔的 popover 1.1.15 在按下那一刻就判完,同一個突變一列都不紅;
+    // 範圍內最新版那棵樹(scripts/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測)
+    versionDependent: true,
+    expectRed: versions.deferOutside ? ['A-delete', 'A-rename'] : [],
+    apply: (src) => replaceOnce(src, /latest\.current\.onDropped\(press\.event\)/, 'void press') },
 ]
 
 const HARNESS = `
@@ -496,7 +511,6 @@ if (SELFTEST) {
 console.log(`── 擋冒泡盤點(${Object.keys(ALLOWED_STOPS).length} 個檔有准許的例外)──`)
 if (inventory.length) { for (const p of inventory) console.log(`  ✗ ${p}`); process.exitCode = 1 } else console.log('  ✓ DS 原始碼的 stopPropagation() 逐檔與 ALLOWED_STOPS 相等')
 
-const versions = radixOverlayVersions(SOURCE_ROOT)
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 let browser
 try {
@@ -518,7 +532,8 @@ try {
       report(baseline)
       if (redIds(baseline.checks).length) { console.log(verdictRedLine(redIds(baseline.checks))); problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`) }
     }
-    const mine = MUTANTS.filter((m, i) => !SHARD || i % SHARD.n === SHARD.k)
+    const mine = VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS.filter((m, i) => !SHARD || i % SHARD.n === SHARD.k)
+    if (VERSION_DEPENDENT && versions.deferOutside == null) throw new InstrumentError('這棵樹讀不出 Popover 是否延到 click 才判點外 —— 版本相依突變該紅哪幾列無從決定')
     if (SHARD) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:跑 ${mine.length} / ${MUTANTS.length} 個突變(${mine.map((m) => m.id).join(', ')})`)
     for (const m of mine) {
       const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
@@ -527,7 +542,7 @@ try {
       const want = [...m.expectRed].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+      if (!red.length && want.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
       if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
     }
     if (problems.length) {
@@ -535,7 +550,9 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${mine.length} 個根因突變各自剛好紅了該紅的列(全部 ${MUTANTS.length} 個突變宣告涵蓋契約 ${Object.values(ROWS).filter((r) => !r.control).length} 條),對照列全程綠 —— 量具會紅`)
+      console.log(VERSION_DEPENDENT
+        ? `\n✓ selftest(版本相依):基準全綠,${mine.map((m) => `${m.id} 紅 [${m.expectRed.join(', ') || '無'}]`).join(';')}(這棵樹 popover ${versions.popover}、${versions.deferOutside ? '延到 click 才判點外' : '按下當下判點外'});其餘突變由完整 selftest 驗`
+        : `\n✓ selftest:${mine.length} 個根因突變各自剛好紅了該紅的列(全部 ${MUTANTS.length} 個突變宣告涵蓋契約 ${Object.values(ROWS).filter((r) => !r.control).length} 條),對照列全程綠 —— 量具會紅`)
     }
   }
 } catch (error) {

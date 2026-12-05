@@ -56,12 +56,12 @@ export const KEY_PACKAGES = ['@radix-ui/react-popover', '@radix-ui/react-popper'
 
 /**
  * 在範圍內最新依賴的樹上跑的閘(判定;args 是額外參數,`--root=` 由本檔補)。
- * overlay-nested-dismiss 跑「基準 + 版本相依突變」:基準就是一趟完整判定,版本相依突變(nesting-judged-at-click)只在延到 click 才判點外的
- * Radix 上分得出來 —— 鎖檔樹上的完整 selftest 證不到它會紅,這裡證。
+ * overlay-nested-dismiss 與 inner-click-outside-dismiss 跑「基準 + 版本相依突變」:基準就是一趟完整判定,版本相依突變(nesting-judged-at-click /
+ * popover-dropped-press-unguarded,後者 2026-12-05 BL-261)只在延到 click 才判點外的 Radix 上分得出來 —— 鎖檔樹上的完整 selftest 證不到它會紅,這裡證。
  */
 export const RANGE_LATEST_LANE = [
   { gate: 'calendar-outside-dismiss-invariant.mjs', args: [] },
-  { gate: 'inner-click-outside-dismiss-invariant.mjs', args: [] },
+  { gate: 'inner-click-outside-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'] },
   { gate: 'overlay-cover-anchor-invariant.mjs', args: [] },
   { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'] },
   { gate: 'data-table-click-outside-invariant.mjs', args: [] },

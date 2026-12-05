@@ -71,7 +71,7 @@ import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LAB
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { ROW_TREE_ROOT, buildRowTree, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
-import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveItemState } from './data-table-row-move-dialog'
+import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 
 export type { DataTableRowMovePosition } from './lib/row-move'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -181,7 +181,7 @@ export type DataTableColumnDef<TData, TValue = any> =
  * 格子裡的字(`DataTableCellLabels`,`cell-registry.tsx`;經 `DataTableCellLabelsContext` 交給格子)與播報句之間的接字(`announcementSeparator`)。
  * 拖曳播報走全 DS 共用的 `lib/drag-announcements.ts`(I18nProvider `drag-announcements`),不在這裡。
  */
-export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabels {
+export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabels, RowMoveMenuLabels, RowMoveDialogLabels {
   /** 列拖曳把手的讀屏名(可拖) */
   rowDragHandle: string
   /** 列拖曳把手的讀屏名(排序中不能拖) */
@@ -209,29 +209,14 @@ export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabel
   emptyState: string
   /** 唯讀模式可捲動時,中間捲動區(`role="rowgroup"`)的讀屏名 */
   scrollRegion: string
-  /** DS 自動補的列 ⋯ 鈕的讀屏名(開了列拖曳又沒傳 `rowActions` 時;2026-12-04 BL-029) */
-  rowMoreActions: string
-  /** 列選單的搬移項(`DataTableRowMoveItems`;2026-12-04 BL-084 + BL-029):上移 / 下移 / 移到…(樹狀模式) */
-  moveRowUp: string
-  moveRowDown: string
-  moveRowTo: string
+  // 列 ⋯ 鈕與搬移項(`RowMoveMenuLabels`)、「移到…」對話框(`RowMoveDialogLabels`)的字住在 data-table-row-move-dialog.tsx,
+  // 由上面的 extends 併進來(同 DataTableSortLabels / DataTableCellLabels;2026-12-05 BL-261 前在這裡重複宣告一次)
   /** 搬移項停用的原因:已在最前 / 最後、排序中、判斷回呼不允許、沒有可放的上層 */
   moveRowAtFirst: string
   moveRowAtLast: string
   moveRowSorted: string
   moveRowNotAllowed: string
   moveRowNoTarget: string
-  /** 「移到…」對話框:標題(列名沒有就是 undefined)、上層欄位、「沒有上層」選項、上層選項的說明行(它自己的上層)、位置欄位與選項、按鈕 */
-  moveRowDialogTitle: (name?: string) => string
-  moveRowParentLabel: string
-  moveRowNoParent: string
-  moveRowParentDescription: (parent: string) => string
-  moveRowPositionLabel: string
-  /** 位置選項「在某一列之前」(那一列沒有名字時念第幾個;position 1 起算) */
-  moveRowPositionBefore: (name: string | undefined, position: number) => string
-  moveRowPositionLast: string
-  moveRowCancel: string
-  moveRowSubmit: string
   /** 沒有名字的列(表格沒有 `type: 'title'` 欄)在「上層」選單裡的字(position = 依資料順序第幾列,1 起算) */
   moveRowUnnamed: (position: number) => string
 }

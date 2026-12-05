@@ -37,7 +37,8 @@
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與格陣出現);開不起來、
  *       縮放範圍沒走到全部四階、零件寬量不到 = 儀器失效(exit 2)。
  *
- * Run: `node scripts/calendar-toolbar-parts-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
+ * Run: `node scripts/calendar-toolbar-parts-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)。npm 別名與 CI 只跑 --selftest:
+ *   它先跑一趟完整判定當基準(紅 = 產品裁決、逐格印出),全綠才跑對照組 —— 不另跑一次主判定(2026-12-05 BL-261:重跑那一趟 245 秒)。
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -632,7 +633,8 @@ async function main() {
       for (const r of base) console.log(`${r.ok ? '✓' : '✗'} ${r.id}${r.detail ? ` | ${r.detail}` : ''}`)
       fail = base.filter((r) => !r.ok).length
       if (SELFTEST) {
-        if (fail) console.log(`\n✗ selftest 前提:現行原始碼本身就有 ${fail} 格紅,對照組沒有意義`)
+        // 基準 = 一趟完整判定(npm 別名與 CI 只跑 --selftest,2026-12-05 BL-261):基準紅就是產品裁決,上面已逐格印出紅在哪
+        if (fail) console.log(`\n✗ 現行原始碼(selftest 基準 = 一趟完整判定)有 ${fail} 格紅 —— 這是產品裁決;對照組不跑`)
         else {
           for (const mutant of MUTANTS) {
             const { results: res } = await runOnce(page, mutant)
@@ -663,7 +665,8 @@ async function main() {
     process.exit(2)
   }
   if (SELFTEST) {
-    if (fail || missed) { console.log(`\n✗ selftest:${fail ? '現行原始碼有紅格' : `${missed} 個對照組沒被抓到`}`); process.exit(1) }
+    if (fail) report404()
+    if (fail || missed) { console.log(`\n✗ selftest:${fail ? `現行原始碼有 ${fail} 格紅(產品裁決)` : `${missed} 個對照組沒被抓到`}`); process.exit(1) }
     console.log(`\n✓ selftest:${MUTANTS.length + (runOnce.tableRows?.length ?? 0)} 個對照組都被指定的格抓到`)
     process.exit(0)
   }

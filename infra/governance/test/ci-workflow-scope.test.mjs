@@ -132,6 +132,14 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.match(run, /^\s*node scripts\/calendar-month-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /calendar-month-invariant\.mjs|test:calendar-month/.test(line)).length, 2, 'ci.yml 只准 verify-browser-calendar-month 的那兩行跑月檢視閘(同一支閘一次 CI 只跑一次)')
+    // 2026-12-05(BL-261):行事曆工具列零件閘自 verify-browser-interaction 第 b 格搬來(那格 25.3 分撞上限被取消;實測記在 ci.yml 兩個 job 檔頭)。
+    // 對照:搬回去 / 兩邊都跑(一次 CI 跑兩次)/ 每一片都跑(三片各跑一次)/ 月檢視紅了它就不跑(裁決被吃掉),各自紅在這裡。
+    const toolbar = raw.steps.filter((s) => /^\s*npm run test:calendar-toolbar-parts\s*$/m.test(s.run ?? ''))
+    assert.equal(toolbar.length, 1, 'verify-browser-calendar-month 有剛好一步跑 test:calendar-toolbar-parts')
+    assert.equal(toolbar[0].if, "always() && matrix.shard == '0/3'", '工具列零件閘只在第 0/3 片跑,月檢視那一步紅了照跑')
+    assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /calendar-toolbar-parts/.test(line)).length, 1, 'ci.yml 只准 verify-browser-calendar-month 那一行跑工具列零件閘')
+    const pkgAlias = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:calendar-toolbar-parts']
+    assert.equal(pkgAlias, 'node scripts/calendar-toolbar-parts-invariant.mjs --selftest', 'test:calendar-toolbar-parts 只跑 --selftest(基準就是一趟完整判定,不另跑主判定)')
   }
   // 2026-11-27:verify-browser-overlay-rows-control(自 verify-browser-overlay-rows)沿用原 job 的 25(不是調高):選項列前緣閘「主掃 + --selftest」
   // 同一步在 CI 40244e50 跑 1398 秒撞上限被取消(實測與出處記在 ci.yml 原 job 檔頭)。主掃留原 job、對照組搬到新 job;
@@ -207,7 +215,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const interaction = splitJob('verify-browser-interaction')
     interaction.onlyIn(/^npm run test:agent-panel-invariants$/, 'a')
     interaction.onlyIn(/^node --test scripts\/test-agent-fab-drag-zones\.mjs$/, 'a')
-    for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'calendar-toolbar-parts', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'date-grid-header', 'calendar-side-column-align', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     const controlGroups = splitJob('verify-browser-control-groups')
     controlGroups.onlyIn(/^node scripts\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'a')
     controlGroups.onlyIn(/^node scripts\/form-validation-contract-invariant\.mjs --selftest$/, 'a')

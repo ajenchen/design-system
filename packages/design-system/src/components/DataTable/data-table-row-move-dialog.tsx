@@ -34,9 +34,14 @@ export interface RowMoveItems {
   moveTo?: RowMoveItemState
 }
 
-/** 選單項與 ⋯ 鈕要用的字(`DataTableLabels` 的子集,經 DataTable 解析好的那一份) */
+/**
+ * 選單項與 ⋯ 鈕要用的字。`DataTableLabels` extends 這一份(2026-12-05 BL-261 前在那邊重複宣告一次);
+ * 元件拿到的是 DataTable 解析好的那一份(`labels` prop → I18nProvider `data-table` → 預設)。
+ */
 export interface RowMoveMenuLabels {
+  /** DS 自動補的列 ⋯ 鈕的讀屏名(開了列拖曳又沒傳 `rowActions` 時;2026-12-04 BL-029) */
   rowMoreActions: string
+  /** 列選單的搬移項(`DataTableRowMoveItems`;2026-12-04 BL-084 + BL-029):上移 / 下移 / 移到…(樹狀模式) */
   moveRowUp: string
   moveRowDown: string
   moveRowTo: string
@@ -106,13 +111,15 @@ function AutoMenuItems() {
   return resolved ? <RowMoveMenuItems items={resolved.items} labels={resolved.labels} /> : null
 }
 
-/** 「移到…」對話框的字(`DataTableLabels` 的子集) */
+/** 「移到…」對話框的字。`DataTableLabels` extends 這一份(同上方 `RowMoveMenuLabels`) */
 export interface RowMoveDialogLabels {
+  /** 「移到…」對話框:標題(列名沒有就是 undefined)、上層欄位、「沒有上層」選項、上層選項的說明行(它自己的上層)、位置欄位與選項、按鈕 */
   moveRowDialogTitle: (name?: string) => string
   moveRowParentLabel: string
   moveRowNoParent: string
   moveRowParentDescription: (parent: string) => string
   moveRowPositionLabel: string
+  /** 位置選項「在某一列之前」(那一列沒有名字時念第幾個;position 1 起算) */
   moveRowPositionBefore: (name: string | undefined, position: number) => string
   moveRowPositionLast: string
   moveRowCancel: string

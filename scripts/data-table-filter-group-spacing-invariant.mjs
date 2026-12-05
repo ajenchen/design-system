@@ -271,6 +271,10 @@ export const probeGroups = ({ groupSelector }) => {
  * 頁面函式(K):一個面板的一串段落。b = 那個面板的 SurfaceBody(elementHandle.evaluate 傳進來);addSel =「加一筆」那一排的選擇器。
  * 筆 = body 裡在流裡、看得見的子元素(那一排除外;那一排必須是最後一個);每一筆 / 那一排的上下緣 = 它裡面看得見的東西
  * (window.__layoutKit = header-first-gap-invariant.mjs 的 pageKit:collectThings / topOf / bottomOf —— 同一個判法)。
+ * 透明的直排清單外框(沒有自己的框線 / 底色 / 內距、直向排列、子項上下不重疊)不是一筆:那一串在它裡面延續,改數它的子項。
+ * 2026-12-05(BL-261):排序面板 0.1.0-beta.160 起列包在公開的 SortableList 根 div 裡(之前 DndContext / SortableContext 不出 DOM,列直接是 body 的子項),
+ * 畫面不變、量到「1 筆」= 結構換了不是韻律換了;量的是「一串同樣的條目」這個性質,不是「body 的直接子項」這個代理(M37)。
+ * 橫排的列(條件列 = 一排控件)不是直向排列,不會被拆開。
  */
 export const probeRhythm = (b, addSel) => {
   const K = window.__layoutKit
@@ -281,7 +285,20 @@ export const probeRhythm = (b, addSel) => {
   const header = shell?.querySelector('[data-slot="surface-header"]')
   if (!header) return { err: '找不到這個面板的標題列(SurfaceHeader)' }
   if (b.scrollHeight > b.clientHeight + 1) return { err: `面板 body 在捲動(內容高 ${b.scrollHeight} > 看得見的高 ${b.clientHeight}),量不到收尾` }
-  const kids = [...b.children].filter((c) => { const cs = getComputedStyle(c); return cs.display !== 'none' && !/(absolute|fixed)/.test(cs.position) && K.vis(c) })
+  const inFlow = (el) => [...el.children].filter((c) => { const cs = getComputedStyle(c); return cs.display !== 'none' && !/(absolute|fixed)/.test(cs.position) && K.vis(c) })
+  const transparentColumn = (c) => {
+    if (c.matches(addSel)) return null
+    const cs = getComputedStyle(c)
+    const ownBox = ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 || parseFloat(cs[`padding${s}`]) > 0)
+      || cs.backgroundImage !== 'none' || !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(cs.backgroundColor)
+    const column = (cs.display === 'flex' || cs.display === 'inline-flex') ? /^column/.test(cs.flexDirection) : cs.display === 'block'
+    if (ownBox || !column) return null
+    const inner = inFlow(c)
+    const boxes = inner.map((x) => x.getBoundingClientRect())
+    const stacked = inner.length > 0 && boxes.every((r, i) => i === 0 || r.top >= boxes[i - 1].bottom - 0.5)
+    return stacked ? inner : null
+  }
+  const kids = inFlow(b).flatMap((c) => transparentColumn(c) ?? [c])
   const add = kids.find((c) => c.matches(addSel))
   if (!add) return { err: `找不到「加一筆」那一排(${addSel})` }
   if (kids[kids.length - 1] !== add) return { err: '「加一筆」那一排不是 body 裡最後一個東西 —— 結構換了,照規則 2 / 4 重推' }
