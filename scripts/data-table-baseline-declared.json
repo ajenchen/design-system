@@ -1340,6 +1340,66 @@
       "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
       "change": "0.1.0-beta.160 BL-078 SortableList",
       "reason": "【BL-078】表頭動作夾具裡的排序面板的清單改用 SortableList(068832d4b 併進 wp/dtint 的 246aedd61):清單外框與列的 DOM 層次變了(元素 353 → 355),畫面 0 像素差,元素位置 / class / style 因層次與索引位移而不同。實量(1bb2e4079 建置 → c1 建置,同一台機器;c1 全跑時量到、sortlist 包當時用自己的量測工具沒經過本閘,c1 補宣告):元素 353 → 355、幾何 224、class 189、style 22、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--empty-state",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 367 幾何 95 class 58 style 19 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--empty-state",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 367 幾何 95 class 58 style 19 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計原則--empty-state-rule",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 169 幾何 10 class 6 style 2 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計原則--empty-state-rule",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 169 幾何 10 class 6 style 2 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--empty-state",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 161 幾何 15 class 9 style 3 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--empty-state",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 161 幾何 15 class 9 style 3 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
+      "change": "0.1.0-beta.160 BL-243 Button 不被擠扁",
+      "reason": "【BL-243】ds160 單邊(15820f90b):這則範例裡的 Button(hug = 預設寬度)class 多一個 shrink-0(橫排裡不被擠扁)。實量(main f7f55380a → 合回後):元素 158 幾何 0 class 5 style 0 像素 0。核准【AI 判定,不在 schedule.md:67 的清單裡】:BL-243 是 user 抓到要修根因的缺陷(user 原話「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」,notes/b160/button-brief.md:12),修法照 action-bar.spec.md「操作群不可壓縮」;這幾則只有 class 多一個 shrink-0,幾何與像素 0 差,沒有畫面要重拍"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-labels-and-limit",
+      "change": "0.1.0-beta.160 BL-243 Button 不被擠扁",
+      "reason": "【BL-243】ds160 單邊(15820f90b):這則範例裡的 Button(hug = 預設寬度)class 多一個 shrink-0(橫排裡不被擠扁)。實量(main f7f55380a → 合回後):元素 570 幾何 0 class 38 style 0 像素 0。核准【AI 判定,不在 schedule.md:67 的清單裡】:BL-243 是 user 抓到要修根因的缺陷(user 原話「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」,notes/b160/button-brief.md:12),修法照 action-bar.spec.md「操作群不可壓縮」;這幾則只有 class 多一個 shrink-0,幾何與像素 0 差,沒有畫面要重拍"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-states",
+      "change": "0.1.0-beta.160 BL-243 Button 不被擠扁",
+      "reason": "【BL-243】ds160 單邊(15820f90b):這則範例裡的 Button(hug = 預設寬度)class 多一個 shrink-0(橫排裡不被擠扁)。實量(main f7f55380a → 合回後):元素 723 幾何 0 class 38 style 0 像素 0。核准【AI 判定,不在 schedule.md:67 的清單裡】:BL-243 是 user 抓到要修根因的缺陷(user 原話「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」,notes/b160/button-brief.md:12),修法照 action-bar.spec.md「操作群不可壓縮」;這幾則只有 class 多一個 shrink-0,幾何與像素 0 差,沒有畫面要重拍"
+    },
+    {
+      "key": "stories|design-system-components-empty-展示--search-no-results",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 187 幾何 20 class 12 style 4 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories|design-system-tokens-density--page-layout",
+      "change": "0.1.0-beta.160 BL-243 Button 不被擠扁",
+      "reason": "【BL-243】ds160 單邊(15820f90b):這則範例裡的 Button(hug = 預設寬度)class 多一個 shrink-0(橫排裡不被擠扁)。實量(main f7f55380a → 合回後):元素 142 幾何 0 class 2 style 0 像素 0。核准【AI 判定,不在 schedule.md:67 的清單裡】:BL-243 是 user 抓到要修根因的缺陷(user 原話「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」,notes/b160/button-brief.md:12),修法照 action-bar.spec.md「操作群不可壓縮」;這幾則只有 class 多一個 shrink-0,幾何與像素 0 差,沒有畫面要重拍"
+    },
+    {
+      "key": "stories|design-system-components-empty-展示--no-tasks",
+      "change": "0.1.0-beta.160 BL-195 lucide 1.x + BL-221 + BL-243",
+      "reason": "【BL-195 + BL-221 + BL-243】ds160 單邊:像素 5 個全在 Inbox 圖示上緣兩角(295,164 / 312,164–165,灰階差 1–6)—— lucide-react 0.577 → 1.87 的 inbox 外框 path 結尾少了 z(9ee5da6df);結構另有表頭欄名 DIV → SPAN(99e1f0e14)與「建立任務」Button 多 shrink-0(15820f90b),後兩者像素 0。實量(main f7f55380a → 合回後):元素 159 幾何 10 class 7 style 2 像素 5。核准:user 2026-12-04 授權基準重拍「lucide 1.x」(notes/b160/schedule.md:67;BL-195 升 lucide-react 1.x);核准:user 2026-12-04 授權基準重拍「其他已定小變化(170 / 213 / 221)」(notes/b160/schedule.md:67);BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221);BL-243 的對照同本檔 BL-243 各筆"
     }
   ],
   "rewrites": [
