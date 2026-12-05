@@ -355,6 +355,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for backlog BL-191 (0.1.0-beta.160): the 23-row cross-check of every existing button-arrangement rule against action-bar.spec.md 'same-row labelled buttons share the frame' rule, required by the user's 2026-12-02 condition that the spec change must not conflict with any existing button rule."
+    },
+    {
+      "path": "governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-251 (0.1.0-beta.160): first-hand comparison (Fluent TableCellActions, Polaris Navigation, Notion DOM measurement, Carbon data table, EUI, Firefox tab mask) of hover-revealed cell actions over long / wrapped text, the overlay + first-line mask conclusion, the max-two-actions limit, and the open product questions."
     }
   ]
 }
