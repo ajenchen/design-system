@@ -215,7 +215,7 @@
         "todo-組20(凍結欄那半)",
         "152 決策頁第 7 題"
       ],
-      "title": "DataTable 凍結欄 RWD:視窗窄時凍結欄自動解凍、夠寬恢復(仿 Notion)",
+      "title": "凍結欄 RWD:可捲動區 < 100px 從最右的左凍結欄逐欄自動解凍,同門檻恢復",
       "kind": "user-directed",
       "source": [
         {
@@ -235,7 +235,7 @@
         }
       ],
       "rootCause": "datatable-pinned-columns-no-responsive-rule",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):verifyCmd 重跑:grep -rqE '自動解凍|unfreeze' packages/design-system/src/components/DataTable → STILL-OPEN;對照組:同目錄 grep「凍結」有 7 個檔命中(data-table.spec.md 6、data-table.tsx 10…),查詢拿得到資料",
@@ -243,12 +243,14 @@
         "grep「自動解凍 / unfreeze」於 packages/design-system/src/components/DataTable/ 0 筆:凍結欄沒有隨寬度調整的行為",
         "user 2026-12-04 對門檻(什麼算放不下)逐字:「你可以去試用notion 去推敲吧？基本上就是跟notion一樣,反正至少要留有合適的可捲動區否則解凍,你真的沒辦法看notion,真的沒辦法不是可以用我的chrome看notion嗎？反正這個值你研究完成之後就照你建議」→ 協調者用 user 的 Chrome 實測 Notion 後定值,照研究建議做",
         "2026-12-04 協調者用 user 的 Chrome 實測 Notion(app.notion.com 表格檢視,私人臨時資料庫,量完移到垃圾桶):凍結到第 2 欄,以 .notion-frame 寬逐 1px 量。凍結寬 480(280+200):框寬(含 15px 垂直捲軸)≥580 兩欄凍、579 最右那欄解凍;凍結寬 280:≥380 凍、379 全解凍 → 兩點都在「框寬 − 凍結總寬 = 100」切換(clientWidth 算為 85),固定值非比例(比例無法同時符合兩點);由窄變寬恢復於同一門檻(無遲滯);解凍從最右的凍結欄逐欄;凍結設定不變、夠寬自動恢復(只影響顯示)。Notion 程式內函式名 getTableMaxFrozenColumnIndex / numberFrozenColumns 存在,判斷式未能讀出(工具過濾輸出),以實測為準",
-        "2026-12-04 依 user「這個值你研究完成之後就照你建議」定值交實作:可捲動區 = 捲動盒外框寬(含捲軸)− 左凍結區 − 右區 < 100px → 從最右的左凍結欄逐欄解凍、同門檻恢復;只自動解凍左側凍結(Notion 同類),右區(rowActions 常駐 data-table.spec.md:309 / pinnedRightColumns)不解凍但算進佔用 —— Notion 無右凍結,不外推(M8 跨類別外推子規則;AI 推導)"
+        "2026-12-04 依 user「這個值你研究完成之後就照你建議」定值交實作:可捲動區 = 捲動盒外框寬(含捲軸)− 左凍結區 − 右區 < 100px → 從最右的左凍結欄逐欄解凍、同門檻恢復;只自動解凍左側凍結(Notion 同類),右區(rowActions 常駐 data-table.spec.md:309 / pinnedRightColumns)不解凍但算進佔用 —— Notion 無右凍結,不外推(M8 跨類別外推子規則;AI 推導)",
+        "2026-12-04 889bd2e2f:門檻 100(協調者 2026-12-04 Notion 實測);lib/pinned-fit.ts + data-table.tsx + 規格 113 行 + I55;建置 C(e765cb7fd)invariants EXIT 0(1052 條);突變建置(門檻 101 + 拿掉恢復)EXIT 1、只有 I55 十八條紅;修前建置 I55 為儀器失效(夾具沒有 colWidth)"
       ],
       "verifyCmd": "grep -rqE '自動解凍|unfreeze' packages/design-system/src/components/DataTable && echo FIXED || echo STILL-OPEN",
       "fixedSignal": "FIXED",
       "order": 4,
-      "orderReason": "你問「先不動？我們之後待辦rwd會解決這個問題？」;跟 BL-011 是同一個元件,可以排在升級前或併進升級一起規劃"
+      "orderReason": "你問「先不動？我們之後待辦rwd會解決這個問題？」;跟 BL-011 是同一個元件,可以排在升級前或併進升級一起規劃",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-006",
@@ -915,7 +917,7 @@
     {
       "id": "BL-029",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "oldIds": [
         "OD1",
@@ -929,15 +931,12 @@
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.spec.md:740-743「待補(backlog)…僅 API 歸屬(DS 於 enableRowDrag 時自動注入 vs consumer 自加)待定(BL-029)」(行號從 :732 漂移)",
         "2026-12-01 重核(main c706cbf7):data-table.tsx:1162 替代路徑仍只登記、未實作(行號從 :1107 漂移)",
         "packages/design-system/src/components/DataTable/data-table.spec.md:732「僅 API 歸屬(DS 於 enableRowDrag 時自動注入 vs consumer 自加)待定」;data-table.tsx:1107 替代路徑仍只登記、未實作",
-        "2026-12-04 misc 包第 5 項(wp/misc `6ee88bf69` + `3b917b17f`):TreeView 一半做完 —— user 定案乙(notes/b160/decisions-morning.md:151):列 ⋯ 選單上移 / 下移 / 移入上一個資料夾 / 移出到上一層,與鍵盤重排同一支判斷(tree-view.tsx planReorder);沒有自己動作的列 DS 補 ⋯、TreeItemMoveItems、moveActions 可調;規格 tree-view.spec.md「點得到的替代路徑」;閘 scripts/tree-view-move-menu-invariant.mjs"
+        "2026-12-04 misc 包第 5 項(wp/misc `6ee88bf69` + `3b917b17f`):TreeView 一半做完 —— user 定案乙(notes/b160/decisions-morning.md:151):列 ⋯ 選單上移 / 下移 / 移入上一個資料夾 / 移出到上一層,與鍵盤重排同一支判斷(tree-view.tsx planReorder);沒有自己動作的列 DS 補 ⋯、TreeItemMoveItems、moveActions 可調;規格 tree-view.spec.md「點得到的替代路徑」;閘 scripts/tree-view-move-menu-invariant.mjs",
+        "2026-12-04 0.1.0-beta.160(wp/dtint,bl084):DataTable 一半做完 —— API 歸屬定為「有 rowActions → 產品在自己的 ⋯ 放 DataTableRowMoveItems;沒有 → DS 自動補一顆只有搬移項的 ⋯」(data-table.spec.md Row drag「點得到的替代路徑」、九、Row Actions「收納邏輯」);停用一律帶 disabledReason",
+        "2026-12-05 dt4(wp/dtint a0c8b43be):第 4 項定案 = 回到原本版本,依 user 授權「如果你查完還是覺得很矛盾，也可以直接按照最原本的版本，變回把手蓋在焦點框上，因為儘管你的建議在滑鼠hover時也會出現把手」(notes/b160/decisions-morning.md 2026-12-05「更正」段)。455b7e2bf 加的「鍵盤焦點在列裡時把手跟滑過一樣出現」已撤:把手不在 Tab 順序、不能鍵盤操作,鍵盤搬列走列尾 ⋯「上移 / 下移」,data-table.spec.md「Row drag」Handle 條。原 spec:645「聚焦不顯示把手為既有 a11y 缺陷,另案」的判斷一併撤回 —— 不是缺陷,是規則;本條的「另案」不成立。",
+        "2026-12-05 合回點 6(wp/merge-6):TreeView 一半(wp/misc 6ee88bf69)與 DataTable 一半(wp/dtint)合進同一棵樹,兩半都在 → 結案;data-table.spec.md「列重排的鍵盤與單指標路徑」摘要句與 data-table-known-defects.spec.md (a) 改成已修(038b54b63);part miss158-14 照 dt4 定案「不是缺陷、是規則」整筆拿掉(notes/b160/reports/dt4-impl.md:85、dt4-review.md N1 第 3 點)"
       ],
-      "parts": [
-        {
-          "oldId": "miss158-14",
-          "text": "規格自己寫的既有缺陷沒有編號:「列拖曳把手聚焦不顯示 = 既有 a11y 缺陷,另案」—— 正本找不到這個「另案」",
-          "evidence": "2026-12-01 遺漏掃描(reconcile-158/missing.json):packages/design-system/src/components/DataTable/data-table.spec.md:645 Handle 條「聚焦不顯示把手為**既有 a11y 缺陷**,另案」(同檔另一處「聚焦不顯示,既有 a11y 缺陷另案」),沒有 BL 編號"
-        }
-      ]
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-030",
@@ -1756,7 +1755,7 @@
     {
       "id": "BL-054",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "oldIds": [],
       "title": "試算表浮層編輯器(experimentalSpreadsheetOverlay + experimentalActiveEditorController)× 自動行高:單行列日期 / 時間 / 下拉進編輯 −1px;多行列浮層編輯器整列置中偏 31.5–37px",
@@ -1766,8 +1765,10 @@
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/components/DataTable/data-table.tsx:5834 `autoRowHeight={false}  // portal MVP 單行;auto-row defer 到 Phase 5` 仍在,浮層編輯器 × 自動行高未做",
         "2026-12-01 重核(main c706cbf7):git log --grep BL-054 只有 c1df8a4e(153);155–157 帳本沒有浮層編輯器條目",
-        "BL-045 實作者與規格核對者修前 / 修後實跑 editjump --overlay:日期 / 時間 / 下拉單行列位移 0 → −1(修前檢視與編輯都偏 1 剛好抵消);人員 1–1.5 → 0;多行列修前修後都偏 31.5–37"
-      ]
+        "BL-045 實作者與規格核對者修前 / 修後實跑 editjump --overlay:日期 / 時間 / 下拉單行列位移 0 → −1(修前檢視與編輯都偏 1 剛好抵消);人員 1–1.5 → 0;多行列修前修後都偏 31.5–37",
+        "2026-12-04(0.1.0-beta.160,datatable4)BL-168 (6) 一併做到:1b1f35682(浮層結構同就地編輯那一格)/ 72686fcf2(原值 row.getValue)/ 981a855dc(浮層那一層宣告 --table-first-line;修前標籤類上移 11.5–13px);data-table-invariants I1-4 浮層組(sm / md / lg × 多行列混排 + 全單行,單行列與多行列)第一行位移 ≤ 0.5、列高不變,最後建置 EXIT 0"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-055",
@@ -2272,7 +2273,7 @@
       "title": "通用「可排序清單面板」(從 DataTable 欄位顯示面板抽出:眼睛可不要、有選中列、點列觸發、底部可放建立列):2026-11-29 排在「之後一版」,沒有寫進待辦正本",
       "kind": "consumer-report",
       "rootCause": "no-public-sortable-list-panel",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):packages/design-system/src/index.ts:793 只出 `export * from './lib/drag-sortable-list'`(useSortableListSensors / useSortableListItem 等接線),沒有公開的可排序清單面板元件;packages/design-system/src/lib/drag-sortable-list.ts:47 / :74",
@@ -2281,10 +2282,18 @@
         "workspace 2026-11-29 追加 2「需要 DS 補的(產品做不到)(b) 一個通用的「可排序清單面板」…欄位顯示面板的眼睛是必帶的,產品拿不掉」;同日 AI 評估「可排序清單面板之後一版」、user「「1 可以、2 乙」」只核准第 1 項(尾端插槽 + ⌄ 面板內容可換)(notes/consumer-feedback/2026-11-28-workspace-owner-decisions.md)",
         "0.1.0-beta.154 只公開了拖曳接線 lib/drag-sortable-list.ts(useSortableListSensors / useSortableListItem)與 renderOverflowMenu;Tabs 範例的 ⌄ 面板(components/Tabs/tabs.stories.tsx ProjectViewsPanel,約 :300-480)要產品自己組:MenuItem(internal,子路徑 components/Menu)、ItemInlineActionButton(internal,子路徑 patterns/element-anatomy)、DndContext / SortableContext / arrayMove 從 @dnd-kit 自己 import",
         "DS 內同形狀已三處:DataTable 欄位顯示面板(data-table-column-visibility-panel.tsx VisibilityRow)、排序面板(data-table-sort-manager.tsx SortRow)、Tabs 範例 ⌄ 面板(lib/drag-sortable-list.ts 檔頭 :5-11)",
-        "workspace(tt)2026-11-29 晚回報(逐字,本 session user 轉貼):「DS 範例的 ⌄ 面板依賴內部元件,產品端無法使用」—— 不實的部分見 BL-079(子路徑包裝可用),但「要產品自己組」屬實"
+        "workspace(tt)2026-11-29 晚回報(逐字,本 session user 轉貼):「DS 範例的 ⌄ 面板依賴內部元件,產品端無法使用」—— 不實的部分見 BL-079(子路徑包裝可用),但「要產品自己組」屬實",
+        "2026-12-04 完成(0.1.0-beta.160):packages/design-system/src/components/SortableList/sortable-list.tsx 新元件 SortableList / SortableListItem(root 出口 src/index.ts);規格 sortable-list.spec.md(Layout Family 1、M18/M21 判定、命名三重 test,一手來源 react-aria.adobe.com/dnd、dndkit.com/presets/sortable、atlassian.design pragmatic-drag-and-drop 無障礙指引)",
+        "2026-12-04:三處改用 —— data-table-column-visibility-panel.tsx(私有 VisibilityRow 刪除)、data-table-sort-manager.tsx(SortRow 自訂列放進 SortableList gutter=\"none\")、tabs.stories.tsx ProjectViewsPanel(ProjectViewRow 刪除,不再 import @dnd-kit);清單外框(py-2 + unbounded + 列 px-loose)收進 SortableList 預設 gutter=\"surface\",三處不再各自寫死",
+        "2026-12-04 基準閘(修前 = datatable3 建置 4f80e2281、修後 = 本分支建置):三處靜態 / 4 列滑過 / 把手滑過 / 鍵盤放下後截圖 30 張 pixelmatch threshold 0 全 0 像素;Tab 順序、鍵盤抓取 / 移過 / 放下 / Esc 取消、指標拖曳、點把手不切換、點列與 Enter 切換、播報字逐項相同;對照組(改 1 像素 / 改 1 格)兩面皆紅。清單外框收進元件後重量一次仍 0 像素差。差異只有:欄位顯示面板的列多一層 role=presentation(讀屏無差)與把手按住時的 grabbing 游標(協調者 2026-12-04 判定接受,落地 drag-visual.ts:158-164)",
+        "2026-12-04 閘 scripts/sortable-list-invariant.mjs(R1 別處自組 dnd-kit 清單 / R2 消費者退回手組 / R3 把手 grabbing;--selftest 7 格)接進 ci.yml「Focus and drag invariants (static)」,meta-test scripts/test-sortable-list-invariant.mjs",
+        "2026-12-04 三層範例(展示 3 / 設計規格 3 / 設計原則 1)、a11y 基線只多新範例 7 則、scripts/visual-assertions.json 加 4 個 sortablelist 場景(visual-audit Layer A:對比 / 幾何 / render 0 / 0 / 0);npm run test:drag-runtime 在最終建置全過",
+        "2026-12-04 規格核對修正:名稱回 ItemLabel truncate;拖曳中 Esc 層經 escapeLayerElement 掛面板根;escape-and-focus 加 E-drag-pointer(突變 sortable-list-escape-layer-list-only)",
+        "2026-12-05 合回點 6(c49e55109):可點的列裡看不見的鍵盤鈕與把手不再 stopPropagation,改由列的 click 用 pressLandedOnInner 略過(BL-214 同一條規則,item-anatomy.spec.md「suffix 可以塞什麼」);inner-click-outside-dismiss-invariant 擋冒泡盤點改前紅(sortable-list.tsx 2 處)、改後綠;三處基準 30 張截圖 0 像素差、行為逐項相同;harness 兩面:onSelect 次數改前改後都是 1 / 1 / 0 / 1、click 到 document 改前 0 / 0 / 0 / 1 改後 1 / 1 / 1 / 1,對照組(列不略過)鍵盤鈕叫兩次、點把手觸發列"
       ],
       "valueGate": "③",
-      "suggestion": "同一形狀已三處(Rule-of-3)且下游明確要 → 抽成公開的可排序清單(名稱過 naming-conventions 三重 test,對照 dnd-kit / React Aria useDragAndDrop / Atlassian pragmatic-drag-and-drop 一手原文),DataTable 兩個面板改用它(畫面不變);DndContext 等由 DS 包在裡面,產品不必自己裝 @dnd-kit(現在要自己裝、而且版本範圍要跟 DS 一致才會共用同一份,兩份時拖曳靜默失效)。排 0.1.0-beta.156 候選"
+      "suggestion": "同一形狀已三處(Rule-of-3)且下游明確要 → 抽成公開的可排序清單(名稱過 naming-conventions 三重 test,對照 dnd-kit / React Aria useDragAndDrop / Atlassian pragmatic-drag-and-drop 一手原文),DataTable 兩個面板改用它(畫面不變);DndContext 等由 DS 包在裡面,產品不必自己裝 @dnd-kit(現在要自己裝、而且版本範圍要跟 DS 一致才會共用同一份,兩份時拖曳靜默失效)。排 0.1.0-beta.156 候選",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-079",
@@ -2439,7 +2448,7 @@
       "title": "DataTable 樹狀列拖曳兩個選填開關:子列也有把手(同上層兄弟排序)、跨上層 / 放進某列底下(合法與否由產品的判斷回呼決定,DS 只開機制)",
       "kind": "consumer-report",
       "rootCause": "datatable-nested-row-drag-not-exposed",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "a17339b1",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 改排 0.1.0-beta.160;已通知 workspace",
@@ -2451,10 +2460,12 @@
         "2026-12-01 重核(main c706cbf7):git grep 子列把手 / 判斷回呼類公開名(nestedRowDrag|subRowDrag|canDropRow|enableSubRowDrag)於 DataTable 目錄 0 筆;ds-changes 155 / 156 / 157 無相關條目",
         "packages/design-system/src/components/DataTable/data-table.tsx:4956 showDragHandle 只給 depth 0;:4940 註解寫子列機制已在",
         "ds-canonical/references/drag-canonical.md:13「合法 target 與 position 是各元件業務語意」、:118 Future-reserved「DataTable nested row 的 cross-parent/inside reparent … 必先更新 DataTable spec/API」",
-        "workspace 2026-11-29 深夜回報(轉述 owner 同意「DS 只開機制、合法由消費者判斷」的分工,逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)"
+        "workspace 2026-11-29 深夜回報(轉述 owner 同意「DS 只開機制、合法由消費者判斷」的分工,逐字原文 tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)",
+        "2026-12-04 0.1.0-beta.160(wp/dtint):子列把手開關 enableSubRowDrag、判斷回呼 canDropRow + 寫回回呼 onRowMove(位置含 inside;onRowReorder 維持 before / after)、子孫循環防護與原位判斷(DataTable/lib/row-move.ts,拖曳與選單共用)、放進去 = 整列 dropIndicatorInside 底色(上 25% / 中 50% / 下 25%,展開有子列的列沒有「之後」)、列選單「上移 / 下移 / 移到…」(公開 DataTableRowMoveItems;沒傳 rowActions 時 DS 自動補 ⋯)、播報 movedToParent、表格被模態對話框蓋住時把手收起(BL-099 只認 inert,模態對話框設的是 aria-hidden;T8);規格 data-table.spec.md Row drag「樹狀搬移」「點得到的替代路徑」、drag-canonical.md 能力矩陣與 Future-reserved、props-naming.md「列的搬移」;閘 data-table-invariants.mjs TP + T0–T8(各附對照組),test-data-table-invariants.mjs ㉘(弄壞會紅且指名)"
       ],
       "valueGate": "③",
-      "suggestion": "0.1.0-beta.160(2026-12-02 由 159 改排)(2026-12-02 改排:158 額度與時程用在表格列高 / 拖曳落點修正 BL-159 / 172 / 175–177 / 180,本項沒做;159 接在 BL-177 落點重寫之後 —— 跨上層落點要用 BL-177 的「指標底下畫面上看得到的列」判定;表格調整照 user 規則先交 Fable 框架。原排 158(2026-12-01 研究定案,不用問 user;research-158-decisions-interaction-2026-12-01.md):兩個選填開關(子列把手、跨上層 / 放進某列底下)照原計畫;鍵盤 / 點得到的替代路徑 = 列的選單加「移到…」開小視窗選新上層與位置(上層下拉只列產品判斷回呼允許的、排除自己與子孫,位置預設最後),加上規格已有的上移 / 下移;不做鍵盤拾起與縮排快捷鍵(Atlassian 明文不建議方向鍵);列沒有 ⋯ 選單時的放法依 BL-029;小視窗長相是 AI 推導,做完給 user 看預覽;新公開名過三重 test、閘 + 對照組、帳本 added"
+      "suggestion": "0.1.0-beta.160(2026-12-02 由 159 改排)(2026-12-02 改排:158 額度與時程用在表格列高 / 拖曳落點修正 BL-159 / 172 / 175–177 / 180,本項沒做;159 接在 BL-177 落點重寫之後 —— 跨上層落點要用 BL-177 的「指標底下畫面上看得到的列」判定;表格調整照 user 規則先交 Fable 框架。原排 158(2026-12-01 研究定案,不用問 user;research-158-decisions-interaction-2026-12-01.md):兩個選填開關(子列把手、跨上層 / 放進某列底下)照原計畫;鍵盤 / 點得到的替代路徑 = 列的選單加「移到…」開小視窗選新上層與位置(上層下拉只列產品判斷回呼允許的、排除自己與子孫,位置預設最後),加上規格已有的上移 / 下移;不做鍵盤拾起與縮排快捷鍵(Atlassian 明文不建議方向鍵);列沒有 ⋯ 選單時的放法依 BL-029;小視窗長相是 AI 推導,做完給 user 看預覽;新公開名過三重 test、閘 + 對照組、帳本 added",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-085",
@@ -2946,10 +2957,10 @@
     {
       "id": "BL-107",
       "oldIds": [],
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "kind": "engineering",
-      "title": "156 規格核對 nonMust 三條:consumer a11y INSTRUMENT-FAIL 時把沒量到印成「N recorded → 0 now」並提示 --prune;表頭滾輪 dx≠0 即吞 dy;表頭觸控轉發沒有慣性",
+      "title": "表頭橫捲兩件:量不到的 app 不算變少、直向為主斜向滾輪不被吞",
       "rootCause": "review-156-nonmust",
       "evidence": [
         "2026-12-01 重核(main c706cbf7):(1) scripts/audit-consumer-a11y.mjs:261-264 improved 迴圈仍對每一筆登記算 `now = fingerprints.get(key) || 0`,沒跳過 INSTRUMENT-FAIL 的 app;:529-531 印「${recorded} recorded → ${count} now」並提示 --prune",
@@ -2957,10 +2968,13 @@
         "2026-12-01 重核(main c706cbf7):(3) 觸控橫滑手動轉發仍無慣性(data-table.tsx:3079 起觸控轉發段)—— 依本項 suggestion 屬 recordOnly",
         "scripts/audit-consumer-a11y.mjs:262-265 / :529-532(判定仍紅、--prune 拒寫,只錯在訊息 = M37 第八種形狀)",
         "data-table.tsx 表頭 wheel 轉發(makeBindWheelForward 「x」軸):AG Grid 以 shiftKey 或 |dx|>|dy| 判橫向",
-        "觸控橫滑手動轉發無原生慣性(任務書允許)"
+        "觸控橫滑手動轉發無原生慣性(任務書允許)",
+        "2026-12-04 6e0739047 / b7a406e52:test-audit-consumer-a11y 修前 EXIT 1、修後 0、呼叫端突變 1;header-scroll-sync 修前 EXIT 1(A4 紅)",
+        "2026-12-04 7789395f4(datatable2 核對必修 M1):觸控放手慣性撤回(lib/touch-fling.ts 刪除、A5 拿掉、規格 :744 同句刪);建置 ae2a92f0e header-scroll-sync EXIT 0(A1–A4;A3 表身 150 / 表頭 150)、--selftest EXIT 0"
       ],
       "valueGate": "①",
-      "suggestion": "0.1.0-beta.157:improved 迴圈跳過 errors 裡的 app + 判定表斷言;滾輪改 |dx|>|dy| 才算橫向(實測 Chrome 觸控板);慣性 recordOnly"
+      "suggestion": "0.1.0-beta.157:improved 迴圈跳過 errors 裡的 app + 判定表斷言;滾輪改 |dx|>|dy| 才算橫向(實測 Chrome 觸控板);慣性 recordOnly",
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-108",
@@ -4432,30 +4446,52 @@
           "date": "2026-12-01",
           "quote": "「表格整套升級」可能會是很久很久之後",
           "ref": "DS 對話(協調者轉來);列高第二步因此不等 BL-011"
+        },
+        {
+          "date": "2026-12-04",
+          "quote": "甲可以，確保所有這次範疇的表格修正一氣呵成且ssot且在設計上合理有邏輯沒有衝突且沒有漂移",
+          "ref": "DS 對話(協調者轉交);甲 = 「頭像 + 兩行字」的頭像大小由整張表的對齊決定,規格 data-table.spec.md「十一之一」"
         }
       ],
       "rootCause": "datatable-row-height-two-modes-transition",
-      "status": "open",
-      "verifiedAt": "a17339b1",
+      "status": "in-progress",
+      "verifiedAt": "f7f55380a",
       "evidence": [
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-01 排程:user 逐字「「表格整套升級」可能會是很久很久之後」;協調者回 user:列高第二步單獨做成 0.1.0-beta.159、158 發版後接著做,不等 BL-011(BL-011 架構升級時程未定)。【AI 推導】第二步不改 BL-011 的捲動結構(表頭與表身兩個捲動盒子那件,BL-011 parts Q2b),單獨做不會讓表格畫面被改兩次",
         "2026-12-01 由 BL-011 parts「BL-159-step2」整段搬來(該件原本是 BL-159 第一步做完時併進 BL-011 的);現況與過渡期寫在 packages/design-system/src/components/DataTable/data-table.spec.md「四、行高模式」的「過渡期」段與「已知殘差」段,帳本 0.1.0-beta.158 的 DataTableProps.standardRowHeight / 153 rowHeight-choice 勘誤也指到本項",
         "2026-12-01 定義文件與基準對照工具進 repo:governance/planning/2026-12-01-datatable-row-height.md(第 5 節 = 每一件「做到」的定義)、scripts/data-table-baseline-compare.mjs(第 0 項要做成閘的那支工具)",
-        "user 2026-12-04 對「DS 範例裡自動行高的表每列最多矮 1px(整張表矮列數−1 px)、換行照舊(codemod 保持)、只有量測夾具會變 —— 基準圖可以直接重拍嗎」(product-ui-ux-decision)逐字:「確保是這樣的話就照你建議」→ 實際差異與上述一致才直接重拍;不一致(超過 1px、換行變了、非夾具的範例有其他變化)停下待 user"
+        "user 2026-12-04 對「DS 範例裡自動行高的表每列最多矮 1px(整張表矮列數−1 px)、換行照舊(codemod 保持)、只有量測夾具會變 —— 基準圖可以直接重拍嗎」(product-ui-ux-decision)逐字:「確保是這樣的話就照你建議」→ 實際差異與上述一致才直接重拍;不一致(超過 1px、換行變了、非夾具的範例有其他變化)停下待 user",
+        "2026-12-04(0.1.0-beta.160,datatable3):part pixel-baseline-gate 做到 —— e397aad5e:scripts/data-table-baseline-compare.mjs 改名 scripts/data-table-baseline-invariant.mjs、判定 lib scripts/lib/data-table-baseline-judge.mjs、宣告清單 scripts/data-table-baseline-declared.json、meta-test scripts/test-data-table-baseline-invariant.mjs、ci.yml job verify-browser-datatable-baseline(四片);part 文字記的 HoverCard 雜訊與 2026-12-04 實跑抓到的滑過殘留(edit|sm/lg|hug|t_wrap)由 e3b5cb54c 修掉,C 對 D 全跑 0 則有變",
+        "2026-12-04(0.1.0-beta.160):BL-159-step2 (4) I7 / I14 收緊做到 —— 5d9f2f28e(+1px 複本:收緊前綠、收緊後紅)",
+        "2026-12-04(0.1.0-beta.160):BL-159-step2 (1) 抹平 1px 做到(只動 rowHeight=\"hug\" 的表;user 授權「確保是這樣的話就照你建議」)—— e3b5cb54c;D2 對 E 全跑 77 則有變,逐列分析全部 = 有分隔線的自動列 −1,格寬 / 行數 / 第一行位置 0 差;固定表錯誤列(規劃檔 5.8 己類)刻意不動",
+        "2026-12-04(0.1.0-beta.160):BL-159-step2 (1) 性質 ⑤(自組列 = 資料列)補閘 —— 9f8d34229:data-table-invariants I50「產品自組的列」六組;建置 F 1059 條全過,對照組(分隔線放回高度外)跟內容長的四組紅、固定列高兩組綠",
+        "2026-12-04:BL-159-step2 (2a) DS + apps/ 部分盤點做到(產品端交 (5))—— DS src + apps/ 的 wrap: true 只在 rowHeight=\"hug\" 的表與 test-only 夾具,固定表被忽略的 = 0 處",
+        "2026-12-04:(3)/(7) 合成一套會讓固定表變高(規劃檔 5.8 乙類),超出授權 → 待 user(datatable3 報告 U1);(2)/(2b)/(6) 沒做,交棒",
+        "2026-12-04(0.1.0-beta.160,datatable4):datatable3 規格核對必修 M1 / M2 / M5 / M6 —— fec3451ef(基準閘 meta-test 移到 lane-build、resolveBaseBuild 四面實跑 + 三突變各被判定表一格抓到;ci.yml 基準閘六片)",
+        "2026-12-04:BL-159-step2 (2)(2b) 逐欄換行 + codemod 做到 —— 1b1f35682 / ba0e5a899 / 20e837aa8:只有 meta.wrap: true 的欄換行、編輯跟著(換行欄多行輸入);codemod 新 op add-column-meta(測試 21/21,兩條 fix 兩種順序同結果);基準 (2) 對必修後 67 則有變、65 則登記(只差換行包裝 class,幾何 / 像素 0),丁類 0",
+        "2026-12-04:BL-159-step2 (6) 浮層編輯器做到(BL-054 同件)—— 1b1f35682 / 72686fcf2 / 981a855dc:結構同就地編輯、原值改 row.getValue(colId)、浮層那一層補宣告 --table-first-line;data-table-invariants I1-4 浮層組三尺寸單行 / 多行列位移 ≤ 0.5,最後建置全過",
+        "2026-12-04:BL-159-step2 (3)(7) 合成一套、錯誤列特例退場做到(程式)—— 72686fcf2 / 4109d8a11 / 981a855dc / 6f643d373 / 03eee1315 / 65d004872:rowHeight 參數移除、I14 逐列對模型值 + meta-test ㉗(截斷必紅)EXIT 0;基準 (2) 對 (3) 203 則有變,全部歸得到規劃檔 5.8(庚 172、乙 9、乙丙戊 9、己庚 3、畫面不變 10;Skeleton 兩則乙類改用公開第一行寫法回到 40、像素 0);宣告 266 筆,必修後(fec3451ef)對最後建置(03eee1315)全跑 770 則:有變 256 則與生效宣告相符,EXIT 0",
+        "2026-12-04:垂直對齊擋下三種的出處更正 —— d17b028fb:cellErrors 那一種改標【AI 建議;user 原句是問句、沒有同意的原話,待 user 定】(規格 :127、規劃檔 :107 / :384),行為照現行;2b4af646a 邊角 ② 子句依協調者更正由 e50e43215 還原",
+        "2026-12-04:BL-168 (8) 格子錯誤的對齊回到逐列(user 2026-12-04 D5)—— 2ee329186:cellErrors 不再擋整張表置中,只有此刻有錯的那一列照第一行規則(resolveRowVerticalAlign,列 / 格 / 浮層編輯器同一支);規格三處改寫淨增 0 行;I52 判定表 + 逐列瀏覽器量測(sm / md / lg × 單行 / 多行 × 三區)+ 對照組、row-mode audit 改守逐列對齊(配對測試 6 面);DS 傳了 cellErrors 的範例:可編輯的 4 則 0 差,夾具 2 則只有 class 變、像素 0;新範例「匯入名單預覽」",
+        "2026-12-04:BL-168 (9) 消費端逐列開關(user 2026-12-04「1. 要」)—— 381a07830:新參數 getRowHasExtraContent(row => boolean),置中的表裡宣告的那一列照第一行規則、其他列不動;resolveRowVerticalAlign 收 { cellError, extraContent },data-table.tsx 只在 rowVerticalAlign 一處呼叫;規格「會長高的範圍決定對齊的單位」+ 邊角 ④,淨增 0 行;I52 逐列判定表 8 格 + 4 突變、呼叫端對照組、瀏覽器逐列量測(宣告 ①② / 沒宣告必紅指名 ①);範例併進匯入預覽(沒有新增範例)",
+        "2026-12-04:視覺基準沒重拍 —— 停在重拍前,確認清單在 datatable4 報告 1.4,等 user 看過再重拍",
+        "2026-12-04:Fable 5.2 唯讀核對(對象 fba9bf7e2)必修 2 條 + 出處更正 1 條做到 —— 5f3606ce1:產品宣告的額外內容接進三區等高的全量重量(extraContentKey;修前容器可長時內容消失列停在 55.59、應 40,固定高 12 列時內容出現三區 55.59 / 40 / 40;修後兩個方向 = 自然高度、三區等高);I15 加兩格 + 對照組(修前建置正好紅那兩格、指名);row-mode audit 放行那一行 + meta-test (i);規格 :148 / :394 / :717、known-defects :44 只改字;:127 擋下兩種改引 user 原話(逐字核對原始紀錄)",
+        "2026-12-04:BL-168 (10)(甲)(user 2026-12-04「甲可以，確保所有這次範疇的表格修正一氣呵成且ssot且在設計上合理有邏輯沒有衝突且沒有漂移」)做到 —— DataTableCellContent 新增 avatar(AvatarData)+ description,頭像大小跟整張表的對齊(置中 = AVATAR_SIZE.block、對齊兩行字整塊 = 列中線;靠上 = inline、對齊第一行;逐列靠上不換大小;一行字恆 inline),格內 RowSizeProvider 照表格尺寸;範例「專案成員」「匯入名單預覽」頭像 24 → 32、「自動行高 × 自訂儲存格」改同一寫法畫面不變;閘 I57(判定表 13 格 + 原始碼判定表 5 格 + 登記 / 手寫掃描 + 三則範例 + 夾具 sm / md / lg × 置中(兩列逐列靠上)/ 靠上 + 對照組手寫 24 必判錯指名);BL-168 (10) 前建置與「block 判斷改成永不成立」的建置複本各自只紅該紅的幾條、指名大小與中線;規格 787 行(列重排的鍵盤一段逐字搬到 known-defects)",
+        "0.1.0-beta.160 總驗必修 1(wp/dtint 1504bcd53):基準宣告同鍵 44 個各併成一筆、刪 main 沒有範例的 7 筆;以 main f7f55380a 參考建置為基準,test-data-table-baseline-invariant 六片全 exit 0(779 項:有變 268 = 宣告 268,沒宣告卻變 0、宣告了沒變 0)"
       ],
       "parts": [
         {
           "oldId": "pixel-baseline-gate",
-          "text": "開工前先把逐像素基準對照做成閘:工具已進 repo(scripts/data-table-baseline-compare.mjs,用法與量法邊界在檔頭),「做到」的定義(四件事:名字與 meta-test、會擋 PR 的執行面、宣告清單檔、可達性與 meta-test 覆蓋率棘輪認得它;兩件要定的工程選擇)在 governance/planning/2026-12-01-datatable-row-height.md 第 5.1 節。已知雜訊(做成閘時要處理,不是畫面改變):進編輯那一組點完格子後滑鼠停在頭像上,過一陣子會冒出人員名片(HoverCard),截圖時機不同就判成有變(2026-12-01 第三輪 edit|lg|hug|t_multiperson 一次,幾何 / class / style 0 差、單獨重跑相同)—— 點完要把滑鼠移開或停掉名片的延遲。(驗證者第三輪另記的「寬鬆密度展示『自動行高』第 4 張表列 0 壓列 1」是真的缺陷,BL-172 已修,不列為雜訊。)"
+          "text": "【0.1.0-beta.160 做到】閘 scripts/data-table-baseline-invariant.mjs(e397aad5e;判定 scripts/lib/data-table-baseline-judge.mjs、宣告 scripts/data-table-baseline-declared.json、meta-test scripts/test-data-table-baseline-invariant.mjs、ci.yml verify-browser-datatable-baseline 六片),HoverCard 雜訊與滑過殘留 e3b5cb54c 修掉。以下為原文:開工前先把逐像素基準對照做成閘:工具已進 repo(scripts/data-table-baseline-compare.mjs,用法與量法邊界在檔頭),「做到」的定義(四件事:名字與 meta-test、會擋 PR 的執行面、宣告清單檔、可達性與 meta-test 覆蓋率棘輪認得它;兩件要定的工程選擇)在 governance/planning/2026-12-01-datatable-row-height.md 第 5.1 節。已知雜訊(做成閘時要處理,不是畫面改變):進編輯那一組點完格子後滑鼠停在頭像上,過一陣子會冒出人員名片(HoverCard),截圖時機不同就判成有變(2026-12-01 第三輪 edit|lg|hug|t_multiperson 一次,幾何 / class / style 0 差、單獨重跑相同)—— 點完要把滑鼠移開或停掉名片的延遲。(驗證者第三輪另記的「寬鬆密度展示『自動行高』第 4 張表列 0 壓列 1」是真的缺陷,BL-172 已修,不列為雜訊。)"
         },
         {
           "oldId": "BL-159-step2",
-          "text": "DataTable 列高第二步(2026-12-01 從 BL-159 搬來;模型 user 2026-12-01 定,見 BL-159 與交接資料夾 notes/consumer-feedback/2026-12-01-workspace-datatable-row-height-spec.md):(1) 抹平自動列 +1px(單行自動列 = 標準列高 + 分隔線,data-table.spec.md「四、行高模式」已知殘差);(2) 逐欄換行 + codemod(每欄預設一行、指定才換行;現有 rowHeight=\"hug\" 表的文字欄補 wrap: true,畫面不變;codemod 放 packages/design-system/tools/codemods/)—— 兩個子項:(2a) 盤點固定列高表裡原本被忽略的 wrap: true(合成一套後會開始生效,畫面會變);(2b) 編輯語意跟著 wrap:換行欄編輯用 Textarea、Enter 換行,不換行的欄維持單行輸入;(3) 固定與自動合成一套、rowHeight=\"hug\" 退場;(4) I7 / I14 收緊(現在取最矮列 ±1、量不到 1px);(5) 列高會變的表清單(固定列高、不可編輯、自訂格比一行高:40 → 約 49 / 41)給各產品看;(6) BL-054 試算表浮層編輯器的自動列支援(合成一套前要先好);(7) 錯誤訊息做法不變、effectiveAutoRow 特例消失(固定列高的表裡有錯誤訊息的列今天是自動列;合成一套後所有列都照同一條長):一起退場或改寫 story「欄位錯誤訊息(固定行高 + 逐列撐高)」與閘 scripts/audit-data-table-row-mode-ssot.mjs(含 test-)。(P2 / R12 出處:2026-12-01 列高規格分析,協調者彙編) 每一件「做到」的定義、相依順序、預期哪幾類表會變(實量預測)與收尾條件在 governance/planning/2026-12-01-datatable-row-height.md 第 5 節(5.0–5.9)。"
+          "text": "【0.1.0-beta.160 狀態】(1)(2)(2a)(2b)(3)(4)(6)(7)(8)(9)(10) 做到,(5) DS 部分做到(清單 = 宣告檔、帳本、codemod 輸出);剩 user 看確認清單後重拍視覺基準、workspace 升版 PR(規劃檔 5.9 第 7 條,發版後)。以下為原文:DataTable 列高第二步(2026-12-01 從 BL-159 搬來;模型 user 2026-12-01 定,見 BL-159 與交接資料夾 notes/consumer-feedback/2026-12-01-workspace-datatable-row-height-spec.md):(1) 抹平自動列 +1px(單行自動列 = 標準列高 + 分隔線,data-table.spec.md「四、行高模式」已知殘差);(2) 逐欄換行 + codemod(每欄預設一行、指定才換行;現有 rowHeight=\"hug\" 表的文字欄補 wrap: true,畫面不變;codemod 放 packages/design-system/tools/codemods/)—— 兩個子項:(2a) 盤點固定列高表裡原本被忽略的 wrap: true(合成一套後會開始生效,畫面會變);(2b) 編輯語意跟著 wrap:換行欄編輯用 Textarea、Enter 換行,不換行的欄維持單行輸入;(3) 固定與自動合成一套、rowHeight=\"hug\" 退場;(4) I7 / I14 收緊(現在取最矮列 ±1、量不到 1px);(5) 列高會變的表清單(固定列高、不可編輯、自訂格比一行高:40 → 約 49 / 41)給各產品看;(6) BL-054 試算表浮層編輯器的自動列支援(合成一套前要先好);(7) 錯誤訊息做法不變、effectiveAutoRow 特例消失(固定列高的表裡有錯誤訊息的列今天是自動列;合成一套後所有列都照同一條長):一起退場或改寫 story「欄位錯誤訊息(固定行高 + 逐列撐高)」與閘 scripts/audit-data-table-row-mode-ssot.mjs(含 test-)。(P2 / R12 出處:2026-12-01 列高規格分析,協調者彙編) 每一件「做到」的定義、相依順序、預期哪幾類表會變(實量預測)與收尾條件在 governance/planning/2026-12-01-datatable-row-height.md 第 5 節(5.0–5.9)。"
         },
         {
           "oldId": "first-line-half-pixel",
-          "text": "合成一套時要定的一件事:固定列與自動列的第一行中線差 0.5px —— 有分隔線的固定列內容在「列高扣掉 1px 分隔線」裡置中(中線在列頂 + x ÷ 2 − 0.5;實量 sm 15.5 / md 19.5 / lg 23.5,最後一列沒有分隔線是 x ÷ 2),自動列每一列都在列頂 + x ÷ 2;合成後只能有一個位置,照共識算式(x ÷ 2)= 今天每張固定表有分隔線的列內容下移 0.5px,反過來 = 每張跟內容長的表上移 0.5px;哪一邊動都整類進宣告清單、規格寫明選了哪一邊與理由(governance/planning/2026-12-01-datatable-row-height.md 第 5.6 節 3b′、5.8 庚類)。"
+          "text": "【0.1.0-beta.160 已定】選 x ÷ 2(庚類),規格 data-table.spec.md「四、行高模式」寫明。以下為原文:合成一套時要定的一件事:固定列與自動列的第一行中線差 0.5px —— 有分隔線的固定列內容在「列高扣掉 1px 分隔線」裡置中(中線在列頂 + x ÷ 2 − 0.5;實量 sm 15.5 / md 19.5 / lg 23.5,最後一列沒有分隔線是 x ÷ 2),自動列每一列都在列頂 + x ÷ 2;合成後只能有一個位置,照共識算式(x ÷ 2)= 今天每張固定表有分隔線的列內容下移 0.5px,反過來 = 每張跟內容長的表上移 0.5px;哪一邊動都整類進宣告清單、規格寫明選了哪一邊與理由(governance/planning/2026-12-01-datatable-row-height.md 第 5.6 節 3b′、5.8 庚類)。"
         }
       ],
       "order": 16,
@@ -4464,10 +4500,10 @@
     {
       "id": "BL-170",
       "oldIds": [],
-      "title": "DataTable 沒傳標準列高的自動行高表,拖曳影子列高與被拖那一列不同(sm 影子 41 對 33、lg 41 對 49;md 剛好相同)—— 目標隨 BL-168(0.1.0-beta.160)",
+      "title": "沒傳標準列高的表,拖曳影子外殼也帶 data-table-size",
       "kind": "engineering",
       "rootCause": "datatable-drag-shadow-outside-table-size-scope",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "a17339b1",
       "valueGate": "①",
       "suggestion": "影子(DragOverlay)畫在表格根元素外,沒有 data-table-size → 內距吃 :root 的 md 值、第一行盒的 --table-first-line 是 0px。傳了 standardRowHeight 的表已讓影子外殼帶 data-table-size 與同一個值(BL-159);沒傳的表為了「只加不改」沒動。改法:影子外殼一律帶 data-table-size(沒傳 x 時不帶行內樣式),量法照 scripts/data-table-invariants.mjs I50「拖曳影子」那兩組再加 sm / lg 沒傳 x 各一組;會改到既有畫面(拖曳當下的影子),進 BL-168 第 0 項的宣告清單。",
@@ -4475,8 +4511,10 @@
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-01 驗證者實量(governance/planning/2026-12-01-datatable-row-height.md 第 4.3 節第 5 點):自動行高、沒傳 x 的表,sm 影子 41、被拖那列 33;lg 影子 41、被拖那列 49;影子裡 --table-first-line = 0px。user 拖曳當下看得到",
         "原因:packages/design-system/src/components/DataTable/data-table.tsx 的 DragOverlay 外殼只在 standardRowHeight != null 時帶 data-table-size;packages/design-system/src/components/DataTable/data-table.css 的 --table-cell-py 只在 :root 給 md 的預設、--table-first-line 只掛在 [data-table-size] 底下的格子",
-        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(表格拖曳影子列高跟著 sm / lg)"
-      ]
+        "user 2026-12-04 對「今晚照已定規格的小變化,視覺基準可以直接重拍嗎」(product-ui-ux-decision)勾選「其他已定的小變化」(表格拖曳影子列高跟著 sm / lg)",
+        "2026-12-04 ba81c5c15:DragOverlay data-table-size 一律帶;I50「拖曳影子」加 sm / lg 自動行高沒傳 x 兩組 —— invariants 建置 C(e765cb7fd)EXIT 0(1052 條);修前建置 I50 兩條紅(sm 33 對 41、lg 49 對 41)"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-172",
@@ -4592,9 +4630,9 @@
       "id": "BL-181",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "a17339b1",
-      "title": "DataTable 虛擬捲動:外層密度屬性由 React 重畫時跟表格的列一起改(同一次重畫),捲到中段切密度頂端列仍會偏(釘選 + 自動行高列內偏 15.4px 或差一列;沒有釘選差一列或偏 13.4px;固定列高偏 20–22px)—— 目標 0.1.0-beta.160",
+      "title": "外層密度由 React 改時,切換後仍停在原本那一列",
       "rootCause": "density-anchor-recorded-after-same-commit-row-remeasure",
       "valueGate": "①",
       "suggestion": "方向(驗證者沒試過):錨點改用「最後一次 scroll 事件當下」的位置(頂端那一列 + 露出比例),不在密度觀察者收到屬性那一刻才算 —— 同一次重畫裡列先被重量、捲動位置先被補償,觀察者收到時位置已被推過。改之前先寫閘:data-table-row-estimate-density-invariant 加「外層由 React 改密度屬性」那條路(第一行夾具 __tblPatch({ density }))× 固定列高 / 自動行高 / 釘選 × 兩個方向,現行建置必紅;直接 setAttribute 的八趟照綠。",
@@ -4602,8 +4640,12 @@
         "2026-12-02(159 分支)159 範圍由 user 定為「header 顏色對齊、行事曆修正、setup」(user 原話「那把緊急的做一做包括 header 顏色對齊,行事曆修正和setup做一做就發版」),本項不在內 → 目標改 0.1.0-beta.160",
         "2026-12-02 驗證者第六輪實量(交接資料夾 fable-r6/probe8.mjs、probe9.mjs、probe10.mjs):夾具外層 data-density 由 __tblPatch({ density }) 改(與表格的列同一次 React 重畫)、表身捲到 900 → 釘選 + 自動行高標準 → 寬鬆列內偏 15.4px、換一個列內起點差一列;沒有釘選的自動行高表差一列或偏 13.4px;固定列高偏 20–22px(寬鬆 → 標準 6–11px)。f4ad3f4c(BL-180 之前)同樣偏,是之前就有的,不是 BL-180 改壞的",
         "順序追蹤(probe9 記每一次寫捲動位置的值與來源):那次重畫裡列先被重量、虛擬化器先補償一波(992 → 1104),MutationObserver 之後才收到屬性變了,BL-180 在那一刻記的錨點已是被推過的位置。直接改 DOM 屬性(document.documentElement.setAttribute,density.spec.md「動態切換」的寫法;區塊元素直接 setAttribute 也是)時觀察者先到,BL-180 的保證成立",
-        "影響範圍(AI 推導,沒有另外實測產品):產品若用 React 狀態控制外層容器的 data-density / data-ui-size(例:設定頁切密度寫在 JSX 屬性上)就會走到這條路;用 setAttribute 切整頁或區塊不受影響。規格 packages/design-system/src/components/DataTable/data-table.spec.md「二、高度模式」與帳本 0.1.0-beta.158/DataTable.density-switch-keeps-top-row 已寫明不在保證內"
-      ]
+        "影響範圍(AI 推導,沒有另外實測產品):產品若用 React 狀態控制外層容器的 data-density / data-ui-size(例:設定頁切密度寫在 JSX 屬性上)就會走到這條路;用 setAttribute 切整頁或區塊不受影響。規格 packages/design-system/src/components/DataTable/data-table.spec.md「二、高度模式」與帳本 0.1.0-beta.158/DataTable.density-switch-keeps-top-row 已寫明不在保證內",
+        "2026-12-04 e41320a06:row-estimate-density 現行 EXIT 0、--selftest EXIT 0;修前建置 EXIT 1(S-fix 兩趟:44 應 24、36 應 30);本機修前 S-hug / S-pin React 四趟沒重現偏移,兩面只靠 selftest 原始碼突變",
+        "2026-12-04 ad3158daa(datatable2 核對必修 M2):程式捲動不再被當成補償(觀察者改認 scrollToFn 記的補償旗標);新四趟「同任務程式捲動再 setAttribute 切密度」三面:b70c5f2d5 全綠 / e765cb7fd 只有新四趟紅(30→22、25→18、20→14、19→15)/ ae2a92f0e EXIT 0(24 條);--selftest EXIT 0(突變 4 → 7)",
+        "2026-12-04(0.1.0-beta.160,datatable4)datatable2 再驗必修 M5:fec3451ef 把 data-table.tsx 補償旗標註解改寫成套件路徑 `@tanstack/virtual-core/src/index.ts:1051-1052`(畫面、行為不變;owner-claims C6 不再把套件原始碼當成 DS 檔)"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-182",
@@ -5012,7 +5054,7 @@
       "id": "BL-201",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "a17339b1",
       "title": "DataTable title 欄沒有字前的前置節點(類型圖示 + 標題字是任務 / 文件 / issue 清單的常態);Tasks 只能自組整格、自管檢視 / 編輯兩態 —— title 欄加選填前置節點(例 meta.getRowPrefix?(row) => ReactNode)—— 目標 0.1.0-beta.160",
       "rootCause": "data-table-title-cell-no-leading-slot",
@@ -5026,8 +5068,11 @@
       "valueGate": "③",
       "suggestion": "照 M22 / M26 補 Notion / Linear / Jira 一手出處再定 API;前置節點的內容(類型方塊)另見 BL-010,本項只管位置。workspace 已以 @ds-workaround BL-201 標記自組格。",
       "evidence": [
-        "packages/design-system/src/components/DataTable/cell-registry.tsx:598 TitleCell 只畫 LinkInput,沒有前置位"
-      ]
+        "packages/design-system/src/components/DataTable/cell-registry.tsx:598 TitleCell 只畫 LinkInput,沒有前置位",
+        "0.1.0-beta.160(e0efc2cb9;收尾 d19fae0ab a11y 基線、86661138f 規格例外句):title 欄 meta.getRowStartContent + Input startContent;前置節點在 ItemPrefix 槽,檢視 / 編輯同位置;閘 data-table-link-cell-invariant.mjs L13(前置 x/y、字的起點、格高 view↔edit 逐像素不動;點前置 = 點字),對照組 L13move 紅 c d、L13stretch 紅 b;範例「標題欄:字前的類型圖示」;一手出處 AFFiNE text.ts L260-L261 / Fluent contentBefore / Jira JRACLOUD-95658;類型方塊內容仍歸 BL-010",
+        "2026-12-04 續做(wp/dtint):前置節點畫進開詳情的連結 / 按鈕裡、currentColor 單色圖示跟連結色、自帶顏色的照原樣(user D11 乙);標題欄換行照 meta.wrap、節點對第一行(user D12);打字狀態不畫(user「為何編輯時還會有前置圖示？？？？？」,照 link-input.spec.md「值的前綴圖示」);閘 scripts/data-table-link-cell-invariant.mjs L13 a–h、p + scripts/link-input-url-display-invariant.mjs 打字狀態那一組(修前原始碼紅 8 格、修後綠)"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-202",
@@ -5047,9 +5092,9 @@
       "id": "BL-203",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "a17339b1",
-      "title": "表格單行內容空間不足要變「…」:規則有(data-table.spec.md 固定行高「文字一律截斷不換行」),但沒有逐格型的閘 —— 12 種內建格在窄欄下都要是單行 + 省略號、不硬裁、不溢出",
+      "title": "窄欄單行省略號閘 I54",
       "rootCause": "data-table-cell-ellipsis-no-per-type-gate",
       "source": [
         {
@@ -5062,8 +5107,10 @@
       "suggestion": "新增閘:每種格型(cell-registry.tsx 12 種)在窄欄下量 computed text-overflow / white-space、scrollWidth > clientWidth 時文字載體有 ellipsis、格框不溢出、單行;兩面對照(拿掉 truncate 必紅);抓到不合的格型同包修。",
       "evidence": [
         "2026-12-02(159 分支)交接「額度夠才進 159」:159 是解 workspace setup:all 被擋的緊急版,先出;本項改排 0.1.0-beta.160",
-        "scripts/data-table-invariants.mjs:2548 I23 只在「自動調整寬度」後檢查已被截的格,沒有逐格型斷言"
-      ]
+        "scripts/data-table-invariants.mjs:2548 I23 只在「自動調整寬度」後檢查已被截的格,沒有逐格型斷言",
+        "2026-12-04 90323264e:I54 自參考碼搬入、夾具加 colWidth;建置 C(e765cb7fd)invariants EXIT 0(1052 條,含 I54 六組與三個 CSS 破法對照組);12 種格型全過,沒有要修的格型;修前建置 I54 為儀器失效(夾具沒有 colWidth),不當產品裁決"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-204",
@@ -6186,6 +6233,23 @@
         "notes/b160/reports/cal3-review.md 第一段第 5 節 N1(實量,d67a22811 的建置、narrow-window@lg):Main 376、工具列帶 data-overflowing,最後一顆右緣在 Main 右緣內 18px —— 右側 loose 內距 24 被吃掉 6;標題下限 160 時(cal2-impl.md:125)「…」右緣超出模擬視窗約 14px,改 128 後已不再超出",
         "packages/design-system/src/components/Calendar/calendar.stories.tsx:555(合併後行號;d67a22811 為 :553)「窄視窗」範例註解仍寫「寬鬆密度細列 64 → Main 376,比工具列收完的 382 窄 6,工具列帶 data-overflowing(2026-12-04 cal2 停下點,交協調者;2026-12-05 標題下限 128 後實量仍帶)」,沒寫「…」已不再超出、只吃掉右側 6 —— 註解待更新",
         "cal2 的停下點原處:notes/b160/reports/cal2-impl.md:125(用一個 Main 最小寬兩種密度不能同時成立,範例前提「視窗 440 不出捲軸」是範例畫面,沒自己選)、cal2-review.md:300"
+      ]
+    },
+    {
+      "id": "BL-250",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "askUser": true,
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "drag-announcement-reparent-wording-split",
+      "title": "換了上層 / 資料夾的放下播報有三種字眼要不要統一:DataTable 樹狀搬移念「已移動列『X』到『Y』底下」、TreeView 指標拖進資料夾念「已移動項目『X』到『Y』」、TreeView 鍵盤移入念「已將『X』移入『Y』」",
+      "suggestion": "合回點 6 已把兩套欄位收成 DragOutcome.destination 一個欄位(字串 / { parent }),讀屏的字照兩包原樣沒變;字眼是讀屏聽得到的內容,drag-canonical.md / tree-view.spec.md / data-table.spec.md 沒有一份規定三者要同一句,下一份決策頁問 user:甲 維持三種(表格強調「底下」、樹強調資料夾);乙 統一成一句(例「…到『Y』底下」或「…移入『Y』」),改字表預設值與 en-us,閘 drag-announcement-invariant / data-table-invariants T2 / tree-view 鍵盤重排的播報格跟著改",
+      "evidence": [
+        "packages/design-system/src/lib/drag-announcements.ts DRAG_ANNOUNCEMENT_DEFAULT_LABELS:moved「已移動…到『${destination}』」、movedToParent「已移動…到『${parent}』底下 / 到最上層」;packages/design-system/src/components/TreeView/tree-view.tsx DEFAULT_REORDER_ANNOUNCEMENTS「已將『X』移入『Y』」(tree-view.spec.md「鍵盤重排」SR 播報)",
+        "2026-12-05 合回點 6 打包實跑(scratch ann/merged.txt):有名字的上層「已移動列『串接新版金流 API』到『Q3 付款改版』底下,第 2 項,共 3 項」;看板換欄「已移動列『P9-4』到『In progress』,第 1 項,共 2 項」—— 與 ds160 / dtint 各自原本的字逐字相同",
+        "notes/b160/reports/dtint-total-review.md 2B-4:「字眼屬於讀屏聽得到的內容,收成哪一句若兩邊規格推不出唯一答案,要列進待 user」"
       ]
     }
   ]
