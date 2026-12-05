@@ -6002,6 +6002,191 @@
         "合回點 4 合併後:packages/design-system/src/components/PeoplePicker/person-display.tsx:442 'bg-surface-strong text-on-emphasis hover:bg-surface-strong-hover';packages/design-system/src/tokens/color/semantic.css:214「--on-emphasis = 白字,用於白字對比「不低於綠色」的飽和色底」;person-display.tsx:408 的註解 2026-12-04 已拿掉「確保飽和色底對比」(misc 第 2 項只改註解、不改值)"
       ],
       "suggestion": "價值閘 recordOnly(user 看不出差別、CI 不紅、user 沒要求;misc 第 2 項派工限定只改註解不改值):日後動頭像移除鈕或前景 token 時,照 color.spec.md 的前景配對判斷要不要換成中性底的前景;畫面會變就先給 user 看"
+    },
+    {
+      "id": "BL-238",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "doneRef": "0.1.0-beta.160",
+      "verifiedAt": "d057e1acf",
+      "order": 40,
+      "orderReason": "user 2026-12-04 傍晚(二)對 D16 選建議案;cal2 包實作",
+      "title": "DateGrid 單月標頭:年月靠左、‹ › 相鄰一起靠右(D16 甲;多月並排維持兩端,見 BL-241)",
+      "rootCause": "date-grid-header-nav-around-title-centered",
+      "source": [
+        {
+          "date": "2026-12-04",
+          "quote": "d16 照你建議ssot",
+          "ref": "notes/b160/decisions-morning.md「2026-12-04 傍晚(二)」"
+        }
+      ],
+      "evidence": [
+        "commit c64a61dd7:date-grid.tsx 單月 navLayout after、date-grid.spec.md:369 標頭排法表",
+        "閘 scripts/date-grid-header-invariant.mjs DH1–DH5(兩種密度;--selftest 5 個對照組全抓到;配對 meta-test scripts/test-date-grid-header-invariant.mjs,夜間 lane browser-1)"
+      ]
+    },
+    {
+      "id": "BL-239",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "doneRef": "0.1.0-beta.160",
+      "verifiedAt": "d057e1acf",
+      "order": 41,
+      "orderReason": "user 2026-12-04 傍晚選 D14 乙、給 D13 原則,晚(二)抓到新事件被擠扁;cal2 包實作",
+      "title": "行事曆工具列窄寬:套 BL-183 標題列規則(標題唯一可壓縮、下限 titleMinWidth 預設 128 可改)+ 檢視切換第一階換成下拉(D14 乙)+「新事件」收進「…」+ 操作零件一律不被擠",
+      "rootCause": "calendar-toolbar-no-narrow-ladder-buttons-squeezable",
+      "source": [
+        {
+          "date": "2026-12-04",
+          "quote": "d14 選乙",
+          "ref": "notes/b160/decisions-morning.md「2026-12-04 傍晚:D10–D15」"
+        },
+        {
+          "date": "2026-12-04",
+          "quote": "d13 下限不一定要由最長的內容推出來吧？\n最小寬度通常越小越好\n取決於到底該長度所顯示的內容的呈現在該情況是否是可以接受的吧？\n所以當內容越可控且普遍較短，那就可以調小最小寬度吧？",
+          "ref": "notes/b160/decisions-morning.md「2026-12-04 傍晚(二)」(問句;協調者整理成原則)"
+        },
+        {
+          "date": "2026-12-04",
+          "quote": "你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?",
+          "ref": "notes/b160/decisions-morning.md「2026-12-04 晚(二)」"
+        }
+      ],
+      "evidence": [
+        "commit c64a61dd7:calendar.tsx 接 useOverflowCollapse、use-overflow-items.ts:366 menuFallback / :409 menuIndices、calendar-props.tsx:434 titleMinWidth、action-bar.spec.md:372 / :381、calendar.spec.md:209",
+        "閘 scripts/calendar-toolbar-parts-invariant.mjs NW1–NW10(逐 1px、兩種密度、同月 / 跨月、縮放兩向、產品組的工具列;--selftest 11 個對照組全抓到,含「拿掉 shrink-0」→ NW10)",
+        "cal3 第一段(commit d67a22811):預設下限 160 → 128(BL-242);calendar.spec.md:209 與 calendar-toolbar-context.ts:8-13 改成「Button 零件由 Button 自己保證不被擠(BL-243),要另寫 shrink-0 的只剩非 Button 零件」"
+      ]
+    },
+    {
+      "id": "BL-240",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "doneRef": "0.1.0-beta.160",
+      "verifiedAt": "d67a22811",
+      "order": 42,
+      "orderReason": "user 2026-12-04 晚八項清單第 3 題定案;cal2 包實作",
+      "title": "行事曆頁範例:左欄小月曆年月列中線 = 工具列中線(兩種密度)、左欄直線接上頁首(D15 乙);左欄小月曆左右內距 = loose,與同一欄來源清單對齊(2026-12-05 第 6 項)",
+      "rootCause": "calendar-side-column-top-misaligned",
+      "source": [
+        {
+          "date": "2026-12-04",
+          "quote": "其他題目沒問題",
+          "ref": "notes/b160/decisions-morning.md「2026-12-04 晚:八項清單」(第 3 題 = 左欄小月曆對中線)"
+        },
+        {
+          "date": "2026-12-05",
+          "quote": "都照你建議，讓消費者自訂順序不會做很久的話也可以這次做一做，畢竟你這些修改也要時間",
+          "ref": "notes/b160/decisions-morning.md「2026-12-05 上午」(第 6 項 = 小月曆左右 loose,calpad 乙b)"
+        }
+      ],
+      "evidence": [
+        "commit c64a61dd7:calendar.stories.tsx SIDE_COLUMN_TOP_INSET、calendar-parts.spec.md:90",
+        "閘 scripts/calendar-side-column-align-invariant.mjs SC1–SC3(兩種密度;--selftest 2 個對照組全抓到;配對 meta-test scripts/test-calendar-side-column-align-invariant.mjs,夜間 lane browser-1)",
+        "cal3 第一段(commit d67a22811):DateGrid month 左右讀 --item-px、上下讀 --field-px(date-grid.tsx:539);CalendarDateNavigator 把 --item-px 設成 loose(calendar-date-navigator.tsx:76);左欄 標準 253 / 寬鬆 297;calendar-side-column-align SC1–SC3 與 --selftest、date-grid-header DH1–DH5 與 --selftest 綠"
+      ]
+    },
+    {
+      "id": "BL-241",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "done",
+      "doneRef": "0.1.0-beta.160",
+      "verifiedAt": "d057e1acf",
+      "order": 43,
+      "orderReason": "user 2026-12-04 對 cal2 停下點「多月並排標頭」附條件選建議案(維持兩端),協調者查證條件成立;cal2 包把規格改成定案",
+      "title": "多月並排 DateGrid(DatePicker 區間兩張)標頭維持兩端各一顆、年月置中(不跟單月 D16 改)",
+      "rootCause": "date-grid-multi-month-header-undecided",
+      "source": [
+        {
+          "date": "2026-12-04",
+          "quote": "如果確認mui也是照妳建議的那樣，那就照你建議",
+          "ref": "協調者轉述 user 原話(cal2 派工對話 2026-12-04);條件 = MUI X PickersRangeCalendarHeader.tsx L72-L84 isPreviousHidden / isNextHidden,協調者查證成立"
+        }
+      ],
+      "evidence": [
+        "date-grid.spec.md「Nav button canonical」標頭排法表「多月並排」列改成定案(附 user 原話與 MUI X 原始碼)",
+        "閘 date-grid-header-invariant.mjs DH5 鎖住多月 = 兩端"
+      ]
+    },
+    {
+      "id": "BL-242",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "③",
+      "status": "done",
+      "doneRef": "0.1.0-beta.160",
+      "verifiedAt": "d67a22811",
+      "rootCause": "calendar-title-floor-value-undecided",
+      "title": "行事曆工具列標題下限 = 128(AI 推導、user 2026-12-05 採納;英文介面開日檢視的產品傳 156)+ 把 Calendar 放進 AppShell 的範例 Main 最小寬改成工具列收完仍放得下的寬(有左欄 763、沒有左欄 382;照 app-shell.spec.md §8:窄時 Menu 收成細列、再窄整個殼水平捲動,不再把「…」切到畫面外;「窄視窗」那一則照舊 360,寬鬆密度仍放不下 = 停下點)",
+      "suggestion": "AI 推導、user 2026-12-05 採納(第 9 項):128 = zh-TW 必須完整的標題裡最長的日檢視「2026年10月30日」125;理由與字寬實量住 calendar.spec.md「工具列」標題條,calendar-geometry.ts CALENDAR_TITLE_MIN_WIDTH_PX 註解指向它。範例 Main 最小寬的量法住 calendar.stories.tsx CALENDAR_PAGE_MAIN_MIN_WIDTH 註解",
+      "evidence": [
+        "notes/b160/reports/cal2-impl.md 第 3 段第 1 題(三個候選實量)與第 1 段 (11)(Main 最小寬實量、860 / 1100 前後截圖)",
+        "notes/b160/reports/calfloor-research.md(下限候選與字寬實量)",
+        "notes/b160/reports/cal3-impl.md 第一段第 3 項(Main 最小寬逐 1px 實量:有左欄 標準 683 / 寬鬆 763、沒有左欄 346 / 382,各附「再少 1px 帶 data-overflowing」;真實頁面視窗 1280→560 逐 1px 六組 0 格溢出,對照組壓到 700 時抓到 267 格)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-05",
+          "quote": "都照你建議，讓消費者自訂順序不會做很久的話也可以這次做一做，畢竟你這些修改也要時間",
+          "ref": "notes/b160/decisions-morning.md「2026-12-05 上午」(第 9 項 = 行事曆標題下限 128,calfloor 甲)"
+        }
+      ]
+    },
+    {
+      "id": "BL-243",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "status": "done",
+      "verifiedAt": "15820f90b",
+      "rootCause": "button-min-w-overrides-flex-auto-minimum",
+      "title": "Button 會被 flex 列擠到比字還窄(sm 的 min-w-14 取代了「不小於內容」的自動下限):Button 在 hug(預設)時自帶 shrink-0、fill 不加,規格「橫排裡不被擠」+ 全 story 閘",
+      "suggestion": "三家一手出處都把「不被擠」放在按鈕本身(shadcn button.tsx L7 shrink-0、Radix Themes base-button.css L5 flex-shrink:0、Primer ButtonBase.module.css L4 min-width:max-content);改 base 前要盤點 width=fill / flex-1 並排的用法(cal2 這一步的 grep 被授權閘擋下),會變的畫面先給 user 看",
+      "evidence": [
+        "notes/b160/reports/cal2-impl.md 第 1 段「不被擠」、第 4 段(被擋的指令原文)、同族執行期掃描結果",
+        "notes/b160/reports/button-impl.md 第 1 段(button.tsx / button.spec.md / action-bar.spec.md 改動、修前修後全 story 按鈕幾何對照與會變的畫面清單、overlay-footer-gutter「hug 按鈕不被擠」格與 --break=squeeze 對照組)",
+        "cal3 第一段(commit d67a22811):範例「工具列由產品自己組」拿掉產品兩顆 Button 的 shrink-0(16 張截圖與改前逐位元相同);calendar.spec.md:209 / calendar-toolbar-context.ts 只要求非 Button 零件 shrink-0"
+      ],
+      "doneRef": "0.1.0-beta.160"
+    },
+    {
+      "id": "BL-244",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "verifiedAt": "313c2e25e",
+      "rootCause": "calendar-toolbar-double-overflow-trigger",
+      "title": "產品用 toolbar 自己組工具列、又放自己的「…」時,窄寬會出現兩顆「…」:改由產品放 CalendarOverflowMenu(一列只有一顆;固定項目 + 收起的項目)",
+      "suggestion": "已解(0.1.0-beta.160 第 12 項):產品在 toolbar 最後放 CalendarOverflowMenu,固定項目放進它的 children,收起的項目接在後面;Calendar 只在產品沒放時接自己的「…」。規則 calendar-parts.spec.md「工具列」「末端「…」一列只有一顆」",
+      "evidence": [
+        "calendar.spec.md:209、calendar-parts.spec.md:25「末端「…」不是零件」",
+        "calendar.stories.tsx「工具列由產品自己組:任務篩選與更多」(N2 後照限制第二種;閘 calendar-toolbar-parts-invariant.mjs 產品那一趟改成走到 data-overflowing)",
+        "cal3 第二段:calendar.tsx 只在產品沒放 CalendarOverflowMenu 時接自己的「…」(calendar-toolbar-context.ts useCalendarToolbarCollapse:同時只讓一顆註冊給 hook);calendar.spec.md 窄寬條的「限制」取消",
+        "scripts/calendar-toolbar-parts-invariant.mjs PO1-single(範例與量測頁各 491 格,每格工具列只有一顆「…」且常駐)、PO1-menu(「…」= 匯出成 .ics / 行事曆設定 / 分隔線 / 篩選 / 新增任務);--selftest 判定表「新增收起時同時兩顆「…」」→ PO1-single 紅"
+      ],
+      "doneRef": "0.1.0-beta.160"
+    },
+    {
+      "id": "BL-249",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "askUser": true,
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "calendar-narrow-window-example-loose-density-toolbar-overflowing",
+      "title": "行事曆頁範例『窄視窗』寬鬆密度:Main 376 時工具列帶 data-overflowing,右側 loose 內距被吃掉 6(24 → 18);標題下限改 128 後「…」已不再超出畫面(cal2 量 160 時超出約 14)。要不要讓這個範例在寬鬆密度多給寬度 / 改出捲軸,是範例前提(440 不出捲軸)的取捨 → 待 user",
+      "suggestion": "價值閘 ①(寬鬆密度下看得到右側內距比左側少 6),但怎麼修會改到範例前提「視窗 440 不出水平捲軸」,屬範例畫面的取捨,下一份決策頁問 user:甲 寬鬆密度時這則範例多給寬度(Main 至少 382);乙 Main 最小寬改 382 讓寬鬆密度出水平捲軸(約 6px;標準密度細列 48 → Main 392 ≥ 382,不捲);丙 維持現狀(收完仍放不下交給產品,data-overflowing 照 calendar.spec.md 工具列條)。不論選哪個,calendar.stories.tsx「窄視窗」那段註解都要改成現況",
+      "evidence": [
+        "notes/b160/reports/cal3-review.md 第一段第 5 節 N1(實量,d67a22811 的建置、narrow-window@lg):Main 376、工具列帶 data-overflowing,最後一顆右緣在 Main 右緣內 18px —— 右側 loose 內距 24 被吃掉 6;標題下限 160 時(cal2-impl.md:125)「…」右緣超出模擬視窗約 14px,改 128 後已不再超出",
+        "packages/design-system/src/components/Calendar/calendar.stories.tsx:555(合併後行號;d67a22811 為 :553)「窄視窗」範例註解仍寫「寬鬆密度細列 64 → Main 376,比工具列收完的 382 窄 6,工具列帶 data-overflowing(2026-12-04 cal2 停下點,交協調者;2026-12-05 標題下限 128 後實量仍帶)」,沒寫「…」已不再超出、只吃掉右側 6 —— 註解待更新",
+        "cal2 的停下點原處:notes/b160/reports/cal2-impl.md:125(用一個 Main 最小寬兩種密度不能同時成立,範例前提「視窗 440 不出捲軸」是範例畫面,沒自己選)、cal2-review.md:300"
+      ]
     }
   ]
 }
