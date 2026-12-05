@@ -1349,13 +1349,25 @@ jobs:
           # 截止 = 本步開始 + 15 分 ≈ job 第 17.2 分;之後 bursts + wheel ≈ 82 秒、快速捲動對照組兩支 CI 實測合計 188 秒、上傳 artifact
           # ≈ job 第 21.8 分,留 ≈ 3 分餘裕。ca46a310 那一輪在 20:39:12 判 INSTRUMENT-FAIL,估 30 + 5 × 41 + 15 = 250 秒,放得進。
           export DT_PERCEPTION_DEADLINE_EPOCH=$(( $(date +%s) + 15 * 60 ))
+          # 紅的時候說出是哪一條、量到什麼(2026-12-04 ci3):run 47314015528 這一步紅，讀得到的只有 annotation,看不出是哪一條、
+          # 是儀器紅(送幀缺口 / INSTRUMENT-FAIL)還是表格紅。每條指令的輸出另 tee 一份、記下正在跑哪一條;結束碼非 0 時把那一條的
+          # ✗ / FAIL / 診斷行(≤5),加上它寫出的 attempts.json 各次與最後一次的量測值(只列數值、不重判;把手閘是 verdict.json)
+          # 送成 ::error(每步上限 10;跳脫照 workflow command 規則)—— 讀與印在 scripts/data-table-perception-annotate.mjs
+          # (workflow 不准 node -e,audit:workflow-security WF-NODE-DYNAMIC-CODE)。只讀、不改結束碼(pipefail 下照傳;trap 先存 $?)。
+          DPR2_DIR="$RUNNER_TEMP/dpr2-logs"; mkdir -p "$DPR2_DIR"
+          dpr2_run() { name=$1; out=$2; shift 2; printf '%s %s\n' "$name" "$out" > "$DPR2_DIR/current"; "$@" 2>&1 | tee "$DPR2_DIR/$name.log"; }
+          dpr2_notes() {
+            { read -r name out < "$DPR2_DIR/current"; } 2>/dev/null || { echo "::error title=dpr2 判定::沒有任何一條開始(紀錄目錄空的)"; return 0; }
+            node scripts/data-table-perception-annotate.mjs --name="$name" --out="$out" --log="$DPR2_DIR/$name.log"
+          }
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; dpr2_notes ) || true; fi; exit "$rc"' EXIT
           npx --no-install playwright install chromium
-          node scripts/data-table-handle-position.mjs --dpr=2 --out=tmp/datatable-handle-2
+          dpr2_run handle tmp/datatable-handle-2 node scripts/data-table-handle-position.mjs --dpr=2 --out=tmp/datatable-handle-2
           for peak in 1500 3000 4500; do
-            node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=$peak --assert=on --latency-assert=off --out=tmp/datatable-content-2-$peak
+            dpr2_run "perception-$peak" "tmp/datatable-content-2-$peak" node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=$peak --assert=on --latency-assert=off --out=tmp/datatable-content-2-$peak
           done
-          node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --assert=on --latency-assert=off --out=tmp/datatable-content-bursts-2
-          node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --input=wheel --assert=on --latency-assert=off --out=tmp/datatable-content-wheel-2
+          dpr2_run bursts tmp/datatable-content-bursts-2 node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --assert=on --latency-assert=off --out=tmp/datatable-content-bursts-2
+          dpr2_run wheel tmp/datatable-content-wheel-2 node scripts/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --input=wheel --assert=on --latency-assert=off --out=tmp/datatable-content-wheel-2
 
       - name: DataTable fast-scroll detector controls (browser)
         # 2026-11-16 從 verify-browser-datatable 搬來(A28):那個 job 的三個比值步驟多了 A/A 第三份建置與追蹤趟,時間預算讓給它們。
@@ -2746,7 +2758,15 @@ jobs:
           }
           ( set +e +o pipefail; film_probe ) &
           FILM_PROBE_PID=$!
-          trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; exit "$rc"' EXIT
+          # 判定結果也送成 annotation(2026-12-04 ci3):run 47314015528 這一步 exit 1,讀得到的只有 annotation、看不到是哪一條判定不過。
+          # 判定輸出已 tee 到 check.log(self_clocked.sh);步驟非 0 時把 FAIL / NOT RUN 那幾行原樣送出(最多 9 行 + 1 行總結,
+          # 每步 error annotation 上限 10;% 照 workflow command 規則跳脫)。沒有 check.log = 判定沒跑到,也照實說。只讀、不改結束碼。
+          film_judge_notes() {
+            if [ ! -f "$FILM_OUT/check.log" ]; then echo "::error title=film 判定::沒有 check.log(判定沒跑到:拍攝那幾段先停了)"; return 0; fi
+            grep -E '^ *(FAIL|NOT RUN) ' "$FILM_OUT/check.log" | head -n 9 | sed -e 's/%/%25/g' -e 's/^ *//' -e 's/^/::error title=film 判定::/'
+            tail -n 1 "$FILM_OUT/check.log" | sed -e 's/%/%25/g' -e 's/^/::error title=film 判定 總結::/'
+          }
+          trap 'rc=$?; kill -USR1 "$FILM_PROBE_PID" 2>/dev/null || true; wait "$FILM_PROBE_PID" 2>/dev/null || true; if [ "$rc" -ne 0 ]; then ( set +e +o pipefail; film_judge_notes ) || true; fi; exit "$rc"' EXIT
           bash packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/self_clocked.sh "$RUNNER_TEMP/self-clocked"
 
       # 剪輯引擎的 golden(BL-216 驗收「golden 逐像素相同」):基準 commit(引擎與故事分開之前,f7f55380a = 0.1.0-beta.159)的引擎
@@ -3333,7 +3353,7 @@ jobs:
       - name: Overlay footer gutter break control groups (browser)
         if: matrix.part == 'b'
         run: |
-          # 三種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左)+ 開不了的 story 判成沒量到(閘檔頭)。
+          # 四種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243)+ 開不了的 story 判成沒量到(閘檔頭)。
           npm run test:overlay-footer-gutter-breaks
 
   verify-browser-a11y:

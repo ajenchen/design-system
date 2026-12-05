@@ -180,7 +180,11 @@ def judge(label, take, fixed):
 
     vid = ft['VIDEO']
     if max(vid) - min(vid) < 40:
-        report('NOT RUN', 'video: it never played (blink.webm missing: ffmpeg without libvpx?)')
+        # say which: the file was not made, or the browser did not play it (2026-12-04: the file was there and this still
+        # guessed "missing"; ci.yml now sends this line as an annotation)
+        webm = os.path.join(os.path.dirname(os.path.dirname(take)), 'page', 'blink.webm')
+        why = 'blink.webm is there; the browser did not play it' if os.path.exists(webm) else 'blink.webm missing: ffmpeg without libvpx?'
+        report('NOT RUN', f'video: it never played ({why})')
     else:
         _, iv = flips(vid, 0, len(vid))
         good = phases_ok(iv)
