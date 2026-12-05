@@ -243,7 +243,8 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
         // 點鍵盤按鈕(它自己呼叫 onSelect)與把手的那一下冒到列上時略過(SORTABLE_LIST_ITEM_OWN_CLICK;BL-214 起零件不擋冒泡)
         onClick={selectable ? (event: React.MouseEvent<HTMLElement>) => { if (!pressLandedOnInner(event, SORTABLE_LIST_ITEM_OWN_CLICK)) onSelect() } : undefined}
         // relative:裝住看不見的鍵盤按鈕;焦點在它身上時框畫在列上(內描邊,同 file-item.tsx)
-        className={selectable ? 'relative has-[[data-row-focus-target]:focus-visible]:focus-ring-inset' : undefined}
+        // group/menu-item:列自帶 hover 群組(同 Sidebar 列 / AgentPanel 列的做法),endContent 裡的列尾 ItemSuffix hoverReveal(預設群組 'menu-item')才找得到宿主、滑過 / 鍵盤聚焦才出現(BL-256)
+        className={cn('group/menu-item', selectable && 'relative has-[[data-row-focus-target]:focus-visible]:focus-ring-inset')}
         startContent={
           <span className="flex items-center gap-2">
             {selectable && (

@@ -112,7 +112,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | `children` | ✓ | 名稱。 |
 | `dragHandleLabel` | ✓ | 把手的讀屏名稱。一排同名分不出哪一列時帶名稱(`拖曳重排「清單」`)。 |
 | `startIcon` | | 名稱前的圖示(LucideIcon)。 |
-| `endContent` | | 列的右端後綴(例:眼睛鈕)。不傳 = 沒有後綴 —— **眼睛不是必帶的**。 |
+| `endContent` | | 列的右端後綴(例:眼睛鈕)。不傳 = 沒有後綴 —— **眼睛不是必帶的**。列自帶 hover 群組 `group/menu-item`(同 Sidebar 列 / AgentPanel 列),所以後綴用 `ItemSuffix hoverReveal`(預設群組 `menu-item`)就會滑過 / 鍵盤聚焦才出現、沒出現不佔位(BL-256)。 |
 | `locked` | | 鎖定(見「結構」)。 |
 | `onSelect` + `selectLabel` | 兩個一起 | 點整列 = 這一列的主要動作(例:切到這個檢視)。給了 `onSelect` 就必須給 `selectLabel`(型別層擋)。不給 = 這一列不能點。 |
 | `selected` | | 選中(例:目前的檢視)。只有可點的列能標(型別層擋)。 |
