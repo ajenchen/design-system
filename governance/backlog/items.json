@@ -6272,11 +6272,12 @@
       "status": "open",
       "verifiedAt": "f7f55380a",
       "rootCause": "hover-reveal-suffix-reflows-wrapped-cell",
-      "title": "換行的標題格滑過時鉛筆出現、字重新換行、整列長高:BL-221「滑過才出現的後綴沒出現不佔位、出現時內容截斷讓位」碰上標題欄 meta.wrap(換行的字不會截斷,只會多換一行)",
-      "suggestion": "合回點 6(ds160 BL-221 × dtint BL-201 的標題欄換行)才第一次同時存在;規格只寫「出現時內容截斷讓位」,沒寫換行的格怎麼讓,推不出唯一答案 → 下一份決策頁問 user:甲 維持(滑過換行的格時,字可能多換一行、整列長高,移開又縮回);乙 換行的格鉛筆一直預留寬度(BL-221 對換行格的例外,滑過不改版面)。定了再改 item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」與 LinkInput 外殼,閘 hover-reveal-no-reserve / data-table-link-cell 跟著加一格",
+      "title": "換行的標題格滑過時鉛筆出現、字重新換行、整列長高 —— user 不要乙(預留寬度);方向 = 丙:滑過才出現的鈕浮在字上、不佔位,被蓋住的字用淡出遮罩(同 Tabs 溢出的 mask)—— 目標 0.1.0-beta.161",
+      "suggestion": "161 先做世界級對照(M26:≥3 家一手來源,看「滑過才出現的格內按鈕」是浮在字上 + 淡出,還是讓位)再定範圍:只限換行格,或改 BL-221 全部「出現時內容截斷讓位」為「浮在上面 + 淡出」;淡出沿用 Tabs 的 mask-image(tabs.spec.md:166「Mask 不用 gradient overlay」),不另造。定了再改 item-anatomy.spec.md「滑過才出現的列尾後綴」、LinkInput 外殼與閘 hover-reveal-no-reserve / data-table-link-cell。160 維持甲(只在消費端開 meta.wrap 的標題欄發生),本項即已知問題紀錄。",
       "evidence": [
         "2026-12-05 合回點 6 實量(scratchpad merge-6/wrap-hover-probe.mjs,合回後建置,DataTable 展示「標題欄:字前的類型圖示:量測頁」第 0 列,欄寬 230):靜止 列高 61、「標題(換行)」2 行;指標滑到那一格 → 鉛筆出現、3 行、列高 82;滑到同列其他格列高不變。dtint 自己的建置(鉛筆一直佔位)同一列靜止就是 81",
-        "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1013「滑過才出現的列尾後綴:沒出現不佔位」:「沒出現時不佔位,內容用滿整列 / 整格;出現時內容截斷讓位」;packages/design-system/src/components/DataTable/data-table.spec.md:622「換不換行由使用端決定 … 欄定義寫 meta.wrap: true 才換行」"
+        "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:1013「滑過才出現的列尾後綴:沒出現不佔位」:「沒出現時不佔位,內容用滿整列 / 整格;出現時內容截斷讓位」;packages/design-system/src/components/DataTable/data-table.spec.md:622「換不換行由使用端決定 … 欄定義寫 meta.wrap: true 才換行」",
+        "user 2026-12-05 原話(逐字,DS 160 session,回覆甲 / 乙題):「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」"
       ]
     },
     {
@@ -6395,6 +6396,45 @@
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 最後一節「workspace → DS:表格那批」 第 3 項「風險(推論,沒實測)」",
         "packages/design-system/src/components/LinkInput/link-input.tsx:102、:130 data-link-stretch;link-input.spec.md:55 延伸連結 ::before 鋪滿最近的定位祖先"
       ]
+    },
+    {
+      "id": "BL-259",
+      "oldIds": [],
+      "kind": "user-decision",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "openable-title-hover-underline-ai-derived",
+      "title": "可開啟的標題欄滑過時不加底線、只變連結色(網址欄照舊加底線,兩者視覺區分)—— data-table.spec.md:622「滑過的底線與手形同網址連結」是 AI 推導 —— 目標 0.1.0-beta.161",
+      "suggestion": "user 原話是問句(M36:問句 ≠ 同意),161 決策頁附前後圖請 user 回「可以」再改:link-input.tsx 開詳情的連結滑過不畫底線、data-table.spec.md:622 改寫、閘 data-table-link-cell L12 加一格。workspace 擁有者在 workspace 也說「叫ds不要加底線」(轉述,不作核准)。",
+      "evidence": [
+        "user 2026-12-05 原話(逐字,DS 160 session):「標題滑過時不加底線，這種欄位主要用在內部連結，所以會跟link input在視覺上有所區分吧？」",
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md「表格那批」第 3 項 (b)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-05",
+          "quote": "標題滑過時不加底線，這種欄位主要用在內部連結，所以會跟link input在視覺上有所區分吧？",
+          "ref": "DS 160 session(協調者回覆「對,會有區分」;原話是問句,161 決策頁再請 user 回「可以」)"
+        }
+      ],
+      "order": 45,
+      "orderReason": "你 2026-12-05 問標題滑過不加底線;0.1.0-beta.161 附前後圖請你回「可以」再改",
+      "scope": "product-ui-ux-decision"
+    },
+    {
+      "id": "BL-260",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "valueGate": "③",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "layout-space-rule2-independent-vs-grouped-items",
+      "title": "layoutSpace.spec.md 規則 2「一串同樣的條目」補分界:各自獨立的條目(篩選條件、排序規則)= tight;同一個欄位的值 / 同一題的選項(有框的列)= 8;sortable-list.spec.md 自訂列那句補例子 —— 目標 0.1.0-beta.161",
+      "suggestion": "改間距規範 = product-ui-ux-decision:先 M8 / M26 對照再問 user。DS 判例:agent-decision-card.spec.md 23–26(選項卡之間 8)、file-item.spec.md「List wrapper canonical」(rich 卡片之間 8)。",
+      "evidence": [
+        "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md「規則補充建議」(workspace 擁有者理由為轉述,不作核准)"
+      ],
+      "askUser": true
     }
   ]
 }
