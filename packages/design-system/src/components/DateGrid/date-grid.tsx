@@ -527,31 +527,31 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       className={cn(className)}
       classNames={{
         // **兩張月曆之間不設 gap**(2026-09-18 user 裁示)。
-        // 每張月曆自己四周留 `--item-px`,所以彼此之間自然就是**兩份內距**(md 12+12 = 24),
+        // 每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`),所以彼此之間自然就是**兩份內距**(md 12+12 = 24),
         // 而且「單張」與「並排」看起來完全一樣 —— 對稱是結構保證的,不是靠一個要人維護的數字。
         // 這也是為什麼**不需要**月間距 token:少一個可以漂的東西。
         // 世界級同款:Ant Design 就是這個作法(兩張各自帶左右內距、中間不設 gap),
         // 且 v4(內距 12 → 間距 24)與 v5(18 → 36)跨大版本維持 1:2,是刻意的比例。
         months: 'flex flex-col sm:flex-row',
         // Month:relative 讓 ‹ › absolute 定位到 month 右上(單月,包在 nav 裡一起)/ 左上與右上(多月,各自一顆)。
-        // **內距住在這裡**(2026-09-18 搬家):每張月曆自己四周留 `--item-px`,
-        // 於是「面板邊 → 第一格」與「月曆 → 月曆」用的是同一顆東西,後者自然是前者的兩份。
-        month: 'flex flex-col relative p-[var(--item-px,var(--field-px))]',
+        // **內距住在這裡**(2026-09-18 搬家):每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`,沒人換時都 12),「面板邊 → 第一格」與「月曆 → 月曆」同一顆東西。
+        // 左右可由容器換成 loose(導覽小月曆在行事曆左欄),上下不動 → 左欄年月列中線仍 = 工具列中線(calendar-parts.spec.md 頂部對齊)【AI 推導;user 2026-12-05 採納,出處見 calendar-parts.spec.md「導覽小月曆」放哪、多寬】
+        month: 'flex flex-col relative px-[var(--item-px,var(--field-px))] py-[var(--field-px)]',
         // Month caption:單行 h-field-xs。單月年月靠左(左緣 = 第一欄日期格左緣,同讀 `--item-px`);多月置中、‹ › 從兩側貼齊
         month_caption: cn('flex items-center h-field-xs mb-3', singleMonth ? 'justify-start' : 'justify-center'),
-        // 單月的 ‹ › 容器(navLayout="after" 才渲染):貼 month 右上,與標題同一列(top 同讀 `--item-px`、高 = 按鈕高 = h-field-xs);
+        // 單月的 ‹ › 容器(navLayout="after" 才渲染):貼 month 右上,與標題同一列(top 同讀上下內距 `--field-px`、right 同讀左右內距 `--item-px`、高 = 按鈕高 = h-field-xs);
         // 兩顆之間 gap-2 = 按鈕群 8px(utility-registry canonical_micro_geometry;同 Calendar 工具列 <nav>、ItemSuffix「後綴之間的 gap-2」)【AI 推導】
-        nav: 'absolute top-[var(--item-px,var(--field-px))] right-[var(--item-px,var(--field-px))] z-[1] flex items-center gap-2',
+        nav: 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1] flex items-center gap-2',
         caption_label: 'text-body font-medium',
         // ── Prev/Next button(canonical 2026-05-03 v6,user audit fix)──
         // RDP 把這 className apply 到 <Button> 本身(不是 wrapper),所以用 className 直接套
         // 定位類(absolute top/left/right-0)。muted 色透過 Button override 內部加,不用 [&>button] 黑魔法。
         // nav 的 absolute 定位是相對 month 的 **padding box**(= 盒子最外緣),
         // 內距搬到 month 之後不補這個偏移,chevron 會貼到月曆盒最外緣、比日期格往外 12px(2026-09-18 實測確認)。
-        // 讀同一顆 `--item-px`,所以它跟日期格永遠在同一條線上。
+        // 上下讀同一顆 `--field-px`、左右讀同一顆 `--item-px`,所以它跟日期格永遠在同一條線上。
         // 單月兩顆住在上面的 nav 容器裡(由容器定位),按鈕本身不再 absolute。
-        button_previous: singleMonth ? '' : 'absolute top-[var(--item-px,var(--field-px))] left-[var(--item-px,var(--field-px))] z-[1]',
-        button_next: singleMonth ? '' : 'absolute top-[var(--item-px,var(--field-px))] right-[var(--item-px,var(--field-px))] z-[1]',
+        button_previous: singleMonth ? '' : 'absolute top-[var(--field-px)] left-[var(--item-px,var(--field-px))] z-[1]',
+        button_next: singleMonth ? '' : 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1]',
         // ── Grid layout(canonical 2026-05-03 v7,純 table-native)──
         // RDP v9 month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
         // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。

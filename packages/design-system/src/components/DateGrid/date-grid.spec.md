@@ -322,7 +322,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 - **內距住在每一張月曆身上,不在根**(2026-09-18 user 裁示,原話:「我覺得真的要做的話,邏輯就是這樣,
   而不是另外加一個 token,反而造成漂移,因為視覺就是要在各種情況營造對稱感吧?」)。
-  `month` 帶 `p-[var(--item-px,var(--field-px))]`(md 12),**根不帶內距**。
+  `month` 帶 `px-[var(--item-px,var(--field-px))] py-[var(--field-px)]`(md 四邊都 12),**根不帶內距**;左右讀列的水平內距 `--item-px`、上下讀 `--field-px`(2026-12-05 拆開【AI 推導;user 採納,出處見 `../Calendar/calendar-parts.spec.md`「導覽小月曆」放哪、多寬】):容器把 `--item-px` 換成 `loose` 時只動左右(唯一的例子:`../Calendar/calendar-parts.spec.md`「導覽小月曆」放在行事曆左欄),上下與 Caption row 的頂不動;沒有容器換它時四邊仍同值。
   為什麼是 `--item-px`:這個浮層掛在欄位上,內容要跟 trigger 的文字落在同一條線 ——
   那正是 `--item-px` 預設取自 `--field-px` 的理由(`../../patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」)。
   `DatePicker` 的 footer 與右側時間欄的上內距讀**同一個運算式**,所以整個面板的邊是同一個來源。
@@ -334,7 +334,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
     且 v4(內距 12 → 間距 24)與 v5(18 → 36)跨大版本維持 1:2,是刻意的比例。
   - ⚠️ **nav 必須跟著內距走**:單月的 ‹ › 容器(`nav`)、多月的 `button_previous/next` 相對 `month` 的 **padding box** 做 absolute 定位
     (= 盒子最外緣)。內距搬到 `month` 之後不補偏移,chevron 會比日期格往外 12px(2026-09-18 實測確認)。
-    它們因此讀同一顆 `--item-px`(排法見「Nav button canonical」)。
+    它們因此左右讀同一顆 `--item-px`、頂讀同一顆 `--field-px`(排法見「Nav button canonical」)。
 - **最外圈的 border-spacing 必須抵銷**(`month_grid` 帶 `-m-1`)。
   `border-spacing` 的語意是「格與格之間 4px」,但 CSS **連最外圈也各給 4px** ——
   不抵銷的話日期格會落在 12 + 4 = 16,而 chevron 貼著 12,四邊對稱就破了。

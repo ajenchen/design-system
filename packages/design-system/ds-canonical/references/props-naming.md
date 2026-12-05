@@ -63,7 +63,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);需要 CSS 單位或關鍵字時另收字串(例:`'100%'`、`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
 | 子部位的寬 | `<部位>Width`(同一個值只有一個名字) | 數字(px)\|CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
-| 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:可壓縮的標題沒有保護用的下限(任何寬都畫得出來、只是截斷),這個下限只是「縮到多窄就開始收別的零件」的界線 —— 越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」與同日原則「下限越小越好;取這個寬度下顯示出來的內容在該情境是否可接受」(協調者整理;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚:D10–D15」「傍晚(二)」)。名字是 `<部位>MinWidth` 不是 `minWidth`,第 8 條「同一個名字只有一個意思」不受影響 | `<Calendar titleMinWidth={120}>`(預設 160) |
+| 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:可壓縮的標題沒有保護用的下限(任何寬都畫得出來、只是截斷),這個下限只是「縮到多窄就開始收別的零件」的界線 —— 越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」與同日原則「下限越小越好;取這個寬度下顯示出來的內容在該情境是否可接受」(協調者整理;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚:D10–D15」「傍晚(二)」)。名字是 `<部位>MinWidth` 不是 `minWidth`,第 8 條「同一個名字只有一個意思」不受影響 | `<Calendar titleMinWidth={120}>`(預設 128) |
 | 使用者可拖寬的面板 | `widthRange` / `defaultWidth` / `width`(受控) | 數字(px) | Sidebar / AppShellAside / AgentPanel(既有,不動) |
 
 **規則**:

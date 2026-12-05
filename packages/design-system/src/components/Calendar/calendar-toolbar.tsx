@@ -86,7 +86,7 @@ export function CalendarNextButton() {
  * 期間標題:月 =「2026年7月」、週 / 議程 = 年月(跨月 = 月份區間)、日 = 年月日不寫星期【TITLE-MONTH(定)】。字樣 `text-body-lg font-medium`(header-canonical.spec.md:100),
  * 層級由 Calendar 的 `titleAs` 給;截斷才出完整文字提示(tooltip.spec.md「截斷文字」)。它撐開中間(flex-1),後面的零件因此靠右。
  * 標題列規則(action-bar.spec.md 第七節「搜尋框 / 標題」,2026-12-04 BL-183 延伸到行事曆):它是工具列裡**唯一可壓縮**的項目 ——
- * 明確下限 = Calendar 的 `titleMinWidth`(預設 160,D13)、沒有上限;與右邊的零件之間 = loose(工具列欄距 gap-2 + 這裡補 loose − gap-2,
+ * 明確下限 = Calendar 的 `titleMinWidth`(預設 128,D13)、沒有上限;與右邊的零件之間 = loose(工具列欄距 gap-2 + 這裡補 loose − gap-2,
  * 同 stories-helpers/scene/title-row.ts TITLE_ROW_TITLE_GAP 的算式),在右邊零件前一個 loose 才截斷。
  * 收合時 hook 以下限計(不註冊、不撐開):按鈕在第幾階只看工具列寬,月(標題短)與跨月週(標題長)同寬時同一階。
  */

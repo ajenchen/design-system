@@ -422,10 +422,10 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   titleAs?: 'h1' | 'h2' | 'h3'
 
   /**
-   * 工具列期間標題的下限(px;預設 `160`,calendar.spec.md「工具列」標題條)。標題是工具列裡唯一可壓縮的項目:空間不夠時它先縮到這個寬、
+   * 工具列期間標題的下限(px;預設 `128`,calendar.spec.md「工具列」標題條)。標題是工具列裡唯一可壓縮的項目:空間不夠時它先縮到這個寬、
    * 縮到了按鈕才開始收(檢視切換換成下拉鈕 → 「新事件」收進「…」);比這個寬長的標題截斷、出完整文字提示。
    * 下限的原則(user 2026-12-04 D13,逐字見 action-bar.spec.md 第七節「搜尋框 / 標題」下限列):越小越好,取「這個寬顯示出來的內容在這個情境還能接受」;
-   * 內容越可控、越短,下限可以越小 —— 行事曆的標題可預測(最長是跨年週「2026年12月至2027年1月」),產品依自己的語系與檢視調。
+   * 內容越可控、越短,下限可以越小 —— 行事曆的標題可預測(預設 128 = zh-TW 必須完整的標題裡最長的日檢視「2026年10月30日」125;英文介面又開日檢視時傳 156),產品依自己的語系與檢視調。
    * 標題本身沒有保護用的下限(任何寬都畫得出來,只是截斷),所以這個值就是有效下限,可以比預設小(props-naming.md 尺寸表「子部位的下限」)。
    * 命名:子部位前綴 `title`(同 `titleAs`)+ DS 上下限的名字 `minWidth`(props-naming.md「尺寸參數」);
    * Ant Design Table 欄位 `minWidth`「Min width of this column」(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/index.en-US.md#L226)、

@@ -502,6 +502,7 @@ N/A(action trigger,無資料層)。
 - `alert.spec.md`
 - `badge.spec.md`
 - `bulk-action-bar.spec.md`
+- `calendar.spec.md`
 - `chip.spec.md`
 - `data-table.spec.md`
 - `dropdown-menu.spec.md`

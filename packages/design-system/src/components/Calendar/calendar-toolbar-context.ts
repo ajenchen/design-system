@@ -6,9 +6,10 @@ import * as React from 'react'
 export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
 
 /**
- * 工具列的操作零件(導覽區、檢視切換 / 下拉鈕、新事件、末端「…」)各自不縮(2026-12-04 user 抓到「新事件」被擠扁:Button sm 的 `min-w-14`
- * 取代了內容寬的自動下限,沒有 shrink-0 就會被擠到 56、字跑出按鈕)。規則 = action-bar.spec.md 第七節「搜尋框 / 標題」:標題是列裡唯一可壓縮的項目、
- * 操作群 `shrink-0`;行事曆的零件是工具列容器的直屬子項(收合 hook 要求),沒有包一層操作群,所以每一顆各自 `shrink-0`。
+ * 工具列的操作零件各自不縮。規則 = action-bar.spec.md 第七節「搜尋框 / 標題」:標題是列裡唯一可壓縮的項目、操作群 `shrink-0`;
+ * 行事曆的零件是工具列容器的直屬子項(收合 hook 要求),沒有包一層操作群,所以每一顆各自不縮。
+ * Button 零件(下拉鈕、新事件、末端「…」)由 Button 自己保證不被擠(button.spec.md「橫排裡不被擠」,BL-243;起因 2026-12-04 user 抓到「新事件」被擠扁),
+ * 要另外帶這個 class 的是**非 Button** 的零件:導覽區 `<nav>`、檢視切換的 SegmentedControl(三顆 Button 上也帶著,與 Button 自帶的重複、畫面不變)。
  * 閘 scripts/calendar-toolbar-parts-invariant.mjs NW10(每顆零件寬 = 不受擠時的寬、內容不超出)。
  */
 export const TOOLBAR_ITEM_NO_SHRINK = 'shrink-0'

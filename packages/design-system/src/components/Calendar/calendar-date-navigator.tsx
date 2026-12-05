@@ -22,6 +22,7 @@ import * as React from 'react'
 import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { cn } from '@/lib/utils'
 
 export interface CalendarDateNavigatorProps {
   /** 主行事曆目前的基準日(就是傳給 `<Calendar referenceDate>` 的那一個);小月曆只標這一天 */
@@ -69,7 +70,10 @@ export function CalendarDateNavigator({
       // 再點已選的那天 = 照樣交出去(lib 單選送 undefined,改用 triggerDate;同 DatePicker 單日)
       onSelect={(selectedDate, triggerDate) => onReferenceDateChange(selectedDate ?? triggerDate)}
       aria-label={ariaLabel ?? t('calendar', 'dateNavigator', '日期導覽')} // i18n-allow: DS 預設
-      className={className}
+      // 左右內距 = loose:小月曆住在行事曆頁的左欄(不是掛在欄位上的浮層),與同一欄的來源清單列、分組標題同一條左右邊
+      // (layoutSpace.spec.md 規則 1「任何內容左右 padding 最終 = loose」;寫法同 Command `gutter="surface"` 把列的 `--item-px` 換成 loose)。
+      // 上下不動(DateGrid 上下讀 `--field-px`),年月列中線仍 = 工具列中線(calendar-parts.spec.md 頂部對齊)【AI 推導;user 2026-12-05 採納,出處見 calendar-parts.spec.md「導覽小月曆」放哪、多寬】
+      className={cn('[--item-px:var(--layout-space-loose)]', className)}
     />
   )
 }
