@@ -3,6 +3,9 @@
 // 行為對齊常見的鏡像產品(Artifactory remote / Nexus proxy / Verdaccio uplink 都是這個形狀):
 //   · 套件資料(packument)向上游 registry 取,把 dist.tarball 改寫成鏡像自己的網址再回;tarball 也經鏡像轉送。
 //   · `localPackages` 列的套件只由鏡像自己供應(本 commit 用 release 同一打包方式打出的三個套件),不向上游問。
+//     `upstreamVersions: true`(BL-197 升級 dry-run 用):同名套件的其他版本照樣向上游取 —— packument = 上游版本 + 本機版本
+//    (同版號本機優先),本機沒有的版本 tarball 轉送上游。與 Artifactory virtual repo「local 先、remote 後」同一個解析順序;
+//     升級 dry-run 的 base 專案要裝 npm 上的上一版,候選則是本機這一版。預設關(全新專案那一段只看得到本機版本,行為不變)。
 //     這些套件沒有 npm 官方簽章;鏡像用自己的 ECDSA P-256 金鑰簽(簽的訊息與 npm 相同:`<name>@<version>:<integrity>`,
 //     pacote lib/registry.js),並在 /-/npm/v1/keys 回「上游公鑰 + 鏡像公鑰」—— 與 Artifactory 文件描述的
 //     「virtual repo 內 local repo 用自己的 ECDSA key 簽」同一個模型(https://docs.jfrog.com/artifactory/docs/npm-repositories)。
@@ -70,6 +73,7 @@ export async function startFakeNpmMirror({
   requireToken = null,
   endpoints = {},
   rewriteTarballs = true,
+  upstreamVersions = false,
   onRequest = null,
   // 伺服器關閉閒置 keep-alive 連線的毫秒數(Node 預設 5000)。測試把它調短,用來重現「事件迴圈被 spawnSync 卡住時,
   // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/test-verified-exact-npm-runtime.mjs)。
@@ -193,8 +197,10 @@ export async function startFakeNpmMirror({
             const unscoped = target.name.split('/').at(-1)
             if (target.file === `${unscoped}-${version}.tgz` || target.file === `${target.name}-${version}.tgz`) bytes = item.bytes
           }
-          if (!bytes) { record.status = 404; send(response, 404, { error: 'no such local tarball' }); return }
-        } else {
+          if (!bytes && !upstreamVersions) { record.status = 404; send(response, 404, { error: 'no such local tarball' }); return }
+          if (bytes) record.local = true
+        }
+        if (!bytes) {
           if (!upstream) { record.status = 404; send(response, 404, { error: 'offline mirror' }); return }
           const upstreamPath = `${target.name}/-/${target.file.split('/').at(-1)}`
           bytes = upstreamTarballs.get(upstreamPath) ?? null
@@ -215,8 +221,27 @@ export async function startFakeNpmMirror({
         return
       }
       if (local.has(target.name)) {
+        const own = localPackument(target.name)
+        if (upstreamVersions && upstream) {
+          const result = await upstreamRequest(encodePackageName(target.name), {
+            headers: { accept: request.headers.accept || 'application/json' },
+          })
+          if (result.ok) {
+            let text = await result.text()
+            if (rewriteTarballs) text = text.split(upstream).join(registry)
+            const remote = JSON.parse(text)
+            record.status = 200
+            send(response, 200, {
+              ...remote,
+              versions: { ...(remote.versions || {}), ...own.versions },
+              ...(remote.time ? { time: { ...remote.time, ...own.time } } : {}),
+            })
+            return
+          }
+          if (result.status !== 404) { record.status = result.status; send(response, result.status, { error: `upstream ${result.status}` }); return }
+        }
         record.status = 200
-        send(response, 200, localPackument(target.name))
+        send(response, 200, own)
         return
       }
       if (!upstream) { record.status = 404; send(response, 404, { error: 'offline mirror' }); return }
@@ -277,6 +302,7 @@ export async function serveFakeNpmMirrorFromConfig(configPath) {
     tamper: config.tamper ?? [],
     requireToken: config.requireToken ?? null,
     endpoints: config.endpoints ?? {},
+    upstreamVersions: config.upstreamVersions === true,
     onRequest: config.requestLog ? (record) => appendFileSync(config.requestLog, `${JSON.stringify(record)}\n`) : null,
     keepAliveTimeoutMs: config.keepAliveTimeoutMs ?? null,
   })

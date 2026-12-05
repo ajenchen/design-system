@@ -3655,6 +3655,9 @@ jobs:
     # 只比對檔案、git / npm 是替身;發版第 5 步的範本 PR 在發布之後。
     # 開獨立 job 而不是塞進 verify-static:verify-static 2026-12-03 實測 7.8 分(上限 15),這一段要真的連 registry 安裝數百個套件、
     # 跑 setup:all 與一個依賴檢查對照組;平行跑不拉長整體 wall-clock,網路失敗也不跟靜態閘的紅混在一起。
+    # 2026-12-06(BL-197)同一步再跑發布前的下游「升級」實證(--upgrade-dry-run):npm 上的上一版專案升到本 commit 打包的候選。
+    # 放同一個 job:共用打包與測試 CA;這個 job 實測 2.3–3.3 分(run 47537436424 / 47528992749 / 47514808291),離上限 25 分很遠。
+    # job 名稱不改:release-self-audit.mjs FRESH_CONSUMER_CHECK_NAME 逐字讀這個 check run。
     name: Verify fresh consumer(packed release → mirror install → setup:all → build)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -3677,7 +3680,7 @@ jobs:
       - name: Build publishable libraries and declarations
         run: npm run build:lib
 
-      - name: Fresh consumer from the packed release train through a local TLS npm mirror (networked)
+      - name: Fresh consumer and upgrade dry-run from the packed release train through a local TLS npm mirror (networked)
         shell: bash
         run: |
           set -euo pipefail
@@ -3699,7 +3702,14 @@ jobs:
           sudo cp "$tls/ca.pem" /usr/local/share/ca-certificates/qijenchen-fresh-consumer-mirror.crt
           sudo update-ca-certificates
           trap 'sudo rm -f /usr/local/share/ca-certificates/qijenchen-fresh-consumer-mirror.crt; sudo update-ca-certificates --fresh > /dev/null' EXIT
-          node scripts/verify-fresh-consumer-from-packed-release.mjs --tls-dir="$tls"
+          fresh=0
+          node scripts/verify-fresh-consumer-from-packed-release.mjs --tls-dir="$tls" || fresh=$?
+          # 發布前的下游「升級」實證(BL-197):npm 上的上一版專案 → 升級交易升到本 commit 打包的候選(同一個鏡像),跑到弱點差集;
+          # 對照組 (g) 候選的 package.json 多一個有弱點的相依 → 必紅且指名(GOV-UPGRADE-DEPENDENCY-001)。兩支都跑完才判,兩邊的紅都看得到。
+          upgrade=0
+          node scripts/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run --tls-dir="$tls" || upgrade=$?
+          echo "fresh consumer exit=$fresh / upgrade dry-run exit=$upgrade"
+          [ "$fresh" -eq 0 ] && [ "$upgrade" -eq 0 ]
 
   hooks-linux:
     name: Governance hooks(Linux portability)

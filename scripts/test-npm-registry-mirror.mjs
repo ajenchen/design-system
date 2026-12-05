@@ -424,3 +424,68 @@ test('lock verification never drops attestations: attested packages go to the ve
   assert.equal(receipt.verifiedAttestationBundles, 2)
   await assert.rejects(verifyLockRegistrySignatures({ root, policy, keys: [key], request }), /1 package\(s\) carry npm attestations but no attestation verifier was given/)
 })
+
+// BL-197:升級 dry-run 的 base 專案要裝 npm 上的上一版、候選是本機打包的這一版 —— 同名套件的舊版照樣轉送(Artifactory virtual repo
+// 「local 先、remote 後」);預設關,全新專案那一段(BL-220)只看得到本機版本,行為不變。兩面對照,不連網(上游是注入的假函式)。
+test('fake mirror upstreamVersions: local version wins, other versions of the same package come from upstream; off by default', async () => {
+  const { startFakeNpmMirror } = await import('./lib/fake-npm-mirror.mjs')
+  const { gzipSync } = await import('node:zlib')
+  const tarball = (name, version, extra = '') => {
+    const body = Buffer.from(`${JSON.stringify({ name, version, description: extra })}\n`)
+    const header = Buffer.alloc(512)
+    header.write('package/package.json', 0)
+    header.write('0000644\0', 100)
+    header.write('0000000\0', 108)
+    header.write('0000000\0', 116)
+    header.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124)
+    header.write('00000000000\0', 136)
+    header.fill(0x20, 148, 156)
+    header.write('0', 156)
+    header.write('ustar\0', 257)
+    header.write('00', 263)
+    header.write(`${[...header].reduce((sum, byte) => sum + byte, 0).toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii')
+    return gzipSync(Buffer.concat([header, body, Buffer.alloc(512 - (body.length % 512)), Buffer.alloc(1024)]))
+  }
+  const sri = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`
+  const name = '@s/pkg'
+  const upstream = 'https://upstream.invalid/'
+  const oldBytes = tarball(name, '1.0.0', 'old')
+  const registryCandidateBytes = tarball(name, '2.0.0', 'registry')
+  const localBytes = tarball(name, '2.0.0', 'this commit')
+  const upstreamPackument = {
+    name,
+    'dist-tags': { beta: '2.0.0' },
+    versions: Object.fromEntries([['1.0.0', oldBytes], ['2.0.0', registryCandidateBytes]].map(([version, bytes]) => [version, { name, version, dist: { tarball: `${upstream}@s/pkg/-/pkg-${version}.tgz`, integrity: sri(bytes) } }])),
+    time: { '1.0.0': '2026-01-01T00:00:00.000Z', '2.0.0': '2026-01-02T00:00:00.000Z' },
+  }
+  const upstreamFetch = async (url) => {
+    const path = url.slice(upstream.length)
+    if (path.toLowerCase() === '@s%2fpkg') return new Response(JSON.stringify(upstreamPackument), { status: 200, headers: { 'content-type': 'application/json' } })
+    if (path === '@s/pkg/-/pkg-1.0.0.tgz') return new Response(oldBytes, { status: 200 })
+    if (path === '@s/pkg/-/pkg-2.0.0.tgz') return new Response(registryCandidateBytes, { status: 200 })
+    return new Response('{}', { status: 404 })
+  }
+  for (const upstreamVersions of [false, true]) {
+    const mirror = await startFakeNpmMirror({ upstream, upstreamFetch, localPackages: [{ bytes: localBytes }], upstreamVersions })
+    try {
+      const packument = await (await fetch(`${mirror.registry}@s%2fpkg`)).json()
+      const local = await fetch(`${mirror.registry}@s/pkg/-/pkg-2.0.0.tgz`)
+      const old = await fetch(`${mirror.registry}@s/pkg/-/pkg-1.0.0.tgz`)
+      // 同版號一律是本機那一份(本 commit 的位元組、鏡像簽章),不是上游同版號的那一份
+      assert.equal(packument.versions['2.0.0'].dist.integrity, sri(localBytes))
+      assert.equal(packument.versions['2.0.0'].dist.signatures[0].keyid, mirror.signingKey.keyid)
+      assert.ok(Buffer.from(await local.arrayBuffer()).equals(localBytes))
+      if (upstreamVersions) {
+        assert.deepEqual(Object.keys(packument.versions).sort(), ['1.0.0', '2.0.0'])
+        assert.equal(packument.versions['1.0.0'].dist.tarball, `${mirror.registry}@s/pkg/-/pkg-1.0.0.tgz`, '上游版本的 tarball 網址改寫成鏡像')
+        assert.equal(old.status, 200)
+        assert.ok(Buffer.from(await old.arrayBuffer()).equals(oldBytes))
+      } else {
+        assert.deepEqual(Object.keys(packument.versions), ['2.0.0'], '預設:本機套件只看得到本機版本(全新專案那一段不變)')
+        assert.equal(old.status, 404)
+      }
+    } finally {
+      await mirror.close()
+    }
+  }
+})

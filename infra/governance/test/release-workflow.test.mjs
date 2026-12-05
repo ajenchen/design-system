@@ -434,6 +434,55 @@ test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未
   assert.throws(() => verifier.withoutDispositionRows(libText, [{ source: 9, url: 'https://github.com/advisories/GHSA-none' }]), /找不到那一列的寫法/)
 })
 
+test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(--upgrade-dry-run),合併前必跑', async () => {
+  const verifier = await import('../../../scripts/verify-fresh-consumer-from-packed-release.mjs')
+  // base = npm 上比候選舊的最新一版(升級逐版);候選已在 npm 上(main 發布後重跑)也只取更舊的那一版
+  const published = JSON.stringify(['0.1.0-beta.96', '0.1.0-beta.158', '0.1.0-beta.159', '0.1.0-beta.160'])
+  assert.equal(verifier.previousPublishedVersion(published, '0.1.0-beta.160'), '0.1.0-beta.159')
+  assert.equal(verifier.previousPublishedVersion(published, '0.1.0-beta.161'), '0.1.0-beta.160')
+  assert.equal(verifier.previousPublishedVersion(JSON.stringify(['0.1.0-beta.9', '0.1.0-beta.10']), '0.1.0-beta.11'), '0.1.0-beta.10', '預發布號逐段比數字,不是字串比')
+  assert.equal(verifier.previousPublishedVersion(JSON.stringify(['0.1.0-beta.160']), '0.1.0-beta.160'), null, '沒有更舊的 = 沒有 base(呼叫端以儀器失效報)')
+  assert.equal(verifier.previousPublishedVersion('"0.1.0-beta.1"', '0.1.0-beta.2'), '0.1.0-beta.1', 'npm view 只有一版時輸出字串')
+  assert.equal(verifier.previousPublishedVersion('not json', '0.1.0-beta.2'), null)
+  // 結論必須證明裝進去的是本 commit 打包的位元組:integrity 是 npm 上同版號那一份(或任何別的位元組)= 不算數
+  const packed = [
+    { name: '@qijenchen/design-system', version: '0.1.0-beta.160', integrity: 'sha512-packedDS' },
+    { name: '@qijenchen/storybook-config', version: '0.1.0-beta.160', integrity: 'sha512-packedSB' },
+    { name: '@qijenchen/governance', version: '0.1.0-beta.160', integrity: 'sha512-packedGOV' },
+  ]
+  const result = {
+    dryRun: 'dependency-audit',
+    version: '0.1.0-beta.160',
+    packages: [
+      { name: '@qijenchen/design-system', version: '0.1.0-beta.160', integrity: 'sha512-packedDS' },
+      { name: '@qijenchen/storybook-config', version: '0.1.0-beta.160', integrity: 'sha512-packedSB' },
+    ],
+  }
+  const context = { candidate: '0.1.0-beta.160', packed }
+  assert.deepEqual(verifier.upgradeDryRunProblems(result, context), [])
+  const registryBytes = { ...result, packages: [{ ...result.packages[0], integrity: 'sha512-registryDS' }, result.packages[1]] }
+  assert.match(verifier.upgradeDryRunProblems(registryBytes, context).join('\n'), /@qijenchen\/design-system.*不是本 commit 打包的位元組/)
+  assert.match(verifier.upgradeDryRunProblems({ ...result, dryRun: undefined }, context).join('\n'), /沒有停在差集那一步/)
+  assert.match(verifier.upgradeDryRunProblems({ ...result, version: '0.1.0-beta.159' }, context).join('\n'), /目標版號/)
+  assert.match(verifier.upgradeDryRunProblems({ ...result, packages: [result.packages[0]] }, context).join('\n'), /沒有 @qijenchen\/storybook-config/)
+  assert.deepEqual(verifier.upgradeDryRunProblems(null, context), ['升級 dry-run 沒有回傳結論'])
+
+  // 誰呼叫它:合併前必過的 verify-fresh-consumer job(接在 verify fan-in)跑 --upgrade-dry-run,且兩支的結束碼都算數
+  const ci = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8')
+  const job = ci.slice(ci.indexOf('\n  verify-fresh-consumer:\n'), ci.indexOf('\n  hooks-linux:\n'))
+  assert.match(job, /node scripts\/verify-fresh-consumer-from-packed-release\.mjs --upgrade-dry-run --tls-dir="\$tls" \|\| upgrade=\$\?/)
+  assert.match(job, /\[ "\$fresh" -eq 0 \] && \[ "\$upgrade" -eq 0 \]/)
+
+  // 交易本身停在哪:差集裁決與鎖檔精確安裝之後、出處驗證之前;正式升級(sync-all)從不帶這個參數
+  const transaction = readFileSync(resolve(ROOT, 'scripts/verify-upgrade-evidence.mjs'), 'utf8')
+  const differential = transaction.indexOf('assertNoIntroducedAuditFindings(diffAuditFindings(baseVulnerabilityAudit.findings, candidateVulnerabilityAudit.findings')
+  const exactPackages = transaction.indexOf('const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy, registryPolicy)', differential)
+  const stop = transaction.indexOf('if (stopAfterDependencyAudit) {', exactPackages)
+  const provenance = transaction.indexOf('const provenance = await verifyUpgradeProvenance({', exactPackages)
+  assert.ok(differential > 0 && differential < exactPackages && exactPackages < stop && stop < provenance, 'dry-run 必須在差集與鎖檔精確安裝之後、出處驗證之前返回')
+  assert.doesNotMatch(readFileSync(resolve(ROOT, 'scripts/sync-all.mjs'), 'utf8'), /stopAfterDependencyAudit/, '正式升級不得走 dry-run')
+})
+
 test('R100:版號沒升在合併前(pr-checks)就擋,與 release-self-audit 共用同一支判定', () => {
   // 2026-11-28 錨:PR #176(beta.152 內容)合併後 main CI 綠,release:auto 到 publish 才判 stale-version ——
   // package.json 仍是 0.1.0-beta.151(= 已發布的 tag)。pr-checks / merge 都沒擋,多開 PR #178 升版號,152 晚約一小時。

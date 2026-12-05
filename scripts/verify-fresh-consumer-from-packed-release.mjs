@@ -12,10 +12,23 @@
  *       --published=<版號>(發布後;--latest-published = npm 上最新發布的那一版(latest / beta 通道較新者)):同一段改從 npm registry 的 exact 版號建,
  *       對照組 (e) 網址改 http:// → GOV-NPM-REGISTRY-001、(f) 拿掉那一版消費端副本裡現在放行的豁免列(exposure-0 與還沒到期的
  *       accepted-risk)→ 依賴檢查擋、指名的 not-in-allowlist 全在拿掉的列裡;任一沒紅 = exit 1。npm 上一直讀不到那一版(複寫傳播)= exit 3,與「裝了但壞」分開。
+ *       --upgrade-dry-run(發布前的下游「升級」實證,BL-197):npm 上比候選舊的最新一版建出的專案 = protected base,
+ *       升級交易本身(verify-upgrade-evidence.mjs reconstructExpectedUpgrade,stopAfterDependencyAudit)升到本 commit 打包的候選,
+ *       跑到弱點差集為止;對照組 (g) 候選的 package.json 多一個有弱點的相依(暫存副本重打)→ GOV-UPGRADE-DEPENDENCY-001 指名它,沒紅 = exit 1。
  *   綠: 沒弄壞時主流程全過、四個對照組照預期紅、worktree 回到乾淨;鎖檔與打包位元組固定,重跑結果相同
  *       (上游 registry 暫時缺套件時 npm 原文照印、紅在安裝那一步,不會被讀成通過)。
  *       --published:三個套件那一版在 npm 讀得到(有上限的重試等傳播)、鎖檔兩個 @qijenchen 套件的 integrity = registry 公布的值、
  *       setup:all 與 build 通過、兩個對照組照預期紅。
+ *       --upgrade-dry-run:base 鎖檔的兩個 @qijenchen 套件是 npm 上那一版(經鏡像轉送);升級交易重建的鎖檔裡兩個套件的 integrity
+ *       = 本 commit 打包的位元組(鏡像紀錄:候選由本機送出、base 由上游轉送);差集沒有新引入;對照組 (g) 照預期紅。
+ *
+ * 升級 dry-run 模式(2026-12-06,BL-197「發版前的下游升級實證改用本 commit 打包的候選」):
+ *   以前發布前的升級實證只有 scripts/test-verify-upgrade-evidence.mjs(稽核 JSON 夾具,不裝任何套件)與夜間的
+ *   scripts/test-sync-all-transaction.mjs(假 npm 現做的套件);真的「上一版專案 → 這次的候選」只在發布後第 5 步的範本 PR 才第一次發生。
+ *   這個模式把同一段搬到合併前:base 用 npm 上的上一版建(= 下游現在的樣子),候選用本 commit 的打包位元組(同一個鏡像,
+ *   upstreamVersions 讓同名套件的舊版照樣轉送)。跑的是本 commit 的交易程式:上一版(≤ 0.1.0-beta.159)的交易把 registry 寫死官方
+ *  (v0.1.0-beta.159 scripts/verify-upgrade-evidence.mjs `--registry=${NPM_REGISTRY}`),指不到發布前的候選。
+ *   停在差集:之後的出處驗證(GitHub Release BOM、npm SLSA attestation)要已發布才有,發布後由第 5 步的真升級驗。
  *
  * 為何存在(user 2026-12-03:「要確保 npm package 也能正常建置等價環境」):tar 新公告讓下游 setup:all 紅,DS 的 CI 卻全綠 ——
  * 發布前沒有任何一道真的「打包 → 全新專案 → 真 npm 安裝 → setup:all(含依賴安全檢查)→ build」。
@@ -51,7 +64,7 @@
  *     每 30 秒重試到 --propagation-timeout-minutes(預設 20)。期限到仍讀不到 = exit 3「還沒傳播到」;讀得到之後任何一步失敗 = exit 1「裝了但壞」。
  *     參照:@octorelease/npm 發布後驗新版裝得起來、Flavio Copes「publish 成功不是最終證明,從 npm 全新安裝才是」(建議 CI 重試)。
  *
- * 用法:node scripts/verify-fresh-consumer-from-packed-release.mjs --tls-dir=<含 ca.pem / leaf.pem / leaf.key> [--keep]
+ * 用法:node scripts/verify-fresh-consumer-from-packed-release.mjs --tls-dir=<含 ca.pem / leaf.pem / leaf.key> [--upgrade-dry-run] [--keep]
  *       node scripts/verify-fresh-consumer-from-packed-release.mjs (--published=<exact 版號> | --latest-published) [--propagation-timeout-minutes=N] [--keep]
  *       node scripts/verify-fresh-consumer-from-packed-release.mjs --print-latest-published
  */
@@ -93,10 +106,11 @@ const tail = (text, lines = 60) => String(text || '').split('\n').slice(-lines).
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
 
 function parseArgs(argv) {
-  const options = { tlsDir: null, keep: false, published: null, latestPublished: false, printLatestPublished: false, propagationMinutes: 20 }
+  const options = { tlsDir: null, keep: false, published: null, latestPublished: false, printLatestPublished: false, propagationMinutes: 20, upgradeDryRun: false }
   for (const arg of argv) {
     if (arg.startsWith('--tls-dir=')) options.tlsDir = resolve(arg.slice('--tls-dir='.length))
     else if (arg === '--keep') options.keep = true
+    else if (arg === '--upgrade-dry-run') options.upgradeDryRun = true
     else if (arg.startsWith('--published=')) options.published = arg.slice('--published='.length)
     else if (arg === '--latest-published') options.latestPublished = true
     else if (arg === '--print-latest-published') options.printLatestPublished = true
@@ -105,6 +119,7 @@ function parseArgs(argv) {
   }
   if (options.printLatestPublished) return options
   if (options.published !== null || options.latestPublished) {
+    if (options.upgradeDryRun) instrument('--upgrade-dry-run 驗的是本 commit 打包的候選,不能與 --published / --latest-published 併用')
     if (options.published !== null && options.latestPublished) instrument('--published 與 --latest-published 只能擇一')
     if (options.published !== null && !EXACT_VERSION.test(options.published)) instrument(`--published 要 exact 版號(例 0.1.0-beta.160),實際:${options.published}`)
     if (!Number.isInteger(options.propagationMinutes) || options.propagationMinutes < 1 || options.propagationMinutes > 60) instrument('--propagation-timeout-minutes 要 1–60 的整數')
@@ -528,6 +543,206 @@ async function mainPublished(options) {
   return version
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 升級 dry-run 模式(BL-197):npm 上的上一版專案 → 升到本 commit 打包的候選 → 升級交易的弱點差集
+// ─────────────────────────────────────────────────────────────────────────────
+
+const UPGRADE_DRY_RUN_MARKER = 'UPGRADE-DRY-RUN-RESULT '
+const UPGRADE_TRANSACTION_MODULE = join(REPO_ROOT, 'scripts/verify-upgrade-evidence.mjs')
+// 對照組 (g):候選的 design-system package.json(會出貨的檔)多一個已知有弱點的相依 —— registry 上沒有這一份位元組。
+// 差集必須擋(GOV-UPGRADE-DEPENDENCY-001)並指名它;dry-run 若裝的不是本 commit 打包的候選,就看不到這個差異。
+// minimist 0.0.8:GHSA-xvch-5gv4-984h(critical,<0.2.4)、GHSA-vh95-rmgr-6w4m(<0.2.1);沒有相依、--ignore-scripts 安裝。
+export const UPGRADE_CONTROL_DEPENDENCY = Object.freeze({ name: 'minimist', version: '0.0.8' })
+
+/** 純函式:npm 上比候選舊的最新那一版(升級逐版,base 就是它);`versions` 是 `npm view <pkg> versions --json` 的輸出。沒有 = null。 */
+export function previousPublishedVersion(versionsJson, candidate) {
+  let versions
+  try { versions = JSON.parse(versionsJson) } catch { return null }
+  if (typeof versions === 'string') versions = [versions]
+  if (!Array.isArray(versions) || !EXACT_VERSION.test(candidate)) return null
+  return versions
+    .filter((value) => typeof value === 'string' && EXACT_VERSION.test(value) && compareReleaseVersions(value, candidate) < 0)
+    .sort(compareReleaseVersions)
+    .at(-1) ?? null
+}
+
+/**
+ * 純函式:dry-run 的結論必須是「本 commit 打包的候選」被裝進去、差集跑完沒有新引入。回 [問題字串]。
+ * result = reconstructExpectedUpgrade({ stopAfterDependencyAudit: true }) 的回傳;packed = 打包的三個套件。
+ */
+export function upgradeDryRunProblems(result, { candidate, packed }) {
+  if (!result || typeof result !== 'object') return ['升級 dry-run 沒有回傳結論']
+  const problems = []
+  if (result.dryRun !== 'dependency-audit') problems.push(`升級 dry-run 沒有停在差集那一步(dryRun=${JSON.stringify(result.dryRun)})`)
+  if (result.version !== candidate) problems.push(`升級 dry-run 的目標版號 ${result.version} ≠ 候選 ${candidate}`)
+  for (const name of REQUIRED_CONSUMER_PACKAGES) {
+    const installed = (result.packages || []).find((item) => item?.name === name)
+    const expected = packed.find((item) => item.name === name)
+    if (!installed) problems.push(`升級 dry-run 的重建鎖檔沒有 ${name}`)
+    else if (!expected) problems.push(`打包結果沒有 ${name}`)
+    else if (installed.version !== expected.version || installed.integrity !== expected.integrity) {
+      problems.push(`升級 dry-run 裝進去的 ${name}@${installed.version}(${installed.integrity})不是本 commit 打包的位元組(${expected.integrity})`)
+    }
+  }
+  return problems
+}
+
+function baseLockAssertions(consumer, registry, baseVersion) {
+  const lock = JSON.parse(readFileSync(join(consumer, 'package-lock.json'), 'utf8'))
+  for (const name of REQUIRED_CONSUMER_PACKAGES) {
+    const entry = lock.packages?.[`node_modules/${name}`]
+    if (entry?.version !== baseVersion) fail(`base 專案鎖檔 ${name} 版號 ${entry?.version} ≠ npm 上的上一版 ${baseVersion}`)
+    else if (!String(entry.resolved || '').startsWith(registry)) fail(`base 專案鎖檔 ${name} resolved ${entry.resolved} 不在 ${registry} 底下`)
+  }
+  const outside = Object.values(lock.packages || {}).filter((entry) => entry?.link !== true && typeof entry?.resolved === 'string' && !entry.resolved.startsWith(registry))
+  if (outside.length) fail(`base 專案鎖檔有 ${outside.length} 筆 resolved 不在 ${registry} 底下`)
+}
+
+/** 在子行程跑升級交易本身(scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade)到差集為止。 */
+function runUpgradeDryRun(label, { consumer, baseSha, candidate, env, logDir }) {
+  const driver = [
+    'const [repository, expectedBaseSha, expectedVersion, moduleUrl] = process.argv.slice(1)',
+    'const { reconstructExpectedUpgrade } = await import(moduleUrl)',
+    'const result = await reconstructExpectedUpgrade({ repository, expectedBaseSha, expectedVersion, stopAfterDependencyAudit: true })',
+    `console.log(${JSON.stringify(UPGRADE_DRY_RUN_MARKER)} + JSON.stringify(result))`,
+  ].join('\n')
+  const step = run(label, process.execPath, ['--input-type=module', '-e', driver, '--', consumer, baseSha, candidate, pathToFileURL(UPGRADE_TRANSACTION_MODULE).href], { cwd: consumer, env, timeoutMs: 25 * MINUTE, logDir })
+  const line = step.stdout.split('\n').find((text) => text.startsWith(UPGRADE_DRY_RUN_MARKER))
+  let result = null
+  if (line) {
+    try { result = JSON.parse(line.slice(UPGRADE_DRY_RUN_MARKER.length)) } catch { result = null }
+  }
+  return { ...step, result }
+}
+
+async function mainUpgradeDryRun(options) {
+  if (!lstatSync(NPM_CLI, { throwIfNoEntry: false })?.isFile()) instrument('node_modules/npm 不在:先跑 npm run setup:dependencies')
+  const scratch = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'upgrade-dry-run-')))
+  const packDir = join(scratch, 'pack')
+  const basePackDir = join(scratch, 'base-pack')
+  const extractDir = join(scratch, 'extract')
+  const controlDir = join(scratch, 'control-g')
+  const controlPackDir = join(scratch, 'control-g-pack')
+  const logDir = join(scratch, 'logs')
+  const consumer = join(scratch, 'consumer')
+  for (const dir of [packDir, basePackDir, extractDir, controlDir, controlPackDir, logDir]) mkdirSync(dir)
+  console.log(`暫存資料夾:${scratch}`)
+  const caPath = join(options.tlsDir, 'ca.pem')
+  const noProxy = ['127.0.0.1', 'localhost', process.env.NO_PROXY || process.env.no_proxy].filter(Boolean).join(',')
+  const consumerEnv = {
+    ...Object.fromEntries(Object.entries({ ...process.env, NO_PROXY: noProxy, no_proxy: noProxy }).filter(([key]) => !/^npm_config_/i.test(key))),
+    npm_config_cache: join(scratch, 'npm-cache'),
+  }
+  // 使用者自己跑的 npm(建 base 專案的鎖檔)信任公司 CA 的常見設定;升級交易不給,它只能經主機系統憑證庫信任鏡像(與 setup:all 同一條)。
+  const plainNpmEnv = { ...consumerEnv, NODE_EXTRA_CA_CERTS: caPath }
+
+  // 1. 候選 = 本 commit 用 release 同一打包方式打出的三個套件(與綠面同一支 packReleaseTrain)
+  const packed = packReleaseTrain(packDir, logDir, consumerEnv)
+  const candidate = packed.find((item) => item.name === '@qijenchen/design-system').version
+  console.log(`· 候選(本 commit 打包):${packed.map((item) => `${item.name}@${item.version}`).join(' / ')}`)
+
+  // 2. base = npm 上比候選舊的最新那一版(升級逐版;BL-209)
+  const versions = npmRead('npm view versions', ['view', '@qijenchen/design-system', 'versions', '--json'], consumerEnv, logDir)
+  if (versions.status !== 0) instrument(`讀不到 @qijenchen/design-system 的已發布版本:\n${tail(versions.output, 12)}`)
+  const baseVersion = previousPublishedVersion(versions.stdout, candidate)
+  if (!baseVersion) instrument(`npm 上沒有比候選 ${candidate} 舊的 @qijenchen/design-system 版本 —— 沒有可以升級的 base`)
+  console.log(`· base:npm 上的 @qijenchen/design-system@${baseVersion}(下游現在裝的那一版)`)
+
+  // 3. 本機鏡像:本 commit 的三個套件由鏡像自己供應;同名套件的其他版本(base 那一版)與其餘套件轉送 registry.npmjs.org
+  const mirrorOptions = {
+    tls: { keyPath: join(options.tlsDir, 'leaf.key'), certPath: join(options.tlsDir, 'leaf.pem') },
+    localTarballs: packed.map((item) => item.path),
+    upstreamVersions: true,
+  }
+  const mirrorEnv = { ...process.env, NODE_USE_ENV_PROXY: '1' }
+  let mirror = await spawnFakeNpmMirror(mirrorOptions, { workDir: scratch, env: mirrorEnv })
+  const port = Number(new URL(mirror.origin).port)
+  console.log(`· 本機鏡像:${mirror.registry}`)
+  try {
+    // 4. base 專案:npm 上那一版附的 qijenchen-ds-init 建出來(= 下游照 README 建的專案),鎖檔經鏡像產生,提交 = protected base
+    const basePack = run('npm pack base design-system', process.execPath, ['--', NPM_CLI, 'pack', `@qijenchen/design-system@${baseVersion}`, '--pack-destination', basePackDir, '--json', `--registry=${OFFICIAL_REGISTRY}`], { cwd: scratch, env: consumerEnv, logDir })
+    if (!requireSuccess(basePack, `npm pack @qijenchen/design-system@${baseVersion}`)) return
+    const baseTarballs = readdirSync(basePackDir).filter((name) => name.endsWith('.tgz'))
+    if (baseTarballs.length !== 1) instrument(`npm pack base 應恰好產出一個 tgz,實際 ${baseTarballs.length} 個`)
+    try {
+      extractNpmTarball(readFileSync(join(basePackDir, baseTarballs[0])), extractDir)
+    } catch (error) {
+      instrument(`解不開 ${baseTarballs[0]}:${error.message}`)
+    }
+    const cliInit = join(extractDir, 'package', 'cli-init.mjs')
+    if (!lstatSync(cliInit, { throwIfNoEntry: false })?.isFile()) instrument(`npm 上的 ${baseVersion} 沒有 cli-init.mjs(qijenchen-ds-init)`)
+    const init = run('base qijenchen-ds-init', process.execPath, ['--', cliInit, consumer], { cwd: scratch, env: plainNpmEnv, logDir })
+    if (!requireSuccess(init, `npm 上 ${baseVersion} 的 qijenchen-ds-init`)) return
+    writeFileSync(join(consumer, REGISTRY_CONFIG), `${JSON.stringify({ schemaVersion: 1, registry: mirror.registry }, null, 2)}\n`)
+    if (!requireSuccess(run('git init', 'git', ['init', '-q'], { cwd: consumer, env: consumerEnv, logDir }), 'git init')) return
+    const lockStep = run('base npm install --package-lock-only', process.execPath, ['--', NPM_CLI, 'install', '--package-lock-only', '--no-audit', '--no-fund', `--registry=${mirror.registry}`], { cwd: consumer, env: plainNpmEnv, timeoutMs: 15 * MINUTE, logDir })
+    if (!requireSuccess(lockStep, 'base 專案 npm install --package-lock-only(經鏡像)')) return
+    baseLockAssertions(consumer, mirror.registry, baseVersion)
+    if (failures.length) return
+    const gitIdentity = ['-c', 'user.name=upgrade-dry-run', '-c', 'user.email=upgrade-dry-run@invalid', '-c', 'commit.gpgsign=false']
+    if (!requireSuccess(run('git add', 'git', ['add', '-A'], { cwd: consumer, env: consumerEnv, logDir }), 'git add')) return
+    if (!requireSuccess(run('git commit', 'git', [...gitIdentity, 'commit', '-q', '-m', `protected base: npm ${baseVersion}`], { cwd: consumer, env: consumerEnv, logDir }), 'git commit')) return
+    const head = run('git rev-parse HEAD', 'git', ['rev-parse', 'HEAD'], { cwd: consumer, env: consumerEnv, logDir })
+    const baseSha = head.stdout.trim()
+    if (head.status !== 0 || !/^[0-9a-f]{40}$/.test(baseSha)) instrument(`讀不到 base 專案的 commit:${head.output}`)
+    console.log(`· base 專案:${baseVersion},鎖檔經鏡像,protected base ${baseSha.slice(0, 12)}`)
+
+    // 5. 綠面:升級交易本身(sync-all --apply 呼叫的 reconstructExpectedUpgrade)在拋棄式副本裡升到候選,跑到弱點差集為止
+    const green = runUpgradeDryRun('upgrade dry-run', { consumer, baseSha, candidate, env: consumerEnv, logDir })
+    if (!requireSuccess(green, `升級 dry-run(${baseVersion} → 本 commit 打包的 ${candidate}:鎖定安裝 + 範本釘版遷移 + 修補層 + 簽章 + 弱點差集)`)) return
+    const problems = upgradeDryRunProblems(green.result, { candidate, packed })
+    for (const problem of problems) fail(problem)
+    if (problems.length) return
+    const served = (predicate) => mirror.requests().some((record) => record.status === 200 && record.method === 'GET' && predicate(record))
+    const candidateFile = `/@qijenchen/design-system/-/design-system-${candidate}.tgz`
+    const baseFile = `/@qijenchen/design-system/-/design-system-${baseVersion}.tgz`
+    if (!served((record) => decodeURIComponent(record.path) === candidateFile && record.local === true)) fail(`鏡像沒有從本機送出 ${candidateFile}(升級沒有拿到本 commit 打包的候選)`)
+    if (!served((record) => decodeURIComponent(record.path) === baseFile && record.local !== true)) fail(`鏡像沒有轉送 ${baseFile}(base 不是 npm 上的那一版)`)
+    if (failures.length) return
+    const pins = green.result.securityPinChanges || []
+    console.log(`✓ 綠面:${baseVersion} → ${candidate}(本 commit 打包,integrity 相符)的升級交易跑完弱點差集沒有新引入(base ${green.result.baseFindings} 筆 / 候選 ${green.result.candidateFindings} 筆;範本釘版遷移 ${pins.length} 項${pins.length ? `:${pins.map((change) => `${change.field}.${change.key}`).join('、')}` : ''})`)
+
+    // 6. 對照組 (g):候選的 design-system package.json 多一個有弱點的相依(只在暫存副本、同一個打包方式重打),同網址換成這一份 →
+    //    差集必須擋且指名它。裝的若是 npm 上的舊版或別的近似物,這個差異看不到。
+    try {
+      extractNpmTarball(readFileSync(packed.find((item) => item.name === '@qijenchen/design-system').path), controlDir)
+    } catch (error) {
+      instrument(`對照組 (g) 解不開本 commit 打包的 design-system:${error.message}`)
+    }
+    const controlManifestPath = join(controlDir, 'package', 'package.json')
+    const controlManifest = JSON.parse(readFileSync(controlManifestPath, 'utf8'))
+    if (controlManifest.dependencies?.[UPGRADE_CONTROL_DEPENDENCY.name] !== undefined) instrument(`對照組 (g) 做不出來:候選已經直接依賴 ${UPGRADE_CONTROL_DEPENDENCY.name}(換一個對照相依)`)
+    controlManifest.dependencies = { ...(controlManifest.dependencies || {}), [UPGRADE_CONTROL_DEPENDENCY.name]: UPGRADE_CONTROL_DEPENDENCY.version }
+    writeFileSync(controlManifestPath, `${JSON.stringify(controlManifest, null, 2)}\n`)
+    const controlPack = run('pack control-g design-system', process.execPath, ['--', NPM_CLI, 'pack', join(controlDir, 'package'), '--pack-destination', controlPackDir, '--json', '--ignore-scripts'], { cwd: scratch, env: consumerEnv, logDir })
+    if (controlPack.status !== 0) instrument(`對照組 (g) 重新打包失敗:\n${tail(controlPack.output, 20)}`)
+    const controlTarballs = readdirSync(controlPackDir).filter((name) => name.endsWith('.tgz'))
+    if (controlTarballs.length !== 1) instrument(`對照組 (g) 重新打包應恰好產出一個 tgz,實際 ${controlTarballs.length} 個`)
+    const controlPath = join(controlPackDir, controlTarballs[0])
+    const controlIntegrity = sha512(readFileSync(controlPath))
+    if (controlIntegrity === packed.find((item) => item.name === '@qijenchen/design-system').integrity) instrument('對照組 (g) 重打的位元組與本 commit 打包的相同 —— 沒有造出差異')
+    await mirror.stop()
+    mirror = await spawnFakeNpmMirror({
+      ...mirrorOptions,
+      port,
+      localTarballs: [controlPath, ...packed.filter((item) => item.name !== '@qijenchen/design-system').map((item) => item.path)],
+    }, { workDir: scratch, env: mirrorEnv })
+    const control = runUpgradeDryRun('control-g-vulnerable-dependency', { consumer, baseSha, candidate, env: consumerEnv, logDir })
+    if (control.status === 0) fail(`對照組 (g) 候選多一個 ${UPGRADE_CONTROL_DEPENDENCY.name}@${UPGRADE_CONTROL_DEPENDENCY.version} 應該紅卻綠了 —— 升級 dry-run 看不到候選的內容`)
+    else if (!control.output.includes('GOV-UPGRADE-DEPENDENCY-001') || !control.output.includes(UPGRADE_CONTROL_DEPENDENCY.name)) {
+      fail(`對照組 (g) 紅了,但沒有以 GOV-UPGRADE-DEPENDENCY-001 指名 ${UPGRADE_CONTROL_DEPENDENCY.name}:\n${tail(control.output, 30)}`)
+    } else console.log(`✓ 對照組 (g) 候選的 package.json 多一個 ${UPGRADE_CONTROL_DEPENDENCY.name}@${UPGRADE_CONTROL_DEPENDENCY.version}:照預期紅,GOV-UPGRADE-DEPENDENCY-001 指名 ${UPGRADE_CONTROL_DEPENDENCY.name}`)
+    const controlFile = `/@qijenchen/design-system/-/design-system-${candidate}.tgz`
+    if (!mirror.requests().some((record) => record.status === 200 && record.method === 'GET' && record.local === true && decodeURIComponent(record.path) === controlFile)) {
+      instrument('對照組 (g) 的鏡像紀錄沒有送出重打的候選 —— 量不到就不能說擋下了')
+    }
+    assertCleanWorktree(consumer, '升級 dry-run 與對照組')
+  } finally {
+    await mirror.stop()
+    if (options.keep || failures.length) console.log(`暫存資料夾保留在 ${scratch}(logs/ 有每一步的完整輸出)`)
+  }
+}
+
 /** GitHub Actions 讀得到的結論(workflow 依它分「還沒傳播到 / 裝了但壞 / 儀器失效」;本機沒有這兩個環境變數就不寫)。 */
 function reportOutcome(outcome, message) {
   if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `outcome=${outcome}\nversion=${publishedTarget ?? ''}\n`, { flag: 'a' })
@@ -549,8 +764,8 @@ if (isMain) {
       }
       process.exit(0)
     }
-    mode = options.published !== null || options.latestPublished ? 'published' : 'packed'
-    await (mode === 'published' ? mainPublished(options) : mainPacked(options))
+    mode = options.published !== null || options.latestPublished ? 'published' : options.upgradeDryRun ? 'upgrade' : 'packed'
+    await (mode === 'published' ? mainPublished(options) : mode === 'upgrade' ? mainUpgradeDryRun(options) : mainPacked(options))
     const version = publishedTarget
     if (failures.length) {
       const message = mode === 'published'
@@ -562,7 +777,9 @@ if (isMain) {
     }
     const passMessage = mode === 'published'
       ? `npm 上的 ${version} 在空資料夾建全新專案 —— npm 安裝、setup:all(含簽章與弱點檢查)、build 全通過,兩個對照組都照預期紅`
-      : '本 commit 打包的三個套件經本機鏡像建全新專案 —— npm 安裝、setup:all(含簽章與弱點檢查)、build 全通過,四個對照組都照預期紅'
+      : mode === 'upgrade'
+        ? 'npm 上的上一版專案升到本 commit 打包的候選 —— 升級交易的鎖定安裝、範本釘版遷移、修補層、簽章與弱點差集全通過,對照組 (g) 照預期紅'
+        : '本 commit 打包的三個套件經本機鏡像建全新專案 —— npm 安裝、setup:all(含簽章與弱點檢查)、build 全通過,四個對照組都照預期紅'
     console.log(`✅ PASS:${passMessage}`)
     if (mode === 'published') reportOutcome('pass', passMessage)
   } catch (error) {

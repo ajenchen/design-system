@@ -711,7 +711,10 @@ export async function reconstructExpectedUpgrade({
   releaseLookup = undefined,
   captureMaterialized = undefined,
   runtimeFactory = prepareVerifiedExactNpmRuntime,
+  stopAfterDependencyAudit = false,
 }) {
+  invariant(typeof stopAfterDependencyAudit === 'boolean', 'stopAfterDependencyAudit must be a boolean')
+  invariant(!(stopAfterDependencyAudit && captureMaterialized !== undefined), 'a dependency-audit dry run never materializes a candidate')
   const repo = canonicalRepositoryRoot(repository)
   assertNoRootNpmShrinkwrap(repo, { errorPrefix: 'GOV-UPGRADE-LOCK-001' })
   assertProtectedBase(repo, expectedBaseSha)
@@ -846,6 +849,19 @@ export async function reconstructExpectedUpgrade({
       baseLabel: 'the consumer protected base',
     })
     const packages = exactInstalledUpgradePackages(sandbox, expectedVersion, trustPolicy, registryPolicy)
+    // BL-197 發版前的升級 dry-run(scripts/verify-fresh-consumer-from-packed-release.mjs --upgrade-dry-run)停在這裡:
+    // 差集已裁決(introduced 一律在上一行之前擋下)、候選是鎖檔精確安裝的那一份(packages 帶 integrity,呼叫端比對本 commit 打包的位元組)。
+    // 之後的出處驗證要已發布的 GitHub Release 與 npm attestation,發版前不可能有,所以 dry-run 不往下走、也不產生任何可套用的證據。
+    if (stopAfterDependencyAudit) {
+      return Object.freeze({
+        dryRun: 'dependency-audit',
+        version: expectedVersion,
+        packages: Object.freeze(packages.map((item) => Object.freeze({ ...item }))),
+        securityPinChanges: Object.freeze(securityPins.changes.map((change) => Object.freeze({ ...change }))),
+        baseFindings: baseVulnerabilityAudit.findings.size,
+        candidateFindings: candidateVulnerabilityAudit.findings.size,
+      })
+    }
     const provenance = await verifyUpgradeProvenance({
       auditReport,
       packages,
