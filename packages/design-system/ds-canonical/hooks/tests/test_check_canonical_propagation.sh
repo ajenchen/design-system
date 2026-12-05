@@ -143,37 +143,132 @@ expect_exit "E.2.4 no L3 import → silent" 0 ""
 
 echo ""
 echo "=== E.3 spec-impl default alignment ==="
+# 2026-12-06 收窄(D6-B02):只判「這次改到的句子用反引號寫出 `prop` 與預設值,而同資料夾 tsx 對同名 prop 的預設是另一個值」→ 擋;
+# 判定住 lib/spec-default-alignment.mjs。收窄前只要出現「預設」就提醒(exit 0 + context),104 份 spec 有 101 份命中。
+# 每組兩面:違規情境(收窄前提醒、收窄後擋)/ 只提到「預設」但與程式一致或無從比較(收窄前提醒、收窄後不出聲)。
+E3_DIR=$(mktemp -d)
+[ -n "${E3_DIR:-}" ] && [ -d "$E3_DIR" ] || { echo "❌ mktemp -d failed;E.3 fixture unavailable" >&2; exit 1; }
+trap 'rm -rf "$E3_DIR"' EXIT
+mkdir -p "$E3_DIR/components/Foo"
+cat > "$E3_DIR/components/Foo/foo.tsx" <<'E3_TSX'
+import { cva } from 'class-variance-authority'
+export const fooVariants = cva('foo', {
+  variants: { size: { sm: 'a', md: 'b', lg: 'c' }, tone: { neutral: 'x', brand: 'y' } },
+  defaultVariants: { size: 'sm', tone: 'neutral' },
+})
+export function Foo({ dense = false, label }: { dense?: boolean; label?: string }) {
+  return label ?? 'Untitled'
+}
+E3_TSX
+# 範例 story 不算元件預設(同名參數寫在 story 裡不得被拿來比)
+printf "export const Dense = () => Foo({ dense = true })\n" > "$E3_DIR/components/Foo/foo.stories.tsx"
+E3_SPEC="$E3_DIR/components/Foo/foo.spec.md"
 
-# 10. spec.md with 「預設」keyword → governance context
-run_hook "/r/packages/design-system/src/components/Foo/foo.spec.md" '
+run_edit() {
+  local file_path="$1" old="$2" new="$3"
+  STDOUT=$(mktemp); STDERR=$(mktemp)
+  set +e
+  jq -n --arg fp "$file_path" --arg o "$old" --arg n "$new" \
+    '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:$o, new_string:$n}}' \
+    | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
+  EXIT=$?
+  set -e
+  STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
+}
+
+# 10. 錨例那種幾何預設(不是 prop 字面量)→ 收窄後放行(收窄前會提醒;commit 寫明的「放行的真違規」那一類)
+run_hook "$E3_SPEC" '
 ## Width
 預設 = trigger-width(同 popover anchor 寬)
 ' Write
-expect_exit "E.3.1 預設 keyword → governance context" 0 "spec-impl default"
+expect_exit "E.3.1 幾何預設「預設 = trigger-width」(無 prop 字面量)→ silent(收窄後放行)" 0 ""
 
 # 11. spec.md without default keyword → silent
-run_hook "/r/packages/design-system/src/components/Foo/foo.spec.md" '
+run_hook "$E3_SPEC" '
 ## Behavior
 按下 Esc 關閉。
 ' Write
 expect_exit "E.3.2 no default keyword → silent" 0 ""
 
-# 12. spec.md with file-level allowlist → silent
-run_hook "/r/packages/design-system/src/components/Foo/foo.spec.md" '// @spec-impl-allow: spec values are intentionally aspirational
-## Width
-預設 = trigger-width
+# 12. 檔頭豁免(舊寫法 // 與 <!-- --> 都認;正文裡的標記不算)
+run_hook "$E3_SPEC" '// @spec-impl-allow: spec values are intentionally aspirational
+## Size
+`size` 預設 `md`
 ' Write
-expect_exit "E.3.3 spec allowlist → silent" 0 ""
+expect_exit "E.3.3 檔頭 // @spec-impl-allow → silent" 0 ""
+run_hook "$E3_SPEC" '<!-- @spec-impl-allow: 草稿,實作下一包才改 -->
+## Size
+`size` 預設 `md`
+' Write
+expect_exit "E.3.3b 檔頭 <!-- @spec-impl-allow --> → silent" 0 ""
+run_hook "$E3_SPEC" '## Size
+`size` 預設 `md`
+<!-- @spec-impl-allow: 寫在正文不算 -->
+' Write
+expect_exit "E.3.3c 標記寫在正文(不是檔頭)→ 照擋" 2 "spec 預設 ≠ 實作預設"
+
+# 13. 違規對照格(knowledge-prune「Hook 判定收窄」(2)):spec 寫 `size` 預設 `md`、tsx 的 defaultVariants 是 'sm' → 擋
+run_hook "$E3_SPEC" '
+## Size
+`size` 預設 `md`(列表密集時改 sm)
+' Write
+expect_exit "E.3.4 spec \`size\` 預設 \`md\` ≠ tsx defaultVariants sm → BLOCK" 2 "\`size\`:spec 寫預設 \`md\`,tsx 的預設是 \`sm\`"
+run_hook "$E3_SPEC" '
+## Dense
+預設 `dense = true`
+' Write
+expect_exit "E.3.4b 「預設 \`dense = true\`」≠ 解構預設 false → BLOCK" 2 "\`dense\`:spec 寫預設 \`true\`,tsx 的預設是 \`false\`"
+
+# 14. 只提到「預設」、與程式一致 → 不出聲(收窄前會提醒)
+run_hook "$E3_SPEC" '
+## Size
+`size` 預設 `sm`;`tone`(預設 `neutral`);`label` 預設 `Untitled`;預設 `dense = false`
+' Write
+expect_exit "E.3.5 預設值與 tsx 一致(cva / 解構 / ?? 後備)→ silent" 0 ""
+
+# 15. 無從比較或講的不是本元件 → 不出聲
+run_hook "$E3_SPEC" '
+## Size
+Ant 的 `size` 預設 `md`;`size` 原本預設 `md`,改成 sm;`size` 預設 `middle`;`variant` 預設 `primary`
+' Write
+expect_exit "E.3.6 別家 / 歷史 / 不是本 prop 的選項 / tsx 沒有的 prop → silent" 0 ""
+
+# 16. 只看這次改到的行:Edit 的 old_string 已有那一句(這次沒改它)→ 不判;這次新寫的那一句 → 擋
+run_edit "$E3_SPEC" '`size` 預設 `md`
+舊段落' '`size` 預設 `md`
+新段落'
+expect_exit "E.3.7 Edit 沒改到「預設」那一句 → silent" 0 ""
+run_edit "$E3_SPEC" '舊段落' '`size` 預設 `lg`'
+expect_exit "E.3.7b Edit 新寫的「預設」句與 tsx 不一致 → BLOCK" 2 "spec 寫預設 \`lg\`"
+# Write 整檔:磁碟原檔已有的行不算改到(檔案裡早就在的舊句交給稽核,不擋這次寫入)
+printf '## Size\n`size` 預設 `md`\n' > "$E3_SPEC"
+run_hook "$E3_SPEC" '## Size
+`size` 預設 `md`
+## Behavior
+按下 Esc 關閉。
+' Write
+expect_exit "E.3.8 Write 整檔、「預設」那行原檔就有 → silent" 0 ""
+rm -f "$E3_SPEC"
+
+# 17. 量具失效不得讀成「一致」:tsx 解析不了 → integrity 70
+mkdir -p "$E3_DIR/components/Broken"
+printf 'export const x = (\n' > "$E3_DIR/components/Broken/broken.tsx"
+run_hook "$E3_DIR/components/Broken/broken.spec.md" '`size` 預設 `md`' Write
+expect_exit "E.3.9 tsx 解析失敗 → integrity 70" 70 "GOVERNANCE_INTEGRITY:"
 
 echo ""
 echo "=== Output contract ==="
 
 # Quotes/newlines in warning data must remain one safely encoded compact JSON document.
-run_hook '/r/packages/design-system/src/components/Foo/"quoted".spec.md' '
-## "Quoted default"
-預設 = "trigger-width"
-' Write
-expect_exit "O.1 adversarial quotes/newlines → exact encoded context" 0 "spec-impl default"
+# 2026-12-06 起 E.3 不再只提醒;唯一還會出 context 的是 E.1 的既有檔提醒,改用它(檔名與內容都帶引號)。
+O1_FILE="$E3_DIR/components/Foo/\"quoted\".principles.stories.tsx"
+printf 'export const WhenToUse = () => null\n' > "$O1_FILE"
+run_hook "$O1_FILE" '
+const meta = { title: "Design System/Components/Foo/\"設計原則\"" }
+export default meta
+export const ForbiddenPatterns = () => <div />
+' Edit
+expect_exit "O.1 adversarial quotes/newlines → exact encoded context" 0 "E.1 principles canonical warning"
 
 run_raw '{'
 expect_exit "O.2 malformed input → stderr-only integrity failure" 70 "GOVERNANCE_INTEGRITY:"
