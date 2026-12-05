@@ -6446,7 +6446,8 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "②",
-      "status": "open",
+      "status": "done",
+      "doneRef": "0.1.0-beta.160",
       "verifiedAt": "f7f55380a",
       "rootCause": "ci-first-full-run-after-tar-unblock",
       "title": "0.1.0-beta.160 發版前 CI 紅 17 個 job(第一次跑過依賴安裝才露出):DataTable 基準閘六片、overlay nested dismiss 三片、layout spacing (b)、layout body edges (1/4)、overlay story contract、TreeView keyboard、range-latest、Focus and drag invariants (static)、authority candidate without credentials、product film real capture",
@@ -6454,7 +6455,8 @@
       "evidence": [
         "CI run 47499131235(655c235cc):17 failure / 50 success;76c690f4a 同一批(run 47496013765)",
         "清單與 job id:tmp/wip-2026-11-25-backup/notes/b160/ci-76c690f4a-failures.md",
-        "2026-12-05 逐 job 根因(CI run 47501827662 on c8c6ea3b1;本機照 ci.yml 指令重跑):DataTable 基準閘六片 = build-info 的 commit 與 GITHUB_SHA 對不上(d83471e0);Focus and drag invariants (static) = 4 道:看板卡片標題鈕的焦點標註、泳道箭頭沒登記動態消費者、發版說明段名、i18n 鍵清單(40fb0cbe);Interaction (b) 逾時 = test:calendar-toolbar-parts 在同一 job 跑兩次(245 秒),搬到 calendar-month 第 0/3 片、只跑 --selftest;overlay nested dismiss 0–2/5 = data-table-panel-reset-clear 突變錨點沒跟上欄位拖曳搬進 SortableList;overlay story contract = DataTableLabels 重複宣告列搬移的鍵,改 extends RowMoveMenuLabels / RowMoveDialogLabels;layout spacing (b) = 篩選群組韻律量具把透明的直排包層當成一筆;TreeView keyboard(layer-order)= 看板範例的 z 值沒登記在 elevation.spec.md;layout body edges 1/4 = 看板泳道照抄 workspace 的底部 loose 與規則 2 不同 → 登記 pending、列進 160 檢視頁等 user 決定;range-latest = Radix dismissable-layer 1.2.2 在同一下點擊掛上蓋全頁的層時弄丟延後的點外關閉(本機插記錄點實證)→ PopoverContent 補回那一下,版本相依突變 popover-dropped-press-unguarded 兩面對照(1.3.2 紅 A-rename / A-delete、1.1.15 不紅);authority candidate without credentials = 合併前恆紅(advisory、不在 fan-in);product film = 前一輪偶發,最新一輪綠"
+        "2026-12-05 逐 job 根因(CI run 47501827662 on c8c6ea3b1;本機照 ci.yml 指令重跑):DataTable 基準閘六片 = build-info 的 commit 與 GITHUB_SHA 對不上(d83471e0);Focus and drag invariants (static) = 4 道:看板卡片標題鈕的焦點標註、泳道箭頭沒登記動態消費者、發版說明段名、i18n 鍵清單(40fb0cbe);Interaction (b) 逾時 = test:calendar-toolbar-parts 在同一 job 跑兩次(245 秒),搬到 calendar-month 第 0/3 片、只跑 --selftest;overlay nested dismiss 0–2/5 = data-table-panel-reset-clear 突變錨點沒跟上欄位拖曳搬進 SortableList;overlay story contract = DataTableLabels 重複宣告列搬移的鍵,改 extends RowMoveMenuLabels / RowMoveDialogLabels;layout spacing (b) = 篩選群組韻律量具把透明的直排包層當成一筆;TreeView keyboard(layer-order)= 看板範例的 z 值沒登記在 elevation.spec.md;layout body edges 1/4 = 看板泳道照抄 workspace 的底部 loose 與規則 2 不同 → 登記 pending、列進 160 檢視頁等 user 決定;range-latest = Radix dismissable-layer 1.2.2 在同一下點擊掛上蓋全頁的層時弄丟延後的點外關閉(本機插記錄點實證)→ PopoverContent 補回那一下,版本相依突變 popover-dropped-press-unguarded 兩面對照(1.3.2 紅 A-rename / A-delete、1.1.15 不紅);authority candidate without credentials = 合併前恆紅(advisory、不在 fan-in);product film = 前一輪偶發,最新一輪綠",
+        "2026-12-05 結案(0.1.0-beta.160):根因修正在 PR #187 的 d83471e0、40fb0cbe、ed27c3b7;本機重跑 storybook 閘(工具列零件 --selftest 17 組、篩選間距 + --selftest、overlay story contract --selftest、layer-order、看板 body edges)全綠,range-latest 整道 15/15 綠;結案以 PR #187 必過檢查全綠為準(合併本身要求它)。未審查的半成品補丁(stash@{0} / static-fix-partial-UNREVIEWED.patch)沒有用,40fb0cbe 另寫。"
       ]
     }
   ]

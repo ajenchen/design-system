@@ -377,7 +377,9 @@ function selftest(root = ROOT) {
   broken = clone(); { const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); Object.assign(broken.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩', askUser: true }) }
   expect('弄壞:userHold 的項同時 askUser', validateBacklog(broken, schema), true)
   {
-    const held = clone(); const index = held.items.findIndex(item => USER_KINDS.has(item.kind) && item.status === 'open')
+    // 夾具不靠「正本此刻剛好有一項開著的 user 類」(2026-12-05 全部結案或在做時 index = -1 → 整支 selftest 崩):未結(open / in-progress / blocked)且還沒 userHold 的都可以
+    const held = clone(); const index = held.items.findIndex(item => USER_KINDS.has(item.kind) && !['done', 'dropped'].includes(item.status) && !item.userHold)
+    if (index < 0) throw new Error('selftest 夾具:正本裡沒有任何未結、沒有 userHold 的 user 類項目')
     Object.assign(held.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩' })
     const heldId = held.items[index].id
     expect('對照:userHold 合法(blocked)', validateBacklog(held, schema), false)
