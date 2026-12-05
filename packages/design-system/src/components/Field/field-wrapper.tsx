@@ -237,7 +237,8 @@ export const fieldWrapperStyles = cva(
           // 左右內距 = 格子內距 − 框寬(2026-11-25):框畫在格子邊上,字落在格子左右緣往內 --table-cell-px = 表頭字 = 靜止時的字
           // (靜止時 TD 給 --table-cell-px、下面 view×naked 左右不畫框)。修前寫 --table-cell-px,字在 13、表頭在 12,日期 / 選單欄靜止 12、
           // 一進編輯跳到 13。規則住 field-controls.spec.md「軸二 variant」;閘 scripts/reading-context-invariant.mjs G7
-          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !py-[var(--table-cell-py)]',
+          // 下內距讀 --table-cell-pb(平常 = --table-cell-py;表格跟內容長、有下分隔線的列少 1px,data-table.css 同名段,2026-12-04 BL-168 (1))
+          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
           // 框寬在這裡;框色(靜止 / 滑過)不在這條 —— 灰框只屬於沒有錯誤的那條(下一條)。2026-11-17 A55:灰框原本寫在這裡,
           // 而這條排在共用的錯誤條(FIELD_DEFAULT_CHROME_COMPOUNDS 最後一條,不分 variant)之後,tailwind-merge 保留後寫的
           // `border-border` / `hover:border-border-hover`、拿掉錯誤條的 `border-error` / `hover:border-error-hover` → 無框款 × 驗證錯誤

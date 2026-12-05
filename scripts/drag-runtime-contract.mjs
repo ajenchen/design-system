@@ -52,6 +52,7 @@ const S=join(process.cwd(),'storybook-static')
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
 requireFreshStorybookBuild(S, ['packages/design-system/src/lib/drag-announcements.ts','packages/design-system/src/lib/drag-visual.ts',
                                'packages/design-system/src/lib/drag-sortable-list.ts', // 面板的感測器與把手接線(2026-11-29 收成一份)
+                               'packages/design-system/src/components/SortableList/sortable-list.tsx', // 面板的清單本身(0.1.0-beta.160 收成元件,BL-078)
                                'packages/design-system/src/components/DataTable/data-table.tsx',
                                'packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx'])
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。

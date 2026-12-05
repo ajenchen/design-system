@@ -290,6 +290,7 @@ Field 內的具體套用：
 - 顏色 `fg-muted`（disabled 時 `fg-disabled`）
 - `aria-hidden`——純裝飾
 - 命名與 Button 的 `startIcon` 一致
+- 描述「這一筆是什麼」的前置節點(例:表格標題格的類型圖示)用 Input 的 `startContent`(同一格、只在顯示狀態畫、打字狀態不畫;規則 → `../Input/input.spec.md`「startIcon 的使用場景」末段)
 
 ## 下拉箭頭（Select / Combobox）與類型身份 indicator
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 消費端升版指令(packages/design-system/tools/codemods)的對照組。
-// 每種 fix op(rename-prop / rename-export / rename-token)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,
+// 每種 fix op(rename-prop / rename-export / rename-token / add-column-meta)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,
 // 改寫前 typecheck 必紅、改寫後必綠;歧義一組:擋下的檔逐位元不動、其他檔照改;讀不到帳本 / 版本 = 儀器失效。
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -24,7 +24,7 @@ import {
   upgradeConsumer,
   watchList,
 } from '../packages/design-system/tools/codemods/index.mjs'
-import { compareVersions, entriesBetween } from '../packages/design-system/tools/changes/ledger.mjs'
+import { compareVersions, entriesBetween, ledgerShapeProblems } from '../packages/design-system/tools/changes/ledger.mjs'
 import { runCodemodCli } from '../packages/design-system/tools/codemods/cli.mjs'
 import {
   applyAtomicOperations,
@@ -206,6 +206,99 @@ export declare function DialogContent(props: { width?: number }): JSX.Element
   assert.match(report, /- `src\/app\.tsx`:3 —— <DialogContent>\(沒傳 width\)/)
   assert.match(report, /規格:node_modules\/@qijenchen\/design-system\/src\/components\/X\/x\.spec\.md「做法」/)
   assert.match(report, /勘誤已套用:`9\.9\.1\/typo`\(9\.9\.2\)/)
+})
+
+// add-column-meta(2026-12-04 BL-168 (2):跟內容長的表的文字欄補 wrap: true,畫面才不變)—— 輸入 / 輸出 + 改不到的逐筆列出
+const WRAP_FIX = { op: 'add-column-meta', components: ['DataTable'], columnsProp: 'columns', when: { prop: 'rowHeight', value: 'hug' },
+  types: { string: {}, title: { skipIf: ['onRowOpen'], reviewIf: ['getRowHref'] } }, key: 'wrap', value: true }
+test('add-column-meta:追得到的 hug 表文字欄補 wrap: true(字面陣列 / useMemo / 展開 / columnHelper / 同名不同函式);追不到、共用、export、動態的逐筆列出不改;第二次跑零改動', () => {
+  const root = fixture({
+    ...installedPackage('export declare function DataTable(props: Record<string, unknown>): JSX.Element\nexport declare function createColumnHelper<T>(): any\n', {
+      '9.9.2': { changes: [entry('9.9.2', 'wrap', { surface: 'behavior', target: 'DataTable', change: 'behavior', do: '跟內容長的表,要換行的文字欄補 wrap: true。', fix: WRAP_FIX })] },
+    }),
+    'src/shared.ts': "export const importedCols = [{ accessorKey: 'a', meta: { type: 'string' } }]\n",
+    'src/app.tsx': `import * as React from 'react'
+import { DataTable, createColumnHelper } from '@qijenchen/design-system'
+import { importedCols } from './shared'
+const h = createColumnHelper<{ a: string }>()
+const base = [h.accessor('a', { header: 'A', meta: { type: 'string', width: 100 } })]
+const hugOnly = [...base, { accessorKey: 'b', meta: { type: 'number' } }]
+const shared = [{ accessorKey: 's', meta: { type: 'string' } }]
+export const exported = [{ accessorKey: 'e', meta: { type: 'string' } }]
+export function One() {
+  const cols = React.useMemo(() => {
+    return [
+      { accessorKey: 'n', meta: { type: 'string', editable: true } },
+      { accessorKey: 't', meta: { type: 'title' } },
+      { accessorKey: 'o', meta: { type: 'title', onRowOpen: () => {} } },
+      { accessorKey: 'h', meta: { type: 'title', getRowHref: () => '/x' } },
+      { accessorKey: 'w', meta: { type: 'string', wrap: true } },
+      { accessorKey: 'f', meta: { type: 'string', wrap: false } },
+      { accessorKey: 'd', meta: { type: 'date' } },
+    ]
+  }, [])
+  return <DataTable columns={cols} rowHeight="hug" />
+}
+export function Two() {
+  const cols = [{ accessorKey: 'x', meta: { type: 'string' } }]
+  return <DataTable columns={cols} />
+}
+export const A = () => <DataTable columns={hugOnly} rowHeight="hug" />
+export const B = () => <DataTable columns={shared} rowHeight="hug" />
+export const C = () => <DataTable columns={shared} />
+export const D = () => <DataTable columns={exported} rowHeight="hug" />
+export const E = () => <DataTable columns={importedCols} rowHeight="hug" />
+export const F = () => <DataTable columns={['a'].map((k) => ({ accessorKey: k, meta: { type: 'string' } }))} rowHeight="hug" />
+export const G = ({ hug }: { hug: boolean }) => <DataTable columns={hugOnly} rowHeight={hug ? 'hug' : undefined} />
+export const H = () => <DataTable columns={[{ accessorKey: 'i', meta: { type: 'string' } }]} rowHeight="hug" />
+`,
+  })
+  const { proposal, report } = run(root)
+  const after = readFileSync(join(root, 'src/app.tsx'), 'utf8')
+  // base 經由 hugOnly 的展開給 A(hug)與 G(rowHeight 動態)用 → 追得到但不能確定每一張都是 hug,列出不改
+  assert.ok(after.includes("h.accessor('a', { header: 'A', meta: { type: 'string', width: 100 } })"), `base 也被動態 rowHeight 的 G 用到,不得改:\n${after}`)
+  for (const needle of [
+    "{ accessorKey: 'n', meta: { type: 'string', wrap: true, editable: true } }",
+    "{ accessorKey: 't', meta: { type: 'title', wrap: true } }",
+    "{ accessorKey: 'o', meta: { type: 'title', onRowOpen: () => {} } }",
+    "{ accessorKey: 'h', meta: { type: 'title', getRowHref: () => '/x' } }",
+    "{ accessorKey: 'w', meta: { type: 'string', wrap: true } }",
+    "{ accessorKey: 'f', meta: { type: 'string', wrap: false } }",
+    "{ accessorKey: 'd', meta: { type: 'date' } }",
+    "const cols = [{ accessorKey: 'x', meta: { type: 'string' } }]",
+    "const shared = [{ accessorKey: 's', meta: { type: 'string' } }]",
+    "export const exported = [{ accessorKey: 'e', meta: { type: 'string' } }]",
+    "columns={[{ accessorKey: 'i', meta: { type: 'string', wrap: true } }]} rowHeight=\"hug\"",
+  ]) assert.ok(after.includes(needle), `改寫後應含 ${needle}:\n${after}`)
+  assert.equal(proposal.files.length, 1)
+  assert.equal(proposal.files[0].edits.length, 3, '只改 n、t、i 三欄')
+  assert.equal(proposal.blockers.length, 0, '列出的不擋同檔其他改寫')
+  const notes = proposal.sites.map((s) => `${s.line}|${s.note}`)
+  const expectSite = (line, pattern) => assert.ok(notes.some((n) => n.startsWith(`${line}|`) && pattern.test(n)), `第 ${line} 行應列出 ${pattern}:\n${notes.join('\n')}`)
+  expectSite(5, /base.*也用在:第 33 行的 <DataTable>\(rowHeight 是動態值\)/)
+  expectSite(15, /getRowHref.*要人工判斷/)
+  expectSite(17, /已經寫了 meta\.wrap\(wrap: false\)/)
+  expectSite(7, /shared.*第 29 行的 <DataTable>\(不是 rowHeight="hug"\)/)
+  expectSite(8, /exported.*export 出去/)
+  expectSite(31, /importedCols 從別的檔 import/)
+  expectSite(32, /執行時才組出來/)
+  expectSite(33, /rowHeight 是動態值/)
+  assert.equal(proposal.sites.length, 8, `列出的地方正好 8 處:\n${notes.join('\n')}`)
+  assert.equal(readFileSync(join(root, 'src/shared.ts'), 'utf8'), "export const importedCols = [{ accessorKey: 'a', meta: { type: 'string' } }]\n", '別的檔不追、不改')
+  assert.match(report, /`9\.9\.2\/wrap` 行為 `DataTable`:已自動改 3 處;要人工處理 \/ 確認 8 處/)
+  assert.match(report, /column-meta:9\.9\.2\/wrap:`type: 'string'` → `type: 'string', wrap: true`/)
+  const second = run(root)
+  assert.equal(second.proposal.files.length, 0, '第二次跑零改動(冪等)')
+})
+
+test('add-column-meta 的帳本形狀:缺欄位、types 形狀錯、不認得的鍵都指名', () => {
+  const problems = (fix) => ledgerShapeProblems({ releases: { '9.9.2': { changes: [entry('9.9.2', 'w', { surface: 'behavior', target: 'DataTable', change: 'behavior', fix })] } } })
+  assert.deepEqual(problems(WRAP_FIX), [])
+  assert.ok(problems({ ...WRAP_FIX, components: [] }).some((p) => p.includes('components')))
+  assert.ok(problems({ ...WRAP_FIX, when: { prop: 'rowHeight' } }).some((p) => p.includes('when')))
+  assert.ok(problems({ ...WRAP_FIX, types: { title: { skipIf: 'onRowOpen' } } }).some((p) => p.includes('types.title')))
+  assert.ok(problems({ ...WRAP_FIX, value: { a: 1 } }).some((p) => p.includes('value')))
+  assert.ok(problems({ ...WRAP_FIX, from: 'x' }).some((p) => p.includes('不認得 fix.from')))
 })
 
 test('儀器失效:讀不到帳本 / 版本不是 semver / 讀不出升版前的版本,一律丟 CodemodInstrumentError(不當成沒有要改的)', () => {
@@ -449,6 +542,50 @@ export const A = () => <ButtonGroup orientation="vertical"><Button>取消</Butto
 `)
   assert.deepEqual(proposal.blockers.map((b) => b.path), ['src/dynamic.tsx'])
   assert.deepEqual(typecheck(root).filter((m) => !/fullWidth/.test(m)), [])
+})
+
+// 0.1.0-beta.160 DataTableProps.rowHeight 移除(BL-168 (3)):參數整個拿掉的寫法 = 同名 rename-prop、每個值對到 null。
+// 跟上一節 autoRowHeight → rowHeight 改名(0.1.0-beta.149 的實際帳本條目)串起來:從更早的版本升上來的 autoRowHeight 也一起拿掉。
+test('參數移除(同名 rename-prop、值對到 null):rowHeight="hug" 與串接前的 autoRowHeight 都拿掉;動態值列出不猜;typecheck 紅 → 綠,第二次跑零改動', () => {
+  const root = fixture({
+    ...installedPackage(`export declare function DataTable(props: { data?: unknown[]; maxHeight?: number | 'none' }): JSX.Element
+`, {
+      '9.9.1': { changes: [entry('9.9.1', 'autoRowHeight', { surface: 'prop', target: 'DataTableProps.autoRowHeight', change: 'renamed', to: 'DataTableProps.rowHeight', fix: { op: 'rename-prop', components: ['DataTable'], from: 'autoRowHeight', to: 'rowHeight', values: { true: 'hug', false: null } } })] },
+      '9.9.2': { changes: [entry('9.9.2', 'rowHeight', { surface: 'prop', target: 'DataTableProps.rowHeight', change: 'removed', fix: { op: 'rename-prop', components: ['DataTable'], from: 'rowHeight', to: 'rowHeight', values: { hug: null } } })] },
+    }),
+    'src/app.tsx': `import { DataTable } from '@qijenchen/design-system'
+export const A = () => <DataTable data={[]} rowHeight="hug" maxHeight="none" />
+export const B = () => <DataTable rowHeight={'hug'} />
+export const C = () => <DataTable autoRowHeight data={[]} />
+export const D = () => <DataTable autoRowHeight={false} />
+export const E = () => (
+  <DataTable
+    data={[]}
+    rowHeight="hug"
+  />
+)
+`,
+    'src/dynamic.tsx': `import { DataTable } from '@qijenchen/design-system'\nexport const F = ({ mode }: { mode: 'hug' | undefined }) => <DataTable rowHeight={mode} />\n`,
+  })
+  assert.ok(typecheck(root).length >= 6, `改寫前必紅:${typecheck(root).join(' | ')}`)
+  const { proposal } = run(root)
+  // 同名規則遇到動態值 = 列成要人工確認的地方(sites),不擋其他檔、不猜(index.mjs applyPropRule 的 from === to 分支)
+  assert.equal(proposal.blockers.length, 0)
+  assert.deepEqual(proposal.sites.filter((s) => /動態值/.test(s.note)).map((s) => s.path), ['src/dynamic.tsx'], '動態值列出、不猜')
+  assert.equal(readFileSync(join(root, 'src/app.tsx'), 'utf8'), `import { DataTable } from '@qijenchen/design-system'
+export const A = () => <DataTable data={[]} maxHeight="none" />
+export const B = () => <DataTable />
+export const C = () => <DataTable data={[]} />
+export const D = () => <DataTable />
+export const E = () => (
+  <DataTable
+    data={[]}
+  />
+)
+`)
+  assert.deepEqual(typecheck(root).filter((m) => !/rowHeight/.test(m)), [], '改寫後只剩擋下那一檔的動態值')
+  const second = run(root)
+  assert.equal(second.proposal.files.length, 0, '第二次跑零改動(冪等)')
 })
 
 test('報告列出範圍內每一條的狀態:已改 N 處 / 0 處 / 可能經由 spread 帶入 / 要人工處理 / 只能人工查', () => {

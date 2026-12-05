@@ -1,6 +1,6 @@
 # DataTable 兩容器架構的捲軸稽核與已知缺陷登記(獨立 SSOT)
 
-> **本 spec 是 DataTable 缺陷登記的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「六之二之零、2026-09-05 捲軸專項稽核」與「六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)」兩節,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭、檔尾指標,與回指 `data-table.spec.md` 節名的路徑)。三區域架構 / 六之二 Column 寬度 API + 不變條件 (1)–(9) / 捲軸 canonical 仍住 `./data-table.spec.md`;捲動效能住 `./data-table-scroll-performance.spec.md`。**缺陷表是登記,不是規格**:每列「狀態」欄是唯一 truth,「已修 / 不修 / 登記待補」一律改這裡,不在 `data-table.spec.md` 重述。本檔內凡寫「本規格第六節」「第七節」「不變條件 (n)」「上一段 I11b / I12」者,都指 `./data-table.spec.md` 的對應段(六之二「Column 寬度 API + 不變條件」與緊接其後的 I11 / I11b / I12 機械閘段、七「Column Type」、三「三區域架構」)。
+> **本 spec 是 DataTable 缺陷登記的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「六之二之零、2026-09-05 捲軸專項稽核」與「六之二之一、兩容器架構的已知缺陷清單(2026-09-03 對抗式稽核)」兩節,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭、檔尾指標,與回指 `data-table.spec.md` 節名的路徑;2026-12-04 同理再搬「列重排的鍵盤與單指標路徑」一段)。三區域架構 / 六之二 Column 寬度 API + 不變條件 (1)–(9) / 捲軸 canonical 仍住 `./data-table.spec.md`;捲動效能住 `./data-table-scroll-performance.spec.md`。**缺陷表是登記,不是規格**:每列「狀態」欄是唯一 truth,「已修 / 不修 / 登記待補」一律改這裡,不在 `data-table.spec.md` 重述。本檔內凡寫「本規格第六節」「第七節」「不變條件 (n)」「上一段 I11b / I12」者,都指 `./data-table.spec.md` 的對應段(六之二「Column 寬度 API + 不變條件」與緊接其後的 I11 / I11b / I12 機械閘段、七「Column Type」、三「三區域架構」)。
 >
 > **Layout Family**:同 `data-table.spec.md`(composite / multi-section);本檔不另立 family(sub-spec,Dim 16 豁免)。
 
@@ -41,7 +41,7 @@ header 與 body 是**兩個容器、各自跑一次 CSS flex 分配**(見不變�
 | C | `overflow:hidden` 的面板仍會被瀏覽器因 focus 捲動,而同步是單向的 | Tab 到 center header 被截掉的欄寬把手 / 釘選區被截掉的可編輯 cell | 中高(一旦發生永久錯位) | **已修**(次要捲動區導回 center body) |
 | D | 欄位群組(`columns: [...]` 巢狀)時 header 只渲染最上層、被葉 id 濾光 → 空白 header 列 | 任一欄用 TanStack 欄位群組寫法 | 高(完全對不上) | **明確不支援 + 型別擋 + 開發期擋下**(2026-09-04 開發期;2026-11-16 加型別):多層表頭要處理跨欄合併與釘選／拖寬／虛擬捲動的交互,是一個功能不是一個修補,現在不做。型別:`columns` 收 `DataTableColumnDef<Row>[]`(= TanStack `ColumnDef` 去掉欄位群組),欄位群組編譯不過;欄陣列標成 `ColumnDef<Row>[]` 也會被擋(那一型包含群組),改標 `DataTableColumnDef<Row>[]`。開發期:偵測到帶 `columns` 的欄位定義就 `console.error` 指名筆數與後果(給 `as never` / `any` 轉型繞過型別的寫法),production 不進 bundle。2026-11-16 前不用型別擋,理由只有相容(`../../../ds-canonical/references/props-naming.md`「相容政策」),已拿掉 |
 | E | 釘選欄 header 的 hover ⌄ 選單與排序箭頭改變面板固有寬 → center 欄寬重排 | 預設模式 + 釘選欄 header 內容寬 ≥ 該欄 size | 中高(滑過去就跳) | **已修**(2026-09-03,由缺陷 B 的修正連帶解掉,經對抗式驗證確認):釘選欄 header cell 現在是解析出來的固定寬(inline width / minWidth / maxWidth;2026-09-10 拿掉了 `overflow-hidden` —— 它不是這個修正的一部分,卻把欄寬把手跨到鄰格的外側 3px 裁掉、右半不可點,見 `resize-handle.spec.md` 命中區),`hidden group-hover:inline-flex` 的 ⌄ 選單再也無法把面板的 max-content 撐大 —— 這個機制在現行程式碼裡已不存在。**面板寬已算出來**(2026-09-04 `f3fe9f2e`):`width: leftWidth` 字面仍在,但 `leftWidth` 現在是 Σ 解析寬(`panelWidth`),不再是量測值,量測旁路已移除(同 v33 `PinnedColumnService.setupHeaderPinnedWidth`,見不變條件 (9));**殘留** = `hasRowActions` 右面板量測(六之二之零)。**閘缺口**(2026-09-05 稽核登記):沒有任何 check 對釘選 header hover / 排序後再量面板寬與 center 欄寬,I11c 只量靜態;「機制已不存在」是對抗式讀碼的結論,不是 runtime 斷言 |
-| F | 自動行高(`rowHeight="hug"`,2026-11-17 前叫 `autoRowHeight`)/ cell error 時同一列在三區各自算高度;虛擬捲動只量 center | `rowHeight="hug"`、`cellErrors`、`meta.wrap` | 中高 | **已修**(2026-09-04):照 v33「算一次、廣播給該列所有 GUI」的模型 —— 量三區同一列的**自然高度**取 max,再把同一個數字寫回三區(`sharedRowHeights`)。量測前先整批清掉上一輪寫上去的 inline height 再強制一次 reflow,所以讀到的永遠是內容的自然高度;若直接讀 `offsetHeight` 取 max,列高只會漲不會縮。清完**同步**還原,ResizeObserver 在影格結束看不到淨變化,不會被自己的量測叫醒。只在「有 auto-height 列 **且** 有第二個區」時才跑,單區表完全不付這個 reflow 成本。虛擬捲動一併解掉:center 的 `measureElement` 讀到的就是共用高度,`vr.start` 因此對三區都成立。**新增覆蓋**:`自動行高` story 第三個 pane(auto-height × 釘選欄 × Row Actions)—— 這個組合先前**沒有任何 story 命中**(M15);機械閘 `data-table-invariants.mjs` I15 逐列比對三區高度(≤0.5px),並先斷言「真的量到三個區」與「真的有被撐高的列」避免空轉 |
+| F | 自動行高(`rowHeight="hug"`,2026-11-17 前叫 `autoRowHeight`)/ cell error 時同一列在三區各自算高度;虛擬捲動只量 center | 換行欄(`meta.wrap`)、自訂格、`cellErrors`(0.1.0-beta.160 前另有 `rowHeight="hug"`) | 中高 | **已修**(2026-09-04):照 v33「算一次、廣播給該列所有 GUI」的模型 —— 量三區同一列的**自然高度**取 max,再把同一個數字寫回三區(`sharedRowHeights`)。量測前先整批清掉上一輪寫上去的 inline height 再強制一次 reflow,所以讀到的永遠是內容的自然高度;若直接讀 `offsetHeight` 取 max,列高只會漲不會縮。清完**同步**還原,ResizeObserver 在影格結束看不到淨變化,不會被自己的量測叫醒。只在「表裡有可能長高的內容(`rowsMayGrow`:換行欄、自訂格、`cellErrors`,`data-table.spec.md`「三區等高」)**且** 有第二個區」時才跑,單區表完全不付這個 reflow 成本。虛擬捲動一併解掉:center 的 `measureElement` 讀到的就是共用高度,`vr.start` 因此對三區都成立。**新增覆蓋**:`自動行高` story 第三個 pane(auto-height × 釘選欄 × Row Actions)—— 這個組合先前**沒有任何 story 命中**(M15);機械閘 `data-table-invariants.mjs` I15 逐列比對三區高度(≤0.5px),並先斷言「真的量到三個區」與「真的有被撐高的列」避免空轉 |
 | G | 右對齊欄被排序時,排序箭頭把標題推離右緣 20px(body 值仍貼右) | 該欄被單欄排序 / hover | 中 | **已失效**(2026-09-04):前提消失,不是修好 —— 2026-09-04 user 拍板「header 的規格就是要一致,只有內容會置右」後,表頭**一律靠左、不跟欄位 `align` 走**(`data-table.tsx` 表頭 cell 上的註解「表頭一律靠左,不跟著欄位的 align 走」;移除 align class 的 commit `2b805738`、清掉表頭端 `align` 變數的 `147e05a2` —— 不再引行號,會漂),系統裡不再存在「右對齊的表頭」,排序箭頭也就不可能把標題推離右緣。原敘述寫於表頭還會跟著 align 走的年代。**v33.3.2 對同一症狀的解法不同**:`numericColumn` 是表頭與儲存格**同向靠右**([`defaultColumnTypes.ts#L3-L11`](https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/defaultColumnTypes.ts#L3-L11) 同時給 `headerClass: 'ag-right-aligned-header'` 與 `cellClass: 'ag-right-aligned-cell'`),再靠 `.ag-right-aligned-header` 把 label container 翻成 `flex-direction: row`、文字 `text-align: end`([`_general.css#L495-L501`](https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/theming/core/css/_general.css#L495-L501)),讓排序圖示換邊而標題仍貼右;我們依 user 拍板改為表頭恆靠左,屬**刻意偏離**(第七節) |
 | H | `data-table.css` 的 `::-webkit-scrollbar` 客製(10px、track、thumb、corner)實測未生效,瀏覽器畫的是原生 15px | 一律 | 中(死碼 + 規格與 css 數字矛盾) | **已修**(2026-09-04):**原本記載的根因是錯的**。逐條隔離實測:`::-webkit-scrollbar:horizontal{height:10px}` → 實際 15px(無效);不帶偽類的 `::-webkit-scrollbar{width/height:10px}` → 實際 10px(有效)。**機制(2026-09-05 依 Blink 原始碼校正)**:沒有裸 `::-webkit-scrollbar` 規則命中時,Chrome **根本不會建立 custom scrollbar** —— [`selector_checker.cc` `CheckScrollbarPseudoClass`](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/css/selector_checker.cc) 在元素自身樣式解析階段沒有 scrollbar 物件時直接 `if (!scrollbar_) return false;`,帶 `:horizontal` / `:vertical` 偽類的規則全部不匹配,於是回到原生 15px;裸規則存在時 `:horizontal { height }` **是可以改尺寸的**,不可據此推出「偽類永遠改不了尺寸」的通則(原句「Chrome 的捲軸尺寸只讀不帶偽類的那條規則」是對此機制的近似描述,結論不變、通則不成立)。2026-04-30 拆成兩條偽類是為了躲「`display:block` 讓沒溢出的軸也冒捲軸」——但不帶偽類且不寫 `display` 時實測**不會**誤顯(只有水平溢出時 v=0、完全不溢出 0/0),當初要躲的是 `display:block`。原記載的「`@supports` 重新宣告標準屬性導致忽略偽元素」把該組合隔離重現出來是 10px,**不成立**。**修法選了「只留 W3C 標準屬性、webkit 那一整套刪除」**:讓 webkit 生效雖然控制最完整(含 corner 與 thumb hover),但 `::-webkit-scrollbar` 會把 overlay 捲軸的機器**強制變成佔版面的捲軸**,為兩項 webkit-only 加值付這個代價不划算;`scrollbar-width: thin` + `scrollbar-color` 是標準屬性、Firefox 也吃、不改變任何人現有的捲軸行為模式(實測 Chrome/macOS classic 由 15px → 11px)。實際寬度不寫死在任何地方,`measureScrollbarGutters` 每次量。**與 ScrollArea 的 SSOT**:機制不可能共用(ScrollArea 是 Radix 自繪 DOM 拇指、不吃版面寬),能共用的顏色早就是 SSOT —— 兩邊都吃 `--scrollbar-thumb`/`--scrollbar-track`(semantic.css#--scrollbar-thumb、semantic.css#--scrollbar-track,2026-05-09 抽出);**幾何不共用**:ScrollArea 自繪 10px,DataTable 是 `scrollbar-width: thin` 由瀏覽器決定(Chrome/macOS classic 11px),radius 不可控 —— `scroll-area.spec.md`「視覺 token」表 2026-09-05 同步,不再寫 DataTable 消費同一個 10px。**無機械閘**(登記):CI 是 overlay 捲軸(gutter = 0),還原 webkit 區塊或改回 `scrollbar-width: auto` 沒有測試會紅;可行的閘 = 以 `ignoreDefaultArgs: ['--hide-scrollbars']` 啟動 Chromium,斷言 `[data-datatable-hscroll]` 的 `offsetHeight − clientHeight` < 15 且 computed `scrollbar-width === 'thin'` |
 
@@ -65,6 +65,30 @@ header 與 body 是**兩個容器、各自跑一次 CSS flex 分配**(見不變�
 (Chromium 對區塊容器 inline-end padding 不算進 scrollable overflow)。實測相反:
 header `scrollWidth` 915 = body 900 + padding 15,兩邊捲動範圍都是 397,捲到最右端 header 與 body
 `scrollLeft` 同為 397、每欄位移 0。**(2026-10-13 限定範圍)**:那次是在捲軸佔版面、表也有垂直捲軸時量的(header 尾端有 15px 讓位帶);「兩邊捲動範圍相等」在**沒有讓位帶**時不成立 —— 欄寬把手凸出 3px,表頭多能捲 3px,見上表 V。
+
+### 列重排的鍵盤與單指標路徑(2026-09-06 登記缺口;2026-12-04 從 `./data-table.spec.md`「無障礙」搬來,同日 BL-084 + BL-029 修掉 (a) 的 DataTable 一半後改寫 (a))
+
+下列四條搬自 `./data-table.spec.md`「無障礙」,除 (a) 外照原文,「上方」「本檔」「命名表」都指那一份規格:
+- **列**的鍵盤拖曳已於 2026-09-06 拆除 —— 實測 Space 會啟動、按方向鍵後落點線消失、放下順序不變,
+  屬「看似支援實則不能完成」。根因:`DndContext` 單一 sensors 由欄／列共用,而 dnd-kit 鍵盤座標
+  自 activator 矩形起算;列的 activator 是貼表格左緣的 fixed 把手,不在任何列矩形內,
+  `pointerWithin + rectIntersection` 因此永遠解不出 `over`。把手不再 spread `onKeyDown` 且 `tabIndex=-1`。
+- **欄位**的鍵盤重排**可用且保留**(同手法實測:Category 由第 3 欄移至第 5 欄);
+  其 activator 是 header cell,落在其他 header 矩形內,故 `over` 解得出。**`KeyboardSensor` 不得移除。**
+- **待補(backlog)**:(a) [WCAG 2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+  要求拖曳功能須有「單指標、不需拖曳」的替代路徑,規範自身舉的例子即清單重排的「上移／下移」控制項;
+  **本條只剩 TreeView 那一半**:TreeView 仍無此路徑(TreeView 沒有列選單,形式另議)。DataTable 那一半 2026-12-04 已修
+  (0.1.0-beta.160,BL-084 + BL-029),做法只住 `./data-table.spec.md` Row drag「點得到的替代路徑」。
+  (b) 是否採用 TreeView 的 `Cmd/Ctrl+Shift+方向鍵`(`tree-view.spec.md:453-456`)作為加速器,研究中。
+- **拖曳播報(已有,不是待補)**:列與欄位拖曳的螢幕閱讀器播報走全 DS 共用的 `../../lib/drag-announcements.ts` `useDragAccessibility`
+  (`role="status"` + `aria-live="polite"` 的 sr-only 區域;`data-table.tsx` 渲染 `drag.liveRegion`,TreeView 同一支,
+  句型沿用 TreeView 的 `DEFAULT_REORDER_ANNOUNCEMENTS`),dnd-kit 自己那份英文 assertive 區域永遠是空字串。
+  **念名稱 + 位置,永不念內部 id**(2026-12-01,BL-085;規則住 `../../../ds-canonical/references/drag-canonical.md` invariant 9):
+  欄 = 欄名(上方「欄的名字」那一支,但**沒有** `headerName` 也不是字串標題時不退回欄 id,只念位置)、位置 = 看得見的資料欄裡第幾欄;
+  列 = `type: 'title'` 欄這一列的值【AI 推導 2026-12-01:可開啟的文字欄就是這一列的名字,見命名表 `type: 'title'`】,表格沒有 title 欄就只念位置、
+  位置 = 同一層第幾列。字經 I18nProvider `drag-announcements` 換(`kindRow` / `kindColumn`、`pickedUp` / `moved` … 句子是函式鍵)。
+  2026-10-21 前這裡的待補清單還把「列拖曳的播報」列成缺口(c),說它用的是 dnd-kit 預設的英文 —— 表格接上共用播報之後就不成立(main 也已渲染這個區域),
+  而且同一句引的 TreeView 行號早已指到別處(r1b DT-04)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

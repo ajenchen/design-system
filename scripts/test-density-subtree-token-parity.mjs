@@ -50,8 +50,10 @@ const KNOWN = new Set([])
  * `--table-cell-py`:DataTable 根元素一定帶 `data-table-size`(`data-table.tsx`),`data-table.css` 在
  * `[data-table-size="sm|md|lg"]` 上各寫一份公式 —— 換密度的區塊裡放表格,表格根元素會用區塊的列高重算。
  * `:root` 那一份只是表格外的備用值(唯一的表格外讀者是 resize-handle 的展示頁)。
+ * `--table-cell-pb`(2026-12-04,BL-168 (1)):同一種 —— `data-table.css` 在 `:root, [data-table-size]` 宣告 = 該表的 --table-cell-py,
+ * 讀者(儲存格、編輯中的輸入框)全在表格根元素底下。沒列進來時,區塊換密度的組合有 10 項不相等(實跑 2026-12-04)。
  */
-const OWNER_SCOPE = { '--table-cell-py': 'data-table-size="md"' }
+const OWNER_SCOPE = { '--table-cell-py': 'data-table-size="md"', '--table-cell-pb': 'data-table-size="md"' }
 const SCOPES = [...new Set(Object.values(OWNER_SCOPE))]
 
 /** 把對外彙總檔的相對 @import 展開成一份;套件 import(tw-animate-css)不含 token,略過。overrides:路徑 → 替換內容(對照組用)。 */

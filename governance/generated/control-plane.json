@@ -500,12 +500,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3ea2930c4f9fb2a94c5cc9b75b449113fbffe28cd404bf04b0a508456628fb9d",
+      "hash": "sha256:1fb471dec6c67c676887166bb54f745ceb417c02e85940d257ae0a9735da4127",
       "id": "deep-audit-deterministic-plan",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/deep-audit-deterministic-plan.json",
-      "size": 22701,
+      "size": 22770,
       "type": "file"
     },
     {
@@ -710,7 +710,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:c90d23cf297f5e03b59fa4bcc061c3b29595b4ef95a571c66b2b6c789e1f35be",
+      "hash": "sha256:31e9f33191e35a9c2bc9eca132f8d94e8c87ccea7a45948932b5ca4b4b0bbde7",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -864,12 +864,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c49f98d8127694a41a9d5c7915b9c14782b9c8bbeb7537624fccfa1cf64531cf",
+      "hash": "sha256:c6ace3e8b3ea4dfac366697667aeb498d63e456b193a224589b3b6a80df5d437",
       "id": "exact-codemod-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
-      "size": 52916,
+      "size": 68542,
       "type": "file"
     },
     {
@@ -2908,12 +2908,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:919896df4f15d2082d565360d12d73b2615049798d6652bc384aba81f5fcd7b9",
+      "hash": "sha256:2c4b45f35154738a10e369373fb8412241ea469cb5dc4f6a30f799088028250a",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 37587,
+      "size": 40081,
       "type": "file"
     },
     {

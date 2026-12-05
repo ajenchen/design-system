@@ -5,4 +5,5 @@
 export * from './data-table'
 export * from './data-table-column-visibility-panel'
 export * from './data-table-filter-panel'
+export * from './data-table-row-move'
 export * from './data-table-sort-manager'

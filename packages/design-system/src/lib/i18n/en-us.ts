@@ -227,10 +227,30 @@ export const EN_US_LABELS = {
     expandRow: 'Expand',
     filterByColumn: 'Filter by this column…',
     hideColumn: 'Hide column',
+    // 列選單的搬移項與「移到…」對話框(2026-12-04 BL-084 + BL-029);對話框字眼照 Atlassian 樹狀範例 move-dialog(Move / Parent / No parent / Position / Cancel)
+    moveRowAtFirst: 'Already first',
+    moveRowAtLast: 'Already last',
+    moveRowCancel: 'Cancel',
+    moveRowDialogTitle: (name) => (name ? `Move ${name}` : 'Move row'),
+    moveRowDown: 'Move down',
+    moveRowNoParent: 'No parent',
+    moveRowNoTarget: 'No row can take this one',
+    moveRowNotAllowed: 'Can’t move to this position',
+    moveRowParentDescription: (parent) => `Under ${parent}`,
+    moveRowParentLabel: 'Parent',
+    moveRowPositionBefore: (name, position) => (name ? `Before ${name}` : `Position ${n(position)}`),
+    moveRowPositionLabel: 'Position',
+    moveRowPositionLast: 'Last',
+    moveRowSorted: 'Rows can’t be moved while sorted. Clear sorting to move.',
+    moveRowSubmit: 'Move',
+    moveRowTo: 'Move to…',
+    moveRowUnnamed: (position) => `Row ${n(position)}`,
+    moveRowUp: 'Move up',
     priorityDescription: (priority) => `Sort priority ${n(priority)}`,
     rowDragDisabledTooltip: 'Rows can’t be reordered while sorted. Clear sorting to reorder.',
     rowDragHandle: 'Drag to reorder row',
     rowDragHandleDisabled: 'Can’t reorder while sorted',
+    rowMoreActions: 'More actions',
     scrollRegion: 'Table content, scrollable',
     selectAllVisibleRows: 'Select all visible rows',
     selectRow: 'Select row',
@@ -399,6 +419,9 @@ export const EN_US_LABELS = {
     // (https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/en-US.json#L25)
     moved: ({ kind, name, destination, position, count }) =>
       `Moved ${kind}${name ? ` ${name}` : ''}${destination ? ` to ${destination}` : ''}${position && count ? `${destination ? ',' : ' to'} position ${n(position)} of ${n(count)}` : ''}`,
+    // 樹狀表格換了上層(DragOutcome.destination 的 `{ parent }`,BL-084)
+    movedToParent: ({ kind, name, parent, topLevel, position, count }) =>
+      `Moved ${kind}${name ? ` ${name}` : ''} ${topLevel ? 'to the top level' : parent ? `under ${parent}` : 'under another row'}${position && count ? `, position ${n(position)} of ${n(count)}` : ''}`,
     // placement(可排序清單才有)= React Aria en-US insertBefore「Insert before {itemText}」/ insertAfter 的 before / after(BL-171)
     movedOver: ({ name, position, placement }) => {
       const where = placement === 'before' ? 'before' : placement === 'after' ? 'after' : 'over'

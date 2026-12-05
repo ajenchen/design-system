@@ -82,9 +82,11 @@ export function findUnannouncedDndContexts(files) {
     const lines = src.split('\n')
     lines.forEach((l, i) => {
       if (!l.includes('<DndContext')) return
-      // 看這個 JSX 開標籤到 `>` 為止的區塊內有沒有 accessibility
+      // 看這個 JSX 開標籤到 `>` 為止的區塊內有沒有 accessibility。區塊的終點是下面那三種收尾;上限只防失控掃描。
+      // 2026-12-04(BL-084):DataTable 的開標籤帶多段註解,多一個 onDragMove 後 accessibility 落在第 31 行 —— 舊上限 30 把
+      // 「有接線、只是標籤長」誤判成缺線(假紅);上限放寬到 80,判準(到收尾為止有沒有那個 prop)不變。
       let block = ''
-      for (let j = i; j < Math.min(i + 30, lines.length); j++) {
+      for (let j = i; j < Math.min(i + 80, lines.length); j++) {
         block += lines[j] + '\n'
         if (/^\s*>\s*$/.test(lines[j]) || /accessibility=\{[^}]*\}\s*>/.test(lines[j]) || lines[j].includes('announcements }}>')) break
       }
@@ -119,6 +121,9 @@ function staticSelftest() {
     { src: good + '<DndContext\n  sensors={s}\n  onDragEnd={x}\n  accessibility={drag.accessibility}\n>\n  {node}\n  {drag.liveRegion}', shouldFail: false },
     // describe 跨行、寫在 getOutcome 之後幾行
     { src: 'const drag = useDragAccessibility({\n  getOutcome: () => ref.current,\n  kind: "sort",\n  describe: (item) => ({ name: nameOf(item.id) }),\n})\n<DndContext sensors={s} onDragEnd={x} accessibility={drag.accessibility}>\n  {drag.liveRegion}\n</DndContext>', shouldFail: false },
+    // 2026-12-04:開標籤帶一長串註解(40 行),accessibility 在收尾前 → 通過;同一個長標籤少了 accessibility → 照樣紅
+    { src: good + '<DndContext\n  sensors={s}\n' + '  // 註解\n'.repeat(40) + '  onDragEnd={x}\n  accessibility={drag.accessibility}\n>\n  {drag.liveRegion}', shouldFail: false },
+    { src: good + '<DndContext\n  sensors={s}\n' + '  // 註解\n'.repeat(40) + '  onDragEnd={x}\n>\n  {drag.liveRegion}', shouldFail: true },
     { src: 'no dnd here', shouldFail: false },
   ]
   let ok = true

@@ -652,6 +652,7 @@
           "design-system-components-datatable-展示--row-auto-height-modes",
           "design-system-components-datatable-展示--row-auto-height-custom-cells",
           "design-system-components-datatable-展示--row-height-middle-members",
+          "design-system-components-datatable-展示--cell-errors-import-preview",
           "design-system-components-datatable-展示--row-height-standard-thumbnails",
           "design-system-components-datatable-展示--row-auto-height",
           "design-system-components-datatable-展示--empty-state",
@@ -663,6 +664,8 @@
           "design-system-components-datatable-展示--boolean-control-spreadsheet",
           "design-system-components-datatable-展示--openable-title",
           "design-system-components-datatable-展示--openable-title-probe",
+          "design-system-components-datatable-展示--title-start-content",
+          "design-system-components-datatable-展示--title-start-content-probe",
           "design-system-components-datatable-展示--focus-cell",
           "design-system-components-datatable-展示--focus-cell-probe",
           "design-system-components-datatable-展示--no-focusable-header-probe",
@@ -673,6 +676,10 @@
           "design-system-components-datatable-展示--nested-rows",
           "design-system-components-datatable-展示--nested-rows-expander-hover-state",
           "design-system-components-datatable-展示--nested-rows-with-drag",
+          "design-system-components-datatable-展示--subtask-move",
+          "design-system-components-datatable-展示--subtask-move-unrestricted",
+          "design-system-components-datatable-展示--subtask-move-dialog-open",
+          "design-system-components-datatable-展示--subtask-move-virtual-pinned",
           "design-system-components-datatable-展示--virtual-scroll",
           "design-system-components-datatable-展示--with-bulk-actions",
           "design-system-components-datatable-展示--selection-keyboard-and-shift",
@@ -718,7 +725,8 @@
       },
       "openSnapshotIds": [
         "design-system-components-datatable-展示--openable-title",
-        "design-system-components-datatable-展示--openable-title-probe"
+        "design-system-components-datatable-展示--openable-title-probe",
+        "design-system-components-datatable-展示--subtask-move-dialog-open"
       ],
       "exception": null
     },
@@ -1780,6 +1788,25 @@
           "design-system-components-slider-設計原則--position-as-state-rule",
           "design-system-components-slider-設計原則--hover-uses-shadow-rule",
           "design-system-components-slider-設計原則--thumb-binding-rule"
+        ]
+      },
+      "openSnapshotIds": [],
+      "exception": null
+    },
+    "sortablelist": {
+      "tiers": {
+        "展示": [
+          "design-system-components-sortablelist-展示--project-views",
+          "design-system-components-sortablelist-展示--board-columns",
+          "design-system-components-sortablelist-展示--with-end-content"
+        ],
+        "設計規格": [
+          "design-system-components-sortablelist-設計規格--overview",
+          "design-system-components-sortablelist-設計規格--state-behavior",
+          "design-system-components-sortablelist-設計規格--accessibility"
+        ],
+        "設計原則": [
+          "design-system-components-sortablelist-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],

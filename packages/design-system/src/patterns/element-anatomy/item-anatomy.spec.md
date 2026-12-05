@@ -628,7 +628,7 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 ### Avatar 尺寸選擇
 
-**用於 prefix slot**。Avatar 尺寸是 **consumer 依視覺重量意圖決定**的——有兩組預設可選,對齊模式跟著 size 走,**不跟著 description 的有無走**(scope:裸 `<ItemAvatar>` 組合;經 `MenuItem avatar`(AvatarData)高階 API 時由 MenuItem 自動依 description 有無選 inline/block 尺寸——AvatarData 無 size 欄位,見 `menu-item.spec.md`「startIcon vs avatar」)。
+**用於 prefix slot**。Avatar 尺寸是 **consumer 依視覺重量意圖決定**的——有兩組預設可選,對齊模式跟著 size 走,**不跟著 description 的有無走**(scope:裸 `<ItemAvatar>` 組合;經 `MenuItem avatar`(AvatarData)高階 API 時由 MenuItem 自動依 description 有無選 inline/block 尺寸——AvatarData 無 size 欄位,見 `menu-item.spec.md`「startIcon vs avatar」;DataTable 格子的 `DataTableCellContent avatar` + `description` 同樣不給 size,改跟整張表的對齊選(置中 block、靠上 inline),見 `../../components/DataTable/data-table.spec.md`「十一之一」)。
 
 **兩組預設尺寸**(依 row size):
 
@@ -698,7 +698,7 @@ Canonical 對齊模式判斷:`MenuItem` 的 `isBlockAlign = avatarPx > 24 && !!d
 完全相同(同一個 commit 建的先例,註解原文「form / cell 同 12px content gutter SSOT」)。
 
 **為什麼不讓 row 直接吃 `--field-px`**:同一個浮層可能同時有欄位控件與列 ——
-`components/DataTable/data-table-column-visibility-panel.tsx#DataTableColumnVisibilityPanel` 的搜尋框(12px)與 `components/DataTable/data-table-column-visibility-panel.tsx#VisibilityRow` 的列(16px)
+`components/DataTable/data-table-column-visibility-panel.tsx#DataTableColumnVisibilityPanel` 的搜尋框(12px)與它的列(`components/SortableList/sortable-list.tsx#SortableListItem`,16px;`SortableList` 在清單容器設 `--item-px`)
 就是並存的。直接吃會變成「調列就把欄位一起拉走」。獨立 named token 才表達得出來。
 
 **客製方式**:在**清單容器**設一次,整棵子樹的 row 一起換 ——
@@ -814,7 +814,7 @@ Label x 位置受 prefix 尺寸影響(icon 16 vs avatar 24,差 8px)。**對齊�
 - Row-primitive 頂層容器(`SidebarProvider` 的 wrapper div)**只在 `uniformPrefix={true}`(opt-in,預設 `false`)時**於 inline style 注入 `--item-mixed-prefix-slot` 候選值(= `AVATAR_SIZE.inline[size]`,20/24/24 @ sm/md/lg;`sidebar.tsx` wrapperStyle 三元式,不 opt-in 完全不注入)
 - 同一個 wrapper 用 Tailwind variant `has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給 `--item-prefix-slot`
 - `<ItemPrefix>` 讀取 `--item-prefix-slot`(預設 `auto`,有值則套槽 + center),自動套用
-- **`--item-prefix-slot` 是跨元件的設定點**,登記在分類表 `../../tokens/token-registry.json`(本 pattern 的值,產品不直接寫名字,要設定就呼叫公開 helper `getUniformPrefixSlotStyle`)。寫它的有三處:公開 helper(頭像槽 20 / 24 / 24)、SidebarProvider 混排時的 `:has()`、`../../components/DataTable/data-table-column-visibility-panel.tsx`(固定 16px = 拖曳把手 / 鎖頭的寬)。2026-11-15 前沒登記:每個讀寫的資料夾自己也有宣告,token 閘看不到跨資料夾傳值(稽核 P14,閘 C1 同日補上)。候選值變數 `--item-mixed-prefix-slot` 是本規格的合約變數、只有注入它的那一層讀,不登記;2026-11-15 前叫 `--mixed-prefix-slot`,改成本 pattern 的開頭(`../../tokens/token-system.spec.md`「命名」,稽核 P20)。
+- **`--item-prefix-slot` 是跨元件的設定點**,登記在分類表 `../../tokens/token-registry.json`(本 pattern 的值,產品不直接寫名字,要設定就呼叫公開 helper `getUniformPrefixSlotStyle`)。寫它的有兩處:公開 helper(頭像槽 20 / 24 / 24)、SidebarProvider 混排時的 `:has()`(`../../components/DataTable/data-table-column-visibility-panel.tsx` 原本固定寫 16px = 拖曳把手 / 鎖頭的寬;0.1.0-beta.160 起它的列改用 `SortableListItem`,把手與鎖頭都是 16px,前綴槽 `auto` 就是 16,不再寫)。2026-11-15 前沒登記:每個讀寫的資料夾自己也有宣告,token 閘看不到跨資料夾傳值(稽核 P14,閘 C1 同日補上)。候選值變數 `--item-mixed-prefix-slot` 是本規格的合約變數、只有注入它的那一層讀,不登記;2026-11-15 前叫 `--mixed-prefix-slot`,改成本 pattern 的開頭(`../../tokens/token-system.spec.md`「命名」,稽核 P20)。
 
 **單一類型時**:沒有任何一個後代有 `data-prefix-type=avatar`(或反過來),`:has()` 不命中,`--item-prefix-slot` 維持 `auto`,prefix 縮到自然寬度。**完全沒有 ghost spacing**。
 

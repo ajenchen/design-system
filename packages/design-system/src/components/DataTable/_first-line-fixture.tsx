@@ -13,7 +13,7 @@
 // - demoPersonPhoto(stories-helpers/scene/person-card;範例頭像)
 import React from 'react'
 import { Pencil, Trash2, MoreVertical, CircleDashed } from 'lucide-react'
-import { DataTable, DataTableCellContent, type DataTableColumnDef } from './data-table'
+import { DataTable, DataTableCellContent, dataTableStandardRowHeight, type DataTableColumnDef } from './data-table'
 import { Button } from '@/design-system/components/Button/button'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
@@ -50,6 +50,8 @@ interface FixtureRow {
 
 export interface FirstLineFixtureConfig {
   size?: 'sm' | 'md' | 'lg'
+  /** 0.1.0-beta.160 列高合成一套(BL-168 (3))後不再影響畫面(表格沒有 rowHeight 參數了);留著是讓基準對照的鍵(matrix / edit 的 hug | fixed)
+   *  對得到合成前那兩組 —— 合成後兩組畫同一張表,「固定」那一組 = 合成前的固定表變成什麼樣子。 */
   hug?: boolean
   density?: 'md' | 'lg' | null
   cols?: string[]
@@ -70,6 +72,8 @@ export interface FirstLineFixtureConfig {
   emptyNote?: boolean
   errors?: boolean
   width?: number
+  /** 每一欄都鎖成這個寬(px;寬 / 最小 / 最大同值,不被分配撐開)。量窄欄單行省略號(I54,BL-203)、凍結欄解凍門檻(I55,BL-005) */
+  colWidth?: number
   /** 標準列高(px;DataTable `standardRowHeight`,BL-159) */
   standardRowHeight?: number
   /** 垂直對齊(DataTable `verticalAlign`,BL-159) */
@@ -82,6 +86,27 @@ export interface FirstLineFixtureConfig {
   hide?: string[]
   /** 指定的 cellErrors(`列 id:欄 id` → 訊息;給了就取代 errors 那組固定錯誤。執行期用 __tblPatch 改,BL-176) */
   errorMap?: Record<string, string>
+  /** 表格下面放一列產品自組的「+ 新增」列(高 = dataTableStandardRowHeight(size, standardRowHeight);量它與資料列等高,BL-168 (1)) */
+  composedRow?: boolean
+  /** 產品條件內容(BL-168 (9)):這些列 id 的 c_span 格多一行產品自己的提示(DataTableCellContent 第二行)。執行期用 __tblPatch 改 */
+  extraRows?: string[]
+  /** 有 extraRows 時是否用 getRowHasExtraContent 宣告(不寫 = 宣告;false = 長出內容卻沒宣告,規格「垂直對齊」邊角 ④ / 閘的對照組) */
+  extraDeclared?: boolean
+}
+
+/** extraRows 的列 id(c_span 格讀它;用 context 傳,改它時欄定義不換身分,量的才是那個輸入本身) */
+const ExtraRowsContext = React.createContext<ReadonlySet<string> | null>(null)
+function SpanCell({ row }: { row: FixtureRow }) {
+  const extra = React.useContext(ExtraRowsContext)
+  if (!extra?.has(row.id)) return <span>{row.name}</span>
+  return (
+    <DataTableCellContent>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate">{row.name}</span>
+        <span data-extra-hint="" className="text-caption text-fg-secondary">邀請已寄出,等待接受</span>
+      </span>
+    </DataTableCellContent>
+  )
 }
 
 const PEOPLE: PersonData[] = [
@@ -146,6 +171,8 @@ function buildColumn(key: string, editable: boolean): Col {
     // ── 註冊的欄型(cell-registry 12 型、14 種畫法;title 2026-11-29 加)──
     case 't_string': return { id: key, accessorKey: 'name', header: 'T string', meta: { type: 'string', editable: e, width: W } }
     case 't_wrap': return { id: key, accessorKey: 'note', header: 'T wrap', meta: { type: 'string', editable: e, wrap: true, width: 260 } }
+    // 同一份長字、同寬,只差沒標 wrap(BL-168 (2) 逐欄換行:跟內容長的表裡也單行截斷;data-table-invariants I56)
+    case 't_nowrap': return { id: key, accessorKey: 'note', header: 'T no wrap', meta: { type: 'string', editable: e, width: 260 } }
     case 't_number': return { id: key, accessorKey: 'qty', header: 'T number', meta: { type: 'number', editable: e, width: 110 } }
     case 't_currency': return { id: key, accessorKey: 'price', header: 'T currency', meta: { type: 'currency', prefix: '$', editable: e, width: 120 } }
     case 't_date': return { id: key, accessorKey: 'date', header: 'T date', meta: { type: 'date', editable: e, width: 140 } }
@@ -163,7 +190,7 @@ function buildColumn(key: string, editable: boolean): Col {
     // ── 自訂格(沒有 meta.type):今天消費端直接放的寫法 ──
     case 'c_prim': return { id: key, accessorKey: 'name', header: 'C prim', meta: { width: W } }
     case 'c_primnum': return { id: key, accessorKey: 'qty', header: 'C primnum', meta: { width: 100, align: 'right' } }
-    case 'c_span': return { id: key, header: 'C span', meta: { width: W }, cell: ({ row }) => <span>{row.original.name}</span> }
+    case 'c_span': return { id: key, header: 'C span', meta: { width: W }, cell: ({ row }) => <SpanCell row={row.original} /> }
     case 'c_flex': return { id: key, header: 'C flex', meta: { width: W }, cell: ({ row }) => (
       <span className="inline-flex items-center gap-2 min-w-0"><CircleDashed size={16} className="shrink-0" /><span className="truncate">{row.original.name}</span></span>
     ) }
@@ -183,7 +210,7 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'c_twoline': return { id: key, header: 'C two-line', meta: { width: 220 }, cell: ({ row }) => (
       <span className="flex items-center gap-2 min-w-0">
         <Avatar size={32} src={row.original.owner.avatarUrl} alt={row.original.owner.name} />
-        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-muted">{row.original.email}</span></span>
+        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </span>
     ) }
     case 'c_link': return { id: key, header: 'C link', meta: { width: W }, cell: ({ row }) => <a href={row.original.url} className="text-primary hover:text-primary-hover truncate">{row.original.id}</a> }
@@ -200,8 +227,16 @@ function buildColumn(key: string, editable: boolean): Col {
     case 'f_assignee': return { id: key, header: 'F assignee', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent>
         <ItemPrefix><Avatar size={24} src={row.original.owner.avatarUrl} alt={row.original.owner.name} /></ItemPrefix>
-        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-muted">{row.original.email}</span></span>
+        <span className="flex flex-col min-w-0"><span className="truncate">{row.original.owner.name}</span><span className="truncate text-caption text-fg-secondary">{row.original.email}</span></span>
       </DataTableCellContent>
+    ) }
+    // 頭像 + 兩行字的公開寫法(BL-168 (10)):頭像大小由整張表的對齊決定(I57 量 sm / md / lg;f_assignee 是使用端手寫 24 的那一種,當對照組);
+    // f_person1 = 同一個寫法只有一行字(沒有 description):不受影響、恆為 inline
+    case 'f_person': return { id: key, header: 'F person', meta: { width: 240 }, cell: ({ row }) => (
+      <DataTableCellContent avatar={{ src: row.original.owner.avatarUrl, alt: row.original.owner.name }} description={row.original.email}>{row.original.owner.name}</DataTableCellContent>
+    ) }
+    case 'f_person1': return { id: key, header: 'F person 1', meta: { width: 170 }, cell: ({ row }) => (
+      <DataTableCellContent avatar={{ src: row.original.owner.avatarUrl, alt: row.original.owner.name }}>{row.original.owner.name}</DataTableCellContent>
     ) }
     case 'f_avatar': return { id: key, header: 'F avatar', meta: { width: 170 }, cell: ({ row }) => (
       <DataTableCellContent>
@@ -295,8 +330,12 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   // 依賴只列欄定義用到的欄位(不是整個 cfg):__tblPatch 改別的欄位時欄定義不換身分,量的才是那個輸入本身、不是順帶換了欄
   const columns = React.useMemo<Col[]>(() => {
     const editableSet = cfg.editableCols ? new Set(cfg.editableCols) : null
-    return (cfg.cols ?? []).map((k) => buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true))
-  }, [cfg.cols, cfg.editableCols, cfg.editable])
+    const w = cfg.colWidth
+    return (cfg.cols ?? []).map((k) => {
+      const col = buildColumn(k, editableSet ? editableSet.has(k) : cfg.editable === true)
+      return w == null ? col : { ...col, meta: { ...col.meta, width: w, minWidth: w, maxWidth: w } }
+    })
+  }, [cfg.cols, cfg.editableCols, cfg.editable, cfg.colWidth])
   const [data, setData] = React.useState<FixtureRow[]>(() => makeRows(cfg.rows ?? 'single', cfg.rowCount ?? 4, cfg.nested === true, cfg.emptyNote === true))
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0
@@ -310,13 +349,19 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
   const cols = cfg.cols ?? []
   const cellErrors = cfg.errorMap ?? (cfg.errors ? { [`PRD-002:${cols[0]}`]: '此欄位必填', [`PRD-003:${cols[1] ?? cols[0]}`]: ['格式不正確', '長度需小於 20 個字'] } : undefined)
   const columnVisibility = cfg.hide ? Object.fromEntries(cfg.hide.map((k) => [k, false])) : undefined
+  const extraKey = (cfg.extraRows ?? []).join('|')
+  const extraSet = React.useMemo(() => (extraKey ? new Set(extraKey.split('|')) : null), [extraKey])
+  const getRowHasExtraContent = React.useMemo(
+    () => (extraSet && cfg.extraDeclared !== false ? (r: FixtureRow) => extraSet.has(r.id) : undefined),
+    [extraSet, cfg.extraDeclared],
+  )
   return (
+    <ExtraRowsContext.Provider value={extraSet}>
       <DataTable<FixtureRow>
         columns={columns}
         data={data}
         size={size}
         maxHeight={cfg.maxHeight ?? 'none'}
-        rowHeight={cfg.hug ? 'hug' : undefined}
         standardRowHeight={cfg.standardRowHeight}
         verticalAlign={cfg.verticalAlign}
         inlineEdit={cfg.inlineEdit}
@@ -330,6 +375,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         pinnedRightColumns={cfg.pinRight}
         rowActions={rowActions}
         cellErrors={cellErrors}
+        getRowHasExtraContent={getRowHasExtraContent}
         columnVisibility={columnVisibility}
         getRowId={(r) => r.id}
         tableOptions={cfg.nested
@@ -342,5 +388,11 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
           setData((prev) => prev.map((r) => (r.id === rowId ? { ...r, [field]: value as never } : r)))
         }}
       />
+      {cfg.composedRow && (
+        // 產品自組、要跟資料列同高的列(「+ 新增」列):寫法照 data-table.tsx dataTableStandardRowHeight 註解原文,傳同一組 size / standardRowHeight。
+        // 量測腳本以 data-first-line-composed-row 找它(data-table-invariants.mjs I50「自組列」;BL-168 (1) 性質 ⑤)
+        <div data-first-line-composed-row="" aria-hidden style={{ height: dataTableStandardRowHeight(size, cfg.standardRowHeight) }} />
+      )}
+    </ExtraRowsContext.Provider>
   )
 }

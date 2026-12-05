@@ -81,10 +81,14 @@ export interface DragOutcome {
   /** 同一層的總數(與 `position` 一起給) */
   count?: number
   /**
-   * 放下到**另一個容器**時,那個容器的可讀名稱(看板的欄名、TreeView 移進的資料夾名;2026-12-03,BL-184 下游回報「Moved P9-4 to In progress」)。
-   * 同一個容器裡重排不給;容器沒有名字(例:樹的最外層)也不給 —— 不給就不念。**不得填內部 id**。
+   * 放到哪裡 —— 換了容器 / 上層才給;同一個容器裡重排不給(不給 = 只念名稱與位置)。**不得填內部 id**。兩種寫法:
+   * - **字串** = 放下到另一個容器時那個容器的可讀名稱(看板的欄名、TreeView 移進的資料夾名;2026-12-03,BL-184 下游回報
+   *   「Moved P9-4 to In progress」)→ 念 `moved`「…到『X』」。容器沒有名字(例:樹的最外層)就不給。
+   * - **`{ parent }`** = 樹狀搬移換了上層(DataTable `onRowMove`,2026-12-04 BL-084)→ 念 `movedToParent`:
+   *   `parent: { name }` = 放到那一列底下(`name` 是產品給的名字,沒有就不給)、`parent: null` = 放到最上層。
+   * `position` / `count` 是放下之後那一層(新容器 / 新上層底下)的位置與總數。
    */
-  destination?: string
+  destination?: string | { parent: { name?: string } | null }
 }
 
 /** 被拖的東西 / 拖到的落點的可讀資訊(`describe` 回傳;任一欄位沒有就不給,播報就不念它)。 */
@@ -133,8 +137,13 @@ export interface DragAnnouncementLabels {
   notOverTarget: string
   /** 放下了但沒有重排(守衛擋下 / 放回原位) */
   unchanged: string
-  /** 放下、已重排(`destination` = 放下到另一個容器時那個容器的名字,同一個容器裡重排是 undefined;BL-184) */
+  /** 放下、已重排(`destination` = `DragOutcome.destination` 是字串時那個容器的名字,同一個容器裡重排是 undefined;BL-184) */
   moved: (args: { kind: string; name?: string; destination?: string; position?: number; count?: number }) => string
+  /**
+   * 放下、換了上層(`DragOutcome.destination` 是 `{ parent }`:樹狀搬移,DataTable `onRowMove`,2026-12-04 BL-084)。
+   * `parent` = 新上層的名字(沒有名字就是 undefined)、`topLevel` = 放到最上層;`position` / `count` = 新上層底下第幾項、共幾項。
+   */
+  movedToParent: (args: { kind: string; name?: string; parent?: string; topLevel: boolean; position?: number; count?: number }) => string
   /** 取消(Esc) */
   canceled: (args: { kind: string; name?: string }) => string
   /** 每顆把手 `aria-describedby` 指到的操作說明(抓取模式:dnd-kit KeyboardSensor,`keyboard: 'grab'`) */
@@ -164,6 +173,9 @@ export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
   //(https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/zh-TW.json#L21)【AI 推導 2026-12-03】
   moved: ({ kind, name, destination, position, count }) =>
     `已移動${kind}${name ? `『${name}』` : ''}${destination ? `到『${destination}』` : ''}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
+  // 換了上層才念上層:放到某一列底下念它的名字(沒有名字念「另一列底下」)、放到最上層念「最上層」【AI 推導 2026-12-04,BL-084】
+  movedToParent: ({ kind, name, parent, topLevel, position, count }) =>
+    `已移動${kind}${name ? `『${name}』` : ''}到${topLevel ? '最上層' : parent ? `『${parent}』底下` : '另一列底下'}${position && count ? `,第 ${position} 項,共 ${count} 項` : ''}`, // i18n-allow: DS 預設
   canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''},回到原位`, // i18n-allow: DS 預設
   instructions: '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。', // i18n-allow: DS 預設
   tabListInstructions: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。', // i18n-allow: DS 預設
@@ -242,7 +254,11 @@ function movedText(outcome: DragOutcome, labels: DragAnnouncementLabels): string
   const position = ordinal(outcome.position)
   const count = ordinal(outcome.count)
   const placed = position !== undefined && count !== undefined && position <= count
-  return labels.moved({ kind: kindText(outcome.kind, labels), name: nameOf(outcome), destination: textOf(outcome.destination), position: placed ? position : undefined, count: placed ? count : undefined })
+  const base = { kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined }
+  // `destination` 一個欄位兩種寫法(見 DragOutcome):`{ parent }` = 樹狀搬移換了上層、字串 = 另一個容器的名字
+  const tree = typeof outcome.destination === 'object' && outcome.destination !== null ? outcome.destination : undefined
+  if (tree) return labels.movedToParent({ ...base, parent: tree.parent ? nameOf(tree.parent) : undefined, topLevel: tree.parent === null })
+  return labels.moved({ ...base, destination: textOf(outcome.destination) })
 }
 
 export function createDragAnnouncements({ getOutcome, kind, describe, sortable = false, keyboard = 'grab', labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {

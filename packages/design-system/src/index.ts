@@ -260,6 +260,7 @@ export {
   DataTableCellContent,
   DataTableColumnVisibilityPanel,
   DataTableFilterPanel,
+  DataTableRowMoveItems,
   DataTableSortManager,
   MIN_COLUMN_WIDTH,
   createEmptyFilterTree,
@@ -272,6 +273,7 @@ export {
 export type {
   Conjunction,
   DataTableApi,
+  DataTableCellContentProps,
   DataTableColumnDef,
   DataTableColumnVisibilityPanelLabels,
   DataTableColumnVisibilityPanelProps,
@@ -280,6 +282,7 @@ export type {
   DataTableLabels,
   DataTablePaginationOptions,
   DataTableProps,
+  DataTableRowMovePosition,
   DataTableSelection,
   DataTableSortManagerLabels,
   DataTableSortManagerProps,
@@ -587,6 +590,15 @@ export {
 export type {
   SliderProps,
 } from './components/Slider/index'
+export {
+  SortableList,
+  SortableListItem,
+} from './components/SortableList/index'
+export type {
+  SortableListItemProps,
+  SortableListMove,
+  SortableListProps,
+} from './components/SortableList/index'
 export {
   StepContent,
   StepDescription,

@@ -336,7 +336,7 @@
       "path": "governance/planning/2026-12-01-datatable-row-height.md",
       "status": "reference",
       "executable": false,
-      "reason": "Provenance and acceptance definition for DataTable row height, wrapping and vertical alignment (BL-159 step one, BL-168 step two): the verbatim consensus quotes, the acceptance framework with control groups, how step one landed, the measurable definition of every step-two part, and how to use scripts/data-table-baseline-compare.mjs; written by the step-one verifier so step two does not drift. Not a backlog (open work lives only in governance/backlog/items.json) and not a rule (the shipped behavior lives in packages/design-system/src/components/DataTable/data-table.spec.md)."
+      "reason": "Provenance and acceptance definition for DataTable row height, wrapping and vertical alignment (BL-159 step one, BL-168 step two): the verbatim consensus quotes, the acceptance framework with control groups, how step one landed, the measurable definition of every step-two part, and how to use scripts/data-table-baseline-invariant.mjs (the pixel baseline gate, formerly data-table-baseline-compare.mjs); written by the step-one verifier so step two does not drift. Not a backlog (open work lives only in governance/backlog/items.json) and not a rule (the shipped behavior lives in packages/design-system/src/components/DataTable/data-table.spec.md)."
     },
     {
       "path": "governance/planning/2026-12-02-mini-calendar-research.md",

@@ -35,7 +35,7 @@ const ALLOW_ROW = {
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
   renderCellContent: 'render-time helper,本閘已展開其自由變數',
   inFirstLineSlot: 'render-time helper(BL-045 第一行盒包裝,只讀模組常數 FIRST_LINE_SLOT),本閘已展開其自由變數',
-  rowHasCellError: 'render-time helper(BL-045:該列有沒有格子錯誤 → 改走自動行高),本閘已展開其自由變數(cellErrors 須在 epochDeps)',
+  rowVerticalAlign: 'render-time helper(BL-168 (8)(9):這一列實際的對齊 = resolveRowVerticalAlign(整張表的對齊, 這一列此刻有沒有格子錯誤 / 產品宣告的額外內容)),本閘已展開其自由變數(middleAligned、cellErrors、getRowHasExtraContent 須在 epochDeps:任一變了,列就重畫)',
   isCenter: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey,不同 region 不共用快取(primary 分配改成動態時本條失效)',
   isRight: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
   isPrimaryRegion: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',

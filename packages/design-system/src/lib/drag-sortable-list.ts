@@ -3,8 +3,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // **管哪一種清單**:面板裡一條直的、用 `@dnd-kit/sortable` 的 `useSortable` + `closestCenter` 排序的短清單 ——
-// DataTable 的欄位顯示面板(data-table-column-visibility-panel.tsx `VisibilityRow`)、排序面板(data-table-sort-manager.tsx
-// `SortRow`),以及產品自己的同類清單(Tabs 展示「專案檢視分頁」⌄ 面板裡的檢視清單);水平那一種 = Tabs 分頁列直接拖曳排序
+// 0.1.0-beta.160 起清單本身是公開元件 `components/SortableList/sortable-list.tsx`(`SortableList` 用本檔的感測器、
+// `SortableListItem` 用本檔的把手接線;BL-078),DataTable 的欄位顯示面板、排序面板(自訂列 `SortRow` 直接用 `useSortableListItem`)、
+// Tabs 展示「專案檢視分頁」⌄ 面板都消費它;水平那一種 = Tabs 分頁列直接拖曳排序
 // (components/Tabs/tabs-reorder.tsx,TabsList `enableReorder`,2026-12-01 BL-061;只用指標,鍵盤走分頁列自己的鍵)。不管 DataTable 的列 / 欄拖曳與 TreeView ——
 // 那些走 `useDraggable` + `useDroppable`,落點語意各自不同(`ds-canonical/references/drag-canonical.md`「現行能力矩陣」)。
 //
@@ -12,9 +13,9 @@
 // (useSortable → 位移 / 過渡 / 來源半透 → 把手灑 activator 屬性與 listeners)逐字相同;Tabs 範例要同一種清單時會變成第三份
 // —— 依 drag-canonical.md invariant 7「同一能力跨元件必進 SSOT」收在這裡,三處同一份。
 //
-// **不在這裡**(呼叫端照舊自己接,三處各有語意):`DndContext` / `SortableContext` 本身、`onDragEnd` 的搬移與守衛(鎖定欄、
-// 完整順序)、播報與 `Esc` 層(`./drag-announcements.ts` `useDragAccessibility`,靜態閘 `scripts/drag-announcement-invariant.mjs`
-// 認得的是呼叫端直接呼叫它)、把手長什麼樣(一律 `ItemInlineActionButton` + `GripVertical`,尺寸跟所在的列)。
+// **不在這裡**:`DndContext` / `SortableContext` 本身與播報、`Esc` 層(`./drag-announcements.ts` `useDragAccessibility`)
+// —— 住 `SortableList`;搬移與守衛(鎖定欄、完整順序)—— 呼叫端的 `onReorder`;把手長什麼樣(一律 `ItemInlineActionButton`
+// + `GripVertical`,尺寸跟所在的列)。產品要可排序清單用 `SortableList`,不照下面的用法自己組(下面是元件內部與自訂列的接法)。
 //
 // 用法:
 // ```tsx

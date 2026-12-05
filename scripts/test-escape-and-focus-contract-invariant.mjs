@@ -14,6 +14,7 @@
 // 2026-11-27(產品 canary 回報 H20):Popover 沒有觸發點時不還焦點 / 還焦點當成 modal(按在外面也搶回)
 // 2026-12-04(b160 審查 N9):開啟落點不認 DS 下拉 / 不看 Tab 路 / Dialog、Sheet、Popover 退回自寫選擇器 /
 //   還焦點只認 body / 焦點停在外框時鍵盤收起仍交給 Radix
+// 2026-12-04(BL-078 規格核對):SortableList 拖曳中的 Esc 層只掛在清單根(焦點留在清單外時面板被關)
 // —— 各自必須剛好紅它負責的契約列,對照列全程綠)必紅。跑法與判準的單一實作住 scripts/lib/gate-selftest-meta.mjs。
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
