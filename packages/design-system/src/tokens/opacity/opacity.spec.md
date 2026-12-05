@@ -26,7 +26,7 @@ Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺�
 
 不可混用——同一元件要嘛用 token swap，要嘛用 opacity，不兩者同時。
 
-**Scope**:opacity 只負責 disabled 一個 role——error / warning 等 state 走 semantic color token 變色（`border-error` 等）、hover / active 走 `-hover` / `-active` token，皆無透明度變化（role 隔離，詳「設計哲學」(2)；全 DS production code 無 error-state opacity 用例）。**已 codify 的 reuse 例外**（reuse 同一 token，非新增 opacity role）：DataTable 整表 refresh loading（`data-table.spec.md`「狀態處理職責邊界」）與 drag source 半透（同 spec「Drag visual SSOT」+ `lib/drag-visual.ts`）。
+**Scope**:opacity 只負責 disabled 一個 role——error / warning 等 state 走 semantic color token 變色（`border-error` 等）、hover / active 走 `-hover` / `-active` token，皆無透明度變化（role 隔離，詳「設計哲學」(2)；全 DS production code 無 error-state opacity 用例）。**已 codify 的 reuse 例外**（reuse 同一 token，非新增 opacity role）：DataTable 整表 refresh loading（`data-table.spec.md`「狀態處理職責邊界」）與 drag source 半透（同 spec「Drag visual SSOT」+ `lib/drag-visual.ts`），以及 AppShell 看板範例拖曳中不能放的格（`_board-view.tsx` `cellClassName`;逐字照抄 workspace 看板的同一行。原題:看板範例要不要照抄 workspace,user 2026-12-05 逐字「我覺得可以先照抄，但其中的board card確實是針對task客製化，但還是可以照抄」;這一格算在照抄範圍內、歸成 reuse 例外是【AI 推導】,BL-268)。
 
 ## 為什麼 0.45
 

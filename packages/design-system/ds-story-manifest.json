@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-05T07:04:55.129Z"
+    "generatedAt": "2026-12-05T20:50:24.618Z"
   },
   "components": {
     "accordion": {
@@ -682,6 +682,7 @@
           "design-system-components-datatable-展示--subtask-move-unrestricted",
           "design-system-components-datatable-展示--subtask-move-dialog-open",
           "design-system-components-datatable-展示--subtask-move-virtual-pinned",
+          "design-system-components-datatable-展示--tree-openable-title-probe",
           "design-system-components-datatable-展示--virtual-scroll",
           "design-system-components-datatable-展示--with-bulk-actions",
           "design-system-components-datatable-展示--selection-keyboard-and-shift",
@@ -728,7 +729,8 @@
       "openSnapshotIds": [
         "design-system-components-datatable-展示--openable-title",
         "design-system-components-datatable-展示--openable-title-probe",
-        "design-system-components-datatable-展示--subtask-move-dialog-open"
+        "design-system-components-datatable-展示--subtask-move-dialog-open",
+        "design-system-components-datatable-展示--tree-openable-title-probe"
       ],
       "exception": null
     },
@@ -2072,5 +2074,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1179
+  "totalStories": 1180
 }

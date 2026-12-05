@@ -676,7 +676,8 @@
         "2026-12-01 重核(main c706cbf7):更正舊 evidence「src 與 apps/ 沒有其他讀者」:DS 內有讀者 —— Popover/popover.anatomy.stories.tsx:5、:221(0.1.0-beta.151 eb985952 起)、閘 scripts/reading-context-invariant.mjs:177、:246、:501(G9),且 overlay-chrome-sizing.spec.md:183、:199 寫成給產品用的做法;判退役要連這些一起考慮",
         "packages/design-system/ds-canonical/hooks/registrations.json 有 53 個 `\"hook\":` 登記",
         "`EDITABLE_TITLE_HEADER_SLOT` 只在 packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx:303 定義、:295 註解,src 與 apps/ 沒有其他讀者",
-        "2026-12-03 本 session 開場 SessionStart hook 回報:hook 數 48(超過 26 的修剪觸發線;session_start_governance_check.sh 檔頭 Check 7:> 26 觸發、> 60 擋)、記憶索引 19 筆(超過 soft 18;hard cap 20 = governance/memory/contract.json maxIndexEntries),要求自動跑 /knowledge-prune;本 chat 不能 commit,留給 160 照本項建議跑"
+        "2026-12-03 本 session 開場 SessionStart hook 回報:hook 數 48(超過 26 的修剪觸發線;session_start_governance_check.sh 檔頭 Check 7:> 26 觸發、> 60 擋)、記憶索引 19 筆(超過 soft 18;hard cap 20 = governance/memory/contract.json maxIndexEntries),要求自動跑 /knowledge-prune;本 chat 不能 commit,留給 160 照本項建議跑",
+        "0.1.0-beta.160 knowledge-prune:hook 數的 soft 提醒改成增量棘輪(D6-B90,基準 = 最近一個 prune commit 的 Phase0-After 第二格,本輪 51),所以「48 > 26」的開場提醒合回後不再出現;記憶索引 19 筆逐筆判過無重複無過期(D8-B01 / B02),仍高於 soft 18、低於 hard 20;EDITABLE_TITLE_HEADER_SLOT 判不退(D2-B91 / R85:popover.anatomy.stories.tsx 範例仍在用,且已隨 npm 出貨)"
       ]
     },
     {
@@ -4866,7 +4867,7 @@
       "id": "BL-192",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "c706cbf7",
       "title": "data-table.spec.md(807 行)與 sidebar.spec.md(802 行)超過 foundational spec 的 800 行預算(check_file_size_budget.sh),每個 turn 都由 stop hook 提示",
       "rootCause": "foundational-spec-over-line-budget",
@@ -4874,8 +4875,10 @@
       "suggestion": "只記:下次 /knowledge-prune 處理 —— 先找重複敘述、已搬到決策帳本或 historical-bugs 的經過,搬出或改成指向;不得刪規則本身。不是 user 看得到的錯、CI 不紅。",
       "evidence": [
         "2026-12-02 stop_self_audit 每 turn 提示「packages/design-system/src/components/DataTable/data-table.spec.md 807/800 cap」「packages/design-system/src/components/Sidebar/sidebar.spec.md 802/800 cap」",
-        "2026-12-05 排程(AI 建議、user「照你建議」):0.1.0-beta.160 發版後,下一個對話第一件跑 /knowledge-prune(連同 BL-017),排在 BL-011 表格升級之前 —— BL-011 會讓 data-table.spec.md 再變長,過了上限的檔再變長會被 check_file_size_budget.sh 擋;不搭 beta.160(prune 不動畫面,混進來要多跑整輪 CI、拖延發版)"
-      ]
+        "2026-12-05 排程(AI 建議、user「照你建議」):0.1.0-beta.160 發版後,下一個對話第一件跑 /knowledge-prune(連同 BL-017),排在 BL-011 表格升級之前 —— BL-011 會讓 data-table.spec.md 再變長,過了上限的檔再變長會被 check_file_size_budget.sh 擋;不搭 beta.160(prune 不動畫面,混進來要多跑整輪 CI、拖延發版)",
+        "0.1.0-beta.160 knowledge-prune(user 2026-12-05 夜間交代「完整 prune」併進 160,覆蓋上一條「不搭 beta.160」的排程)C1 commit:data-table.spec.md 789 → 775、sidebar.spec.md 802 → 777(上限 800);報告 notes/b160/prune/prune-report.md"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-195",
@@ -6428,7 +6431,7 @@
       "evidence": [
         "下游原文:tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 最後一節「workspace → DS:表格那批」 第 3 項「風險(推論,沒實測)」",
         "packages/design-system/src/components/LinkInput/link-input.tsx:102、:130 data-link-stretch;link-input.spec.md:55 延伸連結 ::before 鋪滿最近的定位祖先",
-        "0.1.0-beta.160(bdd79cc0、e6c148e0):開詳情的 ::before 延伸區照樹的順序蓋在展開箭頭上;data-table.tsx 箭頭 z-[1](elevation.spec.md 疊放順序第 1 列);test-only 範例「樹狀表 + 可開啟的標題欄:量測頁」;閘 scripts/data-table-link-cell-invariant.mjs L14 修前 6 紅、修後 174 ✓,--selftest 拿掉箭頭層級 → 命中 / 點擊紅、點字 / 點空白綠"
+        "0.1.0-beta.160(b160-fix 的 bdd79cc0 併進 pkg/b160;同包 e6c148e0 只把 calendar.spec.md 的行號 715 → 716,prune 已改成段名,未併):開詳情的 ::before 延伸區照樹的順序蓋在展開箭頭上;data-table.tsx 箭頭 z-[1](elevation.spec.md 疊放順序第 1 列);test-only 範例「樹狀表 + 可開啟的標題欄:量測頁」;閘 scripts/data-table-link-cell-invariant.mjs L14 修前 6 紅、修後 174 ✓,--selftest 拿掉箭頭層級 → 命中 / 點擊紅、點字 / 點空白綠"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -6554,11 +6557,12 @@
       "status": "open",
       "verifiedAt": "f7f55380a",
       "valueGate": "recordOnly",
-      "title": "規格裡寫著「去留要 user 決定」卻沒進待辦的三處:token-system「h-tag-* 轉接名」、uiSize「Chrome header 兩軸要不要統一」(稽核 R7-09 (2))、uiSize「audit hook 未來擴展」",
+      "title": "規格裡寫著「去留要 user 決定」的三處過四道篩後都不是 user 題:h-tag-* 轉接名照 token-system 規則刪(工程,目標 0.1.0-beta.161)、uiSize「audit hook 未來擴展」是工程、Chrome header 兩軸已由 density.spec.md 寫明",
       "rootCause": "spec-embedded-open-questions-not-tracked",
-      "suggestion": "下次排決策頁前先過 feedback_propose_discipline Sub-rule 6 四道篩:grep DS 既有裁示能收的就照立場收掉,剩下真取捨才改成 user-decision 項附原話",
+      "suggestion": "0.1.0-beta.161:Tag 的 cva 改讀 --tag-height-*、拿掉 @theme inline 的 h-tag-* 轉接名,照 props-naming.md「相容政策」登記 ds-changes(對外寫法移除,畫面不變);uiSize.spec.md:76 的 audit hook 擴展照價值閘判(目前不是 ①②③,維持 recordOnly)",
       "evidence": [
-        "0.1.0-beta.160 knowledge-prune S2 D4-S2-09(/private/tmp/claude-501/prune-S2-notes.md)"
+        "0.1.0-beta.160 knowledge-prune S2 D4-S2-09(/private/tmp/claude-501/prune-S2-notes.md)",
+        "0.1.0-beta.160 決策頁前過 Sub-rule 6 四道篩:(a) h-tag-* —— token-system.spec.md 同條規則「product: no 的值不開轉接名」就是答案(第 3 道),已改寫成排 161 刪;(b) Chrome header 兩軸 —— density.spec.md「標頭高各跟哪一軸」已寫明「各照各的軸算,這是設計」(第 3 道),uiSize.spec.md 原寫「還沒有人定過」與之矛盾,已改成指向該段;(c) audit hook 擴展 —— 工程,不是 product-ui-ux-decision"
       ]
     },
     {
@@ -6591,15 +6595,17 @@
       "id": "BL-268",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380a",
       "valueGate": "recordOnly",
       "title": "AppShell 看板範例把 opacity-disabled 用在「拖曳中不能放的格」,不在 opacity.spec.md Scope 已 codify 的兩個 reuse 例外內;這一格的樣子在看板落地紀錄裡列為「給 user 落地後決定」,查無核准",
       "rootCause": "board-drop-forbidden-cell-opacity-uncodified",
       "suggestion": "下次排決策頁前先過 feedback_propose_discipline Sub-rule 6 四道篩;user 核准現在的樣子 → opacity.spec.md Scope 補第三個例外並附原話;不核准 → 改範例",
       "evidence": [
-        "0.1.0-beta.160 knowledge-prune S2 D4-S2-08 與規格側收尾查證:看板範例 _board-view.tsx 的 cellClassName;BL-252 的 user「我覺得可以先照抄…」是同意整體照抄,看板落地紀錄 board-impl.md 第二段 A2 把「不能放的格變淡」列為給 user 落地後決定"
-      ]
+        "0.1.0-beta.160 knowledge-prune S2 D4-S2-08 與規格側收尾查證:看板範例 _board-view.tsx 的 cellClassName;BL-252 的 user「我覺得可以先照抄…」是同意整體照抄,看板落地紀錄 board-impl.md 第二段 A2 把「不能放的格變淡」列為給 user 落地後決定",
+        "0.1.0-beta.160 決策頁前過 feedback_propose_discipline Sub-rule 6 四道篩:第 (1) 道成立 —— 這一格的寫法逐字照抄 workspace(notes/b160/board-src/apps-tasks-src/pages__work-items__WorkItemsBoard.tsx:300 與 _board-view.tsx:256 同一行),原題「看板範例要不要照抄 workspace」user 2026-12-05 逐字「我覺得可以先照抄，但其中的board card確實是針對task客製化，但還是可以照抄」→ 不列決策題;opacity.spec.md Scope 補第三個 reuse 例外並附原話(歸成 reuse 例外標【AI 推導】),同檔元件清單早已列"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-269",
