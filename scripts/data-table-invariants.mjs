@@ -1954,12 +1954,11 @@ for (const s of I57_STORIES) {
     cells.length === 0 ? '一格都沒量到(儀器失效)' : bad.map((j) => `r${j.c.row} ${j.c.col} ${j.v.errs.join('、')}`).join(' | '))
 }
 for (const size of ['sm', 'md', 'lg']) {
-  // 置中:不寫 verticalAlign(沒有擋因 = 置中);PRD-002 / PRD-003 的 c_span 出錯(兩則 / 三則)→ 列序 1 / 2 逐列靠上。
-  // 2026-12-04 小修(格裡的說明行改 ItemContent 閱讀模式,說明行 12 → 14px)後兩行字塊高 3px:原本一則錯誤的列序 1 只比字塊高 2px(字塊中線差 1.0,
-  // 儀器門檻 > 1 量不出逐列靠上)→ 錯誤各多一則,讓兩列都明顯比字塊高(儀器那一條照舊守)
+  // 置中:不寫 verticalAlign(沒有擋因 = 置中);PRD-002 / PRD-003 的 c_span 出錯(一則 / 兩則)→ 列序 1 / 2 逐列靠上。
+  // (2026-12-04 說明行曾改 14px、這裡跟著多加一則錯誤;user 定「只改顏色，字維持 12px」後回到原設定,列序 1 / 2 照舊量得出逐列靠上 —— 下面儀器那一條守)
   // 不用產品宣告的額外內容當這裡的成因:夾具的提示只多一行 caption,那一列的高 = 兩行字塊、看不出逐列靠上(2026-12-04 實量:列序 2 字塊中線 = 列中線);
   // 兩種成因走同一支 rowVerticalAlign(I52 判定表),頭像大小只讀整張表的對齊(audit-data-table-row-mode-ssot 守那一行)
-  const mid = { size, hug: true, cols: ['f_person', 'f_assignee', 'f_person1', 'c_span'], rows: 'single', rowCount: 3, errorMap: { 'PRD-002:c_span': ['負責人必填', '格式不正確'], 'PRD-003:c_span': ['格式不正確', '長度需小於 20 個字', '負責人必填'] } }
+  const mid = { size, hug: true, cols: ['f_person', 'f_assignee', 'f_person1', 'c_span'], rows: 'single', rowCount: 3, errorMap: { 'PRD-002:c_span': '負責人必填', 'PRD-003:c_span': ['格式不正確', '長度需小於 20 個字'] } }
   for (const [label, cfg, table, topRows] of [[`${size} 整張表置中(列序 1 / 2 出錯)`, mid, 'middle', [1, 2]], [`${size} 整張表靠上`, { ...mid, verticalAlign: 'top', errorMap: undefined }, 'top', []]]) {
     await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index] [data-avatar-size]')
     const cells = await measureAvatarCells()
