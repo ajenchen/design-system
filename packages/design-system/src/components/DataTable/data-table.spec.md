@@ -809,5 +809,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - `opacity.spec.md`
 - `pagination.spec.md`
 - `scroll-area.spec.md`
+- `sortable-list.spec.md`
 - `tree-view.spec.md`
+- `truncated-text.spec.md`
 - `uiSize.spec.md`

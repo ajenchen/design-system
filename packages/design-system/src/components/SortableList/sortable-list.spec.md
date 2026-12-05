@@ -179,3 +179,9 @@ Tab 停靠點是每一列各自的控件(不是「一串一站 + 方向鍵」):`
 - `../../patterns/element-anatomy/item-anatomy.spec.md`(Family 1、整列可點時誰當那顆控件、選中 × 互動疊加)
 - `../Menu/menu-item.spec.md`(列的樣式)
 - 消費者:`../DataTable/data-table.spec.md` L4(欄位顯示面板 / 排序面板)、`../Tabs/tabs.spec.md`「⌄ 面板內容」
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `data-table.spec.md`

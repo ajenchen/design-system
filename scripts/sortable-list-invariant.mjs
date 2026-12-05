@@ -12,6 +12,7 @@
  *       消費者退回手組(沒有 <SortableList)/ 消費者自己包 <DndContext / 元件把手寫 active:cursor-grabbing → 這 5 格各自必紅;
  *       「元件本身與分頁列 import SortableContext」(白名單對照組)與「只 import useSortable」(每一列的接線,lib/drag-sortable-list.ts
  *       的寫法,不是組清單)這 2 格必綠。
+ *       R1 白名單還有看板範例的拖曳 `components/AppShell/_board-drag.tsx`(多欄之間搬卡片,不是面板裡的單一清單;selftest 有對照組)。
  *   綠: 現行原始碼 0 筆。被掃的檔數為 0、元件檔或任一消費者不存在 = 儀器失效(INSTRUMENT-FAIL,exit 2),不讀成通過。
  *   註: 純靜態,不需要瀏覽器也不需要 storybook。畫面與鍵盤 / 拖曳行為由 drag-runtime-contract.mjs 與 drag-announcement-invariant.mjs 量。
  */
@@ -26,7 +27,13 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const OWNER = 'packages/design-system/src/components/SortableList/sortable-list.tsx'
 const OWNER_DIR = 'packages/design-system/src/components/SortableList/'
 /** 可以自己拿 SortableContext 的檔:元件本身 + 水平的分頁列(tabs.spec.md「拖曳排序」,被拖的是分頁本身、沒有把手) */
-const ALLOWED_SORTABLE_CONTEXT = new Set([OWNER, 'packages/design-system/src/components/Tabs/tabs-reorder.tsx'])
+/** + 看板範例的拖曳(`_board-drag.tsx`,2026-12-05 最終合回點):看板是「多欄之間搬卡片」(每一欄一個 SortableContext、跨欄換狀態),
+ *  不是面板裡的單一可排序清單,SortableList 沒有跨容器;範例照抄下游 Tasks 的看板,所以只放行這一個檔(其他檔照舊紅)。 */
+const ALLOWED_SORTABLE_CONTEXT = new Set([
+  OWNER,
+  'packages/design-system/src/components/Tabs/tabs-reorder.tsx',
+  'packages/design-system/src/components/AppShell/_board-drag.tsx',
+])
 const CONSUMERS = [
   'packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx',
   'packages/design-system/src/components/DataTable/data-table-sort-manager.tsx',
@@ -87,6 +94,7 @@ function selftest() {
     { name: '消費者自己包 <DndContext', path: CONSUMERS[1], text: 'const x = <SortableList items={[]} />\nconst y = <DndContext sensors={s} />\n', expect: 'R2' },
     { name: '元件把手寫 active:cursor-grabbing', path: OWNER, text: "import { dragHandleCursorClass } from 'x'\nconst c = 'cursor-grab active:cursor-grabbing'\n", expect: 'R3' },
     { name: '對照組:元件本身與分頁列 import SortableContext', path: 'packages/design-system/src/components/Tabs/tabs-reorder.tsx', text: "import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable'\n", expect: null },
+    { name: '對照組:看板範例的拖曳(多欄之間搬卡片)import SortableContext', path: 'packages/design-system/src/components/AppShell/_board-drag.tsx', text: "import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'\n", expect: null },
     { name: '對照組:只 import useSortable(每一列的接線,lib/drag-sortable-list.ts 的寫法)', path: 'packages/design-system/src/lib/drag-sortable-list.ts', text: "import { useSortable } from '@dnd-kit/sortable'\n", expect: null },
   ]
   let bad = 0

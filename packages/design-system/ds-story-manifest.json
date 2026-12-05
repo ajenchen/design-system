@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-05T03:29:42.111Z"
+    "generatedAt": "2026-12-05T07:04:55.129Z"
   },
   "components": {
     "accordion": {
@@ -140,6 +140,8 @@
           "design-system-components-appshell-展示--primary-sidebar",
           "design-system-components-appshell-展示--aside-footer-composer",
           "design-system-components-appshell-展示--primary-sidebar-with-tabs",
+          "design-system-components-appshell-展示--board-view-by-status",
+          "design-system-components-appshell-展示--board-view-swimlanes",
           "design-system-components-appshell-展示--primary-header",
           "design-system-components-appshell-展示--full-page-not-found",
           "design-system-components-appshell-展示--full-page-no-access",
@@ -885,6 +887,7 @@
           "design-system-components-dropdownmenu-展示--nested-sub-menu",
           "design-system-components-dropdownmenu-展示--checkbox-items",
           "design-system-components-dropdownmenu-展示--switch-items",
+          "design-system-components-dropdownmenu-展示--colored-checkbox-items",
           "design-system-components-dropdownmenu-展示--radio-items",
           "design-system-components-dropdownmenu-展示--option-prefix",
           "design-system-components-dropdownmenu-展示--open-snapshot",
@@ -2069,5 +2072,5 @@
     }
   },
   "totalComponents": 69,
-  "totalStories": 1176
+  "totalStories": 1179
 }

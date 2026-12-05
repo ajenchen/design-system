@@ -275,7 +275,7 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
           </span>
         }
         endContent={endContent}
-        // 名稱單行截斷、尾端「…」、截斷才顯示全文(truncated-text.spec.md:15;同改用前欄位顯示面板的 ItemLabel)。
+        // 名稱單行截斷、尾端「…」、截斷才顯示全文(truncated-text.spec.md:14;同改用前欄位顯示面板的 ItemLabel)。
         // MenuItem 預設的 line-clamp-1 遇到中間沒有斷點的名稱(snake_case 欄位 id)會硬裁、沒有「…」,所以這裡不讓它 clamp,
         // 名稱交給 ItemLabel(block:在 MenuItem 的名稱欄裡佔滿寬度,truncate 才量得到寬)
         labelMaxLines="none"

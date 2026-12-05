@@ -1223,6 +1223,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 - `select.spec.md`
 - `selection-item.spec.md`
 - `sidebar.spec.md`
+- `sortable-list.spec.md`
 - `steps-state-visuals.spec.md`
 - `steps.spec.md`
 - `tabs.spec.md`

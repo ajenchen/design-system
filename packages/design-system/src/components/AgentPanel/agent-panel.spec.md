@@ -488,6 +488,7 @@ window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 
 - `agent-panel-fab.spec.md`
 - `agent-panel-logo.spec.md`
 - `app-shell.spec.md`
+- `data-table.spec.md`
 - `empty.spec.md`
 - `layoutSpace.spec.md`
 - `motion.spec.md`

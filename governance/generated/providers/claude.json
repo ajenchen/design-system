@@ -3,7 +3,7 @@
     "contractDigest": "sha256:d80b855a5ac60a4408918dbcc63965be5a2a98fa1207e0d20bfc1d33cf484619",
     "generated": true,
     "generator": "@qijenchen/governance",
-    "generatorVersion": "0.1.0-beta.159",
+    "generatorVersion": "0.1.0-beta.160",
     "manifestId": "qijenchen-provider-neutral-governance",
     "role": "ds-author"
   },

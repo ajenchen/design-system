@@ -510,3 +510,4 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - `separator.spec.md`
 - `steps.spec.md`
 - `toast.spec.md`
+- `truncated-text.spec.md`
