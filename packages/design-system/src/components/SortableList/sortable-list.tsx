@@ -41,6 +41,14 @@ import { ItemInlineActionButton, ItemLabel } from '@/design-system/patterns/elem
 import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
+import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
+
+/**
+ * 可點的列裡另有自己動作的零件:看不見的鍵盤按鈕(自己呼叫 `onSelect`)與把手。列的 click 落在它們上面時略過,
+ * 不在零件上 `stopPropagation`(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列;2026-12-04 BL-214:擋了冒泡,
+ * 頁面上別的非 modal 浮層「點外面關閉」會失效)。
+ */
+const SORTABLE_LIST_ITEM_OWN_CLICK = '[data-row-focus-target], [data-sortable-list-handle]'
 
 /** 一次拖曳搬了什麼(`onReorder` 第二個參數)。位置都是 `items` 裡的位置(0 起算)。 */
 export interface SortableListMove {
@@ -232,7 +240,8 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
         // 外層不是 listbox:列不宣告 option(MenuItem「ARIA 單一 owner gate」);可點的列由下面那顆按鈕承接鍵盤
         role="presentation"
         selected={selectable ? selected : undefined}
-        onClick={onSelect}
+        // 點鍵盤按鈕(它自己呼叫 onSelect)與把手的那一下冒到列上時略過(SORTABLE_LIST_ITEM_OWN_CLICK;BL-214 起零件不擋冒泡)
+        onClick={selectable ? (event: React.MouseEvent<HTMLElement>) => { if (!pressLandedOnInner(event, SORTABLE_LIST_ITEM_OWN_CLICK)) onSelect() } : undefined}
         // relative:裝住看不見的鍵盤按鈕;焦點在它身上時框畫在列上(內描邊,同 file-item.tsx)
         className={selectable ? 'relative has-[[data-row-focus-target]:focus-visible]:focus-ring-inset' : undefined}
         startContent={
@@ -245,7 +254,8 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
                 data-row-focus-target=""
                 aria-label={selectLabel}
                 aria-current={selected ? 'true' : undefined}
-                onClick={(event) => { event.stopPropagation(); onSelect() }}
+                // 冒到列上時列認得它(SORTABLE_LIST_ITEM_OWN_CLICK)、不再叫一次,不擋冒泡(BL-214)
+                onClick={() => onSelect()}
               />
             )}
             {locked ? (
@@ -257,8 +267,8 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
                 aria-label={dragHandleLabel}
                 className={dragHandleCursorClass}
                 {...sortable.handleProps}
-                // 把手在可點的列裡:點把手(含拖完放開)不觸發列的動作
-                onClick={(event: React.MouseEvent) => event.stopPropagation()}
+                // 把手在可點的列裡:點把手(含拖完放開)不觸發列的動作 —— 由列略過(SORTABLE_LIST_ITEM_OWN_CLICK),不擋冒泡(BL-214)
+                data-sortable-list-handle=""
               />
             )}
             {StartIcon && <StartIcon size={16} aria-hidden />}
