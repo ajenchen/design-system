@@ -981,9 +981,13 @@ async function tableEdit(column, tag) {
   if (at.pencil) {
     // 網址欄:格裡鉛筆以外是連結(點了會開連結),編輯入口是滑過才出現的鉛筆 —— 先把指標移進格子讓它出現,再按。
     // 滑過才出現的後綴沒出現時寬 0(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
-    // 出現前量到的是收起的那一點,出現後鉛筆長回內容寬、位置變了 → 出現後重量一次再按(沿用出現前的值會點到連結或空處)
-    await page.mouse.move(at.pencil.x, at.pencil.y); await settle()
-    const shown = (await page.evaluate(TABLE_PROBE, { column }))?.pencil ?? at.pencil
+    // 出現前量到的是收起的那一點,出現後鉛筆長回內容寬、位置變了 → 出現後重量一次再按(沿用出現前的值會點到連結或空處)。
+    // 讓它出現的那一步滑格子左內距那一點,不滑收起的鉛筆點:收起的鉛筆被裁在寬 0 的外殼裡、版面上疊在格右緣外側
+    // (合回點 6 實量:格 1203–1383、收起的鉛筆 1379–1403,中點 1391 落在隔壁格 → 這一格沒被滑過、鉛筆不出現、按空 —— ds160 一側的建置同樣如此;
+    // 同 data-table-link-cell-invariant.mjs linkCellGeo 的做法)
+    await page.mouse.move(at.box.left + 4, midY); await settle()
+    const shown = (await page.evaluate(TABLE_PROBE, { column }))?.pencil
+    if (!shown) { instrumentFails.push({ cell: `G7 編輯:${column}`, detail: `${tag} 滑進格子後量不到鉛筆` }); await parkPointer(page); return null }
     await page.mouse.move(shown.x, shown.y); await settle()
     await page.mouse.click(shown.x, shown.y)
   } else {

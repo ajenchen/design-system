@@ -157,7 +157,7 @@ async function injectBreaks(kind) {
   // L12(可開啟的文字欄):字靜止就是連結色(= 照抄網址格的字色)/ 拿掉延伸區(= 只有標題字點得開)
   // L13(標題欄的前置節點):L13shift 編輯框整個往右推 20(= 打字時還留著前置節點的位置;用 translate 不用 padding ——
   // Textarea 表格編輯的左右內距是 Tailwind 的 !px(在 layer 裡的 !important 勝過這裡注入的 !important,改 padding 不會生效);
-  // L13stretch 拿掉延伸區(= 格中央不是連結,滑過格不變色);L13click 連結與它裡面的東西都不接指標(= 點前置節點落到格上進編輯、滑過不變色);
+  // L13stretch 拿掉延伸區(= 格裡連結盒以外的地方不是連結,滑過那裡不變色);L13click 連結與它裡面的東西都不接指標(= 點前置節點落到格上進編輯、滑過不變色);
   // L13first 前置節點對整塊置中(= 換行時沒對第一行);L13center 換行欄外殼改回置中(= 鉛筆跑到中間);
   // L13paint 單色圖示寫死別的顏色(= 不跟字變色);L13swatch 滑過時方塊塗成字色(= 自帶顏色被連結色蓋掉)
   if (kind === 'L13shift') await page.addStyleTag({ content: '[data-cell-id] input, [data-cell-id] textarea{translate:20px 0!important}' })
@@ -1280,11 +1280,13 @@ currentBreak = null
 //   g 單色圖示(currentColor):靜止 = 字色;滑過 = 連結色(跟字一起變,而且真的變了)
 //   h 自帶顏色的類型方塊:滑過前後底色與裡面圖示的顏色都不變(不被連結色蓋掉)
 //   n 讀屏名字(瀏覽器自己算的,CDP Accessibility):第 0 / 1 列開詳情的連結 = 看得到的標題 + 空格 + 節點的 aria-label(標題在前;data-table.spec.md「前置節點」讀屏名字)
-// --selftest:L13shift 把輸入框往右推 → c d f 紅;L13stretch 拿掉延伸區 → g 紅(滑過格中央不再是滑過連結);
+// --selftest:L13shift 把輸入框往右推 → c d f 紅;L13stretch 拿掉延伸區 → g 紅(滑過格裡連結盒以外的地方不再是滑過連結);
 // L13click 連結不接指標 → b g h 紅(點前置節點落到格上進編輯、滑過不變色)—— 前置節點在連結裡之後,光拿掉延伸區點它照樣會開,
 // 所以「點它 = 開」要用這一種弄壞;L13first 前置節點改成對整塊置中 → e 紅;
 // L13center 換行欄外殼改回置中 → p 紅;L13paint 單色圖示寫死別的顏色 → g 紅;L13swatch 滑過時把方塊塗成字色 → h 紅;L13name 拿掉 aria-labelledby(名字回到由內容算 = 類型在前)→ n 紅;其餘當對照列必綠。
-// g 的滑過點 = 格中央(格整片是連結的延伸區);h 的滑過點 = 字上(只量「滑過連結時方塊不變」,不依賴延伸區)
+// g 的滑過點 = 格裡、連結盒上方或下方較寬的那一段的中點(只有延伸區蓋得到的地方;不用格中央 —— 一行的標題字在矮的列裡,格中央就落在連結盒上,
+//   延伸區拿掉也照樣滑到連結,對照組紅不了。合回點 6 實測:BL-221 鉛筆收起不佔位後,同一列的換行欄少換一行、列高 81 → 61,格中央 y 落進連結盒);
+//   兩段都不到 4px = 量不到延伸區(儀器失效)。h 的滑過點 = 字上(只量「滑過連結時方塊不變」,不依賴延伸區)
 const L13_PROBE = DT('title-start-content-probe')
 const L13_TARGETS = { L13shift: 'cdf', L13stretch: 'g', L13click: 'bgh', L13first: 'e', L13center: 'p', L13paint: 'g', L13swatch: 'h', L13name: 'n' }
 const startContentReport = (r, col) => page.evaluate(([r, col]) => {
@@ -1314,7 +1316,7 @@ const startContentReport = (r, col) => page.evaluate(([r, col]) => {
   const swatchIcon = swatch?.querySelector('svg')
   return {
     id: cell.getAttribute('data-cell-id'), cell: rect(cell), prefix: prefix ? rect(prefix) : null, text, editor: field ? field.tagName.toLowerCase() : null,
-    editing: !!field, pencil: pencil ? rect(pencil) : null, btn: !!open, prefixInOpen: !!(prefix && open && open.contains(prefix)),
+    editing: !!field, pencil: pencil ? rect(pencil) : null, btn: !!open, openBox: open ? rect(open) : null, prefixInOpen: !!(prefix && open && open.contains(prefix)),
     openColor: open ? getComputedStyle(open).color : null, iconColor: icon ? getComputedStyle(icon).color : null,
     swatchBg: swatch ? getComputedStyle(swatch).backgroundColor : null, swatchIcon: swatchIcon ? getComputedStyle(swatchIcon).color : null,
   }
@@ -1349,7 +1351,11 @@ for (const brk of SELFTEST ? Object.keys(L13_TARGETS) : [null]) {
   // g h:滑過前後的顏色(第 0 列單色圖示、第 1 列自帶顏色的方塊);滑過 = 指標停在格中央(格整片是連結的延伸區)
   const s1 = await startContentReport(1, 'title')
   if (v.iconColor == null || !s1?.swatchBg || !s1.swatchIcon || !s1.text) { instrument(`L13 ${tag}`, `量不到單色圖示 / 類型方塊的顏色:${JSON.stringify({ v, s1 })}`); continue }
-  await page.mouse.move(v.cell.x + v.cell.w / 2, v.cell.cy); await settle()
+  // 延伸區上的滑過點:格裡、連結盒上方或下方較寬的那一段(見檔內 L13_PROBE 上方說明)
+  const above = v.openBox ? v.openBox.y - v.cell.y : 0, below = v.openBox ? v.cell.y + v.cell.h - (v.openBox.y + v.openBox.h) : 0
+  if (Math.max(above, below) < 4) { instrument(`L13 ${tag}`, `格裡連結盒上下都沒有 4px 以上的延伸區可以滑:格 ${JSON.stringify(v.cell)}、連結盒 ${JSON.stringify(v.openBox)}`); continue }
+  const stretchY = above >= below ? v.cell.y + above / 2 : v.openBox.y + v.openBox.h + below / 2
+  await page.mouse.move(v.cell.x + v.cell.w / 2, stretchY); await settle()
   const vh = await startContentReport(0, 'title')
   check('L13', `${tag}g 單色圖示:靜止 = 字色、滑過 = 連結色(跟字一起變)`, v.iconColor === v.openColor && vh.iconColor === vh.openColor && vh.openColor !== v.openColor,
     `靜止 圖示 ${v.iconColor} / 字 ${v.openColor};滑過 圖示 ${vh.iconColor} / 字 ${vh.openColor}`, ctl('g'))
