@@ -66,7 +66,7 @@ header 與 body 是**兩個容器、各自跑一次 CSS flex 分配**(見不變�
 header `scrollWidth` 915 = body 900 + padding 15,兩邊捲動範圍都是 397,捲到最右端 header 與 body
 `scrollLeft` 同為 397、每欄位移 0。**(2026-10-13 限定範圍)**:那次是在捲軸佔版面、表也有垂直捲軸時量的(header 尾端有 15px 讓位帶);「兩邊捲動範圍相等」在**沒有讓位帶**時不成立 —— 欄寬把手凸出 3px,表頭多能捲 3px,見上表 V。
 
-### 列重排的鍵盤與單指標路徑(2026-09-06 登記缺口;2026-12-04 從 `./data-table.spec.md`「無障礙」搬來,同日 BL-084 + BL-029 修掉 (a) 的 DataTable 一半後改寫 (a))
+### 列重排的鍵盤與單指標路徑(2026-09-06 登記缺口;2026-12-04 從 `./data-table.spec.md`「無障礙」搬來,同日 (a) 的 DataTable 與 TreeView 兩半都修掉後改寫 (a))
 
 下列四條搬自 `./data-table.spec.md`「無障礙」,除 (a) 外照原文,「上方」「本檔」「命名表」都指那一份規格:
 - **列**的鍵盤拖曳已於 2026-09-06 拆除 —— 實測 Space 會啟動、按方向鍵後落點線消失、放下順序不變,
@@ -75,11 +75,11 @@ header `scrollWidth` 915 = body 900 + padding 15,兩邊捲動範圍都是 397,�
   `pointerWithin + rectIntersection` 因此永遠解不出 `over`。把手不再 spread `onKeyDown` 且 `tabIndex=-1`。
 - **欄位**的鍵盤重排**可用且保留**(同手法實測:Category 由第 3 欄移至第 5 欄);
   其 activator 是 header cell,落在其他 header 矩形內,故 `over` 解得出。**`KeyboardSensor` 不得移除。**
-- **待補(backlog)**:(a) [WCAG 2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
-  要求拖曳功能須有「單指標、不需拖曳」的替代路徑,規範自身舉的例子即清單重排的「上移／下移」控制項;
-  **本條只剩 TreeView 那一半**:TreeView 仍無此路徑(TreeView 沒有列選單,形式另議)。DataTable 那一半 2026-12-04 已修
-  (0.1.0-beta.160,BL-084 + BL-029),做法只住 `./data-table.spec.md` Row drag「點得到的替代路徑」。
-  (b) 是否採用 TreeView 的 `Cmd/Ctrl+Shift+方向鍵`(`tree-view.spec.md:453-456`)作為加速器,研究中。
+- **(a) 已修(2026-12-04,0.1.0-beta.160)**:[WCAG 2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+  要求拖曳功能須有「單指標、不需拖曳」的替代路徑,規範自身舉的例子即清單重排的「上移／下移」控制項。
+  兩半都已補:DataTable(BL-084 + BL-029)做法只住 `./data-table.spec.md` Row drag「點得到的替代路徑」;
+  TreeView(列 ⋯ 選單四個搬移項)做法只住 `../TreeView/tree-view.spec.md`「點得到的替代路徑」。
+- **待補(backlog)**:(b) 是否採用 TreeView 的 `Cmd/Ctrl+Shift+方向鍵`(`tree-view.spec.md`「鍵盤重排」那張表)作為加速器,研究中。
 - **拖曳播報(已有,不是待補)**:列與欄位拖曳的螢幕閱讀器播報走全 DS 共用的 `../../lib/drag-announcements.ts` `useDragAccessibility`
   (`role="status"` + `aria-live="polite"` 的 sr-only 區域;`data-table.tsx` 渲染 `drag.liveRegion`,TreeView 同一支,
   句型沿用 TreeView 的 `DEFAULT_REORDER_ANNOUNCEMENTS`),dnd-kit 自己那份英文 assertive 區域永遠是空字串。

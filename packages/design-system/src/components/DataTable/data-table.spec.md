@@ -753,7 +753,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - Selection state(若啟用 selection mode):視覺**僅由 `__select__` 欄的 selection control(`multi`→Checkbox / `single`→Radio)呈現,不套 selected-row 底色**;control 自帶 `aria-checked` 傳達狀態(row 本身目前**未**套 `aria-selected`,`grid` root 亦未套 `aria-multiselectable` — 留待 `role="grid"` future tier)
 - 字 cell hover overlay action:overlay 為 absolute/fixed paint layer(`DataTableInteractionLayer`),trigger 目前**未**套 `aria-haspopup` / `aria-controls`(留待 future tier)
 
-**列重排的鍵盤與單指標路徑(2026-09-06 登記缺口)**:列的鍵盤拖曳已拆除、欄位的鍵盤重排保留(`KeyboardSensor` 不得移除)、WCAG 2.5.7 單指標替代路徑 DataTable 已補(2026-12-04,上方 Row drag「點得到的替代路徑」;TreeView 仍缺)、拖曳播報已有 —— 全文住 `./data-table-known-defects.spec.md`「列重排的鍵盤與單指標路徑」(2026-12-04 本檔超過 800 行,原文逐字搬去)。
+**列重排的鍵盤與單指標路徑(2026-09-06 登記缺口)**:列的鍵盤拖曳已拆除、欄位的鍵盤重排保留(`KeyboardSensor` 不得移除)、WCAG 2.5.7 單指標替代路徑 DataTable 與 TreeView 都已補(2026-12-04,0.1.0-beta.160;DataTable 見上方 Row drag「點得到的替代路徑」,TreeView 見 `../TreeView/tree-view.spec.md`「點得到的替代路徑」)、拖曳播報已有 —— 全文住 `./data-table-known-defects.spec.md`「列重排的鍵盤與單指標路徑」(2026-12-04 本檔超過 800 行,原文逐字搬去)。
 
 **Keyboard 行為**(目前實作 — `tableKeyboardHandler`):
 - ↑↓←→:cell-to-cell navigation **僅 `spreadsheetMode` opt-in 時生效**;selection 尚未建立時按方向鍵自動選取第一個 visible cell(鍵盤可直接進入 spreadsheet 導覽,無需滑鼠 click —— 不然鍵盤使用者進了表格卻沒有任何一格可以出發,2026-07-05 D4 補);預設模式方向鍵無作用
