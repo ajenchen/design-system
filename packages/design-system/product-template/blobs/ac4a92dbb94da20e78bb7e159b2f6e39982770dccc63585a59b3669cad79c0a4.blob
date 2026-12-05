@@ -81,12 +81,12 @@ const contentDebtText = (value, max) => typeof value === 'string'
   && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)
 // 2026-12-04(BL-152):重播改成有上限的並行。下游量到產品 repo 一次 governance:check 約 5 分鐘,範本規模
 // (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
-//(預設 min(8, 可用核心數 − 1);--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
+//(預設 min(8, 可用核心數 − 1)、至少 2 —— 時間花在等子行程,2 核的 GitHub 標準 runner 也要並行;2026-12-05 workspace 回報私有 repo CI 只拿到 1;--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
 // 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
 // 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
 const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
 const replayConcurrency = replayConcurrencyArgument === null
-  ? Math.max(1, Math.min(8, availableParallelism() - 1))
+  ? Math.max(2, Math.min(8, availableParallelism() - 1))
   : /^[1-9][0-9]?$/.test(replayConcurrencyArgument) && Number(replayConcurrencyArgument) <= 64
     ? Number(replayConcurrencyArgument)
     : null
