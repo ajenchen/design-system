@@ -2,7 +2,8 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Skeleton } from './skeleton'
-import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
+import { DataTable, DataTableCellContent, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
+import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
 
 /**
@@ -56,8 +57,10 @@ const TASK_LOADING_ROWS: TaskLoadingRow[] = Array.from({ length: 5 }, (_, i) => 
 const taskLoadingColumns: DataTableColumnDef<TaskLoadingRow>[] = [
   { id: 'key', header: '編號', meta: { width: 110 }, cell: () => <Skeleton className="h-4 w-16" /> },
   { id: 'title', header: '標題', meta: { width: 280 }, cell: () => <Skeleton className="h-4 w-56" /> },
-  { id: 'status', header: '狀態', meta: { width: 120 }, cell: () => <Skeleton className="h-6 w-16 rounded-full" /> },
-  { id: 'assignee', header: '負責人', meta: { width: 100 }, cell: () => <Skeleton className="h-6 w-6 rounded-full" /> },
+  // 比一行字高的骨架(24px)照真的 Tag / 頭像放進 `DataTableCellContent` + `ItemPrefix`(data-table.spec.md「十一之一」):
+  // 佔一行字的高、不把列撐高,載入列跟資料到了之後的列一樣高
+  { id: 'status', header: '狀態', meta: { width: 120 }, cell: () => <DataTableCellContent><ItemPrefix><Skeleton className="h-6 w-16 rounded-full" /></ItemPrefix></DataTableCellContent> },
+  { id: 'assignee', header: '負責人', meta: { width: 100 }, cell: () => <DataTableCellContent><ItemPrefix><Skeleton className="h-6 w-6 rounded-full" /></ItemPrefix></DataTableCellContent> },
 ]
 
 export const TaskListLoading: Story = {
@@ -88,11 +91,12 @@ const loadingColumns: DataTableColumnDef<LoadingRow>[] = [
     header: '客戶',
     meta: { width: 200 },
     cell: () => (
-      // @layout-space-magic-ok: 表格儲存格骨架 頭像 ↔ 名稱 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值)
-      <div className="flex items-center gap-2">
-        <Skeleton className="h-6 w-6 rounded-full" />
+      // 頭像骨架(24px)放進 `ItemPrefix`、名稱骨架跟在後面(`DataTableCellContent` 自帶 gap-2,data-table.spec.md「十一之一」)。
+      // 名稱骨架是 16px 的塊、不是一行字(字靠行高落在第一行中線,塊不會)→ 這一格只有一行,整塊置中讓它對齊頭像與第一行中線
+      <DataTableCellContent className="items-center">
+        <ItemPrefix><Skeleton className="h-6 w-6 rounded-full" /></ItemPrefix>
         <Skeleton className="h-4 w-24" />
-      </div>
+      </DataTableCellContent>
     ),
   },
   { id: 'date', header: '日期', meta: { width: 130 }, cell: () => <Skeleton className="h-4 w-20" /> },

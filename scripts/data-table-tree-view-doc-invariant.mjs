@@ -22,7 +22,7 @@
  * 各條的規則住所:
  *   P1 符號指法 —— 已移到 owner-claims C6(d)(規則住所不變:`DataTable/active-editor-controller.ts` 檔頭「符號指法免行號漂移」)。
  *   P2 `data-table.spec.md`「二、高度模式」→「虛擬捲動什麼時候啟用」(數字只住那一句與常數)。
- *   P3 `data-table.spec.md`「拖曳播報(已有,不是待補)」。
+ *   P3 `data-table-known-defects.spec.md`「列重排的鍵盤與單指標路徑」的「拖曳播報(已有,不是待補)」(2026-12-04 從 data-table.spec.md 搬去;兩份規格都掃)。
  *   P4 `tree-view.spec.md` 禁止事項「❌ 不得用 indicator 畫步驟結果——用 status」。
  *   P5 `data-table.stories.tsx` 檔頭「範例區段」(M17:同一段標題 markup 不准再手抄)。
  *   P6 `data-table.spec.md`「Keyboard 行為」與「試算表模式」(規格頁要指得到,不重抄按鍵細節;頁面寫的規則,指回的段落裡必須有 ——
@@ -48,6 +48,7 @@ const TV = 'packages/design-system/src/components/TreeView'
 const FILES = {
   dataTableTsx: `${DT}/data-table.tsx`,
   dataTableSpec: `${DT}/data-table.spec.md`,
+  dataTableDefects: `${DT}/data-table-known-defects.spec.md`,
   dataTableStories: `${DT}/data-table.stories.tsx`,
   dataTableAnatomy: `${DT}/data-table.anatomy.stories.tsx`,
   treeViewTsx: `${TV}/tree-view.tsx`,
@@ -204,6 +205,7 @@ export function analyze(files, read) {
   }
   // P3
   hits.push(...liveRegionClaimHits(FILES.dataTableSpec, read(FILES.dataTableSpec), tsx))
+  hits.push(...liveRegionClaimHits(FILES.dataTableDefects, read(FILES.dataTableDefects), tsx))
   // P4
   for (const f of [FILES.treeViewTsx, FILES.treeViewSpec]) hits.push(...retiredPhraseHits(f, read(f)))
   // P5

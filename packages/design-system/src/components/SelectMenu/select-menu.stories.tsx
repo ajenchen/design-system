@@ -4,11 +4,20 @@ import React, { useState } from 'react'
 import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { CATEGORY_OPTIONS as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
+import { expect, userEvent, within } from 'storybook/test'
+import { ChevronDown, Settings, Tag as TagIcon } from 'lucide-react'
+import { SelectMenu } from './select-menu'
+import { Button } from '@/design-system/components/Button/button'
 
-const meta: Meta = {
-  title: 'Design System/Internal/SelectMenu/展示',
-  tags: ['!dev'],
-  parameters: { layout: 'padded' },
+// 2026-12-03 BL-213 起公開(按鈕觸發時直接用):tags 由 '!dev'(內部元件不進側欄)改 'autodocs',同其他公開元件的展示頁
+const meta: Meta<typeof SelectMenu> = {
+  title: 'Design System/Components/SelectMenu/展示',
+  component: SelectMenu,
+  tags: ['autodocs'],
+  parameters: {
+    layout: 'padded',
+    docs: { description: { component: '一份可勾選、可搜尋的選項清單。觸發點是欄位時由 Select / Combobox / PeoplePicker 包著用;觸發點是按鈕(工具列的篩選、顯示 / 隱藏來源)時直接用,底部可放附加動作的按鈕。要「組好再按套用」的改用 Popover 面板。' } },
+  },
 }
 export default meta
 
@@ -92,6 +101,64 @@ export const MultiSearchable: StoryObj = {
   render: () => <MultiSearchDemo />,
 }
 
+// ── 按鈕觸發(2026-12-03 BL-213 起直接用)──
+// 議題清單工具列的「標籤」篩選:勾了就生效(清單立刻只剩那些標籤的議題)、要搜尋、底部要「管理標籤」→ SelectMenu 型清單
+// (popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」第 2 步第二列)。勾選框染成標籤色(選項 checkboxColor,同時是顏色圖例)。
+
+const issueLabelOptions = [
+  { value: 'bug', label: '錯誤', checkboxColor: 'red' as const },
+  { value: 'feature', label: '新功能', checkboxColor: 'blue' as const },
+  { value: 'improvement', label: '改善', checkboxColor: 'green' as const },
+  { value: 'docs', label: '文件', checkboxColor: 'purple' as const },
+  { value: 'security', label: '資安', checkboxColor: 'deep-orange' as const },
+  { value: 'performance', label: '效能', checkboxColor: 'turquoise' as const },
+]
+
+const ButtonTriggerDemo = () => {
+  const [value, setValue] = useState<string[]>(['bug', 'security'])
+  const [open, setOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
+      <div className="flex items-center gap-[var(--layout-space-tight)]">
+        <SelectMenu
+          multiple
+          searchable
+          aria-label="標籤"
+          open={open}
+          onOpenChange={setOpen}
+          options={issueLabelOptions}
+          value={value}
+          onValueChange={(next) => { setValue(next as string[]); setNotice(null) }}
+          footer={<Button variant="tertiary" size="sm" startIcon={Settings} onClick={() => { setOpen(false); setNotice('已前往「標籤管理」頁') }}>管理標籤</Button>}
+        >
+          <Button variant="tertiary" size="sm" startIcon={TagIcon} endIcon={ChevronDown}>標籤</Button>
+        </SelectMenu>
+      </div>
+      <p className="text-caption text-fg-secondary">
+        {notice ?? (value.length ? `只顯示:${issueLabelOptions.filter((o) => value.includes(o.value)).map((o) => o.label).join('、')} 的議題` : '顯示全部議題')}
+      </p>
+    </div>
+  )
+}
+
+export const ButtonTrigger: StoryObj = {
+  name: '按鈕觸發',
+  parameters: {
+    docs: {
+      description: {
+        story: '議題清單工具列的「標籤」篩選:按一下打開清單,勾一個標籤清單就立刻只剩那些標籤的議題,不用按套用;可以打字找標籤,勾選框的顏色就是標籤色。底部左邊是全選,接著是「管理標籤」(到管理頁去改名、改色)。要「組好條件再按套用」的篩選改用 Popover 面板。',
+      },
+    },
+  },
+  render: () => <ButtonTriggerDemo />,
+  // 打開清單(底部的全選與「管理標籤」要截得到;M15)
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '標籤' }))
+    await expect(await within(document.body).findByRole('button', { name: '管理標籤' })).toBeInTheDocument()
+  },
+}
+
 // @story-history: 原 Clearable(可清除)retired 2026-07-17(Dim 25 earn-existence)—
 //   該 story 實際 render `<Select clearable>`,clearable 是 Select trigger/field state 的 API(spec
 //   L45/L53/L160 明定 trigger state 由外層 Select/Combobox own,SelectMenu 本身無此 prop),
@@ -103,7 +170,7 @@ export const MultiSearchable: StoryObj = {
 //   不 own input state,見檔頭 rationale)。本層改示範浮層自己 own 的選項狀態。
 // ── 選項狀態(浮層內)──
 
-// 2026-11-29 前是「指派負責人」人名清單(停用 = 休假中的成員);選人一律走 PeoplePicker(select-menu.spec.md:51),
+// 2026-11-29 前是「指派負責人」人名清單(停用 = 休假中的成員);選人一律走 PeoplePicker(select-menu.spec.md:50),
 // user 在審核頁問「為何這個範例沒有用人員選單？」→ 範例改成非人員內容;人員選單停用某人另記待辦 BL-059
 const deployTargetOptions = [
   { value: 'dev', label: '開發環境', description: '每次合併自動部署,給工程師自測' },

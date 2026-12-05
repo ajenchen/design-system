@@ -50,6 +50,43 @@ const OPEN_ROW_STATUS_RE = /^(?:\*\*)?\s*(?:待做|待決|待查|待篩|待辦|�
 
 function fail(errors, message) { errors.push(message) }
 
+// ── user 的時機保留必須寫成 userHold 欄位(2026-12-04,0.1.0-beta.160 誤收 BL-011)────────────────────────────
+// 範圍篩選只看 userHold 欄位;BL-011 的「user 說開始才開始」只寫在 source 原話與一行 evidence,沒有 userHold → 被當成可做、做了 3 小時
+//(M37:拿欄位代替「user 有沒有說開始」這個性質)。這一道讓「原話 / evidence 寫了時機保留、卻沒有 userHold、之後也沒有 user 說開始」的未結項紅。
+// 用詞照實際原話(不寬到把 AI 寫的條件當成 user 保留 —— suggestion 一律不看,例 BL-067「有產品要用徽章時再做」是 AI 的條件):
+//   原話:BL-011 2026-09-05「…等到目前的問題都修正完成之後才會開始考慮升級方案的進行」、2026-11-17「…所以現在還不是時機吧？等你把所有該做的任務都做完再說吧？」、
+//        2026-12-04「…如果還要很久就暫緩」;BL-010 2026-11-26「先不決定,之後再說」。
+//   evidence(AI 記下的 user 時機):BL-011「時機照 user 定(其他任務都做完之後),目前未開工」。
+export const USER_TIMING_HOLD_QUOTE_RE = /不是時機|(?:之後|以後)才(?:會)?(?:開始|考慮)|(?:之後|以後|做完|完成)再說|(?:就|先)暫緩/
+export const USER_TIMING_HOLD_EVIDENCE_RE = /時機照\s*user\s*定|user\s*說開始才開始|等\s*user\s*說開始/
+// user 說開始(要比最後一句保留晚):「可以開始」「現在開始」「開始做吧」「開工」。同一句裡也有保留字樣的不算(「之後才會開始考慮」)。
+export const USER_START_QUOTE_RE = /(?:可以|現在|那就|就)開始(?:做|吧|了)?|開始做吧|開工/
+
+/**
+ * 純函式:一個待辦項是不是「user 的時機保留只寫在文字裡、沒有 userHold 欄位」。
+ * 回傳 null(不是)或 { where, text }(命中的那一句:source 原話帶日期,evidence 帶序號)。
+ * 只判未結項;有 userHold 的不判;最後一句保留原話之後有 user 說開始的原話 → 不是(user 已經放行)。
+ */
+export function timingHoldWithoutUserHold(item) {
+  if (!OPEN_STATUSES.has(item.status) || item.userHold) return null
+  const sources = item.source || []
+  const holds = sources.filter(source => USER_TIMING_HOLD_QUOTE_RE.test(source.quote))
+  const lastHoldDate = holds.map(source => source.date).sort().at(-1) ?? ''
+  const started = sources.some(source => source.date > lastHoldDate && USER_START_QUOTE_RE.test(source.quote) && !USER_TIMING_HOLD_QUOTE_RE.test(source.quote))
+  if (started) return null
+  const clip = (text, match) => text.slice(Math.max(0, match.index - 16), match.index + match[0].length + 8)
+  for (const source of holds) {
+    const match = USER_TIMING_HOLD_QUOTE_RE.exec(source.quote)
+    return { where: `source ${source.date} 原話`, text: clip(source.quote, match) }
+  }
+  const evidence = item.evidence || []
+  for (let index = 0; index < evidence.length; index += 1) {
+    const match = USER_TIMING_HOLD_EVIDENCE_RE.exec(evidence[index])
+    if (match) return { where: `evidence[${index}]`, text: clip(evidence[index], match) }
+  }
+  return null
+}
+
 export function validateBacklog(doc, schema) {
   const errors = []
   // strictRequired 關掉:schema 的 if / then / not 子句只寫 required(欄位定義在上層 properties)。
@@ -74,6 +111,8 @@ export function validateBacklog(doc, schema) {
       oldIds.set(old, item.id)
     }
     if (!OPEN_STATUSES.has(item.status)) continue
+    const timingHold = timingHoldWithoutUserHold(item)
+    if (timingHold) fail(errors, `${item.id}: ${timingHold.where}寫了 user 的時機保留「…${timingHold.text}…」,卻沒有 userHold 欄位、之後也沒有 user 說開始的原話 —— 範圍篩選只看 userHold,這一項會被當成可做(2026-12-04 BL-011 誤收);補 userHold(status 改 blocked、寫 blockedReason),或在 source 附上 user 說開始的原話`)
     if (!item.userHold && heldRoots.has(item.rootCause)) fail(errors, `${item.id}: rootCause「${item.rootCause}」是 user 說過不用管 / 已定案的事(${heldRoots.get(item.rootCause)} 的 userHold)—— 不得另開一項重提,user 自己提起才重啟`)
     if (openRoots.has(item.rootCause)) fail(errors, `${item.id}: rootCause「${item.rootCause}」與未結項 ${openRoots.get(item.rootCause)} 重複 —— 同根因要合成一項`)
     openRoots.set(item.rootCause, item.id)
@@ -146,7 +185,9 @@ export function renderUserView(doc) {
   const held = doc.items.filter(item => item.userHold && OPEN_STATUSES.has(item.status))
   const userItems = doc.items.filter(item => USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status) && !item.userHold)
     .sort((left, right) => left.order - right.order)
-  const engineeringOpen = doc.items.filter(item => !USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status))
+  // 一項只進一類(README 第 8 條):userHold 的只進最後一行,不算「AI 處理中」、也不算「卡在只有你能做的動作」
+  // (2026-12-05 合回點 6:BL-245 engineering + blocked + userHold 曾被三處同時算到)
+  const engineeringOpen = doc.items.filter(item => !USER_KINDS.has(item.kind) && OPEN_STATUSES.has(item.status) && !item.userHold)
   const askUser = engineeringOpen.filter(item => item.askUser).length
   const humanOnly = engineeringOpen.filter(item => item.status === 'blocked').length
   const done = doc.items.filter(item => item.status === 'done').length
@@ -172,6 +213,26 @@ export function renderUserView(doc) {
     ...(held.length ? ['', `你說先不用管的 ${held.length} 項(不列、不問,你提起時才拿出來):${held.map(item => item.id).join('、')}。`] : []),
     '',
   ].join('\n')
+}
+
+/**
+ * 視圖最後兩行的歸類(selftest 用;給同一份正本改前 / 改後各算一次):`after` 比 `before` 多一項 userHold(原本是未結的 engineering)時,
+ * 「AI 自己處理中」要少一項、「卡在只有你能做的動作」不變、編號列在「先不用管」那一行。回傳問題清單(空 = 符合)。
+ */
+export function userViewOneBucketProblems(before, after, heldId, render = renderUserView) {
+  const counts = (doc) => {
+    const view = render(doc)
+    const m = view.match(/AI 自己處理中 (\d+) 項[^\n]*?;(\d+) 項卡在只有你能做的動作/)
+    const heldLine = view.split('\n').find(line => line.startsWith('你說先不用管的')) ?? ''
+    return m ? { engineering: Number(m[1]), humanOnly: Number(m[2]), held: heldLine.includes(heldId) } : null
+  }
+  const a = counts(before), b = counts(after)
+  if (!a || !b) return ['視圖最後一行的格式讀不到(量具壞了)']
+  const problems = []
+  if (b.engineering !== a.engineering - 1) problems.push(`AI 自己處理中 ${a.engineering} → ${b.engineering}(該少 1)`)
+  if (b.humanOnly !== a.humanOnly) problems.push(`卡在只有你能做的動作 ${a.humanOnly} → ${b.humanOnly}(該不變)`)
+  if (!b.held) problems.push(`${heldId} 沒列在「先不用管」那一行`)
+  return problems
 }
 
 function trackedFiles(root) {
@@ -316,7 +377,9 @@ function selftest(root = ROOT) {
   broken = clone(); { const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); Object.assign(broken.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩', askUser: true }) }
   expect('弄壞:userHold 的項同時 askUser', validateBacklog(broken, schema), true)
   {
-    const held = clone(); const index = held.items.findIndex(item => USER_KINDS.has(item.kind) && item.status === 'open')
+    // 夾具不靠「正本此刻剛好有一項開著的 user 類」(2026-12-05 全部結案或在做時 index = -1 → 整支 selftest 崩):未結(open / in-progress / blocked)且還沒 userHold 的都可以
+    const held = clone(); const index = held.items.findIndex(item => USER_KINDS.has(item.kind) && !['done', 'dropped'].includes(item.status) && !item.userHold)
+    if (index < 0) throw new Error('selftest 夾具:正本裡沒有任何未結、沒有 userHold 的 user 類項目')
     Object.assign(held.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩' })
     const heldId = held.items[index].id
     expect('對照:userHold 合法(blocked)', validateBacklog(held, schema), false)
@@ -325,12 +388,55 @@ function selftest(root = ROOT) {
     expect('對照:userHold 的項不進決策題', decisionCandidates(held).some(item => item.id === heldId) ? ['出現在決策題'] : [], false)
   }
   {
+    // 一項只進一類(README 第 8 條;2026-12-05 BL-245):engineering 的項改成 userHold(blocked)→ 只進最後一行「先不用管」,
+    // 「AI 自己處理中」少一項、「卡在只有你能做的動作」不變(修前兩個數字都把它算進去)
+    const held = clone(); const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open')
+    Object.assign(held.items[index], { userHold: heldSource, status: 'blocked', blockedReason: 'user 暫緩' })
+    expect('對照:engineering 的 userHold 項只進「先不用管」,不算 AI 處理中、不算卡在你能做的動作', userViewOneBucketProblems(doc, held, held.items[index].id), false)
+  }
+  {
     // user 說過不用管 / 已定案的根因(userHold,含 dropped)換一個編號重開 → 紅;只有那一項自己(dropped)→ 綠
     const reopened = clone(); const index = firstOpen(item => item.kind === 'engineering' && item.status === 'open'); const other = reopened.items.findIndex((item, i) => i !== index && item.kind === 'engineering' && item.status === 'open')
     Object.assign(reopened.items[index], { userHold: heldSource, status: 'dropped', droppedReason: 'user 已定案' })
     expect('對照:userHold 的項 dropped、沒有別項同根因', validateBacklog(reopened, schema), false)
     reopened.items[other].rootCause = reopened.items[index].rootCause
     expect('弄壞:user 說過不用管的根因換一個編號重開', validateBacklog(reopened, schema), true)
+  }
+  // user 的時機保留必須寫成 userHold(2026-12-04,BL-011 誤收):判定表(純函式)+ 真實正本上的兩面對照
+  {
+    const open = (over) => ({ id: 'BL-T', status: 'open', kind: 'engineering', evidence: [], ...over })
+    const table = [
+      ['原話「之後才會開始考慮」、沒有 userHold', open({ source: [{ date: '2026-09-05', quote: '等到目前的問題都修正完成之後才會開始考慮升級方案的進行' }] }), true],
+      ['原話「還不是時機…做完再說」、沒有 userHold', open({ source: [{ date: '2026-11-17', quote: '所以現在還不是時機吧？等你把所有該做的任務都做完再說吧？' }] }), true],
+      ['原話「如果還要很久就暫緩」、沒有 userHold', open({ source: [{ date: '2026-12-04', quote: '如果還要很久就暫緩' }] }), true],
+      ['evidence「時機照 user 定」、沒有 userHold', open({ evidence: ['重核:時機照 user 定(其他任務都做完之後),目前未開工'] }), true],
+      ['同一句原話、有 userHold(blocked)', open({ status: 'blocked', userHold: { date: '2026-12-04', quote: '就暫緩', ref: 'x' }, source: [{ date: '2026-11-17', quote: '現在還不是時機吧' }] }), false],
+      ['保留之後 user 說「可以開始做了」', open({ source: [{ date: '2026-11-17', quote: '現在還不是時機吧' }, { date: '2026-12-05', quote: '可以開始做了' }] }), false],
+      ['「可以開始」在保留之前(之後又保留)', open({ source: [{ date: '2026-11-01', quote: '可以開始' }, { date: '2026-11-17', quote: '現在還不是時機吧' }] }), true],
+      ['只有 suggestion 寫 AI 的條件「有產品要用時再做」', open({ suggestion: '有產品要用徽章時再做', source: [{ date: '2026-11-20', quote: '徽章要支援數字' }] }), false],
+      ['已做完的項(done)不判', open({ status: 'done', source: [{ date: '2026-11-17', quote: '現在還不是時機吧' }] }), false],
+      ['「再說一次」不是時機保留', open({ source: [{ date: '2026-11-20', quote: '你再說一次這個按鈕為什麼是藍的' }] }), false],
+    ]
+    for (const [label, item, want] of table) {
+      const got = Boolean(timingHoldWithoutUserHold(item))
+      results.push(got === want)
+      console.log(`${got === want ? 'PASS' : 'FAIL'}  時機保留判定表:${label} → ${got ? '紅' : '綠'}(應${want ? '紅' : '綠'})`)
+    }
+    // 真實正本:找原話 / evidence 有時機保留的未結項(BL-011),拿掉 userHold → 紅且點名它;帶上 userHold(現行正本有就用原本那份)→ 綠
+    const probe = doc.items.find(item => OPEN_STATUSES.has(item.status) && timingHoldWithoutUserHold({ ...item, userHold: undefined }))
+    if (!probe) { results.push(false); console.log('FAIL  時機保留真實對照:正本裡找不到原話寫了時機保留的未結項(儀器失效:沒有樣本)') } else {
+      const named = (errors) => errors.filter(error => error.startsWith(`${probe.id}: `) && error.includes('userHold 欄位'))
+      const unheld = clone(); delete unheld.items.find(item => item.id === probe.id).userHold
+      const held = clone(); Object.assign(held.items.find(item => item.id === probe.id), {
+        status: 'blocked', blockedReason: probe.blockedReason ?? 'user 說開始才開始(對照組)',
+        userHold: probe.userHold ?? { date: '2026-12-04', quote: '如果還要很久就暫緩', ref: '對照組' },
+      })
+      const redErrors = named(validateBacklog(unheld, schema))
+      const greenErrors = named(validateBacklog(held, schema))
+      results.push(redErrors.length === 1, greenErrors.length === 0)
+      console.log(`${redErrors.length === 1 ? 'PASS' : 'FAIL'}  弄壞:${probe.id} 拿掉 userHold → ${redErrors.length ? `紅(${redErrors[0].slice(0, 90)}…)` : '綠'}`)
+      console.log(`${greenErrors.length === 0 ? 'PASS' : 'FAIL'}  對照:${probe.id} 帶 userHold → ${greenErrors.length ? '紅' : '綠'}`)
+    }
   }
   expect('對照:做完 / 不做的項不進決策題', decisionCandidates(doc).some(item => !OPEN_STATUSES.has(item.status)) ? ['做完的進了決策題'] : [], false)
   // README 第 10 條:做完的對到帳本(ledgerBacklogProblems)。帳本與正本都從真實檔複製後各弄壞一處。

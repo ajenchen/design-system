@@ -185,7 +185,8 @@
         "packages",
         "consumers",
         "preview",
-        "ciWorkflow"
+        "ciWorkflow",
+        "publishedConsumerWorkflow"
       ],
       "properties": {
         "repository": {
@@ -268,6 +269,24 @@
               "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$"
             }
           }
+        },
+        "publishedConsumerWorkflow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "runNamePrefix"
+          ],
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$"
+            },
+            "runNamePrefix": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         }
       }
     },
@@ -289,7 +308,9 @@
         "conditionalMarkers",
         "mentionPrefixes",
         "directiveEndings",
-        "courtesyTails"
+        "courtesyTails",
+        "nonUserFrames",
+        "nonUserPreambles"
       ],
       "properties": {
         "required": {
@@ -385,6 +406,24 @@
           "uniqueItems": true
         },
         "courtesyTails": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "nonUserFrames": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "nonUserPreambles": {
           "type": "array",
           "items": {
             "type": "string",

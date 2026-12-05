@@ -27,6 +27,7 @@ import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { hideOthers } from 'aria-hidden'
 import { cn } from '@/lib/utils'
+import { keyholeClipPath, yieldStrips, type MaskHole, type MaskRect } from './overlay-mask-geometry'
 
 export type CoexistenceTargets = () => Element[]
 
@@ -115,6 +116,45 @@ function inertOutside(targets: Element[]): () => void {
 }
 
 /**
+ * 保留節點裡的遮罩,它 portal 進宿主的那段也算保留(2026-12-03,BL-218)。
+ * `CoexistenceMask` 傳了 `maskContainer` 時分兩段,宿主那段 portal 出去、DOM 上不在舞台那段的祖先鏈裡。保留集合只寫舞台那段
+ * (例:AppShell 的 `persistentElements` = 包住 `agent` 槽位的殼,AI agent 浮層的遮罩在裡面)時,宿主那段會被**另一個**並存浮層設成 inert、
+ * 點下去也被當成框外:並存 modal 與 AI agent 浮層同時開著,點被代理遮罩蓋住的平台 App Bar → 指標穿過 inert 的遮罩打到 App Bar,
+ * 關掉的是對話框、AI agent 留著(實測 0.1.0-beta.159 起就是;與「點遮罩只關 AI agent、modal 留著」相反 —— 2026-09-17 a 案,
+ * 同一類 user 2026-09-16:「為何點擊露出的遮罩會關閉agent panel底下的modal??」)。
+ * 修在這一層,呼叫端不必知道遮罩分幾段:
+ *   - 抑制(`useOverlayCoexistence`)讀保留集合時經過這裡:誰保留舞台那段,就連宿主那段一起保留(不被設成 inert)。
+ *   - 框外判定(`createPersistentGuard`)用「邏輯上的傳遞路徑」(`logicalPath`):路徑經過宿主那段時,接上舞台那段的祖先鏈 ——
+ *     同 React 事件穿過 portal 照元件樹冒泡。要在**按下當時**接:觸控時框外判定延到 click,那時代理遮罩(兩段)已經卸載、對應表已清掉。
+ * 對應表由宿主那段登記(`CoexistenceMaskHostSegment`)。閘:scripts/dialog-coexistence-invariant.mjs AS9(滑鼠與觸控)。
+ */
+const maskHostSegments = new WeakMap<Element, Element>()
+const maskStageOf = new WeakMap<Element, Element>()
+/** 傳遞路徑(由目標往外)經過遮罩宿主那段時,接上舞台那段與它的祖先鏈(接在路徑後面;路徑本身不動)。 */
+function logicalPath(path: readonly EventTarget[]): Element[] {
+  const out: Element[] = []
+  for (const t of path) if (t instanceof Element) out.push(t)
+  for (const t of out.slice()) {
+    const stage = maskStageOf.get(t)
+    if (!stage) continue
+    for (let cur: Element | null = stage; cur; cur = cur.parentElement) if (!out.includes(cur)) out.push(cur)
+  }
+  return out
+}
+function withMaskHostSegments(targets: Element[]): Element[] {
+  const out = [...targets]
+  for (const target of targets) {
+    const stages = target.matches('[data-coexistence-mask]') ? [target] : []
+    stages.push(...Array.from(target.querySelectorAll('[data-coexistence-mask]')))
+    for (const stage of stages) {
+      const host = maskHostSegments.get(stage)
+      if (host && host.isConnected && !out.includes(host)) out.push(host)
+    }
+  }
+  return out
+}
+
+/**
  * @param active   浮層是否開著
  * @param keep     要保留可用的節點(回傳陣列的函式,在 effect 內才呼叫 —— ref 那時才有值)
  */
@@ -125,7 +165,7 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
     let frame = 0
     const apply = () => {
       frame = 0
-      const targets = keep().filter((el): el is Element => !!el && el.isConnected)
+      const targets = withMaskHostSegments(keep().filter((el): el is Element => !!el && el.isConnected))
       // 一個保留節點都沒有時什麼都不做:抑制「除了空集合以外的一切」等於抑制整頁。
       if (targets.length === 0) return
       undo = inertOutside(targets)
@@ -151,8 +191,10 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
 /**
  * 並存遮罩 —— modal 開著時宿主要被遮住(它仍然是 modal),但保留節點不能被遮、也不能被擋住點擊。
  * Radix 在 `modal={false}` 時不渲染 Overlay,所以這裡自己畫一層 `fixed inset-0` 的遮罩,
- * 用 `clip-path: path(evenodd …)` 在每個保留節點的位置**挖洞**(洞 = 元素可視形狀,含圓角;2026-09-09):洞裡沒有遮罩像素、也沒有命中區,
+ * 用 `clip-path` 在每個保留節點的位置**挖洞**(洞 = 元素可視形狀,含圓角;2026-09-09):洞裡沒有遮罩像素、也沒有命中區,
  * 保留節點照常可見可點;洞外(宿主)被遮、點下去是「外部點擊」→ 關閉 modal(v14 條 A 的 modal 語意)。
+ * 洞的形狀 = 一筆畫(外框與所有洞連成一圈,`./overlay-mask-geometry.ts` `keyholeClipPath`;2026-12-03 BL-215 —— 「外框一段、每個洞各一段」
+ * 的全直線寫法在下游 owner 的 Chrome 156 畫不對)。
  * 不用 z-index 把保留節點抬上來:保留節點常是 `display:contents` 的殼或 flex 子節點,改它們的定位會破版。
  * 洞的位置跟著 ResizeObserver / 視窗 resize / 捲動更新。
  *
@@ -162,12 +204,13 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
  * 為什麼不是一張:一個節點只活在一個疊放脈絡裡。0.1.0-beta.154 把一張遮罩傳到宿主:宿主與本體之間只要有一層帶 transform 的容器
  * (AppShell 的 Menu 浮層容器 —— 平台 App Bar 在 AppShell 左側時就是),遮罩 `z-30` 在宿主那一層跟**整個容器**比、疊到本體上(下游 workspace 實測)。
  * 省略 = 只有本節點(預設路徑一個位元不變);`null` = document.body。其餘屬性兩段都帶(例:FileViewer 的 `data-theme`)。
+ * 層級:預設 `z-30`(全 DS 層級表第 3 列「並存遮罩」);呼叫端在 `className` 傳別的 z 值時兩段一起換(AI agent 浮層的遮罩,層級表「AI agent 浮層遮罩」那一列)。
  */
 // forwardRef(2026-09-16):AI agent 浮層要把自家遮罩放進保留集合(讓它接住指標、不被設 inert),需要拿到節點;React 18 的函式元件不會把 ref 當 prop 傳。
 export const CoexistenceMask = React.forwardRef<HTMLDivElement, { keep: CoexistenceTargets; maskContainer?: HTMLElement | null } & React.HTMLAttributes<HTMLDivElement>>(
 function CoexistenceMask({ keep, maskContainer, className, ...rest }, forwardedRef) {
   const selfRef = React.useRef<HTMLDivElement | null>(null)
-  const clipPath = useKeepHolesClipPath(selfRef, keep)
+  const { clipPath } = useMaskShape(selfRef, keep)
   // 本檔是 .ts(不是 .tsx),用 createElement 而不是 JSX
   const stage = React.createElement('div', {
     ref: (node: HTMLDivElement | null): void => {
@@ -194,11 +237,14 @@ function snapToDevicePixel(v: number): number {
 }
 
 /**
- * 宿主那段(`CoexistenceMask` 傳了 `maskContainer` 時):portal 進宿主、蓋「宿主扣掉舞台那段的盒子」。兩層 clip-path 疊起來 = 兩個範圍的交集:
- * 外層讓出舞台那段的盒子(evenodd 一個洞)、內層替常駐節點挖洞(與舞台那段同一支 `useKeepHolesClipPath`)。
- * 不併成一條路徑:落在舞台裡的常駐節點的洞會跟讓出的範圍重疊,evenodd 下重疊處被反轉填回(洞變成遮罩)。
- * 外層也帶 `data-coexistence-mask`(別的遮罩算洞時跳過它、閘認得它)與 `data-coexistence-mask-host`(閘分辨兩段)。
- * 讓出的範圍在 layout effect 算(畫出來之前),跟著兩段的大小、視窗 resize、捲動、過渡 / 動畫結束更新。
+ * 宿主那段(`CoexistenceMask` 傳了 `maskContainer` 時):portal 進宿主、蓋「宿主扣掉舞台那段的盒子」。
+ * 外層 = 整個宿主的盒子(`fixed inset-0`,不畫、不接指標,只當座標原點與事件的承接者);讓出舞台用**盒子幾何**:
+ * 舞台盒子以外最多四條矩形(上 / 下 / 左 / 右,`./overlay-mask-geometry.ts` `yieldStrips`),每一條自己畫遮罩、自己替常駐節點挖洞(一筆畫)。
+ * 2026-12-03 前(BL-215)外層用 `clip-path: path(evenodd, 外框 + 舞台盒子)` 讓出、內層再挖洞:那條「外框 + 共用三邊的矩形洞、兩段都只有直線」
+ * 的 path 在下游 owner 的 Chrome 156 畫不對,宿主那段整張蓋上來(對話框、AI agent、App Bar 一起被蓋);縮寬(盒子)在同一台畫對。
+ * 整條都被常駐節點蓋住的那一條不畫(例:並排的 AI agent 欄 = 舞台右邊那一條)。
+ * 外層帶 `data-coexistence-mask`(別的遮罩算洞時跳過它、閘認得它)與 `data-coexistence-mask-host`(閘分辨兩段);每一條帶 `data-coexistence-mask-strip`。
+ * 讓出的範圍在 layout effect 算(畫出來之前),跟著兩段的大小、常駐節點、視窗 resize、捲動、過渡 / 動畫結束更新。
  */
 function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
   keep: CoexistenceTargets
@@ -207,76 +253,62 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
   attrs: React.HTMLAttributes<HTMLDivElement>
 }) {
   const outerRef = React.useRef<HTMLDivElement | null>(null)
-  const innerRef = React.useRef<HTMLDivElement | null>(null)
-  const [stageClip, setStageClip] = React.useState<string>('none')
-  const holesClip = useKeepHolesClipPath(innerRef, keep)
+  const { strips } = useMaskShape(outerRef, keep, stageRef)
+  // 登記「舞台那段 ↔ 宿主那段」:保留節點裡的遮罩,它的宿主那段也算保留(`withMaskHostSegments` / `logicalPath`)。layout effect 在
+  // useOverlayCoexistence 的套用(effect 之後再等一個影格)之前跑完,所以同一次 commit 掛上的兩個並存浮層也認得到。
   React.useLayoutEffect(() => {
-    let frame = 0
-    const compute = () => {
-      frame = 0
-      const outer = outerRef.current
-      const stage = stageRef.current
-      if (!outer || !stage) return
-      const base = outer.getBoundingClientRect()
-      const r = stage.getBoundingClientRect()
-      const W = base.width, H = base.height
-      const bx = snapToDevicePixel(base.left), by = snapToDevicePixel(base.top)
-      const n = (v: number) => Math.round(v * 100) / 100
-      const x1 = Math.max(0, snapToDevicePixel(r.left) - bx), y1 = Math.max(0, snapToDevicePixel(r.top) - by)
-      const x2 = Math.min(W, snapToDevicePixel(r.right) - bx), y2 = Math.min(H, snapToDevicePixel(r.bottom) - by)
-      // 舞台那段整個在宿主外(或沒有盒子)→ 沒有要讓出的,整個宿主都蓋
-      setStageClip(x2 > x1 && y2 > y1 ? `path(evenodd, 'M0 0H${W}V${H}H0ZM${n(x1)} ${n(y1)}H${n(x2)}V${n(y2)}H${n(x1)}Z')` : 'none')
-    }
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(compute) }
-    compute()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null
-    if (ro && stageRef.current) ro.observe(stageRef.current)
-    if (ro && outerRef.current) ro.observe(outerRef.current)
-    window.addEventListener('resize', schedule)
-    window.addEventListener('scroll', schedule, true)
-    document.addEventListener('transitionend', schedule, true)
-    document.addEventListener('animationend', schedule, true)
+    const stage = stageRef.current, host = outerRef.current
+    if (!stage || !host) return
+    maskHostSegments.set(stage, host)
+    maskStageOf.set(host, stage)
     return () => {
-      if (frame) cancelAnimationFrame(frame)
-      ro?.disconnect()
-      window.removeEventListener('resize', schedule)
-      window.removeEventListener('scroll', schedule, true)
-      document.removeEventListener('transitionend', schedule, true)
-      document.removeEventListener('animationend', schedule, true)
+      if (maskHostSegments.get(stage) === host) maskHostSegments.delete(stage)
+      if (maskStageOf.get(host) === stage) maskStageOf.delete(host)
     }
-  }, [stageRef])
-  // 呼叫端的其他屬性先放、這一段自己的定位與讓出範圍後放(不被呼叫端的 style 蓋掉)
+  })
+  // 呼叫端的其他屬性先放、這一段自己的定位後放(不被呼叫端的 style 蓋掉)
   return React.createElement('div', {
     ...attrs,
     ref: outerRef,
     'aria-hidden': true,
     'data-coexistence-mask': '',
     'data-coexistence-mask-host': '',
-    // 定位放在呼叫端 className 之後(2026-12-01,BL-100):這一段的盒子必須 = 整個宿主(讓出範圍以自己的盒子算)。AI agent 浮層的遮罩
-    // 傳 `absolute`(舞台那段以 AppShell 根節點定位),不得連帶把宿主那段也改成 absolute;動畫等其他 class 照帶。
-    className: cn(className, 'fixed inset-0 z-30'),
-    style: { clipPath: stageClip },
-  }, React.createElement('div', {
-    ref: innerRef,
-    'data-coexistence-mask-holes': '',
-    className: 'absolute inset-0 bg-overlay',
-    style: { clipPath: holesClip },
-  }))
+    // 層級預設 z-30、呼叫端的 z 值蓋過它(AI agent 浮層遮罩,兩段同一層);定位放在呼叫端 className 之後(2026-12-01,BL-100):
+    // 這一段的盒子必須 = 整個宿主(讓出範圍以自己的盒子算)。AI agent 浮層的遮罩傳 `absolute`(舞台那段以 AppShell 根節點定位),
+    // 不得連帶把宿主那段也改成 absolute;動畫等其他 class 照帶。外層不接指標:讓出的那一塊(舞台)點得到底下;每一條自己接。
+    className: cn('z-30', className, 'pointer-events-none fixed inset-0'),
+  }, ...strips.map((s) => React.createElement('div', {
+    key: `${s.x1},${s.y1}`,
+    'data-coexistence-mask-strip': '',
+    className: 'pointer-events-auto absolute bg-overlay',
+    style: { left: s.x1, top: s.y1, width: s.x2 - s.x1, height: s.y2 - s.y1, clipPath: s.clipPath },
+  })))
 }
 
+/** 宿主那段的一條:盒子(相對宿主那段外層)+ 它自己的挖洞 clip-path。 */
+type MaskStrip = MaskRect & { clipPath: string }
+type MaskShape = { clipPath: string; strips: MaskStrip[] }
+const EMPTY_SHAPE: MaskShape = { clipPath: 'none', strips: [] }
+
 /**
- * 洞的 clip-path(evenodd):外框 = `selfRef` 自己的盒子,洞 = `keep()` 每個節點底下點得到或畫得出來的盒子(含圓角);
- * 跟著版面、捲動、保留節點的內容與動畫更新。`CoexistenceMask` 兩段共用(舞台那段畫在自己身上、宿主那段畫在內層)。
- * 2026-11-29 前是 `CoexistenceMask` 裡的 effect,原封搬出來共用。
+ * 遮罩的形狀(`CoexistenceMask` 兩段共用一支,形狀只從 `./overlay-mask-geometry.ts` 算):
+ * - 沒傳 `stageRef`(舞台那段):`clipPath` = 外框為 `selfRef` 自己的盒子、洞 = `keep()` 每個節點底下點得到或畫得出來的盒子(含圓角),一筆畫;
+ *   某個直角洞蓋住整個盒子時 = `inset(50%)`(一個遮罩像素都沒有)。
+ * - 傳了 `stageRef`(宿主那段):`strips` = `selfRef`(宿主那段外層)的盒子扣掉舞台盒子的每一條,各自帶一筆畫的洞;整條被蓋住的不列。
+ * 跟著版面、捲動、保留節點的內容與動畫更新;在 layout effect 算(畫出來之前就有洞、有讓出,不閃一幀整張)。
+ * 2026-12-03 前(BL-215)是 `useKeepHolesClipPath`(外框一段、每個洞各一段)+ 宿主那段另一支讓出 effect,合成這一支。
  */
-function useKeepHolesClipPath(selfRef: React.MutableRefObject<HTMLDivElement | null>, keep: CoexistenceTargets): string {
-  const [clipPath, setClipPath] = React.useState<string>('none')
-  React.useEffect(() => {
+function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, keep: CoexistenceTargets, stageRef?: React.MutableRefObject<HTMLDivElement | null>): MaskShape {
+  const [shape, setShape] = React.useState<MaskShape>(EMPTY_SHAPE)
+  React.useLayoutEffect(() => {
     let frame = 0
+    let lastKey = ''
     const compute = () => {
       frame = 0
       const self = selfRef.current
       if (!self) return
+      const stage = stageRef ? stageRef.current : null
+      if (stageRef && !stage) return
       // 遮罩可能被傳送進帶 transform 的畫布(fixed 以畫布為準),所以洞的座標一律相對遮罩自己的盒子算
       const base = self.getBoundingClientRect()
       // 洞 = 常駐節點底下**點得到或畫得出來**的盒子。兩種節點沒有資格自己當洞、要往下找子節點:
@@ -320,20 +352,25 @@ function useKeepHolesClipPath(selfRef: React.MutableRefObject<HTMLDivElement | n
       const holesData = keep()
         .filter((el): el is Element => !!el && el.isConnected)
         .flatMap(boxes)
-      if (holesData.length === 0 || base.width === 0) { setClipPath('none'); return }
-      // path() 支援多個子路徑,evenodd 讓內圈變成洞;polygon() 只有單一路徑,接縫會畫出斜切三角(2026-09-08 實測)
-      const W = base.width, H = base.height
-      const outer = `M0 0H${W}V${H}H0Z`
-      const n = (v: number) => Math.round(v * 100) / 100
-      const holes = holesData.map(({ r, radii: [tl, tr, br, bl] }) => {
-        const x1 = Math.max(0, r.left - base.left), y1 = Math.max(0, r.top - base.top)
-        const x2 = Math.min(W, r.right - base.left), y2 = Math.min(H, r.bottom - base.top)
-        if (!(x2 > x1 && y2 > y1)) return ''
-        if (tl + tr + br + bl === 0) return `M${n(x1)} ${n(y1)}H${n(x2)}V${n(y2)}H${n(x1)}Z`
-        const arc = (rad: number, x: number, y: number) => (rad > 0 ? `A${n(rad)} ${n(rad)} 0 0 1 ${n(x)} ${n(y)}` : `L${n(x)} ${n(y)}`)
-        return `M${n(x1 + tl)} ${n(y1)}H${n(x2 - tr)}${arc(tr, x2, y1 + tr)}V${n(y2 - br)}${arc(br, x2 - br, y2)}H${n(x1 + bl)}${arc(bl, x1, y2 - bl)}V${n(y1 + tl)}${arc(tl, x1 + tl, y1)}Z`
-      }).join('')
-      setClipPath(`path(evenodd, '${outer}${holes}')`)
+      // 洞換成某個盒子的座標(左上 = (ox, oy));形狀(一筆畫、夾進外框、圓角收斂)交給 overlay-mask-geometry.ts
+      const holesAt = (ox: number, oy: number): MaskHole[] => holesData.map(({ r, radii }) => ({ x1: r.left - ox, y1: r.top - oy, x2: r.right - ox, y2: r.bottom - oy, radii }))
+      let next: MaskShape
+      if (stage) {
+        // 讓出的邊對齊裝置像素:接縫(舞台那段的盒子邊、這一條的邊)落在同一條裝置像素線上,不疊暗、不漏一條亮線
+        const r = stage.getBoundingClientRect()
+        const bx = snapToDevicePixel(base.left), by = snapToDevicePixel(base.top)
+        const stageBox: MaskRect = { x1: snapToDevicePixel(r.left) - bx, y1: snapToDevicePixel(r.top) - by, x2: snapToDevicePixel(r.right) - bx, y2: snapToDevicePixel(r.bottom) - by }
+        const strips = yieldStrips(base.width, base.height, stageBox).flatMap((s) => {
+          const clipPath = keyholeClipPath(s.x2 - s.x1, s.y2 - s.y1, holesAt(base.left + s.x1, base.top + s.y1))
+          return clipPath === null ? [] : [{ ...s, clipPath }]
+        })
+        next = { clipPath: 'none', strips }
+      } else {
+        next = { clipPath: keyholeClipPath(base.width, base.height, holesAt(base.left, base.top)) ?? 'inset(50%)', strips: [] }
+      }
+      // 形狀沒變就不重畫:宿主那段也在別的遮罩的保留集合裡(AI agent 浮層),它的樣式變動會叫醒觀察者;同形狀不 setState,不會互相叫醒
+      const key = JSON.stringify(next)
+      if (key !== lastKey) { lastKey = key; setShape(next) }
       // 保留元素正在動畫 / 過渡(入口鈕拖放後 250ms 飛回家、貼邊形態過渡)時,洞要每幀跟著算到動畫結束;
       // 否則洞停在算的那一刻的位置(2026-09-09 user:「當我把 fab推到邊緣去變成小fab之後又再拖回原本的地方,會在遮罩上挖出另一個圓形的洞？」:
       // 實測洞心停在飛行途中 1364,766、鈕心已到 1387,847)。ResizeObserver / MutationObserver 都看不到位置過渡。
@@ -346,6 +383,7 @@ function useKeepHolesClipPath(selfRef: React.MutableRefObject<HTMLDivElement | n
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null
     for (const el of keep()) if (el && ro) ro.observe(el)
     if (ro && selfRef.current) ro.observe(selfRef.current)
+    if (ro && stageRef?.current) ro.observe(stageRef.current)
     // 常駐殼的**內容**換掉時(面板 → 入口鈕、入口鈕 → 面板)洞也要重算:殼本身是 display:contents,
     // ResizeObserver 觀察不到它;子樹增減走 MutationObserver。
     const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null
@@ -366,8 +404,8 @@ function useKeepHolesClipPath(selfRef: React.MutableRefObject<HTMLDivElement | n
       window.removeEventListener('resize', schedule)
       window.removeEventListener('scroll', schedule, true)
     }
-  }, [keep, selfRef])
-  return clipPath
+  }, [keep, selfRef, stageRef])
+  return shape
 }
 
 /** 按下當時的傳遞路徑(並存守衛「按下當時」那一段的依據,見下方 createPersistentGuard);鍵是事件本身,事件被回收就跟著消失。 */
@@ -377,7 +415,7 @@ let pressRecorderInstalled = false
 function recordPressPaths() {
   if (pressRecorderInstalled || typeof window === 'undefined') return
   pressRecorderInstalled = true
-  window.addEventListener('pointerdown', (event) => { pressPaths.set(event, event.composedPath()) }, { capture: true, passive: true })
+  window.addEventListener('pointerdown', (event) => { pressPaths.set(event, logicalPath(event.composedPath())) }, { capture: true, passive: true })
 }
 
 /**
@@ -414,12 +452,13 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     const node = event ? event.target : input
     if (!(node instanceof Node)) return false
     const kept = keep().filter((el): el is Element => !!el)
-    // 祖先鏈:按下當時的傳遞路徑(由目標往外,同 parentElement 鏈的順序);沒有記錄(焦點事件、傳節點)= 此刻的祖先鏈
+    // 祖先鏈:按下當時的傳遞路徑(由目標往外,同 parentElement 鏈的順序);沒有記錄(焦點事件、傳節點)= 此刻的祖先鏈。
+    // 兩者都是邏輯路徑:經過遮罩宿主那段時接上舞台那段的祖先鏈(`logicalPath`,BL-218)
     const pressed = event ? pressPaths.get(event) : undefined
     const start = node instanceof Element ? node : node.parentElement
-    const chain: Element[] = []
-    if (pressed) for (const t of pressed) { if (t instanceof Element) chain.push(t) }
-    else for (let cur: Element | null = start; cur; cur = cur.parentElement) chain.push(cur)
+    const here: Element[] = []
+    if (!pressed) for (let cur: Element | null = start; cur; cur = cur.parentElement) here.push(cur)
+    const chain: readonly Element[] = pressed ? pressed.filter((t): t is Element => t instanceof Element) : logicalPath(here)
     // (1) 保留節點在祖先鏈上 = 目標(按下當時)在保留節點子樹裡
     if (kept.some((el) => chain.includes(el))) return true
     for (const cur of chain) {

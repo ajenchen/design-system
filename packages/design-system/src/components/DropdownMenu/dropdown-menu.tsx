@@ -590,22 +590,25 @@ type DropdownMenuCheckboxItemProps =
     /** 次要說明文字 */
     description?: React.ReactNode
   } & (
-    | {
+    // 勾選外觀才收 `checkboxColor`:型別與說明直接取自 MenuItem(內層就是它;CommandItem / SelectMenuOption 同一個欄位,M30 不平行宣告)
+    | ({
         /** 指示器外觀:`checkbox`(預設,前綴勾選框)= 一組裡挑幾個;`switch`(列尾開關)= 單獨一個即時生效的設定 */
         indicator?: 'checkbox'
         checked?: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>['checked']
-      }
+      } & Pick<MenuItemProps, 'checkboxColor'>)
     | {
         indicator: 'switch'
         /** 開關只有開 / 關 —— 沒有 indeterminate(型別擋掉) */
         checked?: boolean
+        /** 開關外觀沒有勾選框可染色(型別擋掉) */
+        checkboxColor?: never
       }
   )
 
 const DropdownMenuCheckboxItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   DropdownMenuCheckboxItemProps
->(({ className, children, startIcon, startIconClassName, startContent, description, checked, disabled, disabledReason, indicator = 'checkbox', ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, description, checked, checkboxColor, disabled, disabledReason, indicator = 'checkbox', ...props }, ref) => {
   const size = useRowSize()
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const reasonId = React.useId()
@@ -629,6 +632,8 @@ const DropdownMenuCheckboxItem = React.forwardRef<
         switchIndicator={indicator === 'switch'}
         // indeterminate 原樣交給勾選框(2026-11-27 前寫 `!!checked`:'indeterminate' 被轉成 true,畫成打勾、讀屏卻念 mixed)
         checked={checked === 'indeterminate' ? 'indeterminate' : checked === true}
+        // 勾選框同時是顏色圖例(例:行事曆來源收進工具列「⋯」後子選單裡的同一份選項)→ 同 CommandItem 原樣交給 MenuItem
+        checkboxColor={indicator === 'checkbox' ? checkboxColor : undefined}
         startIcon={startIcon}
         startIconClassName={startIconClassName}
         startContent={startContent}

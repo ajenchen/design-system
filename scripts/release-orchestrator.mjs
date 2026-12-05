@@ -2,8 +2,10 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
-import { classifyConsentPrompt } from './lib/release-consent-language.mjs'
+import { classifyConsentPrompt, userVoiceOfPrompt } from './lib/release-consent-language.mjs'
+import { nextConsumerVersion } from './lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from './lib/release-consumer-selection.mjs'
+import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from './lib/reader-visible-story.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve, join } from 'node:path'
@@ -80,6 +82,8 @@ export function consentCoversHead({ receipt, branch, headSha, productFilesChange
  * 佈景、decorator —— 改了畫面一定變)與 `apps/**` 的 stories(`.storybook/main.ts:20` 的
  * `stories: [...sharedStoryGlobs, '../apps/**\/*.stories.@(tsx|mdx)']` 明確把它們納入)。
  * 漏掉就會出現「畫面明明變了卻不重問」—— 那是 2026-09-02 事故那一格的破口。
+ * test-only 範例不算預覽看得見的內容(BL-097):集合以檔案為單位,story 檔再由下面的 productContentDigest
+ *(`reader-visible-stories-v1`)剝掉標 `tags: ['test-only']` 的量測範例;AGENTS.md 1.5 說的「可見集合」是這兩層合起來。
  */
 export const PRODUCT_VISIBLE = [
   /^packages\/[^/]+\/src\/.*\.(tsx?|jsx?|css|mdx)$/,
@@ -106,11 +110,22 @@ export const PRODUCT_VISIBLE = [
  * 內容變了 → 他沒看過 → 必須重新確認(2026-09-02 那次事故要保護的正是這個性質)。
  *
  * 用 blob sha 而不是逐檔讀內容:git 已經算好了,428 個檔約 30ms。
+ *
+ * **story 檔只算讀者看得到的部分**(BL-097,2026-12-03,algorithm `reader-visible-stories-v1`):
+ * 標 `tags: ['test-only']` 的量測範例不在預覽站側欄、也不進 Autodocs(packages/storybook-config/preview.tsx:51、
+ * addons/ds-devmode/manager.tsx:22),只給閘直接開網址量。改它不改變 user 看到的東西,不該讓同意失效
+ *(2026-11-30 PR #182 實例;user 逐字:「但是那個東西按照工作流程你本來就不會給我看吧？因為那個判斷不是要給我看的？」)。
+ * 檔裡有 test-only story 的,改算 scripts/lib/reader-visible-story.mjs 剝掉 test-only story 與只被它們用到的
+ * 場景函式 / import 之後的原始碼;沒有的照舊用 blob sha(逐位元與改前相同)。整檔都是 test-only(meta 標)→ 不算。
+ * `readerVisibleStories: false` = 改前的算法(blob-v1),只給改前落地、沒有 productDigestAlgorithm 的收據比對用。
  */
-export function productContentDigest(ref = 'HEAD') {
+export const PRODUCT_DIGEST_ALGORITHM = 'reader-visible-stories-v1'
+const STORY_FILE = /\.stories\.(tsx?|jsx?)$/
+
+export function productContentDigest(ref = 'HEAD', { readerVisibleStories = true } = {}) {
   const listed = run('git', ['ls-tree', '-r', ref], { allowFailure: true })
   if (!listed.ok || typeof listed.stdout !== 'string') return null
-  const rows = []
+  const entries = []
   for (const line of listed.stdout.split('\n')) {
     // `<mode> blob <sha>\t<path>`
     const tab = line.indexOf('\t')
@@ -119,12 +134,56 @@ export function productContentDigest(ref = 'HEAD') {
     if (!PRODUCT_VISIBLE.some((re) => re.test(path))) continue
     const sha = line.slice(0, tab).split(/\s+/)[2]
     if (!sha) continue
+    entries.push({ sha, path })
+  }
+  let stories = new Map()
+  if (readerVisibleStories) {
+    stories = readGitBlobs([...new Set(entries.filter(({ path }) => STORY_FILE.test(path)).map(({ sha }) => sha))])
+    if (!stories) return null
+    // 解析器載不到就算不出「讀者看得到的部分」—— 回 null(算不出指紋),不默默退回整檔 blob(兩台機器會算出不同指紋)。
+    if ([...stories.values()].some(mayContainTestOnlyStory) && !readerVisibleParserAvailable()) return null
+  }
+  const rows = []
+  for (const { sha, path } of entries) {
+    const text = stories.get(sha)
+    if (text !== undefined && mayContainTestOnlyStory(text)) {
+      const visible = readerVisibleStorySource(text, path)
+      if (visible?.hidden) continue
+      if (visible) {
+        rows.push(`${createHash('sha256').update(visible.source).digest('hex')} ${path}#reader-visible`)
+        continue
+      }
+    }
     rows.push(`${sha} ${path}`)
   }
   // 空集合不得當成有效指紋 —— 空字串的 sha256 在任何兩次比較都會「相符」,
   // 那是假性通過(2026-09-20 我第一版的 pathspec glob 沒命中,對照組因此兩邊都空而假性相符)。
   if (rows.length === 0) return null
   return createHash('sha256').update(rows.sort().join('\n')).digest('hex')
+}
+
+/** 一次讀多個 blob(`git cat-file --batch`);讀不到任何一個 → null。 */
+function readGitBlobs(shas) {
+  const blobs = new Map()
+  if (shas.length === 0) return blobs
+  const result = spawnSync('git', ['cat-file', '--batch'], {
+    cwd: ROOT, input: `${shas.join('\n')}\n`, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'],
+  })
+  if (result.error || result.status !== 0 || !Buffer.isBuffer(result.stdout)) return null
+  const out = result.stdout
+  let offset = 0
+  for (const sha of shas) {
+    const newline = out.indexOf(0x0a, offset)
+    if (newline < 0) return null
+    const [gotSha, type, size] = out.subarray(offset, newline).toString('utf8').split(' ')
+    if (gotSha !== sha || type !== 'blob' || !/^\d+$/.test(size || '')) return null
+    const start = newline + 1
+    const end = start + Number(size)
+    if (end > out.length) return null
+    blobs.set(sha, out.subarray(start, end).toString('utf8'))
+    offset = end + 1
+  }
+  return blobs
 }
 
 /** 兩個 commit 之間有沒有動到「預覽看得見」的檔。讀不到 git → true(保守:當成變了,要求重新同意)。 */
@@ -160,7 +219,9 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null } = {
       // 判定吃的是**遠端 PR head**,本機不一定有那顆物件(沒 fetch 過就 ls-tree 失敗)。
       // 退回本機 HEAD 是安全的:真的分叉時,merge 那一步的 exact-head CAS 會擋下來,
       // 不該在這裡用「本機沒這顆 commit」誤判成「user 的同意失效」而叫他再講一次。
-      const digest = productContentDigest(headSha) || productContentDigest('HEAD')
+      // 收據用哪一版算法算指紋,就用同一版重算(BL-097 之前落地的收據沒有 productDigestAlgorithm = 整檔 blob 算法)。
+      const options = { readerVisibleStories: receipt.productDigestAlgorithm === PRODUCT_DIGEST_ALGORITHM }
+      const digest = productContentDigest(headSha, options) || productContentDigest('HEAD', options)
       const verdict = consentCoversHead({ receipt, branch, headSha, currentProductDigest: digest })
       // **用過的授權不能再覆蓋新工作**(2026-09-21 稽核:磁碟上那份同意已經用於 beta.140,
       // 卻仍讓後續完全不同的工作直接合併,等於「一份同意一次發布」只擋 publish、不擋 merge)。
@@ -238,7 +299,8 @@ export function writeReleaseConsent({ headSha, branch, quote, source }) {
   // agent 手動落地必須套用**與 hook 完全相同**的判準。先前這條路一條檢查都沒有,而磁碟上
   // 14 筆收據有 10 筆走這條 —— 等於 canonical 那句「問句／否定不算同意」只在另一條路上存在,
   // agent 可以自我認證(2026-09-20 對抗性稽核 blocker)。
-  const verdict = classifyConsentPrompt(quote)
+  // BL-014:原話先剝掉代理 / 背景通知的框(與 hook 同一支 userVoiceOfPrompt);整段都是框 → 判 none,不落地。
+  const verdict = classifyConsentPrompt(userVoiceOfPrompt(quote))
   invariant(verdict.verdict === 'consent',
     `這段原話不構成發版同意(判為 ${verdict.verdict}:${verdict.reason})—— 判準 SSOT 在 infra/governance/release-workflow.json,hook 與手動落地共用同一份`)
   // branch 在 v3 只是**出處紀錄**,不參與判定 —— 硬性要求它非空是 v2 的殘留,
@@ -259,6 +321,7 @@ export function writeReleaseConsent({ headSha, branch, quote, source }) {
     schemaVersion: 3,
     // 綁定對象:使用者看過並認可的**產品內容**。branch / consentedHeadSha 只是出處紀錄,不參與判定。
     productDigest,
+    productDigestAlgorithm: PRODUCT_DIGEST_ALGORITHM,
     authorizationId,
     detachedHead: !branch || !String(branch).trim() || undefined,
     branch: branch && String(branch).trim() ? branch : null,
@@ -416,6 +479,14 @@ export function validateReleaseWorkflow(workflow) {
     'release workflow must contain exactly the canonical five steps in order',
   )
   invariant(workflow.steps.every(step => step.authority === 'AUTO'), 'every release step must be AUTO')
+  // BL-220:readback 的完成條件含發布後的全新專案檢查,執行面必須宣告(否則 readback 永遠 pending,或被誤刪成沒有這一條)。
+  invariant(
+    workflow.steps.find(step => step.id === 'readback')?.completion?.includes('npm-exact-version-fresh-consumer')
+      && /^[A-Za-z0-9._-]+\.ya?ml$/.test(workflow.automation?.publishedConsumerWorkflow?.file || '')
+      && typeof workflow.automation?.publishedConsumerWorkflow?.runNamePrefix === 'string'
+      && workflow.automation.publishedConsumerWorkflow.runNamePrefix.length > 0,
+    'readback must require npm-exact-version-fresh-consumer with a declared publishedConsumerWorkflow',
+  )
   invariant(workflow.legacyMechanisms.every(item => item.standardRelease === 'non-blocking' || item.standardRelease === 'retired'), 'legacy mechanisms must not block standard release')
   for (const target of workflow.automation?.consumers ?? []) {
     const check = target.requiredCheck
@@ -542,9 +613,9 @@ const gitHubApiUrl = path => (/^https?:/.test(path) ? path : `https://api.github
 const gitHubBaseHeaders = token => ['-H', `Authorization: Bearer ${token}`,
   '-H', 'Accept: application/vnd.github+json', '-H', 'User-Agent: release-orchestrator']
 
-function curlGitHub(method, path, { headers = [], body = null } = {}) {
+function curlGitHub(method, path, { headers = [], body = null, token = null } = {}) {
   const url = gitHubApiUrl(path)
-  const args = ['-sS', '-X', method, ...gitHubBaseHeaders(governanceGitHubToken()),
+  const args = ['-sS', '-X', method, ...gitHubBaseHeaders(token || governanceGitHubToken()),
     '-w', '\n__HTTP_STATUS__:%{http_code}']
   for (const header of headers) args.push('-H', header)
   if (body !== null) args.push('-H', 'Content-Type: application/json', '-d', body)
@@ -912,6 +983,120 @@ function protectedMainCiRows(workflow, repository, sha) {
   const guarding = guardingCiRuns(runs, ciWorkflowFile)
   if (guarding.length === 0) return null
   return guarding.map(run => shimRowFromStatus(run.status, run.conclusion, run.name || run.path || '(unnamed)', run.path || ''))
+}
+
+/**
+ * BL-121(2026-12-04):protected main 那一輪 CI **沒有裁決**時自動重跑一次。
+ *
+ * 起因:0.1.0-beta.157、159 兩次,main CI 某個 job 在任何閘跑之前就死在「Install locked dependencies once」
+ *(npm ci 連線閒置逾時)或被取消;發版用的 token 沒有 actions:write,release:auto 只能停下等 user 手動按 Re-run。
+ * 做法(user 2026-12-04 選「我現在建」最小權限憑證,經協調者轉達):只讀一個專用的 credential reference ——
+ * `~/.config/qijenchen-governance/github-actions-rerun-token.txt`(fine-grained、只開這個 repo 的 Actions: Read and write;
+ * user 建檔時就是這個檔名,只認這一個、不設第二個候選路徑)。
+ * 讀檔去掉頭尾空白(文字編輯器存檔常多一個換行);檔不存在或去空白後是空的 = 沒有憑證 → 照原本的做法停下回報、不重跑。
+ * 發版用的 github-token 一律不拿來重跑(它本來就沒有這個權限,也不該為了這件事把它放大)。
+ * 憑證值不得出現在任何輸出、log、錯誤訊息:note 只帶 HTTP 狀態碼與檔案路徑;送出失敗的例外改丟一個不含原例外
+ *(spawnSync 的例外帶 spawnargs = 含 Authorization 標頭)的新 Error。
+ *
+ * 只在**每個紅的 job 都沒有裁決**時重跑:被取消 / 逾時,或失敗的步驟全落在安裝那一步(含)之前;任何閘步驟紅 →
+ * 那是真的紅,照舊停。同一輪 run_attempt > 1(已重跑過,不論誰按的)→ 不再重跑。判定只吃 GitHub 回的 jobs,抽成純函式。
+ */
+export const ACTIONS_RERUN_TOKEN_PATH = join(homedir(), '.config', 'qijenchen-governance', 'github-actions-rerun-token.txt')
+export const MAIN_CI_INSTALL_STEP = 'Install locked dependencies once'
+// fan-in job(required check「Verify」)只檢查上游的結果:上游沒有裁決時它跟著紅,本身不是裁決;
+// rerun-failed-jobs 會連它一起重跑。兩個步驟名都由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅。
+export const MAIN_CI_FAN_IN_STEP = 'Every verify job must have succeeded'
+const REQUESTED_MAIN_CI_RERUNS = new Set()
+
+export function readActionsRerunToken({ path = ACTIONS_RERUN_TOKEN_PATH, readFile = readFileSync } = {}) {
+  let raw
+  try { raw = readFile(path, 'utf8') } catch { return null }
+  const token = String(raw ?? '').trim()
+  return token || null
+}
+
+/** 這個紅的 job 有沒有裁決:被取消 / 逾時 = 沒有;失敗而且每個失敗的步驟都在安裝那一步(含)之前 = 沒有;其餘 = 有。 */
+export function mainCiJobLacksVerdict(job = {}) {
+  const conclusion = `${job.conclusion || ''}`.toLowerCase()
+  if (['cancelled', 'timed_out'].includes(conclusion)) return true
+  if (conclusion !== 'failure') return false
+  const steps = Array.isArray(job.steps) ? job.steps : []
+  const installIndex = steps.findIndex(step => step?.name === MAIN_CI_INSTALL_STEP)
+  if (installIndex < 0) return false
+  const failed = steps.map((step, index) => ({ step, index }))
+    .filter(({ step }) => ['failure', 'timed_out'].includes(`${step?.conclusion || ''}`.toLowerCase()))
+  return failed.length > 0 && failed.every(({ index }) => index <= installIndex)
+}
+
+/**
+ * 回 `{ rerun, reason, redJobs }`。reason:
+ *   'rerun'         每個紅的 job 都沒有裁決、第一輪、有憑證 → 重跑失敗的 job
+ *   'has-verdict'   至少一個紅的 job 是閘真的紅了 → 照舊停(先修 main)
+ *   'already-rerun' 這一輪已經重跑過(run_attempt > 1)→ 停
+ *   'no-token'      沒有裁決但沒有重跑憑證 → 照舊停,回報要的是哪個檔
+ *   'no-red-jobs'   讀到的 jobs 裡沒有紅的(rollup 與 jobs 對不上)→ 停,不猜
+ */
+export function mainCiJobIsFanIn(job = {}) {
+  if (`${job.conclusion || ''}`.toLowerCase() !== 'failure') return false
+  const failed = (Array.isArray(job.steps) ? job.steps : [])
+    .filter(step => ['failure', 'timed_out'].includes(`${step?.conclusion || ''}`.toLowerCase()))
+  return failed.length > 0 && failed.every(step => step?.name === MAIN_CI_FAN_IN_STEP)
+}
+
+export function decideMainCiRerun({ runAttempt = 1, jobs = [], tokenAvailable = false } = {}) {
+  const redJobs = jobs.filter(job => ['failure', 'cancelled', 'timed_out'].includes(`${job?.conclusion || ''}`.toLowerCase()))
+  if (redJobs.length === 0) return { rerun: false, reason: 'no-red-jobs', redJobs }
+  const upstream = redJobs.filter(job => !mainCiJobIsFanIn(job))
+  // 只有 fan-in 紅、上游沒有一個紅 → 解釋不了,當成有裁決照舊停
+  if (upstream.length === 0 || !upstream.every(mainCiJobLacksVerdict)) return { rerun: false, reason: 'has-verdict', redJobs }
+  if (Number(runAttempt) > 1) return { rerun: false, reason: 'already-rerun', redJobs }
+  if (!tokenAvailable) return { rerun: false, reason: 'no-token', redJobs }
+  return { rerun: true, reason: 'rerun', redJobs }
+}
+
+/**
+ * 讀 protected main 那一輪 CI 的 jobs、照 decideMainCiRerun 決定,要重跑就用專用憑證送 rerun-failed-jobs。
+ * 回 `{ rerun: boolean, note: string|null }`;note 給呼叫端在照舊停下之前印出來。curl / readToken 可注入(測試用)。
+ */
+export function planProtectedMainCiRerun(workflow, repository, sha, { curl = curlGitHub, readToken = readActionsRerunToken, requested = REQUESTED_MAIN_CI_RERUNS } = {}) {
+  const short = String(sha).slice(0, 12)
+  const runsResponse = curl('GET', `repos/${repository}/actions/runs?head_sha=${sha}&per_page=50`)
+  if (!runsResponse.ok) return { rerun: false, note: `讀不到 protected main(${short})的 CI 執行紀錄,不自動重跑` }
+  let runs
+  try { runs = JSON.parse(runsResponse.text).workflow_runs || [] } catch { return { rerun: false, note: `protected main(${short})的 CI 執行紀錄不是 JSON,不自動重跑` } }
+  const red = guardingCiRuns(runs, workflow.automation.ciWorkflow.file)
+    .filter(run => ['failure', 'cancelled', 'timed_out'].includes(`${run.conclusion || ''}`.toLowerCase()))
+  if (red.length !== 1) return { rerun: false, note: `protected main(${short})紅的 CI 執行有 ${red.length} 輪,認不出唯一的一輪,不自動重跑` }
+  const [run] = red
+  // 剛送出的重跑在 API 上可能還顯示舊的那一次(run_attempt 仍是 1)→ 不重送第二次,回頭等它開始
+  if (requested.has(run.id)) return { rerun: true, note: `CI 執行 ${run.id} 的重跑已送出,等它開始` }
+  const jobsResponse = curl('GET', `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+  if (!jobsResponse.ok) return { rerun: false, note: `讀不到 CI 執行 ${run.id} 的 jobs,不自動重跑` }
+  let jobs
+  try { jobs = JSON.parse(jobsResponse.text).jobs || [] } catch { return { rerun: false, note: `CI 執行 ${run.id} 的 jobs 不是 JSON,不自動重跑` } }
+  const token = readToken()
+  const decision = decideMainCiRerun({ runAttempt: run.run_attempt, jobs, tokenAvailable: Boolean(token) })
+  const names = decision.redJobs.filter(job => !mainCiJobIsFanIn(job)).map(job => job.name).filter(Boolean).join(' / ') || '(讀不出名稱)'
+  if (decision.reason === 'no-token') {
+    return { rerun: false, note: `這一輪沒有裁決(${names}:安裝階段失敗或被取消 / 逾時),但沒有重跑憑證 —— 找不到或是空的:${ACTIONS_RERUN_TOKEN_PATH}(只開 Actions: Read and write 的 fine-grained token),不自動重跑` }
+  }
+  if (decision.reason === 'already-rerun') {
+    return { rerun: false, note: `這一輪已經重跑過(第 ${run.run_attempt} 次)仍沒有裁決(${names}),不再自動重跑` }
+  }
+  if (!decision.rerun) return { rerun: false, note: null }
+  let response
+  try {
+    response = curl('POST', `repos/${repository}/actions/runs/${run.id}/rerun-failed-jobs`, { token })
+  } catch (error) {
+    // 不帶原例外(cause / spawnargs 會連 Authorization 標頭一起印出);只留錯誤碼,再保險遮掉憑證值
+    const code = String(error?.code || 'unknown').split(token).join('[redacted]')
+    throw new Error(`重跑請求送不出去(${code}),CI 執行 ${run.id} 沒有重跑`)
+  }
+  if (!response.ok) {
+    return { rerun: false, note: `重跑請求被拒(HTTP ${response.code}):${ACTIONS_RERUN_TOKEN_PATH} 這把憑證要能對 ${repository} 開 Actions: Read and write` }
+  }
+  requested.add(run.id)
+  return { rerun: true, note: `protected main(${short})那一輪沒有裁決(${names}),已用重跑憑證重跑失敗的 job 一次(CI 執行 ${run.id})` }
 }
 
 /**
@@ -1835,7 +2020,10 @@ export function formatCiTimeoutHeadroomLines(readout) {
   }
   const run = readout.run?.headSha ? `run ${readout.run.id}(${String(readout.run.headSha).slice(0, 8)})` : `run ${readout.run?.id}`
   const lines = [head]
-  if (!readout.near.length) {
+  if (!readout.near.length && !(readout.measured > 0)) {
+    // 2026-12-03(BL-035 舊編號 R105 ①,M37 第八種形狀):一個 job 都沒量到(全部 skipped / 沒有起訖時間)≠ 沒有 job 逼近上限
+    lines.push(`   ⚠️ ${run}:量了 0 個 job(全部略過或沒有起訖時間)—— 沒量到不代表沒有 job 逼近上限`)
+  } else if (!readout.near.length) {
     lines.push(`   ⓘ ${run}:量了 ${readout.measured} 個 job,沒有一個用到上限的 ${percent(threshold)} 以上`)
   } else {
     lines.push(`   ⚠️ ${run}:${readout.near.length} 個 job 逼近上限 —— 處理:${CI_HEADROOM_REMEDY}`)
@@ -1925,6 +2113,74 @@ export function selectPublishRun(rows, protectedMainSha) {
     : null
 }
 
+// ── 發布後的全新專案檢查(BL-220,2026-12-04 user:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」)──
+// readback 的完成條件 npm-exact-version-fresh-consumer:npm 上這一版在空資料夾 init → npm 安裝 → setup:all → build 通過。
+// 執行面 = release-workflow.json automation.publishedConsumerWorkflow(.github/workflows/verify-published-consumer.yml,
+// scripts/verify-fresh-consumer-from-packed-release.mjs --published);這裡只派工與讀回結論,不在本機重做。
+
+const PUBLISHED_CONSUMER_EVENTS = Object.freeze(['repository_dispatch', 'workflow_dispatch'])
+export const PUBLISHED_CONSUMER_DISPATCH_EVENT = 'verify-published-consumer'
+
+/**
+ * 哪一次 run 算「這一版的」檢查:run-name 恰為「<runNamePrefix><版號>」、由派工觸發(排程那種對的是「最新發布版」,不綁版號)、
+ * 跑的是 protected main 上的 workflow 檔。取最新一次 —— 傳播沒到而紅的那次,重派之後由新的一次取代。
+ */
+export function selectPublishedConsumerRun(rows, { version, runNamePrefix, defaultBranch }) {
+  if (!Array.isArray(rows)) return null
+  const title = `${runNamePrefix}${version}`
+  return rows
+    .filter(row => row?.displayTitle === title && PUBLISHED_CONSUMER_EVENTS.includes(row.event) && row.headBranch === defaultBranch)
+    .sort((left, right) => Number(right.databaseId) - Number(left.databaseId))[0] ?? null
+}
+
+/** 那一次 run 的結論:missing(還沒派)/ pending(在跑)/ passed / failed。只有 completed + success 才算過。 */
+export function publishedConsumerVerdict(run) {
+  if (!run) return 'missing'
+  if (`${run.status}`.toLowerCase() !== 'completed') return 'pending'
+  return `${run.conclusion}`.toLowerCase() === 'success' ? 'passed' : 'failed'
+}
+
+export function buildPublishedConsumerDispatch(workflow, version) {
+  invariant(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(`${version}`), `published-consumer dispatch needs an exact version: ${version}`)
+  return {
+    args: ['api', '--method', 'POST', `repos/${workflow.automation.repository}/dispatches`, '--input', '-'],
+    input: `${JSON.stringify({ event_type: PUBLISHED_CONSUMER_DISPATCH_EVENT, client_payload: { version } })}\n`,
+  }
+}
+
+export function publishedConsumerFailureMessage(workflow, observation) {
+  const run = observation.publishedConsumer
+  const file = workflow.automation.publishedConsumerWorkflow.file
+  return `readback 未完成:npm 上的 ${observation.version} 從空資料夾建全新專案沒過(${run?.url || file})。` +
+    `run 摘要會寫是哪一種:not-propagated = npm 在等待期限內一直讀不到這一版(不是壞掉,重派即可);` +
+    `broken = 讀得到、裝了但 setup:all / build 失敗或對照組沒紅 —— 下游照 README 建專案會停在同一步,修好後走 incident 版;` +
+    `instrument = 檢查本身沒跑完。重派:gh workflow run ${file} --repo ${observation.repository} --ref ${workflow.automation.defaultBranch} -f version=${observation.version},` +
+    `跑完再 npm run release:auto(讀最新一次)。`
+}
+
+/**
+ * 某個 commit 上指定名字的 check run(GitHub Checks API,只取最新一次)。release-self-audit.mjs 的 fresh-consumer 項目讀它;
+ * 讀不到回 null(呼叫端判未解,不當成沒問題)。
+ */
+export function readCommitCheckRuns({ repository, headSha, name }) {
+  invariant(/^[0-9a-f]{40,64}$/.test(`${headSha}`), `check-run readback needs a full commit sha: ${headSha}`)
+  const body = ghJson(['api', `repos/${repository}/commits/${headSha}/check-runs?check_name=${encodeURIComponent(name)}&filter=latest&per_page=100`], { allowFailure: true })
+  if (!body || !Array.isArray(body.check_runs)) return null
+  return body.check_runs.map(run => ({
+    id: run.id ?? null, name: run.name ?? null, headSha: run.head_sha ?? null, status: run.status ?? null,
+    conclusion: run.conclusion ?? null, url: run.html_url ?? null,
+  }))
+}
+
+function readPublishedConsumerRun(workflow, version) {
+  const { repository, defaultBranch, publishedConsumerWorkflow } = workflow.automation
+  const rows = ghJson([
+    'run', 'list', '--repo', repository, '--workflow', publishedConsumerWorkflow.file, '--limit', '30',
+    '--json', 'databaseId,status,conclusion,headSha,headBranch,event,displayTitle,createdAt,url',
+  ], { allowFailure: true })
+  return selectPublishedConsumerRun(rows, { version, runNamePrefix: publishedConsumerWorkflow.runNamePrefix, defaultBranch })
+}
+
 function latestRun(repository, workflowFile, protectedMainSha) {
   const rows = ghJson([
     'run', 'list', '--repo', repository, '--workflow', workflowFile, '--limit', '20',
@@ -1997,14 +2253,10 @@ function withRequiredChecks(repository, pullRequest) {
  * 現在直接量要保證的性質(M37):要派的是「installed 在 tag 順序上的下一個」,不是「線上最新」。
  * installed 讀不到、不在鏈上、或已是清單最後一個 → 退回目前這一版(維持舊行為,不多做假設)。
  * 純函式,判定表在 infra/governance/test/release-workflow.test.mjs。
+ * 2026-12-03(BL-209):本體搬到隨套件出貨的 scripts/lib/consumer-control-plane-policy.mjs,consumer 的 sync-all 跳版時
+ * 用同一支指名下一版;這裡只轉出口,呼叫端與判定表不變。
  */
-export function nextConsumerVersion(installed, releaseTagsDesc, currentVersion) {
-  if (!installed || !Array.isArray(releaseTagsDesc)) return currentVersion
-  const ascending = [...releaseTagsDesc].reverse().map((tag) => String(tag).replace(/^v/, ''))
-  const index = ascending.indexOf(installed)
-  if (index < 0) return currentVersion
-  return ascending[index + 1] || currentVersion
-}
+export { nextConsumerVersion }
 
 export function consumerStepAction({ delivery, branchExists, dispatched = false, pullRequestOpened = false } = {}) {
   if (branchExists) return pullRequestOpened ? 'wait' : 'create-pr'
@@ -2419,9 +2671,15 @@ export function buildFiveStepStatus(workflow, observation) {
   // stale-version 時 publishedRelease 仍為真、npm 上那個舊版號也確實讀得回來,
   // 於是 readback 會跟著報 complete —— 假綠在步驟之間傳染,正是 beta.140 那次
   // 三步同時變綠的機制。下游一律只看上游的**結論**,不重算上游的原始觀察量。
-  const readback = publish === 'complete' && observation.npmPackages.every(item => item.exactVersion)
+  // 2026-12-04(BL-220):readback 另要 npm 上這一版在空資料夾建全新專案通過(npm-exact-version-fresh-consumer)。
+  // 證據缺(沒派、在跑)= pending;那一次紅了 = failed(runner fail closed 印原因),不得宣稱完成。
+  const npmExact = observation.npmPackages.every(item => item.exactVersion)
+  const freshConsumer = publishedConsumerVerdict(observation.publishedConsumer)
+  const readback = publish === 'complete' && npmExact && freshConsumer === 'passed'
     ? 'complete'
-    : publish === 'complete' ? 'pending' : 'blocked'
+    : publish === 'complete'
+      ? npmExact && freshConsumer === 'failed' ? 'failed' : 'pending'
+      : 'blocked'
   // 完成條件只算「合併由 orchestrator 負責」的 consumer(consumerBlocksRelease)。`merge: consumer-owned`
   // 的 consumer(產品 canary)只開升級 PR、讀回狀態:它沒合併、它的檢查紅,都不讓這一步停在 pending。
   const consumer = readback === 'complete'
@@ -2517,6 +2775,7 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     release,
     publishRun: latestRun(repository, publishWorkflow.file, releaseCommitSha),
     npmPackages: packages.map(name => ({ name, exactVersion: release ? npmPackageReadback(name, version) : false })),
+    publishedConsumer: release ? readPublishedConsumerRun(workflow, version) : null,
     consumers: consumerObservations,
     // 本輪沒碰的 on-request consumer(要升級時:RELEASE_REQUESTED_CONSUMERS=<repository> npm run release:auto)
     onRequestConsumersSkipped: consumers.filter(target => !releaseConsumers.includes(target)).map(target => target.repository),
@@ -2745,6 +3004,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
   const deadline = Date.now() + maxWaitMs
   releaseDeadline = noWait ? null : deadline // 內層 watch 迴圈共用同一個期限
   const dispatchedConsumers = new Set()        // 只擋重複派工
+  const dispatchedPublishedConsumers = new Set() // 發布後的全新專案檢查:每個版號只派一次(BL-220)
   const openedConsumerPullRequests = new Set() // 只擋重複開 PR —— 與上面是**兩件事**
   let consumerOwnedFollowUpDeadline = null     // 五步完成之後才設;設了就代表發版已完成,不再丟「沒收斂」
   for (;;) {
@@ -2857,6 +3117,17 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       //(沒有通過的證據不等於通過),但**講錯原因會把人送去修一個不存在的問題** ——
       // 2026-09-21 實測:main 的 CI 有一個瀏覽器 job 跑 15.2 分撞到 15 分預算被取消,
       // 13 個 job 全綠,而閘印的是「CI 是紅的…先修 main 再發」。
+      if (mainRollup === 'failed') {
+        // BL-121:沒有裁決(安裝階段失敗 / 被取消 / 逾時)且有專用重跑憑證 → 重跑失敗的 job 一次、回頭等 CI;
+        // 其餘照下面兩道停下(note 先講清楚為什麼沒重跑)。
+        const rerunPlan = planProtectedMainCiRerun(workflow, observation.repository, observation.protectedMainSha)
+        if (rerunPlan.note) console.log(`   ${rerunPlan.rerun ? '🔁' : 'ℹ️ '} ${rerunPlan.note}`)
+        if (rerunPlan.rerun) {
+          if (noWait) return report
+          sleep(15_000)
+          continue
+        }
+      }
       const redRows = mainRows.filter(rollupRowIsRed)
       const allAborted = redRows.length > 0 && redRows.every(rollupRowIsAborted)
       const names = redRows.map(row => row.name).filter(Boolean).join(' / ') || '(讀不出名稱)'
@@ -2956,8 +3227,22 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
     }
 
     if (incomplete.id === 'readback') {
+      // BL-220:npm 讀得到 exact 版號之後,派「發布後的全新專案檢查」(每個版號一次;紅了 fail closed,不自動重派 ——
+      // 重派由人或 agent 照訊息做,讀回取最新一次)。
+      invariant(incomplete.status !== 'failed', publishedConsumerFailureMessage(workflow, observation))
+      const run = observation.publishedConsumer
+      if (observation.npmPackages.every(item => item.exactVersion) && !run && !dispatchedPublishedConsumers.has(observation.version)) {
+        const dispatch = buildPublishedConsumerDispatch(workflow, observation.version)
+        gh(dispatch.args, { input: dispatch.input })
+        dispatchedPublishedConsumers.add(observation.version)
+        console.log(`   已派發布後的全新專案檢查:npm 上的 ${observation.version}(${workflow.automation.publishedConsumerWorkflow.file})`)
+      }
       if (noWait) return report
-      sleep(5000)
+      if (run && publishedConsumerVerdict(run) === 'pending') {
+        gh(['run', 'watch', `${run.databaseId}`, '--repo', observation.repository, '--interval', '15'], { allowFailure: true })
+      } else {
+        sleep(5000)
+      }
       continue
     }
 

@@ -5,7 +5,6 @@ variants: {}
 sizes: {}
 traits:
   - isInputLike
-  - isInternal
 benchmark:
   - Polaris Listbox: github.com/Shopify/polaris/tree/main/polaris-react/src/components/Listbox
   - Radix Select primitive: github.com/radix-ui/primitives/tree/main/packages/react/select
@@ -21,7 +20,7 @@ benchmark:
 
 ## 定位
 
-SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提供搜尋 + 鍵盤導覽 + 分組 + 可建立新選項，作為**選值類**元件的 internal primitive（不直接使用）。
+SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提供搜尋 + 鍵盤導覽 + 分組 + 可建立新選項，是**選值類**元件(Select / Combobox / PeoplePicker)共用的浮層,也是**按鈕觸發的選值清單**直接用的元件(2026-12-03 BL-213 公開;何時直接用見「何時用」)。
 
 **實作基礎**：基於 cmdk（搜尋 / 鍵盤導覽）+ shadcn Popover（浮動容器,https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L5-L9）+ 消費 MenuItem primitive（item 佈局）。
 
@@ -44,7 +43,7 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 
 ## 何時用 / 何時不用
 
-**SelectMenu 是 internal primitive**——不直接使用，透過外層選值元件消費。
+**觸發點是欄位 → 用外層選值元件;觸發點是按鈕 → 直接用 SelectMenu**(2026-12-03 BL-213 起公開;之前是 internal primitive、只能經外層元件)。按鈕彈出的清單該用 DropdownMenu、SelectMenu 還是面板,判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」—— 本表只列 SelectMenu 這一格怎麼用。
 
 | 場景 | 正確做法 |
 |------|---------|
@@ -52,7 +51,8 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 | 大量選項單選 + 搜尋 | 用 `Select` with `searchable`（內部會切換到 SelectMenu 模式）|
 | 大量選項多選 + 搜尋 | 用 `Combobox` with `searchable`（內部會切換到 SelectMenu 模式）|
 | 可建立新選項（creatable tag）| 用 `Combobox` + `creatable` prop |
-| 直接在 JSX 中用 `<SelectMenu>` | ❌ **禁止**——失去外層 Select / Combobox / PeoplePicker 的 Field 整合、trigger 行為、state 管理 |
+| **按鈕觸發、從一組值裡挑、勾了就生效,而且需要選單項以外的東西**(搜尋框、底部按鈕)| **直接用 `<SelectMenu>`**,`children` = 觸發按鈕(`Button`);底部的附加動作走 `footer`,全選沒有意義時 `showSelectAll={false}`,勾選框要當顏色圖例時選項帶 `checkboxColor`。例:行事曆「來源」(`../Calendar/calendar.stories.tsx`「多個來源」—— 每一列顯示 / 隱藏一個來源,底部「新增來源」開對話框)。對照 Primer 非 modal SelectPanel「saves the user's selections automatically」「the footer can include a link or button for additional actions」(<https://primer.style/product/components/select-panel/guidelines/>)|
+| 欄位觸發卻直接用 `<SelectMenu>` | ❌ **禁止**——失去外層 Select / Combobox / PeoplePicker 的 Field 整合、trigger 行為、state 管理 |
 
 ### 消費者
 
@@ -60,7 +60,9 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 - `../Combobox/combobox.tsx` — `searchable` 模式會切換到 SelectMenu 浮層（直接 import）
 - `../PeoplePicker/people-picker.tsx` — 人員選擇（永遠 searchable;**間接消費** — wrap Select / Combobox,不直接 import SelectMenu,見 `people-picker.spec.md`「實作基礎」）
 
-**常見誤解**:(1)「要下拉浮層就 import SelectMenu」— internal primitive,一律經 Select / Combobox / PeoplePicker 消費(見上表);(2)「SelectMenu = DropdownMenu」— SelectMenu 是**選值**(值留在 field),DropdownMenu 是**執行動作**(點完即關)— 分界 SSOT 見 `dropdown-menu.spec.md`「與 SelectMenu 的區別」。
+- `../Calendar/calendar.stories.tsx` —「多個來源」範例的「來源」(按鈕觸發、直接用;2026-12-03 BL-213)
+
+**常見誤解**:(1)「要下拉浮層就 import SelectMenu」— 欄位觸發一律經 Select / Combobox / PeoplePicker 消費,只有按鈕觸發的選值清單直接用(見上表);(2)「SelectMenu = DropdownMenu」— SelectMenu 是**選值**(值留在 field),DropdownMenu 是**執行動作**(點完即關)— 分界 SSOT 見 `dropdown-menu.spec.md`「與 SelectMenu 的區別」。
 
 ---
 
@@ -74,8 +76,10 @@ Popover（浮動容器，handle 展開 / 定位）
        │    ├─ CommandGroup（分組標題;0 筆選項的群組不畫;遠端搜尋關鍵字空時的建議清單必有標題「建議」,見「Suggestions」）
        │    │    └─ MenuItem（選項 row，消費 item-layout）
        ├─ CommandEmpty（在 CommandList 外、listbox 的兄弟 —— axe 不允許 listbox 內有非 option 子元素,MUI 同構;清單裡沒有任何可顯示的選項時才出現:MenuGroup 包一列 `MenuItem message` —「沒有選項」/ 載入列 `CommandLoading` /「輸入關鍵字搜尋」提示列,見「Empty state」「Loading」「Suggestions」）
-       └─ SurfaceFooter（多選：全選／取消全選 按鈕，選填）
+       └─ SurfaceFooter（多選：全選／取消全選 按鈕，`showSelectAll={false}` 收掉;`footer`:產品自己的附加動作,排在全選之後、同一排靠左）
 ```
+
+**底部的產品按鈕(`footer`,2026-12-03 BL-213)**:只放**附加動作**(例:「新增來源」開對話框、「管理…」換頁),按鈕用 `Button` tertiary sm(同全選鈕);**不放提交**(套用 / 儲存)—— 要按套用才生效 = 要草稿 → 面板,不是 SelectMenu(`../Popover/popover.spec.md`「按鈕彈出的清單」第 1 步)。排在全選之後、同一排靠左(`../../patterns/overlay-surface/overlay-surface.spec.md`「選取類浮層的 footer 內容順序」左側那組;SelectMenu 沒有提交類,右側永遠空);搜尋中照樣顯示(全選只在沒搜尋時出現)。**API 命名紀錄**:`footer` —— DS `AppShell` `footer`(產品自帶的底部區,同義)、Atlassian PopupSelect `footer`「The footer content shown at the bottom of the popup, underneath the select options」(<https://atlassian.design/components/select/popup-select/code>)、Ant Design Transfer `footer`(<https://ant.design/components/transfer>);Primer SelectPanel 的 `footer` 已 deprecated 成只收按鈕 / 連結的 `secondaryAction`(<https://github.com/primer/react/blob/657b86cfa4bce61eff6298df759de5f4a627f5b6/packages/react/src/SelectPanel/SelectPanel.tsx#L110-L113>)—— DS 不另做限縮型別,按鈕種類由本段規定。`showSelectAll`(預設 true,照舊)—— DS 既有 `show*` 布林(`showTime` / `showSeconds` / `showWeekNumbers`)、Primer SelectPanel `showSelectAll`(<https://github.com/primer/react/blob/657b86cfa4bce61eff6298df759de5f4a627f5b6/packages/react/src/SelectPanel/SelectPanel.tsx#L176-L181>)、Ant Design Transfer `showSelectAll`(<https://ant.design/components/transfer>)。M21 prop variant test:按鈕觸發不另開元件(三題都不成立 —— 同一個 SelectMenu 加 prop 做得到、三家都是同一個元件的參數、值的結構相同)。
 
 **定位**:SelectMenu 的 `sideOffset` 與 `align` 直接走 Popover canonical——`sideOffset=8` / `align` 跟隨 trigger 位置(見 `../Popover/popover.spec.md`「Align 對齊 canonical(跨浮層 SSOT)」)。SelectMenu 不自訂浮層定位規則。
 
@@ -210,7 +214,7 @@ Popover（浮動容器，handle 展開 / 定位）
 
 **2026-09-08 記為 user 拍板(來源不明:登記簿查無原話)**:選單裡不是選項的列一律走 MenuItem 的列幾何。搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own(`command.tsx#CommandEmpty`:字串 children 自動包成 `MenuGroup` + `MenuItem message`),consumer 只傳文案;SelectMenu / AgentPanel 歷史清單 / CommandDialog / inline Command 全部同一份。
 
-**訊息列規格**(`menu-item.tsx:220-239`;樣式 owner `../Menu/menu-item.spec.md`「Message row」):
+**訊息列規格**(`menu-item.tsx:220-244`;樣式 owner `../Menu/menu-item.spec.md`「Message row」):
 - 非互動:`role="presentation"` + `pointer-events-none`;次要色 `text-fg-muted`;一般字重(medium 是群組標題的辨識訊號,訊息列不用);內容水平 + 垂直置中
 - 列幾何與選項**完全相同**(`ROW_PADDING_BY_SIZE`,`item-anatomy.tsx:148-152`:`py = (field-height − 1lh) / 2`;字級 sm/md `text-body`、lg `text-body-lg`),所以一列高 = `--field-height-{size}`(sm 28 / md 32 / lg 36,`tokens/uiSize/uiSize.css` `:root` 段的 `--field-height-*`)
 - 住在 `MenuGroup`(`py-2` 上下各 8px,`../Menu/menu-item.spec.md`「Group」):**md 浮層高 = 8 + 32 + 8 = 48px,與 1 筆結果等高**;sm 44 / lg 52。density 切換跟著 token 走
@@ -253,9 +257,10 @@ user 原話(2026-09-09):「只有實際上真的沒有任何選項可以選的�
 
 ## 禁止事項
 
-- ❌ 直接在 JSX 用 `<SelectMenu>`——透過外層元件（Select / Combobox / PeoplePicker）消費
-- ❌ 跳過 SelectMenu 自建 Popover + Command 組合——會漂移出共用 layout 與 item-layout 規則
-- ❌ 不搭配 trigger / field 使用——SelectMenu 是浮層，一定需要觸發元件
+- ❌ 欄位觸發卻直接在 JSX 用 `<SelectMenu>`——透過外層元件（Select / Combobox / PeoplePicker）消費(按鈕觸發才直接用,見「何時用」)
+- ❌ 跳過 SelectMenu 自建 Popover + Command 組合——會漂移出共用 layout 與 item-layout 規則(2026-12-03 前行事曆「來源」就是這樣手拼的,列內距 16 跟 SelectMenu 的 12 不同)
+- ❌ 不搭配 trigger 使用——SelectMenu 是浮層，一定需要觸發元件(欄位或按鈕)
+- ❌ `footer` 放提交按鈕(套用 / 儲存)——要草稿就是面板(`../Popover/popover.spec.md`「按鈕彈出的清單」)
 - ❌ 超過 50 個選項不開搜尋——純捲動會變低效
 - ❌ 分組少於 2 組——分組本身是視覺成本,只有一組等於沒分組。**例外(皆為無標題的結構性群組,不是「分組」)**:(a) 遠端搜尋關鍵字空時的建議清單是「部分選項」,一組也必有標題「建議」,見「Suggestions」;(b) **可建立列**——單獨一列自成一組,靠群組的自動分隔線與選項隔開;(c) **「不限」列**——同 (b),只是在最上面。(b)(c) 2026-09-18 補:本條原文只列了 (a),照字面讀會把**當時就已經存在的**可建立列一起判違規
 - ❌ 遠端搜尋關鍵字空時只列部分選項卻不加群組標題——使用者會以為選項只有這些
@@ -314,7 +319,8 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 - `iconClassName?`(2026-07-08):option icon 染色通道(status 類彩色選項;WM 戰役——原窄 schema 逼 consumer 手刻 bare trigger)。disabled 色仍勝出(menu-item.tsx 順序保證)。
 - `startContent?`(2026-11-26,workspace F 組 F4-2):選項前綴的自訂節點(例:工作項類型的色塊方塊),轉給 MenuItem 的 `startContent`;與 `icon` / `avatar` 三選一(`../Menu/menu-item.spec.md`「❌ `startIcon` / `avatar` / `startContent` 三者不可同時使用」),節點尺寸 = `ICON_SIZE[size]`,方塊本身每種 size 的規格待 C5 定案。Select 欄位上的已選值前綴跟著選中項畫(`../Select/select.spec.md` 圖示對照表)。
 - **包裝元件的轉換只住一處**(2026-11-26):Select / Combobox 把自己的選項轉成 `SelectMenuOption` 一律呼叫 `select-menu.tsx` 的 `toSelectMenuOption`(鍵表 `SELECT_MENU_OPTION_KEYS` 逐鍵照抄 + 型別斷言:`SelectMenuOption` 新增欄位卻沒加進鍵表,`npm run build:lib` 紅)。之前兩邊各寫一份手寫物件,兩份都漏轉 `iconClassName`,TypeScript 結構型別不報錯。Select tag 模式不給前綴圖形(`suppressPrefixIcon`,`icon` 與 `startContent` 一起收)。
-- **類別色不進 primitive schema**(2026-11-25,AI 推導):選項要帶 Tag 類別色時用 Select 的 wrapper 專屬欄位 `tagVariant`(`CategoricalColor`;`../Select/select.spec.md`「tag 模式」),選單列經 `renderLabel` 畫成 Tag。只有 Select 的 tag 顯示畫類別色(Combobox / PeoplePicker 的 Tag 不畫),所以顏色不上擴到 `SelectMenuOption`。
+- **Tag 類別色不進 primitive schema**(2026-11-25,AI 推導):選項要帶 Tag 類別色時用 Select 的 wrapper 專屬欄位 `tagVariant`(`CategoricalColor`;`../Select/select.spec.md`「tag 模式」),選單列經 `renderLabel` 畫成 Tag。只有 Select 的 tag 顯示畫類別色(Combobox / PeoplePicker 的 Tag 不畫),所以 Tag 的顏色不上擴到 `SelectMenuOption`。
+- `checkboxColor?`(2026-12-03 BL-213):多選列的**勾選框**類別色(`CategoricalHue`),轉給 MenuItem 的同名欄位(`../Menu/menu-item.tsx` `checkboxColor`)—— 跟上一條的 Tag 顏色是兩件事:這是 MenuItem 這個列 primitive 本來就有的欄位,SelectMenu 包它就要逐一轉傳(M30(b));勾選框同時當顏色圖例(行事曆「來源」)。單選沒有勾選框,不作用。選項的資料形狀與 `toSelectMenuOption` 2026-12-03 搬到 `select-menu-option.ts`(本體超過檔案上限;`select-menu.tsx` 轉出,import 路徑不變)。
 
 ## 相關
 
@@ -392,7 +398,7 @@ SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem 
 
 按鈕隨動作卸載時的交接只有一支:`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`(焦點在要卸載的按鈕上才交給 owner;不在就不動);Tag × 的接力住全 DS 一支 `../../lib/collection-removal-focus.ts` `focusAfterCollectionRemoval`(2026-10-01 由 Combobox / FileUpload / AgentPanel 輸入盒三份收成),+N 浮出清單裡的 × 也走它(PeoplePicker 的頭像 Tag 經 `renderHiddenTag` 的第二個參數同一條路,2026-09-30 前它自己呼叫 onChange、跳過接力)。2026-09-30 前:浮層開著時按 Tag × 焦點被搬到下一顆 ×(Chrome 按鈕在 mousedown 就拿到焦點),欄位內搜尋時按全選焦點停在按鈕上,之後打的字全部丟掉;鍵盤按一鍵清空後焦點落在 body;按 +N 浮出清單裡的 × —— Combobox 浮層內搜尋時焦點落到觸發區、PeoplePicker 落到 body(2026-09-30 實測)。
 
-**指標按在觸發欄位上不算「按在外面」**(2026-10-07,待辦總帳 K3 同批):Radix 非 modal Popover 只要沒被擋,就把按在浮層以外的指標記成「互動過外面」—— 觸發欄位本身也算外面(它自己再擋關閉,但記號已設),之後用 `Esc` / `Enter` 收起時就不把焦點還給觸發欄位(<https://github.com/radix-ui/primitives/blob/4a49a34316fa8068389ed0f8619383af1bfd734b/packages/react/popover/src/popover.tsx#L350-L372>;本 repo 裝的 1.1.15 同一段在 `@radix-ui/react-popover/dist/index.mjs` 的 `onCloseAutoFocus` / `onInteractOutside`)。修前上表最後一列:Select 與浮層內搜尋的焦點掉到頁面上(搜尋框隨收起卸載),欄位內搜尋的焦點停在搜尋框、與直接按 `Esc` 的落點不同(2026-10-06 實測;違 `../Select/select.spec.md`「Clearable」清除後焦點)。本元件 `onInteractOutside` 把「指標按在觸發欄位裡」擋掉(判準 `select-menu-keyboard.ts` `isPointerOnTrigger`,同 `../../lib/overlay-focus-return.ts` 非 modal 那條:只有「指標按在浮層與開啟者以外的地方」才算按在外面);只認指標,鍵盤 Tab 走到欄位上的 × 維持原樣。同一支也擋「按在欄位自己掛在另一層的零件上」(上方「+N」那一列的卡片與卡片裡的名片):判準 `../../lib/composite-field-focus.ts` `useOwnTreeEvents` —— **零件 = 觸發欄位的元件樹**(這一下事件有沒有經過觸發欄位;「+N」卡與名片在 DOM 上掛在 body,在元件樹上是觸發欄位的子孫);裝著欄位的 Popover 面板(DataTable 排序 / 篩選面板)是祖先、同一個面板裡的另一個欄位(連同它的「+N」卡)是兄弟,都不是零件 —— 點面板空白、點面板裡的下一格、點另一個欄位的「+N」卡都是外面,選單照 Radix 關、畫面上同時開著的選單 ≤ 1(2026-11-03;修前認的是「任何一個 Radix popper 殼」,面板自己也是 popper 殼 → 點面板不關、可同時開好幾個,user 2026-10-30 回報;閘 `scripts/overlay-nested-dismiss-invariant.mjs`)**範圍守住下一段括號那一格**:欄位內搜尋框握著焦點時點欄位收起,焦點留在搜尋框 —— 由 `overlay-focus-return.ts` 的 (a′) 明說(焦點本來就在開啟者裡、指標收起 → 不搬)。
+**指標按在觸發欄位上不算「按在外面」**(2026-10-07,待辦總帳 K3 同批):Radix 非 modal Popover 只要沒被擋,就把按在浮層以外的指標記成「互動過外面」—— 觸發欄位本身也算外面(它自己再擋關閉,但記號已設),之後用 `Esc` / `Enter` 收起時就不把焦點還給觸發欄位(<https://github.com/radix-ui/primitives/blob/4a49a34316fa8068389ed0f8619383af1bfd734b/packages/react/popover/src/popover.tsx#L350-L372>;本 repo 裝的 1.1.15 同一段在 `@radix-ui/react-popover/dist/index.mjs` 的 `onCloseAutoFocus` / `onInteractOutside`)。修前上表最後一列:Select 與浮層內搜尋的焦點掉到頁面上(搜尋框隨收起卸載),欄位內搜尋的焦點停在搜尋框、與直接按 `Esc` 的落點不同(2026-10-06 實測;違 `../Select/select.spec.md`「Clearable」清除後焦點)。本元件 `onInteractOutside` 把「指標按在觸發欄位裡」擋掉(判準 `select-menu-keyboard.ts` `isPointerOnTrigger`,同 `../../lib/overlay-focus-return.ts` 非 modal 那條:只有「指標按在浮層與開啟者以外的地方」才算按在外面);只認指標,鍵盤 Tab 走到欄位上的 × 維持原樣。同一支也擋「按在欄位自己掛在另一層的零件上」(上方「+N」那一列的卡片與卡片裡的名片):判準 `../../lib/composite-field-focus.ts` `useOwnTreeEvents` —— **零件 = 觸發欄位的元件樹**(這一下事件有沒有經過觸發欄位;「+N」卡與名片在 DOM 上掛在 body,在元件樹上是觸發欄位的子孫);裝著欄位的 Popover 面板(DataTable 排序 / 篩選面板)是祖先、同一個面板裡的另一個欄位(連同它的「+N」卡)是兄弟,都不是零件 —— 點面板空白、點面板裡的下一格、點另一個欄位的「+N」卡都是外面,選單照 Radix 關、畫面上同時開著的選單 ≤ 1(2026-11-03;修前認的是「任何一個 Radix popper 殼」,面板自己也是 popper 殼 → 點面板不關、可同時開好幾個,user 2026-10-30 回報;閘 `scripts/overlay-nested-dismiss-invariant.mjs`)**範圍守住下一段括號那一格**:欄位內搜尋框握著焦點時點欄位收起,焦點留在搜尋框 —— 由 `overlay-focus-return.ts` 的 (a′) 明說(焦點本來就在開啟者裡、指標收起 → 不搬)。**焦點被 modal 停到外框上也不算「互動過外面」**(2026-12-04,b160 審查 N9 同批):Dialog / Sheet 裡的可搜尋 Select 選定後,欄位內搜尋框隨收起卸載、modal 的 FocusScope 把焦點停到對話框外框 —— 那是焦點掉了,`returnFocusToOpener` 以同檔 `isFocusLost` 判定後自己還給觸發欄位(修前鍵盤、滑鼠選定後焦點都留在外框;閘 `scripts/escape-and-focus-contract-invariant.mjs` F-select-pick-in-dialog)。
 
 **收起後焦點回觸發點的長相**:收起若是指標造成的(最近一次輸入是按在浮層裡或觸發點上的指標:滑鼠點選項、點觸發欄位收起),焦點還給觸發點時明說 `focusVisible: false`,不畫鍵盤框(Combobox 欄位內搜尋框握著焦點時點欄位收起,焦點本來就留在欄位裡的搜尋框、不必還;實測);鍵盤收起(`Enter` / `Esc`)照瀏覽器規則(Button 觸發畫框、Field 家族觸發只有邊框轉色)。為什麼要明說:搜尋框是文字輸入,永遠帶 `:focus-visible`,瀏覽器對「程式把焦點從它移走」的規則是新的那一個也給框(CSS Selectors 4 `:focus-visible` 啟發式,<https://github.com/w3c/csswg-drafts/blob/main/selectors-4/Overview.bs>);修法前沒有這件事,是因為 mousedown 先把焦點交給了 `[cmdk-list]`(指標聚焦、不給框)。實測(Chromium 147):打字後滑鼠點選項,本元件 Button 觸發(檢閱器「In progress」)與 AgentPanel 歷史標題冒出 2px 框 → 修後不帶 `:focus-visible`。實作 = `../../lib/overlay-focus-return.ts` `returnFocusToOpener`(本元件 PopoverContent 的 `onCloseAutoFocus` 在 Tab 收起的處理之後呼叫;全 DS「浮層關閉後焦點還給開啟者」只有這一支:AgentPanel 歷史浮層、`DialogContent` / `SheetContent` / FileViewer 的預設(`useTriggerlessFocusReturn`,含 `CommandDialog`)、Sidebar 的 Menu 左側浮層、DatePicker 可打字欄位與區間、AgentPanel 入口鈕右鍵選單同用;2026-10-14 前的「Sidebar 窄版抽屜 / AppShell 窄版側欄」已隨 768 斷點退場)。已知限制:`focusVisible` 選項 Chrome / Edge 145、Firefox 104、Safari 18.4 起支援(MDN browser-compat-data `focus.options_focusVisible_parameter`,<https://github.com/mdn/browser-compat-data/blob/main/api/HTMLElement.json>),更舊的引擎忽略它 → 觸發點畫上鍵盤框(與鍵盤收起同長相,操作不受影響)。
 

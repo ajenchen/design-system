@@ -14,7 +14,8 @@ import { validateAttestationPolicy } from '../infra/governance/lib/attestation.m
 import { validateRuntimeProfile } from '../infra/governance/lib/provider-runtime-conformance.mjs'
 // Phase A of the activation-cluster retirement (2026-08-04, baton §8.1): this verifier no longer
 // reads or validates the external-activation / release-tag-authorization ceremony policies. It
-// runs from the PROTECTED BASE against candidate trees (governance-anchor pull_request_target), so
+// runs from the PROTECTED BASE against candidate trees (ci.yml verify-authority-candidate; the
+// pull_request_target governance-anchor it ran in until 2026-12-04 is retired, BL-230), so
 // retirement is two-phase to avoid a bootstrap deadlock: Phase A ships a verifier that tolerates
 // both trust-root shapes while candidates still carry the ceremony files; only after this is the
 // protected base may Phase B delete the files and the legacy keys.

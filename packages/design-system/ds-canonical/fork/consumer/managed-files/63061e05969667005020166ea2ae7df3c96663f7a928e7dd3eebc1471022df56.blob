@@ -30,6 +30,8 @@ import {
   validateAuthenticatedProviderLifecycle,
 } from './lib/provider-lifecycle.mjs'
 import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
+import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
+import { SKIPPED_RELEASE_RULE, skippedReleaseUpgradeMessage } from './lib/consumer-control-plane-policy.mjs'
 
 // Consumer upgrades run repository-owned code against attacker-editable working trees. Lexical
 // containment alone is insufficient: an in-repo parent symlink can redirect copy/rename/remove to
@@ -1215,7 +1217,8 @@ export function validateInstalledForkCorpus(projectDir) {
     || lockedRoot?.engines?.node !== requiredNodeRange
     || lockedRoot?.devDependencies?.npm !== manifest.consumer.executionRuntime.exactNpmVersion
     || lockedNpm?.version !== manifest.consumer.executionRuntime.exactNpmVersion
-    || lockedNpm?.resolved !== `https://registry.npmjs.org/npm/-/npm-${manifest.consumer.executionRuntime.exactNpmVersion}.tgz`
+    // 官方網址,或產品 repo 設定的鏡像底下同名同版(BL-217);integrity 照舊必須是 sha512,下載時與它比。
+    || !isRegistryTarballForPolicy(readNpmRegistryPolicy(projectDir), lockedNpm?.resolved, 'npm', manifest.consumer.executionRuntime.exactNpmVersion)
     || !/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(lockedNpm?.integrity || '')
   ) throw new Error('consumer package engines/npm lock differs from the installed execution runtime contract')
   if (!stableVersionAtLeast(process.versions.node, manifest.consumer.executionRuntime.minimumNodeVersion)) {
@@ -1809,6 +1812,18 @@ const assertMonotonicNonProviderAuthority = (previousCorpus, currentCorpus, { ex
 // are monotonic because the generic materializer updates/adds them but intentionally has no unsigned
 // deletion/rename path; accepting a drop would leave stale executable authority in the consumer.
 // Historical tombstones are an append-only prefix and same-version repair is an exact replay.
+// 跳版(BL-209,2026-12-02 workspace 157 → 159):目標版綁的前一版(immutableHead.releaseVersion)不是現在裝的那一版 →
+// 回一個說人話、指名下一步的錯誤(sync-all 失敗路徑再補上確切的下一版號);前一版相同卻對不上 = 快照被改過,回 null 讓呼叫端照舊擋。
+// 跳版會撞到的四個擋下點(前一版 provider 視圖 / 快照本體 / 前一版雜湊 / immutableHead 三欄)都先問它。
+// 判定看「目標綁的前一版」這個性質本身,不是看兩個快照的雜湊不同(雜湊不同還可能是竄改)。純函式,判定表在 scripts/test-skipped-release-upgrade.mjs。
+export function skippedReleaseError(previousLifecycle, currentLifecycle) {
+  const boundPrevious = currentLifecycle?.immutableHead?.releaseVersion
+  const installed = previousLifecycle?.releaseVersion
+  if (typeof boundPrevious !== 'string' || !boundPrevious || typeof installed !== 'string' || boundPrevious === installed) return null
+  const skipped = Object.freeze({ target: currentLifecycle.releaseVersion, installed, boundPrevious })
+  return Object.assign(new Error(`${SKIPPED_RELEASE_RULE}:${skippedReleaseUpgradeMessage(skipped)}`), { code: SKIPPED_RELEASE_RULE, skippedRelease: skipped })
+}
+
 export function validateInstalledProviderTransition(previousCorpus, currentCorpus) {
   const previousLifecycle = previousCorpus?.manifest?.providerLifecycle
   const currentLifecycle = currentCorpus?.manifest?.providerLifecycle
@@ -1870,13 +1885,13 @@ export function validateInstalledProviderTransition(previousCorpus, currentCorpu
   const immutableHeadSurfaceView = snapshotActiveSurfaceView(currentLifecycle.immutableHeadSnapshot)
   const priorActiveSurfaceView = snapshotActiveSurfaceView({ providers: previousCorpus.activeProviders })
   if (JSON.stringify(immutableHeadSurfaceView) !== JSON.stringify(priorActiveSurfaceView)) {
-    throw new Error(`${currentLifecycle.releaseVersion}:immutableHeadSnapshot provider ids/surfaces do not exactly match the prior active corpus`)
+    throw skippedReleaseError(previousLifecycle, currentLifecycle) ?? new Error(`${currentLifecycle.releaseVersion}:immutableHeadSnapshot provider ids/surfaces do not exactly match the prior active corpus`)
   }
   if (
     previousLifecycle.schemaVersion === 4
     && JSON.stringify(currentLifecycle.immutableHeadSnapshot) !== JSON.stringify(previousLifecycle.currentSnapshot)
   ) {
-    throw new Error(`${currentLifecycle.releaseVersion}:immutableHeadSnapshot is not the exact previous authenticated currentSnapshot`)
+    throw skippedReleaseError(previousLifecycle, currentLifecycle) ?? new Error(`${currentLifecycle.releaseVersion}:immutableHeadSnapshot is not the exact previous authenticated currentSnapshot`)
   }
 
   const previousCommon = previousCorpus.manifest?.consumer?.commonInstruction
@@ -1891,13 +1906,13 @@ export function validateInstalledProviderTransition(previousCorpus, currentCorpu
   }
 
   if (currentLifecycle.previousSnapshotSha256 !== previousLifecycle.currentSnapshotSha256) {
-    throw new Error(`${currentLifecycle.releaseVersion}:provider transition does not bind immediately previous release ${previousLifecycle.releaseVersion}`)
+    throw skippedReleaseError(previousLifecycle, currentLifecycle) ?? new Error(`${currentLifecycle.releaseVersion}:provider transition does not bind immediately previous release ${previousLifecycle.releaseVersion}`)
   }
   if (
     currentLifecycle.immutableHead.releaseVersion !== previousLifecycle.releaseVersion
     || currentLifecycle.immutableHead.snapshotSha256 !== previousLifecycle.currentSnapshotSha256
     || currentLifecycle.immutableHead.providerInventorySha256 !== previousLifecycle.currentProviderInventorySha256
-  ) throw new Error(`${currentLifecycle.releaseVersion}:immutable provider head does not bind previous release inventory`)
+  ) throw skippedReleaseError(previousLifecycle, currentLifecycle) ?? new Error(`${currentLifecycle.releaseVersion}:immutable provider head does not bind previous release inventory`)
 
   const previousHistory = previousLifecycle.retiredProviders
   const currentHistory = currentLifecycle.retiredProviders

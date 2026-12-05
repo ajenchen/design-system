@@ -1,0 +1,106 @@
+name: Verify published consumer
+run-name: Verify published consumer ${{ inputs.version || github.event.client_payload.version || 'newest (scheduled)' }}
+
+# BL-220(2026-12-04,user:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」)。
+# 同一段 = scripts/verify-fresh-consumer-from-packed-release.mjs 的 --published 模式:npm registry 上的 exact 版號 → 空資料夾 →
+# qijenchen-ds-init → npm 安裝 → setup:all(鎖定安裝 + 簽章 + 弱點 + 治理檢查)→ build,外加兩個必紅的對照組。
+# (合併前的 ci.yml verify-fresh-consumer job 跑的是打包模式:本 commit 打包的套件。)
+#
+# 發布後:release:auto 以 exact 版號派工(repository_dispatch verify-published-consumer,與發布派工同一種憑證能力;手動用 workflow_dispatch);
+#   release-orchestrator.mjs 認 run-name「Verify published consumer <版號>」、這兩種派工事件、protected main 上的這個檔,讀它的結論 —— 沒過 = readback 未完成
+#  (infra/governance/release-workflow.json readback 的 npm-exact-version-fresh-consumer),release:auto 停下印原因。
+# 每天:排程對 npm 上最新發布的那一版(latest / beta 通道較新者)跑同一段,紅了開(或續寫)一張 issue ——
+#   抓「發版之間才出現的安全公告擋住下游 setup:all」(2026-12 tar 那次:DS 的 CI 全綠,下游一裝就擋)。
+# 結論分三種(腳本寫進 step output 與摘要):not-propagated = npm 複寫傳播的期限內一直讀不到那一版;
+#   broken = 讀得到、裝了但 setup:all / build 失敗或對照組沒紅;instrument = 儀器失效。
+
+on:
+  repository_dispatch:
+    types: [verify-published-consumer]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: npm 上的 exact 版號(例 0.1.0-beta.160)
+        required: true
+        type: string
+  schedule:
+    - cron: '41 2 * * *'   # 每天 02:41 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-published-consumer-${{ inputs.version || github.event.client_payload.version || 'scheduled' }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify published consumer(npm exact version → empty folder → setup:all → build)
+    runs-on: ubuntu-24.04
+    # 等傳播最多 20 分 + 安裝 / setup:all / build / 兩個對照組
+    timeout-minutes: 50
+    outputs:
+      outcome: ${{ steps.verify.outputs.outcome }}
+      version: ${{ steps.verify.outputs.version }}
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Fresh consumer from the published npm version (networked)
+        id: verify
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.version || github.event.client_payload.version }}
+        run: |
+          set -euo pipefail
+          # 版號由腳本以 exact semver 驗;排程沒有 input → 讀 npm 上最新發布的那一版。
+          if [ -n "${REQUESTED_VERSION:-}" ]; then
+            node scripts/verify-fresh-consumer-from-packed-release.mjs --published="$REQUESTED_VERSION"
+          else
+            node scripts/verify-fresh-consumer-from-packed-release.mjs --latest-published
+          fi
+
+  report-scheduled-failure:
+    name: Open or update the published-consumer issue
+    needs: verify
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OUTCOME: ${{ needs.verify.outputs.outcome }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="每日檢查:npm 上最新發布版建不起全新專案"
+          case "${OUTCOME:-}" in
+            not-propagated) kind="還沒傳播到:npm 在等待期限內一直讀不到那一版(不是建置失敗)" ;;
+            broken) kind="裝了但壞:讀得到那一版,但 setup:all / build 失敗,或對照組沒紅 —— 下游照 README 建專案會停在同一步" ;;
+            instrument) kind="儀器失效:檢查本身沒跑完(不是通過)" ;;
+            *) kind="沒有寫出結論:檢查在寫結論之前就失敗(看 run 的紀錄)" ;;
+          esac
+          body="$(printf '版號:%s\n結論:%s\nrun:%s\n\n這是每日排程(.github/workflows/verify-published-consumer.yml)對 npmjs.com 上最新發布的那一版跑的全新專案檢查。發版之間才出現的安全公告會讓這裡變紅。' "${VERSION:-(讀不到)}" "$kind" "$RUN_URL")"
+          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

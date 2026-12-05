@@ -20,6 +20,8 @@
  * 焦點消失一站。合一後兩者都照正本那一句:頁面上已經沒有下一站時,焦點留在觸發點。
  */
 
+import { pickRovingTabStop } from '@/design-system/lib/roving-list-keyboard'
+
 /** 瀏覽器可能放進 Tab 順序的元素(候選;再經 `isTabbableElement` 過濾) */
 const TABBABLE_CANDIDATES = [
   'a[href]', 'area[href]', 'button', 'input', 'select', 'textarea', 'iframe', 'summary', 'details',
@@ -109,6 +111,61 @@ export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, excl
   }
   if (target) return target
   if (scope && order.length > 0) return backward ? order[order.length - 1] : order[0]
+  return null
+}
+
+/**
+ * 浮層開啟落點認的控件:輸入框 / 文字框 / 原生下拉 / 按鈕 / DS 下拉的觸發欄位(Select / Combobox / DatePicker / TimePicker 是 `role="combobox"` 的 div,
+ * 2026-12-04 前漏認 —— `select` 只比得到原生 `<select>`)。
+ */
+const OPEN_FOCUS_CONTROLS = ['input', 'textarea', 'select', 'button', '[role="combobox"]']
+
+/**
+ * roving 複合元件(Radix roving focus:RadioGroup = `radiogroup` 裡的 `radio`、SegmentedControl = toggle-group 的 `group` 裡的 `radio`、
+ * Tabs = `tablist` 裡的 `tab`)的項目與根。這類群組還沒被聚焦過時**每一項都是 tabindex=-1**(`@radix-ui/react-roving-focus` 項目
+ * `tabIndex: isCurrentTabStop ? 0 : -1`,初始沒有 current),Tab 路上那一站是群組根(根 `tabIndex` 0,聚焦根時 Radix 把焦點轉給選中的那一項)——
+ * 逐項看 tabindex 會把整組當成不在 Tab 路上(2026-12-05 b160 misc 規格核對 M1)。只認明寫 `role` 的項目:原生 `<input type="radio">` 照 `isTabbableElement` 的同名規則。
+ */
+const ROVING_ITEM = '[role="radio"],[role="tab"]'
+const ROVING_ROOT = '[role="radiogroup"],[role="tablist"],[role="group"]'
+const isSelectedRovingItem = (el: HTMLElement) => el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true'
+/** 群組裡能當落點的項目:可用、看得見(tabindex 不看 —— 那正是 roving 自己管的東西) */
+const isUsableRovingItem = (el: HTMLElement) =>
+  !el.matches(':disabled,[aria-disabled="true"]') && !el.closest('[inert],[aria-hidden="true"]') &&
+  el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
+
+/**
+ * `el` 是 roving 複合元件的一項 → 回整組在 Tab 路上的停靠項:選中的那一項,沒有選中的落第一個可用項
+ * (= 用 Tab 走進群組落的那一項;W3C APG 單選群組 / 分頁的鍵盤說明,原文與出處在 `components/Dialog/dialog.spec.md`「A11y 預設」開啟落點)。
+ * 排序呼叫 `roving-list-keyboard.ts` `pickRovingTabStop`(全 DS「整串唯一的 Tab 停靠點」那一支),不另寫。
+ * 不看「上次停過的那一項」:浮層內容每次打開重新掛上,Radix 的 current tab stop 也跟著歸零。
+ * 整組沒有可用項(例:整組停用 —— Radix 根此時 tabIndex -1)→ null,往下一個控件找。
+ * 不判根此刻的 tabIndex:開啟落點在內容剛掛上的那一刻跑,Radix 根的 tabIndex 要等項目登記完下一次 render 才從 -1 變 0。
+ */
+function rovingTabStopOf(el: HTMLElement): HTMLElement | null {
+  if (!el.matches(ROVING_ITEM)) return null
+  const root = el.parentElement?.closest<HTMLElement>(ROVING_ROOT)
+  if (!root) return null
+  const items = Array.from(root.querySelectorAll<HTMLElement>(ROVING_ITEM)).filter((item) => item.parentElement?.closest(ROVING_ROOT) === root)
+  return pickRovingTabStop(items, { isCurrent: isSelectedRovingItem, isNavigable: isUsableRovingItem })
+}
+
+/**
+ * Dialog / Sheet / Popover 開啟落點的唯一比對(2026-12-04 由三份選擇器合一;順序與理由住 `components/Dialog/dialog.spec.md`「A11y 預設」開啟落點,
+ * Sheet / Popover 同一套):`scope` 裡(給了 `region` 就只看那一區)按文件順序第一個**此刻在 Tab 路上**的控件;`kind: 'button'` 只認按鈕(頁尾那一步)。
+ * roving 複合元件(RadioGroup / SegmentedControl / Tabs)整組算一個控件,落它的停靠項(`rovingTabStopOf`,2026-12-05)。
+ * 不算:停用(`:disabled` / `aria-disabled="true"`)、標題列的 ×(`data-dismiss`)、不在 Tab 路上(`isTabbableElement`:tabindex=-1、type=hidden、
+ * 隱藏、inert)、在 `aria-hidden` 子樹裡。修前各寫一份 `input:not([disabled])…`:Select 給表單提交用的鏡像輸入框(aria-hidden + tabindex=-1)
+ * 排在觸發欄位前面就被選中 —— 讀屏念不到名字、Enter / 方向鍵打不開清單、Tab 跳過那一格(b160 審查 N9 探針實測)。
+ */
+export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, kind: 'control' | 'button' = 'control'): HTMLElement | null {
+  const selector = (kind === 'button' ? ['button'] : OPEN_FOCUS_CONTROLS).map((k) => (region ? `${region} ${k}` : k)).join(',')
+  for (const el of Array.from(scope.querySelectorAll<HTMLElement>(selector))) {
+    if (el.matches('[aria-disabled="true"],[data-dismiss]') || el.closest('[aria-hidden="true"]')) continue
+    if (isTabbableElement(el)) return el
+    const rovingStop = rovingTabStopOf(el)
+    if (rovingStop) return rovingStop
+  }
   return null
 }
 

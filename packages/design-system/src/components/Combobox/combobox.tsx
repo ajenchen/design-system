@@ -852,7 +852,9 @@ function CustomCombobox({
               // MUI useAutocomplete 輸入非空即 handleOpen(https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1204-L1225)
               onChange={(e) => { setSearch(e.target.value); if (!open) setOpen(true) }}
               placeholder={hasTags || isUnrestrictedOnly ? '' : placeholder}
-              onClick={(e) => { e.stopPropagation(); setOpen(true) }}
+              // 點搜尋框 = 打開(不是開關):觸發欄位的開關略過它(data-field-own-click,lib/pointer-press.ts FIELD_TRIGGER_OWN_CLICK);不擋冒泡(BL-214)
+              data-field-own-click=""
+              onClick={() => setOpen(true)}
               tabIndex={-1}
               // accessible name = 這個欄位的名字(同 select.tsx 欄位內搜尋框、select.spec.md「ARIA / Pattern」):Field label(aria-labelledby)勝過 aria-label,
               // consumer 的 aria-label 優先時不接 label;兩者都沒有才用 searchAriaLabel(「搜尋選項」)。焦點會因打字(K3)搬進這顆輸入框,
@@ -876,7 +878,6 @@ function CustomCombobox({
             <FieldClearButton
               size={size ?? 'md'}
               label={t('combobox', 'clearAll', '清除全部')}
-              stopPropagation
               focusOwner={() => inputRef.current ?? tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]')}
               // 一鍵清空連打到一半的關鍵字一起清(兩種搜尋框位置同一條;select-menu.spec.md「搜尋關鍵字何時保留、何時清空」一鍵清空列)
               onClear={() => {

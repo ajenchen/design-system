@@ -5,7 +5,7 @@
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // M22 retrofit DONE 2026-05-03 v11(real source URLs added inline at lines 38 + 111)
 import * as React from 'react'
-import { DayPicker, defaultLocale } from 'react-day-picker'
+import { DayPicker, Nav } from 'react-day-picker'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import 'react-day-picker/style.css'
 
@@ -22,7 +22,7 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
  * | 區塊 | 規格 |
  * |------|------|
  * | Outer padding | `p-3`(12px 四邊對稱) |
- * | Nav + Month caption row | h-field-xs(24px)單行,chevron(xs)分居左右 / 月份置中垂直對齊 |
+ * | Nav + Month caption row | h-field-xs(24px)單行。單月:年月標題靠左、‹ › 兩顆相鄰一起靠右(gap-2;2026-12-04 D16);多月並排:‹ 在第一張左、› 在最後一張右、年月置中(date-grid.spec.md「Nav button canonical」) |
  * | Nav → Weekday gap | 12px(month_caption mb-3) |
  * | Weekday | text-body(14px)text-foreground font-medium(neutral-9,同 caption 權重;撤銷 v3 fg-secondary) |
  * | Cell gap(水平 + 垂直)| 4px(table-native border-separate border-spacing-1;非 gap — grid 會 break,見下方 v7 註) |
@@ -58,7 +58,19 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
  * 省垂直空間,使用者視線不需上下跳。世界級(Google Calendar / Apple / iOS 日期輸入)皆此佈局。
  */
 
-export type DateGridProps = React.ComponentProps<typeof DayPicker>
+type DayPickerProps = React.ComponentProps<typeof DayPicker>
+// DayPicker 的參數是依 mode 分支的聯集;逐支拿掉 `locale` 再補回,mode 對 selected / onSelect 的型別約束不被 Omit 壓平
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+/** react-day-picker 的語系物件(date-fns 語系) */
+export type DateGridDateFnsLocale = NonNullable<DayPickerProps['locale']>
+export type DateGridProps = DistributiveOmit<DayPickerProps, 'locale'> & {
+  /**
+   * 語系:BCP 47 字串(同 DatePicker / Calendar / TimePicker 的 `locale`,例 `'zh-TW'`、`'en-US'`),或 react-day-picker 原生收的
+   * date-fns 語系物件。沒傳 = DS 日期元件共用的預設 `DEFAULT_DATE_LOCALE`(zh-TW;date-picker.spec.md「預設語系 zh-TW」)。
+   * 月份標題與星期列的字、讀屏名稱裡的日期、週起始日都跟這個語系(date-grid.spec.md「Locale」「週起始日」)。
+   */
+  locale?: string | DateGridDateFnsLocale
+}
 
 // ── Range 視覺的唯一住所(2026-09-23)──
 // 已選區間的灰色 track(td `::before`)與停留預覽的藍色框(td `::after`)兩組 class 只宣告在這裡。
@@ -133,7 +145,7 @@ export const EMPHASIS_FOCUS_RING_CLASSNAME = '[&>button]:focus-visible:focus-rin
 
 // ── 讀屏名稱裡的日期 formatter(2026-07-05;2026-12-01 起跟 `locale` 走)──
 // 走 Intl.DateTimeFormat(對齊 TimePicker / Calendar 既有 canonical,不引第二套 date lib)。語系 = `locale`(date-fns 語系物件)的語系代碼,
-// 同 Calendar 讀屏日期跟 `locale`(calendar.tsx formatters.fullDate);沒傳 `locale` = DS 預設語系 zh-TW(與 2026-12-01 前寫死的 zh-TW 相同,
+// 同 Calendar 讀屏日期跟 `locale`(Calendar calendar-formatters.ts formatters.fullDate);沒傳 `locale` = DS 預設語系 zh-TW(與 2026-12-01 前寫死的 zh-TW 相同,
 // 中文畫面不變)。2026-12-01 前固定 zh-TW:產品傳英文語系,畫面是英文、讀屏仍念「2026年7月15日 星期三」(研究 158 第 5 節)。
 // 每個語系建一次、存起來 —— label fn 每個 day cell 都會呼叫,避免 per-call new formatter。
 type SrDateFormatters = { fullDate: Intl.DateTimeFormat; monthYear: Intl.DateTimeFormat; weekday: Intl.DateTimeFormat }
@@ -148,6 +160,34 @@ function srDateFormattersFor(code: string): SrDateFormatters {
     }
     srDateFormatterCache.set(code, formatters)
   }
+  return formatters
+}
+
+// ── 看得見的字(月份標題、星期列、月份下拉)跟語系字串(2026-12-04,BL-182 前置)──
+// react-day-picker 只認 date-fns 語系物件:沒收到物件時它用內建預設 enUS 排字。DatePicker / Calendar 的 `locale` 是語系字串,
+// 2026-12-04 前 DatePicker 沒把它交下來 → 選單裡的日曆一律「August 2026 / Su Mo Tu」,與 date-picker.spec.md「預設語系 zh-TW」不符。
+// 沒收到物件時改由 Intl 照語系字串寫(月份標題的選項 = react-day-picker 自己對年在前的語系用的同一組 `{ month: 'long', year: 'numeric' }`,
+// node_modules/react-day-picker/dist/esm/classes/DateLib.js formatMonthYear):zh-TW「2026年8月」、星期「日 一 二」(narrow;= 傳 date-fns zhTW 物件時的同一組字)。
+// 英文(語言碼 en)不覆寫:react-day-picker 的內建預設就是英文(標題「August 2026」、星期兩字母「Su Mo」),畫面與 2026-12-04 前相同。
+// 年份下拉不覆寫(Intl 的 zh-TW 會寫成「2026年」,下拉照舊只寫數字)。
+type GridTextFormatters = NonNullable<DayPickerProps['formatters']>
+const gridTextFormatterCache = new Map<string, GridTextFormatters | undefined>()
+function gridTextFormattersFor(code: string): GridTextFormatters | undefined {
+  if (gridTextFormatterCache.has(code)) return gridTextFormatterCache.get(code)
+  let language = ''
+  try { language = new Intl.Locale(code).language } catch { language = '' }
+  let formatters: GridTextFormatters | undefined
+  if (language && language !== 'en') {
+    const caption = new Intl.DateTimeFormat(code, { month: 'long', year: 'numeric' })
+    const weekday = new Intl.DateTimeFormat(code, { weekday: 'narrow' })
+    const month = new Intl.DateTimeFormat(code, { month: 'long' })
+    formatters = {
+      formatCaption: (date) => caption.format(date),
+      formatWeekdayName: (date) => weekday.format(date),
+      formatMonthDropdown: (date) => month.format(date),
+    }
+  }
+  gridTextFormatterCache.set(code, formatters)
   return formatters
 }
 
@@ -267,6 +307,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   },
   _ref,
 ) {
+  // 單月 / 多月並排:標頭排法(navLayout)、‹ › 的定位、年月對齊都看這一個旗標(見下方 DayPicker 的 navLayout 註解)
+  const singleMonth = (numberOfMonths ?? 1) <= 1
   // ── 停留日只在指標真的離開整張格陣時才清(2026-09-24;2026-09-26 把「角」也算進來)──────────────
   //
   // react-day-picker 只把 mouseenter / mouseleave 掛在 day button 上,而格與格之間的 4px
@@ -432,13 +474,18 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       gapConfirmTarget(grid)?.click()
     })
   // ── 週起始日(2026-11-24,user 決策「跟語系的 CLDR (Recommended)」;規格 date-grid.spec.md「週起始日」)──
-  // 有傳 weekStartsOn 就用;沒傳時拿 date-fns 語系物件的**語系代碼**問 CLDR(lib/date-locale.ts),**不讀物件裡寫的 weekStartsOn**:
+  // 有傳 weekStartsOn 就用;沒傳時拿**語系代碼**問 CLDR(lib/date-locale.ts),**不讀 date-fns 語系物件裡寫的 weekStartsOn**:
   // date-fns 的 zhTW 寫週一、CLDR 的 TW 是週日,全 DS 以 CLDR 為準(決策總帳更正 #2,AI 判定,後由 WS(定) user 選「跟語系的 CLDR (Recommended)」確認)。
-  // 沒傳 locale 時 react-day-picker 用它的預設語系(defaultLocale = en-US)排字,週起始日跟著同一個語系。停留預覽每一步都會重畫,所以記住結果、不每次重問 Intl。
-  const localeCode = locale?.code ?? defaultLocale.code
+  // 語系代碼 = 語系字串本身 / date-fns 物件的 `code`;都沒有 = DS 日期元件共用的預設 DEFAULT_DATE_LOCALE(zh-TW,CLDR 週日起,
+  // 與 2026-12-04 前「跟 react-day-picker 預設 en-US」的週日相同)。停留預覽每一步都會重畫,所以記住結果、不每次重問 Intl。
+  const dateFnsLocale = typeof locale === 'object' ? locale : undefined
+  const localeCode = (typeof locale === 'string' ? locale : locale?.code) ?? DEFAULT_DATE_LOCALE
   const resolvedWeekStartsOn = React.useMemo(() => resolveWeekStartsOn(localeCode, weekStartsOn), [localeCode, weekStartsOn])
-  // 讀屏名稱裡的日期:跟 `locale` 的語系代碼;沒傳 = DS 預設語系 zh-TW(見上方 srDateFormattersFor)
-  const srDates = srDateFormattersFor(locale?.code ?? DEFAULT_DATE_LOCALE)
+  // 讀屏名稱裡的日期:跟語系代碼(見上方 srDateFormattersFor)
+  const srDates = srDateFormattersFor(localeCode)
+  // 看得見的字:收到 date-fns 物件就照 react-day-picker 用它排;否則照語系字串由 Intl 寫(見上方 gridTextFormattersFor)。consumer 傳的 formatters 逐鍵勝過
+  const textFormatters = dateFnsLocale ? undefined : gridTextFormattersFor(localeCode)
+  const formatters = textFormatters || props.formatters ? { ...textFormatters, ...props.formatters } : undefined
   // 讀屏名稱裡 DS 自己的字:I18nProvider `date-grid.<鍵>` → 預設中文(見上方 DEFAULT_DATE_GRID_TEXT)
   const srText = useI18nLabels('date-grid', DEFAULT_DATE_GRID_TEXT)
 
@@ -457,8 +504,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
     {/* 下方 <DayPicker> 刻意不隨這層 Provider 往內縮排:整塊兩百多行只為了多包一層 context 而全部位移,
         會讓 diff 看起來像整檔重寫。Provider 本身沒有任何視覺或結構作用,只把格陣的指標事件(見 GridPointerHandlers)遞給 AnchoredMonthGrid。 */}
     <DayPicker
-      // 週起始日:見上方 resolvedWeekStartsOn
-      locale={locale}
+      // 語系物件只在 consumer 傳 date-fns 物件時交給 react-day-picker;語系字串走 formatters(見上方 textFormatters)。週起始日:見上方 resolvedWeekStartsOn
+      locale={dateFnsLocale}
       weekStartsOn={resolvedWeekStartsOn}
       // 兩月以上**不渲染鄰月日子**(2026-09-23 user 拍板):同一天會在相鄰兩張月曆各出現一次,區間 track / 端點藍圓 /
       // 預覽框就被畫兩次(user 圖一:4/26 在四月與五月面板各一顆藍圓)。MUI X(calendars > 1 時 filler 格 opacity 0,
@@ -467,36 +514,44 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       // 一條原則(2026-09-24 user 拍板):鄰月日子只在「同一天不會被畫兩次」時顯示;八家對照 → date-grid.spec.md「鄰月日子:一條原則」。
       showOutsideDays={(numberOfMonths ?? 1) > 1 ? false : showOutsideDays}
       numberOfMonths={numberOfMonths}
-      // navLayout="around" = prev 渲染在首月(displayIndex===0)caption 左、next 渲染在末月(displayIndex===numberOfMonths-1)caption 右;單月時兩鍵同 caption 兩側
-      // 取代先前 absolute 定位覆蓋整個 months 容器導致箭頭垂直置中於中段的 bug
-      navLayout="around"
+      // 標頭排法(date-grid.spec.md「Nav button canonical」;2026-12-04 D16):
+      // - 單月 navLayout="after":年月標題靠左、‹ › 包在同一個容器裡排在標題之後、一起靠右 —— 鍵盤 Tab 順序 = 看到的順序(標題 → ‹ → ›)。
+      //   react-day-picker v9.14.0 原文「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」
+      //   (src/types/props.ts L228-241)。2026-12-04 前單月用 "around"(‹ 在左、› 在右、年月置中)。
+      // - 多月並排 navLayout="around":‹ 在第一張左上、› 在最後一張右上、每張年月置中 —— 多月不跟單月改(2026-12-04 user 定案,
+      //   依據見 spec 同節);"after" 在多月只把兩顆放在最後一張後面,第一張就沒有 ‹。
+      navLayout={singleMonth ? 'after' : 'around'}
       // 根**不帶內距**:內距搬到每一張月曆自己身上(見下方 `month`)。
       // 2026-09-18 user 裁示,原話:「我覺得真的要做的話,邏輯就是這樣,而不是另外加一個 token,
       // 反而造成漂移,因為視覺就是要在各種情況營造對稱感吧?」
       className={cn(className)}
       classNames={{
         // **兩張月曆之間不設 gap**(2026-09-18 user 裁示)。
-        // 每張月曆自己四周留 `--item-px`,所以彼此之間自然就是**兩份內距**(md 12+12 = 24),
+        // 每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`),所以彼此之間自然就是**兩份內距**(md 12+12 = 24),
         // 而且「單張」與「並排」看起來完全一樣 —— 對稱是結構保證的,不是靠一個要人維護的數字。
         // 這也是為什麼**不需要**月間距 token:少一個可以漂的東西。
         // 世界級同款:Ant Design 就是這個作法(兩張各自帶左右內距、中間不設 gap),
         // 且 v4(內距 12 → 間距 24)與 v5(18 → 36)跨大版本維持 1:2,是刻意的比例。
         months: 'flex flex-col sm:flex-row',
-        // Month:relative 讓 prev/next 按鈕 absolute 定位到 month 右上/左上(navLayout="around")。
-        // **內距住在這裡**(2026-09-18 搬家):每張月曆自己四周留 `--item-px`,
-        // 於是「面板邊 → 第一格」與「月曆 → 月曆」用的是同一顆東西,後者自然是前者的兩份。
-        month: 'flex flex-col relative p-[var(--item-px,var(--field-px))]',
-        // Month caption:單行置中 h-field-xs,prev/next 按鈕 absolute 從兩側貼齊
-        month_caption: 'flex items-center justify-center h-field-xs mb-3',
+        // Month:relative 讓 ‹ › absolute 定位到 month 右上(單月,包在 nav 裡一起)/ 左上與右上(多月,各自一顆)。
+        // **內距住在這裡**(2026-09-18 搬家):每張月曆自己四周留內距(左右 `--item-px`、上下 `--field-px`,沒人換時都 12),「面板邊 → 第一格」與「月曆 → 月曆」同一顆東西。
+        // 左右可由容器換成 loose(導覽小月曆在行事曆左欄),上下不動 → 左欄年月列中線仍 = 工具列中線(calendar-parts.spec.md 頂部對齊)【AI 推導;user 2026-12-05 採納,出處見 calendar-parts.spec.md「導覽小月曆」放哪、多寬】
+        month: 'flex flex-col relative px-[var(--item-px,var(--field-px))] py-[var(--field-px)]',
+        // Month caption:單行 h-field-xs。單月年月靠左(左緣 = 第一欄日期格左緣,同讀 `--item-px`);多月置中、‹ › 從兩側貼齊
+        month_caption: cn('flex items-center h-field-xs mb-3', singleMonth ? 'justify-start' : 'justify-center'),
+        // 單月的 ‹ › 容器(navLayout="after" 才渲染):貼 month 右上,與標題同一列(top 同讀上下內距 `--field-px`、right 同讀左右內距 `--item-px`、高 = 按鈕高 = h-field-xs);
+        // 兩顆之間 gap-2 = 按鈕群 8px(utility-registry canonical_micro_geometry;同 Calendar 工具列 <nav>、ItemSuffix「後綴之間的 gap-2」)【AI 推導】
+        nav: 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1] flex items-center gap-2',
         caption_label: 'text-body font-medium',
         // ── Prev/Next button(canonical 2026-05-03 v6,user audit fix)──
         // RDP 把這 className apply 到 <Button> 本身(不是 wrapper),所以用 className 直接套
         // 定位類(absolute top/left/right-0)。muted 色透過 Button override 內部加,不用 [&>button] 黑魔法。
         // nav 的 absolute 定位是相對 month 的 **padding box**(= 盒子最外緣),
         // 內距搬到 month 之後不補這個偏移,chevron 會貼到月曆盒最外緣、比日期格往外 12px(2026-09-18 實測確認)。
-        // 讀同一顆 `--item-px`,所以它跟日期格永遠在同一條線上。
-        button_previous: 'absolute top-[var(--item-px,var(--field-px))] left-[var(--item-px,var(--field-px))] z-[1]',
-        button_next: 'absolute top-[var(--item-px,var(--field-px))] right-[var(--item-px,var(--field-px))] z-[1]',
+        // 上下讀同一顆 `--field-px`、左右讀同一顆 `--item-px`,所以它跟日期格永遠在同一條線上。
+        // 單月兩顆住在上面的 nav 容器裡(由容器定位),按鈕本身不再 absolute。
+        button_previous: singleMonth ? '' : 'absolute top-[var(--field-px)] left-[var(--item-px,var(--field-px))] z-[1]',
+        button_next: singleMonth ? '' : 'absolute top-[var(--field-px)] right-[var(--item-px,var(--field-px))] z-[1]',
         // ── Grid layout(canonical 2026-05-03 v7,純 table-native)──
         // RDP v9 month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
         // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
@@ -685,8 +740,15 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
           <Button variant="text" size="xs" iconOnly startIcon={ChevronRight}
             className={className} {...props} />
         ),
+        // 單月的 ‹ › 容器(navLayout="after"):沿用 react-day-picker 的 Nav(到頭到尾不能翻時的停用、點擊轉發都在它裡面),
+        // 但**不當 landmark**:2026-12-04 前兩顆按鈕直接放在月曆裡、沒有 nav 地標;日期選單 / 導覽小月曆裡多一個名叫
+        // 「Navigation bar」(react-day-picker 預設英文名)的地標,讀屏地標清單會多一筆、而且中英夾雜。
+        // role="none" + 拿掉 aria-label:<nav> 允許 role="none"(ARIA in HTML),而帶著 aria-label 的 role="none" 會被瀏覽器還原成地標,所以名稱一起拿掉。
+        Nav: ({ 'aria-label': _ariaLabel, ...props }) => <Nav {...props} role="none" />,
       }}
       {...props}
+      // 放在 {...props} 之後:語系字串寫的字與 consumer 的 formatters 已在上方合併(consumer 逐鍵勝過),不被整支蓋掉
+      formatters={formatters}
       // 放在 {...props} 之後:本元件對 enter/leave/focus 的記錄與過濾是格陣幾何的不變條件,不可被 consumer 的同名 prop 蓋掉
       //(consumer 的 handler 本來就由這三支包住後轉發,語意沒有被吃掉;focus 只多記一個「鍵盤在滑鼠之後」,不改焦點行為)。
       onDayMouseEnter={handleDayMouseEnter}

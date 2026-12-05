@@ -60,6 +60,24 @@ test('generated-directory names cannot hide nested product source', () => {
   )
 })
 
+test('nested project build output is skipped only when git proves the whole folder untracked and ignored (BL-138)', () => {
+  const value = fixture('export const value: string = "ok"\n')
+  value.write('apps/example/nested/dist/bundle.ts', 'const invalid: string = 123\nexport default invalid\n')
+  const git = (...args) => {
+    const run = spawnSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: value.repo, encoding: 'utf8' })
+    assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`)
+  }
+  // 對照組:不是 git repo → 照舊全掃 → 紅
+  assert.throws(() => validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false }), /exhaustive TypeScript harness failed/)
+  git('init', '-q')
+  value.write('.gitignore', 'dist/\n')
+  // 綠:巢狀 dist 未追蹤且被忽略 = 建置輸出,不當原始碼型別檢查
+  validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false })
+  // 紅:同一個檔追蹤中 → 照掃
+  git('add', '-f', 'apps/example/nested/dist/bundle.ts')
+  assert.throws(() => validateConsumerSource({ repo: value.repo, typescriptModule: ts, build: false }), /exhaustive TypeScript harness failed/)
+})
+
 test('base-owned harness rejects candidate workspace build-command downgrade', () => {
   const { repo, write } = fixture('export const value: string = "ok"\n')
   write('apps/example/package.json', JSON.stringify({ name: '@product/example', private: true, scripts: { build: 'echo trivial-output', typecheck: 'tsc --noEmit' } }))

@@ -518,7 +518,7 @@ Consumer 不需手動插 Separator——把同類 items 包進 Group,自動分�
 |-----------|------|------|------|
 | ✅ 唯讀 metadata | Tag / Badge / time / count / value text | 24px 閾值 | 補充 label 資訊,不搶 row click target |
 | ✅ 方向指示 | ChevronRight / ChevronDown | 24px 閾值 | 純視覺提示,row 本身仍整列可點 |
-| ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 24px 閾值 | 明確點擊靶子 ≤ 24px,`stopPropagation` 避免搶 row click |
+| ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 24px 閾值 | 明確點擊靶子 ≤ 24px,不搶 row click:列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效) |
 | ✅ **互動 control(Switch / Checkbox / Select)** — **同樣走 24px 閾值 + 處理點擊語義** | 24px 閾值(大多符合:sm/md Switch 20×40、Checkbox 16/20) | 見下「互動 control 在 suffix」 |
 
 ### 互動 control 在 suffix(Switch / Checkbox / Select)
@@ -628,7 +628,7 @@ MenuItem 承載 Switch 時,**整列 row 的 click = toggle 這個 control**(不�
 
 ### Avatar 尺寸選擇
 
-**用於 prefix slot**。Avatar 尺寸是 **consumer 依視覺重量意圖決定**的——有兩組預設可選,對齊模式跟著 size 走,**不跟著 description 的有無走**(scope:裸 `<ItemAvatar>` 組合;經 `MenuItem avatar`(AvatarData)高階 API 時由 MenuItem 自動依 description 有無選 inline/block 尺寸——AvatarData 無 size 欄位,見 `menu-item.spec.md`「startIcon vs avatar」)。
+**用於 prefix slot**。Avatar 尺寸是 **consumer 依視覺重量意圖決定**的——有兩組預設可選,對齊模式跟著 size 走,**不跟著 description 的有無走**(scope:裸 `<ItemAvatar>` 組合;經 `MenuItem avatar`(AvatarData)高階 API 時由 MenuItem 自動依 description 有無選 inline/block 尺寸——AvatarData 無 size 欄位,見 `menu-item.spec.md`「startIcon vs avatar」;DataTable 格子的 `DataTableCellContent avatar` + `description` 同樣不給 size,改跟整張表的對齊選(置中 block、靠上 inline),見 `../../components/DataTable/data-table.spec.md`「十一之一」)。
 
 **兩組預設尺寸**(依 row size):
 
@@ -698,7 +698,7 @@ Canonical 對齊模式判斷:`MenuItem` 的 `isBlockAlign = avatarPx > 24 && !!d
 完全相同(同一個 commit 建的先例,註解原文「form / cell 同 12px content gutter SSOT」)。
 
 **為什麼不讓 row 直接吃 `--field-px`**:同一個浮層可能同時有欄位控件與列 ——
-`components/DataTable/data-table-column-visibility-panel.tsx#DataTableColumnVisibilityPanel` 的搜尋框(12px)與 `components/DataTable/data-table-column-visibility-panel.tsx#VisibilityRow` 的列(16px)
+`components/DataTable/data-table-column-visibility-panel.tsx#DataTableColumnVisibilityPanel` 的搜尋框(12px)與它的列(`components/SortableList/sortable-list.tsx#SortableListItem`,16px;`SortableList` 在清單容器設 `--item-px`)
 就是並存的。直接吃會變成「調列就把欄位一起拉走」。獨立 named token 才表達得出來。
 
 **客製方式**:在**清單容器**設一次,整棵子樹的 row 一起換 ——
@@ -814,7 +814,7 @@ Label x 位置受 prefix 尺寸影響(icon 16 vs avatar 24,差 8px)。**對齊�
 - Row-primitive 頂層容器(`SidebarProvider` 的 wrapper div)**只在 `uniformPrefix={true}`(opt-in,預設 `false`)時**於 inline style 注入 `--item-mixed-prefix-slot` 候選值(= `AVATAR_SIZE.inline[size]`,20/24/24 @ sm/md/lg;`sidebar.tsx` wrapperStyle 三元式,不 opt-in 完全不注入)
 - 同一個 wrapper 用 Tailwind variant `has-[[data-prefix-type=icon]]:has-[[data-prefix-type=avatar]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給 `--item-prefix-slot`
 - `<ItemPrefix>` 讀取 `--item-prefix-slot`(預設 `auto`,有值則套槽 + center),自動套用
-- **`--item-prefix-slot` 是跨元件的設定點**,登記在分類表 `../../tokens/token-registry.json`(本 pattern 的值,產品不直接寫名字,要設定就呼叫公開 helper `getUniformPrefixSlotStyle`)。寫它的有三處:公開 helper(頭像槽 20 / 24 / 24)、SidebarProvider 混排時的 `:has()`、`../../components/DataTable/data-table-column-visibility-panel.tsx`(固定 16px = 拖曳把手 / 鎖頭的寬)。2026-11-15 前沒登記:每個讀寫的資料夾自己也有宣告,token 閘看不到跨資料夾傳值(稽核 P14,閘 C1 同日補上)。候選值變數 `--item-mixed-prefix-slot` 是本規格的合約變數、只有注入它的那一層讀,不登記;2026-11-15 前叫 `--mixed-prefix-slot`,改成本 pattern 的開頭(`../../tokens/token-system.spec.md`「命名」,稽核 P20)。
+- **`--item-prefix-slot` 是跨元件的設定點**,登記在分類表 `../../tokens/token-registry.json`(本 pattern 的值,產品不直接寫名字,要設定就呼叫公開 helper `getUniformPrefixSlotStyle`)。寫它的有兩處:公開 helper(頭像槽 20 / 24 / 24)、SidebarProvider 混排時的 `:has()`(`../../components/DataTable/data-table-column-visibility-panel.tsx` 原本固定寫 16px = 拖曳把手 / 鎖頭的寬;0.1.0-beta.160 起它的列改用 `SortableListItem`,把手與鎖頭都是 16px,前綴槽 `auto` 就是 16,不再寫)。2026-11-15 前沒登記:每個讀寫的資料夾自己也有宣告,token 閘看不到跨資料夾傳值(稽核 P14,閘 C1 同日補上)。候選值變數 `--item-mixed-prefix-slot` 是本規格的合約變數、只有注入它的那一層讀,不登記;2026-11-15 前叫 `--mixed-prefix-slot`,改成本 pattern 的開頭(`../../tokens/token-system.spec.md`「命名」,稽核 P20)。
 
 **單一類型時**:沒有任何一個後代有 `data-prefix-type=avatar`(或反過來),`:has()` 不命中,`--item-prefix-slot` 維持 `auto`,prefix 縮到自然寬度。**完全沒有 ghost spacing**。
 
@@ -984,7 +984,7 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 
 **不變**:緊跟在字後面的元素(標題後的行內動作,`inline-action.spec.md`)、後綴之間的 `gap-2`、圖示 → 字的 `gap-2`、子選單指示那組內部的 `gap-1`、**欄位控件(Family 4)的值 → 清除 / 下拉箭頭**(`field-wrapper` 也用 `ItemSuffix`,但不傳 `rowPaddingEnd`,仍是 8)。
 
-**實作(單一主人 = 列自己寫右內距的那個運算式)**:`item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd)` —— 後綴補 `右內距 − 8`(列的 `gap-2` 已給 8),`content-box` 讓補的距離長在後綴外側;`<ItemSuffix rowPaddingEnd="…">` 與 MenuItem 自有的後綴容器共用它。各列傳的值:MenuItem `var(--item-px,var(--field-px))`、Sidebar 群組標題列 `var(--layout-space-loose)`、TreeView `var(--tree-view-px)`、FileItem `compactBarInset().padX`、Notice(Alert / Toast)`var(--notice-px)`、DataTable 欄位顯示面板的列 `var(--layout-space-loose)`。列尾動作是絕對定位、靠列讓出右內距的(SidebarMenuButton `inlineActions`、`SidebarMenuAction`),讓出的量 = `loose + 動作寬 + loose`。
+**實作(單一主人 = 列自己寫右內距的那個運算式)**:`item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd)` —— 後綴補 `右內距 − 8`(列的 `gap-2` 已給 8),`content-box` 讓補的距離長在後綴外側;`<ItemSuffix rowPaddingEnd="…">` 與 MenuItem 自有的後綴容器共用它。各列傳的值:MenuItem `var(--item-px,var(--field-px))`、Sidebar 群組標題列 `var(--layout-space-loose)`、TreeView `var(--tree-view-px)`、FileItem `compactBarInset().padX`、Notice(Alert / Toast)`var(--notice-px)`、DataTable 欄位顯示面板的列 `var(--layout-space-loose)`。列尾動作是絕對定位、靠列讓出右內距的(SidebarMenuButton `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge`),讓出的量 = `loose + 動作寬 + loose`(徽章寬隨數字變,由徽章量自己、寫到列上);滑過才出現的只在出現時讓出(下一節)。
 
 **使用處逐處判定(2026-11-29 盤點)**【AI 推導:哪些算「列的右端後綴」是逐處套用,不是 user 逐元件確認】:
 
@@ -992,11 +992,11 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 |---|---|---|
 | MenuItem 後綴容器(DropdownMenu / SelectMenu / Command 列 / AgentPanel 對話列) | 套用 | 選單項的列尾;SubTrigger 那組內部 `gap-1` 不變,整組隨後綴容器 |
 | Sidebar 群組標題列尾槽、`inlineActions`、`SidebarMenuAction` | 套用 | 後兩者絕對定位,改的是列鈕讓出的量 |
-| `SidebarMenuBadge` | **不套用(例外)** | 絕對定位在列尾,列鈕沒有替它讓出右內距的機制(徽章寬度不定,現在連 gap 都沒有);repo 內沒有實際渲染處(只出現在 `sidebar.anatomy.stories.tsx` 的 API 表與 `../../components/Sidebar/sidebar.spec.md` 結構圖),要用時先補讓出機制 |
+| `SidebarMenuBadge` | 套用(2026-12-03 起,BL-067) | 絕對定位在列尾,同 `SidebarMenuAction`:列鈕讓出 `loose + 徽章寬 + loose`;徽章寬度不定,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`)。修前不讓,長標籤跑到徽章底下(下游 workspace 已用,觸發條件「有產品用到再做」成立)。範例:`sidebar.stories.tsx`「導覽計數徽章」 |
 | SidebarGroupAction 的退回路徑(無標題列可掛時) | 不套用 | 外框裡只有動作、同列沒有內容;DS 與產品端沒有使用處 |
 | TreeView 結果格 / 動作格、FileItem 列尾、Notice(Alert / Toast)右側操作區、DataTable 欄位顯示面板眼睛鈕 | 套用 | 清單列的列尾(眼睛鈕原本是列的直屬子項,改包進 `ItemSuffix`) |
 | Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput 的 `ItemSuffix` | 不套用 | 欄位控件(Family 4),值 → 清除 / 箭頭維持 8 |
-| AgentPanel 對話列 `endContent` 裡的 `ItemSuffix` | 不另傳 | 外層 MenuItem 後綴容器已負責;內層只為滑過才出現 |
+| AgentPanel 對話列 `endContent` 裡的 `ItemSuffix hoverReveal` | 套用(MenuItem 代傳) | `endContent` 只裝這一顆時,MenuItem 不再包自己的後綴容器,直接拿它當列的右端後綴、補傳同一個 `rowPaddingEnd`(2026-12-03 起;包著的話收起時容器的距離仍佔位,見下一節) |
 
 | 對照(後綴到列右緣 A / 字到後綴最小 B) | A | B | 出處 |
 |---|---|---|---|
@@ -1009,6 +1009,16 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 | Atlassian menu(cozy) | 16 | 12 | `padding-inline:var(--ds-space-200)`(<https://unpkg.com/@atlaskit/menu@8.0.0/dist/es2019/internal/components/menu-item-primitive.compiled.css>)+ `gapMap.cozy = 'space.150'`(<https://unpkg.com/@atlaskit/menu@8.0.0/dist/es2019/internal/components/menu-item-primitive.js>) |
 
 A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scripts/row-suffix-first-line-invariant.mjs` 的水平段(量右端後綴可見元素左緣到內容字尾、對照列的右內距;欄位控件值 → 箭頭仍 8)。
+
+## 滑過才出現的列尾後綴:沒出現不佔位(2026-12-03)
+
+**規則(一條,全 DS)**:滑過 / 鍵盤焦點 / 裡面選單開著才出現的橫向動作鈕 —— DataTable 表頭欄位選單 ⌄、格內編輯鉛筆(LinkInput `viewEditAction`:網址格、標題格)、側欄列尾 ⋯ / +(`inlineActions` `actionsReveal="hover"`)、樹狀列尾動作、選單項列尾(AgentPanel 對話列改名 / 刪除)—— **沒出現時不佔位,內容用滿整列 / 整格;出現時內容截斷讓位**。收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現;浮層關掉焦點回得去);兩態之間不做過渡(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」);出現時與內容的距離照上一節。**不在此列**:AgentPanel 訊息工具列(縱向、疊在訊息之間的空隙,只切透明度)、FileItem / Notice(沒有用 `hoverReveal`:FileItem 是狀態圖示 ↔ 操作鈕在同一個固定格互換,Notice 一直顯示)。
+
+**user 決定(2026-12-03 DS 對話,選項由 AI 提供)**:表頭沿用 2026-05-06 v3「不顯示時不佔位」(原寫在 `../../components/DataTable/data-table.tsx` 註解,原話未存檔);側欄 / 樹狀 / 選單項 —— 問題逐字「BL-221:側邊欄列尾的 ⋯ / +、樹狀清單列尾、選單項列尾這三處「滑過才出現」的按鈕,要不要改成跟表格表頭 ⌄ 一樣「沒出現時不佔位,文字用滿整列;出現時文字截斷讓位」?…」,選「改成不佔位 (Recommended)」;格內鉛筆 —— user 先問「是嗎？ClickUp, notion 等產品呢？確定真的沒有人這樣做？不這樣做具體合理原因為何？」,實測後(ClickUp 公開清單 <https://sharing.clickup.com/1266293/l/h/6-186786419-1/4118eaca630a714>)問題逐字「BL-221 格子裡「滑過才出現」的編輯鉛筆(Tasks 標題格、網址格),實測後三種做法都有世界級先例:…要用哪一種?」,選「跟列尾一樣出現時擠字 (Recommended)」。完整題目與實測在 `governance/backlog/items.json` BL-221 evidence。
+
+**實作(一份)**:兩態的 CSS 只住 `../../styles/base.css` 的 `hover-reveal-collapsed` / `hover-reveal-expanded`;出現條件只住 `item-anatomy.tsx` 的 `SUFFIX_HOVER_REVEAL_BASE`(選單開著)+ `SUFFIX_HOVER_REVEAL_BY_GROUP`(各 `hoverGroup` 同一個寫法:滑過那一列 / 列裡有 `:focus-visible:not([data-pointer-focus])`),`ItemSuffix hoverReveal` 掛上它們,並以負的 `margin-inline-end` 抵掉列的 gap 與補距(收起時內容拿到整列寬)。宿主要另加出現條件只掛 `<條件>:hover-reveal-expanded` 那一個 utility(TreeView 列本身聚焦、AgentPanel 鍵盤反白);只掛 `opacity-100` 會是寬 0 的透明鈕。絕對定位的側欄列尾:列鈕的右內距預留跟同一組出現條件走(`../../components/Sidebar/sidebar.tsx` `revealReserve`);不包 ItemSuffix 的單顆鈕(`SidebarMenuAction showOnHover`,要保留跟列鈕的 peer 關係)消費同檔 `hoverRevealSelfClassName`,選單開著看它自己的 aria 屬性。MenuItem 的 `endContent` 只裝一顆 `ItemSuffix hoverReveal` 時不包自己的後綴容器(見上一節表)。**列尾另有常駐指示**(TreeView 步驟導覽樹的結果格)時,動作出現會把它往左推 —— 這就是 `../../components/TreeView/tree-view.spec.md`「步驟結果(步驟導覽樹)」已定的「跟滑過才出現的按鈕**並排**」,本規則只讓動作收起時不佔位。
+
+**對照(一手原始碼,釘 commit)**:不佔 —— MUI X 表頭選單鈕 `width: 0, visibility: 'hidden'`,滑過 / 焦點 / 選單開著 `width: 'auto'`(<https://github.com/mui/mui-x/blob/5f6a93fde7954fe1105cb36598e5828d0d97056f/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L546-L557>)、Atlassian 側邊導覽 `actionsOnHover` 寬 0 + 透明,原文說明不用 display:none 是為了浮層關掉後焦點回得到觸發鈕(<https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/menu-item.tsx#lines-183:205>)、VS Code 樹狀 view 列尾 `display: none` → `block`(<https://github.com/microsoft/vscode/blob/911bb1f43ff2145fe9e660ea2f9f5c746674de81/src/vs/workbench/browser/parts/views/media/views.css#L245-L257>)、Fluent v9 Tree `actions` 沒啟用時不畫(<https://github.com/microsoft/fluentui/blob/f16a9bb9a30ef8c648e4c38056d0fcf810078b92/packages/react-components/react-tree/library/src/components/TreeItemLayout/useTreeItemLayout.tsx#L318-L386>)、Chromium 分頁搜尋寬 0(列上有媒體提示時才預留,<https://github.com/chromium/chromium/blob/177a68156a19d7fc3d978322ef27b0e2342fdecd/chrome/browser/resources/tab_search/tab_search_item.ts#L136-L144>);預留 —— shadcn/ui 側欄 `pr-8`(<https://github.com/shadcn-ui/ui/blob/785028269797bb650d76465df23536869651bf3b/apps/v4/registry/new-york-v4/ui/sidebar.tsx#L548-L578>)、Salesforce SLDS 格內鉛筆(<https://github.com/salesforce-ux/design-system/blob/9bc6a4046d10d95b4f3fb9cee7c7dc036bf43ad2/ui/components/data-tables/inline-edit/_index.scss#L325-L357>);格內出現時擠字的實例 = ClickUp 公開清單(<https://sharing.clickup.com/1266293/l/h/6-186786419-1/4118eaca630a714>,2026-12-03 DOM 實測文字 −28px)。**機械閘**:`scripts/hover-reveal-no-reserve-invariant.mjs`(真建置量每個表面收起時內容可用寬 = 整列 / 整格、出現時截斷讓位、鍵盤 Tab 得到且出現;對照組 = 改回只切透明度必紅)。
 
 ---
 
@@ -1213,6 +1223,7 @@ Selection control(Dropdown / Menu / List / SegmentedControl / Chip)的 item 視�
 - `select.spec.md`
 - `selection-item.spec.md`
 - `sidebar.spec.md`
+- `sortable-list.spec.md`
 - `steps-state-visuals.spec.md`
 - `steps.spec.md`
 - `tabs.spec.md`

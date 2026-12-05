@@ -28,7 +28,9 @@ import { measureRangeHoverPin, rangeHoverPinVerdict, rangeHoverVerdictCases, for
 // I40:select 欄依列可選項的純函式(DataTable 內部 lib;判定表直接拿真的那支跑,不抄一份)
 import { rowSelectOptions } from '../packages/design-system/src/components/DataTable/lib/row-select-options.ts'
 // I52:整列置中能不能生效的純函式(DataTable 內部 lib;判定表直接拿真的那支跑)
-import { middleAlignBlockedBy, middleAlignWarning, resolveVerticalAlign } from '../packages/design-system/src/components/DataTable/lib/vertical-align.ts'
+import { middleAlignBlockedBy, middleAlignWarning, resolveRowVerticalAlign, resolveVerticalAlign } from '../packages/design-system/src/components/DataTable/lib/vertical-align.ts'
+// T 段判定表:樹狀搬移的純函式(拖曳與列選單共用的那一份,2026-12-04 BL-084)
+import * as rowMove from '../packages/design-system/src/components/DataTable/lib/row-move.ts'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -331,14 +333,18 @@ for (const c of lgFonts.cells) {
 // root cause 另有 write-time hook `check_dynamic_tailwind_class.sh` 攔動態 class;I7 = runtime 防線第二層。
 // 用 Inspector(設計規格,fixed-height 非 rowHeight="hug")@ sm/md/lg 三尺寸;預設密度 token。
 // 值的住處:components/DataTable/data-table.css 的 :root 段(2026-11-11 從 uiSize.css 搬來;不寫行號,行號會漂)。
+// 2026-12-04(BL-168 (4),governance/planning/2026-12-01-datatable-row-height.md 5.2):量**每一列**(不只第 0 列)、容差 ±1 → ±0.5。
+// 收緊前:每列 +1px 的建置複本上 I7 照樣綠(第 0 列 41 對 40,差 1 ≤ 1)—— 量不到 1px;收緊後同一份複本必紅(對照組紀錄在 BL-168 evidence)。
+// 單行列的框高 = x:1px 下分隔線含在 x 裡面,最後一列沒有分隔線也是 x。0.1.0-beta.160 列高合成一套(BL-168 (3))後每一列都跟內容長(data-row-auto),
+// Inspector 的列都是單行 → 每一列照量,不再濾掉 data-row-auto(濾了會一列都不剩,下面「只量到 0 列」紅)。
 const ROW_TOKEN = { sm: 32, md: 40, lg: 48 }  // 預設密度 --table-row-{size}(data-table.css :root 段)
 for (const [size, expectPx] of Object.entries(ROW_TOKEN)) {
   await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-設計規格--inspector&viewMode=story&args=size:${size};pinnedLeft:false`, '[role="row"][data-row-index="0"]')
-  const rowH = await page.evaluate(() => {
-    const row = document.querySelector('[role="row"][data-row-index="0"]')
-    return row ? row.getBoundingClientRect().height : null
-  })
-  record('I7', `fixed row 高 @${size} == --table-row-${size}(${expectPx}px)`, rowH !== null && Math.abs(rowH - expectPx) <= 1, `got ${rowH == null ? 'null' : rowH.toFixed(2)}px(應 ${expectPx};防 row 塌陷 regression)`)
+  const rows = await page.evaluate(() => [...document.querySelectorAll('[role="row"][data-row-index]')]
+    .map((row) => ({ idx: row.getAttribute('data-row-index'), h: row.getBoundingClientRect().height })))
+  const wrong = rows.filter((r) => Math.abs(r.h - expectPx) > 0.5)
+  record('I7', `單行列高 @${size}:每一列 == --table-row-${size}(${expectPx}px ±0.5;量到 ${rows.length} 列)`, rows.length >= 2 && wrong.length === 0,
+    rows.length < 2 ? `只量到 ${rows.length} 列(儀器:Inspector 應有多列)` : `${wrong.map((r) => `r${r.idx} ${r.h.toFixed(2)}`).join(' | ')}(應 ${expectPx};防 row 塌陷 / 多 1px regression)`)
 }
 
 // ── INVARIANT (8):全 cell 型別 view 態內容垂直置中(2026-08-20 user 拍板「所有 table-cell
@@ -1050,15 +1056,32 @@ for (const size of ['sm', 'md', 'lg']) {
     t.appendChild(probe)
     const tokenPx = probe.getBoundingClientRect().height
     probe.remove()
+    // 2026-12-04(BL-168 (4),規劃檔 5.2):原本取「最矮的列」、容差 ±1 —— 最後一列沒有分隔線,永遠是 x,每列 +1px 量不到。
+    // 改成**每一列**的框高 = 模型值 ±0.5:取大者(x, 最高那一格的內容 + 2 × 內距),分隔線含在裡面(BL-168 (1) 起;
+    // data-table.spec.md「四、行高模式」分隔線含在列高裡 —— 收緊當時是「+ 這一列的下分隔線」,抹平後拿掉)。內容高 = 格高 − 實際上下內距(不拿格高本身代替內容 + 內距,
+    // 列上多出來的任何高度 —— 內距、框、外距 —— 都會讓框高 ≠ 模型值)。內距用上內距 × 2(公式是上下對稱的 --table-cell-py)。
     const rows = [...t.querySelectorAll('[role="row"]')].filter((x) => x.querySelector(':is([role="cell"], [role="gridcell"])'))
-    const heights = rows.map((x) => x.getBoundingClientRect().height)
-    const single = Math.min(...heights) // 單行列 = 最矮那列(多行列更高;末列無下分隔線)
+    const measured = rows.map((row) => {
+      const h = row.getBoundingClientRect().height
+      const bb = parseFloat(getComputedStyle(row).borderBottomWidth) || 0
+      let content = 0; let py = null
+      for (const cell of row.querySelectorAll(':is([role="cell"], [role="gridcell"])')) {
+        if (cell.closest('[role="row"]') !== row) continue
+        const cs = getComputedStyle(cell)
+        const pt = parseFloat(cs.paddingTop) || 0; const pb = parseFloat(cs.paddingBottom) || 0
+        content = Math.max(content, cell.getBoundingClientRect().height - pt - pb)
+        if (pt > 0) py = py == null ? pt : Math.max(py, pt)
+      }
+      const model = Math.max(tokenPx, content + 2 * (py ?? 0))
+      return { h, model, bb }
+    })
     if (prev) host.setAttribute('data-table-size', prev)
-    return { tokenPx: +tokenPx.toFixed(2), single: +single.toFixed(2), all: heights.map((h) => +h.toFixed(1)) }
+    return { tokenPx: +tokenPx.toFixed(2), rows: measured.map((m) => ({ h: +m.h.toFixed(2), model: +m.model.toFixed(2), bb: m.bb })) }
   }, size)
-  record('I14', `自動行高單行列高 @${size} == --table-row-${size}(${r.tokenPx}px)`,
-    Math.abs(r.single - r.tokenPx) <= 1,
-    `got ${r.single}px(應 ${r.tokenPx};列高分佈 ${r.all.join('/')}。多出來的 2px = 內容載體的透明框沒被 cell-py 公式扣掉)`)
+  const wrong = r.rows.map((row, i) => ({ ...row, i })).filter((row) => Math.abs(row.h - row.model) > 0.5)
+  record('I14', `自動行高每一列框高 @${size} == 取大者(--table-row-${size} ${r.tokenPx}px, 內容 + 2 × 內距),分隔線含在裡面(±0.5;量到 ${r.rows.length} 列)`,
+    r.rows.length >= 2 && wrong.length === 0,
+    r.rows.length < 2 ? `只量到 ${r.rows.length} 列(儀器)` : `${wrong.map((row) => `r${row.i} ${row.h}(應 ${row.model},分隔線 ${row.bb})`).join(' | ')}(多出來的高度 = 列上有內容與內距以外的東西;2026-09-04 的 2px 是內容載體的透明框沒被 cell-py 公式扣掉)`)
 }
 
 // ── I14(2026-11-28 擴,BL-045):**每一格的第一行同一條線**(data-table.spec.md「四、行高模式」第一行規則)──
@@ -1163,10 +1186,16 @@ const measureFirstLines = async () => { await page.evaluate(installLineBoxProbe)
   for (const rowEl of root.querySelectorAll('[role="row"][data-row-index]')) {
     const idx = Number(rowEl.getAttribute('data-row-index'))
     const rr = rowEl.getBoundingClientRect()
-    if (!rows.has(idx)) rows.set(idx, { idx, bb: parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0, heights: [], marks: [] })
+    if (!rows.has(idx)) rows.set(idx, { idx, bb: parseFloat(getComputedStyle(rowEl).borderBottomWidth) || 0, heights: [], marks: [], need: 0 })
     const e = rows.get(idx); e.heights.push(r2(rr.height))
     for (const cell of rowEl.children) {
       if (!/^(cell|gridcell)$/.test(cell.getAttribute('role') ?? '')) continue
+      // 模型值(BL-168 (3),規劃檔 5.9 第 1 條):這一格要的列高 = 格裡排版中的子元素(不含絕對定位)自己的高 + 2 × 上內距。
+      // 量子元素自己的框,不量格高:列被釘高、超出隱藏時格子跟著被壓,子元素照樣是內容的高 → 模型值 > 列高 → 紅(對照組見 test-data-table-invariants ㉗)。
+      // 刻意溢出的東西(第一行槽裡的 24px 鈕上下各溢出 1px)不在子元素的框裡,不會被算進來。
+      { const pt = parseFloat(getComputedStyle(cell).paddingTop) || 0; let kid = 0
+        for (const k of cell.children) { const kcs = getComputedStyle(k); if (/^(absolute|fixed)$/.test(kcs.position) || kcs.display === 'none') continue; kid = Math.max(kid, k.getBoundingClientRect().height) }
+        e.need = Math.max(e.need, r2(kid + 2 * pt)) }
       const col = cell.getAttribute('data-column-id') ?? '列操作'
       const t = firstText(cell); const c = firstCtl(cell)
       const textInCtl = t && c && c.el.contains(t.node)
@@ -1197,9 +1226,13 @@ for (const size of ['sm', 'md', 'lg']) {
       probeBad || (marks === 0 ? '一處都沒量到(夾具沒渲染或選擇器失效,不是通過)' : `偏離:${off.slice(0, 12).join(' | ')}${off.length > 12 ? ` …共 ${off.length} 處` : ''}`))
     const spreads = m.rows.filter((row) => Math.max(...row.heights) - Math.min(...row.heights) > 0.5).map((row) => `r${row.idx} ${row.heights.join('/')}`)
     record('I14', `${size} ${label}:同一列各區等高`, spreads.length === 0, spreads.join(' | '))
+    // 列高只有一套(BL-168 (3);規劃檔 5.9 第 1 條):每一列框高 = 取大者(x, 內容 + 2 × 內距)±0.5,單行到多行同一條(夾具的 hug 鍵已不影響畫面)
+    const offModel = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - Math.max(m.tokenPx, row.need)) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(應 ${Math.max(m.tokenPx, row.need)})`)
+    record('I14', `${size} ${label}:每一列框高 = 取大者(${m.tokenPx}, 內容 + 2 × 內距)(±0.5;量到 ${m.rows.length} 列)`, m.rows.length > 0 && offModel.length === 0, m.rows.length ? offModel.join(' | ') : '沒有列')
     if (opts.single) {
-      const wrong = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - row.bb - m.tokenPx) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
-      record('I14', `${size} ${label}:單行列高 − 分隔線 = --table-row-${size}(${m.tokenPx}px)`, m.rows.length > 0 && wrong.length === 0, wrong.length ? wrong.join(' | ') : '沒有列')
+      // BL-168 (1) 起分隔線含在列高裡:單行列高 = x,有沒有分隔線都一樣(修前算式是「列高 − 分隔線 = x」)
+      const wrong = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - m.tokenPx) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
+      record('I14', `${size} ${label}:單行列高 = --table-row-${size}(${m.tokenPx}px,分隔線含在裡面)`, m.rows.length > 0 && wrong.length === 0, wrong.length ? wrong.join(' | ') : '沒有列')
     }
   }
 }
@@ -1212,9 +1245,10 @@ for (const size of ['sm', 'md', 'lg']) {
 // I51 整列置中:各格內容、選取勾選框、列尾操作、展開箭頭的中線 = 列中線(±0.5);同一張表明寫 top 時至少一格偏離(儀器對照:量得出差別);
 //     列高跟對齊無關:同一張表明寫 top / middle 逐列等高,全部單行的表每一格第一行中線也相同;不寫 verticalAlign = 自動:
 //     沒有擋因的表 = 明寫 middle(2026-12-01 預設改成自動;「不寫」不再等於靠上,凡是要靠上的對照一律明寫 top)。
-// I52 擋下的三種表(可編輯欄 / 換行欄 / 傳了 cellErrors)寫 middle → 照第一行規則畫(每一格第一行中線 = x ÷ 2);不寫 = 明寫 top;
-//     判定的純函式 lib/vertical-align.ts(擋因 middleAlignBlockedBy、三態決議 resolveVerticalAlign、警告字句 middleAlignWarning)
-//     跑判定表 + 突變對照組 + 呼叫端(data-table.tsx 真的拿它們決定 middleAligned 與警不警告)。
+// I52 擋下的兩種表(可編輯欄 / 換行欄)寫 middle → 照第一行規則畫(每一格第一行中線 = x ÷ 2);不寫 = 明寫 top;
+//     格子錯誤逐列(BL-168 (8)):置中的表只有此刻有錯的那一列照第一行規則,其他列逐像素不動(sm / md / lg、三區);
+//     判定的純函式 lib/vertical-align.ts(擋因 middleAlignBlockedBy、三態決議 resolveVerticalAlign、警告字句 middleAlignWarning、逐列 resolveRowVerticalAlign)
+//     跑判定表 + 突變對照組 + 呼叫端(data-table.tsx 真的拿它們決定整張表 / 每一列的對齊與警不警告)。
 // 開發時警告(x 太小、置中被擋)只在開發建置出現 —— 靜態 Storybook 是正式建置(process.env.NODE_ENV = production),瀏覽器量不到;
 // 警告的條件與 I50 夾到下限 / I52 判定表同一個值,警告字句本身靠程式碼核對(2026-12-01 第一版在這裡量警告,正式建置恆 0 則 = 量不到,已拿掉)。
 // 不傳兩個參數 = 改前的樣子:由既有 I7 / I14 與視覺基線守(本段不重驗)。
@@ -1281,20 +1315,21 @@ const measureStandardRows = async () => { await page.evaluate(installLineBoxProb
 }) }
 // I50:標準列高
 const STD_CASES = [
-  ['md 固定列高 x=56', { size: 'md', hug: false, cols: ['t_string', 'c_span', 't_select'], rows: 'single', rowCount: 3, standardRowHeight: 56 }, 56, null],
+  ['md x=56(合成前的固定表)', { size: 'md', hug: false, cols: ['t_string', 'c_span', 't_select'], rows: 'single', rowCount: 3, standardRowHeight: 56 }, 56, null],
   ['md 自動行高 x=56', { size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_avatar', 't_select', 't_bool'], rows: 'single', rowCount: 3, standardRowHeight: 56, selectable: 'multi', actions: 1 }, 56, null],
   ['sm 自動行高 x=48(size 不影響 x)', { size: 'sm', hug: true, cols: ['t_string', 'c_span', 't_currency'], rows: 'single', rowCount: 3, standardRowHeight: 48 }, 48, null],
   ['md 自動行高 x=56 寬鬆密度(+8)', { size: 'md', hug: true, cols: ['t_string', 'c_span', 't_select'], rows: 'single', rowCount: 3, standardRowHeight: 56, density: 'lg', selectable: 'multi' }, 56, 'lg'],
   ['md 自動行高 x=20(夾到下限 32)', { size: 'md', hug: true, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 3, standardRowHeight: 20 }, 20, null],
-  ['lg 固定列高 x=20 寬鬆密度(夾到下限 40)', { size: 'lg', hug: false, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 3, standardRowHeight: 20, density: 'lg' }, 20, 'lg'],
+  ['lg x=20 寬鬆密度(夾到下限 40;合成前的固定表)', { size: 'lg', hug: false, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 3, standardRowHeight: 20, density: 'lg' }, 20, 'lg'],
 ]
 for (const [label, cfg, x, density] of STD_CASES) {
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
   const m = await measureStandardRows()
   const want = expectStandardRow(x, density)
   record('I50', `${label}:生效標準列高 = ${want}`, Math.abs(m.xPx - want) <= 0.5, `量到 ${m.xPx}`)
-  const wrongH = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - (cfg.hug ? row.bb : 0) - want) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
-  record('I50', `${label}:單行列高${cfg.hug ? ' − 分隔線' : ''} = ${want}`, m.rows.length > 0 && wrongH.length === 0, wrongH.length ? wrongH.join(' | ') : '沒有列')
+  // BL-168 (1) 起兩種模式的分隔線都含在列高裡(修前自動行高的算式是「列高 − 分隔線 = x」)
+  const wrongH = m.rows.filter((row) => Math.abs(Math.max(...row.heights) - want) > 0.5).map((row) => `r${row.idx} ${Math.max(...row.heights)}(分隔線 ${row.bb})`)
+  record('I50', `${label}:單行列高 = ${want}(分隔線含在裡面)`, m.rows.length > 0 && wrongH.length === 0, wrongH.length ? wrongH.join(' | ') : '沒有列')
   record('I50', `${label}:表頭高 = ${want}`, m.headerH != null && Math.abs(m.headerH - want) <= 0.5, `表頭 ${m.headerH}`)
   const wantPad = m.lineH != null ? (want - m.lineH) / 2 - m.fieldBorder : NaN
   record('I50', `${label}:上下內距 = (${want} − 一行字高 ${m.lineH}) ÷ 2 − 框寬 ${m.fieldBorder}`, m.padTop != null && Math.abs(m.padTop - wantPad) <= 0.5, `內距 ${m.padTop},應 ${wantPad}`)
@@ -1306,12 +1341,14 @@ for (const [label, cfg, x, density] of STD_CASES) {
   //   再疊上字面盒在 CI 字型下偏上 0.5(installLineBoxProbe)就變 −1.0。容差維持 ±0.5,不放寬:本機有分隔線的列由 −0.5 變 0,判定變嚴。
   // 紅例 / 綠例(驗證者 fable-r7/i50fix.mjs 實跑,同一份建置只注入字型):Arial / Georgia 下舊量法「md 固定列高 x=56」6 / 9、「lg 固定列高 x=20 寬鬆」4 / 6 處 −1.00
   //   (與 CI 逐格相同),新量法六組全部 0 差;每一格內容往下推 1px → 新量法六組全紅,舊量法在那種字型下六組 0 處偏離(漏報)。對照組 = test-data-table-invariants.mjs ㉖。
-  const targetOf = (row) => (cfg.hug ? want / 2 : (want - row.bb) / 2)
+  // 0.1.0-beta.160 列高合成一套(BL-168 (3),規劃檔 5.6 (3b′)):沒有「固定列高」了,每一列都照第一行規則 → 中線 = x ÷ 2,不扣分隔線
+  //(合成前的固定表有分隔線的列在 (x − 1) ÷ 2,往下 0.5px = 規劃檔 5.8 庚)。夾具的 hug 鍵不再影響畫面,兩組期望值相同。
+  const targetOf = () => want / 2
   const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - targetOf(row)) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - targetOf(row)).toFixed(2)}`))
   const marks = m.rows.reduce((n, row) => n + row.first.length, 0)
   const probeBad = lineProbeProblem(m)
   const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - targetOf(row)))))
-  record('I50', `${label}:每一格第一行中線 = ${cfg.hug ? `${want} ÷ 2` : `(${want} − 該列分隔線) ÷ 2`}(±0.5;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
+  record('I50', `${label}:每一格第一行中線 = ${want} ÷ 2(±0.5;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && off.length === 0,
     probeBad || (marks === 0 ? '一處都沒量到' : off.slice(0, 10).join(' | ')))
 }
 // I50 估計值:60 列 × x=56、表身上限 300(> 30 列 → 虛擬捲動,只掛上一部分列)。估計值錯了,還沒量過的列照估計值排 → 捲動總高 ≠ 60 × 56
@@ -1320,6 +1357,34 @@ for (const [label, cfg, x, density] of STD_CASES) {
   const m = await measureStandardRows()
   record('I50', `虛擬捲動估計值 = x:捲動總高 = 60 × 56(實際掛上 ${m.rowCount} 列)`, m.rowCount > 0 && m.rowCount < 60 && m.scrollH != null && Math.abs(m.scrollH - 60 * 56) <= 1,
     m.rowCount >= 60 ? `60 列全掛上了(沒有虛擬捲動,量不到估計值;儀器失效)` : `捲動總高 ${m.scrollH},應 ${60 * 56}`)
+}
+// I50 估計值 × 跟內容長(2026-12-04,BL-168 (1) 性質 ④:估計值 = 實際列高,差 0):同一組 60 列,rowHeight="hug"、每一列單行。
+// 修前有分隔線的自動列 = x + 1,掛上、量過的列各多 1px → 捲動總高 = 60 × 56 + 掛上的列數(約 6–8);抹平後 = 60 × 56。
+{
+  await loadStory(firstLineUrl({ size: 'md', hug: true, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 60, standardRowHeight: 56, maxHeight: 300 }), '[data-first-line-fixture] [role="row"][data-row-index]')
+  const m = await measureStandardRows()
+  record('I50', `虛擬捲動估計值 = 實際列高(跟內容長、單行列):捲動總高 = 60 × 56(實際掛上 ${m.rowCount} 列)`, m.rowCount > 0 && m.rowCount < 60 && m.scrollH != null && Math.abs(m.scrollH - 60 * 56) <= 0.5,
+    m.rowCount >= 60 ? `60 列全掛上了(沒有虛擬捲動,量不到估計值;儀器失效)` : `捲動總高 ${m.scrollH},應 ${60 * 56}`)
+}
+// I50 自組列(2026-12-04,BL-168 (1) 性質 ⑤:產品照 dataTableStandardRowHeight 自組的列與資料列等高,差 0)。
+// 夾具 composedRow 在表格下面放一列,高 = dataTableStandardRowHeight(size, standardRowHeight)(寫法照 data-table.tsx 該函式註解的「+ 新增」列);
+// 每一列資料列(含有分隔線的列)都要等於它。修前跟內容長的表有分隔線的列 = x + 1 → 紅;固定列高的表兩邊本來就相等(對照)。
+for (const c of [
+  { size: 'md', hug: true }, { size: 'md', hug: true, standardRowHeight: 56 }, { size: 'lg', hug: true, density: 'lg' },
+  { size: 'sm', hug: true, standardRowHeight: 48, density: 'lg' }, { size: 'md', hug: false }, { size: 'md', hug: false, standardRowHeight: 56 },
+]) {
+  await loadStory(firstLineUrl({ ...c, cols: ['t_string', 'c_span'], rows: 'single', rowCount: 3, composedRow: true }), '[data-first-line-composed-row]')
+  const m = await page.evaluate(() => {
+    const root = document.querySelector('[data-first-line-fixture]')
+    const composed = root.querySelector('[data-first-line-composed-row]')?.getBoundingClientRect().height ?? null
+    const rows = [...root.querySelectorAll('[role="row"][data-row-index]')].map((r) => Math.round(r.getBoundingClientRect().height * 100) / 100)
+    return { composed, rows }
+  })
+  const label = `${c.size}${c.hug ? '' : '(合成前的固定表)'}${c.standardRowHeight ? ` x=${c.standardRowHeight}` : ''}${c.density === 'lg' ? ' 寬鬆密度' : ''}`
+  const wrong = m.composed == null ? [] : m.rows.filter((h) => Math.abs(h - m.composed) > 0.5)
+  record('I50', `${label}:產品自組的列(dataTableStandardRowHeight)= 每一列資料列(差 0,分隔線含在裡面;量到 ${m.rows.length} 列)`,
+    m.composed != null && m.rows.length > 0 && wrong.length === 0,
+    m.composed == null ? '找不到自組列(夾具沒有 composedRow;儀器失效)' : `自組 ${m.composed},資料列 ${m.rows.join(' / ')}`)
 }
 // I50 估計值讀的是探針的計算後長度,不是畫面上的盒(Dialog / Popover 進場縮放時畫面上的盒是縮過的;2026-12-01 驗證實量 3223 ≠ 3360)
 {
@@ -1371,9 +1436,13 @@ for (const [label, cfg, outerX, innerX] of [
   record('I50', `${label}:內層內距 = (${innerX} − 一行字高 ${m.inner.lineH}) ÷ 2 − 框寬`, m.inner.padTop != null && Math.abs(m.inner.padTop - wantPad) <= 0.5, `內層內距 ${m.inner.padTop},應 ${wantPad}`)
 }
 // I50 拖曳影子:傳了 x 的表,拖曳影子(在根元素外的 DragOverlay)列高 = 被拖那一列(2026-12-01 驗證實量 x=56 固定 56 → 影子 40、自動 57 → 41)
+// 2026-12-04 BL-170 加 sm / lg 沒傳 x 的自動行高表各一組:影子外殼一律帶 data-table-size(修前只有傳了 x 的帶 → sm 影子 41 對 33、lg 41 對 49;
+// md 剛好相同,所以只加 sm / lg)。
 for (const [label, cfg] of [
-  ['拖曳影子(固定列高 x=56)', { size: 'md', hug: false, drag: true, standardRowHeight: 56, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
+  ['拖曳影子(合成前的固定表 x=56)', { size: 'md', hug: false, drag: true, standardRowHeight: 56, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
   ['拖曳影子(自動行高 x=56)', { size: 'md', hug: true, drag: true, standardRowHeight: 56, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
+  ['拖曳影子(自動行高 sm、沒傳 x)', { size: 'sm', hug: true, drag: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
+  ['拖曳影子(自動行高 lg、沒傳 x)', { size: 'lg', hug: true, drag: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 3 }],
 ]) {
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
   let g = null
@@ -1408,12 +1477,13 @@ for (const [label, cfg, middle] of [['整列置中', { ...MIDDLE_CFG, verticalAl
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
   const m = await measureStandardRows()
   const offCenter = m.rows.flatMap((row) => {
-    const center = (Math.max(...row.heights) - row.bb) / 2
+    // 列中線 = 列高 ÷ 2:BL-168 (1) 起分隔線含在列高裡(下內距少 1px,內容的位置不變);修前是 (列高 − 分隔線) ÷ 2,兩者指同一條線
+    const center = Math.max(...row.heights) / 2
     return row.blocks.filter((b) => Math.abs(b.mid - center) > 0.5).map((b) => `r${row.idx} ${b.col} ${b.what} ${(b.mid - center).toFixed(2)}`)
   })
   const blocks = m.rows.reduce((n, row) => n + row.blocks.length, 0)
   const kinds = new Set(m.rows.flatMap((row) => row.blocks.map((b) => b.what)))
-  const grown = m.rows.some((row) => Math.max(...row.heights) - row.bb > m.xPx + 4)
+  const grown = m.rows.some((row) => Math.max(...row.heights) > m.xPx + 4)
   if (middle) {
     record('I51', `${label}:各格內容 / 選取 / 列操作 / 展開箭頭中線 = 列中線(±0.5;量到 ${blocks} 處)`, blocks > 0 && ['內容', '選取', '列操作', '展開箭頭'].every((k) => kinds.has(k)) && offCenter.length === 0,
       blocks === 0 ? '一處都沒量到' : `${[...kinds].join('/')};偏離:${offCenter.slice(0, 10).join(' | ')}`)
@@ -1477,12 +1547,11 @@ for (const [label, cfg] of [
   const differs = [...kt].some(([k, v]) => km.has(k) && Math.abs(km.get(k) - v) > 0.5)
   record('I51', `不寫 = 自動|${label}:儀器對照 —— 明寫 top 與明寫 middle 量得出差別`, differs, '明寫 top 與 middle 每一塊都一樣 —— 這組量不出對齊差別')
 }
-// I52 擋下的三種表不寫 verticalAlign = 明寫 "top"(每一格第一行中線、列高相同);開發時警告(明寫 middle 才警告、自動被擋不警告)
+// I52 擋下的兩種表不寫 verticalAlign = 明寫 "top"(每一格第一行中線、列高相同);開發時警告(明寫 middle 才警告、自動被擋不警告)
 // 在正式建置裡被編譯掉、瀏覽器量不到 —— 警不警告由下方三態判定表的「警告」欄守,這裡不宣稱量了警告
 for (const [label, cfg] of [
   ['有可編輯欄', { size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true }],
   ['有換行欄', { size: 'md', hug: true, cols: ['c_span', 't_wrap'], rows: 'mixed', rowCount: 3 }],
-  ['傳了 cellErrors', { size: 'md', hug: true, cols: ['c_span', 'f_assignee', 't_currency'], rows: 'single', rowCount: 4, errors: true }],
 ]) {
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
   const auto = await measureStandardRows()
@@ -1491,71 +1560,152 @@ for (const [label, cfg] of [
   const fk = (m) => new Map(m.rows.flatMap((row) => row.first.map((k) => [`r${row.idx} ${k.col}`, k.mid])))
   const fa = fk(auto); const ft = fk(top)
   const ha = rowHeights(auto); const ht = rowHeights(top)
-  const grown = auto.rows.some((row) => Math.max(...row.heights) - row.bb > auto.xPx + 4)
+  const grown = auto.rows.some((row) => Math.max(...row.heights) > auto.xPx + 4)
   const diff = [...ft].filter(([k, v]) => !fa.has(k) || Math.abs(fa.get(k) - v) > 0.5).map(([k, v]) => `${k} top ${v} / 不寫 ${fa.get(k)}`)
     .concat([...ht].filter(([i, h]) => !ha.has(i) || Math.abs(ha.get(i) - h) > 0.5).map(([i, h]) => `r${i} 列高 top ${h} / 不寫 ${ha.get(i)}`))
   const probeBad = lineProbeProblem(auto) || lineProbeProblem(top)
   record('I52', `${label} + 不寫 verticalAlign:= 明寫 top(量到 ${ft.size} 處)`, !probeBad && ft.size > 0 && grown && diff.length === 0,
     probeBad || (!grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出靠上與否;儀器失效)' : diff.slice(0, 8).join(' | ') || `處數 ${ft.size} / ${fa.size}`))
 }
-// I52 擋下的三種表:寫 middle → 照第一行規則(每一格第一行中線 = 標準列高 ÷ 2)
+// I52 擋下的兩種表:寫 middle → 照第一行規則(每一格第一行中線 = 標準列高 ÷ 2)
 for (const [label, cfg] of [
   ['有可編輯欄', { size: 'md', hug: true, cols: ['t_string', 'c_span', 'f_assignee'], rows: 'single', rowCount: 3, editable: true, inlineEdit: true, verticalAlign: 'middle' }, '可編輯欄'],
   ['有換行欄', { size: 'md', hug: true, cols: ['c_span', 't_wrap'], rows: 'mixed', rowCount: 3, verticalAlign: 'middle' }, '換行欄'],
-  ['傳了 cellErrors', { size: 'md', hug: true, cols: ['c_span', 'f_assignee', 't_currency'], rows: 'single', rowCount: 4, errors: true, verticalAlign: 'middle' }, 'cellErrors'],
 ]) {
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
   const m = await measureStandardRows()
   const off = m.rows.flatMap((row) => row.first.filter((k) => Math.abs(k.mid - m.xPx / 2) > 0.5).map((k) => `r${row.idx} ${k.col} ${(k.mid - m.xPx / 2).toFixed(2)}`))
   const marks = m.rows.reduce((n, row) => n + row.first.length, 0)
-  const grown = m.rows.some((row) => Math.max(...row.heights) - row.bb > m.xPx + 4)
+  const grown = m.rows.some((row) => Math.max(...row.heights) > m.xPx + 4)
   const probeBad = lineProbeProblem(m)
   const worst = Math.max(0, ...m.rows.flatMap((row) => row.first.map((k) => Math.abs(k.mid - m.xPx / 2))))
   record('I52', `${label} + verticalAlign="middle":退回第一行規則(每一格第一行中線 = ${m.xPx} ÷ 2;量到 ${marks} 處;最大差 ${worst.toFixed(2)};${fontOffsetNote(m)})`, !probeBad && marks > 0 && grown && off.length === 0,
     probeBad || (!grown ? '沒有比標準列高高的列(兩種對齊畫起來一樣,分不出退回與否;儀器失效)' : off.slice(0, 10).join(' | ')))
 }
-// I52 判定表:lib/vertical-align.ts 的 middleAlignBlockedBy(真的那支)—— 期望值是手寫的規則,不是抄輸出;四個突變每個至少被一格抓到
+// I52 逐列(BL-168 (8);user 2026-12-04「錯誤訊息的對齊要回到逐列」):置中的表執行期加一列錯誤(__tblPatch,PRD-002 的金額格),
+// sm / md / lg 逐檔、三區(左釘選 / 中 / 列尾操作)一起量 ——
+//   ① 錯誤列每一格第一行中線 = x ÷ 2,三區同高;② 沒錯的列(單行表、多行表各一張)在別列出現錯誤前後逐像素相同(第一行中線、內容塊中線、列高;±0.05);
+//   ③ 錯誤訊息從一行變兩行,錯誤列其他格的第一行中線不動。判定是純函式 perRowErrorVerdict,回傳不成立的條號。
+//   對照組:同一張多行表改成整張表靠上(明寫 top)→ 必紅且指名 ②;「錯誤列照樣置中」要改程式,在建置複本注入跑(①③ 指名)。
+//   BL-168 (9) 同一套量法量產品宣告(getRowHasExtraContent):那一列 ①、其他列 ②;對照組 = 長出內容卻沒宣告(無視訊號)必紅且指名 ①。
+const PER_ROW_ERR = { cell: 'PRD-002:t_currency', col: 't_currency', idx: 1 }
+const perRowErrorVerdict = (m0, m1, m2) => {
+  const bad = []
+  const near = (a, b, tol) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol
+  const byIdx = (m, i) => m.rows.find((r) => r.idx === i)
+  const e1 = byIdx(m1, PER_ROW_ERR.idx); const e2 = byIdx(m2, PER_ROW_ERR.idx)
+  if (!e1 || !e2 || !e1.first.length) return ['儀器失效:量不到錯誤列']
+  for (const k of e1.first) if (!near(k.mid, m1.xPx / 2, 0.5)) bad.push(`① r${PER_ROW_ERR.idx} ${k.col} 第一行中線 ${k.mid} ≠ ${m1.xPx / 2}`)
+  if (Math.max(...e1.heights) - Math.min(...e1.heights) > 0.5) bad.push(`① r${PER_ROW_ERR.idx} 三區不同高 ${e1.heights.join('/')}`)
+  let compared = 0
+  for (const r0 of m0.rows) {
+    if (r0.idx === PER_ROW_ERR.idx) continue
+    const r1 = byIdx(m1, r0.idx)
+    if (!r1) { bad.push(`② r${r0.idx} 加錯誤後量不到`); continue }
+    r0.heights.forEach((h, i) => { compared++; if (!near(h, r1.heights[i], 0.05)) bad.push(`② r${r0.idx} 列高 ${h} → ${r1.heights[i]}`) })
+    for (const k of r0.first) { compared++; const k1 = r1.first.find((x) => x.col === k.col); if (!k1 || !near(k.mid, k1.mid, 0.05)) bad.push(`② r${r0.idx} ${k.col} 第一行中線 ${k.mid} → ${k1?.mid}`) }
+    for (const b of r0.blocks) { compared++; const b1 = r1.blocks.find((x) => x.col === b.col && x.what === b.what); if (!b1 || !near(b.mid, b1.mid, 0.05)) bad.push(`② r${r0.idx} ${b.col} ${b.what} 中線 ${b.mid} → ${b1?.mid}`) }
+  }
+  if (compared === 0) bad.push('儀器失效:沒有沒錯的列可比')
+  for (const k of e1.first) {
+    if (k.col === PER_ROW_ERR.col) continue
+    const k2 = e2.first.find((x) => x.col === k.col)
+    if (!k2 || !near(k.mid, k2.mid, 0.05)) bad.push(`③ r${PER_ROW_ERR.idx} ${k.col} 訊息變兩行後第一行中線 ${k.mid} → ${k2?.mid}`)
+  }
+  return bad
+}
+{
+  const patch = async (p) => { await page.evaluate((p) => window.__tblPatch(p), p); await settleAfterInteraction(page); await settleAfterInteraction(page) }
+  const alerts = () => page.evaluate((id) => document.querySelectorAll(`[data-first-line-fixture] [data-cell-id="${id}"] li, [data-first-line-fixture] [data-cell-id="${id}"] [role="alert"]`).length, PER_ROW_ERR.cell)
+  const run = async (cfg) => {
+    await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
+    if (!(await page.evaluate(() => typeof window.__tblPatch === 'function'))) return { instrument: '夾具沒有 __tblPatch' }
+    const m0 = await measureStandardRows()
+    await patch({ errorMap: { [PER_ROW_ERR.cell]: '金額必填' } })
+    const n1 = await alerts(); const m1 = await measureStandardRows()
+    await patch({ errorMap: { [PER_ROW_ERR.cell]: ['金額必填', '金額需大於 0'] } })
+    const n2 = await alerts(); const m2 = await measureStandardRows()
+    const probeBad = lineProbeProblem(m0) || lineProbeProblem(m1) || lineProbeProblem(m2)
+    const instrument = probeBad || (n1 === 0 ? '加錯誤後畫面上沒有錯誤訊息' : n2 <= n1 ? `訊息沒有變兩行(${n1} → ${n2})` : '')
+    return { instrument, m0, m1, m2 }
+  }
+  // 產品條件內容(BL-168 (9)):同一列(PRD-002)的 c_span 格執行期多一行產品自己的提示;declared = 有沒有用 getRowHasExtraContent 宣告
+  const hints = () => page.evaluate(() => document.querySelectorAll('[data-first-line-fixture] [data-extra-hint]').length)
+  const runExtra = async (cfg, declared) => {
+    await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
+    if (!(await page.evaluate(() => typeof window.__tblPatch === 'function'))) return { instrument: '夾具沒有 __tblPatch' }
+    const m0 = await measureStandardRows()
+    await patch({ extraRows: [PER_ROW_ERR.cell.split(':')[0]], extraDeclared: declared })
+    const n1 = await hints(); const m1 = await measureStandardRows()
+    const probeBad = lineProbeProblem(m0) || lineProbeProblem(m1)
+    const grew = m1.rows.find((r) => r.idx === PER_ROW_ERR.idx)?.heights.some((h) => h > m1.xPx + 4)
+    const instrument = probeBad || (n1 !== 1 ? `畫面上的產品提示 ${n1} 則(要 1 則)` : !grew ? '那一列沒有長高(分不出靠上與置中)' : '')
+    return { instrument, m0, m1 }
+  }
+  for (const size of ['sm', 'md', 'lg']) {
+    // 多行表用公開第一行寫法的兩行格(f_assignee = DataTableCellContent + ItemPrefix):第一行規則只保證公開寫法的第一行在 x ÷ 2;
+    // 沒包 DataTableCellContent 的自訂兩行塊(c_twoline)在靠上的列本來就從第一行盒頂開始(md 19 / 20,任何靠上的表都一樣),不拿它驗 ①
+    for (const [kind, cols] of [['單行表', ['c_span', 't_currency']], ['多行表(公開寫法的兩行格)', ['c_span', 't_currency', 'f_assignee']]]) {
+      const cfg = { size, hug: true, cols, rows: 'single', rowCount: 4, pinLeft: ['c_span'], actions: 1 }
+      const r = await run(cfg)
+      const bad = r.instrument ? [] : perRowErrorVerdict(r.m0, r.m1, r.m2)
+      record('I52', `逐列|${size} ${kind}:置中的表一列出錯 → 只有那一列照第一行規則(①②③)`, !r.instrument && bad.length === 0, r.instrument ? `儀器失效:${r.instrument}` : bad.slice(0, 6).join(' | '))
+      if (kind.startsWith('多行')) {
+        // 對照組:整張表靠上(明寫 top)時同一套量法必紅、指名 ②(沒錯的多行列離開列中線)
+        const t = await run({ ...cfg, verticalAlign: 'top' })
+        const tBad = t.instrument ? [] : perRowErrorVerdict(r.m0, t.m1, t.m2)
+        record('I52', `逐列對照組|${size} ${kind}:改成整張表靠上 → 判定必紅且指名 ②`, !t.instrument && tBad.some((b) => b.startsWith('②')), t.instrument ? `儀器失效:${t.instrument}` : `得 ${tBad.slice(0, 3).join(' | ') || '0 條(量不出差別)'}`)
+      }
+      // 產品宣告(getRowHasExtraContent):①(那一列每一格第一行中線 = x ÷ 2、三區同高)②(其他列逐像素不動);沒有第二次變化,③ 不適用(m2 = m1)
+      const x = await runExtra(cfg, true)
+      const xBad = x.instrument ? [] : perRowErrorVerdict(x.m0, x.m1, x.m1)
+      record('I52', `逐列|${size} ${kind}:置中的表一列宣告產品額外內容(getRowHasExtraContent)→ 只有那一列照第一行規則(①②)`, !x.instrument && xBad.length === 0, x.instrument ? `儀器失效:${x.instrument}` : xBad.slice(0, 6).join(' | '))
+      // 對照組:長出同樣的內容卻沒宣告(= 表格無視訊號時的畫面;規格邊角 ④)→ 判定必紅且指名 ①
+      const u = await runExtra(cfg, false)
+      const uBad = u.instrument ? [] : perRowErrorVerdict(u.m0, u.m1, u.m1)
+      record('I52', `逐列對照組|${size} ${kind}:長出內容卻沒宣告(無視訊號)→ 判定必紅且指名 ①`, !u.instrument && uBad.some((b) => b.startsWith('①')), u.instrument ? `儀器失效:${u.instrument}` : `得 ${uBad.slice(0, 3).join(' | ') || '0 條(量不出差別)'}`)
+    }
+  }
+}
+// I52 判定表:lib/vertical-align.ts 的 middleAlignBlockedBy(真的那支)—— 期望值是手寫的規則,不是抄輸出;每個突變至少被一格抓到
+// BL-168 (8)(user 2026-12-04「錯誤訊息的對齊要回到逐列」):cellErrors 不是表層擋因;判定表照樣餵「傳了 cellErrors」這一欄
+// (真的那支不讀它),好讓「把 cellErrors 加回表層擋因」這個突變有格子可以抓。逐列決議另一張表(resolveRowVerticalAlign)。
 {
   const C = (meta) => ({ meta })
   const ROWS = (fn) => fn // 只當標記:editable 可以是「依列判斷」的函式
-  // title 欄有沒有給開啟目標:規格(data-table.spec.md「可開啟的文字欄」)= 有 meta.onRowOpen 或 meta.getRowHref 函式。真的那支在 lib/navigate-valued.ts
-  // (它 import TSX 元件,Node 載不進來)—— 這裡用照規格手寫的替身,真的那支由下方原始碼規則式與 I51 成員表那組的 t_title 欄(瀏覽器)守
-  const titleOpens = (meta) => typeof meta?.onRowOpen === 'function' || typeof meta?.getRowHref === 'function'
-  const noop = () => {}
-  // [名稱, 欄, autoRowHeight, spreadsheetMode, hasCellErrors, 期望]
+  // 換不換行逐欄決定(2026-12-04 BL-168 (2)):只有欄定義寫了 meta.wrap: true 的欄算換行欄;沒標的文字欄 / 可開啟文字欄單行截斷
+  // [名稱, 欄, spreadsheetMode, 傳了 cellErrors, 期望]
   const CASES = [
-    ['自訂格 + 數字 + 人員,沒有可編輯 / 換行 / 錯誤 → 可以置中', [C(undefined), C({ type: 'number' }), C({ type: 'person' })], true, false, false, null],
-    ['meta.editable: true → editable', [C({ type: 'number', editable: true })], true, false, false, 'editable'],
-    ['meta.editable 是依列判斷的函式 → editable(不逐列呼叫)', [C({ type: 'number', editable: ROWS(() => false) })], true, false, false, 'editable'],
-    ['meta.editable: false → 不算可編輯', [C({ type: 'number', editable: false })], true, false, false, null],
-    ['試算表模式 → editable(就算沒有可編輯欄)', [C({ type: 'number' })], true, true, false, 'editable'],
-    ['meta.wrap: true → wrap', [C({ type: 'multiSelect', wrap: true })], true, false, false, 'wrap'],
-    ['自動行高下的文字欄 → wrap(StringCell 畫成會換行的 Textarea)', [C({ type: 'string' })], true, false, false, 'wrap'],
-    ['自動行高下、沒給開啟目標的可開啟文字欄 → wrap(畫成文字格)', [C({ type: 'title' })], true, false, false, 'wrap'],
-    ['可開啟文字欄給了 onRowOpen → 不算換行(單行截斷的按鈕)', [C({ type: 'title', onRowOpen: noop })], true, false, false, null],
-    ['可開啟文字欄只給 getRowHref → 不算換行(單行截斷的連結)', [C({ type: 'title', getRowHref: noop })], true, false, false, null],
-    ['固定列高的文字欄 → 不算換行(固定列高不換行)', [C({ type: 'string' })], false, false, false, null],
-    ['傳了 cellErrors(就算此刻沒有錯誤)→ cellErrors', [C({ type: 'number' })], true, false, true, 'cellErrors'],
-    ['可編輯 + 換行 + 錯誤 → 先報 editable', [C({ type: 'string', editable: true })], true, false, true, 'editable'],
-    ['換行 + 錯誤 → 先報 wrap', [C({ type: 'number', wrap: true })], true, false, true, 'wrap'],
+    ['自訂格 + 數字 + 人員,沒有可編輯 / 換行 → 可以置中', [C(undefined), C({ type: 'number' }), C({ type: 'person' })], false, false, null],
+    ['meta.editable: true → editable', [C({ type: 'number', editable: true })], false, false, 'editable'],
+    ['meta.editable 是依列判斷的函式 → editable(不逐列呼叫)', [C({ type: 'number', editable: ROWS(() => false) })], false, false, 'editable'],
+    ['meta.editable: false → 不算可編輯', [C({ type: 'number', editable: false })], false, false, null],
+    ['試算表模式 → editable(就算沒有可編輯欄)', [C({ type: 'number' })], true, false, 'editable'],
+    ['meta.wrap: true → wrap', [C({ type: 'multiSelect', wrap: true })], false, false, 'wrap'],
+    ['文字欄標了 wrap: true → wrap', [C({ type: 'string', wrap: true })], false, false, 'wrap'],
+    ['文字欄沒標 wrap → 不算換行(單行截斷)', [C({ type: 'string' })], false, false, null],
+    ['沒給開啟目標的可開啟文字欄、沒標 wrap → 不算換行(單行截斷)', [C({ type: 'title' })], false, false, null],
+    ['meta.wrap: false → 不算換行', [C({ type: 'string', wrap: false })], false, false, null],
+    ['傳了 cellErrors、沒有可編輯 / 換行 → 仍可以置中(錯誤只讓出錯那一列靠上)', [C({ type: 'number' })], false, true, null],
+    ['可編輯 + 換行 + 錯誤 → 先報 editable', [C({ type: 'string', editable: true, wrap: true })], false, true, 'editable'],
+    ['換行 + 錯誤 → wrap', [C({ type: 'number', wrap: true })], false, true, 'wrap'],
   ]
-  const judge = (impl, [, cols, autoRowHeight, spreadsheetMode, hasCellErrors, want]) => {
+  const judge = (impl, [, cols, spreadsheetMode, hasCellErrors, want]) => {
     let got
-    try { got = impl(cols, { autoRowHeight, spreadsheetMode, hasCellErrors, titleColumnHasOpenTarget: titleOpens }) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } }
+    try { got = impl(cols, { spreadsheetMode, hasCellErrors }) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } }
     return { ok: got === want, got: String(got) }
   }
-  for (const c of CASES) { const v = judge(middleAlignBlockedBy, c); record('I52', `判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${c[5]}`) }
+  for (const c of CASES) { const v = judge(middleAlignBlockedBy, c); record('I52', `判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${c[4]}`) }
   // 判定表多一欄:警告字句(lib/vertical-align.ts middleAlignWarning)寫出原因與退回的規則 —— 期望的關鍵字是手寫的,不是抄輸出
   const WARN = [
     ['editable', ['verticalAlign="middle" 不適用', '可編輯欄', 'meta.editable', 'spreadsheetMode', '第一行規則']],
-    ['wrap', ['verticalAlign="middle" 不適用', '換行欄', 'meta.wrap', '文字欄', 'onRowOpen', 'getRowHref', '第一行規則']],
-    ['cellErrors', ['verticalAlign="middle" 不適用', 'cellErrors', '第一行規則']],
+    ['wrap', ['verticalAlign="middle" 不適用', '換行欄', 'meta.wrap', '第一行規則']],
   ]
   const judgeWarn = (impl, [block, words]) => { const t = impl(block); return { ok: typeof t === 'string' && t.startsWith('[DataTable]') && words.every((w) => t.includes(w)), got: t } }
   for (const w of WARN) { const v = judgeWarn(middleAlignWarning, w); record('I52', `判定表|警告字句(${w[0]})寫出原因與退回的規則`, v.ok, `得「${v.got}」`) }
   const WARN_MUTANTS = [
     ['警告不寫原因', () => '[DataTable] verticalAlign="middle" 不適用,照第一行規則靠上畫'],
-    ['換行欄的原因漏寫可開啟文字欄', (b) => middleAlignWarning(b).replace(/ \/ 沒給[^)]*/, '')],
+    ['換行欄的原因漏寫 meta.wrap', (b) => middleAlignWarning(b).replace('(meta.wrap)', '')],
   ]
   for (const [name, impl] of WARN_MUTANTS) {
     const caught = WARN.filter((w) => !judgeWarn(impl, w).ok).length
@@ -1564,17 +1714,42 @@ for (const [label, cfg] of [
   const MUTANTS = [
     ['看 inlineEdit 不看 meta.editable(可編輯欄放行)', (cols, o) => middleAlignBlockedBy(cols.map((c) => ({ meta: { ...c.meta, editable: undefined } })), o)],
     ['試算表模式放行', (cols, o) => middleAlignBlockedBy(cols, { ...o, spreadsheetMode: false })],
-    ['只看 meta.wrap(自動行高的文字欄放行)', (cols, o) => middleAlignBlockedBy(cols, { ...o, autoRowHeight: false })],
-    ['cellErrors 放行', (cols, o) => middleAlignBlockedBy(cols, { ...o, hasCellErrors: false })],
-    ['title 欄一律算換行(不看開啟目標)', (cols, o) => middleAlignBlockedBy(cols, { ...o, titleColumnHasOpenTarget: () => false })],
+    ['換行欄放行(不看 meta.wrap)', (cols, o) => middleAlignBlockedBy(cols.map((c) => ({ meta: { ...c.meta, wrap: undefined } })), o)],
+    ['文字欄一律算換行(舊規則:跟內容長的表不看 meta.wrap)', (cols, o) => middleAlignBlockedBy(cols.map((c) => (['string', 'title'].includes(c.meta?.type) ? { meta: { ...c.meta, wrap: true } } : c)), o)],
+    ['wrap 只要有寫就算(wrap: false 也擋)', (cols, o) => middleAlignBlockedBy(cols.map((c) => (c.meta && 'wrap' in c.meta ? { meta: { ...c.meta, wrap: true } } : c)), o)],
+    ['把 cellErrors 加回表層擋因(0.1.0-beta.160 第一版)', (cols, o) => middleAlignBlockedBy(cols, o) ?? (o.hasCellErrors ? 'cellErrors' : null)],
   ]
   for (const [name, impl] of MUTANTS) {
     const caught = CASES.filter((c) => !judge(impl, c).ok).length
     record('I52', `判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
   }
-  // 三態判定表(lib/vertical-align.ts resolveVerticalAlign,真的那支):要求值(不寫 / top / middle)× 擋因(沒有 / 三種)= 12 格,期望值手寫
+  // 逐列判定表(lib/vertical-align.ts resolveRowVerticalAlign,真的那支):整張表的對齊 × 這一列此刻有沒有格子錯誤 × 產品有沒有宣告額外內容
+  // (getRowHasExtraContent;BL-168 (9))= 8 格,期望值手寫:置中的表裡任一訊號為真 → 這一列靠上;靠上的表兩個訊號都沒作用
+  const ROW_CASES = [
+    ['置中的表 × 有錯 × 沒宣告 → 這一列靠上(第一行規則)', 'middle', true, false, 'top'],
+    ['置中的表 × 沒錯 × 沒宣告 → 照表置中', 'middle', false, false, 'middle'],
+    ['置中的表 × 沒錯 × 宣告有額外內容 → 這一列靠上', 'middle', false, true, 'top'],
+    ['置中的表 × 有錯 × 宣告有額外內容 → 這一列靠上(兩者同時)', 'middle', true, true, 'top'],
+    ['靠上的表 × 有錯 × 沒宣告 → 靠上(沒作用)', 'top', true, false, 'top'],
+    ['靠上的表 × 沒錯 × 宣告有額外內容 → 靠上(沒作用)', 'top', false, true, 'top'],
+    ['靠上的表 × 有錯 × 宣告有額外內容 → 靠上', 'top', true, true, 'top'],
+    ['靠上的表 × 沒錯 × 沒宣告 → 靠上', 'top', false, false, 'top'],
+  ]
+  const judgeRow = (impl, [, table, err, extra, want]) => { let got; try { got = impl(table, { cellError: err, extraContent: extra }) } catch (error) { return { ok: false, got: `丟例外 ${error.message}` } } return { ok: got === want, got: String(got) } }
+  for (const c of ROW_CASES) { const v = judgeRow(resolveRowVerticalAlign, c); record('I52', `逐列判定表|${c[0]}`, v.ok, `得 ${v.got},期望 ${c[4]}`) }
+  const ROW_MUTANTS = [
+    ['無視列錯誤', (table, r) => resolveRowVerticalAlign(table, { ...r, cellError: false })],
+    ['無視產品訊號', (table, r) => resolveRowVerticalAlign(table, { ...r, extraContent: false })],
+    ['兩個訊號都要為真才靠上', (table, r) => (table === 'middle' && !(r.cellError && r.extraContent) ? 'middle' : 'top')],
+    ['有錯的列反而置中', (table, r) => (r.cellError ? 'middle' : table)],
+  ]
+  for (const [name, impl] of ROW_MUTANTS) {
+    const caught = ROW_CASES.filter((c) => !judgeRow(impl, c).ok).length
+    record('I52', `逐列判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
+  }
+  // 三態判定表(lib/vertical-align.ts resolveVerticalAlign,真的那支):要求值(不寫 / top / middle)× 擋因(沒有 / 兩種)= 9 格,期望值手寫
   const RV = [undefined, 'top', 'middle']
-  const BLOCKS = [null, 'editable', 'wrap', 'cellErrors']
+  const BLOCKS = [null, 'editable', 'wrap']
   const wantRV = (req, block) => req === 'top' ? { middle: false, warn: false }
     : block === null ? { middle: true, warn: false }
     : { middle: false, warn: req === 'middle' }
@@ -1594,29 +1769,216 @@ for (const [label, cfg] of [
     const caught = rvCases.filter((c) => !judgeRV(impl, c).ok).length
     record('I52', `三態判定表對照組|突變「${name}」被抓到 ${caught} 格(必須 ≥ 1)`, caught >= 1)
   }
-  // 呼叫端:data-table.tsx 真的拿這支決定 middleAligned(傳 autoRowHeight / spreadsheetMode / cellErrors 有沒有傳),而且不另寫一份判斷
+  // 呼叫端:data-table.tsx 真的拿這幾支決定對齊(表層只傳 spreadsheetMode,不看 cellErrors;0.1.0-beta.160 列高合成一套後每一張表都適用),
+  // 每一列 / 每一格 / 浮層編輯器的對齊都讀 rowVerticalAlign(row) = resolveRowVerticalAlign(整張表的對齊, { 這一列的格子錯誤, 產品宣告的額外內容 }),
+  // data-table.tsx 只在那裡呼叫一次,不另寫一份判斷(BL-168 (8)(9))
+  //(其他地方直接讀整張表的 middleAligned 由 audit-data-table-row-mode-ssot.mjs 逐行攔)
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /middleAlignBlockedBy\(columns, \{ autoRowHeight, spreadsheetMode, hasCellErrors: cellErrors !== undefined, titleColumnHasOpenTarget \}\)/.test(t)
-    && /import \{[^}]*\btitleColumnHasOpenTarget\b[^}]*\} from '\.\/lib\/navigate-valued'/.test(t)
+  const holds = (t) => /middleAlignBlockedBy\(columns, \{ spreadsheetMode \}\)/.test(t)
     && /const verticalAlignResolved = resolveVerticalAlign\(verticalAlign, middleBlockedBy\)/.test(t)
-    && /const middleAligned = autoRowHeight && verticalAlignResolved\.middle/.test(t)
-    && /const warnMiddleBlocked = autoRowHeight && verticalAlignResolved\.warn/.test(t)
+    && /const middleAligned = verticalAlignResolved\.middle\b/.test(t)
+    && /const warnMiddleBlocked = verticalAlignResolved\.warn\b/.test(t)
     && /if \(process\.env\.NODE_ENV === 'production' \|\| !warnMiddleBlocked \|\| middleBlockedBy === null\) return\s*console\.warn\(middleAlignWarning\(middleBlockedBy\)\)/.test(t)
-  record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { …, titleColumnHasOpenTarget }) + resolveVerticalAlign 決定 middleAligned 與警不警告(只在 warn 為真時印)、警告用 middleAlignWarning', holds(src))
+    && /const rowVerticalAlign = \(row: [^)]*\): 'top' \| 'middle' => resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', \{\s*cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(\(c\) => \{\s*const e = cellErrors\[`\$\{row\.id\}:\$\{c\.column\.id\}`\]\s*return e != null && \(!Array\.isArray\(e\) \|\| e\.length > 0\)\s*\}\),\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*\}\)/.test(t)
+    && (t.match(/resolveRowVerticalAlign\(/g) ?? []).length === 1
+    && /const rowMiddle = rowVerticalAlign\(row\) === 'middle'/.test(t)
+    && /cellEl\(cell, isLastInRegion\(ci, arr\.length, isRight\), rowMiddle\)/.test(t)
+    && /rowVerticalAlign\(row\) === 'middle' \? 'items-center' : 'items-start'/.test(t)
+  record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { spreadsheetMode }) + resolveVerticalAlign 決定整張表的對齊與警不警告(只在 warn 為真時印)、警告用 middleAlignWarning;列 / 格(rowMiddle 傳進 cellEl)/ 浮層編輯器都讀 rowVerticalAlign(row),它是唯一呼叫 resolveRowVerticalAlign(…, { cellError, extraContent: getRowHasExtraContent?.(row.original) === true }) 的地方', holds(src))
+  const brokenRow = src.replace('    cellError: cellErrors != null && row.getVisibleCells().some((c) => {', '    cellError: false && row.getVisibleCells().some((c) => {')
+  record('I52', '呼叫端對照組|列的對齊無視這一列的錯誤後規則式必須不成立', brokenRow !== src && !holds(brokenRow), brokenRow === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  const brokenSignal = src.replace('    extraContent: getRowHasExtraContent?.(row.original) === true,', '    extraContent: false,')
+  record('I52', '呼叫端對照組|列的對齊無視產品訊號(getRowHasExtraContent)後規則式必須不成立', brokenSignal !== src && !holds(brokenSignal), brokenSignal === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  const brokenSecond = src.replace("rowVerticalAlign(row) === 'middle' ? 'items-center' : 'items-start'", "resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', { cellError: false, extraContent: false }) === 'middle' ? 'items-center' : 'items-start'")
+  record('I52', '呼叫端對照組|浮層編輯器另寫一份逐列推導後規則式必須不成立', brokenSecond !== src && !holds(brokenSecond), brokenSecond === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  const brokenTable = src.replace('middleAlignBlockedBy(columns, { spreadsheetMode })', 'middleAlignBlockedBy(columns, { spreadsheetMode, hasCellErrors: cellErrors !== undefined })')
+  record('I52', '呼叫端對照組|把 cellErrors 加回表層擋因後規則式必須不成立', brokenTable !== src && !holds(brokenTable), brokenTable === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const broken3 = src.replace('resolveVerticalAlign(verticalAlign, middleBlockedBy)', "resolveVerticalAlign(verticalAlign ?? 'top', middleBlockedBy)")
   record('I52', '呼叫端對照組|預設改回靠上(不寫當 top)後規則式必須不成立', broken3 !== src && !holds(broken3), broken3 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   // 開發時警告在正式建置被編譯掉、瀏覽器量不到(上方檔頭);「自動被擋不警告」由三態判定表的警告欄 + 這條守:警告只在 warnMiddleBlocked 為真時印
   const broken4 = src.replace('|| !warnMiddleBlocked || middleBlockedBy === null', '|| middleBlockedBy === null')
   record('I52', '呼叫端對照組|警告改成只看有沒有擋因(自動被擋也警告)後規則式必須不成立', broken4 !== src && !holds(broken4), broken4 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
-  const broken = src.replace('hasCellErrors: cellErrors !== undefined', 'hasCellErrors: false')
-  record('I52', '呼叫端對照組|改成不看 cellErrors 後規則式必須不成立', broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const broken2 = src.replace('console.warn(middleAlignWarning(middleBlockedBy))', "console.warn('[DataTable] verticalAlign 不適用')")
   record('I52', '呼叫端對照組|警告改成自己寫字句後規則式必須不成立', broken2 !== src && !holds(broken2), broken2 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
-  const nv = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/lib/navigate-valued.ts'), 'utf8')
-  const nvHolds = (t) => /export function titleColumnHasOpenTarget\([\s\S]*?\): boolean \{\s*return typeof meta\?\.onRowOpen === 'function' \|\| typeof meta\?\.getRowHref === 'function'\s*\}/.test(t)
-  record('I52', '呼叫端|lib/navigate-valued.ts titleColumnHasOpenTarget = 有 meta.onRowOpen 或 meta.getRowHref(規格「可開啟的文字欄」)', nvHolds(nv))
-  const nvBroken = nv.replace(" || typeof meta?.getRowHref === 'function'", '')
-  record('I52', '呼叫端對照組|拿掉 getRowHref 後規則式必須不成立', nvBroken !== nv && !nvHolds(nvBroken), nvBroken === nv ? '改壞的替換沒有命中(對照組空轉)' : '')
+}
+
+// ── I57(2026-12-04,BL-168 (10)):「頭像 + 兩行字」的頭像大小跟整張表的對齊(data-table.spec.md「十一之一」)──
+// 規則(user 2026-12-04「甲可以，確保所有這次範疇的表格修正一氣呵成且ssot且在設計上合理有邏輯沒有衝突且沒有漂移」,甲 = 協調者提的這條):
+//   整張表置中 → AVATAR_SIZE.block[尺寸]、頭像中線 = 兩行字整塊中線,置中的列再 = 列中線;整張表靠上 → AVATAR_SIZE.inline[尺寸]、頭像中線 = 第一行中線;
+//   逐列靠上(格子錯誤 / 產品宣告額外內容)的列不換大小;只有一行字 → inline。容差:尺寸 ±0.5、中線 ±1。
+// 三層:(a) 判定表(純函式,瀏覽器那層用同一支)(b) 原始碼:DS 裡每個「頭像 + 兩行字」的 DataTable 格都用公開寫法(DataTableCellContent avatar + description),
+//   所在範例都登記在 I57_STORIES(瀏覽器只量登記的)(c) 瀏覽器:登記的範例 + 第一行夾具 sm / md / lg × 置中(含逐列靠上兩列)/ 靠上;
+//   對照組 = 置中的表裡使用端手寫 24 的那一格(夾具 f_assignee)必被判錯、指名大小與中線。
+// 範圍的實測(2026-12-04,datatable4):有 DataTable 又提到頭像的範例檔裡 68 則非 test-only 範例逐則開過,畫出「頭像 + 兩行字」格子的
+//   只有登記的三則(費時 90 秒,不放進每支 PR;新範例由 (b) 逼著登記)。(b) 的界線:只認 DataTableCellContent 裡的寫法,
+//   不包 DataTableCellContent 的手寫兩行(夾具 c_twoline 那種量測探針)不在範圍。
+const I57_AVATAR = (() => {
+  const m = readFileSync(join(ROOT, 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx'), 'utf8')
+    .match(/inline:\s*\{\s*sm:\s*(\d+),\s*md:\s*(\d+),\s*lg:\s*(\d+)\s*\},\s*block:\s*\{\s*sm:\s*(\d+),\s*md:\s*(\d+),\s*lg:\s*(\d+)\s*\}/)
+  return m ? { inline: { sm: +m[1], md: +m[2], lg: +m[3] }, block: { sm: +m[4], md: +m[5], lg: +m[6] } } : null
+})()
+/** c = { table: 'middle'|'top', rowTop, size, lines, avatarPx, avatarMid, textMid, firstMid, rowMid } → { mode, errs }(量不到的值是 NaN → 判錯) */
+const avatarCellVerdict = (c) => {
+  const mode = c.lines >= 2 && c.table === 'middle' ? 'block' : 'inline'
+  const want = I57_AVATAR?.[mode]?.[c.size]
+  const errs = []
+  if (!(Math.abs(c.avatarPx - want) <= 0.5)) errs.push(`頭像 ${c.avatarPx} ≠ ${mode} ${want}`)
+  if (mode === 'block') {
+    if (!(Math.abs(c.avatarMid - c.textMid) <= 1)) errs.push(`頭像中線 ${c.avatarMid} ≠ 兩行字整塊中線 ${c.textMid}`)
+    if (!c.rowTop && !(Math.abs(c.textMid - c.rowMid) <= 1)) errs.push(`兩行字整塊中線 ${c.textMid} ≠ 列中線 ${c.rowMid}`)
+  } else if (!(Math.abs(c.avatarMid - c.firstMid) <= 1)) errs.push(`頭像中線 ${c.avatarMid} ≠ 第一行中線 ${c.firstMid}`)
+  return { mode, errs }
+}
+{
+  record('I57', '儀器|讀得到 item-anatomy.tsx 的 AVATAR_SIZE 兩組', I57_AVATAR != null, '正規式對不上 AVATAR_SIZE 的寫法(要更新本閘)')
+  const md = { size: 'md', lines: 2, textMid: 27.8, firstMid: 20, rowMid: 27.8, rowTop: false }
+  const TABLE = [
+    ['置中 × 兩行 × 32 對齊兩行字整塊 = 列中線', { ...md, table: 'middle', avatarPx: 32, avatarMid: 27.8 }, 0],
+    ['置中 × 兩行 × 手寫 24 對第一行(大小、中線兩處錯)', { ...md, table: 'middle', avatarPx: 24, avatarMid: 20 }, 2],
+    ['置中 × 兩行 × 32 卻對第一行', { ...md, table: 'middle', avatarPx: 32, avatarMid: 20 }, 1],
+    ['置中 × 逐列靠上的列 × 32 對齊兩行字(不比列中線)', { ...md, table: 'middle', rowTop: true, rowMid: 40.3, avatarPx: 32, avatarMid: 27.8 }, 0],
+    ['置中 × 逐列靠上的列 × 換成 24(逐列靠上不換大小)', { ...md, table: 'middle', rowTop: true, rowMid: 40.3, avatarPx: 24, avatarMid: 20 }, 2],
+    ['置中 × 兩行字整塊不在列中線', { ...md, table: 'middle', avatarPx: 32, avatarMid: 20, textMid: 20 }, 1],
+    ['靠上 × 兩行 × 24 對第一行', { ...md, table: 'top', avatarPx: 24, avatarMid: 20 }, 0],
+    ['靠上 × 兩行 × 32 對齊兩行字', { ...md, table: 'top', avatarPx: 32, avatarMid: 27.8 }, 2],
+    ['置中 × 一行 × 24 對第一行(一行字不受影響)', { ...md, table: 'middle', lines: 1, avatarPx: 24, avatarMid: 27.8, firstMid: 27.8, textMid: 27.8 }, 0],
+    ['置中 × 一行 × 32', { ...md, table: 'middle', lines: 1, avatarPx: 32, avatarMid: 27.8, firstMid: 27.8, textMid: 27.8 }, 1],
+    ['lg 置中 × 兩行 × 40', { ...md, size: 'lg', table: 'middle', avatarPx: 40, avatarMid: 31.8, textMid: 31.8, rowMid: 31.8 }, 0],
+    ['sm 靠上 × 兩行 × 手寫 24(sm 是 20)', { ...md, size: 'sm', table: 'top', avatarPx: 24, avatarMid: 16, firstMid: 16 }, 1],
+    ['量不到(NaN)', { ...md, table: 'middle', avatarPx: NaN, avatarMid: NaN }, 2],
+  ]
+  for (const [name, c, n] of TABLE) {
+    const v = avatarCellVerdict(c)
+    record('I57', `判定表|${name}:${n} 處錯`, v.errs.length === n, `實得 ${v.errs.length}:${v.errs.join(';') || '無'}`)
+  }
+}
+// (b) 原始碼:登記的範例(story id 由 exportName 推得的那一則;table = 整張表的對齊,topRows = 逐列靠上的列序,依範例資料)
+const I57_STORIES = [
+  { exportName: 'RowAutoHeightCustomCells', id: 'design-system-components-datatable-展示--row-auto-height-custom-cells', table: 'top', topRows: [] }, // 有換行欄(Key / 標題)
+  { exportName: 'RowHeightMiddleMembers', id: 'design-system-components-datatable-展示--row-height-middle-members', table: 'middle', topRows: [] }, // 不寫 verticalAlign、沒有擋因
+  // 第 3 / 4 行有格子錯誤(IMPORT_PREVIEW_ERRORS)、第 5 行宣告額外內容(currentRole)→ 列序 1 / 2 / 3 逐列靠上
+  { exportName: 'CellErrorsImportPreview', id: 'design-system-components-datatable-展示--cell-errors-import-preview', table: 'middle', topRows: [1, 2, 3] },
+]
+/** 純函式:[{ rel, text }] → { apiUses, handWritten }(各 { rel, line, owner = 所屬 export, fixtureCol = 夾具的欄 key });下方對照組用合成原文跑同一支 */
+const scanAvatarCellSources = (sources) => {
+  const apiUses = []; const handWritten = []
+  for (const { rel, text: t } of sources) {
+    for (const m of t.matchAll(/<DataTableCellContent\b/g)) {
+      // 一個元素 = 到它的結束標籤為止;結束標籤在下一個開頭之後(自我結束的寫法)就只看到下一個開頭(不跨進別的格)
+      const close = t.indexOf('</DataTableCellContent>', m.index)
+      const next = t.indexOf('<DataTableCellContent', m.index + 1)
+      const end = close >= 0 && (next < 0 || close < next) ? close : next < 0 ? m.index + 400 : next
+      const seg = t.slice(m.index, end)
+      const before = t.slice(0, m.index)
+      const where = { rel, line: before.split('\n').length, owner: [...before.matchAll(/^export const (\w+)/gm)].pop()?.[1] ?? null, fixtureCol: [...before.matchAll(/case '(\w+)'/g)].pop()?.[1] ?? null }
+      if (/\bavatar=\{/.test(seg) && /\bdescription=/.test(seg)) apiUses.push(where)
+      else if (/<(Item)?Avatar\b/.test(seg) && /text-caption/.test(seg)) handWritten.push(where)
+    }
+  }
+  return { apiUses, handWritten }
+}
+const isI57Fixture = (w) => /_first-line-fixture\.tsx$/.test(w.rel)
+/** 判定:{ unregistered, stale, badHand, controlKept }(登記表 = I57_STORIES) */
+const judgeAvatarCellSources = ({ apiUses, handWritten }, stories) => ({
+  unregistered: apiUses.filter((w) => !isI57Fixture(w) && !stories.some((s) => s.exportName === w.owner)),
+  stale: stories.filter((s) => !apiUses.some((w) => w.owner === s.exportName)),
+  badHand: handWritten.filter((w) => !(isI57Fixture(w) && w.fixtureCol === 'f_assignee')),
+  controlKept: handWritten.some((w) => isI57Fixture(w) && w.fixtureCol === 'f_assignee'),
+})
+{
+  // 對照組(合成原文,不寫檔):範例改回手寫 24 + 兩行字 → badHand 指名;沒登記的範例用公開寫法 → unregistered 指名;登記的範例沒了公開寫法 → stale
+  const S = 'a.stories.tsx'
+  const api = '<DataTableCellContent avatar={{ alt: n }} description={e}>{n}</DataTableCellContent>'
+  const hand = '<DataTableCellContent><ItemPrefix><Avatar size={24} alt={n} /></ItemPrefix><span className="flex flex-col"><span>{n}</span><span className="text-caption">{e}</span></span></DataTableCellContent>'
+  const reg = [{ exportName: 'Members' }]
+  const cases = [
+    ['登記的範例用公開寫法', [{ rel: S, text: `export const Members = () => ${api}` }], (j) => !j.unregistered.length && !j.stale.length && !j.badHand.length],
+    ['登記的範例改回手寫 24 + 兩行字', [{ rel: S, text: `export const Members = () => ${hand}` }], (j) => j.badHand.length === 1 && j.badHand[0].owner === 'Members' && j.stale.length === 1],
+    ['沒登記的範例用公開寫法', [{ rel: S, text: `export const Members = () => ${api}\nexport const Other = () => ${api}` }], (j) => j.unregistered.length === 1 && j.unregistered[0].owner === 'Other'],
+    ['一行字(沒有 description)不算', [{ rel: S, text: `export const Members = () => ${api}\nexport const One = () => <DataTableCellContent avatar={{ alt: n }}>{n}</DataTableCellContent>` }], (j) => !j.unregistered.length],
+    ['夾具 f_assignee 的手寫是對照組、別的欄手寫要紅', [{ rel: 'x/_first-line-fixture.tsx', text: `case 'f_assignee': ${hand}\ncase 'f_other': ${hand}` }], (j) => j.controlKept && j.badHand.length === 1 && j.badHand[0].fixtureCol === 'f_other'],
+  ]
+  for (const [name, src, ok] of cases) {
+    const j = judgeAvatarCellSources(scanAvatarCellSources(src), reg)
+    record('I57', `原始碼判定表|${name}`, ok(j), JSON.stringify(j))
+  }
+  const SRC_DIR = join(ROOT, 'packages/design-system/src')
+  const sources = []
+  const walk = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.tsx') && e.name !== 'data-table.tsx') { const text = readFileSync(p, 'utf8'); if (text.includes('<DataTableCellContent')) sources.push({ rel: p.slice(ROOT.length + 1), text }) } } }
+  walk(SRC_DIR)
+  const scan = scanAvatarCellSources(sources)
+  const j = judgeAvatarCellSources(scan, I57_STORIES)
+  record('I57', `原始碼|儀器:掃到用 DataTableCellContent 的 ${sources.length} 個檔、找得到公開寫法(${scan.apiUses.length} 處)`, scan.apiUses.length >= I57_STORIES.length, `只找到 ${scan.apiUses.length} 處`)
+  record('I57', '原始碼|每個「頭像 + 兩行字」公開寫法所在的範例都登記在 I57_STORIES(瀏覽器那層才量得到)', j.unregistered.length === 0,
+    j.unregistered.map((w) => `${w.rel}:${w.line}(${w.owner ?? '找不到所屬範例'})`).join(' | '))
+  record('I57', '原始碼|登記的範例每一則都還有公開寫法(登記沒過期)', j.stale.length === 0, j.stale.map((s) => s.exportName).join(' / '))
+  record('I57', '原始碼|DataTableCellContent 裡沒有手寫的頭像 + 兩行字(要用 avatar + description;夾具 f_assignee 是對照組)', j.badHand.length === 0,
+    j.badHand.map((w) => `${w.rel}:${w.line}`).join(' | '))
+  record('I57', '原始碼|對照組還在(夾具 f_assignee 手寫 24 + 兩行字)', j.controlKept, '夾具的對照組不見了 —— (c) 的對照組會空轉')
+}
+// (c) 瀏覽器:量每一列裡每個頭像 + 它旁邊那塊字(往上找第一個有字、不是頭像的兄弟元素);字塊裡有字的葉節點分幾行 = lines
+const measureAvatarCells = () => page.evaluate(() => {
+  const r2 = (n) => Math.round(n * 100) / 100
+  const out = []
+  for (const rowEl of document.querySelectorAll('[role="row"][data-row-index]')) {
+    const host = rowEl.closest('[data-table-size]'); const rr = rowEl.getBoundingClientRect()
+    for (const av of rowEl.querySelectorAll('[data-avatar-size]')) {
+      const cell = av.closest('[data-column-id]'); if (!cell) continue
+      let p = av; let text = null
+      while (p && p !== cell) {
+        const sib = p.nextElementSibling
+        if (sib && sib.textContent.trim() && !sib.matches('[data-avatar-size]') && !sib.querySelector('[data-avatar-size]')) { text = sib; break }
+        p = p.parentElement
+      }
+      if (!text) continue
+      const leaves = [...text.querySelectorAll('*'), text].filter((el) => el.children.length === 0 && el.textContent.trim() && el.getBoundingClientRect().height > 0)
+        .sort((x, y) => x.getBoundingClientRect().top - y.getBoundingClientRect().top)
+      if (!leaves.length) continue
+      const a = av.getBoundingClientRect(); const t = text.getBoundingClientRect(); const f = leaves[0].getBoundingClientRect()
+      out.push({
+        row: Number(rowEl.getAttribute('data-row-index')), col: cell.getAttribute('data-column-id'), size: host?.getAttribute('data-table-size'),
+        lines: new Set(leaves.map((el) => Math.round(el.getBoundingClientRect().top))).size,
+        avatarPx: r2(a.height), avatarMid: r2((a.top + a.bottom) / 2 - rr.top), textMid: r2((t.top + t.bottom) / 2 - rr.top),
+        firstMid: r2((f.top + f.bottom) / 2 - rr.top), rowMid: r2(rr.height / 2),
+      })
+    }
+  }
+  return out
+})
+const judgeAvatarCells = (cells, table, topRows) => cells.map((c) => ({ c, v: avatarCellVerdict({ ...c, table, rowTop: topRows.includes(c.row) }) }))
+for (const s of I57_STORIES) {
+  await loadStory(`${BASE}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`, '[role="row"][data-row-index] [data-avatar-size]')
+  const cells = (await measureAvatarCells()).filter((c) => c.lines >= 2)
+  const bad = judgeAvatarCells(cells, s.table, s.topRows).filter((j) => j.v.errs.length)
+  record('I57', `範例 ${s.exportName}(整張表${s.table === 'middle' ? '置中' : '靠上'}):${cells.length} 格頭像 + 兩行字照規則`, cells.length > 0 && bad.length === 0,
+    cells.length === 0 ? '一格都沒量到(儀器失效)' : bad.map((j) => `r${j.c.row} ${j.c.col} ${j.v.errs.join('、')}`).join(' | '))
+}
+for (const size of ['sm', 'md', 'lg']) {
+  // 置中:不寫 verticalAlign(沒有擋因 = 置中);PRD-002 / PRD-003 的 c_span 出錯(一則 / 兩則)→ 列序 1 / 2 逐列靠上。
+  // (2026-12-04 說明行曾改 14px、這裡跟著多加一則錯誤;user 定「只改顏色，字維持 12px」後回到原設定,列序 1 / 2 照舊量得出逐列靠上 —— 下面儀器那一條守)
+  // 不用產品宣告的額外內容當這裡的成因:夾具的提示只多一行 caption,那一列的高 = 兩行字塊、看不出逐列靠上(2026-12-04 實量:列序 2 字塊中線 = 列中線);
+  // 兩種成因走同一支 rowVerticalAlign(I52 判定表),頭像大小只讀整張表的對齊(audit-data-table-row-mode-ssot 守那一行)
+  const mid = { size, hug: true, cols: ['f_person', 'f_assignee', 'f_person1', 'c_span'], rows: 'single', rowCount: 3, errorMap: { 'PRD-002:c_span': '負責人必填', 'PRD-003:c_span': ['格式不正確', '長度需小於 20 個字'] } }
+  for (const [label, cfg, table, topRows] of [[`${size} 整張表置中(列序 1 / 2 出錯)`, mid, 'middle', [1, 2]], [`${size} 整張表靠上`, { ...mid, verticalAlign: 'top', errorMap: undefined }, 'top', []]]) {
+    await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index] [data-avatar-size]')
+    const cells = await measureAvatarCells()
+    const judged = judgeAvatarCells(cells.filter((c) => c.col === 'f_person' || c.col === 'f_person1'), table, topRows)
+    const bad = judged.filter((j) => j.v.errs.length)
+    const two = judged.filter((j) => j.c.col === 'f_person' && j.c.lines >= 2).length
+    const one = judged.filter((j) => j.c.col === 'f_person1' && j.c.lines === 1).length
+    record('I57', `夾具 ${label}:公開寫法 兩行 ${two} 格 / 一行 ${one} 格照規則`, two === 3 && one === 3 && bad.length === 0,
+      `${two === 3 && one === 3 ? '' : `兩行 / 一行應各 3 格,實得 ${two} / ${one};`}${bad.map((j) => `r${j.c.row} ${j.c.col} ${j.v.errs.join('、')}`).join(' | ')}`)
+    if (table === 'middle') {
+      // 逐列靠上真的發生(那兩列比字塊高、字塊不在列中線),「逐列靠上不換大小」才不是空話
+      const grown = topRows.every((r) => cells.some((c) => c.row === r && c.col === 'f_person' && c.rowMid - c.textMid > 1))
+      record('I57', `夾具 ${label}:儀器|列序 ${topRows.join(' / ')} 真的逐列靠上(列比字塊高)`, grown, JSON.stringify(cells.filter((c) => c.col === 'f_person').map((c) => [c.row, c.textMid, c.rowMid])))
+      // 對照組:同一張置中的表裡手寫 24 的 f_assignee 每一格都必被判錯,而且指名「頭像 24 ≠ block」與中線
+      const ctl = judgeAvatarCells(cells.filter((c) => c.col === 'f_assignee'), table, topRows)
+      const named = ctl.length === 3 && ctl.every((j) => j.v.errs.some((e) => /^頭像 24 ≠ block/.test(e)) && j.v.errs.some((e) => /頭像中線/.test(e)))
+      record('I57', `夾具 ${label}:對照組|手寫 24 的頭像 + 兩行字(f_assignee)每一格都被判錯、指名大小與中線`, named,
+        ctl.map((j) => `r${j.c.row} ${j.v.errs.join('、') || '沒被判錯'}`).join(' | ') || '一格都沒量到')
+    }
+  }
 }
 
 // ── I53(2026-12-01,BL-172):虛擬捲動 + 自動行高,清尺寸快取之後已掛上的列不重疊 ──
@@ -1802,6 +2164,202 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   ]) record('I53', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 
+// ── I54(2026-12-04,BL-203):內建欄型在窄欄 —— 單行 + 省略號、不硬裁、不溢出 ──
+// 規則出處:data-table.spec.md「四、行高模式」:只有 `wrap: true` 的欄可換行,其餘單行截斷(0.1.0-beta.160 列高合成一套後每一張表都是這條)。
+// user 2026-12-02:「另外你有確保表格內的單行內容在空間不足時會變'...'嗎？」(待辦 BL-203)。
+// 量法(M32:量像素,不看 class):第一行夾具,cell-registry 12 型 14 種畫法(不含 wrap 那兩種)全部欄寬鎖成 I54_COL_WIDTH
+//   (= 使用者拖得到的最窄寬 MIN_COLUMN_WIDTH),md 的固定 / 自動行高 × 唯讀 / 可編輯,另加 lg 固定可編輯、sm 自動唯讀。每一格:
+//   ① 每段字(文字節點的 Range 外框)只佔一行;
+//   ② 字超出看得到的範圍時,最近的裁切層(overflow ≠ visible)必須是 text-overflow: ellipsis、而且那一層自己沒被外層裁到
+//      (否則省略號畫在看不到的地方 = 硬裁);沒有任何裁切層 = 溢出;
+//   ③ 圖形(svg / img / 勾選框 / 開關)不得被切一半(完全看得到或完全看不到),也不得畫到格子外;
+//   ④ 字看得到的部分不得畫進格子左右內距(進了內距 = 省略號層比格子內容盒寬,字貼著格線)。
+// 儀器(不成立 = 儀器失效,紅但不指控產品):格寬真的 ≤ I54_COL_WIDTH + 1;每一種畫法至少量到一格;整輪至少有一段字被截(窄得夠);
+//   字型偏移與此無關(不量中線)。
+// 對照組(同一輪):注入 `text-overflow: clip`(拿掉省略號)→ ② 必紅;注入 `white-space: normal`(允許換行)→ ① 或 ② 必紅;
+//   格內各層 `overflow: visible`(省略號層不裁、只剩格子本身裁)→ ② 必紅。
+// 欄寬 = 使用者拖得到的最窄寬(DataTable 原始碼的 `MIN_COLUMN_WIDTH`,讀原始碼、不抄數字):比它更窄的欄只有產品自己寫 minWidth 才會出現
+const I54_COL_WIDTH = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8').match(/export const MIN_COLUMN_WIDTH = (\d+)/)?.[1])
+if (!(I54_COL_WIDTH > 0)) { console.error('✗ I54 儀器失效:讀不到 DataTable 原始碼的 MIN_COLUMN_WIDTH(改名或搬家了?)'); process.exit(1) }
+const I54_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url', 't_title']
+const measureNarrowCells = (cols, wrapCols = []) => page.evaluate(({ cols, wrapCols }) => {
+  const root = document.querySelector('[data-first-line-fixture] [data-data-table-outer]')
+  if (!root) return { err: '找不到夾具表格' }
+  // 行內元素(display: inline)的 overflow / text-overflow 不作用(CSS Overflow 3:overflow 只套在區塊容器等),計算值寫 hidden 也不裁 —— 不算裁切層
+  const clips = (cs) => !/^(inline|contents)$/.test(cs.display) && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || /paint|strict|content/.test(cs.contain))
+  const isHidden = (el) => { for (let a = el; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return true; if (a.matches('[data-data-table-outer]')) break } return false }
+  const srOnly = (el) => { for (let a = el; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.position === 'absolute' && a.getBoundingClientRect().width <= 1) return true; if (a.matches('[role="cell"], [role="gridcell"]')) break } return false }
+  const out = { cells: [], widths: {} }
+  for (const col of cols) {
+    const cells = [...root.querySelectorAll(`:is([role="cell"], [role="gridcell"])[data-column-id="${col}"]`)]
+    out.widths[col] = cells.map((c) => Math.round(c.getBoundingClientRect().width * 100) / 100)
+    for (const cell of cells) {
+      const cb = cell.getBoundingClientRect()
+      // 格子的內容盒(扣左右框與內距):字看得到的部分不得畫進內距 —— 進了內距就是貼著格線、跟表頭字不同一條線
+      const ccs0 = getComputedStyle(cell)
+      const contentL = cb.left + parseFloat(ccs0.borderLeftWidth) + parseFloat(ccs0.paddingLeft)
+      const contentR = cb.right - parseFloat(ccs0.borderRightWidth) - parseFloat(ccs0.paddingRight)
+      // el 往上到 cell(含)每一層裁切的交集
+      const clipBox = (el) => {
+        let box = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity }
+        for (let a = el; a; a = a.parentElement) {
+          if (clips(getComputedStyle(a))) { const r = a.getBoundingClientRect(); box = { l: Math.max(box.l, r.left), t: Math.max(box.t, r.top), r: Math.min(box.r, r.right), b: Math.min(box.b, r.bottom) } }
+          if (a === cell) break
+        }
+        return box
+      }
+      const issues = []
+      let texts = 0; let truncated = 0
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (!t.textContent.trim()) continue
+        const p = t.parentElement
+        if (!p || isHidden(p) || srOnly(p)) continue
+        const range = document.createRange(); range.selectNodeContents(t)
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+        if (!rects.length) continue
+        texts += 1
+        const text = t.textContent.trim().slice(0, 24)
+        const full = { l: Math.min(...rects.map((r) => r.left)), r: Math.max(...rects.map((r) => r.right)), t: Math.min(...rects.map((r) => r.top)), b: Math.max(...rects.map((r) => r.bottom)) }
+        const lines = new Set(rects.map((r) => Math.round(r.top))).size
+        if (lines > 1 && !wrapCols.includes(col)) issues.push(`「${text}」換成 ${lines} 行`)
+        const clip = clipBox(p)
+        const cut = full.r > clip.r + 0.5 || full.l < clip.l - 0.5
+        const visL = Math.max(full.l, clip.l); const visR = Math.min(full.r, clip.r)
+        if (visR > contentR + 0.5 || visL < contentL - 0.5) issues.push(`「${text}」看得到的部分畫進格子內距(字 ${visL.toFixed(1)}–${visR.toFixed(1)},內容盒 ${contentL.toFixed(1)}–${contentR.toFixed(1)})`)
+        if (!cut) {
+          if (full.r > cb.right + 0.5 || full.l < cb.left - 0.5) issues.push(`「${text}」畫到格子外(字 ${full.l.toFixed(1)}–${full.r.toFixed(1)},格 ${cb.left.toFixed(1)}–${cb.right.toFixed(1)})`)
+          continue
+        }
+        // 最近的裁切層
+        let c = null
+        for (let a = p; a; a = a.parentElement) { if (clips(getComputedStyle(a))) { c = a; break } if (a === cell) break }
+        if (!c) { issues.push(`「${text}」超出看得到的範圍,沒有任何裁切層(溢出)`); continue }
+        const ccs = getComputedStyle(c)
+        const ws = getComputedStyle(p).whiteSpace
+        const name = c === cell ? '格子本身' : `${c.tagName.toLowerCase()}.${[...c.classList].slice(0, 3).join('.')}`
+        if (ccs.textOverflow !== 'ellipsis') { issues.push(`「${text}」被 ${name} 硬裁(text-overflow: ${ccs.textOverflow})`); continue }
+        const cr = c.getBoundingClientRect()
+        const outer = c === cell ? { r: Infinity, l: -Infinity } : clipBox(c.parentElement)
+        if (cr.right > outer.r + 0.5) { issues.push(`「${text}」的省略號層 ${name} 自己被外層裁掉 ${(cr.right - outer.r).toFixed(1)}px(省略號看不到)`); continue }
+        if (!/nowrap|pre/.test(ws)) { issues.push(`「${text}」white-space: ${ws}(省略號只在不換行時出現)`); continue }
+        truncated += 1
+      }
+      for (const g of cell.querySelectorAll('svg, img, [role="checkbox"], [role="switch"]')) {
+        if (isHidden(g) || srOnly(g)) continue
+        if (g.parentElement?.closest('svg')) continue
+        const r = g.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue
+        const clip = clipBox(g.parentElement)
+        const visL = Math.max(r.left, clip.l); const visR = Math.min(r.right, clip.r)
+        if (visR <= visL) continue // 完全看不到(被收進「+N」之類)
+        const label = g.getAttribute('role') ?? g.tagName.toLowerCase()
+        if (r.left < clip.l - 0.5 || r.right > clip.r + 0.5) issues.push(`${label} 被切一半(${r.left.toFixed(1)}–${r.right.toFixed(1)},看得到 ${visL.toFixed(1)}–${visR.toFixed(1)})`)
+        else if (visR > cb.right + 0.5 || visL < cb.left - 0.5) issues.push(`${label} 畫到格子外`)
+      }
+      out.cells.push({ col, row: cell.closest('[role="row"]')?.getAttribute('data-row-index'), width: Math.round(cb.width * 100) / 100, texts, truncated, issues })
+    }
+  }
+  return out
+}, { cols, wrapCols })
+// 哪幾欄是換行欄(可以多行,只查不硬裁不溢出):跟表格自己判斷「有沒有換行欄」同一支 —— lib/vertical-align.ts middleAlignBlockedBy(真的那支,
+// 單欄丟進去回 'wrap' 就是換行欄;換行只在跟內容長的表生效)。夾具欄的 meta 照 _first-line-fixture.tsx buildColumn
+// (只取判斷用得到的 type / wrap;editable 不給,免得判成 'editable')。2026-12-04 BL-168 (2) 起逐欄換行:這裡跟著那支走。
+const I54_META = { t_string: { type: 'string' }, t_number: { type: 'number' }, t_currency: { type: 'currency' }, t_date: { type: 'date' }, t_time: { type: 'time' },
+  t_select: { type: 'select' }, t_selecttag: { type: 'select' }, t_multi: { type: 'multiSelect' }, t_person: { type: 'person' }, t_multiperson: { type: 'multiPerson' },
+  t_bool: { type: 'boolean' }, t_switch: { type: 'boolean' }, t_url: { type: 'url' }, t_title: { type: 'title', onRowOpen: () => {} } }
+const i54WrapCols = () => I54_COLS.filter((c) => middleAlignBlockedBy([{ meta: I54_META[c] }], { spreadsheetMode: false }) === 'wrap')
+// 0.1.0-beta.160 列高合成一套(BL-168 (3)):原本「固定 / 自動行高」各一組,夾具的 hug 鍵不再影響畫面 → 合成兩兩相同的組
+const I54_CONFIGS = [
+  ['md 唯讀', { size: 'md', editable: false }],
+  ['md 可編輯', { size: 'md', editable: true }],
+  // 字級跟尺寸走(sm / md 14px、lg 16px):兩端各補一組
+  ['lg 可編輯', { size: 'lg', editable: true }],
+  ['sm 唯讀', { size: 'sm', editable: false }],
+]
+for (const [label, base] of I54_CONFIGS) {
+  const cfg = { ...base, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }
+  await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
+  const wrapCols = i54WrapCols()
+  const m = await measureNarrowCells(I54_COLS, wrapCols)
+  if (m.err) { record('I54', `${label}:儀器`, false, `儀器失效:${m.err}`); continue }
+  const wide = Object.entries(m.widths).filter(([, ws]) => !ws.length || ws.some((w) => w > I54_COL_WIDTH + 1))
+  const totalTruncated = m.cells.reduce((s, c) => s + c.truncated, 0)
+  if (wide.length || totalTruncated === 0) {
+    record('I54', `${label}:儀器(格寬 ≤ ${I54_COL_WIDTH + 1}、每種畫法都量到、至少一段字被截)`, false,
+      `儀器失效:${wide.length ? `欄寬不窄或沒量到 ${wide.map(([c, ws]) => `${c}=${ws.join('/') || '0 格'}`).join('、')}` : ''}${totalTruncated === 0 ? ' 沒有任何一段字被截(窄得不夠)' : ''}`)
+    continue
+  }
+  for (const col of I54_COLS) {
+    const mine = m.cells.filter((c) => c.col === col)
+    const bad = mine.filter((c) => c.issues.length)
+    record('I54', `${label} ${col}:窄欄 ${I54_COL_WIDTH}px ${wrapCols.includes(col) ? '換行欄(可多行)' : '單行'}、被截的字有省略號、不硬裁不溢出(${mine.length} 格,被截 ${mine.reduce((s, c) => s + c.truncated, 0)} 段)`,
+      bad.length === 0, bad.slice(0, 2).map((c) => `列 ${c.row}:${c.issues.slice(0, 3).join(';')}`).join(' | '))
+  }
+}
+// 對照組:同一張表注入兩種破法,各自必須量到問題(量不到 = 這支量具抓不到它要抓的那件事)
+{
+  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I54_COLS, rows: 'single', rowCount: 3, colWidth: I54_COL_WIDTH, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
+  for (const [name, css] of [['拿掉省略號(text-overflow: clip)', '[data-first-line-fixture] *{text-overflow:clip!important}'], ['允許換行(white-space: normal)', '[data-first-line-fixture] *{white-space:normal!important}'],
+    ['格內各層不裁切(overflow: visible;只剩格子本身裁 = 硬裁)', '[data-first-line-fixture] [role="cell"] *{overflow:visible!important}']]) {
+    const tag = await page.addStyleTag({ content: css })
+    await settleAfterInteraction(page)
+    const m = await measureNarrowCells(I54_COLS)
+    const flagged = (m.cells ?? []).filter((c) => c.issues.length).length
+    record('I54', `對照組|${name}:量到有問題的格 > 0(實得 ${flagged})`, flagged > 0, m.err ?? '')
+    await tag.evaluate((el) => el.remove())
+    await settleAfterInteraction(page)
+  }
+}
+
+// ── I55(2026-12-04,BL-005):凍結欄 RWD —— 可捲動區不到門檻,從最右的左凍結欄逐欄解凍;夠寬在同一門檻恢復 ──
+// 規則:data-table.spec.md「Left / Right 區」的「凍結欄 RWD」句。門檻讀**規格**那一句的數字(user 定的值住規格;
+// 原始碼常數 lib/pinned-fit.ts 被改掉而規格沒改 → 這裡紅),閘不另抄一份數字。
+// 量法(量版面,不看 state):第一行夾具,欄寬鎖成 I55_COL_W(colWidth),左凍結兩欄;用 __tblPatch 改外框寬(不重新掛載),
+// 每一步讀表格框寬(根元素 clientWidth)、左表頭面板裡的欄 id 與面板寬、右表頭面板寬。
+// 三組:無右區 / 有列操作(右區寬量出來,算進佔用)/ 選取欄 + 右凍結欄(選取欄永遠留、右凍結欄不解凍)。
+// 每組:由寬變窄過兩欄各自的「門檻 / 門檻 − 1」邊界 → 由窄變寬過同樣邊界(恢復同門檻、無遲滯)→ 窄到全解後直接回最寬(全部恢復)。
+// 儀器(不成立 = 儀器失效,紅但不指控產品):框寬真的是要的值;最寬時兩欄都凍結、左面板寬 = 選取欄寬 + 兩欄寬。
+// 對照組(實跑,2026-12-04):原始碼門檻改 101 且拿掉恢復的突變建置 → 「變窄」邊界紅(門檻)、「窄到全解後回最寬」紅(恢復);修前建置:夾具沒有 colWidth(欄寬不是 I55_COL_W)→ 三組都是儀器失效(不是產品判定);門檻下緣(可捲動區 99 必須解凍)沒有突變紅,兩面靠同一建置相鄰兩步(100 → 兩欄凍、99 → 一欄凍)讀到兩種狀態。
+const I55_MIN = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.spec.md'), 'utf8').match(/凍結欄 RWD[^\n]*?< \*\*(\d+)px\*\*/)?.[1])
+if (!(I55_MIN > 0)) { console.error('✗ I55 儀器失效:讀不到 data-table.spec.md「凍結欄 RWD」句的門檻(< **Npx**)'); process.exit(1) }
+const I55_COL_W = 150
+const I55_PINS = ['t_string', 't_number']
+const I55_COLS = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select']
+const i55Read = () => page.evaluate(() => {
+  const root = document.querySelector('[data-first-line-fixture] [data-data-table-outer]')
+  if (!root) return { err: '找不到表格根節點' }
+  const left = root.querySelector('[data-datatable-header-panel="left"]')
+  const right = root.querySelector('[data-datatable-header-panel="right"]')
+  const ids = left ? [...new Set([...left.querySelectorAll('[data-column-id]')].map((e) => e.getAttribute('data-column-id')))].filter((id) => id !== '__select__') : []
+  return { frame: root.clientWidth, ids, leftW: left ? left.offsetWidth : 0, rightW: right ? right.offsetWidth : 0 }
+})
+for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }], ['選取欄 + 右凍結欄', { selectable: 'multi', pinRight: ['t_select'] }]]) {
+  const WIDE = 1100
+  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: false, cols: I55_COLS, rows: 'single', rowCount: 3, colWidth: I55_COL_W, width: WIDE, pinLeft: I55_PINS, ...extra }),
+    '[data-first-line-fixture] [data-datatable-header-panel="left"]')
+  const r0 = await i55Read()
+  const base = r0.leftW - I55_PINS.length * I55_COL_W // 選取欄寬(沒有選取欄 = 0)
+  const instrOk = !r0.err && r0.ids.join() === I55_PINS.join() && base >= 0 && (extra.selectable ? base > 0 : base === 0) && (extra.actions || extra.pinRight ? r0.rightW > 0 : r0.rightW === 0)
+  if (!instrOk) { record('I55', `${label}:儀器(最寬時兩欄都凍結、左面板寬 = 選取欄 + 兩欄)`, false, `儀器失效:${r0.err ?? JSON.stringify(r0)}`); continue }
+  const delta = WIDE - r0.frame // 夾具外框寬 − 表格框寬(內距 + 邊框)
+  const R = r0.rightW
+  const fullAt = base + 2 * I55_COL_W + R + I55_MIN // 兩欄都留的最小框寬
+  const oneAt = base + I55_COL_W + R + I55_MIN // 只留第一欄的最小框寬
+  const step = async (frame, want, phase) => {
+    await page.evaluate((w) => window.__tblPatch({ width: w }), frame + delta)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const r = await i55Read()
+    const name = `${label} ${phase}:框寬 ${frame}(可捲動區 ${frame - base - R - want.length * I55_COL_W}px)→ 凍結 [${want.join(', ') || '無'}]`
+    if (r.err || r.frame !== frame) { record('I55', name, false, `儀器失效:框寬 ${r.frame ?? r.err}(要 ${frame})`); return }
+    const ok = r.ids.join() === want.join() && r.leftW === (want.length || base ? base + want.length * I55_COL_W : 0) && r.rightW === R
+    record('I55', name, ok, `實得凍結 [${r.ids.join(', ') || '無'}]、左面板 ${r.leftW}、右面板 ${r.rightW}`)
+  }
+  const both = I55_PINS, one = I55_PINS.slice(0, 1), none = []
+  await step(fullAt, both, '變窄'); await step(fullAt - 1, one, '變窄'); await step(oneAt, one, '變窄'); await step(oneAt - 1, none, '變窄')
+  await step(oneAt, one, '變寬恢復'); await step(fullAt - 1, one, '變寬恢復'); await step(fullAt, both, '變寬恢復')
+  await step(oneAt - 40, none, '窄到全解'); await step(WIDE - delta, both, '窄到全解後回最寬')
+}
+
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
 // 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。
@@ -1875,6 +2433,131 @@ for (const size of ['sm', 'md', 'lg']) {
       record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
       record('I1-4', `${label} 進編輯列高不變`, Math.abs(e.rowH - v.rowH) <= 0.5, `列高 ${v.rowH} → ${e.rowH}`)
     }
+  }
+}
+// ── I1-4 浮層組(2026-12-04 BL-168 (6) / BL-054):開 experimentalSpreadsheetOverlay + experimentalActiveEditorController(夾具 overlay)時,
+// 編輯框畫在浮層(`[data-active-editor-host]`)、格子留在檢視。量法同上:檢視的第一行中線 vs 浮層編輯框的第一行中線(都對這一列的列頂)、列高不變。
+// 跟內容長的表(單行列 / 多行列)+ 固定列高的表(單行列,修前就對,守它不退)× 三尺寸。修前(浮層寫死單行、整列置中)多行列偏 31.5–37px。
+const overlayEditorProbe = (row) => page.evaluate((row) => {
+  const rowEl = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="${row}"]`)
+  const host = document.querySelector('[data-active-editor-host]')
+  if (!rowEl || !host) return null
+  const rr = rowEl.getBoundingClientRect()
+  // 三種量法同就地編輯那一支(firstLineEditProbe):字形、輸入框、標籤 / 頭像盒;只是根節點換成浮層的編輯框宿主
+  let text = null
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let n
+  while ((n = walker.nextNode())) {
+    if (!n.textContent.trim()) continue
+    const p = n.parentElement; const cs = getComputedStyle(p)
+    if (cs.visibility === 'hidden' || cs.display === 'none' || p.closest('.sr-only, [data-tag-root], [data-avatar-size]')) continue
+    const range = document.createRange(); range.selectNodeContents(n)
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+    if (!rects.length) continue
+    const f = rects.reduce((a, b) => (b.top < a.top - 0.5 ? b : a), rects[0])
+    text = (f.top + f.bottom) / 2 - rr.top; break
+  }
+  let input = null
+  const inp = host.querySelector('input:not([type="hidden"]):not([aria-hidden="true"]), textarea')
+  if (inp && inp.getBoundingClientRect().width > 4) {
+    const ir = inp.getBoundingClientRect(); const cs = getComputedStyle(inp)
+    const bt = parseFloat(cs.borderTopWidth), pt = parseFloat(cs.paddingTop), bb = parseFloat(cs.borderBottomWidth), pb = parseFloat(cs.paddingBottom)
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2
+    input = ir.top - rr.top + bt + pt + (inp.tagName === 'TEXTAREA' ? lh / 2 : (ir.height - bt - bb - pt - pb) / 2)
+  }
+  let ctl = null
+  for (const el of host.querySelectorAll('[data-tag-root], [data-avatar-size]')) { const r = el.getBoundingClientRect(); if (r.width && r.height) { ctl = (r.top + r.bottom) / 2 - rr.top; break } }
+  return { rowH: rr.height, text, input, ctl }
+}, row)
+const OVERLAY_COLS = EDIT_COLS.filter((c) => c !== 't_url' && c !== 't_title') // 鉛筆入口的兩種格另由 data-table-link-cell-invariant 量
+for (const size of ['sm', 'md', 'lg']) {
+  for (const [mode, cfg, rowsToProbe] of [['多行列混排', { hug: true, rows: 'mixed' }, [1, 0]], ['全單行(合成前的固定表)', { hug: false, rows: 'single' }, [1]]]) {
+    await loadStory(firstLineUrl({ size, ...cfg, cols: OVERLAY_COLS, rowCount: 3, width: 2100, editable: true, inlineEdit: true, overlay: true }), '[data-first-line-fixture] [role="row"][data-row-index]')
+    for (const row of rowsToProbe) {
+      for (const colId of OVERLAY_COLS) {
+        const label = `浮層 ${size} ${mode} ${colId} ${row === 1 ? '單行列' : '多行列'}`
+        const v = await firstLineEditProbe(row, colId)
+        if (!v) { record('I1-4', `${label} 進編輯第一行不位移`, false, 'cell not found(真測路徑未進入)'); continue }
+        await page.mouse.click(v.x + v.w - 6, v.y + Math.min(v.h - 4, 14))
+        await settleAfterInteraction(page, { frames: 10 })
+        await page.mouse.move(5, 790)
+        await settleAfterInteraction(page, { frames: 4 })
+        const e = await overlayEditorProbe(row)
+        await page.keyboard.press('Escape')
+        await settleAfterInteraction(page, { frames: 6 })
+        await page.mouse.click(5, 5)
+        await settleAfterInteraction(page, { frames: 4 })
+        if (!e) { record('I1-4', `${label} 進編輯第一行不位移`, false, '浮層沒有編輯框(真測路徑未進入)'); continue }
+        const tagLike = /selecttag|t_multi$|multiperson/.test(colId)
+        const vm = tagLike ? (v.ctl ?? v.text) : (v.text ?? v.ctl)
+        const em = tagLike ? (e.ctl ?? e.input ?? e.text) : (e.input ?? e.text ?? e.ctl)
+        const dMid = vm != null && em != null ? em - vm : null
+        record('I1-4', `${label} 進編輯第一行不位移(≤0.5)`, dMid != null && Math.abs(dMid) <= 0.5, dMid == null ? `量不到第一行(檢視 ${vm} / 編輯 ${em})` : `檢視 ${vm.toFixed(2)} → 編輯 ${em.toFixed(2)},位移 ${dMid.toFixed(2)}`)
+        record('I1-4', `${label} 進編輯列高不變`, Math.abs(e.rowH - v.rowH) <= 0.5, `列高 ${v.rowH} → ${e.rowH}`)
+      }
+    }
+  }
+}
+// ── I1-4 Enter(2026-12-04 BL-168 (2b)):跟內容長的表裡,換行欄(t_wrap,meta.wrap: true)的編輯器是多行輸入、Enter 換行不提交;
+// 不換行的文字欄(t_string)是單行輸入、Enter 提交(夾具 onCellCommit 寫回資料,量格裡的字)。規格 data-table.spec.md「Inline edit」例外那句。
+// 兩欄各量:編輯器是哪一種元素、按 Enter 之後還在不在編輯、字有沒有寫回。真測路徑沒進入(沒進編輯 / 找不到編輯器)= 紅,不跳過。
+{
+  await loadStory(firstLineUrl({ size: 'md', hug: true, cols: ['t_string', 't_wrap'], rows: 'mixed', rowCount: 3, editable: true, inlineEdit: true }), '[data-first-line-fixture] [role="row"][data-row-index]')
+  const cellState = (colId) => page.evaluate((colId) => {
+    const cell = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="1"] [data-column-id="${colId}"]`)
+    if (!cell) return null
+    const editor = cell.querySelector('textarea:not([readonly]), input:not([type="hidden"]):not([readonly])')
+    return { editor: editor && document.activeElement === editor ? editor.tagName : null, value: editor?.value ?? null, text: cell.textContent }
+  }, colId)
+  for (const [colId, want] of [['t_string', { editor: 'INPUT', staysEditing: false }], ['t_wrap', { editor: 'TEXTAREA', staysEditing: true }]]) {
+    const label = `md 自動行高 ${colId}(${want.staysEditing ? '換行欄' : '不換行欄'})`
+    const box = await page.evaluate((colId) => { const r = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="1"] [data-column-id="${colId}"]`)?.getBoundingClientRect(); return r ? { x: r.left + r.width - 6, y: r.top + 14 } : null }, colId)
+    if (!box) { record('I1-4', `${label} Enter`, false, 'cell not found(真測路徑未進入)'); continue }
+    await page.mouse.click(box.x, box.y)
+    await settleAfterInteraction(page, { frames: 10 })
+    const before = await cellState(colId)
+    if (!before?.editor) { record('I1-4', `${label} Enter`, false, `沒進入編輯(真測路徑未進入):${JSON.stringify(before)}`); continue }
+    record('I1-4', `${label} 編輯器 = ${want.editor === 'INPUT' ? '單行輸入' : '多行輸入'}`, before.editor === want.editor, `得 ${before.editor}`)
+    await page.keyboard.press('End')
+    await page.keyboard.type('Z')
+    await page.keyboard.press('Enter')
+    await settleAfterInteraction(page, { frames: 10 })
+    const after = await cellState(colId)
+    if (want.staysEditing) {
+      record('I1-4', `${label} Enter 換行、不提交(還在編輯)`, after?.editor === want.editor && /Z\n$/.test(after.value ?? ''), JSON.stringify(after))
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
+      await settleAfterInteraction(page, { frames: 10 })
+      const committed = await cellState(colId)
+      record('I1-4', `${label} Cmd/Ctrl+Enter 提交`, committed && !committed.editor && committed.text.includes('Z'), JSON.stringify(committed))
+    } else {
+      record('I1-4', `${label} Enter 提交(離開編輯、字寫回)`, after && !after.editor && after.text.trimEnd().endsWith('Z'), JSON.stringify(after))
+    }
+    await page.mouse.click(5, 5)
+    await settleAfterInteraction(page, { frames: 4 })
+  }
+}
+// ── I56(2026-12-04,BL-168 (2)):換不換行逐欄決定 —— 跟內容長的表,同一份長字、同寬的兩欄:沒標 wrap(t_nowrap)每一列 = x、字單行截斷;
+// 標了 wrap: true(t_wrap)長字那一列 > x、字多行。規格 data-table.spec.md「四、行高模式」自動行高那條。三尺寸各一張;長字的列 = 第 0 列(rows: 'mixed')。
+for (const [size, x] of [['sm', 32], ['md', 40], ['lg', 48]]) {
+  for (const [colId, wraps] of [['t_nowrap', false], ['t_wrap', true]]) {
+    await loadStory(firstLineUrl({ size, hug: true, cols: ['c_span', colId], rows: 'mixed', rowCount: 3 }), '[data-first-line-fixture] [role="row"][data-row-index]')
+    const m = await page.evaluate((colId) => [...document.querySelectorAll('[data-first-line-fixture] [data-datatable-panel="center"] [role="row"][data-row-index]')].map((row) => {
+      const cell = row.querySelector(`[data-column-id="${colId}"]`)
+      if (!cell) return null
+      // 行數只數字形(文字節點)的行框:元素盒(輸入框外殼、包裝)頂端不同,不能拿來數行
+      const lines = new Set()
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); let n
+      while ((n = walker.nextNode())) {
+        if (!n.textContent.trim() || n.parentElement.closest('.sr-only')) continue
+        const range = document.createRange(); range.selectNodeContents(n)
+        for (const r of range.getClientRects()) if (r.width > 0 && r.height > 0) lines.add(Math.round(r.top))
+      }
+      const clip = [...cell.querySelectorAll('*')].some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible')
+      return { h: row.getBoundingClientRect().height, lines: lines.size, clip }
+    }), colId)
+    const label = `${size} ${colId}(${wraps ? '標了 wrap' : '沒標 wrap'})`
+    if (!m.length || m.some((r) => !r)) { record('I56', `${label}`, false, `量不到(真測路徑未進入):${JSON.stringify(m)}`); continue }
+    if (wraps) record('I56', `${label} 長字那一列 > x、字多行`, m[0].h > x + 0.5 && m[0].lines > 1, `列高 ${m.map((r) => r.h).join(' / ')},第 0 列 ${m[0].lines} 行`)
+    else record('I56', `${label} 每一列 = x、字單行截斷`, m.every((r) => Math.abs(r.h - x) <= 0.5 && r.lines === 1) && m[0].clip, `列高 ${m.map((r) => r.h).join(' / ')},行數 ${m.map((r) => r.lines).join(' / ')},長字被截斷 ${m[0].clip}`)
   }
 }
 
@@ -1978,16 +2661,16 @@ const loadRah = (d, switching = false) => loadStory(`${BASE}/iframe.html?id=${en
   }
   // 原始碼:三區等高全量重量的依賴含密度訊號(與同族四項 + 分配後欄寬),而且密度訊號只有一支觀察者、不在估計值那個會 early return 的 effect 裡
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /React\.useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
+  const holds = (t) => /React\.useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
     && (t.match(/attributeFilter: \['data-density', 'data-ui-size'\]/g) ?? []).length === 1
     && /setDensityEpoch\(\(n\) => n \+ 1\)/.test(t)
     && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch\]\)/.test(t)
-  record('I15', '原始碼|三區等高全量重量依賴密度訊號(+ standardRowHeight / cellErrors / 欄顯示 / 釘選 / 分配後欄寬),密度只有一支觀察者', holds(src))
+  record('I15', '原始碼|三區等高全量重量依賴密度訊號(+ standardRowHeight / cellErrors / 產品宣告的額外內容 / 欄顯示 / 釘選 / 分配後欄寬),密度只有一支觀察者', holds(src))
   // 全量重量的依賴每拿掉一個鍵 = 一個對照組(同族判定表實測過的五種輸入 + 密度訊號;2026-12-02 協調者:一次性量測頁之外要有閘守)
-  const FULL_DEPS = 'syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey'
+  const FULL_DEPS = 'syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey'
   const withoutDep = (dep) => src.replace(`[${FULL_DEPS}]`, `[${FULL_DEPS.split(', ').filter((d) => d !== dep).join(', ')}]`)
   for (const [name, broken] of [
-    ...['densityEpoch', 'standardRowHeight', 'cellErrorsKey', 'columnVisibilityKey', 'columnPinningKey', 'resolvedWidthsKey'].map((dep) => [`全量重量拿掉 ${dep}`, withoutDep(dep)]),
+    ...['densityEpoch', 'standardRowHeight', 'cellErrorsKey', 'extraContentKey', 'columnVisibilityKey', 'columnPinningKey', 'resolvedWidthsKey'].map((dep) => [`全量重量拿掉 ${dep}`, withoutDep(dep)]),
     ['估計值重讀拿掉密度訊號', src.replace('}, [estimateRowHeight, size, standardRowHeight, densityEpoch])', '}, [estimateRowHeight, size, standardRowHeight])')],
   ]) record('I15', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
@@ -2017,7 +2700,8 @@ const measureSharedInvariant = () => page.evaluate(() => {
     if (spread > 0.5) bad.push(`r${i} 三區 ${e.h.map(r2).join('/')}`)
     else if (Math.abs(h - nat) > 0.5) bad.push(`r${i} 高 ${r2(h)} ≠ 自然高度最大值 ${r2(nat)}`)
   }
-  return { regions, rows: byIdx.size, bad }
+  const tallest = Math.max(0, ...[...byIdx.values()].map((e) => Math.max(...e.nat)))
+  return { regions, rows: byIdx.size, bad, tallest }
 })
 {
   const BASE_CFG = { size: 'md', hug: true, cols: ['c_span', 't_wrap', 't_number'], rows: 'mixed', rowCount: 6, pinLeft: ['c_span'], actions: 1, maxHeight: 260, hide: [], errorMap: { 'PRD-002:t_number': '此欄位必填' } }
@@ -2037,6 +2721,33 @@ const measureSharedInvariant = () => page.evaluate(() => {
     const ok = await landed()
     const m = await measureSharedInvariant()
     const instrument = before.bad.length ? `改之前就不成立(${before.bad.slice(0, 2).join(';')})` : m.regions < 3 ? `只量到 ${m.regions} 個區` : !ok ? '改動沒有到畫面' : ''
+    record('I15', `執行期改輸入|${label}:三區等高且 = 自然高度最大值(${m.rows} 列)`, !instrument && m.bad.length === 0, instrument ? `儀器失效:${instrument}` : m.bad.slice(0, 4).join(';'))
+  }
+  // 產品宣告的額外內容(getRowHasExtraContent,BL-168 (9);2026-12-04 Fable 核對必修 2):產品換函式、資料不變(rows 不換身分)時也要全量重量。
+  // 兩個方向各一格,取修前會紅的那一邊(2026-12-04 實量,修前建置 fba9bf7e2):
+  //   消失 —— 容器可長(出現時面板變高、觀察者會響,列被量成 55.59)→ 內容收起後列要縮回自然高度;修前停在 55.59、自然 40。
+  //   出現 —— 容器固定高(表身上限 260、12 列:面板尺寸不變、觀察者不響)→ 三區要等高;修前 55.59 / 40 / 40。
+  // 夾具 = I52 逐列那一組(c_span 左釘選 + 列尾操作 = 三區、沒有擋因 = 置中),__tblPatch 只改 extraRows(資料是夾具的 state,不換身分)。
+  // 儀器:提示真的出現 / 收起(data-extra-hint 數)、那一列真的長高過(自然高度最大值 > 標準列高)、量得到三區。
+  // 對照組:同一支閘 `--build=` 指向修前的建置(全量重量的依賴沒有 extraContentKey),這兩格必紅、指名;原始碼層的對照組在上方(拿掉 extraContentKey)。
+  const XCFG = { size: 'md', hug: true, cols: ['c_span', 't_currency'], rows: 'single', rowCount: 4, pinLeft: ['c_span'], actions: 1 }
+  const hintsNow = () => countIn('[data-first-line-fixture] [data-extra-hint]')
+  for (const [label, cfg, steps, wantHints] of [
+    ['產品額外內容消失(容器可長):列縮回', XCFG, [{ extraRows: ['PRD-002'] }, { extraRows: [] }], [1, 0]],
+    ['產品額外內容出現(容器固定高、12 列)', { ...XCFG, maxHeight: 260, rowCount: 12 }, [{ extraRows: ['PRD-002'] }], [1]],
+  ]) {
+    await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [data-datatable-panel="left"] [data-row-auto]')
+    const before = await measureSharedInvariant()
+    if (!(await page.evaluate(() => typeof window.__tblPatch === 'function'))) { record('I15', `執行期改輸入|${label}`, false, '儀器失效:夾具沒有 __tblPatch'); continue }
+    const std = await probeStd()
+    let grew = false; let hintsOk = true
+    for (const [k, s] of steps.entries()) {
+      await patch(s)
+      if ((await hintsNow()) !== wantHints[k]) hintsOk = false
+      if (k === 0) grew = (await measureSharedInvariant()).tallest > std + 0.5
+    }
+    const m = await measureSharedInvariant()
+    const instrument = before.bad.length ? `改之前就不成立(${before.bad.slice(0, 2).join(';')})` : m.regions < 3 ? `只量到 ${m.regions} 個區` : !hintsOk ? '提示沒有照步驟出現 / 收起' : !grew ? `那一列沒有長高(自然高度最大值 ≤ 標準列高 ${std})` : ''
     record('I15', `執行期改輸入|${label}:三區等高且 = 自然高度最大值(${m.rows} 列)`, !instrument && m.bad.length === 0, instrument ? `儀器失效:${instrument}` : m.bad.slice(0, 4).join(';'))
   }
 }
@@ -4488,7 +5199,7 @@ for (const [label, r, c, kind] of [
 /* ── G1–G7:列拖曳的落點 = 指標底下、畫面上看得到的那一列(2026-12-02,0.1.0-beta.158,BL-177)────────────────────────
  * 要保證的性質(逐字,data-table.spec.md「Row drag」段「列拖曳的落點」):列拖曳時,落點 = 指標底下、畫面上真的看得到的那一列;
  *   那一列是被拖的那一列、不是同一層的列、或指標底下根本不是這張表的列 → 沒有落點(不重排)。
- * 根因(修前):dnd-kit 預設量法扣掉列自己的 transform,虛擬捲動的列矩形全疊在內容最頂那一列(data-table.tsx sameParentCollisionDetection 註解)。
+ * 根因(修前):dnd-kit 預設量法扣掉列自己的 transform,虛擬捲動的列矩形全疊在內容最頂那一列(data-table.tsx rowDropCollisionDetection 註解;2026-12-04 前叫 sameParentCollisionDetection)。
  * story:DataTable 展示「列拖曳 × 虛擬捲動」(200 列、固定列高、onRowReorder 真的重排)。重排結果一律讀 data-sortable-row-id 的順序,不用畫面座標。
  * 儀器(不成立 = 儀器失效,紅但不指控產品)只量元素外框,**不呼叫 elementsFromPoint**(test-data-table-invariants.mjs ㉕ 要把它弄壞):
  *   是虛擬捲動(有 data-index 的列、沒有全部掛上);拖得起來(浮影出現);G1 / G2 斷言前 scrollTop = 0 而且指標 y 在列 0 的框內;
@@ -4673,12 +5384,13 @@ for (const [label, r, c, kind] of [
     return { instrument, ok, detail: `指標底下 = 列 ${under[0]}(${target});${lineText(d)};放下後 ${src} 在列 ${idxOf(a.ids, src)}、${target} 在列 ${idxOf(a.ids, target)}` }
   })
   {
-    // 原始碼規則式:sameParentCollisionDetection 有指標座標那條路(`if (!cursor) { … }` 之後)只問瀏覽器指標底下是什麼、略過拖影,
-    // 不讀 dnd-kit 的任何矩形(不出現 pointerWithin( / rectIntersection( / rect.current / getBoundingClientRect();拖影節點接上 dragGhostRef。
+    // 原始碼規則式:rowDropCollisionDetection(2026-12-04 BL-084 前叫 sameParentCollisionDetection)有指標座標那條路(`if (!cursor) { … }` 之後)
+    // 只問瀏覽器指標底下是什麼、略過拖影,不讀 dnd-kit 的任何矩形(不出現 pointerWithin( / rectIntersection( / rect.current / getBoundingClientRect();
+    // 拖影節點接上 dragGhostRef。樹狀搬移的「指標在列的哪一段」量的是已選定那一列自己的框,住在切片外的 rowDropOnRow,不用來找列。
     // 對照組:加回原位判定、加回 pointerWithin 優先、改回只比列的外框(不看遮擋)—— 三種寫法規則式都必須不成立。
     const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
     const pointerPath = (t) => {
-      const s = t.indexOf('const sameParentCollisionDetection: CollisionDetection = React.useCallback(')
+      const s = t.indexOf('const rowDropCollisionDetection: CollisionDetection = React.useCallback(')
       const e = s >= 0 ? t.indexOf('}, [parentMap])', s) : -1
       if (s < 0 || e < 0) return ''
       const code = t.slice(s, e).split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n')
@@ -4690,16 +5402,587 @@ for (const [label, r, c, kind] of [
       return p.length > 0 && /\.elementsFromPoint\(cursor\.x, cursor\.y\)\.find\(\(el\) => !isGhost\(el\)\)/.test(p) && !/pointerWithin\(|rectIntersection\(|rect\.current|getBoundingClientRect\(/.test(p)
         && /ref=\{dragGhostRef\}/.test(t)
     }
-    record('G', '原始碼|sameParentCollisionDetection 有指標那條路只用 elementsFromPoint(略過拖影)找落點,不讀 dnd-kit 矩形;拖影節點接上 dragGhostRef', holds(src))
+    record('G', '原始碼|rowDropCollisionDetection 有指標那條路只用 elementsFromPoint(略過拖影)找落點,不讀 dnd-kit 矩形;拖影節點接上 dragGhostRef', holds(src))
     const ANCHOR = '    if (!table) return []\n'
     for (const [name, broken] of [
       ['加回原位判定(指標 y 在 active.rect.current.initial 範圍內 = 原位)', src.replace(ANCHOR, `${ANCHOR}    const activeRect = args.active?.rect.current.initial\n    if (activeRect && cursor.y >= activeRect.top && cursor.y <= activeRect.bottom) return []\n`)],
       ['加回 pointerWithin 優先', src.replace(ANCHOR, `${ANCHOR}    const hit = pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter((c) => String(c.id) !== activeId) })\n    if (hit.length > 0) return hit\n`)],
       ['改回只比列的外框、不看遮擋', src.replace('table.ownerDocument.elementsFromPoint(cursor.x, cursor.y).find((el) => !isGhost(el))', 'Array.from(table.querySelectorAll<HTMLElement>(\'[role="row"][data-sortable-row-id]\')).find((el) => { const r = el.getBoundingClientRect(); return cursor.y >= r.top && cursor.y <= r.bottom && cursor.x >= r.left && cursor.x <= r.right })')],
     ]) record('G', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+    // 2026-12-04(BL-084):釘選區(mirror)的列不向 dnd-kit 註冊任何節點。同 id 的 droppable 註冊兩份 → 後掛的釘選區那份蓋掉 center,
+    // dnd-kit 拿它的可捲動祖先(釘選面板 overflow hidden)決定自動捲動誰 → 拖到頂邊不往上捲。瀏覽器面由 G2 量(列拖曳 × 虛擬捲動 story
+    // 有 DS 自動補的 ⋯ 欄 = 右側釘選區;修前 build 實跑 G2「自動捲動沒捲到頂(scrollTop = 2028)」);這裡守原始碼,對照組 = 加回 useDroppable。
+    const mirrorBody = (t) => { const s = t.indexOf('function MirrorRowProvider('); const e = s >= 0 ? t.indexOf('\n}\n', s) : -1; return s >= 0 && e > s ? t.slice(s, e) : '' }
+    const mirrorHolds = (t) => { const b = mirrorBody(t).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n'); return b.length > 0 && !/\buse(Droppable|Draggable|Sortable)\(/.test(b) }
+    record('G', '原始碼|MirrorRowProvider(釘選區的列)不掛 useDroppable / useDraggable / useSortable', mirrorHolds(src), mirrorBody(src) ? '' : '找不到 MirrorRowProvider(儀器失效)')
+    const MIRROR_ANCHOR = '  const ctxValue: SortableRowCtxValue = React.useMemo(() => ({\n    setNodeRef: mirrorRowNodeRef,'
+    const mirrorBroken = src.replace(MIRROR_ANCHOR, `  const droppable = useDroppable({ id: 'x', data: { type: 'row' } })\n${MIRROR_ANCHOR.replace('mirrorRowNodeRef', 'droppable.setNodeRef')}`)
+    record('G', '原始碼對照組|MirrorRowProvider 加回 useDroppable 後規則式必須不成立', mirrorBroken !== src && !mirrorHolds(mirrorBroken), mirrorBroken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   }
   console.log('\n--- G1–G7 列拖曳的落點 ---')
   console.log([...passes, ...failures].filter((l) => / G\d? \| /.test(l)).join('\n'))
+}
+/* ── T0–T10:樹狀搬移、點得到的替代路徑與把手只在滑過時出現(2026-12-04,0.1.0-beta.160,BL-084 + BL-029;T10 2026-12-05 改寫)──────────────────────────────────────
+ * 要保證的性質(data-table.spec.md Row drag「樹狀搬移」「點得到的替代路徑」):
+ *   T0 DS 範例開了列拖曳又有自己的 ⋯(rowActions)→ 那個 ⋯ 裡有 DataTableRowMoveItems(沒有 = 沒有替代路徑)
+ *   TP 位置分段 / 子孫 / 原位 / 「上層 + 第幾個」換算的純函式判定表(./lib/row-move.ts;拖曳與選單共用的那一份,被測的就是產品呼叫的那支)
+ *   T1 子列把手只看 enableSubRowDrag(開了 → 子任務滑過有把手;沒開的表 → 最上層有、子任務沒有)
+ *   T2 指標在目標列中段 = 放進去(整列落點底色、沒有落點線;放下後成為它的最後一個子列、縮排同它的子列);上緣 = 之前(對照組)
+ *   T3 判斷回呼不允許的位置沒有落點、放下不搬;同一個手勢在沒有產品規則的量測頁上有落點(對照組:擋下它的是判斷回呼)
+ *   T4 不能放進自己的子孫(DS 自己擋;量測頁沒有判斷回呼);非子孫照常放進去(對照組)
+ *   T5 只用選單「移到…」把子任務移到另一個任務底下;同一流程按「取消」不動(對照組)
+ *   T6 「上層」下拉只列判斷回呼允許放在它底下任一位置(含放進去)的列、排除自己與子孫(兩張表、兩個來源,整串逐項比)
+ *   T7 「上移 / 下移」:在最前 / 最後那一項停用、帶原因,另一項真的換位置並播報;DS 自動補的 ⋯ 只出現在能搬的列
+ *   T8 「移到…」(模態對話框)開著、列的滑過狀態留著時,那一列的把手收起(data-table.spec.md「層級與並存」:被浮層擋住的樹 = inert 或 aria-hidden);
+ *      關掉對話框後同一顆把手畫回來(對照組)
+ *   T9 樹狀搬移在虛擬捲動 + 左右釘選欄的表上(bl084 核對 M3;下游要件「虛擬捲動與左右釘選欄」):捲到中段把子任務放進另一個任務;
+ *      指標停在左側 / 右側釘選欄那一格放開 = 同一列(各一條)。兩面對照在 test-data-table-invariants.mjs ㉘ (i)(j)
+ *   T10 鍵盤焦點不帶出把手、只有滑過才出現(2026-12-05 定案 = 回到原本版本,依 user 授權;撤回 12-04 BL-029 part miss158-14 的「聚焦也出現」):指標在表外 Tab 進列 → 不出現;
+ *      同一列滑過 → 出現(對照組);指標離開、焦點仍在列裡 → 收起。弄壞的那一面在 ㉘ (k)
+ * story:展示「任務與子任務 × 搬移」(兩層規則)/ test-only「任務與子任務 × 搬移:不限層級(量測頁)」「…:虛擬捲動 + 釘選欄(量測頁)」/ 既有「巢狀列 × 拖曳重排」(沒開 enableSubRowDrag)。
+ * 順序一律讀 data-sortable-row-id;層級讀標題字的左緣(縮排 = 使用者看得到的層級)。等元素一律 waitForSelector / settleAfterInteraction,不用固定睡眠。 */
+{
+  // ── T0:靜態 —— DS 範例的 <DataTable> 開了 enableRowDrag 又傳 rowActions,rowActions 裡必有 DataTableRowMoveItems ──
+  const storyFiles = []
+  const walkStories = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name)
+      if (statSync(p).isDirectory()) { if (name !== 'node_modules') walkStories(p) } else if (name.endsWith('.stories.tsx')) storyFiles.push(p)
+    }
+  }
+  walkStories(join(ROOT, 'packages/design-system/src'))
+  // 每一個(行首的)<DataTable 開標籤:從標籤名往後掃到大括號外的第一個 `>`(略過字串與註解)= 它的參數;
+  // 掃到檔尾都沒收尾 = 儀器失效,點名 檔:行
+  const t0TagEnd = (text, from) => {
+    let depth = 0; let q = null
+    for (let k = from; k < text.length; k++) {
+      const ch = text[k]
+      if (q) { if (ch === '\\') k++; else if (ch === q) q = null; continue }
+      if (ch === '/' && text[k + 1] === '/') { const nl = text.indexOf('\n', k); if (nl < 0) return -1; k = nl; continue }
+      if (ch === '/' && text[k + 1] === '*') { const e = text.indexOf('*/', k + 2); if (e < 0) return -1; k = e + 1; continue }
+      if (ch === '"' || ch === "'" || ch === '`') q = ch
+      else if (ch === '{') depth++
+      else if (ch === '}') depth--
+      else if (ch === '>' && depth === 0) return k
+    }
+    return -1
+  }
+  const t0Scan = (text) => {
+    const hits = []; const lost = []
+    for (const m of text.matchAll(/^[ \t]*<DataTable(?=[\s/>])/gm)) {
+      const line = text.slice(0, m.index).split('\n').length
+      const end = t0TagEnd(text, m.index + m[0].length)
+      if (end < 0) { lost.push(line); continue }
+      const props = text.slice(m.index, end + 1)
+      // rowActions 是行內函式 → 那段裡要有;是別處定義的函式名 → 同一個檔裡要有(粗判,範例檔一律這兩種寫法)
+      if (/\benableRowDrag\b(?!\s*=\s*\{false\})/.test(props) && /\browActions=\{/.test(props)) hits.push({ line, ok: /<DataTableRowMoveItems\s*\/>/.test(props) || (!/\browActions=\{\(/.test(props) && /<DataTableRowMoveItems\s*\/>/.test(text)) })
+    }
+    return { hits, lost }
+  }
+  // 儀器對照:收尾掃描認得單行、多行、參數裡有箭頭函式 / 字串 / 註解的開標籤(三格各自算出正確的參數段)
+  for (const [what, src, want] of [
+    ['單行自閉合', '  <DataTable data={rows} enableRowDrag rowActions={(r) => <X a="b>c" />} />\n', 1],
+    ['多行、參數裡有註解與箭頭', '    <DataTable\n      // 這裡的 > 不是收尾\n      enableRowDrag\n      rowActions={(row) => (row.ok ? <A /> : null)}\n    />\n', 1],
+    ['沒開列拖曳', '<DataTable\n  rowActions={(r) => <A />}\n/>\n', 0],
+  ]) {
+    const r = t0Scan(src)
+    record('T0', `儀器|收尾掃描:${what}`, r.lost.length === 0 && r.hits.length === want, `掃到 ${r.hits.length} 張、找不到收尾 ${r.lost.length} 處(應為 ${want} 張、0 處)`)
+  }
+  const t0 = storyFiles.map((f) => ({ f: f.slice(ROOT.length + 1), ...t0Scan(readFileSync(f, 'utf8')) }))
+  const t0Hits = t0.flatMap((x) => x.hits.map((h) => ({ ...h, f: x.f })))
+  const t0Lost = t0.flatMap((x) => x.lost.map((l) => `${x.f}:${l}`))
+  record('T0', `範例裡開了列拖曳又有自己的 ⋯ 的表(${t0Hits.length} 張)都在 ⋯ 裡放了 DataTableRowMoveItems`,
+    t0Hits.length > 0 && t0Lost.length === 0 && t0Hits.every((h) => h.ok),
+    t0Hits.length === 0 ? '一張都沒掃到(儀器失效)' : t0Lost.length ? `找不到 <DataTable 的收尾(儀器失效):${t0Lost.join('、')}` : t0Hits.filter((h) => !h.ok).map((h) => `${h.f}:${h.line} 沒放`).join('、'))
+  {
+    // 對照組:把展示檔裡的 <DataTableRowMoveItems /> 拿掉,同一支掃描必須指名那一張表
+    const f = join(ROOT, 'packages/design-system/src/components/DataTable/data-table.stories.tsx')
+    const src = readFileSync(f, 'utf8'); const broken = src.replace(/\s*<DataTableRowMoveItems \/>/g, '')
+    const r = t0Scan(broken)
+    record('T0', '對照組|展示檔拿掉 DataTableRowMoveItems 後掃描必須指名沒放的表', broken !== src && r.hits.some((h) => !h.ok), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  }
+
+  // ── TP:純函式判定表(A(A1, A2)、B(B1)、C)──
+  const parentOf = new Map([['A', ''], ['A1', 'A'], ['A2', 'A'], ['B', ''], ['B1', 'B'], ['C', '']])
+  const tree = rowMove.buildRowTree(['A', 'A1', 'A2', 'B', 'B1', 'C'], parentOf)
+  const J = (v) => JSON.stringify(v)
+  // 判定表吃一份「模組」:正式跑產品那一份(rowMove);對照組換掉其中一支函式,同一張表必須在指名的那一格紅
+  const tpTable = (m) => [
+    ['A2 在 A 的子樹裡', m.isRowInSubtree(tree, 'A2', 'A'), true],
+    ['A 自己算在 A 的子樹裡', m.isRowInSubtree(tree, 'A', 'A'), true],
+    ['B 不在 A 的子樹裡', m.isRowInSubtree(tree, 'B', 'A'), false],
+    ['A 不能放到自己的子列 A1(循環)', m.isRowMoveStructurallyValid(tree, 'A', 'A1'), false],
+    ['A1 可以放到 A(子列到上層)', m.isRowMoveStructurallyValid(tree, 'A1', 'A'), true],
+    ['A1 放進 B = B 底下第 2 個', J(m.rowMoveLanding(tree, 'A1', 'B', 'inside')), J({ parentId: 'B', index: 1 })],
+    ['C 放在 A 之前 = 最上層第 1 個', J(m.rowMoveLanding(tree, 'C', 'A', 'before')), J({ parentId: '', index: 0 })],
+    ['A1 放在 A2 之前 = 原位', m.isRowMoveNoop(tree, 'A1', 'A2', 'before'), true],
+    ['A2 放進 A = 原位(本來就是最後一個子列)', m.isRowMoveNoop(tree, 'A2', 'A', 'inside'), true],
+    ['A1 放進 A ≠ 原位(會排到最後)', m.isRowMoveNoop(tree, 'A1', 'A', 'inside'), false],
+    ['「移到…」B 底下最後 = 放進 B', J(m.rowMoveSlot(tree, 'A1', 'B', 1)), J({ targetId: 'B', position: 'inside' })],
+    ['「移到…」最上層第 1 個 = A 之前', J(m.rowMoveSlot(tree, 'A1', '', 0)), J({ targetId: 'A', position: 'before' })],
+    ['「移到…」最上層最後 = C 之後', J(m.rowMoveSlot(tree, 'A1', '', 3)), J({ targetId: 'C', position: 'after' })],
+    ['「移到…」超出範圍 = 沒有', m.rowMoveSlot(tree, 'A1', '', 4), null],
+    ['A1 上移 = 沒有(已在最前)', m.rowSiblingStep(tree, 'A1', 'up'), null],
+    ['A1 下移 = A2 之後', J(m.rowSiblingStep(tree, 'A1', 'down')), J({ targetId: 'A2', position: 'after' })],
+    ['能放進去:上 10% = 之前', m.rowDropZone(0.1, true, false), 'before'],
+    ['能放進去:中段 = 放進去', m.rowDropZone(0.5, true, false), 'inside'],
+    ['能放進去:下 10% = 之後', m.rowDropZone(0.9, true, false), 'after'],
+    ['能放進去、展開有子列:下 10% = 放進去', m.rowDropZone(0.9, true, true), 'inside'],
+    ['不能放進去:下半 = 之後', m.rowDropZone(0.6, false, false), 'after'],
+    ['不能放進去、展開有子列:下半 = 沒有', m.rowDropZone(0.6, false, true), null],
+    ['不能放進去:上半 = 之前', m.rowDropZone(0.4, false, true), 'before'],
+    ['量不到比例 = 沒有', m.rowDropZone(Number.NaN, true, false), null],
+  ]
+  for (const [label, got, want] of tpTable(rowMove)) record('TP', `判定表|${label}`, got === want, `得到 ${got},應為 ${want}`)
+  // 對照組(弄壞會紅且指名):各換掉一支產品函式,判定表必須正好在那一格紅(其他格照綠 = 表格認得出是哪一件事壞了)
+  for (const [what, broken, expectRed] of [
+    ['拿掉子孫防護(isRowMoveStructurallyValid 只擋自己)', { isRowMoveStructurallyValid: (t, s, g) => s !== g }, ['A 不能放到自己的子列 A1(循環)']],
+    ['拿掉「放進去」區(rowDropZone 一律當成不能放進去)', { rowDropZone: (r, _inside, expanded) => rowMove.rowDropZone(r, false, expanded) },['能放進去:中段 = 放進去', '能放進去、展開有子列:下 10% = 放進去']],
+    ['原位判斷一律「不是原位」(isRowMoveNoop 回 false)', { isRowMoveNoop: () => false }, ['A1 放在 A2 之前 = 原位', 'A2 放進 A = 原位(本來就是最後一個子列)']],
+  ]) {
+    const red = tpTable({ ...rowMove, ...broken }).filter(([, got, want]) => got !== want).map(([l]) => l)
+    record('TP', `對照組|${what} → 判定表正好紅在 ${expectRed.join('、')}`, J(red) === J(expectRed), `實際紅:${red.join('、') || '沒有'}`)
+  }
+
+  // ── 瀏覽器 ──
+  // 每一趟網址帶自己的標記 bl084=<趟名>(Storybook 不讀這個參數):test-data-table-invariants.mjs ㉘ 依它只弄壞指定的那一趟,
+  // 其他趟(含同一則範例的對照組)不受影響 —— 同 I15 的 dtswitch=1
+  const tUrl = (s, tag) => `${BASE}/iframe.html?id=${encodeURIComponent(`design-system-components-datatable-展示--${s}`)}&viewMode=story&bl084=${tag}`
+  const T_READY = '[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-row-index="1"]'
+  const tLoad = (s, tag) => loadStory(tUrl(s, tag), T_READY)
+  // 中間區每一列(照列號):id、框、落點線(lib/drag-visual.ts dropIndicatorRow)、放進去的底色(dropIndicatorInside = bg-drop-target)、標題字左緣
+  const tState = () => page.evaluate(() => {
+    const c = document.querySelector('[data-data-table-outer] [data-datatable-panel="center"]')
+    if (!c) return null
+    const rows = [...c.querySelectorAll('[role="row"][data-row-index]')].sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex)).map((r) => {
+      const b = r.getBoundingClientRect()
+      const lines = [...r.children].filter((el) => el.getAttribute('aria-hidden') != null && el.classList.contains('bg-primary') && el.classList.contains('h-0.5')).map((el) => (el.classList.contains('top-0') ? 'before' : 'after'))
+      let textLeft = null
+      const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT)
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        if (!n.textContent.trim()) continue
+        const rg = document.createRange(); rg.selectNodeContents(n); const tb = rg.getBoundingClientRect()
+        if (tb.width > 1) { textLeft = Math.round(tb.left * 100) / 100; break }
+      }
+      return { idx: Number(r.dataset.rowIndex), id: r.dataset.sortableRowId, top: b.top, bottom: b.bottom, left: b.left, lines, inside: r.classList.contains('bg-drop-target'), textLeft }
+    })
+    return {
+      rows,
+      ghost: [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')),
+      live: [...document.querySelectorAll('[aria-live]')].map((e) => e.textContent.trim()).filter(Boolean).join(' / ').slice(0, 160),
+    }
+  })
+  const tRow = (s, id) => s.rows.find((r) => r.id === id)
+  const tIds = (s) => s.rows.map((r) => r.id).join(' ')
+  const tMarks = (s) => s.rows.flatMap((r) => [...r.lines.map((l) => `${r.id}:${l}`), ...(r.inside ? [`${r.id}:inside`] : [])])
+  const tHover = async (r) => { await page.mouse.move(r.left + 200, (r.top + r.bottom) / 2); await page.mouse.move(r.left + 210, (r.top + r.bottom) / 2 + 1) }
+  // 拖起某一列:滑到那一列 → 等它的把手出現 → 按住、拖過啟動距離 → 等拖影出現;回傳指標位置
+  const tGrab = async (id) => {
+    const r = tRow(await tState(), id)
+    if (!r) throw new Error(`列 ${id} 沒掛上`)
+    await tHover(r)
+    const handle = await page.waitForSelector(`[data-hover-row-index="${r.idx}"]`, { state: 'visible', timeout: 5000 })
+    const hb = await handle.boundingBox()
+    const c = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2 }
+    await page.mouse.move(c.x, c.y); await page.mouse.down()
+    for (let k = 1; k <= 6; k++) await page.mouse.move(c.x + k * 2, c.y + k * 2)
+    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 5000 })
+    return { x: c.x + 12, y: c.y + 12 }
+  }
+  // 拖到目標列的某個高度比例(0 = 列頂、1 = 列底),等落點判定與重畫穩定後讀狀態;放開、等穩定後再讀一次
+  const tDragTo = async (sourceId, targetId, ratio) => {
+    const p = await tGrab(sourceId)
+    const t = tRow(await tState(), targetId)
+    if (!t) throw new Error(`列 ${targetId} 沒掛上`)
+    const ptr = { x: t.left + 300, y: t.top + (t.bottom - t.top) * ratio }
+    for (let k = 1; k <= 8; k++) await page.mouse.move(p.x + (ptr.x - 1 - p.x) * k / 8, p.y + (ptr.y - 1 - p.y) * k / 8)
+    await page.mouse.move(ptr.x, ptr.y); await settleAfterInteraction(page)
+    const during = await tState()
+    await page.mouse.up(); await settleAfterInteraction(page)
+    const after = await tState()
+    const tb = tRow(during, targetId)
+    const instrument = !during.ghost ? '拖曳中沒有拖影(拖不起來)' : !tb || ptr.y < tb.top || ptr.y >= tb.bottom ? `指標不在 ${targetId} 的框內` : ''
+    return { during, after, instrument }
+  }
+  const tRun = async (inv, label, fn) => {
+    let r
+    try { r = await fn() } catch (e) { r = { instrument: String(e?.message ?? e).slice(0, 160) } } finally { await page.mouse.up().catch(() => null) }
+    record(inv, label, !r.instrument && r.ok, r.instrument ? `儀器失效:${r.instrument}` : r.detail)
+  }
+  const near = (a, b) => a != null && b != null && Math.abs(a - b) < 0.5
+
+  // T1
+  await tRun('T1', '開了子列把手(任務與子任務 × 搬移):子任務「串接新版金流 API」滑過有把手', async () => {
+    await tLoad('subtask-move', 'T1on')
+    const r = tRow(await tState(), 'SHOP-103')
+    if (!r) return { instrument: '找不到子任務 SHOP-103' }
+    await tHover(r)
+    const h = await page.waitForSelector(`[data-hover-row-index="${r.idx}"]`, { state: 'visible', timeout: 5000 }).catch(() => null)
+    return { ok: !!h, detail: '滑過子任務 5 秒內沒有把手' }
+  })
+  // 與上一條互為對照:開關兩面各一條(這一條的儀器對照 = 同一張表最上層滑過量得到把手)
+  await tRun('T1', '沒開子列把手(巢狀列 × 拖曳重排):子任務滑過沒有把手(最上層有)', async () => {
+    await tLoad('nested-rows-with-drag', 'T1off')
+    const s = await tState(); const top = tRow(s, 'task-1'); const sub = tRow(s, 'task-1-1')
+    if (!top || !sub) return { instrument: '找不到 task-1 / task-1-1' }
+    await tHover(top)
+    const h = await page.waitForSelector(`[data-hover-row-index="${top.idx}"]`, { state: 'visible', timeout: 5000 }).catch(() => null)
+    if (!h) return { instrument: '最上層那一列滑過也沒有把手(量不到把手)' }
+    await tHover(sub); await settleAfterInteraction(page)
+    const n = await page.evaluate((i) => document.querySelectorAll(`[data-hover-row-index="${i}"]`).length, sub.idx)
+    return { ok: n === 0, detail: `子任務滑過後有 ${n} 顆它的把手` }
+  })
+
+  // T2
+  await tRun('T2', '「串接新版金流 API」拖到「會員登入改用單一登入」(收合、有子任務)中段:整列落點底色、沒有落點線;放下後是它的最後一個子任務、縮排同它的子任務', async () => {
+    await tLoad('subtask-move', 'T2in')
+    const { during, after, instrument } = await tDragTo('SHOP-103', 'SHOP-110', 0.5)
+    const ids = after.rows.map((r) => r.id)
+    const placed = ids.indexOf('SHOP-103') === ids.indexOf('SHOP-112') + 1 && ids.indexOf('SHOP-112') > 0 && near(tRow(after, 'SHOP-103')?.textLeft, tRow(after, 'SHOP-111')?.textLeft)
+    return { instrument, ok: tMarks(during).join() === 'SHOP-110:inside' && placed && /『會員登入改用單一登入』底下/.test(after.live),
+      detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)};字左緣 SHOP-103 ${tRow(after, 'SHOP-103')?.textLeft} / SHOP-111 ${tRow(after, 'SHOP-111')?.textLeft};播報「${after.live}」` }
+  })
+  await tRun('T2', '對照組|同一列拖到「會員登入改用單一登入」上緣:落點線在它前面、沒有底色;放下後排在它前面、縮排同最上層', async () => {
+    await tLoad('subtask-move', 'T2before')
+    const { during, after, instrument } = await tDragTo('SHOP-103', 'SHOP-110', 0.12)
+    const ids = after.rows.map((r) => r.id)
+    const placed = ids.indexOf('SHOP-110') === ids.indexOf('SHOP-103') + 1 && near(tRow(after, 'SHOP-103')?.textLeft, tRow(after, 'SHOP-110')?.textLeft)
+    return { instrument, ok: tMarks(during).join() === 'SHOP-110:before' && placed, detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)}` }
+  })
+
+  // T3
+  // 比例 0.12:兩張表都落在「之前」區(能放進去時上 25%、不能時上半)—— 同一個手勢,差別只在有沒有判斷回呼
+  await tRun('T3', '有子任務的「會員登入改用單一登入」拖到子任務「串接新版金流 API」上緣(放下後它的子任務會變成第三層,判斷回呼不允許):沒有落點、放下順序不變', async () => {
+    await tLoad('subtask-move', 'T3')
+    const before = tIds(await tState())
+    const { during, after, instrument } = await tDragTo('SHOP-110', 'SHOP-103', 0.12)
+    return { instrument, ok: tMarks(during).length === 0 && tIds(after) === before, detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)}(之前 ${before})` }
+  })
+  await tRun('T3', '對照組|同一個手勢在沒有產品規則的量測頁:落點線在「串接新版金流 API」前面、放下後排進去', async () => {
+    await tLoad('subtask-move-unrestricted', 'T3c')
+    const { during, after, instrument } = await tDragTo('SHOP-110', 'SHOP-103', 0.12)
+    const ids = after.rows.map((r) => r.id)
+    return { instrument, ok: tMarks(during).join() === 'SHOP-103:before' && ids.indexOf('SHOP-103') === ids.indexOf('SHOP-110') + 1, detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)}` }
+  })
+
+  // T4
+  await tRun('T4', '量測頁(沒有判斷回呼):「結帳頁改版」拖到自己的子任務「串接新版金流 API」中段:沒有落點、放下順序不變', async () => {
+    await tLoad('subtask-move-unrestricted', 'T4')
+    const before = tIds(await tState())
+    const { during, after, instrument } = await tDragTo('SHOP-101', 'SHOP-103', 0.5)
+    return { instrument, ok: tMarks(during).length === 0 && tIds(after) === before, detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)}(之前 ${before})` }
+  })
+  await tRun('T4', '對照組|同一列拖到不是子孫的「修正行動版購物車跑版」中段:整列落點底色、放下後成為它的子任務', async () => {
+    await tLoad('subtask-move-unrestricted', 'T4c')
+    const { during, after, instrument } = await tDragTo('SHOP-101', 'SHOP-120', 0.5)
+    const ids = after.rows.map((r) => r.id)
+    const indented = (tRow(after, 'SHOP-101')?.textLeft ?? 0) > (tRow(after, 'SHOP-120')?.textLeft ?? Infinity) + 4
+    return { instrument, ok: tMarks(during).join() === 'SHOP-120:inside' && ids.indexOf('SHOP-101') === ids.indexOf('SHOP-120') + 1 && indented, detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)};字左緣 SHOP-101 ${tRow(after, 'SHOP-101')?.textLeft} / SHOP-120 ${tRow(after, 'SHOP-120')?.textLeft}` }
+  })
+
+  // ── 選單 ──
+  const tOpenMenu = async (id) => {
+    const btn = await page.waitForSelector(`[data-data-table-outer] [role="row"][data-sortable-row-id="${id}"] [data-row-move-menu]`, { state: 'visible', timeout: 5000 })
+    await btn.hover(); await btn.click()
+    await page.waitForSelector('[role="menu"] [data-row-move-item]', { state: 'visible', timeout: 5000 })
+    // 看得到 ≠ 開好了:項目一出現就按 Esc,選單偶爾還沒接上 Esc(探針 2026-12-05:這樣按 6 / 20 沒關、合回點建置 7 / 20;
+    // 等影格穩定後再按 0 / 20)。等穩態(影格計,與機器快慢無關),不睡固定時間
+    await settleAfterInteraction(page)
+  }
+  const tMenuItems = () => page.evaluate(() => [...document.querySelectorAll('[role="menu"] [data-row-move-item]')].map((el) => ({
+    kind: el.getAttribute('data-row-move-item'), text: el.textContent.trim(),
+    disabled: el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('data-disabled'),
+    reason: (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)?.textContent?.trim()).filter(Boolean).join(' '),
+  })))
+  const tClickItem = async (kind) => { await page.click(`[role="menu"] [data-row-move-item="${kind}"]`); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 }) }
+  // 對話框「上層」下拉:打開、讀每個選項的第一段字(名字;說明行在後面)
+  const tParentOptions = async () => {
+    const combo = await page.waitForSelector('[data-row-move-dialog] [role="combobox"]', { state: 'visible', timeout: 5000 })
+    await combo.click()
+    await page.waitForSelector('[role="listbox"] [role="option"]', { state: 'visible', timeout: 5000 })
+    return page.evaluate(() => [...document.querySelectorAll('[role="listbox"] [role="option"]')].map((o) => {
+      const w = document.createTreeWalker(o, NodeFilter.SHOW_TEXT)
+      for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim()) return n.textContent.trim()
+      return ''
+    }))
+  }
+  const tPick = async (label) => {
+    const ok = await page.evaluate((label) => {
+      const o = [...document.querySelectorAll('[role="listbox"] [role="option"]')].find((x) => x.textContent.trim().startsWith(label))
+      if (o) o.setAttribute('data-t-pick', '')
+      return !!o
+    }, label)
+    if (!ok) throw new Error(`下拉裡沒有「${label}」`)
+    await page.click('[role="listbox"] [data-t-pick]')
+    await page.waitForSelector('[role="listbox"]', { state: 'hidden', timeout: 5000 })
+  }
+  const tMoveViaDialog = async (id, parentLabel, button) => {
+    await tOpenMenu(id); await tClickItem('move-to')
+    await page.waitForSelector('[data-row-move-dialog]', { state: 'visible', timeout: 5000 })
+    await tParentOptions(); await tPick(parentLabel)
+    if (button === 'submit') {
+      await page.waitForSelector('[data-row-move-dialog] [data-row-move-submit]:not([disabled])', { timeout: 5000 })
+      await page.click('[data-row-move-dialog] [data-row-move-submit]')
+    } else {
+      await page.locator('[data-row-move-dialog] button', { hasText: '取消' }).first().click()
+    }
+    await page.waitForSelector('[data-row-move-dialog]', { state: 'hidden', timeout: 5000 })
+    await settleAfterInteraction(page)
+  }
+
+  // T5
+  await tRun('T5', '只用選單:「串接新版金流 API」⋯ → 移到… → 上層「修正行動版購物車跑版」→ 移動:成為它的子任務(排在它後面、縮排同子任務)並播報', async () => {
+    await tLoad('subtask-move', 'T5move')
+    await tMoveViaDialog('SHOP-103', '修正行動版購物車跑版', 'submit')
+    const a = await tState(); const ids = a.rows.map((r) => r.id)
+    const ok = ids.indexOf('SHOP-103') === ids.indexOf('SHOP-120') + 1 && near(tRow(a, 'SHOP-103')?.textLeft, tRow(a, 'SHOP-102')?.textLeft) && /『修正行動版購物車跑版』底下/.test(a.live)
+    return { ok, detail: `移動後 ${tIds(a)};字左緣 SHOP-103 ${tRow(a, 'SHOP-103')?.textLeft} / SHOP-102 ${tRow(a, 'SHOP-102')?.textLeft};播報「${a.live}」` }
+  })
+  await tRun('T5', '對照組|同一流程選好上層後按「取消」:對話框關閉、順序不變', async () => {
+    await tLoad('subtask-move', 'T5cancel')
+    const before = tIds(await tState())
+    await tMoveViaDialog('SHOP-103', '修正行動版購物車跑版', 'cancel')
+    const a = await tState()
+    return { ok: tIds(a) === before, detail: `取消後 ${tIds(a)}(之前 ${before})` }
+  })
+
+  // T6
+  for (const [story, id, want, why, tag] of [
+    ['subtask-move', 'SHOP-103', ['沒有上層', '結帳頁改版', '會員登入改用單一登入', '修正行動版購物車跑版', '訂單匯出 CSV'], '兩層規則:子任務不能當上層;排除自己', 'T6judge'],
+    ['subtask-move-unrestricted', 'SHOP-101', ['沒有上層', '會員登入改用單一登入', '串接 Google 登入', '舊帳號資料搬移', '修正行動版購物車跑版', '訂單匯出 CSV'], '沒有產品規則:排除自己與三個子任務', 'T6desc'],
+  ]) {
+    await tRun('T6', `「上層」下拉(${story} / ${id}):${why}`, async () => {
+      await tLoad(story, tag)
+      await tOpenMenu(id); await tClickItem('move-to')
+      await page.waitForSelector('[data-row-move-dialog]', { state: 'visible', timeout: 5000 })
+      const got = await tParentOptions()
+      if (got.length === 0) return { instrument: '下拉一個選項都沒讀到' }
+      return { ok: J(got) === J(want), detail: `實得 ${got.join(' / ')};應為 ${want.join(' / ')}` }
+    })
+  }
+
+  // T7
+  await tRun('T7', '「上移 / 下移」:第一個子任務「上移」停用帶原因、「下移」真的換位置並播報;最後一個子任務反過來', async () => {
+    await tLoad('subtask-move', 'T7')
+    await tOpenMenu('SHOP-102'); const first = await tMenuItems()
+    await page.keyboard.press('Escape'); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 })
+    await tOpenMenu('SHOP-104'); const last = await tMenuItems()
+    await page.keyboard.press('Escape'); await page.waitForSelector('[role="menu"]', { state: 'hidden', timeout: 5000 })
+    const pick = (items, kind) => items.find((x) => x.kind === kind)
+    if (!pick(first, 'up') || !pick(last, 'down')) return { instrument: `選單沒有上移 / 下移(${J(first)})` }
+    const reasons = pick(first, 'up').disabled && pick(first, 'up').reason === '已經在最前面' && !pick(first, 'down').disabled
+      && pick(last, 'down').disabled && pick(last, 'down').reason === '已經在最後面' && !pick(last, 'up').disabled
+    await tOpenMenu('SHOP-102'); await tClickItem('down'); await settleAfterInteraction(page)
+    const a = await tState()
+    const moved = tIds(a).startsWith('SHOP-101 SHOP-103 SHOP-102 SHOP-104') && /『設計付款方式選單』,第 2 項,共 3 項/.test(a.live)
+    return { ok: reasons && moved, detail: `第一個:${J(first.map((x) => [x.kind, x.disabled, x.reason]))};最後一個:${J(last.map((x) => [x.kind, x.disabled, x.reason]))};下移後 ${tIds(a)};播報「${a.live}」` }
+  })
+  for (const [story, want] of [['subtask-move', ['SHOP-101', 'SHOP-102', 'SHOP-103', 'SHOP-104', 'SHOP-110', 'SHOP-120', 'SHOP-121']], ['nested-rows-with-drag', ['task-1', 'task-2']]]) {
+    await tRun('T7', `DS 自動補的 ⋯ 只出現在能搬的列(${story}${story === 'nested-rows-with-drag' ? ':沒開子列把手 → 子任務沒有' : ':開了子列把手 → 每一列都有'})`, async () => {
+      await tLoad(story, 'T7b')
+      const got = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-data-table-outer] [role="row"][data-sortable-row-id]')].filter((r) => r.querySelector('[data-row-move-menu]')).map((r) => r.dataset.sortableRowId))])
+      const rows = (await tState()).rows.length
+      return { instrument: rows < 3 ? `只掛上 ${rows} 列` : '', ok: J(got) === J(want), detail: `有 ⋯ 的列 ${got.join(' ')};應為 ${want.join(' ')}` }
+    })
+  }
+
+  // T8(2026-12-04,BL-084;協調者看「移到…」截圖抓到把手露在遮罩下):對話框開著時被搬那一列的把手收起。
+  //   量測頁 subtask-move-dialog-open 的 play 用 userEvent 點 ⋯ → 移到…,不送離開事件 → 列的滑過狀態留著(= 觸控點列後開模態對話框;
+  //   真觸控的重現:hasTouch 點列 → 程式開「移到…」,修前把手 opacity 1)。修前只認 inert,模態對話框設的是 aria-hidden → 把手照畫、點不到。
+  //   兩個前提先量(列仍算滑過、列在被擋住的樹裡),沒有 = 儀器失效,不准當成「沒畫把手」放行(M37 第八種:沒量到 ≠ 沒發生)。
+  //   對照組:同一頁按 Esc 關掉對話框 → 擋住解除、滑過狀態還在 → 同一顆把手畫回來(量具看得到畫著的把手;收起跟著「被擋住」走)。
+  //   等的是條件本身(waitForFunction),不睡固定時間;把手淡入淡出的穩態 = computed opacity 正好 0 / 1。
+  const t8State = () => page.evaluate(() => {
+    const row = document.querySelector('[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-sortable-row-id="SHOP-103"]')
+    const idx = row?.getAttribute('data-row-index')
+    const h = idx != null ? document.querySelector(`[data-hover-row-index="${idx}"]`) : null
+    return { hovered: !!row?.hasAttribute('data-hovered'), blocked: !!row?.closest('[inert],[aria-hidden="true"]'), dialog: !!document.querySelector('[data-row-move-dialog]'), opacity: h ? getComputedStyle(h).opacity : null }
+  })
+  const t8Wait = (want) => page.waitForFunction((want) => {
+    const row = document.querySelector('[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-sortable-row-id="SHOP-103"]')
+    const h = row ? document.querySelector(`[data-hover-row-index="${row.getAttribute('data-row-index')}"]`) : null
+    return want === 'hidden' ? !h || getComputedStyle(h).opacity === '0' : !!h && getComputedStyle(h).opacity === '1'
+  }, want, { timeout: 5000 }).then(() => true, () => false)
+  let t8Open = false
+  await tRun('T8', '「移到…」對話框開著(列的滑過狀態留著):被搬那一列「串接新版金流 API」的把手收起', async () => {
+    // 先把真的滑鼠停到視窗右下角的空白處(這則範例的表在左上):前幾條留下的滑鼠位置若落在表上,換頁 / 遮罩蓋上來時瀏覽器會在那裡
+    // 補送滑過 / 離開事件,把 play 留下的滑過狀態換到別列 —— 第一次整支跑就是這樣紅在儀器失效(列已不算滑過),單獨跑的探針沒有前一條的滑鼠位置
+    const vp = page.viewportSize()
+    await page.mouse.move(vp.width - 1, vp.height - 1)
+    await tLoad('subtask-move-dialog-open', 'T8')
+    await page.waitForSelector('[data-row-move-dialog]', { state: 'visible', timeout: 5000 })
+    await settleAfterInteraction(page)
+    t8Open = true
+    const pre = await t8State()
+    if (!pre.hovered) return { instrument: '對話框開著時列已不算滑過 —— 量不到「滑過狀態留著」這個情境(play 改成會送離開事件?)' }
+    if (!pre.blocked) return { instrument: '對話框開著時列不在 inert / aria-hidden 的樹裡 —— 對話框不再擋住表格,這條量不到' }
+    const hid = await t8Wait('hidden')
+    const s = await t8State()
+    return { ok: hid, detail: `把手 opacity ${s.opacity ?? '(沒有把手)'};列滑過 ${s.hovered}、在被擋住的樹裡 ${s.blocked}` }
+  })
+  await tRun('T8', '對照組|同一頁按 Esc 關掉對話框:擋住解除、滑過狀態還在 → 同一顆把手畫回來', async () => {
+    if (!t8Open) return { instrument: '上一條沒打開對話框,對照組沒有起點' }
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('[data-row-move-dialog]', { state: 'hidden', timeout: 5000 })
+    await settleAfterInteraction(page)
+    const shown = await t8Wait('shown')
+    const s = await t8State()
+    if (!s.hovered) return { instrument: '關掉對話框後列不算滑過了 —— 對照組量不到「同一顆把手畫回來」' }
+    return { ok: shown && !s.blocked, detail: `把手 opacity ${s.opacity ?? '(沒有把手)'};列滑過 ${s.hovered}、在被擋住的樹裡 ${s.blocked}` }
+  })
+
+  // T9(2026-12-04,bl084 規格核對 M3;下游要件「虛擬捲動與左右釘選欄」,data-table.spec.md「樹狀搬移」那一句):
+  // 量測頁 subtask-move-virtual-pinned = 60 列全部展開、表格高度上限(虛擬捲動,列靠 transform 定位)、編號欄釘在左邊、狀態欄釘在右邊。
+  // 落點 = 指標底下看得到的那一列(BL-177),這裡量樹狀模式在這種表上也成立:捲到中段放進去、指標停在釘選欄的格上放開。
+  const T9_STORY = 'subtask-move-virtual-pinned'
+  // 捲到第 29 列的位置(功能「首頁推薦排序」SHOP-300 那一組在上方,下一組「結帳頁地址自動完成」SHOP-310 也在畫面上)
+  const t9Ready = async (tag) => {
+    await tLoad(T9_STORY, tag)
+    const h = await page.evaluate(() => document.querySelector('[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-row-index="0"]')?.getBoundingClientRect().height ?? 0)
+    if (!h) return '量不到第 0 列的高'
+    await page.evaluate((y) => { document.querySelector('[data-data-table-outer] [data-datatable-panel="center"]').scrollTop = y }, Math.round(h * 29))
+    await settleAfterInteraction(page)
+    const env = await page.evaluate(() => {
+      const t = document.querySelector('[data-data-table-outer]')
+      const c = t?.querySelector('[data-datatable-panel="center"]')
+      const body = c?.getBoundingClientRect()
+      const full = (id) => { const r = c?.querySelector(`[role="row"][data-sortable-row-id="${id}"]`)?.getBoundingClientRect(); return !!r && !!body && r.top >= body.top && r.bottom <= body.bottom }
+      const pinned = (side) => !!t?.querySelector(`[data-datatable-panel="${side}"] [role="row"][data-sortable-row-id="SHOP-310"] [data-column-id="${side === 'left' ? 'id' : 'status'}"]`)
+      return { virtual: !!c?.querySelector('[role="row"][data-index]'), scrollTop: c?.scrollTop ?? 0, left: pinned('left'), right: pinned('right'), src: full('SHOP-301'), dst: full('SHOP-310') }
+    })
+    if (!env.virtual || env.scrollTop < h * 20) return `不是虛擬捲動中段(虛擬 ${env.virtual}、scrollTop ${env.scrollTop})`
+    if (!env.left || !env.right) return `釘選區量不到 SHOP-310 那一列的釘選格(左側編號 ${env.left}、右側狀態 ${env.right})`
+    if (!env.src || !env.dst) return `捲到中段後 SHOP-301 / SHOP-310 不是整列在畫面上(${env.src} / ${env.dst})`
+    return ''
+  }
+  // 放下後:SHOP-301 成為 SHOP-310 的最後一個子任務(排在 SHOP-312 後面、縮排同 SHOP-311)、播報換了上層
+  const t9Placed = (after) => {
+    const ids = after.rows.map((r) => r.id)
+    return ids.indexOf('SHOP-312') >= 0 && ids.indexOf('SHOP-301') === ids.indexOf('SHOP-312') + 1 && near(tRow(after, 'SHOP-301')?.textLeft, tRow(after, 'SHOP-311')?.textLeft) && /『結帳頁地址自動完成』底下/.test(after.live)
+  }
+  await tRun('T9', '虛擬捲動中段(60 列全部展開、捲到第 29 列):子任務「首頁推薦排序:規格與設計稿」拖到任務「結帳頁地址自動完成」中段 → 整列落點底色;放下後是它最後一個子任務、播報換了上層', async () => {
+    const env = await t9Ready('T9virt')
+    if (env) return { instrument: env }
+    const { during, after, instrument } = await tDragTo('SHOP-301', 'SHOP-310', 0.5)
+    return { instrument, ok: tMarks(during).join() === 'SHOP-310:inside' && t9Placed(after),
+      detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)};字左緣 SHOP-301 ${tRow(after, 'SHOP-301')?.textLeft} / SHOP-311 ${tRow(after, 'SHOP-311')?.textLeft};播報「${after.live}」` }
+  })
+  // 左 / 右兩側各一條,同一個手勢:指標停在 SHOP-310 那一列的釘選格(左 = 編號、右 = 狀態)中段放開;網址標記 T9pin / T9pinR(㉘ (j) 兩條都弄壞)
+  for (const [side, tag, label, col] of [['left', 'T9pin', '左側', '編號'], ['right', 'T9pinR', '右側', '狀態']]) {
+    await tRun('T9', `指標停在${label}釘選欄(${col}欄)那一格放開:落點是同一列 —— 同一個手勢,指標在 SHOP-310 的${col}格中段 → 放進去、寫回`, async () => {
+      const env = await t9Ready(tag)
+      if (env) return { instrument: env }
+      const p = await tGrab('SHOP-301')
+      const cellSel = `[data-data-table-outer] [data-datatable-panel="${side}"] [role="row"][data-sortable-row-id="SHOP-310"] [data-column-id="${side === 'left' ? 'id' : 'status'}"]`
+      const cellBox = await page.evaluate((sel) => document.querySelector(sel)?.getBoundingClientRect().toJSON() ?? null, cellSel)
+      if (!cellBox) return { instrument: `拖起後量不到${label}釘選區 SHOP-310 的${col}格` }
+      const ptr = { x: cellBox.left + Math.min(40, cellBox.width / 2), y: cellBox.top + cellBox.height / 2 }
+      for (let k = 1; k <= 8; k++) await page.mouse.move(p.x + (ptr.x - 1 - p.x) * k / 8, p.y + (ptr.y - 1 - p.y) * k / 8)
+      await page.mouse.move(ptr.x, ptr.y); await settleAfterInteraction(page)
+      // 「指標在釘選區 SHOP-310 那一格上」用幾何判(放開前一刻重量):指標正下方最上層是拖影(DragOverlay:position fixed、在表格外、
+      // 跟著指標),elementFromPoint 只會拿到它;elementsFromPoint 又是對照組 ㉘ (j) 弄壞的對象(注入後整頁都讀到被改過的版本),不能拿來當儀器
+      const where = await page.evaluate(([x, y, s, sel]) => {
+        const inside = (q) => { const b = document.querySelector(q)?.getBoundingClientRect(); return !!b && x >= b.left && x < b.right && y >= b.top && y < b.bottom }
+        return inside(`[data-data-table-outer] [data-datatable-panel="${s}"]`) && inside(sel)
+      }, [ptr.x, ptr.y, side, cellSel])
+      const during = await tState()
+      await page.mouse.up(); await settleAfterInteraction(page)
+      const after = await tState()
+      if (!during.ghost) return { instrument: '拖曳中沒有拖影(拖不起來)' }
+      if (!where) return { instrument: `指標不在${label}釘選區上(量不到「在釘選欄上放開」這個情境)` }
+      return { ok: tMarks(during).join() === 'SHOP-310:inside' && t9Placed(after),
+        detail: `拖曳中 ${tMarks(during).join('、') || '沒有落點'};放下後 ${tIds(after)};播報「${after.live}」` }
+    })
+  }
+
+  // T10(2026-12-05 改寫;data-table.spec.md「Row drag」Handle 條「只在滑過時出現,鍵盤焦點不帶出」;2026-12-05 定案 = 回到原本版本,依 user 授權,原話在該條):
+  // 把手不在 Tab 順序、不能用鍵盤操作 → 鍵盤焦點不帶出把手,只有指標滑過才出現。2026-12-04(BL-029 part miss158-14)曾改成「聚焦也出現」,已撤回。
+  // 三條,同一個焦點全程留在同一列:(1) 指標停在表外、Tab 進列 → 把手不出現;(2) 對照組:同一列滑過 → 把手出現、在列中心
+  // (證明這一列有把手、量具看得到它,(1) 的「沒出現」不是量不到);(3) 指標離開、焦點仍在列裡 → 把手收起。
+  // 「沒出現」要給它出現的機會才算數:(1) 等到把手的目標 opacity(inline style,React commit 當下就寫)或算出的 opacity 變成非 0,
+  // 等不到才判不出現;弄壞的那一面在 test-data-table-invariants.mjs ㉘ (k)(鍵盤焦點帶出把手 → (1)(3) 紅且指名)。
+  const t10Focus = () => page.evaluate(() => {
+    const a = document.activeElement
+    const r = a?.closest?.('[data-data-table-outer] [role="row"][data-row-index]')
+    if (!r) return null
+    const b = r.getBoundingClientRect()
+    return { idx: Number(r.dataset.rowIndex), fv: a.matches(':focus-visible'), cy: b.top + b.height / 2, what: `${a.tagName.toLowerCase()}「${(a.getAttribute('aria-label') ?? a.textContent ?? '').trim().slice(0, 16)}」` }
+  })
+  const t10Handle = (idx) => page.evaluate((i) => {
+    const h = document.querySelector(`[data-hover-row-index="${i}"]`)
+    if (!h) return { op: 0, target: null, cy: null }
+    const b = h.getBoundingClientRect()
+    return { op: Number(getComputedStyle(h).opacity), target: h.style.opacity, cy: b.top + b.height / 2 }
+  }, idx)
+  // 等把手的 opacity 穩定在目標值(淡入淡出 150ms);等不到就讀當下值,由判定說話
+  const t10Wait = (idx, shown) => page.waitForFunction(([i, s]) => {
+    const h = document.querySelector(`[data-hover-row-index="${i}"]`)
+    const op = h ? Number(getComputedStyle(h).opacity) : 0
+    return s ? op === 1 : op === 0
+  }, [idx, shown], { timeout: 3000 }).then(() => true, () => false)
+  // 等把手「開始出現」(目標 opacity 或算出的 opacity 非 0):出現 = true;1500ms 內都沒有 = false
+  const t10Appears = (idx) => page.waitForFunction((i) => {
+    const h = document.querySelector(`[data-hover-row-index="${i}"]`)
+    return !!h && (Number(h.style.opacity || 0) > 0 || Number(getComputedStyle(h).opacity) > 0)
+  }, idx, { timeout: 1500 }).then(() => true, () => false)
+  const t10Park = async () => { const vp = page.viewportSize(); await page.mouse.move(vp.width - 1, vp.height - 1) }
+  // 指標真的在表外嗎:問瀏覽器停放點底下是什麼(不讀 data-hovered —— 焦點把列標成滑過,正是要抓的那種錯)
+  const t10PointerOutside = () => page.evaluate(([x, y]) => {
+    const el = document.elementFromPoint(x, y)
+    return !el?.closest?.('[data-data-table-outer]') && !el?.closest?.('[data-row-drag-handle]')
+  }, [page.viewportSize().width - 1, page.viewportSize().height - 1])
+  const t10Hovered = () => page.evaluate(() => document.querySelectorAll('[data-data-table-outer] [data-hovered]').length)
+  let t10First = null
+  await tRun('T10', '鍵盤 Tab 進到列裡(指標停在表外):那一列的把手不出現', async () => {
+    await t10Park()
+    await tLoad('subtask-move', 'T10kb')
+    await t10Park()
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    let f = null
+    for (let k = 0; k < 25 && !f; k++) { await page.keyboard.press('Tab'); f = await t10Focus() }
+    if (!f) return { instrument: '按 25 次 Tab 焦點沒進到任何一列' }
+    if (!f.fv) return { instrument: `焦點進了第 ${f.idx} 列(${f.what})但不是 :focus-visible —— 量不到「鍵盤聚焦」` }
+    if (!(await t10PointerOutside())) return { instrument: '指標停放點底下是表格或把手 —— 分不出是焦點還是滑過' }
+    t10First = f
+    await settleAfterInteraction(page)
+    const appeared = await t10Appears(f.idx)
+    const h = await t10Handle(f.idx)
+    const hovered = await t10Hovered()
+    return { ok: !appeared && h.op === 0, detail: appeared || h.op !== 0
+      ? `鍵盤焦點帶出了把手:焦點在第 ${f.idx} 列 ${f.what}、指標在表外,把手 opacity ${h.op}(目標 ${h.target || '-'})、中心 ${h.cy?.toFixed(1) ?? '-'};算滑過的列 ${hovered}`
+      : `焦點在第 ${f.idx} 列 ${f.what}、指標在表外,1.5 秒內把手沒有出現(opacity ${h.op})` }
+  })
+  await tRun('T10', '對照組|同一列滑過(焦點仍在列裡):把手出現、在列中心', async () => {
+    if (!t10First) return { instrument: '第一條沒把焦點放進列裡,對照組沒有起點' }
+    const at = await page.evaluate((i) => {
+      const r = document.querySelector(`[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-row-index="${i}"]`)
+      if (!r) return null
+      const b = r.getBoundingClientRect()
+      return { x: b.left + b.width * 0.6, y: b.top + b.height / 2 }
+    }, t10First.idx)
+    if (!at) return { instrument: `找不到第 ${t10First.idx} 列` }
+    await page.mouse.move(at.x, at.y)
+    await t10Wait(t10First.idx, true)
+    const f = await t10Focus()
+    if (!f || f.idx !== t10First.idx || !f.fv) return { instrument: `滑過之後焦點不在第 ${t10First.idx} 列(或不是 :focus-visible)` }
+    const h = await t10Handle(t10First.idx)
+    return { ok: h.op === 1 && h.cy != null && Math.abs(h.cy - f.cy) < 1, detail: `滑過第 ${f.idx} 列:把手 opacity ${h.op}、中心 ${h.cy?.toFixed(1) ?? '(沒有把手)'} / 列中心 ${f.cy.toFixed(1)}` }
+  })
+  await tRun('T10', '指標離開表格、焦點仍在那一列:把手收起', async () => {
+    if (!t10First) return { instrument: '第一條沒把焦點放進列裡' }
+    const before = await t10Handle(t10First.idx)
+    if (before.op !== 1) return { instrument: `滑過時把手沒有出現(opacity ${before.op}),量不到「離開後收起」` }
+    await t10Park()
+    if (!(await t10PointerOutside())) return { instrument: '指標停放點底下是表格或把手' }
+    await t10Wait(t10First.idx, false)
+    const f = await t10Focus()
+    if (!f || f.idx !== t10First.idx || !f.fv) return { instrument: `指標離開後焦點不在第 ${t10First.idx} 列(或不是 :focus-visible)` }
+    const h = await t10Handle(t10First.idx)
+    return { ok: h.op === 0, detail: h.op === 0 ? `焦點仍在第 ${f.idx} 列 ${f.what};指標離開後把手 opacity 0` : `鍵盤焦點留住了把手:焦點仍在第 ${f.idx} 列 ${f.what}、指標在表外,把手 opacity ${h.op}` }
+  })
+
+  console.log('\n--- T0–T10 樹狀搬移、點得到的替代路徑、把手只在滑過時出現 ---')
+  console.log([...passes, ...failures].filter((l) => / T(10|[0-9P]) \| /.test(l)).join('\n'))
 }
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
 console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')

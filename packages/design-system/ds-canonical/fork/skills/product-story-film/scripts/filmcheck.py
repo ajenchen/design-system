@@ -16,7 +16,9 @@
                 changes of about the same size, at least 75 % of them alternating up and down: a caret, a blinking
                 dot, a two-frame GIF; typing only ever adds ink and never counts), whose intervals are uneven or
                 shorter than 6 frames. Uneven = 2 or more intervals, and at least 30 % of them, off the median by
-                more than max(1.5 frames, 15 %). Basis: a Chromium caret flips every 30 frames exactly (500 ms,
+                more than max(1.5 frames, 15 %), unless every interval is within 1.5 frames of the one two before
+                it (a steady flip that is not half on, half off, such as a spinner's arc passing a cell: dark 15,
+                light 45, every turn). Basis: a Chromium caret flips every 30 frames exactly (500 ms,
                 layout_theme.h); one restart (a keystroke, a click) changes one interval only, so one outlier is
                 allowed; a flip every < 6 frames (> 5 a second) reads as a flicker and no product blinks that fast.
         motion  a group of neighbouring cells changing on every frame for 0.5 s or more (a spinner, a shimmer, a
@@ -41,6 +43,17 @@
       the take; pixels are CSS px when the folder has capture.cjs's meta.json).
       Use it (1) on every raw take, before editing, to find each instant UI change, product scroll jump
       and flicker, and (2) on the film around a timestamp the owner points at, to see what is there.
+
+  layout  SRC [SRC ...] [--json report.json]
+      What capture.cjs's read-only layout check saw in the product at every mark and at the end of each take
+      (meta.json `layout`; references/capture.md, "產品的錯"). ERROR: text running out of its box, cut off by its own
+      box (no ellipsis) or by an ancestor that clips it, texts on top of each other in the same layer, a broken
+      image (loaded, no pixels), nothing on screen, an uncaught error in the page. note: an ellipsis or a line
+      clamp, an image still loading, a console error. Each row names the element, the text and the marks where it
+      was seen; a row that is the product's own design stays (and goes into the proposal as "by design"), the rest
+      is fixed in the scratch copy and re-shot, like `events` and `cadence`. SRC is a take folder or a folder of
+      takes (cap/out). Exit 1 when there is an ERROR row; 2 when a take was not checked (captured before this
+      check) or the check could not run at some moment (not seen is not fine); 0 otherwise.
 
   jumps JUMPS.json TAKES_DIR
       In-place dissolves sized by how much of the picture changes (quality-bar, pbf-v11). JUMPS.json comes from
@@ -349,6 +362,29 @@ MOTION_MIN, MOTION_JUMP, MOTION_N, MOTION_REL, MOTION_CELL = 30, 1.5, 6, 0.20, 8
 STALL_RUN, STALL_GAP = 15, 6
 
 
+def blink_why(iv):
+    """Why the intervals (frames) between one cell's flips are not an even blink, or None when they are."""
+    iv = [float(x) for x in iv]
+    sorted_iv = sorted(iv)
+    k = len(iv) // 2
+    med = sorted_iv[k] if len(iv) % 2 else (sorted_iv[k - 1] + sorted_iv[k]) / 2
+    if med < BLINK_FAST:
+        return f'flips every {med:g} frames (median; faster than every {BLINK_FAST} reads as a flicker)'
+    tol = max(BLINK_TOL, BLINK_TOL_REL * med)
+    dev = sum(abs(x - med) > tol for x in iv)
+    if dev < BLINK_DEV or dev < BLINK_DEV_REL * len(iv):
+        return None
+    # Off the median only because the on and the off stretches differ: a flip that keeps its period, each interval
+    # the same as the one two before it give or take frame rounding, is even. The edge of a locked spinner's arc
+    # passing a cell is dark 15 frames, light 45, every turn (2026-12-04, the iframe spinner of
+    # self_clocked/frame.html at 1x: [45, 15, 45, 15 …], judged uneven against the median 30 of both). Only these
+    # are let off: everything else is judged as before, so a caret off its clock is caught as often as it was. (Each
+    # kind against its own median instead lost that: with half the samples a median takes in its own outliers.)
+    if all(abs(iv[i] - iv[i - 2]) <= BLINK_TOL for i in range(2, len(iv))):
+        return None
+    return f'uneven intervals: median {med:g} frames, {dev} of {len(iv)} off by more than {tol:g}'
+
+
 def cadence_source(path, t0=None, t1=None, fps=None):
     """fps, first frame index, kind, (kx, ky) reported units per analysis px, unit name, and an iterator of grey
     float32 AH x AW frames (streamed: a film never sits in memory at this size)."""
@@ -457,14 +493,8 @@ def cadence(frames):
         if np.mean(np.sign(dv[1:]) != np.sign(dv[:-1])) < 0.75 or np.mean((mag >= 0.5 * np.median(mag)) & (mag <= 2 * np.median(mag))) < 0.75:
             return
         iv = np.diff(ev)
-        med = float(np.median(iv))
-        tol = max(BLINK_TOL, BLINK_TOL_REL * med)
-        dev = int((np.abs(iv - med) > tol).sum())
-        if med < BLINK_FAST:
-            why = f'flips every {med:g} frames (median; faster than every {BLINK_FAST} reads as a flicker)'
-        elif dev >= BLINK_DEV and dev >= BLINK_DEV_REL * len(iv):
-            why = f'uneven intervals: median {med:g} frames, {dev} of {len(iv)} off by more than {tol:g}'
-        else:
+        why = blink_why(iv)
+        if why is None:
             return
         found.append({'kind': 'blink', 'a': int(ev[0]) + 1, 'b': int(ev[-1]) + 1, 'cells': {(int(cy), int(cx))}, 'why': why,
                       'intervals': iv.tolist()})
@@ -832,6 +862,59 @@ def regress_stills(a):
     return 0
 
 
+def layout_takes(srcs):
+    takes = []
+    for src in srcs:
+        if os.path.exists(os.path.join(src, 'meta.json')):
+            takes.append(src)
+        else:
+            takes += sorted(os.path.dirname(m) for m in glob.glob(os.path.join(src, '*', 'meta.json')))
+    return takes
+
+
+def cmd_layout(a):
+    takes = layout_takes(a.src)
+    if not takes:
+        print(f'NOT CHECKED: no take (a folder with meta.json) in {" ".join(a.src)}')
+        return 2
+    report, errors, unchecked = {}, 0, 0
+    for take in takes:
+        meta = json.load(open(os.path.join(take, 'meta.json')))
+        name = meta.get('name') or os.path.basename(take)
+        lay = meta.get('layout')
+        if lay is None or lay.get('off') or not (lay['checks'] or lay['failed']):
+            why = ('captured before capture.cjs had the layout check: re-shoot it' if lay is None else
+                   'captured with CAPTURE_LAYOUT=0: re-shoot it without' if lay.get('off') else 'no check ran in this take')
+            print(f'{name}: NOT CHECKED ({why})')
+            unchecked += 1
+            report[name] = {'checked': False}
+            continue
+        rows = {}
+        for f in lay['findings']:
+            key = (f['level'], f['kind'], f['what'], f.get('detail', ''))
+            rows.setdefault(key, {'level': f['level'], 'kind': f['kind'], 'what': f['what'], 'detail': f.get('detail', ''), 'r': f.get('r'), 'at': []})
+            rows[key]['at'].append(f'{f["at"]}@{f["frame"]}')
+        rows = sorted(rows.values(), key=lambda r: (r['level'] != 'error', r['kind'], r['what']))
+        n_err = sum(1 for r in rows if r['level'] == 'error')
+        capped = [c for c in lay['checks'] if c.get('capped')]
+        print(f'{name}: {len(lay["checks"])} check(s) ({", ".join(c["at"] for c in lay["checks"])}): '
+              f'{n_err} error row(s), {len(rows) - n_err} note row(s)')
+        for r in rows:
+            where = f' at {r["r"]}' if r['r'] else ''
+            print(f'  {"ERROR" if r["level"] == "error" else "note ":5} {r["kind"]:9} {r["what"]}{where}: {r["detail"]} [{", ".join(r["at"][:6])}{" …" if len(r["at"]) > 6 else ""}]')
+        for c in capped:
+            print(f'  note  only the first {c["capped"]} texts were checked at {c["at"]}')
+        for x in lay['failed']:
+            print(f'  NOT CHECKED at {x["at"]}@{x["frame"]}: {x["why"]}')
+        errors += n_err
+        unchecked += len(lay['failed'])
+        report[name] = {'checked': True, 'checks': lay['checks'], 'rows': rows, 'failed': lay['failed']}
+    print(f'\n{"FAIL" if errors else "NOT CHECKED" if unchecked else "PASS"}: {errors} error row(s), {unchecked} take(s) or moment(s) not checked')
+    if a.json:
+        json.dump(report, open(a.json, 'w'), ensure_ascii=False, indent=1)
+    return 1 if errors else 2 if unchecked else 0
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest='cmd', required=True)
@@ -857,6 +940,9 @@ def main():
     c.add_argument('--to', dest='t1', type=float)
     c.add_argument('--fps', type=float)
     c.add_argument('--json')
+    ly = sp.add_parser('layout')
+    ly.add_argument('src', nargs='+')
+    ly.add_argument('--json')
     j = sp.add_parser('jumps')
     j.add_argument('jumps')
     j.add_argument('takes')
@@ -868,7 +954,7 @@ def main():
     r.add_argument('--search', type=int, default=240)
     r.add_argument('--out')
     a = p.parse_args()
-    sys.exit({'video': cmd_video, 'events': cmd_events, 'cadence': cmd_cadence, 'jumps': cmd_jumps, 'regress': cmd_regress}[a.cmd](a))
+    sys.exit({'video': cmd_video, 'events': cmd_events, 'cadence': cmd_cadence, 'jumps': cmd_jumps, 'regress': cmd_regress, 'layout': cmd_layout}[a.cmd](a))
 
 
 if __name__ == '__main__':

@@ -27,7 +27,7 @@ export const LEDGER_SURFACES = Object.freeze(['export', 'prop', 'type', 'subpath
 export const LEDGER_CHANGES = Object.freeze(['removed', 'renamed', 'required', 'narrowed', 'default', 'behavior', 'rule'])
 /** 這幾種 change 一定對到比對閘偵測到的差異(寫了卻沒發生 = 紅);behavior / rule 是機器看不到、由作者登記的 */
 export const LEDGER_DETECTED_CHANGES = Object.freeze(['removed', 'renamed', 'required', 'narrowed', 'default'])
-export const LEDGER_FIX_OPS = Object.freeze(['rename-prop', 'rename-export', 'rename-token'])
+export const LEDGER_FIX_OPS = Object.freeze(['rename-prop', 'rename-export', 'rename-token', 'add-column-meta'])
 const ENTRY_KEYS = new Set(['id', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'paths', 'backlog'])
 const ERRATUM_KEYS = new Set(['supersedes', 'surface', 'target', 'change', 'to', 'fix', 'do', 'spec', 'backlog'])
 /** 發版說明的「新增」「行為與畫面變更」兩類(鍵 → 段名);破壞性變更仍是 changes。renderer 依序產生 新增 / 行為與畫面變更 / 破壞性變更 */
@@ -91,8 +91,27 @@ const sentenceCount = (text) => text.split(/[。!?!?]/).map((s) => s.trim()).fil
 function fixProblems(fix, where) {
   const problems = []
   if (!fix || typeof fix !== 'object' || Array.isArray(fix)) return [`${where}:fix 要是物件`]
-  if (!LEDGER_FIX_OPS.includes(fix.op)) return [`${where}:fix.op「${fix.op}」不在三種內(${LEDGER_FIX_OPS.join(' / ')})`]
+  if (!LEDGER_FIX_OPS.includes(fix.op)) return [`${where}:fix.op「${fix.op}」不在 ${LEDGER_FIX_OPS.length} 種內(${LEDGER_FIX_OPS.join(' / ')})`]
   const str = (k) => typeof fix[k] === 'string' && fix[k].trim()
+  const identifier = (v) => typeof v === 'string' && /^[A-Za-z_$][\w$]*$/.test(v)
+  const scalar = (v) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+  if (fix.op === 'add-column-meta') {
+    // 在 <components when.prop="when.value" columnsProp={…}> 的欄定義裡,meta.type 是 types 某個鍵的欄補 meta[key] = value;
+    // types[型別] = { skipIf?: [meta 鍵…](有就不補), reviewIf?: [meta 鍵…](有就列出來給人判斷) }
+    if (!Array.isArray(fix.components) || !fix.components.length || !fix.components.every((c) => typeof c === 'string' && /^[A-Z]\w*$/.test(c))) problems.push(`${where}:add-column-meta 要列出 components(元件名)`)
+    if (!identifier(fix.columnsProp)) problems.push(`${where}:add-column-meta 的 columnsProp 要是參數名`)
+    if (!fix.when || typeof fix.when !== 'object' || Array.isArray(fix.when) || !identifier(fix.when.prop) || !scalar(fix.when.value) || Object.keys(fix.when).length !== 2) problems.push(`${where}:add-column-meta 的 when 要是 { prop, value }(value = 字串 / 數字 / 布林)`)
+    const types = fix.types
+    if (!types || typeof types !== 'object' || Array.isArray(types) || !Object.keys(types).length) problems.push(`${where}:add-column-meta 的 types 要是「meta.type → { skipIf?, reviewIf? }」`)
+    else for (const [type, policy] of Object.entries(types)) {
+      if (!policy || typeof policy !== 'object' || Array.isArray(policy) || Object.keys(policy).some((k) => !['skipIf', 'reviewIf'].includes(k))
+        || Object.values(policy).some((list) => !Array.isArray(list) || !list.every(identifier))) problems.push(`${where}:add-column-meta 的 types.${type} 只能有 skipIf / reviewIf(meta 鍵名陣列)`)
+    }
+    if (!identifier(fix.key)) problems.push(`${where}:add-column-meta 的 key 要是 meta 鍵名`)
+    if (!scalar(fix.value)) problems.push(`${where}:add-column-meta 的 value 要是字串 / 數字 / 布林`)
+    for (const k of Object.keys(fix)) if (!['op', 'components', 'columnsProp', 'when', 'types', 'key', 'value'].includes(k)) problems.push(`${where}:add-column-meta 不認得 fix.${k}`)
+    return problems
+  }
   if (!str('from') || !str('to')) problems.push(`${where}:fix 要有 from / to`)
   if (fix.op === 'rename-prop') {
     if (!Array.isArray(fix.components) || !fix.components.length || !fix.components.every((c) => typeof c === 'string' && /^[A-Z]\w*$/.test(c))) problems.push(`${where}:rename-prop 要列出 components(元件名)`)
@@ -515,13 +534,15 @@ export function removedNamesProjection(ledger) {
       const m = /^([A-Z][A-Za-z0-9]*?)(?:OwnProps|Props)?\.([A-Za-z_$][\w$]*)$/.exec(entry.target)
       const components = entry.fix?.op === 'rename-prop' ? entry.fix.components : m && !/Labels$/.test(m[1]) ? [m[1]] : []
       const prop = entry.fix?.op === 'rename-prop' ? entry.fix.from : m?.[2]
-      if (entry.fix?.op === 'rename-prop' && entry.fix.from === entry.fix.to) continue
+      // 同名的 rename-prop 只是值對照(參數還在,例 RatingProps.size xs → sm)不收;change = removed 的(值對到 null 只是帶 codemod,
+      // 例 0.1.0-beta.160 DataTableProps.rowHeight)參數已不存在,照收
+      if (entry.change !== 'removed' && entry.fix?.op === 'rename-prop' && entry.fix.from === entry.fix.to) continue
       for (const component of components) {
         const key = `prop:${component}.${prop}`
         if (!prop || seen.has(key)) continue
         seen.add(key)
         // 參數的新名字寫成元件上要寫的那個參數名(`DialogContentProps.width` → width)
-        const to = entry.fix?.op === 'rename-prop' ? entry.fix.to : entry.to ? entry.to.slice(entry.to.lastIndexOf('.') + 1) : null
+        const to = entry.change === 'removed' ? null : entry.fix?.op === 'rename-prop' ? entry.fix.to : entry.to ? entry.to.slice(entry.to.lastIndexOf('.') + 1) : null
         names.push({ kind: 'prop', name: prop, component, ...base, to })
       }
       continue

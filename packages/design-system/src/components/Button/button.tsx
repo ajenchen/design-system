@@ -409,6 +409,14 @@ export interface ButtonProps
    */
   loading?: boolean
   /**
+   * 停用的原因(配 `disabled`;2026-12-04,BL-185)。參數名沿用 DropdownMenuItem / SegmentedControlItem 的 `disabled` + `disabledReason`。
+   * 給了原因的停用鈕不轉原生 `disabled`:Tab 停得到、按了不做事(擋法同可聚焦的停用,`lib/focusable-disabled.ts`)、滑過或聚焦出 Tooltip 說原因
+   * (只有圖示的鈕:名稱一行、原因一行,同 SegmentedControl)、讀屏固定念原因(`aria-describedby`)。長相 = button.spec.md「狀態疊加」表 `aria-disabled` 列
+   * (保留指標事件讓 Tooltip 出現的那一套)。沒給原因照舊原生 `disabled`(Tab 跳過)。`asChild` 不適用。
+   * 規則:`ds-canonical/references/keyboard-model-canonical.md`「停用但說明原因」。
+   */
+  disabledReason?: string
+  /**
    * 寬度模式:`'hug'`(預設)跟內容 / `'fill'` 撐滿父容器。直排的 `<ButtonGroup>` 裡沒傳時自動 `'fill'`;明寫的 `width` 勝過群組。
    * 全 DS 的「撐滿 / 跟內容」只用這一個名字(`ds-canonical/references/props-naming.md`「尺寸參數」;user 2026-11-11「尺寸:甲」)。
    */
@@ -459,6 +467,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       pressedTone, // 2026-06-05 fix(deep-audit P0):原漏 destructure → 落入 ...props 噴到 DOM + 永遠用 cva default
       children,
       disabled,
+      disabledReason,
       ...props
     },
     ref
@@ -526,8 +535,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     // 可聚焦的停用(lib/focusable-disabled.ts):忙碌一律、或「握著焦點時被停用」才改用可聚焦停用,
     // 焦點離開那一刻換回原生 disabled(事件在 blur 當下更新,下一次 render 就是原生 disabled)。asChild 不適用(下方 Slot 分支自有 aria-disabled + guard)
-    const focusable = useFocusableDisabled({ disabled: !!disabled, busy: loading, enabled: !asChild })
+    // 停用但說明原因(`disabledReason`,BL-185):不轉原生 disabled,改 aria-disabled + 擋觸發 + Tooltip;長相走 aria-disabled 那一組(不加 data-disabled-focusable)
+    const explained = Boolean(disabled && disabledReason && !asChild)
+    const reasonId = React.useId()
+    const focusable = useFocusableDisabled({ disabled: !!disabled && !explained, busy: loading, enabled: !asChild })
     const focusableDisabled = focusable.focusableDisabled
+    // 擋觸發:可聚焦的停用(忙碌 / 握著焦點時被停用)或停用但說明原因
+    const blocked = focusableDisabled || explained
 
     const Comp = asChild ? Slot : 'button'
     const iconSize = resolvedSize === 'lg' ? 20 : 16
@@ -612,6 +626,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const ownVariantClasses = buttonVariants({ variant: resolvedVariant, danger: resolvedDanger, size: resolvedSize, pressedTone })
     const sharedClassName = cn(
       focusableDisabled ? withoutAriaDisabledLook(ownVariantClasses) : ownVariantClasses,
+      // hug(預設)不被 flex 列擠扁(button.spec.md「橫排裡不被擠」,BL-243):sm / md / lg 的 `min-w-*` 取代了 flex 項目
+      // 「不小於自己內容」的自動下限,沒有這一條,放進橫排的按鈕會被擠到 min-width、字跑出按鈕。只有圖示的鈕(`min-w-0`)同樣不擠。
+      // fill 不加:橫排兩顆 fill 靠收縮各分一半。排在 consumer className 前面 —— consumer 明寫 `shrink` / `flex-1` / `flex-auto` 照舊勝出(twMerge:`shrink` 與 `shrink-0` 同組後者勝;`flex-*` 是另一組但與 shrink 組衝突,一樣拿掉 `shrink-0`)。
+      resolvedWidth === 'hug' && 'shrink-0',
       className,
       // iconOnly 鐵律:padding-free + aspect-square + flex-center (Polaris idiom)
       // 0 magic-number 0 公式自動正方形。詳 ICON_ONLY_BASE rationale。
@@ -656,20 +674,24 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         // 可聚焦的停用(見檔頭):忙碌一律、disabled 在握有焦點時 → 不轉原生 disabled;其餘照舊原生
         disabled={focusable.nativeDisabled}
         aria-busy={loading || undefined}
-        aria-disabled={focusableDisabled || undefined}
+        aria-disabled={blocked || undefined}
         data-disabled-focusable={focusableDisabled ? '' : undefined}
         aria-label={ariaLabel}
         {...toggleAttrs}
         {...unboundedAttr}
         {...framelessActionAttr}
-        {...(focusableDisabled ? stripActivationHandlers(restProps) : restProps)}
+        {...(blocked ? stripActivationHandlers(restProps) : restProps)}
+        // 停用但說明原因:讀屏固定念原因(consumer 自己的描述排前面)
+        aria-describedby={explained ? [restProps['aria-describedby'], reasonId].filter(Boolean).join(' ') : restProps['aria-describedby']}
         // 握有焦點與否的追蹤只在這兩個事件(consumer 的同名 handler 已在上方 spread,這裡接著呼叫)
         onFocus={(e) => { focusable.onFocus(); restProps.onFocus?.(e) }}
         onBlur={(e) => { focusable.onBlur(); restProps.onBlur?.(e) }}
         // 擋掉觸發:consumer 的 onClick 已被 stripActivationHandlers 拿掉;Enter / 空白合成的 click 與表單隱含送出派來的 click 都走這一條
-        {...(focusableDisabled ? { onClick: blockActivation, onDoubleClick: blockActivation } : null)}
+        {...(blocked ? { onClick: blockActivation, onDoubleClick: blockActivation } : null)}
       >
         {nativeChildren}
+        {/* 讀屏用的原因:放在按鈕裡面(hidden = display:none,不佔版面、不算進按鈕自己的名稱;同 SegmentedControl) */}
+        {explained && <span id={reasonId} hidden>{disabledReason}</span>}
       </Comp>
     )
 
@@ -680,6 +702,23 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 不建立獨立 TooltipProvider——依賴全域 Provider，
     // 這樣所有 tooltip 共享同一組 delay 參數和 warm-up 機制
     const hasVisibleLabel = children != null && children !== false && children !== ''
+    // 停用但說明原因:Tooltip 說原因;沒有字的鈕名稱本來就只在 Tooltip 裡,同一顆先寫名稱、下一行寫原因(同 SegmentedControl 只有圖示的停用項)
+    if (explained) {
+      const nameInTooltip = (resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string'
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
+          <TooltipContent>
+            {nameInTooltip ? (
+              <>
+                <span className="block">{ariaLabel}</span>
+                <span className="block">{disabledReason}</span>
+              </>
+            ) : disabledReason}
+          </TooltipContent>
+        </Tooltip>
+      )
+    }
     if ((resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string' && !asChild) {
       return (
         <Tooltip>

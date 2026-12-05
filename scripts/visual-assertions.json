@@ -587,7 +587,7 @@
       "file": "select-modes.png"
     },
     {
-      "id": "design-system-internal-selectmenu-展示--single-select",
+      "id": "design-system-components-selectmenu-展示--single-select",
       "file": "selectmenu-single-select.png"
     },
     {
@@ -605,6 +605,27 @@
     {
       "id": "design-system-components-slider-設計規格--overview",
       "file": "slider-default.png"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--project-views",
+      "file": "sortablelist-project-views.png",
+      "rationale": "0.1.0-beta.160 新元件(BL-078)。可點的列:把手 + 類型圖示 + 名稱,目前的檢視標選中底色;清單外框 List-as-region(上下 8、列左右 loose,前緣對齊標題),底部「新增檢視」固定在 PopoverFooter(sortable-list.spec.md「結構」「組成面板」)。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--project-views",
+      "file": "sortablelist-project-views--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版:選中列底色與把手 / 圖示的 fg 在深色面板上的對照。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--board-columns",
+      "file": "sortablelist-board-columns.png",
+      "rationale": "不能點、沒有後綴的列;鎖定列的把手位換 16px 鎖頭、名稱停用色,字起點與可拖的列同一條線(sortable-list.spec.md「結構」)。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--with-end-content",
+      "file": "sortablelist-with-end-content.png",
+      "rationale": "帶後綴(眼睛)的列,同 DataTable 欄位顯示面板的列;後綴與名稱的最小距離 = 列的右內距。"
     },
     {
       "id": "design-system-components-steps-展示--default",

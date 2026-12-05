@@ -19,6 +19,7 @@ export type {
   AccountMenuUser,
 } from './components/AccountMenu/index'
 export {
+  AGENT_FAB_DOCK_BOTTOM,
   AGENT_FAB_HOME,
   AGENT_PANEL_WIDTH_DEFAULT,
   AGENT_PANEL_WIDTH_MAX,
@@ -62,6 +63,7 @@ export type {
   AgentPromptInputProps,
   AgentThinkingLabels,
   AgentThinkingProps,
+  AgentToolbarAction,
   AgentToolbarProps,
 } from './components/AgentPanel/index'
 export {
@@ -143,17 +145,22 @@ export {
   Calendar,
   CalendarAddEventSourceButton,
   CalendarCreateButton,
+  CalendarDateNavigator,
   CalendarEventSourceItem,
   CalendarNavigation,
   CalendarNextButton,
+  CalendarOverflowMenu,
   CalendarPrevButton,
   CalendarTitle,
   CalendarTodayButton,
+  CalendarToolbarItem,
   CalendarViewSwitch,
 } from './components/Calendar/index'
 export type {
   CalendarAddEventSourceButtonProps,
   CalendarCategory,
+  CalendarCreateButtonProps,
+  CalendarDateNavigatorProps,
   CalendarEvent,
   CalendarEventDetail,
   CalendarEventPatch,
@@ -161,9 +168,12 @@ export type {
   CalendarEventSource,
   CalendarEventSourceItemProps,
   CalendarLabels,
+  CalendarOverflowMenuProps,
   CalendarProps,
+  CalendarToolbarItemProps,
   CalendarView,
   CalendarViewOption,
+  CalendarViewSwitchProps,
 } from './components/Calendar/index'
 export {
   Carousel,
@@ -250,6 +260,7 @@ export {
   DataTableCellContent,
   DataTableColumnVisibilityPanel,
   DataTableFilterPanel,
+  DataTableRowMoveItems,
   DataTableSortManager,
   MIN_COLUMN_WIDTH,
   createEmptyFilterTree,
@@ -262,6 +273,7 @@ export {
 export type {
   Conjunction,
   DataTableApi,
+  DataTableCellContentProps,
   DataTableColumnDef,
   DataTableColumnVisibilityPanelLabels,
   DataTableColumnVisibilityPanelProps,
@@ -270,6 +282,7 @@ export type {
   DataTableLabels,
   DataTablePaginationOptions,
   DataTableProps,
+  DataTableRowMovePosition,
   DataTableSelection,
   DataTableSortManagerLabels,
   DataTableSortManagerProps,
@@ -470,6 +483,7 @@ export {
   ProfileCardDefaultActions,
 } from './components/ProfileCard/index'
 export type {
+  ProfileCardDefaultAction,
   ProfileCardDefaultActionsLabels,
   ProfileCardLabels,
   ProfileCardProps,
@@ -519,6 +533,15 @@ export type {
   SelectProps,
 } from './components/Select/index'
 export {
+  SelectMenu,
+  toSelectMenuOption,
+} from './components/SelectMenu/index'
+export type {
+  SelectMenuGroupConfig,
+  SelectMenuOption,
+  SelectMenuProps,
+} from './components/SelectMenu/index'
+export {
   Separator,
 } from './components/Separator/index'
 export {
@@ -567,6 +590,15 @@ export {
 export type {
   SliderProps,
 } from './components/Slider/index'
+export {
+  SortableList,
+  SortableListItem,
+} from './components/SortableList/index'
+export type {
+  SortableListItemProps,
+  SortableListMove,
+  SortableListProps,
+} from './components/SortableList/index'
 export {
   StepContent,
   StepDescription,
@@ -649,6 +681,7 @@ export {
 } from './components/Tooltip/index'
 export {
   TreeItem,
+  TreeItemMoveItems,
   TreeView,
   treeItemVariants,
 } from './components/TreeView/index'
@@ -656,6 +689,7 @@ export type {
   TreeDragEndEvent,
   TreeDropPosition,
   TreeItemProps,
+  TreeMoveAction,
   TreeReorderAnnouncements,
   TreeViewProps,
 } from './components/TreeView/index'
@@ -672,6 +706,7 @@ export {
   ItemPrefix,
   ItemSuffix,
   ROW_PADDING_BY_SIZE,
+  TruncatedText,
   getUniformPrefixSlotStyle,
   itemPrefixAlignVariants,
   useRowSize,
@@ -684,6 +719,7 @@ export type {
   ItemSuffixHoverGroup,
   ItemSuffixProps,
   RowSize,
+  TruncatedTextProps,
 } from './patterns/element-anatomy/index'
 export {
   ChromeHeader,
@@ -709,7 +745,6 @@ export type {
 //   - components/Menu
 //   - components/Notice
 //   - components/OverflowIndicator
-//   - components/SelectMenu
 //   - components/SelectionControl
 //   - patterns/horizontal-overflow
 //   - patterns/overlay-surface
@@ -750,6 +785,11 @@ export type {
 //   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
 //   - components/Popover:PopoverSurface
+//   - components/SelectMenu:forwardKeyToListbox
+//   - components/SelectMenu:isRemoveLastValueKey
+//   - components/SelectMenu:moveHighlightToFirst
+//   - components/SelectMenu:routeTypingToSearch
+//   - components/SelectMenu:useActiveDescendant
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface
 //   - components/Toast:ToastSurfaceProps
@@ -778,8 +818,7 @@ export type {
 //   - patterns/element-anatomy:ItemInlineActionProps
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:RowSizeProvider
-//   - patterns/element-anatomy:TruncatedText
-//   - patterns/element-anatomy:TruncatedTextProps
+//   - patterns/element-anatomy:hoverRevealSelfClassName
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_NARROW_QUERY(subpath 仍有)
@@ -796,18 +835,20 @@ export type {
 //   - lib/overlay-description.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-escape.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-focus-return.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-mask-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-nesting.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-focus-guard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/press-settle.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/roving-list-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/toggle-under-tooltip.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/touch-hover.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - tokens/motion/closed-end-state.ts(每個出口都標 @internal;subpath 仍有)
 
 // ─── Tokens(JS mirrors — token SSOT 程式面)──────────────────────────────
 export * from './tokens/categorical-color'
-export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorPosition, halfRowCap } from './tokens/elevation/overlay-geometry'
-export type { OverlayRect, OverlaySize } from './tokens/elevation/overlay-geometry'
+export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorHidden, coverAnchorPosition, halfRowCap } from './tokens/elevation/overlay-geometry'
+export type { OverlayClipEdges, OverlayRect, OverlaySize } from './tokens/elevation/overlay-geometry'
 export * from './tokens/motion/disclosure-motion'
 export * from './tokens/motion/motion'
 export * from './tokens/motion/overlay-motion'

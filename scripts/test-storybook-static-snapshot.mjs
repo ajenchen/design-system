@@ -109,6 +109,19 @@ try {
     assert.match(info.manifest.sha256, /^[0-9a-f]{64}$/)
     assert.ok('commit' in info && 'version' in info && 'builtAt' in info, 'verify-preview-head.mjs 讀的既有欄位必須都還在')
   })
+  // 2026-12-05(BL-261):commit 必須是被建置那棵樹自己的 HEAD,不是 GITHUB_SHA。CI 的參考建置在 main 的 worktree 裡建,
+  // GITHUB_SHA 仍是 PR 合併提交 —— 舊寫法先取它,參考建置被記成合併提交,DataTable 基準閘六片開跑即 INSTRUMENT-FAIL。
+  // 對照組:舊寫法(GITHUB_SHA 優先)在這一格會寫出假 SHA → 紅。
+  check('gen-build-info.mjs 的 commit = 這棵樹的 git HEAD,即使環境裡有不同的 GITHUB_SHA', () => {
+    fixture(null)
+    const fake = 'f'.repeat(40)
+    const r = spawnSync(process.execPath, ['--', GEN_BUILD_INFO, `--dir=${src}`], { encoding: 'utf8', env: { ...process.env, GITHUB_SHA: fake } })
+    assert.equal(r.status, 0, `gen-build-info.mjs --dir 失敗:${r.stderr}`)
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).stdout.trim()
+    assert.match(head, /^[0-9a-f]{40}$/, '測試本身要拿得到 git HEAD(拿不到就不是在驗優先序)')
+    const info = JSON.parse(readFileSync(join(src, 'build-info.json'), 'utf8'))
+    assert.equal(info.commit, head, `commit 應是樹的 HEAD ${head.slice(0, 9)},實得 ${String(info.commit).slice(0, 9)}(= GITHUB_SHA 就是舊的代理)`)
+  })
   check('有清單、檔案完整 → 放行,每個檔都核對過,沒有多餘的說明', () => {
     signedFixture()
     const { snap, lines } = snapshotQuiet(src)

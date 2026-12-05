@@ -172,6 +172,11 @@ def collect_file_paths(tool_input):
 
     return list(dict.fromkeys(paths))
 
+# 重播預篩宣告(BL-152,格式與檢查住 scripts/lib/replay-path-scope.mjs):should_check 只看這兩種副檔名
+# @replay-path-suffixes: .ts .tsx
+REPLAY_PATH_SUFFIXES = (".ts", ".tsx")
+
+
 def should_check(path):
     normalized = path.replace("\\", "/").removeprefix("./")
     if normalized.startswith("../") or normalized.startswith("/"):
@@ -185,7 +190,7 @@ def should_check(path):
         source_relative = match.group(1)
     if source_relative.startswith("explorations/"):
         return False
-    return normalized.endswith((".ts", ".tsx"))
+    return normalized.endswith(REPLAY_PATH_SUFFIXES)
 
 # 逐行豁免(2026-11-27 r72;以前這條沒有任何出口):import 那一行或它上一行寫 `@exploration-import-ok: <理由>`
 # (例:暫時把比稿頁接進產品 demo 給 stakeholder 看)。冒號後要有理由,只寫冒號或只剩註解收尾照擋。

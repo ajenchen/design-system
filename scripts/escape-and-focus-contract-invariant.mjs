@@ -54,6 +54,8 @@
  *   E-datatable-cursor Dialog 裡試算表模式的 DataTable:點格(格游標)→ Esc 清游標、焦點留在表格 → 第 2 下關
  *   E-calendar-tile    Dialog 裡的 Calendar:從跨日長條的第 2 天 F2 進格內(焦點在長條;DOM 在第 1 天那格)→ Esc 出格回第 2 天的日期鈕 → 第 2 下關
  *   E-drag             Popover 裡的排序面板:焦點在拖曳把手按空白鍵提起 → ↓ → Esc 只取消拖曳(播報「已取消」)、面板不關 → 第 2 下關
+ *   E-drag-pointer     接上題,但焦點留在清單外的「加排序」(點按鈕不移焦點)時指標拖曳 → Esc 只取消拖曳、面板不關、焦點不動 → 第 2 下關
+ *                      (2026-12-04 BL-078 規格核對:Esc 層一度只掛在清單上,E-drag 照樣綠)
  *   E-drag-table       Dialog 裡有格游標的 DataTable:表頭按空白鍵提起欄位 → Esc 只取消拖曳,格游標還在、對話框不關
  *   E-combobox-popup   Dialog 裡經 getInputProps 接線、值改過的 Combobox:清單開著按 Esc → 只關清單、值不動、對話框不關
  *   E-combobox         接上題:清單關著按 Esc → 值回復(對話框不關)→ 下一下關
@@ -112,6 +114,14 @@
  *                      背景 / 字 / 四邊框 / 不透明度 / 游標;忙碌鈕確實是可聚焦的停用(data-disabled-focusable、原生 disabled=false)
  *   F-shell-ring       Dialog / Sheet / Popover 裡沒有可聚焦控件(只有標題列的 ×):鍵盤開啟 → 開啟落點是殼、殼是 :focus-visible → 殼不畫焦點框
  *                      (focus-canonical.md「E. 浮層程式落點」;2026-11-26 產品 canary 回報 C11:修前 Dialog / Sheet 畫 2px 框,Popover 同族、早已抑制)
+ *   F-open-landing     Dialog / Sheet / Popover 的 body 第一個欄位是 DS 下拉(Select;表單最前面有 type=hidden、Select 內有表單鏡像輸入框):鍵盤開啟 →
+ *                      焦點在下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 = 欄位標籤)→ Tab 到下一個欄位
+ *                      (dialog.spec.md「A11y 預設」開啟落點;2026-12-04 b160 審查 N9:修前落在鏡像輸入框,讀屏念不到、Enter 打不開、Tab 跳過那一格)
+ *   F-open-landing-roving Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;選中的不是第一項):
+ *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
+ *                      還沒聚焦過的 Radix 群組每一項都是 -1 → 整組跳過,只有分段按鈕的對話框落到頁尾「取消」;更早的選擇器落第一項)
+ *   F-select-pick-in-dialog Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤與滑鼠選定後焦點回欄位的觸發區(同日同一份審查查到:
+ *                      欄位內搜尋框隨收起卸載、modal 的 FocusScope 把焦點停到外框,歸還判斷把外框當成「被接走」—— 修前停在外框)
  *   F-popover-anchor   錨點型 Popover(PopoverAnchor 定位、普通按鈕開,沒有 PopoverTrigger):鍵盤開 → Esc → 焦點回開啟鈕;滑鼠開 → 點選項選完收起 → 焦點回開啟鈕
  *                      (popover.spec.md「A11y 預設」關閉返回;2026-11-27 產品 canary 回報 H20:修前 Radix 沒東西可還,焦點落 body)
  *   F-popover-anchor-outside 同一個錨點型 Popover,滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal 不搶)
@@ -137,7 +147,8 @@
  *   Calendar 出格回長條 DOM 所在那一天(2026-11-25 前的 dayStopOf(焦點所在那一格))→ E-calendar-tile
  *   DataTable 連結格 / 開關格不宣告格內那一層 → E-datatable-cell-widget
  *   「焦點掉了」只認 body(lib/overlay-focus-return.ts isFocusLost 不認外殼;= 2026-11-27 前 DataTable 的寫法)→ F-datatable-edit-in-dialog
- *   拖曳不宣告 / 不獨占 → E-drag / E-drag-table;DataTable 拖曳中仍用 self 層 → E-drag-table
+ *   拖曳不宣告 / 不獨占 → E-drag / E-drag-pointer / E-drag-table;DataTable 拖曳中仍用 self 層 → E-drag-table;
+ *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
@@ -212,7 +223,8 @@ const MUTANTS = [
     id: 'focus-lost-body-only',
     what: '「焦點掉了」只認 null / body / 已卸載,不認浮層外框接住的那種(= 2026-11-27 前 DataTable 兩條分支的寫法;workspace H 組 H16)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-datatable-edit-in-dialog'],
+    // F-select-pick-in-dialog:2026-12-04 起 returnFocusToOpener 也經 isFocusLost 判「焦點掉了沒」(Dialog 裡可搜尋 Select 選定後停在外框)
+    expectRed: ['F-datatable-edit-in-dialog', 'F-select-pick-in-dialog'],
     apply: (src) => replaceOnce(src, /return !!host && now !== host && now\.contains\(host\)/, 'return false'),
   },
   {
@@ -321,7 +333,7 @@ const MUTANTS = [
   {
     id: 'calendar-tile-no-layer',
     what: 'Calendar 事件方塊不宣告格內那一層',
-    file: 'components/Calendar/calendar.tsx',
+    file: 'components/Calendar/calendar-event-piece.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: ['E-calendar-tile'],
     apply: (src) => src.split('{...escapeLayerProps(true)}').join(''),
   },
@@ -329,7 +341,7 @@ const MUTANTS = [
     // 2026-11-25 前的寫法:出格回焦點所在那一格的停靠點 —— 跨日長條的 DOM 在起點那一天,從第 2 天進格、Esc 回到第 1 天
     id: 'calendar-tile-exit-dom-cell',
     what: 'Calendar 出格回長條 DOM 所在那一天(不記進格那一天)',
-    file: 'components/Calendar/calendar.tsx',
+    file: 'components/Calendar/calendar-month-keyboard.ts', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
     expectRed: ['E-calendar-tile'],
     apply: (src) => replaceOnce(src, /const exitTo = \(\) => \(day !== null \? dayStopByIso\(day\) : null\) \?\? dayStopOf\(cell\)/, 'const exitTo = () => dayStopOf(cell)'),
   },
@@ -337,8 +349,19 @@ const MUTANTS = [
     id: 'drag-no-escape-layer',
     what: '拖曳中不宣告 Esc 層、也不獨占那一下',
     file: 'lib/drag-announcements.ts',
-    expectRed: ['E-drag', 'E-drag-table'],
+    expectRed: ['E-drag', 'E-drag-pointer', 'E-drag-table'],
     apply: (src) => replaceOnce(src, /\? \{ \.\.\.escapeLayerProps\(true\), onKeyDownCapture: \(event: React\.KeyboardEvent\) => \{ if \(event\.key === 'Escape'\) claimEscape\(event\) \} \}/, '? {}'),
+  },
+  {
+    // 2026-12-04 BL-078 規格核對抓到的那一版:Esc 層只掛在清單根(escapeLayerElement 傳了也不用)。焦點在把手時(E-drag)照樣綠
+    id: 'sortable-list-escape-layer-list-only',
+    what: 'SortableList 拖曳中的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)',
+    file: 'components/SortableList/sortable-list.tsx',
+    expectRed: ['E-drag-pointer'],
+    apply: (src) => replaceOnce(
+      replaceOnce(src, /\{\.\.\.\(escapeLayerElement \? \{\} : drag\.escapeLayer\)\}/, '{...drag.escapeLayer}'),
+      /if \(!escapeLayerElement\) return\n/, 'return\n',
+    ),
   },
   {
     id: 'data-table-drag-keeps-self-layer',
@@ -629,6 +652,74 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /shadow-\[var\(--elevation-200\)\] outline-none transition/, 'shadow-[var(--elevation-200)] transition'),
   },
   {
+    id: 'return-focus-body-only',
+    what: '還焦點時「焦點被接走」只認 body(2026-12-04 前的寫法:modal 的 FocusScope 把焦點停在對話框外框 = 被當成接走,不還)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-select-pick-in-dialog'],
+    apply: (src) => replaceOnce(src, /if \(active && !lost && !surface\?\.contains\(active\)\) \{/, 'if (active && active !== doc.body && !surface?.contains(active)) {'),
+  },
+  {
+    id: 'return-focus-defer-parked',
+    what: '焦點停在包著開啟者的外殼上時,鍵盤收起仍交給 Radix 預設(它把停上去那一下當成互動過外面,不還)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-select-pick-in-dialog'],
+    apply: (src) => replaceOnce(src, /if \(!noTrigger && !pointerInside && !parkedOnShell\) return/, 'if (!noTrigger && !pointerInside) return'),
+  },
+  {
+    id: 'open-focus-no-combobox',
+    what: '開啟落點不認 DS 下拉的 role="combobox" 觸發欄位(2026-12-04 前三支浮層的選擇器只認 input / textarea / select / button;b160 審查 N9)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing'],
+    apply: (src) => replaceOnce(src, /'button', '\[role="combobox"\]'\]/, "'button']"),
+  },
+  {
+    id: 'open-focus-no-tabbable-filter',
+    what: '開啟落點不看「此刻在不在 Tab 路上」(type=hidden / tabindex=-1 / 隱藏也收;修前的選擇器只排除 disabled)',
+    file: 'lib/focus-after-trigger.ts',
+    // 不看 Tab 路 → roving 群組的第一項(tabindex=-1、沒選中)直接被選 → F-open-landing-roving 連帶紅
+    expectRed: ['F-open-landing', 'F-open-landing-roving'],
+    apply: (src) => replaceOnce(src, /if \(isTabbableElement\(el\)\) return el/, 'return el'),
+  },
+  {
+    id: 'open-focus-roving-skipped',
+    what: '開啟落點不認 roving 複合元件(RadioGroup / SegmentedControl / Tabs 每一項 tabindex=-1 → 整組跳過;4bb42b4c1 的寫法,b160 misc 規格核對 M1)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-roving'],
+    apply: (src) => replaceOnce(src, /if \(rovingStop\) return rovingStop/, 'void rovingStop'),
+  },
+  {
+    id: 'open-focus-roving-first-item',
+    what: '開啟落點認得 roving 群組,但落第一項、不看選中的那一項(4bb42b4c1 前自寫選擇器的落點)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-roving'],
+    apply: (src) => replaceOnce(src, /isCurrent: isSelectedRovingItem, /, ''),
+  },
+  {
+    id: 'dialog-open-landing-own-selector',
+    what: 'DialogContent 開啟落點退回自寫選擇器、不經 firstOpenFocusTarget(2026-12-04 前的寫法)',
+    file: 'components/Dialog/dialog.tsx',
+    // 自寫選擇器落 body 第一顆 button = roving 群組的第一項(沒選中)→ F-open-landing-roving 連帶紅(那一格只放在 Dialog)
+    expectRed: ['F-open-landing', 'F-open-landing-roving'],
+    apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, '\[data-dialog-body\]'\)/,
+      `content.querySelector('[data-dialog-body] input:not([disabled]),[data-dialog-body] textarea:not([disabled]),[data-dialog-body] select:not([disabled]),[data-dialog-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
+  },
+  {
+    id: 'sheet-open-landing-own-selector',
+    what: 'SheetContent 開啟落點退回自寫選擇器(同上)',
+    file: 'components/Sheet/sheet.tsx',
+    expectRed: ['F-open-landing'],
+    apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, '\[data-sheet-body\]'\)/,
+      `content.querySelector('[data-sheet-body] input:not([disabled]),[data-sheet-body] textarea:not([disabled]),[data-sheet-body] select:not([disabled]),[data-sheet-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
+  },
+  {
+    id: 'popover-open-landing-own-selector',
+    what: 'PopoverContent 開啟落點(沒有 PopoverBody 的那一步)退回自寫選擇器(同上)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-open-landing'],
+    apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, null\)/,
+      `content.querySelector('input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
+  },
+  {
     id: 'inline-action-disabled-feedback',
     what: 'ItemInlineActionButton 不看自身停用(2026-11-26 前:游標手指、滑過 / 按住照樣變色出底色;產品 canary 回報 C20)',
     file: 'patterns/element-anatomy/item-anatomy.tsx',
@@ -721,6 +812,9 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 
 window.__calls = {}
 const count = (k) => { window.__calls[k] = (window.__calls[k] ?? 0) + 1 }
@@ -855,13 +949,15 @@ function CalendarDetailScene() {
     </div>
   )
 }
+// 比排序條件多一欄:「加排序」才不是停用的(E-drag-pointer 要讓焦點停在它上面 —— 清單外、面板裡的控件)
+const DRAG_COLS = [...COLS, { accessorKey: 'price', header: '單價', meta: { type: 'number' } }]
 function DragScene() {
   const [sorting, setSorting] = React.useState([{ id: 'sku', desc: false }, { id: 'qty', desc: true }])
   return (
     <Popover>
       <PopoverTrigger asChild><Button data-open>排序</Button></PopoverTrigger>
       <PopoverContent id="scene-popover" className="w-auto p-0">
-        <DataTableSortManager columns={COLS} sorting={sorting} onSortingChange={setSorting} />
+        <DataTableSortManager columns={DRAG_COLS} sorting={sorting} onSortingChange={setSorting} />
       </PopoverContent>
     </Popover>
   )
@@ -1209,6 +1305,103 @@ function ShellRingScene({ kind }) {
   )
 }
 
+// F-open-landing(2026-12-04,b160 審查 N9;dialog.spec.md「A11y 預設」開啟落點):浮層 body 第一個欄位是 DS 下拉(Select,role="combobox" 的 div)。
+// 陷阱兩層都擺上:表單最前面一個 type=hidden(帶著要移的議題編號 —— 表單常見寫法),Select 裡面有表單鏡像輸入框(aria-hidden + tabindex=-1)。
+// 修前三支浮層的選擇器只認 input / textarea / select / button:先撞到 hidden、再撞到鏡像輸入框,DS 下拉本身根本不在候選裡。
+const MOVE_PROJECTS = [{ value: 'app', label: '行動 App 改版' }, { value: 'web', label: '官網改版' }, { value: 'member', label: '會員系統' }]
+const MOVE_STATUS = [{ value: 'todo', label: '待辦' }, { value: 'doing', label: '進行中' }, { value: 'done', label: '已完成' }]
+function OpenLandingFields() {
+  return (
+    <form aria-label="移動議題">
+      <input type="hidden" name="issue" value="SHOP-101" />
+      <Field data-landing="project"><FieldLabel>專案</FieldLabel><Select name="project" searchable defaultValue="web" options={MOVE_PROJECTS} /></Field>
+      <Field data-landing="status"><FieldLabel>狀態</FieldLabel><Select name="status" defaultValue="todo" options={MOVE_STATUS} /></Field>
+    </form>
+  )
+}
+function OpenLandingScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  if (kind === 'popover') {
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild><Button data-open>移動議題</Button></PopoverTrigger>
+        <PopoverContent id="scene-popover"><OpenLandingFields /></PopoverContent>
+      </Popover>
+    )
+  }
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>移動議題</button>
+      {kind === 'sheet' ? (
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent id="scene-dialog">
+            <SheetHeader><SheetTitle>移動 SHOP-101</SheetTitle></SheetHeader>
+            <SheetBody><OpenLandingFields /></SheetBody>
+          </SheetContent>
+        </Sheet>
+      ) : (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent id="scene-dialog" height="hug" width={480}>
+            <DialogHeader><DialogTitle>移動 SHOP-101</DialogTitle></DialogHeader>
+            <DialogBody><OpenLandingFields /></DialogBody>
+            <DialogFooter><Button variant="secondary" onClick={() => setOpen(false)}>取消</Button><Button>移動</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+// F-open-landing-roving(2026-12-05,b160 misc 規格核對 M1;dialog.spec.md「A11y 預設」開啟落點):Dialog body 第一個控件是 roving 複合元件
+// (RadioGroup / SegmentedControl / Tabs —— Radix roving focus:還沒聚焦過的群組裡每一項都是 tabindex=-1,Tab 路上那一站是群組本身)。
+// 選中的那一項刻意不是第一項:4bb42b4c1 前的選擇器落第一項、4bb42b4c1 整組跳過(落到下一欄,只有群組時落頁尾「取消」),兩種錯都量得出來。
+// 三種形狀:單選後面接文字欄(匯出報表)、只有分段按鈕(排程報表的週期 = segmented-control.principles.stories.tsx ReportPeriodDialog 的形狀)、
+// 分頁(專案設定,選中分頁的內容裡有輸入框)。
+function RovingLandingScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const title = kind === 'radio' ? '匯出 2026 Q4 營收報表' : kind === 'segmented' ? '排程寄送週報' : '「官網改版」專案設定'
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>{title}</button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent id="scene-dialog" height="hug" width={480}>
+          <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+          <DialogBody>
+            {kind === 'radio' && (
+              <>
+                <Field data-landing="group"><FieldLabel>匯出格式</FieldLabel>
+                  <RadioGroup defaultValue="xlsx"><RadioGroupItem value="csv" label="CSV" /><RadioGroupItem value="xlsx" label="Excel" /><RadioGroupItem value="pdf" label="PDF" /></RadioGroup>
+                </Field>
+                <Field data-landing="next"><FieldLabel>檔名</FieldLabel><Input defaultValue="2026Q4-營收" /></Field>
+              </>
+            )}
+            {kind === 'segmented' && (
+              <div data-landing="group">
+                <SegmentedControl defaultValue="week" width="fill" aria-label="報表週期">
+                  <SegmentedControlItem value="day">日</SegmentedControlItem><SegmentedControlItem value="week">週</SegmentedControlItem><SegmentedControlItem value="month">月</SegmentedControlItem>
+                </SegmentedControl>
+              </div>
+            )}
+            {kind === 'tabs' && (
+              <Tabs defaultValue="members">
+                <div data-landing="group">
+                  <TabsList><TabsTrigger value="general">一般</TabsTrigger><TabsTrigger value="members">成員</TabsTrigger><TabsTrigger value="notify">通知</TabsTrigger></TabsList>
+                </div>
+                <TabsContent value="general">專案名稱、說明與封面</TabsContent>
+                <TabsContent value="members"><Field data-landing="next"><FieldLabel>邀請成員</FieldLabel><Input placeholder="輸入 email" /></Field></TabsContent>
+                <TabsContent value="notify">議題指派與到期提醒</TabsContent>
+              </Tabs>
+            )}
+          </DialogBody>
+          <DialogFooter><Button variant="secondary" onClick={() => setOpen(false)}>取消</Button><Button>確定</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
 // F-inline-disabled(2026-11-26,產品 canary 回報 C20;inline-action.spec.md「互動狀態」的「自身停用」列):群組標題列的行內動作鈕
 // (SidebarGroupAction → ItemInlineActionButton)停用 vs 同頁可用的一顆(對照:滑過真的會變,證明量具看得到回饋)。
 // 「所有專案」已達方案上限 → 建立專案停用;「我的收藏」的新增可用。text-fg-disabled 的探針給「停用字色」的期望值(不寫死顏色)。
@@ -1425,6 +1618,12 @@ const SCENES = {
   shellDialog: () => <ShellRingScene kind="dialog" />,
   shellSheet: () => <ShellRingScene kind="sheet" />,
   shellPopover: () => <ShellRingScene kind="popover" />,
+  landingDialog: () => <OpenLandingScene kind="dialog" />,
+  landingSheet: () => <OpenLandingScene kind="sheet" />,
+  landingPopover: () => <OpenLandingScene kind="popover" />,
+  rovingRadio: () => <RovingLandingScene kind="radio" />,
+  rovingSegmented: () => <RovingLandingScene kind="segmented" />,
+  rovingTabs: () => <RovingLandingScene kind="tabs" />,
   anchorPopover: () => <AnchorPopoverScene />,
   cmdb: () => <CmdBScene />,
   inlineDisabled: () => <InlineDisabledScene />,
@@ -1473,7 +1672,8 @@ window.__extra = {
   },
   cal: () => ({ tile: document.activeElement?.hasAttribute('data-calendar-tile') ?? false, day: document.activeElement?.hasAttribute('data-calendar-day') ?? false,
     dayIso: document.activeElement?.getAttribute('data-calendar-day') ?? null }),
-  drag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', handles: document.querySelectorAll('button[aria-label="拖曳重排"]').length }),
+  drag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', handles: document.querySelectorAll('button[aria-label="拖曳重排"]').length,
+    addFocused: document.activeElement?.tagName === 'BUTTON' && document.activeElement.textContent?.trim() === '加排序' }),
   combo: () => ({ tags: q('[data-tags]')?.textContent, listbox: !!q('[cmdk-root]') }),
   err: () => ({ errors: Array.from(document.querySelectorAll('[data-error-for]')).map((e) => e.getAttribute('data-error-for')), submits: Number(q('form')?.dataset.submits), activeName: document.activeElement?.getAttribute('name'), activeRole: document.activeElement?.getAttribute('role') }),
   remove: () => ({ removes: document.querySelectorAll('[data-collection-remove]').length, onRemove: document.activeElement?.hasAttribute('data-collection-remove') ?? false, label: document.activeElement?.getAttribute('aria-label') }),
@@ -1821,6 +2021,33 @@ async function runChecks(page) {
   steps = await escapeUntilClosed('drag', 5, 'popover')
   check('E-drag', 'contract', 'Popover 裡的排序面板:把手按空白鍵提起 → ↓ → 第一下 Esc 只取消拖曳(播報「已取消」)、面板不關 → 第二下關面板',
     steps.length === 2 && steps[0].popover && /已取消/.test(steps[0].live) && steps[0].handles === 2 && !steps[1].popover && neverBody(steps), steps)
+
+  // ── E-drag-pointer(排序面板 in Popover;焦點在清單外 + 指標拖曳)──
+  // 浮層守門從**焦點**往上找 Esc 層。指標拖曳時焦點可能還停在面板裡清單外的控件上(Safari / macOS Firefox 點按鈕不移焦點;
+  // 這裡在捕獲階段擋掉 mousedown 的預設動作來模擬),層只掛在清單上就找不到,整個面板被關掉 —— 2026-12-04 BL-078 一度如此,E-drag(焦點在把手)照樣綠。
+  await scene('drag'); await d.click('[data-open]')
+  await waitSel('#scene-popover[data-state="open"]', '排序面板沒開')
+  await d.focus('#scene-popover button:has-text("加排序")')
+  await page.evaluate(() => { window.__keepFocusOnPress = (event) => event.preventDefault(); document.addEventListener('mousedown', window.__keepFocusOnPress, true) })
+  try {
+    const box = await page.locator('#scene-popover button[aria-label="拖曳重排"]').first().boundingBox()
+    needs(box && box.width > 0 && box.height > 0, '拖曳把手沒有尺寸', box)
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    // 指標感測器要移 8px 才啟動:分 6 步往下 30px
+    for (let i = 1; i <= 6; i += 1) await page.mouse.move(x, y + i * 5)
+    await d.settle()
+    before = await snap('drag')
+    needs(/已提起|移到/.test(before.live) && before.addFocused, '指標拖曳沒開始,或焦點離開了「加排序」(模擬「點按鈕不移焦點」失效)', before)
+    steps = await escapeUntilClosed('drag', 5, 'popover')
+  } finally {
+    await page.mouse.up()
+    await page.evaluate(() => { document.removeEventListener('mousedown', window.__keepFocusOnPress, true) })
+  }
+  check('E-drag-pointer', 'contract', 'Popover 裡的排序面板:焦點留在清單外的「加排序」(點按鈕不移焦點)時指標拖曳 → 第一下 Esc 只取消拖曳(播報「已取消」)、面板不關、焦點不動 → 第二下關面板',
+    steps.length === 2 && steps[0].popover && /已取消/.test(steps[0].live) && steps[0].addFocused && !steps[1].popover && neverBody(steps), steps)
 
   // ── E-combobox-popup / E-combobox ──
   await scene('combo'); await openDialog()
@@ -2287,6 +2514,119 @@ async function runChecks(page) {
     await closeOverlay()
   }
 
+  // ── F-open-landing(浮層 body 第一個欄位是 DS 下拉 → 開啟落點是那個下拉的觸發欄位;dialog.spec.md「A11y 預設」開啟落點)──
+  // 量具前提(needs):浮層真的開了、兩層陷阱(type=hidden、Select 的鏡像輸入框)真的在場 —— 不在場這一列就量不到修前那個錯。
+  // 對照組:突變 open-focus-no-combobox / open-focus-no-tabbable-filter(lib 那一支)、dialog / sheet / popover-open-landing-own-selector(各自退回修前選擇器)。
+  const landingState = () => page.evaluate(() => {
+    const a = document.activeElement
+    const label = (el) => {
+      const ids = el?.getAttribute('aria-labelledby')
+      if (ids) return ids.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim()
+      return (el?.getAttribute('aria-label') ?? '').trim()
+    }
+    return {
+      tag: a?.tagName ?? null, role: a?.getAttribute('role') ?? null, tabIndex: a ? a.tabIndex : null, type: a?.getAttribute('type') ?? null,
+      inAriaHidden: !!a?.closest('[aria-hidden="true"]'), name: label(a), field: a?.closest('[data-landing]')?.getAttribute('data-landing') ?? null,
+      traps: { hidden: !!document.querySelector('input[type="hidden"][name="issue"]'), mirror: !!document.querySelector('[data-landing="project"] input[aria-hidden="true"][tabindex="-1"]') },
+    }
+  })
+  const landingRows = []
+  for (const [kind, sel] of [['dialog', DIALOG], ['sheet', DIALOG], ['popover', '#scene-popover']]) {
+    await scene(`landing${kind[0].toUpperCase()}${kind.slice(1)}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${sel}[data-state="open"]`, `${kind} 沒開`)
+    const opened = await landingState()
+    needs(opened.traps.hidden && opened.traps.mirror, `${kind}:陷阱不在場(type=hidden / Select 鏡像輸入框),量不到修前的錯`, opened)
+    await d.press('Tab')
+    const afterTab = await landingState()
+    landingRows.push({ kind, opened, afterTab: { field: afterTab.field, role: afterTab.role, name: afterTab.name } })
+    await closeOverlay()
+  }
+
+  // ── F-open-landing-roving(Dialog body 第一個控件是 roving 複合元件 → 開啟落點是它的停靠項 = 選中的那一項;dialog.spec.md「A11y 預設」開啟落點)──
+  // 量具前提(needs):群組真的是 Radix roving 的樣子 —— 除了此刻握著焦點的那一項,每一項 tabindex=-1(還沒聚焦過的群組全是 -1,
+  // 焦點一進去 Radix 才把那一項改成 0)、群組本身 tabindex=0(Tab 路上那一站),選中的那一項不是第一項 —— 不在場就量不到「整組跳過」與「落第一項」。
+  // 對照組:突變 open-focus-roving-skipped(4bb42b4c1 的寫法)/ open-focus-roving-first-item(不看選中)/ 既有 open-focus-no-tabbable-filter、dialog-open-landing-own-selector。
+  const rovingState = () => page.evaluate(() => {
+    const a = document.activeElement
+    const group = document.querySelector('#scene-dialog [data-landing="group"]')
+    const items = group ? Array.from(group.querySelectorAll('[role="radio"],[role="tab"]')) : []
+    const root = items[0]?.parentElement?.closest('[role="radiogroup"],[role="tablist"],[role="group"]') ?? null
+    // 名字:DS 單選鈕的字在外面的 <label for>(按鈕本身沒有字),分段 / 分頁的字在按鈕裡
+    const nameOf = (el) => {
+      const labelled = el?.getAttribute('aria-labelledby')?.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim()
+      return el?.getAttribute('aria-label')?.trim() || labelled || Array.from(el?.labels ?? []).map((l) => l.textContent?.trim() ?? '').join(' ').trim() || el?.textContent?.trim() || ''
+    }
+    return {
+      role: a?.getAttribute('role') ?? null, text: nameOf(a),
+      selected: a?.getAttribute('aria-checked') === 'true' || a?.getAttribute('aria-selected') === 'true',
+      inGroup: !!a?.closest('[data-landing="group"]'), field: a?.closest('[data-landing]')?.getAttribute('data-landing') ?? null,
+      trap: {
+        items: items.length, othersMinusOne: items.every((i) => i === a || i.tabIndex === -1), rootTabIndex: root ? root.tabIndex : null,
+        // 「選中的不是第一項」看第一項的名字(≠ 該落的那一項):分頁聚焦即選中(Radix automatic activation),落錯到第一個分頁時「選中」跟著變,不能拿此刻的選中判前提
+        firstName: nameOf(items[0]),
+        selectedIndex: items.findIndex((i) => i.getAttribute('aria-checked') === 'true' || i.getAttribute('aria-selected') === 'true'),
+      },
+    }
+  })
+  const rovingRows = []
+  for (const [kind, expect] of [['radio', { role: 'radio', text: 'Excel' }], ['segmented', { role: 'radio', text: '週' }], ['tabs', { role: 'tab', text: '成員' }]]) {
+    await scene(`roving${kind[0].toUpperCase()}${kind.slice(1)}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${DIALOG}[data-state="open"]`, `${kind} 沒開`)
+    await d.settle()
+    const opened = await rovingState()
+    needs(opened.trap.items >= 3 && opened.trap.othersMinusOne && opened.trap.rootTabIndex === 0 && opened.trap.firstName !== '' && opened.trap.firstName !== expect.text,
+      `${kind}:群組不是「其餘項 tabindex=-1、群組本身 tabindex=0、選中的不是第一項」,量不到整組跳過 / 落第一項`, opened.trap)
+    await d.press('Tab')
+    const afterTab = await rovingState()
+    rovingRows.push({ kind, expect, opened, afterTab: { role: afterTab.role, text: afterTab.text, inGroup: afterTab.inGroup, field: afterTab.field } })
+    await closeOverlay()
+  }
+
+  // ── F-select-pick-in-dialog(Dialog / Sheet 裡的可搜尋 Select 選定後,焦點回那個欄位;select-menu.spec.md「A11y 預設」Focus 段)──
+  // 這一列要真的 DS 樣式(收起動畫):沒有動畫時清單當下卸載,錯不會出現(2026-12-04 探針:不加樣式時修前也綠、加了樣式修前紅)。
+  // 修前:欄位內搜尋框隨收起卸載 → 焦點掉到 body → modal 的 FocusScope 把它停到對話框外框 → 歸還判斷把外框當成「被接走」(鍵盤、滑鼠都不還),
+  // 而且停上去那一下被 Popover 當成「互動過外面」,Radix 預設也不還。量具前提(needs):清單開時焦點真的在欄位內搜尋框、選定真的換了值。
+  // 對照組:突變 return-focus-body-only(滑鼠、鍵盤都紅)/ return-focus-defer-parked(鍵盤紅)/ 既有 focus-lost-body-only(isFocusLost 不認外殼)。
+  const pickRows = []
+  const projectTrigger = '[data-landing="project"] [role="combobox"]'
+  const pickOption = async (kind, how, pick) => {
+    await waitSel('[data-radix-popper-content-wrapper] [role="option"]', `${kind}:清單沒開(${how})`)
+    await pick()
+    await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS })
+      .catch(() => { throw new InstrumentError(`${kind}:選定後清單一直沒收掉(${how})`) })
+    await d.settle(); await d.focusStable()
+    const got = await landingState()
+    return { field: got.field, role: got.role, tag: got.tag, value: await page.$eval(projectTrigger, (el) => el.textContent?.trim() ?? '') }
+  }
+  const pickStyle = await page.addStyleTag({ content: STYLE })
+  try {
+    for (const kind of ['dialog', 'sheet']) {
+      await scene(`landing${kind[0].toUpperCase()}${kind.slice(1)}`)
+      await d.focus('[data-open]')
+      await d.press('Enter')
+      await waitSel(`${DIALOG}[data-state="open"]`, `${kind} 沒開`)
+      await d.focus(projectTrigger)
+      await d.press('Enter')
+      const keyboard = await pickOption(kind, '鍵盤', async () => {
+        const inSearch = await page.evaluate(() => document.activeElement?.tagName === 'INPUT' && !!document.activeElement.closest('[data-landing="project"]'))
+        needs(inSearch, `${kind}:可搜尋 Select 開了清單,焦點不在欄位內的搜尋框(量不到「握著焦點的節點隨收起卸載」那一下)`, await landingState())
+        await d.type('會員'); await d.press('Enter')
+      })
+      await d.click(projectTrigger)
+      const mouse = await pickOption(kind, '滑鼠', () => d.click('[data-radix-popper-content-wrapper] [role="option"]:has-text("行動 App 改版")'))
+      needs(keyboard.value.includes('會員系統') && mouse.value.includes('行動 App 改版'), `${kind}:選定沒有換到值(不是在量選定後的焦點)`, { keyboard, mouse })
+      pickRows.push({ kind, keyboard, mouse })
+      await closeOverlay()
+    }
+  } finally {
+    await pickStyle.evaluate((n) => n.remove()).catch(() => {})
+  }
+  await d.settle()
+
   // ── F-inline-disabled(行內動作鈕自身停用:游標 not-allowed、字色 = fg-disabled、滑過 / 按住字色與底色釘在靜止;真滑鼠)──
   await scene('inlineDisabled')
   const inlineLook = (selector) => page.$eval(selector, (el) => {
@@ -2318,6 +2658,14 @@ async function runChecks(page) {
 
   check('F-shell-ring', 'contract', '浮層裡沒有可聚焦控件(Dialog / Sheet / Popover,只有標題列的 ×),用鍵盤開啟 → 開啟落點是殼、殼是 :focus-visible,殼不畫焦點框(outline-style none;focus-canonical E 類;修前 Dialog / Sheet 畫 2px 框)',
     shellRows.length === 3 && shellRows.every((r) => r.outlineStyle === 'none'), shellRows)
+  check('F-open-landing', 'contract', '浮層 body 第一個欄位是 DS 下拉(Dialog / Sheet / Popover;表單最前面有 type=hidden、Select 內有鏡像輸入框),用鍵盤開啟 → 焦點在那個下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 =「專案」);按 Tab 到下一個欄位「狀態」(修前落在鏡像輸入框 / hidden:讀屏念不到、Enter 打不開、Tab 跳過「專案」)',
+    landingRows.length === 3 && landingRows.every((r) => r.opened.role === 'combobox' && r.opened.tabIndex >= 0 && !r.opened.inAriaHidden && r.opened.name === '專案'
+      && r.opened.field === 'project' && r.afterTab.field === 'status' && r.afterTab.role === 'combobox'), landingRows)
+  check('F-open-landing-roving', 'contract', 'Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;群組裡每一項 tabindex=-1、群組本身在 Tab 路上、選中的不是第一項),用鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項(Excel / 週 / 成員);按一次 Tab 就離開群組(單選那一格到檔名欄)(4bb42b4c1 整組跳過:落到檔名欄 / 頁尾「取消」;更早的選擇器落第一項)',
+    rovingRows.length === 3 && rovingRows.every((r) => r.opened.inGroup && r.opened.role === r.expect.role && r.opened.selected && r.opened.text === r.expect.text
+      && !r.afterTab.inGroup && (r.kind !== 'radio' || r.afterTab.field === 'next')), rovingRows)
+  check('F-select-pick-in-dialog', 'contract', 'Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤(Enter 開、打字、Enter 選)與滑鼠(點欄位、點選項)選定後,焦點都回到那個欄位的觸發區(修前停在對話框 / 側板外框,頁面上的同一個 Select 本來就對)',
+    pickRows.length === 2 && pickRows.every((r) => [r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
 
   // ── F-popover-anchor / F-popover-anchor-outside(錨點型 Popover:沒有 PopoverTrigger;popover.spec.md「A11y 預設」關閉返回;產品 canary 回報 H20)──
   // 三格:(1) 鍵盤開 → Esc → 焦點回開啟鈕;(2) 滑鼠開 → 點選項(選完收起)→ 焦點回開啟鈕(字已換成選的值);(3) 滑鼠開 → 點頁面空白處收起 → 焦點不被搶回開啟鈕。

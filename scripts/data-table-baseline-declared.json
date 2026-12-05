@@ -1,0 +1,1421 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-inline-edit",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 256、幾何 0、class 12、style 0、像素 0)"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-modes",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):5 列 −1(全是有下分隔線的自動列)、9 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 585、幾何 0、class 12、style 0、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 585、幾何 120、class 42、style 0、像素 8180"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-custom-cells",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 284、幾何 0、class 8、style 0、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 284、幾何 0、class 4、style 0、像素 3503 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "BL-168 (1)(10) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32(AVATAR_SIZE.block.md)、對齊名字 + email 整塊的中心(= 列中線),格內包裝多 items-center、寬 210.09 → 218.09;列高不變(55.59)。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 343、幾何 32、class 4、style 4、像素 11432 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 343、幾何 0、class 4、style 0、像素 3503(只含本條:BL-168 (10) 已在 1bb2e4079) 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "BL-168 (1) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 276、幾何 0、class 4、style 0、像素 7151 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):56 列 −1(全是有下分隔線的自動列)、16 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 1664、幾何 0、class 48、style 0、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1664、幾何 120、class 42、style 0、像素 8180"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--cell-errors",
+      "change": "BL-168 (1)(2)(3) + 多則錯誤清單",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 243、幾何 0、class 8、style 0、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):錯誤列特例退場(BL-168 (7)):有錯誤訊息的列格子從 overflow-visible 改回跟其他格一樣 overflow-hidden(列本來就跟內容長);畫面不變。實量(之前 → 之後):元素 243、幾何 0、class 12、style 0、像素 0 【多則錯誤清單(0.1.0-beta.160 協調者加派,① 看得到的錯)】一格多則錯誤的清單改成 DS 清單既有值(圓點在外、左縮排 20、項目之間 4,換行接在文字底下;原本 list-inside,第二行回到圓點底下):每則 li 右移 20、寬 −20,ul 的 class 換一組;列高與第一行位置不變。實量(fba9bf7e2 → 35ab987a8):元素 243、幾何 2、class 1、style 0、像素 108"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 BL-084 自動 ⋯ 欄",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):5 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差;對話框垂直置中,內容矮了 5px → 對話框頂端下移 2.5px 【BL-168 (2)】範例的 SKU / 商品名兩欄照 codemod 指示另開一份欄定義標 wrap: true(columnsWithPriceWrapped;原欄定義也給其他表用,codemod 列為人工處理)。只有 class 變(truncate → break-words,12 處),內容放得下、不換行:幾何 0 差、像素 0 差(對 (2) 前的建置) 【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):多一個右側釘選區(寬 48)放 ⋯ 欄,中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 410 → 499、幾何 222、class 209、style 91、像素 1347 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--first-line-matrix",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】第一行夾具(test-only)的文字欄 t_string 沒標 wrap:在跟內容長的那幾張表改成單行(檢視 = 單行輸入外殼,不再是多行),夾具內容一行放得下,畫面不變(元素 174 → 182、幾何 38、class 38、style 12、像素 0)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-inline-edit",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 256、幾何 0、class 12、style 0、像素 0)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-modes",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):5 列 −1(全是有下分隔線的自動列)、9 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 585、幾何 0、class 12、style 0、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 585、幾何 120、class 42、style 0、像素 8180"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-custom-cells",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 284、幾何 0、class 8、style 0、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 284、幾何 0、class 4、style 0、像素 3503 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-middle-members",
+      "change": "BL-168 (1)(10) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (10)】成員格改用 DataTableCellContent 的 avatar + description;整列置中的表 → 頭像 24 → 32(AVATAR_SIZE.block.md)、對齊名字 + email 整塊的中心(= 列中線),格內包裝多 items-center、寬 210.09 → 218.09;列高不變(寬鬆密度)。實量(BL-168 (10) 前 5f3606ce1 建置 → BL-168 (10) 建置):元素 343、幾何 32、class 4、style 4、像素 11432 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 343、幾何 0、class 4、style 0、像素 3503(只含本條:BL-168 (10) 已在 1bb2e4079) 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "BL-168 (1) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary;字級維持 caption 12px(user 看過 14px 前後對照圖後定「只改顏色，字維持 12px」),列高與表身高度不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 276、幾何 0、class 4、style 0、像素 7151 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):53 列 −1(全是有下分隔線的自動列)、16 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 1612、幾何 0、class 46、style 0、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1612、幾何 120、class 42、style 0、像素 8180"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--cell-errors",
+      "change": "BL-168 (1)(2)(3) + 多則錯誤清單",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】codemod 補了 wrap: true 的欄,格子外層從截斷包裝(truncate)換成換行包裝(break-words);位置與畫面不變(元素 243、幾何 0、class 8、style 0、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):錯誤列特例退場(BL-168 (7)):有錯誤訊息的列格子從 overflow-visible 改回跟其他格一樣 overflow-hidden(列本來就跟內容長);畫面不變。實量(之前 → 之後):元素 243、幾何 0、class 12、style 0、像素 0 【多則錯誤清單(0.1.0-beta.160 協調者加派,① 看得到的錯)】一格多則錯誤的清單改成 DS 清單既有值(圓點在外、左縮排 20、項目之間 4,換行接在文字底下;原本 list-inside,第二行回到圓點底下):每則 li 右移 20、寬 −20,ul 的 class 換一組;列高與第一行位置不變。實量(fba9bf7e2 → 35ab987a8):元素 243、幾何 2、class 1、style 0、像素 108"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 BL-084 自動 ⋯ 欄",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):5 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差;對話框垂直置中,內容矮了 5px → 對話框頂端下移 2.5px 【BL-168 (2)】範例的 SKU / 商品名兩欄照 codemod 指示另開一份欄定義標 wrap: true(columnsWithPriceWrapped;原欄定義也給其他表用,codemod 列為人工處理)。只有 class 變(truncate → break-words,12 處),內容放得下、不換行:幾何 0 差、像素 0 差(對 (2) 前的建置) 【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):多一個右側釘選區(寬 48)放 ⋯ 欄,中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 410 → 499、幾何 222、class 209、style 91、像素 1923 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--first-line-matrix",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】範例裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】第一行夾具(test-only)的文字欄 t_string 沒標 wrap:在跟內容長的那幾張表改成單行(檢視 = 單行輸入外殼,不再是多行),夾具內容一行放得下,畫面不變(元素 174 → 182、幾何 38、class 38、style 12、像素 0)"
+    },
+    {
+      "key": "matrix|sm|hug|md|typed",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 752 → 760、幾何 416、class 399、style 202、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):全部單行的表不再量三區等高(規劃檔 5.6 3f),列上行內的 min-height 拿掉;畫面不變。實量(之前 → 之後):元素 760、幾何 0、class 0、style 12、像素 0"
+    },
+    {
+      "key": "matrix|sm|hug|md|custom",
+      "change": "BL-168 (1) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|sm|hug|md|public",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 521 → 529、幾何 214、class 177、style 89、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|sm|hug|lg|typed",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 752 → 760、幾何 416、class 399、style 202、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):全部單行的表不再量三區等高(規劃檔 5.6 3f),列上行內的 min-height 拿掉;畫面不變。實量(之前 → 之後):元素 760、幾何 0、class 0、style 12、像素 0"
+    },
+    {
+      "key": "matrix|sm|hug|lg|custom",
+      "change": "BL-168 (1) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|sm|hug|lg|public",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 521 → 529、幾何 214、class 177、style 89、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|hug|md|typed",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 752 → 760、幾何 416、class 399、style 202、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):全部單行的表不再量三區等高(規劃檔 5.6 3f),列上行內的 min-height 拿掉;畫面不變。實量(之前 → 之後):元素 760、幾何 0、class 0、style 12、像素 0"
+    },
+    {
+      "key": "matrix|md|hug|md|custom",
+      "change": "BL-168 (1) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|hug|md|public",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 521 → 529、幾何 214、class 177、style 89、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|hug|lg|typed",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 752 → 760、幾何 416、class 399、style 202、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):全部單行的表不再量三區等高(規劃檔 5.6 3f),列上行內的 min-height 拿掉;畫面不變。實量(之前 → 之後):元素 760、幾何 0、class 0、style 12、像素 0"
+    },
+    {
+      "key": "matrix|md|hug|lg|custom",
+      "change": "BL-168 (1) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|hug|lg|public",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 521 → 529、幾何 214、class 177、style 89、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|hug|md|typed",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 752 → 760、幾何 415、class 399、style 202、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):全部單行的表不再量三區等高(規劃檔 5.6 3f),列上行內的 min-height 拿掉;畫面不變。實量(之前 → 之後):元素 760、幾何 0、class 0、style 12、像素 0"
+    },
+    {
+      "key": "matrix|lg|hug|md|custom",
+      "change": "BL-168 (1) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|hug|md|public",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 521 → 529、幾何 214、class 177、style 89、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|hug|lg|typed",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 752 → 760、幾何 415、class 399、style 202、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):全部單行的表不再量三區等高(規劃檔 5.6 3f),列上行內的 min-height 拿掉;畫面不變。實量(之前 → 之後):元素 760、幾何 0、class 0、style 12、像素 0"
+    },
+    {
+      "key": "matrix|lg|hug|lg|custom",
+      "change": "BL-168 (1) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|hug|lg|public",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 521 → 529、幾何 214、class 177、style 89、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|hug|nested+select",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):21 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:不再算換行欄,這張表沒有可編輯欄 / 換行欄 / cellErrors → 不寫 verticalAlign 改成整列置中;列高由兩行的指派人格撐起,其他格從第一行移到列中線(勾選框 +7.8px)。產品端套了 codemod 的表不會這樣(元素 493 → 509、幾何 281、class 270、style 137、像素 18233) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 509、幾何 0、class 8、style 0、像素 5865 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|hug|pinned",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、6 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 451 → 459、幾何 221、class 209、style 91、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 459、幾何 0、class 4、style 0、像素 2297 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|hug|errors",
+      "change": "BL-168 (1)(2)(3)(8) + 多則錯誤清單",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 310 → 318、幾何 109、class 96、style 48、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):錯誤列特例退場(BL-168 (7)):有錯誤訊息的列格子從 overflow-visible 改回跟其他格一樣 overflow-hidden(列本來就跟內容長);畫面不變。實量(之前 → 之後):元素 318、幾何 0、class 8、style 0、像素 0 【BL-168 (8)】格子錯誤逐列(user 2026-12-04「錯誤訊息的對齊要回到逐列」):這張夾具表不能就地編輯、沒有換行欄、傳了 cellErrors → 改成整張表置中,只有出錯的那一列照第一行規則靠上;沒錯的列都是單行,置中與靠上逐像素相同,只有列的對齊 class(items-start → items-center)變。實量(之前 → 之後):元素 318、幾何 0、class 26、style 0、像素 0 【多則錯誤清單(0.1.0-beta.160 協調者加派,① 看得到的錯)】一格多則錯誤的清單改成 DS 清單既有值(圓點在外、左縮排 20、項目之間 4,換行接在文字底下;原本 list-inside,第二行回到圓點底下):每則 li 右移 20、寬 −20,ul 的 class 換一組;列高與第一行位置不變。實量(fba9bf7e2 → 35ab987a8):元素 318、幾何 2、class 1、style 0、像素 104"
+    },
+    {
+      "key": "matrix|md|hug|editable-inline",
+      "change": "BL-168 (1)(2)(3)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):6 列 −1(全是有下分隔線的自動列)、4 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 693 → 701、幾何 410、class 388、style 200、像素 0) 【BL-168 (3)】列高合成一套(BL-168 (3)):全部單行的表不再量三區等高(規劃檔 5.6 3f),列上行內的 min-height 拿掉;畫面不變。實量(之前 → 之後):元素 701、幾何 0、class 0、style 8、像素 0"
+    },
+    {
+      "key": "matrix|md|hug|spreadsheet",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 672 → 680、幾何 411、class 388、style 196、像素 0)"
+    },
+    {
+      "key": "matrix|md|hug|single-select+multi-rows",
+      "change": "BL-168 (1)(2) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 465 → 473、幾何 216、class 162、style 82、像素 0) 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 473、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|hug|drag",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):9 列 −1(全是有下分隔線的自動列)、5 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 279 → 287、幾何 84、class 88、style 45、像素 0)"
+    },
+    {
+      "key": "matrix|md|hug|emptyNote",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):3 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(單行輸入外殼取代多行),夾具內容一行放得下,畫面不變(元素 178 → 186、幾何 38、class 33、style 13、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_string",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 188 → 200、幾何 46、class 40、style 17、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_number",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 190 → 196、幾何 35、class 32、style 14、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_currency",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 190 → 196、幾何 35、class 32、style 14、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_date",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 298 → 304、幾何 134、class 95、style 24、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_time",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 292 → 298、幾何 132、class 69、style 34、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_select",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 219 → 225、幾何 57、class 50、style 27、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_selecttag",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 223 → 229、幾何 59、class 51、style 28、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_multi",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 337 → 343、幾何 132、class 125、style 84、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_person",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 267 → 273、幾何 93、class 86、style 38、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_multiperson",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 306 → 312、幾何 125、class 114、style 54、像素 0)"
+    },
+    {
+      "key": "edit|sm|hug|t_wrap",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 187 → 193、幾何 33、class 30、style 13、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_string",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 188 → 200、幾何 46、class 40、style 17、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_number",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 190 → 196、幾何 35、class 32、style 14、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_currency",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 190 → 196、幾何 35、class 32、style 14、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_date",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 298 → 304、幾何 134、class 95、style 24、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_time",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 292 → 298、幾何 132、class 69、style 34、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_select",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 219 → 225、幾何 57、class 50、style 27、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_selecttag",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 223 → 229、幾何 59、class 51、style 28、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_multi",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 337 → 343、幾何 132、class 125、style 84、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_person",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 267 → 273、幾何 93、class 86、style 38、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_multiperson",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 306 → 312、幾何 125、class 114、style 54、像素 0)"
+    },
+    {
+      "key": "edit|md|hug|t_wrap",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 187 → 193、幾何 33、class 30、style 13、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_string",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 188 → 200、幾何 46、class 40、style 17、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_number",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 190 → 196、幾何 35、class 32、style 14、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_currency",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 190 → 196、幾何 35、class 32、style 14、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_date",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 298 → 304、幾何 134、class 95、style 24、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_time",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 292 → 298、幾何 132、class 69、style 34、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_select",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 219 → 225、幾何 57、class 50、style 27、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_selecttag",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 223 → 229、幾何 59、class 51、style 28、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_multi",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 337 → 343、幾何 132、class 125、style 84、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_person",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 267 → 273、幾何 93、class 86、style 38、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_multiperson",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 306 → 312、幾何 124、class 114、style 54、像素 0)"
+    },
+    {
+      "key": "edit|lg|hug|t_wrap",
+      "change": "BL-168 (1)(2)",
+      "reason": "【BL-168 (1)】量測夾具(test-only 第一行對齊夾具)裡 rowHeight=\"hug\" 的表:有下分隔線的列各矮 1px(分隔線含在列高裡)。逐列分析(D2 對 E):2 列 −1(全是有下分隔線的自動列)、2 列不變(表頭、沒有下分隔線的列、固定列高的表),格寬 / 行數 / 第一行位置 0 差 【BL-168 (2)】夾具(test-only,沒套 codemod)的文字欄 t_string 沒標 wrap:跟內容長的表裡改成單行(檢視 = 單行輸入外殼;t_string 那一組進編輯也是單行輸入),畫面不變(元素 187 → 193、幾何 33、class 30、style 13、像素 0)"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--fab",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×19,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 550、幾何 133、class 100、style 0、像素 36837"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--url-registry-demo",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 350、幾何 16、class 18、style 0、像素 5142"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 457、幾何 16、class 18、style 0、像素 2521"
+    },
+    {
+      "key": "stories|design-system-components-appshell-設計規格--overview",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 415、幾何 80、class 25、style 0、像素 10108"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 496 → 502、幾何 120、class 121、style 45、像素 12297"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 507 → 513、幾何 131、class 131、style 44、像素 12297"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-sidebar-with-tabs",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 511 → 517、幾何 122、class 123、style 45、像素 12327"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-header",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 495 → 501、幾何 120、class 121、style 45、像素 12297"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--four-regions",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 564 → 570、幾何 179、class 165、style 59、像素 10209"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--agent-overlay",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 583 → 589、幾何 181、class 168、style 61、像素 11151"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--menu-overlay",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 592 → 598、幾何 200、class 195、style 76、像素 5113"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 556 → 562、幾何 151、class 137、style 42、像素 11677"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-agent-overlay",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 558 → 564、幾何 153、class 139、style 44、像素 6394"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 637 → 643、幾何 154、class 140、style 46、像素 3958"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 669 → 675、幾何 188、class 174、style 65、像素 3854"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 662 → 668、幾何 154、class 140、style 46、像素 3906"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 665 → 671、幾何 157、class 143、style 49、像素 1018"
+    },
+    {
+      "key": "stories|design-system-components-circularprogress-展示--inline-cell-loading",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 174、幾何 9、class 8、style 0、像素 1517"
+    },
+    {
+      "key": "stories|design-system-components-combobox-設計原則--wrap-rule",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動);這一則「表格儲存格:用單行 + +N」的說明文字跟著 rowHeight 移除改寫(6f643d373),像素含那段字。實量(之前 → 之後):元素 297、幾何 16、class 6、style 0、像素 462(說明文字改寫後 13595)"
+    },
+    {
+      "key": "stories|design-system-components-combobox-展示--in-data-table",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 244、幾何 54、class 16、style 0、像素 674"
+    },
+    {
+      "key": "stories|design-system-components-contextmenu-展示--table-rows",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 322 → 326、幾何 94、class 46、style 8、像素 4289"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--overview",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 345、幾何 77、class 35、style 0、像素 8663"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--inspector",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 319、幾何 77、class 40、style 0、像素 8663"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--column-types",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 359、幾何 73、class 30、style 0、像素 7336"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--row-height-matrix",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2、19.5 → 20 ×2、23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 400、幾何 66、class 36、style 0、像素 6008"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--alignment-rule",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 295、幾何 61、class 25、style 0、像素 5209"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--features",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×19,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 502、幾何 209、class 80、style 0、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--bordered-prop",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 305、幾何 55、class 24、style 0、像素 2732"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計原則--column-type-rule",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 314、幾何 57、class 28、style 0、像素 129"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計原則--virtual-scroll-rule",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×18,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 497、幾何 198、class 76、style 0、像素 18741"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-resize",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×10,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 725、幾何 280、class 102、style 0、像素 2520"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-reorder",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 417、幾何 140、class 48、style 0、像素 1263"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--container-height",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1016、幾何 480、class 154、style 0、像素 3674"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-actions",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×7,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 764 → 773、幾何 448、class 301、style 98、像素 3219"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--pinned-columns",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×18,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1403 → 1422、幾何 1070、class 831、style 311、像素 2039"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--inline-edit",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 575、幾何 202、class 108、style 0、像素 10095"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--boolean-control",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 260、幾何 55、class 36、style 0、像素 3865"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--boolean-control-spreadsheet",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 279 → 283、幾何 121、class 117、style 58、像素 3865"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--openable-title",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 235、幾何 51、class 28、style 0、像素 6390"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--openable-title-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×6,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 445、幾何 162、class 72、style 0、像素 26008"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--focus-cell",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×14,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 708、幾何 392、class 210、style 0、像素 35436"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--focus-cell-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×14,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 707、幾何 392、class 210、style 0、像素 35436"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--no-focusable-header-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 338、幾何 120、class 42、style 0、像素 11011"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--inline-edit-with-spreadsheet-overlay",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 328、幾何 90、class 52、style 0、像素 8245"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--spreadsheet-cursor-contract",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×11,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 463、幾何 242、class 99、style 0、像素 13583"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--cell-errors-fixed-row-override",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):錯誤列特例退場(BL-168 (7),規劃檔 5.8 己):有錯誤訊息的列 −1px 66 → 65 ×2;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 252、幾何 80、class 26、style 0、像素 26034"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--nested-rows",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×6,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 318 → 325、幾何 178、class 169、style 91、像素 628"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--nested-rows-expander-hover-state",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 197、幾何 19、class 10、style 0、像素 36"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--nested-rows-with-drag",
+      "change": "BL-168 (3) + 0.1.0-beta.160 BL-084 自動 ⋯ 欄",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 260、幾何 65、class 25、style 0、像素 5832 【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):多一個右側釘選區(寬 48)放 ⋯ 欄,中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 260 → 305、幾何 157、class 90、style 59、像素 7402 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--virtual-scroll",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×18,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 840、幾何 504、class 144、style 0、像素 47629"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--with-bulk-actions",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 428 → 434、幾何 218、class 173、style 75、像素 17353"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--selection-keyboard-and-shift",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×14,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 704 → 719、幾何 529、class 481、style 193、像素 33454"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--selection-single-mode",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 395 → 401、幾何 215、class 171、style 73、像素 15889"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--selection-disabled-rows",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 393 → 399、幾何 215、class 171、style 73、像素 1685"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-interactive",
+      "change": "BL-168 (3) + 0.1.0-beta.160 BL-084 自動 ⋯ 欄",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 435、幾何 140、class 60、style 0、像素 13768 【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):原本就有右側釘選區(Updated),⋯ 欄併進同一區(釘選區 120 → 168 寬),中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 435 → 516、幾何 272、class 254、style 113、像素 8381 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--date-cell-disabled-dates",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 178、幾何 9、class 14、style 0、像素 2258"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-actions-varying-width",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×18,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1216 → 1235、幾何 938、class 716、style 314、像素 4831"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-menu-items",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×15,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 743、幾何 210、class 100、style 0、像素 13211"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-with-virtualization",
+      "change": "BL-168 (3) + 0.1.0-beta.160 BL-084 自動 ⋯ 欄",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×18,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 764、幾何 432、class 126、style 0、像素 3168 【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):多一個右側釘選區(寬 48)放 ⋯ 欄,中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 764 → 1022、幾何 601、class 522、style 251、像素 1683 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--roadmap-all-in-one",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×25,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 2885 → 2935、幾何 2454、class 2400、style 1315、像素 91297"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--roadmap-perf-budget",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1909、幾何 1350、class 540、style 0、像素 70277"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--with-pagination",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×38,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 776、幾何 266、class 200、style 0、像素 36837"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--in-field-width-contract",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×9,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 620、幾何 135、class 56、style 0、像素 16657"
+    },
+    {
+      "key": "stories|design-system-components-descriptionlist-設計原則--usage-guidance",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 276、幾何 15、class 8、style 0、像素 1630"
+    },
+    {
+      "key": "stories|design-system-components-numberinput-設計原則--alignment-rule",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 244、幾何 39、class 16、style 0、像素 2229"
+    },
+    {
+      "key": "stories|design-system-components-numberinput-展示--in-data-table",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 251、幾何 51、class 20、style 0、像素 0"
+    },
+    {
+      "key": "stories|design-system-internal-overflowindicator-展示--table-row-assignees",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 192、幾何 26、class 9、style 0、像素 1614"
+    },
+    {
+      "key": "stories|design-system-components-progressbar-展示--inline-table-cell",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 230、幾何 56、class 15、style 0、像素 3422"
+    },
+    {
+      "key": "stories|design-system-components-rating-展示--read-only-product-rating",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 182、幾何 21、class 12、style 0、像素 4435"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計規格--overview",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×12,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 947、幾何 444、class 108、style 0、像素 17721"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計規格--size-matrix",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×12,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 910、幾何 444、class 108、style 0、像素 17135"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計規格--orientation-behavior",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×6,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 536、幾何 222、class 54、style 0、像素 7730"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計原則--orientation-choice",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×15,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1056、幾何 555、class 135、style 0、像素 7515"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-設計原則--solves-data-table-bug",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×8,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 680、幾何 296、class 72、style 0、像素 8150"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-展示--vertical-issue-list",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×12,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 361、幾何 156、class 48、style 0、像素 1008"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-展示--horizontal-product-table",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×6,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 485、幾何 222、class 54、style 0、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-scrollarea-展示--both-directions",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×18,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1064、幾何 666、class 180、style 0、像素 14523"
+    },
+    {
+      "key": "stories|design-system-components-select-展示--in-data-table",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 233、幾何 39、class 20、style 0、像素 4957"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--icon-collapse",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 339、幾何 60、class 20、style 0、像素 9512"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--group-action",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 320、幾何 40、class 15、style 0、像素 6449"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--mixed-content",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 458、幾何 45、class 16、style 0、像素 3777"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--offcanvas",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 339、幾何 60、class 20、style 0、像素 9512"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--integration-sidebar",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 346、幾何 60、class 20、style 0、像素 9512"
+    },
+    {
+      "key": "stories|design-system-components-skeleton-展示--task-list-loading",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):狀態 / 負責人兩欄的 24px 圓形骨架改放進 DataTableCellContent + ItemPrefix(公開第一行寫法,6f643d373;不改的話合成後那些列 40 → 41,規劃檔 5.8 乙),列高 40 → 40 ×5、像素 0;只有 DOM / class 變(合成一套拿掉列上的固定高度 class、格子多一層第一行包裝)。實量(之前 → 之後):元素 227 → 247、幾何 78、class 76、style 34、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-skeleton-展示--table-row-loading",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):客戶欄的 24px 頭像骨架改放進 DataTableCellContent + ItemPrefix、名稱骨架同一格整塊置中(6f643d373;不改的話合成後那些列 40 → 41,規劃檔 5.8 乙),列高 40 → 40 ×4、像素 0;只有 DOM / class 變(合成一套拿掉列上的固定高度 class、格子多一層第一行包裝)。實量(之前 → 之後):元素 222 → 226、幾何 63、class 59、style 25、像素 0"
+    },
+    {
+      "key": "stories|design-system-tokens-layoutspace--title-block-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 328、幾何 40、class 21、style 0、像素 3173"
+    },
+    {
+      "key": "stories|design-system-tokens-layoutspace--container-edge-through-tabs-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 274、幾何 30、class 15、style 0、像素 2428"
+    },
+    {
+      "key": "stories|design-system-tokens-layoutspace--paginated-table-dialog-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 250、幾何 30、class 12、style 0、像素 1876"
+    },
+    {
+      "key": "stories|design-system-tokens-layoutspace--paginated-table-popover-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 248、幾何 30、class 12、style 0、像素 1876"
+    },
+    {
+      "key": "stories|apps-template-appshell-dashboard--default",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 428、幾何 105、class 36、style 0、像素 12369"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--overview",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 345、幾何 77、class 35、style 0、像素 8663"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--inspector",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 319、幾何 77、class 40、style 0、像素 8663"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--column-types",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 359、幾何 73、class 30、style 0、像素 7336"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--row-height-matrix",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2、23.5 → 24 ×2、27.5 → 28 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 400、幾何 66、class 36、style 0、像素 6008"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--alignment-rule",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 295、幾何 61、class 25、style 0、像素 5209"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--features",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×18,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 487、幾何 198、class 76、style 0、像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--bordered-prop",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 305、幾何 55、class 24、style 0、像素 2732"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計原則--column-type-rule",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 314、幾何 57、class 28、style 0、像素 129"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計原則--virtual-scroll-rule",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×17,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 482、幾何 187、class 72、style 0、像素 15418"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--column-resize",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×10,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 725、幾何 280、class 102、style 0、像素 2518"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--column-reorder",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 417、幾何 140、class 48、style 0、像素 1262"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--container-height",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×19,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 985、幾何 456、class 147、style 0、像素 2977"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-actions",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×7,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 764 → 773、幾何 448、class 301、style 98、像素 3212"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--pinned-columns",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×17,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1345 → 1363、幾何 1012、class 783、style 293、像素 1701"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--inline-edit",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 575、幾何 202、class 108、style 0、像素 10095"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--boolean-control",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 260、幾何 55、class 36、style 0、像素 3865"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--boolean-control-spreadsheet",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 279 → 283、幾何 121、class 117、style 58、像素 3865"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--openable-title",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 235、幾何 51、class 28、style 0、像素 6390"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--openable-title-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×6,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 445、幾何 162、class 72、style 0、像素 26008"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--focus-cell",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×13,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 672、幾何 364、class 195、style 0、像素 29304"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--focus-cell-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×13,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 671、幾何 364、class 195、style 0、像素 29304"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--no-focusable-header-probe",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 338、幾何 120、class 42、style 0、像素 11011"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--inline-edit-with-spreadsheet-overlay",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 328、幾何 90、class 52、style 0、像素 8245"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--spreadsheet-cursor-contract",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×10,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 436、幾何 220、class 90、style 0、像素 11145"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--cell-errors-fixed-row-override",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):錯誤列特例退場(BL-168 (7),規劃檔 5.8 己):有錯誤訊息的列 −1px 74 → 73 ×2;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 252、幾何 80、class 26、style 0、像素 26034"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--nested-rows",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×6,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 318 → 325、幾何 178、class 169、style 91、像素 628"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--nested-rows-expander-hover-state",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 197、幾何 19、class 10、style 0、像素 36"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--nested-rows-with-drag",
+      "change": "BL-168 (3) + 0.1.0-beta.160 BL-084 自動 ⋯ 欄",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×4,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 260、幾何 65、class 25、style 0、像素 5832 【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):多一個右側釘選區(寬 48)放 ⋯ 欄,中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 260 → 305、幾何 157、class 90、style 59、像素 7450 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--virtual-scroll",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×16,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 768、幾何 448、class 128、style 0、像素 39492"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--with-bulk-actions",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 428 → 434、幾何 218、class 173、style 75、像素 17353"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--selection-keyboard-and-shift",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×14,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 704 → 719、幾何 529、class 481、style 193、像素 26766"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--selection-single-mode",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 395 → 401、幾何 215、class 171、style 73、像素 15889"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--selection-disabled-rows",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 393 → 399、幾何 215、class 171、style 73、像素 1685"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-interactive",
+      "change": "BL-168 (3) + 0.1.0-beta.160 BL-084 自動 ⋯ 欄",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×5,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 435、幾何 140、class 60、style 0、像素 13768 【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):原本就有右側釘選區(Updated),⋯ 欄併進同一區(釘選區 120 → 168 寬),中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 435 → 516、幾何 272、class 254、style 113、像素 8491 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--date-cell-disabled-dates",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 178、幾何 9、class 14、style 0、像素 2258"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-actions-varying-width",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×17,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1174 → 1192、幾何 896、class 684、style 302、像素 4258"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--column-menu-items",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×15,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 743、幾何 210、class 100、style 0、像素 13211"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-with-virtualization",
+      "change": "BL-168 (3) + 0.1.0-beta.160 BL-084 自動 ⋯ 欄",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×16,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 700、幾何 384、class 112、style 0、像素 2608 【BL-084 / BL-029】開了列拖曳、有寫回回呼、沒傳 rowActions 的表,列尾多一欄 DS 自動補的 ⋯(只有「上移 / 下移」;data-table.spec.md「點得到的替代路徑」、九、Row Actions 收納邏輯的例外):多一個右側釘選區(寬 48)放 ⋯ 欄,中間區跟著窄 48(閘取樣到的幾何差異都在寬度 / 水平位置)。實量(86661138f 建置 → build-storybook#8):元素 700 → 930、幾何 537、class 429、style 222、像素 1499 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--roadmap-all-in-one",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×21,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 2477 → 2519、幾何 2070、class 2035、style 1082、像素 73394"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--roadmap-perf-budget",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×18,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 1742、幾何 1213、class 486、style 0、像素 57819"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--with-pagination",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×38,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 776、幾何 266、class 200、style 0、像素 36837"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--in-field-width-contract",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×9,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 620、幾何 135、class 56、style 0、像素 16657"
+    },
+    {
+      "key": "matrix|sm|fixed|md|typed",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 752 → 760、幾何 442、class 402、style 211、像素 9825"
+    },
+    {
+      "key": "matrix|sm|fixed|md|custom",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 32 → 93 ×2、32 → 45.59 ×2(規劃檔 5.8 乙);沒有擋因的表整列置中。實量(之前 → 之後):元素 923 → 931、幾何 566、class 466、style 210、像素 114395 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|sm|fixed|md|public",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 32 → 74 ×2、32 → 47.59 ×2(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊)。實量(之前 → 之後):元素 554 → 529、幾何 308、class 270、style 140、像素 71840 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|sm|fixed|lg|typed",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 752 → 760、幾何 442、class 402、style 211、像素 9825"
+    },
+    {
+      "key": "matrix|sm|fixed|lg|custom",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 40 → 101 ×2、40 → 53.59 ×2(規劃檔 5.8 乙);沒有擋因的表整列置中。實量(之前 → 之後):元素 923 → 931、幾何 566、class 466、style 210、像素 123220 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|sm|fixed|lg|public",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 40 → 82 ×2、40 → 55.59 ×2(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊)。實量(之前 → 之後):元素 554 → 529、幾何 308、class 270、style 140、像素 69794 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|fixed|md|typed",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 752 → 760、幾何 442、class 402、style 211、像素 12800"
+    },
+    {
+      "key": "matrix|md|fixed|md|custom",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 40 → 101 ×2、40 → 53.59 ×2(規劃檔 5.8 乙);沒有擋因的表整列置中。實量(之前 → 之後):元素 923 → 931、幾何 566、class 466、style 210、像素 123309 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|fixed|md|public",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 40 → 82 ×2、40 → 55.59 ×2(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊)。實量(之前 → 之後):元素 554 → 529、幾何 308、class 270、style 140、像素 72153 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|fixed|lg|typed",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 752 → 760、幾何 442、class 402、style 211、像素 12800"
+    },
+    {
+      "key": "matrix|md|fixed|lg|custom",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 48 → 109 ×2、48 → 61.59 ×2(規劃檔 5.8 乙);沒有擋因的表整列置中。實量(之前 → 之後):元素 923 → 931、幾何 566、class 466、style 210、像素 126498 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|fixed|lg|public",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 48 → 90 ×2、48 → 63.59 ×2(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊)。實量(之前 → 之後):元素 554 → 529、幾何 308、class 270、style 140、像素 73699 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|fixed|md|typed",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 752 → 760、幾何 442、class 402、style 211、像素 2975"
+    },
+    {
+      "key": "matrix|lg|fixed|md|custom",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 48 → 118 ×2、48 → 61.59 ×2(規劃檔 5.8 乙);沒有擋因的表整列置中。實量(之前 → 之後):元素 923 → 931、幾何 566、class 466、style 210、像素 134952 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|fixed|md|public",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 48 → 120 ×2、48 → 63.59 ×2(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊)。實量(之前 → 之後):元素 554 → 529、幾何 308、class 270、style 140、像素 83163 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|fixed|lg|typed",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 27.5 → 28 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 752 → 760、幾何 442、class 402、style 211、像素 2975"
+    },
+    {
+      "key": "matrix|lg|fixed|lg|custom",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 56 → 126 ×2、56 → 69.59 ×2(規劃檔 5.8 乙);沒有擋因的表整列置中。實量(之前 → 之後):元素 923 → 931、幾何 566、class 466、style 210、像素 137798 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 931、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|fixed|lg|public",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 56 → 128 ×2、56 → 71.59 ×2(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊)。實量(之前 → 之後):元素 554 → 529、幾何 308、class 270、style 140、像素 82428 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 529、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|fixed|nested+select",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 40 → 55.59 ×8(規劃檔 5.8 乙);沒有擋因的表整列置中。實量(之前 → 之後):元素 493 → 509、幾何 310、class 279、style 150、像素 62568 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 509、幾何 0、class 8、style 0、像素 5865 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|fixed|pinned",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 40 → 103 ×2、40 → 53.59 ×2(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊)。實量(之前 → 之後):元素 459、幾何 234、class 192、style 83、像素 41570 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 459、幾何 0、class 4、style 0、像素 2297 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|fixed|errors",
+      "change": "BL-168 (3)(8) + 多則錯誤清單",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):錯誤列特例退場(BL-168 (7),規劃檔 5.8 己):有錯誤訊息的列 −1px 66 → 65、91 → 90;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 314 → 318、幾何 139、class 128、style 69、像素 11778 【BL-168 (8)】格子錯誤逐列(user 2026-12-04「錯誤訊息的對齊要回到逐列」):這張夾具表不能就地編輯、沒有換行欄、傳了 cellErrors → 改成整張表置中,只有出錯的那一列照第一行規則靠上;沒錯的列都是單行,置中與靠上逐像素相同,只有列的對齊 class(items-start → items-center)變。實量(之前 → 之後):元素 318、幾何 0、class 26、style 0、像素 0 【多則錯誤清單(0.1.0-beta.160 協調者加派,① 看得到的錯)】一格多則錯誤的清單改成 DS 清單既有值(圓點在外、左縮排 20、項目之間 4,換行接在文字底下;原本 list-inside,第二行回到圓點底下):每則 li 右移 20、寬 −20,ul 的 class 換一組;列高與第一行位置不變。實量(fba9bf7e2 → 35ab987a8):元素 318、幾何 2、class 1、style 0、像素 104"
+    },
+    {
+      "key": "matrix|md|fixed|editable-inline",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 697 → 701、幾何 434、class 418、style 215、像素 12800"
+    },
+    {
+      "key": "matrix|md|fixed|spreadsheet",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 680、幾何 252、class 116、style 0、像素 12800"
+    },
+    {
+      "key": "matrix|md|fixed|single-select+multi-rows",
+      "change": "BL-168 (3) + 0.1.0-beta.160 格內說明字",
+      "reason": "【BL-168 (3)】列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 40 → 82 ×4(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊)。實量(之前 → 之後):元素 505 → 473、幾何 263、class 229、style 122、像素 78717 【格內說明字】格裡兩行字的說明行 fg-muted → fg-secondary(夾具 _first-line-fixture.tsx 手寫的說明行同族全修,M10;DataTableCellContent 的 description 同色);字級維持 caption 12px(user「只改顏色，字維持 12px」),位置與列高不變(幾何 0)。實量(1bb2e4079 建置 → c1 建置,同一台機器):元素 473、幾何 0、class 4、style 0、像素 2915 【併筆說明】各段實量照原樣保留,是該段那一步「上一個 commit → 這一個」的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|md|fixed|drag",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×3,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 279 → 287、幾何 108、class 98、style 59、像素 2584"
+    },
+    {
+      "key": "matrix|md|fixed|emptyNote",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、格裡有比一行高的內容 → 那幾列變高 40 → 61(規劃檔 5.8 乙;丙:換行欄開始換行);表裡有換行欄 = 照第一行規則靠上,變高的列其他格停在第一行(戊);有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 193 → 186、幾何 67、class 49、style 15、像素 11891"
+    },
+    {
+      "key": "edit|sm|fixed|t_string",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 200、幾何 24、class 21、style 0、像素 1884"
+    },
+    {
+      "key": "edit|sm|fixed|t_number",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 196、幾何 19、class 21、style 0、像素 1500"
+    },
+    {
+      "key": "edit|sm|fixed|t_currency",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 196、幾何 19、class 21、style 0、像素 1877"
+    },
+    {
+      "key": "edit|sm|fixed|t_date",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 304、幾何 23、class 21、style 0、像素 1758"
+    },
+    {
+      "key": "edit|sm|fixed|t_time",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 298、幾何 22、class 21、style 0、像素 1594"
+    },
+    {
+      "key": "edit|sm|fixed|t_select",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 225、幾何 22、class 21、style 0、像素 1681"
+    },
+    {
+      "key": "edit|sm|fixed|t_selecttag",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.2 → 15.7 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 229、幾何 25、class 21、style 0、像素 1256"
+    },
+    {
+      "key": "edit|sm|fixed|t_multi",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.2 → 15.7 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 343、幾何 58、class 21、style 0、像素 1256"
+    },
+    {
+      "key": "edit|sm|fixed|t_person",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 273、幾何 40、class 21、style 0、像素 1649"
+    },
+    {
+      "key": "edit|sm|fixed|t_multiperson",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 15.5 → 16 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 312、幾何 52、class 21、style 0、像素 1256"
+    },
+    {
+      "key": "edit|md|fixed|t_string",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 200、幾何 24、class 21、style 0、像素 1884"
+    },
+    {
+      "key": "edit|md|fixed|t_number",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 196、幾何 19、class 21、style 0、像素 1500"
+    },
+    {
+      "key": "edit|md|fixed|t_currency",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 196、幾何 19、class 21、style 0、像素 1877"
+    },
+    {
+      "key": "edit|md|fixed|t_date",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 304、幾何 23、class 21、style 0、像素 1758"
+    },
+    {
+      "key": "edit|md|fixed|t_time",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 298、幾何 22、class 21、style 0、像素 1594"
+    },
+    {
+      "key": "edit|md|fixed|t_select",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 225、幾何 22、class 21、style 0、像素 1681"
+    },
+    {
+      "key": "edit|md|fixed|t_selecttag",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 229、幾何 25、class 21、style 0、像素 1680"
+    },
+    {
+      "key": "edit|md|fixed|t_multi",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19.5 → 20 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 343、幾何 58、class 21、style 0、像素 2343"
+    },
+    {
+      "key": "edit|md|fixed|t_person",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19 → 19.5 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 273、幾何 40、class 21、style 0、像素 1649"
+    },
+    {
+      "key": "edit|md|fixed|t_multiperson",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 19 → 19.5 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 312、幾何 52、class 21、style 0、像素 1256"
+    },
+    {
+      "key": "edit|lg|fixed|t_string",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 200、幾何 24、class 21、style 0、像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_number",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 196、幾何 19、class 21、style 0、像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_currency",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 196、幾何 19、class 21、style 0、像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_date",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 304、幾何 23、class 21、style 0、像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_time",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 298、幾何 22、class 21、style 0、像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_select",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 225、幾何 22、class 21、style 0、像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_selecttag",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 229、幾何 25、class 21、style 0、像素 424"
+    },
+    {
+      "key": "edit|lg|fixed|t_multi",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23.5 → 24 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 343、幾何 58、class 21、style 0、像素 1087"
+    },
+    {
+      "key": "edit|lg|fixed|t_person",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23 → 23.5 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 273、幾何 40、class 21、style 0、像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_multiperson",
+      "change": "BL-168 (3)",
+      "reason": "列高合成一套(BL-168 (3)):之前固定列高、每一格都是一行 → 列高不變;有下分隔線的單行列內容下移 0.5px(第一行中線 23 → 23.5 ×2,規劃檔 5.8 庚;沒有分隔線的最後一列不動)。實量(之前 → 之後):元素 312、幾何 52、class 21、style 0、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--sort-panel-states",
+      "change": "0.1.0-beta.160 BL-078 SortableList",
+      "reason": "【BL-078】排序面板的清單改用 SortableList(068832d4b 併進 wp/dtint 的 246aedd61):清單外框與列的 DOM 層次變了(元素 336 → 339),畫面 0 像素差,元素位置 / class / style 因層次與索引位移而不同。實量(1bb2e4079 建置 → c1 建置,同一台機器;c1 全跑時量到、sortlist 包當時用自己的量測工具沒經過本閘,c1 補宣告):元素 336 → 339、幾何 217、class 162、style 32、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
+      "change": "0.1.0-beta.160 BL-078 SortableList",
+      "reason": "【BL-078】欄位顯示面板的清單改用 SortableList(068832d4b 併進 wp/dtint 的 246aedd61):清單外框與列的 DOM 層次變了(元素 521 → 593),畫面 0 像素差,元素位置 / class / style 因層次與索引位移而不同。實量(1bb2e4079 建置 → c1 建置,同一台機器;c1 全跑時量到、sortlist 包當時用自己的量測工具沒經過本閘,c1 補宣告):元素 521 → 593、幾何 395、class 322、style 169、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
+      "change": "0.1.0-beta.160 BL-078 SortableList",
+      "reason": "【BL-078】表頭動作夾具裡的排序面板的清單改用 SortableList(068832d4b 併進 wp/dtint 的 246aedd61):清單外框與列的 DOM 層次變了(元素 353 → 355),畫面 0 像素差,元素位置 / class / style 因層次與索引位移而不同。實量(1bb2e4079 建置 → c1 建置,同一台機器;c1 全跑時量到、sortlist 包當時用自己的量測工具沒經過本閘,c1 補宣告):元素 353 → 355、幾何 224、class 189、style 22、像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--empty-state",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 367 幾何 95 class 58 style 19 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--empty-state",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 367 幾何 95 class 58 style 19 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計原則--empty-state-rule",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 169 幾何 10 class 6 style 2 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計原則--empty-state-rule",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 169 幾何 10 class 6 style 2 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories|design-system-components-datatable-設計規格--empty-state",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 161 幾何 15 class 9 style 3 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計規格--empty-state",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 161 幾何 15 class 9 style 3 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
+      "change": "0.1.0-beta.160 BL-243 Button 不被擠扁",
+      "reason": "【BL-243】ds160 單邊(15820f90b):這則範例裡的 Button(hug = 預設寬度)class 多一個 shrink-0(橫排裡不被擠扁)。實量(main f7f55380a → 合回後):元素 158 幾何 0 class 5 style 0 像素 0。核准【AI 判定,不在 schedule.md:67 的清單裡】:BL-243 是 user 抓到要修根因的缺陷(user 原話「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」,notes/b160/button-brief.md:12),修法照 action-bar.spec.md「操作群不可壓縮」;這幾則只有 class 多一個 shrink-0,幾何與像素 0 差,沒有畫面要重拍"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-labels-and-limit",
+      "change": "0.1.0-beta.160 BL-243 Button 不被擠扁",
+      "reason": "【BL-243】ds160 單邊(15820f90b):這則範例裡的 Button(hug = 預設寬度)class 多一個 shrink-0(橫排裡不被擠扁)。實量(main f7f55380a → 合回後):元素 570 幾何 0 class 38 style 0 像素 0。核准【AI 判定,不在 schedule.md:67 的清單裡】:BL-243 是 user 抓到要修根因的缺陷(user 原話「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」,notes/b160/button-brief.md:12),修法照 action-bar.spec.md「操作群不可壓縮」;這幾則只有 class 多一個 shrink-0,幾何與像素 0 差,沒有畫面要重拍"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-states",
+      "change": "0.1.0-beta.160 BL-243 Button 不被擠扁",
+      "reason": "【BL-243】ds160 單邊(15820f90b):這則範例裡的 Button(hug = 預設寬度)class 多一個 shrink-0(橫排裡不被擠扁)。實量(main f7f55380a → 合回後):元素 723 幾何 0 class 38 style 0 像素 0。核准【AI 判定,不在 schedule.md:67 的清單裡】:BL-243 是 user 抓到要修根因的缺陷(user 原話「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」,notes/b160/button-brief.md:12),修法照 action-bar.spec.md「操作群不可壓縮」;這幾則只有 class 多一個 shrink-0,幾何與像素 0 差,沒有畫面要重拍"
+    },
+    {
+      "key": "stories|design-system-components-empty-展示--search-no-results",
+      "change": "0.1.0-beta.160 BL-221 表頭 ⌄ 不佔位",
+      "reason": "【BL-221】ds160 單邊(99e1f0e14):表頭格 class 改成 group group/column-header … gap-2、欄名包裝 DIV → SPAN、⌄ 改用共用 ItemSuffix(沒出現不佔位),像素 0 差、只有結構。實量(main f7f55380a → 合回後):元素 187 幾何 20 class 12 style 4 像素 0。核准:協調者紀錄 notes/b160/schedule.md:67(2026-12-04)「user 授權基準重拍:日期選單中文、lucide 1.x、其他已定小變化(170 / 213 / 221)」;BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221)"
+    },
+    {
+      "key": "stories|design-system-tokens-density--page-layout",
+      "change": "0.1.0-beta.160 BL-243 Button 不被擠扁",
+      "reason": "【BL-243】ds160 單邊(15820f90b):這則範例裡的 Button(hug = 預設寬度)class 多一個 shrink-0(橫排裡不被擠扁)。實量(main f7f55380a → 合回後):元素 142 幾何 0 class 2 style 0 像素 0。核准【AI 判定,不在 schedule.md:67 的清單裡】:BL-243 是 user 抓到要修根因的缺陷(user 原話「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」,notes/b160/button-brief.md:12),修法照 action-bar.spec.md「操作群不可壓縮」;這幾則只有 class 多一個 shrink-0,幾何與像素 0 差,沒有畫面要重拍"
+    },
+    {
+      "key": "stories|design-system-components-empty-展示--no-tasks",
+      "change": "0.1.0-beta.160 BL-195 lucide 1.x + BL-221 + BL-243",
+      "reason": "【BL-195 + BL-221 + BL-243】ds160 單邊:像素 5 個全在 Inbox 圖示上緣兩角(295,164 / 312,164–165,灰階差 1–6)—— lucide-react 0.577 → 1.87 的 inbox 外框 path 結尾少了 z(9ee5da6df);結構另有表頭欄名 DIV → SPAN(99e1f0e14)與「建立任務」Button 多 shrink-0(15820f90b),後兩者像素 0。實量(main f7f55380a → 合回後):元素 159 幾何 10 class 7 style 2 像素 5。核准:user 2026-12-04 授權基準重拍「lucide 1.x」(notes/b160/schedule.md:67;BL-195 升 lucide-react 1.x);核准:user 2026-12-04 授權基準重拍「其他已定小變化(170 / 213 / 221)」(notes/b160/schedule.md:67);BL-221「沒出現不佔位」由 user 2026-12-03 定(items.json BL-221);BL-243 的對照同本檔 BL-243 各筆"
+    }
+  ],
+  "rewrites": [
+    {
+      "attr": "style",
+      "pattern": "padding-top: var\\(--table-cell-py\\); padding-bottom: var\\(--table-cell-pb\\);",
+      "replacement": "padding-block: var(--table-cell-py);",
+      "change": "BL-168 (1)",
+      "reason": "儲存格內距從 padding-block 拆成上下兩條(下內距讀 --table-cell-pb,平常 = --table-cell-py);固定列高的表與沒有分隔線的列畫面不變,有變的列另列在 entries"
+    },
+    {
+      "attr": "class",
+      "pattern": "!pt-\\[var\\(--table-cell-py\\)\\] !pb-\\[var\\(--table-cell-pb\\)\\]",
+      "replacement": "!py-[var(--table-cell-py)]",
+      "change": "BL-168 (1)",
+      "reason": "編輯中的無框輸入框 / 多行輸入的上下內距同樣拆成兩條(field-wrapper.tsx / textarea.tsx naked 條);固定列高的表畫面不變"
+    }
+  ]
+}

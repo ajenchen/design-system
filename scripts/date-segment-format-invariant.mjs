@@ -17,6 +17,9 @@
  *                      (浮層要點開才畫,SSR 量不到;詳情平常那一段的字另由瀏覽器閘 calendar-month-invariant DF2 實量);
  *         GRID-EN / GRID-DEFAULT  DateGrid 讀屏名稱裡的日期跟 `locale`(研究 158 第 5 節):傳 date-fns enUS → 日期鈕名稱「Wednesday, July 15, 2026」、
  *                      沒有「2026年」;不傳 locale → 照舊「2026年7月15日 星期三」。
+ *         GRID-TEXT-DEFAULT / GRID-TEXT-EN / GRID-TEXT-DE  DateGrid 看得見的字(月份標題、星期列)跟語系字串(2026-12-04 BL-182 前置;
+ *                      date-picker.spec.md「預設語系 zh-TW」):不傳 →「2026年7月」「日 一 二 三 四 五 六」;"en-US" → react-day-picker 內建英文
+ *                      「July 2026」「Su Mo Tu We Th Fr Sa」(與修前相同);"de-DE" →「Juli 2026」、週一起「M D M D F S S」。
  *         EP-VALUE / EP-EMPTY / EP-I18N  DatePicker.Range 端點鈕的讀屏名稱(date-picker.spec.md「A11y 預設」,2026-12-01 bug 修正:修前 aria-label
  *                      一律是端點名,蓋掉鈕上的日期):有值 = 端點名 + 鈕上那串值(預設「開始日期,2026/07/08」「結束日期,2026/07/09」;2026-12-01 BL-128 起端點名中文預設)、
  *                      沒值 = 端點名(「開始日期」「結束日期」)、I18nProvider `date-picker.rangeEndpointValue` 給函式 → 名稱照它接。
@@ -24,6 +27,7 @@
  *         (DatePicker.Range locale zh-TW + 兩位數年月日,= Calendar 詳情 Team offsite 那一格)上必須判「有中文」(「至」)—— 判不出來 = 儀器失效。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(含修前寫法:合併顯示不理 format、單日 / 端點不理 format、
  *       議程不理 format、連接字寫死「至」、同一天也兩端各寫、預設路徑也走函式、詳情沒接、DateGrid 讀屏寫死 zh-TW / 預設改英文、
+ *       DateGrid 看得見的字不跟語系字串 / 英文也改走 Intl、
  *       端點鈕名稱改回只用端點名、端點名接字不讀 I18nProvider),
  *       每個突變必須**剛好**紅它負責的那幾格,而且每一條契約格都被某個突變弄紅過。
  *   綠: 現行原始碼每格都量到且符合。打包 / 執行失敗、任一場景渲染出空字串、議程裡找不到那一列的時間字、對照組判不出中文、突變錨點對不到
@@ -92,6 +96,8 @@ const SCENES: Record<string, React.ReactElement> = {
   'range-default-en': <DatePicker.Range mode="view" formatRange value={ALLDAY} locale="en-US" />,
   'grid-en': <DateGrid mode="single" locale={enUS} month={new Date(2026, 6, 1)} today={new Date(2026, 6, 15)} onSelect={() => {}} />,
   'grid-default': <DateGrid mode="single" month={new Date(2026, 6, 1)} today={new Date(2026, 6, 15)} onSelect={() => {}} />,
+  'grid-en-string': <DateGrid mode="single" locale="en-US" month={new Date(2026, 6, 1)} today={new Date(2026, 6, 15)} onSelect={() => {}} />,
+  'grid-de': <DateGrid mode="single" locale="de-DE" month={new Date(2026, 6, 1)} today={new Date(2026, 6, 15)} onSelect={() => {}} />,
 }
 const out: Record<string, string> = {}
 for (const [name, el] of Object.entries(SCENES)) {
@@ -120,6 +126,12 @@ function endpointLabel(html, end) {
   return m ? decode(m[1]) : null
 }
 const noCjk = (s) => typeof s === 'string' && !CJK.test(s)
+/** DateGrid 看得見的字:月份標題(react-day-picker caption label,role="status")與星期列(thead 的 th scope="col")—— 2026-12-04 BL-182 前置 */
+function gridText(html) {
+  const caption = html.match(/role="status"[^>]*>([^<]*)</)?.[1]
+  const weekdays = [...html.matchAll(/<th[^>]*scope="col"[^>]*>([^<]*)<\/th>/g)].map((m) => decode(m[1]).trim())
+  return { caption: caption === undefined ? null : decode(caption).trim(), weekdays: weekdays.join(' ') }
+}
 
 /** 契約格:id → (量到的東西, 原始碼) → 通過與否。判定只有這一份(基準與每個突變共用,M37) */
 const ROWS = [
@@ -155,6 +167,13 @@ const ROWS = [
     (o) => o.gridEn.some((l) => l.includes('Wednesday, July 15, 2026')) && !o.gridEn.some((l) => l.includes('2026年'))],
   ['GRID-DEFAULT', 'DateGrid 不傳 locale:讀屏名稱照舊「2026年7月15日 星期三」',
     (o) => o.gridDefault.some((l) => l.includes('2026年7月15日 星期三'))],
+  // 看得見的字跟語系字串(2026-12-04,BL-182 前置;date-picker.spec.md「預設語系 zh-TW」、date-grid.spec.md「Locale」):修前沒收到 date-fns 物件就是英文
+  ['GRID-TEXT-DEFAULT', 'DateGrid 不傳 locale(= DatePicker 沒傳 locale 時交下來的):月份標題「2026年7月」、星期列「日 一 二 三 四 五 六」',
+    (o) => o.gridTextDefault.caption === '2026年7月' && o.gridTextDefault.weekdays === '日 一 二 三 四 五 六'],
+  ['GRID-TEXT-EN', 'DateGrid locale="en-US"(字串):照 react-day-picker 內建英文,月份標題「July 2026」、星期列「Su Mo Tu We Th Fr Sa」(與 2026-12-04 前相同)',
+    (o) => o.gridTextEn.caption === 'July 2026' && o.gridTextEn.weekdays === 'Su Mo Tu We Th Fr Sa'],
+  ['GRID-TEXT-DE', 'DateGrid locale="de-DE"(字串):月份標題「Juli 2026」、星期列照語系由週一起「M D M D F S S」',
+    (o) => o.gridTextDe.caption === 'Juli 2026' && o.gridTextDe.weekdays === 'M D M D F S S'],
 ]
 const ROW_IDS = ROWS.map(([id]) => id)
 
@@ -181,6 +200,7 @@ async function measure(mutate) {
     rangeFnEdit: text(html['range-fn-edit']), singleFn: text(html['single-fn']),
     rangeDefaultZh: text(html['range-default-zh']), rangeDefaultEn: text(html['range-default-en']),
     gridEn: attrs(html['grid-en'], 'aria-label'), gridDefault: attrs(html['grid-default'], 'aria-label'),
+    gridTextDefault: gridText(html['grid-default']), gridTextEn: gridText(html['grid-en-string']), gridTextDe: gridText(html['grid-de']),
     ep: Object.fromEntries(['ep-value', 'ep-empty', 'ep-i18n'].map((name) => [name, { start: endpointLabel(html[name], 'start'), end: endpointLabel(html[name], 'end') }])),
   }
   if (!mutate && Object.values(out.ep).some((e) => e.start === null || e.end === null)) throw new InstrumentError('DatePicker.Range 找不到端點鈕(data-range-end)或它沒有 aria-label —— 量具沒在看')
@@ -190,6 +210,9 @@ async function measure(mutate) {
     throw new InstrumentError(`對照組(只借 zh-TW、不傳 format)判不出中文:DatePicker.Range「${text(html['range-borrow'])}」—— 「沒有中文」的判定沒在看`)
   }
   if (!mutate && (out.gridEn.length === 0 || out.gridDefault.length === 0)) throw new InstrumentError('DateGrid 沒有任何 aria-label —— 量具沒在看')
+  if (!mutate && [out.gridTextDefault, out.gridTextEn, out.gridTextDe].some((g) => !g.caption || g.weekdays.split(' ').length !== 7)) {
+    throw new InstrumentError(`DateGrid 量不到月份標題或 7 個星期(${JSON.stringify([out.gridTextDefault, out.gridTextEn, out.gridTextDe])})—— 量具沒在看`)
+  }
   return out
 }
 
@@ -234,10 +257,16 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\n\s+format=\{dateFormat\}\n/, '\n') },
   { id: 'grid-sr-hardcoded-zh', what: 'DateGrid 讀屏日期寫死 zh-TW(= 2026-12-01 前)', file: DATE_GRID,
     expectRed: ['GRID-EN'],
-    apply: (src) => replaceOnce(src, /srDateFormattersFor\(locale\?\.code \?\? DEFAULT_DATE_LOCALE\)/, "srDateFormattersFor('zh-TW')") },
-  { id: 'grid-sr-default-en', what: 'DateGrid 不傳 locale 時讀屏日期改成英文(預設被改)', file: DATE_GRID,
-    expectRed: ['GRID-DEFAULT'],
-    apply: (src) => replaceOnce(src, /srDateFormattersFor\(locale\?\.code \?\? DEFAULT_DATE_LOCALE\)/, "srDateFormattersFor(locale?.code ?? 'en-US')") },
+    apply: (src) => replaceOnce(src, /srDateFormattersFor\(localeCode\)/, "srDateFormattersFor('zh-TW')") },
+  { id: 'grid-default-en', what: 'DateGrid 不傳 locale 時的預設語系改成英文(讀屏日期與看得見的字一起變英文)', file: DATE_GRID,
+    expectRed: ['GRID-DEFAULT', 'GRID-TEXT-DEFAULT'],
+    apply: (src) => replaceOnce(src, /\? locale : locale\?\.code\) \?\? DEFAULT_DATE_LOCALE/, "? locale : locale?.code) ?? 'en-US'") },
+  { id: 'grid-text-ignores-string', what: 'DateGrid 看得見的字不跟語系字串(= 2026-12-04 前:沒收到 date-fns 物件就是 react-day-picker 內建英文)', file: DATE_GRID,
+    expectRed: ['GRID-TEXT-DEFAULT', 'GRID-TEXT-DE'],
+    apply: (src) => replaceOnce(src, /\n(\s*)formatters=\{formatters\}\n/, '\n') },
+  { id: 'grid-text-overrides-en', what: 'DateGrid 英文也改走 Intl(星期列從「Su Mo」變「S M」—— 沒人要求的畫面變化)', file: DATE_GRID,
+    expectRed: ['GRID-TEXT-EN'],
+    apply: (src) => replaceOnce(src, /if \(language && language !== 'en'\) \{/, 'if (language) {') },
   { id: 'endpoint-name-only', what: 'DatePicker.Range 端點鈕讀屏名稱改回只用端點名(= 2026-12-01 前:aria-label 蓋掉已選的值)', file: DATE_PICKER,
     expectRed: ['EP-VALUE', 'EP-I18N'],
     apply: (src) => replaceOnce(

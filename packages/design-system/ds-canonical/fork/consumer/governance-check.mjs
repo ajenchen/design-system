@@ -6,7 +6,7 @@
 // this check binds all provider views to the same immutable release BOM and npm payload.
 
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import {
   chmodSync,
   closeSync,
@@ -25,6 +25,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { dirname, resolve, join, relative, isAbsolute, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { TextDecoder } from 'node:util'
@@ -33,6 +34,14 @@ import {
   materializeClosedHookToolProfile,
   runClosedGit,
 } from './lib/closed-tool-execution.mjs'
+// BL-217:下載來源唯一解析處(官方,或產品 repo 提交的 governance/npm-registry.json 鏡像);corpus 也出貨同一支
+//(consumer/lib/npm-registry-mirror.mjs),已安裝的 checker 與 repo 內的這支讀同一份判定。
+import {
+  CANONICAL_NPM_REGISTRY_POLICY,
+  NPM_REGISTRY_CONFIG_PATH,
+  isRegistryTarballForPolicy,
+  readNpmRegistryPolicy,
+} from './lib/npm-registry-mirror.mjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -70,13 +79,36 @@ const contentDebtText = (value, max) => typeof value === 'string'
   && value.length <= max
   && value === value.normalize('NFC')
   && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)
+// 2026-12-04(BL-152):重播改成有上限的並行。下游量到產品 repo 一次 governance:check 約 5 分鐘,範本規模
+// (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
+//(預設 min(8, 可用核心數 − 1)、至少 2 —— 時間花在等子行程,2 核的 GitHub 標準 runner 也要並行;2026-12-05 workspace 回報私有 repo CI 只拿到 1;--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
+// 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
+// 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
+const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
+const replayConcurrency = replayConcurrencyArgument === null
+  ? Math.max(2, Math.min(8, availableParallelism() - 1))
+  : /^[1-9][0-9]?$/.test(replayConcurrencyArgument) && Number(replayConcurrencyArgument) <= 64
+    ? Number(replayConcurrencyArgument)
+    : null
+// 2026-12-04(BL-152 第 2、3 步)重播省工的兩件事,都不改判定:
+// - 副檔名預篩(第 3 步):每支重播 hook 在自己的原始碼宣告看哪些副檔名(宣告的下一行就是照宣告產生的提早結束條件,
+//   build-fork-governance.mjs 讀出來寫進 manifest ciReplay[].pathSuffixes),副檔名不符的 (檔, hook) 不啟動子行程 ——
+//   那支 hook 對那個檔本來就是第一道就 exit 0、不出聲。hookExecutions 只算真的啟動的,跳過的另記 prefilteredPairs。
+// - 掃描結果共用(第 2 步):每次執行建一個私有暫存夾經 GOVERNANCE_REPLAY_MEMO_DIR 給子行程,escape 標記的整個 app 計數
+//   同一個 app 只掃一次(hooks/lib/_micro_geometry.sh repo-markers)。
+// --replay-reference = 兩件都不做(每個檔 × 每支 hook 都啟動、每次都重掃 = 2026-12-04 以前的重播;兩面對照與除錯用)。
+// 兩面:scripts/test-consumer-governance.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
+// 預設的 hookExecutions + prefilteredPairs = 參照的 hookExecutions;宣告與提早結束條件的一致性由 scripts/lib/replay-path-scope.mjs
+//(build 時)與 scripts/test-replay-path-scope.mjs 守。
+const replayReference = args.includes('--replay-reference')
 if (
-  (contentDebtProposalMode !== undefined && !['list', 'record', 'prune'].includes(contentDebtProposalMode))
+  replayConcurrency === null
+  || (contentDebtProposalMode !== undefined && !['list', 'record', 'prune'].includes(contentDebtProposalMode))
   || (contentDebtProposalMode === 'record' && (!contentDebtText(contentDebtRegistrant, 200) || !contentDebtText(contentDebtReason, 2000)))
   || (contentDebtProposalMode !== 'record' && (args.includes('--by') || args.includes('--reason')))
   || (contentDebtProposalMode !== undefined && !asJson)
 ) {
-  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why>)]]')
+  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why>)]]')
   process.exit(64)
 }
 const canonicalOutputRoots = new Set()
@@ -470,6 +502,14 @@ const bomPath = join(repo, 'governance/lock.json')
 const pkg = readJson(pkgPath, 'GOV-PACKAGE-001')
 const packageLock = readJson(lockPath, 'GOV-PACKAGE-LOCK-001')
 const bom = readJson(bomPath, 'GOV-BOM-001')
+// lock 的 resolved 可以是官方網址,或設定的鏡像底下同名同版的 tarball(npm 以設定的 registry 產生 lock 時會這樣寫);
+// 完整性邊界不變 —— 下面照舊要求 sha512 integrity,而且它與 BOM / 發布紀錄比對。設定檔壞了一律 BLOCKER、改以官方判定。
+let npmRegistryPolicy = CANONICAL_NPM_REGISTRY_POLICY
+try {
+  npmRegistryPolicy = readNpmRegistryPolicy(repo)
+} catch (error) {
+  add('GOV-NPM-REGISTRY-001', 'BLOCKER', `${NPM_REGISTRY_CONFIG_PATH} is invalid:${String(error?.message || error).replace(/^GOV-NPM-REGISTRY-001:/, '')}`)
+}
 const bomManagedFileNames = Object.keys(bom?.payload?.managedFiles || {}).sort()
 const bomManagedPortableKeys = bomManagedFileNames.map(portablePathKey)
 if (
@@ -524,6 +564,27 @@ for (const scanRoot of canonicalScanRoots) {
   }
 }
 for (const path of canonicalOutputRoots) canonicalReplayExcludedRoots.add(path)
+// BL-138(2026-12-03):巢狀子專案的建置輸出(apps/mnp/<名稱>/dist)。規範位置以外只在兩個條件都由機器證明時略過:
+// 名字在 generatedOutputNames 裡,而且 git 把整個資料夾列為未追蹤且被忽略(判定與理由見 scripts/lib/consumer-output-roots.mjs
+// untrackedIgnoredOutputDirectories;本檔以單一檔出貨,同一段判定寫在這裡,參數逐字相同由 scripts/test-setup-governance.mjs 守)。
+// 追蹤中的檔一律照掃,未追蹤但沒被忽略的新檔照掃,CI 乾淨 checkout 結果不變;git 不是本 repo 頂層 / 讀不到 → 不略過。
+// 只影響原始碼重播:provider 控制面探索(discoveryTraversalExcludedRoots)照舊走進這些資料夾。
+if (closedRepositoryGitReady) {
+  const nestedOutputs = runClosedGit(['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory'], {
+    cwd: repo,
+    maxOutputBytes: 32 * 1024 * 1024,
+    output: 'buffer',
+    timeoutMs: 5000,
+  })
+  if (nestedOutputs?.status === 0) {
+    for (const entry of nestedOutputs.stdout.toString('utf8').split('\0')) {
+      if (!entry.endsWith('/')) continue
+      const parts = entry.slice(0, -1).split('/')
+      if (parts.some((part) => part === '' || part === '.' || part === '..')) continue
+      if (generatedOutputNames.includes(parts.at(-1))) canonicalReplayExcludedRoots.add(resolve(repo, ...parts))
+    }
+  }
+}
 // Provider control surfaces are excluded only after their signed manifest records have been
 // closed-shape validated below.  Keeping a fixed provider-name list here would silently scan a
 // future adapter as product source (or silently trust an unregistered adapter root).
@@ -554,9 +615,7 @@ for (const [name, lockKey] of [['@qijenchen/design-system', 'designSystem'], ['@
   const lockEntry = packageLock?.packages?.[`node_modules/${name}`]
   const locked = lockEntry?.version
   if (declared && locked !== declared) add('GOV-PACKAGE-LOCK-002', 'BLOCKER', `${name} package-lock version ${locked || 'missing'} != ${declared}`)
-  const unscoped = name.split('/').at(-1)
-  const canonicalTarball = declared ? `https://registry.npmjs.org/${name}/-/${unscoped}-${declared}.tgz` : null
-  if (declared && lockEntry?.resolved !== canonicalTarball) add('GOV-SUPPLY-001', 'BLOCKER', `${name} resolved URL is not the canonical exact npm registry tarball`)
+  if (declared && !isRegistryTarballForPolicy(npmRegistryPolicy, lockEntry?.resolved, name, declared)) add('GOV-SUPPLY-001', 'BLOCKER', `${name} resolved URL is not the canonical exact npm registry tarball (or the ${NPM_REGISTRY_CONFIG_PATH} mirror tarball)`)
   if (!/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(lockEntry?.integrity || '')) add('GOV-SUPPLY-001', 'BLOCKER', `${name} package-lock entry lacks npm sha512 integrity`)
 }
 
@@ -1363,7 +1422,7 @@ if (executionRuntimeValid) {
     || lockedRoot?.engines?.node !== requiredNodeRange
     || lockedRoot?.devDependencies?.npm !== executionRuntime.exactNpmVersion
     || lockedNpm?.version !== executionRuntime.exactNpmVersion
-    || lockedNpm?.resolved !== `https://registry.npmjs.org/npm/-/npm-${executionRuntime.exactNpmVersion}.tgz`
+    || !isRegistryTarballForPolicy(npmRegistryPolicy, lockedNpm?.resolved, 'npm', executionRuntime.exactNpmVersion)
     || !/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(lockedNpm?.integrity || '')
   ) add('GOV-RUNTIME-001', 'BLOCKER', 'package engines and exact npm lock must equal the installed execution runtime contract')
 }
@@ -2561,8 +2620,9 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   }
   // content-debt-baseline.json:產品自有的內容欠債基準(2026-11-26),固定住處,形狀與 digest 由下方內容重播前驗證。
   // a11y-debt-baseline.json:產品自有的 a11y 欠債清單(2026-11-30,BL-101),形狀與 digest 由 audit-consumer-a11y.mjs 驗。
+  // npm-registry.json:產品自有、可省略的下載來源設定(BL-217),形狀由 scripts/lib/npm-registry-mirror.mjs 驗(上方 GOV-NPM-REGISTRY-001)。
   const fixedGovernanceEntryNames = new Set([
-    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'overlay.md',
+    'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'lock.json', 'lock.schema.json', 'npm-registry.json', 'overlay.md',
   ])
   const directGovernanceDataName = /^[a-z0-9][a-z0-9._-]*\.json$/
   const authenticatedManagedGovernanceEntries = []
@@ -2677,6 +2737,7 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
 const sourceFiles = collectSourceFiles(repo)
 const replayHooks = Array.isArray(manifest?.ciReplay) ? manifest.ciReplay : []
 let replayExecutionCount = 0
+let replayPrefilteredPairs = 0
 const replayHookKeys = [
   'event',
   'file',
@@ -2686,7 +2747,15 @@ const replayHookKeys = [
   'outputMode',
   'inputContract',
   'transcriptRequirement',
+  'pathSuffixes',
 ]
+// 副檔名宣告的形狀(與 scripts/lib/replay-path-scope.mjs 同一條規則;本檔是獨立出貨的 corpus 入口,不 import repo 腳本)。
+const replayPathSuffixPattern = /^\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$/
+const validReplayPathSuffixes = (value) => Array.isArray(value)
+  && value.length > 0
+  && value.every((suffix) => typeof suffix === 'string' && replayPathSuffixPattern.test(suffix))
+  && new Set(value).size === value.length
+const replayPathInScope = (repositoryFile, suffixes) => suffixes.some((suffix) => repositoryFile.endsWith(suffix))
 const nativeHookKeys = [
   'file',
   'sourceHook',
@@ -2778,6 +2847,7 @@ for (const [index, hook] of replayHooks.entries()) {
     && replayOutputModes.has(hook.outputMode)
     && replayInputContracts.has(hook.inputContract)
     && replayTranscriptRequirements.has(hook.transcriptRequirement)
+    && validReplayPathSuffixes(hook.pathSuffixes)
     && (hook.inputContract !== 'proposed-text-v1' || hook.event === 'PreToolUse')
     && nativeHook?.runtime === hook.interpreter
     && nativeHook?.outputMode === hook.outputMode
@@ -3140,6 +3210,87 @@ if (replayHooks.length && !missingTools.length && !replaySkippedForPreexistingBl
     add('GOV-CONTENT-002', 'BLOCKER', 'verified immutable CI replay corpus cannot be materialized or loaded', error.message)
   }
 }
+// 重播子行程共用掃描結果的私有暫存夾(BL-152 第 2 步;每次執行一個、收尾刪掉;--replay-reference 不建)。
+let replayMemoDirectory = null
+if (verifiedReplayCorpus && !replayReference) {
+  try {
+    replayMemoDirectory = realpathSync(mkdtempSync(join(closedToolProfile.tempDirectory, 'replay-memo-')))
+    chmodSync(replayMemoDirectory, 0o700)
+  } catch (error) {
+    verifiedReplayCorpus.cleanup()
+    verifiedReplayCorpus = null
+    add('GOV-CONTENT-002', 'BLOCKER', 'CI replay scan memo directory cannot be created', error.message)
+  }
+}
+// spawnSync 同形的非同步子行程(error / status / signal / stdout / stderr),供有上限的並行重播用(BL-152):
+// 逾時 → killSignal + error.code ETIMEDOUT;stdout 或 stderr 任一超過 maxBuffer → killSignal + ENOBUFS(截在 maxBuffer);
+// 起不來 → error(例 ENOENT)、status / signal 皆 null。判定與以前串行時的 spawnSync 逐項相同。
+// 被殺之後若孫行程還握著輸出管線,1 秒後照 exit 結果結算,不無限等。
+const startReplayChild = (command, commandArgs, options) => {
+  let child = null
+  let error = null
+  let settled = false
+  let timer = null
+  let resolveResult
+  const result = new Promise((resolvePromise) => { resolveResult = resolvePromise })
+  const output = { stdout: [], stderr: [] }
+  const outputBytes = { stdout: 0, stderr: 0 }
+  const settle = (status, signal) => {
+    if (settled) return
+    settled = true
+    clearTimeout(timer)
+    resolveResult({
+      error,
+      status,
+      signal,
+      stdout: Buffer.concat(output.stdout),
+      stderr: Buffer.concat(output.stderr),
+    })
+  }
+  const terminate = (code) => {
+    if (!error) error = Object.assign(new Error(`${command} ${code}`), { code })
+    try { child?.kill(options.killSignal) } catch {}
+  }
+  try {
+    child = spawn(command, commandArgs, { cwd: options.cwd, env: options.env, stdio: ['pipe', 'pipe', 'pipe'] })
+  } catch (spawnError) {
+    error = spawnError
+    settle(null, null)
+    return { result, kill: () => {} }
+  }
+  timer = setTimeout(() => terminate('ETIMEDOUT'), options.timeout)
+  for (const stream of ['stdout', 'stderr']) {
+    child[stream].on('data', (chunk) => {
+      const room = options.maxBuffer - outputBytes[stream]
+      if (room <= 0) return
+      if (chunk.length > room) {
+        output[stream].push(chunk.subarray(0, room))
+        outputBytes[stream] = options.maxBuffer
+        terminate('ENOBUFS')
+        return
+      }
+      output[stream].push(chunk)
+      outputBytes[stream] += chunk.length
+    })
+  }
+  child.on('error', (spawnError) => {
+    if (!error) error = spawnError
+    if (child.pid === undefined) settle(null, null)
+  })
+  child.on('exit', (status, signal) => {
+    if (error) setTimeout(() => settle(status, signal), 1000)
+  })
+  child.on('close', (status, signal) => settle(status, signal))
+  child.stdin.on('error', () => {})
+  child.stdin.end(options.input)
+  return {
+    result,
+    kill: () => {
+      if (settled) return
+      try { child.kill('SIGKILL') } catch {}
+    },
+  }
+}
 if (
   replayHooks.length
   && !missingTools.length
@@ -3147,64 +3298,42 @@ if (
   && verifiedReplayCorpus
   && typeof interpretProviderHookChildResult === 'function'
 ) {
-  outer: for (const file of sourceFiles) {
-    let body
-    try {
-      const captured = captureStableRegularFile(file, maxReplaySourceBytes, `replay source ${relative(repo, file)}`)
-      replaySourceCaptures.set(file, captured)
-      body = strictUtf8.decode(captured.bytes)
-    } catch (error) {
-      add('GOV-CONTENT-002', 'BLOCKER', `${relative(repo, file)} cannot be replayed as bounded strict UTF-8`, error.message)
-      continue
+  // 子行程的輸入與環境:與串行時逐字相同(只是搬進函式,讓排程端可以提前啟動)。
+  const replayInvocation = (file, body, hook, plan) => {
+    // The shared hook corpus has a provider-neutral canonical payload contract. Native adapters
+    // translate provider tool names to this contract; CI deliberately replays the canonical form.
+    const absoluteFile = resolve(file)
+    const repositoryFile = relative(repo, file).replaceAll('\\', '/')
+    const proposedState = hook.inputContract === 'proposed-text-v1'
+      ? { schemaVersion: 1, path: repositoryFile, kind: 'text', content: body }
+      : null
+    const materializedFile = {
+      file_path: absoluteFile,
+      path: absoluteFile,
+      content: body,
+      new_string: body,
+      ...(proposedState ? { governance_write_state: proposedState } : {}),
     }
-    for (const hook of replayHooks) {
-      const hookPath = join(verifiedReplayCorpus.forkRoot, hook.file || '')
-      const replayTool = replayToolByHook.get(hook)
-      if (!replayTool) {
-        add('GOV-CONTENT-002', 'BLOCKER', `CI replay hook has no validated write contract: ${hook.file || 'unnamed'}`)
-        break outer
-      }
-      if (!verifiedReplayCorpus.has(hook.file || '')) {
-        add('GOV-CONTENT-002', 'BLOCKER', `CI replay hook missing or unsafe: ${hook.file || 'unnamed'}`)
-        break outer
-      }
-      // The shared hook corpus has a provider-neutral canonical payload contract. Native adapters
-      // translate provider tool names to this contract; CI deliberately replays the canonical form.
-      const absoluteFile = resolve(file)
-      const repositoryFile = relative(repo, file).replaceAll('\\', '/')
-      const proposedState = hook.inputContract === 'proposed-text-v1'
-        ? { schemaVersion: 1, path: repositoryFile, kind: 'text', content: body }
-        : null
-      const materializedFile = {
-        file_path: absoluteFile,
-        path: absoluteFile,
-        content: body,
-        new_string: body,
-        ...(proposedState ? { governance_write_state: proposedState } : {}),
-      }
-      const payload = JSON.stringify({
-        hook_event_name: hook.event,
-        event: hook.event,
-        tool_name: replayTool,
-        tool: 'write_file',
-        operation: 'write',
-        tool_input: {
-          ...materializedFile,
-          edits: [materializedFile],
-          changed_paths: [absoluteFile],
-        },
-        ...(proposedState ? { governance_write_state: proposedState } : {}),
+    const payload = JSON.stringify({
+      hook_event_name: hook.event,
+      event: hook.event,
+      tool_name: plan.replayTool,
+      tool: 'write_file',
+      operation: 'write',
+      tool_input: {
+        ...materializedFile,
+        edits: [materializedFile],
         changed_paths: [absoluteFile],
-      })
-      const replayRuntime = closedToolProfile?.executables?.[hook.interpreter]
-      if (!replayRuntime) {
-        add('GOV-CONTENT-002', 'BLOCKER', `CI replay runtime is unavailable:${hook.interpreter}`)
-        break outer
-      }
-      const replayOptions = {
+      },
+      ...(proposedState ? { governance_write_state: proposedState } : {}),
+      changed_paths: [absoluteFile],
+    })
+    return {
+      command: plan.replayRuntime,
+      args: [plan.hookPath],
+      options: {
         cwd: repo,
         input: Buffer.from(payload),
-        encoding: null,
         timeout: replayChildTimeoutMs,
         maxBuffer: maxReplayChildOutputBytes,
         killSignal: 'SIGKILL',
@@ -3226,19 +3355,124 @@ if (
           GOVERNANCE_TRANSCRIPT_PATH: '',
           GOVERNANCE_TRANSCRIPT_TRUST: 'unavailable',
           GOVERNANCE_WRITE_STATE_TRUST: proposedState ? 'runner-v1' : 'unavailable',
+          ...(replayMemoDirectory ? { GOVERNANCE_REPLAY_MEMO_DIR: replayMemoDirectory } : {}),
         },
+      },
+    }
+  }
+  // 每支 hook 與檔案無關的前提(寫入合約、corpus 快照、直譯器):順序與訊息同串行時逐 (檔, hook) 檢查的那三條。
+  const replayHookPlans = replayHooks.map((hook) => {
+    const replayTool = replayToolByHook.get(hook)
+    if (!replayTool) return { failure: `CI replay hook has no validated write contract: ${hook.file || 'unnamed'}` }
+    if (!verifiedReplayCorpus.has(hook.file || '')) return { failure: `CI replay hook missing or unsafe: ${hook.file || 'unnamed'}` }
+    const replayRuntime = closedToolProfile?.executables?.[hook.interpreter]
+    if (!replayRuntime) return { failure: `CI replay runtime is unavailable:${hook.interpreter}` }
+    return { failure: null, replayTool, replayRuntime, hookPath: join(verifiedReplayCorpus.forkRoot, hook.file || '') }
+  })
+  const replayHookCount = replayHooks.length
+  const firstReplayPlanFailure = replayHookPlans.findIndex((plan) => plan.failure)
+  // 原始碼擷取:每個檔一次,排程端與處理端共用;寫進 replaySourceCaptures(收尾 CAS 比對的清單)只由處理端照順序做。
+  const replaySourceRecords = new Map()
+  const readReplaySource = (file) => {
+    if (replaySourceRecords.has(file)) return replaySourceRecords.get(file)
+    const record = { captured: null, body: null, error: null }
+    try {
+      record.captured = captureStableRegularFile(file, maxReplaySourceBytes, `replay source ${relative(repo, file)}`)
+      record.body = strictUtf8.decode(record.captured.bytes)
+    } catch (error) {
+      record.error = error
+    }
+    replaySourceRecords.set(file, record)
+    return record
+  }
+  const replayJobs = new Map()
+  let nextReplayLaunch = 0
+  let runningReplayChildren = 0
+  let replayLaunchesStopped = false
+  let replayLaunchFailure = null
+  const launchReplay = (invocation) => {
+    closedToolProfile.verify()
+    runningReplayChildren += 1
+    const child = startReplayChild(invocation.command, invocation.args, invocation.options)
+    child.result.then(() => {
+      runningReplayChildren -= 1
+      pumpReplayLaunches()
+    })
+    return { ...child, invocation }
+  }
+  // 副檔名預篩(BL-152 第 3 步):排程端與處理端共用同一支判定。
+  const replayPairInScope = (file, hook) => replayReference || replayPathInScope(file, hook.pathSuffixes)
+  // 排程:照 (檔, hook) 順序啟動;同時在跑的 ≤ replayConcurrency,已啟動未處理的 ≤ 2 × replayConcurrency(輸出暫存有上限)。
+  // 已啟動未處理的以 replayJobs 的筆數算(預篩跳過的 (檔, hook) 不佔名額,否則一長串被跳過的會把並行度壓下來)。
+  const pumpReplayLaunches = () => {
+    try {
+      while (
+        !replayLaunchesStopped
+        && replayLaunchFailure === null
+        && nextReplayLaunch < sourceFiles.length * replayHookCount
+        && runningReplayChildren < replayConcurrency
+        && replayJobs.size < replayConcurrency * 2
+      ) {
+        const index = nextReplayLaunch
+        nextReplayLaunch += 1
+        const hookIndex = index % replayHookCount
+        // 處理端會在第一支前提不成立的 hook 停下,那支與之後的 hook 不啟動。
+        if (firstReplayPlanFailure !== -1 && hookIndex >= firstReplayPlanFailure) continue
+        const file = sourceFiles[Math.floor(index / replayHookCount)]
+        if (!replayPairInScope(file, replayHooks[hookIndex])) continue
+        const record = readReplaySource(file)
+        if (record.error) continue
+        replayJobs.set(index, launchReplay(replayInvocation(file, record.body, replayHooks[hookIndex], replayHookPlans[hookIndex])))
       }
-      let replay
-      let replayAttempt = 0
-      do {
-        replayAttempt += 1
-        closedToolProfile.verify()
-        replay = spawnSync(replayRuntime, [hookPath], replayOptions)
-        closedToolProfile.verify()
-      } while (
+    } catch (error) {
+      replayLaunchFailure = error
+    }
+  }
+  const stopReplayLaunches = () => {
+    replayLaunchesStopped = true
+    for (const child of replayJobs.values()) child.kill()
+    replayJobs.clear()
+  }
+  outer: for (let fileIndex = 0; fileIndex < sourceFiles.length; fileIndex += 1) {
+    const file = sourceFiles[fileIndex]
+    const repositoryFile = relative(repo, file).replaceAll('\\', '/')
+    const record = readReplaySource(file)
+    if (record.captured) replaySourceCaptures.set(file, record.captured)
+    if (record.error) {
+      add('GOV-CONTENT-002', 'BLOCKER', `${relative(repo, file)} cannot be replayed as bounded strict UTF-8`, record.error.message)
+      continue
+    }
+    for (let hookIndex = 0; hookIndex < replayHookCount; hookIndex += 1) {
+      const hook = replayHooks[hookIndex]
+      const plan = replayHookPlans[hookIndex]
+      if (plan.failure) {
+        add('GOV-CONTENT-002', 'BLOCKER', plan.failure)
+        break outer
+      }
+      const index = fileIndex * replayHookCount + hookIndex
+      pumpReplayLaunches()
+      if (replayLaunchFailure) throw replayLaunchFailure
+      if (!replayPairInScope(file, hook)) {
+        // 這支 hook 宣告不看這種副檔名(它自己的第一道就是 exit 0、不出聲):不啟動,當成已重播、沒有違規 ——
+        // 內容欠債的「這一格有沒有重播過」照算,過期判定與不預篩時相同。
+        contentDebtReplayedPairs.add(contentDebtPairKey(repositoryFile, hook.sourceHook || hook.file, hook.event))
+        replayPrefilteredPairs += 1
+        continue
+      }
+      const job = replayJobs.get(index)
+      if (!job) throw new Error(`CI replay scheduler did not launch ${repositoryFile} × ${hook.sourceHook || hook.file}`)
+      replayJobs.delete(index)
+      let replay = await job.result
+      closedToolProfile.verify()
+      let replayAttempt = 1
+      while (
         replay.error?.code === 'ETIMEDOUT'
         && replayAttempt < replayChildMaxAttempts
-      )
+      ) {
+        replayAttempt += 1
+        replay = await launchReplay(job.invocation).result
+        closedToolProfile.verify()
+      }
       replayExecutionCount += 1
       if (replay.error || replay.status === null || replay.signal) {
         const cause = [
@@ -3317,6 +3551,7 @@ if (
       }
     }
   }
+  stopReplayLaunches()
 }
 if (verifiedReplayCorpus) {
   try {
@@ -3752,6 +3987,10 @@ evidence.git = {
 evidence.staticReplay = {
   sourceFiles: sourceFiles.length,
   hookExecutions: replayExecutionCount,
+  // BL-152 第 2、3 步:副檔名不符、沒啟動的 (檔, hook) 數;--replay-reference 時恆為 0,兩個開關也都是 false。
+  prefilteredPairs: replayPrefilteredPairs,
+  pathPrefilter: !replayReference,
+  scanMemo: !replayReference,
   skippedForPreexistingBlocker: replaySkippedForPreexistingBlocker,
   hooks: replayHooks.map((hook) => `${hook.event}:${hook.sourceHook || hook.file}`),
   requiredTools: [...requiredTools].sort(),
@@ -3767,6 +4006,12 @@ if (verifiedReplayCorpus) {
   } finally {
     verifiedReplayCorpus.cleanup()
   }
+}
+// 被殺的重播子行程(中途停下時)的孫行程可能還在寫這個資料夾;清不掉只留下私有暫存夾裡的殘檔,不影響判定,不讓收尾因此丟錯。
+if (replayMemoDirectory) {
+  try {
+    rmSync(replayMemoDirectory, { recursive: true, force: true, maxRetries: 3 })
+  } catch {}
 }
 const ok = !diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 // Content-address the complete compliance input, not merely the package version. Two products at

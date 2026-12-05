@@ -68,11 +68,11 @@ declare module '@tanstack/react-table' {
     type?: ColumnType
     /** Override default alignment from column type */
     align?: 'left' | 'right' | 'center'
-    /** Allow text wrapping (only effective when the table has rowHeight="hug") */
+    /** 這一欄換行、撐高那一列(換不換行逐欄決定,沒標的文字欄單行截斷 —— data-table.spec.md「四、行高模式」) */
     wrap?: boolean
     /**
      * Max visible lines before ellipsis(2026-05-14 I9 per codex verdict + user 拍板)。
-     * Only effective when `rowHeight="hug"` + `wrap=true`。view 用 `line-clamp-N`,edit textarea
+     * Only effective when `wrap=true`。view 用 `line-clamp-N`,edit textarea
      * 高度 match clamp。對齊 Notion 「Truncate」row toggle / AG Grid `cellClassRules` 上限 row height。
      * Default = undefined(無 clamp,完整 wrap)。
      */
@@ -212,6 +212,17 @@ declare module '@tanstack/react-table' {
      * 只有 `type: 'title'` 讀這個欄位。規則 → data-table.spec.md「可開啟的文字欄」。
      */
     getRowHref?: (row: TData) => string | undefined
+    /**
+     * Title(`type: 'title'`):這一列標題字前面的前置節點(0.1.0-beta.160,BL-201;例:工作項的類型圖示)。回傳 null / undefined = 這一列沒有。
+     * - 位置:在格裡、字的前面(`ItemPrefix`:跟第一行字置中、不縮,與字之間 8);有可開的目標時畫在連結 / 按鈕**裡面**。
+     *   只在檢視畫:編輯(打字狀態)不畫,框裡是正在改的完整標題(同 LinkInput「值的前綴圖示」打字狀態),編輯框照舊是整格。
+     * - 點擊範圍與鉛筆照 title 欄:有可開的目標時點它 = 點字(開詳情),鉛筆照舊在格尾;沒有目標時照文字格(可編輯時點格進編輯)。
+     * - 顏色:currentColor 的單色圖示跟著字 / 連結色(滑過一起變),自帶顏色的圖 / 徽章照原樣;尺寸對齊 `ICON_SIZE[size]`(同 MenuItem `startContent`)。
+     * - 讀屏:有可開的目標時,連結名字 = 看得到的標題 + 節點的替代文字(標題在前,同 LinkInput「新分頁預告」)—— 類型有意義時節點自帶 `role="img"` + `aria-label`(念成「標題 缺陷」),純裝飾的 `aria-hidden`(只念標題)。
+     * - 換不換行照 `meta.wrap`(預設單行;換行時節點對第一行)。只有 `type: 'title'` 讀這個欄位。
+     * 規則 → data-table.spec.md「可開啟的文字欄」的「前置節點」。
+     */
+    getRowStartContent?: (row: TData) => React.ReactNode
     /**
      * 這一欄的名字(字串;2026-12-01,BL-150)。欄標題 `header` 是函式或元素(圖示、徽章、自訂排版)時,DS 拿不到字可念,就讀這裡。
      * 讀它的地方:表頭 ⌄ 欄位選單的讀屏名(「{欄名} 欄位選單」)、欄寬把手的讀屏名(「調整 {欄名} 欄寬」)、排序播報、

@@ -32,7 +32,7 @@
  *        回 null 時仍畫兩段(ArrowRight),兩端都經同一支 helper、開了 formatRange 才呼叫 formatDateRangeEndpoint(帶共用選項);
  *        `formatRange = false` 是預設。帶時間的顯示 formatDateOrDateTime 經 resolveDateRangeFormatOptions、不再接 timePartsToString;
  *        只有日期的 Intl 預設讀 DATE_RANGE_DEFAULT_DATE_OPTIONS(不寫字面);打字解析帶語系呼叫 parseTimeText。
- *        time-picker.tsx 的顯示預設讀 resolveTimeFormatOptions、不寫 hour12 / hourCycle 字面;calendar.tsx 月格時間預設讀
+ *        time-picker.tsx 的顯示預設讀 resolveTimeFormatOptions、不寫 hour12 / hourCycle 字面;calendar-formatters.ts 月格時間預設讀
  *        DEFAULT_TIME_FORMAT_OPTIONS;calendar-event-detail.tsx 詳情時間欄平常與編輯中都傳同一份 readFormat。
  *        靜態:range-format.ts 檔頭 10 行內 @internal、帶「── 消費的 SSOT ──」、不 import 任何模組、不開 timeZone;DatePicker/index.ts 不轉出它。
  *   紅: 判定表任一格不符(期望值照規格逐格手寫、非 ASCII 空白寫成 \u 跳脫,不是抄輸出)→ exit 1;樣式性質有任一筆不一致 → exit 1;
@@ -40,7 +40,7 @@
  *        對照組(主判定也跑):同一支樣式檢查換成「區間不補零(ICU 原樣)」「dateStyle: 'full'」、以及「退回兩段不補零(2026-11-25 版)」
  *        必須各抓到不一致 —— 抓不到 = 儀器失效(exit 2)。
  *        `--selftest`:range-format.ts 的行為突變(含「拿掉補零」「時間寫死 h23」「上下午寫死英文」)與靜態突變、date-picker.tsx /
- *        time-picker.tsx / calendar.tsx / calendar-event-detail.tsx 的接線突變(清單見檔尾 MUTANTS / STATIC_MUTANTS / WIRING_MUTANTS),
+ *        time-picker.tsx / calendar-formatters.ts / calendar-event-detail.tsx 的接線突變(清單見檔尾 MUTANTS / STATIC_MUTANTS / WIRING_MUTANTS),
  *        各自必須讓指定的格紅;沒被抓到 → exit 1。
  *   綠: 全部相符時綠。純函式 + 靜態讀檔;無網路、無亂數、無瀏覽器、不讀時鐘(日期一律以本地時間建構),重複跑結果恆等。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): esbuild 打包失敗、取不到出口、執行環境沒有 Intl formatRangeToParts、對照組抓不到、
@@ -61,7 +61,8 @@ const SOURCE_PATH = `${DIR}/range-format.ts`
 const PICKER_PATH = `${DIR}/date-picker.tsx`
 const TIME_PICKER_PATH = 'packages/design-system/src/components/TimePicker/time-picker.tsx'
 const TIME_COLUMNS_PATH = 'packages/design-system/src/components/TimePicker/time-columns.tsx'
-const CALENDAR_PATH = 'packages/design-system/src/components/Calendar/calendar.tsx'
+// 月格時間預設(DEFAULT_EVENT_TIME_FORMAT)2026-12-03 BL-018 起住 Calendar 的格式化器檔(由 calendar.tsx 逐字拆出)
+const CALENDAR_PATH = 'packages/design-system/src/components/Calendar/calendar-formatters.ts'
 const DETAIL_PATH = 'packages/design-system/src/components/Calendar/calendar-event-detail.tsx'
 const SELFTEST = process.argv.includes('--selftest')
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8')
@@ -454,7 +455,7 @@ function checkConsumers({ timePicker, timeColumns, calendar, detail }) {
   const formatTime = functionBody(timePicker, 'formatTime') ?? ''
   if (!/from '@\/design-system\/components\/DatePicker\/range-format'/.test(timePicker) || !/formatOptions = resolveTimeFormatOptions\(options\.showSeconds\)/.test(formatTime)) bad.push('[C1] time-picker.tsx 的顯示預設沒讀 range-format.ts resolveTimeFormatOptions(showSeconds)')
   if (/hour12\s*:|hourCycle\s*:/.test(timePicker.replace(/\/\/.*$|^\s*\*.*$/gm, ''))) bad.push('[C2] time-picker.tsx 程式碼裡寫了 hour12 / hourCycle 字面(12 / 24 應交給語系)')
-  if (!/import \{[^}]*\bDEFAULT_TIME_FORMAT_OPTIONS\b[^}]*\} from '@\/design-system\/components\/DatePicker\/range-format'/.test(calendar) || !/const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl\.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS$/m.test(calendar)) bad.push('[C3] calendar.tsx 月格時間預設沒讀 DEFAULT_TIME_FORMAT_OPTIONS(另寫了一份)')
+  if (!/import \{[^}]*\bDEFAULT_TIME_FORMAT_OPTIONS\b[^}]*\} from '@\/design-system\/components\/DatePicker\/range-format'/.test(calendar) || !/const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl\.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS$/m.test(calendar)) bad.push('[C3] calendar-formatters.ts 月格時間預設沒讀 DEFAULT_TIME_FORMAT_OPTIONS(另寫了一份)')
   if ((detail.match(/formatOptions=\{showTime \? readFormat\.timed : readFormat\.allDay\}/g) ?? []).length !== 2) bad.push('[C4] calendar-event-detail.tsx 詳情時間欄平常與編輯中沒有都傳同一份 readFormat(看和改會是兩種寫法)')
   return bad
 }

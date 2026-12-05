@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict'
-import { basename, delimiter, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveClosedPrivateRuntimeBase } from '../../../scripts/lib/closed-tool-execution.mjs'
 import { resolveExactNpmRuntimeContract, verifiedNodeTrustArgs } from '../../../scripts/lib/verified-exact-npm-runtime.mjs'
 import {
   AUTHORITY_DEPENDENCY_SETUP_COMMAND,
   AUTHORITY_MINIMUM_NODE_VERSION,
+  DEPENDENCY_INSTALL_INPUT_PATHS,
+  DEPENDENCY_PROGRAM_PATHS,
   runAuthorityDependencySetup,
   runAuthorityGovernanceSetup,
 } from '../../../scripts/setup-authority-governance.mjs'
@@ -262,5 +267,96 @@ await assert.rejects(
   }),
   /native Windows is unsupported/,
 )
+
+{
+  // 2026-12-04(PR #187「Build the reference (main) Storybook」0 分鐘紅):ci.yml 參考建置與 visual-regression.yml 重拍都用
+  // HEAD 的程式 `--dependencies-only --root=<參考樹>` 裝一棵舊樹;舊樹沒有之後才加的程式檔(BL-217 的 npm-registry-mirror.mjs),
+  // 修前整份清單對參考樹抓 → ENOENT。這裡的參考樹只放三個安裝輸入、沒有任何 scripts/,就是「比程式舊」的最極端形狀。
+  // 兩面:舊樹要裝得起來;安裝中改到參考樹的安裝輸入、或改到程式所在處的程式檔,都必須紅(守的東西沒有變少)。
+  const scratch = []
+  const directory = (prefix) => {
+    const path = realpathSync(mkdtempSync(join(tmpdir(), prefix)))
+    scratch.push(path)
+    return path
+  }
+  const referenceTree = () => {
+    const tree = directory('authority-reference-tree-')
+    for (const path of DEPENDENCY_INSTALL_INPUT_PATHS) copyFileSync(join(ROOT, path), join(tree, path))
+    for (const args of [['init', '-q'], ['add', '-A']]) {
+      const result = spawnSync('git', args, { cwd: tree, encoding: 'utf8' })
+      assert.equal(result.status, 0, `git ${args.join(' ')} in the reference fixture:${result.stderr}`)
+    }
+    return tree
+  }
+  const programCopy = () => {
+    const programRoot = directory('authority-program-root-')
+    for (const path of DEPENDENCY_PROGRAM_PATHS) {
+      mkdirSync(dirname(join(programRoot, path)), { recursive: true })
+      copyFileSync(join(ROOT, path), join(programRoot, path))
+    }
+    return programRoot
+  }
+  const isLockedInstall = (args) => Array.isArray(args) && args.includes('ci')
+  try {
+    {
+      const tree = referenceTree()
+      const calls = []
+      const result = await runAuthorityDependencySetup({
+        root: tree,
+        platform: 'linux',
+        nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
+        vulnerabilityPolicy: 'report-render-only-reference',
+        runtimeFactory: runtimeFactory(tree),
+        runner(command, args, options) {
+          calls.push({ args, cwd: options.cwd })
+          return successfulRunnerResult(args)
+        },
+      })
+      assert.deepEqual(result.steps, ['verified-exact-npm-runtime', 'locked-install', 'signature-audit', 'vulnerability-audit'])
+      assert.equal(calls.filter((call) => isLockedInstall(call.args)).length, 1)
+      assert.equal(calls.find((call) => isLockedInstall(call.args)).cwd, tree, 'the locked install must run inside the reference tree')
+    }
+    {
+      const tree = referenceTree()
+      await assert.rejects(
+        () => runAuthorityDependencySetup({
+          root: tree,
+          platform: 'linux',
+          nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
+          vulnerabilityPolicy: 'report-render-only-reference',
+          runtimeFactory: runtimeFactory(tree),
+          runner(_command, args) {
+            if (isLockedInstall(args)) appendFileSync(join(tree, 'package-lock.json'), '\n')
+            return successfulRunnerResult(args)
+          },
+        }),
+        /bootstrap install mutated committed setup authority:package-lock\.json/,
+        'a reference-tree install input mutated by the install must still fail closed',
+      )
+    }
+    {
+      const tree = referenceTree()
+      const programRoot = programCopy()
+      await assert.rejects(
+        () => runAuthorityDependencySetup({
+          root: tree,
+          programRoot,
+          platform: 'linux',
+          nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
+          vulnerabilityPolicy: 'report-render-only-reference',
+          runtimeFactory: runtimeFactory(tree),
+          runner(_command, args) {
+            if (isLockedInstall(args)) appendFileSync(join(programRoot, 'scripts/lib/npm-registry-mirror.mjs'), '\n')
+            return successfulRunnerResult(args)
+          },
+        }),
+        /setup mutated committed authority:scripts\/lib\/npm-registry-mirror\.mjs/,
+        'the running program mutated during a foreign-tree install must still fail closed',
+      )
+    }
+  } finally {
+    for (const path of scratch) rmSync(path, { recursive: true, force: true })
+  }
+}
 
 console.log('✓ DS-author setup is one exact-runtime command with closed install, browser, governance and Harness stages')

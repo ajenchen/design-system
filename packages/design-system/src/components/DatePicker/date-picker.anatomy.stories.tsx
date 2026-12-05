@@ -809,17 +809,17 @@ export const CalendarTokens = {
                   <tr>
                     <Td>月份 caption</Td>
                     <Td mono>text-body · font-medium</Td>
-                    <Td>如「May 2026」,視覺上與 SelectMenu 標題同一層級</Td>
+                    <Td>如「2026年5月」(跟 locale,見 date-grid.spec.md「語系」),視覺上與 SelectMenu 標題同一層級</Td>
                   </tr>
                   <tr>
                     <Td>Nav 按鈕(prev / next)</Td>
-                    <Td mono>Button variant=&quot;text&quot; size=&quot;xs&quot; iconOnly · absolute top-0 left/right-0</Td>
-                    <Td>消費 Button(variant=&quot;text&quot;)— 尺寸由 size=&quot;xs&quot; 決定,色彩走 Button 預設 text-foreground(neutral-9),不另開 fg-muted tier;absolute 貼齊 caption 兩側</Td>
+                    <Td mono>Button variant=&quot;text&quot; size=&quot;xs&quot; iconOnly · 單月:兩顆包在一起 absolute 貼右上(gap-2);兩張並排:absolute 貼兩端</Td>
+                    <Td>消費 Button(variant=&quot;text&quot;)— 尺寸由 size=&quot;xs&quot; 決定,色彩走 Button 預設 text-foreground(neutral-9),不另開 fg-muted tier;單月 caption 靠左、‹ › 一起靠右,兩張並排 caption 置中、‹ › 分在兩端(date-grid.spec.md「Nav button canonical」)</Td>
                   </tr>
                   <tr>
                     <Td>星期標頭</Td>
                     <Td mono>h-7 · text-body · text-foreground · font-medium · align-middle · text-center</Td>
-                    <Td>Mon / Tue...與 caption「May 2026」同視覺權重(都屬 calendar header 區),不弱化</Td>
+                    <Td>日 / 一 / 二…與 caption「2026年5月」同視覺權重(都屬 calendar header 區),不弱化</Td>
                   </tr>
                   <tr>
                     <Td>日格</Td>

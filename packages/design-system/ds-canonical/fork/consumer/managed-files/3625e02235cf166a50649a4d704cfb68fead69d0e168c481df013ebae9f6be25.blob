@@ -28,7 +28,14 @@ import {
   GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION,
   GOVERNANCE_DEPENDENCY_REGISTRY,
   runClosedBootstrapStep,
+  runPolicyRegistrySignatureAudit,
+  runPolicyVulnerabilityAudit,
 } from './lib/governance-dependency-bootstrap.mjs'
+import {
+  describeNpmRegistryPolicy,
+  readNpmRegistryPolicy,
+  resolveNpmRegistryCredential,
+} from './lib/npm-registry-mirror.mjs'
 import {
   assertVerifiedExactNpmRuntimeCapability,
   prepareVerifiedExactNpmRuntime,
@@ -1307,9 +1314,14 @@ export async function setupProviderCliToolchain({
   invariant(authority.manifest.installPolicy.supportedPlatforms.includes(platformId), `provider CLI platform is not supported:${platformId}`)
   if (platform === 'linux') invariant(libc === 'glibc', `provider CLI Linux runtime requires glibc; received ${String(libc)}`)
   const callerWorktree = captureGitVisibleWorktree(authority.root)
-  const expectedNpm = resolveExactNpmRuntimeContract(authority.root)
+  // 下載來源(BL-217):與鎖定安裝同一份設定(產品 repo 的 governance/npm-registry.json)。provider CLI 的 lock 是上游受管、
+  // 一律記官方網址;鏡像模式下 npm 以 replace-registry-host(預設 npmjs)向鏡像同路徑取檔,lock 與 SHA-512 完整性不變。
+  const registryPolicy = readNpmRegistryPolicy(authority.root)
+  const registryCredential = resolveNpmRegistryCredential(registryPolicy, { environment: baseEnvironment })
+  if (registryPolicy.mirror) console.error(`ℹ️  provider CLI npm 下載來源:${describeNpmRegistryPolicy(registryPolicy)}`)
+  const expectedNpm = resolveExactNpmRuntimeContract(authority.root, { registryPolicy })
   invariant(expectedNpm.version === GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION, `caller lock must bind npm ${GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION}`)
-  const isolated = createIsolatedGovernanceNpmEnvironment(baseEnvironment, { errorPrefix: ERROR_PREFIX })
+  const isolated = createIsolatedGovernanceNpmEnvironment(baseEnvironment, { errorPrefix: ERROR_PREFIX, registryPolicy, registryCredential })
   const { base, platformBase, protocolBase, target } = targetPath(authority, platformId)
   let staging = null
   let npmRuntime = null
@@ -1339,22 +1351,43 @@ export async function setupProviderCliToolchain({
     ensureRealDirectory(staging, 'provider CLI staging directory')
     writeStagingProject(staging, authority)
 
-    npmRuntime = await runtimeFactory({ repositoryRoot: authority.root, env: environment, runner })
+    npmRuntime = await runtimeFactory({
+      repositoryRoot: authority.root,
+      env: environment,
+      runner,
+      ...(registryPolicy.mirror ? { registryPolicy, registryCredential } : {}),
+    })
     assertVerifiedExactNpmRuntimeCapability(npmRuntime, expectedNpm)
     assertGitVisibleWorktreeUnchanged(authority.root, callerWorktree, { label: 'provider CLI exact npm materialization' })
+    const registry = registryPolicy.registry
+    const npmStep = (args, timeoutMs) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), {
+      root: staging,
+      environment,
+      runner,
+      errorPrefix: ERROR_PREFIX,
+      timeoutMs,
+    })
     const npmSteps = [
-      { args: ['ci', '--ignore-scripts', '--no-bin-links', '--legacy-peer-deps', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`], timeoutMs: INSTALL_TIMEOUT_MS },
-      { args: ['audit', 'signatures', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`], timeoutMs: AUDIT_TIMEOUT_MS },
-      { args: ['audit', '--audit-level=high', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`], timeoutMs: AUDIT_TIMEOUT_MS },
-    ]
-    for (const [index, step] of npmSteps.entries()) {
-      runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, step.args), {
+      () => npmStep(['ci', '--ignore-scripts', '--no-bin-links', '--legacy-peer-deps', `--registry=${registry}`], INSTALL_TIMEOUT_MS),
+      () => runPolicyRegistrySignatureAudit({
         root: staging,
+        cli: npmRuntime.cli,
         environment,
         runner,
         errorPrefix: ERROR_PREFIX,
-        timeoutMs: step.timeoutMs,
-      })
+        registryPolicy,
+        registryCredential,
+        baseEnvironment,
+        timeoutMs: AUDIT_TIMEOUT_MS,
+      }),
+      () => runPolicyVulnerabilityAudit({
+        registryPolicy,
+        fallbackOn: () => true,
+        run: (auditRegistry) => npmStep(['audit', '--audit-level=high', `--registry=${auditRegistry}`], AUDIT_TIMEOUT_MS),
+      }),
+    ]
+    for (const [index, step] of npmSteps.entries()) {
+      await step()
       invariant(readRegularBytes(join(staging, 'package-lock.json'), 'staged provider CLI package-lock').equals(authority.lockBytes), 'provider CLI npm stage mutated the canonical lock copy')
       assertGitVisibleWorktreeUnchanged(authority.root, callerWorktree, { label: `provider CLI npm stage ${index + 1}` })
     }

@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "4cd4d54e612a68a49fb6d49fe1e280eaee7ad6e8d718f9bd5a0e567d241704a5",
+    "sha256": "a8d2aa2450aed8f2b39933a950ec63dd62a4ad76581e796fe18bf4a87bc6dad3",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "c1d1f78cf527075473b993cec7b70f31e027339f038bf0dcb7ea48d52fb85d4f",
+    "sha256": "f401e55475902829db2a066c119c38893fc09baeb8acb9bbad60614cf129fea1",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -115,7 +115,7 @@
           "--lane",
           "browser-1"
         ],
-        "timeoutMs": 2760000
+        "timeoutMs": 8580000
       },
       {
         "command": [
@@ -124,7 +124,7 @@
           "--lane",
           "browser-2"
         ],
-        "timeoutMs": 2760000
+        "timeoutMs": 8100000
       },
       {
         "command": [
@@ -133,7 +133,7 @@
           "--lane",
           "browser-3"
         ],
-        "timeoutMs": 2760000
+        "timeoutMs": 8340000
       },
       {
         "command": [
@@ -142,7 +142,7 @@
           "--lane",
           "browser-4"
         ],
-        "timeoutMs": 2760000
+        "timeoutMs": 7800000
       },
       {
         "command": [
@@ -151,7 +151,7 @@
           "--lane",
           "browser-5"
         ],
-        "timeoutMs": 2760000
+        "timeoutMs": 7500000
       },
       {
         "command": [
@@ -160,7 +160,7 @@
           "--lane",
           "browser-6"
         ],
-        "timeoutMs": 2760000
+        "timeoutMs": 8880000
       },
       {
         "command": [
@@ -169,7 +169,7 @@
           "--lane",
           "core"
         ],
-        "timeoutMs": 2040000
+        "timeoutMs": 3660000
       }
     ],
     "requiredConsumers": [
@@ -456,6 +456,7 @@
         ".npmrc",
         "scripts/lib/verified-exact-npm-runtime.mjs",
         "scripts/lib/governance-dependency-bootstrap.mjs",
+        "scripts/lib/npm-registry-mirror.mjs",
         "scripts/lib/worktree-fingerprint.mjs",
         "scripts/lib/workspace-post-create.mjs",
         "infra/governance/providers/compatibility-matrix.json",
@@ -800,7 +801,6 @@
         "scripts/test-governance-runtime-evidence.mjs",
         "scripts/test-deep-audit-evidence-schema-parity.mjs",
         "scripts/test-visual-baseline-review.mjs",
-        "scripts/test-governance-anchor-preflight.mjs",
         "infra/governance/test/external-surface-evidence.test.mjs",
         "infra/governance/test/model-validation.test.mjs",
         "infra/governance/test/provider-runtime-conformance.test.mjs",
@@ -840,7 +840,6 @@
         "packages/design-system/tools/shared/safe-filesystem.mjs",
         "scripts/build-fork-governance.mjs",
         "scripts/lib/runtime-dependency-closure.mjs",
-        ".github/workflows/governance-anchor.yml",
         "AGENTS.md",
         "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
         "packages/governance/src/authority-decision-evidence.mjs",

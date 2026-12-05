@@ -129,7 +129,7 @@ function TagDismiss({ onRemove, label, solid, color }: { onRemove: () => void; l
     <ItemInlineActionButton
       icon={X}
       size="md"
-      onClick={(e) => { e.stopPropagation(); onRemove() }}
+      onClick={() => onRemove()} // 不擋冒泡(BL-214):擋了別的浮層「點外面關閉」會失效;宿主自己略過(lib/pointer-press.ts FIELD_TRIGGER_OWN_CLICK 認 data-collection-remove)
       data-collection-remove
       // 讀屏名稱:I18nProvider `tag.remove`(沒有名稱時參數是 undefined)→ DS 預設;removeAriaLabel / 字串 children 是名稱
       aria-label={t('tag', 'remove', (name?: string) => (name ? `移除 ${name}` : '移除'))(label || undefined)}

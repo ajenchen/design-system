@@ -59,6 +59,7 @@ NEW=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_strin
 
 [ "$EVENT" != "PreToolUse" ] && exit 0
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
+# @replay-path-suffixes: .tsx
 case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 case "$FILE_PATH" in *.test.tsx|*.spec.md) exit 0 ;; esac
 

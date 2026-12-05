@@ -67,6 +67,9 @@ const USAGE = [
   `  ${SETUP_FLAG}  寫完檔後在該資料夾依序跑 git init(已有 .git 就跳過)→ npm install --package-lock-only`,
   '           → npm run setup:all;任一步失敗就停在那一步、非 0 結束,並印出從哪一步接著跑。',
   '  建好後一定要在專案資料夾重開 Claude Code(第一次選信任),專案規則才會載入。',
+  '  公司網路只連得到內部 npm 鏡像(Artifactory / Nexus):在使用者 ~/.npmrc 設 registry=<鏡像網址>(本指令與',
+  '  npm install 用它),並在專案提交 governance/npm-registry.json(setup:all 與治理檢查用它),寫法見 README.md',
+  '  「Company npm registry mirror」。',
 ].join('\n')
 
 /**

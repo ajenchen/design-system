@@ -180,6 +180,27 @@ export function coverAnchorPosition(anchor: OverlayRect, size: OverlaySize, view
   return { x: place(anchor.left, anchor.width, size.width, viewport.width), y: place(anchor.top, anchor.height, size.height, viewport.height) }
 }
 
+/** 裁切祖先在某一軸的邊(只裁上下的祖先只給 top / bottom,只裁左右的只給 left / right) */
+export interface OverlayClipEdges { left?: number; right?: number; top?: number; bottom?: number }
+
+/**
+ * 蓋在錨點上的浮層:**錨點本身**看不看得到(純函式;2026-12-03 BL-214)。看不到 → 浮層藏起來(`popover.spec.md`「蓋在錨點上(展開型)」錨點不在畫面上)。
+ * 看不到 = 沒有版面(0×0)、整個在視窗外,或整個在某一層裁切祖先(那一軸 overflow 不是 visible)的可見範圍外 —— 同 floating-ui `hide`
+ * `referenceHidden` 的判法(任一邊整個被裁掉),只是判的是真的錨點。
+ * 為什麼不交給 Radix 的 `hideWhenDetached`:蓋上時交給 Radix 的是「浮層左上角、高 0」的虛擬矩形(位置由 `coverAnchorPosition` 算),
+ * 不是錨點;`@radix-ui/react-popper` 1.4.0 起 hide 改對裁切祖先判定,拿虛擬矩形判 → 浮層上緣高過捲動區頂端就被藏(月曆第一週「+N」清單
+ * visibility:hidden,下游回報 ws-1203-1)。1.2.8 只比視窗,所以 DS 鎖的版本測不到。
+ */
+export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, clips: ReadonlyArray<OverlayClipEdges>): boolean {
+  const right = anchor.left + anchor.width
+  const bottom = anchor.top + anchor.height
+  if (anchor.width === 0 && anchor.height === 0) return true
+  if (bottom <= 0 || right <= 0 || anchor.top >= viewport.height || anchor.left >= viewport.width) return true
+  return clips.some((c) =>
+    (c.top != null && bottom <= c.top) || (c.bottom != null && anchor.top >= c.bottom)
+    || (c.left != null && right <= c.left) || (c.right != null && anchor.left >= c.right))
+}
+
 /**
  * 錨點失去版面時不畫浮層(2026-09-16 user:「為何我關閉 ai agent 的panel之後 關閉那顆按鈕的tooltip會跑去視窗左上角閃動一下?」)。
  *
@@ -194,5 +215,6 @@ export function coverAnchorPosition(anchor: OverlayRect, size: OverlaySize, view
  * 錨點正常時 `referenceHidden` 為 false,不影響任何既有行為。
  *
  * 機械閘:`scripts/overlay-detached-anchor-invariant.mjs`(藏錨點後浮層不得出現在視窗左上角;對照組關掉必紅)。
+ * 例外:蓋在錨點上的浮層(`coverAnchor`)不交給 Radix 判,改由 DS 對真的錨點判(上方 `coverAnchorHidden`;閘 `scripts/overlay-cover-anchor-invariant.mjs` V / D 列)。
  */
 export const OVERLAY_HIDE_WHEN_DETACHED = true

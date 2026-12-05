@@ -16,6 +16,8 @@ import {
   sanitizeHarnessEnvironment,
   validateAllHarnessReceipt,
   writeAllHarnessReceipt,
+  HARNESS_REST_PART,
+  harnessExecutionParts,
 } from '../lib/harness-runner.mjs'
 import {
   DEFAULT_REPO_ROOT,
@@ -377,6 +379,45 @@ test('worktree baseline preserves pre-existing dirt but rejects any Harness file
   } finally {
     rmSync(probeRoot, { recursive: true, force: true })
   }
+})
+
+test('a part run executes only that part, reports the part, and never mints the All-Harness receipt (BL-055)', async () => {
+  const parts = harnessExecutionParts(registry, { repoRoot: DEFAULT_REPO_ROOT })
+  const key = command => JSON.stringify(command)
+  assert.equal(parts.at(-1).part, HARNESS_REST_PART)
+  assert.deepEqual(parts.flatMap(item => item.commands).map(key).sort(), [...new Set(registry.entries.flatMap(entry => entry.commands).map(key))].sort())
+  for (const { part, commands } of [parts[0], parts.at(-1)]) {
+    const observed = []
+    const summary = await runHarnessRegistry({
+      registry,
+      repoRoot: DEFAULT_REPO_ROOT,
+      part,
+      execute: async argv => {
+        observed.push(argv)
+        return { status: 'passed', exitCode: 0, signal: null, durationMs: 1, error: null }
+      },
+    })
+    assert.deepEqual(observed.map(key), commands.map(key), `part ${part} must execute exactly its own commands in plan order`)
+    assert.equal(summary.part, part)
+    assert.equal(summary.status, 'passed')
+    assert.equal(summary.executedCommandCount, commands.length)
+    assert.ok(summary.passedLocalSourceCount < summary.registeredLocalSourceCount, 'a part never covers every registered source')
+    assert.ok(summary.entries.every(entry => registry.entries.find(item => item.id === entry.id).commands.some(argv => commands.map(key).includes(key(argv)))),
+      'a part summary lists only entries it ran')
+    assert.throws(() => createAllHarnessReceipt({ repoRoot: DEFAULT_REPO_ROOT, summary }), /production executor|in-process|cover every/)
+  }
+  // 對照:不帶 part = 整份(現行路徑不變);未知段名 → 擋下、不執行任何指令
+  const full = await runHarnessRegistry({ registry, repoRoot: DEFAULT_REPO_ROOT, execute: async () => ({ status: 'passed', exitCode: 0, signal: null, durationMs: 1, error: null }) })
+  assert.equal(Object.hasOwn(full, 'part'), false)
+  assert.equal(full.executedCommandCount, parts.reduce((sum, item) => sum + item.commands.length, 0))
+  let ran = 0
+  await assert.rejects(
+    runHarnessRegistry({ registry, repoRoot: DEFAULT_REPO_ROOT, part: 'not-a-part', execute: async () => { ran += 1; return { status: 'passed', exitCode: 0, signal: null, durationMs: 1, error: null } } }),
+    /not a registered part/,
+  )
+  assert.equal(ran, 0)
+  const cli = spawnSync(process.execPath, ['infra/governance/bin/run-harnesses.mjs', '--part=core', 'extra'], { cwd: DEFAULT_REPO_ROOT, encoding: 'utf8', timeout: 5_000 })
+  assert.equal(cli.status, 2, 'the entrypoint takes at most one --part=<id>')
 })
 
 test('runner reports timeout/failure, continues the closed plan, and preserves not-certified outcomes', async () => {

@@ -94,6 +94,8 @@ const HOOK = 'components/DataTable/lib/panel-bulk-action.tsx'
 const VIS = 'components/DataTable/data-table-column-visibility-panel.tsx'
 const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
 const POPOVER = 'components/Popover/popover.tsx'
+// 2026-12-04(BL-078)起欄位顯示面板的每一列 = 公開的 SortableListItem:拖曳把手與鎖定欄分支住在這支(排序面板同一份)
+const SORTABLE = 'components/SortableList/sortable-list.tsx'
 const VIS_RESET = /const showReset = hasDefault && !isPanelResetStateEqual\(columnIds, current, defaults\)/
 // 播報句 2026-11-26 起由 labels 給(E9:欄位顯示面板 labels);錨點跟著原始碼走,不再找寫死的中文
 const VIS_RUN = /bulk\.run\(e, defaults, labels\.resetToDefaultDone\)/
@@ -104,12 +106,12 @@ const VIS_HAS_DEFAULT = /const hasDefault = defaultVisibility !== undefined \|\|
 const VIS_ORDER_APPLY = /onColumnOrderChange\(applyPanelOrder\(fullOrder, next\.order, columnIdSet\)\)/
 const VIS_ORDER_MERGE = /applyPanelOrder\(fullOrder, next\.order, columnIdSet\)/
 const VIS_ORDER_COMPARE = /return isVisibilityEqual\(ids, a\.visibility, b\.visibility\) && isOrderEqual\(a\.order, b\.order\)/
-/** 固定零件(4b):搜尋框那一塊 / 拖曳把手 / 鎖定欄分支 / 完整順序 / 拖曳在哪一份順序上找位置 */
+/** 固定零件(4b):搜尋框那一塊 / 拖曳把手 / 鎖定欄分支 / 完整順序 / 拖曳在哪一份順序上找位置(把手與鎖定欄分支 2026-12-04 起在 SORTABLE) */
 const VIS_SEARCH_BLOCK = /<div className="shrink-0 px-\[var\(--layout-space-loose\)\] pt-\[var\(--layout-space-tight\)\]">[\s\S]*?<\/div>/
 const VIS_GRIP = /<ItemInlineActionButton\s+icon=\{GripVertical\}[\s\S]*?\/>/
 const VIS_LOCK_BRANCH = /\{locked \? \(/
 const VIS_FULL_ORDER_RETURN = /return \[\.\.\.listed, \.\.\.columnIds\.filter\(\(id\) => !seen\.has\(id\)\)\]/
-const VIS_DRAG_INDEX = /const oldIdx = fullOrder\.indexOf\(active\.id as string\)\s+const newIdx = fullOrder\.indexOf\(over\.id as string\)/
+const VIS_DRAG_INDEX = /const oldIdx = fullOrder\.indexOf\(id\)\s+const newIdx = fullOrder\.indexOf\(overId\)/
 const VIS_LOCK_FIRST = /return \[\.\.\.columnIds\.filter\(\(id\) => locked\.has\(id\)\), \.\.\.columnIds\.filter\(\(id\) => !locked\.has\(id\)\)\]/
 const VIS_EXPLICIT_ORDER = /if \(defaultColumnOrder\) \{/
 /**
@@ -317,7 +319,8 @@ const MUTANTS = [
   {
     id: 'vis-drag-opt-in',
     what: '欄位顯示面板修前:拖曳把手要另外開才有(修前的開關是「傳了 columnOrder + onColumnOrderChange」;兩個現在必填、harness 一定傳,所以這裡以「沒開」重現同一個形狀)',
-    file: VIS,
+    // 2026-12-04(BL-078)起把手畫在 SortableListItem 裡(排序面板同一份),突變打在把手真正住的地方
+    file: SORTABLE,
     // 沒有把手 → [] 場景也拖不動(把手該在卻不在 = 產品紅)
     // labels 場景(5b):把手該在卻不在 → 每一列把手的讀屏名稱與不傳 labels 那一格都量不到
     expectRed: ['vis-row-handles', 'vis-order-empty-drag', 'vis-labels-drag', 'vis-labels-defaults'],
@@ -326,7 +329,8 @@ const MUTANTS = [
   {
     id: 'vis-locked-draggable',
     what: '欄位顯示面板鎖定欄也畫拖曳把手(沒有鎖頭)',
-    file: VIS,
+    // 鎖定欄分支 2026-12-04(BL-078)起在 SortableListItem 裡
+    file: SORTABLE,
     expectRed: ['vis-locked-no-handle'],
     apply: (src) => replaceOnce(src, VIS_LOCK_BRANCH, '{false ? ('),
   },
@@ -335,7 +339,7 @@ const MUTANTS = [
     what: '欄位顯示面板修前:拖曳在 consumer 的 columnOrder 上找位置(從 [] 開始 → 找不到 → 拖了沒反應)',
     file: VIS,
     expectRed: ['vis-order-empty-drag'],
-    apply: (src) => replaceOnce(src, VIS_DRAG_INDEX, 'const oldIdx = columnOrder.indexOf(active.id as string)\n    const newIdx = columnOrder.indexOf(over.id as string)'),
+    apply: (src) => replaceOnce(src, VIS_DRAG_INDEX, 'const oldIdx = columnOrder.indexOf(id)\n    const newIdx = columnOrder.indexOf(overId)'),
   },
   {
     id: 'vis-order-drops-unlisted',

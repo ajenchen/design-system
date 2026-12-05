@@ -7,7 +7,7 @@ import {
   MoreVertical, Plus, Trash2, Link2, Copy,
   type LucideIcon,
 } from 'lucide-react'
-import { TreeView, TreeItem } from './tree-view'
+import { TreeView, TreeItem, TreeItemMoveItems } from './tree-view'
 import type { StepResult } from './tree-step-navigation'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -22,7 +22,7 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { ItemInlineAction, ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
 const meta: Meta = {
@@ -437,7 +437,7 @@ function StepFixtureTree({ name, label, initial, stepNavigation = true, expandOn
   )
 }
 
-const fixtureMore = { icon: MoreVertical, label: '更多動作', onClick: () => {} }
+const fixtureMore = { icon: MoreVertical, label: '更多操作', onClick: () => {} }
 
 export const StepNavigationContract: Story = {
   name: '步驟導覽契約夾具',
@@ -636,14 +636,14 @@ export const WithCheckboxKeyboardContract: Story = {
 }
 
 // ── Row actions + keyboard route(2026-09-25 總帳 B9)──────────────────
-// 列上的「更多動作」「新增頁面」:平常隱藏、滑過或鍵盤焦點在這一列時出現;
+// 列上的「更多操作」「新增頁面」:平常隱藏、滑過或鍵盤焦點在這一列時出現;
 // 鍵盤走法 = ↑↓ 換列、→ 進這一列的按鈕、← 回列、Tab 一下離開整棵樹(SSOT:tree-view.spec.md「鍵盤導覽」)。
 
 /** 鍵盤路線夾具用的樹:按鈕執行後把動作寫在下方讀數,play 用它驗證「Enter 執行按鈕自己的動作、焦點留在按鈕」。只在 test-only 那一則用 */
 const RowActionsContractTree = () => {
   const [lastAction, setLastAction] = React.useState<string | null>(null)
   // 資料夾:⋯ + ＋;檔案:⋯(tree-view.spec.md「Uniform 規則」:⋯ 全部都有、＋ 同類型統一)
-  const more = (name: string) => ({ icon: MoreVertical, label: '更多動作', onClick: () => setLastAction(`更多動作 —「${name}」`) })
+  const more = (name: string) => ({ icon: MoreVertical, label: '更多操作', onClick: () => setLastAction(`更多操作 —「${name}」`) })
   const add = (name: string) => ({ icon: Plus, label: '新增頁面', onClick: () => setLastAction(`新增頁面 —「${name}」`) })
   return (
     // 樹 ↔ 它下方的動作讀數 = tight(控件 → 它的讀數,layoutSpace.spec.md 規則 3);前後兩顆 sr-only 鈕絕對定位、不佔版位
@@ -670,7 +670,7 @@ const RowActionsContractTree = () => {
   )
 }
 
-// 列上動作的鍵盤路線(test-only;讀者看的「列上的動作」不帶 play、不留鍵盤焦點,「更多動作」是真的選單 —— 稽核 M033)
+// 列上動作的鍵盤路線(test-only;讀者看的「列上的動作」不帶 play、不留鍵盤焦點,「更多操作」是真的選單 —— 稽核 M033)
 export const RowActionsKeyboardContract: Story = {
   name: '列上的動作 — 鍵盤路線',
   tags: ['test-only'],
@@ -681,7 +681,7 @@ export const RowActionsKeyboardContract: Story = {
     docs: {
       description: {
         story:
-          '每一列的「更多動作」「新增頁面」平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
+          '每一列的「更多操作」「新增頁面」平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
           '鍵盤:Tab 進到樹(落在選中的那一列)→ ↑↓ 換列 → → 進這一列的按鈕,→ / ← 在按鈕之間走,第一顆再按 ← 回到列;' +
           '收著的資料夾按 → 先展開,已展開的資料夾再按 → 才進按鈕。不論停在列上或按鈕上,Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上。',
       },
@@ -724,7 +724,7 @@ export const RowActionsKeyboardContract: Story = {
     await userEvent.keyboard('{ArrowRight}')
     await expect(prdMore).toHaveFocus()
     await userEvent.keyboard('{Enter}')
-    await expect(canvas.getByText('最近一次動作:更多動作 —「付款流程改版 PRD」')).toBeInTheDocument()
+    await expect(canvas.getByText('最近一次動作:更多操作 —「付款流程改版 PRD」')).toBeInTheDocument()
     await expect(prdMore).toHaveFocus()
     await userEvent.tab()
     await expect(after).toHaveFocus()
@@ -761,9 +761,9 @@ export const RowActionsKeyboardContract: Story = {
 }
 
 // ── 列上的動作(讀者看的版本)────────────────────────────────────────────
-// 知識庫的文件樹:每一列的「更多動作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁並展開。
+// 知識庫的文件樹:每一列的「更多操作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁並展開。
 // 平常隱藏、滑過或鍵盤焦點在這一列時出現;鍵盤路線見 docs 說明,自動驗證在 test-only「列上的動作 — 鍵盤路線」。
-// 「更多動作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton + overlayTrigger,
+// 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton + overlayTrigger,
 // 同 Breadcrumb 折疊 ⋯ / DataTable 欄位選單),圖示、尺寸、滑過底色與 inlineActions 那顆同一個 primitive。
 interface DocNode { id: string; label: string; children?: DocNode[] }
 const DOC_TREE_SEED: DocNode[] = [
@@ -797,10 +797,10 @@ function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDupl
         <Tooltip>
           <DropdownMenuTrigger asChild>
             <TooltipTrigger asChild>
-              <ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" overlayTrigger />
+              <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
             </TooltipTrigger>
           </DropdownMenuTrigger>
-          <TooltipContent>更多動作</TooltipContent>
+          <TooltipContent>更多操作</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end">
           <DropdownMenuItem startIcon={Link2} onClick={copyLink}>複製連結</DropdownMenuItem>
@@ -855,7 +855,7 @@ export const RowActions: Story = {
     docs: {
       description: {
         story:
-          '每一列的「更多動作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁。兩顆平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
+          '每一列的「更多操作」打開選單(複製連結 / 建立副本),資料夾的「新增頁面」在底下加一頁。兩顆平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
           '鍵盤:Tab 進到樹(落在選中的那一列)→ ↑↓ 換列 → → 進這一列的按鈕,→ / ← 在按鈕之間走,第一顆再按 ← 回到列;' +
           '收著的資料夾按 → 先展開,已展開的資料夾再按 → 才進按鈕。不論停在列上或按鈕上,Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上。',
       },
@@ -1042,6 +1042,7 @@ export const DragAndDrop: Story = {
         <p className="text-caption text-fg-muted max-w-xs">
           Figma 風格:整列拖曳(沒有把手),項目真的會移動。拖到其他項目上方 / 下方 / 中間(成為它的子項)。
           鍵盤同樣可重排:Tab 聚焦樹、↑↓ 移到目標後,Cmd/Ctrl+Shift+↑↓ 同層移動、→ 移入資料夾、← 移出到上層(每按一下立即生效,結果會播報給螢幕閱讀器)。
+          不拖也能搬:這些列沒有自己的動作,元件自動補一顆 ⋯,裡面是同樣四種搬法(做不到的那一項停用,滑過看得到原因)。
         </p>
         {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
         <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
@@ -1063,6 +1064,129 @@ export const DragAndDrop: Story = {
       </ExampleGroup>
     )
   },
+}
+
+// ── 列選單裡的搬移(有自己 ⋯ 的列;2026-12-04 user 定案乙,tree-view.spec.md「點得到的替代路徑」)────────────
+// 團隊知識庫的頁面樹:每一頁的 ⋯ 是產品自己的選單(複製連結 / 建立副本),搬移項用 TreeItemMoveItems 放在同一個選單的第二組。
+// 沒有自己動作的列不用這樣做 —— 元件自動補 ⋯(見「拖曳重排」)。
+type WikiPage = { id: string; label: string; children?: WikiPage[] }
+const WIKI_SEED: WikiPage[] = [
+  { id: 'onboarding', label: '新人到職', children: [
+    { id: 'first-week', label: '第一週要做的事' },
+    { id: 'accounts', label: '帳號與權限申請' },
+  ] },
+  { id: 'engineering', label: '工程規範', children: [
+    { id: 'code-review', label: 'Code review 流程' },
+    { id: 'release', label: '發版檢查清單' },
+  ] },
+  { id: 'meeting-notes', label: '週會紀錄' },
+]
+const takePage = (pages: WikiPage[], id: string): [WikiPage[], WikiPage | null] => {
+  let taken: WikiPage | null = null
+  const rest = pages.filter((p) => (p.id === id ? ((taken = p), false) : true)).map((p) => {
+    if (!p.children) return p
+    const [children, found] = takePage(p.children, id)
+    if (found) taken = found
+    return { ...p, children }
+  })
+  return [rest, taken]
+}
+const placePage = (pages: WikiPage[], targetId: string, page: WikiPage, position: 'before' | 'after' | 'inside'): WikiPage[] =>
+  pages.flatMap((p) => {
+    const self = p.id === targetId && position === 'inside'
+      ? { ...p, children: [...(p.children ?? []), page] }
+      : p.children ? { ...p, children: placePage(p.children, targetId, page, position) } : p
+    if (p.id !== targetId || position === 'inside') return [self]
+    return position === 'before' ? [page, self] : [self, page]
+  })
+
+function WikiPageMenu({ page, onDuplicate, defaultOpen }: { page: WikiPage; onDuplicate: () => void; defaultOpen?: boolean }) {
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`https://wiki.example.com/pages/${page.id}`)
+      toast({ variant: 'neutral', title: '連結已複製' })
+    } catch {
+      toast({ variant: 'error', title: '無法存取剪貼簿,請改用瀏覽器網址列複製' })
+    }
+  }
+  return (
+    <DropdownMenu defaultOpen={defaultOpen}>
+      {/* TooltipTrigger 放最內側(同「列上的動作」;lib/toggle-under-tooltip.tsx 檔頭) */}
+      <Tooltip>
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
+        <TooltipContent>更多操作</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem startIcon={Link2} onClick={copyLink}>複製連結</DropdownMenuItem>
+        <DropdownMenuItem startIcon={Copy} onClick={onDuplicate}>建立副本</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <TreeItemMoveItems />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** `openMenuOf`:哪一頁的 ⋯ 一開始就打開(只給 test-only 的選單打開快照用) */
+const WikiMoveTree = ({ openMenuOf }: { openMenuOf?: string }) => {
+  const [pages, setPages] = React.useState(WIKI_SEED)
+  const counter = React.useRef(0)
+  const duplicate = (page: WikiPage) => {
+    counter.current += 1
+    const copy = { id: `${page.id}-copy-${counter.current}`, label: `${page.label}(副本)` }
+    setPages((prev) => placePage(prev, page.id, copy, 'after'))
+  }
+  const render = (list: WikiPage[]): React.ReactNode => list.map((p) => (
+    <TreeItem key={p.id} id={p.id} icon={p.children ? Folder : FileText} label={p.label}
+      inlineActionsSlot={<WikiPageMenu page={p} onDuplicate={() => duplicate(p)} defaultOpen={p.id === openMenuOf} />}>
+      {p.children ? render(p.children) : undefined}
+    </TreeItem>
+  ))
+  return (
+    <>
+      <Toaster />
+      {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
+      <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">
+        <TreeView
+          aria-label="團隊知識庫"
+          draggable
+          defaultExpandedIds={['onboarding', 'engineering']}
+          onDragEnd={(e) => setPages((prev) => {
+            const [rest, page] = takePage(prev, e.sourceId)
+            return page ? placePage(rest, e.targetId, page, e.position) : prev
+          })}
+        >
+          {render(pages)}
+        </TreeView>
+      </div>
+    </>
+  )
+}
+
+export const MoveFromRowMenu: Story = {
+  name: '列選單裡的搬移',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '每一頁的 ⋯ 是產品自己的選單(複製連結 / 建立副本),第二組是搬移項 `TreeItemMoveItems`:上移 / 下移 / 移入上一個資料夾 / 移出到上一層 —— ' +
+          '跟拖曳、跟 Cmd/Ctrl+Shift+方向鍵是同一套搬法。做不到的那一項停用,滑過或用方向鍵停上去看得到原因(例:第一頁「上移」=「已在最上方」)。' +
+          '沒有自己動作的列不用放,元件自動補一顆只有搬移項的 ⋯(見「拖曳重排」)。要放哪幾項、什麼順序由 TreeView `moveActions` 決定;`moveActions={[]}` 就不放、也不補 ⋯。',
+      },
+    },
+  },
+  render: () => <WikiMoveTree />,
+}
+
+// 選單打開快照(M15:浮層要截得到):第一頁「第一週要做的事」的 ⋯ 一打開就是開的 ——「上移」與「移入上一個資料夾」停用帶原因、
+// 「下移」「移出到上一層」可用。只服務截圖與 scripts/tree-view-move-menu-invariant.mjs 的量測,不是給讀者看的範例(story-rules「Technical probe visibility」)。
+export const MoveFromRowMenuOpen: Story = {
+  name: '列選單裡的搬移 — 選單打開',
+  tags: ['test-only'],
+  render: () => <WikiMoveTree openMenuOf="first-week" />,
 }
 
 // @story-history: AllSizes retired per F migration(2026-05-15)— anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import {
@@ -133,16 +134,13 @@ interface SheetContentProps
 // AutoFocus canonical(對齊 Dialog / Material / Polaris)— 見 dialog.tsx handleOpenAutoFocus 註解
 /** @internal DS 預設 open-focus(首個 body 互動元素)。2026-10-01 起 SheetContent 會**組合** consumer 的 onOpenAutoFocus(consumer 先跑、
  *  沒擋預設才走這支),不再被 `{...props}` 整支蓋掉;自訂前置行為(記下開啟者等)後仍可 import 接力呼叫。
- *  選擇器排除 `aria-disabled="true"`:忙碌 / 握著焦點時被停用的 Button 不轉原生 disabled(button.tsx),不該成為開啟時的落點。 */
+ *  比對只住 lib/focus-after-trigger.ts `firstOpenFocusTarget`(Dialog / Popover 同一支):排除停用(含 `aria-disabled="true"`:忙碌 / 握著焦點時被停用的
+ *  Button 不轉原生 disabled)與不在 Tab 路上的(2026-12-04 前自寫選擇器,Select 的表單鏡像輸入框 aria-hidden + tabindex=-1 會被選中,b160 審查 N9)。 */
 export const handleSheetOpenAutoFocus = (e: Event) => {
   e.preventDefault()
   const content = e.currentTarget as HTMLElement
-  const firstBodyTarget = content.querySelector<HTMLElement>(
-    '[data-sheet-body] input:not([disabled]),[data-sheet-body] textarea:not([disabled]),[data-sheet-body] select:not([disabled]),[data-sheet-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])'
-  )
-  const firstFooterButton = content.querySelector<HTMLElement>(
-    '[data-sheet-footer] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])'
-  )
+  const firstBodyTarget = firstOpenFocusTarget(content, '[data-sheet-body]')
+  const firstFooterButton = firstOpenFocusTarget(content, '[data-sheet-footer]', 'button')
   ;(firstBodyTarget ?? firstFooterButton ?? content).focus({ preventScroll: true })
 }
 

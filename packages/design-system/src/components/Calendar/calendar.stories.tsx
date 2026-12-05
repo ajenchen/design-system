@@ -4,31 +4,35 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { CalendarDays, CalendarPlus, ChevronDown, Download, Filter, Layers, Link2, ListTodo, MoreHorizontal, Plus, Settings } from 'lucide-react'
+import { CalendarDays, CalendarPlus, ChevronDown, Download, Filter, Layers, Link2, ListTodo, Plus, Settings } from 'lucide-react'
 import {
   Calendar,
   CalendarAddEventSourceButton,
   CalendarCreateButton,
+  CalendarDateNavigator,
+  CalendarEventSourceItem,
   CalendarNavigation,
   CalendarNextButton,
+  CalendarOverflowMenu,
   CalendarPrevButton,
   CalendarTitle,
   CalendarTodayButton,
+  CalendarToolbarItem,
   CalendarViewSwitch,
   type CalendarEvent,
   type CalendarEventSource,
   type CalendarLabels,
 } from './calendar'
 import { cn } from '@/lib/utils'
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { Popover, PopoverBody, PopoverContent, PopoverFooter, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { Command, CommandGroup, CommandItem, CommandList } from '@/design-system/components/Command/command'
 import { CalendarDemo } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
 import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/AppShell/_demo-helpers'
-import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
+import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { DatePicker, type DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
@@ -422,7 +426,7 @@ export const ManufacturingWeekNumbers: Story = {
     docs: {
       description: {
         story:
-          '`showWeekNumbers`:左側一欄週數,與日期格同一套 —— 週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 格子內距 4 + 24 + 4 + 格線 1;週數怎麼算跟語系(zh-TW 週日起、含 1 月 1 日那一週是第 1 週;en-GB 照 ISO,年底那一週是第 53 週)。週數格不是按鈕、不進 Tab 順序,欄頭「週」可經 `labels.weekNumberHeader` 換字。',
+          '`showWeekNumbers`:左側一欄週數,與日期格同一套 —— 週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 格子內距 4 + 24 + 4 + 格線 1;週數怎麼算跟語系(zh-TW 週日起、含 1 月 1 日那一週是第 1 週;en-GB 照 ISO,年底那一週是第 53 週)。這份排程只有月檢視,週數格不是按鈕、不進 Tab 順序;產品也開了週檢視時,週數是按鈕,點了切到那一週。欄頭「週」可經 `labels.weekNumberHeader` 換字。',
       },
     },
   },
@@ -472,19 +476,30 @@ export const LoadingWhileSwitchingMonth: Story = {
 // 骨架照 AppShell 展示「主側欄佈局」(AcmeSidebar / PageHeader / navLabel 同一份;側欄選中「Calendar」,標頭字 = 選中項的字);
 // `frameWidth` = 放進模擬瀏覽器、畫布寬 = 這個瀏覽器視窗的寬(同 AppShell 展示 FourRegionShell:SidebarProvider 取消 min-h-svh、AppShell 撐滿畫布、
 // Menu 浮層與「新增事件」對話框傳送進畫布)。
-// Main 最小寬 360 = 示範產品的值【AI 推導】:這個產品允許視窗窄到跟別的視窗並排(「窄視窗」那一則的 440),
-// Main 最小寬 + 細列 48 ≤ 440 才不出水平捲軸(app-shell.spec.md「版面規則」§8 消費者指引)。
-const CALENDAR_PAGE_MAIN_MIN_WIDTH = 360
+// Main 最小寬 = 這一頁的行事曆工具列「收完仍放得下」的寬【AI 推導,2026-12-04 cal2;照 app-shell.spec.md「版面規則」§8】:
+// 比這更窄時由 AppShell 處理(Menu 收成細列 / 浮層,再窄整個殼水平捲動),工具列不會被切掉(2026-12-04 前一律 360,
+// 有左欄的那一則在視窗 946 以下「…」跑到畫面外、點不到)。值由實量推(2026-12-05 重量:標題下限 128、左欄小月曆左右 loose、
+// 左欄 標準 253 / 寬鬆 297;視窗 1280、Menu 展開,把 Main 欄寬直接設成 W、逐 1px 往下,找最後一個工具列不帶 data-overflowing 的 W
+// —— 直接量 Main 寬,不經過這裡的常數;兩種密度取較大的):
+// - 有左欄(`columns`):標準 683 放得下、682 帶 data-overflowing;寬鬆 763 放得下、762 帶 → 763(Menu 展開 240 時 = 視窗 1003)。
+// - 沒有左欄:單月 + 「新事件」的工具列 標準 346 / 寬鬆 382(381 帶);不畫「新事件」的(新增入口在頁首)標準 310 / 寬鬆 342 → 382。
+// 「窄視窗」那一則照舊 360(視窗固定 440,細列 48 → Main 392,標準密度放得下;寬鬆密度細列 64 → 376 < 382,見該則)。
+const CALENDAR_PAGE_MAIN_MIN_WIDTH = 382
+const CALENDAR_PAGE_WITH_SIDE_COLUMN_MAIN_MIN_WIDTH = 763
 // `headerActions` = 頁面標頭右邊的頁面操作(例:整個產品共用的「建立」;PageHeader `actions`)。
 // `flush` = 主區裡的月曆貼邊(預設,與傳給 Calendar 的 flush 一致);false = 不貼邊、有框,主區左右下給 loose(calendar.spec.md「外殼」四周距離)。
-function CalendarPage({ frameWidth, headerActions, flush = true, children }: { frameWidth?: number; headerActions?: React.ReactNode; flush?: boolean; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
+// `columns` = 主區裡是「行事曆頁自己的左欄 + 行事曆」並排(貼邊):主區上方不給 tight,由各欄自己給 —— 左欄的分隔線是版面切分的線,
+// 要從頁首底線開始(action-bar.spec.md「分隔線幾何」:版面切分的 divider 兩側零 gap、貼齊版面);右邊行事曆照舊上 tight,
+// 左欄上方對齊工具列中線(calendar-parts.spec.md「導覽小月曆」頂部對齊)。2026-12-04 前左欄也在主區的 tight 裡,直線離頁首底線 12 / 16。
+// `mainMinWidth` = 只有「窄視窗」那一則覆寫(見上方 Main 最小寬)。
+function CalendarPage({ frameWidth, headerActions, flush = true, columns = false, mainMinWidth, children }: { frameWidth?: number; headerActions?: React.ReactNode; flush?: boolean; columns?: boolean; mainMinWidth?: number; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
   const [activeId, setActiveId] = React.useState<string>('calendar')
   const [canvas, setCanvas] = React.useState<HTMLDivElement | null>(null)
   const shell = (
     <SidebarProvider activeId={activeId} onActiveChange={setActiveId} style={frameWidth ? { minHeight: 'auto', height: '100%' } : undefined}>
       <AppShell
         layout="primary-sidebar"
-        mainMinWidth={CALENDAR_PAGE_MAIN_MIN_WIDTH}
+        mainMinWidth={mainMinWidth ?? (columns ? CALENDAR_PAGE_WITH_SIDE_COLUMN_MAIN_MIN_WIDTH : CALENDAR_PAGE_MAIN_MIN_WIDTH)}
         className={frameWidth ? 'h-full' : undefined}
         portalContainer={frameWidth ? canvas : undefined}
         sidebar={<AcmeSidebar />}
@@ -494,7 +509,7 @@ function CalendarPage({ frameWidth, headerActions, flush = true, children }: { f
             不貼邊:月曆有框(bounded),主區左右下給 loose(同檔「四周距離」:元件不帶外距,由容器給)。
             上方兩種都 = tight:頁面標頭(ChromeHeader)底下第一個東西是月曆工具列的按鈕 = layoutSpace.spec.md 規則 2 表 element 那一列 → tight
             (格子區的框在工具列下面,不套第 1 列的 loose)。2026-11-29 前是 loose(產品 canary 回報:同頁表格分頁的搜尋列用 tight,切分頁跳 4 / 8px)。 */}
-        <div className={flush ? 'h-full pt-[var(--layout-space-tight)]' : 'h-full pt-[var(--layout-space-tight)] px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
+        <div className={columns ? 'h-full' : flush ? 'h-full pt-[var(--layout-space-tight)]' : 'h-full pt-[var(--layout-space-tight)] px-[var(--layout-space-loose)] pb-[var(--layout-space-loose)]'}>{children(frameWidth ? canvas : null)}</div>
       </AppShell>
     </SidebarProvider>
   )
@@ -536,8 +551,10 @@ export const NarrowWindow: Story = {
       { id: 'n4', title: '改版上線', start: `${thisMonth}-28`, end: `${thisMonth}-29`, color: 'red', allDay: true },
     ]
     // 視窗 440:細列 48 之後主區 392,月曆欄寬 = 392 ÷ 7 = 56 ≤ 60 → 窄(2026-11-28 實量 56.0);工具列的「2026年7月」仍放得下
+    // Main 最小寬照舊 360(Main 360 + 細列 48 ≤ 440,這個產品允許視窗窄到跟別的視窗並排、不出水平捲軸;app-shell.spec.md §8 消費者指引)。
+    // 寬鬆密度細列 64 → Main 376,比工具列收完的 382 窄 6,工具列帶 data-overflowing(2026-12-04 cal2 停下點,交協調者;2026-12-05 標題下限 128 後實量仍帶)
     return (
-      <CalendarPage frameWidth={440}>
+      <CalendarPage frameWidth={440} mainMinWidth={360}>
         {(portalContainer) => (
           <CalendarDemo flush defaultReferenceDate={now} today={now} events={events} locale={LOCALE} portalContainer={portalContainer} />
         )}
@@ -654,10 +671,23 @@ const projectTaskEvents: CalendarEvent[] = [
   { id: 'pt6', title: 'v2.0 上線', start: `${thisMonth}-28`, end: `${thisMonth}-29`, color: 'red', allDay: true, metadata: { assignee: '我' } },
 ]
 
-/** 專案任務的行事曆分頁(module 層元件,story-rules.md「元件一律定義在 module 層」):篩選是產品自己的資料操作,放在工具列右邊 */
-function ProjectTasksCalendar() {
+/**
+ * 專案任務的行事曆分頁(module 層元件,story-rules.md「元件一律定義在 module 層」):篩選是產品自己的資料操作,放在標題右邊。
+ * 窄寬時誰先收由產品定(2026-12-05 第 12 項;calendar-parts.spec.md「工具列」收合那條):
+ * - 篩選包 `CalendarToolbarItem`,`priority` 給得比「新增任務」(`CalendarCreateButton` 預設 1)小 → 先收;收起後在「…」裡是同一份選項的子選單。
+ * - 「…」用 `CalendarOverflowMenu`:匯出、行事曆設定固定放在裡面(常駐),收起的篩選與「新增任務」接在後面 —— 一列只有一顆「…」
+ *  (2026-12-05 前產品得自己畫「更多」、明示 hideCreate 把新增放進去,否則窄寬時兩顆;BL-244)。
+ * `filterPriority`:只給 test-only「改 priority 的量測頁」換順序用(閘 scripts/calendar-toolbar-parts-invariant.mjs PR1),讀者看的那一則用預設 0。
+ */
+function ProjectTasksCalendar({ filterPriority = 0 }: { filterPriority?: number }) {
   const [mineOnly, setMineOnly] = React.useState(false)
   const events = mineOnly ? projectTaskEvents.filter((event) => event.metadata?.assignee === '我') : projectTaskEvents
+  // 工具列上的篩選選單與收進「…」後的子選單放同一份選項
+  const mineOnlyOption = (
+    <DropdownMenuCheckboxItem checked={mineOnly} onCheckedChange={(checked) => setMineOnly(checked === true)}>
+      只看指派給我的
+    </DropdownMenuCheckboxItem>
+  )
   return (
     <CalendarDemo
       defaultReferenceDate={now}
@@ -665,6 +695,8 @@ function ProjectTasksCalendar() {
       events={events}
       locale={LOCALE}
       noun="任務"
+      createLabel="新增任務"
+      views={['month', 'week']}
       toolbar={
         <>
           <CalendarNavigation>
@@ -674,27 +706,29 @@ function ProjectTasksCalendar() {
           </CalendarNavigation>
           <CalendarTitle />
           {/* 可配置的資料操作:text + pressed(套用了就維持按下的樣子;action-bar.spec.md「可配置資料操作」),同 DataTable 工具列的篩選鈕 */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={mineOnly} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuCheckboxItem checked={mineOnly} onCheckedChange={(checked) => setMineOnly(checked === true)}>
-                只看指派給我的
-              </DropdownMenuCheckboxItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <CalendarToolbarItem
+            priority={filterPriority}
+            menuItem={
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger startIcon={Filter}>篩選</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>{mineOnlyOption}</DropdownMenuSubContent>
+              </DropdownMenuSub>
+            }
+          >
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={mineOnly} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">{mineOnlyOption}</DropdownMenuContent>
+            </DropdownMenu>
+          </CalendarToolbarItem>
+          <CalendarViewSwitch />
           <CalendarCreateButton />
-          {/* 全域溢出放在最右(action-bar.spec.md「溢出選單」末端溢出) */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="text" size="sm" iconOnly startIcon={MoreHorizontal} aria-label="更多" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem startIcon={Download} onSelect={() => toast({ variant: 'success', title: '已匯出 Orion 專案.ics' })}>匯出成 .ics</DropdownMenuItem>
-              <DropdownMenuItem startIcon={Settings} onSelect={() => toast({ title: '已開啟行事曆設定' })}>行事曆設定</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* 末端溢出放在最右(action-bar.spec.md 第六節「末端溢出」;圖示與讀屏名稱由行事曆給) */}
+          <CalendarOverflowMenu>
+            <DropdownMenuItem startIcon={Download} onSelect={() => toast({ variant: 'success', title: '已匯出 Orion 專案.ics' })}>匯出成 .ics</DropdownMenuItem>
+            <DropdownMenuItem startIcon={Settings} onSelect={() => toast({ title: '已開啟行事曆設定' })}>行事曆設定</DropdownMenuItem>
+          </CalendarOverflowMenu>
         </>
       }
     />
@@ -710,7 +744,7 @@ export const ProductComposedToolbar: Story = {
     docs: {
       description: {
         story:
-          '專案的任務行事曆分頁,工具列跟表格一樣由產品自己組:左邊照預設放上一段、今天、下一段與期間標題,右邊多了產品自己的「篩選」(只看指派給我的;套用了按鈕維持按下的樣子)與最右邊的「更多」(匯出、行事曆設定),「新事件」照舊是 DS 那一顆。容器、按鈕間距、對齊格子區兩緣照舊由行事曆給,產品只決定放哪些零件。產品沒有自己組工具列時,就是其他範例的預設排法。',
+          '專案的任務行事曆分頁,工具列跟表格一樣由產品自己組:左邊照預設放上一段、今天、下一段與期間標題,右邊是產品自己的「篩選」(只看指派給我的;套用了按鈕維持按下的樣子)、月 / 週切換、「新增任務」,最右邊的「…」固定放著匯出與行事曆設定。視窗變窄時照產品定的先後收:標題先縮,月 / 週切換換成下拉鈕,再來篩選收進「…」(在「…」裡變成同一份選項的子選單),最後才收「新增任務」(收進「…」仍寫著字)。一列只有一顆「…」,收起的項目接在固定項目後面。點日子新增照舊。容器、按鈕間距、對齊格子區兩緣照舊由行事曆給,產品只決定放哪些零件、誰先收。產品沒有自己組工具列時,就是其他範例的預設排法。',
       },
     },
   },
@@ -719,11 +753,27 @@ export const ProductComposedToolbar: Story = {
       <ProjectTasksCalendar />
     </div>
   ),
-  // 打開「篩選」選單(畫面截圖看得到產品自己加的那一顆按下去是什麼;M15 浮層要截得到)
+  // 先開「篩選」再開「…」(M15 浮層要截得到):截圖停在「…」打開 —— 看得到產品固定放在裡面的匯出與行事曆設定
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '篩選' }))
     await expect(await within(document.body).findByRole('menuitemcheckbox', { name: '只看指派給我的' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(within(canvasElement).getByRole('button', { name: '更多操作' }))
+    await expect(await within(document.body).findByRole('menuitem', { name: '匯出成 .ics' })).toBeInTheDocument()
   },
+}
+
+// ── 量測夾具(test-only,不進文件頁):同一則工具列,篩選的 priority 換成 2(比「新增任務」的 1 大)──
+// 窄寬時「新增任務」先收、篩選後收:收的先後跟著產品給的數字變(scripts/calendar-toolbar-parts-invariant.mjs PR1 對照上面那一則);
+// 只服務量測(story-rules.md「Technical probe visibility」)。
+export const ProductComposedToolbarPriorityProbe: Story = {
+  name: '量測夾具:工具列由產品自己組(篩選比新增晚收)',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <ProjectTasksCalendar filterPriority={2} />
+    </div>
+  ),
 }
 
 // 工作區的行事曆 app:會議、專案任務、公司活動三個來源匯在一起(Google 日曆 / Notion Calendar 類)
@@ -907,45 +957,28 @@ function WorkspaceSourcesCalendar() {
             <CalendarNextButton />
           </CalendarNavigation>
           <CalendarTitle />
-          <Popover open={sourcesOpen} onOpenChange={setSourcesOpen}>
-            <PopoverTrigger asChild>
-              {/* 帶字的來源選單觸發鈕:tertiary(Button 預設)、不帶 pressed(哪些來源被藏起來,看選單裡的勾就知道)——
-                  AI 建議、user 2026-12-02 採納「按鈕問題照你建議」(BL-191 / BL-198)。工具列帶字下拉鈕的通用規則待 BL-191 */}
-              <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
-            </PopoverTrigger>
-            {/* 長得像選單:沒有標題列(浮層以 aria-label 取名,popover.spec.md「A11y 預設」naked popover)、跟內容寬但至少 240
-                = SelectMenu 的預設下限(../SelectMenu/select-menu.spec.md「視覺 vs 語意」;user 2026-12-02「行事曆來源的選單，不要有 header 吧？
-                直接用像是 select menu 那種 ssot,且最小寬度大概 240px左右看怎樣合適」) */}
-            <PopoverContent align="end" width="hug" minWidth={240} aria-label="來源">
-              {/* 浮層的 body 是一份可選清單 → 走選單列(overlay-surface.spec.md「浮層的 body 是一份可選清單」;CommandItem 的每一列與 SelectMenu 的選項同一套,command.tsx CommandItem),
-                  勾選指示染成來源色(CommandItem `checkboxColor`,勾選框同時是顏色圖例);浮層清單不放列尾「⋯」—— 選項裡不能再有按鈕,
-                  改名 / 改色 / 移除放常駐側欄的 CalendarEventSourceItem 或產品自己的管理頁(calendar-parts.spec.md「來源」) */}
-              <PopoverBody className="!px-0">
-                <Command label="我的行事曆" gutter="surface">
-                  <CommandList>
-                    <CommandGroup>
-                      {sources.map((source) => (
-                        <CommandItem
-                          key={source.id}
-                          value={source.name}
-                          checkbox
-                          checkboxColor={source.color}
-                          checked={visibility[source.id] !== false}
-                          onSelect={() => setVisibility((prev) => ({ ...prev, [source.id]: prev[source.id] === false }))}
-                        >
-                          {source.name}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverBody>
-              <PopoverFooter className="justify-start">
-                {/* 開「新增來源」對話框(先選種類,再選要加進來的那一本或貼網址);開對話框前先收起選單 */}
-                <CalendarAddEventSourceButton onClick={() => { setSourcesOpen(false); setAddKey((k) => k + 1); setAddOpen(true) }} />
-              </PopoverFooter>
-            </PopoverContent>
-          </Popover>
+          {/* 按鈕觸發、勾了就生效、底部要放「新增來源」→ SelectMenu 型清單(popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」;BL-213,
+              2026-12-03 前是 Popover + Command 手工拼)。沒有標題列(觸發鈕的字已說清楚、只有一組,同段「文意可見」;user 2026-12-02「行事曆來源的選單，
+              不要有 header 吧？直接用像是 select menu 那種 ssot,且最小寬度大概 240px左右看怎樣合適」)、寬度下限 = SelectMenu 預設 max(觸發鈕寬, 15rem)。
+              每一列的勾選框染成來源色(選項 `checkboxColor`,勾選框同時是顏色圖例);顯示 / 隱藏來源不是「挑一批」→ 不放全選;清單不放列尾「⋯」——
+              改名 / 改色 / 移除放常駐側欄的 CalendarEventSourceItem 或產品自己的管理頁(calendar-parts.spec.md「來源」) */}
+          <SelectMenu
+            multiple
+            showSelectAll={false}
+            align="end"
+            aria-label="來源"
+            open={sourcesOpen}
+            onOpenChange={setSourcesOpen}
+            options={sources.map((source) => ({ value: source.id, label: source.name, checkboxColor: source.color }))}
+            value={sources.filter((source) => visibility[source.id] !== false).map((source) => source.id)}
+            onValueChange={(next) => setVisibility(Object.fromEntries(sources.map((source) => [source.id, (next as string[]).includes(source.id)])))}
+            // 開「新增來源」對話框(先選種類,再選要加進來的那一本或貼網址);開對話框前先收起選單
+            footer={<CalendarAddEventSourceButton onClick={() => { setSourcesOpen(false); setAddKey((k) => k + 1); setAddOpen(true) }} />}
+          >
+            {/* 帶字的來源選單觸發鈕:tertiary(Button 預設)、不帶 pressed(哪些來源被藏起來,看選單裡的勾就知道)——
+                AI 建議、user 2026-12-02 採納「按鈕問題照你建議」(BL-191 / BL-198)。工具列帶字下拉鈕的通用規則見 action-bar.spec.md(BL-191) */}
+            <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
+          </SelectMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="primary" size="sm" startIcon={Plus} endIcon={ChevronDown}>新增</Button>
@@ -984,6 +1017,98 @@ export const WorkspaceEventSources: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: '來源' }))
     await expect(await within(document.body).findByRole('option', { name: '公司活動' })).toBeInTheDocument()
+  },
+}
+
+/**
+ * 行事曆頁自己的左欄(module 層元件):導覽小月曆在上、來源清單在下(BL-182;calendar-parts.spec.md「導覽小月曆」「來源」)。
+ * 左欄寫法照 sidebar.spec.md「路徑 A」的程式給法(寬至少 Sidebar 預設寬、由小月曆撐開;不是子頁選單,外層是一般容器、不套 nav;與內容之間的線由這一欄畫;Provider 只給分組標題要的 context)。
+ * 小月曆與主行事曆讀寫同一份基準日:點小月曆某天 → 主行事曆換到含那天的期間;主行事曆按 ‹ › / 今天 → 小月曆跟著換月。
+ */
+// 左欄上方內距 = 工具列中線 − 小月曆年月列中線(calendar-parts.spec.md「導覽小月曆」頂部對齊;D15 乙,user 2026-12-04「其他題目沒問題」):
+// 工具列中線 = 頁首底下 tight + sm 控件高 / 2(calendar.spec.md「外殼」四周距離、「工具列」一列 sm);
+// 年月列中線 = 小月曆上方內距(DateGrid 每張月曆的上下讀 `--field-px`;左右才讀 `--item-px`,小月曆在左欄換成 loose)+ 年月列高 h-field-xs / 2。
+// 標準密度 12 + 14 − 12 − 12 = 2、寬鬆密度 16 + 16 − 12 − 12 = 8;全用 token 寫,密度切換自動跟、不寫死數字。
+const SIDE_COLUMN_TOP_INSET = 'pt-[calc(var(--layout-space-tight)_+_var(--field-height-sm)_/_2_-_var(--field-px)_-_var(--field-height-xs)_/_2)]'
+
+function SidebarNavigatorCalendar() {
+  const [referenceDate, setReferenceDate] = React.useState(now)
+  const [visibility, setVisibility] = React.useState<Record<string, boolean>>({})
+  return (
+    <div className="flex h-full min-h-0">
+      {/* 欄寬至少 Sidebar 寬、由小月曆撐開(自然寬標準 252 / 寬鬆 296,左右內距 loose、格子固定不縮;calendar-parts.spec.md「導覽小月曆」放哪、多寬)。
+          分隔線從頁首底線開始(主區上方不給內距,見 CalendarPage `columns`);上方內距讓小月曆的年月列與右邊工具列同一條中線 */}
+      <div data-calendar-side-column="" className={`flex min-w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider ${SIDE_COLUMN_TOP_INSET}`}>
+        {/* 語系、今天與主行事曆傳同一份(calendar-parts.spec.md「導覽小月曆」語系那列) */}
+        <CalendarDateNavigator referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} today={now} locale={LOCALE} />
+        {/* 來源清單不撐寬左欄(w-0 min-w-full:不算進欄的內容寬、再撐滿欄寬),名稱過長照列的規則截斷 */}
+        <SidebarProvider className="min-h-0 w-0 min-w-full flex-col">
+          <SidebarGroup>
+            <SidebarGroupLabel>我的行事曆</SidebarGroupLabel>
+            {/* 一組來源 = role="group" + 名稱(CalendarEventSourceItem 說明);列自帶左右內距,這一層不再給 */}
+            <SidebarGroupContent role="group" aria-label="我的行事曆">
+              {WORKSPACE_SOURCES.map((source) => (
+                <CalendarEventSourceItem
+                  key={source.id}
+                  source={source}
+                  visible={visibility[source.id] !== false}
+                  onVisibleChange={(visible) => setVisibility((prev) => ({ ...prev, [source.id]: visible }))}
+                />
+              ))}
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarProvider>
+      </div>
+      {/* 右邊行事曆:頁首底下第一個東西是工具列的按鈕 → 上方 tight(calendar.spec.md「外殼」四周距離;原本由主區給,這一則改由這一欄自己給) */}
+      <div className="min-w-0 flex-1 pt-[var(--layout-space-tight)]">
+        <CalendarDemo
+          flush
+          referenceDate={referenceDate}
+          onReferenceDateChange={setReferenceDate}
+          today={now}
+          events={workspaceSourceEvents}
+          locale={LOCALE}
+          views={ALL_VIEWS}
+          eventSources={WORKSPACE_SOURCES}
+          eventSourceVisibility={visibility}
+          categories={WORKSPACE_CATEGORIES}
+          productDetailFor={(event) => event.eventSourceId === 'tasks'}
+        />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 側欄:導覽小月曆與來源 — 行事曆頁在主區自己開一條左欄(Google 日曆 / Outlook 網頁版的左側同順序)
+ */
+export const SidebarDateNavigatorAndSources: Story = {
+  name: '側欄:導覽小月曆與來源',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '工作區的行事曆頁,主區左邊是行事曆自己的一欄:上面是導覽用的小月曆,下面是「我的行事曆」來源清單。點小月曆的某一天,右邊的行事曆換到含那一天的期間,檢視不變(在週檢視點 7 月 28 日,就換到那一週);小月曆只標主行事曆目前的那一天。按右邊的「‹ ›」或「今天」換到別的月,小月曆也跟著換月;小月曆自己的 ‹ › 只翻小月曆,不動右邊。小月曆就是日期選擇器選單裡的那一張:格子、今天的短線、鍵盤(方向鍵移動、Enter 選這一天)都一樣。來源清單的勾選框染成來源的顏色,取消勾選就藏起那個來源的事件。',
+      },
+    },
+  },
+  render: () => (
+    <CalendarPage columns>
+      {() => <SidebarNavigatorCalendar />}
+    </CalendarPage>
+  ),
+}
+
+// ── 量測夾具(test-only,不進文件頁):「新增來源」對話框第一步開著(BL-205;M15)──
+// 「多個來源」範例裡的對話框只由選單最後的「新增來源」點開,CI 的 a11y 掃描(verify-browser-a11y,含 test-only)與視覺稽核
+// 看不到它;這一則直接把第一步(選種類)開著。只服務自動掃描(story-rules.md「Technical probe visibility」)。
+export const AddEventSourceDialogOpenProbe: Story = {
+  name: '量測夾具:新增來源對話框(第一步開著)',
+  tags: ['test-only'],
+  render: () => <AddEventSourceDialog open onOpenChange={() => {}} sources={WORKSPACE_SOURCES} onAdd={() => {}} />,
+  play: async () => {
+    await expect(await within(document.body).findByRole('dialog', { name: '新增來源' })).toBeInTheDocument()
+    await expect(within(document.body).getByRole('option', { name: /訂閱網址/ })).toBeInTheDocument()
   },
 }
 
@@ -1454,7 +1579,10 @@ const ENGLISH_LABELS: CalendarLabels = {
   allDay: 'All day',
   allDayCell: (fullDate, count) => `${fullDate}, all day, ${count} ${count === 1 ? 'event' : 'events'}`,
   goToDay: (fullDate) => `${fullDate}, open day view`,
+  goToWeek: (week) => `Week ${week}, open week view`,
   agendaEmpty: 'No events',
+  viewSwitchMenu: (viewName) => `${viewName}, View`,
+  toolbarMore: 'More actions',
 }
 const ENGLISH_EVENTS: CalendarEvent[] = [
   { id: 'en1', title: 'Design review', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },

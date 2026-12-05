@@ -94,7 +94,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 內常數為 swell/s
   | 形態 | 長相與行為 |
   |---|---|
   | **並排** | flex 兄弟,佔版面、自然把 Main 推窄;可拖,上限 = AppShell 給的可拉上限;不抑制任何東西 |
-  | **浮層** | `absolute` 貼右、上下貼齊;寬 = 寬度紀錄夾在「版面規則」§9 的範圍(最小 ~ min(最大, 版面寬 − 48)),**左側至少留 `--layout-space-viewport-inset`(48px)**;底色 `--surface-raised` + 陰影 `--elevation-200`(遮蓋型浮層必不透明,與 Sheet 同一組);底下鋪並存遮罩(`CoexistenceMask`,z-30、`--overlay`,**點擊關閉面板**;2026-09-17 裁示,取代 2026-09-16 的「點了不關」);**渲染拖曳把手**(2026-10-14 前「寬 = 容器 − 48、不渲染把手」已退場) |
+  | **浮層** | `absolute` 貼右、上下貼齊;寬 = 寬度紀錄夾在「版面規則」§9 的範圍(最小 ~ min(最大, 版面寬 − 48)),**左側至少留 `--layout-space-viewport-inset`(48px)**;底色 `--surface-raised` + 陰影 `--elevation-200`(遮蓋型浮層必不透明,與 Sheet 同一組);底下鋪遮罩(與並存 Dialog 同一支 `CoexistenceMask`,`z-[42]`、`--overlay`,**蓋住面板以外的一切,含並存 modal 與 App Bar**;**點擊關閉面板**;2026-09-17 裁示,取代 2026-09-16 的「點了不關」;層級見下方「遮罩」);**渲染拖曳把手**(2026-10-14 前「寬 = 容器 − 48、不渲染把手」已退場) |
 
   2026-10-14 前的「容器 ≥ 960 才並排、上限 `min(640, ⌊容器 × 3/8⌋)`、面板 ≤ 舞台 3/5、≤ 視窗 50%」整套被 user 2026-10-14 規格取代(`../AppShell/app-shell.spec.md`「版面規則」§12);當時的原話留在 v14 來源總帳:2026-09-07「50% 基準由視窗改舞台」、2026-09-09「我覺得 960px 作為 agent 蓋板的斷點應該可以」。匯出常數 `AGENT_PANEL_SIDE_BY_SIDE_MIN_CONTAINER` 隨之退場。
   **不在 AppShell 裡單獨使用時**:AgentPanel 只算自己 —— 用同一支 `../AppShell/layout-model.ts`(`computeStandaloneAgentLayout`)、只排 AI agent 這一區(放得下就並排、放不下變浮層,沒有固定門檻);AI 建議,在 user 以 D:10 核准的 D:30 清單(新增項 N14)。宿主那一側的最小寬由 `hostMinWidth` 傳入(省略 = 0 = 只要放得下面板自己的最小寬就並排;工程決定);在 AppShell 裡不用這個 prop。
@@ -102,8 +102,8 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 內常數為 swell/s
   浮層時抑制的是**宿主**(共用 `lib/overlay-coexistence.ts` 的 `inertOutside`:保留節點以外設 `inert`、頁面上不屬於任何控件的播報區 `[aria-live]`(Toast 區、DS 播報)照常保留,body portal 的浮層也被抑制;2026-10-07 前用 `aria-hidden` 套件的 `suppressOthers`,與 Radix 共用一份計數而在兩個對話框同時關閉時留下 `inert`,見該檔說明);宿主之外仍要可用的節點
   (瀏覽器 chrome:網址列、上一頁 / 下一頁、重新整理)由消費端以 `persistentElements` 傳入,與 Dialog 同一份契約
   (2026-09-09 user 抓到範例變成滿版時上方模擬的網址列完全點不了 —— 模擬瀏覽器的工具列不是宿主)。並排態不抑制任何東西。
-  **疊在浮層上面的不是宿主**(AI 推導,2026-10-14 審查抓到):變成浮層那一刻**已經開著**、層級比面板高的層(一般確認框、AppShell 的 Menu 浮層 —— `../../tokens/elevation/elevation.spec.md`「疊放順序」第 6 列 `z-50` > 第 5 列 `z-[45]`)也留在保留集合裡,照樣可點、可聚焦;
-  並存 modal(第 4 列 `z-40`)照舊在面板底下、被抑制。判定 = `agent-panel.tsx` `openLayersAbove`(開著的 `role="dialog"` / `alertdialog`、不在面板裡、在整頁疊放脈絡的層級高於面板);
+  **疊在浮層上面的不是宿主**(AI 推導,2026-10-14 審查抓到):變成浮層那一刻**已經開著**、層級比面板高的層(一般確認框、AppShell 的 Menu 浮層 —— `../../tokens/elevation/elevation.spec.md`「疊放順序」第 7 列 `z-50` > 第 6 列 `z-[45]`)也留在保留集合裡,照樣可點、可聚焦;
+  並存 modal(第 4 列 `z-40`)照舊在面板與它的遮罩(第 5 列 `z-[42]`)底下、被抑制。判定 = `agent-panel.tsx` `openLayersAbove`(開著的 `role="dialog"` / `alertdialog`、不在面板裡、在整頁疊放脈絡的層級高於面板);
   遮罩挖洞仍只看面板 + 遮罩 + `persistentElements`(上面那些層本來就畫在遮罩上方)。之後才開的層(例:面板裡開的改名對話框)本來就不在抑制範圍裡(`inertOutside` 只盤點開始那一刻)。
 
   「留一道邊 + 遮罩」是 2026-09-16 user 裁示(逐字見 v14「來源總帳(2026-09-16)」):「讓 agent panel 最左邊與視窗左邊維持一定的邊距(該邊距應該同滿版
@@ -115,21 +115,27 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 內常數為 swell/s
     保留才看得出演變)。改動理由與 DS 既有語言一致 —— `../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」、
     「洞外點下去是外部點擊 → 關閉(modal 語意)」,先前的「點了不關」反而是那條線上的例外。
     **並存 modal 時只關面板、modal 留著**(2026-09-17 user 在 a / b 兩案中選 a):遮罩在面板的保留集合裡,並存 modal 的
-    外部點擊守衛看到目標**按下當時**落在保留區子樹內就不關(遮罩與入口鈕點了就卸載,觸控在 click 時才判 —— 守衛用按下當時的傳遞路徑,`../Dialog/dialog.spec.md`「框外事件的守衛」),所以並存邏輯一行未動;面板收掉後 modal 自然完整露出。**在 AppShell 裡**:AppShell 把整個 `agent` 槽位(AgentPanelDock:面板、遮罩、入口鈕)包成並存 modal 的常駐節點,與並存定位框一起由 `useAppShell().coexistence` 交出(`../AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」)。
+    外部點擊守衛看到目標**按下當時**落在保留區子樹內就不關(遮罩與入口鈕點了就卸載,觸控在 click 時才判 —— 守衛用按下當時的傳遞路徑,`../Dialog/dialog.spec.md`「框外事件的守衛」),所以並存邏輯一行未動;面板收掉後 modal 自然完整露出。**遮罩分兩段時(宿主那段 portal 出去蓋 App Bar)同一條**:保留遮罩就連宿主那段一起保留,滑鼠與觸控點 App Bar 上的遮罩都只關面板(`lib/overlay-coexistence.ts` `withMaskHostSegments` / `logicalPath`;2026-12-03 BL-218 前那段不在保留區,點了關掉的是 modal;閘 `scripts/dialog-coexistence-invariant.mjs` AS9)。**在 AppShell 裡**:AppShell 把整個 `agent` 槽位(AgentPanelDock:面板、遮罩、入口鈕)包成並存 modal 的常駐節點,與並存定位框一起由 `useAppShell().coexistence` 交出(`../AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」)。
     **API**:`AgentPanel` 新增 `onClose`(命名依據 `ds-canonical/references/props-naming.md`「關閉 overlay session」,
     與 Dialog / Sheet / Popover 同名同義);面板不自己關 `open`,只發通知(同 `onModeChange` 的分工)。
     `onClose` **必填**(2026-09-18 修正):第一版寫成可選、理由是「向後相容」,結果沒傳的那些照舊點了不關,
     而全庫最像產品的那則範例(URL 註冊表示意)剛好沒傳 —— user 在預覽站上點遮罩「根本沒有任何反應」。
     面板自己關不了(`open` 住在 `AgentPanelDock`)= 沒有內建 fallback,依 §2「固定 anatomy 恆渲染」與
     M23(f)「無內建行為的 callback 一律必填 prop(型別層擋)」必為必填。鍵盤路徑:浮層時 Esc 也關閉面板(2026-10-14,見「Esc 與關閉語意」)。
-  - **遮罩** = `lib/overlay-coexistence.ts` 的 `CoexistenceMask`,與並存 Dialog 同一層 `z-30`、同一顆 `--overlay`、同樣替 `persistentElements` 挖洞
-    (浮層 `z-[45]`、遮罩 `z-30`;整張表 → `../../tokens/elevation/elevation.spec.md`「疊放順序」);它是面板根節點的**兄弟**,
+  - **遮罩** = `lib/overlay-coexistence.ts` 的 `CoexistenceMask`,與並存 Dialog 同一支元件、同一顆 `--overlay`、同樣替 `persistentElements` 挖洞;
+    **層級自成一列 `z-[42]`**:在並存 modal(`z-40`)之上、面板(`z-[45]`)之下,**蓋住面板以外的一切 —— 含並存 modal 與 AppShell 外的 App Bar**
+    (整張表 → `../../tokens/elevation/elevation.spec.md`「疊放順序」第 5 列)。出處:user 2026-09-16「且此時該 agent panel 底下會有滿版的遮罩」(上方);
+    2026-12-03 user 對「AI agent 變成浮層時,它的遮罩要不要連並存 modal 也一起蓋住?」(建議案 = 蓋住,點遮罩仍只關面板、modal 留著,並排不變)
+    答「照你建議，目前應該只有螢幕太小的情況會收到影響，對嗎？」(BL-218;只在 AI agent 放不下、變浮層而且開著並存 modal 時畫面不同)。
+    **2026-12-03 前**遮罩與並存 Dialog 同一層 `z-30`,並存 modal 亮著疊在它上面、露在浮層左側卻不能用(點下去落到底下的遮罩 → 只關面板);
+    那一格是 2026-09-16 依層級表提的「z-30 才不會壓過並存 modal z-40」(v14 來源總帳),被 2026-12-03 的決定取代(M36:舊說法留在 v14,不刪)。
+    它是面板根節點的**兄弟**(面板 `z-[45]` 自成疊放脈絡,遮罩放進去就只在面板裡比),
     **接住**留白處的指標:**點它會關閉面板**(2026-09-17 裁示,見上方「形態」表),但不會穿到底下去關掉並存的 modal 或碰到宿主
     (2026-09-16 user 第二次回報:第一版遮罩 `pointer-events:none`,點擊穿過去打到 modal 的外部點擊偵測、把 modal 關掉;修法 = 遮罩在面板的保留集合裡、
     modal 的外部點擊守衛把常駐殼子樹裡的目標視為不關,Dialog 遮罩算洞時「遮罩不是洞」);面板的關閉有四條路(× / 入口鈕 / 浮層時點遮罩 / 浮層時 Esc,見「Esc 與關閉語意」);
   - **範圍** = 在 AppShell 裡:**並存的宿主**(`../AppShell/app-shell.spec.md`「API skeleton」`coexistence.maskContainer`,與並存 Dialog / FileViewer 同一份值,不另開參數)—— 平台 App Bar 在 AppShell 外(左側)時一起蓋住、點它同樣關閉面板;遮罩分兩段(AppShell 根節點那段 + 宿主其餘部分那段,`lib/overlay-coexistence.ts` `CoexistenceMask` `maskContainer`),兩段都在面板的保留集合裡。單獨使用(不在 AppShell 裡)只蓋宿主。2026-12-01 前只蓋 AppShell 根節點,App Bar 被設 inert 卻沒被蓋,看起來能點其實點不了(BL-100,下游 workspace 回報;閘 `scripts/dialog-coexistence-invariant.mjs` AS6)。
   - **淡入** = 與面板同相的 `--motion-duration-surface`(見「動畫總表」),偏好減少動態時不淡入。
-  「像 Sheet」只到外觀:面板**不是** Sheet、也不用 `SheetOverlay`(Sheet 遮罩是 z-50,會壓過並存 modal;且面板永不進 Radix 的 DismissableLayer 疊,見負向鐵律)。
+  「像 Sheet」只到外觀:面板**不是** Sheet、也不用 `SheetOverlay`(Sheet 遮罩是 `z-50`,跟一般 modal 同層 —— 層級表第 7 列,AI agent 浮層與它的遮罩在第 5、6 列,疊在它上面的一般確認框要照樣能操作;且面板永不進 Radix 的 DismissableLayer 疊,見負向鐵律)。
   世界級對照:各家**預設**都是點遮罩即關 —— Material Components Web dialog 的 `scrimClickAction` 預設 `close`
   (<https://github.com/material-components/material-components-web/blob/master/packages/mdc-dialog/README.md>)、
   Ant Design Drawer 的 `maskClosable` 預設 `true`(<https://github.com/ant-design/ant-design/blob/master/components/drawer/index.en-US.md>)、
@@ -263,6 +269,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 內常數為 swell/s
 - 高 24;代理**最後一則**常駐(由 AgentConversation 判定,在流內佔位);其他訊息懸停 / 鍵盤聚焦(`has-[:focus-visible]`,滑鼠點過不常駐)時**瞬間出現**(滑過造成的變化一律不做過渡,`tokens/motion/motion.spec.md`;hover 底色瞬間 = user 2026-09-10「第三題改成全部瞬間」,延伸到所有滑過造成的變化 = 2026-09-26 待辦總帳 L9 那一題 user 答「確定這樣才是一致設計語言就做」),
   絕對定位於輪距內、不推擠版面。
 - `[複製][ButtonDivider][讚][倒讚]`=Button text xs + Tooltip;各鈕 aria-label。
+- **個別停用(2026-12-04,BL-185;下游回報「讚 / 倒讚 … 不能單獨停用或加提示」)**:`actionStates={{ like: { disabled, disabledReason } }}`(鍵 `copy` / `like` / `dislike`,欄位照 Button)。給原因 = Tab 停得到、按了不做事、Tooltip 名稱一行 + 原因一行、讀屏念原因;沒原因照舊原生停用。鈕照舊恆渲染(固定 anatomy)。規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」。附件 chip 同一套:`AgentAttachment.disabled` / `disabledReason`(例:檔案已被刪除)。
 - **文案可換語系(2026-11-26,產品 canary 回報 C19)**:三顆鈕的名稱(iconOnly 的提示也由它產生)接 DS i18n opt-in —— key 為 `agent-panel.copy` / `agent-panel.like` / `agent-panel.dislike`,沒包 `I18nProvider` 或沒給這三個 key 時照舊顯示「複製 / 讚 / 倒讚」(`../../lib/i18n/README.md`「Fallback chain」)。面板其他字串(標題列、歷史浮層、改名 / 刪除對話框、輸入盒、附件 chip、寬度把手、入口鈕)2026-12-01 起同樣經 I18nProvider `agent-panel.<鍵>` 換(BL-087;入口鈕 `labels` 的鍵加前綴 `fab`,同決策卡 `decision*`;鍵清單 `../../lib/i18n/README.md`)。範例:`agent-panel.stories.tsx`「英文介面的訊息工具列」。
 
 ### 7. AgentPromptInput(複合輸入盒)
@@ -444,7 +451,7 @@ window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 
 - ❌ 讓 AgentPanel 進入 Radix 的 DismissableLayer 疊(見上節負向鐵律;機械閘
   `scripts/agent-panel-dismissable-layer-invariant.mjs`)。
 - ❌ 並排時用 Esc 關閉面板本身(並排是常駐 app UI;只有浮層時 Esc 才關,見「Esc 與關閉語意」)。
-- ❌ 用 Sheet / SheetContent 承載浮層(進 DismissableLayer 疊、遮罩 z-50 壓過並存 modal)。
+- ❌ 用 Sheet / SheetContent 承載浮層(進 DismissableLayer 疊;遮罩 `z-50` 跟一般 modal 同層,不在層級表第 5 列)。
 - ❌ 手刻 `bg-overlay` 遮罩(浮層遮罩 = 與並存 Dialog 同一支 `CoexistenceMask`;機械閘 `scripts/app-shell-layout-invariant.mjs`)。
 - ❌ 把 `onClose` 寫成可選、或以「有沒有傳 `onClose`」決定遮罩點了關不關(2026-09-18:這樣寫過一次,沒傳的範例就靜靜地點了不關;
   機械閘 `scripts/agent-panel-fixed-anatomy-invariant.mjs`)。
@@ -481,6 +488,7 @@ window 結構上一定早於它)。「這一下 Esc 該不該關浮層」全 DS 
 - `agent-panel-fab.spec.md`
 - `agent-panel-logo.spec.md`
 - `app-shell.spec.md`
+- `data-table.spec.md`
 - `empty.spec.md`
 - `layoutSpace.spec.md`
 - `motion.spec.md`

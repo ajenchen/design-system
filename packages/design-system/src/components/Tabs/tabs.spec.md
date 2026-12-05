@@ -102,9 +102,9 @@ TabsContent ← 對應被選中的 trigger
 
   **可視 viewport 契約(2026-08-02 regression fix)**:實際 viewport = overlay 與 trigger 所有 overflow-clipping ancestors 的交集。trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內，否則會侵入 label/suffix 並破壞 canonical 8px content→action gap。consumer `style` 可合併其他 key，但不可覆寫該 padding reservation。
 
-  **指標在 inlineAction 上時(巢狀 hover,2026-09-25)**:tab **保留**自己的 hover 字色(`foreground`),action **再亮**自己那一層;停用的 tab 仍是 `fg-disabled`。依據是 user 在 AI 出的 D3-2a 那一題(『滑鼠滑到可點卡片(如檔案卡)裡的按鈕上時,卡片本身的滑過狀態?』)選了 AI 列的選項『卡片保留、按鈕再亮一層 (Recommended)』(2026-09-25;取代 AI 先前草擬、未進 repo 的全 DS 模型「只亮最裡層」;套到 Tabs 是 AI 依此推導)。action 被 portal 到 tablist 外,CSS 對應不到是哪個 trigger,所以由 action 外層 span 的**原生** `pointerenter` / `pointerleave`(依 DOM 樹判定,與 `:hover` 同一套;觸控不標)在 trigger 上標 `data-action-hover`,trigger 的 `data-[action-hover]:text-foreground` 讀它。
+  **指標在 inlineAction 上時(巢狀 hover,2026-09-25)**:tab **保留**自己的 hover 字色(`foreground`),action **再亮**自己那一層;停用的 tab 仍是 `fg-disabled`。依據是 user 在 AI 出的 D3-2a 那一題(『滑鼠滑到可點卡片(如檔案卡)裡的按鈕上時,卡片本身的滑過狀態?』)選了 AI 列的選項『卡片保留、按鈕再亮一層 (Recommended)』(2026-09-25;取代 AI 先前草擬、未進 repo 的全 DS 模型「只亮最裡層」;套到 Tabs 是 AI 依此推導)。action 被 portal 到 tablist 外,CSS 對應不到是哪個 trigger,所以由 action 外層 span 的**原生** `mouseenter` / `mouseleave`(依 DOM 樹判定,與 `:hover` 同進同出、不分指標種類 —— 觸控點一下也標,點到別處才撤,同 `hover:` 在所有裝置生效,BL-006 2026-12-04;之前用 pointerenter / pointerleave 並略過觸控)在 trigger 上標 `data-action-hover`,trigger 的 `data-[action-hover]:text-foreground` 讀它。
 
-  **action 外層只有 action 本身接指標(2026-09-26,待辦總帳 N53②)**:portal 出去的外層 span 與 trigger 同高(垂直置中 action 用),但 action 只有 icon 高 —— 預設 sm(32px 高的 tab、16px 的 action)時 span 上下各多出 8px。先前那兩塊接指標:指到時分頁字變深(上一段的巢狀滑過標記),點下去卻不切分頁,正是 `../../ds-canonical/references/hit-area-canonical.md` 要防的「看到亮起來卻點不到」。現在外層 span `pointer-events-none`、只有它的直接子元素(action)`pointer-events-auto`:上下兩塊落回底下的 trigger —— 那裡本來就是 trigger 右緣預留的 paddingRight 區(上方 `inlineAction` 條),點了切分頁、滑過由 trigger 自己的 `hover:` 變色,顏色與先前相同,只有游標與點擊結果改變。巢狀滑過不受影響:原生 `pointerenter` / `pointerleave` 依 DOM 樹送到祖先,指標進出 action 時外層 span 照樣收得到。
+  **action 外層只有 action 本身接指標(2026-09-26,待辦總帳 N53②)**:portal 出去的外層 span 與 trigger 同高(垂直置中 action 用),但 action 只有 icon 高 —— 預設 sm(32px 高的 tab、16px 的 action)時 span 上下各多出 8px。先前那兩塊接指標:指到時分頁字變深(上一段的巢狀滑過標記),點下去卻不切分頁,正是 `../../ds-canonical/references/hit-area-canonical.md` 要防的「看到亮起來卻點不到」。現在外層 span `pointer-events-none`、只有它的直接子元素(action)`pointer-events-auto`:上下兩塊落回底下的 trigger —— 那裡本來就是 trigger 右緣預留的 paddingRight 區(上方 `inlineAction` 條),點了切分頁、滑過由 trigger 自己的 `hover:` 變色,顏色與先前相同,只有游標與點擊結果改變。巢狀滑過不受影響:原生 `mouseenter` / `mouseleave`(上一段;2026-12-04 前是 `pointerenter` / `pointerleave`)依 DOM 樹送到祖先,指標進出 action 時外層 span 照樣收得到。
 
   **⚠️ ARIA required-children 鐵律(泛化,防同類 regression)**:任何 composite widget 容器(`role=tablist` / `listbox` / `menu` / `radiogroup` / `tree`)只能擁有其 required child role;要在容器「格子」旁塞獨立互動 element(action / dropdown trigger)時,**必 portal 出容器 DOM 子樹 + 量測定位**(aria-owns 不可行:axe required-children 計 DOM-owned 子代,不因 aria-owns 排除)。對齊 WAI-ARIA 規範各 composite role 的「Allowed Accessibility Child Roles」(舊版稱 Required Owned Elements;例:`tablist` 只允許 `tab`)([來源](https://github.com/w3c/aria/blob/f894ef467d1b68b5879fd7b92d362e233843e7c8/index.html#L1177-L1182)、[來源](https://github.com/w3c/aria/blob/f894ef467d1b68b5879fd7b92d362e233843e7c8/index.html#L10496-L10497))。
 
@@ -177,7 +177,7 @@ menu = **scroll 模式 + 額外的 ⌄ quick-jump navigator**(show-all navigator
 
 ### ⌄ 面板內容(`renderOverflowMenu`,2026-11-29)
 
-⌄ 打開的東西預設是上面那份分頁清單(DS 畫)。產品要換成自己的面板(例:可排序的檢視清單 + 底部「新增檢視」)時傳 `renderOverflowMenu`:點 ⌄ 改開一個 Popover(`PopoverContent width="hug"`、`align="end"`,寬度由面板內容決定,同 DataTable 工具面板的殼;殼的選法、`select` 不自動關面板、面板讀屏名稱 = ⌄ 的讀屏名稱,這幾點是【AI 推導】),內容 = 這個函式的回傳。函式拿到 `{ items, value, select, close }`:`items` 是全部分頁(value / 名稱 / 停用,順序同畫面)、`select(value)` 與直接點分頁同一條(選中一改,「選到就露出來」置中;不關面板)、`close()` 關面板、焦點回 ⌄。面板的讀屏名稱 = ⌄ 的讀屏名稱。不用 DropdownMenu 裝產品內容:選單(`role=menu`)裡只能放選單項,產品面板常有拖曳把手、建立列這類不是選單項的東西。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「⌄ 面板內容可由產品換」);需求出處是下游產品的檢視面板設計(2026-11-28 回報:面板列出全部檢視、可拖曳排序、底部「新增檢視」)。DS 這一版只開接口,不做可排序清單元件:展示「專案檢視分頁」的面板是產品自己畫的範例(2026-11-29 起照 DataTable「欄位顯示」面板的形狀:標題列 + 可拖曳排序的清單(只有它捲動)+ 固定在底部的「新增檢視」,拖曳用 DS 公開的 `lib/drag-sortable-list.ts` + `useDragAccessibility`,與兩個表格面板同一份);不傳 `renderOverflowMenu` 時 ⌄ 的行為與樣式不變。
+⌄ 打開的東西預設是上面那份分頁清單(DS 畫)。產品要換成自己的面板(例:可排序的檢視清單 + 底部「新增檢視」)時傳 `renderOverflowMenu`:點 ⌄ 改開一個 Popover(`PopoverContent width="hug"`、`align="end"`,寬度由面板內容決定,同 DataTable 工具面板的殼;殼的選法、`select` 不自動關面板、面板讀屏名稱 = ⌄ 的讀屏名稱,這幾點是【AI 推導】),內容 = 這個函式的回傳。函式拿到 `{ items, value, select, close }`:`items` 是全部分頁(value / 名稱 / 停用,順序同畫面)、`select(value)` 與直接點分頁同一條(選中一改,「選到就露出來」置中;不關面板)、`close()` 關面板、焦點回 ⌄。面板的讀屏名稱 = ⌄ 的讀屏名稱。不用 DropdownMenu 裝產品內容:選單(`role=menu`)裡只能放選單項,產品面板常有拖曳把手、建立列這類不是選單項的東西。依據:user 2026-11-29 核准「「1 可以、2 乙」」(1 含「⌄ 面板內容可由產品換」);需求出處是下游產品的檢視面板設計(2026-11-28 回報:面板列出全部檢視、可拖曳排序、底部「新增檢視」)。2026-11-29 這一版只開接口;0.1.0-beta.160 起 DS 有可排序清單元件 `SortableList`(`../SortableList/sortable-list.spec.md`,待辦 BL-078):展示「專案檢視分頁」的面板用它組(照 DataTable「欄位顯示」面板的形狀:標題列 + `SortableList`(只有它捲動;列可點、目前的檢視標選中)+ 固定在底部的「新增檢視」),與兩個表格面板同一個元件;不傳 `renderOverflowMenu` 時 ⌄ 的行為與樣式不變。
 
 ### 讀屏名稱(`labels`,2026-11-29)
 
@@ -421,4 +421,5 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 - `horizontal-overflow.spec.md`
 - `segmented-control.spec.md`
 - `sidebar.spec.md`
+- `sortable-list.spec.md`
 - `steps.spec.md`

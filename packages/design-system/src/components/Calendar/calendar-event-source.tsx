@@ -17,7 +17,7 @@
  *   寫法同 overlay-surface.spec.md「List-as-region in overlay body」的清單列與 DataTable 欄位顯示面板的列)]
  * - 放哪:本零件**只放非浮層的清單**(常駐側欄、設定頁);浮層裡的來源清單走 `<CommandItem checkbox checkboxColor checked>` 選單列
  *   (calendar-parts.spec.md「來源」清單一列(浮層);overlay-surface.spec.md「浮層的 body 是一份可選清單」)。
- * - 列的版型照 DataTable 欄位顯示面板的列(data-table-column-visibility-panel.tsx VisibilityRow):左右 loose、上下照 md 掃描列、
+ * - 列的版型照 DataTable 欄位顯示面板的列(2026-12-04 起是 SortableList/sortable-list.tsx 的 SortableListItem;之前是該面板私有的 VisibilityRow):左右 loose、上下照 md 掃描列、
  *   前綴對齊第一行、名稱單行截斷、列尾後綴與名稱的最小距離 = 列的右內距。
  *
  * 世界級:Google 日曆左側「My calendars」逐本勾選顯示、旁邊的選單改色(https://support.google.com/calendar/answer/37095?hl=en「Pick the color for your calendar」;
@@ -70,7 +70,8 @@ export interface CalendarEventSourceItemProps {
 /**
  * 來源清單的一列:〔勾選框(染成來源色)〕〔名稱〕……〔操作位〕。勾 = 顯示這個來源的事件,點名稱也會切換(`<label for>`)。
  * 列自己帶左右 loose 與 md 掃描列的上下內距(容器那一層不再給左右內距 —— 同 DataTable 欄位顯示面板的列)。
- * **只放非浮層的清單**(常駐側欄、設定頁);浮層裡走 `<CommandItem checkbox checkboxColor checked>`(calendar-parts.spec.md「來源」)。
+ * **只放非浮層的清單**(常駐側欄、設定頁);浮層裡走 `<CommandItem checkbox checkboxColor checked>`(calendar-parts.spec.md「來源」),
+ * 收進工具列「⋯」的子選單走 `<DropdownMenuCheckboxItem checkboxColor checked>`。
  * 一組來源用 `role="group"` + 名稱包起來(例「我的行事曆」),分組與標題由產品放。
  */
 export const CalendarEventSourceItem = React.forwardRef<HTMLDivElement, CalendarEventSourceItemProps>(

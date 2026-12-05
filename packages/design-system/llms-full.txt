@@ -317,7 +317,7 @@ Source(AI 讀此看官方範例): src/components/SegmentedControl/
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/Select/
 
-## SelectMenu
+## SelectMenu(family composite)
 
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/SelectMenu/
@@ -360,6 +360,11 @@ Source(AI 讀此看官方範例): src/components/Slider/
 - **sm**: Toolbar / inline 編輯;對齊 field-height-sm(md density)
 - **md**: 預設 — Form + 設定面板 + DataTable cell inline edit;對齊 field-height-md(md density)
 - **lg**: Marketing hero 互動 / 高 touch 區;對齊 field-height-lg(md density)
+
+## SortableList(family 1)
+
+Storybook: https://ajenchen-design-system.netlify.app
+Source(AI 讀此看官方範例): src/components/SortableList/
 
 ## Steps(family 2)
 
@@ -464,6 +469,11 @@ Source(AI 讀此看官方範例): src/components/TreeView/
 
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/patterns/resize-handle/
+
+## TruncatedText(family non-family)
+
+Storybook: https://ajenchen-design-system.netlify.app
+Source(AI 讀此看官方範例): src/patterns/element-anatomy/
 
 ## action-bar
 

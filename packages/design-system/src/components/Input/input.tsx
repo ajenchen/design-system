@@ -38,6 +38,14 @@ export interface InputProps
   error?: boolean
   /** 左側靜態 icon — 輔助理解 input 用途（如 Search）。fg-muted。 */
   startIcon?: LucideIcon
+  /**
+   * 左側自訂前置節點(ReactNode)—— LucideIcon 表達不了的前置視覺(例:表格標題格字前的工作項類型方塊),
+   * 畫在與 `startIcon` 同一個前置槽(`ItemPrefix`:跟第一行字置中、不縮,與值之間 8),在外框裡、值的前面;只在顯示狀態畫(檢視 / 唯讀 / 停用),編輯(打字狀態)不畫 —— 框裡是正在改的完整值、不是值的顯示(`../LinkInput/link-input.spec.md`「值的前綴圖示」打字狀態那一句)。
+   * 名字與語意同 MenuItem / SelectMenuOption / DropdownMenu / CommandItem 的 `startContent`(`../Menu/menu-item.spec.md`「startIcon vs avatar vs startContent」);
+   * 節點自帶顏色與尺寸(尺寸對齊 `ICON_SIZE[size]`),停用時外層帶 `text-fg-disabled` 給沒自帶顏色的部分繼承(同 Select 的值前綴)。
+   * 與 `startIcon` 二選一:兩個都傳時畫 `startIcon`。規則 → `./input.spec.md`「startIcon 的使用場景」末段。
+   */
+  startContent?: React.ReactNode
   /** 右側 inline action — 宣告式 API，Field 根據 size 自動渲染。 */
   endAction?: InlineActionConfig
   /**
@@ -94,6 +102,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       error = false,
       size: sizeProp,
       startIcon: StartIcon,
+      startContent,
       endAction,
       endSlot,
       loading = false,
@@ -134,6 +143,18 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
     const iconColor = resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted'
+    // 前置槽(檢視的 span 與編輯的外框同一支):`startIcon` 勝;沒有才畫 `startContent`(節點自帶顏色,停用時外層帶 text-fg-disabled 給沒自帶顏色的部分);`startContent` 只在顯示狀態畫,編輯 = 打字狀態不畫(LinkInput「值的前綴圖示」打字狀態同一條)
+    const startSlot = StartIcon ? (
+      <ItemPrefix>
+        <StartIcon
+          size={iconSize}
+          className={cn('pointer-events-none', iconColor)}
+          aria-hidden
+        />
+      </ItemPrefix>
+    ) : startContent != null && startContent !== false && resolvedMode !== 'edit' ? (
+      <ItemPrefix data-field-start-content="" className={resolvedMode === 'disabled' ? 'text-fg-disabled' : undefined}>{startContent}</ItemPrefix>
+    ) : null
 
     // ── view mode(+ readonly 空值)純展示,渲染 <span> 取代 <input> ──
     // 對齊 Carbon read-only / PatternFly inline-edit hidden-input / Cloudscape display-mode
@@ -218,15 +239,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           style={fieldWidthStyle(width)}
           data-field-mode={spanMode}
         >
-          {StartIcon && (
-            <ItemPrefix>
-              <StartIcon
-                size={iconSize}
-                className={cn('pointer-events-none', iconColor)}
-                aria-hidden
-              />
-            </ItemPrefix>
-          )}
+          {startSlot}
           <span
             className={cn(
               bareInputStyles,
@@ -265,15 +278,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         data-error={isEditable && resolvedError ? '' : undefined}
         aria-busy={loading || undefined}
       >
-        {StartIcon && (
-          <ItemPrefix>
-            <StartIcon
-              size={iconSize}
-              className={cn('pointer-events-none', iconColor)}
-              aria-hidden
-            />
-          </ItemPrefix>
-        )}
+        {startSlot}
         <input
           ref={setRef}
           type="text"

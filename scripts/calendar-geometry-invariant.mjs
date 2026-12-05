@@ -17,7 +17,7 @@
  *         (4) 有時段事件的色條(calendar.spec.md「事件的兩種長相」「間距」有時段的色條列;2026-11-25 事件長相那一包):
  *             色條寬常數 `CALENDAR_ACCENT_WIDTH_PX` = 2、色條離方塊左 / 上 / 下 `CALENDAR_ACCENT_INSET_PX` = 2(BAR-2PX(定),user 2026-12-02;
  *             離左 + 寬 = Tag 的「Tag px」4),而且「離左 + 色條寬 + 間隔(空隙)= 文字內距」(字左緣與全天長條同一條線);
- *             calendar.tsx 有元素的寬讀 `w-[var(--calendar-accent-w)]`(色條寬只從常數來);
+ *             Calendar 資料夾有元素的寬讀 `w-[var(--calendar-accent-w)]`(2026-12-03 BL-018 拆檔後在 calendar-event-piece.tsx)(色條寬只從常數來);
  *             類別色表(tokens/categorical-color.ts 的 `CAT_ACCENT` 12 色相 + `CAT_EVENT_NEUTRAL.accent`)只給顏色 —— 每個 class 都是
  *             `bg-[var(--color-…)]`,不得含寬度、邊框或任何尺寸(2026-11-25 前是 `border-l-[3px] border-[var(--color-X-6)]`)。
  *   紅: --selftest(與配對測試 scripts/test-calendar-geometry-invariant.mjs 的實檔突變)逐一注入 `p-1.5`、`gap-0.5`、`min-h-28`、
@@ -88,7 +88,10 @@ const lineOf = (sf, node) => sf.getLineAndCharacterOfPosition(node.getStart(sf))
 /** 字串字面值落在哪個 JSX 元素的 className 上(不是 className 的字串回 null) */
 function classNameHost(node) {
   let n = node.parent
-  while (n && (ts.isJsxExpression(n) || ts.isParenthesizedExpression(n))) n = n.parent
+  // template 的靜態片段(`className={`flex gap-2 ${X}`}`)也落在那個元素上:Head 的上一層是 TemplateExpression,Middle / Tail 多隔一層 TemplateSpan
+  //(2026-12-04 cal2:工具列 <nav> 改成 template 接 TOOLBAR_ITEM_NO_SHRINK 之後,以前這裡回 null、把 <nav> 上放行的 gap-2 判成違規)
+  if (n && ts.isTemplateSpan(n)) n = n.parent
+  while (n && (ts.isJsxExpression(n) || ts.isParenthesizedExpression(n) || ts.isTemplateExpression(n))) n = n.parent
   if (!n || !ts.isJsxAttribute(n) || n.name.getText() !== 'className') return null
   const opening = n.parent?.parent
   if (!opening || !(ts.isJsxOpeningElement(opening) || ts.isJsxSelfClosingElement(opening))) return null
@@ -305,6 +308,8 @@ export const MUTANTS = [
   ['列高常數改成 20', 'geometry', (s) => s.replace('CALENDAR_ROW_HEIGHT_PX = 24', 'CALENDAR_ROW_HEIGHT_PX = 20')],
   ['格最小高沒算格線', 'geometry', (s) => s.replace(' + CALENDAR_GAP_PX + CALENDAR_GRID_LINE_PX', ' + CALENDAR_GAP_PX')],
   ['gap-2 搬到非 <nav> 的元素', 'components', (s) => s.replace('className="grid gap-y-[var(--calendar-gap)] shrink-0"', 'className="grid gap-2 shrink-0"')],
+  // 同一格的 template 版(2026-12-04 cal2):template 的 className 認得出宿主之後,宿主換成不是 <nav> 的元素照樣要紅
+  ['template className 的 gap-2 宿主換成 div', 'components', (s) => (s.includes('<nav className={`flex items-center gap-2') ? s.replace('<nav className={`flex items-center gap-2', '<div className={`flex items-center gap-2').replace('</nav>', '</div>') : s)],
   // 工具列那一列只放行微距那幾個(gap-1 / gap-2),其他數字照擋(2026-11-27 那一列加進放行時的對照組)
   ['工具列那一列子項間距寫成 gap-3', 'components', (s) => s.replace('className="flex items-center gap-2 shrink-0 min-w-0', 'className="flex items-center gap-3 shrink-0 min-w-0')],
   ['class 讀一個沒設值的 --calendar-*', 'components', (s) => s.replace('px-[var(--calendar-text-inset)]', 'px-[var(--calendar-txt-inset)]')],
@@ -328,10 +333,17 @@ export function applyMutant(inputs, [label, target, fn]) {
     const categorical = fn(inputs.categorical)
     return categorical === inputs.categorical ? null : { ...inputs, categorical }
   }
+  // 2026-12-03 BL-018:Calendar 本體拆成 calendar.tsx + 同資料夾的 @internal 檔(月格陣、一段事件、週 / 日時間格…,逐字搬移)——
+  // 突變套在第一個「套得上」的元件檔:先 calendar.tsx,其餘照檔名排序(拆檔前單一檔裡的先後:月格陣在時間格之前,檔名排序同序)
   const main = `${CALENDAR_DIR}/calendar.tsx`
-  const next = fn(inputs.components[main] ?? '')
-  if (next === inputs.components[main]) return null
-  return { ...inputs, components: { ...inputs.components, [main]: next }, label }
+  const order = [main, ...Object.keys(inputs.components).filter((file) => file !== main).sort()]
+  for (const file of order) {
+    const before = inputs.components[file]
+    if (before === undefined) continue
+    const next = fn(before)
+    if (next !== before) return { ...inputs, components: { ...inputs.components, [file]: next }, label }
+  }
+  return null
 }
 
 const isMain = path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)

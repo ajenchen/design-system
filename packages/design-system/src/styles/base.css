@@ -106,6 +106,18 @@
  * 所以兩種寫法編出的每條規則權重相同、產出順序相同,配對的元素也相同 —— 只差瀏覽器能不能分桶。 */
 @custom-variant disabled (&:is(:disabled, [data-disabled-focusable]));
 
+/* `hover:` 變體(以及由它組出的 `group-hover:` / `peer-hover:`)在所有裝置都生效 —— 手機 / 觸控也有滑過(2026-12-04,BL-006)。
+ *
+ * user 原話(2026-09-26):「反而可能會考慮是否全面讓手機也有hover事件，然後整個行為都跟desktop web一樣，沒有任何客製。」;
+ * (2026-11-14):「我以為只是移除禁止這個行為而已」。
+ * Tailwind 4 把內建 `hover:` 包在 `@media (hover: hover)` 裡,觸控裝置(主要輸入不能滑過)整組不生效;官方給的還原寫法就是下面這一行
+ *(https://tailwindcss.com/docs/upgrade-guide#hover-styles-on-mobile 「you can override the `hover` variant with your own variant that uses the old implementation」)。
+ * 拿掉包裝後,觸控裝置照瀏覽器自己的滑過狀態走:點到哪個元素,它就是 `:hover`,直到點到別處 —— 與滑鼠同一份樣式、同一個選擇器,不另寫觸控規則。
+ * 桌機不變:能滑過的裝置上 `@media (hover: hover)` 本來就成立,包不包同一組元素配得到。
+ * 同一件事的另外幾處一併拿掉:DS 手寫的同一條件(Sidebar 列、DataTable 表頭的巢狀 hover `[@media(hover:hover)]:…`)、
+ * Tabs `data-action-hover` 的觸控略過(改跟 `:hover` 同進同出)、Radix 滑過型浮層的觸控略過(`lib/touch-hover.ts`,Tooltip / HoverCard 包裝處)。 */
+@custom-variant hover (&:hover);
+
 /* 焦點框(內描邊)—— 兩種幾何裡的另一種。
  *
  * SSOT:`ds-canonical/references/focus-canonical.md`「問題二:畫在外面還是裡面?」
@@ -148,6 +160,27 @@
 @utility focus-ring-inset-emphasis {
   outline: 1px solid var(--on-emphasis);
   outline-offset: -3px;
+}
+
+/* 滑過才出現的列尾後綴(`ItemSuffix hoverReveal`)的兩態 —— 收起 / 出現只定義在這裡(2026-12-03,BL-221)。
+ *
+ * SSOT:`patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」(user 2026-12-03 逐表面拍板,原話在那一節)。
+ *   收起 = 寬 0 + 透明 + 裁掉:節點一直在版面裡、一直可聚焦 —— 不用 display:none / visibility:hidden:
+ *   鍵盤 Tab 到它的那一刻出現條件才成立,它不能先被拿出焦點順序;浮層關掉後焦點也要回得到觸發鈕。
+ *   列的 gap(與 rowPaddingEnd 補的距離)由 ItemSuffix 在元素 style 寫負的 margin-inline-end 抵掉 → 收起時內容拿到整列寬。
+ *   出現 = 寬回到內容寬、不裁、不透明,負 margin 歸零(`!important` 才蓋得過元素 style 那一筆)→ 內容截斷讓位。
+ * 何時出現(滑過 / 鍵盤焦點 / 裡面的選單開著)由 ItemSuffix 依 hoverGroup 掛 `<條件>:hover-reveal-expanded`;宿主要另加出現條件,也只掛這一個。
+ * 兩態之間不做過渡(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。 */
+@utility hover-reveal-collapsed {
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+@utility hover-reveal-expanded {
+  width: auto;
+  overflow: visible;
+  opacity: 1;
+  margin-inline-end: 0 !important;
 }
 
 /* (2026-09-10 撤回 `focus-ring-outer`:當天上午為了補回「唯讀欄位零焦點指示」而加的具名外描邊,

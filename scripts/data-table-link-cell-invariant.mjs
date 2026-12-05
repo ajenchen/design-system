@@ -14,8 +14,14 @@
  *        點空白處呼叫 onRowOpen 不進編輯、鉛筆進編輯、格不是 Tab 停靠點(按鈕是)、沒有 onRowOpen / 空標題 = 文字格、試算表第一下只選格、Enter 進按鈕(L12)
  *        2026-11-29 深夜起(user「為何不能另開新分頁？我覺得要可以吧？」):有 meta.getRowHref = 真連結(href 正確、同一分頁),一般左鍵呼叫 onRowOpen、
  *        中鍵 / Cmd·Ctrl+點不呼叫 onRowOpen、瀏覽器開新分頁;只有回呼 = 按鈕(L12 j / k / l / m / o)
+ *        0.1.0-beta.160 起(BL-201):標題欄字前的前置節點(meta.getRowStartContent)在字左邊、間距 8、跟第一行字置中;點它 = 點字(有目標開、沒目標進編輯);
+ *        BL-201 續(user D11 乙、D12、「為何編輯時還會有前置圖示？？？？？」):有目標時在開詳情的連結 / 按鈕裡、單色圖示跟字一起變連結色、自帶顏色的不變;
+ *        打字狀態不畫、字從原本前置節點的位置開始、格高不變;meta.wrap 的標題欄(可開 / 不可開)換行、前置節點與鉛筆對第一行、編輯 = Textarea;連結名字 = 看得到的標題 + 類型(標題在前,核對必修 4)(L13 a–h、n、p)
+ *        —— 「打字狀態不畫」的全家族 DOM 判定在 scripts/link-input-url-display-invariant.mjs judgeTypingPrefix(一支閘),本檔量真瀏覽器的幾何與顏色
+ *   紅(L13): --selftest L13shift 只紅 c / d / f;L13stretch 只紅 g;L13click 只紅 b / g / h;L13first 只紅 e;L13center 只紅 p;L13paint 只紅 g;L13swatch 只紅 h;L13name 只紅 n;其餘當對照列必綠。
+ *       35ab987a8 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
  *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
- *       L12plain(一般左鍵沒交給 onRowOpen)只紅 k;L12intercept(攔下所有點擊的預設 = 不能另開分頁)只紅 l / m;其餘當對照列必綠
+ *       L12plain(一般左鍵沒交給 onRowOpen)只紅 k;L12intercept(攔下所有點擊的預設 = 不能另開分頁)只紅 l / m;L12underline(滑過加底線 = 跟網址格長一樣)只紅 q;其餘當對照列必綠
  *   紅(L11): --selftest 六種破法(圖示搬到連結外面 / 圖示改色 / 間距改 4 / 截斷時圖示會縮 / 連結撐滿 / 空值與打字狀態塞圖示)各只紅自己那幾項,其餘當對照列必綠;
  *       eb985952 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
  *   紅(L2 / L10): --selftest 拿掉延伸區 → 框裡文字以外那幾列必紅;讓試算表沒選中的格也延伸 → 「第一下只選格」必紅;52ec0b6a 建置的 LinkInput 唯讀 / 檢視那幾列、8eb473c7 建置的編輯模式與可編輯格那幾列必紅;
@@ -149,6 +155,21 @@ async function injectBreaks(kind) {
   if (kind === 'L11shrink') await page.addStyleTag({ content: '[data-link-value-icon]{flex-shrink:1!important;min-width:0!important;overflow:hidden!important}' })
   if (kind === 'L11box') await page.addStyleTag({ content: 'a[href]:has([data-link-value-icon]){display:flex!important;width:100%!important}' })
   // L12(可開啟的文字欄):字靜止就是連結色(= 照抄網址格的字色)/ 拿掉延伸區(= 只有標題字點得開)
+  // L13(標題欄的前置節點):L13shift 編輯框整個往右推 20(= 打字時還留著前置節點的位置;用 translate 不用 padding ——
+  // Textarea 表格編輯的左右內距是 Tailwind 的 !px(在 layer 裡的 !important 勝過這裡注入的 !important,改 padding 不會生效);
+  // L13stretch 拿掉延伸區(= 格裡連結盒以外的地方不是連結,滑過那裡不變色);L13click 連結與它裡面的東西都不接指標(= 點前置節點落到格上進編輯、滑過不變色);
+  // L13first 前置節點對整塊置中(= 換行時沒對第一行);L13center 換行欄外殼改回置中(= 鉛筆跑到中間);
+  // L13paint 單色圖示寫死別的顏色(= 不跟字變色);L13swatch 滑過時方塊塗成字色(= 自帶顏色被連結色蓋掉)
+  if (kind === 'L13shift') await page.addStyleTag({ content: '[data-cell-id] input, [data-cell-id] textarea{translate:20px 0!important}' })
+  if (kind === 'L13stretch') await page.addStyleTag({ content: '[data-link-stretch]::before{display:none!important}' })
+  if (kind === 'L13click') await page.addStyleTag({ content: '[data-link-stretch], [data-link-stretch] *{pointer-events:none!important}' })
+  if (kind === 'L13first') await page.addStyleTag({ content: '[data-field-start-content]{align-self:center!important}' })
+  if (kind === 'L13center') await page.addStyleTag({ content: '[data-column-id="titleWrap"] [data-field-mode="view"]{align-items:center!important}' })
+  if (kind === 'L13paint') await page.addStyleTag({ content: '[data-link-stretch] [data-field-start-content] > svg{color:rgb(1,2,3)!important}' })
+  if (kind === 'L13swatch') await page.addStyleTag({ content: '[data-link-stretch]:hover [data-probe-swatch]{background-color:currentColor!important}' })
+  // L13name 開詳情的連結 / 按鈕拿掉 aria-labelledby(= 修前「名字由內容算」:節點在字前,名字念成「類型 標題」)
+  if (kind === 'L13name') await page.evaluate(() => { const strip = () => { for (const el of document.querySelectorAll('[data-link-stretch][aria-labelledby]')) el.removeAttribute('aria-labelledby') }; strip(); new MutationObserver(strip).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-labelledby'] }) })
+  if (kind === 'L12underline') await page.addStyleTag({ content: 'button[data-link-stretch]:hover, button[data-link-stretch]:hover *{text-decoration:underline!important}' })
   if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]{color:var(--primary)!important}' })
   if (kind === 'L12stretch') await page.addStyleTag({ content: 'button[data-link-stretch]::before{display:none!important}' })
   // L12href:有網址的標題格拿掉 href(= 修前:只能是按鈕、不能另開分頁);L12plain:一般左鍵在捕獲階段吞掉(= 沒交給 onRowOpen);
@@ -221,8 +242,21 @@ const cellIdAt = (r, colId) => page.evaluate(([r, colId]) => {
   return cell?.getAttribute('data-cell-id') ?? null
 }, [r, colId])
 
-/** 連結格的幾何:格、連結盒、畫出來的文字、鉛筆 */
-const linkCellGeo = (cellId) => page.evaluate((cellId) => {
+/** 連結格的幾何:格、連結盒、畫出來的文字、鉛筆。
+ *  **先滑過這一格(左內距那一點)再量**:BL-221(2026-12-03)起鉛筆收起時寬 0、不佔位,收起時量到的鉛筆是被裁掉、
+ *  疊在格右緣外側的那一顆;出現時網址讓位、鉛筆才在真正的位置 —— 使用者也是滑過、看到了才點(拿收起時的座標點 = 點空)。 */
+const linkCellGeo = async (cellId) => {
+  const at = await page.evaluate((cellId) => {
+    const cell = document.querySelector(`[data-cell-id="${CSS.escape(cellId)}"]`)
+    if (!cell) return null
+    cell.scrollIntoView({ block: 'nearest', inline: 'center' })
+    const b = cell.getBoundingClientRect()
+    return { x: b.x + 4, y: b.y + b.height / 2 }
+  }, cellId)
+  if (at) { await page.mouse.move(at.x, at.y); await settle() }
+  return linkCellGeoNow(cellId)
+}
+const linkCellGeoNow = (cellId) => page.evaluate((cellId) => {
   const cell = document.querySelector(`[data-cell-id="${CSS.escape(cellId)}"]`)
   if (!cell) return null
   cell.scrollIntoView({ block: 'nearest', inline: 'center' })
@@ -1108,9 +1142,11 @@ currentBreak = null
 //   k 一般左鍵點空白處 = 呼叫 onRowOpen、不導覽、不進編輯  l Cmd / Ctrl+點 = 不呼叫 onRowOpen、瀏覽器開新分頁(網址 = href)
 //   m 中鍵 = 同 l  o 只有回呼的 title 欄 = 按鈕(不是連結)
 // --selftest:L12color 字靜止就是連結色 → a 紅;L12stretch 拿掉延伸區 → b c h2 紅;L12href 拿掉 href → j l m 紅;
-//   L12plain 一般左鍵沒交給 onRowOpen → k 紅;L12intercept 擋下 Cmd / Ctrl+點與中鍵的預設 → l m 紅;其餘當對照列必綠。
+//   L12plain 一般左鍵沒交給 onRowOpen → k 紅;L12intercept 擋下 Cmd / Ctrl+點與中鍵的預設 → l m 紅;
+//   L12underline 滑過畫底線(= 跟網址格看不出差別)→ q 紅;其餘當對照列必綠。
+//   q(BL-259,user 2026-12-05「1. 可以」):可開啟的標題欄滑過只變連結色、不畫底線;網址格滑過照舊畫底線(L2 / L10 的 underlineAt 量),兩者分得開。
 const TITLE_PROBE = DT('openable-title-probe')
-const L12_TARGETS = { L12color: 'a', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm' }
+const L12_TARGETS = { L12color: 'a', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm', L12underline: 'q' }
 const openLog = () => page.evaluate(() => document.querySelector('[data-title-open-log]')?.getAttribute('data-title-open-log') ?? null)
 const titleCellReport = (probe, r, col) => page.evaluate(([probe, r, col]) => {
   const cell = document.querySelector(`[data-probe="${probe}"] [role="row"][data-row-index="${r}"] [data-column-id="${col}"][data-cell-id]`)
@@ -1146,11 +1182,19 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   const hv = await titleCellReport('normal', 0, 'title')
   const cursor = await page.evaluate(({ x, y }) => { const h = document.elementFromPoint(x, y); return h ? getComputedStyle(h).cursor : null }, p)
   check('L12', `${tag}b 滑過空白處 = 滑過標題、字換連結色、手形`, hv.hovered && hv.color === hv.primary && cursor === 'pointer', JSON.stringify({ hovered: hv.hovered, color: hv.color, cursor }), ctl('b'))
+  // q 自己滑到標題字上量(不借 b 的空白處:L12stretch 拿掉延伸區後空白處不算滑過按鈕,但 q 量的是字的底線,跟延伸區無關)
+  await page.mouse.move(g.btn.x + Math.min(8, g.btn.w / 2), g.btn.y + g.btn.h / 2); await settle()
+  const noUnderline = await page.evaluate(() => { const b = document.querySelector('[data-probe="normal"] [role="row"][data-row-index="0"] [data-column-id="title"] [data-link-stretch]'); return !!b && b.matches(':hover') && ![b, ...b.querySelectorAll('*')].some((e) => getComputedStyle(e).textDecorationLine.includes('underline')) })
+  check('L12', `${tag}q 滑過標題 = 不畫底線(只變連結色;網址格才畫底線)`, noUnderline, `無底線 ${noUnderline}`, ctl('q'))
+  await page.mouse.move(0, 0); await settle()
   const log0 = await openLog()
   await page.mouse.click(p.x, p.y); await settle()
   const log1 = await openLog()
   check('L12', `${tag}c 點空白處 = 開這一筆(onRowOpen)、不進編輯`, log1 === appendLog(log0, 'OPS-118') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('c'))
   // 鉛筆位置重量一次:上一步開了一筆,量測頁頂端的紀錄多一行字、兩張表往下移(2026-11-29 第一次實跑用舊座標點空,誤紅 d)
+  // 重量前先滑過這一格(空白處):BL-221 起鉛筆收起時不佔位,收起時量到的位置是被裁掉的那一顆(同 linkCellGeo 的說明)
+  const gd0 = await titleCellReport('normal', 0, 'title')
+  if (gd0?.btn) { const q = blankPoint(gd0); await page.mouse.move(q.x, q.y); await settle() }
   const gd = await titleCellReport('normal', 0, 'title')
   if (!gd?.pencil) { instrument(`L12 ${tag}`, '重量時找不到鉛筆'); continue }
   await page.mouse.move(gd.pencil.x + gd.pencil.w / 2, gd.pencil.y + gd.pencil.h / 2); await settle()
@@ -1230,6 +1274,152 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
 }
 currentBreak = null
 
+// ── L13:標題欄字前的前置節點(meta.getRowStartContent;0.1.0-beta.160 BL-201;data-table.spec.md「可開啟的文字欄」的「前置節點」)──
+// 量測頁一張表(一般模式):title 有 onRowOpen、titleNoOpen 沒有;titleWrap / titleWrapNoOpen 同上再標 meta.wrap(user「消費者要可以決定標題欄到底要換行還是不要吧？」)。
+// 第 0 列前置節點 = 單色線性圖示(currentColor),第 1 列 = 自帶顏色的類型方塊([data-probe-swatch]);開了哪一筆寫在 [data-title-open-log]。
+//   a 有目標的格:前置節點在開詳情的連結 / 按鈕裡(D11 乙,滑過它就是滑過連結)、在字左邊、間距 8、跟第一行字置中
+//   b 點前置節點 = 開這一筆(onRowOpen)、不進編輯
+//   c 鉛筆進編輯:打字狀態不畫前置節點(user「為何編輯時還會有前置圖示？？？？？」;link-input.spec.md「值的前綴圖示」打字狀態)、
+//     輸入處的字從原本前置節點的位置開始(= 格子左緣往內 --table-cell-px,同沒有前置節點的格)、格高不變
+//   d 沒有目標的格:點前置節點 = 進編輯、不開;編輯中不畫前置節點、字從原本前置節點的位置開始、格高不變
+//   e 換行欄(兩欄):字真的換成兩行以上、前置節點跟**第一行**字置中(data-table.spec.md 第一行規則);有目標的那欄前置節點在連結裡
+//   p 換行欄有目標的格:滑過出現的鉛筆跟第一行字置中(外殼靠上)
+//   f 換行欄進編輯 = 多行輸入框(Textarea)、不畫前置節點、字從原本前置節點的位置開始
+//   g 單色圖示(currentColor):靜止 = 字色;滑過 = 連結色(跟字一起變,而且真的變了)
+//   h 自帶顏色的類型方塊:滑過前後底色與裡面圖示的顏色都不變(不被連結色蓋掉)
+//   n 讀屏名字(瀏覽器自己算的,CDP Accessibility):第 0 / 1 列開詳情的連結 = 看得到的標題 + 空格 + 節點的 aria-label(標題在前;data-table.spec.md「前置節點」讀屏名字)
+// --selftest:L13shift 把輸入框往右推 → c d f 紅;L13stretch 拿掉延伸區 → g 紅(滑過格裡連結盒以外的地方不再是滑過連結);
+// L13click 連結不接指標 → b g h 紅(點前置節點落到格上進編輯、滑過不變色)—— 前置節點在連結裡之後,光拿掉延伸區點它照樣會開,
+// 所以「點它 = 開」要用這一種弄壞;L13first 前置節點改成對整塊置中 → e 紅;
+// L13center 換行欄外殼改回置中 → p 紅;L13paint 單色圖示寫死別的顏色 → g 紅;L13swatch 滑過時把方塊塗成字色 → h 紅;L13name 拿掉 aria-labelledby(名字回到由內容算 = 類型在前)→ n 紅;其餘當對照列必綠。
+// g 的滑過點 = 格裡、連結盒上方或下方較寬的那一段的中點(只有延伸區蓋得到的地方;不用格中央 —— 一行的標題字在矮的列裡,格中央就落在連結盒上,
+//   延伸區拿掉也照樣滑到連結,對照組紅不了。合回點 6 實測:BL-221 鉛筆收起不佔位後,同一列的換行欄少換一行、列高 81 → 61,格中央 y 落進連結盒);
+//   兩段都不到 4px = 量不到延伸區(儀器失效)。h 的滑過點 = 字上(只量「滑過連結時方塊不變」,不依賴延伸區)
+const L13_PROBE = DT('title-start-content-probe')
+const L13_TARGETS = { L13shift: 'cdf', L13stretch: 'g', L13click: 'bgh', L13first: 'e', L13center: 'p', L13paint: 'g', L13swatch: 'h', L13name: 'n' }
+const startContentReport = (r, col) => page.evaluate(([r, col]) => {
+  const cell = document.querySelector(`[role="row"][data-row-index="${r}"] [data-column-id="${col}"][data-cell-id]`)
+  if (!cell) return null
+  cell.scrollIntoView({ block: 'nearest' })
+  const rect = (el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, cy: b.y + b.height / 2 } }
+  const prefix = cell.querySelector('[data-field-start-content]')
+  const field = cell.querySelector('input, textarea')
+  let text = null
+  if (field) {
+    const cs = getComputedStyle(field); const b = field.getBoundingClientRect()
+    text = { x: b.x + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), cy: b.y + b.height / 2, lines: 1 }
+  } else {
+    const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() && !n.parentElement.closest('[data-field-start-content]') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) })
+    const node = walk.nextNode()
+    if (node) {
+      const range = document.createRange(); range.selectNodeContents(node)
+      const rs = [...range.getClientRects()].filter((b) => b.width > 0)
+      if (rs[0]) text = { x: rs[0].x, cy: rs[0].y + rs[0].height / 2, lines: new Set(rs.map((b) => Math.round(b.y))).size }
+    }
+  }
+  const pencil = cell.querySelector('[data-link-edit-entry] button')
+  const open = cell.querySelector('[data-link-stretch]')
+  const icon = prefix?.querySelector(':scope > svg')
+  const swatch = prefix?.querySelector('[data-probe-swatch]')
+  const swatchIcon = swatch?.querySelector('svg')
+  return {
+    id: cell.getAttribute('data-cell-id'), cell: rect(cell), prefix: prefix ? rect(prefix) : null, text, editor: field ? field.tagName.toLowerCase() : null,
+    editing: !!field, pencil: pencil ? rect(pencil) : null, btn: !!open, openBox: open ? rect(open) : null, prefixInOpen: !!(prefix && open && open.contains(prefix)),
+    openColor: open ? getComputedStyle(open).color : null, iconColor: icon ? getComputedStyle(icon).color : null,
+    swatchBg: swatch ? getComputedStyle(swatch).backgroundColor : null, swatchIcon: swatchIcon ? getComputedStyle(swatchIcon).color : null,
+  }
+}, [r, col])
+// 開詳情的連結的讀屏名字:Chromium 自己算的(CDP Accessibility.getPartialAXTree),再附上看得到的字與節點的 aria-label 當期望值的來源
+let axSession = null
+const openNameReport = async (r) => {
+  axSession ??= await context.newCDPSession(page)
+  const sel = `[role="row"][data-row-index="${r}"] [data-column-id="title"][data-cell-id] [data-link-stretch]`
+  const seen = await page.evaluate((q) => { const el = document.querySelector(q); return el ? { text: (el.textContent ?? '').trim(), type: el.querySelector('[data-field-start-content] [role="img"]')?.getAttribute('aria-label') ?? null } : null }, sel)
+  if (!seen) return null
+  const { root } = await axSession.send('DOM.getDocument', { depth: 0 })
+  const { nodeId } = await axSession.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel })
+  const { nodes } = await axSession.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false })
+  return { ...seen, name: nodes?.[0]?.name?.value ?? null }
+}
+for (const brk of SELFTEST ? Object.keys(L13_TARGETS) : [null]) {
+  currentBreak = brk
+  const tag = brk ? `[${brk}] ` : ''
+  const ctl = (letter) => ({ control: brk != null && !L13_TARGETS[brk].includes(letter) })
+  if (!(await open(L13_PROBE, '[data-column-id="title"] [data-field-start-content]'))) continue
+  await page.mouse.move(0, 0); await settle()
+  const v = await startContentReport(0, 'title')
+  if (!v?.prefix || !v.text || !v.btn) { instrument(`L13 ${tag}`, `有目標的格量不到前置節點 / 字 / 開詳情按鈕:${JSON.stringify(v)}`); continue }
+  const gapA = v.text.x - v.prefix.r
+  check('L13', `${tag}a 有目標的格:前置節點在開詳情的連結裡、在字左邊、間距 8、跟第一行字置中`, v.prefixInOpen && near(gapA, 8) && near(v.prefix.cy, v.text.cy, 1),
+    `在連結裡 ${v.prefixInOpen}、間距 ${gapA.toFixed(2)}、前置中線 ${v.prefix.cy.toFixed(2)} / 字中線 ${v.text.cy.toFixed(2)}`, ctl('a'))
+  const names = [await openNameReport(0), await openNameReport(1)]
+  if (names.some((x) => !x?.text || !x.type || x.name == null)) { instrument(`L13 ${tag}`, `量不到開詳情連結的字 / 類型 / 瀏覽器算的名字:${JSON.stringify(names)}`); continue }
+  check('L13', `${tag}n 讀屏名字 = 看得到的標題 + 類型(標題在前):單色圖示那列與自帶顏色方塊那列`, names.every((x) => x.name === `${x.text} ${x.type}`),
+    names.map((x) => `「${x.name}」(期望「${x.text} ${x.type}」)`).join(';'), ctl('n'))
+  // g h:滑過前後的顏色(第 0 列單色圖示、第 1 列自帶顏色的方塊);滑過 = 指標停在格中央(格整片是連結的延伸區)
+  const s1 = await startContentReport(1, 'title')
+  if (v.iconColor == null || !s1?.swatchBg || !s1.swatchIcon || !s1.text) { instrument(`L13 ${tag}`, `量不到單色圖示 / 類型方塊的顏色:${JSON.stringify({ v, s1 })}`); continue }
+  // 延伸區上的滑過點:格裡、連結盒上方或下方較寬的那一段(見檔內 L13_PROBE 上方說明)
+  const above = v.openBox ? v.openBox.y - v.cell.y : 0, below = v.openBox ? v.cell.y + v.cell.h - (v.openBox.y + v.openBox.h) : 0
+  if (Math.max(above, below) < 4) { instrument(`L13 ${tag}`, `格裡連結盒上下都沒有 4px 以上的延伸區可以滑:格 ${JSON.stringify(v.cell)}、連結盒 ${JSON.stringify(v.openBox)}`); continue }
+  const stretchY = above >= below ? v.cell.y + above / 2 : v.openBox.y + v.openBox.h + below / 2
+  await page.mouse.move(v.cell.x + v.cell.w / 2, stretchY); await settle()
+  const vh = await startContentReport(0, 'title')
+  check('L13', `${tag}g 單色圖示:靜止 = 字色、滑過 = 連結色(跟字一起變)`, v.iconColor === v.openColor && vh.iconColor === vh.openColor && vh.openColor !== v.openColor,
+    `靜止 圖示 ${v.iconColor} / 字 ${v.openColor};滑過 圖示 ${vh.iconColor} / 字 ${vh.openColor}`, ctl('g'))
+  await page.mouse.move(s1.text.x + 4, s1.text.cy); await settle()
+  const sh = await startContentReport(1, 'title')
+  check('L13', `${tag}h 自帶顏色的類型方塊:滑過前後底色與圖示顏色不變`, sh.swatchBg === s1.swatchBg && sh.swatchIcon === s1.swatchIcon && sh.openColor !== s1.openColor,
+    `底色 ${s1.swatchBg}→${sh.swatchBg}、圖示 ${s1.swatchIcon}→${sh.swatchIcon}(字 ${s1.openColor}→${sh.openColor})`, ctl('h'))
+  await page.mouse.move(0, 0); await settle()
+  const log0 = await openLog()
+  await page.mouse.click(v.prefix.x + v.prefix.w / 2, v.prefix.cy); await settle()
+  const log1 = await openLog()
+  check('L13', `${tag}b 點前置節點 = 開這一筆、不進編輯`, log1 === appendLog(log0, 'SHOP-311') && (await editorCount()) === 0, `log ${log0} → ${log1}、編輯器 ${await editorCount()}`, ctl('b'))
+  if ((await editorCount()) > 0) await escapeEdit() // 弄壞時(L13click)點到格上進了編輯:先退出,後面幾項照量
+  // 上一步若開了一筆,量測頁頂端的紀錄多一行字、表往下移:進編輯前重量一次檢視態
+  await page.mouse.move(0, 0); await settle()
+  const v2 = await startContentReport(0, 'title')
+  await page.mouse.move(v2.cell.x + v2.cell.w / 2, v2.cell.cy); await settle()
+  const vp = await startContentReport(0, 'title')
+  if (!vp?.pencil) { instrument(`L13 ${tag}`, `滑過有目標的格量不到鉛筆:${JSON.stringify(vp)}`); continue }
+  await page.mouse.click(vp.pencil.x + vp.pencil.w / 2, vp.pencil.cy); await settle()
+  const e = await startContentReport(0, 'title')
+  if (!e?.editing) { instrument(`L13 ${tag}`, `按鉛筆後量不到輸入框:${JSON.stringify(e)}`); continue }
+  check('L13', `${tag}c 進編輯:不畫前置節點、字從原本前置節點的位置開始、格高不變`,
+    !e.prefix && near(e.text.x, v2.prefix.x) && near(e.cell.h, v2.cell.h),
+    `編輯中前置節點 ${e.prefix ? '有' : '無'};字 ${e.text.x.toFixed(2)}(原前置 x ${v2.prefix.x.toFixed(2)});格高 ${v2.cell.h}→${e.cell.h}`, ctl('c'))
+  await escapeEdit()
+  const n = await startContentReport(0, 'titleNoOpen')
+  if (!n?.prefix || !n.text || n.btn) { instrument(`L13 ${tag}`, `沒有目標的格量不到前置節點 / 字(或多了開詳情按鈕):${JSON.stringify(n)}`); continue }
+  const logD = await openLog()
+  await page.mouse.click(n.prefix.x + n.prefix.w / 2, n.prefix.cy); await settle()
+  const ne = await startContentReport(0, 'titleNoOpen')
+  check('L13', `${tag}d 沒有目標的格:點前置節點 = 進編輯、不開;編輯中不畫前置節點、字從原本前置節點的位置開始、格高不變`,
+    !!ne?.editing && (await openLog()) === logD && !ne.prefix && near(ne.text?.x ?? NaN, n.prefix.x) && near(ne.cell.h, n.cell.h),
+    `編輯中 ${!!ne?.editing}、log ${logD} → ${await openLog()};前置節點 ${ne?.prefix ? '有' : '無'};字 ${ne?.text?.x?.toFixed(2)}(原前置 x ${n.prefix.x.toFixed(2)});格高 ${n.cell.h}→${ne?.cell.h}`, ctl('d'))
+  await escapeEdit()
+  // e p f:換行欄
+  const w = await startContentReport(0, 'titleWrap')
+  const wn = await startContentReport(0, 'titleWrapNoOpen')
+  if (!w?.prefix || !w.text || !wn?.prefix || !wn.text) { instrument(`L13 ${tag}`, `換行欄量不到前置節點 / 字:${JSON.stringify({ w, wn })}`); continue }
+  check('L13', `${tag}e 換行欄:字換成兩行以上、前置節點跟第一行字置中、間距 8(有目標的那欄在連結裡)`,
+    w.text.lines >= 2 && wn.text.lines >= 2 && near(w.prefix.cy, w.text.cy, 1) && near(wn.prefix.cy, wn.text.cy, 1) && w.prefixInOpen && near(w.text.x - w.prefix.r, 8) && near(wn.text.x - wn.prefix.r, 8),
+    `行數 ${w.text.lines} / ${wn.text.lines};前置中線 ${w.prefix.cy.toFixed(2)} / 第一行 ${w.text.cy.toFixed(2)}、${wn.prefix.cy.toFixed(2)} / ${wn.text.cy.toFixed(2)};在連結裡 ${w.prefixInOpen}`, ctl('e'))
+  await page.mouse.move(w.cell.x + w.cell.w / 2, w.cell.cy); await settle()
+  const wp = await startContentReport(0, 'titleWrap')
+  if (!wp?.pencil) { instrument(`L13 ${tag}`, `滑過換行欄量不到鉛筆:${JSON.stringify(wp)}`); continue }
+  check('L13', `${tag}p 換行欄有目標的格:鉛筆跟第一行字置中`, near(wp.pencil.cy, wp.text.cy, 1), `鉛筆中線 ${wp.pencil.cy.toFixed(2)} / 第一行 ${wp.text.cy.toFixed(2)}`, ctl('p'))
+  await page.mouse.move(0, 0); await settle()
+  await page.mouse.click(wn.prefix.x + wn.prefix.w / 2, wn.prefix.cy); await settle()
+  const we = await startContentReport(0, 'titleWrapNoOpen')
+  check('L13', `${tag}f 換行欄進編輯:多行輸入框、不畫前置節點、字從原本前置節點的位置開始`,
+    we?.editor === 'textarea' && !we.prefix && near(we.text.x, wn.prefix.x),
+    `編輯器 ${we?.editor};前置節點 ${we?.prefix ? '有' : '無'};字 ${we?.text?.x?.toFixed(2)}(原前置 x ${wn.prefix.x.toFixed(2)})`, ctl('f'))
+  await escapeEdit()
+}
+currentBreak = null
+
 await browser.close()
 if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', '))
 await server.stop()
@@ -1237,5 +1427,5 @@ if (instrumentFail) {
   console.error(`\n✗ data-table-link-cell:${INSTRUMENT_FAIL_MARKER} —— 有量測沒有真的量到${SELFTEST ? '(對照組沒有真的跑,不得讀成「如預期紅」)' : ''}`)
   process.exit(2)
 }
-console.log(failCount ? `\n✗ ${failCount} 項未通過` : `\n✓ ${SELFTEST ? '對照組:各組破法注入後 L1–L11 如預期變紅(儀器有效;含 L12)' : '網址欄點擊範圍、表格連結格四區 × 兩模式、能編輯才出淺框、格內鍵盤、編輯結束焦點、編輯器名字、鉛筆、不合法網址顯示、焦點框四邊、格內只有一個指示、值的前綴圖示、可開啟的文字欄,全通過'}`)
+console.log(failCount ? `\n✗ ${failCount} 項未通過` : `\n✓ ${SELFTEST ? '對照組:各組破法注入後 L1–L11 如預期變紅(儀器有效;含 L12、L13)' : '網址欄點擊範圍、表格連結格四區 × 兩模式、能編輯才出淺框、格內鍵盤、編輯結束焦點、編輯器名字、鉛筆、不合法網址顯示、焦點框四邊、格內只有一個指示、值的前綴圖示、可開啟的文字欄、標題欄的前置節點,全通過'}`)
 process.exit(failCount ? 1 : 0)

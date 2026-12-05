@@ -75,7 +75,7 @@ export const STORIES = Object.freeze({
   // 設計規格頁「無障礙與鍵盤」(D-K1-doc;2026-10-21 r1b fields F7)
   docCombobox: 'design-system-components-combobox-設計規格--accessibility',
   docSelect: 'design-system-components-select-設計規格--accessibility',
-  docSelectMenu: 'design-system-internal-selectmenu-設計規格--accessibility',
+  docSelectMenu: 'design-system-components-selectmenu-設計規格--accessibility',
   docPeople: 'design-system-components-peoplepicker-設計規格--accessibility',
 })
 const DOC_STORIES = ['docCombobox', 'docSelect', 'docSelectMenu', 'docPeople']

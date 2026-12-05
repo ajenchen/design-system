@@ -237,7 +237,8 @@ export const fieldWrapperStyles = cva(
           // 左右內距 = 格子內距 − 框寬(2026-11-25):框畫在格子邊上,字落在格子左右緣往內 --table-cell-px = 表頭字 = 靜止時的字
           // (靜止時 TD 給 --table-cell-px、下面 view×naked 左右不畫框)。修前寫 --table-cell-px,字在 13、表頭在 12,日期 / 選單欄靜止 12、
           // 一進編輯跳到 13。規則住 field-controls.spec.md「軸二 variant」;閘 scripts/reading-context-invariant.mjs G7
-          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !py-[var(--table-cell-py)]',
+          // 下內距讀 --table-cell-pb(平常 = --table-cell-py;表格跟內容長、有下分隔線的列少 1px,data-table.css 同名段,2026-12-04 BL-168 (1))
+          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
           // 框寬在這裡;框色(靜止 / 滑過)不在這條 —— 灰框只屬於沒有錯誤的那條(下一條)。2026-11-17 A55:灰框原本寫在這裡,
           // 而這條排在共用的錯誤條(FIELD_DEFAULT_CHROME_COMPOUNDS 最後一條,不分 variant)之後,tailwind-merge 保留後寫的
           // `border-border` / `hover:border-border-hover`、拿掉錯誤條的 `border-error` / `hover:border-error-hover` → 無框款 × 驗證錯誤
@@ -402,18 +403,17 @@ export function keepFieldFocusBeforeUnmount(leaving: Element | null | undefined,
 export type FieldClearFocusOwner = (button: HTMLElement) => HTMLElement | null | undefined
 
 /**
- * 一鍵清空的「按下」:視需要擋冒泡 → 焦點在這顆按鈕上就先交給 owner(`keepFieldFocusBeforeUnmount`)→ 清。
+ * 一鍵清空的「按下」:焦點在這顆按鈕上就先交給 owner(`keepFieldFocusBeforeUnmount`)→ 清。
  * 順序有意義:先交焦點、再清 —— 清完按鈕就卸載,焦點若還在它身上會掉到 body。
  * 2026-11-21(LINK-CLEAR)由 5 處各寫一份收成這一支:Field 家族的 ×(`field-clear-button.tsx` FieldClearButton —— Select / Combobox /
  * DatePicker / 日期區間 / TimePicker / LinkInput)與 AgentPanel 決策卡「清除選取」(文字鈕,只共用按下這一段)。
+ * 2026-12-04 起不擋冒泡(BL-214 同族;原本的 `stopPropagation` 選項拿掉):觸發欄位改由自己略過落在 × 上的點擊(lib/pointer-press.ts `FIELD_TRIGGER_OWN_CLICK`)。
  */
 export function pressFieldClear(
   event: ReactMouseEvent<HTMLElement> | undefined,
   focusOwner: FieldClearFocusOwner,
   onClear: () => void,
-  { stopPropagation = false }: { stopPropagation?: boolean } = {},
 ): void {
-  if (stopPropagation) event?.stopPropagation()
   if (event) keepFieldFocusBeforeUnmount(event.currentTarget, focusOwner(event.currentTarget))
   onClear()
 }

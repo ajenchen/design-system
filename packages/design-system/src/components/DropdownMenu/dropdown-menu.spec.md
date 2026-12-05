@@ -27,6 +27,8 @@ SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行*
 
 心智模型:SelectMenu 的選單是 **field 的延伸**(使用者在「編輯欄位裡的值」,trigger 持續顯示當前值);DropdownMenu 的選單是**動作清單**(執行一次性動作後選單消失,畫面不留痕)。CheckboxItem / RadioItem 雖涉「選擇」,屬即時生效設定非選值(見「Item 類型」)。
 
+**按鈕彈出的清單用 DropdownMenu、SelectMenu 還是面板**(含「＋ 新增…」「管理…」只能是最後的選單項、選單裡不放 `Button` / 輸入框、群組標題何時加):判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」,本檔不重述。
+
 ---
 
 ## 何時用
@@ -107,6 +109,8 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 | **Separator** | 視覺分隔，劃分邏輯群組 | 不可互動 |
 
 CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。
+
+**勾選框染色(`checkboxColor`,2026-12-05)**:勾選外觀的 CheckboxItem 收 `checkboxColor`(12 色相之一),型別與畫法取自 MenuItem 的同名欄位(`dropdown-menu.tsx` 以 `Pick<MenuItemProps, 'checkboxColor'>` 取得,與 CommandItem、SelectMenu 選項同一個欄位;`../Menu/menu-item.spec.md`「選中指示器」),原樣交給勾選框的類別色。**只給「勾選框同時是顏色圖例」用**:行事曆來源收進工具列「⋯」後,子選單裡放與工具列上同一份選項,每一列的勾選框照樣是來源色(`../Calendar/calendar-parts.spec.md`「工具列」窄寬那條「子選單裡放同一份選項」);一般多選不染色(`../Checkbox/checkbox.spec.md`「類別色」)。開關外觀(`indicator="switch"`)沒有勾選框可染,型別不收。範例「勾選框當顏色圖例:行事曆來源收進更多操作」。
 
 ---
 
@@ -272,12 +276,14 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 
 - `account-menu.spec.md`
 - `action-bar.spec.md`
+- `calendar-parts.spec.md`
 - `command.spec.md`
 - `context-menu.spec.md`
 - `data-table.spec.md`
 - `file-viewer.spec.md`
 - `menu-item.spec.md`
 - `popover.spec.md`
+- `segmented-control.spec.md`
 - `select-menu.spec.md`
 - `sheet.spec.md`
 - `sidebar.spec.md`

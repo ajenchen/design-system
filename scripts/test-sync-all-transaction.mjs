@@ -260,7 +260,7 @@ const mode = fixture.FAKE_NPM_MODE
 const DS = '@qijenchen/design-system'
 const SB = '@qijenchen/storybook-config'
 // npm 11.19 的 \`audit signatures --json\` 只吐封閉的 {invalid, missing} 失敗集合,沒有 verified
-// bundle 陣列(verify-upgrade-provenance.mjs:409-414)。SLSA provenance 改由 registry 的
+// bundle 陣列(verify-upgrade-provenance.mjs:414-419)。SLSA provenance 改由 registry 的
 // attestations endpoint 讀回,由 fakeFetchSource 提供 —— 這裡刻意不再偽造 verified,否則 fixture
 // 會比真 npm 多給資訊,掩蓋 readback 路徑的回歸。
 if (process.argv[2] === 'audit' && process.argv[3] === 'signatures') {
@@ -331,6 +331,10 @@ if (mode === 'install-failure') {
 }
 const ds = path.join(process.cwd(), 'node_modules/@qijenchen/design-system')
 const sb = path.join(process.cwd(), 'node_modules/@qijenchen/storybook-config')
+// Like npm: \`install <spec>…\` changes the named packages; a bare \`install\` (the protected-base lock normalization, BL-197,
+// and the security-pin re-install, BL-194) only recomputes the lock and keeps every installed version.
+const installSpecs = process.argv.slice(3).filter((arg) => !arg.startsWith('-'))
+if (process.argv[2] === 'install' && installSpecs.length === 0) process.exit(0)
 const isUpgradeInstall = process.argv[2] === 'install'
 const selectedDsPackage = isUpgradeInstall ? fixture.FAKE_DS_PACKAGE : fixture.FAKE_PREVIOUS_DS_PACKAGE
 const selectedDsCanonical = isUpgradeInstall ? fixture.FAKE_DS_CANONICAL : fixture.FAKE_PREVIOUS_DS_CANONICAL

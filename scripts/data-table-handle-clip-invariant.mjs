@@ -20,7 +20,7 @@
  *   P0 另比 x:把手中心 x = `[data-data-table-outer]` 左框(±1px)
  *   P4  同一則 story,#storybook-root 加 `transform: translateZ(0)` 並位移(左 240 / 上 30)→ hover 完整可見的列 → 中心 = 表格左框、列中心(±1px)
  *   P4b 同上,改用獨立的 `translate` 屬性(DS Dialog 置中用的就是它)
- *   P5  真的 DS Dialog(test-only story「列拖曳把手(對話框內)」,size="sm"、rowHeight="hug",照 workspace 設定)→ 同 P4 斷言
+ *   P5  真的 DS Dialog(test-only story「列拖曳把手(對話框內)」,size="sm"、跟內容長(當時寫 rowHeight="hug";0.1.0-beta.160 起只有這一套),照 workspace 設定)→ 同 P4 斷言
  *   修前建置跑 P0x / P4 / P4b / P5 必紅,修後必綠(對照組實跑結果記在 commit)。把手選擇器 = `[data-row-drag-handle]`(不再靠 aria-label 文字)。
  * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 必須紅(儀器先證明會紅)。
  *   node scripts/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
@@ -169,7 +169,7 @@ try {
   const ROW_READY = '[data-datatable-hscroll] [role="row"]'
   await handleOnRowAt('P4 祖先帶 transform: translateZ(0)', STORY, ROW_READY, '#storybook-root{transform:translateZ(0);margin:30px 0 0 240px}')
   await handleOnRowAt('P4b 祖先帶 translate 屬性(DS Dialog 置中用的形式)', STORY, ROW_READY, '#storybook-root{translate:0px 0px;margin:30px 0 0 240px}')
-  await handleOnRowAt('P5 DS Dialog 裡的表格(size="sm"、rowHeight="hug")', 'design-system-components-datatable-展示--row-drag-in-dialog', `[role="dialog"] ${ROW_READY}`, null)
+  await handleOnRowAt('P5 DS Dialog 裡的表格(size="sm"、跟內容長)', 'design-system-components-datatable-展示--row-drag-in-dialog', `[role="dialog"] ${ROW_READY}`, null)
 
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) { printNotFound(); throw error }

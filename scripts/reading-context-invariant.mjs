@@ -13,6 +13,8 @@
  *             標籤那條三句判斷都在(就地編輯 / 組裡有 Field 層純顯示 / 不在組裡的 Field 層純顯示),沒有框的值那條只有就地編輯那一句;
  *             檢視態按鈕那條(2026-11-26 C9)只准以「這一個 Field 自己是純顯示 → 它控件槽的直接子元素」開頭,不准改認範圍
  *         S4  --field-border-width = 1px、--field-bleed = calc(框寬 + --field-px)、InlineEdit 垂直外伸與可編輯標題列讓位都讀 --field-bleed
+ *         S5  用到 DataTableCellContent 的每個 .tsx(含範例與夾具):元素裡不寫死 text-fg-muted、不用 ItemContent(閱讀模式 14px)——
+ *             格裡的說明行 = caption 12 + fg-secondary(第二行用 description;會換行的提示照它手寫;2026-12-04)
  *         瀏覽器段(真實情境「閱讀情境:工作項目與行事曆事件詳情」+ 邊界「閱讀情境驗證」,淺 / 深 × 不指定 / sm / md):
  *         G1  值線:閱讀範圍每一列靜止時第一個看得見的東西(字用 DOM 文字範圍、不用字形墨跡;輸入框用內容盒)
  *             標籤在左 = 控件欄左緣 + --field-bleed(框內字線),標籤在上 = 標籤左緣,±0.5;文字列進編輯後字的位置不變 ±0.5(零跳)。
@@ -44,6 +46,9 @@
  *         G8 首繪:story 第一次把列交進 DOM 的那個微任務就已經是對的列高、標籤色、開關內縮
  *         G9  token:--field-bleed = --field-px + --field-border-width;就地編輯外框與輸入框畫出來的框寬 = --field-border-width;
  *             EDITABLE_TITLE_HEADER_SLOT 的 --surface-title-bleed 解出來 = --field-bleed
+ *         G10 DataTable 格裡的說明行(DataTableCellContent 的兩行字;2026-12-04 user 問說明字色是否符合 SSOT、看過對照圖後定「只改顏色，字維持 12px」):
+ *             用到它的四則範例(淺 / 深)+ 第一行夾具 sm / md / lg:說明行字色 = --fg-secondary、字級與行高 = text-caption
+ *             (字級 = --font-caption-size;期望值都在那一格自己的位置解)
  *         SC  範圍 = 最外層 FieldGroup:巢狀組(外層就地編輯、內層只有輸入框 N2)內層與外層同色同高,頁面上沒有範圍套在範圍裡;不在組裡的 Field 範圍是自己
  *   紅: --selftest 逐一注入(每個都必須讓預期的格紅;清單與預期紅的格 = 下方 STATIC_MUTANTS / MUTANTS,本段不寫個數):
  *       靜態段(裸 border、補位寫死、屬性名不同、判斷寫兩處、field.css 兩條判斷不一致、bleed 公式、標題讓位讀 --field-px、
@@ -53,7 +58,8 @@
  *       列高晚一個計時器才到、bleed 公式只剩內距、框寬 2px、標題讓位斷開、範圍改成最近一層、純顯示補回左內距 13、
  *       表格只修 view 一半(編輯中的欄位內距回到 --table-cell-px)、只修 edit 一半(靜止的左右透明框還在)、Where 標籤左內距回到 --field-px、
  *       拿掉不在組裡的純顯示判斷、拿掉組裡的純顯示判斷、組裡逐列換色(只有純顯示那幾列變淡)、純顯示也內縮開關 / 勾選框、
- *       檢視態沒有框的按鈕沒收內距、只收左側、有框的按鈕也被收掉框與內距)
+ *       檢視態沒有框的按鈕沒收內距、只收左側、有框的按鈕也被收掉框與內距、
+ *       格裡的說明行改回 fg-muted / 改成 14px / 只換行高;靜態段另有範例的說明行改回手寫 fg-muted、產品提示改用 ItemContent)
  *   綠: 全部照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等 Storybook 回報渲染完成與被量的列本身出現,不睡固定時間);
  *       開不起來 / 回 0 筆 = 儀器失效(INSTRUMENT-FAIL,exit 1 並點名),不讀成通過。
  */
@@ -161,7 +167,7 @@ function staticChecks(files) {
     ...(insetSel.some((s) => s.startsWith(`${JUDGE} `)) ? [] : [`沒有框的值那條缺「${JUDGE}」`]),
     ...(actionSel.includes(ACTION_JUDGE) ? [] : [`檢視態按鈕那條缺「${ACTION_JUDGE}」`]),
   ]
-  const elsewhere = [...files].filter(([f, src]) => f !== owner
+  const elsewhere = [...files].filter(([f, src]) => f !== owner && !f.startsWith(CELL_KEY)
     && /(:has\(\[data-field-reading|has-\[\[data-field-reading|:has\(\[data-field-scope|:has\(\[data-field-orientation\]\[data-field-mode|has-\[\[data-field-orientation\]\[data-field-mode|\[data-field-scope\]\[data-field-mode)/.test(stripComments(src))).map(([f]) => f)
   const aggregated = (files.get(`${DS}/styles/tokens.css`) ?? '').includes("@import './../components/Field/field.css';")
   put('S3:判斷只住 field.css', judged.length > 0 && drift.length === 0 && missing.length === 0 && elsewhere.length === 0 && aggregated,
@@ -177,11 +183,46 @@ function staticChecks(files) {
     [/EDITABLE_TITLE_HEADER_SLOT = '[^']*\[--surface-title-bleed:var\(--field-bleed\)\]/.test(os), 'EDITABLE_TITLE_HEADER_SLOT 的標題讓位沒讀 --field-bleed'],
   ].filter(([ok]) => !ok).map(([, why]) => why)
   put('S4:token 公式與讀者', s4.length === 0, s4.length ? s4.join(';') : '框寬 1px、bleed = 框寬 + 內距、外伸與標題讓位都讀 bleed')
+  // S5 DataTableCellContent 裡的第二行說明 = caption 12px + fg-secondary(2026-12-04;字色出自 user「cell內的說明文字的顏色有符合 ssot 嗎？…應該都是 secondary」,
+  // 字級出自 user 看過前後對照圖後的「只改顏色，字維持 12px」;data-table.spec.md「十一之一」):
+  // (a) 不寫死 text-fg-muted(item-anatomy.spec.md「兩種閱讀模式」Description 顏色 = fg-secondary;color.spec.md:92-97 fg-muted 只給 placeholder / caption / 弱化圖示);
+  // (b) 不用 item-anatomy 的 ItemContent —— 它預設閱讀模式,說明行 14px + 閱讀模式間距,格裡的說明行字級維持 caption 12(列高不變)。
+  // 兩行字用 `description`;會換行的產品提示(description 單行截斷)照 description 的字級字色手寫(text-caption text-fg-secondary)。
+  // 範圍 = 用到 DataTableCellContent 的每個 .tsx(含範例與夾具,不含 data-table.tsx 本身;它的說明行由瀏覽器段 G10 量);
+  // 一個元素 = 開頭標籤到它的結束標籤(自我結束的寫法只到下一個開頭),同 data-table-invariants I57 的切法
+  const cellHits = []
+  for (const [key, src] of files) {
+    if (!key.startsWith(CELL_KEY)) continue
+    for (const m of src.matchAll(/<DataTableCellContent\b/g)) {
+      const close = src.indexOf('</DataTableCellContent>', m.index)
+      const next = src.indexOf('<DataTableCellContent', m.index + 1)
+      const end = close >= 0 && (next < 0 || close < next) ? close : next < 0 ? m.index + 400 : next
+      const body = stripComments(src.slice(m.index, end))
+      const why = [/\btext-fg-muted\b/.test(body) && '寫死 text-fg-muted', /<ItemContent\b/.test(body) && '用 ItemContent(閱讀模式 14px)'].filter(Boolean)
+      if (why.length) cellHits.push(`${key.slice(CELL_KEY.length)}:${src.slice(0, m.index).split('\n').length} ${why.join('、')}`)
+    }
+  }
+  const cellFiles = [...files.keys()].filter((k) => k.startsWith(CELL_KEY)).length
+  put('S5:格裡的說明行 caption 12 + fg-secondary', cellFiles > 0 && cellHits.length === 0,
+    cellFiles === 0 ? '儀器:一個用到 DataTableCellContent 的檔都沒讀到' : cellHits.length ? `DataTableCellContent 裡:${cellHits.join(' | ')}(改用 description;會換行的提示手寫 text-caption text-fg-secondary)` : `${cellFiles} 個檔的 DataTableCellContent 裡沒有寫死 fg-muted、沒有 ItemContent`)
+  return out
+}
+// S5 讀的檔(含範例):鍵加前綴,不混進 S3「判斷只住 field.css」掃的原始碼
+const CELL_KEY = 'cell:'
+function cellContentSources(dir = path.join(REPO, DS), out = new Map()) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) { if (entry.name !== 'node_modules') cellContentSources(full, out); continue }
+    if (!entry.name.endsWith('.tsx') || entry.name === 'data-table.tsx') continue
+    const src = fs.readFileSync(full, 'utf8')
+    if (src.includes('<DataTableCellContent')) out.set(CELL_KEY + path.relative(REPO, full).split(path.sep).join('/'), src)
+  }
   return out
 }
 function runStatic() {
   const files = new Map(STATIC_FILES.map((f) => [f, read(f)]))
   for (const [f, src] of scanSources()) if (!files.has(f)) files.set(f, src)
+  for (const [f, src] of cellContentSources()) files.set(f, src)
   return { files, rows: staticChecks(files) }
 }
 const STATIC_MUTANTS = [
@@ -205,6 +246,14 @@ const STATIC_MUTANTS = [
     from: '[data-field-orientation][data-field-mode="view"] [data-field-slot="control"] > [data-field-frameless-action] {', to: '[data-field-scope]:has([data-field-orientation][data-field-mode="view"]) [data-field-slot="control"] > [data-field-frameless-action] {' },
   { name: '按鈕記號改名(field.css 那條認不到)', expect: 'S2:沒有框的按鈕記號同名', file: `${DS}/components/Field/field-context.ts`,
     from: "FIELD_FRAMELESS_ACTION_ATTR = 'data-field-frameless-action'", to: "FIELD_FRAMELESS_ACTION_ATTR = 'data-field-frameless-button'" },
+  // 2026-12-04:影片素材庫範例的第二行改回手寫 caption + fg-muted(修前的寫法)→ S5 紅、指名那一行
+  { name: '格裡的說明行改回手寫 fg-muted', expect: 'S5:格裡的說明行 caption 12 + fg-secondary', file: `${CELL_KEY}${DS}/components/DataTable/data-table.stories.tsx`,
+    from: '<DataTableCellContent description={row.original.summary}>{row.original.title}</DataTableCellContent>',
+    to: '<DataTableCellContent><span className="flex min-w-0 flex-col"><span className="truncate">{row.original.title}</span><span className="truncate text-caption text-fg-muted">{row.original.summary}</span></span></DataTableCellContent>' },
+  // 2026-12-04:匯入預覽「角色」格的產品提示改回 ItemContent(db78952fd 的寫法:閱讀模式說明行 14px,第 5 列換行、列變高)→ S5 紅、指名那一行
+  { name: '格裡的產品提示改用 ItemContent(14px)', expect: 'S5:格裡的說明行 caption 12 + fg-secondary', file: `${CELL_KEY}${DS}/components/DataTable/data-table.stories.tsx`,
+    from: '{row.original.currentRole && <span className="text-caption text-fg-secondary">目前是「{row.original.currentRole}」,匯入後會更新</span>}',
+    to: '<ItemContent label={row.original.role} description={row.original.currentRole ? `目前是「${row.original.currentRole}」,匯入後會更新` : undefined} />' },
 ]
 
 const staticBase = runStatic()
@@ -217,10 +266,12 @@ if (SELFTEST) {
     const src = files.get(m.file) ?? ''
     if (!src.includes(m.from)) { console.log(`✗ ${INSTRUMENT_FAIL_MARKER} 靜態對照組「${m.name}」的注入點不在(${m.file})—— 先修對照組`); continue }
     files.set(m.file, src.replace(m.from, m.to))
-    const red = staticChecks(files).filter((r) => !r.ok).map((r) => r.id)
+    const redRows = staticChecks(files).filter((r) => !r.ok)
+    const red = redRows.map((r) => r.id)
     const ok = red.includes(m.expect)
     if (ok) staticCaught++
-    console.log(`${ok ? '✓' : '✗'} 靜態對照組「${m.name}」:紅的格 ${red.join(' / ') || '(無)'}`)
+    // 印出預期那一格的細節:紅之外還要指名(哪個檔哪一行、為什麼)
+    console.log(`${ok ? '✓' : '✗'} 靜態對照組「${m.name}」:紅的格 ${red.join(' / ') || '(無)'}${ok ? `(${redRows.find((r) => r.id === m.expect).detail})` : ''}`)
   }
   if (staticCaught !== STATIC_MUTANTS.length || baseRed.length) { console.log('✗ reading-context selftest:靜態段對照組沒照預期'); process.exit(1) }
 } else {
@@ -241,6 +292,7 @@ if (!buildArg) {
     `${DS}/components/Field`, `${DS}/components/InlineEdit`, `${DS}/components/Switch/switch.tsx`, `${DS}/components/Checkbox/checkbox.tsx`,
     `${DS}/tokens/uiSize/uiSize.css`, `${DS}/styles/tokens.css`, `${DS}/patterns/overlay-surface/overlay-surface.tsx`,
     `${DS}/components/DataTable`, `${DS}/components/Textarea/textarea.tsx`, `${DS}/components/Button/button.tsx`,
+    `${DS}/patterns/element-anatomy/item-anatomy.tsx`,
   ])
 }
 const TITLE_SLOT_CLASS = (read(`${DS}/patterns/overlay-surface/overlay-surface.tsx`).match(/EDITABLE_TITLE_HEADER_SLOT = '([^']+)'/) ?? [])[1] ?? ''
@@ -257,6 +309,12 @@ const STORY = {
   dtAuto: storyId(/datatable-展示--row-auto-height-inline-edit$/u),
   dtInspector: storyId(/datatable-設計規格--inspector$/u),
   dtFilter: storyId(/datatable-展示--filter-panel-states$/u),
+  // G10:用 DataTableCellContent 兩行字的範例 + 第一行夾具(test-only,sm / md / lg 用 tblcfg 組)
+  dtMembers: storyId(/datatable-展示--row-height-middle-members$/u),
+  dtCustomCells: storyId(/datatable-展示--row-auto-height-custom-cells$/u),
+  dtImport: storyId(/datatable-展示--cell-errors-import-preview$/u),
+  dtThumbs: storyId(/datatable-展示--row-height-standard-thumbnails$/u),
+  dtFirstLine: storyId(/datatable-展示--first-line-matrix$/u),
 }
 const SWEEP = entries.filter((e) => /\/InlineEdit\//.test(e.importPath ?? '') && !/--commit-on-host-unmount$/.test(e.id)).map((e) => e.id)
 
@@ -921,9 +979,17 @@ async function tableEdit(column, tag) {
   if (!at) { instrumentFails.push({ cell: `G7 編輯:${column}`, detail: `${tag} 找不到這一欄` }); return null }
   const midY = (at.box.top + at.box.bottom) / 2
   if (at.pencil) {
-    // 網址欄:格裡鉛筆以外是連結(點了會開連結),編輯入口是滑過才出現的鉛筆 —— 先把指標移到鉛筆上讓它出現,再按
-    await page.mouse.move(at.pencil.x, at.pencil.y); await settle()
-    await page.mouse.click(at.pencil.x, at.pencil.y)
+    // 網址欄:格裡鉛筆以外是連結(點了會開連結),編輯入口是滑過才出現的鉛筆 —— 先把指標移進格子讓它出現,再按。
+    // 滑過才出現的後綴沒出現時寬 0(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
+    // 出現前量到的是收起的那一點,出現後鉛筆長回內容寬、位置變了 → 出現後重量一次再按(沿用出現前的值會點到連結或空處)。
+    // 讓它出現的那一步滑格子左內距那一點,不滑收起的鉛筆點:收起的鉛筆被裁在寬 0 的外殼裡、版面上疊在格右緣外側
+    // (合回點 6 實量:格 1203–1383、收起的鉛筆 1379–1403,中點 1391 落在隔壁格 → 這一格沒被滑過、鉛筆不出現、按空 —— ds160 一側的建置同樣如此;
+    // 同 data-table-link-cell-invariant.mjs linkCellGeo 的做法)
+    await page.mouse.move(at.box.left + 4, midY); await settle()
+    const shown = (await page.evaluate(TABLE_PROBE, { column }))?.pencil
+    if (!shown) { instrumentFails.push({ cell: `G7 編輯:${column}`, detail: `${tag} 滑進格子後量不到鉛筆` }); await parkPointer(page); return null }
+    await page.mouse.move(shown.x, shown.y); await settle()
+    await page.mouse.click(shown.x, shown.y)
   } else {
     // 點格子內距那一條(靠右的欄點左邊、其他點右邊):不點在字 / 頭像 / Tag 上
     await page.mouse.click(at.alignRight ? at.box.left + 4 : at.box.right - 4, midY)
@@ -956,6 +1022,60 @@ function judgeFilter(rows, theme) {
   const ref = sel[0].offset
   check('G7:篩選面板字線', [...sel, ...lab].every((r) => near(r.offset, ref)),
     `${theme} 文字標籤(${[...new Set(lab.map((r) => r.text))].join(' / ')})字離欄左緣 ${[...new Set(lab.map((r) => f2(r.offset)))].join(' / ')} vs And/Or 下拉框內的字 ${[...new Set(sel.map((r) => f2(r.offset)))].join(' / ')}`)
+}
+
+// ── G10:DataTable 格裡的說明行 = caption 12px + fg-secondary(2026-12-04)──────────────────────────
+// DataTableCellContent 的兩行字(data-table.tsx 掛 data-table-cell-text 在兩行字的外層,第二個子元素 = 說明行)。字色出自 user「cell內的說明文字的顏色
+// 有符合 ssot 嗎？…應該都是 secondary」;字級出自 user 看過 14px 前後對照圖後的「只改顏色，字維持 12px」(data-table.spec.md「十一之一」:不套
+// item-anatomy 閱讀模式的 14px、列高不變)。每一格量瀏覽器算好的值,期望值在那一格自己的位置解(主題套在哪一層都跟得上):
+// 字色 = --fg-secondary;字級 = text-caption 那一級(字級 = --font-caption-size、行高 = text-caption 算出來的行高 —— 行高跟著變,列高就變)。
+// 儀器:--fg-secondary 與 --fg-muted 解出來不同色、caption 與 body 字級不同(否則「改回 muted / 改成 14」量不出來);text-caption 探針的字級
+// = --font-caption-size(探針放在兩行字的外層、它的字級是第一行的 body,class 沒載入時探針跟著外層 = 量不到期望值,不讀成通過);一格都沒量到 = 儀器失效。
+const firstLineFlags = (size) => `&tblcfg=${encodeURIComponent(JSON.stringify({ size, hug: true, cols: ['f_person', 'f_person1'], rows: 'single', rowCount: 3 }))}`
+const CELL_TEXT_STORIES = [
+  { key: 'members', id: () => STORY.dtMembers },
+  { key: 'custom-cells', id: () => STORY.dtCustomCells },
+  { key: 'import-preview', id: () => STORY.dtImport },
+  { key: 'thumbnails', id: () => STORY.dtThumbs },
+  ...['sm', 'md', 'lg'].map((size) => ({ key: `fixture-${size}`, id: () => STORY.dtFirstLine, flags: firstLineFlags(size), lightOnly: true })),
+]
+const CELL_TEXT_READY = () => Boolean(document.querySelector('[data-table-cell-text] > :nth-child(2)'))
+const CELL_TEXT_PROBE = () => {
+  // 在兩行字的外層放一個看不見的探針,讀它算好的值(期望值在那一格自己的主題 / 尺寸下解;探針排在說明行後面,注入 :nth-child(2) 的對照組碰不到它)
+  const probeIn = (host, css, read, className = '') => {
+    const t = document.createElement('span'); t.className = className; t.style.cssText = `position:absolute;visibility:hidden;display:block;${css}`
+    host.appendChild(t); const v = read(t); t.remove(); return v
+  }
+  const font = (t) => { const c = getComputedStyle(t); return { size: c.fontSize, lineHeight: c.lineHeight } }
+  return [...document.querySelectorAll('[data-table-cell-text]')].filter((el) => el.children.length >= 2).map((el) => {
+    const desc = el.children[1]
+    const cs = getComputedStyle(desc)
+    const row = el.closest('[role="row"]'); const cell = el.closest('[data-column-id]')
+    return {
+      where: `r${row?.getAttribute('data-row-index') ?? '?'} ${cell?.getAttribute('data-column-id') ?? '?'}`,
+      color: cs.color, wantColor: probeIn(el, 'color:var(--fg-secondary)', (t) => getComputedStyle(t).color), mutedColor: probeIn(el, 'color:var(--fg-muted)', (t) => getComputedStyle(t).color),
+      font: { size: cs.fontSize, lineHeight: cs.lineHeight }, want: probeIn(el, '', font, 'text-caption'),
+      captionSize: probeIn(el, 'font-size:var(--font-caption-size)', (t) => getComputedStyle(t).fontSize), bodySize: probeIn(el, 'font-size:var(--font-body-size)', (t) => getComputedStyle(t).fontSize),
+    }
+  })
+}
+function judgeCellText(rows, story, theme) {
+  if (!rows?.length) { instrumentFails.push({ cell: `G10 ${story.key}`, detail: `${theme} 一格說明行都沒量到` }); return }
+  const blind = rows.filter((r) => r.wantColor === r.mutedColor || r.captionSize === r.bodySize || r.want.size !== r.captionSize)
+  if (blind.length) instrumentFails.push({ cell: `G10 ${story.key}`, detail: `${theme} --fg-secondary 與 --fg-muted(或 caption 與 body 字級)解出來相同、或 text-caption 探針字級 ≠ --font-caption-size(class 沒載入),量不出改回 muted / 改成 14:${blind.map((r) => `${r.where}(探針 ${r.want.size} / caption ${r.captionSize} / body ${r.bodySize})`).join(' / ')}` })
+  const bad = (pred) => rows.filter((r) => !pred(r)).map((r) => r.where)
+  const color = bad((r) => r.color === r.wantColor), font = bad((r) => r.font.size === r.want.size && r.font.lineHeight === r.want.lineHeight)
+  const first = rows[0]
+  const at = (w) => rows.find((r) => r.where === w)
+  check(`G10:色:${story.key}`, color.length === 0, `${theme} ${rows.length} 格說明行字色 = --fg-secondary ${first.wantColor}${color.length ? `;不符:${color.map((w) => `${w}(${at(w).color})`).join(' / ')}` : ''}`)
+  check(`G10:字級:${story.key}`, font.length === 0, `${theme} 說明行字級 = text-caption ${first.want.size} / 行高 ${first.want.lineHeight}${font.length ? `;不符:${font.map((w) => `${w}(${at(w).font.size} / ${at(w).font.lineHeight})`).join(' / ')}` : ''}`)
+}
+BLOCKS.cellText = async ({ css = null, themes = ['light', 'dark'] } = {}) => {
+  for (const theme of themes) for (const story of CELL_TEXT_STORIES) {
+    if (theme !== 'light' && story.lightOnly) continue
+    const rows = await open(story.id(), { theme, label: `G10 ${story.key} ${theme}`, css, flags: story.flags ?? '', waitFor: CELL_TEXT_READY, probe: CELL_TEXT_PROBE, probeArg: null })
+    if (rows) judgeCellText(rows, story, theme)
+  }
 }
 
 // ── 對照組 ──────────────────────────────────────────────────────────────────
@@ -1040,6 +1160,13 @@ const MUTANTS = [
   { name: 'Where 標籤左內距回到 --field-px(漏了下拉的框寬)', block: 'table', runs: [{ theme: 'light' }], edit: false,
     expect: ['G7:篩選面板字線'], greenToo: ['G7:靜止:inline-edit:Product'],
     css: '[data-panel-conjunction]:not(:has([data-field-mode])) { padding-left: var(--field-px) !important; }' },
+  // G10:格裡的說明行改回修前的 fg-muted / 改成閱讀模式的 14px / 只換行高,各自只讓該紅的那一項紅(格名帶範例,細節指名哪一列哪一欄)
+  { name: '格裡的說明行改回 fg-muted', block: 'cellText', expect: ['G10:色:members', 'G10:色:thumbnails', 'G10:色:fixture-lg'], greenToo: ['G10:字級:members', 'G10:字級:thumbnails'],
+    css: '[data-table-cell-text] > :nth-child(2) { color: var(--fg-muted) !important; }' },
+  { name: '格裡的說明行改成 14px(閱讀模式字級)', block: 'cellText', expect: ['G10:字級:members', 'G10:字級:custom-cells', 'G10:字級:fixture-lg'], greenToo: ['G10:色:members', 'G10:色:custom-cells'],
+    css: '[data-table-cell-text] > :nth-child(2) { font-size: var(--font-body-size) !important; }' },
+  { name: '格裡的說明行字級不變、行高改成 1.5(列會變高)', block: 'cellText', expect: ['G10:字級:members', 'G10:字級:fixture-sm'], greenToo: ['G10:色:members'],
+    css: '[data-table-cell-text] > :nth-child(2) { line-height: 1.5 !important; }' },
 ]
 
 if (!SELFTEST) {
@@ -1050,6 +1177,7 @@ if (!SELFTEST) {
   await BLOCKS.view({})
   await BLOCKS.sweep()
   await BLOCKS.table({})
+  await BLOCKS.cellText({})
 } else {
   let caught = 0
   for (const m of MUTANTS) {
@@ -1058,6 +1186,7 @@ if (!SELFTEST) {
     if (m.block === 'view') await BLOCKS.view({ dom: m.dom, css: m.css, themes: ['light'] })
     else if (m.block === 'themeNest') await BLOCKS.themeNest({ css: m.css, runs: m.runs })
     else if (m.block === 'table') await BLOCKS.table({ css: m.css, dom: m.dom, runs: m.runs, edit: m.edit ?? true, filter: m.filter ?? true })
+    else if (m.block === 'cellText') await BLOCKS.cellText({ css: m.css, themes: ['light'] })
     else if (m.block === 'interactive') await BLOCKS.interactive({ css: m.css, only: m.only, runs: m.runs, after: m.after, fixture: m.only.includes('G5') || m.only.includes('G2') })
     else await BLOCKS.statics({ css: m.css, dom: m.dom, only: m.only, runs: m.runs, flags: m.flags ?? '' })
     const mine = results.slice(from)

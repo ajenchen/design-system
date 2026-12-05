@@ -21,6 +21,8 @@
 #  17. 主資料夾落後遠端 main(Check 13)
 #  18. 雲端 session 把 Node 釘到 scripts/.node-version(Check 11 (f)):寫一行 / 冪等 / source 後拿到那版 / 本機不寫 / 版本不符點名 / 唯讀不寫
 #  19. 真實入口 run-provider-hook.mjs 把 CLAUDE_CODE_REMOTE / CLAUDE_ENV_FILE 交到 hook(對照組:不帶就沒有)
+#  20. 標了略過寫入、硬碟上卻沒有的檔(Check 14,BL-206):在 → 安靜;不在 → 點名資料夾 + 那一行;照那一行跑 → 補回、
+#      有改動的檔不被覆寫、再開場安靜;沒標略過寫入的缺檔不歸這格;sparse checkout 不適用
 #  (原 Test 5 fire-weighted gap 與 Test 10 的 benchmark fetch 那格,隨 Check 5 / Check 4 刪除而刪除,2026-11-18)
 
 set -u
@@ -618,6 +620,71 @@ if [ -z "$CHECK_19" ]; then
 else
   echo "  FAIL  Test 19 failing cells:${CHECK_19}"
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 19"
+fi
+
+# Test 20:Check 14 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔(2026-12-03,BL-206)。
+#   (a) 標了、檔在 → 安靜;(b) 一整個技能資料夾不在硬碟上 + 另一個技能只缺一個檔 → FIRST_REPLY 點名兩組與缺幾檔、附那一行;
+#   (c) 照輸出的那一行跑(真的執行)→ 缺的檔補回、內容等於 index,另一個技能裡有本機改動的檔不被覆寫;再開場 → 安靜;
+#   (d) 沒標略過寫入的檔不在硬碟上(git status 會報)→ 不歸這格;(e) sparse checkout(略過寫入是刻意的)→ 不適用。
+echo "Test 20: Check 14 skip-worktree files missing on disk"
+CHECK_20=""
+setup_proj
+GIT_20=(-c commit.gpgsign=false -c user.name=test -c user.email=t@t.com)
+mkdir -p "$TMP_PROJ/.claude/skills/story-film/references" "$TMP_PROJ/.claude/skills/triage"
+printf 'film\n' > "$TMP_PROJ/.claude/skills/story-film/SKILL.md"
+printf 'ref\n' > "$TMP_PROJ/.claude/skills/story-film/references/shot-list.md"
+printf 'triage\n' > "$TMP_PROJ/.claude/skills/triage/SKILL.md"
+printf 'notes\n' > "$TMP_PROJ/.claude/skills/triage/notes.md"
+printf 'plain\n' > "$TMP_PROJ/plain.md"
+git -C "$TMP_PROJ" add -A && git -C "$TMP_PROJ" "${GIT_20[@]}" commit -q -m skills || CHECK_20="${CHECK_20} fixture(commit)"
+git -C "$TMP_PROJ" ls-files -z -- .claude/skills | xargs -0 git -C "$TMP_PROJ" update-index --skip-worktree -- \
+  || CHECK_20="${CHECK_20} fixture(skip-worktree)"
+[ "$(git -C "$TMP_PROJ" ls-files -v -- .claude/skills | grep -c '^S ')" = 4 ] || CHECK_20="${CHECK_20} fixture(S≠4)"
+run_hook
+case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} a" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} a(exit=$EXIT)" ;; esac
+PARK_20=$(mktemp -d)
+[ -n "${PARK_20:-}" ] && [ -d "$PARK_20" ] || { echo "❌ mktemp -d failed(PARK_20;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
+mv "$TMP_PROJ/.claude/skills/story-film" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-dir)"
+mv "$TMP_PROJ/.claude/skills/triage/notes.md" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-file)"
+printf 'local edit\n' >> "$TMP_PROJ/.claude/skills/triage/SKILL.md"
+[ -z "$(git -C "$TMP_PROJ" status --porcelain -- .claude)" ] || CHECK_20="${CHECK_20} fixture(status-not-silent)"
+run_hook
+B_20="$EXIT|$STDOUT_TEXT"
+case "$B_20" in
+  "0|"*"有 3 個檔在 git 裡、標了略過寫入"*".claude/skills/story-film(缺 2 檔)"*".claude/skills/triage(缺 1 檔)"*"第一則回覆"*"git checkout-index -q --ignore-skip-worktree-bits --"*) ;;
+  *) CHECK_20="${CHECK_20} b" ;;
+esac
+CMD_20=$(printf '%s\n' "$STDOUT_TEXT" | jq -r '.governanceContext.message' 2>/dev/null | grep -E '^    cd ".*git checkout-index' | sed 's/^    //' || true)
+if [ -z "$CMD_20" ]; then
+  CHECK_20="${CHECK_20} c(no-command)"
+else
+  bash -c "$CMD_20" >/dev/null 2>&1 || true
+  [ "$(cat "$TMP_PROJ/.claude/skills/story-film/SKILL.md" 2>/dev/null)" = film ] || CHECK_20="${CHECK_20} c(film-not-restored)"
+  [ "$(cat "$TMP_PROJ/.claude/skills/story-film/references/shot-list.md" 2>/dev/null)" = ref ] || CHECK_20="${CHECK_20} c(ref-not-restored)"
+  [ "$(cat "$TMP_PROJ/.claude/skills/triage/notes.md" 2>/dev/null)" = notes ] || CHECK_20="${CHECK_20} c(notes-not-restored)"
+  [ "$(tail -1 "$TMP_PROJ/.claude/skills/triage/SKILL.md" 2>/dev/null)" = "local edit" ] || CHECK_20="${CHECK_20} c(local-edit-overwritten)"
+  run_hook
+  case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} c(still-reported)" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} c(exit=$EXIT)" ;; esac
+fi
+mv "$TMP_PROJ/plain.md" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-plain)"
+run_hook
+case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} d" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} d(exit=$EXIT)" ;; esac
+mv "$PARK_20/plain.md" "$TMP_PROJ/" || CHECK_20="${CHECK_20} fixture(mv-plain-back)"
+mv "$TMP_PROJ/.claude/skills/triage/notes.md" "$PARK_20/notes-2.md" || CHECK_20="${CHECK_20} fixture(mv-notes-again)"
+git -C "$TMP_PROJ" config core.sparseCheckout true
+run_hook
+case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} e" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} e(exit=$EXIT)" ;; esac
+git -C "$TMP_PROJ" config core.sparseCheckout false
+run_hook
+case "$EXIT|$STDOUT_TEXT" in "0|"*"有 1 個檔在 git 裡、標了略過寫入"*) ;; *) CHECK_20="${CHECK_20} e(control:sparse-off-should-report)" ;; esac
+teardown_proj
+rm -rf "$PARK_20"
+if [ -z "$CHECK_20" ]; then
+  echo "  PASS  Test 20 skip-worktree files missing on disk are named with a restore line (and only those)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 20 failing cells:${CHECK_20}"
+  [ -n "${B_20:-}" ] && echo "    b='${B_20:0:600}'"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 20"
 fi
 
 echo ""

@@ -53,14 +53,17 @@ try {
   reset(); expect('(a) 現況', run(), 0)
 
   const main = `${CAL}/calendar.tsx`
+  // 2026-12-03 BL-018 拆檔:月格陣的 class 住 calendar-month-grid.tsx、一段事件的 class 住 calendar-event-piece.tsx(逐字搬移,錨點不變)
+  const monthGrid = `${CAL}/calendar-month-grid.tsx`
+  const eventPiece = `${CAL}/calendar-event-piece.tsx`
   const geometry = `${CAL}/calendar-geometry.ts`
   const mutants = [
-    ['(b1) 格子內距寫回 p-1.5', main, "'flex flex-col gap-[var(--calendar-gap)] p-[var(--calendar-gap)]", "'flex flex-col gap-[var(--calendar-gap)] p-1.5", 'p-1.5'],
+    ['(b1) 格子內距寫回 p-1.5', monthGrid, "'flex flex-col gap-[var(--calendar-gap)] p-[var(--calendar-gap)]", "'flex flex-col gap-[var(--calendar-gap)] p-1.5", 'p-1.5'],
     // 事件區 2026-11-25 事件版面那一包起是 grid(一列一條車道),列距 = gap-y
-    ['(b2) 列距寫回 gap-y-0.5', main, 'grid gap-y-[var(--calendar-gap)] shrink-0', 'grid gap-y-0.5 shrink-0', 'gap-y-0.5'],
-    ['(b3) 格子加回 min-h-28', main, "'flex flex-col gap-[var(--calendar-gap)] p-[var(--calendar-gap)]", "'flex flex-col gap-[var(--calendar-gap)] p-[var(--calendar-gap)] min-h-28", 'min-h-28'],
+    ['(b2) 列距寫回 gap-y-0.5', monthGrid, 'grid gap-y-[var(--calendar-gap)] shrink-0', 'grid gap-y-0.5 shrink-0', 'gap-y-0.5'],
+    ['(b3) 格子加回 min-h-28', monthGrid, "'flex flex-col gap-[var(--calendar-gap)] p-[var(--calendar-gap)]", "'flex flex-col gap-[var(--calendar-gap)] p-[var(--calendar-gap)] min-h-28", 'min-h-28'],
     // 事件列的顏色層(MonthEventPiece 內層;外層是長條墊底的那一層)
-    ['(b4) 事件列寫死 border-l-[3px]', main, "'flex items-center h-full rounded-[inherit]", "'border-l-[3px] flex items-center h-full rounded-[inherit]", 'border-l-[3px]'],
+    ['(b4) 事件列寫死 border-l-[3px]', eventPiece, "'flex items-center h-full rounded-[inherit]", "'border-l-[3px] flex items-center h-full rounded-[inherit]", 'border-l-[3px]'],
     ['(b5) 列高常數改成 20', geometry, 'CALENDAR_ROW_HEIGHT_PX = 24', 'CALENDAR_ROW_HEIGHT_PX = 20', 'CALENDAR_ROW_HEIGHT_PX'],
     ['(b6) Tag md 盒高改成 28、Calendar 沒跟', 'packages/design-system/src/components/Tag/tag.tsx', 'export const TAG_HEIGHT_PX = { sm: 20, md: 24, lg: 24 }', 'export const TAG_HEIGHT_PX = { sm: 20, md: 28, lg: 28 }', 'TAG_HEIGHT_PX.md = 28'],
     ['(b7) 格最小高沒算格線(回到首版 60)', geometry, ' + CALENDAR_GAP_PX + CALENDAR_GRID_LINE_PX', ' + CALENDAR_GAP_PX', '實得 60'],
@@ -68,7 +71,7 @@ try {
     // 有時段事件的色條(calendar.spec.md「事件的兩種長相」「間距」有時段的色條列;2026-11-25 事件長相那一包)
     ['(b9) 色表 CAT_ACCENT 恢復 border-l-[3px](2026-11-25 前的全天左色條)', 'packages/design-system/src/tokens/categorical-color.ts', "  red: 'bg-[var(--color-red-6)]',", "  red: 'border-l-[3px] border-[var(--color-red-6)]',", 'CAT_ACCENT.red'],
     ['(b10) neutral 色條寫上寬度', 'packages/design-system/src/tokens/categorical-color.ts', "accent: 'bg-[var(--color-neutral-9)]'", "accent: 'w-1 bg-[var(--color-neutral-9)]'", 'CAT_EVENT_NEUTRAL.accent'],
-    ['(b11) 色條寬寫死 w-1', main, 'w-[var(--calendar-accent-w)]', 'w-1', '`w-1`'],
+    ['(b11) 色條寬寫死 w-1', eventPiece, 'w-[var(--calendar-accent-w)]', 'w-1', '`w-1`'],
     ['(b12) 色條寬常數改成 3(字左緣與全天長條錯開)', geometry, 'CALENDAR_ACCENT_WIDTH_PX = CALENDAR_GAP_PX / 2', 'CALENDAR_ACCENT_WIDTH_PX = 3', 'CALENDAR_ACCENT_WIDTH_PX 應為 2'],
     ['(b12b) 色條離左常數改成 0(改回貼邊,BAR-2PX 以前)', geometry, 'CALENDAR_ACCENT_INSET_PX = CALENDAR_GAP_PX / 2', 'CALENDAR_ACCENT_INSET_PX = 0', 'CALENDAR_ACCENT_INSET_PX 應為 2'],
     // 2026-11-26 起清單浮層(calendar-more-list.tsx)在 Portal 上也設一次 —— 根節點拿掉時,別的檔有設不得讓閘放行

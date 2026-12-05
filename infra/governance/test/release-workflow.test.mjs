@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { inspect } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import {
   authorizeDeepAuditPublish,
@@ -69,6 +70,13 @@ import {
   prHeadMerged,
   readVersionBump,
   versionBumpMessage,
+  ACTIONS_RERUN_TOKEN_PATH,
+  MAIN_CI_FAN_IN_STEP,
+  MAIN_CI_INSTALL_STEP,
+  decideMainCiRerun,
+  mainCiJobLacksVerdict,
+  planProtectedMainCiRerun,
+  readActionsRerunToken,
 } from '../../../scripts/release-orchestrator.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/governance-build-graph.mjs'
 
@@ -178,6 +186,7 @@ test('live readbacks alone support safe resume without local candidate receipts'
     release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
     publishRun: null,
     npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    publishedConsumer: { databaseId: 7, status: 'completed', conclusion: 'success' },
     consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: true, checkReadback: { trusted: true } })),
   }
   const complete = buildFiveStepStatus(workflow, published)
@@ -306,6 +315,123 @@ test('live readbacks alone support safe resume without local candidate receipts'
     consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: true })),
   })
   assert.deepEqual(draft.map(step => step.status), ['complete', 'complete', 'ready', 'blocked', 'blocked'])
+})
+
+test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未完成;紅了 = failed(fail closed),不得宣稱完成', async () => {
+  const orchestrator = await import('../../../scripts/release-orchestrator.mjs')
+  // user 2026-12-04:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」
+  const readbackStep = workflow.steps.find(step => step.id === 'readback')
+  assert.ok(readbackStep.completion.includes('npm-exact-version-fresh-consumer'), 'readback 的完成條件必須含發布後的全新專案檢查')
+  const { file, runNamePrefix } = workflow.automation.publishedConsumerWorkflow
+  const workflowSource = readFileSync(resolve(ROOT, '.github/workflows', file), 'utf8')
+  assert.match(workflowSource, /^run-name: Verify published consumer \$\{\{ inputs\.version \|\| github\.event\.client_payload\.version \|\| 'newest \(scheduled\)' \}\}$/m,
+    'workflow 的 run-name 必須是 runNamePrefix + 版號,orchestrator 才認得出哪一次是這一版的')
+  assert.equal(runNamePrefix, 'Verify published consumer ')
+  assert.match(workflowSource, new RegExp(`types: \\[${orchestrator.PUBLISHED_CONSUMER_DISPATCH_EVENT}\\]`), 'orchestrator 派的 repository_dispatch 事件必須接得到')
+  assert.match(workflowSource, /verify-fresh-consumer-from-packed-release\.mjs --published="\$REQUESTED_VERSION"/, 'workflow 必須跑同一支腳本的 --published 模式')
+  assert.match(workflowSource, /schedule:\n\s+- cron: /, '每天排程對最新發布版跑')
+  assert.match(workflowSource, /if: failure\(\) && github\.event_name == 'schedule'[\s\S]*issues: write[\s\S]*gh issue create/, '排程紅了要開 issue')
+
+  const base = {
+    onProtectedMain: true,
+    pullRequest: null,
+    releaseCommitSha: 'a'.repeat(40),
+    tagCommitSha: 'a'.repeat(40),
+    protectedMainSha: 'a'.repeat(40),
+    release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
+    publishRun: null,
+    npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    consumers: workflow.automation.consumers.map(target => ({ ...target, exactVersion: true, checkReadback: { trusted: true } })),
+  }
+  const statuses = (publishedConsumer) => buildFiveStepStatus(workflow, { ...base, publishedConsumer }).map(step => step.status)
+  // 綠面:那一次 run completed + success → readback 與 consumer 完成
+  assert.deepEqual(statuses({ databaseId: 9, status: 'completed', conclusion: 'success' }), ['complete', 'complete', 'complete', 'complete', 'complete'])
+  // 紅面:證據缺(沒派)/ 在跑 → pending;紅了 → failed;下游一律 blocked —— 修前這三格都是 complete(只看 npm 讀得到)
+  assert.deepEqual(statuses(null), ['complete', 'complete', 'complete', 'pending', 'blocked'])
+  assert.deepEqual(statuses({ databaseId: 9, status: 'in_progress', conclusion: '' }), ['complete', 'complete', 'complete', 'pending', 'blocked'])
+  for (const conclusion of ['failure', 'cancelled', 'timed_out', 'startup_failure', '']) {
+    assert.deepEqual(statuses({ databaseId: 9, status: 'completed', conclusion }), ['complete', 'complete', 'complete', 'failed', 'blocked'], `conclusion=${conclusion || '(空)'}`)
+  }
+  // npm 還讀不到 exact 版號時,舊的紅 run 不判 failed(先等 npm 讀回)
+  assert.equal(buildFiveStepStatus(workflow, { ...base, npmPackages: base.npmPackages.map(item => ({ ...item, exactVersion: false })), publishedConsumer: { status: 'completed', conclusion: 'failure' } })[3].status, 'pending')
+
+  // 哪一次 run 算這一版的:run-name 恰為 prefix+版號、派工事件、protected main;取最新一次
+  const pick = (rows) => orchestrator.selectPublishedConsumerRun(rows, { version: '1.2.3', runNamePrefix, defaultBranch: 'main' })
+  const row = (over) => ({ databaseId: 1, displayTitle: 'Verify published consumer 1.2.3', event: 'repository_dispatch', headBranch: 'main', status: 'completed', conclusion: 'success', ...over })
+  assert.equal(pick([row({})]).databaseId, 1)
+  assert.equal(pick([row({ displayTitle: 'Verify published consumer 1.2.30' })]), null, '別的版號(前綴相同)不算')
+  assert.equal(pick([row({ displayTitle: 'Verify published consumer newest (scheduled)', event: 'schedule' })]), null, '排程那種不綁版號,不算')
+  assert.equal(pick([row({ headBranch: 'feature' })]), null, '不是 protected main 上的 workflow 檔,不算')
+  assert.equal(pick([row({ event: 'push' })]), null)
+  assert.equal(pick([row({ databaseId: 1, conclusion: 'failure' }), row({ databaseId: 2, event: 'workflow_dispatch' })]).databaseId, 2, '重派之後取最新一次')
+  assert.equal(pick(null), null)
+
+  // 派工的形狀:repository_dispatch(與發布派工同一種憑證能力)、只收 exact 版號
+  const dispatch = orchestrator.buildPublishedConsumerDispatch(workflow, '1.2.3-beta.4')
+  assert.deepEqual(dispatch.args, ['api', '--method', 'POST', `repos/${workflow.automation.repository}/dispatches`, '--input', '-'])
+  assert.deepEqual(JSON.parse(dispatch.input), { event_type: 'verify-published-consumer', client_payload: { version: '1.2.3-beta.4' } })
+  assert.throws(() => orchestrator.buildPublishedConsumerDispatch(workflow, '^1.2.3'), /exact version/)
+
+  // 設定層:拿掉完成條件或執行面宣告 → validateReleaseWorkflow 擋(兩面)
+  const withoutCondition = structuredClone(workflow)
+  withoutCondition.steps.find(step => step.id === 'readback').completion = ['github-release-readback', 'github-release-immutable', 'npm-exact-version-readback']
+  assert.throws(() => validateReleaseWorkflow(withoutCondition), /npm-exact-version-fresh-consumer/)
+  const withoutWorkflow = structuredClone(workflow)
+  delete withoutWorkflow.automation.publishedConsumerWorkflow
+  assert.throws(() => validateReleaseWorkflow(withoutWorkflow), /publishedConsumerWorkflow/)
+
+  // runner 真的消費判定:failed → 丟錯印原因;沒有 run → 派工
+  const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
+  const readbackBlock = src.slice(src.indexOf("if (incomplete.id === 'readback')"), src.indexOf('const desired = readJson(GITHUB_DESIRED_PATH)', src.indexOf("if (incomplete.id === 'readback')")))
+  assert.match(readbackBlock, /invariant\(incomplete\.status !== 'failed', publishedConsumerFailureMessage\(workflow, observation\)\)/)
+  assert.match(readbackBlock, /buildPublishedConsumerDispatch\(workflow, observation\.version\)/)
+  assert.match(orchestrator.publishedConsumerFailureMessage(workflow, { ...base, version: '1.2.3', repository: 'ajenchen/design-system', publishedConsumer: { url: 'https://example.invalid/run/9' } }),
+    /readback 未完成[\s\S]*https:\/\/example\.invalid\/run\/9[\s\S]*not-propagated[\s\S]*broken/)
+
+  // 執行面(scripts/verify-fresh-consumer-from-packed-release.mjs --published)的判定:「還沒傳播到」與「裝了但壞」分清楚
+  const verifier = await import('../../../scripts/verify-fresh-consumer-from-packed-release.mjs')
+  const targets = ['@qijenchen/design-system@1.2.3', '@qijenchen/governance@1.2.3']
+  assert.equal(verifier.classifyNpmFetchFailure('npm error code ETARGET\nnpm error notarget No matching version found for @qijenchen/design-system@1.2.3.', targets), 'not-propagated')
+  assert.equal(verifier.classifyNpmFetchFailure("npm error code E404\nnpm error 404 '@qijenchen/governance@1.2.3' could not be found", targets), 'not-propagated')
+  assert.equal(verifier.classifyNpmFetchFailure('npm error code ETARGET\nNo matching version found for @tanstack/virtual-core@3.19.17.', targets), 'other',
+    '別的套件 ETARGET(2026-12-03 上游空窗)是下游當下真的裝不起來,不是我們這一版還沒傳播到')
+  assert.equal(verifier.classifyNpmFetchFailure('npm error code EINTEGRITY @qijenchen/design-system@1.2.3', targets), 'other')
+  assert.equal(verifier.isNetworkFailure('❌ provider-neutral governance setup failed:getaddrinfo ENOTFOUND registry.npmjs.org\n❌ complete workspace setup failed:GOV-WORKSPACE-SETUP-002:role-specific governance setup failed:Command failed'), true,
+    '2026-12-04 本機沙箱實測的輸出:連不上網路 = 儀器失效,不是壞')
+  assert.equal(verifier.isNetworkFailure('blocked:not-in-allowlist:https://github.com/advisories/GHSA-xm6h-2993-3ch9(high <8.0.0)'), false)
+  // 每日排程對「最新發布的那一版」:latest / beta 通道較新者(預發布走 beta;2026-12-04 實測 latest=0.1.0-beta.96、beta=0.1.0-beta.159)
+  assert.equal(verifier.newestFromDistTags('{"latest":"0.1.0-beta.96","beta":"0.1.0-beta.159"}'), '0.1.0-beta.159')
+  assert.equal(verifier.newestFromDistTags('{"latest":"1.0.0","beta":"1.0.0-beta.3"}'), '1.0.0')
+  assert.equal(verifier.newestFromDistTags('{"latest":"^1"}'), null)
+  assert.equal(verifier.newestFromDistTags('not json'), null)
+  // 對照組 (f):拿現在放行的豁免列(exposure-0、有原話且還沒到期的 accepted-risk);到期 / 沒原話的本來就擋,不算;
+  // 拿掉之後原始碼少的正好是那幾列
+  const today = '2026-12-04'
+  const quote = '確保不影響下游安裝就照你建議'
+  const rows = verifier.selectAdvisoryControlRows([
+    { source: 1, url: 'https://github.com/advisories/GHSA-aaaa', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: quote },
+    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: '2026-12-01', userQuote: quote },
+    { source: 3, url: 'https://github.com/advisories/GHSA-cccc', disposition: 'exposure-0' },
+    { source: 4, url: 'https://github.com/advisories/GHSA-dddd', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: '' },
+    { source: 5, url: 'https://github.com/advisories/GHSA-eeee', disposition: 'unknown' },
+  ], today)
+  assert.deepEqual(rows.map(row => row.source), [1, 3])
+  // 0.1.0-beta.160 規格核對第二輪 N13:accepted-risk 全部到期改判 exposure-0(或修補層升版後移出)那天,副本一列 accepted-risk 都沒有。
+  // 以前對照組 (f) 就做不出來 → 儀器失效 → readback 永遠 failed、每日排程永遠紅(擋住的是發版,不是壞掉的套件)。
+  const afterExpiry = verifier.selectAdvisoryControlRows([
+    { source: 2, url: 'https://github.com/advisories/GHSA-bbbb', disposition: 'accepted-risk', expiresOn: '2026-12-16', userQuote: quote },
+    { source: 3, url: 'https://github.com/advisories/GHSA-cccc', disposition: 'exposure-0' },
+  ], '2026-12-17')
+  assert.deepEqual(afterExpiry.map(row => row.source), [3], 'accepted-risk 全部到期、只剩 exposure-0 時,對照組 (f) 仍做得出來')
+  assert.deepEqual(verifier.selectAdvisoryControlRows([], today), [], '一列豁免都沒有 = 做不出來(呼叫端以儀器失效報)')
+  const libText = readFileSync(resolve(ROOT, 'scripts/lib/governance-dependency-bootstrap.mjs'), 'utf8')
+  const lib = await import('../../../scripts/lib/governance-dependency-bootstrap.mjs')
+  const live = verifier.selectAdvisoryControlRows(lib.TAR_ADVISORY_DISPOSITIONS, today)
+  assert.ok(live.length > 0, '本 commit 的消費端副本有放行中的豁免列(沒有就做不出對照組 (f),腳本以儀器失效報)')
+  const stripped = verifier.withoutDispositionRows(libText, live)
+  for (const row of live) assert.ok(libText.includes(`url: '${row.url}'`) && !stripped.includes(`url: '${row.url}'`), row.url)
+  assert.equal(libText.split('Object.freeze({ source: ').length - stripped.split('Object.freeze({ source: ').length, live.length, '只拿掉那幾列,不動別的')
+  assert.throws(() => verifier.withoutDispositionRows(libText, [{ source: 9, url: 'https://github.com/advisories/GHSA-none' }]), /找不到那一列的寫法/)
 })
 
 test('R100:版號沒升在合併前(pr-checks)就擋,與 release-self-audit 共用同一支判定', () => {
@@ -446,6 +572,10 @@ test('R97 CI 時間餘裕(只講不擋):matrix 每格分開算、≥ 門檻才�
   assert.doesNotMatch(lines.join('\n'), /\(1\/2\):/, '40% 那一格不列')
   const quiet = formatCiTimeoutHeadroomLines({ ok: true, run: { id: 2 }, ...classifyCiTimeoutHeadroom({ runJobs: [{ name: 'Verify static(tsc + tests + build)', ...at(6) }], ciJobs }) })
   assert.match(quiet.join('\n'), /量了 1 個 job,沒有一個用到上限的 80% 以上/)
+  // R105 ①(BL-035):一個 job 都沒量到(全部 skipped)不得印成「沒有一個用到上限」
+  const none = formatCiTimeoutHeadroomLines({ ok: true, run: { id: 3 }, ...classifyCiTimeoutHeadroom({ runJobs: [{ name: 'Verify static(tsc + tests + build)', conclusion: 'skipped' }], ciJobs }) })
+  assert.match(none.join('\n'), /⚠️ run 3:量了 0 個 job\(全部略過或沒有起訖時間\)—— 沒量到不代表沒有 job 逼近上限/)
+  assert.doesNotMatch(none.join('\n'), /沒有一個用到上限/, '量了 0 個不得印成沒有問題')
   const unreadable = formatCiTimeoutHeadroomLines({ ok: false, reason: '讀不到 main 的 ci.yml run(HTTP 0)' })
   assert.match(unreadable.join('\n'), /⚠️ 讀不到:讀不到 main 的 ci\.yml run\(HTTP 0\) —— 讀不到不代表沒有 job 逼近上限/)
   assert.doesNotMatch(unreadable.join('\n'), /沒有一個用到上限/, '讀不到不得印成沒有問題')
@@ -810,6 +940,7 @@ test('on-request 的 consumer:第五步不讀、不派工、不算完成條件;t
     release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
     publishRun: null,
     npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    publishedConsumer: { databaseId: 7, status: 'completed', conclusion: 'success' },
     consumers: auto.map(target => ({ ...target, exactVersion: true, checkReadback: { trusted: true } })),
   }
   assert.equal(buildFiveStepStatus(workflow, observation).at(-1).status, 'complete')
@@ -861,6 +992,7 @@ test('產品 canary(merge: consumer-owned):發版自動開升級 PR,但它不是
     release: { tagName: 'v1.2.3', isDraft: false, isImmutable: true, publishedAt: '2026-08-01T00:00:00Z' },
     publishRun: null,
     npmPackages: workflow.automation.packages.map(name => ({ name, exactVersion: true })),
+    publishedConsumer: { databaseId: 7, status: 'completed', conclusion: 'success' },
     consumers,
   })
   const canaryStates = {
@@ -2106,3 +2238,108 @@ test('consumer 鏈:少跳一版時先派手上那一版的下一版,不是目前
   assert.equal(nextConsumerVersion('0.1.0-beta.147', tags, '0.1.0-beta.147'), '0.1.0-beta.147', '已是最新 → 目前這一版')
 })
 
+
+test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated rerun token', () => {
+  // 憑證檔兩面:文字編輯器存檔的尾端換行要可用;空檔 / 只有空白 / 不存在 = 沒有憑證
+  const dir = mkdtempSync(join(tmpdir(), 'bl121-token-'))
+  try {
+    const withNewline = join(dir, 'with-newline'); writeFileSync(withNewline, 'github_pat_abc\n')
+    const empty = join(dir, 'empty'); writeFileSync(empty, '')
+    const blank = join(dir, 'blank'); writeFileSync(blank, ' \n\t\n')
+    assert.equal(readActionsRerunToken({ path: withNewline }), 'github_pat_abc', '尾端換行去掉後可用')
+    assert.equal(readActionsRerunToken({ path: empty }), null, '空檔不可用')
+    assert.equal(readActionsRerunToken({ path: blank }), null, '只有空白不可用')
+    assert.equal(readActionsRerunToken({ path: join(dir, 'missing') }), null, '不存在不可用')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+  assert.match(ACTIONS_RERUN_TOKEN_PATH, /\.config\/qijenchen-governance\/github-actions-rerun-token\.txt$/)
+
+  // 步驟名由 ci.yml 釘住:改名會讓判定永遠讀不到安裝步驟 / fan-in,這裡先紅
+  const ci = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8')
+  assert.ok(ci.includes(`- name: ${MAIN_CI_INSTALL_STEP}`))
+  assert.ok(ci.includes(`- name: ${MAIN_CI_FAN_IN_STEP}`))
+
+  const step = (name, conclusion = 'success') => ({ name, conclusion })
+  const setup = [step('Set up job'), step('Run actions/checkout@v4'), step('Run actions/setup-node@v4')]
+  const installDied = { name: 'Verify browser (agent) (a)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP, 'failure'), step('Build publishable libraries and declarations', 'skipped')] }
+  const gateRed = { name: 'Verify static', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('TypeScript project check', 'failure')] }
+  const cancelled = { name: 'Verify browser (footer gutter) (b)', conclusion: 'cancelled', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Overlay footer gutter (browser)', 'cancelled')] }
+  const fanIn = { name: 'Verify(tsc + tests + compile + build)', conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FAN_IN_STEP, 'failure')] }
+  const noInstallStep = { name: 'hooks-linux', conclusion: 'failure', steps: [step('Set up job'), step('Assert hook interpreters are present', 'failure')] }
+  const green = { name: 'Verify browser (cursor)', conclusion: 'success', steps: [] }
+  assert.equal(mainCiJobLacksVerdict(installDied), true)
+  assert.equal(mainCiJobLacksVerdict(cancelled), true)
+  assert.equal(mainCiJobLacksVerdict(gateRed), false, '安裝之後的閘紅了 = 有裁決')
+  assert.equal(mainCiJobLacksVerdict(noInstallStep), false, '找不到安裝步驟就證明不了沒有裁決')
+  const table = [
+    [{ runAttempt: 1, jobs: [installDied, fanIn, green], tokenAvailable: true }, true, 'rerun'],
+    [{ runAttempt: 1, jobs: [cancelled, fanIn, green], tokenAvailable: true }, true, 'rerun'],
+    [{ runAttempt: 1, jobs: [installDied, gateRed, fanIn], tokenAvailable: true }, false, 'has-verdict'],
+    [{ runAttempt: 1, jobs: [noInstallStep, fanIn], tokenAvailable: true }, false, 'has-verdict'],
+    [{ runAttempt: 1, jobs: [fanIn, green], tokenAvailable: true }, false, 'has-verdict'],
+    [{ runAttempt: 2, jobs: [installDied, fanIn], tokenAvailable: true }, false, 'already-rerun'],
+    [{ runAttempt: 1, jobs: [installDied, fanIn], tokenAvailable: false }, false, 'no-token'],
+    [{ runAttempt: 1, jobs: [green], tokenAvailable: true }, false, 'no-red-jobs'],
+  ]
+  for (const [input, rerun, reason] of table) {
+    const got = decideMainCiRerun(input)
+    assert.equal(got.rerun, rerun, reason)
+    assert.equal(got.reason, reason)
+  }
+
+  // 規劃端(假 GitHub):有憑證 → 只送一次 rerun-failed-jobs、帶的是重跑憑證;沒有憑證 → 不送、note 指名那個檔
+  const workflow = { automation: { ciWorkflow: { file: 'ci.yml' } } }
+  const fake = (jobs, runAttempt = 1) => {
+    const calls = []
+    const curl = (method, path, options = {}) => {
+      calls.push({ method, path, token: options.token ?? null })
+      if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ jobs }) }
+      if (method === 'POST') return { ok: true, code: 201, text: '' }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 77, path: '.github/workflows/ci.yml', conclusion: 'failure', run_attempt: runAttempt }, { id: 78, path: '.github/workflows/release.yml', conclusion: 'failure', run_attempt: 1 }] }) }
+    }
+    return { curl, calls }
+  }
+  const withToken = fake([installDied, fanIn])
+  const requested = new Set()
+  const first = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: withToken.curl, readToken: () => 'github_pat_abc', requested })
+  assert.equal(first.rerun, true)
+  const posts = withToken.calls.filter(call => call.method === 'POST')
+  assert.deepEqual(posts, [{ method: 'POST', path: 'repos/ajenchen/design-system/actions/runs/77/rerun-failed-jobs', token: 'github_pat_abc' }])
+  const again = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: withToken.curl, readToken: () => 'github_pat_abc', requested })
+  assert.equal(again.rerun, true)
+  assert.equal(withToken.calls.filter(call => call.method === 'POST').length, 1, 'API 還顯示舊的那一次時不重送')
+  const noToken = fake([installDied, fanIn])
+  const stop = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: noToken.curl, readToken: () => null, requested: new Set() })
+  assert.equal(stop.rerun, false)
+  assert.match(stop.note, /github-actions-rerun-token/)
+  assert.equal(noToken.calls.filter(call => call.method === 'POST').length, 0)
+  const realRed = fake([gateRed, fanIn])
+  assert.deepEqual(planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: realRed.curl, readToken: () => 'github_pat_abc', requested: new Set() }), { rerun: false, note: null })
+  assert.equal(realRed.calls.filter(call => call.method === 'POST').length, 0)
+
+  // 憑證值不出現在任何輸出 / 錯誤訊息:被拒(403)的 note、送不出去(curl 例外帶 spawnargs)的例外,兩面
+  const secret = 'github_pat_SECRET_VALUE_123'
+  const rejected = fake([installDied, fanIn])
+  const rejectingCurl = (method, path, options) => (method === 'POST' ? { ok: false, code: 403, text: '{"message":"Resource not accessible"}' } : rejected.curl(method, path, options))
+  const denied = planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: rejectingCurl, readToken: () => secret, requested: new Set() })
+  assert.equal(denied.rerun, false)
+  assert.match(denied.note, /HTTP 403/)
+  assert.ok(!denied.note.includes(secret), 'note 不含憑證值')
+  const throwingCurl = (method, path, options) => {
+    if (method !== 'POST') return rejected.curl(method, path, options)
+    const error = new Error(`spawnSync curl ETIMEDOUT Authorization: Bearer ${options.token}`)
+    error.code = 'ETIMEDOUT'; error.spawnargs = ['-H', `Authorization: Bearer ${options.token}`]
+    throw error
+  }
+  let thrown = null
+  try { planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: throwingCurl, readToken: () => secret, requested: new Set() }) } catch (error) { thrown = error }
+  assert.ok(thrown, '送不出去要丟錯')
+  assert.match(thrown.message, /ETIMEDOUT/)
+  assert.ok(!JSON.stringify({ message: thrown.message, ...thrown, cause: String(thrown.cause ?? '') }).includes(secret), '例外的訊息與屬性都不含憑證值')
+  assert.ok(!inspect(thrown).includes(secret), 'console.error 印出來也不含')
+
+  // 呼叫端真的在兩道「停下」之前先問重跑(不是平行實作)
+  const src = readFileSync(resolve(ROOT, 'scripts/release-orchestrator.mjs'), 'utf8')
+  const planAt = src.indexOf('const rerunPlan = planProtectedMainCiRerun(workflow, observation.repository, observation.protectedMainSha)')
+  const abortedAt = src.indexOf('const allAborted = redRows.length > 0')
+  assert.ok(planAt > 0 && abortedAt > planAt)
+})

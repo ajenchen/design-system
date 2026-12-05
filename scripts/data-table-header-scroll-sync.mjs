@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: 捲軸不佔 / 佔版面兩種幾何下,指標停在表頭上把有欄寬調整的表捲到最右端,之後每一個畫出來的影格表頭與表身的 scrollLeft 相等、每欄左緣差 ≤ 0.5px;祖先有 transform: scale() 時操作欄寬、填滿高度、多區列高與不縮放時相等;表頭沒有可聚焦內容又橫向溢出時 axe scrollable-region-focusable 0、指標 / 觸控在表頭上橫滑表身跟著捲(A1–A3,2026-11-30 BL-102)
- *   紅: 拿掉表頭內層的 overflow-x: clip、或表頭偏 3px、或在縮放下注入錯的面板寬 / 上限 / 列高、或表頭中間區改回 overflow-x: auto / 攔下表頭的 wheel / touchmove(--selftest);7777b61c 的建置跑必須紅 31 項(overlay 1005 / 1002、137 / 134)
+ *   保證: 捲軸不佔 / 佔版面兩種幾何下,指標停在表頭上把有欄寬調整的表捲到最右端,之後每一個畫出來的影格表頭與表身的 scrollLeft 相等、每欄左緣差 ≤ 0.5px;祖先有 transform: scale() 時操作欄寬、填滿高度、多區列高與不縮放時相等;表頭沒有可聚焦內容又橫向溢出時 axe scrollable-region-focusable 0、指標 / 觸控在表頭上橫滑表身跟著捲(A1–A3,2026-11-30 BL-102);直向為主的斜向滾輪不被表頭吞(A4,2026-12-04 BL-107)
+ *   紅: 拿掉表頭內層的 overflow-x: clip、或表頭偏 3px、或在縮放下注入錯的面板寬 / 上限 / 列高、或表頭中間區改回 overflow-x: auto / 攔下表頭的 wheel / touchmove、表頭一律吞滾輪(--selftest);7777b61c 的建置跑必須紅 31 項(overlay 1005 / 1002、137 / 134)
  *   綠: 修好的建置兩個 lane 全綠;rAF 逐格與 screencast 逐格兩種量法同時為 0 才綠,沒有水平溢出 / lane 幾何不對 / screencast 任一階段收不到幀時以儀器失效紅而不是綠
  * ─────
  * DataTable 表頭 / 表身水平捲動同步 + 版面量測不受 transform 影響(2026-10-13,待辦總帳 Q2a / Q2c)。
@@ -421,6 +421,7 @@ async function runTransformLane(page) {
 //   A1 axe scrollable-region-focusable 0 個節點(整頁;表身中間區自己是 tabIndex=0 的具名捲動區)
 //   A2 指標停在表頭上橫向滾輪 → 表身捲動,表頭跟著同值
 //   A3 觸控在表頭上橫滑 → 表身捲動,表頭跟著同值
+//   A4 見下方(BL-107)
 // `--selftest`:A1 注入表頭中間區 `overflow-x:auto`(改回修前)→ 必紅;A2 / A3 在 document 捕獲階段攔下 wheel / touchmove
 //   (轉發收不到)→ 必紅。
 const AXE_BUNDLE = createRequire(join(REPO, 'package.json')).resolve('axe-core/axe.min.js')
@@ -481,6 +482,27 @@ async function runNoFocusableHeaderLane(context, page) {
       await cdp.detach().catch(() => {})
     }
   }
+  // A4(2026-12-04 BL-107 第 2 項):直向為主的斜向滾輪(觸控板斜著往下滑,dx 4 / dy 60)不被表頭吞 —— 事件沒被 preventDefault、表身不橫捲;
+  //   橫向為主的斜向滾輪(dx 60 / dy 4)照舊轉給表身(對照:儀器量得到「吞了」)。修前只要 dx ≠ 0 就吞(defaultPrevented、表身 4)。
+  //   `--selftest`:表頭上掛一個一律 preventDefault 的滾輪監聽(= 吞)→ 直向那一筆必紅。
+  const swallow = () => { document.querySelector('[data-datatable-header-panel="center"]').addEventListener('wheel', (e) => e.preventDefault(), { passive: false }) }
+  const a4 = await reopen(SELFTEST ? swallow : null)
+  if (a4) {
+    await page.evaluate(() => { window.__a4 = []; document.addEventListener('wheel', (e) => window.__a4.push(e.defaultPrevented)) })
+    await page.mouse.move(a4.pt.x, a4.pt.y)
+    await page.mouse.wheel(4, 60)
+    await settle(page)
+    const v = await page.evaluate(() => ({ seen: window.__a4.length, prevented: window.__a4.some(Boolean), b: document.querySelector('[data-datatable-hscroll]').scrollLeft }))
+    if (v.seen === 0) instrument(`A4 ${story}`, '文件收不到這一筆滾輪事件(儀器沒有看到它,不能判吞不吞)')
+    else check(`A4 ${story}:直向為主的斜向滾輪(4, 60)不被吞、表身不橫捲`, !v.prevented && v.b === 0, `preventDefault ${v.prevented}、表身 ${v.b}`)
+    if (!SELFTEST) {
+      await page.evaluate(() => { window.__a4 = [] })
+      await page.mouse.wheel(60, 4)
+      await settle(page)
+      const h = await page.evaluate(() => ({ seen: window.__a4.length, prevented: window.__a4.some(Boolean), b: document.querySelector('[data-datatable-hscroll]').scrollLeft }))
+      check(`A4 ${story}:橫向為主的斜向滾輪(60, 4)照舊轉給表身(對照)`, h.seen > 0 && h.prevented && h.b > 0, `收到 ${h.seen} 筆、preventDefault ${h.prevented}、表身 ${h.b}`)
+    }
+  }
 }
 
 // 每個 lane 只開**一個** context + page(縮放用網址參數切換):`--single-process` 的 Chromium 關掉一個 context 再開新的,
@@ -516,5 +538,5 @@ if (instrumentFail) {
 }
 console.log(failCount
   ? `\n✗ ${failCount} 項未通過`
-  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發時 H1–H3、T1–T3、A1–A3 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲,全通過'}`)
+  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發 / 表頭一律吞滾輪時 H1–H3、T1–T3、A1–A4 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲,全通過'}`)
 process.exit(failCount ? 1 : 0)

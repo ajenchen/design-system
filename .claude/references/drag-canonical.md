@@ -17,13 +17,13 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 
 | 能力 | TreeView | DataTable row | DataTable column |
 |---|---|---|---|
-| Drag source | 整列；pointer activation 5px | top-level row handle；8px | header handle；8px |
-| Position | before / after / inside | before / after | before / after |
-| Target scope | 合法 tree node；排除 self/descendant/disabled | same-parent sibling；目前 UI 只開 top-level source | visible、non-system、non-locked column |
-| Collision | dnd-kit rect intersection + component position logic | 指標底下、畫面上看得到的那一列(`elementsFromPoint` 略過拖影,不讀 dnd-kit 矩形;無指標座標才 rectIntersection)【AI 推導,工程修正,2026-12-02】 | pointerWithin → rectIntersection fallback |
-| No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
-| Keyboard | tree virtual-focus 的自建 modifier+arrow reorder | **無**(2026-09-06 拆除,見下) | dnd-kit KeyboardSensor(實測可用)|
-| Indicator | row line + inside highlight | row line | column pseudo line |
+| Drag source | 整列；pointer activation 5px | row handle：最上層的列;`enableSubRowDrag` 開了子列也有(2026-12-04 BL-084);8px | header handle；8px |
+| Position | before / after / inside | before / after;樹狀模式(傳 `onRowMove`)另有 inside(上 25% / 中 50% / 下 25%,不能放進去時上下各半;展開且有子列的目標沒有 after) | before / after |
+| Target scope | 合法 tree node；排除 self/descendant/disabled | 只傳 `onRowReorder`:same-parent sibling;樹狀模式:排除 self / descendant / 原位,其餘問產品的 `canDropRow` | visible、non-system、non-locked column |
+| Collision | dnd-kit rect intersection + component position logic | 指標底下、畫面上看得到的那一列(`elementsFromPoint` 略過拖影,不讀 dnd-kit 矩形;無指標座標才 rectIntersection)【AI 推導,工程修正,2026-12-02】;樹狀模式的段落量那一列自己的框 | pointerWithin → rectIntersection fallback |
+| No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent(只傳 `onRowReorder`)、判斷回呼不允許、自己的子孫、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
+| Keyboard | tree virtual-focus 的自建 modifier+arrow reorder | 無鍵盤拖曳(2026-09-06 拆除,見下);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」(2026-12-04 BL-084 + BL-029) | dnd-kit KeyboardSensor(實測可用)|
+| Indicator | row line + inside highlight | row line;樹狀模式 inside = 整列 `dropIndicatorInside` | column pseudo line |
 | Overlay | node ghost | reconstructed full-row ghost | header ghost |
 
 補充：DataTable 的 column visibility panel、sort manager 等小型內部 sortable list 仍可使用
@@ -32,7 +32,9 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 把手接線（useSortable → 位移 / 來源半透 → `forwardDragActivatorAttributes` + listeners）住
 `packages/design-system/src/lib/drag-sortable-list.ts`（`useSortableListSensors` / `useSortableListItem`，root 出口）；
 兩個表格面板與 Tabs 展示「專案檢視分頁」⌄ 面板的範例同一份（2026-11-29，第三份出現時收成一份，invariant 7）。
-播報與 `Esc` 層照舊由呼叫端直接呼叫 `useDragAccessibility`（`scripts/drag-announcement-invariant.mjs` 認得的寫法）。
+**0.1.0-beta.160 起清單本身也收成公開元件 `SortableList` / `SortableListItem`**（`components/SortableList/sortable-list.spec.md`，待辦 BL-078）：
+`DndContext` + `SortableContext` + `useDragAccessibility`（播報與 `Esc` 層）都在元件裡，三處改成消費它；選單列樣式的列用 `SortableListItem`，
+排序面板那種「欄位下拉 + 方向下拉 + 刪除」的自訂列照樣用 `useSortableListItem` 接把手、放在 `SortableList` 裡。產品不再自己組 dnd-kit。
 **分頁列直接拖曳排序**(TabsList `enableReorder`,2026-12-01 BL-061;`components/Tabs/tabs-reorder.tsx`)是這一類的水平版:同一組指標感測器與每一項的接線,
 `horizontalListSortingStrategy`;**鍵盤不用抓取模式**(`useSortableListSensors({ keyboard: false })`):分頁的 Enter / 空白鍵是啟用鍵,改走下方 invariant 7
 「情境 → 鍵位」表的「分頁列」列(Ctrl+Shift+Page Up / Page Down 每按即移)。被拖的是分頁本身(沒有把手),只取指標 listener 與操作說明、
@@ -44,7 +46,7 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
 |---|---|---|---|
 | `useSortableListSensors` | 本檔既有說法「小型內部 sortable list」；DS 內本來就叫 dnd-kit 的 `useSensors`（tree-view.tsx、兩個表格面板的 `dndSensors`） | sortable：dnd-kit `export function useSortable({`（[useSortable.ts](https://github.com/clauderic/dnd-kit/blob/master/packages/sortable/src/hooks/useSortable.ts)）、SortableJS「Sortable is a JavaScript library for reorderable drag-and-drop lists.」（[README](https://github.com/SortableJS/Sortable/blob/master/README.md)）；sensor：dnd-kit `useSensors`、Atlassian react-beautiful-dnd「A `sensor` is a [React hook]」（[sensor-api.md](https://github.com/atlassian/react-beautiful-dnd/blob/master/docs/sensors/sensor-api.md)） | 全 DS grep `SortableList` / `useSortableList` 只有本模組與它的三個呼叫端 |
 | `useSortableListItem` | 同上；`Item` = item-anatomy 的「列」 | 同上（sortable）；「list item」= 一列 | 同上 |
-| `UseSortableListItemResult`（回傳型別；2026-11-29 第一版叫 `SortableListItem`，上 npm 前改名） | DS 既有 hook 回傳型別一律 `Use<Hook>Result`：`UseScrollEdgesResult` / `UseOverflowIndicesResult` / `UseOverflowCollapseResult`（hooks/use-overflow-items.ts，root 出口） | TanStack Query `export type UseQueryResult<`（[types.ts](https://github.com/TanStack/query/blob/main/packages/react-query/src/types.ts)）、MUI `export interface UseAutocompleteReturnValue<`（[useAutocomplete.d.ts](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/useAutocomplete/useAutocomplete.d.ts)）—— 都是「hook 名 + 回傳」 | `SortableListItem` 讀起來像一個「列」元件（同 `ItemIcon` / `MenuItem` 的構詞），會跟 DS 的元件名混淆 → 不過第 (3) 題，所以改名 |
+| `UseSortableListItemResult`（回傳型別；2026-11-29 第一版叫 `SortableListItem`，上 npm 前改名） | DS 既有 hook 回傳型別一律 `Use<Hook>Result`：`UseScrollEdgesResult` / `UseOverflowIndicesResult` / `UseOverflowCollapseResult`（hooks/use-overflow-items.ts，root 出口） | TanStack Query `export type UseQueryResult<`（[types.ts](https://github.com/TanStack/query/blob/main/packages/react-query/src/types.ts)）、MUI `export interface UseAutocompleteReturnValue<`（[useAutocomplete.d.ts](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/useAutocomplete/useAutocomplete.d.ts)）—— 都是「hook 名 + 回傳」 | `SortableListItem` 讀起來像一個「列」元件（同 `ItemIcon` / `MenuItem` 的構詞），會跟 DS 的元件名混淆 → 不過第 (3) 題，所以改名；0.1.0-beta.160 這個名字給了真正的列元件（`components/SortableList/sortable-list.spec.md`「命名」） |
 
 ## 共同 invariant
 
@@ -64,6 +66,9 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    「DataTable droppable 使用 `MeasuringStrategy.Always`」與程式不符 —— `Always` 2026-09-08 已撤回(`data-table.tsx`
    DndContext 量測策略註解:沒拖曳時每捲一步重量全部 droppable,而且它只改多常量、不改怎麼量)。仍禁止
    document-wide、只看 Y 軸的 target 搜尋(落點只認這張表自己的列)。
+> **DataTable 列重排與下方 invariant 6:2026-12-04 起以列 ⋯ 選單滿足**(BL-084 + BL-029;`data-table.spec.md`
+> Row drag「點得到的替代路徑」):「上移 / 下移」、樹狀模式另有「移到…」,鍵盤與單指標都完成得了合法操作。
+> 下方是 2026-09-06 的登記原文(拆除鍵盤拖曳的經過),modifier+arrow 加速器仍未做、條件照舊:
 > **⚠️ DataTable 列重排目前違反下方 invariant 6(2026-09-06 登記)**:列的鍵盤拖曳曾掛 dnd-kit
 > `KeyboardSensor`,但實測是假路徑 —— Space 會啟動、按方向鍵後落點線消失、放下順序不變。根因是
 > dnd-kit 鍵盤座標自 activator 矩形起算,而列的 activator 是貼表格左緣的 fixed 把手浮層,不在任何
@@ -104,9 +109,12 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    | 分頁列(項目自己的 Enter / 空白鍵 = 啟用分頁) | `Ctrl+Shift+Page Up` / `Page Down` | 每按即 commit 往左 / 往右一格,反向鍵即 undo;兩種 `activationMode` 同一組鍵 | Tabs(TabsList `enableReorder`;`../../src/components/Tabs/tabs.spec.md`「拖曳排序」) | Chrome / Firefox / VS Code 一手原文三家一致(cite 住 tabs.spec.md「鍵盤鍵位的世界級對照」) |
    | 小型可排序清單的把手(把手只有拖曳這一件事) | 空白鍵 / Enter 提起、方向鍵移、空白鍵 / Enter 放下、Esc 取消 | 抓取模式(dnd-kit `KeyboardSensor`,`useSortableListSensors()` 預設) | DataTable 欄位顯示面板 / 排序面板、產品同類清單 | dnd-kit KeyboardSensor 預設鍵(invariant 9 的 `defaultKeyboardCodes`) |
    | 表格 / 試算表類 | (未定,`Cmd/Ctrl+Shift+方向鍵` 在這類是擴選,不得直接沿用) | — | DataTable 列(見上方 ⚠️ 段) | Excel / Smartsheet / Airtable(本段上文) |
+   | 只有指標拖曳(鍵盤不拖,同一個結果走項目自己的另一條路,例:看板卡片「⋯」選單裡的「移到…」) | 無拖曳鍵(感測器只掛指標) | 鍵盤 / 讀屏使用者經那條路完成同一個結果;拖曳本身只給指標 | 產品看板(`useDragAccessibility({ keyboard: 'none' })`,2026-12-05 下游回報) | Atlassian Pragmatic drag and drop「Draggable entities should have a button that can be used to trigger an inline menu containing outcomes.」(<https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines>) |
 
    操作說明與提起句的字跟著情境走:`useDragAccessibility({ keyboard })`(`'grab'` 預設 = 抓取模式的 `instructions` / `pickedUp`;
-   `'tab-list'` = `tabListInstructions` / `pickedUpPointer`:只有指標拖曳,提起句只念放開放下、Esc 取消,不教抓取模式的鍵)。
+   `'tab-list'` = `tabListInstructions` / `pickedUpPointer`:只有指標拖曳,提起句只念放開放下、Esc 取消,不教抓取模式的鍵;
+   `'none'` = `pointerInstructions` / `pickedUpPointer`:只說指標怎麼拖、操作說明不教任何鍵,提起句同 `'tab-list'`)。
+   三者的對照只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`;閘 `scripts/drag-announcement-invariant.mjs` 格 `TAB-LIST-*` / `POINTER-ONLY-*` / `GRAB-UNCHANGED`。
 
 6. **Pointer 與鍵盤都要可完成合法操作**：TreeView 使用自建鍵盤分支(Cmd/Ctrl+Shift+方向鍵,每按即 commit)——
    dnd-kit `KeyboardSensor` 是「按住 → 方向鍵搬 → 放開」的抓取模式,啟動鍵 Enter / 空白鍵正是樹的「選取目前列」
@@ -120,6 +128,10 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    每個 `DndContext`(2026-12-01 起含 Tabs 分頁列)一律 spread `lib/drag-announcements.ts` `useDragAccessibility().escapeLayer` 到裝著可拖項目的容器:拖曳中掛上
    `data-escape-layer` 讓浮層守門留住這一下,並在捕獲階段把它標成**獨占**(`lib/overlay-escape.ts` `claimEscape`),容器與其他控件的
    `isEscapeForControl` 都讀到 false。閘:`scripts/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table。
+   **範圍 = 焦點在拖曳中可能停的地方全部**:浮層守門從焦點往上找這一層,指標拖曳時焦點可能還在面板裡清單外的控件上(搜尋框、「加排序」;
+   Safari / macOS Firefox 點按鈕不移焦點),所以清單放在面板裡時掛在**面板根**,不是清單上(`SortableList` 的 `escapeLayerElement`;
+   2026-12-04 BL-078 一度縮到清單、規格核對抓到後改回)。閘:同一支的 E-drag-pointer(焦點留在清單外的「加排序」、點按鈕不移焦點時指標拖曳;
+   突變「Esc 層只掛在清單根」必紅)。
 
 9. **讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**(2026-12-01,BL-085;研究 158 D2 甲,user 2026-12-01 決策頁
    「決策頁其他的部分照你建議」(協調者轉述),取代 BL-085 原建議「沒給才退回 id」)。四個 `DndContext` 經 `lib/drag-announcements.ts`
@@ -136,7 +148,17 @@ TreeView、DataTable row 與 DataTable column 都使用 `@dnd-kit/core` 的
    React Aria 中文字表 insertBefore「插入至「{itemText}」之前」/ insertAfter「…之後」,
    https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/intl/dnd/zh-TW.json#L26-L27 ),其他情境念「移到『X』的位置」【AI 推導】;
    修前一律「上方」,水平清單與往下拖都不對。
-   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後,突變對照組)。
+   **放下到另一個容器**(2026-12-03,BL-184 下游回報「Moved P9-4 to In progress」):`DragOutcome.destination` 給那個容器的名字(看板的欄、
+   TreeView 移進的資料夾;同一個容器裡重排、或容器沒有名字時不給),放下句念「已移動…『名』到『X』,第 n 項,共 m 項」/
+   「Moved row P9-4 to In progress, position n of m」;以落點容器為受詞同 React Aria dropOnItem「放置在「{itemText}」上」/「Drop on {itemText}」
+   (https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/zh-TW.json#L21 、
+   https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/en-US.json#L25 )【AI 推導】。
+   TreeView 指標放下:新的父項跟原本不同時給那個資料夾的 label(`tree-view.tsx` `treeDropDestination`)。
+   **樹狀表格換了上層**(2026-12-04,BL-084):同一個欄位的另一種寫法 `destination: { parent }` —— `parent: { name }` = 放到那一列底下、
+   `parent: null` = 放到最上層(DataTable `onRowMove`,`data-table.tsx` `rowMoveOutcome`);放下句改念 `movedToParent`
+   「已移動列『名』到『X』底下 / 到最上層,第 n 項,共 m 項」(句型住 `../../src/components/DataTable/data-table.spec.md` Row drag)。
+   一個欄位兩種寫法、沒有第二個欄位(2026-12-05 合回點 6 收斂:兩包各自加了一套,改成同一個 `destination`;讀屏聽到的字兩邊都沒變)。
+   閘:`scripts/drag-announcement-invariant.mjs`(靜態接線 + 打包實跑:英文字表 / 名稱與位置 / 沒名稱 / 不念 id / 落點是自己不念 / 之前之後 / 目的地容器,突變對照組)。
 
 ## Collision canonical
 
@@ -157,19 +179,21 @@ cancel 的 DataTable canvas drag。
 **例外:目標的位置靠 transform(虛擬捲動)時不適用 `pointerWithin` 優先**【AI 推導,工程修正,2026-12-02,BL-177】:
 `pointerWithin` / `rectIntersection` 比的是 dnd-kit 量到的矩形,而那份矩形扣掉了元素自己的 transform(見 invariant 5),
 虛擬捲動的列全疊在最頂那一列 —— 捲回最頂時每一列都「中」、表頭上與表格外放開也會中。DataTable 列因此改看畫面:
-`data-table.tsx` `sameParentCollisionDetection` 有指標座標時只用 `elementsFromPoint`(略過拖影)找落點,
-仍在被拖的那一列 / 不同層 / 不是這張表的列 → 沒有落點;沒有指標座標才退回同一層的 `rectIntersection`。
+`data-table.tsx` `rowDropCollisionDetection`(2026-12-04 前叫 `sameParentCollisionDetection`)有指標座標時只用 `elementsFromPoint`(略過拖影)找落點,
+仍在被拖的那一列 / 不同層(樹狀模式改問判斷回呼、擋自己的子孫)/ 不是這張表的列 → 沒有落點;沒有指標座標才退回同一層的 `rectIntersection`。
 閘:`scripts/data-table-invariants.mjs` G1–G7。欄位重排(表頭格沒有 transform)照上面的寫法。
 
 ## Future-reserved（保留，不是現行承諾）
 
-- DataTable nested row 的 cross-parent/inside reparent。
 - 把 position/collision 抽成跨元件 helper；只有出現第三個同語意 consumer 且完整 predicate 相同時才抽。
 - 更換 drag library。
 
-若啟動 nested reparent，必先更新 DataTable spec/API，補 descendant cycle prevention、inside target
-visual、pointer/keyboard parity、virtualized cases 與 consumer migration；目前
-`onRowReorder(sourceId, targetId, 'before' | 'after')` 不得被文件誤寫成支援 `inside`。
+DataTable nested row 的 cross-parent / inside reparent 已於 2026-12-04 啟動(0.1.0-beta.160,BL-084):新 API
+`onRowMove(sourceId, targetId, 'before' | 'after' | 'inside')` + `canDropRow` + `enableSubRowDrag`,descendant
+cycle prevention 與位置換算住 `data-table` 的 `lib/row-move.ts`,inside 視覺消費 `dropIndicatorInside`,鍵盤 / 單指標路徑 =
+列 ⋯ 選單;virtualized cases(虛擬捲動中段放進去、指標停在左 / 右釘選欄的格上放開 = 同一列)由 `scripts/data-table-invariants.mjs` T9 量
+(對照組 `scripts/test-data-table-invariants.mjs` ㉘ (i)(j));`onRowReorder(sourceId, targetId, 'before' | 'after')` 型別不變、樹狀模式不呼叫它,仍不得被文件誤寫成支援 `inside`。
+TreeView 與 DataTable 的分段比例相同,但仍各自一份判斷(TreeView 另有 X 軸縮排層級),依上一條暫不抽。
 
 ## Historical closure
 

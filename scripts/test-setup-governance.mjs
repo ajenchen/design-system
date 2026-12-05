@@ -50,6 +50,8 @@ import {
   runVulnerabilityAuditUnderPolicy,
   GOVERNANCE_VULNERABILITY_POLICIES,
   isTransientAdvisoryEndpointFailure,
+  isTransientInstallFailure,
+  runClosedInstallStepWithTransientRetry,
   acceptsHistoricalNpmOverlay,
   runVerifiedHighVulnerabilityAudit,
 } from './lib/governance-dependency-bootstrap.mjs'
@@ -113,6 +115,7 @@ function fixture({
   copyFileSync('scripts/lib/governance-dependency-bootstrap.mjs', join(root, 'scripts/lib/governance-dependency-bootstrap.mjs'))
   copyFileSync('packages/governance/src/closed-tool-execution.mjs', join(root, 'scripts/lib/closed-tool-execution.mjs'))
   copyFileSync('scripts/lib/verified-exact-npm-runtime.mjs', join(root, 'scripts/lib/verified-exact-npm-runtime.mjs'))
+  copyFileSync('scripts/lib/npm-registry-mirror.mjs', join(root, 'scripts/lib/npm-registry-mirror.mjs'))
   copyFileSync('scripts/lib/worktree-fingerprint.mjs', join(root, 'scripts/lib/worktree-fingerprint.mjs'))
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
@@ -315,6 +318,10 @@ if (process.env.FAKE_SETUP_POISON === 'bootstrap-shared-lib-mutation') {
 }
 if (process.env.FAKE_SETUP_POISON === 'bootstrap-closed-tool-mutation') {
   const path = join(process.cwd(), 'scripts/lib/closed-tool-execution.mjs')
+  writeFileSync(path, readFileSync(path, 'utf8') + '\\n// bootstrap mutation\\n')
+}
+if (process.env.FAKE_SETUP_POISON === 'bootstrap-registry-policy-mutation') {
+  const path = join(process.cwd(), 'scripts/lib/npm-registry-mirror.mjs')
   writeFileSync(path, readFileSync(path, 'utf8') + '\\n// bootstrap mutation\\n')
 }
 if (process.env.FAKE_SETUP_POISON === 'future-governance-source-mutation') {
@@ -535,9 +542,10 @@ test('canonical product template keeps both exact runtime-overlay aliases and fo
     // 修正只在新大版;與根 package.json 同一組 overrides(根樹實測 eslint / typescript-eslint / storybook 建置照常)。
     // 2026-12-01:GHSA-qxr8-q827-836c(glob >=13.0.5 <=14.0.5,修在 14.0.6)打到 14.0.3 → glob 14.0.6、minimatch 11.0.9(glob 14.0.6 要 ^11.0.5)。
     // 2026-12-01:GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0,修在 7.1.0)打到 eslint 帶進來的 7.0.6 → cross-spawn 7.1.2(7.x 最新;相依與維護者同 7.0.6)。
+    // 2026-12-05:GHSA-3924-r96c-gp9w(minimatch low,>=11.0.6 <=11.0.9,修在 11.0.10)打到 11.0.9 → minimatch 11.0.10(glob 14.0.6 要 ^11.0.5)。
     'cross-spawn': '7.1.2',
     glob: '14.0.6',
-    minimatch: '11.0.9',
+    minimatch: '11.0.10',
     postcss: '8.5.23',
   })
 })
@@ -669,6 +677,7 @@ for (const [poison, path] of [
   ['bootstrap-runtime-lib-mutation', 'scripts/lib/verified-exact-npm-runtime.mjs'],
   ['bootstrap-shared-lib-mutation', 'scripts/lib/governance-dependency-bootstrap.mjs'],
   ['bootstrap-closed-tool-mutation', 'scripts/lib/closed-tool-execution.mjs'],
+  ['bootstrap-registry-policy-mutation', 'scripts/lib/npm-registry-mirror.mjs'],
 ]) {
   test(`${poison} is detected before signature audit`, () => {
     const value = fixture({ poison })
@@ -741,12 +750,66 @@ test('platform and command contract is closed and native Windows is unsupported'
   assert.doesNotMatch(source, /@(?:beta|latest)|\bplugin\b/)
   assert.match(source, /runVerifiedGovernanceDependencyBootstrap/)
   assert.match(bootstrapSource, /prepareVerifiedExactNpmRuntime/)
-  assert.match(bootstrapSource, /for \(let index = 0; index < GOVERNANCE_DEPENDENCY_NPM_STEPS\.length; index \+= 1\)/)
-  assert.match(bootstrapSource, /runVerifiedHighVulnerabilityAudit\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, args\)/)
+  // BL-217:三步的 registry 由 repo 提交的 governance/npm-registry.json 決定(沒設定 = 上面逐字相同的官方三步)
+  assert.match(bootstrapSource, /const npmSteps = governanceDependencyNpmSteps\(registryPolicy\.registry\)/)
+  assert.match(bootstrapSource, /for \(let index = 0; index < npmSteps\.length; index \+= 1\)/)
+  assert.match(bootstrapSource, /runVerifiedHighVulnerabilityAudit\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, governanceDependencyNpmSteps\(registry\)\[2\]\)/)
   assert.match(bootstrapSource, /runClosedBootstrapStep\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, args\)/)
   assert.doesNotMatch(source, /node_modules\/npm\/bin\/npm-cli\.js/)
   assert.match(bootstrapSource, /stdio: \['inherit', 2, 'inherit'\]/)
   assert.doesNotMatch(bootstrapSource, /stdio: 'inherit'/)
+})
+
+test('npm ci transient network failures retry, everything else fails closed on the first run (BL-121)', () => {
+  // 0.1.0-beta.157 / 159:main CI 在任何閘跑之前死在 npm ci 的 EIDLETIMEOUT。判定兩面 + 包裝兩面。
+  const idle = 'npm error code EIDLETIMEOUT\nnpm error Idle timeout reached for host `registry.npmjs.org:443`\n'
+  const lockMismatch = 'npm error code EUSAGE\nnpm error `npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync.\n'
+  // 純判定
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: idle }), true)
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: 'npm error code ECONNRESET\nnpm error network aborted' }), true)
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: 'npm error code E503\nnpm error 503 Service Unavailable - GET https://registry.npmjs.org/x' }), true)
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: lockMismatch }), false, '鎖檔對不上不是網路錯誤')
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: 'npm error code EINTEGRITY\nnpm error sha512 mismatch (ECONNRESET in an unrelated line)' }), false, '完整性不符即使同時出現網路字樣也不重試')
+  assert.equal(isTransientInstallFailure({ status: 1, stderr: 'npm error code E401' }), false)
+  assert.equal(isTransientInstallFailure({ status: 0, stderr: idle }), false)
+  assert.equal(isTransientInstallFailure({ error: new Error('spawnSync ETIMEDOUT'), status: null, stderr: idle }), false, 'spawn 錯誤(含逾時)不重試')
+  assert.equal(isTransientInstallFailure(null), false)
+  const scripted = (outcomes) => {
+    const calls = []; const sleeps = []; const lines = []; const forwarded = []
+    const runner = (command, args, options) => {
+      calls.push(options)
+      const outcome = outcomes[Math.min(calls.length - 1, outcomes.length - 1)]
+      return { status: outcome === 'ok' ? 0 : 1, stderr: outcome === 'ok' ? '' : outcome }
+    }
+    const run = () => runClosedInstallStepWithTransientRetry('npm-fixture', ['ci'], {
+      root: process.cwd(), environment: {}, errorPrefix: 'GOV-INSTALL-RETRY-TEST', runner,
+      sleep: (ms) => sleeps.push(ms), report: (line) => lines.push(line), forwardStderr: (text) => forwarded.push(text),
+    })
+    return { run, calls, sleeps, lines, forwarded }
+  }
+  // 該重試:第一次 EIDLETIMEOUT、第二次成功 → 只跑 2 次、退避 2s、警語一行、stderr 原樣轉印、stdout 仍走 fd 2
+  const flaky = scripted([idle, 'ok'])
+  assert.equal(flaky.run().status, 0)
+  assert.equal(flaky.calls.length, 2)
+  assert.deepEqual(flaky.sleeps, [2_000])
+  assert.equal(flaky.lines.length, 1)
+  assert.match(flaky.lines[0], /npm ci 暫時性網路錯誤 EIDLETIMEOUT\(第 1\/3 次\)/)
+  assert.deepEqual(flaky.forwarded, [idle])
+  assert.deepEqual(flaky.calls[0].stdio, ['inherit', 2, 'pipe'])
+  // 不該重試:鎖檔對不上 → 一次就紅、不睡、不警語
+  const mismatch = scripted([lockMismatch, 'ok'])
+  assert.throws(() => mismatch.run(), /failed with exit 1/)
+  assert.equal(mismatch.calls.length, 1)
+  assert.deepEqual(mismatch.sleeps, [])
+  // 用盡:三次都 EIDLETIMEOUT → fail closed、不跑第四次
+  const dead = scripted([idle, idle, idle, 'ok'])
+  assert.throws(() => dead.run(), /failed with exit 1/)
+  assert.equal(dead.calls.length, 3)
+  assert.deepEqual(dead.sleeps, [2_000, 4_000])
+  assert.match(dead.lines.at(-1), /重試 3 次仍失敗/)
+  // 安裝那一步真的走包裝(不是平行實作)
+  const bootstrapSource = readFileSync('scripts/lib/governance-dependency-bootstrap.mjs', 'utf8')
+  assert.match(bootstrapSource, /index === 0\) \{[\s\S]{0,200}runClosedInstallStepWithTransientRetry\(process\.execPath, verifiedNpmNodeArgv\(npmRuntime\.cli, args\)/)
 })
 
 test('bootstrap npm chatter never enters the parent machine-readable stdout', () => {
@@ -880,6 +943,9 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           { source: 1251116, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', cwe: ['CWE-401', 'CWE-407', 'CWE-770'], cvss: { score: 0, vectorString: null }, range: '<8.0.2' },
           { source: 1251117, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', cwe: ['CWE-248', 'CWE-755'], cvss: { score: 0, vectorString: null }, range: '>=7.5.22 <8.0.0' },
           { source: 1251118, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', cwe: ['CWE-1284'], cvss: { score: 0, vectorString: null }, range: '>=7.0.0 <7.5.24' },
+          { source: 1251319, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1251320, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1251643, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', cwe: ['CWE-770'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
         ],
         effects: ['npm'],
         range: '<=8.0.1',
@@ -1008,12 +1074,15 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-mhqm-9wj8-w7r4']); tar.range = '<8.0.0' })).remediatedFindings.includes('tar'), '只有 1 則必須放行')
     // 放行 (4) 12-01 之前的形狀(只有 r292、節點只有 npm 內建那份):r292 不含修補層版本 = 修補層已修
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m']); tar.range = '<=7.5.20'; tar.isDirect = false; tar.nodes = ['node_modules/npm/node_modules/tar'] })).remediatedFindings.includes('tar'), '只剩修補層已修的 r292 必須放行')
-    // 正式常數(user 2026-12-02 原話已填、到期日 2026-12-16):到期日當天放行、隔天 10 則全擋。日期由常數自己的 expiresOn 推,不寫死。
+    // 正式常數(user 2026-12-02 原話已填、到期日 2026-12-16):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
     const prodExpiry = TAR_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk').expiresOn
+    // 筆數由正式常數推導(不寫死):夾具 report 的 tar via 必須涵蓋每一則 accepted-risk,否則這格量不到新加的那幾則
+    const prodAcceptedCount = TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk').length
+    assert.ok(TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk').every((entry) => report.vulnerabilities.tar.via.some((via) => via.url === entry.url)), '夾具 tar via 必須涵蓋每一則 accepted-risk')
     assert.ok(evaluate(report, { tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, now: new Date(`${prodExpiry}T23:00:00Z`) }).remediatedFindings.includes('tar'), '正式常數到期日當天必須放行')
-    assert.throws(() => evaluate(report, { tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, now: new Date(new Date(`${prodExpiry}T00:00:00Z`).getTime() + 86_400_000 + 1_000) }), (error) => (error.message.match(/accepted-risk-expired:/g) || []).length === 10 && !/not-in-allowlist|drifted|awaiting/.test(error.message), '正式常數過期隔天必須擋下 10 則')
+    assert.throws(() => evaluate(report, { tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, now: new Date(new Date(`${prodExpiry}T00:00:00Z`).getTime() + 86_400_000 + 1_000) }), (error) => (error.message.match(/accepted-risk-expired:/g) || []).length === prodAcceptedCount && !/not-in-allowlist|drifted|awaiting/.test(error.message), `正式常數過期隔天必須擋下全部 ${prodAcceptedCount} 則 accepted-risk`)
     // 擋 (1) accepted-risk 的 user 原話空白 → 擋在待 user 決定
-    assert.throws(() => evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ userQuote: ' ' }) }), (error) => (error.message.match(/awaiting-user-decision:/g) || []).length === 10, 'accepted-risk 原話空白必擋')
+    assert.throws(() => evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ userQuote: ' ' }) }), (error) => (error.message.match(/awaiting-user-decision:/g) || []).length === prodAcceptedCount, 'accepted-risk 原話空白必擋')
     // 擋 (2) accepted-risk 到期(昨天;相對現在)
     assert.throws(() => evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ expiresOn: dayOffset(-1) }) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-98v3-7xjr-fg83\(expiresOn=/, 'accepted-risk 到期必擋')
     assert.ok(evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ expiresOn: dayOffset(0) }) }).remediatedFindings.includes('tar'), '到期日當天仍放行(today ≤ expiresOn)')
@@ -1032,7 +1101,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = [...tar.nodes, 'node_modules/tar'] })), notOnNodes, 'tar 多一個一般相依節點必擋')
     // 只有修補層那份:round8 範本 mirror 以 `npm@11.19.0 install --package-lock-only` 從零產生的鎖檔實跑形狀(沒記 npm 內建子套件)
     const mirrorShape = tarDrift((tar) => { keepVia(tar, tar.via.filter((entry) => !entry.url.endsWith('GHSA-r292-9mhp-454m')).map((entry) => entry.url.replace(ADV, ''))); tar.nodes = ['node_modules/npm-runtime-tar-patch']; tar.effects = []; tar.isDirect = true })
-    assert.equal(mirrorShape.vulnerabilities.tar.via.length, 18)
+    assert.equal(mirrorShape.vulnerabilities.tar.via.length, report.vulnerabilities.tar.via.length - 1, 'mirror 形狀 = 夾具全部 tar 通報減掉 r292')
     assert.ok(evaluate(mirrorShape).remediatedFindings.includes('tar'), '只有修補層那份(mirror 實跑形狀)必須放行')
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm-runtime-tar-patch', 'node_modules/npm-runtime-tar-patch'] })), notOnNodes, 'tar 節點重複必擋')
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm-runtime-tar-patch']; tar.isDirect = false })), notOnNodes, 'tar isDirect 與節點不一致必擋')
@@ -1182,9 +1251,12 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       ['sigstore', '1.6.0 - 4.1.1', ['@sigstore/tuf'], ['libnpmpublish', 'pacote']],
       ['tuf-js', '1.1.2 - 6.0.2', ['@tufjs/models'], ['@sigstore/tuf']],
     ]
+    // 2026-12-05:上游 12-04T21:47Z 加發 GHSA-c6wh-w8c3-cv3g(<=14.0.5,只修在 14.0.6),內建 glob 那筆變三則、range `<=14.0.5`
+    //(治理版 npm 11.19.0、全新快取、正式 argv 對本 commit 鎖檔實跑逐字;其餘內建套件的表格與 12-01 相同)。
     const globAdvisories = [
       { source: 1250742, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate', range: '>=9.0.0 <13.0.7' },
       { source: 1250818, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate', range: '>=13.0.5 <=14.0.5' },
+      { source: 1251594, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate', range: '<=14.0.5' },
     ]
     const minimatchAdvisory = { source: 1244623, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate', range: '>=7.0.0 <11.0.1' }
     // 2026-12-02:上游 12-01T18:06Z 加發 GHSA-c859-jr93-m5j4(escape() 的輸出比對到的比字面多或少),npm 內建 10.2.5 落在範圍裡
@@ -1200,7 +1272,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     const withGlobClosure = structuredClone(report)
     withGlobClosure.vulnerabilities.glob = {
       name: 'glob', severity: 'moderate', isDirect: false, via: [...structuredClone(globAdvisories), 'minimatch'],
-      effects: ['npm'], range: '9.0.0 - 14.0.5',
+      effects: ['npm'], range: '<=14.0.5',
       nodes: ['node_modules/npm/node_modules/glob'], fixAvailable: { name: 'npm', version: '9.6.2', isSemVerMajor: true },
     }
     withGlobClosure.vulnerabilities.minimatch = {
@@ -1221,7 +1293,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.deepEqual(
       [...evaluate(withGlobClosure).remediatedFindings].sort(),
       [...new Set(expectedNames)].sort(),
-      '12-01 真實形狀(根樹已升版,只剩 npm 內建樹)必須放行',
+      '12-05 真實形狀(根樹已升版,只剩 npm 內建樹)必須放行',
     )
     const closureMessage = (name) => new RegExp(`npm audit ${name.replace(/[/@.-]/g, '\\$&')} finding differs from the acknowledged bundled minimatch/glob closure`)
     const mutate = (fn) => { const value = structuredClone(withGlobClosure); fn(value.vulnerabilities); return recount(value) }
@@ -1260,6 +1332,20 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.range = '9.0.0 - 14.0.6'
     })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob finding range 改變必紅')
+    // (e) 12-01 到 12-04T21:47Z 之間認列的兩則形狀(range 9.0.0 - 14.0.5)現在必須判漂移;c6wh 單獨少掉(range 不變)也必紅。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via = [...structuredClone(globAdvisories.slice(0, 2)), 'minimatch']
+      v.glob.range = '9.0.0 - 14.0.5'
+    })), /npm audit glob finding differs from the acknowledged bundled preimage\(severity=moderate range=9\.0\.0 - 14\.0\.5 /, 'glob 12-01 的兩則舊形狀必須被判成漂移')
+    assert.throws(() => evaluate(mutate((v) => {
+      v.glob.via = [...structuredClone(globAdvisories.slice(0, 2)), 'minimatch']
+    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 少了 GHSA-c6wh(range 不變)必紅')
+    // 修前的 minimatch(c3ed2c36d 鎖檔,根樹 11.0.9 被 GHSA-3924-r96c-gp9w 打到;12-05 實跑逐字):根樹 + 內建兩個節點、三則 → 必紅,只能真升版。
+    assert.throws(() => evaluate(mutate((v) => {
+      v.minimatch.nodes = ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch']
+      v.minimatch.via = [...v.minimatch.via, { source: 1251593, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3924-r96c-gp9w', severity: 'low', range: '>=11.0.6 <=11.0.9' }]
+      v.minimatch.range = '7.0.0 - 11.0.9'
+    })), /npm audit minimatch finding differs from the acknowledged bundled preimage\(severity=moderate range=7\.0\.0 - 11\.0\.9 nodes=node_modules\/minimatch\|node_modules\/npm\/node_modules\/minimatch /, 'minimatch 12-05 修前形狀(根樹 11.0.9 帶 GHSA-3924)必紅')
 
     // 根樹那筆(CI 2a051b59 逐字):專案自己的相依不可認列 —— 必紅並指名。
     assert.throws(() => evaluate(mutate((v) => {
@@ -1807,7 +1893,7 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
   assert.match(
     checker,
-    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'overlay\.md',\s*\]\)/,
+    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'lock\.json', 'lock\.schema\.json', 'npm-registry\.json', 'overlay\.md',\s*\]\)/,
   )
   const refresh = readFileSync('scripts/refresh-fork-launchers.mjs', 'utf8')
   assert.match(refresh, /launcherDestination\.split\('\/'\)\.slice\(0, -1\)\.join\('\/'\)/)
@@ -2555,5 +2641,55 @@ test('consumer output roots: one canonical list, and lint skips build output onl
   mkdirSync(join(repo, 'apps/x/src/dist'), { recursive: true })
   writeFileSync(join(repo, 'apps/x/src/dist/source.ts'), bad)
   assert.deepEqual(findDsInternalImportViolations(repo).map((v) => v.file), ['apps/x/src/dist/source.ts'], 'source under a dist-named folder outside the canonical root is still scanned')
+})
+
+test('consumer output roots (BL-138): nested project output is skipped only when git proves the whole folder untracked and ignored', async () => {
+  const { UNTRACKED_IGNORED_GIT_ARGS, readUntrackedIgnoredOutputDirectories, untrackedIgnoredOutputDirectories } = await import('./lib/consumer-output-roots.mjs')
+  // 三處跑同一組 git 參數(governance-check 單一檔出貨寫字面值、hook 端 python 寫字面值)
+  const quoted = (source, pattern, label) => {
+    const match = source.match(pattern)
+    assert.ok(match, `${label}: untracked-ignored git argument literal not found`)
+    return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1])
+  }
+  assert.deepEqual(quoted(readFileSync('scripts/governance-check.mjs', 'utf8'), /const nestedOutputs = runClosedGit\(\[([^\]]*)\]/, 'governance-check.mjs'), [...UNTRACKED_IGNORED_GIT_ARGS])
+  assert.deepEqual(quoted(readFileSync('packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh', 'utf8'), /untracked_ignored_git_args = \(([^)]*)\)/, '_micro_geometry.sh'), [...UNTRACKED_IGNORED_GIT_ARGS])
+
+  // 純函式:只收「整個資料夾」(結尾 /)、名字在清單裡;單檔、別的名字、怪路徑都不收
+  assert.deepEqual(
+    [...untrackedIgnoredOutputDirectories('/r', 'apps/m/x/dist/\0apps/t/\0apps/y/dist/one.js\0apps/m/x/out/\0../dist/\0apps//dist/\0node_modules/\0')],
+    ['/r/apps/m/x/dist', '/r/node_modules'],
+  )
+
+  const { findDsInternalImportViolations } = await import('./lint-ds-internal-imports.mjs')
+  const repo = realpathSync(mkdtempSync(join(tmpdir(), 'output-roots-git-')))
+  temporary.push(repo)
+  const git = (...args) => {
+    const run = spawnSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: repo, encoding: 'utf8' })
+    assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`)
+  }
+  const bad = "import x from '@qijenchen/design-system/src/components/Button/button'\n"
+  const put = (path) => { mkdirSync(join(repo, dirname(path)), { recursive: true }); writeFileSync(join(repo, path), bad) }
+  put('apps/mnp/nested/dist/built.js')
+  put('apps/mnp/nested/build/built.js')
+  put('apps/mnp/src/dist/source.ts')
+  put('apps/mnp/nested/out/built.js')
+  const files = () => findDsInternalImportViolations(repo).map((v) => v.file).sort()
+  // 對照組 0:不是 git repo → 一個巢狀資料夾都不略過(照舊全掃)
+  assert.deepEqual(files(), ['apps/mnp/nested/build/built.js', 'apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  git('init', '-q')
+  writeFileSync(join(repo, '.gitignore'), 'dist/\nbuild/\n')
+  git('add', '-f', 'apps/mnp/src/dist/source.ts')
+  // 綠:巢狀 dist / build 未追蹤且被忽略 → 不報;追蹤中的 src/dist 照報;未追蹤沒被忽略的 out/ 照報
+  assert.deepEqual(files(), ['apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(repo)].sort(), [join(repo, 'apps/mnp/nested/build'), join(repo, 'apps/mnp/nested/dist')])
+  // 紅:同一個巢狀 dist 改成追蹤中 → 照報
+  git('add', '-f', 'apps/mnp/nested/dist/built.js')
+  assert.deepEqual(files(), ['apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  // 紅:資料夾裡有一個追蹤中的檔 → git 不列整個資料夾,同資料夾未追蹤的檔也照報
+  put('apps/mnp/nested/dist/extra.js')
+  assert.ok(files().includes('apps/mnp/nested/dist/extra.js'), 'an untracked file beside a tracked one in dist/ is still scanned')
+  // 對照組:外層 repo 的子資料夾不是 git 頂層 → 不略過
+  const inner = join(repo, 'apps/mnp')
+  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(inner)], [], 'a folder inside an outer repository is not that repository top level')
 })
 

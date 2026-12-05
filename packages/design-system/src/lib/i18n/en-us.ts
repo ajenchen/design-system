@@ -124,6 +124,8 @@ export const EN_US_LABELS = {
     allDay: 'All day',
     allDayCell: (fullDate, eventCount) => `${fullDate}, all day, ${n(eventCount)} ${eventCount === 1 ? 'event' : 'events'}`,
     create: 'New event',
+    // CalendarDateNavigator 的讀屏名稱:Outlook 官方的名字「Date Navigator」(calendar-parts.spec.md「導覽小月曆」)【AI 推導】
+    dateNavigator: 'Date navigator',
     day: (fullDate, eventCount) => `${fullDate}, ${n(eventCount)} ${eventCount === 1 ? 'event' : 'events'}`,
     dayGrid: (title) => `Day calendar, ${title}`,
     dayNext: 'Next day',
@@ -140,6 +142,7 @@ export const EN_US_LABELS = {
     detailTitle: 'Title',
     event: (title, when, allDay) => `${title}, ${when}${allDay ? ', all day' : ''}`,
     goToDay: (fullDate) => `${fullDate}, go to day view`,
+    goToWeek: (week) => `Week ${n(week)}, go to week view`,
     grid: (monthTitle) => `Month calendar, ${monthTitle}`,
     more: (fullDate, count) => `${fullDate}, ${n(count)} more ${count === 1 ? 'event' : 'events'}`,
     moreListClose: 'Close',
@@ -154,6 +157,9 @@ export const EN_US_LABELS = {
     viewMonth: 'Month',
     viewNav: (viewName) => `${viewName} calendar navigation`,
     viewSwitch: 'View',
+    // 窄寬的檢視下拉鈕:照 Primer SegmentedControl dropdown 的 `${selected}, ${ariaLabel}`【AI 推導】
+    viewSwitchMenu: (viewName) => `${viewName}, View`,
+    toolbarMore: 'More actions',
     viewWeek: 'Week',
     weekGrid: (title) => `Week calendar, ${title}`,
     weekNext: 'Next week',
@@ -221,10 +227,30 @@ export const EN_US_LABELS = {
     expandRow: 'Expand',
     filterByColumn: 'Filter by this column…',
     hideColumn: 'Hide column',
+    // 列選單的搬移項與「移到…」對話框(2026-12-04 BL-084 + BL-029);對話框字眼照 Atlassian 樹狀範例 move-dialog(Move / Parent / No parent / Position / Cancel)
+    moveRowAtFirst: 'Already first',
+    moveRowAtLast: 'Already last',
+    moveRowCancel: 'Cancel',
+    moveRowDialogTitle: (name) => (name ? `Move ${name}` : 'Move row'),
+    moveRowDown: 'Move down',
+    moveRowNoParent: 'No parent',
+    moveRowNoTarget: 'No row can take this one',
+    moveRowNotAllowed: 'Can’t move to this position',
+    moveRowParentDescription: (parent) => `Under ${parent}`,
+    moveRowParentLabel: 'Parent',
+    moveRowPositionBefore: (name, position) => (name ? `Before ${name}` : `Position ${n(position)}`),
+    moveRowPositionLabel: 'Position',
+    moveRowPositionLast: 'Last',
+    moveRowSorted: 'Rows can’t be moved while sorted. Clear sorting to move.',
+    moveRowSubmit: 'Move',
+    moveRowTo: 'Move to…',
+    moveRowUnnamed: (position) => `Row ${n(position)}`,
+    moveRowUp: 'Move up',
     priorityDescription: (priority) => `Sort priority ${n(priority)}`,
     rowDragDisabledTooltip: 'Rows can’t be reordered while sorted. Clear sorting to reorder.',
     rowDragHandle: 'Drag to reorder row',
     rowDragHandleDisabled: 'Can’t reorder while sorted',
+    rowMoreActions: 'More actions',
     scrollRegion: 'Table content, scrollable',
     selectAllVisibleRows: 'Select all visible rows',
     selectRow: 'Select row',
@@ -389,8 +415,13 @@ export const EN_US_LABELS = {
     kindRow: 'row',
     kindSort: 'sort',
     kindTab: 'tab',
-    moved: ({ kind, name, position, count }) =>
-      `Moved ${kind}${name ? ` ${name}` : ''}${position && count ? ` to position ${n(position)} of ${n(count)}` : ''}`,
+    // destination(放到另一個容器,BL-184)= 下游回報原例「Moved P9-4 to In progress」;React Aria en-US dropOnItem「Drop on {itemText}」同以落點容器為受詞
+    // (https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/en-US.json#L25)
+    moved: ({ kind, name, destination, position, count }) =>
+      `Moved ${kind}${name ? ` ${name}` : ''}${destination ? ` to ${destination}` : ''}${position && count ? `${destination ? ',' : ' to'} position ${n(position)} of ${n(count)}` : ''}`,
+    // 樹狀表格換了上層(DragOutcome.destination 的 `{ parent }`,BL-084)
+    movedToParent: ({ kind, name, parent, topLevel, position, count }) =>
+      `Moved ${kind}${name ? ` ${name}` : ''} ${topLevel ? 'to the top level' : parent ? `under ${parent}` : 'under another row'}${position && count ? `, position ${n(position)} of ${n(count)}` : ''}`,
     // placement(可排序清單才有)= React Aria en-US insertBefore「Insert before {itemText}」/ insertAfter 的 before / after(BL-171)
     movedOver: ({ name, position, placement }) => {
       const where = placement === 'before' ? 'before' : placement === 'after' ? 'after' : 'over'
@@ -400,6 +431,8 @@ export const EN_US_LABELS = {
     pickedUp: ({ kind, name }) => `Picked up ${kind}${name ? ` ${name}` : ''}. Use the arrow keys to move, press Space or Enter to drop, or press Escape to cancel.`,
     pickedUpPointer: ({ kind, name }) => `Picked up ${kind}${name ? ` ${name}` : ''}. Release to drop, or press Escape to cancel.`,
     tabListInstructions: 'Press Ctrl+Shift+Page Up to move the tab left, or Ctrl+Shift+Page Down to move it right.',
+    // keyboard: 'none'(只有指標拖曳):句型同 pickedUpPointer「Release to drop」,不教任何鍵
+    pointerInstructions: 'Drag to where you want it, then release to drop.',
     unchanged: 'Order unchanged',
   },
   field: {
@@ -560,6 +593,13 @@ export const EN_US_LABELS = {
     collapse: 'Collapse',
     expand: 'Expand',
     instructions: 'Press Cmd (Ctrl)+Shift+Arrow keys to reorder items',
+    // 列的 ⋯ 搬移選單(2026-12-04,tree-view.spec.md「點得到的替代路徑」):Move up / Move down / More actions 同 DataTable 列選單的英文;
+    // 移入 / 移出兩項照中文字面譯【AI 推導,研究 158 之後新增的鍵】
+    moreActions: 'More actions',
+    moveDown: 'Move down',
+    moveInside: 'Move into folder above',
+    moveOut: 'Move out one level',
+    moveUp: 'Move up',
     moved: ({ label, targetLabel, position, index, count }) =>
       `Moved ${label || 'item'} ${position} ${targetLabel || 'item'}, item ${n(index)} of ${n(count)}`,
     movedInside: ({ label, folderLabel, index, count }) =>

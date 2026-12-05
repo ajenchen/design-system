@@ -16,7 +16,7 @@
     "div-heading": 0,
     "unknown-typography": 0,
     "story-counter-example": 4,
-    "layout-space-magic-ok": 289
+    "layout-space-magic-ok": 288
   },
   "files": {
     "packages/design-system/src/components/AccountMenu/account-menu.stories.tsx": {
@@ -157,7 +157,7 @@
       "layout-space-magic-ok": {
         "count": 1,
         "hits": [
-          "c1462ede41b9"
+          "c37acd685ca4"
         ]
       }
     },
@@ -386,12 +386,11 @@
     },
     "packages/design-system/src/components/Skeleton/skeleton.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 6,
+        "count": 5,
         "hits": [
           "1f549f550f4c",
           "1f549f550f4c",
           "2eb690f8e049",
-          "ed0d4093a9b6",
           "ed0d4093a9b6",
           "fafa8daa58a5"
         ]
@@ -414,14 +413,6 @@
         "hits": [
           "6f862e2ec1fc",
           "9bce3cb8571d"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Tabs/tabs.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 1,
-        "hits": [
-          "3494ace594a0"
         ]
       }
     },
@@ -500,13 +491,14 @@
     },
     "packages/design-system/src/components/TreeView/tree-view.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 6,
+        "count": 7,
         "hits": [
           "6d07a9d845b6",
           "7324d363bce3",
           "7324d363bce3",
           "c7c24caa9823",
           "d6b46713a6c6",
+          "fb0a24fc5c28",
           "fb0a24fc5c28"
         ]
       }

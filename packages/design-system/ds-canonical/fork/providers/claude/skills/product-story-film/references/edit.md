@@ -1,3 +1,4 @@
+> **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 # 剪輯引擎（assets/engine）
 
 這是一個可以逐格渲染的 React 頁面：
@@ -31,23 +32,29 @@
 - `src/core/camera.ts`：鏡頭、取景、take 時間重映射的數學，例如 monotone cubic、clampCam、planOf。這些是純函數，影片和 camlint 共用同一份程式。
 - `src/core/camlint.ts`：鏡頭與播放速度的檢查。
 - `src/core/style.ts`：風格要寫哪些欄位，以及開機時的檢查；這裡沒有任何值。`src/style/<名稱>.ts`：一支片的風格，見下方「風格」。
-- `src/Film.tsx`：故事和所有鏡頭的畫法，兩者還混在一起，見下方「目標介面」。skill 出貨的版本內建一支**範例故事**（虛構的 Acme 團隊：上線倒數 21 天，群組裡的一句承諾被訊息淹沒 → 問 AI → 變成任務 → 排進行事曆），只用來示範每一種鏡頭；它的鏡頭數字和 `test/example-takes.json`、`scripts/tests/make_synthetic_takes.py` 是同一組。產品自己的片，故事部分照下方「換成新故事」換掉，跟著那支片的文字原始碼放在產品 repo 的 `docs/film/<片名>/video/src/`。
+- `src/story/<名稱>.story.ts`：**一支片的故事**，純資料：品牌、風格、輸出尺寸、take、章節、鏡頭清單、cue 規則、聲音（欄位與型別在 `src/core/story.ts`，見下方「故事檔」）。換故事只換這個檔，加上 take 腳本、風格檔和旁白稿。
+  - skill 出貨的版本內建一支**範例故事** `example.story.ts`（虛構的 Acme 團隊：上線倒數 21 天，群組裡的一句承諾被訊息淹沒 → 問 AI → 變成任務 → 排進行事曆），只用來示範每一種鏡頭；它的鏡頭數字和 `test/example-takes.json`、`scripts/tests/make_synthetic_takes.py` 是同一組。另有 `example-vertical.story.ts`：同一批 take 的 9:16 短版，示範輸出尺寸由故事決定。
+  - 引擎播哪一支：網址的 `?story=<名稱>`（工具用 `STORY=<名稱>`）；沒指定時，播資料夾裡唯一一支名稱不是 `example` 開頭的故事，沒有就播 `example`。不是 `example` 開頭的故事不只一支時（例：這支片和它比風格用的短故事），沒指定就不播，畫面和工具都會說要指定哪一支，不會不小心播成範例。
+  - 產品自己的片，故事檔跟著那支片的文字原始碼放在產品 repo 的 `docs/film/<片名>/video/src/story/`。
+- `src/story/custom/<畫面>.tsx`：只屬於某一支片的畫面（例：範例故事的「被淹沒」`bury.tsx`），由故事裡的 `custom` 鏡頭指名。可以有，但要少。
+- `src/core/cues.ts`：時間軸和 cue 清單，只看故事（純函數：node 也算得出同一份，`node_modules/@qijenchen/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs`）。
+- `src/Film.tsx`：引擎，每一種鏡頭的畫法；不放任何一支片的內容。
 - `src/lib/anim.ts`：easing、spring、keyframe 等工具。
 - `src/ui/primitives.tsx`：只剩 Logo 和 GradientText。不要在這裡重畫產品的 UI。
 - **產品 repo 的治理檢查**：產品 repo 的 `governance:check`（和 CI 的 Verify consumer）會掃 repo 裡的原始碼，包括收進 `docs/film/<片名>/` 的引擎原始碼，套用的是產品介面的規則（skill 自己的資料夾是設計系統鏡像過來的，另外整份比對雜湊，不在這個掃描範圍）。所以引擎裡影片專用的字級和圓角，每一行都加了一個標記，例如 `/* @token-registry-ok: 影片片尾：品牌字 116px 是影片標題字級… */`。
   - 原因：這些值用在 1080p 影片畫面上，或要跟著鏡頭縮放；設計系統的介面字級和圓角 token 都不涵蓋。
   - 新增一行有 `fontSize` 或 `borderRadius` 的樣式時，也要照做。每一行的理由要具體，至少 10 個字，而且不能跟其他行重複（`governance/consumer-governance.md`「Reasoned exemptions」）。
   - 不要把這些值改藏到別的副檔名或資料夾。治理刻意不允許用改名的方式躲過檢查。
-- **風格**（`src/style/<名稱>.ts`，欄位在 `src/core/style.ts`）：真實介面以外，所有畫上去的東西的樣子。**引擎本身不帶任何一套外觀，也沒有備用值。** 一支片先定風格（story.md 第 6 節：2–3 個方向附定格，負責人選定），再把 `Film.tsx` 的 `FILM_STYLE` 寫成選定的名稱。
+- **風格**（`src/style/<名稱>.ts`，欄位在 `src/core/style.ts`）：真實介面以外，所有畫上去的東西的樣子。**引擎本身不帶任何一套外觀，也沒有備用值。** 一支片先定風格（story.md 第 6 節：2–3 個方向附定格，負責人選定），再把故事檔的 `style` 寫成選定的名稱。
   - 沒指定、找不到那個檔、缺欄位，或鏡頭用到風格裡沒定義的氛圍時，引擎開機就停下，畫面和 console 都寫出原因；`lint.cjs`、`stills.cjs`、`cues.cjs`、`render.cjs` 也會印出原因並結束（exit 1）。
   - 內建範例故事用它自己的風格 `src/style/example.ts`（沿用第一支認可成片的值）。它只屬於範例故事：裡面的 `onlyFor` 寫了範例的 take，take 不同的片拿它來用會被擋下。新片不從這些值改起。
   - **氛圍（`moods`）**：故事每一種情緒的樣子，包括背景、文字和強調色、章節字卡的背光、元件放在背景上的陰影、浮起時淡化其他地方的顏色和濃度。每個鏡頭用 `mood` 指定它屬於哪一種，例如範例故事的 `tension`（轉折前，深色）和 `relief`（轉折後，米白）。轉折怎麼在畫面上看出來由風格決定：明暗、色溫、留白、密度都可以，不限深 / 淺，數量也不限兩種。
   - 其他欄位：浮起陰影的顏色、章節字卡句點的漸層、開場大字的小標顏色和中文顯示字型、沉下去那段的暗角、回顧的連接線。
   - 改風格只會換顏色和調子，品質底線不受影響（細邊框加短淡陰影、不發光、不做 3D）。
   - 要配合產品介面本身的顏色（例：`emphs` 的 `bg`、聊天室後面的淡化底色），跟著各個鏡頭的資料寫，不放在風格裡。
-  - 比較方向：網址加 `?style=<名稱>`（`stills.cjs` 用 `STYLE=<名稱>`）會用另一個風格檔畫同一個故事，不必改 `FILM_STYLE`。
+  - 比較方向：網址加 `?style=<名稱>`（`stills.cjs` 用 `STYLE=<名稱>`）會用另一個風格檔畫同一個故事，不必改故事檔。
   - 驗證（最早把顏色抽成 `STYLE` 的那一次）：畫面跟抽出前逐像素相同（golden test：28 張定格，涵蓋每一種鏡頭）。
-- **`BRAND`**（在 `Film.tsx` 的最上面）：片尾的品牌設定。拍片的人決定要不要換；產品的預設值寫在產品 repo 的 `docs/film/product-facts.md`。出貨的值是範例故事的（Acme），正式的片一定要換成產品自己的。
+- **`brand`**（故事檔的欄位）：片尾的品牌設定。拍片的人決定要不要換；產品的預設值寫在產品 repo 的 `docs/film/product-facts.md`。範例故事的值是佔位（Acme），正式的片一定要換成產品自己的。
   - `name`：片尾的品牌名稱。
   - `wordWidth`：品牌名稱在 116px、粗體下的寬度。設成 `null` 會在瀏覽器裡自動量，換名稱時就這樣設。
   - `tagline`：片尾的副標，分成前半句和強調的字。
@@ -55,16 +62,20 @@
   - `accent`：tagline 強調字的漸層，加上 logo 底下的光暈顏色。換 logo 時要一起換。
   - 驗證（抽出 `BRAND` 的那一次）：用當時的值，畫面跟之前逐像素相同（golden test：recap 和片尾，共 14 張定格）。換成測試用的品牌（另一個名稱、綠色 logo）時，片尾會自動重新置中。
 
-### 鏡頭種類（`Film.tsx` 的 `SHOTS`）
+### 鏡頭種類（故事檔的 `shots`）
 
-| 種類 | 用途 |
-|---|---|
-| `type` | 開場大字（例：「上線倒數 21 天」） |
-| `flood` | 真實的通知湧入；最後主角元件滑到章節字卡的位置，其他元件散開 |
-| `take` | 一段連續的真實操作；可以帶 `card`（章節字卡）和 `transIn`（`zoom` 或 `bloom`） |
-| `bury` | 痛點的高潮：承諾被通知蓋過，整個畫面失焦、變暗。不移動任何整塊畫面，所以不會露出邊緣 |
-| `recap` | 前一段縮成一格，四格用連接線串成流程，最後收成 Logo |
-| `logo` | Logo、品牌名和 tagline |
+| 種類 | 用途 | 故事給的內容 |
+|---|---|---|
+| `type` | 開場大字（例：「上線倒數 21 天」） | `title: { eyebrow, big, unit? }` |
+| `flood` | 真實元件的裁圖湧入；最後主角元件滑到下一張章節字卡的位置，其他元件散開 | `items`（裁圖、時間、位置）、`size`、`heroRect` |
+| `take` | 一段連續的真實操作；可以帶 `card`（章節字卡）和 `transIn`（`zoom` 或 `bloom`） | 見下方 `take` 的欄位 |
+| `custom` | 這支片專屬的畫面（`src/story/custom/<view>.tsx`）。範例故事的 `bury`：承諾被通知蓋過，整個畫面失焦、變暗，不移動任何整塊畫面，所以不會露出邊緣 | `view`、`frames`（要先載入的影格）、`cues`（給聲音的時間點）、`data`（畫面自己的資料） |
+| `recap` | 每一章一格（那段 take 的一格裁圖），用連接線依序串成流程，最後收成 Logo；`landing` 那一格從它指名的鏡頭結尾縮回來 | `tiles`、`landing`、`fold` |
+| `logo` | Logo、品牌名和 tagline | 品牌在故事的 `brand` |
+
+不另發明鏡頭種類：新的片用既有的種類組合；真的缺一種，在那支片實跑時補，並用 golden test 證明範例故事的畫面不變。
+
+**畫面尺寸**：`output: { w, h, fps }` 由故事決定（例：16:9 的 1920×1080、9:16 的 1080×1920）。所有鏡頭的座標都以輸出的像素計算；取景的縮放依 `capture`（擷取時的視窗，CSS px）換算。字卡、開場大字、回顧在直式畫面會改成上下排列。工具會把頁面調成故事的尺寸（`scripts/engine_ready.cjs`），定格和算圖的每一張就是一格輸出。
 
 ### `take` 的欄位
 
@@ -154,16 +165,16 @@ live animation 規則的門檻（1.4 倍、3 格、6 格、30 ± 4 格）還沒�
 
 **舊驗收清單裡有一條可能是錯的**：「0.9 秒內鏡頭往下移了 300px」那條例子，很可能來自被負責人否定的那次修改（「你改的地方原本是沒問題的」）。新的上限改用成片校準，不再引用那個例子。
 
-## 換成新故事（目前的做法）
+## 換成新故事
 
 1. 照 capture.md 寫 take 腳本並擷取；在關鍵時刻用 `c.mark()`，剪輯要對準的元件用 `c.rect()` 記下來。
-2. 把 `Film.tsx` 裡的故事部分換掉：
-   - `FILM_STYLE`：第一關選定的風格（已經是 `src/style/<方向>.ts`，見上方「風格」）
-   - 矩形常數（改用 `meta.rects`）
-   - `TAKES`
-   - `SHOTS`（每個鏡頭的 `mood` 用這支片風格裡定義的氛圍）
-   - `type`、`flood`、`bury`、`recap` 裡寫死的文字和元件（品牌集中在 `BRAND`）
-   - `cutCues` 裡被排除的 mark 名稱
+2. 寫這支片的故事檔 `video/src/story/<片名>.story.ts`（照抄 `example.story.ts` 的形狀改，不改 `Film.tsx`）：
+   - `style`：第一關選定的風格（`src/style/<方向>.ts`，見上方「風格」）
+   - `brand`、`output`、`capture`、`takes`、`cutouts`、`chapters`（章節名稱和 lucide 圖示名）
+   - `shots`（每個鏡頭的 `mood` 用這支片風格裡定義的氛圍；矩形用 `meta.rects` 量到的值）
+   - `cues.skipMarks`（不是聲音事件的 mark）、`cues.typing`（打字那段：從哪個 mark 到哪個 mark）
+   - `sound`（見 sound.md）
+   - 這支片專屬的畫面放 `src/story/custom/`，不放進 `Film.tsx`
 3. 先放旁白的時間點（`vo`），再依旁白的長度調整 `keys` 的 `t`。
 4. 跑 `node scripts/lint.cjs`，要 0 個 error。
 5. 出定格檢查：`PORT=5190 node scripts/stills.cjs stills 1.0 5.3 …`，排成大圖逐張看。
@@ -172,11 +183,13 @@ live animation 規則的門檻（1.4 倍、3 格、6 格、30 ± 4 格）還沒�
 8. 算圖：`node scripts/render.cjs out/r`。worker 數和總格數都會自動決定。然後跑 `bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt`。只想看某一段時，用 `bash scripts/clip.sh <開始秒> <結束秒> out/clip.mp4`。
 9. 驗收：見 qc.md。移動較多的段落，另外跑 `python3 scripts/motioncheck.py out/film.mp4 <開始秒> <長度>`。
 
-## 目標介面：引擎和故事分開
+## 故事檔：引擎和故事分開
 
-**為什麼要分**：目前換一個故事，要改 `Film.tsx` 裡的幾百行程式。改的時候很容易改壞鏡頭的數學，也沒辦法證明沒改壞。分開之後，換故事只要換一個資料檔；引擎的修改則一律用 golden test 證明畫面沒有變。
+**為什麼要分**：以前換一個故事，要改 `Film.tsx` 裡的幾百行程式，很容易改壞鏡頭的數學，也沒辦法證明沒改壞。分開之後，換故事只要換一個資料檔；引擎的修改一律用 golden test 證明畫面沒有變。
 
-**為什麼用 TypeScript 模組，不用 JSON**：每支世界級的片都會有一兩個量身打造的畫面，例如這次的「被淹沒」。JSON 放不下這種畫面，TypeScript 可以在同一個檔案裡放資料，也能放客製的鏡頭元件，而且有型別檢查。
+**為什麼用 TypeScript 模組，不用 JSON**：每支世界級的片都會有一兩個量身打造的畫面，例如範例故事的「被淹沒」。那種畫面放在 `src/story/custom/`，故事檔用 `custom` 鏡頭指名它、把它要的資料放在 `data`；TypeScript 還有型別檢查。
+
+故事檔的欄位與型別以 `src/core/story.ts` 為準，範例見 `src/story/example.story.ts`。下面是 2026-11 寫下的**原始構想**，保留作為設計紀錄；實作時的差異：鏡頭用資料物件（`{ kind: 'take', … }`）不用函式、`vo` 是 `{ id, at }`、`sound.music.sections` 的寫法見 sound.md、`bury` 成了 `custom` 鏡頭。
 
 ```ts
 // video/src/story/<name>.story.ts  —— 換故事只換這個檔案（加上 cap/takes 和 narration.json）
@@ -213,14 +226,17 @@ export default defineStory({
 ## 遷移步驟（每一步都要通過 golden test）
 
 ```
-python3 -I scripts/tests/make_synthetic_takes.py <old>/cap/out      # 兩邊都放同一份合成的 take
-bash scripts/tests/golden_engine.sh <old_workdir> <new_workdir>      # 定格、cue 都要完全相同
+bash scripts/tests/golden_prepare.sh <舊引擎資料夾> <新引擎資料夾> <out>   # 兩個工作夾，同一份合成的 take
+(cd <out>/old/video && npm ci --ignore-scripts); (cd <out>/new/video && npm ci --ignore-scripts)
+bash scripts/tests/golden_engine.sh <out>/old <out>/new             # 定格、cue 都要完全相同；其他故事照自己的尺寸出定格
 ```
 
+舊引擎資料夾可以從 git 取：`git archive <改之前的 commit> -- <skill>/assets/engine | tar -x -C <dir>`。在設計系統 repo 裡可以一行做完，不另裝套件：`bash node_modules/@qijenchen/design-system/ds-canonical/skills/product-story-film/scripts/tests/golden_check.sh <空資料夾> [改之前的 commit]`（在 repo 根目錄跑，要先 `npm ci`；預設基準是引擎和故事分開之前的 f7f55380a）。它讓兩邊都用 repo 根的 node_modules（the installed immutable governance checker 的 `GOLDEN_DEPS`；字型的 `@import` 兩邊一樣拿掉），比完再跑一次對照組：引擎整個畫面移 1px，必須被判成定格不同。兩邊用的是同一套相依（repo 的 React 18、沒有 `@fontsource`），所以它證明的是「引擎的修改沒改到畫面」，不是片子用引擎自己的鎖檔時的長相；設計系統 repo 的 CI 每個 PR 都跑。刻意改畫面的引擎修改，用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格和理由（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。不開瀏覽器的部分（總格數、cue 清單、camlint 報告、原地淡入淡出清單）由 `node node_modules/@qijenchen/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`（在 repo 根目錄跑）對照 `assets/engine/test/example-story.golden.json`，設計系統 repo 的 CI 每個 PR 都跑。
+
 1. **已完成**：把鏡頭數學抽到 `core/camera.ts`，加上 camlint、`BRAND`、`STYLE`。每收到一版「最佳實務」的更新，都重新做 golden test；最近一次是在 pbf-v9 上，結果完全相同：27 張定格（包含思考段、scrollFx 和 chrome）、112 個 cue、3676 格。
-2. 把 `FILM_STYLE`、`SHOTS`、矩形常數、`TAKES`、`CUTOUTS` 和 `RECAP_FRAMES` 搬到 `story/example.story.ts`；把 `TypeView`、`LogoView`、`FloodView`、`RecapView` 寫死的內容改成參數。golden test 必須完全相同。
-3. `cutCues` 改成通用的輸出：鏡頭邊界、字卡、轉場、點擊、打字，以及所有 mark。各個 mark 要配什麼音效，交給故事的 `sound.sfx` 決定。配樂改讀 `sound.music`（見 sound.md）。golden test 只比畫面；聲音另外比對 cue 清單。
-4. 用一個新情境，只做到風格定格為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿。
+2. **已完成（2026-12-04）**：故事、鏡頭清單、矩形、`TAKES`、`CUTOUTS`、回顧的影格搬進 `story/example.story.ts`；開場大字、湧入、回顧、片尾寫死的內容改成故事給的參數；「被淹沒」搬到 `story/custom/bury.tsx`。驗證：範例故事 3676 格逐格比對（不開瀏覽器，React 伺服器端算出的畫面結構加上每一個 canvas 繪圖指令）跟分開之前完全相同；對照組：回顧的一格移 1px，312 格被抓到不同。真瀏覽器的逐像素 golden test 由設計系統 repo 的 CI 每個 PR 跑（the installed immutable governance checker，基準是分開之前的引擎）；要在別的地方跑，用上面的指令。
+3. **已完成（2026-12-04）**：`cutCues` 只看故事（`core/cues.ts`）；被排除的 mark、打字的範圍都寫在故事的 `cues`。各個 mark 配什麼音效交給 `sound.sfx`，配樂讀 `sound.music`（sound.md）。驗證：範例故事的總格數、112 個 cue、camlint 報告、4 個原地淡入淡出，跟分開之前逐字相同；配樂與音效重算，WAV 跟分開之前逐位元組相同。
+4. 用一個新情境（另一種類型的產品），只做到風格定格和素材審查表為止，確認換故事只需要動 story 檔、風格檔、take 腳本和旁白稿。還沒做：等第一支用這個引擎的新片實跑。
 
 ## 效能與穩定
 

@@ -58,11 +58,11 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 |---|---|---|---|
 | 寬怎麼長(撐滿 / 跟內容 / 固定) | `width` | `'fill'`(撐滿容器)\|`'hug'`(跟內容)\|數字(px,固定寬)—— **每個元件只列自己支援的值**。Dialog 另收寬度檔名 `'sm'\|'md'\|'lg'\|'xl'`(檔名與數字都是最大寬,受視窗四邊留白夾住;不收 `'fill'` / `'hug'`;`../../src/components/Dialog/dialog.spec.md`「寬度檔位」) | `<Select width={160}>`、`<Button width="fill">`、`<Input width="hug">`、`<DialogContent width="lg">` |
 | 高怎麼長 | `height` | 同上(目前 Dialog:`'fill' \| 'hug'`;Textarea:`'fill'` = 撐滿所在 flex 直欄剩下的高度,不寫 = 由 `rows` 決定,2026-12-01 BL-154 甲,`../../src/components/Textarea/textarea.spec.md`「Rows / 高度控制」) | `<DialogContent height="hug">`、`<Textarea height="fill">` |
-| 表格每一列的高怎麼長 | `rowHeight` | `'hug'`(跟內容長高);不寫 = 固定列高(= 標準列高:傳了 `standardRowHeight` 就是它,沒傳由 `size` 決定)。2026-11-17 起,之前叫 `autoRowHeight`。過渡期:第二步 BL-168 合成一套、`'hug'` 退場 | `<DataTable rowHeight="hug">` |
-| 表格一行內容的列有多高(標準列高) | `standardRowHeight` | 數字(px,標準密度下的值;寬鬆密度 +8、不低於該密度下最矮的一檔 `--table-row-sm`)。內距、第一行位置、表頭跟著它算;`rowHeight="hug"` 的表內容多照樣往下長,所以不是上下限、不叫 `minRowHeight`(第 8 條是「只能把下限往上拉」,它可以調得比該檔矮;第 3 條「名字要說行為」)。2026-12-01 起(BL-159;`../../src/components/DataTable/data-table.spec.md`「四、行高模式」);閘 `scripts/sizing-props-invariant.mjs` R6 | `<DataTable rowHeight="hug" standardRowHeight={56}>` |
+| 表格一行內容的列有多高(標準列高) | `standardRowHeight` | 數字(px,標準密度下的值;寬鬆密度 +8、不低於該密度下最矮的一檔 `--table-row-sm`)。內距、第一行位置、表頭跟著它算;每一列內容多照樣往下長(列高只有一套,0.1.0-beta.160),所以不是上下限、不叫 `minRowHeight`(第 8 條是「只能把下限往上拉」,它可以調得比該檔矮;第 3 條「名字要說行為」)。2026-12-01 起(BL-159;`../../src/components/DataTable/data-table.spec.md`「四、行高模式」);閘 `scripts/sizing-props-invariant.mjs` R6 | `<DataTable standardRowHeight={56}>` |
 | 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);需要 CSS 單位或關鍵字時另收字串(例:`'100%'`、`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
 | 子部位的寬 | `<部位>Width`(同一個值只有一個名字) | 數字(px)\|CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
+| 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:可壓縮的標題沒有保護用的下限(任何寬都畫得出來、只是截斷),這個下限只是「縮到多窄就開始收別的零件」的界線 —— 越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」與同日原則「下限越小越好;取這個寬度下顯示出來的內容在該情境是否可接受」(協調者整理;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚:D10–D15」「傍晚(二)」)。名字是 `<部位>MinWidth` 不是 `minWidth`,第 8 條「同一個名字只有一個意思」不受影響 | `<Calendar titleMinWidth={120}>`(預設 128) |
 | 使用者可拖寬的面板 | `widthRange` / `defaultWidth` / `width`(受控) | 數字(px) | Sidebar / AppShellAside / AgentPanel(既有,不動) |
 
 **規則**:
@@ -73,11 +73,11 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 5. **改名 / 移除照下方「相容政策」**:0.x 與預發布版**不留舊名**(不標 `@deprecated`、不在內部把舊名轉成新名),同一版把 DS 自己的程式、範例、規格改完,同一個 PR 在變更帳本寫一條(能機械改寫就附 `fix`);1.0 以後的正式版才改回「留舊名一個版本」。
 6. **拿掉漏出來的 HTML 原生 `width` / `height`**:欄位家族(Input / NumberInput / LinkInput)的 `<input type="text">` 原生 width / height 沒有作用,型別上必須 Omit,改走 DS 的 `width` 軸;否則 `<Input width="hug">` 型別會過、畫面毫無反應。
 7. 判斷「同一個字在別處是不是不同義」(AGENTS.md 命名 3 重 test 第 (3) 題)的答案:`width` 在全 DS 都是「這個元件的寬」—— 模式詞與數字是同一個軸上的值,不是兩種意思;各元件能填的值不同是**型別範圍**不同(看編輯器提示),不是語意不同(這是甲案自己寫明的代價:「每個元件的 `width` 能填的值不完全一樣,要看編輯器提示」)。
-8. **`minWidth` 只能把元件自己的下限往上拉**:有效下限 = max(元件預設下限, 傳入值)。傳得比預設下限小,照預設下限畫,不會讓元件更窄。DropdownMenu(預設下限 `max(180px, 觸發元件寬)`)、SelectMenu(`max(觸發元件寬, 15rem)`)與表格三個工具面板(`../../src/components/DataTable/data-table.spec.md`「工具面板的寬度」)同一套 —— 同一個名字只有一個意思(AGENTS.md 命名 3 重 test 第 (3) 題)。依據:決策頁 r10 第 4 題甲(AI 擬、AI 建議;選項原文「全部改成「只能往上拉」」「下拉選單永遠不比觸發的按鈕窄、不小於預設下限」),user 2026-11-17 對這題沒有留言,同日回「我把我有意見的部分都留言了，沒意見的部分照你建議」= 採甲。2026-11-17 前下拉選單的 `minWidth` 是「整個取代預設下限」(可以比觸發元件窄),帳本 `0.1.0-beta.149` 記一條 behavior。
+8. **`minWidth` 只能把元件自己的下限往上拉**:有效下限 = max(元件預設下限, 傳入值)。傳得比預設下限小,照預設下限畫,不會讓元件更窄。適用範圍:元件本身(浮層、選單、面板)的 `minWidth`;子部位的可壓縮下限(`<部位>MinWidth`)是例外,見上表「子部位的下限」。DropdownMenu(預設下限 `max(180px, 觸發元件寬)`)、SelectMenu(`max(觸發元件寬, 15rem)`)與表格三個工具面板(`../../src/components/DataTable/data-table.spec.md`「工具面板的寬度」)同一套 —— 同一個名字只有一個意思(AGENTS.md 命名 3 重 test 第 (3) 題)。依據:決策頁 r10 第 4 題甲(AI 擬、AI 建議;選項原文「全部改成「只能往上拉」」「下拉選單永遠不比觸發的按鈕窄、不小於預設下限」),user 2026-11-17 對這題沒有留言,同日回「我把我有意見的部分都留言了，沒意見的部分照你建議」= 採甲。2026-11-17 前下拉選單的 `minWidth` 是「整個取代預設下限」(可以比觸發元件窄),帳本 `0.1.0-beta.149` 記一條 behavior。
 
 **2026-11-15 收斂並移除的舊名**(升版照表改;全部登記在變更帳本 `../../ds-changes.json` 的 `0.1.0-beta.149` 節,帶 `fix` 的由 `qijenchen-ds-codemod upgrade` 自動改):Button / SegmentedControl `fullWidth` → `width="fill"`;FieldControlGroup `block` → `width="fill"`;Input `autoWidth` → `width="hug"`;FieldGroup `horizontalLabelWidth` → `labelWidth`;DataTable `height` → `maxHeight`(`"auto"` → `"none"`、`"400px"` → `{400}`、`"100%"` 照寫);DialogContent `autoHeight` → `height="hug"`(2026-09 已停用,閘 `scripts/overlay-story-contract-invariant.mjs` S3);DialogContent `maxWidth` → `width`(A18:檔名或數字;它的行為一直是「寬」,不是只當上限,第 3 條)。原本「先保留一個版本、行為不變」,user 2026-11-15 定下相容政策之後同一天拿掉(見下方「相容政策」)。**欄位家族新增固定寬**:Select / Combobox / DatePicker / DatePicker.Range / PeoplePicker / TimePicker / Input 收 `width` 數字,NumberInput / LinkInput 收 `'fill' | 數字`(`../../src/components/Field/field-controls.spec.md`「寬度軸(width: fill / hug)」)。
 
-**2026-11-17 移除的舊名**(A96;同上,登記在帳本 `0.1.0-beta.149` 節、帶 `fix`):DataTable `autoRowHeight` → `rowHeight="hug"`(`autoRowHeight={false}` 或不寫 → 不寫 = 固定列高)。
+**2026-11-17 移除的舊名**(A96;同上,登記在帳本 `0.1.0-beta.149` 節、帶 `fix`):DataTable `autoRowHeight` → `rowHeight="hug"`(`autoRowHeight={false}` 或不寫 → 不寫 = 固定列高)。**0.1.0-beta.160 再移除** `rowHeight`(「表格每一列的高怎麼長」這一列從上表拿掉):列高合成一套、沒有模式參數,`rowHeight="hug"` → 不寫(帳本 `0.1.0-beta.160` 的 `DataTableProps.rowHeight`,帶 `fix`;`../../src/components/DataTable/data-table.spec.md`「四、行高模式」)。
 
 **世界級對照**(只列 2026-11-15 讀到原文的):
 - CSS `width` 一個屬性同時收長度 / 百分比與關鍵字(`auto` / `max-content` / `min-content` / `fit-content` / `stretch`);`stretch`「behaving similar to `100%`」、`fit-content`「Use the available space, but not more than max-content」([MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/width))—— 一個軸名同時收模式詞與長度。
@@ -92,6 +92,49 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 **2026-11-15 同日第二批(A19)新增**(預設全部不變):表格三個工具面板 `DataTableSortManager` / `DataTableFilterPanel` / `DataTableColumnVisibilityPanel` 收 `width` / `minWidth` / `maxWidth`(px;下限保護列、只能拉高,視窗夾限恆在 —— `../../src/components/DataTable/data-table.spec.md`「工具面板的寬度」);`PopoverContent` 收 `width`(數字 | `'hug'`,數字夾在視窗內);`SheetContent` 收 `width`(數字,左右側板,不超過 75%)。依據:工具面板 = 本節開頭 user 2026-11-11 那句(逐字);Popover / Sheet = 決策頁 r9「照既有原則直接做」的「Sheet、Popover 加寬度參數」(預選、user 未逐字選)。視窗夾限一份:`../../src/tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`。同批的「清單列的左右內距改成元件參數」不是尺寸軸,住 `Command` 的 `gutter`(`'field' | 'surface'`,`../../src/patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」客製方式)。
 **待辦(不在 2026-11-15 這兩批)**:~~Dialog `maxWidth` 實為寬度(另案 A18 對話框寬度檔位)~~ —— 2026-11-15 A18 結案:改名 `width`(檔名 sm / md / lg / xl 或數字),見上方舊名清單與 `../../src/components/Dialog/dialog.spec.md`「寬度檔位」;~~DropdownMenu / SelectMenu 的 `minWidth` 是「取代預設下限」,表格工具面板的是「只能拉高」~~ —— 2026-11-17 A95 結案:全部「只能往上拉」,見上方規則第 8 條。
 
+## 拖曳的替代路徑:搬移項(2026-12-04)
+
+列的 ⋯ 選單裡「上移 / 下移…」那一組(WCAG 2.2 2.5.7 的單指標替代)。規則住各元件 spec(TreeView `../../src/components/TreeView/tree-view.spec.md`「點得到的替代路徑」;DataTable `../../src/components/DataTable/data-table.spec.md`「Row drag」),這裡只記名字。
+
+| 名字 | (1) 對齊 DS 既有詞彙 | (2) 世界級 | (3) 同字在 DS 別處不同義? |
+|---|---|---|---|
+| `TreeItemMoveItems`(元件) | 「元件 + 單位 + `MoveItems`」同 `DataTableRowMoveItems`(單位:表格是 Row、樹是 TreeItem) | 元件名不對外比(DS 子元件命名慣例) | 否 |
+| `moveActions`(TreeView 參數)| `actions` 在 TreeView 已指列上的動作(`inlineActions`);這組項目就放在列的 ⋯ 動作選單裡 | Atlassian Pragmatic DnD 設計準則的段名「Action menus for move actions」、句子「put the move actions inside of the menu」(https://github.com/atlassian/pragmatic-drag-and-drop/blob/d5913ed39fcfddf52c3d6f5a7c61acd0900a9d82/packages/documentation/constellation/08-design-guidelines/index.mdx );Chrome 開發者指引同一件事寫「movement controls or an actions menu」(https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/drag-and-drop )—— 逐字用「move actions」的一手只有 Atlassian 一家,第二家是近義寫法,照實記 | 否(全 DS 沒有別的 `moveActions`) |
+| 值 `'up' \| 'down' \| 'inside' \| 'out'`(`TreeMoveAction`) | `up` / `down` = DataTable 搬移項的鍵;`inside` = `TreeDropPosition` 同一個字同一個意思(成為子 node);`out` = 播報鍵 `movedOut` 的字 | 不比(DS 內部值) | 否;不用 `indent` / `outdent`,因為 TreeView 的 `indent` 已指視覺縮排(spec「Indent」、`--tree-indent-*`) |
+
+## 逐列函式(表格依列取值的參數;2026-12-04 登記)
+
+DataTable 依列取值的參數一律 `get` + `Row` + 取的東西,收 `row: TData`(原始資料):表格參數 `getRowId` / `getRowAriaLabel`、欄定義 `meta.getRowOptions(row)` / `meta.getRowHref(row)`(三重 test 見 `../../src/components/DataTable/data-table.spec.md`「H7 / H9 / H12 / BL-150 新公開名的命名三重 test」)。回布林的照同一型寫成 `getRow` + 動詞片語;`isRowSelectable` 是更早的既有名,不擴張。
+
+| 名字 | (1) DS 既有詞彙 | (2) 世界級 | (3) DS 別處 | 結論 |
+|---|---|---|---|---|
+| `getRowHasExtraContent`(0.1.0-beta.160,BL-168 (9);這一列此刻有沒有產品自己的額外內容 → 只決定對齊,`data-table.spec.md`「垂直對齊」) | 同上 `getRow*`;「額外內容」= 第一行以外、會讓這一列比一行高的內容(同段的格子錯誤是 DS 自己的那一種) | TanStack Table `getRowCanExpand?: (row: Row<TData>) => boolean`「If provided, allows you to override the default behavior of determining whether a row can be expanded.」、`getIsRowExpanded`「…whether a row is currently expanded.」(https://tanstack.com/table/v8/docs/api/features/expanding );MUI X 依列取列的幾何「return `"auto"` on the function passed to the `getRowHeight` prop」(https://mui.com/x/react-data-grid/row-height/ ) | DS 別處沒有 `ExtraContent` | 新增 |
+| `getRowStartContent`(0.1.0-beta.160,BL-201;`type: 'title'` 欄這一列標題字前的前置節點 → `data-table.spec.md`「可開啟的文字欄」的「前置節點」)+ Input `startContent`(同一格的前置槽) | 同上 `getRow*`;`startContent` 照抄既有詞 —— MenuItem / SelectMenuOption / DropdownMenu / CommandItem 的自訂前置節點(`../../src/components/Menu/menu-item.spec.md`「startIcon vs avatar vs startContent」),同語意、同一個 `ItemPrefix` 槽 | 用同一個字:HeroUI Input `startContent`「Element to be rendered in the left side of the input.」(https://cdn.jsdelivr.net/npm/@heroui/input@2.4.20/dist/use-input.d.ts L28-L31)、HeroUI ListboxItem `startContent`「The listbox item start content.」(https://cdn.jsdelivr.net/npm/@heroui/listbox@2.3.20/dist/base/listbox-item-base.d.ts L35-L38);同概念不同字:Fluent UI Input `contentBefore`「Element before the input text, within the input border」(https://github.com/microsoft/fluentui/blob/d2375b2452d9b8882ed63d4f4e91d8f537379e27/packages/react-components/react-input/library/src/components/Input/Input.types.ts#L23-L24 )、MUI InputBase `startAdornment`「Start `InputAdornment` for this component.」(https://cdn.jsdelivr.net/npm/@mui/material@7.3.6/InputBase/InputBase.d.ts L211-L214)—— 用此字的只有一家,依 M23 DS 既有詞優先 | 不叫 `getRowPrefix`:欄定義已有 `meta.prefix` = 數字 / 金額的前綴字(`../../src/components/DataTable/column-types.ts`),同字不同義 | 新增(沿用既有詞) |
+
+## 列的搬移(DataTable 樹狀搬移 + 列選單;2026-12-04 登記,0.1.0-beta.160,BL-084 + BL-029)
+
+規格住 `../../src/components/DataTable/data-table.spec.md` Row drag「樹狀搬移」「點得到的替代路徑」。四個新名都接在既有的 `enableRowDrag` / `onRowReorder` / `rowActions` 旁邊,型別的三個位置值與 TreeView `TreeDropPosition`(`'before' | 'after' | 'inside'`,`../../src/components/TreeView/tree-view.tsx`)同一組。
+
+| 名字 | (1) DS 既有詞彙 | (2) 世界級 | (3) DS 別處 | 結論 |
+|---|---|---|---|---|
+| `enableSubRowDrag`(子列也有把手) | 同表 `enableRowDrag` 的 `enable` + 能力;`SubRow` = TanStack 型別透傳的 `subRows` / `getSubRows`(本元件 `tableOptions`) | TanStack Table `enableSubRowSelection`「Enables/disables automatic sub-row selection when a parent row is selected,」(https://tanstack.com/table/v8/docs/api/features/row-selection );`enable` + 列 + 拖曳的布林開關:Material React Table `enableRowDragging?: boolean;`(https://cdn.jsdelivr.net/npm/material-react-table@3.2.1/src/types.ts L877)、Mantine React Table `enableRowDragging?: boolean;`(https://cdn.jsdelivr.net/npm/mantine-react-table@1.3.4/src/types.ts L748);子列叫 `subRows`:Material React Table `subRows?: MRT_Row<TData>[];`(同檔 L741)、「Material React Table has support for expanding sub-rows or tree data.」(https://www.material-react-table.com/docs/guides/expanding-sub-rows )—— 後兩家建在 TanStack 上,`subRows` 一詞不獨立於 TanStack,`enable…Drag…` 開關是它們自己的 | DS 別處沒有 `SubRow` 開頭的參數 | 新增 |
+| `canDropRow(sourceId, targetId, position)`(判斷回呼) | `can` + 動詞:同表欄位 `column.getCanHide()`(TanStack 透傳);`Row` 跟 `onRowReorder` 的受詞 | react-dnd `canDrop(item, monitor)`「Use it to specify whether the drop target is able to accept the item. If you want to always allow it, omit this method.」(https://github.com/react-dnd/react-dnd/blob/main/packages/docsite/markdown/docs/03%20Using%20Hooks/useDrop.md );Atlassian Pragmatic drag and drop `dropTargetForElements` 的 `canDrop?: (args: DropTargetGetFeedbackArgs<DragType>) => boolean;`「Used to conditionally block dropping.」「Return `false` if you want to block a drop.」(https://cdn.jsdelivr.net/npm/@atlaskit/pragmatic-drag-and-drop@4.0.0/dist/types/internal-types.d.ts L305-L320) | DS 別處沒有 `canDrop`(TreeView 的合法性寫在元件內) | 新增 |
+| `onRowMove(sourceId, targetId, position)`(寫回回呼,傳了 = 樹狀模式) | 照抄 `onRowReorder` 的 `on` + `Row` + 動詞與三個參數;`Move` = 換位置也換上層(`Reorder` 只換順序) | react-arborist `onMove`「const onMove = ({ dragIds, parentId, index }) => {};」(https://github.com/brimdata/react-arborist );React Aria `useDragAndDrop` 的 `onMove?: (e: DroppableCollectionReorderEvent) => void;`「Handler that is called when items are moved within the source collection. This handler allows dropping both on or between items, and items may be moved to a different parent item within a tree.」,同檔 `onReorder`「It does not allow moving items to a different parent item within a tree.」(https://cdn.jsdelivr.net/npm/@react-types/shared@3.37.1/src/dnd.d.ts L229-L238)—— Move / Reorder 的分界與本表相同 | TreeView 的寫回叫 `onDragEnd(event)`(只服務拖曳);這裡拖曳與選單共用,故不叫 drag | 新增 |
+| `DataTableRowMoveItems`(放進 ⋯ 的搬移項) | `DataTable` + 子元件的既有前綴(`DataTableSortManager` / `DataTableColumnVisibilityPanel`);`Items` = 一組 `DropdownMenuItem` | 整個名字沒有別家用(查過 Atlassian Pragmatic DnD、React Aria、KendoReact、Salesforce Lightning);拆字:**Move** = 這組選單項的動詞,Atlassian Pragmatic DnD 官方範例列的 ⋯ 選單「Move up」「Move down」放在一個 `DropdownItemGroup`(https://github.com/atlassian/pragmatic-drag-and-drop/blob/d5913ed39fcfddf52c3d6f5a7c61acd0900a9d82/packages/documentation/examples/pieces/table/menu-button.tsx L84-L91)、KendoReact ListBox 內建工具 `moveUp` / `moveDown`(https://cdn.jsdelivr.net/npm/@progress/kendo-react-listbox@18.0.0/interfaces/ListBoxToolBarProps.d.ts L11-L21);**Items** = 本 DS 的 `DropdownMenuItem`(第 (1) 欄);放在哪:Atlassian 設計準則「If the item already has a more actions (…) menu, put the move actions inside of the menu.」(https://github.com/atlassian/pragmatic-drag-and-drop/blob/main/packages/documentation/constellation/08-design-guidelines/index.mdx ) | DS 別處沒有同名出口 | 新增 |
+
+另加型別出口 `DataTableRowMovePosition` 與 `labels`(`DataTableLabels`)的 `rowMoreActions` / `moveRow*` 鍵(帶 DS 預設中文,I18nProvider `data-table` 可換)。
+
+## 傳元素的參數(2026-12-04 登記)
+
+公開參數要一個 DOM 元素時,值是**元素本身**(`HTMLElement | null`;呼叫端用 state 接 ref,元素掛上後才有、換了會重跑),名字照它被拿去做什麼分兩種(DS 現況,2026-12-04 全 DS grep):
+
+- **東西渲染進去的宿主** → `container` / `<用途>Container`:`useDragAccessibility` 的 `container`(dnd-kit 讀屏節點掛的位置)、Dialog / AppShell / FileViewer 的 `portalContainer` / `maskContainer`。
+- **被標記或特別對待的元素** → `<用途>Element(s)`:Dialog / AppShell 的 `persistentElements`(回傳元素的函式)、SortableList 的 `escapeLayerElement`。
+
+| 名字 | (1) DS 既有詞彙 | (2) 世界級 | (3) DS 別處 | 結論 |
+|---|---|---|---|---|
+| `escapeLayerElement`(0.1.0-beta.160,BL-078;拖曳中 `Esc` 只取消拖曳的範圍,`../../src/components/SortableList/sortable-list.spec.md`「參數」「鍵盤」) | `escapeLayer`(`useDragAccessibility().escapeLayer`、`escapeLayerProps`)+ 上面第二種的 `Element` 結尾 | 見該規格「命名」表(Ariakit `portalElement`、focus-trap-react `containerElements`,各附原文與來源) | 沒取 `escapeLayerContainer`:沒有東西渲染進去,同字不同義 | 採用。0.x 新元件同一版的新參數,登記在變更帳本 0.1.0-beta.160 SortableList 那條 `added`(下方「相容政策」發版說明第 1 條「新的選填參數」),沒有舊名、不留墊片 |
+
 ## 相容政策(改名 / 移除;2026-11-15,唯一住處)
 
 **依據**(user 2026-11-15 原話,逐字):
@@ -105,7 +148,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**:
    - 改名 / 移除參數、元件、root 出口、token、預設行為時**不留舊名**:不標 `@deprecated`、不在內部把舊名轉成新名、不為「既有 consumer 不會壞」留任何墊片。
    - **同一版**把 DS 自己的程式、範例、規格、模板、閘夾具全部改成新寫法。
-   - **登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec,能機械改寫就附 `fix`(rename-prop / rename-export / rename-token);token 退場另在分類表 `retired` 登記 user 原話(`../../src/tokens/orphan-tokens.spec.md`「退場流程」)。節的鍵 = 含這些變更的版本號;已發布的節不改,寫錯在新節加 `errata`。
+   - **登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec,能機械改寫就附 `fix`(rename-prop / rename-export / rename-token / add-column-meta〔某參數是某值的元件,欄定義補 meta 鍵;例 rowHeight="hug" 的 DataTable 文字欄補 wrap: true〕);token 退場另在分類表 `retired` 登記 user 原話(`../../src/tokens/orphan-tokens.spec.md`「退場流程」)。節的鍵 = 含這些變更的版本號;已發布的節不改,寫錯在新節加 `errata`。
    - 規格只留「改名紀錄 / 升版對照」,不寫「保留一個版本」;理由欄不得用「向後相容 / 不影響既有 consumer」當理由 —— 預設值要寫它的設計理由,寫不出來就列成待 user 決定的預設值問題。
 2. **1.0 以後的正式版**:改名留舊名一個版本(`@deprecated` + 內部轉新名,同時傳時新名勝),下一版才刪。【AI 推導 2026-11-15】沿用 2026-11-15 前第 5 條的寫法;user 還沒有對 1.0 之後的政策說過話,升 1.0 時要再確認。
 3. **不在這條政策裡的**:token「要不要退場」仍由 user 逐字決定(改的是對外的 token 組,屬產品 / UI SSOT;那是授權,不是相容)—— 這條政策只拿掉「先保留一版、下一版才刪」的程序。擋舊名寫回的守衛(禁用清單、型別 `Omit`)不是相容,保留。外部套件的名字(Radix / TanStack 型別透傳)不是 DS 的舊名。

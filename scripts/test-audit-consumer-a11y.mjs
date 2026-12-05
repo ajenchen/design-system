@@ -2,7 +2,7 @@
 /**
  * @gate-contract
  *   保證: 範本 Verify consumer 的 a11y 檢查(scripts/audit-consumer-a11y.mjs)照產品的 governance/a11y-debt-baseline.json 判:登記過的違規不擋、沒登記的規則或節點變多必紅、變少綠並提示 --prune、清單沒理由或被手改必紅、有 app 量不到必是 INSTRUMENT-FAIL 而且 --record / --prune 不寫檔;不帶參數時另以真瀏覽器證明真的 axe 違規會紅、空白頁 / bundle 缺檔是儀器失效
- *   紅: 判定表 6 格各自指名(例:把 evaluateConsumerA11yDebt 的「比登記多」改成「有就算」→「登記過、數量相同 → 綠」那一格紅,2026-11-30 實跑);對照組新增 / 增量 / 手改 / 掃描不完整各自斷言輸出點名哪個 app × 規則
+ *   紅: 判定表 7 格各自指名(第 7 格 = 量不到的 app 的登記不算變少;拿掉 unmeasured 跳過 → 第 7 格與「登記過的 app 量不到」對照組紅,2026-12-04 實跑)(例:把 evaluateConsumerA11yDebt 的「比登記多」改成「有就算」→「登記過、數量相同 → 綠」那一格紅,2026-11-30 實跑);對照組新增 / 增量 / 手改 / 掃描不完整各自斷言輸出點名哪個 app × 規則
  *   綠: 純函式與假伺服器 / 假 axe,沒有時間或機器速度依賴(固定的 now、固定的量測值),同一輸入每次同一結果;`--decision-table` 在 CI verify-static 跑
  */
 
@@ -190,6 +190,15 @@ export async function runDebtDecisionTable() {
     assert.equal(verdict.regressions.length, regressions, `${label}:regressions`)
     assert.equal(verdict.improved.length, improved, `${label}:improved`)
   }
+  // 第 7 格(2026-12-04,BL-107 第 1 項):登記過的 app 這次量不到(INSTRUMENT-FAIL)→ 它的登記不算「變少」、不提示 --prune,改列「沒量到」
+  // (修前:量不到 = 0 個 → improved 1 格、印「21 recorded → 0 now」;M37 第八種形狀「沒觀察到 ≠ 沒發生」)
+  {
+    const verdict = evaluateConsumerA11yDebt({ fingerprints: new Map(), baseline, unmeasured: ['chat'] })
+    assert.equal(verdict.improved.length, 0, '登記過的 app 量不到 → 不算變少(improved 0)')
+    assert.deepEqual(verdict.notMeasured, [{ key: 'chat|color-contrast', recorded: 21 }], '登記過的 app 量不到 → 列在 notMeasured')
+    const other = evaluateConsumerA11yDebt({ fingerprints: new Map(), baseline, unmeasured: ['mnp'] })
+    assert.equal(other.improved.length, 1, '量不到的是別的 app → 這筆照常判「全部修好」')
+  }
 
   // record 只變長、prune 只變短(純函式)
   const empty = parseA11yDebtBaseline(emptyA11yDebtBaseline())
@@ -305,10 +314,16 @@ export async function runDebtDecisionTable() {
       assert.match(refused.text, new RegExp(`--${mode} refused:the scan is incomplete`))
       assert.equal(readFileSync(debtFile, 'utf8'), good, `--${mode} must not write after an incomplete scan`)
     }
+    // 登記過的那個 app 自己量不到:不得印成「18 recorded → 0 now」+ 提示 --prune;改印「沒量到」(BL-107 第 1 項)
+    const ownFail = await runDebtProbe(appsDir, { chat: new Error('fixture: page never rendered'), mnp: [] })
+    assert.equal(ownFail.status, 1, ownFail.text)
+    assert.match(ownFail.text, /INSTRUMENT-FAIL/)
+    assert.doesNotMatch(ownFail.text, /recorded → 0 now|shrink the list/, '量不到的 app 不得被讀成「變少、可以縮短清單」')
+    assert.match(ownFail.text, /chat › color-contrast:18 recorded, not measured/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
-  console.log('✅ consumer a11y debt list:判定表 6 格 + record 只變長 / prune 只變短 + 沒理由 / 手改 / 指向不存在的登記 → 紅 + 對照組(新增 / 增量 → 紅、減少 → 綠並提示 --prune、掃描不完整 → INSTRUMENT-FAIL 且拒寫)')
+  console.log('✅ consumer a11y debt list:判定表 7 格(含量不到的 app 不算變少)+ record 只變長 / prune 只變短 + 沒理由 / 手改 / 指向不存在的登記 → 紅 + 對照組(新增 / 增量 → 紅、減少 → 綠並提示 --prune、掃描不完整 → INSTRUMENT-FAIL 且拒寫、登記過的 app 量不到不提示 --prune)')
 }
 
 async function runFixtureChild(appsDir) {

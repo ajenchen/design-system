@@ -45,6 +45,10 @@ import { DataTable, type DataTableProps } from '@/design-system/components/DataT
 import { formatDate } from '@/design-system/components/DatePicker/date-picker'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import { cn } from '@/lib/utils'
 // 帳號選單內容(AccountMenuItems)在本檔以 DropdownMenu primitives 直接組,
 // 供 header AccountMenu demo wrapper 與 footer UserFooter 共用(M17 單一 SSOT)。
 import {
@@ -187,6 +191,7 @@ export function AcmeSidebar({
   widthRange = ACME_MENU_WIDTH,
   collapsible = 'icon',
   includeProjects = false,
+  projects,
   backgroundColor,
 }: {
   includeWorkspaceBrand?: boolean
@@ -200,9 +205,27 @@ export function AcmeSidebar({
    * (sidebar.spec.md「同一份內容、畫兩份」):在浮層裡展開、收回、放寬回並排,群組仍是展開的。
    */
   includeProjects?: boolean
+  /**
+   * 換一份「專案」群組(給了就不看 `includeProjects`;一直展開、不可收合,同 sidebar.stories.tsx「所有專案」)。
+   * 看板檢視頁用:頁面是某一個專案,側欄要有那個專案可以選中(sidebar.spec.md「選中項的字 = 那一頁標頭的字」)。
+   */
+  projects?: { label: string; items: ReadonlyArray<{ id: string; label: string }> }
   /** 版面上那一份 Menu 的底色(Sidebar `backgroundColor`;省略 = `--surface`)。「版面規則」示範頁用它量 Menu 浮層不吃這個值(sidebar.spec.md「底色(`backgroundColor`)」)。 */
   backgroundColor?: string
 } = {}) {
+  const projectItems = (items: ReadonlyArray<{ id: string; label: string }>) => (
+    <SidebarGroupContent>
+      <SidebarMenu>
+        {items.map((project) => (
+          <SidebarMenuItem key={project.id}>
+            <SidebarMenuButton id={project.id} startIcon={FolderKanban} tooltip={project.label}>
+              {project.label}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </SidebarGroupContent>
+  )
   return (
     <Sidebar collapsible={collapsible} widthRange={widthRange} backgroundColor={backgroundColor}>
       <AcmeSidebarHeader includeWorkspaceBrand={includeWorkspaceBrand} />
@@ -224,21 +247,16 @@ export function AcmeSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        {includeProjects && (
-          // 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組)
+        {/* 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組) */}
+        {projects ? (
+          <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
+            {projectItems(projects.items)}
+          </SidebarGroup>
+        ) : includeProjects && (
           <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
             <SidebarGroupLabel>專案</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {ACME_PROJECTS.map((project) => (
-                  <SidebarMenuItem key={project.id}>
-                    <SidebarMenuButton id={project.id} startIcon={FolderKanban} tooltip={project.label}>
-                      {project.label}
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
+            {projectItems(ACME_PROJECTS)}
           </SidebarGroup>
         )}
       </SidebarContent>
@@ -355,16 +373,23 @@ export function PageHeader({
    */
   includeSidebarTrigger?: boolean
   /**
-   * 標題右邊的頁面操作(2026-11-29 加;例:頁面主按鈕「建立」)。照 header-canonical.spec.md「右側操作區」A 家族:
+   * 標題右邊的頁面操作(2026-11-29 加;例:頁面主按鈕「建立」)。照 header-canonical.spec.md「右側操作區」B 家族(ChromeHeader):
    * 標題 flex-1 推開、操作靠右、按鈕一律 size="sm"(同 header-canonical.stories.tsx SingleRow)。
+   * 空間不足時照 action-bar.spec.md 七「搜尋框 / 標題」:標題先縮到下限,操作群不被擠(shrink-0)。這個範例頁首不接收合:
+   * `actions` 包在 shrink-0 的 ButtonGroup 裡、寬由內容決定,不合 useOverflowCollapse 的前提(use-overflow-items.ts「前提」:容器的寬不由內容決定);
+   * 現有呼叫端(Calendar 範例頁的 CalendarPage)只放一顆「建立」,末端溢出:單一按鈕的群組不需要溢出。要收好幾顆有字按鈕 → 不走 `actions`,照 action-bar.stories.tsx TitleRow 拿頁首本身當容器。
    */
   actions?: React.ReactNode
 }) {
   return (
     <ChromeHeader className="bg-surface" tabsSlot={tabsSlot}>
       {includeSidebarTrigger && <SidebarTrigger />}
-      <h1 className="text-body-lg font-medium flex-1 truncate">{title}</h1>
-      {actions}
+      {/* 標題是這一列唯一可壓縮的項目:flex-1 + 明確下限、沒有上限,截斷才出全文(TruncatedText;tooltip.spec.md 截斷文字 → tooltip);
+          後面有操作時與操作群 = loose(補外距),沒有操作時右邊是標頭自己的內距、不補(值住 stories-helpers/scene/title-row.ts) */}
+      <h1 className={cn('flex-1 text-body-lg font-medium', TITLE_ROW_TITLE_MIN, actions ? TITLE_ROW_TITLE_GAP : undefined)}>
+        <TruncatedText display="block">{title}</TruncatedText>
+      </h1>
+      {actions ? <ButtonGroup className="shrink-0">{actions}</ButtonGroup> : null}
     </ChromeHeader>
   )
 }
@@ -397,11 +422,11 @@ const SPRINT_OPEN_ISSUES: SprintIssueRow[] = [
  * 「此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」——
  * 主區只有一塊內容,標頭已說明這頁是什麼,不再重複放標題與說明(app-shell.spec.md「Main 內塞什麼」);原標題改當表格的讀屏名稱(aria-label)。
  * 間距照 layoutSpace.spec.md「Page 情境」:標頭 → 有框的 DataTable = bounded region = loose(規則 2)、左右 loose(規則 1)、
- * 最後是有框的 DataTable → 底 loose(規則 4 第 2 列)—— 四邊同為 loose。閘 `scripts/header-first-gap-invariant.mjs` appshell-active-sprint。
+ * 最後是有框的 DataTable → 底 loose(規則 4 第 2 列)—— 四邊同為 loose;上下都由容器自判(頂 2026-12-04 BL-082 起,修前這裡手寫 pt)。閘 `scripts/header-first-gap-invariant.mjs` appshell-active-sprint。
  */
 export function ActiveSprintView() {
   return (
-    <div data-layout-body="fill" className="px-[var(--layout-space-loose)] pt-[var(--layout-space-loose)]">
+    <div data-layout-body="fill" className="px-[var(--layout-space-loose)]">
       <DataTable columns={SPRINT_OPEN_COLUMNS} data={SPRINT_OPEN_ISSUES} maxHeight="none" aria-label="Sprint 42 還沒完成的議題" />
     </div>
   )

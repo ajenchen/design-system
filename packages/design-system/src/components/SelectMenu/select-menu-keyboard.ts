@@ -11,7 +11,10 @@
  * 2026-09-25 搬家理由(AI 推導):select-menu.tsx 已 799 行,加 3 會超過 `scripts/code-quality-audit.mjs` 的 800 行上限;
  * 三者同一件事(跨子樹的鍵盤 / 焦點接線),與清單渲染無關。
  * 2026-09-26:「從觸發欄位算下一站」與 DropdownMenu 合成一份 `lib/focus-after-trigger.ts`(待辦總帳〇節「按鍵規則合併」)。
+ * 2026-12-03(BL-213):SelectMenu 公開後,本檔仍是 DS 內部接線 —— 檔頭與第一行 import 之間空一行 = 模組層 @internal
+ * (scripts/gen-design-system-barrel.mjs),select-menu.tsx 轉出的五個名字不進 root front-door。
  */
+
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { focusFromTrigger, tabbableOrder } from '@/design-system/lib/focus-after-trigger'

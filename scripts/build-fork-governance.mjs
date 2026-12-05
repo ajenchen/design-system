@@ -62,6 +62,7 @@ import {
   repositoryPathsOverlap,
 } from './lib/provider-lifecycle.mjs'
 import { assertRuntimeDependencyClosureEntries } from './lib/runtime-dependency-closure.mjs'
+import { parseReplayPathScope } from './lib/replay-path-scope.mjs'
 import {
   CLAUDE_PERMISSION_POLICY_SOURCE,
   materializeClaudeGovernanceSettings,
@@ -401,6 +402,8 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/exact-workspace-dependencies.mjs': join(ROOT, 'scripts/lib/exact-workspace-dependencies.mjs'),
   'scripts/lib/provider-lifecycle.mjs': join(ROOT, 'scripts/lib/provider-lifecycle.mjs'),
   'scripts/lib/governance-dependency-bootstrap.mjs': join(ROOT, 'scripts/lib/governance-dependency-bootstrap.mjs'),
+  // BL-217:下載來源(官方或產品 repo 提交的鏡像)唯一解析處;bootstrap / npm runtime / governance-check 都 import 它。
+  'scripts/lib/npm-registry-mirror.mjs': join(ROOT, 'scripts/lib/npm-registry-mirror.mjs'),
   'scripts/lib/verified-exact-npm-runtime.mjs': join(ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'),
   'scripts/lib/worktree-fingerprint.mjs': join(ROOT, 'scripts/lib/worktree-fingerprint.mjs'),
   'scripts/lib/workspace-post-create.mjs': join(ROOT, 'scripts/lib/workspace-post-create.mjs'),
@@ -1214,6 +1217,12 @@ export function buildCorpus({
       // Static CI replays every enforceable shared hook directly. Soft context injectors/replacements
       // stay native-feedback only and cannot make the hard checker slow or environment-dependent.
       if (bucket !== 'REPLACE' && sourceHook !== 'inject_deploy_url_after_push.sh') {
+        // BL-152 第 3 步:hook 自己宣告看哪些副檔名(宣告的下一行就是照宣告產生的提早結束條件),checker 只對相符的檔啟動。
+        // 讀不到 / 宣告與提早結束條件不一致 → 丟錯(build 失敗),不退回「全部都看」。格式與檢查住 scripts/lib/replay-path-scope.mjs。
+        if (runtime !== 'bash' && runtime !== 'python3') {
+          throw new Error(`CI replay hook ${sourceHook} uses ${runtime}; replay path scope parsing supports bash / python3 only`)
+        }
+        const { suffixes: pathSuffixes } = parseReplayPathScope(content, { file: `hooks/${outName}`, kind: runtime === 'python3' ? 'python' : 'bash' })
         manifest.ciReplay.push({
           event,
           file: `hooks/${outName}`,
@@ -1223,6 +1232,7 @@ export function buildCorpus({
           outputMode,
           inputContract,
           transcriptRequirement,
+          pathSuffixes,
         })
       }
     }
@@ -1782,6 +1792,18 @@ export function buildCorpus({
     file: 'consumer/lib/closed-tool-execution.mjs',
     sha256: createHash('sha256').update(closedToolExecutionBody).digest('hex'),
     source: 'packages/governance/src/closed-tool-execution.mjs',
+  })
+  // 已安裝的 checker(consumer/governance-check.mjs)同樣 import ./lib/npm-registry-mirror.mjs(BL-217:lock 的 resolved
+  // 可以落在產品 repo 設定的鏡像底下),所以這支也隨 corpus 出貨、進 lock。
+  const npmRegistryMirrorBody = readFileSync(assertRegularSource(
+    join(ROOT, 'scripts/lib/npm-registry-mirror.mjs'),
+    'npm registry mirror policy',
+  ))
+  writeFileSync(join(corpusConsumerDir, 'lib/npm-registry-mirror.mjs'), npmRegistryMirrorBody, { mode: 0o444 })
+  lockEntries.push({
+    file: 'consumer/lib/npm-registry-mirror.mjs',
+    sha256: createHash('sha256').update(npmRegistryMirrorBody).digest('hex'),
+    source: 'scripts/lib/npm-registry-mirror.mjs',
   })
 
   // Every file whose digest is enforced by the immutable consumer BOM must also be shipped as an

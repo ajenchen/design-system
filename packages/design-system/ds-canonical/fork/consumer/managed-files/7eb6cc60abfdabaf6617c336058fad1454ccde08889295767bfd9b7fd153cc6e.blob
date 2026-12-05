@@ -31,6 +31,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import tls from 'node:tls'
 import { gunzipSync } from 'node:zlib'
+import {
+  CANONICAL_NPM_REGISTRY,
+  CANONICAL_NPM_REGISTRY_POLICY,
+  isRegistryTarballForPolicy,
+  readNpmRegistryPolicy,
+  replaceRegistryHost,
+} from './npm-registry-mirror.mjs'
 
 const NPM_REGISTRY_ORIGIN = 'https://registry.npmjs.org'
 const EXACT_STABLE_VERSION = /^\d+\.\d+\.\d+$/
@@ -64,6 +71,12 @@ const NPM_RUNTIME_SECONDARY_OVERLAY_TARGET = 'node_modules/tar'
 // 一般安裝、發版安裝、consumer 同步一律只接受現行版本;下載白名單與 lock 完整性檢查照舊。
 const NPM_RUNTIME_OVERLAY_HISTORICAL_VERSIONS = Object.freeze(['5.0.9'])
 const overlaySpecFor = (version) => `npm:${NPM_RUNTIME_OVERLAY_PACKAGE}@${version}`
+// BL-194(2026-12-03):本版 runtime 認證的 package.json 修補層釘版(別名 → 規格)。升級交易把下游的釘版對齊新版範本時,
+// 只有新範本的釘版是這一份(現行 protected base 的 runtime 認得、裝得起來、驗得過)才改;不是就保留下游原值,由新版自己接受。
+export const NPM_RUNTIME_CERTIFIED_OVERLAY_PINS = Object.freeze({
+  [NPM_RUNTIME_OVERLAY_ALIAS]: NPM_RUNTIME_OVERLAY_SPEC,
+  [NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS]: NPM_RUNTIME_SECONDARY_OVERLAY_SPEC,
+})
 
 const invariant = (condition, message) => {
   if (!condition) throw new Error(`GOV-NPM-RUNTIME-001:${message}`)
@@ -595,8 +608,12 @@ function npmRuntimeOverlayIdentity(value) {
   })).digest('hex')
 }
 
-export function resolveExactNpmArtifact(repositoryRoot) {
+// lock 的 resolved 可以是官方網址,或產品 repo 設定的鏡像底下同名同版的 tarball(BL-217,npm-registry-mirror.mjs);
+// 契約裡的 resolved 一律記官方網址(身分:overlay identityDigest、runtime capability 都綁它),實際下載網址由
+// replaceRegistryHost(policy, resolved) 推得。完整性邊界不變:位元組照舊比 lock 的 SHA-512。
+export function resolveExactNpmArtifact(repositoryRoot, { registryPolicy } = {}) {
   const root = realpathSync(resolve(repositoryRoot))
+  const policy = registryPolicy ?? readNpmRegistryPolicy(root)
   const rootInfo = lstatSync(root)
   invariant(rootInfo.isDirectory() && !rootInfo.isSymbolicLink(), 'repository root must be one real directory')
   const manifest = readJson(join(root, 'package.json'), 'package.json')
@@ -615,15 +632,16 @@ export function resolveExactNpmArtifact(repositoryRoot) {
   const entry = lock.packages['node_modules/npm']
   const resolved = `${NPM_REGISTRY_ORIGIN}/npm/-/npm-${version}.tgz`
   invariant(entry?.link !== true && entry?.version === version, 'package-lock.json npm artifact is missing or not exact')
-  invariant(entry.resolved === resolved, 'package-lock.json npm artifact is not the canonical registry tarball')
+  invariant(isRegistryTarballForPolicy(policy, entry.resolved, 'npm', version), 'package-lock.json npm artifact is not the canonical registry tarball (or the configured mirror tarball)')
   integrityBytes(entry.integrity)
   invariant(entry.bin?.npm === 'bin/npm-cli.js', 'package-lock.json npm artifact does not bind bin/npm-cli.js')
   return Object.freeze({ integrity: entry.integrity, resolved, version })
 }
 
-export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverlay = false } = {}) {
+export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverlay = false, registryPolicy } = {}) {
   const root = realpathSync(resolve(repositoryRoot))
-  const npmArtifact = resolveExactNpmArtifact(root)
+  const policy = registryPolicy ?? readNpmRegistryPolicy(root)
+  const npmArtifact = resolveExactNpmArtifact(root, { registryPolicy: policy })
   invariant(npmArtifact.version === '11.19.0', 'npm security overlay is not certified for this exact npm version')
   const manifest = readJson(join(root, 'package.json'), 'package.json')
   const lock = readJson(join(root, 'package-lock.json'), 'package-lock.json')
@@ -653,7 +671,7 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
     entry?.link !== true
       && entry?.name === NPM_RUNTIME_OVERLAY_PACKAGE
       && entry?.version === overlayVersion
-      && entry?.resolved === resolved,
+      && isRegistryTarballForPolicy(policy, entry?.resolved, NPM_RUNTIME_OVERLAY_PACKAGE, overlayVersion),
     'package-lock.json npm security overlay artifact is missing or not the canonical registry tarball',
   )
   integrityBytes(entry.integrity)
@@ -663,7 +681,7 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
     secondaryEntry?.link !== true
       && secondaryEntry?.name === NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE
       && secondaryEntry?.version === NPM_RUNTIME_SECONDARY_OVERLAY_VERSION
-      && secondaryEntry?.resolved === secondaryResolved,
+      && isRegistryTarballForPolicy(policy, secondaryEntry?.resolved, NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION),
     'package-lock.json secondary npm security overlay artifact is missing or not the canonical registry tarball',
   )
   integrityBytes(secondaryEntry.integrity)
@@ -694,9 +712,24 @@ export function resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverl
   })
 }
 
-async function downloadCanonicalRegistryTarball(url, {
-  label,
-  pathPattern,
+// registry 讀取(下載 tarball、讀 keys / attestations / packument 的 JSON)共用的一支:路由照 resolveGovernanceProxyRoute
+//(主機在 NO_PROXY → 直連;否則經不帶帳密的代理 CONNECT),TLS 以 verifiedRegistryTrustAnchors(內建 bundle + 主機系統憑證庫)驗,
+// 不跟重導向、不收壓縮、位元組有上限。鏡像的埠照網址(官方固定 443)。Authorization 只在呼叫端給、而且只送往網址本身的主機。
+// 直連一律一請求一連線(agent: false,2026-12-04,BL-220 合併前那一層第一次全程跑就紅):Node 19 起全域 agent 預設 keep-alive,
+// 而鎖定安裝鏈的請求之間夾著 spawnSync(npm ci 動輒數十秒)—— 那段時間事件迴圈停住,伺服器關掉閒置連線(Node 預設 5 秒、
+// 常見鏡像也有自己的閒置上限)的通知收不到,下一個請求拿到池裡已死的 socket → ECONNRESET / socket hang up。
+// 實測:鏡像下載 npm → npm ci → 讀鏡像 /-/npm/v1/keys 必定 socket hang up,鏡像公鑰因此讀不到。「池裡有 socket」不等於「連線還活著」,
+// 所以不靠池;這些請求一次安裝只有幾個到幾十個,每次重新握手的成本可忽略。代理那條本來就每次新開 tunnel(createConnection),不受影響。
+// 兩面對照:scripts/test-verified-exact-npm-runtime.mjs「registry reads survive a blocked event loop」。
+export async function verifiedRegistryRequest(url, {
+  label = 'registry',
+  method = 'GET',
+  accept = 'application/json',
+  authorization = null,
+  body = null,
+  contentType = null,
+  maxBytes = 64 * 1024 * 1024,
+  allowStatuses = [200],
   timeoutMs = 30_000,
   trustAnchors = verifiedRegistryTrustAnchors,
   environment = process.env,
@@ -704,22 +737,14 @@ async function downloadCanonicalRegistryTarball(url, {
 } = {}) {
   const target = new URL(url)
   invariant(
-    target.protocol === 'https:'
-      && target.origin === NPM_REGISTRY_ORIGIN
-      && !target.username
-      && !target.password
-      && !target.port
-      && !target.search
-      && !target.hash
-      && pathPattern.test(target.pathname),
-    `${label} tarball URL is outside the canonical registry contract`,
+    target.protocol === 'https:' && !target.username && !target.password && !target.hash,
+    `${label} URL must be a credential-free https URL`,
   )
   const ca = trustAnchors()
-  // 路由與鎖定 npm 子行程同一支判定(resolveGovernanceProxyRoute):主機在 NO_PROXY → 直連;否則經不帶帳密的代理 CONNECT,
-  // 隧道上的 TLS 仍以同一組 ca 驗 registry 的憑證。完整性邊界照舊是 lock 的 SHA-512。
+  const port = target.port ? Number(target.port) : 443
   const route = resolveGovernanceProxyRoute(target.href, environment)
   const tunnel = route.mode === 'connect'
-    ? await openTunnel({ proxy: route.proxy, host: target.hostname, port: 443, ca, timeoutMs, label })
+    ? await openTunnel({ proxy: route.proxy, host: target.hostname, port, ca, timeoutMs, label })
     : null
   return await new Promise((resolvePromise, rejectPromise) => {
     let settled = false
@@ -730,17 +755,19 @@ async function downloadCanonicalRegistryTarball(url, {
       rejectPromise(error instanceof Error ? error : new Error(String(error)))
     }
     const requestHandle = request(target, {
-      method: 'GET',
+      method,
       ...(ca ? { ca } : {}),
-      ...(tunnel ? { createConnection: () => tunnel } : {}),
+      ...(tunnel ? { createConnection: () => tunnel } : { agent: false }),
       headers: {
-        Accept: 'application/octet-stream',
+        Accept: accept,
         'Accept-Encoding': 'identity',
         'User-Agent': 'qijenchen-verified-npm-runtime/1',
+        ...(authorization ? { Authorization: authorization } : {}),
+        ...(body ? { 'Content-Type': contentType || 'application/json', 'Content-Length': String(Buffer.byteLength(body)) } : {}),
       },
     }, (response) => {
       const status = response.statusCode || 0
-      if (status !== 200) {
+      if (!allowStatuses.includes(status)) {
         response.resume()
         fail(new Error(`GOV-NPM-RUNTIME-001:${label} download returned HTTP ${status}; redirects are forbidden`))
         return
@@ -752,7 +779,7 @@ async function downloadCanonicalRegistryTarball(url, {
         return
       }
       const contentLength = Number(response.headers['content-length'] || 0)
-      if (contentLength && (!Number.isSafeInteger(contentLength) || contentLength < 1 || contentLength > MAX_COMPRESSED_BYTES)) {
+      if (contentLength && (!Number.isSafeInteger(contentLength) || contentLength < 1 || contentLength > maxBytes)) {
         response.resume()
         fail(new Error(`GOV-NPM-RUNTIME-001:${label} download length exceeds the closed archive budget`))
         return
@@ -761,7 +788,7 @@ async function downloadCanonicalRegistryTarball(url, {
       let length = 0
       response.on('data', (chunk) => {
         length += chunk.length
-        if (length > MAX_COMPRESSED_BYTES) {
+        if (length > maxBytes) {
           response.destroy(new Error(`GOV-NPM-RUNTIME-001:${label} download exceeded the closed archive budget`))
           return
         }
@@ -774,18 +801,58 @@ async function downloadCanonicalRegistryTarball(url, {
           fail(new Error(`GOV-NPM-RUNTIME-001:${label} download length differs from Content-Length`))
           return
         }
-        if (length === 0) {
-          fail(new Error(`GOV-NPM-RUNTIME-001:${label} download is empty`))
-          return
-        }
         settled = true
-        resolvePromise(Buffer.concat(chunks, length))
+        resolvePromise({ status, headers: response.headers, body: Buffer.concat(chunks, length) })
       })
     })
     requestHandle.setTimeout(timeoutMs, () => requestHandle.destroy(new Error(`GOV-NPM-RUNTIME-001:${label} download timed out`)))
     requestHandle.on('error', fail)
+    if (body) requestHandle.write(body)
     requestHandle.end()
   })
+}
+
+async function downloadCanonicalRegistryTarball(url, {
+  label,
+  pathPattern,
+  timeoutMs = 30_000,
+  trustAnchors = verifiedRegistryTrustAnchors,
+  environment = process.env,
+  openTunnel = openGovernanceProxyTunnel,
+  registryPolicy = CANONICAL_NPM_REGISTRY_POLICY,
+  authorization = null,
+} = {}) {
+  const target = new URL(url)
+  // 官方:固定 origin、不帶埠;鏡像(產品 repo 提交的 governance/npm-registry.json):必須落在設定的 registry 底下,
+  // 相對路徑與官方相同的形狀。兩者都不收帳密 / query / fragment。
+  const official = String(url).startsWith(CANONICAL_NPM_REGISTRY)
+  const mirror = !official && registryPolicy?.mirror && String(url).startsWith(registryPolicy.registry)
+  const relative = official
+    ? target.pathname
+    : mirror ? `/${String(url).slice(registryPolicy.registry.length)}` : null
+  invariant(
+    target.protocol === 'https:'
+      && (official ? target.origin === NPM_REGISTRY_ORIGIN && !target.port : mirror)
+      && !target.username
+      && !target.password
+      && !target.search
+      && !target.hash
+      && relative !== null
+      && pathPattern.test(relative),
+    `${label} tarball URL is outside the canonical registry contract`,
+  )
+  const response = await verifiedRegistryRequest(target.href, {
+    label,
+    accept: 'application/octet-stream',
+    authorization: mirror ? authorization : null,
+    maxBytes: MAX_COMPRESSED_BYTES,
+    timeoutMs,
+    trustAnchors,
+    environment,
+    openTunnel,
+  })
+  if (response.body.length === 0) throw new Error(`GOV-NPM-RUNTIME-001:${label} download is empty`)
+  return response.body
 }
 
 // 2026-09-29(ab9a4e1a 那一輪:governance control plane job 在任何閘之前死在「canonical npm download timed out」,
@@ -827,23 +894,27 @@ export async function downloadWithTransientRetry(attempt, {
   }
 }
 
-export async function downloadCanonicalNpmTarball(url, { timeoutMs = 30_000, retryLimit, backoffMs, sleep, report, environment, openTunnel } = {}) {
+export async function downloadCanonicalNpmTarball(url, { timeoutMs = 30_000, retryLimit, backoffMs, sleep, report, environment, openTunnel, registryPolicy, authorization } = {}) {
   return downloadWithTransientRetry(() => downloadCanonicalRegistryTarball(url, {
     label: 'canonical npm',
     pathPattern: /^\/npm\/-\/npm-\d+\.\d+\.\d+\.tgz$/,
     timeoutMs,
     ...(environment === undefined ? {} : { environment }),
     ...(openTunnel === undefined ? {} : { openTunnel }),
+    ...(registryPolicy === undefined ? {} : { registryPolicy }),
+    ...(authorization === undefined ? {} : { authorization }),
   }), { label: 'canonical npm', retryLimit, backoffMs, sleep, report })
 }
 
-export async function downloadCanonicalNpmSecurityOverlayTarball(url, { timeoutMs = 30_000, retryLimit, backoffMs, sleep, report, environment, openTunnel } = {}) {
+export async function downloadCanonicalNpmSecurityOverlayTarball(url, { timeoutMs = 30_000, retryLimit, backoffMs, sleep, report, environment, openTunnel, registryPolicy, authorization } = {}) {
   return downloadWithTransientRetry(() => downloadCanonicalRegistryTarball(url, {
     label: 'canonical npm security overlay',
     pathPattern: /^\/(?:brace-expansion\/-\/brace-expansion-5\.0\.(?:12|9)|tar\/-\/tar-7\.5\.22)\.tgz$/,
     timeoutMs,
     ...(environment === undefined ? {} : { environment }),
     ...(openTunnel === undefined ? {} : { openTunnel }),
+    ...(registryPolicy === undefined ? {} : { registryPolicy }),
+    ...(authorization === undefined ? {} : { authorization }),
   }), { label: 'canonical npm security overlay', retryLimit, backoffMs, sleep, report })
 }
 
@@ -1438,13 +1509,19 @@ export async function prepareVerifiedExactNpmRuntime({
   env = process.env,
   runner = spawnSync,
   historicalOverlay = false,
+  // 產品 repo 設定的鏡像(BL-217);沒給就讀 repo 的 governance/npm-registry.json。憑證由呼叫端從**原始**環境解析後傳入
+  //(env 是剝除過的隔離環境,裡面本來就不會有憑證)。
+  registryPolicy,
+  registryCredential = null,
 } = {}) {
-  const artifact = resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverlay })
+  const policy = registryPolicy ?? readNpmRegistryPolicy(repositoryRoot)
+  const artifact = resolveExactNpmRuntimeContract(repositoryRoot, { historicalOverlay, registryPolicy: policy })
   // 下載與之後的鎖定 npm 子行程用同一份環境決定代理路由(resolveGovernanceProxyRoute);原因只印一次。
   reportGovernanceProxyNoticesOnce(resolveGovernanceProxyForwarding(env))
-  const tarballBytes = await download(artifact.resolved, { environment: env })
-  const securityOverlayTarballBytes = await downloadSecurityOverlay(artifact.securityOverlay.resolved, { environment: env })
-  const secondarySecurityOverlayTarballBytes = await downloadSecurityOverlay(artifact.securityOverlay.secondaryResolved, { environment: env })
+  const via = { environment: env, ...(policy.mirror ? { registryPolicy: policy, authorization: registryCredential?.header ?? null } : {}) }
+  const tarballBytes = await download(replaceRegistryHost(policy, artifact.resolved), via)
+  const securityOverlayTarballBytes = await downloadSecurityOverlay(replaceRegistryHost(policy, artifact.securityOverlay.resolved), via)
+  const secondarySecurityOverlayTarballBytes = await downloadSecurityOverlay(replaceRegistryHost(policy, artifact.securityOverlay.secondaryResolved), via)
   return materializeVerifiedExactNpmRuntime({
     artifact,
     tarballBytes,

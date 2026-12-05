@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: packages/design-system/src/tokens/layoutSpace/layoutSpace.css 裡「容器自己判上下內距」的四組 :has() 選擇器
- *         (底 bounded → loose、底 unbounded → 0、後面接 footer 時底 control-row → tight(BL-081)、頂 unbounded → 0)逐字等於本產生器用 WRAPPER_DEPTH 算出來的內容;
+ *   保證: packages/design-system/src/tokens/layoutSpace/layoutSpace.css 裡「容器自己判上下內距」的五組 :has() 選擇器
+ *         (底 bounded → loose、底 unbounded → 0、底 control-row → tight(BL-081 後面接 footer;BL-082 起不論接不接 footer)、頂 unbounded → 0、
+ *         頂 bounded → loose(BL-082 C1,2026-12-04))逐字等於本產生器用 WRAPPER_DEPTH 算出來的內容;
  *         layoutSpace.spec.md 與 layoutSpace.css 註解裡每一句「最多穿過 N 層」的 N 都等於 WRAPPER_DEPTH(層數只住這裡一份,M17)。
  *   紅: 手改 / 手刪產生區段裡任一行、少了開頭或結尾標記、規格或 css 註解的層數跟產生器不同 → --check 印 DRIFT 並 exit 1;
- *       --selftest 在記憶體裡造四種漂移(拿掉最深那一層、層數改回兩層、規格句子寫兩層、少了結尾標記)各自必紅,一致的現況必綠。
+ *       --selftest 在記憶體裡造五種漂移(拿掉最深那一層、層數改回兩層、規格句子寫兩層、少了結尾標記、少了頂 bounded 整組)各自必紅,一致的現況必綠。
  *   綠: 檔案與產生器一致時必綠;純讀檔比字串,不開瀏覽器、不量時間,重跑結果不變。
  *
  * 為什麼要產生(BL-037,2026-11-29;workspace 0.1.0-beta.154 回報 C4a):選擇器逐層列舉,原本手寫到兩層;
@@ -33,25 +34,22 @@ const NUMERALS = ['零', '一', '兩', '三', '四', '五', '六', '七', '八',
 
 const SKIP = '.sr-only, [hidden], script, style, template'
 const LAST = `:nth-last-child(1 of :not(${SKIP}))`
-const FIRST = `:nth-child(1 of :not(${SKIP}, [cmdk-label]))`
+// 頂部多略過兩種一定排在最前面、不佔版面的節點:cmdk 的讀屏標籤;DataTable 開拖曳時排在表格外框之前的浮層宿主
+// (零尺寸、絕對定位,data-table.tsx wrapWithDnd;不略過 → 開拖曳的表格放在最前面時頂部判不到 bounded,BL-082 C1 新建置全掃抓到)
+const FIRST = `:nth-child(1 of :not(${SKIP}, [cmdk-label], [data-dt-overlay-host]))`
 const PASS_THROUGH = ':not([data-layout-body], [data-layout-region])'
-
-/**
- * 後面接 footer 的容器(BL-081):貼內容的容器與 footer 是同層兄弟(SurfaceBody / PopoverBody + SurfaceFooter / PopoverFooter);
- * Dialog / Sheet 的主體包在捲動區裡,footer 是捲動區外框(data-dialog-body / data-sheet-body)的兄弟 —— 取那個捲動區裡最外層的容器
- *(裡面再巢狀的容器不算:它後面接的不是 footer)。DS 的 footer 帶都帶 data-slot="surface-footer"。
- */
-const FOOTER = '[data-slot="surface-footer"]'
-const BODY_BEFORE_FOOTER = `:is([data-layout-body]:has(~ ${FOOTER}), :is([data-dialog-body], [data-sheet-body]):has(~ ${FOOTER}) [data-layout-body]:not([data-layout-body] [data-layout-body]))`
 
 /** 各組:名字 → 看哪一端、找哪種邊緣、給什麼值;subject 省略 = 所有會給上下內距的容器 */
 export const GROUPS = {
   'bottom-bounded': { pos: LAST, region: 'bounded', decl: '--layout-body-end: var(--layout-space-loose);' },
   'bottom-unbounded': { pos: LAST, region: 'unbounded', decl: '--layout-body-end: 0px;' },
-  // BL-081(user 2026-11-29 定甲):有框區塊自己的控件列(DataTable 分頁列)是最後一塊、後面接 footer → 底 tight(與上方工具列對稱);
-  // 沒有 footer 時照一般元素(這一組不出手)
-  'bottom-control-row-footer': { pos: LAST, region: 'control-row', decl: '--layout-body-end: var(--layout-space-tight);', subject: BODY_BEFORE_FOOTER },
+  // 有框區塊自己的控件列(DataTable 分頁列)是最後一塊 → 底 tight(與上方工具列對稱):BL-081(user 2026-11-29 定甲)先做後面接 footer 那一格;
+  // BL-082(2026-12-03)起不論接不接 footer、撐滿或貼內容都一樣(整頁尺度沒有 footer:user 2026-11-29 晚選不開例外,layoutSpace.spec.md 規則 4 表第 1 列)
+  'bottom-control-row': { pos: LAST, region: 'control-row', decl: '--layout-body-end: var(--layout-space-tight);' },
   'top-unbounded': { pos: FIRST, region: 'unbounded', decl: '--layout-body-start: 0px;' },
+  // 有完整外框的一塊(表格 / 卡片)在最前面 → 頂 loose(layoutSpace.spec.md 總原則 ③ 表第 1 列「上 / 下 loose」;BL-082 C1,2026-12-04:
+  // 修前容器照舊給 tight、由 consumer 覆寫)。與 top-unbounded 互斥(第一個只會是其中一種)
+  'top-bounded': { pos: FIRST, region: 'bounded', decl: '--layout-body-start: var(--layout-space-loose);' },
 }
 
 /** 一組的 :has() 規則全文(兩格縮排,放在 @layer base 裡);depth = 最多穿過幾層包層 */
@@ -70,7 +68,7 @@ export function edgeRule(name, depth = WRAPPER_DEPTH) {
 const begin = (name) => `  /* @generated-begin edge-selectors:${name} —— node scripts/gen-layout-space-edge-selectors.mjs 產生,不要手改 */`
 const end = (name) => `  /* @generated-end edge-selectors:${name} */`
 
-/** 把 css 文字裡三個產生區段換成 depth 算出來的內容;標記缺了丟錯 */
+/** 把 css 文字裡每一組(GROUPS)的產生區段換成 depth 算出來的內容;標記缺了丟錯 */
 export function render(css, depth = WRAPPER_DEPTH) {
   let out = css
   for (const name of Object.keys(GROUPS)) {
@@ -119,6 +117,10 @@ function selftest(css, spec) {
   expectRed('層數改回兩層(修前)', render(css, 2), spec, '產生區段')
   expectRed('規格句子寫兩層', css, spec.replace(/最多穿過\S層/, '最多穿過兩層'), '寫的層數')
   expectRed('少了結尾標記', css.replace(end('top-unbounded'), ''), spec, '標記')
+  // BL-082 C1:頂 bounded 整組(開頭標記 → 結尾標記)從 css 拿掉 = 修前 → 紅(容器又回到第一個有框也給 tight)
+  const tb0 = css.indexOf(begin('top-bounded')), tb1 = css.indexOf(end('top-bounded'))
+  if (tb0 < 0 || tb1 < tb0) problems.push('現況 css 找不到頂 bounded 那一組的產生區段標記 —— 對照組做不出來')
+  else expectRed('少了頂 bounded 整組(修前)', css.slice(0, tb0) + css.slice(tb1 + end('top-bounded').length + 1), spec, 'edge-selectors:top-bounded')
   return problems
 }
 

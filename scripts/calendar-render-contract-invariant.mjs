@@ -19,9 +19,10 @@
  *   紅: 任一則 story 有 `[Calendar]` 警告(指名 story 與那一句)、T / R / H / I 任一條不符 → exit 1。
  *   對照組(--selftest): 原始碼突變(esbuild 外掛在載入那一刻改字串,不碰 repo 檔),每一個都必須讓指定的那一格紅、其他照綠 ——
  *       (1) 團隊行事曆留一筆「含」的資料(單筆唯讀的公司假日 end 改回 start 同一天)→ D;
- *       (2) calendar.tsx 交給 renderEventTile 的 segment 寫死(不是版面那一段的旗標)→ T;
+ *       (2) calendar-event-piece.tsx 交給 renderEventTile 的 segment 寫死(不是版面那一段的旗標)→ T;
  *       (3) calendar.tsx 的唯讀判斷只看 readOnlyEvents(單筆 readOnly 沒接上)→ R;
- *       (4) calendar.tsx 不看 hideCreate、「新事件」恆畫 → H;(5) calendar.tsx 不讀 I18nProvider(只有參數 → 預設)→ I。
+ *       (4) calendar.tsx 不看 hideCreate、「新事件」恆畫 → H;(5) calendar.tsx 不讀 I18nProvider(只有參數 → 預設)→ I;
+ *       (6) calendar-props.tsx useCalendarLabels 不讀 I18nProvider → I(BL-018 拆檔後 labels 的三層住那裡)。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): esbuild 打包失敗、取不到探針出口、任一則 story 渲染丟例外、三支範例檔 0 則可渲染、
  *       範例裡應該有的事件沒渲染出來(團隊行事曆的「Alex 休假」—— 證明量的是真的事件資料,不是空月曆)、對照組要改的片段找不到。
  *   綠: 全部成立 exit 0。純 Node,不需要 storybook 建置與瀏覽器;時區固定 Asia/Taipei(範例的日子是本地日期),重複跑結果相同。
@@ -245,11 +246,12 @@ const MUTANTS = [
     mutations: { [`${CAL}/calendar.stories.tsx`]: (src) => replaceOnce(src, "title: '公司創立紀念日', start: `${thisMonth}-03`, end: `${thisMonth}-04`", "title: '公司創立紀念日', start: `${thisMonth}-03`, end: `${thisMonth}-03`", '含') },
   },
   {
-    name: 'calendar.tsx 交給 renderEventTile 的 segment 寫死(不是版面那一段的旗標)',
+    name: 'MonthEventPiece 交給 renderEventTile 的 segment 寫死(不是版面那一段的旗標)',
     file: 'calendar-render-contract-m2.mjs',
     expect: 'T',
     // 2026-11-26 更正片段:MonthEventPiece 收到的參數名是 segment(不是 piece.segment;事件版面那一包起就是這樣,舊片段找不到 → 整支 selftest 儀器失效)
-    mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, 'renderEventTile(event, segment)', 'renderEventTile(event, { isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false })', 'segment 寫死') },
+    // 2026-12-03 BL-018:MonthEventPiece 由 calendar.tsx 拆到 calendar-event-piece.tsx,片段逐字不變
+    mutations: { [`${CAL}/calendar-event-piece.tsx`]: (src) => replaceOnce(src, 'renderEventTile(event, segment)', 'renderEventTile(event, { isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false })', 'segment 寫死') },
   },
   {
     name: 'calendar.tsx 的唯讀判斷只看 readOnlyEvents(單筆 readOnly 沒接上)',
@@ -271,6 +273,14 @@ const MUTANTS = [
     expect: 'I',
     mutations: { [`${CAL}/calendar.tsx`]: (src) => replaceOnce(src, '  const { t } = useI18n()\n', "  const t: I18nHookResult['t'] = (_componentKey, _labelKey, fallback) => fallback\n", 'I18nProvider') },
   },
+  {
+    // 2026-12-03 BL-018:labels 的三層(參數 → I18nProvider → 預設)拆到 calendar-props.tsx useCalendarLabels;工具列五個字仍在 calendar.tsx(上一個突變),
+    // labels 那一條另給一個突變 —— 只拆 m5 抓不到 labels 不讀 provider(週數欄欄頭、檢視名)
+    name: 'labels 不讀 I18nProvider(useCalendarLabels 只有參數 → 預設)',
+    file: 'calendar-render-contract-m6.mjs',
+    expect: 'I',
+    mutations: { [`${CAL}/calendar-props.tsx`]: (src) => replaceOnce(src, "return useI18nLabels('calendar', DEFAULT_LABELS, overrides)", 'return { ...DEFAULT_LABELS, ...overrides }', 'labels I18nProvider') },
+  },
 ]
 await bundle('calendar-render-contract.mjs')
 for (const m of MUTANTS) await bundle(m.file, m.mutations)
@@ -282,6 +292,7 @@ const loaded = [
   await import('./.gate-bundles/calendar-render-contract-m3.mjs'),
   await import('./.gate-bundles/calendar-render-contract-m4.mjs'),
   await import('./.gate-bundles/calendar-render-contract-m5.mjs'),
+  await import('./.gate-bundles/calendar-render-contract-m6.mjs'),
 ]
 if (loaded.length !== MUTANTS.length + 1) instrumentFail('對照組的打包數與突變數不符(新增突變要同時加一行字面 import)')
 const baseline = judge(loaded[0].run())

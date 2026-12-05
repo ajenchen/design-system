@@ -31,7 +31,7 @@
  *         (交接 process-audit 根因 9 第 1 點;對照組在兩支測試裡)。
  *   (b) 未解 = 0:由紀錄裡的逐項清單**重算**,不信紀錄自己寫的數字。
  *   (c) 由本腳本照可驗證來源產生:紀錄記下產生它的腳本 blob(換版即失效)、整份內容的 sha256(手改即失效),
- *       必備的四個來源(2026-11-28 加 version-bump)一個都不能少,每個「沒問題」都要帶得出機器形狀的證據
+ *       必備的五個來源(2026-11-28 加 version-bump、2026-12-04 加 fresh-consumer)一個都不能少,每個「沒問題」都要帶得出機器形狀的證據
  *       (例:CI 那一項要有 PR head 與必過檢查清單;版號那一項要有版號、release 讀回、兩邊的產品指紋,驗證端照證據重判一次)。
  *
  * ── 清單來源(全部是機器讀回,沒有任何一項是 AI 寫的一句話)──
@@ -43,6 +43,10 @@
  *                    這個版號已經發布過、而 HEAD 的產品指紋與那個 tag 不同 = 版號沒升 = 未解;只改治理(指紋相同)不算;
  *                    讀不到 release 或 tag 的 commit = 未解(儀器失效)。錨:beta.152 三項全過、照規則要了同意,
  *                    合併後 publish 才判 stale-version,多開 PR #178 升版號。
+ *   fresh-consumer   這個 HEAD 上 ci.yml「Verify fresh consumer」那一關(本 commit 打包的三個套件 → 空資料夾 init → npm 安裝 →
+ *                    setup:all → build,BL-220)的 check run:有、head 是這個 HEAD、completed + success 才算綠;
+ *                    沒有 / 在跑 / 紅 / 讀不到 = 未解。它也被 fan-in 的必過檢查吃進去,單獨列出是因為 user 2026-12-04 原話
+ *                    「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」—— 紀錄要指名這一關。
  *   product-visible-changes(只列、不計入未解):merge-base 以來改到的預覽看得見的檔,讓 AI 把清單照實擺給 user 看。
  * 交接檔 OPEN-ITEMS、workflow journal 的 notDone 之類 AI 自己維護的待辦**不是**來源:它們不在 repo、跨不了 provider,
  * 而且 AI 隨手就能改,拿它當來源就是自我證明。帳本「未指派 = 0」是編排層的前置條件,不在這支(process-audit 根因 9 修法)。
@@ -67,10 +71,10 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { classifyConsentPrompt, isReleaseRequestPhrase, loadConsentPolicy } from './lib/release-consent-language.mjs'
+import { classifyConsentPrompt, isReleaseRequestPhrase, loadConsentPolicy, userVoiceOfPrompt } from './lib/release-consent-language.mjs'
 import {
   PRODUCT_VISIBLE, buildFiveStepStatus, classifyVersionBump, collectLiveObservation, loadReleaseWorkflow, packageVersion,
-  productContentDigest, readVersionBump, versionBumpMessage,
+  productContentDigest, readCommitCheckRuns, readVersionBump, versionBumpMessage,
 } from './release-orchestrator.mjs'
 
 const SELF_PATH = fileURLToPath(import.meta.url)
@@ -80,10 +84,12 @@ export const SELF_AUDIT_NAME = '發版前機器可讀項目自我稽核'
 export const SELF_AUDIT_SCHEMA_VERSION = 1
 export const SELF_AUDIT_KIND = 'release-self-audit'
 export const SELF_AUDIT_GENERATOR = 'scripts/release-self-audit.mjs'
-export const REQUIRED_SOURCES = Object.freeze(['git-worktree', 'preview-binding', 'pr-checks', 'version-bump'])
+export const REQUIRED_SOURCES = Object.freeze(['git-worktree', 'preview-binding', 'pr-checks', 'version-bump', 'fresh-consumer'])
 export const INFO_SOURCES = Object.freeze(['product-visible-changes'])
 /** 量的是「那一刻的 HEAD」的項目:record.headSha 必須等於現在的 HEAD(產品指紋只給 preview-binding)。 */
-export const HEAD_BOUND_SOURCES = Object.freeze(['git-worktree', 'pr-checks', 'version-bump'])
+export const HEAD_BOUND_SOURCES = Object.freeze(['git-worktree', 'pr-checks', 'version-bump', 'fresh-consumer'])
+// ci.yml 合併前那一關(verify-fresh-consumer job)的 check run 名稱;測試釘住它與 ci.yml 逐字一致。
+export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release → mirror install → setup:all → build)'
 export const BLOCK_MARKER = 'RELEASE-SELF-AUDIT BLOCKER'
 const MAX_RECORD_BYTES = 1024 * 1024
 const MAX_LISTED_PATHS = 200
@@ -256,8 +262,10 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy())
  * @returns {{asking: boolean, acknowledged?: boolean, matches: Array<{channel: string, sentence: string, phrase: string}>}}
  */
 export function detectConsentRequest({ reply = '', delivered = [], options = [], currentUser = '' } = {}, policy = loadConsentPolicy()) {
+  // 受理排除只看 user 自己打的字(BL-014 同族):本輪「user 訊息」其實是背景通知 / 跨 session / 代理訊息時,裡面的「發版」
+  // 不是 user 剛說的同意,AI 回覆若在要同意照樣要看紀錄。
   if (typeof currentUser === 'string' && currentUser.trim()
-    && classifyConsentPrompt(currentUser, policy).verdict === 'consent') {
+    && classifyConsentPrompt(userVoiceOfPrompt(currentUser, policy), policy).verdict === 'consent') {
     return { asking: false, acknowledged: true, matches: [] }
   }
   const matches = []
@@ -422,6 +430,39 @@ export function readVersionBumpLive({ headSha }) {
 
 const VERSION_BUMP_EVIDENCE_KEYS = Object.freeze(['version', 'tag', 'publishedState', 'tagCommitSha', 'headDigest', 'tagDigest', 'reason'])
 
+/** fresh-consumer 的正式讀回:這個 HEAD 上那一關的 check run(GitHub Checks API)。 */
+export function readFreshConsumerCheckLive({ headSha }) {
+  const workflow = loadReleaseWorkflow()
+  return readCommitCheckRuns({ repository: workflow.automation.repository, headSha, name: FRESH_CONSUMER_CHECK_NAME })
+}
+
+/**
+ * 判定(純函式;收集端與驗證端同一支):名字逐字、head 是這個 HEAD 的 check run 取最新一次(id 最大),
+ * completed + success → ok。零筆 = missing(零筆不是全綠);讀不到(null)= unreadable。
+ */
+export function classifyFreshConsumerCheck({ headSha, checkRuns }) {
+  if (!Array.isArray(checkRuns)) return { status: 'unresolved', reason: 'unreadable', run: null }
+  const run = checkRuns
+    .filter((row) => row?.name === FRESH_CONSUMER_CHECK_NAME && row?.headSha === headSha)
+    .sort((left, right) => Number(right.id) - Number(left.id))[0] ?? null
+  if (!run) return { status: 'unresolved', reason: 'missing', run: null }
+  if (String(run.status).toLowerCase() !== 'completed') return { status: 'unresolved', reason: 'pending', run }
+  return String(run.conclusion).toLowerCase() === 'success'
+    ? { status: 'ok', reason: 'passed', run }
+    : { status: 'unresolved', reason: 'failed', run }
+}
+
+function freshConsumerMessage(verdict) {
+  const at = verdict.run?.url ? `(${verdict.run.url})` : ''
+  switch (verdict.reason) {
+    case 'passed': return `這個 HEAD 上「全新專案(本 commit 打包 → 空資料夾 → setup:all → build)」那一關綠${at}`
+    case 'pending': return `這個 HEAD 上全新專案那一關還在跑${at}`
+    case 'failed': return `這個 HEAD 上全新專案那一關紅(${verdict.run?.conclusion ?? '?'})${at}:下游照 README 建專案會停在同一步`
+    case 'missing': return '這個 HEAD 上沒有全新專案那一關的紀錄(還沒推、CI 沒跑到,或名字變了)—— 零筆不是綠'
+    default: return '讀不到這個 HEAD 的全新專案那一關 —— 讀不到不等於沒問題'
+  }
+}
+
 function defaultBranchName() {
   try { return loadReleaseWorkflow().automation?.defaultBranch || 'main' } catch { return 'main' }
 }
@@ -443,7 +484,8 @@ export function currentHeadSha({ root = ROOT } = {}) {
  * 正式一律走 readPullRequestChecksLive。
  */
 export function collectSelfAudit({
-  readPullRequestChecks = readPullRequestChecksLive, readVersionBump: readVersionBumpFor = readVersionBumpLive, now = () => new Date(),
+  readPullRequestChecks = readPullRequestChecksLive, readVersionBump: readVersionBumpFor = readVersionBumpLive,
+  readFreshConsumerCheck = readFreshConsumerCheckLive, now = () => new Date(),
 } = {}) {
   // 產品指紋一律由 release-orchestrator.mjs 在它自己的 repo 根算(同一份算法),所以這裡也只看本 repo 根。
   const root = ROOT
@@ -543,6 +585,26 @@ export function collectSelfAudit({
   }
   items.push(versionItem)
 
+  // fresh-consumer(量的是這個 HEAD 上合併前那一關;判法 = classifyFreshConsumerCheck,驗證端照證據重判同一支)
+  let checkRuns = null
+  let readError = null
+  try {
+    checkRuns = readFreshConsumerCheck({ headSha })
+  } catch (error) {
+    readError = String(error?.message || error).split('\n')[0].slice(0, 400)
+  }
+  const freshVerdict = classifyFreshConsumerCheck({ headSha, checkRuns })
+  items.push({
+    source: 'fresh-consumer',
+    status: freshVerdict.status,
+    detail: readError ? `讀不到全新專案那一關(${readError})—— 讀不到不等於沒問題` : freshConsumerMessage(freshVerdict),
+    evidence: {
+      headSha,
+      checkName: FRESH_CONSUMER_CHECK_NAME,
+      checkRuns: Array.isArray(checkRuns) ? checkRuns.slice(0, MAX_LISTED_PATHS) : null,
+    },
+  })
+
   // product-visible-changes(info)
   const mainRef = `origin/${defaultBranchName()}`
   const base = git(['merge-base', 'HEAD', mainRef], { root })
@@ -607,6 +669,12 @@ function okEvidenceProblem(item, record) {
       return '標 ok 但證據裡 HEAD 的產品指紋不是紀錄的產品指紋'
     }
     return null
+  }
+  if (item.source === 'fresh-consumer') {
+    // 照證據重判一次:手把紅 / 在跑 / 零筆標成 ok,或換名字、換 HEAD 的 check run 都過不了
+    if (evidence.checkName !== FRESH_CONSUMER_CHECK_NAME) return '標 ok 但證據的 check 名稱不是合併前全新專案那一關'
+    return classifyFreshConsumerCheck({ headSha: record.headSha, checkRuns: evidence.checkRuns }).status === 'ok'
+      ? null : '標 ok 但照證據重判不是綠(沒有這個 HEAD 上 completed + success 的那一關)'
   }
   return null
 }

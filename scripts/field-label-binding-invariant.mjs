@@ -38,14 +38,18 @@
  *
  * 對照組:`--selftest` 合成兩段(壞的必須抓到、好的不得誤報)。
  *
- * Run: node scripts/field-label-binding-invariant.mjs [--selftest]
+ * Run: node scripts/field-label-binding-invariant.mjs [--selftest] [--root=<樹>]
+ *   --root:打包與突變改量這棵原始碼樹(依賴照那棵樹的 node_modules 解析;CI verify-browser-range-latest 量範圍內最新依賴,
+ *   scripts/ds-range-latest-root.mjs)。原始碼掃描(保證一)照舊掃本 repo。
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { InstrumentError, bundleDsHarness, mutantFor, replaceOnce } from './lib/ds-source-harness.mjs'
+import { InstrumentError, bundleDsHarness, mutantFor, replaceOnce, resolveSourceRoot } from './lib/ds-source-harness.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+/** 打包 / 突變量的原始碼樹(`--root=`;沒給 = 本 repo) */
+const SOURCE_ROOT = resolveSourceRoot()
 const SELFTEST = process.argv.includes('--selftest')
 
 // ── 保證(二):FieldLabel info 渲染出的 <label> 不含可被標籤的元素 ──
@@ -79,7 +83,7 @@ export function labelMarkupProblems(html) {
 
 /** 打包 + 渲染(mutate = selftest 的突變);回傳違反清單 */
 async function renderedLabelProblems(mutate) {
-  const code = await bundleDsHarness({ root: ROOT, harness: LABEL_HARNESS, harnessName: 'field-label-info-harness.tsx', mutate })
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: LABEL_HARNESS, harnessName: 'field-label-info-harness.tsx', mutate })
   delete globalThis.__fieldLabelMarkup
   try { new Function(code)() } catch (error) { throw new InstrumentError(`harness 執行失敗:${String(error?.message ?? error).split('\n')[0]}`) }
   const html = globalThis.__fieldLabelMarkup
@@ -89,7 +93,7 @@ async function renderedLabelProblems(mutate) {
 
 /** 2026-11-26 前的結構:ⓘ 住在 <label> 裡(split 恆 false = 單一 <label> 包住文字與 ⓘ) */
 const SPLIT_LINE = /const split = \(showInfo \|\| labelAction != null\) && !isViewMode/u
-const mutantInfoInsideLabel = () => mutantFor(ROOT, 'components/Field/field.tsx',
+const mutantInfoInsideLabel = () => mutantFor(SOURCE_ROOT, 'components/Field/field.tsx',
   (src) => replaceOnce(src, SPLIT_LINE, 'const split = false'))
 
 // ── 保證(三):標籤行的次要動作 <FieldLabelAction>(field.spec.md「Field 次要 action 的預留位置」;0.1.0-beta.158,BL-016)──
@@ -159,7 +163,7 @@ export function labelActionMarkupProblems({ desc, rem, nolabel, hz }) {
 }
 
 async function renderedLabelActionProblems(mutate) {
-  const code = await bundleDsHarness({ root: ROOT, harness: ACTION_HARNESS, harnessName: 'field-label-action-harness.tsx', mutate })
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: ACTION_HARNESS, harnessName: 'field-label-action-harness.tsx', mutate })
   delete globalThis.__fieldLabelActionMarkup
   try { new Function(code)() } catch (error) { throw new InstrumentError(`保證(三)harness 執行失敗:${String(error?.message ?? error).split('\n')[0]}`) }
   const markup = globalThis.__fieldLabelActionMarkup
@@ -171,11 +175,11 @@ const FIELD_TSX = 'components/Field/field.tsx'
 const ACTION_CLASS_LINE = /'inline-flex shrink-0 whitespace-nowrap font-medium rounded-md select-none'/u
 /** 保證(三)的突變:每一個都必須剛好讓「它負責的那一條」紅 */
 const ACTION_MUTANTS = [
-  ['動作塞回 <label> 裡(split 不看次要動作)', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, SPLIT_LINE, 'const split = showInfo && !isViewMode')), '可被標籤的元素'],
-  ['拿掉 whitespace-nowrap', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 font-medium rounded-md select-none'")), 'whitespace-nowrap'],
-  ['動作加上下內距', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 whitespace-nowrap font-medium rounded-md select-none py-1'")), '撐高標籤行'],
-  ['停用不跟 Field', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, /const disabled = Boolean\(disabledProp\) \|\| \(ctx\?\.disabled \?\? false\)/u, 'const disabled = Boolean(disabledProp)')), '沒有跟著停用'],
-  ['沒有 FieldLabel 照畫(標籤行以外的位置)', () => mutantFor(ROOT, FIELD_TSX, (src) => replaceOnce(src, /\{labelArea\}\n(\s*)\{controlArea\}/u, '{labelArea}\n$1{labelNodes.length === 0 && labelActionNodes}\n$1{controlArea}')), '沒有 FieldLabel'],
+  ['動作塞回 <label> 裡(split 不看次要動作)', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, SPLIT_LINE, 'const split = showInfo && !isViewMode')), '可被標籤的元素'],
+  ['拿掉 whitespace-nowrap', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 font-medium rounded-md select-none'")), 'whitespace-nowrap'],
+  ['動作加上下內距', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 whitespace-nowrap font-medium rounded-md select-none py-1'")), '撐高標籤行'],
+  ['停用不跟 Field', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /const disabled = Boolean\(disabledProp\) \|\| \(ctx\?\.disabled \?\? false\)/u, 'const disabled = Boolean(disabledProp)')), '沒有跟著停用'],
+  ['沒有 FieldLabel 照畫(標籤行以外的位置)', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /\{labelArea\}\n(\s*)\{controlArea\}/u, '{labelArea}\n$1{labelNodes.length === 0 && labelActionNodes}\n$1{controlArea}')), '沒有 FieldLabel'],
 ]
 const SCAN_ROOTS = ['packages/design-system/src', 'apps']
 // Field 家族的可編輯控件(field-controls.spec.md「4 Field control」)
@@ -313,3 +317,6 @@ if (violations.length || labelProblems.length || actionProblems.length) {
   process.exit(1)
 }
 console.log(`✅ field-label-binding-invariant PASS(掃 ${files.length} 個 .tsx;Field 內的控件都沒有自帶 id;<FieldLabel info> 的 <label> 裡沒有可被標籤的元素、不含說明文字;<FieldLabelAction> 在標籤行、不在 <label> 裡、單行無內距、停用跟 Field、沒有標籤不畫)`)
+// 明寫結束碼:harness 在本程序裡渲染(new Function),React 19(範圍內最新依賴的樹,CI verify-browser-range-latest)的 react-dom/server
+// 留著事件迴圈裡的東西,印完 PASS 程序不結束 —— 2026-12-03 本機實測 field-label-binding 在那棵樹上掛 20 分以上(BL-214 (C))。
+process.exit(0)
