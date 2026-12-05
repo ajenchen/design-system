@@ -16,7 +16,8 @@ set -uo pipefail
 #    1. 開場檔總行數(provider entry + shared entry,去重)> 800 → BLOCKER
 #    2. 距上次 knowledge-prune commit > 180 天 → BLOCKER
 #    3. 待處理 user-corrections > 40 筆 → BLOCKER
-#    7. hook 數 > 60 → BLOCKER;> 26 → PRUNE_TRIGGERS
+#    7. hook 數 > 60 → BLOCKER;> 上次有證據的 prune 收尾時的 hook 數(最近一個 prune commit 的 Phase0-After 第二格)→ PRUNE_TRIGGERS;
+#       hook 數或基準量不到(hook 根目錄不存在、shallow clone 看不到、格式壞、git 讀不到)→ PRUNE_TRIGGERS 印「量不到」
 #    8. MEMORY.md 索引條數 > contract.json 的 maxIndexEntries → BLOCKER;≥ 上限 − 2 → PRUNE_TRIGGERS
 #       (數法與上限都在 scripts/validate-memory-contract.mjs,和 CI 同一個函式)
 #    9. provider 分支 > 1(本機、遠端各算)、本機 main 與 origin/main 分叉 → PRUNE_TRIGGERS
@@ -122,37 +123,55 @@ fi
 # Check 4 / 5 / 6 已刪(2026-11-18):benchmark 新鮮度、fire-weighted test gap、fix 後漏跑 /scan-similar-bugs
 # 三者的結果都只寫進不輸出的舊提醒變數。編號不重排 —— Check 2 / 3 / 7 / 8 / 12 有外部文件按編號引用。
 
-# Check 7: Hook count auto-trigger(soft 26 / hard 60 — Anthropic guideline ~15;真值見下方 -gt 判斷,本檔即 SSOT)
-# 2026-05-09 fix:tree-recursive count(含 lib/ helpers)。前身 -maxdepth 1 只 count root,
-# 漏 16 個 lib/ helpers → metric reports 19,reality 35 = system gaming own metric。
-# 2026-05-13 prune consolidation:`_*.sh` 約定 = internal helper(Unix convention)。
-# Lib helpers renamed `_<name>.sh` 並 fold under `post_edit_dispatcher.sh`(1 registered hook)。
-# Find rule 排除 `_*` 因 _ prefix 表「非 first-class hook,由 dispatcher orchestrate」—
-# 對齊 `_log-fire.sh` 既有 exclusion 原則。Settings.json 中 _* files 不可作 hook registration。
-# 排除:retired/ + tests/ + _* internal helpers.
+# Check 7: hook 數(> 60 → BLOCKER;比上次有證據的 prune 收尾時多 → PRUNE_TRIGGERS)。真值見下方判斷式,本檔即 SSOT。
+# 數法:lib/_hook_count.sh 的 governance_hook_count(canonical hook 根目錄含 lib/ 的 *.sh / *.py,排 retired/、tests/、_* helper)。
+#   2026-05-09 起數到 lib/(只數根目錄會把 helper 藏起來);2026-05-13 起 `_*` = 內部 helper,不是 first-class hook。
+#   2026-12-06 D6-B90:不再讀 GOVERNANCE_REGISTERED_HOOK_COUNT(某個 provider 實際註冊的支數,Claude 比檔數少 3)——
+#   基準是 /knowledge-prune 量的檔數,現況必須同一種數,否則棘輪比的是兩種東西。
+# soft 門檻 = 增量棘輪(2026-12-06 D6-B90 取代寫死的 26):基準 = 最近一個帶 `Phase0-After:` 的 commit 裡最後一行的
+#   第二格(<bootstrap 行數>/<hook 數>/<meta-patterns 字數>)。誰更新:/knowledge-prune 每個 prune commit 都必須帶這一行
+#   (knowledge-prune SKILL「Phase 3」、scripts/validate-knowledge-prune-run.mjs 驗格式),本檔只讀不寫。
+#   為什麼不是固定值:26 是 2026-05-15 某次 audit 的庫存數,之後 hook 數長期停在 50 上下,固定門檻每個 session 都響 =
+#   沒有訊號;棘輪只在「比上次有證據的 prune 收尾時多」才響,prune 後收斂到新基準。
+#   量不到不當成沒超標(M37):hook 根目錄不存在、shallow clone 看不到 prune commit、最後一行格式壞、git log 失敗 → 印「量不到」;
+#   完整歷史裡從沒有 prune commit(新專案、測試 fixture)、不是 git repo、還沒有 commit = 沒有基準可比,soft 不適用,hard cap 照判。
 PRUNE_TRIGGERS=""
 case "$CANONICAL_HOOK_ROOT" in ""|/*|*..*) CANONICAL_HOOK_ROOT="packages/design-system/ds-canonical/hooks" ;; esac
 HOOKS_DIR="$PROJECT_DIR/$CANONICAL_HOOK_ROOT"
-HOOK_COUNT=0
-if printf '%s' "${GOVERNANCE_REGISTERED_HOOK_COUNT:-}" | grep -qE '^[0-9]+$'; then
-  HOOK_COUNT="$GOVERNANCE_REGISTERED_HOOK_COUNT"
-elif [ -d "$HOOKS_DIR" ]; then
-  HOOK_COUNT=$(find "$HOOKS_DIR" \( -name "*.sh" -o -name "*.py" \) \
-    -not -path "*/retired/*" -not -path "*/tests/*" -not -name "_*" \
-    2>/dev/null | wc -l | tr -d ' ')
-  HOOK_COUNT=${HOOK_COUNT:-0}
+HOOK_COUNT=""
+if source "$(dirname "$0")/lib/_hook_count.sh" 2>/dev/null; then
+  HOOK_COUNT=$(governance_hook_count "$HOOKS_DIR") || HOOK_COUNT=""
 fi
-# 現值**不在此硬寫**:本檔曾同時留下「59、headroom=1」(2026-08-05 註解)與「已為 60、零 headroom」
-# (2026-07-31 訊息字串)兩個互相矛盾的庫存數,兩個都會過期。真值一律由下方 find predicate 當場算,
-# 或 `npm run sync-counters` 跑出;60 是邊界不是基準,下一支 first-class hook 必先由
-# /knowledge-prune retire / consolidate 既有 hook 騰出空間。
+if [ -z "$HOOK_COUNT" ]; then
+  # 量不到 ≠ 0 支(M37;2026-12-06 前這裡默默當 0,hard 60 也就沒判到)
+  PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count 量不到(hook 根目錄 ${CANONICAL_HOOK_ROOT} 不在 ${PROJECT_DIR} 底下,或 lib/_hook_count.sh 載不到);量不到 ≠ 0 支,hard 60 也沒判到 —— 先修好量具再判斷。"
+  HOOK_COUNT=0
+fi
+# 60 是邊界不是基準(現值不在此硬寫;`npm run sync-counters` 會跑出):下一支 first-class hook 必先由
+# /knowledge-prune retire / consolidate 既有 hook 騰出空間。scripts/sync-governance-counters.mjs 讀下面第一個
+# `HOOK_COUNT" -gt <數字>` 當 hard cap —— soft 那支比的是變數,不得寫成數字。
 if [ "$HOOK_COUNT" -gt 60 ]; then
-  BLOCKERS="${BLOCKERS}\n- Hook count ${HOOK_COUNT}(hard 60 — Anthropic guideline ~15;含 root + lib/,排 retired/tests/ 與 _* helper)。超 60 = 先跑 /knowledge-prune 評估 retire / consolidate,不直接 re-raise。"
-elif [ "$HOOK_COUNT" -gt 26 ]; then
-  # 2026-05-15 raised soft cap 25→26 per /knowledge-prune D2 audit:
-  # 26 wired hooks reflects M30 wrapper-schema-drift 新增 dedicated hook(justified evolution
-  # not bloat,per Task #19 closed analysis)。Re-raise to 27+ 需 audit re-justify。
-  PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count ${HOOK_COUNT}(soft 26 trigger,2026-05-15 升 — Anthropic guideline ~15;含 root + lib/). /knowledge-prune 評估 retire / consolidate 候選."
+  BLOCKERS="${BLOCKERS}\n- Hook count ${HOOK_COUNT}(hard 60;含 root + lib/,排 retired/tests/ 與 _* helper)。超 60 = 先跑 /knowledge-prune 評估 retire / consolidate,不直接 re-raise。"
+elif [ "$HOOK_COUNT" -ne 0 ] && git -C "$PROJECT_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+  # 不是 git repo、或還沒有任何 commit = 沒有歷史可讀,soft 不適用(hard cap 已在上面判)
+  HOOK_BASELINE=""; HOOK_BASELINE_PROBLEM=""
+  if PHASE0_MSG=$(git -C "$PROJECT_DIR" log -1 --format=%B --grep='^Phase0-After:[[:space:]]*[0-9]' 2>/dev/null); then
+    if [ -n "$PHASE0_MSG" ]; then
+      PHASE0_LINE=$(printf '%s\n' "$PHASE0_MSG" | grep -E '^Phase0-After:' | tail -n 1)
+      HOOK_BASELINE=$(printf '%s\n' "$PHASE0_LINE" \
+        | sed -nE 's#^Phase0-After:[[:space:]]*[0-9][0-9,]*[[:space:]]*/[[:space:]]*([0-9][0-9,]*)[[:space:]]*/[[:space:]]*[0-9][0-9,]*.*$#\1#p' | tr -d ',')
+      [ -n "$HOOK_BASELINE" ] || HOOK_BASELINE_PROBLEM="最近一個 prune commit 的最後一行 Phase0-After 讀不出 hook 數(${PHASE0_LINE:0:60})"
+    elif [ "$(git -C "$PROJECT_DIR" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
+      HOOK_BASELINE_PROBLEM="shallow clone 看不到最近一個 prune commit(git fetch --unshallow 後重開 session 才量得到)"
+    fi
+  else
+    HOOK_BASELINE_PROBLEM="git log 讀不到 commit 歷史"
+  fi
+  if [ -n "$HOOK_BASELINE_PROBLEM" ]; then
+    PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count ${HOOK_COUNT}:增量基準量不到 —— ${HOOK_BASELINE_PROBLEM};量不到 ≠ 沒有變多,先修好量具再判斷。"
+  elif [ -n "$HOOK_BASELINE" ] && [ "$HOOK_COUNT" -gt "$HOOK_BASELINE" ]; then
+    PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count ${HOOK_COUNT} > 上次 prune 收尾時的 ${HOOK_BASELINE}(最近一個 prune commit 的 Phase0-After;含 root + lib/,排 retired/tests/ 與 _* helper)。/knowledge-prune 評估 retire / consolidate 新增的那幾支。"
+  fi
 fi
 
 # Check 8: memory 索引條數(> 上限 → BLOCKER;≥ 上限 − 2 → PRUNE_TRIGGERS)

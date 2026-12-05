@@ -150,7 +150,7 @@ const CANONICAL_HOOKS_BY_DRIVER = Object.freeze({
   'provider-hook-adapter': ['governance_control_plane.sh'],
   'provider-hook-runner-pass': ['check_canonical_propagation.sh', '_log-fire.sh'],
   'provider-hook-runner-block': ['check_canonical_propagation.sh', '_log-fire.sh'],
-  'provider-hook-runner-context': ['session_start_governance_check.sh', '_log-fire.sh'],
+  'provider-hook-runner-context': ['session_start_governance_check.sh', '_log-fire.sh', 'lib/_hook_count.sh'],
   'provider-hook-runner-stop': [STOP_PROBE_HOOK, '_log-fire.sh'],
 })
 const GENERATED_ADAPTER_RUNTIME_INPUTS = Object.freeze([

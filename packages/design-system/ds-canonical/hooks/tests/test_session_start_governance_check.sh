@@ -133,20 +133,89 @@ else
 fi
 teardown_proj
 
-# Test 6: Hook count > 26 (soft prune trigger) — auto-prune fires
-echo "Test 6: hook count 27 → soft prune trigger"
+# Test 6(2026-12-06 D6-B90 改寫):soft 門檻 = 增量棘輪。基準 = 最近一個帶 Phase0-After 的 commit 最後一行的第二格
+# (/knowledge-prune 每個 prune commit 都寫);hook 數 = 基準 → 靜默,基準 + 1 → PRUNE_TRIGGERS。兩面都測(M32 對照組)。
+fixture_commit() { git -C "$TMP_PROJ" -c commit.gpgsign=false -c user.name=test -c user.email=t@t.com commit --allow-empty -q -m "$1"; }
+fake_hooks() { for i in $(seq 1 "$1"); do : > "$TMP_PROJ/.governance-hooks/check_fake_${i}.sh"; done; }
+expect_hook_soft() {
+  # $1 = 名稱;$2 = silent | trigger | unmeasured;$3 = trigger 時訊息必須含的字串
+  local name="$1" want="$2" got
+  if [ "$EXIT" != "0" ]; then got="exit-$EXIT"
+  elif printf '%s' "$STDOUT_TEXT" | grep -q "Hook count.*量不到"; then got=unmeasured
+  elif printf '%s' "$STDOUT_TEXT" | grep -q "Hook count"; then got=trigger
+  else got=silent; fi
+  if [ "$got" = "$want" ] && { [ "$want" = "silent" ] || printf '%s' "$STDOUT_TEXT" | grep -qF "$3"; }; then
+    echo "  PASS  $name"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name(want $want, got $got;output: ${STDOUT_TEXT:0:240})"
+    FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - $name"
+  fi
+}
+echo "Test 6: hook count 增量棘輪(基準 = 最近一個 prune commit 的 Phase0-After)"
 setup_proj
-# Create 27 fake hooks(超過 soft 26)
-for i in $(seq 1 27); do
-  : > "$TMP_PROJ/.governance-hooks/check_fake_${i}.sh"
-done
+fixture_commit "prune(knowledge-prune D2-01): retire 一支 hook
+
+Prune-Items: D2-01
+Phase0-After: 5/27/100"
+fixture_commit "後續一般 commit(沒有 Phase0-After,不得把基準洗掉)"
+fake_hooks 27
 run_hook
-if [ "$EXIT" = "0" ] && echo "$STDOUT_TEXT" | grep -qE "(Auto-prune triggers|Hook count)"; then
-  echo "  PASS  Test 6 hook count soft trigger"; PASS=$((PASS+1))
-else
-  echo "  FAIL  Test 6 (output: ${STDOUT_TEXT:0:200})"
-  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 6"
-fi
+expect_hook_soft "Test 6a hook 數 = 基準 27 → 靜默(改前寫死 soft 26 會響)" silent
+fake_hooks 28
+run_hook
+expect_hook_soft "Test 6b hook 數 28 = 基準 + 1 → PRUNE_TRIGGERS" trigger "Hook count 28 > 上次 prune 收尾時的 27"
+teardown_proj
+
+setup_proj
+fixture_commit "squash 合回:同一則訊息有多行 Phase0-After,以最後一行為準
+
+Phase0-After: 5/40/100
+Phase0-After: 5/1,027/100"
+fake_hooks 28
+run_hook
+expect_hook_soft "Test 6c 千分位逗號(1,027)照讀成 1027 → 28 沒超過、靜默" silent
+teardown_proj
+
+setup_proj
+fixture_commit "squash 合回:最後一行比前面小
+
+Phase0-After: 5/40/100
+Phase0-After: 5/27/100"
+fake_hooks 28
+run_hook
+expect_hook_soft "Test 6c' 同上但最後一行是 27 → 28 響(證明讀的是最後一行,不是第一行)" trigger "上次 prune 收尾時的 27"
+teardown_proj
+
+setup_proj
+fake_hooks 27
+run_hook
+expect_hook_soft "Test 6d 完整歷史裡沒有任何 prune commit → soft 不適用、靜默(hard cap 由 Test 7 驗)" silent
+teardown_proj
+
+setup_proj
+fixture_commit "prune(knowledge-prune D2-02)
+
+Phase0-After: 5/27/100"
+fixture_commit "淺層邊界(之後把這個 commit 標成 shallow,上面那個 prune commit 就看不到)"
+git -C "$TMP_PROJ" rev-parse HEAD > "$(git -C "$TMP_PROJ" rev-parse --absolute-git-dir)/shallow"
+fake_hooks 27
+run_hook
+expect_hook_soft "Test 6e shallow clone 看不到基準 → 印「量不到」(量不到 ≠ 沒有變多,M37)" unmeasured "shallow clone"
+teardown_proj
+
+setup_proj
+fixture_commit "prune(knowledge-prune D2-03)
+
+Phase0-After: 5/待量/100"
+fake_hooks 27
+run_hook
+expect_hook_soft "Test 6f 最後一行 Phase0-After 讀不出 hook 數 → 印「量不到」" unmeasured "讀不出 hook 數"
+teardown_proj
+
+setup_proj
+rm -rf "$TMP_PROJ/.governance-hooks"
+run_hook
+expect_hook_soft "Test 6g hook 根目錄不存在 → 印「量不到」(改前默默當成 0 支、什麼都不說)" unmeasured "hook 根目錄 .governance-hooks 不在"
 teardown_proj
 
 # Test 7: Hook count > hard cap → BLOCKER
