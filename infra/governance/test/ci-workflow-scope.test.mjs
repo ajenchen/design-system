@@ -173,17 +173,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 守:每支閘只在它那一格跑(兩格都跑 = 一次 CI 跑兩次;放錯格 = 切法跟實測對不上)、Chromium 安裝是兩格共用的一步、
   // 感知迴圈的截止時刻跟著感知迴圈那一格而且感知迴圈排在那一步最後(截止之後不能再接別的閘)、兩格上傳的 artifact 名不同(同一輪重名,第二格的上傳會失敗)。
   {
-    const splitJob = (id) => {
+    const splitJob = (id, parts = ['a', 'b']) => {
       const raw = loadYaml(source).jobs[id]
-      assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: ['a', 'b'] } }, `${id} 是兩格 matrix(part a / b)`)
+      assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: parts } }, `${id} 是 ${parts.length} 格 matrix(part ${parts.join(' / ')})`)
       assert.ok(raw.steps.some((s) => !s.if && /^npx --no-install playwright install chromium$/.test((s.run ?? '').trim())), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
-      const commands = { a: [], b: [] }
+      const commands = Object.fromEntries(parts.map((p) => [p, []]))
       for (const step of raw.steps) {
-        const part = /^matrix\.part == '([ab])'$/.exec(step.if ?? '')?.[1]
+        const part = /^matrix\.part == '([a-z])'$/.exec(step.if ?? '')?.[1]
+        if (part) assert.ok(parts.includes(part), `${id}:步驟指名第 ${part} 格,但 matrix 沒有這一格(那一步永遠不會跑)`)
         if (part && step.run) commands[part].push(...step.run.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#')))
       }
       const onlyIn = (pattern, part) => {
-        const where = ['a', 'b'].filter((p) => commands[p].some((line) => pattern.test(line)))
+        const where = parts.filter((p) => commands[p].some((line) => pattern.test(line)))
         assert.deepEqual(where, [part], `${id}:${pattern} 必須只在第 ${part} 格跑(實際:${where.join(', ') || '沒有任何一格'})`)
       }
       return { raw, commands, onlyIn }
@@ -224,10 +225,16 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
     // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格(實測與切法記在 ci.yml 各 job 檔頭)
-    const agent = splitJob('verify-browser-agent')
+    // 2026-12-05:verify-browser-agent 第 b 格 15 分撞上限(資料工具列一支 13 分 19 秒,對照組佔 9 分 32 秒)→ 照實測改四格:
+    // 資料工具列的正常量測在 b、對照組兩半在 c / d(--selftest-half;本機 test:action-bar-toolbar 必須仍三段全跑)
+    const agent = splitJob('verify-browser-agent', ['a', 'b', 'c', 'd'])
     agent.onlyIn(/^node scripts\/agent-url-registry-demo-invariant\.mjs --selftest$/, 'a')
     agent.onlyIn(/^npm run test:agent-url-registry-demo$/, 'a')
-    for (const alias of ['action-bar-toolbar', 'overlay-detached-anchor']) agent.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    for (const alias of ['action-bar-toolbar-scan', 'overlay-detached-anchor']) agent.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    agent.onlyIn(/^npm run test:action-bar-toolbar-selftest-1$/, 'c')
+    agent.onlyIn(/^npm run test:action-bar-toolbar-selftest-2$/, 'd')
+    assert.ok(Object.values(agent.commands).every((lines) => !lines.some((line) => /^npm run test:action-bar-toolbar$/.test(line))),
+      'verify-browser-agent:不得再跑整支 test:action-bar-toolbar(三段已分格,再跑一次 = 同一支 CI 跑兩次)')
     const docHeadings = splitJob('verify-browser-doc-headings')
     docHeadings.onlyIn(/^npm run test:doc-heading-inventory$/, 'a')
     docHeadings.onlyIn(/^npm run test:radius-usage$/, 'b')
@@ -238,6 +245,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
     assert.equal(pkgScripts['test:overlay-footer-gutter'], 'npm run test:overlay-footer-gutter-scan && npm run test:overlay-footer-gutter-breaks',
       '本機的 test:overlay-footer-gutter 必須仍是兩段都跑(CI 兩格各跑一段)')
+    assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2',
+      '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組兩半全跑(CI 三格各跑一段)')
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
     for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter']) {
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())

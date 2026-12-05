@@ -39,6 +39,14 @@ jobs:
       # pull_request 才有 base 分支;排程 / 手動這裡是空字串 → 全掃
       PR_BASE_REF: ${{ github.base_ref }}
     timeout-minutes: 30
+    # 2026-12-05 拆兩格(不調高上限):PR run 47514808297 本 job 30 分撞上限被取消(上一輪 66a59e02 同一 job 24 分)。逐步實測(上一輪 / 這輪,秒):
+    # 焦點幾何 319 / 352、DataTable 三支 584 / 776、選單訊息列 — / 70、「+N」溢出 399 / 463 起被取消;準備與建置約 2.5 分。
+    # 第 a 格 = 焦點幾何 + 選單訊息列 +「+N」溢出(估 17 分);第 b 格 = DataTable 三支(估 13–16 分)。
+    # 第 b 格在這次沒改到 DataTable 時(PART_ACTIVE=0)整格只印原因、不裝不建。
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
 
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -59,6 +67,8 @@ jobs:
       #         不寫死清單)改到時跑;
       #       - DS 原始碼一個都沒改到 → 每一步 skip 並印原因(不是「全綠」,是「不適用」)。
       - name: Resolve scope(排程 / 手動 = 全 DS;pull_request = 只掃改到的元件)
+        env:
+          MATRIX_PART: ${{ matrix.part }}
         run: |
           scope=all; focus_args=''; run_datatable=1; run_menu=1; run_overflow=1; reason=''
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
@@ -90,7 +100,13 @@ jobs:
           fi
           echo "SCOPE=${scope}"; echo "  ${reason}"
           if [ "$scope" = none ]; then echo "  四類閘全部不適用"; else echo "  焦點幾何:${focus_args:-(全部)};DataTable 三支:${run_datatable};選單訊息列:${run_menu};「+N」溢出:${run_overflow}"; fi
+          # 這一格有沒有事做:第 a 格跟著 SCOPE;第 b 格只跑 DataTable 三支,沒改到 DataTable 就整格不裝不建
+          part_active=1
+          if [ "$scope" = none ]; then part_active=0; fi
+          if [ "$MATRIX_PART" = b ] && [ "$run_datatable" != 1 ]; then part_active=0; fi
+          echo "  第 ${MATRIX_PART} 格(a = 焦點幾何 / 選單訊息列 /「+N」溢出;b = DataTable 三支):PART_ACTIVE=${part_active}"
           {
+            echo "PART_ACTIVE=${part_active}"
             echo "SCOPE=${scope}"
             echo "FOCUS_ARGS=${focus_args}"
             echo "RUN_DATATABLE=${run_datatable}"
@@ -103,29 +119,29 @@ jobs:
         run: echo "↷ SCOPE=none:沒改到 packages/design-system/src/,焦點幾何 / DataTable / 選單 / 「+N」四類閘都不適用(不是全綠,是沒有東西可掃)"
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        if: ${{ env.SCOPE != 'none' }}
+        if: ${{ env.PART_ACTIVE == '1' }}
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Install and audit with the lock-verified npm runtime
-        if: ${{ env.SCOPE != 'none' }}
+        if: ${{ env.PART_ACTIVE == '1' }}
         run: npm run --silent setup:dependencies
 
       - name: Install Playwright chromium
-        if: ${{ env.SCOPE != 'none' }}
+        if: ${{ env.PART_ACTIVE == '1' }}
         run: npm run --silent setup:playwright -- --with-deps
 
       - name: Build DS lib + types
-        if: ${{ env.SCOPE != 'none' }}
+        if: ${{ env.PART_ACTIVE == '1' }}
         run: npm run build:lib 2>&1 | tail -10
 
       - name: Build storybook
-        if: ${{ env.SCOPE != 'none' }}
+        if: ${{ env.PART_ACTIVE == '1' }}
         run: npm run build-storybook 2>&1 | tail -20
 
       - name: Focus geometry sweep(全 DS 58 元件 × 2 主題,或只掃改到的元件)+ control group
-        if: ${{ env.SCOPE != 'none' }}
+        if: ${{ env.SCOPE != 'none' && matrix.part == 'a' }}
         run: |
           # FOCUS_ARGS 空 = 全掃;有值 = `--component X --component Y`(改到的元件;名字不在索引裡會以儀器失效紅,不會靜默量 0 個)
           # shellcheck disable=SC2086
@@ -141,29 +157,29 @@ jobs:
           node scripts/focus-geometry-browser-audit.mjs --selftest-inset $FOCUS_ARGS
 
       - name: DataTable scrollbar / scroll-cost / row-cache deep gates + control groups
-        if: ${{ env.SCOPE != 'none' && env.RUN_DATATABLE == '1' }}
+        if: ${{ env.SCOPE != 'none' && env.RUN_DATATABLE == '1' && matrix.part == 'b' }}
         run: |
           node scripts/data-table-scrollbar-visibility.mjs
           node scripts/data-table-scrollbar-visibility.mjs --selftest
           node scripts/data-table-scroll-cost.mjs --selftest
           node scripts/data-table-row-cache-deps-invariant.mjs --selftest
       - name: Skip DataTable deep gates(這次沒改到 DataTable)
-        if: ${{ env.SCOPE == 'changed' && env.RUN_DATATABLE != '1' }}
+        if: ${{ env.SCOPE == 'changed' && env.RUN_DATATABLE != '1' && matrix.part == 'b' }}
         run: echo "↷ 沒改到 components/DataTable/,三支 DataTable 深掃不適用"
 
       - name: Menu message row control group
-        if: ${{ env.SCOPE != 'none' && env.RUN_MENU == '1' }}
+        if: ${{ env.SCOPE != 'none' && env.RUN_MENU == '1' && matrix.part == 'a' }}
         run: node scripts/menu-message-row-invariant.mjs --selftest
       - name: Skip menu message row(這次沒改到它的 owner)
-        if: ${{ env.SCOPE == 'changed' && env.RUN_MENU != '1' }}
+        if: ${{ env.SCOPE == 'changed' && env.RUN_MENU != '1' && matrix.part == 'a' }}
         run: echo "↷ 沒改到 Select / Combobox / Command / PeoplePicker / SelectMenu / Menu,選單訊息列對照組不適用"
 
       - name: Overflow indicator containment(all widths)+ control group
-        if: ${{ env.SCOPE != 'none' && env.RUN_OVERFLOW == '1' }}
+        if: ${{ env.SCOPE != 'none' && env.RUN_OVERFLOW == '1' && matrix.part == 'a' }}
         run: |
           npm run test:overflow-indicator
       - name: Skip overflow indicator sweep(這次沒改到「+N」的 owner)
-        if: ${{ env.SCOPE == 'changed' && env.RUN_OVERFLOW != '1' }}
+        if: ${{ env.SCOPE == 'changed' && env.RUN_OVERFLOW != '1' && matrix.part == 'a' }}
         run: echo "↷ 沒改到 OverflowIndicator 或任何 import 它的元件,「+N」溢出全寬度掃描不適用"
 
   # 全 DS 實測:滑鼠點一下會不會畫出鍵盤焦點框(BL-106,2026-12-01;user 2026-11-30「到底還有多少類似情況到時候要一起盤查吧？」)。

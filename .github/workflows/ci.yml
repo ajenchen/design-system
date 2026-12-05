@@ -2648,13 +2648,17 @@ jobs:
     # 2026-12-03(BL-046)拆兩格 matrix(part a / b;同 verify-browser-sweeps,不調高上限、job id 不變):最近四輪(pkg/b160 PR run 47133567850 /
     # 47102166830 / 47094658424、main 46884480200)本 job 11.1–14.8 分 = 上限 74–98%,閘那一步 9.4–12.4 分(三支同一步,API 只量得到整步)。
     # 依主題切:第 a 格代理整頁示範(S1–S13 + selftest,三支裡最重的一支)、第 b 格資料工具列五寬度 + 浮層錨點;逐格實測待下一輪 CI 讀回。
+    # 2026-12-05 讀回(PR run 47514808291):第 a 格 6 分(代理示範 223 秒);第 b 格 15 分撞上限被取消 —— 資料工具列一支就 13 分 19 秒
+    # (正常量測 3 分 46 秒、對照組 9 分 32 秒),上一輪 66a59e02 同一格 14 分(閘那一步 778 秒)。主題切法對不上實測,改照實測切四格(不調高上限):
+    # a 代理示範;b 資料工具列正常量測 + 浮層錨點;c / d 資料工具列對照組兩半(--selftest-half=1 約 297 秒 / =2 約 269 秒,
+    # 逐組計時與切法住 scripts/action-bar-toolbar-invariant.mjs 檔頭)。估每格 6–8 分。
     name: Verify browser(agent demo + toolbar + detached anchor)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c', 'd']
     # 必需瀏覽器的 lane:起不了 Chromium = 紅,不准印 SKIPPED-ENV 當略過(scripts/lib/launch-browser.mjs;ci-workflow-scope 斷言)
     env:
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2701,10 +2705,22 @@ jobs:
           # 資料工具列窄寬度(2026-09-16 user:「搜尋框在視窗小的情況會把新增任務按鈕往右推出去,導致按鈕右側無法與 table 右側對齊」):
           # 四支整頁示範 × 五個寬度(AppShell 那支改取 1024 / 1280 / 1600:Main 有最小寬 600 之後窄視窗是整個殼捲,工具列停在 Main 最小寬),
           # 列不溢出、最後一顆操作鈕右緣 = 內容右緣、搜尋框 ≥ 160px 下限;selftest 拿掉下限必紅。
-          npm run test:action-bar-toolbar
+          npm run test:action-bar-toolbar-scan
           # 浮層錨點失去版面時不得畫在視窗左上角(2026-09-16 user:「關閉那顆按鈕的 tooltip 會跑去視窗左上角閃動一下」);
           # 修前的 build 跑這支會紅在 translate(0px, 8px),selftest 注入假浮層驗偵測力。
           npm run test:overlay-detached-anchor
+
+      - name: Data toolbar control groups, first half (browser)
+        if: matrix.part == 'c'
+        run: |
+          # 資料工具列對照組第 1 半(搜尋框兩組 + 收合 + 收文字 + 縮放);第 2 半在第 d 格,兩半聯集 = 全部對照組
+          npm run test:action-bar-toolbar-selftest-1
+
+      - name: Data toolbar control groups, second half (browser)
+        if: matrix.part == 'd'
+        run: |
+          # 資料工具列對照組第 2 半(標題列 + 斷點 + 會縮的子項)
+          npm run test:action-bar-toolbar-selftest-2
 
   verify-browser-cursor:
     # 2026-10-14 拆自 verify-browser-agent(待辦總帳 G10;照主題拆平行 job、不調高上限,上限沿用原 job 的 15)。

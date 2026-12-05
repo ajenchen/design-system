@@ -115,6 +115,16 @@ import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybook
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
+// --selftest-half=1 / 2:CI 把對照組分兩格跑(ci.yml verify-browser-agent 第 c / d 格)。起因:2026-12-05 PR run 47514808291 第 b 格
+// 這支閘一步 13 分 19 秒(正常量測 3 分 46 秒、對照組 9 分 32 秒)撞 15 分上限被取消。依同一份紀錄逐組計時切半:
+// 第 1 半 = 搜尋框兩組 + 收合 + 收文字 + 縮放(約 297 秒);第 2 半 = 標題列 + 斷點 + 會縮的子項(約 269 秒)。
+// 不給 = 全部(本機 npm run test:action-bar-toolbar 照舊全跑)。每一組只歸一半,兩半聯集 = 全部對照組。
+const SELFTEST_HALF = arg('selftest-half', 'all')
+if (!['all', '1', '2'].includes(SELFTEST_HALF) || (SELFTEST_HALF !== 'all' && !SELFTEST)) {
+  console.error(`✗ --selftest-half 只能是 1 或 2,而且要跟 --selftest 一起給(收到 ${SELFTEST_HALF})`)
+  process.exit(1)
+}
+const inHalf = (h) => SELFTEST_HALF === 'all' || SELFTEST_HALF === String(h)
 const root = path.resolve(REPO, arg('static', 'storybook-static'))
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
 requireFreshStorybookBuild(root, [
@@ -1075,7 +1085,7 @@ async function measurePass(sabotage) {
 const SABOTAGE_RED = [(c) => c.fits && !(c.noOverflow && c.aligned), (c) => !c.capHeld]
 if (SELFTEST) {
   const reds = []
-  for (const [k, s] of SABOTAGES.entries()) {
+  for (const [k, s] of (inHalf(1) ? SABOTAGES : []).entries()) {
     console.log(`— 對照組「${s.name}」:注入 ${s.css} → 預期 ${s.expect} 紅`)
     let n = 0
     for (const c of await measurePass(s)) {
@@ -1087,7 +1097,7 @@ if (SELFTEST) {
   }
   // 「收合」段的對照組:每一個各改掉一處修正(COLLAPSE_PATCHES)→ 各自必有格子在它要證明的那一條紅
   const collapseReds = []
-  for (const patch of COLLAPSE_PATCHES) {
+  for (const patch of inHalf(1) ? COLLAPSE_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 story 程式的 ${patch.where} → 預期 ${patch.expect} 紅`)
     const sab = await measureCollapse(patch)
     let reds = 0
@@ -1103,7 +1113,7 @@ if (SELFTEST) {
   }
   // 「收文字」段的對照組:每一個各改掉一處(LABEL_PATCHES)→ 各自必有格子(或焦點)在它要證明的那一條紅
   const labelReds = []
-  for (const patch of LABEL_PATCHES) {
+  for (const patch of inHalf(1) ? LABEL_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 story 程式的 ${patch.where} → 預期 ${patch.expect} 紅`)
     const sab = await measureLabel(patch)
     let reds = 0
@@ -1123,7 +1133,7 @@ if (SELFTEST) {
   }
   // 「標題列」段的對照組(TITLE_SABOTAGES):三組注入樣式 + 一組改寫 hook → 各自必有格子在它要證明的那一條紅
   const titleReds = []
-  for (const s of TITLE_SABOTAGES) {
+  for (const s of inHalf(2) ? TITLE_SABOTAGES : []) {
     console.log(`— 對照組「${s.name}」:${s.patch ? `改寫 story 程式的 ${s.where}` : `注入 ${s.css}`} → 預期 ${s.expect} 紅`)
     const sab = await measureTitleRow(s)
     let n = 0
@@ -1138,9 +1148,9 @@ if (SELFTEST) {
     titleReds.push(n)
   }
   // 斷點案的對照組(TITLE_BP_PATCH):hook 跨過斷點不重量 → 跨過來的格子 T4 / T6 紅
-  console.log(`— 對照組「${TITLE_BP_PATCH.name}」:改寫 story 程式的 ${TITLE_BP_PATCH.where} → 預期 ${TITLE_BP_PATCH.expect} 紅`)
   let bpReds = 0
-  {
+  if (inHalf(2)) {
+    console.log(`— 對照組「${TITLE_BP_PATCH.name}」:改寫 story 程式的 ${TITLE_BP_PATCH.where} → 預期 ${TITLE_BP_PATCH.expect} 紅`)
     const sab = await measureTitleBreakpoint(TITLE_BP_PATCH)
     if (sab.instrument) instrumentFails.push({ cell: `[對照組:${TITLE_BP_PATCH.name}] 掃描`, detail: sab.instrument })
     else {
@@ -1153,7 +1163,7 @@ if (SELFTEST) {
   }
   // 「會縮的子項」段的對照組(SHRINK_SABOTAGES):修前 hook + 拿掉下拉的下限 → 各自必有格子在它要證明的那一條紅
   const shrinkReds = []
-  for (const s of SHRINK_SABOTAGES) {
+  for (const s of inHalf(2) ? SHRINK_SABOTAGES : []) {
     console.log(`— 對照組「${s.name}」:${s.patch ? `改寫 story 程式的 ${s.where}` : `注入 ${s.css}`} → 預期 ${s.expect} 紅`)
     const sab = await measureShrinkRow(s)
     let n = 0
@@ -1168,10 +1178,10 @@ if (SELFTEST) {
     shrinkReds.push(n)
   }
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
-  console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
-  const base = await measureCollapse(null)
   let scaleReds = 0
-  if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
+  if (inHalf(1)) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
+  const base = inHalf(1) ? await measureCollapse(null) : null // 第 2 半不跑縮放對照組
+  if (!base) { /* 第 2 半:略過 */ } else if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
   else {
     const widths = scaleSampleWidths(base.cells)
     // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;init script 也不能汙染正式那一頁)
@@ -1192,24 +1202,24 @@ if (SELFTEST) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 格沒量到 —— 紅的不全是對照組造成的,不能宣稱「紅得對」:`)
     for (const f of instrumentFails) console.log(`  · ${f.cell}:${f.detail}`)
   }
-  for (const [k, s] of SABOTAGES.entries()) {
+  for (const [k, s] of (inHalf(1) ? SABOTAGES : []).entries()) {
     console.log(reds[k] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${reds[k]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  for (const [n, patch] of COLLAPSE_PATCHES.entries()) {
+  for (const [n, patch] of (inHalf(1) ? COLLAPSE_PATCHES : []).entries()) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
-  console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
-  for (const [n, patch] of LABEL_PATCHES.entries()) {
+  if (inHalf(1)) console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
+  for (const [n, patch] of (inHalf(1) ? LABEL_PATCHES : []).entries()) {
     console.log(labelReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${labelReds[n]} ${patch.redFocus ? '次焦點' : '格'} ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有讓 ${patch.expect} 紅 —— 量具無效`)
   }
-  for (const [n, s] of TITLE_SABOTAGES.entries()) {
+  for (const [n, s] of (inHalf(2) ? TITLE_SABOTAGES : []).entries()) {
     console.log(titleReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${titleReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  console.log(bpReds >= 1 ? `✓ selftest:對照組「${TITLE_BP_PATCH.name}」讓 ${bpReds} 格 ${TITLE_BP_PATCH.expect} 紅,量具會紅` : `✗ selftest:對照組「${TITLE_BP_PATCH.name}」沒有任何一格 ${TITLE_BP_PATCH.expect} 紅 —— 量具無效`)
-  for (const [n, s] of SHRINK_SABOTAGES.entries()) {
+  if (inHalf(2)) console.log(bpReds >= 1 ? `✓ selftest:對照組「${TITLE_BP_PATCH.name}」讓 ${bpReds} 格 ${TITLE_BP_PATCH.expect} 紅,量具會紅` : `✗ selftest:對照組「${TITLE_BP_PATCH.name}」沒有任何一格 ${TITLE_BP_PATCH.expect} 紅 —— 量具無效`)
+  for (const [n, s] of (inHalf(2) ? SHRINK_SABOTAGES : []).entries()) {
     console.log(shrinkReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${shrinkReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && scaleReds >= 1 && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && bpReds >= 1 && shrinkReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || scaleReds >= 1) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)
