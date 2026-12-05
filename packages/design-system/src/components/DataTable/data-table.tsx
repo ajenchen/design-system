@@ -4625,7 +4625,9 @@ function DataTableInner<TData>(
                 {renderCellContent(cell)}
               </span>
             </span>
-            <span id={cellErrorId} className="text-body text-error break-words" role="alert">
+            {/* 錯誤訊息一律從行首排(text-start),不跟欄位的靠右走(user 2026-12-05「A可以」= 丁;data-table.spec.md「Cell errors」):
+                靠右只為了資料之間比較位數,錯誤訊息不是資料 —— 跟「表頭一律靠左」同一個理由。 */}
+            <span id={cellErrorId} className="text-body text-error break-words text-start" role="alert">
               {cellErrorMessages!.length === 1 ? (
                 cellErrorMessages![0]
               ) : (
