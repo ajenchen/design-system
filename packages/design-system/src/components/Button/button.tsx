@@ -89,8 +89,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: [
-          'bg-primary text-on-emphasis',
+        primary: [ // framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):primary / secondary / tertiary 帶,text / link 沒有框、不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」)
+          'framed-control bg-primary text-on-emphasis',
           'hover:bg-primary-hover',
           'active:bg-primary-active',
           // 開啟中 = 自己的 hover(inline-action.spec.md「互動狀態」表 overlay 開啟列:同 host hover)。2026-09-29 待辦總帳 C13:
@@ -104,7 +104,7 @@ const buttonVariants = cva(
           'disabled:hover:bg-disabled disabled:active:bg-disabled',
         ],
         secondary: [
-          'bg-surface text-primary border-primary',
+          'framed-control bg-surface text-primary border-primary',
           'hover:text-primary-hover hover:border-primary-hover',
           'active:text-primary-active active:border-primary-active',
           // Overlay trigger active(asChild Popover/DropdownMenu trigger)— 維持 hover 樣式
@@ -119,7 +119,7 @@ const buttonVariants = cva(
           // 同時支援 emphasis(藍底)/ neutral(灰底)兩 tone。詳 cva.compoundVariants 段。
         ],
         tertiary: [
-          'bg-surface text-foreground border-border',
+          'framed-control bg-surface text-foreground border-border',
           'hover:text-primary-hover hover:border-primary-hover',
           'active:text-primary-active active:border-primary-active',
           // Overlay trigger active — 維持 hover 樣式(同 secondary 邏輯)

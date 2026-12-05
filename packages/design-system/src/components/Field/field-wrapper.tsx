@@ -65,8 +65,8 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
     {
       mode: 'edit' as const,
       variant: 'default' as const,
-      // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)
-      className: ['bg-surface border-[length:var(--field-border-width)] border-border', 'hover:border-border-hover'],
+      // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
+      className: ['framed-control', 'bg-surface border-[length:var(--field-border-width)] border-border', 'hover:border-border-hover'],
     },
     // 開啟中(`data-field-open`,欄位外框自己掛的記號)= 維持**聚焦**的框:欄位 + 它自己打開的浮層 = 同一個欄位(field.spec.md「Field state machine」表)。
     // 焦點移進浮層時 focus-within 不成立,少了這條框色就取決於焦點落在哪(改前實測:可打字的 Select 藍、不可打字的灰;可打字的 DatePicker 滑鼠點開藍、
@@ -94,11 +94,11 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       // control 宿主(<textarea>)焦點就在自己身上 → focus-visible:。
       // @focus-suppress C — 唯讀的 wrapper 自己是 tab stop(唯讀三兄弟 Checkbox / Switch / RadioGroup、唯讀的 Select 類觸發器、NumberInput);
       //   承擔者:同一行的 focus-visible:not-data-pointer-focus:!border-primary(邊框轉色就是這個 tab stop 的框,與編輯態同一種長相)
-      className: wrapper
+      className: ['framed-control', wrapper
         ? 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary has-[:is(input,textarea):focus-visible:not([data-pointer-focus])]:!border-primary focus-visible:outline-none'
-        : 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary',
+        : 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
     },
-    { mode: 'disabled' as const, variant: 'default' as const, className: 'bg-disabled border-[length:var(--field-border-width)] border-transparent cursor-not-allowed' },
+    { mode: 'disabled' as const, variant: 'default' as const, className: ['framed-control', 'bg-disabled border-[length:var(--field-border-width)] border-transparent cursor-not-allowed'] },
     // @focus-suppress C — error 態的 wrapper 自己拿到焦點(同上);承擔者:同一行的 focus-within:!border-error(紅框就是這個 tab stop 的框)
     // error × 開啟中 = 維持 error 的聚焦框 `data-[field-open]:!border-error`(同 error:false 那條的開啟規則,錯誤勝過聚焦;default 與 naked 共用本條)
     { mode: 'edit' as const, error: true as const, className: wrapper ? 'border-error hover:border-error-hover data-[field-open]:!border-error focus-within:!border-error focus-within:hover:!border-error focus-visible:outline-none' : 'border-error hover:border-error-hover focus-within:!border-error focus-within:hover:!border-error' },

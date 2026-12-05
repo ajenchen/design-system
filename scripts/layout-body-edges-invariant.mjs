@@ -15,9 +15,14 @@
  *         「看得見框的控件」判法住 header-first-gap 的 pageKit footerAfter / framedControl,姊妹閘 header-content-sides 同一份)。
  *         「一串」的「加一筆」那一排(data-panel-add-row)裡的有框按鈕不算看得見框的控件(總原則 ③ 第 3 條:那一排算一筆,底照一串);
  *         對照組 = 修前那一版沒有這一條時 header-content-sides 的 datatable-filter-panel 紅「應 16 / 24…T4」(2026-11-27 實跑)。
- *         頂另多一格(T4 上半):貼內容的容器沒有標頭、第一個是看得見框的欄位 / 按鈕 → 上內距 loose(容器自判未做,consumer 覆寫;沒覆寫才判)。
- *         md / lg 兩種密度各量一次。對照組:--selftest 判定表 cells2 / T4 上半三格;真建置 ν(三段範例 hug + footer 現況 48 綠、容器不看 footer 紅)、
- *         ξ(hug 容器頭尾是有框的按鈕、沒有標頭與 footer → 照舊 tight 頂底都紅;覆寫 loose → 綠)。
+ *         頂另多一格(T4 上半):貼內容的容器沒有標頭、第一個是看得見框的欄位 / 按鈕 → 上內距 loose(容器上內距沒被 consumer 覆寫時才判)。
+ *         T4 上下兩格 0.1.0-beta.160 起由容器自判(BL-082 C2 / C3,layoutSpace.css bottom- / top-framed-control):看得見框的控件由外框的 cva 帶
+ *         class framed-control(欄位外框 edit / readonly / disabled、按鈕 primary / secondary / tertiary);閘把標記也算進「看得見框的控件」(DOM 判法照舊,
+ *         兩者取聯集 —— Select 的外框裡沒有 input,DOM 判法認不出),**但不信任標記本身(M37)**:用到的標記必須真的看得見框(邊框 ≥ 3 邊 / 自己的底色 / 陰影),
+ *         否則紅「標記不實」;DOM 認得出、卻沒有標記 → 值不對時另點名缺標記。量最後一個東西時,有標記就量標記那一層的外框(同 region)。
+ *         md / lg 兩種密度各量一次。對照組:--selftest 判定表 cells2 / T4 上半 / 控件標記各格;真建置 ν(三段範例 hug + footer 現況 48 綠、容器不看 footer 紅)、
+ *         ξ(三段範例拿掉標頭與 footer、把 footer 裡 DS 的兩顆有框按鈕〔tertiary / primary〕搬到主體頭尾 → 容器自判頂底 loose、綠;
+ *         同一頁拿掉兩顆按鈕的 framed-control 標記(= 修前 / 缺標記)→ 照舊 tight、頂底都紅「應 loose」)。
  *   量畫面判清單 / 一串同樣的條目(2026-11-28 A1;user「所以一定要透過標記才能判斷出來？用看的判斷不出來…」「你確保你真的能夠正確判斷出來就好」):
  *         判法先後照規格 —— 清單 → 0、格子(標 bounded 的那一層裡兩格以上並排的有框格子,pageKit gridOf)→ loose、一串 → 預設 tight、不比縫窄(頂 = 底;
  *         撐滿 / 擋住頁面的容器也一樣,BL-082 ③ 2026-12-04 前只管不撐滿的)、自己有外框的一塊 → loose(總原則 ③ 第 4 條判的順序,2026-12-05 改寫),
@@ -445,6 +450,19 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   for (let n = last.el; n && n !== body; n = n.parentElement) if (n.hasAttribute('data-layout-region')) { region = n; break }
   let lastF = last.f
   if (region) last = { el: region, f: K.feat(region), boxed: true }
+  // 看得見框的控件的標記(class framed-control,外框的 cva 自己帶;BL-082 C2 / C3,layoutSpace.css bottom- / top-framed-control):
+  // 東西本身往上到容器之間**最外層**的標記(CSS 從容器往下找、碰到第一個有標記的就停 = 最外層);外面還有 data-layout-region、
+  // 「加一筆」那一排或巢狀容器 → 不算(照那一層判;CSS 不穿過它們)。有標記就量標記那一層的外框(欄位裡最後一個是 input 時 input 的底在框線上面)
+  const ctlMarkOf = (el) => {
+    let mark = null
+    for (let n = el; n && n !== body; n = n.parentElement) {
+      if (n.hasAttribute('data-layout-region') || n.hasAttribute('data-panel-add-row') || n.hasAttribute('data-layout-body')) return null
+      if (n.classList.contains('framed-control')) mark = n
+    }
+    return mark
+  }
+  const lastCtl = region ? null : ctlMarkOf(last.el)
+  if (lastCtl) last = { el: lastCtl, f: K.feat(lastCtl), boxed: true }
   // 標 bounded 的那一層裡並排的有框格子數(③ 第 2 條 (a) 格子 → 判的順序排在「一串」前面;單獨一塊有外框排在「一串」後面,第 4 條)
   const regionGrid = region && region.getAttribute('data-layout-region') === 'bounded' ? K.gridOf(region) : 0
   // 標頭的分隔線被元件規格明文拿掉時(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(2):標頭與內容之間沒有看得見的邊界,這一段由標頭的下內距給、
@@ -658,8 +676,10 @@ export const probeContainer = ({ k, followStep, exSel }) => {
       let fr = null
       for (let n = first.el; n && n !== body; n = n.parentElement) if (n.hasAttribute('data-layout-region')) { fr = n; break }
       const fTop = fr ? fr.getBoundingClientRect().top : topOf(first)
+      const firstCtl = fr ? null : ctlMarkOf(first.el)
       return {
-        firstMark: fr ? fr.getAttribute('data-layout-region') : null, firstF: first.f, firstDesc: desc(fr ?? first.el),
+        firstMark: fr ? fr.getAttribute('data-layout-region') : null, firstF: first.f, firstDesc: desc(fr ?? firstCtl ?? first.el),
+        firstFramedMark: firstCtl ? desc(firstCtl) : null, firstFramedMarkReal: firstCtl ? K.feat(firstCtl).framed : null,
         topIn: round(fTop - (body.getBoundingClientRect().top + num(body, 'borderTopWidth'))),
         padTop: round(num(body, 'paddingTop')), startVar: parseFloat(getComputedStyle(body).getPropertyValue('--layout-body-start')),
       }
@@ -668,6 +688,7 @@ export const probeContainer = ({ k, followStep, exSel }) => {
     lastDesc: desc(last.el), lastF, regionMark: region ? region.getAttribute('data-layout-region') : null, regionGrid, regionF: region ? K.feat(region) : null,
     // 規則 4 表(2026-11-27 user T6 乙 / T4):後面接 footer、最後 / 第一個是看得見框的欄位 / 按鈕 —— 判法住 pageKit,姊妹閘同一份
     footer: (() => { const ft = K.footerAfter(body); return ft ? desc(ft) : null })(), framedControl: K.framedControl(lastF, last.el), firstFramed: K.framedControl(first.f, first.el),
+    framedMark: lastCtl ? desc(lastCtl) : null, framedMarkReal: lastCtl ? K.feat(lastCtl).framed : null,
     modal, scrolls, capped, pinned, boxDesc: boxEl === body ? null : desc(boxEl),
     // 看得見的那一塊高 = 視窗高(classifyBox:內容加高它不長 → 撐滿;規則 4「高度寫死成視窗高 = 視窗給的高,仍算撐滿」)
     viewportTall: Math.abs(boxEl.getBoundingClientRect().height - window.innerHeight) < 1,
@@ -761,6 +782,13 @@ export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
   //   (padding-top = 它自判出的 --layout-body-start,consumer 沒覆寫)時 —— 第一個東西標 unbounded → 清單外框貼容器內緣(頂 0);
   //   第一個東西標 bounded(有完整外框的一塊)→ 容器的上內距 = loose(總原則 ③ 第 2 條;BL-082 C1,2026-12-04 起容器自判,修前 consumer 覆寫、閘不判);
   //   其餘(一般元素)→ 容器的上內距 = tight。沒標記的清單不判(DOM 看是清單卻沒標記,底部那一段會指出缺標記)。
+  // 看得見框的控件(T4):DOM 判法(pageKit framedControl)或標記(framed-control,外框的 cva 自己帶;BL-082 C2 / C3)。標記不信任(M37):用到的標記必須真的看得見框
+  const lastFramed = Boolean(r.framedControl) || Boolean(r.framedMark)
+  const firstFramed = Boolean(r.firstFramed) || Boolean(r.firstFramedMark)
+  for (const [mark, real, end] of [[r.framedMark, r.framedMarkReal, '最後'], [r.firstFramedMark, r.firstFramedMarkReal, '第一']]) {
+    if (mark && real === false) out.failures.push(`${where} ${end}一個東西標 framed-control(${mark}),但量不到看得見的框(邊框 ≥ 3 邊 / 自己的底色 / 陰影)—— 標記不實,容器會照看得見框的控件給 loose`)
+  }
+  const firstCtlEdge = firstFramed && r.topFrom === 'container' && box !== 'fill'
   if (r.declared && Number.isFinite(r.startVar) && Number.isFinite(r.padTop) && Math.abs(r.padTop - r.startVar) <= TOL) {
     const firstRole = r.firstMark ?? classifyFirst(r.firstF ?? {})
     if (r.firstMark === 'unbounded') {
@@ -768,9 +796,10 @@ export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
       else if (Math.abs(r.topIn) > TOL) out.failures.push(`${where} 頂 = ${r.topIn}px,應 0(規則 2 開頭「頂部也由容器自己判」:第一個東西標 unbounded = 自帶上內距的清單 → 容器頂 0;第一個 = ${r.firstDesc ?? '?'}、容器上內距 ${r.padTop})`)
     } else if (r.firstMark === 'bounded') {
       if (Math.abs(r.padTop - r.loose) > TOL) out.failures.push(`${where} 容器上內距 = ${r.padTop}px,應 loose ${r.loose}(總原則 ③ 第 2 條:第一個是一整塊(邊緣標記 bounded)→ 頂 loose,容器自判(layoutSpace.css top-bounded,BL-082 C1);第一個 = ${r.firstDesc ?? '?'})`)
-    } else if (firstRole === 'element' && r.firstFramed && r.topFrom === 'container' && box !== 'fill') {
-      // 2026-11-27 user 定 T4(上半):貼內容的小容器沒有標頭、第一個是看得見框的欄位 / 按鈕 → 頂 = loose(那一側是容器自己的框,框離四邊等距)
-      if (Math.abs(r.padTop - r.loose) > TOL) out.failures.push(`${where} 容器上內距 = ${r.padTop}px,應 loose ${r.loose}(規則 4 T4:貼內容的小容器沒有標頭、第一個是看得見框的欄位 / 按鈕 → 頂 loose;容器自判未做,consumer 覆寫;第一個 = ${r.firstDesc ?? '?'})`)
+    } else if (firstRole === 'element' && firstCtlEdge) {
+      // 2026-11-27 user 定 T4(上半):貼內容的小容器沒有標頭、第一個是看得見框的欄位 / 按鈕 → 頂 = loose(那一側是容器自己的框,框離四邊等距)。
+      // 0.1.0-beta.160 起容器自判(BL-082 C3,layoutSpace.css top-framed-control;修前容器給 tight、consumer 覆寫)
+      if (Math.abs(r.padTop - r.loose) > TOL) out.failures.push(`${where} 容器上內距 = ${r.padTop}px,應 loose ${r.loose}(規則 4 T4:貼內容的小容器沒有標頭、第一個是看得見框的欄位 / 按鈕 → 頂 loose,容器自判(layoutSpace.css top-framed-control,BL-082 C3);第一個 = ${r.firstDesc ?? '?'}${r.firstFramedMark ? '' : ';從 DOM 看是看得見框的控件、卻沒有 framed-control 標記 —— 缺標記,容器自判不到(外框的 cva 要帶 framed-control)'})`)
     } else if (firstRole === 'element' && Math.abs(r.padTop - r.tight) > TOL) {
       out.failures.push(`${where} 容器上內距 = ${r.padTop}px,應 tight ${r.tight}(規則 2 開頭:第一個東西是一般元素 → tight;第一個 = ${r.firstDesc ?? '?'})`)
     }
@@ -779,8 +808,9 @@ export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
   // 「與頂部同值」(規則 4 第 4 列)比的是容器給一般元素的頂(tight)。第一個是 unbounded 清單時頂由清單自己的上內距給、容器頂 0(規則 2 開頭),
   // 量到的 top = 0 不是「容器的頂部值」—— 拿它當期望值,最後一個一般元素貼底也會被判綠(2026-11-27 規格核對 D:hug 的底讀了頂部自判的變數,底從 12 變 0)
   // 第一個是 bounded 時同理(BL-082 C1):頂 = loose 是有框那一塊的值,不是容器給一般元素的頂;CSS 的 hug 底也恆讀 tight、不讀 --layout-body-start
-  const hugTop = r.firstMark === 'unbounded' || r.firstMark === 'bounded' ? r.tight : r.top
-  let { want, rule } = bottomWant({ last: role, box, top: hugTop, footer: Boolean(r.footer), framedControl: Boolean(r.framedControl) }, t)
+  // 第一個是看得見框的控件、頂被容器自判成 loose 時同理(BL-082 C3):loose 是那個控件碰到框的值,不是容器給一般元素的頂
+  const hugTop = r.firstMark === 'unbounded' || r.firstMark === 'bounded' || (firstCtlEdge && !r.firstMark) ? r.tight : r.top
+  let { want, rule } = bottomWant({ last: role, box, top: hugTop, footer: Boolean(r.footer), framedControl: lastFramed }, t)
   const exc = entry('exceptions')
   if (exc) { out.matched.push(exc.key); want = typeof exc.want === 'number' ? exc.want : t[exc.want]; rule = `例外 ${exc.key}:${exc.reason}` }
   const pend = entry('pending')
@@ -816,7 +846,8 @@ export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
   if (!Number.isFinite(measured)) { out.instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} 量畫面判出 ${seen},但沒量到那一串的底(${JSON.stringify(r.tailRun)})`); return out }
   if (Math.abs(measured - want) > TOL) {
     const domRole = classifyFirst(r.lastF ?? {})
-    const missing = !seen && r.declared && !r.regionMark && domRole !== 'element' ? `;最後一個東西從 DOM 看是 ${domRole}、卻沒有 data-layout-region 邊緣標記 —— 缺標記,容器自判不到(在元件根部加 data-layout-region="${domRole}")` : ''
+    const missingCtl = !seen && r.declared && r.framedControl && !r.framedMark && !r.footer && box !== 'fill' ? ';最後一個東西從 DOM 看是看得見框的控件、卻沒有 framed-control 標記 —— 缺標記,容器自判不到(外框的 cva 要帶 framed-control)' : ''
+    const missing = !seen && r.declared && !r.regionMark && domRole !== 'element' ? `;最後一個東西從 DOM 看是 ${domRole}、卻沒有 data-layout-region 邊緣標記 —— 缺標記,容器自判不到(在元件根部加 data-layout-region="${domRole}")` : missingCtl
     out.failures.push(`${where} 底 = ${measured}px,應 ${want}(${rule};最後一個東西 = ${r.lastDesc ?? '?'}${r.regionMark ? `,邊緣標記 ${r.regionMark}` : ''}${r.pinned ? `;${r.pinned}` : ''}${missing})`)
   }
   return out
@@ -1556,9 +1587,19 @@ function selftestTable() {
     }
     // T4 上半:貼內容的小容器沒有標頭、第一個是看得見框的控件 → 頂 loose(容器上內距沒被 consumer 覆寫時才判);有標頭、或撐滿的容器照舊 tight
     const topRow = (over) => row({ density: d, ...T[d], ...BOX.hug, declared: 'hug', lastF: F.element, top: t.tight, bottom: t.tight, firstF: { tag: 'button', framed: true, control: true, border: 4 }, firstFramed: true, topFrom: 'container', ...over })
-    expect(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.loose })).length === 0, `T4 上半 @${d} 頂 loose 應綠,實得 ${JSON.stringify(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.loose })))}`)
+    expect(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.tight })).length === 0, `T4 上半 @${d} 頂 loose 應綠,實得 ${JSON.stringify(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.tight })))}`)
     expect(red(topRow({ padTop: t.tight, startVar: t.tight })).some((s) => s.includes(`應 loose ${t.loose}`) && s.includes('T4')), `T4 上半 @${d} 頂 tight 應紅「應 loose」`)
     expect(red(topRow({ padTop: t.tight, startVar: t.tight, topFrom: 'header-box' })).length === 0, `T4 上半 @${d} 有標頭時頂 tight 應綠`)
+    // BL-082 C2 / C3:標記(framed-control)也算看得見框的控件 —— DOM 認不出(Select 的外框裡沒有 input)時照標記;標記不實 → 紅;
+    // 第一個是控件、頂自判 loose 時,hug 最後一般元素的底比 tight(不是頂的 loose)
+    const mk = '<div class="framed-control">'
+    expect(red(row({ density: d, ...T[d], ...BOX.hug, lastF: F.element, top: t.tight, framedMark: mk, framedMarkReal: true, bottom: t.loose })).length === 0, `控件標記 @${d} DOM 認不出、有標記 → 底 loose 應綠`)
+    expect(red(row({ density: d, ...T[d], ...BOX.hug, lastF: F.element, top: t.tight, framedMark: mk, framedMarkReal: true, bottom: t.tight })).some((s) => s.includes(`應 ${t.loose}`) && s.includes('T4')), `控件標記 @${d} 有標記、底 tight → 應紅「應 loose…T4」`)
+    expect(red(row({ density: d, ...T[d], ...BOX.hug, lastF: F.element, top: t.tight, framedMark: mk, framedMarkReal: false, bottom: t.loose })).some((s) => s.includes('標記不實')), `控件標記 @${d} 標記不實 → 應紅「標記不實」`)
+    expect(red(row({ density: d, ...T[d], ...BOX.hug, declared: 'hug', lastF: F.element, top: t.tight, framedControl: true, bottom: t.tight })).some((s) => s.includes('缺標記')), `控件標記 @${d} DOM 認得出、沒標記、底 tight → 應紅並點名缺標記`)
+    expect(red(topRow({ firstFramed: false, firstFramedMark: mk, firstFramedMarkReal: true, padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.tight })).length === 0, `控件標記 @${d} 第一個只有標記(DOM 認不出)、頂 loose、底 tight 應綠(hug 底比 tight)`)
+    expect(red(topRow({ firstFramed: false, firstFramedMark: mk, firstFramedMarkReal: true, padTop: t.tight, startVar: t.tight })).some((s) => s.includes(`應 loose ${t.loose}`) && s.includes('top-framed-control')), `控件標記 @${d} 第一個有標記、頂 tight(修前)→ 應紅「應 loose」`)
+    expect(red(topRow({ padTop: t.loose, startVar: t.loose, top: t.loose, bottom: t.loose })).some((s) => s.includes(`應 ${t.tight}`)), `T4 上半 @${d} 頂 loose 的 hug、最後一般元素底 loose → 應紅「應 tight」(頂的 loose 不當期望值)`)
     // BL-082 C1:第一個標 bounded(有框的表格 / 卡片)→ 容器上內距 loose(撐滿、貼內容一樣;consumer 覆寫時不判);
     // hug 最後是一般元素、沒有 footer → 底仍 = 容器給一般元素的頂(tight),不是第一塊的 loose
     for (const box of ['fill', 'hug']) {
@@ -2032,32 +2073,33 @@ async function selftestBrowser(browser, server, ex) {
         for (const ft of body.parentElement?.querySelectorAll(':scope > [data-slot="surface-footer"]') ?? []) ft.remove()
       })
     }
-    // ξ(2026-11-27 user 定 T4):同一個 hug 容器拿掉標頭與 footer,最前面與最後面各放一顆有框的按鈕 → 容器自判未做(頂 / 底照舊 tight)→ 頂、底都紅「應 loose」;
-    // consumer 覆寫成 loose(把容器自判的兩個變數設成 loose,上內距仍 = 自判變數 → 頂那一格照判)→ 綠
-    const withFramedEnds = (extraCss) => async (p) => {
-      if (extraCss) await p.addStyleTag({ content: extraCss })
-      await p.evaluate(() => {
+    // ξ(2026-11-27 user 定 T4;BL-082 C2 / C3 2026-12-06 起容器自判):同一個 hug 容器拿掉標頭與 footer,把 footer 裡 DS 的兩顆有框按鈕
+    // (tertiary「取消」/ primary「寄出邀請」,外框的 cva 帶 framed-control)搬到主體的最前面與最後面 → 容器自判頂 / 底 loose → 綠(證明 DS 按鈕真的帶標記、
+    // CSS 真的認);對照組:同一頁拿掉兩顆按鈕的 framed-control(= 修前 / 缺標記)→ 容器照舊 tight → 頂、底都紅「應 loose」
+    const withFramedEnds = (stripMark) => async (p) => {
+      await p.evaluate((stripMark) => {
         const body = document.querySelector('[data-layout-body="hug"]')
         if (!body) return
+        const btns = [...(body.parentElement?.querySelectorAll(':scope > [data-slot="surface-footer"] button') ?? [])]
+        if (btns.length < 2) return
+        if (stripMark) for (const b of btns) b.classList.remove('framed-control')
+        body.prepend(btns[0])
+        body.append(btns[btns.length - 1])
         for (const x of body.parentElement?.querySelectorAll(':scope > [data-slot="surface-footer"], :scope > [data-slot="surface-header"]') ?? []) x.remove()
-        const mk = (label) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'display:block;height:32px;padding:0 12px;border:1px solid #8c8c8c;border-radius:6px;background:#fff'; return b }
-        body.prepend(mk('套用範本'))
-        body.append(mk('寄出邀請'))
-      })
+      }, stripMark)
     }
     for (const density of DENSITIES) {
-      const pick = (got) => got.rows.filter((r) => r.declared === 'hug' && r.firstFramed && r.framedControl)
-      const broken = pick(await measureStory(page, server.origin, server.notFound, HUG_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure: withFramedEnds(null) }))
+      const pick = (got) => got.rows.filter((r) => r.declared === 'hug' && (r.firstFramed || r.firstFramedMark) && (r.framedControl || r.framedMark))
+      const now = pick(await measureStory(page, server.origin, server.notFound, HUG_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure: withFramedEnds(false) }))
+      const nRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const broken = pick(await measureStory(page, server.origin, server.notFound, HUG_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure: withFramedEnds(true) }))
       const bRed = broken.flatMap((r) => judgeRow(r, ex).failures)
-      const fixed = pick(await measureStory(page, server.origin, server.notFound, HUG_STORY, density, {
-        exSel, triggers: false, explore: false, beforeMeasure: withFramedEnds('[data-layout-body="hug"]{--layout-body-start:var(--layout-space-loose)!important;--layout-body-end:var(--layout-space-loose)!important}'),
-      }))
-      const fRed = fixed.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
-      const loose = broken[0]?.loose ?? NaN
-      const ok = broken.length === 1 && !broken[0].footer && bRed.some((s) => s.includes(`應 ${loose}`) && s.includes('T4')) && bRed.some((s) => s.includes(`應 loose ${loose}`))
-        && fixed.length === 1 && Math.abs(fixed[0].bottom - loose) <= TOL && !fRed.length
-      if (!ok) problems.push(`ξ @${density}:hug 容器沒有標頭 / footer、頭尾是有框的按鈕 → 照舊 tight 應頂底都紅「應 loose」,覆寫成 loose 應綠;實得 ${JSON.stringify(broken.map((r) => ({ top: r.padTop, bottom: r.bottom, footer: r.footer })))} ${JSON.stringify(bRed)} / ${JSON.stringify(fixed.map((r) => ({ top: r.padTop, bottom: r.bottom })))} ${JSON.stringify(fRed)}`)
-      else out(`  ✓ ξ @${density}:hug 容器頭尾是有框的按鈕、沒有標頭與 footer → 頂 ${broken[0].padTop} / 底 ${broken[0].bottom} 紅「應 loose」;覆寫成 loose → 綠(T4)`)
+      const loose = now[0]?.loose ?? NaN
+      const ok = now.length === 1 && !now[0].footer && now[0].framedMark && now[0].firstFramedMark && Math.abs(now[0].padTop - loose) <= TOL && Math.abs(now[0].bottom - loose) <= TOL && !nRed.length
+        && broken.length === 1 && !broken[0].framedMark && !broken[0].firstFramedMark
+        && bRed.some((s) => s.includes(`應 ${loose}`) && s.includes('T4') && s.includes('缺標記')) && bRed.some((s) => s.includes(`應 loose ${loose}`) && s.includes('缺標記'))
+      if (!ok) problems.push(`ξ @${density}:hug 容器沒有標頭 / footer、頭尾是 DS 的有框按鈕 → 容器自判頂底 loose 應綠;拿掉 framed-control 應頂底都紅「應 loose…缺標記」;實得 ${JSON.stringify(now.map((r) => ({ top: r.padTop, bottom: r.bottom, footer: r.footer, mark: r.framedMark, firstMark: r.firstFramedMark })))} ${JSON.stringify(nRed)} / ${JSON.stringify(broken.map((r) => ({ top: r.padTop, bottom: r.bottom, mark: r.framedMark })))} ${JSON.stringify(bRed)}`)
+      else out(`  ✓ ξ @${density}:hug 容器頭尾是 DS 的有框按鈕、沒有標頭與 footer → 容器自判頂 ${now[0].padTop} / 底 ${now[0].bottom}、綠;拿掉 framed-control → 頂 ${broken[0].padTop} / 底 ${broken[0].bottom} 紅「應 loose…缺標記」(T4)`)
     }
     for (const density of DENSITIES) {
       const pick = (got) => got.rows.filter((r) => r.declared === 'hug' && r.firstMark === 'unbounded')

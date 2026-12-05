@@ -60,11 +60,14 @@
      另有 "control-row"(有框區塊自己的控件列,DataTable 分頁列;是最後一塊 → tight,不論後面接不接 footer —— 2026-11-29 BL-081 接 footer、2026-12-03 BL-082 整頁尺度)。
      沒有標記 = element(預設)。標記只描述元件的邊緣,不是元件級固定分類(spec「元件角色」:角色由該層判;容器只看最後一個東西的邊緣)。
    · 容器看最後一個佔版面的子孫(略過 sr-only / hidden / script / style / template,最多穿過四層沒有標記、也不是巢狀容器的包層;
-     層數與下面五組選擇器由 scripts/gen-layout-space-edge-selectors.mjs 產生(WRAPPER_DEPTH),CI 以 --check 比對 —— 2026-11-29 BL-037 由兩層提高:
+     層數與下面七組選擇器由 scripts/gen-layout-space-edge-selectors.mjs 產生(WRAPPER_DEPTH),CI 以 --check 比對 —— 2026-11-29 BL-037 由兩層提高:
      Dialog 標頭內含分頁的 TabsContent + 產品的分頁根 + section 就是三層):
      bounded → loose、unbounded → 0、其餘 → fill = bottom(48)/ hug 後面接 footer = bottom(48)/ hug 沒有 footer = 與頂部同值。
-     hug 沒有 footer、最後是看得見框的欄位 / 按鈕 → loose(T4)與沒有標頭、第一個是這種控件 → 頂 loose:容器自判未做(沒有標記認得出
-     「看得見框的控件」),照舊給 tight、由 consumer 覆寫;閘照規則量(2026-11-27;「有框的表格在最前面」那一格原本也是這樣,2026-12-04 BL-082 起容器自判)。
+     hug 沒有 footer、最後是看得見框的欄位 / 按鈕 → loose(T4)與沒有標頭、第一個是這種控件 → 頂 loose:0.1.0-beta.160 起也由容器自判
+     (BL-082 C2 / C3,2026-12-06;下方 bottom- / top-framed-control 兩段)。認控件的標記是 class framed-control,由外框的 cva 自己帶
+     (欄位外框 Field/field-wrapper.tsx fieldDefaultChromeCompounds 的 edit / readonly / disabled、按鈕 Button/button.tsx 的 primary / secondary / tertiary;
+     text / link 沒有框、不帶)—— 控件不是 region(spec ③ 第 2 條),所以不寫在 data-layout-region;有框就有標記,不靠呼叫處記得掛。
+     修前容器照舊給 tight、由 consumer 覆寫(2026-11-27;「有框的表格在最前面」那一格原本也是這樣,2026-12-04 BL-082 C1 起容器自判)。
    · 寫在 @layer base:consumer 的 pt-* / pb-* / !pb-0 一律蓋得過(既有寫法不必改)。上內距 2026-11-27 起也自判(下方「頂部」段:第一個是 unbounded → 0、bounded → loose(2026-12-04 BL-082),其餘 tight)。
    機械:scripts/layout-body-edges-invariant.mjs 掃建置裡全部 story(含點開浮層),從 DOM 判最後一個東西與容器種類、量像素比規則 4;
    標記與 DOM 對不上(標 bounded 卻沒有框、宣告 hug 卻撐滿)也紅。:has() 只在 Chromium 上由閘實測;不支援的瀏覽器退回 element 的值(= 修前的行為)。 */
@@ -201,6 +204,53 @@
     --layout-body-start: var(--layout-space-loose);
   }
   /* @generated-end edge-selectors:top-bounded */
+  /* 看得見框的控件(class framed-control,外框的 cva 自己帶;BL-082 C2 / C3,2026-12-06):貼內容的小容器(hug)那一邊中間沒有標頭 / footer、
+     直接碰到它自己的框的是看得見框的欄位 / 按鈕 → 那一邊 loose(總原則 ③ 第 5 條;user 2026-11-27 T4 甲,出處住 spec 規則 4「2026-11-27 改版」(2))。
+     底:hug 之後同層沒有 SurfaceFooter(後面接 footer = 上面那一條 48);頂:hug、它的父、祖父前面沒有 chrome 標頭(<header> / SurfaceHeader;
+     容器是那一層第一個佔版面的子元素才往上一層看,同閘 layout-body-edges headerOf 的三層)。「加一筆」那一排([data-panel-add-row])不穿過:
+     那一排算一串的一筆(③ 第 3 條)。修前容器照舊給 tight、由 consumer 覆寫。撐滿 / 擋住頁面的容器(fill)不在這兩段(最後是一般元素 = 48)。 */
+  /* @generated-begin edge-selectors:bottom-framed-control —— node scripts/gen-layout-space-edge-selectors.mjs 產生,不要手改 */
+  [data-layout-body="hug"]:not(:has(~ [data-slot="surface-footer"])):has(
+    > .framed-control:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
+    > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > .framed-control:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
+    > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > .framed-control:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
+    > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > .framed-control:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
+    > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > .framed-control:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template))
+  ) {
+    --layout-body-end: var(--layout-space-loose);
+  }
+  /* @generated-end edge-selectors:bottom-framed-control */
+  /* @generated-begin edge-selectors:top-framed-control —— node scripts/gen-layout-space-edge-selectors.mjs 產生,不要手改 */
+  [data-layout-body="hug"]:not(:is(header, [data-slot="surface-header"]) ~ *, :is(header, [data-slot="surface-header"]) ~ * > :nth-child(1 of :not(.sr-only, [hidden], script, style, template)), :is(header, [data-slot="surface-header"]) ~ * > :nth-child(1 of :not(.sr-only, [hidden], script, style, template)) > :nth-child(1 of :not(.sr-only, [hidden], script, style, template))):has(
+    > .framed-control:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > .framed-control:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > .framed-control:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > .framed-control:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])),
+    > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > :nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host])):not([data-layout-body], [data-layout-region], [data-panel-add-row])
+      > .framed-control:nth-child(1 of :not(.sr-only, [hidden], script, style, template, [cmdk-label], [data-dt-overlay-host]))
+  ) {
+    --layout-body-start: var(--layout-space-loose);
+  }
+  /* @generated-end edge-selectors:top-framed-control */
   /* 置中的狀態(2026-11-27,產品 canary 回報 H10;empty.spec.md「垂直定位」有框 → 垂直置中):撐滿的容器(fill)裡只放一個 Empty
      → 在可視高裡垂直置中、上下同值 —— 垂直置中的狀態不套規則 4 的結論留白(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3),
      user 2026-11-14 留言 ②)。容器要真的撐滿可視高才置中得了:DialogBody / SheetBody 的 ScrollArea fillY + 內層 min-h-full。【AI 推導 2026-11-27:既有規則的落地】
