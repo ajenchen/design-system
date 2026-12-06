@@ -6297,7 +6297,8 @@
         "下游 workspace 2026-12-05 也提出「換了上層的播報字眼三種要統一」(tmp/wip-2026-11-25-backup/notes/consumer-feedback/2026-12-05-workspace-160-precheck.md 最後一節「workspace → DS:表格那批」 第 10 項來源,收在最終合回點待辦草稿第 10 項);併入本項,不另開",
         "user 2026-12-06 對話原話:「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」(乙 = 換了上層一律念 movedToParent,不分元件、不分指標或鍵盤;同一層裡之前 / 之後的句子不動)",
         "落地:tree-view.tsx treeDropDestination 改給 { parent }(搬到最外層給 parent: null)、DEFAULT_REORDER_ANNOUNCEMENTS 的 movedInside / movedOut 直接呼叫 DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent(不另寫一份);movedOut 參數加 newParentLabel / topLevel / index / count(I18nLabelCatalog 由 scripts/i18n-label-catalog.mjs --write 重產);tree-view.spec.md「鍵盤重排」、drag-canonical.md「樹狀表格換了上層」同步",
-        "閘:scripts/tree-view-move-menu-invariant.mjs M-inside / M-out 加播報句逐字比對(期望值由故事資料推出);scripts/drag-runtime-contract.mjs C2b 改成「到『Docs』底下」"
+        "閘:scripts/tree-view-move-menu-invariant.mjs M-inside / M-out 加播報句逐字比對(期望值由故事資料推出);scripts/drag-runtime-contract.mjs C2b 改成「到『Docs』底下」",
+        "user 2026-12-06 原話:「可以，en-us 和 drag-announcements 的 BL-250 讀屏文案改成乙」→ en-us.ts 加 movedUnderParent,drag-announcements.movedToParent 與 tree-view movedInside / movedOut 共用(英文同一句);drag-announcements.ts DragOutcome.destination 註解改寫(字串只給看板這類容器,TreeView 改給 { parent })"
       ],
       "doneRef": "0.1.0-beta.160"
     },

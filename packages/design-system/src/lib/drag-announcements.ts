@@ -82,9 +82,9 @@ export interface DragOutcome {
   count?: number
   /**
    * 放到哪裡 —— 換了容器 / 上層才給;同一個容器裡重排不給(不給 = 只念名稱與位置)。**不得填內部 id**。兩種寫法:
-   * - **字串** = 放下到另一個容器時那個容器的可讀名稱(看板的欄名、TreeView 移進的資料夾名;2026-12-03,BL-184 下游回報
-   *   「Moved P9-4 to In progress」)→ 念 `moved`「…到『X』」。容器沒有名字(例:樹的最外層)就不給。
-   * - **`{ parent }`** = 樹狀搬移換了上層(DataTable `onRowMove`,2026-12-04 BL-084)→ 念 `movedToParent`:
+   * - **字串** = 放下到另一個容器時那個容器的可讀名稱(看板的欄名;2026-12-03,BL-184 下游回報
+   *   「Moved P9-4 to In progress」)→ 念 `moved`「…到『X』」。容器沒有名字就不給。
+   * - **`{ parent }`** = 樹狀搬移換了上層(DataTable `onRowMove` 2026-12-04 BL-084;TreeView 指標放下 2026-12-06 BL-250 乙)→ 念 `movedToParent`:
    *   `parent: { name }` = 放到那一列底下(`name` 是產品給的名字,沒有就不給)、`parent: null` = 放到最上層。
    * `position` / `count` 是放下之後那一層(新容器 / 新上層底下)的位置與總數。
    */

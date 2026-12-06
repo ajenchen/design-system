@@ -31,6 +31,11 @@ import type { I18nLabelCatalog } from './i18n-label-catalog'
 /** 插進句子的數字:千分位(研究 158 第 4 節「數字格式」,MUI X `footerRowSelected` 同寫法) */
 const n = (value: number) => value.toLocaleString('en-US')
 
+// 換了上層的放下句:drag-announcements.movedToParent 與 tree-view 的 movedInside / movedOut 共用同一句(2026-12-06 BL-250 乙,
+// user「可以，en-us 和 drag-announcements 的 BL-250 讀屏文案改成乙」;繁中預設同樣共用 DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent)
+const movedUnderParent = ({ kind, name, parent, topLevel, position, count }: { kind: string; name?: string; parent?: string; topLevel: boolean; position?: number; count?: number }) =>
+  `Moved ${kind}${name ? ` ${name}` : ''} ${topLevel ? 'to the top level' : parent ? `under ${parent}` : 'under another row'}${position && count ? `, position ${n(position)} of ${n(count)}` : ''}`
+
 /** DS 全部可換的字的英文(美國)版;鍵與型別 = `I18nLabelCatalog` */
 // code-quality-allow: dead-export — public API surface(consumer 包 `<I18nProvider labels={EN_US_LABELS}>`;DS 內部沒有人 import 它)2026-12-01(BL-128)
 export const EN_US_LABELS = {
@@ -420,8 +425,7 @@ export const EN_US_LABELS = {
     moved: ({ kind, name, destination, position, count }) =>
       `Moved ${kind}${name ? ` ${name}` : ''}${destination ? ` to ${destination}` : ''}${position && count ? `${destination ? ',' : ' to'} position ${n(position)} of ${n(count)}` : ''}`,
     // 樹狀表格換了上層(DragOutcome.destination 的 `{ parent }`,BL-084)
-    movedToParent: ({ kind, name, parent, topLevel, position, count }) =>
-      `Moved ${kind}${name ? ` ${name}` : ''} ${topLevel ? 'to the top level' : parent ? `under ${parent}` : 'under another row'}${position && count ? `, position ${n(position)} of ${n(count)}` : ''}`,
+    movedToParent: movedUnderParent,
     // placement(可排序清單才有)= React Aria en-US insertBefore「Insert before {itemText}」/ insertAfter 的 before / after(BL-171)
     movedOver: ({ name, position, placement }) => {
       const where = placement === 'before' ? 'before' : placement === 'after' ? 'after' : 'over'
@@ -602,9 +606,11 @@ export const EN_US_LABELS = {
     moveUp: 'Move up',
     moved: ({ label, targetLabel, position, index, count }) =>
       `Moved ${label || 'item'} ${position} ${targetLabel || 'item'}, item ${n(index)} of ${n(count)}`,
+    // 換了上層與指標拖曳、DataTable 樹狀搬移同一句(movedUnderParent;2026-12-06 BL-250 乙)
     movedInside: ({ label, folderLabel, index, count }) =>
-      `Moved ${label || 'item'} into ${folderLabel || 'folder'}${index !== undefined && count !== undefined ? `, item ${n(index)} of ${n(count)}` : ''}`,
-    movedOut: ({ label, parentLabel, level }) => `Moved ${label || 'item'} out, after ${parentLabel || 'parent level'}, level ${n(level)}`,
+      movedUnderParent({ kind: 'item', name: label, parent: folderLabel || undefined, topLevel: false, position: index, count }),
+    movedOut: ({ label, newParentLabel, topLevel, index, count }) =>
+      movedUnderParent({ kind: 'item', name: label, parent: newParentLabel || undefined, topLevel, position: index, count }),
     stepProxyCompleted: 'All completed',
     stepProxyError: 'Contains errors',
   },
