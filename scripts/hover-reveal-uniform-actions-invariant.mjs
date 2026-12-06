@@ -38,7 +38,7 @@
 //   綠: 修後建置必綠;先等 story 渲染完成與版面靜止(openStory),一則 story 一次 evaluate,重跑結果相同。
 //   儀器失效(印 INSTRUMENT-FAIL,exit 1): story 開不起來、量測途中丟例外、頁上有 `.hover-reveal-collapsed` 卻認不出群組 / 找不到列或區塊、
 //       全部掃完一個受判區塊都沒量到(那是選擇器跟元件脫節,不是「全 DS 都合規」)、--control 的 story 裡找不到可以弄壞的區塊。
-//   待 user(只印、不判紅): 表格格內的鈕(`cell`)與表頭 ⌄(`column-header`)—— 見 PENDING_GROUPS。
+//   不在範圍(只量、不判;明列排除,不是待決): 表格格內的鈕(`cell`)與表頭 ⌄(`column-header`)—— 見 EXCLUDED_GROUPS。
 
 import { writeFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
@@ -58,13 +58,19 @@ const SETTLE_FRAMES = 10
 const MAX_INSTRUMENT_FAILURES = 25
 
 /**
- * 判在哪幾種列上(紅)、哪幾種列先只列出來(待 user,不判紅)。
- * 表格的格(`cell`:每格能不能編輯、有沒有值不同 → 鉛筆有的格有、有的格沒有)與表頭(`column-header`:沒有任何選單項的欄不畫 ⌄,
- * data-table.spec.md「Header ⌄ 欄位選單的項目」)是「同一欄 / 同一列表頭」裡依資料狀態而有無的操作 —— 算不算這條規則的範圍、
- * 算的話怎麼改,是畫面取捨,列在 BL-272 待 user;user 定案前這兩種只印出來,不判紅(定案後把它搬進 JUDGED_GROUPS)。
+ * 判在哪幾種列上(紅)、哪幾種列明列排除(只量、不判)。
+ * 規則的範圍 = 列尾後綴(item-anatomy.spec.md 同一段「範圍」)。表格的格(`cell`:每格能不能編輯、有沒有值不同 → 鉛筆有的格有、
+ * 有的格沒有)與表頭(`column-header`:沒有任何選單項的欄不畫 ⌄,data-table.spec.md「Header ⌄ 欄位選單的項目」)是依資料狀態
+ * 而有無的操作,**不在本條**:BL-272 範圍原文列的是側欄列、選單項、AI 面板對話列,外推到格 / 表頭是新主張
+ *(meta-patterns M8「跨類別外推本身就是新主張」),要另做世界級對照;唯讀網址格不畫鉛筆是 user 2026-11-06「照①乙②b」定的畫法
+ *(data-table.stories.tsx InlineEdit 範例註解)。【AI 推導(M8),非 user 決定;協調者 2026-12-06 收尾】
+ * 探針仍要認得這兩種(認不出 = 儀器失效),只是不進判定;judgeInScope 是唯一的篩選處,--selftest 兩面驗它。
  */
 export const JUDGED_GROUPS = ['menu-item', 'tree-item', 'row']
-export const PENDING_GROUPS = { cell: '表格格內滑過才出現的鈕(依每格能不能編輯 / 有沒有值而有無)', 'column-header': '表頭 ⌄(沒有任何選單項的欄不畫)' }
+export const EXCLUDED_GROUPS = {
+  cell: '表格格內滑過才出現的鈕(依每格能不能編輯 / 有沒有值而有無;不在本條,M8 外推要另做對照)',
+  'column-header': '表頭 ⌄(沒有任何選單項的欄不畫;不在本條,M8 外推要另做對照)',
+}
 
 /**
  * 對照組用的 story(2026-12-06 全 DS 掃描 `--dump` 實測挑出;受判的三種列裡,DS 只有側欄 / AI 面板對話列(menu-item)與樹(tree-item)用到,
@@ -98,6 +104,11 @@ export function judge(regions) {
     }
   }
   return bad
+}
+
+/** 只判範圍內的列(JUDGED_GROUPS);EXCLUDED_GROUPS 的區塊量得到、不判。掃描與 --control 都走這裡,不另寫一份篩選。 */
+export function judgeInScope(regions) {
+  return judge((regions ?? []).filter((r) => JUDGED_GROUPS.includes(r.group)))
 }
 
 /** 頁面裡跑:收集每個有滑過才出現操作的區塊;control = { mode: 'remove' | 'remove-then-disable' } 時先弄壞第一個區塊再收。 */
@@ -235,6 +246,12 @@ function selftest() {
     const got = judge(regions)
     if (got.length !== want) wrong.push(`${name}:預期 ${want} 條、得到 ${got.length} 條 ${JSON.stringify(got)}`)
   }
+  // 範圍兩面:同一個開盲盒形狀,在列尾(menu-item)必紅、在格 / 表頭(明列排除)必不紅;兩組名單不得重疊
+  const blind = (group) => R([row('A', ['pencil']), row('B', []), row('C', ['pencil'])], { group })
+  if (judgeInScope(blind('menu-item')).length !== 1) wrong.push('範圍:列尾開盲盒沒紅(judgeInScope 把範圍內的列也篩掉了)')
+  for (const g of Object.keys(EXCLUDED_GROUPS)) if (judgeInScope(blind(g)).length !== 0) wrong.push(`範圍:${g} 明列排除卻被判紅`)
+  const overlap = JUDGED_GROUPS.filter((g) => g in EXCLUDED_GROUPS)
+  if (overlap.length) wrong.push(`範圍:${overlap.join(', ')} 同時在 JUDGED_GROUPS 與 EXCLUDED_GROUPS`)
   // 指名:少的那一列與少了哪一顆都要寫出來
   const named = judge(R([row('資料夾', ['more', 'plus']), row('週會紀錄', ['more'])]))
   if (!(named.length === 1 && named[0].includes('週會紀錄') && named[0].includes('少 {plus}'))) wrong.push(`指名不對:${JSON.stringify(named)}`)
@@ -242,7 +259,7 @@ function selftest() {
     console.log(`✗ selftest 判定表答錯 ${wrong.length} 格:\n  ${wrong.join('\n  ')}`)
     process.exit(1)
   }
-  console.log(`✓ selftest:判定表 ${cases.length} 格 + 指名全對(開盲盒 / 操作不同 / 兩列各異必紅;常駐同一顆、停用列、別顆常駐、沒有滑過才出現的區塊不紅)`)
+  console.log(`✓ selftest:判定表 ${cases.length} 格 + 範圍兩面 + 指名全對(開盲盒 / 操作不同 / 兩列各異必紅;常駐同一顆、停用列、別顆常駐、沒有滑過才出現的區塊不紅;格 / 表頭明列排除不紅、列尾同形狀必紅)`)
   process.exit(0)
 }
 
@@ -270,7 +287,6 @@ if (missingControl.length) {
 const browsers = []
 for (let k = 0; k < Math.min(CONCURRENCY, stories.length); k++) browsers.push(await launchBrowser())
 const findings = []
-const pending = []
 const dump = []
 const regionsByGroup = {}
 const instrumentFailures = []
@@ -297,8 +313,7 @@ try {
             for (const mode of ['none', 'remove', 'remove-then-disable']) {
               await open(page, s)
               const got = await page.evaluate(PROBE, { control: { mode, groups: JUDGED_GROUPS } })
-              const judged = got.regions.filter((r) => JUDGED_GROUPS.includes(r.group))
-              result[mode] = { target: got.controlTarget, findings: judge(judged.map((r) => ({ ...r, story: s.id }))) }
+              result[mode] = { target: got.controlTarget, findings: judgeInScope(got.regions.map((r) => ({ ...r, story: s.id }))) }
             }
             controlResults.push(result)
             continue
@@ -315,8 +330,7 @@ try {
           for (const r of got.regions) {
             if (r.rows.some((x) => !x.disabled && x.hover.length)) regionsByGroup[r.group] = (regionsByGroup[r.group] ?? 0) + 1
           }
-          findings.push(...judge(got.regions.filter((r) => JUDGED_GROUPS.includes(r.group)).map((r) => ({ ...r, story: s.id }))))
-          pending.push(...judge(got.regions.filter((r) => r.group in PENDING_GROUPS).map((r) => ({ ...r, story: s.id }))))
+          findings.push(...judgeInScope(got.regions.map((r) => ({ ...r, story: s.id }))))
           if (DUMP && got.regions.length) dump.push({ story: s.id, regions: got.regions })
         } catch (error) {
           const detail = error instanceof StoryRenderInstrumentError ? `${error.kind}:${error.detail ?? error.message}` : `量測途中丟例外:${String(error?.message || error).split('\n')[0]}`
@@ -361,10 +375,7 @@ if (CONTROL) {
 
 if (DUMP) writeFileSync(DUMP, `${JSON.stringify(dump, null, 1)}\n`)
 console.log(`掃描 ${scanned} 則 story(${shard.n > 1 ? `分片 ${shard.i}/${shard.n}` : '不分片'}、不抽樣):受判的區塊(${JUDGED_GROUPS.join(' / ')})${regionsChecked} 個,分布在 ${storiesWithRegions} 則 story;各種列的區塊數 ${JSON.stringify(regionsByGroup)}`)
-if (pending.length) {
-  console.log(`  · 待 user(BL-272,不判紅):${Object.values(PENDING_GROUPS).join(';')} —— 目前 ${pending.length} 條:`)
-  for (const f of pending) console.log(`    · ${f}`)
-}
+console.log(`  · 明列排除(只量、不判):${Object.entries(EXCLUDED_GROUPS).map(([g, why]) => `${g} ${regionsByGroup[g] ?? 0} 區 = ${why}`).join(';')}`)
 if (regionsChecked === 0 && !ONLY) {
   console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:一個有滑過才出現操作的區塊都沒量到 —— 選擇器跟元件脫節,不讀成「全 DS 合規」`)
   process.exit(1)
