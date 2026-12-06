@@ -1084,7 +1084,7 @@ function toolOperations(records, hookInput, target) {
   return operations.join('\n')
 }
 
-// ── BL-274(3)(1)(2026-12-06):同意的判定單位是「句子」,不是整則訊息 ─────────────────────────────────────
+// ── BL-274(3)(1)(2026-12-06):同意句以「句子」找(點名 + 直答),但整則訊息仍要無否定 / 條件 / 猶豫 ──────────────
 // 原本 (a) 同意句要同時有介面字與決定動詞(「可以，en-us 和 drag-announcements 的 BL-250 照乙一起改」兩者皆無 → 不算);
 // (b) 猶豫 / 建議字眼對整則訊息判,另一句裡出現「建議」整則就不算同意。改成:
 //   - 句子 = 句號 / 問號 / 驚嘆號 / 分號 / 換行切開(逗號不切:「可以，照乙一起改」是同一句);
@@ -1096,7 +1096,8 @@ function toolOperations(records, hookInput, target) {
 //     另一句的問句只豁免「A 不 A」問法本身(「CI 要不要重跑?」);另一句是**介面相關的問句** → 還有子題沒定,不算同意;
 //   - 同一對象的否定 / 討論照舊優先。
 // 放得窄、判不出就擋(fail closed;BL-274 規格核對 M2,2026-12-06):上面任何一條命中,這一路就不給同意;
-// 被這一路擋下的訊息仍可走原本「介面字 + 決定動詞」那一路(判法與改前相同)。
+// 被這一路擋下的訊息仍可走原本「介面字 + 決定動詞」那一路(判法與改前相同,唯一放寬:另一句的「建議 / 提議」不使它失效,
+// 見 targetDecision 的 clauseCannotAuthorizeProduct)。
 function messageSentences(value) {
   return normalizedUnicodeText(value)
     .replaceAll(/([。.!?;]+)(?=\s|$|[^\d.])/gu, '$1\n')
@@ -3063,8 +3064,11 @@ function directoryChange(segment, home) {
 // write_text / shutil / os.rename …),目的地能靜態算出(字串字面值、指向字面值的變數、path.join / Path / `/` 組合、
 // argv = 指令列的每個參數)就只算那些目的地。讀不懂的回 null → 呼叫端照修前逐字掃:載入非內建模組、eval / exec / Function、
 // chdir、寫檔函式被改名或當值傳遞、以計算出的名稱呼叫、vars / __builtins__ / sys.modules、subprocess 跑的不是唯讀指令、
-// 目的地是迴圈變數 / 函式參數 / 解構 …(規格核對 M1(e) 補齊)。已知限制:「逐字掃」只抓得到字面出現的受管路徑,
-// 腳本自己組出路徑又用了這裡沒列到的寫法時,修前修後都抓不到(與改前相同,不是本次放寬)。
+// 目的地是迴圈變數 / 函式參數 / 解構 …(規格核對 M1(e) 補齊)。
+// 已知限制(照實):(1) 腳本在執行時才組出路徑(不是字面值)→ 修前的逐字掃也抓不到,與改前相同;(2) 模組是白名單
+//(JS_BUILTIN_MODULE / PYTHON_STDLIB_MODULE),白名單內的寫檔呼叫靠清單辨認 —— 清單外、又帶字面受管路徑的寫法,修前逐字掃
+// 抓得到、修後漏,這是本次放寬的殘餘風險;已知的(argparse.FileType、process.report、tempfile)已收回,其餘只剩改 metadata /
+// 建目錄(mkdir / chmod / utime)或要先經過已辨認的 open 拿 fd 的呼叫。
 const HEREDOC_SCRIPT_MARK = /^__HEREDOC_SCRIPT_(\d+)__$/u
 const NODE_SAFE_OPTION = /^--(?:input-type=(?:module|commonjs)|no-warnings|no-deprecation|trace-warnings|enable-source-maps|stack-trace-limit=\d+|max-old-space-size=\d+)$/u
 const PYTHON_SAFE_OPTION = /^-[uBIEsSOq]+$/u
@@ -3174,7 +3178,7 @@ const JS_BUILTIN_MODULE = /^(?:node:)?(?:fs|fs\/promises|path|os|crypto|url|util
 const PYTHON_STDLIB_MODULE = new Set([
   'json', 'os', 'sys', 're', 'pathlib', 'shutil', 'subprocess', 'collections', 'itertools', 'functools', 'datetime',
   'textwrap', 'hashlib', 'glob', 'io', 'typing', 'difflib', 'unicodedata', 'math', 'string', 'copy', 'csv', 'fnmatch',
-  'time', 'uuid', 'base64', 'dataclasses', 'enum', 'pprint', 'argparse', 'tempfile', 'random', 'statistics', 'operator',
+  'time', 'uuid', 'base64', 'dataclasses', 'enum', 'pprint', 'argparse', 'random', 'statistics', 'operator',
   'html', 'codecs',
 ])
 // 寫檔函式只能以「呼叫」出現;改名 / 當值傳遞(`{ writeFileSync: w }`、`const f = fs.writeFileSync`)就追不到 → 讀不懂
@@ -3417,8 +3421,9 @@ function scriptWriteTargets({ language, script, args }) {
     if (modules.some((module) => !JS_BUILTIN_MODULE.test(codeStringLiteral(module) ?? ''))) return null
     if (/\beval\s*\(|\bnew\s+Function\b|\bprocess\.chdir\b|\bvm\.|\bfs(?:\.promises)?\s*\[|\bglobalThis\b|\bprocess\.binding\b|\bcreateRequire\b|\bmodule\.require\b|\brequire\b(?!\s*\()/u.test(bare)) return null
     // BL-274 規格核對 M1(e):分析器沒列的寫法一律讀不懂(fail closed)—— Function / constructor / Reflect / Proxy、
-    // getBuiltinModule、WriteStream / Writable 建構、以計算出的名稱呼叫(`x['…'](…)`)、with、字串當程式的計時器。
-    if (/\bFunction\b|\bconstructor\b|\bReflect\b|\bProxy\b|\bgetBuiltinModule\b|\bmainModule\b|\b_linkedBinding\b|\bdlopen\b|\bWriteStream\b|\bWritable\b|\bFileHandle\b|\bWorker\b|\]\s*\(|\bwith\s*\(|\b(?:setTimeout|setInterval|setImmediate)\s*\(\s*["'`]/u.test(bare)) return null
+    // getBuiltinModule、WriteStream / Writable 建構、以計算出的名稱呼叫(`x['…'](…)`)、with、字串當程式的計時器、
+    // process.report / writeHeapSnapshot(帶檔名就寫檔)。
+    if (/\bFunction\b|\bconstructor\b|\bReflect\b|\bProxy\b|\bgetBuiltinModule\b|\bmainModule\b|\b_linkedBinding\b|\bdlopen\b|\bWriteStream\b|\bWritable\b|\bFileHandle\b|\bWorker\b|\]\s*\(|\bwith\s*\(|\b(?:setTimeout|setInterval|setImmediate)\s*\(\s*["'`]|\bprocess\s*\.\s*report\b|\bwriteHeapSnapshot\b/u.test(bare)) return null
     // 寫檔函式只能以「呼叫」出現(不改名的解構匯入除外)
     const withoutPlainImports = bare
       .replaceAll(/\b(?:const|let|var)\s*\{[^}:]*\}\s*=\s*(?:require\s*\([^)]*\)|await\s+import\s*\([^)]*\))/gu, ' ')
@@ -3469,8 +3474,9 @@ function scriptWriteTargets({ language, script, args }) {
   }
   if (/(?<![.\w])(?:exec|eval|compile|__import__)\s*\(|\bos\.(?:chdir|open|fdopen|popen|exec\w*|spawn\w*|fork|posix_spawn\w*)\b|\bimportlib\b|\bbuiltins\b|\bgetattr\s*\(|\bglobals\s*\(|\blocals\s*\(/u.test(bare)) return null
   // BL-274 規格核對 M1(e):vars / setattr / sys.modules / 雙底線屬性(__builtins__ …,__name__ / __file__ 除外)/
-  // methodcaller、以計算出的名稱呼叫(`d['…'](…)`)、io 的檔案物件、shutil / Path 沒列進下面的寫法 → 讀不懂(fail closed)
-  if (/\bvars\s*\(|\b(?:set|del)attr\s*\(|\bsys\s*\.\s*modules\b|\b__(?!name__|file__)\w+__|\b(?:methodcaller|attrgetter)\b|\]\s*\(|\bio\s*\.\s*(?!StringIO\b|BytesIO\b)\w+|\bshutil\s*\.\s*(?!copy\b|copy2\b|copyfile\b|copytree\b|move\b|rmtree\b|copyfileobj\b|which\b)\w+/u.test(bare)) return null
+  // methodcaller、argparse.FileType、以計算出的名稱呼叫(`d['…'](…)`)、io 的檔案物件、shutil / Path 沒列進下面的寫法 → 讀不懂
+  //(fail closed)。tempfile 不在模組白名單(dir= 可在受管目錄建新檔)。
+  if (/\bvars\s*\(|\b(?:set|del)attr\s*\(|\bsys\s*\.\s*modules\b|\b__(?!name__|file__)\w+__|\b(?:methodcaller|attrgetter|FileType)\b|\]\s*\(|\bio\s*\.\s*(?!StringIO\b|BytesIO\b)\w+|\bshutil\s*\.\s*(?!copy\b|copy2\b|copyfile\b|copytree\b|move\b|rmtree\b|copyfileobj\b|which\b)\w+/u.test(bare)) return null
   if (/\b(?:open|write_text|write_bytes)\b(?!\s*\()/u.test(bare)) return null
   const usesPath = /\bPath\b|\bpathlib\b/u.test(bare)
   if (usesPath && /\.(?:copy|copy_into|move|move_into|link_to)\s*\(/u.test(bare)) return null
