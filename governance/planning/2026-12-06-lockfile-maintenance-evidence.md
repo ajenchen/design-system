@@ -4,7 +4,7 @@
 本檔是 `scripts/check-lockfile-lag.mjs` 檔頭「落後時的鎖檔維護」第一次照做的證據,也是那四步為什麼這樣寫的出處。
 
 ## 為什麼要定期維護、為什麼是唯讀排程
-DS 的瀏覽器閘照鎖檔裝依賴,消費端照 `packages/design-system/package.json` 的 `^` 範圍裝到更新版(BL-214 錨例:@radix-ui/react-popover 鎖 1.1.15、workspace 拿到 1.3.1)。範圍內最新 lane(`scripts/ds-range-latest-root.mjs`)只涵蓋不用 storybook 的閘。MUI 每月跑一次 renovate lockFileMaintenance(BL-233 evidence 的一手引文)。本 repo 不得有會開 PR / 推分支的排程(AGENTS.md「# Git / release canonical」:1 chat = 1 branch + 1 PR、禁 direct push main),所以機制是唯讀紅燈:`packaging-canary.yml` 的 `lockfile-lag` job 每週一查,DS dependencies 有範圍內較新版、且比鎖檔新的最早一版已發布超過 30 天就紅(每月一次的節奏;剛發布的新版不催);紅了由下一個發版 PR 做維護。PR 的 CI 只跑配對 meta-test(不連網)。
+DS 的瀏覽器閘照鎖檔裝依賴,消費端照 `packages/design-system/package.json` 的 `^` 範圍裝到更新版(BL-214 錨例:@radix-ui/react-popover 鎖 1.1.15、workspace 拿到 1.3.1)。範圍內最新 lane(`scripts/ds-range-latest-root.mjs`)只涵蓋不用 storybook 的閘。MUI 每月跑一次 renovate lockFileMaintenance(BL-233 evidence 的一手引文)。本 repo 不得有會開 PR / 推分支的排程(AGENTS.md「# Git / release canonical」:1 chat = 1 branch + 1 PR、禁 direct push main),所以機制是唯讀紅燈:`packaging-canary.yml` 的 `lockfile-lag` job 每週一查,DS dependencies 有範圍內較新版、且比鎖檔新的最早一版已發布超過 30 天就紅(每月一次的節奏;剛發布的新版不催);紅了由下一個發版 PR 做維護。紅燈的觀眾是既有的 `release:status` / `release:auto` 排程監看(`scripts/release-orchestrator.mjs` `listScheduledWorkflows` 從 workflow 檔機械列出每一支排程、`scheduledMonitorsForReport` 印最新結論並列出沒綠的 job),每次發版都會印,不靠人記得去看。不採「發版前硬擋」:排程監看依 canonical 一律只講不擋,鎖檔落後不是 release blocker。PR 的 CI 只跑配對 meta-test(不連網)。
 
 ## 這次做了什麼(治理版 npm 11.19.0,本機)
 1. `npm update --package-lock-only` 先試:鎖檔裡 npm 內建子套件 143 筆整批消失(只改鎖檔時 npm 不開 npm 自己的封存),弱點稽核的形狀會跟著變 → 不用。改跑不加 `--package-lock-only` 的 `npm update --ignore-scripts`:143 筆留著(npm 內建 tar 仍記 7.5.19)。

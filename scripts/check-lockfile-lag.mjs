@@ -11,6 +11,8 @@
  * 消費端 1.3.1);範圍內最新 lane(scripts/ds-range-latest-root.mjs)只涵蓋不用 storybook 的閘。鎖檔要定期往前推(MUI renovate
  * lockFileMaintenance 每月一次),但本 repo 不得有會開 PR / 推分支的排程(AGENTS.md「# Git / release canonical」:1 chat = 1 branch + 1 PR、
  * 禁 direct push main)。所以這支只讀、只紅:排程紅了,由下一個發版 PR 做鎖檔維護。寬限 30 天 = 每月一次的節奏,也避開剛發布的新版。
+ * 紅燈的觀眾不靠人記得:`release:status` / `release:auto` 每次都從 .github/workflows 機械列出所有排程監看並印最新結論、沒綠的逐一列出
+ * 擋在哪個 job(scripts/release-orchestrator.mjs listScheduledWorkflows / scheduledMonitorsForReport),發版流程本身就會看到這個 job 紅。
  * 只看 dependencies:peerDependencies(react / react-dom / tailwindcss)的版本由消費端自己決定,DS 根目錄刻意釘測試用的版本,
  * 消費端拿到的新版由範圍內最新 lane 量;精確釘版(例 typescript 5.9.3)範圍內只有那一版,不會落後。
  *
