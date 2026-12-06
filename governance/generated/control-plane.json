@@ -85,12 +85,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:1426d71203e9b8b864d8e426be89afe5d0e231edc8d6ac784e55ccfcdd66ef07",
+      "hash": "sha256:a6638d33f1a64e3017f49e51337549a309613315179d58171bb8612471e40532",
       "id": "canonical-hook-approval-evidence-helper",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-      "size": 129762,
+      "size": 195506,
       "type": "file"
     },
     {
@@ -142,7 +142,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 223,
-      "hash": "sha256:55e2521ea5be51ea13ee73b5fdfd19d9e7491bff734c53f25b2d9a934985e3b8",
+      "hash": "sha256:2824c99e0165b1955a1fbfdc2c865e7d87c2a281b6c284e574e950eeaac3284f",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1739,7 +1739,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 59,
-      "hash": "sha256:7ca91a5b50cacb2d2248a7f23d7b5d5b09d892be35c82e2bb4df0cf9cad1ecb1",
+      "hash": "sha256:3be8c75dbec086379db52946c5cdac850ccd8a23eb6f57cc755f8f543e825cb7",
       "id": "governance-control-plane-schemas",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1825,7 +1825,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:87a906c1c07b5df09eda7d87824832b2fbe0c639828c69ad427e2bed8fe00605",
+      "hash": "sha256:f8ef628d369aed890cc3d9b8661b92393b38a6dd49666fdcda68e953eba4ce7c",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1888,7 +1888,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b1dc134cfe035aa8e20d1d34ffea0f493fdfa4ba25f9cdbc39d5175df7eda360",
+      "hash": "sha256:f09c10b469a83f419032a58679f4f6f130b77ee27d00a90698042a089c0e1354",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2577,7 +2577,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9863d956b941558411d2ea5d48de86521c71cacaaa1395a9969b7d78ac2a9a8c",
+      "hash": "sha256:84c86ebaf8ab082c6b5e29b6f71537a7ec8f709e9c81efafc9beffadc2e1f5ad",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2649,12 +2649,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d27415b931ab5a6e9772a12606eee9658c1ef4a7416ec1ca90c8a37137606178",
+      "hash": "sha256:8da35ec9553795904332c21f38b69d04022bd5de2d7ca785deeb868ce8ce2d7a",
       "id": "provider-hook-runner",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/run-provider-hook.mjs",
-      "size": 143981,
+      "size": 144643,
       "type": "file"
     },
     {
@@ -3085,7 +3085,7 @@
         "scripts/generated/"
       ],
       "files": 908,
-      "hash": "sha256:548170d85971fc6353ba00086496562b0fd40a57454ad3c8c5c402f39573c174",
+      "hash": "sha256:7c99a6e9f3964c41956561c4677a2a784dc56004ac03b5113278cac2c2f97567",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3166,30 +3166,30 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ab51907026d7ef44738cf1ae51290530a88e443087ac1bc1113429e84b3eaddf",
+      "hash": "sha256:cacccb2c220f2da2922c517e298546bc0aa82f727a26a563f60c475f8dc99523",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/release-orchestrator.mjs",
-      "size": 214897,
+      "size": 226166,
       "type": "file"
     },
     {
-      "hash": "sha256:61a016e096a09da197851a383046d229ffceb725020ff36d6e55e0f638d3338e",
+      "hash": "sha256:51abaaf3b67fb0686f8ef42ab6749b34254c35d5ce38eb71750f1de37fb1c337",
       "id": "standard-release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/release-workflow.json",
-      "size": 9259,
+      "size": 9322,
       "type": "file"
     },
     {
-      "hash": "sha256:f68369c569b1963468b8c068732f06108cfcad8b86111f56c5c6b43d69e23063",
+      "hash": "sha256:006ba68c749684532a0476064eac961702f52883e410ac019a6136635a56d7ac",
       "id": "standard-release-workflow-schema",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/schemas/release-workflow.schema.json",
-      "size": 20282,
+      "size": 20624,
       "type": "file"
     },
     {
