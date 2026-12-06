@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:ce7a0abdc4b84c25c1ac46330c591109de07c9190cccedf2fdc44041374e3541",
+      "hash": "sha256:941aa755a60f1b8948ac3681a8ee48194be22f6c647c320886483b443e3c0535",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1750,7 +1750,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 53,
-      "hash": "sha256:26392b1392a337816ec0662327a111e14ccf5d9541b34a594829128635c4e68b",
+      "hash": "sha256:24d115b185dd766b6ba3477cae83fe2098b1f820a15ae1cd97196226083fa900",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3085,7 +3085,7 @@
         "scripts/generated/"
       ],
       "files": 908,
-      "hash": "sha256:548170d85971fc6353ba00086496562b0fd40a57454ad3c8c5c402f39573c174",
+      "hash": "sha256:59e2ca392e860ed5b5af0bff79c4492e8aad18172308227faf6bbd31407b61d3",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3166,12 +3166,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ab51907026d7ef44738cf1ae51290530a88e443087ac1bc1113429e84b3eaddf",
+      "hash": "sha256:b3a8971792019ca22aa46c1bd829ffa4b83eb403e0045b2b06905b95021fcab1",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/release-orchestrator.mjs",
-      "size": 214897,
+      "size": 233084,
       "type": "file"
     },
     {
@@ -3193,12 +3193,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d845a2ca357247186b656d731f61f88981e294520b39b35ac82f4b1177bc6b96",
+      "hash": "sha256:46af267b92c294c77b4588c5186f44fd80a880e8640688ff862f59122147d63b",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 182569,
+      "size": 209223,
       "type": "file"
     },
     {

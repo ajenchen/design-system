@@ -3658,6 +3658,8 @@ jobs:
     # 跑 setup:all 與一個依賴檢查對照組;平行跑不拉長整體 wall-clock,網路失敗也不跟靜態閘的紅混在一起。
     # 2026-12-06(BL-197)同一步再跑發布前的下游「升級」實證(--upgrade-dry-run):npm 上的上一版專案升到本 commit 打包的候選。
     # 放同一個 job:共用打包與測試 CA;這個 job 實測 2.3–3.3 分(run 47537436424 / 47528992749 / 47514808291),離上限 25 分很遠。
+    # 2026-12-06(BL-275)打包模式再多一輪「要 token 的鏡像」(另一個全新專案,設定檔 auth 指名環境變數;token 由腳本每次隨機產生、
+    # 只進子行程環境與假鏡像暫存資料夾裡的 config.json,不進專案檔、不進輸出,這裡不需要 secret)與三個認證對照組(h1–h3)。綠面那一段 CI 實測約 65 秒(run 47612195089),多一輪仍遠低於上限。
     # job 名稱不改:release-self-audit.mjs FRESH_CONSUMER_CHECK_NAME 逐字讀這個 check run。
     name: Verify fresh consumer(packed release → mirror install → setup:all → build)
     runs-on: ubuntu-24.04

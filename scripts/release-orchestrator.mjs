@@ -799,17 +799,100 @@ function shimDone(response, { allowFailure, label, mapText = null }) {
   }
   return { ok: true, stdout: mapText === null ? response.text : mapText, stderr: '' }
 }
-function shimMapPull(p, detail = null) {
-  return {
-    number: p.number,
-    state: p.merged_at || detail?.merged ? 'MERGED' : `${p.state || ''}`.toUpperCase(),
-    mergeStateStatus: `${detail?.mergeable_state || p.mergeable_state || ''}`.toUpperCase(),
-    mergeable: (detail?.mergeable ?? p.mergeable) === true ? 'MERGEABLE'
-      : (detail?.mergeable ?? p.mergeable) === false ? 'CONFLICTING' : 'UNKNOWN',
-    headRefOid: p.head?.sha, baseRefOid: p.base?.sha, url: p.html_url,
-    title: p.title, body: p.body, headRefName: p.head?.ref, baseRefName: p.base?.ref,
-    mergeCommit: p.merge_commit_sha ? { oid: p.merge_commit_sha } : null,
+/**
+ * gh-shim 每種 `--json` 形狀的欄位對照:gh 的欄位名 → 從 GitHub REST 回應取值(BL-281 (b),2026-12-06)。
+ *
+ * shim 與真 gh 是**兩份平行實作**。真 gh 的 `--json a,b,c` 只回那幾欄;shim 以前回一組寫死的欄位,呼叫端要的欄位
+ * shim 沒對應時讀到 undefined、零報錯。0.1.0-beta.160 實例:`run list` 少 displayTitle / headBranch →
+ * selectPublishedConsumerRun 永遠 null → 發布後檢查 run 47616202208 早已 success,readback 仍空等 45 分逾時。
+ * 單元測試餵的是真 gh 的完整欄位,所以一直綠。
+ *
+ * 現在:呼叫端要了表上沒有的欄位 → 丟錯(程式寫錯,不是 allowFailure 會吞掉的讀取失敗);回傳只含要的那幾欄(與真 gh 同形)。
+ * 契約測試(infra/governance/test/release-workflow.test.mjs「gh-shim 契約」)從原始碼列出每個 --json 呼叫點,
+ * 以 REST 形狀的假回應逐欄驗 shim 真的回得出來;拿掉任一欄就紅。REST 欄位名 2026-12-06 以本 repo 實際回應核對過。
+ * 取值函式收的參數:run list / pr checks / release view = 那一筆 REST 物件;pr view / pr list = { pull, detail }
+ *(detail = /pulls/<n> 的完整回應,只有 pr view 有;list 的列沒有 mergeable)。
+ */
+const pullState = ({ pull, detail }) => (pull.merged_at || detail?.merged ? 'MERGED' : `${pull.state || ''}`.toUpperCase())
+const pullMergeable = ({ pull, detail }) => {
+  const value = detail?.mergeable ?? pull.mergeable
+  return value === true ? 'MERGEABLE' : value === false ? 'CONFLICTING' : 'UNKNOWN'
+}
+const GH_SHIM_PULL_FIELDS = Object.freeze({
+  number: ({ pull }) => pull.number,
+  state: pullState,
+  mergeStateStatus: ({ pull, detail }) => `${detail?.mergeable_state || pull.mergeable_state || ''}`.toUpperCase(),
+  mergeable: pullMergeable,
+  headRefOid: ({ pull }) => pull.head?.sha,
+  baseRefOid: ({ pull }) => pull.base?.sha,
+  url: ({ pull }) => pull.html_url,
+  title: ({ pull }) => pull.title,
+  body: ({ pull }) => pull.body,
+  headRefName: ({ pull }) => pull.head?.ref,
+  baseRefName: ({ pull }) => pull.base?.ref,
+  mergeCommit: ({ pull }) => (pull.merge_commit_sha ? { oid: pull.merge_commit_sha } : null),
+  isDraft: ({ pull }) => pull.draft === true,
+  createdAt: ({ pull }) => pull.created_at,
+  mergedAt: ({ pull }) => pull.merged_at,
+  closedAt: ({ pull }) => pull.closed_at,
+})
+export const GH_SHIM_JSON_FIELDS = Object.freeze({
+  'run list': Object.freeze({
+    attempt: (run) => run.run_attempt,
+    conclusion: (run) => run.conclusion,
+    createdAt: (run) => run.created_at,
+    databaseId: (run) => run.id,
+    displayTitle: (run) => run.display_title,
+    event: (run) => run.event,
+    headBranch: (run) => run.head_branch,
+    headSha: (run) => run.head_sha,
+    name: (run) => run.name,
+    number: (run) => run.run_number,
+    startedAt: (run) => run.run_started_at,
+    status: (run) => run.status,
+    updatedAt: (run) => run.updated_at,
+    url: (run) => run.html_url,
+    workflowDatabaseId: (run) => run.workflow_id,
+    workflowName: (run) => run.name,
+  }),
+  'pr view': GH_SHIM_PULL_FIELDS,
+  'pr list': GH_SHIM_PULL_FIELDS,
+  'release view': Object.freeze({
+    createdAt: (release) => release.created_at,
+    databaseId: (release) => release.id,
+    isDraft: (release) => release.draft,
+    isImmutable: (release) => Boolean(release.immutable),
+    isPrerelease: (release) => release.prerelease,
+    name: (release) => release.name,
+    publishedAt: (release) => release.published_at,
+    tagName: (release) => release.tag_name,
+    targetCommitish: (release) => release.target_commitish,
+    url: (release) => release.html_url,
+  }),
+  // shimRowFromStatus 已經是 gh 的欄位名;這張表只負責「要的欄位必須存在」。
+  'pr checks': Object.freeze({
+    bucket: (row) => row.bucket,
+    name: (row) => row.name,
+    state: (row) => row.state,
+    workflow: (row) => row.workflow,
+  }),
+})
+
+/**
+ * 依 `--json` 要的欄位做投影器。沒有 `--json` = 表上全部欄位(呼叫端都有帶;保留給除錯)。
+ * 要了表上沒有的欄位 → 丟錯指名哪一欄、哪一種形狀;值是 undefined 的一律寫成 null(鍵一定在,與真 gh 同:要的欄位一定出現)。
+ */
+export function ghShimJsonProjector(args, shape, { label = `gh-shim ${shape}`, jsonFields = GH_SHIM_JSON_FIELDS } = {}) {
+  const table = jsonFields[shape]
+  if (!table) throw new Error(`${label}: gh-shim 沒有「${shape}」這種形狀的欄位對照`)
+  const requested = flagValue(args, '--json')
+  const fields = requested ? requested.split(',').map(field => field.trim()).filter(Boolean) : Object.keys(table)
+  const missing = fields.filter(field => !Object.hasOwn(table, field))
+  if (missing.length) {
+    throw new Error(`${label}: --json 要的 ${missing.join(', ')} 在 gh-shim「${shape}」沒有對應 —— shim 與真 gh 是兩份平行實作,` +
+      `缺欄位會讓呼叫端靜默讀到 undefined(BL-281;0.1.0-beta.160 readback 空等 45 分)。在 GH_SHIM_JSON_FIELDS 補上這一欄。`)
   }
+  return source => Object.fromEntries(fields.map(field => [field, table[field](source) ?? null]))
 }
 function shimRowFromStatus(status, conclusionRaw, name, workflow) {
   const done = status === 'completed'
@@ -820,8 +903,8 @@ function shimRowFromStatus(status, conclusionRaw, name, workflow) {
     : conclusion === 'cancelled' ? 'cancel' : 'fail'
   return { bucket, name, state: done ? conclusion : 'pending', workflow }
 }
-function shimCheckRows(repository, headSha) {
-  const response = curlGitHub('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100`)
+function shimCheckRows(repository, headSha, transport = curlGitHub) {
+  const response = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100`)
   if (response.ok) {
     const runs = JSON.parse(response.text).check_runs || []
     return runs.map(item => shimRowFromStatus(item.status, item.conclusion, item.name, item.app?.name || ''))
@@ -830,12 +913,14 @@ function shimCheckRows(repository, headSha) {
   // 但 Actions 讀取權可用 — required check(如 WM 的「Verify consumer」)本就是 Actions job,
   // 由 runs?head_sha → jobs 推導同一份列表,語意等價。
   if (response.code !== 403) return null
-  const runsResponse = curlGitHub('GET', `repos/${repository}/actions/runs?head_sha=${headSha}&per_page=20`)
+  const runsResponse = transport('GET', `repos/${repository}/actions/runs?head_sha=${headSha}&per_page=20`)
   if (!runsResponse.ok) return null
   const rows = []
   for (const run of JSON.parse(runsResponse.text).workflow_runs || []) {
-    const jobsResponse = curlGitHub('GET', `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
-    if (!jobsResponse.ok) continue
+    const jobsResponse = transport('GET', `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+    // BL-281 同族(2026-12-06):以前讀不到某一輪的 jobs 就 `continue` —— 那一輪的 check 從清單消失,
+    // 「剩下的都綠」就被讀成全綠(讀不到 ≠ 沒有)。整份讀不齊 = 讀不到,交給呼叫端 fail closed。
+    if (!jobsResponse.ok) return null
     for (const job of JSON.parse(jobsResponse.text).jobs || []) {
       rows.push(shimRowFromStatus(job.status, job.conclusion, job.name, run.name || ''))
     }
@@ -846,7 +931,11 @@ function flagValue(args, flag) {
   const index = args.indexOf(flag)
   return index >= 0 ? args[index + 1] : null
 }
-function ghShim(args, { allowFailure = false, input = null } = {}) {
+/**
+ * gh → GitHub REST 的翻譯層(只涵蓋 orchestrator 用到的形狀;其餘回 null 交給真 gh)。
+ * `transport` / `jsonFields` 只給測試注入(假 GitHub 回應、拿掉欄位的對照組);正式路徑一律 curlGitHub + GH_SHIM_JSON_FIELDS。
+ */
+export function ghShim(args, { allowFailure = false, input = null, transport = curlGitHub, jsonFields = GH_SHIM_JSON_FIELDS } = {}) {
   const label = `gh-shim ${args.join(' ')}`.slice(0, 120)
   if (args[0] === 'api') {
     let method = 'GET'; const headers = []; const fields = {}; let endpoint = null; let useStdin = false
@@ -862,35 +951,30 @@ function ghShim(args, { allowFailure = false, input = null } = {}) {
     const hasFields = Object.keys(fields).length > 0
     const body = useStdin ? (input ?? '') : hasFields ? JSON.stringify(fields) : null
     if (body !== null && method === 'GET') method = 'POST'
-    const response = curlGitHub(method, endpoint, { headers, body })
+    const response = transport(method, endpoint, { headers, body })
     return shimDone(response, { allowFailure, label })
   }
   if (args[0] === 'release' && args[1] === 'view') {
     const repository = flagValue(args, '--repo')
-    const response = curlGitHub('GET', `repos/${repository}/releases/tags/${encodeURIComponent(args[2])}`)
+    const project = ghShimJsonProjector(args, 'release view', { label, jsonFields })
+    const response = transport('GET', `repos/${repository}/releases/tags/${encodeURIComponent(args[2])}`)
     if (!response.ok) return shimDone(response, { allowFailure, label })
-    const release = JSON.parse(response.text)
-    return { ok: true, stdout: JSON.stringify({
-      tagName: release.tag_name, isDraft: release.draft, isImmutable: Boolean(release.immutable),
-      isPrerelease: release.prerelease, publishedAt: release.published_at, url: release.html_url,
-    }), stderr: '' }
+    return { ok: true, stdout: JSON.stringify(project(JSON.parse(response.text))), stderr: '' }
   }
   if (args[0] === 'run' && args[1] === 'list') {
     const repository = flagValue(args, '--repo')
     const workflowFile = flagValue(args, '--workflow')
     const limit = flagValue(args, '--limit') || '20'
-    const response = curlGitHub('GET', `repos/${repository}/actions/workflows/${encodeURIComponent(workflowFile)}/runs?per_page=${limit}`)
+    const project = ghShimJsonProjector(args, 'run list', { label, jsonFields })
+    const response = transport('GET', `repos/${repository}/actions/workflows/${encodeURIComponent(workflowFile)}/runs?per_page=${limit}`)
     if (!response.ok) return shimDone(response, { allowFailure, label })
-    const rows = (JSON.parse(response.text).workflow_runs || []).map(item => ({
-      databaseId: item.id, status: item.status, conclusion: item.conclusion,
-      headSha: item.head_sha, event: item.event, createdAt: item.created_at, url: item.html_url,
-    }))
+    const rows = (JSON.parse(response.text).workflow_runs || []).map(project)
     return { ok: true, stdout: JSON.stringify(rows), stderr: '' }
   }
   if (args[0] === 'run' && args[1] === 'watch') {
     const repository = flagValue(args, '--repo')
     for (;;) {
-      const response = curlGitHub('GET', `repos/${repository}/actions/runs/${args[2]}`)
+      const response = transport('GET', `repos/${repository}/actions/runs/${args[2]}`)
       if (!response.ok) return shimDone(response, { allowFailure, label })
       if (deadlineExceeded()) throw new Error(`${label}: 等待 workflow run 超過 release:auto 的時限;live state 保留,可直接重跑`)
       const runState = JSON.parse(response.text)
@@ -905,26 +989,30 @@ function ghShim(args, { allowFailure = false, input = null } = {}) {
   if (args[0] === 'pr' && (args[1] === 'view' || args[1] === 'list')) {
     const repository = flagValue(args, '--repo')
     const owner = repository.split('/')[0]
+    const project = ghShimJsonProjector(args, `pr ${args[1]}`, { label, jsonFields })
     if (args[1] === 'view') {
       const branch = args.slice(2).find(arg => !arg.startsWith('--') && arg !== repository && !arg.includes(','))
-      const listResponse = curlGitHub('GET', `repos/${repository}/pulls?state=open&head=${owner}:${encodeURIComponent(branch)}&per_page=1`)
+      const listResponse = transport('GET', `repos/${repository}/pulls?state=open&head=${owner}:${encodeURIComponent(branch)}&per_page=1`)
       if (!listResponse.ok) return shimDone(listResponse, { allowFailure, label })
       const rows = JSON.parse(listResponse.text)
-      if (!rows.length) return { ok: false, stdout: '', stderr: 'no pull requests found' }
-      const detailResponse = curlGitHub('GET', `repos/${repository}/pulls/${rows[0].number}`)
-      const detail = detailResponse.ok ? JSON.parse(detailResponse.text) : null
-      return { ok: true, stdout: JSON.stringify(shimMapPull(rows[0], detail)), stderr: '' }
+      // 與真 gh 同一句(gh:「no pull requests found for branch "<branch>"」);classifyPullRequestLookup 只把這一句認成「確定沒有」。
+      if (!rows.length) return { ok: false, stdout: '', stderr: `no pull requests found for branch "${branch}"` }
+      const detailResponse = transport('GET', `repos/${repository}/pulls/${rows[0].number}`)
+      // BL-281 同族:詳情讀不到以前當成 null,mergeable 就變成 UNKNOWN(「GitHub 還在算」)—— 讀不到不是那個意思。
+      if (!detailResponse.ok) return shimDone(detailResponse, { allowFailure, label })
+      return { ok: true, stdout: JSON.stringify(project({ pull: rows[0], detail: JSON.parse(detailResponse.text) })), stderr: '' }
     }
     const head = flagValue(args, '--head')
     const limit = flagValue(args, '--limit') || '100'
     const query = `state=all&per_page=${limit}${head ? `&head=${owner}:${encodeURIComponent(head)}` : ''}`
-    const response = curlGitHub('GET', `repos/${repository}/pulls?${query}`)
+    const response = transport('GET', `repos/${repository}/pulls?${query}`)
     if (!response.ok) return shimDone(response, { allowFailure, label })
-    return { ok: true, stdout: JSON.stringify(JSON.parse(response.text).map(row => shimMapPull(row))), stderr: '' }
+    return { ok: true, stdout: JSON.stringify(JSON.parse(response.text).map(pull => project({ pull, detail: null }))), stderr: '' }
   }
   if (args[0] === 'pr' && args[1] === 'checks') {
     const repository = flagValue(args, '--repo')
-    const prResponse = curlGitHub('GET', `repos/${repository}/pulls/${args[2]}`)
+    const project = ghShimJsonProjector(args, 'pr checks', { label, jsonFields })
+    const prResponse = transport('GET', `repos/${repository}/pulls/${args[2]}`)
     if (!prResponse.ok) return shimDone(prResponse, { allowFailure, label })
     const pull = JSON.parse(prResponse.text)
     const headSha = pull.head.sha
@@ -936,7 +1024,7 @@ function ghShim(args, { allowFailure = false, input = null } = {}) {
     let requiredContexts = null
     if (args.includes('--required')) {
       const baseBranch = pull.base?.ref || 'main'
-      const rulesResponse = curlGitHub('GET', `repos/${repository}/rules/branches/${encodeURIComponent(baseBranch)}`)
+      const rulesResponse = transport('GET', `repos/${repository}/rules/branches/${encodeURIComponent(baseBranch)}`)
       if (rulesResponse.ok) {
         try {
           const contexts = JSON.parse(rulesResponse.text)
@@ -954,7 +1042,7 @@ function ghShim(args, { allowFailure = false, input = null } = {}) {
     if (args.includes('--watch')) {
       for (;;) {
         if (deadlineExceeded()) throw new Error(`${label}: 等待必過 check 超過 release:auto 的時限;live state 保留,可直接重跑`)
-        const rows = shimCheckRows(repository, headSha)
+        const rows = shimCheckRows(repository, headSha, transport)
         if (rows === null) return shimDone({ ok: false, code: 0, text: '' }, { allowFailure, label })
         const watched = filterRequired(rows)
         if (watched.length && watched.every(row => row.bucket !== 'pending')) {
@@ -966,10 +1054,10 @@ function ghShim(args, { allowFailure = false, input = null } = {}) {
         sleep(15000)
       }
     }
-    const rows = shimCheckRows(repository, headSha)
+    const rows = shimCheckRows(repository, headSha, transport)
     if (rows === null) return shimDone({ ok: false, code: 0, text: '' }, { allowFailure, label })
     const filtered = filterRequired(rows)
-    return { ok: true, stdout: filtered.length ? JSON.stringify(filtered) : '', stderr: '' }
+    return { ok: true, stdout: filtered.length ? JSON.stringify(filtered.map(project)) : '', stderr: '' }
   }
   if (args[0] === 'pr' && args[1] === 'create') {
     const repository = flagValue(args, '--repo')
@@ -978,13 +1066,13 @@ function ghShim(args, { allowFailure = false, input = null } = {}) {
     // --fill = 取最近一筆 commit 的標題/本文;顯式 --title/--body 優先
     const title = flagValue(args, '--title') || run('git', ['log', '-1', '--pretty=%s']).stdout
     const bodyText = flagValue(args, '--body') ?? run('git', ['log', '-1', '--pretty=%b']).stdout
-    const response = curlGitHub('POST', `repos/${repository}/pulls`,
+    const response = transport('POST', `repos/${repository}/pulls`,
       { body: JSON.stringify({ title, head, base, body: bodyText }) })
     if (!response.ok) {
       // 冪等:同 head 的 open PR 已存在(422)= 目標狀態已達成,回傳既有 PR(gh pr create 同語意)
       if (response.code === 422 && response.text.includes('already exists')) {
         const owner = repository.split('/')[0]
-        const existing = curlGitHub('GET', `repos/${repository}/pulls?state=open&head=${owner}:${encodeURIComponent(head)}&per_page=1`)
+        const existing = transport('GET', `repos/${repository}/pulls?state=open&head=${owner}:${encodeURIComponent(head)}&per_page=1`)
         if (existing.ok) {
           const rows = JSON.parse(existing.text)
           if (rows.length) return { ok: true, stdout: rows[0].html_url, stderr: '' }
@@ -997,14 +1085,14 @@ function ghShim(args, { allowFailure = false, input = null } = {}) {
   if (args[0] === 'pr' && args[1] === 'merge') {
     const repository = flagValue(args, '--repo')
     const matchHead = flagValue(args, '--match-head-commit')
-    const prResponse = curlGitHub('GET', `repos/${repository}/pulls/${args[2]}`)
+    const prResponse = transport('GET', `repos/${repository}/pulls/${args[2]}`)
     if (!prResponse.ok) return shimDone(prResponse, { allowFailure, label })
     const pull = JSON.parse(prResponse.text)
     // 草稿 PR 是 pr-checks 步驟的常態(canonical:建立／更新唯一 PR **draft**,user 看過預覽說「發版」才合併),
     // 所以合併前先轉正式。REST 沒有這個端點,只有 GraphQL mutation(gh pr ready 走的也是它)。
     // 2026-09-16 錨:user 說「發版」、receipt 已落地,merge 卻被 HTTP 405「Pull Request is still a draft」擋住。
     if (pull.draft) {
-      const ready = curlGitHub('POST', 'graphql', { body: JSON.stringify({
+      const ready = transport('POST', 'graphql', { body: JSON.stringify({
         query: 'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}',
         variables: { id: pull.node_id },
       }) })
@@ -1015,11 +1103,11 @@ function ghShim(args, { allowFailure = false, input = null } = {}) {
         return shimDone({ code: ready.code, ok: false, text: `mark draft PR ready failed: ${ready.text}` }, { allowFailure, label })
       }
     }
-    const merge = curlGitHub('PUT', `repos/${repository}/pulls/${args[2]}/merge`,
+    const merge = transport('PUT', `repos/${repository}/pulls/${args[2]}/merge`,
       { body: JSON.stringify({ merge_method: 'squash', ...(matchHead ? { sha: matchHead } : {}) }) })
     if (!merge.ok) return shimDone(merge, { allowFailure, label })
     if (args.includes('--delete-branch')) {
-      curlGitHub('DELETE', `repos/${repository}/git/refs/heads/${encodeURIComponent(pull.head.ref)}`)
+      transport('DELETE', `repos/${repository}/git/refs/heads/${encodeURIComponent(pull.head.ref)}`)
     }
     return { ok: true, stdout: '', stderr: '' }
   }
@@ -2291,21 +2379,79 @@ export function readCommitCheckRuns({ repository, headSha, name }) {
   }))
 }
 
-function readPublishedConsumerRun(workflow, version) {
-  const { repository, defaultBranch, publishedConsumerWorkflow } = workflow.automation
-  const rows = ghJson([
-    'run', 'list', '--repo', repository, '--workflow', publishedConsumerWorkflow.file, '--limit', '30',
-    '--json', 'databaseId,status,conclusion,headSha,headBranch,event,displayTitle,createdAt,url',
-  ], { allowFailure: true })
-  return selectPublishedConsumerRun(rows, { version, runNamePrefix: publishedConsumerWorkflow.runNamePrefix, defaultBranch })
+// ── 讀回分三態:讀到 / 確定沒有 / 讀不到(BL-281,2026-12-06,M37 第八形「沒觀察到 ≠ 沒發生」)──
+// `ghJson(…, { allowFailure: true })` 把「查詢失敗」與「查到沒有」都回成 null;下游再把 null 當成「沒有」去做寫入動作。
+// 0.1.0-beta.160 實例:#187 已合併後,某一圈讀 PR 的兩個查詢都失敗 → 當成「這條分支沒有 PR」→ 重推分支、`pr create --fill`
+// 開出 #188(tree = main,被 ruleset 擋,rc=1)。凡是「讀不到就會去推、開 PR、派工、建 tag」的讀回,一律走下面這幾支:
+// 讀不到 → 有限次重試 → 仍讀不到就 fail closed(不做那個寫入)。只讀不寫的讀回(檢查監看、consumer 出處)照舊回 null = 未解。
+export const GH_READ_ATTEMPTS = 3
+export const GH_READ_WAIT_MS = 5000
+
+function parseGhJson(result) {
+  try { return JSON.parse(result.stdout) } catch { return undefined }
+}
+const ghFailureDetail = (what, result) => `${what}:${`${result?.stderr || ''}`.trim() || (result?.ok ? '回的不是預期的 JSON' : '失敗(沒有訊息)')}`.slice(0, 240)
+
+/** 有限次重試:`attempt()` 回 `{ state, … }`;state 不是 'unreadable' 就回;試滿仍讀不到就回最後一次。回傳多一欄 attempts。 */
+export function retryUnreadable(attempt, { attempts = GH_READ_ATTEMPTS, waitMs = GH_READ_WAIT_MS, wait = sleep } = {}) {
+  for (let index = 1; ; index += 1) {
+    const result = attempt(index)
+    if (result.state !== 'unreadable' || index >= attempts) return { ...result, attempts: index }
+    wait(waitMs)
+  }
 }
 
-function latestRun(repository, workflowFile, protectedMainSha) {
-  const rows = ghJson([
+/** `gh run list --json …` 的回傳 → `{ state: 'read', rows }`(空陣列 = 讀到了、確定沒有 run)或 `{ state: 'unreadable', detail }`。 */
+export function classifyRunListRead(result) {
+  if (!result?.ok) return { state: 'unreadable', detail: ghFailureDetail('run list', result) }
+  const rows = parseGhJson(result)
+  return Array.isArray(rows) ? { state: 'read', rows } : { state: 'unreadable', detail: ghFailureDetail('run list', { ok: true }) }
+}
+
+/** `gh release view <tag> --json …` → found / none(只有 404 才是確定沒有)/ unreadable。 */
+export function classifyReleaseViewRead(result) {
+  if (result?.ok) {
+    const release = parseGhJson(result)
+    return release && typeof release === 'object' && !Array.isArray(release) && typeof release.tagName === 'string'
+      ? { state: 'found', release }
+      : { state: 'unreadable', detail: ghFailureDetail('release view', { ok: true }) }
+  }
+  // shim 回「HTTP 404」;真 gh 回「release not found」
+  if (/\bHTTP 404\b|release not found/i.test(`${result?.stderr || ''}`)) return { state: 'none' }
+  return { state: 'unreadable', detail: ghFailureDetail('release view', result) }
+}
+
+/** `gh api repos/<r>/git/ref/tags/<tag>` → found(帶 object.sha)/ none(404)/ unreadable。 */
+export function classifyTagRefRead(result) {
+  if (result?.ok) {
+    const sha = parseGhJson(result)?.object?.sha
+    return typeof sha === 'string' && /^[a-f0-9]{40}$/.test(sha)
+      ? { state: 'found', sha }
+      : { state: 'unreadable', detail: ghFailureDetail('tag ref', { ok: true }) }
+  }
+  if (/\bHTTP 404\b|Not Found/i.test(`${result?.stderr || ''}`)) return { state: 'none' }
+  return { state: 'unreadable', detail: ghFailureDetail('tag ref', result) }
+}
+
+function readPublishedConsumerRun(workflow, version, { read = gh, ...retry } = {}) {
+  const { repository, defaultBranch, publishedConsumerWorkflow } = workflow.automation
+  const args = [
+    'run', 'list', '--repo', repository, '--workflow', publishedConsumerWorkflow.file, '--limit', '30',
+    '--json', 'databaseId,status,conclusion,headSha,headBranch,event,displayTitle,createdAt,url',
+  ]
+  const result = retryUnreadable(() => classifyRunListRead(read(args, { allowFailure: true })), retry)
+  return result.state === 'read'
+    ? { state: 'read', run: selectPublishedConsumerRun(result.rows, { version, runNamePrefix: publishedConsumerWorkflow.runNamePrefix, defaultBranch }), attempts: result.attempts }
+    : result
+}
+
+function readLatestRun(repository, workflowFile, protectedMainSha, { read = gh, ...retry } = {}) {
+  const args = [
     'run', 'list', '--repo', repository, '--workflow', workflowFile, '--limit', '20',
     '--json', 'databaseId,status,conclusion,headSha,event,createdAt,url',
-  ], { allowFailure: true })
-  return selectPublishRun(rows, protectedMainSha)
+  ]
+  const result = retryUnreadable(() => classifyRunListRead(read(args, { allowFailure: true })), retry)
+  return result.state === 'read' ? { state: 'read', run: selectPublishRun(result.rows, protectedMainSha), attempts: result.attempts } : result
 }
 
 export function buildPullRequestLookupArgs(repository, branch) {
@@ -2316,13 +2462,68 @@ export function buildPullRequestLookupArgs(repository, branch) {
   }
 }
 
-function currentPullRequest(repository, branch, defaultBranch) {
-  if (branch === defaultBranch) return null
+/**
+ * 這條分支的 PR 讀回是哪一種(純函式;view / list = gh(…, { allowFailure: true }) 的回傳,list 可省略 = 沒查)。
+ *   found      —— view 或 list 讀到一個 PR
+ *   none       —— **兩邊都明確說沒有**:view 回「no pull requests found」(真 gh 與 shim 同一句),list 回空陣列
+ *   unreadable —— 其餘:HTTP 失敗、回的不是 JSON、只有一邊說沒有
+ * 只有 none 會讓 runner 推分支、開 PR(releasePullRequestAction)。
+ */
+export function classifyPullRequestLookup({ view, list = null }) {
+  const isPullRequest = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Number.isInteger(value.number)
+  if (view?.ok) {
+    const pullRequest = parseGhJson(view)
+    return isPullRequest(pullRequest) ? { state: 'found', pullRequest } : { state: 'unreadable', detail: ghFailureDetail('pr view', { ok: true }) }
+  }
+  const viewSaysNone = Boolean(view) && /no pull requests found/i.test(`${view.stderr || ''}`)
+  if (!list) return { state: 'unreadable', detail: viewSaysNone ? 'pr view 說沒有 open PR,但沒有查 pr list --state all' : ghFailureDetail('pr view', view) }
+  if (!list.ok) return { state: 'unreadable', detail: ghFailureDetail('pr list --state all', list) }
+  const rows = parseGhJson(list)
+  if (!Array.isArray(rows)) return { state: 'unreadable', detail: ghFailureDetail('pr list --state all', { ok: true }) }
+  if (rows.length) return isPullRequest(rows[0]) ? { state: 'found', pullRequest: rows[0] } : { state: 'unreadable', detail: 'pr list --state all 的第一列不是一個 PR' }
+  return viewSaysNone ? { state: 'none' } : { state: 'unreadable', detail: `pr list --state all 是空的,但 ${ghFailureDetail('pr view', view)}` }
+}
+
+/** 讀這條分支的 PR:分類見 classifyPullRequestLookup;讀不到就重試(retryUnreadable),試滿仍讀不到回 unreadable。`read` 只給測試注入。 */
+export function lookupBranchPullRequest(repository, branch, { read = gh, ...retry } = {}) {
   const lookup = buildPullRequestLookupArgs(repository, branch)
-  const viewed = ghJson(lookup.view, { allowFailure: true })
-  if (viewed) return withRequiredChecks(repository, viewed)
-  const rows = ghJson(lookup.allStates, { allowFailure: true })
-  return Array.isArray(rows) && rows[0] ? withRequiredChecks(repository, rows[0]) : null
+  return retryUnreadable(() => {
+    const view = read(lookup.view, { allowFailure: true })
+    return view.ok ? classifyPullRequestLookup({ view }) : classifyPullRequestLookup({ view, list: read(lookup.allStates, { allowFailure: true }) })
+  }, retry)
+}
+
+/**
+ * pr-checks 這一步、手上沒有 PR 時 runner 該做什麼(純函式;判定表在 release-workflow.test.mjs)。
+ *   existing    —— 有 PR:走既有的 stale-head / 等 CI 路徑
+ *   open        —— 確定沒有 PR(pullRequestLookup === 'none'):推分支、開 PR
+ *   fail-closed —— 讀不到,或觀察裡根本沒有這項讀回:不推、不開,丟錯
+ */
+export function releasePullRequestAction(observation) {
+  if (observation?.pullRequest) return 'existing'
+  return observation?.pullRequestLookup === 'none' ? 'open' : 'fail-closed'
+}
+
+export function pullRequestUnreadableMessage(observation) {
+  return `讀不到 ${observation.branch} 的 PR(試了 ${observation.pullRequestLookupAttempts ?? '?'} 次;${observation.pullRequestLookupDetail || '觀察裡沒有 PR 讀回'})—— ` +
+    '讀不到 ≠ 沒有:不推分支、不開 PR(BL-281;0.1.0-beta.160 的 #188 就是把讀不到當成沒有而重開的)。' +
+    '這個 head 的內容也不在 protected main 上(tree 與 main 不同),不能以 main 讀回判完成。GitHub API 恢復後重跑 npm run release:auto(安全,live state 保留)。'
+}
+
+export function publishInputsUnreadableMessage(observation) {
+  const parts = [
+    observation.releaseReadState === 'unreadable' ? `GitHub Release ${observation.tag}` : null,
+    observation.tagReadState === 'unreadable' ? `tag ${observation.tag}` : null,
+    observation.publishRunReadState === 'unreadable' ? '發布 workflow 的 run' : null,
+  ].filter(Boolean)
+  return `讀不到 ${parts.join('、') || '發布狀態'}(${observation.publishReadDetail || '沒有細節'})—— 讀不到 ≠ 還沒發:不建 tag、不派發布(BL-281 同族)。` +
+    'GitHub API 恢復後重跑 npm run release:auto(安全,live state 保留)。'
+}
+
+export function publishedConsumerUnreadableMessage(workflow, observation) {
+  return `讀不到 ${workflow.automation.publishedConsumerWorkflow.file} 的 run 清單(${observation.publishedConsumerReadDetail || '沒有細節'})—— ` +
+    `讀不到 ≠ 還沒派:不重派發布後的全新專案檢查(BL-281 同族;0.1.0-beta.160 是另一種讀錯 —— 欄位缺,readback 空等 45 分)。` +
+    'GitHub API 恢復後重跑 npm run release:auto(安全,讀最新一次)。'
 }
 
 function requiredPullRequestChecks(repository, number) {
@@ -2691,14 +2892,20 @@ export function buildFiveStepStatus(workflow, observation) {
   const pullRequestCoversHead = Boolean(
     observation.pullRequest && observation.pullRequest.headRefOid === observation.headSha,
   )
-  const prChecks = observation.onProtectedMain
+  // BL-281(2026-12-06):「現在這份內容已在 protected main 上」的第二種直接量法 —— 這個 head 的 tree 就是 main 的 tree
+  //(collectLiveObservation 的 headContentOnMain)。PR 合併、遠端分支已刪之後本機仍在那條分支上就是這樣;
+  // 這時 pr-checks / merge 以 main 讀回判完成,不看 PR 讀不讀得到。
+  const contentOnMain = observation.onProtectedMain || observation.headContentOnMain === true
+  // 沒有 PR 時分兩種:確定沒有(pullRequestLookup === 'none')= blocked(runner 推分支、開 PR);
+  // 讀不到、或觀察裡沒有這項讀回 = pr-unreadable(runner fail closed,見 releasePullRequestAction)。
+  const prChecks = contentOnMain
     ? 'complete'
     : pullRequestCoversHead
       ? checkRollupStatus(observation.pullRequest.requiredChecks)
       : observation.pullRequest
         // PR 存在但講的是別份內容:OPEN 就推分支更新 head,已關閉／已合併就得另開一個 PR。
         ? 'stale-head'
-        : 'blocked'
+        : observation.pullRequestLookup === 'none' ? 'blocked' : 'pr-unreadable'
   // 2026-09-21 M37 第七個位置(就在修前六個的那次跑裡發作):**「必過項還在跑」被當成
   // 「CI 真的會跑」**。PR 與 main 衝突時(`mergeable === 'CONFLICTING'`,GitHub 的
   // `mergeable_state: dirty`)GitHub **建不出合併 ref**,`pull_request` 的 workflow
@@ -2715,10 +2922,11 @@ export function buildFiveStepStatus(workflow, observation) {
   // 只有**真的合併前**才判:在 protected main 上,或這個 head 的 PR 已經 MERGED(合併後本機仍在 PR 分支 —— 本 repo 主資料夾
   // 就是在 PR 分支上跑 release:auto)都跳過,交給 publish 的 stale-version。2026-11-28 規格核對必修:發布後 tag 指向 main 上的
   // squash commit、本機沒 fetch → 指紋讀不到 → 原本在 readback / consumer 之前誤丟「合併前版號檢查沒過」。
-  const versionBumpStatus = observation.onProtectedMain || prHeadMerged(observation) || observation.versionBump?.status === 'ok'
+  const versionBumpStatus = contentOnMain || prHeadMerged(observation) || observation.versionBump?.status === 'ok'
     ? null
     : observation.versionBump?.reason === 'not-bumped' ? 'version-not-bumped' : 'version-unverified'
-  const prChecksResolved = versionBumpStatus ?? prChecksRollup
+  // 讀不到 PR 時版號判讀也不可信(沒有 PR 就不知道是不是已合併;160 的 #188 情境下會誤報「版號沒升」),由 pr-unreadable 優先講。
+  const prChecksResolved = prChecksRollup === 'pr-unreadable' ? 'pr-unreadable' : versionBumpStatus ?? prChecksRollup
   // 2026-09-02 user directive:合併前必須有 user 對「當前 PR head」的發版同意 receipt;沒有 → 停在預覽階段。
   const consentRequired = workflow.releaseConsent?.required !== false
   // **incident release 也要能合併進去**(2026-09-21 缺口):canonical 允許「綁定已發布版本的
@@ -2738,7 +2946,7 @@ export function buildFiveStepStatus(workflow, observation) {
   const consentOk = !consentRequired || Boolean(observation.releaseConsent) || Boolean(incidentAuthorization)
   // merge 同理:MERGED 只有在那個 PR 帶的正是現在這個 head 時才代表「這份內容在 main 上」。
   const mergedThisHead = observation.pullRequest?.state === 'MERGED' && pullRequestCoversHead
-  const merge = observation.onProtectedMain || mergedThisHead
+  const merge = contentOnMain || mergedThisHead
     ? 'complete'
     : consentOk ? 'pending' : 'awaiting-consent'
   const publishedRelease = Boolean(
@@ -2777,12 +2985,20 @@ export function buildFiveStepStatus(workflow, observation) {
       && observation.tagCommitSha === observation.protectedMainSha,
   )
   const staleVersion = publishedRelease && !releaseIsOfProtectedMain
+  // BL-281 同族(2026-12-06):release / tag 讀不到時,上面兩個判斷(已發布?是不是 main 的?)都不成立;
+  // 發布 run 讀不到時分不出「在跑」與「該發」。這三種都是 'unreadable':runner 不建 tag、不派發布(讀不到 ≠ 還沒發)。
+  // 欄位缺(舊 fixture、手寫觀察)照舊當成讀到了 —— 真的讀回一律由 collectLiveObservation 寫這三欄。
+  const releaseInputsUnreadable = observation.releaseReadState === 'unreadable' || observation.tagReadState === 'unreadable'
   const publish = mutablePublishedRelease
     ? 'failed'
+    : releaseInputsUnreadable
+    ? 'unreadable'
     : staleVersion
     ? 'stale-version'
     : publishedRelease
     ? 'complete'
+    : observation.publishRunReadState === 'unreadable' && merge === 'complete'
+    ? 'unreadable'
     : observation.publishRun && PENDING_STATUSES.has(`${observation.publishRun.status}`.toLowerCase())
       ? 'running'
       : merge === 'complete' ? 'ready' : 'pending'
@@ -2793,11 +3009,13 @@ export function buildFiveStepStatus(workflow, observation) {
   // 2026-12-04(BL-220):readback 另要 npm 上這一版在空資料夾建全新專案通過(npm-exact-version-fresh-consumer)。
   // 證據缺(沒派、在跑)= pending;那一次紅了 = failed(runner fail closed 印原因),不得宣稱完成。
   const npmExact = observation.npmPackages.every(item => item.exactVersion)
-  const freshConsumer = publishedConsumerVerdict(observation.publishedConsumer)
+  // run 清單讀不到 ≠ 還沒派(BL-281 同族):'unreadable',runner 不重派、fail closed。
+  const freshConsumer = observation.publishedConsumerReadState === 'unreadable' ? 'unreadable' : publishedConsumerVerdict(observation.publishedConsumer)
   const readback = publish === 'complete' && npmExact && freshConsumer === 'passed'
     ? 'complete'
     : publish === 'complete'
-      ? npmExact && freshConsumer === 'failed' ? 'failed' : 'pending'
+      ? npmExact && freshConsumer === 'failed' ? 'failed'
+        : npmExact && freshConsumer === 'unreadable' ? 'unreadable' : 'pending'
       : 'blocked'
   // 完成條件只算「合併由 orchestrator 負責」的 consumer(consumerBlocksRelease)。`merge: consumer-owned`
   // 的 consumer(產品 canary)只開升級 PR、讀回狀態:它沒合併、它的檢查紅,都不讓這一步停在 pending。
@@ -2838,15 +3056,26 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
   const version = packageVersion(workflow)
   const tag = `v${version}`
   const onProtectedMain = branch === defaultBranch && headSha === main?.sha
-  const pullRequest = currentPullRequest(repository, branch, defaultBranch)
-  // 合併前判版號有沒有升(R100;合併後 —— 在 protected main 上,或這個 head 的 PR 已 MERGED —— 由 publish 的 stale-version 管,這裡不重讀)
-  const versionBump = onProtectedMain || prHeadMerged({ pullRequest, headSha })
+  // BL-281:這個 head 的內容是不是**已經就是** protected main 的內容(tree 相同)。PR 已合併、遠端分支已刪之後,
+  // 本機留在那條分支上跑 release:auto 的常態就是這樣(160:本機 head 33d605ca 的 tree 2b3f82da = main eae97767 的 tree)。
+  // 那時 pr-checks / merge 以 main 讀回判完成,不靠讀 PR —— 也就不會因為讀不到 PR 而重推分支、重開 PR。
+  const headTree = run('git', ['rev-parse', 'HEAD^{tree}']).stdout
+  const mainTree = main?.commit?.tree?.sha
+  const headContentOnMain = typeof mainTree === 'string' && /^[a-f0-9]{40}$/.test(mainTree) && headTree === mainTree
+  const pullRequestLookup = branch === defaultBranch ? { state: 'none', attempts: 0 } : lookupBranchPullRequest(repository, branch)
+  const pullRequest = pullRequestLookup.state === 'found' ? withRequiredChecks(repository, pullRequestLookup.pullRequest) : null
+  // 合併前判版號有沒有升(R100;合併後 —— 在 protected main 上、內容已是 main 的內容,或這個 head 的 PR 已 MERGED —— 由 publish 的 stale-version 管,這裡不重讀)
+  const versionBump = onProtectedMain || headContentOnMain || prHeadMerged({ pullRequest, headSha })
     ? null
     : readVersionBump({ repository, version, headSha })
-  const tagRef = ghJson(['api', `repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`], { allowFailure: true })
-  const tagCommitSha = tagRef?.object?.sha || null
+  // 發布這一步的三個輸入:讀不到 ≠ 沒有(BL-281 同族)—— 讀不到時 publish 是 'unreadable',runner 不建 tag、不派發布。
+  const tagRead = retryUnreadable(() => classifyTagRefRead(gh(['api', `repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`], { allowFailure: true })))
+  const tagCommitSha = tagRead.state === 'found' ? tagRead.sha : null
   const releaseCommitSha = tagCommitSha || main?.sha || null
-  const release = ghJson(['release', 'view', tag, '--repo', repository, '--json', 'tagName,isDraft,isImmutable,isPrerelease,publishedAt,url'], { allowFailure: true })
+  const releaseRead = retryUnreadable(() => classifyReleaseViewRead(gh(['release', 'view', tag, '--repo', repository, '--json', 'tagName,isDraft,isImmutable,isPrerelease,publishedAt,url'], { allowFailure: true })))
+  const release = releaseRead.state === 'found' ? releaseRead.release : null
+  const publishRunRead = readLatestRun(repository, publishWorkflow.file, releaseCommitSha)
+  const publishedConsumerRead = release ? readPublishedConsumerRun(workflow, version) : null
   // 只讀回這一輪要升級的 consumer:`upgrade: on-request` 的沒被要求就不讀、不派工、不算完成條件
   const releaseConsumers = selectReleaseConsumers(consumers, requestedConsumersFromEnv())
   const consumerObservations = releaseConsumers.map(target => {
@@ -2887,14 +3116,24 @@ export function collectLiveObservation(workflow = loadReleaseWorkflow()) {
     version,
     tag,
     versionBump,
+    headContentOnMain,
     pullRequest,
+    pullRequestLookup: pullRequestLookup.state,
+    pullRequestLookupDetail: pullRequestLookup.detail ?? null,
+    pullRequestLookupAttempts: pullRequestLookup.attempts,
     releaseConsent: readReleaseConsent({ branch, headSha: pullRequest?.headRefOid || headSha }),
     tagCommitSha,
+    tagReadState: tagRead.state,
     releaseCommitSha,
     release,
-    publishRun: latestRun(repository, publishWorkflow.file, releaseCommitSha),
+    releaseReadState: releaseRead.state,
+    publishRun: publishRunRead.state === 'read' ? publishRunRead.run : null,
+    publishRunReadState: publishRunRead.state,
+    publishReadDetail: [tagRead.detail, releaseRead.detail, publishRunRead.detail].filter(Boolean).join(';') || null,
     npmPackages: packages.map(name => ({ name, exactVersion: release ? npmPackageReadback(name, version) : false })),
-    publishedConsumer: release ? readPublishedConsumerRun(workflow, version) : null,
+    publishedConsumer: publishedConsumerRead?.state === 'read' ? publishedConsumerRead.run : null,
+    publishedConsumerReadState: publishedConsumerRead?.state ?? null,
+    publishedConsumerReadDetail: publishedConsumerRead?.detail ?? null,
     consumers: consumerObservations,
     // 本輪沒碰的 on-request consumer(要升級時:RELEASE_REQUESTED_CONSUMERS=<repository> npm run release:auto)
     onRequestConsumersSkipped: consumers.filter(target => !releaseConsumers.includes(target)).map(target => target.repository),
@@ -3003,7 +3242,9 @@ function printReport(workflow, observation, json) {
 
 function waitForRun(repository, workflowFile, protectedMainSha, previousRunId = null) {
   for (let attempt = 0; attempt < 30; attempt += 1) {
-    const found = latestRun(repository, workflowFile, protectedMainSha)
+    // 這裡本身就是有上限的輪詢(30 次後丟錯):讀不到與「還看不到」同樣再等一輪,不另重試
+    const read = readLatestRun(repository, workflowFile, protectedMainSha, { attempts: 1 })
+    const found = read.state === 'read' ? read.run : null
     if (found && `${found.databaseId}` !== `${previousRunId || ''}`) return found
     sleep(2000)
   }
@@ -3147,10 +3388,13 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
     }
 
     if (incomplete.id === 'pr-checks') {
+      // BL-281:讀不到 PR ≠ 沒有 PR —— 不推分支、不開 PR(0.1.0-beta.160 的 #188)。判斷只有一份:releasePullRequestAction。
+      const pullRequestAction = releasePullRequestAction(observation)
+      invariant(incomplete.status !== 'pr-unreadable' && pullRequestAction !== 'fail-closed', pullRequestUnreadableMessage(observation))
       // R100:版號沒升 / 讀不到版號狀態 → 合併前就停(exit 1),不推、不開 PR、不等 CI。
       invariant(incomplete.status !== 'version-not-bumped' && incomplete.status !== 'version-unverified',
         `合併前版號檢查沒過(${incomplete.status}):${versionBumpMessage(observation.versionBump ?? {})}`)
-      if (!observation.pullRequest) {
+      if (pullRequestAction === 'open') {
         run('git', buildBranchPushArgs(workflow, observation.branch))
         gh(buildPullRequestCreateArgs(workflow, observation.branch))
         continue
@@ -3212,6 +3456,8 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
 
     if (incomplete.id === 'publish') {
       invariant(incomplete.status !== 'failed', `published GitHub Release ${observation.tag} is not immutable`)
+      // BL-281 同族:release / tag / 發布 run 讀不到 ≠ 還沒發 —— 不建 tag、不派發布。
+      invariant(incomplete.status !== 'unreadable', publishInputsUnreadableMessage(observation))
       // **合併之後、發布之前,要看 protected main 那一輪 CI**(2026-09-21 對抗稽核 blocker)。
       // 2026-09-23:這段原本排在「版號沒 bump」那道之後 —— 只合併不發版的 PR(#152)走到這裡先被
       // 「沒有東西可發」擋掉 exit 1,main 那一輪 CI 紅了(上游 npm 發版讓供應鏈閘的字串釘死失效,
@@ -3349,8 +3595,11 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       // BL-220:npm 讀得到 exact 版號之後,派「發布後的全新專案檢查」(每個版號一次;紅了 fail closed,不自動重派 ——
       // 重派由人或 agent 照訊息做,讀回取最新一次)。
       invariant(incomplete.status !== 'failed', publishedConsumerFailureMessage(workflow, observation))
+      // BL-281 同族:run 清單讀不到 ≠ 還沒派 —— 不重派。派工只在「讀到了、確定沒有這一版的 run」時。
+      invariant(incomplete.status !== 'unreadable', publishedConsumerUnreadableMessage(workflow, observation))
       const run = observation.publishedConsumer
-      if (observation.npmPackages.every(item => item.exactVersion) && !run && !dispatchedPublishedConsumers.has(observation.version)) {
+      if (observation.npmPackages.every(item => item.exactVersion) && !run && observation.publishedConsumerReadState === 'read'
+        && !dispatchedPublishedConsumers.has(observation.version)) {
         const dispatch = buildPublishedConsumerDispatch(workflow, observation.version)
         gh(dispatch.args, { input: dispatch.input })
         dispatchedPublishedConsumers.add(observation.version)
