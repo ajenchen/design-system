@@ -1371,7 +1371,7 @@ for case_line in \
   "18m6. python write_bytes + cwd 相對路徑|$M_DS|python3 -c \"import pathlib;pathlib.Path('src/components/Button/button.tsx').write_bytes(b'x')\"" \
   "18m7. git checkout <rev> -- 路徑|$M_ROOT|git checkout HEAD~1 -- $BASH_DS_TSX" \
   "18m8. git restore 目錄|$M_DS|git restore src/components/Button" \
-  "18m9. git -C 目錄 + 相對路徑|$M_ROOT|git -C packages/design-system checkout HEAD -- src/components/Button/button.tsx" \
+  "18m9. git -C 目錄 + 相對路徑(取 HEAD~1 的內容;取 HEAD = 還原,見 18s)|$M_ROOT|git -C packages/design-system checkout HEAD~1 -- src/components/Button/button.tsx" \
   "18m10. rsync 檔案|$M_ROOT|rsync /tmp/x.tsx $BASH_DS_TSX" \
   "18m11. rsync 進目錄|$M_ROOT|rsync -a /tmp/new/ packages/design-system/src/components/Button/" \
   "18m12. install|$M_ROOT|install -m 644 /tmp/x.tsx $BASH_DS_TSX" \
@@ -1485,7 +1485,7 @@ for case_line in \
   "18q15. 唯讀指令的重導目的地是受管檔|$Q_ROOT|git show HEAD:README.md > $Q_F" \
   "18q16. echo 裡的指令替換會執行|$Q_ROOT|echo \$(sed -i '' 's/a/b/' $Q_F)" \
   "18q17. 開頭 cd 進專案再用相對路徑寫|$TMP_DIR|cd $Q_ROOT && sed -i '' 's/a/b/' $Q_F" \
-  "18q18. cd 後用 ; 串接(cd 失敗仍在原處寫)|$Q_BUTTON_DIR|cd /tmp; printf x > a.tsx" \
+  "18q18. cd 後用 ; 串接、目錄不存在(cd 失敗仍在原處寫;目錄存在見 18s)|$Q_BUTTON_DIR|cd $TMP_DIR/q-no-such-dir; printf x > a.tsx" \
   "18q19. cat 暫存檔重導進受管檔|$Q_ROOT|cat $TMP_DIR/q-new.tsx > $Q_F"; do
   IFS='|' read -r case_name case_cwd case_cmd <<< "$case_line"
   run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
@@ -1642,8 +1642,8 @@ if [ -n "$R_REPO" ] && [ -n "$R_GROUP" ] && R_REPO="$(cd "$R_REPO" && pwd -P)" \
   expect_block "18r13. cd <副本> && 重導到 ~/<session 專案>/<受管檔> → BLOCK" "BLOCKER"
   run_runner Bash "cd $R_SIB && printf x > \$HOME/proj/$Q_F"
   expect_block "18r14. cd <副本> && 重導到 \$HOME/<session 專案>/<受管檔> → BLOCK" "BLOCKER"
-  run_runner Bash "cd $R_SIB && git -C ~/proj checkout HEAD -- $Q_F"
-  expect_block "18r15. cd <副本> && git -C ~/<session 專案> checkout <受管檔> → BLOCK" "BLOCKER"
+  run_runner Bash "cd $R_SIB && git -C ~/proj checkout HEAD~1 -- $Q_F"
+  expect_block "18r15. cd <副本> && git -C ~/<session 專案> checkout HEAD~1 <受管檔> → BLOCK" "BLOCKER"
   run_runner Bash "cd $R_SIB && cp $TMP_DIR/q-new.tsx ~/proj/$Q_F"
   expect_block "18r16. cd <副本> && cp 到 ~/<session 專案>/<受管檔> → BLOCK" "BLOCKER"
   run_runner Bash "cd $R_SIB && sed -i '' 's/a/b/' ~/proj/$Q_F"
@@ -1658,10 +1658,218 @@ if [ -n "$R_REPO" ] && [ -n "$R_GROUP" ] && R_REPO="$(cd "$R_REPO" && pwd -P)" \
   expect_deferred "18r20. 對照:cd <副本> && cd 字面子目錄 && 寫 → 延後"
   run_runner Bash "cd $R_SIB && sed -i '' 's/a/b/' $Q_F && node -v > \$TMPDIR/r-log.txt 2>&1"
   expect_deferred "18r21. 對照:cd <副本> && 寫 && 另一段重導到 \$TMPDIR → 延後"
+  # 18r22–18r25. BL-274(2026-12-06 協調者實測):子代理的指令以 `emulate sh` 換行開頭,原本開頭的 cd 不被認得 →
+  #   副本裡的寫入連 session 專案的同名路徑一起算、不延後而被擋(同一個寫入走 Edit 照設計延後:兩條路判法不一致)。
+  #   cd 之後接換行 / `;`:目錄在判定當下能 cd 進去才算(cd 一定成功);目錄不存在 → 照舊連原處一起算。
+  run_runner Bash "emulate sh
+cd $R_SIB && sed -i '' 's/a/b/' $Q_F
+git -C $R_SIB status --short > \$TMPDIR/r-st.txt"
+  expect_deferred "18r22. emulate sh 換行 + cd <副本> && 寫 + 換行另一段 → 延後(改前擋)"
+  run_runner Bash "emulate sh
+cd $R_SIB && git show HEAD:$Q_F > $Q_F"
+  if [ "$EXIT" = "0" ] && ! printf '%s' "$STDERR_TEXT" | grep -qF 'BLOCKER'; then
+    echo "  PASS  18r23. 協調者原例:emulate sh 換行 + cd <副本> && git show HEAD:<檔> > <同一檔>(還原)→ 放行"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  18r23. 協調者原例應放行(exit=$EXIT)"; echo "$STDERR_TEXT" | head -5 | sed 's/^/    /'
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18r23"
+  fi
+  run_runner Bash "emulate sh
+cd $R_SIB && sed -i '' 's/a/b/' $Q_F
+cd $R_REPO && printf x > $Q_F"
+  expect_block "18r24. 對照:emulate sh + cd <副本> 寫完又 cd 回 session 專案寫 → BLOCK" "BLOCKER"
+  run_runner Bash "emulate sh
+cd $R_TMP/r-no-such-dir; printf x > $Q_F"
+  expect_block "18r25. 對照:emulate sh + cd 不存在的目錄 ; 寫(cd 失敗仍在 session 專案寫)→ BLOCK" "BLOCKER"
 else
   echo "  FAIL  18r. 副本 fixture 建不起來(repo=$R_REPO group=$R_GROUP)—— 不得當成通過"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18r fixture"
 fi
+
+# 18s. BL-274(2)(2026-12-06):唯讀指令、把檔名寫進別的檔(變更紀錄 / 待辦 / 暫存)、還原成已提交內容,不算改那個檔。
+#   每一格取自待辦證據與 2026-11-26 → 12-06 實際被擋的指令形狀(改前紅面:把 lib 換回改前版本重跑本檔,這些格全紅;
+#   紀錄見 gov 交件報告)。對照組 = 同一形狀真的寫受管檔 → 照擋。
+S_ROOT="$TMP_DIR/s-project"
+S_BUTTON_DIR="$S_ROOT/packages/design-system/src/components/Button"
+mkdir -p "$S_BUTTON_DIR"
+printf 'export const Button = 1\n' > "$S_ROOT/$Q_F"
+printf 'readme\n' > "$S_ROOT/README.md"
+git -C "$S_ROOT" init -q 2>/dev/null && git -C "$S_ROOT" add -A \
+  && git -C "$S_ROOT" -c user.name=t -c user.email=t@example.com commit -qm init 2>/dev/null || true
+for case_line in \
+  "18s1. cut / sort / uniq 讀受管檔,結果重導到暫存檔|$S_ROOT|cut -c1-200 $Q_F | sort | uniq -c > $TMP_DIR/s-cut.txt" \
+  "18s2. sed -n 只印(位址 + p),結果重導到暫存檔|$S_ROOT|sed -n '1,20p;/className/p' $Q_F > $TMP_DIR/s-sed.txt" \
+  "18s3. grep 樣式裡跳脫的直線不是管線|$S_ROOT|grep -n 'a\\|b' $Q_F | head -3 > $TMP_DIR/s-g.txt" \
+  "18s4. awk 只 print 到標準輸出|$S_ROOT|awk '/Button/ {print FILENAME\": \"\$0}' $Q_F | head -3" \
+  "18s5. for 迴圈逐檔 grep(清單是被讀的檔名),done 重導到暫存檔|$S_ROOT|for f in $Q_F packages/design-system/src/x.tsx; do grep -c Button \"\$f\"; done > $TMP_DIR/s-loop.txt" \
+  "18s6. eslint 不帶 --fix(只報告)|$S_ROOT|npx eslint packages/design-system/src/components/Button > $TMP_DIR/s-lint.txt" \
+  "18s7. 把檔名寫進變更紀錄(echo 帶日期指令替換)|$S_ROOT|echo \"\$(date +%F) 改 $Q_F 的焦點框\" >> $TMP_DIR/s-notes.md" \
+  "18s8. emulate sh 換行 + cd 到存在的目錄 + 換行寫(寫在那個目錄,不在原處)|$S_BUTTON_DIR|emulate sh
+cd $TMP_DIR
+printf x > s-a.tsx" \
+  "18s9. cd 到存在的目錄 ; 寫(cd 一定成功)|$S_BUTTON_DIR|cd $TMP_DIR; printf x > s-a.tsx" \
+  "18s10. 還原:git checkout HEAD -- <受管檔>|$S_ROOT|git checkout HEAD -- $Q_F" \
+  "18s11. 還原:git restore --source=HEAD <受管檔>|$S_ROOT|git restore --source=HEAD --worktree $Q_F" \
+  "18s12. 還原:git show HEAD:<受管檔> > <同一檔>(協調者原例)|$S_ROOT|git show HEAD:$Q_F > $Q_F" \
+  "18s13. 只動暫存區:git restore --staged <受管檔>|$S_ROOT|git restore --staged $Q_F" \
+  "18s14. python 腳本把受管檔名當資料寫進 json(待辦證據:寫 ds-changes 被擋)|$S_ROOT|python3 - <<'EOF'
+import json
+entry = {'file': '$Q_F', 'note': 'a > b'}
+with open('$TMP_DIR/s-changes.json', 'w', encoding='utf-8') as handle:
+    json.dump(entry, handle)
+EOF" \
+  "18s15. node 腳本(stdin)把受管檔名當資料寫進 json|$S_ROOT|node - <<'EOF'
+const fs = require('node:fs')
+const path = require('node:path')
+const out = path.join('$TMP_DIR', 's-node.json')
+fs.writeFileSync(out, JSON.stringify({ file: '$Q_F' }))
+EOF" \
+  "18s16. python -c 讀受管檔、印到標準輸出|$S_ROOT|python3 -c \"print(open('$Q_F').read()[:80])\"" \
+  "18s17. bash -c 包一層唯讀管線|$S_ROOT|bash -c \"grep -n 'a\\|b' $Q_F | head -3\""; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"  # 多行指令:讀到結尾,不是第一行
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_pass_silent "$case_name → 放行"
+done
+for case_line in \
+  "18s20. 對照:sed 帶 w 指令(寫檔)|$S_ROOT|sed -n 's/a/b/w $Q_F' README.md" \
+  "18s21. 對照:awk 輸出重導到受管檔|$S_ROOT|awk '{print > FILENAME}' $Q_F" \
+  "18s22. 對照:for 迴圈逐檔 sed -i|$S_ROOT|for f in $Q_F; do sed -i '' 's/a/b/' \"\$f\"; done" \
+  "18s23. 對照:for 迴圈逐檔重導寫回|$S_ROOT|for f in $Q_F; do printf x > \"\$f\"; done" \
+  "18s24. 對照:eslint --fix|$S_ROOT|npx eslint --fix packages/design-system/src/components/Button" \
+  "18s25. 對照:prettier --write|$S_ROOT|npx prettier --write $Q_F" \
+  "18s26. 對照:emulate sh + cd 不存在的目錄 ; 寫(cd 失敗仍在原處寫)|$S_BUTTON_DIR|emulate sh
+cd $TMP_DIR/s-no-such-dir; printf x > s-a.tsx" \
+  "18s27. 對照:git show 別的檔 > 受管檔|$S_ROOT|git show HEAD:README.md > $Q_F" \
+  "18s28. 對照:git show HEAD~1:<受管檔> > 同一檔(不是現在的已提交內容)|$S_ROOT|git show HEAD~1:$Q_F > $Q_F" \
+  "18s29. 對照:git checkout HEAD~1 -- <受管檔>|$S_ROOT|git checkout HEAD~1 -- $Q_F" \
+  "18s30. 對照:git restore <受管檔>(從暫存區還原,暫存區可能是未核准內容)|$S_ROOT|git restore $Q_F" \
+  "18s31. 對照:python 腳本以變數寫受管檔|$S_ROOT|python3 - <<'EOF'
+target = '$Q_F'
+with open(target, 'w') as handle:
+    handle.write('x')
+EOF" \
+  "18s32. 對照:node 腳本以 path.join 寫受管檔|$S_ROOT|node - <<'EOF'
+const fs = require('node:fs')
+const path = require('node:path')
+fs.writeFileSync(path.join('packages/design-system/src/components/Button', 'button.tsx'), 'x')
+EOF" \
+  "18s33. 對照:node 腳本載入非內建模組(讀不懂 → 逐字掃)|$S_ROOT|node - <<'EOF'
+const fs = require('node:fs')
+const w = require('./scripts/writer.cjs')
+fs.writeFileSync('$TMP_DIR/s-w.json', w('$Q_F'))
+EOF" \
+  "18s34. 對照:python 腳本的寫檔目的地讀不懂(函式參數)|$S_ROOT|python3 - <<'EOF'
+def save(p):
+    open(p, 'w').write('x')
+save('$Q_F')
+EOF" \
+  "18s35. 對照:python subprocess 跑寫入指令(結果寫進暫存檔)|$S_ROOT|python3 -c \"import subprocess; open('$TMP_DIR/s-sub.txt', 'w').write(str(subprocess.run(['sed', '-i', '', 's/a/b/', '$Q_F'])))\"" \
+  "18s36. 對照:bash -c 包一層 sed -i|$S_ROOT|bash -c \"sed -i '' 's/a/b/' $Q_F\"" \
+  "18s37. 對照:唯讀指令的指令替換裡有寫入|$S_ROOT|echo \"\$(sed -i '' 's/a/b/' $Q_F)\" >> $TMP_DIR/s-notes.md"; do
+  IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"  # 多行指令:讀到結尾,不是第一行
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
+
+# 18t. BL-274(3)(1)(4)(2026-12-06):同意句 = 點名對象 + 直答;點名待辦 = 點名那筆待辦寫到的檔;中途送來的 user 訊息照計。
+#   待辦證據原例:「可以，en-us 和 drag-announcements 的 BL-250 照乙一起改」被判 UNKNOWN(同意句要同時有介面字 + 決定動詞,
+#   「照乙一起改」兩者皆無);另一句有「建議」二字整則不算同意;中途送來的「…讀屏文案改成乙」整則看不到。
+#   改前紅面:把 lib 換回改前版本重跑本檔,「→ approved」各格全紅(gov 交件報告);對照組(問句 / 否定 / 不用改 / 條件 /
+#   猶豫 / 另一句的介面問句 / 待辦已撤回或 userHold / 待辦沒寫到這個檔 / 轉述 / 代理或背景通知的中途訊息)改前改後都擋。
+#   (開頭就是「可以，」的整則另有 USER_BLANKET_DELEGATION 一路,本節的同意句刻意不放在開頭,量的是新的那一路。)
+expect_evidence_decision() { # <name> <exit> <decision> [reasonCode]
+  local name="$1"; local expected_exit="$2"; local decision="$3"; local reason="${4:-}"
+  if [ "$EVIDENCE_EXIT" = "$expected_exit" ] \
+    && printf '%s' "$EVIDENCE_JSON" | jq -e --arg decision "$decision" --arg reason "$reason" \
+      '.decision == $decision and ($reason == "" or .reasonCode == $reason)' >/dev/null 2>&1; then
+    echo "  PASS  $name"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name (exit=$EVIDENCE_EXIT evidence=$EVIDENCE_JSON)"
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $name"
+  fi
+}
+T_ROOT="$TMP_DIR/t-project"
+mkdir -p "$T_ROOT/governance/backlog" "$T_ROOT/packages/design-system/src/lib/i18n" "$T_ROOT/packages/design-system/src/components/Button"
+# 待辦編號用拆開的字串組:repo 的待辦掃描(scripts/backlog.mjs)把原始碼裡每個 BL-三位數 都當成指向正本的編號,fixture 編號不在正本
+T_B1="BL-""901"; T_B2="BL-""902"; T_B3="BL-""903"
+cat > "$T_ROOT/governance/backlog/items.json" <<JSON
+{"schemaVersion":1,"items":[
+ {"id":"${T_B1}","status":"in-progress","title":"拖曳播報字眼統一","evidence":["packages/design-system/src/lib/drag-announcements.ts movedToParent","en-us.ts 加 movedUnderParent"]},
+ {"id":"${T_B2}","status":"dropped","title":"已撤回","evidence":["packages/design-system/src/lib/drag-announcements.ts"]},
+ {"id":"${T_B3}","status":"open","userHold":"user 要先看預覽","title":"暫緩","evidence":["packages/design-system/src/lib/drag-announcements.ts"]}
+]}
+JSON
+T_EN="$T_ROOT/packages/design-system/src/lib/i18n/en-us.ts"
+T_DA="$T_ROOT/packages/design-system/src/lib/drag-announcements.ts"
+T_BTN="$T_ROOT/packages/design-system/src/components/Button/button.tsx"
+T_OP="movedUnderParent: (label, parent) => \`Moved \${label} under \${parent}\`"
+t_case() { # <name> <target> <exit> <decision> <reasonCode|''> <user message>...
+  local name="$1" target="$2" ex="$3" decision="$4" reason="$5"; shift 5
+  local tx="$TMP_DIR/t-$PASS-$FAIL.jsonl"
+  build_transcript "$tx" "$@"
+  run_evidence "Edit" "$target" "$tx" "$T_OP"
+  expect_evidence_decision "$name" "$ex" "$decision" "$reason"
+}
+t_case "18t1. 點名 + 照乙(沒有介面字與決定動詞)→ approved" "$T_EN" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED \
+  "en-us 和 drag-announcements 的 ${T_B1} 照乙一起改"
+t_case "18t2. 點名 + 句中「可以」→ approved" "$T_EN" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED \
+  "en-us 照乙改,可以"
+t_case "18t3. 另一句有「建議」二字不使同意句失效 → approved" "$T_EN" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED \
+  "en-us 的讀屏文案改成乙。這是你上一輪建議的版本"
+t_case "18t4. 另一句是跟介面無關的問句不使同意句失效 → approved" "$T_EN" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED \
+  "en-us 照乙一起改。CI 跑完了嗎?"
+t_case "18t5. 點名待辦(沒點名檔)+ 照乙,待辦寫到這個檔 → approved" "$T_DA" 0 approved BACKLOG_BOUND_UI_UX_DECISION_APPROVED \
+  "${T_B1} 照乙"
+t_case "18t6. 點名待辦 + 介面字與決定動詞 → approved" "$T_DA" 0 approved BACKLOG_BOUND_UI_UX_DECISION_APPROVED \
+  "${T_B1} 的讀屏文案改成乙"
+t_case "18t7. 點名待辦的同意帶過之後講別的事的訊息 → approved" "$T_DA" 0 approved BACKLOG_BOUND_UI_UX_DECISION_APPROVED \
+  "${T_B1} 照乙一起改" "CI 跑完了嗎?"
+t_case "18t20. 對照:點名 + 問句 → 擋" "$T_EN" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION \
+  "en-us 照乙可以嗎?"
+t_case "18t21. 對照:點名 + 不用改 → 擋" "$T_EN" 2 blocked TARGET_BOUND_DENIAL_OR_REVOCATION \
+  "en-us 不用改,照甲就好"
+t_case "18t22. 對照:否定在直答前面(不要照乙)→ 擋" "$T_EN" 2 blocked "" \
+  "en-us 不要照乙"
+t_case "18t23. 對照:條件句 → 擋" "$T_EN" 2 blocked "" \
+  "如果測試過了,en-us 就照乙"
+t_case "18t24. 對照:另一句明確猶豫 → 擋" "$T_EN" 2 blocked "" \
+  "en-us 照乙。我再考慮一下"
+t_case "18t25. 對照:另一句是介面問句(還有子題沒定)→ 擋" "$T_EN" 2 blocked "" \
+  "en-us 照乙。它的文案要不要再短一點?"
+t_case "18t26. 對照:同一對象另一句是問句 → 擋" "$T_EN" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION \
+  "en-us 照乙。en-us 的標點要不要改?"
+t_case "18t27. 對照:轉述別人 → 擋" "$T_EN" 2 blocked "" \
+  "reviewer 說 en-us 照乙"
+t_case "18t28. 對照:沒點名對象只有直答 → 擋" "$T_EN" 2 blocked "" \
+  "照乙"
+t_case "18t29. 對照:「可以再大一點」不是直答 → 擋" "$T_BTN" 2 blocked "" \
+  "button 可以再大一點"
+t_case "18t30. 對照:待辦已撤回(dropped)→ 擋" "$T_DA" 2 blocked "" \
+  "${T_B2} 照乙"
+t_case "18t31. 對照:待辦標了 userHold → 擋" "$T_DA" 2 blocked "" \
+  "${T_B3} 照乙"
+t_case "18t32. 對照:待辦沒寫到這個檔 → 擋" "$T_BTN" 2 blocked "" \
+  "${T_B1} 照乙"
+t_case "18t33. 對照:點名待辦 + 問句 → 擋" "$T_DA" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION \
+  "${T_B1} 照乙可以嗎?"
+t_case "18t34. 對照:待辦同意之後又撤回 → 不帶 → 擋" "$T_DA" 2 blocked "" \
+  "${T_B1} 照乙一起改" "${T_B1} 先不要改" "CI 跑完了嗎?"
+t_case "18t35. 對照:待辦同意之後一則沒點名的停止 → 擋" "$T_DA" 2 blocked "" \
+  "${T_B1} 照乙一起改" "停止"
+t_case "18t36. 對照:沒點名待辦的舊同意不帶到後面的訊息 → 擋" "$T_EN" 2 blocked "" \
+  "en-us 照乙" "CI 跑完了嗎?"
+# (4) 中途送來的 user 訊息:transcript 記成 queued_command 附件(origin.kind = human),不是 role=user 的紀錄
+t_midturn() { # <name> <exit> <decision> <origin kind> <commandMode>
+  local tx="$TMP_DIR/t-mid-$PASS-$FAIL.jsonl"
+  build_transcript "$tx" "請看一下 en-us 的字表"
+  jq -cn '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"tu1",name:"Read",input:{file_path:"x"}}]}}' >> "$tx"
+  jq -cn --arg kind "$4" --arg mode "$5" \
+    '{type:"attachment",attachment:{type:"queued_command",prompt:"en-us 的讀屏文案改成乙",commandMode:$mode,origin:{kind:$kind}}}' >> "$tx"
+  run_evidence "Edit" "$T_EN" "$tx" "$T_OP"
+  expect_evidence_decision "$1" "$2" "$3"
+}
+t_midturn "18t8. 中途送來的 user 訊息照一般訊息計 → approved" 0 approved human prompt
+t_midturn "18t37. 對照:中途送來的是代理回報(origin.kind = peer)→ 不算 user → 擋" 2 blocked peer prompt
+t_midturn "18t38. 對照:中途送來的是背景通知(task-notification)→ 不算 user → 擋" 2 blocked human task-notification
 
 # 18n. G4 複核二(2026-10-07):runner 在本閘缺工具、自己跑不起來時,用 approval-evidence.mjs#isGovernedApprovalTarget
 #   判「這次寫入在不在本閘範圍」。那是本閘 GOVERNED_PATHS case 的第二份寫法(為了不讓每次 Edit 多一個 node 行程),
