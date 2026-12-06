@@ -1421,6 +1421,20 @@
       "replacement": "!py-[var(--table-cell-py)]",
       "change": "BL-168 (1)",
       "reason": "編輯中的無框輸入框 / 多行輸入的上下內距同樣拆成兩條(field-wrapper.tsx / textarea.tsx naked 條);固定列高的表畫面不變"
+    },
+    {
+      "attr": "class",
+      "pattern": "hover-reveal-collapsed hover-reveal-overlay(?![\\w-])",
+      "replacement": "hover-reveal-collapsed has-[[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded group-hover/cell:hover-reveal-expanded group-has-[:focus-visible:not([data-pointer-focus])]/cell:hover-reveal-expanded",
+      "change": "0.1.0-beta.160 BL-251",
+      "reason": "格內滑過才出現的鈕(ItemSuffix hoverReveal hoverGroup=\"cell\";LinkInput 網址格 / 標題格的鉛筆)出現條件從 Tailwind 變體搬到 styles/base.css `hover-reveal-overlay`(出現時浮在字上、不讓位);收起態仍是 hover-reveal-collapsed(寬 0 + 透明),靜止畫面不變。實量(e1f479a1 → 候選,四片全跑):有變的 8 則 + 夾具全部幾何 0 / style 0 / 像素 0,只有 class。"
+    },
+    {
+      "attr": "class",
+      "pattern": "flex-1 hover-reveal-overlay-content min-w-0",
+      "replacement": "flex-1 min-w-0",
+      "change": "0.1.0-beta.160 BL-251",
+      "reason": "LinkInput 檢視外殼的值那一格加 `hover-reveal-overlay-content`(格內鉛筆出現時才下遮罩淡出被蓋住的字,styles/base.css);沒滑過時沒有任何樣式,靜止畫面不變(幾何 0 / style 0 / 像素 0)。"
     }
   ]
 }

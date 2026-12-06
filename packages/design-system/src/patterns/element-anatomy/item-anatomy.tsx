@@ -850,7 +850,7 @@ export function rowEndSuffixStyle(rowPaddingEnd: string): React.CSSProperties {
  * 認 `aria-haspopup` 不認 `data-state="open"`:Collapsible 的展開鈕也寫 data-state=open(就地展開,不是浮層 —— 同 spec「overlay vs in-place 語意分離」),
  * 而且 data-state 會被外層 Tooltip 蓋掉(lib/toggle-under-tooltip.tsx);彈出觸發點(Radix DropdownMenu / Popover Trigger)兩個 aria 屬性都會寫。
  * 這一條只切透明度,給**不在列尾、不收寬**的滑過才出現(AgentPanel 訊息工具列:縱向、疊在訊息間空隙,不在 BL-221 的範圍);
- * 列尾後綴用下方 SUFFIX_HOVER_REVEAL_BASE 那一條(同一個選擇器,改一邊必須同步改另一邊),Tailwind 掃得到這一行的字面字串。
+ * 列尾後綴用下方 SUFFIX_HOVER_REVEAL_BASE 那一條、格內的鈕用 styles/base.css `hover-reveal-overlay`(同一個選擇器,改一處必須同步改另兩處),Tailwind 掃得到這一行的字面字串。
  */
 export const REVEAL_WHILE_POPUP_OPEN = "has-[[aria-haspopup][aria-expanded=true]]:opacity-100"
 
@@ -872,14 +872,23 @@ const SUFFIX_HOVER_REVEAL_BY_GROUP = {
   "tree-item":
     "group-hover/tree-item:hover-reveal-expanded group-has-[:focus-visible:not([data-pointer-focus])]/tree-item:hover-reveal-expanded",
   row: "group-hover/row:hover-reveal-expanded group-has-[:focus-visible:not([data-pointer-focus])]/row:hover-reveal-expanded",
-  // DataTable 格(`group/cell`):網址格 / 標題格的鉛筆(LinkInput `viewEditAction` 的 `revealGroup: 'cell'`,由 DataTable cell-registry 傳;
-  // 2026-10-21 r1b DT-06 —— 之前那裡自抄一份、用的是 group-focus-within,滑鼠點過連結之後鉛筆一直亮著)。
-  // 2026-10-28 user「Q4用乙'」起鉛筆搬進 LinkInput 外殼裡的 ItemSuffix,原本給「不是 ItemSuffix 版位」用的 itemSuffixHoverRevealClass 沒有人用了,拿掉
-  cell: "group-hover/cell:hover-reveal-expanded group-has-[:focus-visible:not([data-pointer-focus])]/cell:hover-reveal-expanded",
+  // DataTable 格(`group/cell`)不在這一表:格內的鈕出現時浮在字上、不讓位(2026-12-06 BL-251),見下方 SUFFIX_HOVER_REVEAL_OVERLAY
   // DataTable 表頭格(`group/column-header`):欄位選單 ⌄(2026-05-06 user 規則「不顯示時不佔位」的原處;2026-12-03 起改吃這一份)
   "column-header":
     "group-hover/column-header:hover-reveal-expanded group-has-[:focus-visible:not([data-pointer-focus])]/column-header:hover-reveal-expanded",
 } as const
+
+/**
+ * 格內(`hoverGroup="cell"`,DataTable 格 = `group/cell`)滑過才出現的鈕:收起同上(寬 0 + 透明 + 裁掉),**出現時浮在字上** ——
+ * 寬仍是 0、貼齊內容右緣往左長出去,內容不讓位(不擠字、不重新換行、列高不變),被蓋住的那段字由前一個元素的遮罩淡出
+ *(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
+ * 出現條件(那一格滑過 / 格裡有鍵盤焦點 / 裡面的選單開著)與兩塊的樣子都只住 `styles/base.css` `hover-reveal-overlay` /
+ * `hover-reveal-overlay-content`(要對前一個元素下遮罩,只有 CSS 選擇器做得到,所以條件不寫成這裡的 Tailwind 變體)。
+ * 宿主要做的只有一件:ItemSuffix 前一個元素(撐滿的內容格)掛 `hover-reveal-overlay-content`(LinkInput 檢視外殼已掛)。
+ * 格內最多兩顆(第三顆起收進「⋯」選單):遮罩只算得到一顆或兩顆 Button xs 的寬。
+ * 2026-10-21 r1b DT-06 起格的鍵盤條件不用 focus-within(滑鼠點過連結之後鉛筆一直亮著);2026-10-28 user「Q4用乙'」起格內鉛筆住在 LinkInput 外殼裡的 ItemSuffix。
+ */
+const SUFFIX_HOVER_REVEAL_OVERLAY = "hover-reveal-collapsed hover-reveal-overlay"
 
 /**
  * 滑過才出現的後綴的外距(取代 rowEndSuffixStyle 的 padding):
@@ -897,7 +906,9 @@ function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined): React.CSSPro
     : { marginInlineEnd: `calc(-1 * ${ROW_GAP})` }
 }
 
-export type ItemSuffixHoverGroup = keyof typeof SUFFIX_HOVER_REVEAL_BY_GROUP
+/** 出現時截斷讓位的組(列尾 / 表頭);`"cell"` 出現時浮在字上 */
+type ItemSuffixPushGroup = keyof typeof SUFFIX_HOVER_REVEAL_BY_GROUP
+export type ItemSuffixHoverGroup = ItemSuffixPushGroup | "cell"
 
 /**
  * @internal 自己就是那顆列尾後綴、不包 ItemSuffix 的滑過才出現鈕 —— 目前只有 SidebarMenuAction `showOnHover`(絕對定位、
@@ -905,7 +916,7 @@ export type ItemSuffixHoverGroup = keyof typeof SUFFIX_HOVER_REVEAL_BY_GROUP
  * 選單開著看的是**自己**身上的 `aria-haspopup` + `aria-expanded`(ItemSuffix 看裡面那顆,所以那邊用 has-[…]),選擇器同 REVEAL_WHILE_POPUP_OPEN。
  * 寬交給兩態:呼叫端要拿掉自己寫死的寬(ItemInlineActionButton 的 inline width 會蓋過 class)。
  */
-export function hoverRevealSelfClassName(group: ItemSuffixHoverGroup): string {
+export function hoverRevealSelfClassName(group: ItemSuffixPushGroup): string {
   return cn("hover-reveal-collapsed [&[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded", SUFFIX_HOVER_REVEAL_BY_GROUP[group])
 }
 
@@ -913,6 +924,8 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
   /**
    * Hover-reveal:預設收起,父層 row 滑過 / 列裡有鍵盤焦點(focus-visible)/ 裡面的選單開著時才出現(瞬間,不淡入;tokens/motion/motion.spec.md)。
    * **收起時不佔位**(寬 0 + 透明 + 裁掉,仍可聚焦),出現時內容截斷讓位(2026-12-03 user,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+   * `hoverGroup="cell"`(表格的格)出現時**不讓位、浮在字上**,被蓋住的字淡出;前一個元素要掛 `hover-reveal-overlay-content`,最多兩顆
+   *(2026-12-06 BL-251,item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
    * 對齊 TreeView / SidebarMenuButton inline action 行為。預設 false(永遠顯示,如 Badge)。
    * 宿主要另加出現條件時掛 `<條件>:hover-reveal-expanded`(例 TreeView `group-focus-visible/tree-item:hover-reveal-expanded`),不要只掛 `opacity-100` —— 那樣仍是寬 0。
    *
@@ -923,7 +936,7 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
   /**
    * 父層 row 的 group selector(consumer 必加 `group/<name>` 到 row wrapper)。
    * 預設 `'menu-item'`(對齊 MenuItem / Sidebar)。其他 row primitive:
-   * `'tree-item'`(TreeView)/ `'row'`(DataTable / FileItem)/ `'cell'`(DataTable 格)/ `'column-header'`(DataTable 表頭格)。
+   * `'tree-item'`(TreeView)/ `'row'`(DataTable / FileItem)/ `'cell'`(DataTable 格;出現時浮在字上,見 hoverReveal)/ `'column-header'`(DataTable 表頭格)。
    *
    * 加新 row primitive(且需 hover-reveal)時:在 `SUFFIX_HOVER_REVEAL_BY_GROUP`
    * 加 entry,Tailwind JIT 才能 scan 到 static class。
@@ -945,13 +958,13 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
       data-hover-reveal={hoverReveal ? "" : undefined}
       className={cn(
         "h-[1lh] shrink-0 ml-auto flex items-center gap-2",
-        hoverReveal && SUFFIX_HOVER_REVEAL_BASE,
-        hoverReveal && SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup],
+        hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
         className
       )}
       style={
         hoverReveal
-          ? { ...hoverRevealSuffixStyle(rowPaddingEnd), ...style }
+          // 格內浮在字上:與內容只隔列的 gap,不吃 rowPaddingEnd(格不是列的右端)
+          ? { ...hoverRevealSuffixStyle(hoverGroup === "cell" ? undefined : rowPaddingEnd), ...style }
           : rowPaddingEnd ? { ...rowEndSuffixStyle(rowPaddingEnd), ...style } : style
       }
       {...props}

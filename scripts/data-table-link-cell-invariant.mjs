@@ -145,8 +145,10 @@ async function injectBreaks(kind) {
   if (kind === 'L2') await page.addStyleTag({ content: '[data-link-stretch]::before{display:none!important} [data-cell-id]:hover{outline-style:none!important} [aria-hidden] div{outline-style:none!important}' })
   // L6:鉛筆改回 16px(= 2026-10-13 – 10-28 的行內小按鈕)而且加框(= 乙 tertiary 有框)—— 任一都要紅
   if (kind === 'L6') await page.addStyleTag({ content: '[data-link-edit-entry] button, [data-cell-id] button[aria-label="編輯連結"]{width:16px!important;height:16px!important;min-width:16px!important;border:1px solid red!important}' })
-  // L8:連結外面包回會裁切的 wrapper(= a6390356 的 `truncate` 外殼)、可拖欄頭的框改回往外(= 修前)
-  if (kind === 'L8') await page.addStyleTag({ content: 'span:has(> a[href]){overflow:hidden!important} [role="columnheader"][aria-roledescription]:focus-visible{outline-offset:var(--stack-gap,2px)!important}' })
+  // L8:連結外面包回會裁切的 wrapper(= a6390356 的 `truncate` 外殼)、可拖欄頭的框改回往外(= 修前)。
+  // 2026-12-06 BL-251 起格裡有鍵盤焦點時,連結外面那一格內容往外多長一圈(styles/base.css `hover-reveal-overlay-content`:不讓遮罩裁到焦點框),
+  // 那一圈也讓 overflow:hidden 裁不到框 → 對照組一併拿掉那一圈(padding:0),才是「貼著連結裁切的外殼」
+  if (kind === 'L8') await page.addStyleTag({ content: 'span:has(> a[href]){overflow:hidden!important;padding:0!important} [role="columnheader"][aria-roledescription]:focus-visible{outline-offset:var(--stack-gap,2px)!important}' })
   // L9:格游標框強制畫出(= 修前兩個指示)
   if (kind === 'L9') await page.addStyleTag({ content: '[data-selected-cell-id]{visibility:visible!important}' })
   // L10:拿掉連結的延伸區(= 修前:不能編輯的框只有網址文字能點);L10s:試算表沒選中的格也延伸(= 第一下就開分頁)

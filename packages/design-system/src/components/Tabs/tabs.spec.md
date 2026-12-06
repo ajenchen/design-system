@@ -419,6 +419,7 @@ Tabs anatomy 採 DS 標準結構 + 元件特有矩陣:
 - `data-table.spec.md`
 - `header-canonical.spec.md`
 - `horizontal-overflow.spec.md`
+- `item-anatomy.spec.md`
 - `segmented-control.spec.md`
 - `sidebar.spec.md`
 - `sortable-list.spec.md`

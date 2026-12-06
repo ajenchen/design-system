@@ -2130,8 +2130,9 @@ jobs:
           npm run test:context-menu
           # 滑過才出現的列尾 ⋯ 在自己的選單開著時不消失(BL-173;inline-action.spec.md「Overlay trigger canonical」):側欄最愛、樹的列上動作;--selftest 判定表(修前形狀必紅)
           npm run test:hover-reveal-open-menu
-          # 滑過才出現的列尾後綴沒出現不佔位、出現時內容截斷讓位、鍵盤走得到且出現(BL-221;item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
-          # 側欄(含 SidebarMenuAction showOnHover)/ 樹 / 選單項 / 網址格 / 標題格 / 表頭 ⌄;--selftest 判定表 + --control 改回只切透明度,每個表面必紅
+          # 滑過才出現的後綴沒出現不佔位、鍵盤走得到且出現;列尾 / 表頭出現時截斷讓位(BL-221)、格內出現時浮在字上且被蓋的字淡出(BL-251;item-anatomy.spec.md
+          # 「滑過才出現的列尾後綴:沒出現不佔位」「格內滑過才出現的鈕」):側欄 / 樹 / 選單項 / 表頭 ⌄ / 網址格 / 標題格(單行、換行)/ 兩顆的自訂格;
+          # --selftest 判定表 + --control 改回只切透明度(每個表面必紅)+ --control-squeeze 格內改回讓位 / --control-mask 拿掉遮罩(格內表面必紅)
           npm run test:hover-reveal-no-reserve
           # 滑鼠點不畫鍵盤焦點框(BL-106;focus-canonical.md「鍵盤游標只由鍵盤移動」):Tabs 分頁(模擬產品端 Radix Tabs 1.2.1 按下時 focus())與
           # Slider 把手真滑鼠點 → 無框、鍵盤 Tab 走到 → 有框;--selftest 拿掉守衛屬性兩種都必紅。全 DS 那一遍在 focus-deep-gates.yml(排程)。

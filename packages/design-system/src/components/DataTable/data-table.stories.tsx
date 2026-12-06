@@ -8,7 +8,7 @@ import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, Arro
 import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { ICON_SIZE, ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { CAT_SOLID } from '@/design-system/tokens/categorical-color'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -503,6 +503,48 @@ export const RowAutoHeightCustomCells: Story = {
       </div>
     )
   },
+}
+
+// 自訂儲存格裡滑過才出現的鈕(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」):
+// 團隊文件清單的標題格,滑過 / 鍵盤走到才出現「在側邊預覽」「複製連結」兩顆。閘 scripts/hover-reveal-no-reserve-invariant.mjs 量第一列
+// (兩顆、換行的格:出現時不擠字、不重新換行、列高不變、鈕底下的字淡出)。
+interface TeamDoc { id: string; title: string; owner: string; updatedAt: string }
+const TEAM_DOCS: TeamDoc[] = [
+  { id: 'DOC-1', title: '2027 第一季產品路線圖:結帳流程改版與會員點數整合', owner: '王怡君', updatedAt: '2026/12/04' },
+  { id: 'DOC-2', title: '新進工程師入職指南', owner: '陳柏宇', updatedAt: '2026/11/28' },
+  { id: 'DOC-3', title: '事故檢討:12/02 付款閘道逾時造成訂單重複建立', owner: '劉家瑜', updatedAt: '2026/12/03' },
+  { id: 'DOC-4', title: '舊版 API 淘汰時程', owner: '吳承恩', updatedAt: '2026/10/15' },
+]
+function CellHoverActionsDemo() {
+  const [log, setLog] = React.useState<string[]>([])
+  const cols = React.useMemo<DataTableColumnDef<TeamDoc>[]>(() => [
+    { id: 'title', header: '文件', meta: { width: 260 }, cell: ({ row }) => (
+      // flex-1:整格寬,鈕貼在格的右緣(短標題不被蓋住);被鈕蓋住的那一格撐滿、掛 hover-reveal-overlay-content(鈕出現時第一行字尾淡出)
+      <DataTableCellContent className="flex-1">
+        <span className="min-w-0 flex-1 break-words hover-reveal-overlay-content">{row.original.title}</span>
+        <ItemSuffix hoverReveal hoverGroup="cell">
+          <Button variant="text" size="xs" iconOnly startIcon={Eye} aria-label={`在側邊預覽「${row.original.title}」`} onClick={() => setLog((prev) => [...prev, `預覽 ${row.original.id}`])} />
+          <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={`複製「${row.original.title}」的連結`} onClick={() => setLog((prev) => [...prev, `複製連結 ${row.original.id}`])} />
+        </ItemSuffix>
+      </DataTableCellContent>
+    ) },
+    { accessorKey: 'owner', header: '擁有者', meta: { type: 'string', width: 140 } },
+    { accessorKey: 'updatedAt', header: '更新於', meta: { type: 'string', width: 140 } },
+  ], [])
+  return (
+    <div className="flex max-w-3xl flex-col gap-[var(--layout-space-loose)]">
+      {/* 標題會換行:每一列從第一行對齊比較好讀(自訂格不算換行欄,不寫會整列置中) */}
+      <DataTable columns={cols} data={TEAM_DOCS} maxHeight="none" verticalAlign="top" getRowId={(r) => r.id} />
+      <output className="text-caption text-fg-secondary">{log.length ? log.join('、') : '還沒有按過鈕'}</output>
+    </div>
+  )
+}
+export const CellHoverActions: Story = {
+  name: '自訂儲存格 × 滑過才出現的鈕',
+  parameters: {
+    docs: { description: { story: '標題格滑過(或鍵盤走到格裡的鈕)才出現「在側邊預覽」「複製連結」:鈕用 `ItemSuffix hoverReveal hoverGroup="cell"` 包,前面那一格內容掛 `hover-reveal-overlay-content`。鈕出現時浮在字上 —— 字不讓位、不重新換行、列高不變,被蓋住的第一行字尾淡出。一格最多兩顆,第三顆起收進「⋯」選單。' } },
+  },
+  render: () => <CellHoverActionsDemo />,
 }
 
 // 整列置中(verticalAlign 不寫 = 自動,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):專案設定的成員表 —— 每一列都是

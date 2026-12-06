@@ -6303,10 +6303,10 @@
       "oldIds": [],
       "kind": "engineering",
       "valueGate": "①",
-      "status": "open",
+      "status": "done",
       "verifiedAt": "f7f55380a",
       "rootCause": "hover-reveal-suffix-reflows-wrapped-cell",
-      "title": "換行的標題格滑過時鉛筆出現、字重新換行、整列長高 —— user 不要乙(預留寬度);方向 = 丙:滑過才出現的鈕浮在字上、不佔位,被蓋住的字用淡出遮罩(同 Tabs 溢出的 mask)—— 目標 0.1.0-beta.161",
+      "title": "換行的標題格滑過時鉛筆出現、字重新換行、整列長高 —— user 不要乙(預留寬度);方向 = 丙:滑過才出現的鈕浮在字上、不佔位,被蓋住的字用淡出遮罩(同 Tabs 溢出的 mask)—— 0.1.0-beta.160 落地(題 1 甲:單行的格也浮在字上;題 2 甲:表頭 ⌄ 照舊讓位)",
       "suggestion": "研究範圍(user 2026-12-05 指定):(1) 一格可有多顆滑過才出現的按鈕(例:最多兩顆)時浮在字上的排法;(2) 所有滑過才出現按鈕的格(網址格鉛筆、標題格鉛筆 / 開啟鈕、之後新增的)共用一條規則(SSOT),不各寫一套;(3) 被蓋住的字淡出沿用 Tabs 的 mask-image(tabs.spec.md:166)。先做世界級對照(M26:≥3 家一手來源)再定是否擴到 BL-221 全部列尾後綴;定了再改 item-anatomy.spec.md「滑過才出現的列尾後綴」、LinkInput 外殼與閘 hover-reveal-no-reserve / data-table-link-cell。160 維持現況(只在消費端開 meta.wrap 的標題欄發生),本項即已知問題紀錄。",
       "evidence": [
         "2026-12-05 合回點 6 實量(scratchpad merge-6/wrap-hover-probe.mjs,合回後建置,DataTable 展示「標題欄:字前的類型圖示:量測頁」第 0 列,欄寬 230):靜止 列高 61、「標題(換行)」2 行;指標滑到那一格 → 鉛筆出現、3 行、列高 82;滑到同列其他格列高不變。dtint 自己的建置(鉛筆一直佔位)同一列靜止就是 81",
@@ -6314,8 +6314,10 @@
         "user 2026-12-05 原話(逐字,DS 160 session,回覆甲 / 乙題):「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」",
         "user 2026-12-05 原話(逐字,DS 160 session):「「換行標題格的丙」這個要做成足夠通用吧？例如可以再多一個按鈕，最多兩個按鈕之類的，以及所有hover可以出現按鈕的cell 也都應該ssot,這是這個待辦要研究的吧」",
         "0.1.0-beta.160 研究文件 e1f479a1(四家會藏格內動作的都不擠字;一格最多兩顆);實作 patch 已備(20 檔,hover-reveal-no-reserve 閘 9 表面綠、三組對照組紅),未合進 160:子代理提交被 check_substantive_edit_approval_preflight 以 EXACT_UI_UX_TARGET_BINDING_MISSING 擋,且單行格改浮在字上會推翻 user 12-03「出現時擠字」(inline-action.spec.md 約 :87),user 12-05 兩句是問句 → 待 user 看圖決定甲(全部格)/ 乙(只換行格)。協調者 2026-12-06 實量(md):換行標題格修前滑過列高 61→82、修後 61→61;網址格修後淡出區從鈕左 16px 起,字尾距鈕 8px 也被淡出一截",
-        "2026-12-06 user 在檢視頁「BL-251 表格格子裡滑過才出現的鉛筆:改動前後與兩題」(artifact dff96591,改前改後實拍:換行標題格滑過列高 61→82 / 改後 61→61)留言串 3e311471 回(逐字)「都照你建議」= 題 1 甲(單行的格也一起改成蓋在字上、字尾淡出;只限表格的格,側欄 / 樹狀列尾照舊擠字;推翻 12-03 對格子選的「出現時擠字」)、題 2 甲(表頭 ⌄ 不算格子,維持 user 2026-05-06「不顯示時不佔位…顯示時 label 截斷讓位」)。頁上寫明排 0.1.0-beta.161。實作 patch(20 檔,基底 e1f479a1)存於交接資料夾 tmp/wip-2026-11-25-backup/notes/b160/bl251-impl-uncommitted.patch,161 套到新基底後重跑 hover-reveal-no-reserve 閘與對照組、重拍基準給 user 看。"
-      ]
+        "2026-12-06 user 在檢視頁「BL-251 表格格子裡滑過才出現的鉛筆:改動前後與兩題」(artifact dff96591,改前改後實拍:換行標題格滑過列高 61→82 / 改後 61→61)留言串 3e311471 回(逐字)「都照你建議」= 題 1 甲(單行的格也一起改成蓋在字上、字尾淡出;只限表格的格,側欄 / 樹狀列尾照舊擠字;推翻 12-03 對格子選的「出現時擠字」)、題 2 甲(表頭 ⌄ 不算格子,維持 user 2026-05-06「不顯示時不佔位…顯示時 label 截斷讓位」)。頁上寫明排 0.1.0-beta.161。實作 patch(20 檔,基底 e1f479a1)存於交接資料夾 tmp/wip-2026-11-25-backup/notes/b160/bl251-impl-uncommitted.patch,161 套到新基底後重跑 hover-reveal-no-reserve 閘與對照組、重拍基準給 user 看。",
+        "2026-12-06 user 在對話裡(逐字)「可以，DataTable BL-251 照題 1 甲、題 2 甲進 160」(回應 AI 問「BL-251 要不要進 160」;前一則 user「要進」未帶元件名,實作閘不認)。實作:交接 patch bl251-impl-uncommitted.patch 套到 pkg/b160(16 檔直接套上;4 檔手動:研究文件已有 Authority 頭不動、data-table.spec.md 鉛筆那句換成浮在字上的寫法、dialog.stories.tsx 引用行號 1046 → 1050、steps.spec.md 已改段名引用不用動);ds-changes 0.1.0-beta.160 加 DataTable.cell-hover-actions-overlay 行為條目。"
+      ],
+      "doneRef": "0.1.0-beta.160"
     },
     {
       "id": "BL-252",
