@@ -6659,7 +6659,7 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "verifiedAt": "f7f55380a",
+      "verifiedAt": "eae977678",
       "valueGate": "recordOnly",
       "title": "0.1.0-beta.160 knowledge-prune 與工程批留下的小項(都判不修:user 看不到、CI 不紅;集中一處免得散失)",
       "rootCause": "prune-160-residuals",
@@ -6677,7 +6677,8 @@
         "23 份 anatomy story 用括號 context 命名;要不要收窄成「括號英文」沒有依據,現況不動",
         "行數貼上限:file-item.spec.md 手寫 498 / 500、data-table.spec.md 約 790 / 800、button.spec.md 約 496 / 500",
         "0.1.0-beta.160 knowledge-prune S2 D4-S2-01 / 02 / 04:motion L32 / L91(shadcn 500ms vs 同檔 delayDuration = 0)、typography 設計哲學 (4) 標題「3 階對齊 Carbon / Polaris」與同段 Polaris 四階、uiSize L232 / L233 行號已漂 —— 三行都帶 @benchmark-unverified,豁免閘以整行雜湊當鍵,改字會變成一筆沒有主人的新豁免;要改得連豁免一起重登",
-        "0.1.0-beta.160 knowledge-prune E3 只回報的 P2E(要重新設計,不是減噪):item-anatomy-recipe 4 條 grep guard 現況全非空;ui-dev-rules:41 第 2 層「Tailwind p-N」與固定 token 的關係;category-templates:44 isMatrixHeavy 與 story-rules:71 衝突;src/explorations/ 不在任何 Storybook glob;checkpoints:89「AI 自己 shortlist 不問 user」寫成絕對式;product-story-film「不改原 repo」與「bundle 後開 PR」衝突;codex-collab 不綁 author;multi-agent-orchestration 第 9 條與 work-process「本機檢查」衝突;孤兒檔 structural-token-retention.md、certified-surfaces.md 待確認沒有消費端再退場"
+        "0.1.0-beta.160 knowledge-prune E3 只回報的 P2E(要重新設計,不是減噪):item-anatomy-recipe 4 條 grep guard 現況全非空;ui-dev-rules:41 第 2 層「Tailwind p-N」與固定 token 的關係;category-templates:44 isMatrixHeavy 與 story-rules:71 衝突;src/explorations/ 不在任何 Storybook glob;checkpoints:89「AI 自己 shortlist 不問 user」寫成絕對式;product-story-film「不改原 repo」與「bundle 後開 PR」衝突;codex-collab 不綁 author;multi-agent-orchestration 第 9 條與 work-process「本機檢查」衝突;孤兒檔 structural-token-retention.md、certified-surfaces.md 待確認沒有消費端再退場",
+        "2026-12-07 share 第二輪重核(ds161 d8ef7f26,只查得到機械證據的幾條):仍在 —— packages/design-system/ds-canonical/hooks/stop_passive_logging.sh:171-173 hooks_total 仍取註冊數;scripts/lib/npm-registry-mirror.mjs:23 與 fork 副本 packages/design-system/ds-canonical/fork/consumer/lib/npm-registry-mirror.mjs:23 仍寫「governance-dependency-bootstrap.mjs HOSTILE_NAME」(npm_config_* 那一族已搬到同檔 :106 起的 NPM_CONFIG_NAME);structural-token-retention.md、certified-surfaces.md 兩個孤兒候選仍在;行數(hooks/lib/_size_budget.sh governance_size_measure)file-item.spec.md 498 / 500、button.spec.md 497 / 500、data-table.spec.md 776 / 800(從約 790 降下,0.1.0-beta.161 BL-273 查證)。161 規格核對的同類小項另收 BL-297(本項只收 160)"
       ]
     },
     {
