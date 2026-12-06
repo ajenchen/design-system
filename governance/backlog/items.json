@@ -6709,6 +6709,25 @@
       "evidence": [
         "2026-12-06 實量:main f7f55380a data-table.spec.md 831 行、sidebar.spec.md 816 行;pkg/b160 HEAD 802 / 791。提醒來源 = 本機主目錄 main 的檔(stop_self_audit「807/800 cap」「802/800 cap」);CI run 47585386752 / 47586796155 沒有檔案大小相關的紅。分診:不是 ①②③,記一行"
       ]
+    },
+    {
+      "id": "BL-274",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "③",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "substantive-edit-gate-keyword-guessing-self-lock",
+      "title": "放行檢查(check_substantive_edit_approval_preflight / approval-evidence.mjs)靠關鍵字猜 user 有沒有同意,已核准決定的機械落地也要 user 重講一次 —— 0.1.0-beta.161 第一件",
+      "suggestion": "(1) 已核准的待辦(backlog 有 user 原話的 decision)後續落地(翻譯字表、改註解、同步規格)綁那筆待辦,不再要求 user 逐檔點名;(2) 只讀指令(cat / sed -n / grep)與把檔名寫進別的檔(變更紀錄、待辦)不算改那個檔;(3) 同意句的判定不再要求特定「介面字 + 決定動詞」組合,點名對象 + 直答(可以 / 好 / 照乙)即成立,整則訊息裡另有問句不使前一句失效。每一條附兩面對照組(該放行的放行、該擋的照擋),改在 canonical owner 走正常 PR。",
+      "evidence": [
+        "user 2026-12-06 原話:「為何現在這些同意都要那麼大費周章？root cause?是否又不照工作規範在作繭自縛？」",
+        "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs:202 只取最新一則 user 訊息;:418 UI_DECISION_MARKERS、:876 UI_DIRECTIVE_PATTERNS(同意句要同時有介面字與決定動詞,「照乙一起改」兩者皆無);:714 TENTATIVE_OR_CONDITIONAL_UI_PATTERNS 對整則訊息判,命中即整則不算同意",
+        "2026-12-06 BL-250 實況:user「可以，en-us 和 drag-announcements 的 BL-250 照乙一起改」仍被判 UNKNOWN_POTENTIAL_UI_UX_DECISION;只讀共用拖曳檔(sed -n)、寫變更紀錄時字串裡出現 TreeView 檔名,都被當成改程式擋下",
+        "與 AGENTS.md「自主執行 canonical」(已核准 UI/UX 實作、機械 generation/sync = AUTO)及 meta-patterns M36(b)(自家設定擋住授權內動作先解自己的鎖)衝突;AI 這次兩度把它轉成要 user 回一句話,且第一次給的句子漏了 en-us、上一輪把原因說成背景通知(猜測,讀程式後收回)",
+        "2026-12-06 第三次:user 在 AI 做事中途送來「可以，en-us 和 drag-announcements 的 BL-250 讀屏文案改成乙」(點名、介面字「文案」、決定動詞「改成」都有)仍被擋 TARGET_BOUND_UI_UX_CHOICE_MISSING —— 中途訊息掛在工具結果上,approval-evidence.mjs:82 userVoiceText 對帶 sourceToolUseID 的紀錄回空字串,等於沒看到;判定改看前一則,那則有「建議」二字(:714 整則失效)。修法要加 (4):中途送來的 user 訊息照一般訊息計",
+        "排 161 不排 160 的理由(AI 判斷):放行檢查跑的是主資料夾那份(my-project 在 main f7f55380a,.claude/settings.json 指 scripts/run-provider-hook.mjs),分支上改了要等合併、本機拉回才生效,排 160 不會讓這個 session 少被擋一次、只會讓發版多一輪 CI;161 第一件做,下一個 session 開場即生效,時間點相同;安全閘的放寬另開一條 PR,出事好單獨撤回"
+      ]
     }
   ]
 }

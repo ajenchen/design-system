@@ -1025,7 +1025,8 @@ export function renderUpgradeReport(proposal, { applied = false } = {}) {
     const blocked = proposal.blockers.filter((b) => ruleHas(b.rule, e.id)).length
     const spread = proposal.sites.filter((x) => x.id === e.id && x.note.includes('spread')).length
     const manual = proposal.sites.filter((x) => x.id === e.id && !x.note.includes('spread')).length
-    const findable = ['export', 'subpath', 'token', 'class'].includes(e.surface) || Boolean(componentTarget(e))
+    // 帶 codemod 規則(e.fix)的條目 = 規則真的逐檔掃過,0 處就是 0 處(2026-12-06 workspace 回報:160 換行逐欄是行為類,掃完 0 處卻印成「只能人工查」)
+    const findable = Boolean(e.fix) || ['export', 'subpath', 'token', 'class'].includes(e.surface) || Boolean(componentTarget(e))
     const parts = []
     if (edits) parts.push(`已自動改 ${edits} 處`)
     if (blocked) parts.push(`擋下 ${blocked} 處(要人工)`)

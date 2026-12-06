@@ -592,6 +592,7 @@ test('報告列出範圍內每一條的狀態:已改 N 處 / 0 處 / 可能經�
   const root = fixture({
     ...installedPackage(`export declare function Button(props: { width?: 'fill' | 'hug' }): JSX.Element
 export declare function DialogContent(props: { width?: number }): JSX.Element
+export declare function DataTable(props: Record<string, unknown>): JSX.Element
 export declare function useShell(): { layout: string }
 `, {
       '9.9.2': { changes: [
@@ -599,6 +600,8 @@ export declare function useShell(): { layout: string }
         entry('9.9.2', 'maxWidth', { surface: 'prop', target: 'DialogContentProps.maxWidth', change: 'renamed', to: 'DialogContentProps.width', fix: { op: 'rename-prop', components: ['DialogContent'], from: 'maxWidth', to: 'width', pxToNumber: true } }),
         entry('9.9.2', 'isMobile', { surface: 'type', target: 'ShellContextValue.isMobile', change: 'removed' }),
         entry('9.9.2', 'gone', { surface: 'export', target: 'goneHelper', change: 'removed' }),
+        // 行為類但帶 codemod 規則:規則真的逐張表掃過、0 處 → 寫「0 處」,不是「只能人工查」(2026-12-06 workspace 回報:160 的換行逐欄掃完 0 處卻印成只能人工查)
+        entry('9.9.2', 'wrap', { surface: 'behavior', target: 'DataTable 換不換行逐欄決定', change: 'behavior', do: '跟內容長的表,要換行的文字欄補 wrap: true。', fix: WRAP_FIX }),
       ] },
     }),
     'src/app.tsx': `import { Button, useShell } from '@qijenchen/design-system'
@@ -608,11 +611,12 @@ export const B = () => useShell().layout
 `,
   })
   const { report } = run(root)
-  assert.match(report, /## 條目一覽\(4 條,每一條都列\)/)
+  assert.match(report, /## 條目一覽\(5 條,每一條都列\)/)
   assert.match(report, /`9\.9\.2\/fullWidth` 改名 `ButtonProps\.fullWidth` → `ButtonProps\.width`:已自動改 1 處;可能經由 spread 帶入 1 處\(要確認\)/)
   assert.match(report, /`9\.9\.2\/maxWidth` 改名 `DialogContentProps\.maxWidth` → `DialogContentProps\.width`:0 處\(掃描範圍內沒用到\)/)
   assert.match(report, /`9\.9\.2\/isMobile` 移除 `ShellContextValue\.isMobile`:這類只能人工查/)
   assert.match(report, /`9\.9\.2\/gone` 移除 `goneHelper`:0 處/)
+  assert.match(report, /`9\.9\.2\/wrap` [^`]*`DataTable 換不換行逐欄決定`:0 處\(掃描範圍內沒用到\)/)
   assert.match(report, /- `src\/app\.tsx`:3 —— <Button \{\.\.\.spread\}> 可能帶著舊參數 fullWidth,要確認/)
   assert.match(report, /依序跑 typecheck、lint:imports、governance:check、build/)
 })
