@@ -342,6 +342,9 @@ jobs:
           #(上游新 7.x / 通報補列 7.x 修正 / npm 改 tar 範圍 / 到期前 7 天 → 紅;讀不到上游 → 儀器失效紅)。不連網,約 1 秒;
           # 連網的真查在 packaging-canary.yml 每週一跑。
           node scripts/test-check-tar-upstream.mjs
+          # DS 鎖檔落後的每週檢查(2026-12-06,BL-233):配對 meta-test 跑 --selftest 判定表 + 記下來的 packument 走完整 CLI
+          #(範圍內較新版發布超過 30 天 → 紅;寬限內 → 綠;讀不到 → 儀器失效紅)。不連網,約 1 秒;連網的真查在 packaging-canary.yml。
+          node scripts/test-check-lockfile-lag.mjs
           # npm registry 鏡像(2026-12-04,BL-217 / BL-220):「沒設定鏡像 = 官方、步驟逐位元不變」與「設了鏡像 = 改從鏡像、退路 / 失敗照擋」
           # 兩面的判定都在這支(14 題)。以前只登記在夜間 harness,PR 上沒有任何東西跑它,改壞鏡像或官方那條都要隔天才紅。
           # 不連網(注入的假函式 + 本機假鏡像),約 1 秒;連網的端到端在 verify-fresh-consumer job。

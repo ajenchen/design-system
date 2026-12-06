@@ -361,6 +361,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for backlog BL-251 (0.1.0-beta.160): first-hand comparison (Fluent TableCellActions, Polaris Navigation, Notion DOM measurement, Carbon data table, EUI, Firefox tab mask) of hover-revealed cell actions over long / wrapped text, the overlay + first-line mask conclusion, the max-two-actions limit, and the open product questions."
+    },
+    {
+      "path": "governance/planning/2026-12-06-lockfile-maintenance-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-233 (0.1.0-beta.161): the first DS lockfile maintenance (npm update without --package-lock-only, held measurement tools and renderer, esbuild 0.28.2 attestation failure), and the two-sided control of the weekly read-only scripts/check-lockfile-lag.mjs."
     }
   ]
 }

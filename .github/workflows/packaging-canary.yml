@@ -75,3 +75,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/check-tar-upstream.mjs
+
+  # DS 鎖檔落後(BL-233):packages/design-system/package.json 的 dependencies 若有範圍內較新版、而且比鎖檔新的最早一版
+  # 已發布超過 30 天(每月一次的節奏),就紅 —— 消費端照範圍裝到的版本,DS 的 storybook 型瀏覽器閘沒有量過。只讀、不開 PR、
+  # 不推分支(AGENTS.md「# Git / release canonical」);紅了由下一個發版 PR 做鎖檔維護,步驟寫在 scripts/check-lockfile-lag.mjs 檔頭。
+  lockfile-lag:
+    name: Monitor DS lockfile lag(BL-233)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: DS dependencies in the lockfile vs range-latest on the registry
+        run: node scripts/check-lockfile-lag.mjs
