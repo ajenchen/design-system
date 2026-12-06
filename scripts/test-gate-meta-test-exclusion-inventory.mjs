@@ -9,6 +9,7 @@ import {
   GATE_META_LANE_CLEANUP_RESERVE_MS,
   gateMetaLaneCommand,
   gateMetaLaneMemberBudgets,
+  gateMetaTestRequiresStorybookBuild,
   isGateMetaLaneCommand,
   synchronizeGateMetaLaneMembers,
   validateGateMetaLanes,
@@ -186,6 +187,51 @@ try {
     /scripts\/test-z\.mjs@browser-1/,
     'the generator names a stale declared member instead of dropping it into the remainder lane',
   )
+
+  // 需要 storybook-static 的 meta-test 不得落在 storybook "absent" 的 lane(2026-12-06,BL-055 夜間 core lane 8 支放錯 lane)—— 兩面對照:
+  // 同一支 test-c 在 absent 的 core → 紅且指名「路徑@lane」;同一份宣告、需要建置的是 lane-build 裡的 test-d → 過;
+  // 產生器(synchronize)不得把需要建置、卻沒宣告的那支默默收進 remainder,而是指名它。
+  const needsBuild = (required) => ({ runnablePaths: paths, storybookRequiredPaths: required })
+  assert.throws(
+    () => validateGateMetaLanes(document2([browser(), core]), needsBuild(['scripts/test-c.mjs'])),
+    /storybook "absent" lane[^]*scripts\/test-c\.mjs@core/,
+    'a meta-test that needs storybook-static in the absent remainder lane must be named with its lane',
+  )
+  assert.doesNotThrow(
+    () => validateGateMetaLanes(document2([browser(), core]), needsBuild(['scripts/test-d.mjs'])),
+    'the same requirement inside a lane-build lane is accepted',
+  )
+  assert.throws(
+    () => synchronizeGateMetaLaneMembers(document2([browser(), lane()]), needsBuild(['scripts/test-a.mjs', 'scripts/test-c.mjs'])),
+    /scripts\/test-a\.mjs@core, scripts\/test-c\.mjs@core/,
+    'the generator names every undeclared storybook meta-test instead of parking it in the remainder lane',
+  )
+  // 判定式本身也要兩面:真 repo 裡經 runGateSelftestMeta 跑會讀 storybook-static 的閘 → 需要;純原始碼的 meta-test → 不需要;
+  // 原始碼打包進空白頁、不讀建置的瀏覽器閘(core 裡的 datepicker 那支)→ 不需要(它留在 core 是對的)。
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/test-coachmark-corner-invariant.mjs'), true)
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/test-governance-build-graph.mjs'), false)
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/test-datepicker-range-active-underline-invariant.mjs'), false)
+  // `const GATE = 'scripts/x.mjs'` 再 `runGateSelftestMeta(GATE)` 的寫法(17 支用它;2026-12-06 規格核對 M1:原本認不出,
+  // 放回 core 時產生器與 --check 都照綠)。兩面:同一支閘,const 寫法與字面寫法都判需要;閘不讀建置 → 兩種寫法都不需要;
+  // 真 repo 的 global-body-font(const 寫法、閘讀 storybook-static)→ 需要(放進 core 由 --check 指名,報告記兩面實跑);
+  // 刻意跑在 core 的 hover-reveal-uniform-actions → 不需要。
+  const fixtureRoot = mkdtempSync(join(tmpdir(), 'gate-meta-const-'))
+  try {
+    mkdirSync(join(fixtureRoot, 'scripts'), { recursive: true })
+    const write = (path, text) => writeFileSync(join(fixtureRoot, path), text)
+    write('scripts/build-gate.mjs', "requireFreshStorybookBuild('x')\n")
+    write('scripts/source-gate.mjs', "console.log('source only')\n")
+    write('scripts/test-const-build.mjs', "const GATE = 'scripts/build-gate.mjs'\nrunGateSelftestMeta(GATE, { selftestArgs: ['--selftest'] })\n")
+    write('scripts/test-literal-build.mjs', "runGateSelftestMeta('scripts/build-gate.mjs')\n")
+    write('scripts/test-const-source.mjs', "const GATE = 'scripts/source-gate.mjs'\nrunGateSelftestMeta(GATE)\n")
+    assert.equal(gateMetaTestRequiresStorybookBuild(fixtureRoot, 'scripts/test-const-build.mjs'), true, 'the const GATE form must follow the named gate')
+    assert.equal(gateMetaTestRequiresStorybookBuild(fixtureRoot, 'scripts/test-literal-build.mjs'), true)
+    assert.equal(gateMetaTestRequiresStorybookBuild(fixtureRoot, 'scripts/test-const-source.mjs'), false, 'a const gate that never reads the build is not flagged')
+  } finally {
+    rmSync(fixtureRoot, { recursive: true, force: true })
+  }
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/test-global-body-font-invariant.mjs'), true)
+  assert.equal(gateMetaTestRequiresStorybookBuild(ROOT, 'scripts/test-hover-reveal-uniform-actions-invariant.mjs'), false)
 }
 
 console.log('✅ gate meta-test inventory is single-source, classified, non-inert, and execution-owner backed')

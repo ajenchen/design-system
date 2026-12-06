@@ -32,4 +32,6 @@
  */
 import { runGateSelftestMeta } from './lib/gate-selftest-meta.mjs'
 
-runGateSelftestMeta('scripts/calendar-month-invariant.mjs')
+// 夜間 meta-test 只需證明「量具會紅」:現況與對照組都只跑第 0/3 片(含分片表對照組、基準與契約覆蓋)(2026-12-06,BL-055 夜間第一次讀回 —— 不分片的現況 + --selftest 在 10 分上限被終止;PR 同一 commit 三格 5.8 / 7.2 / 11.8 分(run 47612195089))。
+// 其餘兩片在每次 PR 的 CI(.github/workflows/ci.yml verify-browser-calendar-month 每一格兩行都帶 --shard)都會跑完;實測與預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
+runGateSelftestMeta('scripts/calendar-month-invariant.mjs', { baseArgs: ['--shard=0/3'], selftestArgs: ['--selftest', '--shard=0/3'] })

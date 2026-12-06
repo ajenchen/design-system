@@ -5,7 +5,7 @@ description: Systematic audit of this design system for world-class quality. Run
 
 <!-- _generated: scripts/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=79; assumptionFingerprint=sha256:fbdfbf9c51d9a0430632fa3bead9752b6608145e39f1c183015ff29bc147e43c; evidence=packages/governance/canonical/providers.json#codex -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=78; assumptionFingerprint=sha256:f4d800b6e01cd63d16823761ce3f81a24e9b46b1f1c796d819995390e444689b; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 

@@ -1605,7 +1605,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 - 「SurfaceFooter」Footer px 注:「*(2026-09-18 更正:本條原本寫成「`--field-px` **不**用於 overlay footer」,與上方 2026-09-17 立的「選單裡覆寫成 `px-[var(--item-px,var(--field-px))]`」在同一份檔案裡互相矛盾 —— user 問這是不是它的 SSOT 時抓到的正是這一點。真正的界線不是「哪個 token 家族」,是「footer 要不要跟列吃同一個來源」。)*」
 - 「Viewport-aware scroll chain invariant」背景:「**Dialog / Sheet 不走這條(2026-09-11 更正,原句把它們一起列進去是錯的)**」
 - 同節:「**真實 bug(2026-05-04)**:Filter / Sort panel 內 wrapper div 設 `w-[640px]` 無 flex-col → user 縮視窗時 body 不 scroll,內容被 clip。ProfileCard 之所以 work 因為它直接是 PopoverContent 唯一 child(無 wrapper)+ 自設 max-h flex-col。」
-- 同節 Hook 條與「Consumer rule」Hook 條各有一處:「2026-05-31 infra-audit 修 dangling ref」(後者原路徑寫 `.claude/hooks/post_edit_dispatcher.sh`,該鏡像 2026-08-04 退役,現改指 `packages/design-system/ds-canonical/hooks/post_edit_dispatcher.sh`)
+- 同節 Hook 條與「Consumer rule」Hook 條各有一處:「2026-05-31 infra-audit 修 dangling ref」(後者原路徑指向 2026-08-04 退役的 Claude 專屬 hook 目錄,現改指 `packages/design-system/ds-canonical/hooks/post_edit_dispatcher.sh`)
 - 「兩欄 dialog 組合 canonical」第一段:「2026-11-26 前本句沒寫這一點」
 - 「左導覽 + 右內容」右欄條:「2026-11-27 前本條寫「不做第二條標題列」,是把 `packages/design-system/src/patterns/header-canonical/header-canonical.spec.md`「何時不用」(舊判準「能不能自己被關掉」,原例是詳情對話框右欄的屬性欄;那一條本身也是 AI 歸納,已拆成「有沒有 ×」與「要不要標頭元件」兩題,見該處)套到設定類右欄 —— 這一步外推是 AI 推導,不是 user 的話(M36、M8 跨類別外推),依 H24a 撤回;」
 - 同節子頁返回鈕條:「之前寫「未定,等產品真的有子頁再查」」

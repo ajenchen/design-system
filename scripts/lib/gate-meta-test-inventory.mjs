@@ -334,12 +334,57 @@ function validateGateMetaLaneShapes(pairedMeta) {
   return pairedMeta
 }
 
+// ── 需要 storybook-static 的 meta-test 不得落在 storybook: "absent" 的 lane(2026-12-06,BL-055 夜間第一次讀回)──
+// 夜間 run 47644066896 core lane 8 支「放錯 lane」:新的瀏覽器 meta-test 沒宣告 lane → 產生器把它放進 remainder(core,保證
+// 沒有建置)→ 只有夜間 runner 跑到它、看到「缺 storybook-static」才判紅。PR 一輪從不跑 run-gate-meta-tests,所以 PR 抓不到;
+// 夜間又連紅在安裝依賴好幾天,最早的那支(a17339b1,12-02)到 12-06 才第一次被看到。
+// 這裡在**宣告層**判:meta-test 經 runGateSelftestMeta 跑的閘(或 meta-test 自己)呼叫了「沒有建置就印 MISSING-BUILD」的
+// 那幾個入口(lib/launch-browser.mjs 的 requireStorybookBuild / requireFreshStorybookBuild、讀 storybook-static 的
+// lib/a11y-static-server.mjs startA11yStaticServer)→ 它需要建置。這是代理量(M37):真正的性質是「跑起來印缺建置」,
+// 由夜間 runner 的 misassigned 判定(scripts/run-gate-meta-tests.mjs)當後盾;這裡讓 governance:check(每個 PR,
+// harness-authority-bindings 階段的 --check)在合併前就紅,而不是等到合併後的夜間。新的建置入口要加進這條式子。
+// 認得的兩種寫法:`runGateSelftestMeta('scripts/x.mjs'…)`,以及 `const GATE = 'scripts/x.mjs'` 再 `runGateSelftestMeta(GATE…)`
+//(2026-12-06 規格核對 M1:第二種原本認不出,17 支用它、其中 5 支需要建置,放回 core 時 PR 照綠)。
+// 已知限制:自己 spawnSync 閘的手寫 meta-test(header-tabs-slot、data-table-invariants、data-table-scroll-perception)
+// 判定式看不到它跑的是哪支閘 → 只認 meta 自己的原始碼;這幾支放錯 lane 仍只由夜間 runner 抓。
+// 不擴成「meta 原始碼提到任何會讀建置的閘」:test-hover-reveal-uniform-actions-invariant 刻意跑在 core,那樣會誤判它。
+const STORYBOOK_BUILD_ENTRYPOINT = /\b(?:requireStorybookBuild|requireFreshStorybookBuild|startA11yStaticServer)\s*\(/u
+const SELFTEST_META_TARGET = /\brunGateSelftestMeta\(\s*(?:['"]([^'"]+)['"]|([A-Za-z_$][\w$]*)\b)/gu
+const STRING_CONSTANT = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+\.mjs)['"]/gu
+
+/** meta-test 原始碼經 runGateSelftestMeta 跑的閘路徑(字面字串,或 `const <名字> = '<路徑>.mjs'` 定義的名字)。 */
+export function gateMetaSelftestTargets(source) {
+  const constants = new Map([...source.matchAll(STRING_CONSTANT)].map(([, name, path]) => [name, path]))
+  return sortedUnique([...source.matchAll(SELFTEST_META_TARGET)]
+    .map(([, literal, name]) => literal ?? constants.get(name))
+    .filter(Boolean))
+}
+
+/** 這支 meta-test(`scripts/test-*.mjs`)跑起來是否需要 storybook-static(靜態判定,定義見上)。 */
+export function gateMetaTestRequiresStorybookBuild(root, metaPath) {
+  const base = resolve(root)
+  const read = (path) => {
+    const absolute = resolve(base, path)
+    if (!absolute.startsWith(`${base}${sep}`) || !existsSync(absolute)) return ''
+    return readFileSync(absolute, 'utf8')
+  }
+  const source = read(metaPath)
+  if (STORYBOOK_BUILD_ENTRYPOINT.test(source)) return true
+  return gateMetaSelftestTargets(source).some(gate => STORYBOOK_BUILD_ENTRYPOINT.test(read(gate)))
+}
+
+/** runnable 裡需要 storybook-static 的那些(排序、去重)。 */
+export function gateMetaStorybookRequiredPaths(root, runnablePaths) {
+  return sortedUnique((runnablePaths ?? []).filter(path => gateMetaTestRequiresStorybookBuild(root, path)))
+}
+
 /**
  * 完整驗證:形狀、預算,而且全部 lane 的成員**恰好**分割 runnable(不多、不少、不重疊)。
+ * 給了 `storybookRequiredPaths`(gateMetaStorybookRequiredPaths 的結果)時,另驗其中每一支都不在 storybook: "absent" 的 lane。
  * @param {object} pairedMeta harness-source-inventory.json 的 pairedMeta
- * @param {{ runnablePaths: string[] }} options 現行 gate-meta inventory 的 runnable(`scripts/test-*.mjs`)
+ * @param {{ runnablePaths: string[], storybookRequiredPaths?: string[] }} options 現行 gate-meta inventory 的 runnable(`scripts/test-*.mjs`)
  */
-export function validateGateMetaLanes(pairedMeta, { runnablePaths } = {}) {
+export function validateGateMetaLanes(pairedMeta, { runnablePaths, storybookRequiredPaths } = {}) {
   validateGateMetaLaneShapes(pairedMeta)
   if (!Array.isArray(runnablePaths)) laneFail('runnable gate meta-test paths are required')
   const expected = sortedUnique(runnablePaths)
@@ -355,6 +400,15 @@ export function validateGateMetaLanes(pairedMeta, { runnablePaths } = {}) {
   if (stale.length) laneFail(`lane members are not runnable gate meta-tests (renamed, removed or excluded):${stale.map(path => `${path}@${owner.get(path)}`).join(', ')}`)
   const unowned = expected.filter(path => !owner.has(path))
   if (unowned.length) laneFail(`runnable gate meta-tests are in no lane (run npm run governance:generate):${unowned.join(', ')}`)
+  if (storybookRequiredPaths !== undefined) {
+    if (!Array.isArray(storybookRequiredPaths)) laneFail('storybookRequiredPaths must be an array')
+    const absent = new Set(pairedMeta.lanes.filter(lane => lane.storybook === 'absent').map(lane => lane.id))
+    const misplaced = sortedUnique(storybookRequiredPaths).filter(path => absent.has(owner.get(path)))
+    if (misplaced.length) {
+      laneFail(`meta-tests that need storybook-static sit in a storybook "absent" lane(它們在那裡只會印「缺 storybook-static」、`
+        + `夜間判「放錯 lane」)—— 宣告到 storybook: "lane-build" 的 lane 並附實測單支預算:${misplaced.map(path => `${path}@${owner.get(path)}`).join(', ')}`)
+    }
+  }
   return pairedMeta
 }
 
@@ -362,7 +416,7 @@ export function validateGateMetaLanes(pairedMeta, { runnablePaths } = {}) {
  * governance:generate 用:remainder lane 的成員 = runnable − 其他 lane 的宣告;宣告裡有不再 runnable 的成員 → 丟例外點名
  * (不默默丟掉:被改名的瀏覽器 meta-test 若被掉進 remainder,會在沒有建置的 lane 裡紅 —— 要人重新宣告)。
  */
-export function synchronizeGateMetaLaneMembers(pairedMeta, { runnablePaths } = {}) {
+export function synchronizeGateMetaLaneMembers(pairedMeta, { runnablePaths, storybookRequiredPaths } = {}) {
   const next = structuredClone(pairedMeta)
   if (!Array.isArray(next?.lanes)) laneFail('pairedMeta.lanes must be a non-empty array')
   const remainders = next.lanes.filter(lane => lane?.membership === 'remainder')
@@ -371,7 +425,7 @@ export function synchronizeGateMetaLaneMembers(pairedMeta, { runnablePaths } = {
     .filter(lane => lane !== remainders[0])
     .flatMap(lane => (Array.isArray(lane?.members) ? lane.members : [])))
   remainders[0].members = sortedUnique(runnablePaths ?? []).filter(path => !declared.has(path))
-  return validateGateMetaLanes(next, { runnablePaths })
+  return validateGateMetaLanes(next, { runnablePaths, storybookRequiredPaths })
 }
 
 /** 每支成員的明文單支預算(override 優先,否則 lane 預設)。 */

@@ -618,6 +618,10 @@ jobs:
       - name: Focused governance and release SSOT checks
         run: |
           node --test infra/governance/test/ci-workflow-scope.test.mjs
+          # Harness 登記與夜間分段的一致性(2026-12-06,BL-055 夜間第一次讀回):lane 預算 = 單支預算的和 + 建置 + 清理、登記的外層上限
+          # = lane 預算 + 60 秒、governance-harnesses.yml 每段上限 ≥ 外層 + 15。以前只在夜間 non-meta 段跑 → 0.1.0-beta.160 加了 lane
+          # 成員 / 預算沒同步 workflow,合併後夜間才紅。純靜態,本機約 12 秒。
+          node --test infra/governance/test/harness-registry.test.mjs
           # workflow 信任邊界(2026-12-04,BL-230):以前 PR 上只有 anchor 拿 **main 那份**程式稽核候選;anchor 退役、搬進下面的
           # verify-authority-candidate(提示性)之後,候選**自己這份**規則也在必過的這裡跑 —— 刪掉那個 job 或改壞它的形狀(WF-BASE-VERIFIER)、
           # 重新加回 pull_request_target(GitHub 對公開 repo 預設擋,只會 startup_failure)在這裡就紅。兩支合計不到 1 秒,純靜態。

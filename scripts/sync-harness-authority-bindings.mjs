@@ -7,7 +7,7 @@ import {
   deriveHarnessGeneratedMirrorBinding,
   readHarnessSourceInventory,
 } from '../infra/governance/lib/harness-source-inventory.mjs'
-import { createGateMetaTestInventory, synchronizeGateMetaLaneMembers } from './lib/gate-meta-test-inventory.mjs'
+import { createGateMetaTestInventory, gateMetaStorybookRequiredPaths, synchronizeGateMetaLaneMembers } from './lib/gate-meta-test-inventory.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const check = process.argv.includes('--check')
@@ -48,8 +48,12 @@ function synchronizeHarnessAuthorityBindings() {
   nextInventory.gateMetaExclusions.sha256 = sha256(readFileSync(resolve(ROOT, nextInventory.gateMetaExclusions.path)))
   // lane 宣告(id / storybook / 預算 / 非 remainder lane 的成員)是人寫的;remainder lane 的成員由這裡產生
   // = 現行 runnable − 其他 lane 的宣告。宣告裡有不再 runnable 的成員時丟例外點名,不默默丟掉。
+  // 需要 storybook-static 的 meta-test 落在 remainder(storybook: "absent")→ 這裡丟例外點名;--check 是 governance:check
+  // 的一個階段,所以每個 PR 都會跑到(2026-12-06,BL-055;判定住 scripts/lib/gate-meta-test-inventory.mjs)。
+  const runnablePaths = gateMeta.runnable.map(({ file }) => `scripts/${file}`).sort(compareUtf8Bytes)
   nextInventory.pairedMeta = synchronizeGateMetaLaneMembers(nextInventory.pairedMeta, {
-    runnablePaths: gateMeta.runnable.map(({ file }) => `scripts/${file}`).sort(compareUtf8Bytes),
+    runnablePaths,
+    storybookRequiredPaths: gateMetaStorybookRequiredPaths(ROOT, runnablePaths),
   })
   const canonicalHookRoot = `${nextInventory.canonicalHookStaticHelpers.root}/`
   nextInventory.canonicalHookStaticHelpers.entries = nextInventory.canonicalHookStaticHelpers.entries.map((entry) => {
