@@ -31,7 +31,7 @@ set -uo pipefail
 #     套不上(old_string 不在檔裡)時那筆編輯本身也寫不進去 → 只量磁碟現況出聲,不擋。
 #   - 刪檔 → 不量。
 # 量具本身壞了(registry / provider / contract / 量法 / after-image 讀不到)不等於「沒超標」:exit 2 並說明,不默默放行(M37)。
-# 真正會讓 CI 紅的上限另有正本:memory = governance/memory/contract.json(scripts/validate-memory-contract.mjs:56)。
+# 真正會讓 CI 紅的上限另有正本:memory = governance/memory/contract.json(scripts/validate-memory-contract.mjs#validateMemoryContract)。
 
 # Per-hook fire logging(enables /knowledge-prune D2 dead-hook detection)
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
