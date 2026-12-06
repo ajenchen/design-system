@@ -253,9 +253,10 @@ interface DropdownMenuContentProps
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
->(({ className, size = 'md', sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = 'start', minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, ...props }, ref) => {
-  // 記下根內容(觸發點是透明錨點時靠它的 id 找開啟者)+ 開著按 Tab(B11)+ Tab 離開時不自動還焦點(dropdown-menu-keyboard.ts)
-  const menuKeyboard = useMenuContentKeyboard(ref, onKeyDown, onCloseAutoFocus)
+>(({ className, size = 'md', sideOffset = OVERLAY_SIDE_OFFSET, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = 'start', minWidth, maxHeight, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, ...props }, ref) => {
+  // 記下根內容(觸發點是透明錨點時靠它的 id 找開啟者)+ 開著按 Tab(B11)+ Tab 離開時不自動還焦點
+  // + 子選單剛開時收到的 Esc 交給最上層(B10;dropdown-menu-keyboard.ts)
+  const menuKeyboard = useMenuContentKeyboard(ref, onKeyDown, onCloseAutoFocus, onEscapeKeyDown)
   // 登記進浮層疊(lib/overlay-nesting.ts):選單是從觸發鈕開出來的一層 —— 觸發鈕住在另一層浮層裡時(清單旁的詳情標題列的「⋯」),點選單不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("dropdown-menu")
   const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.Content>>(() => regionSourceNode(anchorRegistry), menuKeyboard.ref)
@@ -296,6 +297,7 @@ const DropdownMenuContent = React.forwardRef<
       // 選單開著按 Tab = 收起全部、從開啟者往下 / 往上走(B11;蓋掉 Radix 的擋 Tab)
       onKeyDown={menuKeyboard.onKeyDown}
       onCloseAutoFocus={menuKeyboard.onCloseAutoFocus}
+      onEscapeKeyDown={menuKeyboard.onEscapeKeyDown}
     >
       <RowSizeProvider value={size}>
         {/* body 恆在 flex-1 ScrollArea 內:超過 clamped 高度即跨-OS 一致捲動(不吃寬度);
@@ -317,12 +319,12 @@ const DropdownMenuSubContent = React.forwardRef<
 >(({ className, children, onKeyDown, onEscapeKeyDown, ...props }, ref) => {
   const size = useRowSize()
   // 子選單裡 Tab 收起全部層(B11)、Esc 只關這一層(B10)—— dropdown-menu-keyboard.ts
-  const subKeyboard = useSubMenuContentKeyboard(onKeyDown, onEscapeKeyDown)
+  const subKeyboard = useSubMenuContentKeyboard(ref, onKeyDown, onEscapeKeyDown)
   // 登記進浮層疊(lib/overlay-nesting.ts):子選單的錨點 = 它的 SubTrigger(Radix 寫在子選單上的 aria-labelledby)
   const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>>((node) => {
     const id = node.getAttribute('aria-labelledby')
     return id ? node.ownerDocument.getElementById(id) : null
-  }, ref)
+  }, subKeyboard.ref)
   return (
     <DropdownMenuPrimitive.SubContent
       ref={layerRef}
