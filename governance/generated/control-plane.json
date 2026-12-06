@@ -186,7 +186,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 154,
-      "hash": "sha256:e2af110748035ee5575015d7898c330c6b28a8546e383969e18364ff5bd4b231",
+      "hash": "sha256:6ba95eddd348573109abe2bd85f478628fd5ab836086112dd59a2567fbcd574d",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1632,7 +1632,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:a39ed52ea2eb143fba6695296734bacf18d0e9b52fec0b46537bfd55bf19620f",
+      "hash": "sha256:ed7016ce98ccc931153c40935d00faad1d789046a0217917eb2f1e337cf0bac7",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3519,10 +3519,10 @@
           "targetDigest": "sha256:b7af0a5013f55e75f73a16e16c96496b00728df3a49360f61176bb709acb520a"
         },
         {
-          "expectedTargetDigest": "sha256:e4c9b04e761bcb461e519c44ce54cfa1a9e5f7fe66e4520cdcd65da3f2ce2ebc",
+          "expectedTargetDigest": "sha256:0c6ee07bf5ad19d5c8bb4ff23e31c383cced594c0c6f765a74e60e5b2b0e2557",
           "name": "product-story-film",
-          "sourceDigest": "sha256:db3e5491fb43c2dccace0aef77dd89b9fb31165fe630d5289492996dfe20c660",
-          "targetDigest": "sha256:e4c9b04e761bcb461e519c44ce54cfa1a9e5f7fe66e4520cdcd65da3f2ce2ebc"
+          "sourceDigest": "sha256:6544d41aa17f61ccdeaceac012bb8adb0382b2afe8a6646ffd20ab0d2ff38a58",
+          "targetDigest": "sha256:0c6ee07bf5ad19d5c8bb4ff23e31c383cced594c0c6f765a74e60e5b2b0e2557"
         },
         {
           "expectedTargetDigest": "sha256:fbae67319ebef799229e2f2ea6d8949e3bb296d8713b0442cce28946ee70618e",
@@ -3758,10 +3758,10 @@
           "targetDigest": "sha256:76f8a7d6468566e925e47774ecfc032fcc9f4d892e64a5329017fe48c7d1d586"
         },
         {
-          "expectedTargetDigest": "sha256:2bb7a8b26a19ec5f05d5349addb6a3f1a102a1784104b4dca7fe8a877fe42460",
+          "expectedTargetDigest": "sha256:5f0fa3ea7e0de3fafe1cbeacd6d6022958eb758c2d04cd32480591d43e1779c5",
           "name": "product-story-film",
-          "sourceDigest": "sha256:db3e5491fb43c2dccace0aef77dd89b9fb31165fe630d5289492996dfe20c660",
-          "targetDigest": "sha256:2bb7a8b26a19ec5f05d5349addb6a3f1a102a1784104b4dca7fe8a877fe42460"
+          "sourceDigest": "sha256:6544d41aa17f61ccdeaceac012bb8adb0382b2afe8a6646ffd20ab0d2ff38a58",
+          "targetDigest": "sha256:5f0fa3ea7e0de3fafe1cbeacd6d6022958eb758c2d04cd32480591d43e1779c5"
         },
         {
           "expectedTargetDigest": "sha256:7822263ca22df3bbdf7f2bcfced4b42048f92eda57b71e1122e20d42bfa52410",
