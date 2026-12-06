@@ -64,6 +64,7 @@ import {
   CI_TIMEOUT_HEADROOM_THRESHOLD,
   ciJobTimeouts,
   ciTimeoutHeadroomForReport,
+  classifyCiDurationTrend,
   classifyCiTimeoutHeadroom,
   formatCiTimeoutHeadroomLines,
   readCiTimeoutHeadroom,
@@ -664,6 +665,10 @@ test('R97 CI 時間餘裕(只講不擋):matrix 每格分開算、≥ 門檻才�
   assert.equal(noJobs.ok, false, 'job 清單讀不到 → 讀不到,不是沒有問題')
   const noYaml = readCiTimeoutHeadroom('acme/ds', { github: fake({ 'repos/acme/ds/contents/.github/workflows/ci.yml': { ok: false, code: 404, text: '' } }), parseYaml, workflow })
   assert.equal(noYaml.ok, false, '那一輪的 ci.yml 讀不到 → 讀不到')
+  // 多輪耗時趨勢(BL-279 (c)):只有一輪讀得到 → 量不到(不得印成沒有趨勢問題)
+  assert.match(formatCiTimeoutHeadroomLines(read).join('\n'), /⚠️ 多輪耗時趨勢量不到/)
+  assert.doesNotMatch(formatCiTimeoutHeadroomLines(read).join('\n'), /沒有照斜率/, '一輪看不出趨勢,不得印成沒有問題')
+
   // 報告入口:丟錯也只變成一行讀不到,不擋
   const thrown = ciTimeoutHeadroomForReport('acme/never-cached', { read: () => { throw new Error('boom') } })
   assert.equal(thrown.ok, false)
@@ -678,6 +683,70 @@ test('R97 CI 時間餘裕(只講不擋):matrix 每格分開算、≥ 門檻才�
   assert.doesNotMatch(statusBlock, /ciHeadroom|CiTimeoutHeadroom/, 'CI 時間餘裕不得進五步判定(只講不擋)')
   const runnerBlock = src.slice(src.indexOf('export function executeAutomaticRelease('), src.indexOf('function main('))
   assert.doesNotMatch(runnerBlock, /invariant\([^\n]*(ciHeadroom|CiTimeoutHeadroom)/, 'runner 不得因它丟錯')
+})
+
+test('CI 多輪耗時趨勢(BL-279 (c)):曾 ≥ 80% 或照斜率會在觀察窗內碰到上限的列出;持平 / 下降不列;讀不完整的那一輪不當成一個點', () => {
+  const ciJobs = [
+    { key: 'layout', name: 'Verify browser(layout spacing and density gates)', timeoutMinutes: 25 },
+    { key: 'static', name: 'Verify static(tsc + tests + build)', timeoutMinutes: 15 },
+    { key: 'overlay', name: 'Verify browser(overlay + theme gates)', timeoutMinutes: 20 },
+  ]
+  const job = (name, minutes) => ({ name, startedAt: '2026-11-28T00:00:00Z', completedAt: new Date(Date.parse('2026-11-28T00:00:00Z') + minutes * 60000).toISOString(), conclusion: 'success' })
+  // 由新到舊:layout 一路變慢(12.5 → 17.5 分,50% → 70%,未到 80% 但照斜率 4 輪內碰到 25 分);static 持平 6 分;overlay 有一輪 17 分(85%)
+  const minutesOldToNew = { layout: [12.5, 14, 15, 16, 17.5], static: [6, 6, 6, 6, 6], overlay: [10, 17, 10, 10, 10] }
+  const history = [0, 1, 2, 3, 4].map(index => ({
+    runId: 100 + index,
+    runJobs: [
+      job('Verify browser(layout spacing and density gates)', minutesOldToNew.layout[index]),
+      job('Verify static(tsc + tests + build)', minutesOldToNew.static[index]),
+      job('Verify browser(overlay + theme gates)', minutesOldToNew.overlay[index]),
+    ],
+  })).reverse()
+  const trend = classifyCiDurationTrend({ history, ciJobs })
+  assert.equal(trend.measuredRuns, 5)
+  assert.deepEqual(trend.flagged.map(item => item.name), ['Verify browser(overlay + theme gates)', 'Verify browser(layout spacing and density gates)'])
+  const layout = trend.flagged.find(item => item.name.startsWith('Verify browser(layout'))
+  assert.equal(layout.crossed, 0)
+  assert.ok(layout.projectedRuns > 0 && layout.projectedRuns <= 10, `layout 照斜率應在 10 輪內碰到上限(得到 ${layout.projectedRuns})`)
+  assert.deepEqual(layout.ratios.map(ratio => Math.round(ratio * 100)), [50, 56, 60, 64, 70], '序列由舊到新')
+  assert.ok(!trend.flagged.some(item => item.name.startsWith('Verify static')), '持平 40% 不列')
+  // 對照組:把 layout 的序列倒過來(一路變快)→ 不列;只剩 2 個點 → 不外推
+  const falling = classifyCiDurationTrend({ history: [...history].reverse(), ciJobs })
+  assert.ok(!falling.flagged.some(item => item.name.startsWith('Verify browser(layout')), '一路變快不列')
+  const twoPoints = classifyCiDurationTrend({ history: history.slice(0, 2), ciJobs })
+  assert.equal(twoPoints.flagged.find(item => item.name.startsWith('Verify browser(layout'))?.projectedRuns ?? null, null, '少於 3 個點不外推')
+  // 格式:列出序列與外推;沒有被列的 → 印「沒有」,但前提是量得到 ≥ 2 輪
+  const lines = formatCiTimeoutHeadroomLines({ ok: true, run: { id: 104 }, ...classifyCiTimeoutHeadroom({ runJobs: history[0].runJobs, ciJobs }), trend: { requestedRuns: 5, ...trend } }).join('\n')
+  assert.match(lines, /⚠️ 多輪耗時趨勢\(main 最近 5 輪,以目前 ci\.yml 上限算\):2 個 job/)
+  assert.match(lines, /Verify browser\(layout spacing and density gates\):50% → 56% → 60% → 64% → 70%\(0 輪 ≥ 80%;照斜率約再 \d+ 輪碰到上限\)/)
+  const flat = classifyCiDurationTrend({ history: history.map(run => ({ ...run, runJobs: run.runJobs.filter(item => item.name.startsWith('Verify static')) })), ciJobs })
+  const flatLines = formatCiTimeoutHeadroomLines({ ok: true, run: { id: 104 }, measured: 1, near: [], trend: { requestedRuns: 5, ...flat } }).join('\n')
+  assert.match(flatLines, /ⓘ 多輪耗時趨勢\(main 最近 5 輪,以目前 ci\.yml 上限算\):1 個 job 沒有一輪 ≥ 80%/)
+
+  // 讀回接線:其餘幾輪用 githubBatch 並行讀;某一輪 job 清單不完整 → 整輪丟掉(不拿半份當點)
+  const runsList = history.map(run => ({ id: run.runId, head_sha: String(run.runId).padEnd(40, 'a'), html_url: 'u', conclusion: 'success' }))
+  const yamlText = 'jobs: {}'
+  const jobsBody = run => ({ total_count: run.runJobs.length, jobs: run.runJobs.map(item => ({ name: item.name, started_at: item.startedAt, completed_at: item.completedAt, conclusion: item.conclusion })) })
+  const github = (path) => {
+    if (path.includes('/actions/workflows/')) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: runsList }) }
+    if (path.includes('/contents/')) return { ok: true, code: 200, text: JSON.stringify({ encoding: 'base64', content: Buffer.from(yamlText).toString('base64') }) }
+    if (path.includes('/actions/runs/104/jobs')) return { ok: true, code: 200, text: JSON.stringify(jobsBody(history[0])) }
+    return { ok: false, code: 404, text: '' }
+  }
+  const batchPaths = []
+  const githubBatch = paths => paths.map(path => {
+    batchPaths.push(path)
+    const id = Number(/runs\/(\d+)\/jobs/.exec(path)[1])
+    const run = history.find(item => item.runId === id)
+    if (id === 101) return { ok: true, code: 200, text: JSON.stringify({ total_count: 9, jobs: jobsBody(run).jobs }) }
+    return { ok: true, code: 200, text: JSON.stringify(jobsBody(run)) }
+  })
+  const parseYaml = () => ({ jobs: Object.fromEntries(ciJobs.map(item => [item.key, { name: item.name, 'timeout-minutes': item.timeoutMinutes }])) })
+  const read = readCiTimeoutHeadroom('acme/ds', { github, githubBatch, parseYaml, workflow: { automation: { ciWorkflow: { file: 'ci.yml' }, defaultBranch: 'main' } } })
+  assert.equal(read.ok, true)
+  assert.deepEqual(batchPaths.map(path => /runs\/(\d+)/.exec(path)[1]), ['103', '102', '101', '100'], '最新一輪以外的幾輪一次並行讀')
+  assert.equal(read.trend.requestedRuns, 5)
+  assert.equal(read.trend.measuredRuns, 4, 'job 清單不完整的 run 101 整輪丟掉')
 })
 
 test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 release:auto 合併前擋;讀防線健康丟錯只變成一行量不到', async () => {

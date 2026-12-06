@@ -2319,17 +2319,63 @@ export function classifyCiTimeoutHeadroom({ runJobs = [], ciJobs = [], threshold
   return { threshold, measured, near, unmatched, unmeasured }
 }
 
-/** 讀回:protected main 最新一輪**跑完的** CI run、它的全部 job、那一輪 commit 的 ci.yml。任一讀不到 → { ok: false, reason }。 */
+/**
+ * 多輪耗時趨勢看 main 最近幾輪跑完的 CI(BL-279 (c))。這是觀察窗,不是門檻:AI 推導(一輪 PR 合併約一輪 main CI,
+ * 10 輪約一到兩週的合併量),只列不擋;判「會不會碰到上限」用的仍是同一份 timeout-minutes 與 CI_TIMEOUT_HEADROOM_THRESHOLD。
+ */
+export const CI_DURATION_TREND_RUNS = 10
+
+/**
+ * 多輪耗時趨勢(純函式)。history = 由新到舊的 [{ runId, headSha, runJobs }](runJobs 形狀同 classifyCiTimeoutHeadroom);
+ * ciJobs = **目前** ci.yml 的上限(會不會碰到的是現在的上限)。每個 job 名(matrix 每格分開)排出由舊到新的「實際 / 上限」序列:
+ *   crossed = 窗內幾輪 ≥ threshold;projectedRuns = 至少 3 個點時以最小平方法的斜率外推,還要幾輪碰到上限(斜率 ≤ 0 → null)。
+ * 列出(flagged):crossed ≥ 1,或 projectedRuns ≤ 觀察窗輪數(照現在的速度,下一個同樣長的窗內就會碰到)。
+ * 能讀的輪數 < 2 → measuredRuns 照實回,呼叫端印「量不到」(一輪看不出趨勢)。
+ */
+export function classifyCiDurationTrend({ history = [], ciJobs = [], threshold = CI_TIMEOUT_HEADROOM_THRESHOLD, window = CI_DURATION_TREND_RUNS } = {}) {
+  const ordered = [...history].reverse()
+  const series = new Map()
+  ordered.forEach((run, index) => {
+    const verdict = classifyCiTimeoutHeadroom({ runJobs: run.runJobs || [], ciJobs, threshold: 0 })
+    for (const item of verdict.near) {
+      if (!series.has(item.name)) series.set(item.name, { name: item.name, limit: item.limit, points: [] })
+      series.get(item.name).points.push({ index, ratio: item.ratio, minutes: item.minutes, runId: run.runId })
+    }
+  })
+  const flagged = []
+  for (const entry of series.values()) {
+    const points = entry.points
+    const crossed = points.filter(point => point.ratio >= threshold).length
+    let projectedRuns = null
+    if (points.length >= 3) {
+      const meanX = points.reduce((sum, point) => sum + point.index, 0) / points.length
+      const meanY = points.reduce((sum, point) => sum + point.ratio, 0) / points.length
+      const sxx = points.reduce((sum, point) => sum + (point.index - meanX) ** 2, 0)
+      const slope = sxx > 0 ? points.reduce((sum, point) => sum + (point.index - meanX) * (point.ratio - meanY), 0) / sxx : 0
+      const latest = points.at(-1).ratio
+      if (slope > 0) projectedRuns = latest >= 1 ? 0 : (1 - latest) / slope
+    }
+    if (crossed > 0 || (projectedRuns !== null && projectedRuns <= window)) {
+      flagged.push({ name: entry.name, limit: entry.limit, ratios: points.map(point => point.ratio), crossed, projectedRuns })
+    }
+  }
+  flagged.sort((a, b) => b.crossed - a.crossed || (a.projectedRuns ?? Infinity) - (b.projectedRuns ?? Infinity) || b.ratios.at(-1) - a.ratios.at(-1))
+  return { threshold, window, measuredRuns: ordered.filter(run => (run.runJobs || []).length).length, jobsTracked: series.size, flagged }
+}
+
+/** 讀回:protected main 最新一輪**跑完的** CI run、它的全部 job、那一輪 commit 的 ci.yml。任一讀不到 → { ok: false, reason }。
+ * 另讀最近 CI_DURATION_TREND_RUNS 輪的 job 給 trend(讀不到的那幾輪只少一個點,不讓整段讀不到;trend 自己判量不到)。 */
 export function readCiTimeoutHeadroom(repository, {
-  github = path => curlGitHub('GET', path), parseYaml = null, workflow = null,
+  github = path => curlGitHub('GET', path), githubBatch = null, parseYaml = null, workflow = null,
 } = {}) {
   const automation = (workflow || loadReleaseWorkflow()).automation
   const file = automation.ciWorkflow.file
   const branch = automation.defaultBranch
   if (!repository) return { ok: false, reason: '沒有目標 repo' }
   const json = (response) => { try { return JSON.parse(response.text) } catch { return null } }
-  const runs = github(`repos/${repository}/actions/workflows/${encodeURIComponent(file)}/runs?branch=${encodeURIComponent(branch)}&status=completed&per_page=1`)
-  const run = runs.ok ? json(runs)?.workflow_runs?.[0] : null
+  const runs = github(`repos/${repository}/actions/workflows/${encodeURIComponent(file)}/runs?branch=${encodeURIComponent(branch)}&status=completed&per_page=${CI_DURATION_TREND_RUNS}`)
+  const recentRuns = runs.ok ? (json(runs)?.workflow_runs || []) : []
+  const run = recentRuns[0] || null
   if (!runs.ok) return { ok: false, reason: `讀不到 ${branch} 的 ${file} run(HTTP ${runs.code})` }
   if (!run?.id) return { ok: false, reason: `${branch} 上找不到跑完的 ${file} run` }
   const runInfo = { id: run.id, headSha: run.head_sha || null, url: run.html_url || null, conclusion: run.conclusion || null }
@@ -2358,12 +2404,23 @@ export function readCiTimeoutHeadroom(repository, {
   if (!runJobs.length || (total !== null && runJobs.length < total)) {
     return { ok: false, run: runInfo, reason: `run ${run.id} 的 job 清單不完整(讀到 ${runJobs.length} / ${total ?? '?'})` }
   }
-  return { ok: true, run: runInfo, totalJobs: runJobs.length, ...classifyCiTimeoutHeadroom({ runJobs, ciJobs }) }
+  // 趨勢:其餘幾輪的 job 一次並行讀(每輪第 1 頁,100 筆;不完整的那一輪整輪丟掉、不拿半份當一個點)
+  const older = recentRuns.slice(1).filter(item => item?.id)
+  const batch = githubBatch || (paths => paths.map(path => github(path)))
+  const responses = older.length ? batch(older.map(item => `repos/${repository}/actions/runs/${item.id}/jobs?per_page=100`)) : []
+  const history = [{ runId: run.id, headSha: runInfo.headSha, runJobs }]
+  older.forEach((item, index) => {
+    const body = responses[index]?.ok ? json(responses[index]) : null
+    if (!body || !Array.isArray(body.jobs) || (Number.isInteger(body.total_count) && body.jobs.length < body.total_count)) return
+    history.push({ runId: item.id, headSha: item.head_sha || null, runJobs: body.jobs.map(job => ({ name: job.name, startedAt: job.started_at, completedAt: job.completed_at, conclusion: job.conclusion })) })
+  })
+  const trend = { requestedRuns: recentRuns.length, ...classifyCiDurationTrend({ history, ciJobs }) }
+  return { ok: true, run: runInfo, totalJobs: runJobs.length, ...classifyCiTimeoutHeadroom({ runJobs, ciJobs }), trend }
 }
 
 let ciHeadroomCache = null
 /** printReport 用的入口:只講不擋 —— 任何失敗都變成一行「讀不到」。完整讀回 10 分鐘內重用(release:auto 每輪都印)。 */
-export function ciTimeoutHeadroomForReport(repository, { read = readCiTimeoutHeadroom, nowMs = Date.now() } = {}) {
+export function ciTimeoutHeadroomForReport(repository, { read = repo => readCiTimeoutHeadroom(repo, { githubBatch: paths => curlGitHubParallel(paths) }), nowMs = Date.now() } = {}) {
   if (ciHeadroomCache && ciHeadroomCache.repository === repository && nowMs - ciHeadroomCache.at < MONITOR_CACHE_TTL_MS) {
     return ciHeadroomCache.readout
   }
@@ -2402,6 +2459,19 @@ export function formatCiTimeoutHeadroomLines(readout) {
   }
   if ((readout.unmeasured || []).length) {
     lines.push(`   ⚠️ ${readout.unmeasured.length} 個 job 讀不到開始 / 結束時間:${readout.unmeasured.slice(0, 5).join('、')}`)
+  }
+  const trend = readout.trend
+  if (!trend || !(trend.measuredRuns >= 2)) {
+    lines.push(`   ⚠️ 多輪耗時趨勢量不到:main 最近 ${trend?.requestedRuns ?? '?'} 輪跑完的 CI 只讀得到 ${trend?.measuredRuns ?? 0} 輪完整的 job 清單(一輪看不出趨勢)`)
+  } else if (!trend.flagged.length) {
+    lines.push(`   ⓘ 多輪耗時趨勢(main 最近 ${trend.measuredRuns} 輪,以目前 ci.yml 上限算):${trend.jobsTracked} 個 job 沒有一輪 ≥ ${percent(threshold)},也沒有照斜率會在 ${trend.window} 輪內碰到上限的`)
+  } else {
+    lines.push(`   ⚠️ 多輪耗時趨勢(main 最近 ${trend.measuredRuns} 輪,以目前 ci.yml 上限算):${trend.flagged.length} 個 job 曾 ≥ ${percent(threshold)} 或照斜率會在 ${trend.window} 輪內碰到上限 —— 處理同上`)
+    for (const item of trend.flagged.slice(0, 8)) {
+      const projection = item.projectedRuns === null ? '' : `;照斜率約再 ${Math.max(0, Math.ceil(item.projectedRuns))} 輪碰到上限`
+      lines.push(`      ${item.name}:${item.ratios.map(percent).join(' → ')}(${item.crossed} 輪 ≥ ${percent(threshold)}${projection})`)
+    }
+    if (trend.flagged.length > 8) lines.push(`      …另 ${trend.flagged.length - 8} 個`)
   }
   if (readout.run?.url) lines.push(`      ${readout.run.url}`)
   return lines
