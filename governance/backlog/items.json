@@ -6748,6 +6748,22 @@
         "scripts/test-npm-registry-mirror.mjs:73-83 只測設定檔的 auth 參照形狀(環境變數名 / user-npmrc、不收值),沒有連到要驗證的鏡像",
         "發布後的 verify-published-consumer 走官方 npm、不經鏡像(.github/workflows/verify-published-consumer.yml)"
       ]
+    },
+    {
+      "id": "BL-276",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "②",
+      "status": "open",
+      "verifiedAt": "f7f55380a",
+      "rootCause": "ci-runner-no-cjk-font-geometry",
+      "title": "CI 的 Linux runner 沒有中文字型(中文每字約 8px,本機 14px),量字的瀏覽器閘一支一支各自踩到 —— 第五次(hover-reveal-no-reserve,2026-12-06),要一次根治 —— 0.1.0-beta.161",
+      "suggestion": "二選一後全面落地:(甲)CI 瀏覽器 job 裝固定版本的中文字型(fonts-noto-cjk,鎖版本與雜湊),讓 CI 的字寬接近使用者;要先量裝字型對各 job 時間與既有基準圖的影響;(乙)抽共用 helper(scripts/lib)讓「範例字要伸到某處 / 要溢出 / 要換行」的情境由閘自己做出來,加一道不變式:瀏覽器閘若量字的幾何,必須呼叫 helper 或宣告不靠字型的理由。不論哪一個,五支既有的各自做法(steps-connector 模擬 8px、overflow-reveal-selected 撐寬、header-tabs-slot 判儀器失效、searchable-menu typedVisibleProblem、hover-reveal 接長字)收斂成一份。",
+      "evidence": [
+        "CI run 47604498908(690df745):Verify browser(focus, drag…)紅 2 項 —— 格內鉛筆(標題格,單行截斷)、格內兩顆鈕(自訂格,換行)「拿掉遮罩後鈕底下也只有 0.0% 是字」;CI 量到自訂格內容高 21(一行),本機 42(兩行)",
+        "同族前四次:scripts/steps-connector-geometry-invariant.mjs:34(PR #174)、scripts/overflow-reveal-selected-invariant.mjs:44(2026-11-12)、scripts/header-tabs-slot-invariants.mjs:131、scripts/searchable-menu-focus-invariant.mjs:49(2026-11-20)",
+        "本次修法(閘內接長字 + --simulate-ci-glyphs 重現):修前副本在模擬字寬下紅的兩條與 CI 逐字相同,修後綠"
+      ]
     }
   ]
 }

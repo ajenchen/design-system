@@ -20,6 +20,12 @@
 //       鈕貼著內容右緣、蓋在內容上、對第一行;把鈕藏起來截圖:鈕底下第一行那一條沒有字(淡出到透明),
 //       同一塊拿掉遮罩再截一次必須有字(儀器看得到被蓋的字;mustCover 的表面一定要有),第二行以後拿不拿掉遮罩一樣(只淡出第一行)
 //     K 鍵盤:Tab 到格裡的鈕 → 是鍵盤焦點、鈕出現、內容右緣 / 高度不變
+//   mustCover 的表面量之前先把情境做出來(幾何不靠字型,2026-12-06 PR #187 CI 紅的根因):CI 的 Linux runner 沒有中文字型,
+//     中文每字約 8px(本機 14px),範例標題在 CI 伸不到鈕底下 → 拿掉遮罩也 0% 是字(run 47604498908:單行標題格、自訂格兩顆)。
+//     同族已有 steps-connector / overflow-reveal-selected / header-tabs-slot / searchable-menu 四支。做法:第一行字的右緣離內容右緣
+//     超過 COVER_SLACK(換行的表面另要至少兩行,否則「第二行不淡出」那條量不到)就把那段字在頁面上重複接長(最多 COVER_MAX_PAD 次),
+//     接完仍不夠 = 儀器失效;接了幾次記在輸出的 cover 欄。
+//     `--simulate-ci-glyphs`:本機把這幾格的字距壓成每字約 8px(重現 CI),量法照舊,必須照樣綠、cover.padded > 0。
 // 判定是純函式 judge;`--selftest` 跑判定表(只切透明度 / 只藏不讓 / 壓字 / 鍵盤走不到 / 格內擠字 / 重新換行 / 沒遮罩 / 不在第一行 /
 // 超過兩顆 / 少一個表面,各必紅)+ 淡出寬與列 gap 的兩處寫法一致(base.css ↔ horizontal-overflow.tsx FADE_WIDTH / item-anatomy.tsx ROW_GAP)。
 // 對照組(同一份建置,在頁面上注入 CSS):
@@ -27,7 +33,7 @@
 //   `--control-squeeze`:格內出現時改回「截斷讓位」(寬回到內容寬)→ 每個格內表面的 H 都必紅(內容變窄;換行格另有列長高)。
 //   `--control-mask`:格內拿掉遮罩 → 每個 mustCover 的格內表面 H 都必紅(鈕底下看得到字)。
 //
-// Run: `node scripts/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask]`(要 storybook-static)
+// Run: `node scripts/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --simulate-ci-glyphs]`(要 storybook-static)
 //
 // @gate-contract
 //   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、DataTable 表頭 ⌄
@@ -37,6 +43,7 @@
 //       對應的每個表面必紅(證明量得到佔位、擠字、沒遮罩);meta-test scripts/test-hover-reveal-no-reserve-invariant.mjs 跑 --selftest 與現況兩面。
 //   綠: 修後建置必綠;先等 story 裡的後綴本身(openStory waitFor),量 computed 寬 / opacity 與 getBoundingClientRect、截圖比像素
 //       (hover 回饋不做過渡,兩幀後即穩態),重跑結果相同;找不到後綴 / 內容格 = 儀器失效(exit 1),不是產品裁決。
+//       mustCover 的表面字伸不到鈕底下時先在頁面上接長(不靠這台機器的字型),接不到 = 儀器失效。
 
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
@@ -46,6 +53,9 @@ const TOL = 1
 
 /** 格內最多幾顆(item-anatomy.spec.md「格內滑過才出現的鈕」;一手對照 governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md) */
 const MAX_OVERLAY_ACTIONS = 2
+/** mustCover:第一行字的右緣最多離內容右緣多遠(鈕最窄 24px,伸進來 ≥ 12px 才量得到被蓋的字) */
+const COVER_SLACK = 12
+const COVER_MAX_PAD = 6
 /** 鈕底下「沒有字」的上限 / 「有字」的下限(像素比例;字是 14px 的中文 / 英文,一顆鈕 24×24 底下有字時實量 ≥ 8%) */
 const INK_GONE = 0.005
 const INK_SEEN = 0.02
@@ -231,6 +241,7 @@ if (process.argv.includes('--selftest')) { const f = selftest(); process.exit(f 
 const CONTROL = process.argv.includes('--control')
 const CONTROL_SQUEEZE = process.argv.includes('--control-squeeze')
 const CONTROL_MASK = process.argv.includes('--control-mask')
+const SIMULATE_CI_GLYPHS = process.argv.includes('--simulate-ci-glyphs')
 // 對照組:收起態改回「只切透明度」—— 寬照樣佔著(連同與內容的距離);側欄列鈕的預留一直套上;表頭修前寫法的 ⌄ 一樣佔寬
 const CONTROL_CSS = [
   '.hover-reveal-collapsed{width:auto!important;overflow:visible!important;margin-inline-end:0!important}',
@@ -268,6 +279,32 @@ window.__hrGeom = (s) => {
   if (!row || !content) return { error: !row ? '找不到後綴所在的列' : '列裡找不到撐滿的內容格(flex-grow ≥ 1)' }
   const r = s.getBoundingClientRect(); const c = content.getBoundingClientRect()
   return { sW: r.width, sL: r.left, sR: r.right, op: getComputedStyle(s).opacity, cR: c.right }
+}
+// mustCover:第一行字伸到內容右緣附近(換行的表面另要至少兩行,第二行那條才量得到);
+// 不夠就把最長的那段字重複接長(CI 沒有中文字型時範例標題太短)
+window.__hrEnsureCover = (s, slack, maxPad, narrow, wrapped) => {
+  const content = s.previousElementSibling
+  if (!content) return { ok: false, padded: 0, gap: null, lines: 0, why: '鈕前面找不到內容' }
+  if (narrow) content.style.letterSpacing = '-6px'
+  const cs = getComputedStyle(content); const n = (v) => parseFloat(v) || 0
+  const right = content.getBoundingClientRect().right - n(cs.paddingRight) - n(cs.borderRightWidth)
+  const texts = []; const w = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
+  for (let t = w.nextNode(); t; t = w.nextNode()) if (t.data.trim()) texts.push(t)
+  if (!texts.length) return { ok: false, padded: 0, gap: null, lines: 0, why: '內容裡沒有字' }
+  const longest = texts.reduce((a, b) => (b.data.trim().length > a.data.trim().length ? b : a))
+  const base = longest.data
+  const measure = () => {
+    // 只量字(不量元素框:撐滿整格的子元素會讓短字看起來伸到了右緣)
+    const rs = texts.flatMap((t) => { const rg = document.createRange(); rg.selectNodeContents(t); return [...rg.getClientRects()] }).filter((r) => r.width > 0 && r.height > 0)
+    if (!rs.length) return { gap: null, lines: 0 }
+    const top = Math.min(...rs.map((r) => r.top)); const lh = n(cs.lineHeight) || rs[0].height
+    const lines = new Set(rs.map((r) => Math.round((r.top - top) / lh))).size
+    return { gap: right - Math.max(...rs.filter((r) => r.top < top + lh / 2).map((r) => r.right)), lines }
+  }
+  const enough = (m) => m.gap !== null && m.gap <= slack && (!wrapped || m.lines >= 2)
+  let padded = 0; let m = measure()
+  while (m.gap !== null && !enough(m) && padded < maxPad) { longest.data = longest.data + ' ' + base; padded++; m = measure() }
+  return { ok: enough(m), padded, gap: m.gap === null ? null : Math.round(m.gap * 100) / 100, lines: m.lines }
 }
 window.__hrOverlay = (s) => {
   const content = s.previousElementSibling
@@ -345,6 +382,12 @@ try {
       return true
     }, sf.suffix)
     if (!marked) { instrument.push(`${sf.name}:找不到後綴 ${sf.suffix}`); continue }
+    let cover = null
+    if (sf.layout === 'overlay' && sf.mustCover) {
+      cover = await pg.evaluate(([slack, maxPad, narrow, wrapped]) => window.__hrEnsureCover(document.querySelector('[data-hr-target]'), slack, maxPad, narrow, wrapped), [COVER_SLACK, COVER_MAX_PAD, SIMULATE_CI_GLYPHS, sf.wrapped === true])
+      if (!cover.ok) { instrument.push(`${sf.name}:字接長 ${cover.padded} 次仍伸不到鈕底下${sf.wrapped ? '或不到兩行' : ''}(第一行右緣離內容右緣 ${cover.gap}px、${cover.lines} 行${cover.why ? `;${cover.why}` : ''})`); continue }
+      await frames()
+    }
     const geom = (fn) => pg.evaluate((f) => window[f](document.querySelector('[data-hr-target]')), fn)
     // C:指標在遠處、沒有焦點
     await pg.evaluate(() => document.activeElement?.blur?.())
@@ -378,7 +421,7 @@ try {
       return { inSuffix: true, who, keyboard: a.matches(':focus-visible') && !a.hasAttribute('data-pointer-focus'), ...window[f](s) }
     }, geomFn(sf))
     for (const [k, v] of [['C', C], ['H', H], ['K', K]]) if (v.error) instrument.push(`${sf.name} ${k}:${v.error}`)
-    rows.push({ name: sf.name, layout: sf.layout, mustCover: sf.mustCover === true, C, H, K, ink })
+    rows.push({ name: sf.name, layout: sf.layout, mustCover: sf.mustCover === true, cover, C, H, K, ink })
   }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
