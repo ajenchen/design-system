@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取欄位裡第一段看得見的字的左緣,比的是左緣 = 邊框 + --field-px;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @gate-contract
  *   保證: Field control 裡第一段看得見的字,左緣落在「邊框 + --field-px」(field-controls.spec.md「Select 顯示模式」;純顯示 view × default 是 0,見同檔「軸一 view mode」),而且每一則 story 量到的受管欄位個數不少於覆蓋清單記的數

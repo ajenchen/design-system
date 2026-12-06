@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: 字只用來取點擊位置(Range 取標籤字 / 說明字的中心點下去),判定看那一下 aria-checked 變了幾次與焦點在哪;字多寬都點得到,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @gate-contract
  *   保證: AgentDecisionCard 的灰底選項卡,卡內**每一點**用滑鼠點一下 = 那張卡的控件**恰好切換一次**(複選:勾 ↔ 不勾;單選:被選中),

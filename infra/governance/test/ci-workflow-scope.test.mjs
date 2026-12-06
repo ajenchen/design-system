@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -8,8 +9,12 @@ import { fileURLToPath } from 'node:url'
 import { load as loadYaml } from 'js-yaml'
 import { parseWorkflowSemantics } from '../lib/workflow-trust.mjs'
 import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/visual-rebake-request.mjs'
+import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/ci-install-cjk-font.mjs'
+import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+// 裝 Chromium 的那一步:Chromium + 固定版本中文字型(BL-276;scripts/ci-install-cjk-font.mjs 檔頭)。拆格 job 兩格共用這一步。
+const CHROMIUM_INSTALL_RUN = 'npx --no-install playwright install chromium\nnode scripts/ci-install-cjk-font.mjs'
 const readWorkflow = name => readFileSync(resolve(ROOT, `.github/workflows/${name}`), 'utf8')
 
 test('CI is the only PR/push gate and stays within the fast deterministic scope', () => {
@@ -164,7 +169,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       assert.match(pkgScripts[alias], new RegExp(`node scripts/${file}\\.mjs && node scripts/${file}\\.mjs --selftest`), `${alias} 必須是「判定 && --selftest」(對照組跟著閘走)`)
       assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && new RegExp(`${alias}|${file}`).test(line)).length, 1, `ci.yml 只准一處跑 ${alias}(同一支閘一次 CI 只跑一次)`)
     }
-    assert.ok(raw.steps.some((s) => !s.if && /^npx --no-install playwright install chromium$/.test((s.run ?? '').trim())), 'Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次')
+    assert.ok(raw.steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), 'Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次')
   }
   // 2026-11-29(BL-046):verify-browser-datatable-handles 與 verify-browser-field-dialog-steps 各拆兩格 matrix(part a / b;同 verify-browser-sweeps,
   // 不調高上限、job id 不變)。main a40acfca(run 46263205935)兩個 job 23.4 / 21.8 分 = 上限 94% / 87%;切法照逐支實測耗時、不照支數
@@ -176,7 +181,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const splitJob = (id, parts = ['a', 'b']) => {
       const raw = loadYaml(source).jobs[id]
       assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: parts } }, `${id} 是 ${parts.length} 格 matrix(part ${parts.join(' / ')})`)
-      assert.ok(raw.steps.some((s) => !s.if && /^npx --no-install playwright install chromium$/.test((s.run ?? '').trim())), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
+      assert.ok(raw.steps.some((s) => !s.if && (s.run ?? '').trim() === CHROMIUM_INSTALL_RUN), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
       const commands = Object.fromEntries(parts.map((p) => [p, []]))
       for (const step of raw.steps) {
         const part = /^matrix\.part == '([a-z])'$/.exec(step.if ?? '')?.[1]
@@ -230,9 +235,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     controlGroups.onlyIn(/^node scripts\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'a')
     controlGroups.onlyIn(/^node scripts\/form-validation-contract-invariant\.mjs --selftest$/, 'a')
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    const searchable = splitJob('verify-browser-searchable-fields')
+    // 2026-12-06(BL-046,0.1.0-beta.161)兩格 → 三格:Tag 列逐格閘加 --shard,判定一半在 b、一半在 c,--selftest 跟 b(實測與切法記在 ci.yml 該 job 檔頭)。
+    // 對照:任一片放錯格、兩格跑同一片、某一格改跑不分片的整趟,各自紅在這裡;本機的 test:tag-overflow-room 必須仍是整趟 + --selftest。
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c'])
     for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
-    searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
+    searchable.onlyIn(/^node scripts\/tag-overflow-room-invariant\.mjs --shard=0\/2$/, 'b')
+    searchable.onlyIn(/^node scripts\/tag-overflow-room-invariant\.mjs --selftest$/, 'b')
+    searchable.onlyIn(/^node scripts\/tag-overflow-room-invariant\.mjs --shard=1\/2$/, 'c')
+    assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
+      ['node scripts/tag-overflow-room-invariant.mjs --shard=0/2', 'node scripts/tag-overflow-room-invariant.mjs --selftest', 'node scripts/tag-overflow-room-invariant.mjs --shard=1/2'],
+      'ci.yml 只准這三行跑 Tag 列逐格閘(兩片判定的聯集 = 整趟、--selftest 一次;不准另有不分片的整趟或 npm run test:tag-overflow-room)')
+    assert.equal(JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:tag-overflow-room'], 'node scripts/tag-overflow-room-invariant.mjs && node scripts/tag-overflow-room-invariant.mjs --selftest',
+      '本機的 test:tag-overflow-room 必須仍是不分片的整趟 + --selftest')
     // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格(實測與切法記在 ci.yml 各 job 檔頭)
     // 2026-12-05:verify-browser-agent 第 b 格 15 分撞上限(資料工具列一支 13 分 19 秒,對照組佔 9 分 32 秒)→ 照實測改四格:
     // 資料工具列的正常量測在 b、對照組兩半在 c / d(--selftest-half;本機 test:action-bar-toolbar 必須仍三段全跑)
@@ -256,16 +270,24 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       '本機的 test:overlay-footer-gutter 必須仍是兩段都跑(CI 兩格各跑一段)')
     assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2',
       '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組兩半全跑(CI 三格各跑一段)')
+    // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15,PR #189 47627429168 15.3 分撞上限被取消)同一做法拆兩格,切法照 job 日誌逐支時間戳(記在 ci.yml 該 job 檔頭):
+    // 第 a 格 TreeView 三支 + Toast 落點、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對。對照:任一支放錯格或兩格都跑,onlyIn 指名那一支紅。
+    const treeNavigation = splitJob('verify-browser-tree-navigation')
+    for (const alias of ['tree-view-keyboard-route', 'tree-view-move-menu', 'tree-view-step-navigation', 'toast-viewport-placement']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const alias of ['layer-order', 'coachmark-corner']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    treeNavigation.onlyIn(/^node scripts\/composition-fidelity-visual-diff\.mjs --selftest$/, 'b')
+    treeNavigation.onlyIn(/^node scripts\/composition-fidelity-visual-diff\.mjs \\$/, 'b')
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
-    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter']) {
+    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter', 'verify-browser-tree-navigation']) {
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
-      assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', 'npx --no-install playwright install chromium'], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
+      assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', CHROMIUM_INSTALL_RUN], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }
   }
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
+  // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%(數字與估值記在 ci.yml 該 job 檔頭)。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/4', '1/4', '2/4', '3/4'] } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/6', '1/6', '2/6', '3/6', '4/6', '5/6'] } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }
@@ -431,6 +453,42 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       installsChromium
         ? `${id} 裝了 Chromium 跑瀏覽器閘,必須在 job 層宣告 GOVERNANCE_BROWSER_REQUIRED: '1'(否則起不了瀏覽器會被印成 SKIPPED-ENV 當通過)`
         : `${id} 沒有裝 Chromium,不得宣告 GOVERNANCE_BROWSER_REQUIRED(那裡的判定表刻意在無瀏覽器環境跑)`)
+    // 2026-12-06(BL-276,0.1.0-beta.161):裝 Chromium 的 job 一律緊接著裝固定版本的中文字型 —— CI runner 沒有中文字型時中文每字約 8px,
+    // 量字幾何的閘一支一支各自踩雷(第五次)。根治在環境,所以從「這個 job 會不會裝 Chromium」反推(不寫死 job 名單,新拆的瀏覽器 job 漏了就紅):
+    // 每一處 Chromium 安裝的下一個指令行就是字型(在任何閘之前),一個 job 恰好一次;沒裝 Chromium 的 job 不准裝(那裡不畫字)。
+    const commandLines = commands.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+    const fontAt = commandLines.flatMap((line, i) => (/^node scripts\/ci-install-cjk-font\.mjs$/.test(line) ? [i] : []))
+    const chromiumAt = commandLines.flatMap((line, i) => (/playwright install chromium/.test(line) ? [i] : []))
+    if (installsChromium) {
+      assert.deepEqual(fontAt, chromiumAt.map((i) => i + 1), `${id}:每一處 Chromium 安裝的下一個指令行必須是 node scripts/ci-install-cjk-font.mjs(固定版本中文字型,BL-276),一個 job 恰好一次`)
+      assert.equal(fontAt.length, 1, `${id}:中文字型只裝一次`)
+    } else {
+      assert.deepEqual(fontAt, [], `${id} 沒有裝 Chromium,不得裝中文字型`)
+    }
+  }
+  assert.equal(source.split('\n').filter((line) => /^\s*node scripts\/ci-install-cjk-font\.mjs$/.test(line)).length, (source.match(/playwright install chromium/g) ?? []).length, 'ci.yml 裝中文字型的行數 = 裝 Chromium 的行數')
+  // 字型腳本本身:寫死的版本、大小、雜湊互相一致,來源網址都指同一個版本的同一個檔;判定是純函式,兩面都驗
+  {
+    assert.match(CJK_FONT.sha256, /^[0-9a-f]{64}$/)
+    assert.ok(Number.isInteger(CJK_FONT.size) && CJK_FONT.size > 0)
+    for (const url of CJK_FONT.urls) assert.ok(url.endsWith(`/${CJK_FONT.package}_${CJK_FONT.version}_all.deb`), `字型來源網址必須指寫死的版本:${url}`)
+    const bytes = Buffer.from('fonts-wqy-zenhei fixture')
+    const pinned = { ...CJK_FONT, size: bytes.length, sha256: '0'.repeat(64) }
+    const realSha = createHash('sha256').update(bytes).digest('hex')
+    assert.equal(verifyDeb(bytes, { ...pinned, sha256: realSha }).ok, true, '大小與雜湊都對上 → 通過')
+    assert.match(verifyDeb(bytes, pinned).problem, /^sha256 /, '雜湊不對 → 紅')
+    const flipped = Buffer.from(bytes); flipped[0] ^= 1
+    assert.match(verifyDeb(flipped, { ...pinned, sha256: realSha }).problem, /^sha256 /, '同樣大小、一個位元不同 → 紅')
+    assert.match(verifyDeb(bytes.subarray(1), { ...pinned, sha256: realSha }).problem, /^大小 /, '少一個位元組 → 紅')
+    assert.equal(verifyDeb(null).ok, false)
+    assert.equal(fcListHasFamily('WenQuanYi Zen Hei,文泉驛正黑,文泉驿正黑\nWenQuanYi Zen Hei Mono,文泉驛等寬正黑\n'), true)
+    assert.equal(fcListHasFamily('WenQuanYi Zen Hei Mono,文泉驛等寬正黑\n'), false, '只有等寬那一族不算')
+    assert.equal(fcListHasFamily(''), false, 'fc-list 空 = 看不到')
+    assert.equal(cjkFontDecide({ platform: 'darwin', githubActions: false, installedVersion: null }), 'skip')
+    assert.equal(cjkFontDecide({ platform: 'darwin', githubActions: true, installedVersion: null }), 'fail', 'GitHub Actions 上不是 Linux = 紅')
+    assert.equal(cjkFontDecide({ platform: 'linux', githubActions: true, installedVersion: CJK_FONT.version }), 'verify')
+    assert.equal(cjkFontDecide({ platform: 'linux', githubActions: true, installedVersion: '0.9.45-7' }), 'install', '裝的不是寫死的版本 → 照寫死的裝')
+    assert.equal(cjkFontDecide({ platform: 'linux', githubActions: true, installedVersion: null }), 'install')
   }
   // 11 → 12(2026-10-07):新增 verify-browser-searchable-fields。
   // 12 → 13(2026-10-07):新增 verify-browser-tree-navigation。
@@ -825,10 +883,14 @@ test('Pages deployment binds and reads back the exact Storybook source', () => {
   assert.ok(stepNames.indexOf('Refuse a stale artifact before upload') < stepNames.indexOf('Upload Pages artifact'))
 })
 
-// A26b(2026-11-17):PR 的 CI 只因 INSTRUMENT-FAIL 紅時自動重跑一次。這一條測三件事:(1) 觸發、權限與信任邊界的形狀;
+// A26b(2026-11-17):PR 的 CI 只因 INSTRUMENT-FAIL 紅時自動重跑一次。這一條測四件事:(1) 觸發、權限與信任邊界的形狀;
 // (2) fan-in 名稱與 ci.yml / required check 同一個字串(改名就紅,不讓它靜默變成「每次都擋」);
-// (3) 判定步驟與重跑步驟**原文**在夾具裡實跑(假 gh 吐 job 清單與日誌、真 jq / awk / bash),兩面都要成立 ——
-//     該重跑的(edges0 那一筆的形狀)判 true;腳本回顯裡的字面、前一步印過、逾時、產品紅、只有 fan-in 紅、日誌讀不到 → false;0 個 job → 步驟本身紅。
+// (3) 「判」是純函式:它的**原文**拿夾具檔(jobs.tsv + logs/<id>.log)跑判定表,兩面都要成立 ——
+//     該重跑的(edges0 那一筆的形狀、標記被色碼切開)判 true;腳本回顯裡的字面、前一步印過、逾時、產品紅、只有 fan-in 紅、日誌讀不到 → false;
+//     沒有 job 清單 → 步驟本身紅;
+// (4) BL-280(2026-12-06):「讀 → 判」整條接在**照真實工具行為做的**假 gh / 假 curl 上跑(那個值是誰算的一起測,M37)。
+//     舊的假 gh 不管輸出裡有沒有 ESC 都照吐,所以舊寫法 `gh api …/logs` 在這裡一直綠、在 CI 上從 2026-11-30 起 54 次全紅。
+//     現在的假 gh 照 run 47617050129 的原話拒絕輸出含 ESC 的內容;對照組:舊寫法在同一個假 gh 下紅、訊息逐字相同。
 test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟都印 INSTRUMENT-FAIL 時重跑一次,權限封閉、不跑 PR 的程式', () => {
   const source = readWorkflow('ci-instrument-rerun.yml')
   const workflow = parseWorkflowSemantics(source)
@@ -853,94 +915,206 @@ test('CI instrument-fail rerun:只在 PR 的第 1 次嘗試、每個失敗步驟
     assert.ok(job.steps.every(step => step.uses === null), `${id}:不得用任何 action(包含 checkout)—— 不碰 PR 的程式`)
   }
   assert.doesNotMatch(source, /\bsecrets\.|actions\/checkout|head_sha|head_branch|pull_requests/, '不讀 secret、不簽出、不把 PR 控制的欄位帶進來')
-  // fan-in 名稱 = ci.yml `verify` 的 name = required check context(三處同一個字串)
+  // fan-in 名稱 = ci.yml `verify` 的 name = required check context(三處同一個字串);decide 只在 job 層宣告一次,「讀」「判」共用
   const ci = parseWorkflowSemantics(readWorkflow('ci.yml'))
   const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
-  const fanIn = raw.jobs.decide.steps[0].env.FAN_IN_JOB
+  const fanIn = raw.jobs.decide.env.FAN_IN_JOB
   assert.equal(fanIn, ci.jobs.verify.name, 'FAN_IN_JOB 必須等於 ci.yml verify 的 name')
   assert.ok(desired.profiles['design-system-authority'].requiredChecks.some(check => check.context === fanIn), 'FAN_IN_JOB 必須是 required check 的 context')
-  const decideRun = raw.jobs.decide.steps[0].run
+  // decide = 兩步:「讀」(唯一拿 token、唯一連網)→「判」(純函式,id: judge,job 的 output 來自它)
+  assert.equal(raw.jobs.decide.steps.length, 2, 'decide 只有「讀」「判」兩步')
+  const [fetchStep, judgeStep] = raw.jobs.decide.steps
+  assert.equal(judgeStep.id, 'judge')
+  assert.equal(raw.jobs.decide.outputs.rerun, '${{ steps.judge.outputs.rerun }}')
+  assert.deepEqual(Object.keys(fetchStep.env).sort(), ['GH_TOKEN', 'REPO', 'RUN_ID'])
+  assert.equal(judgeStep.env ?? null, null, '「判」不拿任何 env(token 只在「讀」)')
+  const fetchRun = fetchStep.run
+  const judgeRun = judgeStep.run
+  assert.doesNotMatch(judgeRun, /\bgh\s|\bcurl\s|GH_TOKEN|https?:\/\//, '「判」不連網、不碰 token —— 它是純函式')
+  assert.doesNotMatch(fetchRun, /\bgh api\b[^\n]*\/logs/, 'BL-280:日誌不得用 gh api 讀(每份日誌都有色碼,gh 會拒絕輸出)')
+  const curlCalls = fetchRun.split('\n').filter(line => /\bcurl\s/.test(line) && !/^\s*#/.test(line))
+  assert.equal(curlCalls.length, 1, '對照組失效:「讀」找不到讀日誌的 curl(改寫了?這條斷言要跟著改)')
+  assert.match(curlCalls[0], /\s--retry [1-9]\d*\s/, '讀日誌的 curl 必須帶 --retry')
+  assert.match(curlCalls[0], /\s--max-time [1-9]\d*\s/, '讀日誌的 curl 必須帶 --max-time')
   const rerunRun = raw.jobs.rerun.steps[0].run
   assert.ok(rerunRun.indexOf('run_attempt') >= 0 && rerunRun.indexOf('run_attempt') < rerunRun.indexOf('rerun-failed-jobs'), '按重跑之前必須再讀一次嘗試數')
 
+  const ESCAPE_REFUSAL = 'the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway'
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'ci-instrument-rerun-')))
   try {
     const bin = join(base, 'bin')
     mkdirSync(bin)
-    // 假 gh:job 清單用真 jq 套 workflow 裡的 --jq 運算式;日誌照 id 吐;run 狀態用真 jq;POST 只記帳
+    // 假 gh,照 runner 上 gh(2.97 起)的行為做:要印的內容含 ESC、又沒帶 --allow-escape-sequences → 印 run 47617050129 的原話、exit 1。
+    // job 清單用真 jq 套 workflow 裡的 --jq 運算式(gh 內建的 gojq 與 jq 對 explode / implode / @tsv 同義);日誌照 id 吐;run 狀態用真 jq;POST 只記帳
     writeFileSync(join(bin, 'gh'), [
       '#!/bin/bash',
       'echo "$*" >> "$FAKE_GH/calls"',
       '[ "$1" = api ] || exit 9; shift',
-      'expr=""; path=""; method=GET',
-      'while [ $# -gt 0 ]; do case "$1" in --paginate) ;; --jq) shift; expr="$1" ;; --method) shift; method="$1" ;; *) path="$1" ;; esac; shift; done',
+      'expr=""; path=""; method=GET; allow=0',
+      'while [ $# -gt 0 ]; do case "$1" in --paginate) ;; --allow-escape-sequences) allow=1 ;; --jq) shift; expr="$1" ;; --method) shift; method="$1" ;; *) path="$1" ;; esac; shift; done',
+      'out="$FAKE_GH/gh-out.$$"',
       'case "$method $path" in',
-      '  "GET repos/o/r/actions/runs/123/attempts/1/jobs?per_page=100") jq -r "$expr" < "$FAKE_GH/jobs.json" ;;',
-      '  "GET repos/o/r/actions/jobs/"*/logs) id="${path#repos/o/r/actions/jobs/}"; cat "$FAKE_GH/logs/${id%/logs}.log" 2>/dev/null || true ;;',
-      '  "GET repos/o/r/actions/runs/123") jq -r "$expr" < "$FAKE_GH/run.json" ;;',
-      '  "POST repos/o/r/actions/runs/123/rerun-failed-jobs") echo "{}" ;;',
+      '  "GET repos/o/r/actions/runs/123/attempts/1/jobs?per_page=100") jq -r "$expr" < "$FAKE_GH/jobs.json" > "$out" ;;',
+      '  "GET repos/o/r/actions/jobs/"*/logs) id="${path#repos/o/r/actions/jobs/}"; cat "$FAKE_GH/logs/${id%/logs}.log" > "$out" 2>/dev/null || : > "$out" ;;',
+      '  "GET repos/o/r/actions/runs/123") jq -r "$expr" < "$FAKE_GH/run.json" > "$out" ;;',
+      '  "POST repos/o/r/actions/runs/123/rerun-failed-jobs") echo "{}" > "$out" ;;',
       '  *) echo "unexpected gh $method $path" >&2; exit 9 ;;',
       'esac',
+      `if [ "$allow" = 0 ] && LC_ALL=C grep -q "$(printf '\\033')" "$out"; then echo '${ESCAPE_REFUSAL}' >&2; exit 1; fi`,
+      'cat "$out"',
+      '',
+    ].join('\n'))
+    // 假 curl:只代「讀 job 日誌」這一個端點(真 curl 原樣寫出位元組,不管色碼);有夾具 → 寫到 -o、-w 印 200;沒有 → 404。
+    // 只記「有沒有帶 Authorization」,不記 token 本身
+    writeFileSync(join(bin, 'curl'), [
+      '#!/bin/bash',
+      'out=""; fmt=""; url=""; auth=no',
+      'while [ $# -gt 0 ]; do case "$1" in -o) shift; out="$1" ;; -w) shift; fmt="$1" ;; -H) shift; case "$1" in "Authorization: Bearer "?*) auth=yes ;; esac ;; --retry|--retry-delay|--max-time) shift ;; -*) ;; *) url="$1" ;; esac; shift; done',
+      'echo "curl $url auth=$auth" >> "$FAKE_GH/calls"',
+      'case "$url" in',
+      '  https://api.github.com/repos/o/r/actions/jobs/*/logs) id="${url#https://api.github.com/repos/o/r/actions/jobs/}"; id="${id%/logs}" ;;',
+      '  *) echo "unexpected curl $url" >&2; exit 9 ;;',
+      'esac',
+      'if [ -f "$FAKE_GH/logs/$id.log" ]; then cat "$FAKE_GH/logs/$id.log" > "$out"; code=200; else echo \'{"message":"Not Found"}\' > "$out"; code=404; fi',
+      '[ "$fmt" = "%{http_code}" ] && printf "%s" "$code"',
+      'exit 0',
       '',
     ].join('\n'))
     chmodSync(join(bin, 'gh'), 0o755)
+    chmodSync(join(bin, 'curl'), 0o755)
     let n = 0
-    const runStep = (script, { jobs = [], logs = {}, run = null } = {}) => {
+    // 依序跑一個或多個步驟原文(同一個 RUNNER_TEMP / GITHUB_OUTPUT;前一步紅就停,跟 GitHub 一樣)
+    const runSteps = (scripts, { jobs = null, logs = {}, run = null, tsv = null } = {}) => {
       const dir = join(base, `case-${n++}`)
       mkdirSync(join(dir, 'logs'), { recursive: true })
-      writeFileSync(join(dir, 'jobs.json'), JSON.stringify({ total_count: jobs.length, jobs }))
+      if (jobs) writeFileSync(join(dir, 'jobs.json'), JSON.stringify({ total_count: jobs.length, jobs }))
       for (const [id, text] of Object.entries(logs)) writeFileSync(join(dir, 'logs', `${id}.log`), text)
       if (run) writeFileSync(join(dir, 'run.json'), JSON.stringify(run))
+      // 只測「判」時,直接把「讀」該寫出的檔放好(純函式的輸入)
+      if (tsv !== null) {
+        const work = join(dir, 'ci-instrument-rerun')
+        mkdirSync(join(work, 'logs'), { recursive: true })
+        writeFileSync(join(work, 'jobs.tsv'), tsv)
+        for (const [id, text] of Object.entries(logs)) writeFileSync(join(work, 'logs', `${id}.log`), text)
+      }
       writeFileSync(join(dir, 'out'), '')
-      writeFileSync(join(dir, 'step.sh'), script)
-      // 靜態的 '--' 在腳本路徑之前:bash 不再把後面當選項(-c 進不來),argv 可審查(harness-source-inventory 的 POSIX 分隔規則;同檔 :487 / :947 同寫法)
-      const r = spawnSync('bash', ['--', join(dir, 'step.sh')], {
-        encoding: 'utf8',
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: dir, REPO: 'o/r', RUN_ID: '123', FAN_IN_JOB: fanIn, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') },
-      })
+      let r = null
+      for (const [i, script] of scripts.entries()) {
+        writeFileSync(join(dir, `step-${i}.sh`), script)
+        // 靜態的 '--' 在腳本路徑之前:bash 不再把後面當選項(-c 進不來),argv 可審查(harness-source-inventory 的 POSIX 分隔規則;同檔 :487 / :947 同寫法)
+        r = spawnSync('bash', ['--', join(dir, `step-${i}.sh`)], {
+          encoding: 'utf8',
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: dir, GH_TOKEN: 'fake-token-for-fixture', REPO: 'o/r', RUN_ID: '123', FAN_IN_JOB: fanIn, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') },
+        })
+        if (r.status !== 0) break
+      }
       const calls = (() => { try { return readFileSync(join(dir, 'calls'), 'utf8') } catch { return '' } })()
       return { ...r, output: readFileSync(join(dir, 'out'), 'utf8'), calls }
     }
+    const runStep = (script, opts) => runSteps([script], opts)
     const T = '2026-11-16T21:27:06.6445734Z '
-    // 一個 job 的日誌:每一步 = GitHub 回顯的 Run 區塊(腳本原文在裡面)+ 步驟自己的輸出(+ 失敗時的 exit code 行)
+    const ESC = '\u001b'
+    // 一個 job 的日誌,照真實日誌的形狀:開頭 UTF-8 BOM;每一步 = GitHub 回顯的 Run 區塊(腳本原文在裡面,每行帶 ESC[36;1m —— 所以每份日誌都含 ESC)
+    // + 步驟自己的輸出(+ 失敗時的 exit code 行)
     const step = (script, output, code = null) => [
-      `${T}##[group]Run ${script.split('\n')[0]}`, ...script.split('\n').map(line => `${T}\u001b[36;1m${line}\u001b[0m`), `${T}##[endgroup]`,
+      `${T}##[group]Run ${script.split('\n')[0]}`, ...script.split('\n').map(line => `${T}${ESC}[36;1m${line}${ESC}[0m`), `${T}##[endgroup]`,
       ...output.map(line => `${T}${line}`), ...(code === null ? [] : [`${T}##[error]Process completed with exit code ${code}.`]),
     ]
+    const logOf = (...steps) => `﻿${steps.flat().join('\n')}\n`
     const gate = 'node scripts/layout-body-edges-invariant.mjs --shard="$SHARD"\n# 儀器失效(INSTRUMENT-FAIL、exit 2)不是產品裁決'
     const instrumentOut = ['✗ INSTRUMENT-FAIL story「design-system-components-agentpanel-展示--decision-card-errors @lg」沒有量到 —— Storybook 顯示錯誤頁', '✗ layout-body-edges:儀器失效 —— 這次沒有量完(exit 2)']
+    // 同一句標記被色碼切開(閘自己上色時會長這樣):去色碼後才認得到
+    const splitColoredOut = [`${ESC}[31m✗ ${ESC}[1mINSTRUMENT${ESC}[22m-FAIL${ESC}[39m 這次沒量到 —— Storybook 起不來`]
     const productOut = ['✗ dialog @md 底 48,應 16', '✗ layout-body-edges:1084 則 story 裡有容器的底距不照規則 4']
     const job = (id, conclusion, name) => ({ id, conclusion, name })
     const ok = (id, name) => job(id, 'success', name)
     const fanInFail = job(99, 'failure', fanIn)
+    const tsvOf = (...jobs) => jobs.map(j => `${j.id}\t${j.conclusion}\t${j.name}\n`).join('')
     const verdict = (r) => r.output.trim()
-    const decideCase = (opts) => runStep(decideRun, opts)
+    const judge = (jobs, logs = {}) => runStep(judgeRun, { tsv: tsvOf(...jobs), logs })
 
-    // 該重跑:24408a62 第 0 片的形狀(失敗步驟自己印了標記;fan-in 跟著紅;其他綠)
-    const edges0 = decideCase({
-      jobs: [ok(1, 'Verify static(tsc + tests + build)'), job(2, 'failure', 'Verify browser(layout edges) (0/2)'), ok(3, 'Verify browser(layout edges) (1/2)'), fanInFail],
-      logs: { 2: [...step('npm run build-storybook', ['built']), ...step(gate, instrumentOut, 2)].join('\n') },
-    })
+    // ── (3) 「判」的判定表(純函式:輸入是檔,輸出是 rerun=)──
+    const edges0Jobs = [ok(1, 'Verify static(tsc + tests + build)'), job(2, 'failure', 'Verify browser(layout edges) (0/2)'), ok(3, 'Verify browser(layout edges) (1/2)'), fanInFail]
+    const edges0Logs = { 2: logOf(step('npm run build-storybook', ['built']), step(gate, instrumentOut, 2)) }
+    const edges0 = judge(edges0Jobs, edges0Logs)
     assert.equal(edges0.status, 0, edges0.stderr)
     assert.equal(verdict(edges0), 'rerun=true', `edges0 形狀應重跑:${edges0.stdout}`)
-    assert.match(edges0.calls, /actions\/jobs\/2\/logs/, '對照組:失敗 job 的日誌要真的被讀')
-    assert.doesNotMatch(edges0.calls, /actions\/jobs\/(1|3|99)\/logs/, '綠的 job 與 fan-in 不讀日誌')
+    // 該重跑:標記被色碼切開
+    const colored = judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step(gate, splitColoredOut, 2)) })
+    assert.equal(verdict(colored), 'rerun=true', `標記被色碼切開也要認得到(先去色碼再判):${colored.stdout}`)
+    // 對照組:拿掉去色碼那一行,同一份日誌就認不到 —— 證明是那一行在起作用,不是巧合
+    const stripLine = '{ gsub(esc "\\\\[[0-9;?]*[ -/]*[@-~]", ""); gsub(esc, "") }\n'
+    assert.ok(judgeRun.includes(stripLine), '對照組失效:「判」裡找不到去色碼那一行(改寫了?這條要跟著改)')
+    const noStrip = runStep(judgeRun.replace(stripLine, ''), { tsv: tsvOf(job(2, 'failure', 'A'), fanInFail), logs: { 2: logOf(step(gate, splitColoredOut, 2)) } })
+    assert.equal(verdict(noStrip), 'rerun=false', '對照組:不去色碼時被切開的標記認不到')
+    // 不該重跑:帶色碼、沒有標記(產品紅)
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step(gate, [`${ESC}[31m✗ dialog @md 底 48,應 16${ESC}[39m`], 1)) })), 'rerun=false', '帶色碼但沒有標記 = 產品紅,不重跑')
     // 不該重跑:標記只出現在 GitHub 回顯的腳本裡(產品紅)
-    const echoed = decideCase({ jobs: [job(2, 'failure', 'Verify browser(layout edges) (0/2)'), fanInFail], logs: { 2: step(gate, productOut, 1).join('\n') } })
-    assert.equal(verdict(echoed), 'rerun=false', '腳本回顯裡的 INSTRUMENT-FAIL 字面不算 —— 否則產品紅燈也會被重跑')
+    assert.equal(verdict(judge([job(2, 'failure', 'Verify browser(layout edges) (0/2)'), fanInFail], { 2: logOf(step(gate, productOut, 1)) })), 'rerun=false', '腳本回顯裡的 INSTRUMENT-FAIL 字面不算 —— 否則產品紅燈也會被重跑')
     // 不該重跑:前一步印過(A26 冷卻後重量成功),真正失敗的是後一步的產品裁決
-    const earlier = decideCase({ jobs: [job(2, 'failure', 'Verify browser(datatable perception)'), fanInFail], logs: { 2: [...step('node scripts/a.mjs', ['✗ INSTRUMENT-FAIL:第 1 輪全部作廢', '✓ 冷卻後重量通過']), ...step('node scripts/b.mjs', productOut, 1)].join('\n') } })
-    assert.equal(verdict(earlier), 'rerun=false', '標記要在失敗的那一步自己的輸出裡')
+    assert.equal(verdict(judge([job(2, 'failure', 'Verify browser(datatable perception)'), fanInFail], { 2: logOf(step('node scripts/a.mjs', ['✗ INSTRUMENT-FAIL:第 1 輪全部作廢', '✓ 冷卻後重量通過']), step('node scripts/b.mjs', productOut, 1)) })), 'rerun=false', '標記要在失敗的那一步自己的輸出裡')
+    // 不該重跑:同一步前面通過的自測行提到 INSTRUMENT-FAIL(在描述對照組),真正紅的是產品裁決 ——
+    // 真實資料試跑(2026-12-06,38 個失敗的 PR run)抓到的形狀:46650663010 / 46623005978 的 Verify static 紅在缺 @gate-contract
+    const passLines = ['  ✓ 必過 check 指向不存在的 workflow → INSTRUMENT-FAIL exit 2(有無 --check 都一樣)', `${ESC}[32m✅ consumer a11y debt list:掃描不完整 → INSTRUMENT-FAIL 且拒寫${ESC}[39m`, '✔ 判 INSTRUMENT-FAIL 的那一格 (2.1ms)', 'ok 3 - 掃描母體 0 個檔 → INSTRUMENT-FAIL']
+    const passMention = { 2: logOf(step('npm run test:release-consent', [...passLines, '  scripts/x-invariant.mjs(ci.yml 直接呼叫)—— 沒有 @gate-contract 宣告'], 1)) }
+    const staticJobs = [job(2, 'failure', 'Verify static(tsc + tests + build)'), fanInFail]
+    assert.equal(verdict(judge(staticJobs, passMention)), 'rerun=false', '通過的測試行提到 INSTRUMENT-FAIL 不算宣告 —— 否則產品紅燈也會被重跑')
+    assert.equal(verdict(judge(staticJobs, { 2: logOf(step('node scripts/gate.mjs', [...passLines, '✗ INSTRUMENT-FAIL:story 開不起來'], 2)) })), 'rerun=true', '同一步裡真正的宣告行(✗ INSTRUMENT-FAIL)照算')
+    // 對照組:拿掉「通過行不算」那一段,同一份日誌就判成該重跑 —— 證明是那一段在起作用
+    const passFilter = 'if (body !~ /^(✓|✅|✔|ok )/) hit = 1'
+    assert.ok(judgeRun.includes(passFilter), '對照組失效:「判」裡找不到「通過行不算」那一段(改寫了?這條要跟著改)')
+    assert.equal(verdict(runStep(judgeRun.replace(passFilter, 'hit = 1'), { tsv: tsvOf(...staticJobs), logs: passMention })), 'rerun=true', '對照組:不排除通過行時,舊規則會把這一筆判成該重跑')
     // 不該重跑:一個帶標記、另一個是產品紅 / 逾時(cancelled)
-    const mixed = decideCase({ jobs: [job(2, 'failure', 'A'), job(3, 'failure', 'B'), fanInFail], logs: { 2: step(gate, instrumentOut, 2).join('\n'), 3: step('node scripts/b.mjs', productOut, 1).join('\n') } })
-    assert.equal(verdict(mixed), 'rerun=false', '每一個失敗 job 都要帶標記')
-    const timedOut = decideCase({ jobs: [job(2, 'failure', 'A'), job(3, 'cancelled', 'B'), fanInFail], logs: { 2: step(gate, instrumentOut, 2).join('\n') } })
-    assert.equal(verdict(timedOut), 'rerun=false', '逾時 / 取消不是量具說它沒量到')
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'failure', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)), 3: logOf(step('node scripts/b.mjs', productOut, 1)) })), 'rerun=false', '每一個失敗 job 都要帶標記')
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'cancelled', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)) })), 'rerun=false', '逾時 / 取消不是量具說它沒量到')
     // 不該重跑:只有 fan-in 紅;日誌讀到 0 位元組
-    assert.equal(verdict(decideCase({ jobs: [ok(1, 'A'), fanInFail] })), 'rerun=false', '只有 fan-in 紅不重跑')
-    assert.equal(verdict(decideCase({ jobs: [job(2, 'failure', 'A'), fanInFail], logs: {} })), 'rerun=false', '日誌讀不到 = 判不了,不重跑')
-    // 查詢回 0 個 job = 量具壞了:步驟本身紅,不當成「不用重跑」
-    const none = decideCase({ jobs: [] })
+    assert.equal(verdict(judge([ok(1, 'A'), fanInFail])), 'rerun=false', '只有 fan-in 紅不重跑')
+    assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], {})), 'rerun=false', '日誌讀不到 = 判不了,不重跑')
+    // 沒有 job 清單(「讀」沒跑完)= 判不了:步驟本身紅
+    const noList = runStep(judgeRun, { tsv: '' })
+    assert.notEqual(noList.status, 0)
+    assert.match(noList.stderr, /沒有 job 清單/)
+
+    // ── (4) 「讀 → 判」整條,接在照真實行為做的假 gh / 假 curl 上(M37:那個值是誰算的一起測)──
+    // 假工具本身的對照組:假 gh 對帶色碼的日誌照 runner 的 gh 拒絕(訊息與 run 47617050129 逐字相同),帶旗標才吐;
+    // 舊寫法(BL-280 的那一行)在這個假 gh 下紅 —— 舊的假 gh 不會,所以舊測試一直綠
+    const oldWay = runStep('set -euo pipefail\nmkdir -p "$RUNNER_TEMP/old"\ngh api "repos/$REPO/actions/jobs/2/logs" < /dev/null > "$RUNNER_TEMP/old/2.log"\necho reached\n', { logs: edges0Logs })
+    assert.notEqual(oldWay.status, 0, '對照組:舊寫法(gh api 讀日誌)在照真實行為做的假 gh 下必須紅')
+    assert.equal(oldWay.stderr.trim(), ESCAPE_REFUSAL, '對照組:紅的原因就是 run 47617050129 那句')
+    assert.doesNotMatch(oldWay.stdout, /reached/)
+    const allowed = runStep('gh api --allow-escape-sequences "repos/$REPO/actions/jobs/2/logs"\n', { logs: edges0Logs })
+    assert.equal(allowed.status, 0, allowed.stderr)
+    assert.ok(allowed.stdout.includes('INSTRUMENT-FAIL'), '假 gh 帶旗標時要照吐(否則它只是個永遠紅的假工具)')
+
+    const pipeline = (jobs, logs = {}) => runSteps([fetchRun, judgeRun], { jobs, logs })
+    const edges0Seq = pipeline(edges0Jobs, edges0Logs)
+    assert.equal(edges0Seq.status, 0, edges0Seq.stderr)
+    assert.equal(verdict(edges0Seq), 'rerun=true', `「讀 → 判」整條:edges0 形狀(帶色碼的真實日誌形狀)應重跑:${edges0Seq.stdout}${edges0Seq.stderr}`)
+    assert.match(edges0Seq.calls, /curl https:\/\/api\.github\.com\/repos\/o\/r\/actions\/jobs\/2\/logs auth=yes/, '失敗 job 的日誌要真的被讀,而且帶 token')
+    assert.doesNotMatch(edges0Seq.calls, /actions\/jobs\/(1|3|99)\/logs/, '綠的 job 與 fan-in 不讀日誌')
+    assert.doesNotMatch(edges0Seq.calls, /fake-token-for-fixture/, '呼叫紀錄不含 token')
+    const productSeq = pipeline([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step(gate, productOut, 1)) })
+    assert.equal(productSeq.status, 0, productSeq.stderr)
+    assert.equal(verdict(productSeq), 'rerun=false', '「讀 → 判」整條:產品紅不重跑')
+    // job 名稱(PR 控制)裡有 ESC / 換行:「讀」不能因此紅,名稱裡的控制字元換成「?」,一行一個 job 不被拆
+    const escName = `Verify ${ESC}[31mred${ESC}[0m\nname`
+    const escSeq = pipeline([job(2, 'failure', escName), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)) })
+    assert.equal(escSeq.status, 0, `job 名稱帶 ESC 時「讀」不得紅:${escSeq.stderr}`)
+    assert.equal(verdict(escSeq), 'rerun=true')
+    assert.match(escSeq.stdout, /「Verify \?\[31mred\?\[0m\?name」每一個失敗步驟都印了 INSTRUMENT-FAIL/)
+    // 對照組:拿掉名稱的控制字元過濾,同一筆就讓「讀」被 gh 拒絕而紅 —— 證明那段過濾在起作用
+    const sanitize = '(.name | explode | map(if . < 32 or (. >= 127 and . < 160) then 63 else . end) | implode)'
+    assert.ok(fetchRun.includes(sanitize), '對照組失效:「讀」裡找不到名稱過濾(改寫了?這條要跟著改)')
+    const unsanitized = runSteps([fetchRun.replace(sanitize, '.name'), judgeRun], { jobs: [job(2, 'failure', escName), fanInFail], logs: { 2: logOf(step(gate, instrumentOut, 2)) } })
+    assert.notEqual(unsanitized.status, 0, '對照組:不過濾名稱時 gh 拒絕輸出')
+    assert.match(unsanitized.stderr, /terminal escape sequences/)
+    // 讀不到日誌(404)= 這道防線自己壞了:「讀」紅,不默默當成「不用重跑」
+    const missingSeq = pipeline([job(2, 'failure', 'A'), fanInFail], {})
+    assert.notEqual(missingSeq.status, 0)
+    assert.match(missingSeq.stderr, /讀「A」\(job 2\)的日誌回 404 —— 判不了/)
+    assert.equal(missingSeq.output, '', '「讀」紅了,「判」不得寫出結論')
+    // 查詢回 0 個 job = 量具壞了:「讀」本身紅
+    const none = pipeline([])
     assert.notEqual(none.status, 0)
     assert.match(none.stderr, /讀到 0 個 job/)
 
@@ -1325,4 +1499,148 @@ test('Visual Regression 的 PR 分支重拍路徑:push 只在非 main + 只看�
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
+})
+
+// ── BL-276(0.1.0-beta.161):量字幾何的瀏覽器閘只認一份「中文由中文字型畫」的確認 ──
+// CI 裝了固定版本中文字型之後,五支原本各自補洞的閘(模擬 8px 字寬 / 撐寬 / 收窄 / 插字 / 各自判儀器失效)收斂成呼叫
+// scripts/lib/cjk-font-probe.mjs 的 probeCjkFont;前提不成立 = 儀器失效。之後新寫的瀏覽器閘只要量字幾何,就必須呼叫它,
+// 或在檔內宣告 `@font-independent: <理由>`(理由要說得出量的是什麼、為什麼不靠中文字寬)。
+const FONT_PROBE_GATES = Object.freeze([
+  'scripts/steps-connector-geometry-invariant.mjs',
+  'scripts/overflow-reveal-selected-invariant.mjs',
+  'scripts/header-tabs-slot-invariants.mjs',
+  'scripts/searchable-menu-focus-invariant.mjs',
+  'scripts/hover-reveal-no-reserve-invariant.mjs',
+])
+/** 五支閘拿掉的各自補洞:回來就紅 */
+const RETIRED_FONT_WORKAROUNDS = Object.freeze([
+  /\bforceOverflow\b/, /\bstarve\b/, /__hrEnsureCover|__hrCoverSelfCheck/, /simulate-ci-glyphs|SIMULATE_CI_GLYPHS/, /\bnarrowGlyphCss\b|\bTARGET_GLYPH_PX\b/,
+])
+/**
+ * 2026-12-06 凍結:這幾支在瀏覽器 job 量字幾何,還沒逐支判定靠不靠中文字寬(要讀每支的情境才寫得出真的理由,寫不出就是編 —— M36)。
+ * 已看出可能靠字寬的:focus-indicator-invariants 的「Tabs 溢出捲動」、datepicker 的長日期截斷、tag-overflow-room 的「+N」空位。
+ * 只准縮:改成呼叫 probeCjkFont 或寫上 @font-independent 之後從這裡拿掉(留著會紅);不准加新的(新閘一律二選一)。追蹤 = 待辦 BL-276。
+ */
+const FONT_PREMISE_UNCLASSIFIED = Object.freeze([
+  'scripts/calendar-month-invariant.mjs',
+  'scripts/data-table-invariants.mjs',
+  'scripts/data-table-link-cell-invariant.mjs',
+  'scripts/data-table-multi-sort-invariant.mjs',
+  'scripts/datepicker-range-active-underline-invariant.mjs',
+  'scripts/focus-indicator-invariants.mjs',
+  'scripts/global-body-font-invariant.mjs',
+  'scripts/overlay-footer-gutter-invariant.mjs',
+  'scripts/overlay-story-contract-invariant.mjs',
+  'scripts/reading-context-invariant.mjs',
+  'scripts/searchable-field-keys-invariant.mjs',
+  'scripts/tag-overflow-room-invariant.mjs',
+])
+const FONT_PREMISE_UNCLASSIFIED_MAX = 12
+/** 量字幾何的訊號(只看程式碼行,註解不算):量文字範圍、量字寬、單字字形、處理中文字型 */
+const TEXT_GEOMETRY_SIGNAL = /createRange\(|measureText\(|字寬|glyph|中文字型/i
+const codeOnlyLines = (src) => src.split('\n').filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line)).map((line) => line.replace(/\s\/\/.*$/, '')).join('\n')
+const callsCjkProbe = (src) => /(?:from|import\()\s*'\.\/lib\/cjk-font-probe\.mjs'/.test(src) && /\bprobeCjkFont\(/.test(codeOnlyLines(src))
+const declaresFontIndependent = (src) => /@font-independent:\s*\S.{11,}/.test(src)
+
+/** 純函式:哪些量字幾何的瀏覽器閘沒有前提(呼叫共用確認 / 宣告理由),凍結名單有沒有過期 */
+function fontPremiseProblems({ browserGates, read, pinned = FONT_PROBE_GATES, unclassified = FONT_PREMISE_UNCLASSIFIED }) {
+  const problems = []
+  for (const file of pinned) {
+    const src = read(file)
+    if (src == null) { problems.push(`${file}:檔案不見了`); continue }
+    if (!browserGates.has(file)) problems.push(`${file}:不在任何裝 Chromium 的 job 裡跑`)
+    if (!callsCjkProbe(src)) problems.push(`${file}:沒有 import scripts/lib/cjk-font-probe.mjs 並呼叫 probeCjkFont(五支閘的中文字型前提只認這一份)`)
+    if (declaresFontIndependent(src)) problems.push(`${file}:這支靠中文字寬,不得宣告 @font-independent`)
+    for (const re of RETIRED_FONT_WORKAROUNDS) if (re.test(codeOnlyLines(src))) problems.push(`${file}:拿掉的各自補洞 ${re} 回來了 —— 前提不成立要以儀器失效紅,不在閘裡自己補`)
+  }
+  for (const file of [...browserGates].sort()) {
+    if (pinned.includes(file)) continue
+    const src = read(file)
+    if (src == null || !TEXT_GEOMETRY_SIGNAL.test(codeOnlyLines(src))) continue
+    const ok = callsCjkProbe(src) || declaresFontIndependent(src)
+    if (ok && unclassified.includes(file)) problems.push(`${file}:已呼叫 probeCjkFont / 已宣告 @font-independent,從凍結名單拿掉`)
+    if (!ok && !unclassified.includes(file)) {
+      const hit = codeOnlyLines(src).match(TEXT_GEOMETRY_SIGNAL)[0]
+      problems.push(`${file}:量字幾何(${hit})卻沒有呼叫 scripts/lib/cjk-font-probe.mjs 的 probeCjkFont,也沒有在檔內宣告 \`@font-independent: <理由>\``)
+    }
+  }
+  for (const file of unclassified) {
+    const src = read(file)
+    if (src == null || !browserGates.has(file) || !TEXT_GEOMETRY_SIGNAL.test(codeOnlyLines(src))) problems.push(`${file}:凍結名單過期(檔案不見 / 不在瀏覽器 job / 不再量字),拿掉`)
+  }
+  return problems
+}
+
+/** 每個裝 Chromium 的 job 跑到的腳本(node scripts/…;npm run 別名照 package.json 展開,別名裡再 npm run 也展開) */
+function browserJobScripts() {
+  const ci = loadYaml(readWorkflow('ci.yml'))
+  const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts ?? {}
+  const out = new Set()
+  const collect = (text, seen = new Set()) => {
+    for (const m of text.matchAll(/scripts\/[\w./-]+\.mjs/g)) out.add(m[0])
+    for (const m of text.matchAll(/npm run (?:--silent )?([\w:.-]+)/g)) {
+      if (seen.has(m[1]) || !pkg[m[1]]) continue
+      seen.add(m[1])
+      collect(pkg[m[1]], seen)
+    }
+  }
+  for (const job of Object.values(ci.jobs)) {
+    const runs = (job.steps ?? []).map((step) => step.run ?? '').join('\n')
+    if (/playwright install chromium/.test(runs)) collect(runs)
+  }
+  return out
+}
+
+test('BL-276 中文字型前提:cjk-font-probe 判定表兩面', () => {
+  const ok = (fonts, widthPx, extra = {}) => judgeCjkFont({ fonts, textLength: 11, widthPx, fontSizePx: 14, ...extra })
+  const hira = [{ familyName: 'Hiragino Sans', glyphCount: 11 }]
+  assert.deepEqual(ok(hira, 154), { ok: true, family: 'Hiragino Sans', em: 1, perCharPx: 14 }, '每字 14px、字級 14 = 1em → 成立')
+  assert.match(ok(hira, 88).instrument, /0\.571em/, '每字 8px(CI 沒有中文字型時的缺字方塊)→ 儀器失效')
+  assert.equal(ok(hira, 14 * 11 * CJK_EM_RANGE.min).ok, true, '下界 0.9em 算成立')
+  assert.ok(ok(hira, 14 * 11 * 0.899).instrument, '0.899em → 儀器失效')
+  assert.ok(ok(hira, 14 * 11 * 1.2).instrument, '1.2em → 儀器失效')
+  assert.match(ok([], 154).instrument, /回空/, 'CDP 回空 = 量不到 → 儀器失效,不是綠')
+  assert.match(ok([{ familyName: 'Hiragino Sans', glyphCount: 6 }, { familyName: 'LastResort', glyphCount: 5 }], 154).instrument, /不是由同一套字型畫/, '一半字由別套字型補 → 儀器失效')
+  assert.ok(ok(hira, 0).instrument, '寬 0 → 量不到')
+  assert.ok(ok(hira, Number.NaN).instrument, '寬 NaN → 量不到')
+  assert.ok(judgeCjkFont({ fonts: hira, textLength: 0, widthPx: 154, fontSizePx: 14 }).instrument, '字數 0 → 量不到')
+  assert.match(ok(hira, 154, { expectFamily: CJK_FONT.family }).instrument, /不是 CI 寫死的/, 'CI 上不是寫死的字族 → 儀器失效')
+  assert.equal(ok([{ familyName: CJK_FONT.family, glyphCount: 11 }], 154, { expectFamily: CJK_FONT.family }).ok, true, 'CI 上是寫死的字族、字寬對 → 成立')
+  assert.equal(expectedCjkFamily({ platform: 'linux', githubActions: true }), CJK_FONT.family, 'GitHub Actions 上的 Linux 指定寫死的字族')
+  assert.equal(expectedCjkFamily({ platform: 'darwin', githubActions: false }), null, '本機不指定字族,只驗字寬')
+  assert.equal(expectedCjkFamily({ platform: 'linux', githubActions: false }), null)
+})
+
+test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-independent;五支收斂閘不得退回各自補洞', () => {
+  // 對照組(先證明該紅會紅):合成的閘與名單,每一種破法各紅在該紅處
+  const gate = 'scripts/x-invariant.mjs'
+  const probe = "import { probeCjkFont } from './lib/cjk-font-probe.mjs'\nconst r = await probeCjkFont(page)\n"
+  const measuring = 'const g = document.createRange()\n'
+  const run = (files, { pinned = [], unclassified = [] } = {}) => fontPremiseProblems({
+    browserGates: new Set(Object.keys(files)), read: (f) => files[f] ?? null, pinned, unclassified,
+  })
+  assert.equal(run({ [gate]: measuring }).length, 1, '量字幾何、沒呼叫也沒宣告 → 紅')
+  assert.match(run({ [gate]: measuring })[0], /createRange\(/, '紅的訊息指名哪一個訊號')
+  assert.deepEqual(run({ [gate]: `// @font-independent: 只取字的左緣做對齊,左緣不隨字寬變\n${measuring}` }), [], '宣告理由 → 綠')
+  assert.equal(run({ [gate]: `// @font-independent: 短\n${measuring}` }).length, 1, '理由太短 → 紅')
+  assert.deepEqual(run({ [gate]: `${probe}${measuring}` }), [], '呼叫共用確認 → 綠')
+  assert.equal(run({ [gate]: `// probeCjkFont(page)\n${measuring}` }).length, 1, '只在註解裡提到 probeCjkFont → 紅')
+  assert.deepEqual(run({ [gate]: '// 這裡註解寫了 createRange() 但程式不量字\nconst a = 1\n' }), [], '訊號只在註解裡 → 不算量字')
+  assert.equal(run({ [gate]: '' }, { pinned: [gate] }).length, 1, '五支之一沒有呼叫 probeCjkFont → 紅')
+  assert.equal(run({ [gate]: `${probe}async function forceOverflow() {}\n` }, { pinned: [gate] }).length, 1, '五支之一退回各自補洞(forceOverflow)→ 紅')
+  assert.equal(run({ [gate]: `${probe}const s = { starve: 'fit' }\n` }, { pinned: [gate] }).length, 1, '五支之一退回撐寬(starve)→ 紅')
+  assert.equal(run({ [gate]: `${probe}// @font-independent: 這支其實靠中文字寬,不得宣告\n` }, { pinned: [gate] }).length, 1, '五支之一宣告不靠字型 → 紅')
+  assert.equal(run({}, { pinned: [gate] }).length, 1, '五支之一檔案不見 → 紅')
+  assert.deepEqual(run({ [gate]: measuring }, { unclassified: [gate] }), [], '凍結名單裡、還沒判定 → 綠')
+  assert.equal(run({ [gate]: `${probe}${measuring}` }, { unclassified: [gate] }).length, 1, '凍結名單裡已經呼叫 → 紅(要從名單拿掉)')
+  assert.equal(run({ [gate]: 'const a = 1\n' }, { unclassified: [gate] }).length, 1, '凍結名單裡已經不量字 → 紅(過期)')
+  assert.equal(run({}, { unclassified: [gate] }).length, 1, '凍結名單裡的檔不見 → 紅(過期)')
+
+  // 真的 repo
+  const browserGates = browserJobScripts()
+  assert.ok(browserGates.size > 100, `從 ci.yml 推出的瀏覽器 job 腳本只有 ${browserGates.size} 支 —— 推導壞了(2026-12-06 實得 165 支上下)`)
+  const read = (file) => { try { return readFileSync(resolve(ROOT, file), 'utf8') } catch { return null } }
+  assert.deepEqual(fontPremiseProblems({ browserGates, read }), [])
+  assert.ok(FONT_PREMISE_UNCLASSIFIED.length <= FONT_PREMISE_UNCLASSIFIED_MAX, `凍結名單只准縮(上限 ${FONT_PREMISE_UNCLASSIFIED_MAX})`)
+  assert.equal(new Set(FONT_PREMISE_UNCLASSIFIED).size, FONT_PREMISE_UNCLASSIFIED.length)
 })
