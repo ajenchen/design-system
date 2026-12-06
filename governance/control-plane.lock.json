@@ -10,7 +10,7 @@
   "contractDigest": "sha256:d80b855a5ac60a4408918dbcc63965be5a2a98fa1207e0d20bfc1d33cf484619",
   "files": [
     {
-      "hash": "sha256:c89fa5a930114310968d06b32790552ecc33895e9cbad9ad37703412332eca2b",
+      "hash": "sha256:dd3f01f6120b1ee32dea752215d27a86a0b166cc53bbb21e4c7e61d0800b8d8f",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 59114,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a7a1f47359bd5e77f084ae872cff7f49d89e375a7d92e8645a50af4057af33f8",
+      "hash": "sha256:07879ed4e477925ce4048861997370b7d5fd08766fc092ef255418f409246bc4",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 141621,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:917fdfaabe0591dcb53bb63771fb5a9e06a228d581367438d193af820ff3a9c2",
+  "inputDigest": "sha256:2e44fad214db3984608d339e7f714047f61987e6829df88af77347a1a0789489",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:779a863ee9c597b755b50f7edbe2c02a400e099b364ebf1b07272708356fcebc",
+  "snapshotDigest": "sha256:a1d1665c39ac7ec13242c80bcbc125763aaf551f5c34b4d7bbc60ceb71d99dcd",
   "sources": [
     {
       "hash": "sha256:4a28bf63da0d833529bd9308bb7a50643c997e74888f4f2155aadca7dd0657e8",
@@ -686,7 +686,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 223,
-      "hash": "sha256:f2d6d83705f09fd47b1df5ce351c31a6e96edf3baadc65a718c71dc2de3566be",
+      "hash": "sha256:82710889378f6647c43700149ba36f5284557742c64c6f4e66e5c9796ba81911",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1678,12 +1678,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:10cee899dc98c6d55b8dd912c815d719a43d69d3de9c9ff0cb4c1028f07ad78a",
+      "hash": "sha256:a306cd63e796c509103c6b9c114186b5c573643858f87a61c1c50ef3e228565a",
       "id": "exact-memory-contract-validator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/validate-memory-contract.mjs",
-      "size": 6852,
+      "size": 8666,
       "type": "file"
     },
     {
@@ -3629,7 +3629,7 @@
         "scripts/generated/"
       ],
       "files": 914,
-      "hash": "sha256:2191927dc5bd04f776fa44682f69f76160e6ffbacabf28b059ce23ebed4288a3",
+      "hash": "sha256:bc049547ce9ff79d9514d195c68cb01ed520465a456b8fcfbaf63af6b1bc52aa",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

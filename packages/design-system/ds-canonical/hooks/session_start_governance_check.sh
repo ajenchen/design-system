@@ -18,7 +18,8 @@ set -uo pipefail
 #    3. 待處理 user-corrections > 40 筆 → BLOCKER
 #    7. hook 數 > 60 → BLOCKER;> 上次有證據的 prune 收尾時的 hook 數(最近一個 prune commit 的 Phase0-After 第二格)→ PRUNE_TRIGGERS;
 #       hook 數或基準量不到(hook 根目錄不存在、shallow clone 看不到、格式壞、git 讀不到)→ PRUNE_TRIGGERS 印「量不到」
-#    8. MEMORY.md 索引條數 > contract.json 的 maxIndexEntries → BLOCKER;≥ 上限 − 2 → PRUNE_TRIGGERS
+#    8. MEMORY.md 索引條數 > contract.json 的 maxIndexEntries → BLOCKER;≥ 上限 − 2 且 > 上次 prune 收尾時的條數(最近一個
+#       prune commit 樹裡的索引)→ PRUNE_TRIGGERS;完整歷史沒有 prune commit → 只看 ≥ 上限 − 2;基準量不到 → 印「量不到」
 #       (數法與上限都在 scripts/validate-memory-contract.mjs,和 CI 同一個函式)
 #    9. provider 分支 > 1(本機、遠端各算)、本機 main 與 origin/main 分叉 → PRUNE_TRIGGERS
 #   10. sync-governance-counters 抓到寫死數字漂移 → PRUNE_TRIGGERS
@@ -137,6 +138,8 @@ fi
 #   量不到不當成沒超標(M37):hook 根目錄不存在、shallow clone 看不到 prune commit、最後一行格式壞、git log 失敗 → 印「量不到」;
 #   完整歷史裡從沒有 prune commit(新專案、測試 fixture)、不是 git repo、還沒有 commit = 沒有基準可比,soft 不適用,hard cap 照判。
 PRUNE_TRIGGERS=""
+# 「最近一個 prune commit」的認法(Check 7 讀它的 Phase0-After、Check 8 讀它的樹;兩個 Check 共用這一個字串)
+PRUNE_COMMIT_GREP='^Phase0-After:[[:space:]]*[0-9]'
 case "$CANONICAL_HOOK_ROOT" in ""|/*|*..*) CANONICAL_HOOK_ROOT="packages/design-system/ds-canonical/hooks" ;; esac
 HOOKS_DIR="$PROJECT_DIR/$CANONICAL_HOOK_ROOT"
 HOOK_COUNT=""
@@ -156,7 +159,7 @@ if [ "$HOOK_COUNT" -gt 60 ]; then
 elif [ "$HOOK_COUNT" -ne 0 ] && git -C "$PROJECT_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
   # 不是 git repo、或還沒有任何 commit = 沒有歷史可讀,soft 不適用(hard cap 已在上面判)
   HOOK_BASELINE=""; HOOK_BASELINE_PROBLEM=""
-  if PHASE0_MSG=$(git -C "$PROJECT_DIR" log -1 --format=%B --grep='^Phase0-After:[[:space:]]*[0-9]' 2>/dev/null); then
+  if PHASE0_MSG=$(git -C "$PROJECT_DIR" log -1 --format=%B --grep="$PRUNE_COMMIT_GREP" 2>/dev/null); then
     if [ -n "$PHASE0_MSG" ]; then
       PHASE0_LINE=$(printf '%s\n' "$PHASE0_MSG" | grep -E '^Phase0-After:' | tail -n 1)
       HOOK_BASELINE=$(printf '%s\n' "$PHASE0_LINE" \
@@ -175,13 +178,18 @@ elif [ "$HOOK_COUNT" -ne 0 ] && git -C "$PROJECT_DIR" rev-parse -q --verify HEAD
   fi
 fi
 
-# Check 8: memory 索引條數(> 上限 → BLOCKER;≥ 上限 − 2 → PRUNE_TRIGGERS)
+# Check 8: memory 索引條數(> 上限 → BLOCKER;≥ 上限 − 2 且比上次 prune 收尾時多 → PRUNE_TRIGGERS)
 # 只數 committed 的 governance/memory(provider-neutral SSOT);home 底下的快取不影響判定。
 # 數法與上限都住在 scripts/validate-memory-contract.mjs。CI 用它的 validateMemoryContract 判紅;這裡叫同一支的
 # --index-budget —— 同一個 memoryIndexLinks 數 MEMORY.md 的索引條目,上限讀 contract.json 的 maxIndexEntries。
 # 還有誰用同一個函式,清單只寫在該檔 memoryIndexLinks 上方(本檔不重列)。
 # 本檔不另寫數法(M17)。改前數的是 governance/memory 的 .md 檔數,和 CI 判的不是同一個東西(2026-11-18 改)。
 # soft = 上限 − 2:改前寫死 18 / 20,現在跟著 contract 的上限走,數值不變。
+# soft 再加增量棘輪(BL-017,2026-12-06;同 Check 7 的 D6-B90):基準 = 最近一個 prune commit(PRUNE_COMMIT_GREP)樹裡的索引條數
+#   (validate-memory-contract.mjs --index-entries-at,同一個數法)。為什麼:0.1.0-beta.160 的 /knowledge-prune 逐筆判過 19 條
+#   沒有重複、沒有過期(D8-B01 / B02),≥ 18 的固定門檻之後每個 session 都響、沒有訊號;棘輪只在 prune 之後又多了才響。
+#   完整歷史裡沒有 prune commit / 不是 git repo / 還沒有 commit = 沒有基準,照舊只看 ≥ 上限 − 2(新專案、測試 fixture)。
+#   基準量不到(shallow clone 看不到 prune commit、git log 失敗、那個 commit 的索引讀不出)→ 印「量不到」,不當成沒有變多(M37)。
 # 沒有 contract.json = 這個專案沒有 memory 契約,本 Check 不適用;node 不在 PATH 由 Check 11 報。
 # 量不到(腳本缺、輸出不是預期的 JSON)不得當成「沒超標」:進 PRUNE_TRIGGERS 點名量具失效(M37 第八種形狀)。
 MEMORY_CONTRACT="$PROJECT_DIR/governance/memory/contract.json"
@@ -195,7 +203,30 @@ if [ -f "$MEMORY_CONTRACT" ] && command -v node >/dev/null 2>&1; then
     if [ "$MEM_ENTRIES" -gt "$MEM_MAX" ]; then
       BLOCKERS="${BLOCKERS}\n- Memory index entries ${MEM_ENTRIES}(hard ${MEM_MAX} = governance/memory/contract.json maxIndexEntries;CI 的 validate-memory-contract 會紅). /knowledge-prune REQUIRED FIRST ACTION."
     elif [ "$MEM_ENTRIES" -ge $((MEM_MAX - 2)) ]; then
-      PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index entries ${MEM_ENTRIES}(soft $((MEM_MAX - 2)) trigger,${MEM_MAX} = hard cap). /knowledge-prune 建議排程."
+      MEM_BASELINE=""; MEM_BASELINE_PROBLEM=""
+      if git -C "$PROJECT_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+        if MEM_PRUNE_REV=$(git -C "$PROJECT_DIR" log -1 --format=%H --grep="$PRUNE_COMMIT_GREP" 2>/dev/null); then
+          if [ -n "$MEM_PRUNE_REV" ]; then
+            MEM_AT_OUT=$(node scripts/validate-memory-contract.mjs --index-entries-at="$MEM_PRUNE_REV" 2>&1 || true)
+            MEM_BASELINE=$(printf '%s' "$MEM_AT_OUT" | jq -r 'if (.entries | type) == "number" then .entries else empty end' 2>/dev/null || true)
+            if ! [[ "$MEM_BASELINE" =~ ^[0-9]+$ ]]; then
+              MEM_BASELINE=""
+              MEM_BASELINE_PROBLEM="最近一個 prune commit ${MEM_PRUNE_REV:0:9} 樹裡的索引條數讀不出(validate-memory-contract.mjs --index-entries-at 回:$(printf '%s\n' "$MEM_AT_OUT" | sed -n '1p' | cut -c1-120))"
+            fi
+          elif [ "$(git -C "$PROJECT_DIR" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
+            MEM_BASELINE_PROBLEM="shallow clone 看不到最近一個 prune commit(git fetch --unshallow 後重開 session 才量得到)"
+          fi
+        else
+          MEM_BASELINE_PROBLEM="git log 讀不到 commit 歷史"
+        fi
+      fi
+      if [ -n "$MEM_BASELINE_PROBLEM" ]; then
+        PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index entries ${MEM_ENTRIES}(soft $((MEM_MAX - 2)) trigger,${MEM_MAX} = hard cap):增量基準量不到 —— ${MEM_BASELINE_PROBLEM};量不到 ≠ 沒有變多,先修好量具再判斷。"
+      elif [ -z "$MEM_BASELINE" ]; then
+        PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index entries ${MEM_ENTRIES}(soft $((MEM_MAX - 2)) trigger,${MEM_MAX} = hard cap). /knowledge-prune 建議排程."
+      elif [ "$MEM_ENTRIES" -gt "$MEM_BASELINE" ]; then
+        PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Memory index entries ${MEM_ENTRIES}(soft $((MEM_MAX - 2)) trigger,${MEM_MAX} = hard cap)> 上次 prune 收尾時的 ${MEM_BASELINE} 條(最近一個 prune commit ${MEM_PRUNE_REV:0:9} 樹裡的索引). /knowledge-prune 評估新增的那幾條."
+      fi
     fi
   else
     MEM_BUDGET_FIRST=$(printf '%s\n' "$MEM_BUDGET_OUT" | sed -n '1p' | cut -c1-160)
