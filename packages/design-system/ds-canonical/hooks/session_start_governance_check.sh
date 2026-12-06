@@ -25,11 +25,12 @@ set -uo pipefail
 #   12. provider 檢視有 hook 群組沒有派工入口 → PRUNE_TRIGGERS
 #   11. 環境健檢(plugin 完整性 / node / peer CLI / consumer 安裝 / 長駐 bypass env / 雲端 session 的 Node 沒釘上)→ PRUNE_TRIGGERS;
 #       雲端 session 另有一個動作:把 scripts/.node-version 那版 Node 的 bin 前插進 session 環境檔(見 Check 11 (f))
-#   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:要 AI 在第一則
-#       回覆告訴 user 在自己終端機打的那一行;量不到(網路不通、逾時、origin 讀不到或沒有 main)→ FIRST_REPLY 印「量不到」,不當成已同步;
-#       沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
-#   14. 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔 → FIRST_REPLY:點名缺的資料夾,附 user 在自己終端機打的那一行
-#       (只補寫缺的檔);sparse checkout(缺是刻意的)不適用;git ls-files 量不到不輸出。
+#   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:由 AI 自己用兩樹更新
+#       同步(reference_auto_mode_sandbox_boundaries.md 第一節);有未提交改動 → 不丟棄、先停下列出;不把指令交給 user
+#       (stop_self_audit.sh Mechanism 10,BL-282);量不到(網路不通、逾時、origin 讀不到或沒有 main)→ FIRST_REPLY 印「量不到」,
+#       不當成已同步;沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
+#   14. 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔 → FIRST_REPLY:點名缺的資料夾、各缺幾檔與每組正本位置,不交指令
+#       (BL-282);sparse checkout(缺是刻意的)不適用;git ls-files 量不到不輸出。
 #   單檔行數上限(AGENTS.md、CLAUDE.md、SKILL、spec、memory 各檔)不在本檔:SSOT 是 check_file_size_budget.sh
 #   的 case 表(寫入當下判:寫完超過 transition cap 而且這次變長就擋,其餘只提醒)。
 

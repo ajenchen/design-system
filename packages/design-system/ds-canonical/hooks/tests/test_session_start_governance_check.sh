@@ -788,6 +788,13 @@ handoff_phrase_in "$OLD_14_21" || CHECK_21="${CHECK_21} control(old-check14-not-
 NEW_21=$(grep -E '由 AI 自己同步|不把指令交給 user' "$HOOK" || true)
 [ -n "$NEW_21" ] || CHECK_21="${CHECK_21} new-wording-missing"
 handoff_phrase_in "$NEW_21" && CHECK_21="${CHECK_21} new-wording-caught"
+# 檔頭「Checks + thresholds」索引(AGENTS.md「# 治理 canonical」指它為門檻 SSOT)的 Check 13 / 14 兩列要跟行為同一個說法
+#(BL-282 規格核對 M5:改了行為、檔頭還寫「user 在自己終端機打的那一行」)
+HEADER_21=$(sed -n '/^#   13\. /,/^#   單檔行數上限/p' "$HOOK")
+[ -n "$HEADER_21" ] || CHECK_21="${CHECK_21} header-index-missing"
+printf '%s' "$HEADER_21" | grep -q '終端機' && CHECK_21="${CHECK_21} header-still-hands-command"
+printf '%s' "$HEADER_21" | grep -q '兩樹更新' || CHECK_21="${CHECK_21} header-check13-stale"
+printf '%s' "$HEADER_21" | grep -q '不交指令' || CHECK_21="${CHECK_21} header-check14-stale"
 if [ -z "$CHECK_21" ]; then
   echo "  PASS  Test 21 handoff detector loads from stop_self_audit.sh, catches the old wording, passes the new"; PASS=$((PASS+1))
 else

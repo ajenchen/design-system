@@ -1668,7 +1668,7 @@ git -C $R_SIB status --short > \$TMPDIR/r-st.txt"
   run_runner Bash "emulate sh
 cd $R_SIB && git show HEAD:$Q_F > $Q_F"
   if [ "$EXIT" = "0" ] && ! printf '%s' "$STDERR_TEXT" | grep -qF 'BLOCKER'; then
-    echo "  PASS  18r23. 協調者原例:emulate sh 換行 + cd <副本> && git show HEAD:<檔> > <同一檔>(還原)→ 放行"; PASS=$((PASS+1))
+    echo "  PASS  18r23. 協調者原例:emulate sh 換行 + cd <副本> && git show HEAD:<檔> > <同一檔> → 寫入全在副本 → 延後"; PASS=$((PASS+1))
   else
     echo "  FAIL  18r23. 協調者原例應放行(exit=$EXIT)"; echo "$STDERR_TEXT" | head -5 | sed 's/^/    /'
     FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18r23"
@@ -1685,7 +1685,8 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18r fixture"
 fi
 
-# 18s. BL-274(2)(2026-12-06):唯讀指令、把檔名寫進別的檔(變更紀錄 / 待辦 / 暫存)、還原成已提交內容,不算改那個檔。
+# 18s. BL-274(2)(2026-12-06):唯讀指令、把檔名寫進別的檔(變更紀錄 / 待辦 / 暫存),不算改那個檔。
+#   「還原成已提交內容」(18s10–13)規格核對後撤回:產品檔還原成 HEAD 不在「放行只限的窄情形」裡,移到下面照擋的那一組。
 #   每一格取自待辦證據與 2026-11-26 → 12-06 實際被擋的指令形狀(改前紅面:把 lib 換回改前版本重跑本檔,這些格全紅;
 #   紀錄見 gov 交件報告)。對照組 = 同一形狀真的寫受管檔 → 照擋。
 # node 寫成變數:harness 清單禁止 canonical shell 原文出現「node - <<」這類 stdin 程式(infra/governance/lib/harness-source-inventory.mjs#hasForbiddenNodeShellCode);
@@ -1710,10 +1711,6 @@ for case_line in \
 cd $TMP_DIR
 printf x > s-a.tsx" \
   "18s9. cd 到存在的目錄 ; 寫(cd 一定成功)|$S_BUTTON_DIR|cd $TMP_DIR; printf x > s-a.tsx" \
-  "18s10. 還原:git checkout HEAD -- <受管檔>|$S_ROOT|git checkout HEAD -- $Q_F" \
-  "18s11. 還原:git restore --source=HEAD <受管檔>|$S_ROOT|git restore --source=HEAD --worktree $Q_F" \
-  "18s12. 還原:git show HEAD:<受管檔> > <同一檔>(協調者原例)|$S_ROOT|git show HEAD:$Q_F > $Q_F" \
-  "18s13. 只動暫存區:git restore --staged <受管檔>|$S_ROOT|git restore --staged $Q_F" \
   "18s14. python 腳本把受管檔名當資料寫進 json(待辦證據:寫 ds-changes 被擋)|$S_ROOT|python3 - <<'EOF'
 import json
 entry = {'file': '$Q_F', 'note': 'a > b'}
@@ -1727,12 +1724,17 @@ const out = path.join('$TMP_DIR', 's-node.json')
 fs.writeFileSync(out, JSON.stringify({ file: '$Q_F' }))
 EOF" \
   "18s16. python -c 讀受管檔、印到標準輸出|$S_ROOT|python3 -c \"print(open('$Q_F').read()[:80])\"" \
-  "18s17. bash -c 包一層唯讀管線|$S_ROOT|bash -c \"grep -n 'a\\|b' $Q_F | head -3\""; do
+  "18s17. bash -c 包一層唯讀管線|$S_ROOT|bash -c \"grep -n 'a\\|b' $Q_F | head -3\"" \
+  "18s18. bash -c 唯讀,-c 字串之後只有重導(含 2>&1)|$S_ROOT|bash -c \"grep -n Button $Q_F\" > $TMP_DIR/s-c.txt 2>&1"; do
   IFS='|' read -r -d '' case_name case_cwd case_cmd <<< "$case_line" || true; case_cmd="${case_cmd%$'\n'}"  # 多行指令:讀到結尾,不是第一行
   run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
   expect_pass_silent "$case_name → 放行"
 done
 for case_line in \
+  "18s10. 撤回:git checkout HEAD -- <受管檔>(產品檔還原仍要核准)|$S_ROOT|git checkout HEAD -- $Q_F" \
+  "18s11. 撤回:git restore --source=HEAD <受管檔>|$S_ROOT|git restore --source=HEAD --worktree $Q_F" \
+  "18s12. 撤回:git show HEAD:<受管檔> > <同一檔>(session 專案裡;副本裡的同一指令照副本規則延後,見 18r23)|$S_ROOT|git show HEAD:$Q_F > $Q_F" \
+  "18s13. 撤回:git restore --staged <受管檔>|$S_ROOT|git restore --staged $Q_F" \
   "18s20. 對照:sed 帶 w 指令(寫檔)|$S_ROOT|sed -n 's/a/b/w $Q_F' README.md" \
   "18s21. 對照:awk 輸出重導到受管檔|$S_ROOT|awk '{print > FILENAME}' $Q_F" \
   "18s22. 對照:for 迴圈逐檔 sed -i|$S_ROOT|for f in $Q_F; do sed -i '' 's/a/b/' \"\$f\"; done" \
@@ -1772,6 +1774,28 @@ EOF" \
   run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
   expect_block "$case_name → BLOCK" "BLOCKER"
 done
+
+# 18u. BL-274 規格核對 M1(2026-12-06,gov-review.md 第 2 節 R 格):真的會寫受管檔、9974d0bb 放行的寫法 → 照擋。
+#   R1–R3 sed 的 -i 在腳本 / 檔名之後(GNU sed 重排參數);R4–R6 還原段後接重導 / 附加(還原整條撤回);R7–R9 -c 的位置參數 / eval;
+#   R10–R12 直譯器腳本的動態寫法;R27 / R28 sort -o、uniq 的輸出檔(改前就漏,前置篩補上)。
+u_block() { # <name> <command>
+  run_hook_bash_cwd "$2" "$TX_NEUTRAL" "$S_ROOT"
+  expect_block "$1 → BLOCK" "BLOCKER"
+}
+u_block "18u1. sed 's/a/b/' -i <受管檔>(-i 在後)" "sed 's/a/b/' -i $Q_F"
+u_block "18u2. sed -n … <受管檔> --in-place" "sed -n 's/a/b/p' $Q_F --in-place"
+u_block "18u3. for 迴圈本體 sed … \"\$f\" -i" "for f in $Q_F; do sed 's/a/b/' \"\$f\" -i; done"
+u_block "18u4. git checkout HEAD -- 別的檔 > <受管檔>" "git checkout HEAD -- README.md > $Q_F"
+u_block "18u5. git restore --staged 別的檔 > <受管檔>" "git restore --staged README.md > $Q_F"
+u_block "18u6. git show HEAD:<受管檔> >> <同一檔>(附加)" "git show HEAD:$Q_F >> $Q_F"
+u_block "18u7. bash -c 以 \$1 跑 sed -i,檔名在 -c 字串之後" "bash -c 'sed -i \"\" \"s/a/b/\" \"\$1\"' _ $Q_F"
+u_block "18u8. sh -c 重導到 \$1" "sh -c 'printf x > \"\$1\"' sh $Q_F"
+u_block "18u9. bash -c eval \$0" "bash -c 'eval \"\$0\"' 'printf x > $Q_F'"
+u_block "18u10. node:Function(字串) 裡寫受管檔" "$S_NODE -e \"require('fs').writeFileSync('$TMP_DIR/u-log','y'); Function(\\\"process.getBuiltinModule('fs').writeFileSync('$Q_F','x')\\\")()\""
+u_block "18u11. node:new fs.WriteStream(受管檔)" "$S_NODE -e \"const fs=require('fs'); fs.writeFileSync('$TMP_DIR/u-log','y'); new fs.WriteStream('$Q_F').end('x')\""
+u_block "18u12. python:vars(__builtins__)['open'](受管檔,'w')" "python3 -c \"open('$TMP_DIR/u-log','w').write('y'); vars(__builtins__)['open']('$Q_F','w').write('x')\""
+u_block "18u13. sort -o <受管檔>" "sort -o $Q_F $Q_F"
+u_block "18u14. uniq 輸入 <受管檔>(第二個檔名是輸出)" "uniq README.md $Q_F"
 
 # 18t. BL-274(3)(1)(4)(2026-12-06):同意句 = 點名對象 + 直答;點名待辦 = 點名那筆待辦寫到的檔;中途送來的 user 訊息照計。
 #   待辦證據原例:「可以，en-us 和 drag-announcements 的 BL-250 照乙一起改」被判 UNKNOWN(同意句要同時有介面字 + 決定動詞,
@@ -1860,6 +1884,28 @@ t_case "18t35. 對照:待辦同意之後一則沒點名的停止 → 擋" "$T_DA
   "${T_B1} 照乙一起改" "停止"
 t_case "18t36. 對照:沒點名待辦的舊同意不帶到後面的訊息 → 擋" "$T_EN" 2 blocked "" \
   "en-us 照乙" "CI 跑完了嗎?"
+# 18v. BL-274 規格核對 M2 / M3(2026-12-06,gov-review.md 第 2 節 A / K 格):9974d0bb 放行的同意句 → 照擋。
+#   直答這一路整則訊息不得有否定 / 反對 / 擱置 / 延後 / 條件 / 猶豫 / 未決;同意句本身不得是轉述或沒問號的問句;
+#   待辦同意之後(含最新一則)有猶豫 / 改口 / 提到選項 → 不再沿用。
+t_case "18v1. 待辦同意後同一待辦「再想想」→ 不帶 → 擋" "$T_DA" 2 blocked "" "${T_B1} 照乙一起改" "${T_B1} 我再想想"
+t_case "18v2. 待辦同意後「還沒決定,先放著」→ 擋" "$T_DA" 2 blocked "" "${T_B1} 照乙一起改" "${T_B1} 還沒決定,先放著"
+t_case "18v3. 待辦同意後沒點名改口「其實甲比較好」→ 擋" "$T_DA" 2 blocked "" "${T_B1} 照乙一起改" "其實甲比較好"
+t_case "18v4. 待辦同意後中間一則猶豫、最新一則無關 → 擋" "$T_DA" 2 blocked "" "${T_B1} 照乙一起改" "${T_B1} 我再想想" "CI 跑完了嗎?"
+t_case "18v6. 另一句延後「等我看過預覽再說」→ 擋" "$T_EN" 2 blocked "" "en-us 照乙。等我看過預覽再說"
+t_case "18v7. 另一句否定性條件「如果 reviewer 反對就不要」→ 擋" "$T_EN" 2 blocked "" "en-us 照乙。但如果 reviewer 反對就不要"
+t_case "18v8. 反對「我反對照乙」→ 擋" "$T_EN" 2 blocked "" "en-us 我反對照乙"
+t_case "18v9. 否定在直答前 4 字外「沒人說過要照乙」→ 擋" "$T_EN" 2 blocked "" "en-us 沒人說過要照乙"
+t_case "18v10. 「我從來沒有打算要照乙」→ 擋" "$T_EN" 2 blocked "" "en-us 我從來沒有打算要照乙"
+t_case "18v11. 轉述「你剛剛說 en-us 照乙」→ 擋" "$T_EN" 2 blocked "" "你剛剛說 en-us 照乙"
+t_case "18v13. 未決「照甲照乙都行」→ 擋" "$T_EN" 2 blocked "" "en-us 照甲照乙都行"
+t_case "18v15. 否定在直答之後「照乙,不可以」→ 擋" "$T_EN" 2 blocked "" "en-us 照乙,不可以"
+t_case "18v17. 擱置「照乙的部分先擱置」→ 擋" "$T_EN" 2 blocked "" "en-us 照乙的部分先擱置"
+t_case "18v18. 否決「照乙的做法被 reviewer 否決了」→ 擋" "$T_EN" 2 blocked "" "en-us 照乙的做法被 reviewer 否決了"
+t_case "18v19. 沒打問號的問句「為什麼要照乙」→ 擋" "$T_EN" 2 blocked "" "en-us 為什麼要照乙"
+# 18v5. 「照乙的話會壞掉」是條件句:9974d0bb 記成 TARGET_BOUND_UI_UX_DECISION_APPROVED(來源升格);改前(6fa5c6ff)走 bug 回報那一路
+#   (「壞掉」)記成工程修復放行。點了選項(照乙)= 在談設計選擇,兩路都不給 → 擋。
+t_case "18v5. 條件句「照乙的話會壞掉」→ 不是介面決定、也不是 bug 回報 → 擋" "$T_EN" 2 blocked "" "en-us 照乙的話會壞掉"
+
 # (4) 中途送來的 user 訊息:transcript 記成 queued_command 附件(origin.kind = human),不是 role=user 的紀錄
 t_midturn() { # <name> <exit> <decision> <origin kind> <commandMode>
   local tx="$TMP_DIR/t-mid-$PASS-$FAIL.jsonl"
