@@ -263,8 +263,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     docHeadings.onlyIn(/^npm run test:radius-usage$/, 'b')
     // verify-browser-footer-gutter(最近四輪 64–87%):package.json 的 test:overlay-footer-gutter 拆成 -scan / -breaks 兩段,兩格各跑一段
     const footerGutter = splitJob('verify-browser-footer-gutter')
-    footerGutter.onlyIn(/^npm run test:overlay-footer-gutter-scan$/, 'a')
+    // 2026-12-07(BL-046,0.1.0-beta.161):照 -scan / -breaks 切兩格一重一輕(a 582 秒、b 78 秒),a 撞上限被取消 → 主跑分兩片(--shard),
+    // 第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks(實測記在 ci.yml 該 job 檔頭)。對照:任一片放錯格、兩格跑同一片、某一格改回不分片的整趟,各自紅在這裡。
+    footerGutter.onlyIn(/^node scripts\/overlay-footer-gutter-invariant\.mjs --shard=0\/2$/, 'a')
+    footerGutter.onlyIn(/^node scripts\/overlay-footer-gutter-invariant\.mjs --selftest$/, 'a')
+    footerGutter.onlyIn(/^node scripts\/overlay-footer-gutter-invariant\.mjs --selftest --story=\S+ --expect-ref=無角色列$/, 'a')
+    footerGutter.onlyIn(/^node scripts\/overlay-footer-gutter-invariant\.mjs --shard=1\/2$/, 'b')
     footerGutter.onlyIn(/^npm run test:overlay-footer-gutter-breaks$/, 'b')
+    assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /overlay-footer-gutter/.test(line)).map((line) => line.replace(/ --story=\S+/, ' --story=…')),
+      ['node scripts/overlay-footer-gutter-invariant.mjs --shard=0/2', 'node scripts/overlay-footer-gutter-invariant.mjs --selftest',
+        'node scripts/overlay-footer-gutter-invariant.mjs --selftest --story=… --expect-ref=無角色列', 'node scripts/overlay-footer-gutter-invariant.mjs --shard=1/2',
+        'npm run test:overlay-footer-gutter-breaks'],
+      'ci.yml 只准這五行跑浮層 footer 內距閘(兩片判定的聯集 = 整趟、兩個對照組與 -breaks 各一次;不准另有不分片的整趟或 npm run test:overlay-footer-gutter / -scan)')
     const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
     assert.equal(pkgScripts['test:overlay-footer-gutter'], 'npm run test:overlay-footer-gutter-scan && npm run test:overlay-footer-gutter-breaks',
       '本機的 test:overlay-footer-gutter 必須仍是兩段都跑(CI 兩格各跑一段)')

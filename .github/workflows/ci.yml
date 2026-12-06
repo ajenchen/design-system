@@ -3570,6 +3570,12 @@ jobs:
     # 47102166830 / 47094658424、main 46884480200)本 job 9.6–13.0 分 = 上限 64–87%(三輪 ≥ 82%),閘那一步 7.8–10.7 分。
     # 那一步是五趟全 story 掃描(主跑、--selftest、三種 --break)加兩次小跑;package.json 把同一串拆成 -scan(主跑 + 兩種 selftest)
     # 與 -breaks(三種 --break + --selftest-crash),本機 test:overlay-footer-gutter 仍是兩段接著跑。第 a 格 -scan、第 b 格 -breaks。
+    # 2026-12-07(BL-046,0.1.0-beta.161):照上面那樣切,兩格一重一輕 —— pkg/b161 run 47679942201 第 a 格閘那一步 582 秒(job 723 秒 = 上限 80%)、
+    # 第 b 格 78 秒;run 47701484705 第 a 格撞 15 分上限被取消(那一步跑了 725 秒還沒完)。不是卡住:同一格的準備步驟一起慢了 1.35 倍
+    #(139 → 187 秒;build-storybook 60 → 78、安裝 32 → 42),同一趟其他全 story 掃描的步驟慢到 1.29–1.34 倍,582 × 1.3 ≈ 757 > 725;
+    # 本機同一份建置主跑 411 秒 exit 0、兩個對照組 16 + 2 秒。重量幾乎全在主跑(--selftest 只掃有 footer 的那幾十則、--break 同),
+    # 所以改成主跑分兩片(--shard,閘檔頭;story 依建置清單編號 % 2,兩片聯集 = 全掃):第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks。
+    # 本機實測記在 BL-046(ci 包報告 §12);本機 test:overlay-footer-gutter 仍是不分片的整趟。
     name: Verify browser(overlay footer gutter)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -3615,7 +3621,16 @@ jobs:
           #(選單→列、一般浮層→body/標題、日曆→第一格;欄位置中的挑選面板沒有可對齊對象,
           # 只檢查內距是既有 token)。量的是像素不是 class 字串;對照組把每個 footer 推 7px,這支必須紅。
           # 2026-10-14 從 verify-browser-field-edges 拆成自己的 job(待辦總帳 G10):本步 CI 實測 p50 377 / p90 390 秒。
-          npm run test:overlay-footer-gutter-scan
+          # 2026-12-07 主跑分兩片(job 檔頭):這一格跑第 0 片 + 兩個對照組(推 7px、「無角色列」那條參照),第 1 片在第 b 格。
+          node scripts/overlay-footer-gutter-invariant.mjs --shard=0/2
+          node scripts/overlay-footer-gutter-invariant.mjs --selftest
+          node scripts/overlay-footer-gutter-invariant.mjs --selftest --story=design-system-components-datatable-展示--column-visibility-panel-states --expect-ref=無角色列
+
+      - name: Overlay footer gutter, second shard (browser)
+        if: matrix.part == 'b'
+        run: |
+          # 主跑的第 1 片(第 0 片在第 a 格;job 檔頭 2026-12-07)。
+          node scripts/overlay-footer-gutter-invariant.mjs --shard=1/2
 
       - name: Overlay footer gutter break control groups (browser)
         if: matrix.part == 'b'
