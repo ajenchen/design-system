@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFoo
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
-import { ROW_TREE_ROOT, isRowInSubtree, isRowMoveNoop, rowMoveSlot, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
+import { ROW_TREE_ROOT, isRowInSubtree, isRowMoveNoop, rowMoveSlot, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 
 /** 一個搬移項此刻的狀態:停用時帶原因;可用時 `run` 執行 */
 export interface RowMoveItemState {
@@ -26,7 +26,7 @@ export interface RowMoveItemState {
   run: () => void
 }
 
-/** 一列的搬移項(`null` = 這一列不能搬:沒開列拖曳、沒有寫回回呼、子列但沒開 `enableSubRowDrag`) */
+/** 一列的搬移項(`null` = 這一列不能搬:沒開列拖曳、沒有寫回回呼、子列但沒開 `enableSubRowDrag`、產品的 `getRowCanDrag` 回 false) */
 export interface RowMoveItems {
   up: RowMoveItemState
   down: RowMoveItemState
@@ -50,6 +50,8 @@ export interface RowMoveMenuLabels {
 export interface RowMoveController {
   /** 這一列能不能搬(便宜,每一列每次畫都問:決定 DS 自動補的 ⋯ 畫不畫) */
   canMove: (rowId: string) => boolean
+  /** 選單放哪幾項、什麼順序(DataTable `rowMoveActions`,已略過非樹狀模式的「移到…」;BL-257 (e)) */
+  actions: readonly DataTableRowMoveAction[]
   /** 每一項此刻的狀態(選單打開才算:「移到…」要掃一遍可放的上層) */
   itemsFor: (rowId: string) => RowMoveItems | null
   labels: RowMoveMenuLabels
@@ -61,33 +63,35 @@ export const DataTableRowMoveControllerContext = React.createContext<RowMoveCont
 export const DataTableRowIdContext = React.createContext<string | null>(null)
 
 /** 讀「這一列」的搬移項(不在 DataTable 的 rowActions 裡 / 這一列不能搬 → null) */
-export function useRowMoveItems(): { items: RowMoveItems; labels: RowMoveMenuLabels } | null {
+export function useRowMoveItems(): { items: RowMoveItems; labels: RowMoveMenuLabels; actions: readonly DataTableRowMoveAction[] } | null {
   const controller = React.useContext(DataTableRowMoveControllerContext)
   const rowId = React.useContext(DataTableRowIdContext)
-  if (!controller || rowId == null) return null
+  if (!controller || rowId == null || controller.actions.length === 0) return null
   const items = controller.itemsFor(rowId)
-  return items ? { items, labels: controller.labels } : null
+  return items ? { items, labels: controller.labels, actions: controller.actions } : null
 }
 
-/** 選單項本體(公開的 `DataTableRowMoveItems` 與自動 ⋯ 共用同一份) */
-export function RowMoveMenuItems({ items, labels }: { items: RowMoveItems; labels: RowMoveMenuLabels }) {
-  const entry = (key: string, label: string, state: RowMoveItemState) => (
+/** 選單項本體(公開的 `DataTableRowMoveItems` 與自動 ⋯ 共用同一份):照 `actions` 的項目與順序 */
+export function RowMoveMenuItems({ items, labels, actions }: { items: RowMoveItems; labels: RowMoveMenuLabels; actions: readonly DataTableRowMoveAction[] }) {
+  const entry = (key: DataTableRowMoveAction, label: string, state: RowMoveItemState) => (
     <DropdownMenuItem key={key} data-row-move-item={key} disabled={state.disabled} disabledReason={state.disabledReason} onSelect={state.run}>
       {label}
     </DropdownMenuItem>
   )
   return (
     <>
-      {entry('up', labels.moveRowUp, items.up)}
-      {entry('down', labels.moveRowDown, items.down)}
-      {items.moveTo && entry('move-to', labels.moveRowTo, items.moveTo)}
+      {actions.map((action) => {
+        if (action === 'up') return entry('up', labels.moveRowUp, items.up)
+        if (action === 'down') return entry('down', labels.moveRowDown, items.down)
+        return items.moveTo ? entry('move-to', labels.moveRowTo, items.moveTo) : null
+      })}
     </>
   )
 }
 
 /**
  * DS 自動補的列 ⋯(開了列拖曳、有寫回回呼、沒傳 `rowActions` 時當作 rowActions 用;data-table.spec.md「點得到的替代路徑」)。
- * 這一列不能搬(子列沒開 `enableSubRowDrag`)→ 不畫鈕(空選單沒有意義)。
+ * 這一列不能搬(子列沒開 `enableSubRowDrag`、產品的 `getRowCanDrag` 回 false)→ 不畫鈕(空選單沒有意義)。
  */
 export function DataTableAutoRowMoveMenu() {
   const controller = React.useContext(DataTableRowMoveControllerContext)
@@ -108,7 +112,7 @@ export function DataTableAutoRowMoveMenu() {
 /** 選單打開才掛上:這時才算每一項的狀態 */
 function AutoMenuItems() {
   const resolved = useRowMoveItems()
-  return resolved ? <RowMoveMenuItems items={resolved.items} labels={resolved.labels} /> : null
+  return resolved ? <RowMoveMenuItems items={resolved.items} labels={resolved.labels} actions={resolved.actions} /> : null
 }
 
 /** 「移到…」對話框的字。`DataTableLabels` extends 這一份(同上方 `RowMoveMenuLabels`) */

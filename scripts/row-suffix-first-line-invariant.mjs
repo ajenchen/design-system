@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取同一列第一個字的上下中線,比的是列上小圖形的中線 = 第一行中線;只看垂直,不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @gate-contract
  *   保證: 列上的小圖形(列尾行內動作 / 收合箭頭 / 關閉鈕 / 開關(含選單列尾的開關外觀,2026-11-27 H41)/ 列首轉圈 / 月曆上下月箭頭 / 快捷鍵後綴 / Alert・Toast 的前置狀態圖示與

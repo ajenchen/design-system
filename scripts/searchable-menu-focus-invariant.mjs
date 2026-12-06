@@ -45,8 +45,11 @@
  *         在握著值的欄位上、關鍵字空白時按 Backspace 刪掉;「有沒有選到 / 選了幾個」看欄位上看得見的值(Tag、頭像、「+N」),不看 × 的個數
  *         (2026-12-01 前用 × 數代理,剩 1 位的 PeoplePicker 會被當成空值量 —— M37)。
  *         「Tag 排滿後打的字看得全」打的字**寬度從當下量到的空位推**,不用固定字串:寬落在「比打字前搜尋框剩下的寬多 8px」與「看得見的 Tag 全部讓位後放得下」的正中間
- *         (字取自清單的選項標籤,用搜尋框自己的字型量),所以不讓位一定放不下、讓位一定放得下 —— 結果不看這台機器有什麼字型
- *         (2026-11-20 CI:runner 沒有中文字型,原本固定打的「無障礙」變成三個窄的缺字方塊,塞得進剩下的空位,對照組 k 紅不起來;見 typedVisibleProblem)。
+ *         (字取自清單的選項標籤,用搜尋框自己的字型量),所以不讓位一定放不下、讓位一定放得下。這是量法本身,不是替字型補洞:
+ *         固定字串兩頭都會賭 —— 2026-09-30 打一個字剩下的 27px 剛好放得下(跟字型無關),太長的字串則連全部讓位都放不下、變成指控不存在的產品紅。
+ *   中文字型(BL-276,2026-12-06):2026-11-20 CI runner 沒有中文字型,固定打的「無障礙」變成三個窄的缺字方塊(見 typedVisibleProblem)。
+ *         現在 CI 裝了寫死版本的中文字型(scripts/ci-install-cjk-font.mjs);量之前先呼叫共用的 probeCjkFont(scripts/lib/cjk-font-probe.mjs)
+ *         確認選單用真的中文字型排,前提不成立 = 儀器失效,不在這支閘裡另外處理字型。
  *   對照組(--selftest,兩面): (1) 判定表 —— 每一條規則餵合成量測必紅、正確形狀必綠、缺型 / 沒量到必判儀器失效;
  *         (2) 真對照組 —— 先用同一份掃描(家族順序、owner 先,四型代表齊了就停)找出每一型的代表,**不動頁面**量一次必須全綠,
  *         再把修法在頁面上逐一拆掉各量一次:
@@ -83,6 +86,7 @@ import {
   waitForFocusStable,
 } from './lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from './lib/cjk-font-probe.mjs'
 import { isImeComposing } from '../packages/design-system/src/lib/ime-composition.ts'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -240,6 +244,8 @@ export function longTypedProblem(v) {
  * 綠燈與對照組 k 的「沒紅」都是零證據(儀器失效,不是綠)。2026-11-20 CI(run 44693821189):範例 11-18 改成中文標籤,CI runner 沒有中文字型,
  * 原本固定打的「無障礙」變成三個窄的缺字方塊,塞得進剩下的空位;本機(macOS)同一步只差 6.4px(搜尋框 35.6px、字 42px)剛好紅 ——
  * 對照組紅不紅取決於字型,不取決於修法在不在。2026-09-30 同一族:打一個字時剩下的 27px 剛好放得下,當時改成固定打 6 個字,仍是賭字寬。
+ * 字型前提從 2026-12-06(BL-276)起由 main() 開頭的 probeCjkFont 確認;這裡的前提檢查管的是「這一次有沒有驗到讓位」本身
+ * (2026-09-30 那一次跟字型無關也靠它抓),拿掉就會回到「放得下 = 綠」的零證據,所以照留。
  */
 export function typedVisibleProblem(v) {
   if (!v.fits) {
@@ -1254,9 +1260,9 @@ async function openOverflowCard(page, k) {
 /**
  * 欄位內多選、Tag 排滿(看得見 +N)、搜尋框握著焦點、關鍵字空:打一串寬度落在「不讓位一定放不下」與「看得見的 Tag 全部讓位一定放得下」正中間的字
  * (頁面端 op typedRoom),量搜尋框看不看得全(判定見 typedVisibleProblem)。回 null = 看得見的 Tag 太少、沒有東西可以讓位(不算量到)。
- * 為什麼不打固定的字:「不讓位放不放得下」看的是打的字寬減剩下的空位,兩者都隨這台機器的字型變 ——
- * 2026-09-30 打一個字時剩下的 27px 剛好放得下;之後固定打選項標籤的前 6 個字,2026-11-20 範例換成中文、CI runner 沒有中文字型,
- * 三個窄的缺字方塊又塞得進去,對照組 k 在 CI 紅不起來(本機 macOS 只差 6.4px 剛好紅)。從量到的空位推,兩邊各有那段範圍一半的餘裕。
+ * 為什麼不打固定的字:「不讓位放不放得下」看的是打的字寬減剩下的空位,兩者都隨範例與版面變 ——
+ * 2026-09-30 打一個字時剩下的 27px 剛好放得下;之後固定打選項標籤的前 6 個字,本機 macOS 只差 6.4px 剛好紅(2026-11-20 CI 當時沒有中文字型,
+ * 三個窄的缺字方塊塞得進去、對照組 k 紅不起來;字型前提現在由 probeCjkFont 確認)。從量到的空位推,兩邊各有那段範圍一半的餘裕。
  */
 async function measureTypedVisible(page, k) {
   const plan = await probe(page, { op: 'typedRoom', k })
@@ -1809,11 +1815,36 @@ function printReport(instances, tally, candidates, family, storyDir = {}, requir
   for (const i of instances.filter((x) => x.status === 'not-exercisable')) console.log(`  · 量不到挑選(不計入):${where(i)} —— ${i.reason}`)
 }
 
+/**
+ * 中文字型前提(BL-276;檔頭「中文字型」):開第一則候選 story,在頁面上掛探針確認中文由真的中文字型畫。
+ * 回 null = 起不了瀏覽器(launchBrowserOrSkip 已印判定);{ instrument } = 前提不成立;{ line } = 成立。
+ */
+async function cjkFontPrecondition(server, stories) {
+  if (!stories.length) return { instrument: '沒有候選 story 可以量中文字型' }
+  const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
+  if (!browser) return null
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(stories[0].id)}&viewMode=story`, { settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+    const r = await probeCjkFont(page)
+    return r.ok ? { line: describeCjkFont(r) } : { instrument: r.instrument }
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    return { instrument: `量中文字型的 story 開不起來:${error.message.split('\n')[0]}` }
+  } finally {
+    await browser.close().catch(() => null)
+  }
+}
+
 async function main() {
   const { family, requireDirs } = deriveGateFamily()
   requireFreshStorybookBuild(STATIC, [...family.map((d) => `${COMPONENTS_DIR}/${d}`), ...RULE_SOURCES])
   return withServer(async (server) => {
     const stories = candidateStories(readServedStorybookIndex(server), family)
+    const font = await cjkFontPrecondition(server, stories)
+    if (font === null) return 0 // launchBrowserOrSkip 已印 SKIPPED-ENV / BROWSER-REQUIRED
+    if (font.instrument) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:中文字型前提不成立 —— ${font.instrument}`); return 1 }
+    console.log(`  ${font.line}`)
     if (SELFTEST) return selftest(server, stories, family, requireDirs)
     const { instances, tally, skips, stoppedEarly } = await sweep(server, stories, { mode: 'full' })
     const storyDir = Object.fromEntries(stories.map((st) => [st.id, st.dir]))

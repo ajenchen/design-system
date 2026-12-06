@@ -10,6 +10,7 @@
  *         NAME-POS:不包 provider、`describe` 給名字 → 四句念名字,放下句帶「第 n 項,共 m 項」,不念 id;
  *         NO-NAME:`describe` 只給位置 → 只念種類與位置,不念 id;
  *         HONEST:沒有真的重排(outcome = null)→「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」;
+ *         PENDING:寫回要等結果(getOutcome 回 'pending',2026-12-06 BL-257)→ 放下那一刻不念,結果出來 announceUnchanged / announceMoved 才念;
  *         KEYBOARD:`keyboard` 三種 —— 'tab-list'(分頁列)與 'none'(只有指標,例:看板卡片;2026-12-05)的提起句只念放開放下、Esc 取消,
          操作說明各念自己那一段('none' 不教任何鍵);'grab'(預設)明寫與不傳同一套、加新值後舊值不變;
          DESTINATION:放下結果帶目的地容器(`DragOutcome.destination` 字串,看板的欄;BL-184。樹狀換了上層用 `{ parent }`,2026-12-06 BL-250 起 TreeView 也是)→ 放下句念「到『X』」,
@@ -224,14 +225,15 @@ const ACTIVE = { id: '${ACTIVE_ID}', data: { current: { type: 'row' } } }
 const OVER = { id: '${OVER_ID}', data: { current: { type: 'row' } } }
 const BEFORE = { id: '${BEFORE_ID}', data: { current: { type: 'row' } } }
 const EN = { 'drag-announcements': ${EN_SRC} }
-type Step = 'start' | 'over' | 'over-before' | 'start-self' | 'end' | 'cancel' | 'unchanged' | 'not-over'
+type Step = 'start' | 'over' | 'over-before' | 'start-self' | 'end' | 'cancel' | 'unchanged' | 'not-over' | 'pending' | 'pending-unchanged' | 'pending-moved'
 
 // 每個場景只在第一次渲染時觸發一次鈎子(鈎子在渲染中 setState = render-phase update,React 立刻用新狀態重畫這個元件)
 const fired = new Set<string>()
 function Probe({ id, step, named, sortable, keyboard, destination }: { id: string; step: Step; named: boolean; sortable?: boolean; keyboard?: 'grab' | 'tab-list' | 'none'; destination?: string }) {
   const outcome: DragOutcome | null = step === 'unchanged' ? null : { kind: 'row', name: named ? NAMES['${ACTIVE_ID}'] : undefined, destination, ...${JSON.stringify(LANDED)} }
   const drag = useDragAccessibility({
-    getOutcome: () => outcome,
+    // 寫回要等結果(BL-257 (b)):pending 系列場景放下時回 'pending'
+    getOutcome: () => (step.startsWith('pending') ? 'pending' : outcome),
     kind: (active) => (active.data?.current?.type === 'column' ? 'column' : 'row'),
     describe: (item: DragItemRef) => ({ name: named ? NAMES[String(item.id)] : undefined, position: POSITIONS[String(item.id)] }),
     sortable,
@@ -248,6 +250,10 @@ function Probe({ id, step, named, sortable, keyboard, destination }: { id: strin
     if (step === 'not-over') a.onDragOver({ active: ACTIVE, over: null })
     if (step === 'end' || step === 'unchanged') a.onDragEnd()
     if (step === 'cancel') a.onDragCancel({ active: ACTIVE })
+    // 寫回要等結果:提起 → 放下(pending,不念)→ 結果出來由呼叫端念(BL-257 (b);DataTable onRowMove / onRowReorder 回 Promise)
+    if (step.startsWith('pending')) { a.onDragStart({ active: ACTIVE }); a.onDragEnd() }
+    if (step === 'pending-unchanged') drag.announceUnchanged()
+    if (step === 'pending-moved' && outcome) drag.announceMoved(outcome)
   }
   return <section>{drag.liveRegion}<i data-instructions="">{drag.accessibility.screenReaderInstructions.draggable}</i></section>
 }
@@ -267,6 +273,9 @@ for (const step of ['start', 'over', 'end', 'cancel'] as Step[]) {
 }
 scene('zh-unchanged', <Probe id="zh-unchanged" step="unchanged" named />)
 scene('zh-not-over', <Probe id="zh-not-over" step="not-over" named />)
+scene('zh-pending', <Probe id="zh-pending" step="pending" named />)
+scene('zh-pending-unchanged', <Probe id="zh-pending-unchanged" step="pending-unchanged" named />)
+scene('zh-pending-moved', <Probe id="zh-pending-moved" step="pending-moved" named />)
 scene('zh-self', <Probe id="zh-self" step="start-self" named sortable />)
 scene('zh-sortable-after', <Probe id="zh-sortable-after" step="over" named sortable />)
 scene('zh-sortable-before', <Probe id="zh-sortable-before" step="over-before" named sortable />)
@@ -315,6 +324,9 @@ const ROWS = [
     (o) => steps.every((s) => o['zh-unnamed-' + s].live === ZH_UNNAMED[s]) && noId(o)],
   ['HONEST', '沒有真的重排 →「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」',
     (o) => o['zh-unchanged'].live === '未變更順序' && o['zh-not-over'].live === '目前不在可放置的位置'],
+  // 比對同一支程式念出的句子(提起句、放下句),不寫死字 —— 改提起 / 放下措辭的突變不會連帶弄紅這一格(每個突變只紅它負責的格)
+  ['PENDING', "寫回要等結果(getOutcome 回 'pending')→ 放下那一刻不念(polite 區域留著提起句);結果出來呼叫端 announceUnchanged →「未變更順序」、announceMoved → 與同步放下同一句(2026-12-06 BL-257 (b))",
+    (o) => o['zh-pending'].live === o['zh-named-start'].live && o['zh-pending-unchanged'].live === '未變更順序' && o['zh-pending-moved'].live === o['zh-named-end'].live],
   ['SELF-SILENT', '提起後第一則 onDragOver 的落點是被拖的那一項自己 → 不念,polite 區域留著提起句(BL-171 (a);修前念「移到『Acme Corp』上方」蓋掉提起句)',
     (o) => o['zh-self'].live === ZH_NAMED.start],
   ['SORTABLE-PLACEMENT', '可排序清單(sortable)移過後一項念「之後」、前一項念「之前」(與方向無關;BL-171 (b),修前一律「上方」)',
@@ -383,6 +395,9 @@ const MUTANTS = [
   { id: 'end-claims-moved', what: '沒有真的重排也說已移動(= 2026-09-07 前 dnd-kit 預設的假成功)', file: DRAG,
     expectRed: ['HONEST'],
     apply: (src) => replaceOnce(src, /if \(!outcome\) return labels\.unchanged/, "if (!outcome) return labels.moved({ kind: '' })") },
+  { id: 'end-pending-speaks', what: "寫回還沒有結果('pending')也在放下那一刻念(= 2026-12-06 前:寫回回呼的結果不看,BL-257 (b))", file: DRAG,
+    expectRed: ['PENDING'],
+    apply: (src) => replaceOnce(src, /if \(outcome === 'pending'\) return undefined/, "if (outcome === 'pending') return labels.moved({ kind: '' })") },
   { id: 'kind-word-hardcoded', what: '種類字寫死中文、不經字表', file: DRAG,
     expectRed: ['EN-sentences', 'TAB-LIST-PICKUP', 'POINTER-ONLY-PICKUP', 'DESTINATION'],
     apply: (src) => replaceOnce(src, /case 'row': return labels\.kindRow/, "case 'row': return '列'") },

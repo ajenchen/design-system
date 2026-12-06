@@ -441,14 +441,14 @@
           },
           {
             "path": "scripts/test-escape-and-focus-contract-invariant.mjs",
-            "timeoutMs": 2460000
+            "timeoutMs": 1800000
           },
           {
             "path": "scripts/test-form-gap-token-invariant.mjs",
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 9300000,
+        "totalTimeoutMs": 8640000,
         "members": [
           "scripts/test-a11y-corpus-invariant.mjs",
           "scripts/test-agent-decision-card-clear-invariant.mjs",
@@ -859,6 +859,7 @@
           "scripts/test-hook-test-fixture-guard-invariant.mjs",
           "scripts/test-hover-instant-invariant.mjs",
           "scripts/test-hover-own-pair-invariant.mjs",
+          "scripts/test-hover-reveal-uniform-actions-invariant.mjs",
           "scripts/test-i18n-en-us-labels-invariant.mjs",
           "scripts/test-i18n-hardcoded-cjk-invariant.mjs",
           "scripts/test-i18n-label-catalog.mjs",

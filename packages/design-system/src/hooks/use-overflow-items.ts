@@ -430,6 +430,12 @@ interface CollapseStep { kind: 'label' | 'menu' | 'collapse'; i: number; group: 
 
 const EMPTY_COLLAPSE: CollapseDecision = { indices: [], groupOf: new Map(), iconOnly: [], menu: [], overflowsAfterCollapse: false }
 
+/** 兩個決定畫出來的樣子一樣(只剩圖示、下拉鈕的是同一批;兩份都由小到大排好) */
+function sameForms(a: CollapseDecision, b: CollapseDecision): boolean {
+  return a.iconOnly.length === b.iconOnly.length && a.iconOnly.every((v, i) => v === b.iconOnly[i])
+    && a.menu.length === b.menu.length && a.menu.every((v, i) => v === b.menu[i])
+}
+
 /**
  * 收合的先後(規則的文字版在 action-bar.spec.md 第七節「量法」):
  * 收成圖示(`label`)/ 換成下拉鈕(`menu`)排在該顆的 priority;收進觸發鈕(`collapse`)排在該顆的 priority —— 但能收成圖示的那幾顆,
@@ -548,14 +554,20 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
   /** 能換樣子的項目(只剩圖示 / 下拉鈕)兩種樣子各自的寬(連外距,不含欄距):`full` = 原本的樣子、`compact` = 精簡的那一種;
    *  量到哪一種就記哪一種;另一種還沒量過時先讓它畫一次再決定 */
   const formWidths = React.useRef(new Map<number, { full?: number; compact?: number }>())
-  /** 剛送出一次「先畫另一種樣子給 hook 量」(probe):下一次 layout effect 一定要重量,不看 version */
-  const pendingProbe = React.useRef(false)
+  /** 剛送出、還沒量的「先畫另一種樣子給 hook 量」(probe)那個決定;沒有 = null。有的時候下一次 layout effect 一定要重量,不看 version;
+   *  畫面上還不是它(`renderedDecision` 的樣子與它不同)時不量、不定案、不消耗「只試一次」(2026-12-06 BL-277,見 decide) */
+  const pendingProbe = React.useRef<CollapseDecision | null>(null)
   /** 換樣子時 Button 會重掛(只剩圖示多包一層 Tooltip):原本握著焦點的那一顆,重掛後把焦點還給它。
    *  記的是卸下的那個元素:React 也會對**同一個元素**先叫 ref(null) 再叫 ref(el)(元件把 ref 跟每次重繪都換新的 callback 合併時,
    *  例 Radix 的單選群組),那不是重掛、焦點也沒掉,不能動它 —— 2026-12-04 cal2:分段註冊進來後,方向鍵每換一格就被拉回外框、再被外框送回原處 */
   const refocus = React.useRef(new Map<number, HTMLElement>())
   const [decision, setDecision] = React.useState<CollapseDecision>(EMPTY_COLLAPSE)
+  /** 已送出的決定(setDecision 過的最後一個;可能還沒畫到畫面上):比「有沒有變」、收起的項目寫回 hidden 用 */
   const decisionRef = React.useRef<CollapseDecision>(EMPTY_COLLAPSE)
+  /** 畫面上此刻畫的那一個決定 = 最近一次提交到畫面上的 render 的 `decision`(每次 layout effect 開頭記下):
+   *  量「這一顆此刻是哪一種樣子」只能看它。`decisionRef` 是已送出的決定,不等於畫面 —— React StrictMode(開發模式)掛載時
+   *  會在 probe 的重繪之前把 layout effect 多跑一次,那時已送出的是 probe、畫面上還是原本的樣子(2026-12-06 BL-277,M37) */
+  const renderedDecision = React.useRef<CollapseDecision>(EMPTY_COLLAPSE)
 
   const track = React.useCallback((el: HTMLElement) => {
     el.style.flexShrink = '0'
@@ -657,6 +669,10 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     const container = containerRef.current
     const records = [...items.current].filter(([, r]) => r.el.isConnected)
     if (!container) return null
+    // probe 已送出、畫面上還不是它:這一輪不量、不定案、不消耗「只試一次」,也不動 DOM(等 probe 畫出來的那一次 layout effect 再量)。
+    // StrictMode 掛載時在 probe 重繪之前多跑的那一次 layout effect 就是這一輪:那時量到的是原本的樣子,修前記成另一種 →
+    // 兩種同寬、收成圖示省 0px → 直接收進「…」、整顆不見(2026-12-06 BL-277,workspace 回報;閘 action-bar-toolbar-invariant「StrictMode」段)
+    if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null
     // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)。常駐觸發鈕一律顯示、照常佔位
     for (const [, r] of records) r.el.hidden = false
     const saved = new Map<HTMLElement, [string, string]>()
@@ -713,8 +729,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
       widths.set(el, layoutBorderBox(el).width)
       return w + gap
     }
-    // 能換樣子的項目(只剩圖示 / 下拉鈕):此刻畫的是哪一種(上一次的決定),量到的寬記進那一種;另一種沒量過 → 記下來,待會先讓它畫一次(probe)
-    const shownCompact = new Set([...decisionRef.current.iconOnly, ...decisionRef.current.menu])
+    // 能換樣子的項目(只剩圖示 / 下拉鈕):此刻畫的是哪一種(畫面上那一個決定,不是已送出的),量到的寬記進那一種;另一種沒量過 → 記下來,待會先讓它畫一次(probe)
+    const shownCompact = new Set([...renderedDecision.current.iconOnly, ...renderedDecision.current.menu])
     const missing: number[] = []
     const formOf = new Map<number, { full: number; compact: number }>()
     for (const [i, r] of records) {
@@ -772,14 +788,14 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
     // 只試一次:畫了仍量不到(呼叫端沒照 iconOnlyIndices 畫)就照現在的寬決定,不無限重畫
     if (missing.length && !pendingProbe.current) {
       apply(new Set(decisionRef.current.indices))
-      pendingProbe.current = true
       const probe = new Set(shownCompact)
       for (const i of missing) { if (probe.has(i)) probe.delete(i); else probe.add(i) }
       const menuItems = new Set(records.filter(([, r]) => r.menuFallback).map(([i]) => i))
       const sorted = [...probe].sort((a, b) => a - b)
-      return { ...decisionRef.current, iconOnly: sorted.filter((i) => !menuItems.has(i)), menu: sorted.filter((i) => menuItems.has(i)) }
+      pendingProbe.current = { ...decisionRef.current, iconOnly: sorted.filter((i) => !menuItems.has(i)), menu: sorted.filter((i) => menuItems.has(i)) }
+      return pendingProbe.current
     }
-    pendingProbe.current = false
+    pendingProbe.current = null
     // ③ 決定:預先算好「做完前 k 步」時的內容寬與觸發鈕寬(k = 0…n)
     const groupSize = new Map<string, number>()
     for (const o of order) if (o.kind === 'collapse') groupSize.set(o.group, (groupSize.get(o.group) ?? 0) + 1)
@@ -842,6 +858,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>(): UseO
 
   // 掛載與註冊有變時:畫面更新前量、收、定案(layout effect 裡的 setState 在同一次畫面更新前同步重繪)
   React.useLayoutEffect(() => {
+    // 這次提交到畫面上的是哪一個決定(本次 render 的 decision;StrictMode 多跑的那一次也是同一個 render,畫面也還是它)
+    renderedDecision.current = decision
     // 換樣子重掛的那一顆在這之前(子項的 ref 先接上)已經拿回焦點;還留著的是真的卸載的項目,不留給之後同索引的新項目
     refocus.current.clear()
     // 剛送出 probe(另一種樣子畫好了)→ 一定重量,不看 version

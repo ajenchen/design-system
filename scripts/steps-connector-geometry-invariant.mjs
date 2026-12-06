@@ -22,23 +22,22 @@
  *   量法: 靜態站開 story,讀 `[data-steps-indicator]` / `[data-steps-connector]` / `[data-steps-label]` 的 getBoundingClientRect 與
  *         scrollWidth / clientWidth(M32:量像素幾何,不看 class);tooltip 由 Playwright 真的滑過步驟名、等 `[role="tooltip"]` 畫出來。
  *   對照組(`--selftest`):(a) 判定表 —— 修前實測數字(垂直 18.2 / 2.2 / 0、水平 480 的 216–240 對 208)與每一項的壞形狀必紅、好形狀必綠;
- *         (b) 有建置時,在真的建置上注入十一種破壞,各自讓指定那一項紅:拿掉截斷(步驟名照修前不准縮)→ 推導窄寬的連接線進圓
- *         (本機字寬一次、字寬模擬到 8px 一次);步驟名改回折行 → 窄的單行紅;tooltip 藏掉 → 窄的 tooltip 紅;
- *         最後一步照修前不准縮 → 長名字的「前面被擠成…」紅(本機字寬一次、字寬模擬到 8px 一次 ——
- *         字距 = 8 − 這台機器實測的字寬,實測已 ≤ 8 就不套、照跑);最後一步撐滿 → 寬的「最後一步自然寬」紅;
- *         水平地板改回 24 / 改成 8 → 推導窄寬的水平地板各自紅(E12w;本機字寬與字寬模擬到 8px 各一次)。
- *         每一格只量它要證明的那一項:只有 tooltip 那一格滑過步驟名,其餘只量幾何(地板 24 在 8px 字下把步驟名擠到 0 寬、滑不到,
- *         PR #174 CI 639927c0 紅;見 LIVE_SABOTAGE 檔頭);
- *         (c) 綠面:字寬模擬到 8px 時修後的長名字場景、本機字寬與字寬模擬到 8px 時修後的推導窄寬場景,都必須全綠
- *         (只有破壞會紅,不是窄字型或推導出的寬度本身就紅)。
- *   長名字場景的寬度(2026-11-27,PR #174 CI 紅的根因):原本寫死視窗 592。CI 的 Linux 沒有 CJK 字型,中文每字約 8px(本機 14px),
- *         「最後一步照修前不准縮」時最後一步的自然寬只有 36 + 88 = 124,前面每步還剩 37px 給字 —— 沒被擠,對照組只拿到 premise、量具無效
- *         (M32 第四問「換一台機器 / 環境還會成立嗎」)。改成先在參考寬開一次、量出圓欄 + 縫、字級、最後一步的自然寬,
+ *         (b) 有建置時,在真的建置上注入七種破壞,各自讓指定那一項紅:拿掉截斷(步驟名照修前不准縮)→ 推導窄寬的連接線進圓;
+ *         步驟名改回折行 → 窄的單行紅;tooltip 藏掉 → 窄的 tooltip 紅;最後一步照修前不准縮 → 長名字的「前面被擠成…」紅;
+ *         最後一步撐滿 → 寬的「最後一步自然寬」紅;水平地板改回 24 / 改成 8 → 推導窄寬的水平地板各自紅(E12w)。
+ *         每一格只量它要證明的那一項:只有 tooltip 那一格滑過步驟名,其餘只量幾何(見 LIVE_SABOTAGE 檔頭);
+ *         (c) 綠面:修後的推導窄寬場景必須全綠(只有破壞會紅,不是推導出的寬度本身就紅)。
+ *   中文字型(2026-12-06,BL-276):量之前先呼叫 scripts/lib/cjk-font-probe.mjs 的 probeCjkFont,確認步驟名的中文是用真的中文字型畫的
+ *         (CI 上是 scripts/ci-install-cjk-font.mjs 寫死的那一套,每字約 1em)。前提不成立 = 儀器失效,不在這支閘裡自己補。
+ *         2026-11-27 起為 CI 沒有中文字型加的「字寬模擬到 8px」對照組與它的判定表列已拿掉(CI 現在有字型;8px 那一面由前提檢查擋下)。
+ *   長名字場景的寬度(2026-11-27,PR #174 CI 紅的根因):原本寫死視窗 592。當時 CI 的 Linux 沒有 CJK 字型,中文每字約 8px(本機 14px),
+ *         「最後一步照修前不准縮」時最後一步的自然寬只有 36 + 88 = 124,前面每步還剩 37px 給字 —— 沒被擠,對照組只拿到 premise、量具無效。
+ *         改成先在參考寬開一次、量出圓欄 + 縫、字級、最後一步的自然寬,
  *         再由 deriveLongLastWidth 算出「修後前面每步至少一個字」與「修前前面每步不到一個字」同時成立的容器寬區間,取區間正中;
  *         區間不存在 = 儀器失效(不讀成通過)。判準本身不變(仍是 ≥ 1 個字寬,字寬 = 字級)。
  *   拿掉截斷對照組的寬度(2026-11-27,PR #174 CI 1b6eed00 job 140250186363 紅的根因):原本注入在固定視窗 480。水平地板 24 → 12(E12w)後,
  *         CI 每字約 8px 時前面每步 87、最長的步驟名 32,拿掉截斷只把線推出本步 36 + 32 + 12 + 12 − 87 = 5px(< 步間 12),進不了下一步的圓 ——
- *         對照組只拿到 premise、量具無效(本機 14px 字才紅;同 M32 第四問)。改成與長名字場景同一做法:先在參考寬量出圓欄 + 縫、
+ *         對照組只拿到 premise、量具無效(本機 14px 字才紅)。改成與長名字場景同一做法:先在參考寬量出圓欄 + 縫、
  *         前面各步步驟名的自然寬、最後一步的自然寬,再由 deriveNarrowWidth 算出「修後線不進圓」與「修前最長那步線進圓」同時成立的
  *         每步寬區間,取正中換成容器寬;區間不存在 = 儀器失效。水平地板兩格同一個場景(480 的地板 8 格在 CI 字寬下只剩 5px 餘裕)。
  *         主跑的窄場景仍是 480(E12 重現寬度),判準不變。
@@ -47,6 +46,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from './lib/launch-browser.mjs'
 import { startA11yStaticServer } from './lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from './lib/cjk-font-probe.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
@@ -239,11 +239,10 @@ export const HORIZONTAL_TABLE = [
   ['長名字:最後一步被截斷卻比前面寬', sceneOf('long-last', row([{ w: 81 }, { w: 81, label: 56 }, { w: 81, label: 56 }, { w: 81, label: 28 }, { w: 140, label: 154 }])), ['long-last-wider']],
 ]
 
-// 長名字場景寬度推導的兩面:兩組實測字寬 —— 本機(中文每字 14px)與 CI Linux(每字約 8px;PR #174 CI log 實測
-// 購物車 24 / 寄送地址 32 / 運送方式 32 / 付款 16 / 長名字 88)。在推導出的容器寬上用判定表夾具模擬:修後必綠、修前必紅 long-last-squeezed。
+// 長名字場景寬度推導的兩面:實測字寬(中文每字 14px = 1em;CI 自 BL-276 起同為真的中文字型,前提由 probeCjkFont 確認)。
+// 在推導出的容器寬上用判定表夾具模擬:修後必綠、修前必紅 long-last-squeezed。
 export const DERIVE_TABLE = [
-  ['本機字寬(14px)', { fronts: [42, 56, 56, 28], last: 154 }],
-  ['CI Linux 字寬(約 8px)', { fronts: [24, 32, 32, 16], last: 88 }],
+  ['中文字寬 14px', { fronts: [42, 56, 56, 28], last: 154 }],
 ]
 /** 以判定表夾具的幾何(圓欄 36、字到線 12、水平線地板 H_MIN_LINE_PX、步間 12、字級 14)模擬容器寬 C 的修後 / 修前形狀 */
 function simulateLongLast({ fronts, last }, container = null) {
@@ -271,26 +270,16 @@ function selftestDerive() {
     if (a.length) { console.error(`✗ selftest 推導「${name}」容器 ${s.C}:修後應全綠,實得 [${a}]`); ok = false }
     if (JSON.stringify(b) !== JSON.stringify(['long-last-squeezed', 'premise'])) { console.error(`✗ selftest 推導「${name}」容器 ${s.C}:修前應紅 long-last-squeezed(+ premise),實得 [${b}]`); ok = false }
   }
-  // 舊做法的紅燈重現:CI 字寬在舊的固定容器 560(視窗 592)上,修前形狀前面每步還有 37px 給字 → 只有 premise、沒有 squeezed(PR #174 CI 紅)
-  const old = simulateLongLast(DERIVE_TABLE[1][1], 560)
-  if (JSON.stringify(kindsOf(old.before)) !== JSON.stringify(['premise'])) { console.error(`✗ selftest:CI 字寬 + 固定容器 560 應重現「只有 premise」,實得 [${kindsOf(old.before)}]`); ok = false }
   // 最後一步不夠長(展示 story 原本的「完成」)→ 推不出寬度 = 儀器失效,不是通過
   if (!deriveLongLastWidth({ n: 5, gap: 12, chromeFront: 36 + 12 + H_MIN_LINE_PX, fontSize: 14, lastNatural: 36 + 28 }).infeasible) { console.error('✗ selftest:最後一步「完成」推不出區間,應 infeasible'); ok = false }
   if (!deriveLongLastWidth({ n: 5, gap: 12, chromeFront: NaN, fontSize: 14, lastNatural: 190 }).infeasible) { console.error('✗ selftest:量不到值應 infeasible'); ok = false }
-  // 字寬模擬(narrowGlyphCss):本機 14px → 字距 −6;CI 本來就 8px(或更窄)→ 不套。
-  // 對照:寫死 −6 套在 CI 的 8px 上 = 每字 2px,長名字 11 字 → 最後一步自然寬 36 + 22 = 58 → 推不出(CI 3eca5afd 的兩格儀器失效)
-  if (!/letter-spacing:-6\.00px/.test(narrowGlyphCss(14))) { console.error('✗ selftest:實測 14px 應注入字距 −6.00px,實得', narrowGlyphCss(14)); ok = false }
-  if (narrowGlyphCss(8) !== '' || narrowGlyphCss(7.5) !== '') { console.error('✗ selftest:實測 ≤ 8px 應不套字距'); ok = false }
-  if (!deriveLongLastWidth({ n: 5, gap: 12, chromeFront: 36 + 12 + H_MIN_LINE_PX, fontSize: 14, lastNatural: 36 + 11 * (8 - 6) }).infeasible) { console.error('✗ selftest:寫死 −6 套在 8px 上應重現推不出'); ok = false }
   return selftestNarrowDerive() && ok
 }
 
-// 「拿掉截斷」對照組窄寬推導的兩面:兩組實測字寬 —— 本機(中文每字 14px)與 CI Linux(每字約 8px;PR #174 CI 1b6eed00
-// job 140250186363 主跑實測 購物車 24 / 寄送地址 32 / 運送方式 32 / 付款 16 / 完成 16)。在推導出的容器寬上用判定表夾具模擬:
+// 「拿掉截斷」對照組窄寬推導的兩面:實測字寬(中文每字 14px = 1em)。在推導出的容器寬上用判定表夾具模擬:
 // 修後必綠;修前(步驟名照原寬、線停在地板)必紅 connector-into-next。
 export const NARROW_DERIVE_TABLE = [
-  ['本機字寬(14px)', { fronts: [42, 56, 56, 28], last: 28 }],
-  ['CI Linux 字寬(約 8px)', { fronts: [24, 32, 32, 16], last: 16 }],
+  ['中文字寬 14px', { fronts: [42, 56, 56, 28], last: 28 }],
 ]
 /** 修前形狀(拿掉截斷):步驟名照原寬、線停在水平地板,從字右緣 + 12 開始 —— 與真建置注入的「拿掉截斷」同一個幾何 */
 const noShrinkRow = (specs) => {
@@ -324,10 +313,7 @@ function selftestNarrowDerive() {
     if (a.length) { console.error(`✗ selftest 窄寬推導「${name}」容器 ${s.C}(每步 ${s.w}):修後應全綠,實得 [${a}]`); ok = false }
     if (JSON.stringify(b) !== JSON.stringify(['connector-into-next', 'premise'])) { console.error(`✗ selftest 窄寬推導「${name}」容器 ${s.C}(每步 ${s.w}):修前應紅 connector-into-next(+ premise),實得 [${b}]`); ok = false }
   }
-  // 舊做法的紅燈重現:CI 字寬在固定視窗 480(容器 448)、水平地板 12 上,修前形狀最長的步驟名 32 也只把線推出本步 5px(< 步間 12)
-  // → 線沒進下一步的圓,只有 premise、沒有 connector-into-next(PR #174 CI 1b6eed00 紅)。本機字寬在同一個容器上照紅(本機才紅)
-  const oldCi = simulateNarrow(NARROW_DERIVE_TABLE[1][1], 448, 'narrow')
-  if (JSON.stringify(kindsOf(oldCi.before)) !== JSON.stringify(['premise'])) { console.error(`✗ selftest:CI 字寬 + 固定容器 448 應重現「只有 premise」,實得 [${kindsOf(oldCi.before)}]`); ok = false }
+  // 中文字寬在固定容器 448(視窗 480)、水平地板 12 上,修前形狀照紅 connector-into-next
   const oldLocal = simulateNarrow(NARROW_DERIVE_TABLE[0][1], 448, 'narrow')
   if (JSON.stringify(kindsOf(oldLocal.before)) !== JSON.stringify(['connector-into-next', 'premise'])) { console.error(`✗ selftest:本機字寬 + 固定容器 448 應紅 connector-into-next,實得 [${kindsOf(oldLocal.before)}]`); ok = false }
   // 步驟名都不比步間距長 → 修前也擠不進下一步 = 推不出(儀器失效,不是通過);量不到值同樣推不出
@@ -356,7 +342,7 @@ function selftestTable() {
     const want = [...expectKinds].sort()
     if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`✗ selftest 水平「${name}」:應 [${want}],實得 [${got}]`, judgeHorizontal(scene).map((x) => x.msg)); ok = false }
   }
-  console.log(ok ? `✅ steps-connector-geometry selftest 判定表 PASS(垂直 4 格 + 水平 ${HORIZONTAL_TABLE.length} 格 + 長名字寬度推導 ${DERIVE_TABLE.length} 組字寬 × 修前 / 修後 + 固定 560 重現 + 推不出 2 格 + 拿掉截斷窄寬推導 ${NARROW_DERIVE_TABLE.length} 組字寬 × 修前 / 修後 + 固定 448 重現(CI 字寬只得 premise、本機字寬紅)+ 推不出 2 格)` :'❌ steps-connector-geometry selftest 判定表 FAIL')
+  console.log(ok ? `✅ steps-connector-geometry selftest 判定表 PASS(垂直 4 格 + 水平 ${HORIZONTAL_TABLE.length} 格 + 長名字寬度推導 ${DERIVE_TABLE.length} 組字寬 × 修前 / 修後 + 推不出 2 格 + 拿掉截斷窄寬推導 ${NARROW_DERIVE_TABLE.length} 組字寬 × 修前 / 修後 + 固定 448 紅 + 推不出 2 格)` :'❌ steps-connector-geometry selftest 判定表 FAIL')
   return ok
 }
 
@@ -515,29 +501,15 @@ async function measureHorizontalScene(page, origin, name, sabotageCss = null, { 
 
 const HORIZONTAL_SCENES = ['narrow', 'wide', 'long-last']
 
-// 模擬 CI Linux 沒有 CJK 字型時的字寬:目標每字 8px(PR #174 log:購物車 24 / 長名字 88)。
-// 字距 = 目標 − 這台機器實測的字寬(selftest 開跑先量 measureGlyphPx);實測已 ≤ 目標 → 不套(模擬即現況)。
-// 不寫死 −6:2026-11-27 寫死時在 CI(本來就 8px)變成每字約 2px,最後一步自然寬只剩 58,推不出寬度 → 兩格儀器失效(CI 3eca5afd)。
-export const TARGET_GLYPH_PX = 8
-/** 純函式:實測字寬 → 模擬目標字寬要注入的 CSS;實測 ≤ 目標回 ''(不套) */
-export function narrowGlyphCss(measuredPx) {
-  if (!(measuredPx > TARGET_GLYPH_PX)) return ''
-  return `ol[data-orientation="horizontal"] [data-steps-label] > *{letter-spacing:${(TARGET_GLYPH_PX - measuredPx).toFixed(2)}px!important}`
-}
-/** 量這台機器上步驟名中文字的平均字寬(寬版、沒被截斷的第一步「購物車」,Range 取次像素寬 ÷ 字數)。回 { px } 或 { instrument } */
-async function measureGlyphPx(page, origin) {
+/**
+ * 中文字型前提(BL-276):開寬版水平 story,在步驟名裡掛探針,確認中文由真的中文字型畫(scripts/lib/cjk-font-probe.mjs)。
+ * 回 { line }(印出量到什麼)或 { instrument }。主跑與 selftest 都先過這一關。
+ */
+async function cjkFontPrecondition(page, origin) {
   const opened = await openHorizontal(page, origin, WIDE_VW, null, false)
   if (opened.instrument) return { instrument: opened.instrument }
-  const px = await page.evaluate(() => {
-    const host = document.querySelector('ol[data-orientation="horizontal"] > li[data-state] [data-steps-label]')
-    const text = host?.firstElementChild ?? host
-    const node = text?.firstChild
-    if (!node || node.nodeType !== Node.TEXT_NODE || !/^[一-鿿]+$/.test(node.nodeValue)) return NaN
-    const range = document.createRange()
-    range.selectNodeContents(node)
-    return range.getBoundingClientRect().width / node.nodeValue.length
-  })
-  return Number.isFinite(px) && px > 0 ? { px: Math.round(px * 100) / 100 } : { instrument: `量不到步驟名的中文字寬(${px})` }
+  const r = await probeCjkFont(page, { within: 'ol[data-orientation="horizontal"] [data-steps-label]' })
+  return r.ok ? { line: describeCjkFont(r) } : { instrument: r.instrument }
 }
 const NO_SHRINK_LAST_CSS = 'ol[data-orientation="horizontal"] > li:last-child{flex:none!important;max-width:none!important}'
 
@@ -547,33 +519,25 @@ const NO_TRUNCATE_CSS = 'div:has(> [data-steps-label]){flex-shrink:0!important}[
 const FLOOR_24_CSS = 'div:has(> [data-steps-connector="horizontal"]){min-width:24px!important}'
 const FLOOR_8_CSS = 'div:has(> [data-steps-connector="horizontal"]){min-width:8px!important}'
 
-// 真建置上的十一種破壞(selftest (b)):各自必須讓指定那一項紅
+// 真建置上的七種破壞(selftest (b)):各自必須讓指定那一項紅
 // 「拿掉截斷」與水平地板兩格在 narrow-derived(由實測內容推導的窄寬,deriveNarrowWidth)上注入,不在固定的 480:
-// 480 是否擠得爆取決於這台機器的字寬(CI 每字 8px 時拿掉截斷只把線推出本步 5px,進不了下一步的圓 —— PR #174 CI 1b6eed00 紅)。
+// 480 擠不擠得爆取決於字寬(2026-11-27 當時 CI 沒有中文字型、每字 8px,拿掉截斷只把線推出本步 5px —— PR #174 CI 1b6eed00 紅)。
 // 推導寬保證:最長的步驟名照原寬時線必進下一步的圓;同一個寬度下,地板 24 時必有截斷(線 24 > 12)、地板 8 時最長那步線必 < 12。
 // 每一格只量它要證明的那一項:只有證明 tooltip 的那一格滑過步驟名(hover),其餘各格要證明的都是幾何(線進圓 / 單行 / 被擠成「…」/
-// 自然寬 / 地板),不滑。地板改回 24 在字窄的機器上會把步驟名擠到 0 寬(CI 8px 字、推導寬每步 70:36 + 12 + 24 = 72 > 70),
-// 0 寬的元素滑不到(locator.hover「Element is outside of the viewport」)→ 記成儀器失效,而那一格根本不需要滑(PR #174 CI 639927c0 紅)。
-// 地板兩格與拿掉截斷各在本機字寬與字寬模擬到 8px 下各跑一次。
+// 自然寬 / 地板),不滑。地板改回 24 在字窄時會把步驟名擠到 0 寬(PR #174 CI 639927c0,當時 CI 沒有中文字型),0 寬的元素滑不到,
+// 而那一格根本不需要滑。
 const LIVE_SABOTAGE = [
   ['拿掉截斷(步驟名照修前不准縮、不截斷)', 'narrow-derived', NO_TRUNCATE_CSS, 'connector-into-next'],
-  ['拿掉截斷(字寬約 8px,模擬 CI Linux)', 'narrow-derived', (glyphPx) => narrowGlyphCss(glyphPx) + NO_TRUNCATE_CSS, 'connector-into-next'],
   ['步驟名改回折行', 'narrow', '[data-steps-label] > *{white-space:normal!important}', 'single-line'],
   ['tooltip 藏掉', 'narrow', '[data-radix-popper-content-wrapper]{display:none!important}', 'tooltip'],
   ['最後一步照修前不准縮', 'long-last', NO_SHRINK_LAST_CSS, 'long-last-squeezed'],
-  // css 是函式的格:以實測字寬組 CSS(見 narrowGlyphCss)
-  ['最後一步照修前不准縮(字寬約 8px,模擬 CI Linux)', 'long-last', (glyphPx) => narrowGlyphCss(glyphPx) + NO_SHRINK_LAST_CSS, 'long-last-squeezed'],
   ['最後一步撐滿(拿掉自然寬上限)', 'wide', 'ol[data-orientation="horizontal"] > li:last-child{max-width:none!important}', 'wide-last-natural'],
   ['水平地板改回 24', 'narrow-derived', FLOOR_24_CSS, 'connector-floor'],
-  ['水平地板改回 24(字寬約 8px,模擬 CI Linux)', 'narrow-derived', (glyphPx) => narrowGlyphCss(glyphPx) + FLOOR_24_CSS, 'connector-floor'],
   ['水平地板改成 8', 'narrow-derived', FLOOR_8_CSS, 'connector-floor'],
-  ['水平地板改成 8(字寬約 8px,模擬 CI Linux)', 'narrow-derived', (glyphPx) => narrowGlyphCss(glyphPx) + FLOOR_8_CSS, 'connector-floor'],
 ]
-// 綠面(selftest (c)):不破壞,修後形狀必須全綠 —— 證明上一組的紅來自破壞,不是窄字型或推導出的寬度本身
+// 綠面(selftest (c)):不破壞,修後形狀必須全綠 —— 證明上一組的紅來自破壞,不是推導出的寬度本身
 const LIVE_GREEN = [
-  ['字寬約 8px(模擬 CI Linux)的修後長名字場景', 'long-last', (glyphPx) => narrowGlyphCss(glyphPx)],
-  ['本機字寬的修後窄場景(推導寬)', 'narrow-derived', null],
-  ['字寬約 8px(模擬 CI Linux)的修後窄場景(推導寬)', 'narrow-derived', (glyphPx) => narrowGlyphCss(glyphPx)],
+  ['修後窄場景(推導寬)', 'narrow-derived', null],
 ]
 
 async function withBrowser(fn) {
@@ -595,13 +559,10 @@ if (isMain) {
       // (b) 真建置上的破壞:沒有建置 → requireFreshStorybookBuild 印 MISSING-BUILD / STALE-BUILD(meta-test 認得的略過標記)
       const live = await withBrowser(async (page, origin) => {
         const problems = []
-        const glyph = await measureGlyphPx(page, origin)
-        if (glyph.instrument) return [`${INSTRUMENT_FAIL_MARKER}(量字寬):${glyph.instrument}`]
-        const glyphNote = narrowGlyphCss(glyph.px)
-          ? `實測字寬 ${glyph.px}px → 字距 ${(TARGET_GLYPH_PX - glyph.px).toFixed(2)}px 模擬到 ${TARGET_GLYPH_PX}px`
-          : `本機字寬 ${glyph.px}px 已 ≤ ${TARGET_GLYPH_PX},模擬即現況(不套字距)`
-        console.log(`  字寬模擬:${glyphNote}`)
-        const cssOf = (css) => { const s = typeof css === 'function' ? css(glyph.px) : css; return s || null }
+        const font = await cjkFontPrecondition(page, origin)
+        if (font.instrument) return [`${INSTRUMENT_FAIL_MARKER}(中文字型前提):${font.instrument}`]
+        console.log(`  ${font.line}`)
+        const cssOf = (css) => css || null
         for (const [name, sceneName, css, kind] of LIVE_SABOTAGE) {
           // 只有證明 tooltip 的那一格需要滑過;其餘只量幾何(LIVE_SABOTAGE 檔頭)
           const r = await measureHorizontalScene(page, origin, sceneName, cssOf(css), { hover: kind === 'tooltip' })
@@ -628,6 +589,9 @@ if (isMain) {
       process.exit(tableOk && !live.length ? 0 : 1)
     }
     const result = await withBrowser(async (page, origin) => {
+      const font = await cjkFontPrecondition(page, origin)
+      if (font.instrument) return { sizes: [], scenes: [], instrument: [`中文字型前提:${font.instrument}`] }
+      console.log(`  ${font.line}`)
       const sizes = await measureVertical(page, origin)
       const scenes = []
       const instrument = []

@@ -40,7 +40,7 @@ jobs:
         include:
           # 每段 = lane 預算(harness-source-inventory.json totalTimeoutMs)+ 1 分外層 + 15 分 setup;judgeNightlyHarnessMatrix 驗。
           # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
-          - { part: browser-1, timeout: 171 }
+          - { part: browser-1, timeout: 160 }
           - { part: browser-2, timeout: 167 }
           - { part: browser-3, timeout: 169 }
           - { part: browser-4, timeout: 169 }

@@ -18,6 +18,12 @@ name: CI instrument-fail rerun
 # 不 checkout、不執行 PR 的任何程式;PR 能控制的只有日誌內容與 job 名稱,這裡只拿來給 awk 比對字串(不 eval、不進 ${{ }} 插值),
 # 最壞情況是讓自己的 CI 多重跑一次。權限:判定 job 只有 actions: read(讀 job 清單與日誌);只有按重跑的 job 有 actions: write,
 # 而且它只拿數字 run id。不需要、也沒有 contents / pull-requests / secrets。
+#
+# 判定分兩步(BL-280,2026-12-06):「讀」只負責把 job 清單與失敗 job 的日誌原樣存成檔;「判」是純函式 —— 只讀那幾個檔、
+# 不連網、不拿 token,同一份輸入永遠同一個結論。infra/governance/test/ci-workflow-scope.test.mjs 拿「判」的原文跑判定表,
+# 再把「讀 → 判」整條接在模擬真實 gh / curl 行為的假工具上跑一次(那個值是誰算的也一起測;M37)。
+# 錨:gh 2.97 起拒絕輸出含終端跳脫序列的回應;每份 job 日誌都有 GitHub 回顯腳本時加的 ESC[36;1m,
+# 舊寫法 `gh api …/logs` 從 2026-11-30 起每次都在第一份日誌上 exit 1(run 47617050129;近 100 次 54 紅、0 次成功)。
 on:
   workflow_run:
     workflows: [CI]
@@ -43,36 +49,63 @@ jobs:
       actions: read
     outputs:
       rerun: ${{ steps.judge.outputs.rerun }}
+    env:
+      # = ci.yml `verify` 的 name(required check 的 context);改名時 ci-workflow-scope 測試會紅。「讀」「判」兩步共用這一份
+      FAN_IN_JOB: Verify(tsc + tests + compile + build)
     steps:
-      - name: Read failed jobs and their failing-step output
-        id: judge
+      - name: Fetch attempt-1 jobs and the logs of the failed ones
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
-          # = ci.yml `verify` 的 name(required check 的 context);改名時 ci-workflow-scope 測試會紅
-          FAN_IN_JOB: Verify(tsc + tests + compile + build)
         shell: bash
         run: |
           set -euo pipefail
           case "${RUN_ID}" in ''|*[!0-9]*) echo "✗ run id 不是數字:「${RUN_ID}」" >&2; exit 1 ;; esac
           work="$RUNNER_TEMP/ci-instrument-rerun"
-          mkdir -p "$work"
+          mkdir -p "$work/logs"
+          # 第 1 次嘗試的全部 job,一行一個(id、結論、名稱)。名稱是 PR 控制的:裡面的控制字元(含 ESC、換行、tab)一律換成「?」——
+          # 一來 @tsv 一行一個 job 不會被拆,二來輸出永遠不含終端跳脫序列,gh 不會因為一個 job 名稱拒絕輸出(BL-280 同一類)
+          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" \
+            --jq '.jobs[] | [.id, (.conclusion // "null"), (.name | explode | map(if . < 32 or (. >= 127 and . < 160) then 63 else . end) | implode)] | @tsv' > "$work/jobs.tsv"
+          # 結論是 failure 的 run 一定有 job:讀到 0 個 = 查詢壞了,不是「沒有失敗」(不默默當成不用重跑)
+          [ -s "$work/jobs.tsv" ] || { echo "✗ 讀到 0 個 job —— 查詢壞了,判不了" >&2; exit 1; }
+          # 日誌用 curl 原樣存檔:每份日誌都帶色碼,gh api 會拒絕輸出(BL-280)。302 轉到儲存主機時 curl 不帶 Authorization 過去(換主機就丟)。
+          # 只讀「結論 failure、不是 fan-in」的 job —— 其餘的「判」不看日誌。讀不到 = 這道防線自己壞了:紅,不當成「不用重跑」
+          while IFS=$'\t' read -r id conclusion name; do
+            [ "$conclusion" = failure ] && [ "$name" != "$FAN_IN_JOB" ] || continue
+            case "${id}" in ''|*[!0-9]*) continue ;; esac
+            code="$(curl -sSL --retry 3 --retry-delay 2 --retry-connrefused --max-time 120 -o "$work/logs/$id.log" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+              "https://api.github.com/repos/$REPO/actions/jobs/$id/logs")" || code="curl-failed"
+            [ "$code" = 200 ] || { echo "✗ 讀「${name}」(job ${id})的日誌回 ${code} —— 判不了" >&2; exit 1; }
+          done < "$work/jobs.tsv"
+          echo "· 讀到 $(wc -l < "$work/jobs.tsv" | tr -d ' ') 個 job、$(find "$work/logs" -type f | wc -l | tr -d ' ') 份失敗 job 的日誌"
+
+      - name: Judge whether every failing step printed INSTRUMENT-FAIL
+        id: judge
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 純函式:輸入只有「讀」存下的 jobs.tsv 與 logs/<id>.log(+ FAN_IN_JOB),輸出只有 rerun=true|false;不連網、不拿 token
+          work="$RUNNER_TEMP/ci-instrument-rerun"
           # 失敗步驟自己的輸出:從它的「##[group]Run …」回顯區塊結束後,到「##[error]Process completed with exit code N.」為止。
           # 每一個失敗步驟都要印過 INSTRUMENT-FAIL 才回 0;沒有任何失敗步驟(runner 掉線、uses 失敗等)回 1。
+          # 第一條規則先去色碼(CSI 序列與殘留的 ESC):標記被色碼切開(ESC[1mINSTRUMENT ESC[22m-FAIL)也認得到。
+          # 標記要是「這一步宣告儀器失效」的那種行:通過的測試行(去掉時間戳與縮排後以 ✓ / ✅ / ✔ / TAP 的「ok 」開頭)提到 INSTRUMENT-FAIL
+          # 只是在描述對照組,不算 —— 真實資料試跑(2026-12-06,38 個失敗的 PR run)抓到 46650663010 / 46623005978 兩次:
+          # Verify static 紅在缺 @gate-contract(產品裁決),同一步前面通過的自測行寫著「→ INSTRUMENT-FAIL exit 2」,舊規則會判成該重跑
           cat > "$work/failing-steps.awk" <<'AWK'
+          BEGIN { esc = sprintf("%c", 27) }
+          { gsub(esc "\\[[0-9;?]*[ -/]*[@-~]", ""); gsub(esc, "") }
           /##\[group\]/ { grouped = 1; if ($0 ~ /##\[group\]Run /) hit = 0; next }
           /##\[endgroup\]/ { grouped = 0; next }
           grouped { next }
           /##\[error\]Process completed with exit code [0-9]+\./ { failing++; if (!hit) bare++; hit = 0; next }
-          /INSTRUMENT-FAIL/ { hit = 1 }
+          /INSTRUMENT-FAIL/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) hit = 1 }
           END { exit !(failing > 0 && bare == 0) }
           AWK
-          # 第 1 次嘗試的全部 job(@tsv 會把名稱裡的換行 / tab 轉義,一行一個 job)
-          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" \
-            --jq '.jobs[] | [.id, (.conclusion // "null"), .name] | @tsv' > "$work/jobs.tsv"
-          # 結論是 failure 的 run 一定有 job:讀到 0 個 = 查詢壞了,不是「沒有失敗」(不默默當成不用重跑)
-          [ -s "$work/jobs.tsv" ] || { echo "✗ 讀到 0 個 job —— 查詢壞了,判不了" >&2; exit 1; }
+          [ -s "$work/jobs.tsv" ] || { echo "✗ 沒有 job 清單 —— 「讀」那一步沒跑完,判不了" >&2; exit 1; }
           blocked=0; marked=0; fan_in=0
           while IFS=$'\t' read -r id conclusion name; do
             case "$conclusion" in success|skipped|neutral) continue ;; esac
@@ -81,10 +114,10 @@ jobs:
               echo "· 不重跑:「${name}」結論是 ${conclusion}(逾時 / 取消不是量具說它沒量到)"; blocked=1; continue
             fi
             if [ "$name" = "$FAN_IN_JOB" ]; then fan_in=1; continue; fi
-            gh api "repos/$REPO/actions/jobs/$id/logs" < /dev/null > "$work/$id.log"
-            if [ ! -s "$work/$id.log" ]; then
+            log="$work/logs/$id.log"
+            if [ ! -s "$log" ]; then
               echo "· 不重跑:「${name}」的日誌讀到 0 位元組 —— 判不了"; blocked=1
-            elif awk -f "$work/failing-steps.awk" "$work/$id.log"; then
+            elif awk -f "$work/failing-steps.awk" "$log"; then
               echo "· 「${name}」每一個失敗步驟都印了 INSTRUMENT-FAIL"; marked=$((marked + 1))
             else
               echo "· 不重跑:「${name}」有失敗步驟沒印 INSTRUMENT-FAIL(可能是產品裁決)"; blocked=1

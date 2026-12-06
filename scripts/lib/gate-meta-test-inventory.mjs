@@ -343,8 +343,22 @@ function validateGateMetaLaneShapes(pairedMeta) {
 // lib/a11y-static-server.mjs startA11yStaticServer)→ 它需要建置。這是代理量(M37):真正的性質是「跑起來印缺建置」,
 // 由夜間 runner 的 misassigned 判定(scripts/run-gate-meta-tests.mjs)當後盾;這裡讓 governance:check(每個 PR,
 // harness-authority-bindings 階段的 --check)在合併前就紅,而不是等到合併後的夜間。新的建置入口要加進這條式子。
+// 認得的兩種寫法:`runGateSelftestMeta('scripts/x.mjs'…)`,以及 `const GATE = 'scripts/x.mjs'` 再 `runGateSelftestMeta(GATE…)`
+//(2026-12-06 規格核對 M1:第二種原本認不出,17 支用它、其中 5 支需要建置,放回 core 時 PR 照綠)。
+// 已知限制:自己 spawnSync 閘的手寫 meta-test(header-tabs-slot、data-table-invariants、data-table-scroll-perception)
+// 判定式看不到它跑的是哪支閘 → 只認 meta 自己的原始碼;這幾支放錯 lane 仍只由夜間 runner 抓。
+// 不擴成「meta 原始碼提到任何會讀建置的閘」:test-hover-reveal-uniform-actions-invariant 刻意跑在 core,那樣會誤判它。
 const STORYBOOK_BUILD_ENTRYPOINT = /\b(?:requireStorybookBuild|requireFreshStorybookBuild|startA11yStaticServer)\s*\(/u
-const SELFTEST_META_TARGET = /\brunGateSelftestMeta\(\s*['"]([^'"]+)['"]/gu
+const SELFTEST_META_TARGET = /\brunGateSelftestMeta\(\s*(?:['"]([^'"]+)['"]|([A-Za-z_$][\w$]*)\b)/gu
+const STRING_CONSTANT = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+\.mjs)['"]/gu
+
+/** meta-test 原始碼經 runGateSelftestMeta 跑的閘路徑(字面字串,或 `const <名字> = '<路徑>.mjs'` 定義的名字)。 */
+export function gateMetaSelftestTargets(source) {
+  const constants = new Map([...source.matchAll(STRING_CONSTANT)].map(([, name, path]) => [name, path]))
+  return sortedUnique([...source.matchAll(SELFTEST_META_TARGET)]
+    .map(([, literal, name]) => literal ?? constants.get(name))
+    .filter(Boolean))
+}
 
 /** 這支 meta-test(`scripts/test-*.mjs`)跑起來是否需要 storybook-static(靜態判定,定義見上)。 */
 export function gateMetaTestRequiresStorybookBuild(root, metaPath) {
@@ -356,7 +370,7 @@ export function gateMetaTestRequiresStorybookBuild(root, metaPath) {
   }
   const source = read(metaPath)
   if (STORYBOOK_BUILD_ENTRYPOINT.test(source)) return true
-  return [...source.matchAll(SELFTEST_META_TARGET)].some(([, gate]) => STORYBOOK_BUILD_ENTRYPOINT.test(read(gate)))
+  return gateMetaSelftestTargets(source).some(gate => STORYBOOK_BUILD_ENTRYPOINT.test(read(gate)))
 }
 
 /** runnable 裡需要 storybook-static 的那些(排序、去重)。 */
