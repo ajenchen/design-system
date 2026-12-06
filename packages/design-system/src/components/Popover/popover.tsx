@@ -368,8 +368,9 @@ const PopoverContent = React.forwardRef<
   const attachDroppedPress = droppedPress.attach
   const coverRef = React.useRef(coverAnchor)
   coverRef.current = coverAnchor
-  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;只露一小條也算看得到)。蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
-  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached)
+  // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
+  // 蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
+  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding)
   const innerRef = React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
     attachExitFocus(node)
