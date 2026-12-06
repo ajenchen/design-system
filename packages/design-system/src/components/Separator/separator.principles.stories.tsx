@@ -91,12 +91,12 @@ export const DecorativeSemanticRule: Story = {
         <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md flex flex-col gap-[var(--layout-space-loose)]">
           <div className="flex flex-col gap-[var(--item-gap-label-desc-scanning)]">
             <h4 className="text-h6 font-medium text-foreground">個人資訊</h4>
-            <p className="text-caption text-fg-muted">姓名、email、時區</p>
+            <p className="text-caption text-fg-secondary">姓名、email、時區</p>
           </div>
           <Separator decorative={false} />
           <div className="flex flex-col gap-[var(--item-gap-label-desc-scanning)]">
             <h4 className="text-h6 font-medium text-foreground">團隊資訊</h4>
-            <p className="text-caption text-fg-muted">所屬團隊、職稱</p>
+            <p className="text-caption text-fg-secondary">所屬團隊、職稱</p>
           </div>
         </div>
         <ExampleCaption>↑ 兩個 section 是頁面結構的主層級 → 需要 a11y 語意</ExampleCaption>

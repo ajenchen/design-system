@@ -137,7 +137,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 | Mode × surface | 容器視覺 | Rationale |
 |------|---------|-----------|
 | **rich + `surface=form`**(預設,表單/訊息附件)| `border border-divider rounded-md bg-surface` | Rich = 「檔案 card」自立輪廓 —— 附件夾在表單或訊息內容中間,邊框讓每 row 視覺獨立、不跟周圍文字混在一起 |
-| **rich + `surface=upload-manager`**（背景上傳進度面板）| **無邊框 + 無 bg + 直角**(2026-09-25 B12 起列鋪滿面板寬,圓角碰到面板直邊會缺角,AI 推導;縮圖切角是 Avatar `shape="square"` 自己的圓角,不靠列);avatar 作每筆 item 視覺邊界 | box 自身已是容器 → card border 多餘＝雙層容器；avatar thumbnail 提供「每筆檔案」邊界節奏。2026-06-03 codify（原僅 L116 旁註「consumer 自己移除 border」，現 `surface` prop 機械化）|
+| **rich + `surface=upload-manager`**（背景上傳進度面板）| **無邊框 + 無 bg + 直角**(2026-09-25 B12 起列鋪滿面板寬,圓角碰到面板直邊會缺角,AI 推導;縮圖切角是 Avatar `shape="square"` 自己的圓角,不靠列);avatar 作每筆 item 視覺邊界 | box 自身已是容器 → card border 多餘＝雙層容器；avatar thumbnail 提供「每筆檔案」邊界節奏。2026-06-03 codify（`surface` prop 機械化）|
 | **compact + 有 status**（uploading / error / upload-manager completed，有 progress bar）| 無背景、無邊框,只靠 progress bar 提供 affordance | 「正在發生」/「剛發生」的動態 narrative,progress 本身就是視覺焦點 |
 | **compact + 無 progress**(form attachment 靜態態) | `bg-secondary rounded-md`(= neutral-3 色) | 靜態清單(form / 訊息附件)背景色區隔出「檔案 row」邊界,跟純文字內容區分。**為何 `bg-secondary` 不 `bg-neutral-3`**:`--secondary` 是 semantic token 經 `@theme inline` 橋接成合法 Tailwind utility,`--color-neutral-3` 是 primitive token(僅 `:root` CSS var)不生成 utility,寫 `bg-neutral-3` 會 silent 失效。對齊 Badge low / ProgressBar track SSOT(同色) |
 
@@ -178,7 +178,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 | Status icon | uploading 無 / completed 綠 ✓ / error 紅 ✗ |
 | hover 行為 | **status slot hover-swap**:✓ → Download ↓(icon button)觸發 `onDownload`;有 `onClick` 的列另有整列滑過底色(透明 → `neutral-hover`,鋪到面板左右邊),沒有 `onClick` 的列不上色(見「滑過」段) |
 | Row-click | optional `onClick` 讓整 row 可點 → 預設 FileViewer 開啟;可與 hover-swap 並存 |
-| Rich 容器 | **無邊框 + 無 bg**(面板自身是容器,avatar 作 item 邊界)。**2026-06-03 修正:原寫「border card 永遠」與 surface=upload-manager 無邊框矛盾** |
+| Rich 容器 | **無邊框 + 無 bg**(面板自身是容器,avatar 作 item 邊界) |
 | Compact 容器 | 無 bg(progress bar 提供 affordance) |
 | 刪除按鈕 | optional(業務權限) |
 
@@ -242,7 +242,7 @@ Description 是 ReactNode,**不限純文字**。常見場景:
 />
 ```
 
-連結**沿用錯誤訊息的字色**、平常就有底線,**滑過不換色**(user 2026-09-26 選「乙 紅字 + 底線，滑過不變」)。底線是整句紅字裡唯一標出「這段可點」的訊號;滑過不必有變化(`../../ds-canonical/references/hit-area-canonical.md` 已同意的原則:點得到的地方不一定要有滑過變化)。**不可**寫 `hover:text-error-hover`:`--error-hover` 是紅色填色 `--error` 的配對,套在紅字上淺色會變淡(對比 7.2 → 3.3)、深色與 `--error-text` 同一格而完全不變。世界級同款:Polaris 放在 Banner 裡的 Link 自動 monochrome —— 「Makes the link color the same as the current text color and adds an underline」,平常與滑過都是 `color:inherit`([Link.out.css @13.9.5](https://cdn.jsdelivr.net/npm/@shopify/polaris@13.9.5/build/esnext/components/Link/Link.out.css))。顏色規則的例外寫在 `../../tokens/color/color.spec.md`「不該用 `--{hue}-text` 的場景」。
+連結**沿用錯誤訊息的字色**、平常就有底線,**滑過不換色**(user 2026-09-26 選「乙 紅字 + 底線，滑過不變」)。底線是整句紅字裡唯一標出「這段可點」的訊號;滑過不必有變化(`ds-canonical/references/hit-area-canonical.md` 已同意的原則:點得到的地方不一定要有滑過變化)。**不可**寫 `hover:text-error-hover`:`--error-hover` 是紅色填色 `--error` 的配對,套在紅字上淺色會變淡(對比 7.2 → 3.3)、深色與 `--error-text` 同一格而完全不變。世界級同款:Polaris 放在 Banner 裡的 Link 自動 monochrome —— 「Makes the link color the same as the current text color and adds an underline」,平常與滑過都是 `color:inherit`([Link.out.css @13.9.5](https://cdn.jsdelivr.net/npm/@shopify/polaris@13.9.5/build/esnext/components/Link/Link.out.css))。顏色規則的例外寫在 `../../tokens/color/color.spec.md`「不該用 `--{hue}-text` 的場景」。
 
 ### 不可混用 invariants
 
@@ -283,7 +283,7 @@ upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」
   - **禁手刻**:header / body 必直接消費 overlay-surface primitives；另建等價 wrapper 會形成第二份 spacing 與 surface authority。Hook `check_story_invariants.sh R9` 機械攔截。
 
 - **左右**:body `!px-0`,列自帶 `--layout-space-loose`(16px)→ item 內容左緣仍對齊 header 標題(x 與 06-03 相同),可點列的滑過底色則鋪到面板左右邊(`overlay-surface.spec.md` M11 state walk 三題:底色邊 = chrome 邊、內容對齊標題、內容離底色邊 ≥ loose)。**推翻 2026-06-03「左右交給面板」**:那時列沒有滑過底色;B12 後可點的列有了,底色若只到內容邊會貼著縮圖與文字(同檔「❌ 禁止:Item `px=0` 讓 content 直接觸 hover bg 邊」)。
-- **上下:目標不變 = 上緣到第一列的「ink」(可見內容)、ink 到 ink 都是 `var(--layout-space-tight)`;最後一列的 ink → 面板底照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 4 列(面板不擋頁面、高度貼內容 → 與頂部同值),本檔不另寫值**,通則仍是「容器該側 padding = tight − item 在該側自己的留白(ink inset)」。compact 最後一列的 ink 是進度條(有 status 就有,失敗列是空的軌道;絕對定位、疊在列的下內距裡)—— 錯誤說明字 → 面板底多出的那一段是「說明字 → 進度條」,不是收尾;`scripts/layout-body-edges-invariant.mjs` 把絕對定位的進度條算成最後一個內容來量(2026-11-17 A104 前略過它,量成說明字 → 面板底、誤登記為待修)。B12 後兩 mode 的列上下各自帶 `tight/2`(compact 的 bar 離列底 `tight/2`,見「Padding」)→ body 上下都給 `tight/2`、列間 gap 0,兩 mode 同一個 body 寫法;06-03 compact 的 `!pt-1` 上下不對稱(因 bar 貼列底)隨之取消。**為何用 `!`(important)**:沿用 List-as-region `!px-0` 與 06-03 `!pt-1` 的寫法 —— 覆寫的勝負不依賴 twMerge 對 arbitrary 值的分組判斷,也不依賴 Tailwind stylesheet 的生成順序。
+- **上下:目標不變 = 上緣到第一列的「ink」(可見內容)、ink 到 ink 都是 `var(--layout-space-tight)`;最後一列的 ink → 面板底照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 4 列(面板不擋頁面、高度貼內容 → 與頂部同值),本檔不另寫值**,通則仍是「容器該側 padding = tight − item 在該側自己的留白(ink inset)」。compact 最後一列的 ink 是進度條(有 status 就有,失敗列是空的軌道;絕對定位、疊在列的下內距裡)—— 錯誤說明字 → 面板底多出的那一段是「說明字 → 進度條」,不是收尾;`scripts/layout-body-edges-invariant.mjs` 把絕對定位的進度條算成最後一個內容來量。B12 後兩 mode 的列上下各自帶 `tight/2`(compact 的 bar 離列底 `tight/2`,見「Padding」)→ body 上下都給 `tight/2`、列間 gap 0,兩 mode 同一個 body 寫法;06-03 compact 的 `!pt-1` 上下不對稱(因 bar 貼列底)隨之取消。**為何用 `!`(important)**:沿用 List-as-region `!px-0` 與 06-03 `!pt-1` 的寫法 —— 覆寫的勝負不依賴 twMerge 對 arbitrary 值的分組判斷,也不依賴 Tailwind stylesheet 的生成順序。
 - **列間 gap**:套在 SurfaceBody className;值見上方「List wrapper canonical」gap 表(SSOT,不在此重述)。
 - Demo:`file-item.stories.tsx` 的 `UploadManagerSurface`(rich)/ `UploadManagerCompactSurface`(compact);收合、5 秒收起、暫停與自動展開寫在 `_demo-files.tsx` `UploadManagerPanel`。
 
@@ -291,7 +291,7 @@ upload-manager 的 completed(100% bar + ✓)屬「剛完成的 upload session」
 
 ### List wrapper 本身不加視覺
 
-**規則**(2026-04-22 user 直指):FileItem 各自 own 視覺(rich card / compact bg),list wrapper 只負責垂直排列 + gap。上傳控件(FileUpload)到它的清單也一樣:兩者同包一層 `flex flex-col gap-N`(N 同清單列距:rich `gap-2` / compact `gap-1`,與 FileUpload 內建 files 清單同距,`file-upload.tsx:355`),不在清單上寫 `mt-*`。**不應該有外框**(無 `border` / 無 `rounded-*` / 無 `overflow-hidden`)— 否則:
+**規則**(2026-04-22 user 直指):FileItem 各自 own 視覺(rich card / compact bg),list wrapper 只負責垂直排列 + gap。上傳控件(FileUpload)到它的清單也一樣:兩者同包一層 `flex flex-col gap-N`(N 同清單列距:rich `gap-2` / compact `gap-1`,與 FileUpload 內建 files 清單同距,`file-upload.tsx` 的 `fileListClassName`),不在清單上寫 `mt-*`。**不應該有外框**(無 `border` / 無 `rounded-*` / 無 `overflow-hidden`)— 否則:
 - FileItem rich 自帶 card,list 再加外框 → 雙重 card
 - 強制邊框合併(user 2026-04-22 指出的 `border rounded-lg overflow-hidden` 反例)
 
@@ -369,7 +369,7 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
 
 **為什麼 row action 固定 Button xs(24)**:row 放大不代表 action 要放大；row 高度變化只影響資料 padding 與 content，utility action 維持固定的輔助權重。compact row 雖矮,但 Button 24 透過 suffix wrapper 的 data-unbounded margin trick 收斂到 1lh footprint(同 chrome SurfaceHeader dismiss canonical),不會填滿 row。
 
-**Trash/Delete 不是 dismiss 語意**:`dismiss` 嚴格保留給「X close overlay session」(Dialog / Sheet / Popover / Alert close X)。Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `.claude/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:Button `variant="text"` 預設 icon 已是 fg-muted → foreground,hover 弱化視覺自然呈現(兩 mode 同)。
+**Trash/Delete 不是 dismiss 語意**:`dismiss` 嚴格保留給「X close overlay session」(Dialog / Sheet / Popover / Alert close X)。Row 的 Trash/Delete 語意是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」「onRemove」),**不套 Button `dismiss` prop**:Button `variant="text"` 預設 icon 已是 fg-muted → foreground,hover 弱化視覺自然呈現(兩 mode 同)。
 
 參見 `patterns/element-anatomy/inline-action.spec.md`「Predicate:Inline Action vs Button iconOnly(canonical)」+「Real case 表(所有 DS 用法一覽)」+「Row action 絕對值 cap(核心原則)」。
 
@@ -387,9 +387,9 @@ Consumer 自行組合。按 `patterns/element-anatomy/inline-action.spec.md`「P
 
 **幾何一致性(2026-04-23 統一 canonical · row action ≤ 24 cap)**:status slot 容器大小 **= consumer 的 delete action 尺寸**,兩 mode 統一:
 - `mode="rich"` → `var(--field-height-xs)`(24 固定,與 Button xs iconOnly 同)
-- `mode="compact"` → `var(--field-height-xs)`(24,同 rich;compact 靠 status slot wrapper 的 `[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]` 把 24 footprint 收斂到 1lh,不撐高 row,視覺與命中區仍 24 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;2026-09-24 把本檔兩處原文的「touch target」正名為命中區,本 DS 以滑鼠指標的精度為前提,尺寸不以觸控門檻推導)
+- `mode="compact"` → `var(--field-height-xs)`(24,同 rich;compact 靠 status slot wrapper 的 `[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]` 把 24 footprint 收斂到 1lh,不撐高 row,視覺與命中區仍 24 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;尺寸不以觸控門檻推導,見同檔「本 DS 不採納觸控尺寸建議」)
 
-Passive status icon 置中於 action-sized 容器,hover 時 active action 填滿同一容器。這讓 flex gap token 測量的是**兩個同尺寸 action slot 之間的真實 gap**,不被 hover bg overflow 吃掉——status slot 尺寸 = 同 size delete slot,gap token 才能如實呈現;歷史 bug 細節見 `.claude/skills/design-system-audit/references/historical-bugs.md`。
+Passive status icon 置中於 action-sized 容器,hover 時 active action 填滿同一容器。這讓 flex gap token 測量的是**兩個同尺寸 action slot 之間的真實 gap**,不被 hover bg overflow 吃掉——status slot 尺寸 = 同 size delete slot,gap token 才能如實呈現;歷史 bug 細節(失敗案例)與放 slot 前的三步檢查見 `ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」。
 
 世界級 DS 的幾何鐵律:**同一 flex 列的互動元素必須有統一 box 尺寸**,gap token 才能如實呈現。
 
@@ -494,6 +494,7 @@ shadcn 2026-06 chat 套件的 Attachment(ui.shadcn.com/docs/components/attachmen
 - `../TreeView/tree-view.spec.md` — 階層 file structure 場景
 - `../ProgressBar/progress-bar.spec.md` — ProgressBar SSOT(FileItem consumes ProgressBar for upload bar)
 - `../../tokens/color/color.spec.md` — Track 底色（`bg-secondary` 使用原則）
+- 本檔修訂沿革(2026-06-03 rich 無邊框更正、2026-09-24 命中區正名、2026-11-17 A104 進度條量法)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

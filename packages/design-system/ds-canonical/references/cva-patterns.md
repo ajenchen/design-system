@@ -20,6 +20,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「shadcn
 
 - **`Avatar`**:color variants 用 object map(原因:inline style prop;cva 無法產 style object)
 - **`FileItem`**:mode variants 用 if-branches(原因:結構性差異,不是 class swap;compact vs rich 是不同 flex 樹)
+- **`Chip`**:`filter` / `assist` 兩分支用 conditional rendering(原因:filter = Radix ToggleGroup 項、assist = plain button,語意與結構不同;兩分支視覺共用同一個 cva,見 `chip.tsx` 檔頭)
 
 ---
 

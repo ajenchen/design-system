@@ -73,7 +73,7 @@ Semantic token 直接指向 primitive（無中間層）。
 **注意（categorical `red` vs semantic `--error` vs primitive `deep-orange` 三者獨立）**：
 - `--error` = `--color-deep-orange-6`（primitive `deep-orange`，hue 38）—— semantic 狀態色,用於錯誤訊息。
 - Tag / Avatar / Calendar 的 categorical `red` variant = `--color-red-*`（品牌紅家族 hue 25,與 `--brand` `#DF3232` 同族）。
-- **三者無映射關係**：categorical `red`（hue 25）≠ `deep-orange`（primitive hue 38）≠ `--error`（semantic = deep-orange）。categorical 色相 1:1 對 `--color-{hue}-*`,零 offset（SSOT `tokens/categorical-color.ts`)。2026-06-04 修正原「red variant 接 deep-orange」offset。
+- **三者無映射關係**：categorical `red`（hue 25）≠ `deep-orange`（primitive hue 38）≠ `--error`（semantic = deep-orange）。categorical 色相 1:1 對 `--color-{hue}-*`,零 offset（SSOT `tokens/categorical-color.ts`;2026-06-04 修正前的 offset → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 Tailwind utility 透過 `@theme inline` 橋接 semantic token，元件寫 `bg-primary` 或 `bg-error` 即可。Tag / Avatar 使用 CSS 變數任意值（`bg-[var(--color-blue-6)]`）。
 
@@ -126,7 +126,7 @@ agent 不得因為 a11y 閘、稽核報告或新一輪掃描又把它列成待�
 代價已講明並被接受:螢幕閱讀器使用者不受影響,但**低視力使用者讀 placeholder / caption 會吃力**。
 (第一次提案的理由與數據保留在上表,供 user 未來主動翻案時直接取用,不需重新研究。)
 
-落地方式:a11y 閘(`scripts/audit-a11y.mjs`,PR 必過的 `ci.yml` verify-browser-a11y;2026-11-26 前在夜間 `a11y-and-size.yml`)改為**只擋新增的回歸**,
+落地方式:a11y 閘(`scripts/audit-a11y.mjs`,PR 必過的 `ci.yml` verify-browser-a11y)改為**只擋新增的回歸**,
 這 5046 筆寫進 `infra/governance/baseline/a11y-baseline.json` 當已知帳。
 要翻案只要把 `primitives.css` 的淺色 `--_na7` 從 45% 調到 55%,再跑一次 `--baseline-write`。
 
@@ -141,7 +141,7 @@ user 原話(逐字):
 - 2026-11-26:「turquoise的 solid tag的配色為何其上字體不是跟blue上的字體顏色一樣都是白色？這是何時改的？這個沒經過我同意吧？我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」;「橘色要一起改啊，2.47以上的都應該過吧？」
 - 2026-12-01(0.1.0-beta.158 開發中,勾選框的勾號被另立一張 3:1 表、green / orange 改成深勾號之後):「我他媽不是已經說過 tag 那題了嗎？green 6 配白色是可以接受的，對比對大於這個的就是一樣邏輯，你他媽不要再來給我亂 看你到底要怎樣解決這個 root cause,你應該沒有把原本的 tag 改成不如我預期的顏色吧？然後這個勾選框的配色就是跟 tag 的那個配色是一樣的吧？你看要不要給我圖確認」
 
-**這是 standing decision**:agent 不得因 a11y 閘、稽核報告、規格核對或審查意見又把它列成待決事項,也不得另立一張「色相 → 白 / 深」的表或改色;**只有 user 主動提起才重啟這題**(原則本身要改 = 產品／UI／UX 決策,AGENTS.md「自主執行 canonical」)。根因紀錄:原則當初被寫成「實心底上的**字**」,是 AI 整理時縮窄的,讓審查者把勾號當成另一條規則 —— 2026-12-01 起寫明範圍是「前景」。
+**這是 standing decision**:agent 不得因 a11y 閘、稽核報告、規格核對或審查意見又把它列成待決事項,也不得另立一張「色相 → 白 / 深」的表或改色;**只有 user 主動提起才重啟這題**(原則本身要改 = 產品／UI／UX 決策,AGENTS.md「自主執行 canonical」)。範圍寫明「前景」的根因紀錄 → `../categorical-color.ts`「實心底字色原則」docblock「範圍為什麼要寫明(2026-12-01)」。
 
 機械:`scripts/categorical-color-invariants.mjs` I4 —— 分桶由 primitives 現算、逐格核對兩張 solid 表與 `../../components/Tag/tag.spec.md` 色彩對照表;「單一來源」格(`categorical-color.ts` 決定實心底前景的表只准這兩張,出現第三張就紅);「勾號接線」格(`Checkbox` `color` 的勾號 = `CAT_SOLID_TOKENS[color].text`)。
 
@@ -158,7 +158,7 @@ disabled 元件內的所有子元素必須呈現 disabled 狀態:
 
 **判斷標準**:disabled 元件內不應有任何元素呈現可互動 affordance。
 
-**State precedence(M24,2026-05-04 升 SSOT)**:disabled 是 state,muted 是 emphasis decoration。disabled element 內 placeholder 用 muted = state 弱於 decoration → 違反語意層級。實作:`field-wrapper.tsx bareInputStyles` 加 `group-data-[field-mode=disabled]/field:placeholder:text-fg-disabled`,Select 等 ReadonlyDisplay 看 `resolvedMode === 'disabled'` 決定。詳 M24 + `.claude/memory/feedback_disabled_state_overlay_scroll_chain.md`。
+**State precedence(M24,2026-05-04 升 SSOT)**:disabled 是 state,muted 是 emphasis decoration。disabled element 內 placeholder 用 muted = state 弱於 decoration → 違反語意層級。實作:`field-wrapper.tsx bareInputStyles` 加 `group-data-[field-mode=disabled]/field:placeholder:text-fg-disabled`,Select 等 ReadonlyDisplay 看 `resolvedMode === 'disabled'` 決定。詳 `packages/design-system/ds-canonical/rules/meta-patterns.md` M24。
 
 ### 兩種 disabled 策略:何時用哪個
 
@@ -191,9 +191,7 @@ bg-disabled       bg-border / border-border       text-fg-disabled
 
 每階至少差 1 個 primitive step,使用者掃視時才能分清層次。Slider 的 disabled 就是這個公式:track(底,n-2)< range 填充 = thumb 邊框(n-5,**同色**——「Range 色 = Thumb border 色」invariant,thumb 邊框是 range 的視覺延續,不論 state 永遠同色,詳 slider.tsx 註解)< label 文字(n-6)。
 
-> 2026-09-25 改:底層由 `bg-muted` 改為 `bg-disabled`(同值 neutral-2,畫面零變化)—— 這層只在元件停用時出現,依下方「Static Subtle Background」段邊界句「component disabled bg 不走 muted」;Slider 軌道同日跟著改(待辦總帳 C2)。
->
-> 2026-06-12 修:本段原寫 4 階公式、輪廓層用 `border-fg-disabled`(n-6)、文字層標 n-7+——三者皆與 code 不符(`border-fg-disabled` 全 code 零使用且違反下方規則 3「border-* 一律從 border family 選」;`--fg-disabled` 實為 n-6;slider.tsx 的 range/thumb 邊框同色是刻意設計,曾踩 thumb 融入 track 的同色融色 bug)。對齊 code 真實。
+> 底層用 `bg-disabled` 而非 `bg-muted`:這層只在元件停用時出現,依下方「Static Subtle Background」段邊界句「component disabled bg 不走 muted」。2026-09-25 / 2026-06-12 兩次更正本段的經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ### ⚠️ fg token 不可當 bg 用(跨 family 借用是 smell)
 
@@ -276,14 +274,14 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 ```tsx
 // ✅ 正確
 <Progress className="bg-info" value={60} />
-<Tag className="bg-info-subtle text-info-text">進行中</Tag>
+<Tag color="blue">進行中</Tag>  {/* Tag 走 categorical 色相、語意靠文字(tag.spec.md「禁止事項」),不用 className 套 status 色 */}
 <p className="text-error">此操作無法復原</p>
 
 // ❌ 錯誤——progress bar 不是互動操作
 <Progress className="bg-primary" value={60} />
 ```
 
-**機械強制**:此規則對 status 元件(ProgressBar / CircularProgress / Steps / Calendar today)由 `scripts/status-color-invariant.mjs` 鎖住(required CI:`ci.yml` verify-static 直呼,2026-11-20 接上;它在該紅的時候會紅,由同一步接著跑的配對測試 `scripts/test-status-color-invariant.mjs` 證明。2026-09-27 對帳到接上之前,只有夜間 `governance-harnesses.yml` 經配對測試帶跑;更早寫的 `scripts/release-preflight.mjs` 已於 2026-08-04 退役),回潮 `--primary` 即 fail。2026-06-05 把這 4 個元件的 progress/step/in-progress 填色從 `--primary` 全遷 `--info`(同色 blue-6 零視覺差,語義正確 + 互動色換色時不受牽連)—— 當時 commit `96f75ac1` 記載 user 在選項題選了『改用 --info(對齊 token 字典)』(選項由 AI 提供);那段對話紀錄已不存在、登記簿查無原話,來源以該 commit 記載為準。
+**機械強制**:此規則對 status 元件(ProgressBar / CircularProgress / Steps / Calendar today)由 `scripts/status-color-invariant.mjs` 鎖住(required CI:`ci.yml` verify-static 直呼,2026-11-20 接上;它在該紅的時候會紅,由同一步接著跑的配對測試 `scripts/test-status-color-invariant.mjs` 證明;接上前的住處 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),回潮 `--primary` 即 fail。2026-06-05 把這 4 個元件的 progress/step/in-progress 填色從 `--primary` 全遷 `--info`(同色 blue-6 零視覺差,語義正確 + 互動色換色時不受牽連)—— 當時 commit `96f75ac1` 記載 user 在選項題選了『改用 --info(對齊 token 字典)』(選項由 AI 提供);那段對話紀錄已不存在、登記簿查無原話,來源以該 commit 記載為準。
 
 每個語義色的 bridge 同時產出 `bg-xxx`、`text-xxx`、`border-xxx` 三組 utility，視場景選用。
 
@@ -347,9 +345,9 @@ Icon 色彩 canonical 的 SSOT 住 `patterns/element-anatomy/item-anatomy.spec.m
 設計依據(2026-09-03 拍板):
 
 - **底色必半透明**:區域覆蓋在別人的內容之上,沿用 Highlight 段同一條鐵律——VS Code theme-color「The color must not be opaque so as not to hide underlying decorations」(https://code.visualstudio.com/api/references/theme-color)。這也是它與 `--primary-subtle` 的分工:`-subtle` 是**元件自己的**淡底(底下沒有別人的內容:Button toggle 持續按下、DataTable range cell);`--drop-target` 是**蓋在別人內容上的暫態區域**。
-  > 2026-09-25 更正:原句寫「`-subtle` 不透明」,與下方「Dark mode subtle」段矛盾 —— 淺色的 step-1 是不透明色票,**深色的 step-1 是 alpha 公式**(`primitives.css` 深色區塊 `--color-{hue}-1: oklch(from var(--color-{hue}-6) l c h / calc(0.12 / l))`),本身就半透明。兩者的分工看的是「底是誰的」(元件自己的 vs 蓋在別人內容上),不是透不透明。
+  > 淺色的 step-1 是不透明色票,**深色的 step-1 是 alpha 公式**(`primitives.css` 深色區塊 `--color-{hue}-1: oklch(from var(--color-{hue}-6) l c h / calc(0.12 / l))`),本身就半透明。兩者的分工看的是「底是誰的」(元件自己的 vs 蓋在別人內容上),不是透不透明(2026-09-25 更正前的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
   > 已知後果(實測,2026-09-25):深色主題下 `-subtle` 底會透出父層的滑過底色 —— DataTable 區間格在被滑過的列上由 `#1C304A` 變 `#243851`;淺色因為 step-1 不透明,同一情境維持 `#E3F1FF` 不變。兩個主題在這一格表現不一致。修法(列被滑過時把區間格釘住)已備妥、**未套用**:屬「試算表模式」那組,user 2026-09-26 仍在提問(待辦總帳〇節把它列在『被質疑、先不做、研究中』那組、C12⑦)。
-- **為什麼是 15%(先對內、再對外)**:先取 **DS 自家 alpha 階梯上的既有階** —— `primitives.css` 的 `--_na5`(light)/ `--_na4`(dark)就是 15%,也是 `--black-a15` / `--white-a15` 用的那一階,是少數**兩個模式都存在**的階;不自創新階(`opacity.css` 禁新增)。再確認它落在世界級區間內:Material 3 `dragged` state layer 0.16(拖曳是所有狀態中最高階,https://github.com/material-components/material-web/blob/main/tokens/versions/v0_192/_md-sys-state.scss)、VS Code light `editorGroup.dropBackground` 0.18(https://github.com/microsoft/vscode/blob/main/src/vs/workbench/common/theme.ts)、Atlassian `color.background.selected.hovered` #CFE1FD ≈ 0.20(`--ds-background-selected-hovered: #CFE1FD;`,https://unpkg.com/@atlaskit/tokens@20.14.0/dist/esm/artifacts/themes/atlassian-light.js ;2026-11-21 前寫 #CCE0FF,與這一版不符,比例不變)—— 15% 是這個區間的下緣,對「暫態、只出現一兩秒、面積不小」的區域最不吵。
+- **為什麼是 15%(先對內、再對外)**:先取 **DS 自家 alpha 階梯上的既有階** —— `primitives.css` 的 `--_na5`(light)/ `--_na4`(dark)就是 15%,也是 `--black-a15` / `--white-a15` 用的那一階,是少數**兩個模式都存在**的階;不自創新階(`opacity.css` 禁新增)。再確認它落在世界級區間內:Material 3 `dragged` state layer 0.16(拖曳是所有狀態中最高階,https://github.com/material-components/material-web/blob/main/tokens/versions/v0_192/_md-sys-state.scss)、VS Code light `editorGroup.dropBackground` 0.18(https://github.com/microsoft/vscode/blob/main/src/vs/workbench/common/theme.ts)、Atlassian `color.background.selected.hovered` #CFE1FD ≈ 0.20(`--ds-background-selected-hovered: #CFE1FD;`,https://unpkg.com/@atlaskit/tokens@20.14.0/dist/esm/artifacts/themes/atlassian-light.js ;2026-11-21 前的舊值 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)—— 15% 是這個區間的下緣,對「暫態、只出現一兩秒、面積不小」的區域最不吵。
   > 註:同為色相覆蓋層的 `--text-selection` 用 30%(不在階梯上),因為反白必須在文字上一眼可辨;drop target 是整片區域提示,不需要那麼重。階梯是「優先取用」不是「唯一合法」,偏離要像這樣寫明理由。
 - **一個公式兩個模式**:`--primary` 在 dark 由 primitive 階梯自動變亮,故不需 dark override,也不新開 opacity 階(`opacity.css` 禁新增)。
 - **邊框取 `--primary-hover`**:瞬時態一律歸 hover 階(同 FileUpload 拖入區 2026-07-06 的收斂);值與該元件原本硬指的 `--primary-hover` 相同 → 改消費本 token **零視覺差**,兩處從此同一 SSOT。
@@ -404,7 +402,7 @@ Tag、Avatar 等需要多色區分的場景（專案標籤、團隊分類等）�
 | step-6 | solid 背景（全色填充）;Calendar 有時段事件的色條(`tokens/categorical-color.ts` `CAT_ACCENT`,只給顏色) | `--color-blue-6` |
 | step-7 | subtle 文字、dismiss active（solid 模式） | `--color-blue-7` |
 
-可用 categorical 色相（12 個，SSOT `tokens/categorical-color.ts` `CATEGORICAL_HUES`）：blue、green、deep-orange、yellow、red、orange、amber、lime、turquoise、indigo、purple、magenta。Tag / Avatar / Calendar event 三者共用此組,每個色相 variant 名 1:1 對 `--color-{hue}-*`（零 offset）。Calendar 的用法:全天 / 跨日長條 = step-1 底 + step-7 字 + 滑過 step-2(`CAT_EVENT`;唯讀 `CAT_SUBTLE`),有時段事件 = 透明列 + 左側 step-6 色條(`CAT_ACCENT`,2026-11-25 前是全天事件的左側 3px 邊框);neutral 不是色相,Calendar 的 neutral 事件色在同檔 `CAT_EVENT_NEUTRAL`(`--secondary` 底 / `--secondary-hover` 滑過 / `--color-neutral-9` 色條)。規則住 `components/Calendar/calendar.spec.md`「事件的兩種長相」。
+可用 categorical 色相（12 個，SSOT `tokens/categorical-color.ts` `CATEGORICAL_HUES`）：blue、green、deep-orange、yellow、red、orange、amber、lime、turquoise、indigo、purple、magenta。Tag / Avatar / Calendar event 三者共用此組,每個色相 variant 名 1:1 對 `--color-{hue}-*`（零 offset）。Calendar 的用法:全天 / 跨日長條 = step-1 底 + step-7 字 + 滑過 step-2(`CAT_EVENT`;唯讀 `CAT_SUBTLE`),有時段事件 = 透明列 + 左側 step-6 色條(`CAT_ACCENT`);neutral 不是色相,Calendar 的 neutral 事件色在同檔 `CAT_EVENT_NEUTRAL`(`--secondary` 底 / `--secondary-hover` 滑過 / `--color-neutral-9` 色條)。規則住 `components/Calendar/calendar.spec.md`「事件的兩種長相」。
 
 **注意**：categorical `red` = `--color-red-*`（品牌紅 hue 25),與 primitive `deep-orange`（hue 38）及 semantic `--error`（= deep-orange）**完全無關**（見本檔頂部「消費規則」段注意事項）。
 
@@ -417,9 +415,7 @@ Tag、Avatar 等需要多色區分的場景（專案標籤、團隊分類等）�
 - `--on-emphasis = oklch(1 0 0)`(純白,dark mode 不反轉)—— 用於白字對比**不低於綠色**的飽和色底:`--primary` / `--info` / `--error` / `--success` 等,及 categorical blue / green / deep-orange / red / orange / turquoise / indigo / purple / magenta。
 - `--on-emphasis-dark = var(--black-a85)`(深字,dark mode 不反轉)—— 用於白字對比**低於綠色**的亮色底:`--warning`,及 categorical **yellow / amber / lime**。
 
-**實心底字色原則(2026-11-26 user 決定,取代 2026-06-04 的「白字 ≥ 3:1 + green 例外」)**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`。綠色是 user 接受的最低白字對比,是原則的**基準、不是例外**;淺色、深色兩個模式各自和綠色在同一模式的值比(淺 2.47 / 深 2.21),兩個都達才是白字。user 原話(2026-11-26,節錄;三段全文與逐色實測表在 `tokens/categorical-color.ts`「實心底字色原則」):「我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」「應該照你建議啊，而且超奇怪，2.47都過了，2.77憑什麼不過？？？」「橘色要一起改啊，2.47以上的都應該過吧？」。
-
-實測(白字,淺 / 深):orange 2.51 / 2.24、turquoise 3.23 / 2.77 → 白;amber 1.98 / 1.78、lime 1.73 / 1.57、yellow 1.49 / 1.42 → 深。深字桶的深字對比照舊 ≥ 3:1(2026-06-04 user「以最低為原則」,solid chip / avatar 的字視為大粗字)。**換桶**(primitives 改了亮度,讓某色相跨過門檻)= 畫面變化,要 user 確認;原則本身要改 = 產品決策。機械:`scripts/categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻、兩個方向都驗(該白卻深、該深卻白都紅),I6 擋元件自己寫死實心底的字色。2026-07-16 turquoise 曾被切成深字 —— 那次 user 核准的是深色 turquoise 的色相修正,切字色是 AI 連帶改動、沒有 user 原話;2026-11-26 改回白字。
+**實心底字色原則**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`;淺色、深色兩個模式各自比。standing decision 與原話 → 本檔「已定案(禁再問):類別色實心底的前景以綠色為基準」;原則全文、三段原話、12 色相逐色實測表、深字桶 ≥ 3:1(solid chip / avatar 的字視為大粗字)、換桶與改原則的權限、2026-06-04 起的沿革(含 2026-07-16 turquoise 字色) → `tokens/categorical-color.ts`「實心底字色原則」(owner)。機械:`scripts/categorical-color-invariants.mjs` I4 每次由 primitives 現算門檻、兩個方向都驗(該白卻深、該深卻白都紅),I6 擋元件自己寫死實心底的字色。
 
 **`--warning-foreground` 2026-06-04 移除(改名 + 不留 alias;user 要求以乾淨為主 —— 轉述,那段對話紀錄已不存在、登記簿查無原話)**:原 `--warning-foreground`(= black-a85)被 categorical yellow/amber 借用 = 誤名(它跟 warning 無關,本質是「亮底深字」通用概念)→ 統一改名 `--on-emphasis-dark`,**不保留 warning 專屬 token**(grep 確認無任何元件消費 `text-warning-foreground`)。warning solid surface 若需黃底深字,一律消費通用 `--on-emphasis-dark`(與其他亮色 hue 同),不再有 warning 專屬前景。
 
@@ -512,7 +508,7 @@ Badge 使用語義色的 text token（`--info-text`、`--error-text`），不直
 
 **step-7 vs semantic active 的區別**：兩者在 light mode 都指向 step-7，但 dark mode 行為不同。semantic active（如 `--primary-active`）在 dark mode 反轉為 step-5（壓暗模擬按壓感），而 primitive step-7 在 dark mode 仍維持高對比方向。簡言之：active 服務於互動回饋，step-7 服務於閱讀對比，兩者目的不同，dark mode 方向相反。
 
-**例外：step-6 滿版底色上的字不用 step-7,用 on-emphasis 配對**——白字對比不低於綠色用白字（`--on-emphasis`）,低於綠色（目前 yellow / amber / lime）用深字（`--on-emphasis-dark`,`black-a85`）;判準與實測見上「`--on-emphasis` / `--on-emphasis-dark` 配對」段的實心底字色原則（2026-11-26 user 決定）。此例外只在底色是 step-6 時觸發,step-1 subtle 底色上仍用 step-7。**2026-09-29 user 重新確認維持 step-7**(原話:「要我拍板的第一題就照舊規格」):淡底上 yellow / lime / amber / green / orange 的 step-7 文字對比實測 2.46–3.82(1×1 canvas 讀 token 值、WCAG 公式),已知未達 AA,維持現狀不改 token;a11y 基線(`infra/governance/baseline/a11y-baseline.json`)記為已知。
+**例外：step-6 滿版底色上的字不用 step-7,用 on-emphasis 配對**——白字對比不低於綠色用白字（`--on-emphasis`）,低於綠色（目前 yellow / amber / lime）用深字（`--on-emphasis-dark`,`black-a85`）;判準見上「`--on-emphasis` / `--on-emphasis-dark` 配對」段的實心底字色原則(2026-11-26 定案),逐色實測表在 `tokens/categorical-color.ts`「實心底字色原則」。此例外只在底色是 step-6 時觸發,step-1 subtle 底色上仍用 step-7。**2026-09-29 user 重新確認維持 step-7**(原話:「要我拍板的第一題就照舊規格」):淡底上 yellow / lime / amber / green / orange 的 step-7 文字對比實測 2.46–3.82(1×1 canvas 讀 token 值、WCAG 公式),已知未達 AA,維持現狀不改 token;a11y 基線(`infra/governance/baseline/a11y-baseline.json`)記為已知。
 
 ### Subtle 背景（淡色填充）
 
@@ -541,7 +537,7 @@ Light mode 的 step-1..4 是不透明色票(淺色的底只有白一種,事先�
 --color-{hue}-{n}: oklch(from var(--color-{hue}-6) l c h / calc(K / l));
 ```
 
-- **為什麼半透明**:深色有頁面 / 卡片 / 浮層 / 滑過中的格四種底,只有半透明能在每一種底上都保持「號碼越大離底越遠」;不透明的淡階放在頁面上比底亮、放在卡片上反而比底暗(2026-09-26 前 step-2..4 往純黑退 `l × 0.28 / 0.44 / 0.62`,12 色的 step-2 全比 step-1 暗、10 色比卡片底還暗 → 月曆事件深色滑過變近黑)。
+- **為什麼半透明**:深色有頁面 / 卡片 / 浮層 / 滑過中的格四種底,只有半透明能在每一種底上都保持「號碼越大離底越遠」;不透明的淡階放在頁面上比底亮、放在卡片上反而比底暗(2026-09-26 前的不透明寫法與後果 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 - **除以 l**:亮度越高的色相 alpha 越低,感知亮度自動統一;K 的比例 1 : 1.5 : 2 : 2.5 ≈ Radix Colors 3.0.0 深色 alpha **第 3–6 階**(a3 : a4 : a5 : a6,不是 a1–a4)的比例 —— red 45 : 68 : 86 : 104 = 1 : 1.51 : 1.91 : 2.31、blue 58 : 87 : 107 : 127、green 30 : 45 : 60 : 75、amber 34 : 50 : 65 : 81(sRGB 8-bit alpha,https://cdn.jsdelivr.net/npm/@radix-ui/colors@3.0.0/red-dark-alpha.css 等四檔);31 個色相的中位數 1 : 1.48 : 1.89 : 2.37(2026-09-27 依同一版發布檔算;Radix Colors 原始碼庫沒有 v3.0.0 tag,故引 npm 發布檔)。
 - **新色相門檻**:深色 base-6 的 `l`,掃描下最嚴的色相(紫一帶)約 0.52(2026-09-26 掃 11,880 組假想色相,低於此值紫藍、紅一帶在滑過中的格上會出現 step-4 > step-5);門檻隨色度 / 色相變(現行 `--color-red-6` 深色 l = 0.51 仍過),實際以 `scripts/categorical-color-invariants.mjs` I5「色階順序」為準,不拿單一數字當閘。
 - **step-5..10 不變**:step-5 是深色的按壓色(實心,`l × 0.82`),step-7..10 往白推(文字方向)。
@@ -654,7 +650,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 在 `primitives.css` 定義 base-6 值（只需指定 L、C、H），相對公式自動推導 1-10 階。如已存在則跳過。
 
 ```css
---color-turquoise-6: oklch(0.64 0.09 196);  /* light 真值(primitives.css:184);dark 另於 dark 區塊定義 */
+--color-turquoise-6: oklch(0.64 0.09 196);  /* light 真值(primitives.css 淺色區塊 `--color-turquoise-6`);dark 另於 dark 區塊定義 */
 /* 1-5 / 7-10 自動由公式推導 */
 ```
 
@@ -783,9 +779,8 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 **巢狀滑過(全 DS 唯一住所;各元件 spec 只寫「怎麼蓋」並指回這裡)**:可點的宿主(卡片、列、分頁)裡還有自己的按鈕時,指到按鈕上 —— 宿主保留自己的滑過色,**按鈕自己的滑過色疊在卡片的滑過色上,沿同一把灰階再往上一階**(淺色更深、深色更亮)。按鈕多半是透明底,它換上的 `--neutral-hover` 本身是半透明,自然疊在宿主那一層上;預期值(R14 §7.3 計算):宿主為「底」時淺 `#FAFAFA`→按鈕 `#F5F5F5`、深 `#262626`→`#2F2F2F`。依據:user 2026-09-25 在『滑到可點卡片內的按鈕上時』一題選『卡片保留、按鈕再亮一層 (Recommended)』(題目與選項都是 AI 寫的);同日原話「要點了會有反應的才加，並確保加上去之後不會有任何視覺奇怪的地方，且按鈕的互動樣式也是自然疊加上去吧？用再亮一層這樣的措辭是否不夠精準？」(待辦總帳 B12 記為已決)—— 所以規則寫「往上一階」,不寫「再亮」(淺色其實是變深)。套到側欄列、Tabs、DataTable 列與表頭是 AI 依此推導(各元件 spec 標明);與「懸停回饋 = 命中區」的關係見 `ds-canonical/references/hit-area-canonical.md`「巢狀時要逐個控件讀」段:最上面那一層(按鈕自己的)才是這一下會點到的目標。
 
-- 錨例 1(2026-09-25,Calendar 非當月格):靜止 `bg-muted`,滑過卻換成透明底的配對 `--neutral-hover` → 兩個主題都反向(淺 `#F5F5F5`→`#FAFAFA` 變淺、深 `#2F2F2F`→`#262626` 變暗)。修法(026d5788,user 選『可以，拿掉底色 (Recommended)』,選項由 AI 提供)= 格子改回透明,跟當月格同一對。
-- 錨例 2(2026-09-07,已按下的切換鈕):已按下的靜止底是 neutral-2,滑過值 `--neutral-selected-hover` 卻指到 neutral-1 —— 等於借了透明底 `--neutral-hover` 的值,按下與未按下在滑過時像素完全相同;改成 neutral-3(自己的下一階)才分得出來(下方階梯表)。
-- **能不能當可互動元素的靜止底**:`--secondary` 可以 —— 「Static Subtle Background」段表格 `bg-secondary` 列定義它「存在且微淡可辨 — 元素是正常狀態,但需要退後一級」;`--muted` 不可以 —— 同表 `bg-muted` 列定義它「靜態非互動 surface — 退化 / placeholder / locked 視覺」。(2026-09-25 拿掉原本的行號,本檔一改就漂)
+- 錨例(2026-09-25 Calendar 非當月格借透明底配對、2026-09-07 已按下切換鈕借 neutral-1)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
+- **能不能當可互動元素的靜止底**:`--secondary` 可以 —— 「Static Subtle Background」段表格 `bg-secondary` 列定義它「存在且微淡可辨 — 元素是正常狀態,但需要退後一級」;`--muted` 不可以 —— 同表 `bg-muted` 列定義它「靜態非互動 surface — 退化 / placeholder / locked 視覺」。
 - 疊層只用在「底」:彩色 / 色相色的底、元件自己的填色都換色,不疊(理由見本檔開頭「架構流派定位」)。底色本身換不掉的圖片 / 媒體,改元素自己的不透明度(例:Carousel 圓點,`carousel.spec.md`「視覺規格(photo overlay convention)」)。
 - 「底」用疊層是**刻意偏離** Atlassian:[atlassian.design/foundations/elevation](https://atlassian.design/foundations/elevation) 原文 "Elevations use surface color changes to communicate hovered and pressed states"(表面換成 `elevation.surface.hovered` 這類配對 token)。換色派的其他家也沒有「表面疊、其他換」的先例,只有 Material 3 全面疊層([state layers](https://m3.material.io/foundations/interaction/states/state-layers))。畫面效果有前例:Ant 表格列把「表面 + 一層」先算成實心值再換上去([table style](https://github.com/ant-design/ant-design/blob/master/components/table/style/index.ts),`colorFillAlterSolid`)、Adobe Spectrum 2 表格列同理([TableView.tsx](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-spectrum/s2/src/TableView.tsx),`colorMix`)。
 - 填色需要的配對還不存在 → 依命名 `--{底}-hover` / `--{底}-active` 新增,值取同一條色階的下一階(2026-09-25 依此新增 `--secondary-hover` / `--secondary-active`);同值不同名照樣分開建(下方「禁止事項」;例 `--secondary-active` 與 `--border` 同為 neutral-5)。按壓怎麼走由各家族自己定(飽和色見「互動狀態推導」;中性見下方階梯表)。
@@ -821,13 +816,13 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 用於持續 toggle on / 選中 element 的互動回饋。**三件（疊加行為 owner = `item-anatomy.spec.md`「選中 × 互動疊加」格)**:
 
-> **2026-09-07 從四件變三件**:`-focus` 退役。原本它表示「鍵盤焦點停在選中列 → 底色深一階」,user 拍板改為**畫框**。同時修正一件先前的錯誤宣稱 —— 舊文寫「四件成套」,但實際上 `-focus` 與 `-active` 都是 neutral-3、`-hover` 與 `--neutral-hover` 都是 neutral-1,**四個名字只有三個相異值**,選中×焦點與選中×按壓在畫面上根本分不出來。退役後名字與值一一對應,宣稱與真實一致。
+> **2026-09-07 從四件變三件**:`-focus` 退役(見下表該列);退役後名字與值一一對應。當時一併更正的「四件成套」舊宣稱 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 
 | Utility | Token | 用途 |
 |---|---|---|
 | `bg-neutral-selected` | neutral-2 | 持續 selected rest；**選中列被滑鼠 hover 時亦釘住此值不變** |
-| `bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**;選中列滑過釘住,owner `item-anatomy.spec.md`「選中 × 互動疊加」）。**2026-09-07 由 neutral-1 改為 neutral-3(變淺 → 變深)**:neutral-1 正好等於 `--neutral-hover` —— 實測兩主題皆同(淺 2%、深 4%),加上 `variant='text'` 兩態文字色都是 foreground,結果**切換鈕按下與未按下在懸停時像素完全相同**,「這顆開著沒」的訊號在 hover 當下消失。值是 AI 於 2026-09-07 改的(當時 user 是問句);2026-09-25 user 選『甲：保留，維持 2→3→4 (Recommended)』(選項由 AI 提供)。舊文說原值在表達另一家 DS 的「hover 預告釋放」,查無一手依據,撤回(2026-11-21 起不再列名,原名見 git 歷史);舊文「與 Carbon / Atlassian 一致」只對一半,改為:同方向(選中後滑過更強調)的一手前例有 Atlassian 選中鈕 `color.background.selected` → `.hovered` → `.pressed`([all-tokens](https://atlassian.design/components/tokens/all-tokens))與 Carbon 表格選中列 `layer-selected` → `layer-selected-hover`([@carbon/styles 1.116.0 `css/styles.css`](https://cdn.jsdelivr.net/npm/@carbon/styles@1.116.0/css/styles.css) `.cds--data-table--selected:hover`);Carbon 選中的圖示鈕則是滑過不變(同檔 `.cds--btn--icon-only.cds--btn--selected`) |
+| `bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**;選中列滑過釘住,owner `item-anatomy.spec.md`「選中 × 互動疊加」）。**2026-09-07 由 neutral-1 改為 neutral-3(變淺 → 變深)**:neutral-1 正好等於 `--neutral-hover` —— 實測兩主題皆同(淺 2%、深 4%),加上 `variant='text'` 兩態文字色都是 foreground,結果**切換鈕按下與未按下在懸停時像素完全相同**,「這顆開著沒」的訊號在 hover 當下消失。值是 AI 於 2026-09-07 改的(當時 user 是問句);2026-09-25 user 選『甲：保留，維持 2→3→4 (Recommended)』(選項由 AI 提供)。撤回的兩則舊文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段;同方向(選中後滑過更強調)的一手前例有 Atlassian 選中鈕 `color.background.selected` → `.hovered` → `.pressed`([all-tokens](https://atlassian.design/components/tokens/all-tokens))與 Carbon 表格選中列 `layer-selected` → `layer-selected-hover`([@carbon/styles 1.116.0 `css/styles.css`](https://cdn.jsdelivr.net/npm/@carbon/styles@1.116.0/css/styles.css) `.cds--data-table--selected:hover`);Carbon 選中的圖示鈕則是滑過不變(同檔 `.cds--btn--icon-only.cds--btn--selected`) |
 | ~~`bg-neutral-selected-focus`~~ | — | **2026-09-07 退役**。原用途是「鍵盤焦點停在選中列 → 底色深一階」；user 拍板改為**畫框**（`focus-ring-inset`），底色通道不再承載第二個意義。owner = `patterns/element-anatomy/item-anatomy.spec.md`「選中 × 互動疊加」格 |
 | `bg-neutral-selected-active` | neutral-4 | selected 上 `:active` 深一階 click 回饋（**按壓專屬，禁借給 hover／反白**——2026-07-05 D4 曾借用，2026-08-11 糾正）。2026-09-07 由 neutral-3 上調:`-hover` 佔走 neutral-3 後不上調就會變成 hover 與按壓同值 |
 
@@ -852,13 +847,13 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 ## Static Subtle Background — `bg-muted` vs `bg-secondary` 使用原則(SSOT)
 
-> **2026-05-20 v3 consolidation**(user 要求全盤查 spec 是否曾寫過具體的舉一反三、是否有矛盾 —— 轉述;那段對話紀錄已不存在、登記簿查無原話):原本重複 3 處的場景列表 + 「status indicator drift」已移除,本段為**單一 SSOT**。
+> 本段為 muted / secondary 場景的**單一 SSOT**(2026-05-20 v3 consolidation 經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 兩者都是靜態中性背景,但傳達的**元素狀態**不同。**核心問句**:「這個元素是『還沒準備好 / 不可操作 / placeholder』嗎?」
 
 | Token | 答 | 語意 | 典型場景(real consumer grep verified 2026-05-20) |
 |---|---|---|---|
-| `bg-muted`(neutral-2) | **是** | **靜態非互動 surface** — 退化 / placeholder / locked 視覺 | Skeleton(`components/Skeleton/skeleton.tsx#Skeleton`)/ DataTable 表頭面板(`components/DataTable/data-table.tsx#HEADER_PANEL`)與虛擬捲動骨架列的 bar(`components/DataTable/data-table.tsx#unmountedSkeletonStyle`,`var(--muted)`)/ Alert neutral(`components/Alert/alert.tsx#SUBTLE_CONTAINER`)/ DataTable filter-panel inner group container(`components/DataTable/data-table-filter-group.tsx#GroupBlock`,2026-07-14 拆檔自 filter-panel)/ Coachmark 媒體區佔位(`components/Coachmark/coachmark.tsx#Coachmark`)/ ProfileCard 狀態列(`components/ProfileCard/profile-card.tsx#ProfileCard`)/ FileViewer 縮圖的佔位層(`components/FileViewer/file-viewer.tsx#Filmstrip`;沒有預覽圖時的檔案圖示 + 副檔名那一層 —— 縮圖鈕可點,底色不掛在鈕上,待辦總帳 A9③ 2026-09-29 已改)/ Steps 線性流程裡還沒解鎖那一步的圓(`components/Steps/steps.tsx#MdLgIndicator`,`var(--muted)`)/ Avatar 中性淡色底(`components/Avatar/avatar.tsx#COLOR_MAP`,`var(--muted)`)/ scrollbar track(`tokens/color/semantic.css#--scrollbar-track`)/ anatomy `<th>`(`stories-helpers/anatomy/anatomy-utils.tsx#Th`)/ Notice 示範的淡色容器 neutral 那一格(`stories-helpers/data/notice-containers.ts#SUBTLE_CONTAINER`,2026-10-27 由 Notice 兩個 story 檔的抄本收成一份)。**這一格與下一格是消費者登記簿**:以 `檔案#頂層宣告`(元件 / 函式 / 常數名;CSS 用變數名)登記,不用行號 —— 2026-10-21 前用行號,12 筆有 7 筆過期、還漏了 Steps 與 Avatar 兩處(r1b OTH-02);閘 `scripts/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅。2026-09-27 重掃(`rg bg-muted` 非 story tsx + css,補 5 個漏列):舊清單的「tab 容器 / code block」目前沒有真實消費者,已移除 |
+| `bg-muted`(neutral-2) | **是** | **靜態非互動 surface** — 退化 / placeholder / locked 視覺 | Skeleton(`components/Skeleton/skeleton.tsx#Skeleton`)/ DataTable 表頭面板(`components/DataTable/data-table.tsx#HEADER_PANEL`)與虛擬捲動骨架列的 bar(`components/DataTable/data-table.tsx#unmountedSkeletonStyle`,`var(--muted)`)/ Alert neutral(`components/Alert/alert.tsx#SUBTLE_CONTAINER`)/ DataTable filter-panel inner group container(`components/DataTable/data-table-filter-group.tsx#GroupBlock`,2026-07-14 拆檔自 filter-panel)/ Coachmark 媒體區佔位(`components/Coachmark/coachmark.tsx#Coachmark`)/ ProfileCard 狀態列(`components/ProfileCard/profile-card.tsx#ProfileCard`)/ FileViewer 縮圖的佔位層(`components/FileViewer/file-viewer.tsx#Filmstrip`;沒有預覽圖時的檔案圖示 + 副檔名那一層 —— 縮圖鈕可點,底色不掛在鈕上,待辦總帳 A9③ 2026-09-29 已改)/ Steps 線性流程裡還沒解鎖那一步的圓(`components/Steps/steps.tsx#MdLgIndicator`,`var(--muted)`)/ Avatar 中性淡色底(`components/Avatar/avatar.tsx#COLOR_MAP`,`var(--muted)`)/ scrollbar track(`tokens/color/semantic.css#--scrollbar-track`)/ anatomy `<th>`(`stories-helpers/anatomy/anatomy-utils.tsx#Th`)/ Notice 示範的淡色容器 neutral 那一格(`stories-helpers/data/notice-containers.ts#SUBTLE_CONTAINER`,2026-10-27 由 Notice 兩個 story 檔的抄本收成一份)。**這一格與下一格是消費者登記簿**:以 `檔案#頂層宣告`(元件 / 函式 / 常數名;CSS 用變數名)登記,不用行號(改制前的過期經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);閘 `scripts/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅 |
 | `bg-secondary`(neutral-3) | **否,只是視覺退後一級** | **存在且微淡可辨** — 元素是正常狀態,但需要退後一級 | Tag neutral(`components/Tag/tag.tsx#tagVariants`)/ OverflowIndicator「+N」圓(`components/OverflowIndicator/overflow-indicator.tsx#OverflowIndicator`;可 Tab 聚焦、滑過開名單 = 可互動元素,2026-09-26 由 muted 改)與標籤形(`components/OverflowIndicator/overflow-indicator.tsx#triggerClassName`,借 `tagVariants` 的中性底,同樣可 Tab 聚焦、滑過開名單)/ Slider rest track(`components/Slider/slider.tsx#Slider`)/ FileItem compact 靜態小膠囊(`components/FileItem/file-item.tsx#FileItem`;有 `onClick` 時滑過換 `--secondary-hover`,B12)/ AgentPanel 訊息氣泡(`components/AgentPanel/agent-panel.tsx#AgentMessage`)與決策卡選項卡(`components/AgentPanel/agent-panel.tsx#AgentDecisionCard`,可點;滑過底色 2026-09-26 user 質疑後拿掉,待辦總帳 R21 研究中)/ Badge low(`components/Badge/badge.tsx#badgeVariants`)/ CircularProgress track(`components/CircularProgress/circular-progress.tsx#CircularProgress`,`stroke="var(--secondary)"`)/ Steps 非線性流程的圓(`components/Steps/steps.tsx#MdLgIndicator`,`var(--secondary)`)/ ProgressBar track(`components/ProgressBar/progress-bar.tsx#ProgressBar`)/ Calendar neutral 事件的長條(`tokens/categorical-color.ts#CAT_EVENT_NEUTRAL`;可點時滑過換 `--secondary-hover`,唯讀不帶滑過)。**站在這個底上而且可點的(小膠囊、選項卡、+N、Calendar neutral 長條)滑過時換自己的配對 `--secondary-hover`,不借透明底的 `--neutral-hover`**(「Hover 換色配對總則」;2026-09-27 依待辦總帳 N12 補齊可點的使用者)|
 
 **判斷法**:「這個元素是『還沒準備好 / 不可操作』嗎?」
@@ -867,7 +862,7 @@ Dark mode 覆寫：hover/active 方向反轉（hover → step-7，active → ste
 
 **為什麼不能反過來**:Skeleton 用 `bg-secondary` 會太深,搶走真正內容出現時的視覺落差;Tag neutral 用 `bg-muted` 會太淡,小面積元素辨識度不足。深淺差一階(neutral-2 vs neutral-3)在小元素上的感知差異比大面積更明顯。
 
-**跟 `bg-neutral-hover` / `bg-neutral-active` 的區別 —— 常駐色 vs 狀態色**(2026-09-27 改寫;原句「即使沒有互動,它永遠是這個顏色」在 2026-09-25「Hover 換色配對總則」立了 `--secondary-hover` 之後已不準):muted / secondary 是**常駐色** —— 元素靜止時的結構層級,沒有互動也是這個顏色;`bg-neutral-hover` / `bg-neutral-active` 是**狀態色** —— 只在指標停上、按住的那一刻出現,放開就消失,而且只給**靜止底是透明**的元素用。兩者的關係:站在常駐色 `bg-secondary` 上的可互動元素(可點的小膠囊、+N、選項卡)滑過時**換成自己的配對** `--secondary-hover` / `--secondary-active`,不借透明底的 `--neutral-hover`(「Hover 換色配對總則」);`bg-muted` 不能當可互動元素的靜止底(上方「能不能當可互動元素的靜止底」條),所以它沒有、也不該有滑過配對。
+**跟 `bg-neutral-hover` / `bg-neutral-active` 的區別 —— 常駐色 vs 狀態色**(2026-09-27 改寫前的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段):muted / secondary 是**常駐色** —— 元素靜止時的結構層級,沒有互動也是這個顏色;`bg-neutral-hover` / `bg-neutral-active` 是**狀態色** —— 只在指標停上、按住的那一刻出現,放開就消失,而且只給**靜止底是透明**的元素用。兩者的關係:站在常駐色 `bg-secondary` 上的可互動元素(可點的小膠囊、+N、選項卡)滑過時**換成自己的配對** `--secondary-hover` / `--secondary-active`,不借透明底的 `--neutral-hover`(「Hover 換色配對總則」);`bg-muted` 不能當可互動元素的靜止底(上方「能不能當可互動元素的靜止底」條),所以它沒有、也不該有滑過配對。
 
 **邊界 — component disabled bg 不走 muted**:Button / Input / Checkbox 等元件 disabled state 走 `--bg-disabled` semantic,不是 `--muted`(同值 neutral-2 但不同 owner — `--bg-disabled` 是 component-state token,`--muted` 是 surface-non-interactive token,per「為什麼同值仍分兩個 token」段 rule)。**Readonly state 同理但用自己的 token `--bg-readonly`**(2026-06-10):readonly ≠ disabled(可聚焦/選取/提交,僅不可改值,per Carbon「navigable but not operable」),不借 `--bg-disabled` 名;也不走 `--muted`(readonly 是互動元件 state,非 Skeleton 類靜態 surface)。三者同值 neutral-2、owner 獨立,可分離演進([來源](https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/patterns/read-only-states-pattern/index.mdx?plain=1#L322-L325))。
 

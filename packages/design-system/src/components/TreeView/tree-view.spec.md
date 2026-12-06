@@ -93,7 +93,7 @@ TreeView 本身負責四件事:
 
 Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover 時 `fg-secondary`,只前進一階)/ 位置在 indent 之後 icon 之前 / 點擊只 toggle expand 不觸發 selection / `rotate-90`,旋轉時長與曲線跟子項同一份(見「動畫」)。
 
-**消費共用行內小按鈕**(2026-09-26,待辦總帳 L5:user 問箭頭是不是該改成行內小按鈕):箭頭本身就是 `ItemInlineActionButton`(`../../patterns/element-anatomy/item-anatomy.tsx`),尺寸照 `../../patterns/element-anatomy/inline-action.spec.md`「尺寸對照」TreeItem 列 —— 圖示與排版佔位 16(lg 20)、**滑過底色 18(lg 22)= 點得到的範圍**(`../../../ds-canonical/references/hit-area-canonical.md`)、按下多一階 `neutral-active`。與 DataTable 巢狀列的展開箭頭同一顆(`../DataTable/data-table.tsx` nestedPrefix)。縮排不變:箭頭仍住 `ItemPrefix` 鎖寬的槽,多出的 1px 靠溢出不吃版位。2026-09-26 之前這裡手刻一顆 16×16 的按鈕,滑過底色與點擊範圍都只有 16、也沒有按下態。箭頭 `tabIndex=-1`(不佔 Tab 停靠點;展開 / 收合的鍵盤在列上:`→` / `←`),**但保留名字與角色、不 `aria-hidden`**(2026-09-29 更正,待辦總帳 N46):`aria-label` 展開 / 收合 + `aria-expanded`,語音控制使用者喊「展開」才按得到、讀屏在列裡也叫得到它;與 DataTable 巢狀列的展開箭頭同一種寫法(`../DataTable/data-table.tsx` nestedPrefix)。2026-09-29 前寫 `aria-hidden`,一顆能聚焦(`tabIndex=-1` 仍可被程式與滑鼠聚焦)的按鈕對讀屏隱藏是 axe `aria-hidden-focus` 那一族。
+**消費共用行內小按鈕**(2026-09-26,待辦總帳 L5:user 問箭頭是不是該改成行內小按鈕):箭頭本身就是 `ItemInlineActionButton`(`../../patterns/element-anatomy/item-anatomy.tsx`),尺寸照 `../../patterns/element-anatomy/inline-action.spec.md`「尺寸對照」TreeItem 列 —— 圖示與排版佔位 16(lg 20)、**滑過底色 18(lg 22)= 點得到的範圍**(`../../../ds-canonical/references/hit-area-canonical.md`)、按下多一階 `neutral-active`。與 DataTable 巢狀列的展開箭頭同一顆(`../DataTable/data-table.tsx` nestedPrefix)。縮排不變:箭頭仍住 `ItemPrefix` 鎖寬的槽,多出的 1px 靠溢出不吃版位。箭頭 `tabIndex=-1`(不佔 Tab 停靠點;展開 / 收合的鍵盤在列上:`→` / `←`),**但保留名字與角色、不 `aria-hidden`**(2026-09-29 更正,待辦總帳 N46):`aria-label` 展開 / 收合 + `aria-expanded`,語音控制使用者喊「展開」才按得到、讀屏在列裡也叫得到它;與 DataTable 巢狀列的展開箭頭同一種寫法(`../DataTable/data-table.tsx` nestedPrefix)。不 `aria-hidden` 的理由:能聚焦(`tabIndex=-1` 仍可被程式與滑鼠聚焦)的按鈕對讀屏隱藏是 axe `aria-hidden-focus` 那一族(手刻按鈕與 `aria-hidden` 兩段修前 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### 佔位規則(chevron + icon)
 
@@ -120,9 +120,9 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 
 **行為**:點整行(label / icon / 空白)→ select(預設所有 node 可選;`selectable={false}` 的列除外,見「步驟導覽樹」);點 chevron → toggle expand,不 select;鍵盤 `→`(收合 expandable)→ expand;`←`(展開 expandable)→ collapse;`←`(leaf / 收合 node)→ 焦點到 parent。(點列上的按鈕目前**也會**選取該列 —— 既有行為,本次未改,焦點則留在按鈕上;2026-10-07 起不再觸發 `expandOnSelect` 的展開 / 開合。)
 
-**預設 label 不 expand**——chevron 是展開唯一控件。理由:select / expand 語意獨立(sidebar「Documents」點 label 進頁面,點 chevron 才展開子列表)。Consumer `expandOnSelect` prop 讓點整行時**會改變選取就選取並只展開(永不收合),不會改變選取才開合**(步驟導覽樹用 `stepNavigation` 打開,它包含這一條;完整規則見「步驟導覽樹」)——**連帶的展開與開合僅限指標點擊列的文字(`handleRowClick`)**;鍵盤 `Enter` / `Space` 只做「選取」(步驟導覽樹的沒有自己頁面的大步驟另見該段),原地展開 / 收合一律走 `→` / `←`。W3C 樹的 `Enter`:「activates a node, i.e., performs its default action. For parent nodes, one possible default action is to open or close the node. In single-select trees where selection does not follow focus (see note below), the default action is typically to select the focused node.」([treeview-pattern.html#L112-L114](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/treeview/treeview-pattern.html#L112-L114);2026-10-07 前這裡引的是樹狀表格 `#L60-L80`,那一句的前提是「If cell-only focus is enabled」,本元件是列拿焦點,不適用,改引此句)。2026-10-07 前程式在 `expandOnSelect` 下一律開合(`toggleExpand`),從別處點已展開的大步驟會選它又把它收起 —— 與本段「select + expand」不符,已修(待辦總帳 T5)。
+**預設 label 不 expand**——chevron 是展開唯一控件。理由:select / expand 語意獨立(sidebar「Documents」點 label 進頁面,點 chevron 才展開子列表)。Consumer `expandOnSelect` prop 讓點整行時**會改變選取就選取並只展開(永不收合),不會改變選取才開合**(步驟導覽樹用 `stepNavigation` 打開,它包含這一條;完整規則見「步驟導覽樹」)——**連帶的展開與開合僅限指標點擊列的文字(`handleRowClick`)**;鍵盤 `Enter` / `Space` 只做「選取」(步驟導覽樹的沒有自己頁面的大步驟另見該段),原地展開 / 收合一律走 `→` / `←`。W3C 樹的 `Enter`:「activates a node, i.e., performs its default action. For parent nodes, one possible default action is to open or close the node. In single-select trees where selection does not follow focus (see note below), the default action is typically to select the focused node.」([treeview-pattern.html#L112-L114](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/treeview/treeview-pattern.html#L112-L114);不引樹狀表格那一句:它的前提是「If cell-only focus is enabled」,本元件是列拿焦點)。引文與程式的 2026-10-07 修前 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
-**動畫**:children 用 Radix `Collapsible` height animation(0 → auto),消費共用的 `disclosureMotion`(`tokens/motion/disclosure-motion.ts`:`--motion-duration-disclosure` 200ms、收起後保持高度 0 直到卸載、減少動態不播;owner = `tokens/motion/motion.spec.md`「開合動畫:何時播、怎麼收尾」);chevron 圖示(2026-09-26 起掛在 `ItemInlineActionButton` 的 `iconClassName`)`rotate-0 → rotate-90`,旋轉消費 `disclosureIndicatorMotion`(`tokens/motion/disclosure-motion.ts`)—— 與子項高度動畫同一個 `--motion-duration-disclosure` 200ms、同一個 `ease-out`,兩者一起開始、一起停;減少動態下直接換角度不轉(2026-10-13 起;原本 150ms、Tailwind 預設曲線,owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`)。展開 / 收合是狀態切換的動畫,不是滑過回饋,保留(2026-09-10:原本是 `transition-all`,連 hover 底色一起過渡;hover 底色改成瞬間後只留旋轉,owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。
+**動畫**:children 用 Radix `Collapsible` height animation(0 → auto),消費共用的 `disclosureMotion`(`tokens/motion/disclosure-motion.ts`:`--motion-duration-disclosure` 200ms、收起後保持高度 0 直到卸載、減少動態不播;owner = `tokens/motion/motion.spec.md`「開合動畫:何時播、怎麼收尾」);chevron 圖示(2026-09-26 起掛在 `ItemInlineActionButton` 的 `iconClassName`)`rotate-0 → rotate-90`,旋轉消費 `disclosureIndicatorMotion`(`tokens/motion/disclosure-motion.ts`)—— 與子項高度動畫同一個 `--motion-duration-disclosure` 200ms、同一個 `ease-out`,兩者一起開始、一起停;減少動態下直接換角度不轉(owner = `tokens/motion/motion.spec.md「展開箭頭跟它打開的東西同步」`)。展開 / 收合是狀態切換的動畫,不是滑過回饋,保留;只旋轉、不連 hover 底色一起過渡(owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」;2026-09-10 / 10-13 兩次改前的寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ---
 
@@ -130,7 +130,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 
 ### 單選(預設,nav tree / stepper)
 
-- 焦點跟選取分離:`focus` 是鍵盤游標停在哪一列,`selected`(灰底)是「你在哪」—— user 2026-10-01T01:56:25Z 原話(該則其中一段,接在引用 AI 那句之後):「灰底代表你在哪裡，狀態代表目前步驟狀態，這個巢狀步驟的元件用途通常是作為左側菜單來被使用，點擊左側菜單選項右側body就會有對應內容」(待辦總帳 T1b (4);2026-10-07 前這句寫「`selected` 是『使用者選了哪個』」)。步驟導覽樹裡灰底還可能由收起的大步驟代顯,見「步驟結果 → 灰底」
+- 焦點跟選取分離:`focus` 是鍵盤游標停在哪一列,`selected`(灰底)是「你在哪」—— user 2026-10-01T01:56:25Z 原話(該則其中一段,接在引用 AI 那句之後):「灰底代表你在哪裡，狀態代表目前步驟狀態，這個巢狀步驟的元件用途通常是作為左側菜單來被使用，點擊左側菜單選項右側body就會有對應內容」(待辦總帳 T1b (4);本句舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。步驟導覽樹裡灰底還可能由收起的大步驟代顯,見「步驟結果 → 灰底」
 - 一次只有一個 selected node
 - `aria-selected="true"` 在 selected node 上
 - 視覺:selected node 用 `neutral-selected` state(跟 MenuItem 單選一致;完整 token 見 anatomy `ColorMatrix`)
@@ -141,7 +141,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
   - **Auto-render `<Checkbox>`**:`selectionMode="multiple"` 時 TreeItem 內建 render checkbox(reflect `selectedIds`),consumer **無需手動傳** `checkbox` prop
   - **Row 不套 `bg-neutral-selected`**(該 token 保留給 single mode 補無 checkbox 的視覺信號)
   - **Text 也不變 `text-foreground`**(已有 checkbox 強信號,text 變色會雙重 noise)→ 維持 `text-fg-secondary` muted
-  - 對齊 cite:`menu-item.tsx:214-215`(MenuItem selected → bg only)+ `select-menu.tsx` option render `checkbox={multiple}` / `selected={!multiple && …}`(SelectMenu multi → checkbox only)
+  - 對齊 cite:`menu-item.tsx` `MenuItem` 的 `selected && 'bg-neutral-selected'`(MenuItem selected → bg only)+ `select-menu.tsx` option render `checkbox={multiple}` / `selected={!multiple && …}`(SelectMenu multi → checkbox only)
 - API:`selectionMode="multiple"` 自動 render checkbox;consumer 傳 `checkbox={<Checkbox/>}` 可 override(parent-child cascade 等 advanced 場景)
 - 多選互動:點擊逐項 toggle(`handleRowClick` → `select(id)`;**不支援** `Shift+Click` 範圍選取 / `Ctrl/Cmd+Click` 修飾鍵切換——`handleRowClick` 不讀 `shiftKey/metaKey/ctrlKey`)/ `aria-multiselectable="true"` 在 TreeView 上
 
@@ -152,9 +152,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 | `single` | `text-fg-secondary`(muted)| `text-foreground` ✅ | `bg-neutral-selected` ✅ | N/A |
 | `multiple` | `text-fg-secondary`(muted)| 不變(維持 muted)| 不變 | auto `<Checkbox checked={isSelected} />` ✅ |
 
-設計理由:single 沒 checkbox → text+bg 雙信號補;multi 有 checkbox 強信號 → text+bg 不再變化避 noise。
-
-歷史錨例(2026-05-26):本 session 多次 revert + 對齊。User 明確「multi 已有 checkbox,text 不該再變色」→ 鎖 multi mode `text-foreground` apply 改 `selectionMode === 'single'` only。對齊 SelectMenu pattern,無偏移。
+設計理由:single 沒 checkbox → text+bg 雙信號補;multi 有 checkbox 強信號 → text+bg 不再變化避 noise(2026-05-26 鎖定經過與原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### 無選取(純展開/收合)
 
@@ -192,7 +190,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 | 子步驟(沒有子步驟的列)| 選它;已是目前那一步 → 不動 | 既有 |
 
 - 點**展開箭頭**:照舊每點一下開合一次、不選取(見「Chevron 的特殊性」),不受下面的連點保護管。
-- 點**列上的按鈕**:只做按鈕自己的事,不開合、不跳步(2026-10-07 前 `expandOnSelect` 連點按鈕也會開合);能選的列照既有「點到按鈕也會選取該列」。
+- 點**列上的按鈕**:只做按鈕自己的事,不開合、不跳步(修前 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);能選的列照既有「點到按鈕也會選取該列」。
 - 世界級的同一套:有自己頁面的分類「When already on the category's page, we collapse it」、從別處點過去「we always expand」—— Docusaurus([Category/index.tsx#L241-L262](https://github.com/facebook/docusaurus/blob/021ee05058b2df769306dd717246bd5967f4845a/packages/docusaurus-theme-classic/src/theme/DocSidebarItem/Category/index.tsx#L241-L262));VS Code 左側活動列:面板沒開 → 點了打開,已開著 → 點了收起側欄([paneCompositeBar.ts#L813-L826](https://github.com/microsoft/vscode/blob/3dabe9b5512f025eb64934ce456f4867ec6a11c9/src/vs/workbench/browser/parts/paneCompositeBar.ts#L813-L826))。沒有自己頁面的大步驟「去第一個子步驟」(A2)是 user 的決定,不是照抄某一家:UI5 的同類父項點了只開合([#L134](https://github.com/UI5/webcomponents/blob/57be0294dd4b7aada63dd4b57ef95b852bdfcbff/packages/fiori/src/SideNavigationSelectableItemBase.ts#L134))。
 
 ### 連點保護(D 才需要)
@@ -222,9 +220,9 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 
 到第一個子步驟(A2)時焦點跟到那一列 —— 讀屏念得出被帶到哪一步(待辦總帳 T1b (3);AI 推導)。那一列可能是這一下才展開出來的,元件等它掛上之後再放焦點。滑鼠點的不會畫鍵盤框(`:focus-visible` 由瀏覽器判斷)。
 
-- **連點時焦點與單擊相同**:同一列被擋下的那幾下,焦點回到這一串第一下留下的位置(從別處雙擊沒有自己頁面的大步驟 → 焦點在第一個子步驟,不是大步驟)。第二下的按下會讓瀏覽器把焦點先交給被點的那一列,元件再還回去 —— 雙擊的結果與單擊一模一樣,焦點也是(微軟指引「interpret a "double click" as one single click」,出處見「連點保護」;2026-10-07 複審查到雙擊後焦點停在大步驟、與單擊不同,已修)。
+- **連點時焦點與單擊相同**:同一列被擋下的那幾下,焦點回到這一串第一下留下的位置(從別處雙擊沒有自己頁面的大步驟 → 焦點在第一個子步驟,不是大步驟)。第二下的按下會讓瀏覽器把焦點先交給被點的那一列,元件再還回去 —— 雙擊的結果與單擊一模一樣,焦點也是(微軟指引「interpret a "double click" as one single click」,出處見「連點保護」)。
 - **頁面上的「下一步 / 上一步」換頁之後**(消費端頁面上的按鈕,不是樹自己的行為):焦點交給樹上「你在哪」那一列(`aria-current="step"`;收起時是代顯的大步驟)—— 按下去的那顆按鈕跟著原頁一起藏起來或卸載,焦點不能掉到 `<body>`(`ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 body」)。落點選樹上那一列,是因為它跟「在樹上按 Enter 換頁」時焦點停的位置相同,讀屏念得出現在到哪一步,下一個 Tab 就進到那一頁的第一欄(**AI 推導**,2026-10-21 r1b TV-02;頁標題不可操作、依 `focus-canonical.md`「問題一」不該當焦點站,所以不選它)。換頁也不該清掉頁上的東西:每一頁上一次送出的值與錯誤回來都還在,樹上的紅叉在頁上看得到理由(上方「步驟結果」判斷法;r1b TV-01)。範例 = `tree-view.stories.tsx`「步驟引導」。
-- **捲動框裡也看得到**:樹在可捲的框裡(長的側欄)時,被帶到的那一列若在這一下才展開的子樹裡,元件等展開動畫結束再把它捲進框內(動畫開始那一刻子樹高度還在 0 附近,那時捲完列仍在框外;2026-10-07 複審查到,已修)。只讀動畫、不改動畫;減少動態效果時沒有動畫,第一次捲動就是終點。這一條對所有樹都成立(鍵盤 `→` 展開後馬上 `↓` 也會遇到),不只步驟導覽樹。
+- **捲動框裡也看得到**:樹在可捲的框裡(長的側欄)時,被帶到的那一列若在這一下才展開的子樹裡,元件等展開動畫結束再把它捲進框內(動畫開始那一刻子樹高度還在 0 附近,那時捲完列仍在框外)。本條與「連點時焦點與單擊相同」條的 2026-10-07 修前 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。只讀動畫、不改動畫;減少動態效果時沒有動畫,第一次捲動就是終點。這一條對所有樹都成立(鍵盤 `→` 展開後馬上 `↓` 也會遇到),不只步驟導覽樹。
 
 ### 閘
 
@@ -337,7 +335,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon:`fg-muted`(指示色,hover
 | TreeItem 外層(node 容器) | 無角色 | — (只放內部用的 `data-tree-*`) |
 | TreeItem 的列 | `role="row"`(`tabIndex` 0 = 停靠點 / -1) | `aria-level`,`aria-expanded`(expandable 才有),`aria-selected`(`selectionMode≠none`;`selectable={false}` 的列不帶),`aria-disabled`,`aria-labelledby` → 自己的 label(列名只取 label,不併入按鈕名);步驟導覽樹另有 `aria-current="step"`(灰底那一列,含收起時代顯的大步驟)與 `aria-describedby` → 步驟結果的讀屏文字(見「步驟結果」)|
 | 主格 / 動作格 | `role="gridcell"` | 動作格裡每顆按鈕 `tabIndex=-1`、**必須有可讀名稱**(`inlineActions` 由 `label` 給 `aria-label`;`inlineActionsSlot` 缺名稱時 dev 模式 `console.warn`)。步驟結果住在主格最後(圖示 `aria-hidden` + sr-only 文字,列的 `aria-describedby` 指過去) |
-| TreeItem children 容器 | 無角色(2026-09-25 前是 `group`;樹狀表格的列之間不允許 `group`) | — |
+| TreeItem children 容器 | 無角色(樹狀表格的列之間不允許 `group`) | — |
 
 ---
 
@@ -361,7 +359,7 @@ TreeItem row 有 5 種狀態:default / hover / focused(鍵盤) / selected / disa
 | **全無 icon** | node 類型單一(全部是「頁面」或「步驟」),不需要類型區分 | 靠 indent + chevron 表達層級;深層考慮開 tree guide |
 | ❌ **混用** | — | icon 無自動佔位(見「佔位規則」),有 icon / 無 icon 的 node label 起始位置直接錯開 |
 
-步驟結果不是類型 icon,不放列首(放列尾,見「步驟結果」):只有部分列有結果,放列首就成了本表禁止的混用(2026-10-07 前本表「全 icon」列寫著 step status)。
+步驟結果不是類型 icon,不放列首(放列尾,見「步驟結果」):只有部分列有結果,放列首就成了本表禁止的混用。
 
 Chevron placeholder 只保證 chevron 欄對齊;icon 無自動佔位,混用時「有圖 / 無圖」的 label 起點與視覺節奏都不一致。如果確實有些 node 沒有合適的 icon,寧可全部不用 icon + 開 tree guide,也不要混用。
 
@@ -411,12 +409,12 @@ Sidebar 不會自動辨識任意 tree 容器；consumer 必須在承載 TreeView
 
 ## Hover-only Inline Actions
 
-TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]` 或 escape-hatch `inlineActionsSlot`，**非** `actions` prop）預設在 hover 該列**或鍵盤 focus-visible 該列**時出現(opacity 0→1)；`actionsReveal={false}` 則常駐不 hover-reveal。**為什麼**:(a) 視覺清潔(10+ node × 2-3 icon = 20-30 灰 icon 同屏噪音極大);(b) 操作只在要用的那一列出現,視線不被其他列的 icon 拉走;(c) 不影響操作(要操作自然會 hover)。
+TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]` 或 escape-hatch `inlineActionsSlot`，**非** `actions` prop）預設在 hover 該列**或鍵盤 focus-visible 該列**時出現；沒出現時寬 0、不佔位,字用滿整列,出現時字截斷讓位(2026-12-03 user,BL-221;`../../patterns/element-anatomy/item-anatomy.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)；`actionsReveal={false}` 則常駐不 hover-reveal。**為什麼**:(a) 視覺清潔(10+ node × 2-3 icon = 20-30 灰 icon 同屏噪音極大);(b) 操作只在要用的那一列出現,視線不被其他列的 icon 拉走;(c) 不影響操作(要操作自然會 hover)。
 
-**出現是瞬間的、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」;2026-09-26 前是 0.15 秒淡入)。出現規則只住 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」。
+**出現是瞬間的、不淡入**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到滑過才出現的按鈕,user:「確定這樣才是一致設計語言就做」)。出現規則只住 `ItemSuffix` 的 `hoverReveal`(`../../patterns/element-anatomy/item-anatomy.tsx`),SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」。
 
 **Uniform 規則**:同類型 node 的 hover action 必須完全一致,否則 discovery 失敗。
-- **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)
+- **⋯ (more menu)**:所有 node 統一有,menu 內容由 consumer 依 node type 動態(rename / delete / duplicate)。開了拖曳時 ⋯ 裡另有搬移項,沒有自己動作的列由 DS 補 ⋯(見「點得到的替代路徑」)
 - **1 個 shortcut**(如 ＋ add child):只支援的 type 有,但同 type 統一(所有 folder 都有 ＋)
 - **最多 2 個 hover action**(⋯ 必有 + 最多 1 shortcut),超過 → 全塞 ⋯ menu
 - **狀態 toggle**(visibility eye / lock):永遠可見(顯示當前 state 不是 action;hover 才看到失去意義),不放 `actions` slot
@@ -446,7 +444,7 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 
 ### 鍵盤重排(2026-07-14 v1)
 
-`draggable` 啟用後,鍵盤與指標同樣可重排(WCAG 2.1.1 keyboard parity——四鍵可組合出任何 pointer 可達的合法樹位置)。鍵位 `Cmd/Ctrl+Shift+方向鍵`(對齊 [Notion 移動 block 鍵位](https://www.notion.com/help/keyboard-shortcuts),WebFetch 驗證紀錄 `.claude/logs/treeview-keyboard-dnd-design.md#L25`;[Todoist](https://www.todoist.com/help/articles/use-keyboard-shortcuts-in-todoist-Wyovn2) 同「modifier+方向鍵直接移動」派),對焦點所在的那一列操作(只從列上發動;焦點在列上的按鈕時不重排),**每按一下立即 commit**——無 grab-mode、無預覽、無 cancel(反向鍵即 undo)。**不用** dnd-kit `KeyboardSensor`:它是「按下開始 → 方向鍵搬 → 再按放下」的抓取模式,預設用 `Enter` / `Space` 開始([dnd-kit sensors 文件](https://dndkit.com/api-documentation/sensors/keyboard)),而本元件這兩個鍵是「選取」、重排語意又是每按即 commit,故為容器 `handleKeyDown` 的自建分支。(舊理由「列不可聚焦,與虛擬焦點結構性不相容」在 2026-09-25 列改為真焦點後不再成立,已撤回。)
+`draggable` 啟用後,鍵盤與指標同樣可重排(WCAG 2.1.1 keyboard parity——四鍵可組合出任何 pointer 可達的合法樹位置)。鍵位 `Cmd/Ctrl+Shift+方向鍵`(對齊 [Notion 移動 block 鍵位](https://www.notion.com/help/keyboard-shortcuts),WebFetch 驗證紀錄 `.claude/logs/treeview-keyboard-dnd-design.md#L25`;[Todoist](https://www.todoist.com/help/articles/use-keyboard-shortcuts-in-todoist-Wyovn2) 同「modifier+方向鍵直接移動」派),對焦點所在的那一列操作(只從列上發動;焦點在列上的按鈕時不重排),**每按一下立即 commit**——無 grab-mode、無預覽、無 cancel(反向鍵即 undo)。**不用** dnd-kit `KeyboardSensor`:它是「按下開始 → 方向鍵搬 → 再按放下」的抓取模式,預設用 `Enter` / `Space` 開始([dnd-kit sensors 文件](https://dndkit.com/api-documentation/sensors/keyboard)),而本元件這兩個鍵是「選取」、重排語意又是每按即 commit,故為容器 `handleKeyDown` 的自建分支。
 
 | 按鍵 | 行為 | 發出事件 |
 |---|---|---|
@@ -458,9 +456,31 @@ Icon 尺寸跟 size tier(sm/md=16, lg=20);色 `fg-muted` → hover `fg-secondary
 - **契約同 pointer**:同一個 `onDragEnd` + `TreeDragEndEvent`,consumer API 零改動。**頻率差異**:pointer 一手勢一次、keyboard 每步一次——有伺服器持久化的 consumer 建議 optimistic update(不建議 debounce batch,會破壞每按即 commit 語意)。
 - **邊界 no-op**:已在最上方 / 最下方 / 最外層、無可移入的 folder → 不發事件,只 SR 播報原因。
 - **disabled**:disabled node 不可移動,也不可當 target 錨點——相鄰 sibling disabled 時錨到最近 enabled sibling 表達同一插槽(可達位置與 pointer 一致;pointer 的 `useDroppable` 同樣 disable disabled node)。
-- **視覺**:每按即 commit,節點真實移動即回饋——**不用** dropIndicator / DragOverlay(那是「預覽中」的視覺語言,用在已 commit 的操作上會說謊);保留 keyboard focus ring 跟隨 —— 移動後焦點還給被移動的那一列(React 搬動或重掛該列時瀏覽器會把焦點丟到 body,`tree-view.tsx` 在下一個影格把焦點放回去;2026-09-25 前靠 `aria-activedescendant` 自動跟上)+ 移動後 `scrollIntoView`。
+- **視覺**:每按即 commit,節點真實移動即回饋——**不用** dropIndicator / DragOverlay(那是「預覽中」的視覺語言,用在已 commit 的操作上會說謊);保留 keyboard focus ring 跟隨 —— 移動後焦點還給被移動的那一列(React 搬動或重掛該列時瀏覽器會把焦點丟到 body,`tree-view.tsx` 在下一個影格把焦點放回去)+ 移動後 `scrollIntoView`。
 - **互斥**:pointer 拖曳進行中忽略鍵盤重排;`draggable` 未啟用時整組鍵位 no-op(不落入導覽)。
-- **SR 播報**:TreeView 自有 sr-only `role="status"` polite live region(消費 `../Command/command.tsx` `CommandEmptyStatus` 先例 —— SelectMenu 原本那一份已收進 Command 根,2026-10-21 更正指標;單一節點覆寫式更新,快速連按只播最新)。文案 zh-TW 預設(「已將『X』移到『Y』之後,第 n 項,共 m 項」/「已將『X』移入『Y』」/「已在最上方」等),`reorderAnnouncements` prop per-key 覆寫,沒給的鍵看 I18nProvider `tree-view.<鍵>`(2026-12-01 起,BL-087),含 `instructions` sr-only 操作說明(tree 容器 `aria-describedby` 指向,僅 `draggable` 渲染)。那一列沒有任何字時不念 id、改念「項目」(研究 158 D2 甲「永不念 id」【AI 推導 2026-12-01】)。播報為 optimistic(事件發出即播,假設 consumer 依約 reorder);移入原本收合的 folder 時序數不可知,播報省略序數。
+- **SR 播報**:TreeView 自有 sr-only `role="status"` polite live region(消費 `../Command/command.tsx` `CommandEmptyStatus` 先例;單一節點覆寫式更新,快速連按只播最新)。文案 zh-TW 預設(「已將『X』移到『Y』之後,第 n 項,共 m 項」/「已移動項目『X』到『Y』底下,第 n 項,共 m 項」/「已在最上方」等)。**換了上層(移入、移出、指標拖進或拖出資料夾)一律念同一句** `../../lib/drag-announcements.ts` `movedToParent`「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」,與 DataTable 樹狀搬移同一句、不分指標或鍵盤(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」;修前移入念「已將『X』移入『Y』」、移出念「已將『X』移出到『Y』之後,第 n 層」、指標拖進資料夾念「已移動項目『X』到『Y』」;同類做法 dnd-kit 樹狀範例巢狀放下念「was dropped under {上層}」https://github.com/clauderic/dnd-kit/blob/master/stories/3%20-%20Examples/Tree/SortableTree.tsx),`reorderAnnouncements` prop per-key 覆寫,沒給的鍵看 I18nProvider `tree-view.<鍵>`(2026-12-01 起,BL-087),含 `instructions` sr-only 操作說明(tree 容器 `aria-describedby` 指向,僅 `draggable` 渲染)。那一列沒有任何字時不念 id、改念「項目」(研究 158 D2 甲「永不念 id」【AI 推導 2026-12-01】)。播報為 optimistic(事件發出即播,假設 consumer 依約 reorder);移入原本收合的 folder 時序數不可知,播報省略序數。
+
+### 點得到的替代路徑(列的 ⋯ 選單;2026-12-04,0.1.0-beta.160)
+
+**為什麼**:WCAG 2.2 2.5.7 要拖曳有單指標、不需拖曳的替代;鍵盤重排**不算**(Understanding 原文「achieving keyboard equivalence for a dragging operation does not automatically meet this success criterion」,https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html )。
+
+**長相**:開了 `draggable` 且有 `onDragEnd` 時,列的 ⋯ 選單有四個搬移項,**與上表鍵盤重排四個鍵是同一支判斷**(`tree-view.tsx` `planReorder`;選單項與按鍵共用,沒有第二份實作):
+
+| 選單項(`moveActions` 的值)| 等於 | 停用時的原因(= 鍵盤按同一個鍵時念的那一句,`reorderAnnouncements.blocked`) |
+|---|---|---|
+| 上移(`up`) | `Cmd/Ctrl+Shift+↑` | 已在最上方 |
+| 下移(`down`) | `Cmd/Ctrl+Shift+↓` | 已在最下方 |
+| 移入上一個資料夾(`inside`) | `Cmd/Ctrl+Shift+→` | 「無法移入:『X』不是資料夾」;上面沒有可用的項時「無法移入」 |
+| 移出到上一層(`out`) | `Cmd/Ctrl+Shift+←` | 已在最外層 |
+
+- 選了 = 發同一個 `onDragEnd`、播同一句;停用項照 `../DropdownMenu/dropdown-menu.spec.md` 的 `disabledReason`(方向鍵停得到、滑過出原因、讀屏念),一律帶原因。選單打開時判斷每一項(讀當下畫出來的樹),選定那一刻再判斷一次才搬。
+- **搬完焦點**回到被移動那一列的 ⋯(鍵盤重排則回到被移動的列 —— 各回到自己的觸發點)。同層搬 = 原本那顆(選單關閉照常還觸發鈕);移入 / 移出換了上層、列連同 ⋯ 重掛 → 還給搬過去之後那一列的 ⋯(`lib/overlay-focus-return.ts` `replaceRemovedOpener`)。依據 Atlassian 拖放無障礙準則「focus should move to the original trigger element whenever possible」、觸發鈕重掛時「If the element no longer exists after the operation, choose a new element using your best judgement」(https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/ )。
+- 選單畫在 body(portal),它的點擊與按下照元件樹冒到列上 —— 列只認 DOM 上落在列裡的那一下(`../../lib/pointer-press.ts` `pressLandedInDom`):點選單項不選列、不搶焦點,在選單項上按住拖動不拖起列(產品自己 ⋯ 裡的任何選單項同樣適用)。
+- **誰放 ⋯**:沒有自己動作(`inlineActions` / `inlineActionsSlot`)的列,DS 補一顆只放搬移項的 ⋯(觸發鈕同本元件範例「列上的動作」:`ItemInlineActionButton` `MoreVertical` + `overlayTrigger` + Tooltip,讀屏名「更多操作」,與 Calendar 工具列、DataTable 列操作的 ⋯ 同一個字;出現時機同上「Hover-only Inline Actions」;停用列不畫)。有自己 ⋯ 的列,產品在自己的 `DropdownMenuContent` 放 `<TreeItemMoveItems />`(它自己知道是哪一列)。宣告式 `inlineActions` 只放得了圖示鈕、放不了選單 —— 要搬移項就把 ⋯ 改走 `inlineActionsSlot`。與 DataTable 同一套(沒有列操作時 DS 補 ⋯、有就由產品放搬移項,`../DataTable/data-table.spec.md`「Row drag」)。
+- **Uniform**:同一棵樹全部列走同一種(都沒有自己的動作 → 全由 DS 補;都有自己的 ⋯ → 全由產品放),才符合上面「⋯ 所有 node 統一有」;只給部分列 `inlineActions` 本來就違反 Uniform,這時 DS 補的 ⋯ 只出現在沒給的那些列。
+- **消費端調整預設**(user 2026-12-04 原話:「可以，樹選乙但甲可列進暫緩的待辦且不強制消費端的選單一定要完美支援無障礙讓消費者可以調整預設的選項」):TreeView `moveActions` 決定放哪幾項、什麼順序(預設 `['up', 'down', 'inside', 'out']`;`[]` = 不放、DS 也不補 ⋯;只管選單,鍵盤重排與指標拖曳照舊);換成自己的選單項 = 自己的 ⋯ 裡放或不放 `TreeItemMoveItems`。**DS 不強制**:不以型別必填、執行期警告或閘要求消費端的選單含搬移項;拿掉了,這棵樹的點得到的替代路徑由產品自己負責。命名三重測試 → `../../../ds-canonical/references/props-naming.md`「拖曳的替代路徑:搬移項」。
+- **為什麼不是「Move → 對話框」**:Atlassian 的拖放設計準則對樹寫的是 ⋯ 裡放一個 Move、開對話框選位置(「However, for tree items, you add a `"move"` item to the more menu dropdown, and that `"move"` item should trigger a Modal.」,https://github.com/atlassian/pragmatic-drag-and-drop/blob/d5913ed39fcfddf52c3d6f5a7c61acd0900a9d82/packages/documentation/constellation/08-design-guidelines/index.mdx );Primer 的拖放無障礙準則也建議以對話框完成搬移(「Suggested ways include keyboard-specific dragging, click-and-drag, and dialogs to complete moving item(s).」,https://primer.style/accessibility/patterns/drag-and-drop )。四項 = 上一點 user 原話的「樹選乙」;「移到…」對話框是甲,原話「甲可列進暫緩的待辦」。理由:TreeView 只認得畫出來的列(收起的子樹不掛載,`tree-view.tsx` registry),對話框要列出整棵樹的上層候選得先新增資料 API;四項與鍵盤重排一一對應,現有資料就做得到。代價照實記:跨很多層搬要點很多下。
+- 閘 `scripts/tree-view-move-menu-invariant.mjs`(四項各自與鍵盤同一個鍵的結果比對、停用帶原因、DS 補的 ⋯ 只在沒有自己動作的列;`--selftest` 逐項弄壞必紅)。
 
 ---
 
@@ -503,11 +523,11 @@ TreeItem props slots(consumer 決定 node 視覺):
 | `label` | `ReactNode` | 主要文字(必填) |
 | `inlineActions` | `InlineActionConfig[]` | 右側 inline actions,詳見 `item-anatomy.spec.md` |
 | `actionsReveal` | `false \| "hover"` | 預設 `"hover"`,`false` 常駐 |
-| `indicator` | `ReactNode` | 取代 **icon** 位置(chevron 永存),consumer 自訂的前方記號。**步驟結果不走這裡**(2026-10-07 前這一列寫「Stepper 狀態視覺由此傳」,範例用它畫了三種前方狀態,已改為下面的 `status`)|
+| `indicator` | `ReactNode` | 取代 **icon** 位置(chevron 永存),consumer 自訂的前方記號。**步驟結果不走這裡**,用下面的 `status`(本列舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)|
 | `selectable` | `boolean`(預設 `true`)| `false` = 這一列不能被選。步驟導覽樹的**沒有自己頁面的大步驟**(見「步驟導覽樹」);只用在有子步驟的列 |
 | `status` | `'completed' \| 'error'` | 步驟導覽樹:這一列**自己那一頁**的結果;不給 = 還沒有結果(不畫)。只給有自己頁面的列(見「步驟結果」)。與 FileItem `status` 同一組字(`ds-canonical/references/props-naming.md`「lifecycle」那一族)|
 
-**情境消費範例**(Sidebar nav / File browser / Stepper)由 stories.tsx 承載,不在本 spec 重複貼 code。
+**情境消費範例**(Sidebar nav / File browser / Stepper)由 stories.tsx 承載,不在本 spec 重複貼 code。列的 ⋯ 搬移項(TreeView `moveActions`、`TreeItemMoveItems`)→「點得到的替代路徑」。
 
 **Drag preview 寬度**:`truncate max-w-[200px]` — 拖長檔名時防 preview 遮 drop target。200px 為 TreeView 專用 layout 常數(非跨元件 token);跟 Tag 的 max-w-40 相關但不同,tree label 通常比 tag 長需稍寬。
 
@@ -575,5 +595,6 @@ TreeView 真實展示需要**多層巢狀結構**才有意義(單節點無法體
 - `accordion.spec.md`
 - `combobox.spec.md`
 - `data-table.spec.md`
+- `item-anatomy.spec.md`
 - `sidebar.spec.md`
 - `steps.spec.md`

@@ -50,7 +50,7 @@ benchmark:
 ---
 
 
-> **Foundational SSOT rationale**(2026-04-25 approved;當時寫的「cap 800」只列在舊開場檔的例外清單,那份清單已不存在,`check_file_size_budget.sh` 的 case 表也從沒列過本檔 —— 行數上限以該表為準,本檔走一般 spec 那一檔):
+> **Foundational SSOT rationale**(2026-04-25 approved;行數上限與當年「cap 800」的來歷 → `ds-canonical/references/spec-rules.md`「Foundational SSOT rationale 與行數上限」):
 > Family 3 (Pill Layout) SSOT owner。SegmentedControlItem / Chip / Tag 繼承 Pill 結構;Dismiss canonical(X icon 色處理)cascade 到全 DS inline actions;Button sm/md/lg 與 Field sm/md/lg size pairing 是系統級 invariant。scope 本質 > 單一元件。
 
 # Button 設計原則
@@ -99,7 +99,7 @@ Button 是最基礎的互動元件，用於觸發操作或導覽。
 
 **間距機制(對齊 button.tsx 實作)**:
 - Has-label → 外層 `gap-1`(sm/md/lg;xs 為 `gap-0`)+ label 兩側隱性 `px-1` **並用**:label 兩側對稱呼吸由 `px-1` 單一規則產生;icon ↔ label 實際視覺間距 = gap + padding = 8px(xs 為 4px)
-- Icon-only(無 label)→ `ICON_ONLY_BASE`(`aspect-square p-0 gap-0`,padding-free 派)條件移除 padding 與 gap,從 `h-field-X` 推 width=height,flex-center 讓 icon 自然置中
+- Icon-only(無 label)→ `ICON_ONLY_BASE`(`aspect-square p-0 min-w-0 gap-0`,padding-free 派)條件移除 padding 與 gap,從 `h-field-X` 推 width=height,flex-center 讓 icon 自然置中
 
 ### Sub-profile 1: Action trigger（canonical: Button）
 
@@ -185,7 +185,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 | `text` | 低視覺權重；適合不需要特別強調的輔助動作 |
 | `link` | 帶使用者前往其他頁面的按鈕，視覺上像連結但需要 button 行為。放在內容區，不用於操作列，不嵌入段落文字（段落內用 HTML `<a>` 代替）|
 
-> **`tertiary` 是日常最常用的變體。** 確認/取消配對、工具列輔助操作、卡片上的 CTA 幾乎都用 tertiary。
+> **`tertiary` 是日常最常用的變體。** 確認/取消配對、表單與對話框的輔助操作、卡片上的 CTA 幾乎都用 tertiary。工具列裡的按鈕照 `../../patterns/action-bar/action-bar.spec.md`「三之一、tertiary vs text 的選擇」:工具列本身暗示可點,純圖示的工具鈕、整排都無框的帶字鈕用 `text`;同一排已有帶框的帶字鈕時,帶字鈕跟著 `tertiary`(BL-191)。
 
 **tertiary 滑過轉藍(字與框 `--primary-hover`,`button.tsx` tertiary 分支)為什麼保留**(2026-09-27 補寫理由;待辦總帳 A4,2026-09-25 R17 篩為保留,**AI 推導、未逐題經 user 拍板**):同類控件 Chip / SegmentedControl / Field 滑過走中性 `--border-hover`,tertiary 卻走主色 —— 因為它是**動作鈕**,不是選項容器或輸入欄位。世界級對照:Ant Design 的預設按鈕(`type="default"`,對應本元件 tertiary)滑過就是字與框轉 `colorPrimaryHover`(一手:[`components/button/style/token.ts`](https://github.com/ant-design/ant-design/blob/master/components/button/style/token.ts) `defaultHoverColor: token.colorPrimaryHover` / `defaultHoverBorderColor: token.colorPrimaryHover`,2026-09-27 讀 master);本 DS 的 `secondary` 也是字與框轉 `primary-hover`(下方「狀態疊加」表),tertiary 與它同一條「輪廓鈕滑過轉主色」語言,改成中性反而讓兩個輪廓鈕分家。Chip / SegmentedControl 只有**選中態**滑過才轉藍(`chip.tsx` `data-[state=on]:hover:text-primary-hover`),那是「選中 × 滑過」規則,與未選中動作鈕的滑過不同題。
 
@@ -209,7 +209,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
   - Bootstrap `button-outline-variant` 把 `--bs-btn-color` 與 `--bs-btn-border-color` 都設成同一個變體色(mixin 參數 `$color`)、底維持透明
     (<https://github.com/twbs/bootstrap/blob/main/scss/mixins/_buttons.scss>),是最直白的同款。
 
-  **注意**:同一段 `tertiary` 那行原寫的「Polaris `tertiary`」對不上 —— Polaris 的 tertiary 沒有框也沒有底(`.variantTertiary` 不設 box-shadow,沿用 `.Button` 的 `--pc-button-box-shadow: transparent`、`--pc-button-bg: transparent`),本元件 tertiary 是中性框中性字;Polaris 有框的中性鈕是 `secondary`(`--p-shadow-button` + `--p-color-bg-fill`)。tertiary 那行應改成「Polaris `secondary`」或拿掉 Polaris([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L145-L152))。
+  **`tertiary` 對的是 Polaris `secondary`,不是 Polaris `tertiary`**:Polaris 的 tertiary 沒有框也沒有底(`.variantTertiary` 不設 box-shadow,沿用 `.Button` 的 `--pc-button-box-shadow: transparent`、`--pc-button-bg: transparent`),本元件 tertiary 是中性框中性字;Polaris 有框的中性鈕是 `secondary`(`--p-shadow-button` + `--p-color-bg-fill`)([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L145-L152))。
   </details>
 - `tertiary` ≈ Material `Outlined` / Ant `type="default"` / Polaris `secondary`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L134-L141)、[來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/button/outlined-button.ts#L25)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/Button.tsx#L125))
 - `text` ≈ Material `Text` / Polaris `tertiary` / Ant `type="text"` / Atlassian `subtle`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L154-L155)、[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L145-L152)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/Button.tsx#L130)、[來源](https://unpkg.com/@atlaskit/button@25.7.0/dist/types/old-button/types.d.ts))
@@ -273,9 +273,9 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 | `startIcon` | **描述這個按鈕做什麼**——是 label 的圖示說明（Plus、Save、Download、Trash2） |
 | `endIcon` | **指示按鈕會開啟下一層**——告訴使用者點了還有更多（ChevronDown、ChevronRight）。**只在有字的鈕上**:只有圖示、會開選單的鈕(含 ⋯ 與群組收合 ∨)不畫箭頭(user 2026-11-28「工具列箭頭照你建議」,核准甲:有字的選單鈕才畫、只有圖示的不畫;待辦 BL-043,研究摘要與出處見 `governance/backlog/items.json` BL-043) |
 
-`endIcon` 不應放動詞性圖示（如 Download、Trash2），否則使用者會誤以為右側有獨立的第二個操作。按下去不開下一層(直接執行)的鈕不放箭頭(例:ProfileCard 語音通話直接撥出,0.1.0-beta.154 拿掉,BL-044)。
+`endIcon` 不應放動詞性圖示（如 Download、Trash2），否則使用者會誤以為右側有獨立的第二個操作。按下去不開下一層(直接執行)的鈕不放箭頭(例:ProfileCard 語音通話直接撥出,BL-044)。
 
-**下拉箭頭的尺寸**(user 2026-11-28「箭頭尺寸那題確認過可以符合我們ds一致的設計語言且不違背世界級的設計就照你建議」,核准 C;BL-043):箭頭盒 xs / sm / md **10px**、lg **12px**(主圖示 16 / 20 不變,箭頭 ÷ 主圖示 0.625 / 0.6,在研究查證的比例範圍 0.42–0.625 內;研究原文與逐家出處同上列);線粗跟同尺寸主圖示同粗、不隨箭頭盒變細:xs / sm / md 1.33px(主圖示 16)、lg 1.67px(主圖示 20)(決策頁 C「線粗維持 1.33px(跟主圖示同粗)」,lg 依此類推;Lucide `absoluteStrokeWidth`);顏色跟字同色(不調淡 —— item-anatomy.spec.md「Icon 色彩原則」的 `fg-muted` 只管選單列與欄位)。主圖示、字、內距、間距不動。常數 `tokens/uiSize/icon-size.ts` `DISCLOSURE_INDICATOR_SIZE` / `DISCLOSURE_INDICATOR_STROKE_PX`;Chip(固定 sm → 10)與 TabsTrigger(endIcon 是箭頭時)同一套。
+**下拉箭頭的尺寸**(user 2026-11-28「箭頭尺寸那題確認過可以符合我們ds一致的設計語言且不違背世界級的設計就照你建議」,核准 C;BL-043):箭頭盒 xs / sm / md **10px**、lg **12px**(主圖示 16 / 20 不變,箭頭 ÷ 主圖示 0.625 / 0.6,在研究查證的比例範圍 0.42–0.625 內;研究原文與逐家出處同上列);線粗不隨箭頭盒變細:xs / sm / md 1.33px、lg 1.67px(= Lucide 預設 2 / 24 × 主圖示 16 / 20;Lucide `absoluteStrokeWidth`)。決策頁 C 寫「線粗維持 1.33px(跟主圖示同粗)」,但主圖示經 `styles/base.css` `.lucide[stroke-width='2']` 覆寫成 1.75,實畫 1.17 / 1.46px —— 箭頭比主圖示略粗,「同粗」前提不成立(2026-12-06 knowledge-prune 查證,要不要改成真的同粗待 user 決定,見 governance/backlog/items.json BL-270);顏色跟字同色(不調淡 —— item-anatomy.spec.md「Icon 色彩原則」的 `fg-muted` 只管選單列與欄位)。主圖示、字、內距、間距不動。常數 `tokens/uiSize/icon-size.ts` `DISCLOSURE_INDICATOR_SIZE` / `DISCLOSURE_INDICATOR_STROKE_PX`;Chip(固定 sm → 10)與 TabsTrigger(endIcon 是箭頭時)同一套。
 
 ### 溢出選單
 
@@ -303,9 +303,9 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 需要附加元素時有兩種明確 pattern：
 
-**只有圖示、會開選單**——只放圖示:`iconOnly` + `aria-label`,**不畫下拉箭頭**(2026-11-28 起;之前的「圖示 + 下拉箭頭、不加 iconOnly」那一型退役,user 核准甲,見上方 `endIcon` 列)。會開選單由觸發點的 `aria-haspopup` / `aria-expanded` 告訴讀屏;滑過自動 tooltip 顯示名稱。傳了 `endIcon` 卻沒有字 → dev 警告。
+**只有圖示、會開選單**——只放圖示:`iconOnly` + `aria-label`,**不畫下拉箭頭**(2026-11-28 起,核准出處與 user 原話見上方 `endIcon` 列)。會開選單由觸發點的 `aria-haspopup` / `aria-expanded` 告訴讀屏;滑過自動 tooltip 顯示名稱。傳了 `endIcon` 卻沒有字 → dev 警告。
 
-**icon + overlay 角標**——**只適用 `iconOnly` Button**。canonical 走 `<Button iconOnly overlayBadge={<Badge .../>} />` prop,內部把 badge 相對於 icon 視覺重心定位(不是 button chrome padding)。**禁止** consumer 手刻 `<div relative><Button/><Badge absolute/></div>`——padding 差距會讓 badge 飄到 chrome 角,離 icon 太遠失去語義連結(曾發生「badge 位置錯得離譜」的 bug)。
+**icon + overlay 角標**——**只適用 `iconOnly` Button**。canonical 走 `<Button iconOnly overlayBadge={<Badge .../>} />` prop,內部把 badge 相對於 icon 視覺重心定位(不是 button chrome padding)。**禁止** consumer 手刻 `<div relative><Button/><Badge absolute/></div>`——padding 差距會讓 badge 飄到 chrome 角,離 icon 太遠失去語義連結。
 
 **有 label 的 Button 禁止用 overlay Badge**——label 撐寬後 badge 會跑到按鈕右邊緣,跟 icon 語義脫鉤。若需傳達「這個 action 有 N 個待辦」用 **inline badge**(`<Button badge={<Badge/>}>...</Button>`,badge 跟 label 並列在右),或改 `iconOnly` 後走 overlay。完整規則見 `badge.spec.md`「Overlay 適用元件 canonical」節(明示 overlay 只疊在 iconOnly Button / Avatar / 純 Icon 三類「單一視覺重心」anchor)。
 
@@ -321,6 +321,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 - 防止表單重複送出、避免使用者因延遲而重複點擊
 - `disabled` 本身**不代表**正在載入；若需傳達載入中，應同時設定 `loading`。**握著焦點的那一刻被停用 → 不轉原生 `disabled`**(2026-10-01;確認頁 F9 ②『按鈕忙碌 / 被停用時焦點留在原處』;user 2026-10-21 回「照你建議，但是這裡我看不懂你在講什麼，但你之前丟給我的deploy preview，我認為看起來沒有大礙」):改 `aria-disabled` + `data-disabled-focusable`、擋掉觸發、長相與原生停用相同,焦點留在原鈕,焦點離開後才回原生 disabled(Tab 序與今天相同)。規則、根因(HTML focus fixup)、七家出處與機制住 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」,本檔只放指標
+- **停用但說明原因**(`disabledReason`,配 `disabled`;2026-12-04,BL-185):不轉原生 `disabled`,改 `aria-disabled` + 擋掉觸發,Tab 停得到;滑過或聚焦出 Tooltip 說原因(沒有字的鈕:名稱一行、原因一行),讀屏固定念原因(`aria-describedby`)。長相 = 下方「狀態疊加」表 `aria-disabled` 列。沒給原因照舊原生停用。規則與出處住 `ds-canonical/references/keyboard-model-canonical.md`「一串裡停用、但說明原因的項目」的「單獨的按鈕與 assist chip」,本檔只放指標;`asChild` 不適用
 - disabled 時互動色 / 狀態色完全移除，統一回到 neutral——避免「可用但弱化」的視覺誤導
 - danger 在 disabled 時同樣消失，呈現與非 danger 版本相同的外觀
 - `pressed` + disabled 並存:**disabled 視覺優先**——pressed 底色被 disabled token 取代(state > emphasis,同 M24 precedence;`aria-pressed` 語意仍保留)
@@ -328,7 +329,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 ### loading
 
-顯示 `CircularProgress`(indeterminate),設定 `aria-busy`,**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到(2026-10-01,確認頁 F9 ②,user 回覆同上「disabled」段;2026-10-01 前走原生 `disabled`,按下送出那一刻焦點被瀏覽器丟到 `<body>`,待辦總帳 N69)。長相與原生停用相同 —— 靜止、滑過、按住都是(灰底、禁止符號游標;`styles/base.css` 把 `disabled:` 變體擴成「原生 :disabled 或 [data-disabled-focusable]」,`button.tsx` 在這個狀態拿掉 `aria-disabled:` 開頭的那一整組 class),**不是**下方「狀態疊加」表 `aria-disabled` 列那套不透明度 + 滑過釘在原本填色的長相(2026-10-07 修:前一版滑過時仍套原本的填色,閘 `scripts/escape-and-focus-contract-invariant.mjs` F-look)。規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」。disabled + loading 並存時視覺同樣是 disabled neutral token 為底,spinner 照常渲染(`text-current` 繼承 disabled 文字色)。
+顯示 `CircularProgress`(indeterminate),設定 `aria-busy`,**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到(2026-10-01,確認頁 F9 ②,user 回覆同上「disabled」段;待辦總帳 N69)。長相與原生停用相同 —— 靜止、滑過、按住都是(灰底、禁止符號游標;`styles/base.css` 把 `disabled:` 變體擴成「原生 :disabled 或 [data-disabled-focusable]」,`button.tsx` 在這個狀態拿掉 `aria-disabled:` 開頭的那一整組 class),**不是**下方「狀態疊加」表 `aria-disabled` 列那套不透明度 + 滑過釘在原本填色的長相(閘 `scripts/escape-and-focus-contract-invariant.mjs` F-look)。規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」。disabled + loading 並存時視覺同樣是 disabled neutral token 為底,spinner 照常渲染(`text-current` 繼承 disabled 文字色)。
 
 **CircularProgress 永遠在左側(`startIcon` 位置)**,方向與行動發起一致:
 - 有 `startIcon` → icon 換成 CircularProgress(同位置替換)
@@ -347,7 +348,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 | 值 | 視覺 | 情境（world-class）|
 |---|---|---|
 | `'emphasis'` ★ | 淡藍底 / primary 字 | toolbar 的功能切換鈕、篩選、面板開關(按下去改變畫面狀態、需要一眼看出「開著」的鈕)|
-| `'neutral'` | 灰底 / foreground 字;已按下 `neutral-selected` → 滑過 `-selected-hover` → 按住 `-selected-active`(2→3→4 階,user 2026-09-25 選『甲：保留，維持 2→3→4 (Recommended)』,選項由 AI 提供) | **可取消**的切換鈕(再點一次就關掉),需要比預設藍底低一級的強調時。**不用於導覽 / 目前頁**:再點不會取消的是「選中列」,走列元件(`MenuItem` / `SidebarMenuButton`),選中列滑過釘住 —— owner = `patterns/element-anatomy/item-anatomy.spec.md`「選中 × 互動疊加」(本格是全家族唯一 owner;`tokens/color/color.spec.md` 同寫 `-selected-hover`「可取消切換鈕專屬、列元件禁用」)。2026-09-25 更正:本格原寫「側欄 / 導覽列用」,與上述 owner 打架(待辦總帳 B5)|
+| `'neutral'` | 灰底 / foreground 字;已按下 `neutral-selected` → 滑過 `-selected-hover` → 按住 `-selected-active`(2→3→4 階,user 2026-09-25 選『甲：保留，維持 2→3→4 (Recommended)』,選項由 AI 提供) | **可取消**的切換鈕(再點一次就關掉),需要比預設藍底低一級的強調時。**不用於導覽 / 目前頁**:再點不會取消的是「選中列」,走列元件(`MenuItem` / `SidebarMenuButton`),選中列滑過釘住 —— owner = `patterns/element-anatomy/item-anatomy.spec.md`「選中 × 互動疊加」(本格是全家族唯一 owner;`tokens/color/color.spec.md` 同寫 `-selected-hover`「可取消切換鈕專屬、列元件禁用」)。|
 
 ```tsx
 <Button variant="text" iconOnly pressed={isPinned} startIcon={Pin} aria-label="釘選" />              {/* emphasis default */}
@@ -366,7 +367,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 | 浮層觸發鈕開啟中(`data-state=open`) | 維持該按鈕自己的 hover:secondary / tertiary 字與框 `primary-hover`;text 底 `neutral-hover`;**primary 底 `primary-hover`;link 字 `primary-hover`**;danger 用自己的 `error-hover`(primary+danger 底、secondary+danger 字與框、text+danger 字)。2026-09-29(待辦總帳 C13)補 primary / link:「開啟中」這件事對每個 variant 意思都一樣(浮層是它打開的),DS 既已選「給」,就不為單一 variant 開例外,這兩個 variant 只是同一條規則的落地([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Button/Button.module.css#L79-L84)) |
 | pressed × hover / active | emphasis:底色與框**釘住**,只有字換 `primary-hover` / `-active`;neutral:底換 `neutral-selected-hover` / `-active`,字與框釘住 |
 | pressed × 開啟中 | = pressed × hover(Radix 把 `data-state` 改寫成 `open`,由 `aria-pressed` 分支承擔,不套 variant 的開啟樣式) |
-| `aria-disabled` | 靜止樣式 + `opacity-disabled`;hover / active **釘在靜止**(pressed 則釘在按下的靜止)。與原生 `disabled` 同樣不給回饋,差別只在保留指標事件讓 Tooltip 能出現。**例外**:忙碌 / 握著焦點時被停用的可聚焦停用(`data-disabled-focusable`)走原生停用的長相,不走這一列(見「loading」段) |
+| `aria-disabled` | 靜止樣式 + `opacity-disabled`;hover / active **釘在靜止**(pressed 則釘在按下的靜止)。與原生 `disabled` 同樣不給回饋,差別只在保留指標事件讓 Tooltip 能出現(`disabledReason` 的停用鈕就是這一列,見「disabled」段)。**例外**:忙碌 / 握著焦點時被停用的可聚焦停用(`data-disabled-focusable`)走原生停用的長相,不走這一列(見「loading」段) |
 
 ### Dismiss 視覺類(X close only)
 
@@ -399,7 +400,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 - FileItem / DataTable **row delete(Trash icon)**→ 一般 Button xs 或 Inline Action(看 row size),**不套 dismiss**
 - Tag dismiss X / Input clear X → Inline Action(host chrome padding 內,不是 Button)
 
-完整 predicate 見 `patterns/element-anatomy/inline-action.spec.md`「Predicate:Inline Action vs Button iconOnly」+「Dismiss canonical — X close only」（2026-04-24 自 item-anatomy.spec.md 抽出）。
+完整 predicate 見 `patterns/element-anatomy/inline-action.spec.md`「Predicate:Inline Action vs Button iconOnly」+「Dismiss canonical — X close only」。
 
 #### `data-unbounded` attribute(2026-04-22 v5 canonical)
 
@@ -411,11 +412,11 @@ Button 自動加 **`data-unbounded="true"`** attribute 當 **`variant === 'text'
 ```
 → slot 高度由 `--surface-chrome-slot-h` 參數化(default 衍生 `calc(var(--font-body-lg-size)*1.5)`=24;Popover-tier override = `COMPACT_HEADER_SLOT` 衍生 21;皆 title 字級改自動跟)
 → default(md): my=-2px / lg: my=-4px
-→ 效果:Button native size 不變(sm 28/32,命中區亦同 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`;2026-09-24 把原文的「touch target」正名為命中區),**layout 佔位縮到 24**(等效 xs 幾何),header = 24 + 2×tight = 48/56 = `--chrome-header-height` ✓
+→ 效果:Button native size 不變(sm 28/32,命中區亦同 —— 命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`),**layout 佔位縮到 24**(等效 xs 幾何),header = 24 + 2×tight = 48/56 = `--chrome-header-height` ✓
 
 **詳**:`patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」+ `tokens/uiSize/uiSize.spec.md`「Chrome header 選型 canonical」。
 
-**Consumer 無需手動加**:Button 自動設。若 consumer 自刻非 Button 的 unbounded control(罕見),可手動加 `data-unbounded="true"` 加入 canonical。
+**Consumer 無需手動加**:Button 自動設。若 consumer 自刻非 Button 的 unbounded control(罕見),可手動加 `data-unbounded="true"` 加入 canonical。**反面的記號**(0.1.0-beta.160,BL-082 C2 / C3):`primary` / `secondary` / `tertiary` 自動帶 class `framed-control`(寫在 `buttonVariants` 畫框的那一組 class 裡;`text` / `link` 沒有框、不帶)= 看得見框的控件,沒有樣式 —— 貼內容的小容器那一邊直接碰到它時,容器自己給 `loose`;規則與誰帶記號只住 `../../tokens/layoutSpace/layoutSpace.spec.md`「元件角色」的「看得見框的控件的記號」段。
 
 #### 在 Field 純顯示裡當控件(2026-11-26)
 
@@ -443,6 +444,16 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 所有按鈕撐滿容器寬度（`width="fill"`;直排的 `<ButtonGroup orientation="vertical">` 自動套用,按鈕上明寫的 `width` 勝過群組）。**最希望被點擊的按鈕放最上方**——視覺動線由上往下。
 
 **寬度參數**(2026-11-15,user 2026-11-11 決策頁「尺寸:甲」):Button 的寬度模式叫 `width`,`'hug'`(預設,跟內容)/ `'fill'`(撐滿父容器);直排的 `<ButtonGroup>` 裡沒傳時自動 `'fill'`。2026-11-15 前叫布林 `fullWidth`(`fullWidth` = `width="fill"`),已移除、不留舊名(0.x 相容政策,`ds-canonical/references/props-naming.md`「相容政策」)。Button 不收數字寬 —— 按鈕寬度交給內容或版面【AI 推導 2026-11-15:哪個元件收哪些值是 AI 依「每個元件能填的值不完全一樣」這條代價決定的,user 原話沒有點名 Button】(全 DS 規則 `ds-canonical/references/props-naming.md`「尺寸參數」)。
+
+### 橫排裡不被擠(2026-12-04,BL-243)
+
+**`width="hug"`(預設)的 Button 放進橫排的 flex 列,不會被擠得比自己的內容窄**:hug 時元件自帶 `shrink-0`(`button.tsx` 的 `sharedClassName`),寬 = 內容(字、圖示、角標、下拉箭頭)與該尺寸最小寬兩者取大。只有圖示的鈕(`iconOnly` / `dismiss`)同樣適用。`asChild` 走同一組 class,一樣不被擠。
+
+- **為什麼放在 Button 本身**:sm / md / lg 的最小寬(`min-w-14` / `min-w-16` / `min-w-20`)是明寫的 `min-width`,它取代了瀏覽器給 flex 項目的「不小於自己內容」自動下限(<https://www.w3.org/TR/css-flexbox-1/#min-size-auto>);沒有 `shrink-0` 時列一擠,按鈕就縮到最小寬、字跑出按鈕外(只有圖示的鈕是 `min-w-0`,能被擠到 0)。2026-12-04 行事曆工具列的「新事件」就是這樣被擠到 56px —— 起因是 user 的問句「你確定圖一下面那個新增事件的按鈕這樣顯示是正確的嗎？root cause?」;修在 Button 是 AI 對既有缺陷的根層判定(BL-243):各列各自補 `shrink-0` 是表層修,下一個新列還會再犯。
+- **世界級都把「不被擠」放在按鈕本身**:shadcn/ui button 基底 class 開頭是 `inline-flex shrink-0 items-center justify-center`,圖示尺寸(`size-9` 等)共用同一個基底(<https://github.com/shadcn-ui/ui/blob/9c96bbc1bbcc076aa14f7cf55af1da479220f8bf/apps/v4/registry/new-york-v4/ui/button.tsx#L7>);Radix Themes 所有按鈕共用的 `.rt-BaseButton` 寫 `flex-shrink: 0;`(<https://github.com/radix-ui/themes/blob/1faff10ac26ae17f09944d418c6949b93fc6b566/packages/radix-ui-themes/src/components/_internal/base-button.css#L5>);Primer `.ButtonBase` 寫 `min-width: max-content;`(L4),只有圖示的 `&:where(.IconButton)` 改 `min-width: unset;` 並另寫 `flex-shrink: 0;`(L118、L122)(<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L4>、<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L115-L122>)。對照:Ant Design 按鈕基底只寫 `whiteSpace: 'nowrap'`,整個樣式檔沒有 `flexShrink`(<https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/button/style/index.ts#L37>)—— 本 DS 跟前三家。
+- **`width="fill"` 不加**:fill = `w-full`,在橫排裡靠收縮跟鄰居分寬(兩顆 fill 各一半);加了 `shrink-0` 每顆都要 100%,整列爆出去。Primer 的撐滿 `&:where([data-block='block'])` 也只寫 `width: 100%;`,不碰 flex(<https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/Button/ButtonBase.module.css#L224-L225>)。
+- **空間不夠時按鈕怎麼讓位**:不靠被擠 —— 照 `../../patterns/action-bar/action-bar.spec.md`「末端溢出」先收成只剩圖示、再收進「…」;列裡可壓縮的是搜尋框 / 標題、並排的下拉這類項目,各寫明確下限、先縮到下限按鈕才收(同檔「搜尋框 / 標題」)。consumer 在 `className` 明寫 `shrink` / `flex-1` / `flex-auto` 仍會蓋過(元件自己的 class 排在 consumer 之前:tailwind-merge 裡 `shrink` 與 `shrink-0` 同一組、後者勝;`flex-1` / `flex-auto` 是另一組,但與 shrink 那組衝突,寫在後面一樣拿掉 `shrink-0`),等於自己接手「被擠時字怎麼辦」;DS 的元件與範例沒有這種寫法。
+- **閘**:`scripts/overlay-footer-gutter-invariant.mjs`「hug 按鈕不被擠」格(全 story 掃描:每一顆看得見的 hug Button 內容不超出按鈕;放在橫排 flex 列裡的,把列壓成 1px 寬後寬度仍不變;判準與對照組見該檔檔頭)。
 
 ---
 
@@ -474,12 +485,13 @@ N/A(action trigger,無資料層)。
 - `../Badge/badge.spec.md` — Button 內 badge slot 計數標記
 - `../../patterns/action-bar/action-bar.spec.md` — 按鈕排列 / gap-2 分組規則 SSOT
 - `../Tabs/tabs.spec.md` — tab 與 `pressed` button group 的分界
+- 本檔修訂沿革(tertiary 對照的更正提醒、各條「YYYY-MM-DD 前是…」的舊做法與兩則訂正)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## A11y 預設
 
 **ARIA / Pattern**:預設渲染原生 `<button>`,自動繼承瀏覽器原生按鈕語意(button role / Enter / Space 觸發 / Tab 聚焦),無需額外 ARIA。`asChild` 時改用 Radix `Slot` 把 props 合併到 consumer child element(Slot 為純 prop-merger,a11y 仍由該 child 自負)。icon-only 模式傳入 `aria-label` 描述用途;**僅在非 `asChild` 時**自動包 Tooltip(`asChild` 因 Radix Slot 單 child 限制不包,consumer 需自管 child 的 `aria-label` 與 Tooltip)。`pressed` 定義時自動寫 `aria-pressed` + `data-state`。
 
-**Focus**:鍵盤聚焦時(`focus-visible`)顯示全域外描邊焦點框(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不另寫 ring;幾何規則見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」;2026-09-09 訂正,原 `ring-offset-1` + box-shadow 是已退役的寫法);滑鼠點擊不觸發。Button 為單一互動元件,**不含** focus trap / focus restoration(那是 Dialog / 浮層的概念)。
+**Focus**:鍵盤聚焦時(`focus-visible`)顯示全域外描邊焦點框(`styles/base.css` 的 `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }`,元件不另寫 ring;幾何規則見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」);滑鼠點擊不觸發。Button 為單一互動元件,**不含** focus trap / focus restoration(那是 Dialog / 浮層的概念)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 
@@ -491,6 +503,7 @@ N/A(action trigger,無資料層)。
 - `alert.spec.md`
 - `badge.spec.md`
 - `bulk-action-bar.spec.md`
+- `calendar.spec.md`
 - `chip.spec.md`
 - `data-table.spec.md`
 - `dropdown-menu.spec.md`

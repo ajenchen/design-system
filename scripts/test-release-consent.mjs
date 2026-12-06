@@ -6,6 +6,8 @@
  *   紅: 同意刪掉 / 換成別份產品內容 / 拿問句或否定去手動落地 → 必須被拒絕
  *   綠: 同一份產品內容的同意,在不同分支、不同 commit 上都必須成立;
  *       且本檔全程寫在沙箱,跑完要驗**真 repo 的同意收據一個位元都沒動**
+ *   另驗(第 10 段,BL-224):版號檢查的出貨內容指紋 —— 只改 spec / ds-canonical / ds-changes / tools / governance 包 → 版號已發布沒升必紅
+ *       (同一格改前的指紋判放行 = 對照組),只改 repo 治理 / scripts / files 排除的檔 → 綠;發版同意的產品指紋在出貨檔那幾格不變
  *
  * 2026-09-20 兩次改版:綁 commit → 綁分支 → 綁 **user 看過並認可的預覽內容**。
  * 前兩者都是 agent 切工作的單位,不是 user 授權的單位;改綁分支之後開一條新分支又要重講,
@@ -34,11 +36,13 @@ process.env.GOVERNANCE_RELEASE_CONSENT_DIR = resolve(SANDBOX, 'consent')
 mkdirSync(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, { recursive: true })
 
 const {
-  buildFiveStepStatus, consentCoversHead, loadReleaseWorkflow, previewUrls,
+  buildFiveStepStatus, consentCoversHead, loadReleaseWorkflow, previewUrls, PRODUCT_DIGEST_ALGORITHM,
   productContentDigest, productVisibleFilesChanged, readReleaseConsent,
   consentReleaseLedger, recordConsentRelease, withdrawReleaseConsent, writeReleaseConsent,
+  npmShippedPathMatcher, readVersionBump, releaseContentDigest,
 } = await import('./release-orchestrator.mjs')
-const { classifyConsentPrompt, isQuestionText, loadConsentPolicy } = await import('./lib/release-consent-language.mjs')
+const { classifyConsentPrompt, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('./lib/release-consent-language.mjs')
+const { readerVisibleStorySource } = await import('./lib/reader-visible-story.mjs')
 
 const workflow = loadReleaseWorkflow()
 const sha = 'f'.repeat(40)
@@ -508,6 +512,247 @@ try {
   assert.equal(classifyConsentPrompt('可以發版了嗎?').verdict, 'question')
   assert.equal(classifyConsentPrompt('要不要發版').verdict, 'question')
   // `--question` 命令列的端到端(hook 真的呼叫到它)由 hooks/tests/test_check_propose_without_benchmark.sh Test 7–12 跑。
+
+  // BL-014(2026-12-03):代理訊息 / 背景通知 / 跨 session 訊息不是 user 打的字 —— 不落地、不撤回。
+  // fixture 是對話紀錄裡真的出現過的三則(框內文字逐字摘錄,只換掉 session id):不剝框時判準給出 consent / consent / withdraw,
+  // 也就是改前 hook 會替一則跨 session 訊息、一則子代理報告寫出有效收據,並因另一則子代理報告撤回 user 的同意。
+  const NON_USER = [
+    ['跨 session 訊息轉述 user 原話(b98dd21e 2026-11-26T04:19:38Z)', 'consent', `<cross-session-message from="bridge:session_FIXTURE" from-name="cloud" from-mode="prompting">
+現況(12:06):PR #175 CI 39/39 綠、發版同意已落地(head 01770e4f),release:auto 正在跑(合併 / 發布 / 讀回都在 GitHub 端,本機不跑重工作)。
+發布後我會再傳一則訊息給你 —— user 原話:「你發完版本之後剩下沒做完的事情直接交接給 'calendar' session,讓他一併處理再一起發版」。
+</cross-session-message>`],
+    ['子代理報告引規格「…後說『發版』」(96d711a5 2026-11-17T12:38:59Z)', 'consent', `<task-notification>
+<task-id>fixture</task-id>
+<status>completed</status>
+<result>{"checked":146,"note":"OPEN-ITEMS.md:132 B1 下一步寫「user 看過預覽站與成品頁(含 A32 的產品檔總表)後說『發版』」。"}</result>
+</task-notification>`],
+    ['子代理報告「沿用「讀回少一條就不發布」」(99ca762e 2026-11-24T08:44:45Z)', 'withdraw', `[SYSTEM NOTIFICATION - NOT USER INPUT]
+This is an automated background-task event, NOT a message from the user.
+
+<task-notification>
+<task-id>w8xwdhggv</task-id>
+<status>completed</status>
+<result>[{"item":"① 讀回檢查三段都在,沿用「讀回少一條就不發布」","evidence":"ledger.mjs:352 headingsMissingFromText(三個段名都要在,而且依序)"}]</result>
+</task-notification>`],
+  ]
+  for (const [when, raw, text] of NON_USER) {
+    // 對照組:不剝框,判準真的會給出 consent / withdraw(證明下面那格量得到東西,不是本來就判 none)
+    assert.equal(classifyConsentPrompt(text).verdict, raw, `對照:${when} 不剝框判 ${raw}`)
+    assert.equal(userVoiceOfPrompt(text), '', `${when}:沒有 user 自己打的字`)
+    assert.equal(classifyConsentPrompt(userVoiceOfPrompt(text)).verdict, 'none', `${when}:剝框後判 none`)
+    assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'manual-agent' }), /不構成發版同意/,
+      `${when}:手動落地同樣拒絕`)
+    // 判準清單真的在起作用:記憶體裡拿掉框清單 → 退回改前的判定(兩面)
+    const bare = { ...loadConsentPolicy(), nonUserFrames: ['not-a-frame'], nonUserPreambles: ['NOT-A-PREAMBLE'] }
+    assert.equal(classifyConsentPrompt(userVoiceOfPrompt(text, bare), bare).verdict, raw, `${when}:拿掉框清單就退回 ${raw}`)
+    // user 在通知後面自己打的字照常判
+    assert.equal(classifyConsentPrompt(userVoiceOfPrompt(`${text}\n發版`)).verdict, 'consent', `${when} + user 打「發版」→ consent`)
+    assert.equal(classifyConsentPrompt(userVoiceOfPrompt(`${text}\n先不要發版`)).verdict, 'withdraw', `${when} + user 打「先不要發版」→ withdraw`)
+  }
+  // 框沒收尾(截斷)→ 從框開頭拿到結尾,寧可少判;壓縮摘要整則不算 user 的字
+  assert.equal(userVoiceOfPrompt('<cross-session-message from="x">\n發版'), '')
+  assert.equal(userVoiceOfPrompt('This session is being continued from a previous conversation that ran out of context.\nuser 說「發版」'), '')
+  // 一般 user 訊息原封不動
+  assert.equal(userVoiceOfPrompt('可以改，發版 謝謝'), '可以改，發版 謝謝')
+
+  // BL-097(2026-12-03):指紋只算讀者看得到的東西 —— test-only 量測範例(預覽站側欄與 Autodocs 都不列)不算。
+  // 判定表:在 HEAD 的樹上加一份夾具 story 檔(一則讀者看得到的、一則 test-only、一個只給 test-only 用的場景函式、
+  // 一個兩邊共用的外殼),再逐格改一處,比 productContentDigest。樹只寫進暫存物件庫(不動 repo 的 index / refs / 工作樹)。
+  {
+    const FIXTURE = 'packages/design-system/src/components/Button/__bl097-fixture__.stories.tsx'
+    const COMPONENT = ['packages', 'design-system', 'src', 'components', 'Button', 'button.tsx'].join('/')
+    const story = ({ visibleTitle = '本月帳單', probeTitle = '逾期 3 天', sharedPad = 'p-4', probeHelperGap = 'gap-2', extraProbe = '', metaTags = '' } = {}) => `import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Button } from './button'
+import { Badge } from '../Badge/badge'
+
+const meta: Meta<typeof Button> = { title: 'Fixture/帳單面板', component: Button${metaTags} }
+export default meta
+type Story = StoryObj<typeof Button>
+
+/** 兩邊共用的外殼 */
+function Panel({ children }: { children: React.ReactNode }) {
+  return <section className="${sharedPad} rounded border">{children}</section>
+}
+
+/** 只給量測範例用的場景 */
+function OverdueRow() {
+  return <div className="flex ${probeHelperGap}"><Badge>${probeTitle}</Badge><Button>催繳</Button></div>
+}
+
+/** 付款頁的主要動作:讀者看得到的範例 */
+export const PayInvoice: Story = {
+  render: () => <Panel><h3>${visibleTitle}</h3><Button variant="primary">付款</Button></Panel>,
+}
+
+// test-only:閘量逾期列的按鈕位置
+export const OverdueRowProbe: Story = {
+  tags: ['test-only'],
+  render: () => <Panel><OverdueRow /></Panel>,
+}
+${extraProbe}`
+    const commonDir = resolve(ROOT, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim())
+    const scratch = mkdtempSync(join(tmpdir(), 'bl097-objects-'))
+    const saved = { GIT_OBJECT_DIRECTORY: process.env.GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES: process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_INDEX_FILE: process.env.GIT_INDEX_FILE }
+    process.env.GIT_OBJECT_DIRECTORY = join(scratch, 'objects')
+    process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES = join(commonDir, 'objects')
+    process.env.GIT_INDEX_FILE = join(scratch, 'index')
+    mkdirSync(process.env.GIT_OBJECT_DIRECTORY, { recursive: true })
+    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input }).trim()
+    try {
+      const treeWith = (files) => {
+        git(['read-tree', 'HEAD'])
+        for (const [path, text] of Object.entries(files)) {
+          git(['update-index', '--add', '--cacheinfo', `100644,${git(['hash-object', '-w', '--stdin'], text)},${path}`])
+        }
+        return git(['write-tree'])
+      }
+      const componentText = git(['show', `HEAD:${COMPONENT}`])
+      const base = treeWith({ [FIXTURE]: story() })
+      const digest = (tree) => productContentDigest(tree)
+      const legacy = (tree) => productContentDigest(tree, { readerVisibleStories: false })
+      const baseDigest = digest(base)
+      assert.match(baseDigest || '', /^[0-9a-f]{64}$/, 'BL-097:夾具樹算得出指紋')
+      const NEW_PROBE = `
+// test-only:新加的量測範例(連新 import 一起)
+export const PaidStampProbe: Story = {
+  tags: ['test-only'],
+  render: () => <Panel><Badge>已付款</Badge></Panel>,
+}
+`
+      const TABLE = [
+        // [格, 改了什麼, 指紋該不該變]
+        ['改 test-only story 的內容', { [FIXTURE]: story({ probeTitle: '逾期 30 天' }) }, false],
+        ['改只給 test-only 用的場景函式', { [FIXTURE]: story({ probeHelperGap: 'gap-4' }) }, false],
+        ['新增一則 test-only story', { [FIXTURE]: story({ extraProbe: NEW_PROBE }) }, false],
+        ['改讀者看得到的 story', { [FIXTURE]: story({ visibleTitle: '上月帳單' }) }, true],
+        ['改兩邊共用的外殼', { [FIXTURE]: story({ sharedPad: 'p-6' }) }, true],
+        ['改元件本身', { [FIXTURE]: story(), [COMPONENT]: `${componentText}\n// bl097 fixture\n` }, true],
+        ['把整份 meta 標 test-only(整檔不給讀者看)', { [FIXTURE]: story({ metaTags: ", tags: ['test-only']" }) }, true],
+      ]
+      for (const [cell, files, changes] of TABLE) {
+        const tree = treeWith(files)
+        assert.notEqual(tree, base, `BL-097 ${cell}:夾具真的改了樹(不是空跑)`)
+        assert.equal(digest(tree) !== baseDigest, changes, `BL-097 ${cell}:指紋${changes ? '要變' : '不變'}`)
+        // 對照組:改前算法(整檔 blob)每一格都變 —— 前三格就是 user 被迫再說一次發版的那幾種改法
+        assert.notEqual(legacy(tree), legacy(base), `BL-097 對照 ${cell}:改前算法判成變了`)
+      }
+      // 整檔 test-only 的檔 = 跟沒有這個檔一樣(讀者看不到)
+      const hiddenOnly = treeWith({ [FIXTURE]: story({ metaTags: ", tags: ['test-only']" }) })
+      assert.equal(digest(hiddenOnly), productContentDigest('HEAD'), 'BL-097:整檔 test-only 的夾具不進指紋')
+
+      // 收據:新收據記算法、沿用同一算法比;BL-097 前的收據(沒有 productDigestAlgorithm)照改前算法比 —— 不因換算法失效
+      const probeOnly = treeWith({ [FIXTURE]: story({ probeTitle: '逾期 30 天' }) })
+      const visibleChanged = treeWith({ [FIXTURE]: story({ visibleTitle: '上月帳單' }) })
+      rmSync(CURRENT, { force: true })
+      const current = writeReleaseConsent({ headSha: base, branch, quote: '發版', source: 'test' })
+      assert.equal(current.productDigestAlgorithm, PRODUCT_DIGEST_ALGORITHM, 'BL-097:收據記下指紋算法')
+      assert.equal(current.productDigest, baseDigest)
+      const lookup = () => false
+      assert.ok(readReleaseConsent({ branch, headSha: probeOnly, releaseLookup: lookup }), 'BL-097:同意之後只改 test-only story → 同意仍有效')
+      assert.equal(readReleaseConsent({ branch, headSha: visibleChanged, releaseLookup: lookup }), null,
+        'BL-097:同意之後改了讀者看得到的 story → 要重新確認')
+      writeFileSync(CURRENT, `${JSON.stringify({ ...current, productDigestAlgorithm: undefined, productDigest: legacy(base) }, null, 2)}\n`)
+      assert.ok(readReleaseConsent({ branch, headSha: base, releaseLookup: lookup }), 'BL-097:改前落地的收據在內容沒變時仍有效')
+      assert.equal(readReleaseConsent({ branch, headSha: probeOnly, releaseLookup: lookup }), null, 'BL-097:改前落地的收據照改前算法比(test-only 也算)')
+      rmSync(CURRENT, { force: true })
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+      rmSync(scratch, { recursive: true, force: true })
+    }
+    // 真實的 test-only story 檔每一份都解析得了(解析失敗會退回整檔算,等於這格的保護悄悄消失)
+    const storyFiles = execFileSync('git', ['ls-files', '*.stories.tsx', '*.stories.ts'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
+    let parsed = 0
+    for (const file of storyFiles) {
+      const text = readFileSync(resolve(ROOT, file), 'utf8')
+      if (!/tags:\s*\[[^\]]*'test-only'/u.test(text)) continue
+      assert.ok(readerVisibleStorySource(text, file), `BL-097:${file} 有 test-only story,必須解析得了`)
+      parsed += 1
+    }
+    assert.ok(parsed > 0, 'BL-097:repo 裡找得到有 test-only story 的檔(這格不是空跑)')
+  }
+
+  // 10. BL-224(2026-12-05):版號檢查的指紋 = 出貨內容(npm 三包會收到的檔 ∪ 預覽看得見的檔),不是預覽看得見的檔。
+  // 判定表:在 HEAD 的樹上逐格改一處,同時比兩個指紋 —— 發版同意的單位(productContentDigest)不因出貨檔變動而失效,
+  // 版號檢查的單位(releaseContentDigest)要變;再把同一棵樹餵進 readVersionBump(合成「這個版號已發布、tag = 基準樹」),
+  // 對照組用改前的指紋(digest = productContentDigest)跑同一格:只改 spec 沒升版,改前判 product-unchanged 放行、改後判 not-bumped。
+  // 樹只寫進暫存物件庫(真 repo 的物件庫只讀;index / refs / 工作樹不動)。
+  {
+    assert.match(releaseContentDigest('HEAD') || '', /^[0-9a-f]{64}$/, 'BL-224:出貨內容指紋在真 repo 算得出來(量具拿得到資料)')
+    const commonDir = resolve(ROOT, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim())
+    const scratch = mkdtempSync(join(tmpdir(), 'bl224-objects-'))
+    const saved = { GIT_OBJECT_DIRECTORY: process.env.GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES: process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_INDEX_FILE: process.env.GIT_INDEX_FILE }
+    process.env.GIT_OBJECT_DIRECTORY = join(scratch, 'objects')
+    process.env.GIT_ALTERNATE_OBJECT_DIRECTORIES = join(commonDir, 'objects')
+    process.env.GIT_INDEX_FILE = join(scratch, 'index')
+    mkdirSync(process.env.GIT_OBJECT_DIRECTORY, { recursive: true })
+    const git = (args, input) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input }).trim()
+    try {
+      const treeWith = (files) => {
+        git(['read-tree', 'HEAD'])
+        for (const [path, text] of Object.entries(files)) {
+          git(['update-index', '--add', '--cacheinfo', `100644,${git(['hash-object', '-w', '--stdin'], text)},${path}`])
+        }
+        return git(['write-tree'])
+      }
+      const edited = (path) => ({ [path]: `${git(['show', `HEAD:${path}`])}\n<!-- bl224 fixture -->\n` })
+      const baseTree = treeWith({})
+      const baseProduct = productContentDigest(baseTree)
+      const baseRelease = releaseContentDigest(baseTree)
+      assert.match(baseRelease || '', /^[0-9a-f]{64}$/, 'BL-224:夾具樹算得出出貨內容指紋')
+      const TABLE = [
+        // [格, 改了什麼, 出貨內容指紋該變?, 產品指紋(發版同意)該變?]
+        ['只改 DS 的 spec.md(隨 npm 出貨、預覽看不見)', edited('packages/design-system/src/components/Button/button.spec.md'), true, false],
+        ['只改 ds-canonical 的規則檔', edited('packages/design-system/ds-canonical/rules/work-process.md'), true, false],
+        ['只改變更帳本 ds-changes.json', { 'packages/design-system/ds-changes.json': `${git(['show', 'HEAD:packages/design-system/ds-changes.json'])}\n\n` }, true, false],
+        ['只改 tools/(codemod / 帳本工具)', { 'packages/design-system/tools/changes/ledger.mjs': `${git(['show', 'HEAD:packages/design-system/tools/changes/ledger.mjs'])}\n// bl224 fixture\n` }, true, false],
+        ['只改 @qijenchen/governance 的 src', { 'packages/governance/src/canonical-order.mjs': `${git(['show', 'HEAD:packages/governance/src/canonical-order.mjs'])}\n// bl224 fixture\n` }, true, false],
+        ['新增 src 子資料夾的 README(npm 一律打包)', { 'packages/design-system/src/components/Button/README.md': '# Button\n' }, true, false],
+        ['改預覽看得見、不出貨的 .storybook(不比改前寬鬆)', { '.storybook/preview.tsx': `${git(['show', 'HEAD:.storybook/preview.tsx'])}\n// bl224 fixture\n` }, true, true],
+        ['改元件本身', { 'packages/design-system/src/components/Button/button.tsx': `${git(['show', 'HEAD:packages/design-system/src/components/Button/button.tsx'])}\n// bl224 fixture\n` }, true, true],
+        ['只改 repo 治理檔(AGENTS.md)', edited('AGENTS.md'), false, false],
+        ['只改 scripts/', { 'scripts/__bl224_fixture__.mjs': 'export {}\n' }, false, false],
+        ['新增 DS src 的 .test.ts(files 用 ! 排除,但在 PRODUCT_VISIBLE 裡 → 照改前要升)', { 'packages/design-system/src/lib/__bl224__.test.ts': 'export {}\n' }, true, true],
+        ['新增 ds-canonical 底下的 .pyc(files 用 ! 排除)', { 'packages/design-system/ds-canonical/skills/__bl224__/m.pyc': 'x\n' }, false, false],
+        ['新增 ds-canonical/.claude 底下的檔(files 用 ! 排除)', { 'packages/design-system/ds-canonical/.claude/__bl224__.md': 'x\n' }, false, false],
+        ['新增 __pycache__ 底下的檔(files 用 ! 排除)', { 'packages/design-system/ds-canonical/skills/__bl224__/__pycache__/a.pyc': 'x\n' }, false, false],
+      ]
+      const published = { readPublishedState: () => true, readTagCommit: () => baseTree }
+      for (const [cell, files, releaseChanges, productChanges] of TABLE) {
+        const tree = treeWith(files)
+        assert.notEqual(tree, baseTree, `BL-224 ${cell}:夾具真的改了樹(不是空跑)`)
+        assert.equal(releaseContentDigest(tree) !== baseRelease, releaseChanges, `BL-224 ${cell}:出貨內容指紋${releaseChanges ? '要變' : '不變'}`)
+        assert.equal(productContentDigest(tree) !== baseProduct, productChanges, `BL-224 ${cell}:發版同意的產品指紋${productChanges ? '要變' : '不變'}`)
+        const verdict = readVersionBump({ version: '0.1.0-beta.999', headSha: tree, ...published })
+        assert.equal(verdict.reason, releaseChanges ? 'not-bumped' : 'product-unchanged', `BL-224 ${cell}:版號已發布、沒升 → ${releaseChanges ? '紅(not-bumped)' : '綠(只改治理)'}`)
+        // 對照組:改前的指紋(預覽看得見的檔)—— 出貨檔那幾格它判「只改治理」放行,正是 BL-224 的破口
+        const before = readVersionBump({ version: '0.1.0-beta.999', headSha: tree, ...published, digest: (ref) => productContentDigest(ref) })
+        assert.equal(before.reason, productChanges ? 'not-bumped' : 'product-unchanged', `BL-224 對照 ${cell}:改前的判法`)
+      }
+      const specOnly = treeWith(edited('packages/design-system/src/components/Button/button.spec.md'))
+      assert.equal(readVersionBump({ version: '0.1.0-beta.999', headSha: specOnly, readPublishedState: () => false, readTagCommit: () => null }).status, 'ok',
+        'BL-224:版號升了(還沒發布)→ 只改 spec 照樣綠')
+      // 判讀不了的 files 寫法 → 算不出指紋(digest-unavailable),不默默當成「沒出貨」
+      assert.equal(npmShippedPathMatcher(['src/[ab].ts']), null)
+      assert.equal(npmShippedPathMatcher(['src/{a,*}.ts']), null)
+      assert.equal(releaseContentDigest(baseTree, { packageNames: ['@qijenchen/design-system', '@qijenchen/not-in-tree'] }), null, 'BL-224:清單上的包在樹上找不到 → null')
+      const ships = npmShippedPathMatcher(['dist', 'src/**/*.{tsx,ts,css}', '!src/**/*.test.ts', 'ds-canonical', '!ds-canonical/.claude', '!**/__pycache__'])
+      for (const [path, want] of [
+        ['package.json', true], ['README.md', true], ['src/components/README.md', true], ['dist/index.js', true],
+        ['src/a/b.tsx', true], ['src/a.ts', true], ['src/a/b.test.ts', false], ['src/a/b.spec.md', false],
+        ['ds-canonical/.gitkeep', true], ['ds-canonical/x/.gitkeep', true], ['ds-canonical/.claude/rules.md', false],
+        ['ds-canonical/s/__pycache__/m.pyc', false], ['scripts/x.mjs', false], ['distx/a.js', false],
+      ]) assert.equal(ships(path), want, `BL-224 files 判讀:${path}`)
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+      rmSync(scratch, { recursive: true, force: true })
+    }
+  }
 
   const urls = previewUrls(workflow, base)
   assert.ok(urls[0].includes('deploy-preview-999--ajenchen-design-system.netlify.app'))

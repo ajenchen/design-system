@@ -1,5 +1,5 @@
 {
-  "$comment": "scripts/layout-body-edges-invariant.mjs 的例外登記(規則只住 packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md 規則 4)。structural = 不套規則 4 的結構分區 / 置中狀態(不比底);exceptions = 有規格依據、底改用 want(bottom / loose / tight / 數字);pending = 量到的現況違規、照規則修畫面會變、等 user 看過(measured / want 寫 md、lg,visualChange 寫畫面怎麼變;修好就刪);triggers = aria-haspopup=\"dialog\" 卻點了不開新 role=dialog 的觸發點,或一般按鈕 / 選單項目點了量不到的(trigger = 觸發點字的一部分)。每筆:key / stories(story id,結尾 * = 開頭相同的都算)/ container(容器的 CSS 選擇器,triggers 沒有)/ reason / source。完整跑時對不到任何東西 = 過期,閘會紅。只准變少:對照與 main 的分岔點與 HEAD(每一個都要過),新 key、或同一個 key 整筆改寫(放寬 stories / container / trigger 等;只把 stories 縮成子集不算)都要帶新的 userQuote(user 逐字)+ quoteDate,AI 不能自己加或放寬。2026-11-17(A102)第一次登記時分岔點沒有這個檔,以下是當時全站實量後逐筆分類的結果。",
+  "$comment": "scripts/layout-body-edges-invariant.mjs 的例外登記(規則只住 packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md 規則 4)。structural = 不套規則 4 的結構分區 / 置中狀態(不比底;對到的邊緣標記區也不驗標記實不實);exceptions = 有規格依據、底改用 want(bottom / loose / tight / 數字);pending = 量到的現況違規、照規則修畫面會變、等 user 看過(measured / want 寫 md、lg,visualChange 寫畫面怎麼變;修好就刪);triggers = aria-haspopup=\"dialog\" 卻點了不開新 role=dialog 的觸發點,或一般按鈕 / 選單項目點了量不到的(trigger = 觸發點字的一部分)。每筆:key / stories(story id,結尾 * = 開頭相同的都算)/ container(容器的 CSS 選擇器,triggers 沒有)/ reason / source。完整跑時對不到任何東西 = 過期,閘會紅。只准變少:對照與 main 的分岔點與 HEAD(每一個都要過),新 key、或同一個 key 整筆改寫(放寬 stories / container / trigger 等;只把 stories 縮成子集不算)都要帶新的 userQuote(user 逐字)+ quoteDate,AI 不能自己加或放寬。2026-11-17(A102)第一次登記時分岔點沒有這個檔,以下是當時全站實量後逐筆分類的結果。",
   "structural": [
     {
       "key": "agentpanel-new-conversation-centered",
@@ -55,6 +55,28 @@
       "source": "empty.spec.md「垂直定位」有框 → 垂直置中(同一格 2026-12-01 補兩種設定對話框);layoutSpace.spec.md 規則 2「適用範圍與量法三點」(3)。userQuote 與上一筆同一則 user 2026-11-14 在 A5 成品頁的留言 ② 原文(相關那一句逐字節錄:「或是此類’垂直置中’的狀態，到底為何還要下方有bottom?」)【AI 判讀:把這兩則設定對話框的空狀態算進原話的「此類’垂直置中’的狀態」;2026-12-01 user 沒有對這兩則另外說話】",
       "userQuote": "bottom 是創造一個空間用來表示內容已經結束了吧？但當內容區的元素很明顯的就表示該區只有這些元素，像是’撐滿容器’的 table ，或是此類’垂直置中’的狀態，到底為何還要下方有bottom?",
       "quoteDate": "2026-11-14"
+    },
+    {
+      "key": "calendar-flush-time-grid-sidebar-sources",
+      "stories": [
+        "design-system-components-calendar-展示--sidebar-date-navigator-and-sources"
+      ],
+      "container": "[data-layout-region=\"unbounded\"][data-calendar-view=\"week\"], [data-layout-region=\"unbounded\"][data-calendar-view=\"day\"]",
+      "reason": "貼邊行事曆的時間格(週 / 日檢視共用 calendar-time-grid.tsx)標 data-layout-region=\"unbounded\",讓主區那一側給 0(calendar-props.tsx flush【AI 推導 2026-11-29】);它是格陣(星期列 + 全天列 + 時間列都是 role=row,第一列貼著區的上緣、最後一格畫底線收尾),不是自帶上下內距的清單 → 結構分區,不驗標記實不實(閘的 ①)。事件方塊是依時間擺放的 role=button div,不能當清單項目:2026-12-04 實量 md / lg 加 [role=button] 只因唯一一筆事件在區頂下 619px 才綠,換成格陣的 role=row 第一列離上緣 0px 照樣紅 —— 這不是量具漏看,是這一區本來就不是清單。只登記這一則(第一則「貼邊 + 全部檢視」);開頁是日檢視(ALL_VIEWS 第一個 = day)、點「週」是週檢視,同一個元件",
+      "source": "calendar.spec.md「外殼」貼邊擺法(格子區左、右、下貼齊容器的邊);交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚:D10–D15 user 回覆」D10 定案 = 甲(協調者提案原文:「甲(我傾向):週和議程也照月檢視貼邊(圖 ② 現在的樣子),畫面不變」;user 原話見 userQuote);量測與判讀紀錄 notes/b160/reports/ci3-impl.md 1-4。日檢視與週檢視是同一個時間格元件,一併登記【AI 推導:D10 提案原文寫「週和議程」,這一則開頁就是日檢視】",
+      "userQuote": "一,行事曆貼邊那題目照你傾向，維持現狀",
+      "quoteDate": "2026-12-04"
+    },
+    {
+      "key": "calendar-flush-agenda-sidebar-sources",
+      "stories": [
+        "design-system-components-calendar-展示--sidebar-date-navigator-and-sources"
+      ],
+      "container": "[data-layout-region=\"unbounded\"][data-calendar-view=\"agenda\"]",
+      "reason": "貼邊議程(calendar-agenda.tsx:貼邊 = 標 unbounded + flex-1 撐滿、最後一天畫底線收尾)是結構分區:第一列(role=listitem 的日期列)貼著區的上緣(2026-12-04 實量 md / lg 都是 0px),不是自帶上下內距的清單,不驗標記實不實(閘的 ①)。user 定案維持現狀。只登記這一則(閘點「議程」切過去才量得到)",
+      "source": "calendar.spec.md「外殼」貼邊擺法;calendar-views.spec.md「議程」;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚:D10–D15 user 回覆」D10 定案 = 甲(協調者提案原文:「甲(我傾向):週和議程也照月檢視貼邊(圖 ② 現在的樣子),畫面不變」;user 原話見 userQuote);量測與判讀紀錄 notes/b160/reports/ci3-impl.md 1-4",
+      "userQuote": "一,行事曆貼邊那題目照你傾向，維持現狀",
+      "quoteDate": "2026-12-04"
     }
   ],
   "exceptions": [
@@ -92,6 +114,18 @@
       "source": "calendar.spec.md「外殼」貼邊擺法(格子區左、右、下貼齊容器的邊);交接資料夾 notes/decisions/decide152-answers.md「2026-11-27 晚」:user(問句)「但行事曆確實在市面上很常看到延伸到容器邊界緊貼著左右下邊的，如果畫框那應該就是長得跟表格十分類似吧」,AI 照它做貼邊擺法;user 看過 cal2 預覽後對「貼邊時格子左右要不要內縮」回「1. 不要」。底 = 0 是 AI 依「左右下」貼齊推的【AI 推導】",
       "userQuote": "但行事曆確實在市面上很常看到延伸到容器邊界緊貼著左右下邊的，如果畫框那應該就是長得跟表格十分類似吧",
       "quoteDate": "2026-11-27"
+    },
+    {
+      "key": "calendar-flush-sidebar-sources-main-bottom-0",
+      "stories": [
+        "design-system-components-calendar-展示--sidebar-date-navigator-and-sources"
+      ],
+      "container": "main#app-shell-main",
+      "want": 0,
+      "reason": "行事曆頁在主區自己開一條左欄(導覽小月曆 + 來源)、右邊是貼邊行事曆:主區那三邊不給內距、底 = 0,同 calendar-flush-main-bottom-0 那兩則貼邊頁。主區最後一個東西是「左欄 + 行事曆」那一排(不是行事曆本身),閘判 element → 期望與頂同值,所以要登記。另開一筆而不放寬 calendar-flush-main-bottom-0(改寫既有登記要新的原話,那一筆的原話留給原本兩則)。只登記這一則,不改規則 4 通則",
+      "source": "calendar.spec.md「外殼」貼邊擺法(同 calendar-flush-main-bottom-0 的依據);交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚:D10–D15 user 回覆」D10 定案 = 甲(協調者提案原文:「甲(我傾向):週和議程也照月檢視貼邊(圖 ② 現在的樣子),畫面不變」;user 原話見 userQuote);量測與判讀紀錄 notes/b160/reports/ci3-impl.md 1-4",
+      "userQuote": "一,行事曆貼邊那題目照你傾向，維持現狀",
+      "quoteDate": "2026-12-04"
     },
     {
       "key": "coachmark-body-before-footer",

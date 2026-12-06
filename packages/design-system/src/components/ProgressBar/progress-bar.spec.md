@@ -218,15 +218,9 @@ ProgressBar 是**純視覺百分比指示**,本身**無互動狀態**(見「狀�
 - **Skeleton** — `components/Skeleton/skeleton.spec.md`(骨架載入非進度)
 - **Color tokens** — `tokens/color/color.spec.md`(`--info` / `--success` / `--error` 定義)
 
-## 遷移記錄(2026-04-20)
+## 命名(2026-04-20 由 `Progress` 改名)
 
-元件由 `Progress`(folder `Progress/` + identifier `Progress`)重命名為 `ProgressBar`(folder `ProgressBar/` + identifier `ProgressBar`)。Breaking change:
-
-- `import { Progress } from '.../Progress/progress'` → `import { ProgressBar } from '.../ProgressBar/progress-bar'`
-- `<Progress value={N}/>` → `<ProgressBar value={N}/>`(props 契約未變)
-- `ProgressProps` type name → `ProgressBarProps`
-
-重命名理由:`CircularProgress` 元件(circular 兩態合一)納入系統後,需和原本模糊的 `Progress` 名稱明確區分形狀。`ProgressBar` 直接表明 linear bar，與 `CircularProgress` 成對。
+改名的 breaking change 遷移步驟(import / identifier / type name 對照)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。重命名理由:`CircularProgress` 元件(circular 兩態合一)納入系統後,需和原本模糊的 `Progress` 名稱明確區分形狀。`ProgressBar` 直接表明 linear bar，與 `CircularProgress` 成對。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

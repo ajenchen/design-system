@@ -97,6 +97,7 @@ export interface I18nLabelCatalog {
     allDay: string
     allDayCell: (fullDate: string, eventCount: number) => string
     create: string
+    dateNavigator: string
     day: (fullDate: string, eventCount: number) => string
     dayGrid: (title: string) => string
     dayNext: string
@@ -113,6 +114,7 @@ export interface I18nLabelCatalog {
     detailTitle: string
     event: (title: string, when: string, allDay: boolean) => string
     goToDay: (fullDate: string) => string
+    goToWeek: (week: number) => string
     grid: (monthTitle: string) => string
     more: (fullDate: string, count: number) => string
     moreListClose: string
@@ -122,11 +124,13 @@ export interface I18nLabelCatalog {
     slot: (fullDate: string, time: string) => string
     today: string
     todayPrefix: string
+    toolbarMore: string
     viewAgenda: string
     viewDay: string
     viewMonth: string
     viewNav: (viewName: string) => string
     viewSwitch: string
+    viewSwitchMenu: (viewName: string) => string
     viewWeek: string
     weekGrid: (title: string) => string
     weekNext: string
@@ -191,10 +195,29 @@ export interface I18nLabelCatalog {
     expandRow: string
     filterByColumn: string
     hideColumn: string
+    moveRowAtFirst: string
+    moveRowAtLast: string
+    moveRowCancel: string
+    moveRowDialogTitle: (name?: string) => string
+    moveRowDown: string
+    moveRowNoParent: string
+    moveRowNotAllowed: string
+    moveRowNoTarget: string
+    moveRowParentDescription: (parent: string) => string
+    moveRowParentLabel: string
+    moveRowPositionBefore: (name: undefined | string, position: number) => string
+    moveRowPositionLabel: string
+    moveRowPositionLast: string
+    moveRowSorted: string
+    moveRowSubmit: string
+    moveRowTo: string
+    moveRowUnnamed: (position: number) => string
+    moveRowUp: string
     priorityDescription: (priority: number) => string
     rowDragDisabledTooltip: string
     rowDragHandle: string
     rowDragHandleDisabled: string
+    rowMoreActions: string
     scrollRegion: string
     selectAllVisibleRows: string
     selectRow: string
@@ -347,11 +370,13 @@ export interface I18nLabelCatalog {
     kindRow: string
     kindSort: string
     kindTab: string
-    moved: (args: { kind: string; name?: string; position?: number; count?: number }) => string
+    moved: (args: { kind: string; name?: string; destination?: string; position?: number; count?: number }) => string
     movedOver: (args: { name?: string; position?: number; placement?: 'after' | 'before' }) => string
+    movedToParent: (args: { kind: string; name?: string; parent?: string; topLevel: boolean; position?: number; count?: number }) => string
     notOverTarget: string
     pickedUp: (args: { kind: string; name?: string }) => string
     pickedUpPointer: (args: { kind: string; name?: string }) => string
+    pointerInstructions: string
     tabListInstructions: string
     unchanged: string
   }
@@ -512,13 +537,18 @@ export interface I18nLabelCatalog {
     containerAriaLabel: string
   }
   'tree-view': {
-    blocked: (args: { reason: 'top' | 'bottom' | 'not-folder' | 'root'; label: string; targetLabel?: string }) => string
+    blocked: (args: { reason: 'top' | 'bottom' | 'root' | 'not-folder'; label: string; targetLabel?: string }) => string
     collapse: string
     expand: string
     instructions: string
+    moreActions: string
     moved: (args: { label: string; targetLabel: string; position: 'after' | 'before'; index: number; count: number }) => string
     movedInside: (args: { label: string; folderLabel: string; index?: number; count?: number }) => string
-    movedOut: (args: { label: string; parentLabel: string; level: number }) => string
+    movedOut: (args: { label: string; parentLabel: string; level: number; newParentLabel: string; topLevel: boolean; index: number; count: number }) => string
+    moveDown: string
+    moveInside: string
+    moveOut: string
+    moveUp: string
     stepProxyCompleted: string
     stepProxyError: string
   }

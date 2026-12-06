@@ -52,7 +52,7 @@ Bootstrap         N lines        [AGENTS.md + provider import shell;target ≤ 2
 MEMORY.md         N entries      [≤20]
 spec.md total     N files        per-file 分級(check_file_size_budget.sh case 表,非一律 300)
 SKILL.md total    N files        per-file ≤250
-hooks             N scripts      (count only, D2 看 fire log)
+hooks             N scripts      (count only, D2 看 fire log;數法 = hooks/lib/_hook_count.sh)
 memory files      N              per-file ≤100
 <absolute-git-dir>/governance-runtime/evidence/ parse existing evidence(feed Phase 3)
 ```
@@ -90,7 +90,7 @@ Example violations(historic — 2026-05-22 prune verify 後均已收斂為 point
 #### D2 — Dead & stale(fire / edit recency)
 
 - **Dead hooks**:跑 `npm run audit:hook-quality`(= `scripts/audit-hook-quality.mjs`,讀 Git-owned provider telemetry `${GOVERNANCE_STATE_DIR}/hook-fires-per-hook.jsonl`,產 report → `<absolute-git-dir>/governance-runtime/evidence/audit/hook-quality-report.json`:每支 hook 的 `fires6mo` / `firePerDay` / `classification`(hot / warm / cool / dead / not-instrumented / dispatched / orphan / unknown)/ `retireCandidate`)。6 月 0 fire 的 hook 名 → retire 提名(report 已標 `dead`)
-  - **⚠️ 先決條件:遙測預設是關的,關著的時候這一維產不出任何東西。** `packages/design-system/ds-canonical/hooks/_log-fire.sh` 開頭是 `[ "${GOVERNANCE_TELEMETRY_OPT_IN:-0}" = "1" ] || return 1`,而 `infra/governance/lib/managed-host-assurance.mjs:1620` 與 `scripts/governance-check.mjs:3221` 明寫 `'0'` —— 也就是說**一般情況下沒有任何 hook 在寫這份 log**,零筆是預設狀態不是觀察結果。
+  - **⚠️ 先決條件:遙測預設是關的,關著的時候這一維產不出任何東西。** `packages/design-system/ds-canonical/hooks/_log-fire.sh` 開頭是 `[ "${GOVERNANCE_TELEMETRY_OPT_IN:-0}" = "1" ] || return 1`,而 `infra/governance/lib/managed-host-assurance.mjs:1620` 與 `scripts/governance-check.mjs` 的 CI 重播子行程環境明寫 `'0'` —— 也就是說**一般情況下沒有任何 hook 在寫這份 log**,零筆是預設狀態不是觀察結果。
   - 先看 report 的 `summary.observation`:`blind: true` 代表觀測窗沒有涵蓋分類窗(log 的最早一筆晚於窗頭,或最後一筆離現在太久),此時零筆 hook 都不標 `dead`(不寫紀錄的標 `not-instrumented`、dispatcher 子規則標 `dispatched`、其餘標 `unknown` / `unknown-orphan`;優先序見 `scripts/lib/hook-fire-observability.mjs` 的 `classifyHook`),`retireCandidates` 恆為 0。**這種報告不得用來 retire 任何 hook**,本維度當次直接記「儀器全盲、無候選」。
   - 要讓這一維真的能用:`GOVERNANCE_TELEMETRY_OPT_IN=1` 讓 hook 開始記錄,累積滿一個分類窗(6 個月)之後再跑。判準與兩面對照組:`scripts/lib/hook-fire-observability.mjs` + `scripts/test-audit-hook-quality.mjs`(紅面:空 log → 0 提名;綠面:健康 log → 仍然標得出 dead)。錨:2026-09-24 這一維把全部 60 支 hook 標成 `dead`,而同一天 Stop hook 才剛擋過我好幾次 —— 典型 M37「沒觀察到」被當成「沒發生」。
 - **Stale memories**:只枚舉 repository SSOT `governance/memory/*.md`；以 `git log -- governance/memory/<file>`、`governance/memory/MEMORY.md` index 與 `governance/memory/contract.json` 判斷。不得讀取或回寫任何 provider home/cache 來決定 authority。
@@ -153,7 +153,7 @@ Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P
 
 - 每個 cluster 一個 commit(`prune: duplicate X → SSOT owner Y / pointers elsewhere`)
 - 每個 prune commit(含 Phase 4 的 P2 commit)訊息末尾都要帶 `Prune-Items: <Phase 1 ID>` 與 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>`;P2 項再加 `Prune-Priority: P2E|P2H` 且只准 1 個 ID。格式見 references/phase5-report-template.md「prune commit 訊息」,`validate-knowledge-prune-run.mjs --commits-only` 會驗;歷史不改寫,漏了事後補不回來
-- 每個 commit:跑跟這個 commit 改到的檔有關的檢查,並重量 Phase 0 寫進 `Phase0-After`(確認 size 有下降;validator 只驗格式、不重算數字)
+- 每個 commit:跑跟這個 commit 改到的檔有關的檢查,並重量 Phase 0 寫進 `Phase0-After`(確認 size 有下降;validator 只驗格式、不重算數字)。第二格是 session_start Check 7 的 hook 數增量基準,必須在 commit 改完後用 `hooks/lib/_hook_count.sh` 同一數法量
 - 全套(`npm run governance:generate` 後 `npm run governance:check` + `node scripts/validate-memory-contract.mjs` + `npm run test:reciprocal-pointers`)在最終狀態跑一次,再推 CI(prune 不動 code;要防的是治理檔與指標斷鏈,`tsc -b` 根本不看這些)。依據:`governance/memory/feedback_propose_discipline.md` Sub-rule 9 How to apply —— 本機 / CI 各跑什麼照 `rules/work-process.md`
 
 ### Phase 4 — P2 resolution + apply

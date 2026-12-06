@@ -820,7 +820,7 @@ function CustomCombobox({
             style={searchCellIdle ? { marginLeft: -tagAreaGap } : undefined}>
             {/* 量尺:與輸入框同一格、同字級(兩者都繼承欄位字型),高 0 不佔列高;justify-self-start = 寬就是字寬(findInlineSearchMirror 找它)。
                 空值、還沒打字時量尺放提示字本身:依內容寬的欄位才放得下整句提示字(field-controls.spec.md「寬度軸」;
-                combobox.spec.md:193「字級、顏色、左緣與上一條的 span 逐像素相同」;修前量尺只有一個插入點寬,提示字被切,r-F3 缺陷 P) */}
+                combobox.spec.md:180「字級、顏色、左緣與上一條的 span 逐像素相同」;修前量尺只有一個插入點寬,提示字被切,r-F3 缺陷 P) */}
             <span aria-hidden {...{ [INLINE_SEARCH_MIRROR_ATTR]: '' }} className="invisible col-start-1 row-start-1 justify-self-start h-0 whitespace-pre pointer-events-none">{search || hasTags || isUnrestrictedOnly ? `${search} ` : placeholder}</span>
             {/* 只選「不限」× 欄位內搜尋框(2026-10-07 待辦總帳 K4):照單選欄位的讓位做法(select.tsx `showSelectedOverlay`)——「不限」是純文字、沒有框,
                 不和打的關鍵字並排(2026-10-01 起畫成「不限 fo」,同一個欄位裡值與關鍵字同字級同色、只隔 4px)。
@@ -852,7 +852,9 @@ function CustomCombobox({
               // MUI useAutocomplete 輸入非空即 handleOpen(https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1204-L1225)
               onChange={(e) => { setSearch(e.target.value); if (!open) setOpen(true) }}
               placeholder={hasTags || isUnrestrictedOnly ? '' : placeholder}
-              onClick={(e) => { e.stopPropagation(); setOpen(true) }}
+              // 點搜尋框 = 打開(不是開關):觸發欄位的開關略過它(data-field-own-click,lib/pointer-press.ts FIELD_TRIGGER_OWN_CLICK);不擋冒泡(BL-214)
+              data-field-own-click=""
+              onClick={() => setOpen(true)}
               tabIndex={-1}
               // accessible name = 這個欄位的名字(同 select.tsx 欄位內搜尋框、select.spec.md「ARIA / Pattern」):Field label(aria-labelledby)勝過 aria-label,
               // consumer 的 aria-label 優先時不接 label;兩者都沒有才用 searchAriaLabel(「搜尋選項」)。焦點會因打字(K3)搬進這顆輸入框,
@@ -876,7 +878,6 @@ function CustomCombobox({
             <FieldClearButton
               size={size ?? 'md'}
               label={t('combobox', 'clearAll', '清除全部')}
-              stopPropagation
               focusOwner={() => inputRef.current ?? tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]')}
               // 一鍵清空連打到一半的關鍵字一起清(兩種搜尋框位置同一條;select-menu.spec.md「搜尋關鍵字何時保留、何時清空」一鍵清空列)
               onClear={() => {

@@ -412,6 +412,16 @@
     },
     {
       "kind": "prop",
+      "name": "rowHeight",
+      "component": "DataTable",
+      "since": "0.1.0-beta.160",
+      "id": "0.1.0-beta.160/DataTableProps.rowHeight",
+      "to": null,
+      "do": "列高只剩一種算法(每一列 = 取大者(標準列高, 內容 + 上下內距)),刪掉 rowHeight;寫成條件式(rowHeight={條件 ? \"hug\" : undefined})的使用處逐筆列出,直接刪掉整個參數。原本不寫 rowHeight 的表裡比一行高的自訂內容不再被截斷、那幾列變高(見「行為與畫面變更」同版那一條);要維持原列高就把比一行字高的東西放進 DataTableCellContent + ItemPrefix。",
+      "spec": "src/components/DataTable/data-table.spec.md「四、行高模式」"
+    },
+    {
+      "kind": "prop",
       "name": "onReset",
       "component": "DataTableSortManager",
       "since": "0.1.0-beta.149",

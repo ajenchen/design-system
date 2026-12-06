@@ -68,3 +68,11 @@ rubric/provider identities at `review/waived-self-review.json`. `PASS`, `FINDING
 loudly-visible trust downgrade(`complianceStatus=blocked` + counts)。`promotionEligible` 自
 2026-08-04 起是可達 gate:complete coverage + 零 open findings 即通過——trust downgrade 是誠實
 註記而非結構性永假(永遠同值的 gate 零資訊量;§7 item 9)。
+
+## References
+
+- `references/phase-a-workflow.md` — Phase A repository-mode detection, input freezing, and triage/verification steps.
+- the Phase B peer-packet reference (`references/phase-b-*.md`) — peer packet, reconciliation, and response validation.
+- `references/triage-rubric.md` — decision routing, finding materiality, and convergence.
+- `references/skill-relationships-antipatterns-benchmarks.md` — owner composition and permanent anti-patterns.
+- `references/upstream-directives-r-mapping.md` — SSOT integrity contract and objective-to-evidence mapping.

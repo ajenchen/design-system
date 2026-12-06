@@ -17,7 +17,7 @@ Release 的 machine SSOT 是 `infra/governance/release-workflow.json`:`pr-checks
 
 1. 內容 PR 走上方 workflow 合入 protected `main`
 2. **Version bump PR**:`packages/design-system` 抬 `0.1.0-beta.<N>` 後跑 `npm run governance:generate`(release-version stage 同步全部 manifest/lock),PR + required CI + merge
-3. `npm run release:auto` 接手其餘步驟:tag + protected release dispatch → `.github/workflows/release.yml` 跑 audit gates → build → publish npm(immutable exact version;`-beta` suffix → `@beta` dist-tag + auto-repoint `latest`)→ GitHub Release(auto-notes)→ **readback**(GitHub Release + npm 三包 exact version 讀回)→ **consumer**(template exact-version PR 自動建立、CI、合併、讀回;**產品 canary workspace 只自動開升級 PR、合併由它決定**,見下方 Consumer install)
+3. `npm run release:auto` 接手其餘步驟:tag + protected release dispatch → `.github/workflows/release.yml` 跑 audit gates → build → publish npm(immutable exact version;`-beta` suffix → `@beta` dist-tag + auto-repoint `latest`)→ GitHub Release(auto-notes)→ **readback**(GitHub Release + npm 三包 exact version 讀回 + npm 上這一版從空資料夾建全新專案通過,`.github/workflows/verify-published-consumer.yml`)→ **consumer**(template exact-version PR 自動建立、CI、合併、讀回;**產品 canary workspace 只自動開升級 PR、合併由它決定**,見下方 Consumer install)
 
 ### Consumer install
 

@@ -37,7 +37,7 @@ import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { rowSelectOptions } from './lib/row-select-options'
-import { cellHasOpenTarget, titleCellText, titleRowHref } from './lib/navigate-valued'
+import { cellHasOpenTarget, cellStartContent, titleCellText, titleRowHref } from './lib/navigate-valued'
 
 // ── @internal naked variant 通道(2026-07-14 API 策展 E,user 拍板:全部收窄(轉述))──────────────
 // `naked` 已從公開 FieldVariant 拆出(field-types.ts `FieldVariantInternal`);本檔是唯一合法
@@ -103,7 +103,6 @@ export interface CellComponentProps {
   /** 這一格所在列的原始資料(TanStack `row.original`)。select 欄編輯器用它呼叫 `meta.getRowOptions(row)` 取這一列的選項
    *  (data-table.spec.md「七、Column Type」的「依列可選項」段);兩條畫格子的路(MemoCellSlot 與試算表浮層編輯器 activeEditorRender)都傳。 */
   row?: unknown
-  autoRowHeight: boolean
   /** 該 cell 是否可編。replaces 舊 `meta._editable` 私有 flag(Phase C M1 hack 移除)。 */
   isEditable?: boolean
   /** Cell 進 edit mode → 提交新值(blur / Enter / option select 都觸發)— 提交後**自動 exit edit**。
@@ -157,19 +156,23 @@ const sizeForInput = (size: CellSize): CellSize => size
 
 // ── Cell Components ──────────────────────────────────────────────────────────
 
-function StringCell({ value, meta, mode, size, autoRowHeight, onCommit, onCancel, onDraft, ariaLabel }: CellComponentProps) {
+// `startContent`:只有 TitleCell 傳(title 欄的前置節點,BL-201)—— 只在檢視畫(Input / Textarea 外框裡的前置槽;換行照 `meta.wrap`、對第一行);
+// 編輯 = 打字狀態不畫,所以編輯器不傳(link-input.spec.md「值的前綴圖示」打字狀態;data-table.spec.md「可開啟的文字欄」的「前置節點」)
+function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, ariaLabel, startContent }: CellComponentProps & { startContent?: React.ReactNode }) {
   // 2026-05-14 I9 fix(per codex+Layer A 共識):meta.maxLines opt-in line-clamp。
   // view autoRow 用 Tailwind arbitrary line-clamp 支援 N rows;edit textarea field-sizing
   // 已 auto-grow to content,natural match clamp。
   // 2026-05-16 Round 5 audit Dim 27 fix:narrow type 取代 `as any` cast。
   const maxLines: number | undefined = (meta as { maxLines?: number } | undefined)?.maxLines
-  const clampClass = autoRowHeight ? lineClampClass(maxLines) : undefined
+  // 換不換行逐欄決定(2026-12-04 BL-168 (2)(3)):欄定義寫了 `meta.wrap: true` 的那一欄才換行、撐高那一列;
+  // 其餘一律單行截斷(同 MultiSelectCell 與 data-table.tsx renderCellContent 的 `wrap`)。規則 → data-table.spec.md「四、行高模式」。
+  const wrap = meta?.wrap === true
+  const clampClass = wrap ? lineClampClass(maxLines) : undefined
   // string type canonical(2026-05-05 v2 user 校正:input space ≥ display space):
-  //   - autoRowHeight: Textarea(view + edit)— view wrap text 撐高 row,edit textarea
+  //   - 換行欄(wrap): Textarea(view + edit)— view wrap text 撐高 row,edit textarea
   //     多行輸入、`!h-full` 填 cell。對齊 Notion long-text cell canonical。
-  //   - fixed: Input(view + edit)— 單行 truncate view,單行 input edit;Field naked intrinsic
+  //   - 不換行欄: Input(view + edit)— 單行 truncate view,單行 input edit;Field naked intrinsic
   //     高 = cell 高 = h-field-md,文字位置 view↔edit 完全一致。對齊 AG Grid / Material X-Grid。
-  //   - autoRowHeight 是 table 框架決定(consumer 不需 per-column 設 meta.wrap)。
   //   - 互動(Textarea):Esc cancel / Cmd|Ctrl+Enter commit / blur commit;Enter 保留換行
   //   - 互動(Input):Esc cancel / Enter commit / blur commit
   const v = value != null ? String(value) : ''
@@ -177,11 +180,11 @@ function StringCell({ value, meta, mode, size, autoRowHeight, onCommit, onCancel
     // size 必傳:DataTable cell 字級隨 size 變(sm/md text-body / lg text-body-lg),
     // 對齊 Field family size→font SSOT(field-wrapper.tsx#fieldWrapperStyles)。漏傳 → fallback md → lg 表格
     // 字卡 14px 跟 Select/Date 等有傳 size 的 cell 不一致(2026-06-08 user 抓 frozen string 欄字偏小)。
-    return autoRowHeight
-      ? <Textarea variant="naked" mode="view" value={v} size={size} className={clampClass} aria-label={ariaLabel} />
-      : <Input variant="naked" mode="view" value={v} size={size} aria-label={ariaLabel} />
+    return wrap
+      ? <Textarea variant="naked" mode="view" value={v} size={size} className={clampClass} aria-label={ariaLabel} startContent={startContent} />
+      : <Input variant="naked" mode="view" value={v} size={size} aria-label={ariaLabel} startContent={startContent} />
   }
-  if (autoRowHeight) {
+  if (wrap) {
     // 2026-05-14 I8 fix(per codex verdict + user 抓:edit cell shrink(轉述)):
     // 原 `wrapRows = value.length / 40` 字元估算不準(對應實際 column width 不同
     // → cell 進 edit shrink)。改 CSS `field-sizing: content`(Chrome 123+ / FF 122+ /
@@ -406,8 +409,8 @@ function SelectCell({ value, meta, mode, size, row, onCommit, onCancel, ariaLabe
   )
 }
 
-function MultiSelectCell({ value, meta, mode, size, autoRowHeight, onCommitLive, onCancel, ariaLabel }: CellComponentProps) {
-  const wrap = autoRowHeight && meta?.wrap === true
+function MultiSelectCell({ value, meta, mode, size, onCommitLive, onCancel, ariaLabel }: CellComponentProps) {
+  const wrap = meta?.wrap === true
   if (mode === 'view') {
     return (
       <Combobox
@@ -538,6 +541,7 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
  *   Pencil = Button text xs iconOnly(24、無框;2026-10-28 user「Q4用乙'」,inline-action.spec.md 實例表
  *   「DataTable body cell internal — 檢視態滑過才出現的動作」),由 LinkInput 的 `viewEditAction` 自己畫(單一主人);
  *   表格只給出現時機(`revealGroup: 'cell'` = 滑過格 / 格裡有鍵盤焦點,td 帶 `group/cell`)與按下去做什麼(`onRequestEdit`)。
+ *   出現時浮在字上、不讓位,被蓋住的字淡出(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
  *   演進:2026-10-13 前是 24px 有框的 Button tertiary xs(表格自己拼在 LinkInput 外面)→ 2026-10-13 行內小按鈕 ItemInlineAction → 本版。
  *   edit branch = plain `<Input variant="naked">`(LinkInput edit 預設顯示成連結,格子需要直接打字 —— data-table.spec.md 編輯表 url 列寫明);
  *   URL 驗證留給 consumer 的 onCellCommit(data-table.spec.md cellErrors,表格不另加內建驗證)。
@@ -547,7 +551,7 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
     // showDisplayEndIcon ← D path Phase 2(2026-05-08):Field naked wrapper 包 anchor,與 Input edit 同 chrome。
     // 修 I1:原無條件 true 違反「= isEditable」knob 等式(field-controls.spec.md cell 例外),改等式。
     // 可編輯時再給 viewEditAction:鉛筆由 LinkInput 畫在自己外殼的右側槽(data-table.spec.md 編輯表 url 列),是滑鼠唯一的編輯入口。出現時機 = `revealGroup: 'cell'`(item-anatomy ItemSuffix
-    // hoverReveal 同一份:滑過格 / 格裡有鍵盤焦點,`group-has-[:focus-visible]` 不用 focus-within —— r1b DT-06;瞬間出現不淡入;
+    // hoverReveal 同一份,`hoverGroup="cell"` 出現時浮在字上:滑過格 / 格裡有鍵盤焦點,不用 focus-within —— r1b DT-06;瞬間出現不淡入;
     // guard scripts/test-hover-revealed-affordances.mjs)。鈕自己 stopPropagation:鉛筆已經進編輯,不讓格的點擊規則再處理一次。
     // 不可編 URL 不給(純 view 顯示連結,無編輯入口)。
     // 格裡鉛筆以外點了開連結,能不能編輯都一樣(2026-11-06 user「照①乙②b」;data-table.spec.md「Navigate-valued cell 通用類別」):
@@ -593,12 +597,15 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
  *   一般左鍵呼叫 `meta.onRowOpen(row)`(有傳時)、中鍵 / Cmd·Ctrl+點照瀏覽器開新分頁;只有 `onRowOpen` = 按鈕。
  *   字靜止主文字色、滑過才換連結色。沒有可開的目標(兩個都沒傳、或這一格沒有字)= 跟一般文字格一模一樣(StringCell),
  *   判斷與 data-table.tsx 分「點格即編輯」同一支(lib/navigate-valued.ts `cellHasOpenTarget`)。
- *   編輯器 = 文字格的編輯器(StringCell edit:Input;自動行高時 Textarea)。
+ *   編輯器 = 文字格的編輯器(StringCell edit:Input;欄標了 `wrap: true` 時 Textarea)。
  */
 function TitleCell(props: CellComponentProps) {
   const { value, meta, mode, size, row, isEditable, onRequestEdit, ariaLabel } = props
   const cellLabels = React.useContext(DataTableCellLabelsContext)
-  if (mode !== 'view' || !cellHasOpenTarget('title', value, meta, row)) return <StringCell {...props} />
+  // 字前的前置節點(`meta.getRowStartContent`,BL-201):檢視才畫 —— 開詳情時在連結 / 按鈕裡(點得到、跟著連結色),不能開時在文字格的前置槽;
+  // 編輯 = 打字狀態不畫(StringCell 的編輯器不收它)。換行照 `meta.wrap`(兩條檢視路徑都吃),節點對第一行
+  const startContent = cellStartContent('title', meta, row)
+  if (mode !== 'view' || !cellHasOpenTarget('title', value, meta, row)) return <StringCell {...props} startContent={startContent} />
   const onRowOpen = typeof meta.onRowOpen === 'function' ? meta.onRowOpen as (row: unknown) => void : undefined
   const href = titleRowHref(meta, row) ?? undefined
   return (
@@ -609,7 +616,7 @@ function TitleCell(props: CellComponentProps) {
       size={size}
       showDisplayEndIcon={isEditable === true}
       viewEditAction={isEditable ? { onClick: () => onRequestEdit?.(), revealGroup: 'cell', ariaLabel: cellLabels.editCell(ariaLabel ?? '') } : undefined} // 鉛筆名 =「編輯」+ 這一格的名字(DataTableCellLabels.editCell)
-      viewOpenAction={{ onClick: onRowOpen ? () => onRowOpen(row) : undefined, href }}
+      viewOpenAction={{ onClick: onRowOpen ? () => onRowOpen(row) : undefined, href, startContent, wrap: meta?.wrap === true, maxLines: (meta as { maxLines?: number }).maxLines }}
       linkHitAreaFromHost
     />
   )

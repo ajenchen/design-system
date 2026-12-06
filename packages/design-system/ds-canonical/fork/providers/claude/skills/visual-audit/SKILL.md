@@ -19,7 +19,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ## 存在意義
 
-現有 `/design-system-audit`(全 dim per design-system-audit SSOT)+ `/product-ui-audit`(6 dim)**全部在 code / spec 層**。code 對、spec 對,**視覺仍可能錯**——這類 bug 在專案歷史反覆出現:
+現有 `/design-system-audit`(全 dim per design-system-audit SSOT)+ `/product-ui-audit`(7 dim)**全部在 code / spec 層**。code 對、spec 對,**視覺仍可能錯**——這類 bug 在專案歷史反覆出現:
 
 - **DatePicker** 四邊邊距不對稱(左右不等 12px)、箭頭按鈕到容器頂距離 ≠ 最後一排日期到容器底距離
 - **Badge** 疊 Button 距離離譜(overlay offset 寫死 px 非 token)
@@ -27,7 +27,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - **Carousel** prev/next 箭頭覆蓋 content
 - **Rating** 星星有多餘邊框
 - **Image viewer** 滾輪縮放跳大步(對標 Figma 該每 notch ~1.1×)
-- **Button 群 gap** 被 hover bg overflow 吃掉(`node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md` 有「同 flex 列互動 slot 幾何鐵律」但缺視覺 audit gate 鎖住)
+- **Button 群 gap** 被 hover bg overflow 吃掉(`node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md` 有「同 flex 列的互動 slot 幾何鐵律」但缺視覺 audit gate 鎖住)
 - **FileViewer 工具列** dark mode 切換後對比跑掉
 - **FileUpload / FileItem** 沒 fill container
 
@@ -41,7 +41,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ```
 /design-system-audit    全 dim 深度 audit(per design-system-audit SSOT,code/spec 層,Phase 0 自建 baseline)
-/product-ui-audit       consumer UI 對 DS 消費的 6 dim audit(code 層)
+/product-ui-audit       consumer UI 對 DS 消費的 7 dim audit(code 層)
 /visual-audit           pixel-level 視覺 audit(本 skill,需 screenshot)
 /component-quality-gate  合入 DS 前的 35 項 checklist(Ship phase 可 chain 本 skill)
 ```
@@ -61,7 +61,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 **不觸發**:
 - 要改 spec / cva / token → 走對應 code/spec skill,不是視覺 audit
-- 沒有 screenshot → **本 skill 拒跑**(見 Preconditions)
+- 沒有 screenshot 且依「Evidence preflight(硬規則)」也無法自行 capture → **本 skill 不跑**,記 fail-closed evidence gap
 - 只要看一眼順不順 → 不做 audit(這不 mechanical)
 
 ## Baseline 更新鐵律(2026-07-07 軌道 5 codify)
@@ -98,14 +98,14 @@ evidence gap 並交 canonical owner；若補值會創造產品／UI／UX SSOT �
 |---|------|---------|
 | 1 | **4 邊邊距對稱** | 容器 top / right / bottom / left padding 實測值相等(除明文 asymmetric spec 外) |
 | 2 | **垂直對稱(to-top ↔ to-bottom)** | 最外層 element 到容器頂 = 最內層 element 到容器底(DatePicker 箭頭 vs 最後排日期) |
-| 3 | **水平 gap 實際值 == gap token 宣告值** | hover bg / ring / focus outline 不可溢出 box 吃掉宣告 gap(`node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列互動 slot 幾何鐵律」) |
+| 3 | **水平 gap 實際值 == gap token 宣告值** | hover bg / ring / focus outline 不可溢出 box 吃掉宣告 gap(`node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」) |
 | 4 | **Overlay 定位(badge / popover / hover-card)** | anchor-offset / side-offset 對稱;不覆蓋 anchor 內容 |
 | 5 | **Typography baseline 對齊** | icon 與同行 text 的 baseline 對齊(非 geometric center 誤植) |
 | 6 | **Icon ↔ text gap 一致** | 同類型 row 裡所有 icon-to-text 距離相等 |
 | 7 | **容器寬度 fill** | FileUpload / FileItem / Empty 等 block-level 元件是否 100% fill container(非內縮) |
-| 8 | **同 row field 高度對齊** | Input / Select / Button 並排時高度相同(`--field-height-md` = 36px) |
+| 8 | **同 row field 高度對齊** | Input / Select / Button 並排時高度相同(`--field-height-md`,md density 32px) |
 | 9 | **跨 OS 一致 scrollbar** | 橫向 scrollbar 是否是 ScrollArea(避免 macOS 隱藏 / Windows 吃寬度) |
-| 10 | **Zoom / step 幅度** | 滾輪縮放 step ≈ 1.1×–1.25×(對標 Figma);不可跳大步(如 2×) |
+| 10 | **Zoom / step 幅度** | 滾輪縮放 step ≈ 1.1×–1.25×(對標 Figma);不可跳大步(如 2×);元件 spec 有定 step 的以 spec 為準(FileViewer wheel = `0.03`,`file-viewer.spec.md`) |
 | 11 | **Dark mode 對比 / token 聯動** | 亮暗切換後 fg / bg / border / shadow 全部 token 對應;FileViewer 工具列永遠 dark mode |
 | 12 | **Overflow indicator 遮擋** | fade mask / 箭頭 button 不可遮到可讀資訊 |
 | 13 | **箭頭按鈕定位(Carousel / Image viewer)** | prev / next 箭頭不覆蓋 content;與邊緣距離對稱 |
@@ -122,7 +122,7 @@ evidence gap 並交 canonical owner；若補值會創造產品／UI／UX SSOT �
 2. 依 Evidence preflight 從 frozen scope／changed paths、Layer-A report 與 registry 定 target。
 3. 取得或自行 capture screenshot，並綁定同一份 viewport／density／theme／size manifest；
    缺 evidence 時依上節 fail closed，不把工程查找工作轉交 user。
-4. 讀該元件的 `{name}.spec.md`——記下 spec 宣告的 token 值(e.g.「field-height-md = 36px」「gap-2 = 8px」「layout-space-loose = 16px」),作為 mechanical 對照基準
+4. 讀該元件的 `{name}.spec.md`——記下 spec 宣告的 token 值(e.g.「field-height-md = 32px(md density)」「gap-2 = 8px」「layout-space-loose = 16px」),作為 mechanical 對照基準
 5. Create TaskList entries(13 個 checklist item 各一)
 
 ### Phase 1 — 逐項 checklist(13 面向 mechanical 量測)
@@ -211,7 +211,7 @@ Visual audit 寫到 <absolute-git-dir>/governance-runtime/evidence/visual/manual
 
 FAIL 項摘要:
 - #1 4 邊邊距: bottom 少 4px(見 report 詳細)
-- #3 gap 吃掉: hover bg 溢出 ~4px(違反「同 flex 列幾何鐵律」)
+- #3 gap 吃掉: hover bg 溢出 ~4px(違反「同 flex 列的互動 slot 幾何鐵律」)
 - ...
 
 後續路由:
@@ -229,7 +229,7 @@ FAIL 項摘要:
 
 - **不 audit code / spec**(code 層走 `/design-system-audit` / `/product-ui-audit`)
 - **不取代 pixel-diff 自動化**(Chromatic / Storybook screenshot-diff 是 tech debt,本 skill 過渡方案)
-- **不在沒有 screenshot 下跑 audit**(拒跑,見 Preconditions)
+- **不在沒有 screenshot 下跑 audit**(缺圖先依「Evidence preflight(硬規則)」自行 capture;仍取不到 = fail-closed evidence gap)
 - **不做主觀審美**(「看起來比較漂亮」不是 audit 結論)
 - **不改 code / spec / story**(純 read-only report)
 - **不推斷沒截到的部分**(screenshot 沒含某 state 不做推測)

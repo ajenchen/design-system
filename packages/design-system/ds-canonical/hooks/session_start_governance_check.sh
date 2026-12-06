@@ -9,14 +9,15 @@ set -uo pipefail
 #   • BLOCKERS —— 訊息以 🚨 BLOCKER / REQUIRED_FIRST_ACTION 開頭。SessionStart hook 擋不了 session,
 #     靠這個前綴讓模型把它當成「必須先處理」。
 #   • PRUNE_TRIGGERS —— 不擋,但要求 AI 自動跑 /knowledge-prune。
-#   • FIRST_REPLY —— 不擋、也不是 prune;要 AI 在第一則回覆就轉告 user 的事(目前只有 Check 13 主資料夾落後)。
+#   • FIRST_REPLY —— 不擋、也不是 prune;要 AI 在第一則回覆就轉告 user 的事(Check 13 主資料夾落後、Check 14 略過寫入的檔不在硬碟上)。
 #   三條都空 → 不輸出任何東西。
 #
 # Checks + thresholds(只列真的會輸出的;數值以下方各 Check 的判斷式為準,本檔即 SSOT):
 #    1. 開場檔總行數(provider entry + shared entry,去重)> 800 → BLOCKER
 #    2. 距上次 knowledge-prune commit > 180 天 → BLOCKER
 #    3. 待處理 user-corrections > 40 筆 → BLOCKER
-#    7. hook 數 > 60 → BLOCKER;> 26 → PRUNE_TRIGGERS
+#    7. hook 數 > 60 → BLOCKER;> 上次有證據的 prune 收尾時的 hook 數(最近一個 prune commit 的 Phase0-After 第二格)→ PRUNE_TRIGGERS;
+#       hook 數或基準量不到(hook 根目錄不存在、shallow clone 看不到、格式壞、git 讀不到)→ PRUNE_TRIGGERS 印「量不到」
 #    8. MEMORY.md 索引條數 > contract.json 的 maxIndexEntries → BLOCKER;≥ 上限 − 2 → PRUNE_TRIGGERS
 #       (數法與上限都在 scripts/validate-memory-contract.mjs,和 CI 同一個函式)
 #    9. provider 分支 > 1(本機、遠端各算)、本機 main 與 origin/main 分叉 → PRUNE_TRIGGERS
@@ -27,6 +28,8 @@ set -uo pipefail
 #   13. 主資料夾 HEAD 沒包含遠端 main(git ls-remote origin refs/heads/main,逾時 5 秒)→ FIRST_REPLY:要 AI 在第一則
 #       回覆告訴 user 在自己終端機打的那一行;量不到(網路不通、逾時、origin 讀不到或沒有 main)→ FIRST_REPLY 印「量不到」,不當成已同步;
 #       沒設 origin 的 repo(測試 fixture、還沒推過的新專案)不適用、不輸出。
+#   14. 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔 → FIRST_REPLY:點名缺的資料夾,附 user 在自己終端機打的那一行
+#       (只補寫缺的檔);sparse checkout(缺是刻意的)不適用;git ls-files 量不到不輸出。
 #   單檔行數上限(AGENTS.md、CLAUDE.md、SKILL、spec、memory 各檔)不在本檔:SSOT 是 check_file_size_budget.sh
 #   的 case 表(寫入當下判:寫完超過 transition cap 而且這次變長就擋,其餘只提醒)。
 
@@ -120,37 +123,55 @@ fi
 # Check 4 / 5 / 6 已刪(2026-11-18):benchmark 新鮮度、fire-weighted test gap、fix 後漏跑 /scan-similar-bugs
 # 三者的結果都只寫進不輸出的舊提醒變數。編號不重排 —— Check 2 / 3 / 7 / 8 / 12 有外部文件按編號引用。
 
-# Check 7: Hook count auto-trigger(soft 26 / hard 60 — Anthropic guideline ~15;真值見下方 -gt 判斷,本檔即 SSOT)
-# 2026-05-09 fix:tree-recursive count(含 lib/ helpers)。前身 -maxdepth 1 只 count root,
-# 漏 16 個 lib/ helpers → metric reports 19,reality 35 = system gaming own metric。
-# 2026-05-13 prune consolidation:`_*.sh` 約定 = internal helper(Unix convention)。
-# Lib helpers renamed `_<name>.sh` 並 fold under `post_edit_dispatcher.sh`(1 registered hook)。
-# Find rule 排除 `_*` 因 _ prefix 表「非 first-class hook,由 dispatcher orchestrate」—
-# 對齊 `_log-fire.sh` 既有 exclusion 原則。Settings.json 中 _* files 不可作 hook registration。
-# 排除:retired/ + tests/ + _* internal helpers.
+# Check 7: hook 數(> 60 → BLOCKER;比上次有證據的 prune 收尾時多 → PRUNE_TRIGGERS)。真值見下方判斷式,本檔即 SSOT。
+# 數法:lib/_hook_count.sh 的 governance_hook_count(canonical hook 根目錄含 lib/ 的 *.sh / *.py,排 retired/、tests/、_* helper)。
+#   2026-05-09 起數到 lib/(只數根目錄會把 helper 藏起來);2026-05-13 起 `_*` = 內部 helper,不是 first-class hook。
+#   2026-12-06 D6-B90:不再讀 GOVERNANCE_REGISTERED_HOOK_COUNT(某個 provider 實際註冊的支數,Claude 比檔數少 3)——
+#   基準是 /knowledge-prune 量的檔數,現況必須同一種數,否則棘輪比的是兩種東西。
+# soft 門檻 = 增量棘輪(2026-12-06 D6-B90 取代寫死的 26):基準 = 最近一個帶 `Phase0-After:` 的 commit 裡最後一行的
+#   第二格(<bootstrap 行數>/<hook 數>/<meta-patterns 字數>)。誰更新:/knowledge-prune 每個 prune commit 都必須帶這一行
+#   (knowledge-prune SKILL「Phase 3」、scripts/validate-knowledge-prune-run.mjs 驗格式),本檔只讀不寫。
+#   為什麼不是固定值:26 是 2026-05-15 某次 audit 的庫存數,之後 hook 數長期停在 50 上下,固定門檻每個 session 都響 =
+#   沒有訊號;棘輪只在「比上次有證據的 prune 收尾時多」才響,prune 後收斂到新基準。
+#   量不到不當成沒超標(M37):hook 根目錄不存在、shallow clone 看不到 prune commit、最後一行格式壞、git log 失敗 → 印「量不到」;
+#   完整歷史裡從沒有 prune commit(新專案、測試 fixture)、不是 git repo、還沒有 commit = 沒有基準可比,soft 不適用,hard cap 照判。
 PRUNE_TRIGGERS=""
 case "$CANONICAL_HOOK_ROOT" in ""|/*|*..*) CANONICAL_HOOK_ROOT="packages/design-system/ds-canonical/hooks" ;; esac
 HOOKS_DIR="$PROJECT_DIR/$CANONICAL_HOOK_ROOT"
-HOOK_COUNT=0
-if printf '%s' "${GOVERNANCE_REGISTERED_HOOK_COUNT:-}" | grep -qE '^[0-9]+$'; then
-  HOOK_COUNT="$GOVERNANCE_REGISTERED_HOOK_COUNT"
-elif [ -d "$HOOKS_DIR" ]; then
-  HOOK_COUNT=$(find "$HOOKS_DIR" \( -name "*.sh" -o -name "*.py" \) \
-    -not -path "*/retired/*" -not -path "*/tests/*" -not -name "_*" \
-    2>/dev/null | wc -l | tr -d ' ')
-  HOOK_COUNT=${HOOK_COUNT:-0}
+HOOK_COUNT=""
+if source "$(dirname "$0")/lib/_hook_count.sh" 2>/dev/null; then
+  HOOK_COUNT=$(governance_hook_count "$HOOKS_DIR") || HOOK_COUNT=""
 fi
-# 現值**不在此硬寫**:本檔曾同時留下「59、headroom=1」(2026-08-05 註解)與「已為 60、零 headroom」
-# (2026-07-31 訊息字串)兩個互相矛盾的庫存數,兩個都會過期。真值一律由下方 find predicate 當場算,
-# 或 `npm run sync-counters` 跑出;60 是邊界不是基準,下一支 first-class hook 必先由
-# /knowledge-prune retire / consolidate 既有 hook 騰出空間。
+if [ -z "$HOOK_COUNT" ]; then
+  # 量不到 ≠ 0 支(M37;2026-12-06 前這裡默默當 0,hard 60 也就沒判到)
+  PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count 量不到(hook 根目錄 ${CANONICAL_HOOK_ROOT} 不在 ${PROJECT_DIR} 底下,或 lib/_hook_count.sh 載不到);量不到 ≠ 0 支,hard 60 也沒判到 —— 先修好量具再判斷。"
+  HOOK_COUNT=0
+fi
+# 60 是邊界不是基準(現值不在此硬寫;`npm run sync-counters` 會跑出):下一支 first-class hook 必先由
+# /knowledge-prune retire / consolidate 既有 hook 騰出空間。scripts/sync-governance-counters.mjs 讀下面第一個
+# `HOOK_COUNT" -gt <數字>` 當 hard cap —— soft 那支比的是變數,不得寫成數字。
 if [ "$HOOK_COUNT" -gt 60 ]; then
-  BLOCKERS="${BLOCKERS}\n- Hook count ${HOOK_COUNT}(hard 60 — Anthropic guideline ~15;含 root + lib/,排 retired/tests/ 與 _* helper)。超 60 = 先跑 /knowledge-prune 評估 retire / consolidate,不直接 re-raise。"
-elif [ "$HOOK_COUNT" -gt 26 ]; then
-  # 2026-05-15 raised soft cap 25→26 per /knowledge-prune D2 audit:
-  # 26 wired hooks reflects M30 wrapper-schema-drift 新增 dedicated hook(justified evolution
-  # not bloat,per Task #19 closed analysis)。Re-raise to 27+ 需 audit re-justify。
-  PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count ${HOOK_COUNT}(soft 26 trigger,2026-05-15 升 — Anthropic guideline ~15;含 root + lib/). /knowledge-prune 評估 retire / consolidate 候選."
+  BLOCKERS="${BLOCKERS}\n- Hook count ${HOOK_COUNT}(hard 60;含 root + lib/,排 retired/tests/ 與 _* helper)。超 60 = 先跑 /knowledge-prune 評估 retire / consolidate,不直接 re-raise。"
+elif [ "$HOOK_COUNT" -ne 0 ] && git -C "$PROJECT_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+  # 不是 git repo、或還沒有任何 commit = 沒有歷史可讀,soft 不適用(hard cap 已在上面判)
+  HOOK_BASELINE=""; HOOK_BASELINE_PROBLEM=""
+  if PHASE0_MSG=$(git -C "$PROJECT_DIR" log -1 --format=%B --grep='^Phase0-After:[[:space:]]*[0-9]' 2>/dev/null); then
+    if [ -n "$PHASE0_MSG" ]; then
+      PHASE0_LINE=$(printf '%s\n' "$PHASE0_MSG" | grep -E '^Phase0-After:' | tail -n 1)
+      HOOK_BASELINE=$(printf '%s\n' "$PHASE0_LINE" \
+        | sed -nE 's#^Phase0-After:[[:space:]]*[0-9][0-9,]*[[:space:]]*/[[:space:]]*([0-9][0-9,]*)[[:space:]]*/[[:space:]]*[0-9][0-9,]*.*$#\1#p' | tr -d ',')
+      [ -n "$HOOK_BASELINE" ] || HOOK_BASELINE_PROBLEM="最近一個 prune commit 的最後一行 Phase0-After 讀不出 hook 數(${PHASE0_LINE:0:60})"
+    elif [ "$(git -C "$PROJECT_DIR" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
+      HOOK_BASELINE_PROBLEM="shallow clone 看不到最近一個 prune commit(git fetch --unshallow 後重開 session 才量得到)"
+    fi
+  else
+    HOOK_BASELINE_PROBLEM="git log 讀不到 commit 歷史"
+  fi
+  if [ -n "$HOOK_BASELINE_PROBLEM" ]; then
+    PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count ${HOOK_COUNT}:增量基準量不到 —— ${HOOK_BASELINE_PROBLEM};量不到 ≠ 沒有變多,先修好量具再判斷。"
+  elif [ -n "$HOOK_BASELINE" ] && [ "$HOOK_COUNT" -gt "$HOOK_BASELINE" ]; then
+    PRUNE_TRIGGERS="${PRUNE_TRIGGERS}\n- Hook count ${HOOK_COUNT} > 上次 prune 收尾時的 ${HOOK_BASELINE}(最近一個 prune commit 的 Phase0-After;含 root + lib/,排 retired/tests/ 與 _* helper)。/knowledge-prune 評估 retire / consolidate 新增的那幾支。"
+  fi
 fi
 
 # Check 8: memory 索引條數(> 上限 → BLOCKER;≥ 上限 − 2 → PRUNE_TRIGGERS)
@@ -266,6 +287,31 @@ if git -C "$PROJECT_DIR" remote get-url origin >/dev/null 2>&1; then
     fi
     FIRST_REPLY="${FIRST_REPLY}\n- 主資料夾沒有包含 GitHub 最新的 main(本機 HEAD ${LOCAL_HEAD:0:8},遠端 main ${REMOTE_MAIN:0:8},${BEHIND_TEXT})。新的 hook 與規則要等主資料夾同步才生效。\n  在你的第一則回覆就告訴 user:請在自己的終端機打這一行(AI 不替 user 跑;有未提交改動時 switch 會拒絕,先跟 user 確認怎麼處理,不要丟棄):\n    cd \"${PROJECT_DIR}\" && git fetch origin && git switch main && git pull --ff-only"
   fi
+fi
+
+# Check 14: 標了略過寫入(skip-worktree)、硬碟上卻沒有的檔(2026-12-03,BL-206)
+# 平台沙箱鎖住主資料夾的 .claude/skills(不在自家設定裡,governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節),
+# 切分支時新技能寫不進去、只能標 skip-worktree;git status 對這種檔不報刪除 → 0.1.0-beta.157 / 158 新增的兩個技能資料夾
+# 缺了兩版沒人發現(user 2026-12-02「為何npm 目前安裝最新版的地方找不到做影片的skill?」)。
+# 直接量那個性質(M37):index 標 skip-worktree 的每一個檔,硬碟上在不在 —— 不是數資料夾、也不是只看 .claude/skills。
+# sparse checkout 的 skip-worktree 是刻意不放 → 不適用。AI 不解平台鎖、不換路繞 → FIRST_REPLY 給 user 自己終端機打的那一行:
+# checkout-index 不帶 -f,只寫回缺的檔,已在硬碟上的(含有改動的)一律略過。git ls-files 量不到 → 不輸出(這一格不是同步判斷)。
+SPARSE_14=$(git -C "$PROJECT_DIR" config --bool core.sparseCheckout 2>/dev/null || true)
+if [ "$SPARSE_14" != "true" ] && SKIP_MISSING_14=$(git -C "$PROJECT_DIR" ls-files -v -z 2>/dev/null \
+  | while IFS= read -r -d '' entry; do
+      { [ "${entry:0:2}" = "S " ] || [ "${entry:0:2}" = "s " ]; } || continue
+      path_14="${entry:2}"
+      [ -e "$PROJECT_DIR/$path_14" ] || [ -L "$PROJECT_DIR/$path_14" ] || printf '%s\n' "$path_14"
+    done) && [ -n "$SKIP_MISSING_14" ]; then
+  MISSING_COUNT_14=$(printf '%s\n' "$SKIP_MISSING_14" | wc -l | tr -d ' ')
+  # 依前三層路徑分組(.claude/skills/<名稱>;較淺的檔照原路徑),每組附缺幾個檔
+  GROUPS_14=$(printf '%s\n' "$SKIP_MISSING_14" \
+    | awk -F/ '{ n = (NF > 3 ? 3 : NF); out = $1; for (i = 2; i <= n; i++) out = out "/" $i; print out }' \
+    | sort | uniq -c | awk '{ c = $1; $1 = ""; sub(/^ /, ""); printf "    %s(缺 %d 檔)\n", $0, c }')
+  GROUP_ARGS_14=$(printf '%s\n' "$SKIP_MISSING_14" \
+    | awk -F/ '{ n = (NF > 3 ? 3 : NF); out = $1; for (i = 2; i <= n; i++) out = out "/" $i; print out }' \
+    | sort -u | awk '{ gsub(/"/, "\\\""); printf " \"%s\"", $0 }')
+  FIRST_REPLY="${FIRST_REPLY}\n- 有 ${MISSING_COUNT_14} 個檔在 git 裡、標了略過寫入(skip-worktree),硬碟上卻沒有 —— git status 不會報,在這個資料夾開的 session 看不到它們(例:技能):\n${GROUPS_14}\n  原因是平台沙箱鎖住這些路徑,AI 寫不進去(不解鎖、不換路繞)。在你的第一則回覆就告訴 user:請在自己的終端機打這一行(只補寫缺的檔,已在硬碟上的不動):\n    cd \"${PROJECT_DIR}\" && git ls-files -z --${GROUP_ARGS_14} | xargs -0 git checkout-index -q --ignore-skip-worktree-bits --"
 fi
 
 # Check 11: Cross-repo env smoke(2026-05-30 — NON-BLOCKING:只進 PRUNE_TRIGGERS soft channel,

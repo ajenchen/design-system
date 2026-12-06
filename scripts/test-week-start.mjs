@@ -358,11 +358,20 @@ function checkFilter(evaluateTree) {
 const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 const count = (src, needle) => src.split(needle).length - 1
 const IMPORT_FROM_LIB = /from '@\/design-system\/lib\/date-locale'/
+// 2026-12-03 BL-018:Calendar 本體拆檔(狀態與接線留在 calendar.tsx,其餘逐字搬到同資料夾的 @internal 檔;例:Home / End 的 startOfWeek / endOfWeek
+// 搬到 calendar-month-keyboard.ts)。「Calendar」這一格讀的是本體各檔接起來的一份(同 scripts/test-calendar-layout.mjs CALENDAR_BODY_FILES),
+// 每個突變錨點在整份裡仍須剛好一處(replaceOnce 照舊把關);只讀 calendar.tsx 會默默失去拆出去那幾檔的覆蓋。
+const CALENDAR_DIR = `${DS}/components/Calendar`
+const CALENDAR_BODY_FILES = [
+  'calendar.tsx', 'calendar-props.tsx', 'calendar-formatters.ts', 'calendar-month-grid.tsx', 'calendar-month-keyboard.ts', 'calendar-month-measure.ts',
+  'calendar-detail-state.ts', 'calendar-grid-helpers.ts', 'calendar-time-grid.tsx', 'calendar-agenda.tsx', 'calendar-event-piece.tsx',
+].map((f) => `${CALENDAR_DIR}/${f}`)
+const CALENDAR_LABEL = `${CALENDAR_DIR}/calendar.tsx 等 Calendar 本體 ${CALENDAR_BODY_FILES.length} 檔`
 const CONSUMER_FILES = {
   dateGrid: `${DS}/components/DateGrid/date-grid.tsx`,
   datePicker: `${DS}/components/DatePicker/date-picker.tsx`,
   timePicker: `${DS}/components/TimePicker/time-picker.tsx`,
-  calendar: `${DS}/components/Calendar/calendar.tsx`,
+  calendar: CALENDAR_LABEL,
   filterTree: FILTER_TREE_PATH,
   filterPanel: `${DS}/components/DataTable/data-table-filter-panel.tsx`,
   filterGroup: `${DS}/components/DataTable/data-table-filter-group.tsx`,
@@ -383,6 +392,11 @@ function checkConsumers(files) {
   // DatePicker:單日與區間各一份解析、每一個 <DateGrid 都帶
   if (count(code.datePicker, 'resolveWeekStartsOn(locale, weekStartsOn)') !== 2) bad.push(`DatePicker 的 resolveWeekStartsOn(locale, weekStartsOn) 應有 2 處(單日 / 區間),實得 ${count(code.datePicker, 'resolveWeekStartsOn(locale, weekStartsOn)')}`)
   if (count(code.datePicker, '<DateGrid') !== count(code.datePicker, 'weekStartsOn={resolvedWeekStartsOn}')) bad.push('DatePicker 有 <DateGrid 沒帶 weekStartsOn={resolvedWeekStartsOn}')
+  // DatePicker 的每一個 <DateGrid 都帶本元件的語系字串(2026-12-04 BL-182 前置;date-picker.spec.md「預設語系 zh-TW」):
+  // 修前沒帶 → 選單裡的日曆月份標題與星期列一律 react-day-picker 內建英文(畫出來的字另由 date-segment-format-invariant GRID-TEXT-* 量)
+  const gridTags = [...code.datePicker.matchAll(/<DateGrid\b/g)]
+  const gridNoLocale = gridTags.filter((m) => !/^\s*<DateGrid\b[^>]*?\blocale=\{locale\}/.test(code.datePicker.slice(m.index, m.index + 400)))
+  if (gridTags.length === 0 || gridNoLocale.length) bad.push(`DatePicker 有 ${gridNoLocale.length} 個 <DateGrid 沒帶 locale={locale}(共 ${gridTags.length} 個)`)
   // 預設語系:三個元件都讀 DEFAULT_DATE_LOCALE,不再寫死 'en-US'
   for (const key of ['datePicker', 'timePicker', 'calendar']) {
     if (!code[key].includes('DEFAULT_DATE_LOCALE')) bad.push(`${CONSUMER_FILES[key]} 的預設語系沒有讀 DEFAULT_DATE_LOCALE`)
@@ -424,7 +438,7 @@ function checkConsumers(files) {
 // ── 跑 ────────────────────────────────────────────────────────────────────────────────────────────
 const libSource = read(LIB_PATH)
 const filterTreeSource = read(FILTER_TREE_PATH)
-const consumerSources = Object.fromEntries(Object.entries(CONSUMER_FILES).map(([k, rel]) => [k, read(rel)]))
+const consumerSources = Object.fromEntries(Object.entries(CONSUMER_FILES).map(([k, rel]) => [k, k === 'calendar' ? CALENDAR_BODY_FILES.map(read).join('\n') : read(rel)]))
 
 if (!SELFTEST) {
   await writeLib('week-start-lib.mjs', libSource)
@@ -519,9 +533,10 @@ const MUTANTS = [
 const FILTER_MUTANT = replaceOnce(filterTreeSource, 'const week = { weekStartsOn }', 'const week = { weekStartsOn: 1 as const }', '篩選寫死週一')
 const CONSUMER_MUTANTS = [
   ['DateGrid 改回讀 date-fns 物件', 'dateGrid', (s) => replaceOnce(s, 'weekStartsOn={resolvedWeekStartsOn}', 'weekStartsOn={locale?.options?.weekStartsOn}', 'DateGrid 讀物件'), /DateGrid/],
+  ['DatePicker 區間的 <DateGrid 沒帶語系(2026-12-04 前的形狀)', 'datePicker', (s) => replaceOnce(s, '                  locale={locale}\n                  weekStartsOn', '                  weekStartsOn', 'Range 不帶語系'), /<DateGrid 沒帶 locale/],
   ['DatePicker 區間的 <DateGrid 沒帶週起始日', 'datePicker', (s) => replaceOnce(s, '                  weekStartsOn={resolvedWeekStartsOn}\n', '', 'Range 不帶'), /<DateGrid 沒帶/],
   ['TimePicker 預設語系改回 en-US', 'timePicker', (s) => replaceOnce(s, 'locale = DEFAULT_DATE_LOCALE,', "locale = 'en-US',", 'TimePicker en-US'), /time-picker\.tsx 還有寫死的 'en-US'/],
-  ['Calendar 預設語系改回 en-US', 'calendar', (s) => replaceOnce(s, 'locale = DEFAULT_DATE_LOCALE,', "locale = 'en-US',", 'Calendar en-US'), /calendar\.tsx 還有寫死的 'en-US'/],
+  ['Calendar 預設語系改回 en-US', 'calendar', (s) => replaceOnce(s, 'locale = DEFAULT_DATE_LOCALE,', "locale = 'en-US',", 'Calendar en-US'), /Calendar 本體 \d+ 檔 還有寫死的 'en-US'/],
   ['Calendar 週起始日寫死週日(不經語系)', 'calendar', (s) => replaceOnce(s, 'resolveWeekStartsOn(locale, weekStartsOn)', '(weekStartsOn ?? 0)', 'Calendar 寫死週日'), /Calendar 沒有用 resolveWeekStartsOn/],
   ['Calendar 隱藏週末寫死週六日', 'calendar', (s) => replaceOnce(s, 'resolveWeekend(locale)', 'new Set([0, 6])', 'Calendar 週末寫死'), /Calendar 的隱藏週末沒有用 resolveWeekend/],
   ['Calendar 週數的第一週天數寫死 1', 'calendar', (s) => replaceOnce(s, 'firstWeekContainsDate: firstWeekMinDays', 'firstWeekContainsDate: 1', 'Calendar 第一週寫死'), /Calendar 的週數 getWeek/],

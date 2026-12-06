@@ -51,7 +51,7 @@
  *   - 比清單多(新 story、新欄位)→ 印出「清單還沒記」,不紅;跑 `--write-inventory` 收進清單。
  * 個數真的該變少(例如 story 改成有起始圖示)時,重寫清單 —— 清單的差異會出現在 PR 的 diff 裡,有人看得到。
  *
- * **不管表格 cell 裡的 naked 欄位**:`field-controls.spec.md:66`「`view×naked` = bare(host TD 給
+ * **不管表格 cell 裡的 naked 欄位**:`field-controls.spec.md`「Field 框架地圖」的「軸一 `view` mode」段「`view×naked` = bare(host TD 給
  * padding)」—— 那種欄位 `!px-0 !py-0`、邊框透明,內距由 cell 自己給(實測 AgentPanel FAB 的表格:
  * 欄位內距 0、cell 內距 12)。判準是「它住在 `[role=cell]` / `<td>` 裡」這個語意邊界。
  * ⚠️ **不可以用「邊框透明」當判準**:readonly / disabled / view 三個模式的邊框本來就是透明的,

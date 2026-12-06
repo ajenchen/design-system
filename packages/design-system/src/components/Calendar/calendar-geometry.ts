@@ -8,7 +8,7 @@
  * - tokens: [--tag-height-md(CSS 側的同一個列高;它與 TAG_HEIGHT_PX 相等由 scripts/token-twin-invariant.mjs 鎖)]
  * - utilities: [border-b(格線 = Tailwind `border` 預設寬 1px,算進格最小高)]
  * - spec refs: calendar.spec.md「間距」表、tag.spec.md「尺寸」(:196-200 Tag px / Text px 4)、
- *   item-anatomy.spec.md:467(有底色 + 圓角 + 內縮的 standalone pill,清單 gap ≥ 4)、
+ *   item-anatomy.spec.md:465(有底色 + 圓角 + 內縮的 standalone pill,清單 gap ≥ 4)、
  *   calendar.spec.md「Cell 規則」週數欄寬【WEEKNUM-BOX(定)】、「窄寬度」門檻【Q8(定);值為 AI 推導】
  *
  * ── 為什麼是元件自己的值、不開 token ──
@@ -34,7 +34,7 @@ export const CALENDAR_ROW_HEIGHT_PX = 24
 
 /**
  * 格內所有空隙(4):列距、格子四邊內距、日期框到第一列、事件文字兩層內距的每一層。
- * 依據:tag.spec.md:196-200 Tag md 的「Tag px」4、「Text px」4;item-anatomy.spec.md:467 standalone pill 清單 gap ≥ 4;
+ * 依據:tag.spec.md:196-200 Tag md 的「Tag px」4、「Text px」4;item-anatomy.spec.md:465 standalone pill 清單 gap ≥ 4;
  * 也等於 Tag 與 Tag 之間 4(tag.spec.md「圓角與間距」)。格子內距與列距同值 → 格邊到事件列 = 事件列到事件列(四邊等距)。
  */
 export const CALENDAR_GAP_PX = 4
@@ -46,7 +46,7 @@ export const CALENDAR_TEXT_INSET_PX = 2 * CALENDAR_GAP_PX
  * 色條離方塊左 / 上 / 下的距離(2 = 空隙的一半)與色條寬(2)【BAR-2PX(定),user 2026-12-02;calendar.spec.md「事件的兩種長相」】:
  * 有底色的長相(來源色條)與只有色條的有時段列同一套 —— 色條佔 Tag 的「Tag px」那 4(離左 2 + 寬 2)、後接間隔 4(=「Text px」)
  * → 字左緣 = 2 + 2 + 4 = 文字內距 8,與沒有色條的長條同一條線;色條高 = 方塊高 − 上下各 2。
- * 色條的顏色在 categorical-color.ts `CAT_ACCENT`(只給顏色、不寫寬),圓角(`rounded-sm`,寬 2 時兩端半圓)在 calendar.tsx。
+ * 色條的顏色在 categorical-color.ts `CAT_ACCENT`(只給顏色、不寫寬),圓角(`rounded-sm`,寬 2 時兩端半圓)在 calendar-event-piece.tsx。
  * 「離左 + 色條寬 + 間隔 = 文字內距」由 scripts/calendar-geometry-invariant.mjs 核對。
  * 2026-12-02 前:有時段的色條寬 4、字高置中【BAR(定)】;有底色的來源色條寬 4、撐滿方塊高【CLICKUP-BAR 色條形狀】。
  */
@@ -81,6 +81,14 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
  *(scripts/calendar-month-invariant.mjs 掃 20 個寬度量)。
  */
 export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
+
+/**
+ * 工具列期間標題的下限預設值(`titleMinWidth` 不傳時;calendar.spec.md「工具列」標題條、action-bar.spec.md 第七節「搜尋框 / 標題」下限列)。
+ * 160 是一般標題列的預設(action-bar.spec.md 同列);行事曆的標題短而且可預測,不共用那個值 —— user 2026-12-04 D13 原話(問句)
+ * 「像這種月曆的標題都短短吧,且完全可以預測最長會是多寬，不可能共用常數吧？」(逐字見決策紀錄;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚」)。
+ * 行事曆自己的值 = 128(2026-12-05 AI 推導、user 採納,出處見 calendar.spec.md 同條;理由與標題字寬實量住 calendar.spec.md「工具列」標題條,這裡不重述),只住這一個常數。
+ */
+export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
 
 /**
  * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」外殼「寬先用 Popover 預設,不夠才傳 `width` 數字,不新增寬度檔位」)【AI 推導的算式;user 2026-11-26 第三輪決策卡 detail-width 選 A「可以,改成 416」】。
@@ -120,7 +128,7 @@ export function calendarRowsThatFit(cellHeightPx: number): number {
  * 一段事件的寬(calendar.spec.md「跨日長條」實作備註【AI 推導】:長條的 DOM 放在它這一週第一個看得見的日子的格子裡,寬度畫過後面幾格)。
  * 只橫跨一格 → undefined(格子裡的一列,寬 = 格子內容寬,不另給)。橫跨 span 格 → 從第一格內容左緣到最後一格內容右緣:
  * 一欄寬 = 第一格內容寬(100%)+ 左右內距 + 它自己的右格線;寬 = span 欄 − 左右內距 − 最後一格的右格線(這一列最右那格不畫右線,
- * calendar.tsx 格子的 `last:border-r-0`)。欄是等分的(`minmax(0, 1fr)`),週數欄不在裡面 —— 隱藏週末與週數欄都不改這個式子。
+ * calendar-month-grid.tsx 格子的 `last:border-r-0`)。欄是等分的(`minmax(0, 1fr)`),週數欄不在裡面 —— 隱藏週末與週數欄都不改這個式子。
  * POC(M2,2026-11-25,Chromium 1217):7 欄 / 5 欄 / 加週數欄、終點在最後一欄各量一次,長條右緣 = 最後一格內容右緣(離格線內緣 4 = 右內距)± 0.02。
  */
 export function calendarPieceWidth(span: number, endsAtLastColumn: boolean): string | undefined {

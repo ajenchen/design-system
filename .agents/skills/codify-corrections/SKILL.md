@@ -178,12 +178,3 @@ Update `$GOVERNANCE_STATE_DIR/metric-snapshots.jsonl`:
 - RFCs / ADRs workflow:新 canonical 走 Gate 3 evidence，誰拍板照檔頭分權句
 
 本 skill 是本 DS 原創,因為常見 agent coding 生態沒有同層級的「session signal → governance codify」pipeline。
-
----
-
-## Non-goals 重申
-
-- 不改 code
-- 不自行發明產品／UI／UX SSOT
-- 不刪歷史 log
-- 不跑 harvest(是 hook 責任)

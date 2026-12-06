@@ -7,7 +7,10 @@
  * 三支各答一題:這一欄是不是這一類(`isNavigateValuedType`)/ 這一格此刻有沒有可開的目標(`cellHasOpenTarget`)/
  * 這一格畫的是不是「值 + 鉛筆」那一套外殼(`cellDrawsNavigateShell`)。第三題與第二題不同:網址格沒有連結時照樣是外殼(鉛筆還在),
  * 可開啟的文字欄沒有可開的目標時就是文字格(0.1.0-beta.155 規格核對:原本表格裡用 `colType === 'url' || …` 答第三題)。
+ * 另有第四支 `cellStartContent`(標題欄字前的前置節點,0.1.0-beta.160 BL-201):不是「這一類」的判斷,放這裡是因為同樣只有 title 讀、
+ * 表格同樣不寫 `colType === 'title'`。
  */
+import type React from 'react'
 import { isLinkInputValueLinkable } from '@/design-system/components/LinkInput/link-input'
 import type { ColumnType } from '../column-types'
 
@@ -32,22 +35,6 @@ export function cellHasOpenTarget(
   if (type === 'url') return isLinkInputValueLinkable(value)
   if (type === 'title') return titleCellText(value) !== '' && (typeof meta?.onRowOpen === 'function' || titleRowHref(meta, row) != null)
   return false
-}
-
-/**
- * 可開啟的文字欄(`title`)這一**欄**有沒有給開啟目標(`meta.onRowOpen` 或 `meta.getRowHref`)—— 欄層級的問題,不看哪一列。
- * 有 → 有字的格畫成單行截斷的連結 / 按鈕(cell-registry.tsx TitleCell);兩個都沒給 → 每一格都是文字格(StringCell,自動行高下是會換行的 Textarea)。
- * 用處:整列置中能不能生效(lib/vertical-align.ts `middleAlignBlockedBy`,換行欄擋置中;2026-12-01 BL-159)。
- * 逐格的「此刻有沒有可開的目標」是上面的 `cellHasOpenTarget`(還看這一格有沒有字、這一列的網址畫不畫得成連結)。
- * 【AI 推導】邊角:只給 `getRowHref` 的欄,某幾列回不出網址(又沒給 `onRowOpen`)時,那幾格照文字格畫、自動行高下會換行 ——
- * 這支照樣回 true(欄層級,不逐列呼叫 getRowHref;理由同 `meta.editable` 是函式時不逐列呼叫)。這種表寫 `verticalAlign="top"`,或補 `onRowOpen`
- * (data-table.spec.md「四、行高模式」垂直對齊段)。
- */
-export function titleColumnHasOpenTarget(
-  // any-allow: column meta free-form bag(同 CellComponentProps.meta;data-table.spec.md「Navigate-valued cell 通用類別」)
-  meta: Record<string, any> | undefined,
-): boolean {
-  return typeof meta?.onRowOpen === 'function' || typeof meta?.getRowHref === 'function'
 }
 
 /**
@@ -80,6 +67,22 @@ export function cellDrawsNavigateShell(
 ): boolean {
   if (type === 'url') return true
   return isNavigateValuedType(type) && cellHasOpenTarget(type, value, meta, row)
+}
+
+/**
+ * 這一格字前的前置節點(只有 title 欄:`meta.getRowStartContent(row)`;0.1.0-beta.160 BL-201):null / undefined / false = 沒有。
+ * TitleCell 畫不畫、data-table.tsx renderCellContent 包不包文字截斷同一支(前置槽在欄位外框裡;換不換行照 `meta.wrap`);
+ * 表格不寫 `colType === 'title'`(本檔檔頭)。
+ */
+export function cellStartContent(
+  type: ColumnType | undefined,
+  // any-allow: column meta free-form bag(同 CellComponentProps.meta;data-table.spec.md「Navigate-valued cell 通用類別」)
+  meta: Record<string, any> | undefined,
+  row: unknown,
+): React.ReactNode {
+  if (type !== 'title') return null
+  const node: React.ReactNode = typeof meta?.getRowStartContent === 'function' ? meta.getRowStartContent(row) : null
+  return node == null || node === false ? null : node
 }
 
 /** title 格顯示的字(null / undefined = 空;其他轉字串)—— TitleCell 與 cellHasOpenTarget 共用 */

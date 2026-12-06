@@ -12,18 +12,18 @@
 | **D3 元件效能** | `/performance-audit` | render / memo / bundle(per candidate) |
 | **D4 UX 行為** | `/ux-audit` | keyboard / focus / ARIA / animation |
 | **D5 視覺品質** | `/visual-audit` | Layer A mechanical + Layer B AI judgement |
-| **D6 設計原則自檢(4 子維)** | chain `principle-audit-protocol.md` | 合理 / 一致 / 無矛盾 / 完整 |
+| **D6 設計原則自檢(5 子維)** | chain `principle-audit-protocol.md` | 合理 / 一致 / 無矛盾 / 完整 / predicate 自測 |
 
 ## 執行順序
 
-0. **Flow snapshot coverage 前置檢查**(M15,Phase 3.5 gate 前必過):exploration 必含 OpenSnapshot 類 stories,涵蓋所有 UI flow state(initial / open / confirm / success / error / empty)。Pattern:`defaultOpen` / `useState(true)` / play() interaction 讓 Playwright 能截圖。未提供 = block audit。
+0. **Flow snapshot coverage 前置檢查**(M15,Phase 3.5 gate 前必過):exploration 必含 OpenSnapshot 類 stories,涵蓋所有 UI flow state(initial / open / confirm / success / error / empty)。Pattern:`defaultOpen` / `useState(true)` / play() interaction 讓 Playwright 能截圖(Dialog / Sheet 類模態浮層的開啟快照標 `test-only`、讀者看的範例按了才開,見 `node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md`「預設開啟的模態浮層 story」)。未提供 = block audit。
 1. `use the active browser/Storybook screenshot workflow and preserve visual evidence`(D5 Layer A,產 snapshots)
 2. Chain `/product-ui-audit`(D1)scope 到 `src/explorations/{topic-slug}/`
 3. Chain `/performance-audit`(D3)scope 到 exploration
 4. Chain `/ux-audit`(D4)scope 到 exploration
 5. Chain `/visual-audit`(D5 Layer B AI judgement)讀 `snapshots/*.png`
 6. **D6 真 scan**:chain `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對 exploration code 跑 4 子維;依判斷公式 auto / STOP
-7. **Self-improvement capture**(強制 Phase F step,見 shared governance `# 治理 canonical`)
+7. **Self-improvement capture**(強制 step,見 meta-patterns M7「audit skill 必加 Self-improvement capture」)
 
 ## Gate 規則(嚴格)
 

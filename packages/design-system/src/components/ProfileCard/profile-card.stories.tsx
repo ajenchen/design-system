@@ -1,6 +1,9 @@
 import type { Meta } from '@storybook/react-vite'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
-import { SAMPLE_PEOPLE, samplePersonCard, type SamplePerson } from '@/design-system/stories-helpers/scene/person-card'
+import { HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import { buildPersonProfileCard } from '@/design-system/components/PeoplePicker/person-display'
+import { cn } from '@/lib/utils'
+import { SAMPLE_PEOPLE, samplePersonCard, samplePersonData, type SamplePerson } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta = {
   title: 'Design System/Components/ProfileCard/展示',
@@ -34,6 +37,24 @@ export const Default = {
       <ProfileCardHover person={SAMPLE_PEOPLE.ada} />
       <ProfileCardHover person={SAMPLE_PEOPLE.alice} />
       <ProfileCardHover person={SAMPLE_PEOPLE.bob} />
+    </div>
+  ),
+}
+
+// 名片上個別停用一顆動作並說明原因(2026-12-04,BL-185;下游回報「名片的 Chat / 通話 / View more 不能單獨停用或加提示」;
+// 規則 keyboard-model-canonical.md「單獨的按鈕與 assist chip」)。名片照樣走 buildPersonProfileCard,停用狀態由 PersonData.actionStates 帶進去。
+// 開著的樣子直接放在浮層外殼裡(同設計規格頁的外殼寫法:HOVER_CARD_SURFACE_CLASS,不另加內距或框),截圖看得到(M15)。
+export const ActionDisabledWithReason = {
+  name: '暫時不能通話(說明原因)',
+  parameters: {
+    docs: { description: { story: 'Bella 已下班離線:語音通話照樣顯示但停用,鍵盤 Tab 停得到,滑過或聚焦時說明原因,按了不撥出;傳訊息照常可用(對方上線後會看到)。' } },
+  },
+  render: () => (
+    <div className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden')}>
+      {buildPersonProfileCard({
+        ...samplePersonData(SAMPLE_PEOPLE.bella),
+        actionStates: { call: { disabled: true, disabledReason: '對方離線中,上線後才能撥打語音通話' } },
+      })}
     </div>
   ),
 }

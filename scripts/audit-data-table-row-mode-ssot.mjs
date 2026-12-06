@@ -1,111 +1,163 @@
 #!/usr/bin/env node
-// audit-data-table-row-mode-ssot.mjs — Per-row state SSOT canonical mechanical enforcement
+// audit-data-table-row-mode-ssot.mjs — DataTable 列高只有一套、每一格讀自己那一列的對齊
 //
-// 2026-05-12 Round 4.5 codify(per user 拍板「下次遇到類似場景可以完美使用」):
-//   任何 cell-render wrapper(items-X / row-conditional class)必 consume `effectiveAutoRowForCell`
-//   per-row state,**禁** consume 整張表的 `autoRowHeight`(data-table.tsx 內部布林 = 對外參數 `rowHeight === 'hug'`;2026-11-17 前對外參數就叫 autoRowHeight)。
+// 0.1.0-beta.160(BL-168 (3)(7),規劃檔 governance/planning/2026-12-01-datatable-row-height.md 5.6 (3a)(7)):
+//   「固定行高(不寫 rowHeight)」與「跟內容長(rowHeight="hug")」兩種模式合成一套 —— 每一列 = 取大者(標準列高, 內容 + 2 × 內距),
+//   `rowHeight` 參數移除;「固定表裡有錯誤訊息的那一列切成自動列」(effectiveAutoRow)這個逐列行高特例跟著退場。
+//   BL-168 (8)(user 2026-12-04「錯誤訊息的對齊要回到逐列」):錯誤回到逐列,但只決定**對齊**,不決定列高 ——
+//   此刻有錯的那一列照第一行規則,其他列照整張表(lib/vertical-align.ts resolveRowVerticalAlign)。規則 → data-table.spec.md「四、行高模式」。
 //
-//   為何:`autoRowHeight` 是 table 級設定;row 可能 per-row 撐高(rowHasAnyError → effectiveAutoRow=true),
-//   此時該 row 內所有 cells 該全 top-align,不論 global autoRowHeight 設啥。
-//   Round 4 修了 line 1559 non-error wrapper;Round 4.5 補修 line 1512 error-cell flex-col 內部 wrapper
-//   (codex M31 dual-track 抓漏)。本 audit script 機械化攔未來再 regress。
-//
-// 對齊 Material X-DataGrid `getRowHeight` per-row override priority(https://mui.com/x/react-data-grid/row-height/)
-// + AG Grid `rowHeight: 'auto'` per-row dynamic — per-row state 永遠 override global table-level prop。
+// 這支閘的前身(2026-05-12 Round 4.5)守的是「格子對齊要看逐列狀態、不得看整張表的模式」;合成後一度只守「沒有第二種行高模式」,
+// (8) 起兩件都守:
+//   一、第二種行高模式的記號(去註解後):`autoRowHeight` / `effectiveAutoRow*` / `anyAutoRow`(合成前整表模式與逐列行高特例的內部名稱)、
+//       `rowHeight?:` / `rowHeight:`(參數宣告)/ `rowHeight ===`(比對模式值)、程式碼裡的 `'hug'` / `"hug"` 字串。
+//   二、每一格讀自己那一列的對齊(data-table.tsx;BL-168 (8)(9)):
+//       - 逐列對齊只有一份推導:`resolveRowVerticalAlign(` 只准在 `const rowVerticalAlign = (row…) => resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', {`
+//         那一行呼叫,而且它的輸入要同時有 `cellError:`(整列的 cellErrors)與 `extraContent: getRowHasExtraContent?.(row.original) === true`(缺一 = 那個訊號被無視);
+//       - 整張表的對齊 `middleAligned` 只准出現在宣告、列快取依賴(單獨一行)、rowVerticalAlign 那一行,以及交給 DataTableCellContent 的
+//         `const cellLayout = …` 那一行(BL-168 (10):頭像 + 兩行字的頭像大小跟整張表的對齊,逐字比對);其他地方直接讀它 = 格子 / 列畫的是整張表 → 紅;
+//       - 產品訊號 `getRowHasExtraContent` 只准出現在參數型別、參數解構、列快取依賴、rowVerticalAlign 的 `extraContent:` 那一行 —— 拿去切列高就是第二種行高模式;
+//       - 錨點:恰好一行 `const rowVerticalAlign = …` 與一行 `const rowMiddle = rowVerticalAlign(row) === 'middle'`;沒有 = 結構變了,本閘要跟著改。
+//   註解裡提到這些名字是歷史說明,不算(去註解後才比對)。
 //
 // Run: `node scripts/audit-data-table-row-mode-ssot.mjs`
 //
 // @gate-contract
-//   保證: data-table.tsx 從 `const effectiveAutoRowForCell =` 定義行起、到它所在的大括號作用域結束為止(格子渲染範圍),
-//         沒有任何一行用整張表的 `autoRowHeight ? '…'` 三元式決定格子對齊(同一行或上一行有 @row-mode-global-allow 的除外)
-//   紅: 範圍內出現 `autoRowHeight ? '` → 印出 data-table.tsx:行號 並 exit 1;找不到錨點、或算出來的範圍不到 40 行
-//       (範圍塌掉時的「無違規」是零證據)→ 同樣 exit 1;配對測試把第一處 effectiveAutoRowForCell 三元式換成 autoRowHeight,本閘必須紅
-//   綠: 現行 data-table.tsx 0 筆時 exit 0;只讀這一個檔,不讀時間、不開瀏覽器,重複跑結果相同
+//   保證: data-table.tsx 與 cell-registry.tsx 的程式碼(註解已去掉)沒有第二種行高模式的記號,且 data-table.tsx 每一處對齊都讀這一列的值(上列二);
+//         同一行或上一行有 `@row-mode-global-allow: <理由>` 的除外
+//   紅: 出現任一記號或違規讀取 → 印出 檔名:行號 與該行並 exit 1;任一檔讀不到、去註解後程式碼少於 MIN_CODE_LINES 行、
+//       找不到 `standardRowHeight` 參數或 rowVerticalAlign / rowMiddle 錨點(語料塌掉時的「無違規」是零證據)→ 同樣 exit 1;
+//       配對測試(test-audit-data-table-row-mode-ssot.mjs)把記號 / 違規讀取注入程式碼,本閘必須紅;注入在註解裡,本閘必須綠
+//   綠: 現行兩檔 0 筆時 exit 0;只讀這兩個檔,不讀時間、不開瀏覽器,重複跑結果相同
 
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const FILE = join(__dirname, '..', 'packages/design-system/src/components/DataTable/data-table.tsx')
+const DIR = join(__dirname, '..', 'packages/design-system/src/components/DataTable')
+const FILES = ['data-table.tsx', 'cell-registry.tsx']
+const MIN_CODE_LINES = { 'data-table.tsx': 2000, 'cell-registry.tsx': 200 }
 
-const src = readFileSync(FILE, 'utf8')
-const lines = src.split('\n')
+const MARKERS = [
+  { re: /\bautoRowHeight\b/, why: '合成前的整表模式布林(autoRowHeight)' },
+  { re: /\beffectiveAutoRow\w*/, why: '合成前「固定表的錯誤列切成自動列」的逐列行高特例(effectiveAutoRow)' },
+  { re: /\banyAutoRow\b/, why: '合成前「有沒有自動列」的量測開關(anyAutoRow)' },
+  { re: /\browHeight\s*\??\s*:\s*['"(|A-Za-z]/, why: '行高模式參數宣告(rowHeight)' },
+  { re: /\browHeight\s*[!=]==?/, why: '比對行高模式值(rowHeight ===)' },
+  { re: /['"`]hug['"`]/, why: '行高模式值字串(hug)' },
+]
 
-// Cell render scope:2026-05-31 fix(infra-audit P1/P2 — 原硬編 line 1000-1700,data-table.tsx 行數變動
-// 就掃錯區=partial fake-green。實測 cell render 已移到 ~1499)。改動態錨點:從 `effectiveAutoRowForCell`
-// 定義行起,到下一個 `// ──` section marker 止 = 精確的 cell-level alignment 決策區。
-// 在此 scope 內 `autoRowHeight ?` 三元式 = cell-level 決策 = 應改 `effectiveAutoRowForCell`。
-let CELL_RENDER_START = lines.findIndex((l) => /const effectiveAutoRowForCell\s*=/.test(l))
-if (CELL_RENDER_START === -1) CELL_RENDER_START = lines.findIndex((l) => /Cell render/.test(l))
-if (CELL_RENDER_START === -1) {
-  // fail-closed:錨點不存在 = code 結構大改,gate 不該靜默 pass(原 fake-green failure mode)
-  console.error('✗ audit anchor not found(`effectiveAutoRowForCell` / `Cell render`)— data-table.tsx 結構變,需更新 audit 錨點')
-  process.exit(1)
-}
-// **2026-09-21 修:範圍塌掉,這支閘一直在掃 1 行還報「無違規」。**
-//
-// 舊寫法是「從錨點到**下一個 `// ──`**」。但 `// ──` 在這份檔案裡不是區段分隔,
-// 而是**函式內部的註解區塊標題** —— 2026-09-04 有人在 `effectiveAutoRowForCell` 定義的
-// **下一行**加了一個 `// ── L4 巢狀列的展開箭頭 ──`,範圍就從此塌成 1 行。
-// 實測:錨點 3221、marker 3222、真正的違規在 3300 → 在範圍外 → 閘報綠。
-// 而能抓到這件事的 meta-test,因為治理 harness 從 8/11 起被擋住,一直沒跑。
-//
-// 這是拿「下一個註解標題」當「作用域結束」的代理(M37)。改成直接算**大括號深度**:
-// 從定義行往後走,回到定義所在層級之外就是作用域結束 —— 那才是
-// 「`effectiveAutoRowForCell` 看得到的地方」這個要保證的性質本身。
-let CELL_RENDER_END = lines.length
-{
-  let depth = 0
-  for (let i = CELL_RENDER_START; i < lines.length; i += 1) {
-    // 去掉字串與註解裡的括號,避免誤算(行內 `'{'` / `// {` 之類)
-    const code = lines[i].replace(/\/\/.*$/, '').replace(/'(?:[^'\\]|\\.)*'/g, "''").replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/`(?:[^`\\]|\\.)*`/g, '``')
-    for (const ch of code) {
-      if (ch === '{') depth += 1
-      else if (ch === '}') depth -= 1
+/**
+ * 把註解換成等長空白(保留行號),字串內容保留(`'hug'` 這種模式值本身就在字串裡)。
+ * 逐字元走:處理 // 行註解、塊註解、'…' "…" `…` 字串(含跳脫);JSX 文字裡的 `//` 少見,誤判只會多刪不會多報。
+ */
+function stripComments(src) {
+  let out = ''
+  let i = 0
+  const n = src.length
+  while (i < n) {
+    const c = src[i]
+    const d = src[i + 1]
+    if (c === '/' && d === '/') {
+      while (i < n && src[i] !== '\n') { out += ' '; i += 1 }
+      continue
     }
-    if (i > CELL_RENDER_START && depth < 0) { CELL_RENDER_END = i; break }
+    if (c === '/' && d === '*') {
+      out += '  '; i += 2
+      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) { out += src[i] === '\n' ? '\n' : ' '; i += 1 }
+      if (i < n) { out += '  '; i += 2 }
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      const q = c
+      out += c; i += 1
+      while (i < n && src[i] !== q) {
+        if (src[i] === '\\' && i + 1 < n) { out += src[i] + src[i + 1]; i += 2; continue }
+        if (q !== '`' && src[i] === '\n') break
+        out += src[i]; i += 1
+      }
+      if (i < n && src[i] === q) { out += q; i += 1 }
+      continue
+    }
+    out += c; i += 1
   }
+  return out
 }
 
-// **Fail-closed:範圍塌掉不得靜默放行。**
-// 這是上面那個 bug 的上游防線 —— 不管未來誰又改了結構,只要掃描語料異常小,
-// 這支閘就必須紅並指名該處,而不是回報「無違規」(M37:零筆 ≠ 沒發生)。
-const MIN_CELL_RENDER_SCOPE_LINES = 40
-if (CELL_RENDER_END - CELL_RENDER_START < MIN_CELL_RENDER_SCOPE_LINES) {
-  console.error(`✗ cell-render 掃描範圍只有 ${CELL_RENDER_END - CELL_RENDER_START} 行(需 ≥ ${MIN_CELL_RENDER_SCOPE_LINES})`)
-  console.error('  範圍塌掉時的「無違規」是零證據,不是通過。data-table.tsx 結構變了,請更新本閘的錨點。')
-  process.exit(1)
-}
-
-// 允許 exception:row outer level(line 2000+)真用 global autoRowHeight 是合法
-// 因為 row outer mode 是整 row 設定,不是 cell-level
-
+let instrumentFail = false
 const violations = []
-for (let i = CELL_RENDER_START; i < Math.min(CELL_RENDER_END, lines.length); i++) {
-  const ln = i + 1
-  const line = lines[i]
-  // Detect `autoRowHeight ?` ternary in cell render scope
-  if (/\bautoRowHeight\s*\?\s*'/.test(line)) {
-    // Allow if explicit @row-mode-global-allow marker on same/prev line
-    const prevLine = lines[i - 1] || ''
-    if (!/@row-mode-global-allow/.test(line) && !/@row-mode-global-allow/.test(prevLine)) {
-      violations.push({ ln, line: line.trim().slice(0, 120) })
+const scanned = []
+for (const file of FILES) {
+  let raw
+  try { raw = readFileSync(join(DIR, file), 'utf8') } catch (e) {
+    console.error(`✗ 讀不到 ${file}:${e.message}`); instrumentFail = true; continue
+  }
+  const rawLines = raw.split('\n')
+  const code = stripComments(raw).split('\n')
+  const codeLines = code.filter((l) => l.trim() !== '').length
+  scanned.push(`${file} ${codeLines} 行程式碼`)
+  if (codeLines < MIN_CODE_LINES[file]) {
+    console.error(`✗ ${file} 去註解後只有 ${codeLines} 行程式碼(需 ≥ ${MIN_CODE_LINES[file]}):語料塌掉時的「無違規」是零證據,請檢查去註解邏輯或檔案結構`)
+    instrumentFail = true
+  }
+  if (file === 'data-table.tsx' && !code.some((l) => /\bstandardRowHeight\s*\?\s*:/.test(l))) {
+    console.error('✗ data-table.tsx 找不到 `standardRowHeight?:` 參數宣告(錨點):表格參數結構變了,請更新本閘')
+    instrumentFail = true
+  }
+  const allowed = (i) => /@row-mode-global-allow/.test(rawLines[i]) || /@row-mode-global-allow/.test(rawLines[i - 1] ?? '')
+  const flag = (i, why) => { if (!allowed(i)) violations.push({ file, ln: i + 1, why, line: rawLines[i].trim().slice(0, 140) }) }
+  code.forEach((line, i) => {
+    for (const m of MARKERS) if (m.re.test(line)) flag(i, m.why)
+  })
+  if (file === 'data-table.tsx') {
+    // 錨點:唯一的逐列對齊 helper(rowVerticalAlign)與列共用的值(rowMiddle);各恰好一行,沒有 = 結構變了,本閘要跟著改
+    const declRe = /\bconst rowVerticalAlign = \(row\b[^)]*\)[^=]*=> resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', \{\s*$/
+    const decls = code.flatMap((l, i) => (declRe.test(l) ? [i] : []))
+    const rowMiddles = code.filter((l) => /\bconst rowMiddle = rowVerticalAlign\(row\) === 'middle'\s*$/.test(l)).length
+    if (decls.length !== 1 || rowMiddles !== 1) {
+      console.error(`✗ data-table.tsx 的逐列對齊錨點:\`const rowVerticalAlign = (row…) => resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', {\` 有 ${decls.length} 行、\`const rowMiddle = rowVerticalAlign(row) === 'middle'\` 有 ${rowMiddles} 行(都要恰好 1 行):列對齊的結構變了,請更新本閘`)
+      instrumentFail = true
+    } else {
+      const d = decls[0]
+      let e = d + 1
+      while (e < code.length && !/^\s*\}\)\s*$/.test(code[e])) e += 1
+      const body = code.slice(d + 1, e)
+      // 兩個逐列訊號都要進同一支函式(BL-168 (8)(9)):缺一 = 那個訊號被無視
+      if (!body.some((l) => /^\s*cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(/.test(l))) flag(d, '逐列對齊沒有問這一列有沒有格子錯誤(rowVerticalAlign 的 cellError 要讀整列的 cellErrors)')
+      if (!body.some((l) => /^\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*$/.test(l))) flag(d, '逐列對齊沒有問產品宣告的額外內容(rowVerticalAlign 的 extraContent 要是 getRowHasExtraContent?.(row.original) === true)')
+      const inHelper = (i) => i >= d && i <= e
+      code.forEach((line, i) => {
+        // 唯一的推導:resolveRowVerticalAlign 只准在 rowVerticalAlign 宣告那一行呼叫
+        if (/\bresolveRowVerticalAlign\(/.test(line) && i !== d) flag(i, '第二份逐列對齊推導:resolveRowVerticalAlign 只准在 rowVerticalAlign 裡呼叫一次,其他地方讀 rowVerticalAlign(row)')
+        // 例外只有一行:DataTableCellContent 的情境(BL-168 (10))—— 「頭像 + 兩行字」的頭像大小跟整張表的對齊,不是拿來排版這一列
+        const isMiddleOk = /\bconst middleAligned = /.test(line) || /^\s*middleAligned,\s*$/.test(line) || i === d
+          || /^\s*const cellLayout = React\.useMemo<DataTableCellLayout>\(\(\) => \(\{ size, tableAlign: middleAligned \? 'middle' : 'top' \}\), \[size, middleAligned\]\)\s*$/.test(line)
+        if (!isMiddleOk && /\bmiddleAligned\b/.test(line)) flag(i, '直接讀整張表的對齊(middleAligned):格子 / 列要讀這一列的對齊(rowMiddle / rowVerticalAlign(row))')
+        const isSignalOk = /^\s*getRowHasExtraContent\?: \(row: TData\) => boolean\s*$/.test(line)
+          || /^\s*getRowHasExtraContent,\s*$/.test(line)
+          || /^\s*columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, /.test(line)
+          || (inHelper(i) && /^\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*$/.test(line))
+          // 三區等高的重量鍵(Fable 核對必修 2):只把「此刻宣告的列 id」串成字串,給全量重量當依賴 —— 只觸發重量、不切列高
+          || /^\s*const extraContentKey = React\.useMemo\(\(\) => \(getRowHasExtraContent \? rows\.filter\(\(r\) => getRowHasExtraContent\(r\.original\) === true\)\.map\(\(r\) => r\.id\)\.join\('\\u0000'\) : ''\), \[rows, getRowHasExtraContent\]\)\s*$/.test(line)
+        if (!isSignalOk && /\bgetRowHasExtraContent\b/.test(line)) flag(i, '產品宣告的額外內容只決定對齊(rowVerticalAlign 的輸入)與觸發三區重量(extraContentKey);拿去做別的(例:切列高)= 第二種行高模式')
+      })
     }
   }
 }
 
-console.log('=== DataTable per-row state SSOT audit ===\n')
+console.log('=== DataTable 列高只有一套、每一格讀自己那一列的對齊(row-mode SSOT)===\n')
+if (instrumentFail) process.exit(1)
 if (violations.length === 0) {
-  console.log('✓ No violations — all cell-render wrappers consume per-row state correctly')
+  console.log(`✓ 0 筆 —— 掃了 ${scanned.join('、')}(去註解後),沒有第二種行高模式的記號,每一處對齊都讀這一列的值`)
   process.exit(0)
-} else {
-  console.log(`✗ ${violations.length} violation(s) — cell-render scope using global \`autoRowHeight\` instead of \`effectiveAutoRowForCell\`:\n`)
-  for (const v of violations) {
-    console.log(`  data-table.tsx:${v.ln}`)
-    console.log(`    > ${v.line}`)
-  }
-  console.log(`\n  Fix: replace \`autoRowHeight ?\` with \`effectiveAutoRowForCell ?\`(per-row state SSOT)`)
-  console.log(`  Exception: add \`// @row-mode-global-allow: <reason>\` comment on prev or same line if row-outer level真用 global`)
-  process.exit(1)
 }
+console.log(`✗ ${violations.length} 筆(列高只有一套、對齊逐列,data-table.spec.md「四、行高模式」):\n`)
+for (const v of violations) {
+  console.log(`  ${v.file}:${v.ln} — ${v.why}`)
+  console.log(`    > ${v.line}`)
+}
+console.log('\n  修法:列高一律 = 取大者(標準列高, 內容 + 2 × 內距);要長高的內容標 meta.wrap,錯誤訊息照同一套往下長;')
+console.log('        對齊一律讀 rowMiddle / rowVerticalAlign(row)(= resolveRowVerticalAlign(整張表的對齊, { 這一列的格子錯誤, 產品宣告的額外內容 }))。')
+console.log('  真有理由的例外:同一行或上一行加 `// @row-mode-global-allow: <理由>`。')
+process.exit(1)

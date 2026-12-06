@@ -33,7 +33,7 @@ TimePicker 是**單一時間**(時/分/秒)輸入與顯示元件,對齊 Ant Desi
 
 **為什麼**:
 - 內部狀態(panel `open` + 暫存 `draft` 值)若要跟外部 `value` 雙向 sync 會產生 race condition
-- Consumer 幾乎一定有外部 state(form library / app state),強制 controlled 消除 ambiguity
+- 家族共同理由(value 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 - 世界級對照:Ant Design DatePicker([source](https://github.com/react-component/picker/blob/master/src/PickerInput/SinglePicker.tsx)) / Material MUI Select([source](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/Select/Select.js))皆支援 dual-mode;我們選 controlled-only 對齊狀態一致性優先
 
 **若未來要改 dual-mode**:需引入 `useControllableState` helper + 測試 controlled↔uncontrolled switch 場景,屬 major API 擴充,非本 session scope。
@@ -45,7 +45,7 @@ open 軸同樣只開最小 API — **uncontrolled-only**:`defaultOpen`(初始開
 **為什麼**:
 - 已知需求只要「初始開 + 知道何時關」:(1) 視覺快照 — Storybook OpenSnapshot / visual-audit(M15)`defaultOpen` 一行達成;(2) DataTable cell-as-input(`DataTable/cell-registry.tsx`)— `defaultOpen` 1-step 開 panel,`onOpenChange(false)` → cell exit edit mode
 - open 跟 panel draft 生命週期綁死:開啟時以當前 value 重新初始化 draft(time-picker.tsx open effect)/ Now → commit + 關 / OK → 關 / Esc dismiss,全走 `setOpen` wrapper 統一 fire `onOpenChange`。controlled `open` 等於把 draft 初始化 + 關閉時機切一半給 consumer,漏接 → draft 殘留 / cell 卡 edit
-- 世界級對照:Radix Popover([radix-ui.com/primitives/docs/components/popover](https://www.radix-ui.com/primitives/docs/components/popover))/ Ant Select([ant.design/components/select](https://ant.design/components/select))/ MUI Select([mui.com/material-ui/api/select](https://mui.com/material-ui/api/select/))皆提供 controlled `open` — 它們是泛用 primitive / library,必須支援任意 orchestration;本 DS 是 opinionated form control,無真實 consumer 需求前不為「可能性」付受控成本(Rule-of-3)
+- 世界級對照與家族共同理由(open 軸)只住 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」
 
 **若未來要開 controlled open**:同 value 軸引入 `useControllableState` helper + 測 controlled↔uncontrolled switch,屬 major API 擴充,非本 session scope。
 
@@ -107,7 +107,7 @@ open 軸同樣只開最小 API — **uncontrolled-only**:`defaultOpen`(初始開
 
 **預設語系 zh-TW(2026-11-24)**:user 選「全 DS 日期元件一起改 zh-TW (Recommended)」(選項為 AI 擬;Calendar / DatePicker / TimePicker 同一個預設,`../../lib/date-locale.ts` `DEFAULT_DATE_LOCALE`)。自己傳了 12 小時制 `formatOptions` 卻沒傳 `locale` 的,「02:30 PM」→「下午02:30」。TimePicker 只選時分秒,沒有「一週從哪天開始」這件事。
 
-**時間 12 / 24 跟語系(DATE-TIME(定)2026-11-26)**:沒傳 `formatOptions` 時顯示 =「時(不補零)+ 兩位數分」,`showSeconds` 再加兩位數秒,12 / 24 小時交給語系(CLDR 依地區):zh-TW「下午2:30」、en-US「2:30 PM」、en-GB「14:30」;與 DatePicker 帶時間的顯示、Calendar 月格的開始時間同一份(`../DatePicker/range-format.ts` `resolveTimeFormatOptions`)。user 點選「時間跟語系(12 / 24)、日期一律補零,兩者都能單獨覆寫」(選項文字由 AI 擬;原話與卡上的 CLDR 說明見 `../DatePicker/date-picker.spec.md`「區間檢視合併(formatRange)」日期寫法)。覆寫用既有的 `formatOptions`:要固定 24 小時傳 `{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }`。改前預設寫死 24 小時(`hour12: false`,「14:30」),該預設與 24 小時都沒有 user 原話(AI 推導,已由上述決定取代);改前 `showSeconds` 時顯示也不寫秒,與 `showSeconds` 參數說明的「true → HH:mm:ss」不符,一併照同一條規則補上【AI 推導】。下拉面板也跟同一份 12 / 24,見下一段。
+**時間 12 / 24 跟語系(DATE-TIME(定)2026-11-26)**:沒傳 `formatOptions` 時顯示 =「時(不補零)+ 兩位數分」,`showSeconds` 再加兩位數秒,12 / 24 小時交給語系(CLDR 依地區):zh-TW「下午2:30」、en-US「2:30 PM」、en-GB「14:30」;與 DatePicker 帶時間的顯示、Calendar 月格的開始時間同一份(`../DatePicker/range-format.ts` `resolveTimeFormatOptions`)。user 點選「時間跟語系(12 / 24)、日期一律補零,兩者都能單獨覆寫」(選項文字由 AI 擬;原話與卡上的 CLDR 說明見 `../DatePicker/date-picker.spec.md`「區間檢視合併(formatRange)」日期寫法)。覆寫用既有的 `formatOptions`:要固定 24 小時傳 `{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }`。`showSeconds` 時顯示照同一條規則加秒【AI 推導】(改前的預設與舊行為 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。下拉面板也跟同一份 12 / 24,見下一段。
 
 **面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26)**:user 第三輪決策卡點選「A:12 小時語系時,面板加一欄「上午 / 下午」,時欄改成 1–12;面板標題和空白提示字也用 12 小時」,對話內確認「可以,照 A 做」;24 小時語系不變。規則:
 - **判斷與欄位裡的字同一份**:欄位寫法(沒傳 `formatOptions` = 上段的預設時間寫法)交給 `Intl.DateTimeFormat`、讀回它實際用的 `hourCycle`,`h11` / `h12` = 12 小時制(`../DatePicker/range-format.ts` `resolveTimePanelFormat`)。所以 `formatOptions` 寫了 `hourCycle: 'h23'` 的面板也是 24 小時,欄位寫 12 小時、面板寫 24 小時(或反過來)的組合不會出現。
@@ -238,12 +238,12 @@ N/A — TimePicker 是純同步輸入,無 async 狀態。
 
 ## A11y 預設
 
-**Focus**:Field 家族的焦點指示 = **欄位邊框轉主色 1px**,不畫全域 2px 外框,**不分滑鼠鍵盤**(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列;關閉時觸發器 wrapper 自己是焦點站,只有邊框轉色 —— 全域 `:focus-visible` 由 `fieldWrapperStyles` 的 `focus-visible:outline-none` 抑制,@focus-suppress C)。**自己的浮層開著時**維持同一個聚焦的框,不看焦點留在欄位裡還是已搬進浮層(唯一出處 `../Field/field.spec.md`「Field state machine SSOT」;本句 2026-11-12 前寫「不分開著關著」並說開啟時焦點在裡面的插入點控件,對焦點會搬進浮層的情形不成立,已更正)。唯讀態:同樣是邊框轉主色 1px,但**只在鍵盤聚焦時畫、滑鼠點不變**(2026-11-11;`../Field/field-controls.spec.md`「Focus 行為」readonly 段。本句 2026-09-10 前寫「改由全域外描邊畫」,已過時)。閘:`virtual-cursor-modality-invariant.mjs` G / H 段。 面板開啟時焦點進到欄位 listbox(浮層殼不畫框,@focus-suppress A),選項的鍵盤游標由項目自己的內描邊承擔。
+**Focus**:欄位外框的焦點指示(含關閉時的觸發器、自己的浮層開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段,本元件不重述(owner = `ds-canonical/references/focus-canonical.md` 規則二「Field 家族控件本身」列 + 「唯讀的 Field 控件」列)。閘:`virtual-cursor-modality-invariant.mjs` G / H 段。 面板開啟時焦點進到欄位 listbox(浮層殼不畫框,@focus-suppress A),選項的鍵盤游標由項目自己的內描邊承擔。
 
 - trigger `role="combobox"`,在 `<Field>` 內時以 `aria-labelledby` 指向 field label(`fieldCtx.labelId`)
 - **Standalone(無 `<Field>` 包裹)accessible name**:trigger 無預設 `aria-label`,`<Field>` 外使用時 consumer **必須**自帶 `aria-label` 或 `aria-labelledby`,否則 `role="combobox"` 成為無名稱控件(對齊 Select / Combobox / DatePicker 同家族 standalone 約定)。DS 不為 trigger 塞泛用 fallback name(如「時間」),避免遮蔽 consumer 的具體語意(如「會議開始時間」);Field 內則自動接線無需 consumer 介入。Panel 本體(Popover dialog)另有本 DS 提供的 `aria-label="選擇時間"`,與 trigger name 職責分離
 - Panel 開啟時 trigger `aria-expanded="true"` + `aria-haspopup="dialog"`
-- 每欄 `role="listbox"`(`aria-label` 為 `時` / `分` / `秒`,12 小時制的上下午欄為 `上下午`【AI 推導 2026-11-26】;讀屏文字中文,2026-09-29 由 `hours` / `minutes` / `seconds` 改 —— 全庫 SR label 中文 2026-07-04,同元件的「清除時間」「選擇時間」早已是中文),item `role="option" aria-selected`
+- 每欄 `role="listbox"`(`aria-label` 為 `時` / `分` / `秒`,12 小時制的上下午欄為 `上下午`【AI 推導 2026-11-26】;讀屏文字中文,同全庫 SR label;改名經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段),item `role="option" aria-selected`
 - Screen reader 經 trigger 的 label + 內層可見值文字朗讀目前選取時間(目前值以可見 `<span>` 呈現,無額外 `aria-valuetext`)
 
 ---
@@ -251,9 +251,9 @@ N/A — TimePicker 是純同步輸入,無 async 狀態。
 ## Dismiss / Clear 規則(對齊 `packages/design-system/ds-canonical/references/props-naming.md` callback canonical)
 
 - **關閉 Panel** → `onOpenChange(false)`(Popover 內建)/ outside click / Esc —— 這是 **overlay close**,不是 `onClear`
-- **清空值** → `clearable={true}` 在 trigger 的 endAction slot 顯示 `X` 透過 `ItemInlineActionButton`(canonical),點擊 `onChange("")`;按鈕隨清空卸載,焦點在它身上(鍵盤按 `Enter` / 空白、Chrome 滑鼠按下)時交回觸發欄位,不掉到 `body`(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`,Select / Combobox / DatePicker 同一支;2026-09-30 前實測落在 `body`)
+- **清空值** → `clearable={true}` 在 trigger 的 endAction slot 顯示 `X` 透過 `ItemInlineActionButton`(canonical),點擊 `onChange("")`;按鈕隨清空卸載,焦點在它身上(鍵盤按 `Enter` / 空白、Chrome 滑鼠按下)時交回觸發欄位,不掉到 `body`(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`,Select / Combobox / DatePicker 同一支)
 - **禁止**:用帶文字 label 的 Button(「清除」)作 clear
-- **表單接線**(2026-10-01,`../Field/form-validation.spec.md` v1 邊界 (a)):接 `useFormValidation` 時 consumer 的 `onKeyDown` / `onBlur` 先跑再走元件的(修前 `{...props}` 在後,consumer 的 onKeyDown 整支蓋掉元件的,鍵盤打不開面板);`name` 掛在可聚焦的觸發欄位(規則 8 聚焦);**觸發欄位 + 面板 = 同一個欄位**(`../../lib/composite-field-focus.ts`,待辦總帳 N83):開面板焦點搬進面板不算離開,必填錯誤不會在還沒選時間時就長出來;從觸發欄位離開、從彈出層直接離開(開著點空白處 / 直接點下一格 / 不可搜尋的 Select 開著按 Tab)、握著焦點的節點隨收起卸載,都算離開一次(2026-10-21 r1b fields F1:修前判準只掛在觸發欄位,從彈出層直接離開時 consumer 收不到 blur;`useCompositeFieldBlur` 兩邊都聽、關的那一下補量)
+- **表單接線**(2026-10-01,`../Field/form-validation.spec.md` v1 邊界 (a)):接 `useFormValidation` 時 consumer 的 `onKeyDown` / `onBlur` 先跑再走元件的(不得讓 consumer 的 onKeyDown 整支蓋掉元件的;修前實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段);`name` 掛在可聚焦的觸發欄位(規則 8 聚焦);**觸發欄位 + 面板 = 同一個欄位**(`../../lib/composite-field-focus.ts`,待辦總帳 N83):開面板焦點搬進面板不算離開,必填錯誤不會在還沒選時間時就長出來;哪些情形算離開一次只住 `../Field/form-validation.spec.md`「可執行層:`useFormValidation`」v1 邊界 (a)
 
 ---
 

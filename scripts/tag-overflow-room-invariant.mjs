@@ -102,7 +102,7 @@ export const STORIES = Object.freeze([
   'design-system-components-agentpanel-設計規格--overview',
   // 內部元件層(OverflowIndicator 的 Combobox 範例、SelectMenu 多選)—— 2026-10-13 第一次用 import 圖上界全掃時才找到
   'design-system-internal-overflowindicator-展示--combobox-tag-overflow',
-  'design-system-internal-selectmenu-展示--multi-select',
+  'design-system-components-selectmenu-展示--multi-select',
 ])
 /** 寬度掃描(填滿寬):Electronics 105.48 + Food,「+2」34.97 /「+1」33.02px —— 第一版修法在容器 207.5–209.25px 顯示「+2」(其實 Electronics +1 放得下) */
 export const SWEEP = Object.freeze({ story: 'design-system-components-combobox-展示--field-keys-contract', label: '商品分類(浮層內搜尋,可清空)', from: 250, to: 100, step: 0.25 })

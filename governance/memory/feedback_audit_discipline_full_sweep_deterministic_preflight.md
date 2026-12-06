@@ -34,7 +34,7 @@ Sub-agent dispatch prompt 必含:
 ## Sub-rule 3 — Preflight 全面盤查(原 audit_preflight)
 
 **Rule**:`/design-system-audit --deep` Phase 1 前必跑 Phase 0.5 Preflight,輸出 3 件:
-1. **檔案 enumeration**:全 DS files list(`src/design-system/**/*.{tsx,ts,css,md}` 含 stories + anatomy + principles + spec)+ count
+1. **檔案 enumeration**:全 DS files list(`packages/design-system/src/**/*.{tsx,ts,css,md}` 含 stories + anatomy + principles + spec)+ count
 2. **設計原則 enumeration**:全 M-rule + spec.md `traits:` + `packages/design-system/ds-canonical/rules/*.md` + canonical hook invariant + SKILL discipline
 3. **Coverage matrix**:每原則 → audit dim 對應 / 「NO COVER (gap)」標記
 
@@ -68,29 +68,12 @@ Sub-agent dispatch prompt 必含 3 directives(verbatim,不可弱化):
 - ❌「Coverage 12% sampled looks clean」= audit incomplete
 - ❌ Claim「D40 CLEAN」無 cite script output
 
-## Sub-rule 4 — Deep-audit rerun 收斂原則:何時停(2026-06-01,user 問「沒改內容卻每次 rerun 都有新問題,要 rerun 到完全沒問題嗎?」)
+## Sub-rule 4 / 5 / 5b(2026-06-01 → 07-01)已被上游吸收
 
-**Why**:deep-audit 是 LLM 對抗式稽核 = non-deterministic + 生成式永遠找得到東西 + 高假陽性(本 session Avatar 硬互斥 / FileViewer listbox / DropdownMenu child-only / PeoplePicker className / Input naked 全 over-flag,adversarial 二次驗證後降級)。盲目 auto-rerun-to-zero = 追不到的跑步機 + 假陽性誘發 regression。
-
-**How to apply**:停止判準 = **迭代到某輪「adversarial 二次驗證後真 material/regression = 0」(只剩 marginal + false-positive)才 STOP** —— 既不追零、也不過早宣稱遞減。本 session 實證 material **7→3→2→2→0**(5 輪):第 1 輪抓 regression、2-4 輪清「改一處漏 N 處」的 doc 傳播缺口、第 5 輪歸零 STOP。
-- 每 finding 必 **materiality 三分類**(material=影響使用者/contract/a11y;marginal=措辭 nit;false-positive)+ adversarial 二次驗證 filter audit 高估,再決定修不修。
-- **doc-alignment「改一處看 N 處」**:component 有多面向(spec frontmatter / tsx meta / props 表 / Inspector argTypes / ColorMatrix / ModeMatrix / Accessibility prose / principles / showcase / jsDoc),改一處要全掃 — reruns 一直抓我這缺口。
-- 收斂靠決定性 CI gate + 寫入時紀律,非稽核 loop;deep-audit = 週期性工具(release/季度)非對沒變內容反覆跑。
-- **已 codify(2026-06-01)**:`deep-audit-cross-codex/SKILL.md` Phase C.0 rerun-stop-gate anchor + `references/triage-rubric.md`「收斂判準」完整三分類表 + 「改一處看 N 處」。放 skill 而非新 M-rule(velocity cap + skill-specific,不增 every-session context)。
-
-## Sub-rule 5 — Audit-FIX triage 別過度保守:非-SSOT-UI/UX 一律 AUTO 修到完美(2026-06-28,user 連兩次糾正「為何沒做」)
-
-**Why**:deep-audit A.3 / A2 fix 階段把「改超過一行 / 加 optional prop」誤當成「substantive → 需 user 決策」而 skip,留一堆本該自動修的待辦。user 連兩次糾正:「你應該把全部做到完整完美吧?」+「與 ssot 的 ui/ux 無關的錯誤修正不是應該自動修正到完美嗎?到底為何還留那麼多待辦?」
-
-**正確判準(不是「改幾行」)**:
-- **AUTO 修到完美**(autonomy canonical 本就規定):a11y 改善(含加 **optional 非破壞性 prop**,如 Avatar `badgeAriaLabel` / Tag `dismissLabel`)、metadata 準確性(meta 值對齊真實渲染,如 RadioGroup iconSize→真 dot)、code-quality(stale 註解)、**drift-to-canonical**(裸 utility → DS token,如 Command `border-b`→`border-divider`;零視覺對齊,如 Sheet 去多餘 `text-foreground`)。
-- **才需 user 決策**:真正改**視覺結構 / 跨元件 design language / 破壞性 API**。
-
-**Anchor**:2026-06-28 beta.77 followups —— Phase A 早抓到這 9 項(都在 findings),但 A2 fix-workflow scope-guard 過度 skip 成「needs manual substantive」。實際 6 個是 a11y/meta/drift = 該 AUTO;只 SelectMenu(重接破 cmdk = 真風險)+ 已正確項不動。教訓:**fix-workflow scope-guard 的「substantive」門檻 = 改視覺結構/design-language/破壞 API,不是「改 >1 行 / 加 prop」**。
-
-**驗證鐵律(user「不要改A壞B」)**:加 optional prop = 跑 `build:lib`(型別 surface);動 aria = a11y audit **per-story 比對 committed baseline**(總數可能 axe flake ±2,要看「我改的元件有沒有新增 violation」而非總數)。
-
-**Sub-rule 5b — 「magic number 使用」≠「原則違規」(2026-07-01 layout-space 雙向翻車 anchor)**:audit sweep 抓「該用 token 卻硬寫值」時**禁把所有 magic number 當違規**——原則本質是**判斷**(regex 分不出),有明文邊界。錨例:layout-space sweep 我先 over-reach 全改(把 ProfileCard 內距 / apps scaffold / list 列間距 = 刻意固定值都 token 化)→ user 罵 → 我**過度縮手全撤**(連真違規 Sheet gap-4 也撤)→ user 再罵「這才是真違規你還放」。**穩定判準**:並列區塊/卡片/表單欄位、chrome 內距、header→content、content→action = **該 token**;同質 list 列間距 / micro-icon / 刻意視覺平衡 / 元件內部不對外的微幾何 = **magic number 合法不碰**。**教訓**:別把原則做成 binary(全違規/全沒事);SSOT-spec 定邊界,窄 hook 抓明確 pattern,LLM sweep 抓判斷題,其餘設計裁量。邊界已 codify → `tokens/layoutSpace/layoutSpace.spec.md`「該用 token vs 刻意固定」段 + audit dim 90 + hook Check 2。
+- Sub-rule 4 rerun 收斂(何時停、materiality 分類)→ `packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md`「Phase C — reconciliation and action」+ 同 skill `references/triage-rubric.md`「Finding materiality」「Convergence」。
+- Sub-rule 5 audit-FIX 分權(非 SSOT UI/UX 一律 AUTO 修完)→ `AGENTS.md`「# 自主執行 canonical」分權表。
+- Sub-rule 5b magic number ≠ 違規 → `packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md`「該用 token(縮放)vs 刻意固定(magic number 合法)的邊界」+ audit dim 90。
+- 三段原文(含 user 原話)→ `packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`「核心規則與記憶搬出的經過原文」。
 
 ## 對齊原則
 

@@ -164,7 +164,7 @@ const RADIX = { cursorAttr: '[data-highlighted]', truly: ':scope[aria-checked="t
 const TARGETS = [
   { name: 'Select', id: 'design-system-components-select-展示--modes',
     trigger: '[role="combobox"]:not([disabled])', selectedItem: '[role="option"][aria-selected="true"], [role="option"][data-selected="true"]', ...CMDK },
-  { name: 'SelectMenu', id: 'design-system-internal-selectmenu-展示--single-select',
+  { name: 'SelectMenu', id: 'design-system-components-selectmenu-展示--single-select',
     trigger: '[role="combobox"]:not([disabled])', selectedItem: '[role="option"][aria-selected="true"], [role="option"][data-selected="true"]', ...CMDK },
   { name: 'DropdownMenu radio', id: 'design-system-components-dropdownmenu-展示--radio-items',
     trigger: 'button[aria-haspopup]:not([disabled])', selectedItem: '[role="menuitemradio"][aria-checked="true"]',
@@ -176,7 +176,7 @@ const COMBOBOX_TRIGGER = '#storybook-root [role="combobox"]:not([disabled]):not(
 const GRAB_TARGETS = [
   // modes / single-select 只有 3 個選項且 1 個已選,湊不出三個相鄰未選中列 → 用 searchable 那支(多選項)
   { name: 'Select', id: 'design-system-components-select-展示--searchable', trigger: COMBOBOX_TRIGGER, ...CMDK },
-  { name: 'SelectMenu', id: 'design-system-internal-selectmenu-展示--searchable', trigger: COMBOBOX_TRIGGER, ...CMDK },
+  { name: 'SelectMenu', id: 'design-system-components-selectmenu-展示--searchable', trigger: COMBOBOX_TRIGGER, ...CMDK },
   { name: 'Combobox', id: 'design-system-components-combobox-展示--modes', trigger: COMBOBOX_TRIGGER, ...CMDK },
   { name: 'PeoplePicker', id: 'design-system-components-peoplepicker-展示--single', trigger: COMBOBOX_TRIGGER, ...CMDK },
   { name: 'Command inline', id: 'design-system-internal-command-展示--inline-command', focusFirst: 'input[cmdk-input]', ...CMDK },

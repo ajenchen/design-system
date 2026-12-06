@@ -10,9 +10,9 @@ Phase 3 每個 shortlisted candidate 建一個 story + 共用 notes.md。
 ```
 src/explorations/{topic-slug}/
 ├── notes.md                              # 本 topic 的 source of truth
-├── {CandidateA-name}.stories.tsx         # 候選 A 原型(1 檔內 3+ stories 各場景)
-├── {CandidateB-name}.stories.tsx
-├── {CandidateC-name}.stories.tsx
+├── {CandidateA-name}.v1.stories.tsx      # 候選 A 原型(1 檔內 3+ stories 各場景)
+├── {CandidateB-name}.v1.stories.tsx
+├── {CandidateC-name}.v1.stories.tsx
 └── _shared/                              # 僅此 topic 內共用的 helper(可選)
     └── mock-data.ts
 ```
@@ -20,7 +20,7 @@ src/explorations/{topic-slug}/
 ### 檔名慣例
 
 - **Topic slug**:kebab-case,描述問題(`onboarding-tour` / `bulk-action-confirm` / `empty-state-first-visit`)
-- **Candidate stories filename**:kebab-case + 描述性名稱(`linear-quick-filter.stories.tsx`)—**不用 `CandidateA/B/C`**(違反 shared governance「範例必須真實」mindset)
+- **Candidate stories filename**:kebab-case + 描述性名稱 + 版本後綴 `.v1`(`linear-quick-filter.v1.stories.tsx`;比稿檔名慣例 `*.v1.stories.tsx` 同共同 bootstrap「元件完成 + Exploration」)—**不用 `CandidateA/B/C`**(違反 shared governance「範例必須真實」mindset)
 
 ### Storybook title 慣例(不與 Components/ 衝突)
 
@@ -53,9 +53,9 @@ title: 'Explorations/{Topic Title}/{Candidate Name}'
 
 | Candidate | 核心機制 | 評分 | Phase 3 檔案 |
 |-----------|---------|------|-------------|
-| Linear Quick-Filter | Popover + checkbox + saved | 14/15 | `linear-quick-filter.stories.tsx` |
-| Notion Command Palette | modal Cmd-K + query | 11/15 | `notion-command-palette.stories.tsx` |
-| Stripe Step Wizard | Dialog + 3 步 fine-grained | 12/15 | `stripe-step-wizard.stories.tsx` |
+| Linear Quick-Filter | Popover + checkbox + saved | 14/15 | `linear-quick-filter.v1.stories.tsx` |
+| Notion Command Palette | modal Cmd-K + query | 11/15 | `notion-command-palette.v1.stories.tsx` |
+| Stripe Step Wizard | Dialog + 3 步 fine-grained | 12/15 | `stripe-step-wizard.v1.stories.tsx` |
 
 ## Phase 3.0 Object Map(全 candidate 共享)
 
@@ -148,7 +148,7 @@ Phase 4 summary 整理完畢後,stakeholder 決定採用,走 graduation 流程:
 
 ## Candidate story 範本
 
-每個 `{candidate-name}.stories.tsx` 建議結構:
+每個 `{candidate-name}.v1.stories.tsx` 建議結構:
 
 ```tsx
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -167,7 +167,7 @@ type Story = StoryObj
 
 // Story 1:positioning 說明(不可互動也 OK)
 export const Positioning: Story = {
-  name: '1. Positioning',
+  name: '定位說明',
   render: () => (
     <div className="max-w-lg flex flex-col gap-3">
       <h3 className="text-body-lg font-medium">Linear Quick-Filter</h3>
@@ -176,7 +176,7 @@ export const Positioning: Story = {
         面向 sales ops 每日場景:速度 > 引導。
       </p>
       <div className="border-t border-divider pt-3">
-        <a href="..." className="text-info">Linear 原始參考 →</a>
+        <a href="..." className="text-primary hover:text-primary-hover">Linear 原始參考 →</a>
       </div>
     </div>
   ),
@@ -184,23 +184,23 @@ export const Positioning: Story = {
 
 // Story 2-4:具體情境(3 個以上,對齊 Mindset #4)
 export const SalesOpsDaily: Story = {
-  name: '2. Sales Ops 每日追蹤 leads',
+  name: '業務營運每日追蹤潛在客戶',
   render: () => { /* 完整互動 prototype */ },
 }
 
 export const ProjectBulkStatus: Story = {
-  name: '3. PM bulk status update',
+  name: '專案經理批次更新狀態',
   render: () => { /* */ },
 }
 
 export const SupportTriage: Story = {
-  name: '4. Support ticket triage',
+  name: '客服工單分流',
   render: () => { /* */ },
 }
 
 // Story 5(可選):edge case / failure mode(讓 stakeholder 看弱點也是成熟的設計溝通)
 export const NewbieOnboardingConcern: Story = {
-  name: '5. ⚠️ 新手首次遇到(知識死角)',
+  name: '⚠️ 新手首次遇到(知識死角)',
   render: () => (
     <div>
       {/* 示範新手沒 shortcut 知識時看到什麼 */}
@@ -216,7 +216,7 @@ export const NewbieOnboardingConcern: Story = {
 Phase 3 建 exploration 時:
 
 1. **優先用既有元件** `node_modules/@qijenchen/design-system/src/components/`,不自創
-2. **Layout primitives 消費**(per shared governance 清單):Empty / item-layout / overlay-surface / ScrollArea / AspectRatio
+2. **Layout primitives 消費**(清單 SSOT = `node_modules/@qijenchen/design-system/ds-canonical/references/build-ui-canonicals.md`「Layout primitive 特別子集」;例):Empty / item-anatomy / overlay-surface / ScrollArea / AspectRatio
 3. **Token 紀律**:只用 semantic token,不硬寫 hex / rgb / shadow-sm
 4. **token 防線 the installed immutable governance checker 5-check**:shadcn alias / v4 shorthand / hardcoded shadow / primitive-color-as-utility / native overflow — 5 項全過
 5. **新元件需求**:**notes.md 明文標示**,不偷偷 add 到 Components/(Checkpoint 3 專屬)

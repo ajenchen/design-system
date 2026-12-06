@@ -6,7 +6,8 @@ import { useFieldEmptyDisplay } from '@/design-system/components/Field/field-con
 import { Tag } from '@/design-system/components/Tag/tag'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
 import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, AVATAR_DISMISS_OVERLAY_PX, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
-import { ProfileCard, ProfileCardDefaultActions } from '@/design-system/components/ProfileCard/profile-card'
+import { ProfileCard, ProfileCardDefaultActions, type ProfileCardDefaultAction } from '@/design-system/components/ProfileCard/profile-card'
+import type { ButtonProps } from '@/design-system/components/Button/button'
 import { useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -51,6 +52,15 @@ export interface PersonData {
   onChat?: () => void
   /** ProfileCard 預設 Audio call 按鈕 handler(按下直接撥出、不開選單,鈕上不畫下拉箭頭 —— BL-044) */
   onCall?: () => void
+  /** 這一位在 PeoplePicker 的選單裡不能選(例:休假中不可指派;2026-12-03,BL-059 user「人員要可以停用吧？」)。
+   *  只影響選單裡的那一列(轉成選項的 `disabled`,people-picker-helpers.ts personToSelectOption);已選值的顯示與名片不變。 */
+  disabled?: boolean
+  /** 停用的原因(配 `disabled`):帶原因的停用列方向鍵停得到、停到或滑過時原因出在列的右側(Tooltip)、讀屏固定念;
+   *  不寫進 `description`(行為同選單停用項,select-menu.spec.md「邊界案例」/ people-picker.spec.md「邊界案例」停用某一位)。 */
+  disabledReason?: string
+  /** 名片上個別停用某一顆動作(傳訊息 / 語音通話 / 查看更多;2026-12-04,BL-185)。欄位同 Button 的 `disabled` + `disabledReason`,
+   *  轉給 ProfileCardDefaultActions 的 `actionStates` 與 ProfileCard 的 `viewMoreState`。與上方 `disabled`(選單裡不能選這一位)是兩件事。 */
+  actionStates?: Partial<Record<ProfileCardDefaultAction | 'viewMore', Pick<ButtonProps, 'disabled' | 'disabledReason'>>>
 }
 
 export type PersonValue = string | PersonData
@@ -79,11 +89,12 @@ function buildPersonProfileCard(person: PersonData): React.ReactNode {
         employeeNumber: person.employeeNumber,
       }}
       fields={person.fields}
-      actions={<ProfileCardDefaultActions onChat={person.onChat} onCall={person.onCall} />}
+      actions={<ProfileCardDefaultActions onChat={person.onChat} onCall={person.onCall} actionStates={person.actionStates} />}
       // onViewMore hover context 必含(avatar.spec.md canonical)。consumer 傳
       // `onViewProfile` 則用真 handler,否則 noop placeholder(UI 仍渲染 View more
       // footer,避免 preview 變死路)。
       onViewMore={person.onViewProfile ?? (() => {})}
+      viewMoreState={person.actionStates?.viewMore}
     />
   )
 }
@@ -388,12 +399,13 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 // **Visual canonical**(對齊 DS new token `--surface-strong`):
 //   - **12×12 圓**(固定,不隨 field size 變)
 //   - **bg `--surface-strong`**(neutral-6-opaque),hover → `--surface-strong-hover`(自己的配對 = 下一階,
-//     color.spec.md「Hover 換色配對總則」)。兩個主題都是 neutral-7-opaque:淺 #BFBFBF→#8C8C8C 變深、
-//     深 #737373→#A6A6A6 變亮(semantic.css Surface 段)。2026-09-25 更正:原註解寫「light=neutral-5」與實值不符。
+//     color.spec.md「Hover 換色配對總則」)。兩個主題都是靜止 neutral-6-opaque、滑過 neutral-7-opaque:淺 #BFBFBF→#8C8C8C 變深、
+//     深 #737373→#A6A6A6 變亮(semantic.css Surface 段)。2026-09-25 更正:原註解寫「light=neutral-5」與實值不符;
+//     2026-12-04 再更正:原句寫「兩個主題都是 neutral-7-opaque」把滑過那階寫成靜止。
 //   - **X icon size=12 strokeWidth=3**(icon 跟底色一樣大,對齊 checkbox checkmark
 //     sm/md stroke 規格;2026-06-12 同步 checkbox 2026-05-18 簡化 3.5→3,SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
-//   - **text-on-emphasis**(白 X,確保飽和色底對比)
+//   - **text-on-emphasis**(白 X;2026-12-04 拿掉原寫的「確保飽和色底對比」—— 底是中性灰 --surface-strong,不是飽和色)
 //   - **位置 `absolute -top-px -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
 //     v15.15 user-confirmed asymmetric canonical,rationale 見下方 className 內註解)
 //
@@ -407,7 +419,8 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
   return (
     <button
       type="button"
-      onClick={(e) => { e.stopPropagation(); onRemove() }}
+      // 不擋冒泡(BL-214,同 Tag ×):宿主自己略過(觸發欄位 lib/pointer-press.ts FIELD_TRIGGER_OWN_CLICK 認 data-collection-remove)
+      onClick={() => onRemove()}
       data-collection-remove
       // 讀屏名稱:I18nProvider `people-picker.remove` → DS 預設(只換字的來源;× 的出現條件照 people-picker.spec.md §D)
       aria-label={t('people-picker', 'remove', (name: string) => `移除 ${name}`)(label)}

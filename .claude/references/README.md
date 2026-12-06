@@ -10,7 +10,7 @@ Agent 在執行時按需讀的深度 reference 檔 — audit protocol / FP 記�
 
 | Ref | 用途 |
 |-----|------|
-| `build-ui-canonicals.md` | 建 UI 前 12 情境 + 8 layout primitive lookup |
+| `build-ui-canonicals.md` | 建 UI 前「常見手刻 vs canonical」情境 + layout primitive lookup |
 | `certified-surfaces.md` | Provider surface certification policy；machine ledger 仍是唯一狀態 authority |
 | `composition-fidelity.md` | Composition fidelity SSOT — consumer 用對 DS(conformance)為主,靜態 lint 驗(對齊 Polaris/Atlassian/Carbon);pixel/DOM identity diff 改 opt-in(2026-06-02 model 修正,非追求 product-vs-showcase 一致) |
 | `cva-patterns.md` | cva 適用 / 不適用 + 例外清單(跟 canonical `packages/design-system/ds-canonical/rules/ui-development.md` shadcn 規範互補) |
@@ -34,7 +34,7 @@ Agent 在執行時按需讀的深度 reference 檔 — audit protocol / FP 記�
 | `ssot-index.md` | High-risk interface ownership map(propose 前 grep 找 owner) |
 | `structural-token-retention.md` | 只剩一行指標:保留 / 退場分類 2026-11-15 併入 `packages/design-system/src/tokens/orphan-tokens.spec.md` |
 | `tailwind-gotchas.md` | Tailwind v4 / tailwind-merge 技術陷阱深展 |
-| `ui-dev-rules.md` | flex slot 幾何 / 數值前先查 / Padding 三層 / Icon size 三類 |
+| `ui-dev-rules.md` | flex slot 幾何 / 數值前先查 / Padding 三層 / Icon size 三類 / 小尺寸 icon stroke 補償 |
 
 ## 這裡**不收**(反例 + 正確去處)
 
@@ -42,7 +42,7 @@ Agent 在執行時按需讀的深度 reference 檔 — audit protocol / FP 記�
 |---------------------|---------|--------|
 | **單一元件**的設計 canonical judgment(non-programmable)| `spec.md` 或 `packages/design-system/ds-canonical/rules/*.md` | 元件/模式語意進 spec,跨單元 path-scoped 規則進 canonical rules。AI 做產品時**必讀** spec,不會必讀 references。**跨元件互動 canonical 是例外**(見上方 2026-09-26 更正):owner 在本目錄,元件 spec 放指標 |
 | 實作值 / 計算公式 | tsx / cva / CSS | programmable rule 進 code |
-| 跨 session 狀態 | `memory/` | references 不是 state 檔 |
+| 跨 session 狀態 | `governance/memory/` | references 不是 state 檔 |
 | 多步驟 workflow + checkpoint | `packages/design-system/ds-canonical/skills/` | skill 管 workflow,reference 是 skill 按需讀的；provider skill home 只是 generated discovery view |
 
 ## 新 reference 的 criteria

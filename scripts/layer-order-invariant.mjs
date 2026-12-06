@@ -5,8 +5,8 @@
  *        S(靜態)packages/design-system/src 每一處 z 值都登記在表上(值 + 成員檔)—— `z-*` utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、
  *          `style.zIndex =`、`setProperty('z-index', …)`、字串與樣板裡的 CSS `z-index:`、沒寫 `zIndex` 的 `<DragOverlay>`(= 從已安裝的
  *          @dnd-kit/core 讀到的預設值);表上每個成員、每個值都還有人在用(不過期);全域列逐列遞增、每列一個值;局部列的數字 ≤ 20 且低於
- *          最低的全域列,局部列的非數字值只能是 CONTAINED_LOCAL 裡的(D 量過的變數,或已知有界的運算式);拖曳影像 > Tooltip > Toast > 第 3–6 列
- *         (表上的值;拖曳影像就地渲染、只在頁面層跟整頁比,條件寫在表的第 9 列)。
+ *          最低的全域列,局部列的非數字值只能是 CONTAINED_LOCAL 裡的(D 量過的變數,或已知有界的運算式);拖曳影像 > Tooltip > Toast > 第 3–7 列
+ *         (表上的值;拖曳影像就地渲染、只在頁面層跟整頁比,條件寫在表的第 10 列);並存 modal < AI agent 浮層遮罩 < AI agent 浮層(BL-218)。
  *        R(真建置)A 入口鈕的提示「問我或推走我」與 Toast 重疊時整塊看得到(提示內多點 elementFromPoint 全命中提示);
  *          B Dialog 裡的提示「關閉」疊在 Toast 上;C Toast 蓋在一般 Dialog 的遮罩與本體(z-50)、AI agent 浮層(z-[45])之上;
  *          D 每一顆用變數疊放的頭像 / Tag(值 = 項目數 + 1,沒有上限),所在那一列(最近的有盒子的祖先)自成疊放脈絡 ——
@@ -263,7 +263,8 @@ export function checkRegistry(rows, { uses, files }) {
       }
     }
   }
-  // S5 裁示:拖曳影像 > Tooltip > Toast > 第 3–6 列(並存遮罩 / 並存 modal / AI agent 浮層 / 一般 modal 與錨定浮層)與所有局部列
+  // S5 裁示:拖曳影像 > Tooltip > Toast > 第 3–7 列(並存遮罩 / 並存 modal / AI agent 浮層遮罩 / AI agent 浮層 / 一般 modal 與錨定浮層)與所有局部列;
+  //    並存 modal < AI agent 浮層遮罩 < AI agent 浮層(2026-12-03 BL-218:浮層時遮罩蓋住面板以外的一切,含並存 modal)
   const byName = (name) => rows.find((r) => r.name === name)
   const toastRow = byName('Toast')
   const tooltipRow = byName('Tooltip')
@@ -276,12 +277,16 @@ export function checkRegistry(rows, { uses, files }) {
     if (!(num(tooltipRow) > num(toastRow))) fail('S5', `Tooltip(${num(tooltipRow)})必須在 Toast(${num(toastRow)})之上(user 2026-10-13 採納)`)
     // 改動前 Tooltip(50)< 拖曳影像(999):沿用;拖曳影像 vs Toast 是被迫翻的那一對(表下「逐對裁示」)
     if (!(num(dragRow) > num(tooltipRow))) fail('S5', `拖曳影像(${num(dragRow)})必須在 Tooltip(${num(tooltipRow)})之上(沿用改動前的順序)`)
-    for (const name of ['並存遮罩', '並存 modal', 'AI agent 浮層', '一般 modal 與錨定浮層']) {
+    for (const name of ['並存遮罩', '並存 modal', 'AI agent 浮層遮罩', 'AI agent 浮層', '一般 modal 與錨定浮層']) {
       const r = byName(name)
       if (!r) fail('S5', `表上找不到「${name}」列`)
       else if (!(num(toastRow) > num(r))) fail('S5', `Toast(${num(toastRow)})必須在「${name}」(${num(r)})之上(沿用改動前的順序)`)
     }
     for (const r of local) for (const v of r.values.filter(isNumber)) if (!(num(toastRow) > Number(v))) fail('S5', `Toast 必須在局部第 ${r.order} 列(${v})之上`)
+    const [modalRow, scrimRow, agentRow] = ['並存 modal', 'AI agent 浮層遮罩', 'AI agent 浮層'].map(byName)
+    if (modalRow && scrimRow && agentRow && !(num(modalRow) < num(scrimRow) && num(scrimRow) < num(agentRow))) {
+      fail('S5', `AI agent 浮層遮罩(${num(scrimRow)})必須在並存 modal(${num(modalRow)})之上、AI agent 浮層(${num(agentRow)})之下(user 2026-12-03 採納,BL-218)`)
+    }
   }
   return fails
 }
@@ -305,11 +310,12 @@ if (SELFTEST) {
   const controls = [
     ['注入未登記的值(tooltip.tsx 多一個 z-[55])', 'S1', rows, scanAll({ 'components/Tooltip/tooltip.tsx': tooltipSrc.replace('overflow-hidden rounded-md', 'z-[55] overflow-hidden rounded-md') })],
     ['在未登記的檔用已登記的值(新檔 Badge 用 z-50)', 'S1', rows, scanAll({ 'components/Badge/__layer-selftest.tsx': 'export const c = "fixed z-50"\n' })],
-    ['拿掉一個成員(第 6 列少了 Sheet)', 'S1', editRow('一般 modal 與錨定浮層', (r) => ({ ...r, members: r.members.filter((m) => m !== 'components/Sheet/') })), scanned],
+    ['拿掉一個成員(第 7 列少了 Sheet)', 'S1', editRow('一般 modal 與錨定浮層', (r) => ({ ...r, members: r.members.filter((m) => m !== 'components/Sheet/') })), scanned],
     ['Toast 的值改到 Tooltip 之上(80)', 'S5', editRow('Toast', (r) => ({ ...r, values: ['80'] })), scanned],
     ['局部列塞進 35', 'S4', editRow('元件內局部疊放', (r) => ({ ...r, values: [...r.values, '35'] })), scanned],
     ['程式不再用某個登記值(tooltip.tsx 拿掉 z 值)', 'S2', rows, scanAll({ 'components/Tooltip/tooltip.tsx': tooltipSrc.replace(/z-\[70\] /, '') })],
     ['拖曳影像壓到 Tooltip 之下(65)', 'S5', editRow('拖曳影像', (r) => ({ ...r, values: ['65'] })), scanned],
+    ['AI agent 浮層遮罩壓到並存 modal 之下(38;= 0.1.0-beta.159 的相對位置)', 'S5', editRow('AI agent 浮層遮罩', (r) => ({ ...r, values: ['38'] })), scanned],
     ['局部列塞一個沒量過的變數 var(--chip-stack-z)', 'S4', editRow('元件內局部疊放', (r) => ({ ...r, values: [...r.values, 'var(--chip-stack-z)'] })), scanned],
     // 寫法對照組:同一個未登記的值 55,換成 utility 以外的寫法注入,掃描器每一種都必須看得到
     ...[
@@ -803,7 +809,7 @@ for (const [name, storyId, minRows, label] of D_STORIES) {
   } else console.log(`✓ D 前提:CONTAINED_LOCAL 標 D 的 ${D_VARS.length} 個變數都量到過(${D_VARS.join(' / ')})`)
 }
 
-// ── E 並存 modal 的本體 z-40(Dialog 與 FileViewer 同一格;表第 4 列)、一般 FileViewer z-50(第 6 列)────────────────
+// ── E 並存 modal 的本體 z-40(Dialog 與 FileViewer 同一格;表第 4 列)、一般 FileViewer z-50(第 7 列)────────────────
 // E2 的並存 Dialog 不是 story(user 2026-09-11「Dialog的並存範例給我刪掉」,登記簿 A33):夾具由 lib/dialog-coexistence-fixture.mjs
 // 從原始碼打包、配同一份建置的 CSS 開;打包 / 找 CSS 失敗 → 下面的迴圈照「找不到」記成儀器失效
 let coexistFixture = null

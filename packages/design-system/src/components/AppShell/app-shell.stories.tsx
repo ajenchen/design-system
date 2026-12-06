@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { userEvent, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays } from 'lucide-react'
+import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, type LucideIcon } from 'lucide-react'
 import { AppShell, AppShellAside, SkipToMain, useAppShell } from './app-shell'
 import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type Issue } from './_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
@@ -28,6 +28,9 @@ import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulate
 import { openOverlayDocsStory } from '@/design-system/stories-helpers/overlay/open-overlay-docs'
 import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
+import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
+import { BoardView } from './_board-view'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
@@ -131,7 +134,7 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
           />
         }
       >
-        {/* Filter:tertiary iconOnly + Popover wrap real DataTableFilterPanel + pressed prop active state */}
+        {/* Filter:text iconOnly(工具列脈絡,action-bar.spec.md「可配置資料操作」)+ Popover wrap real DataTableFilterPanel + pressed prop active state */}
         <Popover open={filterOpen} onOpenChange={setFilterOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -152,7 +155,7 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
             />
           </PopoverContent>
         </Popover>
-        {/* Sort:tertiary iconOnly + Popover wrap real DataTableSortManager + pressed active state */}
+        {/* Sort:text iconOnly(同上)+ Popover wrap real DataTableSortManager + pressed active state */}
         <Popover open={sortOpen} onOpenChange={setSortOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -370,7 +373,113 @@ export const PrimarySidebarWithTabs: Story = {
   },
 }
 
-// 
+// 看板檢視頁(照抄下游 Tasks 的 Board 檢視;DS 沒有看板元件,待辦 BL-060 dropped,卡片照 BL-156 用 token + item anatomy 自組)。
+// @usage-consumes: AppShell + PageHeader + _board-view.tsx(工具列 / 欄 / 泳道 / 卡片 / 拖曳)+ I18nProvider(EN_US_LABELS:下游 Tasks 是英文介面)
+// 打開詳情 / 新增 / 匯出 / 編輯與刪除檢視在產品裡是對話框,範例用 Toast 說明(資料與權限是範例內的示範 state,權限全開)。
+// 頁首檢視分頁:同 PrimarySidebarWithTabs 的接法(Tabs root 包整個 AppShell、PageHeader tabsSlot 放 TabsList sm);
+// 分頁與圖示照 Tabs 展示「專案檢視分頁」(tabs.stories.tsx PROJECT_VIEW_TYPES:清單 List / 行事曆 CalendarDays / 看板 SquareKanban),看板選中。
+// 範例只有看板:另外兩個分頁的內容是一句說明(沒有清單 / 行事曆檢視可放)。
+const BOARD_PAGE_VIEWS: { value: string; label: string; icon: LucideIcon }[] = [
+  { value: 'list', label: 'List', icon: List },
+  { value: 'calendar', label: 'Calendar', icon: CalendarDays },
+  { value: 'board', label: 'Board', icon: SquareKanban },
+]
+
+// 側欄「Projects」群組:頁面是某一個專案 → 側欄選中那個專案、標頭 = 專案名(sidebar.spec.md「選中項的字 = 那一頁標頭的字」;
+// 寫法同 ../Sidebar/sidebar.stories.tsx「所有專案」:標頭 = 選中的專案 ?? navLabel)。看板資料是 Mobile App v2 的,另外兩個專案只放一句說明。
+const BOARD_PROJECTS = [
+  { id: 'proj-mobile-v2', label: 'Mobile App v2' },
+  { id: 'proj-web-checkout', label: 'Web Checkout' },
+  { id: 'proj-payments-api', label: 'Payments API' },
+] as const
+const BOARD_PROJECT = BOARD_PROJECTS[0]
+
+/** 範例沒有內容可放的頁:一句說明(同下方「另外兩個分頁」的寫法) */
+const BoardPageNote = ({ icon, children }: { icon: LucideIcon; children: string }) => (
+  <div className="py-[calc(var(--layout-space-bottom)*2)]">
+    <Empty icon={icon} description={children} />
+  </div>
+)
+
+function BoardViewPage({ initialPrefs }: { initialPrefs?: React.ComponentProps<typeof BoardView>['initialPrefs'] }) {
+  const [activeId, setActiveId] = React.useState<string>(BOARD_PROJECT.id)
+  const project = BOARD_PROJECTS.find((p) => p.id === activeId)
+  return (
+    <I18nProvider labels={EN_US_LABELS}>
+      <Tabs defaultValue="board">
+        <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+          <AppShell
+            layout="primary-sidebar"
+            mainMinWidth={MAIN_MIN_WIDTH}
+            sidebar={<AcmeSidebar projects={{ label: 'Projects', items: BOARD_PROJECTS }} />}
+            header={
+              <PageHeader
+                title={project?.label ?? navLabel(activeId)}
+                tabsSlot={
+                  project && (
+                    <TabsList size="sm">
+                      {BOARD_PAGE_VIEWS.map((v) => (
+                        <TabsTrigger key={v.value} value={v.value} startIcon={v.icon}>
+                          {v.label}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  )
+                }
+              />
+            }
+          >
+            {!project ? (
+              <BoardPageNote icon={SquareKanban}>{`This example only includes the project board. In the product, this opens ${navLabel(activeId)}.`}</BoardPageNote>
+            ) : BOARD_PAGE_VIEWS.map((v) => (
+              <TabsContent key={v.value} value={v.value} className="mt-0 flex-1 min-h-0 flex flex-col focus-visible:focus-ring-inset">
+                {v.value !== 'board' ? (
+                  <BoardPageNote icon={v.icon}>{`This example only includes the board view. In the product, this tab opens the ${v.label.toLowerCase()} view.`}</BoardPageNote>
+                ) : project.id !== BOARD_PROJECT.id ? (
+                  <BoardPageNote icon={SquareKanban}>{`This example only includes the ${BOARD_PROJECT.label} board. In the product, this tab opens the ${project.label} board.`}</BoardPageNote>
+                ) : (
+                  <BoardView
+                    projectName={BOARD_PROJECT.label}
+                    initialPrefs={initialPrefs}
+                    onOpenItem={(item) => toast({ title: `${item.index} ${item.title}`, description: 'Opens the work item details in the product' })}
+                    onCreateItem={({ category, laneTitle }) =>
+                      toast({ title: `Create work item in ${category}${laneTitle ? `, ${laneTitle}` : ''}`, description: 'Opens the create dialog in the product' })
+                    }
+                  />
+                )}
+              </TabsContent>
+            ))}
+          </AppShell>
+        </SidebarProvider>
+      </Tabs>
+      <Toaster />
+    </I18nProvider>
+  )
+}
+
+export const BoardViewByStatus: Story = {
+  name: '看板檢視頁',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '專案的看板檢視:依狀態分欄(Unstarted / Started / Done),卡片拖到別欄就換狀態、在欄裡拖就調順序。' +
+          '這是下游 Tasks 看板的照抄範例,DS 沒有看板元件;拖曳的樣子(原位空出空位、沒有落點線)、欄頭數字緊跟名稱是產品的決定,跟 DS 列拖曳的規格不同。',
+      },
+    },
+  },
+  render: () => <BoardViewPage />,
+}
+
+export const BoardViewSwimlanes: Story = {
+  name: '看板檢視頁:依任務群組分泳道',
+  parameters: {
+    docs: { description: { story: '同一個看板打開「Group by task group」:每個任務群組一列泳道,欄頭固定在上面;卡片拖到別的泳道就換上層任務群組(子任務不能換)。' } },
+  },
+  render: () => <BoardViewPage initialPrefs={{ groupByTaskGroup: true }} />,
+}
+
+//
 // primary-header mode — global header 橫跨頂部 + local header 仍在 main col 頂。
 //
 // @usage-ref: app-shell.spec.md「primary-header = primary-sidebar + 一條 global header」段(2-layer model)
@@ -909,7 +1018,7 @@ export const CoexistingDialogAgentOverlay: Story = {
   parameters: {
     docs: {
       story: openOverlayDocsStory('720px'),
-      description: { story: '模擬瀏覽器的視窗寬 900px,放不下任務助理(Main 最小 600 + 細列 48 + 任務助理最小 360),任務助理是右側浮層、載入時開著;點浮層左邊的留白先收起它。點議題列尾的「詳情」開議題詳情對話框:任務助理不是並排,所以對話框在整個畫布中間。按右下角入口鈕叫出任務助理浮層,它蓋在對話框上面;點浮層左邊的留白只收起任務助理,對話框留著。' },
+      description: { story: '模擬瀏覽器的視窗寬 900px,放不下任務助理(Main 最小 600 + 細列 48 + 任務助理最小 360),任務助理是右側浮層、載入時開著;點浮層左邊的留白先收起它。點議題列尾的「詳情」開議題詳情對話框:任務助理不是並排,所以對話框在整個畫布中間。按右下角入口鈕叫出任務助理浮層,它蓋在對話框上面,遮罩也蓋住對話框(對話框變暗、這時不能操作);點遮罩(包括對話框露出來的那一塊)只收起任務助理,對話框留著、恢復可以操作。' },
     },
   },
   render: () => <CoexistShell frameWidth={900} agent={coexistAgent} />,
@@ -932,7 +1041,7 @@ export const CoexistingDialogOpenOverlay: Story = {
 
 // 左側平台 App Bar(2026-11-29 下游 workspace 回報的平台形狀;scripts/dialog-coexistence-invariant.mjs AS 段「左側 App Bar」量的就是這兩則):
 // AppShell 的 portalContainer = App Bar 右邊那一塊(帶 transform,Menu 浮層從它的左緣開始),並存的宿主 = 整個畫布(AppShell 的 coexistence.maskContainer)。
-// 量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框;第二則畫布 900 → 任務助理放不下、是浮層(浮層蓋在對話框上面)。
+// 量:遮罩蓋到 App Bar、對話框本體在遮罩之上、點 App Bar 關對話框;第二則畫布 900 → 任務助理放不下、是浮層(浮層與它的遮罩蓋在對話框上面,BL-218)。
 export const CoexistingDialogOpenStartAppBar: Story = {
   name: '並存對話框開啟狀態(左側平台導覽列、並排)',
   tags: ['test-only'],

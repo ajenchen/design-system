@@ -14,7 +14,7 @@
  * 為什麼要有這支閘(兩次真實事故,同一個位置、不同破法):
  *   1. 2026-07-06 給 track 加 hover 升階時漏了 thumb 邊框 → hover 時白圓浮出一圈灰邊。
  *   2. dark mode 邊框色是白 25%,`background-clip` 預設 border-box 會把 thumb 自己的白底鋪到
- *      邊框下 → 白疊白、整圈消失。像素實測白圓 light 15.5px vs dark 19.5px(spec.md:90 要求 16)。
+ *      邊框下 → 白疊白、整圈消失。像素實測白圓 light 15.5px vs dark 19.5px(switch.spec.md「尺寸」表要求 16)。
  *
  * 兩次都**通不過 computed style 檢查**(border-width 恆為 2px、border-color 恆有值),
  * 只有量真實像素才抓得到 —— 所以這支閘一律讀截圖像素,不讀 CSSOM(M32)。
@@ -23,7 +23,7 @@
  * 必須等於同一列上 track 裸露處的顏色。這條在 checked / unchecked / disabled /
  * hover / light / dark 全部成立,因為它描述的是「那圈本來就該是 track」。
  *
- * 不變式二(尺寸,2026-09-12 補):`switch.spec.md:99-100` 的尺寸表逐字要求
+ * 不變式二(尺寸,2026-09-12 補):`switch.spec.md`「尺寸」表逐字要求
  * **白色圓 sm/md = 16px、lg = 20px**(thumb 外框 20 / 24,減去兩側各 2px 外圈)。
  * 獨立覆核 2026-09-12 指出:`grep scripts/*.mjs` 找不到任何腳本在斷言這個直徑 ——
  * 事故二(dark mode 白疊白讓白圓從 15.5 變 19.5px)當時就是靠人眼加臨時探針抓到的,
@@ -64,7 +64,7 @@ const COVERAGE_CONTROL_SAMPLES = 2
 const BREAK_PARAM = 'g13break=1'
 const root = args.find((a) => a.startsWith('--root='))?.slice(7) ?? 'storybook-static'
 const TOLERANCE = 8 // 每通道 /255;截圖有子像素抗鋸齒,取樣點又貼著圓角,留一點餘裕
-// `switch.spec.md:99-100` 的尺寸表:thumb 外框 → 白色圓。±1px 容差給子像素抗鋸齒。
+// `switch.spec.md`「尺寸」表:thumb 外框 → 白色圓。±1px 容差給子像素抗鋸齒。
 const WHITE_DISC_BY_THUMB = { 20: 16, 24: 20 }
 const DISC_TOLERANCE = 1
 

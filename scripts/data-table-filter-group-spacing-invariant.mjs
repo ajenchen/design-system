@@ -3,7 +3,7 @@
  * @gate-contract
  *   保證: DataTable 篩選面板(與同一族的排序面板)的「標題列 → 第一個東西」、一串條目的韻律與巢狀群組的間距照 data-table.spec.md「L4 › 四、UI canonical」的「巢狀群組的間距」:
  *           T  巢狀面板(`mode="nested"`)標題列底 → 第一個灰底群組頂 = 面板 body 讀到的 --layout-space-tight
- *              (群組是一串同樣的條目 → 頂 = 筆與筆之間的距離 = 群組 ↔ 群組 = tight;layoutSpace.spec.md 規則 2 表「一串同樣的條目」;
+ *              (群組是一串 → 頂 = 預設 tight、不比縫窄,縫 = 群組 ↔ 群組 = tight;layoutSpace.spec.md 總原則 ③ 第 3 條「一串」;
  *              依據 = user 2026-11-14 下午在對話裡的視覺意見(逐字見本段檔頭最後的「出處」;句尾問號,在問 AI 是否同意,AI 評估同意),
  *              推廣成規則 2 那一列是【AI 推導 2026-11-14】)。
  *              【更正 2026-11-14】A70(同日)照留言 ① 把群組框當 bounded region、本段期望值改成 loose;A72 改回 tight(= A70 之前的畫面)。
@@ -137,8 +137,8 @@ export function judgeEnd(where, what, end) {
  * 純函式(K,韻律):一個面板的一串段落 → 訊息清單。m = { err? } 或 probeRhythm 量到的
  *   { items: 筆數, tight, segments: [{ kind: 'top' | 'gap' | 'last' | 'end', name, v }] }
  *   (top = 標題列底 → 第一筆、gap = 筆 ↔ 筆、last = 最後一筆 →「加一筆」那一排、end = 那一排 → 面板底)。
- * 要求:全部兩兩相差 ≤ 0.5px(性質本身:每一筆上下的空間一樣),而且 = tight(SurfaceBody 的塊距;layoutSpace 規則 2 表「一串同樣的條目」:
- * 頂 = 筆與筆之間的距離;底照規則 4 第 4 列與頂同值)。少於 2 筆(沒有筆距)/ 任一段量不到 = 儀器失效。
+ * 要求:全部兩兩相差 ≤ 0.5px(性質本身:每一筆上下的空間一樣),而且 = tight(SurfaceBody 的塊距;layoutSpace 總原則 ③ 第 3 條「一串」:
+ * 頂 = 預設 tight、不比縫窄,縫也是 tight → 全部等長;底與頂同值)。少於 2 筆(沒有筆距)/ 任一段量不到 = 儀器失效。
  */
 export function judgeRhythm(where, what, m) {
   if (!m) return [`${INSTRUMENT_FAIL_MARKER}:${where} ${what}沒有量韻律(K 不准默默跳過)`]
@@ -152,7 +152,7 @@ export function judgeRhythm(where, what, m) {
   const list = segs.map((s) => `${s.name} ${s.v}`).join(' / ')
   const spread = round1(Math.max(...segs.map((s) => s.v)) - Math.min(...segs.map((s) => s.v)))
   const off = segs.filter((s) => !near(s.v, m.tight))
-  const why = `layoutSpace.spec.md 規則 2 表「一串同樣的條目」:頂 = 筆與筆之間的距離;底照規則 4 第 4 列與頂同值;筆距 = SurfaceBody 的塊距 tight ${m.tight}`
+  const why = `layoutSpace.spec.md 總原則 ③ 第 3 條「一串」:頂 = 預設 tight、不比縫窄;底與頂同值;縫 = SurfaceBody 的塊距 tight ${m.tight}`
   if (spread > TOL) return [`[K] ${where} ${what}每一段不一樣長(${list} px;最長 − 最短 = ${spread} > ${TOL})—— 一串同樣的條目每一筆上下的空間要一樣(${why});不是 ${m.tight} 的:${off.map((s) => s.name).join('、')}`]
   if (off.length) return [`[K] ${where} ${what}每一段都是 ${segs[0].v}px(韻律成立),但應 ${m.tight}(${why})`]
   return []
@@ -180,8 +180,8 @@ export function judge(rows) {
       failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 有一段沒量到(巢狀標題列 → 群組 ${r.headerToGroup}、平鋪標題列 → 條件列 ${r.flatHeaderToRow}、清光後標題列 → 按鈕列 ${r.clearedHeaderToRow}、群組間 ${JSON.stringify(r.groupGaps)}、群組 ${JSON.stringify(r.groups)})`)
       continue
     }
-    if (!near(r.headerToGroup, r.tight)) failures.push(`[T] ${where} 巢狀面板標題列底 → 第一個群組頂 = ${r.headerToGroup}px,應 ${r.tight}(群組是一串同樣的條目 → 頂 = 筆與筆之間的距離 = tight;layoutSpace 規則 2 表「一串同樣的條目」、data-table.spec.md「巢狀群組的間距」;user 2026-11-14 下午)`)
-    if (!near(r.flatHeaderToRow, r.flatTight)) failures.push(`[F] ${where} 平鋪面板標題列底 → 第一列條件頂 = ${r.flatHeaderToRow}px,應 ${r.flatTight}(條件列是一串同樣的條目 → 頂 = 筆距 = tight;layoutSpace 規則 2 表「一串同樣的條目」)`)
+    if (!near(r.headerToGroup, r.tight)) failures.push(`[T] ${where} 巢狀面板標題列底 → 第一個群組頂 = ${r.headerToGroup}px,應 ${r.tight}(群組是一串 → 頂 = 預設 tight、不比縫窄 = tight;layoutSpace 總原則 ③ 第 3 條「一串」、data-table.spec.md「巢狀群組的間距」;user 2026-11-14 下午)`)
+    if (!near(r.flatHeaderToRow, r.flatTight)) failures.push(`[F] ${where} 平鋪面板標題列底 → 第一列條件頂 = ${r.flatHeaderToRow}px,應 ${r.flatTight}(條件列是一串同樣的條目 → 頂 = 筆距 = tight;layoutSpace 總原則 ③ 第 3 條「一串」)`)
     if (!near(r.clearedHeaderToRow, r.tight)) failures.push(`[E] ${where} 巢狀面板群組清光後,標題列底 → ${r.clearedFirst ?? '第一個東西'}頂 = ${r.clearedHeaderToRow}px,應 ${r.tight}(只剩「加入篩選器」那一排按鈕 = element → tight,跟群組在前同值;巢狀模式不另給 loose)`)
     // B:收尾 = 與頂部同值(規則 4 表第 4 列)—— 群組在前與清光後各一次
     failures.push(...judgeEnd(where, '巢狀面板(群組在前)', r.nestedEnd), ...judgeEnd(where, '巢狀面板群組清光後', r.clearedEnd))
@@ -271,6 +271,10 @@ export const probeGroups = ({ groupSelector }) => {
  * 頁面函式(K):一個面板的一串段落。b = 那個面板的 SurfaceBody(elementHandle.evaluate 傳進來);addSel =「加一筆」那一排的選擇器。
  * 筆 = body 裡在流裡、看得見的子元素(那一排除外;那一排必須是最後一個);每一筆 / 那一排的上下緣 = 它裡面看得見的東西
  * (window.__layoutKit = header-first-gap-invariant.mjs 的 pageKit:collectThings / topOf / bottomOf —— 同一個判法)。
+ * 透明的直排清單外框(沒有自己的框線 / 底色 / 內距、直向排列、子項上下不重疊)不是一筆:那一串在它裡面延續,改數它的子項。
+ * 2026-12-05(BL-261):排序面板 0.1.0-beta.160 起列包在公開的 SortableList 根 div 裡(之前 DndContext / SortableContext 不出 DOM,列直接是 body 的子項),
+ * 畫面不變、量到「1 筆」= 結構換了不是韻律換了;量的是「一串同樣的條目」這個性質,不是「body 的直接子項」這個代理(M37)。
+ * 橫排的列(條件列 = 一排控件)不是直向排列,不會被拆開。
  */
 export const probeRhythm = (b, addSel) => {
   const K = window.__layoutKit
@@ -281,7 +285,20 @@ export const probeRhythm = (b, addSel) => {
   const header = shell?.querySelector('[data-slot="surface-header"]')
   if (!header) return { err: '找不到這個面板的標題列(SurfaceHeader)' }
   if (b.scrollHeight > b.clientHeight + 1) return { err: `面板 body 在捲動(內容高 ${b.scrollHeight} > 看得見的高 ${b.clientHeight}),量不到收尾` }
-  const kids = [...b.children].filter((c) => { const cs = getComputedStyle(c); return cs.display !== 'none' && !/(absolute|fixed)/.test(cs.position) && K.vis(c) })
+  const inFlow = (el) => [...el.children].filter((c) => { const cs = getComputedStyle(c); return cs.display !== 'none' && !/(absolute|fixed)/.test(cs.position) && K.vis(c) })
+  const transparentColumn = (c) => {
+    if (c.matches(addSel)) return null
+    const cs = getComputedStyle(c)
+    const ownBox = ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 || parseFloat(cs[`padding${s}`]) > 0)
+      || cs.backgroundImage !== 'none' || !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(cs.backgroundColor)
+    const column = (cs.display === 'flex' || cs.display === 'inline-flex') ? /^column/.test(cs.flexDirection) : cs.display === 'block'
+    if (ownBox || !column) return null
+    const inner = inFlow(c)
+    const boxes = inner.map((x) => x.getBoundingClientRect())
+    const stacked = inner.length > 0 && boxes.every((r, i) => i === 0 || r.top >= boxes[i - 1].bottom - 0.5)
+    return stacked ? inner : null
+  }
+  const kids = inFlow(b).flatMap((c) => transparentColumn(c) ?? [c])
   const add = kids.find((c) => c.matches(addSel))
   if (!add) return { err: `找不到「加一筆」那一排(${addSel})` }
   if (kids[kids.length - 1] !== add) return { err: '「加一筆」那一排不是 body 裡最後一個東西 —— 結構換了,照規則 2 / 4 重推' }

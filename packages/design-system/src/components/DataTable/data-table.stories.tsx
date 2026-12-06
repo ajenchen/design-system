@@ -4,12 +4,12 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createColumnHelper } from '@tanstack/react-table'
-import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy } from 'lucide-react'
+import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck } from 'lucide-react'
 import { DataTable, DataTableCellContent, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableSelection } from './data-table'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { CAT_SOLID } from '@/design-system/tokens/categorical-color'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { PerfDebugOverlay } from './perf-debug-overlay'
@@ -23,7 +23,7 @@ import {
   type DataTableFilterPanelLabels,
   type FilterTree,
 } from './data-table-filter-panel'
-import { getFilteredRowModel, type SortingState } from '@tanstack/react-table'
+import { getFilteredRowModel, type ExpandedState, type SortingState } from '@tanstack/react-table'
 import { Button } from '@/design-system/components/Button/button'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Input } from '@/design-system/components/Input/input'
@@ -33,6 +33,7 @@ import { Alert } from '@/design-system/components/Alert/alert'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DataTableRowMoveItems } from './data-table-row-move'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
@@ -289,8 +290,8 @@ const columnsWithPrice = [
 ]
 
 const columnsWithNote = [
-  col.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 100 } }),
-  col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
+  col.accessor('sku', { header: 'SKU', meta: { type: 'string', wrap: true, width: 100 } }),
+  col.accessor('name', { header: 'Product', meta: { type: 'string', wrap: true, width: 200 } }),
   col.accessor('note', {
     header: 'Note', meta: { type: 'string', wrap: true, width: 300 } }),
   col.accessor('category', { header: 'Category', meta: { type: 'select', width: 120 } }),
@@ -409,11 +410,11 @@ export const ColumnReorder: Story = {
   },
 }
 
-/* ── 行高模式 — rowHeight="hug"(每 row 內容驅動高度) ── */
+/* ── 行高 — 每一列 = 取大者(標準列高, 內容 + 內距);0.1.0-beta.160 起只有這一種(BL-168 (3),rowHeight 參數已移除) ── */
 export const RowAutoHeightInlineEdit: Story = {
   name: '自動行高 × 就地編輯',
   parameters: {
-    docs: { description: { story: '開了自動行高,備註欄的長文字會把那一列撐高,同一列其他單行的格子靠上對齊。點任一格進編輯時,文字位置不跳動,編輯框填滿整格。' } },
+    docs: { description: { story: '備註欄標了換行(meta.wrap),長文字會把那一列撐高,同一列其他單行的格子靠上對齊。點任一格進編輯時,文字位置不跳動,編輯框填滿整格。' } },
   },
   render: () => {
     // 2026-05-14 I7 fix(per codex verdict):note 初始化進 state 一次,commit 寫同一 state。
@@ -427,21 +428,21 @@ export const RowAutoHeightInlineEdit: Story = {
       }))
     )
     const cols: DataTableColumnDef<Product & { note: string }>[] = [
-      { accessorKey: 'sku', header: 'SKU', meta: { type: 'string', width: 100 } },
-      { accessorKey: 'name', header: 'Product', meta: { type: 'string', editable: true, width: 240 } },
+      { accessorKey: 'sku', header: 'SKU', meta: { type: 'string', wrap: true, width: 100 } },
+      { accessorKey: 'name', header: 'Product', meta: { type: 'string', wrap: true, editable: true, width: 240 } },
       { accessorKey: 'category', header: 'Category', meta: { type: 'select', editable: true, width: 160, options: [
         { value: 'Electronics', label: 'Electronics' },
         { value: 'Furniture', label: 'Furniture' },
         { value: 'Food', label: 'Food' },
         { value: 'Lifestyle', label: 'Lifestyle' },
       ] } },
-      { accessorKey: 'note', header: 'Note (wrap text)', meta: { type: 'string', editable: true, width: 360 } },
+      { accessorKey: 'note', header: 'Note (wrap text)', meta: { type: 'string', wrap: true, editable: true, width: 360 } },
       { accessorKey: 'price', header: 'Price', meta: { type: 'currency', editable: true, width: 100 } },
     ]
     return (
       <div className="max-w-5xl">
         <DataTable
-          columns={cols} data={list} maxHeight="none" rowHeight="hug" inlineEdit
+          columns={cols} data={list} maxHeight="none" inlineEdit
           onCellCommit={(rowId, col, val) => {
             setList((prev) => prev.map((r) => r.sku === rowId ? { ...r, [col]: val as never } : r))
           }}
@@ -452,17 +453,17 @@ export const RowAutoHeightInlineEdit: Story = {
   },
 }
 
-// 讀者看的「自動行高」只留固定行高 vs 自動行高兩格;「× 釘選欄 × Row Actions」「× 虛擬捲動」兩格是給閘量三區等高的夾具,
-// 搬到下面的 test-only(之前四格都在讀者頁;story-rules.md「Technical probe visibility」:只服務 automation 的標 test-only)。
+// 讀者看的「自動行高」只留兩格:全部一行的表 vs 有換行欄的表(0.1.0-beta.160 前是「固定行高 vs rowHeight="hug"」兩種模式,已合成一套);
+// 「× 釘選欄 × Row Actions」「× 虛擬捲動」兩格是給閘量三區等高的夾具,在下面的 test-only(story-rules.md「Technical probe visibility」)。
 export const RowAutoHeightModes: Story = {
   name: '自動行高',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="固定行高（預設）" description="所有內容垂直置中，文字截斷">
+      <ExampleSection title="每一格都是一行" description="列高 = 標準列高，內容整列置中，放不下截斷">
         <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
       </ExampleSection>
-      <ExampleSection title={'自動行高（rowHeight="hug"）'} description="內容頂部對齊，wrap 欄位可撐高 row">
-        <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" rowHeight="hug" />
+      <ExampleSection title="有換行欄（meta.wrap）" description="換行欄撐高那一列，其他格的第一行對齊列頂">
+        <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" />
       </ExampleSection>
     </ExampleStack>
   ),
@@ -480,19 +481,15 @@ const ISSUES: Issue[] = [
 export const RowAutoHeightCustomCells: Story = {
   name: '自動行高 × 自訂儲存格',
   parameters: {
-    docs: { description: { story: '指派人(頭像 + 名字 + email)與標籤是自訂儲存格,用 `DataTableCellContent` 包起來、比一行字高的頭像 / Tag 放進 `ItemPrefix`:第一行跟標題、狀態對在同一條線;標題換行把列撐高時,第一行(含頭像)位置不變,多的高度往下長。' } },
+    docs: { description: { story: '指派人(頭像 + 名字 + email)與標籤是自訂儲存格,用 `DataTableCellContent` 包起來:指派人用 `avatar` + `description`(這張表有換行欄、整張靠上,頭像是一行字高、對齊第一行),比一行字高的 Tag 放進 `ItemPrefix`。第一行跟標題、狀態對在同一條線;標題換行把列撐高時,第一行(含頭像)位置不變,多的高度往下長。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<Issue>[] = [
-      { accessorKey: 'key', header: 'Key', meta: { type: 'string', width: 110 } },
-      { accessorKey: 'title', header: '標題', meta: { type: 'string', width: 320 } },
+      { accessorKey: 'key', header: 'Key', meta: { type: 'string', wrap: true, width: 110 } },
+      { accessorKey: 'title', header: '標題', meta: { type: 'string', wrap: true, width: 320 } },
       { id: 'assignee', header: '指派人', meta: { width: 260 }, cell: ({ row }) => (
-        <DataTableCellContent>
-          <ItemPrefix><Avatar size={24} src={row.original.assignee.avatarUrl} alt={row.original.assignee.name} /></ItemPrefix>
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate">{row.original.assignee.name}</span>
-            <span className="truncate text-caption text-fg-muted">{row.original.email}</span>
-          </span>
+        <DataTableCellContent avatar={{ src: row.original.assignee.avatarUrl, alt: row.original.assignee.name }} description={row.original.email}>
+          {row.original.assignee.name}
         </DataTableCellContent>
       ) },
       { id: 'label', header: '標籤', meta: { width: 140 }, cell: ({ row }) => (
@@ -502,15 +499,57 @@ export const RowAutoHeightCustomCells: Story = {
     ]
     return (
       <div className="max-w-5xl">
-        <DataTable columns={cols} data={ISSUES} maxHeight="none" rowHeight="hug" getRowId={(r) => r.key} />
+        <DataTable columns={cols} data={ISSUES} maxHeight="none" getRowId={(r) => r.key} />
       </div>
     )
   },
 }
 
+// 自訂儲存格裡滑過才出現的鈕(2026-12-06 BL-251;item-anatomy.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」):
+// 團隊文件清單的標題格,滑過 / 鍵盤走到才出現「在側邊預覽」「複製連結」兩顆。閘 scripts/hover-reveal-no-reserve-invariant.mjs 量第一列
+// (兩顆、換行的格:出現時不擠字、不重新換行、列高不變、鈕底下的字淡出)。
+interface TeamDoc { id: string; title: string; owner: string; updatedAt: string }
+const TEAM_DOCS: TeamDoc[] = [
+  { id: 'DOC-1', title: '2027 第一季產品路線圖:結帳流程改版與會員點數整合', owner: '王怡君', updatedAt: '2026/12/04' },
+  { id: 'DOC-2', title: '新進工程師入職指南', owner: '陳柏宇', updatedAt: '2026/11/28' },
+  { id: 'DOC-3', title: '事故檢討:12/02 付款閘道逾時造成訂單重複建立', owner: '劉家瑜', updatedAt: '2026/12/03' },
+  { id: 'DOC-4', title: '舊版 API 淘汰時程', owner: '吳承恩', updatedAt: '2026/10/15' },
+]
+function CellHoverActionsDemo() {
+  const [log, setLog] = React.useState<string[]>([])
+  const cols = React.useMemo<DataTableColumnDef<TeamDoc>[]>(() => [
+    { id: 'title', header: '文件', meta: { width: 260 }, cell: ({ row }) => (
+      // flex-1:整格寬,鈕貼在格的右緣(短標題不被蓋住);被鈕蓋住的那一格撐滿、掛 hover-reveal-overlay-content(鈕出現時第一行字尾淡出)
+      <DataTableCellContent className="flex-1">
+        <span className="min-w-0 flex-1 break-words hover-reveal-overlay-content">{row.original.title}</span>
+        <ItemSuffix hoverReveal hoverGroup="cell">
+          <Button variant="text" size="xs" iconOnly startIcon={Eye} aria-label={`在側邊預覽「${row.original.title}」`} onClick={() => setLog((prev) => [...prev, `預覽 ${row.original.id}`])} />
+          <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={`複製「${row.original.title}」的連結`} onClick={() => setLog((prev) => [...prev, `複製連結 ${row.original.id}`])} />
+        </ItemSuffix>
+      </DataTableCellContent>
+    ) },
+    { accessorKey: 'owner', header: '擁有者', meta: { type: 'string', width: 140 } },
+    { accessorKey: 'updatedAt', header: '更新於', meta: { type: 'string', width: 140 } },
+  ], [])
+  return (
+    <div className="flex max-w-3xl flex-col gap-[var(--layout-space-loose)]">
+      {/* 標題會換行:每一列從第一行對齊比較好讀(自訂格不算換行欄,不寫會整列置中) */}
+      <DataTable columns={cols} data={TEAM_DOCS} maxHeight="none" verticalAlign="top" getRowId={(r) => r.id} />
+      <output className="text-caption text-fg-secondary">{log.length ? log.join('、') : '還沒有按過鈕'}</output>
+    </div>
+  )
+}
+export const CellHoverActions: Story = {
+  name: '自訂儲存格 × 滑過才出現的鈕',
+  parameters: {
+    docs: { description: { story: '標題格滑過(或鍵盤走到格裡的鈕)才出現「在側邊預覽」「複製連結」:鈕用 `ItemSuffix hoverReveal hoverGroup="cell"` 包,前面那一格內容掛 `hover-reveal-overlay-content`。鈕出現時浮在字上 —— 字不讓位、不重新換行、列高不變,被蓋住的第一行字尾淡出。一格最多兩顆,第三顆起收進「⋯」選單。' } },
+  },
+  render: () => <CellHoverActionsDemo />,
+}
+
 // 整列置中(verticalAlign 不寫 = 自動,2026-12-01 BL-159;data-table.spec.md「四、行高模式」):專案設定的成員表 —— 每一列都是
-// 頭像 + 名字 + email 兩行、角色是有框的下拉(這張表以閱讀為主、不能就地編輯,角色選單是產品自己放的控件),沒有可編輯欄、換行欄、
-// cellErrors → 列高可以預期,不寫 verticalAlign 就整列置中:成員、角色、加入日期、勾選框與列尾的移除鈕都對在列的中線。
+// 頭像 + 名字 + email 兩行、角色是有框的下拉(這張表以閱讀為主、不能就地編輯,角色選單是產品自己放的控件),沒有可編輯欄、換行欄
+// → 列高可以預期,不寫 verticalAlign 就整列置中:成員、角色、加入日期、勾選框與列尾的移除鈕都對在列的中線。
 interface ProjectMember { id: string; person: PersonData; email: string; role: string; joinedAt: string }
 const MEMBER_ROLE_OPTIONS = [
   { value: 'owner', label: '擁有者' },
@@ -527,18 +566,14 @@ const PROJECT_MEMBERS: ProjectMember[] = [
 export const RowHeightMiddleMembers: Story = {
   name: '自動行高 × 整列置中:專案成員',
   parameters: {
-    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄、不顯示錯誤訊息)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。有可編輯欄、換行欄或傳了 `cellErrors` 的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
+    docs: { description: { story: '內容高度可以預期的表(不能就地編輯、沒有換行欄)不寫 `verticalAlign` 就整列置中:列照樣跟著最高的內容長(這裡是 32 的角色下拉),每一格、勾選框與列尾操作都對在列的中線。成員格用 `DataTableCellContent` 的 `avatar` + `description`:置中的表裡頭像是大一號(`block`)、對齊名字 + email 整塊的中心。有可編輯欄或換行欄的表,不寫時自動靠上(第一行規則);想一律靠上就寫 `verticalAlign="top"`。' } },
   },
   render: function ProjectMembersStory() {
     const [roles, setRoles] = React.useState<Record<string, string>>(() => Object.fromEntries(PROJECT_MEMBERS.map((m) => [m.id, m.role])))
     const cols: DataTableColumnDef<ProjectMember>[] = [
       { id: 'member', header: '成員', meta: { width: 300 }, cell: ({ row }) => (
-        <DataTableCellContent>
-          <ItemPrefix><Avatar size={24} src={row.original.person.avatarUrl} alt={row.original.person.name} /></ItemPrefix>
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate">{row.original.person.name}</span>
-            <span className="truncate text-caption text-fg-muted">{row.original.email}</span>
-          </span>
+        <DataTableCellContent avatar={{ src: row.original.person.avatarUrl, alt: row.original.person.name }} description={row.original.email}>
+          {row.original.person.name}
         </DataTableCellContent>
       ) },
       { id: 'role', header: '角色', meta: { width: 180 }, cell: ({ row }) => (
@@ -553,9 +588,62 @@ export const RowHeightMiddleMembers: Story = {
           data={PROJECT_MEMBERS}
           getRowId={(m) => m.id}
           maxHeight="none"
-          rowHeight="hug"
           selectable
           rowActions={(m) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={`移除 ${m.person.name}`} />}
+        />
+      </div>
+    )
+  },
+}
+
+// 逐列齊頂(BL-168 (8)(9);data-table.spec.md「四、行高模式」垂直對齊的「會長高的範圍決定對齊的單位」、L4「Cell errors」):匯入成員名單前的預覽 ——
+// CSV 逐列檢查,有問題的格子顯示紅字(cellErrors);已經是成員的那一列,角色格多一行產品自己的提示,並用 getRowHasExtraContent 宣告。
+// 這張表不能就地編輯、沒有換行欄,不寫 verticalAlign 就整列置中;會長高的那幾列照第一行規則齊頂,其他列照樣置中、不跟著動。
+interface ImportPreviewRow { line: number; person: PersonData; email: string; department: string; role: string; currentRole?: string }
+const IMPORT_PREVIEW_ROWS: ImportPreviewRow[] = [
+  { line: 2, person: SELLERS[0], email: 'alice.wang@sonic.example.com', department: '產品設計部', role: '成員' },
+  { line: 3, person: SELLERS[1], email: 'bob.chen@sonic', department: '業務部', role: '成員' },
+  { line: 4, person: SELLERS[2], email: 'carol.liu@sonic.example.com', department: '行銷二部', role: '管理員' },
+  { line: 5, person: SELLERS[4], email: 'david.wu@sonic.example.com', department: '工程部', role: '管理員', currentRole: '檢視者' },
+  { line: 6, person: SELLERS[5], email: 'elizabeth.johnson@sonic.example.com', department: '產品設計部', role: '成員' },
+]
+const IMPORT_PREVIEW_ERRORS: Record<string, string | string[]> = {
+  '3:member': 'Email 格式不正確(缺少網域)',
+  '4:department': ['找不到部門「行銷二部」', '請改成組織裡已有的部門,或先建立這個部門'],
+}
+export const CellErrorsImportPreview: Story = {
+  name: '逐列齊頂 × 整列置中:匯入名單預覽',
+  parameters: {
+    docs: { description: { story: '內容高度可以預期、不能就地編輯的表照樣整列置中;此刻會比一行高的那幾列照第一行規則齊頂(多的往下長),其他列不動。錯誤由產品逐列檢查後用 `cellErrors` 傳進來(鍵 = `列 id:欄 id`,DS 畫紅字);產品自己的提示(第 5 行「目前是…」)由產品畫,並用 `getRowHasExtraContent` 宣告那一列此刻有額外內容 —— 表格不量內容,沒宣告的話那一列會照置中長高。成員格的頭像跟整張表的對齊(置中 = 大一號、對齊名字 + email 整塊的中心),齊頂的那幾列不換大小。' } },
+  },
+  render: () => {
+    const cols: DataTableColumnDef<ImportPreviewRow>[] = [
+      { accessorKey: 'line', header: 'CSV 行號', meta: { type: 'number', width: 100 } },
+      { id: 'member', header: '成員', meta: { width: 300 }, cell: ({ row }) => (
+        <DataTableCellContent avatar={{ src: row.original.person.avatarUrl, alt: row.original.person.name }} description={row.original.email}>
+          {row.original.person.name}
+        </DataTableCellContent>
+      ) },
+      { accessorKey: 'department', header: '部門', meta: { width: 200 } },
+      { id: 'role', header: '角色', meta: { width: 200 }, cell: ({ row }) => (
+        <DataTableCellContent>
+          {/* 第二行是產品提示、會換行(不截斷,所以不用 description):字級字色同 DataTableCellContent 的 description(caption 12px + fg-secondary,spec「十一之一」) */}
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{row.original.role}</span>
+            {row.original.currentRole && <span className="text-caption text-fg-secondary">目前是「{row.original.currentRole}」,匯入後會更新</span>}
+          </span>
+        </DataTableCellContent>
+      ) },
+    ]
+    return (
+      <div className="max-w-4xl">
+        <DataTable
+          columns={cols}
+          data={IMPORT_PREVIEW_ROWS}
+          getRowId={(r) => String(r.line)}
+          maxHeight="none"
+          cellErrors={IMPORT_PREVIEW_ERRORS}
+          getRowHasExtraContent={(r) => r.currentRole != null}
         />
       </div>
     )
@@ -578,7 +666,7 @@ const VIDEO_ASSETS: VideoAsset[] = [
 export const RowHeightStandardThumbnails: Story = {
   name: '自動行高 × 自訂標準列高:影片素材庫',
   parameters: {
-    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):內距、第一行的位置、表頭都照它重算,內容多的列照樣往下長。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄、錯誤訊息,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
+    docs: { description: { story: '`standardRowHeight` 調的是「一行的列有多高」(這裡 56;寬鬆密度自動 +8):內距、第一行的位置、表頭都照它重算,內容多的列照樣往下長。縮圖很高,每一列從同一條線開始比較好讀,所以寫 `verticalAlign="top"`(這張表沒有可編輯欄、換行欄,不寫會整列置中)。產品自組的「+ 新增」列要同高時用 `dataTableStandardRowHeight(size, 56)`。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<VideoAsset>[] = [
@@ -591,12 +679,7 @@ export const RowHeightStandardThumbnails: Story = {
         </div>
       ) },
       { id: 'video', header: '影片', meta: { width: 360 }, cell: ({ row }) => (
-        <DataTableCellContent>
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate">{row.original.title}</span>
-            <span className="truncate text-caption text-fg-muted">{row.original.summary}</span>
-          </span>
-        </DataTableCellContent>
+        <DataTableCellContent description={row.original.summary}>{row.original.title}</DataTableCellContent>
       ) },
       { id: 'status', header: '狀態', meta: { width: 120 }, cell: ({ row }) => (
         <DataTableCellContent><ItemPrefix><Tag color={row.original.status.color}>{row.original.status.text}</Tag></ItemPrefix></DataTableCellContent>
@@ -606,7 +689,7 @@ export const RowHeightStandardThumbnails: Story = {
     ]
     return (
       <div className="max-w-5xl">
-        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" rowHeight="hug" standardRowHeight={56} verticalAlign="top" />
+        <DataTable columns={cols} data={VIDEO_ASSETS} getRowId={(v) => v.id} maxHeight="none" standardRowHeight={56} verticalAlign="top" />
       </div>
     )
   },
@@ -630,11 +713,11 @@ export const RowAutoHeight: Story = {
     })), [])
     return (
     <ExampleStack>
-      <ExampleSection title="固定行高（預設）" description="所有內容垂直置中，文字截斷">
+      <ExampleSection title="每一格都是一行" description="列高 = 標準列高，內容整列置中，放不下截斷">
         <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
       </ExampleSection>
-      <ExampleSection title={'自動行高（rowHeight="hug"）'} description="內容頂部對齊，wrap 欄位可撐高 row">
-        <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" rowHeight="hug" />
+      <ExampleSection title="有換行欄（meta.wrap）" description="換行欄撐高那一列，其他格的第一行對齊列頂">
+        <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" />
       </ExampleSection>
       {/* 缺陷 F 的覆蓋案例(2026-09-04):撐高的 Note 欄在 center，釘選的 SKU 與 Row Actions 各自在
           另外兩個容器 —— 這是「同一列在三區各算各的高度」唯一會現形的組合，先前沒有任何 story 命中
@@ -646,7 +729,6 @@ export const RowAutoHeight: Story = {
           columns={columnsWithNote}
           data={dataWithNotes}
           maxHeight="none"
-          rowHeight="hug"
           pinnedLeftColumns={['sku']}
           rowActions={() => (
             <>
@@ -665,7 +747,6 @@ export const RowAutoHeight: Story = {
           columns={columnsWithNote}
           data={virtualNotes}
           maxHeight={360}
-          rowHeight="hug"
           pinnedLeftColumns={['sku']}
           rowActions={() => (
             <>
@@ -1215,6 +1296,109 @@ export const OpenableTitleProbe: Story = {
   render: () => <OpenableTitleProbeTables />,
 }
 
+// ── 標題欄字前的前置節點(meta.getRowStartContent;0.1.0-beta.160 BL-201;data-table.spec.md「可開啟的文字欄」的「前置節點」)──
+// 產品待辦清單:每一筆的類型圖示在標題字前、同一格(Jira / Linear 的工作項清單、Notion 資料庫標題欄字前的頁面圖示同類)。
+// 前置節點在開詳情的連結裡(點它 = 開、單色圖示跟著連結色);打字狀態不畫(link-input.spec.md「值的前綴圖示」);換不換行照 meta.wrap。
+// 前置節點裡放什麼(類型方塊的規格)另見待辦 BL-010,這裡用線性圖示示意。scripts/data-table-link-cell-invariant.mjs L13 量「量測頁」那一則。
+interface BacklogItem { id: string; kind: 'bug' | 'story' | 'task'; title: string; status: string; summary: string }
+const BACKLOG_KIND: Record<BacklogItem['kind'], { icon: typeof Bug; label: string }> = {
+  bug: { icon: Bug, label: '缺陷' },
+  story: { icon: BookOpen, label: '需求' },
+  task: { icon: SquareCheck, label: '任務' },
+}
+const BACKLOG_ROWS: BacklogItem[] = [
+  { id: 'SHOP-311', kind: 'bug', title: '結帳頁在 Safari 17 送出訂單後沒有導向付款完成頁', status: 'doing', summary: '使用者回報重複付款;已確認是付款完成頁的重新導向被 Safari 擋下。' },
+  { id: 'SHOP-312', kind: 'story', title: '訂單列表可以匯出 CSV', status: 'todo', summary: '財務每月要對帳,目前只能一頁一頁複製。' },
+  { id: 'SHOP-315', kind: 'task', title: '更新隱私權政策連結', status: 'done', summary: '頁尾的隱私權政策連到舊版網址,已改成新版。' },
+  { id: 'SHOP-318', kind: 'story', title: '商品頁加上「到貨通知我」', status: 'todo', summary: '缺貨商品讓使用者留 email,到貨時寄信通知。' },
+]
+const backlogCol = createColumnHelper<BacklogItem>()
+/** 類型圖示:尺寸對齊表格的圖示尺寸(ICON_SIZE[size],這張表是 md);類型有意義,給讀屏替代文字 */
+const backlogKindIcon = (row: BacklogItem) => {
+  const { icon: KindIcon, label } = BACKLOG_KIND[row.kind]
+  return <KindIcon size={ICON_SIZE.md} role="img" aria-label={label} />
+}
+const backlogColumns = (onRowOpen?: (row: BacklogItem) => void) => [
+  backlogCol.accessor('title', { header: '標題', meta: { type: 'title', onRowOpen, getRowStartContent: backlogKindIcon, editable: true, width: 360 } }),
+  backlogCol.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, editable: true, width: 140 } }),
+  backlogCol.accessor('id', { header: '編號', meta: { type: 'string', width: 120 } }),
+]
+
+function TitleStartContentDemo() {
+  const [data, setData] = React.useState(BACKLOG_ROWS)
+  const [openId, setOpenId] = React.useState<string | null>(null)
+  const columns = React.useMemo(() => backlogColumns((row) => setOpenId(row.id)), [])
+  const item = data.find((row) => row.id === openId)
+  return (
+    <>
+      <DataTable columns={columns} data={data} maxHeight="none" inlineEdit getRowId={(row) => row.id} onCellCommit={(rowId, colId, value) => setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, [colId]: value } : row)))} />
+      <Dialog open={item != null} onOpenChange={(open) => { if (!open) setOpenId(null) }}>
+        <DialogContent width="sm">
+          <DialogHeader>
+            <DialogTitle>{item?.title}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-body text-foreground">{item?.summary}</p>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+export const TitleStartContent: Story = {
+  name: '標題欄:字前的類型圖示',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`type: \'title\'` 的欄再給 `meta.getRowStartContent(row)`:回傳的節點(這裡是工作項類型圖示)畫在這一列標題字的前面、同一格。' +
+          '它在開詳情的連結裡:點它跟點標題字一樣開詳情,單色圖示跟著字色(滑過一起變連結色),自帶顏色的類型方塊照原樣。' +
+          '按鉛筆進編輯時不畫它 —— 框裡是正在改的完整標題。尺寸對齊表格的圖示尺寸;類型有意義時給讀屏替代文字(會進連結的名字)。' +
+          '標題欄預設一行截斷,欄定義寫 `meta.wrap: true` 才換行,換行時圖示對第一行。',
+      },
+    },
+  },
+  render: () => <TitleStartContentDemo />,
+}
+
+/**
+ * 量測頁(data-table-link-cell-invariant L13):有可開目標的標題欄 + 沒有目標的標題欄(點格進編輯),再各一欄標 `meta.wrap`(換行);
+ * 第 0 列前置節點 = 單色線性圖示(currentColor),第 1 列 = 自帶顏色的類型方塊(CAT_SOLID,`data-probe-swatch`),兩種都是有意義的類型(`role="img"` + `aria-label`,
+ * 連結名字念成「標題 類型」,L13 n 量),其餘同展示;開了哪一筆寫在 data-title-open-log
+ */
+const probeStartContent = (row: BacklogItem) => row.id !== 'SHOP-312' ? backlogKindIcon(row) : (
+  <span data-probe-swatch="" role="img" aria-label={BACKLOG_KIND[row.kind].label} className={`inline-flex size-4 shrink-0 items-center justify-center rounded-md ${CAT_SOLID.green}`}>
+    <BookOpen className="size-3" strokeWidth={2.5} aria-hidden />
+  </span>
+)
+function TitleStartContentProbeTable() {
+  const [data, setData] = React.useState(BACKLOG_ROWS)
+  const [log, setLog] = React.useState<string[]>([])
+  const columns = React.useMemo(() => {
+    const onRowOpen = (row: BacklogItem) => setLog((prev) => [...prev, row.id])
+    return [
+      backlogCol.accessor('title', { id: 'title', header: '標題', meta: { type: 'title', onRowOpen, getRowStartContent: probeStartContent, editable: true, width: 300 } }),
+      backlogCol.accessor('title', { id: 'titleNoOpen', header: '標題(不開詳情)', meta: { type: 'title', getRowStartContent: probeStartContent, editable: true, width: 260 } }),
+      backlogCol.accessor('title', { id: 'titleWrap', header: '標題(換行)', meta: { type: 'title', onRowOpen, getRowStartContent: probeStartContent, editable: true, wrap: true, width: 220 } }),
+      backlogCol.accessor('title', { id: 'titleWrapNoOpen', header: '標題(換行、不開詳情)', meta: { type: 'title', getRowStartContent: probeStartContent, editable: true, wrap: true, width: 220 } }),
+    ]
+  }, [])
+  // 外層限寬:量測視窗很寬(2300),欄寬會分到多出來的寬度,換行那兩欄就放得下整句、量不到「換成兩行」
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]" style={{ maxWidth: 1040 }}>
+      <output data-title-open-log={log.join(',')}>{log.join(',')}</output>
+      <DataTable columns={columns} data={data} maxHeight="none" inlineEdit getRowId={(row) => row.id} onCellCommit={(rowId, _colId, value) => setData((prev) => prev.map((row) => (row.id === rowId ? { ...row, title: String(value) } : row)))} />
+    </div>
+  )
+}
+
+export const TitleStartContentProbe: Story = {
+  name: '標題欄:字前的類型圖示:量測頁',
+  tags: ['test-only'],
+  render: () => <TitleStartContentProbeTable />,
+}
+
 // ── 程式指定焦點格(apiRef.focusCell;2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──
 // 盤點表 500 列(虛擬捲動)、試算表模式:輸入 SKU 按「前往」→ 格游標移到那一列的價格格,看不到的先捲過去;找不到 = focusCell 回 false。
 // scripts/data-table-invariants.mjs I45 量這一則(含一般模式的量測頁)。
@@ -1431,8 +1615,8 @@ export const CellErrors: Story = {
     const editCol = createColumnHelper<EditableProduct>()
     const editableColumns = React.useMemo(
       () => [
-        editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', width: 110 } }),
-        editCol.accessor('name', { header: 'Product', meta: { type: 'string', editable: true, width: 240 } }),
+        editCol.accessor('sku', { header: 'SKU', meta: { type: 'string', wrap: true, width: 110 } }),
+        editCol.accessor('name', { header: 'Product', meta: { type: 'string', wrap: true, editable: true, width: 240 } }),
         editCol.accessor('qty', { header: 'Qty', meta: { type: 'number', editable: true, width: 110 } }),
         editCol.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, editable: true, width: 160 } }),
       ],
@@ -1459,14 +1643,13 @@ export const CellErrors: Story = {
           欄位驗證錯誤直接顯示在內容下方,不蓋住資料。一格多個錯誤分行條列。點進該格編輯時暫時隱藏錯誤,
           交給使用者修正;改完確認後由 app 端決定是否還要顯示。
         </p>
-        {/* 2026-05-10 fix(user 第二次糾正):restore 全表自動行高(今 `rowHeight="hug"`)— 原本 story 用全表
-            auto-row 是正確 baseline,error row 自然撐高 + 其他 row 仍 auto(內容驅動)。 */}
+        {/* 2026-05-10 fix(user 第二次糾正):restore 全表自動行高 — error row 自然撐高 + 其他 row 跟內容長。
+            0.1.0-beta.160 起列高只有這一種(BL-168 (3)),不必再寫 rowHeight="hug"。 */}
         <DataTable
           columns={editableColumns}
           data={data}
           maxHeight="none"
           inlineEdit
-          rowHeight="hug"
           getRowId={(row) => row.sku}
           tableOptions={{ getRowId: (row) => row.sku }}
           onCellCommit={handleCommit}
@@ -1477,13 +1660,13 @@ export const CellErrors: Story = {
   },
 }
 
-// (開發備忘,用一般註解:不進 Autodocs 的說明;2026-10-28 前寫成 JSDoc,讀者在 docs 頁看到的是這段開發備忘)
-// 固定行高表格遇到欄位錯誤時的特殊行為(2026-05-10 per user 確認 ask):
-// 整個 table 預設 fixed 行高,但**任一格出現錯誤訊息的那一 row 會自動撐高**(改成 auto)讓
-// 訊息完整顯示。其他沒錯誤的 row 維持 fixed 高度不受影響。錯誤被修掉之後該 row 自動回 fixed。
-// 這是 per-row 行為,不是整表切換 mode。
+// (開發備忘,用一般註解:不進 Autodocs 的說明)
+// 原本是「固定行高表格遇到欄位錯誤時的特殊行為」(2026-05-10 per user 確認 ask):整表固定行高、出錯的那一列切成自動。
+// 0.1.0-beta.160 列高合成一套(BL-168 (3)(7);規劃檔 5.6 (7)「範例改寫」):每一列本來就跟內容長,這個特例退場;
+// 這一則改成示範「每一格都一行的表,只有出錯的那幾列變高」—— 畫面與行為照舊(錯誤那一列往下長、第一行對齊、進編輯就清掉)。
+// 匯出名(CellErrorsFixedRowOverride)不改:範例 id 是視覺基準與 a11y 基線的鍵。
 export const CellErrorsFixedRowOverride: Story = {
-  name: '欄位錯誤訊息（固定行高 + 逐列撐高）',
+  name: '欄位錯誤訊息（只有出錯的列變高）',
   render: () => {
     // 這一則只有 PRD-001 / PRD-003 報錯:只把 PRD-001 的名稱改成空白(PRD-002 維持原數量,不報錯也不該錯)
     const [data, setData] = React.useState(() => editableSampleData.map((p) => (p.sku === 'PRD-001' ? { ...p, name: '' } : p)))
@@ -1512,9 +1695,8 @@ export const CellErrorsFixedRowOverride: Story = {
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-4xl">
         <p className="text-caption text-fg-muted">
-          表格本身是固定行高(沒寫 rowHeight="hug"),但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩 row
-          自動撐高顯示訊息;PRD-002、PRD-004 沒錯誤,維持原本的固定行高,內容垂直置中。
-          觀察 row 之間高度差,以及同一 row 內所有 cell 對齊一致(撐高 row 全頂對齊,固定 row 全置中)。
+          每一格都只有一行,但 PRD-001 跟 PRD-003 有錯誤訊息 → 這兩列往下長顯示訊息;PRD-002、PRD-004 沒錯誤,
+          列高 = 標準列高。觀察列之間的高度差,以及同一列每一格的第一行對在同一條線上。
         </p>
         <DataTable
           columns={editableColumns}
@@ -1698,6 +1880,243 @@ export const NestedRowsWithDrag: Story = {
       </div>
     )
   },
+}
+
+/* ── 任務與子任務 × 搬移(樹狀拖曳 + 列選單「上移 / 下移 / 移到…」;2026-12-04 BL-084 + BL-029,data-table.spec.md「樹狀搬移」「點得到的替代路徑」)──
+   Sprint 待辦兩層:任務 / 子任務。子任務底下不能再有子任務(產品規則,寫在 canDropRow);其餘位置都能放。 */
+interface SprintTask {
+  id: string
+  title: string
+  assignee: string
+  status: string
+  children?: SprintTask[]
+}
+const SPRINT_TASKS: SprintTask[] = [
+  {
+    id: 'SHOP-101', title: '結帳頁改版', assignee: '林怡君', status: 'doing',
+    children: [
+      { id: 'SHOP-102', title: '設計付款方式選單', assignee: '陳柏宇', status: 'done' },
+      { id: 'SHOP-103', title: '串接新版金流 API', assignee: '王思涵', status: 'doing' },
+      { id: 'SHOP-104', title: '撰寫結帳流程端對端測試', assignee: '張家豪', status: 'todo' },
+    ],
+  },
+  {
+    id: 'SHOP-110', title: '會員登入改用單一登入', assignee: '王思涵', status: 'todo',
+    children: [
+      { id: 'SHOP-111', title: '串接 Google 登入', assignee: '王思涵', status: 'todo' },
+      { id: 'SHOP-112', title: '舊帳號資料搬移', assignee: '陳柏宇', status: 'todo' },
+    ],
+  },
+  { id: 'SHOP-120', title: '修正行動版購物車跑版', assignee: '張家豪', status: 'doing' },
+  { id: 'SHOP-121', title: '訂單匯出 CSV', assignee: '林怡君', status: 'todo' },
+]
+const sprintTaskColumn = createColumnHelper<SprintTask>()
+const SPRINT_TASK_COLUMNS = [
+  sprintTaskColumn.accessor('title', { header: '任務', meta: { type: 'title', width: 320 } }),
+  sprintTaskColumn.accessor('assignee', { header: '負責人', meta: { type: 'string', width: 140 } }),
+  // 狀態值與字沿用同檔「待辦」那組(未開始 / 進行中 / 已完成)
+  sprintTaskColumn.accessor('status', { header: '狀態', meta: { type: 'select', options: TASK_STATUS_OPTIONS, width: 140 } }),
+]
+/** 每個任務的層級與有沒有子任務(判斷回呼要讀) */
+function indexSprintTasks(tasks: SprintTask[], depth = 0, out = new Map<string, { depth: number; hasChildren: boolean }>()) {
+  for (const t of tasks) {
+    out.set(t.id, { depth, hasChildren: Boolean(t.children?.length) })
+    if (t.children) indexSprintTasks(t.children, depth + 1, out)
+  }
+  return out
+}
+/** 搬完的結果:拿掉來源,放到目標的前 / 後,或目標子任務的最後 */
+function moveSprintTask(tasks: SprintTask[], sourceId: string, targetId: string, position: 'before' | 'after' | 'inside'): SprintTask[] {
+  let moved: SprintTask | undefined
+  const strip = (items: SprintTask[]): SprintTask[] => items.flatMap((t) => {
+    if (t.id === sourceId) { moved = t; return [] }
+    return [t.children ? { ...t, children: strip(t.children) } : t]
+  })
+  const rest = strip(tasks)
+  if (!moved) return tasks
+  const source = moved
+  const place = (items: SprintTask[]): SprintTask[] => items.flatMap((t) => {
+    if (t.id === targetId) {
+      if (position === 'before') return [source, t]
+      if (position === 'after') return [t, source]
+      return [{ ...t, children: [...(t.children ?? []), source] }]
+    }
+    return [t.children ? { ...t, children: place(t.children) } : t]
+  })
+  return place(rest)
+}
+
+/** 長清單(量測頁「虛擬捲動 + 釘選欄」):一季的 20 個功能,各有「規格與設計稿」「前端實作」兩個子任務,全部展開 = 60 列 */
+const SPRINT_FEATURES = ['商品搜尋加上篩選', '購物車保留 30 天', '訂單追蹤頁', '退貨申請流程', '會員點數折抵', '發票載具綁定', '商品評價審核', '優惠券到期提醒', '多倉庫存同步', '客服對話紀錄匯出',
+  '首頁推薦排序', '結帳頁地址自動完成', '行動版商品圖放大', '願望清單分享', '缺貨商品到貨通知', '訂閱制定期配送', '門市自取時段', '禮品卡餘額查詢', '後台報表排程寄送', '供應商對帳單']
+const SPRINT_PEOPLE = ['林怡君', '陳柏宇', '王思涵', '張家豪']
+const SPRINT_TASKS_LONG: SprintTask[] = SPRINT_FEATURES.map((title, i) => {
+  const n = 200 + i * 10
+  return {
+    id: `SHOP-${n}`, title, assignee: SPRINT_PEOPLE[i % 4], status: 'todo',
+    children: [
+      { id: `SHOP-${n + 1}`, title: `${title}:規格與設計稿`, assignee: SPRINT_PEOPLE[(i + 1) % 4], status: 'todo' },
+      { id: `SHOP-${n + 2}`, title: `${title}:前端實作`, assignee: SPRINT_PEOPLE[(i + 2) % 4], status: 'todo' },
+    ],
+  }
+})
+// 中央區(任務 + 負責人)刻意比可視寬大很多:任務欄 420 + 負責人 140 = 560,在 max-w-3xl 底下中央區約 451–468,明確橫向溢出。
+// 這張量測頁要同時量到垂直與水平兩條捲軸;若中央區剛好只比可視寬多 9px(舊寬 320 + 140 = 460),Chromium 會判定「橫向溢出只是垂直捲軸占位造成的」
+// 而不畫水平捲軸(scrollWidth > clientWidth 卻沒有水平捲軸),捲軸量測閘就量到「有溢出但捲軸厚度 0」。溢出量要不是 0 就要遠大於捲軸厚度。
+const SPRINT_TASK_COLUMNS_PINNED = [
+  sprintTaskColumn.accessor('id', { header: '編號', meta: { type: 'string', width: 110 } }),
+  sprintTaskColumn.accessor('title', { header: '任務', meta: { type: 'title', width: 420 } }),
+  ...SPRINT_TASK_COLUMNS.slice(1),
+]
+
+/**
+ * `twoLevels` = 這個團隊的「子任務底下不能再有子任務」規則(傳給 canDropRow);量測頁關掉它,只剩 DS 自己擋的結構(自己 / 子孫 / 原位)。
+ * `long` = 長清單、表格有高度上限(虛擬捲動)、編號欄釘在左邊、狀態欄釘在右邊(量測頁)
+ */
+function SprintTaskMoveDemo({ twoLevels = true, long = false }: { twoLevels?: boolean; long?: boolean }) {
+  const [tasks, setTasks] = React.useState<SprintTask[]>(long ? SPRINT_TASKS_LONG : SPRINT_TASKS)
+  const [expanded, setExpanded] = React.useState<ExpandedState>(long ? true : { 'SHOP-101': true })
+  const index = React.useMemo(() => indexSprintTasks(tasks), [tasks])
+  // 子任務底下不能再有子任務:落點會讓來源變成子任務時(放進去 / 放在子任務前後),目標要是最上層的任務、來源自己不能有子任務
+  const canDropRow = React.useCallback((sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    const target = index.get(targetId)
+    if (!target) return false
+    if (position !== 'inside' && target.depth === 0) return true
+    if (position === 'inside' && target.depth > 0) return false
+    return !index.get(sourceId)?.hasChildren
+  }, [index])
+  const handleRowMove = (sourceId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    setTasks((prev) => moveSprintTask(prev, sourceId, targetId, position))
+    // 放進收合著的任務:展開它,看得到搬過去的子任務
+    if (position === 'inside') setExpanded((prev) => (prev === true ? prev : { ...prev, [targetId]: true }))
+  }
+  return (
+    <div className="max-w-3xl">
+      <DataTable
+        columns={long ? SPRINT_TASK_COLUMNS_PINNED : SPRINT_TASK_COLUMNS}
+        data={tasks}
+        maxHeight={long ? 400 : 'none'}
+        pinnedLeftColumns={long ? ['id'] : undefined}
+        pinnedRightColumns={long ? ['status'] : undefined}
+        getRowId={(row) => row.id}
+        enableRowDrag
+        enableSubRowDrag
+        canDropRow={twoLevels ? canDropRow : undefined}
+        onRowMove={handleRowMove}
+        tableOptions={{
+          getSubRows: (row: SprintTask) => row.children,
+          getRowCanExpand: (row) => Boolean(row.original.children?.length),
+          state: { expanded },
+          onExpandedChange: setExpanded,
+        }}
+      />
+    </div>
+  )
+}
+
+export const SubtaskMove: Story = {
+  name: '任務與子任務 × 搬移',
+  parameters: {
+    docs: {
+      description: {
+        story: 'Sprint 待辦的任務和子任務都能拖:拖到一列的上緣 / 下緣 = 放在它前 / 後,中段 = 放進那個任務底下(整列染上落點底色)。'
+          + '這個團隊的規則是「子任務底下不能再有子任務」,不能放的位置不畫落點。'
+          + '不想拖的人用每一列的 ⋯:「上移 / 下移」在同一層換位置,「移到…」選上層與位置;不能用的項目滑過會說明原因。',
+      },
+    },
+  },
+  render: () => <SprintTaskMoveDemo />,
+}
+
+// 量測頁(data-table-invariants T4 / T6):沒有產品規則,只剩 DS 自己擋的結構 —— 量「不能放進自己的子孫」不會被產品規則先擋掉
+export const SubtaskMoveUnrestricted: Story = {
+  name: '任務與子任務 × 搬移:不限層級(量測頁)',
+  tags: ['test-only'],
+  render: () => <SprintTaskMoveDemo twoLevels={false} />,
+}
+
+// 「移到…」對話框開著的畫面(截圖 / a11y 閘用;M15):點「串接新版金流 API」的 ⋯ → 移到…
+export const SubtaskMoveDialogOpen: Story = {
+  name: '任務與子任務 × 搬移:「移到…」開啟狀態',
+  tags: ['test-only'],
+  render: () => <SprintTaskMoveDemo />,
+  play: async ({ canvasElement }) => {
+    const menu = await waitFor(() => {
+      const el = canvasElement.querySelector<HTMLElement>('[role="row"][data-sortable-row-id="SHOP-103"] [data-row-move-menu]')
+      expect(el).not.toBeNull()
+      return el!
+    })
+    await userEvent.click(menu)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('menuitem', { name: '移到…' }))
+    await body.findByRole('dialog')
+  },
+}
+
+// 量測頁(data-table-invariants T9):樹狀搬移在虛擬捲動 + 釘選欄的表上 —— 下游把「虛擬捲動與左右釘選欄」列為要件
+// (consumer-feedback 2026-11-29 workspace 巢狀列拖曳);60 列全部展開、表格高度上限 400(虛擬捲動)、編號欄釘在左邊、狀態欄釘在右邊
+export const SubtaskMoveVirtualPinned: Story = {
+  name: '任務與子任務 × 搬移:虛擬捲動 + 釘選欄(量測頁)',
+  tags: ['test-only'],
+  render: () => <SprintTaskMoveDemo long />,
+}
+
+// ── 樹狀表 + 可開啟的標題欄(BL-258;下游 workspace 2026-12-05 回報「連結鋪滿整格的點擊區可能疊在展開箭頭上」)──
+// 第一欄同時有展開箭頭(Nested rows)與開詳情的延伸點擊範圍(data-table.spec.md「格的主要動作:整格是點擊範圍」):點箭頭只展開 / 收合、不開詳情,
+// 點標題與格裡其他空白照樣開詳情。scripts/data-table-link-cell-invariant.mjs L14 量這一則。
+/** 這一筆詳情的站內網址(示意路徑,同上方「可開啟的文字欄」量測頁):有網址 = 標題是真連結 */
+const sprintTaskHref = (row: SprintTask) => `/ops/tasks/${row.id}`
+function TreeTitleProbeTable({ probe, onRowOpen, withHref = false, spreadsheet = false }: { probe: string; onRowOpen: (row: SprintTask) => void; withHref?: boolean; spreadsheet?: boolean }) {
+  const [tasks, setTasks] = React.useState(SPRINT_TASKS)
+  const [expanded, setExpanded] = React.useState<ExpandedState>({})
+  const columns = React.useMemo(() => [
+    sprintTaskColumn.accessor('title', { header: '任務', meta: { type: 'title', onRowOpen, getRowHref: withHref ? sprintTaskHref : undefined, editable: true, width: 320 } }),
+    sprintTaskColumn.accessor('assignee', { header: '負責人', meta: { type: 'string', width: 140 } }),
+  ], [onRowOpen, withHref])
+  const commit = (rowId: string, colId: string, value: unknown) => {
+    const patch = (items: SprintTask[]): SprintTask[] => items.map((t) => (t.id === rowId ? { ...t, [colId]: value } : t.children ? { ...t, children: patch(t.children) } : t))
+    setTasks((prev) => patch(prev))
+  }
+  return (
+    <div data-probe={probe}>
+      <DataTable
+        columns={columns}
+        data={tasks}
+        maxHeight="none"
+        inlineEdit
+        experimentalSpreadsheetOverlay={spreadsheet || undefined}
+        spreadsheetMode={spreadsheet || undefined}
+        experimentalActiveEditorController={spreadsheet || undefined}
+        getRowId={(row) => row.id}
+        onCellCommit={commit}
+        tableOptions={{
+          getSubRows: (row: SprintTask) => row.children,
+          getRowCanExpand: (row) => Boolean(row.original.children?.length),
+          state: { expanded },
+          onExpandedChange: setExpanded,
+        }}
+      />
+    </div>
+  )
+}
+/** 三張:一般模式標題是按鈕(只給 onRowOpen)、一般模式標題是真連結(再給網址)、試算表模式;開了哪一筆寫在 data-title-open-log */
+function TreeTitleProbeTables() {
+  const [log, setLog] = React.useState<string[]>([])
+  const onRowOpen = React.useCallback((row: SprintTask) => setLog((prev) => [...prev, row.id]), [])
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]" style={{ maxWidth: 720 }}>
+      <output data-title-open-log={log.join(',')}>{log.join(',')}</output>
+      <TreeTitleProbeTable probe="button" onRowOpen={onRowOpen} />
+      <TreeTitleProbeTable probe="link" onRowOpen={onRowOpen} withHref />
+      <TreeTitleProbeTable probe="sheet" onRowOpen={onRowOpen} withHref spreadsheet />
+    </div>
+  )
+}
+
+export const TreeOpenableTitleProbe: Story = {
+  name: '樹狀表 + 可開啟的標題欄:量測頁',
+  tags: ['test-only'],
+  render: () => <TreeTitleProbeTables />,
 }
 
 /* ── 虛擬捲動（大量資料）── */
@@ -2661,7 +3080,13 @@ export const RowDragInteractive: Story = {
 
 // 列拖曳把手在 DS Dialog 裡(test-only,2026-11-26,workspace F 組 F3):給 `scripts/data-table-handle-clip-invariant.mjs` P5 量
 // 「把手中心 = 表格外框左緣、列中心」。Dialog 置中靠 `-translate-x/y-1/2`(獨立的 translate 屬性)→ fixed 把手的定位基準換成 Dialog,
-// 修前把手偏出 Dialog 的原點。設定照 workspace 回報的那一組(enableRowDrag、size="sm"、rowHeight="hug")。
+// 修前把手偏出 Dialog 的原點。設定照 workspace 回報的那一組(enableRowDrag、size="sm"、當時的 rowHeight="hug";0.1.0-beta.160 起列高只有這一種、參數已移除)。
+// SKU / 商品名換行(BL-168 (2) 逐欄換行):columnsWithPrice 也給其他表用,照 codemod 的指示另開一份、只在這張表標 wrap: true。
+const columnsWithPriceWrapped = [
+  col.accessor('sku', { header: 'SKU', meta: { type: 'string', wrap: true, width: 100, minWidth: 80 } }),
+  col.accessor('name', { header: 'Product', meta: { type: 'string', wrap: true, width: 280, minWidth: 120 } }),
+  ...columnsWithPrice.slice(2),
+]
 export const RowDragInDialog: Story = {
   name: '列拖曳把手(對話框內)',
   tags: ['test-only'],
@@ -2685,10 +3110,9 @@ export const RowDragInDialog: Story = {
           </DialogHeader>
           <DialogBody>
             <DataTable
-              columns={columnsWithPrice}
+              columns={columnsWithPriceWrapped}
               data={list}
               size="sm"
-              rowHeight="hug"
               maxHeight="none"
               getRowId={(row) => row.sku}
               enableRowDrag
@@ -3266,6 +3690,8 @@ export const RoadmapAllInOne: Story = {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
+                  {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
+                  <DataTableRowMoveItems />
                   <DropdownMenuItem startIcon={Trash2} onClick={() => setDeleting({ ids: [row.id], verb: '刪除' })}>刪除</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

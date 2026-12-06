@@ -8,7 +8,7 @@ const engineReady = require('./engine_ready.cjs');
 (async () => {
   const b = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-  await p.goto(`http://localhost:${process.env.PORT || 5190}/?frame=0`, { waitUntil: 'networkidle' });
+  await p.goto(`http://localhost:${process.env.PORT || 5190}/?frame=0${engineReady.storyParam()}`, { waitUntil: 'networkidle' });
   await engineReady(p);
   const out = await p.evaluate(() => window.__lint());
   console.log(out);

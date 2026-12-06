@@ -540,10 +540,10 @@ if grep -qE '(^|[^A-Za-z0-9_-])text-(white|black)([^A-Za-z0-9_-]|$)' <<<"$CONTEN
   VIOLATIONS="${VIOLATIONS}  - 類別色實心底(--color-<hue>-6)配寫死的 text-white / text-black → 消費 CAT_SOLID / CAT_SOLID_TOKENS pair(字色由 tokens/categorical-color.ts「實心底字色原則」決定,白字對比不低於綠色才是白字)。特例 → @cat-solid-ok: <rationale>\n"
 fi
 # C18 計數串接:element children 出現 {label} ({count/length/total})。attr(aria-label)字串層合法
-# — regex 錨 children 的 > 前綴,attribute 不中(item-anatomy.spec.md:187 禁括號串接)。
+# — regex 錨 children 的 > 前綴,attribute 不中(item-anatomy.spec.md「Row primitives 必須共用的規格」的「Row header 計數 suffix」條禁括號串接)。
 if grep -qE '>[^<]*\{[a-zA-Z0-9_.]+\} *\(\{[a-zA-Z0-9_.]*(count|Count|length|total)[a-zA-Z0-9_.]*\}\)' <<<"$CONTENT" && \
    ! grep -q '@count-in-label-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 計數括號串接 {label} ({count}) → row header 用「標題左、純數字右 space-between + tabular-nums」(item-anatomy.spec.md:187);互動元素(tab/chip/button)用 badge slot。aria/純文字匯出層 → @count-in-label-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 計數括號串接 {label} ({count}) → row header 用「標題左、純數字右 space-between + tabular-nums」(item-anatomy.spec.md「Row header 計數 suffix」條);互動元素(tab/chip/button)用 badge slot。aria/純文字匯出層 → @count-in-label-ok: <rationale>\n"
 fi
 # C17 分隔線幾何:vertical Separator 無 mx- = 黏按鈕。2026-08-07 起 action region 群組線的
 # 唯一實作是 <ButtonDivider/>(長度由「該列最高元件 − inset」自動算,mx 內建);Separator 只剩
@@ -571,12 +571,28 @@ if [ -n "$DH_WIN" ] && grep -qE 'startIcon=\{X\}' <<<"$DH_WIN" && ! grep -q 'act
    ! grep -q '@dialog-chrome-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - DialogHeader 內手放 X 關閉鈕(DialogHeader 已自帶 Close = 雙 X)→ header 操作走 actions slot(自動 ButtonDivider 分隔,action-bar.spec.md「五、分隔線規則」誤觸保護)。特例 → @dialog-chrome-ok: <rationale>\n"
 fi
-# C7 SelectMenu internal 直用(select-menu.spec.md:53 明文禁 consumer 直用 — 它是 Select/
-# Combobox 的內部選單面,consumer 用 <Select>/<Combobox>;此為「internal 且 spec 明文禁直用」
-# 特例,非一般 internal 包裝即可)。
-if grep -qE '<SelectMenu\b' <<<"$CONTENT" && \
-   ! grep -q '@selectmenu-direct-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - <SelectMenu> 直用(internal 選單面,select-menu.spec.md:53 明文禁)→ 用 <Select> / <Combobox>(自帶 trigger + 選單接線)。極特例 → @selectmenu-direct-ok: <rationale>\n"
+# C7 SelectMenu 直用:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>;觸發點是按鈕 → 可直接用
+# (2026-12-03 BL-213 起公開;select-menu.spec.md「何時用」,判準 popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」)。
+# 之前是 internal、一律擋。判法:每個 <SelectMenu …>…</SelectMenu> 區塊在 </SelectMenu> 前的最後一個元素(= children = 觸發點)
+# 必須是 Button / IconButton;自閉合(沒有觸發點)或觸發點是別的(Input 等欄位)→ 擋。
+C7_BAD=$(printf '%s' "$CONTENT" | awk '
+  { buf = buf $0 "\n" }
+  END {
+    bad = 0
+    while (match(buf, /<(DS\.)?SelectMenu[ \t\n>]/)) {
+      rest = substr(buf, RSTART)
+      close_at = index(rest, "</SelectMenu>")
+      if (close_at == 0) close_at = index(rest, "</DS.SelectMenu>")
+      if (close_at == 0) { bad++; break }
+      block = substr(rest, 1, close_at - 1)
+      sub(/[ \t\n]+$/, "", block)
+      if (block !~ /<\/(DS\.)?(Button|IconButton)>$/ && block !~ /<(DS\.)?(Button|IconButton)[^<]*\/>$/) bad++
+      buf = substr(rest, close_at + 13)
+    }
+    print bad
+  }')
+if [ "${C7_BAD:-0}" -gt 0 ] && ! grep -q '@selectmenu-direct-ok:' <<<"$CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - <SelectMenu> 直用但觸發點不是按鈕(select-menu.spec.md「何時用」:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>,欄位的標籤、錯誤、清除鈕都在它們身上;按鈕觸發才直接用,children = <Button>)。極特例 → @selectmenu-direct-ok: <rationale>\n"
 fi
 # C13 手刻可收合 section header(2026-07-10 收官:R3-7 拍板 SectionHeader 留產品客製、但 layout
 # 全消費 canonical — 組合鐵律 codify 於 item-anatomy.spec.md「可收合 section header」;簽名 =
@@ -782,6 +798,15 @@ fi
 
 exit 0
 }
+
+# 重播預篩宣告(BL-152;格式與檢查住 scripts/lib/replay-path-scope.mjs):四條規則看的副檔名的聯集 ——
+# r1 / r2 *.stories.tsx、r3 *.tsx / *.ts、r4 *.stories.tsx / *.stories.ts / *.stories.mdx。其他副檔名四條規則都不看。
+REPLAY_SCOPE_FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) || {
+  printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: path extraction failed\n' >&2
+  exit 70
+}
+# @replay-path-suffixes: .ts .tsx .stories.mdx
+case "$REPLAY_SCOPE_FILE" in *.ts|*.tsx|*.stories.mdx) ;; *) exit 0 ;; esac
 
 _CAPTURE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/check-consumer-app-invariants.XXXXXX") || {
   printf '🚨 GOVERNANCE_INTEGRITY: CONSUMER APP INVARIANTS FAILURE: output capture unavailable\n' >&2

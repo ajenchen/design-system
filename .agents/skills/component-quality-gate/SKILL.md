@@ -40,7 +40,7 @@ cva `defaultVariants` 異動 → 強制 grep 該元件所有檔案確認三方�
 
 ### Phase 3 — Stories 審查
 
-走 **Stories section**(6 項):展示 / 設計規格 5-story 齊全 / TOKEN_MAP 對得上 cva / Rule note 傳達原則 / title 命名對齊 / Internal vs Components 判斷正確。
+走 **Stories section**(6 項):展示 / 設計規格 6-canonical 齊全(`rules/story-rules.md`「三層定位」)/ TOKEN_MAP 對得上 cva / Rule note 傳達原則 / title 命名對齊 / Internal vs Components 判斷正確。
 
 範例品質問題 → invoke `/story-writing` skill 做深度審。
 
@@ -66,7 +66,7 @@ cva `defaultVariants` 異動 → 強制 grep 該元件所有檔案確認三方�
 | **D3 元件效能** | 檢查 render / memo / bundle | chain `/performance-audit` |
 | **D4 UX 行為** | keyboard / focus / ARIA / animation / interaction canonical | chain `/ux-audit` |
 | **D5 視覺品質** | Layer A mechanical + Layer B AI judgement | Auto `npm run visual-audit -- --scope=component:{Name}` + chain `/visual-audit` |
-| D6 設計原則自檢(4 子維)| chain `principle-audit-protocol.md` 對該元件 scope scan | 合理 / 一致 / 無矛盾 / 完整;auto vs STOP 依判斷公式 |
+| D6 設計原則自檢(5 子維)| chain `principle-audit-protocol.md` 對該元件 scope scan | 合理 / 一致 / 無矛盾 / 完整 / predicate 自測;auto vs STOP 依判斷公式 |
 
 **執行步驟**:
 
@@ -77,7 +77,7 @@ cva `defaultVariants` 異動 → 強制 grep 該元件所有檔案確認三方�
 5. Chain `/ux-audit --scope=component:{Name}`(D4)
 6. **D6 真 scan**:讀 `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對該元件 + 其 spec 跨指的 kin specs 跑 4 子維(合理 / 一致 / 無矛盾 / 完整);先讀「常見 FP 記憶」節避免誤報
 7. 彙整 6 維 findings並套用 shared governance authority classifier：**改變產品／UI／UX SSOT 且仍有真取捨 → P2H/STOP；對齊既有 canonical 或純工程／治理 remediation → P2E/AUTO**
-8. **Self-improvement capture**(強制):Phase 結束寫「新 FP / 新 pattern / user 糾正」—見 shared governance `# 治理 canonical` → Audit skill Phase F 節
+8. **Self-improvement capture**(強制):Phase 結束寫「新 FP / 新 pattern / user 糾正」—格式見 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;回填 home 的反向 cross-check 見 meta-patterns M7
 
 **為什麼 mandatory**:code / spec 對不夠;效能 / UX / 視覺三維各有歷史 bug(DatePicker 四邊不對稱、DropdownMenu 鍵盤不通、Badge 位置離譜、Rating 邊框、Carousel 箭頭壓文字、inline 物件 prop 造成 render 爆)。merge 前沒過 6 維 = 把 bug 帶進 DS。
 
@@ -101,4 +101,4 @@ cva `defaultVariants` 異動 → 強制 grep 該元件所有檔案確認三方�
 
 - `packages/design-system/ds-canonical/skills/design-system-audit/` — 本 skill focus 在單元件進 DS 的 gate;design-system-audit 是系統級 full-dim sweep(per design-system-audit SSOT),兩者互補
 - `packages/design-system/ds-canonical/skills/story-writing/` — Phase 3 story 深審可 chain 進去
-- retired canonical hook `pre_edit_spec_check.sh`(改靠 M3 mindset #3「改一處看三處」)— 編輯 tsx 前提醒讀 spec(session 級)
+- retired canonical hook `pre_edit_spec_check.sh`(改靠 shared governance mindset #3「改一處必看三處」)— 編輯 tsx 前提醒讀 spec(session 級)

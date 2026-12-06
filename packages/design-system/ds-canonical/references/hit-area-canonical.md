@@ -37,9 +37,9 @@
    - **「手形 = 能點」是本 DS 網頁的慣例,不是世界級共識。** 網頁端有同做法的一手例子:Polaris 表格能點的列 `cursor: pointer`、不能點的列 `cursor: auto`([`IndexTable.module.css#L140-L151`](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/IndexTable/IndexTable.module.css#L140-L151))。原生平台相反:微軟 "Always use the arrow cursor … for clickable elements. don't use the pointing hand cursor … for links or other interactive elements. Instead, use hover effects"([Windows mouse interactions](https://learn.microsoft.com/en-us/windows/apps/develop/input/mouse-interactions),範圍:Windows 應用程式「自訂游標」一節);蘋果 macOS 的手形只給連結:"Pointing hand — The content beneath the pointer is a URL link…"([Pointing devices](https://developer.apple.com/design/human-interface-guidelines/pointing-devices),範圍:macOS 游標清單)。本 DS 補回手形的理由寫在 `base.css`(Tailwind v4 拿掉了按鈕的手形)。
    - 試算表的格被點只是「把格游標移過去」,維持箭頭。〔AI,世界級未查〕
    - 點浮層外面、點遮罩把浮層關掉,是「離開」,不是操作一個目標:不算這一條,維持箭頭,也不給滑過樣式(DS 的對話框、側拉面板遮罩現況就是這樣)。〔AI〕
-4. 有自己滑過形狀的小控件(按鈕、行內動作、單選圓、勾選框、日期圓、評分星星):**點擊範圍 = 它的滑過形狀**(細則見「一-4 細則」節)。唯一可以更大的,是**屬於它的標籤元素的整個盒子**(`<label for>`,或包住它的整張選項卡):指在這個盒子裡就等於指在控件上 —— 控件照自己的樣子變,點下去等於點控件(現行:`checkbox.spec.md` 狀態表「readonly × hover」段、`switch.tsx` 包 `<label htmlFor>`)。不在任何標籤元素裡的空白(例:沒有預覽亮著時的日期圓外方角)不得擴進點擊範圍;預覽亮著時縫與角裡的那一下點擊是整個元件「確認預覽」,不是外擴,見一-6;線與點的例外見「唯一例外」節。整列、整張卡、整個分頁這種「本身就是目標」的東西,點擊範圍就是它自己的盒子,滑過要不要變照一-2。〔AI;AI 面板選項卡「整張卡是標籤、只亮單選圓」即依此,該項 (E) 列入 09-26 寫入清單、user 選「同意，寫入」(待辦總帳「09-26 第三輪落地」:110 /「09-26 第四輪研究結果」:122)〕
+4. 有自己滑過形狀的小控件(按鈕、行內動作、單選圓、勾選框、日期圓、評分星星):**點擊範圍 = 它的滑過形狀**(細則見「一-4 細則」節)。唯一可以更大的,是**屬於它的標籤元素的整個盒子**(`<label for>`,或包住它的整張選項卡):指在這個盒子裡就等於指在控件上 —— 控件照自己的樣子變,點下去等於點控件(現行:`checkbox.spec.md` 狀態表「readonly × hover」段、`switch.tsx` 包 `<label htmlFor>`)。不在任何標籤元素裡的空白(例:沒有預覽亮著時的日期圓外方角)不得擴進點擊範圍;預覽亮著時縫與角裡的那一下點擊是整個元件「確認預覽」,不是外擴,見一-6;線與點的例外見「唯一例外」節。整列、整張卡、整個分頁這種「本身就是目標」的東西,點擊範圍就是它自己的盒子,滑過要不要變照一-2。〔AI;AI 面板選項卡「整張卡是標籤、只亮單選圓」即依此,該項 (E) 列入 09-26 寫入清單、user 選「同意，寫入」(待辦總帳「09-26 第三輪落地」/「09-26 第四輪研究結果」)〕
 5. 滑過會上底色的,只有這一類(例外見三-2);顏色照 `color.spec.md`「Hover 換色配對總則」。〔user #33〕
-6. 會「預覽按下去的結果」的元件(評分、日期區間):元件裡不在任何目標上的地方(縫、角)維持上一個目標的預覽;指標離開整個元件,才收掉滑鼠造成的預覽;預覽亮著時在縫或角裡點下去 = 得到正在預覽的那個值(一-1 的「預覽」兩字因此成立)。這是整個元件「確認預覽」,不是把某一天、某一顆星的點擊範圍擴大:沒有預覽亮著時,縫與角點下去沒有反應,一-4 照樣成立。〔評分:AI 建議,09-26 列在「其餘建議」、user 未另提 → AI 判讀為照建議做;日期縫與角 (D):列入 09-26 寫入清單,user 選「同意，寫入」(待辦總帳「09-26 第三輪落地」:110 /「09-26 第四輪研究結果」:122)〕
+6. 會「預覽按下去的結果」的元件(評分、日期區間):元件裡不在任何目標上的地方(縫、角)維持上一個目標的預覽;指標離開整個元件,才收掉滑鼠造成的預覽;預覽亮著時在縫或角裡點下去 = 得到正在預覽的那個值(一-1 的「預覽」兩字因此成立)。這是整個元件「確認預覽」,不是把某一天、某一顆星的點擊範圍擴大:沒有預覽亮著時,縫與角點下去沒有反應,一-4 照樣成立。〔評分:AI 建議,09-26 列在「其餘建議」、user 未另提 → AI 判讀為照建議做;日期縫與角 (D):列入 09-26 寫入清單,user 選「同意，寫入」(待辦總帳「09-26 第三輪落地」/「09-26 第四輪研究結果」)〕
 
 ### 二、叫出按鈕的那一塊(宿主)
 
@@ -130,7 +130,7 @@
 反過來「圖示比命中區小」不構成失敗 —— 你瞄著圖示按下去一定打得中。所以規則寫成「內容 ≤ 命中區 = 懸停回饋」,
 不寫成三者全等。
 
-**沒有懸停回饋的按鈕怎麼辦**:按鈕的可視形狀本身就是訊號(例如 AgentPanel 入口鈕、一般 `Button`),此時「懸停回饋」退化成「可視形狀」,結論不變 —— user 2026-09-04 的原話講的就是這種按鈕(「按鈕的視覺 = 觸發事件的範圍 = 會觸發 tooltip 的範圍」)。
+**沒有懸停回饋的按鈕怎麼辦**:按鈕的可視形狀本身就是訊號(例如 AgentPanel 入口鈕、一般 `Button`),此時「懸停回饋」退化成「可視形狀」,結論不變 —— user 2026-09-04 的原話講的就是這種按鈕(「按鈕的視覺=觸發事件的範圍=會觸發tooltip的範圍」)。
 這句**只管有可視邊界的按鈕**,不延伸成「所有沒有滑過變化的東西,點得到的範圍都要看得到」:整列、整張卡這類本身就是目標的東西照滑過原則一-2(點得到的地方不一定要有變化;例:步驟條整列點得到、滑過不變,右側空白也點得到;月曆日期格整格點得到、滑過不變,只有手形游標,`components/Calendar/calendar.spec.md`「Cell 規則」滑過條,user 2026-11-26 點選「A:拿掉日期格的滑過底色,只留手形游標」)。2026-09-24 版本曾把這句寫成全 DS 通則,user 2026-09-26 同意改寫(N50)。
 
 ### 適用範圍:這條規則管**控件**,不管**表格的格**(2026-09-24 撤回一次過度外推)
@@ -177,7 +177,7 @@ rdg 該 cell 變 active、Glide 直接選列。
 
 ## 為什麼是「相等」,不是「命中比較大一點就好」
 
-因為命中比可視大,等於在畫面上生出一條**看不見的帶子**。`agent-panel.spec.md`「遮擋與貼邊」段的「不外推」條(:463-464)記的是實際踩過的後果:
+因為命中比可視大,等於在畫面上生出一條**看不見的帶子**。`agent-panel-fab.spec.md`「遮擋與貼邊」段的「不外推」條記的是實際踩過的後果:
 
 > 外推會生出隱形帶,搶走底下內容的點擊,並把 Radix 錨點推遠(tooltip 離可視形狀 20px 而不是 8px)。
 
@@ -206,7 +206,7 @@ rdg 該 cell 變 active、Glide 直接選列。
 [WCAG 2.5.8 Target Size (Minimum) 24 CSS px](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)、
 [Apple HIG buttons(44pt)](https://developer.apple.com/design/human-interface-guidelines/buttons)。
 
-**它們是尺寸建議,不是「命中要大於可視」的授權**。同樣的話 `agent-panel.spec.md`「遮擋與貼邊」段「機械閘」條的末句(:501-504)已經寫過一次:
+**它們是尺寸建議,不是「命中要大於可視」的授權**。同樣的話 `agent-panel-fab.spec.md`「遮擋與貼邊」段「機械閘」條的末段已經寫過一次:
 要滿足這類尺寸建議,正確作法是**把可視形狀做大**,而不是在小圖示外面加一圈看不見的邊。
 所以「WCAG 2.5.8 ≥24 所以命中撐到 24」這種寫法,在本 DS 一律不成立 —— 它把一條尺寸建議當成了破壞相等契約的理由。
 
@@ -230,7 +230,7 @@ rdg 該 cell 變 active、Glide 直接選列。
   點 6px + 間距 6px → 中心距 12px,所以水平只能各外擴 3px,「再寬必互搶點擊」。
 - **不得蓋住別人的把手**:反過來也成立 —— 鄰居不得蓋住外擴出去的那一截。`resize-handle.spec.md`「邊界案例」的「同列多 handle 並存」已經寫明
   鄰格不得蓋住把手外側,`resize-handle.spec.md`「視覺 canonical(對齊 DataTable v11)」的「命中區」條給了 `z-index: 1` 的機械作法與閘。
-- **不得推遠浮層錨點**:掛 tooltip / popover 的目標,外擴會把浮層的錨點跟著推走(`agent-panel.spec.md`「不外推」條,:463-464)。
+- **不得推遠浮層錨點**:掛 tooltip / popover 的目標,外擴會把浮層的錨點跟著推走(`agent-panel-fab.spec.md`「遮擋與貼邊」段「不外推」條)。
   這種目標基本上就不該外擴。
 
 ## 命中區現況盤點(2026-09-24 自行 grep;方法見末節)
@@ -240,15 +240,15 @@ rdg 該 cell 變 active、Glide 直接選列。
 | # | 目標 | 可視形狀 | 命中區 | 關係 | 判定 |
 |---|---|---|---|---|---|
 | 1 | `ItemInlineActionButton`(Tag dismiss / Field endAction / TreeItem / Menu / DropdownMenu / DataTable 巢狀 chevron / 各 panel 列 / **Sidebar 列鈕與群組鈕**全走它)| 懸停底色 18 / 18 / 22(`item-anatomy.tsx:129-133`)| 同一塊 —— 底色 span **刻意沒有** `pointer-events-none`,溢出的 1px 自己接住點擊再冒泡到 button(`item-anatomy.tsx:739`)| 相等 | ✅ **2026-09-24 依 user 裁示修正並實測**:側欄列鈕量到 按鈕盒 16×16 / 懸停底色 18×18 / 圖示 16×16;底色邊緣**內** 1px 四面探針全打到它自己,邊緣**外** 2px 四面分別打到列鈕與列文字(沒有隱形帶)。修前命中 16.75×16.75,右緣與下緣各短約 1.25px |
-| 2 | `Button iconOnly`(Pagination 上下頁等)| 整個 button 盒(底色填滿)| 同一個盒 —— `aspect-square p-0`(`button.tsx:373` `ICON_ONLY_BASE`,`:536` 套用)| 相等 | ✅ |
-| 3 | `AgentFabDock` 主鈕(家 40 / 貼邊 28)| button 的 border box(圓角也在 button 上)| 同一個盒,並有機械閘逐點驗(`agent-panel.spec.md`「遮擋與貼邊」段 :457-504,`scripts/agent-fab-hit-area-invariant.mjs` H1/H4/H5)| 相等 | ✅ 本規則的原點 |
+| 2 | `Button iconOnly`(Pagination 上下頁等)| 整個 button 盒(底色填滿)| 同一個盒 —— `aspect-square p-0`(`button.tsx` `ICON_ONLY_BASE` 宣告與 `resolvedIconOnly && ICON_ONLY_BASE` 套用處)| 相等 | ✅ |
+| 3 | `AgentFabDock` 主鈕(家 40 / 貼邊 28)| button 的 border box(圓角也在 button 上)| 同一個盒,並有機械閘逐點驗(`agent-panel-fab.spec.md`「遮擋與貼邊」段,`scripts/agent-fab-hit-area-invariant.mjs` H1/H4/H5)| 相等 | ✅ 本規則的原點 |
 | 4 | `Slider` thumb | `h-4 w-4 rounded-full`(`slider.tsx:167`)| 同一個盒,無外擴 | 相等 | ✅ |
-| 5 | `FileItem` 整列主動作 | 整列 | 整列;透明覆蓋 button 是 `pointer-events-none`,只收鍵盤(`file-item.tsx#keyboardPrimaryAction`,理由在 `file-item.spec.md`「Row primary action 鍵盤可達且不 nested-interactive」條 :423)| 相等 | ✅ |
+| 5 | `FileItem` 整列主動作 | 整列 | 整列;透明覆蓋 button 是 `pointer-events-none`,只收鍵盤(`file-item.tsx#keyboardPrimaryAction`,理由在 `file-item.spec.md`「Row primary action 鍵盤可達且不 nested-interactive」條)| 相等 | ✅ |
 | 6 | `ResizeHandle` 的 1px 線 | 1px 線(距外緣 3px)| 7px 命中區,外推 3px(`resize-handle.tsx#HIT_ZONE`、`resize-handle.tsx#HIT_OUTSET`,`resize-handle.spec.md`「視覺 canonical(對齊 DataTable v11)」)| 命中 > 可視 | ✅ **線的例外,理由與世界級對照(含 URL)已在該 spec** |
 | 7 | `CarouselDots` 指示點 | 6×6 圓點(現張 24×6)| 12×24(現張 30×24);垂直 ±9、水平 ±3(`carousel.tsx#CarouselDots`)| 命中 > 可視 | ✅ **點的例外,2026-09-24 逐案裁定並實測**:理由 / 外擴量 / 三家原始碼對照 / 實測數字都在 `carousel.spec.md`「指示點的命中區」。相鄰命中盒間隙 **0.00px**(相切零重疊);命中盒下緣在 carousel 根之內 3px(不越出宿主);帶底下是 carousel 視窗 div(非可點目標)。對照組:關掉 `::before` 命中收回 6×6 |
-| 8 | `DateGrid` 日期格 | 28×28(md)的**圓**(`rounded-full`;懸停 1.5px 藍圈畫在它身上,`date-grid.tsx:557`)| 同一個圓(`date-grid.tsx:548` 起的 `day_button`,已無 `::before`)| 相等 | ✅ **2026-09-24 修正**:原 `before:-inset-[2px]` 名義 2px、**實測最遠外推 9.33px**(`::before` 是方的,把圓四角外面也吃進去),非線非點吃不到例外 → 移除,改用根因層作法「只在指標真的離開整張格陣時才清停留日」(MUI 同款,`date-grid.tsx:243` `data-day-grid` + `handleDayMouseLeave` :300 / `handleGridMouseOver` :319)。修後圓內 2188 點全命中 0 漏、圓外最遠 1.10px(抗鋸齒容差內);跨格不閃實測框最少 17 格,對照組拔錨點掉到 0。**2026-09-26**:可點日子方格裡、圓以外的四個角與格間縫,指標經過時停留日照舊(角不再閃,實測偏離中線 6–14 步 → 0);預覽亮著時在縫或角裡點下去 = 確認預覽的那一天(一-6,是整個元件確認預覽、不是圓外擴;沒有預覽時點了沒反應)。全文 → `date-grid.spec.md`「日期格的命中區 = 可視形狀」(那節寫明藍圈就畫在這顆圓上,所以可視形狀 = 懸停回饋形狀)「縫與角裡的點擊」 |
-| 9 | `Calendar` 月檢視的日期數字鈕 | 今天:24 高的 `bg-info` pill;平日:只有數字字面,沒有任何形狀(`calendar.tsx#Calendar` 裡 `h-tag-md min-w-tag-md` 的日期鈕;2026-11-25 前寫死 `min-w-6 h-6`)| `h-tag-md min-w-tag-md` = 24×24(同上)| 相等(真正的目標是**整格**)| ✅ **2026-09-24 逐案裁定 + 實測**:當時懸停回饋是整格 `hover:bg-neutral-hover`,而整格正是命中區(cell div 的 onClick)。**2026-11-26 起日期格滑過不變色**(滑過原則一-2;user 點選「A:拿掉日期格的滑過底色,只留手形游標」):格子沒有懸停回饋,訊號是手形游標,手形的範圍 = 整格 = 命中區(一-3;唯讀的列蓋回箭頭、點了什麼都不發生),本列結論不變。日期數字鈕(2026-11-25 起在格子左上,之前右上)不是第二個目標,是同一目標的鍵盤入口 —— 自己零 hover 樣式(掃全 stylesheet 命中它的 `:hover` 規則 = 0 條)、平日底色恆透明、完全落在格內。24 的框是**列高(與事件列同一個列高單位,`calendar.spec.md`「間距」)+ 焦點框幾何**,不是最小點擊尺寸;原註解「WCAG 2.5.8 ≥24」已撤回(撤回說明寫在 `calendar.tsx#Calendar` 原處)。全文 → `calendar.spec.md`「命中區」條 |
-| 10 | `SidebarGroupAction` / `SidebarMenuAction` | 懸停底色 **18×18**(實測) | 同一塊 18×18 | 相等 | ✅ **2026-09-24 兩次修正**:(1) 拿掉 `after:-inset-2 after:md:hidden` 那圈只在 `<md` 生效、每邊 8px 的隱形帶 —— 實測上下各越出宿主 `<li>` 2px 並蓋掉緊貼的下一列列鈕(兩列間距實測 0.00px);(2) 發現它們本來就是 **從 shadcn 改寫進來的手刻品**(誕生 `4e53ff99`;`b7b34721` 只是搬家改名,2026-10-27 更正),寫死 `w-5` = **16 圖示裝在 20 盒裡**,而 `inline-action.spec.md` 的尺寸表只有 16/18 與 20/22 兩種組合,**20 兩種都不是** —— 同一個檔案 `sidebar.tsx#SidebarGroupLabel` 的收合箭頭早就在消費 `ItemInlineActionButton`。依 M23 / M30 改為委派 primitive,API 隨之從 children 改成 `icon` prop(breaking,刻意不留 children 後備:M23(f))。全文 → `sidebar.spec.md`「行內動作的命中區 = 懸停底色」
+| 8 | `DateGrid` 日期格 | 28×28(md)的**圓**(`rounded-full`;懸停 1.5px 藍圈畫在它身上,`date-grid.tsx:612`)| 同一個圓(`date-grid.tsx:603` 起的 `day_button`,已無 `::before`)| 相等 | ✅ **2026-09-24 修正**:原 `before:-inset-[2px]` 名義 2px、**實測最遠外推 9.33px**(`::before` 是方的,把圓四角外面也吃進去),非線非點吃不到例外 → 移除,改用根因層作法「只在指標真的離開整張格陣時才清停留日」(MUI 同款,`date-grid.tsx:283` `data-day-grid` + `handleDayMouseLeave` :394 / `handleGridMouseOver` :413)。修後圓內 2188 點全命中 0 漏、圓外最遠 1.10px(抗鋸齒容差內);跨格不閃實測框最少 17 格,對照組拔錨點掉到 0。**2026-09-26**:可點日子方格裡、圓以外的四個角與格間縫,指標經過時停留日照舊(角不再閃,實測偏離中線 6–14 步 → 0);預覽亮著時在縫或角裡點下去 = 確認預覽的那一天(一-6,是整個元件確認預覽、不是圓外擴;沒有預覽時點了沒反應)。全文 → `date-grid.spec.md`「日期格的命中區 = 可視形狀」(那節寫明藍圈就畫在這顆圓上,所以可視形狀 = 懸停回饋形狀)「縫與角裡的點擊」 |
+| 9 | `Calendar` 月檢視的日期數字鈕 | 今天:24 高的 `bg-info` pill;平日:只有數字字面,沒有任何形狀(`calendar-month-grid.tsx` 裡 `h-tag-md min-w-tag-md` 的日期鈕(`DATE_BOX_LAYOUT`;2026-12-03 前在 `calendar.tsx#Calendar`);2026-11-25 前寫死 `min-w-6 h-6`)| `h-tag-md min-w-tag-md` = 24×24(同上)| 相等(真正的目標是**整格**)| ✅ **2026-09-24 逐案裁定 + 實測**:當時懸停回饋是整格 `hover:bg-neutral-hover`,而整格正是命中區(cell div 的 onClick)。**2026-11-26 起日期格滑過不變色**(滑過原則一-2;user 點選「A:拿掉日期格的滑過底色,只留手形游標」):格子沒有懸停回饋,訊號是手形游標,手形的範圍 = 整格 = 命中區(一-3;唯讀的列蓋回箭頭、點了什麼都不發生),本列結論不變。日期數字鈕(2026-11-25 起在格子左上,之前右上)不是第二個目標,是同一目標的鍵盤入口 —— 自己零 hover 樣式(掃全 stylesheet 命中它的 `:hover` 規則 = 0 條)、平日底色恆透明、完全落在格內。24 的框是**列高(與事件列同一個列高單位,`calendar.spec.md`「間距」)+ 焦點框幾何**,不是最小點擊尺寸;原註解「WCAG 2.5.8 ≥24」已撤回(撤回說明寫在日期鈕的註解,現住 `calendar-month-grid.tsx`)。全文 → `calendar.spec.md`「命中區」條 |
+| 10 | `SidebarGroupAction` / `SidebarMenuAction` | 懸停底色 **18×18**(實測) | 同一塊 18×18 | 相等 | ✅ **2026-09-24 兩次修正**:(1) 拿掉 `after:-inset-2 after:md:hidden` 那圈只在 `<md` 生效、每邊 8px 的隱形帶 —— 實測上下各越出宿主 `<li>` 2px 並蓋掉緊貼的下一列列鈕(兩列間距實測 0.00px);(2) 發現它們本來就是 **從 shadcn 改寫進來的手刻品**(誕生 `4e53ff99`;`b7b34721` 只是搬家改名,2026-10-27 更正),寫死 `w-5` = **16 圖示裝在 20 盒裡**,而 `inline-action.spec.md` 的尺寸表只有 16/18 與 20/22 兩種組合,**20 兩種都不是** —— 同一個檔案 `sidebar.tsx#SidebarGroupLabel` 的收合箭頭早就在消費 `ItemInlineActionButton`。依 M23 / M30 改為委派 primitive,API 隨之從 children 改成 `icon` prop(breaking,刻意不留 children 後備:M23(f))。規則全文 → `sidebar.spec.md`「行內動作的命中區 = 懸停底色」;兩次修正的量測對照組與查證經過原文 → `skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」
 | 11 | `Steps` sm 指示點 | 8×8 圓點(`steps.tsx#INDICATOR_SIZE` 的 `sm`)| **它不是命中目標** —— 24 的盒掛在 `aria-hidden` 的 `<span>` 上(`steps.tsx#SmIndicator` 最外層那個 span),真正可點的是整列 header(`steps.tsx#StepItemHeader`,`role="button"`);實測打在點正中心,收到事件的就是那一列 | 無外擴可言 | ✅ **2026-09-24 正名 + 逐案裁定**:`SM_HIT_AREA` → `SM_INDICATOR_BOX`(`steps.tsx#SM_INDICATOR_BOX`),它是排版欄寬(`steps.tsx#INDICATOR_BOX_WIDTH`)不是命中區。header 無懸停底色 → 依契約退化條款,判準回到可視形狀:命中 = header 自己的盒,一個 `-inset` 都沒有。全文 → `steps.spec.md`「指示點不是命中目標」 |
 | 12 | `Rating`(可以點的評分;2026-09-26 起只有整星,唯讀改精簡版「★ 4.7」不在本表) | 每顆星自己的盒(sm 20×20 / md、lg 24×24);星形 glyph 是裝在裡面的**內容** | 同一個盒(`rating.tsx` `StarIcon`)| 相等,**零外擴** | ✅ **2026-09-24 逐案裁定**:實測命中盒 = icon 盒 24×24、逐點擁有者地圖無一點漏接。glyph 比盒小是契約明文允許的「內容」;若改成貼星形輪廓,星角凹口會變成點不到的死區 = 踩到契約的另一邊。**2026-09-26**:星與星之間的 4px `gap-1`,預覽亮著時點下去 = 確認預覽值(一-6,是容器確認預覽、不是某顆星外擴)。**2026-09-27**:容器改成內容高(= 星列),沒有上下留白;sm 的星 20 不為了 24 地板撐大命中盒(地板管自帶盒子的獨立元件,見 `uiSize.spec.md`「元件高度地板」)。全文 → `rating.spec.md`「命中區」 |
 | 13 | `DataTable` 選取欄(列身格 + 表頭全選格)| checkbox 本體 16×16;懸停回饋在**整列** | **整格**(約 40px),容器 div 掛 `onClick` + `cursor-pointer` | 命中 ≠ 懸停回饋形狀 | ✅ **不適用本規則**。2026-09-24 我曾拿本規則把這格的 `onClick` 拿掉,**當天改回來** —— 四家一手原始碼顯示「hover 畫在列、點擊目標卻是格」是常態(0/4 支持我的前提),且**沒有任何一家讓選取格的留白變成死區**。完整經過寫在 `data-table.tsx` 該段長註解與上方「適用範圍」節 |
@@ -271,13 +271,13 @@ rdg 該 cell 變 active、Glide 直接選列。
 
 ## user 原話(逐字,標明哪句是哪次)
 
-**2026-09-04(AgentPanel 入口鈕,拍板 = 首次立規)** —— 原文住在 `packages/design-system/src/components/AgentPanel/agent-panel.spec.md`「遮擋與貼邊」段「命中區 = 可視形狀本身」條(:457-458):
+**2026-09-04(AgentPanel 入口鈕,拍板 = 首次立規)** —— 原文住在 `packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md`「遮擋與貼邊」段「命中區 = 可視形狀本身」條:
 
-> 「按鈕的視覺 = 觸發事件的範圍 = 會觸發 tooltip 的範圍」
+> 「按鈕的視覺=觸發事件的範圍=會觸發tooltip的範圍」
 >
-> 「當我點擊按鈕的任何地方包括左側靠近邊邊的地方,只要還在按鈕範圍內就應該觸發事件」
+> 「所以當我點擊按鈕的任何地方包括左側靠近邊邊的地方，只要還在按鈕範圍內就應該觸發事件」
 
-同段第 459 行的「看得到的每一點都點得到、點得到的每一點都看得到」**是本 DS 規格自己的措辭,不是 user 逐字**(M36(a):
+同條下一句的「看得到的每一點都點得到、點得到的每一點都看得到」**是本 DS 規格自己的措辭,不是 user 逐字**(M36(a):
 引不出原話就不得標成 user 原話)。它是上面兩句的等價改寫,本檔沿用它當口訣,但出處記在這裡。
 
 **2026-09-24(inline action,升成全 DS 預設)** —— 對話裁示,本檔為首次落地,逐字轉錄(原話為問句語氣,依 M36 不得刪語氣詞):
@@ -325,13 +325,13 @@ rdg 該 cell 變 active、Glide 直接選列。
 
 | 內容 | 來源 | 性質 |
 |---|---|---|
-| 命中區 = 可視形狀(AgentPanel 入口鈕) | user 2026-09-04,原文 `agent-panel.spec.md`「遮擋與貼邊」段 :457-458 | **user 拍板** |
+| 命中區 = 可視形狀(AgentPanel 入口鈕) | user 2026-09-04,原文 `agent-panel-fab.spec.md`「遮擋與貼邊」段「命中區 = 可視形狀本身」條 | **user 拍板** |
 | 「看得到的每一點都點得到、點得到的每一點都看得到」這個措辭 | `agent-panel-fab.spec.md`「AgentFab(浮動開關鈕;附屬資產)」(2026-09-27 拆檔前在 agent-panel.spec.md) | **本 DS 規格的改寫**,不是 user 逐字 |
 | 升成全 DS 預設(不只 AgentPanel) | AI 2026-09-24 從 inline action 的裁示推導;全 repo 查無「第 3 項裁示」原話(2026-09-27 更正,先前誤標 user 拍板) | **AI 推導**,隨整份原則由 user 條件式同意 |
 | inline action 命中 = 懸停底色(18 / 18 / 22) | 提問 user 2026-09-24 15:20 逐字:「重點是要讓inline action 的可點擊範圍跟其hover底色一樣吧？都是18*18」(問句,不是拍板);核准 = 待辦總帳 B1 user 原話:「「側欄按鈕從 20 改成 18」這按照我們的ds設計規則改的，可以通過」 | **user 拍板**(B1 原話;2026-09-27 更正,先前把問句當拍板) |
 | 不以觸控尺寸建議當依據 | user 2026-09-24 逐字:「此外我們在做的是web component ，你他媽不要一直拿觸控裝置的設計原則來規範吧？滑鼠的指標是可以比手指頭精細很多的欸」(待辦總帳 N23 列;2026-09-27 還原被刪的語氣詞) | **user 拍板** |
 | 「線與點」是唯一例外形狀 | AI 2026-09-24 推導(可視形狀先天當不了目標的才准外擴);全 repo 查無「第 3 項裁示」原話(2026-09-27 更正,先前誤標 user 拍板) | **AI 推導**,隨整份原則由 user 條件式同意 |
-| 外擴不得越出宿主 / 不得蓋住別的可點目標 | user 2026-09-04,原文 `agent-panel.spec.md`「不外推」條 :463-464(「外推會生出隱形帶,搶走底下內容的點擊」) | **user 拍板的後果敘述**,條文化由本檔完成 |
+| 外擴不得越出宿主 / 不得蓋住別的可點目標 | user 2026-09-04,原文 `agent-panel-fab.spec.md`「遮擋與貼邊」段「不外推」條(「外推會生出隱形帶,搶走底下內容的點擊」) | **user 拍板的後果敘述**,條文化由本檔完成 |
 | 相切零重疊的上限算法 | `carousel.tsx#CarouselDots` 既有實作 | **既有 code 的既成作法**,本檔只是引用 |
 | 上表的**初次盤點**(當時 12 列) | 2026-09-24 grep + Read(三輪字串簽名) | **AI 盤點,且不完整** —— 第 13 列證明三輪掃不到「父層掛 onClick」這種形狀,已補第 4 輪 |
 | 第 7 / 8 / 10 / 11 / 12 列的**逐案裁定與修正** | 2026-09-24 逐列實測(真 `page.mouse.click` + `elementFromPoint` 逐點掃描,每一條都附「該紅會紅」的對照組),依上方三條 user 裁示機械落地 | **AI 依既有裁示執行**;判定理由與實測數字住在各元件自己的 `spec.md`,本檔只記結論 |
@@ -350,7 +350,7 @@ rdg 該 cell 變 active、Glide 直接選列。
 | 三-1「一般箭頭」(不用問號游標) | 2026-09-26 user 對 ⓘ:「I 可以從手形改掉，若改掉更合理的話」;AI 研究後提出箭頭 | **user 選「同意,照清單寫入」**;選箭頭而非問號游標是 AI 依 M23 的建議 |
 | 三-2 例外① 表格列 | user #3(問句確認) | **user 確認** |
 | 三-2 例外② 圖表滑過指示 | user 2026-09-26「圖表灰帶…」 | **user 條件式同意**;顏色(`--neutral-hover` / `--border`)是 AI 依條件落地並實測(`chart.spec.md`) |
-| 三-2 區間格維持原色、五 頭像挖空、選項卡整張卡是標籤 | AI 建議,列入 09-26 寫入清單(試算表 (a)(b)(c)、頭像挖空 + 「+N」secondary (B)、AI 選項卡 (E)),user 對整份清單選「同意，寫入」(待辦總帳「09-26 第三輪落地」:110 /「09-26 第四輪研究結果」:122) | **user 同意寫入清單**(逐項未點名,選項由 AI 提供;2026-09-27 更正,先前標「AI 判讀」) |
+| 三-2 區間格維持原色、五 頭像挖空、選項卡整張卡是標籤 | AI 建議,列入 09-26 寫入清單(試算表 (a)(b)(c)、頭像挖空 + 「+N」secondary (B)、AI 選項卡 (E)),user 對整份清單選「同意，寫入」(待辦總帳「09-26 第三輪落地」/「09-26 第四輪研究結果」) | **user 同意寫入清單**(逐項未點名,選項由 AI 提供;2026-09-27 更正,先前標「AI 判讀」) |
 | 五 巢狀 | user #4 | **user 拍板** |
 | 五 提示卡 | user N50 補充② + WCAG 2.2 SC 1.4.13 | **user 同意** |
 | 滑過原則整份措辭與判斷順序 | AI | user 2026-09-26 條件式同意(條件原話在「user 原話」節) |
@@ -361,7 +361,7 @@ rdg 該 cell 變 active、Glide 直接選列。
 
 - 焦點框(鍵盤游標長什麼樣、往內往外)→ `focus-canonical.md`。**與本檔互不決定**。
 - inline action 的實際尺寸表(含「可點範圍」欄)→ `packages/design-system/src/patterns/element-anatomy/inline-action.spec.md`「尺寸對照」。
-- AgentPanel 入口鈕的完整推導與機械閘 → `packages/design-system/src/components/AgentPanel/agent-panel.spec.md`。
+- AgentPanel 入口鈕的完整推導與機械閘 → `packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md`。
 - 拖曳把手(線的例外的既有範本)→ `packages/design-system/src/patterns/resize-handle/resize-handle.spec.md`。
 - 滑過時用什麼顏色、巢狀怎麼疊 → `packages/design-system/src/tokens/color/color.spec.md`「Hover 換色配對總則」。**滑過要不要有變化以本檔為準**。
 - 滑過回饋不做過渡 → `packages/design-system/src/tokens/motion/motion.spec.md`「hover 回饋不做過渡」。

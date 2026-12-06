@@ -45,8 +45,10 @@ import {
   readSystemTrustAnchorsWithoutEnvironment,
   VERIFIED_NODE_TLS_TRUST_ARGS,
   verifiedNpmNodeArgv,
+  verifiedRegistryRequest,
   verifiedRegistryTrustAnchors,
 } from './lib/verified-exact-npm-runtime.mjs'
+import { spawnFakeNpmMirror } from './lib/fake-npm-mirror.mjs'
 import {
   createIsolatedGovernanceNpmEnvironment,
   sanitizeGovernanceBootstrapEnvironment,
@@ -676,6 +678,72 @@ test('stripped environment + probe CA only in the system trust store: bundled-on
   }
 })
 
+// ── 事件迴圈被卡住後的 registry 讀取(2026-12-04,BL-220 合併前那一層第一次全程跑就紅)──────────────────────────
+// 鎖定安裝鏈:本行程從鏡像下載 npm → spawnSync 跑 npm ci(事件迴圈停住數十秒)→ 本行程讀鏡像 /-/npm/v1/keys。
+// 伺服器在那段時間關掉閒置連線,用戶端收不到通知;共用 keep-alive 池的請求拿到已死的 socket → ECONNRESET / socket hang up,
+// 鏡像公鑰讀不到。鏡像必須是另一支行程(同一支行程裡的伺服器也會被卡住、關不了連線,就重現不出來)。
+// 憑證沿用 CI「Cloud portability gates」那一步產生的探針憑證(本測試不執行 openssl);ca 由測試明確傳入,與系統庫信不信任無關。
+test('registry reads survive a blocked event loop (one connection per request; the pooled control arm must break)', async (t) => {
+  if (!SYSTEM_TRUST_PROBE_DIRECTORY) {
+    t.skip('儀器無法執行:要 CI 產生的探針憑證(GOVERNANCE_SYSTEM_TRUST_STORE_PROBE);本機不算通過')
+    return
+  }
+  const ca = readFileSync(join(SYSTEM_TRUST_PROBE_DIRECTORY, 'ca.pem'), 'utf8')
+  const workDir = realpathSync(mkdtempSync(join(tmpdir(), 'registry-keepalive-')))
+  // 2 秒:伺服器在回應標頭宣告 Keep-Alive: timeout=2,Node 的 agent 才會把連線留在池裡(太短它直接不留,重現不出來);卡 1.75 倍確定已過期。
+  const keepAliveTimeoutMs = 2000
+  const mirror = await spawnFakeNpmMirror({
+    tls: { keyPath: join(SYSTEM_TRUST_PROBE_DIRECTORY, 'leaf.key'), certPath: join(SYSTEM_TRUST_PROBE_DIRECTORY, 'leaf.pem') },
+    upstream: null,
+    keepAliveTimeoutMs,
+  }, { workDir })
+  // 沒有上游 → /-/npm/v1/keys 固定 404:只看連線,不碰網路。
+  const url = `${mirror.registry}-/npm/v1/keys`
+  const blockEventLoop = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, keepAliveTimeoutMs * 1.75)
+  const settle = (promise) => promise.then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }))
+  const keyReads = () => mirror.requests().filter((record) => record.path === '/-/npm/v1/keys').length
+  // 鏡像在回應結束(close)之後才追加那一行紀錄:用戶端拿到回應時它可能還沒寫進去(機器忙時實測少數到 1)。
+  // 等數到為止(上限 5 秒),不憑一次快照判定;到上限還不夠就照實數下去,讓斷言指名差多少。
+  const settledKeyReads = async (atLeast) => {
+    const deadline = Date.now() + 5_000
+    while (keyReads() < atLeast && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25))
+    return keyReads()
+  }
+  try {
+    // 量具對照組:共用 keep-alive 池(= Node 19 起全域 agent 的預設、修前的行為)。第二個請求必須壞;沒壞 = 這個場景重現不出問題,綠燈不算數。
+    const pool = new https.Agent({ keepAlive: true })
+    const pooledGet = () => new Promise((resolvePromise, rejectPromise) => {
+      const handle = https.request(url, { agent: pool, ca }, (response) => {
+        response.resume()
+        response.on('end', () => resolvePromise(response.statusCode))
+      })
+      handle.on('error', rejectPromise)
+      handle.end()
+    })
+    assert.equal(await pooledGet(), 404)
+    blockEventLoop()
+    const pooledAfterBlock = await settle(pooledGet())
+    pool.destroy()
+    assert.equal(pooledAfterBlock.ok, false, 'control arm: a pooled keep-alive socket must break after the event loop was blocked past the server idle timeout')
+    assert.match(String(pooledAfterBlock.error?.code || pooledAfterBlock.error?.message), /ECONNRESET|socket hang up|EPIPE/)
+
+    // 被測物:同一個順序,verifiedRegistryRequest 兩次都要讀到。
+    const read = () => verifiedRegistryRequest(url, { label: 'mirror keys', allowStatuses: [404], trustAnchors: () => [ca], environment: {} })
+    // 對照臂成功的那一次先落帳(壞掉的那次寫在已關的連線上,鏡像收不到)。
+    const before = await settledKeyReads(1)
+    assert.equal((await read()).status, 404)
+    blockEventLoop()
+    const afterBlock = await settle(read())
+    assert.equal(afterBlock.ok, true, `verifiedRegistryRequest must not reuse a stale socket after a blocked event loop: ${afterBlock.error?.message}`)
+    assert.equal(afterBlock.value.status, 404)
+    // 兩次都真的打到鏡像(沒被快取或短路)。
+    assert.equal(await settledKeyReads(before + 2) - before, 2)
+  } finally {
+    await mirror.stop()
+    rmSync(workDir, { recursive: true, force: true })
+  }
+})
+
 // ── 代理轉送(2026-11-26):判定表、npm 原始碼對照、呼叫端真的消費同一支判定 ──────────────────────────────
 // 雲端 setup:all 在 npm ci 之後死在 audit signatures → ENOTFOUND tuf-repo-cdn.sigstore.dev(代理變數被剝光)。
 // 規則只住 resolveGovernanceProxyForwarding:不帶帳密的 http(s) 代理只用來路由;其餘照舊剝除並印原因(不印值)。
@@ -791,6 +859,39 @@ test('npm reads the forwarded proxy only from the environment, including the TUF
   assert.equal(existsSync(join(npmRoot, 'node_modules/make-fetch-happen/node_modules/@npmcli/agent')), false, 'make-fetch-happen must use the hoisted @npmcli/agent')
 })
 
+test('npm_config_* is stripped case-insensitively, exactly as the bundled @npmcli/config reads it (BL-225)', async () => {
+  // 對照組直接用 npm 11.19.0 內建的 @npmcli/config 讀「環境變數那一層」:先證明混寫大小寫的名字 npm 真的會讀(威脅是真的),
+  // 再證明剝除之後 npm 一個設定都讀不到;也證明剝除沒有多吃 npm 不讀的名字。
+  // 載入用靜態路徑的 import():harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName),
+  // 而 npm 內建的 @npmcli/config 沒有被提升到根 node_modules,只能直接指到 npm 自己的 node_modules。
+  const npmConfigRoot = join(REPOSITORY_ROOT, 'node_modules/npm/node_modules/@npmcli/config')
+  assert.equal(JSON.parse(readFileSync(join(npmConfigRoot, 'package.json'), 'utf8')).version, '10.12.0', '@npmcli/config moved — re-read lib/index.js loadEnv before trusting this mirror')
+  const { default: NpmConfig } = await import('../node_modules/npm/node_modules/@npmcli/config/lib/index.js')
+  const { default: { definitions, shorthands, flatten } } = await import('../node_modules/npm/node_modules/@npmcli/config/lib/definitions/index.js')
+  const npmEnvironmentLayer = (env) => {
+    const config = new NpmConfig({ definitions, shorthands, flatten, npmPath: join(REPOSITORY_ROOT, 'node_modules/npm'), env, argv: [], cwd: REPOSITORY_ROOT, platform: process.platform, execPath: process.execPath })
+    config.loadEnv()
+    return { ...config.data.get('env').data }
+  }
+  const mixedCase = {
+    Npm_Config_Https_Proxy: 'http://mixed.internal:1',
+    npm_Config_proxy: 'http://bare.internal:1',
+    Npm_Config_Cafile: '/tmp/attacker-ca.pem',
+    NPM_CONFIG_REGISTRY: 'https://evil.example/',
+    npm_config_ignore_scripts: 'false',
+  }
+  const lookalikes = { MY_NPM_CONFIG_NOTE: 'kept', NPMCONFIG_X: 'kept', npm_configx: 'kept' }
+  const hostile = { PATH: '/usr/bin:/bin', HOME: '/home/runner', ...mixedCase, ...lookalikes }
+  // 威脅是真的:npm 自己把五個名字全讀成設定(含三個混寫大小寫的),長得像但不是 npm_config_ 前綴的一個都不讀
+  assert.deepEqual(Object.keys(npmEnvironmentLayer(hostile)).sort(), ['cafile', 'https-proxy', 'ignore-scripts', 'proxy', 'registry'])
+  assert.deepEqual(npmEnvironmentLayer({ PATH: '/usr/bin:/bin', ...lookalikes }), {})
+  // 剝除之後:npm 讀不到任何一個;只留下不是 npm 設定的名字
+  const sanitized = sanitizeGovernanceBootstrapEnvironment(hostile, { report: () => {} })
+  assert.deepEqual(npmEnvironmentLayer(sanitized), {}, 'npm still reads a config value from the sanitized environment')
+  assert.deepEqual(Object.keys(sanitized).sort(), ['HOME', 'MY_NPM_CONFIG_NOTE', 'NPMCONFIG_X', 'PATH', 'npm_configx'])
+  for (const name of Object.keys(mixedCase)) assert.equal(sanitized[name], undefined, `${name} survived the strip`)
+})
+
 test('every locked-chain environment builder consumes the shared proxy decision (sanitize, isolated npm env, upgrade reconstruction)', () => {
   const reported = []
   const hostile = {
@@ -851,8 +952,10 @@ test('every locked-chain environment builder consumes the shared proxy decision 
   }
   const runtimeSource = readFileSync(join(REPOSITORY_ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'), 'utf8')
   assert.match(runtimeSource, /const route = resolveGovernanceProxyRoute\(target\.href, environment\)/, 'the in-process download lost the shared route decision')
-  assert.match(runtimeSource, /await download\(artifact\.resolved, \{ environment: env \}\)/)
-  assert.equal([...runtimeSource.matchAll(/await downloadSecurityOverlay\(artifact\.securityOverlay\.(?:secondaryResolved|resolved), \{ environment: env \}\)/g)].length, 2)
+  // BL-217:下載網址經 replaceRegistryHost(官方或產品設定的鏡像),路由環境照舊是同一份 env(via.environment)。
+  assert.match(runtimeSource, /const via = \{ environment: env, /)
+  assert.match(runtimeSource, /await download\(replaceRegistryHost\(policy, artifact\.resolved\), via\)/)
+  assert.equal([...runtimeSource.matchAll(/await downloadSecurityOverlay\(replaceRegistryHost\(policy, artifact\.securityOverlay\.(?:secondaryResolved|resolved)\), via\)/g)].length, 2)
 })
 
 test('canonical downloads take the shared route: NO_PROXY hit goes direct, otherwise a CONNECT tunnel to the forwarded proxy with the same trust anchors', async () => {

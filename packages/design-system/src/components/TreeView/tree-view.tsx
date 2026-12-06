@@ -1,6 +1,8 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
+import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { radixTriggerOf, replaceRemovedOpener } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
@@ -14,14 +16,18 @@ import {
   type DragEndEvent,
   type DragOverEvent,
 } from '@dnd-kit/core'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, MoreVertical } from 'lucide-react'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { dragSourceClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
-import { type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { DRAG_ANNOUNCEMENT_DEFAULT_LABELS, type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+// 列的 ⋯ 搬移選單(tree-view.spec.md「點得到的替代路徑」):選單 = DropdownMenu(停用項帶 disabledReason),
+// 觸發鈕 = ItemInlineActionButton overlayTrigger + Tooltip(同 tree-view.stories.tsx「列上的動作」的 ⋯)
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 // 步驟結果的圖示與顏色和 FileItem 同一份(user 2026-10-06 第 4 點照 AI 建議採用,原話全文見待辦總帳 T4;tree-view.spec.md「步驟結果」)
 import { RESULT_STATUS_ICON } from '@/design-system/components/FileItem/file-item-status'
 import { STEP_STATUS_TEXT } from '@/design-system/components/Steps/step-status-text'
@@ -122,6 +128,40 @@ export interface TreeDragEndEvent {
 }
 
 /**
+ * 列的 ⋯ 選單裡的搬移項(拖曳的點得到的替代路徑;tree-view.spec.md「點得到的替代路徑」),與鍵盤重排四個鍵一一對應:
+ * `up` 同層上移(Cmd/Ctrl+Shift+↑)/ `down` 同層下移(↓)/ `inside` 移入上一個資料夾(→)/ `out` 移出到上一層(←)。
+ * `inside` 與 `TreeDropPosition` 的 `inside` 同義(成為子 node),`out` 與播報鍵 `movedOut` 同一個字。
+ * @public
+ */
+// code-quality-allow: dead-export — public prop type — consumer 寫 `moveActions` 陣列的元素型別(2026-12-04;tree-view.spec.md「點得到的替代路徑」)
+export type TreeMoveAction = 'up' | 'down' | 'inside' | 'out'
+/** 預設四項全放,順序同鍵盤重排表(tree-view.spec.md「鍵盤重排」) */
+const DEFAULT_MOVE_ACTIONS: readonly TreeMoveAction[] = ['up', 'down', 'inside', 'out']
+const NO_MOVE_ACTIONS: readonly TreeMoveAction[] = []
+const MOVE_ACTION_KEY: Record<TreeMoveAction, RovingReorderKey> = { up: 'ArrowUp', down: 'ArrowDown', inside: 'ArrowRight', out: 'ArrowLeft' }
+// 搬移項與 ⋯ 鈕的字:I18nProvider `tree-view.<鍵>` 可換(鍵要寫成字面值,目錄 lib/i18n/i18n-label-catalog.ts 由原始碼的 t() 機械讀出)。
+// 四項的字 = user 2026-12-04 定案乙那張選項表的字(tree-view.spec.md「點得到的替代路徑」);⋯ 的讀屏名同本元件範例「列上的動作」的「更多操作」
+// (= 全 DS 的 ⋯ 預設讀屏名:Calendar `toolbarMore`、DataTable `rowMoreActions`;英文同為 More actions)。
+function useMoveMenuText(): { items: Record<TreeMoveAction, string>; more: string } {
+  const { t } = useI18n()
+  return React.useMemo(() => ({
+    items: {
+      up: t('tree-view', 'moveUp', '上移'), // i18n-allow: DS 預設選單字
+      down: t('tree-view', 'moveDown', '下移'), // i18n-allow: DS 預設選單字
+      inside: t('tree-view', 'moveInside', '移入上一個資料夾'), // i18n-allow: DS 預設選單字
+      out: t('tree-view', 'moveOut', '移出到上一層'), // i18n-allow: DS 預設選單字
+    },
+    more: t('tree-view', 'moreActions', '更多操作'), // i18n-allow: DS 預設讀屏名 / Tooltip
+  }), [t])
+}
+
+/**
+ * 一次搬移此刻的結果(鍵盤重排與列選單共用同一支判斷 `planMove`):
+ * `blocked` = 這一步做不到,值是原因(鍵盤念它、選單項停用時當原因);`run` = 做得到,呼叫就搬(發 `onDragEnd` + 播報)。
+ */
+type TreeMovePlan = { blocked: string } | { run: () => void }
+
+/**
  * 鍵盤重排(`Cmd/Ctrl+Shift+方向鍵`,2026-07-14 v1)的 SR 播報文案 — zh-TW 預設,
  * per-key merge 覆寫;沒給的鍵看 I18nProvider `tree-view.<鍵>`(2026-12-01 起,BL-087)。詳 tree-view.spec.md「鍵盤重排」。
  * 名字(`label` / `targetLabel` / …)是那一列畫出來的字,沒有任何字時是空字串(不是 id;研究 158 D2「永不念 id」)。
@@ -133,8 +173,12 @@ export interface TreeReorderAnnouncements {
   moved?: (args: { label: string; targetLabel: string; position: 'before' | 'after'; index: number; count: number }) => string
   /** 移入 folder 完成。folder 原本收合(children 尚未 mount)時序數不可知 → `index` / `count` 為 undefined */
   movedInside?: (args: { label: string; folderLabel: string; index?: number; count?: number }) => string
-  /** 移出到上層完成。`level` = 移動後所在層(1-based,同 aria-level 語意) */
-  movedOut?: (args: { label: string; parentLabel: string; level: number }) => string
+  /**
+   * 移出到上層完成(接在原本那個 folder 之後)。`parentLabel` = 原本那個 folder、`level` = 移動後所在層(1-based,同 aria-level 語意);
+   * `newParentLabel` = 新的上層(最外層時是空字串,`topLevel` 為 true)、`index` / `count` = 移動後在新的上層裡的 1-based 序數 / 總數
+   *(後四個 2026-12-06 BL-250 加:預設句改念「到『新的上層』底下 / 到最上層,第 n 項,共 m 項」)
+   */
+  movedOut?: (args: { label: string; parentLabel: string; level: number; newParentLabel: string; topLevel: boolean; index: number; count: number }) => string
   /** 邊界 no-op:top(已在最上方)/ bottom(已在最下方)/ not-folder(無可移入的 folder)/ root(已在最外層) */
   blocked?: (args: { reason: 'top' | 'bottom' | 'not-folder' | 'root'; label: string; targetLabel?: string }) => string
   /** sr-only 操作說明(tree 容器 `aria-describedby` 指向;僅 `draggable` 時渲染) */
@@ -165,12 +209,13 @@ const INDENT_STEP: Record<SizeKey, number> = { sm: 24, md: 24, lg: 28 }
 const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
   moved: ({ label, targetLabel, position, index, count }) =>
     `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'},第 ${index} 項,共 ${count} 項`,
+  // 換了上層(移入 / 移出)念的句子 = 指標拖曳與 DataTable 樹狀搬移的同一句(lib/drag-announcements.ts movedToParent:
+  // 「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」),不另寫一份(2026-12-06 BL-250 乙,user「可以，TreeView 和
+  // drag-announcements 的 BL-250 照乙進 160」;修前念「已將『X』移入『Y』」/「已將『X』移出到『Y』之後,第 n 層」)
   movedInside: ({ label, folderLabel, index, count }) =>
-    index !== undefined && count !== undefined
-      ? `已將${label ? `『${label}』` : '項目'}移入${folderLabel ? `『${folderLabel}』` : '資料夾'},第 ${index} 項,共 ${count} 項`
-      : `已將${label ? `『${label}』` : '項目'}移入${folderLabel ? `『${folderLabel}』` : '資料夾'}`,
-  movedOut: ({ label, parentLabel, level }) =>
-    `已將${label ? `『${label}』` : '項目'}移出到${parentLabel ? `『${parentLabel}』` : '上一層'}之後,第 ${level} 層`,
+    DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent({ kind: DRAG_ANNOUNCEMENT_DEFAULT_LABELS.kindItem, name: label, parent: folderLabel || undefined, topLevel: false, position: index, count }),
+  movedOut: ({ label, newParentLabel, topLevel, index, count }) =>
+    DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent({ kind: DRAG_ANNOUNCEMENT_DEFAULT_LABELS.kindItem, name: label, parent: newParentLabel || undefined, topLevel, position: index, count }),
   blocked: ({ reason, targetLabel }) => {
     switch (reason) {
       case 'top': return '已在最上方'
@@ -252,6 +297,10 @@ interface TreeViewContextValue {
   /** 步驟導覽樹 = 單選 + `stepNavigation`(tree-view.spec.md「步驟導覽樹」):灰底代顯、列尾結果、aria-current="step" 只在這種樹 */
   stepTree: boolean
   draggable: boolean
+  /** 列的 ⋯ 選單裡此刻要放的搬移項(沒開 `draggable` 或沒有 `onDragEnd` = 空:DS 不補 ⋯、`TreeItemMoveItems` 不畫) */
+  moveActions: readonly TreeMoveAction[]
+  /** 這一列做這一項此刻的結果(與鍵盤重排同一支判斷);這一列不存在 / 停用 → null */
+  planMove: (action: TreeMoveAction, id: string) => TreeMovePlan | null
   expandedIds: Set<string>
   selectedIds: Set<string>
   /** 焦點最後停在哪一列(真 DOM 焦點,由容器 onFocus 同步) */
@@ -295,6 +344,8 @@ function useTreeView(): TreeViewContextValue {
 
 // TreeItem depth context(遞迴 depth tracking)
 const DepthContext = React.createContext(0)
+// 列的動作格包這一層:放在 ⋯ 選單裡的 TreeItemMoveItems 自己知道是哪一列(選單內容經 Portal 出去,React context 照樣傳得到)
+const TreeItemIdContext = React.createContext<string | null>(null)
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Node registry — 追蹤所有 node 的 parent/children 關係,用於鍵盤導覽
@@ -385,6 +436,15 @@ export interface TreeViewProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   /** Drag 結束時觸發,提供 sourceId、targetId、position。Consumer 負責 reorder。 */
   onDragEnd?: (event: TreeDragEndEvent) => void
   /**
+   * 列的 ⋯ 選單裡放哪幾個搬移項、什麼順序(拖曳的點得到的替代路徑,WCAG 2.2 2.5.7;tree-view.spec.md「點得到的替代路徑」)。
+   * 預設 `['up', 'down', 'inside', 'out']`(上移 / 下移 / 移入上一個資料夾 / 移出到上一層,與鍵盤重排四個鍵同一套判斷)。
+   * 只在 `draggable` 且有 `onDragEnd` 時有作用;只管選單,鍵盤重排與指標拖曳照舊。
+   * - 沒有自己動作(`inlineActions` / `inlineActionsSlot`)的列:DS 補一顆只放這些項的 ⋯。
+   * - 有自己 ⋯ 的列:在自己的選單裡放 `<TreeItemMoveItems />`(照這裡的項目與順序);要不要放由產品決定,DS 不檢查。
+   * - `[]` = 不放任何搬移項,DS 也不補 ⋯。
+   */
+  moveActions?: readonly TreeMoveAction[]
+  /**
    * 鍵盤重排(`Cmd/Ctrl+Shift+方向鍵`)的 SR 播報文案覆寫(per-key merge;zh-TW 預設)。
    * 僅在 `draggable` 時生效;含 `instructions`(sr-only 操作說明)。
    * @public
@@ -405,6 +465,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       stepNavigation = false,
       draggable = false,
       onDragEnd: onDragEndProp,
+      moveActions: moveActionsProp = DEFAULT_MOVE_ACTIONS,
       reorderAnnouncements: reorderAnnouncementsProp,
       expandedIds: controlledExpanded,
       onExpandedChange,
@@ -729,6 +790,16 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       if (targetIndex < 0) return {}
       return { position: (dt.position === 'before' ? targetIndex : targetIndex + 1) + 1, count: order.length + 1 }
     }, [expandedIds, openSiblingIds, parentIdOf])
+    // 換了上層時念新的上層(`DragOutcome.destination` 的 `{ parent }` 寫法 → 放下句「到『X』底下 / 到最上層」,與 DataTable 樹狀搬移、
+    // 鍵盤重排的移入 / 移出同一句;2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」;
+    // 2026-12-03 BL-184 起原本給字串、念「到『X』」)。新的父項 = inside 的那個資料夾 / before・after 那一項的父項;
+    // 跟原本的父項相同(同一層裡重排)→ 不給;變成最外層 → `parent: null`(念「到最上層」)
+    const treeDropDestination = React.useCallback((sourceId: string, dt: { id: string; position: TreeDropPosition }): DragOutcome['destination'] => {
+      const nextParent = dt.position === 'inside' ? dt.id : parentIdOf(dt.id)
+      if (nextParent === parentIdOf(sourceId)) return undefined
+      if (nextParent === null) return { parent: null }
+      return { parent: { name: dragItemInfo(nextParent).name } }
+    }, [parentIdOf, dragItemInfo])
     // 指標拖曳的播報走 polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
     const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', describe: (item) => dragItemInfo(String(item.id)) })
 
@@ -739,7 +810,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const dt = dropTargetRef.current
       // descendant guard 同 handleDragOver(dt 已由 dragOver guard 保證為 null,此為 belt-and-braces)
       if (over && !isInSubtree(String(over.id), String(active.id)) && dt) {
-        dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, ...treeDropPlacement(String(active.id), dt) }
+        dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, destination: treeDropDestination(String(active.id), dt), ...treeDropPlacement(String(active.id), dt) }
         onDragEndProp?.({
           sourceId: String(active.id),
           targetId: String(over.id),
@@ -748,7 +819,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
       setDraggingId(null)
       setDropTarget(null)
-    }, [onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement])
+    }, [onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination])
 
     const handleDragCancel = React.useCallback(() => {
       if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
@@ -883,15 +954,19 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       [getNodeInfo]
     )
 
+    // 一次搬移的判斷與執行 —— 鍵盤重排(下面 handleKeyboardReorder)與列的 ⋯ 選單(TreeItemMoveItems,經 context 的 planMove)
+    // 共用這一支,兩條路的語意、邊界、停用原因、播報完全同一份(tree-view.spec.md「點得到的替代路徑」)。
+    // 先判斷不動資料:做不到 → `{ blocked: 原因 }`(鍵盤念它、選單項停用時當原因);做得到 → `{ run }`,呼叫才發 onDragEnd + 播報。
+    // `source` 只決定搬完焦點去哪:鍵盤 = 被移動的那一列;選單 = 不搬(選單關閉時 DropdownMenu 把焦點還給這一列的 ⋯)。
     // code-quality-allow: long-function — 四鍵語意(同層上下 / 移入 / 移出)+ 邊界播報結構緊密,
     // 拆 sub-fn 會跨 fn 傳 siblings / announce state 反而複雜(同 handleKeyDownCapture 先例)
-    const handleKeyboardReorder = React.useCallback(
-      (key: RovingReorderKey, sourceId: string) => {
+    const planReorder = React.useCallback(
+      (key: RovingReorderKey, sourceId: string, source: 'keyboard' | 'menu'): TreeMovePlan | null => {
         const tree = treeRef.current
-        if (!tree) return
+        if (!tree) return null
         const sourceEl = tree.querySelector<HTMLElement>(`[data-tree-id="${cssEscape(sourceId)}"]`)
-        // disabled node 不可移(鍵盤導覽本就跳過 disabled,此為防禦 guard)
-        if (!sourceEl || !isRowEnabled(rowOf(sourceEl) ?? sourceEl)) return
+        // disabled node 不可移(鍵盤導覽本就跳過 disabled、停用列也不畫 ⋯,此為防禦 guard)
+        if (!sourceEl || !isRowEnabled(rowOf(sourceEl) ?? sourceEl)) return null
 
         const label = getNodeLabelText(sourceId)
         // 同層 siblings(DOM 序)。focused node 可見 ⇒ 其 parent 已展開 ⇒ 全 siblings 已 mount。
@@ -901,24 +976,23 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         ).filter(isInOpenBranch)
         const siblings = visibleItems.filter((el) => (el.dataset.treeParentId || null) === parentId)
         const sourceIndex = siblings.findIndex((el) => el.dataset.treeId === sourceId)
-        if (sourceIndex < 0) return
+        if (sourceIndex < 0) return null
         const isEnabled = (el: HTMLElement) => isRowEnabled(rowOf(el) ?? el)
 
         // 發出與 pointer 路徑同型的 TreeDragEndEvent,並排定 re-render 後 scrollIntoView
         // (既有 effect 只在 isFocused 變化時跑;同 id 移動不 re-fire,故此處補)。
-        const commit = (targetId: string, position: TreeDropPosition): boolean => {
-          // 結構安全 assert:四鍵語意(sibling 間 / 進 prev sibling / 出 parent)結構上
-          // 不可能移進自己子樹;防禦性仍擋(與 pointer descendant guard 共用 isInSubtree SSOT)。
-          if (targetId === sourceId || isInSubtree(targetId, sourceId)) return false
+        // 結構安全 assert:四鍵語意(sibling 間 / 進 prev sibling / 出 parent)結構上
+        // 不可能移進自己子樹;防禦性仍擋(與 pointer descendant guard 共用 isInSubtree SSOT)—— 擋下 = null(不搬、不念、選單不放這一項)。
+        const structurallyValid = (targetId: string) => targetId !== sourceId && !isInSubtree(targetId, sourceId)
+        const commit = (targetId: string, position: TreeDropPosition) => {
           onDragEndProp?.({ sourceId, targetId, position })
           requestAnimationFrame(() => {
             const movedRow = treeRef.current?.querySelector<HTMLElement>(rowSelector(sourceId))
             movedRow?.scrollIntoView({ block: 'nearest' })
             // 2026-09-25(總帳 B9 改真焦點後):React 搬動 / 重掛那一列時,瀏覽器會把焦點丟到 body ——
             // 鍵盤使用者按完一下就失去位置。焦點還給被移動的那一列(虛擬焦點時代靠 aria-activedescendant 自動跟上)。
-            if (movedRow && document.activeElement !== movedRow) movedRow.focus({ preventScroll: true })
+            if (source === 'keyboard' && movedRow && document.activeElement !== movedRow) movedRow.focus({ preventScroll: true })
           })
-          return true
         }
 
         // 同層移動後的 1-based 新序數(播報用):移除 source 再插入的模擬;同層總數不變。
@@ -937,10 +1011,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
             const dir = key === 'ArrowUp' ? -1 : 1
             const boundary = dir < 0 ? ('top' as const) : ('bottom' as const)
             const adjacent = siblings[sourceIndex + dir]
-            if (!adjacent) {
-              setReorderAnnouncement(announcements.blocked({ reason: boundary, label }))
-              return
-            }
+            if (!adjacent) return { blocked: announcements.blocked({ reason: boundary, label }) }
             let target: HTMLElement | undefined
             let position: 'before' | 'after' = dir < 0 ? 'before' : 'after'
             if (isEnabled(adjacent)) {
@@ -951,23 +1022,23 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
               }
               position = dir < 0 ? 'after' : 'before' // 錨到最近 enabled sibling 的另一側 = 相鄰插槽
             }
-            if (!target) {
-              setReorderAnnouncement(announcements.blocked({ reason: boundary, label }))
-              return
-            }
+            if (!target) return { blocked: announcements.blocked({ reason: boundary, label }) }
             const targetId = target.dataset.treeId!
-            if (commit(targetId, position)) {
-              setReorderAnnouncement(
-                announcements.moved({
-                  label,
-                  targetLabel: getNodeLabelText(targetId),
-                  position,
-                  index: movedIndex(targetId, position),
-                  count: siblings.length,
-                })
-              )
+            if (!structurallyValid(targetId)) return null
+            return {
+              run: () => {
+                commit(targetId, position)
+                setReorderAnnouncement(
+                  announcements.moved({
+                    label,
+                    targetLabel: getNodeLabelText(targetId),
+                    position,
+                    index: movedIndex(targetId, position),
+                    count: siblings.length,
+                  })
+                )
+              },
             }
-            return
           }
           case 'ArrowRight': {
             // 移入:成為最近 enabled 上一 sibling 的子項(沿用 pointer「inside 限 folder」規則)
@@ -975,55 +1046,82 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
             for (let i = sourceIndex - 1; i >= 0; i--) {
               if (isEnabled(siblings[i])) { target = siblings[i]; break }
             }
-            if (!target) {
-              setReorderAnnouncement(announcements.blocked({ reason: 'not-folder', label }))
-              return
-            }
+            if (!target) return { blocked: announcements.blocked({ reason: 'not-folder', label }) }
             const targetId = target.dataset.treeId!
             if (target.dataset.treeHasChildren !== 'true') {
-              setReorderAnnouncement(
-                announcements.blocked({ reason: 'not-folder', label, targetLabel: getNodeLabelText(targetId) })
-              )
-              return
+              return { blocked: announcements.blocked({ reason: 'not-folder', label, targetLabel: getNodeLabelText(targetId) }) }
             }
-            const wasExpanded = expandedIds.has(targetId)
-            if (commit(targetId, 'inside')) {
-              // 移入 collapsed folder:允許 + 自動展開(pointer 500ms hover auto-expand 的鍵盤對應物)
-              if (!wasExpanded) toggleExpand(targetId)
-              // 序數:consumer 對 inside 的慣例語意 = append 到 children 尾端;
-              // folder 原收合 → children 未 mount 無從計數 → 播報省略序數(誠實不猜)。
-              const childCount = wasExpanded
-                ? visibleItems.filter((el) => el.dataset.treeParentId === targetId).length
-                : undefined
-              setReorderAnnouncement(
-                announcements.movedInside({
-                  label,
-                  folderLabel: getNodeLabelText(targetId),
-                  index: childCount !== undefined ? childCount + 1 : undefined,
-                  count: childCount !== undefined ? childCount + 1 : undefined,
-                })
-              )
+            if (!structurallyValid(targetId)) return null
+            return {
+              run: () => {
+                const wasExpanded = expandedIds.has(targetId)
+                commit(targetId, 'inside')
+                // 移入 collapsed folder:允許 + 自動展開(pointer 500ms hover auto-expand 的鍵盤對應物)
+                if (!wasExpanded) toggleExpand(targetId)
+                // 序數:consumer 對 inside 的慣例語意 = append 到 children 尾端;
+                // folder 原收合 → children 未 mount 無從計數 → 播報省略序數(誠實不猜)。
+                const childCount = wasExpanded
+                  ? visibleItems.filter((el) => el.dataset.treeParentId === targetId).length
+                  : undefined
+                setReorderAnnouncement(
+                  announcements.movedInside({
+                    label,
+                    folderLabel: getNodeLabelText(targetId),
+                    index: childCount !== undefined ? childCount + 1 : undefined,
+                    count: childCount !== undefined ? childCount + 1 : undefined,
+                  })
+                )
+              },
             }
-            return
           }
           case 'ArrowLeft': {
             // 移出:成為 parent 的下一個 sibling(outdent)
-            if (!parentId) {
-              setReorderAnnouncement(announcements.blocked({ reason: 'root', label }))
-              return
+            if (!parentId) return { blocked: announcements.blocked({ reason: 'root', label }) }
+            if (!structurallyValid(parentId)) return null
+            return {
+              run: () => {
+                const parentRow = tree.querySelector<HTMLElement>(rowSelector(parentId))
+                const level = Number(parentRow?.getAttribute('aria-level') ?? '1')
+                // 新的上層 = 原本那個 folder 的上層;搬完接在那個 folder 之後 → 序數 = folder 的序數 + 1、總數多 1(搬之前量,BL-250)
+                const newParentId = visibleItems.find((el) => el.dataset.treeId === parentId)?.dataset.treeParentId || null
+                const parentSiblings = visibleItems.filter((el) => (el.dataset.treeParentId || null) === newParentId)
+                const parentIndex = parentSiblings.findIndex((el) => el.dataset.treeId === parentId)
+                commit(parentId, 'after')
+                setReorderAnnouncement(
+                  announcements.movedOut({
+                    label,
+                    parentLabel: getNodeLabelText(parentId),
+                    level,
+                    newParentLabel: newParentId ? getNodeLabelText(newParentId) : '',
+                    topLevel: newParentId === null,
+                    index: parentIndex + 2,
+                    count: parentSiblings.length + 1,
+                  })
+                )
+              },
             }
-            const parentRow = tree.querySelector<HTMLElement>(rowSelector(parentId))
-            const level = Number(parentRow?.getAttribute('aria-level') ?? '1')
-            if (commit(parentId, 'after')) {
-              setReorderAnnouncement(
-                announcements.movedOut({ label, parentLabel: getNodeLabelText(parentId), level })
-              )
-            }
-            return
           }
         }
       },
       [expandedIds, toggleExpand, onDragEndProp, getNodeLabelText, isInSubtree, announcements]
+    )
+
+    // 鍵盤重排(Cmd/Ctrl+Shift+方向鍵):判斷 → 做不到就念原因,做得到就搬
+    const handleKeyboardReorder = React.useCallback(
+      (key: RovingReorderKey, sourceId: string) => {
+        const plan = planReorder(key, sourceId, 'keyboard')
+        if (!plan) return
+        if ('blocked' in plan) setReorderAnnouncement(plan.blocked)
+        else plan.run()
+      },
+      [planReorder]
+    )
+
+    // 列的 ⋯ 選單:只在開了 draggable、有 onDragEnd 時放搬移項(沒有寫回回呼的選單項做了也沒有結果)
+    const moveActions = draggable && onDragEndProp ? moveActionsProp : NO_MOVE_ACTIONS
+    const planMove = React.useCallback(
+      (action: TreeMoveAction, id: string) => planReorder(MOVE_ACTION_KEY[action], id, 'menu'),
+      [planReorder]
     )
 
     // ── Context value ──
@@ -1035,6 +1133,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         expandOnSelect,
         stepTree,
         draggable,
+        moveActions,
+        planMove,
         draggingId,
         dropTarget,
         expandedIds,
@@ -1061,6 +1161,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         expandOnSelect,
         stepTree,
         draggable,
+        moveActions,
+        planMove,
         draggingId,
         dropTarget,
         expandedIds,
@@ -1266,7 +1368,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
           {draggable && (
             // 拖曳影像 `999`(= dnd-kit 預設,寫明):全 DS 層級表的「拖曳影像」列。`<DragOverlay>` 就地渲染、不是 portal ——
             // 樹的祖先都不形成疊放脈絡時才跟整頁比、在 Tooltip 與 Toast 之上;樹放在 Dialog / Sheet / FileViewer / Popover / AI agent 浮層裡時
-            // 被那一層封頂,Toast 與 Tooltip 畫在它上面 —— 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 9 列。
+            // 被那一層封頂,Toast 與 Tooltip 畫在它上面 —— 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 10 列。
             <DragOverlay dropAnimation={null} zIndex={999}>
               {draggingId ? (() => {
                 const info = getNodeInfo(draggingId)
@@ -1431,6 +1533,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       expandOnSelect,
       stepTree,
       draggable,
+      moveActions,
       expandedIds,
       selectedIds,
       focusedId,
@@ -1511,7 +1614,11 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     const labelId = React.useId()
     // 沿用舊的真值判斷(slot 傳 false / '' 視同沒傳,改走 inlineActions)
     const hasSlot = Boolean(inlineActionsSlot)
-    const hasActionCell = !disabled && (hasSlot || (inlineActions?.length ?? 0) > 0)
+    const hasOwnActions = hasSlot || (inlineActions?.length ?? 0) > 0
+    // 拖曳的點得到的替代路徑(tree-view.spec.md「點得到的替代路徑」):沒有自己動作的列,DS 補一顆只放搬移項的 ⋯
+    // (同 DataTable 沒傳 rowActions 時自動補 ⋯);有自己動作的列由產品在自己的 ⋯ 裡放 TreeItemMoveItems
+    const autoMoveMenu = !hasOwnActions && moveActions.length > 0
+    const hasActionCell = !disabled && (hasOwnActions || autoMoveMenu)
     const visualCheckbox = checkbox && React.isValidElement<Record<string, unknown>>(checkbox)
       ? React.cloneElement(checkbox, { 'aria-hidden': true, tabIndex: -1 })
       : checkbox
@@ -1635,9 +1742,12 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 不包 useCallback:每次 render 都要讀最新的選取 / 展開 / 子步驟結構(activate 讀的是同一輪的值),
     // 它只掛在這一列的一個 DOM 節點上(同 TreeView 的 handleKeyDownCapture)。
     const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+      // 展開箭頭自己開合(handleChevronClick),列略過它 —— 2026-12-04 前箭頭與列都擋冒泡,擋了頁面上別的非 modal 浮層「點外面關閉」會失效(BL-214)
+      if (pressLandedOnInner(e, '[data-tree-chevron]')) return
       onClick?.(e)
-      if (e.defaultPrevented || disabled) return
-      e.stopPropagation()
+      // 列上 ⋯ 打開的選單畫在 body(portal),它的點擊照元件樹冒到這一列 —— 不是點這一列:不選、不搬焦點
+      //(不擋的話選單關閉時焦點被搶到列上,Radix 還不了觸發鈕;判準全 DS 共用 lib/pointer-press.ts `pressLandedInDom`)
+      if (e.defaultPrevented || disabled || !pressLandedInDom(e)) return
       // 焦點:點在列上 → 列拿到焦點(roving tabindex 的停靠點跟著搬);
       // 點在列上的按鈕(或對它按 Enter 合成的 click)→ 焦點留在那顆按鈕上,不搶(總帳 B9)。
       const fromActionCell = (e.target as HTMLElement).closest('[data-tree-actions]')
@@ -1661,8 +1771,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     }
 
     const handleChevronClick = React.useCallback(
-      (e: React.MouseEvent) => {
-        e.stopPropagation()
+      () => {
         if (disabled) return
         // 箭頭每點一下就開合一次(spec「Chevron 的特殊性」);也讓緊接著點文字不被當成同一列的連點
         noteChevronClick()
@@ -1686,7 +1795,9 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
               if (typeof consumerHandler === 'function') {
                 ;(consumerHandler as (event: React.SyntheticEvent<HTMLElement>) => void)(event)
               }
-              if (!event.defaultPrevented) {
+              // 列上 ⋯ 打開的選單(portal)裡按下也照元件樹冒到這一列:不是按在列上,不起拖曳
+              //(實測:按住選單項往下移,讀屏念「移到『Docs』的位置」—— 拖的是整列;同上 handleRowClick)
+              if (!event.defaultPrevented && pressLandedInDom(event)) {
                 ;(internalHandler as (event: React.SyntheticEvent<HTMLElement>) => void)(event)
               }
             },
@@ -1713,6 +1824,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
             tabIndex={-1}
             aria-label={isExpanded ? t('tree-view', 'collapse', '收合') : t('tree-view', 'expand', '展開')} // i18n-allow: DS 預設(I18nProvider tree-view 可換)
             aria-expanded={isExpanded}
+            data-tree-chevron=""
             onClick={handleChevronClick}
             // 展開 / 收合的旋轉是狀態切換的動畫,不是滑過回饋 → 保留(motion.spec.md「hover 回饋不做過渡」只管滑過;
             // 滑過底色與圖示色由 ItemInlineActionButton 瞬間切換)。時長與曲線跟子項的高度動畫同一份(disclosureIndicatorMotion,
@@ -1904,7 +2016,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                 actionsReveal=false 常駐顯示的視覺暗示,必須 render 層 guard。 */}
             {/* 動作格的 hover-reveal 另加 `group-focus-visible/tree-item`:ItemSuffix 內建的
                 group-has-[:focus-visible] 只看**子孫**,列自己拿到鍵盤焦點時抓不到(總帳 B9:
-                滑過才出現的按鈕,焦點在這一列裡時必須看得到)。 */}
+                滑過才出現的按鈕,焦點在這一列裡時必須看得到)。掛的是 `hover-reveal-expanded`(出現 = 回到內容寬 + 不透明;
+                收起時寬 0、不佔位,BL-221),只掛 opacity-100 會是一顆寬 0 的透明鈕。 */}
             {hasActionCell && (
               <ItemSuffix
                 ref={actionsRef}
@@ -1914,13 +2027,17 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                 rowPaddingEnd={stepTree ? undefined : 'var(--tree-view-px)'}
                 hoverReveal={actionsReveal === 'hover'}
                 hoverGroup="tree-item"
-                className={actionsReveal === 'hover' ? 'group-focus-visible/tree-item:opacity-100' : undefined}
+                className={actionsReveal === 'hover' ? 'group-focus-visible/tree-item:hover-reveal-expanded' : undefined}
               >
-                {hasSlot
-                  ? inlineActionsSlot
-                  : inlineActions!.map((action, i) => (
-                      <ItemInlineAction key={action.label + i} action={action} />
-                    ))}
+                <TreeItemIdContext.Provider value={id}>
+                  {hasSlot
+                    ? inlineActionsSlot
+                    : autoMoveMenu
+                      ? <TreeAutoMoveMenu />
+                      : inlineActions!.map((action, i) => (
+                          <ItemInlineAction key={action.label + i} action={action} />
+                        ))}
+                </TreeItemIdContext.Provider>
               </ItemSuffix>
             )}
           </div>
@@ -1959,6 +2076,100 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
   }
 )
 TreeItem.displayName = 'TreeItem'
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 列的 ⋯ 搬移選單 —— 拖曳的點得到的替代路徑(WCAG 2.2 2.5.7;tree-view.spec.md「點得到的替代路徑」,2026-12-04 user 定案乙)
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * 列的搬移項 ——「上移 / 下移 / 移入上一個資料夾 / 移出到上一層」,與鍵盤重排四個鍵同一支判斷(TreeView `planReorder`):
+ * 做不到的項停用、帶原因(原因的字 = 鍵盤按同一個鍵時念的那一句),選了就發 `onDragEnd` 並播報(同鍵盤)。
+ *
+ * 放進列自己的 ⋯ `DropdownMenuContent`(`inlineActionsSlot`);自己知道是哪一列,不用傳參數。放哪幾項、什麼順序照 TreeView `moveActions`。
+ * 沒有自己動作的列不用放 —— DS 補一顆只放這幾項的 ⋯。要不要放由產品決定,DS 不檢查。
+ * 沒開 `draggable`、沒有 `onDragEnd`、`moveActions={[]}`,或不在 TreeItem 的動作格裡 → 什麼都不畫。
+ *
+ * ```tsx
+ * <TreeItem id={doc.id} label={doc.title} inlineActionsSlot={
+ *   <DropdownMenu>
+ *     <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger /></DropdownMenuTrigger>
+ *     <DropdownMenuContent align="end">
+ *       <DropdownMenuItem onSelect={() => copyLink(doc)}>複製連結</DropdownMenuItem>
+ *       <TreeItemMoveItems />
+ *     </DropdownMenuContent>
+ *   </DropdownMenu>
+ * } />
+ * ```
+ */
+function TreeItemMoveItems() {
+  const ctx = React.useContext(TreeViewContext)
+  const id = React.useContext(TreeItemIdContext)
+  const text = useMoveMenuText()
+  if (!ctx || id == null || ctx.moveActions.length === 0) return null
+  // 選單內容只在打開時掛上(Radix Menu Content),這時才判斷每一項(讀的是此刻畫出來的樹)
+  return (
+    <>
+      {ctx.moveActions.map((action) => {
+        const plan = ctx.planMove(action, id)
+        if (!plan) return null
+        const reason = 'blocked' in plan ? plan.blocked : undefined
+        return (
+          <DropdownMenuItem
+            key={action}
+            data-tree-move-item={action}
+            disabled={reason !== undefined}
+            disabledReason={reason}
+            // 選定那一刻再判斷一次才搬(選單開著時樹被別的方式改過,照當下的樹)
+            onSelect={(event) => {
+              const now = ctx.planMove(action, id)
+              if (!now || !('run' in now)) return
+              // 搬完焦點回到這一列的 ⋯(Radix 關選單照常還給觸發鈕)。移入 / 移出換了上層,這一列連同 ⋯ 重掛、原本那顆不在了 →
+              // 改還給搬過去之後那一列的 ⋯(沒有 ⋯ 就那一列);登記在關選單會問的那一處(lib/overlay-focus-return.ts replaceRemovedOpener)。
+              // Atlassian:「focus should move to the original trigger element whenever possible」
+              // (https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/ ;tree-view.spec.md「點得到的替代路徑」)
+              const menu = event.currentTarget instanceof Element ? event.currentTarget.closest('[role="menu"]') : null
+              const opener = radixTriggerOf(menu)
+              const tree = opener?.closest('[role="treegrid"]')
+              if (opener && menu && tree) {
+                replaceRemovedOpener([opener, menu], () => {
+                  const row = tree.querySelector<HTMLElement>(rowSelector(id))
+                  return row?.querySelector<HTMLElement>(':scope > [data-tree-actions] [aria-haspopup="menu"]') ?? row ?? null
+                }, 'builtin')
+              }
+              now.run()
+            }}
+          >
+            {text.items[action]}
+          </DropdownMenuItem>
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * DS 補的列 ⋯(開了 `draggable`、有 `onDragEnd`、`moveActions` 不是空的,而這一列沒有自己的 `inlineActions` / `inlineActionsSlot`)。
+ * 觸發鈕與選單的組法同本元件範例「列上的動作」的 ⋯:ItemInlineActionButton overlayTrigger + Tooltip,TooltipTrigger 放最內側
+ * (放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,「選單開著維持底色」不出;lib/toggle-under-tooltip.tsx 檔頭)。
+ */
+function TreeAutoMoveMenu() {
+  const text = useMoveMenuText()
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <ItemInlineActionButton icon={MoreVertical} aria-label={text.more} overlayTrigger data-tree-move-menu="" />
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
+        <TooltipContent>{text.more}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end">
+        <TreeItemMoveItems />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 // Parent ID context for keyboard navigation (← to parent)
 const ParentIdContext = React.createContext<string | null>(null)
@@ -2038,4 +2249,4 @@ export const treeViewMeta = {
   defaultSize: 'md',
 } as const
 
-export { TreeView, TreeItem, treeItemVariants }
+export { TreeView, TreeItem, TreeItemMoveItems, treeItemVariants }

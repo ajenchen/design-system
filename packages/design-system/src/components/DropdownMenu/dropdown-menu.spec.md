@@ -27,6 +27,8 @@ SelectMenu 是**選值**(選完後值留在 field 裡),DropdownMenu 是**執行*
 
 心智模型:SelectMenu 的選單是 **field 的延伸**(使用者在「編輯欄位裡的值」,trigger 持續顯示當前值);DropdownMenu 的選單是**動作清單**(執行一次性動作後選單消失,畫面不留痕)。CheckboxItem / RadioItem 雖涉「選擇」,屬即時生效設定非選值(見「Item 類型」)。
 
+**按鈕彈出的清單用 DropdownMenu、SelectMenu 還是面板**(含「＋ 新增…」「管理…」只能是最後的選單項、選單裡不放 `Button` / 輸入框、群組標題何時加):判準只住 `../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」,本檔不重述。
+
 ---
 
 ## 何時用
@@ -107,6 +109,8 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 | **Separator** | 視覺分隔，劃分邏輯群組 | 不可互動 |
 
 CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。
+
+**勾選框染色(`checkboxColor`,2026-12-05)**:勾選外觀的 CheckboxItem 收 `checkboxColor`(12 色相之一),型別與畫法取自 MenuItem 的同名欄位(`dropdown-menu.tsx` 以 `Pick<MenuItemProps, 'checkboxColor'>` 取得,與 CommandItem、SelectMenu 選項同一個欄位;`../Menu/menu-item.spec.md`「選中指示器」),原樣交給勾選框的類別色。**只給「勾選框同時是顏色圖例」用**:行事曆來源收進工具列「⋯」後,子選單裡放與工具列上同一份選項,每一列的勾選框照樣是來源色(`../Calendar/calendar-parts.spec.md`「工具列」窄寬那條「子選單裡放同一份選項」);一般多選不染色(`../Checkbox/checkbox.spec.md`「類別色」)。開關外觀(`indicator="switch"`)沒有勾選框可染,型別不收。範例「勾選框當顏色圖例:行事曆來源收進更多操作」。
 
 ---
 
@@ -220,7 +224,7 @@ DropdownMenu 是掃描模式——使用者快速瀏覽選項，所有尺寸使�
 
 ## StateBehavior(DropdownMenu 層級特有)
 
-Item-level default / hover / focused / selected / disabled **色彩**由 MenuItem primitive SSOT 擁有(`patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」),在本元件 `ColorMatrix` story 承載並直接引用 MenuItem token。**selected × highlighted 疊加**:owner = `item-anatomy.spec.md`「選中 × 互動疊加」格(2026-08-11 全家族統一)——**滑鼠 hover 釘住 `bg-neutral-selected` 不變;鍵盤模態的反白(highlighted)畫框 `focus-ring-inset`,框疊在選中底色上**(2026-09-07 user 在 A5 選了畫框;原深一階底色已退役;2026-09-09 起框由 `radixCursorClass` 統一畫在所有反白列上、不分選中與否,`not-hover:` 分流一併移除);**僅 RadioItem checked 走此 selected-bg 規則**(checked 底色套外層 Radix RadioItem)。CheckboxItem checked **不套 row bg**——checked 由內層 checkbox 控件(開關外觀 = 列尾開關)表達,反白時同一般列(指標模態底色、鍵盤模態框)。DropdownMenu 的 `StateBehavior` story 展示**浮層層級特有的動態行為**:open / close 動畫(Radix `data-state` 驅動)、Submenu 展開 / 收起、CheckboxItem toggle(多選不 close)——這些是 item primitive 沒有的維度。
+Item-level default / hover / focused / selected / disabled **色彩**由 MenuItem primitive SSOT 擁有(`patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」),在本元件 `ColorMatrix` story 承載並直接引用 MenuItem token。**selected × highlighted 疊加**:owner = `item-anatomy.spec.md`「選中 × 互動疊加」格(2026-08-11 全家族統一)——**滑鼠 hover 釘住 `bg-neutral-selected` 不變;鍵盤模態的反白(highlighted)畫框 `focus-ring-inset`,框疊在選中底色上**(2026-09-07 user 在 A5 選了畫框;2026-09-09 起框由 `radixCursorClass` 統一畫在所有反白列上、不分選中與否);**僅 RadioItem checked 走此 selected-bg 規則**(checked 底色套外層 Radix RadioItem)。CheckboxItem checked **不套 row bg**——checked 由內層 checkbox 控件(開關外觀 = 列尾開關)表達,反白時同一般列(指標模態底色、鍵盤模態框)。DropdownMenu 的 `StateBehavior` story 展示**浮層層級特有的動態行為**:open / close 動畫(Radix `data-state` 驅動)、Submenu 展開 / 收起、CheckboxItem toggle(多選不 close)——這些是 item primitive 沒有的維度。
 
 ---
 
@@ -258,7 +262,7 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 - Tab / Shift+Tab — 選單開著:收起全部層,焦點從觸發鈕往下 / 往上走一站(2026-09-25 起,見「鍵盤操作」)
 - Esc — 只關焦點所在的那一層(子選單 → 回上一層那一項;主選單 → 回觸發鈕)
 
-**Focus**:預設非 modal —— 焦點不鎖在選單裡(`Tab` 會離開,見上)。開啟時焦點進選單;關閉時 `Esc` / 選了項目 → 回觸發鈕,點外面 → 留在點的地方,`Tab` → 下一站(本元件 `onCloseAutoFocus` 在 Tab 離開時擋掉還觸發鈕)。反白(Radix `data-highlighted`)是**唯一的游標**,依**反白來歷**分流(owner = `ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二,user 2026-09-09「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」(登記簿 D11)):**滑鼠移過搬走反白** = hover → `bg-neutral-hover`、無框;**鍵盤搬走反白** = 游標 → 畫框 `focus-ring-inset`(內描邊,列撐滿選單寬)、不上底色,而且滑鼠停留列的 hover 底色一起消失(四種項目上都沒有 `hover:` 樣式;滑鼠停著不算搶,2026-09-09 下午 user 三問、Radix Menu 原始碼證實 `onPointerMove → item.focus()` 就是搶 —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx)。來歷由 `hooks/use-input-modality.ts` 的 `useCursorMover` + 各項目 `onPointerMoveCapture → markPointerGrab` 判(本元件刻意用 `data-highlighted` + 模態而非瀏覽器 `:focus-visible`,因 Radix 對 hover 做程式化 focus、各瀏覽器 `:focus-visible` 行為不一 — 見 dropdown-menu.tsx docblock「Hover / highlight canonical」)。2026-09-09 之前鍵盤導覽到的未選中項只有底色不畫框 —— AI 推導自 Radix 慣例,已撤回。**Trigger focus 指示**:Trigger 走全域 `:focus-visible` 外描邊(`styles/base.css`,幾何 SSOT = focus-canonical「框怎麼畫」);asChild 場景由子元件(通常 Button)同樣走全域外描邊。
+**Focus**:預設非 modal —— 焦點不鎖在選單裡(`Tab` 會離開,見上)。開啟時焦點進選單;關閉時 `Esc` / 選了項目 → 回觸發鈕,點外面 → 留在點的地方,`Tab` → 下一站(本元件 `onCloseAutoFocus` 在 Tab 離開時擋掉還觸發鈕)。反白(Radix `data-highlighted`)是**唯一的游標**,依**反白來歷**分流:滑鼠搬的 = 底色、鍵盤搬的 = 框(兩種長相、滑鼠停留列的底色與疊加規則 owner = `ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二,本段不重述;user 2026-09-09「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」(登記簿 D11))。本元件的接法:四種項目上都沒有 `hover:` 樣式,`radixCursorClass` 依來歷給反白列 `bg-neutral-hover` 或 `focus-ring-inset`(內描邊,列撐滿選單寬)(Radix Menu 原始碼 `onPointerMove → item.focus()` 就是搶反白 —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx)。來歷由 `hooks/use-input-modality.ts` 的 `useCursorMover` + 各項目 `onPointerMoveCapture → markPointerGrab` 判(本元件刻意用 `data-highlighted` + 模態而非瀏覽器 `:focus-visible`,因 Radix 對 hover 做程式化 focus、各瀏覽器 `:focus-visible` 行為不一 — 見 dropdown-menu.tsx docblock「Hover / highlight canonical」)。**Trigger focus 指示**:Trigger 走全域 `:focus-visible` 外描邊(`styles/base.css`,幾何 SSOT = focus-canonical「框怎麼畫」);asChild 場景由子元件(通常 Button)同樣走全域外描邊。
 
 **ARIA composite scroll wrapper**:`DropdownMenuContent` 的 viewport-aware body 仍消費 `ScrollArea`,但 viewport 傳 `viewportTabIndex={null}` 完全省略 generic wrapper 的 `tabindex`。`role="menu"` 內的 focus owner 是 Radix roving-focus `menuitem*` family；額外 `div[tabindex]` 會破壞 required-children 結構。群組 Label 是正常可讀文字,使用 `fg-secondary`(非低對比的 `fg-muted`)。
 
@@ -272,12 +276,14 @@ Item-level default / hover / focused / selected / disabled **色彩**由 MenuIte
 
 - `account-menu.spec.md`
 - `action-bar.spec.md`
+- `calendar-parts.spec.md`
 - `command.spec.md`
 - `context-menu.spec.md`
 - `data-table.spec.md`
 - `file-viewer.spec.md`
 - `menu-item.spec.md`
 - `popover.spec.md`
+- `segmented-control.spec.md`
 - `select-menu.spec.md`
 - `sheet.spec.md`
 - `sidebar.spec.md`

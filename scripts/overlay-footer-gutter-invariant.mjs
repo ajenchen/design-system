@@ -60,10 +60,33 @@
  *   B. story 模組 404(同源缺檔)→ 必須判成「儀器失效」並附上那個 404,**不得**算成渲不出來。
  * 任一面不成立 → exit 1。那段死碼一併刪除(它不可能抓到任何東西,留著只會讓人以為有第二道防線)。
  *
+ * **順帶擋第二件事:hug 按鈕不被擠**(2026-12-04,BL-243;owner `packages/design-system/src/components/Button/button.spec.md`
+ * 「橫排裡不被擠」)。不另開一支全 story 掃描的理由同上一段(這支本來就逐一開啟全部 story;再掃一次 = CI 時間加倍)。
+ * 要保證的性質(逐字):**每一顆看得見的 hug Button,寬 ≥ 它自己的內容寬,而且放在橫排 flex 列裡時,列再窄也一樣。**
+ *   - 認法:DS Button = class 含 `[&_svg]:shrink-0`(buttonVariants 基底;全 src 只有 button.tsx 一處,buttonVariants() 只在 Button 裡呼叫);
+ *     hug = 沒有 `w-full`(`width="fill"` 在 DOM 上唯一的痕跡,button.tsx 同檔)。代理的極限照實寫:consumer 自己在 hug 鈕寫 `w-full` 會被當成 fill 略過。
+ *   - 看得見 = 框非空,而且自己與每一層祖先都不是 display:none / visibility:hidden / opacity:0。滑過才出現、還沒出現的列尾後綴
+ *     (`hover-reveal-collapsed` = 寬 0 + 透明 0 + 裁掉;item-anatomy.tsx ItemSuffix「沒出現不佔位」)因此不算 —— 那是刻意收起,不是被擠
+ *     (2026-12-04 cal2 執行期掃描抓到的 8 格寬 2、內容 8 的鉛筆鈕全是這種)。
+ *   - 量法(像素,不看 class):「內容超出」= 文件流裡每個子節點(元素與文字)的左右緣超出按鈕框內(扣掉邊框、含內距)多少,容差 0.5px ——
+ *     就是 scrollWidth ≤ clientWidth,只差兩處:① 不算絕對定位的子節點:iconOnly + overlayBadge 的角標刻意凸出按鈕(button.spec.md
+ *     「iconOnly 的邊界」),修前建置 1280 全掃靜止時 scrollWidth > clientWidth 的 8 顆全是這種;② 量之前把子節點的 transform / rotate /
+ *     scale / translate 以 `none !important` 蓋掉(行內 !important 勝過動畫)、量完還原:轉圈的進度圈旋轉中的外框比版面框大(最多 √2 倍),
+ *     而且隨轉到哪個角度變 —— 2026-12-04 本格第一版拿內容盒又沒蓋掉旋轉,修後建置全掃 19 筆假紅,全是 loading 鈕的進度圈,
+ *     超出 1.5–3.2px 隨相位跳(M37:旋轉中的外框 ≠ 版面框)。
+ *     ① 靜止時內容不超出;② 父層是橫排 flex(display 含 flex、方向 row,按鈕不是絕對定位)的那些:把**所有**這類父層同時壓成 1px 寬,
+ *     讀每顆的寬與內容超出;同一狀態下再把這些按鈕暫時改成 flex:none(不受列影響)讀它自己的寬(含最小寬、只有圖示的鈕的正方形),
+ *     判「壓扁後的寬 ≥ 自己的寬 − 1px」且內容不超出;量完逐一還原 style 屬性。兩次版面計算,與視窗寬無關 ——
+ *     只在 1280 量到的「剛好放得下」不算證明(cal2 那顆「新事件」在 1280 放得下、860 才被擠)。
+ *     ResizeObserver 在同一個工作裡壓扁又還原、看不到尺寸變化,所以收合 hook 不會因此改畫面。
+ *   - 對照組 `--selftest --break=squeeze`:給每一顆 hug Button 注入 `flex-shrink: 1 !important`,必須只紅這一格並指名那顆(還原 = 主跑綠)。
+ *   - 地板:全掃卻一顆 hug 按鈕 / 一顆在橫排裡的 hug 按鈕都沒量到 = 這一格什麼都沒驗,不是通過(只掃一則 / 前幾則時不套)。
+ *
  * Run: `node scripts/overlay-footer-gutter-invariant.mjs [--survey] [--build=dir] [--lanes=4]`
  *      `--survey` 只印清單不判定(盤點用)。
  *      `--selftest` 對照組:footer 左內距推 7px,必須紅。
  *      `--selftest --break=stretch|align|selection` 對照組:按鈕撐滿 / footer 靠左排 / 操作選取搬到右邊,必須只紅對應那一格。
+ *      `--selftest --break=squeeze` 對照組:hug 按鈕改回可收縮,必須只紅「hug 按鈕不被擠」。
  *      `--selftest-crash [--limit=3]` 對照組:上面 A / B 兩面(沒給 --limit 時取前 3 則)。
  */
 import { join, dirname, resolve } from 'node:path'
@@ -86,6 +109,8 @@ const LIMIT = Number(arg('limit', SELFTEST_CRASH ? '3' : '0'))
 const ONLY_STORY = arg('story', '')
 const EXPECT_REF = arg('expect-ref', '')
 const TOLERANCE_PX = 1
+// hug 按鈕「內容超出」的容差:子節點邊緣與內容盒邊緣都是小數像素,同寬時差在 0.5 以內(檔頭「順帶擋第二件事」)
+const HUG_OVERFLOW_TOLERANCE_PX = 0.5
 // 開 story 後要求版面連續靜止幾個影格才量 footer 左緣(量的是幾何,要等排版與進場動畫跑完)
 const SETTLE_FRAMES = 10
 
@@ -267,6 +292,87 @@ const PROBE = () => {
   return out
 }
 
+/**
+ * hug 按鈕不被擠(BL-243;判準見檔頭「順帶擋第二件事」)。回傳每一顆看得見的 hug Button 的量測,與它放在橫排 flex 列時壓扁後的結果。
+ * 只改 style 屬性、量完原樣還原;壓扁與量內容寬各一次版面計算(所有父層同時壓)。
+ */
+const HUG_PROBE = () => {
+  const r1 = (n) => Math.round(n * 10) / 10
+  const hiddenBy = (el) => {
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const cs = getComputedStyle(n)
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || parseFloat(cs.opacity) === 0) return true
+    }
+    return false
+  }
+  const layoutParent = (el) => {
+    let p = el.parentElement
+    while (p && getComputedStyle(p).display === 'contents') p = p.parentElement
+    return p
+  }
+  // 內容超出按鈕多少 px:按鈕框內(扣邊框、含內距 = clientWidth 那一段)vs 文件流裡每一個子節點(元素與文字)的左右緣。
+  // 不用 scrollWidth:iconOnly + overlayBadge 的角標刻意以絕對定位凸出按鈕(button.spec.md「iconOnly 的邊界」),scrollWidth 會把它算進去
+  //(2026-12-04 修前建置 1280 全掃:靜止時 scrollWidth > clientWidth 的看得見 hug 鈕 8 顆,全是 Badge / Button 設計原則頁的角標鈕)。
+  // 呼叫前子節點的旋轉 / 縮放已被蓋掉(下方 try 第一步):轉圈的進度圈外框隨角度變,不蓋掉就是隨相位跳的假紅(檔頭量法 ②)。
+  const overflowOf = (b) => {
+    const cs = getComputedStyle(b)
+    const r = b.getBoundingClientRect()
+    const left = r.left + parseFloat(cs.borderLeftWidth || '0')
+    const right = r.right - parseFloat(cs.borderRightWidth || '0')
+    let over = 0
+    for (const node of b.childNodes) {
+      let box
+      if (node.nodeType === 3) {
+        if (!node.textContent.trim()) continue
+        const range = document.createRange(); range.selectNodeContents(node); box = range.getBoundingClientRect()
+      } else if (node.nodeType === 1) {
+        const ncs = getComputedStyle(node)
+        if (ncs.position === 'absolute' || ncs.position === 'fixed' || ncs.display === 'none') continue
+        box = node.getBoundingClientRect()
+      } else continue
+      if (box.width === 0 && box.height === 0) continue
+      over = Math.max(over, box.right - right, left - box.left)
+    }
+    return r1(over)
+  }
+  const buttons = [...document.querySelectorAll('[class~="[&_svg]:shrink-0"]')].filter((b) => {
+    if (b.classList.contains('w-full')) return false
+    const r = b.getBoundingClientRect()
+    return r.width > 0 && r.height > 0 && !hiddenBy(b)
+  })
+  const rows = buttons.map((b) => {
+    const p = layoutParent(b)
+    const pcs = p && getComputedStyle(p)
+    const pos = getComputedStyle(b).position
+    const inFlexRow = !!(pcs && /flex/.test(pcs.display) && /^row/.test(pcs.flexDirection) && pos !== 'absolute' && pos !== 'fixed')
+    return {
+      b, p: inFlexRow ? p : null,
+      label: (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 24),
+      restWidth: r1(b.getBoundingClientRect().width),
+    }
+  })
+  const saved = new Map()
+  const setStyle = (el, props) => {
+    if (!saved.has(el)) saved.set(el, el.getAttribute('style'))
+    for (const [k, v] of Object.entries(props)) el.style.setProperty(k, v, 'important')
+  }
+  const parents = [...new Set(rows.filter((r) => r.p).map((r) => r.p))]
+  try {
+    // ⓪ 子節點的旋轉 / 縮放 / 位移蓋成 none(不影響版面,只讓外框 = 版面框),再量靜止時的內容超出
+    for (const r of rows) for (const c of r.b.children) setStyle(c, { transform: 'none', rotate: 'none', scale: 'none', translate: 'none' })
+    for (const r of rows) r.restOverflow = overflowOf(r.b)
+    // ① 所有橫排父層同時壓成 1px:量每顆的寬與內容超出
+    for (const p of parents) setStyle(p, { width: '1px', 'min-width': '0px', 'max-width': '1px' })
+    for (const r of rows) if (r.p) { r.squeezedWidth = r1(r.b.getBoundingClientRect().width); r.squeezedOverflow = overflowOf(r.b) }
+    // ② 同一狀態下把這些按鈕改成 flex:none(不放大也不縮小)= 它不受列影響時的寬(含最小寬、只有圖示的鈕的正方形)
+    for (const r of rows) if (r.p) setStyle(r.b, { flex: 'none' })
+    for (const r of rows) if (r.p) r.intrinsic = r1(r.b.getBoundingClientRect().width)
+  } finally {
+    for (const [el, before] of saved) { if (before === null) el.removeAttribute('style'); else el.setAttribute('style', before) }
+  }
+  return rows.map(({ b, p, ...r }) => ({ ...r, inFlexRow: !!p }))
+}
+
 /** 對照組:把每個 footer 的左內距多推 7px。 */
 const SHIFT = () => {
   const list = [...document.querySelectorAll('[data-slot="surface-footer"]')]
@@ -284,6 +390,12 @@ const BREAKS = {
   align: { cell: '主要按鈕靠右', inject: () => {
     const list = [...document.querySelectorAll('[data-slot="surface-footer"]')]
     for (const f of list) f.style.justifyContent = 'flex-start'
+    return list.length
+  } },
+  // hug 按鈕改回可收縮(= BL-243 修前 button.tsx 沒有 shrink-0 的樣子):放在橫排裡的那些壓扁後會比內容窄,必須只紅「hug 按鈕不被擠」
+  squeeze: { cell: 'hug 按鈕不被擠', inject: () => {
+    const list = [...document.querySelectorAll('[class~="[&_svg]:shrink-0"]')].filter((b) => !b.classList.contains('w-full'))
+    for (const b of list) b.style.setProperty('flex-shrink', '1', 'important')
     return list.length
   } },
   // 把重設這類操作選取按鈕搬到右邊、排在提交鈕左邊(= 2026-11-28 前「欄位顯示」兩則的樣子):footer 改靠右排,footer 的直接子層裡
@@ -309,6 +421,9 @@ if (BREAK && (!SELFTEST || !BREAKS[BREAK])) { console.error(`✗ --break=${BREAK
 const bad = []
 const survey = []
 let scanned = 0, footersChecked = 0, noRef = 0, buttonsChecked = 0, primaryFooters = 0, selectionFooters = 0
+// hug 按鈕不被擠(檔頭「順帶擋第二件事」):量到幾顆看得見的 hug Button、其中幾顆在橫排 flex 列裡(壓扁那一步量到的)
+let hugButtonsChecked = 0, hugButtonsSqueezed = 0
+const HUG_MEASURED = !SELFTEST_CRASH && (!SELFTEST || BREAK === 'squeeze')
 // 點開下拉的覆蓋率(2026-09-25):點開並等到靜止的次數、因停用 / 唯讀而不點的次數 —— 印出來,不再靜默縮水
 let triggersOpened = 0, triggersInert = 0, triggersGone = 0, triggersCovered = 0
 const coveredWhere = [] // 被蓋住的是哪幾格(2026-10-01:逐一點名,數字變了才看得出是哪一格)
@@ -358,6 +473,19 @@ try {
         const collect = async (how) => {
           if (SELFTEST) { await page.evaluate(BREAK ? BREAKS[BREAK].inject : SHIFT); await page.waitForTimeout(30) }
           const found = await page.evaluate(PROBE)
+          // hug 按鈕不被擠(檔頭「順帶擋第二件事」):靜止時內容不超出;在橫排 flex 列裡的,列壓扁後寬仍 ≥ 不受列影響時的寬、內容不超出。
+          // 只在主跑與自己的對照組(--break=squeeze)量:其他對照組要證明的是「只紅自己那一格」(--break=stretch 把 footer 按鈕寫成
+          // flex:1 1 0%、可收縮,壓扁時這一格也會紅),而 --selftest(左內距推 7px)只認「有抓到」—— 這一格的筆數不得替它作證
+          for (const h of HUG_MEASURED ? await page.evaluate(HUG_PROBE) : []) {
+            hugButtonsChecked += 1
+            if (h.inFlexRow) hugButtonsSqueezed += 1
+            const problems = []
+            if (h.restOverflow > HUG_OVERFLOW_TOLERANCE_PX) problems.push(`靜止時內容超出按鈕 ${h.restOverflow}px(寬 ${h.restWidth}px)`)
+            if (h.inFlexRow && (h.squeezedWidth < h.intrinsic - TOLERANCE_PX || h.squeezedOverflow > HUG_OVERFLOW_TOLERANCE_PX)) {
+              problems.push(`列壓扁後寬 ${h.squeezedWidth}px(不受列影響時 ${h.intrinsic}px${h.squeezedOverflow > HUG_OVERFLOW_TOLERANCE_PX ? `、內容超出 ${h.squeezedOverflow}px` : ''})`)
+            }
+            if (problems.length) bad.push({ story: s.id, name: s.name, how, 格: 'hug 按鈕不被擠', 問題: `「${h.label}」${problems.join(';')}`, 細節: h })
+          }
           for (const f of found) {
             footersChecked += 1
             survey.push({ story: s.id, name: s.name, how, ...f })
@@ -459,6 +587,7 @@ try {
 
 console.log(`\n掃描 ${scanned} 支 story(不抽樣),儀器失效(沒量到)${instrumentFailures.length} 支`)
 console.log(`量到可見的 footer:${footersChecked} 個(其中 ${noRef} 個上方沒有可對齊的東西,左緣那格略過);footer 按鈕 ${buttonsChecked} 顆`)
+console.log(`hug 按鈕:量到 ${hugButtonsChecked} 次(每次開啟 / 點開下拉各算一次),其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁量過`)
 console.log(`點開下拉並等到靜止:${triggersOpened} 次(停用 / 唯讀而不點:${triggersInert} 個;被前一個互動收掉:${triggersGone} 個;被遮罩蓋住而略過:${triggersCovered} 個)`)
 for (const c of coveredWhere) console.log(`  · 被蓋住:${c}`)
 console.log(`整則渲不出來的 story:${crashed.length} 支`)
@@ -538,8 +667,9 @@ if (SELFTEST) {
   }
   process.exit(ok ? 0 : 1)
 }
-// 空綠地板:一個 footer 都沒量到 = 這支什麼都沒驗(M32)
-if (footersChecked === 0) {
+// 空綠地板:一個 footer 都沒量到 = 這支什麼都沒驗(M32)。只掃一則(--story)時,那一則量到 hug 按鈕也算有驗到東西
+//(2026-12-04:這支多了「hug 按鈕不被擠」一格之後,單則複驗沒有 footer 的 story 會被這個地板擋在判定之前,違規印不出來)
+if (footersChecked === 0 && !(ONLY_STORY && hugButtonsChecked > 0)) {
   console.error('✗ 一個 footer 都沒量到 —— 探針或 build 壞了,不是通過')
   process.exit(1)
 }
@@ -548,17 +678,22 @@ if ((buttonsChecked === 0 || primaryFooters === 0 || selectionFooters === 0) && 
   console.error(`✗ footer 按鈕 ${buttonsChecked} 顆、有主要按鈕的 footer ${primaryFooters} 個、有操作選取按鈕的 footer ${selectionFooters} 個 —— 按鈕三格至少一格沒有驗到任何東西,不是通過`)
   process.exit(1)
 }
+// hug 按鈕那一格同一個地板(只掃一則 / 前幾則時不套)
+if ((hugButtonsChecked === 0 || hugButtonsSqueezed === 0) && !ONLY_STORY && !LIMIT) {
+  console.error(`✗ 看得見的 hug 按鈕 ${hugButtonsChecked} 顆、在橫排 flex 列裡壓扁量到的 ${hugButtonsSqueezed} 顆 —— 「hug 按鈕不被擠」那一格沒有驗到任何東西,不是通過`)
+  process.exit(1)
+}
 if (crashed.length) {
   console.error(`\n✗ ${crashed.length} 支 story 整則渲不出來(掉進 Storybook 錯誤畫面):`)
   for (const c of crashed) console.error(`  - ${c.story}(${c.name}):${c.訊息}`)
   process.exit(1)
 }
 if (bad.length) {
-  console.error(`\n✗ ${bad.length} 筆 footer 違規(左緣沒對齊上方內容 / 按鈕被撐滿 / 主要按鈕沒靠右 / 操作選取不在左):`)
+  console.error(`\n✗ ${bad.length} 筆違規(footer 左緣沒對齊上方內容 / footer 按鈕被撐滿 / 主要按鈕沒靠右 / 操作選取不在左 / hug 按鈕被擠):`)
   for (const b of bad.slice(0, 30)) console.error(`  - [${b.格}] ${b.story}(${b.how}):${b.問題} ${JSON.stringify(b.細節)}`)
   if (bad.length > 30) console.error(`  …另外 ${bad.length - 30} 筆`)
   process.exit(1)
 }
-console.log(`✓ 全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左`)
+console.log(`✓ 全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左;${hugButtonsChecked} 次看得見的 hug 按鈕內容都不超出按鈕、其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁後寬不變`)
 // 明確結束:不靠事件迴圈自己排空(同 select-all-footer-invariant.mjs 結尾)。
 process.exit(0)

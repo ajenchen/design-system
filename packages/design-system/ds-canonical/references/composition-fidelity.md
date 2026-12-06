@@ -21,24 +21,26 @@
 | **2 靜態 conformance(主防線)** | consumer 用對 token/primitive、沒 simplified mock、沒硬寫色值/字級/間距/shadow、沒 API-misuse | `check_consumer_app_invariants.sh(r3,2026-06-11 merge)`(P0,含 2026-06-02 Pattern 8 硬寫 token)+ `check_layout_space_magic_numbers.sh`(P0 間距)+ `check_story_invariants.sh` R8(P0,registry antiPattern)+ `check_sidebar_avatar_canonical.sh`(r1 chrome header avatar / r2 SidebarMenuButton wrap,2026-11-18 merge) |
 | **3 pixel/DOM identity(opt-in,窄用)** | 僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity | `scripts/composition-fidelity-visual-diff.mjs`,**只比標了 `@composition-fidelity-mode` 的 mapping**;單獨 `@story-baseline` = conformance 不做 identity diff |
 
-**層 3 為何 opt-in(2026-06-02)**:`@story-baseline` 單獨 = conformance 意圖(交層 2 驗)。pixel/DOM identity 只在該 consumer story **額外標** `@composition-fidelity-mode: pixel|shell-only|structural` 才跑(用於忠實複製 / same-story 回歸)。0 個 opt-in → script exit 0(conformance 由層 2 保證)。**禁** 拿產品範本(內容刻意不同)去 pixel 比 DS showcase。
+**層 3 為何 opt-in(2026-06-02)**:`@story-baseline` 單獨 = conformance 意圖(交層 2 驗)。pixel/DOM identity 只在該 consumer story **額外標** `@composition-fidelity-mode: pixel|shell-only|structural` 才跑(用於忠實複製 / same-story 回歸)。不帶 `--require-mappings` 時 0 個 opt-in → script exit 0(conformance 由層 2 保證);CI 與排程都帶 `--require-mappings`,0 個可執行對照 = 紅(見下「層 3 用法」)。**禁** 拿產品範本(內容刻意不同)去 pixel 比 DS showcase。
 
 ## 層 3 用法(opt-in 時)
 
 ```bash
 node scripts/composition-fidelity-visual-diff.mjs \
   --ds-static=storybook-static \
-  --consumer-static=/path/to/ds-product-template/storybook-static \
-  --consumer-root=/path/to/ds-product-template --threshold-pct=0.5
+  --consumer-static=storybook-static \
+  --consumer-root=apps/template \
+  --require-mappings \
+  --threshold-pct=0.5
 ```
 
-掛在 `.github/workflows/composition-fidelity.yml`(checkout DS + ds-product-template,build 兩邊 storybook 後比對;**build-storybook 前必先 `build:lib`** 否則 storybook-config tsc 找不到 `@qijenchen/design-system` 型別 = TS2307)。**2026-06-11 cheap pre-step**:checkout 後先秒級 grep consumer `@composition-fidelity-mode` marker(regex 對齊 diff script L118),0 命中 → skip 整段 ~30 min dual build(script 對 0 mapping 必 vacuous exit 0);≥1 命中 → full gate。現役 opt-in sentinel = `apps/template/src/CompositionFidelityReplica.stories.tsx`(Button#IconOnly 忠實複製 replica,mode pixel,經 mirror 傳播到 ds-product-template),讓 gate 名實相符。
+現行兩條執行路徑(同一份指令,只 checkout 本 repo、build 一次 storybook,樣板 story 已在同一份 build 內):(a) PR CI `.github/workflows/ci.yml` 的「Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)」步驟(2026-10-14 起);(b) `.github/workflows/composition-fidelity.yml` 每週排程 / 手動的監看(不在 required PR graph)。兩條都帶 `--require-mappings`:一組可執行的對照都沒有或標記寫壞 → exit 2(排程那支另有一步先 grep `apps/template/src` 的 `@composition-fidelity-mode`,0 命中 → exit 1);標記 regex 在 `scripts/composition-fidelity-visual-diff.mjs`(搜 `@composition-fidelity-mode`)。**build-storybook 前必先 `build:lib`**,否則 storybook-config tsc 找不到 `@qijenchen/design-system` 型別 = TS2307。現役 opt-in sentinel = `apps/template/src/CompositionFidelityReplica.stories.tsx`(Button#IconOnly 忠實複製 replica,mode pixel,經 mirror 傳播到 ds-product-template),讓 gate 名實相符。
 
 ## 不該做的事
 
 - ❌ **拿產品範本 demo 當 pixel-identity baseline 對 DS showcase 比**(內容刻意不同 = false positive,world-class 公認反 pattern)— 2026-06-02 改 identity opt-in 修正
 - ❌ baseline story 用 `Math.random()` 等非確定性產值(render 不可重現 → 任何 diff 都是 noise)— 2026-06-02 修 `sidebar.stories.tsx` PageContent
-- ❌ 把 baseline screenshots commit 進 consumer repo(stale)— fetch from DS Pages live
+- ❌ 把 baseline screenshots commit 進 consumer repo(stale)— 兩邊都從同一個 commit 現場 build(見「層 3 用法」)
 - ❌ 抽樣 N stories(M-rule 不抽樣)
 
 ## 歷史錨例

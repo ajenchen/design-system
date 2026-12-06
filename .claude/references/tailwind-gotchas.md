@@ -73,7 +73,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwi
 
 ## shadcn compat aliases — 不給我們元件用
 
-`semantic.css` 的「shadcn Compat Aliases」段(`--popover`, `--popover-foreground`, `--muted-foreground`, `--accent`, `--accent-foreground` 等)**只是 `npx shadcn add X` 複製貼上時的安全網**,讓 shadcn 原生 className 不會因找不到 CSS variable 而 fallback。
+`semantic.css` 原有的「shadcn Compat Aliases」段(`--popover`, `--popover-foreground`, `--muted-foreground`, `--accent`, `--accent-foreground` 等)**已於 2026-04-18 全數移除**(`semantic.css` 檔頭「命名原則」),不再有安全網:`npx shadcn add X` 貼進來的 shadcn 原生 className 找不到 CSS variable,必須當場換成下表的 direct token。完整禁用清單 SSOT = `packages/design-system/src/tokens/utility-registry.json` 的 `shadcn_alias.block.color_alias`。
 
 **我們自己 design-system 的元件 code 禁止直接使用這些 alias**:
 
@@ -86,8 +86,8 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwi
 | `text-accent-foreground` | `text-foreground` |
 | `bg-muted` | 這個是我們核可的 token(neutral-2 subtle bg),**不是** shadcn alias,OK 用 |
 
-**原則**:shadcn 原生 utility 只在 shadcn 自動生成的檔案**暫時**存在(作遷移緩衝);任何人類編輯或新增的元件 code 都必須用我們的 direct token。**用 shadcn alias = 設計 bug**,優先改為 direct token。
+**原則**:alias 已移除,shadcn 原生 utility 沒有遷移緩衝可留;`shadcn add` 生成或人類編輯的元件 code 都必須用我們的 direct token。**用 shadcn alias = 設計 bug**,優先改為 direct token。
 
-**為什麼**:shadcn alias 是「臨時橋」讓 shadcn add 不炸;我們有自己 design opinion 後直接用 own token,保持 DS 單一真實來源。允許 shadcn alias 進我們的 code = 慢慢讓 shadcn 命名污染回流,DS 自主性退化。
+**為什麼**:shadcn alias 原本(2026-04-18 移除前)是「臨時橋」讓 shadcn add 不炸;我們有自己 design opinion 後直接用 own token,保持 DS 單一真實來源。允許 shadcn alias 進我們的 code = 慢慢讓 shadcn 命名污染回流,DS 自主性退化。
 
 **曾經發生的 bug**:Popover.tsx / Command.tsx 保留 shadcn template 的 `bg-popover`, `text-popover-foreground`, `text-muted-foreground`, `bg-accent`, `text-accent-foreground` 多處,2026-04-18 session 時 audit 發現統一遷移為 direct token(`bg-surface-raised` / `text-foreground` / `text-fg-muted` / `bg-neutral-hover`)。hook `lib/_token_hygiene.sh`(由 `post_edit_dispatcher.sh` source)現已自動攔截此類回流(Check 1 shadcn alias)。

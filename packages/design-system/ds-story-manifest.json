@@ -7,7 +7,7 @@
       "scripts/composition-fidelity-visual-diff.mjs",
       "product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)"
     ],
-    "generatedAt": "2026-12-01T23:44:06.938Z"
+    "generatedAt": "2026-12-06T02:30:33.479Z"
   },
   "components": {
     "accordion": {
@@ -66,6 +66,7 @@
           "design-system-components-agentpanel-展示--task-assistant",
           "design-system-components-agentpanel-展示--long-content-contract",
           "design-system-components-agentpanel-展示--attachments",
+          "design-system-components-agentpanel-展示--disabled-with-reason",
           "design-system-components-agentpanel-展示--multiple-replies",
           "design-system-components-agentpanel-展示--reply-prose",
           "design-system-components-agentpanel-展示--history-open",
@@ -82,6 +83,7 @@
           "design-system-components-agentpanel-展示--logo-states",
           "design-system-components-agentpanel-展示--logo-think-stop",
           "design-system-components-agentpanel-展示--url-registry-demo",
+          "design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
           "design-system-components-agentpanel-展示--toolbar-i-18-n",
           "design-system-components-agentpanel-展示--unsaved-changes-guard"
         ],
@@ -138,6 +140,8 @@
           "design-system-components-appshell-展示--primary-sidebar",
           "design-system-components-appshell-展示--aside-footer-composer",
           "design-system-components-appshell-展示--primary-sidebar-with-tabs",
+          "design-system-components-appshell-展示--board-view-by-status",
+          "design-system-components-appshell-展示--board-view-swimlanes",
           "design-system-components-appshell-展示--primary-header",
           "design-system-components-appshell-展示--full-page-not-found",
           "design-system-components-appshell-展示--full-page-no-access",
@@ -353,7 +357,10 @@
           "design-system-components-calendar-展示--create-from-page-header",
           "design-system-components-calendar-展示--tasks-and-meetings-mixed-detail",
           "design-system-components-calendar-展示--product-composed-toolbar",
+          "design-system-components-calendar-展示--product-composed-toolbar-priority-probe",
           "design-system-components-calendar-展示--workspace-event-sources",
+          "design-system-components-calendar-展示--sidebar-date-navigator-and-sources",
+          "design-system-components-calendar-展示--add-event-source-dialog-open-probe",
           "design-system-components-calendar-展示--source-strip-agenda-focus-probe",
           "design-system-components-calendar-展示--views-coming-soon",
           "design-system-components-calendar-展示--ticket-tiles",
@@ -389,7 +396,8 @@
       },
       "openSnapshotIds": [
         "design-system-components-calendar-設計規格--more-list-open",
-        "design-system-components-calendar-設計規格--detail-open"
+        "design-system-components-calendar-設計規格--detail-open",
+        "design-system-components-calendar-展示--add-event-source-dialog-open-probe"
       ],
       "exception": null
     },
@@ -645,7 +653,9 @@
           "design-system-components-datatable-展示--row-auto-height-inline-edit",
           "design-system-components-datatable-展示--row-auto-height-modes",
           "design-system-components-datatable-展示--row-auto-height-custom-cells",
+          "design-system-components-datatable-展示--cell-hover-actions",
           "design-system-components-datatable-展示--row-height-middle-members",
+          "design-system-components-datatable-展示--cell-errors-import-preview",
           "design-system-components-datatable-展示--row-height-standard-thumbnails",
           "design-system-components-datatable-展示--row-auto-height",
           "design-system-components-datatable-展示--empty-state",
@@ -657,6 +667,8 @@
           "design-system-components-datatable-展示--boolean-control-spreadsheet",
           "design-system-components-datatable-展示--openable-title",
           "design-system-components-datatable-展示--openable-title-probe",
+          "design-system-components-datatable-展示--title-start-content",
+          "design-system-components-datatable-展示--title-start-content-probe",
           "design-system-components-datatable-展示--focus-cell",
           "design-system-components-datatable-展示--focus-cell-probe",
           "design-system-components-datatable-展示--no-focusable-header-probe",
@@ -667,6 +679,11 @@
           "design-system-components-datatable-展示--nested-rows",
           "design-system-components-datatable-展示--nested-rows-expander-hover-state",
           "design-system-components-datatable-展示--nested-rows-with-drag",
+          "design-system-components-datatable-展示--subtask-move",
+          "design-system-components-datatable-展示--subtask-move-unrestricted",
+          "design-system-components-datatable-展示--subtask-move-dialog-open",
+          "design-system-components-datatable-展示--subtask-move-virtual-pinned",
+          "design-system-components-datatable-展示--tree-openable-title-probe",
           "design-system-components-datatable-展示--virtual-scroll",
           "design-system-components-datatable-展示--with-bulk-actions",
           "design-system-components-datatable-展示--selection-keyboard-and-shift",
@@ -712,7 +729,9 @@
       },
       "openSnapshotIds": [
         "design-system-components-datatable-展示--openable-title",
-        "design-system-components-datatable-展示--openable-title-probe"
+        "design-system-components-datatable-展示--openable-title-probe",
+        "design-system-components-datatable-展示--subtask-move-dialog-open",
+        "design-system-components-datatable-展示--tree-openable-title-probe"
       ],
       "exception": null
     },
@@ -871,6 +890,7 @@
           "design-system-components-dropdownmenu-展示--nested-sub-menu",
           "design-system-components-dropdownmenu-展示--checkbox-items",
           "design-system-components-dropdownmenu-展示--switch-items",
+          "design-system-components-dropdownmenu-展示--colored-checkbox-items",
           "design-system-components-dropdownmenu-展示--radio-items",
           "design-system-components-dropdownmenu-展示--option-prefix",
           "design-system-components-dropdownmenu-展示--open-snapshot",
@@ -1349,6 +1369,7 @@
         "展示": [
           "design-system-components-peoplepicker-展示--single",
           "design-system-components-peoplepicker-展示--with-error",
+          "design-system-components-peoplepicker-展示--disabled-person",
           "design-system-components-peoplepicker-展示--multi",
           "design-system-components-peoplepicker-展示--multi-inline-search",
           "design-system-components-peoplepicker-展示--hug-width-multi-stack",
@@ -1412,7 +1433,8 @@
     "profilecard": {
       "tiers": {
         "展示": [
-          "design-system-components-profilecard-展示--default"
+          "design-system-components-profilecard-展示--default",
+          "design-system-components-profilecard-展示--action-disabled-with-reason"
         ],
         "設計規格": [
           "design-system-components-profilecard-設計規格--overview",
@@ -1599,23 +1621,24 @@
     "selectmenu": {
       "tiers": {
         "展示": [
-          "design-system-internal-selectmenu-展示--single-select",
-          "design-system-internal-selectmenu-展示--searchable",
-          "design-system-internal-selectmenu-展示--multi-select",
-          "design-system-internal-selectmenu-展示--multi-searchable",
-          "design-system-internal-selectmenu-展示--option-states"
+          "design-system-components-selectmenu-展示--single-select",
+          "design-system-components-selectmenu-展示--searchable",
+          "design-system-components-selectmenu-展示--multi-select",
+          "design-system-components-selectmenu-展示--multi-searchable",
+          "design-system-components-selectmenu-展示--button-trigger",
+          "design-system-components-selectmenu-展示--option-states"
         ],
         "設計規格": [
-          "design-system-internal-selectmenu-設計規格--overview",
-          "design-system-internal-selectmenu-設計規格--inspector",
-          "design-system-internal-selectmenu-設計規格--mode-matrix",
-          "design-system-internal-selectmenu-設計規格--size-matrix",
-          "design-system-internal-selectmenu-設計規格--state-behavior",
-          "design-system-internal-selectmenu-設計規格--accessibility"
+          "design-system-components-selectmenu-設計規格--overview",
+          "design-system-components-selectmenu-設計規格--inspector",
+          "design-system-components-selectmenu-設計規格--mode-matrix",
+          "design-system-components-selectmenu-設計規格--size-matrix",
+          "design-system-components-selectmenu-設計規格--state-behavior",
+          "design-system-components-selectmenu-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-internal-selectmenu-設計原則--usage-guidance",
-          "design-system-internal-selectmenu-設計原則--composition-rules"
+          "design-system-components-selectmenu-設計原則--usage-guidance",
+          "design-system-components-selectmenu-設計原則--composition-rules"
         ]
       },
       "openSnapshotIds": [],
@@ -1697,6 +1720,7 @@
           "design-system-components-sidebar-展示--icon-collapse",
           "design-system-components-sidebar-展示--action-hover-state",
           "design-system-components-sidebar-展示--group-action",
+          "design-system-components-sidebar-展示--nav-count-badge",
           "design-system-components-sidebar-展示--mixed-content",
           "design-system-components-sidebar-展示--offcanvas",
           "design-system-components-sidebar-展示--integration-sidebar",
@@ -1770,6 +1794,25 @@
           "design-system-components-slider-設計原則--position-as-state-rule",
           "design-system-components-slider-設計原則--hover-uses-shadow-rule",
           "design-system-components-slider-設計原則--thumb-binding-rule"
+        ]
+      },
+      "openSnapshotIds": [],
+      "exception": null
+    },
+    "sortablelist": {
+      "tiers": {
+        "展示": [
+          "design-system-components-sortablelist-展示--project-views",
+          "design-system-components-sortablelist-展示--board-columns",
+          "design-system-components-sortablelist-展示--with-end-content"
+        ],
+        "設計規格": [
+          "design-system-components-sortablelist-設計規格--overview",
+          "design-system-components-sortablelist-設計規格--state-behavior",
+          "design-system-components-sortablelist-設計規格--accessibility"
+        ],
+        "設計原則": [
+          "design-system-components-sortablelist-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -2005,7 +2048,9 @@
           "design-system-components-treeview-展示--row-actions",
           "design-system-components-treeview-展示--delete-handoff",
           "design-system-components-treeview-展示--long-label",
-          "design-system-components-treeview-展示--drag-and-drop"
+          "design-system-components-treeview-展示--drag-and-drop",
+          "design-system-components-treeview-展示--move-from-row-menu",
+          "design-system-components-treeview-展示--move-from-row-menu-open"
         ],
         "設計規格": [
           "design-system-components-treeview-設計規格--overview",
@@ -2023,10 +2068,12 @@
           "design-system-components-treeview-設計原則--indent-rule"
         ]
       },
-      "openSnapshotIds": [],
+      "openSnapshotIds": [
+        "design-system-components-treeview-展示--move-from-row-menu-open"
+      ],
       "exception": null
     }
   },
-  "totalComponents": 68,
-  "totalStories": 1151
+  "totalComponents": 69,
+  "totalStories": 1181
 }

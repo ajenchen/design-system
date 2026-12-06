@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "c52486d4398df2b95381fc34dae9ba55b0756e1048a0abcdd96b3a9c8ae6c426",
+        "sha256": "1426d71203e9b8b864d8e426be89afe5d0e231edc8d6ac784e55ccfcdd66ef07",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
@@ -62,6 +62,14 @@
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
+        ]
+      },
+      {
+        "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
+        "sha256": "13d95ff2fb89ea9d36806d9002c3c046db736d2713e575b95bb963a82c568158",
+        "consumers": [
+          "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh"
         ]
       },
       {
@@ -381,7 +389,9 @@
         "scripts/test-launch-browser.mjs",
         "scripts/test-native-custom-renderer-parity.mjs",
         "scripts/test-neutral-audit-evidence.mjs",
+        "scripts/test-npm-registry-mirror.mjs",
         "scripts/test-open-story.mjs",
+        "scripts/test-overlay-mask-geometry.mjs",
         "scripts/test-plugin-alias-contract.mjs",
         "scripts/test-privileged-change-authorization.mjs",
         "scripts/test-product-template-init.mjs",
@@ -391,10 +401,12 @@
         "scripts/test-range-preview.mjs",
         "scripts/test-release-bom.mjs",
         "scripts/test-release-consent.mjs",
+        "scripts/test-replay-path-scope.mjs",
         "scripts/test-review-capability-selection.mjs",
         "scripts/test-rewrite-declaration-path-aliases.mjs",
         "scripts/test-roving-list-keyboard.mjs",
         "scripts/test-run-gate-meta-tests-isolation.mjs",
+        "scripts/test-skipped-release-upgrade.mjs",
         "scripts/test-standard-five-step-ci-evidence.mjs",
         "scripts/test-storybook-static-snapshot.mjs",
         "scripts/test-storybook-test-only-semantics.mjs",
@@ -424,6 +436,10 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
+            "path": "scripts/test-calendar-toolbar-parts-invariant.mjs",
+            "timeoutMs": 900000
+          },
+          {
             "path": "scripts/test-escape-and-focus-contract-invariant.mjs",
             "timeoutMs": 1980000
           },
@@ -432,13 +448,18 @@
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 8520000,
         "members": [
           "scripts/test-a11y-corpus-invariant.mjs",
           "scripts/test-agent-decision-card-clear-invariant.mjs",
           "scripts/test-app-shell-layout-invariant.mjs",
+          "scripts/test-calendar-outside-dismiss-invariant.mjs",
+          "scripts/test-calendar-side-column-align-invariant.mjs",
+          "scripts/test-calendar-toolbar-parts-invariant.mjs",
+          "scripts/test-data-table-baseline-invariant.mjs",
           "scripts/test-data-table-handle-clip-invariant.mjs",
           "scripts/test-data-table-overscan-adaptive-invariant.mjs",
+          "scripts/test-date-grid-header-invariant.mjs",
           "scripts/test-escape-and-focus-contract-invariant.mjs",
           "scripts/test-form-gap-token-invariant.mjs",
           "scripts/test-global-body-font-invariant.mjs",
@@ -466,11 +487,15 @@
             "timeoutMs": 360000
           },
           {
+            "path": "scripts/test-calendar-month-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
             "path": "scripts/test-overlay-list-as-region-invariant.mjs",
             "timeoutMs": 1980000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 8040000,
         "members": [
           "scripts/test-agent-fab-drag-click-invariant.mjs",
           "scripts/test-agent-url-registry-demo-invariant.mjs",
@@ -515,7 +540,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 8280000,
         "members": [
           "scripts/test-agent-fab-hit-area-invariant.mjs",
           "scripts/test-agent-message-overflow-invariant.mjs",
@@ -524,6 +549,8 @@
           "scripts/test-combobox-single-path-invariant.mjs",
           "scripts/test-data-table-header-scroll-sync.mjs",
           "scripts/test-field-view-typography-invariant.mjs",
+          "scripts/test-link-input-clear-invariant.mjs",
+          "scripts/test-link-input-error-text-invariant.mjs",
           "scripts/test-modifier-click-focus-invariant.mjs",
           "scripts/test-overlay-header-actions-invariant.mjs",
           "scripts/test-overlay-header-title-area-invariant.mjs",
@@ -564,7 +591,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 7740000,
         "members": [
           "scripts/test-action-bar-toolbar-invariant.mjs",
           "scripts/test-data-table-invariants.mjs",
@@ -579,6 +606,7 @@
           "scripts/test-sidebar-standalone-collapse-invariant.mjs",
           "scripts/test-tabs-reorder-invariant.mjs",
           "scripts/test-tree-view-keyboard-route-invariant.mjs",
+          "scripts/test-tree-view-move-menu-invariant.mjs",
           "scripts/test-unrestricted-option-invariant.mjs",
           "scripts/test-virtual-cursor-modality-invariant.mjs"
         ]
@@ -615,7 +643,7 @@
             "timeoutMs": 780000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 7440000,
         "members": [
           "scripts/test-agent-decision-card-option-press-invariant.mjs",
           "scripts/test-color-scheme-invariant.mjs",
@@ -669,7 +697,7 @@
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 2700000,
+        "totalTimeoutMs": 8820000,
         "members": [
           "scripts/test-agent-decision-card-validation-invariant.mjs",
           "scripts/test-agent-logo-continuity-invariant.mjs",
@@ -713,7 +741,7 @@
           },
           {
             "path": "scripts/test-datepicker-range-active-underline-invariant.mjs",
-            "timeoutMs": 360000
+            "timeoutMs": 720000
           },
           {
             "path": "scripts/test-governance-build-graph.mjs",
@@ -724,11 +752,19 @@
             "timeoutMs": 300000
           },
           {
+            "path": "scripts/test-inner-click-outside-dismiss-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/test-overlay-nested-dismiss-invariant.mjs",
+            "timeoutMs": 360000
+          },
+          {
             "path": "scripts/test-verify-deep-audit-coverage.mjs",
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 1980000,
+        "totalTimeoutMs": 3600000,
         "members": [
           "scripts/test-action-row-order-invariant.mjs",
           "scripts/test-agent-logo-brand-scale-invariant.mjs",
@@ -758,7 +794,6 @@
           "scripts/test-calc-self-audit-baseline.mjs",
           "scripts/test-calendar-geometry-invariant.mjs",
           "scripts/test-calendar-render-contract-invariant.mjs",
-          "scripts/test-calendar-toolbar-parts-invariant.mjs",
           "scripts/test-categorical-color-invariants.mjs",
           "scripts/test-category-classification-invariant.mjs",
           "scripts/test-check-agents-bootstrap.mjs",
@@ -772,8 +807,10 @@
           "scripts/test-check-provider-neutral-ssot-residue.mjs",
           "scripts/test-check-skill-deadref.mjs",
           "scripts/test-check-story-linkto-targets.mjs",
+          "scripts/test-check-tar-upstream.mjs",
           "scripts/test-check-three-layer-stories.mjs",
           "scripts/test-checkbox-group-handcraft-invariant.mjs",
+          "scripts/test-ci-steps-for-changes.mjs",
           "scripts/test-closed-git-foreign-owner-invariant.mjs",
           "scripts/test-coachmark-corner-invariant.mjs",
           "scripts/test-code-pointer-liveness-invariant.mjs",
@@ -800,12 +837,12 @@
           "scripts/test-gate-control-group-invariant.mjs",
           "scripts/test-gate-reachability-invariant.mjs",
           "scripts/test-gen-design-system-barrel.mjs",
-          "scripts/test-governance-anchor-preflight.mjs",
           "scripts/test-governance-build-graph.mjs",
           "scripts/test-hook-citation-liveness-invariant.mjs",
           "scripts/test-hook-test-fixture-guard-invariant.mjs",
           "scripts/test-hover-instant-invariant.mjs",
           "scripts/test-hover-own-pair-invariant.mjs",
+          "scripts/test-hover-reveal-no-reserve-invariant.mjs",
           "scripts/test-hover-reveal-open-menu-invariant.mjs",
           "scripts/test-i18n-en-us-labels-invariant.mjs",
           "scripts/test-i18n-hardcoded-cjk-invariant.mjs",
@@ -813,13 +850,12 @@
           "scripts/test-import-waived-self-review.mjs",
           "scripts/test-inline-action-hand-craft-invariant.mjs",
           "scripts/test-inline-edit-view-geometry-invariant.mjs",
+          "scripts/test-inner-click-outside-dismiss-invariant.mjs",
           "scripts/test-install-candidate-dependencies.mjs",
           "scripts/test-interaction-ladder-invariant.mjs",
           "scripts/test-item-content-leading-coherence.mjs",
           "scripts/test-layout-space-story-coherence.mjs",
           "scripts/test-layout-space-utility-invariant.mjs",
-          "scripts/test-link-input-clear-invariant.mjs",
-          "scripts/test-link-input-error-text-invariant.mjs",
           "scripts/test-link-input-url-display-invariant.mjs",
           "scripts/test-mirror-run-artifact-identity.mjs",
           "scripts/test-motion-ssot-invariant.mjs",
@@ -840,6 +876,7 @@
           "scripts/test-public-surface-invariant.mjs",
           "scripts/test-rating-field-size-invariant.mjs",
           "scripts/test-release-finalizer-mirror-handoff.mjs",
+          "scripts/test-release-github-release.mjs",
           "scripts/test-release-notes-coverage-invariant.mjs",
           "scripts/test-release-self-audit.mjs",
           "scripts/test-repository-hygiene-invariant.mjs",
@@ -852,6 +889,7 @@
           "scripts/test-setup-provider-cli-toolchain.mjs",
           "scripts/test-setup-workspace.mjs",
           "scripts/test-sizing-props-invariant.mjs",
+          "scripts/test-sortable-list-invariant.mjs",
           "scripts/test-status-color-invariant.mjs",
           "scripts/test-story-determinism-invariant.mjs",
           "scripts/test-story-helper-duplication-invariant.mjs",

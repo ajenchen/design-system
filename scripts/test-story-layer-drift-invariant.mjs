@@ -229,7 +229,7 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
   const line = (rel, n) => readFileSync(join(REPO, rel), 'utf8').split('\n')[n - 1] ?? ''
   const cites = [
     ['packages/design-system/src/tokens/typography/typography.spec.md', 49, '視覺標題 ≠ 語義標題'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 389, '元素間 gap 硬寫'],
+    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 385, '元素間 gap 硬寫'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 265, '刻意固定'],
     ['packages/design-system/src/components/Field/form-validation.spec.md', 15, '不看填了沒、填對沒,一律 enabled'],
     ['packages/design-system/src/components/Field/form-validation.spec.md', 140, 'disabled-until-dirty'],
@@ -250,7 +250,7 @@ check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', ()
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 272, 'micro / icon / 控件內部'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 273, '為視覺平衡 / 對稱 刻意調的值'],
     ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 274, '元件自身刻意固定'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 282, '判準一句話'],
+    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 278, '判準一句話'],
     ['packages/design-system/src/components/Tag/tag.spec.md', 234, 'Tag 與 Tag 之間：`gap-1`'],
     ['packages/design-system/src/components/FileItem/file-item.spec.md', 264, 'compact form `gap-1`'],
   ]

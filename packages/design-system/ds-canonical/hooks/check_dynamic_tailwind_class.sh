@@ -27,6 +27,9 @@ fp=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""') \
 content=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_string // ""') \
   || governance_hook_integrity_fail 'dynamic Tailwind content extraction failed'
 [ -z "$fp" ] && exit 0
+# 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面的範圍只看 .tsx / .ts
+# @replay-path-suffixes: .tsx .ts
+case "$fp" in *.tsx|*.ts) ;; *) exit 0 ;; esac
 case "$fp" in
   *packages/design-system/src/*.tsx|*packages/design-system/src/*.ts|*apps/*/src/*.tsx|*apps/*/src/*.ts) ;;
   *) exit 0 ;;

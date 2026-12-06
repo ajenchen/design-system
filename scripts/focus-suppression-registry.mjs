@@ -76,7 +76,7 @@ const SUPPRESS = /\boutline-none\b|\boutline-0\b|\boutline-hidden\b/
  */
 const POINTER = /([\w.-]+\.tsx?)(?::(\d+)|#([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?)/g
 /** 「有畫焦點指示」的程式寫法 = A 類的 focus-ring-inset ∪ C 類的邊框轉色 / ::before 框圖層(用來驗「旁白指標」) */
-const DRAWS = /focus-ring-inset|focus-within:|:has\(|has-\[|focus-visible:!?border-/
+const DRAWS = /focus-ring-inset|focus-within:|:has\(|has-\[|focus-visible:!?border-|focus-visible:after:outline-\d/
 let realTree = null
 const pointersIn = (text) => [...text.matchAll(POINTER)].map((p) => ({ raw: p[0], file: p[1], line: p[2] && Number(p[2]), name: p[3], key: p[4] }))
 const isFile = (path, file) => path === file || path.endsWith('/' + file)
@@ -193,8 +193,8 @@ export function scan(files) {
         // 所以元素本身要抑制全域外描邊。證據照 carrierPointsAt 的嚴格形狀:承擔者寫成 `檔名.tsx:行號`,那一行(±3)真的掛
         // `focus-visible:before:focus-ring-inset`;承擔者搬家或被刪就紅。只寫「自己的 ::before」一句話不算(驗不到)。
         // 2026-09-27:與 A 類一樣從標記位置起算(`window.slice(m.index)`)—— 原本吃整個回看視窗,會撿到標記上方無關註解裡的檔名:行號。
-        C: { ok: () => /focus-within:|:has\(|has-\[/.test(src) || carrierDraws(window.slice(m.index), /focus-within:|:has\(|has-\[|focus-visible:border-|focus-visible:before:focus-ring-inset/, files),
-             need: '同檔要找得到 `focus-within:` / `:has(…)` 畫框,或承擔者要寫出真的有畫框的那個指標(別檔 `檔名.tsx#宣告名[.鍵]`、同檔可 `檔名.tsx:行號`;自己的 ::before 框圖層 = 那一行掛 `focus-visible:before:focus-ring-inset`)' },
+        C: { ok: () => /focus-within:|:has\(|has-\[/.test(src) || carrierDraws(window.slice(m.index), /focus-within:|:has\(|has-\[|focus-visible:border-|focus-visible:before:focus-ring-inset|focus-visible:after:outline-\d/, files),
+             need: '同檔要找得到 `focus-within:` / `:has(…)` 畫框,或承擔者要寫出真的有畫框的那個指標(別檔 `檔名.tsx#宣告名[.鍵]`、同檔可 `檔名.tsx:行號`;自己的 ::before 框圖層 = 那一行掛 `focus-visible:before:focus-ring-inset`;撐滿整張卡的 ::after 框圖層 = 那一行掛 `focus-visible:after:outline-<寬>`)' },
         E: { ok: () => /Primitive\.Content|PopoverPrimitive|DialogPrimitive|HoverCardPrimitive|DropdownMenuPrimitive/.test(src), need: '同檔要找得到 Radix 的 Content 殼(E 類講的就是那個浮層殼)' },
       }[m[1]]
       if (evidence && !evidence.ok()) {
@@ -288,6 +288,9 @@ if (process.argv.includes('--selftest')) {
     { n: 'C 類框圖層:承擔者寫成檔名:行號,但那個檔不存在', src: "// @focus-suppress C — 自己的 ::before;承擔者:no-such-file.tsx:12\ncn('focus-visible:outline-none')", bad: true },
     // 綠側(2026-09-27 補)+ 修正 C 類吃整個回看視窗的對照組
     { n: 'C 類框圖層:同檔寫 檔名.tsx:行號,那一行真的掛 focus-visible:before:focus-ring-inset → 綠(FileUpload 的形狀)', src: "const r = 'focus-visible:before:focus-ring-inset'\n// @focus-suppress C — 自己的 ::before;承擔者:t.tsx:1\ncn('focus-visible:outline-none')", bad: false },
+    { n: 'C 類 ::after 框圖層:同檔寫 檔名:行號,那一行真的掛 focus-visible:after:outline-2 → 綠(看板卡片標題鈕的形狀)', src: "const r = 'focus-visible:after:outline-2'\n// @focus-suppress C — 整張卡的框畫在自己的 ::after;承擔者:t.tsx:1\ncn('focus-visible:outline-none')", bad: false },
+    { n: 'C 類 ::after 框圖層:行號指的那一行沒有 after:outline → 紅', src: "const r = 'x'\n// @focus-suppress C — 整張卡的框畫在自己的 ::after;承擔者:t.tsx:1\ncn('focus-visible:outline-none')", bad: true },
+    { n: 'C 類 ::after 框圖層:那一行只有 after:outline-none(沒畫)→ 紅', src: "const r = 'focus-visible:after:outline-none'\n// @focus-suppress C — 整張卡的框畫在自己的 ::after;承擔者:t.tsx:1\ncn('focus-visible:outline-none')", bad: true },
     { n: 'C 類框圖層:同檔行號指的那一行只有**註解**提到畫框 → 紅(剝註解後檢查)', src: "// 'focus-visible:before:focus-ring-inset'\n// @focus-suppress C — 自己的 ::before;承擔者:t.tsx:1\ncn('focus-visible:outline-none')", bad: true },
     { n: 'C 類框圖層:跨檔寫行號 → 紅(即使那一行此刻真的有畫)', src: "// @focus-suppress C — 自己的 ::before;承擔者:before-ring.tsx:8\ncn('focus-visible:outline-none')", extra: [BEFORE_RING], bad: true },
     // 旁白指標(2026-11-11):同檔另有證據(focus-within:)時,指標以前根本不驗 —— field-wrapper.tsx:67 就是這樣過期的

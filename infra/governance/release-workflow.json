@@ -61,7 +61,8 @@
       "completion": [
         "github-release-readback",
         "github-release-immutable",
-        "npm-exact-version-readback"
+        "npm-exact-version-readback",
+        "npm-exact-version-fresh-consumer"
       ]
     },
     {
@@ -114,6 +115,10 @@
     },
     "ciWorkflow": {
       "file": "ci.yml"
+    },
+    "publishedConsumerWorkflow": {
+      "file": "verify-published-consumer.yml",
+      "runNamePrefix": "Verify published consumer "
     },
     "packages": [
       "@qijenchen/design-system",
@@ -279,6 +284,17 @@
       "ok",
       "好",
       "好的"
+    ],
+    "nonUserFrames": [
+      "task-notification",
+      "cross-session-message",
+      "agent-message",
+      "teammate-message",
+      "system-reminder"
+    ],
+    "nonUserPreambles": [
+      "[SYSTEM NOTIFICATION",
+      "This session is being continued from a previous conversation"
     ]
   }
 }

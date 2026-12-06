@@ -50,7 +50,7 @@ sizes:
   md:
     when: "default general UI"
   lg:
-    when: "touch / prominent CTA / stakeholder-facing surface"
+    when: "prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)"
 traits:
   - hasVariants
   - hasSizes
@@ -123,7 +123,7 @@ Tag 是 inline label，用於分類標籤、狀態標記、多選已選值。不
 | `purple` | `--color-purple-*` |
 | `magenta` | `--color-magenta-*` |
 
-所有有色 variant 直接使用 primitive token（`--color-blue-*` 等），不使用 semantic token（`--primary`、`--error`）。Tag 的「blue」代表藍色本身，不代表「主要操作」語義；`red` = 品牌紅 hue 25，與語意 `--error`（= `--color-deep-orange-6`，hue 38）**完全無關**——`red` / `deep-orange` / `--error` 是各自獨立的色相 / 語意 token，**無映射關係**（2026-06-04 修正原「red variant 接 deep-orange」offset）。
+所有有色 variant 直接使用 primitive token（`--color-blue-*` 等），不使用 semantic token（`--primary`、`--error`）。Tag 的「blue」代表藍色本身，不代表「主要操作」語義；`red` = 品牌紅 hue 25，與語意 `--error`（= `--color-deep-orange-6`，hue 38）**完全無關**——`red` / `deep-orange` / `--error` 是各自獨立的色相 / 語意 token，**無映射關係**（修正前的 offset 原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段）。
 
 ### 文字色
 
@@ -162,7 +162,7 @@ Tag 是 inline label，用於分類標籤、狀態標記、多選已選值。不
 | purple | `--color-purple-1` | `--color-purple-7` | `--color-purple-6` | `--on-emphasis`（白） |
 | magenta | `--color-magenta-1` | `--color-magenta-7` | `--color-magenta-6` | `--on-emphasis`（白） |
 
-**Solid 文字色規則（實心底字色原則,2026-11-26 user 決定）**：白字對比**不低於綠色** → `--on-emphasis`（白）；低於綠色 → `--on-emphasis-dark`（深，= `black-a85`）。綠色是 user 接受的最低白字對比，是這條原則的**基準、不是例外**；淺色、深色兩個模式各自和綠色在同一模式的值比（淺 2.47 / 深 2.21），兩個都達才是白字。目前深字只有 **yellow / amber / lime** 三個（orange 2.51 / 2.24、turquoise 3.23 / 2.77 都不低於綠色 → 白字）。user 原話（2026-11-26，節錄；三段全文在 `tokens/categorical-color.ts`）：「我認為上面是要白色，請確保整個 ds 此類邏輯配色的地方都按這個 ssot」「應該照你建議啊，而且超奇怪，2.47都過了，2.77憑什麼不過？？？」「橘色要一起改啊，2.47以上的都應該過吧？」。深字桶的深字對比照舊 ≥ 3:1（2026-06-04 user「以最低為原則」）。**換桶**（primitives 改了亮度，讓某色相跨過門檻）= 畫面變化，要 user 確認後才改；原則本身要改 = 產品決策。**SSOT**：逐色實測表與沿革在 `tokens/categorical-color.ts`「實心底字色原則」（`CAT_SOLID` / `CAT_SOLID_TOKENS`）；上表 solid 文字欄由 `categorical-color-invariants.mjs` I4 逐列核對，門檻每次由 primitives 現算。
+**Solid 文字色規則**：照 `../../tokens/color/color.spec.md`「實心底字色原則」（白字對比不低於綠色 → `--on-emphasis` 白；低於 → `--on-emphasis-dark` 深;目前深字只有 **yellow / amber / lime**）。原則、原話、逐色實測、深字桶門檻與換桶規則都住那裡，本元件不重述；逐色實測表與沿革的程式住所 = `tokens/categorical-color.ts`「實心底字色原則」（`CAT_SOLID` / `CAT_SOLID_TOKENS`）。上表 solid 文字欄由 `categorical-color-invariants.mjs` I4 逐列核對，門檻每次由 primitives 現算。
 
 ### Dismiss 行為（Inline Action 客製）
 
@@ -201,7 +201,7 @@ Inline Action 的其他規則（尺寸、hover 背景 pattern）不變。
 
 **Tag 內 icon 統一 16px**，不分 Tag 尺寸。
 
-**盒高的 token(唯一住所)**：`--tag-height-sm` = 1.25rem(20px)、`--tag-height-md` = 1.5rem(24px)、`--tag-height-lg` = 1.5rem(24px，md alias)，住本資料夾 `tag.css`(2026-11-11 從 `tokens/uiSize/uiSize.css` 搬來，user 2026-11-10 token「2甲」第二批；名字與值不變，產品經對外彙總檔 `styles/tokens.css` 拿到)。Tailwind 寫法 `h-tag-sm` / `h-tag-md` / `h-tag-lg`(轉接名 `--spacing-tag-*` 跟著住 `tag.css`)。讀者：本元件 cva、`Field/field-wrapper.tsx` 的 `fieldTagInsetX` / `fieldTagInsetY`(下方「圓角與間距」的四邊等距公式)、`Calendar`(事件列、日期框、「+N」列、星期列內容盒的高 = Tag md 盒高,`h-tag-md` / `min-w-tag-md`;JS 側 `calendar-geometry.ts` 的列高常數與 `TAG_HEIGHT_PX.md` 同值、由 `scripts/calendar-geometry-invariant.mjs` 鎖住(不 import,免得整個 Tag 模組進 Calendar 的包),`../Calendar/calendar.spec.md`「間距」)。程式對照常數 `tag.tsx` `TAG_HEIGHT_PX`(兩邊相等由 `scripts/token-twin-invariant.mjs` 靜態鎖住；畫出來的高度由 `scripts/tag-field-vertical-inset.mjs` I7 量)。分類與誰可以讀 → `tokens/token-registry.json`「--tag-height-」那一列。收斂前盒高散在 4 處字面值(tag.tsx cva / tag.tsx metrics / combobox.tsx ×3 / field-wrapper.tsx calc)，那正是漂移的根(M17，2026-09-15 收斂)。
+**盒高的 token(唯一住所)**：`--tag-height-sm` = 1.25rem(20px)、`--tag-height-md` = 1.5rem(24px)、`--tag-height-lg` = 1.5rem(24px，md alias)，住本資料夾 `tag.css`(2026-11-11 從 `tokens/uiSize/uiSize.css` 搬來，user 2026-11-10 token「2甲」第二批；名字與值不變，產品經對外彙總檔 `styles/tokens.css` 拿到)。Tailwind 寫法 `h-tag-sm` / `h-tag-md` / `h-tag-lg`(轉接名 `--spacing-tag-*` 跟著住 `tag.css`)。讀者：本元件 cva、`Field/field-wrapper.tsx` 的 `fieldTagInsetX` / `fieldTagInsetY`(下方「圓角與間距」的四邊等距公式)、`Calendar`(事件列、日期框、「+N」列、星期列內容盒的高 = Tag md 盒高,`h-tag-md` / `min-w-tag-md`;JS 側 `calendar-geometry.ts` 的列高常數與 `TAG_HEIGHT_PX.md` 同值、由 `scripts/calendar-geometry-invariant.mjs` 鎖住(不 import,免得整個 Tag 模組進 Calendar 的包),`../Calendar/calendar.spec.md`「間距」)。程式對照常數 `tag.tsx` `TAG_HEIGHT_PX`(兩邊相等由 `scripts/token-twin-invariant.mjs` 靜態鎖住；畫出來的高度由 `scripts/tag-field-vertical-inset.mjs` I7 量)。分類與誰可以讀 → `tokens/token-registry.json`「--tag-height-」那一列。只准這一個住所(M17;2026-09-15 收斂前的散落經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 **寬度上限 `--tag-max-inline-size`**(Tag 的值,沒有預設宣告):Tag 的 `max-width` 讀它 —— 預設 `min(var(--tag-max-inline-size, 10rem), 10rem)`(上限 160px,裝 Tag 的那一列量到更窄時取更小的);`unbounded` 時 `var(--tag-max-inline-size, 100%)`(`tag.tsx`)。寫它的是**裝 Tag 的那一列**:`../OverflowIndicator/overflow-tag-list.tsx` 量出這一列扣掉「+N」與欄位內搜尋框之後的可用寬,寫成 px(為什麼不用百分比見 `tag.tsx` 那段註解);Combobox 換行加欄位內搜尋時寫 `100%`(`../Combobox/combobox.tsx`)。拿掉 Tag 這個值就沒有意義 → Tag 的值;產品不讀不寫。2026-11-15 前叫 `--combobox-tag-area-inline-size`:名字掛 Combobox,實際讀它、決定它意思的是 Tag,寫它的主要是共用的標籤列;規格也沒有寫它 —— 依 `../../tokens/token-system.spec.md` 規則 1 改名、補進本段,值與行為不變(稽核 P17)。【AI 推導 2026-11-15:主人選 Tag 是照判斷流程第 2 題(拿掉誰它就沒意義)判的;同一份稽核的 B4 建議過主人是標籤列,兩條都在稽核裡,選了只改名、不動寫入端 API 的這一條】
 
@@ -232,7 +232,7 @@ Inline Action 的其他規則（尺寸、hover 背景 pattern）不變。
 
 - 圓角：統一 `rounded-md`（4px）
 - Tag 與 Tag 之間：`gap-1`（4px）
-- Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。公式單一來源 = `Field/field-wrapper.tsx` `fieldTagInsetX` / `fieldTagInsetY`（Combobox 三條路徑與 Select tag 模式共用）。**必扣邊框**（2026-09-15 像素實測修正）：padding 在邊框內側量，而垂直置中發生在內高裡；舊寫法沒扣，水平 4/4/6、垂直 3/3/5，四邊差 1px。閘：`scripts/tag-field-vertical-inset.mjs` I4（左隙 = 上隙 ±0.5px，含對照組）。
+- Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。公式單一來源 = `Field/field-wrapper.tsx` `fieldTagInsetX` / `fieldTagInsetY`（Combobox 三條路徑與 Select tag 模式共用）。**必扣邊框**：padding 在邊框內側量，而垂直置中發生在內高裡(2026-09-15 修前的像素實測 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。閘：`scripts/tag-field-vertical-inset.mjs` I4（左隙 = 上隙 ±0.5px，含對照組）。
 
 ---
 
@@ -287,17 +287,12 @@ Tag 是**純視覺 indicator**(非互動 control,互動版本是 Chip),預設 AR
 - `../Chip/chip.spec.md` — 可互動 filter（Tag 的互動版本）
 - `../Combobox/combobox.spec.md` — 多選場景會渲染 Tag 陣列
 - `../ProfileCard/profile-card.spec.md` — 人員資訊顯示
-## 截斷量測不加快取(2026-09-14 退回紀錄)
 
-Tag 用 Canvas `measureText` 判截斷(flex 內 `scrollWidth` 不可靠)。一次量測做三件事:`getComputedStyle`(逼出樣式重算)、
-`measureText`、讀 `clientWidth`(逼出版面)。在 DataTable 這種一次掛載數十個 Tag 的場景,前兩件看起來幾乎總是重複 ——
-同尺寸的 Tag 字型完全相同,表格裡的標籤文字更是少數幾種(roadmap 範例 500 列只有八種)。
-CPU 剖析實測:一次 6,000px/s 手勢裡這個 measure 自身時間 142–232ms,是 DataTable 每列成本的第二大項(2026-09-11 的動機)。
+## 截斷量測不加快取
 
-**2026-09-14 實測退回,禁在 measure 內加快取**(實作與理由住 `tag.tsx` `useTruncated` 的 `measure` 註解,本節只留結論):
-曾加兩層快取(字型 + 文字寬,`document.fonts` `loadingdone` 時整個清掉)。同機交錯 CPU 剖析(dpr2 + CPU×6):
-main 223ms / 加快取後 380ms / 再把快取鍵最佳化後 412ms —— 每次呼叫要組兩個字串當鍵(其中一個含 Tag 的 Tailwind class,數百字元)再各查一次 Map,
-組字串加雜湊比它想省的那兩個瀏覽器呼叫還貴。要再嘗試必先重跑同一組對照剖析,拿到比 main 低的數字才可回來。
+Tag 用 Canvas `measureText` 判截斷(flex 內 `scrollWidth` 不可靠)。一次量測做三件事:`getComputedStyle`(逼出樣式重算)、`measureText`、讀 `clientWidth`(逼出版面)。
+
+**禁在 measure 內加快取**(實作與理由住 `tag.tsx` `useTruncated` 的 `measure` 註解,本節只留結論):每次呼叫要組兩個字串當鍵(其中一個含 Tag 的 Tailwind class,數百字元)再各查一次 Map,組字串加雜湊比它想省的那兩個瀏覽器呼叫還貴(2026-09-14 同機交錯 CPU 剖析實測退回)。要再嘗試必先重跑同一組對照剖析,拿到比 main 低的數字才可回來。動機與剖析數字 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

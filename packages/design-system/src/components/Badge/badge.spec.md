@@ -70,11 +70,11 @@ Badge 的 level **反映內容的緊急程度，不是 container 的視覺權重
 | `high` | 藍底白字（bg-info） | **有感影響**——工作會堆積、待辦會過期，但不是立即傷害 |
 | `critical` | deep-orange 底白字（bg-notification = `--color-deep-orange-6`,hue 38;非 categorical red hue 25） | **直接傷害**——錯過訊息會造成資料遺失 / 錯過機會 / 帳戶問題 |
 
-### Dot 變體（只 `critical` / `high`,2026-06-05 user 拍板 Option A）
+### Dot 變體（只 `critical` / `high`;2026-06-05 commit `9254e6cc` 記為 user 拍板 Option A,查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導）
 
 **dot 模式只接 `critical` / `high` 兩個高訊號 attention 色,不提供 `medium` / `low` dot。** dot = 「這裡有東西要看」的單一 attention 點(預設 `critical`);6px 純色圓點無文字、只能靠顏色傳達——淡灰(low)/ 淺藍(medium)的 6px 點幾乎看不見,也傳達不了「值得注意」,**不 earn existence**。
 
-- **為何 dot 不做 4 級 severity 刻度**:dot 只回答「這裡有沒有東西要看」;一顆幾像素的點分不出四級輕重,淡色的 medium / low 點在小尺寸下幾乎看不見,不值得存在 —— 輕重分級留給 count / text badge。
+- **為何 dot 不做 4 級 severity 刻度**:dot 只回答「這裡有沒有東西要看」;一顆幾像素的點分不出四級輕重,淡色的 medium / low 點在小尺寸下幾乎看不見,不值得存在 —— 輕重分級留給 count badge。
 - **medium / low 仍完整保留於 count badge**(有文字承載對比,淡底合理)。
 - **型別機械強制**:`BadgeProps` 為 discriminated union,`dot: true` 時 `variant` 限 `'critical' | 'high'`(傳 medium/low → compile error)。
 - 需「中性/inactive」的實心灰點 → 走 `--status-offline`(neutral-6 實心)presence 系統,非 Badge dot。
@@ -280,7 +280,7 @@ Q3. Badge 自己獨立呈現狀態嗎?(無宿主元件)
 
 **禁止疊在**:
 - ❌ **text + icon Button**:按鈕寬度遠大於 icon,badge 跑到按鈕右邊緣,離 icon 太遠,視覺上 dot / count 跟 icon 語義無法配對。使用者不會把 "飄在按鈕邊緣的小點" 和齒輪 icon 的 "有新功能" 連結起來。改用:(a) 按鈕改 iconOnly、(b) 移除 overlay 改 inline badge 在 text 後。
-- ❌ **Primary / 主 CTA button**:contrast floor 會逼 badge 升階到 critical,扭曲 passive count 的語意(見「Contrast floor」rule)。Archive 這種歸檔動作本來就不該是 primary;正確做法是按鈕降級 tertiary + badge 回歸 low。
+- ❌ **Primary / 主 CTA button**:contrast floor 會逼 badge 升階到 critical,扭曲 passive count 的語意(見「層級與容器的關係：雙重約束」)。Archive 這種歸檔動作本來就不該是 primary;正確做法是按鈕降級 tertiary + badge 回歸 low。
 
 Badge dot 只附著在 **App icon、avatar 或單一 icon**；禁止疊在「icon + text」的 inline button 右上角，因為複合 label 沒有單一穩定視覺 anchor。
 
@@ -384,7 +384,7 @@ Badge 是**計數 / 狀態視覺指示器**,本身**非互動元件**:
 
 ## 相關
 
-- `../Tag/tag.spec.md` — 分類標籤、狀態標記（Badge vs Tag 的詳細對照在本 spec 定位段落）
+- `../Tag/tag.spec.md` — 分類標籤、狀態標記（Badge vs Tag 的詳細對照在本 spec「何時不用」表）
 - `../Avatar/avatar.spec.md` — `badgeCount` 內部消費 `<Badge variant="critical">`（遵循本 spec）;`status` 是 Avatar 自有 presence dot（內部 `span` + inline backgroundColor,非 Badge 系統）,兩者可並存,詳該 spec
 - `../Button/button.spec.md` — iconOnly Button + Badge overlay 通知 icon 的組合模式
 - `../Chip/chip.spec.md` — 可互動 filter（不是 Badge 的用途）

@@ -26,7 +26,7 @@ Opacity 定義元件停用狀態的透明度，確保全系統 disabled 視覺�
 
 不可混用——同一元件要嘛用 token swap，要嘛用 opacity，不兩者同時。
 
-**Scope**:opacity 只負責 disabled 一個 role——error / warning 等 state 走 semantic color token 變色（`border-error` 等）、hover / active 走 `-hover` / `-active` token，皆無透明度變化（role 隔離，詳「設計哲學」(2)；全 DS production code 無 error-state opacity 用例）。**已 codify 的 reuse 例外**（reuse 同一 token，非新增 opacity role）：DataTable 整表 refresh loading（`data-table.spec.md`「狀態處理職責邊界」）與 drag source 半透（同 spec「Drag visual SSOT」+ `lib/drag-visual.ts`）。
+**Scope**:opacity 只負責 disabled 一個 role——error / warning 等 state 走 semantic color token 變色（`border-error` 等）、hover / active 走 `-hover` / `-active` token，皆無透明度變化（role 隔離，詳「設計哲學」(2)；全 DS production code 無 error-state opacity 用例）。**已 codify 的 reuse 例外**（reuse 同一 token，非新增 opacity role）：DataTable 整表 refresh loading（`data-table.spec.md`「狀態處理職責邊界」）與 drag source 半透（同 spec「Drag visual SSOT」+ `lib/drag-visual.ts`），以及 AppShell 看板範例拖曳中不能放的格（`_board-view.tsx` `cellClassName`;逐字照抄 workspace 看板的同一行。原題:看板範例要不要照抄 workspace,user 2026-12-05 逐字「我覺得可以先照抄，但其中的board card確實是針對task客製化，但還是可以照抄」;這一格算在照抄範圍內、歸成 reuse 例外是【AI 推導】,BL-268)。
 
 ## 為什麼 0.45
 
@@ -65,9 +65,9 @@ Tailwind 提供 `opacity-{5/10/20/30/40/50/60/70/80/90/95}` 百分比 ladder,但
 
 ## 消費者
 
-直接套用 `opacity-disabled` 的元件（grep 驗證 2026-07-16;Textarea 已全面 token-swap 化移除）：Avatar（Field disabled context self-dim）、Button（`aria-disabled` 分支）、MenuItem、Rating（disabled / loading 整塊）、Steps、Switch、DataTable（drag source 半透 + 整表 refresh loading reuse，經 `lib/drag-visual.ts`）、PersonDisplay（disabled 整塊,`person-display.tsx:139`）。
+直接套用 `opacity-disabled` 的元件（grep 驗證 2026-12-05;Textarea 已全面 token-swap 化移除）：Avatar（Field disabled context self-dim）、Button（`aria-disabled` 分支）、MenuItem、Rating（disabled / loading 整塊）、Steps、Switch、DataTable 與 SortableList（drag source 半透，經 `lib/drag-visual.ts` 的 `dragSourceStyle`；DataTable 另有整表 refresh loading reuse）、PersonDisplay（disabled 整塊,`person-display.tsx#PersonAvatar`）、AppShell 看板範例（拖曳中不能放的格,`_board-view.tsx` `cellClassName`）。
 
-非消費者（曾誤列）：Slider / Sidebar 走灰階 token swap；Chip 無 opacity 用例；Field wrapper blanket 已移除（Avatar self-dim 取代，見 field-wrapper.tsx 註解）。
+非消費者（曾誤列）：Slider / Sidebar 走灰階 token swap；Chip 無 opacity 用例；Field wrapper blanket 已移除（Avatar self-dim 取代，見 `avatar.tsx` 的 self-dim 註解）。
 
 ## 反向引用
 

@@ -23,7 +23,7 @@ import { useTruncated } from '@/design-system/hooks/use-truncated'
 //   `open={false}` 時 TooltipTrigger asChild 只把 handler/data-state 合併到同一 span(無多餘 DOM、
 //   tooltip 靜默),與裸 span 視覺行為等價。
 
-/** @internal 隨 `TruncatedText`(DS-internal 組合 primitive)一併不進 root barrel front-door;subpath 仍可取。 */
+/** `TruncatedText` 的 props(公開,root 出口;2026-12-05 前標 @internal、只有子路徑)。 */
 export interface TruncatedTextProps {
   children: React.ReactNode
   /** 附加到截斷 span 的 className(如 DataTable 的 text-align)。 */
@@ -41,9 +41,10 @@ export interface TruncatedTextProps {
 }
 
 /**
- * @internal DS-internal 組合 primitive:由 Breadcrumb / DataTable 內部消費以統一 truncate-tooltip 呈現。
- * end-user app 若需「單行截斷 + tooltip」直接消費 public `useTruncated` hook 自組(trigger/a11y 自控),
- * 或經 per-component subpath 取用本 component。不進 root barrel front-door。
+ * 單行截斷 + 截斷才顯示全文的組合 primitive(公開,root 出口,2026-12-05)。DS 內 Breadcrumb / DataTable / 浮層標題用它,
+ * 產品自己的標題列(`action-bar.spec.md`「搜尋框 / 標題」)、DataTable 自訂 cell 的單行文字也直接用它,不要自己再寫一份「截斷才出提示」。
+ * 截斷 span 本身就是提示的觸發點時用本元件;觸發點 ≠ 量測元素(如 Tag)才改用 `useTruncated` 自組。
+ * 規則 `truncated-text.spec.md`;2026-12-05 前標 @internal、只經子路徑取用,而 0.1.0-beta.151 / 160 的規則已要求消費端用它(下游回報)。
  */
 export function TruncatedText({ children, className, tooltip, display = 'inline' }: TruncatedTextProps) {
   const { ref, isTruncated } = useTruncated<HTMLSpanElement>()

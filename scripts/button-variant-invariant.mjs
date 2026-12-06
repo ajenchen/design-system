@@ -13,8 +13,8 @@
  * Button 變體規則閘(靜態)—— 2026-09-08
  *
  * 規則來源(逐字):
- *   button.spec.md:12  「主要 action / CTA。**必 explicit `variant="primary"`,不靠預設**」
- *   button.spec.md:204 「`primary` + `danger` | 立即且不可逆」;:205「`secondary` + `danger` | 還有一層確認」
+ *   button.spec.md frontmatter variants.primary.when「主要 action / CTA。**必 explicit `variant="primary"`,不靠預設**」
+ *   button.spec.md「danger prop — 語意意圖」表「`primary` + `danger` | 立即且不可逆」、「`secondary` + `danger` | 還有一層確認」
  *   button.spec.md「禁止事項」「`danger` 僅支援 primary / secondary / text —— tertiary + danger 靜默渲染成一般 tertiary」
  *   button.tsx defaultVariants:沒給 variant 的 labeled Button = tertiary(2026-06-06 起)
  *   dialog.principles.stories.tsx#FooterActionRule「確認類動作用 primary…primary 在最右」與同一則的「刪除 / 永久移除等動作用 primary + danger」
@@ -25,8 +25,8 @@
  * 斷言(掃 packages/design-system/src 下所有 *.stories.tsx):
  *   R1 `danger` 必附 explicit variant(primary / secondary / text);
  *   R2 *Footer(Dialog / Sheet / Popover / Surface)內的按鈕:非「取消 / 關閉 / 返回」語意的動作鈕必明寫 variant(吃預設就是 9/8 那顆「儲存」
- *      變灰的根因);primary **最多一顆**(button.spec.md:180「每個操作區最多一個」、:407),有的話必是 footer 內最後一顆 Button。
- *      2026-09-09 收窄:首版寫「恰一顆」比規範嚴 —— 規範自己的「儲存草稿(secondary)/放棄變更(secondary danger)」配對(button.spec.md:218-219)
+ *      變灰的根因);primary **最多一顆**(button.spec.md「Variant — 視覺強調等級」表 primary 列「每個操作區最多一個」、「禁止事項」「同一操作區不得超過一個 `primary`」),有的話必是 footer 內最後一顆 Button。
+ *      2026-09-09 收窄:首版寫「恰一顆」比規範嚴 —— 規範自己的「儲存草稿(secondary)/放棄變更(secondary danger)」配對(button.spec.md「常見配對模式」)
  *      沒有 primary 也合法;世界級(Polaris `primaryAction?` 可省略、Carbon passive modal 無動作鈕、Apple 單鈕 Done)皆「最多一顆、可無」。
  *      user 9/9 原話:「footer必須給 一顆primary 是否太硬？預設應該給一個？」
  *   R3 footer 已有非 danger 的 primary(= confirm / cancel 型 footer)時,不得再放 danger 鈕:記錄級的破壞動作走 header actions 槽
@@ -159,10 +159,10 @@ function check(src, file) {
     if (actionable.length === 0) continue
     const primaries = bs.filter((b) => b.variant === 'primary')
     const line = src.slice(0, f.index).split('\n').length
-    // R2(a) 動作鈕必明寫 variant:吃預設 = 靜默變成 tertiary 灰鈕(button.spec.md:12「必 explicit,不靠預設」);取消 / 關閉可吃預設(預設就是 tertiary)。
-    for (const b of actionable) if (!b.variant) findings.push(`${file}:${b.line} R2 ${f[1]}Footer 的動作鈕「${b.text}」沒寫 variant → 吃預設變成灰色 tertiary(button.spec.md:12 主要動作必 explicit primary;次要動作明寫 secondary)`)
-    // R2(b) primary 最多一顆(button.spec.md:180 / :407);有的話在最右(dialog.spec.md「Footer 按鈕」/ dialog.principles.stories.tsx#FooterActionRule)。0 顆合法(正負配對 spec:218-219、純資訊框)。
-    if (primaries.length > 1) findings.push(`${file}:${line} R2 ${f[1]}Footer 有 ${primaries.length} 顆 primary(button.spec.md:180「每個操作區最多一個」、:407)`)
+    // R2(a) 動作鈕必明寫 variant:吃預設 = 靜默變成 tertiary 灰鈕(button.spec.md frontmatter variants.primary.when「必 explicit,不靠預設」);取消 / 關閉可吃預設(預設就是 tertiary)。
+    for (const b of actionable) if (!b.variant) findings.push(`${file}:${b.line} R2 ${f[1]}Footer 的動作鈕「${b.text}」沒寫 variant → 吃預設變成灰色 tertiary(button.spec.md frontmatter variants.primary.when:主要動作必 explicit primary;次要動作明寫 secondary)`)
+    // R2(b) primary 最多一顆(button.spec.md「Variant — 視覺強調等級」primary 列 /「禁止事項」);有的話在最右(dialog.spec.md「Footer 按鈕」/ dialog.principles.stories.tsx#FooterActionRule)。0 顆合法(正負配對見 button.spec.md「常見配對模式」、純資訊框)。
+    if (primaries.length > 1) findings.push(`${file}:${line} R2 ${f[1]}Footer 有 ${primaries.length} 顆 primary(button.spec.md「Variant — 視覺強調等級」primary 列「每個操作區最多一個」、「禁止事項」)`)
     else if (primaries.length === 1 && bs[bs.length - 1].variant !== 'primary') findings.push(`${file}:${line} R2 ${f[1]}Footer 的 primary 不在最右(dialog.spec.md「Footer 按鈕」/ dialog.principles.stories.tsx#FooterActionRule)`)
     // R3(2026-09-09 user 抓到:任務 modal 的「刪除任務」放在 footer 當 secondary danger):confirm / cancel 型的 footer(已有非 danger 的 primary)
     // 不得再放 danger 鈕 —— 記錄級的破壞性動作(刪除這筆記錄)走 header actions slot 的 icon-only 鈕(dialog.spec.md「Header actions slot」:「操作對象是 dialog 承載的記錄本身」)。

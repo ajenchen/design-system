@@ -295,7 +295,9 @@ const MUTANTS = [
     what: '可聚焦的停用不擋 click(忙碌中欄位裡按 Enter = 隱含送出、再按一次 → 表單照樣送出)',
     file: 'components/Button/button.tsx',
     expectRed: ['R9-busy'],
-    apply: (src) => replaceOnce(src, /\{\.\.\.\(focusableDisabled \? \{ onClick: blockActivation, onDoubleClick: blockActivation \} : null\)\}/, ''),
+    // 2026-12-04:BL-185(e0c702fbe)起擋觸發的條件是 `blocked`(= 可聚焦的停用 || 停用但說明原因),同一行 spread;
+    // 拿掉它 = 可聚焦的停用不再擋 click(說明原因那一半不在本閘的列裡,由 disabled-reason-invariant 量)
+    apply: (src) => replaceOnce(src, /\{\.\.\.\(blocked \? \{ onClick: blockActivation, onDoubleClick: blockActivation \} : null\)\}/, ''),
   },
   {
     id: 'toast-update-removed',
@@ -356,6 +358,7 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { toast as sonnerToast } from 'sonner'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
@@ -530,7 +533,9 @@ function App({ mount, view }) {
 
 const root = createRoot(document.getElementById('root'))
 let mount = 0
-window.__view = (view) => { mount += 1; root.render(<App key={mount} mount={mount} view={view} />); return mount }
+// 每換一個畫面先收掉上一個畫面還開著的 toast:sonner 2.0.8 起新掛上的 Toaster 會重播仍開著的 toast(「Replay whatever is still active」),
+// 重新掛載不再等於清空 —— 不收,上一列的 toast 會算進這一列(2026-12-03 BL-214 範圍內最新版實測:T-update / T-dialog / T-sheet 假紅)
+window.__view = (view) => { sonnerToast.dismiss(); mount += 1; root.render(<App key={mount} mount={mount} view={view} />); return mount }
 window.__remount = () => window.__view('forms')
 window.__remount()
 `

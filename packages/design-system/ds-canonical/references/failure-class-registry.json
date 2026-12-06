@@ -48,7 +48,7 @@
    "id": "selectmenu-direct-use",
    "name": "SelectMenu internal 直用",
    "status": "protected",
-   "note": "r3 C7 簽名(<SelectMenu 直用 → BLOCK,escape @selectmenu-direct-ok:;select-menu.spec.md:53 明文禁直用特例)",
+   "note": "r3 C7 簽名(<SelectMenu 直用 → BLOCK,escape @selectmenu-direct-ok:;select-menu.spec.md「何時用 / 何時不用」「欄位觸發卻直接用 `<SelectMenu>`」列明文禁直用特例)",
    "landedAt": "2026-07-10"
   },
   {
@@ -56,7 +56,7 @@
    "name": "頁內手刻 header+TabsList(未走 tabsSlot)",
    "status": "judgment",
    "note": "dialog/surface 半邊已有 check_tabs_content_chrome_body_double_gap P0(SHIP_AS_IS);頁內 h2+TabsList 存在合法場景(TypeSettings 內容層分頁 @tabs-content-gap-ok 錨例)= context 判斷,倉促 regex = 誤殺",
-   "auditDim": "product-ui-audit + header-canonical.spec.md Rule W4"
+   "auditDim": "product-ui-audit + header-canonical.spec.md「tabsSlot 連動」(Rule W1)"
   },
   {
    "id": "spacing-tier-semantic",
@@ -98,21 +98,21 @@
    "name": "avatar row-context 直用(未走 ItemAvatar/PersonValue 鏈)",
    "status": "judgment",
    "note": "前置已清:PersonValue/PersonDisplay/PersonAvatarTag 2026-07-10 補進 export 面(probe 驗 root barrel 解析)= 正道可 import;「row context 內 raw Avatar」判定 = context 判斷,regex 不可判(Avatar 合法 standalone 場景遍地)",
-   "auditDim": "product-ui-audit + item-anatomy.spec.md:178(Prefix 垂直對齊)"
+   "auditDim": "product-ui-audit + item-anatomy.spec.md「Prefix 垂直對齊」"
   },
   {
    "id": "datatable-density-structure",
    "name": "DataTable 密度/tree 佔位/inline-create idle 未消費",
    "status": "judgment",
    "note": "tree 佔位半邊 DS_API_FIXED(data-table.tsx sibling-aware,beta.84 生效);size 密度選擇與 idle 列樣式 = context 判斷(嵌入式 vs 主表格),spec 隨 npm ship 供讀",
-   "auditDim": "product-ui-audit + data-table.spec.md:71/80(size 密度)+ :360(inline-create idle)"
+   "auditDim": "product-ui-audit + data-table.spec.md「一、Table Size」(size 密度)+「Inline create row」(inline-create idle)"
   },
   {
    "id": "always-edit-cell",
    "name": "恆-edit cell(display 態渲染 edit 控件)",
    "status": "judgment",
    "note": "機械半邊已上:story-baseline-registry antiPattern datatable-always-edit-cell(cell: 直渲 edit 控件 → R8 BLOCK,unless onCellCommit/editable/display);custom cell 元件包裹子集 regex 看不進去 + RoleCell 拍板反例證實 context 判斷 → judgment 兜底",
-   "auditDim": "product-ui-audit + data-table.spec.md:373(indicator A 案)"
+   "auditDim": "product-ui-audit + data-table.spec.md「九之二、Cell action primitive 分類」Body cell internal 列(indicator A 案)"
   },
   {
    "id": "separator-geometry",

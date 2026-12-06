@@ -3,12 +3,10 @@
 import * as React from 'react'
 import { Plus, Trash2, X as XIcon, RotateCcw, GripVertical } from 'lucide-react'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
-import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { cn } from '@/lib/utils'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
-import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
+import { useSortableListItem } from '@/design-system/lib/drag-sortable-list'
+import { SortableList } from '@/design-system/components/SortableList/sortable-list'
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { SurfaceHeader, SurfaceBody, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
@@ -131,6 +129,13 @@ function DataTableSortManagerInner<TData>({
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加排序」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
   const dismissRef = React.useRef<HTMLButtonElement>(null)
+  // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
+  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
+  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+    setPanelElement(el)
+    if (typeof ref === 'function') ref(el)
+    else if (ref) ref.current = el
+  }, [ref])
   const bulk = usePanelBulkAction({
     value: sorting,
     isEqual: isSortingEqual,
@@ -152,39 +157,14 @@ function DataTableSortManagerInner<TData>({
   const removeAt = (index: number) => {
     onSortingChange(sorting.filter((_, i) => i !== index))
   }
-  // C1/B2 修(2026-09-07):先前沒傳 accessibility → 吃 dnd-kit 英文預設,
-  // 且它從自己的生命週期播報,不知道下面的守衛已經 return。共用 SSOT 見
-  // `lib/drag-announcements.ts`(四個 DndContext 同一份)。
-  const outcomeRef = React.useRef<DragOutcome | null>(null)
-  // 2026-09-07 C4:先前**完全沒傳 sensors**,於是吃 dnd-kit 預設 —— 零位移的單次
-  // pointerdown 就啟動拖曳,使用者只想點一下核取方塊,卻收到 aria-pressed=true 與兩則
-  // assertive 播報。門檻值讀 `lib/drag-visual.ts` 的單一來源(全 DS 原本有三個不同答案)。
-  // 2026-11-29 起感測器與把手接線收在 `lib/drag-sortable-list.ts`(欄位顯示面板、Tabs 範例同一份)。
-  const dndSensors = useSortableListSensors()
-  // 播報 + polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)。
-  // 念這一條排序的欄名與它在第幾條(BL-085;沒有欄名只念位置,不念 id)
-  const drag = useDragAccessibility({
-    getOutcome: () => outcomeRef.current,
-    // 可排序清單:移過念「之前 / 之後」(BL-171)
-    sortable: true,
-    kind: 'sort',
-    describe: (item) => {
-      const index = sorting.findIndex((s) => s.id === item.id)
-      return { name: sortableColumns.find((c) => c.id === item.id)?.name, position: index >= 0 ? index + 1 : undefined }
-    },
-  })
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    outcomeRef.current = null
-    const { active, over } = event
-    if (!over || active.id === over.id) return
-    const oldIndex = sorting.findIndex((s) => s.id === active.id)
-    const newIndex = sorting.findIndex((s) => s.id === over.id)
-    if (oldIndex < 0 || newIndex < 0) return
+  // 拖曳接線(感測器 / 來源半透)、播報(念這一條排序的欄名與它在第幾條,BL-085;沒有欄名只念位置,不念 id)與拖曳中的 Esc 層:
+  // 2026-12-04 起收在公開的 `SortableList`(components/SortableList/sortable-list.tsx;欄位顯示面板、Tabs 範例同一份,BL-078)。
+  // 歷史(原本住這裡):2026-09-07 C1/B2 先前沒傳 accessibility → 吃 dnd-kit 英文預設;C4 先前沒傳 sensors → 零位移就啟動拖曳。
+  // 每一列是欄位列(欄位下拉 + 方向下拉 + 刪除),不是選單列 → 列自己用 `useSortableListItem` 接把手(見下方 SortRow)。
+  const handleReorder = (_next: string[], { from, to }: { from: number; to: number }) => {
     const next = [...sorting]
-    const [moved] = next.splice(oldIndex, 1)
-    next.splice(newIndex, 0, moved)
-    outcomeRef.current = { kind: 'sort', name: sortableColumns.find((c) => c.id === active.id)?.name, position: newIndex + 1, count: next.length }
+    const [moved] = next.splice(from, 1)
+    next.splice(to, 0, moved)
     onSortingChange(next)
   }
   const addSort = () => {
@@ -201,13 +181,13 @@ function DataTableSortManagerInner<TData>({
   // (2026-11-15 前沒有視窗夾限:375px 寬時面板 480、右緣到 490,標題列的 × 跑出畫面 —— research-r5 實測)。
   return (
     <div
-      ref={ref}
+      ref={panelRef}
       className={cn('flex flex-col h-full min-h-0 w-[30rem]', className)}
       style={{ ...panelWidthStyle({ width, minWidth, maxWidth }, SORT_PANEL_FLOOR), ...style }}
       {...props}
-      // 鍵盤搬排序條件(Space 提起、方向鍵移、Esc 取消)時按 Esc 只取消拖曳、面板不關(2026-10-01;修前一下少兩層,實測):
-      // 拖曳中宣告 Esc 層 + 把這一下標成拖曳獨占(lib/drag-announcements.ts useDragAccessibility.escapeLayer;drag-canonical.md invariant 8)
-      {...drag.escapeLayer}
+      // 拖曳中(鍵盤或指標)按 Esc 只取消拖曳、面板不關(2026-10-01;修前一下少兩層,實測):拖曳中宣告 Esc 層 + 把這一下標成拖曳獨占
+      // (drag-canonical.md invariant 8)。範圍是整個面板 —— 指標拖曳時焦點可能還在「加排序」鈕(Safari / macOS Firefox 點按鈕不移焦點),
+      // 所以層掛在面板根、不是清單上(2026-12-04 起由 SortableList 經 escapeLayerElement 掛)
     >
       {/* Popover 派輕量 chrome — slot 走 COMPACT_HEADER_SLOT(=21,衍生自 PopoverTitle text-body line-box),header 自然 ~45px */}
       {/* 右側「恢復預設 │ ×」走 SurfaceHeader 的右側按鈕位(分隔線由 SurfaceHeader 放,overlay-surface.spec.md「SurfaceHeader」右側按鈕位)。
@@ -227,27 +207,34 @@ function DataTableSortManagerInner<TData>({
           無條件時 CTA 直接顯示,不需要 Empty 大區塊 */}
       <SurfaceBody className="flex flex-col gap-[var(--layout-space-tight)]">
         {sorting.length > 0 && (
-          <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
-            {drag.liveRegion}
-            <SortableContext items={sorting.map(s => s.id)} strategy={verticalListSortingStrategy}>
-              {sorting.map((sort, index) => {
-                const usedByOthers = new Set(sorting.filter((_, i) => i !== index).map((s) => s.id))
-                const optionsForRow = fieldOptions.filter((o) => !usedByOthers.has(o.value))
-                return (
-                  <SortRow
-                    key={sort.id}
-                    sort={sort}
-                    labels={labels}
-                    optionsForRow={optionsForRow}
-                    directionOptions={directionOptions}
-                    onChangeId={(v) => updateAt(index, { id: v })}
-                    onChangeDir={(v) => updateAt(index, { desc: v === 'desc' })}
-                    onRemove={() => removeAt(index)}
-                  />
-                )
-              })}
-            </SortableContext>
-          </DndContext>
+          // 條件列之間 = tight(與下方「加排序」那一排同一個 gap:SortableList 自己是 SurfaceBody 的一個子項,列在它裡面照樣隔 tight)
+          <SortableList
+            // 自訂列(欄位 + 方向 + 刪除)自己排:不要 List-as-region 的上下內距與列內距
+            gutter="none"
+            className="flex flex-col gap-[var(--layout-space-tight)]"
+            items={sorting.map((s) => s.id)}
+            onReorder={handleReorder}
+            getItemName={(id) => sortableColumns.find((c) => c.id === id)?.name}
+            itemKind="sort"
+            escapeLayerElement={panelElement}
+          >
+            {sorting.map((sort, index) => {
+              const usedByOthers = new Set(sorting.filter((_, i) => i !== index).map((s) => s.id))
+              const optionsForRow = fieldOptions.filter((o) => !usedByOthers.has(o.value))
+              return (
+                <SortRow
+                  key={sort.id}
+                  sort={sort}
+                  labels={labels}
+                  optionsForRow={optionsForRow}
+                  directionOptions={directionOptions}
+                  onChangeId={(v) => updateAt(index, { id: v })}
+                  onChangeDir={(v) => updateAt(index, { desc: v === 'desc' })}
+                  onRemove={() => removeAt(index)}
+                />
+              )
+            })}
+          </SortableList>
         )}
 
         {/* B1 加排序 → tertiary,parallel filter「加篩選」(root-level CTA 對等視覺重量)。

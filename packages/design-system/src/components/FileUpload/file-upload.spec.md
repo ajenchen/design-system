@@ -30,7 +30,7 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 **世界級對照**:
 - Ant Design `Upload.Dragger` — pattern source(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/demo/drag.tsx#L6-L44)
 - drag API 走瀏覽器原生 DragEvent(dragenter / dragover / drop)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/demo/drag.tsx#L6-L44))
-- 本元件取 Dragger 結構 + 原生 input fallback;拖放區的視覺狀態見下方「四狀態視覺」(DS 自訂;原列的另一家三態對照沒有一手來源,2026-11-16 撤回)
+- 本元件取 Dragger 結構 + 原生 input fallback;拖放區的視覺狀態見下方「四狀態視覺」(DS 自訂)
 
 ---
 
@@ -61,7 +61,7 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 | `loading`（**deferred**）| `loading` prop 為 true | **Deferred:其唯一用途(無清單單檔/頭像替換)場景未定義,showcase 僅呈現 3-state(idle/drag-over/disabled);prop 在 tsx 保留供未來。** 行為:CircularProgress 取代內容;`cursor-progress`(不加 `pointer-events-none`,互動由 isBlocked guard 擋);aria-busy=true。有清單的 flow 進度一律走 FileItem 自身的 progress bar（uploading status）—— FileUpload 內建 list 仍 `surface=form`(dropzone 非獨立浮層 upload manager,見 file-item.spec.md「upload-manager 浮層面板 composition」)|
 | `disabled` | `disabled` prop 為 true | **語意 token(非 opacity — dashed outline surface 走 DS outline-disabled 慣例)**:`bg-disabled` 底 + 邊框不變色 + 文字/icon → `fg-disabled`(由 `<Empty disabled>` 控,icon-circle 維持 muted)+ `cursor-not-allowed`(移除 `pointer-events-none` 後生效)|
 
-**邊框變色瞬間切換、不過渡**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到外框,user:「確定這樣才是一致設計語言就做」;同一次滑過底色瞬間、外框卻 0.15 秒 = 兩套手感;SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」;2026-09-26 前是 `transition-colors` 0.15 秒)。
+**邊框變色瞬間切換、不過渡**(2026-09-26 待辦總帳 L9「全部瞬間」延伸到外框,user:「確定這樣才是一致設計語言就做」;同一次滑過底色瞬間、外框卻 0.15 秒 = 兩套手感;SSOT = `../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。
 
 **State 優先序**:`disabled > loading > drag-over > idle`。disabled 最硬(完全不可用),loading 次之(處理中,user 要等),drag-over 最柔(互動中),idle 預設。
 
@@ -163,7 +163,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 |---|---|---|
 | 位置 | 產品動作在前、移除鈕在列的最尾端;都是 FileItem `actions` 插槽的直接子元素(多顆用 Fragment 並列,不另包一層),間距 `gap-2` | `../FileItem/file-item.tsx` `actions` 那一層(`inline-flex items-center gap-2`);`../../patterns/element-anatomy/inline-action.spec.md`「多個 Inline Action 並排」間距 |
 | 尺寸與類別 | 每一顆 `Button iconOnly variant="text" size="xs"`(24),與移除鈕同一類 | `../FileItem/file-item.spec.md`「Actions」表(兩 mode 都是 Button xs);inline-action.spec.md「Row action 絕對值 cap」≤ 24、「Same-row consistency rule」同一列不混用 |
-| 點了不搶整列 | FileItem 的 `actions` 那一層自己擋(`stopPropagation`),產品不必自己擋 | `../FileItem/file-item.tsx` `actions` 那一層的註解(2026-09-24) |
+| 點了不搶整列 | FileItem 整列略過落在 `actions` 那一層上的點擊(2026-12-04 前是那一層擋冒泡;擋冒泡會讓別的浮層「點外面關閉」失效,BL-214),產品不必自己擋 | `../FileItem/file-item.tsx` `FILE_ITEM_OWN_CLICK` 與 `actions` 那一層的註解(2026-09-24) |
 | 讀屏名稱 | `aria-label` 帶檔名(「下載 report.pdf」),多列才分得出是哪一個檔 | `../FileItem/file-item.spec.md`「A11y 預設」Action button labels |
 | 鍵盤 | 有任何一列有產品動作,清單就是一個 Tab 停靠點(與有 `onRemove` 時相同);`→` 依序走這一列的產品動作、再到移除鈕 | 本檔「A11y 預設 › 檔案清單鍵盤」 |
 | 沒有動作的列 | 回傳 `null`(例:上傳中的檔還不能下載);只要還有一列有動作,清單仍是一個停靠點 | — |
@@ -181,7 +181,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 ## 禁止事項
 
 - ❌ **不在 FileUpload 裡自己重刻 FileItem primitives**(自畫 status icon / thumbnail / progress bar / row layout):那些是 `FileItem` 的 SSOT;FileUpload 若內建 list,**必 consume 既有 `<FileItem>`,不 replicate**
-  - 2026-04-24 canonical 明確化:DS 提供 dual path — (a) FileUpload own via `files` prop composing FileItem(見「Props 行為」`files`)(b) consumer 自組 `{files.map(f => <FileItem ... />)}` 仍合法（2026-06-03 修:原引用「Post-upload file list」節為 phantom — 該節從未寫出,只剩 dangling reference）
+  - 2026-04-24 canonical 明確化:DS 提供 dual path — (a) FileUpload own via `files` prop composing FileItem(見「Props 行為」`files`)(b) consumer 自組 `{files.map(f => <FileItem ... />)}` 仍合法
   - 禁止的是「自己重畫 FileItem 視覺規格」(status 色 / thumbnail ratio / progress bar 等),不是「內建 list」本身
   - FileUpload 擁有 upload lifecycle，row anatomy 則直接組合既有 FileItem primitive，避免平行維護第二套 file row
 - ❌ **不把移除做成 `fileActions` 裡的一顆鈕**:移除一律走 `onRemove` —— 移除後的焦點接力只認移除鈕(`data-collection-remove`),自己做的刪除鈕按下後那一列卸載、焦點掉到 `body`
@@ -216,7 +216,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 ### 檔案清單鍵盤(`files` + `onRemove` 或 `fileActions`)= 一個 Tab 停靠點
 
 2026-09-25 待辦總帳 B9「路線乙」(`governance/planning/2026-09-25-interaction-and-hover-remediation.md`),user 逐字(附條件同意,條件查證成立記在該列):「確定建議符合我們一致的設計語言且不違背世界級的設計就照建議」。
-規則與一手依據住 `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」;本段只列本元件的按鍵表。2026-09-25 前:每一列的移除鈕各佔一站、沒有方向鍵。
+規則與一手依據住 `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」;本段只列本元件的按鍵表。
 判定與執行 = `../../lib/roving-list-keyboard.ts`(2026-09-26 與 Sidebar / TreeView / Command 四份合一,待辦總帳〇節「按鍵規則合併」;判定表 `scripts/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、列裡有哪些東西」;鍵盤處理掛在捕獲階段(同 Sidebar),`description` 裡放進來的選單鈕按 `↓` 也是換列(批次細節 X6)。列裡若有輸入框,它的方向鍵與空白鍵屬於它自己,`Tab` 仍一下離開。
 
 | 鍵 | 焦點在列上 | 焦點在這一列的按鈕上(`fileActions` 的產品動作、移除鈕,或 `description` 裡的連結) |
@@ -245,6 +245,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 - `../Empty/empty.spec.md` — 本元件預設 children 消費,「icon + title + description」SSOT
 - `../Button/button.spec.md` — `variant="button"` 消費的觸發元件(見「兩種觸發外觀」)
 - 本 spec 的 Anatomy / 狀態表與 `file-upload.tsx` — canonical authority
+- 本檔修訂沿革(2026-06-03 phantom 引用更正、2026-09-25 前的鍵盤走法、2026-09-26 前的邊框過渡、2026-11-16 撤回的三態對照)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

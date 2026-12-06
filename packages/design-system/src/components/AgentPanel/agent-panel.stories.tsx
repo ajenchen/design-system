@@ -26,6 +26,7 @@ import {
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { AgentLogo, type AgentLogoState } from './agent-panel-logo'
 import { AgentPanelDock } from './agent-panel-fab'
+import { FabClickProbe } from './_fab-click-probe'
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
@@ -250,6 +251,64 @@ export const Attachments: Story = {
           <AgentPanel onClose={close}>
             <AgentPanelHeader {...demo.header} onClose={close} />
             <DemoConversation messages={demo.messages} />
+            <AgentPromptInput {...demo.prompt} />
+          </AgentPanel>
+        )}
+      </PanelFrame>
+    )
+  },
+}
+
+// 個別停用並說明原因(2026-12-04,BL-185;下游回報「讚 / 倒讚、AI 附件標籤、名片的 Chat / 通話 / View more 不能單獨停用或加提示」;
+// 規則 keyboard-model-canonical.md「單獨的按鈕與 assist chip」)。閘 scripts/disabled-reason-invariant.mjs BTN-* / CHIP-*。
+const RATING_OFF_REASON = '工作區管理員已關閉回覆評分'
+const FILE_DELETED_REASON = '檔案已被擁有者刪除,無法開啟'
+const CHURN_REPLY = 'Q3 營收報表已被刪除,我只比對了客戶名單:Q3 流失 18 家,其中 11 家在 7 月續約前一週提過客訴。'
+export const DisabledWithReason: Story = {
+  name: '停用評分與失效附件(說明原因)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '工作區管理員關閉了回覆評分:讚 / 倒讚照樣顯示但停用,鍵盤 Tab 停得到,滑過或聚焦時說明原因,按了不做事;複製照常可用。使用者附的營收報表已被擁有者刪除:那顆附件停用並說明原因,另一份照常能開。',
+      },
+    },
+  },
+  render: function DisabledWithReasonStory() {
+    const demo = useAgentDemo({ ...demoScene('c1', { messages: [] }) })
+    return (
+      <PanelFrame>
+        {({ close }) => (
+          <AgentPanel onClose={close}>
+            <AgentPanelHeader {...demo.header} onClose={close} />
+            <AgentConversation>
+              <AgentMessage
+                role="user"
+                attachments={[
+                  { id: 'q3-revenue', label: 'Q3-營收報表.xlsx', disabled: true, disabledReason: FILE_DELETED_REASON },
+                  { id: 'customers', label: '客戶名單.csv' },
+                ]}
+                onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
+              >
+                比對這兩份,找出 Q3 流失的客戶。
+              </AgentMessage>
+              <AgentMessage
+                role="agent"
+                toolbar={
+                  <AgentToolbar
+                    onCopy={() => toast({ title: '已複製回覆' })}
+                    onLike={() => toast({ title: '已送出評分' })}
+                    onDislike={() => toast({ title: '已送出評分' })}
+                    actionStates={{
+                      like: { disabled: true, disabledReason: RATING_OFF_REASON },
+                      dislike: { disabled: true, disabledReason: RATING_OFF_REASON },
+                    }}
+                  />
+                }
+              >
+                {CHURN_REPLY}
+              </AgentMessage>
+            </AgentConversation>
             <AgentPromptInput {...demo.prompt} />
           </AgentPanel>
         )}
@@ -737,7 +796,10 @@ export const Fab: Story = {
     return (
       <FabThinkingContext.Provider value={agentState === 'think'}>
         <div className="relative flex h-dvh bg-canvas">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col p-[var(--layout-space-loose)]">
+          {/* 整頁主內容區沒有頁首 = 本身就是 body(layoutSpace.spec.md 規則 2「沒有頁首的內容區本身就是 body」):宣告 data-layout-body、
+              底由容器自判 —— 最後是帶分頁列的表格(分頁列標 control-row)→ tight(規則 4 表第 1 列,BL-082);
+              頂:第一個是有框的表格 → loose(規則 2 表第 1 列),也由容器自判(BL-082,2026-12-04 起;修前這裡覆寫上內距) */}
+          <div data-layout-body="fill" className="flex min-h-0 min-w-0 flex-1 flex-col px-[var(--layout-space-loose)]">
             <DataTable
               columns={orderColumns}
               data={ORDER_ROWS}
@@ -1390,6 +1452,20 @@ export const UrlRegistryDemo: Story = {
     },
   },
   render: () => <UrlRegistryScene />,
+}
+
+// 入口鈕畫面探針(test-only;BL-219,2026-12-03):同一則「網址註冊表」+ 左下角紀錄框,給下游 owner 在 github.io 上取證(那台開不了 DevTools)。
+// story id 已先告訴下游:design-system-components-agentpanel-展示--url-registry-demo-fab-probe —— 改名要同時通知(待辦 BL-219)。
+// 只服務取證、不是讀者範例(story-rules「Technical probe visibility」:不進側欄與 Autodocs,仍在 index / 直連)。探針原文 → ./_fab-click-probe.tsx。
+export const UrlRegistryDemoFabProbe: Story = {
+  name: '入口鈕畫面探針(網址註冊表)',
+  tags: ['test-only'],
+  render: () => (
+    <>
+      <UrlRegistryScene />
+      <FabClickProbe />
+    </>
+  ),
 }
 
 // 同一個世界的第二則示意(2026-09-29,待辦總帳 OE11):任務對話框裡改了標題還沒儲存,代理回覆裡的「我的任務」被點下 ——

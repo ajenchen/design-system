@@ -8,9 +8,9 @@
 import * as React from 'react'
 import { Pencil, type LucideIcon } from 'lucide-react'
 import type { VariantProps } from 'class-variance-authority'
-import { cn } from '@/lib/utils'
+import { cn, lineClampClass } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome } from '@/design-system/components/Field/field-wrapper'
+import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -185,16 +185,17 @@ function renderLinkValue(value: string, label?: string, stretch = false, icon?: 
   return icon ? renderIconRow(icon, text) : text
 }
 
-/** 「開這一筆的詳情」的值(`viewOpenAction`):盒子同 `LinkAnchor`(文字寬、截斷附提示、`::before` 延伸、`data-link-stretch`),字靜止主文字色、滑過才換連結色(user 2026-11-27 H7)。
+/** 「開這一筆的詳情」的值(`viewOpenAction`):盒子同 `LinkAnchor`(文字寬、截斷附提示、`::before` 延伸、`data-link-stretch`),字靜止主文字色、滑過才換連結色、**不畫底線**(user 2026-11-27 H7;BL-259 user 2026-12-05「1. 可以」:跟網址連結分得開,只有網址連結滑過才畫底線)。
  *  有 `href` = 真連結、同一分頁(user 2026-11-29「為何不能另開新分頁？」):中鍵 / Cmd·Ctrl+點 / 右鍵照原生,有 `onClick` 時只攔一般左鍵(修飾鍵條件同 React Aria `shouldClientNavigate`,
- *  https://github.com/adobe/react-spectrum/blob/aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2/packages/react-aria/src/utils/openLink.tsx#L92-L103 ;它另要求同源 / _self / 沒有 download,這裡不看來源,因為 onClick 是產品明給的);沒有 `href` = 按鈕。 */
-function renderOpenValue(text: string, { onClick, href }: LinkInputViewOpenAction) {
-  const className = cn('inline-block max-w-full align-top truncate min-w-0 text-left cursor-pointer text-foreground hover:text-primary hover:underline', "before:absolute before:content-[''] before:inset-0 [&>*]:relative")
-  const content = <TruncatedText display="block">{text}</TruncatedText>
-  const to = href && isLinkable(href) ? (toWebUrl(href) ?? href) : null
-  if (!to) return <button type="button" data-link-stretch="" onClick={onClick} className={className}>{content}</button>
-  const plainLeft = (e: React.MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
-  return <a href={to} data-link-stretch="" onClick={onClick && ((e) => { if (plainLeft(e)) { e.preventDefault(); onClick() } })} className={className}>{content}</a>
+ *  https://github.com/adobe/react-spectrum/blob/aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2/packages/react-aria/src/utils/openLink.tsx#L92-L103 ;它另要求同源 / _self / 沒有 download,這裡不看來源,因為 onClick 是產品明給的);沒有 `href` = 按鈕。`startContent`(BL-201)畫在連結 / 按鈕**裡面**(點它 = 開;hit-area-canonical 一-4):currentColor 的單色圖示跟著連結色、自帶顏色的圖 / 徽章照原樣(同一條 CSS 繼承,不另設開關);讀屏名字 = 看得到的字 + 節點的替代文字(`aria-labelledby` 依序串字、節點;名字以看得到的字開頭,同本檔「新分頁預告」與 link-input.spec.md 那一段,WCAG 2.5.3)—— 有意義的節點自帶 `role="img"` + `aria-label`(1.1.1,接在字後面)、裝飾用的 `aria-hidden`(不進名字,同「值的前綴圖示」)(`../DataTable/data-table.spec.md`「前置節點」)。排法同 renderIconRow(ItemPrefix + 間距 8 + 值、對第一行);`wrap` = 換行(`maxLines` 截行數)。 */
+function renderOpenValue(text: string, { onClick, href, startContent, wrap, maxLines }: LinkInputViewOpenAction, nameId: string) {
+  const lead = startContent != null && startContent !== false, flex = lead || wrap === true, textId = lead ? `${nameId}-text` : undefined
+  const className = cn(flex ? 'inline-flex max-w-full align-top min-w-0 items-start gap-2' : 'inline-block max-w-full align-top truncate min-w-0', 'text-left cursor-pointer text-foreground hover:text-primary', "before:absolute before:content-[''] before:inset-0 [&>*]:relative")
+  const textNode = wrap ? <span id={textId} className={cn('min-w-0 whitespace-pre-wrap break-words', lineClampClass(maxLines))}>{text}</span> : <TruncatedText display="block" tooltip={text}>{lead ? <span id={textId}>{text}</span> : text}</TruncatedText>
+  const content = lead ? <><ItemPrefix id={`${nameId}-lead`} data-field-start-content="">{startContent}</ItemPrefix>{textNode}</> : textNode
+  const to = href && isLinkable(href) ? (toWebUrl(href) ?? href) : null, plainLeft = (e: React.MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey, named = lead ? `${nameId}-text ${nameId}-lead` : undefined
+  return !to ? <button type="button" data-link-stretch="" aria-labelledby={named} onClick={onClick} className={className}>{content}</button>
+    : <a href={to} data-link-stretch="" aria-labelledby={named} onClick={onClick && ((e) => { if (plainLeft(e)) { e.preventDefault(); onClick() } })} className={className}>{content}</a>
 }
 
 /** 不是連結的值(一般文字 / 停用的灰字)帶圖示:同一套排法(圖示 + 間距 8 + 字),顏色由外層給 */
@@ -250,7 +251,7 @@ export const LINK_INPUT_EDIT_ENTRY_ATTR = 'data-link-edit-entry'
  * 依據 `patterns/element-anatomy/inline-action.spec.md` 實例表「DataTable body cell internal — 檢視態滑過才出現的動作」。
  */
 export interface LinkInputViewEditAction {
-  /** 按下「編輯連結」:宿主決定怎麼進編輯(DataTable 連結格 = `onRequestEdit`)。鈕自己 stopPropagation,不讓宿主的點擊規則再處理一次 */
+  /** 按下「編輯連結」:宿主決定怎麼進編輯(DataTable 連結格 = `onRequestEdit`)。鈕帶 `data-link-edit`、不擋冒泡(BL-214);宿主的點擊規則認它略過、不再處理一次 */
   onClick: () => void
   /** 只在這個群組滑過 / 鍵盤焦點時出現(宿主元素要帶 `group/<名>`;瞬間出現不淡入)。不給 = 一直顯示 */
   revealGroup?: ItemSuffixHoverGroup
@@ -262,9 +263,9 @@ export interface LinkInputViewEditAction {
  * @internal — 檢視態把值畫成「開這一筆的詳情」(DataTable `type: 'title'`;`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」):
  * 值是標題字(不用 `label` / `icon`);外殼、延伸點擊範圍、鉛筆與網址格同一套。`href` = 這一筆的網址(有 = 真連結),`onClick` = 一般左鍵改呼叫它
  * (產品決定怎麼開);只有 `onClick` = 按鈕。兩個至少給一個(DataTable 由 `cellHasOpenTarget` 保證)。
- * `onClick` 名同 `LinkInputViewEditAction.onClick`;155 規格核對前叫 `onOpen`,同字不同義,改掉(理由見 `../DataTable/data-table.spec.md` 命名表 `meta.onRowOpen` 那一列)。
+ * `onClick` 名同 `LinkInputViewEditAction.onClick`;155 規格核對前叫 `onOpen`,同字不同義,改掉(理由見 `../DataTable/data-table.spec.md` 命名表 `meta.onRowOpen` 那一列)。`startContent`(BL-201,title 欄 `meta.getRowStartContent`)= 值前面的前置節點;`wrap` / `maxLines` = 換行與截行數(title 欄 `meta.wrap` / `meta.maxLines`)(見 renderOpenValue)。
  */
-export interface LinkInputViewOpenAction { onClick?: () => void; href?: string }
+export interface LinkInputViewOpenAction { onClick?: () => void; href?: string; startContent?: React.ReactNode; wrap?: boolean; maxLines?: number }
 
 // ── Component ───────────────────────────────────────────────────────────────
 
@@ -387,7 +388,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
   ) => {
     const fieldCtx = useFieldContext()
     // DS 預設字的換字管道(I18nProvider `link-input.*`);宣告於 view early return 之前(Rules-of-Hooks)
-    const { t } = useI18n()
+    const { t } = useI18n(), openNameId = React.useId() // openNameId:「開詳情」帶前置節點時,讀屏名字串字與節點用的 id(renderOpenValue)
     const size = useResolvedFieldSize(sizeProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > fieldCtx.mode > readOnly > 'edit')。
@@ -479,10 +480,10 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // Opt-in(showDisplayEndIcon=true,2026-05-08 D-path):Field naked wrapper 包覆 anchor,
     // 與 cell edit (`<Input naked>`) 同 DOM 結構消除像素偏移(沒有型別 icon)。
     // `viewEditAction`(2026-10-28 user「Q4用乙'」):外殼裡的右側槽畫「編輯連結」Button text xs(24、無框),
-    // 吃外殼 `gap-2`(網址 → 鈕 8);24 高的鈕用 data-unbounded 負 margin 收進 `h-[1lh]` 槽,不撐高列(同 FileItem 列尾槽)。
+    // 吃外殼 `gap-2`(網址 → 鈕 8);24 高的鈕用 data-unbounded 負 margin 收進 `h-[1lh]` 槽,不撐高列(同 FileItem 列尾槽)。出現時機給格(revealGroup: 'cell')時鉛筆浮在字上、不讓位,值那一格掛 `hover-reveal-overlay-content` 讓被蓋住的字淡出(BL-251;item-anatomy.spec.md「格內滑過才出現的鈕」)。
     if (resolvedMode === 'view') {
       // 值:網址連結(renderLinkValue),或宿主給 viewOpenAction 時「開這一筆的詳情」的按鈕(renderOpenValue;盒子與延伸範圍同一套)
-      const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction) : renderLinkValue(v, label, true, valueIcon)
+      const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction, openNameId) : renderLinkValue(v, label, true, valueIcon)
       if (!showDisplayEndIcon && !viewEditAction) {
         // 2026-05-14 I2 fix(spec contract (e) view typography canonical):非 D-path bare
         // anchor / span 必套 `fieldDisplayTextClass(size)`(sm/md→text-body,lg→text-body-lg)
@@ -496,11 +497,11 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       return (
         <div
           // 整個外殼開連結(Pencil 以外,能不能編輯都一樣;見 renderLinkAnchor);`relative` = 延伸範圍到外殼為止(宿主接手時拿掉,延伸到宿主)
-          className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, size, width: fieldWidthVariant(width) }), !linkHitAreaFromHost && 'relative', className)}
+          className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, size, width: fieldWidthVariant(width) }), !linkHitAreaFromHost && 'relative', viewOpenAction?.wrap && nakedCellRowModeAlign, className)}
           style={fieldWidthStyle(width)}
           data-field-mode="view"
         >
-          <span className={cn('flex-1', LINK_HOST_CLASS)}>
+          <span className={cn('flex-1 hover-reveal-overlay-content', LINK_HOST_CLASS)}>
             {value
               ? renderViewValue(value)
               : <span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>
@@ -520,7 +521,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
                 iconOnly
                 startIcon={Pencil}
                 aria-label={viewEditAction.ariaLabel ?? t('link-input', 'editLink', '編輯連結')} // i18n-allow: DS default inline-action label(同編輯態那顆鉛筆,同一個鍵)
-                onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}
+                data-link-edit="" onClick={() => viewEditAction.onClick()} // 不擋冒泡(BL-214):外層要略過的自己認 data-link-edit(DataTable 格 CELL_OWN_CLICK)
               />
             </ItemSuffix>
           )}

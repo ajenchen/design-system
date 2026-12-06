@@ -148,7 +148,7 @@ export const UsageGuidance: Story = {
               </ItemPrefix>
               <div className="flex flex-col">
                 <span className="text-body">驗證信用卡中...</span>
-                <span className="text-caption text-fg-muted">連線至金流服務商</span>
+                <span className="text-caption text-fg-secondary">連線至金流服務商</span>
               </div>
             </div>
           </Frame>

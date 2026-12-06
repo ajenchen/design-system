@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { TutorialPage, TutorialSection, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
-  title: 'Design System/Internal/SelectMenu/設計原則',
+  title: 'Design System/Components/SelectMenu/設計原則',
   parameters: { layout: 'padded' },
 }
 export default meta
@@ -21,20 +21,22 @@ export const UsageGuidance: Story = {
         <div className="max-w-prose">
           <p>適合 SelectMenu 的真實業務場景(點擊跳轉「展示」頁範例):</p>
           <TutorialList>
-            <li><StoryLink kind="Design System/Internal/SelectMenu/展示" name="單選">議題狀態欄位擇一指派(單選)</StoryLink></li>
-            <li><StoryLink kind="Design System/Internal/SelectMenu/展示" name="搜尋">數百人組織選負責人,輸入過濾(搜尋)</StoryLink></li>
-            <li><StoryLink kind="Design System/Internal/SelectMenu/展示" name="多選">工單同時貼多個標籤(多選)</StoryLink></li>
-            <li><StoryLink kind="Design System/Internal/SelectMenu/展示" name="多選 + 搜尋">大量標籤庫中過濾並複選(多選 + 搜尋)</StoryLink></li>
+            <li><StoryLink kind="Design System/Components/SelectMenu/展示" name="單選">議題狀態欄位擇一指派(單選)</StoryLink></li>
+            <li><StoryLink kind="Design System/Components/SelectMenu/展示" name="搜尋">數百人組織選負責人,輸入過濾(搜尋)</StoryLink></li>
+            <li><StoryLink kind="Design System/Components/SelectMenu/展示" name="多選">工單同時貼多個標籤(多選)</StoryLink></li>
+            <li><StoryLink kind="Design System/Components/SelectMenu/展示" name="多選 + 搜尋">大量標籤庫中過濾並複選(多選 + 搜尋)</StoryLink></li>
+            <li><StoryLink kind="Design System/Components/SelectMenu/展示" name="按鈕觸發">議題清單工具列的「標籤」篩選:勾了就生效、可搜尋、底部「管理標籤」(按鈕觸發,直接用 SelectMenu)</StoryLink></li>
           </TutorialList>
         </div>
       </UsageSection>
 
       <UsageSection kind="whenNot">
         <div className="max-w-prose">
-          <p>SelectMenu 是 Internal primitive,被 Select / Combobox / PeoplePicker 消費。直接使用前先確認:</p>
+          <p>觸發點是欄位 → 用 Select / Combobox / PeoplePicker;只有觸發點是按鈕時才直接用 SelectMenu。直接使用前先確認:</p>
           <TutorialList>
-            <li>結果寫回 form value(讀取已選)→ 透過 Select / Combobox 等 user-facing 元件消費,不直接用 SelectMenu</li>
-            <li>結果觸發某個 action(non-form)→ 用 Command 而不是 SelectMenu</li>
+            <li>結果寫回表單欄位 → 透過 Select / Combobox 等欄位元件,不直接用 SelectMenu</li>
+            <li>每一列都是動作或開關、也不需要搜尋框或底部按鈕 → 用 DropdownMenu</li>
+            <li>要「組好再按套用」才生效,或需要拖曳排序、列內按鈕 → 用 Popover 面板(判準:Popover 設計規格「按鈕彈出的清單:選單、選單型清單、面板」)</li>
           </TutorialList>
         </div>
       </UsageSection>
@@ -88,9 +90,20 @@ export const CompositionRules: Story = {
         </div>
       </TutorialSection>
 
-      <TutorialSection title="禁止 — App code 直接消費 SelectMenu">
+      <TutorialSection title="按鈕觸發:直接用 SelectMenu">
         <div className="max-w-prose">
-          <p>不可直接 <code>import &#123; SelectMenu &#125; from '@/design-system/...'</code> 在 app — 必透過 Select / Combobox / PeoplePicker 三個 user-facing wrapper 之一。如有特殊 dropdown 需求(這 3 個都不對),回 DS 開新 wrapper 而不是繞過抽象層。</p>
+          <p>工具列上一顆按鈕打開一份「從一組值裡挑、勾了就生效」的清單,而且要搜尋框或底部按鈕 → <StoryLink kind="Design System/Components/SelectMenu/展示" name="按鈕觸發">直接用 SelectMenu</StoryLink>,按鈕放在它裡面當觸發點。對齊 Primer 非 modal SelectPanel(勾了自動儲存、底部可放附加動作的按鈕或連結)。</p>
+          <TutorialList>
+            <li>典型場景:議題清單的「標籤」篩選、行事曆的「來源」(顯示 / 隱藏各個來源)</li>
+            <li>底部只放附加動作(新增來源、管理標籤);不放「套用」—— 要套用就是 Popover 面板</li>
+            <li>全選對這份清單沒有意義(例如顯示 / 隱藏來源)時關掉全選</li>
+          </TutorialList>
+        </div>
+      </TutorialSection>
+
+      <TutorialSection title="禁止 — 欄位觸發卻直接用 SelectMenu">
+        <div className="max-w-prose">
+          <p>觸發點是表單欄位時,一律透過 Select / Combobox / PeoplePicker —— 欄位的標籤、錯誤、清除鈕、已選值顯示都在它們身上。也不要自己用 Popover + Command 拼出一份長得像 SelectMenu 的清單(2026-12-03 前行事曆「來源」就是這樣拼的,列的左右內距與 SelectMenu 不同)。</p>
         </div>
       </TutorialSection>
     </TutorialPage>

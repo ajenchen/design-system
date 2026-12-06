@@ -17,10 +17,10 @@ import { cn } from '@/lib/utils'
 //
 // dot 模式只接 critical / high（單一 attention 點,實心可見色）—— 不提供 medium/low dot:
 // dot = 「這裡有東西要看」,淡點不 earn existence(一顆小點分不出四級輕重,淡色點在小尺寸下幾乎看不見 /
-// dot 只承載單一 attention,非 4 級 severity 刻度;2026-06-05 user 拍板 Option A)。
-// medium/low 仍完整存在於 count/text badge。
+// dot 只承載單一 attention,非 4 級 severity 刻度;2026-06-05 記為 user 拍板 Option A、查無原話 = AI 推導)。
+// medium/low 仍完整存在於 count badge。
 //
-// 規則：count default low, escalate with reason。見 badge.spec.md「選 level 的流程」+「dot 變體」。
+// 規則：count default low, escalate with reason。見 badge.spec.md「選 level 的流程」+「Dot 變體」。
 
 const badgeVariants = cva(
   // 2026-05-23 Path B revert:icon-as-text / numeric-in-circle 用 leading-none canonical(行高 = 字級,圓裡的數字 / 圖示才會上下置中,不被行高多出的上下空白推偏)。

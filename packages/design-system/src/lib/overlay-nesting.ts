@@ -54,6 +54,11 @@ export function registerOverlayLayer(node: Element, anchor: () => Element | null
   }
   const record: LayerRecord = { node, anchor, order }
   layers.set(node, record)
+  const doc = node.ownerDocument
+  if (doc && !listenedDocuments.has(doc)) {
+    listenedDocuments.add(doc)
+    doc.addEventListener('pointerdown', rememberPress, true)
+  }
   return () => { if (layers.get(node) === record) layers.delete(node) }
 }
 
@@ -67,24 +72,50 @@ function layerContaining(target: Node): LayerRecord | null {
   return found
 }
 
-/**
- * 這個目標是不是落在「從 `self` 開出來的那一層」(或它再往下開出來的層)裡。見檔頭「規則」。
- * `self` 沒登記、目標不在任何已登記的浮層裡、目標就在 `self` 裡 → false(後者由 Radix 自己認,這裡不重複)。
- */
-export function isInChildLayer(self: Element | null | undefined, target: EventTarget | null | undefined): boolean {
-  if (!self || !(target instanceof Node)) return false
-  const own = layers.get(self)
-  if (!own) return false
+interface LayerLink { record: LayerRecord; anchor: Element | null }
+
+/** 目標所在那一層,沿「錨點住在哪一層」往上的整條鏈(每一層連同它當下的錨點) */
+function chainOf(target: EventTarget | null): LayerLink[] {
+  if (!(target instanceof Node)) return []
+  const chain: LayerLink[] = []
   const seen = new Set<LayerRecord>()
   let layer = layerContaining(target)
-  // 從目標所在那一層沿「錨點住在哪一層」往上追,追到 self = 是它開出來的;鏈上任一層比 self 早開、沒有錨點、或錨點不在任何浮層裡 = 不是
-  while (layer && layer !== own && !seen.has(layer)) {
+  while (layer && !seen.has(layer)) {
     seen.add(layer)
-    if (layer.order <= own.order) return false
     const anchor = layer.anchor()
+    chain.push({ record: layer, anchor })
+    if (!anchor) break
+    layer = layerContaining(anchor)
+  }
+  return chain
+}
+
+/**
+ * 按下那一刻的層關係(2026-12-03 BL-214):每一下 pointerdown 在捕獲階段記下目標所在的整條鏈,判「點外面」時用按下那一刻的,不用判的那一刻的。
+ * 為什麼:Radix popover 1.3 起把點外關閉延到 click 才判(`deferPointerDownOutside: true`,dismissable-layer 1.2 的 `handleClickRef`;
+ * 鎖檔的 1.1.15 在 pointerdown 當下判)。到 click 時,第三層選單已經因為「選了一項」關掉、節點不在了 → 照當下認,目標不在任何一層 →
+ * 清單被當成點外面而關(閘 `scripts/overlay-nested-dismiss-invariant.mjs` N-third-layer / N-detail-menu,在範圍內最新版上紅)。
+ * 「按在哪一層」本來就是按下那一刻的事 —— Radix 自己的元件樹判準也是 pointerdown 捕獲時記(`isPointerInsideReactTreeRef`)。
+ * 焦點移到外面(focusout)沒有按下那一刻,照當下認。
+ */
+const pressChains = new WeakMap<Event, LayerLink[]>()
+const listenedDocuments = new WeakSet<Document>()
+function rememberPress(event: Event) { pressChains.set(event, chainOf(event.target)) }
+
+/**
+ * 這個框外事件(Radix `onInteractOutside` 的 `originalEvent`)的目標是不是落在「從 `self` 開出來的那一層」(或它再往下開出來的層)裡。見檔頭「規則」。
+ * 指標事件用按下那一刻的層關係(見 `pressChains`)。`self` 沒登記、目標不在任何已登記的浮層裡、目標就在 `self` 裡 → false(後者由 Radix 自己認,這裡不重複)。
+ */
+export function isInChildLayer(self: Element | null | undefined, event: Event | null | undefined): boolean {
+  if (!self || !event) return false
+  const own = layers.get(self)
+  if (!own) return false
+  // 從目標所在那一層沿「錨點住在哪一層」往上追,追到 self = 是它開出來的;鏈上任一層比 self 早開、沒有錨點、或錨點不在任何浮層裡 = 不是
+  for (const { record, anchor } of pressChains.get(event) ?? chainOf(event.target)) {
+    if (record === own) return false
+    if (record.order <= own.order) return false
     if (!anchor) return false
     if (own.node.contains(anchor)) return true
-    layer = layerContaining(anchor)
   }
   return false
 }

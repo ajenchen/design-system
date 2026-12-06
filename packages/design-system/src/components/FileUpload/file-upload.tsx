@@ -322,8 +322,8 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           startIcon={X}
           aria-label={removeAriaLabel(f.name)}
           data-collection-remove
+          // 不擋冒泡(BL-214):在 FileItem `actions` 那一層裡,整列自己略過(FILE_ITEM_OWN_CLICK);清單也不在拖放區裡,不會開檔
           onClick={(e) => {
-            e.stopPropagation()
             focusAfterFileRemoval(e.currentTarget)
             onRemove(f.id)
           }}

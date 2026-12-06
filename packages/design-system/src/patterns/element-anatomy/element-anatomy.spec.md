@@ -9,7 +9,7 @@
 - Family 3(pill 結構)→ SSOT pointer 到 `components/Button/button.spec.md`
 - Family 4(field control 結構)→ SSOT pointer 到 `components/Field/field-controls.spec.md`
 
-Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/design-system/src/README.md` L17 的 home governance 決策:**「即使跨 pattern 的 taxonomy(如 4-Family Model)也住在最相關的 pattern topic 資料夾內,folder = topic home,不需要頂層 flat 檔案」**。co-location 讓新 element 查 taxonomy 時,runtime primitive 就在隔壁,查閱效率最高。
+Taxonomy 跟 F1+F2 runtime primitive **co-locate 在同 folder** 是 `packages/design-system/src/README.md`「本層級(`packages/design-system/src/` 根)只收 `README.md`」段的 home governance 決策:**「即使跨 pattern 的 taxonomy(如 4-Family Model)也住在最相關的 pattern topic 資料夾內,folder = topic home,不需要頂層 flat 檔案」**。co-location 讓新 element 查 taxonomy 時,runtime primitive 就在隔壁,查閱效率最高。
 
 **與「layout」命名分家**:「anatomy」= element-level 結構分類;「layout」= page-level 版面(未來頁面設計原則的家)—— 同一個字只指一個層級,element 規則與 page 規則才不會住進同一個家。
 
@@ -191,7 +191,7 @@ Consumer 自建 chrome-like div 帶 bg/border/shadow 時,參考上表或就近�
 
 **Enforcement**:
 - Chrome primitive(SurfaceHeader / SurfaceBody / SurfaceFooter / Input wrapper / Field wrapper)**已 own canonical padding**,繼續守 SSOT
-- Consumer 自建的有視覺邊界 div → 無 write-time hook(`check_container_breathing.sh` 已 retired,檔存 `.claude/hooks/retired/`)
+- Consumer 自建的有視覺邊界 div → 無 write-time hook(`check_container_breathing.sh` 已 retired,檔存 `packages/design-system/ds-canonical/hooks/retired/`)
 - 機械檢查走 audit dim 22「視覺容器 inner breathing」(design-system-audit SKILL)batch sweep:「consumer 自建 chrome 是否有 inner padding」
 
 **與既有規則的關係**:

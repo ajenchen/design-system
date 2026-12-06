@@ -2,8 +2,8 @@
 # _size_budget.sh —— 治理檔大小上限的唯一一張表,連同量法(helper,被 source;本身不是 hook)。
 #
 # 讀者:check_file_size_budget.sh(PreToolUse,寫入當下判:寫完超過 TRANSITION 而且這次變長 → 擋,其餘超標只提醒);
-#       stop_self_audit.sh Mechanism 2 與 stop_passive_logging.sh R4(Stop,經 governance_size_spec_overruns;
-#       2026-11-21 WP-06 接上,原本兩支各寫一份 spec 上限清單)。
+#       stop_self_audit.sh Mechanism 2(Stop,經 governance_size_spec_overruns;2026-11-21 WP-06 接上,原本與
+#       stop_passive_logging.sh R4 各寫一份 spec 上限清單;R4 已於 2026-12-05 退役,見該檔 R4 段)。
 #       全庫各檔(instruction entry / memory / rules / spec / SKILL)的上限只剩這一張表。
 #       外部文件寫「check_file_size_budget.sh 的 case 表」指的就是這裡的 governance_size_budget。
 # 不在這裡的門檻:開場檔「總」行數、hook 數、memory 索引條數 → session_start_governance_check.sh(檔頭 + Check 1 / 7 / 8);

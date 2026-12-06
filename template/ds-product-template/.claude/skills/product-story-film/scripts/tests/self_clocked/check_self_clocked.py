@@ -6,6 +6,15 @@
   fixed/take_limits           an animated GIF (from the server, as data: and as blob:) and an indeterminate <progress>:
                               all reported as SELF-CLOCKED, the GIFs seen by filmcheck cadence
   limits-control/take_limits  SELF_CLOCK_FIX=0: the data: GIF must go unreported (the page scan is what finds it)
+  mutant/take_mutant          a copy of capture.cjs without the rAF lock (make_mutant.cjs raf): the rule the fixed take
+                              is held to must turn red on the rAF marker, with page.clock's double step as the reason
+  layout/take_layout          the layout check every mark runs (filmcheck layout): at mark "clean" no error on any of
+                              the designed cases of layout.html; at "broken" an error naming each defect the take added
+  readonly-*/take_layout_readonly   the layout check is read only (BL-216 (7c)), f*.jpg compared byte for byte:
+                              readonly-on = readonly-on2 (the capture repeats itself, else "same frames" proves nothing:
+                              red as a broken instrument), readonly-off (CAPTURE_LAYOUT=0) = readonly-on, and
+                              readonly-write (make_mutant.cjs layout-write) differs from readonly-off from the first mark
+                              on and not before
 
 Direct measurements (CSS px, frames):
   caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
@@ -22,6 +31,12 @@ Then filmcheck cadence: nothing over any of those elements in the fixed take; th
 spinner reported in the control take.
 
 usage: python3 -I check_self_clocked.py <out dir of self_clocked.sh>     exit 0 all ok, 1 a check failed, 3 something NOT RUN
+       python3 -I check_self_clocked.py --mutant <take dir>               only the mutant judgement (exit 0 = caught, 1 = not);
+                                                                          scripts/tests/test_self_clocked_judge.py runs it on
+                                                                          synthetic takes, both ways, without a browser
+       python3 -I check_self_clocked.py --readonly <on> <on2> <off> <write>   only the read-only judgement on four take dirs
+                                                                          (exit 0 = proven, 1 = not); the same self-test runs
+                                                                          it on synthetic takes, every way it can fail
 """
 import glob
 import json
@@ -44,18 +59,45 @@ def report(status, msg):
     print(f'  {status:7} {msg}')
 
 
+# what the judgement reads from each element, one number per frame (judge / mutant; limits reads only meta):
+#   x     where the marker is (marker_x); IFRAME / SHADOW in their top TOP_ROWS CSS px only (below is their other animation)
+#   mean  mean grey (the video's brightness)
+#   dark  pixels darker than 100 grey, 6 px in from every side (the caret)
+#   step  mean |grey change| from this frame to the next (one fewer than the frames)
+READS = {'FIELD': 'dark', 'VIDEO': 'mean', 'LIST': 'step', 'CSS_SPIN': 'step', 'SMIL_SPIN': 'step',
+         'RAF_TRACK': 'x', 'IFRAME': 'x', 'SHADOW': 'x', 'WAAPI_TRACK': 'x', 'CSS_TRACK': 'x'}
+TOP_ROWS = {'IFRAME': 50, 'SHADOW': 60}
+
+
 def load(take):
+    """The take's meta and, per element of READS the take has (meta rects), its READS number for every frame.
+    The frames are read one at a time and only these numbers are kept, not the crops: as float32 RGB the crops of every
+    element in every frame are 40 MiB a frame at 3x, 23 GiB for the 581-frame take, and the 16 GB CI runner ran out of
+    memory in this judge (exit 143; measured 2026-12-04: 47 MB more per frame read, linear). Each number is computed on the
+    same float32 crop with the same expression as when every crop was kept."""
     meta = json.load(open(os.path.join(take, 'meta.json')))
     files = sorted(glob.glob(os.path.join(take, 'f*.jpg')))
     k = meta['dpr']
-    boxes = {n: tuple(int(round(v * k)) for v in (r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])) for n, r in meta['rects'].items()}
-    crops = {n: [] for n in boxes}
+    boxes = {n: tuple(int(round(v * k)) for v in (r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])) for n, r in meta['rects'].items() if n in READS}
+    ft = {n: [] for n in boxes}
+    prev = {}
     for f in files:
         with Image.open(f) as im:
             rgb = im.convert('RGB')
             for n, b in boxes.items():
-                crops[n].append(np.asarray(rgb.crop(b), np.float32))
-    return meta, crops
+                g = grey(np.asarray(rgb.crop(b), np.float32))
+                what = READS[n]
+                if what == 'x':
+                    ft[n].append(marker_x_grey(g[: TOP_ROWS[n] * k] if n in TOP_ROWS else g, k))
+                elif what == 'mean':
+                    ft[n].append(float(g.mean()))
+                elif what == 'dark':
+                    ft[n].append(float((g[6 * k:-6 * k, 6 * k:-6 * k] < 100).sum()))
+                else:
+                    if n in prev:
+                        ft[n].append(float(np.abs(g - prev[n]).mean()))
+                    prev[n] = g
+    return meta, ft
 
 
 def grey(c):
@@ -63,7 +105,11 @@ def grey(c):
 
 
 def marker_x(c, k):
-    cols = np.nonzero(grey(c).mean(0) < 100)[0]
+    return marker_x_grey(grey(c), k)
+
+
+def marker_x_grey(g, k):
+    cols = np.nonzero(g.mean(0) < 100)[0]
     return float(cols.mean()) / k if len(cols) else None
 
 
@@ -87,9 +133,24 @@ def phases_ok(iv, first_free=True):
     return len(body) >= 2 and all(abs(x - 30) <= 1 for x in body)
 
 
-def moving_frames(c, a, b):
-    d = [float(np.abs(grey(c[i + 1]) - grey(c[i])).mean()) for i in range(a, min(b, len(c) - 1))]
+def moving_frames(steps, a, b):
+    """Frames a..b on which the element moves: steps = load()'s 'step' numbers (frame i to i + 1)."""
+    d = [steps[i] for i in range(a, min(b, len(steps)))]
     return int(sum(x > 0.3 for x in d))
+
+
+def raf_steps(ft):
+    return steps_of(ft['RAF_TRACK'], 1196)
+
+
+def raf_locked(st):
+    """The rule the fixed take is held to: one rAF per output frame, 0.6 px per ms of its timestamp = 10 +/- 1.5 px."""
+    return bool(len(st)) and float(st.min()) >= 8.5 and float(st.max()) <= 11.5
+
+
+def raf_clock_grid(st):
+    """page.clock's own rAF (the lock missing): 9.6 px steps and a double step every 24 frames."""
+    return len(st) > 20 and float(st.max()) >= 1.6 * float(np.median(st))
 
 
 def cadence(take):
@@ -104,38 +165,43 @@ def over(findings, rect):
 
 
 def judge(label, take, fixed):
-    meta, c = load(take)
+    meta, ft = load(take)
     k, m = meta['dpr'], meta['marks']
     strict = fixed or k >= 3
     must = (lambda cond, msg: report('ok' if cond else 'FAIL', msg)) if strict else (lambda cond, msg: report('info', msg + (' (yes)' if cond else ' (no)')))
-    print(f'{label}: {len(c["FIELD"])} frames at {k}x')
+    print(f'{label}: {len(ft["FIELD"])} frames at {k}x')
 
-    dark = [float((grey(x)[6 * k:-6 * k, 6 * k:-6 * k] < 100).sum()) for x in c['FIELD']]
+    dark = ft['FIELD']
     for name, a, b in (('after the click', m['focus'] + 1, m['blinkA_end']), ('after typing', m['typed'], m['blinkB_end'])):
         _, iv = flips(dark, a, b)
         good = phases_ok(iv)
         (report('ok' if good else 'FAIL', f'caret {name}: phases {iv} frames (30 +/- 1)') if fixed
          else must(not good, f'caret {name} is off its 500 ms clock in the control: phases {iv}'))
 
-    vid = [float(grey(x).mean()) for x in c['VIDEO']]
+    vid = ft['VIDEO']
     if max(vid) - min(vid) < 40:
-        report('NOT RUN', 'video: it never played (blink.webm missing: ffmpeg without libvpx?)')
+        # say which: the file was not made, or the video stood still (2026-12-04: the file was there and this still guessed
+        # "missing"; then "the browser did not play it", also a guess: it played, but the server answered no range
+        # requests, so every seek of the lock landed on 0 — serve.py; ci.yml sends this line as an annotation)
+        webm = os.path.join(os.path.dirname(os.path.dirname(take)), 'page', 'blink.webm')
+        why = ('blink.webm is there; not playing, or every seek landing on one spot (a server without range requests?)'
+               if os.path.exists(webm) else 'blink.webm missing: ffmpeg without libvpx?')
+        report('NOT RUN', f'video: it never moved ({why})')
     else:
         _, iv = flips(vid, 0, len(vid))
         good = phases_ok(iv)
         (report('ok' if good else 'FAIL', f'video: phases {iv[:12]}... frames (30 +/- 1)') if fixed
          else must(not good, f'video is off its clock in the control: phases {iv[:12]}...'))
 
-    st = steps_of([marker_x(x, k) for x in c['RAF_TRACK']], 1196)
+    st = raf_steps(ft)
     if fixed:
-        report('ok' if len(st) and st.min() >= 8.5 and st.max() <= 11.5 else 'FAIL',
+        report('ok' if raf_locked(st) else 'FAIL',
                f'rAF marker: steps {st.min():.2f}-{st.max():.2f} px (10 +/- 1.5)' if len(st) else 'rAF marker: not found')
     else:
-        must(len(st) and st.max() >= 1.6 * np.median(st), f'rAF marker double steps in the control (page.clock 16 ms grid): max {st.max():.2f}, median {np.median(st):.2f}' if len(st) else 'rAF marker: not found')
+        must(raf_clock_grid(st), f'rAF marker double steps in the control (page.clock 16 ms grid): max {st.max():.2f}, median {np.median(st):.2f}' if len(st) else 'rAF marker: not found')
 
     for name in ('IFRAME', 'SHADOW'):
-        sub = [x[: (50 if name == 'IFRAME' else 60) * k] for x in c[name]]
-        st = steps_of([marker_x(x, k) for x in sub], 296)
+        st = steps_of(ft[name], 296)  # the marker in its TOP_ROWS (load)
         even = len(st) > 10 and np.all(np.abs(st - np.median(st)) <= max(0.15 * np.median(st), 1.01 / k))  # 1 device px rounding
         if fixed:
             report('ok' if even else 'FAIL', f'{name.lower()} marker: steps {np.round(st[:8], 2).tolist()}... even within 15 %')
@@ -144,8 +210,8 @@ def judge(label, take, fixed):
 
     # the product steering its own animations (2.48 px a frame at 1x): reverse() then 2x on a WAAPI marker, a CSS
     # animation-play-state pause and release. Each stretch must move at its own speed, without a jump at the change.
-    wa = [marker_x(x, k) for x in c['WAAPI_TRACK']]
-    cs = [marker_x(x, k) for x in c['CSS_TRACK']]
+    wa = ft['WAAPI_TRACK']
+    cs = ft['CSS_TRACK']
     tol = lambda want: max(0.15 * abs(want), 1.01 / k)  # noqa: E731
     # (name, positions, first frame, end frame, step wanted, the product changed something here). The step into the
     # first frame after a JS call is included (it must not jump); a CSS play-state change shows one frame later.
@@ -164,12 +230,12 @@ def judge(label, take, fixed):
             must(not good, f'{name} is off in the control: steps {np.round(st[:6], 2).tolist()}...')
 
     for name in ('CSS_SPIN', 'SMIL_SPIN'):
-        d = np.array([float(np.abs(grey(b) - grey(a)).mean()) for a, b in zip(c[name], c[name][1:])])
+        d = np.array(ft[name])
         cv = float(d.std() / d.mean()) if d.mean() else 9.9
         report('ok' if cv < 0.2 else 'FAIL', f'{name.lower()}: per-frame change varies {cv:.0%} of its mean (< 20 %; locked before 2026-12 as well)')
 
     for name, a in (('scrollTo (CSS smooth)', m['scroll1']), ("scrollIntoView({behavior:'smooth'})", m['scroll2'])):
-        n = moving_frames(c['LIST'], a, a + 60)
+        n = moving_frames(ft['LIST'], a, a + 60)
         (report('ok' if 12 <= n <= 40 else 'FAIL', f'{name}: the list moves on {n} frames (12-40; Chromium: sqrt(600 px)/60 s = 24.5)') if fixed
          else must(n <= 6, f'{name} in the control: the list moves on {n} frames (real time: a few)'))
 
@@ -190,7 +256,7 @@ def judge(label, take, fixed):
 
 
 def limits(take, log, control_take):
-    meta, c = load(take)
+    meta = json.load(open(os.path.join(take, 'meta.json')))  # only meta is read here: decoding the frames would be work for nothing
     text = open(log).read() if os.path.exists(log) else ''
     whats = ' | '.join(s['what'] for s in meta.get('selfClocked', []))
     report('ok' if 'animated GIF' in text and 'animated GIF image http' in whats else 'FAIL', f'animated GIF from the server reported as SELF-CLOCKED (meta: {whats or "none"})')
@@ -207,12 +273,175 @@ def limits(take, log, control_take):
            f'control: without the page scan the data: GIF goes unreported, the server one still is (meta: {cwhats or "none"})')
 
 
+def mutant(take):
+    """The red side: a capture with the rAF lock taken out must fail the very rule the fixed take passes (raf_locked),
+    and fail it for its own reason (the page.clock double step), so a red here names the rAF lock and nothing else."""
+    if not os.path.exists(os.path.join(take, 'meta.json')):
+        report('FAIL', f'mutant: no capture at {take} (the red side of this gate never ran)')
+        return
+    meta, ft = load(take)
+    st = raf_steps(ft)
+    caught = len(st) > 0 and not raf_locked(st) and raf_clock_grid(st)
+    desc = (f'steps {st.min():.2f}-{st.max():.2f} px, median {np.median(st):.2f}, {int((st >= 1.6 * np.median(st)).sum())} double step(s) in {len(st)}'
+            if len(st) else 'rAF marker not found')
+    report('ok' if caught else 'FAIL', f'mutant without the rAF lock is red on the rAF rule, for the page.clock double step: {desc}')
+
+
+LAYOUT_DEFECTS = [('spill', ['#spill']), ('cut', ['#cut']), ('clipped', ['#clipped']), ('overlap', ['#ov-a', '#ov-b']),
+                  ('image', ['#broken-img']), ('exception', ['layout fixture: an uncaught error'])]
+LAYOUT_DESIGNED = ['#sr', '#ell', '#list', 'Slide two', '#badge', '#ghost', '#menu', '#tight', '#toast', 'Card body']
+
+
+def layout(out):
+    take = os.path.join(out, 'layout', 'take_layout')
+    if not os.path.exists(os.path.join(take, 'meta.json')):
+        report('FAIL', f'layout: no capture at {take}')
+        return
+    rep_path = os.path.join(out, 'layout.report.json')
+    r = subprocess.run([sys.executable, '-I', FC, 'layout', take, '--json', rep_path], capture_output=True, text=True)
+    print('\n'.join('    ' + ln for ln in r.stdout.strip().splitlines()))
+    rep = json.load(open(rep_path)).get('take_layout', {})
+    rows = rep.get('rows', [])
+    errs = [x for x in rows if x['level'] == 'error']
+    report('ok' if rep.get('checked') and not rep.get('failed') and {c['at'] for c in rep.get('checks', [])} >= {'clean', 'broken', 'end'} else 'FAIL',
+           f'layout: the check ran at clean, broken and the end ({", ".join(c["at"] for c in rep.get("checks", []))}; failed: {rep.get("failed")})')
+    at_clean = [x for x in errs if any(a.startswith('clean@') for a in x['at'])]
+    report('ok' if not at_clean else 'FAIL', f'layout: no error while only the designed cases are on screen ({len(at_clean)}: {[x["what"] for x in at_clean]})')
+    for kind, names in LAYOUT_DEFECTS:
+        hit = [x for x in errs if x['kind'] == kind and all(n in x['what'] for n in names) and any(a.startswith(('broken@', 'end@')) for a in x['at'])]
+        report('ok' if hit else 'FAIL', f'layout: {kind} named on {" and ".join(names)} after the page broke')
+    wrong = [x for x in errs if any(n in x['what'] for n in LAYOUT_DESIGNED)]
+    report('ok' if not wrong else 'FAIL', f'layout: none of the designed cases is an error ({[x["what"] for x in wrong]})')
+    report('ok' if r.returncode == 1 else 'FAIL', f'layout: filmcheck layout exits 1 on the broken page (got {r.returncode})')
+    notes = [x['kind'] for x in rows if x['level'] == 'note']
+    report('info', f'layout: notes {notes} (the #ell ellipsis is listed here when the browser reports the text past its box)')
+    # calibration data: the same check on the other real pages of this gate (not judged)
+    for name in (os.path.join('fixed', 'take_self_clocked'), os.path.join('limits', 'take_limits')):
+        q = subprocess.run([sys.executable, '-I', FC, 'layout', os.path.join(out, name)], capture_output=True, text=True)
+        report('info', f'layout on {name}: exit {q.returncode}, {q.stdout.strip().splitlines()[-1] if q.stdout.strip() else q.stderr.strip()[-200:]}')
+
+
+def frame_files(take):
+    return sorted(glob.glob(os.path.join(take, 'f*.jpg')))
+
+
+# a change inside a box moves the JPEG blocks it touches: up to one 4:2:0 MCU (16 device px) outside the box
+JPEG_MCU = 16
+# "the other take's neighbour frame": the video's mean grey within this many levels (its two pictures are 40+ apart)
+VIDEO_SAME_GREY = 3
+
+
+def video_boxes(meta):
+    """The video's rectangle in device px as the take recorded it (c.rect('VIDEO', ...)): exact, and with one JPEG MCU
+    around it. None when the take recorded none: then nothing is excused."""
+    r = meta.get('rects', {}).get('VIDEO')
+    if not r:
+        return None
+    k = meta['dpr']
+    exact = tuple(int(round(v * k)) for v in (r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h']))
+    return exact, (exact[0] - JPEG_MCU, exact[1] - JPEG_MCU, exact[2] + JPEG_MCU, exact[3] + JPEG_MCU)
+
+
+def video_grey(path, exact):
+    with Image.open(path) as im:
+        return float(grey(np.asarray(im.convert('RGB').crop(exact), np.float32)).mean())
+
+
+def video_frame_off(fa, fb, i, boxes):
+    """True only when frames i of the two takes differ inside the video's box and nowhere else, and each one's video
+    shows the other take's frame i - 1 or i + 1: the video one frame off. capture.cjs locks the video by seeking it and
+    that lock is good to +/- 1 frame (the fixed take's own judgement allows 30 +/- 1, and showed 29 / 31 in CI run
+    47570298403); a byte-for-byte proof over a page with the video on it is red on that alone, without the check doing
+    anything. Any other difference, or one inside the box that is not a neighbour frame, stays a difference."""
+    exact, loose = boxes
+    with Image.open(fa[i]) as a, Image.open(fb[i]) as b:
+        if a.size != b.size:
+            return False
+        d = np.nonzero(np.abs(np.asarray(a.convert('RGB'), np.int16) - np.asarray(b.convert('RGB'), np.int16)).max(2))
+    ys, xs = d
+    if not len(xs) or xs.min() < loose[0] or ys.min() < loose[1] or xs.max() >= loose[2] or ys.max() >= loose[3]:
+        return False
+    for this, other in ((fa, fb), (fb, fa)):
+        g = video_grey(this[i], exact)
+        near = [video_grey(other[j], exact) for j in (i - 1, i + 1) if 0 <= j < len(other)]
+        if not any(abs(g - n) <= VIDEO_SAME_GREY for n in near):
+            return False
+    return True
+
+
+def differing(a, b, boxes=None):
+    """Indices of the frames whose files are not byte for byte the same (cmp) and are not the video one frame off
+    (video_frame_off, only when the take recorded the video's box), those that are, and the two frame counts."""
+    fa, fb = frame_files(a), frame_files(b)
+    diff = [i for i, (x, y) in enumerate(zip(fa, fb)) if os.path.basename(x) != os.path.basename(y) or open(x, 'rb').read() != open(y, 'rb').read()]
+    off = [i for i in diff if boxes and video_frame_off(fa, fb, i, boxes)]
+    return [i for i in diff if i not in off], off, len(fa), len(fb)
+
+
+def readonly(on, on2, off, write):
+    """BL-216 (7c): the layout check only reads. The same take with the check on and off (CAPTURE_LAYOUT=0) must give
+    the same f*.jpg byte for byte. That proves something only if (a) two captures with the check on agree byte for byte
+    (else a difference could be the capture, not the check: red as a broken instrument, not as a finding), (b) the check
+    really ran at marks inside the take, and (c) a check that writes (make_mutant.cjs layout-write) is caught, for its
+    own reason: its frames differ from the first check on, never before."""
+    takes = {'on': on, 'on2': on2, 'off': off, 'write': write}
+    metas = {}
+    for k, t in takes.items():
+        mp = os.path.join(t, 'meta.json')
+        if not os.path.exists(mp) or not frame_files(t):
+            report('FAIL', f'read only: no capture at {t} ({k}; nothing to compare is not a proof)')
+            return
+        metas[k] = json.load(open(mp))
+    n = len(frame_files(on))
+    lay = metas['on'].get('layout', {})
+    at = sorted({c['frame'] for c in lay.get('checks', [])})
+    inside = [f for f in at if 0 < f < n]
+    report('ok' if inside and not lay.get('failed') and not lay.get('off') else 'FAIL',
+           f'read only: the check ran inside the take, at frames {at} of {n} (could not run: {len(lay.get("failed", []))})')
+    off_lay = metas['off'].get('layout', {})
+    report('ok' if off_lay.get('off') and not off_lay.get('checks') else 'FAIL',
+           f'read only: the CAPTURE_LAYOUT=0 capture ran no check (off: {bool(off_lay.get("off"))}, checks: {len(off_lay.get("checks", []))})')
+    boxes = video_boxes(metas['on'])
+    d, v, a, b = differing(on, on2, boxes)
+    report('ok' if not d and a == b else 'FAIL',
+           f'read only: two captures with the check on are the same file for file ({a} and {b} frames, {len(d)} differ'
+           + (f': {d[:10]}; the capture does not repeat itself, so identical frames cannot prove the check reads only' if d else '') + ')')
+    if v:
+        report('info', f'read only: on and on2 differ only by the video one frame off at {v[:10]} (the video lock is +/- 1 frame)')
+    d, v, a, b = differing(on, off, boxes)
+    report('ok' if not d and a == b else 'FAIL',
+           f'read only: the check changes no frame, on and off the same file for file ({a} and {b} frames, {len(d)} differ'
+           + (f': {d[:10]}, the first check at frame {at[0] if at else None}' if d else '') + ')')
+    if v:
+        report('info', f'read only: on and off differ only by the video one frame off at {v[:10]} (the video lock is +/- 1 frame)')
+    w_at = sorted({c['frame'] for c in metas['write'].get('layout', {}).get('checks', [])})
+    d, _, a, b = differing(write, off, boxes)
+    first = w_at[0] if w_at else None
+    caught = bool(d) and a == b and first is not None and min(d) >= first
+    report('ok' if caught else 'FAIL',
+           f'read only: a check that writes is caught from its first run on and not before ({len(d)} of {a} frames differ from'
+           f' the capture without the check, first {min(d) if d else None}; its first check at frame {first})')
+
+
 def main():
+    if sys.argv[1] == '--mutant':
+        mutant(sys.argv[2])
+        sys.exit(0 if results == ['ok'] else 1)
+    if sys.argv[1] == '--readonly':
+        readonly(*sys.argv[2:6])
+        sys.exit(0 if 'ok' in results and all(r in ('ok', 'info') for r in results) else 1)
     out = sys.argv[1]
     judge('fixed', os.path.join(out, 'fixed', 'take_self_clocked'), True)
     judge('control (SELF_CLOCK_FIX=0)', os.path.join(out, 'control', 'take_self_clocked'), False)
     print('limits')
     limits(os.path.join(out, 'limits', 'take_limits'), os.path.join(out, 'limits.log'), os.path.join(out, 'limits-control', 'take_limits'))
+    print('mutant (capture.cjs without the rAF lock)')
+    mutant(os.path.join(out, 'mutant', 'take_mutant'))
+    print('layout (the layout check, on a page made to overflow)')
+    layout(out)
+    print('read only (the layout check changes no frame)')
+    ro = [os.path.join(out, d, 'take_layout_readonly') for d in ('readonly-on', 'readonly-on2', 'readonly-off', 'readonly-write')]
+    readonly(*ro)
     fails, notrun = results.count('FAIL'), results.count('NOT RUN')
     print(f'\n{"FAIL" if fails else "PASS"}: {fails} failed, {notrun} not run, {results.count("ok")} ok, {results.count("info")} info')
     sys.exit(1 if fails else 3 if notrun else 0)

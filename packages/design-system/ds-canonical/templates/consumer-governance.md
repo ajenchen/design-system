@@ -26,6 +26,20 @@ and still ignores CA and `NODE_OPTIONS` environment variables. A credential-free
 `NO_PROXY` is used only for routing and adds no trust; a proxy URL that carries credentials is still
 ignored. On Node.js 22.13.x–22.14.x the locked npm trusts only the bundled store.
 
+Networks that reach only a company npm mirror (Artifactory, Nexus, Verdaccio) commit
+`governance/npm-registry.json` (product-owned; template README "Company npm registry mirror"). It is
+the one source setting for the locked setup, `governance:check`, the provider CLI install, and the
+upgrade transaction: `https://` only, no credentials, query, or fragment in the URL, and `npm_config_*`
+environment variables are still stripped and never select a source. A mirror token is named by
+reference (an environment variable, or that host's line in the user `~/.npmrc`) and is written only
+into the isolated npm config. A lock `resolved` URL may be the official registry or the configured
+mirror for the same `/<name>/-/<file>.tgz`; `integrity` must still equal the lock / Release BOM
+SHA-512. Signing keys, provenance attestations, and advisories are read from the mirror first and
+from `registry.npmjs.org` when the mirror does not forward them; without forwarded keys, registry
+signatures and attestations are both still verified (official keys; Sigstore through the locked npm's
+bundled verifier). When neither answers or a check fails, setup fails and names it. Without the file
+the official registry is used and nothing changes.
+
 On Claude Code on the web the registry signature audit (`audit signatures`) also reaches the
 Sigstore TUF CDN (`tuf-repo-cdn.sigstore.dev`). In a Setup script run it was reached directly (no
 proxy variable set); inside a session it is reachable only through the session's credential-free
@@ -68,6 +82,16 @@ through ordinary `sync-all`. A legacy v1 consumer cannot use its old updater to 
 or cross the v2 runtime boundary: it first needs one reviewed full-snapshot bootstrap PR.
 Product-owned root README and other root documents are never taken over.
 
+Upgrade one release at a time: each release binds the provider snapshot of the release right before
+it, so applying `X.Y.Z` on top of an older release stops before any change with
+`GOV-UPGRADE-SKIPPED-RELEASE` and names the release to apply first (`docs/04-ds-upgrade.md`, One
+release at a time). An upgrade run by 0.1.0-beta.160 or later scripts (the ones on the protected base)
+also moves the template-managed security pins in the root `package.json` (`overrides` and the `npm-runtime-*-patch` devDependencies) from the
+installed release's template to the target's, keeps values the product changed or removed (printed
+as `INFO: security pins:`), and audits the protected base after the same plain `npm install` the
+candidate gets, so a stale committed lock is not reported as a finding the upgrade introduced
+(`docs/04-ds-upgrade.md`, Security pins in `package.json`).
+
 Changes to `.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`, or package scripts travel
 through ordinary `sync-all` as data in the upgrade PR diff (`GOV-UPGRADE-BOOTSTRAP-001/002` retired
 2026-08-12; each such path prints an `INFO` line). The transaction still executes only the scripts on
@@ -79,7 +103,9 @@ needs `ajenchen/design-system` attached (measured 2026-11-27: without it the rea
 401 / 403 even though the repository is public). Upgrade scripts from 0.1.0-beta.152 send those reads
 through a credential-free `HTTPS_PROXY` themselves; an upgrade run by older scripts also needs
 `NODE_USE_ENV_PROXY=1`. Otherwise let the receiver below run it on a GitHub runner or run it on a
-local terminal (`docs/04-ds-upgrade.md`, Where to run an upgrade).
+local terminal (`docs/04-ds-upgrade.md`, Where to run an upgrade). From 0.1.0-beta.160 the managed
+receiver workflow passes the job's `GITHUB_TOKEN` to these reads, and an HTTP 403 / 429 with an exhausted
+rate limit is reported as a rate limit instead of a proxy problem.
 
 ## Release mirror and protected PR trust chain
 
@@ -200,3 +226,16 @@ Use `npm run governance:check -- --hooks-off` before a PR. A local or cloud run 
 repository conformance on that host; it does not by itself prove external GitHub protection or
 provider-runtime certification. Those claims require current target-bound evidence and independent
 external readback.
+
+The check replays every shipped hook over every product source file. Replays run in parallel
+(`--replay-concurrency <1–64>`, default the smaller of 8 and the CPU count minus one) and results are
+read in file-then-hook order, so the report is byte-identical for every value. Each replayed hook
+declares the file extensions it reads (`# @replay-path-suffixes:`, followed on the next line by the
+hook's own early exit for every other extension), and the check starts a hook only for files with a
+declared extension; `evidence.staticReplay.prefilteredPairs` counts the skipped pairs. Within one run
+the per-app escape-marker count is computed once and shared by the replays (a private directory that
+the check creates and removes). `--replay-reference` turns both off and replays every file with every
+hook, as before 2026-12-04; the diagnostics are the same either way. A build output nested
+below a protected root (for example `apps/<name>/<sub-project>/dist`, under one of the output names the
+checker lists) is not product source only when Git lists that whole directory as untracked and
+ignored; any tracked file in it is replayed, and discovery checks still walk into it.

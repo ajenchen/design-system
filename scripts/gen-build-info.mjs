@@ -29,8 +29,13 @@ import { buildFileManifest } from './lib/storybook-static-snapshot.mjs'
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dirArg = process.argv.find((a) => a.startsWith('--dir='))?.slice('--dir='.length)
 const OUT_DIR = dirArg ? resolve(dirArg) : join(REPO, 'storybook-static')
-const sha = process.env.GITHUB_SHA
-  ?? (() => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim() } catch { return null } })()
+// commit = **這棵被建置的樹自己的 HEAD**(REPO 是本檔所在的簽出 / worktree),`GITHUB_SHA` 只在 git 問不到時才用。
+// 2026-12-05(BL-261,0.1.0-beta.160):原本先取 GITHUB_SHA —— 那是「觸發這次 workflow 的 commit」,只在建置發生在 workflow
+// 主簽出時剛好等於被建的樹(M37 代理)。CI 的參考建置在 `git worktree add tmp/ref-src origin/main` 裡建,GITHUB_SHA 仍是 PR 的
+// 合併提交 → 參考建置被記成合併提交,DataTable 基準閘(build-info.commit 必須 = 合併基底)六片開跑即 INSTRUMENT-FAIL。
+// 主簽出裡兩者相同(pull_request 的 HEAD 就是合併提交),所以主簽出的建置記錄不變。對照組:scripts/test-storybook-static-snapshot.mjs。
+const sha = (() => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim() } catch { return null } })()
+  ?? process.env.GITHUB_SHA ?? null
 // 版本 SSOT 在 DS 套件,不是 repo root(root 是 0.0.0 的 workspace 容器)
 const version = (() => { try { return JSON.parse(readFileSync(join(REPO, 'packages/design-system/package.json'), 'utf8')).version ?? null } catch { return null } })()
 const manifest = buildFileManifest(OUT_DIR)

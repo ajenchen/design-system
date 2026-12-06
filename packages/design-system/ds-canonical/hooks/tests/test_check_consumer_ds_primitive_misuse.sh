@@ -344,9 +344,26 @@ run_hook "$PROD_TSX" 'export const D = () => <DialogBody><div className="flex bo
 expect_silent "48. C19 @two-pane-dialog-ok escape → silent"
 
 # ── C7 SelectMenu 直用 + C13 手刻 section header(2026-07-10 收官)──
-# 49. C7 POSITIVE:<SelectMenu> 直用 → BLOCK
+# 49. C7 POSITIVE:<SelectMenu> 自閉合直用(沒有觸發點)→ BLOCK
 run_hook "$PROD_TSX" 'export const M = () => <SelectMenu options={opts} onSelect={pick} />'
 expect_block "49. C7 <SelectMenu> 直用 → BLOCK"
+
+# 49b. C7 POSITIVE(2026-12-03 BL-213):觸發點是欄位(Input),底部有按鈕也一樣 → BLOCK(欄位觸發走 Select / Combobox)
+run_hook "$PROD_TSX" 'export const M = () => (
+  <SelectMenu options={opts} value={v} onValueChange={set} footer={<Button variant="tertiary" size="sm">管理標籤</Button>}>
+    <Input readOnly value={v} />
+  </SelectMenu>
+)'
+expect_block "49b. C7 <SelectMenu> 欄位觸發 → BLOCK"
+
+# 49c. C7 NEGATIVE(2026-12-03 BL-213):觸發點是按鈕(行事曆「來源」的形狀)→ silent
+run_hook "$PROD_TSX" 'export const M = () => (
+  <SelectMenu multiple showSelectAll={false} options={opts} value={v} onValueChange={set}
+    footer={<Button variant="tertiary" size="sm" startIcon={Plus}>新增來源</Button>}>
+    <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
+  </SelectMenu>
+)'
+expect_silent "49c. C7 <SelectMenu> 按鈕觸發 → silent"
 
 # 50. C7 NEGATIVE:<Select>(正道)→ silent
 run_hook "$PROD_TSX" 'export const M = () => <Select options={opts} onChange={pick} />'

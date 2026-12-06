@@ -14,7 +14,7 @@
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { join, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isCanonicalOutputRoot } from './lib/consumer-output-roots.mjs'
+import { isCanonicalOutputRoot, readUntrackedIgnoredOutputDirectories } from './lib/consumer-output-roots.mjs'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const DEFAULT_REPO_ROOT = join(dirname(SCRIPT_PATH), '..')
@@ -26,25 +26,26 @@ const FORBIDDEN_PATTERNS = [
 
 // 建置輸出只在規範位置略過(workspace 根 apps/<name> / packages/<name> 的直接子資料夾,清單 = lib/consumer-output-roots.mjs;
 // 2026-11-27 上游判定 B4):以前按名字略過所有叫 dist 的資料夾,原始碼放在 src/dist 也被跳過。
-function walk(dir, workspaceRoot) {
+// 巢狀子專案的輸出(apps/mnp/<名稱>/dist)只在 git 證明整個資料夾未追蹤且被忽略時略過(BL-138,同一份清單)。
+function walk(dir, workspaceRoot, nestedOutputs) {
   const out = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.startsWith('.')) continue
     const full = join(dir, entry.name)
     if (entry.isDirectory()) {
-      if (isCanonicalOutputRoot(workspaceRoot, full)) continue
-      out.push(...walk(full, workspaceRoot))
+      if (isCanonicalOutputRoot(workspaceRoot, full) || nestedOutputs.has(resolve(full))) continue
+      out.push(...walk(full, workspaceRoot, nestedOutputs))
     } else if (/\.(tsx?|jsx?|mjs)$/.test(entry.name)) out.push(full)
   }
   return out
 }
 
-function workspaceFiles(top) {
+function workspaceFiles(top, nestedOutputs) {
   const out = []
   for (const entry of readdirSync(top, { withFileTypes: true })) {
     if (entry.name.startsWith('.')) continue
     const full = join(top, entry.name)
-    if (entry.isDirectory()) out.push(...walk(full, full))
+    if (entry.isDirectory()) out.push(...walk(full, full, nestedOutputs))
     else if (/\.(tsx?|jsx?|mjs)$/.test(entry.name)) out.push(full)
   }
   return out
@@ -53,10 +54,11 @@ function workspaceFiles(top) {
 export function findDsInternalImportViolations(repoRoot = DEFAULT_REPO_ROOT) {
   repoRoot = resolve(repoRoot)
   const violations = []
+  const nestedOutputs = readUntrackedIgnoredOutputDirectories(repoRoot)
   for (const top of SCAN_DIRS) {
     const root = join(repoRoot, top)
     try { statSync(root) } catch { continue }
-    for (const file of workspaceFiles(root)) {
+    for (const file of workspaceFiles(root, nestedOutputs)) {
       const content = readFileSync(file, 'utf8')
       for (const pattern of FORBIDDEN_PATTERNS) {
         if (pattern.test(content)) {

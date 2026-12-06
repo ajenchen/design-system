@@ -65,8 +65,8 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
     {
       mode: 'edit' as const,
       variant: 'default' as const,
-      // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)
-      className: ['bg-surface border-[length:var(--field-border-width)] border-border', 'hover:border-border-hover'],
+      // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
+      className: ['framed-control', 'bg-surface border-[length:var(--field-border-width)] border-border', 'hover:border-border-hover'],
     },
     // 開啟中(`data-field-open`,欄位外框自己掛的記號)= 維持**聚焦**的框:欄位 + 它自己打開的浮層 = 同一個欄位(field.spec.md「Field state machine」表)。
     // 焦點移進浮層時 focus-within 不成立,少了這條框色就取決於焦點落在哪(改前實測:可打字的 Select 藍、不可打字的灰;可打字的 DatePicker 滑鼠點開藍、
@@ -94,11 +94,11 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       // control 宿主(<textarea>)焦點就在自己身上 → focus-visible:。
       // @focus-suppress C — 唯讀的 wrapper 自己是 tab stop(唯讀三兄弟 Checkbox / Switch / RadioGroup、唯讀的 Select 類觸發器、NumberInput);
       //   承擔者:同一行的 focus-visible:not-data-pointer-focus:!border-primary(邊框轉色就是這個 tab stop 的框,與編輯態同一種長相)
-      className: wrapper
+      className: ['framed-control', wrapper
         ? 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary has-[:is(input,textarea):focus-visible:not([data-pointer-focus])]:!border-primary focus-visible:outline-none'
-        : 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary',
+        : 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
     },
-    { mode: 'disabled' as const, variant: 'default' as const, className: 'bg-disabled border-[length:var(--field-border-width)] border-transparent cursor-not-allowed' },
+    { mode: 'disabled' as const, variant: 'default' as const, className: ['framed-control', 'bg-disabled border-[length:var(--field-border-width)] border-transparent cursor-not-allowed'] },
     // @focus-suppress C — error 態的 wrapper 自己拿到焦點(同上);承擔者:同一行的 focus-within:!border-error(紅框就是這個 tab stop 的框)
     // error × 開啟中 = 維持 error 的聚焦框 `data-[field-open]:!border-error`(同 error:false 那條的開啟規則,錯誤勝過聚焦;default 與 naked 共用本條)
     { mode: 'edit' as const, error: true as const, className: wrapper ? 'border-error hover:border-error-hover data-[field-open]:!border-error focus-within:!border-error focus-within:hover:!border-error focus-visible:outline-none' : 'border-error hover:border-error-hover focus-within:!border-error focus-within:hover:!border-error' },
@@ -237,7 +237,8 @@ export const fieldWrapperStyles = cva(
           // 左右內距 = 格子內距 − 框寬(2026-11-25):框畫在格子邊上,字落在格子左右緣往內 --table-cell-px = 表頭字 = 靜止時的字
           // (靜止時 TD 給 --table-cell-px、下面 view×naked 左右不畫框)。修前寫 --table-cell-px,字在 13、表頭在 12,日期 / 選單欄靜止 12、
           // 一進編輯跳到 13。規則住 field-controls.spec.md「軸二 variant」;閘 scripts/reading-context-invariant.mjs G7
-          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !py-[var(--table-cell-py)]',
+          // 下內距讀 --table-cell-pb(平常 = --table-cell-py;表格跟內容長、有下分隔線的列少 1px,data-table.css 同名段,2026-12-04 BL-168 (1))
+          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
           // 框寬在這裡;框色(靜止 / 滑過)不在這條 —— 灰框只屬於沒有錯誤的那條(下一條)。2026-11-17 A55:灰框原本寫在這裡,
           // 而這條排在共用的錯誤條(FIELD_DEFAULT_CHROME_COMPOUNDS 最後一條,不分 variant)之後,tailwind-merge 保留後寫的
           // `border-border` / `hover:border-border-hover`、拿掉錯誤條的 `border-error` / `hover:border-error-hover` → 無框款 × 驗證錯誤
@@ -402,18 +403,17 @@ export function keepFieldFocusBeforeUnmount(leaving: Element | null | undefined,
 export type FieldClearFocusOwner = (button: HTMLElement) => HTMLElement | null | undefined
 
 /**
- * 一鍵清空的「按下」:視需要擋冒泡 → 焦點在這顆按鈕上就先交給 owner(`keepFieldFocusBeforeUnmount`)→ 清。
+ * 一鍵清空的「按下」:焦點在這顆按鈕上就先交給 owner(`keepFieldFocusBeforeUnmount`)→ 清。
  * 順序有意義:先交焦點、再清 —— 清完按鈕就卸載,焦點若還在它身上會掉到 body。
  * 2026-11-21(LINK-CLEAR)由 5 處各寫一份收成這一支:Field 家族的 ×(`field-clear-button.tsx` FieldClearButton —— Select / Combobox /
  * DatePicker / 日期區間 / TimePicker / LinkInput)與 AgentPanel 決策卡「清除選取」(文字鈕,只共用按下這一段)。
+ * 2026-12-04 起不擋冒泡(BL-214 同族;原本的 `stopPropagation` 選項拿掉):觸發欄位改由自己略過落在 × 上的點擊(lib/pointer-press.ts `FIELD_TRIGGER_OWN_CLICK`)。
  */
 export function pressFieldClear(
   event: ReactMouseEvent<HTMLElement> | undefined,
   focusOwner: FieldClearFocusOwner,
   onClear: () => void,
-  { stopPropagation = false }: { stopPropagation?: boolean } = {},
 ): void {
-  if (stopPropagation) event?.stopPropagation()
   if (event) keepFieldFocusBeforeUnmount(event.currentTarget, focusOwner(event.currentTarget))
   onClear()
 }

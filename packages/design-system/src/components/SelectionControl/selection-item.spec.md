@@ -69,7 +69,7 @@ Checkbox 和 Radio 視覺幾乎完全一致（差異只在形狀 `rounded-md` vs
 
 ### Padding 公式
 
-`py = (field-height - 1lh) / 2`
+`py = (field-height - 1lh) / 2`(式子唯一住所 `../Field/field-wrapper.tsx` `fieldRowPaddingY`,MenuItem / Switch 設定列同一份)
 
 - 單行時總高度 = field-height（對齊同 size 的 Input）
 - 多行時 padding 不變，自然撐高

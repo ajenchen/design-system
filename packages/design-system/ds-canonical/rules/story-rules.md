@@ -31,7 +31,7 @@ paths:
 
 **Template create-app 機械強制**(2026-05-28 ship):`scripts/create-app.mjs:patchStoryTitles()` 遞迴改 copied apps 內所有 `*.stories.{tsx,ts,mdx}` 的 `title: 'Apps/template/...'` → `Apps/<new-name>/...`,**防 Storybook duplicate id**(e2e verify-flow-test anchor 抓到 4 collisions)。
 
-**Internal vs Components 三 test**:(1) 有預設視覺?(2) 直接 `<X>` 有視覺?(3) 所有消費者都包 wrapper?三題傾向 Internal → `Internal/`。**例外:compound-component public API**(`Dialog.Root/Trigger/Content` / `Field + FieldLabel + FieldError + FieldDescription` 等定義 sub-component 給 consumer 拼的 documented composition pattern)豁免三-test — 它**定義** sub-components,不是被 wrap 的零件。對齊 Radix Dialog / MUI FormControl + InputLabel + FormHelperText / Mantine Input.Wrapper compound idiom。
+**Internal vs Components 判準**:照 `packages/design-system/ds-canonical/rules/ui-development.md`「Public component vs Internal primitive canonical」(intent-based:DS 是否想讓 consumer 直接 import 來用它;`Dialog.Root/Trigger/Content`、`Field + FieldLabel + FieldError` 這類定義 sub-component 給 consumer 拼的 compound API 屬 public)。判為 internal 才放 `Internal/`;舊「空 render 三 test」(有預設視覺 / 直接 `<X>` 有視覺 / 都包 wrapper)2026-06-06 已退場,不再當判準。
 
 **Title canonical 4-part exemption**(2026-05-16 codified):**Tokens / Patterns** 為 single-file showcase(無 anatomy/principles 對應)→ 3-part title 是 intentional convention(`Design System/Tokens/{Name}` / `Design System/Patterns/{Name}`),不是違反。**Components / Internal** 必 4-part(`/{Name}/{展示|設計規格|設計原則}`)因有 3 stories 對應 file 需 subpage 分流。
 
@@ -76,7 +76,7 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/audit-co
 
 **Showcase representative canonical**:每檔至少一個 reader-facing 代表範例；不強迫 exact `Default` export。`Default` 只有在 minimal baseline 本身通過 earn-existence 時才開。
 
-**Principles canonical**(Polaris-aligned):ONE complete `UsageGuidance` sufficient；split style 才需 ≥ 2 個 distinct decision dimensions。額外 story 只有教不同主題且通過 earn-existence 才保留。SSOT → `/story-writing` skill `references/category-templates.md`。
+**Principles canonical**(Polaris-aligned):規則見上方「三層定位」第 3 層;SSOT → `/story-writing` skill `references/category-templates.md`。
 
 ## 整頁情境(2026-09-08 user 拍板形狀)
 
@@ -87,7 +87,7 @@ reader-facing 的 scenario 不得標 `test-only`。機械 gate=`scripts/audit-co
 ## 預設開啟的模態浮層 story(2026-09-09 user 抓到 docs 頁疊框)
 
 - **規則**:`Dialog` / `Sheet` / `FileViewer` / `CommandDialog` 這類 `position: fixed` 模態浮層,讀者看的 story 一律按了才開(不寫 `defaultOpen`、`open={true}`、`useState(true)` 餵 `open`;2026-10-21 確認頁 D2 選甲);截圖 / a11y / 互動閘要的開啟畫面集中在標 `tags: ['test-only']` 的「開啟狀態」那則。仍會一渲染就開著的 story,**必**帶 `parameters: { docs: { story: openOverlayDocsStory('<iframe 高度>') } }`(helper:`stories-helpers/overlay/open-overlay-docs.ts` = Storybook 官方 `docs.story.inline: false` + `height`,<https://storybook.js.org/docs/api/doc-blocks/doc-block-story>)。標 `tags: ['test-only']` 的 probe 已被 shared preview 的 `docs.stories.filter` 排除在 Autodocs 外,免帶。**AppShell 裡預設開著的 AI agent 也算**(`agent` 放 `AgentPanelDock defaultOpen`):放不下時它就是浮層(遮罩 + 宿主 inert + 焦點進面板,`components/AppShell/app-shell.spec.md`「版面規則」§9),docs 畫布約 1000px 寬一定放不下 —— 2026-10-15 r1b 複驗 F3:AppShell 展示 docs 兩則互相 inert、× 與遮罩都按不到、整頁卡死。story body 只放一個 module 層元件時,「預設開著」要寫在 story 上看得到(例:由 story 傳 `agent`),閘才追得到。
-- **為什麼是這個機制**(三案對照後選最乾淨的一個):(a) `docs.story.inline:false` —— docs 每個 story 各自 iframe,不疊;canvas 一個位元不變,截圖 / a11y / 互動閘照跑;只加一行 parameter;(b) preview decorator 在 `viewMode==='docs'` 關掉 defaultOpen —— decorator 碰不到 story render 內部的 prop,要 DS 元件另讀 Storybook 專用 context 才做得到,把測試工具語意塞進元件;(c) 改 `play()` 開啟 + docs 不 autoplay(Storybook 預設 docs 不跑 play)—— 要改寫 30+ 檔的開啟方式,且截圖閘全部要改成「等 play 跑完」,還違背 M15 已 codify 的「Radix defaultOpen 對 Portal 自動生效」canonical。
+- **為什麼是這個機制**(三案對照後選最乾淨的一個):(a) `docs.story.inline:false` —— docs 每個 story 各自 iframe,不疊;canvas 一個位元不變,截圖 / a11y / 互動閘照跑;只加一行 parameter;(b) preview decorator 在 `viewMode==='docs'` 關掉 defaultOpen —— decorator 碰不到 story render 內部的 prop,要 DS 元件另讀 Storybook 專用 context 才做得到,把測試工具語意塞進元件;(c) 改 `play()` 開啟 + docs 不 autoplay(Storybook 預設 docs 不跑 play)—— 要改寫 30+ 檔的開啟方式,且截圖閘全部要改成「等 play 跑完」,還違背 `visual-audit` skill `references/audit-architecture.md`「Layer A interactive state coverage canonical」已 codify 的「Radix defaultOpen 對 Portal 自動生效」(M15 的開啟快照靠它)。
 - **meta 是 `layout: 'centered'` 的檔案改用 `parameters: openOverlayParameters('<高度>')`**(= `layout: 'padded'` + 同一組 docs 參數):SB 8.6 Canvas block 的 layout 取值順序是 `parameters.layout` 先於 `docs.canvas.layout`,docs 專用參數蓋不過 meta;centered 的 docs 畫布是 flex 置中、iframe 縮成內建 300px(對話框被擠到 204px,2026-09-09 實測)。canvas 只差觸發鈕從置中變左上,對話框本來就 fixed 置中。
 - **開著的快照只放 test-only「開啟狀態」**:M15 規定 stakeholder flow 必須有開著的快照 story,由那一則承接;讀者看的 story 不靠一進頁就開著來滿足 M15。
 - **錨點錄**(Dialog docs 頁,1280×800):修前 4 個可見 `[role=dialog]` + 7 個 fixed 開啟節點疊在同一份文件;修後 0 個(各自進 iframe)。

@@ -28,8 +28,10 @@ npm audit(治理版 npm 11.19.0,`audit --package-lock-only`,2026-12-02)對 DS / 
 | 1251116 | GHSA-7c32-79xj-j3jp | high | `<8.0.2` | 8.0.2 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
 | 1251117 | GHSA-72fp-85cc-g945 | high | `>=7.5.22 <8.0.0` | 8.0.0 | 解析器層,依通報原文研判打得到 pacote(filter 之前) | accepted-risk(到期 2026-12-16) |
 | 1251118 | GHSA-ph3c-p786-j4rp | high | `>=7.0.0 <7.5.24` | 7.5.24 | 7.5.19 / 7.5.22 經 pacote 丟檔、7.5.24 不丟(round4) | accepted-risk(到期 2026-12-16) |
+| 1251319 | GHSA-xm6h-2993-3ch9 | high | `<8.0.0` | 8.0.0 | 7.5.19 / 7.5.22 經 pacote OOM 崩潰、8.0.5 直解正常(round9) | accepted-risk(到期 2026-12-16) |
+| 1251320 | GHSA-9hmx-4f52-v64x | high | `<8.0.0` | 8.0.0 | 7.5.19 / 7.5.22 經 pacote OOM 崩潰、8.0.5 直解正常(round9) | accepted-risk(到期 2026-12-16) |
 
-處置的意思與判法:見 `TAR_ADVISORY_DISPOSITIONS` 上方說明。accepted-risk 的 user 原話(逐字):9 則「然後如果你確保這次發版下游依然可以正常安裝就照你建議」;ph3c「確保不影響下游安裝就照你建議」(2026-12-02 DS session)。兩則都是**有條件**的同意,條件的實證見「下游安裝實證」。
+處置的意思與判法:見 `TAR_ADVISORY_DISPOSITIONS` 上方說明。accepted-risk 的 user 原話(逐字):9 則「然後如果你確保這次發版下游依然可以正常安裝就照你建議」;ph3c「確保不影響下游安裝就照你建議」(2026-12-02 DS session);xm6h / 9hmx「可以正常建置不會因此被阻擋就照你建議」(2026-12-03 DS 160 session)。三句都是**有條件**的同意,條件的實證見「下游安裝實證」。
 
 ## GHSA-25mm
 方法:通報原文的重現程式(一個 hardlink 指向不存在目標的 512 位元組項目,經 `x({ sync: true })` 串流),對 tar 7.5.19 / 7.5.21 / 7.5.22 / 7.5.24 各跑一次,另以「正常封存」當對照組。結果:四版都卡住、對照組每版都正常結束;7.5.21 與 7.5.22 的 62 支 `.js` 逐位元組相同。npm 11.19.0 內建樹沒有任何同步串流解開(tar 套件以外 grep `UnpackSync` / `sync: true` 0 處,同一條 grep 在 tar 自己的 extract.js 抓得到)。
@@ -72,6 +74,41 @@ npm 11.19.0 的四個呼叫點以 preload 導到 tar 8.0.5 實跑,全部失敗(7
 - (d) 範本 CI(`audit.yml`:`npm ci --ignore-scripts` + `governance:check`):consumer 的 `governance-check.mjs` 沒有任何弱點稽核呼叫(grep 0 處;它只 spawn hook 重播),不跑 tar 判定。
 - 前提:workspace 要先合併 PR #48(overrides 升 glob 14.0.6 / minimatch 11.0.9);範本 repo 由 158 的 mirror 帶上新 overrides。現行 workspace main 與範本 main(glob 14.0.3 / minimatch 11.0.4)不論新舊判定都擋在 glob(12-01 上游 GHSA-qxr8),與 tar 無關(round7)。
 
+## round9(2026-12-03 晚間兩則)
+上游 2026-12-02T18:28Z / 18:33Z 新發 GHSA-9hmx-4f52-v64x(source 1251320)、GHSA-xm6h-2993-3ch9(source 1251319),都是 tar `<8.0.0`、只在 8.0.0 修;159 的 CI 綠在公告之前,之後 main 排程與新 PR 的依賴檢查都擋在 not-in-allowlist(待辦 BL-212)。
+方法同 round3 / round4:每則一份最小封存,分兩條路解 —— tar 預設選項直接 `x({ file })`(對照組),與 npm 11.19.0 真正的 `pacote.extract`(以 preload 把 `require('tar')` 導到 7.5.19 原裝 / 7.5.22 修補層);heap 上限 512 MB,另加一份正常封存當對照組。輸入特徵:xm6h = 一般檔掛 PAX linkpath(30001 段,封存 303 位元組);9hmx = 40 萬個零長度項目(封存 2.5 MB)。
+結果:兩則在 7.5.19 與 7.5.22、直解與經 pacote 四種組合**全部 OOM 崩潰**(V8 heap limit,攔不到);正常封存四種組合全通過;反向對照 tar 8.0.5 直解兩份惡意封存都正常(xm6h 14 ms / 55 MB、9hmx 40 萬檔 190 MB)。→ 打得到 pacote,不能 exposure-0。
+沒有工程替代路:tar 8 與 npm 11.19.0 不相容(round5);npm 最新 12.2.3 / 11.21.3 與 pacote 22.0.2 仍依賴 tar 7(registry 讀回 2026-12-03)。影響:安裝到被竄改的封存時安裝程序崩潰(拒絕服務),不寫出解開目錄、不執行程式。處置:accepted-risk 到 2026-12-16(與其餘 10 則同一天,BL-193 每週查上游),user 原話見上。
+判定的兩面對照(`judge.mjs`):本機以鎖檔實跑 `audit --package-lock-only` 的形狀與正式檢查(裝好套件、套上修補層後稽核)不同,會先擋在經由 npm 內建子套件的連帶條目,不能拿來代替正式路徑 —— 正式路徑的結果以 160 PR 的 CI 讀回為準;50 個通報編號逐一比對,全部已在判定程式內(未認得 0)。單元層:`scripts/test-setup-governance.mjs` 夾具加這兩則,到期擋下 / 原話空白 / mirror 形狀三格的筆數改由常數推導(原本寫死 10 / 10 / 18,新增通報就假紅)。
+
+## round10(2026-12-03,0.1.0-beta.160:先出遷移,修補層下一版再升)
+BL-194 的遷移在 160 落地:升級交易重建時,範本管的安全釘版(`overrides` 與 `npm-runtime-*-patch`)三方對照 —— base 已裝 DS 帶的範本(B)、目標版範本(C)、consumer 現值(X):X = B 改成 C、範本新給的補上、範本不再給且 X = B 的移除、consumer 自己改過或刪過的保留並印 `INFO: security pins:`;修補層釘版只在 C 是 protected base 的 runtime 認證的那一份時才改。改了就以候選同一條 install 指令重算鎖檔,之後才套修補層、跑簽章與差集稽核(`scripts/verify-upgrade-evidence.mjs` `alignTemplateSecurityPins` / `readInstalledTemplatePackageManifest`;判定表與原始碼順序在 `scripts/test-verify-upgrade-evidence.mjs`)。
+
+端到端(真發布版,npm 11.19.0;腳本 `round10/migrate.mjs`,sha256 見文末):consumer 依賴 DS 0.1.0-beta.157、overrides 照 157 範本(glob 14.0.3 / minimatch 11.0.4),另有 consumer 自己的 react 與 `@tanstack/react-virtual` 釘版(後者是當下上游 react-virtual 3.14.32 引用尚未上架的 virtual-core 3.19.17,14:03Z 起 ETARGET,只為裝得起來)。升 158 後:
+
+| 臂 | package.json overrides | 鎖檔 glob / minimatch | npm audit(--audit-level=high) |
+|---|---|---|---|
+| 有遷移 | glob 14.0.6、minimatch 11.0.9、補 cross-spawn 7.1.2;react / react-virtual 原樣 | 14.0.6 / 11.0.9 | 0 筆 |
+| 對照(現行交易,不對齊) | 原樣 14.0.3 / 11.0.4 | 14.0.3 / 11.0.4 | 3 筆(docgen 外掛、glob、minimatch) |
+
+為什麼 160 不同時把修補層升 7.5.24:consumer 升級時跑的是它 protected main 上的程式,159 → 160 由 159 的程式執行,裡面沒有遷移,下游 package.json 會停在 `npm:tar@7.5.22`;160 的 runtime 若只認 7.5.24,合併後 `setup:all` 就是 round6 那句 GOV-NPM-RUNTIME-001。所以順序是:160 出遷移(本段);161 把修補層升 7.5.24,同時接受 7.5.22 為歷史釘版,判定改依「實際裝上的修補層版本」;160 → 161 由 160 的程式執行,base runtime 不認 7.5.24,釘版保留 7.5.22(由 161 接受);161 → 162 起釘版跟著範本升。ph3c 在 160 照舊 accepted-risk(到期 2026-12-16,與其餘 11 則同一天;12-17 起的擋下由 xm6h / 9hmx 決定,它們在 tar 7 沒有修正版,升 7.5.24 不改變這一天)。
+
+## round11(2026-12-05,GHSA-9239:打得到 pacote,user 同意限期接受)
+上游 2026-12-05T00:16Z 新發 GHSA-9239-v992-p74f(registry source 1251643,high,tar `<8.0.0`,只在 8.0.0 修):`maxDecompressionRatio` 在 zlib 已把整段解壓輸出放進記憶體**之後**才檢查,zstd(以 4 位元組魔術字自動辨識、不需呼叫端開啟)一個壓縮塊就能展開到標頭宣告的大小。pkg/b160 c3ed2c36d 的 CI 65 個 job 全停在 setup:dependencies;同一天另有 glob GHSA-c6wh 與 minimatch GHSA-3924 兩則(不是 tar,處理寫在 `governance-dependency-bootstrap.mjs` glob / minimatch 兩個分支的註解)。
+方法同 round9:照通報原文的 PoC 造封存(一個 ustar 一般檔標頭宣告 N 位元組、本體全 0、zstd 壓縮;副檔名用 .tgz,pacote 只認副檔名、tar 看內容),分兩條路解 —— npm 11.19.0 真正的 `pacote.extract('file:…')`(以 preload 把 `require('tar')` 導到 7.5.19 原裝 / 7.5.22 修補層),與 tar 直接 `x({ file })`(對照組);峰值 RSS 每 5 ms 取樣;另加一份正常小封存當對照組,反向對照 tar 8.1.3 直解。
+
+| 封存(輸入大小) | 經 pacote,7.5.19 | 經 pacote,7.5.22 | 直解 7.5.22 | 直解 8.1.3 |
+|---|---|---|---|---|
+| 正常小套件(138 B) | 通過,75 MiB | 通過,75 MiB | — | 通過,49 MiB |
+| 宣告 256 MiB(8,275 B) | 擋下比例錯誤,**349 MiB** | 擋下比例錯誤,**345 MiB** | 擋下,327 MiB | 擋下,58 MiB |
+| 宣告 1 GiB(32,848 B) | — | 擋下比例錯誤,**1,153 MiB** | 擋下,1,125 MiB | 擋下,69 MiB |
+
+判讀:7.x 的比例守門確實會報錯,但報錯之前記憶體已漲到宣告大小,且隨攻擊者宣告的大小線性增加(32 KB 輸入 → 1.1 GB);8.1.3 在同一份封存上只到 69 MiB。→ 經 pacote 打得到,不能 exposure-0。
+沒有工程替代路:tar 7.x 最新仍是 7.5.24(2026-11-26,在範圍內);npm 最新 12.2.3 / 11.21.3 仍宣告 tar ^7.5.22(registry 讀回 2026-12-05);tar 8 與 npm 11.19.0 不相容 —— round5 的 8.0.5 之外,這次再以 preload 把 pacote 導到 8.1.3 解正常小封存,同樣 `this.dest.on is not a function`。影響與 xm6h / 9hmx 同類:安裝到被竄改的封存時安裝程序記憶體暴增或崩潰(拒絕服務),不執行程式。
+處置:照 `TAR_ADVISORY_DISPOSITIONS` 的規則,accepted-risk 要 user 原話(AI 不得代填)。協調者提案「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」,user 2026-12-05 回(逐字):「同意」→ 加一列 accepted-risk(source 1251643、high、到期同其餘 12 則 2026-12-16),測試夾具 tar via 補上這一則。到期後閘自動擋;BL-193 每週上游檢查照舊。
+判定的兩面對照(`judge.mjs` / `judge-with-9239.mjs`,正式 evaluator、受測 commit 的鎖檔):c3ed2c36d 的程式 + 鎖檔 → 擋在 glob(c6wh 不認得);新程式 + c3ed2c36d 鎖檔 → 擋在 minimatch(根樹 11.0.9 被 3924 打到);新程式 + 新鎖檔 → 只剩 `not-in-allowlist:GHSA-9239`;同一份報告注入一列 9239(佔位原話,只在測試)→ 24 筆全放行;把現在設成 2026-12-17T00:00:01Z → 13 則 accepted-risk-expired。
+量具注意(M32):本機以共用的 npm 快取跑稽核,`@npmcli/metavuln-calculator` 讀到舊的計算結果,npm 那筆回 `range=''`、moderate、via 少了 glob / minimatch / tar,tar 那筆 effects 變 [](與 CI 形狀不同);換成全新的空快取目錄才回到 (B) 形狀(high、`*`、14 個名字)。本機判形狀一律用全新快取。
+
 ## 實跑腳本 sha256(腳本不進 repo)
 ```
 fa67163cb3e8f2324616ff58800714dbf57c1d51549d97cfc37291894e2c3f60  round3/poc.cjs
@@ -79,4 +116,15 @@ be348c9f66a8c2dd93ffb437d625fc31ee4f63840d95be3e1dfbb4a494403451  round4/parser-
 88abb69dfe1b54a93d82a531e1a15c00329883c5d2d03d3542ebec5ac29c5779  round5/compat805.cjs
 0175546e603431ebe3c00fe7a48f7818eb04d9ff01d64e705647bf609c1ca922  round6/contract-check.mjs
 1ab4645980f3136cb8a4df685496dfb8a1adff6ffafe4e541dfac1cd3b4fd26f  round8/diff156.mjs
+43ffc3603c58d472f2bd66081d222ed817c9c67f8f34dc8a15e4f373bdf50afa  round9/poc.cjs
+2b7244cd3116b4c1bd3cda2e2b8b0ec1604545f79634a9156be8525d4ab0e2c0  round9/preload.cjs
+76b5ed133cfa8437f1aef550a3408659ca8c504be90b18062223b84174677787  round9/judge.mjs
+1ac035ae57e1c9ac113087b0cfe78cd62e7a9ffa5d713e8e3606648e0edf68ee  round10/migrate.mjs
+8ffde1728d58c2cd3c91a8078ad8cef339b3af4ee60b702b93112103f2314bcb  round11/build-9239.cjs
+bfca6c719945230397b45bd7d0ee7708001717e13af45b98cf1719e9c5a312f5  round11/preload-tar.cjs
+f8a6ce75c72b6a2fc1ec0232a09910336165ee7d8ed580101b7c2207cbcc09db  round11/pacote-extract.cjs
+515d95daaf4c7b7cc7104f5d7602fa2d248a80642b0d236ca5435df883a5edef  round11/tar-direct.cjs
+741da8327f7b6d584c046dc4dd8f3fe377ca687c9d0eb585b61ee6f6408255e1  round11/audit.sh
+18a5b68675230fb4632c341f99141100022dfbde91694a1cfff97bee7d86e83a  round11/judge.mjs
+792d6cbddf0f076ebf3de3b2c5640da496400135da85d3bd027aa7e4b6578847  round11/judge-with-9239.mjs
 ```

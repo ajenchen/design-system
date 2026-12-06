@@ -89,13 +89,16 @@ export const Overview = {
     <div className="flex flex-col gap-10">
       <div>
         <H3>結構(Anatomy)</H3>
-        <Desc>DateGrid 由四個區塊組成:月份 caption、星期標頭、日期網格、左右 nav 按鈕。各區塊以 classNames prop 用 DS token 覆寫 react-day-picker 的視覺樣式;元件載入 RDP style.css 作結構基底,未覆寫的結構 key 沿用原生 .rdp-* 預設。</Desc>
+        <Desc>DateGrid 由四個區塊組成:月份 caption、‹ › nav 按鈕、星期標頭、日期網格。單月時 caption 靠左、‹ › 兩顆相鄰一起靠右,同一列;多月並排時 ‹ 在第一張左、› 在最後一張右(date-grid.spec.md「Nav button canonical」)。各區塊以 classNames prop 用 DS token 覆寫 react-day-picker 的視覺樣式;元件載入 RDP style.css 作結構基底,未覆寫的結構 key 沿用原生 .rdp-* 預設。</Desc>
 
         <div className="inline-flex flex-col gap-2 border-2 border-dashed border-primary/30 rounded-md p-4 bg-surface">
+          {/* 單月標頭(D16):caption 靠左、‹ › 相鄰靠右 —— 與下方「視覺一覽」實際渲染的同一排法 */}
           <div className="flex items-center justify-between gap-2">
-            <AnatomyBox label="button_previous" color="info" />
             <AnatomyBox label="caption_label" color="success" />
-            <AnatomyBox label="button_next" color="info" />
+            <div className="flex items-center gap-2">
+              <AnatomyBox label="button_previous" color="info" />
+              <AnatomyBox label="button_next" color="info" />
+            </div>
           </div>
           <div className="grid grid-cols-7 gap-1">
             {/* 星期順序照下方實際渲染的 zhTW(週日起,語系的 CLDR;2026-11-24 前是 date-fns 物件寫的週一起) */}
@@ -412,7 +415,7 @@ export const SizeMatrix = {
               <Td mono>月份 caption</Td>
               <Td mono>h 24px</Td>
               <Td mono>h-field-xs</Td>
-              <Td>單行置中,nav 按鈕從兩側 absolute 貼齊</Td>
+              <Td>單行。單月:年月靠左、‹ › 兩顆相鄰一起靠右;多月並排:年月置中、‹ 在第一張左、› 在最後一張右(date-grid.spec.md「Nav button canonical」)</Td>
             </tr>
             <tr>
               <Td mono>Nav 按鈕</Td>

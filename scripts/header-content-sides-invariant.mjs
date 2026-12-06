@@ -128,9 +128,9 @@ export function bottomWant({ last, box, top, centered, unframed = false, footer 
   if (unframed) return { want: 2 * t.bottom, rule: '無框容器裡的狀態:empty.spec.md「垂直定位」無框 → 頂部對齊 + 上下 2 × bottom(「整頁狀態」第 4 點)' }
   if (last === 'bounded') return { want: t.loose, rule: '規則 4:bounded region → 容器底 = loose' }
   if (last === 'unbounded') return { want: 0, rule: '規則 4:unbounded region → 容器底 = 0(清單自帶 py)' }
-  // 2026-11-29 BL-081(user 定甲,layoutSpace.spec.md 規則 4 表):有框區塊自己的控件列(DataTable 分頁列,邊緣標記 control-row)、後面接 footer
-  // → tight(與上方工具列對稱,撐滿或貼內容都一樣);沒有 footer 照下面一般元素那幾列
-  if (last === 'control-row' && footer) return { want: t.tight, rule: '規則 4:有框區塊自己的控件列(control-row)→ 容器底,後面接 footer = tight(user 2026-11-29 定甲)' }
+  // 有框區塊自己的控件列(DataTable 分頁列,邊緣標記 control-row)是最後一塊 → tight(與上方工具列對稱;layoutSpace.spec.md 規則 4 表第 1 列):
+  // 2026-11-29 BL-081(user 定甲)先做後面接 footer;2026-12-03 BL-082 起整頁尺度沒有 footer 也一樣(user 2026-11-29 晚選不開例外),撐滿或貼內容都一樣
+  if (last === 'control-row') return { want: t.tight, rule: `規則 4:有框區塊自己的控件列(control-row)→ 容器底 = tight(${footer ? '後面接 footer:user 2026-11-29 定甲' : '沒有 footer:BL-082,user 2026-11-29 晚不開例外'})` }
   if (box === 'fill') return { want: t.bottom, rule: '規則 4:element → 容器底,容器擋住頁面或撐滿 = bottom' }
   // 2026-11-27 user 定 T6 乙 / T4(layoutSpace.spec.md 規則 4 表):後面接 footer 的一般元素 = bottom;沒有 footer、直接碰到貼內容小容器自己的框時,
   // 看得見框的欄位 / 按鈕 = loose,文字 / 勾選列維持與頂部同值(下面幾列)

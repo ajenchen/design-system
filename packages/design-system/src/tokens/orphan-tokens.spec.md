@@ -83,7 +83,7 @@ benchmark:
 
 ### ~~8. JS literal mirror~~(2026-11-15 撤掉)
 
-原本把 `--motion-delay-{plain|rich|close}` 三顆 CSS 鏡像列為結構性保留,理由是「CSS 端給設計師看 + 未來可能有程式讀」。這跟上游 `token-system.spec.md` 第 0 題「禁止『之後可能有人用』就先開」直接矛盾,而三顆執行期沒有任何 CSS 讀者(Radix 的延遲參數只吃數字)、產品又不讀(分類表 `--motion-` 列 `product: no`)—— 2026-11-15 三顆退場,值只住 `motion/motion.ts` 的 `MOTION_DELAY_*_MS`(稽核 P09 與反查更正;`audit-orphan-tokens.mjs` 同日拿掉這一類)。【AI 推導 2026-11-15:以上游原則為準撤掉本節,user 沒有逐字決定過】
+「JS 常數的 CSS 鏡像」不是保留類別:與上游 `token-system.spec.md` 第 0 題「禁止『之後可能有人用』就先開」矛盾;`--motion-delay-*` 三顆 2026-11-15 退場,值只住 `motion/motion.ts` 的 `MOTION_DELAY_*_MS`。【AI 推導 2026-11-15:以上游原則為準撤掉本節,user 沒有逐字決定過】原節全文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ### 9. `reservation` — 產品層預留(原 structural-token-retention.md 第 2 類)
 
@@ -93,11 +93,11 @@ benchmark:
 
 **跟 `token-system.spec.md` 第 0 題的關係【AI 推導 2026-11-15】**:第 0 題「禁止『之後可能有人用』就先開」管的是**開新名字**;本類是**已經對外公開**的名字,退場走下方「退場流程」,不以「設計系統、WM 看不到讀者」為由刪。要新增本類成員 = 開新的對外名字,照第 0 題與命名三重檢驗,由 user 決定。
 
-**2026-11-15 誤刪事故**:AI 把 `--brand` / `--color-brand` 刪了,user 沒有說過要刪,同日還原。三個環節:① 把「設計系統與 WM 裡看不到讀者」當成「沒有意義」—— 它在分類表是產品可讀的公開名字;② 保留規則住兩處,本檔沒列它,只有參考檔第 2 類有(現已收編進本節);③ 稽核把這題標「要 owner 決定」(稽核 P12),AI 把它移進 2026-11-11 決策頁「照既有原則直接做（不用你決定）」清單(那一句是 AI 寫的「沒人用的 `--brand` 刪除。」),又把「user 看過那一頁」當成同意。user 原話:「此外，「唯一會刪的是沒人用的品牌色 --brand，這句你在決策頁上看過。」為何這個要刪？你確定有合理的理由刪？我有說過要刪？沒人用只是因為現在你的視角看不到消費者，但這個 token 真的是沒有意義的存在？我沒有要質疑你，我只是要確保你有查證我上述的問題才做決定」。防線:本類由分類表 `retain` 機器指名(閘 C9 丙不再把它當沒人讀);產品可讀的名字悄悄消失由閘 C10 擋;「user 看過 ≠ 同意」記在 `ds-canonical/rules/meta-patterns.md` M36(a)。
+**防線**(2026-11-15 `--brand` / `--color-brand` 誤刪後同日還原;三個環節與 user 原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段):本類由分類表 `retain` 機器指名(閘 C9 丙不再把它當沒人讀);產品可讀的名字悄悄消失由閘 C10 擋;「user 看過 ≠ 同意」記在 `ds-canonical/rules/meta-patterns.md` M36(a)。
 
 ### 10. `tailwind-bridge` — Tailwind 轉接名(原 structural-token-retention.md 第 3 類)
 
-`--color-status-{online,busy,away,offline}` / `--color-inverse-neutral-{hover,active}`:`@theme inline` 轉接名讓 `bg-status-online` 這類 class 可用,即使現有程式走 `var(--status-online)` 直接讀(NameCard / Avatar / Tag 實際讀的是本尊,不是轉接名)。轉接名是給產品用 class 寫法的對外入口,retire = 限縮使用方式(哪些值開轉接名的規則住 `token-system.spec.md`「擺放」)。2026-06-04:原 `--color-warning-foreground` 已移除 —— 改名 `--on-emphasis-dark`,白 / 深的填色底文字配對見 `color/color.spec.md`。
+`--color-status-{online,busy,away,offline}` / `--color-inverse-neutral-{hover,active}`:`@theme inline` 轉接名讓 `bg-status-online` 這類 class 可用,即使現有程式走 `var(--status-online)` 直接讀(NameCard / Avatar / Tag 實際讀的是本尊,不是轉接名)。轉接名是給產品用 class 寫法的對外入口,retire = 限縮使用方式(哪些值開轉接名的規則住 `token-system.spec.md`「擺放」)。白 / 深的填色底文字配對見 `color/color.spec.md`(2026-06-04 改名紀錄 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
 ### 11. `type-scale` — 字級完整(原 structural-token-retention.md 第 5 類)
 
@@ -105,7 +105,7 @@ benchmark:
 
 ### 12. `elevation-dark-pair` — 陰影深色配對(原 structural-token-retention.md 第 6 類)
 
-`--elevation-100-hover` / `--elevation-200-hover`:`color/primitives.css` 亮 / 暗兩段各自定義(`primitives.css:237,238,419,421`)→ 結構上成對,retire 會破深色主題的視覺合約。
+`--elevation-100-hover` / `--elevation-200-hover`:`color/primitives.css` 亮 / 暗兩段各自定義(淺色區塊與深色區塊各宣告一次這兩顆)→ 結構上成對,retire 會破深色主題的視覺合約。
 
 ---
 
@@ -135,14 +135,12 @@ benchmark:
 
 - **Dim 48**(= `design-system-audit/SKILL.md` 的「Unused / orphan token detector」audit 維度)— chain 本 spec + `audit-orphan-tokens.mjs --check`(not raw `grep var()`);保留分類由腳本讀分類表 `retention` 與各列 `retain`
 - **三方一致**:本檔每類標題的鍵 ↔ 分類表 `retention` ↔ 各列 `retain` 指到的鍵,由 `scripts/token-creation-invariant.mjs` C1 比對(PR CI 必跑)
-- **CI**:required CI —— `ci.yml` governance-control-plane job 的「Slow static gates that used to run only nightly」直呼 `node scripts/audit-orphan-tokens.mjs --check`(fail = real orphan 出現,或新名字落進保留類別卻不在 baseline),接著跑配對測試 `scripts/test-audit-orphan-tokens.mjs`:注入一顆假 orphan、注入只被自訂屬性讀的名字、拿掉分類表的一類,證明三種都會紅(2026-11-20 接上)。接上之前它只在夜間 `governance-harnesses.yml` 經配對測試帶跑(舊句寫的 `scripts/release-preflight.mjs` 已於 #40 退役、`release.yml` 也不再直呼;2026-09-27 對帳改寫)
+- **CI**:required CI —— `ci.yml` governance-control-plane job 的「Slow static gates that used to run only nightly」直呼 `node scripts/audit-orphan-tokens.mjs --check`(fail = real orphan 出現,或新名字落進保留類別卻不在 baseline),接著跑配對測試 `scripts/test-audit-orphan-tokens.mjs`:注入一顆假 orphan、注入只被自訂屬性讀的名字、拿掉分類表的一類,證明三種都會紅(2026-11-20 接上;接上之前的跑法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
 - **Hook**:無 hook(本 audit run-time / monthly cadence,非 PreToolUse 攔截場景)
 
 ## Audit Dim 48 false-positive 經驗(2026-05-17,user 抓教訓;原 structural-token-retention.md)
 
-Sub-agent 用 narrow grep(只看 utility class hit,沒看 `var()` direct + template literal + dark mode override + forward-looking)抓 58 個 retire candidate;Layer A own re-verify 後 100% 為 false positive(全是結構性保留)。
-
-User verbatim 2026-05-17:「每次抓出的問題你他媽要給我基於我們所有的檔案包括設計原則去再三確認到底是不是問題,避免明明就不是問題卻一直要我決策浪費我的時間」。
+narrow grep(只看 utility class hit)會漏掉 `var()` 直接讀、template literal、dark mode override 與預留用途;2026-05-17 那次 58 個 retire candidate 全為 false positive 的經過與 user 當日原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 **任一層顯示「有 consumer / 屬結構保留」→ 從 retire report 中拿掉**(不要送 user 拍板浪費時間)。
 

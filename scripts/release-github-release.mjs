@@ -145,6 +145,84 @@ export function releaseLedgerNotes(gitHead, tag, git = gitRead) {
   return { version, ledger, entries, section }
 }
 
+// ── 受管 workflow 檔變更(BL-254,2026-12-05)──────────────────────────────────────────────────────────────
+// GitHub 不准用 workflow 的 GITHUB_TOKEN 推送 `.github/workflows/**` 的修改,所以只要某一版改到範本管的 workflow 檔,
+// 每個 consumer 的自動升級(範本的 sync-design-system.yml receiver,或自己寫的升級 workflow)都會在推送那一步停下。
+// 0.1.0-beta.160 改了 sync-design-system.yml,靠在帳本手寫補句才講到(b75aae40c;下游 2026-12-05 發版前確認抓到);
+// 這裡改由機械偵測:這一版的受管檔清單(套件出貨的 fork/consumer/lock.json payload.managedFiles,consumer 升級時照它寫檔)
+// 與 consumer 升級的起點 —— fork manifest providerLifecycle.immutableHead.releaseVersion 宣告的前一版、它的 tag 上同一份清單 ——
+// 逐檔比 sha256,`.github/workflows/` 底下有新增 / 改 / 刪就在說明最前面加一段,寫明哪幾個檔、要怎麼推。
+// 任一份讀不到 = 丟錯(M37:讀不到 ≠ 沒改);沒有差異 = 不出段。
+export const CONSUMER_LOCK_REPO_PATH = 'packages/design-system/ds-canonical/fork/consumer/lock.json'
+export const FORK_MANIFEST_REPO_PATH = 'packages/design-system/ds-canonical/fork/manifest.json'
+export const MANAGED_WORKFLOW_PREFIX = '.github/workflows/'
+export const MANAGED_WORKFLOW_HEADING = '受管 workflow 檔變更'
+const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+
+function gitShowJson(git, ref, path, what) {
+  const shown = git(['show', `${ref}:${path}`])
+  if (shown?.status !== 0) {
+    throw new Error(`release notes: cannot read ${String(ref).slice(0, 40)}:${path}(${what};git show exit ${shown?.status}: ${String(shown?.stderr ?? '').trim().slice(0, 200)})—— 讀不到不等於沒改到受管 workflow 檔`)
+  }
+  try { return JSON.parse(String(shown.stdout)) } catch (error) { throw new Error(`release notes: ${ref}:${path} is not valid JSON: ${error.message}`) }
+}
+
+function managedWorkflowHashes(lock, where) {
+  const managed = lock?.payload?.managedFiles
+  if (!managed || typeof managed !== 'object' || Array.isArray(managed) || Object.keys(managed).length === 0) {
+    throw new Error(`release notes: ${where} 的 payload.managedFiles 讀不到或是空的 —— 沒有清單不是沒有改動`)
+  }
+  for (const [path, hash] of Object.entries(managed)) {
+    if (path.startsWith(MANAGED_WORKFLOW_PREFIX) && !/^[0-9a-f]{64}$/.test(String(hash))) {
+      throw new Error(`release notes: ${where} 的受管檔 ${path} 沒有 sha256`)
+    }
+  }
+  return Object.fromEntries(Object.entries(managed).filter(([path]) => path.startsWith(MANAGED_WORKFLOW_PREFIX)))
+}
+
+/** 這一版相對 consumer 升級起點(宣告的前一版),受管 workflow 檔的新增 / 修改 / 刪除。git = (args) => { status, stdout, stderr } */
+export function managedWorkflowChanges(gitHead, tag, git = gitRead) {
+  const version = String(tag ?? '').replace(/^v/, '')
+  if (!EXACT_VERSION.test(version)) throw new Error(`release notes: tag ${String(tag)} is not an exact version`)
+  const manifest = gitShowJson(git, gitHead, FORK_MANIFEST_REPO_PATH, 'fork manifest')
+  const previousVersion = manifest?.providerLifecycle?.immutableHead?.releaseVersion
+  if (typeof previousVersion !== 'string' || !EXACT_VERSION.test(previousVersion) || previousVersion === version) {
+    throw new Error(`release notes: ${FORK_MANIFEST_REPO_PATH} 的 providerLifecycle.immutableHead.releaseVersion(${String(previousVersion)})不是這一版之前的 exact 版號`)
+  }
+  const current = managedWorkflowHashes(gitShowJson(git, gitHead, CONSUMER_LOCK_REPO_PATH, '這一版的受管檔清單'), `${version}`)
+  const previous = managedWorkflowHashes(gitShowJson(git, `refs/tags/v${previousVersion}`, CONSUMER_LOCK_REPO_PATH, `上一版 v${previousVersion} 的受管檔清單`), `v${previousVersion}`)
+  const changed = [...new Set([...Object.keys(previous), ...Object.keys(current)])].sort()
+    .filter((path) => previous[path] !== current[path])
+    .map((path) => ({ path, from: previous[path] ?? null, to: current[path] ?? null }))
+  return { version, previousVersion, changed }
+}
+
+/** 說明裡的一段(沒有差異 → 空字串,不出段) */
+export function renderManagedWorkflowNotes({ version, previousVersion, changed } = {}) {
+  if (!Array.isArray(changed) || changed.length === 0) return ''
+  const short = (hash) => String(hash).slice(0, 12)
+  const describe = ({ from, to }) => (from === null ? `新增(${short(to)})` : to === null ? `移除(原 ${short(from)})` : `改了(${short(from)} → ${short(to)})`)
+  return [
+    `## ${MANAGED_WORKFLOW_HEADING}(${changed.length} 個)`,
+    '',
+    `這一版改到範本管的 GitHub Actions workflow 檔(與 consumer 升級的起點 ${previousVersion} 比,來源:套件內 \`ds-canonical/fork/consumer/lock.json\` 的 \`payload.managedFiles\`;本段由發版程式自動產生):`,
+    '',
+    ...changed.map((item) => `- \`${item.path}\`:${describe(item)}`),
+    '',
+    `GitHub 不准用 workflow 的 \`GITHUB_TOKEN\` 推送 \`.github/workflows/**\` 的修改:從 ${previousVersion} 自動升級到 ${version} 時,範本的升級 receiver(\`.github/workflows/sync-design-system.yml\`)或自己寫的升級 workflow 會在推送那一步停下。這一次請在本機或 session 跑 \`npm run sync-all -- --apply --to ${version}\`,再用有 workflow 權限的身分推送(範本 \`docs/04-ds-upgrade.md\`「Two limits」)。`,
+  ].join('\n')
+}
+
+/** 帳本三段 + 受管 workflow 檔那一段(有差異才有,放最前面)= 建 Release 用的說明;讀回驗收也看這一段 */
+export function withManagedWorkflowNotes(ledgerNotes, changes) {
+  const workflowSection = renderManagedWorkflowNotes(changes)
+  return {
+    ...ledgerNotes,
+    managedWorkflows: changes,
+    section: workflowSection ? `${workflowSection}\n\n${ledgerNotes.section}` : ledgerNotes.section,
+  }
+}
+
 // GitHub API:generate_release_notes 與 body 同時給時,body 接在自動產生的說明前面。
 export function releaseCreateArgs(expected, notesSection) {
   if (typeof notesSection !== 'string' || !notesSection.trim()) throw new Error('release notes: the ledger sections are required (三段一段都不省)')
@@ -155,9 +233,20 @@ export function releaseCreateArgs(expected, notesSection) {
   ]
 }
 
-/** 讀回的說明缺了什麼:三個段名(依序)與帳本這一節的每個條目 id;說明空白 = 全部缺 */
+/**
+ * 讀回的說明缺了什麼:三個段名(依序)與帳本這一節的每個條目 id;說明空白 = 全部缺。
+ * 有受管 workflow 檔變更時(withManagedWorkflowNotes),那一段的段名與每個檔名也要在(BL-254)。
+ */
 export function releaseNotesMissing(notes, body) {
-  return releaseNotesMissingFromText(notes.ledger, notes.version, typeof body === 'string' ? body : '')
+  const text = typeof body === 'string' ? body : ''
+  const missing = releaseNotesMissingFromText(notes.ledger, notes.version, text)
+  const changed = notes.managedWorkflows?.changed ?? []
+  if (changed.length) {
+    if (!text.includes(`## ${MANAGED_WORKFLOW_HEADING}`)) missing.push(`## ${MANAGED_WORKFLOW_HEADING}`)
+    // 比清單那一行(`- \`<檔>\`:`),不比任何出現 —— 推法那句也提到 receiver 的檔名,拿掉清單行仍會「找得到」
+    for (const { path } of changed) if (!text.split(/\r?\n/).some((line) => line.startsWith(`- \`${path}\`:`))) missing.push(path)
+  }
+  return missing
 }
 
 // 發布(--draft=false)前讀回草稿說明:三段少一段、或帳本這一節的條目 id 少一個就不發布。續跑時草稿可能是舊程式建的
@@ -178,7 +267,9 @@ function ensureDraftReleaseNotes(ghContext, expected, notes) {
   if (missing.length) {
     throw new Error(`GitHub draft release notes omit ${missing.length} ledger heading(s)/entr(ies) of ${notes.version}: ${missing.join(', ')}`)
   }
-  console.log(`✅ draft release notes carry 新增 / 行為與畫面變更 / 破壞性變更 in order and all ${notes.entries.length} ledger entries of ${notes.version}`)
+  const workflows = notes.managedWorkflows?.changed?.length ?? 0
+  console.log(`✅ draft release notes carry 新增 / 行為與畫面變更 / 破壞性變更 in order and all ${notes.entries.length} ledger entries of ${notes.version}`
+    + (workflows ? `, plus ${MANAGED_WORKFLOW_HEADING} (${workflows})` : ` (no managed workflow file changed since ${notes.managedWorkflows?.previousVersion ?? '?'})`))
 }
 
 function validateIdentity(state, expected, { published }) {
@@ -237,7 +328,10 @@ async function main() {
     return
   }
 
-  const ledgerNotes = releaseLedgerNotes(expected.gitHead, expected.tag)
+  const ledgerNotes = withManagedWorkflowNotes(
+    releaseLedgerNotes(expected.gitHead, expected.tag),
+    managedWorkflowChanges(expected.gitHead, expected.tag),
+  )
   if (!state) {
     recheckRemoteTag(ghContext, expected)
     ghRun(ghContext, releaseCreateArgs(expected, ledgerNotes.section))

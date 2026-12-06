@@ -1,18 +1,23 @@
 #!/bin/bash
-# Tests for stop_governance_drift_check.sh
+# Guard test for the retired stop_passive_logging.sh R4(原 stop_governance_drift_check.sh)
 #
-# Verifies:
-#   1. Silent exit when no commits / no governance edits
-#   2. Inject warning when CLAUDE.md over thresholds
-#   3. Inject warning when foundational SSOT spec over cap
-#   4. Update last-head pointer
+# Cluster B merge(2026-05-10):stop_governance_drift_check.sh fold 進 stop_passive_logging.sh dispatcher R4。
+# 2026-12-05 R4 退役(knowledge-prune 靜態判準第 2 條;理由見 stop_passive_logging.sh R4 段):
+#   governance-drift.jsonl 沒有任何讀者,它量的事由 stop_self_audit.sh Mechanism 2 / check_file_size_budget.sh /
+#   session_start_governance_check.sh Check 1 送到模型。
+# 本檔改守「R4 不再寫東西」—— 用原本會讓 R4 寫紀錄的三種情境(開遙測):
+#   1. 開場檔 > 800 而且有新 commit
+#   2. 開場檔 > 600 而且有新 commit
+#   3. 開場檔 > 600、還沒 commit(只有工作區改動)
+# 跟原本 R4 的測試一樣先放好上一回合的 .stop-drift-last-head(R4 拿它判「這回合有沒有 commit」)。
+# 每一格都要:exit 0、沒有輸出、不產生 governance-drift.jsonl,而且 .stop-drift-last-head 原封不動。
+# 對照組:拿 2026-12-05 退役前的 stop_passive_logging.sh 跑本檔,三格都紅(R4 寫了 governance-drift.jsonl)。
 
 set -u
 
 ORIGINAL_PATH="$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# Cluster B merge(2026-05-10):stop_governance_drift_check.sh fold 進 stop_passive_logging.sh dispatcher R4。
 HOOK="$SCRIPT_DIR/../stop_passive_logging.sh"
 
 if [ ! -x "$HOOK" ]; then
@@ -36,7 +41,7 @@ setup_proj() {
   echo "x" > a.txt
   git add a.txt
   git commit -q -m "init"
-  mkdir -p .git/governance-runtime test-bin src/design-system/tokens/color
+  mkdir -p .git/governance-runtime test-bin
   cat > test-bin/npx <<'EOF'
 #!/bin/sh
 exit 0
@@ -55,22 +60,23 @@ run_hook() {
   EXIT=$?
 }
 
-# ── Test 1: no commits, no edits → silent exit 0 ─────────────────────────────
-echo "Test 1: no changes → silent"
-setup_proj
-echo "$(git rev-parse HEAD)" > .git/governance-runtime/.stop-drift-last-head
-run_hook
-if [ "$EXIT" = "0" ] && [ -z "$STDOUT" ]; then
-  echo "  PASS  Test 1 silent on no changes"; PASS=$((PASS+1))
-else
-  echo "  FAIL  Test 1 (exit=$EXIT, output=${STDOUT:0:100})"
-  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 1"
-fi
-teardown_proj
+expect_no_drift_record() {
+  # $1 = 名稱、$2 = 跑之前寫進 .stop-drift-last-head 的內容
+  local name="$1" want_head="$2"
+  local log="$TMP_PROJ/.git/governance-runtime/governance-drift.jsonl"
+  local head_file="$TMP_PROJ/.git/governance-runtime/.stop-drift-last-head"
+  local got_head
+  got_head="$(cat "$head_file" 2>/dev/null || echo '<missing>')"
+  if [ "$EXIT" = "0" ] && [ -z "$STDOUT" ] && [ ! -e "$log" ] && [ "$got_head" = "$want_head" ]; then
+    echo "  PASS  $name"; PASS=$((PASS+1))
+  else
+    echo "  FAIL  $name (exit=$EXIT, output=${STDOUT:0:200}, drift-log=$([ -e "$log" ] && echo present || echo absent), last-head ${want_head:0:7}→${got_head:0:7})"
+    FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - $name"
+  fi
+}
 
-# ── Test 2: CLAUDE.md > 800 + new commit → BLOCKER warning ────────────────────
-echo ""
-echo "Test 2: CLAUDE.md > 800 with commit → warning injected"
+# ── Test 1: CLAUDE.md > 800 + new commit ─────────────────────────────────────
+echo "Test 1: CLAUDE.md > 800 with commit → R4 retired, nothing recorded"
 setup_proj
 PRE_HEAD=$(git rev-parse HEAD)
 echo "$PRE_HEAD" > .git/governance-runtime/.stop-drift-last-head
@@ -78,18 +84,12 @@ yes '.' | head -850 > CLAUDE.md
 git add CLAUDE.md
 git commit -q -m "huge"
 run_hook
-LOG="$TMP_PROJ/.git/governance-runtime/governance-drift.jsonl"
-if [ "$EXIT" = "0" ] && [ -f "$LOG" ] && grep -q "over 800 cap" "$LOG"; then
-  echo "  PASS  Test 2 transition-cap warn injected"; PASS=$((PASS+1))
-else
-  echo "  FAIL  Test 2 (exit=$EXIT, output=${STDOUT:0:200})"
-  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 2"
-fi
+expect_no_drift_record "Test 1 over-800 entry + commit writes no drift record" "$PRE_HEAD"
 teardown_proj
 
-# ── Test 3: CLAUDE.md > 600 strong-warn ──────────────────────────────────────
+# ── Test 2: CLAUDE.md > 600 + new commit ─────────────────────────────────────
 echo ""
-echo "Test 3: CLAUDE.md > 600 strong-warn"
+echo "Test 2: CLAUDE.md > 600 with commit → R4 retired, nothing recorded"
 setup_proj
 PRE_HEAD=$(git rev-parse HEAD)
 echo "$PRE_HEAD" > .git/governance-runtime/.stop-drift-last-head
@@ -97,32 +97,21 @@ yes '.' | head -650 > CLAUDE.md
 git add CLAUDE.md
 git commit -q -m "warn"
 run_hook
-LOG="$TMP_PROJ/.git/governance-runtime/governance-drift.jsonl"
-if [ "$EXIT" = "0" ] && [ -f "$LOG" ] && grep -q "strong-warn" "$LOG"; then
-  echo "  PASS  Test 3 strong-warn injected"; PASS=$((PASS+1))
-else
-  echo "  FAIL  Test 3 (exit=$EXIT, output=${STDOUT:0:200})"
-  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 3"
-fi
+expect_no_drift_record "Test 2 over-600 entry + commit writes no drift record" "$PRE_HEAD"
 teardown_proj
 
-# ── Test 4: governance edit detected via diff(no commit yet)→ warning ──────
+# ── Test 3: unstaged CLAUDE.md edit > 600(no commit yet)────────────────────
 echo ""
-echo "Test 4: unstaged CLAUDE.md edit > 600 → warning"
+echo "Test 3: unstaged CLAUDE.md edit > 600 → R4 retired, nothing recorded"
 setup_proj
 echo "init" > CLAUDE.md
 git add CLAUDE.md
 git commit -q -m "init claude.md"
-echo "$(git rev-parse HEAD)" > .git/governance-runtime/.stop-drift-last-head
+PRE_HEAD=$(git rev-parse HEAD)
+echo "$PRE_HEAD" > .git/governance-runtime/.stop-drift-last-head
 yes '.' | head -650 > CLAUDE.md
 run_hook
-LOG="$TMP_PROJ/.git/governance-runtime/governance-drift.jsonl"
-if [ "$EXIT" = "0" ] && [ -f "$LOG" ] && grep -q "strong-warn" "$LOG"; then
-  echo "  PASS  Test 4 unstaged edit warning"; PASS=$((PASS+1))
-else
-  echo "  FAIL  Test 4 (exit=$EXIT, output=${STDOUT:0:200})"
-  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 4"
-fi
+expect_no_drift_record "Test 3 unstaged over-600 edit writes no drift record" "$PRE_HEAD"
 teardown_proj
 
 # ── Summary ──────────────────────────────────────────────────────────────────

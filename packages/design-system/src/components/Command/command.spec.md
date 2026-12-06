@@ -19,7 +19,7 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 
 **實作基礎**：shadcn passthrough——基於 cmdk + Radix Dialog（Command Palette 模式）。**視覺結構消費 DS primitive,不另寫一份**(2026-09-08 user 指出 Command 每一則 story 都跟 SelectMenu 不是同一套樣式之後改):搜尋列 = `CommandInput`(SelectMenu / CommandDialog / inline 三種形態共用同一個;高度 `--field-height-*` + 8px、字級 / placeholder / disabled token 與 Field 輸入控件相同,差別只有沒有外框、底部用分隔線收邊);項目 = `CommandItem` 內包 `MenuItem`(item-anatomy SSOT:icon 槽、label / description、尾端 tag / endContent / shortcut,跟 SelectMenu 包 option 的結構相同);分組標題 = `MenuItem header`。改 MenuItem 會連動 Command([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/command.tsx#L4-L46))。
 
-**分類**：Internal primitive——由 SelectMenu 消費（Select / Combobox / PeoplePicker 透過 SelectMenu 使用）。App **不從 root barrel front-door 直接 import** Command 家族;若要 Command Palette 類 UX,經 per-component subpath `@qijenchen/design-system/components/Command` 取用 `CommandDialog`(自行包裝確認後使用,對齊 `.claude/rules/ui-development.md`「Root barrel front-door 排除」— internal ≠ 禁用;cmdk + Radix Dialog 包裝,showcase「CommandPalette」story 消費)。
+**分類**：Internal primitive——由 SelectMenu 消費（Select / Combobox / PeoplePicker 透過 SelectMenu 使用）。App **不從 root barrel front-door 直接 import** Command 家族;若要 Command Palette 類 UX,經 per-component subpath `@qijenchen/design-system/components/Command` 取用 `CommandDialog`(自行包裝確認後使用,對齊 `../../../ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」— internal ≠ 禁用;cmdk + Radix Dialog 包裝,showcase「CommandPalette」story 消費)。
 
 **Layout Family**：非上述 family — composite / multi-section（多區塊組合，自 own layout）。
 
@@ -115,7 +115,7 @@ Consumer 無需額外處理 a11y,保留 cmdk 原結構 + 使用 `<CommandInput>`
 - **Empty 後持續打字**:cmdk 每個 keystroke 重新過濾(`filtered.count` 驅動),`<CommandEmpty>` 持續顯示直到有 match;input 不鎖、不清空。
 - **實作 —— 有可選項時保持一列反白**(2026-09-30):沒有反白時 `Enter` 沒有東西可選。cmdk 自己有「反白列卸載 → 選第一項」的修補(<https://github.com/dip/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/cmdk/src/index.tsx#L321-L333>),但它的排程以槽號當 Map 的 key(<https://github.com/dip/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/cmdk/src/index.tsx#L1046-L1058>),同一次 commit 卸載好幾列時只剩最後一列的檢查會跑 —— 清單在 cmdk 外面過濾(搜尋字在觸發欄位)或遠端換一批結果時,反白列不是最後卸載的那一列就沒人補(實測:Select 打「日」後 0 列反白、`Enter` 沒反應)。Command 根的 observer 補:沒有反白而有可選項 → 放回第一項(`moveCursorToFirstOption`,代發 cmdk 自己的 `Home` 鍵,選第一項並捲進可視範圍;代發的鍵不記成「鍵盤搬了游標」,`../../hooks/use-input-modality.ts` `dispatchRelayedKey`)。
 - **Loading**:Command 本身非 async surface。async option fetch 由 consumer(SelectMenu / Cmd+K palette)在外層處理,指示**只有一處**(2026-09-09 user 拍板;2026-09-08 的 `<CommandInput loading>` 搜尋列轉圈已退役、prop 已移除):在 `<CommandEmpty>` slot 內放 `<CommandLoading label="載入選項中" />`(`command.tsx` `CommandLoading`)= 與「沒有結果」同一種 `MenuItem message` 訊息列,前綴槽放列圖示尺寸轉圈(`ICON_SIZE[size]`:sm/md 16、lg 20)+ 可見文字,`role="status"` 直接播報,**不經 Empty**;只在清單裡沒有任何可顯示的選項時才看得到。搜尋列仍可打字、不轉圈(SSOT select-menu.spec.md「Loading」)。
-- **Empty(no results)**:依 `../SelectMenu/select-menu.spec.md:211`「一律走 MenuItem 的列幾何」(「Empty state」段:訊息列的長相、高度、圖示與 `Empty` 元件的取捨都住那一段)。實作:`<CommandEmpty>` 在過濾後 0 筆時渲(`command.tsx#CommandEmpty`),`MenuGroup`(`py-2`)包一列 `<MenuItem message>`,字串 children 自動包成訊息列;舊 `minRows` / `getMenuListMinHeight` 已退役。0 筆的讀屏播報由 `CommandEmptyStatus`(sr-only `role="status"` live region)負責,CommandDialog / SelectMenu 都渲一份。
+- **Empty(no results)**:依 `../SelectMenu/select-menu.spec.md`「一律走 MenuItem 的列幾何」(「Empty state」段:訊息列的長相、高度、圖示與 `Empty` 元件的取捨都住那一段)。實作:`<CommandEmpty>` 在過濾後 0 筆時渲(`command.tsx#CommandEmpty`),`MenuGroup`(`py-2`)包一列 `<MenuItem message>`,字串 children 自動包成訊息列;舊 `minRows` / `getMenuListMinHeight` 已退役。0 筆的讀屏播報由 `CommandEmptyStatus`(sr-only `role="status"` live region)負責,由 Command 根自動渲一份(SelectMenu / CommandDialog / inline 三種形態同一份;消費端不再另放,放了會播兩次,`command.tsx` `Command` 根的註解)。
 - **清單捲動上限(半列原則)**(2026-11-24 改;之前叫「清單捲動上限 300px」):CommandList / SelectMenu 的內容超過這個上限就在清單內部捲動,**上限讓最後一列切在半列** —— 一眼看得出下面還有、要捲,不會出現「為了幾 px 出一條捲軸」(改前寫死 300px 時實測:Combobox「搜尋」9 項只捲 4px、PeoplePicker 6 人只捲 14px)。公式 = 群組上內距 + N 列 + 半列,列高讀 token(單行列 = 欄位高;帶說明的兩行列 = 欄位高 + 標籤與說明間距 + 說明一行),所以**一次看幾列固定,像素跟密度與尺寸走**(它是「一次看幾筆」的閱讀上限)。N 讓標準密度、md 尺寸的預設上限最接近改前的 300px:單行列 N = 9(312px;N = 8 是 280,差 20 比 12 大)、兩行列 N = 5(280.8px;N = 6 是 330.4,差 30.4 比 19.2 大)。sm / lg 尺寸與寬鬆密度照同一個 N 換算(單行列 sm 274、lg 350;寬鬆密度 md 350)。公式、N 與列高的唯一住處 `../../tokens/elevation/overlay-geometry.ts` 的 `halfRowCap` / `OVERLAY_LIST_ROWS` / `OVERLAY_LIST_MAX_HEIGHT`(本條只寫理由、不重述公式;`command.tsx` `CommandList` 預設取單行列,SelectMenu 的選項帶 `description` 時傳兩行列)。**可調**:`CommandList` / `SelectMenu` / `Select` / `Combobox` / `PeoplePicker` 都收 `maxHeight`(數字 px 或字串),取代預設上限(可比預設高或矮),實際上限 = `capHeight(可用高, maxHeight)` —— 與 `DropdownMenuContent` 的 `maxHeight` 同一個參數、同一條公式,傳再大也不超出可用高(`../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。依據:總帳 C9 user「這個最大高度本來就是可以讓消費者調整的對吧？那我們預設的最大高度就是取一個我們覺得最適合的吧？」;半列原則 = Carbon 下拉清單展開時 `max-block-size: calc(layout.size('height') * 5.5)`、原始碼註解「item height * 5.5 items shown」(<https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/styles/scss/components/list-box/_list-box.scss>);「最接近 300px」選 N【AI 推導 2026-11-24】。有群組標題、或同一張清單混著單行與兩行列時,切點會偏離半列(公式以第一組沒有標題、列高一致為準)。與 Dialog 的高度上限是兩個獨立的上限:Dialog 夾的是外框(modal 的可用高 ∩ `maxHeight`),本條夾的是清單捲動區,兩者不互相推導(CommandDialog 同時被兩者夾住,見 `../Dialog/dialog.spec.md`「最大高度(上限)」段;兩者的常數都住 `overlay-geometry.ts`)。來歷:2026-09-08 從 `command.tsx` 的 fallback 字面值升成全系統 token;2026-11-11 user 拍板 token 第 3 題「3全收」收回成本元件自己的值 —— 只有 `CommandList` 在讀、產品 0 處讀取,照 `../../tokens/token-system.spec.md` 判斷流程第 0 題不開 token;2026-11-24 前是寫死的 300px、不隨列高變。`../Select/select.spec.md`「大量選項」引用本條。
 - **Dark mode / density**:全數經 MenuItem / CommandInput 的 token 連動(空狀態、載入列也是 MenuItem);Command 自身只剩 cmdk 反白的長相:滑鼠搬的反白 `data-[selected=true]:bg-neutral-hover`、鍵盤搬的反白 `data-[selected=true]:focus-ring-inset`(反白來歷 `useCursorMover`;focus-canonical 規則一「兩類元件」+ 規則二;項目上沒有 `hover:` 樣式,鍵盤搬走反白後滑鼠停留列的底色一起消失),以及選中底色釘住(item-anatomy「選中 × 互動疊加」)。尺寸(sm / md / lg)由 Command root 的 `size` 進 RowSizeProvider,搜尋列 / 項目 / 群組標題 / 空狀態同一個值。
 
@@ -137,15 +137,15 @@ Command 是 **internal primitive**(SelectMenu 底層消費,app 不直接使用,�
 - **無 Inspector**:Command 無自己的決策性 prop(variant / severity),behavior 全部由 cmdk library 處理。該讓消費者 inspect 的是 **SelectMenu**(公開消費入口),不是 Command 本身。
 - **無 ColorMatrix**:項目的色彩來自 MenuItem(hover / selected / disabled),搜尋列的來自 Field 輸入控件 token;Command 只在外層 cmdk item 上畫反白(滑鼠搬的 `data-[selected=true]:bg-neutral-hover` / 鍵盤搬的 `data-[selected=true]:focus-ring-inset`;無 `hover:`)。
 - **無 SizeMatrix**:`size`(sm / md / lg)由消費者決定並同時傳給 `CommandInput` 與 `CommandItem`(= Field 與 Menu 的同一組 tier);Command 不另定尺寸。
-- **無 StateBehavior**:cmdk `data-selected` 是「鍵盤 / 指標當前 active-highlight」(roving 臨時反白)而非持續選中態;它的長相由 CommandItem 依反白來歷(`hooks/use-input-modality.ts` `useCursorMover` + `markPointerGrab`)分流 —— 滑鼠移過搬的反白 `bg-neutral-hover`、鍵盤搬的反白畫框不上底色,兩者不同時出現、滑鼠停著不算搶(focus-canonical 規則一「兩類元件」+ 規則二,user 2026-09-09「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」(登記簿 D11) + 下午三問),消費者(SelectMenu / AgentPanel)不再各自手刻。
+- **無 StateBehavior**:cmdk `data-selected` 是「鍵盤 / 指標當前 active-highlight」(roving 臨時反白)而非持續選中態;它的長相由 CommandItem 依反白來歷(`hooks/use-input-modality.ts` `useCursorMover` + `markPointerGrab`)分流 —— 滑鼠搬的 = 底色、鍵盤搬的 = 框(長相與疊加 owner = focus-canonical 規則一「兩類元件」+ 規則二,本段不重述;user 2026-09-09「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」(登記簿 D11) + 下午三問),消費者(SelectMenu / AgentPanel)不再各自手刻。
 
 對應 anatomy story:保留 `Overview`(展示 internal primitive 的 API surface——CommandInput / CommandList / CommandGroup / CommandItem / CommandEmpty)。深度視覺 / 尺寸對照請查 SelectMenu(consumer)與 MenuItem(item primitive)的 anatomy。
 
 ---
 
-## 世界級對照
+## 結構與分層
 
-對齊 M8(binary strict rule 必 ≥3 家世界級對照),「禁短選單用 Command」+「禁直接 app 使用」是本 spec 的 binary strict rule,以下為支撐 rationale。
+「禁短選單用 Command」+「禁直接 app 使用」是本 spec 的兩條硬規則;本節與下方「設計哲學」寫的是 DS 內部理由(產品內嵌場景、一致性),不是逐家外部對照。
 
 ### Cmd-K palette 結構哲學
 
@@ -157,7 +157,7 @@ Command 是 **internal primitive**(SelectMenu 底層消費,app 不直接使用,�
 
 ## 設計哲學
 
-四個關鍵決策,各自有世界級先例支撐:
+四個關鍵決策,各自的理由與代價如下(DS 內部理由):
 
 **(1) 單欄 + grouped sections(non-multi-pane)**
 
@@ -167,7 +167,7 @@ Command 是 **internal primitive**(SelectMenu 底層消費,app 不直接使用,�
 
 **(2) Search input always visible at top**
 
-input always visible 提示使用者「這是 search-driven」,對齊 input-first mental model。捨「only on focus 才出現 input」(節省垂直空間)的代價是「無法 list 看完再搜尋」,但 Cmd-K 場景 default 預期 search,不是 list browse。
+input always visible 提示使用者「這是 search-driven」(先打字、再從結果裡選)。捨「only on focus 才出現 input」(節省垂直空間)的代價是「無法 list 看完再搜尋」,但 Cmd-K 場景 default 預期 search,不是 list browse。
 
 **(3) Cmd+K(Mac)/ Ctrl+K(Windows)為觸發 shortcut**
 

@@ -336,7 +336,7 @@
       "path": "governance/planning/2026-12-01-datatable-row-height.md",
       "status": "reference",
       "executable": false,
-      "reason": "Provenance and acceptance definition for DataTable row height, wrapping and vertical alignment (BL-159 step one, BL-168 step two): the verbatim consensus quotes, the acceptance framework with control groups, how step one landed, the measurable definition of every step-two part, and how to use scripts/data-table-baseline-compare.mjs; written by the step-one verifier so step two does not drift. Not a backlog (open work lives only in governance/backlog/items.json) and not a rule (the shipped behavior lives in packages/design-system/src/components/DataTable/data-table.spec.md)."
+      "reason": "Provenance and acceptance definition for DataTable row height, wrapping and vertical alignment (BL-159 step one, BL-168 step two): the verbatim consensus quotes, the acceptance framework with control groups, how step one landed, the measurable definition of every step-two part, and how to use scripts/data-table-baseline-invariant.mjs (the pixel baseline gate, formerly data-table-baseline-compare.mjs); written by the step-one verifier so step two does not drift. Not a backlog (open work lives only in governance/backlog/items.json) and not a rule (the shipped behavior lives in packages/design-system/src/components/DataTable/data-table.spec.md)."
     },
     {
       "path": "governance/planning/2026-12-02-mini-calendar-research.md",
@@ -349,6 +349,18 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for TAR_ADVISORY_DISPOSITIONS (DS PR #185, 0.1.0-beta.158): per-advisory table, round1–8 methods and results (no exploit generators), tar 8 incompatibility, why the overlay stays 7.5.22, and downstream install proof behind the user's conditional consent (2026-12-02)."
+    },
+    {
+      "path": "governance/planning/2026-12-04-bl191-toolbar-button-crosscheck.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-191 (0.1.0-beta.160): the 23-row cross-check of every existing button-arrangement rule against action-bar.spec.md 'same-row labelled buttons share the frame' rule, required by the user's 2026-12-02 condition that the spec change must not conflict with any existing button rule."
+    },
+    {
+      "path": "governance/planning/2026-12-06-bl251-cell-hover-actions-overlay.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for backlog BL-251 (0.1.0-beta.160): first-hand comparison (Fluent TableCellActions, Polaris Navigation, Notion DOM measurement, Carbon data table, EUI, Firefox tab mask) of hover-revealed cell actions over long / wrapped text, the overlay + first-line mask conclusion, the max-two-actions limit, and the open product questions."
     }
   ]
 }

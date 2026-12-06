@@ -1,18 +1,15 @@
-/**
- * @internal — DS-internal 單元(per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical;spec frontmatter `isInternal`)。
- * 不進 root barrel front-door;由 Select / Combobox wrap 消費,end-user app 請用 wrapper 元件。
- */
+// 公開元件(2026-12-03 BL-213 起;之前是 internal、只經 Select / Combobox / PeoplePicker):按鈕觸發的選值清單直接用它
+// (例:行事曆「來源」),欄位觸發的選值照舊用 Select / Combobox / PeoplePicker —— 何時用住 select-menu.spec.md「何時用」。
 // @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { Plus } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import type { AvatarData } from '@/design-system/components/Avatar/avatar'
+import type { SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu-option'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, CommandGroup, CommandItem, type CommandActiveOption } from '@/design-system/components/Command/command'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
-import { pressLandedInDom } from '@/design-system/lib/pointer-press'
+import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useCompositeFieldBlur, useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
 // cmdk 的預設比對函式(公開匯出)。遠端模式 cmdk 不過濾,要自己比 ——
 // 用**同一支**函式,才不會本機一套標準、遠端另一套(見下方「不限與搜尋」)。
@@ -31,7 +28,7 @@ import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-
  *
  * ── 功能 ──
  *   單選 / 多選、搜尋過濾、分組、可建立新選項（creatable）
- *   多選有 footer 全選按鈕(兩態:全選 / 取消全選)
+ *   多選有 footer 全選按鈕(兩態:全選 / 取消全選;`showSelectAll={false}` 收掉),`footer` 放產品自己的附加動作
  *
  * ── 架構 ──
  *   Popover（浮動容器）
@@ -42,59 +39,9 @@ import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-
  *           └── SurfaceFooter（多選:全選 / 取消全選 按鈕)
  */
 
-// ── Types ──
+// ── Types ──(選項資料形狀與轉換住 select-menu-option.ts;這裡轉出,Select / Combobox 的 import 路徑不變)
 
-export interface SelectMenuOption {
-  value: string
-  label: string
-  description?: string
-  icon?: LucideIcon
-  /** icon 染色 className(2026-07-08:status 類彩色 option;M30 primitive schema 擴充) */
-  iconClassName?: string
-  avatar?: AvatarData
-  /**
-   * 選項前綴的自訂節點(2026-11-26,workspace F 組 F4-2):例如工作項類型清單每列前面的類型方塊。轉給 MenuItem 的 `startContent`。
-   * - 與 `icon` / `avatar` 三選一(`../Menu/menu-item.spec.md`「❌ `startIcon` / `avatar` / `startContent` 三者不可同時使用」)。
-   * - 節點尺寸 = 該列的 `ICON_SIZE[size]`(`../Menu/menu-item.spec.md` 前綴尺寸那一列,與 `icon` 同一格)。
-   * - 類型方塊本身每種 size 的邊長、圖案大小、圓角、筆畫**待 C5 定案**(workspace F 組 F4-1),本欄位只開槽、不定方塊規格。
-   * - Select 欄位上的已選值前綴跟著選中項畫(同 `icon`,`../Select/select.spec.md` 圖示對照表)。
-   */
-  startContent?: React.ReactNode
-  disabled?: boolean
-  /** 停用時說明為什麼不能選(配 `disabled`;方向鍵停得到、滑過 / 停到出側邊 Tooltip、讀屏固定念;原因不寫進 `description`)—— select-menu.spec.md「邊界案例」 */ disabledReason?: string
-  group?: string
-}
-
-/**
- * SelectMenuOption 的全部鍵 —— 包裝元件(Select / Combobox)的轉換只住 `toSelectMenuOption`,照這份鍵表逐鍵轉發(M30(b))。
- * 2026-11-26 前 Select / Combobox 各寫一份手寫物件,兩份都漏轉 `iconClassName`(git log -S 查無曾轉過),TypeScript 結構型別不報錯。
- */
-const SELECT_MENU_OPTION_KEYS = ['value', 'label', 'description', 'icon', 'iconClassName', 'avatar', 'startContent', 'disabled', 'disabledReason', 'group'] as const
-type SelectMenuOptionKey = typeof SELECT_MENU_OPTION_KEYS[number]
-// 型別斷言:SelectMenuOption 新增欄位卻沒加進鍵表 → 第一行型別錯;鍵表寫了不存在的鍵 → 第二行型別錯(npm run build:lib 紅,CI 必跑)
-const optionKeysAllForwarded: [Exclude<keyof SelectMenuOption, SelectMenuOptionKey>] extends [never] ? true : Exclude<keyof SelectMenuOption, SelectMenuOptionKey> = true
-const optionKeysAllExist: [Exclude<SelectMenuOptionKey, keyof SelectMenuOption>] extends [never] ? true : Exclude<SelectMenuOptionKey, keyof SelectMenuOption> = true
-void optionKeysAllForwarded
-void optionKeysAllExist
-
-/**
- * 包裝元件的選項(`extends SelectMenuOption`,可多帶自己的欄位)→ SelectMenu 的選項:只留 SelectMenuOption 的鍵、逐鍵照抄。
- * `suppressPrefixIcon`:這一列不畫前綴圖形(Select tag 模式:選單列是純文字,欄位上是 Tag)—— `icon` 與 `startContent` 都是前綴圖形,一起收(AI 推導)。
- */
-export function toSelectMenuOption(opt: SelectMenuOption, opts: { suppressPrefixIcon?: boolean } = {}): SelectMenuOption {
-  const out: Partial<Record<SelectMenuOptionKey, unknown>> = {}
-  for (const key of SELECT_MENU_OPTION_KEYS) out[key] = opt[key]
-  if (opts.suppressPrefixIcon) {
-    out.icon = undefined
-    out.startContent = undefined
-  }
-  return out as SelectMenuOption
-}
-
-export interface SelectMenuGroupConfig {
-  key: string
-  label: string
-}
+export { toSelectMenuOption, type SelectMenuOption, type SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu-option'
 
 type SizeKey = 'sm' | 'md' | 'lg'
 
@@ -166,6 +113,19 @@ export interface SelectMenuProps {
   selectAllLabel?: string
   /** 多選 footer 的全選按鈕文字 —— **已全選時**顯示這個,點下去清空(見 `selectAllLabel` 的規範依據)。 */
   deselectAllLabel?: string
+  /**
+   * 多選時底部要不要有全選 / 取消全選(預設 true = 照舊)。清單的目的不是「挑一批」、全選沒有意義時傳 `false`
+   * (例:行事曆「來源」—— 每一列是顯示 / 隱藏一個來源,`select-menu.spec.md`「何時用」按鈕觸發那一列)。
+   * 命名:Primer SelectPanel `showSelectAll`、Ant Design Transfer `showSelectAll`(`select-menu.spec.md`「API 命名紀錄」)。
+   */
+  showSelectAll?: boolean
+  /**
+   * 底部放產品自己的按鈕(2026-12-03 BL-213):排在全選之後、同一排靠左(`../../patterns/overlay-surface/overlay-surface.spec.md`
+   * 「選取類浮層的 footer 內容順序」左側那一組)。只放**附加動作**(例:「新增來源」開對話框、「管理…」換頁);**不放提交**(套用 / 儲存 =
+   * 要草稿 → 面板,`../Popover/popover.spec.md`「按鈕彈出的清單:選單、選單型清單、面板」)。按鈕用 `Button` tertiary sm(同全選鈕)。
+   * 搜尋中照樣顯示(不像全選只在沒搜尋時出現)。命名:Atlassian PopupSelect `footer`、Ant Design Transfer `footer`、DS AppShell `footer`。
+   */
+  footer?: React.ReactNode
   /**
    * 多選:在清單最上面加一列「不限」(2026-09-18 user 拍板)。**預設關**,由消費端自行開啟 ——
    * 形狀比照同檔的 `creatable` / `searchable`(都是 opt-in boolean + 另一個 label prop)。
@@ -292,6 +252,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   createLabel: createLabelProp, searchPlaceholder: searchPlaceholderProp, searchAriaLabel: searchAriaLabelProp, emptyText: emptyTextProp, loadingText: loadingTextProp,
   searchHintText: searchHintTextProp, selectAllLabel: selectAllLabelProp, deselectAllLabel: deselectAllLabelProp, unrestrictedLabel: unrestrictedLabelProp,
   suggestionsLabel: suggestionsLabelProp, 'aria-label': ariaLabelProp,
+  showSelectAll = true,
+  footer,
   unrestricted = false,
   unrestrictedValue = '__unrestricted__',
   optionsLoading = false,
@@ -588,10 +550,10 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 是掛在 body 的另一層,按在上面的 click 也會冒到這裡的開關 —— 開著時把選單關掉(關鍵字跟著清),關著時把選單打開。
   // 不擋事件:Radix 的開關只認 preventDefault(`composeEventHandlers(onClick, onOpenToggle)`),那會連卡片裡連結的預設動作一起擋;
   // 事件照常往上冒,觸發欄位的祖先(例:DataTable 儲存格)收到的跟以前一樣。只讓這一次開關不生效:
-  // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。
+  // 旗標在這一次 click 的同步派發裡設,緊接著被 Radix 的開關(→ 下方 onOpenChange)用掉;事件已被別人 preventDefault 時 Radix 不開關,旗標也不設。按在欄位裡另有動作的零件(Tag / 頭像 ×、一鍵清空 ×、欄位內搜尋框)同樣不開關 —— 零件不擋冒泡(BL-214;判準 lib/pointer-press.ts)
   const ignoreToggleRef = React.useRef(false)
   const handleTriggerClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {
-    ignoreToggleRef.current = !e.defaultPrevented && !pressLandedInDom(e) // 判準全 DS 共用 lib/pointer-press.ts
+    ignoreToggleRef.current = !e.defaultPrevented && (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK))
   }, [])
   const handlePopoverOpenChange = React.useCallback((next: boolean) => {
     if (ignoreToggleRef.current) { ignoreToggleRef.current = false; return }
@@ -759,6 +721,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                       startContent={opt.startContent}
                       description={opt.description}
                       checkbox={multiple}
+                      checkboxColor={multiple ? opt.checkboxColor : undefined}
                       checked={isSelected(opt.value)}
                       selected={!multiple && isSelected(opt.value)}
                     >
@@ -794,44 +757,19 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
 
           {/* SR 播報 0 筆(2026-09-09):由 Command 根自動渲(文字 = 上面 CommandEmpty 的字串 children),這裡不再另放,放了會播兩次 */}
 
-          {/* Multi-select footer(2026-09-17 user 拍板 A 案:列式 footer + 三態勾選列 → SurfaceFooter + 兩態按鈕)
-              顯示條件**完全沿用原本的邏輯**,一條沒動:
-              - 沒有可選項時不顯示(selectableOptions.length === 0)
-              - 搜尋有文字時不顯示(search 非空 = 使用者在找特定項目,「全選」沒意義)
-              - 遠端搜尋不顯示(2026-09-09):清單永遠是部分選項(建議 / 伺服器結果),「全部」語意不成立
-
-              **為什麼是 SurfaceFooter 而不是原本的 MenuFooter**:底部放的是**按鈕**不是整列 ——
-              判準見 `patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」。
-              `justify-between` 讓左側放操作選取的按鈕(全選 / 未來的重設)、右側留給提交類(未來的套用);
-              先例:`components/Coachmark/coachmark.tsx` 已用同一手法。
-
-              **左右內距覆寫成 `--item-px`,不用 SurfaceFooter 預設的 loose**:規則是「footer 對齊**這個浮層的內容左邊界**」
-              (判準與全庫實測對照表在 `patterns/overlay-surface/overlay-surface.spec.md`「要對齊誰」)。
-              在這個元件裡定義那條左邊界的是**列** —— SelectMenu 整份檔案沒有 SurfaceHeader / PopoverHeader,列就是內容的最左緣。
-              而列的內距就是 `--item-px`:裸選單是預設 12px,放進有 chrome 的浮層時由容器在 Command 根設成
-              `var(--layout-space-loose)`(16px,見 `stories-helpers/scene/status-filter-popover.tsx` 與 `Dialog/dialog.stories.tsx`)。
-              兩種情境都讀同一個 token,按鈕左緣就永遠貼齊列的前緣,不會有第二個數字要同步(M17)。
-              2026-09-17 錨:一開始沿用 `SurfaceFooter` 預設的 `px-loose`,在**沒有 header 的一般下拉選單**裡
-              按鈕左緣 33px、列前緣 29px,差 4px 肉眼看得出來 —— 「對齊 header 標題」那句話在這個元件不成立,
-              因為它沒有 header。機械閘:`scripts/overlay-footer-gutter-invariant.mjs`(量像素,全 story 掃)。
-
-              **a11y:普通命令按鈕,標籤會變,不加 `aria-pressed`** —— W3C 按鈕規範
-              (https://www.w3.org/WAI/ARIA/apg/patterns/button/)逐字:「it is critical the label on a toggle
-              does not change when its state changes」;標籤會變與 `aria-pressed` 兩條路互斥,本 DS 選前者。
-              原本那一列的三態(`aria-checked="mixed"`)隨之消失 —— user 2026-09-17 拍板不補計數,
-              理由:選了幾個在欄位本體一目了然,溢出還有數字提示。
-              2026-07-05 D4 修的兩個問題(WCAG 2.1.1 鍵盤可達、孤兒 `role="option"`)由 `<Button>` 天然解決:
-              它是真的 `<button>`,本來就在 Tab 序裡、本來就不是 option。cmdk root 的 Enter 攔截只對
-              `[cmdk-item]` 的反白項派送,按鈕的 Enter 由瀏覽器原生處理,不需要再 preventDefault。 */}
-          {multiple && !isRemote && selectableOptions.length > 0 && !search && (
-            <SurfaceFooter className="justify-between px-[var(--item-px,var(--field-px))]">
-              <Button
-                variant="tertiary"
-                size="sm"
-                onClick={handleSelectAll}
-              >
-                {allState === true ? deselectAllLabel : selectAllLabel}
-              </Button>
+          {/* 底部(2026-09-17 user 拍板 A 案 SurfaceFooter + 兩態全選鈕;2026-12-03 BL-213 加 `showSelectAll` / `footer`):
+              全選只在多選、本機過濾、有可選項、沒在搜尋時出現(遠端 = 部分清單,「全部」不成立);`footer` = 產品的附加動作,排在全選之後、同一排靠左
+              (提交類不進來,見 footer prop)。為什麼是按鈕列、內距寫成列的 `--item-px`(本元件沒有 header,內容左邊界是列):
+              `patterns/overlay-surface/overlay-surface.spec.md`「底部區域」「要對齊誰」,機械閘 `scripts/overlay-footer-gutter-invariant.mjs`。
+              全選鈕是普通命令按鈕、標籤會變、不加 `aria-pressed`:`select-menu.spec.md`「A11y」ARIA 段(W3C 按鈕規範原文在那裡)。 */}
+          {((showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search) || footer != null) && (
+            <SurfaceFooter className="justify-start px-[var(--item-px,var(--field-px))]">
+              {showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search && (
+                <Button variant="tertiary" size="sm" onClick={handleSelectAll}>
+                  {allState === true ? deselectAllLabel : selectAllLabel}
+                </Button>
+              )}
+              {footer}
             </SurfaceFooter>
           )}
         </Command>

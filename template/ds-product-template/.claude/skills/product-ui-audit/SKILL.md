@@ -69,14 +69,14 @@ canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫
 
 此維對齊既有 token 防線(the installed immutable governance checker 5-check:shadcn alias / v4 shorthand / hardcoded shadow / primitive-color-as-utility / native overflow，由 the installed immutable governance checker source；+ the installed immutable governance checker 對齊 utility-registry.json 類別 — pattern hardcode 於 hook,registry 僅存在性 fallback gate)+ 擴充硬色值 / 硬 px 檢查。
 
-### Dim 2 — Layout primitive 消費(per shared governance 清單)
+### Dim 2 — Layout primitive 消費(清單 SSOT = `node_modules/@qijenchen/design-system/ds-canonical/references/build-ui-canonicals.md`「Layout primitive 特別子集」)
 
 掃是否正確消費既有 layout primitives(非自 roll):
 
 | 視覺 pattern | 應消費 | 違規 signal |
 |------|---------|---------|
 | icon+title+desc 垂直居中 | `<Empty>` | 自己寫 flex flex-col items-center 3-layer text |
-| row prefix+content+suffix | `item-layout` | 自己寫 flex items-center gap-2 3-slot |
+| row prefix+content+suffix | `item-anatomy`(`patterns/element-anatomy/`) | 自己寫 flex items-center gap-2 3-slot |
 | overlay Header/Body/Footer | `overlay-surface` | 自己寫 border-b/border-t padding loose/tight |
 | 橫向按鈕列 | `action-bar` pattern | 自己 flex gap-2 按鈕組 |
 | 水平溢出 + fade mask | `horizontal-overflow` | 自己 overflow-x-auto + mask |
@@ -107,7 +107,7 @@ canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫
 - **mindset #4 真實業務場景**:stories / examples 用真實場景 (Jira / Stripe / Notion...)?無 `Option A/B/C` / `按鈕一` / `Rule A`?
 - **mindset #5 先證據、再分權**:code 裡有 TODO-未確認留白?兩類都 flag——屬產品／UI／UX SSOT 真取捨 → 列入 user 決策清單;屬純工程 → 違反「依證據自主收斂」(工程不確定性不得留 TODO,應當場收斂)
 
-### Dim 5 — 視覺幾何(Mindset #1 視覺擴充 + `node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列互動 slot 幾何鐵律」)
+### Dim 5 — 視覺幾何(Mindset #1 視覺擴充 + `node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」)
 
 - 同 flex 行的互動 slot box 尺寸一致(例:FileItem status / delete 都 h-field-sm)
 - hover-bg / ring / focus outline 不溢出 box 吃 gap token
@@ -126,7 +126,7 @@ canonical 手動分類。未掛載的 registered repo 是 unobserved，不可寫
 
 ### Dim 7 — D6 設計原則自檢(consumer 是否牴觸 DS canonical)
 
-chain `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 做 4 子維 scoped 對 consumer code:
+chain `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 做 5 子維 scoped 對 consumer code:
 
 - **D6a 合理性**:consumer 自己的設計判斷是否有 rationale(為什麼這樣用 DS 元件)
 - **D6b 一致性**:跨 feature 同概念處理一致(同 team 兩頁面 dismiss 不應用不同方式)

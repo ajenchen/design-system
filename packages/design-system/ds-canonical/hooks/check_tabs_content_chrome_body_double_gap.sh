@@ -50,7 +50,9 @@ FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebo
   || governance_hook_integrity_fail 'tabs-body path extraction failed'
 
 # Scope:DS source + apps,.tsx only(INVERSE of check_layout_space_magic_numbers.sh 的 DS-src skip)
-if ! governance_hook_grep_q 'tabs-body extension matcher failed' "$FILE" -qE '\.tsx$'; then exit 0; fi
+# 副檔名那一道也是重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs)
+# @replay-path-suffixes: .tsx
+case "$FILE" in *.tsx) ;; *) exit 0 ;; esac
 if ! governance_hook_grep_q 'tabs-body scope matcher failed' "$FILE" -qE '(packages/design-system/src/|/apps/|(^|/)apps/)'; then exit 0; fi
 
 # PostToolUse:file 已寫入磁碟,讀「完整檔」做 containment 分析(避免 hunk-only partial-edit 盲區 —

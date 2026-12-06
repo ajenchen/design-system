@@ -25,7 +25,7 @@ import * as React from 'react'
  * const labels = {
  *   dialog: { close: 'Close' },
  *   pagination: { previous: 'Previous page', next: 'Next page' },
- *   // ... 只寫 README「已 opt-in I18nProvider 的元件」表裡有接的鍵
+ *   // ... 只寫需要換的鍵(可換的鍵見 README「全部可換的鍵」,型別 I18nLabelCatalog)
  * }
  *
  * <I18nProvider labels={labels}>

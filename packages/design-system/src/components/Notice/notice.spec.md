@@ -55,7 +55,7 @@ Notice 是純視覺 primitive，不是獨立使用的元件。消費者：
 | px | `px-4`（16px;寫在元件的值 `--notice-px`:主人 Notice,Alert fixed 也寫,登記在 `../../tokens/token-registry.json`;產品不讀不寫） | 與 Alert / Toast 通知家族的內容邊距一致 |
 | py | `py-3`（12px） | 介於 row（7px）和 section（16px）之間，通知的 sweet spot |
 | gap | `gap-2`（8px） | 跟 item-layout icon-text gap 一致 |
-| 右側操作區 ↔ 標題 / 說明的最小距離 | = px(讀同一顆 `--notice-px`) | 右側操作區是列的右端後綴(`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29;修前是 gap 8) |
+| 右側操作區 ↔ 標題 / 說明的最小距離 | = px(讀同一顆 `--notice-px`) | 右側操作區是列的右端後綴(`../../patterns/element-anatomy/item-anatomy.spec.md`「列的右端後綴與內容的最小距離」,2026-11-29) |
 
 不隨 density 變——Toast/Alert 是通知，不是工作區域元件。
 
@@ -101,13 +101,13 @@ CSS `color` 從 body 繼承的是**已解析的計算值**，不是 `var(--foreg
 
 ## 何時用 / 何時不用
 
-**Notice 是 internal primitive**——不進 root barrel front-door、不裸用；透過 `Alert` / `Toast` 等外層通知元件消費；consumer 需要時可經 per-component subpath 包裝並自行確認後使用（`.claude/rules/ui-development.md`「Root barrel front-door 排除」SSOT，internal ≠ 禁用）。
+**Notice 是 internal primitive**——不進 root barrel front-door、不裸用；透過 `Alert` / `Toast` 等外層通知元件消費；consumer 需要時可經 per-component subpath 包裝並自行確認後使用（`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」SSOT，internal ≠ 禁用）。
 
 | 場景 | 正確做法 |
 |------|---------|
 | Inline / fixed 持久通知 | 用 `Alert`（內部消費 Notice）|
 | 浮動自動消失的短暫通知 | 用 `Toast`（內部消費 Notice + sonner）|
-| 直接在 JSX 中用 `<Notice>` | ❌ **禁止**——失去 Alert / Toast 外層的生命週期與定位管理 |
+| 把 `<Notice>` 裸放進產品畫面(不經 `Alert` / `Toast`,也沒包成自己的元件) | ❌ **禁止**——失去 Alert / Toast 外層的生命週期與定位管理;需要時照本段開頭經子路徑包成自己的元件、自行確認後使用 |
 
 ### 消費者
 
@@ -144,6 +144,7 @@ Notice 是 **Toast / Alert 共用的 layout primitive**,刻意不擁有尺寸與
 - `../../patterns/element-anatomy/item-anatomy.spec.md` — Notice 的 layout 共用規則
 - `../../tokens/color/color.spec.md` — color tokens 和 variant × theme 策略
 - `../../tokens/color/primitives.css` — primitives nested theme（`:root, [data-theme]` pattern）
+- 右側操作區最小距離改讀 `--notice-px` 前的舊值,逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
 
 ## A11y 預設
 

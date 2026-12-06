@@ -297,7 +297,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>週數欄(showWeekNumbers)</Td>
                   <Td mono>寬 calc(2 × var(--calendar-gap) + var(--tag-height-md) + var(--calendar-grid-line)) · p-[var(--calendar-gap)] · 週數框 h-tag-md min-w-tag-md(同日期框)· text-body font-normal text-fg-secondary tabular-nums</Td>
-                  <Td>左側獨立窄欄,與日期格同一套:格子內距 4、週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 4 + 24 + 4 + 格線 1 = 33,週數與日期數字離格線同一套算法;欄頭「週」上下左右置中,跟著星期列不畫底色;格線同日期格。週數格是 rowheader,不是操作目標</Td>
+                  <Td>左側獨立窄欄,與日期格同一套:格子內距 4、週數放在與日期框同一個 24 寬的框裡置中,欄寬 = 4 + 24 + 4 + 格線 1 = 33,週數與日期數字離格線同一套算法;欄頭「週」上下左右置中,跟著星期列不畫底色;格線同日期格。週數格是 rowheader;沒開週檢視時不是操作目標,開了週檢視裡面的週數是按鈕(點整格或按 Enter 切到那一週的週檢視),不另畫滑過樣式</Td>
                 </tr>
                 <tr>
                   <Td>載入中(loading)</Td>
@@ -592,7 +592,7 @@ export const Accessibility = {
           <li>日期格唯讀(readOnlyDates)時:格子裡只剩文字,焦點停在格子本身,方向鍵照常;格子的名稱由格內的字組成 —— 先念日期、今天與事件數(同一段字,只給讀屏),再念格內每個事件的標題(看得見的日期數字不重念);格子沒有主要動作,Enter 與 F2 都是進格</li>
           <li>事件方塊唯讀(readOnlyEvents,或單筆事件的 readOnly)時:方塊不是按鈕、不進格內導覽,點了什麼都不發生</li>
         </ul>
-        <p><b>週數欄與載入中</b>:週數欄(showWeekNumbers)的欄頭是星期列的第一個 <code>columnheader</code>(文字「週」),每一週的週數格是該列的 <code>rowheader</code>(讀屏名稱「第 27 週」,看得見的只有數字);兩者都不是操作目標、不進 Tab 順序。載入中(loading)格陣帶 <code>aria-busy="true"</code>,骨架 <code>aria-hidden</code>;日期的讀屏名稱先不念事件數。這幾段字串(欄頭、週數格名稱)可經 <code>labels</code> 覆寫。</p>
+        <p><b>週數欄與載入中</b>:週數欄(showWeekNumbers)的欄頭是星期列的第一個 <code>columnheader</code>(文字「週」),每一週的週數格是該列的 <code>rowheader</code>(讀屏名稱「第 27 週」,看得見的只有數字);欄頭不是操作目標。沒開週檢視時週數格也不是;開了週檢視,週數是按鈕(「第 27 週,切到週檢視」),一週第一天按 ← 走得到它,按 Enter 切到那一週的週檢視。載入中(loading)格陣帶 <code>aria-busy="true"</code>,骨架 <code>aria-hidden</code>;日期的讀屏名稱先不念事件數。這幾段字串(欄頭、週數格名稱)可經 <code>labels</code> 覆寫。</p>
         <p><b>刻意不做</b>:Ctrl+Home / Ctrl+End、Shift+方向鍵切月切年(APG 把 Shift+方向鍵定義為延伸選取,本元件無選取模型)。</p>
         <p><b>Focus</b>:鍵盤焦點一律畫 outline 框(對齊 DS 焦點 canonical)。日期數字按鈕、預設事件 tile(跨日長條的框畫在整段上)與 <code>renderEventTile</code> 自訂 tile 的外層 wrapper 都走全域 <code>:focus-visible</code> 外描邊(往外 2px;元件不寫任何 class):列距 4、格內距 4,四周淨空 ≥ 4,往外放得下。日期格唯讀(readOnlyDates)時焦點在格子本身,格與格之間零間距 → 內描邊 <code>focus-visible:focus-ring-inset</code>。「+N」清單裡的列也往內畫:清單只有內文區會捲,第一列貼著捲動區頂邊(淨空 0),往外畫上緣會被裁掉。</p>
         <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。已知例外兩條(user 決定維持):淺色主題類別淡底上 step-7 的字有 5 個色相不到 4.5(綠 3.70、黃 2.45、橘 3.82、琥珀 3.10、萊姆 2.78;calendar.spec.md 維持清單 U10);非當月的日期數字用 <code>--fg-muted</code>,3.36(維持清單 U11)。</p>

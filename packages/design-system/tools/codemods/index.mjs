@@ -1,8 +1,11 @@
 // 消費端升版改寫器 —— 讀變更帳本(../../ds-changes.json,隨 npm 出貨),不寫死任何規則。
 //
 // `qijenchen-ds-codemod upgrade [--from <版>]`:選出 from(不含)到已裝版(含)之間的帳本節,套用所有帶 fix 的條目
-// (rename-prop〔可帶值對照〕/ rename-export / rename-token),再列出剩下的條目在消費端的使用處(檔:行、do、spec),
+// (rename-prop〔可帶值對照〕/ rename-export / rename-token / add-column-meta),再列出剩下的條目在消費端的使用處(檔:行、do、spec),
 // 以及每條 behavior / default 影響到的使用處。有歧義的地方擋下不改(那個檔整個不動,列在報告裡)。
+// add-column-meta(2026-12-04 BL-168 (2)):在「某個參數是某個字面值」的元件(例:rowHeight="hug" 的 DataTable)的欄定義裡,
+// 某幾種 meta.type 的欄補上一個 meta 鍵(例:wrap: true)。欄定義追得到才改(同檔、字面陣列 / 物件、useMemo、陣列展開);
+// 追不到的(別的檔、參數、動態組出來的、同一份欄也給不符合條件的表用)逐筆列成「要人工處理」,不改、不擋同檔的其他改寫。
 // 讀不到帳本或版本 = 儀器失效,不當成「沒有要改的」。
 //
 // 改寫一律走 TypeScript AST(JSX 屬性、import 綁定)與整個名字邊界的比對(CSS 變數、class);
@@ -200,6 +203,7 @@ export function buildRules(selected) {
   const exports = new Map()
   const tokens = new Map()
   const classes = new Map()
+  const columnMeta = [] // add-column-meta:{ component, columnsProp, when, types, key, value, ids }(不串接;同 key 的兩條值不同 = 帳本衝突)
   const byVersion = new Map()
   for (const { version, entry } of selected) {
     if (!entry.fix) continue
@@ -235,6 +239,12 @@ export function buildRules(selected) {
         if (fix.classes) {
           for (const prefix of fix.classes.prefixes) classAdds.set(`${prefix}-${fix.classes.from}`, { to: `${prefix}-${fix.classes.to}`, ids: [entry.id] })
         }
+      } else if (fix.op === 'add-column-meta') {
+        for (const component of fix.components) {
+          const prior = columnMeta.find((r) => r.component === component && r.key === fix.key)
+          if (prior && stableStringify(prior.value) !== stableStringify(fix.value)) fail(`ledger add-column-meta conflict for ${component} meta.${fix.key}`)
+          columnMeta.push({ component, columnsProp: fix.columnsProp, when: fix.when, types: fix.types, key: fix.key, value: fix.value, ids: [entry.id] })
+        }
       }
     }
     for (const [key, rule] of propAdds) {
@@ -256,7 +266,7 @@ export function buildRules(selected) {
     chainSimple(tokens, tokenAdds)
     chainSimple(classes, classAdds)
   }
-  return { props, exports, tokens, classes }
+  return { props, exports, tokens, classes, columnMeta }
 }
 
 /** 名字邊界比對的正則(CSS 變數 / class;長的先比,避免前綴吃掉) */
@@ -346,6 +356,219 @@ function componentTarget(entry) {
   if (!m || /Context(Value)?$/.test(m[1]) || m[1] === 'ColumnMeta') return null
   if (entry.surface !== 'default' && !m[2] && entry.surface !== 'prop') return null
   return { component: m[1], prop: m[2] === 'Labels' ? 'labels' : m[3], member: m[3], labels: m[2] === 'Labels' }
+}
+
+// ── add-column-meta:欄定義補 meta 鍵 ─────────────────────────────────────────────────
+const unwrapExpression = (node) => {
+  let n = node
+  while (n && (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isTypeAssertionExpression(n) || ts.isNonNullExpression(n))) n = n.expression
+  return n
+}
+const propertyName = (p) => (p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : null)
+const findProperty = (object, name) => object.properties.find((p) => ts.isPropertyAssignment(p) && propertyName(p) === name) ?? null
+const isUseMemoCall = (node) => ts.isCallExpression(node)
+  && ((ts.isIdentifier(node.expression) && node.expression.text === 'useMemo') || (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'useMemo'))
+/** 函式的回傳式:表達式本體,或區塊裡唯一的 return(巢狀函式裡的 return 不算) */
+function returnedExpression(fn) {
+  if (!fn || !(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn))) return null
+  if (!ts.isBlock(fn.body)) return fn.body
+  const returns = []
+  const walk = (n) => { if (ts.isReturnStatement(n)) returns.push(n); else if (!ts.isFunctionLike(n)) ts.forEachChild(n, walk) }
+  ts.forEachChild(fn.body, walk)
+  return returns.length === 1 && returns[0].expression ? returns[0].expression : null
+}
+/** 只看這一個檔的型別檢查器(不解析 import、不載標準庫):用來把識別字對回它在檔內的宣告、找出同一個宣告的每一次引用(分得出不同函式裡的同名 const) */
+function singleFileChecker(sourceFile) {
+  const options = { noResolve: true, noLib: true, allowJs: true, jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, types: [] }
+  const host = ts.createCompilerHost(options)
+  host.getSourceFile = (name) => (name === sourceFile.fileName ? sourceFile : undefined)
+  host.fileExists = (name) => name === sourceFile.fileName
+  host.readFile = (name) => (name === sourceFile.fileName ? sourceFile.text : undefined)
+  return ts.createProgram({ rootNames: [sourceFile.fileName], options, host }).getTypeChecker()
+}
+
+/**
+ * 一條 add-column-meta 規則在一個檔裡的改寫:找出 `<元件 when.prop="when.value" columnsProp={…}>`,把欄定義追到字面物件,
+ * meta.type 在 types 裡的欄在 `type` 屬性後面補 `key: value`。只改「追得到、而且每一個用到它的元件都符合 when」的欄;
+ * 其餘逐筆列成使用處(要人工處理),不改、也不擋同檔的其他改寫。
+ */
+function columnMetaEdits({ sourceFile, rule, componentOf, literalOf, addEdit, addSite }) {
+  const elements = []
+  const findElements = (n) => {
+    if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && componentOf(n.tagName) === rule.component) elements.push(n)
+    ts.forEachChild(n, findElements)
+  }
+  findElements(sourceFile)
+  if (!elements.length) return
+  const checker = singleFileChecker(sourceFile)
+  const id = rule.ids[0]
+  const tag = `column-meta:${rule.ids.join('+')}`
+  const at = (node) => node.getStart(sourceFile)
+  const lineOf = (node) => sourceFile.getLineAndCharacterOfPosition(at(node)).line + 1
+  const set = `${rule.key}: ${JSON.stringify(rule.value)}`
+  const typeList = Object.keys(rule.types).join(' / ')
+  const head = `<${rule.component} ${rule.when.prop}="${rule.when.value}">`
+  const seenSites = new Set()
+  const site = (node, note) => { const k = `${at(node)}\0${note}`; if (!seenSites.has(k)) { seenSites.add(k); addSite(at(node), id, note) } }
+  const attrOf = (element, name) => element.attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText(sourceFile) === name) ?? null
+  const whenState = (element) => {
+    const attr = attrOf(element, rule.when.prop)
+    if (!attr) return element.attributes.properties.some((a) => ts.isJsxSpreadAttribute(a)) ? 'spread' : 'no'
+    const literal = literalOf(attr)
+    if (!literal) return 'dynamic'
+    return literal.key === String(rule.when.value) ? 'yes' : 'no'
+  }
+  // 每個宣告(symbol)在檔內的引用:識別字、簡寫屬性 `{ cols }`、`export { cols }` 都算
+  const refs = new Map()
+  const addRef = (symbol, node) => { if (!symbol) return; if (!refs.has(symbol)) refs.set(symbol, []); refs.get(symbol).push(node) }
+  const collectRefs = (n) => {
+    if (ts.isShorthandPropertyAssignment(n)) addRef(checker.getShorthandAssignmentValueSymbol(n), n)
+    else if (ts.isExportSpecifier(n)) addRef(checker.getExportSpecifierLocalTargetSymbol(n), n)
+    else if (ts.isIdentifier(n) && !(n.parent && (ts.isShorthandPropertyAssignment(n.parent) || ts.isExportSpecifier(n.parent)))) addRef(checker.getSymbolAtLocation(n), n)
+    ts.forEachChild(n, collectRefs)
+  }
+  collectRefs(sourceFile)
+  /** 識別字 → 檔內的 const 宣告(追不到回原因) */
+  const declarationOf = (identifier) => {
+    const symbol = checker.getSymbolAtLocation(identifier)
+    const decl = symbol?.valueDeclaration ?? symbol?.declarations?.[0]
+    if (!decl) return { why: `${identifier.text} 不是這個檔裡的宣告(從別的檔 import,或全域)` }
+    if (ts.isImportSpecifier(decl) || ts.isImportClause(decl) || ts.isNamespaceImport(decl)) return { why: `${identifier.text} 從別的檔 import` }
+    if (!ts.isVariableDeclaration(decl) || !ts.isIdentifier(decl.name) || !decl.initializer || !(ts.getCombinedNodeFlags(decl) & ts.NodeFlags.Const)) return { why: `${identifier.text} 不是有初始值的 const(參數、let 或解構)` }
+    return { symbol, decl }
+  }
+  /** 一個運算式「當成欄定義用」時,最後落到哪裡:元件的 columnsProp、另一個 const 宣告,或看不懂 */
+  const ownerOf = (node) => {
+    let n = node
+    for (;;) {
+      const p = n.parent
+      if (!p) return null
+      if (ts.isParenthesizedExpression(p) || ts.isAsExpression(p) || ts.isSatisfiesExpression(p) || ts.isTypeAssertionExpression(p) || ts.isNonNullExpression(p)) { n = p; continue }
+      if (ts.isSpreadElement(p) && ts.isArrayLiteralExpression(p.parent)) { n = p.parent; continue }
+      if (ts.isArrowFunction(p) || ts.isReturnStatement(p)) {
+        const fn = ts.isArrowFunction(p) ? p : ts.findAncestor(p, (x) => ts.isFunctionLike(x))
+        if (!fn || returnedExpression(fn) !== n || !isUseMemoCall(fn.parent) || fn.parent.arguments[0] !== fn) return null
+        n = fn.parent
+        continue
+      }
+      if (ts.isVariableDeclaration(p) && p.initializer === n && ts.isIdentifier(p.name)) return { decl: p }
+      if (ts.isJsxExpression(p) && ts.isJsxAttribute(p.parent) && p.parent.name.getText(sourceFile) === rule.columnsProp) {
+        const element = p.parent.parent.parent
+        return componentOf(element.tagName) === rule.component ? { element } : null
+      }
+      return null
+    }
+  }
+  /** 一個 const 宣告的欄定義被哪些元件用到(含經由別的陣列展開);有看不懂的用法、或 export 出去 → unknown */
+  const usageCache = new Map()
+  const usageOf = (symbol, decl, stack = new Set()) => {
+    if (usageCache.has(symbol)) return usageCache.get(symbol)
+    const result = { elements: [], unknown: [] }
+    if (ts.getCombinedModifierFlags(decl) & ts.ModifierFlags.Export) result.unknown.push('export 出去,別的檔可能也在用')
+    if (stack.has(symbol)) { result.unknown.push('循環引用'); return result }
+    for (const ref of refs.get(symbol) ?? []) {
+      if (ref === decl.name) continue
+      const owner = ts.isIdentifier(ref) ? ownerOf(ref) : null
+      if (owner?.element) result.elements.push(owner.element)
+      else if (owner?.decl) {
+        const inner = usageOf(checker.getSymbolAtLocation(owner.decl.name), owner.decl, new Set([...stack, symbol]))
+        result.elements.push(...inner.elements)
+        result.unknown.push(...inner.unknown)
+      } else result.unknown.push(`第 ${lineOf(ref)} 行的用法 codemod 看不懂`)
+    }
+    usageCache.set(symbol, result)
+    return result
+  }
+  const resolveColumns = (expression, owner, stack, out, unresolved) => {
+    const e = unwrapExpression(expression)
+    if (ts.isArrayLiteralExpression(e)) {
+      for (const element of e.elements) resolveColumn(element, owner, stack, out, unresolved)
+      return
+    }
+    if (ts.isIdentifier(e)) {
+      const found = declarationOf(e)
+      if (!found.decl) { unresolved.push([e, found.why]); return }
+      if (stack.has(found.symbol)) { unresolved.push([e, `${e.text} 循環引用`]); return }
+      resolveColumns(found.decl.initializer, { symbol: found.symbol, decl: found.decl }, new Set([...stack, found.symbol]), out, unresolved)
+      return
+    }
+    if (isUseMemoCall(e)) {
+      const body = returnedExpression(e.arguments[0])
+      if (body) { resolveColumns(body, owner, stack, out, unresolved); return }
+    }
+    unresolved.push([e, '欄定義是執行時才組出來的(函式呼叫、map / filter、條件式等)'])
+  }
+  const resolveColumn = (element, owner, stack, out, unresolved) => {
+    if (ts.isSpreadElement(element)) { resolveColumns(element.expression, owner, stack, out, unresolved); return }
+    const e = unwrapExpression(element)
+    let object = null
+    if (ts.isObjectLiteralExpression(e)) object = e
+    else if (ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression) && ['accessor', 'display', 'group'].includes(e.expression.name.text)) {
+      const arg = e.arguments[e.expression.name.text === 'accessor' ? 1 : 0]
+      if (!arg) return // columnHelper.accessor('x') 沒有欄設定 = 沒有 meta.type
+      object = ts.isObjectLiteralExpression(unwrapExpression(arg)) ? unwrapExpression(arg) : null
+    }
+    if (!object) { unresolved.push([e, '這一欄不是字面物件(也不是 columnHelper 的 accessor / display / group)']); return }
+    const group = findProperty(object, 'columns')
+    if (group) resolveColumns(group.initializer, owner, stack, out, unresolved)
+    out.push({ object, owner })
+  }
+  /** 一欄要怎麼處理:null = 不相干 / 已經是;{ note } = 列出來;{ typeProperty } = 改 */
+  const decide = (object) => {
+    const metaProperty = findProperty(object, 'meta')
+    if (!metaProperty) return object.properties.some((p) => ts.isSpreadAssignment(p)) ? { note: 'meta 可能從物件展開帶進來' } : null
+    const meta = unwrapExpression(metaProperty.initializer)
+    if (!ts.isObjectLiteralExpression(meta)) return { note: 'meta 不是字面物件' }
+    const typeProperty = findProperty(meta, 'type')
+    const spread = meta.properties.some((p) => ts.isSpreadAssignment(p))
+    if (!typeProperty) return spread ? { note: 'meta.type 可能從物件展開帶進來' } : null
+    const type = unwrapExpression(typeProperty.initializer)
+    if (!ts.isStringLiteral(type) && !ts.isNoSubstitutionTemplateLiteral(type)) return { note: 'meta.type 是動態值' }
+    const policy = rule.types[type.text]
+    if (!policy) return null
+    const has = (key) => meta.properties.some((p) => propertyName(p) === key)
+    if ((policy.skipIf ?? []).some(has)) return null
+    const review = (policy.reviewIf ?? []).filter(has)
+    if (review.length) return { note: `${type.text} 欄有 meta.${review.join(' / meta.')}:有些列可能也受影響,要人工判斷要不要補 ${set}` }
+    const existing = meta.properties.find((p) => propertyName(p) === rule.key)
+    if (existing) {
+      const value = ts.isPropertyAssignment(existing) ? unwrapExpression(existing.initializer) : null
+      const same = value && ((value.kind === ts.SyntaxKind.TrueKeyword && rule.value === true) || (value.kind === ts.SyntaxKind.FalseKeyword && rule.value === false)
+        || ((ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) && value.text === rule.value) || (ts.isNumericLiteral(value) && Number(value.text) === rule.value))
+      return same ? null : { note: `已經寫了 meta.${rule.key}(${existing.getText(sourceFile)}),跟 ${set} 不同,照你寫的值不改` }
+    }
+    if (spread) return { note: `meta 有物件展開,可能帶著 ${rule.key}` }
+    return { typeProperty }
+  }
+  const planned = new Set()
+  for (const element of elements) {
+    const state = whenState(element)
+    if (state === 'no') continue
+    if (state !== 'yes') { site(element, `<${rule.component}> 的 ${rule.when.prop} ${state === 'dynamic' ? '是動態值' : '可能經由 spread 帶入'}:如果是 "${rule.when.value}",${typeList} 欄要人工補 ${set}`); continue }
+    const attr = attrOf(element, rule.columnsProp)
+    const expression = attr?.initializer && ts.isJsxExpression(attr.initializer) ? attr.initializer.expression : null
+    if (!expression) { site(element, `${head} 的 ${rule.columnsProp} 追不到(沒寫或經由 spread 帶入):${typeList} 欄要人工補 ${set}`); continue }
+    const out = []
+    const unresolved = []
+    resolveColumns(expression, null, new Set(), out, unresolved)
+    for (const [node, why] of unresolved) site(node, `${head}(第 ${lineOf(element)} 行)的欄定義追不到:${why};這張表的 ${typeList} 欄要人工補 ${set}`)
+    for (const { object, owner } of out) {
+      const verdict = decide(object)
+      if (!verdict) continue
+      if (verdict.note) { site(object, `${head}(第 ${lineOf(element)} 行)的這一欄:${verdict.note}`); continue }
+      if (owner) {
+        const usage = usageOf(owner.symbol, owner.decl)
+        const others = usage.elements.filter((x) => whenState(x) !== 'yes')
+        if (usage.unknown.length || others.length) {
+          const where = [...others.map((x) => `第 ${lineOf(x)} 行的 <${rule.component}>(${{ no: `不是 ${rule.when.prop}="${rule.when.value}"`, dynamic: `${rule.when.prop} 是動態值`, spread: `${rule.when.prop} 可能經由 spread 帶入` }[whenState(x)]})`), ...usage.unknown]
+          site(object, `這一欄的定義(${owner.decl.name.getText(sourceFile)})也用在:${[...new Set(where)].join('、')};同一份欄定義只能有一種 ${rule.key},要哪幾張表補 ${set} 請把欄定義分開`)
+          continue
+        }
+      }
+      planned.add(verdict.typeProperty)
+    }
+  }
+  for (const typeProperty of planned) addEdit(at(typeProperty), typeProperty.getEnd(), `${typeProperty.getText(sourceFile)}, ${set}`, tag)
 }
 
 // ── 單檔分析 ────────────────────────────────────────────────────────────────────────
@@ -542,9 +765,12 @@ function analyzeFile({ root, path, read, rules, watch }) {
       ts.forEachChild(node, visit)
     }
     visit(sourceFile)
+    for (const rule of rules.columnMeta) {
+      guarded(0, `規則 ${rule.ids.join('+')}`, () => columnMetaEdits({ sourceFile, rule, componentOf, literalOf, addEdit, addSite }))
+    }
   }
 
-  const unique = [...new Map(edits.map((edit) => [`${edit.start}:${edit.end}:${edit.to}`, edit])).values()]
+  const unique =[...new Map(edits.map((edit) => [`${edit.start}:${edit.end}:${edit.to}`, edit])).values()]
     .sort((a, b) => a.start - b.start || a.end - b.end)
   for (let index = 1; index < unique.length; index += 1) {
     if (unique[index].start < unique[index - 1].end) addBlocker(unique[index].start, 'overlapping-transform', 'two transforms overlap and cannot be applied safely')
@@ -799,7 +1025,8 @@ export function renderUpgradeReport(proposal, { applied = false } = {}) {
     const blocked = proposal.blockers.filter((b) => ruleHas(b.rule, e.id)).length
     const spread = proposal.sites.filter((x) => x.id === e.id && x.note.includes('spread')).length
     const manual = proposal.sites.filter((x) => x.id === e.id && !x.note.includes('spread')).length
-    const findable = ['export', 'subpath', 'token', 'class'].includes(e.surface) || Boolean(componentTarget(e))
+    // 帶 codemod 規則(e.fix)的條目 = 規則真的逐檔掃過,0 處就是 0 處(2026-12-06 workspace 回報:160 換行逐欄是行為類,掃完 0 處卻印成「只能人工查」)
+    const findable = Boolean(e.fix) || ['export', 'subpath', 'token', 'class'].includes(e.surface) || Boolean(componentTarget(e))
     const parts = []
     if (edits) parts.push(`已自動改 ${edits} 處`)
     if (blocked) parts.push(`擋下 ${blocked} 處(要人工)`)

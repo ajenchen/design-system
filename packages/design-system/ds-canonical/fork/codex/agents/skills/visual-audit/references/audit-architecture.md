@@ -9,7 +9,7 @@
 
 | Layer | 做什麼 | 由誰做 | 自動化 |
 |-------|-------|--------|--------|
-| **A. Mechanical** | (1) 截圖每個 scenario(retina PNG → Git-owned neutral evidence)<br>(2) WCAG 對比度掃描(所有可見文字 / icon vs 底色,flag AA 不過的組合)<br>(3) DOM 幾何 assertion(等高 / 對稱 padding / 正確 gap — 讀 `the product visual acceptance criteria` 定義) | `use the active browser/Storybook screenshot workflow and preserve visual evidence`(Playwright-driven) | **use the active browser/Storybook screenshot workflow and preserve visual evidence`<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json` + PNG。CI 可接(exit 1 on violation) |
+| **A. Mechanical** | (1) 截圖每個 scenario(預設 1x PNG,`--retina` opt-in → Git-owned neutral evidence)<br>(2) WCAG 對比度掃描(所有可見文字 / icon vs 底色,flag AA 不過的組合)<br>(3) DOM 幾何 assertion(等高 / 對稱 padding / 正確 gap — 讀 `the product visual acceptance criteria` 定義) | `use the active browser/Storybook screenshot workflow and preserve visual evidence`(Playwright-driven) | **use the active browser/Storybook screenshot workflow and preserve visual evidence`<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json` + PNG。CI 可接(exit 1 on violation) |
 | **B. AI judgement** | (1) 設計合理性(badge 位置語意對、carousel 箭頭不壓文字、zoom step 手感)<br>(2) 跨元件視覺一致(同 flex 列幾何鐵律、Family 視覺對齊)<br>(3) 世界級對照(「這跟 Figma/Notion/iOS 相比還差在哪」) | **本 skill**(`/visual-audit`),讀 `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/*.png` + `report.json` 做 pattern recognition | invoke 時 AI 跑 |
 
 ### Layer A 先跑,Layer B 後補(workflow)
@@ -39,17 +39,17 @@ use the active browser/Storybook screenshot workflow and preserve visual evidenc
 # 只跑 changed(git diff)— 對齊 AGENTS.md provider-neutral「日常 dev」高效模式
 use the active browser/Storybook screenshot workflow and preserve visual evidence
 
-# 不啟 storybook(如果 storybook 已起)
+# 預設不啟 storybook(假設已起);要腳本自己起就加 --auto-start(或 --static,二擇一)
 use the active browser/Storybook screenshot workflow and preserve visual evidence
 ```
 
 Output:
-- `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/{scenarioId}.png` — retina PNG
-- `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json` — `{ contrast: [], geometryViolations: [], a11yViolations: [], baselineDiff: {} }`
+- `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/{scenarioId}.png` — 1x PNG(`--retina` 才 2x)
+- `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json` — 每個 scenario `{ contrast, geometryViolations, a11yViolations, interaction, images, diff }`
 
 ## Layer A interactive state coverage canonical
 
-**核心事實**:當前 `visual-audit.mjs` 只抓「頁面 render 完 + 800ms wait」後的**靜態 snapshot**(2026-09-23 起截圖帶 `?demoFocus=on`,「放掉程式搬來的鍵盤焦點」由 Storybook 預覽層 `settleDemoFocus` 做、不再由儀器 blur,基準 = user 在 Storybook 看到的畫面)——**hover / focus-visible / active / pressed / tooltip-visible / menu-open / dropdown-open 等 post-interaction state 預設不被抓到**。
+**核心事實**:當前 `visual-audit.mjs` 只抓「`openStory`(`scripts/lib/launch-browser.mjs`)證明渲染完成 + 畫面靜止」後的 snapshot(2026-09-25 起取代固定睡;M32 第四問)(2026-09-23 起截圖帶 `?demoFocus=on`,「放掉程式搬來的鍵盤焦點」由 Storybook 預覽層 `settleDemoFocus` 做、不再由儀器 blur,基準 = user 在 Storybook 看到的畫面)——**hover / focus-visible / active / pressed / tooltip-visible / menu-open / dropdown-open 等 post-interaction state 預設不被抓到**。
 
 ### 當前覆蓋 vs Gap
 
@@ -57,7 +57,7 @@ Output:
 |------|------------------|------|
 | **Default render state** | ✓ 抓 | scenario 載入後直接 screenshot |
 | **Overlay open**(Dialog / Popover / DropdownMenu chrome) | ✓ 抓 | 用 `defaultOpen` pattern(Radix Portal 自動生效) |
-| **Hover state**(cursor-over 視覺) | ✗ 不抓 | 需 `play()` + `userEvent.hover()` |
+| **Hover state**(cursor-over 視覺) | ✓ 部分 | `the product visual acceptance criteria` scenario 的 `interaction: { action: "hover", selector }`(`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`) |
 | **Focus-visible**(ring / outline) | ✗ 不抓 | 需 `play()` + `element.focus()` |
 | **Active / pressed**(按下瞬間) | ✗ 不抓 | 需 `play()` + `userEvent.pointer()` |
 | **Tooltip visible**(iconOnly Button hover tooltip) | ✗ 不抓 | 需 `play()` + focus 觸發器 + 等 delay |
@@ -88,7 +88,7 @@ export const HoverState: StoryObj = {
 
 `{Component}/{base}--hover-state` / `--focus-visible` / `--active-state` / `--with-tooltip` / `--menu-item-hover`(等)
 
-`use the active browser/Storybook screenshot workflow and preserve visual evidence` 預設 wait 800ms after render — play 觸發互動後 800ms 內不應該變化(再長要拉 explicit wait)。
+`use the active browser/Storybook screenshot workflow and preserve visual evidence` 經 `openStory` 等 Storybook 回報 phase finished(已含 play)→ 圖片載完 → 排隊中的短計時器到點 → 連續 10 影格靜止才拍;等不到 = 儀器失效(計入 render error),不是固定睡。
 
 ### Coverage 提升 roadmap(prioritized)
 

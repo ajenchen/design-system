@@ -123,8 +123,8 @@ async function open(url, breaks = []) {
 
 // ── --selftest 的破法(每種只打一組;其餘照常量)────────────────────────────────────────────
 const SORT_BUTTON = '[role="columnheader"] [role="button"]'
-/** ⌄ 外層展開時的四個屬性(data-table.tsx `[data-col-menu]` 的 `group-hover:` 那一行),D 段兩種破法共用 */
-const CHEVRON_REVEALED_CSS = 'width:auto!important;margin-left:8px!important;overflow:visible!important;opacity:1!important'
+/** ⌄ 外層展開時的四個屬性(2026-12-03 BL-221 起 = styles/base.css `hover-reveal-expanded`:排序區 ↔ ⌄ 的 8px 是表頭格的 gap,收起時的負 margin 歸零),D 段兩種破法共用 */
+const CHEVRON_REVEALED_CSS = 'width:auto!important;margin-inline-end:0!important;overflow:visible!important;opacity:1!important'
 async function injectBreak(kind) {
   const css = {
     'number-hidden': '[data-sort-priority]{display:none!important}',

@@ -22,6 +22,11 @@ import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
 // 讀 GitHub Release / npm attestation 的預設 fetch:有不帶帳密的 HTTPS_PROXY 就經代理 CONNECT,否則就是內建 fetch(TRACKER R74;
 // 理由與判定住 verified-exact-npm-runtime.mjs「升級鏈讀 GitHub Release / npm attestation 的 fetch」)。
 import { governanceRoutedFetch } from './lib/verified-exact-npm-runtime.mjs'
+import {
+  CANONICAL_NPM_REGISTRY,
+  CANONICAL_NPM_REGISTRY_POLICY,
+  npmRegistryUrl,
+} from './lib/npm-registry-mirror.mjs'
 
 export const PROVENANCE_TYPE = 'https://slsa.dev/provenance/v1'
 export const GITHUB_ACTIONS_BUILDER = 'https://github.com/actions/runner/github-hosted'
@@ -412,14 +417,16 @@ function collectVerifiedPayloads(value, payloads, visited = new Set()) {
 // gates registry signature/attestation FAILURES, while the per-package SLSA
 // provenance bundles are read back directly from the canonical registry
 // attestations endpoint and passed in by the caller.
-export function verifiedProvenanceStatement(auditReport, expected, attestationReadback) {
+// registryPolicy(BL-217):來源證明可以由產品 repo 設定的鏡像回,也可以由官方回(鏡像沒轉送時直連官方只讀這一份);
+// 其餘任何 registry 一律不收。
+export function verifiedProvenanceStatement(auditReport, expected, attestationReadback, { registryPolicy = CANONICAL_NPM_REGISTRY_POLICY } = {}) {
   if (!auditReport || !Array.isArray(auditReport.invalid) || !Array.isArray(auditReport.missing)) {
     throw new Error('npm signature audit JSON has an invalid closed result shape')
   }
   if (auditReport.invalid.length || auditReport.missing.length) {
     throw new Error('npm signature audit contains invalid or missing registry evidence')
   }
-  if (attestationReadback?.registry !== 'https://registry.npmjs.org/') {
+  if (![CANONICAL_NPM_REGISTRY, registryPolicy.registry].includes(attestationReadback?.registry)) {
     throw new Error(`${expected.name}@${expected.version}: attestation readback came from a non-canonical registry`)
   }
   if (!Array.isArray(attestationReadback.attestations) || attestationReadback.attestations.length === 0) {
@@ -677,13 +684,27 @@ function githubHeaders(token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN)
 // GitHub 拒絕讀取(401 / 403)時多給一句怎麼走(TRACKER R74,workspace 2026-11-27 實測):Claude Code 雲端 session
 // 的 GitHub 代理只放行掛在該 session 的 repo,公開的設計系統 repo 照樣被擋,帶不帶 token 都一樣。只對 GitHub 的網址、
 // 只對這兩個狀態碼加;其他狀態碼與 npm registry 的錯誤訊息照舊。
+// 2026-12-02(BL-210,workspace「DS upgrade」run 46901419247):GitHub runner 上匿名讀撞到 API 限流也是 403,原本一律講雲端代理,
+// 指錯方向。GitHub 文件:超過主要限流時回 403 或 429,且 `x-ratelimit-remaining` 為 0
+// (https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api#exceeding-the-rate-limit)。
+// 判定看回應本身的限流標頭(性質本身),不是看「有沒有帶 token」或「是不是在雲端 session」。
 const GITHUB_READ_HOSTS = new Set(['api.github.com', 'github.com'])
 
-function githubReadAccessHint(url, status) {
-  if (status !== 401 && status !== 403) return ''
+export function githubReadAccessHint(url, status, headers = null) {
+  if (status !== 401 && status !== 403 && status !== 429) return ''
   let parsed
   try { parsed = new URL(String(url)) } catch { return '' }
   if (!GITHUB_READ_HOSTS.has(parsed.hostname)) return ''
+  const header = (name) => (typeof headers?.get === 'function' ? headers.get(name) : null)
+  if ((status === 403 || status === 429) && header('x-ratelimit-remaining') === '0') {
+    const reset = Number(header('x-ratelimit-reset'))
+    const resetAt = Number.isFinite(reset) && reset > 0 ? new Date(reset * 1000).toISOString() : 'the time in x-ratelimit-reset'
+    const authenticated = Boolean(process.env.GITHUB_TOKEN || process.env.GH_TOKEN)
+    return ` (GitHub API rate limit exhausted: x-ratelimit-remaining is 0 until ${resetAt}. ${authenticated
+      ? 'The read was authenticated; rerun after the reset.'
+      : 'The read was anonymous (the shared anonymous limit is per runner IP): rerun later, or provide GITHUB_TOKEN / GH_TOKEN — the upgrade receiver .github/workflows/sync-design-system.yml passes the job token to sync-all from 0.1.0-beta.160 on.'})`
+  }
+  if (status === 429) return ''
   const [owner, repo] = parsed.pathname.replace(/^\/repos\//, '/').split('/').filter(Boolean)
   const repository = owner && repo ? `${owner}/${repo}` : 'the design-system repository'
   return ` (GitHub refused the read. In a Claude Code cloud session the GitHub proxy reaches only repositories attached to the session, even public ones: attach ${repository} to the session, or let the upgrade receiver .github/workflows/sync-design-system.yml run the upgrade on a GitHub runner, or run it on a local terminal; see docs/04-ds-upgrade.md, "Where to run an upgrade".)`
@@ -693,7 +714,7 @@ async function fetchOk(fetchImpl, url, options, label) {
   const response = await fetchImpl(url, { signal: AbortSignal.timeout(30_000), ...options })
   if (!response?.ok) {
     const status = response?.status ?? '<unknown>'
-    throw new Error(`${label} readback failed with HTTP ${status}${githubReadAccessHint(url, response?.status)}`)
+    throw new Error(`${label} readback failed with HTTP ${status}${githubReadAccessHint(url, response?.status, response?.headers)}`)
   }
   return response
 }
@@ -702,12 +723,35 @@ async function fetchOk(fetchImpl, url, options, label) {
 // own `audit signatures --json` never exposes the verified bundles, so the SLSA
 // provenance statements are read back from the registry attestations endpoint
 // and validated with the same DSSE/predicate closure as before.
-export async function fetchNpmAttestationReadback({ name, version }, { fetchImpl = governanceRoutedFetch } = {}) {
-  const registry = 'https://registry.npmjs.org/'
-  const url = `${registry}-/npm/v1/attestations/${encodeURIComponent(name)}@${encodeURIComponent(version)}`
-  const response = await fetchOk(fetchImpl, url, { headers: { Accept: 'application/json' } }, `${name}@${version} npm attestation`)
-  const body = await response.json()
-  return { registry, attestations: body?.attestations }
+//
+// 鏡像(BL-217 (4)):先問產品 repo 設定的鏡像;鏡像沒轉送這個端點(任何失敗)就直連官方只讀這一份小 JSON;
+// 兩條都不通 → fail closed,訊息指名端點與兩邊的狀態,不默默跳過。Authorization 只送往鏡像。
+export async function fetchNpmAttestationReadback({ name, version }, {
+  fetchImpl = governanceRoutedFetch,
+  registryPolicy = CANONICAL_NPM_REGISTRY_POLICY,
+  authorization = null,
+} = {}) {
+  const endpoint = `-/npm/v1/attestations/${encodeURIComponent(name)}@${encodeURIComponent(version)}`
+  const read = async (registry, headers) => {
+    const url = `${registry}${endpoint}`
+    const response = await fetchOk(fetchImpl, url, { headers: { Accept: 'application/json', ...headers } }, `${name}@${version} npm attestation`)
+    const body = await response.json()
+    return { registry, attestations: body?.attestations }
+  }
+  if (!registryPolicy?.mirror) return read(CANONICAL_NPM_REGISTRY, {})
+  let mirrorFailure
+  try {
+    const readback = await read(npmRegistryUrl(registryPolicy, ''), authorization ? { Authorization: authorization } : {})
+    if (Array.isArray(readback.attestations) && readback.attestations.length) return readback
+    mirrorFailure = 'HTTP 200 without attestation bundles'
+  } catch (error) {
+    mirrorFailure = String(error?.message || error).slice(0, 200)
+  }
+  try {
+    return await read(CANONICAL_NPM_REGISTRY, {})
+  } catch (error) {
+    throw new Error(`${name}@${version}: npm attestation readback is unavailable: the configured mirror ${registryPolicy.registry}${endpoint} (${mirrorFailure}) and ${CANONICAL_NPM_REGISTRY}${endpoint} (${String(error?.message || error).slice(0, 200)}); provenance verification is never skipped`)
+  }
 }
 
 export async function resolveImmutableReleaseSnapshot({
@@ -896,7 +940,17 @@ export async function resolveImmutableReleaseSnapshot({
   }
 }
 
-export async function verifyUpgradeProvenance({ auditReport, packages, version, policy, releaseLookup = resolveImmutableReleaseSnapshot, ordinaryRelease = false, attestationLookup = fetchNpmAttestationReadback }) {
+export async function verifyUpgradeProvenance({
+  auditReport,
+  packages,
+  version,
+  policy,
+  releaseLookup = resolveImmutableReleaseSnapshot,
+  ordinaryRelease = false,
+  attestationLookup = fetchNpmAttestationReadback,
+  registryPolicy = CANONICAL_NPM_REGISTRY_POLICY,
+  registryAuthorization = null,
+}) {
   validateUpgradeTrustPolicy(policy)
   if (!Array.isArray(packages) || packages.length !== policy.upgradePackages.length) {
     throw new Error('upgrade provenance requires the exact trusted package set')
@@ -916,8 +970,10 @@ export async function verifyUpgradeProvenance({ auditReport, packages, version, 
   })
   const immutable = validateImmutableReleaseSnapshot({ ...snapshot, packages, version, policy, ordinaryRelease })
   for (const item of packages) {
-    const attestationReadback = await attestationLookup(item)
-    const statement = verifiedProvenanceStatement(auditReport, item, attestationReadback)
+    const attestationReadback = registryPolicy.mirror
+      ? await attestationLookup(item, { registryPolicy, authorization: registryAuthorization })
+      : await attestationLookup(item)
+    const statement = verifiedProvenanceStatement(auditReport, item, attestationReadback, { registryPolicy })
     validateProvenanceStatement(statement, {
       ...item,
       repository: policy.repository,

@@ -9,7 +9,7 @@
  *       R2 DS 自己的 JSX(元件 / 範例 / 模板 / 閘夾具(scripts/test-fixtures/ 的 .tsx,以及 scripts/ 底下(含子目錄)所有
  *          .mjs / .js / .cjs 腳本裡寫成字串的 JSX —— 閘、閘的 meta-test、工具測試都算;只豁免 FIXTURE_EXEMPT 列名的檔:
  *          本檔與 codemod 的測試,輸入本來就要寫舊名))用已移除的舊名(<Button fullWidth> / <FieldControlGroup block> /
- *          <Input autoWidth> / <FieldGroup horizontalLabelWidth> / <DataTable height> / <DialogContent maxWidth> / <DataTable autoRowHeight>);
+ *          <Input autoWidth> / <FieldGroup horizontalLabelWidth> / <DataTable height> / <DialogContent maxWidth> / <DataTable autoRowHeight> / <DataTable rowHeight>);
  *       R3 *Props 的 `size` 收數字或任意字串(= 拿 size 當長度),不在正方形媒體例外清單;
  *       R4 *Props 繼承 InputHTMLAttributes 卻沒把原生 `width` / `height` Omit 掉;
  *       R5 DS 自己的 `<DialogContent width>` 寫數字(或檔名以外的字串)—— DS 的元件、範例只寫寬度檔名 sm / md / lg / xl
@@ -17,7 +17,7 @@
  *          量行為的測試對話框寫原數字,寬度不跟著檔位表變。
  *       R6 「一行的列有多高」只叫 `standardRowHeight`、只收數字(px)(2026-12-01 BL-159;props-naming.md「尺寸參數」表):
  *          *Props 出現它的同義名(STANDARD_ROW_HEIGHT_ALIASES:baseRowHeight / minRowHeight / defaultRowHeight …)、或
- *          `standardRowHeight` 的型別不是 `number`(收字串 / 檔名 = 跟 size 搶檔位,跟 rowHeight 的模式詞混在一起);
+ *          `standardRowHeight` 的型別不是 `number`(收字串 / 檔名 = 跟 size 搶檔位,跟 0.1.0-beta.160 前 rowHeight 的模式詞混在一起);
  *       → 指名 file:line 與修法,exit 1(閘夾具指名的是 .mjs 原檔的行)。`--selftest` 用合成原始碼證明六條各自會紅、合規寫法不誤報。
  *   綠: 六條 0 筆。純語法掃描(TypeScript createSourceFile,不做型別推論),同一份 worktree 恆等,沒有取樣。
  *        任一類掃到 0(*Props 檔 / JSX 檔 / scripts/ 腳本支數 / 其中的字串 JSX 段數)= 掃描或抽取壞了,exit 2,不讀成乾淨。
@@ -69,7 +69,9 @@ export const REMOVED_PROP_NAMES = new Map([
   ['DataTableProps.height', 'maxHeight'],
   ['DialogContentProps.maxWidth', 'width(檔名 sm / md / lg / xl 或數字)'],
   // 2026-11-17(A96,user 同日照建議選甲):列高跟內容 = rowHeight="hug",跟 width="hug" 同一套;舊名不在 SIZING_MODE_ALIASES(那張只比完整名字)
-  ['DataTableProps.autoRowHeight', 'rowHeight="hug"'],
+  // 0.1.0-beta.160(BL-168 (3)):列高合成一套,rowHeight 也移除 —— autoRowHeight 串接到同一個結果(不寫)
+  ['DataTableProps.autoRowHeight', '不寫(0.1.0-beta.149 改名 rowHeight="hug",0.1.0-beta.160 列高合成一套後移除)'],
+  ['DataTableProps.rowHeight', '不寫(0.1.0-beta.160 列高合成一套,每一列 = 取大者(標準列高, 內容 + 內距);要長高的欄標 meta.wrap)'],
 ])
 
 /** R2:DS 自己的 JSX 不得再用的舊寫法(元件名 → 屬性名 → 新寫法)。DialogContent autoHeight 歸 overlay-story-contract S3。 */
@@ -80,7 +82,8 @@ export const REMOVED_JSX = [
   { tag: /^FieldGroup$/, attr: 'horizontalLabelWidth', fix: 'labelWidth' },
   { tag: /^DataTable$/, attr: 'height', fix: 'maxHeight(height="auto" → maxHeight="none"、"400px" → {400}、"100%" → "100%")' },
   { tag: /^DialogContent$/, attr: 'maxWidth', fix: 'width(DS 自己只寫檔名 sm / md / lg / xl,照 dialog.spec.md「寬度檔位」選檔;閘夾具才寫數字)' },
-  { tag: /^DataTable$/, attr: 'autoRowHeight', fix: 'rowHeight="hug"(autoRowHeight={false} 或不寫 → 不寫 = 固定列高)' },
+  { tag: /^DataTable$/, attr: 'autoRowHeight', fix: '不寫(列高只有一套,0.1.0-beta.160;要長高的欄標 meta.wrap)' },
+  { tag: /^DataTable$/, attr: 'rowHeight', fix: '不寫(列高只有一套,0.1.0-beta.160;要長高的欄標 meta.wrap)' },
 ]
 // (2026-11-15 前這裡有一張 R2 例外清單,放行「量舊名相容路徑」的 dialog-width 夾具;舊名移除後相容路徑不存在,例外一起拿掉。)
 /** R5:DialogContent 的寬度檔名(dialog.tsx DIALOG_WIDTH_TIERS 的 key;數值不在這裡,只認名字)。 */
@@ -94,7 +97,7 @@ const R5_SCOPE_PREFIX = 'packages/design-system/'
  * R6:「一行的列有多高」(標準列高 x;data-table.spec.md「四、行高模式」)的同義名。DS 只有一個名字 `standardRowHeight`(數字 = px;
  * 登記在 props-naming.md「尺寸參數」表 `standardRowHeight` 那一列):props-naming.md 第 8 條原文是「`minWidth` 只能把元件自己的下限往上拉」,
  * 同一套讀成 `min*` = 只能往上拉的下限【AI 推導】,標準列高可以調得比該檔矮,不是下限;`default*` 是非受控初始值;
- * `rowHeight` 已是「列高怎麼長」的模式參數(`'hug'`)。清單只准變長。
+ * `rowHeight` 在 0.1.0-beta.160 前是「列高怎麼長」的模式參數(`'hug'`),已移除(REMOVED_PROP_NAMES 擋它回來)。清單只准變長。
  */
 export const STANDARD_ROW_HEIGHT_ALIASES = new Set([
   'baseRowHeight', 'rowBaseHeight', 'minRowHeight', 'rowMinHeight', 'defaultRowHeight', 'rowHeightBase', 'singleLineRowHeight', 'lineRowHeight',
@@ -194,7 +197,7 @@ export function checkPropsSource(path, text, policy = currentPolicy()) {
           hits.push({ rule: 'R6', path, line: lineOf(sf, m), found: key, fix: '「一行的列有多高」只叫 standardRowHeight(數字 = px;props-naming.md「尺寸參數」表、data-table.spec.md「四、行高模式」),不另取同義名' })
         }
         if (name === 'standardRowHeight' && m.type && m.type.getText(sf).trim() !== 'number') {
-          hits.push({ rule: 'R6', path, line: lineOf(sf, m), found: `${key}: ${m.type.getText(sf)}`, fix: 'standardRowHeight 只收數字(px;props-naming.md「尺寸參數」第 2 條);檔位交給 size、跟內容長交給 rowHeight="hug"' })
+          hits.push({ rule: 'R6', path, line: lineOf(sf, m), found: `${key}: ${m.type.getText(sf)}`, fix: 'standardRowHeight 只收數字(px;props-naming.md「尺寸參數」第 2 條);檔位交給 size、列本來就跟內容長(0.1.0-beta.160)' })
         }
         // R3:size 只當檔位
         if (name === 'size' && m.type && !SIZE_AS_LENGTH_EXCEPTIONS.has(propsName)) {
@@ -470,7 +473,10 @@ function selftest() {
   expect(rules(checkPropsSource('x/grid.tsx', 'export interface GridProps { baseRowHeight?: number }', beta)) === 'R6', 'R6:新元件的 baseRowHeight 應紅')
   expect(rules(checkPropsSource('x/data-table.tsx', "export interface DataTableProps<TData> { standardRowHeight?: number | 'md' }", beta)) === 'R6', 'R6:standardRowHeight 收檔名應紅')
   expect(rules(checkPropsSource('x/data-table.tsx', 'export interface DataTableProps<TData> { standardRowHeight?: string }', beta)) === 'R6', 'R6:standardRowHeight 收字串應紅')
-  expect(checkPropsSource('x/data-table.tsx', "export interface DataTableProps<TData> { rowHeight?: 'hug'\n  standardRowHeight?: number\n  estimateRowHeight?: number }", beta).length === 0, 'R6:standardRowHeight: number 與 rowHeight / estimateRowHeight 不應紅')
+  expect(checkPropsSource('x/data-table.tsx', "export interface DataTableProps<TData> { standardRowHeight?: number\n  estimateRowHeight?: number }", beta).length === 0, 'R6:standardRowHeight: number 與 estimateRowHeight 不應紅')
+  // 0.1.0-beta.160 列高合成一套:rowHeight 模式參數移除,加回來 = R1(已移除的舊名);DS 自己的 JSX 寫它 = R2
+  expect(rules(checkPropsSource('x/data-table.tsx', "export interface DataTableProps<TData> { rowHeight?: 'hug'\n  standardRowHeight?: number }", beta)) === 'R1', 'R1:DataTableProps.rowHeight 加回來應紅')
+  expect(rules(checkJsxSource('x/a.stories.tsx', 'const a = <DataTable columns={c} data={d} rowHeight="hug" />')) === 'R2', 'R2:<DataTable rowHeight="hug"> 應紅')
   // R4:繼承 InputHTMLAttributes 沒 Omit width / height → 紅;Omit 了 → 綠
   expect(rules(checkPropsSource('x/input.tsx', "export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {}", beta)) === 'R4', 'R4:沒 Omit 原生 width / height 應紅')
   expect(rules(checkPropsSource('x/input.tsx', 'export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {}', beta)) === 'R4', 'R4:直接繼承也應紅')

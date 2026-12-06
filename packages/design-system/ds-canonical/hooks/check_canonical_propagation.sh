@@ -4,10 +4,10 @@
 # Merges 3 PreToolUse hooks(原各檔已 retire,合併入此):
 #   E.1 principles canonical(原 check_principles_canonical,P0 BLOCK new file / P1 warn existing)
 #   E.2 L3 primitive import(原 check_l3_primitive_import,P0 BLOCK)
-#   E.3 spec-impl default alignment(原 check_spec_impl_default_alignment,P1 context)
+#   E.3 spec-impl default alignment(原 check_spec_impl_default_alignment;2026-12-06 收窄成只判真不一致,P0 BLOCK,見 E.3 段)
 #
 # Why merge:皆 canonical SSOT propagation invariant — principles structure / L3 layer 邊界 /
-# spec→impl 一致性,共用 INPUT parsing 模式。散裝是 M17 + Anthropic ≤ 15 hook 偏離。
+# spec→impl 一致性,共用 INPUT parsing 模式。散裝是 M17 違反(同一份 SSOT 散在多支 hook)。
 #
 # File scope per rule:
 #   E.1: *.principles.stories.tsx
@@ -17,7 +17,8 @@
 # Allowlist tags:
 #   E.1: `// @principles-rationale: <reason>`
 #   E.2: 檔頭 5 行 `// @l3-import-allow: <reason>`
-#   E.3: 檔頭 5 行 `// @spec-impl-allow: <reason>`
+#   E.3: spec 檔頭(第一個 `## ` 標題之前)寫 `<!-- @spec-impl-allow: <reason> -->`(舊寫法 `// @spec-impl-allow: <reason>` 照認;
+#        Write 看寫入內容的檔頭,Edit / MultiEdit 看磁碟上原檔的檔頭)
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -216,32 +217,79 @@ EOF
 esac
 
 # ── E.3 spec-impl default alignment(*.spec.md)──────────────────────────────
+# 要防的事:spec 寫的預設與實作的預設不一致(2026-05-04 錨例:SelectMenu spec「width 預設跟 trigger 同寬」,
+#   實作被 PopoverContent 的 w-72 蓋掉,canonical 從沒生效)。
+# 2026-12-06 收窄(D6-B02):原本只要寫入內容出現「預設 / default」就整段提醒、不擋 —— 104 份 spec 有 101 份命中,
+#   分不出 spec 與實作有沒有對齊,而且「偵測後只提醒、exit 0」是 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md
+#   說的假裝 enforcement。現在:
+#   ① 只看這次寫入**改到的行**:Edit / MultiEdit = new_string 扣掉 old_string 原有的行;Write = 寫入內容扣掉磁碟原檔已有的行
+#      (新檔 = 全部);正式入口的 event-v1 形狀(只有 content + old_string)照 lib/_added_lines.sh 檔頭 (b) 的取法。
+#   ② 判定只住 lib/spec-default-alignment.mjs:改到的句子用反引號寫出 `prop` 與預設值,而同資料夾 tsx 的 cva defaultVariants /
+#      解構預設 / `?? 字面量` 對同名 prop 是另一個值 → 擋(exit 2,與 E.1 / E.2 同一級)。一致或無從比較 → 不出聲。
+#   ③ 量具失效(TypeScript 不在、tsx 解析失敗)→ GOVERNANCE_INTEGRITY exit 70,不得讀成「一致」。
+# 收窄後會放行的真違規(knowledge-prune SKILL「Hook 判定收窄」(1)):不是以 prop 字面量寫出的預設 —— 錨例那種幾何預設
+#   (「width 預設 = trigger 寬」)、表格欄位裡的預設、沒有反引號的散文、由具名常數或運算式決定的預設,以及 tsx 不在同一個資料夾。
+#   錨例那一類現在由各元件的瀏覽器閘量(SelectMenu 寬度 = scripts/overlay-height-cap-invariant.mjs W 列),本段不接。
+# 違規對照格(同上 (2)):tests/test_check_canonical_propagation.sh E.3.4(spec 寫 `size` 預設 `md`、tsx 是 'sm' → 擋;收窄前是提醒)
+#   與 E.3.5(與程式一致 → 不出聲;收窄前會提醒)。收窄前後全樹重放(104 份 spec 整檔當成改到的行):0 筆不一致,19 句有對到 tsx 預設而且一致。
 case "$FILE_PATH" in
   *.spec.md)
-    FIRST_LINES_E3=$(printf '%s\n' "$NEW_CONTENT" | sed -n '1,5p')
-    if ! grep -q '@spec-impl-allow' <<<"$FIRST_LINES_E3"; then
-      DEFAULT_LINES=$(grep -m 3 -nE '預設|預値|default[ \t]*[=:]|`default`|預設值' <<<"$NEW_CONTENT")
-      if [ -n "$DEFAULT_LINES" ]; then
-        cat >&2 <<EOF
+    # 豁免只認檔頭(第一個 `## ` 標題之前)、冒號後要有理由
+    spec_impl_header_allows() {
+      awk '
+        /^## / { body = 1 }
+        !body && /@spec-impl-allow:[ \t]*[^ \t>*-]/ { found = 1 }
+        END { exit(found ? 0 : 1) }
+      '
+    }
+    ALLOW_E3=0
+    if [ "$TOOL" = "Write" ]; then
+      jq -r '.tool_input.content // ""' <<<"$INPUT" | spec_impl_header_allows && ALLOW_E3=1
+    elif [ -f "$FILE_PATH" ]; then
+      spec_impl_header_allows < "$FILE_PATH" && ALLOW_E3=1
+    fi
+    if [ "$ALLOW_E3" = "0" ]; then
+      DISK_E3="$FILE_PATH"
+      [ "$TOOL" = "Write" ] && [ -f "$FILE_PATH" ] || DISK_E3=/dev/null
+      CHANGED_E3=$(jq -r --rawfile disk "$DISK_E3" '
+        def lines: split("\n");
+        (.tool_input // {}) as $t
+        | if (($t.edits? // []) | length) > 0 then
+            [$t.edits[] | (((.new_string // "") | lines) - ((.old_string // "") | lines))[]]
+          elif ($t.new_string | type) == "string" then
+            (($t.new_string | lines) - (($t.old_string // "") | lines))
+          elif .tool_name == "Write" then
+            ((($t.content // "") | lines) - ($disk | lines))
+          else
+            ((($t.content // "") | lines) - (($t.old_string // "") | lines))
+          end
+        | .[]
+      ' <<<"$INPUT") || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.3 changed lines could not be decoded\n' >&2; exit 70; }
+      if grep -qE '預設|[Dd]efault' <<<"$CHANGED_E3"; then
+        E3_HELPER="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)/lib/spec-default-alignment.mjs"
+        E3_ROOT="${GOVERNANCE_PROJECT_DIR:-}"
+        [ -n "$E3_ROOT" ] || E3_ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null) \
+          || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.3 project root unavailable\n' >&2; exit 70; }
+        case "$FILE_PATH" in /*) E3_SPEC="$FILE_PATH" ;; *) E3_SPEC="$PWD/$FILE_PATH" ;; esac
+        E3_MISMATCH=$(cd "$E3_ROOT" && printf '%s\n' "$CHANGED_E3" | node -- "$E3_HELPER" "$E3_SPEC") \
+          || { printf 'GOVERNANCE_INTEGRITY: canonical propagation E.3 TypeScript analyzer unavailable or tsx malformed\n' >&2; exit 70; }
+        if [ -n "$E3_MISMATCH" ]; then
+          E3_LIST=$(awk -F '\t' '{ printf "  • `%s`:spec 寫預設 `%s`,tsx 的預設是 `%s`(%s)\n    > %s\n", $1, $2, $3, $4, $5 }' <<<"$E3_MISMATCH")
+          cat >&2 <<EOF
 
-┄┄┄ E.3 check_canonical_propagation — spec-impl default alignment WARN ┄┄┄
+┄┄┄ E.3 check_canonical_propagation — spec 預設 ≠ 實作預設 BLOCKER ┄┄┄
 
-[P1] ${FILE_PATH}
-偵測「default」/「預設」keyword:
-${DEFAULT_LINES}
+[P0] ${FILE_PATH}
+${E3_LIST}
 
-⚠️  spec 寫預設值 → 必對應 impl 驗證一致(M14 + 真實案例:SelectMenu spec 寫
-   「width 預設 = trigger-width」但 PopoverContent w-72 hardcode override,canonical 失效)
-
-Self-check:
-  - 找對應 implementation file
-  - grep 該 default value 是否 hardcode / 是否被外層 override
-  - 不一致 → 修 impl OR 修 spec 對齊
-  - 一致 → impl 加 inline comment 「Default per spec L<N>」回扣
-
-整檔豁免:檔頭 5 行 \`// @spec-impl-allow: <reason>\`(soft warn 不擋 commit)
+修法(擇一):
+  - spec 寫錯 → 改成實作現在的預設
+  - 要改預設 → 先改 tsx(cva defaultVariants / 參數預設),再改 spec;改預設是相容性變更,照 props-naming.md「相容政策」登記
+整檔豁免:spec 檔頭(第一個 \`## \` 之前)加 \`<!-- @spec-impl-allow: <reason> -->\`
 
 EOF
+          record_worst 2
+        fi
       fi
     fi
     ;;

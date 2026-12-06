@@ -42,12 +42,12 @@ renewed with evidence, activated, or removed.
 
 `packages/design-system/ds-canonical/references/repository-hygiene-policy.json` is the topology
 and exception SSOT. `node scripts/repository-hygiene-invariant.mjs --profile=authority --check`
-enforces:
+enforces (rule ids as reported by the script):
 
-- every top-level home has a declared purpose;
-- temporary/editor/OS artifacts are not repository content;
-- every tracked symlink and target is declared;
-- exact-content duplicates outside generated/fixture/baseline/archive homes are rejected unless
+- R2: every top-level home has a declared purpose;
+- R1: temporary/editor/OS artifacts are not repository content;
+- R3: every tracked symlink and target is declared;
+- R4: exact-content duplicates outside generated/fixture/baseline/archive homes are rejected unless
   a narrow path-set exception has a reason.
 - every future-reserved prefix satisfies the four-field contract, has a present canonical owner,
   and has not crossed its review/expiry date.
@@ -103,4 +103,4 @@ gate remains the authority.
 | Carbon | monorepo(Yarn workspaces + Lerna);元件住 `packages/react/src/components` 每元件一資料夾、樣式住 `packages/styles/scss/components`;快取產物不入 repo(「You do not need to commit any `.yarn/cache` tarballs」,non-committed cache strategy) | github.com/carbon-design-system/carbon `docs/developer-handbook.md` | VERIFIED(raw 實取) |
 | Nx | 「common convention … separating applications from packages(shared libraries)」;`libs/`/`packages/` 皆可,分組依 scope(所屬 app 或 app 內區塊);structure 可自訂但「good to have a plan in place」 | nx.dev/docs/concepts/decisions/folder-structure | search-only confidence(nx.dev 不在網域白名單,依官方頁搜尋摘要;maintainer 於 nrwl/nx discussion #16184 未表態單一命名) |
 
-**對照結論**:本 repo 的 R1-R4 + future-reserved 契約與三家一致或更嚴——`apps/`+`packages/` 頂層分家(Turborepo/Nx 同構)、每 package 自為 project(Turborepo 同構)、生成/快取產物不入 tracked tree 或以 generated 家分類(Carbon non-committed cache 同構,本 repo 更進一步:generated 家有 drift check)。三家皆**無**「未來保留檔案」的機械契約——本 repo 的四欄位 future-reserved 契約(owner/用途/啟用條件/複審期限,逾期 fail-closed)為超出業界基線的自有強化,屬 justified 差異而非 drift。
+**對照結論**:本 repo 的 R1-R4(見「Mechanical core」)+ future-reserved 契約與三家一致或更嚴——`apps/`+`packages/` 頂層分家(Turborepo/Nx 同構)、每 package 自為 project(Turborepo 同構)、生成/快取產物不入 tracked tree 或以 generated 家分類(Carbon non-committed cache 同構,本 repo 更進一步:generated 家有 drift check)。三家皆**無**「未來保留檔案」的機械契約——本 repo 的四欄位 future-reserved 契約(owner/用途/啟用條件/複審期限,逾期 fail-closed)為超出業界基線的自有強化,屬 justified 差異而非 drift。

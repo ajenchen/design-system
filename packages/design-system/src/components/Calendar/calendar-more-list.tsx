@@ -1,5 +1,5 @@
 // @internal — Calendar 內部的「+N」按鈕與當天清單浮層(calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」);不從 index 匯出
-// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
+// (scripts/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用(月格陣 ./calendar-month-grid.tsx、週 / 日 ./calendar-time-grid.tsx)。
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -99,8 +99,9 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
         <PopoverTrigger asChild>
           {/* 時間格的「+N」方塊【MORE-BLOCK(定)】:tertiary 按鈕樣式(../Button/button.tsx tertiary:bg-surface text-foreground border-border、
               滑過 / 開著時字與框轉 --primary-hover、按下 --primary-active)+ 事件同一套墊底(bg-canvas + --surface 兩層,深色不透出格線,
-              同 calendar.tsx 長條墊底);形狀同事件方塊(rounded-md、左右內距 8、第一行 24 高置頂、高 = 被收那一組的時段)。
-              z-1 同事件方塊(DOM 在開始那一格,畫過後面幾格不被蓋)。tabIndex -1:經格內導覽走到(F2 進格);點了開清單、不在那裡新增(阻止冒泡)。 */}
+              同 ./calendar-event-piece.tsx 長條墊底);形狀同事件方塊(rounded-md、左右內距 8、第一行 24 高置頂、高 = 被收那一組的時段)。
+              z-1 同事件方塊(DOM 在開始那一格,畫過後面幾格不被蓋)。tabIndex -1:經格內導覽走到(F2 進格);點了開清單、不在那裡新增
+              (時段格略過落在 data-calendar-more 上的點擊,./calendar-grid-helpers.ts CALENDAR_OWN_CLICK;不擋冒泡 —— 擋了別的開著的浮層不關,BL-214 (B))。 */}
           <button
             ref={setTrigger}
             type="button"
@@ -112,7 +113,6 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
             data-calendar-lane={Number.MAX_SAFE_INTEGER}
             aria-label={trigger.name}
             style={block.style}
-            onClick={(e) => { e.stopPropagation() }}
             className={cn(
               'absolute z-1 flex items-start rounded-md border px-[var(--calendar-text-inset)] text-body whitespace-nowrap overflow-hidden cursor-pointer',
               'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
@@ -138,10 +138,8 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
             data-calendar-more={day}
             aria-label={trigger.name}
             style={{ gridRow: trigger.gridRow }}
-            onClick={(e) => {
-              // 點「+N」不會變成在這天新增(阻止冒泡到格子的 onDateClick;calendar.spec.md「命中區」)。Radix 的開關照樣執行(它只看 defaultPrevented)。
-              e.stopPropagation()
-            }}
+            // 點「+N」不會變成在這天新增:月格略過落在 data-calendar-more 上的點擊(./calendar-grid-helpers.ts CALENDAR_OWN_CLICK;calendar.spec.md「命中區」)。
+            // 2026-12-03 前這裡 stopPropagation —— @radix-ui/react-popover 1.3.1 起那樣會讓別的開著的浮層不關(BL-214 (B))。
             className="flex items-center w-full h-tag-md px-[var(--calendar-text-inset)] rounded-md text-body text-start text-fg-secondary whitespace-nowrap overflow-hidden cursor-pointer hover:bg-neutral-hover"
           >
             {trigger.text}
@@ -172,7 +170,7 @@ export function CalendarMoreList({ day, open, onOpenChange, trigger, title, clos
         </PopoverHeader>
         {/* 左右 16 = SurfaceBody 預設;底 12 = hug 容器底 = 頂(layoutSpace.css data-layout-body="hug");頂 0 */}
         <PopoverBody className="pt-0">
-          {/* 列距 4 = 格內列距(--calendar-gap)【Q4b(定):韻律規則的例外,只住 calendar.spec.md】 */}
+          {/* 列距 4 = 格內列距(--calendar-gap)【Q4b(定),只住 calendar.spec.md「列距 4」;4 = 元件定的縫,一串上下照預設、不比縫窄(layoutSpace.spec.md 總原則 ③ 第 3 條)】 */}
           <div role="list" className="flex flex-col gap-[var(--calendar-gap)]">
             {open ? renderRows() : null}
           </div>

@@ -633,7 +633,7 @@ const tabsTriggerVariants = cva(
     // 巢狀 hover(2026-09-25,user 選了 AI 列的選項『卡片保留、按鈕再亮一層 (Recommended)』;SSOT = tabs.spec.md `inlineAction` 條「指標在 inlineAction 上時」):
     // 指標在這個 tab 的 inlineAction 上時,tab 保留上一行的 hover 字色,action 再亮自己那層。
     // action 依 ARIA required-children 被 portal 到 tablist 外(見 TabsTrigger 的 portal 註解),指標在它上面時 trigger 不算 :hover,
-    // CSS 也寫不出「哪顆 action 對應哪個 trigger」→ 由 portal 外層 span 的 pointerenter/leave 在 trigger 上標 `data-action-hover`。
+    // CSS 也寫不出「哪顆 action 對應哪個 trigger」→ 由 portal 外層 span 的原生 mouseenter/leave(與 `:hover` 同進同出,BL-006)在 trigger 上標 `data-action-hover`。
     // 值與上一行 `hover:` 同一個;改那一行必須同步改這一行。
     'data-[action-hover]:text-foreground',
     // selected
@@ -756,23 +756,24 @@ const TabsTriggerBase = React.forwardRef<
 
   // 巢狀 hover(2026-09-25,user 選了 AI 列的選項『卡片保留、按鈕再亮一層 (Recommended)』;SSOT = tabs.spec.md `inlineAction` 條「指標在 inlineAction 上時」):
   // 指標在 portal 出去的 action 上時,在 trigger 標 `data-action-hover`,cva 的 `data-[action-hover]:text-foreground` 讀它。
-  // - 用**原生** pointerenter/leave,不用 React 的 onPointerEnter/Leave:React 依元件樹算進出,而 inlineAction 裡的
+  // - 用**原生** mouseenter/leave,不用 React 的 onMouseEnter/Leave:React 依元件樹算進出,而 inlineAction 裡的
   //   DropdownMenuContent 是這個 span 的元件樹後代(DOM 卻在 body)—— 指標移進選單時 React 不發 leave,選單關掉時節點卸載
-  //   也不發,標記就殘留在 tab 上。原生事件依 DOM 樹,與 CSS :hover 同一套判定,跟其他宿主(Sidebar 列、表頭)一致。
-  // - 觸控不標:對齊 Tailwind 4 `hover:` 的 `@media (hover:hover)`(觸控點一下會 enter 再 leave,不該閃一下)。
+  //   也不發,標記就殘留在 tab 上。原生事件依 DOM 樹,跟其他宿主(Sidebar 列、表頭)一致。
+  // - 用 mouse 那一組、不用 pointer 那一組(2026-12-04,BL-006「手機也有滑過、行為跟桌機一樣」):mouseenter / mouseleave 跟 CSS `:hover`
+  //   同進同出 —— 滑鼠兩組同時發;觸控點一下時瀏覽器發 mouseover 並讓被點的元素停在 `:hover`,點到別處才發 mouseout,
+  //   而觸控的 pointerleave 在手指抬起時就發(點一下會閃一下)。tab 自己的 `hover:` 已在所有裝置生效(styles/base.css),這個標記跟它同一個狀態,不分指標種類。
+  //   (2026-12-04 前用 pointerenter/leave 並略過觸控,對齊當時 `hover:` 的 `@media (hover:hover)`。)
   // - span 卸載(量測後不相交 / 拿掉 inlineAction)時指標可能還停在上面、收不到 leave → cleanup 一併撤標,免得 tab 殘亮。
   const [actionWrapEl, setActionWrapEl] = React.useState<HTMLSpanElement | null>(null)
   React.useEffect(() => {
     if (!actionWrapEl) return
-    const enter = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch') triggerElRef.current?.setAttribute('data-action-hover', '')
-    }
+    const enter = () => triggerElRef.current?.setAttribute('data-action-hover', '')
     const leave = () => triggerElRef.current?.removeAttribute('data-action-hover')
-    actionWrapEl.addEventListener('pointerenter', enter)
-    actionWrapEl.addEventListener('pointerleave', leave)
+    actionWrapEl.addEventListener('mouseenter', enter)
+    actionWrapEl.addEventListener('mouseleave', leave)
     return () => {
-      actionWrapEl.removeEventListener('pointerenter', enter)
-      actionWrapEl.removeEventListener('pointerleave', leave)
+      actionWrapEl.removeEventListener('mouseenter', enter)
+      actionWrapEl.removeEventListener('mouseleave', leave)
       leave()
     }
   }, [actionWrapEl])
@@ -853,7 +854,7 @@ const TabsTriggerBase = React.forwardRef<
           //(待辦總帳 N53②;hit-area-canonical.md「它要防的失敗是單向的:看到亮起來卻點不到」)。
           // 所以 span 自己不接指標、只有 action 接([&>*]:pointer-events-auto):上下兩塊落回底下的 trigger(那是 trigger
           // 右緣預留的 paddingRight 區,tabs.spec.md `inlineAction` 條),點了切分頁、滑過由 trigger 自己的 :hover 變色。
-          // 原生 pointerenter/leave 仍在指標進出 action 時送到 span(事件依 DOM 樹傳給祖先,與 pointer-events 無關),巢狀滑過照常。
+          // 原生 mouseenter/leave 仍在指標進出 action 時送到 span(事件依 DOM 樹傳給祖先,與 pointer-events 無關),巢狀滑過照常。
           <span
             ref={setActionWrapEl}
             className="pointer-events-none [&>*]:pointer-events-auto absolute inline-flex -translate-x-full items-center"

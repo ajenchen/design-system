@@ -1,7 +1,6 @@
 ---
 component: TruncatedText
 family: non-family
-isInternal: true
 benchmark:
   - Ant Design Typography.Text ellipsis={{ tooltip }}: https://ant.design/components/typography
   - MUI 社群共識 useIsOverflow hook + 條件 Tooltip: https://github.com/mui/material-ui/issues/37211
@@ -12,20 +11,35 @@ benchmark:
 
 **Layout Family**:non-family(hosted inline element,無 own layout —— 嵌在宿主 row/cell/pill 內)。
 
-**定位**:「單行文字**可能**溢出容器 → 溢出時 `text-ellipsis` 截斷 + **僅截斷時**顯示 tooltip 補全」的共用引擎與呈現層。收斂 Breadcrumb label / DataTable 純文字 cell / Tag 三處**先前逐字重複**的截斷偵測 + tooltip 邏輯為單一 SSOT(2026-07-19,user 拍板)。
+**定位**:「單行文字**可能**溢出容器 → 溢出時 `text-ellipsis` 截斷 + **僅截斷時**顯示 tooltip 補全」的共用引擎與呈現層。收斂 Breadcrumb label / DataTable 純文字 cell / Tag 三處**先前逐字重複**的截斷偵測 + tooltip 邏輯為單一 SSOT(2026-07-19 commit `75a66819` 記為 user 拍板抽取、查無原話 —— 2026-12-06 knowledge-prune 改標 AI 推導)。
 
 ## 兩層架構(對齊世界級聯集)
 
 | 層 | 物件 | 職責 | 對標 |
 |----|------|------|------|
 | 底層量測引擎 | **`useTruncated(options?)` hook**(public,`hooks/use-truncated`)| 全 DS 共用單一 `ResizeObserver`(dispatch 到 per-element callback,`WeakMap`)+ `isTruncated` 狀態機 + 二次量測時序。回 `{ ref, isTruncated }` | DS 自建(跨元件共用一個 observer)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/typography/index.en-US.md#L195)) |
-| 上層組合 | **`<TruncatedText>` component**(@internal,本檔)| 消費 hook + 封裝「永遠 wrap Tooltip、`open` 控制可見」的截斷 span 呈現 | Ant `Typography.Text ellipsis` 高階元件([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/typography/index.en-US.md#L195)) |
+| 上層組合 | **`<TruncatedText>` component**(public,root 出口,本檔)| 消費 hook + 封裝「永遠 wrap Tooltip、`open` 控制可見」的截斷 span 呈現 | Ant `Typography.Text ellipsis` 高階元件([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/typography/index.en-US.md#L195)) |
+
+## 公開與用法(2026-12-05)
+
+`TruncatedText` / `TruncatedTextProps` 是**公開**的組合 primitive,從 root 匯入:`import { TruncatedText } from '@qijenchen/design-system'`(子路徑 `@qijenchen/design-system/patterns/element-anatomy` 照舊可用)。2026-12-05 前標 `@internal`、只有子路徑,但 DS 規則已要消費端用它 —— `../../components/DataTable/data-table.spec.md`「十一、Cell 單行截斷原則」(自訂 cell 要截斷)與 `../action-bar/action-bar.spec.md`「搜尋框 / 標題」(產品自己的標題列,標題 = `TruncatedText`)—— 一邊說內部、一邊叫下游用,下游只能各自重寫一份「截斷才出提示」(2026-12-05 下游回報),所以改成公開。判準照 `../../../ds-canonical/rules/ui-development.md`「Public component vs Internal primitive」(b) 組合 primitive:有 standalone 的產品用法、consumer 把自己的字塞進去。
+
+```tsx
+// 產品自己的標題列:標題是會撐開的可壓縮項目(外層 flex-1 + 明確下限,下限值見 action-bar.spec.md 七「下限」列),截斷才出全文
+<div className="flex-1 min-w-40">
+  <TruncatedText display="block">{issue.title}</TruncatedText>
+</div>
+// DataTable 自訂 cell 的單行文字(預設 inline,保 baseline)
+cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
+```
+
+選哪一層:**截斷的那段字本身就是提示的觸發點** → `<TruncatedText>`;觸發點 ≠ 量測元素(整個 tag 是觸發點、裡面的字才會截斷)、或要自訂 a11y → `useTruncated` 自組(同下方 Tag)。
 
 **為何兩層**:Breadcrumb / DataTable 結構同構(截斷 span 即 tooltip trigger)→ 用 component;Tag 因 **trigger(整個 tag root)≠ 量測元素(內層 `[data-tag-text]` span)** + Canvas `measureText`(flex 內 `scrollWidth` 不可靠)+ 截斷才 `tabIndex=0`/focus-ring 的自訂 a11y → **只用 hook 自組**。缺任一層 = 假 SSOT(只抽 component 則 Tag 被迫留自己的 RO copy;只抽 hook 則兩個 component consumer 各自重寫 wrap JSX)。
 
 ## `open` 控制而非條件 wrap(canonical)
 
-「**永遠** wrap Tooltip、`open={isTruncated ? undefined : false}`」而非「未截斷回裸 span、截斷才 wrap」:後者切換 JSX 樹 → span unmount/remount → ref 換到新 DOM、`useEffect([])` 不重跑 → 觀察的 DOM 與實際 DOM 對不上(Breadcrumb 2026-05-11 抓的 bug)。`open={false}` 時 `TooltipTrigger asChild` 只把 handler/`data-state` 合併到同一 span(無多餘 DOM、tooltip 靜默),與裸 span 視覺行為等價。對齊 `components/Tooltip/tooltip.principles.stories.tsx`「沒被截斷就不該顯示 tooltip」。「靜默」包含不碰別的提示【AI 推導:由本句「tooltip 靜默」與 `../../components/Tooltip/tooltip.spec.md`「時間參數」推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲(2026-11-29 BL-076 起由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證:`open === false` 且沒傳 `onOpenChange` 才算;機械閘 `scripts/open-close-motion-invariant.mjs` N0「delayed-open・計時器晚到」)。
+「**永遠** wrap Tooltip、`open={isTruncated ? undefined : false}`」而非「未截斷回裸 span、截斷才 wrap」:後者切換 JSX 樹 → span unmount/remount → ref 換到新 DOM、`useEffect([])` 不重跑 → 觀察的 DOM 與實際 DOM 對不上(Breadcrumb 2026-05-11 抓的 bug)。`open={false}` 時 `TooltipTrigger asChild` 只把 handler/`data-state` 合併到同一 span(無多餘 DOM、tooltip 靜默),與裸 span 視覺行為等價。對齊 `components/Tooltip/tooltip.principles.stories.tsx`「沒被截斷就不該顯示 tooltip」。「靜默」包含不碰別的提示【AI 推導:由本句「tooltip 靜默」與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲(2026-11-29 BL-076 起由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證:`open === false` 且沒傳 `onOpenChange` 才算;機械閘 `scripts/open-close-motion-invariant.mjs` N0「delayed-open・計時器晚到」)。
 
 ## 何時用 / 何時不用
 

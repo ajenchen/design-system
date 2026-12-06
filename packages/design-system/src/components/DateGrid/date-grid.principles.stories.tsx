@@ -30,7 +30,7 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 const Demo = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <ExampleGroup className="min-w-0">
     <ExampleCaption>{title}</ExampleCaption>
-    {/* 外框不加內距:DateGrid 每張月曆自己四周留 --item-px(date-grid.tsx month),與 DatePicker 的 PopoverContent(不另加內距)是同一個單一內距 owner */}
+    {/* 外框不加內距:DateGrid 每張月曆自己四周留內距(左右 --item-px、上下 --field-px,date-grid.tsx month),與 DatePicker 的 PopoverContent(不另加內距)是同一個單一內距 owner */}
     <div className="bg-surface-raised border border-border rounded-md w-fit">{children}</div>
   </ExampleGroup>
 )

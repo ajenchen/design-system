@@ -91,7 +91,7 @@
     },
     "11": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_story_invariants.sh R1 anatomy(原 check_story_anatomy.sh)+ 3-layer file existence DS-wide grep",
+      "mechanism": "check_story_invariants.sh R1 anatomy(原 check_story_anatomy.sh)+ category-aware story 層 file existence DS-wide grep(各 category 要的層照 story-governance/category-matrix.json requiredStories)",
       "enforcement": "block",
       "enforcement_source": "rule:check_story_invariants.sh R1 anatomy(PreToolUse,record_worst 2)",
       "hook_events": [
@@ -268,7 +268,7 @@
     },
     "33": {
       "tier": "PURE-JUDGMENT",
-      "mechanism": "Component classification + abstraction discipline DS-wide AI judgment;5 sub-dims per-component 全掃",
+      "mechanism": "Component classification + abstraction discipline DS-wide AI judgment;子維照 design-system-audit SKILL.md Dim 33,per-component 全掃",
       "id": "DS-DIM-033",
       "critical": false
     },
@@ -358,7 +358,7 @@
     },
     "44": {
       "tier": "PURE-JUDGMENT",
-      "mechanism": "Internal vs Components 三 test DS-wide — dispatch 必 enumerate ALL Internal folder + components,3-test per row",
+      "mechanism": "Internal vs Components intent 判準(ui-development.md「Public component vs Internal primitive canonical」)DS-wide — dispatch 必 enumerate ALL Internal folder + components,逐列判",
       "id": "DS-DIM-044",
       "critical": false
     },

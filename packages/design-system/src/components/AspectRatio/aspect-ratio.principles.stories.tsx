@@ -81,7 +81,7 @@ export const UsageGuidance: Story = {
         >
           <div className="w-[320px] border border-dashed border-error rounded-md p-[var(--layout-space-loose)]">
             <div className="text-body">標題文字</div>
-            <div className="text-caption text-fg-muted mt-[var(--item-gap-label-desc-reading)]">
+            <div className="text-caption text-fg-secondary mt-[var(--item-gap-label-desc-reading)]">
               內容長度不固定的段落,包 AspectRatio 會強制裁切或留大片空白。
             </div>
           </div>

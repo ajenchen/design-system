@@ -11,7 +11,7 @@
 #   C.6 selected token 狀態語意(2026-08-11 user 拍板,P0 BLOCK exit 2)
 #
 # Why merge:皆 element-anatomy / overlay-surface SSOT 消費紀律 invariant,共用 INPUT
-# parsing + tsx filter,散裝是 M17 + Anthropic ≤ 15 hook best-practice 偏離。
+# parsing + tsx filter,散裝是 M17 違反(同一份 SSOT 散在多支 hook)。
 #
 # Output precedence:BLOCK(2,stderr)> silent(0)。
 #   2026-11-21 C.1 / C.2 由「只提醒」升為擋(knowledge-prune D4-02 / WP-15b:SSOT invariant 不得只提醒,
@@ -104,10 +104,9 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
-case "$FILE_PATH" in
-  *.tsx) ;;
-  *) exit 0 ;;
-esac
+# 重播預篩宣告(BL-152;格式與檢查住 scripts/lib/replay-path-scope.mjs)
+# @replay-path-suffixes: .tsx
+case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 
 NEW_CONTENT=$(echo "$INPUT" | jq -r '
   (.tool_input.content // "") + "\n" +
@@ -354,7 +353,7 @@ esac
 # ── C.5 弱化 icon hover 階梯(P0 BLOCK exit 2;2026-07-30 user 拍板)─────────────
 # Root invariant:hover 往前一階,不跳階。rest \`text-fg-muted\`(neutral-7)的弱化 icon
 # hover 必 \`text-fg-secondary\`(neutral-8),不得直接跳 \`text-foreground\`(neutral-9)。
-# rule owner = inline-action.spec.md「Icon 色彩」段 + tokens/color/semantic.css:53。
+# rule owner = inline-action.spec.md「Icon 色彩」段 + tokens/color/semantic.css 檔頭註解框「弱化 icon hover 後變 fg-secondary」那一行。
 # 世界級:Fluent 2 neutralForeground3Hover === neutralForeground2 / MUI Chip deleteIcon .26→.4。
 # 錨例:2026-04-08 97e62a80 為修「colored Tag 上 fg-muted 不連貫」而 unified 全 variant 繼承文字色,
 # 連中性宿主一起改且未經 user 拍板;primitive 本身也一直跳兩階,四個月無機械防線。
@@ -372,7 +371,7 @@ case "$FILE_PATH" in
 rest \`text-fg-muted\` 的弱化 icon 直接 hover 到 \`text-foreground\`(跳兩階):
 ${SKIP_RAMP}
 
-❌ inline-action.spec.md「Icon 色彩」+ tokens/color/semantic.css:53:
+❌ inline-action.spec.md「Icon 色彩」+ tokens/color/semantic.css 檔頭註解框「弱化 icon hover 後變 fg-secondary」:
    弱化 icon hover 後變 \`fg-secondary\`(neutral-8),不是 \`foreground\`(neutral-9)。
    世界級對照:Fluent 2 neutralForeground3Hover = neutralForeground2 / MUI Chip deleteIcon .26→.4。
 
@@ -461,7 +460,7 @@ M1+M17 違反 — 該消費 L1 primitive。
   <ItemPrefix><StartIcon /></ItemPrefix>
   <ItemSuffix>{chevron}</ItemSuffix>
 
-\`<ItemPrefix>\` / \`<ItemSuffix>\` 永遠 \`h-[1lh] shrink-0 flex items-center\`(item-anatomy.spec.md:281-283)。
+\`<ItemPrefix>\` / \`<ItemSuffix>\` 永遠 \`h-[1lh] shrink-0 flex items-center\`(item-anatomy.spec.md「Prefix 垂直對齊:items-start + h-[1lh] wrapper」)。
 例外:行尾 \`// @row-slot-handcraft-allow: <reason>\`
 
 EOF

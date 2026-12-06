@@ -11,7 +11,7 @@
 #   A.6 空值顯示 SSOT(2026-07-08 user 拍板半形 hyphen,P0 BLOCKER)
 #
 # Why merge:皆 Field 家族 invariant,共用 INPUT parsing + Edit/Write filter pattern,
-#   分散在 4 個 hook 是「散裝 SSOT」(M17 + Anthropic ≤ 15 hook best practice 違反)。
+#   分散在 4 個 hook 是「散裝 SSOT」(M17 違反)。
 #
 # Output precedence:BLOCK(2,stderr)> silent(0)。
 #   2026-11-21 A.2 / A.4 由「只提醒」升為擋(knowledge-prune D4-02 / WP-15b:SSOT invariant 不得只提醒,
@@ -110,11 +110,9 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
-# 不是 .tsx / .ts 直接過(各 rule 內部還會再 narrow)
-case "$FILE_PATH" in
-  *.tsx|*.ts) ;;
-  *) exit 0 ;;
-esac
+# 不是 .tsx / .ts 直接過(各 rule 內部還會再 narrow);也是重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs)
+# @replay-path-suffixes: .tsx .ts
+case "$FILE_PATH" in *.tsx|*.ts) ;; *) exit 0 ;; esac
 
 # 讀 merged content(舊檔 + 新 edit 拼起)— A.1 / A.3 需要整檔判 naked variant 存在性
 FILE_CONTENT=""

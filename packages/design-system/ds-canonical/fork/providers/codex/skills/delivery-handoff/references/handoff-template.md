@@ -4,15 +4,15 @@
 
 ## Storybook Handoff Page 結構
 
-位置: `src/app/features/{feature-slug}/{feature-slug}.handoff.stories.tsx`
+位置: `apps/{app}/src/features/{feature-slug}/{feature-slug}.handoff.stories.tsx`(consumer story 一律在 `apps/**`,`rules/story-rules.md`「Title 命名」2 namespace canonical)
 
-Title: `Features/{Feature Name}/Handoff`
+Title: `Apps/{app-kebab-name}/{Feature Name} Handoff`
 
 每個 handoff page 5 個 story(5 tab):
 
 ```tsx
 const meta: Meta = {
-  title: 'Features/Checkout/Handoff',
+  title: 'Apps/{app-kebab-name}/Checkout Handoff',
   parameters: { layout: 'fullscreen' },
 }
 export default meta
@@ -52,8 +52,8 @@ export const SpecSheets: Story = {
 ```markdown
 # Screen: {Name}
 
-**Storybook**: `Features/{Feature}/{Screen}`
-**Source**: `src/app/features/{slug}/{Screen}.tsx`
+**Storybook**: `Apps/{app-kebab-name}/{Feature} {Screen}`
+**Source**: `apps/{app}/src/features/{slug}/{Screen}.tsx`
 **Route**: `/{path}`
 
 ## 用途(Why)

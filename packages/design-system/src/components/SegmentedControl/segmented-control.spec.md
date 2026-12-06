@@ -17,7 +17,7 @@ sizes:
     world-class: ["Ant Segmented default", "Material ToggleButtonGroup default", "Carbon ContentSwitcher default"]
   lg:
     px: 36
-    when: "touch / prominent 切換(landing 主視覺切 chart 維度、marketing form);text-body-lg"
+    when: "prominent 切換(landing 主視覺切 chart 維度、marketing form);text-body-lg;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)"
     world-class: ["Ant Segmented size=large", "Material ToggleButtonGroup size=large"]
 traits:
   - hasSizes
@@ -57,6 +57,7 @@ SegmentedControl 是**互斥多選一的 compact control**——從 2–5 個選
 | 切換的是 container 結構（整塊 view 有自己的 header / toolbar / filters）| `Tabs` | 見下「與 Tabs 的分界」 |
 | 選項需要描述文字 / 複雜排版 | `RadioGroup` | compact control 不支援多行內容 |
 | 頁碼導覽（大量資料翻頁） | `Pagination` | 位置導覽非互斥選值——頁數動態、可摺疊、數字無語意（見 `../Pagination/pagination.spec.md` 近親分界） |
+| 工具列變窄、分段放不下(寬的時候仍是分段) | 寫著目前值的選單鈕:`Button tertiary` + `ChevronDown`,點開 `DropdownMenu` 單選(RadioItem);寬回來變回分段 | 分段不捲動、不收進「…」(下方「規模限制」);即時生效的設定用 DropdownMenu 單選、不用表單的 `Select`(`../DropdownMenu/dropdown-menu.spec.md` RadioItem)。工具列裡怎麼量、第幾階換 → `../../patterns/action-bar/action-bar.spec.md` 第七節「列裡有單選分段時」(2026-12-04 D14,現行使用者 Calendar 工具列) |
 
 ---
 
@@ -128,7 +129,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 
 **在 Field 內自動讀 size**：透過 `useFieldContext()`，SegmentedControl 在 Field 內時 size 跟著 Field 的 size 走，不需 consumer 重複指定——機制與 Button 完全相同。Field 內明確傳 `size` prop 時以 prop 為準（解析順序 prop > Field context > `md`，經 `useResolvedFieldSize` SSOT hook）。
 
-**Icon size**:xs/sm/md = 16、lg = 20(對齊 `uiSize.spec.md` Icon Size Tier L132-143 統一規則,2026-05-18 retire 過去 xs=14 例外:16 是全 DS icon 的基準尺寸,小號控件只縮外框與內距、不縮 icon,icon 才看得清)。
+**Icon size**:xs/sm/md = 16、lg = 20(對齊 `uiSize.spec.md`「Icon 尺寸 Tier」統一規則,2026-05-18 retire 過去 xs=14 例外:16 是全 DS icon 的基準尺寸,小號控件只縮外框與內距、不縮 icon,icon 才看得清)。
 
 ### xs 的專屬用途：icon-only toolbar utility
 
@@ -149,8 +150,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 - **`'hug'`（跟內容）★default**：SegmentedControl 寬度由 item 總寬決定，items 各自照內容寬度排列
 - **`'fill'`（撐滿）**：SegmentedControl 撐滿父容器，所有 item 等分該寬度。寬度模式與 size 正交——只影響寬度分配，高度仍由 `size` 決定（xs 撐滿仍是 24px 固定）
 
-**改名紀錄**(2026-11-15;user 2026-11-11 回覆「尺寸:甲」,甲 = 決策頁選項原文,AI 擬、user 選:「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;……舊名字保留一個版本,畫面不變。」):
-`fullWidth={true}` = `width="fill"`、`fullWidth={false}` = `width="hug"`,同一組 class(根 `w-full` / `w-fit`、item `flex-1 min-w-0`)。「舊名字保留一個版本」那一句已被 user 2026-11-15 原話「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」取代(0.x 相容政策 = `ds-canonical/references/props-naming.md`「相容政策」):`fullWidth` 已移除、不留舊名。
+**命名出處**:user 2026-11-11 回覆「尺寸:甲」(甲 = 決策頁選項原文,AI 擬、user 選);`fullWidth` 已移除、不留舊名(0.x 相容政策 = `ds-canonical/references/props-naming.md`「相容政策」)。改名紀錄原文(新舊對照與兩段 user 原話)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 撐滿時 items **等分**是本元件 fill 的一部分(不是另一個參數)。全 DS 命名規則住 `ds-canonical/references/props-naming.md`「尺寸參數」。
 
 > **不論寬度模式為何，items 之間永遠等寬或全由內容決定，不存在「撐滿但各自不同寬」的混血模式**。這是 SegmentedControl 的身份特徵：同一選擇組的 segments 應共享一種寬度邏輯，否則視覺重量會被 label 長度誤導。
@@ -172,7 +172,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 ### 常見誤解
 
 **誤解**：「label 長度差異大時不該撐滿，會視覺失衡」。
-**事實**：撐滿永遠等分空間，各 item 視覺上等寬，不存在「短 label 周圍空白失衡」的問題。唯一需要留意的是：若 label 太長導致在狹小容器內被截斷，那是 **content overflow**（應該換 Select / 減少選項），不是撐不撐滿的問題。
+**事實**：撐滿永遠等分空間，各 item 視覺上等寬，不存在「短 label 周圍空白失衡」的問題。唯一需要留意的是：若 label 太長導致在狹小容器內被截斷，那是 **content overflow**（應該換 Select / 減少選項），不是撐不撐滿的問題。工具列裡「寬的時候放得下、變窄才放不下」不是選錯元件 —— 窄時換成寫著目前值的選單鈕(上方「何時不用」工具列變窄那列)。
 
 ---
 
@@ -290,6 +290,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 > 本節由 `scripts/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `action-bar.spec.md`
 - `button.spec.md`
 - `calendar.spec.md`
 - `chip.spec.md`

@@ -163,7 +163,7 @@
 {isLoading && <Empty description="Loading..." />}  {/* ❌ */}
 ```
 
-**正解**:Skeleton(骨架)或 CircularProgress(不知時長,indeterminate)。Empty 是「確認無資料」。全頁 loading 可 `<Empty icon={<CircularProgress size={48}/>} title="載入中" />`。
+**正解**:Skeleton(骨架)或 CircularProgress(不知時長,indeterminate)。Empty 是「確認無資料」。全頁 loading 用具 accessible name 的 `role="status"` wrapper 包 `<CircularProgress>`,不把 Empty 當 spinner-only loading host(`components/Empty/empty.spec.md` 禁止事項)。
 
 ### ❌ Error 狀態用 Empty
 
@@ -260,22 +260,24 @@
 
 ## ScrollArea / Native overflow 混用
 
-### ❌ Consumer 內 DataTable 水平捲動用 native overflow-x-auto
+### ❌ Consumer 內寬內容(Tag 溢出列等)水平捲動用 native overflow-x-auto
 
 ```tsx
 <div className="overflow-x-auto">
-  <DataTable columns={...} data={...} />
+  <div className="flex">{tags}</div>
 </div>
 ```
 
-**正解**:`<ScrollArea orientation="horizontal">` 包(跨 OS 一致)。
+**正解**:`<ScrollArea>` 包 + 渲染 `<ScrollBar orientation="horizontal" />`(跨 OS 一致;`orientation` 是 ScrollBar 的 prop,ScrollArea root 沒有;`components/ScrollArea/scroll-area.spec.md`「Orientation」)。
 
 ```tsx
 <ScrollArea>
-  <DataTable columns={...} data={...} />
+  <div className="flex">{tags}</div>
   <ScrollBar orientation="horizontal" />
 </ScrollArea>
 ```
+
+DataTable 不外包 ScrollArea —— center-body 自帶唯一的水平捲動容器(`components/DataTable/data-table.spec.md`「三、三區域架構」)。
 
 ---
 
@@ -307,13 +309,13 @@
 
 ```tsx
 <ProgressBar className="bg-primary" value={60} />  {/* ❌ 除非就是進度 */}
-<Tag className="bg-primary">進行中</Tag>            {/* ❌ 應用 info */}
+<Tag className="bg-primary">進行中</Tag>            {/* ❌ 應用 color 色相(如 blue) */}
 ```
 
-**正解**:進行中用 info,操作入口用 primary。
+**正解**:Tag 用 `color` 的 categorical 色相(`blue` 常用於資訊類;語意由文字「進行中」傳達,不靠色名,見 `tag.spec.md`「禁止事項」),操作入口用 primary。
 
 ```tsx
-<Tag className="bg-info-subtle text-info-text">進行中</Tag>
+<Tag color="blue">進行中</Tag>
 <Button variant="primary">開始</Button>
 ```
 

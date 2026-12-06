@@ -127,10 +127,10 @@
     "design-system-components-timepicker-設計規格--size-matrix": 3,
     "design-system-components-treeview-展示--stepper": 1,
     "design-system-internal-dategrid-設計原則--usage-guidance": 1,
-    "design-system-internal-selectmenu-展示--multi-searchable": 1,
-    "design-system-internal-selectmenu-展示--option-states": 1,
-    "design-system-internal-selectmenu-展示--searchable": 1,
-    "design-system-internal-selectmenu-展示--single-select": 1,
+    "design-system-components-selectmenu-展示--multi-searchable": 1,
+    "design-system-components-selectmenu-展示--option-states": 1,
+    "design-system-components-selectmenu-展示--searchable": 1,
+    "design-system-components-selectmenu-展示--single-select": 1,
     "design-system-tokens-uisize--product-alignment": 4
   }
 }

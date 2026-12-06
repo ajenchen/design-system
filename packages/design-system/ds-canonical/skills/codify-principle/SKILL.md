@@ -65,7 +65,7 @@ Evidence / tests / rollback: {...}
 
 ### Phase 4 — Auto-generate scaffold update
 
-若原則是「新元件 / 新 story 該滿足」 → 更新 `/new-component` Phase 5 scaffold + `/story-writing` Phase 0。
+若原則是「新元件 / 新 story 該滿足」 → 更新 `/new-component` Phase 5 scaffold + `/story-writing` Phase 0.5(展示層拆分原則 mapping)。
 
 ### Phase 5 — Auto-generate hook test
 

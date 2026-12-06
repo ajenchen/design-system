@@ -81,9 +81,12 @@ const REGISTRY = [
     scope: 'row',
   },
   {
-    label: 'ItemInlineAction menu-item / tree-item / row 三 scope',
+    // BL-221(2026-12-03)起收起 = 寬 0 + 透明(styles/base.css `hover-reveal-collapsed` / `hover-reveal-expanded`,
+    // item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」);下面三條判準兩種寫法都認(只切透明度的另幾筆仍是 opacity-0 / opacity-100)。
+    // 「收起時真的不佔位」由 scripts/hover-reveal-no-reserve-invariant.mjs 在真建置量,這裡只驗 class 契約。
+    label: 'ItemSuffix hoverReveal 各 hoverGroup(menu-item / tree-item / row / cell / column-header)',
     file: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx',
-    anchor: 'opacity-0 group-hover/menu-item:opacity-100',
+    anchor: 'const SUFFIX_HOVER_REVEAL_BASE',
     scope: 'menu-item',
   },
   {
@@ -97,6 +100,15 @@ const REGISTRY = [
     anchor: 'hoverReveal={actionsReveal === "hover"}',
     scope: 'menu-item',
     consumes: [/hoverReveal=\{[^}]+\}/, /hoverGroup="menu-item"/],
+  },
+  {
+    // 2026-12-04(BL-221 規格核對必修 2):SidebarMenuAction `showOnHover` 不包 ItemSuffix(要保留跟列鈕的 peer 關係),
+    // 改消費 item-anatomy.tsx 的 hoverRevealSelfClassName —— 同一份兩態與出現條件;修前它自己寫一份只切透明度的條件。
+    label: 'Sidebar SidebarMenuAction showOnHover(消費 hoverRevealSelfClassName)',
+    file: 'packages/design-system/src/components/Sidebar/sidebar.tsx',
+    anchor: 'const SidebarMenuAction = React.forwardRef',
+    scope: 'menu-item',
+    consumes: [/showOnHover && hoverRevealSelfClassName\("menu-item"\)/],
   },
   {
     label: 'Carousel arrow wrapper',
@@ -269,8 +281,8 @@ const noHoverMediaHits = (source, options) => codeHits(source, NO_HOVER_MEDIA, {
 /** 2026-11-12 c78b35e1 加在 data-table.tsx `[data-col-menu]` 的那一行原文(2026-11-14 1859b728 收回)—— 對照組的主角 */
 const C78B35E1_TOUCH_REVEAL_LINE = "          '[@media(hover:none)]:w-auto [@media(hover:none)]:ml-2 [@media(hover:none)]:overflow-visible [@media(hover:none)]:opacity-100',"
 const DATA_TABLE_SOURCE = 'packages/design-system/src/components/DataTable/data-table.tsx'
-/** data-table.tsx 裡 ⌄ 外層那一行的開頭(真檔對照把上面那一行塞在它後面) */
-const COLUMN_MENU_ANCHOR = '<div data-col-menu className={cn('
+/** data-table.tsx 裡 ⌄ 外層那一行的開頭(真檔對照把上面那一行塞在它後面;2026-12-03 BL-221 起外層是 ItemSuffix) */
+const COLUMN_MENU_ANCHOR = '<ItemSuffix data-col-menu'
 
 /** 儀器對照組:假原始碼字串餵同一支 noHoverMediaHits —— 該抓的要指名到行號與命中的字,不該抓的要 0 個;再用真檔驗一次 */
 function noHoverSelfCheck(readSource = (rel) => readFileSync(join(ROOT, rel), 'utf8')) {
@@ -360,10 +372,10 @@ for (const entry of REGISTRY) {
   if (entry.consumes) {
     // 消費者:gating class 住在 ItemSuffix(item-anatomy.tsx),這裡只驗有傳 hoverReveal / hoverGroup,且檔內沒有自己的一份
     const missing = entry.consumes.filter((re) => !re.test(block)).map(String)
-    const ownCopy = new RegExp(`opacity-0 group-hover/${entry.scope}:opacity-100`).test(source)
+    const ownCopy = new RegExp(`opacity-0 group-hover/${entry.scope}:opacity-100|group-hover/${entry.scope}:hover-reveal-expanded`).test(source)
     const problems = []
     if (missing.length) problems.push(`<ItemSuffix> 缺 ${missing.join(' / ')} → 不會隨滑過 / 鍵盤焦點揭示`)
-    if (ownCopy) problems.push(`檔內又寫了一份 \`opacity-0 group-hover/${entry.scope}:opacity-100\` → 出現規則兩個住所(M17),改用 ItemSuffix hoverReveal`)
+    if (ownCopy) problems.push(`檔內又寫了一份 \`group-hover/${entry.scope}:…\` 出現條件 → 出現規則兩個住所(M17),改用 ItemSuffix hoverReveal`)
     if (problems.length) {
       console.error(`✗ ${entry.label} (${entry.file}):\n    - ${problems.join('\n    - ')}`)
       failures += 1
@@ -372,12 +384,14 @@ for (const entry of REGISTRY) {
     }
     continue
   }
-  const hasHidden = /opacity-0\b/.test(block)
-  const hasHoverReveal = entry.hoverReveal ? entry.hoverReveal.test(block) : (new RegExp(`group-hover/${entry.scope}:opacity-100`).test(block)
-    || /group-hover(?:\/[a-z-]+)?:opacity-100/.test(block))
+  // 收起 / 出現兩種寫法:只切透明度(opacity-0 → opacity-100)、或 BL-221 的兩態 utility(hover-reveal-collapsed → hover-reveal-expanded)
+  const hasHidden = /opacity-0\b|\bhover-reveal-collapsed\b/.test(block)
+  const hasHoverReveal = entry.hoverReveal ? entry.hoverReveal.test(block) : (new RegExp(`group-hover/${entry.scope}:(?:opacity-100|hover-reveal-expanded)`).test(block)
+    || /group-hover(?:\/[a-z-]+)?:(?:opacity-100|hover-reveal-expanded)/.test(block))
   // focus 類揭示:`:focus-visible` 系才算數;`group-focus-within` 只留給上面例外清單裡的 PeoplePicker ×(它的「不准用」由下方全 DS 那一條判,
   // 這裡只判「有沒有鍵盤路徑」)。2026-10-21 前這裡還收不帶 group 的 `focus-within:opacity-100`(Carousel 那一筆)= 放行自己檔頭說不准的寫法
-  const hasFocusReveal = /group-has-\[:focus-visible\](?:\/[a-z-]+)?:opacity-100|(?:^|[\s'"`])has-\[:focus-visible\]:opacity-100|focus-visible:opacity-100|group-focus-within(?:\/[a-z-]+)?:opacity-100/m.test(block)
+  // `:focus-visible:not([data-pointer-focus])` = DS 的鍵盤焦點定義(styles/base.css,lib/pointer-focus-guard),與裸 `:focus-visible` 同列
+  const hasFocusReveal = /group-has-\[:focus-visible(?::not\(\[data-pointer-focus\]\))?\](?:\/[a-z-]+)?:(?:opacity-100|hover-reveal-expanded)|(?:^|[\s'"`])has-\[:focus-visible\]:opacity-100|focus-visible:opacity-100|group-focus-within(?:\/[a-z-]+)?:opacity-100/m.test(block)
   const problems = []
   if (!hasHidden) problems.push('缺 `opacity-0` 初始隱藏 → 會無條件恆顯')
   if (!hasHoverReveal) problems.push('缺 `group-hover/…:opacity-100` 揭示條件')

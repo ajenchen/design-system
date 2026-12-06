@@ -70,11 +70,11 @@
 
 **合格標準**:
 - default + hover 兩態的 gap 都 == 宣告值(±1px) → PASS
-- hover 狀態 gap 被 bg overflow 吃掉 → FAIL(違反 `node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列幾何鐵律」)
+- hover 狀態 gap 被 bg overflow 吃掉 → FAIL(違反 `node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」)
 
 **FAIL 範例**:FileItem 2026-04-19 bug,Button hover-bg 24px 超出 16px box,`gap-2`(8px)實際剩 ~4px
 
-**對應規則**:`node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md` → `# 同 flex 列的互動 slot 幾何鐵律`(必讀)
+**對應規則**:`node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md` → `# 同 flex 列的互動 slot 幾何鐵律`(必讀)
 
 ---
 
@@ -98,7 +98,7 @@
 
 **FAIL 範例**:Carousel prev/next 箭頭覆蓋 carousel item content;Badge 疊 Button 距離離譜用硬寫 px
 
-**對應規則**:對應元件 spec;`node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「元件 Props 命名」「常用 icon canonical」(若箭頭用錯 icon);同檔「建立 UI 前必讀」 overlay-surface pattern
+**對應規則**:對應元件 spec;`node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「元件 Props 命名」;`node_modules/@qijenchen/design-system/ds-canonical/references/props-naming.md`「常用 icon canonical」(若箭頭用錯 icon);`rules/ui-development.md`「建立 UI 前必讀」 overlay-surface pattern
 
 ---
 
@@ -136,7 +136,7 @@
 
 **FAIL 範例**:5 個 MenuItem 有 4 個 gap=8px,1 個 gap=12px(consumer 手動加了 `gap-3`)
 
-**對應規則**:`item-anatomy.spec.md`;`node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「新增數值前必須先查既有 pattern」
+**對應規則**:`item-anatomy.spec.md`;`node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「新增數值前必先查既有 pattern(舉一反三)」
 
 ---
 
@@ -162,7 +162,7 @@
 
 ## 8. 同 row field 高度對齊
 
-**Canonical source**: `tokens/uiSize/uiSize.spec.md` field-height family(`--field-height-sm/md/lg` = 28/36/44px)
+**Canonical source**: `tokens/uiSize/uiSize.spec.md` 「Field Height」表(`--field-height-sm/md/lg` 隨 density 切換:md density 28/32/36px、lg density 32/36/40px;值以該表為準)
 
 **怎麼量**:
 1. 找同一 row 並排的 field 類元件(Input / Select / DatePicker / Button 等)
@@ -173,7 +173,7 @@
 - 全等 token 值(±1px) → PASS
 - 任一偏離 → FAIL
 
-**FAIL 範例**:Input(size=md, 36px)+ Button(size=md, 36px)+ Select(誤用 size=sm, 28px)→ Select 偏低 8px
+**FAIL 範例**:Input(size=md, 32px)+ Button(size=md, 32px)+ Select(誤用 size=sm, 28px)→ Select 偏低 4px(md density)
 
 **對應規則**:`uiSize.spec.md` field-height family;`node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」 → uiSize token
 
@@ -181,7 +181,7 @@
 
 ## 9. 跨 OS 一致 scrollbar
 
-**Canonical source**:`node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」 「overflow 使用三規則」;`components/ScrollArea/`
+**Canonical source**:`node_modules/@qijenchen/design-system/ds-canonical/references/build-ui-canonicals.md`「overflow 使用三規則(避免跨 OS 跑版)」(`rules/ui-development.md`「建立 UI 前必讀」指向);`components/ScrollArea/`
 
 **怎麼量**:
 1. 找 screenshot 內的 scrollable area
@@ -197,7 +197,7 @@
 
 **FAIL 範例**:DataTable 水平捲動用 native overflow-x-auto → Windows user 看到 15px scrollbar 吃 cell 寬度
 
-**對應規則**:`node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」 → overflow 使用三規則
+**對應規則**:`node_modules/@qijenchen/design-system/ds-canonical/references/build-ui-canonicals.md`「overflow 使用三規則(避免跨 OS 跑版)」
 
 ---
 
@@ -214,6 +214,7 @@
 - 單次滾輪 / 單次 button tick 的 ratio 在 1.1×–1.25× 區間 → PASS(對標 Figma ≈ 1.1×,Photoshop ≈ 1.2×)
 - 跳大步(如 1.5× / 2×)→ FAIL(user 會感覺「跳過想看的中間值」)
 - 跳太小(如 1.02×)→ FAIL(user 要滑很久才有感)
+- **元件 spec 有定 step 的以 spec 為準**(M23 DS canonical 優先):FileViewer 滾輪 = `components/FileViewer/file-viewer.spec.md`「Wheel step canonical 為 `0.03`」,單 tick ~3% 依 spec 不判 FAIL;±button 等 spec 沒另定的才套上列區間
 
 **FAIL 範例**:ImageViewer 單次滾輪從 100% 跳到 200% → ratio 2.0,違反世界級習慣
 

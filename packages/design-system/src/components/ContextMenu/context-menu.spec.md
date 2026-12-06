@@ -87,7 +87,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 
 同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起);多一條:
 
-- **在選單外面捲動(滾輪、手指拖)= 收起**。錨點是固定在視窗上的一個點,內容捲走之後選單會指著別的東西 —— DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處(`OVERLAY_HIDE_WHEN_DETACHED`,`../Popover/popover.spec.md:58`、`../Tooltip/tooltip.spec.md:94`),點錨點量不到「捲走」,改成收起。Fluent 的右鍵選單同一條(「only close on scroll for context」,<https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L375-L376>)。選單自己裡面捲動不算;`modal` 時背景本來就捲不動,不適用。【AI 推導 2026-12-01:非 modal 的右鍵選單只查到 Fluent 這一家的一手做法;Radix ContextMenu 預設 `modal = true`(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L51>),modal 選單開著時背景不能捲(`ScrollLockWrapper = disableOutsideScroll ? RemoveScroll : React.Fragment`,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L441>),不會遇到這一題】
+- **在選單外面捲動(滾輪、手指拖)= 收起**。錨點是固定在視窗上的一個點,內容捲走之後選單會指著別的東西 —— DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處(`OVERLAY_HIDE_WHEN_DETACHED`,`../Popover/popover.spec.md`「錨點不在畫面上」、`../Tooltip/tooltip.spec.md`「邊界狀態」「錨點失去版面」),點錨點量不到「捲走」,改成收起。Fluent 的右鍵選單同一條(「only close on scroll for context」,<https://github.com/microsoft/fluentui/blob/0cc3a83af4754cfdf76136371b6b89ff800e1a52/packages/react-components/react-menu/library/src/components/Menu/useMenu.tsx#L375-L376>)。選單自己裡面捲動不算;`modal` 時背景本來就捲不動,不適用。【AI 推導 2026-12-01:非 modal 的右鍵選單只查到 Fluent 這一家的一手做法;Radix ContextMenu 預設 `modal = true`(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L51>),modal 選單開著時背景不能捲(`ScrollLockWrapper = disableOutsideScroll ? RemoveScroll : React.Fragment`,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L441>),不會遇到這一題】
 - 長按打開後手指沒放開就移動到「開始拖曳」的距離(`lib/drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`)= 收起(長按變成拖曳);還沒到長按時間就移動到這個距離 = 不開。
 
 ---
@@ -105,7 +105,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 ## 邊界案例
 
 - **停用**:`<ContextMenuTrigger disabled>` 右鍵 / 長按 / 選單鍵都不開,瀏覽器自己的右鍵選單照常出現;觸發區帶 `data-context-menu-disabled`。
-- **暫時不能用的項目 = 停用並說明原因**(`disabled` + `disabledReason`),不藏起來:照 DropdownMenu「邊界案例」停用項的原因(`../DropdownMenu/dropdown-menu.spec.md:231`,user 2026-11-28「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」)。Apple 對右鍵選單的建議相反(「Hide unavailable menu items, don't dim them.」,<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>),與 DS 既有規則衝突時 DS 優先(meta-patterns M23)。載入中 / 沒有可用動作同 DropdownMenu「邊界案例」。
+- **暫時不能用的項目 = 停用並說明原因**(`disabled` + `disabledReason`),不藏起來:照 DropdownMenu「邊界案例」停用項的原因(`../DropdownMenu/dropdown-menu.spec.md`,user 2026-11-28「若是變成 disable 狀態按照我們ds的一致設計語言本來就建議要有說明吧？」)。Apple 對右鍵選單的建議相反(「Hide unavailable menu items, don't dim them.」,<https://developer.apple.com/design/human-interface-guidelines/context-menus.md>),與 DS 既有規則衝突時 DS 優先(meta-patterns M23)。載入中 / 沒有可用動作同 DropdownMenu「邊界案例」。
 - **觸發區的狀態**:開著時觸發區帶 `data-context-menu-state="open"`(關著 `closed`),要讓被右鍵的那一列在選單開著時顯示「目前這一列」由產品自己決定要不要上樣式。**觸發區不寫 `data-state` / `data-disabled`**:合到分頁鈕、切換鈕這類自帶狀態的元件上時,那個元件的選中 / 停用記號照舊(0.1.0-beta.158 規格核對前寫了這兩個,分頁的選中記號被蓋成 `closed`、底線消失);同一個思路見 `../../lib/toggle-under-tooltip.tsx`(Tooltip 的狀態改掛 `data-tooltip-state`)。
 - **長按之後放開手指**:那一下 click 不算點擊(不開檔、不切分頁);下一次按下才恢復。
 - **鍵盤打開的位置**:焦點元素很寬(整列可聚焦)時開在那一列的左下,不是滑鼠所在的地方。

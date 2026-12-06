@@ -44,14 +44,22 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-11-27:verify-browser-overlay-rows-control(自 verify-browser-overlay-rows;選項列前緣閘「主掃 + --selftest」同一步在 CI 40244e50 跑 1398 秒撞 25 分上限被取消)。
   // 2026-11-27:verify-browser-datepicker-range-underline(自 verify-browser-horizontal-overflow;原 job 在 PR #174 0d2de1b5 跑 25.3 分撞上限被取消)。
   // 2026-11-27:verify-browser-focus-inputs(自 verify-browser-interaction;原 job 在 PR #174 8a508469 跑 25.2 分撞上限被取消,瀏覽器閘那一步 1394 秒)。
-  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['container-closed-git', 'governance-control-plane', 'hooks-linux', 'verify', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-static'])
+  // 2026-12-03(BL-214 (C)):verify-browser-range-latest(新 job,範圍內最新依賴上跑原始碼 harness 閘;下方另驗)。
+  // 2026-12-04(BL-114):verify-browser-film(新 job,產品宣傳影片技能的真 Chromium 實拍 self_clocked.sh + 突變紅面 + 五支 numpy / Pillow / ffmpeg 自測;理由與估計牆鐘在 ci.yml 該 job 檔頭)。
+  // 2026-12-04(BL-230):verify-authority-candidate 從退役的 governance-anchor.yml(pull_request_target)搬進來;只在 pull_request 跑、
+  // 提示性(刻意不在下面的 fan-in needs 裡:base 的驗證程式不認得候選之後才登記的形狀,放進必過會自鎖),形狀由 audit-workflow-security 的 WF-BASE-VERIFIER 守。
+  // 2026-12-04(BL-168 第 0 項):verify-browser-datatable-baseline(新 job,DataTable 逐像素基準對照閘,六片 matrix;成本實測在 ci.yml 該 job 檔頭)。
+  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['container-closed-git', 'governance-control-plane', 'hooks-linux', 'verify', 'verify-authority-candidate', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-static'])
   assert.equal(workflow.jobs.verify.name, 'Verify(tsc + tests + compile + build)')
+  assert.equal(workflow.jobs['verify-authority-candidate'].if, "github.event_name == 'pull_request'")
+  assert.equal(workflow.jobs['verify-authority-candidate'].needs ?? null, null)
+  assert.ok(!workflow.jobs.verify.needs.includes('verify-authority-candidate'), 'verify-authority-candidate 是提示性,不得進必過 fan-in(會把修 base 驗證的 PR 自己鎖死)')
   assert.equal(workflow.jobs.verify.timeoutMinutes, 15)
   assert.equal(workflow.jobs.verify.if, 'always()')
   // 2026-09-21:hooks-linux 進 fan-in。先前它**既不在 needs、也不是 required check** ——
   // 發版同意 hook 的整套端對端測試(17 格)全紅也擋不住合併與發版,等於那道防線沒有機械面。
   // 原註解說「它留在 verify 之外,讓 hook 失敗讀起來就是 hook 失敗」—— 可讀性不該用「不把關」換。
-  assert.deepEqual([...workflow.jobs.verify.needs].sort(), ['container-closed-git', 'governance-control-plane', 'hooks-linux', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-static'])
+  assert.deepEqual([...workflow.jobs.verify.needs].sort(), ['container-closed-git', 'governance-control-plane', 'hooks-linux', 'verify-browser-a11y', 'verify-browser-agent', 'verify-browser-calendar-month', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-datatable', 'verify-browser-datatable-baseline', 'verify-browser-datatable-dpr2', 'verify-browser-datatable-handles', 'verify-browser-datatable-perception', 'verify-browser-datatable-pinned', 'verify-browser-datepicker-range-underline', 'verify-browser-doc-headings', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-field-edges', 'verify-browser-film', 'verify-browser-focus-inputs', 'verify-browser-footer-gutter', 'verify-browser-horizontal-overflow', 'verify-browser-interaction', 'verify-browser-layout', 'verify-browser-layout-edges', 'verify-browser-nested-dismiss', 'verify-browser-overlay', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-searchable-menu-focus', 'verify-browser-select-all', 'verify-browser-sidebar-keyboard', 'verify-browser-sweeps', 'verify-browser-tree-navigation', 'verify-fresh-consumer', 'verify-static'])
   // 解析器只留 runSha256 與 env(不留 run 原文):上游 result 必須經 env 進來,再由原始文字驗它們全部 = success 才過。
   const fanInEnv = JSON.stringify(workflow.jobs.verify.steps[0].env)
   // 2026-09-11:兩個 DataTable job 的上限 15 → 25。那天 `verify-browser-datatable` 跑到 15.4 分被砍掉
@@ -91,7 +99,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-11-28 兩格 → 三格(同一做法,不調高上限):protected main 66c5139c 第 1 格 21.8 分 = 上限 87%,同族 verify-browser-layout 在 PR #178 撞滿 25 分被取消。
   {
     const raw = loadYaml(source).jobs['verify-browser-layout-edges']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
+    // 2026-12-03(BL-046)三格 → 四格:最近四輪最慢的一格到上限 86%(數字記在 ci.yml 該 job)
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/4', '1/4', '2/4', '3/4'] } })
     const run = raw.steps.map((s) => s.run ?? '').join('\n')
     assert.match(run, /node scripts\/layout-body-edges-invariant\.mjs --shard="\$SHARD"/)
     assert.match(run, /node scripts\/layout-body-edges-invariant\.mjs --selftest --shard="\$SHARD"/)
@@ -123,6 +132,14 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.match(run, /^\s*node scripts\/calendar-month-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /calendar-month-invariant\.mjs|test:calendar-month/.test(line)).length, 2, 'ci.yml 只准 verify-browser-calendar-month 的那兩行跑月檢視閘(同一支閘一次 CI 只跑一次)')
+    // 2026-12-05(BL-261):行事曆工具列零件閘自 verify-browser-interaction 第 b 格搬來(那格 25.3 分撞上限被取消;實測記在 ci.yml 兩個 job 檔頭)。
+    // 對照:搬回去 / 兩邊都跑(一次 CI 跑兩次)/ 每一片都跑(三片各跑一次)/ 月檢視紅了它就不跑(裁決被吃掉),各自紅在這裡。
+    const toolbar = raw.steps.filter((s) => /^\s*npm run test:calendar-toolbar-parts\s*$/m.test(s.run ?? ''))
+    assert.equal(toolbar.length, 1, 'verify-browser-calendar-month 有剛好一步跑 test:calendar-toolbar-parts')
+    assert.equal(toolbar[0].if, "always() && matrix.shard == '0/3'", '工具列零件閘只在第 0/3 片跑,月檢視那一步紅了照跑')
+    assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /calendar-toolbar-parts/.test(line)).length, 1, 'ci.yml 只准 verify-browser-calendar-month 那一行跑工具列零件閘')
+    const pkgAlias = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:calendar-toolbar-parts']
+    assert.equal(pkgAlias, 'node scripts/calendar-toolbar-parts-invariant.mjs --selftest', 'test:calendar-toolbar-parts 只跑 --selftest(基準就是一趟完整判定,不另跑主判定)')
   }
   // 2026-11-27:verify-browser-overlay-rows-control(自 verify-browser-overlay-rows)沿用原 job 的 25(不是調高):選項列前緣閘「主掃 + --selftest」
   // 同一步在 CI 40244e50 跑 1398 秒撞上限被取消(實測與出處記在 ci.yml 原 job 檔頭)。主掃留原 job、對照組搬到新 job;
@@ -156,17 +173,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 守:每支閘只在它那一格跑(兩格都跑 = 一次 CI 跑兩次;放錯格 = 切法跟實測對不上)、Chromium 安裝是兩格共用的一步、
   // 感知迴圈的截止時刻跟著感知迴圈那一格而且感知迴圈排在那一步最後(截止之後不能再接別的閘)、兩格上傳的 artifact 名不同(同一輪重名,第二格的上傳會失敗)。
   {
-    const splitJob = (id) => {
+    const splitJob = (id, parts = ['a', 'b']) => {
       const raw = loadYaml(source).jobs[id]
-      assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: ['a', 'b'] } }, `${id} 是兩格 matrix(part a / b)`)
+      assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: parts } }, `${id} 是 ${parts.length} 格 matrix(part ${parts.join(' / ')})`)
       assert.ok(raw.steps.some((s) => !s.if && /^npx --no-install playwright install chromium$/.test((s.run ?? '').trim())), `${id}:Chromium 安裝是兩格共用的一步(不帶 if),每格只裝一次`)
-      const commands = { a: [], b: [] }
+      const commands = Object.fromEntries(parts.map((p) => [p, []]))
       for (const step of raw.steps) {
-        const part = /^matrix\.part == '([ab])'$/.exec(step.if ?? '')?.[1]
+        const part = /^matrix\.part == '([a-z])'$/.exec(step.if ?? '')?.[1]
+        if (part) assert.ok(parts.includes(part), `${id}:步驟指名第 ${part} 格,但 matrix 沒有這一格(那一步永遠不會跑)`)
         if (part && step.run) commands[part].push(...step.run.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#')))
       }
       const onlyIn = (pattern, part) => {
-        const where = ['a', 'b'].filter((p) => commands[p].some((line) => pattern.test(line)))
+        const where = parts.filter((p) => commands[p].some((line) => pattern.test(line)))
         assert.deepEqual(where, [part], `${id}:${pattern} 必須只在第 ${part} 格跑(實際:${where.join(', ') || '沒有任何一格'})`)
       }
       return { raw, commands, onlyIn }
@@ -193,12 +211,21 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['field-text-left-edge', 'combobox-single-path']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['field-open-border', 'reading-context']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldEdges.onlyIn(/^node scripts\/reading-context-invariant\.mjs --selftest$/, 'b')
+    // 2026-12-05:verify-browser-datatable 同一做法拆兩格(PR #187 ab585208 那一輪 25.5 分撞上限被取消;逐段時間戳與切法記在 ci.yml 該 job 檔頭)。
+    // 表格閘在第 a 格、快速捲動比值閘與它要的參考建置在第 b 格(參考建置只在 b 建,a 不付那 3 分多);證據 artifact 跟著比值閘走。
+    {
+      const dt = splitJob('verify-browser-datatable')
+      for (const pattern of [/^node scripts\/test-distribute-column-widths\.mjs$/, /^node scripts\/test-fast-scroll-gate-policy\.mjs$/, /^node scripts\/data-table-invariants\.mjs$/, /^npm run test:datatable-column-divider$/, /^node scripts\/data-table-scrollbar-visibility\.mjs --quick$/, /^node scripts\/data-table-scroll-cost\.mjs$/]) dt.onlyIn(pattern, 'a')
+      for (const pattern of [/^node scripts\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/data-table-fast-scroll\.mjs --mode=gesture --runs=2 /, /^node scripts\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /, /^node scripts\/data-table-row-cache-deps-invariant\.mjs$/]) dt.onlyIn(pattern, 'b')
+      assert.equal(dt.raw.steps.find((s) => /^Build the reference \(main\) Storybook/.test(s.name ?? ''))?.if, "matrix.part == 'b'", 'verify-browser-datatable:參考建置只在第 b 格(快速捲動比值閘那一格)')
+      assert.deepEqual(dt.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]), [["always() && matrix.part == 'b'", 'datatable-fast-scroll']], 'verify-browser-datatable:快速捲動證據只從第 b 格上傳')
+    }
     // 2026-12-01(BL-046 第二輪):pkg/b158 最近四輪仍 ≥ 80% 的三個 job 同一做法拆兩格(逐支 / 逐步實測與切法記在 ci.yml 各 job 檔頭)。
     // 對照:任一支放錯格(切法跟實測對不上)或兩格都跑(一次 CI 跑兩次),onlyIn 指名那一支紅。
     const interaction = splitJob('verify-browser-interaction')
     interaction.onlyIn(/^npm run test:agent-panel-invariants$/, 'a')
     interaction.onlyIn(/^node --test scripts\/test-agent-fab-drag-zones\.mjs$/, 'a')
-    for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'calendar-toolbar-parts', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'date-grid-header', 'calendar-side-column-align', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     const controlGroups = splitJob('verify-browser-control-groups')
     controlGroups.onlyIn(/^node scripts\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'a')
     controlGroups.onlyIn(/^node scripts\/form-validation-contract-invariant\.mjs --selftest$/, 'a')
@@ -206,8 +233,31 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const searchable = splitJob('verify-browser-searchable-fields')
     for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
+    // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格(實測與切法記在 ci.yml 各 job 檔頭)
+    // 2026-12-05:verify-browser-agent 第 b 格 15 分撞上限(資料工具列一支 13 分 19 秒,對照組佔 9 分 32 秒)→ 照實測改四格:
+    // 資料工具列的正常量測在 b、對照組兩半在 c / d(--selftest-half;本機 test:action-bar-toolbar 必須仍三段全跑)
+    const agent = splitJob('verify-browser-agent', ['a', 'b', 'c', 'd'])
+    agent.onlyIn(/^node scripts\/agent-url-registry-demo-invariant\.mjs --selftest$/, 'a')
+    agent.onlyIn(/^npm run test:agent-url-registry-demo$/, 'a')
+    for (const alias of ['action-bar-toolbar-scan', 'overlay-detached-anchor']) agent.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    agent.onlyIn(/^npm run test:action-bar-toolbar-selftest-1$/, 'c')
+    agent.onlyIn(/^npm run test:action-bar-toolbar-selftest-2$/, 'd')
+    assert.ok(Object.values(agent.commands).every((lines) => !lines.some((line) => /^npm run test:action-bar-toolbar$/.test(line))),
+      'verify-browser-agent:不得再跑整支 test:action-bar-toolbar(三段已分格,再跑一次 = 同一支 CI 跑兩次)')
+    const docHeadings = splitJob('verify-browser-doc-headings')
+    docHeadings.onlyIn(/^npm run test:doc-heading-inventory$/, 'a')
+    docHeadings.onlyIn(/^npm run test:radius-usage$/, 'b')
+    // verify-browser-footer-gutter(最近四輪 64–87%):package.json 的 test:overlay-footer-gutter 拆成 -scan / -breaks 兩段,兩格各跑一段
+    const footerGutter = splitJob('verify-browser-footer-gutter')
+    footerGutter.onlyIn(/^npm run test:overlay-footer-gutter-scan$/, 'a')
+    footerGutter.onlyIn(/^npm run test:overlay-footer-gutter-breaks$/, 'b')
+    const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
+    assert.equal(pkgScripts['test:overlay-footer-gutter'], 'npm run test:overlay-footer-gutter-scan && npm run test:overlay-footer-gutter-breaks',
+      '本機的 test:overlay-footer-gutter 必須仍是兩段都跑(CI 兩格各跑一段)')
+    assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2',
+      '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組兩半全跑(CI 三格各跑一段)')
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
-    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields']) {
+    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter']) {
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
       assert.deepEqual(shared, ['npm run --silent setup:dependencies', 'npm run build:lib', 'npm run build-storybook', 'npx --no-install playwright install chromium'], `${id}:兩格共用的步驟只有準備與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }
@@ -225,10 +275,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 跑 25.3 分撞上限被取消(DatePicker 區間線閘那一步最近六次 800–972 秒;實測記在 ci.yml 原 job 檔頭),整步搬到新 job。
   // 2026-11-16:verify-browser-datatable-pinned(自 verify-browser-datatable)沿用原 job 的 25(不是調高):A/A 與追蹤加進來之後不拆時估 19.7 分、
   // 最壞 24.2 分,超過計畫的 22 分拆 job 線(2026-11-15 兩份 job log 的時間戳重估,寫在 ci.yml 該 job 檔頭)。
-  const SLOW_BROWSER_JOBS = new Set(['verify-browser-searchable-fields', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-perception', 'verify-browser-datatable-dpr2', 'verify-browser-sweeps', 'verify-browser-select-all', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-datatable-handles', 'verify-browser-interaction', 'verify-browser-focus-inputs', 'verify-browser-overlay', 'verify-browser-control-groups', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-searchable-menu-focus', 'verify-browser-nested-dismiss', 'verify-browser-sidebar-keyboard', 'verify-browser-layout', 'verify-browser-horizontal-overflow', 'verify-browser-datepicker-range-underline', 'verify-browser-calendar-month', 'verify-browser-doc-headings', 'verify-browser-layout-edges', 'verify-browser-a11y'])
-  for (const upstream of ['verify-static', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-perception', 'verify-browser-datatable-dpr2', 'verify-browser-searchable-fields', 'verify-browser-tree-navigation', 'verify-browser-interaction', 'verify-browser-focus-inputs', 'verify-browser-overlay', 'verify-browser-agent', 'verify-browser-sweeps', 'verify-browser-doc-headings', 'verify-browser-layout-edges', 'verify-browser-select-all', 'verify-browser-field-edges', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-datatable-handles', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-footer-gutter', 'verify-browser-searchable-menu-focus', 'verify-browser-nested-dismiss', 'verify-browser-sidebar-keyboard', 'verify-browser-layout', 'verify-browser-horizontal-overflow', 'verify-browser-datepicker-range-underline', 'verify-browser-calendar-month', 'verify-browser-a11y', 'hooks-linux', 'governance-control-plane', 'container-closed-git']) {
+  // 2026-12-03:verify-browser-range-latest(BL-214 (C))新 job 直接進慢的那一檔 25:本機造樹 + 14 支約 6 分半、最長一支 356 秒,加 CI 安裝後 15 分餘裕不足(實測記在 ci.yml 該 job 檔頭)。
+  // 2026-12-04(BL-114):verify-browser-film(新 job)25:apt 裝 ffmpeg / numpy / Pillow + Chromium,不開瀏覽器的媒體自測 + 3 倍解析度實拍
+  // (fixed / control / limits ×2 / 突變)與逐格判定 + 版面體檢只讀的 1 倍實拍 + 剪輯引擎 golden(BL-216);各段估值與首次 CI 讀回後的實測
+  // 只寫在 ci.yml 該 job 檔頭(本註解不重述數字)。
+  // 2026-12-04:verify-browser-datatable-baseline(新 job)沿用 -pinned 的 25:本機全跑 29–36.5 分(負載高時)→ 六片 matrix,每片本機 4.9–6.1 分 + 準備約 4 分;CI 倍數未量,第一次讀回驗(實測寫在 ci.yml 該 job 檔頭)。
+  const SLOW_BROWSER_JOBS = new Set(['verify-browser-film', 'verify-browser-range-latest', 'verify-browser-searchable-fields', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline', 'verify-browser-datatable-perception', 'verify-browser-datatable-dpr2', 'verify-browser-sweeps', 'verify-browser-select-all', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-datatable-handles', 'verify-browser-interaction', 'verify-browser-focus-inputs', 'verify-browser-overlay', 'verify-browser-control-groups', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-searchable-menu-focus', 'verify-browser-nested-dismiss', 'verify-browser-sidebar-keyboard', 'verify-browser-layout', 'verify-browser-horizontal-overflow', 'verify-browser-datepicker-range-underline', 'verify-browser-calendar-month', 'verify-browser-doc-headings', 'verify-browser-layout-edges', 'verify-browser-a11y'])
+  for (const upstream of ['verify-static', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline', 'verify-browser-datatable-perception', 'verify-browser-datatable-dpr2', 'verify-browser-searchable-fields', 'verify-browser-tree-navigation', 'verify-browser-interaction', 'verify-browser-focus-inputs', 'verify-browser-overlay', 'verify-browser-agent', 'verify-browser-sweeps', 'verify-browser-doc-headings', 'verify-browser-layout-edges', 'verify-browser-select-all', 'verify-browser-field-edges', 'verify-browser-overlay-rows', 'verify-browser-overlay-rows-control', 'verify-browser-datatable-handles', 'verify-browser-control-groups', 'verify-browser-cursor', 'verify-browser-escape-focus-control', 'verify-browser-field-dialog-steps', 'verify-browser-footer-gutter', 'verify-browser-searchable-menu-focus', 'verify-browser-nested-dismiss', 'verify-browser-range-latest', 'verify-browser-sidebar-keyboard', 'verify-browser-layout', 'verify-browser-horizontal-overflow', 'verify-browser-datepicker-range-underline', 'verify-browser-calendar-month', 'verify-browser-film', 'verify-browser-a11y', 'hooks-linux', 'governance-control-plane', 'container-closed-git', 'verify-fresh-consumer']) {
     assert.match(fanInEnv, new RegExp(`needs\\.${upstream}\\.result`))
-    assert.equal(workflow.jobs[upstream].timeoutMinutes, SLOW_BROWSER_JOBS.has(upstream) ? 25 : 15)
+    // 2026-12-03:verify-fresh-consumer(BL-220)是新 job、不是拆出來的 —— 真連 registry 裝全新專案 + setup:all + 一個依賴檢查對照組,
+    // 給 25(全 workflow 上限,見下方 <= 25 斷言);它的實測時間記在 ci.yml 該 job 檔頭。
+    const expectedTimeout = SLOW_BROWSER_JOBS.has(upstream) || upstream === 'verify-fresh-consumer' ? 25 : 15
+    assert.equal(workflow.jobs[upstream].timeoutMinutes, expectedTimeout)
     assert.equal(workflow.jobs[upstream].if, null)
     assert.equal(workflow.jobs[upstream].needs, null)
   }
@@ -302,10 +360,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   assert.match(referenceBuild, /if cmp -s package-lock\.json tmp\/ref-src\/package-lock\.json; then\n\s+echo[^\n]*\n\s+ln -s "\$PWD\/node_modules" tmp\/ref-src\/node_modules\n\s+else\n(?:\s+#[^\n]*\n)*\s+echo[^\n]*\n\s+node "\$GITHUB_WORKSPACE\/scripts\/setup-authority-governance\.mjs" --dependencies-only --root=tmp\/ref-src --vulnerability-policy=report-render-only-reference\n\s+fi/, '參考建置:lock 相同共用 node_modules,不同才用候選的治理程式對參考樹安裝(弱點只報告、完整性照擋),不得呼叫參考樹自己的 setup:dependencies')
   assert.doesNotMatch(referenceBuild, /cd tmp\/ref-src && npm run --silent setup:dependencies/, '參考樹不得再跑自己那份 bootstrap(main 上的舊形狀會把候選鎖死)')
   // 2026-11-16:參考建置有兩份(verify-browser-datatable 與拆出來的 verify-browser-datatable-pinned)。上面兩條只看第一份 ——
-  // 第二份必須逐字相同,否則改了一份、另一份照舊(M10 同族全改)。
+  // 第二份必須逐字相同,否則改了一份、另一份照舊(M10 同族全改)。2026-12-04 第三份:verify-browser-datatable-baseline(逐像素基準 = 合併基底)。
   const referenceBuilds = source.split('git worktree add tmp/ref-src').slice(1).map((rest) => rest.slice(0, rest.indexOf('git worktree remove --force tmp/ref-src')))
-  assert.equal(referenceBuilds.length, 2, '參考建置應出現在 verify-browser-datatable 與 verify-browser-datatable-pinned 兩個 job')
-  assert.ok(referenceBuilds.every((b) => b === referenceBuilds[0]), '兩份參考建置必須逐字相同')
+  assert.equal(referenceBuilds.length, 3, '參考建置應出現在 verify-browser-datatable、verify-browser-datatable-pinned、verify-browser-datatable-baseline 三個 job')
+  assert.ok(referenceBuilds.every((b) => b === referenceBuilds[0]), '三份參考建置必須逐字相同')
   assert.match(referenceBuild, /\[ -L tmp\/ref-src\/node_modules \] && rm tmp\/ref-src\/node_modules\n\s*$/, '移除 worktree 前必須先解開 symlink')
   assert.equal(workflow.jobs.verify.steps.length, 1)
   // 瀏覽器閘的兩個 job 都要自己 build storybook 與裝 chromium(彼此平行,不共用 artifact):
@@ -346,8 +404,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 29 → 30 / 28 → 29(2026-11-27):verify-browser-overlay-rows-control 拆自 verify-browser-overlay-rows(準備步驟逐字相同)。
   // 30 → 31 / 29 → 30(2026-11-27):verify-browser-focus-inputs 拆自 verify-browser-interaction(準備步驟逐字相同)。
   // 31 → 32 / 30 → 31(2026-11-27):verify-browser-datepicker-range-underline 拆自 verify-browser-horizontal-overflow(準備步驟逐字相同)。
-  assert.equal((source.match(/npm run build-storybook/g) ?? []).length, 32)
-  assert.equal((source.match(/playwright install chromium/g) ?? []).length, 31)
+  // 32 不變 / 31 → 32(2026-12-03,BL-214 (C)):verify-browser-range-latest(新 job;原始碼 harness,不建 storybook,只裝 chromium)。
+  // 32 不變 / 32 → 33(2026-12-04,BL-114):verify-browser-film(新 job;不建 build:lib / storybook —— 影片技能的實拍頁是自帶的靜態頁,不讀 DS 建置);0.1.0-beta.160 合回點 2 與上一行的 verify-browser-range-latest 疊加,兩包各自寫 31 → 32。
+  // 32 → 34 / 33 → 34(2026-12-04,BL-168 第 0 項):verify-browser-datatable-baseline —— 自己的 storybook 與參考建置(main)各一份(準備步驟與 -pinned 逐字相同),chromium 一次。
+  assert.equal((source.match(/npm run build-storybook/g) ?? []).length, 34)
+  assert.equal((source.match(/playwright install chromium/g) ?? []).length, 34)
   // 2026-09-25:**必需瀏覽器的 lane**。裝了 Chromium 跑閘的 job 裡起不了瀏覽器 = 這個 job 壞了;
   // 共用政策(scripts/lib/launch-browser.mjs exitOnBrowserLaunchFailure)只有在 GOVERNANCE_BROWSER_REQUIRED=1 時
   // 才 exit 非 0,未宣告就印 SKIPPED-ENV、exit 0 —— 整批閘靜默通過(M37:沒量到被讀成沒發生)。
@@ -386,7 +447,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 28 → 29(2026-11-27):verify-browser-overlay-rows-control(自 verify-browser-overlay-rows)。
   // 29 → 30(2026-11-27):verify-browser-focus-inputs(自 verify-browser-interaction)。
   // 30 → 31(2026-11-27):verify-browser-datepicker-range-underline(自 verify-browser-horizontal-overflow)。
-  assert.equal(browserJobs.length, 31,'宣告必需瀏覽器的 job 數必須等於裝 Chromium 的 job 數')
+  // 31 → 32(2026-12-03):verify-browser-range-latest(新 job,BL-214 (C))。
+  // 32 → 33(2026-12-04,BL-114):verify-browser-film(新 job,產品宣傳影片技能實拍;0.1.0-beta.160 合回點 2 與 verify-browser-range-latest 疊加)。
+  // 33 → 34(2026-12-04):verify-browser-datatable-baseline(新 job,BL-168 第 0 項)。
+  assert.equal(browserJobs.length, 34,'宣告必需瀏覽器的 job 數必須等於裝 Chromium 的 job 數')
   assert.match(jobBlock('verify-static'), /\n\s+npm run test:launch-browser\n/, '「起不了瀏覽器」政策的兩面對照必須在沒有瀏覽器的 verify-static 跑')
   // 2026-10-14(待辦總帳 G10):拆出來的 job 準備步驟(簽出 / Node / 安裝 / build:lib / build-storybook)必須與原 job 逐字相同 ——
   // 量到的時間才能互相比較,拆完也不會有一半在不同的環境跑。比的是 steps 從開頭到 build-storybook 那一步(含)的原始文字。
@@ -416,6 +480,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     ['verify-browser-doc-headings', 'verify-browser-sweeps'],
     ['verify-browser-layout-edges', 'verify-browser-doc-headings'],
     ['verify-browser-a11y', 'verify-browser-sweeps'],
+    ['verify-browser-datatable-baseline', 'verify-browser-datatable-pinned'],
   ]) {
     assert.equal(setupSteps(child), setupSteps(parent), `${child} 的準備步驟必須與拆出它的 ${parent} 逐字相同`)
     assert.equal(workflow.jobs[child].timeoutMinutes, workflow.jobs[parent].timeoutMinutes, `${child} 的上限沿用 ${parent}(拆 job 不是調高上限的路)`)
@@ -440,6 +505,15 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.doesNotMatch(commands, /npm run build:lib|npm run build-storybook/, `${child} 的閘全走原始碼 harness,不得建 build:lib / storybook(建了沒人讀 = 每格白花約 1 分)`)
     assert.equal(installSteps(child), installSteps(parent), `${child} 的準備步驟(到安裝為止)必須與拆出它的 ${parent} 逐字相同`)
     assert.equal(workflow.jobs[child].timeoutMinutes, workflow.jobs[parent].timeoutMinutes, `${child} 的上限沿用 ${parent}(拆 job 不是調高上限的路)`)
+  }
+  // 2026-12-03(BL-214 (C)):範圍內最新依賴的 job 也是原始碼 harness(不建任何東西),準備步驟到安裝為止與 verify-browser-overlay 逐字相同;
+  // 它是新 job(不是拆出來的),上限照一般瀏覽器 job 的 15(上方 upstream 迴圈驗)。閘清單只住 scripts/ds-range-latest-root.mjs,這裡只驗呼叫形狀:
+  // 一定帶 --run(只造樹不跑閘 = 綠燈零證據)。
+  {
+    const commands = jobBlock('verify-browser-range-latest').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+    assert.doesNotMatch(commands, /npm run build:lib|npm run build-storybook/, 'verify-browser-range-latest 的閘全走原始碼 harness,不得建 build:lib / storybook')
+    assert.equal(installSteps('verify-browser-range-latest'), installSteps('verify-browser-overlay'), 'verify-browser-range-latest 的準備步驟(到安裝為止)必須與 verify-browser-overlay 逐字相同')
+    assert.match(commands, /^\s*node scripts\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑整條 lane(--run)')
   }
   // 2026-11-26(閘普查 A#1–#3 / B-C5–C7):帶 --shard 的閘把「只做一次的事」(基準 = 一趟完整判定、靜態覆蓋、整支只在第 0 片跑)交給
   // k = 0 那一格。所以每個 shard matrix 必須剛好是 0/n … (n−1)/n:少了 0/n,那些事整個 CI 都沒人做,而每格照樣綠(M37「沒失敗 ↔ 過了」)。

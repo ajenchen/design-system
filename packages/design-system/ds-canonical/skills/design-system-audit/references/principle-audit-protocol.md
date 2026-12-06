@@ -2,7 +2,7 @@
 
 **此檔是 D6「設計原則自檢」的唯一執行 SSOT**。所有 audit skill(design-system-audit / component-quality-gate / prototype / product-ui-audit)的 D6 phase 都 chain 本檔,不重複寫邏輯。
 
-對齊 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md` 的 canonical audit taxonomy 與 Audit-vs-execute 分權。
+對齊共同 bootstrap「# 稽核 canonical」的 audit taxonomy 與 Audit-vs-execute 分權(skill 層落地 = `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 2 — Triage + authority classification」)。
 
 ---
 
@@ -12,20 +12,20 @@
 
 **原因**:D6 散在各 skill 裡描述為「提議討論 triage」,無統一掃描方法 → 每次 audit 的 sub-agent 沒有強制 scan 動作 → 矛盾無人發現。
 
-**解**:本檔定義 D6 的 4 子維 + auto-vs-STOP 判斷公式 + scan 方法。一處 SSOT,所有 skill chain。
+**解**:本檔定義 D6 的 5 子維(D6a–D6e,見下表)+ auto-vs-STOP 判斷公式 + scan 方法。一處 SSOT,所有 skill chain。
 
 ---
 
 ## D6 5 子維(含 scan mode 分類)
 
-**關鍵**:5 子維依「單 item 檢」vs「跨 item 比對」vs「predicate 自測」分三類。跨 item 比對的**必走 Phase 0 全掃再判**(對齊 canonical design-system-audit「一致性類稽核必先全掃再判」),否則無法檢出矛盾 / 不一致。
+**關鍵**:5 子維依「單 item 檢」vs「跨 item 比對」vs「predicate 自測」分三類。跨 item 比對的**必走 Phase 0 全掃再判**(對齊共同 bootstrap「# 稽核 canonical」「Consistency 類稽核必 Phase 0 全掃再判」),否則無法檢出矛盾 / 不一致。
 
 | # | 子維 | Scan mode | 掃什麼 | 怎麼掃 |
 |---|------|-----------|-------|-------|
 | **D6a** | **合理性** | **per-item**(單 spec 可判)| 每條 canonical 是否世界級對照支持?有明文 rationale? | 讀 spec 找「為什麼」prose + 對照 Polaris / Material / Atlassian / Ant / Apple HIG;孤立 rule 無對照 = flag |
 | **D6b** | **一致性** | **cross-inventory**(必全掃)| 同概念跨 spec / 跨元件表達 / 術語是否一致? | 必先全掃建 inventory(見下 Phase 0)→ 比對 |
 | **D6c** | **無矛盾** | **cross-inventory**(必全掃)| spec↔spec / canonical rules↔spec / canonical 聲明衝突 | 必先全掃 canonical concept index(見下 Phase 0)→ 比對 |
-| **D6d** | **完整性** | **per-item + reference**(per spec 但要比 scope default canonical)| 原則有無覆蓋 applicable state / scope / edge case? | 單 spec 檢 + 對照 `rules/spec-rules.md` Rule B scope defaults|
+| **D6d** | **完整性** | **per-item + reference**(per spec 但要比 scope default canonical)| 原則有無覆蓋 applicable state / scope / edge case? | 單 spec 檢 + 對照 `references/spec-rules.md`「邊界案例覆蓋(Scope 預設 — 減少重複)」|
 | **D6e** | **Predicate 自測**(**new 2026-04-22**) | **predicate-internal**(對含 decision tree + example 表的 spec)| Membership drift / cap 違反 / example × world-class / empty category | 對齊 `rules/meta-patterns.md` M9;4 題 coherence check(見下 D6e scan) |
 
 ## Phase 0 — 全掃再判(cross-inventory 子維硬規則)
@@ -244,7 +244,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 # D6 Principle Audit — {Scope} — {YYYY-MM-DD}
 
 ## 執行 scope
-- 子維:D6a / D6b / D6c / D6d
+- 子維:D6a / D6b / D6c / D6d / D6e
 - 元件 scope:{all / changed / component:X}
 
 ## AUTO-fixable findings(直接修)
@@ -278,7 +278,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 ## Self-improvement capture(每次 audit 結束寫)
 - 新發現的 FP pattern:{描述},回填到 audit-prompts.md
 - 新確立的 meta-pattern:{描述},回填到 `packages/design-system/ds-canonical/rules/meta-patterns.md`
-- 修完的矛盾:{list},回填到 memory `project_audit_progress`
+- 修完的矛盾:{list},回填到 `governance/planning/` audit doc(`design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;原 memory `project_audit_progress` 已刪)
 ```
 
 ---
@@ -299,9 +299,9 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 ### Meta-lesson(AI 自我提醒)
 
 - **寫新 protocol / skill / rule 時,必反向自檢:**
-  - `packages/design-system/ds-canonical/` 既有 Meta-Principle(M1-M6)/ Scope 預設 / 分權 canonical 有哪條適用?
+  - `packages/design-system/ds-canonical/` 既有 Meta-Principle(全部 active M-rules)/ Scope 預設 / 分權 canonical 有哪條適用?
   - 若新 protocol 是 consistency-class audit → **必走 Phase 0 全掃再判**(canonical design-system-audit「一致性類稽核必先全掃再判」)
-  - 若新 protocol 是 audit skill → **必加 Self-improvement capture** Phase F step
+  - 若新 protocol 是 audit skill → **必加 Self-improvement capture** step(格式見 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」)
   - **歷史**:2026-04-21 第一版 principle-audit-protocol.md 寫完未套「Phase 0 全掃」到 D6b/D6c,被 user 抓到「這也是跟一致性有關」才補。Meta-pattern:**新規則寫完,先跟既有原則 cross-check 再送出**。
 
 ### 回填格式
@@ -352,7 +352,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
 
 | Skill | Phase | Scope |
 |-------|-------|-------|
-| `/design-system-audit` --deep | Phase 3.5d | D6 全 4 子維,全 DS scope(真 scan 而非 triage) |
+| `/design-system-audit` --deep | Phase 3.5d | D6 全 5 子維,全 DS scope(真 scan 而非 triage) |
 | `/design-system-audit` --changed | Phase 3.5d | D6b(一致性)+ D6c(無矛盾)scope to changed files |
 | `/component-quality-gate` | Phase 4.5(6 維內) | D6 scoped to 該元件 + 跨 spec pointer 涵及的 kin |
 | `/prototype` | Phase 3.5d | D6 scoped to exploration code 是否牴觸 DS 原則 |
@@ -372,7 +372,7 @@ skill 不再重複 scan 方法 / 判斷表。
 
 ## 本 protocol 自己也是活文件
 
-每次 audit 結束,main agent 自動回填 4 類學習(對齊 canonical Audit skill Phase F 節):
+每次 audit 結束,main agent 自動回填 4 類學習(對齊 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」):
 
 1. 新 FP → 加到上方「常見 FP 記憶」
 2. 新 meta-pattern → 提議加到 `packages/design-system/ds-canonical/rules/meta-patterns.md`

@@ -8,7 +8,7 @@ sizes:
   md:
     when: "default general UI"
   lg:
-    when: "touch / prominent CTA / stakeholder-facing surface"
+    when: "prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)"
 traits:
   - hasSizes
   - hasInteractiveStates
@@ -129,7 +129,7 @@ Checkbox 和 Radio 是**表單內的選擇控件**，視覺語言完全一致，
 
 不在本段:DataTable 欄位顯示面板不是選單 —— 它是浮層裡可拖曳排序的清單,顯示 / 隱藏是列上的副動作(眼睛圖示鈕,`../DataTable/data-table-column-visibility-panel.tsx` 檔頭「固定零件」),零件清單照 `../DataTable/data-table.spec.md`「欄位顯示面板的固定零件」。不要把 `<Switch>` / `<Checkbox>` 放進 `DropdownMenuItem`(`../DropdownMenu/dropdown-menu.spec.md`「禁止事項」;產品 repo 由寫入檢查擋)。
 
-**來源**:(a) user 2026-11-27 原話(逐字,DS 對話;問題由協調者擬:「下拉選單裡『切了就立刻生效』的開關項目(例:Chat 房間選單的 Full width、Tasks 列表 ⋮ 的 Hide done and cancelled),要用哪種外觀?」,建議選項「用開關外觀」):「基本上可以照你建議，確保整個ds在相關的地方沒有衝突且任何情境都能合理解釋且不違背世界級的設計，就照你建議做」。(a) 的寫法(參數名、列尾)、(b)(c)(d)、「看第 2 角度」與上面的檢驗是 **AI 推導**(由本節三個角度、switch.spec「何時不用」與 item-anatomy 規則 B 推出,回應 user 附的條件「任何情境都能合理解釋」);2026-11-27 前 DS 的判定原文是「DropdownMenu 裡的開關一律用 DropdownMenuCheckboxItem」(`../../patterns/element-anatomy/item-anatomy.spec.md:541`,eb985952 版;AI 推導、非 user 定,已由本段取代)。
+**來源**:(a) user 2026-11-27 原話(逐字,DS 對話;問題由協調者擬:「下拉選單裡『切了就立刻生效』的開關項目(例:Chat 房間選單的 Full width、Tasks 列表 ⋮ 的 Hide done and cancelled),要用哪種外觀?」,建議選項「用開關外觀」):「基本上可以照你建議，確保整個ds在相關的地方沒有衝突且任何情境都能合理解釋且不違背世界級的設計，就照你建議做」。(a) 的寫法(參數名、列尾)、(b)(c)(d)、「看第 2 角度」與上面的檢驗是 **AI 推導**(由本節三個角度、switch.spec「何時不用」與 item-anatomy 規則 B 推出,回應 user 附的條件「任何情境都能合理解釋」);2026-11-27 前 DS 的判定原文是「DropdownMenu 裡的開關一律用 DropdownMenuCheckboxItem」(`../../patterns/element-anatomy/item-anatomy.spec.md`「互動 control 在 suffix(Switch / Checkbox / Select)」段的程式範例註解,eb985952 版;AI 推導、非 user 定,已由本段取代)。
 
 **世界級對照**:Fluent UI 的 `MenuItemSwitch` 就是 (a):「A variant of `MenuItemCheckbox` that displays selection using a switch design. This is commonly used for menus that don't really have strong selection function but needs to support an exceptional selected option.」(https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-menu/stories/src/Menu/MenuSwitchItem.stories.tsx#L30-L32 ),行為與勾選項同一套(`role: 'menuitemcheckbox'`、`persistOnClick: true`,https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-menu/library/src/components/MenuItemCheckbox/useMenuItemCheckbox.tsx#L44-L47 )。Apple HIG「Toggled items」是另一派:屬性正在生效用勾號,單一屬性也是 ——「Consider using a checkmark to show that an attribute is currently in effect. It's easy for people to scan for checkmarks in a list of attributes to find the ones that are selected.」;單一切換也可以改字 ——「For example, instead of listing two menu items like Show Map and Hide Map, you could include one menu item whose label changes from Show Map to Hide Map, depending on whether the map is visible.」(https://developer.apple.com/design/human-interface-guidelines/menus#Toggled-items );Apple 沒有開關外觀。Jira 的「Hide done work items」:選項存在、位置與作用照 Atlassian 文件 ——「In the relevant Space, go to All work → View settings and ensure Hide done work items is enabled.」「causing work items in a done status to be hidden from List view while still appearing in Detail view.」(https://jira.atlassian.com/browse/JRACLOUD-97958 ,2026-03-30 建立的問題單,標題「Inconsistent results between Detail and List views in "Search for work items" when "Hide done work items" is enabled」);它在選單裡畫成開關,是 user 2026-11-27 實際看到的(原話逐字:「Jira 的選單就有在選項放 switch 也是在 hide done work items 那個選項裡」)—— Atlassian 那份文字只叫它 option、沒寫控件型別。所以 (a) 世界級有分歧:開關外觀有 Fluent `MenuItemSwitch`(元件文件,https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-menu/stories/src/Menu/MenuSwitchItem.stories.tsx#L30-L32 )與 Jira「Hide done work items」(產品實例,外觀依 user 觀察)兩家一手支持;Apple 用勾號或改字(同上 https://developer.apple.com/design/human-interface-guidelines/menus#Toggled-items );(a) 採開關是 user 定的取捨。(b) 這種「即時生效的多選」世界級兩派都有、同一家也換過:MUI X 表格欄位面板 v6 用開關(`rootProps.slots.baseSwitch`,https://github.com/mui/mui-x/blob/v6.19.0/packages/grid/x-data-grid/src/components/panel/GridColumnsPanel.tsx#L234 ),現行改成勾選框(`rootProps.slots.baseCheckbox`,https://github.com/mui/mui-x/blob/acf1c383cc9547ba210598cbc7db1672c01ac667/packages/x-data-grid/src/components/columnsManagement/GridColumnsManagement.tsx#L304 );AG Grid 欄位工具面板用勾選框(`AgCheckboxSelector`,https://github.com/ag-grid/ag-grid/blob/9a24add90b3f6327bc67ffb49a99479d007ea71a/packages/ag-grid-enterprise/src/columnToolPanel/toolPanelColumnComp.ts#L92 )。本 DS 採勾選那一派,理由是上面第 2 角度與 switch.spec「多選用 Checkbox」(AI 推導)。
 
@@ -242,7 +242,7 @@ Checkbox / Radio 在 form 內承載的常常是:
 
 ### 類別色
 
-`color`(0.1.0-beta.158,BL-127)。**只給「勾選框同時是顏色圖例」用**:行事曆的來源清單 —— 勾 = 顯示這個來源的事件,勾選框的顏色 = 那個來源的事件顏色(`../Calendar/calendar-parts.spec.md`「來源」;常駐側欄的 `CalendarEventSourceItem` 內部傳 `color`,浮層清單的選單列經 MenuItem / CommandItem 的 `checkboxColor` 傳進同一顆勾選框)。一般表單的勾選不染色(類別色是分類用的裝飾色,不是狀態色 —— `../../tokens/categorical-color.ts` 檔頭「categorical 與 semantic 分離」)。user 2026-12-01(逐字,BL-127):「這題應該是選甲，但還是要確保元件可以設計得ssot且符合我們一致的設計語言且不違背世界級的設計」(甲 = 勾選框染成來源色)。它是「從一組裡挑幾個、點了立刻生效」,與上方「選單裡」(b) 同一題 → 勾選外觀。
+`color`(0.1.0-beta.158,BL-127)。**只給「勾選框同時是顏色圖例」用**:行事曆的來源清單 —— 勾 = 顯示這個來源的事件,勾選框的顏色 = 那個來源的事件顏色(`../Calendar/calendar-parts.spec.md`「來源」;常駐側欄的 `CalendarEventSourceItem` 內部傳 `color`,浮層清單的選單列經 MenuItem / CommandItem 的 `checkboxColor` 傳進同一顆勾選框,收進工具列「⋯」的子選單經 DropdownMenuCheckboxItem 的同一個欄位)。一般表單的勾選不染色(類別色是分類用的裝飾色,不是狀態色 —— `../../tokens/categorical-color.ts` 檔頭「categorical 與 semantic 分離」)。user 2026-12-01(逐字,BL-127):「這題應該是選甲，但還是要確保元件可以設計得ssot且符合我們一致的設計語言且不違背世界級的設計」(甲 = 勾選框染成來源色)。它是「從一組裡挑幾個、點了立刻生效」,與上方「選單裡」(b) 同一題 → 勾選外觀。
 
 | 狀態 | 邊框 | 底色 | 指示器 |
 |------|------|------|--------|
@@ -292,7 +292,7 @@ Checkbox / Radio **無 Loading 狀態**——選擇控件是同步 toggle,值隨
 
 - **Uncontrolled**:只傳 `defaultChecked`,DOM 自管 — 適合表單 native submit
 - **Controlled**:傳 `checked` + `onCheckedChange`,React state 主導 — 適合需即時聯動其他欄位
-- **Read-only**:用 `readOnly` prop(不是省略 `onCheckedChange`)。standalone:`readOnly` 設 `aria-readonly` / `data-readonly` / `tabIndex=-1` + cva `pointer-events-none` + onClick preventDefault guard(2026-07-05 D4 補:`<label htmlFor>` 的 synthetic click 非 pointer event,`pointer-events-none` 攔不到,需 guard 才真鎖),鎖互動但保留 checked 視覺;**Field 內(無 inline label)改渲染 readonly 灰框 + ✓/—**(見上方 mode 段)。注意:只傳 `checked` 而不傳 `onCheckedChange` 僅讓 Radix 把值鎖在 prop(不會更新),控件仍可 focus / click、不會進 disabled state — 那不是 readonly
+- **Read-only**:用 `readOnly` prop(不是省略 `onCheckedChange`)。standalone:`readOnly` 設 `aria-readonly` / `data-readonly` / `tabIndex=-1` + cva `pointer-events-none` + onClick preventDefault guard(2026-07-05 D4 補:`<label htmlFor>` 的 synthetic click 非 pointer event,`pointer-events-none` 攔不到,需 guard 才真鎖),鎖互動但保留 checked 視覺;**Field 內(無 inline label)改渲染 readonly 灰框 + 勾 / 叉**(見下方「`mode` prop」段)。注意:只傳 `checked` 而不傳 `onCheckedChange` 僅讓 Radix 把值鎖在 prop(不會更新),控件仍可 focus / click、不會進 disabled state — 那不是 readonly
 
 ### `mode` prop(Field mode,正交於 size)
 
@@ -331,7 +331,7 @@ SelectionItem py 公式保證:
 
 ### 世界級對照
 
-- **本 DS 依據**:row 間距由 item 自身 py 擁有,group 無 gap(理由見上方 1–3:命中區即整列、py 隨 field-height 縮放、外加 gap 會 double-padding)
+- **本 DS 依據**:row 間距由 item 自身 py 擁有,group 無 gap(理由見上方「為什麼 zero gap valid」1–3)
 - **流派:row 高度定義 gap,不加外部 gap** — 本 DS 採此
 
 ### CheckboxGroupContext(隔離 fieldCtx)
@@ -400,7 +400,7 @@ Horizontal 需 `gap-4` 因 row 的 py 不擴散到左右。
 
 **ARIA / Pattern**:繼承 Radix `checkbox` primitive a11y 預設(role / aria-* / 鍵盤導覽)。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/checkbox#accessibility)。
 
-**Focus**:單一 toggle 控件,無 focus trap / restoration(那是 Dialog / Sheet 等浮層容器的行為);聚焦中被切 disabled 時由瀏覽器原生 drop focus(native disabled button 行為),不另行管理。焦點指示分兩路,對應兩個真 tab stop:**edit 控件**(Radix `<button role="checkbox">`;`checkbox.tsx` 不寫任何焦點 class)吃 `styles/base.css` 的全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px);**Field 內的 readonly 灰框**(`checkbox.tsx:340-358` 的 `<div role="checkbox" tabIndex={0}>`,消費 `fieldWrapperStyles({ mode: 'readonly' })`)走 Field 家族統一的「欄位邊框轉主色 1px」——靜止的 1px 透明邊框**鍵盤**聚焦時轉成主色、**滑鼠點不變**(2026-11-11,`../Field/field-controls.spec.md`「Focus 行為」readonly 段),同一行的 `focus-visible:outline-none` 把全域外描邊壓掉,長相與可編輯欄位一致(長相 user 2026-09-10 拍板,見 `../Field/field-wrapper.tsx` 檔頭 JSDoc)。standalone 的 readOnly 走 `tabIndex={-1}`(`checkbox.tsx:378`),不是 tab stop。SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」。
+**Focus**:單一 toggle 控件,無 focus trap / restoration(那是 Dialog / Sheet 等浮層容器的行為);聚焦中被切 disabled 時由瀏覽器原生 drop focus(native disabled button 行為),不另行管理。焦點指示分兩路,對應兩個真 tab stop:**edit 控件**(Radix `<button role="checkbox">`;`checkbox.tsx` 不寫任何焦點 class)吃 `styles/base.css` 的全域 `:focus-visible` 外描邊(`outline: 2px solid var(--ring)`,往外 2px);**Field 內的 readonly 灰框**(`checkbox.tsx` `effectiveReadOnly && insideField && effectiveLabel == null` 分支的 `<div role="checkbox" tabIndex={0}>`,消費 `fieldWrapperStyles({ mode: 'readonly' })`)走 Field 家族統一的「欄位邊框轉主色 1px」——靜止的 1px 透明邊框**鍵盤**聚焦時轉成主色、**滑鼠點不變**(2026-11-11,`../Field/field-controls.spec.md`「Focus 行為」readonly 段),同一行的 `focus-visible:outline-none` 把全域外描邊壓掉,長相與可編輯欄位一致(長相 user 2026-09-10 拍板,見 `../Field/field-wrapper.tsx` 檔頭 JSDoc)。standalone 的 readOnly 走 `tabIndex={-1}`(`checkbox.tsx` `CheckboxPrimitive.Root` 的 `tabIndex`),不是 tab stop。SSOT `ds-canonical/references/focus-canonical.md`「框怎麼畫」。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

@@ -505,7 +505,7 @@
           "type": "gap",
           "selector": "[data-field-orientation=\"vertical\"]",
           "expected": 4,
-          "rationale": "field.spec.md:84 逐字「Field 內部 gap(vertical)| gap-1(4px)」。覆核實測 n=4,md 與 lg 皆 4px(非 density 函數);注入 8px 紅。與同 scenario 既有的 FieldGroup gap=16 是互補兩層(欄位內 vs 欄位間)。"
+          "rationale": "field.spec.md「樣式規範」表逐字「Field 內部 gap（vertical） | `gap-1`（4px）」。覆核實測 n=4,md 與 lg 皆 4px(非 density 函數);注入 8px 紅。與同 scenario 既有的 FieldGroup gap=16 是互補兩層(欄位內 vs 欄位間)。"
         }
       ]
     },
@@ -538,7 +538,7 @@
           "name": "Input 四模式同高 — read↔edit 零跳",
           "type": "equalHeight",
           "selector": "[data-field-mode]:not([data-field-orientation])",
-          "rationale": "field-controls.spec.md:66 逐字「view 與 edit 同一顆控件、只差 chrome → read↔edit 零跳」。覆核實測 n=4,md 全 32 / lg 全 36;重放 2026-05-13 已被推翻的 view 收合 → [32,23,32,32] 紅。"
+          "rationale": "field-controls.spec.md「InlineEdit 多行 / padding / 零位移契約(Model A)」段逐字「read↔edit 零跳 = view 與 edit 同一顆控件、只差 chrome」。覆核實測 n=4,md 全 32 / lg 全 36;重放 2026-05-13 已被推翻的 view 收合 → [32,23,32,32] 紅。"
         }
       ]
     },
@@ -587,7 +587,7 @@
       "file": "select-modes.png"
     },
     {
-      "id": "design-system-internal-selectmenu-展示--single-select",
+      "id": "design-system-components-selectmenu-展示--single-select",
       "file": "selectmenu-single-select.png"
     },
     {
@@ -605,6 +605,27 @@
     {
       "id": "design-system-components-slider-設計規格--overview",
       "file": "slider-default.png"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--project-views",
+      "file": "sortablelist-project-views.png",
+      "rationale": "0.1.0-beta.160 新元件(BL-078)。可點的列:把手 + 類型圖示 + 名稱,目前的檢視標選中底色;清單外框 List-as-region(上下 8、列左右 loose,前緣對齊標題),底部「新增檢視」固定在 PopoverFooter(sortable-list.spec.md「結構」「組成面板」)。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--project-views",
+      "file": "sortablelist-project-views--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版:選中列底色與把手 / 圖示的 fg 在深色面板上的對照。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--board-columns",
+      "file": "sortablelist-board-columns.png",
+      "rationale": "不能點、沒有後綴的列;鎖定列的把手位換 16px 鎖頭、名稱停用色,字起點與可拖的列同一條線(sortable-list.spec.md「結構」)。"
+    },
+    {
+      "id": "design-system-components-sortablelist-展示--with-end-content",
+      "file": "sortablelist-with-end-content.png",
+      "rationale": "帶後綴(眼睛)的列,同 DataTable 欄位顯示面板的列;後綴與名稱的最小距離 = 列的右內距。"
     },
     {
       "id": "design-system-components-steps-展示--default",
@@ -769,7 +790,7 @@
           "type": "gap",
           "selector": "[data-field-orientation=\"vertical\"]",
           "expected": 4,
-          "rationale": "同淺色版 field.spec.md:84「Field 內部 gap(vertical)| gap-1(4px)」。"
+          "rationale": "同淺色版 field.spec.md「樣式規範」表「Field 內部 gap（vertical） | `gap-1`（4px）」。"
         }
       ]
     },

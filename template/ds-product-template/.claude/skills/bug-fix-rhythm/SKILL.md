@@ -107,8 +107,8 @@ Read / Grep / Glob 多檔需求 → **single message multi-tool-call**:
 
 - **Surgical**(AGENTS.md「Scope classifier — Surgical visual bug」):pixel / token / class adjustment, no new SSOT / API / cross-component → AUTO ship 此 fix
 - **P2E engineering substantive**:治理／架構 SSOT、refactor、test、migration、adapter 或
-  不改 public 行為的 cross-component invariant → **AUTO**，依 evidence + independent
-  review + hard gates 自主完成。
+  不改 public 行為的 cross-component invariant → **AUTO**，依 evidence + hard gates 自主完成(independent review 只在
+  task／deliverable 明確要求時才加,shared governance「Independent second opinion」)。
 - **P2H product/UI/UX substantive**:新 public prop semantics、產品 workflow／interaction、
   視覺／文案 canonical meaning 或其他 user-visible tradeoff，且既有 SSOT 無唯一答案
   → **STOP propose**，只接受 exact target-bound user decision。
@@ -200,10 +200,6 @@ use the active browser/Storybook screenshot workflow and preserve visual evidenc
 
 ## 歷史 absorbed failures(M32 split 來源)
 
-2026-05-12 4 prior failures absorbed by M32 → split 後本 skill 承接 (c)(d)(h1)(h2):
-1. cell-align audit「Δ=0 ALL PASS」但 user 抓 SKU/Qty 視覺垂直置中於 88px 高 row(audit 沒驗 Field collapse)
-2. divider 2px audit「ALL PASS」但 pinned panel 邊仍 2px(audit 沒驗 pixel overlap)
-3. breadcrumb tooltip audit「ALL PASS」但 user 連抓 hover 不 fire(audit 沒驗 Portal DOM bounding rect)
-4. row-alignment audit「Δ=0 ALL PASS」(attr 對齊,Field collapse 沒抓)
+2026-05-12 4 prior failures absorbed by M32 → split 後本 skill 承接 (c)(d)(h1)(h2);4 筆原文 → `design-system-audit/references/historical-bugs.md`「M32 — Audit script 必 pixel-quantified verify」。
 
 具體 M32 主句(pixel-quantified)rule 仍在 meta-patterns.md,本 skill 是其 workflow side。

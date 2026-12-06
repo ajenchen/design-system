@@ -1,9 +1,11 @@
 #!/bin/bash
-# Tests for stop_passive_logging.sh — Stop hook orchestrator(4 internal rules:harvest_corrections / capture_metrics / governance_drift / infra_best_practice_score;tsc_sanity 2026-10-07 退役)
+# Tests for stop_passive_logging.sh — Stop hook orchestrator(3 internal rules:harvest_corrections / capture_metrics / infra_best_practice_score;
+#   tsc_sanity 2026-10-07 退役、governance_drift 2026-12-05 退役)
 #
 # 1–11:orchestrator smoke(all rules passive:silent log to Git-owned governance runtime state,no stderr / no exit non-zero)。
-# 12–16(2026-11-21 WP-06):功能狀態(R2 / R5)不看遙測開關、遙測段落(R3 / R4)照舊要 opt-in、READ_ONLY 唯讀,
-#   以及 R4 的 spec 上限改讀 lib/_size_budget.sh 的表(數字在測試執行時從表上取,不抄)。
+# 12–14(2026-11-21 WP-06):功能狀態(R2 / R5)不看遙測開關、遙測段落(R3)照舊要 opt-in、READ_ONLY 唯讀。
+#   原 15–16(R4 的 spec 上限讀共用表)隨 R4 於 2026-12-05 退役移除:同一張表的同一支函式
+#   governance_size_spec_overruns 仍由 test_stop_self_audit.sh 110–112 守;R4 不再寫東西由 test_stop_governance_drift_check.sh 守。
 # 17–18(WP-06 審查必修 3):R5 去重 —— 同樣的低分維度連續兩回合只注入一次;回到門檻以上再掉下來會重新提醒。
 #
 # 2026-05-23 ship per Phase D4 sub-threshold cleanup(15+1 hook tests batch)。
@@ -113,7 +115,7 @@ if [ "$EXIT" = "0" ] && [ -f "$METRIC" ] \
   && [ "$(tail -1 "$METRIC" | jq -r '.instruction_lines')" = "601" ] \
   && [ "$(tail -1 "$METRIC" | jq -r '.skills_total')" = "1" ] \
   && [ ! -f "$TMP_PROJECT/.git/governance-runtime/governance-drift.jsonl" ]; then
-  echo "  PASS  8. Codex metrics and drift matcher ignore poisoned .claude paths"; PASS=$((PASS+1))
+  echo "  PASS  8. Codex metrics ignore poisoned .claude paths(and the retired R4 writes no drift log)"; PASS=$((PASS+1))
 else
   echo "  FAIL  8. provider-neutral metric paths (exit=$EXIT metric=$(tail -1 "$METRIC" 2>/dev/null))"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 8. provider-neutral metric paths"
@@ -213,7 +215,7 @@ passive_fixture() {
   printf '%s\n' '{"type":"user","message":{"role":"user","content":"這樣不對,應該先跑測試"}}' > "$TRANSCRIPT_FIXTURE"
 }
 
-# 12. R2 糾正收集 + R5 評分 = 功能狀態:沒開遙測、有 adapter → 照寫;R3 / R4 是遙測 → 不寫。
+# 12. R2 糾正收集 + R5 評分 = 功能狀態:沒開遙測、有 adapter → 照寫;R3 是遙測 → 不寫(R4 已退役,也不會留 .stop-drift-last-head)。
 passive_fixture
 GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
   GOVERNANCE_TELEMETRY_OPT_IN=0 \
@@ -250,42 +252,7 @@ else
 fi
 rm -rf "$TMP_PROJECT"
 
-# 15–16:R4 的 spec 上限只讀共用表。數字在這裡從表上取(governance_size_budget),表一改這兩格跟著走。
-# 用 button.spec.md:舊清單寫 cap 800,表上是一般 spec 那一檔。R4 是遙測(要 opt-in),且只在治理檔有改時才量。
-source "$SCRIPT_DIR/../lib/_size_budget.sh"
-SPEC_REL="packages/design-system/src/components/Button/button.spec.md"
-SPEC_CAP="$(governance_size_budget "$SPEC_REL" | cut -f2)"
-run_drift_case() {
-  # $1 = 改後的行數
-  passive_fixture
-  mkdir -p "$TMP_PROJECT/$(dirname "$SPEC_REL")"
-  printf '# spec\n' > "$TMP_PROJECT/$SPEC_REL"
-  (cd "$TMP_PROJECT" && git add "$SPEC_REL" && GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t git commit -q -m spec)
-  yes 'spec line' | head -n "$1" > "$TMP_PROJECT/$SPEC_REL"
-  GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_TELEMETRY_OPT_IN=1 \
-    run_hook '{"session_id":"wp06-drift"}'
-  DRIFT_TEXT="$(jq -r '.warnings' "$RUNTIME_ROOT/governance-drift.jsonl" 2>/dev/null || true)"
-  rm -rf "$TMP_PROJECT"
-}
-if [ -n "$SPEC_CAP" ]; then
-  run_drift_case "$((SPEC_CAP + 1))"
-  if [ "$EXIT" = "0" ] && printf '%s' "$DRIFT_TEXT" | grep -qF "$SPEC_REL $((SPEC_CAP + 1)) lines(over ${SPEC_CAP} cap"; then
-    echo "  PASS  15. spec at table cap + 1 → drift warning(cap ${SPEC_CAP} from the shared table)"; PASS=$((PASS+1))
-  else
-    echo "  FAIL  15. over-cap spec not reported (cap=${SPEC_CAP} drift=${DRIFT_TEXT})"
-    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 15. over cap"
-  fi
-  run_drift_case "$SPEC_CAP"
-  if [ "$EXIT" = "0" ] && ! printf '%s' "$DRIFT_TEXT" | grep -qF "$SPEC_REL"; then
-    echo "  PASS  16. spec exactly at table cap → no drift warning"; PASS=$((PASS+1))
-  else
-    echo "  FAIL  16. at-cap spec reported (cap=${SPEC_CAP} drift=${DRIFT_TEXT})"
-    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 16. at cap"
-  fi
-else
-  echo "  FAIL  15–16. shared size table has no budget for $SPEC_REL(instrument)"
-  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 15–16. size table unavailable"
-fi
+# 15–16:2026-12-05 隨 R4 退役移除(見檔頭);編號保留空缺,17 起不改號。
 
 # 17–18(WP-06 審查必修 3):R5 去重。R5 改成功能狀態後,長期低分的維度(例:D8a Hook count)每次 Stop 都寫一筆,
 # 下一則訊息就被注入一次、永遠停不下來。現在只在提醒內容跟上一筆不同時才寫(回到門檻以上也記一筆空的,之後再掉下來會重新提醒)。

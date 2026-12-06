@@ -25,7 +25,7 @@ TTS、字幕和混音都讀這一份。要改一句話，只改這裡，然後�
 | ElevenLabs | 最自然，情緒最好 | 可以 | ElevenLabs 金鑰 |
 
 - **目前的決定：用免費的 edge-tts**（repo 擁有者 2026-11-30：「旁白先用免費的就好」，並說明影片都只在內部觀看）。交付時不必特別註明。要換成付費服務，由他另外決定。各產品 repo 的觀眾和旁白若另有決定，寫在 `docs/film/product-facts.md`，以它為準。
-- 金鑰只能透過環境的 credential 設定提供（`request_credential`），絕不請他把金鑰貼在對話裡。他在這個 session 拒絕過，就不要再要。
+- 金鑰怎麼拿：見 `environment.md` 表格「需要金鑰」那一列（規則只寫在那裡）。
 
 **錄音**：
 ```
@@ -59,21 +59,38 @@ bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt
 
 ## 配樂
 
-目前的狀態，要老實說：`score.py` 寫死了範例故事的結構。
-- 調性：痛點段 D 小調，轉折之後 D 大調。
-- 會讀的 cue：`buryStart`、`sink`、`buryEnd`、`reveal`、`collageClose`、`logo`、`word`／`wordEnd`、`brk`／`unbrk`。
-- mark 對應音效的名單：`roomOpen`、`openTask`、`dueSet`……
-- `audio.py` 是樂器、濾波器和殘響的程式庫，加上第一支片的配樂；`audio_cut2.py` 提供音效和和弦。
+配樂和音效由**故事檔的 `sound`** 決定（`video/src/story/<片名>.story.ts`；欄位見 `src/core/story.ts`）。`node scripts/cues.cjs out/cues.json` 匯出 cue 時，把它寫成 `out/sound.json`，`score.py` 預設讀 cue 清單旁邊的這一份（也可以 `--sound <檔>` 指定）。
+
+- `sound.sfx`：mark 或 cue 名稱 → 音效。音效有 `audio_cut2.py` 的 `notif`、`rush`、`click`、`key`、`send`、`ask`、`answered`、`created`、`glow`、`suck`、`bannerIn`……，加上 `score.py` 的 `whoosh`、`sendPerson`、`dueSet`、`impact`。沒列的 mark 不出聲。
+- `sound.music.key`：整首配樂移到哪個調（`'D'` 照原譜）。
+- `sound.music.sections`：依序列出每一段，每段從剪輯裡的一個 cue 開始（`'start'` 是 0 秒）：
+
+| 段 | 欄位 | 聽起來 |
+|---|---|---|
+| `tension` | `from` `to` `heavyFrom` | 小調的倒數脈動，越來越緊；`heavyFrom` 之後拍子加重、時鐘變十六分音符 |
+| `pile` | `from` `to` | 越疊越滿的噪音（事情堆起來） |
+| `sink` | `from` `to` | 低音往下沉，接近無聲 |
+| `turn` | `at` | 靜默之後亮起來的大調 |
+| `groove` | `from` `to` | 解脫段的輕快節奏；發現（`brk`…`unbrk`）留一口氣，章節字卡（`word`…`wordEnd`）安靜 |
+| `cards` | `at` | 每張章節字卡一個重音：`at` 之前暗、之後亮 |
+| `swell` | `from` `to` | 回顧段堆高到片尾 |
+| `end` | `at` | 片尾的和弦，響到片子結束 |
+
+- 剪輯裡找不到某段的 cue，那一段會跳過並印出名稱，其他段照常產生。
+- 鏡頭切在 120 BPM 拍點上的快剪，改用 `audio_cut2.py`，拍點表寫在 `sound.music.beats`（以拍數計；沒寫的沿用預設）。
+- `audio.py` 是樂器、濾波器和殘響的程式庫。
 
 換新故事時：
-1. 如果新的剪輯還是用同樣的鏡頭種類，`score.py` 直接可以用，只要改 mark 對應音效的名單（`keep` 和下面的 `if k in (...)`）。
-2. 如果結構不同，就照目標介面改寫：故事檔裡的 `sound.music.sections` 標出每一段的情緒（緊張、轉亮、輕快、收尾），`sound.sfx` 標出每個 mark 配什麼音效。把 score.py 改成依這兩者來編排，樂器沿用 `audio.py`。改完之後，用舊故事的 cue 產生 wav，跟改之前**逐位元比對**，確認相同。
+1. 在故事檔寫 `sound`：每一段的情緒、從哪個 cue 開始，每個 mark 配什麼音效。段的種類不夠用時，在 `score.py` 加一種段（樂器沿用 `audio.py`），並用範例故事證明原本的配樂逐取樣不變。
+2. **2026-12-04 之前做好、故事還寫在 `Film.tsx` 裡的片**（引擎和故事分開之前），重算配樂時沒有 `sound.json`，`score.py` 會停下來說明。把 `src/story/example.story.ts` 的 `sound` 照抄成 JSON，`sfx` 改成那支片實際的 mark 名稱，用 `--sound <檔>` 給它；段落和調性照範例的，就是改之前內建的那一套。
+3. 驗證（2026-12-04，把配樂改成讀故事的那一次）：範例故事重算 cue 清單和 `sound.json`，`score.py` 和 `audio_cut2.py` 產生的 WAV 跟改之前逐位元組相同；對照組：`key` 改成 `'E'`，WAV 就不同。
 
 **配樂的結構要跟著故事走**：痛點段緊繃、轉折時先靜一下再亮起來、解脫段輕快、回顧段堆高、Logo 收尾。程式生成的配樂不需要授權。如果負責人想要真正授權的曲子，那是預算和授權的決定，要問他。
 
 ## 混音
 
 ```
+node -e "const fs=require('fs');fs.writeFileSync('out/cues_novo.json',JSON.stringify(JSON.parse(fs.readFileSync('out/cues.json','utf8')).filter(c=>c.k!=='vo'),null,1))"   # 從 cues.json 濾掉 vo cue
 python3 scripts/score.py out/cues_novo.json <秒數> out/bed.wav       # 配樂讀的是不含 vo cue 的 cue 清單
 python3 scripts/mix_vo.py out/cues.json out/bed.wav vo out/mix.wav
 ```

@@ -108,6 +108,9 @@ esac
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
 [ "$EVENT" = "PostToolUse" ] && exit 0
 
+# 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面的範圍只看 .tsx
+# @replay-path-suffixes: .tsx
+case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 # Scope:fork 產品 code(apps/**/*.tsx)+ 任何 stories.tsx;DS 內部 / node_modules 不管
 case "$FILE_PATH" in
   *node_modules/*|*packages/design-system/*) exit 0 ;;

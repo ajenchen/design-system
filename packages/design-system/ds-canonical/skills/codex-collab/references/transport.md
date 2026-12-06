@@ -19,7 +19,7 @@ Latency, convenience, or an existing login never relaxes the contract. A same-pr
 
 ## Artifact record
 
-Persist only repository-approved evidence and never credentials:
+Persist only repository-approved evidence and never credentials. The machine receipt schema is owned by `buildGenuineCrossProviderReviewReceipt` / `validateGenuineCrossProviderReviewReceipt` in `packages/governance/src/provider-review-binding.mjs` (author and reviewer provider, model release and observed response model, selection and certification digests); the record below is only the transport-level subset and does not replace that receipt. A waived run is recorded as a waiver (deep audit: `waivedReviewSelection` in `scripts/schemas/deep-audit-evidence-contract.schema.json`) and is never reported as a completed review.
 
 ```json
 {

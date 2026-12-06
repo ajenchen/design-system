@@ -127,7 +127,7 @@ const argv = process.argv.slice(2)
 
 // --check = read-only validation(CI + codex Phase B read-only env);只在 generation 模式寫 log。
 // 2026-05-30 codex Phase B P1:write 原本無條件在 argv parse 前 → read-only env 跑 `--check` 先炸 EPERM,
-// break 文件化的 codex self-confirm path(deep-audit-cross-codex/references/phase-b-codex-brief.md)。
+// break 當時 phase-b-codex-brief.md 文件化的 codex self-confirm path(a5807036 加入、69604635 該段已移除;`--check` 仍是 read-only 驗證入口)。
 if (!argv.includes('--check')) {
   prepareRuntimeEvidenceFile({ repoRoot: ROOT, relativePath: 'deep-audit/dispatch.json' })
   // 2026-06-06 idempotent write:內容(排除 generated)無變則沿用既有時戳,避免每次跑 churn git tree

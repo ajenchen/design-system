@@ -1,3 +1,4 @@
+> **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 # 素材需求、布景與擷取
 
 ## 1. 素材需求表
@@ -39,7 +40,26 @@
 
 不可以做的事：
 - 改變產品的外觀或行為，讓畫面看起來比真的好。布景只能拿掉雜訊，不能偽造介面。
-- 讓已知的設計系統 bug 入鏡。要換一個狀態、換一個取景來避開；沒辦法避開時，交付時說一聲。
+- 讓已知的設計系統 bug 入鏡。照規格在副本修好（下一節）；不能照規格修的，換一個狀態、換一個取景來避開；都不行時，交付時說一聲。
+
+### 產品的錯：找出來，在副本修好
+
+**負責人要的是每個畫面看起來都合理、正常，看不出任何 bug 或破版。** 他的原話（2026-12-03）：「會主動發現產品本身可能有一些 bug 或是跑版或是爆版／然後主動自動在副本裡面修正並確保每個畫面看起來都合理且正常／且可以完全表達影片想傳達的畫面看不出有任何 bug 或是破版或是奇怪的地方」。
+
+**什麼時候找**：產品研究時（story.md 第 0 節「畫面上看得到的錯」），以及每個 take 拍完之後（`filmcheck.py layout`，見第 5 節，加上逐張看定格）。要找的：功能錯、跑版、爆版（文字溢出或被截、元件重疊、被容器或取景裁切、空白或破圖、主控台錯誤）。
+
+**怎麼處理**（判準跟上面「本來就要做，只是還沒接上」同一條：照規格做是還原設計，不是讓畫面比真的好）：
+
+| 情況 | 怎麼判斷 | 怎麼做 |
+|---|---|---|
+| 違反產品自己或設計系統的規格 | 規格（`*.spec.md`、元件文件、產品文件）寫了應該是什麼樣子，畫面不是 | 在副本照規格修到畫面正常 |
+| 刻意的設計 | 有決定紀錄，或規格就是這樣寫（例：長標題用刪節號） | 不改；在 `notes/` 寫一句它是刻意的 |
+| 規格沒寫的外觀或行為 | 找不到規格 | 不改（上面「不可以做的事」第 1 條）；換一個狀態或取景避開，都不行時交付時說一聲 |
+
+每一處修正：
+- 列進提案的「拍之前要先補的地方」和交付（副本的修改由 the installed immutable governance checker 收進 `notes/repo.patch`，每一處附一句說明）。
+- 回報那個 app 的負責人（看 `.github/CODEOWNERS`）。設計系統的錯，回報給設計系統，由它的 `/consumer-feedback-triage` 分流。
+- 負責人說已經回報過的，不要再回報（SKILL.md「不越權」）。
 
 ## 3. 擷取 API（`scripts/capture.cjs`）
 
@@ -91,7 +111,7 @@ module.exports = {
 | `requestAnimationFrame`（canvas、Lottie、用 JS 推的動畫） | 每個輸出格剛好跑一次，時間戳就是那一格的時間 | Playwright 的 page.clock 以 16 ms 為一格，每 24 格會多跳一格 |
 | 文字游標 | 關掉瀏覽器自己的閃爍（CSS `caret-animation: manual`），改用 Web Animation 照 Chromium 的節奏重播：亮 500 ms、暗 500 ms；聚焦、打字、選取改變時，從「亮」重新開始。打字時一直是亮的 | Chromium `layout_theme.h` 的 `caret_blink_interval_` 是 500 ms；`frame_selection.cc` 每次選取改變都先 `StopCaretBlinkTimer()` 再重新開始。`caret-animation` 要 Chrome 140 以上（[MDN](https://developer.mozilla.org/docs/Web/CSS/caret-animation)、[Chrome 140](https://developer.chrome.com/release-notes/140)）；Chromium 太舊時，capture 直接報錯停下，不會默默錄出亂閃的游標 |
 | 平滑捲動：`scroll-behavior: smooth`、`scrollTo`／`scrollBy`／`scrollIntoView` 帶 `behavior: 'smooth'`、對 smooth 容器設 `scrollTop` | 先瞬間捲到終點量出位置，放回原處，再照 Chromium 程式捲動的曲線在虛擬時間上重播 | `cc/animation/scroll_offset_animation_curve.cc`：長度是 √(捲動距離 px) / 60 秒，最長 1.5 秒（`cc/base/features.cc`），曲線 cubic-bezier(0.4, 0, 0, 1) |
-| 播放中的 `<video>`、`<audio>` | playbackRate 設成 0（產品看到的仍然是「播放中」），每格 seek 到虛擬時間，等 seek 完成才截圖 | 媒體照真實時間播 |
+| 播放中的 `<video>`、`<audio>` | playbackRate 設成 0（產品看到的仍然是「播放中」），從開始播的位置起，每格 seek 到虛擬時間，等 seek 完成才截圖。開始播的位置 = 最後一次停著時的位置；播完再 `play()` 從頭（HTML 規格：播完時 `play()` 先 seek 回最早的位置） | 媒體照真實時間播。seek 要伺服器回應 range 請求：不回應的（例如 `python3 -m http.server`）影片的可 seek 範圍只有 `[0, 0]`，每次 seek 都落回 0，影片停在第一格，capture 不會報（2026-12-04，`scripts/tests/self_clocked/serve.py`） |
 
 等待中的轉圈出不出現，照產品原本的行為，不要為了影片去改它；要顧的只是它的速度和連續性（負責人 2026-12-01：「還在等的轉圈我覺得完全沒問題沒毛病，那就是一個自然現象」）。
 
@@ -141,6 +161,23 @@ python3 scripts/filmcheck.py events cap/out/<take>
 | 面板、對話框瞬間出現 | 這是正常的產品行為 | 剪輯時用 `jump` 加上原地淡入淡出 |
 
 注意：如果一份清單每一列都長得很像，hover 高亮從一列移到下一列時，可能也會被判讀成「捲動」。要用 `區域` 和原始影格確認。
+
+### 版面體檢
+
+```
+python3 scripts/filmcheck.py layout cap/out            # 全部的 take；也可以給單一個 take 資料夾
+```
+
+`capture.cjs` 在每個 `c.mark()` 和每段結尾，用 DOM 唯讀檢查一次畫面（只讀樣式和位置，不改畫面，所以影格跟沒檢查時一樣；設計系統 repo 的 CI 每個 PR 用 `scripts/tests/self_clocked.sh` 證明：同一個 take 體檢開、關各拍一次，每張影格逐位元組相同），寫進 take 的 `meta.json`（`layout`）。`layout` 子命令把它列出來，每一列寫出元素、文字、在哪幾個 mark 看到：
+
+| 等級 | 種類 |
+|---|---|
+| ERROR | 文字跑出自己的框、被自己的框截掉（沒有刪節號）、被會裁切的容器截掉一部分；同一層的兩段文字疊在一起；破圖（載完卻沒有像素）；整個畫面空白；頁面沒攔截的錯誤 |
+| note | 刪節號或多行截斷（多半是刻意的）、還在載入的圖、主控台錯誤 |
+
+判準沿用設計系統自己的量具：超出會裁切的容器 0.5px 就算，被藏起來的溢出跟露出來的一樣是壞的（`perform the equivalent check described in the common product instruction (overflow-indicator-containment.mjs is DS-author-only)`）；破圖 = 載完、naturalWidth 為 0、不是 SVG（`scripts/lib/launch-browser.mjs`）。捲動區裡捲不到的內容、整段在裁切框外的（輪播的下一張）、浮層蓋在頁面上，都不算。
+
+跟 `events`、`cadence` 一樣：**能從源頭修的，照上一節在副本修好、重拍**；刻意的設計留著，在 `notes/` 寫一句為什麼。exit 2 表示有 take 或某個時刻沒檢查到（體檢加進來之前拍的，或當下跑不了）：重拍或逐張看那幾格，不能當成沒有問題。看不到的：iframe 和 closed shadow root 裡的字、CSS 背景圖、畫在 canvas 上的字，靠 qc.md 的逐張看定格。
 
 ## 6. 量座標
 

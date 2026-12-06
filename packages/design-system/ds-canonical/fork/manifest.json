@@ -104,20 +104,20 @@
   },
   "providerLifecycle": {
     "schemaVersion": 4,
-    "releaseVersion": "0.1.0-beta.159",
+    "releaseVersion": "0.1.0-beta.160",
     "immutableHead": {
       "providerInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
-      "releaseVersion": "0.1.0-beta.158",
-      "snapshotSha256": "c707162c5720054a7fc0a26ad2fa30ceecaa54b4a404856a7d65dc20db8fd482"
+      "releaseVersion": "0.1.0-beta.159",
+      "snapshotSha256": "1491cdd1f877198d19cc761c7658cd36cd4884dc51deb151df64152d2983653f"
     },
-    "ledgerSha256": "1674efebf358f441caf19d67a9240581e8e706e6dab3fad425d13eea629b901e",
-    "previousSnapshotSha256": "c707162c5720054a7fc0a26ad2fa30ceecaa54b4a404856a7d65dc20db8fd482",
-    "currentSnapshotSha256": "1491cdd1f877198d19cc761c7658cd36cd4884dc51deb151df64152d2983653f",
+    "ledgerSha256": "dfac85c636176ec8ec4135c2300f4c2082cdd76995e66f3fd29f865361913081",
+    "previousSnapshotSha256": "1491cdd1f877198d19cc761c7658cd36cd4884dc51deb151df64152d2983653f",
+    "currentSnapshotSha256": "f40968c07afc40b9197ee2331b646052e5cffbeabbe149723ac3f7c6d918ace3",
     "currentProviderInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
     "retiredProviders": [],
     "currentSnapshot": {
-      "releaseVersion": "0.1.0-beta.159",
-      "previousSnapshotSha256": "c707162c5720054a7fc0a26ad2fa30ceecaa54b4a404856a7d65dc20db8fd482",
+      "releaseVersion": "0.1.0-beta.160",
+      "previousSnapshotSha256": "1491cdd1f877198d19cc761c7658cd36cd4884dc51deb151df64152d2983653f",
       "providers": [
         {
           "id": "claude",
@@ -193,8 +193,8 @@
       "retiredProviders": []
     },
     "immutableHeadSnapshot": {
-      "releaseVersion": "0.1.0-beta.158",
-      "previousSnapshotSha256": "9be06893670ad986048b133277a09c361b9433004291583909858617c19b5bd4",
+      "releaseVersion": "0.1.0-beta.159",
+      "previousSnapshotSha256": "c707162c5720054a7fc0a26ad2fa30ceecaa54b4a404856a7d65dc20db8fd482",
       "providers": [
         {
           "id": "claude",
@@ -1340,7 +1340,12 @@
       "matcher": "Write|Edit|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".ts",
+        ".tsx",
+        ".stories.mdx"
+      ]
     },
     {
       "event": "PostToolUse",
@@ -1350,7 +1355,11 @@
       "matcher": "Write|Edit|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".ts",
+        ".tsx"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1360,7 +1369,10 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "proposed-text-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1370,7 +1382,10 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "governance-context-or-block",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1380,7 +1395,11 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "governance-context-or-block",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx",
+        ".ts"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1390,7 +1409,10 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx"
+      ]
     },
     {
       "event": "PostToolUse",
@@ -1400,7 +1422,11 @@
       "matcher": "Write|Edit|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx",
+        ".ts"
+      ]
     },
     {
       "event": "PostToolUse",
@@ -1410,7 +1436,15 @@
       "matcher": "Write|Edit|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".md",
+        ".sh",
+        ".ts",
+        ".tsx",
+        ".css",
+        ".json"
+      ]
     },
     {
       "event": "PostToolUse",
@@ -1420,7 +1454,10 @@
       "matcher": "Write|Edit|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1430,7 +1467,10 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "governance-context-or-block",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".stories.tsx"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1440,7 +1480,11 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx",
+        ".ts"
+      ]
     },
     {
       "event": "PostToolUse",
@@ -1450,7 +1494,23 @@
       "matcher": "Write|Edit|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".js",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".cjs",
+        ".cjsx",
+        ".cts",
+        ".ctsx",
+        ".mjs",
+        ".mjsx",
+        ".mts",
+        ".mtsx",
+        ".css",
+        ".md"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1460,7 +1520,11 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "governance-context-or-block",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx",
+        ".css"
+      ]
     },
     {
       "event": "PostToolUse",
@@ -1470,7 +1534,11 @@
       "matcher": "Write|Edit|MultiEdit",
       "outputMode": "blocking",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx",
+        ".ts"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1480,7 +1548,10 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "governance-context-or-block",
       "inputContract": "event-v1",
-      "transcriptRequirement": "optional"
+      "transcriptRequirement": "optional",
+      "pathSuffixes": [
+        ".tsx"
+      ]
     },
     {
       "event": "PreToolUse",
@@ -1490,7 +1561,10 @@
       "matcher": "Edit|Write|MultiEdit",
       "outputMode": "governance-context-or-block",
       "inputContract": "proposed-text-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx"
+      ]
     },
     {
       "event": "PostToolUse",
@@ -1500,7 +1574,10 @@
       "matcher": "Write|Edit|MultiEdit",
       "outputMode": "governance-context-or-block",
       "inputContract": "event-v1",
-      "transcriptRequirement": "none"
+      "transcriptRequirement": "none",
+      "pathSuffixes": [
+        ".tsx"
+      ]
     }
   ],
   "skills": [
@@ -1861,6 +1938,7 @@
       "scripts/lib/exact-workspace-dependencies.mjs": "consumer/managed-files/5aeda1df235815f40dd755951f2b868d4e02035653d4536a8dde209cdc75b493.blob",
       "scripts/lib/governance-dependency-bootstrap.mjs": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
       "scripts/lib/launch-browser.mjs": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
+      "scripts/lib/npm-registry-mirror.mjs": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
       "scripts/lib/provider-lifecycle.mjs": "consumer/managed-files/76d485470d30ff014afacf7ce643763de9f4f956d9fc8128dbc1814774cf2e63.blob",
       "scripts/lib/storybook-render-health.mjs": "consumer/managed-files/5a0d134a2645114c8caac20458070b00a7f0fd55b3e8805b7325cb4cf52fa15e.blob",
       "scripts/lib/storybook-static-snapshot.mjs": "consumer/managed-files/68bfcddff9c4a16388c248cd34fb66163e9e64b3d809a48ef3984f6ae4ff6d12.blob",
@@ -1936,6 +2014,7 @@
         "scripts/lib/exact-workspace-dependencies.mjs",
         "scripts/lib/governance-dependency-bootstrap.mjs",
         "scripts/lib/launch-browser.mjs",
+        "scripts/lib/npm-registry-mirror.mjs",
         "scripts/lib/provider-lifecycle.mjs",
         "scripts/lib/storybook-render-health.mjs",
         "scripts/lib/storybook-static-snapshot.mjs",

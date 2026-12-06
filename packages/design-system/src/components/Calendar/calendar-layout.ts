@@ -722,13 +722,13 @@ export function calendarPeriodTitle(view: 'week' | 'day' | 'agenda', days: reado
 
 /**
  * 月份區間標題的字(週 / 議程跨月;`formatter` = 月份標題那一支 `{ year: 'numeric', month: 'long' }`)。
- * 字樣規則【AI 推導,依前例:calendar.tsx 長條讀屏日期「不用 formatRange:zh-TW 的區間會換成數字樣式、與單日不一致」、
+ * 字樣規則【AI 推導,依前例:calendar-formatters.ts 長條讀屏日期「不用 formatRange:zh-TW 的區間會換成數字樣式、與單日不一致」、
  * `../DatePicker/range-format.ts` `formatRangeWithDateSegment`「日期段分屬兩端 → 兩端各自整段寫,中間接 Intl 這個語系的區間連接字」】:
  * 區間的字樣要與單一月份標題一致 ——
  * - Intl formatRange 排出來的每一段(年 / 月與字面字,區間連接字除外)都與該端單一月份標題的同一段相同 → 照 formatRange(en-US「July – August 2026」);
  * - 有任何一段不同(zh-TW / ja-JP 的區間換成數字式「2026/7至2026/8」)→ 兩端各用單一月份標題整段寫,中間接 Intl 這個語系的區間連接字
  *   (`rangeConnectorSpan`,不寫死「至」「–」):zh-TW「2026年7月至2026年8月」、ja-JP「2026年7月～2026年8月」。
- * 同一個月(沒有起訖之分)= 照 formatRange(就是單一月份標題)。執行環境沒有 formatRangeToParts → 兩端各寫、中間「 – 」(同 calendar.tsx formatRangeText 的退路)。
+ * 同一個月(沒有起訖之分)= 照 formatRange(就是單一月份標題)。執行環境沒有 formatRangeToParts → 兩端各寫、中間「 – 」(同 calendar-formatters.ts formatRangeText 的退路)。
  * 判定表 scripts/test-calendar-layout.mjs S8(zh-TW / en-US / ja-JP × 同月 / 跨月 / 跨年)。
  */
 export function calendarMonthRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date): string {

@@ -256,8 +256,8 @@ function SelectedValuePrefix({ icon: Icon, iconClassName, startContent, iconSize
  * Inline clear button for Select trigger.
  * Native + Custom 兩變體統一消費;× 本身與「焦點交接 → 清」是 Field 家族共用的一份(`../Field/field-clear-button.tsx` FieldClearButton,
  * 2026-11-21 LINK-CLEAR 收成一份),這裡只加 Select 自己的外層(`relative z-10`:畫在原生 / tag 模式那層透明 `<select>` 上面)與 label。
- * 差別僅 onClick 內是否 stopPropagation(Custom trigger 是 combobox `<div>`,點 clear 不可冒泡到打開 menu;Native `<select>` 自有原生
- * 行為,不需 stopPropagation)。
+ * 兩變體同一顆;Custom trigger(combobox `<div>`)點 clear 不開關 menu 由觸發欄位自己略過(SelectMenu `handleTriggerClick` 認 FieldClearButton
+ * 的 `data-field-clear`;2026-12-04 BL-214 前是在 × 上擋冒泡,擋了別的浮層「點外面關閉」會失效)。
  *
  * 消費的 SSOT:
  * - components/Field/field-clear-button.tsx → FieldClearButton(ItemInlineAction + keepFieldFocusBeforeUnmount)
@@ -266,7 +266,6 @@ function SelectClearButton({
   size,
   onClear,
   focusOwner,
-  stopPropagation = false,
 }: {
   size: 'sm' | 'md' | 'lg'
   onClear: () => void
@@ -275,7 +274,6 @@ function SelectClearButton({
    * (field-wrapper.tsx `keepFieldFocusBeforeUnmount`;2026-09-30 前鍵盤按「清除選取」後焦點落在 body)。
    */
   focusOwner: FieldClearFocusOwner
-  stopPropagation?: boolean
 }) {
   // 清除鈕的讀屏名稱:I18nProvider `select.clear` → 預設「清除選取」
   const { t } = useI18n()
@@ -286,7 +284,6 @@ function SelectClearButton({
         label={t('select', 'clear', '清除選取')}
         onClear={onClear}
         focusOwner={focusOwner}
-        stopPropagation={stopPropagation}
       />
     </span>
   )
@@ -406,7 +403,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
             // + codex cite W3C CSS Overflow / MDN / Mozilla Bug 972664#c1):
             // 原 `inline-flex items-center truncate` 套同一 span,text 變 anonymous flex item →
             // `text-overflow:ellipsis` 對 anonymous item 不 styleable → ellipsis dots 不可見(text 純 clip)。
-            // 對齊 `person-display.tsx:150` 既有 DS canonical:outer flex container + inner truncate 真實 box。
+            // 對齊 `person-display.tsx:161` 既有 DS canonical:outer flex container + inner truncate 真實 box。
             // DS-wide grep 29 個 truncate 都遵此 pattern,只本處違反 — 修齊。
             // 2026-10-13:疊在搜尋框那一格(不是整段):有起始圖示時名字從輸入處開始,不再壓在圖示上。
             <span
@@ -515,7 +512,7 @@ function ReadonlyDisplay({
           </span>
         )
       }
-      // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:244 同型修;
+      // 截斷必附 tooltip(tooltip.spec.md:30)— 改消費 truncated-text primitive(同 input.tsx:257 同型修;
       // display='tag' 路徑由 Tag 內建 useTruncated 自管,text 路徑原本裸 truncate = gap)
       if (isTextDisplay) {
         // 有值前綴:包一層行內列放前綴 + 文字;字級留在外層(contract (e)),前綴 ↔ 文字 gap-2 = 編輯態欄位的 gap-2(contract (d) 編輯幾何減外框);
@@ -870,7 +867,7 @@ const CustomSelect = React.forwardRef<HTMLDivElement, SelectProps>(
     // 清單開著時反白回第一列(2026-10-07 待辦總帳 K2,select-menu-keyboard.ts moveHighlightToFirst)
     const clearValue = () => { setValue(''); setSearch(''); if (open) moveHighlightToFirst(listboxId) }
     const clearEl = showClear ? (
-      <SelectClearButton size={size ?? 'md'} onClear={clearValue} stopPropagation
+      <SelectClearButton size={size ?? 'md'} onClear={clearValue}
         focusOwner={(button) => button.closest<HTMLElement>('[role="combobox"]')} />
     ) : null
 

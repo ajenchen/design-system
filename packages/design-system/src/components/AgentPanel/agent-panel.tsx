@@ -60,7 +60,7 @@ import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 const StopFilled = createLucideIcon('StopFilled', [
   ['rect', { x: '6', y: '6', width: '12', height: '12', rx: '1.5', fill: 'currentColor', stroke: 'none', key: 'stop' }],
 ])
-import { Button } from '@/design-system/components/Button/button'
+import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -85,7 +85,7 @@ import {
 } from '@/design-system/components/Command/command'
 import { captureFocusOrigin, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
-import { isOwnPointerTarget, keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
+import { isOwnPointerTarget, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -220,9 +220,9 @@ function rootStackLevel(el: Element): number {
 }
 
 /**
- * 浮層開始抑制宿主的那一刻,**已經開著、疊在 AI agent 浮層上面**的層(一般確認框、Menu 浮層 —— Sheet;層級表第 6 列 `z-50` > 第 5 列 `z-[45]`)。
+ * 浮層開始抑制宿主的那一刻,**已經開著、疊在 AI agent 浮層上面**的層(一般確認框、Menu 浮層 —— Sheet;層級表第 7 列 `z-50` > 第 6 列 `z-[45]`)。
  * 它們不是「被蓋住的宿主」,照樣要能操作(`../AppShell/app-shell.spec.md`「版面規則」§9 浮層可以同時存在多個,誰在上面照層級表;
- * `../Dialog/dialog.spec.md` 層級)。並存 modal(第 4 列 `z-40`)刻意在 AI agent 浮層底下(v14 推導第 4 題),不在此列。
+ * `../Dialog/dialog.spec.md` 層級)。並存 modal(第 4 列 `z-40`)刻意在 AI agent 浮層與它的遮罩(第 5 列 `z-[42]`)底下(v14 推導第 4 題;BL-218),不在此列。
  * 由來(2026-10-14 審查抓到):Menu 浮層開著、或確認框開著時把視窗縮窄 → AI agent 變浮層 → 那一層被設成 inert:畫在最上面卻點不到、焦點掉到 body,
  * 滑鼠使用者卡住,只有 Esc 救得回來。
  */
@@ -447,13 +447,13 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 遮罩在保留集合裡:它必須**接住**留白處的指標(不被 inertOutside 設成 inert),否則點擊會穿過去
     // 打到底下 modal 的外部點擊偵測、把 modal 關掉(2026-09-16 user:「為何點擊露出的遮罩會關閉agent panel底下的modal??」)。
     const scrimRef = React.useRef<HTMLDivElement | null>(null)
-    // 遮罩傳了並存的宿主(AppShell 裡,BL-100)時分兩段,宿主那段(portal 進宿主、蓋 AppShell 以外,例:平台 App Bar)同樣要接住指標 → 一起保留
-    // (兩段都帶 data-agent-panel-scrim;CoexistenceMask 算洞時跳過遮罩節點,不會被當成洞)
+    // 遮罩傳了並存的宿主(AppShell 裡,BL-100)時分兩段,宿主那段(portal 進宿主、蓋 AppShell 以外,例:平台 App Bar)同樣要接住指標 ——
+    // 保留舞台那段就連宿主那段一起保留,由 lib 統一處理(overlay-coexistence.ts `withMaskHostSegments`,2026-12-03 BL-218;
+    // 並存 modal 的保留集合只有包住 agent 槽位的殼,也靠同一處認得宿主那段)。CoexistenceMask 算洞時跳過遮罩節點,不會被當成洞。
     const keepPanel = React.useCallback(
       () => [
         rootRef.current as Element | null,
         scrimRef.current as Element | null,
-        ...Array.from(scrimRef.current?.ownerDocument.querySelectorAll('[data-agent-panel-scrim][data-coexistence-mask-host]') ?? []),
         ...(persistentElements?.() ?? []),
       ].filter((el): el is Element => !!el),
       [persistentElements],
@@ -486,12 +486,17 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
 
     if (!open) return null
     // 浮層態的遮罩(2026-09-16 user:「且此時該agent panel底下會有滿版的遮罩，若點擊到該遮罩不會有任何反應故點擊遮罩不會關閉agent panel,其單純只是用來讓使用者知道agent panel底下還有東西」;2026-09-17 改為點擊關閉):
-    // 重用 Dialog 並存時的同一支 `CoexistenceMask`(z-30、`--overlay`、替 persistentElements 挖洞),不手刻第二份遮罩(M17 / M23)。
+    // 重用 Dialog 並存時的同一支 `CoexistenceMask`(`--overlay`、替 persistentElements 挖洞),不手刻第二份遮罩(M17 / M23)。
+    // - 層級 `z-[42]`(`../../tokens/elevation/elevation.spec.md`「疊放順序」「AI agent 浮層遮罩」那一列,2026-12-03 BL-218):
+    //   在並存 modal(`z-40`)之上、面板(`z-[45]`)之下 —— 浮層時遮罩蓋住面板以外的一切,含並存 modal 與 App Bar
+    //  (user 2026-09-16「且此時該agent panel底下會有滿版的遮罩」;2026-12-03 對「要不要連並存 modal 也一起蓋住」答「照你建議」)。
+    //   2026-12-03 前是 z-30(與並存遮罩同一列),並存 modal 亮著疊在它上面、露在浮層左側卻不能用 —— 那一格是從層級表推出來的漂移。
+    //   className 的 z 值兩段一起換(overlay-coexistence.ts `CoexistenceMask`:舞台那段與宿主那段都吃呼叫端的 z)。
     // - `absolute`:遮罩跟面板一樣以**定位祖先**為準(AppShell 裡 = AppShell 根節點,單獨使用 = 宿主;tailwind-merge 讓它覆掉預設的 `fixed`);
     // - 遮罩**接住**指標:點留白處 = 點到遮罩本身(→ `onClose`);它要在保留集合裡(不被設 inert),
     //   而且 Dialog 的並存遮罩算洞時把它當「遮罩不是洞」跳過(overlay-coexistence.ts `boxes()`)。modal 的外部點擊守衛(createPersistentGuard)看到
-    //   目標在保留區子樹裡就不關 —— 遮罩是常駐殼的子節點,自然在裡面。
-    // - 是面板根節點的**兄弟**不是子節點:根節點 z-[45] 自成堆疊脈絡,放進去遮罩就會壓過並存 modal(z-40),違反 dialog.spec 層級梯。
+    //   目標在保留區子樹裡就不關 —— 遮罩是常駐殼的子節點,自然在裡面。點在並存 modal 上面 = 點到遮罩 = 只關面板、modal 留著(2026-09-17 a 案不變)。
+    // - 是面板根節點的**兄弟**不是子節點:根節點 z-[45] 自成堆疊脈絡,遮罩放進去就只在面板裡比;放在外面才跟並存定位框(z-40)同一層比、蓋得到它。
     // 幾何與「點遮罩關閉面板」由 `scripts/app-shell-layout-invariant.mjs` 機械守住;
     // 「`onClose` 必填、不得以 callback 有無當行為閘」由 `scripts/agent-panel-fixed-anatomy-invariant.mjs` 守住。
     const showScrim = overlayActive
@@ -510,7 +515,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
             // 並存 modal 時只關面板、modal 留著(2026-09-17 user 選 a 案)。鍵盤路徑:浮層時 Esc 同樣關閉(上方 useEscapeRegion)。
             onClick={onClose}
-            className="absolute animate-in fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none"
+            className="absolute z-[42] animate-in fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none"
           />
         )}
         <div
@@ -648,11 +653,15 @@ function HistoryRow({
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   // 讀屏 / 提示字:I18nProvider `agent-panel.<鍵>` → DS 預設
   const { t } = useI18n()
+  // 按改名 / 刪除不選這一列:cmdk 的選取掛在列的 click 上,列在捕獲階段記下這一下是否落在行內動作上、選取時略過
+  //(2026-12-04 BL-214:原本兩顆鈕擋冒泡,擋了頁面上別的非 modal 浮層「點外面關閉」會失效)。鍵盤 Enter 選列不經 click,旗標是上一下 click 留下的 false
+  const pressedRowActionRef = React.useRef(false)
   return (
     <CommandItem
       value={conversation.id}
       keywords={[conversation.title]}
-      onSelect={onSelect}
+      onClickCapture={(e) => { pressedRowActionRef.current = pressLandedOnInner(e, '[data-history-row-actions]') }}
+      onSelect={() => { if (pressedRowActionRef.current) pressedRowActionRef.current = false; else onSelect() }}
       // 游標與選中的長相全部由 CommandItem 統一畫(指標模態底色 / 鍵盤模態畫框 / 選中底色釘住;
       // focus-canonical 規則二 + item-anatomy「選中 × 互動疊加」);本列只交 `selected`,不再手刻一份
       //(2026-09-09 之前這裡自己寫了一份 not-hover:focus-ring-inset,與 CommandItem 重複)。
@@ -674,12 +683,13 @@ function HistoryRow({
         endContent={
           // 行內動作恆在 DOM;鍵盤用 → 進得去、不在 Tab 路上(B9,Command 的 routeCommandRowKeys 提供);
           // 懸停/focus-visible 瞬間出現(不淡入,待辦總帳 L9)=ItemSuffix hoverReveal SSOT,鍵盤反白這一列時也浮出(cursorByKeyboard)。
-          /* MenuItem 的 endContent slot 內再包 ItemSuffix 只為 hoverReveal(opacity 0→1,瞬間);兩層同盒
-             (h-[1lh] items-center ml-auto gap-2),不疊任何位移——非 drift(2026-09-02 覆核實測)。 */
+          /* endContent 只放這一顆 ItemSuffix hoverReveal → MenuItem 不再包自己的後綴容器,直接拿它當列的右端後綴(與字的距離由 MenuItem 補成本列右內距):
+             收起時寬 0、不佔位,字用滿整列;出現時字截斷讓位(BL-221,item-anatomy.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
+             鍵盤反白這一列時另加的出現條件掛 `hover-reveal-expanded`(只掛 opacity-100 會是寬 0 的透明鈕)。 */
           <ItemSuffix
             hoverReveal
             hoverGroup="menu-item"
-            className={cursorByKeyboard ? 'group-data-[selected=true]/menu-item:opacity-100' : undefined}
+            className={cursorByKeyboard ? 'group-data-[selected=true]/menu-item:hover-reveal-expanded' : undefined}
           >
             {/* Enter/Space 在行內動作上 = 啟動該動作、不選列 —— 由 Command 根的 routeCommandRowKeys 統一處理
                 (2026-09-26 之前這裡另寫了一份 onKeyDown 做同一件事,兩份並存;待辦總帳〇節「按鍵規則合併」收回 command.tsx)。
@@ -689,20 +699,14 @@ function HistoryRow({
               action={{
                 icon: Pencil,
                 label: t('agent-panel', 'rename', '改名'),
-                onClick: (e) => {
-                  e?.stopPropagation()
-                  onRename()
-                },
+                onClick: () => onRename(),
               }}
             />
             <ItemInlineAction
               action={{
                 icon: Trash2,
                 label: t('agent-panel', 'delete', '刪除'),
-                onClick: (e) => {
-                  e?.stopPropagation()
-                  onDelete()
-                },
+                onClick: () => onDelete(),
               }}
             />
             </span>
@@ -1111,6 +1115,10 @@ AgentConversation.displayName = 'AgentConversation'
 export interface AgentAttachment {
   id: string
   label: string
+  /** 這個附件打不開(2026-12-04,BL-185;例:檔案已被刪除、沒有權限)。欄位同 Chip / Button 的 `disabled` + `disabledReason`。 */
+  disabled?: boolean
+  /** 打不開的原因:給了 = Tab 停得到、按了不做事、Tooltip 說原因、讀屏念原因;沒給照舊原生停用 */
+  disabledReason?: string
 }
 
 export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -1183,6 +1191,8 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
                   variant="assist"
                   aria-label={attachmentLabel(attachment.label)}
                   onClick={() => onAttachmentClick?.(attachment)}
+                  disabled={attachment.disabled}
+                  disabledReason={attachment.disabledReason}
                 >
                   {attachment.label}
                 </Chip>
@@ -1313,10 +1323,18 @@ export interface AgentToolbarProps extends React.HTMLAttributes<HTMLDivElement> 
   onCopy: () => void
   onLike: () => void
   onDislike: () => void
+  /**
+   * 個別停用某一顆(2026-12-04,BL-185;例:工作區關閉了評分、這則回覆已送出評分)。欄位同 Button 的 `disabled` + `disabledReason`:
+   * 給原因 = Tab 停得到、按了不做事、Tooltip 名稱一行 + 原因一行、讀屏念原因;沒給原因照舊原生停用(Tab 跳過)。
+   */
+  actionStates?: Partial<Record<AgentToolbarAction, Pick<ButtonProps, 'disabled' | 'disabledReason'>>>
 }
 
+/** AgentToolbar 固定的三顆動作(`actionStates` 的鍵) */
+export type AgentToolbarAction = 'copy' | 'like' | 'dislike'
+
 const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
-  ({ pinned: pinnedProp, onCopy, onLike, onDislike, className, children, ...props }, ref) => {
+  ({ pinned: pinnedProp, onCopy, onLike, onDislike, actionStates, className, children, ...props }, ref) => {
     const pinnedFromConversation = React.useContext(LastAgentMessageContext)
     const pinned = pinnedProp ?? pinnedFromConversation
     // 三顆鈕的名稱(= iconOnly 的提示)接 i18n opt-in(2026-11-26,產品 canary 回報 C19;lib/i18n/README.md「Fallback chain」):
@@ -1341,10 +1359,10 @@ const AgentToolbar = React.forwardRef<HTMLDivElement, AgentToolbarProps>(
       )}
       {...props}
     >
-      <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={t('agent-panel', 'copy', '複製')} onClick={onCopy} />
+      <Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label={t('agent-panel', 'copy', '複製')} onClick={onCopy} {...actionStates?.copy} />
       <ButtonDivider />
-      <Button variant="text" size="xs" iconOnly startIcon={ThumbsUp} aria-label={t('agent-panel', 'like', '讚')} onClick={onLike} />
-      <Button variant="text" size="xs" iconOnly startIcon={ThumbsDown} aria-label={t('agent-panel', 'dislike', '倒讚')} onClick={onDislike} />
+      <Button variant="text" size="xs" iconOnly startIcon={ThumbsUp} aria-label={t('agent-panel', 'like', '讚')} onClick={onLike} {...actionStates?.like} />
+      <Button variant="text" size="xs" iconOnly startIcon={ThumbsDown} aria-label={t('agent-panel', 'dislike', '倒讚')} onClick={onDislike} {...actionStates?.dislike} />
       {children}
     </div>
     )
@@ -1411,7 +1429,7 @@ function PromptAttachmentRow({
     // 鍵盤停在 Tag / +N 時焦點框下緣被切掉(列底沒有內距)—— focus-canonical.md「框怎麼畫」:預設往外、四邊完整(SH-clip)。
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
-    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:276「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
+    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:281「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
     <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
       <OverflowTagList
         items={items}
@@ -1511,8 +1529,8 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             // @disabled-color-allow: 這個輸入盒沒有 disabled 狀態,placeholder 的 muted 不會跟 disabled 疊在一起(M24 管的是 disabled 元件內的字)——
             // textarea(本檔 :1454)不帶 disabled;props(:1330 AgentPromptInputProps 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
             // 外框寫死 fieldChromeVariants({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
-            // 規格 agent-panel.spec.md:270 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
-            // 照同族 textarea.tsx:52 的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
+            // 規格 agent-panel.spec.md:275 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
+            // 照同族 `textarea.tsx#textareaVariants`(K10 那一行)的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
             'placeholder:text-fg-muted',
             'field-sizing-content max-h-40',
           )}

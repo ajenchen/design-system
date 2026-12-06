@@ -1,7 +1,7 @@
 // Deterministic frame capture: each worker renders a contiguous frame range and pipes JPEGs into ffmpeg.
 // usage: node render.cjs <outDir> [workers|auto] [startFrame] [endFrame]
 //   workers 'auto' (default): one per CPU core minus one (the engine server needs a core), capped by free memory
-//   (~1.5 GB per worker: Chromium + 12 decoded 3x frames). The end frame defaults to the film's total, read from the
+//   (~1.5 GB per worker: Chromium + up to 14 decoded 3x frames, the LRU cap in Film.tsx `want()`). The end frame defaults to the film's total, read from the
 //   engine page, so TOTAL no longer has to be copied by hand (TOTAL still overrides it).
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -15,7 +15,7 @@ async function worker(id, from, to, outDir) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  await page.goto(`http://localhost:${process.env.PORT || 5190}/?comp=film&variant=${process.env.VARIANT || 2}&frame=0`, { waitUntil: 'networkidle' });
+  await page.goto(`http://localhost:${process.env.PORT || 5190}/?comp=film&variant=${process.env.VARIANT || 2}&frame=0${engineReady.storyParam()}`, { waitUntil: 'networkidle' });
   await engineReady(page);
   for (let f = 0; f < (await page.evaluate(() => window.__totalFrames)); f += 100000) await page.evaluate((n) => window.__setFrame(n), f);
   await page.evaluate(() => document.fonts.ready);
@@ -46,7 +46,7 @@ async function worker(id, from, to, outDir) {
   if (!total && !e0) {
     const b = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
     const p = await b.newPage();
-    await p.goto(`http://localhost:${process.env.PORT || 5190}/?frame=0`, { waitUntil: 'networkidle' });
+    await p.goto(`http://localhost:${process.env.PORT || 5190}/?frame=0${engineReady.storyParam()}`, { waitUntil: 'networkidle' });
     await engineReady(p);
     total = await p.evaluate(() => window.__totalFrames);
     await b.close();

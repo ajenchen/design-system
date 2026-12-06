@@ -9,6 +9,7 @@ import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/comp
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldError } from '@/design-system/components/Field/field'
+import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * Textarea — 多行文字輸入
@@ -104,7 +105,8 @@ const textareaVariants = cva(
         className: [
           'bg-transparent !rounded-none !resize-none !h-full',
           // 左右內距 = 格子內距 − 框寬(2026-11-25,同 field-wrapper.tsx naked 條):字落在格子左緣往內 --table-cell-px = 表頭字 = 靜止時的字
-          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !py-[var(--table-cell-py)]',
+          // 下內距讀 --table-cell-pb(同 field-wrapper.tsx naked 條;data-table.css 同名段,2026-12-04 BL-168 (1))
+          '!px-[calc(var(--table-cell-px)_-_var(--field-border-width))] !pt-[var(--table-cell-py)] !pb-[var(--table-cell-pb)]',
           // 框寬在這裡,靜止灰框 + 滑過只屬於沒有錯誤的那條(下一條)—— 同 field-wrapper.tsx naked 條(2026-11-17 A55):
           // 寫在這裡會排在共用錯誤條之後,tailwind-merge 拿掉 `border-error` / `hover:border-error-hover`,無框款 × 驗證錯誤靜止與滑過變灰框
           // 框寬讀 --field-border-width(欄位家族不寫裸 `border`,閘 scripts/reading-context-invariant.mjs 靜態段)
@@ -179,6 +181,13 @@ export interface TextareaProps
    *   只在有輸入元素的框作用(純顯示 `mode="view"` 照內容高、表格格不作用)。規則住 `textarea.spec.md`「Rows / 高度控制」(2026-12-01 BL-154 甲)。
    */
   height?: 'fill'
+  /**
+   * @internal — 值前面的前置節點(只有 DataTable 標題欄換行時傳:`meta.getRowStartContent` + `meta.wrap`,`../DataTable/data-table.spec.md`「可開啟的文字欄」的「前置節點」)。
+   * 只畫在純顯示那一層(`mode="view"`):`ItemPrefix` 跟第一行字置中、不縮、與字之間 8,字換行在它右邊;編輯(打字狀態)不畫
+   * (`../LinkInput/link-input.spec.md`「值的前綴圖示」打字狀態那一句)。有它時 `className` 套在字那一層(`line-clamp` 要在字那一層才作用)。
+   * 不是 Input 的 `startIcon`(欄位用途提示),Textarea 照舊不放那種圖示。
+   */
+  startContent?: React.ReactNode
 }
 
 // code-quality-allow: long-function — Textarea forwardRef body 含 mode×size×variant×error 4 軸 prop + autoFocus + aria 完整覆蓋,拆 sub-fn 會把 useFieldContext / fieldWrapperStyles 跨檔 drilling
@@ -197,6 +206,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       showCount = false,
       allowOverLimit = false,
       height: heightProp,
+      startContent,
       maxLength,
       value,
       defaultValue,
@@ -299,6 +309,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     if (showDisplaySpan) {
       const spanMode = isView ? 'view' : 'readonly'
+      // 前置節點(@internal startContent):一列 = 節點 + 字,字換行在節點右邊;截斷行數(className)改套在字那一層
+      const lead = startContent != null && startContent !== false
+      const text = displayValue ?? emptyDisplay
       return (
         <div
           id={inputId}
@@ -306,12 +319,17 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={ariaDescribedBy}
           className={cn(
             textareaVariants({ mode: spanMode, variant: variant, size }),
-            'whitespace-pre-wrap break-words',
+            lead ? 'flex items-start gap-2' : 'whitespace-pre-wrap break-words',
             displayValue == null && fieldEmptyColorClass(resolvedMode),
-            className,
+            !lead && className,
           )}
         >
-          {displayValue ?? emptyDisplay}
+          {lead ? (
+            <>
+              <ItemPrefix data-field-start-content="">{startContent}</ItemPrefix>
+              <span className={cn('min-w-0 flex-1 whitespace-pre-wrap break-words', className)}>{text}</span>
+            </>
+          ) : text}
         </div>
       )
     }

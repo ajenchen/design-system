@@ -26,7 +26,7 @@
 | `packages/design-system/ds-canonical/rules/ui-development.md` | 編任何 `.tsx`/`.ts`(Tailwind 5 條 / Token 4 條 / Props 命名 / shadcn / public-vs-internal)|
 | `packages/design-system/ds-canonical/rules/story-rules.md` | 編任何 `*.stories.tsx`(三層定位 / Title / 範例準則)|
 | `packages/design-system/ds-canonical/rules/self-verify.md` | 編任何檔案(Pre/Mid/Post/Pre-commit 4 階段自驗)|
-| `packages/design-system/ds-canonical/references/ssot-consultation.md` | 寫視覺 code 前(9 項決策對應 SSOT + tsx 檔頭宣告)|
+| `packages/design-system/ds-canonical/references/ssot-consultation.md` | 寫視覺 code 前(視覺決策對應 SSOT + tsx 檔頭宣告)|
 | `packages/design-system/ds-canonical/references/ssot-index.md` | 視覺/結構 propose 前(owner SSOT 對照)|
 | `packages/design-system/ds-canonical/references/naming-conventions.md` | 命名新檔/變數/prop |
 | `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md` | 稽核判準 SSOT(91 dim rubric,Claude 與 Codex 同判準)|
@@ -37,7 +37,7 @@
 
 **規則放哪裡**:本檔只做每 session 導航,不是 home taxonomy 的第二份 SSOT。Level 1–9 的唯一 owner／scope／flowchart 是 `skills/design-system-audit/references/rule-placement.md`。Provider views 只作 discovery/delivery,不得反向成為 semantic owner。
 
-**行數預算**(數值不在本檔重述):各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`;動態值以 `scripts/sync-governance-counters.mjs` 跑出為準。
+**行數預算**(數值不在本檔重述):各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 1 / 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`;動態值以 `scripts/sync-governance-counters.mjs` 跑出為準。
 
 **Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 季度 `/knowledge-prune`)的 owner、遙測開關與「只移除有證據的噪音」鐵律 → `skills/knowledge-prune/SKILL.md`,本檔不重述。
 
@@ -72,7 +72,7 @@
 
 # SSOT 消費 canonical
 
-寫視覺 code 前必查對照,沒列 = 自創。完整對照表 + 強制 checklist(9 項決策對應 SSOT + 新元件 tsx 檔頭「── 消費的 SSOT ──」段)→ `packages/design-system/ds-canonical/references/ssot-consultation.md`。
+寫視覺 code 前必查對照,沒列 = 自創。完整對照表 + 強制 checklist(視覺決策對應 SSOT + 新元件 tsx 檔頭「── 消費的 SSOT ──」段)→ `packages/design-system/ds-canonical/references/ssot-consultation.md`。
 
 # 任務導航表
 
@@ -107,16 +107,16 @@
 | 1.5 **發版同意(ASK)** | **user 看過預覽後在對話說「發版」** → hook `record_release_consent.sh` 落地 receipt(`.git/governance-runtime/release-consent/current.json`,schemaVersion 3);缺 receipt → `release:auto` **停在預覽階段**印 `AWAITING_USER_RELEASE_CONSENT`,不合併不發布;問句／否定不算同意。**同意綁「user 看過的產品內容」,不綁 commit、不綁分支**(commit 與分支是 agent 切工作的單位,不是 user 授權的單位):內容沒變 → 換幾個 commit、幾條分支都算數;**預覽看得見的內容變了 → 必須重新確認**;明確否定 → 撤回。可見集合以 `scripts/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE` 為準(散文不維護第二份清單)。**一份同意 = 一次 final release**(帳本在 receipt 的 `releases`;第二次需 incident 證據,否則 fail closed)。兩次修正的來龍去脈與 user 原話見 `governance/memory/feedback_solo_dev_workflow.md`。 |
 | 2 `merge` | 有 receipt 後以 exact-head CAS squash merge 進 protected `main`,立即讀回 main |
 | 3 `publish` | 從 protected main 自動發布 immutable exact version;禁 mutable dependency tag |
-| 4 `readback` | 自動讀回 GitHub Release 與 npm 三包 exact version;未一致不得宣稱完成 |
+| 4 `readback` | 讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成 |
 | 5 `consumer` | 自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR |
 
-公開入口只有三支:`npm run release:auto`(安全續跑;合併前必檢查發版同意 receipt)、`npm run release:status`(唯讀)、`npm run release:consent -- --quote "<user 原話>"`(hook 失效時的手動落地,仍需原話)。**ASK** 只限 `#canonical-decision-authority` 的集合與**發版同意**;human-only 動作做完即 AUTO resume。已退役的 ceremony(candidate-freeze、soak、fleet promotion 等)不得回到 blocking graph —— 清單見 `infra/governance/release-workflow.json`。完成後才清 remote/local branch 並 `git switch main && git pull --ff-only`。
+公開入口只有三支:`npm run release:auto`(安全續跑;合併前必檢查發版同意 receipt)、`npm run release:status`(唯讀)、`npm run release:consent -- --quote "<user 原話>"`(hook 失效時的手動落地,仍需原話)。**ASK** 只限 `#canonical-decision-authority` 的集合與**發版同意**(後者是 user 的閘,不是可自解的鎖);human-only 動作做完即 AUTO resume。已退役的 ceremony(candidate-freeze、soak、fleet promotion 等)不得回到 blocking graph —— 清單見 `infra/governance/release-workflow.json`。完成後才清 remote/local branch 並 `git switch main && git pull --ff-only`。
 
 **禁止**:direct push main / 同 chat 多 branch 或多 PR / required CI、conversation 或 live readback bypass / mutable dependency tag / 把 external write 或 legacy ceremony 當人類核准 gate / **未經 user 說「發版」就合併或發布**(2026-09-02 錨:beta.131 與 #122 在 user 還在看草稿時就被自動發出)。
 
 # 命名與語言一致性
 
-**3 重 test**(全過才採納):(1) 對齊既有 DS 詞彙(`compact/rich / sm/md/lg / action/indicator / scanning/reading`)?(2) ≥ 2 家 world-class DS 用此詞?(3) 同字串在其他元件已有不同語義?詳 `packages/design-system/ds-canonical/references/naming-conventions.md`。
+**3 重 test**(全過才採納)→ `packages/design-system/ds-canonical/references/naming-conventions.md`「三重 test(全過才採納)」。
 **語言一致性**:spec.md 繁中(技術術語保留英)/ code identifier 英 / 單一檔案不中英夾雜。
 
 # 4-Family Layout Model
@@ -127,7 +127,7 @@
 
 **Default = autonomous + complete**;多包 / 多步工作照 `packages/design-system/ds-canonical/rules/work-process.md`。**品質是前提,其下才求快求省**:完整、正確、如期(規格全做、驗證完整;跳過 = 省工,違 mindset #1),再求最快、最省時間/資源/token,省的只能是重工與等待,衝突時品質優先;動手前依當下機器/環境/權限/工具/effort 判斷怎麼做最能達標,user 給目標、不逐項下指令(原話、產品端同一條、環境限制 → 下段記憶檔)。
 
-**分診與預算**(開工前):只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤。派工先寫預算(代理數/花費/牆鐘),用滿就停派、交付已完成的並回報。只驗改到的檔在 CI 對應的檢查;改畫面加預覽讀回,AI 推導的先給 user 看再加固。小修不新寫閘,能擴既有閘就擴;與 M14/M19/M23/M32 的補閘、多層落地衝突時本段優先;user 原話定的規則(例 05-27「那為何不全部 ssot 都要強制吻合?」)除外。品質前提、交接與額度 → `governance/memory/feedback_orchestration_verify_before_scale.md`。
+**分診與預算**(開工前):只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤。派工先寫預算(代理數/花費/牆鐘);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。只驗改到的檔在 CI 對應的檢查;改畫面加預覽讀回,AI 推導的先給 user 看再加固。小修不新寫閘,能擴既有閘就擴;與 M14/M19/M23/M32 的補閘、多層落地衝突時本段優先;user 原話定的規則(例 05-27「那為何不全部 ssot 都要強制吻合?」)除外。品質前提、交接與額度 → `governance/memory/feedback_orchestration_verify_before_scale.md`。
 
 | 動作類別 | 預設 |
 |---------|-----|
@@ -136,8 +136,8 @@
 | Bug fix / clean / refactor / 命名一致 / perf / a11y / test / audit / verify | **AUTO** — 整批做完 + 完整驗證 + 撤回機制 |
 
 **同時優化 7 軸**:言簡意賅／效率+效能／SSOT 鐵律／易懂維護擴充／世界級+一致設計語言／完整 self-verify／自動 self-improve。**反 pattern**(禁):「省工」「下次再做」「下個 session」「OK 嗎?」過度 ASK、shortcut 避 verify。
-**Trigger phrase auto-pipeline**:「依原則自主」「不需問」「馬不停蹄」「全部做完」「自動」→ autonomous mode。
-**Triple-verify before propose**:propose／列 option／宣稱發現「問題」前必 inline 跑 (1) grep DS-wide (2) Read spec.md／tsx (3) 對照 canonical exception,三題全過才 propose。
+**自主模式觸發語**:「依原則自主」「不需問」「馬不停蹄」「全部做完」「自動」→ autonomous mode。
+**Propose 前自驗**:propose／列 option／宣稱發現「問題」前照 `propose-options` SKILL Q0(M18)。
 **SSOT auto-sync invariant**:跨 file 數字禁 hardcode 多處;以 `scripts/sync-governance-counters.mjs` 機械對齊。
 
 <!-- canonical-decision-authority:start -->

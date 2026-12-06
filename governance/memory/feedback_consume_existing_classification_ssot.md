@@ -13,7 +13,7 @@ metadata:
 
 **How to apply**:
 1. 分類/治理判斷先讀 `category-matrix.json` `_decisionTree`(5 步)+ `category-classification-invariant.mjs`,**套既有不發明**。
-2. public/internal = grep spec frontmatter internal 旗標(component `- isInternal`〔trait〕/ pattern `internal: true`〔top-level〕,兩種寫法所有腳本都認)⟺ 不在 root barrel 前門;**非 intent 直覺**。
+2. **判讀既有單元**的 public/internal = grep spec frontmatter internal 旗標(component `- isInternal`〔trait〕/ pattern `internal: true`〔top-level〕,兩種寫法所有腳本都認)⟺ 不在 root barrel 前門;**不憑直覺**。新單元該不該 public 的判準(public-API intent)只住 `packages/design-system/ds-canonical/rules/ui-development.md`「Public component vs Internal primitive canonical」。
 3. component/pattern/token base 類 = 看原始碼 folder(folder 就是分類訊號)。
 4. anatomy pattern(item-anatomy / header-canonical)**對稱**:設計原則 DOC = 公開 `Patterns/X Anatomy` story + 可 import primitive;建 item/header 元件由 `build-ui-canonicals.md` 自我檢查機械導流(row→item-anatomy / chrome header→header-canonical)。
 5. 重大 / SSOT 改動:規格寫明沿用哪個既有 SSOT,審查照 `packages/design-system/ds-canonical/rules/work-process.md` 逐項核;多代理對抗審查只在 user 明確要求時。[[feedback_ai_ground_truth_unreliable_mechanical_primary]]

@@ -12,7 +12,7 @@ description: Monthly provider-neutral governance health scan. Reads opt-in Git-o
 - 月度 check(預設 cadence)
 - repository instruction 行數突增(> 100 行/month)→ trigger
 - Git-owned `hook-fires.jsonl` > 5MB → trigger
-- audit Phase F 報告 sprawl 時 auto-chain
+- `/design-system-audit` Phase 4.5(Governance sprawl check)報告 sprawl 時(該 phase 只 chain `/knowledge-prune`,本 skill 由執行者接著跑)
 - user 說「governance 健康嗎」/「有沒有 rule 該 retire」/「哪條 rule 該升級」
 
 ## Non-goals
@@ -20,6 +20,9 @@ description: Monthly provider-neutral governance health scan. Reads opt-in Git-o
 - 本次 health scan 保持 read-only；confirmed engineering remediation 交給 canonical owner skill 自動執行，不因 canonical substantive 而等 user sign-off
 - 不做深度 prune(那是 `/knowledge-prune`)
 - 不 retire 有 active consumer 的規則(只列候選,不執行)
+- 不刪 memory 檔(只提議)
+- 不動元件 / spec
+- 不處理 git log / commits
 
 ---
 
@@ -43,7 +46,7 @@ resolver 只允許真實 Git directory 下的 `governance-runtime/`，並逐檔�
 |--------|--------|------|
 | **Hook fire count**(per hook,6 月窗)| `hook-fires-per-hook.jsonl`(+ `.jsonl.YYYYMM` rotation 檔)或 `npm run audit:hook-quality`(產 hook-quality-report.json 含 fire_count_6mo/dead 分類);**`hook-fires.jsonl` 記的是 governance-file 編輯軌跡(hot files 分析用),無 hook 名欄** | 0 fire = retire 候選;>50 fire = hot rule |
 | **Skill invoke count**(per skill,3 月窗)| `skill-invokes.jsonl`(若存在)| 0 = dead;< 3 = under-used |
-| **User correction signals**(per session)| `user-corrections.jsonl` count + sample | 總累積 > 20 = 需 codify |
+| **User correction signals**(per session)| `user-corrections.jsonl` count + sample | 超過門檻 = 需 codify(門檻見下方「2c」:唯一 SSOT 是 `session_start_governance_check.sh` Check 3)|
 | **File size trend**(weekly snapshot)| `$GOVERNANCE_TELEMETRY_DIR/metric-snapshots.jsonl`(若存在)裡 `tag:"auto-daily"` 列的 `instruction_lines` | repository instruction 增速 > 5 line/week = sprawl alert |
 | **Benchmark freshness**(external)| `infra/governance/runtime/benchmarks/last-fetch.txt` | > 30 天 = 過期 |
 | **Infra-ref integrity**(2026-05-30 加,根因防線)| `node scripts/check-dangling-infra-ref.mjs` + `node scripts/check-skill-deadref.mjs`(fail-open report)| bucket-B > 0(死 hook ref)OR removed-section/line-number ref > 0 OR product spec cite generated provider instruction adapter = infra-self drift → 提議 repoint。錨例:2026-05-30 抓 40 處死 hook ref + env-smoke set-e bug；2026-08-02 抓 33 specs / 41 refs authority drift |
@@ -178,14 +181,7 @@ report 是 receipt，不是 approval milestone；完成後直接 routing:
 | `/governance-health` | 月度 / auto-triggered | **Metric-driven 自動提議**(retire / upgrade / codify) | canonical governance files + Git-owned opt-in telemetry |
 | `/knowledge-prune` | 季度 / release cut | **深度結構重構**(duplicate / dead / contradiction / over-concrete abstraction) | 同上 |
 
-**Chain 關係**:`/knowledge-prune --deep` 可 auto-chain `/governance-health` 產 metric baseline,但 health 不自動 chain prune。
-
-## Non-goals 重申
-
-- 本 skill 自身不 mutate canonical；工程 substantive finding 必 route 到 canonical owner 自主 remediation
-- 不刪 memory 檔(只提議)
-- 不動元件 / spec
-- 不處理 git log / commits
+**Chain 關係**:`/knowledge-prune` 沒有 `--deep` 旗標,也不 auto-chain 本 skill;本 skill「2d」讀 `/knowledge-prune` 寫進 `metric-snapshots.jsonl` 的退場率列(該 SKILL「讀取端」);health 不自動 chain prune。
 
 ## References
 

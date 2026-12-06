@@ -13,7 +13,7 @@ sizes:
     world-class: ["Material Slider default", "Ant Slider"]
   lg:
     px: 36
-    when: "Marketing hero 互動 / 高 touch 區;對齊 field-height-lg(md density)"
+    when: "Marketing hero 互動;對齊 field-height-lg(md density);不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)"
     world-class: []
 traits:
   - hasSizes
@@ -66,7 +66,7 @@ benchmark:
 
 **track / thumb 是單一視覺規格**(track 4px、thumb 16px、邊框 2px,皆不隨 `size` 變):thumb 是位置指示器，必須夠大才容易捕捉；等比縮小會直接降低命中率。因此 `size` 只調整容器與 Field 的對齊高度，thumb / track 保留同一操作量體。
 
-`size?: 'sm' | 'md' | 'lg'`(預設 `md`)**只控 root 容器外高 `h-field-*`**,內部視覺 `flex items-center` 垂直置中——Slider 丟進 `Field` 與 Input / Select / NumberInput 並排時對齊 field-height tier(否則一排 sm field 混一個 md 高 slider,rhythm 會崩),同時保持「一種尺寸,任何 context 長得都一樣」;API 與其他 field 元件一致(都有 `size`),消費者不需特別記「Slider 沒有 size」。focus 走全域外描邊(元件不寫 `outline-none`;2026-09-07 訂正後的結論,詳「視覺規格」表下方的訂正框)。
+`size?: 'sm' | 'md' | 'lg'`(預設 `md`)**只控 root 容器外高 `h-field-*`**,內部視覺 `flex items-center` 垂直置中——Slider 丟進 `Field` 與 Input / Select / NumberInput 並排時對齊 field-height tier(否則一排 sm field 混一個 md 高 slider,rhythm 會崩),同時保持「一種尺寸,任何 context 長得都一樣」;API 與其他 field 元件一致(都有 `size`),消費者不需特別記「Slider 沒有 size」。focus 走全域外描邊(元件不寫 `outline-none`;理由見「States」表下方「Focus 為什麼不用邊框換階」)。
 
 ---
 
@@ -85,7 +85,7 @@ benchmark:
 | **Thumb** 邊框 rest | 2px,色 = Range rest 同 token | `--primary` |
 | **Thumb** 邊框 disabled | `border-border`(= Range disabled 同色)| `--border` |
 | **Thumb** hover | border 升 hover 階(light mode 淺一階 lift,= Button primary hover 邏輯)+ 陰影 `--elevation-100` | `--primary-hover` |
-| **Thumb** active(按壓拖曳) | border 深一階 `primary-active`(= Button active 邏輯;2026-07-06 修:原誤用 hover 階,全 DS 唯一 active-用-hover 偏移)+ 陰影 `--elevation-200` | `--primary-active` |
+| **Thumb** active(按壓拖曳) | border 深一階 `primary-active`(= Button active 邏輯)+ 陰影 `--elevation-200` | `--primary-active` |
 | **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫** —— 指標按軌道 / 把手時 Radix 自己 focus() 把手,把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,按著指標時落下的焦點不畫框(2026-12-01,BL-106;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/pointer-focus-ring-inventory.mjs`)| `--ring` |
 | **Disabled cursor** | `cursor-not-allowed` + hover 陰影關閉 | — |
 
@@ -110,7 +110,7 @@ Range 填滿色和 Thumb border 色**永遠是同一個 token**:
 
 ### 為什麼 hover / active 用陰影不用色變
 
-Slider 不是 button——它是「當前位置指示器」,底色不該動(動了會暗示是另一個狀態);「不用色變」指 thumb 底色與 range 填色;thumb border 仍有同色相變化:hover / focus 升 hover 階(淺一階 lift)、按壓拖曳深至 `primary-active`(2026-07-06 修語:原文「加深至 primary-hover」與 token 實際方向相反,見視覺規格表)。陰影只提供深度與拖曳回饋，對齊 `elevation.spec.md` 的 `--elevation-100` / `--elevation-200`，不改寫數值 state 的色彩。
+Slider 不是 button——它是「當前位置指示器」,底色不該動(動了會暗示是另一個狀態);「不用色變」指 thumb 底色與 range 填色;thumb border 仍有同色相變化:hover / focus 升 hover 階(淺一階 lift)、按壓拖曳深至 `primary-active`(見視覺規格表;2026-07-06 兩處修正原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。陰影只提供深度與拖曳回饋，對齊 `elevation.spec.md` 的 `--elevation-100` / `--elevation-200`，不改寫數值 state 的色彩。
 
 ---
 
@@ -168,9 +168,9 @@ Slider 不是 button——它是「當前位置指示器」,底色不該動(動�
 | Hover(thumb) | thumb border 升 hover 階 `primary-hover` + 加 `--elevation-100` 陰影 | 滑鼠 hover 在 thumb 上 |
 | Active(拖曳中) | border 深一階 `primary-active` + 加 `--elevation-200` 陰影 | 按住拖曳 |
 | Focus | thumb 全域外描邊(往外 2px `--ring`);hover 的陰影/邊框階變是另一個獨立通道 | 鍵盤 Tab 聚焦 |
-
-> **2026-09-07 訂正**:上面那句已不成立。把手**平常就是藍邊**(`border-2 border-primary`),聚焦只換成 `primary-hover`,實測兩色對比僅 **1.46:1(淺)/ 1.33:1(深)** —— 看不出來,而且與 hover 完全同色,鍵盤使用者分不出「我在這裡」與「滑鼠經過」。現改為讓全域外描邊畫上去(元件只需**不要**寫 `outline-none`)。同時修一個更嚴重的:thumb 先前 `tabIndex` 是 -1,**滑桿完全不能用鍵盤操作**(WCAG 2.1.1,Level A)。
 | Disabled | 灰階降級:range `bg-border`、thumb `border-border`(= range 同 token)、thumb bg 沉回 `bg-canvas`(不透明背景色)、`cursor-not-allowed`、hover 陰影關閉 | `disabled` prop 或 Field context disabled |
+
+**Focus 為什麼不用邊框換階**:把手平常就是藍邊,聚焦若只換成 `primary-hover`,兩色對比僅 1.46:1(淺)/ 1.33:1(深)、而且與 hover 同色,鍵盤使用者分不出「我在這裡」與「滑鼠經過」;所以讓全域外描邊畫上去。2026-09-07 訂正原文(含同日修的 thumb `tabIndex=-1` 不能用鍵盤)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 **Mode / readonly / dark mode / density** 詳見 `../Field/field-controls.spec.md`(Slider 作為 Field 家族整合時繼承其 canonical;semantic token 自動處理 dark mode,無需元件內特殊 handling)。
 
@@ -241,7 +241,7 @@ Slider 無獨立 `readOnly` prop;但在 `<Field mode="readonly">` 內(2026-06-12
 
 - 「Slider 可以當計數器」——錯。Slider 傳達 position(在哪裡),計數(多少)用 NumberInput ±step(見「何時不用」)
 - 「兩個選項可以用 Range mode」——錯。Range 是連續值區間(value = [start, end]),二元 / 布林選擇用 Switch / SegmentedControl
-- (原「focus 用 border 升 hover 階、不加 ring」的 documented 例外已於 2026-09-07 撤回:兩色對比 1.46:1 看不出、且與 hover 同色;現與全 DS 一致走全域外描邊)
+- 「Slider 的 focus 用邊框升 hover 階就夠、不加外描邊」——錯(2026-09-07 撤回的舊例外;理由見「States」表下方「Focus 為什麼不用邊框換階」)
 
 ---
 
@@ -291,7 +291,7 @@ Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(
 
 **Keyboard 行為**:完整鍵盤對照見上方「鍵盤操作(Radix 原生,免手工)」節,不重複列。
 
-**Focus**:Radix primitive 自管 focus / restoration;thumb 鍵盤聚焦走全域外描邊(`styles/base.css` `:focus-visible`,往外 2px `--ring`),元件不寫 `outline-none`、不寫 `focus-visible:border-*`(2026-09-07 訂正,見「視覺規格」表下方)。
+**Focus**:Radix primitive 自管 focus / restoration;thumb 鍵盤聚焦走全域外描邊(`styles/base.css` `:focus-visible`,往外 2px `--ring`),元件不寫 `outline-none`、不寫 `focus-visible:border-*`(理由見「States」表下方「Focus 為什麼不用邊框換階」)。
 
 **驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
 

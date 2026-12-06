@@ -29,17 +29,14 @@
  */
 
 import * as React from 'react'
-import { Eye, EyeOff, Lock, GripVertical, Search, RotateCcw } from 'lucide-react'
+import { Eye, EyeOff, Search, RotateCcw } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
-import { type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
-import { ItemPrefix, ItemLabel, ItemInlineActionButton, ItemSuffix, ROW_PADDING_BY_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { SortableList, SortableListItem, type SortableListMove } from '@/design-system/components/SortableList/sortable-list'
 import { cn } from '@/lib/utils'
-import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 
@@ -253,6 +250,13 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   // 「恢復預設」按下後:焦點交給標題列的 ×、polite 播報結果(lib/panel-bulk-action.tsx,三個面板共用)。
   // 焦點順位照 lib 既有的「加條件鈕 → ×」:這個面板沒有加條件鈕,所以直接給 ×(PopoverHeader 內建、恆渲染)。【AI 推導 2026-11-15】
   const headerRef = React.useRef<HTMLDivElement>(null)
+  // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
+  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
+  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+    setPanelElement(el)
+    if (typeof ref === 'function') ref(el)
+    else if (ref) ref.current = el
+  }, [ref])
   const bulk = usePanelBulkAction<PanelResetState>({
     value: current,
     isEqual: (a, b) => isPanelResetStateEqual(columnIds, a, b),
@@ -290,42 +294,19 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
     bulk.run(e, { visibility: next, order: orderedIds }, allVisible ? labels.hideAllDone : labels.showAllDone, (n) => onVisibilityChange(n.visibility))
   }
 
-  // C1/B2 修(2026-09-07):先前沒傳 accessibility → 吃 dnd-kit 英文預設,
-  // 且它從自己的生命週期播報,不知道下面的守衛已經 return。共用 SSOT 見
-  // `lib/drag-announcements.ts`(四個 DndContext 同一份)。
-  const outcomeRef = React.useRef<DragOutcome | null>(null)
-  // 2026-09-07 C4:先前**完全沒傳 sensors**,於是吃 dnd-kit 預設 —— 零位移的單次
-  // pointerdown 就啟動拖曳,使用者只想點一下核取方塊,卻收到 aria-pressed=true 與兩則
-  // assertive 播報。門檻值讀 `lib/drag-visual.ts` 的單一來源(全 DS 原本有三個不同答案)。
-  // 2026-11-29 起感測器與把手接線收在 `lib/drag-sortable-list.ts`(排序面板、Tabs 範例同一份)。
-  const dndSensors = useSortableListSensors()
-  // 播報 + polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)。
-  // 念欄名(`columns[].label`)與它在完整順序裡第幾欄(BL-085;不念 id)
-  const drag = useDragAccessibility({
-    getOutcome: () => outcomeRef.current,
-    // 可排序清單:移過念「之前 / 之後」(BL-171)
-    sortable: true,
-    kind: 'column',
-    describe: (item) => {
-      const index = fullOrder.indexOf(String(item.id))
-      return { name: columns.find((c) => c.id === item.id)?.label, position: index >= 0 ? index + 1 : undefined }
-    },
-  })
-
-  const handleDragEnd = (e: DragEndEvent) => {
-    outcomeRef.current = null
-    const { active, over } = e
-    if (!over || active.id === over.id) return
-    // 在完整順序上搬(consumer 從 `[]` 開始、或 columnOrder 沒寫到某幾欄也拖得動)
-    const oldIdx = fullOrder.indexOf(active.id as string)
-    const newIdx = fullOrder.indexOf(over.id as string)
+  // 拖曳接線(感測器 / 把手 / 來源半透)、播報(念欄名 + 它在完整順序裡第幾欄,BL-085)與拖曳中的 Esc 層:
+  // 2026-12-04 起收在公開的 `SortableList`(components/SortableList/sortable-list.tsx;排序面板、Tabs 範例同一份,BL-078)。
+  // 歷史(原本住這裡):2026-09-07 C1/B2 先前沒傳 accessibility → 吃 dnd-kit 英文預設;C4 先前沒傳 sensors → 零位移就啟動拖曳。
+  const handleReorder = (_next: string[], { id, overId }: SortableListMove) => {
+    // 在完整順序上搬(consumer 從 `[]` 開始、或 columnOrder 沒寫到某幾欄也拖得動;面板沒列的 id —— 例:選取欄 —— 照樣算位置)
+    const oldIdx = fullOrder.indexOf(id)
+    const newIdx = fullOrder.indexOf(overId)
     if (oldIdx < 0 || newIdx < 0) return
-    // Locked id 不可被 reorder 動到
+    // Locked id 不可被 reorder 動到(鎖定列不在 SortableList 的 items 裡、拖不動也排不到;這裡是防呆)
     if (lockedSet.has(fullOrder[oldIdx]) || lockedSet.has(fullOrder[newIdx])) return
     const next = [...fullOrder]
     const [m] = next.splice(oldIdx, 1)
     next.splice(newIdx, 0, m)
-    outcomeRef.current = { kind: 'column', name: columns.find((c) => c.id === active.id)?.label, position: newIdx + 1, count: next.length }
     onColumnOrderChange(next)
   }
 
@@ -342,13 +323,13 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
     //   DataTable state-panel 收斂成同一形狀,body 隨視窗高度自適應(高螢幕多欄不再硬卡 288px)。
     //   預設寬仍由 consumer 的 `<PopoverContent w-72>` 提供(panel root w-full 撐滿,畫面不變);產品要指定寬走 `width`
     //   (外層 PopoverContent 改 `width="hug"`,同排序 / 篩選面板)+ `minWidth` / `maxWidth`,下限 15.5rem、視窗夾限恆在(lib/panel-width.ts;2026-11-15)。
-    // 鍵盤搬欄位(Space 提起、方向鍵移、Esc 取消)時按 Esc 只取消拖曳、面板不關(2026-10-01;lib/drag-announcements.ts useDragAccessibility.escapeLayer)
+    // 拖曳中(鍵盤或指標)按 Esc 只取消拖曳、面板不關(2026-10-01):範圍是整個面板 —— 指標拖曳時焦點可能還在搜尋框(Safari / macOS Firefox
+    // 點按鈕不移焦點),所以 Esc 層掛在面板根,不是清單上(2026-12-04 起由 SortableList 經 escapeLayerElement 掛)
     <div
-      ref={ref}
+      ref={panelRef}
       className={cn('flex flex-col h-full min-h-0 w-full', className)}
       style={{ ...panelWidthStyle({ width, minWidth, maxWidth }, VISIBILITY_PANEL_FLOOR), ...style }}
       {...props}
-      {...drag.escapeLayer}
     >
       {/* 右側「恢復預設 │ ×」走 PopoverHeader 的右側按鈕位(× 與分隔線由 SurfaceHeader 放,兩側各 12;overlay-surface.spec.md「SurfaceHeader」右側按鈕位)。
           2026-11-10 前自刻在 children(hideClose + 外層 gap-1)→ 分隔線兩側只有 8。
@@ -379,35 +360,49 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
       {/* viewport-adaptive body(List-as-region idiom:PopoverBody !px-0 !py-0 撤 chrome padding,
           內層 py-2 給垂直呼吸、row 自帶 px-loose 水平 padding)。取代原 fixed ScrollArea max-h-72。
           拖曳排序:固定零件、恆可用(鎖定欄除外;2026-11-15 前要傳 columnOrder + onColumnOrderChange 才有)。
-          --item-prefix-slot = 16px(item-anatomy 的跨元件設定點,分類表登記;稽核 P14):每一列的前綴是 16px 的拖曳把手
-          或鎖頭圖示(VisibilityRow),槽寬固定 16 讓兩種前綴的字起點同一條線。不呼叫 getUniformPrefixSlotStyle:
-          那支算的是「圖示與頭像混排」時的頭像槽(AVATAR_SIZE.inline 20 / 24 / 24),這裡沒有頭像。 */}
+          每一列的前綴是 16px 的拖曳把手或 16px 的鎖頭圖示,兩種前綴同寬、字起點同一條線(2026-12-04 前另設 --item-prefix-slot = 16px
+          給私有 VisibilityRow 的 ItemPrefix;改用 SortableListItem 後前綴不經 ItemPrefix,不再需要)。 */}
       {/* 清單外框標 data-layout-region="unbounded"(自帶上下內距的清單,layoutSpace.spec.md 規則 4 表第 3 列):2026-11-27 起後面接 footer 的一般元素
           收尾 = 48,這一塊是清單、不是一般元素,底照舊 0。依據是規格:layoutSpace.spec.md 規則 4 表 unbounded 列「0(list 自帶 py 撐)」、
           overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」。user 2026-11-27 對這個面板問的是問句(逐字):
           「…他不應該變吧？那種浮層內選項的layout 我們不是有定義過了嗎？」—— AI 查證:上兩條就是那個定義。只是標記,畫面不變。 */}
       <PopoverBody className="!px-0 !py-0">
-        <div data-layout-region="unbounded" className="py-2 flex flex-col" style={{ '--item-prefix-slot': '16px' } as React.CSSProperties}>
-          <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
-            {drag.liveRegion}
-            <SortableContext
-              items={filteredEntries.map((e) => e.id).filter((id) => !lockedSet.has(id))}
-              strategy={verticalListSortingStrategy}
-            >
-              {filteredEntries.map(({ id, label }) => (
-                <VisibilityRow
-                  key={id}
-                  id={id}
-                  label={label}
-                  visible={visibility[id] !== false}
-                  locked={lockedSet.has(id)}
-                  onToggle={() => handleToggle(id)}
-                  labels={labels}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
-        </div>
+        {/* 可拖曳排序的欄位列 = 公開的 SortableList + SortableListItem(2026-12-04,BL-078;之前是本檔私有的 VisibilityRow,長相與行為不變)。
+            清單外框的 py-2 + data-layout-region="unbounded" + 列的 px-loose 由 SortableList 預設的 gutter="surface" 給(List-as-region)。
+            念欄名與它在完整順序裡第幾欄(announceOrder = 完整順序,含面板沒列的選取欄)。 */}
+        <SortableList
+          items={filteredEntries.map((e) => e.id).filter((id) => !lockedSet.has(id))}
+          onReorder={handleReorder}
+          getItemName={(id) => columns.find((c) => c.id === id)?.label}
+          itemKind="column"
+          announceOrder={fullOrder}
+          escapeLayerElement={panelElement}
+        >
+          {filteredEntries.map(({ id, label }) => {
+            const locked = lockedSet.has(id)
+            const visible = visibility[id] !== false
+            return (
+              <SortableListItem
+                key={id}
+                id={id}
+                locked={locked}
+                dragHandleLabel={labels.dragToReorder}
+                // 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)
+                endContent={
+                  <ItemInlineActionButton
+                    icon={visible ? Eye : EyeOff}
+                    size="md"
+                    aria-label={visible ? labels.hideColumn : labels.showColumn}
+                    disabled={locked}
+                    onClick={() => handleToggle(id)}
+                  />
+                }
+              >
+                {label}
+              </SortableListItem>
+            )
+          })}
+        </SortableList>
       </PopoverBody>
       <PopoverFooter className="justify-start">
         <Button variant="tertiary" size="sm" onClick={handleBulkToggle}>
@@ -420,55 +415,5 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   )
 })
 DataTableColumnVisibilityPanel.displayName = 'DataTableColumnVisibilityPanel'
-
-// VisibilityRow:single column row。GripVertical handle 恆在(固定零件);鎖定欄 → Lock icon、不可拖。
-function VisibilityRow({
-  id, label, visible, locked, onToggle, labels,
-}: {
-  id: string
-  label: string
-  visible: boolean
-  locked: boolean
-  onToggle: () => void
-  labels: DataTableColumnVisibilityPanelLabels
-}) {
-  // Conditional hooks 不行 — 永遠呼 useSortable(經 lib/drag-sortable-list.ts),鎖定欄 disabled(listeners no-op)
-  const sortable = useSortableListItem(id, { disabled: locked })
-  return (
-    <div
-      ref={sortable.setNodeRef}
-      style={sortable.style}
-      className={cn(
-        'flex items-start gap-2 w-full px-[var(--layout-space-loose)]',
-        ROW_PADDING_BY_SIZE.md,
-      )}
-    >
-      <ItemPrefix>
-        {/* 2026-05-18 改 per user「做完」approval:14 → 16 對齊 uiSize.spec.md Icon Tier */}
-        {locked ? (
-          <Lock size={16} className="text-fg-muted" aria-hidden />
-        ) : (
-          <ItemInlineActionButton
-            icon={GripVertical}
-            size="md"
-            aria-label={labels.dragToReorder}
-            className="cursor-grab active:cursor-grabbing"
-            {...sortable.handleProps}
-          />
-        )}
-      </ItemPrefix>
-      <ItemLabel className={locked ? 'text-fg-disabled' : undefined}>{label}</ItemLabel>
-      {/* 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;item-anatomy.spec.md「列的右端後綴與內容的最小距離」)。
-          改包 ItemSuffix 之前這顆鈕直接是列的 flex 子項:距欄名只有 gap-2 = 8,而且頂對齊(比第一行字中線高 1.1px,前綴的拖曳把手在 ItemPrefix 裡是置中的) */}
-      <ItemSuffix rowPaddingEnd="var(--layout-space-loose)">
-        <ItemInlineActionButton
-          icon={visible ? Eye : EyeOff}
-          size="md"
-          aria-label={visible ? labels.hideColumn : labels.showColumn}
-          disabled={locked}
-          onClick={onToggle}
-        />
-      </ItemSuffix>
-    </div>
-  )
-}
+// 每一列 = SortableListItem(2026-12-04 起;之前是本檔私有的 VisibilityRow:鎖定欄 → 鎖頭圖示、不可拖、欄名停用色;
+// 眼睛鈕包在列的右端後綴裡,與欄名的最小距離 = 本列右內距 loose —— 兩件都由 SortableListItem / MenuItem 照同一條規則畫)。

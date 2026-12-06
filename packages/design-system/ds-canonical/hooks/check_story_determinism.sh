@@ -90,6 +90,7 @@ EVENT=$(jq -r '.hook_event_name // ""' <<< "$INPUT" 2>/dev/null) || _integrity_f
 [ "$EVENT" = "PostToolUse" ] && _HOOK_CONTEXT_EVENT="PostToolUse"
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
 FILE_PATH=$(jq -r '.tool_input.file_path // ""' <<< "$INPUT" 2>/dev/null) || _integrity_fail 'path extraction failed'
+# @replay-path-suffixes: .stories.tsx
 case "$FILE_PATH" in *.stories.tsx) ;; *) exit 0 ;; esac
 
 NEW_CONTENT=$(jq -r '

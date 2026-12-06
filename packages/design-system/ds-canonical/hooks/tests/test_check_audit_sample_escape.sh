@@ -120,7 +120,7 @@ expect_budget() { # expect_budget <name> reminder|silent
 }
 run_budget "sess-A" "幫我把 Button 的 spec 讀一遍"
 expect_budget "B1. session 第一次派工、沒寫預算 → 非阻擋提醒(引 AGENTS.md 原文)" reminder
-# B1b(2026-11-27):提醒帶「品質前提」一句 —— 預算用完就停派,但規格項與驗證不得因省而略(AGENTS.md「# 自主執行 canonical」第一段)
+# B1b(2026-11-27):提醒帶「品質前提」一句 —— 預算用滿是交棒、不是停工,規格項與驗證不得因省而略(AGENTS.md「# 自主執行 canonical」第一段)
 QUALITY_CLAUSE='規格項與驗證不得因省而略'
 has_quality_clause() { printf '%s' "$1" | jq -e --arg c "$QUALITY_CLAUSE" '.governanceContext.message | contains($c)' >/dev/null 2>&1; }
 if has_quality_clause "$BUDGET_OUT"; then

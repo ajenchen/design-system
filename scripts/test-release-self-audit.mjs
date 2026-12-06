@@ -18,9 +18,9 @@ import { join } from 'node:path'
 import { classifyConsentPrompt, loadConsentPolicy } from './lib/release-consent-language.mjs'
 import { classifyVersionBump, versionBumpMessage } from './release-orchestrator.mjs'
 import {
-  BLOCK_MARKER, HEAD_BOUND_SOURCES, INFO_SOURCES, REQUIRED_SOURCES, SELF_AUDIT_GENERATOR, SELF_AUDIT_KIND,
+  BLOCK_MARKER, FRESH_CONSUMER_CHECK_NAME, HEAD_BOUND_SOURCES, INFO_SOURCES, REQUIRED_SOURCES, SELF_AUDIT_GENERATOR, SELF_AUDIT_KIND,
   SELF_AUDIT_NAME, SELF_AUDIT_SCHEMA_VERSION,
-  detectConsentRequest, generatorBlobSha, gitBlobSha, readSelfAuditRecord, recordDigest, stopCheck,
+  classifyFreshConsumerCheck, collectSelfAudit, detectConsentRequest, generatorBlobSha, gitBlobSha, readSelfAuditRecord, recordDigest, stopCheck,
   verifySelfAuditRecord, writeSelfAuditRecord,
 } from './release-self-audit.mjs'
 
@@ -160,6 +160,17 @@ for (const [when, text, verdict] of USER_SIDE) {
   check(`user 訊息本身不是 AI 在要:${when}`, () => assert.equal(asking(text), false, text))
   check(`受理排除只在 user 本輪說了同意時成立:${when}`, () => assert.equal(asking(ACK, { currentUser: text }), verdict !== 'consent'))
 }
+// BL-014 同族(2026-12-03):本輪「user 訊息」其實是跨 session 訊息 / 背景通知時,裡面的同意字眼不構成受理排除。
+// 兩面:同一段字不加框 → 判 consent、受理排除成立;加上框 → 不成立(AI 回覆若在要同意照樣要看紀錄)。框內文字取自真實跨 session 訊息(b98dd21e 2026-11-26T04:19:38Z)。
+const RELAYED = '發布後我會再傳一則訊息給你 —— user 原話:「你發完版本之後剩下沒做完的事情直接交接給 \'calendar\' session,讓他一併處理再一起發版」'
+check('對照:同一段字不加框 → 受理排除成立', () => assert.equal(asking(ACK, { currentUser: RELAYED }), false))
+// 兩則加框的字在不剝框時都判 consent(改前受理排除成立 = 這兩格改前紅)
+for (const framed of [`<cross-session-message from="x">\n${RELAYED}\n</cross-session-message>`, `[SYSTEM NOTIFICATION - NOT USER INPUT]\n\n<task-notification>\n<result>\n${RELAYED}\n</result>\n</task-notification>`]) {
+  check(`對照:不剝框判 consent:${framed.slice(0, 24)}`, () => assert.equal(classifyConsentPrompt(framed, policy).verdict, 'consent'))
+}
+check('跨 session 訊息裡的同意字眼不構成受理排除', () => assert.equal(asking(ACK, { currentUser: `<cross-session-message from="bridge:session_FIXTURE" from-name="cloud">\n${RELAYED}\n</cross-session-message>` }), true))
+check('背景通知裡的同意字眼不構成受理排除', () => assert.equal(asking(ACK, { currentUser: `[SYSTEM NOTIFICATION - NOT USER INPUT]\n\n<task-notification>\n<result>\n${RELAYED}\n</result>\n</task-notification>` }), true))
+check('通知後面 user 自己打的「發版」仍構成受理排除', () => assert.equal(asking(ACK, { currentUser: `<task-notification>\n<result>${RELAYED}</result>\n</task-notification>\n發版` }), false))
 // 同一處改判的否定那一面(RC-LANG-FP 規格列的否定 / 延後句,合成,不是 transcript 原文):以前判 consent → 受理排除成立;
 // 現在判 withdraw → 不是在受理同意,AI 回覆若在要同意照樣要看紀錄。提案選項 label 是這幾句時也不算在要。
 for (const text of ['先不發版', '這次不發版', '延後發版', '還不能發版']) {
@@ -172,6 +183,8 @@ for (const text of ['先不發版', '這次不發版', '延後發版', '還不�
 // (二) 紀錄成不成立
 // ─────────────────────────────────────────────────────────────────────────────
 const DIGEST = 'a'.repeat(64)
+// 出貨內容指紋(BL-224):version-bump 證據的單位,刻意與產品指紋不同值 —— 驗證端若還拿產品指紋對證據,下面那一格會紅
+const RELEASE_DIGEST = '9'.repeat(64)
 const HEAD = 'b'.repeat(40)
 const BLOB = generatorBlobSha()
 // version-bump 的證據形狀 = classifyVersionBump 的輸出(驗證端照證據重判同一支)
@@ -179,13 +192,16 @@ const vbEvidence = (input) => {
   const { status: _status, ...rest } = classifyVersionBump(input)
   return rest
 }
-const VB_UNPUBLISHED = vbEvidence({ version: '0.1.0-beta.152', publishedState: false, headDigest: DIGEST })
+const VB_UNPUBLISHED = vbEvidence({ version: '0.1.0-beta.152', publishedState: false, headDigest: RELEASE_DIGEST })
+// fresh-consumer 的證據形狀 = readCommitCheckRuns 的輸出(驗證端照證據以 classifyFreshConsumerCheck 重判)
+const freshRun = (over = {}) => ({ id: 41, name: FRESH_CONSUMER_CHECK_NAME, headSha: HEAD, status: 'completed', conclusion: 'success', url: 'https://example.invalid/runs/41', ...over })
 function makeRecord(mutate = () => {}) {
   const record = {
     schemaVersion: SELF_AUDIT_SCHEMA_VERSION,
     kind: SELF_AUDIT_KIND,
     name: SELF_AUDIT_NAME,
     productDigest: DIGEST,
+    releaseDigest: RELEASE_DIGEST,
     headSha: HEAD,
     branch: 'claude/feature',
     generatedAt: '2026-11-18T00:00:00.000Z',
@@ -196,6 +212,7 @@ function makeRecord(mutate = () => {}) {
       { source: 'pr-checks', status: 'ok', detail: 'ok', evidence: { headSha: HEAD, status: 'complete', pullRequest: { number: 172, headRefOid: HEAD }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] } },
       { source: 'product-visible-changes', status: 'info', detail: '2 個檔', evidence: { base: HEAD, count: 0, files: [] } },
       { source: 'version-bump', status: 'ok', detail: 'v0.1.0-beta.152 還沒有發布過,版號已升', evidence: { headSha: HEAD, ...VB_UNPUBLISHED } },
+      { source: 'fresh-consumer', status: 'ok', detail: 'ok', evidence: { headSha: HEAD, checkName: FRESH_CONSUMER_CHECK_NAME, checkRuns: [freshRun()] } },
     ],
   }
   mutate(record)
@@ -256,18 +273,80 @@ check('(c) 產生它的腳本換版 → generator-changed', () => assert.deepEqu
 check('(c) 不是這支腳本產生的 → generator-unknown', () => assert.deepEqual(codes(makeRecord((r) => { r.generator.path = 'hand-written' })), ['generator-unknown']))
 check('(c) 不是物件 → record-shape', () => assert.deepEqual(codes(null), ['record-shape']))
 check('必備 / 清單 / 綁 HEAD 的來源與判定表一致', () => {
-  assert.deepEqual([...REQUIRED_SOURCES], ['git-worktree', 'preview-binding', 'pr-checks', 'version-bump'])
+  assert.deepEqual([...REQUIRED_SOURCES], ['git-worktree', 'preview-binding', 'pr-checks', 'version-bump', 'fresh-consumer'])
   assert.deepEqual([...INFO_SOURCES], ['product-visible-changes'])
-  assert.deepEqual([...HEAD_BOUND_SOURCES], ['git-worktree', 'pr-checks', 'version-bump'])
+  assert.deepEqual([...HEAD_BOUND_SOURCES], ['git-worktree', 'pr-checks', 'version-bump', 'fresh-consumer'])
+})
+
+// fresh-consumer(2026-12-04 BL-220,user:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」):
+// HEAD 上合併前全新專案那一關綠才算;判定只有一支(classifyFreshConsumerCheck),收集端與驗證端共用。
+const setFreshItem = (status, checkRuns, over = {}) => (r) => {
+  const index = r.items.findIndex((item) => item.source === 'fresh-consumer')
+  r.items[index] = { source: 'fresh-consumer', status, detail: 'x', evidence: { headSha: HEAD, checkName: FRESH_CONSUMER_CHECK_NAME, checkRuns, ...over } }
+}
+check('fresh-consumer:check 名稱與 ci.yml 那一關的 job 名逐字一致(名字變了這一項就永遠零筆)', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  const job = ci.slice(ci.indexOf('\n  verify-fresh-consumer:\n'))
+  assert.equal(job.match(/^    name: (.+)$/m)?.[1], FRESH_CONSUMER_CHECK_NAME)
+  assert.match(ci, /FRESH_CONSUMER: \$\{\{ needs\.verify-fresh-consumer\.result \}\}/, '它也被 fan-in 的必過檢查吃進去')
+})
+check('fresh-consumer 判定表:綠 / 在跑 / 紅 / 零筆 / 讀不到 / 別的 HEAD / 別的名字 / 取最新一次', () => {
+  const verdict = (checkRuns) => classifyFreshConsumerCheck({ headSha: HEAD, checkRuns })
+  assert.deepEqual([verdict([freshRun()]).status, verdict([freshRun()]).reason], ['ok', 'passed'])
+  assert.equal(verdict([freshRun({ status: 'in_progress', conclusion: null })]).reason, 'pending')
+  for (const conclusion of ['failure', 'cancelled', 'timed_out', 'skipped', null]) assert.equal(verdict([freshRun({ conclusion })]).reason, 'failed', String(conclusion))
+  assert.equal(verdict([]).reason, 'missing', '零筆不是綠')
+  assert.equal(verdict(null).reason, 'unreadable', '讀不到不是綠')
+  assert.equal(verdict([freshRun({ headSha: 'd'.repeat(40) })]).reason, 'missing', '別的 HEAD 上的綠不算')
+  assert.equal(verdict([freshRun({ name: 'Verify fresh consumer' })]).reason, 'missing', '名字要逐字')
+  assert.equal(verdict([freshRun({ id: 41, conclusion: 'success' }), freshRun({ id: 42, conclusion: 'failure' })]).reason, 'failed', '重跑之後取最新一次')
+})
+check('fresh-consumer:HEAD 上那一關綠 → 成立', () => assert.deepEqual(codes(makeRecord(setFreshItem('ok', [freshRun()]))), []))
+check('fresh-consumer:那一關紅 → 未解', () => assert.deepEqual(codes(makeRecord(setFreshItem('unresolved', [freshRun({ conclusion: 'failure' })]))), ['unresolved']))
+check('fresh-consumer:零筆 / 讀不到 → 未解(不是通過)', () => {
+  assert.deepEqual(codes(makeRecord(setFreshItem('unresolved', []))), ['unresolved'])
+  assert.deepEqual(codes(makeRecord(setFreshItem('unresolved', null))), ['unresolved'])
+})
+check('fresh-consumer:手把紅 / 零筆標成 ok(sha256 照算)→ 照證據重判不是綠(item-evidence)', () => {
+  assert.deepEqual(codes(makeRecord(setFreshItem('ok', [freshRun({ conclusion: 'failure' })]))), ['item-evidence'])
+  assert.deepEqual(codes(makeRecord(setFreshItem('ok', []))), ['item-evidence'])
+  assert.deepEqual(codes(makeRecord(setFreshItem('ok', [freshRun()], { checkName: 'Verify static' }))), ['item-evidence'])
+})
+// 對照組(拿掉新判定):BL-220 之前的紀錄形狀 —— 沒有 fresh-consumer 項。之前成立;現在少了必備來源就不成立。
+check('對照組:沒有 fresh-consumer 項的四項全過紀錄 → 現在不成立(item-missing)', () => assert.deepEqual(
+  codes(makeRecord((r) => { r.items = r.items.filter((item) => item.source !== 'fresh-consumer') })), ['item-missing']))
+check('fresh-consumer:收集端用注入的讀回(紅)→ 這一項 unresolved、證據帶 check run', () => {
+  const record = collectSelfAudit({
+    readPullRequestChecks: ({ headSha }) => ({ status: 'complete', pullRequest: { number: 1, headRefOid: headSha }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] }),
+    readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
+    readFreshConsumerCheck: ({ headSha }) => [freshRun({ headSha, conclusion: 'failure' })],
+  })
+  const item = record.items.find((row) => row.source === 'fresh-consumer')
+  assert.equal(item.status, 'unresolved')
+  assert.equal(item.evidence.checkRuns[0].conclusion, 'failure')
+  const green = collectSelfAudit({
+    readPullRequestChecks: ({ headSha }) => ({ status: 'complete', pullRequest: { number: 1, headRefOid: headSha }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] }),
+    readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
+    readFreshConsumerCheck: ({ headSha }) => [freshRun({ headSha })],
+  })
+  assert.equal(green.items.find((row) => row.source === 'fresh-consumer').status, 'ok')
+  const thrown = collectSelfAudit({
+    readPullRequestChecks: ({ headSha }) => ({ status: 'complete', pullRequest: { number: 1, headRefOid: headSha }, requiredChecks: [{ name: 'Verify static', bucket: 'pass' }] }),
+    readVersionBump: () => classifyVersionBump({ version: '0.0.1', publishedState: false }),
+    readFreshConsumerCheck: () => { throw new Error('gh: HTTP 403') },
+  })
+  const failedRead = thrown.items.find((row) => row.source === 'fresh-consumer')
+  assert.equal(failedRead.status, 'unresolved')
+  assert.match(failedRead.detail, /讀不到不等於沒問題/)
 })
 
 // version-bump(2026-11-28 R100):beta.152 三項全過、照規則要了同意,合併後 publish 才判 stale-version,多開 PR #178 升版號。
 // 判定只有一支(release-orchestrator.mjs classifyVersionBump,pr-checks 合併前那一格同一支);這裡驗紀錄層的兩面。
 const TAG_COMMIT = 'd'.repeat(40)
 const OTHER_DIGEST = 'f'.repeat(64)
-const VB_NOT_BUMPED = vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: DIGEST, tagDigest: OTHER_DIGEST })
-const VB_GOVERNANCE_ONLY = vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: DIGEST, tagDigest: DIGEST })
-const VB_UNREADABLE = vbEvidence({ version: '0.1.0-beta.151', publishedState: null, headDigest: DIGEST })
+const VB_NOT_BUMPED = vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: RELEASE_DIGEST, tagDigest: OTHER_DIGEST })
+const VB_GOVERNANCE_ONLY = vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: RELEASE_DIGEST, tagDigest: RELEASE_DIGEST })
+const VB_UNREADABLE = vbEvidence({ version: '0.1.0-beta.151', publishedState: null, headDigest: RELEASE_DIGEST })
 const setVersionItem = (status, evidence) => (r) => {
   const index = r.items.findIndex((item) => item.source === 'version-bump')
   r.items[index] = { source: 'version-bump', status, detail: versionBumpMessage(evidence), evidence: { headSha: HEAD, ...evidence } }
@@ -289,6 +368,13 @@ check('version-bump:讀不到也標 ok → item-evidence', () => assert.deepEqua
 check('version-bump:已發布、標 ok,但證據的 HEAD 指紋不是紀錄的 → item-evidence', () => assert.deepEqual(
   codes(makeRecord(setVersionItem('ok', vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: OTHER_DIGEST, tagDigest: OTHER_DIGEST })))),
   ['item-evidence']))
+// BL-224 對照組:改前的證據形狀 —— 兩邊用產品指紋(預覽看得見的檔)判「相同 = 只改治理」。只改 spec / ds-canonical 這類出貨檔時
+// 產品指紋相同、出貨內容不同,所以這種證據不得再成立;紀錄沒有 releaseDigest(改前產生的紀錄)同樣不成立。
+check('version-bump(BL-224):證據拿產品指紋判「只改治理」→ item-evidence(版號證據的單位是出貨內容指紋)', () => assert.deepEqual(
+  codes(makeRecord(setVersionItem('ok', vbEvidence({ version: '0.1.0-beta.151', publishedState: true, tagCommitSha: TAG_COMMIT, headDigest: DIGEST, tagDigest: DIGEST })))),
+  ['item-evidence']))
+check('version-bump(BL-224):紀錄沒有 releaseDigest(改前產生的)→ 只改治理的證據不成立', () => assert.deepEqual(
+  codes(makeRecord((r) => { setVersionItem('ok', VB_GOVERNANCE_ONLY)(r); delete r.releaseDigest })), ['item-evidence']))
 // 對照組(拿掉新判定):beta.152 那次的紀錄形狀 —— 只有舊的三項、全過、沒有版號項。新判定之前它成立(所以照規則要了同意);
 // 現在少了 version-bump 這個必備來源就不成立。把 version-bump 從 REQUIRED_SOURCES 拿掉,這一格就會變回成立而紅。
 check('對照組:beta.152 那次的三項全過紀錄(沒有版號項)→ 現在不成立(item-missing)', () => assert.deepEqual(

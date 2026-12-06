@@ -170,14 +170,14 @@ N 個 candidate 的修法 scope由 agent 依 frozen scope、canonical、tests �
 |---|---|---|
 | `/design-system-audit` | full-dim batch audit | 本 skill 抓不到的 architectural pattern audit 補位 |
 | `/visual-audit` | 單次視覺對齊 | Phase 3 verify 用 |
-| `/scan-similar-bugs`(本) | **immediate-after-fix grep + verify** | M10 mechanical 落地 |
+| `/scan-similar-bugs`(本) | **batch-end root-pattern grep + verify** | M10 mechanical 落地 |
 | `/knowledge-prune` | 季度 governance prune | 不重複 |
 | the installed immutable governance checker E.2(hook;原 check_l3_primitive_import.sh folded 折入,P0 BLOCK) | L3 primitive import 違規 | 即時 detect,本 skill 是 batch retro scan |
 | the installed immutable governance checker(retired 2026-06 → canonical the installed immutable governance checker history;新 file / M-row 治理由 the installed immutable governance checker + the installed immutable governance checker 現役防線接手)| 新 file / M-row | 不重複 |
 
 **3 層 防線**:
 - Hook(pre/post tool):**寫的瞬間** detect
-- 本 skill(fix-time):**修完瞬間** scan DS-wide
+- 本 skill(batch-end):**一批修完後** scan DS-wide
 - `/design-system-audit`(periodic):**季度** full-dim sweep
 
 ---

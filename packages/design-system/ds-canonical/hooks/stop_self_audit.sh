@@ -366,7 +366,7 @@ if [ "$PEER_CONTEXT_PRESENT" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRAN
     HAS_SAMPLE=${HAS_SAMPLE:-0}
     HAS_DEEP=${HAS_DEEP:-0}
     if [ "$HAS_SAMPLE" -gt 0 ] && [ "$HAS_DEEP" -gt 0 ]; then
-      WARNINGS="${WARNINGS}\n  • NO-SAMPLE violation:本 turn `--deep` audit sub-agent prompt 含 sample subset keyword(sample top N / subset / pick top X 等)違反 audit-full-sweep canonical(memory/feedback_audit_full_sweep_not_sample.md)。下輪 sub-agent dispatch 改 DS-wide ALL components,context 不夠拆 stage 不 sample。"
+      WARNINGS="${WARNINGS}\n  • NO-SAMPLE violation:本 turn `--deep` audit sub-agent prompt 含 sample subset keyword(sample top N / subset / pick top X 等)違反 audit-full-sweep canonical(governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md「Sub-rule 1 — NO-SAMPLE 全盤掃」)。下輪 sub-agent dispatch 改 DS-wide ALL components,context 不夠拆 stage 不 sample。"
     fi
 
     # Mechanical 偵測:peer reply read + Edit/Write production code(packages/design-system/src/)
@@ -755,14 +755,24 @@ if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
   #      不算);你那邊 / 那裡 / 本機 + 跑 / 執行;你(也)可以 / 能 +(自己)+ 跑 / 執行;貼(上)這 / 下面 / 以下 … 行 / 段 / 條 / 指令;
   #      你(要)(自己) + 動詞 + 指令代稱或指令開頭(同上面 WEAK 那支);以「! 」開頭的一行、對話框 + 貼上 / 打 + 代稱、貼到對話框;
   #      英文:上面那支 + please / can you / could you / would you / you can / you should / you need to … + run / type / paste /
-  #      execute / enter;程式碼區塊裡以 `!` 開頭的行。行內 `! git …` 本身不算(「上次我是用 `! git status` 看過的」是敘述)。
+  #      execute / enter;程式碼區塊裡以 `!` 開頭的行。
+  #   ③c 行內 `! 指令`(反引號裡第一個字就是 `!`,接 git / npm …)省略主詞也算交辦(2026-12-06 BL-223 (b):「要清的話 `! git branch -D foo`
+  #      就好」沒有任何交辦字樣,`!` 本身就是「請你在對話框跑」)。唯一不算 = 同一子句有第一人稱過去式(我 … 了 / 過、我已 / 剛 / 上次、
+  #      I ran / used / have …):「上次我是用 `! git status` 看過的」是敘述。這一支看的散文把引號裡的字**整段**拿掉(不保留裸指令),
+  #      引述 user 原話(「`! git log` 跑出來是空的」)不算;`if ! git diff` 這種 `!` 不在反引號開頭的不算。
   #   ③b 貼到哪裡:交辦子句有「貼 / paste」、又提到 session / 接手訊息 / 第一則(訊息)/ 新對話 / 聊天 / prompt / chat / Claude、
   #      而且沒提到終端機 / terminal / shell / 命令列 = 請 user 把一段文字貼進對話(例:接手訊息貼到新 session),不是交給終端機。
   #      這種子句與它後面的程式碼區塊只認以 `!` 開頭的指令(貼進對話框的 `!` 才會被執行);其餘交辦子句一律當成終端機 ——
   #      「對話框」不算貼進對話(「在對話框打 ! 再貼上下面這行」就是要 user 用 `!` 執行),單獨的「訊息」也不算(「有錯誤訊息再跟我說」)。
   #   ④ 交出去的指令 = 終端機交辦子句 + 程式碼區塊裡(有終端機交辦子句時才全收,否則只收 `!` 開頭的),含 git / npm / npx /
   #      node / pnpm / yarn / sh / bash / zsh / rm / cd / gh / curl / sudo / python / gcloud / claude / chmod / mv / cp 開頭
-  #      的那幾行;沒有指令(例:「請你看預覽」)不算。
+  #      的那幾行;沒有指令(例:「請你看預覽」)不算。③c 的行內 `! 指令` 同樣收(走只收 `!` 那一邊)。
+  #   ④b 交辦字樣與指令被半形標點切到兩個子句(2026-12-06 BL-223 (a):「在你自己的終端機,跑 git pull」—— 交辦那半沒有指令、
+  #      指令那半沒有交辦字樣,舊判法兩半都不算):有終端機交辦子句時再收兩樣,兩樣都先扣掉「主詞是我」的子句
+  #      (我 / 我們 + 6 字內接 跑 / 執行 / 用 / 打 / 貼 / 切 / 推 / 合 / 刪 / 清 / 改 / 處理,或英文 I / we 開頭的子句:
+  #      「登入後我會自動跑 `npm run release:auto`」是我自己要做的事)與否定子句(同 ②):
+  #      (1) 同一則散文裡所有行內反引號裡的指令(TRACKER R102 補法);
+  #      (2) 交辦子句本身沒有指令時,同一行它後面的子句(沒加反引號的「跑 git pull」)。
   #   ⑤ 唯一豁免 = 交出去的每一條都是互動登入 / 授權:`gh auth login`、`gh auth refresh`(OAuth 授權範圍)、`npm login` /
   #      `npm adduser`(同一個指令的別名)、`gcloud auth login`、`claude` 的 `/login`。依據 AGENTS.md「Human-only boundaries」
   #      的 login / MFA / OAuth 與 infra/governance/release-workflow.json decisionAuthority.humanOnly(login / mfa / oauth /
@@ -770,8 +780,11 @@ if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
   #      還剩任何指令開頭 = 擋 —— 寫了「登入」「account-holder-platform-action」都不算數。
   # 已知誤擋(改用引號或 > 引述就放行):同一則回覆裡交辦登入、另有一個與交辦無關的指令程式碼區塊(程式碼區塊不分是不是交辦那一段)。
   # 已知誤擋(改用引號或 > 引述就放行):不加引號的事後敘述(「09:22 那則我叫你在自己的終端機跑 git switch,這是錯的」)。
-  # 已知不涵蓋:本則回覆只寫「貼上面那行」、指令本身在前一則(前一則交出指令時就已經擋過);交辦字樣與指令被逗號切到兩個子句
-  # (「在你自己的終端機,跑 git pull」)時,指令那半不算交出去的指令(程式碼區塊不受影響)。
+  # 已知誤擋(④b (1)):交辦登入的同一則回覆,另一句沒有主詞地提到行內指令(「登入後 `git push` 會自動跑」)—— 寫成「我會跑」就放行。
+  # 已知誤擋(③c):不加引號敘述 user 自己跑過的 `!`(「你剛才 `! git status` 的輸出」)—— 用「」引述就放行。
+  # 已知不涵蓋:本則回覆只寫「貼上面那行」、指令本身在前一則(前一則交出指令時就已經擋過);沒加反引號的指令與交辦字樣
+  # 不在同一行(「請在你自己的終端機跑這行。」換行後寫裸的 git pull,而且不在程式碼區塊);同一子句裡第一人稱過去式與行內
+  # `!` 交辦並存(「我試過了 `! git pull` 你再打一次」)。
   # awk 不用區間 {m,n}(mawk 不支援);引號判斷用 index 找固定字串,LC_ALL=C 下逐位元組比對。
   # 對照組:tests/test_stop_self_audit.sh Tests 130-142(含拿掉這段判定的複本 → 錨例改放行)。
   if [ -n "$HANDOFF_SOURCE" ] && [ "${LAST_USER_LINE:-0}" -gt 0 ]; then
@@ -788,7 +801,7 @@ if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
           out = out substr(line, 1, i - 1)
           if (j == 0) return out
           span = substr(rest, 1, j - 1)
-          if (span ~ cmdre && !handoff_words(span)) out = out span
+          if (mode == "prose" && span ~ cmdre && !handoff_words(span)) out = out span
           line = substr(rest, j + length(qc))
         }
         return out line
@@ -803,10 +816,12 @@ if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
       }
       {
         if (fence) { if (mode == "code" && !skip) print; next }
-        if (mode != "prose" || $0 ~ /^[ \t]*>/) next
+        if (mode == "code" || $0 ~ /^[ \t]*>/) next
         print strip_quotes(strip_quotes(strip_quotes($0, "「", "」"), "『", "』"), "“", "”")
       }'
     DIRECT_PROSE=$(LC_ALL=C awk -v mode=prose "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")
+    # ③c 用:引號裡的字整段拿掉(mode=bare),引述 user 原話裡的 `! 指令` 不算交辦
+    DIRECT_BARE=$(LC_ALL=C awk -v mode=bare "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")
     DIRECT_CODE=$(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")
     # 中文字後面不得直接接 ? / {m,n}:LC_ALL=C 下只管最後一個位元組(本檔 Test 56 的教訓),一律包成 (字)?
     DIRECT_NEG='(不用|不必|不需(要)?|無需|無須|毋須|別(再)?|禁止|不准|不得|不應(該)?|不該|不會(再)?|不再|不要(再)?)'
@@ -825,16 +840,31 @@ if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
     DIRECT_CMD_RE='(^|[^A-Za-z0-9_./-])(git|npm|npx|node|pnpm|yarn|sh|bash|zsh|rm|cd|gh|curl|sudo|python3?|gcloud|claude|chmod|mv|cp)([[:space:]]|$)'
     DIRECT_BANG_CMD_RE='(^|[^A-Za-z0-9_./-])![[:space:]]*(git|npm|npx|node|pnpm|yarn|sh|bash|zsh|rm|cd|gh|curl|sudo|python3?|gcloud|claude|chmod|mv|cp)([[:space:]]|$)'
     DIRECT_LOGIN_RE='(gh[[:space:]]+auth[[:space:]]+(login|refresh)|npm[[:space:]]+(login|adduser)|gcloud[[:space:]]+auth[[:space:]]+login|claude[[:space:]]+/?login)'
+    # ③c 行內 `! 指令`:反引號裡第一個字是 !;同一子句有第一人稱過去式就是敘述(2026-12-06 BL-223 (b))
+    DIRECT_INLINE_BANG_RE='`[[:space:]]*![[:space:]]*(git|npm|npx|node|pnpm|yarn|sh|bash|zsh|rm|cd|gh|curl|sudo|python3?|gcloud|claude|chmod|mv|cp)([[:space:]]|`|$)'
+    DIRECT_PAST_RE="我(們)?.{0,30}(了|過)|我(們)?(已|剛|先前|之前|稍早|上次)|(剛才|剛剛|上次|之前|先前|稍早|昨天)我|(^|[^A-Za-z])(I|We|we)(['’](ve|d))?[[:space:]]+(already[[:space:]]+)?(ran|used|typed|executed|checked|pasted|tried|have|had)([[:space:]]|$)"
+    # ④b 主詞是我(我自己要做 / 做過的事)的子句不收:我 / 我們 + 6 字內接動作,或英文 I / we 當主詞(2026-12-06 BL-223 (a))
+    DIRECT_SELF_RE="我(們)?.{0,18}(跑|執行|用|打|輸入|貼|切|推|合|刪|清|改|處理)|(^|[^A-Za-z])(I|We|we)(['’](ll|ve|m|d))?[[:space:]]"
     # grep 沒比到回 1 = 沒有那一類的行,不是錯誤
+    DIRECT_NL=$'\n'
     # ② 子句:全形。！？，;、半形 , ;、英文句尾(\047 = 單引號;awk 字串裡寫成 octal 才不會結束外面的單引號字串)。
     #    反引號後面只認 . ? —— 「`! git log`」的 `! 不是句尾,切開會讓交辦字樣與指令分家(Test 66)。
-    DIRECT_CLAUSE_AWK='
-      BEGIN { sentre = "([A-Za-z0-9)\"\047][.?!]+|`[.?]+)[ \t]+" }
-      {
-        s = $0; out = ""
+    DIRECT_CLAUSE_FN='
+      function clauses(s,    out) {
+        out = ""
         gsub(/。|！|？|，|；|,|;/, "\n", s)
         while (match(s, sentre)) { out = out substr(s, 1, RSTART + RLENGTH - 1) "\n"; s = substr(s, RSTART + RLENGTH) }
-        print out s
+        return out s
+      }
+      BEGIN { sentre = "([A-Za-z0-9)\"\047][.?!]+|`[.?]+)[ \t]+" }'
+    DIRECT_CLAUSE_AWK="${DIRECT_CLAUSE_FN}"'
+      { print clauses($0) }'
+    # ④b (2):同一行裡,沒有指令的終端機交辦子句「後面」的子句(交辦子句清單由環境變數交進來,逐字比對;同一套切法)
+    DIRECT_CONT_AWK="${DIRECT_CLAUSE_FN}"'
+      BEGIN { n = split(ENVIRON["GOV_DIRECT_TERM_NOCMD"], t, "\n"); for (i = 1; i <= n; i++) if (t[i] != "") term[t[i]] = 1 }
+      {
+        k = split(clauses($0), c, "\n"); on = 0
+        for (i = 1; i <= k; i++) { if (on) print c[i]; else if (c[i] in term) on = 1 }
       }'
     DIRECT_CLAUSES=$(LC_ALL=C awk "$DIRECT_CLAUSE_AWK" <<< "$DIRECT_PROSE" \
       | LC_ALL=C grep -vE "$DIRECT_NOT_HANDOFF_RE" | LC_ALL=C grep -viE "$DIRECT_EN_NOT_HANDOFF_RE")
@@ -857,10 +887,26 @@ if [ "${LAST_USER_LINE:-0}" -gt 0 ] || [ -n "$LAST_ASSISTANT" ]; then
       fi
     done <<< "$DIRECT_HANDOFF_CLAUSES"
     DIRECT_CODE_BANG=$(LC_ALL=C grep -E '^[[:space:]]*!' <<< "$DIRECT_CODE")
-    if [ -n "${DIRECT_TERM_CLAUSES}${DIRECT_MSG_CLAUSES}${DIRECT_CODE_BANG}" ]; then
+    # ③c 行內 `! 指令`(省略主詞也算;否定子句與第一人稱過去式的子句不算)
+    DIRECT_INLINE_BANG=$(LC_ALL=C awk "$DIRECT_CLAUSE_AWK" <<< "$DIRECT_BARE" \
+      | LC_ALL=C grep -vE "$DIRECT_NOT_HANDOFF_RE" | LC_ALL=C grep -viE "$DIRECT_EN_NOT_HANDOFF_RE" \
+      | LC_ALL=C grep -vE "$DIRECT_PAST_RE" | LC_ALL=C grep -E "$DIRECT_INLINE_BANG_RE")
+    # ④b 有終端機交辦子句時:(1) 同一則散文的行內反引號指令;(2) 沒有指令的交辦子句同一行後面的子句。主詞是我的子句不收。
+    DIRECT_SPLIT_SCOPE=""
+    if [ -n "$DIRECT_TERM_CLAUSES" ]; then
+      DIRECT_SPLIT_SCOPE=$(LC_ALL=C grep -vE "$DIRECT_SELF_RE" <<< "$DIRECT_CLAUSES" | LC_ALL=C grep -oE '`[^`]+`')
+      DIRECT_TERM_NOCMD=$(LC_ALL=C grep -vE "$DIRECT_CMD_RE" <<< "$DIRECT_TERM_CLAUSES")
+      if [ -n "$DIRECT_TERM_NOCMD" ]; then
+        DIRECT_SPLIT_SCOPE="${DIRECT_SPLIT_SCOPE}${DIRECT_NL}$(GOV_DIRECT_TERM_NOCMD="$DIRECT_TERM_NOCMD" LC_ALL=C awk "$DIRECT_CONT_AWK" <<< "$DIRECT_PROSE" \
+          | LC_ALL=C grep -vE "$DIRECT_NOT_HANDOFF_RE" | LC_ALL=C grep -viE "$DIRECT_EN_NOT_HANDOFF_RE" | LC_ALL=C grep -vE "$DIRECT_SELF_RE")"
+      fi
+    fi
+    if [ -n "${DIRECT_TERM_CLAUSES}${DIRECT_MSG_CLAUSES}${DIRECT_CODE_BANG}${DIRECT_INLINE_BANG}" ]; then
       # ④ 有終端機交辦子句 → 程式碼區塊全收;只有「貼進對話」→ 程式碼區塊與那些子句只收 `!` 開頭的指令
       DIRECT_FULL_SCOPE="$DIRECT_TERM_CLAUSES"; DIRECT_BANG_SCOPE="${DIRECT_MSG_CLAUSES}${DIRECT_CODE}"
       [ -n "$DIRECT_TERM_CLAUSES" ] && { DIRECT_FULL_SCOPE="${DIRECT_TERM_CLAUSES}${DIRECT_CODE}"; DIRECT_BANG_SCOPE="$DIRECT_MSG_CLAUSES"; }
+      DIRECT_FULL_SCOPE="${DIRECT_FULL_SCOPE}${DIRECT_NL}${DIRECT_SPLIT_SCOPE}"  # split-clause verdict(2026-12-06)
+      DIRECT_BANG_SCOPE="${DIRECT_BANG_SCOPE}${DIRECT_NL}${DIRECT_INLINE_BANG}"  # inline-bang verdict(2026-12-06)
       DIRECT_CMD_LINES=$(
         printf '%s\n' "$DIRECT_FULL_SCOPE" | LC_ALL=C sed -E "s#${DIRECT_LOGIN_RE}##g" | LC_ALL=C grep -E "$DIRECT_CMD_RE"
         printf '%s\n' "$DIRECT_BANG_SCOPE" | LC_ALL=C sed -E "s#${DIRECT_LOGIN_RE}##g" | LC_ALL=C grep -E "$DIRECT_BANG_CMD_RE"
@@ -925,7 +971,7 @@ fi
 #      選項 label 直接交給同一份判準。
 #   ② 在要 → 紀錄(<git-dir>/governance-runtime/release-self-audit/current.json)必須 (a) 綁現在這一份:產品指紋 = 現在 HEAD 的
 #      (preview-binding;release-orchestrator.mjs productContentDigest,與發版同意同一個單位),record.headSha = 現在的 HEAD
-#      (git-worktree / pr-checks / version-bump 量的是那一刻的 HEAD;只改治理檔把 CI 弄紅也要失效)(b) 未解 0(由逐項清單重算)
+#      (git-worktree / pr-checks / version-bump / fresh-consumer 量的是那一刻的 HEAD;只改治理檔把 CI 弄紅也要失效)(b) 未解 0(由逐項清單重算)
 #      (c) 由該腳本照機器讀回產生(腳本版本 + 整份 sha256 + 必備來源各帶證據;清單只住 release-self-audit.mjs 的 REQUIRED_SOURCES);
 #      路徑有符號連結 / 硬連結 → 拒讀。
 # 範圍 = 本回合(LAST_USER_LINE 之後;推播、提問、回覆文字、user 原話都用同一個起點 —— 舊草稿推播從「最後一筆 role=user」抓、
@@ -1372,7 +1418,7 @@ if [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] && [ -n "$HANDOFF_SOURCE" ]; the
     SELF_LOCK_LEAD="本輪(交辦 '!' 指令或叫 user 在對話框貼上的,含上一輪)有工具被擋,而你在回覆、推播或提問選項裡請 user 自己跑指令。"
     [ "${SELF_LOCK_DIRECT:-0}" = "1" ] && SELF_LOCK_LEAD="你在回覆、推播或提問選項裡把 git / npm / node / sh 指令交給 user 在自己的終端機或 '!' 跑 —— 不論本輪有沒有工具被擋,寫了 scope id 或「登入」字樣也不算豁免;唯一豁免是交出去的每一條都是互動登入 / 授權(gh auth login / gh auth refresh / npm login / npm adduser / gcloud auth login / claude 的 /login);請 user 把接手訊息貼進新 session 不算。user 要做的只有產品／UI／UX 真取捨、視覺基準「可以改」、發版同意與真 human-only(登入 / 付費 / 帳號權限);被平台鎖住的路徑先查 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的等價做法(例:主資料夾切分支用 git 底層、被鎖的檔 skip-worktree)。"
     REASON=$(printf '%s' \
-      "🚨 SELF-LOCK HANDOFF BLOCKER(M36(b)):${SELF_LOCK_LEAD}先答 M36(b') 三問 — (1) 憑證真的缺嗎?(2) 體檢測的是真實需要的能力嗎?(3) 有沒有已驗證可通的等價傳輸?尤其 git plumbing(update-ref -d / update-index --cacheinfo,只寫 .git 可寫區)、harness 檔案工具、index-authoritative generator。'!' 在不在牆內看 session:一般 session 的 '!' 在沙箱外(官方 sandboxing 文件,v2.1.260 起),背景 session 仍在沙箱內、指它 = 把死路交給 user;不論哪種,上面三問沒答完就交出去,都是把動作丟回 user。真 human-only 只有 AGENTS.md#canonical-decision-authority「Human-only boundaries」列的那幾類。做到了,或確認是真 human-only 邊界,才可結束 turn。" \
+      "🚨 SELF-LOCK HANDOFF BLOCKER(M36(b)):${SELF_LOCK_LEAD}先答 M36(b') 四問 — (1) 憑證真的缺嗎?(2) 體檢測的是真實需要的能力嗎?(3) 這條傳輸不通,有沒有已驗證可通的等價傳輸?(4) 鎖的主人是誰?自家 policy/schema/settings 有列 → 解自己的鎖走正常 PR;自家清單沒列卻仍 EPERM = 平台內建安全邊界,不試圖解鎖,改找不碰被鎖路徑的等價機制:git plumbing(update-ref -d / update-index --cacheinfo,只寫 .git 可寫區)、harness 檔案工具、index-authoritative generator。分類器擋下不是沙箱鎖:換一個指令做出同一個結果就是繞過 —— 停在該處,在完成報告寫明擋在哪一步與理由,也不轉交 user 代打。git / npm / node / sh 指令一律不交給 user 跑(不論 '!' 在不在沙箱外、不論本輪有沒有被擋);只有互動登入 / 授權例外。真 human-only 只有 AGENTS.md#canonical-decision-authority「Human-only boundaries」列的那幾類。做到了,或確認是真 human-only 邊界,才可結束 turn。" \
       "本機制 = M36(b) 從純散文升為 mechanical BLOCKER(2026-09-19;規則 2026-08-08 就立、2026-08-28 已明文禁指路 '!',仍於 2026-09-19 再犯且是 user 反問才發現;2026-11-28 擴充成交出 git / npm / node / sh 指令不論有沒有被擋都擋 —— 那次沒先試就交給 user,user:「我的工作不是用來幫你在終端機下指令的欸」)。")
     emit_governance_block "$REASON"
   fi

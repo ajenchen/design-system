@@ -19,7 +19,7 @@
 - [ ] 禁止事項(❌)列出常見誤用
 - [ ] 邊界案例覆蓋(disabled / loading / empty / dark mode / density / icon-only 適用時)
 - [ ] 「相關」section 指向近親元件 + SSOT pointer(reciprocal 成立)
-- [ ] 對標世界級 DS 的 7 個維度(何時用 / 分界 / 常見誤解 / 相關 / 空值 / 驗證時機 / a11y)
+- [ ] 對標世界級 DS 的 7 維度(清單 SSOT = `packages/design-system/ds-canonical/rules/spec-rules.md`「編輯 spec 或建新元件時必對照」那一條,本檔不重列)
 - [ ] Layout Family 宣告(第一段必含——1/2/3/4 或「非 family,自己的結構」)
 
 ---
@@ -47,10 +47,10 @@
 > 規則定義:`packages/design-system/ds-canonical/skills/story-writing/`(完整 workflow) + `packages/design-system/ds-canonical/rules/story-rules.md`(high-level)
 
 - [ ] 範例選擇原則的自我檢查清單全部打勾(詳見 `packages/design-system/ds-canonical/skills/story-writing/references/self-check.md`)
-- [ ] 設計規格 5 個 story 齊全(總覽 / 檢閱器 / 色彩對照 / 尺寸對照 / 狀態行為)
+- [ ] 設計規格 6-canonical 齊全(元件總覽 / 元件檢閱器 / 色彩對照表 / 尺寸對照表 / 狀態行為 / 無障礙與鍵盤;N/A 段在檔頭 `@anatomy-rationale:` 寫理由,`rules/story-rules.md`「三層定位」)
 - [ ] TOKEN_MAP / SIZE_SPECS 資料與 cva() 定義完全一致
 - [ ] Rule note 傳達原則(「為什麼」),不只結論(「是什麼」)
-- [ ] Storybook title 對齊命名規則;元件放對 `Components/` vs `Internal/`(見 `packages/design-system/ds-canonical/rules/story-rules.md` → 「Internal vs Components 三 test」)
+- [ ] Storybook title 對齊命名規則;元件放對 `Components/` vs `Internal/`(見 `packages/design-system/ds-canonical/rules/story-rules.md` → 「Internal vs Components 判準」)
 - [ ] 每個重要規則有正確範例;常見誤用有錯誤範例(對比呈現)
 
 ---
